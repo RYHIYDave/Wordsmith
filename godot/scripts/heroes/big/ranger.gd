@@ -12,7 +12,7 @@ extends "res://scripts/aimed_move.gd"
 const Words := preload("res://scripts/words.gd")
 const MOVE := {
 	"name": "LONGSHOT", "icon": "snipe", "hit": 5.0,
-	"text": "Swipe and hold: draw your bow and aim. Let go: one heavy arrow, 12 tiles far. The arrow hits 1 enemy for 200% of your TAP's damage, 3 enemies for 300%, or, fully drawn, every enemy on the way for 500%, and knocks enemies back. You walk slowly while you draw.",
+	"text": "Swipe and hold: draw your bow and aim. Let go: one heavy arrow, 12m far. The arrow hits 1 enemy for 200% of your TAP's damage, 3 enemies for 300%, or, fully drawn, every enemy on the way for 500%, and knocks enemies back. You walk slowly while you draw.",
 	"kind": "charge", "mark": "line", "reach": 12.0, "walk": 0.4, "end_walks": true, "mana": 14.0, "cast": "snipe",
 	"group": "aimed-ranger",
 	"pics": {"big_in": {"list": 42, "own": true, "fps": 20.0}, "big_1": {"list": 41, "own": true}, "big_end": {"list": 43, "own": true}},

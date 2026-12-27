@@ -55,7 +55,7 @@ const TEXT := {
 	"vknockdown": "The 3rd globe's kick, Leaping Spinning Kick, knocks enemies down: stunned for 2 seconds. 50% reduced duration on Elites. Does not affect Bosses.",
 	"vlauncher": "Flying Hammerfist launches the enemies around your landing, as Jumping Uppercut launches every enemy hit. Hits on launched enemies deal 100% more damage.",
 	"vhangtime": "You cannot be hurt in the air, through every jump, every flying blow and every leap of your combo: Jumping Uppercut, Leaping Spinning Kick and Jumping Knee.",
-	"vfullset": "With every globe full, SWIPE spends every globe: your flying blow deals 200% more damage and throws enemies back 3 tiles.",
+	"vfullset": "With every globe full, SWIPE spends every globe: your flying blow deals 200% more damage and throws enemies back 3m.",
 	"vflurry": "Every punch globe you fill throws 3 quick punches instead of 1, each for 60% damage: the third globe's last the jumping uppercut.",
 	"vmomentum": "Every flying blow that lands lights a new globe of the same kind, so you can fly again: each flying blow still costs a jump.",
 	"vfirestarter": "Landing from a dodging jump lights a green globe.",

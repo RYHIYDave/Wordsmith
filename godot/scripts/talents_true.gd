@@ -18,21 +18,21 @@ static var OVERLOAD := 0.2
 ## The cards with the switch and CARDS_TRUE both on (cards_true.gd asks here first): where the game now does what the first card
 ## said, that card, with what else the true ones tell. With CARDS_TRUE off the cards are the first ones, which these mends make true.
 const MOVES := {
-	"charge": "Charge at a spot up to 6 tiles away, hitting every enemy in your way and right in front of you where you stop, each once, for 60% damage. You cannot be hurt while charging.",
+	"charge": "Charge at a spot up to 6m away, hitting every enemy in your way and right in front of you where you stop, each once, for 60% damage. You cannot be hurt while charging.",
 }
 const TALENTS := {
 	"mage": {
 		"kindling": "Fire hits leave Burning Ground for 2 seconds. Burning Ground: Enemies within Burning Ground take 30% of attack damage as fire damage per second, until 3 seconds after leaving.",
 		"flamewarp": "Warp leaves Burning Ground along the path for 3 seconds. Burning Ground: Enemies within Burning Ground take 40% of attack damage as fire damage per second, until 3 seconds after leaving.",
-		"charged": "Moving builds a charge, full after 6 tiles. When full, your next hit releases a bolt for 120% of attack damage as lightning damage that arcs between up to 5 enemies within 3.5 tiles, and applies Shock.",
-		"stormwarp": "After a Warp, lightning strikes up to 4 enemies within 3.5 tiles for 100% of attack damage as lightning damage, and applies Shock.",
-		"overload": "On death, Shocked enemies pass Shock to the 3 nearest enemies within 4 tiles, and deal 20% of attack damage as lightning damage to all 3.",
-		"stormcaller": "Every 2 seconds, lightning strikes the nearest enemy within 5 tiles for 80% of attack damage as lightning damage, and applies Shock.",
-		"aura": "TAP yourself: an Aura within 3.2 tiles for 6 seconds. 10 second cooldown. Pick an element. Fire: enemies take 30% of attack damage as fire damage per second. Lightning: every 0.8 seconds, a bolt hits each enemy for 45% of attack damage. Frost: gain a Barrier of 25% of your maximum life; enemies are slowed by 50%.",
+		"charged": "Moving builds a charge, full after 6m. When full, your next hit releases a bolt for 120% of attack damage as lightning damage that arcs between up to 5 enemies within 3.5m, and applies Shock.",
+		"stormwarp": "After a Warp, lightning strikes up to 4 enemies within 3.5m for 100% of attack damage as lightning damage, and applies Shock.",
+		"overload": "On death, Shocked enemies pass Shock to the 3 nearest enemies within 4m, and deal 20% of attack damage as lightning damage to all 3.",
+		"stormcaller": "Every 2 seconds, lightning strikes the nearest enemy within 5m for 80% of attack damage as lightning damage, and applies Shock.",
+		"aura": "TAP yourself: an Aura within 3.2m for 6 seconds. 10 second cooldown. Pick an element. Fire: enemies take 30% of attack damage as fire damage per second. Lightning: every 0.8 seconds, a bolt hits each enemy for 45% of attack damage. Frost: gain a Barrier of 25% of your maximum life; enemies are slowed by 50%.",
 	},
 	"warlock": {
-		"damnedsouls": "In Demon Form, each kill raises a burning soul that flies at the nearest enemy within 6 tiles for 150% of Claw Rake's damage, and applies Curse and Burn.",
-		"pyre": "On death, Cursed enemies explode within 1.6 tiles for 100% damage.",
+		"damnedsouls": "In Demon Form, each kill raises a burning soul that flies at the nearest enemy within 6m for 150% of Claw Rake's damage, and applies Curse and Burn.",
+		"pyre": "On death, Cursed enemies explode within 1.6m for 100% damage.",
 	},
 }
 

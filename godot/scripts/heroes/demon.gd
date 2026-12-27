@@ -131,13 +131,13 @@ static func install(loot = null) -> void:
 		var S: Dictionary = D["skills"]
 		S["dmrake"] = (S["rake"] as Dictionary).duplicate(true)
 		S["dmrake"].merge({"id": "dmrake", "dmg": 0.8, "range": 3.5, "arc": true, "arcCos": -0.1, "windup": 0.42, "follow": 0.5,
-			"desc": "Rake every enemy in front of you, up to 3.5 tiles, for 80% damage. Applies Burn. Burn: Take 40% of attack damage per second for 4 seconds. Enemies in your Blaze, the ring of fire around you, also Burn."}, true)
+			"desc": "Rake every enemy in front of you, up to 3.5m, for 80% damage. Applies Burn. Burn: Take 40% of attack damage per second for 4 seconds. Enemies in your Blaze, the ring of fire around you, also Burn."}, true)
 		S["dmdamning"] = (S["damning"] as Dictionary).duplicate(true)
 		S["dmdamning"].merge({"id": "dmdamning", "dmg": 0.8, "cooldown": 4.5, "mana": 16, "radius": 5.0, "windup": 0.7, "follow": 0.8,
 			"desc": "Every Burning enemy in your Blaze takes 80% damage and 150% of the remaining Burn at once. Knocks back and applies Stagger. Puts out every Burn in your Blaze and shrinks your Blaze."}, true)
 		S["dmstep"] = (S["demonstep"] as Dictionary).duplicate(true)
 		S["dmstep"].merge({"id": "dmstep", "dmg": 0.6, "cooldown": 4, "range": 6, "radius": 1.2,
-			"desc": "Turn to smoke and pass through enemies, up to 6 tiles, for 60% damage. Applies Burn. Where you land, hit enemies within 2.4 tiles for 60% damage and leave Burning Ground for 3 seconds."}, true)
+			"desc": "Turn to smoke and pass through enemies, up to 6m, for 60% damage. Applies Burn. Where you land, hit enemies within 2.4m for 60% damage and leave Burning Ground for 3 seconds."}, true)
 		D["furnaceOf"]["demon"] = "poison"
 		if WORD != "":
 			preload("res://scripts/class_words.gd").table()["demon"] = WORD

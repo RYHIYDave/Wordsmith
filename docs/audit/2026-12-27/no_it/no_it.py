@@ -5,7 +5,9 @@ import json, re, sys, glob, os
 ROOT = sys.argv[1]; G = ROOT + '/godot/'; ALL = '--all' in sys.argv
 BAD = re.compile(r"\b(it|its|itself|it's|it'll|they|them|their|theirs|themselves|they're|those|these|he|him|his|she|her)\b|\b(half|a third|two thirds|twice|double|a quarter|a fifth|a tenth|three times|as much again)\b"
     r"|\b(?:the|this|that|each|every|last|first|new|old|another|next|any|no|a \w+) ones?\b|\bones\b|\bone (?:that|is|in|at|dies|falls|goes|hits|beside|of (?:it|them|those|these)|more[.,;])|(?<!\bon )\bone[.,;:]|\bthat(?:'s)?(?:[.,;:]| (?:enemy|blow|much|many|long|place|word|attack|way|time|damage|cooldown|first|lasts?|lingers|reaches|heals|is yours)\b)|(?:^|[.;:,] )(?:that|this) (?:is|hit|way)\b", re.I)
-def bad(s): return BAD.search(s) is not None
+# (and metres, never tiles: 1 tile = 1m, written "2.5m")
+TILE = re.compile(r"\btiles?\b", re.I)
+def bad(s): return BAD.search(s) is not None or ' ' in s and TILE.search(s) is not None
 rows = []
 def add(where, s):
     if ' ' in s.strip() and (ALL or bad(s)): rows.append((where, s))

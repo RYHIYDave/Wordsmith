@@ -18,7 +18,7 @@ const RangerLook := preload("res://scripts/heroes/ranger_look.gd")
 
 const MOVE := {
 	"name": "BEAM", "verb": "FIRE A BEAM", "icon": "beam", "hit": 0.14,
-	"text": "Swipe and hold: a beam pours from your staff for up to 3 seconds, 8 tiles far, through every enemy. The beam hits 8 times per second for 14% of your TAP's damage, and 20% harder for each 0.5 seconds an enemy stays in the beam, up to 100% harder. Sweep the beam as you hold. You walk while the beam pours.",
+	"text": "Swipe and hold: a beam pours from your staff for up to 3 seconds, 8m far, through every enemy. The beam hits 8 times per second for 14% of your TAP's damage, and 20% harder for each 0.5 seconds an enemy stays in the beam, up to 100% harder. Sweep the beam as you hold. You walk while the beam pours.",
 	"kind": "channel", "longest": 3.0, "mark": "line", "reach": 8.0, "walk": 0.7, "turn": PI, "mana_sec": 6.0, "cast": "beam",
 	"group": "aimed-mage", "stride": 4.6 * 0.7 * 23.0 / 60.0,
 	"pics": {"big_walk": {"list": 0}, "big_in": {"list": 1}, "big_on": {"list": 2}, "big_end": {"list": 3}},

@@ -63,7 +63,7 @@ const ROOM_FOOT := 4.75
 ## The two talents that build on a stance, their cards.
 const TEXT := {
 	"vviperjab": "Jab deals 60% of attack damage as poison damage over 4 seconds. With Poison Stance, a Poisoned enemy you knock into another enemy passes on 50% of the Poison.",
-	"vthunderknee": "Flying Knee arcs lightning to the 3 nearest enemies within 3.5 tiles of each enemy hit, for 50% damage and Stagger. With Lightning Stance, an enemy your lightning kills arcs the lightning on to the next enemy, up to 4 times.",
+	"vthunderknee": "Flying Knee arcs lightning to the 3 nearest enemies within 3.5m of each enemy hit, for 50% damage and Stagger. With Lightning Stance, an enemy your lightning kills arcs the lightning on to the next enemy, up to 4 times.",
 }
 
 ## THE LAST ROUND's card now (the Story chat's text, set by him: docs/story/unique_texts.md; unique_texts.gd).

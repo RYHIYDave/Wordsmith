@@ -66,8 +66,8 @@ const TEXT := {
 	"vfirestarter": "Landing from a dodging jump lights a green globe.",
 	"vstoke": "Each flying blow that lands reduces your jump's cooldown by 2 seconds.",
 	"vhangtime": "You cannot be hurt in the air, through every jump and every flying blow.",
-	"vfullset": "With every globe lit, SWIPE spends every globe: your flying blow deals 200% more damage and throws enemies back 3 tiles.",
-	"vthunderknee": "Flying Knee arcs lightning to the 3 nearest enemies within 3.5 tiles of each enemy hit, for 50% damage and Stagger.",
+	"vfullset": "With every globe lit, SWIPE spends every globe: your flying blow deals 200% more damage and throws enemies back 3m.",
+	"vthunderknee": "Flying Knee arcs lightning to the 3 nearest enemies within 3.5m of each enemy hit, for 50% damage and Stagger.",
 }
 
 

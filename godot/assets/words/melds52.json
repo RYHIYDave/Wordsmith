@@ -661,9 +661,9 @@
    "attr": "dex",
    "element": null,
    "about": "Twin and Power, melded. Twin's second blow, made heavy.",
-   "frontText": "Increased physical damage and AOE, attacks hit 2 times with reduced damage. The second hit deals 100% damage and pushes enemies 1 tile.",
+   "frontText": "Increased physical damage and AOE, attacks hit 2 times with reduced damage. The second hit deals 100% damage and pushes enemies 1m.",
    "behindText": "On hit, gain Might. Attacks repeat. The repeat deals 100% damage.",
-   "monsterText": "Attacks hit 2 times, increased damage and life. On hit, knock you back 1.4 tiles.",
+   "monsterText": "Attacks hit 2 times, increased damage and life. On hit, knock you back 1.4m.",
    "melds52": true,
    "of": [
     "twin",
@@ -751,9 +751,9 @@
    "attr": "dex",
    "element": null,
    "about": "Twin and Heavy, melded. The blow lands, then the ground answers.",
-   "frontText": "Increased damage, reduced action speed, applies Stagger, attacks hit 2 times with reduced damage. After 0.5 seconds, an aftershock Staggers enemies within 1.8 tiles and deals 50% of attack damage.",
+   "frontText": "Increased damage, reduced action speed, applies Stagger, attacks hit 2 times with reduced damage. After 0.5 seconds, an aftershock Staggers enemies within 1.8m and deals 50% of attack damage.",
    "behindText": "Leaves Cracked Ground. Attacks repeat. Cracked Ground Staggers again 1 second after forming.",
-   "monsterText": "Attacks hit 2 times, knocks you back. After each hit, an aftershock bursts within 1.4 tiles of where you stood for 60% of attack damage after 0.9 seconds.",
+   "monsterText": "Attacks hit 2 times, knocks you back. After each hit, an aftershock bursts within 1.4m of where you stood for 60% of attack damage after 0.9 seconds.",
    "melds52": true,
    "of": [
     "twin",
@@ -771,7 +771,7 @@
    "about": "Leech and Power, melded. Healing you can't use becomes force.",
    "frontText": "More damage and a bigger hit that heals you for every enemy it hits; while you are at full life, the healing becomes extra damage instead.",
    "behindText": "On hit, gain Might. Kills can drop a Life Orb. Picking up a Life Orb grants 1 stack of Might and knocks nearby enemies back.",
-   "monsterText": "Heals on hit, increased damage and life. At full life, deals 25% more damage, and charges at you from up to 5 tiles, at most every 4 seconds.",
+   "monsterText": "Heals on hit, increased damage and life. At full life, deals 25% more damage, and charges at you from up to 5m, at most every 4 seconds.",
    "melds52": true,
    "of": [
     "leech",
@@ -789,7 +789,7 @@
    "about": "Leech and Frost, melded. Drink the warmth out of the frozen.",
    "frontText": "Converts attack damage to frost damage. Increased frost damage, applies Chill, heals on hit. Heals 100% more from Chilled and Frozen enemies.",
    "behindText": "Leaves Frozen Ground. Kills can drop a Life Orb. Enemies that die within Frozen Ground are 30% more likely to drop a Life Orb and spread Chill to nearby enemies.",
-   "monsterText": "Heals on hit, converts attack damage to frost damage, slows you. While you are slowed, a hit heals 3% of maximum life, and within 5 tiles the monster drains 1 life from you every 0.8 seconds, healing 2.",
+   "monsterText": "Heals on hit, converts attack damage to frost damage, slows you. While you are slowed, a hit heals 3% of maximum life, and within 5m the monster drains 1 life from you every 0.8 seconds, healing 2.",
    "melds52": true,
    "of": [
     "leech",
@@ -807,7 +807,7 @@
    "about": "Leech and Lightning, melded. Life carried back along the bolt.",
    "frontText": "Converts attack damage to lightning damage. Increased lightning damage, applies Shock, heals on hit. Shock bolts heal you.",
    "behindText": "Leaves Shocked Ground. Kills can drop a Life Orb. Enemies Shocked by Shocked Ground heal you.",
-   "monsterText": "Heals on hit, converts attack damage to lightning damage, makes you take more damage. A lightning hit heals monsters within 3 tiles of you by 2% of maximum life.",
+   "monsterText": "Heals on hit, converts attack damage to lightning damage, makes you take more damage. A lightning hit heals monsters within 3m of you by 2% of maximum life.",
    "melds52": true,
    "of": [
     "leech",
@@ -861,7 +861,7 @@
    "about": "Volatile and Swift, melded. No wait between the kill and the blast.",
    "frontText": "Increased action speed, enemies explode on kill. Each kill by an explosion reduces this attack's cooldown by 20%.",
    "behindText": "On use, gain Speed Burst. Leaves a Volatile Rune. Volatile Rune detonates after 0.3 seconds.",
-   "monsterText": "Explodes on death, increased movement and action speed. The explosion goes off at once within 1.8 tiles for 150% of attack damage.",
+   "monsterText": "Explodes on death, increased movement and action speed. The explosion goes off at once within 1.8m for 150% of attack damage.",
    "melds52": true,
    "of": [
     "volatile",
@@ -879,7 +879,7 @@
    "about": "Volatile and Heavy, melded. A blast that knocks the sense out of the crowd.",
    "frontText": "Increased damage, reduced action speed, applies Stagger, enemies explode on kill. Explosions Stagger every enemy hit.",
    "behindText": "Leaves Cracked Ground and a Volatile Rune. When Volatile Rune detonates, leaves Cracked Ground for 3 seconds.",
-   "monsterText": "Explodes on death, knocks you back. On death, within 2.2 tiles, knock you back 1.2 tiles and slow you by 60% for 0.6 seconds.",
+   "monsterText": "Explodes on death, knocks you back. On death, within 2.2m, knock you back 1.2m and slow you by 60% for 0.6 seconds.",
    "melds52": true,
    "of": [
     "volatile",
@@ -895,9 +895,9 @@
    "attr": "dex",
    "element": null,
    "about": "Precise and Power, melded. Deadly one on one.",
-   "frontText": "Increased physical damage, reduced AOE. Hits on an enemy with no other enemy within 3 tiles are critical hits and apply Bind for 1 second.",
-   "behindText": "On hit, gain Might. On hit, apply Mark. Marked enemies take 25% more damage. Mark lasts 6 seconds. Other enemies within 2 tiles of a Marked enemy are knocked back.",
-   "monsterText": "Ignores armour, increased damage and life. While no other monster is within 4 tiles of you, hits are critical hits, and the monster lunges at you from up to 6 tiles, at most every 4 seconds.",
+   "frontText": "Increased physical damage, reduced AOE. Hits on an enemy with no other enemy within 3m are critical hits and apply Bind for 1 second.",
+   "behindText": "On hit, gain Might. On hit, apply Mark. Marked enemies take 25% more damage. Mark lasts 6 seconds. Other enemies within 2m of a Marked enemy are knocked back.",
+   "monsterText": "Ignores armour, increased damage and life. While no other monster is within 4m of you, hits are critical hits, and the monster lunges at you from up to 6m, at most every 4 seconds.",
    "melds52": true,
    "of": [
     "precise",
@@ -914,7 +914,7 @@
    "element": null,
    "about": "Precise and Poison, melded. The venom goes in exactly at the sore spot.",
    "frontText": "Converts attack damage to poison damage. Increased poison damage, applies Poison, reduced AOE. Critical hits apply 3 stacks of Poison and spread Poison to up to 3 nearby enemies.",
-   "behindText": "Leaves a Poison Cloud. On hit, apply Mark. The Marked hit doubles the Poison on the enemy and spreads Poison to up to 3 enemies within 3 tiles.",
+   "behindText": "Leaves a Poison Cloud. On hit, apply Mark. The Marked hit doubles the Poison on the enemy and spreads Poison to up to 3 enemies within 3m.",
    "monsterText": "Ignores armour, deals poison damage over time. 20% chance to deal a critical hit; a critical hit doubles the poison on you. Every 3rd hit, 2.5 seconds later, take 15% of attack damage as poison damage per second for 3 seconds.",
    "melds52": true,
    "of": [
@@ -967,9 +967,9 @@
    "attr": "dex",
    "element": null,
    "about": "Precise and Swift, melded. The first shot counts most.",
-   "frontText": "Increased action speed, increased damage, reduced AOE. The first use after 2 seconds is a critical hit and reaches 2.6 tiles, hitting enemies along the line for 60% of attack damage.",
-   "behindText": "On use, gain Speed Burst. On hit, apply Mark. Landing the Marked hit reduces this attack's cooldown by 30%, grants 25% increased movement speed for 1.5 seconds, and strikes the next enemy within 3 tiles with a critical hit for 50% of attack damage.",
-   "monsterText": "Ignores armour, increased movement and action speed. The first hit after 2 seconds without attacking is a critical hit. Dashes at you from up to 3.2 tiles, at most every 3 seconds.",
+   "frontText": "Increased action speed, increased damage, reduced AOE. The first use after 2 seconds is a critical hit and reaches 2.6m, hitting enemies along the line for 60% of attack damage.",
+   "behindText": "On use, gain Speed Burst. On hit, apply Mark. Landing the Marked hit reduces this attack's cooldown by 30%, grants 25% increased movement speed for 1.5 seconds, and strikes the next enemy within 3m with a critical hit for 50% of attack damage.",
+   "monsterText": "Ignores armour, increased movement and action speed. The first hit after 2 seconds without attacking is a critical hit. Dashes at you from up to 3.2m, at most every 3 seconds.",
    "melds52": true,
    "of": [
     "precise",
@@ -1005,7 +1005,7 @@
    "about": "Frenzied and Power, melded. The faster you go, the harder you hit.",
    "frontText": "More damage and a bigger hit; each use makes the next faster and harder, up to five times.",
    "behindText": "Kills keep the frenzy going, and each kill adds to Power's damage bonus.",
-   "monsterText": "Faster at low life, increased damage and life. Up to 40% more damage, the lower the monster's life. Below 50% life, hits knock you back 1 tile.",
+   "monsterText": "Faster at low life, increased damage and life. Up to 40% more damage, the lower the monster's life. Below 50% life, hits knock you back 1m.",
    "melds52": true,
    "of": [
     "frenzied",
@@ -1023,7 +1023,7 @@
    "about": "Frenzied and Poison, melded. The poison quickens with your pulse.",
    "frontText": "Converts attack damage to poison damage. Increased poison damage, applies Poison, increased damage based on your missing life. Hits apply 1 more stack of Poison per stack of Frenzy. At 5 stacks of Frenzy, hits spread Poison to nearby enemies.",
    "behindText": "Leaves a Poison Cloud. On hit, gain Frenzy. When a Poisoned enemy dies, gain Frenzy.",
-   "monsterText": "Faster at low life, deals poison damage over time. A hit while you are poisoned makes the poison deal up to 50% more damage, the lower the monster's life. Below 75% life, leaves poison within 0.8 tiles for 3 seconds every 0.9 seconds, dealing 20% of attack damage per second.",
+   "monsterText": "Faster at low life, deals poison damage over time. A hit while you are poisoned makes the poison deal up to 50% more damage, the lower the monster's life. Below 75% life, leaves poison within 0.8m for 3 seconds every 0.9 seconds, dealing 20% of attack damage per second.",
    "melds52": true,
    "of": [
     "frenzied",
@@ -1040,7 +1040,7 @@
    "element": "frost",
    "about": "Frenzied and Frost, melded. A storm of blows that buries enemies in cold.",
    "frontText": "Converts attack damage to frost damage. Increased frost damage, applies Chill, increased damage based on your missing life. Chill is 6% stronger per stack of Frenzy.",
-   "behindText": "Leaves Frozen Ground. On hit, gain Frenzy. On kill, Freeze enemies within 2 tiles for 0.8 seconds.",
+   "behindText": "Leaves Frozen Ground. On hit, gain Frenzy. On kill, Freeze enemies within 2m for 0.8 seconds.",
    "monsterText": "Faster at low life, converts attack damage to frost damage, slows you. A hit while you are slowed slows you up to 30% more, the lower the monster's life.",
    "melds52": true,
    "of": [
@@ -1058,8 +1058,8 @@
    "element": "lightning",
    "about": "Frenzied and Lightning, melded. The current builds with every swing.",
    "frontText": "Converts attack damage to lightning damage. Increased lightning damage, applies Shock, increased damage based on your missing life. Shock bolts strike 1 more Shocked enemy per stack of Frenzy, up to 5.",
-   "behindText": "Leaves Shocked Ground. On hit, gain Frenzy. On kill, a bolt strikes the nearest enemy within 5 tiles for 50% of attack damage.",
-   "monsterText": "Faster at low life, converts attack damage to lightning damage, makes you take more damage. Below 60% life, lightning hits burst within up to 2 tiles, the lower the monster's life, for 40% of attack damage after 0.5 seconds.",
+   "behindText": "Leaves Shocked Ground. On hit, gain Frenzy. On kill, a bolt strikes the nearest enemy within 5m for 50% of attack damage.",
+   "monsterText": "Faster at low life, converts attack damage to lightning damage, makes you take more damage. Below 60% life, lightning hits burst within up to 2m, the lower the monster's life, for 40% of attack damage after 0.5 seconds.",
    "melds52": true,
    "of": [
     "frenzied",
@@ -1095,7 +1095,7 @@
    "about": "Frenzied and Heavy, melded. Slow to start, impossible to stop.",
    "frontText": "Increased damage, reduced action speed, applies Stagger, increased damage based on your missing life. At 5 stacks of Frenzy, no reduced action speed.",
    "behindText": "Leaves Cracked Ground. On hit, gain Frenzy. At 5 stacks of Frenzy, Cracked Ground is 100% wider.",
-   "monsterText": "Faster at low life, knocks you back. Knocks you back up to 0.6 tiles more, the lower the monster's life.",
+   "monsterText": "Faster at low life, knocks you back. Knocks you back up to 0.6m more, the lower the monster's life.",
    "melds52": true,
    "of": [
     "frenzied",
@@ -1113,7 +1113,7 @@
    "about": "Guarding and Power, melded. Strong behind a strong shield.",
    "frontText": "Increased physical damage and AOE. On use, gain Barrier. While you have Barrier, deal 20% increased damage and attacks knock back enemies.",
    "behindText": "On hit, gain Might. Leaves a Ward Circle for 5 seconds. Within Ward Circle, gain 2 stacks of Might on hit. Enemies that enter Ward Circle are knocked back.",
-   "monsterText": "Has a Barrier, increased damage and life. While the Barrier holds, deals 25% more damage, and charges at you from up to 5 tiles every 3 seconds; the hit after a charge knocks you back 1 tile.",
+   "monsterText": "Has a Barrier, increased damage and life. While the Barrier holds, deals 25% more damage, and charges at you from up to 5m every 3 seconds; the hit after a charge knocks you back 1m.",
    "melds52": true,
    "of": [
     "guarding",
@@ -1147,9 +1147,9 @@
    "attr": "str",
    "element": "fire",
    "about": "Guarding and Flame, melded. A broken shield burns.",
-   "frontText": "Converts attack damage to fire damage. Increased fire damage, applies Burn. On use, gain Barrier. When your Barrier breaks or ends, the Barrier explodes for 60% of attack damage as fire damage to enemies within 2.2 tiles.",
+   "frontText": "Converts attack damage to fire damage. Increased fire damage, applies Burn. On use, gain Barrier. When your Barrier breaks or ends, the Barrier explodes for 60% of attack damage as fire damage to enemies within 2.2m.",
    "behindText": "Leaves Burning Ground and a Ward Circle. Enemies that cross the edge of Ward Circle are Burned.",
-   "monsterText": "Has a Barrier, converts attack damage to fire damage, applies Burn. When the Barrier breaks, bursts within 1.6 tiles for 100% of attack damage as fire damage after 0.35 seconds.",
+   "monsterText": "Has a Barrier, converts attack damage to fire damage, applies Burn. When the Barrier breaks, bursts within 1.6m for 100% of attack damage as fire damage after 0.35 seconds.",
    "melds52": true,
    "of": [
     "guarding",
@@ -1185,7 +1185,7 @@
    "about": "Guarding and Swift, melded. Sheltered and quick.",
    "frontText": "Increased action speed. On use, gain Barrier. While you have Barrier, gain 20% increased movement speed and knock back nearby enemies.",
    "behindText": "On use, gain Speed Burst. Leaves a Ward Circle. Within Ward Circle, gain 25% increased movement speed. Enemies that enter Ward Circle are knocked back.",
-   "monsterText": "Has a Barrier, increased movement and action speed. While the Barrier holds, 25% increased action speed, and within 1.6 tiles, knock you back 0.8 tiles every 1.5 seconds.",
+   "monsterText": "Has a Barrier, increased movement and action speed. While the Barrier holds, 25% increased action speed, and within 1.6m, knock you back 0.8m every 1.5 seconds.",
    "melds52": true,
    "of": [
     "guarding",
@@ -1201,7 +1201,7 @@
    "attr": "str",
    "element": null,
    "about": "Guarding and Heavy, melded. Nothing moves you.",
-   "frontText": "Increased damage, reduced action speed, applies Stagger. On use, gain Barrier. While you have Barrier, you cannot be knocked back or Stunned, and hits Stagger up to 4 enemies within 1.3 tiles of the target.",
+   "frontText": "Increased damage, reduced action speed, applies Stagger. On use, gain Barrier. While you have Barrier, you cannot be knocked back or Stunned, and hits Stagger up to 4 enemies within 1.3m of the target.",
    "behindText": "Leaves Cracked Ground and a Ward Circle. Enemies that enter Ward Circle are Staggered and take 30% of attack damage.",
    "monsterText": "Has a Barrier, knocks you back. While the Barrier holds, cannot be Staggered, and hits slow you by 60% for 0.4 seconds.",
    "melds52": true,
@@ -1219,9 +1219,9 @@
    "attr": "int",
    "element": null,
    "about": "Lasting and Power, melded. Force that keeps building while you keep hitting.",
-   "frontText": "Increased physical damage and AOE, effects last longer. On hit, gain Momentum. Momentum: 4% increased damage for 3 seconds. Stacks up to 10 times. At 10 stacks of Momentum, attacks hit enemies up to 3.5 tiles ahead for 30% of attack damage.",
+   "frontText": "Increased physical damage and AOE, effects last longer. On hit, gain Momentum. Momentum: 4% increased damage for 3 seconds. Stacks up to 10 times. At 10 stacks of Momentum, attacks hit enemies up to 3.5m ahead for 30% of attack damage.",
    "behindText": "On hit, gain Might. Effects last longer. Might stacks up to 7 times. At 7 stacks of Might, hits apply Stagger to nearby enemies.",
-   "monsterText": "Effects last longer, increased damage and life. Each hit deals 6% more damage than the last, up to 10 times; lost after 3 seconds without hitting. Every 3rd hit knocks you back 1.6 tiles.",
+   "monsterText": "Effects last longer, increased damage and life. Each hit deals 6% more damage than the last, up to 10 times; lost after 3 seconds without hitting. Every 3rd hit knocks you back 1.6m.",
    "melds52": true,
    "of": [
     "lasting",
@@ -1257,7 +1257,7 @@
    "about": "Lasting and Frost, melded. Cold that never lets go.",
    "frontText": "Converts attack damage to frost damage. Increased frost damage, applies Chill, effects last longer. Chill lasts 100% longer. Freeze lasts 50% longer.",
    "behindText": "Leaves Frozen Ground. Effects last longer. Frozen Ground lasts 60 seconds.",
-   "monsterText": "Effects last longer, converts attack damage to frost damage, slows you. Within 2.5 tiles while you are slowed, the slow deepens by 10% per second, up to 60%.",
+   "monsterText": "Effects last longer, converts attack damage to frost damage, slows you. Within 2.5m while you are slowed, the slow deepens by 10% per second, up to 60%.",
    "melds52": true,
    "of": [
     "lasting",
@@ -1275,7 +1275,7 @@
    "about": "Lasting and Flame, melded. The fire outlives the fuel.",
    "frontText": "Fire damage that explodes; burns last twice as long, and an enemy that dies burning leaves smouldering ground where it fell.",
    "behindText": "Leaves burning ground that lasts much longer.",
-   "monsterText": "Effects last longer, converts attack damage to fire damage, applies Burn. On death, leaves burning ground within 1.2 tiles for 4 seconds that deals 50% of attack damage as fire damage per second.",
+   "monsterText": "Effects last longer, converts attack damage to fire damage, applies Burn. On death, leaves burning ground within 1.2m for 4 seconds that deals 50% of attack damage as fire damage per second.",
    "melds52": true,
    "of": [
     "lasting",
@@ -1293,7 +1293,7 @@
    "about": "Lasting and Lightning, melded. The storm stays.",
    "frontText": "Converts attack damage to lightning damage. Increased lightning damage, applies Shock, effects last longer. Shock lasts 100% longer.",
    "behindText": "Leaves Shocked Ground. Effects last longer. Shocked Ground lasts 100% longer.",
-   "monsterText": "Effects last longer, converts attack damage to lightning damage, makes you take more damage. Within 6 tiles while lightning makes you take more damage, take 16% of attack damage as lightning damage every 0.8 seconds.",
+   "monsterText": "Effects last longer, converts attack damage to lightning damage, makes you take more damage. Within 6m while lightning makes you take more damage, take 16% of attack damage as lightning damage every 0.8 seconds.",
    "melds52": true,
    "of": [
     "lasting",
@@ -1311,7 +1311,7 @@
    "about": "Lasting and Swift, melded. Speed that stays with you.",
    "frontText": "Increased action speed, effects last longer. On use, gain Speed Burst. Speed Burst lasts as long as you use this attack again within 1.2 seconds. While affected by Speed Burst, enemies behind you are knocked back.",
    "behindText": "On use, gain Speed Burst. Effects last longer. Speed Burst lasts 50% longer. While affected by Speed Burst, enemies that follow you are knocked back.",
-   "monsterText": "Effects last longer, increased movement and action speed. 25% increased action speed for 3 seconds after each hit. From 1.5 to 4 tiles, slows you by 25% for 1 second every 1.2 seconds.",
+   "monsterText": "Effects last longer, increased movement and action speed. 25% increased action speed for 3 seconds after each hit. From 1.5 to 4m, slows you by 25% for 1 second every 1.2 seconds.",
    "melds52": true,
    "of": [
     "lasting",
@@ -1345,9 +1345,9 @@
    "attr": "dex",
    "element": null,
    "about": "Fleeting and Power, melded. A hard blow with no warning.",
-   "frontText": "Increased physical damage and AOE, effects are shorter, Buffs are stronger. 60% increased attack speed. On hit, knock the enemy back 1.8 tiles into other enemies, dealing 40% of attack damage and applying Stagger. Does not affect Bosses.",
+   "frontText": "Increased physical damage and AOE, effects are shorter, Buffs are stronger. 60% increased attack speed. On hit, knock the enemy back 1.8m into other enemies, dealing 40% of attack damage and applying Stagger. Does not affect Bosses.",
    "behindText": "On hit, gain 2 stacks of Might. Might lasts 50% shorter. Effects are shorter, Buffs are stronger. At 5 stacks of Might, hits apply Stagger to nearby enemies.",
-   "monsterText": "Effects are shorter, increased damage and life. Attacks wind up 60% faster. Every 3rd hit knocks you back 0.8 tiles and slows you by 60% for 0.6 seconds.",
+   "monsterText": "Effects are shorter, increased damage and life. Attacks wind up 60% faster. Every 3rd hit knocks you back 0.8m and slows you by 60% for 0.6 seconds.",
    "melds52": true,
    "of": [
     "fleeting",
@@ -1363,9 +1363,9 @@
    "attr": "dex",
    "element": null,
    "about": "Fleeting and Poison, melded. The poison works fast, then bursts out.",
-   "frontText": "Converts attack damage to poison damage. Increased poison damage, applies Poison, effects are shorter, Buffs are stronger. Poison deals damage 50% faster. When Poison ends, the enemy bursts for 100% of attack damage to enemies within 1.5 tiles.",
+   "frontText": "Converts attack damage to poison damage. Increased poison damage, applies Poison, effects are shorter, Buffs are stronger. Poison deals damage 50% faster. When Poison ends, the enemy bursts for 100% of attack damage to enemies within 1.5m.",
    "behindText": "Leaves a Poison Cloud. Effects are shorter, Buffs are stronger. Poison Cloud lasts 60% shorter. When Poison Cloud ends, the cloud bursts on enemies inside.",
-   "monsterText": "Effects are shorter, deals poison damage over time. When the poison on you ends, bursts within 1.5 tiles for 100% of attack damage.",
+   "monsterText": "Effects are shorter, deals poison damage over time. When the poison on you ends, bursts within 1.5m for 100% of attack damage.",
    "melds52": true,
    "of": [
     "fleeting",
@@ -1399,9 +1399,9 @@
    "attr": "dex",
    "element": "fire",
    "about": "Fleeting and Flame, melded. Burns that go up all at once.",
-   "frontText": "Converts attack damage to fire damage. Increased fire damage, applies Burn, effects are shorter, Buffs are stronger. Burn deals damage 100% faster. When Burn ends, the Burn flares for 50% of attack damage to enemies within 1.8 tiles.",
+   "frontText": "Converts attack damage to fire damage. Increased fire damage, applies Burn, effects are shorter, Buffs are stronger. Burn deals damage 100% faster. When Burn ends, the Burn flares for 50% of attack damage to enemies within 1.8m.",
    "behindText": "Leaves Burning Ground. Effects are shorter, Buffs are stronger. Burning Ground deals 60% increased damage and lasts 50% shorter.",
-   "monsterText": "Effects are shorter, converts attack damage to fire damage, applies Burn. A hit while you are Burning makes Burn deal 50% more damage and end within 1.5 seconds. When Burn ends, flares within 1.8 tiles for 50% of attack damage.",
+   "monsterText": "Effects are shorter, converts attack damage to fire damage, applies Burn. A hit while you are Burning makes Burn deal 50% more damage and end within 1.5 seconds. When Burn ends, flares within 1.8m for 50% of attack damage.",
    "melds52": true,
    "of": [
     "fleeting",
@@ -1436,8 +1436,8 @@
    "element": null,
    "about": "Fleeting and Swift, melded. Gone before anyone sees you move.",
    "frontText": "Increased action speed, effects are shorter, Buffs are stronger. After each use, gain 60% increased movement speed for 0.6 seconds and hit the enemies you pass through.",
-   "behindText": "On use, gain Speed Burst. Effects are shorter, Buffs are stronger. Speed Burst lasts 67% shorter and is 150% stronger. When Speed Burst ends, apply Stagger to enemies within 1.8 tiles.",
-   "monsterText": "Effects are shorter, increased movement and action speed. Every 2 seconds, 120% increased action speed for 0.4 seconds. From 1.5 to 4 tiles, dashes through you for 20% of attack damage every 2.5 seconds.",
+   "behindText": "On use, gain Speed Burst. Effects are shorter, Buffs are stronger. Speed Burst lasts 67% shorter and is 150% stronger. When Speed Burst ends, apply Stagger to enemies within 1.8m.",
+   "monsterText": "Effects are shorter, increased movement and action speed. Every 2 seconds, 120% increased action speed for 0.4 seconds. From 1.5 to 4m, dashes through you for 20% of attack damage every 2.5 seconds.",
    "melds52": true,
    "of": [
     "fleeting",
@@ -1473,7 +1473,7 @@
    "about": "Vast and Power, melded. The bigger the crowd, the bigger the blow.",
    "frontText": "Increased physical damage, 60% increased AOE. 8% increased damage for each other enemy near the target, up to 80%. Hitting 4 or more enemies knocks the enemies back.",
    "behindText": "On hit, gain Might. On hit, deal 40% of attack damage to nearby enemies and apply Stagger.",
-   "monsterText": "Increased AOE, increased damage and life. 60% increased AOE. Every 3rd hit knocks you back 0.6 tiles and slows you by 60% for 0.3 seconds.",
+   "monsterText": "Increased AOE, increased damage and life. 60% increased AOE. Every 3rd hit knocks you back 0.6m and slows you by 60% for 0.3 seconds.",
    "melds52": true,
    "of": [
     "vast",
@@ -1491,7 +1491,7 @@
    "about": "Vast and Poison, melded. A haze that thickens and spreads.",
    "frontText": "Converts attack damage to poison damage. Increased poison damage, applies Poison, reduced damage. 60% increased AOE. Poison deals 10% more damage for each enemy the attack Poisons, up to 80%.",
    "behindText": "Leaves a Poison Cloud. On hit, deal damage to nearby enemies. Poison Cloud slowly grows.",
-   "monsterText": "Increased AOE, deals poison damage over time. Hits leave poison within 1.2 tiles for 3 seconds that deals 30% of attack damage per second.",
+   "monsterText": "Increased AOE, deals poison damage over time. Hits leave poison within 1.2m for 3 seconds that deals 30% of attack damage per second.",
    "melds52": true,
    "of": [
     "vast",
@@ -1507,9 +1507,9 @@
    "attr": "str",
    "element": "frost",
    "about": "Vast and Frost, melded. The cold spreads from one to the next.",
-   "frontText": "Converts attack damage to frost damage. Increased frost damage, applies Chill, reduced damage. 50% increased AOE. When an enemy is Frozen, enemies within 1.2 tiles are Chilled.",
+   "frontText": "Converts attack damage to frost damage. Increased frost damage, applies Chill, reduced damage. 50% increased AOE. When an enemy is Frozen, enemies within 1.2m are Chilled.",
    "behindText": "Leaves Frozen Ground. On hit, deal damage to nearby enemies. Frozen Ground slowly grows.",
-   "monsterText": "Increased AOE, converts attack damage to frost damage, slows you. Hits leave ice within 1.2 tiles for 4 seconds that deals 20% of attack damage as frost damage per second.",
+   "monsterText": "Increased AOE, converts attack damage to frost damage, slows you. Hits leave ice within 1.2m for 4 seconds that deals 20% of attack damage as frost damage per second.",
    "melds52": true,
    "of": [
     "vast",
@@ -1527,7 +1527,7 @@
    "about": "Vast and Flame, melded. Fire that runs across the floor.",
    "frontText": "Fire damage over a much bigger area; burning enemies set the ground alight where they walk.",
    "behindText": "Leaves burning ground that spreads outward for a few seconds.",
-   "monsterText": "Increased AOE, converts attack damage to fire damage, applies Burn. Hits leave fire within 1 tile for 3 seconds that deals 30% of attack damage as fire damage per second.",
+   "monsterText": "Increased AOE, converts attack damage to fire damage, applies Burn. Hits leave fire within 1m for 3 seconds that deals 30% of attack damage as fire damage per second.",
    "melds52": true,
    "of": [
     "vast",
@@ -1545,7 +1545,7 @@
    "about": "Vast and Lightning, melded. One hit links the whole crowd.",
    "frontText": "Converts attack damage to lightning damage. Increased lightning damage, applies Shock, reduced damage. 50% increased AOE. Enemies hit are Linked for 4 seconds. Every 0.5 seconds, lightning strikes between Linked enemies for 25% of attack damage.",
    "behindText": "Leaves Shocked Ground. On hit, deal damage to nearby enemies. Shocked Ground is 80% larger and drifts.",
-   "monsterText": "Increased AOE, converts attack damage to lightning damage, makes you take more damage. Lightning hits burst within 1.9 tiles for 30% of attack damage after 0.6 seconds.",
+   "monsterText": "Increased AOE, converts attack damage to lightning damage, makes you take more damage. Lightning hits burst within 1.9m for 30% of attack damage after 0.6 seconds.",
    "melds52": true,
    "of": [
     "vast",
@@ -1562,8 +1562,8 @@
    "element": null,
    "about": "Vast and Swift, melded. A sweep that clears the room.",
    "frontText": "Increased action speed, reduced damage. 60% increased AOE. Hits knock enemies back to the edge of the area.",
-   "behindText": "On use, gain Speed Burst. On hit, deal damage to nearby enemies. Allies within 5 tiles gain 20% increased movement speed for 3 seconds.",
-   "monsterText": "Increased AOE, increased movement and action speed. On hit, knock you back 1.6 tiles.",
+   "behindText": "On use, gain Speed Burst. On hit, deal damage to nearby enemies. Allies within 5m gain 20% increased movement speed for 3 seconds.",
+   "monsterText": "Increased AOE, increased movement and action speed. On hit, knock you back 1.6m.",
    "melds52": true,
    "of": [
     "vast",
@@ -1579,9 +1579,9 @@
    "attr": "str",
    "element": null,
    "about": "Vast and Heavy, melded. The stun rolls out like a wave.",
-   "frontText": "Increased damage, reduced action speed, applies Stagger, reduced damage. 50% increased AOE. The Stagger rolls out in a wave up to 3.5 tiles from the blow.",
+   "frontText": "Increased damage, reduced action speed, applies Stagger, reduced damage. 50% increased AOE. The Stagger rolls out in a wave up to 3.5m from the blow.",
    "behindText": "Leaves Cracked Ground. On hit, deal damage to nearby enemies. Cracked Ground is 100% wider.",
-   "monsterText": "Increased AOE, knocks you back. On hit, knock you back 1.8 tiles.",
+   "monsterText": "Increased AOE, knocks you back. On hit, knock you back 1.8m.",
    "melds52": true,
    "of": [
     "vast",
@@ -1599,7 +1599,7 @@
    "about": "Swift and Power, melded. Speed turned into force.",
    "frontText": "Increased Damage and AOE, increased action speed. While affected by Speed Burst, gain 50% increased damage, and attacks dash through enemies and push enemies aside.",
    "behindText": "Each use gives you a burst of speed; while it lasts, Power's damage bonus doesn't fade.",
-   "monsterText": "Increased movement and action speed, increased damage and life. The first hit after 2 seconds without attacking deals 50% more damage. Charges at you from up to 5 tiles every 4 seconds; the hit after a charge knocks you back 1.2 tiles and slows you by 60% for 0.3 seconds.",
+   "monsterText": "Increased movement and action speed, increased damage and life. The first hit after 2 seconds without attacking deals 50% more damage. Charges at you from up to 5m every 4 seconds; the hit after a charge knocks you back 1.2m and slows you by 60% for 0.3 seconds.",
    "melds52": true,
    "of": [
     "swift",
@@ -1635,7 +1635,7 @@
    "about": "Swift and Frost, melded. The ice carries you.",
    "frontText": "Faster to use again; frost damage that chills, and each chilled enemy it hits gives you a little speed.",
    "behindText": "Leaves ice that slows enemies but speeds you up while you stand on it.",
-   "monsterText": "Increased movement and action speed, converts attack damage to frost damage, slows you. Within 6 tiles, leaves ice within 0.6 tiles for 3 seconds every 0.6 seconds that deals 10% of attack damage as frost damage per second. 40% increased action speed while on the ice.",
+   "monsterText": "Increased movement and action speed, converts attack damage to frost damage, slows you. Within 6m, leaves ice within 0.6m for 3 seconds every 0.6 seconds that deals 10% of attack damage as frost damage per second. 40% increased action speed while on the ice.",
    "melds52": true,
    "of": [
     "swift",
@@ -1651,9 +1651,9 @@
    "attr": "dex",
    "element": "fire",
    "about": "Swift and Flame, melded. Fire at your heels.",
-   "frontText": "Converts attack damage to fire damage. Increased fire damage, applies Burn, increased action speed. While affected by Speed Burst, hits explode for 30% of attack damage to enemies within 1.4 tiles.",
+   "frontText": "Converts attack damage to fire damage. Increased fire damage, applies Burn, increased action speed. While affected by Speed Burst, hits explode for 30% of attack damage to enemies within 1.4m.",
    "behindText": "Leaves Burning Ground. On use, gain Speed Burst. While affected by Speed Burst, you leave Burning Ground as you walk.",
-   "monsterText": "Increased movement and action speed, converts attack damage to fire damage, applies Burn. While chasing you, leaves fire within 0.4 tiles every 0.5 seconds for 1.5 seconds that deals 20% of attack damage as fire damage per second.",
+   "monsterText": "Increased movement and action speed, converts attack damage to fire damage, applies Burn. While chasing you, leaves fire within 0.4m every 0.5 seconds for 1.5 seconds that deals 20% of attack damage as fire damage per second.",
    "melds52": true,
    "of": [
     "swift",
@@ -1670,7 +1670,7 @@
    "element": "lightning",
    "about": "Swift and Lightning, melded. Lightning that carries you along.",
    "frontText": "Converts attack damage to lightning damage. Increased lightning damage, applies Shock, increased action speed. Each Shock bolt grants 10% increased movement speed for 1 second.",
-   "behindText": "Leaves Shocked Ground. On use, gain Speed Burst. While affected by Speed Burst, enemies within 1.6 tiles of you are struck by lightning for 25% of attack damage every 0.35 seconds.",
+   "behindText": "Leaves Shocked Ground. On use, gain Speed Burst. While affected by Speed Burst, enemies within 1.6m of you are struck by lightning for 25% of attack damage every 0.35 seconds.",
    "monsterText": "Increased movement and action speed, converts attack damage to lightning damage, makes you take more damage. 30% increased action speed while lightning makes you take more damage.",
    "melds52": true,
    "of": [
@@ -1689,7 +1689,7 @@
    "about": "Swift and Heavy, melded. The weight of a blow without the wait.",
    "frontText": "Increased action speed, increased damage, applies Stagger. No reduced action speed. Each Staggered or Stunned enemy hit reduces this attack's cooldown by 8%.",
    "behindText": "On use, gain Speed Burst. Leaves Cracked Ground. While affected by Speed Burst, enemies you run into are Staggered.",
-   "monsterText": "Increased movement and action speed, knocks you back. The first hit after 2 seconds without attacking knocks you back 2 tiles.",
+   "monsterText": "Increased movement and action speed, knocks you back. The first hit after 2 seconds without attacking knocks you back 2m.",
    "melds52": true,
    "of": [
     "swift",
@@ -1723,7 +1723,7 @@
    "attr": "str",
    "element": "frost",
    "about": "Heavy and Frost, melded. Freeze, then break.",
-   "frontText": "Converts attack damage to frost damage. Increased frost damage, applies Chill, increased damage, reduced action speed, applies Stagger. Hitting a Frozen enemy deals 100% of attack damage and Staggers enemies within 1.6 tiles.",
+   "frontText": "Converts attack damage to frost damage. Increased frost damage, applies Chill, increased damage, reduced action speed, applies Stagger. Hitting a Frozen enemy deals 100% of attack damage and Staggers enemies within 1.6m.",
    "behindText": "Leaves Frozen Ground and Cracked Ground. Enemies within Cracked Ground are also Chilled.",
    "monsterText": "Knocks you back, converts attack damage to frost damage, slows you. A hit while you are slowed freezes you: you cannot act for 0.5 seconds. At most every 4 seconds.",
    "melds52": true,
@@ -1743,7 +1743,7 @@
    "about": "Heavy and Flame, melded. Every blow throws sparks.",
    "frontText": "Converts attack damage to fire damage. Increased fire damage, applies Burn, increased damage, reduced action speed, applies Stagger. Staggered and Stunned enemies take 100% increased Burn damage.",
    "behindText": "Leaves Burning Ground and Cracked Ground. Enemies within Cracked Ground are Burned.",
-   "monsterText": "Knocks you back, converts attack damage to fire damage, applies Burn. Hits leave fire within 0.8 tiles for 3 seconds that deals 30% of attack damage as fire damage per second.",
+   "monsterText": "Knocks you back, converts attack damage to fire damage, applies Burn. Hits leave fire within 0.8m for 3 seconds that deals 30% of attack damage as fire damage per second.",
    "melds52": true,
    "of": [
     "heavy",
@@ -1761,7 +1761,7 @@
    "about": "Heavy and Lightning, melded. Lightning driven into the ground.",
    "frontText": "Converts attack damage to lightning damage. Increased lightning damage, applies Shock, increased damage, reduced action speed, applies Stagger. Shock bolts apply Stagger.",
    "behindText": "Leaves Shocked Ground and Cracked Ground. Every 0.6 seconds, lightning strikes enemies within Cracked Ground for 25% of attack damage.",
-   "monsterText": "Knocks you back, converts attack damage to lightning damage, makes you take more damage. Hits burst within 1 tile for 30% of attack damage as lightning damage after 0.6 seconds.",
+   "monsterText": "Knocks you back, converts attack damage to lightning damage, makes you take more damage. Hits burst within 1m for 30% of attack damage as lightning damage after 0.6 seconds.",
    "melds52": true,
    "of": [
     "heavy",
@@ -1779,7 +1779,7 @@
    "about": "Twin and Leech, melded. The second bite drinks deeper.",
    "frontText": "Attacks hit 2 times with reduced damage, heals on hit. The second hit heals 100% more and drains the enemy into you for a moment.",
    "behindText": "Attacks repeat. Kills can drop a Life Orb. Enemies hit by the repeat heal you for 3 seconds.",
-   "monsterText": "Attacks hit 2 times, heals on hit. A hit heals 4% of maximum life, 8% for the second hit. Every 2nd hit latches on for 3 seconds while you are within 2.6 tiles: every 0.4 seconds, take 10% of attack damage, and the monster heals as much.",
+   "monsterText": "Attacks hit 2 times, heals on hit. A hit heals 4% of maximum life, 8% for the second hit. Every 2nd hit latches on for 3 seconds while you are within 2.6m: every 0.4 seconds, take 10% of attack damage, and the monster heals as much.",
    "melds52": true,
    "of": [
     "twin",
@@ -1797,7 +1797,7 @@
    "about": "Twin and Volatile, melded. One blast scatters into more.",
    "frontText": "Attacks hit 2 times with reduced damage, enemies explode on kill. Each explosion throws 2 bomblets that burst for 40% of attack damage.",
    "behindText": "Attacks repeat. Leaves 2 Volatile Runes. The second detonates a moment after the first.",
-   "monsterText": "Attacks hit 2 times, explodes on death. On death, 2 bomblets burst within 0.9 tiles for 40% of attack damage as fire damage after 0.45 seconds.",
+   "monsterText": "Attacks hit 2 times, explodes on death. On death, 2 bomblets burst within 0.9m for 40% of attack damage as fire damage after 0.45 seconds.",
    "melds52": true,
    "of": [
     "twin",
@@ -1813,8 +1813,8 @@
    "attr": "dex",
    "element": null,
    "about": "Twin and Precise, melded. A true first hit brings a true second.",
-   "frontText": "Attacks hit 2 times with reduced damage, increased damage, reduced AOE. If the first hit is a critical hit, the second is too. Two critical hits Stagger enemies within 1.5 tiles.",
-   "behindText": "Attacks repeat. On hit, apply Mark to 2 enemies within 3 tiles. Hitting one Marked enemy also hits the other.",
+   "frontText": "Attacks hit 2 times with reduced damage, increased damage, reduced AOE. If the first hit is a critical hit, the second is too. Two critical hits Stagger enemies within 1.5m.",
+   "behindText": "Attacks repeat. On hit, apply Mark to 2 enemies within 3m. Hitting one Marked enemy also hits the other.",
    "monsterText": "Attacks hit 2 times, ignores armour. 15% chance to deal a critical hit; after a critical hit, the next hit is critical too. Every 2nd hit slows you by 60% for 0.35 seconds.",
    "melds52": true,
    "of": [
@@ -1903,9 +1903,9 @@
    "attr": "dex",
    "element": null,
    "about": "Twin and Vast, melded. The second blow spreads out from the first.",
-   "frontText": "Attacks hit 2 times with reduced damage, reduced damage. The second hit lands as a ring 2.6 tiles wide for 50% of attack damage.",
-   "behindText": "Attacks repeat. On hit, deal damage to nearby enemies. The repeat lands 3.2 tiles wide for 40% of attack damage.",
-   "monsterText": "Attacks hit 2 times, increased AOE. Hits burst within 2.4 tiles for 30% of attack damage after 0.35 seconds.",
+   "frontText": "Attacks hit 2 times with reduced damage, reduced damage. The second hit lands as a ring 2.6m wide for 50% of attack damage.",
+   "behindText": "Attacks repeat. On hit, deal damage to nearby enemies. The repeat lands 3.2m wide for 40% of attack damage.",
+   "monsterText": "Attacks hit 2 times, increased AOE. Hits burst within 2.4m for 30% of attack damage after 0.35 seconds.",
    "melds52": true,
    "of": [
     "twin",
@@ -1923,7 +1923,7 @@
    "about": "Leech and Volatile, melded. Every blast feeds you.",
    "frontText": "Heals on hit, enemies explode on kill. Explosions heal you for each enemy hit.",
    "behindText": "Kills can drop a Life Orb. Leaves a Volatile Rune. Enemies killed by Volatile Rune have a 35% chance to drop a Life Orb.",
-   "monsterText": "Heals on hit, explodes on death. On death, heals monsters within 2.5 tiles for 12% of maximum life.",
+   "monsterText": "Heals on hit, explodes on death. On death, heals monsters within 2.5m for 12% of maximum life.",
    "melds52": true,
    "of": [
     "leech",
@@ -1995,7 +1995,7 @@
    "about": "Leech and Lasting, melded. The life keeps flowing.",
    "frontText": "Heals on hit, effects last longer. Heals 50% at once and 100% more over 3 seconds. Every 3rd hit, the drawn blood bursts, healing you and dealing 30% of attack damage to nearby enemies.",
    "behindText": "Kills can drop a Life Orb. Effects last longer. Life Orbs last longer and heal over time. Heal while you stand near a Life Orb.",
-   "monsterText": "Heals on hit, effects last longer. After a hit, heals 1% of maximum life per second for 3 seconds. While another monster is within 3 tiles, heals 2 life every second.",
+   "monsterText": "Heals on hit, effects last longer. After a hit, heals 1% of maximum life per second for 3 seconds. While another monster is within 3m, heals 2 life every second.",
    "melds52": true,
    "of": [
     "leech",
@@ -2031,7 +2031,7 @@
    "about": "Leech and Vast, melded. The healing washes over everyone.",
    "frontText": "Heals on hit, reduced damage. 50% increased AOE. Healing also heals allies near you.",
    "behindText": "Kills can drop a Life Orb. On hit, deal damage to nearby enemies. The damage to nearby enemies heals you too. Every 3rd hit also knocks the nearby enemies back.",
-   "monsterText": "Heals on hit, increased AOE. A hit heals monsters within 3 tiles by 3% of maximum life and makes the healed monsters deal 20% more damage for 3 seconds.",
+   "monsterText": "Heals on hit, increased AOE. A hit heals monsters within 3m by 3% of maximum life and makes the healed monsters deal 20% more damage for 3 seconds.",
    "melds52": true,
    "of": [
     "leech",
@@ -2047,9 +2047,9 @@
    "attr": "int",
    "element": null,
    "about": "Volatile and Precise, melded. A charge set exactly at the sore spot.",
-   "frontText": "Enemies explode on kill, increased damage, reduced AOE. Critical hits plant a charge that bursts after 0.8 seconds for 60% of attack damage within 1.5 tiles.",
+   "frontText": "Enemies explode on kill, increased damage, reduced AOE. Critical hits plant a charge that bursts after 0.8 seconds for 60% of attack damage within 1.5m.",
    "behindText": "Leaves a Volatile Rune. On hit, apply Mark. Marked enemies that die explode 100% larger.",
-   "monsterText": "Explodes on death, ignores armour. 15% chance to deal a critical hit; a critical hit plants a charge on you that bursts within 1.2 tiles for 60% of attack damage as fire damage after 0.8 seconds.",
+   "monsterText": "Explodes on death, ignores armour. 15% chance to deal a critical hit; a critical hit plants a charge on you that bursts within 1.2m for 60% of attack damage as fire damage after 0.8 seconds.",
    "melds52": true,
    "of": [
     "volatile",
@@ -2067,7 +2067,7 @@
    "about": "Volatile and Frenzied, melded. Every blast winds you up.",
    "frontText": "Enemies explode on kill, increased damage based on your missing life. Each explosion grants Frenzy.",
    "behindText": "Leaves a Volatile Rune. On hit, gain Frenzy. At maximum Frenzy, kills explode again for 30% of the enemy's life.",
-   "monsterText": "Explodes on death, faster at low life. The explosion goes off after 0.5 seconds within 2.4 tiles for 140% of attack damage.",
+   "monsterText": "Explodes on death, faster at low life. The explosion goes off after 0.5 seconds within 2.4m for 140% of attack damage.",
    "melds52": true,
    "of": [
     "volatile",
@@ -2085,7 +2085,7 @@
    "about": "Volatile and Guarding, melded. Holding ground that bites back.",
    "frontText": "Enemies explode on kill. On use, gain Barrier. While you have Barrier, explosions go off again for 30% of the explosion's damage.",
    "behindText": "Leaves a Volatile Rune and a Ward Circle. Enemies that die within Ward Circle explode.",
-   "monsterText": "Explodes on death, has a Barrier. If the Barrier was still up, the explosion goes off after 0.5 seconds within 2 tiles for 200% of attack damage.",
+   "monsterText": "Explodes on death, has a Barrier. If the Barrier was still up, the explosion goes off after 0.5 seconds within 2m for 200% of attack damage.",
    "melds52": true,
    "of": [
     "volatile",
@@ -2103,7 +2103,7 @@
    "about": "Volatile and Lasting, melded. The longer the wait, the bigger the bang.",
    "frontText": "Enemies explode on kill, effects last longer. Explosions go off 1 second later for 100% more damage.",
    "behindText": "Leaves a Volatile Rune. Effects last longer. Volatile Rune detonates 100% later for 100% more damage.",
-   "monsterText": "Explodes on death, effects last longer. The explosion goes off after 1 second within 2.2 tiles for 200% of attack damage.",
+   "monsterText": "Explodes on death, effects last longer. The explosion goes off after 1 second within 2.2m for 200% of attack damage.",
    "melds52": true,
    "of": [
     "volatile",
@@ -2119,7 +2119,7 @@
    "attr": "int",
    "element": null,
    "about": "Volatile and Fleeting, melded. The slightest touch sets off the charge.",
-   "frontText": "Enemies explode on kill, effects are shorter, Buffs are stronger. Enemies brought below 10% life explode at once for 50% of attack damage within 1.6 tiles. Does not affect Bosses.",
+   "frontText": "Enemies explode on kill, effects are shorter, Buffs are stronger. Enemies brought below 10% life explode at once for 50% of attack damage within 1.6m. Does not affect Bosses.",
    "behindText": "Leaves a Volatile Rune. Effects are shorter, Buffs are stronger. Volatile Rune detonates the moment an enemy touches the rune.",
    "monsterText": "Explodes on death, effects are shorter. Below 15% life, dies and explodes at once. Does not affect Bosses.",
    "melds52": true,
@@ -2139,7 +2139,7 @@
    "about": "Volatile and Vast, melded. Blasts that clear the room.",
    "frontText": "Enemies explode on kill, reduced damage. 50% increased AOE. Explosions knock surviving enemies back to the explosion's edge.",
    "behindText": "Leaves a Volatile Rune. On hit, deal damage to nearby enemies. Volatile Rune has 80% increased AOE.",
-   "monsterText": "Explodes on death, increased AOE. On death, within 2.6 tiles, knock you back 1.5 tiles.",
+   "monsterText": "Explodes on death, increased AOE. On death, within 2.6m, knock you back 1.5m.",
    "melds52": true,
    "of": [
     "volatile",
@@ -2157,7 +2157,7 @@
    "about": "Precise and Frenzied, melded. Quicker, and quicker to find the gap.",
    "frontText": "Increased damage, reduced AOE, increased damage based on your missing life. 6% increased critical chance per stack of Frenzy. Critical hits strike through to the enemy behind.",
    "behindText": "On hit, apply Mark. On hit, gain Frenzy. A critical kill grants 2 stacks of Frenzy and hits all nearby enemies.",
-   "monsterText": "Ignores armour, faster at low life. Up to 30% chance to deal a critical hit, the lower the monster's life. Below 60% life, lunges through you from up to 3 tiles, at most every 3 seconds.",
+   "monsterText": "Ignores armour, faster at low life. Up to 30% chance to deal a critical hit, the lower the monster's life. Below 60% life, lunges through you from up to 3m, at most every 3 seconds.",
    "melds52": true,
    "of": [
     "precise",
@@ -2211,7 +2211,7 @@
    "about": "Precise and Fleeting, melded. The first strike is the deadliest.",
    "frontText": "Increased damage, reduced AOE, effects are shorter, Buffs are stronger. The first hit on an unhurt enemy is a critical hit and applies Stagger. Enemies beside the target are knocked back.",
    "behindText": "On hit, apply Mark. Effects are shorter, Buffs are stronger. Mark lasts 1.2 seconds. Landing the Marked hit in time deals 100% more damage and hits nearby enemies.",
-   "monsterText": "Ignores armour, effects are shorter. Until the monster first hits you, the monster is hard to see, and the monster's first hit is a critical hit. From 1.3 to 3.4 tiles, lunges at you, once.",
+   "monsterText": "Ignores armour, effects are shorter. Until the monster first hits you, the monster is hard to see, and the monster's first hit is a critical hit. From 1.3 to 3.4m, lunges at you, once.",
    "melds52": true,
    "of": [
     "precise",
@@ -2228,8 +2228,8 @@
    "element": null,
    "about": "Precise and Vast, melded. A wide blow with a deadly heart.",
    "frontText": "Increased damage, reduced damage, increased AOE. 50% increased AOE. The enemy nearest the middle takes a critical hit, and enemies close by are knocked back.",
-   "behindText": "On hit, apply Mark to every enemy within 2 tiles of the target. Each Marked hit also hits nearby enemies.",
-   "monsterText": "Ignores armour, increased AOE. 20% chance to deal a critical hit. Within 2.5 tiles, every 3 seconds, rings close in around you: a hit at the rings' center is a critical hit.",
+   "behindText": "On hit, apply Mark to every enemy within 2m of the target. Each Marked hit also hits nearby enemies.",
+   "monsterText": "Ignores armour, increased AOE. 20% chance to deal a critical hit. Within 2.5m, every 3 seconds, rings close in around you: a hit at the rings' center is a critical hit.",
    "melds52": true,
    "of": [
     "precise",
@@ -2301,7 +2301,7 @@
    "about": "Frenzied and Vast, melded. The wilder the rage, the wider the reach.",
    "frontText": "Increased damage based on your missing life, reduced damage, increased AOE. 12% increased AOE per stack of Frenzy.",
    "behindText": "On hit, gain Frenzy. On hit, deal damage to nearby enemies. The damage to nearby enemies reaches 12% farther per stack of Frenzy.",
-   "monsterText": "Faster at low life, increased AOE. Below 80% life, hits burst within up to 1.75 tiles, the lower the monster's life, for 30% of attack damage after 0.4 seconds.",
+   "monsterText": "Faster at low life, increased AOE. Below 80% life, hits burst within up to 1.75m, the lower the monster's life, for 30% of attack damage after 0.4 seconds.",
    "melds52": true,
    "of": [
     "frenzied",
@@ -2353,9 +2353,9 @@
    "attr": "str",
    "element": null,
    "about": "Guarding and Vast, melded. One shield over everyone.",
-   "frontText": "On use, gain Barrier. Reduced damage, increased AOE. Allies within 4 tiles also gain Barrier.",
+   "frontText": "On use, gain Barrier. Reduced damage, increased AOE. Allies within 4m also gain Barrier.",
    "behindText": "Leaves a Ward Circle. On hit, deal damage to nearby enemies. Ward Circle is 80% larger.",
-   "monsterText": "Has a Barrier, increased AOE. When the Barrier forms, monsters within 3 tiles gain 50% of the Barrier.",
+   "monsterText": "Has a Barrier, increased AOE. When the Barrier forms, monsters within 3m gain 50% of the Barrier.",
    "melds52": true,
    "of": [
     "guarding",
@@ -2391,7 +2391,7 @@
    "about": "Lasting and Vast, melded. The ground keeps hurting after the blow.",
    "frontText": "A much bigger area, a little less damage; for a few seconds after, enemies that walk into where it struck are hit again, weaker.",
    "behindText": "Each hit's splash lingers on the ground for a moment, hitting enemies that step into it.",
-   "monsterText": "Effects last longer, increased AOE. Hits leave cracked ground within 1 tile for 3 seconds that deals 30% of attack damage per second.",
+   "monsterText": "Effects last longer, increased AOE. Hits leave cracked ground within 1m for 3 seconds that deals 30% of attack damage per second.",
    "melds52": true,
    "of": [
     "lasting",
@@ -2408,7 +2408,7 @@
    "element": null,
    "about": "Fleeting and Vast, melded. Wide, and with no warning.",
    "frontText": "Effects are shorter, Buffs are stronger, reduced damage. 50% increased AOE. 70% increased attack speed.",
-   "behindText": "Effects are shorter, Buffs are stronger. On hit, deal 30% of attack damage to enemies within 3 tiles at once.",
+   "behindText": "Effects are shorter, Buffs are stronger. On hit, deal 30% of attack damage to enemies within 3m at once.",
    "monsterText": "Effects are shorter, increased AOE.",
    "melds52": true,
    "of": [
@@ -2443,7 +2443,7 @@
    "attr": "int",
    "element": null,
    "about": "Pulling and Poison, melded. Everything drains to one place.",
-   "frontText": "Converts attack damage to poison damage. Increased poison damage, applies Poison, pulls enemies. Pulled enemies gain 1 stack of Poison for each Poisoned enemy within 1.2 tiles, up to 3.",
+   "frontText": "Converts attack damage to poison damage. Increased poison damage, applies Poison, pulls enemies. Pulled enemies gain 1 stack of Poison for each Poisoned enemy within 1.2m, up to 3.",
    "behindText": "Leaves a Poison Cloud and a Vortex. Enemies within Vortex are Poisoned.",
    "monsterText": "Pulls you, deals poison damage over time. Each hit adds 50% of the hit's damage as poison damage over 4 seconds.",
    "melds52": true,
@@ -2497,7 +2497,7 @@
    "attr": "int",
    "element": "lightning",
    "about": "Pulling and Lightning, melded. The bolt drags the struck along.",
-   "frontText": "Converts attack damage to lightning damage. Increased lightning damage, applies Shock, pulls enemies. Shock bolts pull the struck enemy 1 tile toward the Shocked enemy.",
+   "frontText": "Converts attack damage to lightning damage. Increased lightning damage, applies Shock, pulls enemies. Shock bolts pull the struck enemy 1m toward the Shocked enemy.",
    "behindText": "Leaves Shocked Ground and a Vortex. Shocked Ground pulls enemies toward the ground's center.",
    "monsterText": "Pulls you, converts attack damage to lightning damage, makes you take more damage. While lightning makes you take more damage, pulls you 60% farther.",
    "melds52": true,
@@ -2516,7 +2516,7 @@
    "element": null,
    "about": "Pulling and Swift, melded. A current too quick to stand against.",
    "frontText": "Increased action speed, pulls enemies. Each use within 1 second of the last pulls from 35% farther, up to 3 times.",
-   "behindText": "On use, gain Speed Burst. Leaves a Vortex. While affected by Speed Burst, enemies within 2.5 tiles are pulled along behind you.",
+   "behindText": "On use, gain Speed Burst. Leaves a Vortex. While affected by Speed Burst, enemies within 2.5m are pulled along behind you.",
    "monsterText": "Pulls you, increased movement and action speed. After a pull, 80% increased action speed for 0.6 seconds.",
    "melds52": true,
    "of": [
@@ -2571,7 +2571,7 @@
    "about": "Splitting and Poison, melded. A sickness that scatters.",
    "frontText": "Converts attack damage to poison damage. Increased poison damage, applies Poison, splits into 3 copies. Copies apply Poison.",
    "behindText": "Leaves a Poison Cloud. Releases Shards. Each Shard leaves a Poison Cloud for 2.5 seconds.",
-   "monsterText": "Splits on death, deals poison damage over time. Each split monster leaves poison within 1 tile for 3 seconds that deals 30% of attack damage per second.",
+   "monsterText": "Splits on death, deals poison damage over time. Each split monster leaves poison within 1m for 3 seconds that deals 30% of attack damage per second.",
    "melds52": true,
    "of": [
     "splitting",
@@ -2589,7 +2589,7 @@
    "about": "Splitting and Frost, melded. Cold that comes down in pieces.",
    "frontText": "Converts attack damage to frost damage. Increased frost damage, applies Chill, splits into 3 copies. A copy that hits a Frozen enemy splits again, once.",
    "behindText": "Leaves Frozen Ground. Releases Shards. Each Shard leaves Frozen Ground for 3 seconds.",
-   "monsterText": "Splits on death, converts attack damage to frost damage, slows you. The split monsters leave ice within 0.45 tiles while chasing you, every 0.5 seconds, for 2 seconds, dealing 10% of attack damage as frost damage per second.",
+   "monsterText": "Splits on death, converts attack damage to frost damage, slows you. The split monsters leave ice within 0.45m while chasing you, every 0.5 seconds, for 2 seconds, dealing 10% of attack damage as frost damage per second.",
    "melds52": true,
    "of": [
     "splitting",
@@ -2661,7 +2661,7 @@
    "about": "Splitting and Heavy, melded. A blow that breaks like a boulder.",
    "frontText": "Increased damage, reduced action speed, applies Stagger, splits into 3 copies. Copies Stagger every enemy hit.",
    "behindText": "Leaves Cracked Ground. Releases Shards. Each Shard leaves Cracked Ground for 3 seconds.",
-   "monsterText": "Splits on death, knocks you back. On splitting, within 1.6 tiles, knock you back 1.2 tiles.",
+   "monsterText": "Splits on death, knocks you back. On splitting, within 1.6m, knock you back 1.2m.",
    "melds52": true,
    "of": [
     "splitting",
@@ -2679,7 +2679,7 @@
    "about": "Hexing and Power, melded. A curse that deepens with every blow.",
    "frontText": "Increased physical damage and AOE, applies Hex. Hitting a Hexed enemy increases Hex by 10%, up to 50%. Every 3rd hit on a Hexed enemy deals 100% of attack damage to the enemy and 50% to nearby enemies.",
    "behindText": "On hit, gain Might. Leaves a Hex Circle for 5 seconds. Gain 2 stacks of Might when hitting enemies within Hex Circle. Enemies that die within Hex Circle spread Hex and Stagger to nearby enemies.",
-   "monsterText": "Makes you take more damage, increased damage and life. Deals 30% more damage while you take more damage from the monster. Every 3rd hit, a shadow falls within 1.1 tiles of you after 0.9 seconds for 150% of attack damage.",
+   "monsterText": "Makes you take more damage, increased damage and life. Deals 30% more damage while you take more damage from the monster. Every 3rd hit, a shadow falls within 1.1m of you after 0.9 seconds for 150% of attack damage.",
    "melds52": true,
    "of": [
     "hexing",
@@ -2695,7 +2695,7 @@
    "attr": "int",
    "element": null,
    "about": "Hexing and Poison, melded. The curse and the sickness pass on together.",
-   "frontText": "Converts attack damage to poison damage. Increased poison damage, applies Poison and Hex. Hexed enemies that die spread Hex and Poison to the nearest enemy within 3 tiles.",
+   "frontText": "Converts attack damage to poison damage. Increased poison damage, applies Poison and Hex. Hexed enemies that die spread Hex and Poison to the nearest enemy within 3m.",
    "behindText": "Leaves a Poison Cloud and a Hex Circle. Enemies within Hex Circle are Poisoned.",
    "monsterText": "Makes you take more damage, deals poison damage over time. A hit while you take more damage from the monster makes the poison deal damage 50% faster.",
    "melds52": true,
@@ -2733,7 +2733,7 @@
    "about": "Hexing and Flame, melded. Damning fire.",
    "frontText": "Converts attack damage to fire damage. Increased fire damage, applies Burn and Hex. Hexed enemies take 50% increased Burn damage. Enemies that die Burning spread Burn and Hex to up to 5 nearby enemies.",
    "behindText": "Leaves Burning Ground and a Hex Circle. Enemies within Hex Circle are Burned. Every second, a jet of fire hits an enemy within Hex Circle for 20% of attack damage.",
-   "monsterText": "Makes you take more damage, converts attack damage to fire damage, applies Burn. A hit while you take more damage from the monster makes Burn last 50% longer. While you are Burning, within 6 tiles, every 2.5 seconds, brimstone falls within 0.8 tiles of you after 0.8 seconds for 50% of attack damage.",
+   "monsterText": "Makes you take more damage, converts attack damage to fire damage, applies Burn. A hit while you take more damage from the monster makes Burn last 50% longer. While you are Burning, within 6m, every 2.5 seconds, brimstone falls within 0.8m of you after 0.8 seconds for 50% of attack damage.",
    "melds52": true,
    "of": [
     "hexing",
@@ -2751,7 +2751,7 @@
    "about": "Hexing and Lightning, melded. Bad luck that jumps from one to the next.",
    "frontText": "Converts attack damage to lightning damage. Increased lightning damage, applies Shock and Hex. Shock bolts apply Hex.",
    "behindText": "Leaves Shocked Ground and a Hex Circle in the same place.",
-   "monsterText": "Makes you take more damage, converts attack damage to lightning damage. While you take more damage from the monster, within 5.25 tiles, lightning strikes within 0.9 tiles of you every 2.5 seconds for 35% of attack damage after 0.6 seconds.",
+   "monsterText": "Makes you take more damage, converts attack damage to lightning damage. While you take more damage from the monster, within 5.25m, lightning strikes within 0.9m of you every 2.5 seconds for 35% of attack damage after 0.6 seconds.",
    "melds52": true,
    "of": [
     "hexing",
@@ -2787,7 +2787,7 @@
    "about": "Hexing and Heavy, melded. A weight laid on the soul.",
    "frontText": "Slower, hits much harder and stuns, and curses; the curse lasts twice as long on a stunned enemy.",
    "behindText": "Leaves cracked ground inside a hex circle; enemies inside deal less damage, and those it staggers are cursed.",
-   "monsterText": "Makes you take more damage, knocks you back. While you take more damage from the monster, hits knock you back 1.5 tiles. Hits slow you by 30% for 1.5 seconds, at most every 1.5 seconds.",
+   "monsterText": "Makes you take more damage, knocks you back. While you take more damage from the monster, hits knock you back 1.5m. Hits slow you by 30% for 1.5 seconds, at most every 1.5 seconds.",
    "melds52": true,
    "of": [
     "hexing",
@@ -2893,9 +2893,9 @@
    "attr": "int",
    "element": null,
    "about": "Stilling and Swift, melded. Time slows for enemies, not for you.",
-   "frontText": "Increased action speed, applies Still. Each Stilled enemy within 3 tiles reduces this attack's cooldown by 4%, up to 5. After each use, you blink 1 tile forward and leave an afterimage for 1.2 seconds. The afterimage hits enemies on touch.",
+   "frontText": "Increased action speed, applies Still. Each Stilled enemy within 3m reduces this attack's cooldown by 4%, up to 5. After each use, you blink 1m forward and leave an afterimage for 1.2 seconds. The afterimage hits enemies on touch.",
    "behindText": "On use, gain Speed Burst. Leaves a Time Bubble. Within Time Bubble, gain 25% increased movement speed and leave afterimages that hit enemies on touch.",
-   "monsterText": "Slows your cooldowns, increased movement and action speed. From 2 to 6 tiles, the monster steps out beside you, every 4 seconds.",
+   "monsterText": "Slows your cooldowns, increased movement and action speed. From 2 to 6m, the monster steps out beside you, every 4 seconds.",
    "melds52": true,
    "of": [
     "stilling",
@@ -2984,7 +2984,7 @@
    "element": "fire",
    "about": "Binding and Flame, melded. The snare that catches fire.",
    "frontText": "Converts attack damage to fire damage. Increased fire damage, applies Burn and Bind. Bound enemies take 50% increased Burn damage.",
-   "behindText": "Leaves Burning Ground and a Snare. A Snare that catches an enemy applies Burn to enemies within 1.4 tiles.",
+   "behindText": "Leaves Burning Ground and a Snare. A Snare that catches an enemy applies Burn to enemies within 1.4m.",
    "monsterText": "Holds you in place, converts attack damage to fire damage, applies Burn. A hit while you cannot move makes Burn deal 50% more damage.",
    "melds52": true,
    "of": [
@@ -3001,8 +3001,8 @@
    "attr": "str",
    "element": "lightning",
    "about": "Binding and Lightning, melded. Bound together by the bolt.",
-   "frontText": "Converts attack damage to lightning damage. Increased lightning damage, applies Shock and Bind. While two Bound enemies are within 3 tiles of each other, lightning strikes between the two enemies every 0.5 seconds for 30% of attack damage.",
-   "behindText": "Leaves Shocked Ground and a Snare. When Snare catches an enemy, lightning strikes every enemy within 2.5 tiles for 40% of attack damage.",
+   "frontText": "Converts attack damage to lightning damage. Increased lightning damage, applies Shock and Bind. While two Bound enemies are within 3m of each other, lightning strikes between the two enemies every 0.5 seconds for 30% of attack damage.",
+   "behindText": "Leaves Shocked Ground and a Snare. When Snare catches an enemy, lightning strikes every enemy within 2.5m for 40% of attack damage.",
    "monsterText": "Holds you in place, converts attack damage to lightning damage, makes you take more damage. While you cannot move, take 25% of attack damage as lightning damage every 0.6 seconds.",
    "melds52": true,
    "of": [
@@ -3075,7 +3075,7 @@
    "about": "Pulling and Hexing, melded. The curse calls enemies closer.",
    "frontText": "Pulls enemies, applies Hex. Hexed enemies are pulled 100% farther, and Hex the enemies at the end of the pull.",
    "behindText": "Leaves a Vortex and a Hex Circle in the same place. Enemies that reach the center are Bound for a moment.",
-   "monsterText": "Pulls you, makes you take more damage. While you take more damage from the monster, from 1.4 to 6 tiles, pulls you in every 2.5 seconds.",
+   "monsterText": "Pulls you, makes you take more damage. While you take more damage from the monster, from 1.4 to 6m, pulls you in every 2.5 seconds.",
    "melds52": true,
    "of": [
     "pulling",
@@ -3561,7 +3561,7 @@
    "about": "Hexing and Leech, melded. The enemy's weakness feeds you.",
    "frontText": "Heals on hit, applies Hex. Heals 100% more from Hexed enemies, and Hexed enemies drain into you.",
    "behindText": "Kills can drop a Life Orb. Leaves a Hex Circle. Enemies that die within Hex Circle drop a Life Orb. Enemies within Hex Circle heal you.",
-   "monsterText": "Makes you take more damage, heals on hit. While you take more damage from the monster, a hit heals 4% of maximum life, and within 5 tiles the monster drains 1 life from you every 0.8 seconds, healing 2.",
+   "monsterText": "Makes you take more damage, heals on hit. While you take more damage from the monster, a hit heals 4% of maximum life, and within 5m the monster drains 1 life from you every 0.8 seconds, healing 2.",
    "melds52": true,
    "of": [
     "hexing",
@@ -3579,7 +3579,7 @@
    "about": "Hexing and Volatile, melded. A curse that bursts at death.",
    "frontText": "Enemies explode on kill, applies Hex. Hexed enemies that die explode, and the explosion applies Hex.",
    "behindText": "Leaves a Volatile Rune and a Hex Circle. Volatile Rune applies Hex to every enemy hit.",
-   "monsterText": "Makes you take more damage, explodes on death. On death, within 2 tiles, you take 20% more damage for 3 seconds.",
+   "monsterText": "Makes you take more damage, explodes on death. On death, within 2m, you take 20% more damage for 3 seconds.",
    "melds52": true,
    "of": [
     "hexing",
@@ -3597,7 +3597,7 @@
    "about": "Hexing and Precise, melded. A curse on one weak point.",
    "frontText": "Increased damage, reduced AOE, applies Hex. Critical hits on Hexed enemies deal 50% more damage and Hex nearby enemies.",
    "behindText": "On hit, apply Mark. Leaves a Hex Circle. The Marked hit Hexes the enemy and every nearby enemy.",
-   "monsterText": "Makes you take more damage, ignores armour. Within 5 tiles, every second, you take 15% more damage for 1.5 seconds.",
+   "monsterText": "Makes you take more damage, ignores armour. Within 5m, every second, you take 15% more damage for 1.5 seconds.",
    "melds52": true,
    "of": [
     "hexing",
@@ -3615,7 +3615,7 @@
    "about": "Hexing and Frenzied, melded. The weaker the enemy, the wilder you get.",
    "frontText": "Increased damage based on your missing life, applies Hex. Hitting a Hexed enemy grants Frenzy. At 5 stacks of Frenzy, a Hexed enemy you hit attacks nearby enemies for 35% of attack damage.",
    "behindText": "On hit, gain Frenzy. Leaves a Hex Circle. Within Hex Circle, Frenzy does not expire. Kills within Hex Circle Hex nearby enemies.",
-   "monsterText": "Makes you take more damage, faster at low life. While you take more damage from the monster, 25% increased action speed, and from 1.6 to 5.5 tiles the monster dashes at you every 2.5 seconds.",
+   "monsterText": "Makes you take more damage, faster at low life. While you take more damage from the monster, 25% increased action speed, and from 1.6 to 5.5m the monster dashes at you every 2.5 seconds.",
    "melds52": true,
    "of": [
     "hexing",
@@ -3685,7 +3685,7 @@
    "attr": "int",
    "element": null,
    "about": "Hexing and Vast, melded. A curse over everything.",
-   "frontText": "Reduced damage, increased AOE, applies Hex. Hex is 25% stronger for each other Hexed enemy within 2.5 tiles, up to 3.",
+   "frontText": "Reduced damage, increased AOE, applies Hex. Hex is 25% stronger for each other Hexed enemy within 2.5m, up to 3.",
    "behindText": "On hit, deal damage to nearby enemies. Leaves a Hex Circle. Hex Circle is 100% wider.",
    "monsterText": "Makes you take more damage, increased AOE.",
    "melds52": true,
@@ -3741,7 +3741,7 @@
    "about": "Stilling and Volatile, melded. A blast held in time.",
    "frontText": "Enemies explode on kill, applies Still. Stilled enemies explode 0.8 seconds later for 100% more damage.",
    "behindText": "Leaves a Volatile Rune and a Time Bubble. Volatile Rune applies Still to every enemy hit.",
-   "monsterText": "Slows your cooldowns, explodes on death. The explosion goes off after 0.8 seconds within 1.8 tiles for 100% of attack damage, and within 2 tiles slows your cooldowns by 40% for 4 seconds.",
+   "monsterText": "Slows your cooldowns, explodes on death. The explosion goes off after 0.8 seconds within 1.8m for 100% of attack damage, and within 2m slows your cooldowns by 40% for 4 seconds.",
    "melds52": true,
    "of": [
     "stilling",
@@ -3757,8 +3757,8 @@
    "attr": "int",
    "element": null,
    "about": "Stilling and Precise, melded. Time slows, and the aim is true.",
-   "frontText": "Increased damage, reduced AOE, applies Still. 35% increased critical chance against Stilled enemies. Critical hits on Stilled enemies spread Still to up to 4 enemies within 1.8 tiles.",
-   "behindText": "On hit, apply Mark. Leaves a Time Bubble. Marked enemies are Stilled, and so are enemies within 1.6 tiles of a Marked enemy.",
+   "frontText": "Increased damage, reduced AOE, applies Still. 35% increased critical chance against Stilled enemies. Critical hits on Stilled enemies spread Still to up to 4 enemies within 1.8m.",
+   "behindText": "On hit, apply Mark. Leaves a Time Bubble. Marked enemies are Stilled, and so are enemies within 1.6m of a Marked enemy.",
    "monsterText": "Slows your cooldowns, ignores armour. Every 3rd hit slows you by 60% for 0.4 seconds.",
    "melds52": true,
    "of": [
@@ -3777,7 +3777,7 @@
    "about": "Stilling and Frenzied, melded. Everything slows but you.",
    "frontText": "Increased damage based on your missing life, applies Still. At 5 stacks of Frenzy, Still is 100% stronger and each use spreads Still to nearby enemies.",
    "behindText": "On hit, gain Frenzy. Leaves a Time Bubble. Within Time Bubble, hits grant 2 stacks of Frenzy. Kills within Time Bubble make the bubble's Still stronger.",
-   "monsterText": "Slows your cooldowns, faster at low life. Below 70% life, within 4 tiles, an afterimage hits you for 15% of attack damage every 1.5 seconds.",
+   "monsterText": "Slows your cooldowns, faster at low life. Below 70% life, within 4m, an afterimage hits you for 15% of attack damage every 1.5 seconds.",
    "melds52": true,
    "of": [
     "stilling",
@@ -3847,7 +3847,7 @@
    "attr": "int",
    "element": null,
    "about": "Stilling and Vast, melded. Everything near grinds slow.",
-   "frontText": "Reduced damage, increased AOE, applies Still. Still also applies to enemies within 1.8 tiles of the enemies hit.",
+   "frontText": "Reduced damage, increased AOE, applies Still. Still also applies to enemies within 1.8m of the enemies hit.",
    "behindText": "On hit, deal damage to nearby enemies. Leaves a Time Bubble. Time Bubble is 100% wider.",
    "monsterText": "Slows your cooldowns, increased AOE.",
    "melds52": true,
@@ -3902,7 +3902,7 @@
    "element": null,
    "about": "Binding and Volatile, melded. Caught, then blown apart.",
    "frontText": "Enemies explode on kill, applies Bind. Bound enemies explode for 100% more damage.",
-   "behindText": "Leaves a Volatile Rune and a Snare. A Snare that catches an enemy explodes, dealing 60% of attack damage within 1.6 tiles.",
+   "behindText": "Leaves a Volatile Rune and a Snare. A Snare that catches an enemy explodes, dealing 60% of attack damage within 1.6m.",
    "monsterText": "Holds you in place, explodes on death.",
    "melds52": true,
    "of": [
@@ -3975,7 +3975,7 @@
    "about": "Binding and Lasting, melded. Bound for good.",
    "frontText": "Effects last longer, applies Bind. Bind lasts 100% longer. When Bind ends, the enemy stays chained to the spot.",
    "behindText": "Effects last longer. Leaves a Snare. Snare lasts 100% longer and Binds 100% longer. When Snare catches an enemy, nearby enemies are chained to the caught enemy.",
-   "monsterText": "Holds you in place, effects last longer. A hit while you cannot move makes the hold last 100% longer. On hit, chains you to the monster for 4 seconds: you cannot go more than 2.4 tiles from the monster.",
+   "monsterText": "Holds you in place, effects last longer. A hit while you cannot move makes the hold last 100% longer. On hit, chains you to the monster for 4 seconds: you cannot go more than 2.4m from the monster.",
    "melds52": true,
    "of": [
     "binding",
@@ -4009,7 +4009,7 @@
    "attr": "str",
    "element": null,
    "about": "Binding and Vast, melded. Everything caught at once.",
-   "frontText": "Reduced damage, increased AOE, applies Bind. Bind also applies to enemies within 1.5 tiles of the enemies hit.",
+   "frontText": "Reduced damage, increased AOE, applies Bind. Bind also applies to enemies within 1.5m of the enemies hit.",
    "behindText": "On hit, deal damage to nearby enemies. Leaves a Snare. Snare is 100% wider and catches the next 3 enemies that step in.",
    "monsterText": "Holds you in place, increased AOE.",
    "melds52": true,
@@ -4027,7 +4027,7 @@
    "attr": "int",
    "element": "fire",
    "about": "Reaping and Flame, melded. What burns, rises burning.",
-   "frontText": "Converts attack damage to fire damage. Increased fire damage, applies Burn, kills reduce cooldowns. Enemies that die Burning spread Burn to enemies within 2 tiles.",
+   "frontText": "Converts attack damage to fire damage. Increased fire damage, applies Burn, kills reduce cooldowns. Enemies that die Burning spread Burn to enemies within 2m.",
    "behindText": "Leaves Burning Ground. On kill, raise an Imp in place of a Spirit. Imp: Hurls fireballs for 110% of attack damage every 1.3 seconds and applies Burn.",
    "monsterText": "Rises once on death, converts attack damage to fire damage, applies Burn. Rises as an imp for 5 seconds that hurls fireballs at you every 1.5 seconds for 60% of attack damage.",
    "melds52": true,
@@ -4045,7 +4045,7 @@
    "attr": "int",
    "element": "frost",
    "about": "Reaping and Frost, melded. The cold keeps the dead.",
-   "frontText": "Converts attack damage to frost damage. Increased frost damage, applies Chill, kills reduce cooldowns. Enemies that die Frozen spread Chill to enemies within 2 tiles.",
+   "frontText": "Converts attack damage to frost damage. Increased frost damage, applies Chill, kills reduce cooldowns. Enemies that die Frozen spread Chill to enemies within 2m.",
    "behindText": "Leaves Frozen Ground. On kill, raise a Rimeling in place of a Spirit. Rimeling: Flings icicles for 90% of attack damage every 1.1 seconds and applies Chill. Every 3rd icicle Freezes.",
    "monsterText": "Rises once on death, converts attack damage to frost damage, slows you. Rises as a rimeling for 5 seconds that flings icicles at you every 1.4 seconds for 50% of attack damage.",
    "melds52": true,
@@ -4063,8 +4063,8 @@
    "attr": "int",
    "element": "lightning",
    "about": "Reaping and Lightning, melded. Every death a thunderclap.",
-   "frontText": "Converts attack damage to lightning damage. Increased lightning damage, applies Shock, kills reduce cooldowns. On kill, a bolt strikes the nearest enemy within 5 tiles for 60% of attack damage.",
-   "behindText": "Leaves Shocked Ground. On kill, raise a Stormwisp in place of a Spirit. Stormwisp: Zaps for 70% of attack damage every 0.9 seconds, jumping to a second enemy within 3 tiles for 50%.",
+   "frontText": "Converts attack damage to lightning damage. Increased lightning damage, applies Shock, kills reduce cooldowns. On kill, a bolt strikes the nearest enemy within 5m for 60% of attack damage.",
+   "behindText": "Leaves Shocked Ground. On kill, raise a Stormwisp in place of a Spirit. Stormwisp: Zaps for 70% of attack damage every 0.9 seconds, jumping to a second enemy within 3m for 50%.",
    "monsterText": "Rises once on death, converts attack damage to lightning damage, makes you take more damage. Rises as a stormwisp for 5 seconds that zaps you every 1.2 seconds for 45% of attack damage.",
    "melds52": true,
    "of": [
@@ -4081,7 +4081,7 @@
    "attr": "int",
    "element": null,
    "about": "Reaping and Poison, melded. What rots, breeds.",
-   "frontText": "Converts attack damage to poison damage. Increased poison damage, applies Poison, kills reduce cooldowns. Poisoned enemies that die spread Poison to enemies within 2 tiles.",
+   "frontText": "Converts attack damage to poison damage. Increased poison damage, applies Poison, kills reduce cooldowns. Poisoned enemies that die spread Poison to enemies within 2m.",
    "behindText": "Leaves a Poison Cloud. On kill, raise a Blight Toad in place of a Spirit. Blight Toad: Spits for 80% of attack damage every 1.2 seconds and applies Poison. When Blight Toad expires, the toad leaves a Poison Cloud for 3 seconds.",
    "monsterText": "Rises once on death, deals poison damage over time. Rises as a blight toad for 5 seconds that spits at you every 1.5 seconds for 40% of attack damage, then bursts in a poison cloud.",
    "melds52": true,
@@ -4101,7 +4101,7 @@
    "about": "Reaping and Power, melded. The dead, made strong.",
    "frontText": "More damage and a bigger hit; kills leave a soul that takes time off your cooldowns, and each soul gathered adds to your damage for a few seconds.",
    "behindText": "On hit, gain Might. On kill, raise a Bonebrute in place of a Spirit. Bonebrute: Slams for 180% of attack damage every 1.8 seconds and knocks back nearby enemies.",
-   "monsterText": "Rises once on death, increased damage and life. Rises as a bonebrute for 6 seconds that slams the ground within 1.5 tiles every 2 seconds for 100% of attack damage after 0.8 seconds.",
+   "monsterText": "Rises once on death, increased damage and life. Rises as a bonebrute for 6 seconds that slams the ground within 1.5m every 2 seconds for 100% of attack damage after 0.8 seconds.",
    "melds52": true,
    "of": [
     "reaping",
@@ -4137,7 +4137,7 @@
    "about": "Piercing and Poison, melded. One sting, carried down the whole line.",
    "frontText": "A weaker hit that poisons and goes on through, each enemy taking one more dose than the one before it; the sting stays in the last one as a barb that swells green and bursts a moment later in a spray of venom over those round it.",
    "behindText": "The lance of light leaves a trail of poison cloud along its whole line.",
-   "monsterText": "Projectiles pass through walls, deals poison damage over time. Projectiles leave poison within 0.6 tiles for 3 seconds that deals 24% of attack damage per second.",
+   "monsterText": "Projectiles pass through walls, deals poison damage over time. Projectiles leave poison within 0.6m for 3 seconds that deals 24% of attack damage per second.",
    "melds52": true,
    "of": [
     "piercing",
@@ -4173,7 +4173,7 @@
    "about": "Piercing and Flame, melded. A spear of sunlight that sets the line ablaze.",
    "frontText": "Converts attack damage to fire damage. Increased fire damage, applies Burn, pierces enemies. When an enemy pierced dies Burning, the other enemies pierced take 60% increased Burn damage.",
    "behindText": "Leaves Burning Ground. A Lance strikes along the attack's path. The Lance leaves Burning Ground along the path.",
-   "monsterText": "Projectiles pass through walls, converts attack damage to fire damage, applies Burn. Projectiles leave a line of fire 0.5 tiles wide for 2.5 seconds that deals 30% of attack damage as fire damage per second.",
+   "monsterText": "Projectiles pass through walls, converts attack damage to fire damage, applies Burn. Projectiles leave a line of fire 0.5m wide for 2.5 seconds that deals 30% of attack damage as fire damage per second.",
    "melds52": true,
    "of": [
     "piercing",
@@ -4209,7 +4209,7 @@
    "about": "Piercing and Swift, melded. Quick, thin and through.",
    "frontText": "Increased action speed, pierces enemies. Each enemy pierced reduces this attack's cooldown by 0.25 seconds. The attack returns to you, hitting enemies on the way back for 30% of attack damage.",
    "behindText": "On use, gain Speed Burst. A Lance strikes along the path you ran.",
-   "monsterText": "Projectiles pass through walls, increased movement and action speed. 20% increased action speed. Steps 0.9 tiles aside after each shot.",
+   "monsterText": "Projectiles pass through walls, increased movement and action speed. 20% increased action speed. Steps 0.9m aside after each shot.",
    "melds52": true,
    "of": [
     "piercing",
@@ -4225,9 +4225,9 @@
    "attr": "dex",
    "element": null,
    "about": "Piercing and Heavy, melded. A single great blow that bowls through the crowd.",
-   "frontText": "Increased damage, reduced action speed, applies Stagger, pierces enemies. Pierced enemies are knocked aside 1.2 tiles and Staggered.",
+   "frontText": "Increased damage, reduced action speed, applies Stagger, pierces enemies. Pierced enemies are knocked aside 1.2m and Staggered.",
    "behindText": "Leaves Cracked Ground. A Lance strikes along the attack's path. The Lance leaves Cracked Ground along the path.",
-   "monsterText": "Projectiles pass through walls, knocks you back. Projectiles knock you back 0.8 tiles.",
+   "monsterText": "Projectiles pass through walls, knocks you back. Projectiles knock you back 0.8m.",
    "melds52": true,
    "of": [
     "piercing",
@@ -4315,7 +4315,7 @@
    "attr": "dex",
    "element": null,
    "about": "Piercing and Frenzied, melded. The faster you go, the deeper the reach.",
-   "frontText": "Increased damage based on your missing life, pierces enemies. Pierces 1 tile farther per stack of Frenzy. At 5 stacks of Frenzy, hits the line once per stack.",
+   "frontText": "Increased damage based on your missing life, pierces enemies. Pierces 1m farther per stack of Frenzy. At 5 stacks of Frenzy, hits the line once per stack.",
    "behindText": "On hit, gain Frenzy. A Lance strikes along the attack's path. At 5 stacks of Frenzy, the Lance strikes 2 times.",
    "monsterText": "Projectiles pass through walls, faster at low life. Below 40% life, fires 3 projectiles in a fan.",
    "melds52": true,
@@ -4407,7 +4407,7 @@
    "about": "Piercing and Pulling, melded. Run enemies through, then haul enemies in.",
    "frontText": "Pulls enemies, pierces enemies. After piercing, every enemy on the line is pulled back to the first enemy hit.",
    "behindText": "Leaves a Vortex. A Lance strikes along the attack's path. The Vortex forms at the end of the Lance, and the Lance pulls every enemy hit into the Vortex.",
-   "monsterText": "Projectiles pass through walls, pulls you. Hits pull you 0.6 tiles toward the monster.",
+   "monsterText": "Projectiles pass through walls, pulls you. Hits pull you 0.6m toward the monster.",
    "melds52": true,
    "of": [
     "piercing",
@@ -4495,7 +4495,7 @@
    "attr": "str",
    "element": null,
    "about": "Bleeding and Power, melded. A wound as deep as the blow was hard.",
-   "frontText": "Increased physical damage and AOE, applies Bleed. On hit, knock enemies back 0.8 tiles. After an enemy is knocked back, Bleed deals 100% increased damage for 0.8 seconds.",
+   "frontText": "Increased physical damage and AOE, applies Bleed. On hit, knock enemies back 0.8m. After an enemy is knocked back, Bleed deals 100% increased damage for 0.8 seconds.",
    "behindText": "On hit, gain Might. Leaves Thorns. Thorns have 6% increased AOE and Bleed per stack of Might.",
    "monsterText": "Deals damage over time, increased damage and life. Harder hits make the bleeding up to 100% stronger.",
    "melds52": true,
@@ -4515,7 +4515,7 @@
    "about": "Bleeding and Poison, melded. An open wound, and something inside.",
    "frontText": "A weaker hit that poisons and makes them bleed; an enemy both poisoned and bleeding festers, each dose of poison making it bleed harder, and when it dies it bursts in a cloud of rot that poisons and bleeds those near it.",
    "behindText": "Leaves thorns in a cloud of poison: whatever they cut is poisoned and festers, leaving puffs of rot behind it as it walks.",
-   "monsterText": "Deals damage over time, deals poison damage over time. A hit while you are poisoned makes the poison last 50% longer. On death, leaves poison within 1.4 tiles for 4 seconds that deals 30% of attack damage per second.",
+   "monsterText": "Deals damage over time, deals poison damage over time. A hit while you are poisoned makes the poison last 50% longer. On death, leaves poison within 1.4m for 4 seconds that deals 30% of attack damage per second.",
    "melds52": true,
    "of": [
     "bleeding",
@@ -4531,7 +4531,7 @@
    "attr": "str",
    "element": "frost",
    "about": "Bleeding and Frost, melded. Blood that freezes into spikes.",
-   "frontText": "Converts attack damage to frost damage. Increased frost damage, applies Chill and Bleed. A Bleeding enemy that is Frozen bursts for 35% of attack damage to enemies within 1.6 tiles and spreads Bleed.",
+   "frontText": "Converts attack damage to frost damage. Increased frost damage, applies Chill and Bleed. A Bleeding enemy that is Frozen bursts for 35% of attack damage to enemies within 1.6m and spreads Bleed.",
    "behindText": "Leaves Frozen Ground and Thorns. Enemies within Thorns are also Chilled.",
    "monsterText": "Deals damage over time, converts attack damage to frost damage, slows you. Hits slow you by at least 35%.",
    "melds52": true,
@@ -4713,7 +4713,7 @@
    "about": "Bleeding and Guarding, melded. A shield covered in thorns.",
    "frontText": "On use, gain Barrier. Applies Bleed. While you have Barrier, enemies that hit you Bleed. When your Barrier breaks, the Barrier applies Bleed to every enemy near you.",
    "behindText": "Leaves a Ward Circle and Thorns. Thorns ring the Ward Circle's edge. Enemies that hit you while you are within Ward Circle Bleed.",
-   "monsterText": "Deals damage over time, has a Barrier. Hitting the Barrier makes you bleed. When the Barrier breaks, thorns burst within 1.8 tiles for 60% of attack damage after 0.3 seconds.",
+   "monsterText": "Deals damage over time, has a Barrier. Hitting the Barrier makes you bleed. When the Barrier breaks, thorns burst within 1.8m for 60% of attack damage after 0.3 seconds.",
    "melds52": true,
    "of": [
     "bleeding",
@@ -4803,7 +4803,7 @@
    "about": "Bleeding and Splitting, melded. Thorns that scatter and take root.",
    "frontText": "Breaks into three smaller copies that fly on to other enemies; each makes what it hits bleed, opens one already bleeding wider, and leaves a patch of thorns taking root under it.",
    "behindText": "Where it ends, thorns fly out in every direction and take root where they land, each a small patch of thorns.",
-   "monsterText": "Deals damage over time, splits on death. On splitting, thorns burst within 1.5 tiles for 50% of attack damage after 0.3 seconds.",
+   "monsterText": "Deals damage over time, splits on death. On splitting, thorns burst within 1.5m for 50% of attack damage after 0.3 seconds.",
    "melds52": true,
    "of": [
     "bleeding",
@@ -4873,7 +4873,7 @@
    "attr": "int",
    "element": null,
    "about": "Reaping and Swift, melded. The dead run with you.",
-   "frontText": "Increased action speed, kills reduce cooldowns. On kill, gain 35% increased movement speed for 1.5 seconds and leave an afterimage that hits the nearest enemy within 3 tiles for 35% of attack damage.",
+   "frontText": "Increased action speed, kills reduce cooldowns. On kill, gain 35% increased movement speed for 1.5 seconds and leave an afterimage that hits the nearest enemy within 3m for 35% of attack damage.",
    "behindText": "On use, gain Speed Burst. On kill, raise a Spirit. While affected by Speed Burst, your Spirits move and attack 100% faster.",
    "monsterText": "Rises once on death, increased movement and action speed. Rises fast and comes straight for you.",
    "melds52": true,
@@ -4891,9 +4891,9 @@
    "attr": "int",
    "element": null,
    "about": "Reaping and Heavy, melded. Death lands like a stone.",
-   "frontText": "Increased damage, reduced action speed, applies Stagger, kills reduce cooldowns. On kill, Stagger enemies within 1.6 tiles.",
+   "frontText": "Increased damage, reduced action speed, applies Stagger, kills reduce cooldowns. On kill, Stagger enemies within 1.6m.",
    "behindText": "Leaves Cracked Ground. On kill, raise a Spirit. Spirits' hits Stagger.",
-   "monsterText": "Rises once on death, knocks you back. As the monster rises, slams within 1.5 tiles for 100% of attack damage after 0.5 seconds.",
+   "monsterText": "Rises once on death, knocks you back. As the monster rises, slams within 1.5m for 100% of attack damage after 0.5 seconds.",
    "melds52": true,
    "of": [
     "reaping",
@@ -4929,7 +4929,7 @@
    "about": "Reaping and Leech, melded. The dead feed you.",
    "frontText": "Heals on hit, kills reduce cooldowns. A dead enemy leaves a maw that bites nearby enemies, and each bite heals you.",
    "behindText": "Kills can drop a Life Orb. On kill, raise a Spirit. Your Spirits' hits heal you.",
-   "monsterText": "Rises once on death, heals on hit. Risen, each hit heals the monster for 50% of the damage dealt, and monsters within 2.5 tiles too.",
+   "monsterText": "Rises once on death, heals on hit. Risen, each hit heals the monster for 50% of the damage dealt, and monsters within 2.5m too.",
    "melds52": true,
    "of": [
     "reaping",
@@ -4965,7 +4965,7 @@
    "about": "Reaping and Precise, melded. Spirits that never miss.",
    "frontText": "Increased damage, reduced AOE, kills reduce cooldowns. A critical kill reduces cooldowns 100% more, and for a while Marks the nearest enemy each second.",
    "behindText": "On hit, apply Mark. On kill, raise a Spirit. When you Mark an enemy, each Spirit fires a critical shot at the enemy.",
-   "monsterText": "Rises once on death, ignores armour. Risen, monsters within 3 tiles deal 20% more damage.",
+   "monsterText": "Rises once on death, ignores armour. Risen, monsters within 3m deal 20% more damage.",
    "melds52": true,
    "of": [
     "reaping",
@@ -5019,7 +5019,7 @@
    "about": "Reaping and Lasting, melded. Death does not keep the dead down.",
    "frontText": "Effects last longer, kills reduce cooldowns. Kills reduce cooldowns 50% more. A dead enemy leaves a hand. A moment later, the hand seizes the nearest enemy, applying Bind and Stagger.",
    "behindText": "Effects last longer. On kill, raise a Spirit. Spirits last 50% longer, and then rise once more.",
-   "monsterText": "Rises once on death, effects last longer. Rises with 50% more life. When the risen monster dies within 4 tiles of you, holds you in place for 0.8 seconds.",
+   "monsterText": "Rises once on death, effects last longer. Rises with 50% more life. When the risen monster dies within 4m of you, holds you in place for 0.8 seconds.",
    "melds52": true,
    "of": [
     "reaping",
@@ -5073,7 +5073,7 @@
    "about": "Reaping and Pulling, melded. A well the dead fall into.",
    "frontText": "Pulls enemies, kills reduce cooldowns. A kill pulls nearby enemies to the dead enemy.",
    "behindText": "Leaves a Vortex. On kill, raise a Spirit. Any enemy that dies within Vortex rises as your Spirit.",
-   "monsterText": "Rises once on death, pulls you. As the monster rises, pulls you 1 tile toward the monster from up to 6 tiles.",
+   "monsterText": "Rises once on death, pulls you. As the monster rises, pulls you 1m toward the monster from up to 6m.",
    "melds52": true,
    "of": [
     "reaping",
@@ -5109,7 +5109,7 @@
    "about": "Reaping and Hexing, melded. A curse that walks after death.",
    "frontText": "Applies Hex, kills reduce cooldowns. A Hexed enemy that dies sends a ghost to the nearest enemy. The ghost applies Hex and knocks nearby enemies back.",
    "behindText": "Leaves a Hex Circle. On kill, raise a Spirit. Enemies your Spirits pass are Hexed.",
-   "monsterText": "Rises once on death, makes you take more damage. Risen, within 10 tiles, you take more damage and are slowed by 25%.",
+   "monsterText": "Rises once on death, makes you take more damage. Risen, within 10m, you take more damage and are slowed by 25%.",
    "melds52": true,
    "of": [
     "reaping",
@@ -5127,7 +5127,7 @@
    "about": "Reaping and Stilling, melded. Caught between one moment and the next.",
    "frontText": "Applies Still, kills reduce cooldowns. Where an enemy dies, nearby enemies are Stilled for a moment.",
    "behindText": "Leaves a Time Bubble. On kill, raise a Spirit. Spirits carry a Time Bubble along.",
-   "monsterText": "Rises once on death, slows your cooldowns. Rises 80% later; risen, within 10 tiles, slows your cooldowns.",
+   "monsterText": "Rises once on death, slows your cooldowns. Rises 80% later; risen, within 10m, slows your cooldowns.",
    "melds52": true,
    "of": [
     "reaping",
@@ -5145,7 +5145,7 @@
    "about": "Reaping and Binding, melded. The dead hold enemies down.",
    "frontText": "Applies Bind, kills reduce cooldowns. Each kill Binds the nearest enemy.",
    "behindText": "Leaves a Snare. On kill, raise a Spirit. Spirits' hits Bind.",
-   "monsterText": "Rises once on death, holds you in place. As the monster rises, holds you in place for 1 second from up to 6 tiles.",
+   "monsterText": "Rises once on death, holds you in place. As the monster rises, holds you in place for 1 second from up to 6m.",
    "melds52": true,
    "of": [
     "reaping",
@@ -5161,9 +5161,9 @@
    "attr": "str",
    "element": null,
    "about": "Culling and Power, melded. The blade falls with full weight.",
-   "frontText": "Increased physical damage and AOE, culls enemies at low life. Culled enemies are knocked back 1.8 tiles into other enemies, dealing 60% of attack damage.",
+   "frontText": "Increased physical damage and AOE, culls enemies at low life. Culled enemies are knocked back 1.8m into other enemies, dealing 60% of attack damage.",
    "behindText": "On hit, gain Might. Leaves a Reaper's Mark. When Reaper's Mark culls an enemy, the Mark deals 80% of attack damage to nearby enemies.",
-   "monsterText": "Hits harder when you are low, increased damage and life. While you are low, hits knock you back 1.2 tiles.",
+   "monsterText": "Hits harder when you are low, increased damage and life. While you are low, hits knock you back 1.2m.",
    "melds52": true,
    "of": [
     "culling",
@@ -5197,7 +5197,7 @@
    "attr": "str",
    "element": "frost",
    "about": "Culling and Frost, melded. The frozen break.",
-   "frontText": "Converts attack damage to frost damage. Increased frost damage, applies Chill, culls enemies at low life. Culled enemies that were Chilled or Frozen burst for 35% of attack damage to enemies within 1.6 tiles and spread Chill.",
+   "frontText": "Converts attack damage to frost damage. Increased frost damage, applies Chill, culls enemies at low life. Culled enemies that were Chilled or Frozen burst for 35% of attack damage to enemies within 1.6m and spread Chill.",
    "behindText": "Leaves Frozen Ground and a Reaper's Mark. Reaper's Mark leaves Frozen Ground. When Reaper's Mark culls an enemy, the Mark spreads Chill to nearby enemies.",
    "monsterText": "Hits harder when you are low, converts attack damage to frost damage, slows you. While you are low, hits slow you by 60% for 0.5 seconds.",
    "melds52": true,
@@ -5215,7 +5215,7 @@
    "attr": "str",
    "element": "fire",
    "about": "Culling and Flame, melded. Nothing left but ash.",
-   "frontText": "Converts attack damage to fire damage. Increased fire damage, applies Burn, culls enemies at low life. Culled enemies spread Burn to enemies within 1.5 tiles.",
+   "frontText": "Converts attack damage to fire damage. Increased fire damage, applies Burn, culls enemies at low life. Culled enemies spread Burn to enemies within 1.5m.",
    "behindText": "Leaves Burning Ground and a Reaper's Mark. Reaper's Mark leaves Burning Ground.",
    "monsterText": "Hits harder when you are low, converts attack damage to fire damage, applies Burn. While you are low, a hit makes Burn deal 50% more damage.",
    "melds52": true,
@@ -5251,7 +5251,7 @@
    "attr": "str",
    "element": null,
    "about": "Culling and Swift, melded. Strike, and strike again at once.",
-   "frontText": "Increased action speed, culls enemies at low life. A cull ends this attack's cooldown and dashes you to the nearest enemy within 3.5 tiles.",
+   "frontText": "Increased action speed, culls enemies at low life. A cull ends this attack's cooldown and dashes you to the nearest enemy within 3.5m.",
    "behindText": "On use, gain Speed Burst. Leaves a Reaper's Mark. On cull, gain 35% increased movement speed for 1.5 seconds.",
    "monsterText": "Hits harder when you are low, increased movement and action speed. While you are low, 50% increased action speed.",
    "melds52": true,
@@ -5306,7 +5306,7 @@
    "element": null,
    "about": "Culling and Leech, melded. The enemy's last life is yours.",
    "frontText": "Heals on hit, culls enemies at low life. A cull heals you for 50% of the enemy's remaining life and deals the other 50% to nearby enemies.",
-   "behindText": "Kills can drop a Life Orb. Leaves a Reaper's Mark. When Reaper's Mark culls an enemy, enemies within 2 tiles lose life equal to the culled enemy's remaining life.",
+   "behindText": "Kills can drop a Life Orb. Leaves a Reaper's Mark. When Reaper's Mark culls an enemy, enemies within 2m lose life equal to the culled enemy's remaining life.",
    "monsterText": "Hits harder when you are low, heals on hit. While you are low, a hit heals 8% of maximum life.",
    "melds52": true,
    "of": [
@@ -5325,7 +5325,7 @@
    "about": "Culling and Volatile, melded. A death that takes the neighbours along.",
    "frontText": "Enemies explode on kill, culls enemies at low life. Explosions cull every enemy at low life hit.",
    "behindText": "Leaves a Volatile Rune and a Reaper's Mark. Volatile Rune culls every enemy at low life hit.",
-   "monsterText": "Hits harder when you are low, explodes on death. While you are low, the explosion deals 225% of attack damage within 1.8 tiles after 0.7 seconds.",
+   "monsterText": "Hits harder when you are low, explodes on death. While you are low, the explosion deals 225% of attack damage within 1.8m after 0.7 seconds.",
    "melds52": true,
    "of": [
     "culling",
@@ -5361,7 +5361,7 @@
    "about": "Culling and Frenzied, melded. Each kill quickens the next.",
    "frontText": "Increased damage based on your missing life, culls enemies at low life. Each cull grants 2 stacks of Frenzy. A cull at 5 stacks of Frenzy hits every enemy near you.",
    "behindText": "On hit, gain Frenzy. Leaves a Reaper's Mark. At 5 stacks of Frenzy, each kill leaves a Reaper's Mark.",
-   "monsterText": "Hits harder when you are low, faster at low life. While you are low, 30% increased action speed; a monster dying within 3.5 tiles grants 30% increased action speed and 20% more damage for 3 seconds.",
+   "monsterText": "Hits harder when you are low, faster at low life. While you are low, 30% increased action speed; a monster dying within 3.5m grants 30% increased action speed and 20% more damage for 3 seconds.",
    "melds52": true,
    "of": [
     "culling",
@@ -5379,7 +5379,7 @@
    "about": "Culling and Guarding, melded. A shield from the fallen.",
    "frontText": "On use, gain Barrier. Culls enemies at low life. Each cull adds to your Barrier. While the Barrier holds, the next enemy to hit you is culled at low life, or else knocked back.",
    "behindText": "Leaves a Ward Circle and a Reaper's Mark. Enemies at low life that enter Ward Circle are culled. Ward Circle grows with each cull.",
-   "monsterText": "Hits harder when you are low, has a Barrier. While you are low, the Barrier grows back up to 20% of maximum life. On death, the Barrier passes to the nearest monster within 4 tiles.",
+   "monsterText": "Hits harder when you are low, has a Barrier. While you are low, the Barrier grows back up to 20% of maximum life. On death, the Barrier passes to the nearest monster within 4m.",
    "melds52": true,
    "of": [
     "culling",
@@ -5433,7 +5433,7 @@
    "about": "Culling and Vast, melded. The more enemies struck, the more enemies dead.",
    "frontText": "Reduced damage, increased AOE, culls enemies at low life. Culls from higher life the more enemies are hit at once. A hit that culls 3 or more culls every enemy at low life in sight.",
    "behindText": "On hit, deal damage to nearby enemies. Leaves a Reaper's Mark. Reaper's Mark is 200% wider.",
-   "monsterText": "Hits harder when you are low, increased AOE. While you are low, each hit sends a ring within 2.2 tiles of the monster for 50% of the hit's damage after 0.45 seconds.",
+   "monsterText": "Hits harder when you are low, increased AOE. While you are low, each hit sends a ring within 2.2m of the monster for 50% of the hit's damage after 0.45 seconds.",
    "melds52": true,
    "of": [
     "culling",
@@ -5451,7 +5451,7 @@
    "about": "Culling and Pulling, melded. Hauled up to the rope.",
    "frontText": "Pulls enemies, culls enemies at low life. After the pull, pulled enemies at low life are culled.",
    "behindText": "Leaves a Vortex and a Reaper's Mark. Enemies at low life pulled to the center of Vortex are culled.",
-   "monsterText": "Hits harder when you are low, pulls you. While you are low, hits pull you 0.8 tiles toward the monster.",
+   "monsterText": "Hits harder when you are low, pulls you. While you are low, hits pull you 0.8m toward the monster.",
    "melds52": true,
    "of": [
     "culling",
@@ -5539,9 +5539,9 @@
    "attr": "int",
    "element": null,
    "about": "Surging and Power, melded. The ground heaves enemies into the air.",
-   "frontText": "Increased physical damage and AOE. Every 3rd use releases a Shockwave. Shockwave knocks enemies back 0.9 tiles into other enemies, dealing 35% of attack damage.",
+   "frontText": "Increased physical damage and AOE. Every 3rd use releases a Shockwave. Shockwave knocks enemies back 0.9m into other enemies, dealing 35% of attack damage.",
    "behindText": "Each hit that lands builds a short damage bonus; your dodge's surge spends it, striking harder for each step.",
-   "monsterText": "Releases Shockwaves, increased damage and life. The Shockwave knocks you back 1.2 tiles.",
+   "monsterText": "Releases Shockwaves, increased damage and life. The Shockwave knocks you back 1.2m.",
    "melds52": true,
    "of": [
     "surging",
@@ -5557,7 +5557,7 @@
    "attr": "int",
    "element": null,
    "about": "Surging and Poison, melded. A wave that spreads the sickness.",
-   "frontText": "Converts attack damage to poison damage. Increased poison damage, applies Poison. Every 3rd use releases a Shockwave. Shockwave spreads the Poison of each enemy hit to up to 6 enemies within 1.6 tiles.",
+   "frontText": "Converts attack damage to poison damage. Increased poison damage, applies Poison. Every 3rd use releases a Shockwave. Shockwave spreads the Poison of each enemy hit to up to 6 enemies within 1.6m.",
    "behindText": "Leaves a Poison Cloud. On dodge, release a Surge. Surge leaves a Poison Cloud for 4 seconds.",
    "monsterText": "Releases Shockwaves, deals poison damage over time. The Shockwave poisons you for 15% of attack damage per second for 3 seconds.",
    "melds52": true,
@@ -5629,7 +5629,7 @@
    "attr": "int",
    "element": null,
    "about": "Surging and Swift, melded. The wave carries you along.",
-   "frontText": "Increased action speed. Every 3rd use releases a Shockwave. With the Shockwave you dash up to 3 tiles forward, hitting enemies in your path for 60% of the Shockwave's damage.",
+   "frontText": "Increased action speed. Every 3rd use releases a Shockwave. With the Shockwave you dash up to 3m forward, hitting enemies in your path for 60% of the Shockwave's damage.",
    "behindText": "On use, gain Speed Burst. On dodge, release a Surge. Your dodge goes 100% farther and releases a Surge at both ends.",
    "monsterText": "Releases Shockwaves, increased movement and action speed. After the Shockwave, charges at you for 1.5 seconds.",
    "melds52": true,
@@ -5703,7 +5703,7 @@
    "about": "Surging and Volatile, melded. Every enemy touched is primed.",
    "frontText": "Enemies explode on kill. Every 3rd use releases a Shockwave. Shockwave plants a charge on each enemy hit. The charge bursts a moment later.",
    "behindText": "Leaves a Volatile Rune. On dodge, release a Surge. Your dodge leaves a Volatile Rune that detonates as a Surge.",
-   "monsterText": "Releases Shockwaves, explodes on death. The Shockwave leaves a charge under you that bursts within 1 tile for 80% of attack damage after 0.8 seconds.",
+   "monsterText": "Releases Shockwaves, explodes on death. The Shockwave leaves a charge under you that bursts within 1m for 80% of attack damage after 0.8 seconds.",
    "melds52": true,
    "of": [
     "surging",
@@ -5829,7 +5829,7 @@
    "about": "Surging and Pulling, melded. The wave draws back, and enemies come along.",
    "frontText": "Pulls enemies. Every 3rd use releases a Shockwave. The Shockwave goes out, then draws back to you, pulling every enemy hit.",
    "behindText": "Leaves a Vortex. On dodge, release a Surge. Your dodge leaves a Vortex.",
-   "monsterText": "Releases Shockwaves, pulls you. The Shockwave pulls you 1 tile toward the monster.",
+   "monsterText": "Releases Shockwaves, pulls you. The Shockwave pulls you 1m toward the monster.",
    "melds52": true,
    "of": [
     "surging",
@@ -5919,7 +5919,7 @@
    "about": "Piercing and Bleeding, melded. A spiked line dragged through the crowd.",
    "frontText": "Pierces enemies, applies Bleed. Spikes hit each enemy pierced and enemies to either side. Pierced enemies Bleed fully even standing still.",
    "behindText": "A Lance strikes along the attack's path. Leaves Thorns. The Lance leaves Thorns along the path.",
-   "monsterText": "Projectiles pass through walls, deals damage over time. A projectile passing within 1.3 tiles makes you bleed, even while you stand still.",
+   "monsterText": "Projectiles pass through walls, deals damage over time. A projectile passing within 1.3m makes you bleed, even while you stand still.",
    "melds52": true,
    "of": [
     "piercing",
@@ -5953,7 +5953,7 @@
    "attr": "dex",
    "element": null,
    "about": "Piercing and Culling, melded. Through the whole line, finishing each.",
-   "frontText": "Pierces enemies, culls enemies at low life. Each enemy at low life pierced is culled. Each cull adds 1 tile of reach.",
+   "frontText": "Pierces enemies, culls enemies at low life. Each enemy at low life pierced is culled. Each cull adds 1m of reach.",
    "behindText": "A Lance strikes along the attack's path. Leaves a Reaper's Mark. The Lance culls every enemy at low life on the Lance's path.",
    "monsterText": "Projectiles pass through walls, hits harder when you are low.",
    "melds52": true,
@@ -6045,7 +6045,7 @@
    "about": "Reaping and Culling, melded. Every cull feeds the reaper.",
    "frontText": "Kills reduce cooldowns, culls enemies at low life. Each cull culls every nearby enemy at low life, and reduces cooldowns 100% more.",
    "behindText": "On kill, raise a Spirit. Leaves a Reaper's Mark. Enemies the Reaper's Mark culls rise as your Spirits.",
-   "monsterText": "Rises once on death, hits harder when you are low. Risen, each monster dying within 4 tiles heals the monster by 15% of maximum life.",
+   "monsterText": "Rises once on death, hits harder when you are low. Risen, each monster dying within 4m heals the monster by 15% of maximum life.",
    "melds52": true,
    "of": [
     "reaping",
@@ -6063,7 +6063,7 @@
    "about": "Reaping and Surging, melded. The dead ride the wave.",
    "frontText": "Kills reduce cooldowns. Every 3rd use releases a Shockwave. The Shockwave carries out the souls of your last few seconds' kills. Each soul hits enemies on the way.",
    "behindText": "On kill, raise a Spirit. On dodge, release a Surge. Enemies the Surge kills rise as your Spirits.",
-   "monsterText": "Rises once on death, releases Shockwaves. As the monster rises, releases a Shockwave within 2.4 tiles for 80% of attack damage after 0.6 seconds.",
+   "monsterText": "Rises once on death, releases Shockwaves. As the monster rises, releases a Shockwave within 2.4m for 80% of attack damage after 0.6 seconds.",
    "melds52": true,
    "of": [
     "reaping",
@@ -6127,7 +6127,7 @@
    "about": "Two Volatile, melded: Volatile at level 2.",
    "frontText": "On kill, the enemy explodes, dealing 18% of the enemy's life as damage to nearby enemies.",
    "behindText": "Leaves a Volatile Rune. Volatile Rune: Detonates after 1.2 seconds for 105% of attack damage.",
-   "monsterText": "On death, explode after 0.7 seconds for 225% of attack damage within 1.8 tiles.",
+   "monsterText": "On death, explode after 0.7 seconds for 225% of attack damage within 1.8m.",
    "melds52": true
   },
   "precise2": {
@@ -6239,7 +6239,7 @@
    "about": "Two Heavy, melded: Heavy at level 2.",
    "frontText": "Slower, hits harder still, and stuns 50% longer.",
    "behindText": "Leaves Cracked Ground for 6 seconds. Cracked Ground is 50% wider.",
-   "monsterText": "On hit, knock you back 0.9 tiles.",
+   "monsterText": "On hit, knock you back 0.9m.",
    "melds52": true
   },
   "pulling2": {
@@ -6251,9 +6251,9 @@
    "attr": "int",
    "element": null,
    "about": "Two Pulling, melded: Pulling at level 2.",
-   "frontText": "On hit, pull enemies up to 2.25 tiles toward the attack.",
+   "frontText": "On hit, pull enemies up to 2.25m toward the attack.",
    "behindText": "Leaves a Vortex for 4.5 seconds. Vortex: Enemies within Vortex are pulled toward the center.",
-   "monsterText": "On hit, pull you up to 0.9 tiles toward the monster.",
+   "monsterText": "On hit, pull you up to 0.9m toward the monster.",
    "melds52": true
   },
   "splitting2": {
@@ -6321,7 +6321,7 @@
    "attr": "dex",
    "element": null,
    "about": "Two Piercing, melded: Piercing at level 2.",
-   "frontText": "Attacks pierce all enemies. Melee attacks hit enemies up to 3 tiles behind the target for 90% of attack damage.",
+   "frontText": "Attacks pierce all enemies. Melee attacks hit enemies up to 3m behind the target for 90% of attack damage.",
    "behindText": "After 0.5 seconds, a Lance strikes along the attack's path for 120% of attack damage.",
    "monsterText": "Projectiles pass through walls.",
    "melds52": true
@@ -6379,7 +6379,7 @@
    "about": "Two Surging, melded: Surging at level 2.",
    "frontText": "Every 3rd use releases a Shockwave around you for 120% of attack damage.",
    "behindText": "On dodge, release a Surge around you for 90% of attack damage.",
-   "monsterText": "Every 5 seconds while you are within 6 tiles, releases a Shockwave within 2.4 tiles for 150% of attack damage after 0.8 seconds.",
+   "monsterText": "Every 5 seconds while you are within 6m, releases a Shockwave within 2.4m for 150% of attack damage after 0.8 seconds.",
    "melds52": true
   }
  },
@@ -12054,22 +12054,22 @@
   "ambush": {
    "frontText": "Increased damage, reduced AOE, effects are shorter, Buffs are stronger. The first hit on an unhurt enemy is a critical hit and applies Stagger. Enemies beside the target are knocked back.",
    "behindText": "On hit, apply Mark. Effects are shorter, Buffs are stronger. Mark lasts 1.2 seconds. Landing the Marked hit in time deals 100% more damage and hits nearby enemies.",
-   "monsterText": "Ignores armour, effects are shorter. Until the monster first hits you, the monster is hard to see, and the monster's first hit is a critical hit. From 1.3 to 3.4 tiles, lunges at you, once."
+   "monsterText": "Ignores armour, effects are shorter. Until the monster first hits you, the monster is hard to see, and the monster's first hit is a critical hit. From 1.3 to 3.4m, lunges at you, once."
   },
   "berserk": {
    "frontText": "More damage and a bigger hit; each use makes the next faster and harder, up to five times, and at a full frenzy each blow lands in a red shockwave that throws back everything near where it hits.",
    "behindText": "Kills keep the frenzy going, and each kill adds to Power's damage bonus and lets out a roar that drives the enemies near you back.",
-   "monsterText": "Faster at low life, increased damage and life. Up to 40% more damage, the lower the monster's life. Below 50% life, hits knock you back 1 tile."
+   "monsterText": "Faster at low life, increased damage and life. Up to 40% more damage, the lower the monster's life. Below 50% life, hits knock you back 1m."
   },
   "blight": {
    "frontText": "The hit is not weakened, and poison bites harder the lower the enemy's life; an enemy that dies poisoned withers away into a patch of black blight that poisons whatever crosses it.",
    "behindText": "Poisoned enemies take more damage from everything, and each hit on a poisoned one throws off a puff of rot that poisons those beside it.",
-   "monsterText": "Increased damage and life, deals poison damage over time. While you are poisoned, take 20% more damage. A hit while you are poisoned leaves poison within 1 tile for 3 seconds that deals 30% of attack damage per second, at most every 1.5 seconds."
+   "monsterText": "Increased damage and life, deals poison damage over time. While you are poisoned, take 20% more damage. A hit while you are poisoned leaves poison within 1m for 3 seconds that deals 30% of attack damage per second, at most every 1.5 seconds."
   },
   "bulwark": {
    "frontText": "Increased physical damage and AOE. On use, gain Barrier. While you have Barrier, deal 20% increased damage and attacks knock back enemies.",
    "behindText": "On hit, gain Might. Leaves a Ward Circle for 5 seconds. Within Ward Circle, gain 2 stacks of Might on hit. Enemies that enter Ward Circle are knocked back.",
-   "monsterText": "Has a Barrier, increased damage and life. While the Barrier holds, deals 25% more damage, and charges at you from up to 5 tiles every 3 seconds; the hit after a charge knocks you back 1 tile."
+   "monsterText": "Has a Barrier, increased damage and life. While the Barrier holds, deals 25% more damage, and charges at you from up to 5m every 3 seconds; the hit after a charge knocks you back 1m."
   },
   "canker": {
    "frontText": "Converts attack damage to poison damage. Increased poison damage, applies Poison, effects last longer. Poison lasts 100% longer and does not expire while you keep hitting. Every 2 seconds, a Poisoned enemy spreads Poison to nearby enemies.",
@@ -12079,17 +12079,17 @@
   "delirium": {
    "frontText": "Increased damage based on your missing life, applies Hex. Hitting a Hexed enemy grants Frenzy. At 5 stacks of Frenzy, a Hexed enemy you hit attacks nearby enemies for 35% of attack damage.",
    "behindText": "On hit, gain Frenzy. Leaves a Hex Circle. Within Hex Circle, Frenzy does not expire. Kills within Hex Circle Hex nearby enemies.",
-   "monsterText": "Makes you take more damage, faster at low life. While you take more damage from the monster, 25% increased action speed, and from 1.6 to 5.5 tiles the monster dashes at you every 2.5 seconds."
+   "monsterText": "Makes you take more damage, faster at low life. While you take more damage from the monster, 25% increased action speed, and from 1.6 to 5.5m the monster dashes at you every 2.5 seconds."
   },
   "doom": {
    "frontText": "Increased physical damage and AOE, applies Hex. Hitting a Hexed enemy increases Hex by 10%, up to 50%. Every 3rd hit on a Hexed enemy deals 100% of attack damage to the enemy and 50% to nearby enemies.",
    "behindText": "On hit, gain Might. Leaves a Hex Circle for 5 seconds. Gain 2 stacks of Might when hitting enemies within Hex Circle. Enemies that die within Hex Circle spread Hex and Stagger to nearby enemies.",
-   "monsterText": "Makes you take more damage, increased damage and life. Deals 30% more damage while you take more damage from the monster. Every 3rd hit, a shadow falls within 1.1 tiles of you after 0.9 seconds for 150% of attack damage."
+   "monsterText": "Makes you take more damage, increased damage and life. Deals 30% more damage while you take more damage from the monster. Every 3rd hit, a shadow falls within 1.1m of you after 0.9 seconds for 150% of attack damage."
   },
   "duelist": {
-   "frontText": "Increased physical damage, reduced AOE. Hits on an enemy with no other enemy within 3 tiles are critical hits and apply Bind for 1 second.",
-   "behindText": "On hit, gain Might. On hit, apply Mark. Marked enemies take 25% more damage. Mark lasts 6 seconds. Other enemies within 2 tiles of a Marked enemy are knocked back.",
-   "monsterText": "Ignores armour, increased damage and life. While no other monster is within 4 tiles of you, hits are critical hits, and the monster lunges at you from up to 6 tiles, at most every 4 seconds."
+   "frontText": "Increased physical damage, reduced AOE. Hits on an enemy with no other enemy within 3m are critical hits and apply Bind for 1 second.",
+   "behindText": "On hit, gain Might. On hit, apply Mark. Marked enemies take 25% more damage. Mark lasts 6 seconds. Other enemies within 2m of a Marked enemy are knocked back.",
+   "monsterText": "Ignores armour, increased damage and life. While no other monster is within 4m of you, hits are critical hits, and the monster lunges at you from up to 6m, at most every 4 seconds."
   },
   "eternity": {
    "frontText": "Effects last longer, applies Still. Still lasts 100% longer and grows 5% stronger each second. When Still ends, the enemy cannot act for a moment. Does not affect Bosses.",
@@ -12099,17 +12099,17 @@
   "evileye": {
    "frontText": "Increased damage, reduced AOE, applies Hex. Critical hits on Hexed enemies deal 50% more damage and Hex nearby enemies.",
    "behindText": "On hit, apply Mark. Leaves a Hex Circle. The Marked hit Hexes the enemy and every nearby enemy.",
-   "monsterText": "Makes you take more damage, ignores armour. Within 5 tiles, every second, you take 15% more damage for 1.5 seconds."
+   "monsterText": "Makes you take more damage, ignores armour. Within 5m, every second, you take 15% more damage for 1.5 seconds."
   },
   "fervor": {
    "frontText": "Converts attack damage to fire damage. Increased fire damage, applies Burn, increased damage based on your missing life. On kill, gain 6% increased attack speed and 10% increased Burn damage for 4 seconds, up to 5 times, and spread Burn to nearby enemies.",
    "behindText": "Leaves Burning Ground. On hit, gain Frenzy. On kill, gain 3% increased attack speed and 5% increased Burn damage for 4 seconds, up to 5 times. While active, each use applies Burn to the 2 nearest enemies.",
-   "monsterText": "Faster at low life, converts attack damage to fire damage, applies Burn. Each monster dying within 5 tiles grants 10% increased action speed and 12% more fire damage for 8 seconds, up to 5 times. After a monster dies within 4 tiles, the next hit leaves fire within 1.1 tiles for 3 seconds that deals 40% of attack damage as fire damage per second."
+   "monsterText": "Faster at low life, converts attack damage to fire damage, applies Burn. Each monster dying within 5m grants 10% increased action speed and 12% more fire damage for 8 seconds, up to 5 times. After a monster dies within 4m, the next hit leaves fire within 1.1m for 3 seconds that deals 40% of attack damage as fire damage per second."
   },
   "fever": {
    "frontText": "Converts attack damage to poison damage. Increased poison damage, applies Poison, increased damage based on your missing life. Hits apply 1 more stack of Poison per stack of Frenzy. At 5 stacks of Frenzy, hits spread Poison to nearby enemies.",
    "behindText": "Leaves a Poison Cloud. On hit, gain Frenzy. When a Poisoned enemy dies, gain Frenzy.",
-   "monsterText": "Faster at low life, deals poison damage over time. A hit while you are poisoned makes the poison deal up to 50% more damage, the lower the monster's life. Below 75% life, leaves poison within 0.8 tiles for 3 seconds every 0.9 seconds, dealing 20% of attack damage per second."
+   "monsterText": "Faster at low life, deals poison damage over time. A hit while you are poisoned makes the poison deal up to 50% more damage, the lower the monster's life. Below 75% life, leaves poison within 0.8m for 3 seconds every 0.9 seconds, dealing 20% of attack damage per second."
   },
   "fury": {
    "frontText": "Increased damage based on your missing life, effects last longer. Frenzy fades one stack at a time. At 5 stacks of Frenzy, nearby enemies are hit.",
@@ -12119,7 +12119,7 @@
   "glide": {
    "frontText": "Faster to use again; frost damage that chills, each chilled enemy it hits gives you a little speed, and after each use you skate, leaving a trail of ice that chills what crosses it.",
    "behindText": "Leaves ice that slows enemies but speeds you while you stand on it; while on it you slide, and enemies you slide past are chilled and knocked aside.",
-   "monsterText": "Increased movement and action speed, converts attack damage to frost damage, slows you. Within 6 tiles, leaves ice within 0.6 tiles for 3 seconds every 0.6 seconds that deals 10% of attack damage as frost damage per second. 40% increased action speed while on the ice."
+   "monsterText": "Increased movement and action speed, converts attack damage to frost damage, slows you. Within 6m, leaves ice within 0.6m for 3 seconds every 0.6 seconds that deals 10% of attack damage as frost damage per second. 40% increased action speed while on the ice."
   },
   "grudge": {
    "frontText": "Effects last longer, applies Hex. Hex lasts 100% longer and grows 4% stronger each second. After 3 hits on a Hexed enemy, each further hit strikes the enemy again a moment later.",
@@ -12127,9 +12127,9 @@
    "monsterText": "Makes you take more damage, effects last longer. A hit while you take more damage from the monster makes the effect last 100% longer. After you hit the monster, the monster's next hit deals 100% more damage."
   },
   "haymaker": {
-   "frontText": "Increased physical damage and AOE, effects are shorter, Buffs are stronger. 60% increased attack speed. On hit, knock the enemy back 1.8 tiles into other enemies, dealing 40% of attack damage and applying Stagger. Does not affect Bosses.",
+   "frontText": "Increased physical damage and AOE, effects are shorter, Buffs are stronger. 60% increased attack speed. On hit, knock the enemy back 1.8m into other enemies, dealing 40% of attack damage and applying Stagger. Does not affect Bosses.",
    "behindText": "On hit, gain 2 stacks of Might. Might lasts 50% shorter. Effects are shorter, Buffs are stronger. At 5 stacks of Might, hits apply Stagger to nearby enemies.",
-   "monsterText": "Effects are shorter, increased damage and life. Attacks wind up 60% faster. Every 3rd hit knocks you back 0.8 tiles and slows you by 60% for 0.6 seconds."
+   "monsterText": "Effects are shorter, increased damage and life. Attacks wind up 60% faster. Every 3rd hit knocks you back 0.8m and slows you by 60% for 0.6 seconds."
   },
   "hourglass": {
    "frontText": "Effects last longer, effects are shorter, Buffs are stronger. Effects on enemies last 50% longer. Poison, Burn and Chill on you end 33% sooner. When an enemy's Poison or Burn is about to end, all the Poison or Burn left strikes at once.",
@@ -12139,7 +12139,7 @@
   "lamprey": {
    "frontText": "Attacks hit 2 times with reduced damage, heals on hit. The second hit heals 100% more and drains the enemy into you for a moment.",
    "behindText": "Attacks repeat. Kills can drop a Life Orb. Enemies hit by the repeat heal you for 3 seconds.",
-   "monsterText": "Attacks hit 2 times, heals on hit. A hit heals 4% of maximum life, 8% for the second hit. Every 2nd hit latches on for 3 seconds while you are within 2.6 tiles: every 0.4 seconds, take 10% of attack damage, and the monster heals as much."
+   "monsterText": "Attacks hit 2 times, heals on hit. A hit heals 4% of maximum life, 8% for the second hit. Every 2nd hit latches on for 3 seconds while you are within 2.6m: every 0.4 seconds, take 10% of attack damage, and the monster heals as much."
   },
   "lancet": {
    "frontText": "Heals on hit, increased damage, reduced AOE. Critical hits heal 200% more and apply Bleed.",
@@ -12149,7 +12149,7 @@
   "manacle": {
    "frontText": "Effects last longer, applies Bind. Bind lasts 100% longer. When Bind ends, the enemy stays chained to the spot.",
    "behindText": "Effects last longer. Leaves a Snare. Snare lasts 100% longer and Binds 100% longer. When Snare catches an enemy, nearby enemies are chained to the caught enemy.",
-   "monsterText": "Holds you in place, effects last longer. A hit while you cannot move makes the hold last 100% longer. On hit, chains you to the monster for 4 seconds: you cannot go more than 2.4 tiles from the monster."
+   "monsterText": "Holds you in place, effects last longer. A hit while you cannot move makes the hold last 100% longer. On hit, chains you to the monster for 4 seconds: you cannot go more than 2.4m from the monster."
   },
   "mauler": {
    "frontText": "Increased damage based on your missing life, applies Bind. Hitting a Bound enemy grants Frenzy. At 5 stacks of Frenzy, hitting a Bound enemy throws the Bound enemy into the nearest enemy, hitting both.",
@@ -12157,19 +12157,19 @@
    "monsterText": "Holds you in place, faster at low life. While you cannot move, or on every 2nd hit, strikes you 2 more times in quick succession for 25% of attack damage each."
   },
   "momentum": {
-   "frontText": "Increased physical damage and AOE, effects last longer. On hit, gain Momentum. Momentum: 4% increased damage for 3 seconds. Stacks up to 10 times. At 10 stacks of Momentum, attacks hit enemies up to 3.5 tiles ahead for 30% of attack damage.",
+   "frontText": "Increased physical damage and AOE, effects last longer. On hit, gain Momentum. Momentum: 4% increased damage for 3 seconds. Stacks up to 10 times. At 10 stacks of Momentum, attacks hit enemies up to 3.5m ahead for 30% of attack damage.",
    "behindText": "On hit, gain Might. Effects last longer. Might stacks up to 7 times. At 7 stacks of Might, hits apply Stagger to nearby enemies.",
-   "monsterText": "Effects last longer, increased damage and life. Each hit deals 6% more damage than the last, up to 10 times; lost after 3 seconds without hitting. Every 3rd hit knocks you back 1.6 tiles."
+   "monsterText": "Effects last longer, increased damage and life. Each hit deals 6% more damage than the last, up to 10 times; lost after 3 seconds without hitting. Every 3rd hit knocks you back 1.6m."
   },
   "needle": {
    "frontText": "Converts attack damage to poison damage. Increased poison damage, applies Poison, reduced AOE. Critical hits apply 3 stacks of Poison and spread Poison to up to 3 nearby enemies.",
-   "behindText": "Leaves a Poison Cloud. On hit, apply Mark. The Marked hit doubles the Poison on the enemy and spreads Poison to up to 3 enemies within 3 tiles.",
+   "behindText": "Leaves a Poison Cloud. On hit, apply Mark. The Marked hit doubles the Poison on the enemy and spreads Poison to up to 3 enemies within 3m.",
    "monsterText": "Ignores armour, deals poison damage over time. 20% chance to deal a critical hit; a critical hit doubles the poison on you. Every 3rd hit, 2.5 seconds later, take 15% of attack damage as poison damage per second for 3 seconds."
   },
   "onrush": {
    "frontText": "Increased Damage and AOE, increased action speed. While affected by Speed Burst, gain 50% increased damage, and attacks dash through enemies and push enemies aside.",
    "behindText": "Each use gives you a burst of speed; while it lasts Power's damage bonus doesn't fade, and enemies you run into are bowled aside.",
-   "monsterText": "Increased movement and action speed, increased damage and life. The first hit after 2 seconds without attacking deals 50% more damage. Charges at you from up to 5 tiles every 4 seconds; the hit after a charge knocks you back 1.2 tiles and slows you by 60% for 0.3 seconds."
+   "monsterText": "Increased movement and action speed, increased damage and life. The first hit after 2 seconds without attacking deals 50% more damage. Charges at you from up to 5m every 4 seconds; the hit after a charge knocks you back 1.2m and slows you by 60% for 0.3 seconds."
   },
   "pin": {
    "frontText": "Increased damage, reduced AOE, applies Bind. The first hit on a Bound enemy is a critical hit and makes Bind last 100% longer.",
@@ -12177,19 +12177,19 @@
    "monsterText": "Holds you in place, ignores armour. Every other hit holds you in place for 0.5 seconds, 0.6 seconds longer."
   },
   "quickdraw": {
-   "frontText": "Increased action speed, increased damage, reduced AOE. The first use after 2 seconds is a critical hit and reaches 2.6 tiles, hitting enemies along the line for 60% of attack damage.",
-   "behindText": "On use, gain Speed Burst. On hit, apply Mark. Landing the Marked hit reduces this attack's cooldown by 30%, grants 25% increased movement speed for 1.5 seconds, and strikes the next enemy within 3 tiles with a critical hit for 50% of attack damage.",
-   "monsterText": "Ignores armour, increased movement and action speed. The first hit after 2 seconds without attacking is a critical hit. Dashes at you from up to 3.2 tiles, at most every 3 seconds."
+   "frontText": "Increased action speed, increased damage, reduced AOE. The first use after 2 seconds is a critical hit and reaches 2.6m, hitting enemies along the line for 60% of attack damage.",
+   "behindText": "On use, gain Speed Burst. On hit, apply Mark. Landing the Marked hit reduces this attack's cooldown by 30%, grants 25% increased movement speed for 1.5 seconds, and strikes the next enemy within 3m with a critical hit for 50% of attack damage.",
+   "monsterText": "Ignores armour, increased movement and action speed. The first hit after 2 seconds without attacking is a critical hit. Dashes at you from up to 3.2m, at most every 3 seconds."
   },
   "quickening": {
    "frontText": "Increased damage based on your missing life, applies Still. At 5 stacks of Frenzy, Still is 100% stronger and each use spreads Still to nearby enemies.",
    "behindText": "On hit, gain Frenzy. Leaves a Time Bubble. Within Time Bubble, hits grant 2 stacks of Frenzy. Kills within Time Bubble make the bubble's Still stronger.",
-   "monsterText": "Slows your cooldowns, faster at low life. Below 70% life, within 4 tiles, an afterimage hits you for 15% of attack damage every 1.5 seconds."
+   "monsterText": "Slows your cooldowns, faster at low life. Below 70% life, within 4m, an afterimage hits you for 15% of attack damage every 1.5 seconds."
   },
   "rapier": {
    "frontText": "Increased damage, reduced AOE, increased damage based on your missing life. 6% increased critical chance per stack of Frenzy. Critical hits strike through to the enemy behind.",
    "behindText": "On hit, apply Mark. On hit, gain Frenzy. A critical kill grants 2 stacks of Frenzy and hits all nearby enemies.",
-   "monsterText": "Ignores armour, faster at low life. Up to 30% chance to deal a critical hit, the lower the monster's life. Below 60% life, lunges through you from up to 3 tiles, at most every 3 seconds."
+   "monsterText": "Ignores armour, faster at low life. Up to 30% chance to deal a critical hit, the lower the monster's life. Below 60% life, lunges through you from up to 3m, at most every 3 seconds."
   },
   "reverb": {
    "frontText": "Attacks hit 2 times with reduced damage, effects last longer. Each hit makes the Poison, Burn, Chill and Shock from the hit last 25% longer. Each hit echoes onto nearby enemies a moment later.",
@@ -12204,11 +12204,11 @@
   "siphon": {
    "frontText": "Converts attack damage to poison damage. Increased poison damage, applies Poison, heals on hit. Your Poison heals you for 30% of the Poison's damage.",
    "behindText": "Leaves a Poison Cloud. Kills can drop a Life Orb. Your Poison heals you for 15% of the Poison's damage. Enemies that die Poisoned heal you for 15% of attack damage.",
-   "monsterText": "Heals on hit, deals poison damage over time. While you are poisoned, your healing is 50% less, and within 6 tiles the monster drains 1 life from you every 0.8 seconds, healing 2."
+   "monsterText": "Heals on hit, deals poison damage over time. While you are poisoned, your healing is 50% less, and within 6m the monster drains 1 life from you every 0.8 seconds, healing 2."
   },
   "stillpoint": {
-   "frontText": "Increased damage, reduced AOE, applies Still. 35% increased critical chance against Stilled enemies. Critical hits on Stilled enemies spread Still to up to 4 enemies within 1.8 tiles.",
-   "behindText": "On hit, apply Mark. Leaves a Time Bubble. Marked enemies are Stilled, and so are enemies within 1.6 tiles of a Marked enemy.",
+   "frontText": "Increased damage, reduced AOE, applies Still. 35% increased critical chance against Stilled enemies. Critical hits on Stilled enemies spread Still to up to 4 enemies within 1.8m.",
+   "behindText": "On hit, apply Mark. Leaves a Time Bubble. Marked enemies are Stilled, and so are enemies within 1.6m of a Marked enemy.",
    "monsterText": "Slows your cooldowns, ignores armour. Every 3rd hit slows you by 60% for 0.4 seconds."
   },
   "sunder": {
@@ -12219,7 +12219,7 @@
   "tailwind": {
    "frontText": "Increased action speed, effects last longer. On use, gain Speed Burst. Speed Burst lasts as long as you use this attack again within 1.2 seconds. While affected by Speed Burst, enemies behind you are knocked back.",
    "behindText": "On use, gain Speed Burst. Effects last longer. Speed Burst lasts 50% longer. While affected by Speed Burst, enemies that follow you are knocked back.",
-   "monsterText": "Effects last longer, increased movement and action speed. 25% increased action speed for 3 seconds after each hit. From 1.5 to 4 tiles, slows you by 25% for 1 second every 1.2 seconds."
+   "monsterText": "Effects last longer, increased movement and action speed. 25% increased action speed for 3 seconds after each hit. From 1.5 to 4m, slows you by 25% for 1 second every 1.2 seconds."
   },
   "tempo": {
    "frontText": "Attacks hit 2 times with reduced damage, increased damage based on your missing life. Every 5th hit releases a beat around you for 25% of attack damage.",
@@ -12227,14 +12227,14 @@
    "monsterText": "Attacks hit 2 times, faster at low life. Each hit grants 8% increased action speed, up to 40%. Every 3rd hit slows you by 60% for 0.35 seconds."
   },
   "timeslip": {
-   "frontText": "Increased action speed, applies Still. Each Stilled enemy within 3 tiles reduces this attack's cooldown by 4%, up to 5. After each use, you blink 1 tile forward and leave an afterimage for 1.2 seconds. The afterimage hits enemies on touch.",
+   "frontText": "Increased action speed, applies Still. Each Stilled enemy within 3m reduces this attack's cooldown by 4%, up to 5. After each use, you blink 1m forward and leave an afterimage for 1.2 seconds. The afterimage hits enemies on touch.",
    "behindText": "On use, gain Speed Burst. Leaves a Time Bubble. Within Time Bubble, gain 25% increased movement speed and leave afterimages that hit enemies on touch.",
-   "monsterText": "Slows your cooldowns, increased movement and action speed. From 2 to 6 tiles, the monster steps out beside you, every 4 seconds."
+   "monsterText": "Slows your cooldowns, increased movement and action speed. From 2 to 6m, the monster steps out beside you, every 4 seconds."
   },
   "transfusion": {
    "frontText": "Heals on hit, effects last longer. Heals 50% at once and 100% more over 3 seconds. Every 3rd hit, the drawn blood bursts, healing you and dealing 30% of attack damage to nearby enemies.",
    "behindText": "Kills can drop a Life Orb. Effects last longer. Life Orbs last longer and heal over time. Heal while you stand near a Life Orb.",
-   "monsterText": "Heals on hit, effects last longer. After a hit, heals 1% of maximum life per second for 3 seconds. While another monster is within 3 tiles, heals 2 life every second."
+   "monsterText": "Heals on hit, effects last longer. After a hit, heals 1% of maximum life per second for 3 seconds. While another monster is within 3m, heals 2 life every second."
   },
   "vendetta": {
    "frontText": "Increased damage, reduced AOE, effects last longer. Critical hits apply Vendetta until the enemy dies: each hit on the enemy has 10% more critical chance, up to 50%. When the enemy dies, Vendetta passes to the nearest enemy.",
@@ -12244,7 +12244,7 @@
   "windward": {
    "frontText": "Increased action speed. On use, gain Barrier. While you have Barrier, gain 20% increased movement speed and knock back nearby enemies.",
    "behindText": "On use, gain Speed Burst. Leaves a Ward Circle. Within Ward Circle, gain 25% increased movement speed. Enemies that enter Ward Circle are knocked back.",
-   "monsterText": "Has a Barrier, increased movement and action speed. While the Barrier holds, 25% increased action speed, and within 1.6 tiles, knock you back 0.8 tiles every 1.5 seconds."
+   "monsterText": "Has a Barrier, increased movement and action speed. While the Barrier holds, 25% increased action speed, and within 1.6m, knock you back 0.8m every 1.5 seconds."
   },
   "amber": {
    "frontText": "Applies Still and Bind. Bind lasts as long as Still. When Bind ends, the enemy shatters, hitting nearby enemies.",
@@ -12254,7 +12254,7 @@
   "beckon": {
    "frontText": "Pulls enemies, applies Hex. Hexed enemies are pulled 100% farther, and Hex the enemies at the end of the pull.",
    "behindText": "Leaves a Vortex and a Hex Circle in the same place. Enemies that reach the center are Bound for a moment.",
-   "monsterText": "Pulls you, makes you take more damage. While you take more damage from the monster, from 1.4 to 6 tiles, pulls you in every 2.5 seconds."
+   "monsterText": "Pulls you, makes you take more damage. While you take more damage from the monster, from 1.4 to 6m, pulls you in every 2.5 seconds."
   },
   "bedrock": {
    "frontText": "Slower, hits much harder, and its stun lasts half again as long; the blow drives what it stuns into the ground, and a ring of rock bursts up round it, throwing back those beside it.",
@@ -12263,23 +12263,23 @@
   },
   "blink": {
    "frontText": "Increased action speed, effects are shorter, Buffs are stronger. After each use, gain 60% increased movement speed for 0.6 seconds and hit the enemies you pass through.",
-   "behindText": "On use, gain Speed Burst. Effects are shorter, Buffs are stronger. Speed Burst lasts 67% shorter and is 150% stronger. When Speed Burst ends, apply Stagger to enemies within 1.8 tiles.",
-   "monsterText": "Effects are shorter, increased movement and action speed. Every 2 seconds, 120% increased action speed for 0.4 seconds. From 1.5 to 4 tiles, dashes through you for 20% of attack damage every 2.5 seconds."
+   "behindText": "On use, gain Speed Burst. Effects are shorter, Buffs are stronger. Speed Burst lasts 67% shorter and is 150% stronger. When Speed Burst ends, apply Stagger to enemies within 1.8m.",
+   "monsterText": "Effects are shorter, increased movement and action speed. Every 2 seconds, 120% increased action speed for 0.4 seconds. From 1.5 to 4m, dashes through you for 20% of attack damage every 2.5 seconds."
   },
   "bloodcurse": {
    "frontText": "Heals on hit, applies Hex. Heals 100% more from Hexed enemies, and Hexed enemies drain into you.",
    "behindText": "Kills can drop a Life Orb. Leaves a Hex Circle. Enemies that die within Hex Circle drop a Life Orb. Enemies within Hex Circle heal you.",
-   "monsterText": "Makes you take more damage, heals on hit. While you take more damage from the monster, a hit heals 4% of maximum life, and within 5 tiles the monster drains 1 life from you every 0.8 seconds, healing 2."
+   "monsterText": "Makes you take more damage, heals on hit. While you take more damage from the monster, a hit heals 4% of maximum life, and within 5m the monster drains 1 life from you every 0.8 seconds, healing 2."
   },
   "bloodlust": {
    "frontText": "More damage and a bigger hit that heals you for every enemy it hits; while you are at full life the healing becomes extra damage instead, and each blow sprays blood in an arc that cuts those beside what it hits.",
    "behindText": "On hit, gain Might. Kills can drop a Life Orb. Picking up a Life Orb grants 1 stack of Might and knocks nearby enemies back.",
-   "monsterText": "Heals on hit, increased damage and life. At full life, deals 25% more damage, and charges at you from up to 5 tiles, at most every 4 seconds."
+   "monsterText": "Heals on hit, increased damage and life. At full life, deals 25% more damage, and charges at you from up to 5m, at most every 4 seconds."
   },
   "bloodtide": {
    "frontText": "Heals on hit, reduced damage. 50% increased AOE. Healing also heals allies near you.",
    "behindText": "Kills can drop a Life Orb. On hit, deal damage to nearby enemies. The damage to nearby enemies heals you too. Every 3rd hit also knocks the nearby enemies back.",
-   "monsterText": "Heals on hit, increased AOE. A hit heals monsters within 3 tiles by 3% of maximum life and makes the healed monsters deal 20% more damage for 3 seconds."
+   "monsterText": "Heals on hit, increased AOE. A hit heals monsters within 3m by 3% of maximum life and makes the healed monsters deal 20% more damage for 3 seconds."
   },
   "blur": {
    "frontText": "Increased action speed, increased damage based on your missing life. At 5 stacks of Frenzy, gain 25% increased movement speed and +30 dodge, and leave afterimages that deal 25% of attack damage on touch.",
@@ -12289,32 +12289,32 @@
   "brimstone": {
    "frontText": "Converts attack damage to fire damage. Increased fire damage, applies Burn and Hex. Hexed enemies take 50% increased Burn damage. Enemies that die Burning spread Burn and Hex to up to 5 nearby enemies.",
    "behindText": "Leaves Burning Ground and a Hex Circle. Enemies within Hex Circle are Burned. Every second, a jet of fire hits an enemy within Hex Circle for 20% of attack damage.",
-   "monsterText": "Makes you take more damage, converts attack damage to fire damage, applies Burn. A hit while you take more damage from the monster makes Burn last 50% longer. While you are Burning, within 6 tiles, every 2.5 seconds, brimstone falls within 0.8 tiles of you after 0.8 seconds for 50% of attack damage."
+   "monsterText": "Makes you take more damage, converts attack damage to fire damage, applies Burn. A hit while you take more damage from the monster makes Burn last 50% longer. While you are Burning, within 6m, every 2.5 seconds, brimstone falls within 0.8m of you after 0.8 seconds for 50% of attack damage."
   },
   "bullseye": {
    "frontText": "Increased damage, reduced damage, increased AOE. 50% increased AOE. The enemy nearest the middle takes a critical hit, and enemies close by are knocked back.",
-   "behindText": "On hit, apply Mark to every enemy within 2 tiles of the target. Each Marked hit also hits nearby enemies.",
-   "monsterText": "Ignores armour, increased AOE. 20% chance to deal a critical hit. Within 2.5 tiles, every 3 seconds, rings close in around you: a hit at the rings' center is a critical hit."
+   "behindText": "On hit, apply Mark to every enemy within 2m of the target. Each Marked hit also hits nearby enemies.",
+   "monsterText": "Ignores armour, increased AOE. 20% chance to deal a critical hit. Within 2.5m, every 3 seconds, rings close in around you: a hit at the rings' center is a critical hit."
   },
   "burden": {
    "frontText": "Slower, hits much harder and stuns, and curses; the curse lasts twice as long on a stunned enemy, and a dark weight settles on what it stuns and curses, falling away with a crash that staggers those beside it as the stun ends.",
    "behindText": "Leaves cracked ground inside a hex circle; enemies inside deal less damage, those it staggers are cursed, and chains of the curse rise from the cracks to hold what it curses there for a moment.",
-   "monsterText": "Makes you take more damage, knocks you back. While you take more damage from the monster, hits knock you back 1.5 tiles. Hits slow you by 30% for 1.5 seconds, at most every 1.5 seconds."
+   "monsterText": "Makes you take more damage, knocks you back. While you take more damage from the monster, hits knock you back 1.5m. Hits slow you by 30% for 1.5 seconds, at most every 1.5 seconds."
   },
   "cataclysm": {
    "frontText": "Increased physical damage, 60% increased AOE. 8% increased damage for each other enemy near the target, up to 80%. Hitting 4 or more enemies knocks the enemies back.",
    "behindText": "On hit, gain Might. On hit, deal 40% of attack damage to nearby enemies and apply Stagger.",
-   "monsterText": "Increased AOE, increased damage and life. 60% increased AOE. Every 3rd hit knocks you back 0.6 tiles and slows you by 60% for 0.3 seconds."
+   "monsterText": "Increased AOE, increased damage and life. 60% increased AOE. Every 3rd hit knocks you back 0.6m and slows you by 60% for 0.3 seconds."
   },
   "cauterize": {
    "frontText": "Converts attack damage to fire damage. Increased fire damage, applies Burn, heals on hit. Killing a Burning enemy heals you for 6% of your life.",
    "behindText": "Leaves Burning Ground. Kills can drop a Life Orb. Killing a Burning enemy heals you for 3% of your life and spreads Burn to up to 4 nearby enemies.",
-   "monsterText": "Heals on hit, converts attack damage to fire damage, applies Burn. Below 35% life, heals 15% of maximum life, once; within 2 tiles, that burns you for 15% of attack damage per second for 3 seconds."
+   "monsterText": "Heals on hit, converts attack damage to fire damage, applies Burn. Below 35% life, heals 15% of maximum life, once; within 2m, that burns you for 15% of attack damage per second for 3 seconds."
   },
   "coldblood": {
    "frontText": "Converts attack damage to frost damage. Increased frost damage, applies Chill, heals on hit. Heals 100% more from Chilled and Frozen enemies.",
    "behindText": "Leaves Frozen Ground. Kills can drop a Life Orb. Enemies that die within Frozen Ground are 30% more likely to drop a Life Orb and spread Chill to nearby enemies.",
-   "monsterText": "Heals on hit, converts attack damage to frost damage, slows you. While you are slowed, a hit heals 3% of maximum life, and within 5 tiles the monster drains 1 life from you every 0.8 seconds, healing 2."
+   "monsterText": "Heals on hit, converts attack damage to frost damage, slows you. While you are slowed, a hit heals 3% of maximum life, and within 5m the monster drains 1 life from you every 0.8 seconds, healing 2."
   },
   "daze": {
    "frontText": "Slower, hits much harder; its stun is shorter, but every hit on a stunned enemy lands harder, knocking stars from it that fly to the enemies beside it and daze them too.",
@@ -12322,8 +12322,8 @@
    "monsterText": "Effects are shorter, knocks you back. Deals 30% more damage while you are slowed by a hold or knocked back. From the 2nd hit on, hits slow you by 30% for 1 second."
   },
   "doubletap": {
-   "frontText": "Attacks hit 2 times with reduced damage, increased damage, reduced AOE. If the first hit is a critical hit, the second is too. Two critical hits Stagger enemies within 1.5 tiles.",
-   "behindText": "Attacks repeat. On hit, apply Mark to 2 enemies within 3 tiles. Hitting one Marked enemy also hits the other.",
+   "frontText": "Attacks hit 2 times with reduced damage, increased damage, reduced AOE. If the first hit is a critical hit, the second is too. Two critical hits Stagger enemies within 1.5m.",
+   "behindText": "Attacks repeat. On hit, apply Mark to 2 enemies within 3m. Hitting one Marked enemy also hits the other.",
    "monsterText": "Attacks hit 2 times, ignores armour. 15% chance to deal a critical hit; after a critical hit, the next hit is critical too. Every 2nd hit slows you by 60% for 0.35 seconds."
   },
   "feedingfrenzy": {
@@ -12342,14 +12342,14 @@
    "monsterText": "Splits on death, effects are shorter. The split monsters have 30% increased action speed. On death, darts hit you for 20% of attack damage."
   },
   "fortress": {
-   "frontText": "Increased damage, reduced action speed, applies Stagger. On use, gain Barrier. While you have Barrier, you cannot be knocked back or Stunned, and hits Stagger up to 4 enemies within 1.3 tiles of the target.",
+   "frontText": "Increased damage, reduced action speed, applies Stagger. On use, gain Barrier. While you have Barrier, you cannot be knocked back or Stunned, and hits Stagger up to 4 enemies within 1.3m of the target.",
    "behindText": "Leaves Cracked Ground and a Ward Circle. Enemies that enter Ward Circle are Staggered and take 30% of attack damage.",
    "monsterText": "Has a Barrier, knocks you back. While the Barrier holds, cannot be Staggered, and hits slow you by 60% for 0.4 seconds."
   },
   "frostbite": {
    "frontText": "Converts 50% of attack damage to poison damage and 50% to frost damage. Increased poison and frost damage, applies Poison and Chill. Chilled enemies take 15% of attack damage as frost damage per second, or 30% while Frozen. When Chill ends, the Chill spreads to nearby enemies.",
    "behindText": "Leaves Frozen Ground and a Poison Cloud. Enemies within Frozen Ground are Poisoned. Frozen Ground creeps toward the nearest enemy.",
-   "monsterText": "Deals poison damage over time, converts attack damage to frost damage, slows you. While you are slowed, take 20% of attack damage per second. While you are slowed within 6 tiles, every 1.5 seconds you cannot act for 0.5 seconds."
+   "monsterText": "Deals poison damage over time, converts attack damage to frost damage, slows you. While you are slowed, take 20% of attack damage per second. While you are slowed within 6m, every 1.5 seconds you cannot act for 0.5 seconds."
   }
  },
  "redoRounds": [

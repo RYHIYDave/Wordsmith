@@ -10,17 +10,17 @@ const FreeWords := preload("res://scripts/free_roll_words.gd")
 
 const TWIGS := {
 	"warrior": {"id": "bigskewer", "name": "Skewer", "path": "gsword", "from": "sweepingcut", "at": [2.8, 3.1],
-		"text": "Your Lunge carries the first enemy hit on your sword to where you stop and slams the enemy down: the carried enemy takes 150% more damage, and enemies within 1.5 tiles take 150% damage. Does not carry Bosses."},
+		"text": "Your Lunge carries the first enemy hit on your sword to where you stop and slams the enemy down: the carried enemy takes 150% more damage, and enemies within 1.5m take 150% damage. Does not carry Bosses."},
 	"ranger": {"id": "bigbarrage", "name": "Barrage", "path": "shaft", "from": "quickdraw", "at": [1.9, 2.85],
 		"text": "Your Longshot becomes Barrage: hold to loose 8 arrows per second for up to 2.5 seconds, in a narrow fan where you aim. Each arrow deals 60% damage."},
 	"mage": {"id": "bigprism", "name": "Prism", "path": "lightning", "from": "forking", "at": [2.5, 2.85],
 		"text": "Past the first enemy hit, your Beam splits in 3."},
 	"warlock": {"id": "bigmaw", "name": "The Maw", "path": "demon", "from": "hunger", "at": [0.35, 0.15],
-		"text": "While you hold Hellgate, the gate drags enemies within 3 tiles to the middle. Does not affect Bosses."},
+		"text": "While you hold Hellgate, the gate drags enemies within 3m to the middle. Does not affect Bosses."},
 	"tinkerer": {"id": "bigcluster", "name": "Cluster Rockets", "path": "works", "from": "bombsaway", "at": [-2.85, 0.75],
 		"text": "Each Salvo rocket bursts into 3 small rockets. Each small rocket deals 50% of the damage."},
 	"brawler": {"id": "bigkicks", "name": "Hundred Kicks", "path": "kick", "from": "vswitchkick", "at": [7.65, 3.4],
-		"text": "Fist Flurry becomes Hundred Kicks: 5 kicks per second for 16% damage each, in a wider arc, that knock enemies back. The last kick is a leaping axe kick for 150% damage within 1.5 tiles."},
+		"text": "Fist Flurry becomes Hundred Kicks: 5 kicks per second for 16% damage each, in a wider arc, that knock enemies back. The last kick is a leaping axe kick for 150% damage within 1.5m."},
 }
 const DEMON_TWIG := ["The Maw", "damnation", [1.95, 2.85], ["dmfan"], false, TWIGS["warlock"]["text"]]
 const DEMON_RUNE := ["X.ooo.X", ".X.o.X.", "..X.X..", ".X.o.X.", "X.ooo.X"]
@@ -45,12 +45,12 @@ const WORDS := {
 	},
 	"mage": {
 		"flamewarp": "Your roll leaves Burning Ground along the path for 3 seconds. At most once every 4 seconds. Burning Ground: Enemies within Burning Ground take 40% of attack damage as fire damage per second.",
-		"stormwarp": "After a roll, lightning strikes up to 4 enemies within 3.5 tiles for 100% of attack damage as lightning damage, and applies Shock. At most once every 4 seconds.",
-		"frostwarp": "Your roll Freezes enemies within 2.2 tiles of the start. At most once every 4 seconds. Does not affect Bosses.",
+		"stormwarp": "After a roll, lightning strikes up to 4 enemies within 3.5m for 100% of attack damage as lightning damage, and applies Shock. At most once every 4 seconds.",
+		"frostwarp": "Your roll Freezes enemies within 2.2m of the start. At most once every 4 seconds. Does not affect Bosses.",
 		"wardingwarp": "Your roll restores 25% of your Barrier. At most once every 4 seconds.",
 	},
 	"warlock": {
-		"phantomstep": "Your roll leaves a decoy where you stood for 2 seconds. At most once every 4 seconds. Enemies within 5 tiles attack the decoy instead of you.",
+		"phantomstep": "Your roll leaves a decoy where you stood for 2 seconds. At most once every 4 seconds. Enemies within 5m attack the decoy instead of you.",
 	},
 	"tinkerer": {
 		"bombsaway": "Each Salvo rocket sets off a second bomb on bursting, for 50% of the rocket's damage.",
@@ -62,10 +62,10 @@ const WORDS := {
 		"vmomentum": "The last blow of Fist Flurry makes your next hit the third of a combo.",
 		"vstoke": "The third hit of a combo, on landing, reduces Fist Flurry's cooldown by 1 second.",
 		"vhangtime": "You cannot be hurt at any time in your roll, nor in the air: Jumping Uppercut, Leaping Spinning Kick and Jumping Knee.",
-		"vfullset": "Fist Flurry straight after the third hit of a combo: the last blow deals 200% more damage and throws enemies back 3 tiles.",
+		"vfullset": "Fist Flurry straight after the third hit of a combo: the last blow deals 200% more damage and throws enemies back 3m.",
 		"vlauncher": "The last blow of Fist Flurry throws every enemy hit into the air, as the Jumping Uppercut does. Hits on enemies in the air deal 100% more damage.",
 		"vfirestance": "The third hit of a combo leaves Burning Ground for 3 seconds. (Fire, Lightning or Poison Stance: pick a single stance.)",
-		"vthunderknee": "The third kick of a combo arcs lightning to the 3 nearest enemies within 3.5 tiles of each enemy hit, for 50% damage and Stagger. With Lightning Stance, an enemy your lightning kills arcs the lightning on to the next enemy, up to 4 times.",
+		"vthunderknee": "The third kick of a combo arcs lightning to the 3 nearest enemies within 3.5m of each enemy hit, for 50% damage and Stagger. With Lightning Stance, an enemy your lightning kills arcs the lightning on to the next enemy, up to 4 times.",
 	},
 	"demon": {
 		"dmpursuit": "Each Burning enemy you roll through reduces Hellgate's cooldown by 1 second.",

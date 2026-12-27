@@ -87,7 +87,7 @@ const TEXT := {
 	"vlauncher": "Flying Hammerfist throws the enemies where you land into the air, as the Jumping Uppercut does. Hits on enemies in the air deal 100% more damage.",
 	"vfirestarter": "Landing from a dodging jump makes your next hit the third of a combo.",
 	"vmomentum": "A flying blow that lands makes your next hit the third of a combo.",
-	"vfullset": "A jump straight after the third hit of a combo: your flying blow deals 200% more damage and throws enemies back 3 tiles.",
+	"vfullset": "A jump straight after the third hit of a combo: your flying blow deals 200% more damage and throws enemies back 3m.",
 	"vhangtime": "You cannot be hurt in the air: every jump, every flying blow, and the Jumping Uppercut, Leaping Spinning Kick and Jumping Knee.",
 	"vswitchkick": "HOLD right after a punch: the kick has a 50% shorter wind-up.",
 	"vcannonkick": "Your push kick (the second kick of a combo) sends the enemy flying like a cannonball: every enemy on the way takes 60% damage and is knocked aside.",

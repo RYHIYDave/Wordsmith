@@ -283,20 +283,20 @@ const TEN_TEXT := {
 	"THUNDER_SWAP": {"thunder": {"frontText": "Converts 50% of attack damage to physical damage and 50% to lightning damage. Increased damage and AOE, applies Shock. Every 4th attack releases a Thunderclap around you for 80% of attack damage.",
 		"behindText": "On hit, gain Might. Leaves Shocked Ground. Shock bolts apply Stagger."}},
 	"BLIGHT_NO_CLOUD": {"blight": {"frontText": "Converts 50% of attack damage to physical damage and 50% to poison damage. Increased damage and AOE, applies Poison. Poison deals up to 100% increased damage based on the enemy's missing life.",
-		"behindText": "On hit, gain Might. Leaves a Poison Cloud. Poisoned enemies take 20% more damage. Hitting a Poisoned enemy spreads Poison to up to 3 enemies within 1.3 tiles."}},
+		"behindText": "On hit, gain Might. Leaves a Poison Cloud. Poisoned enemies take 20% more damage. Hitting a Poisoned enemy spreads Poison to up to 3 enemies within 1.3m."}},
 	"DEMOLITION_RUNES": {"demolition": {"behindText": "On hit, gain Might. Leaves a Volatile Rune. Volatile Rune has 50% increased AOE and damage."}},
 	"BLOODLUST_NO_SPRAY": {"bloodlust": {"frontText": "Increased physical damage and AOE, heals on hit. At full life, deal 100% increased damage."}},
 	"BERSERK_NEW": {"berserk": {"frontText": "Increased physical damage and AOE, increased damage based on your missing life. Below 50% life, hits knock nearby enemies back.",
 		"behindText": "On hit, gain Might and Frenzy. On kill, gain Might and Frenzy. Stacks from kills can exceed the maximum by 2."}},
-	"CHARNEL_NEW": {"charnel": {"frontText": "Increased physical damage and AOE, kills reduce cooldowns. Enemies killed burst into bone, hitting enemies within 1.5 tiles for 50% of attack damage and knocking nearby enemies back."}},
+	"CHARNEL_NEW": {"charnel": {"frontText": "Increased physical damage and AOE, kills reduce cooldowns. Enemies killed burst into bone, hitting enemies within 1.5m for 50% of attack damage and knocking nearby enemies back."}},
 	"UPHEAVAL_AT_MOST": {"upheaval": {"behindText": "On hit, gain Might. At maximum Might, consume all Might to release a Surge around you for 20% of attack damage per stack consumed."}},
 	"FUMES_FEED": {"fumes": {"frontText": "Converts 50% of attack damage to poison damage and 50% to fire damage. Increased poison and fire damage, applies Poison and Burn. Burning enemies take 25% increased poison damage. Poisoned enemies take 25% increased fire damage."}},
 	"HEAVY_STAGGER": {
-		"bedrock": {"frontText": "Increased damage, reduced action speed, applies Stagger, effects last longer. Stagger lasts 50% longer. Hitting a Staggered or Stunned enemy knocks back enemies within 1.3 tiles.",
+		"bedrock": {"frontText": "Increased damage, reduced action speed, applies Stagger, effects last longer. Stagger lasts 50% longer. Hitting a Staggered or Stunned enemy knocks back enemies within 1.3m.",
 			"behindText": "Leaves Cracked Ground. Effects last longer. Cracked Ground lasts 60 seconds. Every 1.5 seconds, a stone Staggers an enemy within Cracked Ground and deals 30% of attack damage."},
 		"daze": {"frontText": "Increased damage, reduced action speed, applies Stagger, effects are shorter, Buffs are stronger. Stagger lasts 50% shorter. Hits on Staggered and Stunned enemies deal 30% increased damage and Stagger up to 3 nearby enemies.",
 			"behindText": "Leaves Cracked Ground. Effects are shorter, Buffs are stronger. Cracked Ground Staggers every 0.35 seconds."},
-		"gravity": {"frontText": "Increased damage, reduced action speed, applies Stagger, pulls enemies. Pulls every enemy within 2.6 tiles of the blow. Stagger lasts 50% longer on pulled enemies.",
+		"gravity": {"frontText": "Increased damage, reduced action speed, applies Stagger, pulls enemies. Pulls every enemy within 2.6m of the blow. Stagger lasts 50% longer on pulled enemies.",
 			"behindText": "Leaves Cracked Ground and a Vortex. Every 0.8 seconds, Vortex Staggers the enemies inside."},
 		"burden": {"frontText": "Increased damage, reduced action speed, applies Stagger and Hex. Hex lasts 100% longer on Staggered and Stunned enemies. When a Hexed enemy's Stagger ends, the enemies beside the Hexed enemy are Staggered.",
 			"behindText": "Leaves Cracked Ground and a Hex Circle in the same place. Enemies Staggered within Hex Circle are Hexed and Bound for a moment."},
@@ -1661,7 +1661,7 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 		var PU: Dictionary = D["pull"]
 		var k: float = rk.call(front, "pulling")
 		r["pull"] = minf(float(PU["most"]) * k, float(PU["far"]) * k + 0.005 * grows_by.call(front, "pulling"))
-		lines.append("Pulling: drags every enemy hit up to %s tiles toward the blow." % _fixed1(r["pull"]))
+		lines.append("Pulling: drags every enemy hit up to %sm toward the blow." % _fixed1(r["pull"]))
 	if has.call(front, "splitting"):
 		var SP: Dictionary = C["split"]
 		var k: float = rk.call(front, "splitting")
@@ -1692,7 +1692,7 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 		var PI_: Dictionary = LW["pierce"]
 		r["pierce"] = true
 		r["through"] = minf(float(PI_["throughMost"]), float(PI_["through"]) + 0.002 * grows_by.call(front, "piercing"))
-		lines.append("Piercing: goes through every enemy in the path (a blow goes on through the first enemy, %s tiles, for %s)." % [_num(PI_["line"]), _pct(r["through"] * 100.0)])
+		lines.append("Piercing: goes through every enemy in the path (a blow goes on through the first enemy, %sm, for %s)." % [_num(PI_["line"]), _pct(r["through"] * 100.0)])
 	if has.call(front, "bleeding"):
 		var BL: Dictionary = LW["bleed"]
 		r["bleed"] = minf(float(BL["dpsMost"]), float(BL["dps"]) + 0.001 * grows_by.call(front, "bleeding"))
@@ -1903,7 +1903,7 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 	if has.call(behind, "vast"):
 		var V: Dictionary = D["vast"]
 		r["vast"] = minf(float(V["splashMost"]), float(V["splash"]) + 0.001 * grows_by.call(behind, "vast"))
-		lines.append("of the Expanse: each hit splashes %s of the hit onto every enemy within %s tiles of the enemy hit." % [_pct(r["vast"] * 100.0), _num(V["splashR"])])
+		lines.append("of the Expanse: each hit splashes %s of the hit onto every enemy within %sm of the enemy hit." % [_pct(r["vast"] * 100.0), _num(V["splashR"])])
 	# (THE WORDS THE PAID HEROES UNLOCK, class_words.gd: Smoking and Charging, in front and behind, with its switch on)
 	preload("res://scripts/class_words.gd").resolve(r, front, behind, lines, has, grows_by)
 	# LASTING and FLEETING, the same wherever they sit (his "Well it makes everything connected to lasting last longer")
@@ -1935,10 +1935,10 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 				if ERUPTION_SWAP:
 					said = "every %s attack erupts for %s of attack damage to nearby enemies." % [_nth(int(TEN_TUNE["eruptionEvery"])), _pct(float(T["eruption"]["blast"]) * 100.0)]
 			"avalanche":
-				said = "shoves enemies %s tiles back; an enemy stopped by a wall or another enemy is frozen." % _num(T["avalanche"]["shove"])
+				said = "shoves enemies %sm back; an enemy stopped by a wall or another enemy is frozen." % _num(T["avalanche"]["shove"])
 				# (AVALANCHE_REACH: on a melee attack, no farther than the swing reaches)
 				if fault_on("avalanche") and str(def["kind"]) == "melee":
-					said = "shoves enemies up to %s tiles back, no farther than the swing reaches; an enemy stopped by a wall or another enemy is frozen." % _num(T["avalanche"]["shove"])
+					said = "shoves enemies up to %sm back, no farther than the swing reaches; an enemy stopped by a wall or another enemy is frozen." % _num(T["avalanche"]["shove"])
 			"thunder":
 				# (THUNDER_SWAP: all of Power and Lightning in front, and every 4th attack a Thunderclap round him: melds.gd used)
 				if THUNDER_SWAP:
@@ -1991,7 +1991,7 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 			"cauterize":
 				said = "killing a burning enemy heals you %s of your life." % _pct(float(E["cauterize"]["heal"]) * 100.0)
 			"forking":
-				said = "every hit arcs to the nearest other enemy within %s tiles for %s of the hit." % [_num(E["forking"]["reach"]), _pct(float(E["forking"]["share"]) * 100.0)]
+				said = "every hit arcs to the nearest other enemy within %sm for %s of the hit." % [_num(E["forking"]["reach"]), _pct(float(E["forking"]["share"]) * 100.0)]
 			"shiver":
 				said = "a critical hit freezes the target for %s s." % _num(E["shiver"]["secs"])
 			"sunder":
@@ -2001,7 +2001,7 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 			"rimeward":
 				said = "blocking a hit chills the attacker by %s for %s s." % [_pct(float(E["rimeward"]["slow"]) * 100.0), _num(E["rimeward"]["secs"])]
 			"implode":
-				said = "drags enemies within %s tiles together, then bursts there for %s of the hit." % [_num(E["implode"]["reach"]), _pct(float(E["implode"]["share"]) * 100.0)]
+				said = "drags enemies within %sm together, then bursts there for %s of the hit." % [_num(E["implode"]["reach"]), _pct(float(E["implode"]["share"]) * 100.0)]
 		if said != "":
 			lines.append("%s: %s" % [word(meld_f)["name"], said])
 	for meld_b in melds_b:
@@ -2035,7 +2035,7 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 				r["zone"] = {"kind": "steam", "element": "fire", "dps": float(T["scald"]["steamDps"]) + 0.004 * a, "slow": float(T["scald"]["slow"]), "dur": float(T["scald"]["dur"])}
 				said = "fire meets ice and leaves steam that hurts and slows by %s, and hides you while you stand inside." % _pct(float(T["scald"]["slow"]) * 100.0)
 			"wildfire":
-				said = "the burning ground throws sparks at enemies within %s tiles." % _num(T["wildfire"]["reach"])
+				said = "the burning ground throws sparks at enemies within %sm." % _num(T["wildfire"]["reach"])
 			"fumes":
 				said = "the poison cloud explodes when anything burning comes in."
 			"hailstorm":

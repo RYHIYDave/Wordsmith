@@ -22,7 +22,7 @@ const NODES := {
 		[".XX.XX.", "XXXXXXX", "XXoooXX", ".XXXXX.", "...X..."]],
 	"glring": ["Ring of Bronze", "shield", [1.1, 0.65], ["glheal"], true, "With sword and shield, Discus circles you for 2, 3 or 4 seconds instead, hitting each enemy on the way 2 times a second for 60% damage.",
 		["..XXX..", ".X...X.", "X.....X", ".X...X.", "..XXX.."]],
-	"glduel": ["Duel", "crowd", [5, 2.6], ["glside", "glborn"], false, "You deal 30% more damage while only one enemy is within 4 tiles.",
+	"glduel": ["Duel", "crowd", [5, 2.6], ["glside", "glborn"], false, "You deal 30% more damage while only one enemy is within 4m.",
 		["X.....X", ".X...X.", "..XoX..", ".X...X.", "X.....X"]],
 	"glthird": ["Third Time", "crowd", [5, 4.05], ["glduel"], false, "Every 3rd Thrust or Twin Cut deals 80% more damage.",
 		["..o....", "..X.o..", "..X.X.o", "..X.X.X", ".XXXXXX"]],

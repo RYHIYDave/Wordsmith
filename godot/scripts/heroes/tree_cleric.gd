@@ -5,9 +5,9 @@ extends RefCounted
 
 ## id: [name, path, at, from, big, its words, its rune]
 const NODES := {
-	"clpush": ["Push Through", "root", [0.0, 2.9], [], false, "You roll behind your ward: enemies you pass take 60% damage and are thrown 1.2 tiles aside. Bosses are only hit.",
+	"clpush": ["Push Through", "root", [0.0, 2.9], [], false, "You roll behind your ward: enemies you pass take 60% damage and are thrown 1.2m aside. Bosses are only hit.",
 		["XXXXXXX", "X.ooo.X", "X.ooo.X", ".X.o.X.", "..XXX.."]],
-	"clchain": ["Longer Chain", "root", [1.98, 2.9], [], false, "Flail reaches 0.5 tiles further.",
+	"clchain": ["Longer Chain", "root", [1.98, 2.9], [], false, "Flail reaches 0.5m further.",
 		["XXX....", "X.XXX..", "XXX.XXX", "..XXX.X", "....XXX"]],
 	"clember": ["Embers", "ember", [2.52, 2.03], ["clpush"], false, "Flail sets enemies on fire for 30% damage over 3 seconds.",
 		["...X...", "..XX.X.", ".XXoXX.", ".XoooX.", "..XXX.."]],
@@ -15,7 +15,7 @@ const NODES := {
 		["..XXX..", ".XooXX.", ".XoXXX.", ".XXXXX.", "..XXX.."]],
 	"clblaze": ["Burning Ward", "ember", [5.23, 0.75], ["clhot"], false, "Ward's burst sets enemies on fire for 60% damage over 3 seconds.",
 		["XX.XX.X", "XXXXXXX", ".XX.XX.", "XXXXXXX", "X.XX.XX"]],
-	"clashes": ["Ashes", "ember", [6.85, 0.06], ["clblaze"], true, "Judgement leaves burning ground for 4 seconds, for 40% damage a second within 1.8 tiles.",
+	"clashes": ["Ashes", "ember", [6.85, 0.06], ["clblaze"], true, "Judgement leaves burning ground for 4 seconds, for 40% damage a second within 1.8m.",
 		["o..o..o", ".......", "o..o..o", ".......", "o..o..o"]],
 	"clwarm": ["Warm Hands", "ember", [0.72, 1.51], ["clember"], false, "Enemies that die on fire heal you for 2% of your maximum life.",
 		[".XX.XX.", "XXXXXXX", "XXoooXX", ".XXXXX.", "...X..."]],
@@ -33,7 +33,7 @@ const NODES := {
 		["XX.....", "XX.....", "XXX....", "XXXXXo.", "XXXXXX."]],
 	"cldeep": ["Deep Cold", "frost", [7.93, 3.77], ["clwalk"], true, "Ward's burst freezes enemies. Does not affect Bosses.",
 		["o..X..o", "..XXX..", ".XXoXX.", "..XXX..", "o..X..o"]],
-	"clstatic": ["Static", "storm", [2.52, 3.77], ["clchain"], false, "Every 3rd swing throws lightning at up to 3 enemies within 5 tiles for 40% damage.",
+	"clstatic": ["Static", "storm", [2.52, 3.77], ["clchain"], false, "Every 3rd swing throws lightning at up to 3 enemies within 5m for 40% damage.",
 		["...XXX.", "..XXX..", ".XXooX.", "...XX..", "..XX..."]],
 	"clquick": ["Strong Wrists", "storm", [3.78, 4.38], ["clstatic"], false, "Flail is 12% faster.",
 		["X..X...", ".X..X..", "..X..Xo", ".X..X..", "X..X..."]],

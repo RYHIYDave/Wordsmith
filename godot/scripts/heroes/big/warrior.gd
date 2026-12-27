@@ -9,7 +9,7 @@ extends "res://scripts/aimed_move.gd"
 
 const MOVE := {
 	"name": "LUNGE", "icon": "leap", "hit": 4.0,
-	"text": "Swipe and hold: plant your feet and aim. Let go: drive forward 3, 5 or 7 tiles, the longer you held, through every enemy in your way, for 150%, 250% or 400% of your TAP's damage. A full charge also throws enemies aside and applies Stagger. You cannot be hurt while you drive.",
+	"text": "Swipe and hold: plant your feet and aim. Let go: drive forward 3m, 5m or 7m, the longer you held, through every enemy in your way, for 150%, 250% or 400% of your TAP's damage. A full charge also throws enemies aside and applies Stagger. You cannot be hurt while you drive.",
 	"kind": "charge", "mark": "line", "reach": [2.0, 3.0, 5.0, 7.0], "braced": true,
 	"go": [0.15, 0.25, 0.25, 0.25], "still": 0.3, "safe": true, "mana": 14.0, "cast": "leap",
 	"group": "aimed-warrior",

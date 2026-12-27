@@ -6,7 +6,7 @@ extends "res://scripts/aimed_move.gd"
 
 const MOVE := {
 	"name": "SALVO", "verb": "MARK AND FIRE", "icon": "blastjump", "hit": 1.5,
-	"text": "Swipe and hold: sweep a laser. Each enemy under the laser for 0.25 seconds is marked, up to 4 marks, 2 on a single enemy. Let go: a rocket flies to each mark and bursts within 1.2 tiles for 150% of your TAP's damage. Your Golem fires at each mark too, for 50% of the rocket's damage. No marks: one rocket straight ahead.",
+	"text": "Swipe and hold: sweep a laser. Each enemy under the laser for 0.25 seconds is marked, up to 4 marks, 2 on a single enemy. Let go: a rocket flies to each mark and bursts within 1.2m for 150% of your TAP's damage. Your Golem fires at each mark too, for 50% of the rocket's damage. No marks: one rocket straight ahead.",
 	"kind": "charge", "steps": [99.0], "mark": "line", "reach": 10.0, "walk": 0.4, "end_walks": true, "mana": 14.0, "cast": "melee",
 	"pics": {"big_in": {"list": 14, "from": 0, "to": 11}, "big_1": {"list": 14, "from": 11, "to": 11}, "big_end": {"list": 14, "from": 14, "to": 30}},
 	"sound_in": ["golem", -12.0], "sound_go": ["cannon", -5.0],
