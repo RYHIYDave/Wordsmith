@@ -286,7 +286,8 @@ func draw(x0: float, w: float, h: float, hits: Array) -> void:
 		sh = (randf() - 0.5) * 2.0 * clampf((t - M_POUR) / (M_SWIRL - M_POUR), 0.0, 1.0)
 	# the stone itself, in the panel's ground
 	inv.draw_set_transform(inv._xf)
-	inv.draw_rect(Rect2(x0, 0, w, h), PANEL)
+	# (and out to the screen's edges past a phone's notch and corners, as the other pages': services_anew.gd head)
+	inv.draw_rect(Rect2(x0 - maxf(200.0, inv.offset_left), -inv.offset_top, w + maxf(200.0, inv.offset_left), h + inv.offset_top - inv.offset_bottom), PANEL)
 	inv.draw_set_transform(inv._xf + Vector2(ox, oy) + Vector2(roundf(sh) * K, roundf(-sh / 2.0) * K))
 	inv.draw_texture_rect(tex, Rect2(0, 0, 480, 540), false)
 	inv.draw_set_transform(inv._xf + Vector2(ox, oy) + Vector2(roundf(sh) * K, roundf(-sh / 2.0) * K), 0.0, Vector2(K, K))
