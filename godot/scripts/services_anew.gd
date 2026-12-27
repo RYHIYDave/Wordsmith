@@ -668,6 +668,8 @@ func _cards(y: float) -> void:
 			if int(i) < loot.bag.size():
 				won.append(loot.bag[int(i)])
 		if not won.is_empty():
+			# (apart from what is said above it, while the pieces have room under it)
+			y += clampf(H - 6.0 - (y + 28.0 + won.size() * 26.0), 0.0, 10.0)
 			S.text(I, Vector2(x0, y + 1.0), "YOU GOT. IN YOUR BAG:", S.DIM)
 			y += 28.0
 			for it in won:
