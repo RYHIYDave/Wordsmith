@@ -226,7 +226,7 @@ export function sheet(pics: Pic[][], k: number, floor: readonly C3[]): { w: numb
   pics.forEach((row, r) => row.forEach((p, c) => { for (let y = 0; y < h * k; y++) for (let x = 0; x < w * k; x++) { const px = p.ax - l + ((x / k) | 0), py = p.ay - u + ((y / k) | 0); if (px < 0 || py < 0 || px >= p.w || py >= p.h) continue; const i = (py * p.w + px) * 4, a = p.d[i + 3] / 255; if (!a) continue; const o = ((r * h * k + y) * W + c * w * k + x) * 4; for (let q = 0; q < 3; q++) b[o + q] = p.d[i + q] * a + b[o + q] * (1 - a); } }));
   return { w: W, h: H, buf: b };
 }
-if (process.argv[1]?.endsWith('cannoneer_fx.ts') && process.argv[2] === 'look') {
+if (process.argv[1]?.endsWith('first/cannoneer_fx.ts') && process.argv[2] === 'look') {
   const [, , , out, what, times = '1'] = process.argv; const [n, s = '', kk = '1'] = what.split(':');
   let rows: Pic[][] = [];
   if (n === 'muzzle') rows = s.split('+').map((sd) => (process.env.PICS ?? '0,1,2,3,4,6,8,10,12,14').split(',').map(Number).map((i) => muzzle(sd as CfSide, i, Number(kk), 5)));
