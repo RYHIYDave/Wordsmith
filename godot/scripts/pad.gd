@@ -135,7 +135,10 @@ func _process(dt: float) -> void:
 		return
 	var in_play: bool = main._title == null and main._cards == null and h != null and h.alive and not get_tree().paused \
 		and (main._inv == null or not main._inv.visible) and (main._mini == null or main._mini.open == "")
-	if in_play:
+	# (THE POTION SHOWN: X is read there, nothing else: potion_lesson.gd)
+	if main.potion_lesson != null and main.potion_lesson.up():
+		pointer = false
+	elif in_play:
 		pointer = false
 		if pressed("START"):
 			_tap_key(KEY_ESCAPE)

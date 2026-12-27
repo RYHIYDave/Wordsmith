@@ -548,6 +548,23 @@ func _release_all(keep := false) -> void:
 	errand = {}
 
 
+## Every finger on the glass forgotten, and what it had begun (potion_lesson.gd: the game stops under them): one still lying there does nothing till it is put down anew.
+func drop_all() -> void:
+	_release_all()
+	stick["dx"] = 0.0
+	stick["dy"] = 0.0
+	aim["held"] = false
+	_tap = null
+	_poke = null
+	_flick = null
+	_swipehold = null
+	_last_flick = {}
+	_ui = {}
+	_grown = {}
+	_on_flask = {}
+	_on_slab = {}
+
+
 ## (the app put away: no thumb is on the glass when it comes back, whatever was heard of its lifting)
 func _notification(what: int) -> void:
 	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED] and main != null:
@@ -1154,10 +1171,7 @@ func _ghost(c: CanvasItem, tl: Vector2, kind: String, at: Vector2, dir: Vector2,
 			var a := float(i) / n * TAU
 			px.call(o + Vector2(cos(a), sin(a)) * r, color)
 	var thumb := func(p: Vector2, alpha: float) -> void:
-		var o := p.round()
-		# (the two crossing as the game's do, the middle where they cross the whiter)
-		c.draw_rect(Rect2(tl + (o + Vector2(-3, -2)) * 2.0, Vector2(6, 4) * 2.0), Color(white, alpha))
-		c.draw_rect(Rect2(tl + (o + Vector2(-2, -3)) * 2.0, Vector2(4, 6) * 2.0), Color(white, alpha))
+		self.thumb(c, tl + p.round() * 2.0, 2.0, Color(white, alpha))
 	match kind:
 		"stick":
 			# (a thumb is put down, and pushed the way to go)
@@ -1199,6 +1213,13 @@ func _ghost(c: CanvasItem, tl: Vector2, kind: String, at: Vector2, dir: Vector2,
 			var a := maxf(0.0, 1.0 - (k - 0.6) / 0.25) if k > 0.6 else 1.0
 			c.draw_rect(Rect2(tl + Vector2(at.x, at.y - 1.0).round() * 2.0, Vector2(roundf(46.0 * go), 2.0) * 2.0), Color(white, 0.5 * a))
 			thumb.call(at + Vector2(46.0 * go, 0), 0.9 * a)
+
+
+## The ghost's thumb, its middle at `at`, `k` dots of `c` to one of its own (potion_lesson.gd's is larger).
+func thumb(c: CanvasItem, at: Vector2, k: float, col: Color) -> void:
+	# (the two crossing as the game's do, the middle where they cross the whiter)
+	c.draw_rect(Rect2(at + Vector2(-3, -2) * k, Vector2(6, 4) * k), col)
+	c.draw_rect(Rect2(at + Vector2(-2, -3) * k, Vector2(4, 6) * k), col)
 
 
 ## (Input.holdProgress) How far the right thumb is toward counting as a hold, 0 to 1.

@@ -118,6 +118,9 @@ func _process(dt: float) -> void:
 	# (THE DAILY FLOOR's panel up, or a talk one taps through (talk_panel.gd): its own keys)
 	if main.has_node("DailyPanel") or main.has_node("TalkPanel"):
 		return
+	# (THE POTION SHOWN: nothing but the potion answers: potion_lesson.gd)
+	if main.potion_lesson != null and main.potion_lesson.up():
+		return
 	# (the hidden diagnostics page up over the pause panel: its own keys and presses, the panel held under it)
 	if DiagPage.host != null:
 		return

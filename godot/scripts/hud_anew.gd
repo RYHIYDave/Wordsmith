@@ -148,40 +148,56 @@ func draw() -> void:
 
 # --- top left ---
 
+## His life in its globe, `life` of it, on `ci` (the HUD's own; potion_lesson.gd's, over its dark).
+func globe_on(ci: CanvasItem, life: float) -> void:
+	var hero = H.hero
+	var mid := Vector2(left() + GLOBE, TOP + GLOBE)
+	var bar: float = hero.barrier + (hero.shield if Words.DEFENCE_WORDS else 0.0)
+	var barred: bool = hero.max_barrier > 0.0 or (Words.DEFENCE_WORDS and hero.shield > 0.0)
+	S.globe(ci, mid, int(GLOBE), life / maxf(1.0, hero.max_life), S.LIFE, clampf(bar / maxf(1.0, maxf(hero.max_barrier, bar)), 0.0, 1.0) if barred else 0.0)
+	var said := "%d" % ceili(life)
+	# (his life is the one number larger than the letters: read at a glance in a fight)
+	var ln := S.fit(said, GLOBE * 2.0 - 8.0, [3, S.LOW])
+	S.text(ci, mid + Vector2(1, -3.5 * ln - 6.0 if barred else -3.5 * ln), said, Color.WHITE, ln, "c", true)
+	if barred:
+		S.text(ci, mid + Vector2(1, 7), "%d" % ceili(bar), S.CYAN, S.LOW, "c", true)
+
+
+func _mana_r() -> int:
+	return int(S.u(33.0)) + 1 if S.LINE == 2 else 30
+
+
+## The potion's button as it is drawn, the HUD's dots.
+func potion_at() -> Rect2:
+	return Rect2(left() + GLOBE * 2.0 + 10.0 + (_mana_r() * 2.0 + 10.0 if H.hero.by_mana() else 0.0), roundf(TOP + GLOBE - S.TALL / 2.0), S.TALL, S.TALL)
+
+
+func potion_on(ci: CanvasItem) -> void:
+	var potions: int = H.loot.potions if H.loot != null else 0
+	var fr := potion_at()
+	S.slab(ci, fr, false, "slate" if potions > 0 else "dead")
+	S.pic(ci, "flask40", fr.get_center() - Vector2(2, 2), 1.0, Color.WHITE if potions > 0 else Color(0.5, 0.5, 0.6))
+	S.text(ci, fr.end - Vector2(4, S.CAP + 6.0), "%d" % potions, Color.WHITE, S.LINE, "r", true)
+	if H._pad() or not H._touching():
+		S.text(ci, fr.position + Vector2(6, 8), "X" if H._pad() else "Q", S.DIM, S.LOW)
+
+
 ## Life, the flask, the level and the gold, the pack; LEVEL UP or NEW TALENT. Returns where it ends (dots).
 func _corner(pulse: bool) -> float:
 	var ci: CanvasItem = H._ci
 	var loot = H.loot
 	var hero = H.hero
 	var main = H.main
-	var x := left()
-	var mid := Vector2(x + GLOBE, TOP + GLOBE)
-	var bar: float = hero.barrier + (hero.shield if Words.DEFENCE_WORDS else 0.0)
-	var barred: bool = hero.max_barrier > 0.0 or (Words.DEFENCE_WORDS and hero.shield > 0.0)
-	S.globe(ci, mid, int(GLOBE), hero.life / maxf(1.0, hero.max_life), S.LIFE, clampf(bar / maxf(1.0, maxf(hero.max_barrier, bar)), 0.0, 1.0) if barred else 0.0)
-	var life := "%d" % ceili(hero.life)
-	# (his life is the one number larger than the letters: read at a glance in a fight)
-	var ln := S.fit(life, GLOBE * 2.0 - 8.0, [3, S.LOW])
-	S.text(ci, mid + Vector2(1, -3.5 * ln - 6.0 if barred else -3.5 * ln), life, Color.WHITE, ln, "c", true)
-	if barred:
-		S.text(ci, mid + Vector2(1, 7), "%d" % ceili(bar), S.CYAN, S.LOW, "c", true)
-	x += GLOBE * 2.0 + 10.0
+	globe_on(ci, hero.life)
+	var x := left() + GLOBE * 2.0 + 10.0
 	if hero.by_mana():
-		var mr := int(S.u(33.0)) + 1 if S.LINE == 2 else 30
+		var mr := _mana_r()
 		S.globe(ci, Vector2(x + mr, TOP + GLOBE), mr, hero.mana / maxf(1.0, hero.max_mana), S.MANA)
 		S.text(ci, Vector2(x + mr + 1.0, TOP + GLOBE - 7.0), "%d" % floori(hero.mana), Color.WHITE, S.LOW, "c", true)
-		x += mr * 2.0 + 10.0
 	# the flask
-	var potions: int = loot.potions if loot != null else 0
-	var fr := Rect2(x, roundf(TOP + GLOBE - S.TALL / 2.0), S.TALL, S.TALL)
-	S.slab(ci, fr, false, "slate" if potions > 0 else "dead")
-	S.pic(ci, "flask40", fr.get_center() - Vector2(2, 2), 1.0, Color.WHITE if potions > 0 else Color(0.5, 0.5, 0.6))
-	S.text(ci, fr.end - Vector2(4, S.CAP + 6.0), "%d" % potions, Color.WHITE, S.LINE, "r", true)
-	if H._pad() or not H._touching():
-		S.text(ci, fr.position + Vector2(6, 8), "X" if H._pad() else "Q", S.DIM, S.LOW)
-	if main != null and int(main.guide.point) == 3:
-		_asked(fr, pulse, "left")
-	x += S.TALL + 10.0
+	var fr := potion_at()
+	potion_on(ci)
+	x = fr.end.x + 10.0
 	S.text(ci, Vector2(x, TOP + GLOBE - S.CAP - 4.0), ("HERO LV %d" if main != null and main.PortalRun.on() else "LV %d") % (loot.level if loot != null else 1), S.CYAN, S.LINE, "l", true)
 	var gp: Array = H._data["pics"]["gold"]
 	ci.draw_texture_rect_region(H._tex, Rect2(x, TOP + GLOBE + 4.0 + floorf((S.CAP - gp[3]) / 2.0), gp[2], gp[3]), Rect2(gp[0], gp[1], gp[2], gp[3]))
@@ -257,9 +273,6 @@ func _asked(r: Rect2, pulse: bool, way: String) -> void:
 	var g := _gp(r)
 	var c: Color = H.T["accent"]
 	match way:
-		"left":
-			H._arrow_side(g.end.x, g.get_center().y, c, true)
-			H.arrow_at = {"to": Vector2(g.end.x, g.get_center().y), "way": "left"}
 		"up":
 			H._arrow_up(g.get_center().x, g.end.y + 1.0, c)
 			H.arrow_at = {"to": Vector2(g.get_center().x, g.end.y + 1.0), "way": "up"}

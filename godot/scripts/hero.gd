@@ -3806,6 +3806,35 @@ func let_go() -> void:
 		set(k, 0.0)
 
 
+## THE HANDS ARE OFF HIM (potion_lesson.gd): what he was asked for and what is held is called off, costing nothing, and an attack begun is broken off as a roll breaks it:
+## nothing of his fires when the game goes on. A roll or a leap under way goes on.
+func hands_off() -> void:
+	auto_attack = false
+	auto_whirl = false
+	auto_lunge = Vector2.INF
+	auto_roll = Vector2.INF
+	auto_dir = Vector2.ZERO
+	touch_aim = {}
+	_space.reset()
+	if big != null:
+		big.call_off()
+	aim_hold.clear()
+	if rings != null and not rings.making.is_empty():
+		rings.making = {}
+		rings._end_pose()
+	if kit != null:
+		if not kit.roll_busy():
+			kit.roll_breaks()
+	elif _act == "strike" or _act == "whirl":
+		if _act == "strike" and not _landed:
+			_last_swing = -10.0
+		if _act == "whirl" and not _landed and _spun >= 0.0:
+			_end_channel(true)
+		_end_act()
+		_combo_next = false
+		_landing = false
+
+
 func fresh_place() -> void:
 	BossFallen.forget()
 	if big != null:

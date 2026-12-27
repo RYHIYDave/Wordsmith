@@ -2118,23 +2118,13 @@ func lesson(main, hero, dir: String) -> void:
 	_line(G.gesture.get("kind", "") == "flick" and G.point == 2, "the slow one used: the swipe's ghost, the Lunge pointed at (%s, point %d)" % [G.gesture.get("kind", ""), G.point])
 	await M._wait(0.15)
 	await M._snap(dir + "/lesson_flick.png")
-	# HIS LIFE LOW, a flask in hand: its line, the flask pointed at
-	h.unhurt = false
-	h.life = h.max_life * 0.3
-	L.potions = maxi(1, L.potions)
-	await M._wait(0.2)
-	b = G.banner()
-	_line(G.low and ids.call(b).size() == 4 and ids.call(b)[3][0] == "flask" and str(ids.call(b)[3][1]) == "TAP THE FLASK" and G.point == 3, "his life low: %s; pointed at: the flask (%d)" % [ids.call(b)[3] if ids.call(b).size() > 3 else null, G.point])
-	await M._snap(dir + "/lesson_flask.png")
-	L.drink()
 	h.uses[2] = 1
-	h.unhurt = true
 	await M._wait(0.2)
 	b = G.banner()
-	_line(G.flask and not b.has("lines"), "the flask drunk and the Lunge made: the lesson's lines all done, gone (%s)" % b.get("text", "none"))
+	_line(not b.has("lines"), "the Lunge made: the lesson's lines all done, gone (%s)" % b.get("text", "none"))
 	# KEPT IN THE SAVE
 	var run: Dictionary = preload("res://scripts/save.gd").run_of(M)
-	_line(run.get("guide", {}) == {"met": true, "low": true, "quick": true, "slow": true, "evade": true, "flask": true}, "kept in the save: %s" % run.get("guide"))
+	_line(run.get("guide", {}) == {"met": true, "quick": true, "slow": true, "evade": true}, "kept in the save: %s" % run.get("guide"))
 	# WITH A MOUSE: the keys, and no ghost
 	G.quick = false
 	h.uses[0] = 0

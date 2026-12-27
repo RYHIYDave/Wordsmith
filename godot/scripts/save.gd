@@ -86,8 +86,8 @@ static func run_of(main) -> Dictionary:
 		"gold": loot.gold, "kills": loot.kills,
 		# (how far through the first lessons he is: game.ts save `guide`, its `walked`)
 		"walked": h.walked,
-		# (and the fight's lesson: what it has seen done, game.ts save `guide` met, low, quick, slow, evade, flask)
-		"guide": {"met": main.guide.met, "low": main.guide.low, "quick": main.guide.quick, "slow": main.guide.slow, "evade": main.guide.evade, "flask": main.guide.flask},
+		# (and the fight's lesson: what it has seen done, game.ts save `guide` met, quick, slow, evade)
+		"guide": {"met": main.guide.met, "quick": main.guide.quick, "slow": main.guide.slow, "evade": main.guide.evade},
 		"depth": main.last_floor, "cleared": loot.cleared, "way": main.way_depth,
 		"body": loot.body_searched, "asked": loot.quest_given, "ring": loot.ring_lit, "quest": loot.quest, "caved": loot.stairs_caved, "morning": loot.morning,
 		# (THE TOWN'S CAGE COMES UP THROUGH A TRAP DOOR: he has ridden it up from floor 5, and it stands in town)
@@ -228,6 +228,9 @@ static func meta_of(main) -> Dictionary:
 	# (THE PORTAL RUN: what of the town's lines he has heard: town_talk.gd; written only once there is some)
 	if Over.done:
 		meta[Over.DONE] = true
+	# (THE POTION SHOWN, once for every player: potion_lesson.gd)
+	if main.potion_told:
+		meta["potionTold"] = true
 	if not main.talk_said.is_empty():
 		meta["townTalk"] = main.talk_said.duplicate(true)
 	return meta
@@ -443,6 +446,7 @@ static func restore_meta(main, m: Dictionary) -> void:
 				main.delve_best_by[str(c)] = {"depth": maxi(0, int(_num(by[c].get("depth"), 0))), "endless": maxi(0, int(_num(by[c].get("endless"), 0)))}
 	main.quarters = int(_num(m.get("quarters"), 0)) & 15
 	main.gate_taught = m.get("gateTaught", false) == true
+	main.potion_told = m.get("potionTold", false) == true
 	main.class_words_given = {}
 	if m.get("classWords") is Array:
 		for c in m["classWords"]:
@@ -506,7 +510,7 @@ static func restore_run(main, s: Dictionary) -> void:
 	h.walked = maxf(0.0, _num(s.get("walked"), 0.0))
 	var gq = s.get("guide")
 	if gq is Dictionary:
-		for k in ["met", "low", "quick", "slow", "evade", "flask"]:
+		for k in ["met", "quick", "slow", "evade"]:
 			main.guide.set(k, gq.get(k) == true)
 	loot.kills = maxi(0, int(_num(s.get("kills"), 0)))
 	main.last_floor = maxi(1, int(_num(s.get("depth"), 1)))

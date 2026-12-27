@@ -3,8 +3,7 @@
 ##   USE    his first word is on a move: what to press, the move's name with its words, and the word's own plain line (for
 ##          a while after it is put there)
 ##   FIGHT  in a fight, till each is done: a line for each move open (TAP to STRIKE, TAP + HOLD to SLAM, SWIPE to LUNGE, or with a
-##          mouse LEFT CLICK, RIGHT CLICK, SPACE) and, once his life has fallen under 40% with a flask in hand, TAP THE FLASK (Q)
-##          to HEAL; each ticked as it is done (game.ts guideRows, updateGuide: `met` once an enemy awake is near him first)
+##          mouse LEFT CLICK, RIGHT CLICK, SPACE); each ticked as it is done (game.ts guideRows, updateGuide: `met` once an enemy awake is near him first)
 ##   SMITH  his first word in hand, whichever it is: put it on Strike (in a fight: when the fight is over)
 ##   TAKE   a word lying near, before he has set one: walk over it
 ##   CARRY / RING  the stone in hand: for a few seconds on finding it, and on coming into town with it
@@ -13,7 +12,7 @@
 ##   MOVE   till 3 tiles walked
 ## The first word's prompts are a new player's lesson: once a word has been set in a move they are over (game.ts endGuide;
 ## loot.gd `taught`), and a word come by after that is only announced (hud.gd WORD FOUND).
-## `point`: what the prompt points at on the screen, an attack's plate (0, 1), the Lunge's button (2), the flask (3) or the INVENTORY
+## `point`: what the prompt points at on the screen, an attack's plate (0, 1), the Lunge's button (2) or the INVENTORY
 ## button (4: THE FIRST BURN); -1 nothing.
 ## `gesture`: with a finger, the gesture the prompt asks for, drawn as a ghost where it should be made (main.ts hudIn.gesture;
 ## touch.gd draws it): {kind: stick|tap|hold|flick, at (game pixels on the screen, a tap's or a hold's), dir (the stick's)}.
@@ -56,23 +55,17 @@ var _givers: Array = []
 var _back := ""
 var _place := ""
 var _frame := -1
-## THE FIGHT'S LESSON (game.ts newGuide: met, low, quick, slow, evade, flask), kept in the save
+## THE FIGHT'S LESSON (game.ts newGuide: met, quick, slow, evade; the potion's is a lesson of its own: potion_lesson.gd), kept in the save
 var met := false
 ## (THE CHAINED FOE MADE PLAIN: how long the banner of the first chained foe he meets has yet to be seen: chained_rare.gd)
 var chained_t := 0.0
 ## (THE SONGBIRD MADE PLAIN: how long the banner to take the King's broken songbird has yet to be seen: act3/quest1620.gd)
 var bird_t := 0.0
-var low := false
 var quick := false
 var slow := false
 var evade := false
-var flask := false
-## (defs.ts GUIDE: the flask is pointed out when his life first falls below this share; monsters this near, and awake, are a
-## fight; TUNE.aggroRadius + 1.5, an enemy this near and seen: met)
-const LOW_LIFE := 0.4
+## (TUNE.aggroRadius + 1.5, an enemy this near and seen: met)
 const MET := 9.0 + 1.5
-## (ui/guide.ts pressName, with a finger and with a mouse, the flask's)
-const FLASK_PRESS := ["Q", "TAP THE FLASK"]
 var gesture := {}
 ## (ui/guide.ts guideAttack) The attack the prompt asks a word onto just now, out of a fight, or -1: a controller's Y opens the
 ## inventory there.
@@ -563,7 +556,7 @@ func _lesson() -> Dictionary:
 		if _touch():
 			gesture = {"kind": _flick()} if at == 2 else _on_monster("tap" if at == 0 else "hold")
 		return {"caption": "WORDSMITHING", "text": "%s: %s" % [press_name(at), str(L.r(at)["name"]).to_upper()], "sub": says}
-	# FIGHT: in a fight, a line for each move open (and the flask once wanted) till each is done
+	# FIGHT: in a fight, a line for each move open till each is done
 	var fight: bool = not town and fighting()
 	var rows := rows_now()
 	if fight and rows.any(func(r): return not r["done"]):
@@ -640,8 +633,7 @@ func _lesson() -> Dictionary:
 	return {}
 
 
-## (game.ts updateGuide) What the fight's lesson has seen done, and whether it has begun: a move once used, the flask once drunk
-## (loot.gd drink), his life once low with a flask in hand, an enemy awake and near once seen. A test hero has no lessons.
+## (game.ts updateGuide) What the fight's lesson has seen done, and whether it has begun: a move once used, an enemy awake and near once seen. A test hero has no lessons.
 func _fight_step() -> void:
 	if int(main.get("trial")) > 0 or main.get("practice") == true or main.loot.taught:
 		return
@@ -651,8 +643,6 @@ func _fight_step() -> void:
 	quick = quick or int(h.uses[0]) > 0
 	slow = slow or int(h.uses[1]) > 0
 	evade = evade or int(h.uses[2]) > 0
-	if not low and h.life < h.max_life * LOW_LIFE and main.loot.potions > 0:
-		low = true
 	if not met and main._monsters != null:
 		for m in main._monsters.list:
 			if is_instance_valid(m) and not m.dead and m.seen and m.world.distance_to(h.world) < MET:
@@ -661,7 +651,7 @@ func _fight_step() -> void:
 
 
 ## (game.ts guideRows, with FIRST_LEVELS) The lines of the fight's lesson showing, each with whether it is done: only the moves
-## open, each as it opens; the flask once wanted.
+## open, each as it opens.
 func rows_now() -> Array:
 	if not met or main.loot.taught:
 		return []
@@ -671,13 +661,11 @@ func rows_now() -> Array:
 		out.append({"id": "slow", "done": slow})
 	if h.move_open(2):
 		out.append({"id": "evade", "done": evade})
-	if low:
-		out.append({"id": "flask", "done": flask})
 	return out
 
 
 ## (ui/guide.ts guideBanner 'fight'; main.ts hudIn.gesture) The fight's lesson as the prompt draws it, a line for each; what it
-## points at (the dodge, the flask: the newest not done); and with a finger the gesture the next line asks for.
+## points at (the dodge); and with a finger the gesture the next line asks for.
 func _fight_banner(rows: Array) -> Dictionary:
 	var h = main.hero
 	var t: bool = _touch()
@@ -692,15 +680,13 @@ func _fight_banner(rows: Array) -> Dictionary:
 		# (THE NEW SWIPE+HOLD MOVES, aimed.gd: the swipe kept down makes the class's own new move, named so)
 		if i == 2 and SwipeHold.on and Aimed.verb(h) != "":
 			what[id] = "to %s" % Aimed.verb(h)
-	how["flask"] = "X" if _pad() else (FLASK_PRESS[1] if t else FLASK_PRESS[0])
-	what["flask"] = "to HEAL"
 	var lines: Array = []
 	var open: Array = []
 	for r in rows:
 		lines.append({"id": r["id"], "how": how[r["id"]], "what": what[r["id"]], "done": r["done"]})
 		if not r["done"]:
 			open.append(r["id"])
-	point = 3 if open.has("flask") else (2 if open.has("evade") else -1)
+	point = 2 if open.has("evade") else -1
 	if t and not open.is_empty():
 		match open[0]:
 			"quick":

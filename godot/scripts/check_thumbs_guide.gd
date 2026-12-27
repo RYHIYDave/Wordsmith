@@ -1,8 +1,7 @@
 ## THUMBS CLEAR AND THE FIRST LESSONS (thumbs.gd THUMBS_CLEAR; hud.gd: the guide's arrows; touch.gd SWAP_SIDES): `--only=thumbsguide
 ## --shots=<dir> --phone=1266x585 --touch=1`. With THUMBS_CLEAR on, the sides as ever and then swapped (MOVE: RIGHT THUMB), what a new
 ## player sees: the walking lesson (its ghost on the stick's side, its words), the first fight's (the tap's ghost on the attacks'
-## side), the flask's (the arrow at the flask where it stands, from the side with room, nothing over the place's name or off the
-## screen) and the first burn's (the arrow at INVENTORY, clear of LEVEL UP under it). Pictured each. Last line:
+## side) and the first burn's (the arrow at INVENTORY, clear of LEVEL UP under it). Pictured each. Last line:
 ## "THUMBSGUIDE: N checks, M wrong".
 extends RefCounted
 
@@ -86,29 +85,12 @@ func _lessons(side: String) -> void:
 	var half_ok: bool = (at.x <= _W() * 0.6) if sw else (at.x >= _W() * 0.4)
 	_line(g.get("kind", "") == "tap" and half_ok, "%s, the first fight's lesson: the tap's ghost at %s, on the attacks' side" % [side, at])
 	await _shot("k_lesson_tap_%s" % side)
-	# --- the flask's lesson ---
 	G.quick = true
 	G.slow = true
 	G.evade = true
-	G.low = true
-	G.flask = false
-	M.loot.potions = 3
-	h.life = h.max_life * 0.3
-	await M._wait(0.8)
 	var hud = M._hud
-	var a: Dictionary = hud.arrow_at
-	var fl: Rect2 = hud._flask
-	var way_ok: bool = not a.is_empty() and str(a["way"]) == ("right" if sw else "left")
-	var to: Vector2 = a.get("to", Vector2(-99, -99))
-	var at_flask: bool = absf(to.y - fl.get_center().y) <= 1.0 and (absf(to.x - fl.position.x) <= 1.5 if sw else absf(to.x - fl.end.x) <= 1.5)
-	# (its body, 10 game pixels long at most with its bob, and 4 either side of its line: clear of the screen's edges and the name)
-	var body := Rect2(to.x - 11.0 if sw else to.x, to.y - 4.0, 11.0, 8.0)
-	var name_w: float = hud._width(hud._place_name())
-	var clear: bool = body.position.x >= 0.0 and body.end.x <= _W() and body.position.y >= 0.0 and not body.intersects(Rect2(4, 3, name_w, 9))
-	_line(G.point == 3 and way_ok and at_flask and clear, "%s, the flask's lesson: the arrow %s at %s, at the flask %s where it stands, clear of the screen's edge and the place's name" % [side, a.get("way", "none"), to, fl])
-	await _shot("l_lesson_flask_%s" % side)
+	var a: Dictionary = {}
 	# --- the first burn's: the arrow at INVENTORY, LEVEL UP under it ---
-	G.flask = true
 	M.loot.taught = true
 	await M.go_to("town", "down")
 	await M._wait(0.8)
