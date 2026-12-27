@@ -168,7 +168,9 @@ The Turnkey rests (art/turnkey-page 5e552d047). The finished bosses from range: 
 ## 7. Size
 
 Google takes 1,500 MB in one pack of the bundle. Before the old pictures left: 1,440 MB; now, with the old pictures out, 993 MB for Android and 1,086 MB for Windows (measured on the packed app of 26 December, 13:00). A second install-time pack is the way out if ever needed (4,000 MB for all of them together); not tried.
-After every join: `python3 tools/waiting_files.py --check`, `python3 tools/raw_lists.py`, `tools/roll_order.py`.
+After every join: `python3 tools/waiting_files.py --check`, `python3 tools/raw_lists.py`, `tools/roll_order.py`. BEFORE EVERY UPDATE, seconds: `python3 tools/pack_pictures.py --names` must say 0 wrong: every
+sheet a build would pack is a file it can read. If the packer stops, a build goes on WITHOUT its packs and only its log says so ("The figures' sheets were not packed"): the app 150 MB bigger, its pictures at four
+times the memory. That is what went out from 26 December, 20:00 Eastern, to the seventh update of the 27th. So after a build, too, look in its log for "PICTURES CHECKED: ... 0 wrong".
 
 ## 8. Never
 
