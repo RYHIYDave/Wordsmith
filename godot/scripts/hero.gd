@@ -1887,7 +1887,9 @@ func _strike(i: int, from: Vector2, way: Vector2, frac: float, n := 0, echo := f
 	var r: Dictionary = loadout.r(i)
 	# (`base`: the move's own reach, a demon's rake's, the battle axe's and the warhammer's: defs.ts SKILLS range; the Warrior's
 	# Strike's otherwise)
-	var reach: float = (base if base >= 0.0 else STRIKE["reach"]) * float(r["size"])
+	# (THE HEROES FIRST: drawn a quarter larger his blade reaches farther, and what one sees is what hits: first/first.gd)
+	var own_reach: float = first.reach(STRIKE["reach"]) if first != null and First.ON else STRIKE["reach"]
+	var reach: float = (base if base >= 0.0 else own_reach) * float(r["size"])
 	var front: Array = loadout.wfronts(i)
 	_tell({"t": "swing", "x": from.x, "y": from.y, "dx": way.x, "dy": way.y, "reach": reach, "el": r["element"], "words": front, "n": n, "echo": echo})
 	# (THE WARRIOR'S WARHAMMER: Smash comes down on a spot before him, `spot`, striking all on it (no smaller for a word that narrows a

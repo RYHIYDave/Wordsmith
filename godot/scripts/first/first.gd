@@ -304,6 +304,11 @@ static func on_floor(p: Vector3, side: int) -> Vector2:
 
 # --- his blow ---
 
+## How far his plain blow reaches (tiles; `was` the rules' own): as far as the blade is drawn.
+func reach(was: float) -> float:
+	return float(file.d.get("reach", was))
+
+
 ## Whether he is in a move that strikes, near its blow.
 func strikes() -> bool:
 	return not now.is_empty() and now["L"].has("hit") and absi(int(now["i"]) - int(now["L"]["hit"])) < 6
@@ -351,9 +356,38 @@ var _behind: Node2D = null
 var _over: Node2D = null
 
 
-## (hero.gd _with, each time he is shown: `f` the picture he wears) His loose cloth moved on, and the light under it all.
+## What flies over him in a blow (tools/first/bake.ts `over`): over whoever stands before him too, and over the edge drawn round him in a crowd (hero_edge.gd), for the two or three pictures it is seen.
+var _stroke: Sprite2D = null
+
+
+func _over_him(f: Dictionary) -> void:
+	var n := -1
+	if f.has("first") and h._sprite.visible and not now.is_empty() and now["L"].has("over"):
+		n = int(now["L"]["over"][now["side"]][now["i"]])
+	if n < 0:
+		if _stroke != null:
+			_stroke.visible = false
+		return
+	if _stroke == null:
+		_stroke = Sprite2D.new()
+		_stroke.name = "FirstStroke"
+		_stroke.centered = false
+		_stroke.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_stroke.z_index = 55
+		h.add_child(_stroke)
+	var g := file.frame(n)
+	Ink.wear(_stroke, g["tex"])
+	_stroke.visible = true
+	_stroke.offset = g["offset"]
+	_stroke.scale = h._sprite.scale
+	_stroke.position = h._sprite.position
+	_stroke.modulate = h._sprite.modulate
+
+
+## (hero.gd _with, each time he is shown: `f` the picture he wears) His stroke, his loose cloth moved on, and the light under it all.
 func with(f: Dictionary, side: int, dt: float) -> void:
 	_through_floor()
+	_over_him(f)
 	if cloth == null:
 		return
 	if _under == null:
@@ -407,11 +441,12 @@ func _made() -> void:
 
 ## (another hero, another weapon) Nothing of his is left.
 func gone() -> void:
-	for n in [_under, _over]:
+	for n in [_under, _over, _stroke]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
 	_under = null
 	_over = null
+	_stroke = null
 
 
 ## His shade (shadows.gd): [[where on the floor from him (tiles), how far it reaches along x and along y (tiles), how dark], ...]: one soft one under all of him, as long as he stands,

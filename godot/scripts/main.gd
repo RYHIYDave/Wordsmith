@@ -7189,6 +7189,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (EVERY BOSS OF THE TESTERS' LIST: --only=doorwalk: check_door_walk.gd)
 	if _arg("only") == "doorwalk":
 		await load("res://scripts/check_door_walk.gd").new().run(self, hero, dir)
+	# (THE HEROES FIRST, one filmed as he is and as he is drawn new: --only=firstfilm, tools/first/film.sh: first/film_first.gd)
+	if _arg("only") == "firstfilm":
+		await load("res://scripts/first/film_first.gd").new().run(self, hero, dir)
+		return
 	# (and filmed: --only=threefilm, tools/three_weapons_film.sh: film_three_weapons.gd)
 	if _arg("only") == "threefilm":
 		await load("res://scripts/film_three_weapons.gd").new().run(self, hero, dir)

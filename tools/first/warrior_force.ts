@@ -23,7 +23,7 @@ const at = (p: V3): [number, number] => { const [x, y] = cam.at(p); return [r2(x
 const s0 = solve(WF_BODY, WF_REST), top = at([s0.head[0], s0.head[1], s0.head[2] + WF_BODY.headR[2]]);
 const H = r2(Math.max(...[s0.heelL, s0.heelR, s0.toeL, s0.toeR].map((p) => at([p[0], p[1], 0])[1])) - top[1]);
 // (a tile straight to the right of the screen, dots; the struck one a skeleton of the game, 57 dots)
-const TILE = 64 / Math.SQRT2, REACH = 1.9;
+const TILE = 64 / Math.SQRT2, REACH = 2.2;
 /** Today's blow in its place. */
 const st = turnedStage(stage('front', WU_SPIN.side.ax), WU_SPIN.side.spin), then = (p: V3): number[] => { const [x, y] = st.at(p); return [r2(x - WU_SPIN.side.ax), r2(y - 132)]; };
 function todays(m: (typeof WM_BARE)['one']): object {
