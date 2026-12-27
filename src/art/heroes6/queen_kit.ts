@@ -1,6 +1,6 @@
 // WHAT THE THREE NEW QUEENS ARE BUILT WITH (over heroes6/queen_solid.ts): hands of real fingers, blades, a skull's teeth. Shapes only: each queen brings her own measures and colours.
 import { Clay, add, at3, clamp, cross, curve, dot, even, len, lerp3, mixn, mul, norm, read, sub, turn } from './queen_solid';
-import type { V3 } from './queen_solid';
+import type { Stamp, V3 } from './queen_solid';
 
 /** Two bones of these lengths from `a` toward `b`, bent toward `pole`: where the joint is, and where it really ends. */
 export function reach(a: V3, b: V3, la: number, lb: number, pole: V3): { mid: V3; end: V3 } {
@@ -71,6 +71,59 @@ export function crescent(c: Clay, name: string, m: number, arc: readonly V3[], w
   // (its back, closed)
   const back = (s: number): V3[] => rows.map((r) => at3(r.p, r.a, -r.w, n, s * 0.55 * o.thick * clamp(r.w / 3, 0.12, 1)));
   c.folds(name, m, [back(-1), back(1)], { steps: S, tag: 1 });
+}
+/**
+ * REAL FISTS, dot by dot: four fingers closed round a shaft, the thumb over it, the back of the hand toward the wrist. `up`: a shaft that stands, the arm from the picture's right; `slant`: one that
+ * leans to the right; `flat`: one that lies, the fingers over it; `down`: one that falls from the picture's left to its right. Letters: w a b c, light to dark; the letter that lies on the shaft's middle: `at`.
+ */
+const FISTS = {
+  up: { at: [3, 5], rows: [
+    '...ww.....',
+    '.awwwwa...',
+    '.wwwwwwab.',
+    'cbbbwwwaab',
+    'wwwwwwwaab',
+    'cbbbwwwaab',
+    'wwwwwwwaab',
+    'cbbbwwaabb',
+    '.wwwwwaab.',
+    '.cbbaabb..',
+    '...ccc....'] },
+  flat: { at: [4, 3], rows: [
+    '..wwwwwa..',
+    '.wwwwwwwab',
+    'wwwwwwwwab',
+    'wcwwcwwcwb',
+    'wbwwbwwbab',
+    'abwabwabb.',
+    '.c.cc.cc..'] },
+  slant: { at: [5, 5], rows: [
+    '....www....',
+    '...cwwwww..',
+    '..wwbbwwwa.',
+    '..cwwwbwwwa',
+    '.wwbbwwwwwa',
+    '.cwwwbwwwaa',
+    'wwbbwwwwwab',
+    'wwwwbwwwaab',
+    '.wwwwwwaab.',
+    '..bwwaabb..',
+    '....bbb....'] },
+  down: { at: [5, 4], rows: [
+    '..wwwww....',
+    '.wwwwwwww..',
+    'wwwwwwwwwa.',
+    'wwcwwwwwwaa',
+    'wwbwwcwwwab',
+    'awbwwbwwcab',
+    '.abwwbwwbab',
+    '...abwwbab.',
+    '......bab..'] },
+} as const;
+/** A fist of these laid on `on` in the colours of `ink` (w, a, b, c); turned over about an upright line if the arm comes from the picture's left. */
+export function gripOf(on: V3, kind: keyof typeof FISTS, ink: Readonly<Record<string, string>>, o: { over?: boolean; dx?: number; dy?: number } = {}): Stamp {
+  const f = FISTS[kind], wide = f.rows[0].length, rows = o.over ? f.rows.map((r) => [...r].reverse().join('')) : [...f.rows];
+  return { on, x: (o.over ? wide - 1 - f.at[0] : f.at[0]) - (o.dx ?? 0), y: f.at[1] - (o.dy ?? 0), rows, ink };
 }
 /** HER OWN COLD LIGHT: out of the floor before her and to the picture's right, so that it finds the sides the light from above leaves dark. */
 export const coldLight = (k = 1, tall = 96): { cold: { from: V3; k: number; tall: number } } => ({ cold: { from: norm([0.5, 0.58, -0.64]), k, tall } });

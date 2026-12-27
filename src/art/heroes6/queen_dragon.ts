@@ -2,7 +2,7 @@
 // Black, bone, and deep wine inside the wing. Lengths as heroes6/queen_solid.ts: x the way she faces, y to her left, z up.
 import { Clay, D, add, at3, clamp, cross, curve, dot, even, len, lerp3, mixn, mul, norm, ramp, read, rnd, sm, sub, turn } from './queen_solid';
 import type { Light, Stamp, V3 } from './queen_solid';
-import { SWEEP_TONES, coldLight, crescent, fingers, fist, openHand, sweepOf, sweepTone } from './queen_kit';
+import { SWEEP_TONES, coldLight, crescent, fingers, fist, gripOf, openHand, sweepOf, sweepTone } from './queen_kit';
 
 const U: V3 = [0, 0, 1];
 /** The plane her scythe lies in: the way she faces, a hand's breadth inward (AH); square to it, TO. (The forward rule: its point goes where she looks.) */
@@ -98,7 +98,7 @@ export function dragonQueen(q: DragonPose, view = 'front'): { clay: Clay; stamps
   back(c, M, q);
   helm(c, M, q, view in SKULLS, view === 'rear');
   collar(c, M, q, view === 'rear' || view === 'back');
-  arms(c, M, q);
+  arms(c, M, q, view === 'front' || view === 'side' || view === 'swing');
   scythe(c, M, q);
   if (q.sweep) sweep(c, M, q.blade, q.sweep, q.plane);
   return { clay: c, stamps: faces(q, view), light: coldLight() };
@@ -270,6 +270,8 @@ const SKULLS: Record<string, Omit<Stamp, 'on' | 'ink'>> = {
 /** HER FACE, dot by dot, for each side it is seen from: half under the helm's shade, the eyes two thin cold lights. */
 const FACE = { w: '#fdf8f4', a: '#eadfe6', b: '#c3b1cd', c: '#8c7aa9', d: '#54457c', k: '#2c1e46', K: '#150d28', h: '#110e22', E: '#e2ffff', F: '#4ad4e8', m: '#8d7596' };
 const HAND = { w: '#fdf8f4', a: '#e6dae3', b: '#b9a6c5', c: '#7d6b9a', n: '#1c1232' };
+/** Her fist round the shaft where it runs from low before her to high behind. */
+const grip = (q: DragonPose): Stamp => gripOf(q.grip, 'slant', HAND);
 function faces(q: DragonPose, view: string): Stamp[] {
   return [...faceAndHands(q, view), ...(SKULLS[view] ? [{ on: q.head, ink: SKULL, ...SKULLS[view] }] : [])];
 }
@@ -290,19 +292,7 @@ function faceAndHands(q: DragonPose, view: string): Stamp[] {
     'wwwabbccddkk',
     'waabccddkkkk'] },
     // (the hand round the shaft: its back toward the wrist, four fingers over the shaft and under it)
-    { on: q.grip, x: 5, y: 6, ink: HAND, rows: [
-      '......www..',
-      '....wwwwwa.',
-      '...wcwwwwaa',
-      '..wwwbwwwab',
-      '..wwwwwwwab',
-      '.wcwwwwwaab',
-      'wwwbwwwwabc',
-      'wwwwwwwaabc',
-      '.wcwwwaabc.',
-      '.wwbwaabcc.',
-      '..wwaabc...',
-      '....cc.....'] },
+    grip(q),
     // (the hand that commands: the first finger out, the others let fall by turns)
     { on: q.handR, x: 17, y: 4, ink: HAND, rows: [
       '----------wwa-----',
@@ -329,7 +319,7 @@ function faceAndHands(q: DragonPose, view: string): Stamp[] {
     '.mmabbcdh.',
     '.waabccdh.',
     '.wwabcdh..',
-    '..abccd...'] }];
+    '..abccd...'] }, gripOf(q.grip, 'down', HAND), gripOf(q.grip2 ?? q.grip, 'down', HAND, { dy: 1 })];
   if (view === 'side' || view === 'back') return [{ on: q.head, x: 8, y: 3, over: /^(face|nose|hair)$/, ink: FACE, rows: [
     '..KKKKKhh',
     '.dKKKKKhh',
@@ -342,7 +332,7 @@ function faceAndHands(q: DragonPose, view: string): Stamp[] {
     '.mmabbcdh',
     '.waabccdh',
     '..abccdh.',
-    '...cdd...'] }];
+    '...cdd...'] }, ...(view === 'side' ? [grip(q)] : [])];
   return [];
 }
 
@@ -461,7 +451,7 @@ function collar(c: Clay, M: Mats, q: DragonPose, bare: boolean): void {
   }
 }
 
-function arms(c: Clay, M: Mats, q: DragonPose): void {
+function arms(c: Clay, M: Mats, q: DragonPose, laid: boolean): void {
   for (const s of [1, -1] as const) {
     const sh = s > 0 ? q.shoulderL : q.shoulderR, el = s > 0 ? q.elbowL : q.elbowR, ha = s > 0 ? q.handL : q.handR, n = s > 0 ? 'armL' : 'armR';
     c.tube(n, M.scale, [sh, lerp3(sh, el, 0.5), el, lerp3(el, ha, 0.5), ha], [2.9, 2.3, 1.9, 1.9, 1.35], { n: 9, steps: 18 });
@@ -471,9 +461,9 @@ function arms(c: Clay, M: Mats, q: DragonPose): void {
   }
   const look = { skin: M.skin, nail: M.dark, long: 11.5, wide: 2.35 };
   const wayR = norm(add(sub(q.handR, q.elbowR), [2, -1, -1]));
-  if (q.grip2) { fist(c, 'handL', { ...look, wide: 2.3 }, q.grip, q.haft, norm([0.1, 0.9, 0.4]), q.handL, 1.25, { side: 1 }); fist(c, 'handR', { ...look, wide: 2.3 }, q.grip2, q.haft, norm([-0.2, 0.55, 0.8]), q.handR, 1.25, { side: -1 }); return; }
+  if (q.grip2) { if (!laid) fist(c, 'handL', { ...look, wide: 2.3 }, q.grip, q.haft, norm([0.1, 0.9, 0.4]), q.handL, 1.25, { side: 1 }); if (!laid) fist(c, 'handR', { ...look, wide: 2.3 }, q.grip2, q.haft, norm([-0.2, 0.55, 0.8]), q.handR, 1.25, { side: -1 }); return; }
   openHand(c, 'handR', look, q.handR, wayR, norm([0.1, 0.35, 1]), { curl: [0.12, 0.2, 0.3, 0.42], fan: 22, thumb: 0.9, side: -1 });
-  fist(c, 'handL', { ...look, wide: 2.3 }, q.grip, mul(q.haft, -1), norm([0.5, 0.8, 0.2]), q.handL, 1.25, { side: -1 });
+  if (!laid) fist(c, 'handL', { ...look, wide: 2.3 }, q.grip, mul(q.haft, -1), norm([0.5, 0.8, 0.2]), q.handL, 1.25, { side: -1 });
 }
 
 function scythe(c: Clay, M: Mats, q: DragonPose): void {

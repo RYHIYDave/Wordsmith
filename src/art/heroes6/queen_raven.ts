@@ -4,7 +4,7 @@
 import { Clay, D, add, at3, cross, curve, dot, even, len, lerp3, mixn, mul, norm, ramp, read, rnd, sm, sub, turn } from './queen_solid';
 import type { Dot, Light, Stamp, V3 } from './queen_solid';
 import { viewOf } from '../skin';
-import { SWEEP_TONES, coldLight, fingers, fist, sweepOf, sweepTone } from './queen_kit';
+import { SWEEP_TONES, coldLight, fingers, gripOf, sweepOf, sweepTone } from './queen_kit';
 
 const U: V3 = [0, 0, 1];
 /** The plane her scythe stands in: the way she faces, a hand's breadth inward (AH); square to it, TO. (The forward rule: its point goes where she looks.) */
@@ -916,9 +916,11 @@ const PLUMES: Record<string, Omit<Stamp, 'on' | 'ink'>> = {
 };
 /** HER FACE, dot by dot: black round the eyes, drawn out to the temples like the ends of two feathers; the hair a point over her brow; the eyes two thin cold lights. */
 const FACE = { w: '#fcfafb', a: '#e4e0ec', b: '#b9b4d0', c: '#807aa8', d: '#4a4476', k: '#15162e', h: '#0c0e1c', H: '#232b50', E: '#e2ffff', F: '#4ad4e8', m: '#6c6a98' };
+const HAND = { w: '#fcfafb', a: '#dcd8e8', b: '#b0aaca', c: '#7d74a4' };
 function faces(q: RavenPose, view: string): Stamp[] {
   const on = q.head, ink = PLUME, laid = (r: Record<string, Omit<Stamp, 'on' | 'ink'>>, o: Partial<Stamp> = {}): Stamp[] => (r[view] ? [{ on, ink, ...o, ...r[view] }] : []);
-  return [...laid(OPENED, { behind: true }), ...laid(FAR, { behind: true }), ...laid(CLOAK, { under: /^(crest|arm|hand|shaft|beak)/ }), ...face(q, view), ...laid(PLUMES, view === 'rear' ? { under: /^crest/ } : {})];
+  const fists = q.grip2 ? [gripOf(q.grip, 'flat', HAND), gripOf(q.grip2, 'flat', HAND)] : [gripOf(q.grip, 'up', HAND, { over: view === 'rear' || view === 'back' })];
+  return [...laid(OPENED, { behind: true }), ...laid(FAR, { behind: true }), ...laid(CLOAK, { under: /^(crest|arm|hand|shaft|beak)/ }), ...face(q, view), ...laid(PLUMES, view === 'rear' ? { under: /^crest/ } : {}), ...fists];
 }
 function face(q: RavenPose, view: string): Stamp[] {
   if (view === 'front') return [{ on: q.head, x: 6, y: 4, over: /^(face|nose|hair)$/, ink: FACE, rows: [
@@ -1050,14 +1052,12 @@ function mantle(c: Clay, M: Mats, q: RavenPose, ghost: boolean): void {
 }
 
 function arms(c: Clay, M: Mats, q: RavenPose): void {
-  const look = { skin: M.skin, nail: M.nail, long: 11.5, wide: 2.2 };
+  // (her fists are laid by hand: `faces`)
   for (const s of [1, -1] as const) {
     if (s > 0 && q.folded) continue;
     const sh = s > 0 ? q.shoulderL : q.shoulderR, el = s > 0 ? q.elbowL : q.elbowR, ha = s > 0 ? q.handL : q.handR;
     c.tube(s > 0 ? 'armL' : 'armR', M.skin, [lerp3(sh, el, s > 0 ? 0.42 : 0.1), lerp3(sh, el, 0.6), el, lerp3(el, ha, 0.45), ha], [2.2, 2.1, 1.8, 1.75, 1.2], { n: 10, steps: 18 });
   }
-  if (q.grip2) { fist(c, 'handL', { ...look, wide: 2.2 }, q.grip, q.haft, norm([0.3, 0.75, 0.55]), q.handL, 1.0, { side: 1 }); fist(c, 'handR', { ...look, wide: 2.2 }, q.grip2, q.haft, norm([0.1, 0.2, 0.95]), q.handR, 1.0, { side: -1 }); return; }
-  fist(c, 'handR', { ...look, wide: 2.2 }, q.grip, q.haft, norm([0.55, 0.5, 0.2]), q.handR, 1.0, { side: 1 });
 }
 
 function scythe(c: Clay, M: Mats, q: RavenPose): void {

@@ -3,7 +3,7 @@
 // Lengths as heroes6/queen_solid.ts: x the way she faces, y to her left, z up; she hangs some eight above the floor.
 import { Clay, D, add, at3, cross, curve, dot, even, len, lerp3, mixn, mul, norm, ramp, read, rnd, sm, sub, turn } from './queen_solid';
 import type { Light, Stamp, V3 } from './queen_solid';
-import { SWEEP_TONES, coldLight, crescent, fingers, fist, openHand, sweepOf, sweepTone } from './queen_kit';
+import { SWEEP_TONES, coldLight, crescent, fingers, gripOf, openHand, sweepOf, sweepTone } from './queen_kit';
 
 const U: V3 = [0, 0, 1];
 /** The plane her scythe stands in: the way she faces, a hand's breadth inward (AH); square to it, TO. (The forward rule: its point goes where she looks.) */
@@ -1270,9 +1270,11 @@ const FORE: Record<string, Rows> = {
 };
 /** HER FACE, dot by dot: long and still, its upper half under the crown's shade; the eyes two thin cold lights under heavy lids. */
 const FACE = { w: '#fbfbfd', a: '#e0e2ee', b: '#b6b9d2', c: '#8286ac', d: '#535684', k: '#2c2d52', K: '#161730', E: '#e2ffff', F: '#4ad4e8', m: '#8d86ac' };
+const HAND = { w: '#fbfbfd', a: '#dadbe8', b: '#b4b4d0', c: '#827fac' };
 function faces(q: CarriedPose, view: string): Stamp[] {
   const on = q.head, ink = INK;
-  return [...(BACK[view] ? [{ on, ink, behind: true, ...BACK[view] }] : []), ...(CAGE[view] ? [{ on, ink, over: /^(trunk|under|neck)$/, ...CAGE[view] }] : []), ...face(q, view), ...(FORE[view] ? [{ on, ink, ...FORE[view] }] : [])];
+  const fists = q.grip2 ? [gripOf(q.grip, 'flat', HAND), gripOf(q.grip2, 'flat', HAND, { dy: -1 })] : [gripOf(q.grip, 'up', HAND, { over: view === 'rear' || view === 'back' })];
+  return [...(BACK[view] ? [{ on, ink, behind: true, ...BACK[view] }] : []), ...(CAGE[view] ? [{ on, ink, over: /^(trunk|under|neck)$/, ...CAGE[view] }] : []), ...face(q, view), ...(FORE[view] ? [{ on, ink, ...FORE[view] }] : []), ...fists];
 }
 function face(q: CarriedPose, view: string): Stamp[] {
   if (view === 'front') return [{ on: q.head, x: 7, y: 4, over: /^(face|nose|cap)$/, ink: FACE, rows: [
@@ -1426,9 +1428,9 @@ function arms(c: Clay, M: Mats, q: CarriedPose, ghost: boolean): void {
     const sh = s > 0 ? q.shoulderL : q.shoulderR, el = s > 0 ? q.elbowL : q.elbowR, ha = s > 0 ? q.handL : q.handR, n = s > 0 ? 'armL' : 'armR';
     c.tube(n, M.under, [sh, lerp3(sh, el, 0.5), el, lerp3(el, ha, 0.5), ha], [2.5, 2.0, 1.75, 1.7, 1.15], { n: 9, steps: 18 });
   }
-  if (q.grip2) { fist(c, 'handL', { ...look, wide: 2.2 }, q.grip, q.gripWay, norm([0.5, 0.7, 0.4]), q.handL, 1.5, { side: 1 }); fist(c, 'handR', { ...look, wide: 2.2 }, q.grip2, q.grip2Way as V3, norm([0.4, 0.2, 0.9]), q.handR, 1.5, { side: -1 }); return; }
+  // (her fists are laid by hand: `faces`)
+  if (q.grip2) return;
   if (!ghost) openHand(c, 'handL', look, q.handL, norm(add(sub(q.handL, q.elbowL), [5, 0, -5])), norm([0.35, 0.5, 0.9]), { curl: [0.08, 0.16, 0.26, 0.4], fan: 26, thumb: 0.9, side: 1 });
-  fist(c, 'handR', { ...look, wide: 2.2 }, q.grip, q.gripWay, norm([0.6, -0.3, 0.2]), q.handR, 1.5, { side: 1 });
 }
 function scythe(c: Clay, M: Mats, q: CarriedPose): void {
   // THE SPINE: one bone after another, each a body with a spike behind it and two short wings; small at the thin end, large where the blade is
