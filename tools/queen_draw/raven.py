@@ -16,25 +16,14 @@ def leaf(a,b,w,bend=0,lit=1):
     up=[(m[0]+nx*prof(i/n),m[1]+ny*prof(i/n)) for i,m in enumerate(mid_)]; dn=[(m[0]-nx*prof(i/n),m[1]-ny*prof(i/n)) for i,m in enumerate(mid_)]
     inn=[(m[0]+nx*(prof(i/n)-1.05),m[1]+ny*(prof(i/n)-1.05)) for i,m in enumerate(mid_)]
     S.append((dark,up+dn[::-1])); S.append((mid,up+mid_[::-1])); S.append((edge,up[2:]+inn[2:][::-1]))
-BEAK=[ # a raven's beak of steel over her brow, its point between her eyes: broad at its root, a ridge down it, a slit for a nostril on either side
- '.....SSTTU....',
- '....SSTTTUU...',
- '...SSSTTTUUV..',
- '...SSTTTTUUV..',
- '...SSTTTTUUV..',
- '...ShTTTTUhV..',
- '....ShTTUhV...',
- '....SSTTUUV...',
- '....SSTTUV....',
- '.....STTUV....',
- '.....STTUV....',
- '.....STUV.....',
- '.....STUV.....',
- '......TUV.....',
- '......TU......',
- '......TV......',
- '......V.......']
-def beak(x,y): S.append(('rows',(113+x,96+y),BEAK))
+def beak():
+    """a raven's skull of steel over her brow, turned as her head is: its ridge runs from her crown down to the picture's left and hooks over the far brow; one socket, on the near side"""
+    P=lambda l,*q: S.append((l,list(q)))
+    P('V',(128,101),(126,98),(122,96.6),(118,97.4),(114,100.4),(111.4,104.6),(110.2,110),(110.8,116.4),(112.4,112.8),(114.6,110),(117.4,108),(121,107),(127,107))
+    P('U',(128,101),(126,98),(122,96.6),(118,97.4),(114,100.4),(111.4,104.6),(110.2,110),(110.6,114.4),(112,110.4),(114.4,107),(117.4,105.4),(121,104.8),(127.4,104.4))
+    P('T',(125,97.4),(122,96.6),(118,97.4),(114,100.4),(111.4,104.6),(110.2,110),(110.4,112.4),(111.6,108),(113.6,104.4),(116.6,101.6),(120,99.8),(124,99))
+    P('S',(119.4,97),(117,98),(114,100.4),(111.9,103.8),(113.2,103.2),(115,101),(117.4,99.4),(120,98.6))
+    S.append(('rows',(121,100),['.hhh','hhhh','.hh.'])); S.append(('rows',(114,104),['..V','VV.']))
 def head():
     # the head itself, black, long to the back
     S.append(('h',[(114.6,110),(115.4,103),(119,99.4),(126,98),(133,100.6),(137,106),(135,114),(129,119),(126,112),(120,108)]))
@@ -43,8 +32,8 @@ def head():
     leaf((131,114),(143,115),2.1,-1.6); leaf((129,112.4),(146,108.6),2.4,-2.6); leaf((127,110.6),(146,102.4),2.5,-3,2)
     leaf((125,109),(142.4,96),2.6,-3.4); leaf((123,107.6),(136.6,91),2.6,-3.4,2); leaf((121,106.4),(129.4,89.4),2.6,-3); leaf((119.6,105.6),(124.4,91.6),2.4,-2.4,2)
     # the feathers' own shade over her brow, and the beak of steel between her eyes
-    S.append(('h',[(115.6,106),(119,104),(124,106),(128.6,111.6),(126,110.6),(121,108.6),(117,108.6)]))
-    beak(0,0)
+    S.append(('h',[(115.4,110),(115.6,106),(119,104),(124,106),(128.6,111.6),(126.4,111),(125,110),(116.6,110)]))
+    beak()
 def scale(x,y,w,l,lean=0,lit=1):
     """one broad feather lying on the others: dark under the row above it, paler toward its end"""
     dark,mid,rim,_=LIT[lit]
@@ -79,10 +68,11 @@ def head_side(dx=0,dy=0):
     lf((125.4,105),(141.4,92.6),2.6,-3.2,2); lf((123.6,103.4),(135.6,88),2.6,-3.2); lf((121.6,102.4),(128.6,86.8),2.5,-3,2); lf((120,102),(122.6,89.6),2.1,-2.4)
     # its shade on her brow; the beak in profile: from her crown over her brow, hooked
     S.append(('h',m([(117,103.6),(123,102.6),(125.4,107),(122,105.6),(117.4,105.6)])))
-    S.append(('U',m([(122.6,99.4),(118,98.6),(113.6,100),(110.6,103.4),(109.6,108),(110.4,111.4),(112,107.8),(114.4,105.8),(117.6,104.8),(121.8,104)])))
-    S.append(('T',m([(122.6,99.4),(118,98.6),(113.6,100),(110.6,103.4),(109.6,108),(110.4,111.4),(111.4,107),(113.4,104.4),(117,102.8),(122,102)])))
-    S.append(('S',m([(121.6,99.4),(118,98.6),(113.6,100),(110.6,103.4),(110,106),(112.4,103),(115,101.4),(118.4,100.8)])))
-    S.append(('V',m([(113.6,103),(116,101.8),(116.4,102.8),(114.2,104)]))); S.append(('rows',(119+round(dx),100+round(dy)),['hh','hh']))
+    S.append(('V',m([(124.6,99),(122,97),(117.6,96.6),(112.6,98.4),(109,102),(107.6,107.4),(108.6,113.6),(110.6,109.4),(113.4,107),(117.6,106),(123.6,105.6)])))
+    S.append(('U',m([(124.6,99),(122,97),(117.6,96.6),(112.6,98.4),(109,102),(107.6,107.4),(108.2,111),(110,106.6),(113,104.4),(117.6,103.6),(124,103.2)])))
+    S.append(('T',m([(121.6,97),(117.6,96.6),(112.6,98.4),(109,102),(107.6,107.4),(107.9,109.4),(109.4,105),(112.4,101.8),(116.6,99.8),(121,99.2)])))
+    S.append(('S',m([(119,96.8),(116,97),(112.6,98.4),(109.4,101.6),(110.8,101.4),(113.4,99.6),(116.4,98.4),(119.4,98.2)])))
+    S.append(('rows',(119+round(dx),99+round(dy)),['hhh','hhh','.hh'])); S.append(('rows',(112+round(dx),102+round(dy)),['..V','VV.']))
 def mantle_side():
     of=dome((128, 128),(12, 9))
     S.append(('h',[(114.6,119),(121,117.6),(131,117.4),(136.6,120),(141,128),(142.4,143),(136,146),(130,141),(124,142),(118,143),(114,139),(112.6,130)]))
@@ -98,42 +88,39 @@ def mantle_swing():
     for x,y,w,l,n,t in [(152.6,134,3.2,13,2.2,0),(147,136,3.6,15.4,1.0,0),(140.6,135.4,3.5,10,.4,0),(133.6,134,3.4,8.6,0,0),(122,127,3.1,10.4,-2.2,0),(127.6,129.6,3.4,11.6,-1,0),(134,131,3.6,12,0,0),(140.8,130.4,3.6,11,.8,0),(147.2,129.2,3.5,11,2,0),(152.8,127.4,3.1,11,3.4,0),
                         (124.4,124.6,3.1,10,-2,1),(130.4,124.8,3.4,11,-.6,1),(137,125,3.5,11.4,.2,1),(143.8,124,3.4,11,1.4,0),(149.8,122.8,3.1,10.4,2.8,0),
                         (127.6,120.2,2.8,8.4,-1,1),(133,119.8,3.0,9,-.2,1),(139.4,119.8,3.0,9,.8,0),(145.4,119.8,2.8,8.4,2,0)]: scale(x,y,w,l,n,of(x,y))
-def quill2(a,b,w,bend=0,lit=1,tipfrom=.3):
+def ends(w, root, point, notch=None):
+    """how broad a flight feather is on either side of its shaft: to the light, and away from it. It ends in a point, cut slantwise from below, never round; `notch`: where its lower side is torn"""
+    def of(t):
+        b = w*root(t)
+        if t < point: return b, b*(.35 if notch and abs(t-notch) < .028 else 1)
+        k = (t-point)/(1-point); return w*(1-.42*k*k), w*(1-1.52*k**1.15)
+    return of
+def quill2(a,b,w,bend=0,lit=1,tipfrom=.3,notch=None):
     """one long flight feather from a to b; bend: bulging to the right of the way down (or up, for one that lies flat). The half toward the light paler, a gleam along that edge, growing to its end"""
-    dark,mid,edge,tip=LIT[lit]; n=30; ax,ay=a; bx,by=b; dx,dy=bx-ax,by-ay; L=math.hypot(dx,dy); ux,uy=dx/L,dy/L; nx,ny=uy,-ux
-    T=[i/n for i in range(n+1)]
-    prof=lambda t: w*((.45+.4*t/.15) if t<.15 else .85+.15*min(1,(t-.15)/.4) if t<.76 else math.sqrt(max(0,1-((t-.76)/.24)**2)))
-    M=[(ax+dx*t+nx*bend*4*t*(1-t),ay+dy*t+ny*bend*4*t*(1-t)) for t in T]; N=[]
-    for i in range(n+1):
-        p,q=M[max(0,i-1)],M[min(n,i+1)]; gx,gy=q[0]-p[0],q[1]-p[1]; g=math.hypot(gx,gy); vx,vy=gy/g,-gx/g
+    n=30; ax,ay=a; bx,by=b; dx,dy=bx-ax,by-ay; L=math.hypot(dx,dy); ux,uy=dx/L,dy/L; nx,ny=uy,-ux
+    vane([(ax+dx*t+nx*bend*4*t*(1-t),ay+dy*t+ny*bend*4*t*(1-t)) for t in [i/n for i in range(n+1)]],ends(w,lambda t:(.45+.4*t/.15) if t<.15 else .85+.15*min(1,(t-.15)/.4),.7,notch),lit,.1,.6,tipfrom)
+def vane(M,wide,lit,half,shade,tipfrom=.3):
+    """a feather along the points M: its shade on what lies under it, its dark half, the half toward the light, the gleam along that edge"""
+    dark,mid,edge,tip=LIT[lit]; n=len(M)-1; T=[i/n for i in range(n+1)]; N=[]; R=range(n+1)
+    for i in R:
+        p,q=M[max(0,i-1)],M[min(n,i+1)]; gx,gy=q[0]-p[0],q[1]-p[1]; g=math.hypot(gx,gy) or 1; vx,vy=gy/g,-gx/g
         if vx*-.7+vy*-.72<0: vx,vy=-vx,-vy
         N.append((vx,vy))
-    at=lambda i,k:(M[i][0]+N[i][0]*k,M[i][1]+N[i][1]*k)
-    up=[at(i,prof(T[i])) for i in range(n+1)]; dn=[at(i,-prof(T[i])) for i in range(n+1)]; e=lambda i: at(i,max(-prof(T[i]),prof(T[i])-1.12))
-    S.append(('h',[at(i,-prof(T[i])-.6) for i in range(n+1)]+M[::-1])); S.append((dark,up+dn[::-1])); S.append((mid,up+[at(i,prof(T[i])*.1) for i in range(n+1)][::-1]))
-    S.append((edge,up[4:]+[e(i) for i in range(4,n+1)][::-1]))
-    if tip: k=int(n*tipfrom); S.append((tip,up[k:n-1]+[e(i) for i in range(k,n-1)][::-1]))
+    at=lambda i,k:(M[i][0]+N[i][0]*k,M[i][1]+N[i][1]*k); W=[wide(t) for t in T]
+    up=[at(i,W[i][0]) for i in R]; dn=[at(i,-W[i][1]) for i in R]; inner=lambda i,k: at(i,max(-W[i][1],k))
+    if shade: S.append(('h',[at(i,-W[i][1]-shade) for i in R]+[inner(i,0) for i in R][::-1]))
+    S.append((dark,up+dn[::-1])); S.append((mid,up+[inner(i,W[i][0]*half) for i in R][::-1]))
+    a=int(n*.12); S.append((edge,up[a:]+[inner(i,W[i][0]-1.12) for i in range(a,n+1)][::-1]))
+    if tip: k=int(n*tipfrom); S.append((tip,up[k:n]+[inner(i,W[i][0]-1.2) for i in range(k,n)][::-1]))
 def far_front():
     for a,b,w,k,t in [((112,129),(104.6,169),3.8,-2,3),((114,131),(110.4,180),3.9,-2,2),((117,132),(116.6,187),3.7,-1.4,1)]: quill2(a,b,w,k,t)
 def plume_rear():
     S.append(('h',[(119,111),(118.6,104),(122,98.6),(128,96.6),(134,98.4),(138,104),(138,111),(134,117),(128,119),(122.6,117)]))
     for a,b,w,k,t in [((124,110),(110.6,107),2.3,1.6,0),((124,108),(111.6,99),2.5,2,1),((125,106.6),(116.4,91.6),2.6,1.6,0),((126.6,105.6),(123.4,87.4),2.7,.8,1),((128.6,105.4),(131.4,86.6),2.7,-.8,0),((130.6,106),(139.4,89.6),2.6,-1.6,1),((132,107.4),(145,96),2.5,-2,0),((132.4,109.6),(146.6,104.6),2.3,-2,1)]: leaf(a,b,w,-k,1+t)
     for a,b,w,k,t in [((122.4,108),(115,116),2.2,-1,1),((133,109),(141,115.6),2.2,1,0),((125,108),(121,119.6),2.4,-.6,0),((130.6,108.4),(134.4,119.6),2.4,.6,0),((127.8,107.6),(127.6,120.6),2.5,0,1)]: leaf(a,b,w,k,1)
-def quill3(P,w,lit=1,point=.8,shade=True):
+def quill3(P,w,lit=1,point=.76,shade=1.0,notch=None):
     """a long feather along a curve"""
-    dark,mid,edge,tip=LIT[lit]; M=spline(P,12); n=len(M)-1; T=[i/n for i in range(n+1)]; N=[]
-    prof=lambda t: w*(.5+.5*min(1,t/.3)) if t<point else w*math.sqrt(max(0,1-((t-point)/(1-point))**2))
-    for i in range(n+1):
-        p,q=M[max(0,i-1)],M[min(n,i+1)]; gx,gy=q[0]-p[0],q[1]-p[1]; g=math.hypot(gx,gy) or 1; vx,vy=gy/g,-gx/g
-        if vx*-.7+vy*-.72<0: vx,vy=-vx,-vy
-        N.append((vx,vy))
-    at=lambda i,k:(M[i][0]+N[i][0]*k,M[i][1]+N[i][1]*k); R=range(n+1)
-    up=[at(i,prof(T[i])) for i in R]; dn=[at(i,-prof(T[i])) for i in R]; e=lambda i,b=1.12: at(i,max(-prof(T[i]),prof(T[i])-b))
-    if shade: S.append(('h',[at(i,-prof(T[i])-1.0) for i in R]+M[::-1]))
-    S.append((dark,up+dn[::-1]))
-    S.append((mid,up+[at(i,prof(T[i])*(.05 if lit>1 else .35)) for i in R][::-1]))
-    a=int(n*.12); S.append((edge,up[a:]+[e(i) for i in range(a,n+1)][::-1]))
-    if tip: k=int(n*.3); S.append((tip,up[k:n-1]+[e(i,1.25) for i in range(k,n-1)][::-1]))
+    vane(spline(P,12),ends(w,lambda t:.5+.5*min(1,t/.3),point,notch),lit,.05 if lit>1 else .35,shade)
 def cloak_rear():
     # under it all: her shape, black
     S.append(('h',[(112,119),(104,125),(98,140),(91,154),(80,168),(62,180),(56,190),(66,199),(84,207),(104,210),(120,206),(133,199),(143,188),(145,170),(145,146),(143,128),(136,119)]))
