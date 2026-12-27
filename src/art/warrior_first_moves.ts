@@ -13,6 +13,7 @@ import { Hung } from './first_cloth';
 import { KNIGHT_RUN3, UNITS_PER_TILE } from './moves3';
 import { FLAPS, WF_BODY, WF_SWORD, clothNow, hangCoat, swordOf } from './warrior_first';
 import type { Coat } from './warrior_first';
+import type { Span } from './first_sweep';
 import { bonesAt, solve, standing } from './skeleton';
 import type { Bones, Key3, Posed, Skeleton, V3 } from './skeleton';
 
@@ -223,4 +224,20 @@ export function drape(m: WfMove, from?: Coat): Coat[] {
   return out;
 }
 const addDiff = (c: Coat, a: Coat, b: Coat): Coat => c.map((f, i) => f.map((r, j) => r.map((p, q) => [0, 1, 2].map((x) => p[x] + a[i][j][q][x] - b[i][j][q][x]) as unknown as V3)));
-void FLAPS; void WF_SWORD; void swordOf;
+
+// --- THE SWEEP: where his blade has been, for the stroke it leaves (art/first_sweep.ts) ----------------------------------------------------------
+/** By picture of a blow: since when it is seen, and how much of it is left. (9: as it comes; 10: it goes through; then it tears) */
+const STROKE: Readonly<Record<number, readonly [number, number]>> = { 9: [8.05, 1], 10: [8.7, 1], 11: [9.62, 1], 12: [10.7, 0.62], 13: [11.7, 0.34] };
+export function strokeOf(m: WfMove, f: number): { path: Span[]; left: number } | null {
+  const q = m.hit === undefined ? undefined : STROKE[f - m.hit + 10];
+  if (!q) return null;
+  const from = q[0] + m.hit! - 10, N = 26;
+  return { left: q[1], path: Array.from({ length: N + 1 }, (_, i) => { const s = skeletonAt(m, f + ((from - f) * i) / N, m.fps), w = swordOf(s); return { root: w.guard, tip: w.tip }; }) };
+}
+/** The splinters it throws, from the moment it lands. */
+export function splintersOf(m: WfMove, f: number): { at: V3; way: V3; t: number } | null {
+  if (m.hit === undefined || f < m.hit || f > m.hit + 5) return null;
+  const a = swordOf(skeletonAt(m, m.hit - 0.12, m.fps)).tip, b = swordOf(skeletonAt(m, m.hit + 0.12, m.fps)).tip, d: V3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d) || 1;
+  return { at: b, way: [(d[0] / l) * 420, (d[1] / l) * 420, (d[2] / l) * 420 + 40], t: (f - m.hit + 0.35) / m.fps };
+}
+void FLAPS; void WF_SWORD;
