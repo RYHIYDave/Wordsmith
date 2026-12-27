@@ -38,19 +38,16 @@ function weave(a: number, z: number, v: number): void {
 type Mask = { a: number; z: number; w: number; kind: number };
 /** A mask as one sees it, `a` across, `b` up from its middle, `n` out from the cloth: how far outside it; `kind` 0 it weeps, 1 it cries out, 2 it has shut its mouth for good. `side`: how far it is turned away (1 not at all). */
 function mask(a0: number, b: number, n: number, q: Mask, side: number): number {
-  const a = a0 / side, w = q.w, h = w * 1.36, low = mx(0, -b / h), W = w * (1 - 0.34 * low * low), e = hy(a / W, (b - 0.04 * h) / h, n / (0.62 * w)), x = ab(a) / w, y = b / h;
-  let d = (e - 1) * w * 0.55;
-  if (e > 1.6) return d * side;
-  // (brow, nose, cheekbones stand out; the eyes and the mouth are holes)
-  d -= 0.9 * mx(0, 1 - hy((x - 0.36) / 0.34, (y - 0.42 + (q.kind === 0 ? 0.35 : q.kind === 1 ? -0.1 : 0.12) * (x - 0.36)) / 0.13)) + 1.8 * mx(0, 1 - hy(x / 0.17, (y - 0.02) / 0.32)) + 0.8 * mx(0, 1 - hy((x - 0.5) / 0.26, (y + 0.14) / 0.2));
-  const eye = hy((x - 0.4) / 0.25, (y - 0.17 + (q.kind === 0 ? 0.35 : -0.12) * (x - 0.4)) / (q.kind === 2 ? 0.085 : 0.15)) - 1;
-  const mouth = q.kind === 1 ? hy(x / 0.25, (y + 0.52) / 0.24) - 1 : q.kind === 2 ? hy(x / 0.4, (y + 0.5) / 0.07) - 1 : hy(x / 0.36, (y + 0.56 + 0.7 * x * x) / 0.085) - 1;
-  return mx(d, -mx(mn(eye * 0.2, mouth * 0.2) * w * 0.7, n < 0.05 * w ? 1 : -9)) * side;
+  const a = a0 / side, w = q.w, h = w * 1.36, low = mx(0, -b / h), W = w * (1 - 0.34 * low * low), e = hy(a / W, (b - 0.04 * h) / h, n / (0.42 * w)), x = ab(a) / w, y = b / h;
+  if (e > 1.6) return (e - 1) * w * 0.4 * side;
+  // (a brow and a nose stand out; the eyes and the mouth are holes, told by their dark alone: at this size a hollow would be a blot)
+  return ((e - 1) * w * 0.42 - 0.7 * mx(0, 1 - hy(x / 0.13, (y - 0.02) / 0.3)) - 0.5 * mx(0, 1 - hy((x - 0.4) / 0.4, (y - 0.46) / 0.1))) * side;
 }
-const maskM = (a0: number, b: number, n: number, q: Mask, side: number): number => {
+/** (its two eyes; its mouth: drawn down, open in a cry, shut) */
+const maskM = (a0: number, b: number, _n: number, q: Mask, side: number): number => {
   const a = a0 / side, w = q.w, h = w * 1.36, low = mx(0, -b / h), W = w * (1 - 0.34 * low * low), r = hy(a / W, (b - 0.04 * h) / h), x = ab(a) / w, y = b / h;
-  const eye = hy((x - 0.4) / 0.25, (y - 0.17 + (q.kind === 0 ? 0.35 : -0.12) * (x - 0.4)) / (q.kind === 2 ? 0.085 : 0.15)), mouth = q.kind === 1 ? hy(x / 0.25, (y + 0.52) / 0.24) : q.kind === 2 ? hy(x / 0.4, (y + 0.5) / 0.07) : hy(x / 0.36, (y + 0.56 + 0.7 * x * x) / 0.085);
-  return (eye < 1.06 || mouth < 1.06) && n < 0.6 * w ? IRON : r > 0.9 ? GOLD : q.kind === 0 && x > 0.3 && x < 0.46 && y < 0.02 && y > -0.42 ? GOLD : LINEN;
+  const eye = hy((x - 0.42) / 0.23, (y - 0.17 + (q.kind === 0 ? 0.45 : q.kind === 1 ? -0.1 : -0.4) * (x - 0.42)) / (q.kind === 2 ? 0.1 : 0.15)), mouth = q.kind === 1 ? hy(x / 0.24, (y + 0.5) / 0.2) : q.kind === 2 ? hy(x / 0.42, (y + 0.46) / 0.075) : hy(x / 0.4, (y + 0.44 + 0.9 * x * x) / 0.095);
+  return eye < 1 || mouth < 1 ? IRON : r > 0.88 ? GOLD : q.kind === 0 && x > 0.34 && x < 0.5 && y < -0.02 && y > -0.36 ? GOLD : LINEN;
 };
 /** (what a mask's stuff is like: old ivory, gold leaf at its rim and in its tears, nothing behind its eyes) */
 const maskPaint = (dim: number): void => { if (S.m === IRON) { S.v = -2.4; } else if (S.m === GOLD) S.v = 0.5 - dim; else S.v = 1.25 - dim; };

@@ -49,7 +49,7 @@ if (on('bed')) J.pics.bed = [put(paint(BED.bed(true))), put(paint(BED.bed(false)
 if (on('posts')) J.pics.posts = [base + put(paint(BED.posts()))];
 if (on('heap')) J.pics.heap = [base + put(paint(BED.heap()))];
 // (a picture asked for again is the one there is)
-for (const [name, f] of [['curtains', curtains], ['bird', bird]] as const) if (on(name)) { const had = new Map<number, number>(); for (const q of J.tracks[name]) { const was = q[1]; if (!had.has(was)) had.set(was, base + put(f(q[0]))); q[1] = had.get(was); } }
+for (const [name, f] of [['curtains', curtains], ['bird', bird]] as const) if (on(name)) { const had = new Map<number, number>(); for (const q of process.argv.includes("--few") ? J.tracks[name].filter((_: unknown, i: number) => i % 12 === 0) : J.tracks[name]) { const was = q[1]; if (!had.has(was)) had.set(was, base + put(f(q[0]))); q[1] = had.get(was); } }
 void want;
 // laid in rows on one sheet, the tallest first
 const order = pics.map((_, i) => i).sort((a, b) => pics[b].h - pics[a].h), WIDE = 1024, at: number[][] = [];
