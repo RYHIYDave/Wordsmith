@@ -191,6 +191,14 @@ func _go(secs: float, each := Callable()) -> void:
 			each.call()
 
 
+## None but these on the floor: whoever else came by would burn in his ring too, and be counted.
+func _none_but(mine: Array) -> void:
+	for m in M._monsters.list.duplicate():
+		if is_instance_valid(m) and not mine.has(m):
+			M._monsters.list.erase(m)
+			m.queue_free()
+
+
 func _fresh() -> void:
 	_clear()
 	await M.get_tree().process_frame
@@ -229,6 +237,10 @@ func _walk(w: Vector2) -> void:
 # --- the rules ---
 
 func _rules() -> void:
+	# (`--touch=1`: the touch layer sends him where the thumb does, over what is asked here)
+	if M._touch != null:
+		M._touch.on = false
+		M._touch.set_process(false)
 	await _hero_at("demon", 6)
 	_line(h.cls == "demon" and K is Demon and h.loadout.id(0) == "dmrake", "he is the Demon: %s, %s, %s" % [h.loadout.id(0), h.loadout.id(1), h.loadout.id(2)])
 	_bare()
@@ -242,6 +254,8 @@ func _rules() -> void:
 	var t := 0.0
 	var was: int = h.uses[0]
 	while t < 5.0:
+		# (nor a stranger near him: he turns to the nearest)
+		_none_but([a, b])
 		h.auto_attack = true
 		await M.get_tree().process_frame
 		t += M.get_process_delta_time()
@@ -249,6 +263,8 @@ func _rules() -> void:
 			hits.append(t)
 		was = h.uses[0]
 		h.world = home
+		# (his ring kept at its least: the lone one's Burn feeds it, and by the fifth second it reached the far one, two burned and it was white-hot, now and then)
+		K.blaze = 0.0
 	_line(hits.size() >= 4 and hits.size() <= 6 and b.burn_t <= 0.0, "CLAW RAKE: %d blows in 5 s, the first at %.2f s; the one 3.6 tiles off struck, the one 5.2 off not" % [hits.size(), hits[0] if not hits.is_empty() else -1.0])
 	var want: float = K.plain_burn()
 	_line(a.burn_t > 2.5 and absf(a.burn_dps - want * 2.0) < want * 0.04 + 0.01, "it BURNS, the game's own Burn: %.1f a second for %.1f s more (40%% of attack damage: %.1f; alone, twice that)" % [a.burn_dps, a.burn_t, want])
@@ -294,8 +310,11 @@ func _rules() -> void:
 	# one number a second
 	var fx = M.fx
 	var hit0: int = fx.seen.get("hit", 0) if fx != null else 0
-	await _go(3.0)
-	var told: float = float(int(fx.seen.get("hit", 0)) - hit0) / 6.0 if fx != null else -1.0
+	# (over six seconds: three hold two of its numbers or three, as they fall)
+	_none_but(six)
+	hit0 = int(fx.seen.get("hit", 0)) if fx != null else 0
+	await _go(6.0, func(): _none_but(six))
+	var told: float = float(int(fx.seen.get("hit", 0)) - hit0) / 12.0 if fx != null else -1.0
 	_line(told >= 2.5 and told <= 3.5, "his Burn tells %.1f numbers an enemy in 3 s" % told)
 	# more than six: one number for them all
 	var more: Array = []
@@ -308,6 +327,7 @@ func _rules() -> void:
 		life0 += m.life
 	var sums: Array = []
 	await _go(4.0, func():
+		_none_but(six + more)
 		for f in fx.floaters:
 			if f.has("scale") and not f.has("seen"):
 				f["seen"] = true
@@ -364,9 +384,10 @@ func _rules() -> void:
 	_line((not is_instance_valid(weak) or weak.dead) and fed > 0.04, "one died burning: its fire ran home, the ring to %.2f of its way" % fed)
 	await _fresh()
 	K.blaze = 1.0
-	await _go(2.5)
+	# (none of the floor's own wandering in to burn)
+	await _go(2.5, func(): _none_but([]))
 	var half: float = K.blaze
-	await _go(2.8)
+	await _go(2.8, func(): _none_but([]))
 	_line(half > 0.35 and half < 0.65 and K.blaze <= 0.0, "with nothing burning it sinks: %.2f after 2.5 s, %.2f after 5.3 s" % [half, K.blaze])
 	# the Warlock as he was
 	M.set_class("warlock", true)
