@@ -1,4 +1,4 @@
-// C, THE ONE THEY CARRY: ash and ivory silk over a slim black gown, a corset of ribs, a crown grown of thin branching bone, long white hair in slow water. Nothing of her
+// C, THE ONE THEY CARRY: an open robe of ash and ivory silk, lined with violet, over a slim black gown; a corset of ribs, a crown grown of thin branching bone, long white hair in slow water. Nothing of her
 // touches the ground: her bare feet hang over it, and pale hands of the dead reach up out of the floor and bear her train as she goes. Her scythe is a spine with a moon of
 // polished bone. Lengths as art/first/queen_solid.ts: x the way she faces, y to her left, z up; her body is 80 from sole to crown, and she is borne 9 over the floor.
 import { Clay, add, at3, bent, clamp, cross, curve, cutOut, egg, even, grow, lay, lerp3, limb, mixn, mul, norm, ramp, reach, read, readP, sm, sub, turn, ways } from './queen_solid';
@@ -15,7 +15,8 @@ export const pic = (x: number, up: number, to = 0): V3 => { const p = add(mul(PL
 const floorAt = (x: number, to: number): V3 => pic(x, -to * 0.57735, to);
 
 const ASH = ramp('#1f1a34', '#3c3557', '#69617f', '#9d95aa', '#cbc3ca', '#ebe5e1', '#fffdf9');
-const WHITE = ramp('#2a2244', '#4f4569', '#81779a', '#b3abbf', '#dcd6dc', '#f5f1ee', '#ffffff');
+/** What the robe is lined with: her one colour. */
+const LINING = ramp('#170f33', '#291d4e', '#412f73', '#624a97', '#8e7bba', '#cabfe2', '#ffffff');
 const BLACK = ramp('#07060f', '#0f0d1d', '#19162d', '#282442', '#3d385f', '#625c8a', '#9b96be');
 const BONE = ramp('#271b38', '#483a57', '#7b6b7f', '#aa9b9f', '#d6c8bb', '#f4ead9', '#fffef8');
 const SKIN = ramp('#2b2342', '#51456f', '#857aa2', '#b8adc6', '#e0d8e2', '#f9f5f5');
@@ -120,8 +121,7 @@ export const SWING: PoseC = {
 export function queenC(p: PoseC): { clay: Clay; stamps: Stamp[]; light: Light } {
   const c = new Clay(), M = {
     ash: c.stuff({ ramp: ASH, cuts: SEVEN, gain: 1.08, lift: 0.0, through: 0.42, whole: 10, least: 1 }),
-    white: c.stuff({ ramp: WHITE, cuts: SEVEN, gain: 1.08, lift: 0.0, through: 0.35, whole: 6, rim: 1, least: 1 }),
-    inside: c.stuff({ ramp: ASH, cuts: SEVEN, gain: 0.9, lift: 0.06, sky: 1.3, through: 0.5, whole: 9, most: 4, least: 1 }),
+    inside: c.stuff({ ramp: LINING, cuts: SEVEN, gain: 0.9, lift: 0.08, sky: 1.3, through: 0.5, whole: 9, most: 4, least: 1 }),
     black: c.stuff({ ramp: BLACK, cuts: SEVEN, gain: 0.94, lift: 0.0, through: 0.4, whole: 7, most: 4 }),
     bodice: c.stuff({ ramp: BLACK, cuts: SEVEN, gain: 0.6, lift: 0, whole: 2, most: 2, part: 0 }),
     bone: c.stuff({ ramp: BONE, cuts: SEVEN, gain: 1.0, lift: 0.0, rim: 1, whole: 3 }),

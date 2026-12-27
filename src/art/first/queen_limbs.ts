@@ -1,6 +1,6 @@
 // WHAT BOTH QUEENS OF THIS BRANCH ARE BUILT WITH, over art/first/queen_solid.ts: hands of real fingers grown out of their palms, fists that close round a shaft, a way to
 // lay a thing on a form's own skin, a moon of steel or bone. Shapes only: each queen brings her own measures and colours.
-import { Clay, add, at3, bent, clamp, cross, dot, egg, even, frame, grow, len, lerp3, limb, mixn, mul, norm, read, sub } from './queen_solid';
+import { Clay, add, at3, bent, clamp, cross, dot, even, frame, grow, lerp3, mul, norm, read, sub } from './queen_solid';
 import type { Form, V3 } from './queen_solid';
 
 /** From inside a form along `way` to its skin, and `off` beyond it. */
@@ -69,4 +69,3 @@ export function tear(c: Clay, name: string, m: number, at: (m: number, a: number
   // (splinters that have come loose of it)
   for (let k = 0; k < (o.loose ?? 0); k++) { const t0 = 0.34 + 0.2 * k + 0.1 * own(k + 40), l = 0.07 + 0.05 * own(k + 50), y = o.on + (own(k + 60) > 0.5 ? 1 : -1) * o.half * (1.25 + 0.8 * own(k + 70)); c.flat(name, m, [at(y, 2 + o.far * t0), at(y + o.half * 0.2, 2 + o.far * (t0 + l * 0.35)), at(y + 0.01, 2 + o.far * (t0 + l)), at(y - o.half * 0.16, 2 + o.far * (t0 + l * 0.4))]); }
 }
-void egg; void limb; void mixn; void len;
