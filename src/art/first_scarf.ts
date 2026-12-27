@@ -29,8 +29,8 @@ export class End {
     const seg = of.long / (of.n - 1);
     for (let i = 0; i < of.n; i++) { const p = add(root, add(mul(back, seg * i * 0.9), [0, 0, -seg * i * 0.4])); this.p.push([...p] as P3); this.q.push([...p] as P3); }
   }
-  /** `wind`: what the air does in the room (lengths a second); `trunk`: what it may not go through (a rod from hips to neck); `eye`: the way to the eye, so that it flies across the picture rather than up it. */
-  step(root: V3, wind: V3, trunk: { a: V3; b: V3; r: number } | null, dt: number, eye: V3 | null = null): void {
+  /** `wind`: what the air does in the room (lengths a second); `trunk`: what it may not go through (a rod from hips to neck); `eye`: the way to the eye, so that it flies across the picture rather than up it; `head`: it lies off his head and never before his face. */
+  step(root: V3, wind: V3, trunk: { a: V3; b: V3; r: number } | null, dt: number, eye: V3 | null = null, head: { c: V3; r: number } | null = null): void {
     const { n, long, beat, seed, heavy, aside } = this.of, seg = long / (n - 1), p = this.p, q = this.q, tow: V3 | null = eye && norm([eye[0], eye[1], 0]);
     this.t += dt;
     for (let i = 1; i < n; i++) {
@@ -59,6 +59,7 @@ export class End {
           const ab = sub(trunk.b, trunk.a), t = Math.max(0, Math.min(1, dot(sub(a, trunk.a), ab) / (dot(ab, ab) || 1))), c = add(trunk.a, mul(ab, t)), o = sub(a, c), l = len(o);
           if (l < trunk.r && l > 1e-3) { const m = trunk.r / l; a[0] = c[0] + o[0] * m; a[1] = c[1] + o[1] * m; a[2] = c[2] + o[2] * m; }
         }
+        if (head) { const o = sub(a, head.c), l = len(o); if (l < head.r && l > 1e-3) { const m = head.r / l; a[0] = head.c[0] + o[0] * m; a[1] = head.c[1] + o[1] * m; a[2] = head.c[2] + o[2] * m; } }
         if (a[2] < 1.2) a[2] = 1.2;
       }
     }
