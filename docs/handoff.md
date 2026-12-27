@@ -121,10 +121,11 @@ The Turnkey rests (art/turnkey-page 5e552d047). The finished bosses from range: 
     its own: “Yeah but they don’t really look that good?  Wall sections are missing and the floors have weird platforms”: they are rebuilt with whole walls and flat floors; he sees two of them first.
   - LEVELS 6, 7 AND 9 each a place of its own (“Check all the levels and make sure each is unique enough to stand on its own”; levels_6_7_9.md; his yes to the ideas, “Yes, draw all three (Recommended)”, after “Tone the ideas down, they
     don’t need to be that extreme.”): a working quarry in great steps (6), snow and a low sun on the eyrie (7), an autumn wood (9). THE AUTUMN WOOD HAS HIS YES (“Yes, like this (Recommended)”, the picture 9_wood.jpg of d8be3f431): the whole level
-    is to be built so, red leaves only at the edges, the small wolves painted anew. The quarry and the snow: a second picture each, then he sees them (art/quarry-and-eyrie, art/autumn-wood).
+    is to be built so, red leaves only at the edges, the small wolves painted anew. THE QUARRY HAS HIS YES TOO (“Yes, like this (Recommended)”, 6_quarry.jpg of 5a1b5a803). The snow's rim is being
+    painted once more, then he sees it. All three are built whole after the heroes (art/quarry-and-eyrie, art/autumn-wood).
   - THE LIGHT IN EVERY LEVEL: EVERY LEVEL HAS A LIGHT OF ITS OWN (“I don’t want every level to look the same with the same light coming through all the windows.  We want variety in these levels”; “Not every level has to have these grand window
-    lighting.”): the list is `light_variety.md`. LEVELS 4 AND 5 STAY AS THEY ARE (of the lair's new light: “Why do we need to change the fleshmacners lair?”): no light is
-    changed that he has not complained of. Level 17: fire behind one coloured pane a room, a first picture made (art/light-palace-city 1df9f69cf); the Prince's own hall keeps its seven windows, his fight is told by them.
+    lighting.”): the list is `light_variety.md`. LEVELS 4, 5, 15 AND 17 STAY AS THEY ARE (of the lair's new light: “Why do we need to change the fleshmacners lair?”; of the
+    masked ball's: “What is wrong with the prince’s level??”). NO LOOK IS CHANGED THAT HE HAS NOT COMPLAINED OF OR ASKED FOR. With the Mirror Hall in, this list is finished.
 - To be asked: a new place for three things of the third town (the door that burns words into a level past 20, the wall of the big bosses, the stone of records); a fair on the ice as the wolf's level.
 - Small things known: levels 16 to 20 have no music of their own; the Hollow Wood's small wolves read as sheep in a crowd; floor 14's gas trap and light bulb; floor 5's cult banners; monsters' own words and melds in old paint.
 
