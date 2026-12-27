@@ -78,9 +78,10 @@ const THREE: Key[] = [
   { f: 9, p: { ...L(38, 8, 0, 0, 12, 12), ...Rf(-13, -5, 9, 64, -6, -6), px: 30, py: 1, pz: -12, yaw: 44, twist: 32, pitch: 30, bend: 12, faceTurn: -20, faceUp: 12, ...rh(25, 6, -4) }, h: [8, -16], c: [14, -22], both: 1, heat: 2.6 },
   { f: 11, p: { ...L(38, 8, 0, 0, 20, 18), ...Rf(-12, -4, 0, 62, -2, 0), px: 29, py: -1, pz: -17, yaw: 58, twist: 34, pitch: 22, bend: 14, side: 2, faceTurn: -18, faceUp: 10, ...rh(17, 15, -8) }, h: [36, -14], c: [46, -20], both: 1, heat: 1.8 },
   { f: 13, p: { ...L(38, 8, 0, 0, 24, 20), ...Rf(-13, -4, 0, 56, -4, -2), px: 23, py: -3, pz: -16, yaw: 60, twist: 30, pitch: 12, bend: 10, side: 6, faceTurn: -12, faceUp: 8, ...rh(10, 17, -6) }, h: [54, -2], c: [62, -20], both: 1 },
-  // (she wrenches it back and up into her guard, and the shield is there again)
-  { f: 16, p: { ...L(29, 7, 2, 0, 16, 14), ...Rf(-14, -5, 0, 26, -26, -18), px: 7, py: -2, pz: -9, yaw: 14, twist: 6, pitch: 0, bend: 2, side: 5, faceTurn: 4, faceUp: 4, ...rh(4, -2, 5), ...lh(13, 5, -6) }, h: [22, 52], c: [26, -8], both: 0.15 },
-  { f: 19, p: { ...L(14, 5, 0, 0, 14, 13), ...Rf(-9, -5, 0, 4, -40, -32), px: 1, pz: -5, yaw: -12, twist: 6, bend: 4, ...rh(7, -6, -8), ...lh(17, 2, -10) }, h: [-6, 48], c: [-30, -66] },
+  // (she wrenches it free, up and back over her head to her right side, and the shield stands again before her palm)
+  { f: 15.2, p: { ...L(33, 8, 0, 0, 20, 18), ...Rf(-12, -5, 0, 40, -16, -10), px: 13, py: -3, pz: -12, yaw: 28, twist: 12, pitch: 0, bend: -2, side: 4, faceTurn: 2, faceUp: 8, ...rh(8, 2, 14), ...lh(13, 5, -3) }, h: [40, 52], c: [54, 30], both: 0.35, heat: 1.5 },
+  { f: 17.4, p: { ...L(23, 8, 2, 0, 20, 20), ...Rf(-10, -6, 0, 18, -34, -24), px: 5, py: -2, pz: -8, yaw: 0, twist: 12, pitch: -3, bend: -3, side: -2, faceTurn: 2, faceUp: 6, ...rh(-2, -11, 16), ...lh(14, 8, -5) }, h: [-50, 62], c: [-40, 62], both: 0 },
+  { f: 19.6, p: { ...L(12, 11, 0, 0, 26, 28), ...Rf(-6, -6, 0, 5, -44, -36), px: 0, py: -3, pz: -6, yaw: -16, twist: 20, pitch: -1, bend: 0, side: -4, faceTurn: 3, faceUp: 5, ...rh(-1, -15, 0), ...lh(14, 12, -8) }, h: [-64, 36], c: [-74, -30] },
   { ...REST0, f: END },
 ];
 /** (until HERO CLERIC, FIGURE's own standing is there) She breathes; the head swings a hand to each side. */
