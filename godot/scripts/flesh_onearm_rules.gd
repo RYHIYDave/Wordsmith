@@ -1244,6 +1244,9 @@ func _still_comes(m, dt: float, hero) -> void:
 	if not _loose.is_empty():
 		_loose["t"] = float(_loose["t"]) + dt
 		if float(_loose["t"]) < TOLD:
+			# (NO BLOW WITHOUT ITS SIGN: there is one sign of his at a time; where another move of his lays its own before this one has struck, this one does not come)
+			if not is_same(fx.sign_, _loose["sign"]):
+				_loose = {}
 			return
 		if not _loose.has("off"):
 			_loose["off"] = true
@@ -1260,6 +1263,9 @@ func _still_comes(m, dt: float, hero) -> void:
 			_loose = {}
 		return
 	if not hero.alive or m.dead or in_act < 2.0 or _clock - _came < QUIET:
+		return
+	# (nor does it wipe the sign of one that has yet to strike)
+	if not fx.sign_.is_empty() and not _warned.is_empty() and float(_warned["t"]) < float(_warned["hit"]):
 		return
 	# (on his two hands, or on his way through the floor, there is no great hand of his to run from: from where he is)
 	var from: Vector2 = m.world
@@ -1286,6 +1292,7 @@ func _still_comes(m, dt: float, hero) -> void:
 	snd("flags")
 	var t: float = 0.0 if act == null else float(act["t"])
 	_warn(_line_of(from, _loose["f"], 0.0, float(_loose["far"]), 0.6, t + TOLD, CRACK_PACE), t, t + TOLD, 1.5, float(_loose["far"]) / CRACK_PACE)
+	_loose["sign"] = fx.sign_
 
 
 ## THE FLOOR SPLITS to a hero far off: it is the paving that leaps, one flag after the other, along the line to him.
