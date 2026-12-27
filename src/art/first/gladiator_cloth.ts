@@ -29,10 +29,11 @@ export class Drape {
   rows(e: Edge): V3[][] {
     const { long, rows: R, flare } = this.of, seg = long / (R - 1), C = e.top.length, lag = mul(this.off as unknown as V3, 1 / long);
     const col = e.top.map((t, j) => {
-      const o = e.out[j], ps: V3[] = [t];
+      // (what blows it against him does not blow it through him)
+      const o = e.out[j], ps: V3[] = [t], blown = sub(lag, mul(o, 0.88 * Math.min(0, dot(lag, o))));
       let way = norm(add([0, 0, -1], mul(o, flare)));
       for (let i = 1; i < R; i++) {
-        const k = i / (R - 1), d = norm(add(add(mul(way, 0.5), add([0, 0, -0.5], mul(o, 0.5 * flare))), mul(lag, 0.4 + 1.2 * k)));
+        const k = i / (R - 1), d = norm(add(add(mul(way, 0.5), add([0, 0, -0.5], mul(o, 0.5 * flare))), mul(blown, 0.4 + 1.2 * k)));
         let p = add(ps[i - 1], mul(d, seg));
         for (const r of e.rods) p = outOf(r, p, o);
         way = norm(sub(p, ps[i - 1]), d);

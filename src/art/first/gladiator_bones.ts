@@ -93,7 +93,7 @@ export function gfPosed(q: GfBones, arms: GfArms = 'shield'): GfPosed {
   if (q.stow > 0.5) {
     // IN TOWN: the shield on his back, the sword behind it, its hilt over his right shoulder; or two swords crossed there
     const [cf, cl, cu] = s.upper, mid = add(lerp3(s.ribs, s.neck, 0.5), mul(cf, -GF_BODY.ribDeep - 2.2));
-    const slung = (sg: number): GfPosed['swords'][number] => { const way = norm(add(mul(cu, -0.9), mul(cl, -sg * 0.42))), fist = add(add(mid, mul(cu, 17.5)), mul(cl, sg * 8.4)); return one(sg > 0 ? 'L' : 'R', add(fist, mul(cf, -0.8)), way, sq(cl, way, cl), true); };
+    const slung = (sg: number): GfPosed['swords'][number] => { const way = norm(add(mul(cu, -0.9), mul(cl, -sg * 0.42))), fist = add(add(mid, mul(cu, 15)), mul(cl, sg * 9.4)); return one(sg > 0 ? 'L' : 'R', add(fist, mul(cf, -0.8)), way, sq(cl, way, cl), true); };
     return { s, q, shield: arms === 'shield' && q.shield > 0.5 ? { c: add(mid, mul(cf, -3.0)), n: mul(cf, -1), up: cu, r: GF_SHIELD.r, back: true } : null, swords: arms === 'two' ? [slung(-1), slung(1)] : [slung(-1)] };
   }
   const right = one('R', s.handR, s.point, s.across);
