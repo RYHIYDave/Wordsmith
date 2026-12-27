@@ -1,7 +1,8 @@
 // THE BRAWLER'S LISTS FOR THE GAME (tools/first/bake.ts): each picture painted by art/first/brawler.ts on the poses of art/first/brawler_moves.ts, the air of a blow laid with
 // him, before him or behind him by how near the eye each dot is. What a blow does to the floor is a list of its own (<blow>_floor), which stays where it was struck
 // (godot/scripts/first/brawler.gd). The headband's two ends are hung by the game.
-import { BR_CANVAS as C, BR_SPIN, knotOf, paintBrawler } from '../../src/art/first/brawler';
+import { WU_SPIN } from '../../src/art/warrior_up';
+import { BR_CANVAS as C, knotOf, paintBrawler } from '../../src/art/first/brawler';
 import { ENDS } from '../../src/art/first/brawler_band';
 import { AIR_CANVAS as A, paintAir } from '../../src/art/first/brawler_air';
 import { BLOWS, LEADS, at } from '../../src/art/first/brawler_moves';
@@ -52,16 +53,16 @@ const ANSWER: Record<string, Record<string, unknown>> = {
 };
 const lists: Record<string, FirstList> = {};
 for (const b of Object.values(BLOWS)) {
-  lists[b.was] = { n: b.long + b.home, hit: b.hit, blow: ANSWER[b.id], room: (i) => { const p = at(b, i); return room(p.s, p.q, b); }, shot: (side, i) => { const p = at(b, i); return shotOf(p.s, p.q, BR_SPIN[side as keyof typeof BR_SPIN]); } };
-  lists[`${b.was}_air`] = { n: Math.min(AIRS, b.long - b.from), shot: (side, i) => airShot(b, b.from + i, BR_SPIN[side as keyof typeof BR_SPIN]) };
+  lists[b.was] = { n: b.long + b.home, hit: b.hit, blow: ANSWER[b.id], room: (i) => { const p = at(b, i); return room(p.s, p.q, b); }, shot: (side, i) => { const p = at(b, i); return shotOf(p.s, p.q, WU_SPIN[side].spin); } };
+  lists[`${b.was}_air`] = { n: Math.min(AIRS, b.long - b.from), shot: (side, i) => airShot(b, b.from + i, WU_SPIN[side].spin) };
   // (the floor's own pictures, from where he stood as the blow began)
-  lists[`${b.was}_floor`] = { n: b.long - b.from + 6, shot: (side, i) => { const f = b.from + i, { floor } = paintAir(b, f, BR_SPIN[side as keyof typeof BR_SPIN], A, true); return { w: A.w, h: A.h, d: floor.px.d, ax: A.ax, ay: A.ay }; } };
+  lists[`${b.was}_floor`] = { n: b.long - b.from + 6, shot: (side, i) => { const f = b.from + i, { floor } = paintAir(b, f, WU_SPIN[side].spin, A, true); return { w: A.w, h: A.h, d: floor.px.d, ax: A.ax, ay: A.ay }; } };
 }
-for (const [name, l] of Object.entries(LEADS)) lists[name] = { n: l.n, room: (i) => { const p = at(l.of, i, l.keys); return room(p.s, p.q, l.of); }, shot: (side, i) => { const p = at(l.of, i, l.keys); return shotOf(p.s, p.q, BR_SPIN[side as keyof typeof BR_SPIN]); } };
+for (const [name, l] of Object.entries(LEADS)) lists[name] = { n: l.n, room: (i) => { const p = at(l.of, i, l.keys); return room(p.s, p.q, l.of); }, shot: (side, i) => { const p = at(l.of, i, l.keys); return shotOf(p.s, p.q, WU_SPIN[side].spin); } };
 // --- how he stands and goes: the figure's own (art/first/brawler_stand.ts)
 for (const [name, l] of [['stand', LOOPS.stand], ['run', LOOPS.run], ['town_stand', LOOPS.town]] as const) {
   const n = Math.round(l.long * 30), pose = (i: number): BrPose => l.at((i / n) * l.long);
-  lists[name] = { n, fps: n / l.long, ...(l.pace ? { stride: (l.pace * l.long) / 39.19 } : {}), room: (i) => { const q = pose(i); return room(posed(q), q); }, shot: (side, i) => { const q = pose(i); return shotOf(posed(q), q, BR_SPIN[side as keyof typeof BR_SPIN]); } };
+  lists[name] = { n, fps: n / l.long, ...(l.pace ? { stride: (l.pace * l.long) / 39.19 } : {}), room: (i) => { const q = pose(i); return room(posed(q), q); }, shot: (side, i) => { const q = pose(i); return shotOf(posed(q), q, WU_SPIN[side].spin); } };
 }
 
 const RED = ['#3a0826', '#7a102a', '#c01c28', '#f23c2c', '#ff7a4e'];
