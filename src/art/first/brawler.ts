@@ -25,8 +25,8 @@ const SKIN = tones('#321534', '#6a2a3a', '#a94c3c', '#dd8450', '#f8b87c', '#ffe4
 const LINEN = tones('#2c2650', '#57507e', '#9a90a8', '#d8cdc0', '#f8efdc', '#fffcf2');
 const LEATHER = tones('#1a0e24', '#38192a', '#5e2e2c', '#8a4c30', '#b87840', '#e0a860');
 const SLATE = tones('#0f0e2c', '#1d2048', '#33406e', '#526a96', '#7e9cc0', '#b0cce0');
-const HAIR = tones('#28244a', '#565272', '#8e8c9e', '#c4c6cc', '#eef0ec', '#ffffff');
-const RED = tones('#3a0826', '#7a102a', '#c01c28', '#f23c2c', '#ff7a4e', '#ffb48c');
+const HAIR = tones('#211d42', '#454264', '#74738c', '#a9acb8', '#d9dcdc', '#f6f6ee');
+const RED = tones('#34062a', '#6e0c2c', '#b01428', '#e6282a', '#ff5638', '#ff8a56');
 const STRAP = tones('#120a20', '#24142c', '#40222e', '#623830', '#8a5638', '#b88250');
 const IRON = tones('#16163a', '#343c64', '#66789a', '#a8bac8', '#e4eef0', '#ffffff');
 
@@ -34,12 +34,22 @@ const fleshy = (lo: number, hi: number, dark: number) => (d: Look): number => {
   const lit = lo + hi * d.nl, dk = dark + 0.7 * clamp(d.ny) + 0.45 * clamp(-d.nx) + 0.25 * d.nz;
   return dk + (lit - dk) * step(0.3, 0.7, d.sun) - 0.7 * d.occ;
 };
-const skin: Stuff = { tones: SKIN, shade: fleshy(1.75, 3.1, 0.75), rim: 0.5, under: 1.0, whole: 5 };
+const skin: Stuff = { tones: SKIN, shade: fleshy(1.85, 3.0, 1.0), rim: 0.5, under: 1.0, whole: 5 };
+/** His breast, belly and feet, which lie in his own shade more often than not: there too the light that is thrown back models them, in two clear steps. */
+const shadeSkin = (d: Look): number => {
+  const lit = 1.9 + 2.9 * d.nl, dk = 1.0 + 1.35 * clamp(0.2 - 0.75 * d.nx + 0.55 * d.ny + 0.3 * d.nz);
+  return dk + (lit - dk) * step(0.3, 0.7, d.sun) - 0.6 * d.occ;
+};
+const breast: Stuff = { tones: SKIN, shade: shadeSkin, rim: 0.4, under: 1.0, whole: 5 };
+const digit: Stuff = { tones: SKIN, shade: fleshy(2.1, 2.2, 1.1), rim: 0, under: 1.0, whole: 4 };
+const nosy: Stuff = { tones: SKIN, shade: fleshy(2.4, 2.8, 1.5), rim: 0.6, under: 0.8, whole: 2, bold: 1.3 };
 const linen: Stuff = { tones: LINEN, shade: fleshy(2.2, 2.9, 1.1), rim: 0.4, under: 0.8, whole: 5 };
 const leather: Stuff = { tones: LEATHER, shade: fleshy(1.3, 2.9, 0.5), rim: 0.9, under: 0.8, whole: 5 };
-const slate: Stuff = { tones: SLATE, shade: fleshy(1.3, 2.7, 0.55), rim: 0.4, under: 0.8, whole: 6 };
-const hair: Stuff = { tones: HAIR, shade: fleshy(1.7, 2.9, 0.9), rim: 0.4, under: 0.7, whole: 4 };
-const red: Stuff = { tones: RED, shade: fleshy(1.6, 2.9, 0.8), rim: 0.4, under: 0.6, whole: 3, bold: 1.2 };
+const slate: Stuff = { tones: SLATE, shade: fleshy(1.45, 2.75, 0.85), rim: 0.4, under: 0.8, whole: 6 };
+const hair: Stuff = { tones: HAIR, shade: fleshy(1.3, 2.5, 0.8), rim: 0.4, under: 0.7, whole: 4 };
+/** His brows, moustache and beard: paler than the crop, so that his face reads. */
+const white: Stuff = { tones: HAIR, shade: fleshy(2.6, 2.6, 1.7), rim: 0.4, under: 0.6, whole: 2, bold: 1.2 };
+const red: Stuff = { tones: RED, shade: fleshy(1.5, 2.7, 0.9), rim: 0.4, under: 0.6, whole: 3, bold: 1.2 };
 const strap: Stuff = { tones: STRAP, shade: fleshy(1.2, 2.8, 0.5), rim: 0.6, under: 0.6, whole: 4 };
 const iron: Stuff = { tones: IRON, shade: fleshy(1.2, 3.6, 0.8), rim: 0.6, under: 0.4, whole: 2, bold: 1.3 };
 const pit: Stuff = { tones: SKIN, shade: () => 0.6, whole: 1 };
@@ -100,16 +110,16 @@ function trunk(F: Form, s: Skeleton): void {
   const H: [V3, Rot, Row][] = [
     [s.waist, s.hips, { t: 0, f: 5.6, b: 5.2, s: 7.4, q: 2.4 }],
     [lerp3(s.waist, s.ribs, 0.55), s.belly, { t: 0, f: 6.0, b: 5.8, s: 8.0, q: 2.4 }],
-    [lerp3(s.ribs, s.back, 0.05), s.chest, { t: 0, f: 6.9, b: 6.8, s: 9.8, q: 2.4, L: [[180, 16, -0.8]] }],
-    [lerp3(s.ribs, s.back, 0.55), s.chest, { t: 0, f: 7.4, b: 8.0, s: 12.0, q: 2.5, L: [[108, 40, 1.0], [-108, 40, 1.0], [180, 16, -1.2]] }],
-    [s.back, mid, { t: 0, f: 7.6, b: 8.8, s: 13.0, q: 2.6, L: [[112, 40, 1.4], [-112, 40, 1.4], [180, 16, -1.4]] }],
-    [lerp3(s.back, s.neck, 0.5), s.upper, { t: 0, f: 7.4, b: 9.0, s: 13.0, q: 2.6, L: [[150, 30, 0.8], [-150, 30, 0.8], [180, 14, -1.2]] }],
+    [lerp3(s.ribs, s.back, 0.05), s.chest, { t: 0, f: 6.9, b: 6.8, s: 9.8, q: 2.4 }],
+    [lerp3(s.ribs, s.back, 0.55), s.chest, { t: 0, f: 7.4, b: 8.0, s: 12.0, q: 2.5, L: [[108, 40, 1.0], [-108, 40, 1.0], [180, 24, -0.7]] }],
+    [s.back, mid, { t: 0, f: 7.6, b: 8.8, s: 13.0, q: 2.6, L: [[112, 40, 1.4], [-112, 40, 1.4], [180, 24, -0.9]] }],
+    [lerp3(s.back, s.neck, 0.5), s.upper, { t: 0, f: 7.4, b: 9.0, s: 13.0, q: 2.6, L: [[150, 30, 0.8], [-150, 30, 0.8], [180, 24, -0.7]] }],
     [lerp3(s.back, s.neck, 0.92), s.upper, { t: 0, f: 5.6, b: 7.8, s: 11.4, a: -0.4, q: 2.2 }],
     [at3(s.neck, s.upper[2], 1.9, s.upper[0], 0.4), s.upper, { t: 0, f: 4.6, b: 5.8, s: 7.4, q: 2.1 }],
     [at3(s.neck, s.upper[2], 4.0, s.upper[0], 0.9), s.upper, { t: 0, f: 4.2, b: 4.9, s: 5.2 }],
   ];
   const N = 24;
-  F.begin('trunk', skin);
+  F.begin('trunk', breast);
   F.loft(H.map(([c, r, w]) => row(c, r[0], r[1], w, N)), { cap: [true, true] });
   // (his neck, thick as his jaw, two cords down it)
   limb(F, 'neck', skin, at3(s.neck, s.upper[2], 0.5), at3(s.head, s.face[2], -2.5, s.face[0], -1.4), s.face[0], [
@@ -118,13 +128,13 @@ function trunk(F: Form, s: Skeleton): void {
   // HIS BREAST: two square slabs that hang a little over his ribs, a groove between them
   const up = mid[2], fx = mid[0], ly = mid[1], cc = at3(s.back, up, 1.2);
   for (const e of [1, -1]) {
-    F.begin(`pec${e}`, skin);
+    F.begin(`pec${e}`, breast);
     // rows from the collarbone down to under the slab; from the breastbone out to the armpit
     const prof: [number, number][] = [[5.6, 5.6], [3.4, 8.2], [0.6, 10.0], [-2.0, 10.4], [-3.9, 9.4], [-4.8, 7.0]];
     F.loft(prof.map(([u, f]) => [[0.35, -1.6, 0], [2.2, 0, 0.1], [5.4, 0.1, 0.3], [8.4, -1.0, 0.7], [10.8, -3.4, 1.6], [12.2, -6.4, 2.6]].map(([l, df, du]) => at3(cc, fx, f + df, ly, e * l, up, u + du * (u < 0 ? 1 : 0.4)))), { open: true });
   }
   // HIS BELLY: three pairs of blocks, one skin, each a little proud; the light alone parts them
-  F.begin('belly', skin);
+  F.begin('belly', breast);
   for (const [k, w, h, f] of [[0.95, 3.1, 2.3, 6.4], [0.5, 2.9, 2.2, 5.9], [0.05, 2.7, 2.0, 5.5]] as const) {
     const at = lerp3(s.waist, s.ribs, k), r = k > 0.8 ? s.chest : s.belly;
     for (const e of [1, -1]) F.ball(at3(at, r[0], f - 1.0, r[1], e * 2.9), mul(r[0], 1.9), mul(r[1], w), mul(r[2], h), 6, 10);
@@ -182,22 +192,24 @@ function arm(F: Form, s: Skeleton, q: Partial<BrPose>, L: boolean): void {
   limb(F, `bracer${n}`, strap, el, fi.wrist, fx, [{ t: 0.4, f: 5.7, b: 4.8, s: 5.1 }, { t: 0.44, f: 6.3, b: 5.2, s: 5.7 }, { t: 0.76, f: 4.9, b: 4.7, s: 4.9 }, { t: 0.8, f: 4.2, b: 4.2, s: 4.2 }], 12, { ringed: true });
   fist(F, n, fi, L ? q.lOpen ?? 0 : q.rOpen ?? 0, el);
 }
+/** How much larger than a man's hand on that arm. */
+const FIST_K = 1.1;
 /** HIS FISTS: the hand bound in linen from the wrist over the knuckles; four fingers rolled under it, a thumb locked across them. */
 function fist(F: Form, n: string, h: FistAt, open: number, el: V3): void {
-  const { c, out: o, thumb: t, palm: p, wrist } = h, P = (a: number, b: number, d: number): V3 => at3(c, o, a, t, b, p, d);
+  const K = FIST_K, { c, wrist } = h, o = mul(h.out, K), t = mul(h.thumb, K), p = mul(h.palm, K), P = (a: number, b: number, d: number): V3 => at3(c, o, a, t, b, p, d);
   const fa = norm(sub(wrist, el));
   F.begin(`wrap${n}`, linen);
-  const rr = (at: V3, z: V3, th: number, bk: number, pm: number): V3[] => { const x = sq(p, z, p), y = cross(z, x); return row(at, x, y, { t: 0, f: pm, b: bk, s: th, q: 2.5 }, 16); };
-  F.loft([rr(at3(wrist, fa, -2.8), fa, 3.7, 3.5, 3.5), rr(at3(wrist, fa, -2.2), fa, 4.1, 4.0, 3.9), rr(at3(wrist, fa, 0.6), norm(add(fa, o)), 4.2, 3.9, 3.8), rr(P(-2.2, 0, 0), o, 4.8, 4.4, 3.6), rr(P(0.8, 0, 0), o, 5.3, 4.8, 3.2), rr(P(3.2, 0, -0.2), o, 5.3, 4.6, 2.6), rr(P(4.7, 0, -0.9), o, 4.8, 3.4, 1.8), rr(P(5.2, 0, -1.2), o, 3.6, 1.8, 1.0)], { cap: [true, true] });
+  const rr = (at: V3, z: V3, th: number, bk: number, pm: number): V3[] => { const zz = norm(z), x = sq(h.palm, zz, h.palm), y = cross(zz, x); return row(at, x, y, { t: 0, f: pm * K, b: bk * K, s: th * K, q: 2.5 }, 16); };
+  F.loft([rr(at3(wrist, fa, -2.8), fa, 3.7, 3.5, 3.5), rr(at3(wrist, fa, -2.2), fa, 4.1, 4.0, 3.9), rr(at3(wrist, fa, 0.6), norm(add(fa, o)), 4.2, 3.9, 3.8), rr(P(-2.2, 0, 0), o, 4.8, 4.4, 3.6), rr(P(0.8, 0, 0), o, 5.3, 4.8, 3.2), rr(P(3.2 - 1.4 * open, 0, -0.2), o, 5.3 - 0.3 * open, 4.6 - 1.6 * open, 2.6), rr(P(4.7 - 2.0 * open, 0, -0.9 + 0.6 * open), o, 4.8, 3.4 - 1.0 * open, 1.8), rr(P(5.2 - 2.3 * open, 0, -1.2 + 0.9 * open), o, 3.6, 1.8 - 0.6 * open, 1.0)], { cap: [true, true] });
   // (fingers: from the knuckle over the front of the fist and back into the palm; an open hand's lie out ahead)
   const way = (shut: readonly V3[], wide: readonly V3[]): V3[] => shut.map((v, i) => lerp3(v, wide[i], open));
   for (let i = 0; i < 4; i++) {
-    const b = 3.7 - i * 2.45, l = [0.2, 0.7, 0.4, -0.6][i], sp = b * 0.12 * open;
-    F.begin(`finger${n}${i}`, skin);
-    F.tube(way([P(4.0 + l, b, -0.6), P(5.3 + l, b, 1.6), P(4.0 + l, b, 4.2), P(0.4, b, 4.6), P(-1.0, b, 3.4)], [P(4.0, b, -0.4), P(6.4 + l, b + sp * 2, 0.4), P(8.6 + l, b + sp * 4, 1.4), P(10.4 + l, b + sp * 5, 2.8), P(11.4 + l, b + sp * 6, 4.0)]), [1.35, 1.5, 1.45, 1.35, 1.1], t, 8);
+    const b = 3.8 - i * 2.5, l = [0.2, 0.7, 0.4, -0.6][i], sp = b * 0.12 * open;
+    F.begin(`finger${n}${i}`, digit);
+    F.tube(way([P(4.0 + l, b, -0.6), P(5.4 + l, b, 1.6), P(4.1 + l, b, 4.3), P(0.4, b, 4.7), P(-1.0, b, 3.4)], [P(2.4, b, -1.4), P(6.0 + l, b + sp * 2, -1.0), P(9.2 + l, b + sp * 4, 0.0), P(11.8 + l, b + sp * 5, 1.8), P(13.2 + l * 1.4, b + sp * 6, 3.6)]), [1.4, 1.6, 1.55, 1.45, 1.1].map((r) => r * K), h.thumb, 8);
   }
-  F.begin(`thumb${n}`, skin);
-  F.tube(way([P(-3.2, 3.6, 1.8), P(-0.4, 5.4, 3.4), P(2.6, 4.4, 5.4), P(3.6, 1.4, 6.0), P(3.6, 0.2, 5.8)], [P(-3.2, 3.6, 1.8), P(-1.2, 5.8, 2.8), P(1.4, 7.6, 3.6), P(3.8, 8.6, 4.0), P(4.8, 8.8, 4.0)]), [1.9, 2.0, 1.8, 1.6, 1.1], o, 8);
+  F.begin(`thumb${n}`, digit);
+  F.tube(way([P(-3.2, 3.6, 1.8), P(-0.4, 5.4, 3.4), P(2.6, 4.4, 5.4), P(3.6, 1.4, 6.0), P(3.6, 0.2, 5.8)], [P(-3.2, 3.6, 1.8), P(-1.2, 5.8, 2.8), P(1.4, 7.6, 3.6), P(3.8, 8.6, 4.0), P(4.8, 8.8, 4.0)]), [1.9, 2.0, 1.8, 1.6, 1.1].map((r) => r * K), h.out, 8);
 }
 
 // --- HIS LEGS -------------------------------------------------------------------------------------------------------------------------------------------
@@ -208,8 +220,8 @@ function leg(F: Form, s: Skeleton, L: boolean): void {
   const ft = norm(sub(toe, heel)), bent = sub(th, sh), kx = Math.hypot(...bent) > 0.12 ? norm(add(norm(bent), mul(ft, 0.25))) : ft;
   // HIS TROUSERS: wide, heavy, gathered over the knee, hacked off under it
   F.begin(`leg${n}`, slate);
-  const top = at3(hip, s.hips[2], 3.5, s.hips[1], -e * 0.4), hem = 0.44;
-  const pts = smooth([top, lerp3(hip, kn, 0.22), lerp3(hip, kn, 0.62), at3(kn, kx, 0.6), lerp3(kn, an, 0.24), lerp3(kn, an, hem)], 3), R = pts.length - 1;
+  const top = at3(hip, s.hips[2], 3.5, s.hips[1], -e * 0.4), hem = 0.2;
+  const pts = smooth([top, lerp3(hip, kn, 0.22), lerp3(hip, kn, 0.62), at3(kn, kx, 0.6), lerp3(kn, an, hem * 0.55), lerp3(kn, an, hem)], 3), R = pts.length - 1;
   const size: [number, number, number, number][] = [[0, 6.0, 7.0, 6.2], [0.2, 7.8, 8.4, 7.4], [0.4, 8.4, 8.4, 7.8], [0.6, 7.6, 7.4, 7.2], [0.8, 7.0, 7.8, 7.4], [0.94, 6.6, 7.6, 7.2], [1, 6.0, 6.6, 6.4]];
   const at = (k: number): [number, number, number] => { let i = 0; while (i < size.length - 2 && k > size[i + 1][0]) i++; const a = size[i], b = size[i + 1], u = clamp((k - a[0]) / (b[0] - a[0])); return [a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u, a[3] + (b[3] - a[3]) * u]; };
   let x: V3 = sq(kx, norm(sub(pts[1], pts[0])), s.hips[0]);
@@ -220,26 +232,26 @@ function leg(F: Form, s: Skeleton, L: boolean): void {
     // (folds that hang from the knee; the hem torn)
     return Array.from({ length: 18 }, (_, j) => {
       const deg = j * 20, hang = 1 + fold * 0.09 * Math.sin((deg * 3 + 40 * e) * Math.PI / 180), p = rowAt(c, x, y, { t: 0, f: f * hang, b: b * hang, s: w * hang }, deg);
-      return i === R ? at3(p, z, [0, 1.6, 0.4, 2.2, 0.2, 1.0, 2.6, 0.6, 0][j % 9]) : p;
+      return i === R ? at3(p, z, [0, 3.4, 0.6, 1.8, -0.4, 4.2, 1.0, 2.6, 0.2][j % 9]) : p;
     });
   }), { cap: [true, false], back: { ...slate, shade: () => 0.3 } });
   // HIS SHINS: the right bound in linen, the left bare, its calf hard
-  if (L) limb(F, 'shinL', skin, kn, an, kx, [
-    { t: 0.2, f: 4.2, b: 4.6, s: 4.6 }, { t: 0.45, f: 3.9, b: 5.6, s: 4.6 }, { t: 0.66, f: 3.5, b: 4.4, s: 3.9 }, { t: 0.86, f: 3.0, b: 3.2, s: 3.1 }, { t: 1.02, f: 2.9, b: 3.4, s: 3.1 }], 12);
+  if (L) limb(F, 'shinL', breast, kn, an, kx, [
+    { t: 0.04, f: 4.2, b: 4.4, s: 4.6 }, { t: 0.34, f: 4.0, b: 6.0, s: 5.0 }, { t: 0.66, f: 3.5, b: 4.4, s: 3.9 }, { t: 0.86, f: 3.0, b: 3.2, s: 3.1 }, { t: 1.02, f: 2.9, b: 3.4, s: 3.1 }], 12);
   else limb(F, 'shinR', linen, kn, an, kx, [
-    { t: 0.2, f: 4.4, b: 4.8, s: 4.8 }, { t: 0.5, f: 4.5, b: 5.8, s: 5.0 }, { t: 0.501, f: 4.0, b: 5.2, s: 4.5 }, { t: 0.72, f: 4.0, b: 4.8, s: 4.4 }, { t: 0.721, f: 3.5, b: 4.2, s: 3.8 }, { t: 0.95, f: 3.6, b: 3.9, s: 3.8 }, { t: 1.02, f: 3.2, b: 3.6, s: 3.4 }], 12);
+    { t: 0.04, f: 4.2, b: 4.6, s: 4.6 }, { t: 0.36, f: 4.8, b: 6.4, s: 5.4 }, { t: 0.361, f: 4.1, b: 5.6, s: 4.7 }, { t: 0.62, f: 4.4, b: 5.4, s: 4.8 }, { t: 0.621, f: 3.7, b: 4.6, s: 4.1 }, { t: 0.92, f: 3.8, b: 4.1, s: 4.0 }, { t: 1.02, f: 3.2, b: 3.6, s: 3.4 }], 12);
   // HIS FEET: bare, broad, linen round the arch; the toes flat on the floor when the heel is up
   const up0 = sq(sub(an, lerp3(heel, toe, 0.27)), ft, [0, 0, 1]), sd = cross(up0, ft);
   const down = toe[2] < 1.6, tw: V3 = down ? norm([ft[0], ft[1], Math.max(0, ft[2] * 0.2)]) : norm(add(ft, mul(up0, -0.12))), tu: V3 = down ? [0, 0, 1] : up0;
   const ff = (c: V3, w: V3, u: V3, a: number, hi: number): V3[] => { const y = cross(u, w); return Array.from({ length: 12 }, (_, j) => { const r = (j / 12) * Math.PI * 2, co = Math.cos(r), si = Math.sin(r), k = Math.pow(Math.abs(co) ** 2.6 + Math.abs(si) ** 2.6, -1 / 2.6); return at3(c, y, co * k * a, u, Math.max(0, hi * (0.5 + 0.5 * si * k))); }); };
-  F.begin(`foot${n}`, skin);
+  F.begin(`foot${n}`, breast);
   F.loft([ff(at3(heel, ft, -1.0), ft, up0, 1.8, 2.6), ff(at3(heel, ft, 0.4), ft, up0, 2.8, 4.6), ff(at3(heel, ft, 3.4), ft, up0, 3.2, 5.8), ff(at3(heel, ft, 6.6), ft, up0, 3.6, 5.0), ff(toe, norm(add(ft, tw)), norm(add(up0, tu)), 4.6, 3.4), ff(at3(toe, tw, 2.2), tw, tu, 4.5, 2.6)], { cap: [true, true] });
   F.begin(`arch${n}`, linen);
   F.loft([ff(at3(heel, ft, 4.4, up0, -0.2), ft, up0, 3.7, 6.2), ff(at3(heel, ft, 5.0, up0, -0.3), ft, up0, 4.1, 6.2), ff(at3(heel, ft, 9.0, up0, -0.3), ft, up0, 4.8, 4.8), ff(at3(heel, ft, 9.6, up0, -0.2), ft, up0, 4.5, 4.2)], {});
   // (toes: the great one by itself, the others a row that falls back)
   for (let i = 0; i < 4; i++) {
     const l = -e * (3.4 - i * 2.15), far = [4.8, 4.4, 3.8, 3.0][i], w = [1.7, 1.25, 1.2, 1.1][i];
-    F.begin(`toe${n}${i ? 1 : 0}`, skin);
+    F.begin(`toe${n}${i ? 1 : 0}`, breast);
     F.tube([at3(toe, tw, 0.6, sd, l, tu, w * 0.95), at3(toe, tw, far * 0.7, sd, l * 1.04, tu, w), at3(toe, tw, far, sd, l * 1.04, tu, w * 0.8)], [w, w * 1.05, w * 0.6], tu, 7);
   }
 }
@@ -248,52 +260,62 @@ function leg(F: Form, s: Skeleton, L: boolean): void {
 function head(F: Form, s: Skeleton): void {
   const [f, l, u] = s.face, P = (a: number, b: number, c: number): V3 => at3(s.head, f, a, l, b, u, c);
   const R = (h: number, a: number, fr: number, bk: number, w: number, qq = 2.3, L?: Lumps): V3[] => row(P(a, 0, h), f, l, { t: 0, f: fr, b: bk, s: w, q: qq, L }, 20);
-  // skull and jaw: square, heavy
+  // skull and jaw: square, heavy; the brow stands out over the eyes, the cheeks under them
   F.begin('face', skin);
-  F.loft([R(-7.4, 2.6, 2.4, 2.6, 2.6), R(-6.4, 1.8, 3.9, 4.4, 4.2, 2.6), R(-4.0, 0.8, 4.9, 5.2, 5.0, 2.6), R(-1.0, 0.2, 5.4, 5.8, 5.2, 2.5, [[42, 24, 0.5], [-42, 24, 0.5]]), R(0.8, 0, 5.0, 6.0, 5.2, 2.5), R(2.4, 0, 5.8, 6.2, 5.3, 2.5), R(5.0, 0, 5.6, 6.2, 5.2), R(7.0, -0.2, 4.4, 5.0, 4.2), R(8.0, -0.2, 2.2, 2.6, 2.2)], { cap: [true, true] });
-  // his nose, broken flat
-  F.begin('nose', skin);
-  F.loft([[2.2, 5.0, 1.0, 0.7], [0.4, 6.6, 1.0, 1.0], [-1.4, 7.9, 1.5, 1.4], [-2.2, 7.0, 1.7, 0.9]].map(([h, a, w, d]) => [[-1, -1.6], [-0.7, 0], [0, 1], [0.7, 0], [1, -1.6]].map(([b, k]) => P(a + k * d * 0.6, b * w + (h > -1 && h < 1 ? 0.25 : 0), h))), { open: true });
+  F.loft([R(-9.0, 2.6, 2.4, 2.6, 2.8), R(-7.8, 1.8, 4.0, 4.4, 4.6, 2.8), R(-4.8, 0.8, 5.0, 5.2, 5.6, 2.7), R(-1.6, 0.2, 5.9, 5.8, 5.8, 2.5, [[44, 26, 0.8], [-44, 26, 0.8]]), R(0.2, 0, 5.4, 6.0, 5.7, 2.5), R(1.8, 0, 5.4, 6.2, 5.6, 2.5), R(2.6, 0, 6.5, 6.2, 5.7, 2.5), R(5.2, 0, 5.8, 6.2, 5.4), R(6.8, -0.2, 4.4, 5.0, 4.2)], { cap: [true, true] });
+  // his nose, broken flat and to one side
+  F.begin('nose', nosy);
+  F.loft([[2.6, 5.9, 1.2, 0.8, 0], [0.4, 7.4, 1.4, 1.2, 0.5], [-1.9, 9.0, 2.1, 1.6, 0.2], [-3.0, 7.6, 2.2, 0.8, 0.1]].map(([h, a, w, d, o]) => [[-1, -2.4], [-0.75, 0], [0, 1], [0.75, 0], [1, -2.4]].map(([b, k]) => P(a + k * d * 0.6, b * w + o, h))), { open: true });
   // ears, one thickened
-  for (const e of [1, -1]) { F.begin(`ear${e}`, skin); F.ball(P(-0.6, e * 5.6, 0.2), mul(f, 1.7), mul(l, 1.0), mul(u, e > 0 ? 2.5 : 2.2), 5, 8); }
-  // the crop: over the band and down behind to the nape
+  for (const e of [1, -1]) { F.begin(`ear${e}`, skin); F.ball(P(-0.8, e * 6.0, 0.2), mul(f, 1.9), mul(l, 1.1), mul(u, e > 0 ? 2.7 : 2.4), 5, 8); }
+  // the crop: cut short, brushed back in stiff tufts, longer at the nape
   F.begin('hair', hair);
-  F.loft([R(3.6, -0.2, 5.8, 6.8, 5.8), R(5.6, -0.2, 6.0, 6.9, 5.8), R(7.4, -0.3, 5.0, 5.8, 4.8), R(8.6, -0.4, 3.0, 3.6, 2.8), R(9.1, -0.4, 1.0, 1.2, 1.0)], { cap: [false, true] });
-  F.loft([[4.4, 86], [1.4, 96], [-1.8, 108], [-4.4, 124]].map(([h, a], i) => Array.from({ length: 13 }, (_, j) => rowAt(P(-0.1, 0, h), f, l, { t: 0, f: 6, b: [7.0, 7.0, 6.4, 5.2][i], s: [5.9, 5.9, 5.5, 4.8][i], q: 2.4 }, a + ((360 - 2 * a) * j) / 12))), { open: true });
+  F.loft([R(4.6, -0.2, 5.6, 6.4, 5.4), R(6.2, -0.2, 5.6, 6.4, 5.3), R(7.4, -0.4, 4.4, 5.6, 4.2), R(8.0, -0.6, 2.0, 3.0, 2.0)], { cap: [false, true] });
+  F.loft([[4.4, 88], [1.4, 98], [-1.8, 110], [-4.6, 126]].map(([h, a], i) => Array.from({ length: 13 }, (_, j) => rowAt(P(-0.1, 0, h), f, l, { t: 0, f: 6, b: [7.0, 7.0, 6.4, 5.4][i], s: [6.2, 6.2, 5.8, 5.0][i], q: 2.4 }, a + ((360 - 2 * a) * j) / 12))), { open: true });
+  for (const [a, b, c, w, long, rise, part] of [
+    [5.0, 0.4, 6.2, 2.3, 5.4, 3.4, 0], [4.2, 3.0, 5.8, 2.1, 5.0, 2.8, 1], [4.2, -2.6, 5.8, 2.1, 5.0, 2.8, 1], [1.4, 1.6, 7.0, 2.5, 6.0, 2.6, 2], [1.2, -1.8, 7.0, 2.4, 6.0, 2.6, 0], [0.6, 4.4, 5.6, 2.2, 5.6, 1.6, 2], [0.6, -4.4, 5.6, 2.2, 5.6, 1.6, 2],
+    [-2.6, 0.2, 7.0, 2.6, 6.2, 1.2, 1], [-2.8, 3.4, 5.8, 2.2, 5.6, 0.6, 0], [-2.8, -3.4, 5.8, 2.2, 5.6, 0.6, 0]] as const) {
+    F.begin(`tuft${part}`, hair);
+    const a0 = P(a, b, c - 0.6), a1 = P(a - long * 0.45, b * 1.06, c + rise * 0.8), a2 = P(a - long, b * 1.1, c + rise * 0.9);
+    F.tube([a0, a1, a2], [[w * 0.7, w * 1.0], [w * 0.75, w * 0.95], [0.2, 0.25]], u, 6, { hard: false });
+  }
   // THE BAND round his brow, its knot behind
   F.begin('band', red);
-  F.loft([R(3.0, 0, 6.2, 7.0, 6.0, 2.4), R(3.3, 0, 6.9, 7.5, 6.5, 2.4), R(5.7, 0, 6.8, 7.4, 6.4, 2.4), R(6.0, 0, 6.1, 6.9, 5.8, 2.4)], { ringed: true });
+  F.loft([R(3.7, 0, 6.6, 7.0, 6.2, 2.4), R(4.0, 0, 7.2, 7.6, 6.8, 2.4), R(6.2, -0.1, 6.8, 7.4, 6.5, 2.4), R(6.5, -0.1, 5.6, 6.4, 5.4, 2.4)], { ringed: true });
   F.begin('knot', red);
-  F.ball(P(-7.9, 0, 3.9), mul(f, 1.6), mul(l, 2.0), mul(u, 1.9), 5, 8);
-  // brows: heavy, low over the nose
-  for (const e of [1, -1]) {
-    F.begin(`brow${e}`, hair);
-    F.tube([P(6.3, e * 0.7, 1.8), P(6.4, e * 2.4, 2.5), P(5.0, e * 4.6, 2.5)], [0.9, 1.15, 0.6], u, 6);
-  }
+  F.ball(P(-8.0, 0, 4.6), mul(f, 1.6), mul(l, 2.2), mul(u, 2.0), 5, 8);
   // the moustache, hanging past the corners of his mouth; the beard along his jaw
   for (const e of [1, -1]) {
-    F.begin(`tache${e}`, hair);
-    F.tube([P(7.0, e * 0.2, -2.6), P(6.8, e * 1.9, -3.1), P(5.8, e * 3.7, -4.3), P(4.8, e * 4.4, -6.4)], [[1.2, 1.2], [1.5, 1.5], [1.4, 1.4], [0.6, 0.6]], u, 7);
+    F.begin(`tache${e}`, white);
+    F.tube([P(7.7, e * 0.1, -3.7), P(7.6, e * 2.1, -4.1), P(6.4, e * 4.2, -5.4), P(5.4, e * 4.9, -7.8)], [[1.3, 1.3], [1.7, 1.6], [1.6, 1.5], [0.7, 0.7]], u, 7);
   }
-  F.begin('beard', hair, -0.6);
-  F.loft([[-3.2, 5.7, 5.5, 0.4], [-5.0, 5.4, 5.3, 0.8], [-6.8, 5.0, 4.6, 1.4], [-8.4, 3.6, 3.2, 2.2], [-9.2, 1.4, 1.4, 2.8]].map(([h, fr, w, a]) => Array.from({ length: 11 }, (_, j) => rowAt(P(a, 0, h), f, l, { t: 0, f: fr, b: 5, s: w, q: 2.4 }, -88 + (176 * j) / 10))), { open: true });
+  F.begin('beard', white, -1.0);
+  F.loft([[-3.6, 5.6, 6.1, 0.4], [-5.8, 5.6, 6.0, 0.8], [-7.8, 5.2, 5.3, 1.4], [-9.6, 3.8, 3.7, 2.2], [-10.6, 1.4, 1.4, 2.8]].map(([h, fr, w, a]) => Array.from({ length: 11 }, (_, j) => rowAt(P(a, 0, h), f, l, { t: 0, f: fr, b: 5, s: w, q: 2.5 }, -84 + (168 * j) / 10))), { open: true });
+  // brows: heavy, low over the nose
+  for (const e of [1, -1]) {
+    F.begin(`brow${e}`, white);
+    F.tube([P(6.5, e * 1.0, 2.0), P(6.5, e * 3.0, 3.0), P(5.2, e * 5.2, 3.2)], [0.8, 1.05, 0.6], u, 6);
+  }
   // HIS EYES: the right dark and awake; the left milk white and blind, the scar from the brow down through it to the cheek
-  const eye = (e: number, a: number, h: number): V3 => P(5.6 - Math.abs(e) * 0.16, e, h + a);
-  F.line('face', [eye(-1.7, 0, 0.9), eye(-3.6, 0, 1.0)], { tone: 0 }, 3);
-  F.dot('face', eye(-3.4, 0, 0.9), { rgb: [255, 250, 236] }, 3);
-  F.line('face', [eye(1.7, 0, 0.9), eye(3.7, 0, 1.0)], { rgb: [226, 236, 240] }, 3);
-  F.line('face', [eye(2.9, 0, 2.2), eye(3.1, 0, -0.4), eye(3.6, 0, -2.8)], { rgb: [255, 214, 196] }, 3);
+  const eye = (b: number, h: number): V3 => P(5.9 - Math.abs(b) * 0.16, b, h);
+  F.line('face', [eye(-1.8, 1.1), eye(-4.6, 1.2)], { rgb: [38, 18, 46] }, 3);
+  F.dot('face', eye(-3.9, 1.1), { rgb: [255, 250, 236] }, 3);
+  F.line('face', [eye(1.8, 1.9), eye(4.8, 2.0)], { tone: 1 }, 3);
+  F.line('face', [eye(1.8, 1.0), eye(4.6, 1.1)], { rgb: [218, 232, 238] }, 3);
+  const cut = (a: V3, b: V3): void => { F.line('face', [a, b], { rgb: [255, 196, 172] }, 3); F.line('brow1', [a, b], { rgb: [214, 128, 108] }, 3); };
+  cut(P(7.0, 2.7, 4.0), P(6.2, 3.0, 2.0)); cut(eye(3.3, 0.0), P(6.0, 4.4, -3.6));
   void pit; void ring; void mean;
 }
 
 // --- THE BAND'S ENDS -----------------------------------------------------------------------------------------------------------------------------------------
+const ENDRED: Stuff = { ...red, whole: 4, airy: true };
 function bandEnd(F: Form, e: End, eye: V3, _hips: V3): void {
   const i = ENDS.indexOf(e.of as (typeof ENDS)[number]);
-  F.begin(`end${i}`, { ...red, whole: 4 });
+  F.begin(`end${i}`, ENDRED);
   for (const p of e.pieces(eye)) F.flat(p.q[1] === p.q[2] ? [p.q[0], p.q[1], p.q[3]] : p.q);
 }
 /** The band's ends after so many seconds in a light wind (lengths a second; the way it goes): for a still. */
-export function blown(s: Skeleton, secs: number, wind: V3 = [-150, 14, 34]): End[] {
+export function blown(s: Skeleton, secs: number, wind: V3 = [-150, 14, 16]): End[] {
   const k = knotOf(s), back = mul(s.face[0], -1), dt = 1 / 120, tr = { a: s.pelvis, b: s.neck, r: 13 };
   return ENDS.map((of, i) => {
     const e = new End(of, k, back);
