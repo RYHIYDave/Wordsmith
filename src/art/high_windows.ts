@@ -22,7 +22,7 @@ export type Look = {
   /** The glass as it is seen: sets S (a glow), gives its stuff. */
   glass: (u: number, b: number, q: Pane) => number;
 };
-export type Gable = { face: 'x' | 'y'; p: number; u0: number; u1: number; /** how high the wall under it is */ from: number; /** how high the gable stands */ top: (u: number) => number; panes: Pane[]; look: Look; /** the light's way in this room is the mirrored one (Skin.turned) */ turned?: boolean; /** or its own (Skin.aim) */ way?: [number, number];
+export type Gable = { face: 'x' | 'y'; p: number; u0: number; u1: number; /** how high the wall under it is */ from: number; /** how high the gable stands */ top: (u: number) => number; panes: Pane[]; look: Look; /** the light's way in this room is the mirrored one (Skin.turned) */ turned?: boolean;
   /** how thick; a coping along its head (a stuff, how high) */ thick?: number; coping?: [number, number]; /** no air lit in its light */ clear?: boolean };
 /** Every gable of the place, for godot: [face (0 x, 1 y), the wall's line, from, to, its mark (0: it hides nobody)]. */
 export let gables: number[][] = [];
@@ -52,7 +52,7 @@ export function gable(G: Gable): void {
   // THE GABLE, over the wall's own head (what of a window lies lower is carved out of the wall)
   along(G.u0, G.u1, -th, from - 0.02, 0, head, { m: look.wall, v: look.v, f: T((u, w, z) => mx(w, -w - th, from - 0.02 - z, z - G.top(u), -holes(u, z))) });
   if (G.coping) { const [m, h] = G.coping; along(G.u0 - 0.08, G.u1 + 0.08, -th - 0.1, from, 0.12, head + h, { m, f: T((u, w, z) => mx(ab(w + th / 2 - 0.01) - th / 2 - 0.09, z - G.top(u) - h, G.top(u) - z) * 0.8) }, 0.01); }
-  const [WX, WY] = G.way ?? (G.turned ? [A.AY, A.AX] : [A.AX, A.AY]), Dn = X ? WX : WY, Da = X ? WY : WX, one = Math.hypot(WX, WY, 1);
+  const WX = G.turned ? A.AY : A.AX, WY = G.turned ? A.AX : A.AY, Dn = X ? WX : WY, Da = X ? WY : WX, one = Math.hypot(WX, WY, 1);
   for (const q of G.panes) {
     const r = q.w / 2, z1 = q.z + q.h, b = look.broad;
     if (q.z < from) A.carve(T((u, w, z) => mx(look.inn(u - q.c, z - q.z, q), -w - 1.05)), box(q.c - r, -1.05, q.z, q.c + r, 0.2, mn(z1, from + 0.2)));
