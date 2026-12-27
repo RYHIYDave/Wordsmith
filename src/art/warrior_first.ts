@@ -28,20 +28,20 @@ export const WF_SWORD = { guard: 4.6, blade: 53, grip: 13.5, wide: 4.3 } as cons
 export const WF_CANVAS = { w: 360, h: 300, ax: 180, ay: 210 };
 
 // --- WHAT HE IS MADE OF: five tones each, a good step apart, darkest first -----------------------------------------------------------------------
-const STEEL = tones('#191644', '#3a4980', '#7796b4', '#cfe0e8', '#fffcf0');
-const BLADE = tones('#1b1a4a', '#40568c', '#86a8c2', '#dcebee', '#fffef6');
+const STEEL = tones('#231f58', '#3a4980', '#7796b4', '#cfe0e8', '#fffcf0');
+const BLADE = tones('#24235c', '#40568c', '#86a8c2', '#dcebee', '#fffef6');
 const MAIL = tones('#100d2e', '#20204c', '#3a4274', '#6a789c', '#a4b0c8');
-const RED = tones('#3c0a2e', '#80122e', '#cc1f28', '#f7432c', '#ff8a4c');
+const RED = tones('#4a0e36', '#80122e', '#cc1f28', '#f7432c', '#ff8a4c');
 const LINING = tones('#1e0628', '#3c0c34', '#66143a', '#92203e', '#be3a48');
-const WINE = tones('#26062c', '#5a0f3a', '#9c1c40', '#d2344c', '#f47468');
-const PLUM = tones('#150728', '#2e1440', '#50265c', '#78427a', '#a874a0');
-const IRON = tones('#141238', '#2c3464', '#5a7090', '#a2b8c2', '#ecf2ec');
+const WINE = tones('#380c3a', '#5a0f3a', '#9c1c40', '#d2344c', '#f47468');
+const PLUM = tones('#221038', '#2e1440', '#50265c', '#78427a', '#a874a0');
+const IRON = tones('#211e50', '#2c3464', '#5a7090', '#a2b8c2', '#ecf2ec');
 const CYAN = tones('#0b4a68', '#1295b2', '#22d0e0', '#7af0f0', '#d8fffa', '#ffffff');
 const DARK = tones('#0c0a22', '#0c0a22', '#120f2e', '#18143a', '#201c46', '#2a2652', '#343060');
 
 /** STEEL: lit planes nearly white, a narrow middle, a deep dark that still has its form; at the edge away from the light a breath of the floor thrown back. */
 const steelShade = (d: Look): number => {
-  const lit = 0.95 + 2.75 * d.nl + 0.35 * step(0.86, 0.96, d.nl), dark = 1.02 + 0.92 * (0.62 * d.nz + 0.6 * d.ny) - 0.9 * clamp(d.nx - 0.3) + (d.nx > 0.2 ? 0.5 * step(0.45, 0.85, 1 - d.nz) : 0);
+  const lit = 0.5 + 3.2 * d.nl + 0.35 * step(0.86, 0.96, d.nl), dark = 0.62 + 0.92 * (0.62 * d.nz + 0.6 * d.ny) - 0.9 * clamp(d.nx - 0.3) + (d.nx > 0.2 ? 0.7 * step(0.5, 0.85, 1 - d.nz) : 0);
   return dark + (lit - dark) * step(0.3, 0.7, d.sun) - 0.7 * d.occ;
 };
 const clothShade = (d: Look): number => {
@@ -87,11 +87,11 @@ export function beltOf(s: Skeleton): Belt {
 }
 const onBelt = (w: Belt, deg: number, more = 0, up = 0): V3 => at3(at3(w.c, w.f, Math.cos(deg * D) * (w.a + more), w.l, Math.sin(deg * D) * (w.b + more)), w.u, up);
 /** What his coat is given at a moment. */
-export function clothNow(s: Skeleton, wind: V3, floor = 0.7): Now[] {
+export function clothNow(s: Skeleton, wind: V3, floor = 0.7, knee = 4.0): Now[] {
   const w = beltOf(s), rods: Rod[] = [
-    // (the point of a knee's plate stands four lengths out from the bone)
-    { a: s.hipL, b: s.kneeL, ra: B.legR[0] + 1.9, rb: B.legR[1] + 4.0 }, { a: s.hipR, b: s.kneeR, ra: B.legR[0] + 1.9, rb: B.legR[1] + 4.0 },
-    { a: s.kneeL, b: s.ankleL, ra: B.legR[1] + 4.0, rb: B.legR[2] + 1.6 }, { a: s.kneeR, b: s.ankleR, ra: B.legR[1] + 4.0, rb: B.legR[2] + 1.6 },
+    // (`knee`: the point of its plate stands four lengths out from the bone; as he runs less is asked, or his knees would part the coat and it would never hang before him)
+    { a: s.hipL, b: s.kneeL, ra: B.legR[0] + 1.9, rb: B.legR[1] + knee }, { a: s.hipR, b: s.kneeR, ra: B.legR[0] + 1.9, rb: B.legR[1] + knee },
+    { a: s.kneeL, b: s.ankleL, ra: B.legR[1] + knee, rb: B.legR[2] + 1.6 }, { a: s.kneeR, b: s.ankleR, ra: B.legR[1] + knee, rb: B.legR[2] + 1.6 },
     { a: add(s.hipL, mul(s.hips[2], 1.5)), b: add(s.hipR, mul(s.hips[2], 1.5)), ra: B.pelvisDeep + 1.6, rb: B.pelvisDeep + 1.6 },
     // (and what lies between his thighs: a flap before him does not slip through to his back)
     ...[0.4, 0.7, 1].map((k): Rod => ({ a: lerp3(s.hipL, s.kneeL, k), b: lerp3(s.hipR, s.kneeR, k), ra: 5.4 - 1.4 * k, rb: 5.4 - 1.4 * k })),
@@ -276,7 +276,7 @@ export function paintFirst(s: Skeleton, side: WuSide, around: FirstAround = {}, 
 }
 
 /** His scarf as it blows while he stands so, after `secs` of it. */
-export function blownEnds(s: Skeleton, secs: number, wind: V3 = [-60, 8, 7]): End[] {
+export function blownEnds(s: Skeleton, secs: number, wind: V3 = [-84, 14, 16]): End[] {
   const [cf, cl, cu] = s.upper, knot = at3(s.neck, cf, -6.6, cl, 3.4, cu, 0.4), trunk = { a: s.pelvis, b: s.neck, r: 8.5 };
   const ends = ENDS.map((e) => new End(e, knot, norm([-1, 0.2, 0])));
   for (let i = 0; i < secs * 120; i++) ends.forEach((e, n) => e.step(add(knot, mul(cu, n ? -0.8 : 0.6)), wind, trunk, 1 / 120));
@@ -340,7 +340,7 @@ function pauldron(f: Form, h: ShoulderAt): void {
     const seen = T.filter((t) => { const deg = b + 11 * point(t), n0 = norm(at3([0, 0, 0], at3([0, 0, 0], up, Math.cos(deg * D), out, Math.sin(deg * D)), 1, x, t * 1.1)); return dot(n0, h.eye) > 0.34; });
     if (seen.length < 3) continue;
     f.line(`lame${n}${S}`, seen.map((t) => on(b + 0.6 + 11 * point(t), t, r0 + lip)), { add: 1 }, 1.6);
-    f.line(`lame${n + 1}${S}`, seen.map((t) => on(b + 6.5 + 11 * point(t), t, r1)), { add: -2 }, 1.8);
+    f.line(`lame${n + 1}${S}`, seen.map((t) => on(b + 6.5 + 11 * point(t), t, r1)), { add: -2, least: 1 }, 1.8);
   }
   if (h.left) for (const [n, deg, t, r] of [[3, 50, -0.34, 0.98], [2, 14, 0.42, 1.04]] as const) {
     f.line(`lame${n}${S}`, [on(deg - 5, t - 0.1, r), on(deg - 7, t + 0.02, r), on(deg - 4, t + 0.14, r)], { add: -1 }, 2.4);

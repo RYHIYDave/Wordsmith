@@ -31,6 +31,147 @@ func run(main, hero, dir_: String) -> void:
 	if M._arg("look") != "":
 		await _look(M._arg("look"))
 		return
+	await _same()
+	await _answers()
+	_lists()
+	print("HEROESFIRST done, %d wrong" % wrong)
+
+
+func _say(ok: bool, what: String) -> void:
+	if not ok:
+		wrong += 1
+	print("HEROESFIRST %s: %s" % ["OK" if ok else "WRONG", what])
+
+
+## THE HAND FEELS NO DIFFERENCE: six blows with the button held, no foe near, off and on: when each begins and lands, how far he goes, when he is free again; and so many
+## steps of a run.
+func _same() -> void:
+	await crowd([], [])
+	var got := {}
+	for on in [false, true]:
+		wear(on)
+		h.world = spot
+		h._place()
+		h._turn(Vector2(1, 0))
+		h._combo_next = false
+		h._last_swing = -10.0
+		h._act = ""
+		for k in 30:
+			_empty()
+			await M.get_tree().process_frame
+		var begins := []
+		var lands := []
+		var was := false
+		var t0 := -1.0
+		var free := -1
+		var reaches := []
+		for k in 130:
+			_empty()
+			h.auto_attack = k < 84
+			await M.get_tree().process_frame
+			if h._act == "strike" and (h._act_t < t0 or t0 < 0.0):
+				begins.append(k)
+			t0 = h._act_t if h._act == "strike" else -1.0
+			if h._landed and not was:
+				lands.append(k)
+				reaches.append(snappedf(First.reach(h, h.STRIKE["reach"]), 0.01))
+			was = h._landed
+			if free < 0 and k > 86 and h._act == "":
+				free = k
+		var gone := roundi(h.world.distance_to(spot) * 100.0)
+		h.world = spot
+		h._place()
+		for k in 40:
+			_empty()
+			walk(Iso.to_screen(1.0, 0.0).normalized())
+			await M.get_tree().process_frame
+		walk(Vector2.ZERO)
+		got[on] = [begins, lands, free, gone, roundi(h.world.distance_to(spot) * 100.0)]
+		print("  ", "new" if on else "now", ": begins ", begins, " lands ", lands, " free ", free, " gone ", gone, " run ", got[on][4], " reach ", reaches)
+	_say(got[false] == got[true], "every blow begins and lands at the same picture, he is free as soon, goes as far, runs as fast")
+
+
+func _empty() -> void:
+	for o in M._monsters.list.duplicate():
+		if is_instance_valid(o):
+			M._monsters.list.erase(o)
+			o.queue_free()
+
+
+## WHAT THE WORLD SAYS TO A BLOW, and that nothing shakes for a plain one: what is told of each of the three on a small one that lives, the last on one that dies.
+func _answers() -> void:
+	for on in [false, true]:
+		wear(on)
+		_empty()
+		h.world = spot
+		h._place()
+		h._combo_next = false
+		h._last_swing = -10.0
+		h._act = ""
+		h._turn(Vector2(1, 0))
+		var m = M._monsters.call_up("skeleton", spot + Vector2(1.9 if not on else 2.6, 0.0), 700, Vector2(-1, 0))
+		m._cd = 1e9
+		m.speed = 0.0
+		m.max_life = 1000.0
+		m.life = 1000.0
+		await M._wait(0.6)
+		var most := 0.0
+		var said := []
+		var rock := 0.0
+		var stood: Vector2 = m.world
+		var was := false
+		var push := 0.0
+		for k in 130:
+			h.auto_attack = k < 72
+			h._turn((m.world - h.world).normalized())
+			await M.get_tree().process_frame
+			most = maxf(most, h._kick)
+			rock = maxf(rock, m.rock.length())
+			if h.first != null:
+				push = maxf(push, h.first.push().length())
+			if h._landed and not was and on:
+				said.append([h._list, h.first.answers.told.duplicate() if h.first.answers != null else {}])
+			was = h._landed
+		if on:
+			_say(most <= 0.3, "nothing shakes for a plain blow (the most it shook: %.1f; pushed one way by the last: %.1f dots)" % [most, push])
+			_say(rock >= 8.0 and m.world.distance_to(stood) < 0.01, "whom it meets is shoved %.0f dots and stands where he stood by the rules" % rock)
+			_say(said.size() >= 3 and not said[0][1].is_empty() and said[0][1]["hold"] >= 0.06 and not said[0][1]["push"] and said[2][1]["push"], "each blow holds the picture two pictures; the last alone pushes it: %s" % str(said))
+		else:
+			print("  now: the most it shook ", snappedf(most, 0.1))
+	# (and one that dies of it is thrown along it)
+	_empty()
+	await M._wait(1.2)
+	var o = M._monsters.call_up("skeleton", h.world + h.face * 2.4, 701, -h.face)
+	o._cd = 1e9
+	o.speed = 0.0
+	o.max_life = 1.0
+	o.life = 1.0
+	await M._wait(0.5)
+	var from: Vector2 = o.world
+	h._turn((o.world - h.world).normalized())
+	for k in 60:
+		h.auto_attack = k < 3
+		await M.get_tree().process_frame
+	_say(is_instance_valid(o) and o.dead and o.world.distance_to(from) > 0.8, "a small one that dies of it is thrown %.1f tiles" % (o.world.distance_to(from) if is_instance_valid(o) else -1.0))
+
+
+## Every list the game asks him for is there from every side, drawn large or as he is today.
+func _lists() -> void:
+	wear(false)
+	var a = h.art
+	var now := {}
+	for side in 8:
+		for l in a._lists[side].size():
+			now[[side, l]] = a.count(side, l)
+	wear(true)
+	var short := []
+	var large := 0
+	for q in now:
+		var n: int = h.art.count(q[0], q[1])
+		large += 1 if h.art._own(q[0], q[1]) else 0
+		if n == 0 and now[q] > 0 or n > 0 and h.art.frame(q[0], q[1], n - 1).is_empty():
+			short.append(q)
+	_say(short.is_empty(), "every list of his is there from every side (%d of them, %d drawn large)%s" % [now.size(), large, "" if short.is_empty() else ": short " + str(short)])
 
 
 func wear(on: bool) -> void:

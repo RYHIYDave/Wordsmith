@@ -7,10 +7,10 @@ import type { V3 } from './skeleton';
 
 export interface EndOf { long: number; n: number; /** how broad at its root, at its broadest, at its foot */ w: readonly [number, number, number]; beat: number; seed: number; /** how much its weight counts */ heavy: number; tear: readonly number[]; /** how far aside of the wind it lies */ aside: number }
 export const ENDS: readonly EndOf[] = [
-  { long: 74, n: 14, w: [4.4, 7.4, 7.0], beat: 1.45, seed: 0.0, heavy: 1.0, tear: [3, 12, 2, 7], aside: 0.16 },
-  { long: 60, n: 12, w: [4.0, 6.6, 6.0], beat: 1.8, seed: 2.4, heavy: 1.9, tear: [9, 1.5, 4], aside: -0.3 },
+  { long: 74, n: 14, w: [4.4, 7.4, 7.0], beat: 1.45, seed: 0.0, heavy: 0.8, tear: [3, 12, 2, 7], aside: 0.16 },
+  { long: 60, n: 12, w: [4.0, 6.6, 6.0], beat: 1.8, seed: 2.4, heavy: 1.5, tear: [9, 1.5, 4], aside: -0.3 },
 ];
-export const AIR = { drag: 5.2, weight: 165, breeze: 60, wave: 0.72 } as const;
+export const AIR = { drag: 5.2, weight: 165, breeze: 84, wave: 0.72 } as const;
 
 type P3 = [number, number, number];
 export class End {

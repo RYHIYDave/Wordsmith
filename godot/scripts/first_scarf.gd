@@ -9,15 +9,15 @@ const UNIT := 39.1918
 const SUB := 1.0 / 120.0
 ## (its broad band: how long, of how many points, how broad at its root, at its broadest and at its foot, its beat, how heavy, how its foot is torn, how far aside of the wind it lies)
 const ENDS := [
-	{"long": 74.0, "n": 14, "w": [4.4, 7.4, 7.0], "beat": 1.45, "seed": 0.0, "heavy": 1.0, "tear": [3.0, 12.0, 2.0, 7.0], "off": 0.6, "shift": 0.0, "aside": 0.16},
-	{"long": 60.0, "n": 12, "w": [4.0, 6.6, 6.0], "beat": 1.8, "seed": 2.4, "heavy": 1.9, "tear": [9.0, 1.5, 4.0], "off": -0.8, "shift": -0.5, "aside": -0.3},
+	{"long": 74.0, "n": 14, "w": [4.4, 7.4, 7.0], "beat": 1.45, "seed": 0.0, "heavy": 0.8, "tear": [3.0, 12.0, 2.0, 7.0], "off": 0.6, "shift": 0.0, "aside": 0.16},
+	{"long": 60.0, "n": 12, "w": [4.0, 6.6, 6.0], "beat": 1.8, "seed": 2.4, "heavy": 1.5, "tear": [9.0, 1.5, 4.0], "off": -0.8, "shift": -0.5, "aside": -0.3},
 ]
 const DRAG := 5.2
 const WEIGHT := 165.0
 const WAVE := 0.72
 ## (the breeze he stands in, lengths a second: against his face; less of it while he goes, whose own wind is stronger)
-const BREEZE := Vector3(-60.0, 8.0, 7.0)
-const TONES := [Color("#26062c"), Color("#5a0f3a"), Color("#9c1c40"), Color("#d2344c"), Color("#f47468")]
+const BREEZE := Vector3(-84.0, 14.0, 16.0)
+const TONES := [Color("#380c3a"), Color("#5a0f3a"), Color("#9c1c40"), Color("#d2344c"), Color("#f47468")]
 const RIM := Color(0.1333, 0.8157, 0.8784, 0.4314)
 ## (the eye and the light as the painter has them: src/art/first_paint.ts camera, SUN)
 const RIGHT := Vector3(0.70711, 0.70711, 0.0)

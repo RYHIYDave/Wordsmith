@@ -47,7 +47,7 @@ export interface Stuff {
 /** A line that burns and lights what faces it: `r` how far, `k` how strongly. */
 export interface Lamp { a: V3; b: V3; r: number; k: number; hue?: readonly RGB[] }
 export interface Lay { open?: boolean; cap?: readonly [boolean, boolean]; /** each piece one plane, no turning of the light over it */ hard?: boolean; /** only round it does the light turn: from ring to ring there is an edge */ ringed?: boolean; tag?: number; back?: Stuff; u?: readonly [number, number] }
-type How = { tone?: number; add?: number; rgb?: RGB; wide?: number };
+type How = { tone?: number; add?: number; /** it makes nothing darker than this tone */ least?: number; rgb?: RGB; wide?: number };
 interface Mark { part: number; pts: readonly V3[]; how: How; loose: number }
 
 const V0: V3 = [0, 0, 0];
@@ -384,7 +384,7 @@ export function paint(f: Form, cam: Cam, o: PaintOpts = {}): Painted {
       if (xx < 0 || yy < 0 || xx >= w || yy >= h || part[k] !== m.part || Math.abs(z1[k] - z) > m.loose) return;
       if (m.how.rgb) { col.set(k, m.how.rgb); return; }
       const top = f.stuffs[stuff[k]].tones.length - 1;
-      tone[k] = clamp(m.how.tone ?? tone[k] + (m.how.add ?? 0), 0, top);
+      tone[k] = clamp(m.how.tone ?? Math.max(tone[k] + (m.how.add ?? 0), Math.min(tone[k], m.how.least ?? 0)), 0, top);
     };
     const pts = m.pts.map(at);
     if (pts.length === 1) { const g = m.how.wide ?? 1; for (let j = 0; j < g; j++) for (let i = 0; i < g; i++) put(pts[0][0] + i - (g - 1) / 2, pts[0][1] + j - (g - 1) / 2, pts[0][2]); }

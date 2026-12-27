@@ -164,7 +164,8 @@ func _draw_eyes() -> void:
 	var secs := maxf(0.001, _was[_was.size() - 1].z - _was[0].z)
 	if far / secs < 150.0 or far < 7.0:
 		return
-	var most := minf(far, 15.0)
+	# (no longer than his helm is high: a light that smears, not a horn)
+	var most := minf(far, 9.0)
 	var gone := 0.0
 	for i in range(1, pts.size()):
 		var a := pts[i - 1]

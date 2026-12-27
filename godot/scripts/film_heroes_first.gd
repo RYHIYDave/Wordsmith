@@ -6,11 +6,12 @@ extends RefCounted
 
 const First := preload("res://scripts/heroes_first.gd")
 const Iso := preload("res://scripts/iso.gd")
-const SPOT := Vector2(80.3, 132.2)
+const SPOT := Vector2(80.9, 131.6)
 ## Where he comes from, and who waits: [kind, where from the spot, life].
 ## (he runs across the picture into the first of them; the great one and the rest come up behind him from the other side)
-const FROM := Vector2(-2.6, 2.6)
-const CROWD := [["skeleton", Vector2(0.9, -0.5)], ["skeleton", Vector2(0.9, -2.0)], ["skeleton", Vector2(2.2, -1.2)], ["skeleton", Vector2(2.4, -2.9)],
+const FROM := Vector2(-1.9, 1.9)
+## Three whole chains of three: four small ones, two more, and the great one, who takes three blows: the last of the chain fells him.
+const CROWD := [["skeleton", Vector2(0.4, -0.6)], ["skeleton", Vector2(0.8, -1.9)], ["skeleton", Vector2(2.0, -1.2)], ["skeleton", Vector2(2.2, -2.8)],
 	["skeleton", Vector2(-4.6, 6.2)], ["skeleton", Vector2(-6.2, 4.6)], ["golem", Vector2(-6.0, 6.2)]]
 const LIFE := {"skeleton": 10.0, "golem": 40.0}
 var M
@@ -51,15 +52,21 @@ func run(main, hero, dir_: String) -> void:
 		h._turn(Vector2(1, -1).normalized())
 		h._combo_next = false
 		h._last_swing = -10.0
-		await M._wait(0.9)
+		# (till his scarf hangs as he stands)
+		await M._wait(2.4)
 		_lay()
 		await M._wait(0.12)
 		var a := Engine.get_process_frames()
-		await _hand(7.8)
+		await _hand(8.3)
+		_stop()
+		# (the last blow plays out)
+		for k in 45 if on else 14:
+			if h._act == "" and not h._landing:
+				break
+			await M.get_tree().process_frame
 		if on:
-			_stop()
 			h._turn(Vector2(1, 0))
-			await M._wait(2.3)
+			await M._wait(2.1)
 		print("KEEP %d %d %s" % [a, Engine.get_process_frames(), "NEW" if on else "NOW"])
 		_stop()
 	print("FILM done")
@@ -113,6 +120,7 @@ func _one(kind: String, at: Vector2, life: float):
 ## (the thumb: to whoever is nearest, and strikes as soon as the blade would reach him: the same for both of them)
 func _hand(secs: float) -> void:
 	var t := 0.0
+	# (no blow is begun that would not be over in time)
 	while t < secs:
 		await M.get_tree().process_frame
 		t += M.get_process_delta_time()
@@ -127,7 +135,7 @@ func _hand(secs: float) -> void:
 					near = o
 		if near == null:
 			_walk(Vector2.ZERO)
-			continue
+			return
 		var to: Vector2 = near.world - h.world
 		if to.length() > First.near(h, h.STRIKE["reach"]) * 0.9 + float(near.r):
 			if h._act == "":
@@ -157,6 +165,7 @@ func _snap(name_: String) -> void:
 
 ## The same three moments of each, at the same places: he stands; he runs; the last of his three blows goes through a crowd.
 func _stills() -> void:
+	load("res://scripts/monster.gd").RED_BARS = false
 	for on in [false, true]:
 		var who := "new" if on else "now"
 		_clear()
@@ -166,7 +175,10 @@ func _stills() -> void:
 		h._place()
 		h._turn(Vector2(1, 0))
 		await M._wait(2.0)
-		await _snap(who + "_stand")
+		for k in 14:
+			await _snap("%s_stand%02d" % [who, k])
+			for q in 9:
+				await M.get_tree().process_frame
 		# --- in full run, the same way
 		h.world = SPOT - Vector2(4.0, 0.0)
 		h._place()
@@ -189,11 +201,12 @@ func _stills() -> void:
 			h._last_swing = -10.0
 			h._act = ""
 			await M._wait(1.0)
-			for q in [[2.9, 0.0], [3.3, 1.1], [3.2, -1.2], [2.6, 2.2], [2.4, -2.3], [4.3, 0.4]]:
-				var m = _one("skeleton", SPOT + ahead * (q[0] + 0.66) + left_ * q[1], 400.0)
+			# (three steps on he stands a tile nearer: the first of them is then in reach of either blade)
+			for q in [[1.65, -0.75], [3.1, 0.7], [2.6, -1.9], [-0.2, 3.1], [1.0, -2.6], [3.6, -0.5]]:
+				var m = _one("skeleton", SPOT + ahead * (q[0] + 1.0) + left_ * q[1], 400.0)
 				m.speed = 0.0
 				m._cd = 1e9
-			var g = _one("golem", SPOT + ahead * 5.6 - left_ * 1.6, 4000.0)
+			var g = _one("golem", SPOT + ahead * 5.7 + left_ * 0.2, 4000.0)
 			g.speed = 0.0
 			g._cd = 1e9
 			var shot := 0
