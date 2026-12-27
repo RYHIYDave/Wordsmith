@@ -1261,8 +1261,11 @@ func _still_comes(m, dt: float, hero) -> void:
 		return
 	if not hero.alive or m.dead or in_act < 2.0 or _clock - _came < QUIET:
 		return
-	var h := hand_at()
-	var from := Vector2(h.x, h.y)
+	# (on his two hands, or on his way through the floor, there is no great hand of his to run from: from where he is)
+	var from: Vector2 = m.world
+	if OneArm.move(gait).has("hand"):
+		var h := hand_at()
+		from = Vector2(h.x, h.y)
 	if from.distance_to(hero.world) > 6.5 or not m.mgr.sees(from, hero.world):
 		var best := 6.5
 		from = Vector2.INF

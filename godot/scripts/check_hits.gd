@@ -91,6 +91,10 @@ func _hands(hand: String, to: Vector2, dl: float, reach: float, t: float) -> voi
 		if b == "hold" and M._arg("letgo") != "" and fmod(t, 4.0) > 3.8:
 			h.auto_whirl = false
 		return
+	# (a thumb does not rest for longer than that, of whoever gets out of the way at all: a step to the side)
+	if SLIPS.has(hand) and _step_t <= 0.0 and h.stood_for() > 3.0:
+		_step_t = 0.3
+		_step = to.orthogonal().normalized() * (1.0 if randf() < 0.5 else -1.0)
 	if _step_t > 0.0:
 		_step_t -= 1.0 / 30.0
 		h.auto_dir = Iso.to_screen(_step.x, _step.y).normalized()

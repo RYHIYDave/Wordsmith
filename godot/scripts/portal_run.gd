@@ -583,26 +583,26 @@ static func strength(main, f: int, n: int) -> Dictionary:
 ##     and it is over: who fights as one fights, and moves, never meets it.
 ##   WHAT A BLOW LEAVES (poison, fire) is part of what it takes of him: LEFT of what it was.
 ##   A leader's and a guardian's blow: RANK. LEVEL 1 is as it was, a fifth harder (FIRST). PAST 20 the measure grows on as RUN has it (main.gd endless_tough).
-const WHOLE := {1: 90, 2: 225, 3: 320, 4: 375, 5: 440, 6: 540, 8: 700, 10: 860, 15: 1300, 20: 1800}
-const CUT := {1: 0.0, 2: 0.18, 3: 0.21, 4: 0.23, 5: 0.25, 6: 0.27, 10: 0.3, 20: 0.3}
+const WHOLE := {1: 90, 2: 225, 3: 320, 4: 375, 5: 430, 6: 500, 7: 610, 8: 690, 9: 750, 10: 830, 11: 870, 12: 920, 15: 1150, 20: 1550}
+const CUT := {1: 0.0, 2: 0.18, 3: 0.21, 4: 0.23, 5: 0.25, 6: 0.28, 8: 0.29, 10: 0.34, 20: 0.36}
 const SHARE := {"small": [0.03, 0.04], "middle": [0.07, 0.09], "large": [0.13, 0.16], "circle": [0.13, 0.16], "plain": [0.13, 0.16], "great": [0.28, 0.38], "big plain": [0.16, 0.20], "big great": [0.35, 0.45]}
 ## A FIGHT'S OWN WORDS FOR ITS BLOWS, where his first move does not say it: `plain`, his everyday ones; `chip`, small things of his that are never made more; `unit`, what of a roll of
 ## his his plain blow is (else his first move's `dmg`, else 1); `k`, all his blows times that:
 ## a fight half as long again as the others lands so many more of them; `life`: his life times that, so that a hand that gets out of half his blows needs 45 to 75 seconds for him (a big one
 ## 75 to 120), measured with real heroes at level 3 (tools/hits.sh, HAND=half): one line a boss, his fight's length in it.
 const FIGHT := {
-	"amalgam": {"life": 1.0}, "cantor": {"life": 1.0}, "queen": {"life": 0.65}, "stag": {"life": 0.57}, "warchief": {"life": 0.7}, "gking": {"life": 0.48}, "scraper": {"life": 0.9}, "quill": {"life": 0.9},
+	"amalgam": {"life": 1.0}, "cantor": {"life": 1.0}, "queen": {"life": 0.65}, "stag": {"life": 0.57}, "warchief": {"life": 0.9}, "gking": {"life": 0.55}, "scraper": {"life": 0.9}, "quill": {"life": 0.9},
 	"prince": {"life": 0.9},
-	"headsman": {"plain": ["stroke", "claw"], "unit": 0.27, "life": 1.9},
+	"headsman": {"plain": ["stroke", "claw"], "unit": 0.27, "life": 2.2},
 	"chained": {"plain": ["lash", "sweep", "snap", "chop", "home"], "unit": 0.3, "life": 0.6},
 	"stoker": {"plain": ["slam", "swipes"], "unit": 1.3, "life": 2.2},
-	"unfinished": {"plain": ["back", "hop"], "unit": 0.85, "life": 1.05},
+	"unfinished": {"plain": ["back", "hop"], "unit": 0.85, "life": 1.15},
 	"crier": {"plain": ["club"], "chip": ["roll"], "unit": 0.62, "life": 0.85},
 	"ratking": {"plain": ["string", "close"], "chip": ["fly", "bite"], "unit": 0.62, "life": 0.8},
-	"physician": {"plain": ["rap", "dart"], "unit": 0.44, "k": 0.85, "life": 0.55},
+	"physician": {"plain": ["rap", "dart"], "unit": 0.44, "k": 0.85, "life": 0.45},
 	"princess": {"plain": ["spear", "wing"], "unit": 0.32, "life": 0.36},
 	"gqueen": {"plain": ["rake", "lash"], "unit": 0.42, "life": 0.68},
-	"fleshmancer": {"plain": ["arm", "swims", "crack"], "unit": 0.62, "life": 1.35},
+	"fleshmancer": {"plain": ["arm", "swims", "crack"], "unit": 0.62, "life": 1.6},
 }
 const SIZES := {"tiny": "small", "small": "small", "medium": "middle", "large": "large", "boss": "large"}
 const RANK := {"leader": 1.3, "guardian": 1.4}
@@ -615,8 +615,8 @@ const MOVES := 0.85
 const GENTLE := {2: 0.75}
 ## HOW LONG A BOSS STANDS, by level: the game's own rule gives him two fifths of a life more a level (main.gd strength_at), and a real hero's blows grow faster: so much more life on top,
 ## that a fight is as long at every level. (One place, with `life` of FIGHT: monster.gd setup asks `arm`.)
-const LASTS := {1: 1.0, 2: 0.75, 3: 1.0, 4: 1.2, 5: 1.4, 6: 1.85, 7: 2.05, 8: 2.15, 10: 2.15}
-const STANDS := {"secs": 5.0, "big": 4.0, "within": 0.7, "boss": 0.4, "else": 0.25}
+const LASTS := {1: 1.0, 2: 0.75, 3: 1.0, 4: 1.2, 5: 1.4, 6: 1.9, 7: 2.2, 8: 2.5, 10: 2.7, 12: 3.0}
+const STANDS := {"secs": 4.5, "big": 3.5, "within": 0.7, "boss": 0.5, "else": 0.25}
 const LEFT := 0.5
 ## (what is less than so much of his ordinary blow is a chip of one, and is never made more: it stays that part of it)
 const CHIP := 0.4
