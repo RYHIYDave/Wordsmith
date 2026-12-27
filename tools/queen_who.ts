@@ -2,7 +2,7 @@
 import type { Clay, Light, Stamp } from '../src/art/heroes6/queen_solid';
 import type { PaintView } from '../src/art/skin';
 export const SIZE = { w: 250, h: 230, ax: 125, ay: 185 };
-export const VIEWS: Record<string, PaintView> = { front: 'frontL', rear: 'rear', side: 'sideL', swing: 'turn-118', right: 'front', away: 'away', toward: 'toward' };
+export const VIEWS: Record<string, PaintView> = { front: 'frontL', rear: 'rear', back: 'rear', side: 'sideL', swing: 'turn-118', right: 'front', away: 'away', toward: 'toward' };
 /** Her great swing is seen from where it shows best: each her own. */
 export const SWUNG: Record<string, PaintView> = { dragon: 'turn-118', raven: 'frontL', carried: 'frontL' };
 export const viewFor = (who: string, v: string): PaintView => (v === 'swing' ? SWUNG[who] : VIEWS[v]);
