@@ -3,7 +3,8 @@
 // ledge_kit.ts; what lies beyond: ledge_deep.ts. Baked by tools/godot_solid.ts, drawn by godot/scripts/solid_place.gd and ledge_anew.gd.
 //   THE LIGHT COMES FROM BELOW, and it is white: the sun is behind the mountain, but the clouds under the road are lit and shine up. What looks down or out
 //     over the edge is bright, the lower the brighter; what looks up is cool slate violet. The road itself looks up: a middle violet grey.
-//   THE MOUNTAIN stands behind the road (up the screen) in great tilted plates, and falls from its edge into the cloud. The further he comes the lower
+//   THE MOUNTAIN stands behind the road (up the screen) in great tilted plates, and goes on down from its edge in steps, darker and bluer, past the lower edge
+//     of any picture: NO BACKGROUND IS EVER SEEN UNDER IT (tools/under_cliff.py), only beside it and over it. The further he comes the lower
 //     it stands behind him, till at the eyrie there is none and the sky is all round. NOTHING OF IT HIDES ANYBODY (slate.ts, `cap`).
 import * as A from './solid/world';
 import { isFloor } from './solid/world';
@@ -220,17 +221,19 @@ export function paint(T = RAMPS): void {
  *  row by row: whether there is rock over a column is asked upward once and then known.) */
 const overs = new Map<number, [number, number]>();
 export function dot(X: number, Y: number, ground: boolean): A.Dot {
-  const o = A.look(X, Y, ground);
-  if (ground) return o;
-  if (o.c) { overs.set(X, [Y, o.stand ? overs.get(X)?.[0] === Y - 1 ? overs.get(X)![1] : -1 : o.z > -1.5 ? 1 : 2]); return o; }
-  const was = overs.get(X);
+  const o = A.look(X, Y, ground), rocky = (q: A.Dot): number => (!q.c ? 0 : q.z > -1.5 ? 1 : 2);
+  const was = overs.get(X), dark = (over: number): A.Dot => {
+    const leaf = Math.floor((Y + X * 0.27) / 7), t = (((Y + X * 0.27) / 7) % 1 + 1) % 1 < 0.15 && h2(leaf, Math.floor(X / 40), 65) > 0.4 ? 0 : 1;
+    o.c = A.rowOf(over === 1 ? SLATE : MIST) + t; o.stand = false; o.z = -1; o.tag = 0;
+    return o;
+  };
+  // (behind a thing that stands there, for when it is gone: rock, or under rock, too)
+  if (ground) { const r = rocky(o); if (r) overs.set(X, [Y, r]); return !r && was && was[0] === Y && was[1] > 0 ? dark(was[1]) : o; }
+  if (o.c) { overs.set(X, [Y, o.stand ? overs.get(X)?.[0] === Y - 1 ? overs.get(X)![1] : -1 : rocky(o)]); return o; }
   let over = was && was[0] === Y - 1 ? was[1] : -1;
-  if (over < 0) { over = 0; for (let y = Y - 3; y > Y - 600 && !over; y -= 6) { const q = A.look(X, y, false); if (q.c && !q.stand) over = q.z > -1.5 ? 1 : 2; } A.look(X, Y, false); }
+  if (over < 0) { over = 0; for (let y = Y - 3; y > Y - 600 && !over; y -= 6) over = rocky(A.look(X, y, true)); A.look(X, Y, false); }
   overs.set(X, [Y, over]);
-  if (!over) return o;
-  const leaf = Math.floor((Y + X * 0.27) / 7), t = (((Y + X * 0.27) / 7) % 1 + 1) % 1 < 0.15 && h2(leaf, Math.floor(X / 40), 65) > 0.4 ? 0 : 1;
-  o.c = A.rowOf(over === 1 ? SLATE : MIST) + t; o.stand = false; o.z = -1; o.tag = 0;
-  return o;
+  return over ? dark(over) : o;
 }
 export type Q = { name: string; layout: Layout; things: Thing[]; holds: any; boss: any; way: number[][] };
 /** Another look of the same road (`--eyriesnow=1`: eyrie_snow.ts): its skin, its colours, and what more is stood there once the mountain is. */
