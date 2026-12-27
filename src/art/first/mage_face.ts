@@ -13,8 +13,8 @@ export const FACES: Record<string, Sprite> = {
   // toward you
   '0': { x: -5, y: -4, rows: [
     'bcddddcccba',
-    'cd3444333ab',
-    'c4KK434KK2b',
+    'cdb33433bab',
+    'c44bb4bb42b',
     'c5KKK4KKK3b',
     'd5WIW5WIW3b',
     'c5545554332',
@@ -33,9 +33,7 @@ export const FACES: Record<string, Sprite> = {
     '.65555433.',
     '.5mmm443..',
     '..5n443...',
-    '..5543....',
-    '...2211...',
-    '...221....'] },
+    '..5543....'] },
   // she looks down to the right
   '-45': { x: -6, y: -5, rows: [
     'abcccccd..',
@@ -47,8 +45,7 @@ export const FACES: Record<string, Sprite> = {
     '.4455554.4',
     '..444mmm4.',
     '...4444n..',
-    '....4454..',
-    '...1122...'] },
+    '....4454..'] },
   // to the left
   '90': { x: -3, y: -5, rows: [
     '...ddccb',
@@ -58,7 +55,7 @@ export const FACES: Record<string, Sprite> = {
     '..54IWK4',
     '.6655544',
     '66.55544',
-    '..5555 4',
+    '..555544',
     '..mm5443',
     '..55443.',
     '...553..'] },
@@ -71,7 +68,7 @@ export const FACES: Record<string, Sprite> = {
     '4KWI45..',
     '4455544.',
     '44555.44',
-    '4 4554..',
+    '444554..',
     '3445mm..',
     '.34444..',
     '..344...'] },

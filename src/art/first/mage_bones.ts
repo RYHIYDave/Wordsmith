@@ -24,7 +24,7 @@ export const MAGE_BUILD: Build = {
 };
 
 /** THE STAFF, from the middle of her right hand's grip: to the tip of its crystal, to where the crystal's middle is, to its foot. It never slides in the hand but by `More.slide`. */
-export const STAFF = { tip: 48, crystal: 40, fork: 30, foot: 37 } as const;
+export const STAFF = { tip: 53, crystal: 42, fork: 30, foot: 37 } as const;
 
 /** Everything of a pose that is no bone. */
 export interface More {
@@ -93,16 +93,17 @@ const flat: Bones = {
 };
 
 /**
- * HER GUARD (his pick of 8 October stays: low, side-on, the staff level at her side, its crystal at the foe): her left foot and shoulder toward the foe, her weight on the back leg, that hip out;
- * the staff couched low along her right side; her left hand open before her, the light between its fingers; her chin up.
+ * HER GUARD (his pick of 8 October stays: low, side-on, the staff level at her side, its crystal at the foe): her right foot ahead and her left shoulder ahead, hips and shoulders turned against each
+ * other; her weight on the back leg; the staff couched low along her right side; her left hand open before her, the light between its fingers; her chin up. (The left foot ahead was tried: from the front
+ * left, from before and from behind one foot then hides the other.)
  */
 export const GUARD: MagePose = {
   ...flat, ...MORE0,
-  px: -6, py: -1.6, pz: -8.6, yaw: -46, pitch: 8, roll: 6, twist: -14, bend: 5, side: -7, faceTurn: 0, faceUp: 3, faceTilt: -4,
-  lfx: 17, lfy: -2.5, lft: 2, lk: 10, rfx: -15.5, rfy: 0, rft: -58, rk: -30,
+  px: -4.5, py: 0, pz: -8.6, yaw: -4, pitch: 8, roll: 3, twist: -44, bend: 5, side: -4, faceTurn: 0, faceUp: 3, faceTilt: -4,
+  lfx: -15, lfy: 2.5, lft: 48, lk: 30, rfx: 16, rfy: -3, rft: -6, rk: -8,
   rhIn: 1, rhx: 10, rhy: -4.5, rhz: -18.5, re: 10, wAz: 2, wEl: -7,
-  lhIn: 1, lhx: 20, lhy: 2.5, lhz: 4.5, le: -24,
-  open: 1, palmAz: 20, palmEl: 62, light: 1, power: 1,
+  lhIn: 1, lhx: 20, lhy: 3.5, lhz: 1.5, le: -24,
+  open: 1, palmAz: 20, palmEl: 62, light: 1, power: 1, windX: -80,
 };
 
 /** IN TOWN: at ease, her weight on her left leg and that hip out, the staff stood on the floor beside her and her hand high on it, the other hand on her hip. */
@@ -110,7 +111,7 @@ export const TOWN: MagePose = {
   ...flat, ...MORE0,
   px: 0, py: 1.6, pz: -0.7, yaw: -12, roll: -5, twist: 4, side: 7, bend: -3, faceTurn: 4, faceUp: 4, faceTilt: 3,
   lfx: -1.5, lfy: -1.4, lft: 10, lk: 6, rfx: 5, rfy: -2, rft: -26, rk: -18,
-  rhIn: 2, rhx: -3, rhy: -20, rhz: STAFF.foot + 0.4, wAz: 180, wEl: 90, re: 14,
+  rhIn: 2, rhx: -3, rhy: -24.5, rhz: STAFF.foot + 4.4, slide: -4, wAz: 180, wEl: 90, wRoll: 90, re: 14,
   lhIn: 0, lhx: 1.6, lhy: 2.2, lhz: -16.4, le: -34,
   open: 0.35, palmAz: -70, palmEl: -8, power: 0.6, light: 0, windX: -30,
 };
@@ -121,9 +122,9 @@ export const STAND: MageMove = {
   name: 'stands in her guard', rest: GUARD, long: 2.4, loops: true,
   keys: [
     { at: 0, pose: {} },
-    { at: 0.6, pose: { px: -5, pz: -9.1, bend: 6.4, lhz: 5.4, power: 1.5, light: 1.35, windX: -80, windZ: 30, rise: 0.12 }, ease: 'io' },
-    { at: 1.2, pose: { px: -4.4, py: -1.2, pz: -8.6, roll: 5, side: -6, lhx: 20.8, lhz: 4.8, wEl: -5 }, ease: 'io' },
-    { at: 1.8, pose: { px: -5.2, pz: -9.2, bend: 6.6, lhz: 5.8, power: 1.7, light: 1.5, windX: -100, windZ: 50, rise: 0.2 }, ease: 'io' },
+    { at: 0.6, pose: { px: -3.8, pz: -9.1, bend: 6.4, lhz: 2.4, power: 1.5, light: 1.35, windX: -130, windZ: 40, rise: 0.12 }, ease: 'io' },
+    { at: 1.2, pose: { px: -3, py: 0.4, pz: -8.6, roll: 2, side: -3, lhx: 20.8, lhz: 1.8, wEl: -5 }, ease: 'io' },
+    { at: 1.8, pose: { px: -3.9, pz: -9.2, bend: 6.6, lhz: 2.8, power: 1.7, light: 1.5, windX: -150, windZ: 60, rise: 0.2 }, ease: 'io' },
     { at: 2.4, pose: {}, ease: 'io' },
   ],
 };
@@ -138,12 +139,17 @@ export const STAND_TOWN: MageMove = {
   ],
 };
 
-export interface MageGait { reach: number; push: number; kick: number; lean: number; bend: number; sink: number; bob: number; hips: number; counter: number; yaw: number; twist: number; look: number; wide: number; more: (swing: number, step: number) => Partial<MagePose> }
+export interface MageGait { reach: number; kick: number; lean: number; bend: number; sink: number; bob: number; hips: number; counter: number; yaw: number; twist: number; look: number; wide: number; more: (swing: number, step: number) => Partial<MagePose> }
 /** How high a foot on its toes has its ankle, tipped by `deg`. */
 export const onToes = (deg: number): number => { const a = (deg * Math.PI) / 180, B = MAGE_BUILD; return B.ball * Math.sin(a) - B.ankle * (1 - Math.cos(a)); };
-/** Two steps of a run: the left foot comes down at 0, the right half way. */
-export function runOf(name: string, rest: MagePose, g: MageGait, period: number, pace: number): MageMove {
-  const ST = 0.38, n = 20;
+/** THE GAME'S OWN SPEED for a hero, 4.6 tiles a second, in her lengths; her foot on the floor goes back exactly so fast, so it grips. */
+export const PACE = 4.6 * (32 / Math.sqrt(2 / 3));
+/** How much of a turn of the run each foot is on the floor; how long such a turn takes; how far she comes in it, in tiles (the game chooses her picture by the way she has gone). */
+const ON_FLOOR = 0.38, TURN = 32 / 60;
+export const STRIDE = 4.6 * TURN;
+/** Two steps of a run: the left foot comes down at 0, the right half way. `reach`: how far ahead of her a foot comes down (it leaves the floor as far behind as the pace asks). */
+export function runOf(name: string, rest: MagePose, g0: MageGait, period = TURN, pace = PACE): MageMove {
+  const ST = ON_FLOOR, n = 20, g = { ...g0, push: pace * ST * period - g0.reach };
   const foot = (phase: number): { x: number; z: number; p: number } => {
     const ph = ((phase % 1) + 1) % 1;
     if (ph < ST) { const u = ph / ST, p = u < 0.22 ? -10 * (1 - u / 0.22) : 42 * ((u - 0.22) / 0.78) ** 2; return { x: g.reach - (g.reach + g.push) * u, z: p > 0 ? onToes(p) : 0, p }; }
@@ -163,22 +169,22 @@ export function runOf(name: string, rest: MagePose, g: MageGait, period: number,
 }
 /** HOW SHE RUNS: long strides, leaning into it, the staff level at her right side with its crystal ahead, her left arm swept back and out, open: everything loose on her streams. */
 export const RUN: MageMove = runOf('runs', GUARD, {
-  reach: 15, push: 17, kick: 11, lean: 13, bend: 6, sink: 3.4, bob: 1.5, hips: 9, counter: 0.6, yaw: -14, twist: -4, look: 2, wide: 2.2,
+  reach: 17, kick: 11, lean: 13, bend: 6, sink: 4.6, bob: 1.5, hips: 9, counter: 0.6, yaw: -14, twist: -4, look: 2, wide: 2.2,
   more: (swing, step) => ({
     rhIn: 0, rhx: 1.5, rhy: -4.5, rhz: -19 + 0.9 * Math.cos(step * Math.PI * 2), re: 4, wAz: 4, wEl: 4 + swing * 2.5,
     lhIn: 0, lhx: -9 - 5 * swing, lhy: 13, lhz: -13 + 2 * swing, le: 18, open: 0.8, palmAz: 180, palmEl: -10,
     light: 0.7, power: 1.3, windX: 0, windY: 0, windZ: 20,
   }),
-}, 0.56, 190);
+});
 /** In town she goes at the same pace, upright, the staff carried at her side, its head up a little. */
 export const RUN_TOWN: MageMove = runOf('runs in town', TOWN, {
-  reach: 13, push: 15, kick: 9, lean: 7, bend: 2, sink: 2.4, bob: 1.4, hips: 8, counter: 0.5, yaw: -6, twist: 0, look: 2, wide: 2.2,
+  reach: 17, kick: 9, lean: 7, bend: 2, sink: 4.4, bob: 1.3, hips: 8, counter: 0.5, yaw: -6, twist: 0, look: 2, wide: 2.2,
   more: (swing, step) => ({
-    rhIn: 0, rhx: 4, rhy: -7, rhz: -17 + 0.8 * Math.cos(step * Math.PI * 2), re: 0, wAz: -3, wEl: 24 + swing * 3,
+    rhIn: 0, rhx: 4, rhy: -7, rhz: -17 + 0.8 * Math.cos(step * Math.PI * 2), re: 0, wAz: -3, wEl: 24 + swing * 3, wRoll: 0, slide: 0,
     lhIn: 0, lhx: 1 - 8 * swing, lhy: 3, lhz: -21 + 2.5 * Math.abs(swing), le: 0, open: 0.3, palmAz: 90, palmEl: 0,
     light: 0, power: 0.7, windX: 0, windY: 0, windZ: 10,
   }),
-}, 0.56, 180);
+});
 
 /** Where the staff is: its foot, the grip, the fork its crystal sits in, the crystal's middle and its tip. */
 export function staffOf(s: Skeleton, slide = 0): { foot: V3; grip: V3; fork: V3; crystal: V3; tip: V3; way: V3 } {

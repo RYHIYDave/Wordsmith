@@ -25,7 +25,7 @@ export interface Loose {
 const D = Math.PI / 180;
 /** THE LOCKS: where each begins on her head (degrees round from her face, over her left; height), how long, how broad; `front`: it falls before her shoulder. */
 export const LOCKS: readonly { a: number; u: number; long: number; wide: number; deep: number; front?: boolean }[] = [
-  { a: 84, u: 0, long: 21, wide: 2, deep: 1.4, front: true },
+  { a: 97, u: 0, long: 21, wide: 2, deep: 1.4, front: true },
   { a: -102, u: 0, long: 23, wide: 2, deep: 1.4, front: true },
   { a: 104, u: -0.8, long: 34, wide: 3.6, deep: 2 },
   { a: -104, u: -0.8, long: 34, wide: 3.6, deep: 2 },
@@ -36,13 +36,14 @@ export const LOCKS: readonly { a: number; u: number; long: number; wide: number;
   { a: 180, u: -2, long: 50, wide: 5, deep: 2.6 },
 ];
 const LINKS = 8;
+const FAN = [0.2, 0.2, -1, 1, -0.55, 0.75, -0.2, 0.45, 0.1];
 
 /** HER ROBE'S TAILS: four, open before her: [where round her hips, how long]; a tail ends where the next begins. */
 export const TAILS: readonly (readonly (readonly [number, number])[])[] = [
   [[66, 15], [81, 21], [96, 26], [110, 20]],
   [[115, 21], [134, 28], [154, 35], [174, 24]],
-  [[194, 23], [216, 36], [238, 29], [259, 23]],
-  [[265, 22], [285, 31], [305, 24], [321, 15]],
+  [[194, 22], [216, 31], [238, 26], [259, 21]],
+  [[265, 20], [285, 27], [305, 21], [321, 14]],
 ];
 const TAIL_COLS = TAILS.flat(), TAIL_ROWS = 8;
 const TUNIC_N = 14, TUNIC_ROWS = 4, TUNIC_LONG = 9.5;
@@ -61,7 +62,7 @@ export function hatFrame(s: Skeleton): { c: V3; r: Rot } {
 /** Where the bent part of the hat is when nothing pulls at it. */
 const HAT_REST: readonly V3[] = [[-2.4, -0.6, 19], [-7, -0.6, 23.2], [-13, 0.4, 21]];
 
-interface Dot3 { p: V3; q: V3; pin: ((s: Skeleton) => V3) | null; /** Drawn toward a place on her: where, how strongly. */ to?: (s: Skeleton) => V3; k?: number; air: number; heavy: number; n: number; r: number; on: number; /** It stays under the brim of her hat. */ under?: boolean; /** It lies close: never further than this off what the hair lies on. */ close?: number }
+interface Dot3 { p: V3; q: V3; pin: ((s: Skeleton) => V3) | null; /** Drawn toward a place on her: where, how strongly. */ to?: (s: Skeleton) => V3; k?: number; air: number; heavy: number; n: number; r: number; on: number; /** Streaming, it lifts (1) or sinks (-1) out of the others' way: the mane fans out like a torn banner. */ fan?: number; /** It stays under the brim of her hat. */ under?: boolean; /** Never further than this from its place (`to`). */ near?: number; /** It lies close: never further than this off what the hair lies on. */ close?: number }
 interface Rod { a: number; b: number; l: number; stiff: number; /** 1: it pulls only (when longer); -1: it pushes only (when bent short). */ only?: 1 | -1 }
 /** What nothing loose goes into: a round rod of her. */
 interface Cap { a: (s: Skeleton) => V3; b: (s: Skeleton) => V3; r: number; r2: number; on: number }
@@ -107,7 +108,7 @@ class Swing {
       for (let i = 0; i < LINKS; i++) {
         const k = i * seg, out = L.front ? 1.4 + 0.1 * k : 1.6 + 0.16 * k;
         const at = (s: Skeleton): V3 => add(s.head, along(s.face, [dir[0] * (4.6 + (i ? out : 0)) - 0.4 , dir[1] * (4.3 + (i ? out * 0.8 : 0)), L.u + 0.6 - k * (i ? 0.98 : 0)]));
-        ids.push(put({ p: at(s0), pin: i === 0 ? root : null, to: i > 0 && i < 4 ? at : undefined, k: [0, 60, 26, 8][i] ?? 0, air: 3.4 + 0.25 * i, r: L.front ? 1 : 1.4, on: (L.front ? BODY : OVER) | HEAD | ARMS, under: i > 0 }));
+        ids.push(put({ p: at(s0), pin: i === 0 ? root : null, to: i > 0 && i < 4 ? at : undefined, k: [0, 60, 26, 8][i] ?? 0, air: 3.4 + 0.25 * i, r: L.front ? 1 : 1.4, on: (L.front ? BODY : OVER) | HEAD | ARMS, under: i > 0, fan: FAN[LOCKS.indexOf(L)] * Math.min(1, i / 3) }));
         if (i) this.rods.push({ a: ids[i - 1], b: ids[i], l: seg, stiff: 1 });
         if (i > 1) this.rods.push({ a: ids[i - 2], b: ids[i], l: seg * 1.9, stiff: 0.3, only: -1 });
       }
@@ -115,11 +116,11 @@ class Swing {
       void H;
     }
     // (neighbours keep together: one mane)
-    for (const [a, b] of [[2, 4], [4, 6], [6, 8], [8, 7], [7, 5], [5, 3]]) for (let i = 2; i < LINKS; i++) this.rods.push({ a: this.hair[a][i], b: this.hair[b][i], l: 3 + i * 0.4, stiff: 0.14, only: 1 });
+    for (const [a, b] of [[2, 4], [4, 6], [6, 8], [8, 7], [7, 5], [5, 3]]) for (let i = 2; i < LINKS; i++) this.rods.push({ a: this.hair[a][i], b: this.hair[b][i], l: 3.2 + i * 0.85, stiff: 0.1, only: 1 });
     // ---- the hat's tip
     HAT_REST.forEach((v, i) => {
       const at = (s: Skeleton): V3 => { const h = hatFrame(s); return add(h.c, along(h.r, v)); };
-      this.hat.push(put({ p: at(s0), to: at, k: [900, 330, 120][i], air: 2.6 + i, heavy: 0.25 + 0.2 * i, r: 0.6 }));
+      this.hat.push(put({ p: at(s0), pin: i === 0 ? at : null, to: at, k: [0, 900, 260][i], air: [0, 1.2, 2.2][i], heavy: 0.25 + 0.2 * i, r: 0.6, near: [0, 3, 9][i] }));
       if (i) this.rods.push({ a: this.hat[i - 1], b: this.hat[i], l: len(sub(HAT_REST[i], HAT_REST[i - 1])), stiff: 1 });
     });
     // ---- the robe's tails
@@ -183,6 +184,7 @@ class Swing {
       const lift = Math.min(2.4, more.rise) * 330;
       let a = add(mul(sub(air, v), o.air * calm), [0, 0, -300 * o.heavy + lift]);
       if (more.rise > 0.3) a = add(a, [60 * Math.sin(w * 4 * t + o.p[2] * 0.2), 60 * Math.cos(w * 4 * t + o.p[2] * 0.17), 0]);
+      if (o.fan) a = add(a, [0, 0, o.fan * Math.min(2600, 0.95 * Math.hypot(air[0], air[1]))]);
       if (o.to && o.k) a = add(a, sub(mul(sub(o.to(s), o.p), o.k), mul(v, Math.sqrt(o.k) * 0.7)));
       const q = o.p, go = add(mul(sub(o.p, o.q), 0.996), mul(a, dt * dt)), far = len(go);
       o.p = add(o.p, far > 6 ? mul(go, 6 / far) : go);
@@ -210,6 +212,7 @@ class Swing {
           const ab = sub(c.b, c.a), k = Math.max(0, Math.min(1, dot(sub(o.p, c.a), ab) / (dot(ab, ab) || 1))), n = add(c.a, mul(ab, k)), d = sub(o.p, n), l = len(d), R = c.r + (c.r2 - c.r) * k + o.r;
           if (l < R) o.p = add(n, mul(d, R / (l || 1e-6)));
         }
+        if (o.near && o.to) { const h = o.to(s), d = sub(o.p, h), l = len(d); if (l > o.near) o.p = add(h, mul(d, o.near / l)); }
         if (o.under) {
           // (the brim: broad as it is, a little lower toward its back; what is blown up against it slides out along it)
           const d = sub(o.p, hat.c), x = dot(d, hat.r[0]), y = dot(d, hat.r[1]), z = dot(d, hat.r[2]), far = Math.hypot(x, y), roof = (far < 16.5 ? -1.6 : -1.6 + (far - 16.5) * 2.2) - (x < 0 ? Math.min(2.6, -x * 0.22) : 0);

@@ -3,7 +3,7 @@
 //   frames = filmOf(RUN)                     every picture of a move, hair and cloth swung over the whole of it
 //   paintMage(frames[3], 'sw')               one of them, from one of her eight sides, each turned round for real
 //   ONE MAIN COLOUR, violet; ONE SECOND, the hair; deep night blue under both; cyan is only her magic: the crystal, the light in her hand, her eyes when she casts, and what those throw on her.
-//   No black line: forms part by light and shade (`deepSeams`). Her face is drawn dot by dot for each side it is seen from (mage_face.ts).
+//   THE LINE of all heroes (the owner's pick of 26 December, evening): one dot of near-black indigo round her, inside the cyan light, and where one part ends before another; none inside one part. Her face is drawn dot by dot for each side it is seen from (mage_face.ts).
 import { Px, rgba } from '../../engine/px';
 import { edge } from '../kit';
 import { FRIEND_RIM } from '../hero3_knight';
@@ -20,19 +20,21 @@ import type { MageFrame } from './mage_loose';
 import { stampFace } from './mage_face';
 
 // ---- WHAT SHE IS MADE OF: seven tones each, the colour turning toward indigo as it darkens
-const FELT = ramp7('#170f36', '#291a60', '#412c94', '#5c40c0', '#7c5ee2', '#a48cf6', '#d4c8ff');
-const ROBE = ramp7('#1c1040', '#371c7c', '#5228aa', '#6e3ad6', '#8c56f0', '#ae84fa', '#dac0ff');
-const TUNIC = ramp7('#160d32', '#241450', '#351e74', '#4c2c98', '#6440b8', '#8460d4', '#ac8cec');
-const LINING = ramp7('#1c0a2e', '#300f40', '#4a1652', '#681e62', '#8a2c72', '#aa4484', '#c8669a');
-const NIGHT = ramp7('#0c1130', '#121c46', '#182e60', '#20467a', '#2f6490', '#5490ac', '#9cccd0');
-const HAIR = ramp7('#380c3a', '#741048', '#ae1a50', '#dc2a58', '#fa4c6c', '#ff7e88', '#ffb6b4');
-const SKIN = ramp7('#3c1a3e', '#7c3c58', '#b46460', '#e09476', '#f8bc98', '#ffe0c0', '#fff6e4');
-const BOOT = ramp7('#24123a', '#442044', '#633052', '#82455e', '#a26470', '#c48f8a', '#e8c2b2');
-const HOSE = ramp7('#100e26', '#181634', '#24224a', '#34325e', '#4a4a7c', '#6a6c9e', '#9698c0');
-const LEATHER = ramp7('#1c0f18', '#36201e', '#5a3626', '#84532f', '#b07a44', '#dcae6c', '#fae4ac');
-const STEEL = ramp7('#1a1c3a', '#333a5e', '#545e86', '#7e8bb0', '#aebad4', '#dce6f0', '#ffffff');
-const WOOD = ramp7('#120e2a', '#221b44', '#352c60', '#4c4180', '#685c9c', '#9088c0', '#c8c2ea');
-const IRON = ramp7('#14122c', '#22224a', '#34366a', '#4c5088', '#6c72a6', '#98a0c8', '#dce2f6');
+/** The one dark of every line in her and round her: a line that runs over two stuffs stays one line. */
+const INK = '#120f2c';
+const FELT = ramp7(INK, '#291a60', '#412c94', '#5c40c0', '#7c5ee2', '#a48cf6', '#d4c8ff');
+const ROBE = ramp7(INK, '#371c7c', '#5228aa', '#6e3ad6', '#8c56f0', '#ae84fa', '#dac0ff');
+const TUNIC = ramp7(INK, '#241450', '#351e74', '#4c2c98', '#6440b8', '#8460d4', '#ac8cec');
+const LINING = ramp7(INK, '#300f40', '#4a1652', '#681e62', '#8a2c72', '#aa4484', '#c8669a');
+const NIGHT = ramp7(INK, '#121c46', '#182e60', '#20467a', '#2f6490', '#5490ac', '#9cccd0');
+const HAIR = ramp7(INK, '#741048', '#ae1a50', '#dc2a58', '#fa4c6c', '#ff7e88', '#ffb6b4');
+const SKIN = ramp7(INK, '#7c3c58', '#b46460', '#e09476', '#f8bc98', '#ffe0c0', '#fff6e4');
+const BOOT = ramp7(INK, '#381c44', '#52284e', '#6e385e', '#8a4c70', '#a86a8c', '#cc98ae');
+const HOSE = ramp7(INK, '#181634', '#24224a', '#34325e', '#4a4a7c', '#6a6c9e', '#9698c0');
+const LEATHER = ramp7(INK, '#36201e', '#5a3626', '#84532f', '#b07a44', '#dcae6c', '#fae4ac');
+const STEEL = ramp7(INK, '#333a5e', '#545e86', '#7e8bb0', '#aebad4', '#dce6f0', '#ffffff');
+const WOOD = ramp7(INK, '#221b44', '#352c60', '#4c4180', '#685c9c', '#9088c0', '#c8c2ea');
+const IRON = ramp7(INK, '#22224a', '#34366a', '#4c5088', '#6c72a6', '#98a0c8', '#dce2f6');
 const GEM = ramp7('#0c5c92', '#1484b0', '#22b4d0', '#40e0ee', '#8cf8f6', '#d6fffa', '#ffffff');
 const DEAD = ramp7('#20264e', '#303a6c', '#46548a', '#6272a4', '#8494bc', '#a8b6d2', '#d0daea');
 /** What her crystal throws on her, near and strong to far and faint (the furthest first). */
@@ -85,23 +87,25 @@ function nearLarger(st: Stage): Stage {
   return { ...st, at };
 }
 
+/** Something laid into her solid before it is painted (the sheet of light her crystal sweeps): its own stuffs, among her own planes. */
+export type With = (b: Solid7, f: MageFrame, st: Stage) => void;
 export type Size = { w: number; h: number; ax: number; ay: number };
 /** Her solid under the light, before what is laid on the picture itself: her face, the light in her hand, the friend's edge. */
-export function drawMage(f: MageFrame, side: SideName, size: Size): { dr: Drawn7; st: Stage; b: Solid7 } {
+export function drawMage(f: MageFrame, side: SideName, size: Size, extra?: With): { dr: Drawn7; st: Stage; b: Solid7 } {
   const { s, more, loose } = f, st = nearLarger(stage(SIDES[side], size.ax, size.ay, size)), b = new Solid7();
-  b.deepSeams = true; b.dotsOwn = true; b.sun = 0.52;
+  b.dotsOwn = true; b.sun = 0.52;
   const pow = Math.max(0, more.power);
   const calm = [0, 1, 2, 3, 4, 5, 6];
   const M = {
-    felt: b.stuff({ ramp: FELT, seam: 1.6, whole: 9, gain: 1.12, lift: 0.02, edge: true, takes: 0.7 }),
+    felt: b.stuff({ ramp: FELT, seam: 1.6, whole: 16, gain: 1.12, lift: 0.02, edge: true, takes: 0.7 }),
     under: b.stuff({ ramp: FELT, seam: 1.6, whole: 9, steps: [0, 1, 1, 1, 2, 2, 2], takes: 0.9 }),
     robe: b.stuff({ ramp: ROBE, seam: 1.4, whole: 14, gain: 1.12, lift: 0.03, edge: true, takes: 0.8 }),
     tunic: b.stuff({ ramp: TUNIC, seam: 1.4, whole: 9, takes: 0.8 }),
     lining: b.stuff({ ramp: LINING, seam: 1.4, whole: 9, lift: -0.06, takes: 0.9 }),
     night: b.stuff({ ramp: NIGHT, seam: 1.4, whole: 8, lift: -0.02, takes: 0.8 }),
     nightIn: b.stuff({ ramp: NIGHT, seam: 1.4, whole: 8, steps: [0, 0, 1, 1, 1, 1, 1] }),
-    hair: b.stuff({ ramp: HAIR, seam: 1.1, whole: 7, steps: [0, 1, 2, 3, 4, 5, 5], gain: 1.1, lift: 0.0, edge: true, takes: 0.5 }),
-    hairIn: b.stuff({ ramp: HAIR, seam: 1.1, whole: 8, steps: [0, 1, 1, 1, 2, 2, 2], takes: 0.6 }),
+    hair: b.stuff({ ramp: HAIR, seam: 1.1, whole: 7, steps: [1, 2, 3, 3, 4, 4, 5], gain: 1.18, lift: 0.015, edge: true, takes: 0.5 }),
+    hairIn: b.stuff({ ramp: HAIR, seam: 1.1, whole: 8, steps: [1, 1, 1, 2, 2, 2, 3], takes: 0.6 }),
     skin: b.stuff({ ramp: SKIN, seam: 1.2, whole: 5, lift: 0.06, least: 1, takes: 0.35, bold: 1.3 }),
     boot: b.stuff({ ramp: BOOT, seam: 1.4, whole: 8, steps: [0, 1, 2, 3, 4, 4, 5], gain: 1.1, takes: 0.5 }),
     hose: b.stuff({ ramp: HOSE, seam: 1.4, whole: 8, steps: [0, 1, 2, 3, 3, 4, 4], takes: 0.5 }),
@@ -177,7 +181,7 @@ export function drawMage(f: MageFrame, side: SideName, size: Size): { dr: Drawn7
     shell(b, `sleeve${n}`, M.robe, M.lining, S);
     // (the glove in it)
     tube(b, `glove${n}`, M.boot, [{ p: lerp3(el, ha, 0.36), x: 2.1, y: 2.1 }, { p: wrist, x: 1.65, y: 1.65 }, { p: lerp3(el, ha, 0.95), x: 1.7, y: 1.7 }], ref, 6);
-    if (L && Math.hypot(...sub(ha, way.grip)) > 7) openHand(b, M.skin, M.boot, ha, fa, more, 1.12);
+    if (L && Math.hypot(...sub(ha, way.grip)) > 7) openHand(b, M.skin, M.boot, ha, fa, more, 0.88 + 0.26 * clamp(more.open));
     else { const g = L ? add(way.grip, mul(way.way, dot(sub(ha, way.grip), way.way))) : way.grip; fist(b, M.skin, M.boot, g, way.way, sub(lerp3(el, ha, 0.7), g), L); }
   }
 
@@ -193,7 +197,7 @@ export function drawMage(f: MageFrame, side: SideName, size: Size): { dr: Drawn7
   // (the hair close on her head: the back of it and the sides, a wave swept over her brow)
   { const cap = (z: number, x: number, y: number, open: number): V3[] => Array.from({ length: 13 }, (_, j) => { const a = (open + ((360 - 2 * open) * j) / 12) * D; return F(-0.5 + Math.cos(a) * x, Math.sin(a) * y, z); });
     b.loft('hair', M.hair, [cap(4.6, 5.2, 4.9, 20), cap(2.4, 5.7, 5.4, 34), cap(-0.4, 5.6, 5.3, 58), cap(-3.2, 5, 4.6, 74), cap(-5, 4, 3.6, 92)], { open: true, back: M.hair });
-    b.loft('fringe', M.hair, [[F(3, 4.9, 3.4), F(5.5, 2.6, 4), F(6, -0.6, 4), F(5, -3.6, 3.8)], [F(2.8, 5.3, 0.6), F(5.4, 3.4, 1.9), F(6, 0.4, 3), F(5.2, -3.4, 3)]], { open: true, back: M.hair }); }
+    b.loft('hair', M.hair, [[F(3, 4.9, 3.4), F(5.5, 2.6, 4), F(6, -0.6, 4), F(5, -3.6, 3.8)], [F(2.8, 5.3, 0.6), F(5.4, 3.4, 1.9), F(6, 0.4, 3), F(5.2, -3.4, 3)]], { open: true, back: M.hair }); }
   LOCKS.forEach((L, i) => {
     if (!L.front) return;
     const P = loose.hair[i], n = P.length - 1;
@@ -202,7 +206,7 @@ export function drawMage(f: MageFrame, side: SideName, size: Size): { dr: Drawn7
       const u = k / n, wide = L.wide * (u < 0.55 ? 0.72 + 0.62 * Math.sin((u / 0.55) * 1.5708) : 1.34 * (1 - ((u - 0.55) / 0.45) ** 1.5)) + 0.12, t = norm(sub(P[Math.min(n, k + 1)], P[Math.max(0, k - 1)])), x = flatTo(outw(p), t), y = cross(t, x);
       return ring(p, mul(x, Math.max(0.1, L.deep * (wide / L.wide))), mul(y, wide), 6, undefined, 0);
     });
-    b.loft(`lock${i}`, M.hair, R, { cap: [true, true], dk: () => [0.03, -0.02, 0.02, -0.02, 0.05, -0.05, 0, 0.04, -0.03][i] });
+    b.loft('hair', M.hair, R, { cap: [true, true], dk: () => [0.03, -0.02, 0.02, -0.02, 0.05, -0.05, 0, 0.04, -0.03][i] });
   });
 
   // (THE MANE: one mass from ear to ear, folded into great locks: a ridge down the middle of each, a notch between two, every lock to a point of its own)
@@ -216,23 +220,25 @@ export function drawMage(f: MageFrame, side: SideName, size: Size): { dr: Drawn7
       cols.push(c.map((p, q) => push(p, q === 0 ? 0.4 : L.deep * (1 - 0.6 * (q / (n - 1)) ** 2))));
       const nx = order[i + 1];
       if (nx !== undefined) { const m2 = c.map((p, q) => lerp3(p, loose.hair[nx][q], 0.5)); const R = c.map((p, q) => (len(sub(p, spine(p))) + len(sub(loose.hair[nx][q], spine(loose.hair[nx][q])))) / 2);
-        cols.push(cut(m2.map((p, q) => push(p, R[q] * 0.99 - len(sub(p, spine(p))) - (q ? 0.3 : 0))), 0.8 + 0.07 * ((i * 7) % 3))); }
+        cols.push(cut(m2.map((p, q) => push(p, R[q] * 0.99 - len(sub(p, spine(p))) - (q ? 0.3 + 0.12 * q : 0))), [0.62, 0.74, 0.66, 0.7, 0.6, 0.72][i % 6])); }
       else cols.push(cut(c, 0.6).map((p, q) => push(add(p, mul(norm(sub(c[q], loose.hair[order[i - 1]][q])), 2.2)), -0.6)));
     });
     const P = Array.from({ length: n }, (_, i) => cols.map((c) => c[i]));
-    sheet(b, 'mane', M.hair, M.hairIn, P, 0, cols.length - 1, { smooth: 1, dk: (_i, c) => [0, 0.03, -0.02, 0.02, 0, -0.03, 0.02][Math.floor(c / 2)] ?? 0 }); }
+    sheet(b, 'hair', M.hair, M.hairIn, P, 0, cols.length - 1, { smooth: 1, dk: (_i, c) => [-0.05, 0.05, -0.04, 0.04, -0.05, 0.05, -0.04][Math.floor(c / 2)] ?? 0 }); }
 
   // ================ THE HAT: a broad brim bent up before her brow and down at the sides, a tall cone that breaks and falls over behind
   { const h = hatFrame(s), at = (x: number, y: number, z: number): V3 => add(h.c, along(h.r, [x, y, z])), n = 20;
     // (from the front round to both ears it stands up, so that her face is free from every side, she being seen from above; behind it hangs)
+    // (a blast before her throws it up)
+    const blown = clamp((-dot(f.air, h.r[0]) - 200) / 500);
     const brim = (k: number): V3[] => Array.from({ length: n }, (_, j) => {
-      const a = (j / n) * 360, c = Math.cos(a * D), q = Math.sin(a * D), fore = clamp(c + 0.35), far = k * (7.4 + 2.2 * Math.abs(q) + 1.6 * Math.max(0, -c) - 0.6 * Math.max(0, c) + 0.9 * Math.sin(3 * a * D + 0.7));
-      const lift = k ** 1.4 * (3.2 + 1.9 * fore + 1.5 * Math.sin(2 * a * D + 0.4) + 0.7 * Math.sin(5 * a * D) - 5.6 * clamp(-c) ** 1.4);
-      return at(c * (5.3 + far * 0.92), q * (5 + far * 0.98), lift);
+      const a = (j / n) * 360, c = Math.cos(a * D), q = Math.sin(a * D), fore = clamp(c + 0.35), up = blown * clamp(c * 1.4) ** 1.2, far = k * (7.4 + 2.2 * Math.abs(q) + 1.6 * Math.max(0, -c) - 0.6 * Math.max(0, c) + 0.9 * Math.sin(3 * a * D + 0.7));
+      const lift = k ** 1.4 * (3.2 + 1.9 * fore + 1.5 * Math.sin(2 * a * D + 0.4) - 5.6 * clamp(-c) ** 1.4 + 5.5 * up);
+      return at(c * (5.3 + far * (0.92 - 0.34 * up)), q * (5 + far * 0.98), lift);
     });
     b.loft('brim', M.felt, [brim(0), brim(0.35), brim(0.7), brim(1)], { back: M.under });
     // (its edge has a thickness)
-    b.loft('brimEdge', M.felt, [brim(1), brim(1).map((p) => add(p, mul(h.r[2], -0.7)))], { dk: () => 0.1, back: M.under });
+    b.loft('brim', M.felt, [brim(1), brim(1).map((p) => add(p, mul(h.r[2], -0.7)))], { dk: () => 0.1, back: M.under });
     const tip = loose.hat, cone = [
       { p: at(0, 0, -0.4), x: 5.6, y: 5.3 }, { p: at(-0.1, 0, 3.4), x: 5.1, y: 4.8 }, { p: at(-0.4, 0, 8), x: 4.5, y: 4.2 }, { p: at(-0.9, -0.2, 13.5), x: 3.6, y: 3.5 }, { p: tip[0], x: 2.9, y: 2.9 }, { p: tip[1], x: 1.9, y: 2 }, { p: tip[2], x: 0.35, y: 0.35 }];
     b.loft('cone', M.felt, rows(cone, h.r[0], 9, 10), { cap: [false, true] });
@@ -247,6 +253,7 @@ export function drawMage(f: MageFrame, side: SideName, size: Size): { dr: Drawn7
   }
   if (more.light > 0.05) b.glows.push({ a: add(s.handL, mul(palmOf(more), 3)), b: add(s.handL, mul(palmOf(more), 4)), r: 4 + 3 * more.light, k: 0.34 + 0.32 * Math.min(2, more.light) });
 
+  extra?.(b, f, st);
   // (the whole of her as one body: lighter toward the light, darker away from it)
   { const rx = norm([st.at([1, 0, 0])[0] - st.at([0, 0, 0])[0], st.at([0, 1, 0])[0] - st.at([0, 0, 0])[0], 0]), c = add(s.pelvis, [0, 0, 8]), eye = st.eye;
     b.tris.forEach((t, i) => { const p = mul(add(t.p[0], add(t.p[1], t.p[2])), 1 / 3), d = sub(p, c), k = clamp((-dot(d, rx) * 0.8 + d[2] * 0.62) / 26, -1, 1); (b.tris as { dk: number }[])[i].dk = t.dk + 0.07 * k + 0.055 * Math.abs(dot(t.n, eye)); }); }
@@ -262,12 +269,12 @@ function finish(f: MageFrame, side: SideName, size: Size, d: { dr: Drawn7; st: S
   return { px: dr.px, ax: size.ax, ay: size.ay, at: (p) => { const q = st.at(p); return [q[0], q[1]]; }, near: (p) => st.near(p), z: dr.z };
 }
 /** ONE PICTURE of her. `rim`: the friend's one dot of light round her (yes, if not said). */
-export function paintMage(f: MageFrame, side: SideName, size: Size = CANVAS, o: { rim?: boolean } = {}): MagePainted {
-  return finish(f, side, size, drawMage(f, side, size), o.rim !== false);
+export function paintMage(f: MageFrame, side: SideName, size: Size = CANVAS, o: { rim?: boolean; with?: With } = {}): MagePainted {
+  return finish(f, side, size, drawMage(f, side, size, o.with), o.rim !== false);
 }
 /** A WHOLE MOVE, picture by picture, for the baking: a dot of one and the same part takes the middle one of its tones over the pictures beside it, so that no plane blinks (`steady`). `loops`: the last leads into the first. */
-export function paintMove(F: readonly MageFrame[], side: SideName, loops: boolean, size: Size = CANVAS, o: { rim?: boolean; wide?: number } = {}): MagePainted[] {
-  const D7 = F.map((f) => drawMage(f, side, size)), n = F.length, wide = o.wide ?? 2;
+export function paintMove(F: readonly MageFrame[], side: SideName, loops: boolean, size: Size = CANVAS, o: { rim?: boolean; wide?: number; with?: With } = {}): MagePainted[] {
+  const D7 = F.map((f) => drawMage(f, side, size, o.with)), n = F.length, wide = o.wide ?? 2;
   const calm = D7.map((_, i) => {
     const near: Drawn7[] = [];
     let self = 0;
@@ -287,12 +294,12 @@ function openHand(b: Solid7, skin: number, glove: number, ha: V3, fa: V3, more: 
   const q = (u: number, w: number, th: number): V3[] => [at(u, w, th), at(u, w, -th), at(u, -w, -th), at(u, -w, th)];
   b.loft('palm', glove, [q(-1.6, 1.4, 1), q(0.6, 2.2, 1.1), q(2.9, 2.5, 0.9)], { cap: [true, true] });
   for (let i = 0; i < 4; i++) {
-    const t = 1.95 - i * 1.3, sp = (t / 2) * (0.12 + 0.4 * op), l = [4.6, 5.3, 5, 4][i] * 1.16, cur = 0.62 + (1 - op) * 1.2;
+    const t = 2 - i * 1.35, sp = (t / 2) * (0.12 + 0.62 * op), l = [5, 5.9, 5.5, 4.4][i] * 1.2, cur = 0.62 + (1 - op) * 1.2;
     const d1 = norm(add(up, add(mul(T, sp), mul(P, cur * 0.4)))), d2 = norm(add(mul(up, 1 - cur * 0.45), add(mul(T, sp * 0.7), mul(P, cur)))), a = at(2.7, t, 0.1), m = add(a, mul(d1, l * 0.52 * k)), e = add(m, mul(d2, l * 0.5 * k));
-    tube(b, `finger${i}`, skin, [{ p: a, x: 0.95 * k, y: 0.9 * k }, { p: m, x: 0.9 * k, y: 0.85 * k }, { p: e, x: 0.5 * k, y: 0.5 * k }], P, 5);
+    tube(b, 'fingers', skin, [{ p: a, x: 0.95 * k, y: 0.9 * k }, { p: m, x: 0.9 * k, y: 0.85 * k }, { p: e, x: 0.5 * k, y: 0.5 * k }], P, 5, 0, i % 2 ? -0.2 : 0.05);
   }
   const a = at(-0.2, 2, 0.4), m = add(a, add(mul(T, 2.3 * k), add(mul(up, 1.5 * k), mul(P, 1 * k)))), e = add(m, add(mul(T, 0.7 * k), add(mul(up, 1.9 * k), mul(P, 1.3 * k))));
-  tube(b, 'thumb', skin, [{ p: a, x: 1.1 * k, y: 1.1 * k }, { p: m, x: 0.95 * k, y: 0.95 * k }, { p: e, x: 0.55 * k, y: 0.55 * k }], P, 5);
+  tube(b, 'fingers', skin, [{ p: a, x: 1.1 * k, y: 1.1 * k }, { p: m, x: 0.95 * k, y: 0.95 * k }, { p: e, x: 0.55 * k, y: 0.55 * k }], P, 5);
 }
 /** A HAND CLOSED ROUND THE STAFF: the back of it toward the wrist, four fingers round the shaft, the thumb over them. */
 function fist(b: Solid7, skin: number, glove: number, g: V3, w: V3, wrist: V3, left: boolean): void {
@@ -302,9 +309,9 @@ function fist(b: Solid7, skin: number, glove: number, g: V3, w: V3, wrist: V3, l
   const turn = left ? -1 : 1;
   for (let i = 0; i < 4; i++) {
     const h = 2.1 - i * 1.4, ps = [0.35, 0.95, 1.6, 2.3, 3].map((a) => ({ p: at(turn * a * 1.25, 2.1, h), x: 0.85, y: 0.8 }));
-    tube(b, `grip${n}${i}`, skin, ps, w, 5);
+    tube(b, `grip${n}`, skin, ps, w, 5, 0, i % 2 ? -0.13 : 0.03);
   }
-  tube(b, `gthumb${n}`, skin, [{ p: at(-turn * 0.5, 2.4, 1.6), x: 1, y: 1 }, { p: at(-turn * 1.4, 2.4, 2.4), x: 0.95, y: 0.95 }, { p: at(-turn * 2.5, 2.2, 2), x: 0.6, y: 0.6 }], w, 5);
+  tube(b, `grip${n}`, skin, [{ p: at(-turn * 0.5, 2.4, 1.6), x: 1, y: 1 }, { p: at(-turn * 1.4, 2.4, 2.4), x: 0.95, y: 0.95 }, { p: at(-turn * 2.5, 2.2, 2), x: 0.6, y: 0.6 }], w, 5);
 }
 
 /** THE STAFF: old dark wood, thicker toward its head, knotted; bound in leather where she holds it; a steel foot; three horns of steel closed round a long cut crystal that does not touch them. */
@@ -316,13 +323,13 @@ function staff(b: Solid7, M: Record<string, number>, s: Skeleton, W: ReturnType<
   b.loft('ringA', M.steel, [[23.4, 2.2], [25.2, 2.5]].map(([k, r]) => ring(at(k), mul(x, r), mul(y, r), 6, undefined, 30)), { cap: [true, true] });
   b.loft('wrap', M.leather, [[-6, 1.55], [6.5, 1.65]].map(([k, r]) => ring(at(k), mul(x, r), mul(y, r), 6, undefined, 30)), { cap: [true, true] });
   // (the horns: two, one longer, out from the neck and round and in again over the stone, with air between)
-  for (const [a, l, out] of [[14, 1.15, 8.6], [194, 0.86, 7.8]] as const) {
+  for (const [a, l, out] of [[0, 0.96, 10], [180, 0.8, 9]] as const) {
     const q = add(mul(x, Math.cos(a * D)), mul(y, Math.sin(a * D))), p = (k: number, r: number): V3 => add(at(k), mul(q, r));
-    tube(b, `prong${a}`, M.horn, [{ p: p(26.5, 0.6), x: 1.7, y: 1.5 }, { p: p(29, out * 0.6), x: 1.7, y: 1.4 }, { p: p(32.5, out * 0.98), x: 1.5, y: 1.2 }, { p: p(30.5 + 7 * l, out * 1.04), x: 1.2, y: 1 }, { p: p(30.5 + 11.5 * l, out * 0.8), x: 0.8, y: 0.7 }, { p: p(30.5 + 15 * l, out * 0.42), x: 0.25, y: 0.25 }], q, 5);
+    tube(b, `prong${a}`, M.horn, [{ p: p(26.5, 0.6), x: 1.7, y: 1.5 }, { p: p(29, out * 0.6), x: 1.7, y: 1.4 }, { p: p(32.5, out * 0.98), x: 1.5, y: 1.2 }, { p: p(30.5 + 7 * l, out * 1.08), x: 1.2, y: 1 }, { p: p(30.5 + 11.5 * l, out * 0.94), x: 0.8, y: 0.7 }, { p: p(30.5 + 15 * l, out * 0.68), x: 0.25, y: 0.25 }], q, 5);
   }
   // (the crystal: six sides, its point long and its root short; each side of it one tone)
   const cut = (k: number, r: number, t: number): V3[] => ring(at(k), mul(x, r), mul(y, r), 6, (_, j) => (j % 2 ? 0.92 : 1.06), t);
-  b.loft('gem', M.gem, [cut(31.6, 0.4, 0), cut(35, 3.7, 0), cut(40.5, 3.9, 0), cut(48.8, 0.25, 0)], { cap: [true, true], dk: (i, j) => [0.02, 0.1, -0.02, -0.08, 0.05, -0.04][j] + (i === 2 ? 0.05 : i === 0 ? -0.1 : 0) });
+  b.loft('gem', M.gem, [cut(31.6, 0.4, 0), cut(35.4, 3.5, 0), cut(42.5, 3.9, 0), cut(54, 0.25, 0)], { cap: [true, true], dk: (i, j) => [0.02, 0.1, -0.02, -0.08, 0.05, -0.04][j] + (i === 2 ? 0.05 : i === 0 ? -0.1 : 0) });
 }
 
 /** THE LIGHT BETWEEN HER FINGERS: a torn little flame of her magic over the palm, forks of it to the finger ends; it is another each picture. Three clean tones. */
