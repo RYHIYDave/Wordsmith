@@ -59,7 +59,7 @@ export const RUN: ClericMove = {
   },
   head: (s, f) => hangs(s, -31 + 14 * Math.cos((f / RUN_FRAMES - 0.2) * TAU), 1),
   shield: (s, f) => shieldAt(s, 14 - 3 * Math.cos((f / RUN_FRAMES) * TAU), 4),
-  wind: (f) => [-200 - 12 * Math.sin((f / RUN_FRAMES) * TAU * 2), 0, 0],
+  wind: (f) => [-222 - 10 * Math.sin((f / RUN_FRAMES) * TAU * 2), 0, 0],
 };
 
 // --- IN TOWN ----------------------------------------------------------------------------------------------------------------------------------------------

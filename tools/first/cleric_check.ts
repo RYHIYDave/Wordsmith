@@ -10,7 +10,7 @@ const say = (ok: boolean, what: string): void => { if (!ok) bad++; console.log(`
 const off = (p: V3, a: V3, b: V3): number => { const d = sub(b, a), t = Math.max(0, Math.min(1, dot(sub(p, a), d) / (dot(d, d) || 1))); return len(sub(p, lerp3(a, b, t))); };
 for (const m of Object.values(CF_STANDING)) {
   const F = Array.from({ length: m.frames }, (_, f) => frameOf(m, f)), step = (m.stride ?? 0) / m.frames;
-  let slide = 0, low = 1e9, bone = 0, chain = 0, near = 1e9, foot = 1e9, through = 0, held = 0;
+  let slide = 0, low = 1e9, bone = 0, chain = 0, near = 1e9, foot = 1e9, through = -1e9, held = 0;
   F.forEach(({ s, around }, f) => {
     const n = F[(f + 1) % m.frames].s, head = around.head as V3, { tip } = haftOf(s);
     for (const S of ['L', 'R'] as const) {

@@ -42,6 +42,8 @@ export interface Stuff {
   whole?: number;
   /** It burns: no light, no shadow, and it throws none. */
   glows?: boolean;
+  /** It throws no shadow (a spiked ball's on her skirt is a stain). */
+  shadeless?: boolean;
   /** What burning things do to it (1; 0 nothing). */
   takes?: number;
 }
@@ -224,7 +226,7 @@ export function paint(f: Form, cam: Cam, o: PaintOpts = {}): Painted {
     if (LU[i] < u0) u0 = LU[i]; if (LU[i] > u1) u1 = LU[i]; if (LV[i] < v0) v0 = LV[i]; if (LV[i] > v1) v1 = LV[i];
   }
   const SW = Math.ceil((u1 - u0) * LG) + 6, SH = Math.ceil((v1 - v0) * LG) + 6, sz = new Float32Array(SW * SH).fill(-1e9);
-  const glow = f.of.map((m) => !!f.stuffs[m].glows);
+  const glow = f.of.map((m) => !!f.stuffs[m].glows || !!f.stuffs[m].shadeless);
   for (let t = 0; t < n; t++) {
     if (glow[f.part[t]]) continue;
     const a = t * 3, b = a + 1, c = a + 2;

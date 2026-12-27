@@ -45,10 +45,11 @@ const steel: Stuff = { tones: STEEL, shade: steelShade, rim: 0.9, under: 1.2, wh
 /** (the breast: a tone under the shoulders and the white of her collar, so that these two are the light on her) */
 const breaststeel: Stuff = { tones: STEEL, shade: (d) => 0.35 + 0.82 * steelShade(d), rim: 0.8, under: 1.1, whole: 6, most: 3 };
 const iron: Stuff = { tones: IRONS, shade: steelShade, rim: 0.9, under: 0.8, whole: 3 };
-const link: Stuff = { tones: IRONS, shade: (d) => 1.6 + 1.7 * d.nl, rim: 0.5, under: 0.5, whole: 3, bold: 1.5, most: 3 };
-const ballIron: Stuff = { tones: IRONS, shade: (d) => 0.35 + 0.78 * steelShade(d), rim: 0.3, under: 0.6, whole: 6, most: 3 };
-const spikeSteel: Stuff = { tones: STEEL, shade: (d) => 1.0 + 3.4 * d.nl * (0.5 + 0.5 * d.sun), rim: 0.6, under: 0, whole: 3, least: 1 };
-const habit: Stuff = { tones: HABIT, shade: (d) => cloth(0.7, 2.75, 0.75)(d) - 0.55 * step(0.62, 0.1, d.nz), rim: 0.35, under: 0.8, whole: 12, takes: 0.8 };
+const link: Stuff = { tones: IRONS, shade: (d) => 1.6 + 1.7 * d.nl, rim: 0.5, under: 0.5, whole: 3, bold: 1.5, most: 3, shadeless: true };
+const ballIron: Stuff = { tones: IRONS, shade: (d) => 0.35 + 0.78 * steelShade(d), rim: 0.3, under: 0.6, whole: 6, most: 3, shadeless: true };
+const spikeSteel: Stuff = { tones: STEEL, shade: (d) => 1.0 + 3.4 * d.nl * (0.5 + 0.5 * d.sun), rim: 0.6, under: 0, whole: 3, least: 1, shadeless: true };
+const flailIron: Stuff = { ...iron, shadeless: true };
+const habit: Stuff = { tones: HABIT, shade: (d) => cloth(0.7, 2.75, 0.75)(d) - 0.55 * step(0.62, 0.1, d.nz), rim: 0.35, under: 0.8, whole: 18, takes: 0.8 };
 const under: Stuff = { tones: UNDER, shade: cloth(0.5, 1.7, 0.4), rim: 0.1, under: 0.7, whole: 6, takes: 0.7 };
 const veil: Stuff = { tones: VEIL, shade: cloth(0.9, 2.2, 0.8), rim: 0.5, under: 0.7, whole: 12, takes: 0.7 };
 const veilin: Stuff = { tones: VEILIN, shade: cloth(0.5, 1.7, 0.5), rim: 0.1, under: 0.6, whole: 6, takes: 0.6 };
@@ -56,7 +57,7 @@ const linen: Stuff = { tones: LINEN, shade: cloth(1.5, 2.5, 1.35), rim: 0.6, und
 const skin: Stuff = { tones: SKIN, shade: cloth(1.3, 2.3, 1.25), rim: 0.4, under: 0.7, whole: 3, takes: 0.8 };
 const skinlit: Stuff = { ...skin, takes: 0, least: 1, shade: (d) => skin.shade(d) + 0.45 }, ironlit: Stuff = { ...iron, takes: 0 }, linenlit: Stuff = { ...linen, takes: 0 };
 const copper: Stuff = { tones: COPPER, shade: cloth(1.0, 2.7, 0.9), rim: 0.8, under: 0.8, whole: 3, takes: 0.5 };
-const wood: Stuff = { tones: WOOD, shade: cloth(1.0, 2.6, 0.9), rim: 0.7, under: 0.5, whole: 3, bold: 1.4 };
+const wood: Stuff = { tones: WOOD, shade: cloth(1.0, 2.6, 0.9), rim: 0.7, under: 0.5, whole: 3, bold: 1.4, shadeless: true };
 const mail: Stuff = { tones: MAIL, shade: cloth(0.6, 1.9, 0.5), rim: 0.4, under: 0.7, whole: 5, takes: 0.7 };
 
 // --- WHAT A PICTURE OF HER IS ASKED FOR AND GIVES -----------------------------------------------------------------------------------------------------
@@ -84,11 +85,14 @@ export const sideCam = (side: CfSide): Cam => camera(CF_SPIN[side], CF_CANVAS.ax
 function pleated(rows: readonly (readonly V3[])[], waves: number, amp: number, ph: number, run = 0, from = 0.12, o0: V3 | null = null): V3[][] {
   const K = 3, C = rows[0].length, fine = rows.map((q) => Array.from({ length: (C - 1) * K + 1 }, (_, j) => { const i = Math.min(C - 2, Math.floor(j / K)), u = j / K - i, a = q[Math.max(0, i - 1)], b = q[i], c = q[i + 1], d = q[Math.min(C - 1, i + 2)]; return [0, 1, 2].map((x) => b[x] + 0.5 * u * (c[x] - a[x] + u * (2 * a[x] - 5 * b[x] + 4 * c[x] - d[x] + u * (3 * (b[x] - c[x]) + d[x] - a[x])))) as unknown as V3; }));
   const R = fine.length, M = fine[0].length;
+  const face = fine.map((q, i) => q.map((_, j) => norm(cross(sub(q[Math.min(M - 1, j + 1)], q[Math.max(0, j - 1)]), sub(fine[Math.min(R - 1, i + 1)][j], fine[Math.max(0, i - 1)][j])), [0, 0, 0])));
+  // (which side of the sheet is its outer one: asked once, of all of it)
+  let side = 0; if (o0) fine.forEach((q, i) => q.forEach((p, j) => { side += dot(face[i][j], norm(sub(p, o0))); }));
+  const o = side < 0 ? -1 : 1;
   return fine.map((q, i) => q.map((p, j) => {
-    const k = i / (R - 1), f = clamp((k - from) / (1 - from)); if (f <= 0) return p;
-    const n = norm(cross(sub(q[Math.min(M - 1, j + 1)], q[Math.max(0, j - 1)]), sub(fine[Math.min(R - 1, i + 1)][j], fine[Math.max(0, i - 1)][j])), [0, 0, 0]), s = Math.sin((waves * (j / (M - 1)) + ph + run * k) * Math.PI * 2);
+    const f = clamp((i / (R - 1) - from) / (1 - from)); if (f <= 0) return p;
     // (outward only: a fold stands off what is under it, it never goes into it)
-    const o = o0 && dot(n, sub(p, o0)) < 0 ? -1 : 1, d = add(p, mul(n, o * amp * Math.pow(f, 0.8) * (0.5 + 0.5 * s)));
+    const s = Math.sin((waves * (j / (M - 1)) + ph + (run * i) / (R - 1)) * Math.PI * 2), d = add(p, mul(face[i][j], o * amp * Math.pow(f, 0.8) * (0.5 + 0.5 * s)));
     return d[2] < 0.6 ? [d[0], d[1], 0.6] as V3 : d;
   }));
 }
@@ -147,7 +151,7 @@ function legs(f: Form, s: Skeleton, far: (p: V3) => number): void {
     // the shoe
     const fu = sq([0, 0, 1], foot, [0, 0, 1]), fs = cross(fu, foot), L = len(sub(toe, heel)), sole = add(heel, mul(fu, -clamp(heel[2], 0, 1)));
     const row = (x: number, w: number, hi: number): V3[] => [[-1, 0], [-0.94, 0.5], [-0.55, 0.9], [0, 1.03], [0.55, 0.9], [0.94, 0.5], [1, 0]].map(([l, z]) => { const p = at3(sole, foot, x, fs, l * w, fu, z * hi); return p[2] < 0.02 ? [p[0], p[1], 0.02] as V3 : p; });
-    f.begin(`shoe${S}`, iron, dk - 0.2);
+    f.begin(`shoe${S}`, steel, dk + 0.35);
     f.loft([row(-2.6, 2.2, 3.6), row(-1.2, 3.2, 5.6), row(L * 0.36, 3.5, 6.2), row(L * 0.6, 4.0, 5.0)], { cap: [true, true] });
     f.begin(`toe${S}`, steel, dk);
     f.loft([row(L * 0.56, 4.3, 5.2), row(L * 0.86, 4.4, 4.4), row(L + 1.0, 3.8, 3.4), row(L + 3.0, 2.0, 1.8)], { cap: [true, true] });
@@ -318,9 +322,9 @@ export function flail(f: Form, butt: V3, tip: V3, head: V3, turn: number): void 
   const w = norm(sub(tip, butt)), x = sq([0.2, 0.1, 1], w, [1, 0, 0]);
   f.begin('haft', wood);
   f.tube([butt, lerp3(butt, tip, 0.3), lerp3(butt, tip, 0.94)], [1.7, 1.5, 1.8], x, 8);
-  f.begin('cap', iron, 0.2);
+  f.begin('cap', flailIron, 0.2);
   f.tube([at3(tip, w, -5.4), at3(tip, w, -4.8), at3(tip, w, -0.6), at3(tip, w, 0.9)], [1.9, 2.5, 2.5, 1.3], x, 8);
-  f.begin('pommel', iron, 0.2);
+  f.begin('pommel', flailIron, 0.2);
   f.tube([at3(butt, w, -1.6), at3(butt, w, -0.8), at3(butt, w, 1.4), at3(butt, w, 2.0)], [1.4, 2.4, 2.4, 1.8], x, 8);
   // the chain: great plain links, each square to the one before
   const { pts, ring: at, up } = chainOf(tip, head);
@@ -333,7 +337,7 @@ export function flail(f: Form, butt: V3, tip: V3, head: V3, turn: number): void 
   }
   // THE HEAD: an iron ball in broad planes, a belt of steel round it, eight great spikes
   const r = CF_FLAIL.iron, ref = sq([1, 0.2, 0.1], up), y0 = cross(up, ref), t = turn * D, hx = at3([0, 0, 0], ref, Math.cos(t), y0, Math.sin(t)), hy = cross(up, hx);
-  f.begin('ring', iron, 0.3);
+  f.begin('ring', flailIron, 0.3);
   f.tube([at3(head, up, r - 0.6), at3(head, up, r + 1.0), at3(at, up, 0.6)], [2.6, 2.0, 1.2], hx, 8);
   f.begin('ball', ballIron);
   f.ball(head, mul(hx, r), mul(hy, r), mul(up, r), 9, 16);

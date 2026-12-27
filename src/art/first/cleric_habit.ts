@@ -23,7 +23,7 @@ export const onBelt = (w: Belt, deg: number, more = 0, up = 0): V3 => at3(at3(w.
 interface Panel { a: number; b: number; cols: number; long: number; flare: number; lee: number }
 export const PANELS: readonly Panel[] = [
   { a: -46, b: 30, cols: 11, long: 30, flare: 0.12, lee: 0.3 },
-  { a: 84, b: 288, cols: 25, long: 35.5, flare: 0.44, lee: 1 },
+  { a: 84, b: 288, cols: 25, long: 31.5, flare: 0.44, lee: 1 },
 ];
 const ROWS = 11, VROWS = 13, VCOLS = 11, VLONG = 46;
 
@@ -37,7 +37,7 @@ const outOf = (p: V3, c: Cap, or: V3): V3 => { const d = sub(c.b, c.a), t = clam
 
 /** HOW THE HABIT LIES. `wind`: lengths a second, as she feels it. */
 function habitLies(s: Skeleton, p: Panel, wind: V3): Sheet {
-  const w = beltOf(s), X = norm([w.f[0], w.f[1], 0], [1, 0, 0]), Y: V3 = [-X[1], X[0], 0], legs = legsOf(s), ds = p.long / (ROWS - 1), W = mul(wind, p.lee / 330), rows: Sheet = Array.from({ length: ROWS }, () => []);
+  const w = beltOf(s), X = norm([w.f[0], w.f[1], 0], [1, 0, 0]), Y: V3 = [-X[1], X[0], 0], legs = legsOf(s), ds = p.long / (ROWS - 1), W0 = mul(wind, p.lee / 330), W = add(W0, [0, 0, 0.6 * Math.max(0, Math.hypot(W0[0], W0[1]) - 0.5)]), rows: Sheet = Array.from({ length: ROWS }, () => []);
   for (let j = 0; j < p.cols; j++) {
     const deg = p.a + ((p.b - p.a) * j) / (p.cols - 1), d = at3([0, 0, 0], X, Math.cos(deg * D), Y, Math.sin(deg * D));
     let q = onBelt(w, deg, -0.3, -1.4);
