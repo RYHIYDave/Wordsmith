@@ -45,14 +45,14 @@ export function fist(look: HandLook, at: V3, along: V3, back: V3, wrist: V3, sha
  * A MOON: a blade in one plane (`n` square to it). `arc`: its middle line, `w`: half as broad along it. Ground thin toward `inner`, thick at its back. It is told as: tag 1 the back, 2 the flat, 3 the ground
  * edge, 4 the last sharp line.
  */
-export function moon(c: Clay, name: string, m: number, arc: readonly V3[], w: readonly number[], n: V3 | ((k: number) => V3), inner: V3, o: { thick: number; steps?: number; edge?: number; nick?: (k: number) => number }): { edge: V3[]; back: V3[]; ridge: V3[] } {
+export function moon(c: Clay, name: string, m: number, arc: readonly V3[], w: readonly number[], n: V3 | ((k: number) => V3), inner: V3, o: { thick: number; steps?: number; edge?: number; /** How far out its bright line runs (0.9 of its half breadth). */ seam?: number; nick?: (k: number) => number }): { edge: V3[]; back: V3[]; ridge: V3[] } {
   const S = o.steps ?? 44, q = even(arc, S), nn = typeof n === 'function' ? n : (): V3 => n;
   const rows = q.map((p, i) => { const k = i / S, t = norm(sub(q[Math.min(S, i + 1)], q[Math.max(0, i - 1)])), N = norm(sub(nn(k), mul(t, dot(nn(k), t)))); let a = norm(cross(N, t)); if (dot(a, sub(inner, p)) < 0) a = mul(a, -1); return { p, a, N, w: Math.max(0.05, read(w, k)), cut: o.nick?.(k) ?? 0 }; });
   const ed = o.edge ?? 0.3, cut = [[-1, 0.5], [-0.74, 1], [ed, 0.6], [0.88, 0.14], [1, 0]] as const, line = (u: number, h: number, s: number): V3[] => rows.map((r) => at3(r.p, r.a, (u > 0.9 ? u - r.cut : u) * r.w, r.N, s * h * o.thick * clamp(r.w / 3, 0.12, 1)));
   for (const s of [1, -1]) for (let b = 0; b < cut.length - 1; b++) { const [u0, h0] = cut[b], [u1, h1] = cut[b + 1], A = line(u0, h0, s), B = line(u1, h1, s); c.skin(name, m, s > 0 ? [A, B] : [B, A], { tag: b + 1, hard: false }); }
   c.skin(name, m, [rows.map((r) => at3(r.p, r.a, -r.w, r.N, -0.5 * o.thick * clamp(r.w / 3, 0.12, 1))), rows.map((r) => at3(r.p, r.a, -r.w, r.N, 0.5 * o.thick * clamp(r.w / 3, 0.12, 1)))], { tag: 1 });
   // (the edge is told a little inside the last line, so that a line laid on it does not break up on the dots' steps)
-  return { edge: line(0.9, 0.1, 1), back: line(-1, 0, 1), ridge: line(ed, 0.6, 1) };
+  return { edge: line(o.seam ?? 0.9, 0.1 + 1.4 * (0.9 - (o.seam ?? 0.9)), 1), back: line(-1, 0, 1), ridge: line(ed, 0.6, 1) };
 }
 /** An arm: shoulder, elbow, wrist, with the swell of its muscles; thin. */
 export function arm(sh: V3, el: V3, wr: V3, r: readonly [number, number, number, number, number]): Form {

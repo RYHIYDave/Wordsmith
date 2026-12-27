@@ -1,7 +1,7 @@
 // D, THE BURIED QUEEN: they laid her in the frozen ground in her black harness and her gold mantle, and the ground gave her back. Her legs are seen, the toes pointed, just off
 // the floor; the mantle is thrown out behind her in one great wave, old gold with a border of night. Over a close black helm she wears a coronet of gold with a beast's teeth in it, and from
-// behind her left temple ONE mammoth's tusk stands out of it in a socket of gold and curves up and over her, its point ahead. One cold light stands over her open hand. Her scythe lies as a
-// real one lies: the haft against her near shoulder, the blade flat and low round her feet.
+// behind her left temple ONE mammoth's tusk stands out of it in a socket of gold and curves up and over her, its point ahead; black hair falls from under it over the mantle. One cold light stands
+// over her open hand. Her scythe stands as a real one is rested: the haft upright at her side, her hand on it beside her hip, the blade low round her feet, its point rising before her.
 // Lengths as art/first/queen_solid.ts: x the way she faces, y to her left, z up; her body is 80 from sole to crown, borne 6 over the floor.
 import { Clay, D, add, at3, behind, bent, block, both, clamp, cross, curve, cutOut, egg, even, fatter, grow, lay, lerp3, limb, mixn, mul, norm, ramp, reach, read, readP, sm, sub, turn, ways } from './queen_solid';
 import type { Form, Light, Rot, Stamp, V3 } from './queen_solid';
@@ -31,6 +31,8 @@ export interface PoseD {
   far: { way: V3; back: V3; curl: readonly number[]; lift: readonly number[]; fan: number };
   /** The haft from its butt to the blade's heel; how far down it the near hand is; the blade's middle line; the way square to it. */
   haft: readonly V3[]; hold: number; blade: readonly V3[]; flat: V3; inner: V3;
+  /** Toward its point the blade turns over to this (as a real one is twisted), so that its broad side is seen from behind her too; and how broad it is along itself. */
+  over?: V3; broad: readonly number[];
   /** The mantle: its top from the far shoulder to the near one; its hem; the way it leaves the one and comes to the other. */
   mantle: { top: readonly V3[]; hem: readonly V3[]; leave: readonly V3[]; come: readonly V3[]; folds: number; deep: number; seed: number; /** One great slow wave through all of it: how high. */ wave: number };
   /** In a swing: how far down the haft the far hand holds it too; what the blade has torn out of the air: the place she turned about and the way square to the turn; tongues of it: where along the blade, half as broad, how far back it is seen (degrees), whether cold. */
@@ -44,7 +46,7 @@ export const STAND: PoseD = {
   far: { way: [0.94, -0.1, 0.26], back: [0.3, 0.06, -0.95], curl: [0.16, 0.3, 0.42, 0.55], lift: [-4, 0, 2, 4], fan: 26 },
   // (THE FORWARD RULE: the point looks where she looks. The haft stands upright at her near shoulder, her hand on it beside her hip; from its foot the blade comes forward along the ground, round her)
   haft: [[-9.6, 13.2, 95], [-6.2, 14.6, 74], [-4.8, 15.9, 52], [-5.2, 18.2, 30], [-9, 21.8, 10]], hold: 0.5,
-  blade: [[-10, 21.4, 8.4], [-15.6, 34, 4], [-5, 46, 2.8], [22, 47, 3.2], [53, 36, 7], [79.6, 23, 15]], flat: norm([0.32, 0.32, 1]), inner: [16, 6, 10],
+  blade: [[-10, 21.4, 8.4], [-15.6, 34, 4], [-5, 46, 2.8], [22, 47, 3], [52, 37, 5.6], [73, 27.4, 11.4], [86.6, 22.4, 20]], flat: norm([0.32, 0.32, 1]), over: norm([0.06, 0.06, 1]), broad: [2.6, 6, 7.4, 7.4, 5.4, 0.1], inner: [16, 6, 10],
   mantle: {
     top: [[1.6, -8.6, 80.4], [-4, -6, 81.8], [-6.4, 0, 82], [-5.6, 6, 81.2], [-2.6, 9.8, 79.8]],
     hem: [pic(-20, 20, -14), pic(-9, 9, -15), pic(6, 5, -16), pic(24, 1, -14), pic(45, 7, -13), pic(64, 13, -12), pic(82, 30, -12), pic(94, 50, -13)],
@@ -65,14 +67,14 @@ export const SWING: PoseD = {
   shL: [4.4, 9, 80.4], shR: [8, -8.4, 81.4], handR: at3(GRIP, WAY, 13), poleL: [-0.2, 0.9, 0.4], poleR: [0, -0.8, 0.6],
   legs: [[[-5, 5, 56], [-6.6, 8, 37.6], [-22, 11, 27], [-28.6, 12, 19.6]], [[-5, -2.6, 56.6], [6.4, -4, 42.4], [-3.4, -3.6, 25.6], [-4.4, -3.6, 15.4]]],
   haft: [at3(GRIP, WAY, -20), at3(GRIP, WAY, 20), HEEL], hold: 0.256, gripR: 0.423,
-  blade: [off(0, -1), off(11, 3), off(19, 15), off(20, 31), off(12, 46), off(-3, 56), off(-21, 60)], flat: SQUARE, inner: off(-16, 26),
+  blade: [off(0, -1), off(11, 3), off(19, 15), off(20, 31), off(12, 46), off(-3, 56), off(-21, 60)], flat: SQUARE, over: undefined, broad: [2.0, 4.3, 5.6, 5.5, 3.9, 0.1], inner: off(-16, 26),
   mantle: {
     top: [[8.6, -9.4, 84.6], [2.4, -6, 86.2], [0, 0, 86.6], [0.8, 6, 86], [4.2, 10.4, 84.4]],
     hem: [pic(-3, 40, -14), pic(5, 27, -15), pic(20, 23, -16), pic(38, 27, -16), pic(60, 38, -15), pic(80, 58, -14), pic(95, 86, -13), pic(98, 116, -13)],
     leave: [[-14, -10, -24], [-18, -2, -28], [-20, 6, -20], [-24, 14, 4], [-24, 18, 38]],
     come: [[-2, -8, -22], [-8, 0, -24], [-16, 8, -20], [-24, 18, -12], [-26, 24, 6], [-22, 24, 26], [-14, 18, 34], [-2, 10, 36]], folds: 4.8, deep: 4.4, seed: 0.35, wave: 7,
   },
-  torn: { about: [4, 4, 80], axis: SQUARE, tongues: [[0.12, 0.12, 146, 0], [0.28, 0.065, 58, 1], [0.44, 0.12, 100, 0]] },
+  torn: { about: [4, 4, 80], axis: SQUARE, tongues: [[0.16, 0.11, 146, 0], [0.28, 0.065, 58, 1], [0.44, 0.12, 100, 0]] },
 };
 
 type Mats = Record<string, number>;
@@ -253,11 +255,11 @@ function scythe(c: Clay, M: Mats, p: PoseD): void {
   const h = even(p.haft, 40);
   c.tube('haft', M.haft, h, [1.05, 1.15, 1.2, 1.25, 1.4], { n: 8, steps: 44 });
   for (const [a, b] of [[0, 0.03], [0.36, 0.385], [0.47, 0.495], [0.9, 1]] as const) { const q = even(h, 100), i = Math.round(a * 100), j = Math.max(i + 1, Math.round(b * 100)); c.tube('haftiron', b === 1 ? M.steel : M.trim, [q[i], q[j]], [1.75, 1.75], { n: 9, steps: 3 }); }
-  const b = moon(c, 'blade', M.steel, p.blade, p.torn ? [2.0, 4.3, 5.6, 5.5, 3.9, 0.1] : [2.6, 6, 7.4, 6.6, 4.2, 0.1], p.flat, p.inner, { thick: 1.3, edge: 0.34 });
+  const over = p.over, b = moon(c, 'blade', M.steel, p.blade, p.broad, over ? (k) => norm(lerp3(p.flat, over, sm((k - 0.4) / 0.4))) : p.flat, p.inner, { thick: 1.3, edge: 0.34, seam: 0.82 });
   c.line('blade', b.edge.slice(1), { tone: 6 }, 2.2);
   // (what the blade has torn out of the air: tongues along the way it came, broad at the steel, each gone at its own time)
   const o = p.torn;
-  if (o) o.tongues.forEach(([on, half, far, cold], k) => tear(c, `torn${k}`, cold ? M.soulwind : M.torn, (m, a) => at3(add(o.about, turn(sub(readP(p.blade, clamp(m)), o.about), o.axis, -a)), o.axis, k * 0.8 + 0.4), { on, half, far, drift: 0.05 * (k - 1), seed: k + 1 }));
+  if (o) o.tongues.forEach(([on, half, far, cold], k) => tear(c, `torn${k}`, cold ? M.soulwind : M.torn, (m, a) => at3(add(o.about, turn(sub(readP(p.blade, clamp(m)), o.about), o.axis, -a)), o.axis, k * 0.8 + 0.4), { on, half, far, drift: [0.12, 0, 0.05][k], seed: k + 1 }));
 }
 /** The one cold light that stands over her open hand: whom she calls, comes. */
 function soul(c: Clay, M: Mats, p: PoseD): { a: V3; b: V3 } {

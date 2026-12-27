@@ -133,7 +133,8 @@ export function queenC(p: PoseC): { clay: Clay; stamps: Stamp[]; light: Light } 
     rib: c.stuff({ ramp: BONE, cuts: SEVEN, gain: 1.0, lift: 0.1, whole: 2, bold: 1.15, part: 0, least: 2 }),
     spine: c.stuff({ ramp: BONE, cuts: SEVEN, gain: 1.05, lift: 0.07, rim: 1, whole: 2, casts: false }),
     disc: c.stuff({ ramp: BONE, cuts: SEVEN, gain: 0.5, lift: -0.05, whole: 2, most: 1, casts: false }),
-    blade: c.stuff({ ramp: BONE, cuts: SEVEN, gain: 0.9, lift: 0.2, sun: 0.5, sky: 1.5, whole: 14, casts: false, paint: (d) => (d.tag === 4 ? [6] : d.tag === 3 ? 1 : d.tag === 1 ? -1 : 0) }),
+    // (polished bone, a little clear: it is as pale from behind as from in front, so more of its light is the sky's than the sun's)
+    blade: c.stuff({ ramp: BONE, cuts: SEVEN, gain: 0.9, lift: 0.3, sun: 0.22, sky: 1.5, whole: 14, casts: false, paint: (d) => (d.tag === 4 ? [6] : d.tag === 3 ? 1 : d.tag === 1 ? -1 : 0) }),
     torn: c.stuff({ ramp: ramp('#5a5478', '#938dac', '#cdc7d2', '#f1eadf', '#ffffff'), glows: true, whole: 4, paint: tornTone([0.16, 0.42, 0.68, 0.86]) }),
     cold: c.stuff({ ramp: ramp('#1d4a68', '#2b8fa6', '#55d2dc', '#b0f8f4', '#ffffff'), glows: true, whole: 4, paint: tornTone([0.1, 0.34, 0.62, 0.84]) }),
     skin: c.stuff({ ramp: SKIN, cuts: SIX, gain: 1.02, lift: 0.04, whole: 3, least: 1 }),
@@ -312,19 +313,26 @@ function robe(c: Clay, M: Mats, p: PoseC): void {
   if (p.sole) { const { wrist, floor } = p.sole, h = openHand({ long: 14.6, wide: 3.0, finger: 0.86, tip: 0.42 }, wrist, norm(add(U, add(mul(PL, 0.22), mul(TO, -0.1)))), norm(add(TO, mul(U, -0.3))), { curl: [0.34, 0.4, 0.4, 0.34], lift: [0, 0, 0, 0], fan: 46, thumb: 1.2, side: 1, wrist: 1.6 }); lay(c, 'dead9', M.dead, grow(0.6, bent([at3(floor, U, -4), lerp3(floor, wrist, 0.55), wrist], [2.5, 2.2, 1.6], 8), h.form), [Math.min(wrist[0], floor[0]) - 13, Math.min(wrist[1], floor[1]) - 13, 0.1], [Math.max(wrist[0], floor[0]) + 13, Math.max(wrist[1], floor[1]) + 13, wrist[2] + 17], 0.42); }
 }
 /** One who carries: an arm out of the floor under a corner of the hem, the hand laid over it from outside, its long fingers hooked into the silk. */
+/** An arm of the dead from the floor to its wrist. A long one is no post: it has an elbow with a point of bone, off to one side (`s`), an upper arm under that and a forearm that swells and narrows over it. */
+function deadArm(foot: V3, wrist: V3, big: number, s: number): Form {
+  const way = norm(sub(foot, wrist)), low = at3(foot, way, 4), L = len3(foot, wrist);
+  if (L < 22 * big) return bent([low, at3(lerp3(foot, wrist, 0.5), PL, s * 0.9), wrist], [1.95 * big, 1.7 * big, 1.2 * big], 7);
+  const side = mul(PL, s), el = reach(foot, wrist, L * 0.44, L * 0.6, side).mid;
+  return grow(0.8, bent([low, foot, el], [1.75 * big, 1.7 * big, 1.45 * big], 6), bent([el, lerp3(el, wrist, 0.3), lerp3(el, wrist, 0.7), wrist], [1.45 * big, 1.95 * big, 1.45 * big, 1.15 * big], 8), limb(el, at3(at3(el, side, 1.5 * big), way, 1.1 * big), 1.2 * big, 0.6 * big));
+}
 function bearer(c: Clay, m: number, name: string, at: V3, hem: V3, up: V3, r: PoseC['bear'][number], i: number): void {
   const big = r.big, out = norm(add(mul(norm(cross(up, hem)), r.inside ? -1 : 1), mul(U, 0.1))), way = turn(norm(add(lerp3(up, U, r.tall ?? 0), mul(out, 0.16))), out, r.turn);
   const wrist = at3(at3(at, up, -3.4 * big), out, 2.1 * big), h = openHand({ long: 12.4 * big, wide: 2.5 * big, finger: 0.7 * big, tip: 0.34 }, wrist, way, out, { curl: r.curl ?? [0.3, 0.24, 0.3, 0.42], lift: [3, 0, 0, 4], fan: 40, thumb: 1.15, side: i % 2 ? 1 : -1, wrist: 1.35 * big });
-  const foot0 = add(at, add(mul(PL, -r.x / 1.1547), mul(TO, r.to))), foot: V3 = [foot0[0], foot0[1], 0], low = at3(foot, U, -4), mid = at3(lerp3(foot, wrist, 0.55), PL, (i % 2 ? 1 : -1) * 0.9);
+  const foot0 = add(at, add(mul(PL, -r.x / 1.1547), mul(TO, r.to))), foot: V3 = [foot0[0], foot0[1], 0];
   const lo: V3 = [Math.min(at[0], foot[0]) - 11, Math.min(at[1], foot[1]) - 11, 0.1], hi: V3 = [Math.max(at[0], foot[0]) + 11, Math.max(at[1], foot[1]) + 11, at[2] + 14 * big];
-  lay(c, name, m, grow(0.5, bent([low, mid, lerp3(mid, wrist, 0.6), wrist], [2.0 * big, 1.95 * big, 1.5 * big, 1.2 * big], 9), h.form), lo, hi, 0.42);
+  lay(c, name, m, grow(0.5, deadArm(foot, wrist, big, i % 2 ? 1 : -1), h.form), lo, hi, 0.42);
 }
 /** A hand of the dead, out of the floor at its wrist. */
 function deadHand(c: Clay, m: number, name: string, r: PoseC['dead'][number], i: number): void {
   const w = norm(r.way), big = r.big ?? 1.1, wrist = add(floorAt(r.x, r.to), [0, 0, r.up]), back = turn(TO, U, r.turn);
   const h = openHand({ long: 11.2 * big, wide: 2.42 * big, finger: 0.68 * big, tip: 0.42 }, wrist, w, back, { curl: r.curl, lift: [2, 0, 2, 4], fan: r.fan, thumb: 1.15, side: i % 2 ? 1 : -1, wrist: 1.25 * big });
   const down = (r.up + 3) / Math.max(0.3, w[2]), reachOut = Math.max(17, down * 0.8 + 6);
-  lay(c, name, m, grow(0.4, bent([at3(wrist, w, -down), at3(wrist, w, -down * 0.5), wrist], [1.9 * big, 1.65 * big, 1.2 * big], 5), h.form), add(wrist, [-reachOut, -reachOut, 0.1 - r.up]), add(wrist, [17, 17, 18]), 0.42);
+  lay(c, name, m, grow(0.4, deadArm(at3(wrist, w, 3 / Math.max(0.3, w[2]) - down), wrist, big, i % 2 ? 1 : -1), h.form), add(wrist, [-reachOut, -reachOut, 0.1 - r.up]), add(wrist, [17, 17, 18]), 0.42);
 }
 
 /** The spine she reaps with, and its moon. */
