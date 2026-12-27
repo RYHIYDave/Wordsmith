@@ -113,7 +113,8 @@ func _process(dt: float) -> void:
 
 ## How far a lantern has swung, -1 to 1: a long slow swing that dies and is taken up again by the draught.
 func _swing(own: float) -> float:
-	return sin(_t * 1.9 + own * 40.0) * (0.55 + 0.45 * sin(_t * 0.31 + own * 17.0))
+	# (one in three hangs in the draught and swings wide, its light with it; the others hardly stir)
+	return sin(_t * 1.9 + own * 40.0) * (0.55 + 0.45 * sin(_t * 0.31 + own * 17.0)) * (1.9 if own < 0.34 else 0.4)
 
 
 func _open_at(w: Vector2) -> bool:

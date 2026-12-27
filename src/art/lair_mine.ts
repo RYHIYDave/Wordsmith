@@ -87,7 +87,7 @@ function floorSkin(x: number, y: number, i: number, j: number): void {
     const [fx, fy, w, h, s] = flag(x, y), ed = mn(fx, fy, w - fx, h - fy);
     S.m = STONE;
     // (nearly alike, one in eight a tone off)
-    S.v = 0.15 + (s - 0.5) * 0.26 + (s < 0.06 ? -0.4 : s > 0.94 ? 0.45 : 0) + (facet(x * 0.3, y * 0.3, 59) - 0.5) * 0.7;
+    S.v = 0.15 + (s - 0.5) * 0.26 + (s < 0.06 ? -0.4 : s > 0.94 ? 0.45 : 0) + (facet(x * 0.3, y * 0.3, 59) - 0.5) * 0.7 + 0.55 * mn(1, nearHim(x, y) * 1.6); // (last: where the fires go out the stone itself keeps enough light to fight by)
     S.mirror = 0.72 + 0.14 * s;
     if (ed < 0.016) (S.v -= 1.1), (S.mirror = 0);
     else if (fx < 0.048 || h - fy < 0.048) S.v += 0.5;
@@ -154,7 +154,7 @@ function stoneSkin(x: number, y: number, z: number, u: number, nx: number, ny: n
   if (nz > 0.75) S.v += (facet(x * 1.5, y * 1.5, 85) - 0.5) * 0.9;
 }
 const SKIN: Skin = {
-  water: WATER, mist: MIST, worked: [ROCK, EARTH, STONE], floor: floorSkin, stone: stoneSkin, rough, footLies: true, fineRim: true, rings: [[2.3, 2.85], [1.4, 1.95], [0.8, 1.25], [0.34, 0.62], [0.14, 0.24]], ringsIn: temple, well: (v) => v,
+  water: WATER, mist: MIST, worked: [ROCK, EARTH, STONE], floor: floorSkin, stone: stoneSkin, rough, footLies: true, fineRim: true, rings: [[2.3, 2.85], [1.4, 1.95], [0.8, 1.25], [0.34, 0.62], [0.14, 0.24]], ringsIn: temple, onePool: true, poolIn: (x, y, lx, ly) => sameRoom(x, y, lx, ly), well: (v) => v,
   other: (m, x, y, z) => {
     if (m === TIMBER) S.v = (facet((x - y) * 7 + (x + y) * 1.5, z * 1.1 + (x + y) * 0.8, 81) - 0.5) * 1.7;
     else if (m === CLOTH) S.v = (facet((x - y) * 2.2, z * 0.8, 82) - 0.5) * 0.9;
@@ -273,7 +273,20 @@ const LAMP = 1, FIRE = 0, FILL = 2;
 /** WHICH LAMPS BURN is settled by where each hung before the posts drew together (`ox`, `oy`), so that the floor's light stays what it was; the lamp itself
  *  hangs where its post stands now. */
 let WAS: { x: number; y: number; r: number; sort?: number }[] = [];
-const lampAt = (x: number, y: number, z: number, rr: number, k: number, o: NonNullable<Parameters<typeof A.lamp>[5]>, ox = x, oy = y): void => { WAS.push({ x: ox, y: oy, r: rr, sort: o.sort }); A.lamp(x, y, z, rr, k, o); };
+/** (the temple's rooms; a pool of light ends with its room: through a door only a torn sliver of it would come) */
+/** (the candles on the walls' heads: they light the wall; past its edge only a thin splinter of light would reach the floor) */
+const CANDLES = new Set<string>();
+let ROOMS: { x: number; y: number; w: number; h: number }[] = [];
+const roomAt = (x: number, y: number, by: number): number => ROOMS.findIndex((r) => x >= r.x - by && y >= r.y - by && x < r.x + r.w + by && y < r.y + r.h + by);
+const sameRoom = (x: number, y: number, lx: number, ly: number): boolean => { if (CANDLES.has(`${lx},${ly}`)) return false; const a = roomAt(x, y, 0); return a === roomAt(lx, ly, 0) || (a >= 0 && a === roomAt(lx, ly, 0.9)); };
+/** THE CRACKS TAKE OVER: how near his hall a place of the temple is, 0 far off to 1 at his gate (in the hall itself and in the mine 0): the nearer, the fewer of the
+ *  temple's fires still burn, the wider and brighter what burns in the floor. */
+const nearHim = (x: number, y: number): number => (!temple(x, y) || (x > hall.x - 0.5 && y > hall.y - 0.5 && x < hall.x + hall.w + 0.5 && y < hall.y + hall.h + 0.5) ? 0 : mx(0, mn(1, 1.25 - Math.hypot(x - hall.x - hall.w / 2, y - hall.y - hall.h / 2) / 62)));
+const lampAt = (x: number, y: number, z: number, rr: number, k: number, o: NonNullable<Parameters<typeof A.lamp>[5]>, ox = x, oy = y): void => {
+  WAS.push({ x: ox, y: oy, r: rr, sort: o.sort });
+  if (o.sort === FIRE && rr > 5 && h2(Math.round(ox * 3), Math.round(oy * 3), 191) < nearHim(x, y) * 0.24) return; // (a bowl gone cold)
+  A.lamp(x, y, z, rr, k, o);
+};
 /** A lantern: hangs from its hook; what lights is drawn by godot, which swings it. */
 /** A LANTERN, each with a pool of light of its own, its rim hard; between two pools the dark. So most that hang here are out: whichever hangs within
  *  another's pool or close to it is black iron and nothing more, and every third of those is gone. */
@@ -571,6 +584,7 @@ function candles(X: number, Y: number, z0: number): void {
   const s = Math.round(X * 31 + Y * 17), n = 4 + Math.floor(h2(s, 1) * 3), K = 0.62;
   A.add({ f: (x0, y0, z1) => { const x = X + (x0 - X) / K, y = Y + (y0 - Y) / K, z = z0 + (z1 - z0) / K; let q = 9; for (let i = 0; i < n; i++) { const a = x - X - (h2(i, s, 2) - 0.5) * 0.7, b = y - Y - (h2(i, s, 3) - 0.5) * 0.7, h = 0.12 + 0.3 * h2(i, s, 4); q = mn(q, mx(oct(a, b, 0.055), z - z0 - h), mx(oct(a, b, 0.13 - (z - z0) * 0.5), z - z0 - 0.12)); } return q * K; }, m: BONE, stand: true, d: X + Y + 0.4, lampSafe: true, box: [X - 0.45, Y - 0.45, z0 - 0.02, X + 0.45, Y + 0.45, z0 + 0.45] });
   lampAt(X, Y, z0 + 0.36, 6.6, 0.8, { fall: 5, sort: FIRE });
+  if (!A.isFloor(Math.floor(X), Math.floor(Y))) CANDLES.add(`${X},${Y}`);
 }
 
 // --- what stands on its floors ---
@@ -684,12 +698,13 @@ function wheel(X: number, Y: number, alongX: boolean): void {
 function cracks(r: { id: number; x: number; y: number; w: number; h: number; kind: string }): void {
   const s = r.id * 131 + 3 + r.x * 7, boss = r.kind === 'boss', big = mn(r.w, r.h);
   const ok = (x: number, y: number): boolean => A.isFloor(Math.floor(x), Math.floor(y)) && !A.raisedAt(Math.floor(x), Math.floor(y)) && temple(x, y);
+  const t = boss ? 0 : nearHim(r.x + r.w / 2, r.y + r.h / 2);
   const run = (x: number, y: number, an: number, long: number, wide: number, depth: number, sd: number): void => {
     let w = wide, a = an;
     for (let i = 0, l = 0; l < long && i < 40; i++) {
       const n = 0.7 + 1.1 * h2(i, sd, 1), turn = (i % 2 ? 1 : -1) * (0.25 + 0.55 * h2(i, sd, 2)), nx = x + Math.cos(a + turn) * n, ny = y + Math.sin(a + turn) * n, w2 = depth ? wide * mx(0.12, 1 - (l + n) / long) : wide * (0.45 + 1.0 * h2(i, sd, 3));
       if (!ok(nx, ny)) break;
-      A.vein({ ax: x, ay: y, bx: nx, by: ny, wa: w, wb: w2, r: depth ? 1.2 + w * 7 : 3.9, k: depth ? 0.3 + w * 2.4 : 0.95, z: A.groundAt(x, y) });
+      A.vein({ ax: x, ay: y, bx: nx, by: ny, wa: w * (1 + 0.7 * t), wb: w2 * (1 + 0.7 * t), r: (depth ? 1.2 + w * 7 : 3.9) + 1.9 * t, k: (depth ? 0.3 + w * 2.4 : 0.95) * (1 + 0.45 * t), z: A.groundAt(x, y) });
       if (depth < 1 && h2(i, sd, 4) < 0.34) run(nx, ny, a + (h2(i, sd, 5) < 0.5 ? -1 : 1) * (0.8 + 0.6 * h2(i, sd, 6)), 2.2 + 2.6 * h2(i, sd, 7), 0.07, depth + 1, sd * 7 + i + 1);
       x = nx; y = ny; w = w2; l += n;
     }
@@ -838,7 +853,7 @@ export function layLair(L: Layout, D: Dressed): Laid {
   edge.sort((a, b) => part[b] - part[a]);
   while (edge.length) { const next: number[] = []; for (const i of edge) for (const d of [1, -1, PW, -PW]) { const n = i + d; if (n >= 0 && n < part.length && !part[n]) (part[n] = part[i]), next.push(n); } edge = next; }
   const ways = L.ways, start = (L as any).start as { x: number; y: number }, boss = L.rooms.find((r) => r.kind === 'boss')!;
-  hall = boss; ways0 = D.ways; gates = L.doors.filter((d) => d.kind === 'bossgate').map((d) => [(d as any).middle.x, (d as any).middle.y]);
+  CANDLES.clear(); ROOMS = L.rooms; hall = boss; ways0 = D.ways; gates = L.doors.filter((d) => d.kind === 'bossgate').map((d) => [(d as any).middle.x, (d as any).middle.y]);
   // WHERE A NEAR WALL HAS GONE DOWN INTO THE PIT: in the mine a stretch of some rooms' walls, and there the rails go out on their trestle
   const out: { x: number; y: number; dx: number; dy: number }[] = [];
   A.begin(L, SKIN, 2, (i, j, along, line) => {

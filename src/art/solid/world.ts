@@ -145,6 +145,11 @@ export type Skin = {
   rings?: [number, number][];
   /** (where on the floor they do, if not everywhere) */
   ringsIn?: (x: number, y: number) => boolean;
+  /** (with `rings`) EACH POOL ONE PIECE, no scrap of light outside it, no hole in it: where two fires reach a spot the stronger one alone counts, and only walls and what is
+   *  `ghost` (the slim shade of the post that carries a light) take light from the floor. */
+  onePool?: boolean;
+  /** (with `onePool`) Whether the light of a lamp at (lx, ly) may lie on the floor at (x, y) at all: not in the next room, where only a sliver of it comes through a door. */
+  poolIn?: (x: number, y: number, lx: number, ly: number) => boolean;
   /** Rings on the water. */
   ripple: (x: number, y: number) => number;
   /** An open place: the light falls everywhere nothing stands in its way (no openings, no shafts in the air); the sky's tone in its water. */
@@ -442,6 +447,7 @@ export const groundAt = (x: number, y: number): number => { const i = Math.floor
 let idle: Uint8Array | null = null;
 let hit: Obj | null = null, hitTile = -1, hitWhat = 0; // 1 the ground and its foot, 2 a wall, 3 a thing, 4 land
 let lampsAway = false, toLight = false, forLight = false;
+let ghostsOnly = false; // (Skin.onePool)
 /** Pieces that come and go (`tag` above 1) are not seen, though their shadows and their light stay: what stands behind them is asked for by itself. */
 let comesGoes = false;
 export function lookBehind(sx: number, sy: number): Dot { comesGoes = true; const o = look(sx, sy, false); comesGoes = false; return o; }
@@ -544,7 +550,7 @@ function near(x: number, y: number, z: number, ground: boolean): number {
   const L = cells[here];
   for (let q = 0; q < L.length; q++) {
     const o = L[q];
-    if ((ground && o.stand) || (lampsAway && o.lampSafe) || (o.ghost && !toLight) || (comesGoes && o.tag > 1 && !toLight && !forLight) || (past && o.thin) || (forLight && o.clear) || (touching && o.hangs)) continue;
+    if ((ground && o.stand && !(ghostsOnly && o.ghost)) || (ghostsOnly && !o.ghost) || (lampsAway && o.lampSafe) || (o.ghost && !toLight) || (comesGoes && o.tag > 1 && !toLight && !forLight) || (past && o.thin) || (forLight && o.clear) || (touching && o.hangs)) continue;
     const e0 = mx(o.x0 - x, x - o.x1, o.y0 - y, y - o.y1, o.z0 - z, z - o.z1);
     if (e0 > (skin.fine ? 0.7 : 0.25)) { if (e0 < d) { d = e0; hitWhat = 3; hit = o; } continue; }
     const e = o.f(x, y, z);
@@ -804,8 +810,9 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
   }
   // THE TORCHES
   let warm = S.through, hot = 0, cold = 0;
+  const one = flat && !!skin.onePool && !!skin.rings && (!skin.ringsIn || skin.ringsIn(px, py));
   for (const l of lcells[Math.floor(py) * W + Math.floor(px)] ?? NOL) {
-    if (l.walls && flat) continue;
+    if ((l.walls && flat) || (one && skin.poolIn && !skin.poolIn(px, py, l.x, l.y))) continue;
     const ax = l.x - px, ay = l.y - py, az = l.z - pz, q = Math.hypot(ax, ay, az), piece = flat && !Number.isNaN(S.cx), q1 = piece ? Math.hypot(l.x - S.cx, l.y - S.cy, az) : q, fall = l.fall ?? 1.1;
     let k = 0;
     if (fall < 0) {
@@ -818,7 +825,8 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
       k = ((l.k * 3.6 * mx(0, 0.18 + (0.82 * (piece ? az : ax * nx + ay * ny + az * nz)) / q1)) / (1 + (q1 * q1) / fall)) * mn(1, (l.r - q1) / 0.9);
     }
     if (l.low && !flat) k = mn(k, 2.6) * mx(0, 1 - mx(0, pz - l.z) / l.low);
-    if (k > 0.25 && q > 0.45) { lampsAway = true; if (march(px + nx * 0.02, py + ny * 0.02, pz + nz * 0.02, ax / q, ay / q, az / q, q - 0.35, ground)) k *= 0.15; lampsAway = false; }
+    if (k > 0.25 && q > 0.45) { lampsAway = true; ghostsOnly = one; if (march(px + nx * 0.02, py + ny * 0.02, pz + nz * 0.02, ax / q, ay / q, az / q, q - 0.35, ground)) k *= one ? 0 : 0.15; lampsAway = false; ghostsOnly = false; }
+    if (one && !l.hot && !l.cold) { warm = mx(warm, k); continue; }
     if (l.hot) hot += k; else if (l.cold) cold += k; else warm += k;
   }
   if (skin.thrown) warm += skin.thrown(px, py, pz, nx, ny, nz);
@@ -886,6 +894,12 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
     else if (k > 0.94) return 0;
     if (!skin.foot && k > 0.34) return ROW[skin.mist][0] + (k > 0.62 ? 2 : 3) - (nx > 0.5 ? 1 : 0);
     v = v * (1 - k * 0.9) + 1.5 * k;
+  }
+  if (seen && skin.onePool) {
+    // (no loose scrap of light: what stands lit is seen in the stone as a dark shape of itself, without its light)
+    const t0 = (seen - 1) % 9, r = seen - t0, R = ROW.find((q) => (q[1] === r || q[2] === r) && r !== q[0]);
+    if (R) seen = R[0] + mx(0, t0 - 2);
+    if (!skin.worked.includes(ROW.findIndex((q) => q[0] === seen - ((seen - 1) % 9)))) seen = 0; // (only walls and what is of stone: a flag seen in torn red bits reads as a sign)
   }
   if (seen) {
     // (what is seen in the stone keeps its colour, a little darker, where it is brighter than the stone is by itself)
