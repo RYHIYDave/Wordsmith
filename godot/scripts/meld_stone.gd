@@ -576,7 +576,7 @@ func draw(x0: float, w: float, h: float, hits: Array) -> void:
 		elif fl != "":
 			_t(fl, mid, 235.0, PICK, "small", 1, "center", INK)
 		elif inv.meld_in[0] == null and inv.meld_in[1] == null:
-			_t("TWO RUNES IN, ONE OUT. PRESS TWO OF YOURS.", mid, 235.0, FAINT, "small", 1, "center")
+			_t("%s TWO RUNES TO MELD INTO ONE." % ("TAP" if inv._fingers() else "CLICK"), mid, 235.0, FAINT, "small", 1, "center")
 		else:
 			var one = inv.meld_in[0] if inv.meld_in[0] != null else inv.meld_in[1]
 			_t("THE RUNES THAT MELD WITH %s ARE LIT" % str(Words.word(one)["name"]).to_upper(), mid, 235.0, PICK_LO, "small", 1, "center")
@@ -613,8 +613,8 @@ func draw(x0: float, w: float, h: float, hits: Array) -> void:
 		var tw := 0.5 + 0.5 * sin(_now * 4.0 + i * 1.7)
 		var cc := Color.WHITE if tw > 0.8 else dc
 		_rect(dx + pp[0], 5.0 + pp[1], 1.0, 1.0, Color(cc.r, cc.g, cc.b, 0.6 + 0.4 * tw))
-	_t("%d RUNEDUST" % inv.loot.dust(), dx + 11.0, 8.0, dc, "small")
+	_t("RUNEDUST: %d" % inv.loot.dust(), dx + 11.0, 8.0, dc, "small")
 	# (GOLD SINKS, GOLD AT THE MELD on, gold_sinks.gd: his gold beside it, in the gold colour; off, nothing)
 	if inv.loot.GoldSinks.meld_gold_on():
-		_t("%d GOLD" % inv.loot.gold, dx + 11.0 + PF.width("%d RUNEDUST" % inv.loot.dust(), "small") + 8.0, 8.0, inv.GOLD, "small")
+		_t("GOLD: %d" % inv.loot.gold, dx + 11.0 + PF.width("RUNEDUST: %d" % inv.loot.dust(), "small") + 8.0, 8.0, inv.GOLD, "small")
 	inv.draw_set_transform(inv._xf)

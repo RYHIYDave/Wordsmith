@@ -585,7 +585,7 @@ func draw(r: Rect2, smith: bool) -> void:
 	var bot := _bottom()
 	var vh := bot - top
 	if _items.is_empty():
-		_t("NO RUNE OF YOURS MATCHES" if q != "" else "NONE HELD", GRID_X + (_grid_r - GRID_X) / 2.0, top + 30, FAINT, "small", 1, "center")
+		_t("NO RUNE MATCHES" if q != "" else "NONE HELD", GRID_X + (_grid_r - GRID_X) / 2.0, top + 30, FAINT, "small", 1, "center")
 	var partner = null
 	if smith and inv._ms != null and inv._ms.anim.is_empty():
 		if inv.meld_in[0] != null and inv.meld_in[1] == null:

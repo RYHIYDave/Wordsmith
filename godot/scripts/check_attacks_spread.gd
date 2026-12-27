@@ -176,9 +176,11 @@ func _long() -> void:
 	await tab("attacks")
 	await _shot("a_shop")
 	_page_says("at a shop")
-	await tap(on(inv._lex_r))
+	# (they may still be open from the wordsmith's)
+	if not inv._all:
+		await tap(on(inv._swap_r))
 	await _shot("a_shop_runes")
-	_line(inv._lex and inv._rb_on == "game", "RUNES at a shop: every word he holds, over the shop's half")
+	_line(inv._all and inv._pouch.size() > 6 and inv._cells.is_empty(), "RUNES at a shop: his words where the bag was, as on GEAR")
 	await tab("stats")
 	await _shot("a_shop_stats")
 	inv.toggle()

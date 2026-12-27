@@ -787,7 +787,7 @@ func draw_card(h, level: int, gold: int, in_town: bool, W: float, H: float, pric
 			_button(pr, str(C.D["info"][kinds[k]]["name"]).to_upper(), now == kinds[k], now == kinds[k])
 			buttons.append([_screen(pr), "tal_pet", kinds[k]])
 	if took:
-		var took_word := "YOURS" if Talents.is_weapon(h.cls, d["id"]) else "TAKEN"
+		var took_word := "SELECTED" if Talents.is_weapon(h.cls, d["id"]) else "TAKEN"
 		_text(cr.position.x + 5.0, by + floorf((bh - 8.0) / 2.0) + 1.0, took_word, T["good"])
 		var tw := _w(took_word) + 10.0
 		var no := Talents.unlearn_problem(h.cls, h.talents, d["id"])

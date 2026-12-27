@@ -231,7 +231,7 @@ var fan_n := 0
 
 # --- his own pictures ---
 
-const Bodies := ["Bleached Wands", "Horn Wands", "Hunting Wands"]
+const Bodies := ["Bleached Wand", "Horn Wand", "Hunting Wand"]
 
 ## The Fan: drawn up, a beat of the drumming for each shot, and out of it. The reload, whole: it begins as the sixth shot's kick is spent and snaps shut as the ring goes out
 ## (played as much quicker as the time there is asks for); on the run his legs run under it (reload_run). Slowed he glides; standing he begins his round anew each time he comes to rest.

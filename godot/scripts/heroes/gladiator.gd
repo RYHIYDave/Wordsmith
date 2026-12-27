@@ -4,7 +4,7 @@
 ##   HOLD, THE FINISH     takes the favour he has: from a third 90% within 1.4 tiles, from two thirds 150% within 1.8, full 240% within 2.2, all of
 ##                        them thrown up. With less he lifts his sword to them, and his next hit is stylish.
 ##   BIG, THE DISCUS      a charge: his shield leaps 3, 5, 8 times from one to the next, 120, 170, 240% each, and comes back: 5 favour.
-##   HIS TWO WAYS (six_arms.gd), by the weapon he holds: SWORD AND SHIELD, a blow from before him caught one time in three, and that is stylish;
+##   HIS TWO WAYS (six_arms.gd), by what is in his off hand: SWORD AND SHIELD, a blow from before him caught one time in three, and that is stylish;
 ##   TWO SWORDS, twice as quick at 70% each, and nothing to catch a blow with. With two:
 ##     THE FINISH         one sword goes up; he turns three times under it, a fifth of the blow each time round; he catches it and tears both open, the
 ##                        rest of it, and that throws them up. A roll breaks it off.
@@ -75,10 +75,10 @@ func on_hit(m, i: int, _dmg: float) -> void:
 		cut(m, float(N["cuts"]))
 
 
-## "shield" or "two", by what he holds.
+## "shield" or "two", by what is in his off hand.
 func arms() -> String:
 	var L = h.monsters.loot if h.monsters != null else null
-	return Arms.way_of(L.gear.get("mainhand") if L != null else null)
+	return Arms.way_of(L.gear.get("offhand") if L != null else null)
 
 
 func tap_k() -> float:

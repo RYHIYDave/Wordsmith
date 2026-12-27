@@ -517,7 +517,7 @@ func _arms() -> void:
 	var crouch_pic: Array = kit.picture(0)
 	await _run(0.6)
 	_line(stayed and crouch_pic[0] == 123 and kit.move.is_empty() and h.world.distance_to(from) > 3.5 and m.life < m.max_life and kit.land_t >= 0.0,
-		"Leaping Chop: he crouches where he stands first (%s, picture %s), then leaps %.1f tiles, and the axe brought down before him strikes the one there (%s)" % [stayed, crouch_pic, h.world.distance_to(from), m.life < m.max_life])
+		"Axefall: he crouches where he stands first (%s, picture %s), then leaps %.1f tiles, and the axe brought down before him strikes the one there (%s)" % [stayed, crouch_pic, h.world.distance_to(from), m.life < m.max_life])
 	# RED MIST, HEADLONG: a kill, faster, and Leaping Chop ready again
 	_take(["battleaxe", "rend", "redmist", "headlong"])
 	kit = h.kit
@@ -530,7 +530,7 @@ func _arms() -> void:
 	h.killed(m)
 	h.killed(m)
 	_line(kit.charges[2] == 1 and kit.cd[2] == 0.0 and h.red_mist == 2 and absf(h.frenzy_pace() - pace0 * 1.16) < 0.001,
-		"Red Mist: two kills, %d stacks, his swings %.0f%% faster; Headlong: Leaping Chop ready again at once (%d)" % [h.red_mist, (h.frenzy_pace() / pace0 - 1.0) * 100.0, kit.charges[2]])
+		"Red Mist: two kills, %d stacks, his swings %.0f%% faster; Headlong: Axefall ready again at once (%d)" % [h.red_mist, (h.frenzy_pace() / pace0 - 1.0) * 100.0, kit.charges[2]])
 	h.red_mist_t = 0.0
 	# THE WARHAMMER PICKED
 	_take(["warhammer"])

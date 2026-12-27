@@ -49,7 +49,7 @@ const FENCE := {"span": 7.0, "every": 0.5, "near": 0.6, "share": 0.5}
 const COIN := {"n": 5, "spread": 0.5, "cost": 1, "share": 0.45, "range": 7.0, "speed": 14.0, "per": 1000.0, "most": 3.0}
 ## The new stones (talents.gd _tbuilds), and the two that change her tap: only one of them.
 const NODES := {
-	"teslafence": {"name": "Tesla Fence", "path": "vials", "from": ["contraptions"], "at": [-0.55, -1.15], "big": false,
+	"teslafence": {"name": "Fence", "path": "vials", "from": ["contraptions"], "at": [-0.55, -1.15], "big": false,
 		"text": "Every 0.5 seconds, lightning strikes enemies on the line between 2 Contraptions up to 7 tiles apart, for 50% damage."},
 	"cointoss": {"name": "Coin Toss", "path": "gold", "from": ["fortune"], "at": [0.0, 1.0], "big": false,
 		"text": "TAP throws 5 gold coins in a fan instead of a bomb, for 45% damage each. Each coin costs 1 gold. Coins deal 100% more damage for every 1,000 gold you carry, up to 200% more. Contraption or Coin Toss: only one."},

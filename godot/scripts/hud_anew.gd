@@ -1,7 +1,7 @@
 ## IN PLAY, PAINTED ANEW (slate.gd ON: MENUS_ANEW): hud.gd's screen in the new look, called from its _draw in place of what stands there. What is
 ## shown, when, and what a press does are hud.gd's own; only where it stands and how it looks are here. Its places are kept in the HUD's own
 ## game pixels (two dots each), as every press and check reads them.
-##   TOP LEFT: life, the flask, level and gold; the pack (the inventory), nothing beside it; under it LEVEL UP or NEW TALENT; the quests. AT THE FOOT, in
+##   TOP LEFT: life, the flask; the pack (the inventory), nothing beside it; under it LEVEL UP or NEW TALENT; the quests. AT THE FOOT, in
 ##     one low row over the whole width: each attack's slab, its words' stones in their sockets round its sign, its NAME over it in the words' own
 ##     colours, how it is made beside it.
 extends RefCounted
@@ -79,7 +79,7 @@ func draw() -> void:
 	SIGN = 34.0 if fine else 46.0
 	STONE = 24.0 if fine else 36.0
 	GLOBE = 34.0 if fine else 38.0
-	# (his life, level and gold in the corner count with them)
+	# (his corner counts with them, the place his level and gold stood in too: nothing takes it)
 	H.written = [Rect2(H.position, Vector2(left() + S.u(352.0), GLOBE * 2.0 + 10.0))]
 	_dots()
 	var log_end := _corner(pulse)
@@ -148,7 +148,7 @@ func draw() -> void:
 
 # --- top left ---
 
-## Life, the flask, the level and the gold, the pack; LEVEL UP or NEW TALENT. Returns where it ends (dots).
+## Life, the flask, the pack; LEVEL UP or NEW TALENT. Returns where it ends (dots).
 func _corner(pulse: bool) -> float:
 	var ci: CanvasItem = H._ci
 	var loot = H.loot
@@ -180,11 +180,8 @@ func _corner(pulse: bool) -> float:
 		S.text(ci, fr.position + Vector2(6, 8), "X" if H._pad() else "Q", S.DIM, S.LOW)
 	if main != null and int(main.guide.point) == 3:
 		_asked(fr, pulse, "left")
-	x += S.TALL + 10.0
-	S.text(ci, Vector2(x, TOP + GLOBE - S.CAP - 4.0), ("HERO LV %d" if main != null and main.PortalRun.on() else "LV %d") % (loot.level if loot != null else 1), S.CYAN, S.LINE, "l", true)
-	var gp: Array = H._data["pics"]["gold"]
-	ci.draw_texture_rect_region(H._tex, Rect2(x, TOP + GLOBE + 4.0 + floorf((S.CAP - gp[3]) / 2.0), gp[2], gp[3]), Rect2(gp[0], gp[1], gp[2], gp[3]))
-	S.text(ci, Vector2(x + gp[2] + 6.0, TOP + GLOBE + 4.0), "%d" % (loot.gold if loot != null else 0), S.GOLD, S.LINE, "l", true)
+	# (HIS LEVEL AND HIS GOLD ARE NOT HERE, wherever he plays: the owner, 27 Dec 2026: “Get rid of the hero level on the main screen.  Put it in the inventory”,
+	# “Gold too”. They stand on GEAR, inventory_anew.gd, and his gold wherever he pays, services_anew.gd)
 	# the pack
 	x = left()
 	var y := TOP + GLOBE * 2.0 + 14.0
@@ -284,9 +281,8 @@ var _row := {}
 func _named(s: int) -> Array:
 	var L = H.hero.loadout
 	var ps: Array = []
-	for w in L.front[s]:
-		if w != null:
-			ps.append([str(H._data["words"][w]["front"]).to_upper(), Color(H._data["word_color"][w])])
+	for w in Words.AttackNames.in_order(L.front[s]):
+		ps.append([Words.AttackNames.front(w, str(H._skills()[s]["name"])).to_upper(), Color(H._data["word_color"][w])])
 	ps.append([str(H._skills()[s]["name"]).to_upper(), H.P["white"]])
 	var first := true
 	for w in L.behind[s]:
@@ -663,15 +659,15 @@ func _sign(s: int, r: Rect2, ready: Dictionary, skills: Array, big: bool) -> voi
 
 ## A move's sign: the new one where it is painted, else today's.
 ## (`small`: in 32 dots, the play bar's)
-static func ability(ci: CanvasItem, icon: String, mid: Vector2, pics: Dictionary, sheet: Texture2D, large := false, small := false) -> void:
+static func ability(ci: CanvasItem, icon: String, mid: Vector2, pics: Dictionary, sheet: Texture2D, large := false, small := false, mod := Color.WHITE) -> void:
 	# (his lunge as the page he said yes to has it: the blade going forward)
 	if icon == "leap":
-		S.pic(ci, "ab56:lunge" if large else "ab40:lunge", mid)
+		S.pic(ci, "ab56:lunge" if large else "ab40:lunge", mid, 1.0, mod)
 		return
 	var big: Array = S.Items.large("ability:" + icon) if not small else []
 	if not big.is_empty():
 		var q: Vector2 = big[1].size
-		ci.draw_texture_rect_region(big[0], Rect2((mid - q / 2.0).round(), q), big[1])
+		ci.draw_texture_rect_region(big[0], Rect2((mid - q / 2.0).round(), q), big[1], mod)
 		return
 	var p: Array = pics.get("ability:" + icon, [])
 	var t := sheet
@@ -681,7 +677,7 @@ static func ability(ci: CanvasItem, icon: String, mid: Vector2, pics: Dictionary
 	if p.is_empty():
 		return
 	var z := Vector2(p[2], p[3]) * (1.5 if large else 1.0)
-	ci.draw_texture_rect_region(t, Rect2((mid - z / 2.0).round(), z), Rect2(p[0], p[1], p[2], p[3]))
+	ci.draw_texture_rect_region(t, Rect2((mid - z / 2.0).round(), z), Rect2(p[0], p[1], p[2], p[3]), mod)
 
 
 ## What E would do here, as a slab over the attacks.

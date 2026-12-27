@@ -41,11 +41,11 @@ const TEXT := {
 		"asthrough": "Your roll becomes a dash: 5 tiles straight through your enemies, and a mark on every one of them. 4 second cooldown.",
 		"asshadow": "Roll through a hit, and enemies can't see you for 1.5 seconds.",
 		"asfirst": "Stabbing an enemy that can't see you leaves 3 marks.",
-		"asvanish": "Killing with The Last One makes you vanish: enemies can't see you for 2 seconds. Once every 5 seconds.",
+		"asvanish": "Killing with Deathblow makes you vanish: enemies can't see you for 2 seconds. Once every 5 seconds.",
 	},
 	"cannoneer": {
-		"cnkick": "Your roll becomes a Cannonball: you jump 4 tiles and land belly first. Everyone near you takes 80% damage and staggers. 5 second cooldown.",
-		"cnleave": "Your roll leaves one of your powder barrels where it began.",
+		"cnkick": "Your roll becomes a Belly Flop: you jump 4 tiles and land belly first. Everyone near you takes 80% damage and staggers. 5 second cooldown.",
+		"cnleave": "Your roll leaves one of your Barrels where it began.",
 	},
 	"gladiator": {"glside": "Your roll becomes a sidestep: you never turn your back, and each hit you sidestep wins 9 favour."},
 	"cleric": {"clpush": "Your roll becomes a rush behind your ward: 4 tiles, and everyone in your way takes 60% damage and is thrown aside. 4 second cooldown."},
@@ -74,7 +74,7 @@ const ITEMS := {
 ## (these two wait for his yes: a trap to set off where he has none; a leap that is his swipe and hold)
 const ITEMS_MINE := {
 	"hairtrigger": ["Your roll leaves a Trap where it began. 3 second cooldown.", "Your arrows set off traps they pass over at once, for {trigger.mult|x%} more damage."],
-	"widowfall": ["Leaping Chop lands with a Cleave all around you, and every enemy hit Bleeds.", "With Headlong, each kill brings your next leap 1 second closer."],
+	"widowfall": ["Axefall lands with a Cleave all around you, and every enemy hit Bleeds.", "With Headlong, each kill brings your next leap 1 second closer."],
 }
 ## THE WORDS BEHIND THAT SPOKE OF HIS DODGE: Surging, and its melds. What each phrase becomes, the first that fits first; the rest of each sentence as it is.
 const BEHIND := [

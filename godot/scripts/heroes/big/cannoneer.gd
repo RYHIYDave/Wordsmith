@@ -5,7 +5,7 @@
 ## and fires; the stick does nothing till he has landed. (His pictures of it: src/art/heroes6/cannoneer_moves.ts, big_walk and what lies between; without them he stands as he loads.)
 extends "res://scripts/heroes/six_big.gd"
 
-const MOVE := {"name": "THE BIG ONE", "verb": "FIRE THE BIG ONE", "icon": "cbig", "mark": "ring", "place": true, "reach": 9.0, "near": 1.0, "go": [0.21, 0.21, 0.3, 0.39], "still": 0.15,
+const MOVE := {"name": "BROADSIDE", "verb": "FIRE A BROADSIDE", "icon": "cbig", "mark": "ring", "place": true, "reach": 9.0, "near": 1.0, "go": [0.21, 0.21, 0.3, 0.39], "still": 0.15,
 	"safe": true, "cast": "sixbig", "sound_in": ["equip", -3.0], "steps": [0.6, 1.1, 1.7], "longest": 5.0, "walk": 2.0 / 3.0, "lesson": "You load while you walk, and stop to fire."}
 ## Let go of as he walks: so long he turns to his aim, and so long till he is planted behind the gun (big_plant, thirty a second).
 const SWINGS := 0.1

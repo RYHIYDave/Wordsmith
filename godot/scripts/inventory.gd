@@ -216,6 +216,9 @@ var _caps: Array = []
 var _pouch: Array = []   # {r, w, bare, stone}
 var _cells: Array = []   # {r, where, item, worn}
 var _over := {}
+## (ATTACKS: beside a service, whether a move has been pressed to be read; where the card of the move read stands: inventory_anew.gd attack_card)
+var _read_on := false
+var _read_r := Rect2()
 var _card_buttons: Array = []  # [Rect2, id]
 var _tal  # talents_page.gd
 var _tal_buttons: Array = []  # [Rect2, action, arg]
@@ -307,6 +310,11 @@ func toggle() -> void:
 	_look = null
 	_pending = {}
 	_result = {}
+	_read_on = false
+	_read_r = Rect2()
+	# (ATTACKS opens on the tap's attack; the HUD's plates choose their own after: open_on)
+	if visible:
+		_focus = 0
 	_note_t = 0.0
 	_flash = {}
 	_drag = {}
@@ -480,6 +488,10 @@ func _pressed(at: Vector2) -> void:
 		if b[0].has_point(at) or (b.size() > 2 and (b[2] as Rect2).has_point(at)):
 			_press(b[1], null)
 			return
+	# (ATTACKS: the card of the move read hides what is under it; beside a service a press on it puts it away)
+	if _read_r.has_area() and _read_r.has_point(at):
+		_read_on = false
+		return
 	# (THE RUNE BAG: a press on it is its own)
 	if _rb_on != "" and _rb.press(at):
 		return
@@ -543,6 +555,7 @@ func _pressed(at: Vector2) -> void:
 			return
 	for h in _hits:
 		if h[0].has_point(at):
+			_read_on = false
 			# (THE VENDOR'S HALF: a piece of his pressed is picked, and may be carried across; pressed again, it is bought)
 			if h[1] == "buy" or h[1] == "buyback":
 				if _shelf_pick == [h[1], h[2]]:
@@ -561,6 +574,7 @@ func _pressed(at: Vector2) -> void:
 			return
 	_shelf_pick = []
 	_picked = {}
+	_read_on = false
 	# a press on nothing: whatever was in hand is put down
 	_word = ""
 	_look = null
@@ -680,6 +694,13 @@ func _two_handed_kind(it: Dictionary) -> String:
 	return "%s %s - Two-Handed" % [RARITY_NAMES[int(it["rarity"])], str(it.get("kind", "Weapon"))]
 
 
+## (ONE WEAPON IN EACH HAND) What an empty slot shows faintly: GHOST's, or for a hand of the Gunslinger, the Assassin and the Gladiator his own weapon's (heroes/six_arms.gd).
+const SixArms := preload("res://scripts/heroes/six_arms.gd")
+func ghost(slot: String) -> String:
+	var his: String = SixArms.ghost(loot.cls, slot) if SixArms.Six.on() else ""
+	return his if his != "" else str(GHOST.get(slot, ""))
+
+
 ## Why piece `it` cannot go on with the weapon he wears, the stock line, or "" (A HAND NOT FREE).
 func _hand_problem(it) -> String:
 	if not TWOHAND_NOTE or not (it is Dictionary) or str(it.get("slot", "")) != "offhand":
@@ -759,6 +780,8 @@ func _press(action: String, arg) -> void:
 			pass
 		"change":
 			hero.change_move(int(arg))
+		"change_on":
+			hero.change_move(clampi(_focus, 0, 2))
 		"tab":
 			if arg != _page:
 				if loot.first_word_waits() and arg != "attacks":
@@ -773,6 +796,7 @@ func _press(action: String, arg) -> void:
 					_pending = {}
 					_result = {}
 					_picked = {}
+					_read_on = false
 		"word":
 			_word = arg
 			_pending = {}
@@ -780,6 +804,7 @@ func _press(action: String, arg) -> void:
 			_result = {}
 		"slot":
 			_focus = arg[0]
+			_picked = {}
 			var held = hero.loadout.slots(arg[0], arg[1])[arg[2]]
 			if _word != "":
 				_drop(_word, {"kind": "slot", "i": arg[0], "side": arg[1], "k": arg[2]})
@@ -791,12 +816,16 @@ func _press(action: String, arg) -> void:
 				_look = null
 				_say("Pick a word first, or drag it here" if loot.spare() > 0 else "No spare words")
 		"ring", "ring_read", "ring_one", "ring_all", "ring_empty":
+			_picked = {}
+			_read_on = true
 			_ring_press(action)
 		"plate":
-			# a move is pressed: it is the one read out (a word in hand stays in hand)
+			# a move is pressed: it is the one read out (a word in hand stays in hand), in place of a piece of the bag
 			_focus = arg
 			_look = null
 			_result = {}
+			_picked = {}
+			_read_on = true
 		"worn", "bag":
 			var where = arg
 			# (BINDING: the second piece, pressed while the question waits for it: ui/inventory.ts)
@@ -1573,6 +1602,7 @@ func _draw() -> void:
 	# (THE SKILL TREES: the card of the talent being read, over the game's half)
 	if Slate.ON:
 		_nu.beside()
+		_nu.attack_card(blink)
 	if _page == "talents":
 		_tal_buttons = _tal.draw_card(hero, loot.talent_level(), loot.gold, main.is_home(main.place), W / K, _vh() / K, loot.level)
 	if Slate.ON and _note_t > 0.0:
@@ -1835,7 +1865,7 @@ func _draw_gear() -> void:
 			_pips(it, r)
 		else:
 			# (an empty slot shows, faintly, the kind of thing that goes in it)
-			_icon_at(GHOST[slot], r, 0.3)
+			_icon_at(ghost(slot), r, 0.3)
 		_hits.append([r, "worn", slot, it])
 	# beside him: his numbers at a glance (what changes when a piece is put on: ui/inventory.ts drawGlance)
 	var gx := M + DOLL_W * K + 8.0 * K
@@ -2017,7 +2047,7 @@ func _draw_glance(r: Rect2) -> void:
 				var e := 1.0 - pow(1.0 - clampf(float(_lv_tick["t"]) / LV_COUNT, 0.0, 1.0), 2.0)
 				var shown := _lv_fmt(k, lerpf(b, f, e), fine)
 				_stat_row(row[0], shown, r.position.x, y, r.size.x, PICK, PICK)
-				_small(Vector2(r.position.x + r.size.x - _width(shown, NORMAL) - 4.0 * K, y + 2.0 * K), "+" + _lv_fmt(k, f - b, fine), PICK, true)
+				_small(Vector2(r.position.x + r.size.x - _width(shown, NORMAL) - 4.0 * K, y + 2.0 * K), _lv_gain(k, f - b, fine), PICK, true)
 				y += pitch
 				continue
 		_stat_row(row[0], row[1], r.position.x, y, r.size.x)
@@ -2118,6 +2148,12 @@ func _lv_changes() -> Dictionary:
 		by[a] = out
 	_lv_cache = {"key": key, "by": by}
 	return by
+
+
+## How much a number has changed, with its sign: "+13", and "-1%" of one that is written with a minus itself (his cooldowns).
+func _lv_gain(k: String, by, fine = false) -> String:
+	var said := _lv_fmt(k, by, fine)
+	return said if said.begins_with("-") else "+" + said
 
 
 ## In how many places his hit's numbers show that they have changed: whole ones if both of its ends do (its least and its most), else a
@@ -2396,7 +2432,7 @@ func _draw_words(first: bool) -> void:
 		# (before the ring is lit, what opens wordsmithing; after, "empty")
 		var dark := ""
 		if not loot.ring_lit:
-			dark = "Slots open at the wordsmith: bring him the MASTER RUNE-STONE." if loot.quest != "" else preload("res://scripts/phone_words.gd").t("No word slots until his ring is lit.")
+			dark = "Slots open at the wordsmith: bring the MASTER RUNE-STONE there." if loot.quest != "" else "Word slots open at the wordsmith."
 		_top(Vector2(M, _pouch_y + floorf((TH - 5.0 * K) / 2.0)), dark if dark != "" else "empty", SMALL, DIM if dark != "" else FAINT)
 	var line: Array = _pouch.filter(func(c): return not c.get("lex", false))
 	var hidden: int = loot.held().size() - line.size()
@@ -2512,9 +2548,8 @@ func _tile(r: Rect2, w: String, form: String, opts := {}) -> void:
 ## The pieces of a move's whole name, each in its colour: FLAME STRIKE of POWER and VENOM (ui/words.ts nameParts).
 func _name_parts(i: int, front: Array, behind: Array) -> Array:
 	var parts: Array = []
-	for w in front:
-		if w != null:
-			parts.append({"text": _form(w, "front"), "color": loot.word_color(w), "small": false})
+	for w in Words.AttackNames.in_order(front):
+		parts.append({"text": Words.AttackNames.front(w, str(_skill(i)["name"])).to_upper(), "color": loot.word_color(w), "small": false})
 	parts.append({"text": str(_skill(i)["name"]).to_upper(), "color": Color.WHITE, "small": false})
 	var first := true
 	for w in behind:
@@ -2924,6 +2959,9 @@ func _card(it: Dictionary, at: Vector2, fixed := false, measure := false, vs = n
 	var base: String = str(it.get("base", it["name"]))
 	# (A HAND NOT FREE: a weapon for both hands says so in its kind's line, “Magic Staff - Two-Handed”)
 	var kind_line := _two_handed_kind(it)
+	# (ONE WEAPON IN EACH HAND: which hand it goes into, for those who hold one in each: heroes/six_arms.gd)
+	if SixArms.one_hand(it):
+		kind_line = "%s %s" % [RARITY_NAMES[int(it["rarity"])], SixArms.SAID[str(it["kind"])]]
 	rows.append([kind_line if kind_line != "" else "%s %s%s" % [RARITY_NAMES[int(it["rarity"])], kind, (" - " + base) if base != str(it["name"]) else ""], DIM, true])
 	var implicit: Array = loot.lines_of(it, "implicit").duplicate()
 	if slot == "mainhand" and not implicit.is_empty() and str(implicit[0]).begins_with("Adds ") and str(implicit[0]).ends_with(" Damage"):
@@ -3561,7 +3599,7 @@ func _gb_beside(p: Vector2, w: float, foot: float, head: float, worn: Dictionary
 		_gbox(box, BOX, EDGE)
 		var cell := Rect2(q + Vector2(3.0 * K, 3.0 * K), Vector2(CELL, CELL))
 		_gbox(cell, SLOT, EDGE)
-		_icon_at(GHOST.get(worn["slot"], ""), cell, 0.3)
+		_icon_at(ghost(str(worn["slot"])), cell, 0.3)
 		_top(Vector2(cell.end.x + 5.0 * K, cell.position.y + 6.0 * K), "Nothing on", NORMAL, DIM)
 		if note != "":
 			_small(Vector2(q.x + K, box.end.y + 4.0 * K), note, BAD)
@@ -4366,7 +4404,7 @@ func _ws_trade(blink: bool, x0: float, w: float) -> void:
 	var T := _ws_trade_layout(x0, w)
 	if ws_pick != "" and (_ws_cell_word(ws_pick) == null or _word != "" or not _pending.is_empty() or _look != null):
 		ws_pick = ""
-	_text(Vector2(x0, T["cap"]), "HIS WORDS: %d GOLD EACH" % loot.word_price(), 10, DIM)
+	_text(Vector2(x0, T["cap"]), "WORDS FOR SALE: %d GOLD EACH" % loot.word_price(), 10, DIM)
 	_text(Vector2(x0, T["sold_cap"]), "BUY BACK", 10, DIM)
 	for c: Dictionary in T["cells"]:
 		var r: Rect2 = c["r"]
@@ -4403,7 +4441,7 @@ func _ws_trade(blink: bool, x0: float, w: float) -> void:
 		var poor: bool = loot.gold < int(o["cost"])
 		_ws_page(_ws_cell_word(ws_pick), x0, page_y, w, br.position.y - 6.0)
 		if poor:
-			var yh := "YOU HAVE %d" % loot.gold
+			var yh := "YOU HAVE %d GOLD" % loot.gold
 			_text(Vector2(br.position.x - 8.0 - _width(yh, 10), br.position.y + 19), yh, 10, BAD)
 		_gbox(br, Color(PRESS, (0.35 if blink else 0.18) if not poor else 0.06), PRESS if not poor else FAINT)
 		_mid(br, o["label"], NORMAL, Color.WHITE if not poor else (INK if ALTAR_BUTTON_READS else FAINT))
@@ -4471,7 +4509,7 @@ func _ws_page(w: String, x: float, y: float, pw: float, end: float) -> void:
 	var parts: Array = [
 		[0.0, [[str(wd["about"]), Color.WHITE, NORMAL, 0.0]]],
 		[4.0 * K, [["ON AN ATTACK", PICK, SMALL, 0.0],
-			[str(wd["frontText"]) if DoorWords.is_door(w) else ("In front (%s ...): %s" % [str(wd["front"]).to_upper(), wd["frontText"]] if k["front"] else "In front: " + unknown), TEXT if k["front"] else FAINT, SMALL, 4.0 * K]]
+			[str(wd["frontText"]) if DoorWords.is_door(w) else ("In front (%s ...): %s" % [Words.AttackNames.front(w).to_upper(), wd["frontText"]] if k["front"] else "In front: " + unknown), TEXT if k["front"] else FAINT, SMALL, 4.0 * K]]
 			+ ([] if DoorWords.is_door(w) else [["Behind (... %s): %s" % [str(wd["behind"]).replace("of ", "OF ").to_upper(), wd["behindText"]] if k["behind"] else "Behind: " + unknown, TEXT if k["behind"] else FAINT, SMALL, 4.0 * K]])],
 		[2.0 * K, [["ON GEAR", PICK, SMALL, 0.0], [gear, TEXT if k["gear"] else FAINT, SMALL, 4.0 * K]]],
 		[2.0 * K, [["ON A DUNGEON", PICK, SMALL, 0.0], [_dungeon_line(w, k, unknown), TEXT if k.get("dungeon", false) else FAINT, SMALL, 4.0 * K]]],
@@ -5036,7 +5074,7 @@ func _gm_side(blink: bool, x0: float, w: float) -> void:
 	_text(Vector2(x0, y + 12.0), str(kinds[gm_pick]["name"]).to_upper(), NORMAL, PICK)
 	var br := _svc_button("THROW: %d GOLD" % cost, x0, w, "gm_throw", why == "", blink)
 	if why != "":
-		var t := ("YOU HAVE %d" % loot.gold) if why == "Not enough gold" else why.to_upper()
+		var t := ("YOU HAVE %d GOLD" % loot.gold) if why == "Not enough gold" else why.to_upper()
 		_text(Vector2(br.position.x - 8.0 - _width(t, 10), br.position.y + 19), t, 10, BAD)
 
 

@@ -11,7 +11,7 @@ const DIR := "res://assets/heroes"
 # (the screen's ways round, from facing the camera: the sides by name, as the game's order has them)
 const ROUND := ["toward", "front", "side", "back", "away", "backL", "sideL", "frontL"]
 # (what is pictured of each: [list, frame, name])
-const ROWS := [[0, 0, "stand"], [2, 12, "run"], [14, 14, "slash"], [20, 24, "Damning"], [56, 120, "burning out"]]
+const ROWS := [[0, 0, "stand"], [2, 12, "run"], [14, 14, "slash"], [20, 24, "Damnation"], [56, 120, "burning out"]]
 const CELL := Vector2i(260, 250)
 # (each picture at half its size: one sheet pixel a game pixel at the bake's two picture pixels to one)
 const SHRINK := 0.5

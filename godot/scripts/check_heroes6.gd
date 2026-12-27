@@ -863,9 +863,9 @@ func _rules_gladiator() -> void:
 			if _hit(m) > 0.0:
 				hit += 1
 		_line(hit == [3, 5, 8][s] and _near(_share(all.filter(func(m): return _hit(m) > 0.0)[0], 2), [1.2, 1.7, 2.4][s]) and K.discs.is_empty() and _near(K.favour, 5.0), "BIG, step %d: %d struck, %.0f%% each, favour %d" % [s + 1, hit, _share(all.filter(func(m): return _hit(m) > 0.0)[0], 2) * 100, K.favour])
-	for q in [["Twin Swords", 0.7]]:
+	for q in [["two", 0.7]]:
 		await _fresh()
-		Arms._as(M.loot.gear["mainhand"], q[0])
+		Arms.arm(M.loot, q[0])
 		a = _foe(Vector2(1.6, 0))
 		var t := 0.0
 		var u0: int = h.uses[0]
@@ -879,7 +879,7 @@ func _rules_gladiator() -> void:
 		var many: int = h.uses[0] - u0
 		_line(_near(_hit(a) / _one(0) / many, q[1]), "%s: %d blows in 4 s, %.0f%% each" % [q[0], many, _hit(a) / _one(0) / many * 100])
 	await _rules_two_swords()
-	_arm("Sword and Shield")
+	_arm("shield")
 	await _fresh()
 	h.talents = ["glside"]
 	a = _foe(Vector2(2.0, 0))
@@ -890,19 +890,19 @@ func _rules_gladiator() -> void:
 	_line(faced > 0.6 and _near(K.owed, 9.0 if not h.roll.FREE else 0.0), "THE ROLL TURNED: he faces it all the way, the next hit wins %d%s" % [K.owed, "" if not h.roll.FREE else " (the free roll: a hit sidestepped wins them, part talents)"])
 
 
-## The weapon put in his hand as the bag would put it: his pictures, his moves' names and his big move with it.
+## The piece of that way ("two", "shield") put in his off hand as the bag would put it: his pictures, his moves' names and his big move with it.
 func _arm(k: String) -> void:
-	Arms._as(M.loot.gear["mainhand"], k)
+	Arms.arm(M.loot, k)
 	M.loot.derive()
-	h.dress(M.loot.gear["mainhand"])
+	h.dress(M.loot.gear["mainhand"], M.loot.gear["offhand"])
 
 
 ## THE GLADIATOR WITH TWO SWORDS: nothing caught, the Finish in turns, Over Their Heads; and an Arena Sword of old.
 func _rules_two_swords() -> void:
-	_arm("Twin Swords")
+	_arm("two")
 	await _fresh()
 	await _go(0.1)
-	_line(K.arms() == "two" and h.big.key == "gladiator_two" and Words.data()["skills"]["gldiscus"]["name"] == "Over Their Heads" and str(h.art._group_of) == "gladiator_two_anew", "TWO SWORDS: his own pictures (%s), his big move %s" % [h.art._group_of, h.big.key])
+	_line(K.arms() == "two" and h.big.key == "gladiator_two" and Words.data()["skills"]["gldiscus"]["name"] == "Somersault" and str(h.art._group_of) == "gladiator_two_anew", "TWO SWORDS: his own pictures (%s), his big move %s" % [h.art._group_of, h.big.key])
 	var c0: int = K.caught
 	for i in 200:
 		h._invuln = 0.0
@@ -968,17 +968,17 @@ func _rules_two_swords() -> void:
 	await _fresh()
 	await _big(home + Vector2(3, 0), 1, 1.0)
 	_line(K.heads.is_empty() and h._clear(h.world.x, h.world.y) and h.fling_lift == 0.0, "nobody there: a leap of %.1f tiles, and he stands" % h.world.distance_to(home))
-	# (one of old: a saved Arena Sword is a sword and shield, with all its own numbers)
+	# (one of old: a saved Arena Sword is a sword for his main hand, with all its own numbers)
 	var old: Dictionary = M.loot._starters["gladiator"].duplicate(true)
 	old.merge({"kind": "Arena Sword", "base": "Steel Arena Sword", "name": "Steel Arena Sword", "icon": "six:13"}, true)
 	var run := {"gear": {"mainhand": old}, "bag": [old.duplicate(true)]}
 	Arms.mended(run)
 	var g: Dictionary = run["gear"]["mainhand"]
-	_line(g["kind"] == "Sword and Shield" and "Shield" in str(g["name"]) and str(g["icon"]) != "six:13" and g.get("mods") == old.get("mods") and run["bag"][0]["kind"] == "Sword and Shield" and Arms.way_of(g) == "shield", "an Arena Sword of old: %s, %s" % [g["name"], g["icon"]])
+	_line(g["kind"] == "Sword" and str(g["name"]) == "Iron Sword" and g.get("mods") == old.get("mods") and run["bag"][0]["kind"] == "Sword", "an Arena Sword of old: %s, %s" % [g["name"], g["icon"]])
 	var found := {}
 	for i in 400:
 		found[Arms.own("gladiator")] = true
-	_line(found.size() == 2 and not found.has("Arena Sword"), "what he finds: %s" % str(found.keys()))
+	_line(found.keys() == ["Sword"], "what he finds: %s" % str(found.keys()))
 
 
 func _rules_cleric() -> void:
@@ -1983,7 +1983,7 @@ func _tal_gladiator() -> void:
 	K.favour = 30.0
 	await _hold(home + Vector2(1, 0), 0.6)
 	_t("glencore", _near(K.favour, 10.0), "%d kept" % K.favour)
-	arm.call("Twin Swords")
+	arm.call("two")
 	await _with("glquick")
 	_t("glquick", _near(K.tap_k(), 2.3, 0.01), "%.2f times as quick" % (K.tap_k() / 2.0))
 	await _with("glcuts")
@@ -2005,7 +2005,7 @@ func _tal_gladiator() -> void:
 	for i in 3:
 		K.on_kill(null)
 	_t("glblood", _near(K.tap_k(), 2.0 * 1.15, 0.01), "three kills: %.0f%% faster" % ((K.tap_k() / 2.0 - 1) * 100))
-	arm.call("Sword and Shield")
+	arm.call("shield")
 
 
 func _tal_cleric() -> void:

@@ -11,6 +11,8 @@ import { MIST as YARD_MIST, layYard } from '../src/art/yard_anew';
 import { widened } from '../src/art/headsman_yard';
 import { layRow } from '../src/art/row_anew';
 import * as YD from '../src/art/yard_deep';
+import { BELOW, rowTones } from '../src/art/yard_anew';
+import * as YB from '../src/art/yard_below';
 import { DEEP, HOT, layIron } from '../src/art/iron_prison';
 import { DOORS, IRON_DEEP, TURNS, WHEEL, turned } from '../src/art/iron_prison_deep';
 import { MIST as CHAPEL_MIST, chandelierShade, chandelierThings, layChapel, layFilm } from '../src/art/bone_chapel';
@@ -137,7 +139,11 @@ export const PLACES: Record<string, Place> = {
     // (the moon through a rent in the clouds, on the two of them: every tone a step brighter)
     beam: () => NIGHT.map((c, i) => { const m = (i - 1) % 9, k = m < 8 ? 0.85 : 0, d = NIGHT[Math.min(NIGHT.length - 1, i + 1)]; return i === 0 ? c : (c.map((v, q) => Math.round(v + (d[q] - v) * k)) as typeof c); }),
     lay: (name, n) => name.endsWith('_row') ? layRow(read(`godot/assets/${name.slice(0, -4)}/layout.json`) as Layout) : layYard({ layout: widened(read(`godot/assets/${name}/layout.json`) as Layout, name), things: once(read(`godot/assets/looks/${name}.json`).items) }, n),
-    sky: {
+    get deepMore() { return { row: rowTones() }; },
+    sky: BELOW ? {
+      pictures: [['far', YB.PW, YB.PH, (x, y) => { YB.ready(); return YB.dot(x, y); }], ['clouds', 8, 8, () => 0]], // (no sky, no clouds in it; those over the stones: yard_anew.gd _banks)
+      tones: YB.tones, more: YB.more(),
+    } : {
       pictures: [['far', YD.PW, YD.PH, (x, y) => { YD.ready(); return YD.dot(x, y); }], ['clouds', YD.CW, YD.CH, (x, y) => Math.round(YD.cloud(x, y) * 255)]],
       tones: YD.tones, more: { moon: [YD.MOON.x, YD.MOON.y], skies: YD.SKY, bridge: [YD.BRIDGE.x0, YD.BRIDGE.x1, YD.BRIDGE.y] },
     },

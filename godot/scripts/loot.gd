@@ -748,6 +748,9 @@ func derive() -> void:
 			words[w] = int(words.get(w, 0)) + 1
 		hero.uniques_changed()
 	hero.loadout.set_stats({"str": str_, "dex": dex, "int": int_, "area": hero.stats["area"], "aps": hero.stats["aps"], "cdr": cdr})
+	# (THE GLADIATOR'S WAY goes by his off hand: his pictures and his moves' names at once, the game held still behind the bag too: heroes/six_arms.gd)
+	if cls == "gladiator" and hero.cls == cls and not hero.arts.is_empty():
+		hero.dress(gear["mainhand"], gear["offhand"])
 
 
 ## (TOOLTIP NUMBERS IN THEIR ATTRIBUTE'S COLOUR, attr_tint.gd) The numbers his moves are worked out from (loadout.gd set_stats), as
@@ -826,6 +829,9 @@ func set_class(c: String, fresh: bool) -> void:
 		var st = _starters.get(c)
 		if st != null:
 			gear["mainhand"] = st.duplicate(true)
+		# (ONE WEAPON IN EACH HAND: the Gunslinger, the Assassin, the Gladiator begin with both hands filled: heroes/six_arms.gd)
+		if SixArms.Six.on() and SixArms.OFF.has(c):
+			gear["offhand"] = SixArms.fellow(self, c)
 	if quest_text.has("wordOf"):
 		quest_text["word"] = quest_text["wordOf"].get(c, quest_text["word"])
 		quest_text["reward"] = quest_text["rewardOf"].get(c, quest_text["reward"])
@@ -1362,7 +1368,7 @@ const MIRROR_CHANCE := 0.01
 
 ## THE FIRST FIVE LEVELS DROP DAMAGE WORDS ALONE. The owner, 27 Dec 2026: “Finisher should not be dropping early on.  Only damage words should be
 ## dropping in the first five levels”. By the portal's level, whichever floor it is laid as; asked by may_drop, which all that falls goes through
-## (monsters, chests, bosses and their gifts, strongholds, the rift, the chained rare). As many words fall as ever; the wordsmith's shelf is as it was.
+## (monsters, chests, bosses and their gifts, strongholds, the rift, the chained rare), and by the wordsmith's shelf (roll_word_stock). As many words fall as ever.
 const DAMAGE_WORDS := ["power", "fire", "frost", "lightning", "poison"]
 const DAMAGE_ONLY_TO := 5
 
@@ -1938,6 +1944,10 @@ func _offer(dt: float) -> void:
 		return
 	# (A NEW WORD SLOT'S MOMENT, words.gd SLOT_MOMENT: the gear screen waits till the moment is over, and its quiet is counted after)
 	if Words.SLOT_MOMENT and main.slot_moment_up():
+		_quiet = 0.0
+		return
+	# (nor while a boss's end plays: nothing is laid over it, boss_end.gd; its quiet is counted after)
+	if main._speech != null and main._speech.hushed():
 		_quiet = 0.0
 		return
 	# (THE PORTAL RUN: not as he goes into its light or is thrown out of it, nor into what is said to him: portal_town.gd)
@@ -2687,6 +2697,7 @@ func _with_props(it: Dictionary, props: Array) -> Dictionary:
 		var base := str(out["icon"]).split(":")[0]
 		if pics.has("%s:%d" % [base, int(out["rarity"])]):
 			out["icon"] = "%s:%d" % [base, int(out["rarity"])]
+		SixArms.recoloured(out)
 	out["value"] = item_value(out)
 	out.erase("worth")
 	return out
@@ -3476,7 +3487,7 @@ func _shop_rarity(d: int) -> int:
 ## One piece of slot `slot` from `lists` (_lists_at), of rarity `rarity` or the nearest there is; a main-hand or off-hand piece one of
 ## the vendor's kinds (`kinds`). Null if the floor has none.
 func _shop_piece(lists: Array, slot: String, rarity: int, kinds: Dictionary):
-	var want: Array = kinds.get(slot, [])
+	var want: Array = SixArms.sold_as(cls, slot, kinds.get(slot, []))
 	# (EVERY CLASS FINDS ITS OWN MORE: a weapon rolled onto a shelf that sells his kind is his own OWN_WEAPON_LEAN of the time)
 	if slot == "mainhand" and OWN_WEAPON_LEAN > 0.0:
 		var kind := _lean_kind(want)
@@ -3571,6 +3582,9 @@ func roll_word_stock(depth: int) -> void:
 	pool = ClassWords.stock_pool(self, pool)
 	# (HEXING THE WARLOCK'S ALONE, class_words.gd OWNERS_ONLY: not on a non-owner's shelf)
 	pool = pool.filter(func(w): return not ClassWords.withheld(w))
+	# (LEVELS 1 TO 5: damage words alone, as what falls: DAMAGE_WORDS; no hero's own word, no Swift)
+	if early_level():
+		pool = DAMAGE_WORDS.duplicate()
 	word_stock = []
 	while word_stock.size() < int(_tune["wordStock"]) and not pool.is_empty():
 		var hi := pool.size() - 1
@@ -3796,7 +3810,21 @@ var won := -1
 
 
 func gamble_kinds() -> Array:
+	# (ONE WEAPON IN EACH HAND: what he finds for either hand by its own name and picture; his off hand's one throw: heroes/six_arms.gd)
+	if SixArms.OFF.has(cls) and SixArms.Six.on():
+		if _thrown_for != cls:
+			_thrown = SixArms.thrown_for(cls, _gamble.get("kinds", []))
+			_thrown_for = cls
+		return _thrown
 	return _gamble.get("kinds", [])
+
+
+var _thrown: Array = []
+var _thrown_for := ""
+## Which of the stranger's own kinds throw `k` is for: one of them, where several are one to him.
+func _thrown_of(k: int) -> int:
+	var of: Array = gamble_kinds()[k].get("of", [k]) if k >= 0 and k < gamble_kinds().size() else [k]
+	return int(of[0] if of.size() == 1 else of.pick_random())
 
 
 ## (the floor he came up from: game.ts `power`, his depth while he is in town)
@@ -3812,11 +3840,14 @@ func _gamble_pieces() -> Array:
 	if d != _gamble_at:
 		_gamble_held = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/gamble/%d.json" % d))
 		_gamble_at = d
+		if SixArms.OFF.has(cls) and SixArms.Six.on():
+			SixArms.turn(_gamble_held, cls)
 	return _gamble_held
 
 
 func gamble_price(k: int) -> int:
 	var row: Array = _gamble["price"][str(_town_power())]
+	k = _thrown_of(k)
 	# (GOLD SINKS, THE STRANGER DEARER: gold_sinks.json gamble.mult times today's, the switch on)
 	return roundi(float(row[k]) * GoldSinks.gamble_mult()) if k >= 0 and k < row.size() else 0
 
@@ -3845,7 +3876,7 @@ func gamble(k: int) -> String:
 	# (GOLD SINKS, THE STRANGER DEARER with gamble.noPlain: never a plain piece; what would have been plain is magic)
 	if rarity == 0 and GoldSinks.no_plain():
 		rarity = 1
-	var pool: Array = _gamble_pieces()[k][rarity]
+	var pool: Array = _gamble_pieces()[_thrown_of(k)][rarity]
 	# (UNIQUE ITEMS: his "very low chance to give a unique", TUNE.gambleOdds.unique: one of the pool's of the kind gambled for, if
 	# there is one for him; a dice of its own)
 	var kind: Dictionary = gamble_kinds()[k]
@@ -3884,6 +3915,8 @@ func unstash_item(i: int) -> String:
 		return "Nothing there"
 	if bag.size() >= BAG:
 		return "Bag is full"
+	# (ONE WEAPON IN EACH HAND: the stash is everybody's, so what comes out of it is his own kind: heroes/six_arms.gd)
+	SixArms.handed(stash[i], cls)
 	bag.append(stash[i])
 	stash[i] = null
 	sfx.play("equip")
