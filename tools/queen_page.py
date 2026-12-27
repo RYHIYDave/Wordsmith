@@ -2,9 +2,9 @@
 """THE PAGES OF THE THREE NEW QUEENS, from the pictures tools/queen_look.ts paints (one dot to a dot).
    for q in dragon raven carried; do npx tsx tools/queen_look.ts $q <pictures> front,side,rear,swing,back; done
    python3 tools/queen_page.py <pictures> <out> [--beside=<demon.png>,<warrior.png>]
-Writes the cut-outs (A_front.png ...), three.jpg (2556 x 1179: the three fronts as large as they go, the letters A, B, C), one page for each with her four sides, and with --beside all three
-between the Demon and the Warrior at one scale. Figures slide into one another as far as a few free dots between them allow."""
-import os, sys
+Writes the cut-outs (A_front.png ...), three.jpg (2556 x 1179: the three fronts as large as they go, the letters A, B, C), three_swings.jpg, one page for each with her four sides, and with --beside all
+three between the Demon and the Warrior at one scale, and on a dark, a pale and a red floor (floors.png). Figures slide into one another as far as a few free dots between them allow."""
+import os, random, sys
 from PIL import Image, ImageDraw, ImageFilter
 SRC, OUT = sys.argv[1], sys.argv[2]
 beside = next((a[9:].split(',') for a in sys.argv[3:] if a.startswith('--beside=')), None)
@@ -66,3 +66,15 @@ if beside:
         im = Image.open(f).convert('RGBA'); im = im.crop(im.getbbox()); c = Image.new('RGBA', (250, 230)); c.paste(im, (125 - im.width // 2, 196 - im.height)); return c
     ims = [stand(beside[0])] + [pic[l, 'front'] for l, _ in WHO] + [stand(beside[1])]
     s, k, wide = page(ims); s.save(f'{OUT}/beside.jpg', quality=93, subsampling=0); print(f'beside.jpg {k} to a dot, {wide} dots wide')
+    # on a dark floor, a pale one and a red one, twice as large as in the game
+    tight = [i.crop(i.getbbox()) for i in ims]; w, h = sum(i.width + 14 for i in tight) + 14, 200; out = Image.new('RGB', (w, h * 3))
+    FLOORS = [[(26, 24, 40), (31, 29, 47), (37, 34, 54), (20, 18, 32)], [(172, 164, 156), (182, 174, 166), (192, 185, 176), (150, 142, 138)], [(74, 34, 34), (84, 40, 38), (94, 46, 42), (58, 26, 30)]]
+    for n, tones in enumerate(FLOORS):
+        r = random.Random(n); f = Image.new('RGBA', (w, h), tones[1] + (255,)); d = ImageDraw.Draw(f); x = 14
+        for gy in range(-2, h // 16 + 3):
+            for gx in range(-2, w // 64 + 3): a, b = gx * 64 + (gy % 2) * 32, gy * 16; d.polygon([(a, b), (a + 31, b + 15), (a, b + 31), (a - 32, b + 15)], fill=tones[r.choice((0, 1, 1, 1, 2))], outline=tones[3])
+        for i in tight:
+            m, q = x + i.width / 2, min(46, i.width * 0.4); under = Image.new('RGBA', f.size, (0, 0, 0, 0)); ImageDraw.Draw(under).ellipse([m - q, h - 24, m + q, h - 4], fill=(8, 6, 16, 110))
+            f = Image.alpha_composite(f, under); f.alpha_composite(i, (x, h - 14 - i.height)); x += i.width + 14
+        out.paste(f.convert('RGB'), (0, n * h))
+    out.resize((w * 2, h * 6), Image.NEAREST).save(f'{OUT}/floors.png', optimize=True); print('floors.png', out.size, 'twice as large')

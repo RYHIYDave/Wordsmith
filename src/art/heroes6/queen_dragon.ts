@@ -297,6 +297,34 @@ const FACE = { w: '#fdf8f4', a: '#eadfe6', b: '#c3b1cd', c: '#8c7aa9', d: '#5445
 const HAND = { w: '#fdf8f4', a: '#e6dae3', b: '#b9a6c5', c: '#7d6b9a', n: '#1c1232' };
 /** Her fist round the shaft where it runs from low before her to high behind. */
 const grip = (q: DragonPose): Stamp => gripOf(q.grip, 'slant', HAND);
+/** The hand that commands: the first finger out the way she looks, the others let fall by turns (from in front and from the side); and the back of it, as one sees it from behind her. */
+const point = (q: DragonPose, up = 0): Stamp => ({ on: q.handR, x: 17, y: 4 + up, ink: HAND, rows: [
+  '----------wwa-----',
+  '-------wwwwwwaa---',
+  'nnwwwwwwwwwwwwaaa-',
+  '--aaaaaawwwwwwwaab',
+  '-----nwwaawwwwwaab',
+  '----nwaab-wwwwaabb',
+  '----n--nwaawwaabbc',
+  '------nwab-waab-c.',
+  '------n--nwab---..',
+  '--------nwab---...',
+  '--------n------...'] });
+const pointAway = (q: DragonPose): Stamp => ({ on: q.handR, x: 3, y: 14, ink: HAND, rows: [
+  '---------------nn',
+  '--------------ww-',
+  '------------wwa--',
+  '-----------wwa---',
+  '-----wa--wwwa----',
+  '----wwawwwwab----',
+  '----wwwwwwwabn---',
+  '---wwwwwwwabbn---',
+  '---wwwwwwaabn----',
+  '--wwwwwwaabbn----',
+  '--wwwwwaabb------',
+  '..wwwaaabb-------',
+  '..waaabb---------',
+  '..aabb-----------'] });
 function faces(q: DragonPose, view: string): Stamp[] {
   return [...faceAndHands(q, view), ...(SKULLS[view] ? [{ on: q.head, ink: SKULL, ...SKULLS[view] }] : [])];
 }
@@ -320,35 +348,8 @@ function faceAndHands(q: DragonPose, view: string): Stamp[] {
     { on: q.hip, x: -1, y: -29, over: /^gown$/, ink: { k: '#0a0816' }, rows: ['.kk...', 'kkkkk.', 'kkkkkk', '.kkkkk'] }, { on: q.hip, x: -15, y: -38, ink: { v: '#23354e' }, rows: ['v'] },
     // (the hand round the shaft: its back toward the wrist, four fingers over the shaft and under it)
     grip(q),
-    // (the hand that commands: the first finger out, the others let fall by turns)
-    { on: q.handR, x: 17, y: 4, ink: HAND, rows: [
-      '----------wwa-----',
-      '-------wwwwwwaa---',
-      'nnwwwwwwwwwwwwaaa-',
-      '--aaaaaawwwwwwwaab',
-      '-----nwwaawwwwwaab',
-      '----nwaab-wwwwaabb',
-      '----n--nwaawwaabbc',
-      '------nwab-waab-c.',
-      '------n--nwab---..',
-      '--------nwab---...',
-      '--------n------...'] }];
-  // (from behind: the back of the hand that commands, its first finger out the way she looks)
-  if (view === 'rear') return [{ on: q.handR, x: 3, y: 14, ink: HAND, rows: [
-    '---------------nn',
-    '--------------ww-',
-    '------------wwa--',
-    '-----------wwa---',
-    '-----wa--wwwa----',
-    '----wwawwwwab----',
-    '----wwwwwwwabn---',
-    '---wwwwwwwabbn---',
-    '---wwwwwwaabn----',
-    '--wwwwwwaabbn----',
-    '--wwwwwaabb------',
-    '..wwwaaabb-------',
-    '..waaabb---------',
-    '..aabb-----------'] }];
+    point(q)];
+  if (view === 'rear') return [pointAway(q)];
   if (view === 'swing') return [{ on: q.head, x: 6, y: 4, over: /^(face|nose|hair)$/, ink: FACE, rows: [
     '..KKKKhhhh',
     '.dKKKKhhhh',
@@ -374,7 +375,7 @@ function faceAndHands(q: DragonPose, view: string): Stamp[] {
     '.mmabbcdh',
     '.waabccdh',
     '..abccdh.',
-    '...cdd...'] }, ...(view === 'side' ? [grip(q)] : [])];
+    '...cdd...'] }, ...(view === 'side' ? [grip(q), point(q, 2)] : [pointAway(q)])];
   return [];
 }
 
