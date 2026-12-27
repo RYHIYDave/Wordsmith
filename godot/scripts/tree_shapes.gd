@@ -13,21 +13,29 @@ extends RefCounted
 
 const Slate := preload("res://scripts/slate.gd")
 const PATH := "res://assets/menus/tree_shapes.json"
-## the ground the shapes are laid on, in dots; a talent's plate, a big one's, how much larger the second rim is of one the tree begins at (tools/tree_shapes/lay.py: the same)
-const ART := Vector2(776, 452)
-const SMALL := 37.0
-const GREAT := 46.0
-const RIM := 16.0
-## an arrow's head: how long, half how wide, how far its tip stays from the plate it leads to; a small one's, on the roads that lead on
-const HEAD := 16.0
-const WING := 10.0
-const SHORT := 4.0
-const HEAD2 := 9.0
-const WING2 := 6.0
+## THE GROUND the shapes are laid on (tools/tree_shapes/shapes.py), in dots, STRETCHED TO THE WINDOW THE PAGE GETS (his words, 26 Dec 2026: “It’s still gotta fit in the inventory
+## window dude”): the places and the roads stretch, plates, arrows and letters keep their size. LEAST: his iPhone's window, the least a tree has them whole on; on less (a tablet's half
+## is half as wide) they are that much smaller.
+const ART := Vector2(588, 462)
+const LEAST := Vector2(533, 453)
+## a talent's plate, a big one's, how much larger the second rim is of one the tree begins at (tools/tree_shapes/lay.py: the same)
+const SMALL := 32.0
+const GREAT := 38.0
+const RIM := 12.0
+const ROOT := 34.0
+## one of the Warrior's three buttons
+const BUTTON := Vector2(84, 30)
+## an arrow's head: how long, half how wide, how far its tip stays from the plate it leads to; a small one's, on the roads that lead on; the least START's own arrow is long
+const HEAD := 12.0
+const WING := 8.0
+const SHORT := 3.0
+const HEAD2 := 7.0
+const WING2 := 5.0
+const STUB := 24.0
 const POUR := 0.5
 ## A BRANCH'S TITLE stands beyond the talent one reaches last on it, over it, under it or beside it, always this far from its plate, centred on it, in one size of letters on all
 ## twelve (which talent and which side: tools/tree_shapes/shapes.py; that it lies on nothing there: lay.py).
-const TITLE := 14.0
+const TITLE := 11.0
 ## THE WARRIOR'S THREE BUTTONS say what they are, each under its weapon's shape (his words, 26 Dec 2026: “the buttons don't describe anything”; “just highlight whichever you have
 ## selected”). The words stand here and nowhere else.
 const WEAPONS := {"battleaxe": "AXE", "greatsword": "SWORD", "warhammer": "HAMMER"}
@@ -85,27 +93,65 @@ static func fits(cls: String, tree: Dictionary) -> bool:
 	return (tree["talents"] as Array).all(func(t): return at.has(t["id"]))
 
 
-## The lines as they lie on the screen: {ways: [[from, to, points, whose weapon it needs in his hands ("": nobody's), its length, what of it is seen
-## between its two plates, its arrows {"go", "on": [road, head]} to its second end and to its first]], thin: [points], begin: [[talent, with which weapon, the word START's middle, its arrow [road, head] (empty: a road's own arrow leads there)]], k}.
-static func lines(cls: String, from: Vector2, k: float) -> Dictionary:
+## A plate's rim: a square `s` across, its corners cut by a quarter.
+static func rim(mid: Vector2, s: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for q in [Vector2(-0.5, -1), Vector2(0.5, -1), Vector2(1, -0.5), Vector2(1, 0.5), Vector2(0.5, 1), Vector2(-0.5, 1), Vector2(-1, 0.5), Vector2(-1, -0.5)]:
+		out.append(mid + q * s / 2.0)
+	return out
+
+
+## What of a line lies outside a plate (the longest piece, the way it ran).
+static func outside(ps: PackedVector2Array, plate: PackedVector2Array) -> PackedVector2Array:
+	var best := PackedVector2Array()
+	var far := 0.0
+	for q in Geometry2D.clip_polyline_with_polygon(ps, plate):
+		if long(q) > far:
+			far = long(q)
+			best = q
+	if best.size() > 1 and best[0].distance_to(ps[0]) > best[-1].distance_to(ps[0]):
+		best = turned(best)
+	return best
+
+
+## The lines as they lie on the screen, the ground stretched to `room`: {ways: [[from, to, points, whose weapon it needs in his hands ("": nobody's), its length, what of it is seen
+## between its two plates, its arrows {"go", "on": [road, head]} to its second end and to its first]], thin: [points], begin: [[talent, with which weapon, the word START's middle,
+## its arrow [road, head] (empty: a road's own arrow leads there)]], k}. `plates`: every plate's rim {id: corners}; `n`: the letters START is written in.
+static func lines(cls: String, room: Rect2, k: float, plates: Dictionary, n: int) -> Dictionary:
 	var D := shape(cls)
+	var by := room.size / ART
 	var put := func(ps: Array) -> PackedVector2Array:
 		var out := PackedVector2Array()
 		for p in ps:
-			out.append(from + Vector2(p[0], p[1]) * k)
+			out.append(room.position + Vector2(p[0], p[1]) * by)
 		return out
 	var ways: Array = []
-	for i in D["ways"].size():
-		var w: Array = D["ways"][i]
+	for w in D["ways"]:
+		var a := _named(w[0])
+		var b := _named(w[1])
 		var ps: PackedVector2Array = put.call(w[2])
-		var see := between(ps, float(D["cut"][i][0]) * k, float(D["cut"][i][1]) * k)
+		var see := outside(outside(ps, plates[a]), plates[b])
 		# (its arrows, each way: made once, not at every picture)
 		var arrows := []
 		for back in [false, true]:
 			var q := turned(see) if back else see
 			arrows.append({"go": arrow_of(q, k, HEAD, WING), "on": arrow_of(q, k, HEAD2, WING2)})
-		ways.append([_named(w[0]), _named(w[1]), ps, str(w[3]), long(ps), see, arrows])
-	var begin: Array = (D["begin"] as Array).map(func(q): return [_named(q[0]), str(q[1]), from + Vector2(q[2][0], q[2][1]) * k, arrow_of(put.call(q[3]), k, HEAD, WING)])
+		ways.append([a, b, ps, str(w[3]), long(ps), see, arrows])
+	var box := Vector2(Slate.width("START", n) / 2.0 + 4.0, 3.5 * n + 4.0)
+	var begin: Array = []
+	for q in D["begin"]:
+		var id := _named(q[0])
+		var mid: Vector2 = room.position + Vector2(D["at"][q[0]][0], D["at"][q[0]][1]) * by
+		var off := Vector2(q[2][0], q[2][1]) * k
+		if str(q[1]) != "" or (D["at"] as Dictionary).has("root"):
+			begin.append([id, str(q[1]), mid + off, []])
+			continue
+		# (as far from its plate as it is laid, and at the least so far that its whole arrow stands between them)
+		var way := off.normalized()
+		var in_box := minf(box.x / maxf(0.001, absf(way.x)), box.y / maxf(0.001, absf(way.y)))
+		var edge: Vector2 = outside(PackedVector2Array([mid + way * 200.0, mid]), plates[id])[-1]
+		var c := mid + way * maxf(off.length(), edge.distance_to(mid) + STUB * k + in_box)
+		begin.append([id, "", c, arrow_of(PackedVector2Array([c - way * in_box, edge]), k, HEAD, WING)])
 	return {"ways": ways, "thin": (D["thin"] as Array).map(put), "begin": begin, "k": k}
 
 
@@ -166,12 +212,12 @@ static func arrow_of(ps: PackedVector2Array, k: float, head: float, wing: float)
 
 
 ## One he can go now: with a dark edge round its head, so that it stands clear of whatever it runs beside.
-static func bright(ci: CanvasItem, a: Array, spare: bool) -> void:
+static func bright(ci: CanvasItem, a: Array, spare: bool, k := 1.0) -> void:
 	if a.is_empty():
 		return
 	var h: PackedVector2Array = a[1]
 	ci.draw_polyline(PackedVector2Array([h[0], h[1], h[2], h[0]]), DARK, 4.0)
-	stroke(ci, a[0], GO if spare else GO_CALM, 4.0)
+	stroke(ci, a[0], GO if spare else GO_CALM, maxf(2.0, roundf(4.0 * k)))
 	ci.draw_colored_polygon(h, GO if spare else GO_CALM)
 
 
@@ -180,13 +226,13 @@ static func bright(ci: CanvasItem, a: Array, spare: bool) -> void:
 static func draw(ci: CanvasItem, L: Dictionary, how: Dictionary, spare: bool) -> void:
 	var k: float = L["k"]
 	for ps in L["thin"]:
-		ci.draw_polyline(ps, THIN, 2.0)
+		ci.draw_polyline(ps, THIN, 1.5)
 	var ways: Array = L["ways"]
 	var lip := Transform2D(0.0, Vector2(1.0, 2.0))
 	for i in how:
-		stroke(ci, lip * (ways[i][2] as PackedVector2Array), LIP, 8.0)
+		stroke(ci, lip * (ways[i][2] as PackedVector2Array), LIP, 6.0)
 	for i in how:
-		stroke(ci, ways[i][2], DARK, 7.0)
+		stroke(ci, ways[i][2], DARK, 6.0)
 	for i in how:
 		if how[i][0] == "on":
 			var a: Array = ways[i][6][1 if how[i][1] else 0]["on"]
@@ -195,7 +241,7 @@ static func draw(ci: CanvasItem, L: Dictionary, how: Dictionary, spare: bool) ->
 				ci.draw_colored_polygon(a[1], ON_ROAD)
 	for i in how:
 		if how[i][0] == "go":
-			bright(ci, ways[i][6][1 if how[i][1] else 0]["go"], spare)
+			bright(ci, ways[i][6][1 if how[i][1] else 0]["go"], spare, k)
 	for i in how:
 		if how[i][0] != "lit":
 			continue
@@ -204,7 +250,7 @@ static func draw(ci: CanvasItem, L: Dictionary, how: Dictionary, spare: bool) ->
 		var q: float = how[i][1]
 		if q < 1.0:
 			ps = part(ps, w[4], q)
-		stroke(ci, ps, MELT, 5.0)
+		stroke(ci, ps, MELT, 4.0)
 		# (its shine, on the side the light falls on)
 		ci.draw_polyline(Transform2D(0.0, Vector2(-0.5, -1.0)) * ps, SHINE, 1.0)
 		if q < 1.0 and ps.size() > 1:
@@ -221,10 +267,10 @@ static func plate(ci: CanvasItem, mid: Vector2, s: float, how: String, rune: Dic
 	if start:
 		var z := roundf(RIM * k)
 		Slate.cut(ci, at.call(s + z), Color.WHITE if sel else Color(Slate.CYAN, beat), floorf((s + z) / 4.0))
-		Slate.cut(ci, at.call(s + z - 6.0), Slate.INK, floorf((s + z - 6.0) / 4.0))
+		Slate.cut(ci, at.call(s + z - 5.0), Slate.INK, floorf((s + z - 5.0) / 4.0))
 	elif sel:
 		# (white and close to the plate: the arrow that leads to it ends just before)
-		Slate.cut(ci, at.call(s + 7.0), Color.WHITE, floorf((s + 7.0) / 4.0))
+		Slate.cut(ci, at.call(s + 6.0), Color.WHITE, floorf((s + 6.0) / 4.0))
 		Slate.cut(ci, at.call(s + 2.0), Slate.INK, floorf((s + 2.0) / 4.0))
 	Slate.cut(ci, Rect2(mid - Vector2(s, s) / 2.0 + Vector2(0, 3), Vector2(s + 1, s)), Color("#07061a"), floorf(s / 4.0))
 	var rim: Color = Slate.CYAN if how == "took" or start else (Color("#d6dcff") if how == "can" else Color("#7379b4" if his else "#3f4262"))
@@ -232,7 +278,7 @@ static func plate(ci: CanvasItem, mid: Vector2, s: float, how: String, rune: Dic
 	Slate.cut(ci, at.call(s), rim, floorf(s / 4.0))
 	Slate.cut(ci, at.call(s - 6.0), face, floorf((s - 6.0) / 4.0))
 	ci.draw_rect(Rect2(mid.x - floorf(s / 4.0), mid.y - s / 2.0, floorf(s / 2.0), 3), Color.WHITE if how != "shut" else Color(1, 1, 1, 0.15))
-	Slate.runes(ci, mid, rune["rows"], Color("#d8fffa") if how == "took" else (rune["color"] if how == "can" else Color("#7075a8" if his else "#4c4e73")), Color.WHITE if how != "shut" else Color("#8f94c4" if his else "#646686"), clampf(floorf(s / 11.5), 3.0, 5.0))
+	Slate.runes(ci, mid, rune["rows"], Color("#d8fffa") if how == "took" else (rune["color"] if how == "can" else Color("#7075a8" if his else "#4c4e73")), Color.WHITE if how != "shut" else Color("#8f94c4" if his else "#646686"), clampf(floorf(s / 10.5), 2.0, 5.0))
 
 
 ## ONE OF THE WARRIOR'S WEAPONS, its button: the one he holds lit, its whole face cyan and its letters dark; the two others slates like every other button.

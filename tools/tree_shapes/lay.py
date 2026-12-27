@@ -3,17 +3,23 @@
 each talent its finger's room.
     python3 tools/tree_shapes/lay.py --trees=<trees.json of check_tree_shapes.gd --part=dump> [--see=<out.png>] [--only=warrior,mage] [--write=1]
 A STROKE is a line of points "x,y"; talents by their id ("rend"), "root"; "!" behind one is a corner, else the line bends softly through it.
-Two talents after each other in one stroke are joined by what lies between them.  All in dots of the page's ground, 776 by 452."""
+Two talents after each other in one stroke are joined by what lies between them.  All in dots of a ground of 588 by 462.
+THE GROUND IS THE WINDOW OF THE INVENTORY, the right half of the screen, and no phone's is quite like another's: the PLACES stretch with it, plates, arrows and letters keep their size
+(tree_shapes.gd). So every tree is held against each of GROUNDS."""
 import json, math, sys, os
-W, H = 776, 452
+W, H = 588, 462
+# the grounds it must hold on: his iPhone (a Pixel is the same at 0.96), the ground of today's page, and that of the page whose row of names is a third smaller
+GROUNDS = {"iphone": (533, 453), "today": (588, 462), "later": (612, 500)}
+# (the least ground a plate has its whole size on; on a tablet's, half as wide as a phone's, everything is that much smaller)
+LEAST = GROUNDS["iphone"]
 # a plate's size: a talent's, a big one's, the rim round one the tree begins at (tree_shapes.gd SMALL, GREAT, RIM)
-SMALL, GREAT, RIM = 37, 46, 16
-# between the rims of two joined plates at least so much free road; two that are not joined at least so far apart; a finger's place
-FREE, APART, FINGER = 44, 24, 56
+SMALL, GREAT, RIM = 32, 38, 12
+# between the rims of two joined plates at least so much free road; two that are not joined at least so far apart
+FREE, APART = 28, 16
 # an arrow's head: how long, half how wide, how far its tip stays from the plate it leads to (tree_shapes.gd HEAD, WING, SHORT)
-HEAD, WING, SHORT = 16, 10, 4
-# a word START's own arrow is at least so long
-STUB = 24
+HEAD, WING, SHORT = 12, 8, 3
+# START's own arrow is at least so long
+STUB = 22
 
 def soft(pts):
     """[(x, y, corner)] -> dense points: a centripetal-ish curve through them, straight between two corners"""
@@ -104,12 +110,12 @@ def fine(line, step=2.0):
         out += [(a[0] + (b[0]-a[0]) * i / m, a[1] + (b[1]-a[1]) * i / m) for i in range(1, m + 1)]
     return out
 
-def cleared(line, ws, at, size, gap=13.0, boxes=()):
+def cleared(line, ws, at, size, gap=11.0, boxes=()):
     """a thin line without what of it lies on a talent or on a line between two: it stops a little before them"""
     runs, now = [], []
     segs = [(p, q) for w in ws.values() for p, q in zip(w, w[1:])]
     for p in fine(line):
-        shut = any(max(abs(p[0]-x), abs(p[1]-y), (abs(p[0]-x) + abs(p[1]-y)) / 1.5) < size[i] / 2 + 6 for i, (x, y) in at.items() if i in size) \
+        shut = any(max(abs(p[0]-x), abs(p[1]-y), (abs(p[0]-x) + abs(p[1]-y)) / 1.5) < size[i] / 2 + 5 for i, (x, y) in at.items() if i in size) \
             or any(off(p, a, b) < gap for a, b in segs) or any(b[0] - 5 < p[0] < b[2] + 5 and b[1] - 5 < p[1] < b[3] + 5 for b in boxes)
         if shut:
             if len(now) > 4: runs.append(now)
@@ -192,13 +198,6 @@ def upto(line, rim):
     ps = fine(line, 1.0)
     while len(ps) > 1 and within(ps[-1], rim): ps.pop()
     return ps
-def off_rim(line, p):
-    """how far along a road (from its last point back) the point `p` of it lies"""
-    ps = fine(line, 1.0)[::-1]; run = 0.0
-    for a, b in zip(ps, ps[1:]):
-        if math.hypot(a[0] - p[0], a[1] - p[1]) < 0.01: break
-        run += math.hypot(b[0] - a[0], b[1] - a[1])
-    return run
 def back(ps, d):
     """the point `d` dots before the end of a line"""
     for a, b in zip(ps[::-1], ps[::-1][1:]):
@@ -222,8 +221,20 @@ def start_of(shape, T, i, at=None):
     t = min((w / 2 + 6) / abs(ux) if abs(ux) > 1e-6 else 1e9, 12 / abs(uy) if abs(uy) > 1e-6 else 1e9)
     return box, upto([(x + ux * t, y + uy * t), c], eight(*c, T.size(i)))
 
+def stretched(shape, ground):
+    """the shape on another ground: its places and roads stretched, the words START as far from their plates as they were"""
+    fx, fy = ground[0] / W, ground[1] / H; f = lambda ps: [(x * fx, y * fy) for x, y in ps]
+    ws, thin = ways(shape); z = dict(shape)
+    ix, iy = GROUNDS["iphone"][0] / W, GROUNDS["iphone"][1] / H
+    z["at"] = {i: (x * fx, y * fy) for i, (x, y) in shape["at"].items()}
+    off_ = lambda i, q: ((q[0] - shape["at"][i][0]) * ix, (q[1] - shape["at"][i][1]) * iy)
+    z["_off"] = {(i, ""): off_(i, q) for i, q in shape["starts"].items()}
+    z["_off"].update({(i, arm): off_(i, q) for i, by in shape.get("start_with", {}).items() for arm, q in by.items()})
+    z["_ways"] = {k: f(w) for k, w in ws.items()}; z["_thin"] = [f(t) for t in thin]; z["_size"] = ground
+    return z
+
 def check(cls, shape, tree):
-    bad = []; at = shape["at"]; T = Tree(tree)
+    bad = []; at = shape["at"]; T = Tree(tree); W, H = shape["_size"]
     nodes = {n["id"]: n for n in tree["nodes"] if not n.get("weapon")}
     for i in nodes:
         if i not in at: bad.append("no place: " + i)
@@ -232,7 +243,7 @@ def check(cls, shape, tree):
     for i in at:
         if i not in nodes and i != "root" and i not in grips: bad.append("no such talent: " + i)
     if bad: return bad, {}, [], {}
-    ws, thin = ways(shape); shape["_ways"] = ws
+    ws, thin = shape["_ways"], shape["_thin"]
     want = {frozenset((n["id"], f)) for n in nodes.values() for f in n["from"] if f in nodes or f in grips}
     if "root" in at: want |= {frozenset((n["id"], "root")) for n in nodes.values() if not n["from"]}
     have = {frozenset(k) for k in ws}
@@ -245,13 +256,12 @@ def check(cls, shape, tree):
         x, y = at[a]; r = T.size(a) / 2
         if not (r <= x <= W - r and r <= y <= H - r): bad.append("off the page: %s %s" % (a, at[a]))
         for b in ids[i+1:]:
-            finger = min(finger, max(abs(at[a][0]-at[b][0]), abs(at[a][1]-at[b][1])))
-            if max(abs(at[a][0]-at[b][0]), abs(at[a][1]-at[b][1])) < FINGER: bad.append("one finger on two: %s %s" % (a, b))
+            finger = min(finger, math.hypot(at[a][0]-at[b][0], at[a][1]-at[b][1]))
             d = apart(rim[a], rim[b]); far[(a, b)] = d
             if frozenset((a, b)) not in joined and d < APART: bad.append("near: %s %s %.0f" % (a, b, d))
     # THE ROADS, their free length
     free = {}
-    grip_box = {g: ((at[g][0] - 50, at[g][1] - 18), (at[g][0] + 50, at[g][1] - 18), (at[g][0] + 50, at[g][1] + 18), (at[g][0] - 50, at[g][1] + 18)) for g in grips}
+    grip_box = {g: ((at[g][0] - 42, at[g][1] - 15), (at[g][0] + 42, at[g][1] - 15), (at[g][0] + 42, at[g][1] + 15), (at[g][0] - 42, at[g][1] + 15)) for g in grips}
     rim.update(grip_box)
     seen = {}
     for k, w in ws.items():
@@ -270,14 +280,15 @@ def check(cls, shape, tree):
             if n in k: continue
             if n in grips and T.arm(*k) == nodes.get(n, T.nodes[n])["path"]: continue
             d = apart(seen[k], rim[n]) if len(seen[k]) > 1 else 0
-            if d < 8: bad.append("under: %s passes %s (%.0f)" % ("-".join(k), n, d))
+            if d < 7: bad.append("under: %s passes %s (%.0f)" % ("-".join(k), n, d))
     more, boxes = check_titles(shape, tree, nodes, ws, T); bad += more
     # THE WORDS START, each with its arrow
     begin = {}
     for i in T.starts:
         for arm in T.hands():
             if arm and T.nodes[i]["path"] in T.arms and T.nodes[i]["path"] != arm: continue
-            got = shape["starts"].get(i) or shape.get("start_with", {}).get(i, {}).get(arm)
+            got = shape["_off"].get((i, "")) or shape["_off"].get((i, arm))
+            if got: got = (at[i][0] + got[0], at[i][1] + got[1])
             if not got: bad.append("no START: %s %s" % (i, arm)); continue
             begin[(i, arm)] = start_of(shape, T, i, got)
     square = lambda b, g=0: ((b[0]-g, b[1]-g), (b[2]+g, b[1]-g), (b[2]+g, b[3]+g), (b[0]-g, b[3]+g))
@@ -333,7 +344,7 @@ def check(cls, shape, tree):
     return sorted(set(bad)), ws, thin, told
 
 # A TITLE: how far from its talent's plate, how high its letters (slate.gd LOW)
-TITLE, HIGH = 14, 14
+TITLE, HIGH = 11, 14
 _kit = None
 def wide(words):
     """how wide the page writes it (slate.gd width, LOW)"""
@@ -344,7 +355,7 @@ def wide(words):
 
 def lowest(shape, nodes, i, ws):
     """the lowest point of branch `i`'s figure: its roads, its plates, and the thin lines round them"""
-    pts = [p for q, w in ws.items() if any(nodes[n]["path"] == i for n in q if n in nodes) for p in fine(w)] + [p for t in shape.get("thin", []) for p in soft([(x[0], x[1], x[2]) for x in read(t, shape["at"])])]
+    pts = [p for q, w in ws.items() if any(nodes[n]["path"] == i for n in q if n in nodes) for p in fine(w)] + [p for t in shape["_thin"] for p in t]
     return max([p[1] for p in pts] + [shape["at"][n][1] + (GREAT if nodes[n]["big"] else SMALL) / 2 for n in nodes if nodes[n]["path"] == i])
 
 def title_box(shape, nodes, at, words, low=0):
@@ -358,7 +369,7 @@ def title_box(shape, nodes, at, words, low=0):
     return x0, y - HIGH / 2, x0 + w, y + HIGH / 2
 
 def check_titles(shape, tree, nodes, ws, T=None):
-    bad = []; boxes = {}
+    bad = []; boxes = {}; W, H = shape["_size"]
     names = {p["id"]: shape.get("names", {}).get(p["id"], p["name"]) for p in tree["paths"]}
     here = {i: w for i, w in names.items() if w and any(n["path"] == i for n in nodes.values())}
     if any(n.get("weapon") for n in tree["nodes"]): here = {}
@@ -409,6 +420,7 @@ def shown(shape, taken):
 
 def see(cls, shape, tree, ws, thin, taken=(), bare=False, k=2):
     from PIL import Image, ImageDraw
+    W, H = shape["_size"]
     im = Image.new("RGB", (W * k, H * k), "#16143f"); d = ImageDraw.Draw(im)
     def line(ps, w, c, dx=0, dy=0):
         q = [((x + dx) * k, (y + dy) * k) for x, y in ps]
@@ -422,26 +434,26 @@ def see(cls, shape, tree, ws, thin, taken=(), bare=False, k=2):
         if how == "lit": line(s, 4, "#3fc8cc")
         elif how != "still":
             c = "#eef0ff" if how == "go" else "#5a63b4"; h = head_of(s) if how == "go" else None
-            tip = back(s, SHORT); l = HEAD if how == "go" else 9
+            tip = back(s, SHORT); l = HEAD if how == "go" else 7
             foot = back(s, SHORT + l); n = [p for p in s if math.hypot(p[0]-tip[0], p[1]-tip[1]) > l - 2]
-            line(n, 4 if how == "go" else 2, c)
+            line(n, 3.5 if how == "go" else 1.5, c)
             if h is None:
                 m = math.hypot(tip[0]-foot[0], tip[1]-foot[1]) or 1; ux, uy = (tip[0]-foot[0]) / m, (tip[1]-foot[1]) / m
-                h = [tip, (foot[0]-uy*6, foot[1]+ux*6), (foot[0]+uy*6, foot[1]-ux*6)]
+                h = [tip, (foot[0]-uy*5, foot[1]+ux*5), (foot[0]+uy*5, foot[1]-ux*5)]
             d.polygon([(x * k, y * k) for x, y in h], fill=c)
     for n in tree["nodes"]:
         x, y = shape["at"][n["id"]]
-        if n.get("weapon"): d.rectangle(((x - 50) * k, (y - 18) * k, (x + 50) * k, (y + 18) * k), fill="#2a3070"); continue
+        if n.get("weapon"): d.rectangle(((x - 42) * k, (y - 15) * k, (x + 42) * k, (y + 15) * k), fill="#2a3070"); continue
         def oct_(z, c): d.polygon([(p * k, q * k) for p, q in eight(x, y, z)], fill=c)
         on = n["id"] in taken; z = GREAT if n["big"] else SMALL; can = any((q[1] if not b else q[0]) == n["id"] for q, how, b in roads if how == "go") or n["id"] in open_
-        if n["id"] in T.starts: oct_(z + 16, "#7af8f0"); oct_(z + 10, "#0b0a20")
+        if n["id"] in T.starts: oct_(z + RIM, "#7af8f0"); oct_(z + RIM - 5, "#0b0a20")
         oct_(z, "#7af8f0" if on else ("#d6dcff" if can else "#3f4262")); oct_(z - 6, "#0f5a72" if on else ("#323a90" if can else "#121437"))
         d.text((x * k, y * k), n["id"][-6:], fill="#cfd4ff", anchor="mm", font_size=9 * k // 2 * 2)
     for i, b in check_titles(shape, tree, {n["id"]: n for n in tree["nodes"] if not n.get("weapon")}, ws)[1].items(): d.rectangle([v * k for v in b], fill=next(p["color"] for p in tree["paths"] if p["id"] == i))
     for (i, ar), (b, l) in shape["_begin"].items():
         if i in open_ and ar == arm:
             d.text(((b[0]+b[2]) / 2 * k, (b[1]+b[3]) / 2 * k), "START", fill="#7af8f0", anchor="mm", font_size=18 * k)
-            if l: line(l[:-SHORT - 8], 4, "#eef0ff"); d.polygon([(x * k, y * k) for x, y in head_of(l)], fill="#eef0ff")
+            if l: line(l[:-SHORT - 8], 3.5, "#eef0ff"); d.polygon([(x * k, y * k) for x, y in head_of(l)], fill="#eef0ff")
     if cls != "warrior": d.text((6 * k, 440 * k), cls, fill="#fff", font_size=10 * k)
     return im
 
@@ -454,22 +466,23 @@ if __name__ == "__main__":
     only = a["only"].split(",") if "only" in a else list(SHAPES)
     out, pics, wrong = {}, [], 0
     num = lambda ps: [[round(x, 1), round(y, 1)] for x, y in ps]
+    see_on = a.get("on", "iphone")
     for c in only:
-        S = SHAPES[c]
-        bad, ws, thin, told = check(c, S, trees[c])
-        if told: print("%-13s %2d talents, %2d roads, the shortest %.0f (%s); not joined, the nearest %.0f; a finger %d; %d arrows can be  %s" % (c, len([n for n in trees[c]["nodes"] if not n.get("weapon")]), len(ws), told["road"], told["which"], told["near"], told["finger"], told["arrows"], "OK" if not bad else "WRONG"))
-        else: print(c, "WRONG")
-        for b in bad: print("     ", b)
-        wrong += len(bad)
-        if not told: continue
-        nodes = {n["id"]: n for n in trees[c]["nodes"] if not n.get("weapon")}
-        T = S["_T"]
-        out[c] = {"titles": {i: list(t) + ([round(lowest(S, nodes, i, ws), 1)] if t[1] == "foot" else []) for i, t in S.get("titles", {}).items()}, "names": S.get("names", {}), "title": S.get("title", ""), "at": S["at"],
-            "ways": [[q[0], q[1], num(w), T.arm(*q)] for q, w in ws.items()], "thin": [num(t) for t in thin], 
-            "cut": [[round(off_rim(w[::-1], S["_seen"][q][0]), 1), round(off_rim(w, S["_seen"][q][-1]), 1)] for q, w in ws.items()],
-            "begin": [[i, arm, [round((b[0] + b[2]) / 2, 1), round((b[1] + b[3]) / 2, 1)], num([l[0], l[-1]]) if l else []] for (i, arm), (b, l) in S["_begin"].items()]}
-        if "buttons" in S: out[c]["buttons"] = S["buttons"]
-        if "see" in a: pics += [see(c, S, trees[c], ws, thin, taken=q).resize((W, H) if a.get("small") else (W * 2, H * 2)) for q in ((S["taken"][:n] for n in ((1 if c == "warrior" else 0), 3)) if a.get("both") else [S["taken"][:3 if c == "warrior" else 2]])]
+        for g, size in GROUNDS.items():
+            S = stretched(SHAPES[c], size)
+            bad, ws, thin, told = check(c, S, trees[c])
+            if told: print("%-13s %-7s %2d roads, the shortest %.1f (%s); not joined, the nearest %.0f; two middles %.0f; %d arrows can be  %s" % (c, g, len(ws), told["road"], told["which"], told["near"], told["finger"], told["arrows"], "OK" if not bad else "WRONG"))
+            else: print(c, "WRONG")
+            for b in bad: print("     ", b)
+            wrong += len(bad)
+            if not told: break
+            T = S["_T"]; nodes = {n["id"]: n for n in trees[c]["nodes"] if not n.get("weapon")}
+            if g == "iphone":
+                fx, fy = size[0] / W, size[1] / H; un = lambda ps: [[round(x / fx, 1), round(y / fy, 1)] for x, y in ps]
+                out[c] = {"titles": {i: list(t) + ([round(lowest(S, nodes, i, ws) / fy, 1)] if t[1] == "foot" else []) for i, t in S.get("titles", {}).items()}, "names": S.get("names", {}), "title": S.get("title", ""), "at": SHAPES[c]["at"],
+                    "ways": [[q[0], q[1], un(w), T.arm(*q)] for q, w in ws.items()], "thin": [un(t) for t in thin], "begin": [[i, arm, [round(v, 1) for v in (S["_off"].get((i, "")) or S["_off"][(i, arm)])]] for i, arm in S["_begin"]]}
+                if "buttons" in S: out[c]["buttons"] = S["buttons"]
+            if "see" in a and g == see_on: pics.append(see(c, S, trees[c], ws, thin, taken=S["taken"][:3 if c == "warrior" else 2]))
     if pics:
         from PIL import Image
         cols = int(a.get("cols", 2)); z = pics[0].size

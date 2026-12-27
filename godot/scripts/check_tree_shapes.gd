@@ -13,6 +13,7 @@ extends RefCounted
 
 const T := preload("res://scripts/talents.gd")
 const Shapes := preload("res://scripts/tree_shapes.gd")
+const Slate := preload("res://scripts/slate.gd")
 const TC := preload("res://scripts/tree_change.gd")
 const TWELVE := ["warrior", "ranger", "mage", "tinkerer", "brawler", "demon", "necromancer", "assassin", "cannoneer", "gladiator", "cleric", "spellslinger"]
 ## four points a hero has spent, for his picture
@@ -347,7 +348,7 @@ func _arrows(c: String) -> void:
 					# (one that branches off another, the Warrior's rail to his last three, is no crossing: they come from the same talent)
 					if at != null and not [ways[i][0], ways[i][1]].any(func(u): return u in [ways[j][0], ways[j][1]]):
 						cross.append("%s-%s x %s-%s" % [ways[i][0], ways[i][1], ways[j][0], ways[j][1]])
-	_line(least >= 44.0 * minf(1.0, k) - 0.5 and cross.is_empty(), "%s: %d roads, the shortest %.0f dots free (%s), the page at %.2f; crossing: %s" % [c, ways.size(), least, which, k, cross])
+	_line(least >= 28.0 * k and cross.is_empty(), "%s: %d roads, the shortest %.0f dots free (%s), the page at %.2f; crossing: %s" % [c, ways.size(), least, which, k, cross])
 	var plates := {}
 	for n2 in lay["nodes"]:
 		if n2.get("weapon", false):
@@ -371,7 +372,7 @@ func _arrows(c: String) -> void:
 				words["START %s %s" % [z[4], arm]] = z[3]
 	for w in words:
 		var box: Rect2 = words[w]
-		if box.position.x < A.left() + 2.0 or box.end.x > inv._nu.x1 + 8.0 or box.end.y > inv._vh() or box.position.y < inv._page_y - 2.0:
+		if box.position.x < 4.0 or box.end.x > inv._nu.x1 + 8.0 or box.end.y > inv._vh() or box.position.y < inv._page_y + 7.0 * A._low() + 4.0:
 			ill["%s off the page %s" % [w, box]] = true
 		for i in plates:
 			if not Geometry2D.intersect_polygons(_corners(box.grow(1.0)), plates[i]).is_empty():
@@ -437,7 +438,7 @@ func _arrows(c: String) -> void:
 						if d < need:
 							ill["%s (%.1f)" % [key, d]] = true
 					for i in plates:
-						look.call("the plate " + i, plates[i], true, (2.5 if i == to else 3.0) * minf(1.0, k))
+						look.call("the plate " + i, plates[i], true, (2.3 if i == to else 2.8) * minf(1.0, k))
 					for b in D["boxes"]:
 						look.call(b, _corners(D["boxes"][b]), true, 2.0)
 					for b in titles:
@@ -488,7 +489,7 @@ func _cards() -> void:
 			if not screen.encloses(b):
 				ill.append("off the screen %s" % b)
 			for n2 in inv._tal.lay["nodes"]:
-				if b.intersects(Rect2(n2["dot"] - Vector2(25, 25) * A._lines["k"], Vector2(50, 50) * A._lines["k"])):
+				if b.intersects(Rect2(n2["dot"] - Vector2(19, 19) * A._lines["k"], Vector2(38, 38) * A._lines["k"])):
 					ill.append("over " + n2["def"]["id"])
 			for r in inv._tabs.map(func(t): return t["r"]) + [inv._done]:
 				if b.intersects(r):
@@ -520,7 +521,7 @@ func _cards() -> void:
 	await _touch(inv.get_global_transform_with_canvas() * inv._to_screen(inv._tabs.filter(func(t): return t["page"] == "gear")[0]["r"].get_center()))
 	await _wait(0.3)
 	await _shot("card_shop_again")
-	_line(read and inv._page == "gear" and inv.shop != "", "TALENTS opened at a shop: a talent on the game's side read; GEAR again: the shop is there")
+	_line(read and inv._page == "gear" and inv.shop != "", "TALENTS opened at a shop: a page of the window, a talent read; GEAR again: the shop is there")
 
 
 # --- A REAL FINGER ---
@@ -588,20 +589,47 @@ func _finger_run(c: String) -> void:
 		_line(card and h.talents.has(to), "touched where %s ends: its card, TAKE touched: %s" % [a, h.talents])
 		await _wait(0.9)
 	await _shot("finger_taken")
-	# (every place at its middle and just inside its four rims)
+	# (thirty touches over the tree, wherever they fall: the nearest talent's card, or none where none is within a finger's reach)
 	var off := []
-	for nd in inv._tal.lay["nodes"]:
-		if nd.get("weapon", false):
-			continue
-		var r: Rect2 = Rect2(nd["r"].position * 2.0, nd["r"].size * 2.0)
-		for q in [Vector2(0.5, 0.5), Vector2(0.06, 0.5), Vector2(0.94, 0.5), Vector2(0.5, 0.06), Vector2(0.5, 0.94)]:
-			inv._tal.sel = ""
-			inv.queue_redraw()
-			await _wait(0.07)
-			await _touch(_spot(r.position + r.size * q))
-			if inv._tal.sel != nd["def"]["id"]:
-				off.append("%s at %s: %s" % [nd["def"]["id"], q, inv._tal.sel])
-	_line(off.is_empty(), "every talent touched at its middle and at its four rims opens its own card %s" % [off])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9
+	var room: Rect2 = inv._tal._anew().where
+	var hit := 0
+	for turn in 30:
+		inv._tal.sel = ""
+		inv.queue_redraw()
+		await _wait(0.07)
+		var at := room.position + Vector2(rng.randf(), rng.randf()) * room.size
+		var near: Array = [INF, ""]
+		for nd in inv._tal.lay["nodes"]:
+			var d: float = at.distance_to(nd["dot"])
+			if d < near[0]:
+				near = [d, nd["def"]["id"]]
+		await _touch(_spot(at))
+		var want: String = near[1] if near[0] < 0.75 * Slate.THUMB else ""
+		hit += 1 if want != "" else 0
+		if inv._tal.sel != want and (want != "" or near[0] > 62.0):
+			off.append("%s: %s, not %s" % [at, inv._tal.sel, want])
+	_line(off.is_empty(), "thirty touches anywhere on the tree: the nearest talent's card (%d), none where none is near %s" % [hit, off])
+	# (every page of the row, from GEAR to TALENTS and back: the row, DONE and the window's edge stay where they are, to the dot)
+	inv._tal.sel = ""
+	var was := []
+	var moved := []
+	for pg in ["gear", "talents", "attacks", "talents", "stats", "talents", "gear"]:
+		await _touch(inv.get_global_transform_with_canvas() * inv._to_screen(inv._tabs.filter(func(t): return t["page"] == pg)[0]["r"].get_center()))
+		RenderingServer.render_loop_enabled = true
+		for i in 4:
+			await RenderingServer.frame_post_draw
+		var img: Image = M.get_viewport().get_texture().get_image()
+		var x := roundi(inv.get_global_transform_with_canvas().origin.x + inv._hw())
+		var edge := 0
+		for y in range(0, img.get_height(), 8):
+			edge += 1 if img.get_pixel(x, y).is_equal_approx(img.get_pixel(x, 0)) and not img.get_pixel(x - 1, y).is_equal_approx(img.get_pixel(x, y)) else 0
+		var now := [inv._tabs.map(func(t): return t["r"]), inv._done, x]
+		if inv._page != pg or (not was.is_empty() and was != now) or edge < img.get_height() / 8 * 0.9:
+			moved.append([pg, inv._page, now, edge])
+		was = now
+	_line(moved.is_empty(), "GEAR, TALENTS, ATTACKS, TALENTS, STATS, TALENTS, GEAR touched: the row, DONE and the window's edge at %d stay put %s" % [was[2], moved])
 
 
 func _rules() -> void:
@@ -626,7 +654,7 @@ func _rules() -> void:
 		var over: Array = have.keys().filter(func(k): return not want.has(k) and not k.contains("root") and not T._weapons().any(func(w): return k.contains(w)))
 		_line(miss.is_empty() and over.is_empty(), "%s: %d lines, each where one talent opens another %s %s" % [c, have.size(), miss, over])
 		var now := _fingers(c)
-		_line(now.values().min() >= 56.0 * minf(1.0, inv._tal.lay["k"]) - 0.6, "%s: a finger's place %d dots at least (the page at %.2f)" % [c, roundi(now.values().min()), inv._tal.lay["k"]])
+		_line(now.values().min() >= Slate.THUMB - 0.6, "%s: a finger's place %d dots for each, the nearer one meant where two meet (the page at %.2f)" % [c, roundi(now.values().min()), inv._tal.lay["k"]])
 		# (where it begins: one to three talents, and the word START beside each on no talent, no road, no name: on the page with nothing spent)
 		var bare: Array = ["greatsword"] if c == "warrior" else []
 		await _page(c, bare, 5)
@@ -662,7 +690,7 @@ func _rules() -> void:
 			for n2 in inv._tal.lay["nodes"]:
 				if n2["def"]["path"] != q[4] and off.call(q[3], n2) <= own:
 					ill.append("%s as near to %s" % [q[1], n2["def"]["id"]])
-			if q[3].position.x < A.left() or q[3].end.x > inv._nu.x1 + 6.0 or q[3].position.y < inv._page_y - 1.0 or q[3].end.y > inv._vh():
+			if q[3].position.x < 4.0 or q[3].end.x > inv._nu.x1 + 6.0 or q[3].position.y < inv._page_y - 1.0 or q[3].end.y > inv._vh():
 				ill.append("%s off the page" % q[1])
 		_line(ill.is_empty() and T2.map(func(q): return q[4]) == ways, "%s: %d titles for %d branches, each %d dots from its last talent and nearest to it %s %s" % [c, T2.size(), ways.size(), int(Shapes.TITLE), T2.map(func(q): return q[1]), ill])
 		var starts: Array = [["greatsword"], ["battleaxe"], ["warhammer"]] if c == "warrior" else [[]]
