@@ -14,13 +14,13 @@ export const pic = (x: number, up: number, to = 0): V3 => { const p = add(mul(PL
 /** A place of the floor by the picture from in front. */
 const floorAt = (x: number, to: number): V3 => pic(x, -to * 0.57735, to);
 
-const ASH = ramp('#1f1a30', '#383050', '#5c536f', '#8b8297', '#b9afb9', '#ddd5d6', '#faf6f1');
+const ASH = ramp('#1f1a34', '#3a3354', '#625a78', '#9189a0', '#bdb4be', '#e2dad9', '#fdf9f3');
 const IVORY = ramp('#251c3a', '#443859', '#73637f', '#a6949f', '#d3c4b9', '#efe5d5', '#fffcf4');
 const BLACK = ramp('#07060f', '#0f0d1d', '#19162d', '#282442', '#3d385f', '#625c8a', '#9b96be');
 const BONE = ramp('#271b34', '#4a394f', '#7d6a72', '#ae988a', '#d8c5a6', '#f3e7cc', '#fffdf2');
 const SKIN = ramp('#2b2342', '#51456f', '#857aa2', '#b8adc6', '#e0d8e2', '#f9f5f5');
 /** Where one tone ends and the next begins: the last only where the light falls full. */
-const SEVEN = [0.13, 0.25, 0.38, 0.53, 0.7, 0.9], SIX = [0.14, 0.28, 0.43, 0.62, 0.85];
+const SEVEN = [0.15, 0.28, 0.41, 0.55, 0.7, 0.88], SIX = [0.16, 0.31, 0.46, 0.64, 0.85];
 const HAIR = ramp('#262844', '#474c6e', '#7a829e', '#b0b8c8', '#dde2e8', '#ffffff');
 const DEAD = ramp('#110f22', '#242140', '#40405f', '#696c88', '#9ea3b2', '#d6dad8');
 
@@ -34,8 +34,8 @@ export interface PoseC {
   legs: readonly [readonly [V3, V3, V3], readonly [V3, V3, V3]];
   /** The spine from its butt to its head; how far along it the near hand holds it; the blade's middle line; the way square to the blade; the side its edge is on. */
   spine: readonly V3[]; hold: number; blade: readonly V3[]; flat: V3; inner: V3;
-  /** Her train: its middle line from her neck to its end; half as wide along it; which way its width lies (from her shoulders on); how it rolls (degrees); how deep its long folds are; how it is moved up and down. */
-  train: { path: readonly V3[]; wide: readonly number[]; side: readonly V3[]; roll: readonly number[]; deep: readonly number[]; wave: readonly number[] };
+  /** Her train: its middle line from her neck to its end; half as wide along it; which way its width lies (from her shoulders on); how it rolls (degrees); how deep its long folds are, and how many there are to a side. */
+  train: { path: readonly V3[]; wide: readonly number[]; side: readonly V3[]; roll: readonly number[]; deep: readonly number[]; folds: number; /** How far its edges come forward round her (of its half width). */ wrap: readonly number[] };
   /** The gown: the middle of it at the hip, the thigh, the knee, the shin, the hem; how far out ahead, behind, aside; how its folds turn on the way down; where its tail goes;
    *  open over the near leg: at which side (degrees), from how far down, how wide at the hem (half). */
   gown: { mid: readonly V3[]; ahead: readonly number[]; behind: readonly number[]; side: readonly number[]; swirl: number; tail: V3; tailAt: number; slit: number; slitFrom: number; slitWide: number };
@@ -52,7 +52,7 @@ export const STAND: PoseC = {
   legs: [[[2.4, 4.3, 50], [5.4, 3.8, 32], [-0.6, 5.2, 17.6]], [[2, -3.2, 51], [1.4, -2, 33], [-7, 1.4, 21]]],
   spine: [pic(7, 48.5, 13), pic(25, 52, 13), pic(47, 57, 13), pic(66, 62.5, 13)], hold: 0.12,
   blade: [pic(64, 62.6, 13), pic(78, 70, 13), pic(85, 85, 13), pic(83, 102, 13), pic(70, 116, 13), pic(46, 124, 13)], flat: TO, inner: pic(46, 90, 13),
-  train: { path: [[-4.6, 0, 78.4], [-7.6, 0.2, 66], [-8.6, 0.6, 52], [-11.4, 3, 38], [-19, 11, 27], [-31, 24, 22], [-43, 38, 23], [-55, 52, 27], [-66, 60, 24]], wide: [8.2, 8.6, 9.4, 12.5, 17, 18.5, 14.5, 8.5, 0.6], side: [[0, 1, 0], [0, 1, 0], [0.05, 1, 0], [0.25, 1, 0], [0.62, 0.78, 0], [0.74, 0.67, 0], [0.74, 0.67, 0], [0.7, 0.7, 0], [0.6, 0.8, 0]], roll: [0, 0, 0, -4, -14, -16, 2, 26, 40], deep: [0.5, 0.9, 1.1, 1.4, 1.9, 2.1, 1.8, 1.1, 0.2], wave: [0] },
+  train: { path: [[-4.4, 0, 78.6], [-9, 0.2, 68], [-11.6, 0.6, 54], [-14, 2.6, 40], [-20, 10, 28], [-31, 23, 22], [-43, 37.5, 22.5], [-55, 51, 26.5], [-66, 60, 24]], wide: [9, 13.6, 17, 19, 20, 19, 14.5, 8.2, 0.6], wrap: [0.42, 0.62, 0.7, 0.5, 0.2, 0.12, 0.14, 0.2, 0], side: [[0, 1, 0], [0.04, 1, 0], [0.08, 1, 0], [0.24, 1, 0], [0.6, 0.8, 0], [0.74, 0.67, 0], [0.74, 0.67, 0], [0.7, 0.7, 0], [0.6, 0.8, 0]], roll: [0, 0, 0, -4, -14, -16, 2, 26, 40], deep: [0.4, 1.5, 2.0, 2.2, 2.4, 2.4, 1.9, 1.1, 0.2], folds: 4.6 },
   gown: { mid: [[2.2, 0.5, 57], [2.2, 0.6, 46], [2.2, 0.6, 35], [-1.4, 1.8, 24], [-8, 5, 11.6]], ahead: [6.0, 6.5, 5.8, 5.4, 6.4], behind: [6.4, 7.2, 6.2, 6.4, 9.6], side: [6.9, 7.5, 6.3, 5.8, 7.4], swirl: 40, tail: [-22, 20, 3], tailAt: 140, slit: 28, slitFrom: 0.34, slitWide: 34 },
   dead: [
     { x: -15, to: 10, up: 4, way: [-0.2, 0.75, 1], turn: -16, curl: [0.2, 0.3, 0.44, 0.62], fan: 34, big: 1.3 }, { x: 5, to: 13, up: 2.4, way: [-0.02, 0.02, 1], turn: 8, curl: [0.5, 0.42, 0.42, 0.5], fan: 40, big: 1.3 }, { x: 27, to: 9, up: 4.4, way: [0.1, -0.16, 1], turn: -8, curl: [0.3, 0.36, 0.46, 0.6], fan: 32, big: 1.3 },
@@ -70,8 +70,8 @@ export const STAND: PoseC = {
 
 export function queenC(p: PoseC): { clay: Clay; stamps: Stamp[]; light: Light } {
   const c = new Clay(), M = {
-    ash: c.stuff({ ramp: ASH, cuts: SEVEN, gain: 1.04, whole: 10 }),
-    ivory: c.stuff({ ramp: IVORY, cuts: SEVEN, gain: 1.06, lift: 0.02, whole: 10 }),
+    ash: c.stuff({ ramp: ASH, cuts: SEVEN, gain: 1.0, lift: -0.03, whole: 8 }),
+    ivory: c.stuff({ ramp: IVORY, cuts: SEVEN, gain: 1.06, lift: 0.05, sky: 1.25, whole: 8, least: 2 }),
     black: c.stuff({ ramp: BLACK, cuts: [0.1, 0.2, 0.31, 0.44, 0.6, 0.85], gain: 1.05, lift: 0.0, whole: 7, most: 5, rim: 1 }),
     bodice: c.stuff({ ramp: BLACK, cuts: SEVEN, gain: 0.6, lift: 0, whole: 2, most: 2, part: 0 }),
     bone: c.stuff({ ramp: BONE, cuts: SEVEN, gain: 1.0, lift: 0.0, rim: 1, whole: 3 }),
@@ -127,7 +127,7 @@ function corset(c: Clay, M: Mats, p: PoseC, torso: Form): void {
 function legs(c: Clay, M: Mats, p: PoseC): void {
   p.legs.forEach(([hip, knee, ankle], i) => {
     const d = norm(sub(ankle, knee)), toe = at3(ankle, norm(add(d, [0.3, 0, -0.35])), 8.6), heel = at3(ankle, [-1, 0, -0.35], 1.3);
-    const f = grow(1.4, bent([hip, lerp3(hip, knee, 0.5), knee], [5.4, 4.4, 2.8], 6), bent([knee, at3(lerp3(knee, ankle, 0.34), [-1, 0, 0], 0.8), ankle], [2.7, 2.7, 1.35], 7), bent([heel, ankle, lerp3(ankle, toe, 0.55), toe], [1.1, 1.4, 1.25, 0.5], 7));
+    const f = grow(1.4, bent(i ? [lerp3(hip, knee, 0.72), knee] : [hip, lerp3(hip, knee, 0.5), knee], i ? [3.2, 2.8] : [5.2, 4.3, 2.8], 6), bent([knee, at3(lerp3(knee, ankle, 0.34), [-1, 0, 0], 0.8), ankle], [2.7, 2.7, 1.35], 7), bent([heel, ankle, lerp3(ankle, toe, 0.55), toe], [1.1, 1.4, 1.25, 0.5], 7));
     lay(c, `leg${i}`, M.skin, f, [Math.min(hip[0], ankle[0], toe[0]) - 7, Math.min(hip[1], ankle[1]) - 7, toe[2] - 2], [Math.max(hip[0], knee[0]) + 7, Math.max(hip[1], ankle[1]) + 7, hip[2] + 2], 0.55);
   });
 }
@@ -187,20 +187,22 @@ function head(c: Clay, M: Mats, p: PoseC): void {
 
 /** Her train: one long run of silk from her shoulders down her back and off beside her, its folds along the way it flows; and the hands of the dead under her. */
 function train(c: Clay, M: Mats, p: PoseC): void {
-  const o = p.train, R = 110, N = 56, line = even(o.path, R), rows: V3[][] = [], [cf, cl, cu] = p.chestW;
+  const o = p.train, R = 120, N = 84, line = even(o.path, R), rows: V3[][] = [], [cf, cl, cu] = p.chestW;
   for (let i = 0; i <= R; i++) {
     const t = i / R, m = line[i], d = norm(sub(line[Math.min(R, i + 1)], line[Math.max(0, i - 1)])), s0 = readP(o.side, t), s1 = norm(sub(s0, mul(d, s0[0] * d[0] + s0[1] * d[1] + s0[2] * d[2]))), n0 = norm(cross(d, s1)), ro = read(o.roll, t), side = turn(s1, d, ro), n = turn(n0, d, ro);
     const w = read(o.wide, t), deep = read(o.deep, t), hug = 1 - sm(t / 0.3);
     rows.push(Array.from({ length: N + 1 }, (_, j) => {
-      const u = (j / N) * 2 - 1, e = Math.abs(u), ph = 2.4 * t + 0.5 * Math.sin(t * 5), fold = Math.sin(u * 7.2 + ph * 1.6) + 0.45 * Math.sin(u * 12.5 - ph * 2.3 + 1.2);
+      const u = (j / N) * 2 - 1, e = Math.abs(u), ph = 1.7 * t + 0.4 * Math.sin(t * 5), x = u * o.folds * (1 + 0.16 * Math.sin(u * 3 + t * 4)) + ph;
+      // (broad round ridges, narrow valleys between them; each ridge as high as it likes)
+      const fold = (2 * Math.pow(Math.abs(Math.sin(x)), 0.72) - 1.2) * (0.72 + 0.28 * Math.sin(Math.floor(x / Math.PI) * 2.4 + 0.7));
       // (round her shoulders it lies close; its edges hang and turn over; its end runs out in points)
-      const round = hug * (-0.52 * w * (1 - Math.sqrt(Math.max(0, 1 - e * e * 0.92)))), ragged = 1 - 0.5 * sm((t - 0.86) / 0.14) * (0.5 + 0.5 * Math.sin(u * 9 + 1));
-      const q = at3(at3(m, side, u * w * (1 - 0.1 * hug) * ragged), n, deep * fold * (0.35 + 0.65 * sm(t * 3)) + round - 0.14 * w * e * e * e * (1 - hug));
+      const round = read(o.wrap, t) * w * (1 - Math.sqrt(Math.max(0, 1 - e * e * 0.96))), ragged = 1 - 0.5 * sm((t - 0.86) / 0.14) * (0.5 + 0.5 * Math.sin(u * 9 + 1));
+      const q = at3(at3(m, side, u * w * (1 - 0.1 * hug) * ragged), n, deep * fold * (0.2 + 0.8 * sm(t * 5)) + round);
       return at3(q, cu, 0) as V3;
     }));
   }
   void cf; void cl;
-  c.skin('train', M.ash, rows, { back: M.ivory });
+  c.skin('train', M.ivory, rows, { back: M.ash });
   p.dead.forEach((r, i) => deadHand(c, r.dark ? M.deadFar : M.dead, `dead${i}`, r, i));
 }
 /** A hand of the dead, out of the floor at its wrist. */
@@ -223,5 +225,31 @@ function scythe(c: Clay, M: Mats, p: PoseC): void {
   const b = moon(c, 'blade', M.blade, p.blade, [2.0, 3.7, 4.9, 4.8, 3.3, 0.1], n, p.inner, { thick: 1.5, edge: 0.24 });
   c.line('blade', b.edge.slice(1), { tone: 6 }, 1.6);
 }
+/** HER FACE, laid by hand for each side it is seen from: pale and still, half in the shade of the crown, the eyes two thin cold lights. */
+const FACE_INK = { w: '#f9f5f5', l: '#e0d8e2', m: '#b8adc6', d: '#857aa2', k: '#51456f', x: '#2b2342', C: '#d8fffb', c: '#3fdbe6', t: '#137a96' } as const;
+const FACES: Record<string, { x: number; y: number; rows: readonly string[] }> = {
+  front: { x: 6, y: 4, rows: [
+    '..mddkkkk..',
+    '..lmddkkkk.',
+    '.llmddkkkk.',
+    '.lldkdxxxxk',
+    '.dkxkkxxcCk',
+    '.xCcmxCCxxk',
+    '.dkxwkkkkdk',
+    '.llkwkdlldd',
+    '.lllwmlllmk',
+    '..lwwmllmk.',
+    '..mkkllmdk.',
+    '..llmllmk..',
+    '..mxxlmdk..',
+    '...llmdkk..',
+    '...wlmdkkk.',
+    '....kkkkkd.',
+    '....mdddd..'] },
+};
 /** What tools/first/queen_look.ts asks for: her, for a side. */
-export const build = (_view: string): { clay: Clay; stamps: Stamp[]; light: Light } => queenC(STAND);
+export function build(view: string): { clay: Clay; stamps: Stamp[]; light: Light } {
+  const q = queenC(STAND), f = FACES[view];
+  if (f) q.stamps.push({ on: STAND.head, x: f.x, y: f.y, rows: f.rows, ink: FACE_INK, near: 9 });
+  return q;
+}
