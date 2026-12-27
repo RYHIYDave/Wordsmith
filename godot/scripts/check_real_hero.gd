@@ -1,6 +1,7 @@
 ## HOW STRONG A REAL HERO IS (`--only=realhero --cls=cleric --seed=1`, tools/real_hero.sh): one hero from his first step on level 1 on, level after level, keeping
 ## what he comes by, spending it as a player does between two levels: his points, the words he holds, the best of what he found, the armourer's and the mystic's best
 ## for his gold. The hand is the middling one of check_daily_walk.gd, going from foe to foe as one who plays a level out does. `--to=7`: up to the door of level 7.
+## `--on=<hero_..._6.json>`: he goes on from a door he has come to before.
 ## A line at each door, REALHERO; and the hero himself, as a save, in <shots>/hero_<cls>_<seed>_<level>.json (tools/real_hero.py puts them together: checks/real_heroes.json,
 ## which main.gd trial_run gives a check that asks for him, WS_REAL=1).
 extends "res://scripts/check_portal_play_film.gd"
@@ -38,11 +39,24 @@ func go(main, hero, d: String) -> void:
 		deck[i] = deck[j]
 		deck[j] = x
 	var last := int(M._arg("to")) if M._arg("to") != "" else 7
-	for n in range(1, last + 1):
+	var first := 1
+	if M._arg("on") != "":
+		var was: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(M._arg("on")))
+		was["real"] = true
+		SaveS.restore_run(M, was)
+		first = int(M._arg("on").get_basename().get_slice("_", M._arg("on").get_basename().get_slice_count("_") - 1))
+	for n in range(first, last + 1):
 		await _town(n)
 		_tell(cls, s, n)
 		if n == last:
 			break
+		if deck.is_empty() or n == PR.LATE_FROM:
+			deck = PR.cards()
+			for i in range(deck.size() - 1, 0, -1):
+				var j := _rng.randi_range(0, i)
+				var x = deck[i]
+				deck[i] = deck[j]
+				deck[j] = x
 		var c: String = "prison" if n == 1 else (PR.big_at(n) if PR.is_big(n) else str(deck.pop_front()))
 		await _level(n, c)
 	print("REALHERO DONE")
@@ -54,7 +68,11 @@ const SaveS := preload("res://scripts/save.gd")
 
 func _level(n: int, c: String) -> void:
 	M.portal = {"level": n, "card": c, "deck": ["ward"], "last": "prison", "talk": {"met": true, "trip": true, "wheel": true}}
-	M.go_warp("floor%d" % PR.floor_of(M))
+	M.endless = maxi(0, n - 20)
+	if PR.floor_of(M) == PR.LAST_HALL:
+		M.go_final()
+	else:
+		M.go_warp("floor%d" % PR.floor_of(M))
 	await _go(0.5)
 	h.life = h.max_life
 	h.barrier = h.max_barrier
