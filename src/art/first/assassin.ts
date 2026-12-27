@@ -57,7 +57,7 @@ export function sideCam(side: AfSide): Cam { return camera(AF_SPIN[side], AF_CAN
 export function edgeOf(s: Skeleton, shut = 0): { top: V3[]; out: V3[] } {
   const [cf, cl, cu] = s.upper, top: V3[] = [], out: V3[] = [];
   for (const k of ALONG) {
-    const a = (98 - 82 * shut + (180 + 82 * shut) * k) * D, c = Math.cos(a), n = Math.sin(a), side = n > 0 ? s.shoulderL : s.shoulderR, w = Math.abs(n) ** 3;
+    const a = (98 - 94 * shut + (180 + 94 * shut) * k) * D, c = Math.cos(a), n = Math.sin(a), side = n > 0 ? s.shoulderL : s.shoulderR, w = Math.abs(n) ** 3;
     const p = at3(s.neck, cl, n * (B.shoulderHalf + 1), cf, c * (B.ribDeep + 1.5 + (c > 0 ? 2.5 : 0)), cu, -1.5 - (c > 0 ? 2.5 * c : 0));
     top.push(lerp3(p, add(side, at3([0, 0, 0], cl, Math.sign(n) * 3.2, cf, c * 4 - 1.5, cu, 1)), w * 0.8));
     out.push(norm(at3([0, 0, 0], cf, c - 0.3, cl, n * 0.8)));
@@ -74,8 +74,8 @@ export function clothNow(s: Skeleton, wind: V3, floor = 0.8, shut = 0): Now {
     { a: s.kneeL, b: s.ankleL, ra: B.legR[1] + 1.6, rb: B.legR[2] + 1.4 }, { a: s.kneeR, b: s.ankleR, ra: B.legR[1] + 1.6, rb: B.legR[2] + 1.4 },
   ];
   // (in town it hangs over his left arm)
-  if (shut) rods.push({ a: s.shoulderL, b: s.elbowL, ra: B.armR[0] + 2.0, rb: B.armR[1] + 2.2 }, { a: s.elbowL, b: s.handL, ra: B.armR[1] + 2.2, rb: B.armR[2] + 2.6 });
-  return { top, out, rods, down: norm(sub(s.pelvis, s.neck)), wind, floor, ...(shut ? { long: [47, 56, 50, 62, 52, 60, 46] } : {}) };
+  if (shut) rods.push({ a: s.shoulderL, b: s.elbowL, ra: B.armR[0] + 2.0, rb: B.armR[1] + 3.0 }, { a: s.elbowL, b: s.handL, ra: B.armR[1] + 3.0, rb: B.armR[2] + 2.6 });
+  return { top, out, rods, down: norm(sub(s.pelvis, s.neck)), wind, floor, ...(shut ? { long: [50, 59, 52, 62, 52, 60, 46], floats: 0.3 } : {}) };
 }
 /** The cloak as it has settled on a pose that is held, in a light wind. */
 export function settled(s: Skeleton, wind: V3 = [-54, 14, -3], secs = 3): Hang {
@@ -112,6 +112,8 @@ export interface AfAround {
   out?: number;
   /** His hands are empty (left, right): in town his daggers are at the small of his back. */
   empty?: readonly [boolean, boolean];
+  /** His cloak hangs shut over his left side, over that arm and the dagger there. */
+  town?: boolean;
   /** How many of the nine knives are in his belt (nine). */
   knives?: number;
   /** Laid with him before he is painted (the cut of a blow). */
@@ -125,10 +127,10 @@ export function paintAssassin(q: Posed, s: Skeleton, side: AfSide, around: AfAro
   const far = (p: V3): number => -0.7 * step(2, 12, dot(sub(add(s.pelvis, [0, 0, p[2] - s.pelvis[2]]), p), eye));
   legs(f, s, far);
   trunk(f, s, around.knives ?? 9);
-  arms(f, s, held, around.empty ?? [false, false], far);
+  arms(f, s, held, around.empty ?? [false, false], far, around.town ? ['R'] : ['L', 'R']);
   if (!around.empty?.[1]) dagger(f, 'R', held.r);
   if (!around.empty?.[0]) dagger(f, 'L', held.l);
-  (['L', 'R'] as const).forEach((S, i) => { if (around.empty?.[i]) sheathed(f, s, S); });
+  (['L', 'R'] as const).forEach((S, i) => { if (around.empty?.[i] && !(around.town && S === 'L')) sheathed(f, s, S); });
   mantle(f, s);
   hood(f, s, around.out ?? 0, eye);
   cloak(f, around.cloak ?? settled(s));
@@ -195,9 +197,9 @@ function trunk(f: Form, s: Skeleton, knives: number): void {
 }
 
 // --- HIS ARMS: a close sleeve, linen from the elbow to the knuckles, gloved fingers closed round the hilt
-function arms(f: Form, s: Skeleton, held: { r: Held; l: Held }, empty: readonly [boolean, boolean], far: (p: V3) => number): void {
+function arms(f: Form, s: Skeleton, held: { r: Held; l: Held }, empty: readonly [boolean, boolean], far: (p: V3) => number, which: readonly ('L' | 'R')[]): void {
   const [cf, cl] = s.upper;
-  for (const S of ['L', 'R'] as const) {
+  for (const S of which) {
     const left = S === 'L', sh = left ? s.shoulderL : s.shoulderR, el = left ? s.elbowL : s.elbowR, ha = left ? s.handL : s.handR, h = left ? held.l : held.r, dk = far(el);
     const ud = norm(sub(el, sh), [0, 0, -1]), fd = norm(sub(ha, el), cf), bent = sub(ud, fd), bend = len(bent) > 0.15 ? norm(bent) : mul(cf, -1);
     f.begin(`arm${S}`, suit, dk);
@@ -260,7 +262,7 @@ export function dagger(f: Form, S: string, h: Held): void {
 /** A dagger put away: point down and back at his hip, in a plain dark sheath with an iron foot; its grip looks forward, where the hand finds it. */
 export function sheathAt(s: Skeleton, left: boolean): Held {
   const [hf, hl, hu] = s.hips, k = left ? 1 : -1, way = norm(at3(O, hf, -0.62, hl, 0.16 * k, hu, -0.78));
-  return { at: at3(s.pelvis, hf, 4.6, hl, (B.pelvisHalf + 4.4) * k, hu, 4.4), way, tip: O, edge: norm(sub(hu, mul(way, dot(hu, way)))) };
+  return { at: at3(s.pelvis, hf, 4.6, hl, (B.pelvisHalf + 4.8) * k, hu, 4.4), way, tip: O, edge: norm(sub(hu, mul(way, dot(hu, way)))) };
 }
 function sheathed(f: Form, s: Skeleton, S: 'L' | 'R'): void {
   const h = sheathAt(s, S === 'L'), n = cross(h.way, h.edge), P = (d: number, e: number, o: number): V3 => at3(h.at, h.way, d, h.edge, e, n, o), { guard: g, grip } = AF_DAGGER, L = 27;

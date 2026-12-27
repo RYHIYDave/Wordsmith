@@ -68,15 +68,15 @@ export function trailing(q: Bones, left: boolean, to: V3, k: number): Partial<Bo
 }
 
 // --- IN TOWN: tall for once and quite still, his weight on one leg, the cloak shut over his left side, the right hand on the grip of the dagger at his hip; the mask lowered, watching from under the hood.
-const ON_HILT = { rhIn: 2, rhx: 4.4, rhy: -14.2, rhz: 44.2 } as const;
+const ON_HILT = { rhIn: 2, rhx: 6, rhy: -12.4, rhz: 44.6 } as const;
 export const AF_TOWN: Bones = {
   ...standing(AF_BODY), px: 0, py: 1.4, pz: -1.6, yaw: 10, pitch: 1, roll: -3, twist: -6, bend: 5, side: 4, hunch: 9, shrug: 0.25, faceTurn: 0, faceUp: -10, faceTilt: 3,
-  lhIn: 2, lhx: 8.5, lhy: 5, lhz: 46, le: -10, ...ON_HILT, re: -14,
+  lhIn: 2, lhx: 9, lhy: 9, lhz: 40, le: -24, ...ON_HILT, re: -12,
   lfx: -4, lfy: 3, lft: 26, lk: 18, rfx: 7, rfy: -2.5, rft: -10, rk: -8,
 };
 export const TOWN_STAND: AfMove = {
   name: 'town_stand', frames: 24, fps: 10, loop: true, town: true,
   pose: (t) => { const b = 0.5 - 0.5 * cos(t / STAND_T); return { ...AF_TOWN, pz: AF_TOWN.pz - 0.6 * b, bend: AF_TOWN.bend + 1.2 * b, hunch: (AF_TOWN.hunch ?? 0) + 1.2 * b }; },
-  air: (t) => [-20 - 8 * Math.sin((t / STAND_T) * TAU), 4, 0],
+  air: (t) => [-12 - 8 * Math.sin((t / STAND_T) * TAU), -6, 0],
 };
 export const WAYS: readonly AfMove[] = [STAND, RUN, TOWN_STAND];
