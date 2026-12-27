@@ -3672,7 +3672,7 @@ var altar_holds = null
 ## was laid: the game's look for a button not yet to be pressed (the meld's, every service's) is a box of the faint lilac with its words
 ## in the same faint lilac, so they cannot be seen on it). ON: the same box, its words in the panel's dark ink, read on it; once a
 ## word is laid, as ever. The same for every button of these pages drawn so while it cannot be pressed: the wordsmith's MELD and his
-## buy button (gold short), the stranger's THROW, the cards' HAND IN, every service's (_svc_button). ON since his yes to the pictures,
+## buy button (gold short), the stranger's THROW, the cards' TRADE, every service's (_svc_button). ON since his yes to the pictures,
 ## by pop-up, 19 Dec 2026 (docs/audit/2026-12-19/looks/, blank-buttons/), asked with the other blank buttons: “All of them
 ## (Recommended)”. `--altarbutton=0` for a run as before.
 static var ALTAR_BUTTON_READS := true
@@ -4497,6 +4497,8 @@ func _svc_press(action: String, arg) -> void:
 					_say(why)
 					if why == "":
 						cd_pick = ""
+						# (traded by himself: nothing left to show: hand_lesson.gd)
+						main.talk_said[preload("res://scripts/hand_lesson.gd").DONE] = [1]
 					break
 		"gm_throw":
 			if gm_pick >= 0:
@@ -4963,7 +4965,7 @@ func _cards_open() -> bool:
 
 
 ## His cards: the four royals' faces with how many of each he holds; every hand they make, best first, each with what it pays; one
-## pressed is picked; HAND IN: the hand's cards are the stranger's, the pieces it pays are in the bag, and named here.
+## pressed is picked; TRADE: the hand's cards are the stranger's, the pieces it pays are in the bag, and named here.
 func _cd_side(blink: bool, x0: float, w: float) -> void:
 	var R: Dictionary = loot.royal
 	var y := 42.0
@@ -4995,7 +4997,7 @@ func _cd_side(blink: bool, x0: float, w: float) -> void:
 	if _word != "" or not _pending.is_empty() or not _result.is_empty():
 		return
 	var hands: Array = loot.hands()
-	_text(Vector2(x0, y), "HANDS TO HAND IN" if not hands.is_empty() else "NO HAND YET", 10, DIM)
+	_text(Vector2(x0, y), "HANDS TO TRADE" if not hands.is_empty() else "NO HAND YET", 10, DIM)
 	y += 8.0
 	if hands.is_empty():
 		for l in _wrap("A pair is the least I take: two of one royal.", w, 9):
@@ -5013,7 +5015,7 @@ func _cd_side(blink: bool, x0: float, w: float) -> void:
 			picked = h
 		_gbox(rr, HOT if on or rr.has_point(_mouse) else INK, PICK if on else EDGE)
 		_text(Vector2(x0 + 8.0, y + 13.0), RoyalCards.hand_name(h, R["names"]).to_upper(), 10, PICK if on else Color(R["label"][h["main"]]))
-		_text(Vector2(x0 + 8.0, y + 26.0), RoyalCards.pays_name(RoyalCards.hand_pays(h)), 9, DIM)
+		_text(Vector2(x0 + 8.0, y + 26.0), RoyalCards.pays_name(RoyalCards.hand_pays(h), loot.hand_level(h)), 9, DIM)
 		_hits.append([rr, "cd_hand", key, null])
 		y += row_h
 	if hands.size() > room:
@@ -5039,7 +5041,7 @@ func _cd_side(blink: bool, x0: float, w: float) -> void:
 			_text(Vector2(x0, y + 12.0), _tap("Click a hand to hand it in.", "Tap a hand to hand it in."), 9, FAINT)
 		return
 	var why: String = loot.hand_problem(picked)
-	var br := _svc_button("HAND IN", x0, w, "cd_in", why == "", blink)
+	var br := _svc_button("TRADE", x0, w, "cd_in", why == "", blink)
 	if why != "":
 		_text(Vector2(br.position.x - 8.0 - _width(why.to_upper(), 10), br.position.y + 19), why.to_upper(), 10, BAD)
 

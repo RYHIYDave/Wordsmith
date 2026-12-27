@@ -1,7 +1,7 @@
 ## THE FIRST ROYAL CARD CALLS ONE TO THE STRANGER (royal_lesson.gd): `--only=royallesson --royallesson=1 --portalrun=1 --touch=1 --phone=1278x589 --safe=89,0,89,32 --shots=<dir>
 ## --part=play3,play12,held,wait,screen`, by touches as a phone sends them.
 ##   play3, play12  level 3, level 12: a pack a royal touched killed in the middle of a fight, its card walked over: everything stands still, the large card, DONE, the line; home: the line and
-##                  the mark; the stranger used: his cards at once; home again: nothing; another card: nothing; a second hero with a card: nothing
+##                  the mark; the stranger used: he offers to show a hand (check_hand_lesson.gd), NOT NOW, his cards; home again: nothing; another card: nothing; a second hero with a card: nothing
 ##   held           a player who holds cards already and never had this: the line and the mark at home, no large card there; the next card picked up: the large card, no line after it
 ##   wait           the wordsmith waiting too: his mark alone, then the stranger's; the potion's lesson in the same moment: that one first
 ##   screen         every royal's large card on this screen: all of it whole, nothing on another
@@ -178,16 +178,28 @@ func _to_stranger() -> void:
 func _use() -> void:
 	var at = M.town.stranger_at()
 	await _tap(M._touch.to_view(at) * 2.0 - Vector2(0, 30))
-	await _until(func(): return M._inv.visible, 40)
-	if not M._inv.visible:
+	await _until(func(): return M._inv.visible or M.talk_up(), 40)
+	if not M._inv.visible and not M.talk_up():
 		print("  (the tap on him opened nothing: the button)")
 		M.town._do(M.town.prompt[1])
 		await _frames(5)
 
 
+## The first hand offered to be shown: NOT NOW. Whether it was offered.
+func _not_now() -> bool:
+	await _until(func(): return M.talk_up(), 40)
+	if not M.talk_up():
+		return false
+	var two: bool = M.talk.choices == ["SHOW ME", "NOT NOW"]
+	await _frames(12)
+	M.talk._choose("NOT NOW")
+	await _until(func(): return M._inv.visible, 40)
+	return two
+
+
 func _play(lv: int, card: String) -> void:
-	# (the armourer's lesson had: else he waits first, with the first rune to spare: part "wait")
-	await _hero("warrior", lv, card, {"burnLesson": [1]})
+	# (the other lessons had: a word or a rune found on the way would have the wordsmith or the armourer wait first: part "wait")
+	await _hero("warrior", lv, card, {"burnLesson": [1], "wordLesson": [1], "meldLesson": [1]})
 	await _go("floor%d" % int(PR.card(card)["floor"]))
 	var r: String = await _card_of_a_pack("queen" if lv == 3 else "")
 	await _until(func(): return R.up(), 60)
@@ -226,7 +238,8 @@ func _play(lv: int, card: String) -> void:
 	await _snap("town_near_%d" % lv)
 	_line(M.town.prompt[1] == "royalcards", "beside him: %s" % str(M.town.prompt))
 	await _use()
-	_line(M._inv.visible and M._inv.svc == "stranger" and M._inv.gm_cards and M.talk_said.has(R.CALL), "tapped: his page, on the cards at once")
+	var offered: bool = await _not_now()
+	_line(offered and M._inv.visible and M._inv.svc == "stranger" and M._inv.gm_cards and M.talk_said.has(R.CALL), "tapped: a hand offered to be shown; NOT NOW: his page, on the cards")
 	await _snap("page_%d" % lv)
 	M._inv.toggle()
 	await _frames(5)
@@ -235,6 +248,8 @@ func _play(lv: int, card: String) -> void:
 	await _to_stranger()
 	_line(_marks().is_empty() and _banner().get("text", "") != "ROYAL CARDS" and M.town.prompt[1] == "stranger", "home again: nothing; he is used as ever")
 	# (told by the save: the player's, so a second hero is not called)
+	# (the first hand's lesson had, or he would wait for him too: check_hand_lesson.gd)
+	M.talk_said["handLesson"] = [1]
 	var meta: Dictionary = JSON.parse_string(JSON.stringify(Save.meta_of(M)))
 	await _hero("mage", lv, card, meta["townTalk"])
 	await _go("floor%d" % int(PR.card(card)["floor"]))
@@ -247,7 +262,7 @@ func _play(lv: int, card: String) -> void:
 
 func _held() -> void:
 	# (the armourer's lesson had: till then his mark is the first of the two, `wait`)
-	await _hero("warrior", 5, "masque", {"burnLesson": [1]})
+	await _hero("warrior", 5, "masque", {"burnLesson": [1], "wordLesson": [1], "meldLesson": [1]})
 	L.cards = {"king": 1, "queen": 2}
 	await _home()
 	_line(not R.up() and _banner().get("text", "") == "ROYAL CARDS" and _marks() == ["stranger"], "cards held from before: the line and the mark at home, no large card")
@@ -258,7 +273,8 @@ func _held() -> void:
 	_line(_marks() == ["stranger"] and M.guide.gesture.is_empty(), "the line gone: the ring gone with it, the mark stays")
 	await _to_stranger()
 	await _use()
-	_line(M._inv.gm_cards and M.talk_said.has(R.CALL), "his cards")
+	var offered: bool = await _not_now()
+	_line(offered and M._inv.gm_cards and M.talk_said.has(R.CALL), "a hand offered to be shown; NOT NOW: his cards")
 	# a pair traded: the words of the page
 	var key: String = M._inv.RoyalCards.key_of(L.hands()[0])
 	for a in [["cd_hand", key], ["cd_in", null]]:
@@ -268,7 +284,7 @@ func _held() -> void:
 				await _tap(M._inv._to_screen((q[0] as Rect2).get_center()) + M._inv.position)
 				break
 	await _frames(10)
-	_line(not L.won_hand.is_empty() and int(L.cards.get("queen", 0)) == 0, "the pair of Queens traded: %s" % str(L.won_hand.map(func(i): return L.bag[int(i)]["name"])))
+	_line(not L.won_hand.is_empty() and int(L.cards.get("queen", 0)) == 0 and M.talk_said.has("handLesson"), "the pair of Queens traded: %s" % str(L.won_hand.map(func(i): return L.bag[int(i)]["name"])))
 	await _snap("page_traded")
 	M._inv.toggle()
 	await _go("floor17")

@@ -503,6 +503,11 @@ func _texts() -> void:
 
 # --- on this screen ---
 
+## What is touched where a step has two things, the first time through and the second.
+func _way(way: int) -> String:
+	return ["", "back"][way] if lesson == "meld" else ["front", "behind"][way]
+
+
 func _screens() -> void:
 	var name_: String = M._arg("name")
 	var told: Array = []
@@ -545,7 +550,7 @@ func _screens() -> void:
 				_line(faults.is_empty(), "%s, %s, %s: \"%s\"%s" % [name_, c, B._count(), B.line(), "" if faults.is_empty() else ": %s" % [faults]])
 				B.ring_t = 0.72 * B.Light.ROUND
 				await _snap("%s_%s_%d_%d" % [name_, c, way, k])
-				await _touch_it(["", "back"][way] if lesson == "meld" else ["front", "behind"][way])
+				await _touch_it(_way(way))
 			await _frames(6)
 	S.ear = Callable()
 

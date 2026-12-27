@@ -9,6 +9,7 @@ extends "res://scripts/lesson.gd"
 
 const TownTalk := preload("res://scripts/town_talk.gd")
 const LessonWords := preload("res://scripts/lesson_words.gd")
+const HandLesson := preload("res://scripts/hand_lesson.gd")
 const WordLesson := preload("res://scripts/word_lesson.gd")
 const DONE := "meldLesson"
 const NO := "meld_no"
@@ -35,14 +36,14 @@ static func teaches(main_) -> bool:
 	return int(main_.get("trial")) <= 0 and main_.get("practice") != true and main_.get("in_endless") != true
 
 
-## Is it to be had at the wordsmith now? ONE AT A TIME: a talk of his, the first word's lesson and the armourer's come first.
+## Is it to be had at the wordsmith now? ONE AT A TIME: a talk of his, the first word's lesson, the armourer's and the stranger's come first.
 static func due(main_) -> bool:
 	var loot = main_.loot
 	if not teaches(main_) or refused(main_, NO) or not loot.ring_lit or loot.meld != "open" or loot.dust() < loot.meld_cost() or loot.gold < loot.meld_gold():
 		return false
 	if main_.town == null or not is_instance_valid(main_.town) or main_.town.talker == null or main_.town.talker.due() != "":
 		return false
-	if loot.first_word_waits() or WordLesson.due(main_) or loot.burn_tut_offered():
+	if loot.first_word_waits() or WordLesson.due(main_) or loot.burn_tut_offered() or HandLesson.waits(main_):
 		return false
 	# (given already, and one of them no longer in his bag: nothing is given twice)
 	return loot.meld_gave != "given" or loot.meldstone_words().all(func(w): return int(loot.words.get(w, 0)) > 0)
