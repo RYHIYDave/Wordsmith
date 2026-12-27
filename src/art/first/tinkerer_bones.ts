@@ -32,6 +32,8 @@ export interface Thrown { up?: number; back?: number; lid?: number }
 export const onPack = (s: Skeleton, v: V3, k: Thrown = {}): V3 => add(s.neck, along(s.upper, [v[0] - (k.back ?? 0), v[1], v[2] + (k.up ?? 0)]));
 /** THE MACHINE'S MOUTH, on top of the boiler, 8 by 11 dots: its middle, and the way it looks (a folded turret comes out of it). */
 export const mouthOf = (s: Skeleton, k: Thrown = {}): { p: V3; d: V3 } => ({ p: onPack(s, [TF_PACK.c[0], 0, TF_PACK.c[2] + TF_PACK.h[2] + 0.8], k), d: s.upper[2] });
+/** Where her left fist has the shaft in her stand and her run: so far before the right one, toward the jaws. */
+export const TF_GRIP2 = 12;
 /** The two ends of the wrench, and its jaws' middle; `slide`: her right hand holds it this much nearer the jaws than where it is wrapped. */
 export const wrenchAt = (s: Skeleton, slide = 0): { butt: V3; neck: V3; jaws: V3 } => { const at = (x: number): V3 => add(s.handR, mul(s.point, x - slide)); return { butt: at(TF_WRENCH.butt), neck: at(TF_WRENCH.neck), jaws: at(TF_WRENCH.jaws) }; };
 
@@ -57,4 +59,13 @@ export const TF_STANDS: Record<'vee' | 'shoulder' | 'low', Bones> = {
     lfx: 8, lfy: 10, lft: 20, lk: 20, rfx: -9, rfy: -10, rft: -44, rk: -34, wAz: -28, wEl: -14, wRoll: 90,
   },
 };
-export const TF_REST: Bones = TF_STANDS.vee;
+/**
+ * HER STAND (the owner, two times: “Why are their weapons always straight up in the air?”, “Things stick out for no reason. Follow the plane on the body so they’re facing and interaction forward”):
+ * the wrench LOW AND FORWARD in both gloves, the right by the ring at her right hip, the left half way down the shaft; it runs across her hips, its jaws before her front knee, a hand above the floor. Low and leaning in,
+ * her left shoulder first: from here it comes up at any moment.
+ */
+export const TF_REST: Bones = {
+  ...S0, px: -1, py: 0.5, pz: -5, yaw: -10, pitch: 6, twist: -24, bend: 8, side: 3, faceTurn: 0, faceUp: 9, faceTilt: -4,
+  rhIn: 2, rhx: 3, rhy: -10, rhz: 33, re: 0, lhIn: 3, lhx: TF_GRIP2, lhy: 0, lhz: 0, le: 0,
+  lfx: 5, lfy: 8.5, lft: 14, lk: 16, rfx: -5, rfy: -8.5, rft: -34, rk: -26, wAz: 20, wEl: -30, wRoll: 14,
+};

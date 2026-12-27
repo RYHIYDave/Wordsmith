@@ -1,7 +1,7 @@
 // THE TINKERER DRAWN LARGE (27 December 2026; “they just need to be the most exciting thing in the game”): the same woman, a quarter larger, on bones of her
 // own (tinkerer_bones.ts), built piece by piece and painted by tinkerer_paint.ts. NOTHING OF HER OLD PICTURE IS IN IT; what is kept is what she wears and is:
 // wild red hair, goggles, blue overalls, the big wrench, the pack on her back, a mischief of an engineer.
-//   FOUR GREAT PATCHES: a mane of fire (tinkerer_mane.ts moves it), blue overalls, a slab of bright iron, tan gloves as big as her face. On her back a small
+//   FOUR GREAT PATCHES: red hair tied high into one heavy tail (tinkerer_mane.ts moves it), blue overalls, a slab of bright iron, tan gloves as big as her face. On her back a small
 //   steam engine: a riveted boiler, a crooked pipe that puffs, a flywheel that turns (`wheel`) and answers what she does.
 //   THE LINE of all heroes is round her and between her parts (tinkerer_paint.ts `line`; `sheafOf` says which parts share one).
 //   The wrench is in her RIGHT hand; every side is the same woman turned on the floor (`camera`), nothing is ever mirrored.
@@ -46,7 +46,6 @@ const metal = (lit0: number, lit1: number, base = 0.6) => (d: Look): number => {
   return dark + (lit - dark) * step(0.3, 0.7, d.sun) - 0.7 * d.occ;
 };
 const hair: Stuff = { tones: HAIR, shade: (d) => { const lit = 1.7 + 2.5 * d.nl, dark = 1.0 + 0.7 * clamp(d.ny) + 0.4 * clamp(-d.nx); return dark + (lit - dark) * step(0.3, 0.7, d.sun) - 0.5 * d.occ; }, rim: 0.8, under: 0.9, whole: 4 };
-const lock: Stuff = { ...hair, most: 2 };
 const denim: Stuff = { least: 1, tones: DENIM, shade: cloth(1.6, 2.5, 1.4), rim: 0.6, under: 1.3, whole: 5 };
 const patch: Stuff = { tones: DENIM, shade: (d) => cloth(1.6, 2.5, 1.4)(d) + 0.9, rim: 0.3, under: 0.5, whole: 4 };
 const shirt: Stuff = { tones: SHIRT, shade: cloth(1.7, 2.5, 1.2), rim: 0.5, under: 0.9, whole: 4 };
@@ -107,7 +106,8 @@ const sheafOf = (n: string): string => {
   if (/^(leg|knee)/.test(n)) return `leg${side}`;
   if (/^(boot|foot|sole|cuff)/.test(n)) return `foot${side}`;
   if (/^(sleeve|roll|arm|gaunt|palm|finger|thumb)/.test(n)) return `arm${side}`;
-  if (/^(mane|crown|temple)/.test(n)) return 'hair';
+  if (/^(crown|tie|mane[012]$)/.test(n)) return 'hair';
+  if (/^mane/.test(n)) return 'tail';
   if (/^(cup|glass|band)/.test(n)) return 'goggles';
   if (/^(face|nose|neck)/.test(n)) return 'face';
   if (/^(jaws|notch|shaft|collar|grip|ring|broad)/.test(n)) return 'wrench';
@@ -117,7 +117,7 @@ const sheafOf = (n: string): string => {
   if (/^bomb/.test(n)) return n.slice(0, 5);
   return /^(shirt|seat|bib|strap|belt|clasp|pouch)/.test(n) ? 'body' : n;
 };
-const JOINED = [['legL', 'body'], ['legR', 'body'], ['legL', 'footL'], ['legR', 'footR'], ['hair', 'face'], ['goggles', 'face'], ['goggles', 'hair']] as const;
+const JOINED = [['legL', 'body'], ['legR', 'body'], ['legL', 'footL'], ['legR', 'footR'], ['hair', 'face'], ['goggles', 'face'], ['goggles', 'hair'], ['hair', 'tail']] as const;
 
 /** Rows along a limb: at each point its half-lengths before, behind and to the side; `ref` the way its front looks. */
 type Girth = readonly [number, number, number];
@@ -248,7 +248,8 @@ export function paintTinkerer(s: Skeleton, side: TfSide, a: TfAround = {}, rim: 
   const jaws = wrench(f, s, a.slide);
   a.with?.(f, cam);
   const drawn = paint(f, cam, { rim, form: { c: add(s.pelvis, [0, 0, 14]), r: 46, k: 0.35 }, depth: { c: s.ribs, r: 24, k: 0.3 }, line: sheafOf, joined: JOINED });
-  if (a.steam) steam(drawn, cam, a.steam);
+  // (only from where one sees the pipe it comes out of)
+  if (a.steam && STEAMS.includes(side)) steam(drawn, cam, a.steam);
   return { drawn, cam, pipe, left: s.handL, jaws };
 }
 
@@ -303,17 +304,21 @@ function head(f: Form, s: Skeleton, cam: Cam, a: TfAround): void {
   f.loft([slice(-5.9, 3.3, -1.4, 1.1), slice(-5.3, 4.3, -0.4, 2), slice(-3.9, 4.6, 1.4, 3.3), slice(-1.9, 4.7, 3.4, 4.3), slice(0.2, 4.6, 4.4, 4.55), slice(2.4, 4.6, 4.8, 4.5), slice(4.3, 3.6, 4, 3.6), slice(5.6, 1.6, 2, 1.6)], { cap: [true, true] });
   f.begin('nose', face, 0.2);
   f.loft([[H(4.4, 0.35, 0.7), H(4.9, 0, 0.8), H(4.4, -0.35, 0.7)], [H(4.4, 0.8, -1.4), H(6, 0, -1.2), H(4.4, -0.8, -1.4)], [H(4.4, 0.9, -1.9), H(5.4, 0, -2), H(4.4, -0.9, -1.9)]], { cap: [true, true] });
-  // --- her hair's crown, under the band
+  // --- HER HAIR: calm over the crown, drawn back from brow and temples into the tie at the back of her head
   f.begin('crown', hair);
-  f.ball(H(-1.5, 0, 2.1), mul(ff, 5.5 * K), mul(fl, 5.3 * K), mul(fu, 5.6 * K), 8, 14);
-  // (what falls before her ears)
-  for (const sg of [1, -1] as const) { f.begin(`temple${sg}`, lock); f.tube([H(1.6, sg * 4, 3), H(1.7, sg * 4.5, 0.2), H(1.5, sg * 4.5, -2.4), H(2.5, sg * 4.3, -5)], [1, 1, 0.8, 0.12], ff, 8); }
+  f.ball(H(-1.5, 0, 2.1), mul(ff, 5.5 * K), mul(fl, 5.3 * K), mul(fu, 5.6 * K), 9, 16);
+  const tie = Mane.tie(s), ty = sq(fl, tie.d), tx = cross(ty, tie.d), knot = (z: number, r: number): V3[] => ring(at3(tie.p, tie.d, z), tx, r, ty, r, 12);
+  f.loft([ring(H(-2.6, 0, 3), sq(ff, tie.d), 4.6 * K, ty, 4.4 * K, 12), ring(H(-4.6, 0, 4), sq(ff, tie.d), 3.6 * K, ty, 3.5 * K, 12), knot(-0.6, 2.2)], {});
+  // (drawn tight: a few long furrows from the band to the knot, in its own deeper tone)
+  for (const d of [-58, -22, 20, 56]) f.line('crown', [0.12, 0.35, 0.6, 0.85].map((t) => { const az = d * D * (1 - 0.35 * t), el = (62 - 38 * t) * D, r = 1.03; return H(-1.5 + (t < 0.5 ? 1 : -1) * Math.cos(el) * 5.5 * r * Math.cos(az) * Math.abs(1 - 2 * t) - 2 * t, Math.sin(az) * 5.3 * r * Math.cos(el * 0.9), 2.1 + 5.6 * r * Math.sin(el * (t < 0.5 ? 1 : 1.3))); }), { add: -1 }, 1.6);
+  f.begin('tie', strap, 0.2);
+  f.loft([knot(-1, 2.1), knot(-0.9, 2.75), knot(0.9, 2.75), knot(1, 2.1)], { cap: [true, true] });
   // --- THE GOGGLES, pushed up on her brow: a leather band, two brass cups, thick glass that catches the light
   f.begin('band', strap);
-  f.loft([[-1, 0], [-0.8, 0.45], [0.8, 0.45], [1, 0]].map(([z, k]) => Array.from({ length: 18 }, (_, i) => { const t = (i * 20) * D, x = Math.cos(t), y = Math.sin(t); return H(-0.9 + x * (5.8 + k), y * (5.4 + k), 4.3 + z + x * 1.7); })), { cap: [false, false] });
+  f.loft([[-1, 0], [-0.8, 0.45], [0.8, 0.45], [1, 0]].map(([z, k]) => Array.from({ length: 18 }, (_, i) => { const t = (i * 20) * D, x = Math.cos(t), y = Math.sin(t); return H(-0.9 + x * (5.8 + k), y * (5.4 + k), 3.9 + z + x * 1.5); })), { cap: [false, false] });
   for (const sg of [1, -1] as const) {
     const az = sg * 27 * D, el = 42 * D, d = norm(at3(at3([0, 0, 0], ff, Math.cos(az) * Math.cos(el), fl, Math.sin(az) * Math.cos(el)), fu, Math.sin(el)));
-    const c = H(3.5 * Math.cos(az), 5.2 * Math.sin(az) + sg * 0.5, 6.4), x = sq(fl, d), y = cross(d, x), R = 2.9;
+    const c = H(3.5 * Math.cos(az), 5.2 * Math.sin(az) + sg * 0.5, 5.7), x = sq(fl, d), y = cross(d, x), R = 2.9;
     f.begin(`cup${sg}`, cup);
     f.loft([[-0.6, 0.9], [1.3, 1], [1.7, 0.94], [1.7, 0.7]].map(([z, k]) => ring(at3(c, d, z), x, R * k, y, R * k, 14)), {});
     f.begin(`glass${sg}`, glass);
@@ -364,6 +369,8 @@ function pipeWay(s: Skeleton, k: Thrown = {}): V3[] {
 export function pipeMouth(s: Skeleton, k: Thrown = {}): { p: V3; d: V3 } { const w = pipeWay(s, k), d = norm(sub(w[5], w[4])); return { p: at3(w[5], d, 3), d }; }
 /** A PUFF OF STEAM: where, how old (0 just out, 1 gone), which. */
 export interface Puff { p: V3; age: number; id: number }
+/** The sides from which her pipe's mouth is seen: from the others steam would come out of her hair. */
+const STEAMS: readonly TfSide[] = ['front', 'toward', 'side', 'backL'];
 const STEAM = tones('#6c6a94', '#a6a6c8', '#dcdcec', '#ffffff');
 /** Laid on the finished picture, only where she is not (over her hair, from behind, it was a white beard): a torn heap that swells, opens and goes. */
 function steam(d: Painted, cam: Cam, puffs: readonly Puff[]): void {
