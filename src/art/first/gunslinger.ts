@@ -209,7 +209,7 @@ function sling(f: Form, s: Skeleton, w: ReturnType<typeof beltOf>): void {
     f.loft([[-0.4, 3.1, 2.4], [0.8, 3.7, 2.9], [4.5, 3.1, 2.5], [10, 2.6, 2.3], [15.4, 2.2, 2.0], [17.2, 1.4, 1.3], [17.8, 0.4, 0.4]].map(([d, a, b]) => ring(at3(c, td, d, F2, 0.7, side, 0.4), F2, a, side, b, 12)), { cap: [true, true] });
     // (tied to his thigh)
     f.begin(`tie${S}`, leather, -1.1);
-    const hip = S === 'L' ? s.hipL : s.hipR, knee = S === 'L' ? s.kneeL : s.kneeR, on = lerp3(hip, knee, 0.62), r = B.legR[1] + 1.9;
+    const hip = S === 'L' ? s.hipL : s.hipR, knee = S === 'L' ? s.kneeL : s.kneeR, on = lerp3(hip, knee, S === 'L' ? 0.8 : 0.56), r = B.legR[1] + 1.9;
     f.loft([[-0.9, r - 0.6], [-0.7, r + 0.2], [0.7, r + 0.2], [0.9, r - 0.6]].map(([d, q]) => ring(at3(on, td, d, side, 0.4), F2, q, side, q + 1.4, 16)), { ringed: true });
     // (its broad lip, turned over)
     f.begin(`lip${S}`, leather, 0.2);

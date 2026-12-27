@@ -1,5 +1,5 @@
 // THE GUNSLINGER'S BONES, drawn large (docs/audit/2026-12-26/heroes-first): a drawling outlaw sage who fights as one dances. Nothing of today's figure is in
-// them (art/heroes6/spellslinger*.ts). Lean and long: high legs, long arms, a narrow waist; 74 dots from sole to crown when he stands up straight.
+// them (art/heroes6/spellslinger*.ts). Lean and long: high legs, long arms, a narrow waist; 76 dots from sole to crown when he stands up straight, 69 as he stands ready.
 // Joints, axes and poses are art/skeleton.ts's: x the way he faces, y to his left, z up; an upright length of 1 is one dot of the picture. A pose is `Bones`,
 // `solve(GF_BODY, pose)` says where every joint is, a move is keys for `bonesAt(keys, GF_REST, t)`.
 //   HIS TWO WANDS are held as pistols are: the grip stands in the fist, the barrel lies over it and looks where he looks. `wAz`, `wEl` say which way the RIGHT
