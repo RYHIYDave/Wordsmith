@@ -4,6 +4,8 @@ import { GF_BODY, GF_REST, gfPosed } from './gladiator_bones';
 import type { GfArms, GfBones, GfPosed } from './gladiator_bones';
 import { GfLoose } from './gladiator';
 import type { Loose } from './gladiator';
+import type { Painted } from './gladiator_paint';
+import { Px } from '../../engine/px';
 import type { V3 } from '../skeleton';
 
 const TAU = Math.PI * 2, D = Math.PI / 180;
@@ -28,13 +30,13 @@ export const GF_PACE = 6.01, GF_STRIDE = 18;
 const onToes = (p: number): number => GF_BODY.ball * Math.sin(p * D) - GF_BODY.ankle * (1 - Math.cos(p * D)), rolls = (p: number): number => (p > 0 ? GF_BODY.ball * (1 - Math.cos(p * D)) + GF_BODY.ankle * Math.sin(p * D) : 0);
 /** A foot on its way: it comes down on the heel, stays on its place while the floor goes back, rolls off over the ball, is drawn up behind and thrown forward. */
 function foot(phase: number): { x: number; z: number; p: number } {
-  const u = ((phase % 1) + 1) % 1, S = 0.29, goes = GF_PACE * GF_STRIDE, front = 17.5, end = 44;
+  const u = ((phase % 1) + 1) % 1, S = 0.29, goes = GF_PACE * GF_STRIDE, front = 18.5, end = 46;
   const back = front - goes * S + rolls(end);
   if (u < S) { const k = u / S, p = k < 0.2 ? -16 * (1 - k / 0.2) : k < 0.5 ? 0 : end * ((k - 0.5) / 0.5) ** 1.4; return { x: front - goes * u + rolls(p), z: p > 0 ? onToes(p) : -GF_BODY.heel * Math.sin(p * D) * 0.5, p }; }
   const v = (u - S) / (1 - S), m = -goes * (1 - S) * 0.42, s = v * v * (3 - 2 * v);
   const x = (1 - s) * back + (v ** 3 - 2 * v ** 2 + v) * m + s * front + (v ** 3 - v ** 2) * m;
   const p = v < 0.3 ? end + 34 * Math.sin((v / 0.3) * Math.PI * 0.5) : 78 - 94 * (0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, (v - 0.3) / 0.62)));
-  return { x, z: onToes(end) * (1 - v) ** 2 + 13 * Math.sin(Math.PI * v ** 0.72) ** 1.2, p };
+  return { x, z: onToes(end) * (1 - v) ** 2 + 12 * Math.sin(Math.PI * v ** 0.72) ** 1.2, p };
 }
 /** HE RUNS: long strides from the hip, the chest carried before him, the shield at his left shoulder, the sword low at his side, its point always ahead; hips and shoulders work against each other. */
 export const GF_RUN: GfLoop = {
@@ -42,10 +44,10 @@ export const GF_RUN: GfLoop = {
   at: (i) => {
     const u = i / GF_STRIDE, c = Math.cos(u * TAU), s = Math.sin(u * TAU), low = Math.cos((u - 0.14) * 2 * TAU), l = foot(u), r = foot(u + 0.5);
     return {
-      ...GF_REST, px: 2.5, py: 0.8 * s, pz: -3.9 - 2.3 * low, yaw: -13 * c, pitch: 14, roll: 2.5 * s, twist: 25 * c, bend: 1.5, side: -2 * s, hunch: 0, faceTurn: 0, faceUp: 3, faceTilt: 0,
+      ...GF_REST, px: 1.0, py: 0.8 * s, pz: -3.4 - 2.3 * low, yaw: -13 * c, pitch: 20, roll: 2.5 * s, twist: 27 * c, bend: 6, side: -2 * s, hunch: 0, faceTurn: 0, faceUp: 3, faceTilt: 0,
       lfx: l.x, lfy: -2.2, lfz: Math.max(0, l.z), lfp: l.p, lft: 3, lk: 4, rfx: r.x, rfy: 2.2, rfz: Math.max(0, r.z), rfp: r.p, rft: -3, rk: -4,
       lhx: 10 - 4 * c, lhy: 9.5, lhz: -8.5 + 1.2 * low, le: -22, sAz: 36 + 6 * c, sEl: 4,
-      rhx: 1.5 + 9.5 * c, rhy: -10, rhz: -14.5 + 3.0 * Math.max(0, c) + 1.2 * Math.max(0, -c), re: -14, wAz: -6 + 6 * c, wEl: -10 + 12 * c, wRoll: 0,
+      rhx: 1.0 + 11 * c, rhy: -10, rhz: -14 + 3.0 * Math.max(0, c) + 1.2 * Math.max(0, -c), re: -14, wAz: -6 + 6 * c, wEl: -10 + 12 * c, wRoll: 0,
     };
   },
   wind: () => [-GF_PACE * 30, 0, 0],
@@ -70,4 +72,19 @@ export function gfLoop(l: GfLoop, arms: GfArms = 'shield'): { p: GfPosed; loose:
   const ps = Array.from({ length: l.n }, (_, i) => gfPosed(l.at(i), arms)), air = new GfLoose(ps[0]).settle(l.wind(0), 0.8);
   for (let r = 0; r < Math.max(1, Math.ceil(50 / l.n)); r++) for (let i = 1; i <= l.n; i++) air.to(ps[i % l.n], 1 / 30, l.wind(i % l.n));
   return ps.map((p, i) => { if (i) air.to(p, 1 / 30, l.wind(i)); return { p, loose: air.now() }; });
+}
+
+/** NO DOT BLINKS: one that is of the same part in three pictures running, and has another colour only in the middle one, keeps the colour it had. `round`: the last picture is followed by the first. */
+export function gfCalm(all: readonly Painted[], round = true): Painted[] {
+  const n = all.length, at = (i: number): Painted => all[round ? (i + n) % n : Math.max(0, Math.min(n - 1, i))];
+  return all.map((me, i) => {
+    const a = at(i - 1), z = at(i + 1), px = new Px(me.px.w, me.px.h), d = px.d;
+    d.set(me.px.d);
+    if (a !== me && z !== me) for (let k = 0; k < me.part.length; k++) {
+      if (me.part[k] < 0 || a.part[k] !== me.part[k] || z.part[k] !== me.part[k]) continue;
+      const q = k * 4, p = a.px.d, r = z.px.d;
+      if (p[q] === r[q] && p[q + 1] === r[q + 1] && p[q + 2] === r[q + 2]) { d[q] = p[q]; d[q + 1] = p[q + 1]; d[q + 2] = p[q + 2]; }
+    }
+    return { ...me, px };
+  });
 }

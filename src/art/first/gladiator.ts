@@ -18,11 +18,11 @@ import type { Skeleton } from '../skeleton';
 const B = GF_BODY, D = Math.PI / 180;
 
 // --- WHAT HE IS MADE OF: five tones each, a good step apart, darkest first -----------------------------------------------------------------------
-const SKIN = tones('#431a4a', '#8c3f54', '#cb7458', '#f2ad7c', '#ffe2b4');
-const GOLD = tones('#35204a', '#70502e', '#b98a26', '#f6c840', '#fff8c4');
-const RED = tones('#3c0a34', '#7c1032', '#c41c2a', '#f2432e', '#ff8c56');
-const CLOTH = tones('#3a2f60', '#7a6b8a', '#b9a8a2', '#eadfc6', '#fffbee');
-const LEATHER = tones('#260a2e', '#4a0e30', '#7e1a34', '#b4323a', '#e06a4c');
+const SKIN = tones('#48204e', '#7e364e', '#c26c52', '#f0a878', '#ffe2b4');
+const GOLD = tones('#332152', '#623f38', '#b07c26', '#f5c43c', '#fff8c4');
+const RED = tones('#2e0832', '#6c0e34', '#bd1a2a', '#f2402c', '#ff8c56');
+const CLOTH = tones('#2c2456', '#665a86', '#b0a0a2', '#eadfc6', '#fffbee');
+const LEATHER = tones('#280c38', '#4c0f38', '#821a38', '#b4303a', '#e06a4c');
 const HIDE = tones('#1c1230', '#34203e', '#573444', '#84544a', '#b88a62');
 const STEEL = tones('#1d1c4e', '#4a64a0', '#94b8d0', '#e2f2f2', '#fffef6');
 const DARK = tones('#0f0b28', '#19133a', '#2a2050');
@@ -37,17 +37,17 @@ const metal = (d: Look): number => {
   const lit = 0.9 + 2.75 * d.nl + 0.45 * step(0.86, 0.97, d.nl), night = 0.75 + 0.9 * clamp(0.7 * d.ny + 0.35 * d.nz) + (d.nx > 0.25 ? 0.6 * step(0.35, 0.8, 1 - d.nz) : 0);
   return night + (lit - night) * step(0.3, 0.7, d.sun) - 0.7 * d.occ;
 };
-const skin: Stuff = { tones: SKIN, least: 1, shade: soft(1.25, 3.75, 1.0, 0.8), rim: 0.35, under: 0.8, whole: 6 };
+const skin: Stuff = { tones: SKIN, shade: soft(1.25, 3.75, 1.0, 0.9, 0.9), rim: 0.35, under: 0.8, whole: 6 };
 const gold: Stuff = { tones: GOLD, shade: metal, rim: 0.8, under: 1.1, whole: 4 };
-/** The helm, the comb: the same, never so dark that a seam of it is a line. */
-const crown: Stuff = { ...gold, least: 1, under: 0.8 };
+/** The helm, the comb: the same; a seam of it is no line. */
+const crown: Stuff = { ...gold, under: 0.6, shade: (d) => metal(d) - 0.35 * clamp(d.nx) * (1 - step(0.3, 0.7, d.sun)) };
 const red: Stuff = { tones: RED, shade: soft(1.25, 3.7, 0.8, 0.7), rim: 0.4, under: 0.8, whole: 5, takes: 0.3 };
 /** His mane: hair lets the light through; it is never dark red over all. */
 const mane: Stuff = { tones: RED, shade: soft(1.75, 4.0, 1.6, 0.75, 1.0), rim: 0.5, under: 0.9, whole: 5, takes: 0.3 };
 /** The bronze on his shins, which look down as he stands: what shade falls on it stays light. */
-const shin: Stuff = { ...gold, least: 1, shade: (d) => { const k = Math.hypot(d.nx, d.nz) || 1, side = clamp((-0.72 * d.nx + 0.66 * d.nz) / k); return 1.0 + 2.9 * side ** 1.5 - 0.75 * (1 - step(0.3, 0.7, d.sun)) - 0.5 * d.occ + (d.nx > 0.4 ? 0.5 * step(0.5, 0.9, 1 - d.nz) : 0); } };
+const shin: Stuff = { ...gold, shade: (d) => { const k = Math.hypot(d.nx, d.nz) || 1, side = clamp((-0.72 * d.nx + 0.66 * d.nz) / k); return 0.8 + 3.1 * side ** 1.5 - 0.75 * (1 - step(0.3, 0.7, d.sun)) - 0.5 * d.occ - 0.5 * clamp(d.nx - 0.5) + (d.nx > 0.4 ? 0.5 * step(0.5, 0.9, 1 - d.nz) : 0); } };
 const IVORY = tones('#8a6a5a', '#e8c070', '#ffe9a8', '#fffbe4');
-const sign: Stuff = { tones: IVORY, least: 1, shade: (d) => 1.3 + 1.7 * d.nl * step(0.3, 0.7, d.sun), rim: 0, under: 0, whole: 4 };
+const sign: Stuff = { tones: IVORY, shade: (d) => (d.sun > 0.5 ? 2.15 : 1.1), rim: 0, under: 0, whole: 4 };
 const enamel: Stuff = { tones: RED, shade: (d) => 0.95 + 2.2 * d.nl * step(0.3, 0.7, d.sun) + 0.35 * clamp(d.ny) - 0.5 * d.occ, rim: 0, under: 0, least: 1, whole: 8, takes: 0.3 };
 /** Red lacquer over bronze: the guard on his shoulder. */
 const lacquer: Stuff = { tones: RED, shade: (d) => soft(1.1, 3.6, 0.9, 0.9)(d) + 0.9 * step(0.9, 0.97, d.nl), rim: 0.3, under: 0.8, whole: 6, takes: 0.3 };
@@ -412,6 +412,15 @@ function crest(f: Form, s: Skeleton, loose: Loose, fire: number): void {
   f.begin('comb', crown, 0.1);
   f.loft(Array.from({ length: 13 }, (_, i) => { const g = 24 + i * 12.5; return [over(s, g, -0.6, -1.7), over(s, g, 1.5, -1.5), over(s, g, 1.9, 0), over(s, g, 1.5, 1.5), over(s, g, -0.6, 1.7)]; }), { cap: [true, true], open: false });
   const lag = loose.lag;
+  /** THE CROWD'S FAVOUR: a cyan fire that eats its way down the hair from the tips; full, only the roots are red. */
+  const burn = (name: string, rows: readonly (readonly V3[])[], n: number): void => {
+    if (fire < 0.03) return;
+    const M = rows.length - 1, from = clamp(1 - fire * (0.86 + 0.06 * (n % 3)), 0.08, 0.97), cut: V3[][] = [];
+    for (let i = 0; i <= 5; i++) { const u = (from + ((1 - from) * i) / 5) * M, a = Math.min(M - 1, Math.floor(u)), row = rows[a].map((q, j) => lerp3(q, rows[a + 1][j], u - a)), c = mean(...row); cut.push(row.map((q) => lerp3(c, q, i === 0 ? 0.6 : 1.12))); }
+    f.begin(`${name} fire`, burning);
+    f.loft(cut, { cap: [true, true], u: [0.28, 0.86] });
+    if (n % 3 === 1) f.lamps.push({ a: mean(...cut[1]), b: mean(...cut[4]), r: 5, k: 0.55 * fire });
+  };
   LOCKS.forEach((k, n) => {
     f.begin(`lock${n}`, mane, [0, -0.25, 0.15, -0.2, 0.1, -0.3, 0, -0.35, -0.2][n]);
     const M = 6, rows: V3[][] = [];
@@ -423,17 +432,19 @@ function crest(f: Form, s: Skeleton, loose: Loose, fire: number): void {
       rows.push(ring(mid, along, w, y, t, 10));
     }
     f.loft(rows, { cap: [true, true] });
+    burn(`lock${n}`, rows, n);
   });
   // (what falls behind)
   loose.hair.forEach((pts, n) => {
     f.begin(`fall${n}`, mane, [-0.1, 0.1, -0.35][n]);
     const R = FALLS[n].r, M = pts.length - 1;
-    f.loft(pts.map((q, i) => {
+    const rows = pts.map((q, i) => {
       const u = i / M, t = norm(sub(pts[Math.min(M, i + 1)], pts[Math.max(0, i - 1)])), a = sq(y, t), b = cross(t, a), k = u < 0.4 ? 0.85 + 0.4 * (u / 0.4) : 1.25 * (1 - ((u - 0.4) / 0.6) ** 1.7) + 0.03;
       return ring(q, a, R * k, b, R * 0.72 * k, 10);
-    }), { cap: [true, true] });
+    });
+    f.loft(rows, { cap: [true, true] });
+    burn(`fall${n}`, rows, n);
   });
-  void fire;
 }
 
 // --- THE SHIELD ----------------------------------------------------------------------------------------------------------------------------------
@@ -495,6 +506,7 @@ function griffin(f: Form, place: (a: number, b: number) => V3): void {
       i = e;
     }
   });
+  f.dot('griffin', place((7.5 - W / 2) * C, (H / 2 - 3.5) * C), { rgb: [120, 16, 44] }, 3);
 }
 
 // --- THE SWORD: a broad leaf with a ridge down it, one side bright; a plain guard, a great round pommel -------------------------------------------------
