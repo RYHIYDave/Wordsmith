@@ -201,7 +201,7 @@ func _none_but(mine: Array) -> void:
 
 ## The level is laid anew each time: `home` moved to where all he is to strike can stand where it is asked to (a prop or a wall there, and it was set aside, out of his claws' reach).
 func _open() -> void:
-	var asks: Array = [Vector2(3.6, 0), Vector2(5.2, 0), Vector2(7.6, 0), Vector2(6, 0)]
+	var asks: Array = [Vector2(3.0, 0), Vector2(5.2, 0), Vector2(7.6, 0), Vector2(6, 0)]
 	for k in 8:
 		asks.append(Vector2(1.4, 0).rotated(TAU * k / 8.0))
 		asks.append(Vector2(2.6, 0).rotated(TAU * k / 8.0))
@@ -277,7 +277,8 @@ func _rules() -> void:
 	_open()
 	await _fresh()
 	# the rake: what it reaches, and when
-	var a = _put(home + Vector2(3.6, 0), true, 1e6)
+	# (well within his claws' 3.5 tiles: set at their very end, a slighter kind of monster was a hand's breadth out of them, now and then)
+	var a = _put(home + Vector2(3.0, 0), true, 1e6)
 	var b = _put(home + Vector2(5.2, 0), true, 1e6)
 	var hits: Array = []
 	var t := 0.0
@@ -294,7 +295,7 @@ func _rules() -> void:
 		h.world = home
 		# (his ring kept at its least: the lone one's Burn feeds it, and by the fifth second it reached the far one, two burned and it was white-hot, now and then)
 		K.blaze = 0.0
-	_line(hits.size() >= 4 and hits.size() <= 6 and b.burn_t <= 0.0, "CLAW RAKE: %d blows in 5 s, the first at %.2f s; the one 3.6 tiles off struck, the one 5.2 off not" % [hits.size(), hits[0] if not hits.is_empty() else -1.0])
+	_line(hits.size() >= 4 and hits.size() <= 6 and b.burn_t <= 0.0, "CLAW RAKE: %d blows in 5 s, the first at %.2f s; the one 3 tiles off struck, the one 5.2 off not" % [hits.size(), hits[0] if not hits.is_empty() else -1.0])
 	var want: float = K.plain_burn()
 	_line(a.burn_t > 2.5 and absf(a.burn_dps - want * 2.0) < want * 0.04 + 0.01, "it BURNS, the game's own Burn: %.1f a second for %.1f s more (40%% of attack damage: %.1f; alone, twice that); it stands %.1f tiles off" % [a.burn_dps, a.burn_t, want, a.world.distance_to(home)])
 	# the fewer that burn, the hotter each one burns
