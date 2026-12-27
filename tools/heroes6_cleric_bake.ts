@@ -12,7 +12,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFile
 import { crc32, deflateSync, gunzipSync, gzipSync } from 'node:zlib';
 import { COALS, ELEMENTS, SIDES, WEAPONS, coalColours, paintCleric, recolours } from '../src/art/heroes6/cleric_anew';
 import type { Side } from '../src/art/heroes6/cleric_anew';
-import { FR, MOVES, STRIDE, WARD_STRIDE, poseOf } from '../src/art/heroes6/cleric_moves';
+import { FR, MOVES, STRIDE, WARD_STRIDE, WHIRL_STRIDE, poseOf } from '../src/art/heroes6/cleric_moves';
 declare const process: { argv: string[]; env: Record<string, string | undefined> };
 declare const Buffer: any;
 const DIR = 'godot/assets/heroes/';
@@ -23,7 +23,12 @@ interface List { of: [string, number][]; loop?: number; hit?: number; stride?: n
 const all = (m: string, shown: (i: number) => number = as, n = MOVES[m].frames): [string, number][] => Array.from({ length: n }, (_, i) => [m, shown(i)]);
 // (standing: breathing in and out are the same pictures)
 const breath = (m: string): [string, number][] => all(m, (i) => slow(i <= 30 ? i : 60 - i));
-export const LISTS: Record<string, List> = {
+/** (SWOLD=1: only her walk under the flying iron, a file of its own, `cleric_anew_swold[-weapon]`, taken in as she goes in it: godot/scripts/heroes/big/cleric.gd) */
+const SWOLD = !!process.env.SWOLD;
+export const LISTS: Record<string, List> = SWOLD ? {
+  big_walk_in: { of: all('big_walk_in', spare ? twice : as), stride: WHIRL_STRIDE, pack: 'walk' }, big_walk: { of: all('big_walk_1'), loop: 0, stride: WHIRL_STRIDE, pack: 'walk' },
+  big_walk_2: { of: all('big_walk_2'), loop: 12, stride: WHIRL_STRIDE, pack: 'walk' }, big_walk_3: { of: all('big_walk_3'), loop: 12, stride: WHIRL_STRIDE, pack: 'walk' },
+} : {
   stand: { of: breath('stand'), loop: 0 },
   stand2: { of: all('stand_coals', still), pack: 'habit' }, stand3: { of: all('stand_chain', still), pack: 'habit' },
   run: { of: all('run'), loop: 0, stride: STRIDE },
@@ -45,7 +50,7 @@ const WANT = [...new Map(Object.values(LISTS).flatMap((l) => l.of).map((k) => [k
 interface Pic { k: string; w: number; h: number; ax: number; ay: number; tip: [number, number]; root: [number, number]; far: number; d: string }
 interface Painted { colours: number[]; own: number[]; pics: Pic[] }
 const [mode, weapon, a2, a3] = process.argv.slice(2);
-const GROUP = weapon === 'plain' ? 'cleric_anew' : `cleric_anew-${weapon}`;
+const GROUP = `cleric_anew${SWOLD ? '_swold' : ''}${weapon === 'plain' ? '' : `-${weapon}`}`;
 /** A colour as one number: a, r, g, b. */
 const argb = (r: number, g: number, b: number, a: number): number => ((a << 24) | (r << 16) | (g << 8) | b) >>> 0;
 const rgba = (c: number): [number, number, number, number] => [(c >>> 16) & 255, (c >>> 8) & 255, c & 255, c >>> 24];
@@ -123,7 +128,7 @@ if (mode === 'paint') {
     const ih = Buffer.alloc(13); ih.writeUInt32BE(w, 0); ih.writeUInt32BE(h, 4); ih[8] = 8; ih[9] = 0;
     return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), part('IHDR', ih), part('IDAT', body), part('IEND', Buffer.alloc(0))]);
   };
-  for (const f of readdirSync(DIR) as string[]) if (new RegExp(`^${GROUP}-(\\d+|(big|fall|habit|town|card)-\\d)\\.png$`).test(f)) unlinkSync(DIR + f);
+  for (const f of readdirSync(DIR) as string[]) if (new RegExp(`^${GROUP}-(\\d+|(big|fall|habit|town|card|walk)-\\d)\\.png$`).test(f)) unlinkSync(DIR + f);
   const names = Object.keys(LISTS), parts: object[] = [], frames: number[][] = [], packs: any[] = [], sheets: string[] = [];
   const keys = (['dungeon', 'town', 'card'] as const).map((place) => ({ cls: 'cleric', place, vet: false, lens: SIDES.map(() => names.map(() => 0)), at: [] as number[] }));
   const places = (l: List): number[] => (l.card ? [2] : l.town ? [1] : [0]);
@@ -158,10 +163,11 @@ if (mode === 'paint') {
   held = dots;
   for (const n of mine) SIDES.forEach((_, s) => LISTS[n].of.forEach((k, i) => { const key = keys[0]; key.lens[s][names.indexOf(n)]++; key.at.push(s, names.indexOf(n), i, idx.get(`${s}|${k.join(':')}`) as number); }));
   // what is taken in as it is shown
-  const PACKS = ['ward', 'struck', 'big', 'fall', 'habit', 'town', 'card'];
+  const PACKS = ['ward', 'struck', 'big', 'fall', 'habit', 'town', 'card', 'walk'];
   for (const [n, l] of Object.entries(LISTS)) if (l.pack && !PACKS.includes(l.pack)) throw new Error(`${n}: no pack is made called ${l.pack}`);
   for (const pk of PACKS) {
     const ls = names.filter((n) => LISTS[n].pack === pk), ks = new Set(ls.flatMap((n) => LISTS[n].of.map((k) => k.join(':'))));
+    if (!ls.length) continue;
     SIDES.forEach((_, s) => {
       if (pk === 'card' && s) return;
       const [{ file, pos }, more] = lay(pick(s, ks), () => `${GROUP}-${pk}-${s}.png`, 4096);

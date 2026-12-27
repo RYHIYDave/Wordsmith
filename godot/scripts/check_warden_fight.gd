@@ -38,7 +38,9 @@ func run(main, hero, _dir: String) -> void:
 	Fear.BOSS_FEAR = true
 	Fear.set_live("warden", true)
 	M.visit_roll = false
-	if _env("WS_WF", "tally") == "looks":
+	if _env("WS_WF", "tally") == "aim":
+		await _aim()
+	elif _env("WS_WF", "tally") == "looks":
 		await _looks()
 	elif _env("WS_WF", "tally") == "film":
 		await _film()
@@ -432,3 +434,86 @@ func _looks() -> void:
 		most = maxf(most, n)
 	print("WARDENFIGHT his pictures hold %.1f MB at the most, turning all the while" % most)
 	print("WARDENFIGHT DONE")
+
+
+## AUTO AIM ON HIM (`WS_WF=aim`, 26 Dec 2026, the owner's words: “The auto aim on the warden didn’t work correctly.”): the phone's AUTO AIM, a tap every half second from where the
+## hero stands, unhurt, walked in a slow round about him: whom each tap was locked onto, how far off him it went, and how many of them took life from anybody.
+func _aim() -> void:
+	for cls in _env("WS_WF_CLS", "cannoneer mage warrior").split(" ", false):
+		seed(7)
+		await P._trial(cls, 1)
+		M.sight.see_all()
+		var b = M._d_boss()
+		for m in M._monsters.list:
+			if is_instance_valid(m) and m != b:
+				m.queue_free()
+		await M._wait(0.2)
+		P._plain()
+		h.unhurt = true
+		h.world = M._free_near(b.world + b.face * 6.0)
+		h._place()
+		M._touch.on = true
+		M._touch.mode = "auto"
+		M._touch.LEAD["secs"] = float(_env("WS_WF_LEAD", str(M._touch.LEAD["secs"])))
+		var far: float = 2.0 if cls in ["warrior", "brawler", "gladiator", "assassin", "cleric", "demon"] else 4.5
+		var t := 0.0
+		var due := 0.0
+		var taps := 0
+		var at_boss := 0
+		var others := {}
+		var off := 0.0
+		var life: float = b.life
+		var why := {}
+		var chained := 0
+		var shots: Array = []
+		var by := {}
+		var was: float = b.life
+		while t < 75.0 and is_instance_valid(b) and not b.dead:
+			await M.get_tree().process_frame
+			t += 1.0 / 30.0
+			var to: Vector2 = h.world - b.world
+			var want: Vector2 = b.world + to.normalized().rotated(0.35) * far
+			if h.world.distance_to(want) > 0.5:
+				h.auto_dir = M._touch._screen_way(want - h.world)
+			var rules = b.h2
+			if rules != null and rules.get("chain") != null and is_instance_valid(rules.chain) and rules.chain.bound():
+				chained += 1
+			# (a tap counts as landed if his life falls within 1.4 s of it, one tap to a fall)
+			if b.life < was - 0.01:
+				for q in shots:
+					if not q[2] and t - q[0] < 1.4:
+						q[2] = true
+						break
+			was = b.life
+			for q in shots.filter(func(q): return t - q[0] >= 1.4):
+				var c: Array = by.get(q[1], [0, 0])
+				by[q[1]] = [c[0] + 1, c[1] + (1 if q[2] else 0)]
+			shots = shots.filter(func(q): return t - q[0] < 1.4)
+			due -= 1.0 / 30.0
+			if due > 0.0:
+				continue
+			due = float(_env("WS_WF_EVERY", "0.9"))
+			taps += 1
+			M._touch._tap = Vector2(480, 150)
+			await M.get_tree().process_frame
+			t += 1.0 / 30.0
+			var lk = M._touch.lock
+			var aim = h.touch_aim.get(0)
+			if lk == b:
+				at_boss += 1
+				var doing: String = "walks" if b.h2 == null or b.h2.act == null else str(b.h2.act["id"])
+				shots.append([t, ("chained, " if b.h2 != null and b.h2.get("chain") != null and is_instance_valid(b.h2.chain) and b.h2.chain.bound() else "") + doing, false])
+			else:
+				var k: String = "nobody" if lk == null else str(lk.kind)
+				others[k] = int(others.get(k, 0)) + 1
+				if lk == null:
+					var r := "seen %s hurts %s sees %s d %.0f state %s waits %s act %s" % [b.seen, M._monsters.friend_hurts(b), M._monsters.friend_sees(h.world, b), h.world.distance_to(b.world), b.state, b.waits, b.h2.act["id"] if b.h2 != null and b.h2.act != null else "-"]
+					why[r] = int(why.get(r, 0)) + 1
+			if aim is Vector2 and lk == b:
+				off = maxf(off, rad_to_deg(absf((aim - h.world).angle_to(b.world - h.world))))
+		print("WARDENAIM %s: %d taps in %.0f s, %d at him, others %s; furthest off him %.0f degrees; his life %.0f of %.0f; chained %.1f s; %s" % [cls, taps, t, at_boss, others, off, b.life if is_instance_valid(b) else 0.0, life, chained / 30.0, Anew.told.filter(func(e): return str(e[1]).begins_with("the block") or str(e[1]).begins_with("a blow past")).map(func(e): return e[1])])
+		Anew.told.clear()
+		print("WARDENAIM   landed, by what he does: ", by)
+		for r in why:
+			print("WARDENAIM   nobody x%d: %s" % [why[r], r])
+	print("WARDENAIM DONE")

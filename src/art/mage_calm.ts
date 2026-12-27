@@ -57,10 +57,10 @@ const MADE_OF: Record<string, { mats: readonly (readonly RGB[])[]; wrap: readonl
   rod: { mats: [CHAR, IRON], wrap: CORD }, icicle: { mats: [ICEWOOD, ICE], wrap: CORD }, walkingstick: { mats: [OAK], wrap: OAK },
 };
 
-/** THE LOOK OF HER HANGING BRAIDS: the game's own chains, no link or weight of them changed; a turn is five dots long where it was three, in three tones; round it its own deep wine, no black line. */
+/** THE LOOK OF HER HANGING BRAIDS: the game's own chains, no link or weight of them changed; a turn is five dots long where it was three, in three tones; round it the dark line of all twelve heroes. */
 export const CALM_TAILS: Record<string, TailDef> = {
-  'm-braid-a': { ...ANEW_TAILS['m-braid-a'], dark: '#9c1a64', mid: '#d82e7a', light: '#f25e94', seam: '#660f52', weave: 5 },
-  'm-braid-b': { ...ANEW_TAILS['m-braid-b'], dark: '#660f52', mid: '#9c1a64', light: '#d82e7a', seam: '#500d44', weave: 5 },
+  'm-braid-a': { ...ANEW_TAILS['m-braid-a'], dark: '#9c1a64', mid: '#d82e7a', light: '#f25e94', seam: '#0e0c24', weave: 5 },
+  'm-braid-b': { ...ANEW_TAILS['m-braid-b'], dark: '#660f52', mid: '#9c1a64', light: '#d82e7a', seam: '#0e0c24', weave: 5 },
 };
 
 const D = Math.PI / 180;
@@ -617,8 +617,9 @@ export function paintMageCalm(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
   // (and in her moves her cape over her arms; her stand is left as it is)
   if (around.amid) b.covers.push({ cloth: /^(cape|roll)$/, under: /^(arm|fore)[LR]$/, by: 1.5 });
   if (asked === 'solid') return b as never;
-  // (no black seam in her, the owner's word of the 26th of December)
-  b.deepSeams = true;
+  // (THE BLACK LINE round her and where one form ends before another, as the other ten have it: the owner's pick of the 26th of December, shown all twelve both ways,
+  // “Yeah A for the lining”: heroes have it, nothing else does. `deepSeams` true: without it, as it was for a day.)
+  b.deepSeams = false;
   b.amid = around.amid ?? null;
   b.amidWeights = around.weights ?? null;
   b.worn = around.worn ?? null;
