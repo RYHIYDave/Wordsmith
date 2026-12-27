@@ -240,7 +240,7 @@ func _picture() -> void:
 	for q in [["the_moment", 0.46], ["the_ring_comes", 0.16], ["the_finger", 0.72]]:
 		while P.t < 0.3:
 			await _frames(1)
-		P.ring_t = float(q[1]) * P.ROUND
+		P.ring_t = float(q[1]) * P.Light.ROUND
 		await _snap(q[0])
 	await _tap(_potion())
 	await _frames(2)
@@ -494,7 +494,7 @@ func _screens() -> void:
 		_line(P.up() and T.swapped() == (how == "sides swapped") and safe.encloses(ln) and safe.encloses(pot) and heard.has_point(pot.get_center()) and ln.position.x > pot.end.x + 20.0
 			and absf(ln.get_center().y - pot.get_center().y) <= 1.0 and P.at_potion(_potion()),
 			"%s, %s: the screen %s, safe %s; the potion %s; \"%s\" %s, size %d" % [name, how, _view(), safe, pot, P.says(), ln, L[1]])
-		P.ring_t = 0.72 * P.ROUND
+		P.ring_t = 0.72 * P.Light.ROUND
 		await _snap("%s_%s" % [name, how.replace(" ", "_")])
 		await _tap(_potion())
 		await _frames(20)

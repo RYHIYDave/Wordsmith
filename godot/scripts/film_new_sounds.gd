@@ -398,10 +398,7 @@ func _screens() -> void:
 	await _wait(0.8)
 	if id != "":
 		await _moment("A talent taken: talent_take", func(): M._inv._tal_press("tal_take", id), 1.8)
-	M.loot.burn_tut = "due"
-	M._inv._bt._heard = "none yet"
-	M._inv._page = "attacks"
 	_cap("The burn lesson's step: tut_step")
-	M._inv.queue_redraw()
+	M.loot.sfx.play_new("tut_step", -2.0)
 	await _wait(2.0)
 	M._inv.toggle()

@@ -1,7 +1,7 @@
 ## THUMBS CLEAR AND THE FIRST LESSONS (thumbs.gd THUMBS_CLEAR; hud.gd: the guide's arrows; touch.gd SWAP_SIDES): `--only=thumbsguide
 ## --shots=<dir> --phone=1266x585 --touch=1`. With THUMBS_CLEAR on, the sides as ever and then swapped (MOVE: RIGHT THUMB), what a new
 ## player sees: the walking lesson (its ghost on the stick's side, its words), the first fight's (the tap's ghost on the attacks'
-## side) and the first burn's (the arrow at INVENTORY, clear of LEVEL UP under it). Pictured each. Last line:
+## side). Pictured each. Last line:
 ## "THUMBSGUIDE: N checks, M wrong".
 extends RefCounted
 
@@ -88,31 +88,6 @@ func _lessons(side: String) -> void:
 	G.quick = true
 	G.slow = true
 	G.evade = true
-	var hud = M._hud
-	var a: Dictionary = {}
-	# --- the first burn's: the arrow at INVENTORY, LEVEL UP under it ---
-	M.loot.taught = true
-	await M.go_to("town", "down")
-	await M._wait(0.8)
-	M.loot.taught = false
-	G.met = false
-	h.walked = 9999.0
-	# (a hero past the town's first steps (the stone ring lit, the first quest given), as when the first burn comes)
-	M.loot.ring_lit = true
-	M.loot.quest_given = true
-	M.loot.burn_tut = "due"
-	M.loot.points = 1
-	await M._wait(0.8)
-	a = hud.arrow_at
-	var lv: Rect2 = hud._level_button
-	var ok4: bool = G.point == 4 and not a.is_empty() and str(a["way"]) == "up"
-	var to4: Vector2 = a.get("to", Vector2(-99, -99))
-	var arrow4 := Rect2(to4.x - 5.0, to4.y, 10.0, 13.0)
-	_line(ok4 and not arrow4.intersects(lv) and hud._inv_button.has_point(to4 - Vector2(0, 2)),
-		"%s, the first burn's lesson: the arrow up at INVENTORY (%s), clear of LEVEL UP %s" % [side, to4, lv])
-	await _shot("m_lesson_burn_%s" % side)
-	M.loot.burn_tut = ""
-	M.loot.taught = true
 
 
 func run(main, hero, d: String) -> void:

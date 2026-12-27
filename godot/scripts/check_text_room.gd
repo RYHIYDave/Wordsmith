@@ -256,6 +256,7 @@ func _go(main, hero, d: String, p: String) -> void:
 		"more": await _more()
 		"three": await _three()
 		"rim": await _rim()
+		"burn": await _burn()
 	if inv.visible:
 		inv.toggle()
 	M.get_tree().paused = false
@@ -263,6 +264,58 @@ func _go(main, hero, d: String, p: String) -> void:
 
 
 ## The talk panel with every line there is, the level of the day's panel, a boss's bar and two, the town's line of what to do.
+## The lesson at the armourer (burn_lesson.gd), each of its boxes, and the gear screen's card on a rune about to be burned, anywhere else.
+func _burn() -> void:
+	var C = preload("res://scripts/check_burn_tut.gd").new()
+	C.M = M
+	C.h = h
+	C.loot = L
+	C.inv = inv
+	C.B = M.burn_lesson
+	M._touch.on = true
+	M._touch.fake_now = 100000
+	const R := {"plundering": 1, "frenzied": 2, "heavy": 1, "pulling": 1, "chainreaction": 1}
+	for c in ["warrior", "mage", "spellslinger"]:
+		await C._home(c, R, L.BAG)
+		await C._use()
+		await _look("burn_%s_full_bag" % c)
+		await C._choice(0)
+		await C._frames(6)
+		for keep in [false, true]:
+			await C._home(c, R)
+			# (one with as long an attack's name as there is)
+			if c == "spellslinger":
+				M.hero.loadout.put(0, "behind", "frenzied")
+			await C._use()
+			await _look("burn_%s_asks" % c)
+			await C._choice(0)
+			for k in range(1, 7):
+				await C._asked(k)
+				M.burn_lesson.still = true
+				await _look("burn_%s_%d%s" % [c, k, "_kept" if keep else ""])
+				M.burn_lesson.still = false
+				await C._do("no" if keep and k == 5 else "")
+			await C._frames(20)
+	# (and in the inventory, any day: one modifier, two, a meld's, on a thing with a long name; what came of it)
+	await C._home("mage", R)
+	var it: Dictionary = L.burn_tut_piece()
+	it["name"] = "Thundering Runed Staff of the Mountain"
+	L.bag.push_front(it)
+	inv.toggle()
+	for w in ["heavy", "pulling", "chainreaction"]:
+		inv._press("word", w)
+		inv._press("bag", 0)
+		await C._frames(3)
+		await _look("burn_card_%s" % w)
+		inv._press("no", null)
+	inv._press("word", "heavy")
+	inv._press("bag", 0)
+	inv._press("yes", null)
+	await C._frames(30)
+	await _look("burn_card_done")
+	M._touch.fake_now = -1
+
+
 func _more() -> void:
 	await M.go_to("town", "gate")
 	await _wait(0.5)

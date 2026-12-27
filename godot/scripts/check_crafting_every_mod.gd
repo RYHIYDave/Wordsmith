@@ -344,7 +344,7 @@ func run(main, _hero, out: String) -> void:
 	await M._snap(dir + "/craftmods_01_leech_into_gloves.png")
 	var asked: bool = not inv._pending.is_empty() and inv._pending["word"] == "leech"
 	var could: Array = L.burn_options("leech", gloves).map(func(o): return str(o.get("range", "")))
-	_line(asked and could.any(func(s): return str(s).contains("Max Life")), "on the gear screen: Leech pressed, then %s: asked (BURN IT); it may become %s" % [gloves.get("name", "gloves"), could])
+	_line(asked and could.any(func(s): return str(s).contains("Max Life")), "on the gear screen: Leech pressed, then %s: asked (BURN RUNE); it may become %s" % [gloves.get("name", "gloves"), could])
 	inv._press("no", null)
 	inv.toggle()
 	await M._wait(0.3)
