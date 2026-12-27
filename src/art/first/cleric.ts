@@ -22,7 +22,7 @@ const B = CF_BODY, D = Math.PI / 180;
 // --- WHAT SHE IS MADE OF: five tones each, a good step apart, darkest first --------------------------------------------------------------------------
 const STEEL = tones('#1a1746', '#39497e', '#7593b4', '#cddfe8', '#fffdf4');
 const IRONS = tones('#14123a', '#2b3364', '#587090', '#a4bac6', '#f6faf4');
-const HABIT = tones('#0e1038', '#1b2870', '#2c50ae', '#5488de', '#a2d0f8');
+const HABIT = tones('#0d0f36', '#17225f', '#24449a', '#4478cc', '#96c6f4');
 const UNDER = tones('#0b0a2a', '#141650', '#1e2c7a', '#30479c', '#5272bc');
 const VEIL = tones('#0d0a28', '#1b1448', '#312270', '#4f3c98', '#8472c4');
 const VEILIN = tones('#0a0820', '#140f38', '#231a58', '#382a78', '#5a4a9c');
@@ -48,7 +48,7 @@ const iron: Stuff = { tones: IRONS, shade: steelShade, rim: 0.9, under: 0.8, who
 const link: Stuff = { tones: IRONS, shade: (d) => 1.6 + 1.7 * d.nl, rim: 0.5, under: 0.5, whole: 3, bold: 1.5, most: 3 };
 const ballIron: Stuff = { tones: IRONS, shade: (d) => 0.35 + 0.78 * steelShade(d), rim: 0.3, under: 0.6, whole: 6, most: 3 };
 const spikeSteel: Stuff = { tones: STEEL, shade: (d) => 1.0 + 3.4 * d.nl * (0.5 + 0.5 * d.sun), rim: 0.6, under: 0, whole: 3, least: 1 };
-const habit: Stuff = { tones: HABIT, shade: cloth(1.05, 2.3, 0.9), rim: 0.4, under: 0.8, whole: 12, takes: 0.8 };
+const habit: Stuff = { tones: HABIT, shade: (d) => cloth(0.7, 2.75, 0.75)(d) - 0.55 * step(0.62, 0.1, d.nz), rim: 0.35, under: 0.8, whole: 12, takes: 0.8 };
 const under: Stuff = { tones: UNDER, shade: cloth(0.5, 1.7, 0.4), rim: 0.1, under: 0.7, whole: 6, takes: 0.7 };
 const veil: Stuff = { tones: VEIL, shade: cloth(0.9, 2.2, 0.8), rim: 0.5, under: 0.7, whole: 12, takes: 0.7 };
 const veilin: Stuff = { tones: VEILIN, shade: cloth(0.5, 1.7, 0.5), rim: 0.1, under: 0.6, whole: 6, takes: 0.6 };
@@ -99,7 +99,7 @@ export function paintCleric(s: Skeleton, side: CfSide, o: ClericAround = {}, rim
   legs(f, s, far);
   trunk(f, s);
   // --- the habit: the great sheet, then the one before her
-  for (const n of [1, 0]) { f.begin(n ? 'skirt' : 'apron', habit, n ? 0 : 0.15); f.loft(n ? pleated(cl0[1], 3, 3.4, 0.1, 0.1, 0.12, s.pelvis) : pleated(cl0[0], 1, 2, 0.2, 0.08, 0.12, s.pelvis), { open: true, back: under }); }
+  for (const n of [1, 0]) { f.begin(n ? 'skirt' : 'apron', habit, n ? 0 : 0.15); f.loft(n ? pleated(cl0[1], 3.5, 5.4, 0.35, 0.06, 0.12, s.pelvis) : pleated(cl0[0], 1, 2.4, 0.2, 0.08, 0.12, s.pelvis), { open: true, back: under }); }
   arms(f, s, far, o);
   headOf(f, s, cl0[2]);
   const { butt, tip } = haftOf(s), head = o.head ?? add(tip, [0, 0, -(CF_FLAIL.chain + CF_FLAIL.neck)]);
