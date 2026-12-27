@@ -51,7 +51,7 @@ export const GF_REST: GfBones = {
   px: 0.5, py: -1.8, pz: -4.6, yaw: 15, pitch: -3, roll: 4, twist: -21, bend: -8, side: -7,
   faceTurn: 0, faceUp: 6, faceTilt: 0,
   lhIn: 0, lhx: 3.5, lhy: 14, lhz: -18.5, le: -24, sAz: 50, sEl: 6,
-  rhIn: 0, rhx: 9.5, rhy: -11.5, rhz: -18, re: -16, wAz: -14, wEl: -16, wRoll: 0,
+  rhIn: 0, rhx: 8.5, rhy: -11, rhz: -20.5, re: -16, wAz: -14, wEl: -20, wRoll: 0,
   lfx: -4.5, lfy: 9.5, lft: 38, lk: 32, rfx: 5, rfy: -9, rft: -16, rk: -16,
 };
 
@@ -93,7 +93,7 @@ export function gfPosed(q: GfBones, arms: GfArms = 'shield'): GfPosed {
   if (q.stow > 0.5) {
     // IN TOWN: the shield on his back, the sword behind it, its hilt over his right shoulder; or two swords crossed there
     const [cf, cl, cu] = s.upper, mid = add(lerp3(s.ribs, s.neck, 0.5), mul(cf, -GF_BODY.ribDeep - 2.2));
-    const slung = (sg: number): GfPosed['swords'][number] => { const way = norm(add(mul(cu, -0.9), mul(cl, -sg * 0.42))), fist = add(add(mid, mul(cu, 15)), mul(cl, sg * 9.4)); return one(sg > 0 ? 'L' : 'R', add(fist, mul(cf, -0.8)), way, sq(cl, way, cl), true); };
+    const slung = (sg: number): GfPosed['swords'][number] => { const way = norm(add(mul(cu, -0.9), mul(cl, -sg * 0.42))), fist = add(add(mid, mul(cu, 13)), mul(cl, sg * 10.6)); return one(sg > 0 ? 'L' : 'R', add(fist, mul(cf, -0.8)), way, sq(cl, way, cl), true); };
     return { s, q, shield: arms === 'shield' && q.shield > 0.5 ? { c: add(mid, mul(cf, -3.0)), n: mul(cf, -1), up: cu, r: GF_SHIELD.r, back: true } : null, swords: arms === 'two' ? [slung(-1), slung(1)] : [slung(-1)] };
   }
   const right = one('R', s.handR, s.point, s.across);

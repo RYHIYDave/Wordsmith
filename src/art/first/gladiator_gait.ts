@@ -47,7 +47,7 @@ export const GF_RUN: GfLoop = {
       ...GF_REST, px: 1.0, py: 0.8 * s, pz: -3.4 - 2.3 * low, yaw: -13 * c, pitch: 20, roll: 2.5 * s, twist: 27 * c, bend: 6, side: -2 * s, hunch: 0, faceTurn: 0, faceUp: 3, faceTilt: 0,
       lfx: l.x, lfy: -2.2, lfz: Math.max(0, l.z), lfp: l.p, lft: 3, lk: 4, rfx: r.x, rfy: 2.2, rfz: Math.max(0, r.z), rfp: r.p, rft: -3, rk: -4,
       lhx: 10 - 4 * c, lhy: 9.5, lhz: -8.5 + 1.2 * low, le: -22, sAz: 36 + 6 * c, sEl: 4,
-      rhx: 1.0 + 11 * c, rhy: -10, rhz: -14 + 3.0 * Math.max(0, c) + 1.2 * Math.max(0, -c), re: -14, wAz: -6 + 6 * c, wEl: -10 + 12 * c, wRoll: 0,
+      rhx: 0.5 + 9 * c, rhy: -9.5, rhz: -19 + 1.2 * Math.max(0, c) + 3.5 * Math.max(0, -c), re: -14, wAz: -6 + 6 * c, wEl: -16 + 8 * c, wRoll: 0,
     };
   },
   wind: () => [-GF_PACE * 30, 0, 0],

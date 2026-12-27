@@ -5,7 +5,9 @@
 //   - PLATES ARE ROUND, their steps of light are not: the way a plate faces turns smoothly over it, and the tone is cut from that in clear steps, so
 //     that a light on a shoulder has the shape a painter would give it and not that of the net it is made of;
 //   - STEEL IS NO CLOTH (`steel`): it has a lit sky over it, a dark land before it and a paler floor under it, and throws all three back;
-//   - A WORN EDGE is a line of light where a plate ends toward the light; under it the next plate goes dark in its own colour. No black line anywhere;
+//   - A WORN EDGE is a line of light where a plate ends toward the light; under it the next plate goes dark in its own colour;
+//   - THE LINE OF ALL TWELVE HEROES (the art rulebook, rule 16; the owner's pick of 26 December 2026: “Yeah A for the lining”): one dot of near-black indigo where one part ends
+//     before another (parts that belong together, `PaintOpts.group`, share one and have none among themselves) and outside him, inside the line of light, as art/anew_solid.ts lays it;
 //   - DEPTH: what is near the eye is a little lighter, what is far a little darker and colder (`far`);
 //   - MARKS (`line`, `dot`): rivets, a slit, a seam: laid dot by dot on the part they belong to, seen only where it is.
 // HOW A HERO IS BUILT WITH IT: `new Form()`, a stuff for each thing he is made of, `part(name, stuff)`, then `loft`, `sheet`, `quad`, `ball` ...; `paint(form, cam)`.
@@ -182,7 +184,9 @@ export const SUN: V3 = norm([-0.56, 0.58, 0.62]);
 
 const S = 4;
 export interface Painted { px: Px; /** how near the eye each dot is, the part it is of (-1 none), its tone */ z: Float32Array; part: Int32Array; tone: Int8Array; names: readonly string[] }
-export interface PaintOpts { rim?: string | null; /** the whole of him as one body: lighter toward the light, darker away, round `c`, `r` dots big, by `k` tones */ form?: { c: V3; r: number; k: number }; /** what is further than `c` by `r` is a tone darker */ depth?: { c: V3; r: number; k: number }; sun?: V3 }
+export interface PaintOpts { rim?: string | null; /** the whole of him as one body: lighter toward the light, darker away, round `c`, `r` dots big, by `k` tones */ form?: { c: V3; r: number; k: number }; /** what is further than `c` by `r` is a tone darker */ depth?: { c: V3; r: number; k: number }; sun?: V3; /** THE LINE: which parts belong together (a part's name to its group's); none: no line at all */ group?: (part: string) => string }
+/** The one dark of the line. */
+export const LINE: RGB = [18, 15, 44];
 
 /** HIM, PAINTED. */
 export function paint(f: Form, cam: Cam, o: PaintOpts = {}): Painted {
@@ -287,6 +291,8 @@ export function paint(f: Form, cam: Cam, o: PaintOpts = {}): Painted {
     looks[k] = { nx, ny, nz, nl: Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]), sun: sun / c, occ: 0, u: UU[b] * u + UU[b + 2] * v + UU[b + 4] * r, v: UU[b + 1] * u + UU[b + 3] * v + UU[b + 5] * r,
       p: [P[a] * u + P[a + 3] * v + P[a + 6] * r, P[a + 1] * u + P[a + 4] * v + P[a + 7] * r, P[a + 2] * u + P[a + 5] * v + P[a + 8] * r], w: [w0 / lw, w1 / lw, w2 / lw], tag: f.tag[t] };
   }
+  // (which group each part is of)
+  const ids = new Map<string, number>(), grp = o.group ? f.names.map((n0) => { const g = (o.group as (s: string) => string)(n0); let i = ids.get(g); if (i === undefined) ids.set(g, (i = ids.size)); return i; }) : null, line = new Uint8Array(M);
   // --- its tone
   const tone = new Int8Array(M).fill(-1), fixed = new Uint8Array(M), heart = o.form ? cam.at(o.form.c) : [0, 0], deepAt = o.depth ? cam.near(o.depth.c) : 0;
   const lit2 = Math.hypot(L[0], L[1]) || 1;
@@ -314,11 +320,21 @@ export function paint(f: Form, cam: Cam, o: PaintOpts = {}): Painted {
       const dz = z1[j] - z1[k];
       if (part[j] === p && stuff[j] === stuff[k]) { if (dz > 2.6) under = Math.max(under, 0.6); else if (dz < -2.6 && toward) rim = Math.max(rim, 1); continue; }
       if (toward && dz < -0.5) rim = Math.max(rim, 1);
+      // (where the line runs, no second dark rim beside it)
+      if (grp && grp[part[j]] !== grp[p]) { if (dz > 0.45 && !f.stuffs[stuff[j]].glows) line[k] = 1; continue; }
       if (dz > 0.35 && !f.stuffs[stuff[j]].glows) under = Math.max(under, toward ? 1 : 0.7);
     }
     if (rim && !under) { const e = s.rim ?? 0; if (e) v += e * (d.sun > 0.3 || d.ny > 0.2 ? 1 : 0.5); }
     v -= under * (s.under ?? 1);
     tone[k] = clamp(Math.round(v), s.least ?? 0, Math.min(top, s.most ?? top));
+  }
+  // (a bit of a line that is no line, three dots or fewer, is none)
+  if (grp) for (let k0 = 0; k0 < M; k0++) {
+    if (line[k0] !== 1) continue;
+    const g = [k0];
+    line[k0] = 2;
+    for (let i = 0; i < g.length; i++) for (const d of [-1, 1, -w, w, -w - 1, -w + 1, w - 1, w + 1]) { const j = g[i] + d; if (j >= 0 && j < M && line[j] === 1) { line[j] = 2; g.push(j); } }
+    if (g.length < 4) for (const k of g) line[k] = 0;
   }
   // --- no crumbs: a scrap of a tone too small takes the tone it touches most
   for (let pass = 0; pass < 3; pass++) {
@@ -379,8 +395,8 @@ export function paint(f: Form, cam: Cam, o: PaintOpts = {}): Painted {
     const k = y * w + x;
     if (part[k] < 0) continue;
     const s = f.stuffs[stuff[k]], d = looks[k] as Look;
-    let c = col.get(k) ?? s.tones[tone[k]];
-    if (!s.glows && (s.takes ?? 1) > 0 && f.lamps.length && !col.has(k)) for (const l of f.lamps) {
+    let c = line[k] ? LINE : col.get(k) ?? s.tones[tone[k]];
+    if (!s.glows && (s.takes ?? 1) > 0 && f.lamps.length && !col.has(k) && !line[k]) for (const l of f.lamps) {
       const ab = sub(l.b, l.a), t = clamp(dot(sub(d.p, l.a), ab) / (dot(ab, ab) || 1)), to = sub(add(l.a, mul(ab, t)), d.p), far = len(to);
       if (far > l.r * 2.5) continue;
       const e = ((s.takes ?? 1) * l.k * (0.25 + 0.75 * Math.max(0, dot(d.w, to) / (far || 1)))) / (1 + (far / l.r) ** 2), hue = l.hue ?? GLOW, i = Math.round((tone[k] / (s.tones.length - 1)) * (hue.length - 1));
@@ -407,6 +423,12 @@ export function paint(f: Form, cam: Cam, o: PaintOpts = {}): Painted {
       zOut[k] = zOut[to]; partOut[k] = partOut[to]; toneOut[k] = Math.max(0, toneOut[to] - 1);
       d8[k * 4] = c[0]; d8[k * 4 + 1] = c[1]; d8[k * 4 + 2] = c[2]; d8[k * 4 + 3] = 255;
     }
+  }
+  // (outside him, on the side away from the light, as on all the heroes)
+  if (grp) for (let y = Math.min(H - 1, oy + h + 1); y > 0; y--) for (let x = Math.min(W - 1, ox + w + 1); x > 0; x--) {
+    const k = y * W + x;
+    if (d8[k * 4 + 3] || !((partOut[k - 1] >= 0 && !glow[partOut[k - 1]]) || (partOut[k - W] >= 0 && !glow[partOut[k - W]]))) continue;
+    d8[k * 4] = LINE[0]; d8[k * 4 + 1] = LINE[1]; d8[k * 4 + 2] = LINE[2]; d8[k * 4 + 3] = 255;
   }
   if (o.rim) edge(out, o.rim);
   return done;
