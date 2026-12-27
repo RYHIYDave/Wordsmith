@@ -44,6 +44,7 @@ const metal = (lit0: number, lit1: number, base = 0.6) => (d: Look): number => {
   return dark + (lit - dark) * step(0.3, 0.7, d.sun) - 0.7 * d.occ;
 };
 const hair: Stuff = { tones: HAIR, shade: (d) => { const lit = 1.7 + 2.5 * d.nl, dark = 1.0 + 0.7 * clamp(d.ny) + 0.4 * clamp(-d.nx); return dark + (lit - dark) * step(0.3, 0.7, d.sun) - 0.5 * d.occ; }, rim: 0.8, under: 0.9, whole: 4 };
+const lock: Stuff = { ...hair, most: 3 };
 const denim: Stuff = { tones: DENIM, shade: cloth(1.6, 2.5, 1.0), rim: 0.6, under: 0.9, whole: 5 };
 const patch: Stuff = { tones: DENIM, shade: (d) => cloth(1.6, 2.5, 1.0)(d) + 0.9, rim: 0.3, under: 0.5, whole: 4 };
 const shirt: Stuff = { tones: SHIRT, shade: cloth(1.7, 2.5, 1.2), rim: 0.5, under: 0.9, whole: 4 };
@@ -61,7 +62,7 @@ const glass: Stuff = { tones: GLASS, shade: (d) => (d.u < 0.5 ? 1 : 2) + (d.tag 
 const gloom: Stuff = { tones: DARK, shade: () => 0.4, under: 0, whole: 2 };
 
 const D = Math.PI / 180;
-const INK = rgb('#2a0c2c'), WHITE = rgb('#fffaf0'), IRIS = rgb('#1c6c74'), LIP = rgb('#a8323c'), CHEEK = rgb('#ee9478'), BROW = rgb('#a82420');
+const INK = rgb('#2a0c2c'), WHITE = rgb('#fffaf0'), IRIS = rgb('#1c6c74'), LIP = rgb('#a8323c'), CHEEK = rgb('#ee9478'), BROW = rgb('#b8381c'), NOSE = rgb('#cc7458');
 
 /** What a moment says that the bones do not. */
 export interface TfAround {
@@ -268,15 +269,15 @@ function head(f: Form, s: Skeleton, cam: Cam, a: TfAround): void {
   f.loft([[H(4.4, 0.35, 0.7), H(4.9, 0, 0.8), H(4.4, -0.35, 0.7)], [H(4.4, 0.8, -1.4), H(6, 0, -1.2), H(4.4, -0.8, -1.4)], [H(4.4, 0.9, -1.9), H(5.4, 0, -2), H(4.4, -0.9, -1.9)]], { cap: [true, true] });
   // --- her hair's crown, under the band
   f.begin('crown', hair);
-  f.ball(H(-1, 0, 1.5), mul(ff, 5.7 * K), mul(fl, 5.3 * K), mul(fu, 5.7 * K), 8, 14);
+  f.ball(H(-1.5, 0, 2.1), mul(ff, 5.5 * K), mul(fl, 5.3 * K), mul(fu, 5.6 * K), 8, 14);
   // (what falls before her ears)
-  for (const sg of [1, -1] as const) { f.begin('crown', hair); f.tube([H(1.6, sg * 4, 3), H(1.7, sg * 4.5, 0.2), H(1.5, sg * 4.5, -2.4), H(2.5, sg * 4.3, -5)], [1, 1, 0.8, 0.12], ff, 8); }
+  for (const sg of [1, -1] as const) { f.begin(`temple${sg}`, lock); f.tube([H(1.6, sg * 4, 3), H(1.7, sg * 4.5, 0.2), H(1.5, sg * 4.5, -2.4), H(2.5, sg * 4.3, -5)], [1, 1, 0.8, 0.12], ff, 8); }
   // --- THE GOGGLES, pushed up on her brow: a leather band, two brass cups, thick glass that catches the light
   f.begin('band', strap);
-  f.loft([[-1, 0], [-0.8, 0.45], [0.8, 0.45], [1, 0]].map(([z, k]) => Array.from({ length: 18 }, (_, i) => { const t = (i * 20) * D, x = Math.cos(t), y = Math.sin(t); return H(-0.9 + x * (5.8 + k), y * (5.4 + k), 3.7 + z + x * 1.1); })), { cap: [false, false] });
+  f.loft([[-1, 0], [-0.8, 0.45], [0.8, 0.45], [1, 0]].map(([z, k]) => Array.from({ length: 18 }, (_, i) => { const t = (i * 20) * D, x = Math.cos(t), y = Math.sin(t); return H(-0.9 + x * (5.8 + k), y * (5.4 + k), 4.3 + z + x * 1.7); })), { cap: [false, false] });
   for (const sg of [1, -1] as const) {
-    const az = sg * 27 * D, el = 34 * D, d = norm(at3(at3([0, 0, 0], ff, Math.cos(az) * Math.cos(el), fl, Math.sin(az) * Math.cos(el)), fu, Math.sin(el)));
-    const c = H(3.7 * Math.cos(az), 5.2 * Math.sin(az) + sg * 0.5, 5.5), x = sq(fl, d), y = cross(d, x), R = 2.9;
+    const az = sg * 27 * D, el = 42 * D, d = norm(at3(at3([0, 0, 0], ff, Math.cos(az) * Math.cos(el), fl, Math.sin(az) * Math.cos(el)), fu, Math.sin(el)));
+    const c = H(3.5 * Math.cos(az), 5.2 * Math.sin(az) + sg * 0.5, 6.4), x = sq(fl, d), y = cross(d, x), R = 2.9;
     f.begin(`cup${sg}`, brass);
     f.loft([[-0.6, 0.9], [1.3, 1], [1.7, 0.94], [1.7, 0.7]].map(([z, k]) => ring(at3(c, d, z), x, R * k, y, R * k, 14)), {});
     f.begin(`glass${sg}`, glass);
@@ -291,7 +292,7 @@ function head(f: Form, s: Skeleton, cam: Cam, a: TfAround): void {
   if (near > 0.12) {
     const turn = dot(ff, cam.right), at0 = H(4.4, 0, -0.4), A = cam.at(at0), dots: [number, number, RGB][] = [];
     const rel = (p: V3): readonly [number, number] => { const q = cam.at(p); return [Math.round(q[0] - A[0]), Math.round(q[1] - A[1])]; };
-    const open = a.eyes ?? 1, m = a.mouth ?? 0;
+    const open = a.eyes ?? 1, m = a.mouth ?? 1;
     for (const sg of [1, -1] as const) {
       const n = norm(at3(at3([0, 0, 0], ff, 0.9), fl, sg * 0.44)), see = dot(n, E);
       if (see < 0.2) continue;
@@ -306,11 +307,12 @@ function head(f: Form, s: Skeleton, cam: Cam, a: TfAround): void {
         for (let i = 0; i < wide; i++) if (i !== ir && wide === 3 && i === 1) dots.push([X(i), y + 1, WHITE]);
       }
       // (the brow over it, higher outside: up to something)
-      for (let i = 0; i < wide; i++) dots.push([X(i), y - 3 - (i === wide - 1 ? 0 : 0), BROW]);
+      for (let i = 0; i < wide; i++) dots.push([X(i), y - 3 - (i > 0 && a.mouth !== 2 ? 1 : 0), BROW]);
     }
+    { const [nx, ny] = rel(H(5.5, 0, -1.7)); dots.push([nx, ny, NOSE]); }
     const [mx, my] = rel(H(4.6, 0, -3.6)), up = turn > 0 ? 1 : -1;
     if (m === 0) dots.push([mx - 1, my, LIP], [mx, my, LIP], [mx + 1, my, LIP], [mx + 2 * up, my - 1, LIP]);
-    else if (m === 1) dots.push([mx - 2, my - 1, LIP], [mx - 1, my - 1, WHITE], [mx, my - 1, WHITE], [mx + 1, my - 1, WHITE], [mx + 2, my - 1, LIP], [mx - 1, my, LIP], [mx, my, LIP], [mx + 1, my, LIP]);
+    else if (m === 1) dots.push([mx - up, my, WHITE], [mx, my, WHITE], [mx + up, my, WHITE], [mx + 2 * up, my - 1, LIP], [mx - 2 * up, my, LIP], [mx - up, my + 1, LIP], [mx, my + 1, LIP], [mx + up, my + 1, LIP]);
     else dots.push([mx - 1, my - 1, WHITE], [mx, my - 1, WHITE], [mx + 1, my - 1, WHITE], [mx - 2, my, LIP], [mx - 1, my, INK], [mx, my, INK], [mx + 1, my, INK], [mx + 2, my, LIP], [mx - 1, my + 1, LIP], [mx, my + 1, LIP], [mx + 1, my + 1, LIP]);
     f.stamp(['face', 'nose'], at0, dots, 5);
   }

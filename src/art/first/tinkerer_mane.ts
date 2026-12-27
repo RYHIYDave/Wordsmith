@@ -18,17 +18,17 @@ const LOCKS: readonly Grown[] = [
   G([0.8, 3, 5.2], W(50, 66), W(38, 26), 19, 2.8, 1, 0.1, 0.4),
   G([0.8, -3, 5.2], W(-50, 66), W(-34, 30), 20, 2.8, 2, 0.1, 0.4),
   // over the back of her head: the longest
-  G([-2.6, 1.6, 5], W(14, 60), W(16, 14), 27, 3.5, 3, 0.1, 0.5),
-  G([-2.6, -1.8, 5], W(-14, 60), W(-14, 18), 25, 3.4, 4, 0, 0.4),
+  G([-2.6, 1.6, 5], W(14, 60), W(18, 4), 27, 3.4, 3, 0.1, 0.5),
+  G([-2.6, -1.8, 5], W(-14, 60), W(-14, 10), 25, 3.3, 4, 0, 0.4),
   // the sides, spread wide
   G([-2.4, 4.4, 2.4], W(66, 24), W(46, 2), 21, 3, 1, -0.2, 0.5),
   G([-2.4, -4.4, 2.4], W(-66, 24), W(-44, 6), 21, 3, 2, -0.2, 0.5),
   // the body of it
-  G([-4.4, 1.2, 2], W(12, 26), W(20, -8), 23, 3.6, 5, -0.2, 0.6),
-  G([-4.4, -1.6, 1.8], W(-12, 26), W(-18, -4), 22, 3.5, 6, -0.2, 0.5),
+  G([-4.4, 1.2, 2], W(8, 20), W(12, -34), 24, 3.6, 5, 0, 0.7),
+  G([-4.4, -1.6, 1.8], W(-16, 20), W(-26, -28), 22, 3.4, 6, 0, 0.7),
   // the nape, short and thick
-  G([-4, 3, -1], W(44, 0), W(34, -24), 14, 2.9, 5, -0.6, 0.6),
-  G([-4, -3, -1], W(-44, 0), W(-34, -20), 14, 2.9, 6, -0.6, 0.6),
+  G([-4, 3, -1], W(44, -10), W(42, -40), 15, 2.9, 5, -0.4, 0.8),
+  G([-4, -3, -1], W(-44, -10), W(-48, -36), 14, 2.8, 6, -0.4, 0.8),
   // two thin ones that will not lie down
   G([-0.2, 1.8, 6.2], W(60, 70), W(50, 52), 12, 1.5, 7, 0.5, 0.2),
   G([-1.6, -1.6, 5.8], W(-30, 74), W(-26, 50), 15, 1.8, 7, 0.4, 0.3),
@@ -54,12 +54,14 @@ export class Mane {
     this.s = s;
     LOCKS.forEach((g, l) => {
       const want = Mane.rest(g, s), p = this.p[l], v = this.v[l], seg = g.long / (N - 1);
+      v[0] = mul(sub(want[0], p[0]), 1 / dt);
       p[0] = want[0];
       for (let i = 1; i < N; i++) {
-        const soft = i / (N - 1), pull = 520 - 400 * soft, drag = 9 + 4 * soft;
+        const soft = i / (N - 1), pull = 900 - 640 * soft, drag = 7 + 7 * soft;
         // (it wants to lie off the one before it as it grew, and a little to where it grew at all)
         const to = add(p[i - 1], sub(want[i], want[i - 1])), f = at3(at3(mul(sub(to, p[i]), pull), [0, 0, -1], 42 * soft), sub(want[i], p[i]), 26);
-        const acc = add(f, mul(sub(wind, v[i]), drag));
+        // (hair rubs on hair: it is slowed against the lock it hangs on, so that it swings once and is still)
+        const acc = at3(add(f, mul(sub(wind, v[i]), drag)), sub(v[i - 1], v[i]), 26);
         const nv = add(v[i], mul(acc, dt));
         let q = add(p[i], mul(nv, dt));
         const d = sub(q, p[i - 1]);
