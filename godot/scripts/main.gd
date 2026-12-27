@@ -6000,6 +6000,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_warrior_moves.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE HEROES FIRST: a hero's own check or film, first/<hero>_play.gd: --only=first --cls=<hero>)
+	if _arg("only") == "first":
+		await load("res://scripts/first/%s_play.gd" % _arg("cls")).new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE TINKERER PAINTED ANEW: check_tinkerer_anew.gd, --only=tinkereranew --cls=tinkerer)
 	if _arg("only") == "tinkereranew":
 		await load("res://scripts/check_tinkerer_anew.gd").new().run(self, hero, dir)

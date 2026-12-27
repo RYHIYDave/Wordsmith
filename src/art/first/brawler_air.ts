@@ -202,8 +202,7 @@ export function airOf(b: Blow, f: number, F: Form, G: Form, stays = false): void
       driven(F, b, f, { at: 17, long: 9, way: [1, 0, 0], reach: 160, open: 30, n: 13, size: 40, wide: 5, high: 20 }, home);
       driven(F, b, f, { at: 18, long: 8, way: [1, 0, -0.12], reach: 160, open: 24, n: 6, size: 46, wide: 4, high: 14 }, home);
       dusted(G, here(34, -6), [-1, 0, 0], f, 16, 9, 18, 7, 110);
-      dusted(G, here(58, 0), [1, 0, 0], f, 18, 14, 74, 0, 30);
-      dusted(G, here(70, 6), [1, 0.16, 0], f, 20, 11, 50, 0, 22);
+      for (const [y, d0, sz] of [[0, 0, 20], [11, 1, 15], [-9, 2, 16]] as const) { const v = clamp((f - 17.5 - d0) / 11), x = 48 + 92 * (1 - (1 - v) ** 2.2); dusted(G, here(x, y * (1 + v)), [1, y * 0.02, 0], f, 18 + d0, 11, sz, 0, 58); }
       break;
     case 'elbow':
       swept(F, b, f, { from: 18.1, to: 22, life: 5, broad: 1.2 }, home);
