@@ -63,7 +63,8 @@ export class Strand {
   constructor(readonly long: number, readonly n: number, root: V3, way: V3, readonly heavy = 1) {
     for (let i = 0; i < n; i++) { const a = add(root, mul(way, (long * i) / (n - 1))); this.p.push([...a] as P3); this.q.push([...a] as P3); }
   }
-  step(root: V3, way: V3, rods: readonly Rod[], wind: V3, dt: number): void {
+  /** `fwd`: the way his face looks: the hair is never blown or thrown before the place it is bound at. */
+  step(root: V3, way: V3, rods: readonly Rod[], wind: V3, dt: number, fwd?: V3): void {
     const { n, p, q } = this, seg = this.long / (n - 1);
     for (let i = 1; i < n; i++) {
       const a = p[i], b = q[i], k = i / (n - 1), rest = add(root, mul(way, seg * i)), v: V3 = [(a[0] - b[0]) / dt, (a[1] - b[1]) / dt, (a[2] - b[2]) / dt];
@@ -80,6 +81,13 @@ export class Strand {
         const ab = sub(r.b, r.a), t = Math.max(0, Math.min(1, dot(sub(C as unknown as V3, r.a), ab) / (dot(ab, ab) || 1))), c = lerp3(r.a, r.b, t), rad = r.ra + (r.rb - r.ra) * t, o = sub(C as unknown as V3, c), h = len(o);
         if (h < rad && h > 1e-3) { const m = rad / h; C[0] = c[0] + o[0] * m; C[1] = c[1] + o[1] * m; C[2] = c[2] + o[2] * m; }
       }
+    }
+    // (however fast he goes: each piece as long as it is, and none before his face)
+    for (let i = 1; i < n; i++) {
+      const A = p[i - 1], C = p[i];
+      if (fwd) { const over = dot(sub(C as unknown as V3, root), fwd) - 1.5; if (over > 0) for (let x = 0; x < 3; x++) C[x] -= fwd[x] * over; }
+      const d = sub(C as unknown as V3, A as unknown as V3), l = len(d) || 1e-4;
+      if (l > seg * 1.04 || l < seg * 0.7) for (let x = 0; x < 3; x++) C[x] = A[x] + (d[x] / l) * seg;
     }
   }
   points(): V3[] { return this.p.map((a) => [...a] as unknown as V3); }

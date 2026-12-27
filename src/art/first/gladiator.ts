@@ -112,7 +112,7 @@ export class GfLoose {
     this.edges = this.give(p, wind);
     this.sheets.forEach((h, i) => h.step(this.edges[i], dt));
     const rods: Rod[] = [{ a: s.ribs, b: at3(s.neck, u[2], -2), ra: B.ribDeep + 3.2 + slung, rb: B.ribDeep + 2.0 + slung }, { a: s.shoulderL, b: s.shoulderR, ra: 6.4, rb: 6.4 }, { a: s.head, b: at3(s.head, s.face[2], -1), ra: 7.6, rb: 7.6 }];
-    this.hair.forEach((h, i) => { const r = root(s, FALLS[i]); h.step(r.p, r.way, rods, wind, dt); });
+    this.hair.forEach((h, i) => { const r = root(s, FALLS[i]); h.step(r.p, r.way, rods, wind, dt, s.face[0]); });
     // (the standing hair: one spring, shaken by how his head goes)
     const v = mul(sub(s.head, this.was), 1 / dt), acc = mul(sub(v, this.pace), 1 / dt);
     this.was = s.head; this.pace = v;
