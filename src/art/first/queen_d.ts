@@ -40,7 +40,7 @@ export const STAND: PoseD = {
   hip: [1.4, 0.6, 53], waist: [-0.8, 0.1, 62.6], chest: [1.8, 0, 71], neck: [0, 0, 79.4], head: [2.9, -0.2, 94.6],
   hipW: ways(-16, 2, 6), chestW: ways(16, 9, -5), headW: ways(-4, 14, 0),
   shL: [-2.4, 8.2, 76.8], shR: [2.6, -8, 78.2], handR: [23.5, -24, 70.5], poleL: [-0.6, 0.6, -0.6], poleR: [0, -0.35, -1],
-  legs: [[[1.8, 4.4, 51], [6.2, 4, 32.5], [1.6, 4.2, 15], [3.2, 4, 6]], [[1, -3.4, 52], [2, -2.4, 34], [-7.6, -1.8, 18.5], [-9.4, -1.6, 9.5]]],
+  legs: [[[1.8, 4.4, 51], [3.4, 5.4, 32], [-3.4, 7, 14.6], [-3.4, 7.2, 5.4]], [[1, -3.4, 52], [13, -4.6, 39], [7.4, -4.8, 20.6], [10.4, -5, 12]]],
   far: { way: [0.8, -0.5, 0.26], back: [0.32, -0.1, -0.95], curl: [0.16, 0.3, 0.42, 0.55], lift: [-4, 0, 2, 4], fan: 26 },
   haft: [[-10.5, 14, 95], [-19.5, 29, 51], [-29, 46, 3.6]], hold: 0.46,
   blade: [pic(60, -4, 12), pic(58.5, -14, 25), pic(41, -21.5, 40), pic(13, -23, 46), pic(-15, -16, 38), pic(-37, -2, 20)], flat: norm(add(U, mul(TO, 0.16))), inner: [0, 0, 4],
@@ -87,7 +87,7 @@ export function queenD(p: PoseD): { clay: Clay; stamps: Stamp[]; light: Light } 
     helm: c.stuff({ ramp: PLATE, cuts: SEVEN, gain: 0.9, lift: -0.08, steel: 0.4, whole: 4, most: 4 }),
     suit: c.stuff({ ramp: SUIT, cuts: FIVE, gain: 0.8, lift: 0, whole: 4 }),
     gold: c.stuff({ ramp: GOLD, cuts: SEVEN, gain: 1.0, lift: 0.03, sun: 1.15, whole: 8, least: 1, paint: hemOf }),
-    lining: c.stuff({ ramp: GOLD, cuts: SEVEN, gain: 1.0, lift: 0.1, sun: 1.3, sky: 1.25, through: 0.66, whole: 10, least: 1, paint: hemOf }),
+    lining: c.stuff({ ramp: GOLD, cuts: [0.15, 0.28, 0.41, 0.56, 0.76, 1.03], gain: 1.0, lift: 0.1, sun: 1.3, sky: 1.25, through: 0.66, whole: 14, least: 1, paint: hemOf }),
     soul: c.stuff({ ramp: SOUL, glows: true, bold: 1.3, whole: 1, paint: (d) => [d.e[2] > 0.86 ? 4 : d.e[2] > 0.66 ? 3 : d.e[2] > 0.4 ? 2 : 1] }),
     torn: c.stuff({ ramp: ramp('#3c4668', '#76829e', '#b6c2d4', '#e6eef6', '#ffffff'), glows: true, whole: 4, paint: (d) => [d.u < 0.16 ? 4 : d.u < 0.42 ? 3 : d.u < 0.68 ? 2 : d.u < 0.86 ? 1 : 0] }),
     soulwind: c.stuff({ ramp: ramp('#1d4a68', '#2b8fa6', '#55d2dc', '#b0f8f4', '#ffffff'), glows: true, whole: 4, paint: (d) => [d.u < 0.1 ? 4 : d.u < 0.34 ? 3 : d.u < 0.62 ? 2 : d.u < 0.84 ? 1 : 0] }),
@@ -96,13 +96,13 @@ export function queenD(p: PoseD): { clay: Clay; stamps: Stamp[]; light: Light } 
     tusk: c.stuff({ ramp: TUSK, cuts: SEVEN, gain: 1.06, lift: 0.0, rim: 1, whole: 5 }),
     tooth: c.stuff({ ramp: TUSK, cuts: SEVEN, gain: 1.1, lift: 0.04, rim: 1, whole: 2, bold: 1.4 }),
     skin: c.stuff({ ramp: SKIN, cuts: SIX, gain: 1.02, lift: 0.04, whole: 3, least: 1 }),
-    hair: c.stuff({ ramp: HAIR, cuts: SIX, gain: 1.0, lift: 0.0, rim: 1, whole: 4 }),
+    hair: c.stuff({ ramp: HAIR, cuts: SIX, gain: 1.0, lift: 0.02, rim: 1, whole: 3, part: 2 }),
     steel: c.stuff({ ramp: STEEL, cuts: SEVEN, gain: 1.0, lift: -0.06, whole: 9, paint: (d) => (d.tag === 1 ? -2 : d.tag === 2 ? -1 : 0) }),
-    haft: c.stuff({ ramp: HAFT, cuts: SIX, gain: 1.0, lift: 0.1, through: 0.8, whole: 6, bold: 1.25, part: 0 }),
+    haft: c.stuff({ ramp: HAFT, cuts: SIX, gain: 1.0, lift: 0.1, through: 0.8, whole: 6, bold: 1.25, part: 0, casts: false }),
   };
   night = M.border;
   // (what shares one dark line: the harness of her trunk and legs; each arm with its plates; the helm with the coronet; the braid with its rings; the scythe)
-  { const kin: Record<string, string> = { helm: 'helm', coronet: 'helm', teeth: 'helm', tuskring: 'tusk', braidring: 'braid', braidend: 'braid', haft: 'scythe', haftiron: 'scythe', blade: 'scythe' };
+  { const kin: Record<string, string> = { braidL: 'braid', braidR: 'braid', helm: 'helm', coronet: 'helm', teeth: 'helm', tuskring: 'tusk', braidring: 'braid', braidend: 'braid', haft: 'scythe', haftiron: 'scythe', blade: 'scythe' };
     for (const q of ['suit', 'cuirass', 'belt', 'lame', 'tasset', 'neck', 'gorget', 'gorgetrim']) kin[q] = 'trunk';
     for (const n of ['L', 'R']) { for (const q of ['leg', 'cuisse', 'greave', 'knee', 'shoe', 'garter', 'anklet']) kin[q + n] = `leg${n}`; for (const q of ['sleeve', 'rere', 'vambrace', 'couter', 'cuff', 'pauldron', 'gauntlet']) kin[q + n] = `arm${n}`; }
     c.kin = kin; }
@@ -200,7 +200,7 @@ function head(c: Clay, M: Mats, p: PoseD): void {
   // (the coronet round it: a band of gold and the teeth of some beast set in it, points up, the hindmost longest)
   { const ringAt = (deg: number, o: number, up: number): V3 => { const a = deg * D; return H(-1.9 + Math.cos(a) * (6.1 + o), Math.sin(a) * (5.3 + o), 5.3 - 1.5 * Math.cos(a) + up); }, band = Array.from({ length: 37 }, (_, i) => ringAt(i * 10, 0.25, 0));
     c.tube('coronet', M.trim, band, [0.8, 0.8], { n: 7, steps: 60, ref: u, caps: false });
-    for (let i = 0; i < 9; i++) { const deg = i * 40, k = 0.5 - 0.5 * Math.cos(deg * D), long = 6 + 4 * k; lay(c, 'teeth', M.tooth, bent([ringAt(deg, 0.3, 0.2), ringAt(deg, 1.0, long * 0.5), ringAt(deg, 0.7, long)], [1.5, 1.15, 0.12], 6), ...boxOf([ringAt(deg, 0, 0), ringAt(deg, 1, long)], 3), 0.36); } }
+    for (let i = 0; i < 10; i++) { if (i === 3 || i === 4) continue; /* (there the tusk stands) */ const deg = i * 36, k = 0.5 - 0.5 * Math.cos(deg * D), long = (i % 2 ? 5.2 : 9) + 3 * k; lay(c, 'teeth', M.tooth, bent([ringAt(deg, 0.2, -0.2), ringAt(deg, 1.5, long * 0.45), ringAt(deg, 2.2, long)], [i % 2 ? 1.5 : 1.9, i % 2 ? 0.85 : 1.15, 0.08], 6), ...boxOf([ringAt(deg, 0, 0), ringAt(deg, 2.2, long)], 3), 0.36); } }
   // THE TUSK: out of the helm behind her left temple, up and over her, its tip ahead. Rings of age toward its root, long cracks along it
   const T: V3[] = [H(-4.6, 2.2, 3.4), H(-6.8, 5.8, 6.4), H(-9.4, 9.4, 11.6), H(-11.6, 12, 19), H(-11.4, 11.2, 28), H(-6.8, 7.4, 35.8), H(1.0, 1.8, 39.4), H(8.8, -4.2, 37.6), H(14.6, -8.8, 31.6)];
   const rr = [3.1, 3.3, 3.45, 3.4, 3.1, 2.6, 1.95, 1.1, 0.12], E = even(T, 240);
@@ -231,11 +231,13 @@ function mantle(c: Clay, M: Mats, p: PoseD): void {
   c.skin('mantle', M.lining, rows, { back: M.gold, uv: (i, j) => [i / R, j / N] });
   // (her braid, down over the mantle's outer face as that hangs)
   const lies = (v: number): V3 => { const i = Math.round(v * R), j = Math.round((0.5 + 0.1 * v) * N), q = rows[i][j], n = norm(cross(sub(rows[i][j + 2], rows[i][j - 2]), sub(rows[Math.min(R, i + 2)][j], rows[Math.max(0, i - 2)][j]))), o = n[0] > 0 ? mul(n, -1) : n; return at3(q, o, 2.6); };
-  const nape = at3(p.head, p.headW[0], -6.4, p.headW[2], -2.4);
-  const B = even([nape, add(lerp3(nape, lies(0.04), 0.55), [-1.6, 0, 0]), lies(0.08), lies(0.2), lies(0.33), lies(0.46), lies(0.58)], 60);
-  for (let i = 0; i < 9; i++) { const a = B[4 + i * 6], b = B[Math.min(60, 10 + i * 6)], z = norm(sub(b, a)), side = norm(cross(z, [1, 0, 0]), [0, 1, 0]), r = mixn(2.5, 1.5, i / 8); for (const s of [1, -1]) c.tube('braid', M.hair, [at3(a, side, s * r * 0.72), at3(lerp3(a, b, 0.5), side, s * r * 0.36), at3(b, side, -s * r * 0.2)], [r * 0.55, r * 0.8, r * 0.4], { n: 7, steps: 6 }); }
-  for (const i of [14, 32, 50]) { const a = B[i], z = norm(sub(B[i + 1], B[i - 1])); c.tube('braidring', M.trim, [at3(a, z, -0.9), at3(a, z, 0.9)], [2.5 - i * 0.014, 2.5 - i * 0.014], { n: 10, steps: 2 }); }
-  c.tube('braidend', M.hair, [B[56], B[60], add(B[60], mul(norm(sub(B[60], B[56])), 6))], [1.5, 1.3, 0.1], { n: 7, steps: 6 });
+  const [hf, , hu] = p.headW, nape = at3(p.head, hf, -5.2, hu, -0.6), back = at3(p.head, hf, -8.6, hu, -7), first = lies(0.1);
+  const B = even([nape, back, add(lerp3(back, first, 0.55), [-2.2, 0, 1.4]), first, lies(0.22), lies(0.34), lies(0.46), lies(0.58)], 60), BOUND = [20, 34, 46, 56];
+  // (one heavy tress, bound with gold: it swells between two rings and is drawn in at each)
+  const rOf = (i: number): number => { let a = 0, b = BOUND[0]; for (let k = 1; k < BOUND.length && i > b; k++) { a = b; b = BOUND[k]; } return mixn(3.5, 2.1, i / 56) * (0.8 + 0.3 * Math.sin(clamp((i - a) / (b - a)) * Math.PI)); };
+  c.tube('braid', M.hair, B.slice(0, 57), Array.from({ length: 57 }, (_, i) => rOf(i)), { ry: Array.from({ length: 57 }, (_, i) => rOf(i) * 0.72), ref: [0, 1, 0], n: 12, steps: 80 });
+  for (const i of BOUND) { const a = B[Math.min(59, i)], z = norm(sub(B[Math.min(60, i + 1)], B[i - 1])), r = mixn(3.0, 2.1, i / 56); c.tube('braidring', M.trim, [at3(a, z, -0.9), at3(a, z, 0.9)], [r, r], { n: 10, steps: 2 }); }
+  c.tube('braidend', M.hair, [B[56], B[60], add(B[60], mul(norm(sub(B[60], B[56])), 8))], [1.6, 2.2, 0.1], { n: 8, steps: 8 });
 }
 
 function scythe(c: Clay, M: Mats, p: PoseD): void {

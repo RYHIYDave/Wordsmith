@@ -680,7 +680,14 @@ export function paint(clay: Clay, v: View, stamps: readonly Stamp[] = [], light:
   if (lined) {
     const ends = (k: number): boolean => part[k] >= 0 && !(stuff[k] >= 0 && clay.stuffs[stuff[k]].glows), on: number[] = [];
     for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const k = y * W + x; if (part[k] < 0 && (ends(k - 1) || ends(k - W))) on.push(k); }
-    for (const k of on) put(k, INK);
+    // (along a shallow bright edge it would be single dots, one a step: a bit of a line is none)
+    const left = new Set(on);
+    for (const k0 of on) {
+      if (!left.delete(k0)) continue;
+      const own = [k0];
+      for (let i = 0; i < own.length; i++) for (const d of EIGHT) if (left.delete(own[i] + d)) own.push(own[i] + d);
+      if (own.length >= BIT) for (const k of own) put(k, INK);
+    }
   }
   if (rim) edge(out, rim);
   for (const h of light.holes ?? []) {
