@@ -1,7 +1,7 @@
 ## GATE LEVERS NOBODY CAN MISS, THEIR CHECK (lever_names.gd, plain_map.gd, doors.gd): `--only=gatelevers --part=<part> --shots=<dir> --phone=1278x589 --safe=89,0,89,32 --touch=1`
 ##   look   `--at=floor3v4,floor3v4_n2,...`: each laying: where its gate and its lever are, a picture of the lever as he comes up to it, and how many dots of it the camera sees move as it is pulled
 ##          (SAVE AND EXIT itself: check_portal_run.gd, `--only=portalsave --what=lever`)
-##   chests `--at=floor4v4,...`: beside every chest of the laying in turn, its own monsters about: CHEST over each closed one on the screen, or what holds it shut; for a while no label on
+##   chests `--at=floor4v4,...`: beside every chest of the laying in turn, its own monsters about: CHEST over each closed one on the screen that he has seen and over none he has not, or what holds it shut; for a while no label on
 ##          another, on a monster's name or life, or under the glass; one opened, its label gone; in town none. A picture of the two that stand nearest each other
 ##   way    one level by touch (`--at=floor5v4_n2`): the gate seen, the mark on both maps, the label on the screen, the lever pulled, all gone, the gate up;
 ##          and kept halfway with the gate seen, laid again: the mark still there. `--from=10`: how far off he stands as the label's picture is taken
@@ -274,6 +274,8 @@ func _chests_of(lay: String) -> void:
 	# (the two nearest each other first: theirs is the picture)
 	var near := func(p) -> float: return all.filter(func(q): return not is_same(p, q)).map(func(q): return Vector2(q["x"], q["y"]).distance_to(Vector2(p["x"], p["y"]))).reduce(func(a, b): return minf(a, b), 99.0)
 	all.sort_custom(func(a, b): return near.call(a) < near.call(b))
+	var early := 0
+	var unseen := 0
 	var missing := 0
 	var over := 0
 	var most := 0
@@ -300,8 +302,13 @@ func _chests_of(lay: String) -> void:
 			most = maxi(most, names.chests.size())
 			var view: Rect2 = M.get_viewport().get_visible_rect()
 			var g: Transform2D = names.get_global_transform_with_canvas()
-			var on: int = all.filter(func(q): return int(q["state"]) == 0 and view.grow(-2.0).has_point(g * (Vector2(M.fx.gx(q["x"], q["y"]), M.fx.gy(q["x"], q["y"])) * 2.0))).size()
+			var on: int = all.filter(func(q): return int(q["state"]) == 0 and M._mini.plain._seen_at(Vector2(q["tx"], q["ty"])) and view.grow(-2.0).has_point(g * (Vector2(M.fx.gx(q["x"], q["y"]), M.fx.gy(q["x"], q["y"])) * 2.0))).size()
 			missing += maxi(0, on - names.chests.filter(func(q): return q[0] == "CHEST").size())
+			# (one not seen yet has no label, on the screen or off it)
+			for q in all:
+				if int(q["state"]) != 1 and not M._mini.plain._seen_at(Vector2(q["tx"], q["ty"])):
+					unseen += 1
+					early += 1 if names._things().any(func(t): return t[0] == "chest" and t[2].distance_to(Vector2(q["x"], q["y"])) < 0.1) else 0
 			var others: Array = names._glass().map(func(r): return r.grow(-names.CLEAR))
 			others.append(h.get_global_transform_with_canvas() * Rect2(-23.0, -106.0 - h._lift, 46.0, 10.0))
 			for m in M._monsters.list:
@@ -315,6 +322,7 @@ func _chests_of(lay: String) -> void:
 					over += 1 if ls[a].intersects(ls[b]) else 0
 				over += 1 if others.any(func(r): return r.intersects(ls[a])) else 0
 	_say(missing == 0 and over == 0, "%s: %d chests (%d closed, %d held shut), %d frames beside them: %d without its label, %d labels lying on something; at most %d at once; %d names and lives of monsters about; what they say: %s" % [lay, all.size(), closed.size(), held.size(), frames, missing, over, most, foes, what])
+	_say(early == 0 and unseen > 0, "not seen yet, no label: %d of %d times one had it" % [early, unseen])
 	if not closed.is_empty():
 		var p: Dictionary = closed[0]
 		h.world = _beside(Vector2(p["x"], p["y"]))
@@ -326,6 +334,23 @@ func _chests_of(lay: String) -> void:
 		await M._wait(0.4)
 		var still: bool = names._things().any(func(t): return t[0] == "chest" and t[2].distance_to(Vector2(p["x"], p["y"])) < 0.1)
 		_say(int(p["state"]) == 1 and not still, "opened: its label gone (%d on the screen, then %d)" % [was, names.chests.size()])
+	if lay == "trollcity":
+		return
+	# kept halfway, laid again
+	var named := func() -> Array:
+		var out: Array = M._place.get_node("LeverNames")._things().filter(func(t): return t[0] == "chest").map(func(t): return str(t[2]))
+		out.sort()
+		return out
+	var before: Array = named.call()
+	var run: Dictionary = JSON.parse_string(JSON.stringify({"keep": Keep.of(M)}))
+	await M.go_to("town", "gate")
+	await M._wait(0.3)
+	await _go_to(lay)
+	var anew: Array = named.call()
+	Keep.put_back(M, run["keep"])
+	await M._wait(0.1)
+	var now: Array = named.call()
+	_say(not before.is_empty() and anew.size() < before.size() and before.all(func(q): return now.has(q)), "saved and come back to: the %d he had seen are named again (laid anew without what was kept: %d)" % [before.size(), anew.size()])
 
 
 ## A free place some three tiles from a chest.

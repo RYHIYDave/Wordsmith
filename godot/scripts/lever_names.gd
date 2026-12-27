@@ -1,7 +1,8 @@
 ## THE NAMES OVER THE GATES' LEVERS AND THE CHESTS (the owner, 27 Dec 2026: “Levers for gates need to show up on the mini map and be properly label on screen until they are activated”;
 ## “Label chests as well”). Never in town. From any distance, as soon as the thing's place is on the screen, over walls, columns and the dark, in the friend's cyan on a dark strip:
 ##   GATE LEVER over every lever whose gate is still down (doors.gd levers_waiting), in the letters of the attacks' names at the foot (slate.gd LINE); gone as it is pulled.
-##   CHEST over every closed chest, in the small letters of STRONGHOLD (exit_names.gd); gone as it opens. One held shut says what opens it, in the same place (held_by);
+##   CHEST over every closed chest HE HAS SEEN, by the rule of its box on the map (plain_map.gd _seen_at: once seen it stays, with a run saved halfway too), in the small
+##     letters of STRONGHOLD (exit_names.gd); gone as it opens. One held shut says what opens it, in the same place (held_by);
 ##     one that is hidden in something (under the boat, in the wreck of the Last Mooring) says nothing till it is there.
 ## None lies on another, on his own life over his head, on a monster's name or life, on a piece's name on the floor, or under what is on the glass: it steps clear, at once, and comes back once its place has been free
 ## for a moment. While a film holds the screen none is drawn. (The lever's mark on both maps: plain_map.gd _marks.)
@@ -41,18 +42,23 @@ func held_by(p: Dictionary) -> String:
 	return ""
 
 
+## Whether he has seen what stands at `at`, as the map has it.
+func _seen(at: Vector2) -> bool:
+	return main._mini != null and main._mini.plain != null and main._mini.plain._seen_at(at)
+
+
 ## Everything that has a name to be written: [lever or chest, what it says, where it stands].
 func _things() -> Array:
 	var out: Array = []
 	for p in Doors.levers_waiting(main.map):
 		out.append(["lever", "GATE LEVER", Vector2(float(p["x"]), float(p["y"]))])
 	for p in main.map.props:
-		if str(p.get("kind", "")) == "chest" and p.has("state") and int(p["state"]) != 1:
+		if str(p.get("kind", "")) == "chest" and p.has("state") and int(p["state"]) != 1 and _seen(Vector2(float(p["tx"]), float(p["ty"]))):
 			var says := "CHEST" if int(p["state"]) == 0 else held_by(p)
 			if says != "":
 				out.append(["chest", says, Vector2(float(p["x"]), float(p["y"]))])
 	var r = main.rift
-	if r != null and is_instance_valid(r) and r._chest != null and is_instance_valid(r._chest) and not r._chest.open:
+	if r != null and is_instance_valid(r) and r._chest != null and is_instance_valid(r._chest) and not r._chest.open and _seen(r.at):
 		out.append(["chest", "CHEST", r.at])
 	return out
 
