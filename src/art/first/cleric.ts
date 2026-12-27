@@ -2,7 +2,7 @@
 // (art/first/cleric_bones.ts). NOTHING OF HER OLD PICTURE IS IN IT, only what she wears: a dark veil that flies, a white band across her brow and a white wimple down into a broad collar, a steel
 // breast and steel shoulders over a heavy blue habit, sleeves rolled up from strong bare forearms, a wide belt, steel on her legs under the habit; the flail; the shield of light. No sign of any faith.
 //   HER COLOURS: blue is the loud one; white linen and steel are the light; the veil is the deep dark; a little copper. Cyan is the shield and what its light falls on, and nothing else.
-//   HER HABIT is two sheets with a slit at each thigh, her veil a third (art/first/cleric_habit.ts): `drape` steps them through a move once, every picture takes them from there.
+//   HER HABIT is three sheets with a slit at each thigh and one behind, her veil a fourth (art/first/cleric_habit.ts): `drape` steps them through a move once, every picture takes them from there.
 import type { Px } from '../../engine/px';
 import { FRIEND_RIM } from '../hero3_knight';
 import { edge } from '../kit';
@@ -109,10 +109,12 @@ export function paintCleric(s: Skeleton, side: CfSide, o: ClericAround = {}, rim
   const far = (p: V3): number => -0.9 * step(2, 11, dot(sub(add(s.pelvis, [0, 0, p[2] - s.pelvis[2]]), p), eye));
   legs(f, s, far);
   trunk(f, s);
-  // --- the habit: the great sheet, then the one before her
-  for (const n of [1, 0]) { f.begin(n ? 'skirt' : 'apron', habit, n ? 0 : 0.15); f.loft(n ? pleated(cl0[1], 3.5, 5.4, 0.35, 0.06, 0.12, s.pelvis) : pleated(cl0[0], 1, 2.4, 0.2, 0.08, 0.12, s.pelvis), { open: true, back: under }); }
+  // --- the habit: its two halves behind her, then the sheet before her
+  f.begin('skirtL', habit); f.loft(pleated(cl0[1], 1.9, 4.6, 0.35, 0.06, 0.12, s.pelvis), { open: true, back: under });
+  f.begin('skirtR', habit); f.loft(pleated(cl0[2], 1.9, 4.6, 0.3, -0.06, 0.12, s.pelvis), { open: true, back: under });
+  f.begin('apron', habit, 0.15); f.loft(pleated(cl0[0], 1, 2.4, 0.2, 0.08, 0.12, s.pelvis), { open: true, back: under });
   arms(f, s, far, o);
-  headOf(f, s, cl0[2]);
+  headOf(f, s, cl0[cl0.length - 1]);
   const { butt, tip } = haftOf(s), head = o.head ?? add(tip, [0, 0, -(CF_FLAIL.chain + CF_FLAIL.neck)]);
   if (!o.noFlail) flail(f, butt, tip, head, o.turn ?? 0);
   const sh = o.shield === undefined ? shieldAt(s, 0) : o.shield, bright = o.bright ?? 1, there = o.there ?? 1;
@@ -297,13 +299,13 @@ function headOf(f: Form, s: Skeleton, sheet: readonly (readonly V3[])[]): void {
  *  for each of the five sides she shows it from; `at`: its first column and row, from the dot her nose's bridge falls on. */
 interface Drawing { at: readonly [number, number]; rows: readonly string[] }
 const FACES: Readonly<Record<'half' | 'full' | 'halfR' | 'sideL' | 'sideR', Drawing>> = {
-  half: { at: [-1, -2], rows: ['LLLLLBBB', 'BBLBBSSs', 'EWLSEWSs', 'LLDSSSSs', 'LDDSSSsx', '.SSSSsx.', '.MMmSsx.', '.SsSsx..', '...x....'] },
-  full: { at: [-5, -3], rows: ['LBBLLLSSBB.', 'LLBBLLSBBS.', 'SWEWLLSWEWs', 'LLLLLDSSSSx', '.LLLSDDSSS.', '.LLSSSSSSx.', '..SmMMmx...', '...SssSx...', '....SSx....'] },
-  halfR: { at: [-5, -2], rows: ['BBLLSSB', 'SBBLSBB', 'SSWESWE', 'SLLSSDX', 'sSLSSDX', 'sSLSSSx', '.sSmMMx', '..SsSS.', '...Ss..'] },
+  half: { at: [-1, -2], rows: ['LLLLLBBB', 'BBLBBSSs', 'EWLSEWSs', 'LLDSSSSs', 'LDDSSSsx', '.SSSSsx.', 'sMMMSsx.', '.SSSsx..', '...x....'] },
+  full: { at: [-5, -3], rows: ['LBBLLLSSBB.', 'LLBBLLSBBS.', 'SWEWLLSWEWs', 'LLLLLDSSSSx', '.LLLSDDSSS.', '.LLSSSSSSx.', '..SMMMMx...', '...LSSSx...', '....sSx....'] },
+  halfR: { at: [-5, -2], rows: ['BBLLSSB', 'SBBLSBB', 'SSWESWE', 'SLLSSDX', 'sSLSSDX', 'sSLSSSx', '.sSMMMx', '..SSSS.', '...ss..'] },
   sideL: { at: [-1, -2], rows: ['..L..', '..BBB', '.LEWS', 'LLLSS', '.DSSs', '..SSs', '..MMx', '..Ssx', '...x.'] },
   sideR: { at: [-2, -2], rows: ['.S.', 'BBB', 'SWE', 'SSL', 'SSX', 'SSD', 'SM.', 'sS.', 's..'] },
 };
-const FACE_INK: Readonly<Record<string, RGB>> = { B: rgb('#3a1238'), E: rgb('#120a26'), W: rgb('#f0fcff'), L: rgb('#ffdcb4'), S: rgb('#e39a78'), s: rgb('#b0604f'), D: rgb('#9a4650'), M: rgb('#7e3040'), m: rgb('#a8504e'), x: rgb('#5cc4c4'), X: rgb('#b0f4ea') };
+const FACE_INK: Readonly<Record<string, RGB>> = { B: rgb('#3a1238'), E: rgb('#120a26'), W: rgb('#f0fcff'), L: rgb('#ffdcb4'), S: rgb('#e39a78'), s: rgb('#b0604f'), D: rgb('#9a4650'), M: rgb('#8a4048'), x: rgb('#5cc4c4'), X: rgb('#b0f4ea') };
 function face(p: Painted, cam: Cam, s: Skeleton, lit: boolean): void {
   const [ff, , fu] = s.face, flatEye = norm([cam.eye[0], cam.eye[1], 0]), a = Math.atan2(dot(ff, cam.right), dot(ff, flatEye)) / D, part = p.names.indexOf('face');
   // (bowed low or thrown far back, or turned from us: as the light alone has it)
