@@ -14,7 +14,7 @@ export const TF_BODY: Build = {
   hipHalf: 3.9, stance: 4.6,
   waist: 4.9, ribs: 5.4, chest: 8,
   shoulderHalf: 7.7, shoulderDrop: 0.9,
-  neck: 4, headUp: 3.7, headFwd: 0.9, headR: [5.3, 4.7, 5.8],
+  neck: 4.2, headUp: 3.9, headFwd: 0.8, headR: [5.6, 5, 6],
   upperArm: 11.8, foreArm: 12.8,
   heel: 2.6, ball: 7.2,
   ribHalf: 5.5, ribDeep: 4.3, waistHalf: 4, waistDeep: 3.4, pelvisHalf: 5.6, pelvisDeep: 4.4,
@@ -23,9 +23,9 @@ export const TF_BODY: Build = {
 };
 
 /** HER WRENCH, along its own line from the middle of her right hand: its ring end behind the hand, its jaws before it. Nearly as long as she is. */
-export const TF_WRENCH = { butt: -17, neck: 27, jaws: 43, half: 9.5, thick: 4.2, shaft: 1.9 } as const;
+export const TF_WRENCH = { butt: -12.5, neck: 29, jaws: 45, half: 10, thick: 4.4, shaft: 2.1 } as const;
 /** THE PACK, in the chest's own forward, left and up from the root of her neck: its middle; half as deep, wide and high; the flywheel's hub on its left, its radius. */
-export const TF_PACK = { c: [-9.6, 0, -7.6] as V3, h: [4.4, 6.2, 8] as V3, hub: [-10.2, 8.2, -6.4] as V3, wheel: 9 } as const;
+export const TF_PACK = { c: [-9.6, 0, -7.6] as V3, h: [4.4, 6.2, 8] as V3, hub: [-10.6, 8.6, -6.6] as V3, wheel: 10.4 } as const;
 /** A point given in the chest's own ways from the root of her neck (the pack, its pipes, the wheel). */
 export const onPack = (s: Skeleton, v: V3): V3 => add(s.neck, along(s.upper, v));
 /** The two ends of the wrench, and its jaws' middle. */
@@ -36,9 +36,9 @@ const S0 = standing(TF_BODY);
 export const TF_STANDS: Record<'vee' | 'shoulder' | 'low', Bones> = {
   // the wrench lifted out from her right hip, its jaws high beside her; her left hand low and open, ready to snatch
   vee: {
-    ...S0, px: 0, py: 0.5, pz: -5.4, yaw: 12, pitch: 10, twist: -30, bend: 10, side: 4, faceTurn: 4, faceUp: 8, faceTilt: -4,
-    rhIn: 0, rhx: 5, rhy: -11, rhz: -13, re: -10, lhIn: 0, lhx: 6, lhy: 9, lhz: -17, le: -20,
-    lfx: -4, lfy: 10, lft: 34, lk: 30, rfx: 6, rfy: -9, rft: -18, rk: -16, wAz: -100, wEl: 58, wRoll: 8,
+    ...S0, px: 0, py: 1, pz: -4.2, yaw: 12, pitch: 5, twist: -30, bend: 7, side: 4, faceTurn: 4, faceUp: 12, faceTilt: -5,
+    rhIn: 2, rhx: 6.5, rhy: -21.5, rhz: 37, re: -10, lhIn: 2, lhx: 5, lhy: 21, lhz: 34, le: -24,
+    lfx: -4, lfy: 10, lft: 34, lk: 30, rfx: 5, rfy: -9, rft: -18, rk: -12, wAz: -108, wEl: 62, wRoll: 8,
   },
   // over her right shoulder, the jaws behind her head; her left fist on her hip
   shoulder: {
