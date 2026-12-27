@@ -583,8 +583,8 @@ static func strength(main, f: int, n: int) -> Dictionary:
 ##     and it is over: who fights as one fights, and moves, never meets it.
 ##   WHAT A BLOW LEAVES (poison, fire) is part of what it takes of him: LEFT of what it was.
 ##   A leader's and a guardian's blow: RANK. LEVEL 1 is as it was, a fifth harder (FIRST). PAST 20 the measure grows on as RUN has it (main.gd endless_tough).
-const WHOLE := {1: 90, 2: 225, 3: 320, 4: 375, 5: 430, 6: 500, 7: 610, 8: 690, 9: 750, 10: 830, 11: 870, 12: 920, 15: 1150, 20: 1550}
-const CUT := {1: 0.0, 2: 0.18, 3: 0.21, 4: 0.23, 5: 0.25, 6: 0.28, 8: 0.29, 10: 0.34, 20: 0.36}
+const WHOLE := {1: 90, 2: 225, 3: 320, 4: 375, 5: 430, 6: 500, 7: 610, 8: 690, 9: 750, 10: 830, 11: 870, 12: 930, 15: 1080, 18: 1220, 20: 1260}
+const CUT := {1: 0.0, 2: 0.18, 3: 0.21, 4: 0.23, 5: 0.25, 6: 0.28, 8: 0.27, 10: 0.33, 12: 0.3, 20: 0.29}
 const SHARE := {"small": [0.03, 0.04], "middle": [0.07, 0.09], "large": [0.13, 0.16], "circle": [0.13, 0.16], "plain": [0.13, 0.16], "great": [0.28, 0.38], "big plain": [0.16, 0.20], "big great": [0.35, 0.45]}
 ## A FIGHT'S OWN WORDS FOR ITS BLOWS, where his first move does not say it: `plain`, his everyday ones; `chip`, small things of his that are never made more; `unit`, what of a roll of
 ## his his plain blow is (else his first move's `dmg`, else 1); `k`, all his blows times that:
@@ -611,12 +611,12 @@ const FIRST := 1.2
 const AGAIN := 0.5
 const AGAIN_FOR := {"plain": 0.9, "great": 3.0}
 ## (a boss's blow: toward the lower of the two)
-const MOVES := 0.85
+const MOVES := 0.9
 ## (the first boss of his deck meets a hero with one word and little to strike with: his blows times that)
 const GENTLE := {2: 0.75}
 ## HOW LONG A BOSS STANDS, by level: the game's own rule gives him two fifths of a life more a level (main.gd strength_at), and a real hero's blows grow faster: so much more life on top,
 ## that a fight is as long at every level. (One place, with `life` of FIGHT: monster.gd setup asks `arm`.)
-const LASTS := {1: 1.0, 2: 0.75, 3: 1.0, 4: 1.2, 5: 1.4, 6: 1.9, 7: 2.2, 8: 2.5, 10: 2.7, 12: 3.0}
+const LASTS := {1: 1.0, 2: 0.75, 3: 1.0, 4: 1.2, 5: 1.4, 6: 1.9, 7: 2.2, 8: 2.5, 10: 2.7, 12: 3.0, 15: 4.0, 18: 5.0, 20: 5.2}
 const STANDS := {"secs": 4.5, "big": 3.5, "within": 0.7, "boss": 0.5, "else": 0.25}
 const LEFT := 0.5
 ## (what is less than so much of his ordinary blow is a chip of one, and is never made more: it stays that part of it)
