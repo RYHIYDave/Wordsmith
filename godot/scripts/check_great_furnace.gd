@@ -19,6 +19,8 @@ func run(main, hero, d: String) -> void:
 		if M._arg("what") == "fight" and M._arg("peek") == "" and M._arg("film") == "":
 			RenderingServer.render_loop_enabled = false
 		await super(main, hero, d)
+		if M._arg("what") == "fight" and M._arg("film") != "":
+			await _fallen()
 		return
 	seed(int(M._arg("seed")) if M._arg("seed") != "" else 7)
 	preload("res://scripts/boss_cine.gd").BOSS_INTROS = false
@@ -280,3 +282,17 @@ func _frame() -> void:
 	im.resize(633, 292, Image.INTERPOLATE_BILINEAR)
 	im.save_jpg("%s/peek_%03d.jpg" % [dir, _peeks], 0.9)
 	_peeks += 1
+
+
+## (a film goes on after his last blow: the hero steps off and looks, the mouths burn down)
+func _fallen() -> void:
+	var u := 0.0
+	var fell: Vector2 = boss.world if is_instance_valid(boss) else h.world
+	while u < 7.0:
+		var off: Vector2 = h.world - fell
+		_go(off.normalized() if off.length() < 4.0 and u < 1.3 else Vector2.ZERO)
+		if h.auto_dir == Vector2.ZERO:
+			h._turn((fell - h.world).normalized())
+		await _frame()
+		u += M.get_process_delta_time()
+	print("FILM ENDS %d" % Engine.get_process_frames())

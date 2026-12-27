@@ -20,7 +20,7 @@ export type Room = { id: number; x: number; y: number; w: number; h: number; kin
 export type Mover = OLD.Mover;
 
 // --- the ground and the walls ---
-/** Each tile's ground: 0 flags of soot-black stone, 1 plates of iron, 2 trodden cinders. Each tile's wall: 0 burnt brick, 1 the furnace's own iron. */
+/** Each tile's ground: 0 flags of soot-black stone, 1 plates of iron, 2 broad slabs laid the other way, coal grit trodden into their joints. Each tile's wall: 0 burnt brick, 1 the furnace's own iron. */
 let ground: Uint8Array, wall: Uint8Array, pale: Float32Array, ashy: Float32Array, trap: Uint8Array, away: Uint8Array;
 /** How far the nearest wall is (tiles, to 4); by tile, how many rings of floor are round it. */
 let walls: Float32Array;
@@ -68,8 +68,8 @@ function course(x: number, y: number, L: number, H: number, s: number): void {
   P.fy = y - k * H; P.L = (half ? 0.5 : 1) * L; P.fx = ((half ? (o - n) % 0.5 : o - n)) * L; P.s = h2(half && o - n >= 0.5 ? n + 9001 : n, k, s + 2);
   P.cx = x - P.fx + P.L / 2; P.cy = y - P.fy + H / 2;
 }
-/** The floor's fields where no light falls: three calm tones, in shapes as large as a third of a room, their rims stone by stone. */
-const field = (x: number, y: number): number => { const up = pale[Math.floor(y) * A.W + Math.floor(x)]; if (P.cx < 0) return 0.4; const a = noise(P.cx * 0.13 + 7, P.cy * 0.13 + 7, 2); return 0.75 + up + (a > (up ? 0.72 : 0.46) ? 0.95 : up && a < 0.32 ? -0.95 : 0); };
+/** The floor's fields where no light falls: three calm tones, in shapes as large as half a room, their rims stone by stone. */
+const field = (x: number, y: number): number => { const up = pale[Math.floor(y) * A.W + Math.floor(x)]; if (P.cx < 0) return 0.4; const a = noise(P.cx * 0.09 + 7, P.cy * 0.09 + 7, 2); return 0.75 + up + (a > 0.7 ? 0.95 : a < 0.33 ? -0.95 : 0); };
 function floorSkin(x: number, y: number, i: number, j: number): void {
   const c = j * A.W + i;
   P.cx = -1;
@@ -95,7 +95,6 @@ function floorSkin(x: number, y: number, i: number, j: number): void {
     S.m = ASH; S.v = (drift < 0.035 ? -0.9 : -0.35) + mn(0.6, drift * 1.5) + (sl > 0.32 ? 0.7 : sl < -0.36 ? -0.7 : 0);
     return;
   }
-  P.cx = x; P.cy = y;
   if (ground[c] === 1) {
     // PLATES OF IRON, two tiles by one: a seam, a rivet in each corner, a raised rib across each second one
     course(x, y, 2, 1, 21);
@@ -109,10 +108,13 @@ function floorSkin(x: number, y: number, i: number, j: number): void {
     return;
   }
   if (ground[c] === 2) {
-    // CINDERS, trodden flat: calm, a few dark lumps in it
-    S.m = COAL;
-    const k = noise(x * 5, y * 5, 31);
-    S.v = 0.9 + (k > 0.9 ? 0.6 : k < 0.09 ? -1 : 0);
+    // SLABS, three hands thick once, now worn hollow: coal grit lies in their joints and in the chips of their edges
+    course(y, x, 1.8, 0.9, 61);
+    const { fx, fy, L, s } = P, ed = mn(fx, L - fx, fy, 0.9 - fy), g = noise(x * 6, y * 6, 31), cx = P.cx;
+    P.cx = P.cy; P.cy = cx;
+    S.m = SOOT; S.v = (s - 0.5) * 0.16;
+    if (ed < 0.02 + (g > 0.7 ? 0.035 : 0)) S.v -= 0.95;
+    else if (ed < 0.06) S.v += fx < 0.07 || 0.9 - fy < 0.07 ? 0.35 : 0;
     return;
   }
   course(x, y, 1, 0.5, 31);
@@ -264,7 +266,8 @@ export function layFurnace(q: Input): { movers: Mover[]; more: Record<string, un
   A.begin(L, SKIN, 1.15, (i, j) => (near(boss, i, j) ? 0.5 : 1.15), (k, i, j) => (k <= 2 ? (near(boss, i, j) ? 0.5 : 1.15) : k === 3 ? [2.4, true] : k === 4 ? [3.2, true] : k <= 6 ? [4.0, true] : near(boss, i, j) ? [8.6, true] : [5.4, true]));
   const N = A.W * A.H;
   LW = L.w; L0 = L; shut = new Set(); opened = new Set();
-  ground = new Uint8Array(N); wall = new Uint8Array(N); ashy = new Float32Array(N); pale = new Float32Array(N); trap = new Uint8Array(N); away = new Uint8Array(N); walls = new Float32Array(N); G.FIELD.f = field; G.FIELD.up = (x, y) => pale[Math.floor(y) * A.W + Math.floor(x)];
+  ground = new Uint8Array(N); wall = new Uint8Array(N); ashy = new Float32Array(N); pale = new Float32Array(N).fill(1); // (every floor is trodden bright: whoever fights on it is seen wherever he is)
+  trap = new Uint8Array(N); away = new Uint8Array(N); walls = new Float32Array(N); G.FIELD.f = field; G.FIELD.up = (x, y) => pale[Math.floor(y) * A.W + Math.floor(x)];
   for (const h of L.hazards as any[]) for (let j = 0; j < h.h; j++) for (let i = 0; i < h.w; i++) trap[(h.y + j) * A.W + h.x + i] = h.kind === 'spikes' ? 1 : 2;
   for (const t of q.things) if (t.solid) opened.add(Math.floor(t.y) * L.w + Math.floor(t.x));
   const E = L.ways.exit, face: 'x' | 'y' = E.alongX ? 'y' : 'x';
@@ -275,7 +278,6 @@ export function layFurnace(q: Input): { movers: Mover[]; more: Record<string, un
     if (w < 0 && !A.isFloor(i, j)) wall[c] = 1;
     ground[c] = w < 6 || ab(u - H.centre) < 3 ? 1 : 0;
     ashy[c] = u < 5 && w > 7 && w < 15 ? 0.42 : 0;
-    pale[c] = 1; // (his hall's floor is trodden bright: he and his blows are seen on it wherever they are)
   }
   hall(boss, face, movers);
   furnish(L, boss, movers);

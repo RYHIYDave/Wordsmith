@@ -121,6 +121,8 @@ export const LIFT = [0, 0.8, 1.8, 1.8, 3.75], ROWOF = [0, 1, 1, 2, 2];
 export function light(x: number, y: number, z: number, nx: number, ny: number, nz: number, flat: boolean, what: number, free: (dx: number, dy: number, dz: number, far: number, things?: boolean) => boolean): [number, number] {
   got = said >= 0 ? said : z < -0.2 ? 0 : lightAt(x, y, z, nx, ny, nz, flat, free, what);
   got = mn(got, most); said = -1; most = 4;
+  // (ash in a fire's light is one pale piece: its drifts are told apart only where none falls)
+  if (flat && got > 0 && A.S.m === ASH) A.S.v = 0;
   // (what the night itself gives: from above most, a little from the left)
   const amb = 0.5 + 0.45 * mx(0, 1 - ab(nz) * 2) + 1.5 * mx(0, nz) + 0.95 * mx(0, ny) - 0.3 * mx(0, nx) + 0.2 * mx(0, -ny);
   return [amb + (flat && got === 0 ? FIELD.f(x, y) : 0), LIFT[got] + (flat && got > 0 && got < 4 ? FIELD.up(x, y) : 0)];

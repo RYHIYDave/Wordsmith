@@ -20,7 +20,7 @@ export type Where = {
   take: (F: Frame, u0: number, w0: number, u1: number, w1: number) => void;
   /** Taken for what lies flat or hangs high: nothing else is put there, but one walks on it. */
   keep: (F: Frame, u0: number, w0: number, u1: number, w1: number) => void;
-  /** The room's ground (0 flags, 1 iron, 2 cinders) and how much ash is blown about in it. */
+  /** The room's ground (0 flags, 1 iron, 2 broad slabs) and how much ash is blown about in it. */
   floor: (kind: number, ash: number) => void;
 };
 /** The free stretches of a far wall, `deep` tiles out from it and at least `long`, its wall `high` or more; the longest first. */
@@ -45,6 +45,27 @@ function corners(q: Where, r: number): [number, number][] {
 function heap(q: Where, at: [number, number], r: number, high: number, heat: number, more: Parameters<typeof X.hill>[8] = {}): void {
   X.hill(q.F, at[0], at[1], r * 0.94, r * 0.9, high, heat, q.seed + Math.round(at[0] * 7 + at[1] * 3), more);
   q.take(q.F, at[0] - r * 0.8, at[1] - r * 0.8, at[0] + r * 0.8, at[1] + r * 0.8);
+}
+/** HOT COALS THROUGHOUT: `n` more heaps that burn, `r` round where there is room for that and smaller where there is not, a few coals rolled off each into the room;
+ *  their light goes as wide as they are hot. */
+function hot(q: Where, n: number, r: number, high: number, heat: number, more: Parameters<typeof X.hill>[8] = {}): void {
+  for (let i = 0; i < n; i++) for (const k of [1, 0.8, 0.62, 0.46]) {
+    const R = mx(0.75, r * (1 - 0.16 * i) * k), C = corners(q, R), s = Math.round(R * 100) + i * 7;
+    if (!C.length) continue;
+    const [u, w] = C[Math.floor(h2(q.seed, i, 21) * mn(3, C.length))], t = mn(1, R / r + 0.15), a = u < q.W / 2 ? 1 : -1, b = w < q.H / 2 ? 1 : -1;
+    heap(q, [u, w], R, high * t * (1 - 0.12 * i), heat * (1 - 0.08 * i), { ash: 0.12, rim: 0.7 + heat * 0.75 * t, ...more });
+    if (R > 1.1) X.crumbs(q.F, u + a * R * 0.95, w + b * R * 0.95, R * 0.7, q.seed + s, 0.1, heat * 0.8);
+    break;
+  }
+}
+/** A trough of coals `len` long by any wall that has room for it (shorter where it has not). */
+function bed(q: Where, len: number, heat: number, more: Parameters<typeof X.trough>[6] = {}, o: Parameters<typeof place>[3] = {}): boolean {
+  for (let l = len; l >= 4; l -= 2) { const p = place(q, l, 1.6, o); if (p) { X.trough(p.F, 0.35, l - 0.35, 0.8, q.seed + 80 + l, heat, { r: 1.8, half: 0.62, ...more }); return true; } }
+  return false;
+}
+/** An iron tub full of it by a wall. */
+function loaded(q: Where, n: number, heat: number): void {
+  for (let i = 0; i < n; i++) { const p = spot(q, 3, 2, 11 + i) ?? spot(q, 2, 2, 11 + i); if (!p) return; X.tub(q.F, p[0] + 1.2, p[1] + 1, q.seed + 90 + i, heat, { load: 0.35 + 0.2 * h2(q.seed, i, 5) }); q.take(q.F, p[0], p[1], p[0] + 2.4, p[1] + 2); }
 }
 /** A SMALL MOUTH in a wall: an oven's door, its coals, its fan. `k` its light, 1 to 4. */
 export function oven(F: Frame, c: number, k: number, far: number, seed: number, half = 0.98, heat = 1, leaves = 2.15): void {
@@ -71,9 +92,11 @@ export function tubYard(q: Where): void {
   }
   const C = corners(q, 1.9);
   if (C.length) heap(q, C[C.length > 2 ? 2 : 0], 1.8, 1.2, 0.8);
-  if (C.length > 3) heap(q, C[3], 1.5, 0.8, 0.3, { ash: 0.7 });
+  if (C.length > 3) heap(q, C[3], 1.5, 0.9, 0.7, { ash: 0.4 });
   // (two more stand loaded by the near walls, ready to go)
   for (const [u, w] of corners(q, 1.3).slice(0, 2)) if (q.free(q.F, u - 1.3, w - 1.3, u + 1.3, w + 1.3)) { X.tub(q.F, u, w, q.seed + Math.round(u), 0.85, { along: u < 4 || u > q.W - 4 ? 'w' : 'u' }); q.take(q.F, u - 0.9, w - 0.9, u + 0.9, w + 0.9); }
+  // (where a terrace has the walls: what tubs there is room for, off the rails)
+  if (!tipped || C.length < 2) { loaded(q, 3, 0.95); hot(q, 2, 1.7, 1.2, 0.85); }
 }
 /** THE ROW OF MOUTHS: three or four oven doors side by side in one wall, a flue up from each, their fans side by side on the floor. */
 export function rowOfMouths(q: Where): void {
@@ -96,8 +119,8 @@ export function rowOfMouths(q: Where): void {
     if (p) X.stove(p.F, { k: i === 1 ? 4 : 3, far: p.F.lift ? 1.7 : 10 + (i % 2) * 1.5, seed: q.seed + i });
   }
   const C = corners(q, 1.8);
-  if (C.length) heap(q, C[C.length > 2 ? 2 : 0], 1.7, 1.3, 0);
-  if (C.length > 1) { const [u, w] = C[1]; if (q.free(q.F, u - 1.4, w - 1.4, u + 1.4, w + 1.4)) { X.tub(q.F, u, w, q.seed + 40, 0, { load: 0.3 }); q.take(q.F, u - 1, w - 0.8, u + 1, w + 0.8); } }
+  hot(q, 2, 1.8, 1.3, 0.95);
+  if (C.length > 1) { const [u, w] = C[1]; if (q.free(q.F, u - 1.4, w - 1.4, u + 1.4, w + 1.4)) { X.tub(q.F, u, w, q.seed + 40, 0.9, { load: 0.4 }); q.take(q.F, u - 1, w - 0.8, u + 1, w + 0.8); } }
 }
 /** The mouth of a room's wall in the best place there is for it, `at` how far along that (0 to 1); null: nowhere. */
 function ovenIn(q: Where, k: number, far: number, more: { half?: number; heat?: number; at?: number; F?: Frame; flue?: boolean } = {}): { F: Frame; c: number } | null {
@@ -146,22 +169,19 @@ function place(q: Where, len: number, deep: number, o: { high?: number; near?: b
 /** The stuff of old iron and old cloth. */
 const rough: F3 = (u, w, z) => (noise(u * 3 + 40, w * 3 + z * 2 + 40, 5) - 0.5) * 1.1;
 
-/** THE ASH YARD, where one comes in: pale ash drifted man-high against the walls, dead clinker in it, great footprints that go on into the next room; one heap with its
- *  last embers, and far off the first red mouth. */
+/** THE ASH YARD, where one comes in: pale ash from wall to wall, hills of dead clinker, great footprints that go on into the next room; two heaps with their last
+ *  embers, and far off the first red mouth. */
 export function ashYard(q: Where): void {
   q.floor(0, 1.4);
   ovenIn(q, 2, 6.5, { half: 0.9, heat: 0.62, at: 0.8 });
-  const C = corners(q, 2.3);
-  C.forEach(([u, w], i) => { if (i < 3) ashHill(q, u, w, [2.5, 2.1, 1.9][i], [1.5, 1.1, 0.9][i], i); });
-  const D = corners(q, 1.6);
-  if (D.length) heap(q, D[D.length - 1], 1.5, 0.8, 0.34, { ash: 0.8, rim: 0.7 });
-  for (let i = 0; i < 3; i++) { const p = spot(q, 2, 2, i); if (p) { X.hill(q.F, p[0] + 1, p[1] + 1, 0.8, 0.7, 0.4, 0, q.seed + i, { ash: 0.95 }); q.take(q.F, p[0], p[1], p[0] + 2, p[1] + 2); } }
+  hot(q, 2, 2, 1.2, 0.5, { ash: 0.6, rim: 0.8 });
+  corners(q, 2.1).slice(0, 3).forEach(([u, w], i) => slag(q, u, w, [2, 1.7, 1.5][i], [1.5, 1.1, 0.8][i], i));
+  for (let i = 0; i < 3; i++) { const p = spot(q, 2, 2, i); if (p) { X.hill(q.F, p[0] + 1, p[1] + 1, 0.8, 0.7, 0.4, i === 1 ? 0.4 : 0, q.seed + i, { ash: 0.95, rim: 0.5 }); q.take(q.F, p[0], p[1], p[0] + 2, p[1] + 2); } }
 }
-/** A drift of ash as high as a man's hip or more: one soft shape, a lit side and a dark one. */
-function ashHill(q: Where, cu: number, cw: number, r: number, high: number, n: number): void {
-  const e = (u: number, w: number): number => Math.hypot(u - cu, (w - cw) * 1.1) / (r * (1 + 0.2 * (noise(u * 0.7 + 30, w * 0.7 + 30, q.seed + n) - 0.5))), top = (u: number, w: number): number => { const t = e(u, w); return t > 1 ? -0.05 : high * (0.5 + 0.5 * Math.cos(t * Math.PI)) * (0.9 + 0.2 * noise(u * 0.8 + 30, w * 0.8 + 30, 7)); };
-  put(q.F, (u, w, z) => (z - top(u, w)) * 0.55, ASH, [cu - r * 1.2, cw - r * 1.2, 0, cu + r * 1.2, cw + r * 1.2, high * 1.1], { stand: true, d: cu + cw, paint: (u, w, _z, nu, nw, nz) => { S.m = ASH; S.v = 0.45 - (1 - nz) * 0.4 + (nw - nu) * 1.15 + 0 * (u + w); } });
-  q.take(q.F, cu - r * 0.72, cw - r * 0.72, cu + r * 0.72, cw + r * 0.72);
+/** A hill of what is raked out: burnt lumps under grey ash, dead. */
+function slag(q: Where, u: number, w: number, r: number, high: number, n: number): void {
+  X.hill(q.F, u, w, r, r * 0.92, high, 0, q.seed + 50 + n, { size: 1.3, ash: 0.98 });
+  q.take(q.F, u - r * 0.8, w - r * 0.8, u + r * 0.8, w + r * 0.8);
 }
 /** THE COAL STORE: black hills of cold coal up to the walls, held apart by bulkheads of old planks; one of them smoulders from within. */
 export function coalStore(q: Where): void {
@@ -172,7 +192,7 @@ export function coalStore(q: Where): void {
     const m = mx(1, Math.round((b - a) / 4.6)), step = (b - a) / m;
     for (let i = 0; i < m; i++) {
       const c = a + (i + 0.5) * step, r = mn(2.6, step * 0.52);
-      X.hill(F, c, 1.35, r, 1.95, 1.5 + 0.9 * h2(q.seed, n), n === 1 ? 0.5 : 0, q.seed + n, { size: 1.05, ash: n === 1 ? 0.5 : 0.08, rim: 1.0 }); n++;
+      X.hill(F, c, 1.35, r, 1.95, 1.5 + 0.9 * h2(q.seed, n), n % 3 === 1 ? 0.62 : 0, q.seed + n, { size: 1.05, ash: n % 3 === 1 ? 0.3 : 0.08, rim: 1.1 }); n++;
       q.take(F, c - r * 0.8, 0, c + r * 0.8, 2.6);
       // (a bulkhead: two posts, five planks, none quite level)
       if (i) { const e = a + i * step; put(F, (u, w, z) => { const k = Math.floor(z / 0.34), g = z - k * 0.34; return mn(mx(ab(u - e) - 0.05, w - 2.5 + 0.12 * h2(k, n, 3), 0.02 - w, z - 1.7, 0.02 - g), mx(ab(u - e) - 0.11, mn(ab(w - 0.4), ab(w - 2.3)) - 0.1, z - 1.95 + 0.15 * (w > 1 ? 1 : 0))); }, WOOD, [e - 0.13, 0, 0, e + 0.13, 2.6, 2], { stand: true, d: e + 1.4, v: rough }); q.take(F, e - 0.6, 0, e + 0.6, 2.5); }
@@ -180,20 +200,16 @@ export function coalStore(q: Where): void {
     q.keep(F, a, 0, b, 3.2);
   }
   const s = spot(q, 3, 3);
-  if (s) { X.hill(q.F, s[0] + 1.5, s[1] + 1.5, 1.6, 1.4, 1.2, 0, q.seed + 30, { ash: 0.1 }); q.take(q.F, s[0], s[1], s[0] + 3, s[1] + 3); }
+  if (s) { X.hill(q.F, s[0] + 1.5, s[1] + 1.5, 1.6, 1.4, 1.2, 0.66, q.seed + 30, { ash: 0.1 }); q.take(q.F, s[0], s[1], s[0] + 3, s[1] + 3); }
   for (const [i, [u, w]] of corners(q, 2.2).slice(0, 4).entries()) { X.hill(q.F, u, w, 2.1, 1.95, [1.9, 1.4, 1.6, 1.1][i], 0, q.seed + 40 + i, { size: 1.05, ash: 0.08 }); q.take(q.F, u - 1.7, w - 1.7, u + 1.7, w + 1.7); }
-  X.crumbs(q.F, q.W * 0.45, q.H * 0.5, 2.2, q.seed + 31, 0.05, 0);
+  hot(q, 1, 1.8, 1.2, 0.62);
+  X.crumbs(q.F, q.W * 0.45, q.H * 0.5, 2.2, q.seed + 31, 0.05, 0.45);
 }
 /** THE TOOL ROOM: his shovels and rakes in a rack along the wall, each as tall as he is; a trough of black water that steams; a grindstone in its frame. */
 export function toolRoom(q: Where): void {
   q.floor(0, 0.35);
-  if (!ovenIn(q, 3, 9, { heat: 0.85 })) {
-    // (no wall for a mouth here: a trough of coals gives the light)
-    const p = place(q, 7, 1.4);
-    if (p) X.trough(p.F, 0.3, 6.7, 0.7, q.seed + 70, 0.95, { r: 2.2, half: 0.62 });
-    const C = corners(q, 1.9);
-    if (C.length) heap(q, C[0], 1.8, 1.3, 0.85, { rim: 1.4 });
-  }
+  ovenIn(q, 3, 9, { heat: 0.85 });
+  bed(q, 8, 0.8);
   for (let i = 0; i < 2; i++) {
     const p = place(q, 7, 1.0);
     if (!p) break;
@@ -208,8 +224,7 @@ export function toolRoom(q: Where): void {
     put(q.F, (u, w, z) => { const a = u - cu, b = w - cw, r = Math.hypot(a, z - 0.95); return mn(mx(r - 0.78, ab(b) - 0.17), mx(r - 0.1, ab(b) - 0.55), mx(ab(ab(b) - 0.36) - 0.07, ab(ab(a) - (0.95 - z) * 0.55 - 0.08) - 0.08, z - 1.1), mx(ab(ab(b) - 0.36) - 0.09, ab(a) - 0.75, ab(z - 0.12) - 0.08), mx(ab(b - 0.6) - 0.05, ab(a - 0.16) - 0.2, ab(z - 0.95) - 0.05)) * 0.95; }, (u, w, z) => (Math.hypot(u - cu, z - 0.95) < 0.79 && ab(w - cw) < 0.18 ? ASH : ab(w - cw) > 0.5 ? IRON : WOOD), [cu - 1, cw - 0.7, 0, cu + 1, cw + 0.7, 1.75], { stand: true, d: cu + cw, v: rough });
     q.take(q.F, g[0], g[1], g[0] + 3, g[1] + 2);
   }
-  const C = corners(q, 1.5);
-  if (C.length) heap(q, C[0], 1.4, 0.8, 0.5);
+  hot(q, 2, 1.8, 1.2, 0.75);
 }
 /** The rack: a beam his tools lean on, seven tiles of it, on arms out of the wall or on posts of its own. */
 function rack(F: Frame, wall: boolean, seed: number, rake: boolean): void {
@@ -238,8 +253,7 @@ export function cages(q: Where): void {
     const n = Math.floor((u1 - u0) / 2.4);
     for (let k = 0; k < n; k++) cage(q, F, u0 + (k + 0.5) * ((u1 - u0) / n) + (k === (n - 1) / 2 ? 0.45 : 0), at, high, 0.92 + 0.3 * h2(q.seed, k + i * 5), k + i * 5, k % 3 === 1);
   }
-  const C = corners(q, 1.7);
-  if (C.length) heap(q, C[C.length > 2 ? 2 : 0], 1.6, 1.1, 0.65);
+  hot(q, 2, 1.8, 1.3, 0.85);
 }
 function cage(q: Where, F: Frame, u0: number, at: number, high: number, z0: number, i: number, wide: boolean): void {
   const K = wide ? 0.86 : 0.74, steps = [-0.1, -0.05, 0, 0.05, 0.1].map((sw) => [part(F, (u, w, za) => {
@@ -267,7 +281,8 @@ export function chutes(q: Where): void {
   ovenIn(q, 4, 11); ovenIn(q, 3, 10);
   const s = spot(q, 3, 2);
   if (s) { X.tub(q.F, s[0] + 1.5, s[1] + 1, q.seed + 20, 0.85, { load: 0.4 }); q.take(q.F, s[0], s[1], s[0] + 3, s[1] + 2); }
-  X.crumbs(q.F, q.W * 0.5, q.H * 0.45, 2.4, q.seed + 21, 0.05, 0.3);
+  hot(q, 2, 2.1, 1.6, 0.88);
+  X.crumbs(q.F, q.W * 0.5, q.H * 0.45, 2.4, q.seed + 21, 0.05, 0.6);
 }
 /** THE LONG FIRE: a bed of coals the whole length of the room, a way of iron over it in the middle. */
 export function longFire(q: Where, c: { alongX: boolean; row: number; open0: number; open1: number; bridge: number }): void {
@@ -276,6 +291,7 @@ export function longFire(q: Where, c: { alongX: boolean; row: number; open0: num
   X.trough(F, c.open0 - o, c.bridge - o, w, q.seed, 1, { r: 1.7, half: 1, high: 0.4 }); X.trough(F, c.bridge + 1 - o, c.open1 - o, w, q.seed + 50, 1, { r: 1.7, half: 1, high: 0.4 });
   put(F, (u, v, z) => { const g = u - (c.bridge - o); return mx(-g + 0.02, g - 0.98, ab(v - w) - 1.15, z - 0.06); }, IRON, [c.bridge - o, w - 1.2, 0, c.bridge - o + 1, w + 1.2, 0.07], { v: (u, v) => (ab(((v / 0.24 + 400.5) % 1) - 0.5) < 0.12 ? -0.9 : 0.5) + 0 * u });
   ovenIn(q, 4, 7, { half: 0.9 });
+  hot(q, 1, 1.4, 0.9, 0.95);
 }
 /** THE BELLOWS' ROOM: a pair of them, one either side of a mouth, that heave by turns; every coal of the room answers. */
 export function bellowsRoom(q: Where): void {
@@ -311,9 +327,10 @@ const flip = (F: Frame): Frame => ({ face: F.face, p: F.p, c: F.c, lift: F.lift,
 export function clinker(q: Where): void {
   q.floor(2, 0.3);
   ovenIn(q, 2, 6.5, { heat: 0.6 });
-  corners(q, 2).slice(0, 4).forEach(([u, w], i) => { X.hill(q.F, u, w, 1.95, 1.8, [1.5, 1.1, 0.8, 1.2][i], i === 2 ? 0.35 : 0, q.seed + i, { size: 1.45, ash: 0.98 }); q.take(q.F, u - 1.6, w - 1.6, u + 1.6, w + 1.6); });
+  corners(q, 2).slice(0, 4).forEach(([u, w], i) => { X.hill(q.F, u, w, 1.95, 1.8, [1.5, 1.1, 1.0, 1.2][i], [0, 0.6, 0, 0.45][i], q.seed + i, { size: 1.45, ash: i & 1 ? 0.55 : 0.98 }); q.take(q.F, u - 1.6, w - 1.6, u + 1.6, w + 1.6); });
   const s = spot(q, 3, 4);
-  if (s) { X.tub(q.F, s[0] + 1.5, s[1] + 1, q.seed + 9, 0.0, { tip: true }); q.take(q.F, s[0], s[1], s[0] + 3, s[1] + 4); }
+  if (s) { X.tub(q.F, s[0] + 1.5, s[1] + 1, q.seed + 9, 0.75, { tip: true }); q.take(q.F, s[0], s[1], s[0] + 3, s[1] + 4); }
+  hot(q, 1, 1.6, 1, 0.65, { size: 1.3 });
 }
 /** THE WATER TANK: a round tank of riveted iron on legs, taller than he is, a pipe out of the wall into it, the trough it fills. */
 export function waterTank(q: Where): void {
@@ -327,8 +344,8 @@ export function waterTank(q: Where): void {
   const t = spot(q, 5, 2, 1);
   if (t) { water(q, t[0] + 0.4, t[0] + 4.6, t[1] + 1); q.take(q.F, t[0], t[1], t[0] + 5, t[1] + 2); }
   ovenIn(q, 3, 8.5);
-  const C = corners(q, 1.5);
-  if (C.length) heap(q, C[0], 1.4, 0.8, 0.55);
+  bed(q, 6, 0.8);
+  hot(q, 1, 1.8, 1.2, 0.75); loaded(q, 1, 0.8);
 }
 /** THE CHIMNEY'S FOOT: brick, round, four men could not reach about it; iron hoops; a mouth beside it. */
 export function chimneyFoot(q: Where): void {
@@ -340,8 +357,7 @@ export function chimneyFoot(q: Where): void {
     q.take(q.F, s[0] + 0.3, s[1] + 0.3, s[0] + 4.7, s[1] + 4.7);
   }
   ovenIn(q, 3, 8.5);
-  const C = corners(q, 1.7);
-  if (C.length) heap(q, C[0], 1.6, 1, 0.6);
+  hot(q, 3, 2, 1.4, 0.8);
 }
 /** WHERE TUBS ARE MENDED: wheels in stacks, an anvil on its block, a furnace door off its hinges against the wall, two tubs with nothing in them. */
 export function mending(q: Where): void {
@@ -367,14 +383,16 @@ export function mending(q: Where): void {
     q.take(q.F, a[0], a[1], a[0] + 2, a[1] + 2);
   }
   for (let i = 0; i < 2; i++) { const p = spot(q, 3, 2, 5 + i); if (p) { X.tub(q.F, p[0] + 1.5, p[1] + 1, q.seed + 20 + i, 0, { load: -0.2 }); q.take(q.F, p[0], p[1], p[0] + 3, p[1] + 2); } }
+  // (the smith's own fire, long enough for an axle)
+  bed(q, 6, 0.95, { half: 0.75, high: 0.5 }); hot(q, 1, 1.7, 1.1, 0.8);
 }
 /** WHERE THE FIREMEN SLEPT: pallets of sacking in a row by a small stove, a pair of boots to each, a bench. */
 export function sleepers(q: Where): void {
   q.floor(0, 0.5);
   ovenIn(q, 3, 7.5, { half: 0.8 });
   for (let i = 0; i < 5; i++) { const s = spot(q, 2, 3, 0); if (!s) break; pallet(q, s[0] + 1, s[1] + 1.5, 0.62, 1.15, i); q.take(q.F, s[0], s[1], s[0] + 2, s[1] + 3); }
-  const C = corners(q, 1.4);
-  if (C.length) heap(q, C[0], 1.3, 0.7, 0.45, { ash: 0.6 });
+  // (they kept warm by what was left in the tubs)
+  loaded(q, 2, 0.75); hot(q, 1, 1.7, 1, 0.6, { ash: 0.35 });
 }
 function pallet(q: Where, cu: number, cw: number, ru: number, rw: number, n: number): void {
   const s = q.seed + n * 7, top = (u: number, w: number): number => 0.2 + 0.12 * noise(u * 2.4 + 40, w * 2.4 + 40, s) + (w - cw < -rw * 0.55 ? 0.14 : 0);
@@ -388,28 +406,26 @@ export function den(q: Where): void {
   if (s) { const long = q.free(q.F, s[0], s[1], s[0] + 3, s[1] + 5); pallet(q, s[0] + (long ? 1.4 : 2.4), s[1] + (long ? 2.5 : 1.5), long ? 1.25 : 2.2, long ? 2.3 : 1.25, 3); q.take(q.F, s[0], s[1], s[0] + (long ? 3 : 5), s[1] + (long ? 5 : 3)); }
   const w = best(q, 1.2, 3, 0);
   if (w) { X.shovels(w.F, w.a + 1.5, q.seed + 2, 2, false); q.take(w.F, w.a, 0, w.a + 3.2, 1); }
-  const C = corners(q, 1.3);
-  if (C.length) heap(q, C[0], 1.2, 0.7, 0.8);
+  hot(q, 1, 1.5, 0.9, 0.85);
 }
-/** A small room with a chest: a stove in its wall, a heap. */
+/** A small room with a chest: a stove in its wall, two heaps. */
 export function stove(q: Where): void {
   q.floor(q.seed % 2, 0.35);
   ovenIn(q, 3, 6.5, { half: 0.8, flue: false }) ?? ovenIn(q, 3, 6, { half: 0.6, flue: false });
-  const C = corners(q, 1.3);
-  if (C.length) heap(q, C[0], 1.2, 0.8, 0.6);
+  hot(q, 2, 1.5, 1, 0.75);
 }
 /** THE ASH PIT: ash by the cartload, and a rake in it. */
 export function ashPit(q: Where): void {
   q.floor(2, 1.2);
   ovenIn(q, 2, 7, { heat: 0.7 });
-  corners(q, 2.4).slice(0, 4).forEach(([u, w], i) => ashHill(q, u, w, [2.7, 2.2, 2, 1.8][i], [1.8, 1.3, 1, 1.4][i], i));
+  hot(q, 2, 1.9, 1.2, 0.6, { ash: 0.5 });
+  corners(q, 2.1).slice(0, 3).forEach(([u, w], i) => slag(q, u, w, [2, 1.8, 1.6][i], [1.5, 1.1, 1.3][i], i));
   const w = best(q, 1.2, 3, 2.4);
   if (w) { X.shovels(w.F, w.a + 1.2, q.seed, 1, true); q.take(w.F, w.a, 0, w.a + 3, 1); }
 }
 /** A cell of the way's: crumbs, a heap in its corner. */
 export function cell(q: Where): void {
   q.floor(2, 0.4);
-  const C = corners(q, 0.9);
-  if (C.length) heap(q, C[0], 0.9, 0.6, 0.7, { rim: 0.6 });
+  hot(q, 1, 1.1, 0.7, 0.75);
 }
 void box; void capsule; void SOOT; void BONE; void COAL; void S;
