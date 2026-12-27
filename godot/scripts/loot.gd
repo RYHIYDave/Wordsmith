@@ -2964,12 +2964,16 @@ func burn_tut_starts() -> bool:
 
 ## (THE FIRST BURN, THE PORTAL RUN: no furnace's errand to hand in) It is to be had at the armourer: he has been home from this level or a later one, and
 ## whoever plays has not had it yet, with this hero or one before him (burn_lesson.gd DONE, main.gd talk_said). A mark stands over the armourer till he is used; nothing makes him.
-const BURN_FROM := 3
+## Home from level 2 won, or a later one: 27 Dec 2026, his words: “Let's have the armorer give you quest when you get back from level 2”. ONE AT A TIME: a talk that waits at the
+## wordsmith comes first.
+const BURN_FROM := 2
 const BurnLesson := preload("res://scripts/burn_lesson.gd")
 func burn_tut_offered() -> bool:
 	if main == null or not main.PortalRun.on() or not main.PortalRun._his(main) or cleared < BURN_FROM or not burn_tut_starts():
 		return false
 	if not ring_lit or first_word_waits():
+		return false
+	if main.town != null and is_instance_valid(main.town) and main.town.talker != null and main.town.talker.due() != "":
 		return false
 	# (he was told NOT NOW: burn_lesson.gd)
 	if BurnLesson.not_now(main):

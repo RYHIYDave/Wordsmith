@@ -4,7 +4,7 @@
 ##   walk: the whole of it with `--heroes=`, once burned and once kept.
 ##   more: NOT NOW three times; SKIP at every step; the app closed at every step and opened again; a full bag; many runes and none; what he was given sold; a save from the middle of the
 ##     old lesson; PROMPTS off.
-##   all: `--heroes=` (all twelve): home from level 3, every modifier the rune can add burned in turn, and the rune kept: what he is told, and his numbers against real blows on a foe.
+##   all: `--heroes=` (all twelve): home from level 2, every modifier the rune can add burned in turn, and the rune kept: what he is told, and his numbers against real blows on a foe.
 ##   words: (`--some=1,2`) attacks with another word than his first, a level 2 rune, a word behind only, none at all.
 ##   screens: this screen (`--name=`): every step's plate whole, on nothing lit, nothing of its letters outside it.
 ## Last line: "BURNTUT <part>: N checks, M wrong".
@@ -94,15 +94,15 @@ func _forge() -> Vector2:
 	return at if at != null else Vector2(19.5, 7.5)
 
 
-## Hero `c` home from level 3 in town, these runes in his bag (his first one in his first attack), beside the armourer.
-func _home(c: String, words: Dictionary, bag := 2) -> void:
+## Hero `c` home from level 2 in town, of the level a new player's is then, these runes in his bag (his first one in his first attack), beside the armourer.
+func _home(c: String, words: Dictionary, bag := 2, level := 2) -> void:
 	if inv.visible:
 		inv.toggle()
 	M.set_class(c, true)
-	Save.restore_run(M, {"cls": c, "level": 6, "way": 4, "cleared": 3, "depth": 4, "oneLife": true, "ring": true, "asked": true})
+	Save.restore_run(M, {"cls": c, "level": level, "way": 3, "cleared": 2, "depth": 3, "oneLife": true, "ring": true, "asked": true})
 	h = M.hero
 	M.one_told = true
-	M.portal = {"level": 4, "card": "pinewood", "deck": ["ward"], "last": "yard", "talk": {"met": true, "trip": true, "wheel": true, "big": 4}}
+	M.portal = {"level": 3, "card": "pinewood", "deck": ["ward"], "last": "yard", "talk": {"met": true, "trip": true, "wheel": true, "big": 3}}
 	loot.word_tried = true
 	loot.burn_tut = ""
 	loot.offer = ""
@@ -114,8 +114,8 @@ func _home(c: String, words: Dictionary, bag := 2) -> void:
 		loot.words[w] = 0
 	for w in words:
 		loot.words[w] = words[w]
-	if h.loadout.fronts(0).is_empty() and h.loadout.behinds(0).is_empty():
-		h.loadout.put(0, "front", loot.first_word())
+	# (nothing left there of the hero before)
+	_attacks({[0, "front"]: loot.first_word()})
 	loot.bag = []
 	for i in bag:
 		loot.bag.append(loot._piece_of(3, i % 2))
@@ -724,6 +724,10 @@ func _every(c: String) -> void:
 			continue
 		_line(not told.is_empty() and int(loot.words[w]) == own and (told["it"]["imbues"] as Array).size() == 1, "%s burned: %s" % [c, told.get("new", "-")])
 		await _true(c, told)
+		# (and he can wear it, the level he is)
+		var i: int = loot.bag.find(told["it"])
+		loot.equip_from_bag(i)
+		_line(i >= 0 and is_same(loot.gear["mainhand"], told["it"]), "%s, level %d, has the %s in his hand" % [c, loot.level, told["it"]["name"]])
 
 
 func _words_() -> void:
@@ -746,7 +750,8 @@ func _words_() -> void:
 		var n_opts := 1
 		var opt := -1
 		while opt < n_opts:
-			await _home(q[0], R)
+			# (of a level that has these slots open)
+			await _home(q[0], R, 2, 6)
 			_attacks(q[1])
 			var told: Dictionary = await _through(q[0], opt)
 			if opt < 0:
