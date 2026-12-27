@@ -1799,7 +1799,7 @@ func _echo_of(i: int, kind: String, at: Vector2, way: Vector2, again: Callable) 
 ## are broken; a sealed door there opens if the move carries its word, in front or behind (unseal).
 func _break_props(i: int, at: Vector2, rad: float) -> void:
 	# (the Censor painted anew, off: the busts of his hall open their eyes: act2/censor_fight.gd)
-	CensorAnew.blow_at(at, rad)
+	CensorAnew.blow_at(at, rad, i)
 	# (THE MIST WOLF'S FIGHT THOUGHT ANEW, off: the fog of its glade cut open by every blow: act1/wolf_ground.gd)
 	if WolfGround.live != null:
 		WolfGround.live.struck(i, at, rad)
@@ -3912,8 +3912,8 @@ func _slide(step: Vector2) -> void:
 	if map.round_rock:
 		_round_rock(step, was)
 	# (THE SHAFT'S RIM: a step one of its round things refused, the pit's brink, a standing stone, a fire, is taken round it: game/rim.ts)
-	if world == was and map.rounder.is_valid():
-		var to = map.rounder.call(world, RADIUS, step)
+	if (world == was or map.rounder_held) and map.rounder.is_valid():
+		var to = map.rounder.call(was, RADIUS, step)
 		if to != null and map.fits(to.x, to.y, RADIUS):
 			world = to
 
@@ -4656,7 +4656,7 @@ func _draw() -> void:
 	if max_barrier > 0.0 and barrier > max_life:
 		_barrier_glow(barrier / maxf(1.0, max_life))
 	# (put away in every boss's entrance: boss_cine.gd HERO_BAR_OFF)
-	if bar_off or preload("res://scripts/bare_film.gd").ON:
+	if bar_off or has_meta("no_bar") or preload("res://scripts/bare_film.gd").ON:
 		return
 	var fighting: bool = monsters != null and monsters.nearest(world, 9.0) != null
 	if not fighting and life >= max_life - 0.01 and (max_barrier <= 0.0 or barrier >= max_barrier - 0.01):

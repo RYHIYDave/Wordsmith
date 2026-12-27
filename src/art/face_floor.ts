@@ -117,7 +117,8 @@ function holes(h: Hazard): void {
 // --- laid ---
 type Pane = [number, number, number, number, number, number, number];
 const SUN = { w: 9, h: 13.5, seed: 21, cover: 0.7, fine: 24 };
-export function layFaces(L0: Layout): Laid {
+/** `bare`: his hall without a bust on its floor (they are things of their own there: censor_busts.ts, godot/scripts/act2/censor_busts.gd). */
+export function layFaces(L0: Layout, bare = false): Laid {
   A.roof(8.6, undefined, 8);
   A.colours(K.STUFFS, K.STUFFS[GILT].tones, (c) => c, { second: K.STUFFS[GILT].tones });
   const rows = benches(L0), t = L0.tiles.slice();
@@ -129,6 +130,12 @@ export function layFaces(L0: Layout): Laid {
   const roomAt = (x: number, y: number): Room | undefined => rooms.find((r) => x >= r.x - 1 && x <= r.x + r.w && y >= r.y - 1 && y <= r.y + r.h), inBoss = (x: number, y: number): boolean => roomAt(x, y) === boss;
   // his hall's far walls give way to the judges
   for (let j = boss.y - 8; j < boss.y + boss.h; j++) for (let i = boss.x - 8; i < boss.x + boss.w; i++) if (i >= 0 && j >= 0 && (i < boss.x || j < boss.y) && !A.isFloor(i, j)) A.setWall(i, j, A.wallHeight(i, j) ? 0.3 : 0);
+  // and his hall's near side is ONE COURSE OF STONE from end to end, nothing behind it but the deep: no wall takes a part of the picture his fight is in (docs/audit/2026-12-23/scale/CUT_WALLS.md)
+  for (let j = boss.y; j <= boss.y + boss.h + 1; j++) for (let i = boss.x; i <= boss.x + boss.w + 1; i++) {
+    const out = mx(i - (boss.x + boss.w), j - (boss.y + boss.h));
+    if (out < 0 || A.isFloor(i, j) || (j > boss.y + boss.h && i < boss.x + 5)) continue;
+    if (A.wallHeight(i, j)) A.setWall(i, j, out === 0 ? 0.44 : 0, false);
+  }
   const day = (p: number, y: number, z: number, w: number, h: number, s: number, cover = 1, seen = 0): void => { panes.push([p, y, z, w, h, s, seen]); K.dayFrom(p, y, z, w, h, s, cover); };
   /** The day laid so that its middle falls on (x, y). */
   const dayOn = (x: number, y: number, w: number, h: number, s: number, cover = 0.72, z = 5.6): void => day(x - A.AX * (z + h / 2), y - A.AY * (z + h / 2), z, w, h, s, cover);
@@ -180,14 +187,17 @@ export function layFaces(L0: Layout): Laid {
   }
   (((L as any).hazards ?? []) as Hazard[]).forEach((h, i) => { holes(h); movers.push({ kind: 'trap', i, x: h.x + 0.5, y: h.y + 0.5, steps: [null, ...Array.from({ length: 6 }, (_, k) => nibs(h, k + 1))] }); });
   const why: Record<string, number> = {};
+  for (const [x, y, big] of K.BOWLS) K.bowl(x, y, big);
   for (let j = 0; j < L.h; j++) for (let i = 0; i < L.w; i++) {
     const c = j * L.w + i;
     if (L0.tiles[c] !== 1 || L.walk[c] || taken.has(c)) continue;
     const r = roomAt(i + 0.5, j + 0.5), h = h2(i, j, 88), X = i + 0.5, Y = j + 0.5;
-    const what = r === boss ? (i >= boss.x + 10 && i <= boss.x + 16 && j === 31 ? 'bowl' : 'post') : r?.id === LAST ? 'post' : h < 0.6 ? 'post' : h < 0.76 ? 'fallen' : h < 0.9 ? 'wrapped' : 'trestle';
+    // (THE THREE BOWLS stand where his desk stood no more, in the middle of his fight, but on the window's side, between two groups of faces, out of everybody's way: K.BOWLS;
+    // the ground they stood on is free: godot/scripts/faces_anew.gd tells the map)
+    if (r === boss && (bare || (i >= boss.x + 10 && i <= boss.x + 16 && j === 31))) continue;
+    const what = r === boss ? 'post' : r?.id === LAST ? 'post' : h < 0.6 ? 'post' : h < 0.76 ? 'fallen' : h < 0.9 ? 'wrapped' : 'trestle';
     why[what] = (why[what] ?? 0) + 1;
-    if (what === 'bowl') K.bowl(X, Y, i === 33 ? 0.92 : 0.66);
-    else if (what === 'fallen') { K.fallen(X, Y, i * 3 + j * 7); K.ink(X + 0.5, Y + 0.5, 0.45); }
+    if (what === 'fallen') { K.fallen(X, Y, i * 3 + j * 7); K.ink(X + 0.5, Y + 0.5, 0.45); }
     else if (what === 'wrapped') K.wrapped(X, Y, i + j);
     else if (what === 'trestle') { K.trestle(X, Y); K.ink(X + 0.4, Y + 0.6, 0.4); }
     else for (const f of K.posts(X, Y, i * 3 + j * 7, r?.id ?? -1)) faces.push({ f });
