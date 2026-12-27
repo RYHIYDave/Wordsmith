@@ -43,8 +43,8 @@ export const STAND: PoseD = {
   legs: [[[1.8, 4.4, 51], [3.4, 5.4, 32], [-3.4, 7, 14.6], [-3.4, 7.2, 5.4]], [[1, -3.4, 52], [13, -4.6, 39], [7.4, -4.8, 20.6], [10.4, -5, 12]]],
   far: { way: [0.94, -0.1, 0.26], back: [0.3, 0.06, -0.95], curl: [0.16, 0.3, 0.42, 0.55], lift: [-4, 0, 2, 4], fan: 26 },
   // (THE FORWARD RULE: the point looks where she looks. The haft rests against her near shoulder and goes down behind her; from its foot the blade comes forward along the ground, round her)
-  haft: [[-3, 14.4, 95], [-13.4, 22.6, 51], [-24, 30.8, 10]], hold: 0.47,
-  blade: [[-24.6, 31.4, 8], [-21.4, 42.4, 3.6], [-2, 50, 2.6], [23, 48, 3], [46, 38, 5.6], [65, 25, 11]], flat: norm([0.32, 0.32, 1]), inner: [18, 18, 8],
+  haft: [[-3, 14.4, 95], [-13.4, 16.8, 51], [-24, 19.6, 10]], hold: 0.47,
+  blade: [[-24.6, 20.2, 8], [-22.4, 31.4, 3.6], [-4, 38.6, 2.6], [21, 38, 3], [45, 32, 5.4], [66, 25, 10.4]], flat: norm([0.32, 0.32, 1]), inner: [18, 8, 8],
   mantle: {
     top: [[1.6, -8.6, 80.4], [-4, -6, 81.8], [-6.4, 0, 82], [-5.6, 6, 81.2], [-2.6, 9.8, 79.8]],
     hem: [pic(-20, 20, -14), pic(-9, 9, -15), pic(6, 5, -16), pic(24, 1, -14), pic(45, 7, -13), pic(64, 13, -12), pic(82, 30, -12), pic(94, 50, -13)],
@@ -72,7 +72,7 @@ export const SWING: PoseD = {
     leave: [[-14, -10, -24], [-18, -2, -28], [-20, 6, -20], [-24, 14, 4], [-24, 18, 38]],
     come: [[-2, -8, -22], [-8, 0, -24], [-16, 8, -20], [-24, 18, -12], [-26, 24, 6], [-22, 24, 26], [-14, 18, 34], [-2, 10, 36]], folds: 6.4, deep: 4.0, seed: 0.35, wave: 7,
   },
-  torn: { about: [4, 4, 80], axis: SQUARE, tongues: [[0.12, 0.12, 146, 0], [0.275, 0.055, 104, 1], [0.43, 0.12, 112, 0], [0.64, 0.05, 60, 0]] },
+  torn: { about: [4, 4, 80], axis: SQUARE, tongues: [[0.12, 0.12, 146, 0], [0.28, 0.065, 58, 1], [0.44, 0.12, 100, 0]] },
 };
 
 type Mats = Record<string, number>;
@@ -168,7 +168,7 @@ function arms(c: Clay, M: Mats, p: PoseD): void {
     // (the forearm: a flared tube of plate, a fin of it back past the elbow)
     lay(c, `vambrace${n}`, M.plate, both(0.3, fatter(arm, 0.75), slab(A.mid, fa, 2.4, 13.4)), l0, h0, 0.4);
     const el = norm(sub(A.mid, lerp3(sh, A.end, 0.5)));
-    lay(c, `couter${n}`, M.plate, grow(0.8, egg(A.mid, [2.6, 2.6, 2.6]), limb(at3(A.mid, el, 1.6), at3(at3(A.mid, el, 5.2), U, 1.2), 1.4, 0.15)), ...boxOf([A.mid], 7), 0.4);
+    lay(c, `couter${n}`, M.plate, grow(0.8, egg(A.mid, [2.6, 2.6, 2.6]), limb(at3(A.mid, el, 1.2), at3(at3(A.mid, el, 4.4), U, 0.4), 1.3, 0.15)), ...boxOf([A.mid], 7), 0.4);
     lay(c, `cuff${n}`, M.trim, both(0.2, fatter(arm, 1.15), slab(A.mid, fa, 12.6, 13.6)), l0, h0, 0.36);
     // (the shoulder: three long blades of plate that sweep out and back from her collar, each under the last, their points free)
     const [cf, cl, cu] = p.chestW, out = mul(cl, s), base = at3(at3(sh, out, -3.6), cu, 2.6, cf, 0.4);

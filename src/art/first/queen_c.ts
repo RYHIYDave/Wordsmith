@@ -62,7 +62,7 @@ export const STAND: PoseC = {
   legs: [[[2.4, 4.3, 50], [7.4, 4.6, 32], [6.6, 5, 15.4]], [[2, -3.2, 51], [2.4, -2, 33.4], [-6, -1, 21]]], feet: [[0.86, -0.04, -0.46], [0.1, 0, -1]],
   // (THE FORWARD RULE: the point looks where she looks. The spine rises behind her from her hip like a scorpion's tail, the moon comes over from behind, its point ahead)
   spine: [[13, 12.4, 49.4], [-3, 15.9, 53], [-20, 19.3, 58], [-36, 22.2, 64.4], [-49, 23.8, 72.4]], hold: 0.16,
-  blade: [[-47, 23.6, 71], [-65, 26.3, 80], [-78, 26, 96], [-78, 21.5, 115], [-63, 14, 129], [-35, 5.6, 133.5]], flat: norm([0.25, 0.92, 0.22]), inner: [-36, 18, 101],
+  blade: [[-47, 23.6, 71], [-65, 26.3, 80], [-78, 26, 96], [-79, 22.5, 114], [-68, 18.4, 129.4], [-50, 14.4, 136], [-30, 11.6, 132]], flat: norm([0.25, 0.85, 0.42]), inner: [-36, 18, 101],
   robe: {
     top: [[1.4, -10.2, 75.4], [-4.6, -6, 78.2], [-6.8, 0, 79], [-6.6, 5.4, 77.4], [-3.6, 10.6, 73.6]],
     hem: [[0, pic(-25, 10, 1), 1, 4], [0.17, pic(4, 14, -15), 1, 5], [0.36, pic(45, 29, -15), 1, 0], [0.46, pic(80, 41, -12), 0, 0], [0.55, pic(115, 58, -7), 2, 2], [0.61, pic(91, 39, -1), 2, 0], [0.66, pic(104, 33, 3), 2, 3], [0.73, pic(70, 15, 10), 1, 6], [0.87, pic(44, 10, 13), 1, 6.5], [1, pic(20, 9, 14), 1, 0]],
@@ -96,7 +96,7 @@ export const SWING: PoseC = {
   shL: [2.2, 9, 68], shR: [8, -8.4, 71], handL: HL, handR: at3(HL, WAY, 13), poleL: [-0.3, 0.8, -0.5], poleR: [0.1, -0.7, 0.4],
   legs: [[[-13.4, 4.2, 50.4], [-27.6, 7.4, 39.4], [-42.6, 11.4, 33.4]], [[-13.4, -3, 51], [-28, 0.4, 43], [-44, 5.4, 39.4]]],
   spine: [at3(HL, WAY, -8), at3(HL, WAY, 8), at3(HL, WAY, 24), HEAD], hold: 0.163, gripR: 0.43,
-  torn: { round: [2, 2, 0], tongues: [[0.12, 0.13, 66, 1], [0.38, 0.13, 104, 0], [0.64, 0.11, 80, 0], [0.84, 0.06, 50, 1]], down: -9 },
+  torn: { round: [2, 2, 0], tongues: [[0.12, 0.13, 66, 1], [0.38, 0.13, 104, 0], [0.68, 0.1, 74, 0]], down: -9 },
   blade: [[2, 1.5, 0.5], [6, -13, -4], [5, -30, -5], [-3, -47, -2], [-17, -60, 6], [-34, -67, 18]].map((o) => add(HEAD, o as unknown as V3)), flat: norm([0.5, 0.26, 0.8]), inner: add(HEAD, [-30, -28, 8]),
   robe: {
     top: [[5.4, -9.6, 72], [0.4, -5.4, 74.6], [-1.6, 0, 75.2], [-2.6, 5.2, 73.8], [-0.8, 10, 69.8]],
@@ -252,7 +252,7 @@ function head(c: Clay, M: Mats, p: PoseC): void {
     put([1, s * 4.1, 4.8], [-0.52, s * 0.66, 1], [0.1, s * 0.8, 0.2], 29, 0.96, [[0.32, [0.3, s * 1, 0.4], 9.5], [0.54, [-0.9, -s * 0.2, 0.7], 9], [0.76, [0.2, s * 1, 0.2], 6]]);
     put([-2, s * 4.2, 4.4], [-1.0, s * 0.6, 0.72], [-0.3, s * 0.7, 0.5], 27, 0.9, [[0.4, [0, s * 1, 0.5], 8], [0.64, [-0.5, -s * 0.4, 1], 8]]);
   }
-  put([-4, 0, 6], [-0.75, 0, 1], [-0.5, 0, 0.4], 25, 0.84, [[0.46, [0, 1, 0.4], 7.5], [0.64, [0, -1, 0.5], 6]]);
+  put([-4, 0, 6], [-0.75, 0, 1], [-0.5, 0, 0.4], 19, 0.84, [[0.46, [0, 1, 0.4], 6.5], [0.64, [0, -1, 0.5], 5]]);
   const band = Array.from({ length: 13 }, (_, i) => { const a = (i / 12 - 0.5) * Math.PI * 1.16; return H(Math.cos(a) * 4.7 - 0.8, Math.sin(a) * 4.5, 5.0 - Math.max(0, Math.cos(a)) * 0.6); });
   lay(c, 'crown', M.bone, grow(0.45, bent(band, [0.62, 0.62]), ...fs), add(p.head, [-34, -24, -2]), add(p.head, [12, 24, 36]), 0.42);
   // her hair: a cap of it, and long locks in the water, each a flat tress
@@ -292,8 +292,8 @@ function robe(c: Clay, M: Mats, p: PoseC): void {
     }));
   }
   c.skin('robe', M.inside, rows, { back: M.ash });
-  if (!o.wave) for (const l of valley.values()) runs(l).forEach((r) => c.line('robe', r, { add: -1 }, 3));
-  if (!o.wave) for (const l of ridge.values()) runs(l).forEach((r) => c.line('robe', r, { add: 1 }, 3));
+  if (!o.wave) for (const l of valley.values()) runs(l).forEach((r) => c.line('robe', r, { add: -1, to: 3 }, 3));
+  if (!o.wave) for (const l of ridge.values()) runs(l).forEach((r) => c.line('robe', r, { add: 1, to: 5 }, 3));
   // (the swags: a dark line and a light one from hand to hand; the hem's own edge)
   for (let s = 0; s < o.hem.length - 1; s++) {
     if (o.hem[s][2] !== 1 || o.hem[s + 1][2] !== 1) continue;

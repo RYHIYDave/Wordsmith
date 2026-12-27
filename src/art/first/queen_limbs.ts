@@ -61,12 +61,12 @@ export function arm(sh: V3, el: V3, wr: V3, r: readonly [number, number, number,
  * A TONGUE OF TORN AIR behind a blade. `at(m, a)`: the place `m` along the blade (0 its heel, 1 its point) had `a` degrees ago. It is broad at the steel and runs out in splinters: teeth along both its edges,
  * all pointing back the way it came, no two alike. `seed`: its own.
  */
-export function tear(c: Clay, name: string, m: number, at: (m: number, a: number) => V3, o: { on: number; half: number; far: number; drift?: number; seed?: number }): void {
+export function tear(c: Clay, name: string, m: number, at: (m: number, a: number) => V3, o: { on: number; half: number; far: number; drift?: number; seed?: number; /** How many splinters have come loose of it. */ loose?: number }): void {
   const n = 72, sd = o.seed ?? 0, saw = (x: number): number => { const f = x - Math.floor(x); return Math.pow(f, 1.6); }, own = (k: number): number => { const x = Math.sin((k + sd * 7.3) * 91.7) * 4375.5; return x - Math.floor(x); };
   const edge = (t: number, s: number): number => { const q = t * (5.5 + s * 1.7) + own(s + 3) * 2, k = Math.floor(q); return (0.55 + 0.45 * own(k + s * 11)) * saw(q); };
   const rows = Array.from({ length: n + 1 }, (_, i) => { const t = i / n, w = o.half * Math.pow(1 - t, 0.62), a = 2 + o.far * t, mid = o.on + (o.drift ?? 0) * t, lo = w * (1 - 0.62 * edge(t, 0)), hi = w * (1 - 0.62 * edge(t, 1)); return [at(mid - lo, a), at(mid - lo * 0.3, a), at(mid + hi * 0.3, a), at(mid + hi, a)]; });
   c.skin(name, m, rows);
   // (splinters that have come loose of it)
-  for (let k = 0; k < 3; k++) { const t0 = 0.34 + 0.2 * k + 0.1 * own(k + 40), l = 0.07 + 0.05 * own(k + 50), y = o.on + (own(k + 60) > 0.5 ? 1 : -1) * o.half * (1.25 + 0.8 * own(k + 70)); c.flat(name, m, [at(y, 2 + o.far * t0), at(y + o.half * 0.2, 2 + o.far * (t0 + l * 0.35)), at(y + 0.01, 2 + o.far * (t0 + l)), at(y - o.half * 0.16, 2 + o.far * (t0 + l * 0.4))]); }
+  for (let k = 0; k < (o.loose ?? 0); k++) { const t0 = 0.34 + 0.2 * k + 0.1 * own(k + 40), l = 0.07 + 0.05 * own(k + 50), y = o.on + (own(k + 60) > 0.5 ? 1 : -1) * o.half * (1.25 + 0.8 * own(k + 70)); c.flat(name, m, [at(y, 2 + o.far * t0), at(y + o.half * 0.2, 2 + o.far * (t0 + l * 0.35)), at(y + 0.01, 2 + o.far * (t0 + l)), at(y - o.half * 0.16, 2 + o.far * (t0 + l * 0.4))]); }
 }
 void egg; void limb; void mixn; void len;

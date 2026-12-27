@@ -128,7 +128,9 @@ export interface Stuff {
   paint?: (d: Dot) => number | readonly [number] | readonly [number, number] | null;
 }
 export interface Lay { back?: number; tag?: number; ghost?: boolean; /** Planes with hard edges rather than a skin the light turns over. */ hard?: boolean; closed?: boolean }
-interface Line { part: number; pts: readonly V3[]; how: { tone?: number; add?: number; /** of another stuff */ ink?: number }; loose: number }
+interface Line { part: number; pts: readonly V3[]; how: LineHow; loose: number }
+/** What a line does to the dots it runs over: one tone (`tone`), or so many tones up or down (`add`) but at least as far as `to`, so that it does not break up where two tones meet; `ink`: of another stuff. */
+export interface LineHow { tone?: number; add?: number; to?: number; ink?: number }
 
 export class Clay {
   readonly P: number[] = [];
@@ -206,7 +208,7 @@ export class Clay {
     return rows;
   }
   /** Dots along a line laid on the part `name`: seen where that part is seen, within `loose` of it toward the eye or away. */
-  line(name: string, pts: readonly V3[], how: { tone?: number; add?: number; ink?: number }, loose = 1.2): void { this.lines.push({ part: this.part(name), pts, how, loose }); }
+  line(name: string, pts: readonly V3[], how: LineHow, loose = 1.2): void { this.lines.push({ part: this.part(name), pts, how, loose }); }
 }
 
 // ---- THE SCULPTOR: forms that grow into each other --------------------------------------------------------------------------------------------
@@ -644,7 +646,8 @@ export function paint(clay: Clay, v: View, stamps: readonly Stamp[] = [], light:
         laid.add(k);
         if (l.how.ink !== undefined) ink[k] = l.how.ink;
         const top = clay.stuffs[ink[k]].ramp.length - 1;
-        tone[k] = clamp(l.how.tone ?? tone[k] + (l.how.add ?? 0), 0, top);
+        const was = tone[k], add0 = l.how.add ?? 0, to = l.how.to;
+        tone[k] = clamp(l.how.tone ?? (to === undefined ? was + add0 : add0 < 0 ? Math.min(was + add0, to) : was + add0 >= to ? was + add0 : was >= to - 2 ? to : was), 0, top);
       }
     }
   }
