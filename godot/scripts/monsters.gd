@@ -759,11 +759,11 @@ func _dots(dt: float) -> void:
 				m.burn_owed = 0.0
 				m.hush = crowd
 				m.hushed = 0.0
-				m.damage(owed, "fire", false, false, [], false, true)
+				m.damage(owed, m.burn_el, false, false, [], false, true)
 				m.hush = false
 				_burn_sum += m.hushed
 		elif m.burn_t > 0.0:
-			m.damage(maxf(1.0, roundf(m.burn_dps * 0.5)), "fire", false, false, [], false, true)
+			m.damage(maxf(1.0, roundf(m.burn_dps * 0.5)), m.burn_el, false, false, [], false, true)
 		if not m.dead and m.poison_t > 0.0 and m.poison_dps > 0.0:
 			var tick := maxf(1.0, roundf(m.poison_dps * 0.5))
 			m.damage(tick, "poison" if Words.POISON_KIND else "phys", false, false, [], true)
@@ -785,7 +785,7 @@ func _dots(dt: float) -> void:
 				m.damage(maxf(1.0, roundf(bite)), "phys", false, false, [], false, true, m.last_skill)
 		# (THE WARLOCK: his hellfire, and the curse's smoulder)
 		if not m.dead and m.hell_t > 0.0 and m.hell_dps > 0.0:
-			m.damage(maxf(1.0, roundf(m.hell_dps * 0.5)), "fire", false, false, [], false, true, m.last_skill)
+			m.damage(maxf(1.0, roundf(m.hell_dps * 0.5)), m.hell_el, false, false, [], false, true, m.last_skill)
 		if not m.dead and m.curse_t > 0.0 and m.curse_dps > 0.0:
 			m.damage(maxf(1.0, roundf(m.curse_dps * 0.5)), "phys", false, false, [], false, true, m.last_skill)
 	if _burn_sum > 0.0 and whole and (_dot_odd or not crowd):

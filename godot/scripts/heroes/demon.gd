@@ -290,6 +290,11 @@ func plain_burn() -> float:
 	return maxf(h.avg_hit(0, share, "fire"), h.avg_hit(0, share))
 
 
+## What kind of damage his Burn does: his claws', as their words make it; with none, plain.
+func _burn_kind() -> String:
+	return str(h.loadout.r(0)["element"])
+
+
 ## His Burn now, a second: 40% of attack damage (his tap's average hit, less the tap's own share), of fire; what the ring adds white-hot
 ## and what so few burning adds, added together.
 func burn_dps(fan := 0.0) -> float:
@@ -353,10 +358,11 @@ func _light(m, extra := 0.0, secs := -1.0, fan := 0.0) -> void:
 	var dps: float = burn_dps(fan) + extra
 	if lit and not had.is_empty() and m.burn_base() <= float(had["dps"]) * 1.001:
 		m.burn_dps = dps * m.burn_k
+		m.burn_el = _burn_kind()
 		m.burn_t = maxf(m.burn_t, dur)
 	else:
 		var left: float = m.burn_t
-		m.set_alight(dps, maxf(dur, left))
+		m.set_alight(dps, maxf(dur, left), _burn_kind())
 	m.burn_ground = false
 	if m.last_skill < 0:
 		m.last_skill = 0
@@ -520,7 +526,7 @@ func _rip(at: Vector2, rad: float, frac: float, n: int, echo: bool, second := fa
 		hits += 1
 		var relit: float = _flame_of(1, h.avg_hit(1, frac))
 		if not m.dead and owed * float(D["pay"]) >= 1.0:
-			m.damage(h.side(m, roundf(owed * float(D["pay"])), 1), "fire", false, true, [], false, true, 1)
+			m.damage(h.side(m, roundf(owed * float(D["pay"])), 1), str(h.loadout.r(1)["element"]), false, true, [], false, true, 1)
 		if m.dead:
 			fallen.append(m.world)
 			continue
@@ -973,7 +979,7 @@ func _raked(m, dmg: float, was: bool) -> void:
 		if m.boss:
 			m.damage(maxf(1.0, roundf(dmg * float(D["boss"]))), str(h.loadout.r(0)["element"]), false, true, [], false, false, 0)
 		else:
-			m.damage(m.life + 1.0, "fire", false, true, [], false, false, 0)
+			m.damage(m.life + 1.0, _burn_kind(), false, true, [], false, false, 0)
 			h.heal_flat(h.max_life * float(D["heal"]))
 			return
 	if m.dead or m.boss:

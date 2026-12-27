@@ -1024,7 +1024,7 @@
    "radius": 0.3,
    "speed": 14,
    "sockets": true,
-   "desc": "Hurl a bolt of hellfire at one enemy for 80% damage. The enemy also takes 50% of the bolt's damage as fire damage per second for 4 seconds.",
+   "desc": "Hurl a bolt of hellfire at one enemy for 80% damage. The enemy also takes 50% of the bolt's damage per second for 4 seconds.",
    "verb": "HURL HELLFIRE",
    "windup": 0.24,
    "follow": 0.4
