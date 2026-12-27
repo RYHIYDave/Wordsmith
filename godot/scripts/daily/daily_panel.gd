@@ -15,6 +15,9 @@ const BakedHero := preload("res://scripts/baked_hero.gd")
 const Iso := preload("res://scripts/iso.gd")
 const PF := preload("res://scripts/pixel_font.gd")
 const Ink := preload("res://scripts/ink.gd")
+## (THE MENUS PAINTED ANEW, slate.gd ON: its letters, slabs and boxes are theirs, in their sizes)
+const S := preload("res://scripts/slate.gd")
+const Pages := preload("res://scripts/pages_anew.gd")
 const CYAN := Color("#7af8f0")
 ## (nothing tapped by accident as the end comes up)
 const GUARD := 0.8
@@ -116,6 +119,7 @@ func _input(ev: InputEvent) -> void:
 
 
 func press_at(p: Vector2) -> void:
+	p = Pages.near(p, _hits.map(func(h): return h[0]))
 	for h in _hits:
 		if h[0].has_point(p):
 			do(h[1], h[2] if h.size() > 2 else null)
@@ -226,7 +230,37 @@ func may_move() -> bool:
 # --- drawn ---
 
 func _t(s: String, x: float, y: float, c: Color, opts := {}) -> float:
-	return PF.draw(self, s, x, y, c, opts)
+	if not S.ON:
+		return PF.draw(self, s, x, y, c, opts)
+	draw_set_transform(Vector2.ZERO)
+	# (its places are laid for letters of 14 dots, on an iPhone SE too: they have been so large here from the first)
+	var n: int = S.LOW if int(opts.get("scale", 1)) == 1 else (S.HEAD if int(opts["scale"]) == 2 else S.BIG)
+	var wide := S.text(self, Vector2(x, y) * 2.0, s, c, n, {"center": "c", "right": "r"}.get(str(opts.get("align", "")), "l"), opts.has("shadow"))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
+	return wide / 2.0
+
+
+## (a line of `s` as wide as `wd` game pixels at most)
+func _wrap(s: String, wd: float, font := "normal") -> Array:
+	return S.wrap(s, wd * 2.0, S.LOW) if S.ON else PF.wrap(s, wd, font)
+
+
+## A box of its own fill and edge; `what` "slot", "panel" or "" of the new kit.
+func _box(x: float, y: float, wd: float, h: float, fill: Color, edge: Color, what := "") -> void:
+	if not S.ON:
+		hud._box(x, y, wd, h, fill, edge)
+		return
+	draw_set_transform(Vector2.ZERO)
+	var r := Rect2(x * 2.0, y * 2.0, wd * 2.0, h * 2.0)
+	if what == "slot":
+		S.slot(self, r, S.RIM if edge == hud.T["edge"] or edge == hud.T["edgeHi"] else edge, S.INK if fill != hud.T["hot"] else S.SUNK)
+	elif what == "panel":
+		S.panel(self, r, false)
+	else:
+		S.cut(self, r, S.EDGE, 6.0)
+		S.cut(self, r.grow(-2.0), Color("#1b1950") if fill != hud.T["ink"] else S.INK, 5.0)
+		S.tell("panel", self, r)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 
 
 func _hot(r: Rect2) -> bool:
@@ -235,7 +269,14 @@ func _hot(r: Rect2) -> bool:
 
 func _btn(r: Rect2, label: String, what: String, primary := false) -> void:
 	var dead: bool = at_end and t < GUARD
-	if dead:
+	if S.ON:
+		# (drawn smaller than the place that hears the finger, in its middle)
+		draw_set_transform(Vector2.ZERO)
+		var d := Rect2(r.position * 2.0, r.size * 2.0)
+		var z := Vector2(minf(d.size.x, maxf(S.width(label) + 36.0, S.u(200.0))), S.TALL)
+		S.button(self, Rect2((d.get_center() - z / 2.0).round(), z), label, false, "dead" if dead else ("pink" if primary else "slate"), not dead and _hot(r))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
+	elif dead:
 		hud._box(r.position.x, r.position.y, r.size.x, r.size.y, hud.T["bg2"], hud.T["edge"])
 		_t(label, r.get_center().x, r.position.y + floorf((r.size.y - 8.0) / 2.0) + 1.0, hud.T["dim"], {"align": "center"})
 	elif primary:
@@ -251,6 +292,7 @@ func _draw() -> void:
 	_hits = []
 	if hud == null or hud.T.is_empty():
 		return
+	S.fit_to(size.y)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 	var ci = hud._ci
 	hud._ci = self
@@ -268,6 +310,9 @@ func _draw() -> void:
 
 func _frame(W: float, H: float, pw: float, ph: float) -> Vector2:
 	var p := Vector2(floorf((W - pw) / 2.0), maxf(3.0, floorf((H - ph) / 2.0)))
+	if S.ON:
+		_box(p.x, p.y, pw, ph, hud.T["bg"], hud.T["edge"], "panel")
+		return p
 	hud._block(p.x + 2, p.y + 2, pw, ph, Color(hud.P["black"], 0.55))
 	hud._box(p.x, p.y, pw, ph, hud.T["bg"], hud.T["edge"])
 	hud._rect(p.x + 2, p.y + 0.5, pw - 4, 0.5, hud.T["accentLo"])
@@ -295,22 +340,31 @@ func _floor_line(y0: float, x: float, wide: float) -> void:
 func _draw_day(W: float, H: float) -> void:
 	var T: Dictionary = hud.T
 	var pw := minf(W - 8.0, 440.0)
-	var ph := minf(H - 6.0, 262.0)
+	var ph := minf(H - 6.0, 268.0 if S.ON else 262.0)
 	var p := _frame(W, H, pw, ph)
 	var mid := p.x + floorf(pw / 2.0)
 	_t(main.PortalRun.named_level("TODAY'S FLOOR"), p.x + 10, p.y + 8, T["accent"])
-	_t("DAY %d" % n, p.x + pw - 28, p.y + 8, T["accent"], {"align": "right"})
+	_t("DAY %d" % n, p.x + pw - (40 if S.ON else 28), p.y + 8, T["accent"], {"align": "right"})
 	_floor_line(p.y + 20, mid, pw - 20.0)
 	_t(str(e["level_name"]), mid, p.y + 41, T["dim"], {"align": "center", "font": "small"})
 	var x := Rect2(p.x + pw - 22, p.y + 4, 18, 16)
-	hud._button(x.position.x, x.position.y, x.size.x, x.size.y, "X")
-	_hits.append([x.grow(4), "close"])
+	if S.ON:
+		x = Rect2(p.x + pw - 7.0 - S.TALL / 2.0, p.y + 7.0, S.TALL / 2.0, S.TALL / 2.0)
+		draw_set_transform(Vector2.ZERO)
+		var d := Rect2(x.position * 2.0, x.size * 2.0)
+		S.slab(self, d)
+		S.runes(self, d.get_center() - Vector2(0, 1), ["X.....X", ".X...X.", "..X.X..", "...X...", "..X.X..", ".X...X.", "X.....X"], S.TEXT, S.TEXT, 3.0 if S.LINE == 2 else 4.0)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
+		_hits.append([x, "close"])
+	else:
+		hud._button(x.position.x, x.position.y, x.size.x, x.size.y, "X")
+		_hits.append([x.grow(4), "close"])
 	# --- the hero, on the left, on a plate of his own
 	var hx := p.x + 10.0
 	var hy := p.y + 52.0
 	var hw := 104.0
 	var hh := ph - 52.0 - 44.0
-	hud._box(hx, hy, hw, hh, T["ink"], T["edge"])
+	_box(hx, hy, hw, hh, T["ink"], T["edge"])
 	_disc(Vector2(hx + hw / 2.0, hy + hh - 38.0), 26.0)
 	_stand(Vector2(hx + hw / 2.0, hy + hh - 38.0), 4.0)
 	_t(Daily.hero_name(e).to_upper(), hx + hw / 2.0, hy + hh - 21.0, T["text"], {"align": "center"})
@@ -344,21 +398,21 @@ func _disc(c: Vector2, r: float) -> void:
 
 func _draw_moves(x: float, y: float, wd: float) -> void:
 	var T: Dictionary = hud.T
-	var S := 24.0
+	var z := 24.0
 	var row := 32.0
 	var names := move_names()
 	var mid := x + floorf(wd / 2.0)
 	for i in 3:
 		var yy := y + i * row
-		hud._box(x, yy, wd, row - 4.0, T["bg2"], T["edge"])
+		_box(x, yy, wd, row - 4.0, T["bg2"], T["edge"])
 		var name: String = names[i]
 		_t(name, mid, yy + 5, T["text"], {"align": "center"})
 		_t(["TAP", "HOLD", "SWIPE"][i], mid, yy + 17, T["dim"], {"align": "center", "font": "small"})
 		for side in ["front", "behind"]:
 			var g := _side(side, i)
 			for k in g.size():
-				var sx: float = x + 3.0 + k * (S + 2.0) if side == "front" else x + wd - 3.0 - (g.size() - k) * (S + 2.0) + 2.0
-				_socket(Rect2(sx, yy + 2.0, S, S), g[k], [side, i, k])
+				var sx: float = x + 3.0 + k * (z + 2.0) if side == "front" else x + wd - 3.0 - (g.size() - k) * (z + 2.0) + 2.0
+				_socket(Rect2(sx, yy + 2.0, z, z), g[k], [side, i, k])
 	var py := y + 3 * row
 	var words: Array = w["words"].keys()
 	var taken: bool = not hand.is_empty()
@@ -366,12 +420,12 @@ func _draw_moves(x: float, y: float, wd: float) -> void:
 	if may_move():
 		var pr := Rect2(x, py, wd, 26.0)
 		if not words.is_empty() or (taken and not hand["from"].is_empty()):
-			hud._box(pr.position.x, pr.position.y, pr.size.x, pr.size.y, T["slot"], T["accent"] if taken and not hand["from"].is_empty() else T["edge"])
+			_box(pr.position.x, pr.position.y, pr.size.x, pr.size.y, T["slot"], T["accent"] if taken and not hand["from"].is_empty() else T["edge"], "slot")
 			_hits.append([pr, "pouch"])
 			if words.is_empty():
 				_t("Lay it aside", mid, py + 10, T["dim"], {"align": "center"})
 			for j in words.size():
-				var r := Rect2(x + 1.0 + j * (S + 2.0), py + 1.0, S, S)
+				var r := Rect2(x + 1.0 + j * (z + 2.0), py + 1.0, z, z)
 				_word_in(r, words[j], hand.get("w", "") == words[j] and hand["from"].is_empty())
 				_hits.push_front([r, "word", words[j]])
 			py += 29.0
@@ -384,10 +438,11 @@ func _draw_moves(x: float, y: float, wd: float) -> void:
 		for q in [["IN FRONT", "frontText"], ["BEHIND", "behindText"]]:
 			var room := 2
 			_t(q[0], x, yy, T["dim"], {"font": "small"})
-			var lines: Array = PF.wrap(str(W0[q[1]]), wd - 40.0, "small")
+			var tab := 52.0 if S.ON else 40.0
+			var lines: Array = _wrap(str(W0[q[1]]), wd - tab, "small")
 			for l in mini(lines.size(), room):
-				_t(str(lines[l]) + (".." if l == room - 1 and lines.size() > room else ""), x + 40.0, yy, T["text"], {"font": "small"})
-				yy += 6.0
+				_t(str(lines[l]) + (".." if l == room - 1 and lines.size() > room else ""), x + tab, yy, T["text"], {"font": "small"})
+				yy += 9.0 if S.ON else 6.0
 			yy += 1.0
 	else:
 		if say != "":
@@ -404,7 +459,7 @@ func hud_color(word: String) -> Color:
 func _socket(r: Rect2, word, where: Array) -> void:
 	var lit: bool = not hand.is_empty() and hand["from"] == where
 	if word == null:
-		hud._box(r.position.x, r.position.y, r.size.x, r.size.y, hud.T["slot"], hud.T["accent"] if not hand.is_empty() and int(t * 3.0) % 2 == 0 else hud.T["edgeHi"])
+		_box(r.position.x, r.position.y, r.size.x, r.size.y, hud.T["slot"], hud.T["accent"] if not hand.is_empty() and int(t * 3.0) % 2 == 0 else hud.T["edgeHi"], "slot")
 	else:
 		_word_in(r, word, lit)
 	if may_move():
@@ -412,7 +467,7 @@ func _socket(r: Rect2, word, where: Array) -> void:
 
 
 func _word_in(r: Rect2, word: String, lit: bool) -> void:
-	hud._box(r.position.x, r.position.y, r.size.x, r.size.y, hud.T["hot"] if lit else hud.T["slot"], hud.P["white"] if lit else hud_color(word))
+	_box(r.position.x, r.position.y, r.size.x, r.size.y, hud.T["hot"] if lit else hud.T["slot"], hud.P["white"] if lit else hud_color(word), "slot")
 	var k := 1.5
 	var s: Vector2 = hud._pic_size("word:" + word) * k
 	hud._pic("word:" + word, r.position.x + floorf((r.size.x - s.x) / 2.0), r.position.y + floorf((r.size.y - s.y) / 2.0), s.x, s.y)
@@ -445,7 +500,7 @@ func _draw_done(W: float, H: float) -> void:
 		DailyRun.draw_digits(self, Daily.told(float(r["ms"]) / 1000.0), Vector2(mid, p.y + 38), T["text"], 3)
 		_t("CLEAN" if r["clean"] else "+ %s for rising again" % Daily.told(Daily.RISE_ADDS), mid, p.y + 70, CYAN if r["clean"] else T["gold"], {"align": "center"})
 	else:
-		var lines: Array = PF.wrap(end_line(r), pw - 24.0)
+		var lines: Array = _wrap(end_line(r), pw - 24.0)
 		for i in lines.size():
 			_t(lines[i], mid, p.y + 46 + i * 11, T["text"], {"align": "center"})
 	_t(main.PortalRun.named_level("Next floor in %s") % Daily.till_next(), mid, p.y + 88, T["dim"], {"align": "center"})
@@ -480,7 +535,7 @@ func _draw_end(W: float, H: float) -> void:
 			_t("+ " + Daily.told(Daily.RISE_ADDS), mid, y, T["gold"], {"align": "center", "scale": 2, "shadow": hud.T["ink"]})
 	else:
 		_t("YOU FELL" if not r.get("late", false) else "TOO LATE", mid, y, T["bad"], {"align": "center", "scale": 3, "shadow": T["lifeLo"]})
-		var lines: Array = PF.wrap(end_line(r), pw - 24.0)
+		var lines: Array = _wrap(end_line(r), pw - 24.0)
 		for i in lines.size():
 			_t(lines[i], mid, y + 36.0 + i * 11.0, T["text"], {"align": "center"})
 		y += 52.0
@@ -488,7 +543,7 @@ func _draw_end(W: float, H: float) -> void:
 	# --- tomorrow's hero, small, with what is to come
 	var e2 := Daily.entry(n + 1)
 	var bh := p.y + ph - 32.0 - (24.0 if sale else 0.0) - y - 6.0
-	hud._box(p.x + 12, y, pw - 24, bh, T["ink"], T["edge"])
+	_box(p.x + 12, y, pw - 24, bh, T["ink"], T["edge"])
 	_disc(Vector2(p.x + 52, y + bh - 9.0), 18.0)
 	_stand(Vector2(p.x + 52, y + bh - 9.0), 2.0)
 	_t("TOMORROW", p.x + 92, y + floorf(bh / 2.0) - 16.0, T["dim"], {"font": "small"})

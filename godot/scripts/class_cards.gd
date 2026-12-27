@@ -587,6 +587,9 @@ func _process(dt: float) -> void:
 			return
 	var p = _press
 	_press = null
+	if p != null and L.has("right"):
+		# (its buttons are drawn smaller than what the finger may hit: slate.gd near)
+		p = preload("res://scripts/pages_anew.gd").near(p, ["mode", "confirm", "over", "restore", "back"].filter(func(k): return L.has(k)).map(func(k): return L[k]) + L["cards"])
 	if p != null and entering.is_empty():
 		for i in ids.size():
 			if L["cards"][i].has_point(p):
