@@ -53,7 +53,8 @@ export function flow(keys: readonly Key3[], step = FR / 4): Key3[] {
 export interface Blow { name: string; keys: Key3[]; n: number; hit: number; next: number; spit: number; top: V3; meet: V3; from?: Blow; /** her left fist goes to the wrench (pictures), and lets go of it */ held: [number, number, number, number] }
 /** Where the turret meets her wrench; her machine's mouth, and the way it points. */
 export const headOf = (s: Skeleton): V3 => add(s.handR, mul(s.point, MEET));
-export const mouthOf = (s: Skeleton, up = 0): V3 => onPack(s, [TF_PACK.c[0], 0, TF_PACK.c[2] + TF_PACK.h[2] + 4 + up]);
+/** (the wide mouth of the pipe on her boiler: art/first/tinkerer.ts pack) */
+export const mouthOf = (s: Skeleton): V3 => onPack(s, [TF_PACK.c[0] - 6.2, -TF_PACK.h[1] - 5.8, TF_PACK.c[2] + 20]);
 const turned = (p: P, deg: number): P => ({ ...p, yaw: (p.yaw ?? REST.yaw) + deg, faceTurn: (p.faceTurn ?? REST.faceTurn) + deg, lft: (p.lft ?? REST.lft) + deg, rft: (p.rft ?? REST.rft) + deg, lk: (p.lk ?? REST.lk) + deg, rk: (p.rk ?? REST.rk) + deg });
 
 // --- ONE, THE SCOOP
