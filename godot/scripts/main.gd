@@ -7985,6 +7985,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		load("res://scripts/check_attack_names.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	if _arg("only") == "noit":
+		await load("res://scripts/check_no_it.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "textroom":
 		await load("res://scripts/check_text_room.gd").new().run(self, hero, dir)
 		get_tree().quit()

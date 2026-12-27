@@ -81,7 +81,7 @@ static func _smoke_texts() -> void:
 		w["_frontText"] = str(w["frontText"])
 		w["_behindText"] = str(w["behindText"])
 	var on := smoke_card_boss_on()
-	w["frontText"] = str(w["_frontText"]) + (" A boss never loses sight of you and misses 20% of its attacks." if on else "")
+	w["frontText"] = str(w["_frontText"]) + (" A boss never loses sight of you and misses 20% of attacks." if on else "")
 	w["behindText"] = str(w["_behindText"]) + (" A boss can still target you." if on else "")
 
 

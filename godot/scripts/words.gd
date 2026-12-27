@@ -288,27 +288,27 @@ const TEN_TEXT := {
 	"BLOODLUST_NO_SPRAY": {"bloodlust": {"frontText": "Increased physical damage and AOE, heals on hit. At full life, deal 100% increased damage."}},
 	"BERSERK_NEW": {"berserk": {"frontText": "Increased physical damage and AOE, increased damage based on your missing life. Below 50% life, hits knock nearby enemies back.",
 		"behindText": "On hit, gain Might and Frenzy. On kill, gain Might and Frenzy. Stacks from kills can exceed the maximum by 2."}},
-	"CHARNEL_NEW": {"charnel": {"frontText": "Increased physical damage and AOE, kills reduce cooldowns. Enemies it kills burst into bone, hitting enemies within 1.5 tiles for 50% of attack damage and knocking them back."}},
+	"CHARNEL_NEW": {"charnel": {"frontText": "Increased physical damage and AOE, kills reduce cooldowns. Enemies killed burst into bone, hitting enemies within 1.5 tiles for 50% of attack damage and knocking nearby enemies back."}},
 	"UPHEAVAL_AT_MOST": {"upheaval": {"behindText": "On hit, gain Might. At maximum Might, consume all Might to release a Surge around you for 20% of attack damage per stack consumed."}},
 	"FUMES_FEED": {"fumes": {"frontText": "Converts 50% of attack damage to poison damage and 50% to fire damage. Increased poison and fire damage, applies Poison and Burn. Burning enemies take 25% increased poison damage. Poisoned enemies take 25% increased fire damage."}},
 	"HEAVY_STAGGER": {
 		"bedrock": {"frontText": "Increased damage, reduced action speed, applies Stagger, effects last longer. Stagger lasts 50% longer. Hitting a Staggered or Stunned enemy knocks back enemies within 1.3 tiles.",
-			"behindText": "Leaves Cracked Ground. Effects last longer. Cracked Ground lasts 60 seconds. Every 1.5 seconds, a stone hits an enemy within Cracked Ground for 30% of attack damage and Staggers it."},
+			"behindText": "Leaves Cracked Ground. Effects last longer. Cracked Ground lasts 60 seconds. Every 1.5 seconds, a stone Staggers an enemy within Cracked Ground and deals 30% of attack damage."},
 		"daze": {"frontText": "Increased damage, reduced action speed, applies Stagger, effects are shorter, Buffs are stronger. Stagger lasts 50% shorter. Hits on Staggered and Stunned enemies deal 30% increased damage and Stagger up to 3 nearby enemies.",
 			"behindText": "Leaves Cracked Ground. Effects are shorter, Buffs are stronger. Cracked Ground Staggers every 0.35 seconds."},
-		"gravity": {"frontText": "Increased damage, reduced action speed, applies Stagger, pulls enemies. Pulls every enemy within 2.6 tiles of where it struck. Stagger lasts 50% longer on pulled enemies.",
-			"behindText": "Leaves Cracked Ground and a Vortex. Every 0.8 seconds, Vortex Staggers the enemies within it."},
-		"burden": {"frontText": "Increased damage, reduced action speed, applies Stagger and Hex. Hex lasts 100% longer on Staggered and Stunned enemies. When a Hexed enemy's Stagger ends, the enemies beside it are Staggered.",
+		"gravity": {"frontText": "Increased damage, reduced action speed, applies Stagger, pulls enemies. Pulls every enemy within 2.6 tiles of the blow. Stagger lasts 50% longer on pulled enemies.",
+			"behindText": "Leaves Cracked Ground and a Vortex. Every 0.8 seconds, Vortex Staggers the enemies inside."},
+		"burden": {"frontText": "Increased damage, reduced action speed, applies Stagger and Hex. Hex lasts 100% longer on Staggered and Stunned enemies. When a Hexed enemy's Stagger ends, the enemies beside the Hexed enemy are Staggered.",
 			"behindText": "Leaves Cracked Ground and a Hex Circle in the same place. Enemies Staggered within Hex Circle are Hexed and Bound for a moment."},
 		"standstill": {"frontText": "Increased damage, reduced action speed, applies Stagger and Still. Staggered enemies are Stilled. Stagger lasts 50% longer.",
-			"behindText": "Leaves Cracked Ground and a Time Bubble. Every 0.8 seconds, Time Bubble Staggers the enemies within it."},
+			"behindText": "Leaves Cracked Ground and a Time Bubble. Every 0.8 seconds, Time Bubble Staggers the enemies inside."},
 		"anchor": {"frontText": "Increased damage, reduced action speed, applies Stagger and Bind. Stagger lasts 100% longer on Bound enemies.",
-			"behindText": "Leaves Cracked Ground and a Snare. Snare Staggers the enemy it catches."},
+			"behindText": "Leaves Cracked Ground and a Snare. Snare Staggers the caught enemy."},
 		"mangle": {"frontText": "Increased damage, reduced action speed, applies Stagger and Bleed. When Stagger ends, Bleed deals 200% increased damage for the enemy's first steps.",
 			"behindText": "Leaves Cracked Ground and Thorns. Staggered enemies within Thorns take 30% of attack damage."}},
 	"FRONTS_LEAVE_NOTHING": {
-		"stinger": {"frontText": "Converts attack damage to poison damage. Increased poison damage, applies Poison, pierces enemies. Each enemy pierced gains 1 more stack of Poison than the one before. After 0.8 seconds, the last enemy pierced bursts, applying Poison to nearby enemies.",
-			"behindText": "Leaves a Poison Cloud. A Lance strikes along the attack's path. The Lance leaves a Poison Cloud along its path for 4 seconds."},
+		"stinger": {"frontText": "Converts attack damage to poison damage. Increased poison damage, applies Poison, pierces enemies. Each enemy pierced gains 1 more stack of Poison than the enemy before. After 0.8 seconds, the last enemy pierced bursts, applying Poison to nearby enemies.",
+			"behindText": "Leaves a Poison Cloud. A Lance strikes along the attack's path. The Lance leaves a Poison Cloud along the path for 4 seconds."},
 		"gangrene": {"frontText": "Converts attack damage to poison damage. Increased poison damage, applies Poison and Bleed. Bleed deals 15% more damage per stack of Poison. Enemies that die Poisoned and Bleeding spread Bleed to nearby enemies.",
 			"behindText": "Leaves a Poison Cloud and Thorns. Thorns leave a Poison Cloud."},
 		"smoulder": {"frontText": "Converts attack damage to fire damage. Increased fire damage, applies Burn, effects last longer. Burn lasts 100% longer.",
@@ -318,23 +318,23 @@ const TEN_TEXT := {
 		"glide": {"frontText": "Converts attack damage to frost damage. Increased frost damage, applies Chill, increased action speed. Hitting a Chilled enemy grants 15% increased movement speed for 1 second.",
 			"behindText": "Leaves Frozen Ground. On use, gain Speed Burst. While within Frozen Ground, gain 30% increased movement speed, and enemies you pass are Chilled and knocked back."},
 		"spearwall": {"frontText": "On use, gain Barrier. Pierces enemies. Barrier is larger for each enemy pierced.",
-			"behindText": "Leaves a Ward Circle. A Lance strikes along the attack's path. The Lance leaves a wall of light along its path that stops enemy projectiles."},
-		"bastion": {"frontText": "On use, gain Barrier. Every 3rd use releases a Shockwave. Shockwave adds to your Barrier for each enemy it hits.",
+			"behindText": "Leaves a Ward Circle. A Lance strikes along the attack's path. The Lance leaves a wall of light along the path that stops enemy projectiles."},
+		"bastion": {"frontText": "On use, gain Barrier. Every 3rd use releases a Shockwave. Shockwave adds to your Barrier for each enemy hit.",
 			"behindText": "Leaves a Ward Circle. On dodge, release a Surge. Where your dodge lands, leaves a Ward Circle and knocks the enemies within it out."},
 		"aftermath": {"frontText": "Effects last longer, reduced damage. 50% increased AOE.",
-			"behindText": "Effects last longer. On hit, deal damage to nearby enemies. That damage lingers for 1 second, hitting enemies that step into it."},
+			"behindText": "Effects last longer. On hit, deal damage to nearby enemies. The damage to nearby enemies lingers for 1 second, hitting enemies that step in."},
 		"longspear": {"frontText": "Effects last longer, pierces enemies. Pierces 50% farther.",
-			"behindText": "Effects last longer. A Lance strikes along the attack's path. The Lance stays for 1.5 seconds, hitting enemies that cross it."},
+			"behindText": "Effects last longer. A Lance strikes along the attack's path. The Lance stays for 1.5 seconds, hitting enemies that cross the Lance."},
 		"resonance": {"frontText": "Effects last longer. Every 3rd use releases a Shockwave. Effects last 50% longer.",
 			"behindText": "Effects last longer. On dodge, release a Surge. The Surge strikes again each second for a few seconds where you dodged from."},
 		"quietus": {"frontText": "Effects are shorter, Buffs are stronger, culls enemies at low life.",
-			"behindText": "Effects are shorter, Buffs are stronger. Leaves a Reaper's Mark. Reaper's Mark lasts 33% shorter but is not spent: it culls every enemy at low life that crosses it."},
+			"behindText": "Effects are shorter, Buffs are stronger. Leaves a Reaper's Mark. Reaper's Mark lasts 33% shorter but is not spent: the Mark culls every enemy at low life that steps in."},
 		"thornspray": {"frontText": "Splits into 3 copies, applies Bleed. Copies apply Bleed, and make a Bleed already on the enemy stronger.",
-			"behindText": "Releases Shards. Leaves Thorns. Each Shard leaves a small patch of Thorns where it lands."},
+			"behindText": "Releases Shards. Leaves Thorns. Each Shard leaves a small patch of Thorns on landing."},
 		"bloodhex": {"frontText": "Applies Hex and Bleed. Bleed does not end while the enemy is Hexed.",
-			"behindText": "Leaves a Hex Circle and Thorns in the same place. An enemy that dies within it leaves a new Hex Circle where it fell."},
+			"behindText": "Leaves a Hex Circle and Thorns in the same place. An enemy that dies inside leaves a new Hex Circle on the spot."},
 		"tangle": {"frontText": "Applies Bind. Every 3rd use releases a Shockwave.",
-			"behindText": "Leaves a Snare. On dodge, release a Surge. Surge Binds the enemies it hits."}},
+			"behindText": "Leaves a Snare. On dodge, release a Surge. Surge Binds every enemy hit."}},
 }
 ## (the texts each held one replaced, kept the first time it is put on: what shows again with it off)
 static var _ten_was := {}
@@ -496,7 +496,7 @@ static func play_soft(p: float) -> float:
 
 
 ## (what a move sends, as Swift's line names it flying faster)
-const SENDS :={"shot": "its arrow", "snipe": "its arrow", "wave": "its wave", "hellbolt": "its bolt", "axethrow": "its axe", "ball": "its ball", "spear": "its spear"}
+const SENDS :={"shot": "the arrow", "snipe": "the arrow", "wave": "the wave", "hellbolt": "the bolt", "axethrow": "the axe", "ball": "the ball", "spear": "the spear"}
 
 
 ## ACTION SPEED AS IT IS SHOWN: the share of the time between uses that so many times the speed (`k`) takes off, in hundredths
@@ -1330,7 +1330,7 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 			break
 	if element2 != "":
 		var said_el := KIND_SAID
-		lines.append("Half its damage is %s, half %s." % [said_el[element2] if element2 == "phys" else said_el[element], said_el[element] if element2 == "phys" else said_el[element2]])
+		lines.append("50%% %s damage, 50%% %s damage." % [said_el[element2] if element2 == "phys" else said_el[element], said_el[element] if element2 == "phys" else said_el[element2]])
 	# (what the move grows with: the class's own attribute (the Warrior's Strength, the Ranger's Dexterity, ...); a class of two, the
 	# Warlock, their sum less HYBRID_LESS)
 	# (`cls` may name an attribute in place of a class: what her tree picks for the Tinkerer's arms grows with it, game.ts refresh)
@@ -1462,7 +1462,7 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 			if by_mana:
 				said += ": costs %s less mana" % _pct(off)
 			if proj_speed > 0.0:
-				said += "; %s flies 30%% faster" % SENDS.get(id, "what it sends")
+				said += "; %s flies 30%% faster" % SENDS.get(id, "the shot")
 			lines.append(said + ".")
 		elif waits:
 			var cut := minf(60.0, 20.0 + 0.3 * a)
@@ -1484,17 +1484,17 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 		r["count_dmg"] = each / 100.0
 		match def["kind"]:
 			"projectile":
-				lines.append("Twin: two shots, each for %s. One enemy takes only one of them." % _pct(each))
+				lines.append("Twin: two shots, each for %s. An enemy takes only one shot." % _pct(each))
 			"beam":
-				lines.append("Twin: two beams side by side, each for %s. One enemy takes only one of them." % _pct(each))
+				lines.append("Twin: two beams side by side, each for %s. An enemy takes only one beam." % _pct(each))
 			"wave":
-				lines.append("Twin: two waves, fanned apart, each for %s. One enemy takes only one of them." % _pct(each))
+				lines.append("Twin: two waves, fanned apart, each for %s. An enemy takes only one wave." % _pct(each))
 			"summon":
-				lines.append("Twin: every familiar shoots two bolts, each for %s. One enemy takes only one of them." % _pct(each))
+				lines.append("Twin: every familiar shoots two bolts, each for %s. An enemy takes only one bolt." % _pct(each))
 			"orb":
-				lines.append("Twin: every wave comes twice, each for %s." % _pct(each))
+				lines.append("Twin: every wave comes 2 times, each for %s." % _pct(each))
 			"whirl":
-				lines.append("Twin: every turn cuts twice, each for %s." % _pct(each))
+				lines.append("Twin: every turn cuts 2 times, each for %s." % _pct(each))
 			"volley":
 				lines.append("Twin: the arrows come down in pairs, each for %s." % _pct(each))
 			"roll":
@@ -1504,7 +1504,7 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 			"warp":
 				lines.append("Twin: arrives with two bursts, each for %s." % _pct(each))
 			_:
-				lines.append("Twin: hits twice, each for %s." % _pct(each))
+				lines.append("Twin: hits 2 times, each for %s." % _pct(each))
 	if has.call(front, "fire"):
 		var burn: float = 30.0 * rk.call(front, "fire") + 0.8 * grows_by.call(front, "fire")
 		r["ignite"] = burn / 100.0
@@ -1598,7 +1598,7 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 	if has.call(front, "volatile"):
 		var boom: float = 12.0 + 0.2 * grows_by.call(front, "volatile")
 		r["volatile"] = boom / 100.0
-		lines.append("Volatile: enemies it kills explode for %s of their life." % _pct(boom))
+		lines.append("Volatile: enemies killed explode for %s of the dead enemy's life." % _pct(boom))
 	if has.call(front, "heavy"):
 		# (slower, much harder, and it stuns)
 		var more: float = 50.0 + 0.5 * grows_by.call(front, "heavy")
@@ -1647,11 +1647,11 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 		lines.append("Frenzied%s: up to +%s damage the lower your life (+%s at half life)." % [rn.call(front, "frenzied"), _pct(r["rage"] * 100.0), _pct(r["rage"] * 50.0)])
 	elif has.call(front, "frenzied"):
 		r["frenzy"] = true
-		lines.append("Frenzied: each use makes the next %s faster, up to %s times; it fades %s s after the last." % [_pct(float(frenzy["each"]) * 100.0), _num(frenzy["max"]), _num(frenzy["hold"])])
+		lines.append("Frenzied: each use makes the next use %s faster, up to %s times; the speed fades %s s after the last use." % [_pct(float(frenzy["each"]) * 100.0), _num(frenzy["max"]), _num(frenzy["hold"])])
 	if has.call(front, "guarding"):
 		r["shield"] = minf(0.2, float(guard["shield"]) + 0.001 * grows_by.call(front, "guarding"))
 		if DEFENCE_WORDS:
-			lines.append("Guarding: each use tops up your barrier by %s of your life (with no barrier, it holds that much for %s s)." % [_pct(r["shield"] * 100.0), _num(guard["shieldTime"])])
+			lines.append("Guarding: each use tops up your barrier by %s of your life (with no barrier, a shield as strong for %s s)." % [_pct(r["shield"] * 100.0), _num(guard["shieldTime"])])
 		else:
 			lines.append("Guarding: each use gives you a shield of %s of your life for %s s." % [_pct(r["shield"] * 100.0), _num(guard["shieldTime"])])
 	# THE CITY'S WORDS IN FRONT (Version 23.8; his doc "Wordsmith: The New Words": the numbers its starting points, each growing a
@@ -1661,50 +1661,50 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 		var PU: Dictionary = D["pull"]
 		var k: float = rk.call(front, "pulling")
 		r["pull"] = minf(float(PU["most"]) * k, float(PU["far"]) * k + 0.005 * grows_by.call(front, "pulling"))
-		lines.append("Pulling: drags the enemies it hits up to %s tiles toward where it struck." % _fixed1(r["pull"]))
+		lines.append("Pulling: drags every enemy hit up to %s tiles toward the blow." % _fixed1(r["pull"]))
 	if has.call(front, "splitting"):
 		var SP: Dictionary = C["split"]
 		var k: float = rk.call(front, "splitting")
 		r["split"] = minf(float(SP["most"]) * k, float(SP["share"]) * k + 0.001 * grows_by.call(front, "splitting"))
-		lines.append("Splitting: its first hit breaks into %d copies of %s that fly on to other enemies." % [int(SP["copies"]), _pct(r["split"] * 100.0)])
+		lines.append("Splitting: the first hit breaks into %d copies of %s that fly on to other enemies." % [int(SP["copies"]), _pct(r["split"] * 100.0)])
 	if has.call(front, "hexing"):
 		var HX: Dictionary = C["hex"]
 		var k: float = rk.call(front, "hexing")
 		r["hex"] = minf(float(HX["most"]) * k, float(HX["more"]) * k + 0.001 * grows_by.call(front, "hexing"))
-		lines.append("Hexing: curses what it hits for %s s: it takes %s more damage from everything." % [_num(HX["secs"]), _pct(r["hex"] * 100.0)])
+		lines.append("Hexing: curses every enemy hit for %s s: a cursed enemy takes %s more damage from everything." % [_num(HX["secs"]), _pct(r["hex"] * 100.0)])
 	if has.call(front, "stilling"):
 		var SL: Dictionary = C["still"]
 		var k: float = rk.call(front, "stilling")
 		r["still"] = minf(float(SL["most"]), float(SL["slower"]) * k + 0.001 * grows_by.call(front, "stilling"))
 		if STILL_ACTIONS:
 			# (STILL_ACTIONS: “On hit, apply Still. Still: 40% reduced action speed for 2 seconds.”)
-			lines.append("Stilling: what it hits is Stilled for %s s: %s reduced action speed (its attacks and its waits, not its walk)." % [_num(SL["secs"]), _pct(r["still"] * 100.0)])
+			lines.append("Stilling: every enemy hit is Stilled for %s s: %s reduced action speed (attacks and waits, not the walk)." % [_num(SL["secs"]), _pct(r["still"] * 100.0)])
 		else:
-			lines.append("Stilling: what it hits is slowed in time for %s s: it moves, attacks and shoots %s slower." % [_num(SL["secs"]), _pct(r["still"] * 100.0)])
+			lines.append("Stilling: every enemy hit is slowed in time for %s s: moves, attacks and shoots %s slower." % [_num(SL["secs"]), _pct(r["still"] * 100.0)])
 	if has.call(front, "binding"):
 		var BD: Dictionary = C["bind"]
 		var k: float = rk.call(front, "binding")
 		r["bind"] = minf(float(BD["most"]) * k, float(BD["secs"]) * k + 0.004 * grows_by.call(front, "binding"))
-		lines.append("Binding: holds what it hits in place for %s s (an elite half as long, a boss not at all)." % _num(roundf(r["bind"] * 10.0) / 10.0))
+		lines.append("Binding: holds every enemy hit in place for %s s (an elite 50%% shorter, a boss not at all)." % _num(roundf(r["bind"] * 10.0) / 10.0))
 	# ----- THE LAST WORDS (8 Nov 2026; defs.ts PIERCE to MIRRORING), in front -----
 	var LW: Dictionary = D.get("last", {})
 	if has.call(front, "piercing"):
 		var PI_: Dictionary = LW["pierce"]
 		r["pierce"] = true
 		r["through"] = minf(float(PI_["throughMost"]), float(PI_["through"]) + 0.002 * grows_by.call(front, "piercing"))
-		lines.append("Piercing: goes through every enemy in its path (a blow goes on through the first, %s tiles, for %s)." % [_num(PI_["line"]), _pct(r["through"] * 100.0)])
+		lines.append("Piercing: goes through every enemy in the path (a blow goes on through the first enemy, %s tiles, for %s)." % [_num(PI_["line"]), _pct(r["through"] * 100.0)])
 	if has.call(front, "bleeding"):
 		var BL: Dictionary = LW["bleed"]
 		r["bleed"] = minf(float(BL["dpsMost"]), float(BL["dps"]) + 0.001 * grows_by.call(front, "bleeding"))
-		lines.append("Bleeding: what it hits bleeds for %s of the hit a second for %s s, %s times as much while it moves." % [_pct(r["bleed"] * 100.0), _num(BL["secs"]), _num(BL["moving"])])
+		lines.append("Bleeding: every enemy hit bleeds for %s of the hit a second for %s s, %s more while moving." % [_pct(r["bleed"] * 100.0), _num(BL["secs"]), _pct((float(BL["moving"]) - 1.0) * 100.0)])
 	if has.call(front, "reaping"):
 		var RP: Dictionary = LW["reap"]
 		r["reap"] = minf(float(RP["secsMost"]), float(RP["secs"]) + 0.001 * grows_by.call(front, "reaping"))
-		lines.append("Reaping: an enemy it kills leaves a soul that takes %s s off every cooldown." % _num(roundf(r["reap"] * 10.0) / 10.0))
+		lines.append("Reaping: an enemy killed leaves a soul that takes %s s off every cooldown." % _num(roundf(r["reap"] * 10.0) / 10.0))
 	if has.call(front, "culling"):
 		var CU: Dictionary = LW["cull"]
 		r["cull"] = minf(float(CU["underMost"]), float(CU["under"]) + 0.0005 * grows_by.call(front, "culling"))
-		lines.append("Culling: an enemy it leaves under %s of its life dies outright (an elite under half that, a boss never)." % _pct(r["cull"] * 100.0))
+		lines.append("Culling: an enemy hit and left under %s life dies outright (an elite under %s, a boss never)." % [_pct(r["cull"] * 100.0), _pct(r["cull"] * 50.0)])
 	if has.call(front, "surging"):
 		var SU: Dictionary = LW["surge"]
 		r["surge"] = minf(float(SU["dmgMost"]), float(SU["dmg"]) + 0.001 * grows_by.call(front, "surging"))
@@ -1712,10 +1712,10 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 	if has.call(front, "plundering"):
 		var PL: Dictionary = LW["plunder"]
 		r["plunder"] = minf(float(PL["goldMost"]), float(PL["gold"]) + 0.005 * grows_by.call(front, "plundering"))
-		lines.append("Plundering: an enemy it kills drops %s more gold." % _pct(r["plunder"] * 100.0))
+		lines.append("Plundering: an enemy killed drops %s more gold." % _pct(r["plunder"] * 100.0))
 	if has.call(front, "greed"):
 		r["greed"] = minf(float(GREED["mfMost"]), float(GREED["mf"]) + float(GREED["grow"]) * grows_by.call(front, "greed"))
-		lines.append("Greedy: what it kills drops better gear, %d%% increased magic find on what they drop." % roundi(r["greed"]))
+		lines.append("Greedy: enemies killed drop better gear, %d%% increased magic find on the drops." % roundi(r["greed"]))
 	if has.call(front, "mirroring"):
 		var MI: Dictionary = LW["mirroring"]
 		r["mirror"] = minf(float(MI["shareMost"]), float(MI["share"]) + 0.001 * grows_by.call(front, "mirroring"))
@@ -1767,7 +1767,7 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 				# (ERUPTION_SWAP: Eruption behind, the Burn from its Burning Ground deals 100% more)
 				var hot: float = 1.0 + float(TEN_TUNE["eruptionBurn"]) if ERUPTION_SWAP and melds_b.has("eruption") else 1.0
 				r["zone"] = {"kind": "burn", "element": "fire", "dps": burn * hot / 3.0 / 100.0, "slow": 0.0, "dur": 4.0, "was": dps / 100.0}
-				lines.append("of Flame%s: %sleaves Burning Ground for 4 s: enemies within it are Burned, %s of the hit over 3 s." % [tag, thru, _pct(burn * hot)])
+				lines.append("of Flame%s: %sleaves Burning Ground for 4 s: enemies on the ground are Burned, %s of the hit over 3 s." % [tag, thru, _pct(burn * hot)])
 			else:
 				r["zone"] = {"kind": "burn", "element": "fire", "dps": dps / 100.0, "slow": 0.0, "dur": 4.0}
 				lines.append("of Flame%s: %sleaves ground that burns for %s a second." % [tag, thru, _pct(dps)])
@@ -1777,7 +1777,7 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 			if GROUND_STATES:
 				var chill := minf(70.0, 30.0 * k + 0.3 * a)
 				r["zone"] = {"kind": "ice", "element": "frost", "dps": 0.0, "slow": chill / 100.0, "dur": 4.0, "was": dps / 100.0}
-				lines.append("of Frost%s: %sleaves Frozen Ground for 4 s: enemies within it are Chilled, slowed by %s." % [tag, thru, _pct(chill)])
+				lines.append("of Frost%s: %sleaves Frozen Ground for 4 s: enemies on the ice are Chilled, slowed by %s." % [tag, thru, _pct(chill)])
 			else:
 				r["zone"] = {"kind": "ice", "element": "frost", "dps": dps / 100.0, "slow": slow / 100.0, "dur": 4.0}
 				lines.append("of Frost%s: %sleaves ice that slows by %s." % [tag, thru, _pct(slow)])
@@ -1786,7 +1786,7 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 			if GROUND_STATES and SHOCK:
 				var bolt := 40.0 * k + 0.5 * a
 				r["zone"] = {"kind": "storm", "element": "lightning", "dps": bolt / 100.0, "slow": 0.0, "dur": 4.0, "was": zap / 100.0}
-				lines.append("of Lightning%s: %sleaves Shocked Ground for 4 s: enemies within it are Shocked, their bolts %s of the hit." % [tag, thru, _pct(bolt)])
+				lines.append("of Lightning%s: %sleaves Shocked Ground for 4 s: enemies on the ground are Shocked, with bolts for %s of the hit." % [tag, thru, _pct(bolt)])
 			else:
 				r["zone"] = {"kind": "storm", "element": "lightning", "dps": zap / 100.0, "slow": 0.0, "dur": 4.0}
 				lines.append("of Lightning%s: %sleaves a storm that strikes for %s." % [tag, thru, _pct(zap)])
@@ -1795,7 +1795,7 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 	if has.call(behind, "leech"):
 		var chance := minf(90.0, 35.0 + 0.4 * grows_by.call(behind, "leech"))
 		r["orb_chance"] = chance / 100.0
-		lines.append("of Leeching: enemies it kills drop a life orb %s of the time." % _pct(chance))
+		lines.append("of Leeching: enemies killed drop a life orb %s of the time." % _pct(chance))
 	if has.call(behind, "poison"):
 		var dose: float = 25.0 * rk.call(behind, "poison") + 0.5 * grows_by.call(behind, "poison")
 		r["cloud"] = dose / 100.0
@@ -1806,10 +1806,10 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 		lines.append("of Ruin: leaves a rune that detonates for %s." % _pct(boom))
 	if has.call(behind, "heavy"):
 		r["cracks"] = float(heavy["cracks"])
-		lines.append("of Quakes: leaves cracked ground for %s s; an enemy walking onto it is staggered." % _num(r["cracks"]))
+		lines.append("of Quakes: leaves cracked ground for %s s; an enemy walking onto the cracks is staggered." % _num(r["cracks"]))
 	if has.call(behind, "precise"):
 		r["mark"] = true
-		lines.append("of the Mark: marks the first enemy it hits; your next hit on it is a certain critical.")
+		lines.append("of the Mark: marks the first enemy hit; your next hit on the marked enemy is a certain critical.")
 	if has.call(behind, "frenzied"):
 		r["frenzy_feed"] = true
 		if FRENZY_ON_HIT:
@@ -1822,18 +1822,18 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 		r["ward"] = minf(0.5, float(guard["ward"]) + 0.002 * grows_by.call(behind, "guarding"))
 		if WARD_ALLIES:
 			# (WARD_ALLIES: “You and Allies within Ward Circle take 30% less damage.”)
-			lines.append("of Warding: leaves a ward circle for %s s; you and your allies inside it take %s less damage." % [_num(guard["wardTime"]), _pct(r["ward"] * 100.0)])
+			lines.append("of Warding: leaves a ward circle for %s s; you and your allies inside take %s less damage." % [_num(guard["wardTime"]), _pct(r["ward"] * 100.0)])
 		else:
-			lines.append("of Warding: leaves a ward circle for %s s; inside it you take %s less damage." % [_num(guard["wardTime"]), _pct(r["ward"] * 100.0)])
+			lines.append("of Warding: leaves a ward circle for %s s; inside, you take %s less damage." % [_num(guard["wardTime"]), _pct(r["ward"] * 100.0)])
 	# THE CITY'S WORDS BEHIND (Version 23.8)
 	if has.call(behind, "pulling"):
 		r["vortex"] = float(D["pull"]["vortex"]) * rk.call(behind, "pulling")
-		lines.append("of the Vortex: leaves a vortex for %s s that keeps drawing enemies in to its middle." % _num(roundf(r["vortex"] * 10.0) / 10.0))
+		lines.append("of the Vortex: leaves a vortex for %s s that keeps drawing enemies in to the middle." % _num(roundf(r["vortex"] * 10.0) / 10.0))
 	if has.call(behind, "splitting"):
 		var SP: Dictionary = C["split"]
 		var k: float = rk.call(behind, "splitting")
 		r["shards"] = minf(float(SP["shardMost"]) * k, float(SP["shardShare"]) * k + 0.001 * grows_by.call(behind, "splitting"))
-		lines.append("of Shards: where it ends, %d shards of %s fly out in every direction." % [int(SP["shards"]), _pct(r["shards"] * 100.0)])
+		lines.append("of Shards: at the end, %d shards of %s fly out in every direction." % [int(SP["shards"]), _pct(r["shards"] * 100.0)])
 	if has.call(behind, "hexing"):
 		var HX: Dictionary = C["hex"]
 		var k: float = rk.call(behind, "hexing")
@@ -1845,36 +1845,36 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 		r["bubble"] = minf(float(SL["crawlMost"]), float(SL["crawl"]) * k + 0.001 * grows_by.call(behind, "stilling"))
 		if STILL_ACTIONS:
 			# (STILL_ACTIONS: “Enemies within Time Bubble have 60% reduced action speed.”; their shots by BUBBLE_SHOTS_FLY)
-			lines.append("of Stillness: leaves a Time Bubble for %s s; enemies within it have %s reduced action speed%s." % [_num(SL["bubble"]), _pct(r["bubble"] * 100.0), "" if BUBBLE_SHOTS_FLY else ", and their shots in it fly as much slower"])
+			lines.append("of Stillness: leaves a Time Bubble for %s s; enemies inside have %s reduced action speed%s." % [_num(SL["bubble"]), _pct(r["bubble"] * 100.0), "" if BUBBLE_SHOTS_FLY else ", and enemy shots inside fly as much slower"])
 		else:
-			lines.append("of Stillness: leaves a bubble for %s s where enemies and their shots are %s slower." % [_num(SL["bubble"]), _pct(r["bubble"] * 100.0)])
+			lines.append("of Stillness: leaves a bubble for %s s where enemies and enemy shots are %s slower." % [_num(SL["bubble"]), _pct(r["bubble"] * 100.0)])
 	if has.call(behind, "binding"):
 		var BD: Dictionary = C["bind"]
 		var k: float = rk.call(behind, "binding")
 		r["snare"] = minf(float(BD["snareMost"]) * k, float(BD["snareSecs"]) * k + 0.004 * grows_by.call(behind, "binding"))
-		lines.append("of the Snare: leaves a snare; the next enemy to cross it is held in place for %s s." % _num(roundf(r["snare"] * 10.0) / 10.0))
+		lines.append("of the Snare: leaves a snare; the next enemy to step in is held in place for %s s." % _num(roundf(r["snare"] * 10.0) / 10.0))
 	# ----- THE LAST WORDS, behind -----
 	if has.call(behind, "piercing"):
 		var PI_: Dictionary = LW["pierce"]
 		r["lance"] = minf(float(PI_["lanceMost"]), float(PI_["lance"]) + 0.002 * grows_by.call(behind, "piercing"))
-		lines.append("of the Lance: a moment later a lance of light strikes down its line for %s of a hit." % _pct(r["lance"] * 100.0))
+		lines.append("of the Lance: a moment later a lance of light strikes down the line for %s of a hit." % _pct(r["lance"] * 100.0))
 	if has.call(behind, "bleeding"):
 		var BL: Dictionary = LW["bleed"]
 		if THORNS_BLEED:
 			# (THORNS_BLEED: “Thorns: Enemies within Thorns are Bleeding.”, with Bleeding's own figure)
 			r["thorns"] = minf(float(BL["dpsMost"]), float(BL["dps"]) + 0.001 * grows_by.call(behind, "bleeding"))
-			lines.append("of Thorns: leaves Thorns for %s s; enemies within them are Bleeding, %s of the hit a second, %s times as much while they move." % [_num(BL["thornLife"]), _pct(r["thorns"] * 100.0), _num(BL["moving"])])
+			lines.append("of Thorns: leaves Thorns for %s s; enemies within Thorns are Bleeding, %s of the hit a second, %s more while moving." % [_num(BL["thornLife"]), _pct(r["thorns"] * 100.0), _pct((float(BL["moving"]) - 1.0) * 100.0)])
 		else:
 			r["thorns"] = minf(float(BL["thornsMost"]), float(BL["thorns"]) + 0.001 * grows_by.call(behind, "bleeding"))
-			lines.append("of Thorns: leaves thorns for %s s that cut whatever walks in them for %s of a hit a second, and make it bleed." % [_num(BL["thornLife"]), _pct(r["thorns"] * 100.0)])
+			lines.append("of Thorns: leaves thorns for %s s that cut every enemy walking in for %s of a hit a second, and make the enemy bleed." % [_num(BL["thornLife"]), _pct(r["thorns"] * 100.0)])
 	if has.call(behind, "reaping"):
 		var RP: Dictionary = LW["reap"]
 		r["spirit"] = minf(float(RP["spiritDmgMost"]), float(RP["spiritDmg"]) + 0.001 * grows_by.call(behind, "reaping"))
-		lines.append("of Spirits: an enemy it kills rises as a spirit that fights for you for %s s, for %s of a hit." % [_num(RP["spiritSecs"]), _pct(r["spirit"] * 100.0)])
+		lines.append("of Spirits: an enemy killed rises as a spirit that fights for you for %s s, for %s of a hit." % [_num(RP["spiritSecs"]), _pct(r["spirit"] * 100.0)])
 	if has.call(behind, "culling"):
 		var CU: Dictionary = LW["cull"]
 		r["cull_mark"] = minf(float(CU["markMost"]), float(CU["markUnder"]) + 0.0005 * grows_by.call(behind, "culling"))
-		lines.append("of the Reaper: leaves a reaper's mark; the first enemy under %s of its life to cross it dies." % _pct(r["cull_mark"] * 100.0))
+		lines.append("of the Reaper: leaves a reaper's mark; the first enemy under %s life to step in dies." % _pct(r["cull_mark"] * 100.0))
 	if has.call(behind, "surging"):
 		var SU: Dictionary = LW["surge"]
 		r["dodge_surge"] = minf(float(SU["dodgeMost"]), float(SU["dodge"]) + 0.001 * grows_by.call(behind, "surging"))
@@ -1884,26 +1884,26 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 		if PLUNDER_PULL:
 			# (PLUNDER_PULL: “On kill, enemies drop 25% more gold. Gold flies to you.”)
 			r["plunder_burst"] = minf(float(PLUNDER_PULLED["most"]), float(PLUNDER_PULLED["gold"]) + float(PLUNDER_PULLED["grow"]) * grows_by.call(behind, "plundering"))
-			lines.append("of Plunder: an enemy it kills drops %s more gold, and all of its gold flies to you." % _pct(r["plunder_burst"] * 100.0))
+			lines.append("of Plunder: an enemy killed drops %s more gold, and all of the gold flies to you." % _pct(r["plunder_burst"] * 100.0))
 		else:
 			r["plunder_burst"] = minf(float(PL["burstMost"]), float(PL["burst"]) + 0.005 * grows_by.call(behind, "plundering"))
-			lines.append("of Plunder: an enemy it kills bursts with gold that flies to you, %s more." % _pct(r["plunder_burst"] * 100.0))
+			lines.append("of Plunder: an enemy killed bursts with gold that flies to you, %s more." % _pct(r["plunder_burst"] * 100.0))
 	if has.call(behind, "greed"):
 		r["greed_item"] = float(GREED["item"])
-		lines.append("of Greed: an enemy it kills sometimes drops an extra item (%d%% chance; an elite, a champion or a boss %d%%)." % [roundi(100.0 * float(GREED["item"])), roundi(100.0 * float(GREED["eliteItem"]))])
+		lines.append("of Greed: an enemy killed sometimes drops an extra item (%d%% chance; an elite, a champion or a boss %d%%)." % [roundi(100.0 * float(GREED["item"])), roundi(100.0 * float(GREED["eliteItem"]))])
 	if has.call(behind, "mirroring"):
 		var MI: Dictionary = LW["mirroring"]
 		if MIRROR_STANDS:
 			# (MIRROR_STANDS: “Leaves a Mirror for 6 seconds. Mirror: Repeats your attacks from the Mirror for X% of attack damage.”, X 25)
 			r["mirror_leave"] = minf(float(MIRROR_STAND["most"]), float(MIRROR_STAND["share"]) + float(MIRROR_STAND["grow"]) * grows_by.call(behind, "mirroring"))
-			lines.append("of Mirrors: leaves a Mirror for %s s; it repeats every attack you make, for %s." % [_num(MIRROR_STAND["life"]), _pct(r["mirror_leave"] * 100.0)])
+			lines.append("of Mirrors: leaves a Mirror for %s s; the Mirror repeats every attack you make, for %s." % [_num(MIRROR_STAND["life"]), _pct(r["mirror_leave"] * 100.0)])
 		else:
 			r["mirror_leave"] = minf(float(MI["leaveMost"]), float(MI["leaveShare"]) + 0.001 * grows_by.call(behind, "mirroring"))
-			lines.append("of Mirrors: leaves a mirror where you stood; your next attack it makes again from there, for %s." % _pct(r["mirror_leave"] * 100.0))
+			lines.append("of Mirrors: leaves a mirror where you stood; the mirror repeats your next attack from there, for %s." % _pct(r["mirror_leave"] * 100.0))
 	if has.call(behind, "vast"):
 		var V: Dictionary = D["vast"]
 		r["vast"] = minf(float(V["splashMost"]), float(V["splash"]) + 0.001 * grows_by.call(behind, "vast"))
-		lines.append("of the Expanse: each hit splashes %s of itself onto every enemy within %s tiles of what it hits." % [_pct(r["vast"] * 100.0), _num(V["splashR"])])
+		lines.append("of the Expanse: each hit splashes %s of the hit onto every enemy within %s tiles of the enemy hit." % [_pct(r["vast"] * 100.0), _num(V["splashR"])])
 	# (THE WORDS THE PAID HEROES UNLOCK, class_words.gd: Smoking and Charging, in front and behind, with its switch on)
 	preload("res://scripts/class_words.gd").resolve(r, front, behind, lines, has, grows_by)
 	# LASTING and FLEETING, the same wherever they sit (his "Well it makes everything connected to lasting last longer")
@@ -1912,13 +1912,13 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 		var LA: Dictionary = D["lasting"]
 		var longer := minf(float(LA["longerMost"]), float(LA["longer"]) + 0.001 * grows_by.call(front if last_front else behind, "lasting"))
 		r["last"] *= 1.0 + longer
-		lines.append("%s: everything it makes and gives lasts %s longer; its poison and burning as hard, for longer." % ["Lasting" if last_front else "of Ages", _pct(longer * 100.0)])
+		lines.append("%s: everything the attack makes and gives lasts %s longer; poison and burning as hard, for longer." % ["Lasting" if last_front else "of Ages", _pct(longer * 100.0)])
 	if has.call(front, "fleeting") or has.call(behind, "fleeting"):
 		var FL: Dictionary = D["fleeting"]
 		r["last"] *= 1.0 - float(FL["shorter"])
 		r["pace"] /= 1.0 - float(FL["shorter"])
 		r["boost"] *= 1.0 + float(FL["stronger"])
-		lines.append("%s: everything it makes is %s shorter and does as much in that time; its boosts %s stronger." % ["Fleeting" if has.call(front, "fleeting") else "of Moments", _pct(float(FL["shorter"]) * 100.0), _pct(float(FL["stronger"]) * 100.0)])
+		lines.append("%s: everything the attack makes is %s shorter and does as much in the shorter time; boosts are %s stronger." % ["Fleeting" if has.call(front, "fleeting") else "of Moments", _pct(float(FL["shorter"]) * 100.0), _pct(float(FL["stronger"]) * 100.0)])
 	# (an element behind: it passes through, and hits softer; BEHIND_PLAIN: it does not pass through, and is as soft as BEHIND_SOFT)
 	if softer:
 		dmg_mult *= BEHIND_SOFT if BEHIND_PLAIN else 0.7
@@ -1935,10 +1935,10 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 				if ERUPTION_SWAP:
 					said = "every %s attack erupts for %s of attack damage to nearby enemies." % [_nth(int(TEN_TUNE["eruptionEvery"])), _pct(float(T["eruption"]["blast"]) * 100.0)]
 			"avalanche":
-				said = "shoves enemies %s tiles back; one that is stopped by a wall or another is frozen." % _num(T["avalanche"]["shove"])
+				said = "shoves enemies %s tiles back; an enemy stopped by a wall or another enemy is frozen." % _num(T["avalanche"]["shove"])
 				# (AVALANCHE_REACH: on a melee attack, no farther than the swing reaches)
 				if fault_on("avalanche") and str(def["kind"]) == "melee":
-					said = "shoves enemies up to %s tiles back, no farther than the swing reaches; one that is stopped by a wall or another is frozen." % _num(T["avalanche"]["shove"])
+					said = "shoves enemies up to %s tiles back, no farther than the swing reaches; an enemy stopped by a wall or another enemy is frozen." % _num(T["avalanche"]["shove"])
 			"thunder":
 				# (THUNDER_SWAP: all of Power and Lightning in front, and every 4th attack a Thunderclap round him: melds.gd used)
 				if THUNDER_SWAP:
@@ -1953,53 +1953,53 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 					else:
 						dmg_mult *= 1.0 + float(T["thunder"]["bolt"])
 					r["stun"] = maxf(r["stun"], float(T["thunder"]["stun"]))
-					said = "one bolt %s harder instead of %s; it stuns for %s s." % [_pct(float(T["thunder"]["bolt"]) * 100.0), "Shock" if SHOCK else "arcs", _num(T["thunder"]["stun"])]
+					said = "one bolt %s harder instead of %s; the bolt stuns for %s s." % [_pct(float(T["thunder"]["bolt"]) * 100.0), "Shock" if SHOCK else "arcs", _num(T["thunder"]["stun"])]
 			"blight":
-				said = "the hit is not weakened, and its poison bites up to %s times harder as the enemy's life runs out." % _num(T["blight"]["most"])
+				said = "the hit is not weakened, and the poison bites up to %s harder as the enemy's life runs out." % _pct((float(T["blight"]["most"]) - 1.0) * 100.0)
 				# (POISON_KIND: with no softer hit left to Poison, the phrase says nothing)
 				if POISON_KIND and POISON_HIT >= 0.0:
-					said = "its poison bites up to %s times harder as the enemy's life runs out." % _num(T["blight"]["most"])
+					said = "the poison bites up to %s harder as the enemy's life runs out." % _pct((float(T["blight"]["most"]) - 1.0) * 100.0)
 			"scald":
-				said = "a burning enemy that gets chilled, or a chilled one set burning, cracks for %s of the hit." % _pct(float(T["scald"]["crack"]) * 100.0)
+				said = "a burning enemy that gets chilled, or a chilled enemy set burning, cracks for %s of the hit." % _pct(float(T["scald"]["crack"]) * 100.0)
 			"wildfire":
-				said = "its Shock's bolts set burning what they strike." if SHOCK else "its arcs set burning what they strike."
+				said = "Shock's bolts set every enemy struck burning." if SHOCK else "arcs set every enemy struck burning."
 			"fumes":
 				said = "an enemy both burning and poisoned gives off a toxic cloud."
 				# (FUMES_FEED: the Story chat's line, with the design's number)
 				if FUMES_FEED:
 					said = "Burning enemies take %s increased poison damage. Poisoned enemies take %s increased fire damage." % [_pct(float(TEN_TUNE["fumesFeed"]) * 100.0), _pct(float(TEN_TUNE["fumesFeed"]) * 100.0)]
 			"hailstorm":
-				said = "its Shock's bolts chill what they strike; a frozen enemy passes the bolt on." if SHOCK else "its arcs chill what they strike; a frozen enemy passes the arc on."
+				said = "Shock's bolts chill every enemy struck; a frozen enemy passes the bolt on." if SHOCK else "arcs chill every enemy struck; a frozen enemy passes the arc on."
 			"frostbite":
-				said = "a chilled enemy loses %s of the hit a second, a frozen one twice that." % _pct(float(T["frostbite"]["bite"]) * 100.0)
+				said = "a chilled enemy loses %s of the hit a second, a frozen enemy %s." % [_pct(float(T["frostbite"]["bite"]) * 100.0), _pct(float(T["frostbite"]["bite"]) * 200.0)]
 			"contagion":
-				said = "every enemy its Shock's bolts strike is poisoned." if SHOCK else "every enemy its arcs strike is poisoned."
+				said = "every enemy struck by Shock's bolts is poisoned." if SHOCK else "every enemy struck by the arcs is poisoned."
 			# (VOLATILE'S MELDS: what Volatile in front does, and more)
 			"demolition":
-				said = "its explosions %s bigger; an elite or a boss explodes once at half its life." % _pct((float(T["demolition"]["bigger"]) - 1.0) * 100.0)
+				said = "explosions are %s bigger; an elite or a boss explodes once at 50%% life." % _pct((float(T["demolition"]["bigger"]) - 1.0) * 100.0)
 			"powderkeg":
 				said = "a burning enemy killed explodes harder, and the blast sets others burning."
 			"shatter":
-				said = "a frozen enemy killed bursts into shards that hit those around it for %s of its life." % _pct(float(T["shatter"]["share"]) * 100.0)
+				said = "a frozen enemy killed bursts into shards that hit nearby enemies for %s of the dead enemy's life." % _pct(float(T["shatter"]["share"]) * 100.0)
 			"chainreaction":
-				said = "an exploding enemy sends arcs to the %s nearest; those it kills explode too." % _num(T["chainreaction"]["arcs"])
+				said = "an exploding enemy sends arcs to the %s nearest enemies; enemies killed by an arc explode too." % _num(T["chainreaction"]["arcs"])
 			"rupture":
-				said = "a poisoned enemy killed bursts, splashing its poison on those around."
+				said = "a poisoned enemy killed bursts, splashing the poison on nearby enemies."
 			# (THE EIGHT ACROSS THE GROUPS)
 			"siphon":
-				said = "your poison heals you %s of the harm it does." % _pct(float(E["siphon"]["heal"]) * 100.0)
+				said = "your poison heals you %s of the poison's damage." % _pct(float(E["siphon"]["heal"]) * 100.0)
 			"cauterize":
 				said = "killing a burning enemy heals you %s of your life." % _pct(float(E["cauterize"]["heal"]) * 100.0)
 			"forking":
-				said = "every hit arcs to the nearest other enemy within %s tiles for %s of it." % [_num(E["forking"]["reach"]), _pct(float(E["forking"]["share"]) * 100.0)]
+				said = "every hit arcs to the nearest other enemy within %s tiles for %s of the hit." % [_num(E["forking"]["reach"]), _pct(float(E["forking"]["share"]) * 100.0)]
 			"shiver":
 				said = "a critical hit freezes the target for %s s." % _num(E["shiver"]["secs"])
 			"sunder":
-				said = "an enemy it stuns takes %s more from every hit while stunned." % _pct(float(E["sunder"]["more"]) * 100.0)
+				said = "a stunned enemy takes %s more damage from every hit." % _pct(float(E["sunder"]["more"]) * 100.0)
 			"fervor":
 				said = "each kill burns %s hotter for %s s, up to %s at once." % [_pct(float(E["fervor"]["burn"]) * 100.0), _num(E["fervor"]["secs"]), _num(E["fervor"]["most"])]
 			"rimeward":
-				said = "blocking a hit chills its maker by %s for %s s." % [_pct(float(E["rimeward"]["slow"]) * 100.0), _num(E["rimeward"]["secs"])]
+				said = "blocking a hit chills the attacker by %s for %s s." % [_pct(float(E["rimeward"]["slow"]) * 100.0), _num(E["rimeward"]["secs"])]
 			"implode":
 				said = "drags enemies within %s tiles together, then bursts there for %s of the hit." % [_num(E["implode"]["reach"]), _pct(float(E["implode"]["share"]) * 100.0)]
 		if said != "":
@@ -2027,17 +2027,17 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 				if THUNDER_SWAP:
 					said = "Shock bolts apply Stagger."
 			"blight":
-				said = "an enemy it poisons takes %s more damage from everything while poisoned." % _pct(float(T["blight"]["more"]) * 100.0)
+				said = "a poisoned enemy takes %s more damage from everything." % _pct(float(T["blight"]["more"]) * 100.0)
 			"scald":
 				# (fire meeting ice on the ground: steam, in place of either)
 				drop.call("of Flame:")
 				var a: float = grows_by.call(behind, "fire")
 				r["zone"] = {"kind": "steam", "element": "fire", "dps": float(T["scald"]["steamDps"]) + 0.004 * a, "slow": float(T["scald"]["slow"]), "dur": float(T["scald"]["dur"])}
-				said = "fire meets ice: it leaves steam that hurts and slows by %s, and hides you while you stand in it." % _pct(float(T["scald"]["slow"]) * 100.0)
+				said = "fire meets ice and leaves steam that hurts and slows by %s, and hides you while you stand inside." % _pct(float(T["scald"]["slow"]) * 100.0)
 			"wildfire":
 				said = "the burning ground throws sparks at enemies within %s tiles." % _num(T["wildfire"]["reach"])
 			"fumes":
-				said = "the poison cloud explodes when anything burning comes into it."
+				said = "the poison cloud explodes when anything burning comes in."
 			"hailstorm":
 				# (a storm of ice: the storm, slowing, in place of the ice)
 				drop.call("of Frost:")
@@ -2045,38 +2045,38 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 				r["zone"] = {"kind": "storm", "element": "lightning", "dps": (30.0 + 0.6 * a) / 100.0, "slow": float(T["hailstorm"]["slow"]), "dur": 4.0}
 				said = "a storm of ice that strikes and slows by %s." % _pct(float(T["hailstorm"]["slow"]) * 100.0)
 			"frostbite":
-				said = "the ice on the ground poisons what crosses it."
+				said = "the ice on the ground poisons every enemy crossing the ice."
 			"contagion":
-				said = "the poison cloud shocks whatever stands in it."
+				said = "the poison cloud shocks every enemy inside."
 			# (VOLATILE'S MELDS: what Volatile behind leaves, its rune, does more)
 			"demolition":
-				said = "one huge rune, %s harder and %s times as wide, slow to go off." % [_pct((float(T["demolition"]["runeHard"]) - 1.0) * 100.0), _num(T["demolition"]["runeWide"])]
+				said = "one huge rune, %s harder and %s wider, slow to go off." % [_pct((float(T["demolition"]["runeHard"]) - 1.0) * 100.0), _pct((float(T["demolition"]["runeWide"]) - 1.0) * 100.0)]
 				# (DEMOLITION_RUNES: the Story chat's line, with the design's number)
 				if DEMOLITION_RUNES:
 					said = "Volatile Rune has %s increased AOE and damage." % _pct((float(TEN_TUNE["demolitionHard"]) - 1.0) * 100.0)
 			"powderkeg":
-				said = "the rune leaves burning ground when it goes off."
+				said = "the rune leaves burning ground on going off."
 			"shatter":
-				said = "the rune freezes what is near, then bursts."
+				said = "the rune freezes nearby enemies, then bursts."
 			"chainreaction":
-				said = "your runes are linked: one going off sets off the rest."
+				said = "your runes are linked: a rune going off sets off the rest."
 			"rupture":
 				said = "the rune bursts into a poison cloud."
 			# (THE EIGHT ACROSS THE GROUPS, behind: the same twist, `behind` as strong)
 			"siphon":
-				said = "your poison heals you %s of the harm it does." % _pct(float(E["siphon"]["heal"]) * B * 100.0)
+				said = "your poison heals you %s of the poison's damage." % _pct(float(E["siphon"]["heal"]) * B * 100.0)
 			"cauterize":
 				said = "killing a burning enemy heals you %s of your life." % _pct(float(E["cauterize"]["heal"]) * B * 100.0)
 			"forking":
-				said = "every hit arcs to another enemy nearby for %s of it." % _pct(float(E["forking"]["share"]) * B * 100.0)
+				said = "every hit arcs to another enemy nearby for %s of the hit." % _pct(float(E["forking"]["share"]) * B * 100.0)
 			"shiver":
 				said = "a critical hit freezes the target for %s s." % _num(float(E["shiver"]["secs"]) * B)
 			"sunder":
-				said = "an enemy it stuns takes %s more while stunned." % _pct(float(E["sunder"]["more"]) * B * 100.0)
+				said = "a stunned enemy takes %s more damage." % _pct(float(E["sunder"]["more"]) * B * 100.0)
 			"fervor":
 				said = "each kill burns %s hotter for a few seconds." % _pct(float(E["fervor"]["burn"]) * B * 100.0)
 			"rimeward":
-				said = "blocking a hit chills its maker by %s." % _pct(float(E["rimeward"]["slow"]) * B * 100.0)
+				said = "blocking a hit chills the attacker by %s." % _pct(float(E["rimeward"]["slow"]) * B * 100.0)
 			"implode":
 				said = "drags enemies together a little, then a small burst for %s of the hit." % _pct(float(E["implode"]["share"]) * B * 100.0)
 		if said != "":
