@@ -4,8 +4,8 @@ run, out, name = sys.argv[1:]
 log = open(run + '/log').read()
 first = int(re.search(r'WALKS IN (\d+)', log).group(1))
 n = len(glob.glob(run + '/f/f_*.jpg'))
-# (FROM=fight: without the walk to him and his entrance, from the fight's first moment on)
-skip = int(re.search(r'CENSFIGHT FROM (\d+)', log).group(1)) - first if os.environ.get('FROM') == 'fight' else 0
+# (FROM=fight: without the walk to him and his entrance, from the fight's first moment on, the scene's two bars just gone)
+skip = int(re.search(r'CENSFIGHT FROM (\d+)', log).group(1)) - first + 8 if os.environ.get('FROM') == 'fight' else 0
 first, n = first + skip, n - skip
 snd = f'atrim={first / 30}:{(first + n) / 30},asetpts=PTS-STARTPTS'
 sh = lambda a: subprocess.run(a, check=True, capture_output=True, text=True).stderr

@@ -337,7 +337,8 @@ func _away(m) -> void:
 		count("crumbled")
 	m.dead = true
 	m.state = "dead"
-	m.mgr.take_off(m)
+	# (after everybody's step: taken off in the middle of it, the next in the list was passed over and lost, and stood there frozen till the end of the fight)
+	m.mgr.take_off.call_deferred(m)
 
 
 static func side_of(w: Vector2) -> int:

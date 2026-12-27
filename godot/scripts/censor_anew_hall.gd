@@ -147,7 +147,7 @@ vec3 c_look(vec3 c, vec2 f, float day, float beam, float floor_) {
 		if (cwarn.w > 1.5) {
 			// (THE HUSH: the colour goes out of them; behind a bust it stays, and lies there a little lighter)
 			if (c_lee(f, cwarn.xy) > 0.5) c = c_lee_lit(c, smoothstep(0.05, 0.6, k));
-			else if (r_ < k * 1.5) c = vec3(dot(c, vec3(0.3, 0.55, 0.15)) * 0.62);
+			else if (r_ < k * 1.5) c = vec3(dot(c, vec3(0.3, 0.55, 0.15)) * mix(0.62, 1.06, cwet));
 			float q_ = c_drops(f, cwarn.xy, k);
 			if (q_ > 0.5) return q_ > 1.5 ? vec3(0.4, 0.5, 0.62) : vec3(0.02, 0.024, 0.05);
 		} else {
@@ -168,7 +168,8 @@ vec3 c_look(vec3 c, vec2 f, float day, float beam, float floor_) {
 	if (cgal > 0.0) {
 		float near_ = 0.0;
 		for (int i = 0; i < 3; i++) if (cwide[i].z > 0.0 && distance(f, cbeam[i].xy) < 1.7) near_ = cwide[i].z;
-		float sink = floor_ > 0.5 ? (c_in(f) ? 0.0 : 0.66) : 0.5 * (1.0 - near_);
+		// (a third of their light gone, no more: whoever fights at the hall's edge was before a black picture)
+		float sink = floor_ > 0.5 ? (c_in(f) ? 0.0 : mix(0.66, 0.48, cwet)) : mix(0.5, 0.38, cwet) * (1.0 - near_);
 		// (in the dark, wet: the rows of faces one step under the floor, no more)
 		if (cwet > 0.0) sink = mix(sink, floor_ > 0.5 ? (c_in(f) ? 0.0 : 0.4) : 0.34 * (1.0 - near_), cwet * cdark);
 		// (while the shafts stand in the air, he striking at them, the rows of faces are out of the shade again, pale: one sees what he runs over; each shaft that goes takes of it)
@@ -218,7 +219,8 @@ vec3 c_look(vec3 c, vec2 f, float day, float beam, float floor_) {
 				if (keep > 0.5) c = c_lee_lit(c, cgrey.w);
 				if (q_ > 0.5) return mix(c, q_ > 1.5 ? vec3(0.4, 0.5, 0.62) : vec3(0.02, 0.024, 0.05), cgrey.w);
 			}
-			c = mix(c, vec3(dot(c, vec3(0.3, 0.55, 0.15))) * vec3(0.86, 0.86, 0.87), cgrey.w * (1.0 - keep));
+			// (ash, not soot: the colour goes, the light stays)
+			c = mix(c, vec3(dot(c, vec3(0.3, 0.55, 0.15))) * vec3(0.86, 0.86, 0.87) * (cwet > 0.0 ? 1.42 : 1.0), cgrey.w * (1.0 - keep));
 		}
 	}
 	return c;

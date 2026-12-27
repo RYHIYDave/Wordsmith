@@ -1240,15 +1240,43 @@ func _show_piece(p: Dictionary) -> void:
 		p["node"].material.set_shader_parameter("dark", p["dark"])
 		p["node"].material.set_shader_parameter("own", Vector2(P._light_at(p["at"]), smoothstep(0.0, 1.0, float(p.get("back", 0.0)))))
 		return
+	var sunk: float = clampf(float(p.get("sinks", 0.0)), 0.0, 1.0)
 	var key: String = p["key"]
 	if p["on"] and p.has("turns") and (float(p["z"]) > 0.03 or (p["v"] as Vector2).length() > 1.2):
 		key = str(p["turns"]) + str(1 + posmod(int(p["turn"]), 5))
 	var q: Array = pics[key]
 	var s: Sprite2D = p["node"]
-	s.region_rect = Rect2(q[0], q[1], q[2], q[3])
+	# (it sinks: its foot goes into the stone, its top comes down)
+	var under := roundf(float(q[3]) * sunk)
+	s.region_rect = Rect2(q[0], q[1], q[2], float(q[3]) - under)
 	s.position = Iso.to_screen(p["at"].x, p["at"].y)
-	s.offset = (-Vector2(q[4], q[5]) - Vector2(0, (float(p["z"]) + float(p.get("up", 0.0)) + (0.16 if key != p["key"] else 0.0)) * ZPX)).round()
+	s.offset = (-Vector2(q[4], q[5]) - Vector2(0, (float(p["z"]) + float(p.get("up", 0.0)) + (0.16 if key != p["key"] else 0.0)) * ZPX - under)).round()
 	s.self_modulate = Color(P._light_at(p["at"]), smoothstep(0.0, 1.0, float(p.get("back", 0.0))), 0, 1)
+
+
+## THE FLOOR STAYS CLEAR ENOUGH to see who fights on it: of the drums, the breasts, the crowns, the backs of heads no more than so many lie there; the oldest of them sinks into the stone. (Whole heads and faces stay:
+## they may stand on ink again.)
+const RUBBLE := 7
+const GOES := 1.3
+func _clears(dt: float) -> void:
+	var gone: Array = []
+	var n := 0
+	for i in range(lying.size() - 1, -1, -1):
+		var p: Dictionary = lying[i]
+		if p.has("whole") or p.has("fixed") or str(p.get("turns", "")).ends_with("_0_") or p.get("on", false):
+			continue
+		n += 1
+		if n > RUBBLE and not p.has("sinks"):
+			p["sinks"] = 0.0
+		if p.has("sinks"):
+			p["sinks"] = float(p["sinks"]) + dt / GOES
+			if float(p["sinks"]) >= 1.0:
+				gone.append(p)
+			else:
+				_show_piece(p)
+	for p in gone:
+		p["node"].queue_free()
+		lying.erase(p)
 
 
 ## (so long after it has come to rest it has sunk back)
@@ -1603,6 +1631,7 @@ func _process(dt: float) -> void:
 		_step_roll(dt)
 	_hums(dt)
 	_step_pieces(dt)
+	_clears(dt)
 	if h.alive:
 		_push(h.world, 0.3, dt)
 	if m != null and is_instance_valid(m) and not m.dead and (m.h2 == null or float(m.h2.get("high") if m.h2.get("high") != null else 0.0) < 6.0):

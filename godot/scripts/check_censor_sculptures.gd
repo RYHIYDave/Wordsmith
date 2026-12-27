@@ -1126,6 +1126,10 @@ func _fight() -> void:
 		if not h.alive:
 			print("CENSFIGHT   he fell at %.1f s" % t)
 			break
+		if M._arg("bodylog") == "1" and int(t * 30.0) % 10 == 0:
+			for b in M._monsters.list:
+				if is_instance_valid(b) and b.h2 != null and b.h2.get_script() == Bodies:
+					print("BODY %.1f %d %s %.2f at %s state %s dead %s root %.1f r %.2f" % [t, b.get_instance_id() % 100000, b.h2.is_now, b.h2.at_t, b.world.snapped(Vector2(0.01, 0.01)), b.state, b.dead, b.root_t if b.get("root_t") != null else -1.0, b.r])
 		_why = 0
 		_playing(M._arg("far") == "1")
 		if M._arg("talk") == "1" and int(t * 30.0) % 6 == 0:

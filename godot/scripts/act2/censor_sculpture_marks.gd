@@ -481,8 +481,9 @@ static func _burnt(c: CanvasItem, p: Dictionary, t: float) -> void:
 			var an := TAU * i / 64.0
 			var way := Vector2(cos(an), sin(an))
 			var on := way.dot(Vector2(-0.894, 0.447))
-			var bite := 0.8 + 0.2 * sin(an * 3.0 + no) + 0.14 * sin(an * 7.0 + no * 1.7 + t * 5.0) + 0.16 * (_h(i, no + 3) - 0.5) + 0.2 * (_h(i / 4, no + 4) - 0.5)
-			pts.append(hole + way * maxf(1.0, r * bite * (0.42 + 1.5 * on * on) + float(ring[0]) * minf(1.0, eats * 3.0) * out))
+			var bite := 0.92 + 0.07 * sin(an * 3.0 + no) + 0.1 * sin(an * 11.0 + no * 1.7 + t * 5.0) + 0.2 * (_h(i, no + 3) - 0.5) + 0.16 * (_h(i / 3, no + 4) - 0.5)
+			# (one long tear, no star and no wings)
+			pts.append(hole + way * maxf(1.0, r * bite / sqrt(on * on / 2.9 + (1.0 - on * on) / 0.36) + float(ring[0]) * minf(1.0, eats * 3.0) * out))
 		c.draw_colored_polygon(pts, ring[1])
 	for i in 18:
 		var v := (t - float(BURN["eats"][0]) - 0.34 * _h(i, no + 21)) / 0.5

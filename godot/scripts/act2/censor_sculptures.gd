@@ -130,7 +130,7 @@ func spawned(m) -> void:
 	Bodies.counted = {}
 	_back_at = -1.0
 	_due = randf_range(SKY["first"][0], SKY["first"][1])
-	tale = {"out": [], "back": [], "rose": []}
+	tale = {"out": [], "back": [], "rose": [], "woke": []}
 	if Busts.here():
 		Busts.live.m = m
 		Busts.live.again()
@@ -462,6 +462,9 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 				return
 			var was: float = light.shafts.reduce(func(x, y): return x + float(y), 0.0)
 			super(m, a, t0, t1, dt, hero)
+			if str(a["id"]) == "cens:light" and Busts.here():
+				# (with every shaft that goes the hall is a step nearer to its own dark: else it was blacker for a moment than in the dark itself)
+				light.half = 1.0 - light.shafts.reduce(func(x, y): return x + float(y), 0.0) / Light.SHAFTS
 			if act != null and str(a["id"]) == "cens:light" and light.night and Busts.here() and not act.has("out"):
 				act["out"] = true
 				_went_out()
@@ -605,7 +608,7 @@ var _fell := 0.0
 var _till_more := 3.0
 var _rising := 0.0
 ## (the checks: when the light went out and when it came back, when bodies stood up and how many)
-var tale := {"out": [], "back": [], "rose": []}
+var tale := {"out": [], "back": [], "rose": [], "woke": []}
 
 
 ## HOWEVER FAST HE GOES DOWN, THE LIGHT GOES OUT THREE TIMES: before that he does not fall (censor_fight.gd has a floor for each of his acts; this is that of the third).
@@ -904,11 +907,13 @@ func _turns(m, hero) -> bool:
 	if not light.night and _dawns < 0.0:
 		var over := -_left()
 		if over >= 0.0 and (rest <= 0.3 or over > 1.0):
-			if _long and clock - _fell > _till_more - 1.7 and _bodies(m).is_empty() and _to_raise(m, hero).size() >= 2:
+			# (the first dark is a quick one always, however early a strong hero has brought him into his second act)
+			var up: bool = _long and nights > 0
+			if up and clock - _fell > _till_more - 1.7 and _bodies(m).is_empty() and _to_raise(m, hero).size() >= 2:
 				# (up there he is for six seconds: so the bodies first, that somebody is with the hero meanwhile)
 				start_act(m, acts(), I_BODIES, hero)
 				return true
-			if _long:
+			if up:
 				_long = false
 				m.mgr.loot.say("%s strikes out the light" % m.title, FOE)
 				start_act(m, acts(), I_LIGHT, hero)
@@ -922,8 +927,8 @@ func _turns(m, hero) -> bool:
 
 
 ## WHOSE EYES OPEN IN THE DARK: each time another's, as long as there are others. In his first act one of the small ones, in his second a colossal head on its block; (THE FIRST EYES OF HIS THIRD ACT ARE THOSE OF A COLOSSAL HEAD
-## THAT HAS ROLLED: they open from down there, and the light comes from the floor). Of those the nearest to the hero, none that is further from him than he can run while the flood is told.
-const REACHES := 9.0
+## THAT HAS ROLLED: they open from down there, and the light comes from the floor). Of those the nearest to the hero: its look falls on him wherever he is.
+const REACHES := 13.0
 func _first_eyes(hero) -> int:
 	if not Busts.here():
 		return super(hero)
@@ -936,13 +941,15 @@ func _first_eyes(hero) -> int:
 		var lies: bool = great and Busts.live.list.any(func(b): return int(b["g"]) == i + 1 and b.has("lies"))
 		var fits: bool = [not great, great and not lies, lies][phase - 1]
 		var d: float = hero.world.distance_to(Light.GROUPS[i][0])
-		var c: float = d + (0.0 if fits else 5.0) + (7.0 if _woken.has(i) else 0.0) + maxf(0.0, d - REACHES) * 4.0
+		var c: float = d + (0.0 if fits else 5.0) + (30.0 if _woken.has(i) else 0.0) + maxf(0.0, d - REACHES) * 4.0
 		if c < cost:
 			cost = c
 			best = i
-	if best >= 0:
-		_woken.append(best)
-	return best if best >= 0 else super(hero)
+	if best < 0:
+		return super(hero)
+	_woken.append(best)
+	tale["woke"].append([snappedf(clock, 0.1), best + 1, "lies" if Busts.live.list.any(func(b): return int(b["g"]) == best + 1 and b.has("lies")) else ("great" if best >= 4 else "small")])
+	return best
 
 
 ## HE DRAWS BREATH: before one who fights him up close he does not go round him, he stands, his mask to him, the brush down.
