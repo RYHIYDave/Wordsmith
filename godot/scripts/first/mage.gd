@@ -42,6 +42,22 @@ func gone() -> void:
 	flight = null
 
 
+## (answers.gd) What the world answers whoever her Wave has struck, long after her hand let it go: the way the comet flew and as hard as the cast it came from; {} it was none of hers.
+const HARD := [{"hold": 2, "shove": 1.0, "chips": 1.0, "throw": 1.8, "high": 30.0}, {"hold": 2, "shove": 1.1, "chips": 1.0, "throw": 2.0, "high": 30.0},
+	{"hold": 2, "shove": 1.4, "chips": 1.4, "throw": 2.6, "high": 38.0, "kick": 3.0}]
+
+
+func answer(m, i: int) -> Dictionary:
+	if i != 0 or flight == null or not is_instance_valid(flight):
+		return {}
+	for c in flight.comets.values():
+		if (c["p"]["hit"] as Array).has(m):
+			var how: Dictionary = (HARD[c["kind"]] as Dictionary).duplicate()
+			how["way"] = c["way"]
+			return how
+	return {}
+
+
 ## The five tones of a Wave.
 func tones(p: Dictionary) -> PackedColorArray:
 	var P: Dictionary = Looks.P
