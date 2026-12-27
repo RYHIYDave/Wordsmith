@@ -5,9 +5,9 @@
 import fs from 'node:fs';
 import { stage } from '../../src/art/skin';
 import { turnedStage } from '../../src/art/warrior_up';
-import { CN_SPIN } from '../../src/art/heroes6/cannoneer';
+import { CF_SPIN } from '../../src/art/first/cannoneer_dummy';
 import type { V3 } from '../../src/art/skeleton';
-import type { CnSide } from '../../src/art/heroes6/cannoneer';
+import type { CfSide } from '../../src/art/first/cannoneer_dummy';
 // @ts-expect-error (plain JavaScript)
 import { encodePng } from '../png.mjs';
 
@@ -34,7 +34,7 @@ export const ease = (k: number, p = 2.2): number => 1 - Math.pow(1 - clamp(k), p
 
 /** The camera of one of his sides: a point of his space to the picture (right, down, near). */
 export type Cam = (p: V3) => V3;
-export function camOf(side: CnSide): Cam { const st = turnedStage(stage('front', 0, 0), CN_SPIN[side]); return (p) => { const [x, y] = st.at(p); return [x, y, st.near(p)]; }; }
+export function camOf(side: CfSide): Cam { const st = turnedStage(stage('front', 0, 0), CF_SPIN[side]); return (p) => { const [x, y] = st.at(p); return [x, y, st.near(p)]; }; }
 
 /** One lump: where on the picture (from the anchor) and how near, how large, how hot (1 white to 0 cold), how torn (0 whole to 1 gone); `flat`: drawn low over the floor. */
 export interface Lump { x: number; y: number; z: number; r: number; hot: number; torn: number; flat?: number; dust?: boolean; /** drawn out along a way of the picture */ ux?: number; uy?: number; long?: number }
@@ -96,14 +96,19 @@ export function poly(P: Pic, pts: readonly (readonly [number, number])[], c: C3,
 // ---------------------------------------------------------------------------------------------
 /** THE SHOT: picture 0 the powder goes off; the long tongue, the jets to every side, then the ring: it leaves the mouth burning, rolls on ahead growing, goes to smoke, tears.
  * `k`: how great (1 the first two, 1.45 the third). The anchor is the middle of the gun's mouth. */
-export function muzzle(side: CnSide, i: number, k: number, seed: number): Pic {
+export function muzzle(side: CfSide, i: number, k: number, seed: number): Pic {
   const cam = camOf(side), S = Math.ceil(210 * k), P = pic(S * 2, Math.ceil(S * 1.7), S, Math.ceil(S * 0.95)), L: Lump[] = [], r = rnd(seed), put = (p: V3, rad: number, hot: number, torn: number, more: Partial<Lump> = {}): void => { const [x, y, z] = cam(p); L.push({ x, y, z, r: rad, hot, torn, ...more }); };
   const t = i / 14, [fx, fy] = cam([1, 0, 0]), fl = Math.hypot(fx, fy) || 1, ux = fx / fl, uy = fy / fl;
   // THE TONGUE: out along the gun, longest in the second picture, torn off its foot after that and going out at its point
   const reach = [62, 98, 104, 96, 84][i] ?? 0, foot = [0, 0, 10, 34, 58][i] ?? 0;
-  if (reach) for (let j = 0; j < 26; j++) {
-    const a = j / 25, at = foot + (reach - foot) * a, fat = Math.sin(Math.PI * Math.min(1, 0.16 + a * 0.84)) ** 0.8, w = [15, 16, 13, 10, 7][i] * fat + 2, q = r() * 6.28, off = w * 0.55 * r();
-    put([at * k, Math.cos(q) * off * k, Math.sin(q) * off * k + a * a * 6 * k], w * k, [1.2, 1.12, 0.98, 0.8, 0.6][i] * (1.04 - a * 0.4), [0, 0.08, 0.26, 0.42, 0.55][i] + a * 0.1);
+  if (reach) for (const [n, len, off, wide, slow] of [[0, 1, 0, 1, 1], [1, 0.84, 0.16, 0.62, 0.86], [2, 0.76, -0.15, 0.56, 0.8], [3, 0.6, 0.3, 0.46, 0.7], [4, 0.52, -0.31, 0.42, 0.62]] as const) {
+    // (five lances out of one root, each to a point of its own)
+    const q = n * 2.4 + 0.7, from = foot * slow, to = reach * len, N = 15;
+    for (let j = 0; j < N; j++) {
+      const a = j / (N - 1), d = from + (to - from) * a; if (to <= from) continue;
+      const thick = [14, 15, 11.5, 8.5, 5.5][i] * wide * Math.pow(1 - a, 0.75) * (0.7 + 0.5 * Math.exp(-(((a - 0.25) / 0.25) ** 2))) + 1.3, [x, y, z] = cam([d * k, (Math.sin(off) * d + Math.sin(q) * 3) * k, (Math.cos(q) * Math.abs(Math.sin(off)) * d * 0.9 + a * a * 5) * k]);
+      L.push({ x, y, z, r: thick * k, hot: [1.3, 1.22, 1.02, 0.82, 0.6][i] * (1.04 - a * 0.52), torn: [0, 0.04, 0.2, 0.36, 0.5][i] * (0.4 + a * 0.7), ux, uy, long: 1 + 0.9 * a * Math.min(1, fl / 0.7) });
+    }
   }
   // JETS out to every side at the mouth (the gun's lip throws them), six, no two alike
   if (i < 4) for (let j = 0; j < 7; j++) { const q = j * 0.9 + 0.3 + r() * 0.35, len = (20 + 22 * r()) * [0.8, 1.15, 1.2, 1.1][i], from = [2, 5, 14, 22][i]; for (let m = 0; m < 7; m++) { const a = m / 6, d = from + (len - from) * a; if (d < 0) continue; put([(4 + d * 0.45) * k, Math.cos(q) * d * k, Math.sin(q) * d * k], ([7, 7, 5, 3.4][i] * (1 - a * 0.75) + 1.2) * k, [1.05, 0.9, 0.66, 0.45][i] * (1.05 - a * 0.45), [0, 0.1, 0.3, 0.5][i]); } }
@@ -124,22 +129,23 @@ export function muzzle(side: CnSide, i: number, k: number, seed: number): Pic {
 
 // ---------------------------------------------------------------------------------------------
 /** THE BALL: iron, as large as his fist and a half, cast in two halves (the seam shows how it turns over); its back still red from the powder in the first pictures. */
-export function ball(i: number, hot: number): Pic {
+export function ball(side: CfSide, i: number, hot: number): Pic {
+  const [fx, fy] = camOf(side)([1, 0, 0]), fl = Math.hypot(fx, fy) || 1, ux = fx / fl, uy = fy / fl;
   const R = 9.5, P = pic(28, 28, 14, 14), T = [[214, 218, 226], [142, 150, 172], [88, 92, 122], [54, 54, 86], [32, 28, 56]] as C3[], a = (i / 8) * Math.PI * 2;
   for (let y = 0; y < 28; y++) for (let x = 0; x < 28; x++) {
     const dx = (x + 0.5 - 14) / R, dy = (y + 0.5 - 14) / R, q = dx * dx + dy * dy; if (q >= 1) continue;
     const nz = Math.sqrt(1 - q), l = -dx * 0.5 - dy * 0.68 + nz * 0.5;
     // (turning over a level axis: the seam and two casting scars go round with it)
-    const v = -dy * Math.cos(a) + nz * Math.sin(a), w = dy * Math.sin(a) + nz * Math.cos(a), seam = Math.abs(v) < 0.1, scar = Math.hypot(dx * 0.9 - 0.3, v - 0.45) < 0.24 && w > 0 || Math.hypot(dx + 0.35, v + 0.5) < 0.2 && w > 0;
+    const al = dx * ux + dy * uy, ac = -dx * uy + dy * ux, v = al * Math.cos(a) + nz * Math.sin(a), w = -al * Math.sin(a) + nz * Math.cos(a), seam = Math.abs(v) < 0.1, scar = Math.hypot(ac * 0.9 - 0.3, v - 0.45) < 0.24 && w > 0 || Math.hypot(ac + 0.35, v + 0.5) < 0.2 && w > 0;
     let t = l > 0.8 ? 0 : l > 0.52 ? 1 : l > 0.16 ? 2 : l > -0.22 ? 3 : 4; if (seam || scar) t = Math.min(4, t + 1);
-    let c = T[t]; const rim = q > 0.62 && dy + dx * 0.2 > 0.1;
-    if (hot > 0 && rim) c = FIRE[hot > 0.6 ? 2 : hot > 0.3 ? 3 : 4];
+    let c = T[t]; const g = hot * (0.86 - nz * 0.5 - al * 0.85);
+    if (g > 0.62) c = FIRE[1]; else if (g > 0.46) c = FIRE[3]; else if (g > 0.3) c = FIRE[4]; else if (g > 0.2) c = FIRE[5];
     const j = (y * 28 + x) * 4; P.d[j] = c[0]; P.d[j + 1] = c[1]; P.d[j + 2] = c[2]; P.d[j + 3] = 255;
   }
   return P;
 }
 /** WHAT IT LEAVES IN THE AIR: a scrap of its smoke, drawn out along its way, burning for a blink, hanging, torn. One of three. */
-export function wake(side: CnSide, n: number, i: number): Pic {
+export function wake(side: CfSide, n: number, i: number): Pic {
   const cam = camOf(side), [fx, fy] = cam([1, 0, 0]), fl = Math.hypot(fx, fy) || 1, P = pic(90, 80, 45, 40), L: Lump[] = [], r = rnd(n * 31 + 7), t = i / 8;
   for (let j = 0; j < 7; j++) { const a = j / 6 - 0.5, [x, y, z] = cam([a * 30, (r() - 0.5) * (4 + 8 * t), (r() - 0.5) * (4 + 6 * t) + t * 9]); L.push({ x, y, z, r: Math.max(0, (6.2 - Math.abs(a) * 5) * (1 + 0.7 * ease(t)) - 7.5 * clamp((t - 0.35) / 0.65)), hot: i === 0 ? 0.62 - Math.abs(a) * 0.5 : i === 1 ? 0.26 : 0, torn: clamp(0.12 + t * 0.4), ux: fx / fl, uy: fy / fl, long: 1.5 }); }
   puffs(P, L.filter((l) => l.r > 1), { seed: 40 + n * 5, run: i * 0.2, cell: 7, warp: 0.8 });
@@ -167,24 +173,48 @@ export function strike(i: number, seed: number, over: boolean): Pic {
       for (let m = 0; m < 8; m++) { const a = m / 7, d = foot + (len - foot) * a, x = Math.cos(q) * d, y = Math.sin(q) * d * 0.5 - d * rise * (0.95 - 0.35 * a) - i * 2.2 * a; if (len < foot) continue; L.push({ x, y: y - 4, z: Math.sin(q) * 40 + (1 - a) * 12, r: fat * (1.15 - a * 0.85) + 1.6, hot: [1.25, 1.15, 1.0, 0.84, 0.66, 0.46, 0.28, 0.1][i] * (1.04 - a * 0.36), torn: [0, 0.04, 0.12, 0.24, 0.34, 0.44, 0.5, 0.6][i] + a * 0.1 }); }
     }
     // its smoke: heaped over the middle, rolling up and thinning
-    if (i >= 3) { const a = (i - 3) / 10; for (let j = 0; j < 17; j++) { const q = r() * 6.28, d = (12 + 44 * r()) * (0.55 + 0.7 * ease(a)), hh = (10 + 62 * r()) * (0.5 + 0.75 * ease(a)); L.push({ x: Math.cos(q) * d, y: Math.sin(q) * d * 0.45 - hh - 10 * a, z: Math.sin(q) * 30 - 6, r: Math.max(0, (13 + 9 * r()) * (0.7 + 0.5 * ease(a)) - 23 * clamp((a - 0.38) / 0.62)), hot: clamp(0.42 - a * 1.7) * (hh < 40 ? 1 : 0.6), torn: clamp(0.1 + a * 0.5) }); } }
+    if (i >= 3) { const a = (i - 3) / 10; for (let j = 0; j < 17; j++) { const q = r() * 6.28, d = (12 + 44 * r()) * (0.55 + 0.7 * ease(a)), hh = (10 + 62 * r()) * (0.5 + 0.75 * ease(a)); L.push({ x: Math.cos(q) * d, y: Math.sin(q) * d * 0.45 - hh - 10 * a, z: Math.sin(q) * 30 - 6, r: Math.max(0, (15 + 9 * r()) * (0.7 + 0.5 * ease(a)) - 25 * clamp((a - 0.45) / 0.55)), hot: clamp(0.42 - a * 1.7) * (hh < 40 ? 1 : 0.6), torn: clamp(0.02 + a * 0.4) }); } }
     // the ring over the floor
     { const a = i / 12, D = R * (0.3 + 0.72 * ease(a * 1.25, 2.1)), N = 54, tube = (9 + 3 * ease(a * 2) - 12 * clamp((a - 0.36) / 0.64)); for (let j = 0; j < N; j++) { const q = (j / N) * 6.283, b = 0.5 + 0.95 * two(Math.cos(q) * 2 + 9, Math.sin(q) * 2 + 9, seed + 3), o = D * (0.93 + 0.13 * two(Math.cos(q) * 1.7 + 20, Math.sin(q) * 1.7 + 20, seed + 5)); if (tube * b < 1) continue; L.push({ x: Math.cos(q) * o, y: Math.sin(q) * o * 0.5 - tube * b * 0.55, z: Math.sin(q) * o * 0.8, r: tube * b, hot: clamp(0.92 - a * 4.4) * b, torn: clamp((a - 0.1) * 0.6), dust: true, flat: 0.8 }); } }
     puffs(P, L.filter((l) => l.r > 1), { seed, run: i * 0.17, cell: 10, warp: 0.7 + 0.7 * t, by: i < 8 ? [0, -14, 96, 1.2 - i * 0.12] : undefined });
     // the stones
-    for (let j = 0; j < 15; j++) { const q = r() * 6.283, far = 34 + 74 * r(), hi = 46 + 80 * r(), s = 3.4 + 6.4 * r() * r(), life = 0.5 + 0.34 * r(), spin = r() * 6, sp = (r() - 0.5) * 9, a = (i + 0.6) / 13 / life; if (a > 1.0) continue; slab(P, Math.cos(q) * far * (0.12 + 0.88 * ease(a, 1.5)), Math.sin(q) * far * 0.5 * (0.12 + 0.88 * ease(a, 1.5)) - hi * 4 * a * (1 - a) - 2, s, s * 0.6, spin + sp * a, 0.5 + a * 7 + spin, j); }
+    for (let j = 0; j < 15; j++) { const q = r() * 6.283, far = 34 + 74 * r(), hi = 34 + 58 * r(), s = 4.6 + 8.4 * r() * r(), life = 0.56 + 0.4 * r(), spin = r() * 6, sp = (r() - 0.5) * 9, a = (i + 0.6) / 13 / life; if (a > 1.0) continue; slab(P, Math.cos(q) * far * (0.12 + 0.88 * ease(a, 1.5)), Math.sin(q) * far * 0.5 * (0.12 + 0.88 * ease(a, 1.5)) - hi * 4 * a * (1 - a) - 2, s, s * 0.6, spin + sp * a, 0.5 + a * 7 + spin, j); }
   }
   return P;
 }
-/** THE FLOOR BROKEN THERE: soot, a dish of slabs that have sunk and tilted, cracks that run out and fork, one edge of each lit. It stays, and goes. */
-export function broken(seed: number, big = 1): Pic {
-  const P = pic(240, 130, 120, 64), r = rnd(seed), D: C3 = [16, 12, 30], S2: C3 = [34, 26, 46], LIT: C3 = [168, 156, 160];
-  for (let y = 0; y < P.h; y++) for (let x = 0; x < P.w; x++) { const dx = (x - P.ax) / big, dy = (y - P.ay) * 2 / big, d = Math.hypot(dx, dy) / 78 + (two(x / 15, y / 8, seed) - 0.5) * 0.62; if (d < 0.86) { const j = (y * P.w + x) * 4, c = d < 0.46 ? D : S2; P.d[j] = c[0]; P.d[j + 1] = c[1]; P.d[j + 2] = c[2]; P.d[j + 3] = d < 0.46 ? 150 : d < 0.66 ? 105 : 62; } }
-  const crack = (x: number, y: number, q: number, len: number, wide: number, deep: number): void => { let a = q, px = x, py = y; const n = Math.max(2, Math.round(len / 9)); for (let j = 0; j < n; j++) { a = q + (r() - 0.5) * 1.1; const nx = px + Math.cos(a) * 9, ny = py + Math.sin(a) * 4.5, w = wide * (1 - j / n) + 0.7, w2 = wide * (1 - (j + 1) / n) + 0.5, ox = -Math.sin(a), oy = Math.cos(a) * 0.6; poly(P, [[px + ox * w, py + oy * w + 1], [nx + ox * w2, ny + oy * w2 + 1], [nx - ox * w2, ny - oy * w2 + 1.4], [px - ox * w, py - oy * w + 1.4]], LIT, 200); poly(P, [[px + ox * w, py + oy * w - 0.4], [nx + ox * w2, ny + oy * w2 - 0.4], [nx - ox * w2, ny - oy * w2], [px - ox * w, py - oy * w]], D, 255); if (deep && r() < 0.42) crack(nx, ny, a + (r() < 0.5 ? 1 : -1) * (0.6 + r() * 0.5), len * 0.45, w2 * 0.8, deep - 1); px = nx; py = ny; } };
-  for (let j = 0; j < 8; j++) { const q = (j / 8) * 6.283 + (r() - 0.5) * 0.6; crack(Math.cos(q) * 20 * big, Math.sin(q) * 10 * big, q, (34 + 40 * r()) * big, 2.6 * big, 2); }
-  // (the dish: slabs round a dark middle, each tilted in toward it, its far edge lit)
-  for (let j = 0; j < 9; j++) { const q = (j / 9) * 6.283 + (r() - 0.5) * 0.3, q2 = q + 0.52 + 0.14 * r(), a = 13 * big, b = (24 + 9 * r()) * big, at = (u: number, d: number, z = 0): [number, number] => [Math.cos(u) * d, Math.sin(u) * d * 0.5 + z], up = 1.5 + 3 * r(); poly(P, [at(q, a), at(q2, a), at(q2, b), at(q, b)], STONE[4]); poly(P, [at(q, a, 0.5), at(q2, a, 0.5), at(q2, b, -up), at(q, b, -up * 0.7)], STONE[Math.sin(q + 0.3) > 0.1 ? 2 : 3]); poly(P, [at(q, b - 3, -up * 0.6), at(q2, b - 3, -up * 0.9), at(q2, b, -up), at(q, b, -up * 0.7)], STONE[Math.sin(q + 0.3) > 0.1 ? 1 : 2]); }
-  for (let y = 0; y < P.h; y++) for (let x = 0; x < P.w; x++) { const d = Math.hypot((x - P.ax) / big, (y - P.ay) * 2 / big) / 15 + (two(x / 6, y / 4, seed + 4) - 0.5) * 0.4; if (d < 1) { const j = (y * P.w + x) * 4; P.d[j] = D[0]; P.d[j + 1] = D[1]; P.d[j + 2] = D[2]; P.d[j + 3] = 255; } }
+/** THE FLOOR BROKEN THERE: soot; the paving broken along its own joints round a dark middle; short broad cracks that run out from between the stones and fork once. */
+export function broken(seed: number, big = 1, high = 1): Pic {
+  const P = pic(240, 130, 120, 64), r = rnd(seed), D: C3 = [18, 13, 32], S2: C3 = [36, 28, 48], put = (j: number, c: C3, a: number): void => { P.d[j] = c[0]; P.d[j + 1] = c[1]; P.d[j + 2] = c[2]; P.d[j + 3] = a; };
+  // (soot, thrown out in tongues as the fire went)
+  const ray = Array.from({ length: 24 }, () => 0.72 + 0.6 * r());
+  for (let y = 0; y < P.h; y++) for (let x = 0; x < P.w; x++) { const dx = (x + 0.5 - P.ax) / big, dy = (y + 0.5 - P.ay) * 2 / big, q = ((Math.atan2(dy, dx) / 6.2832) * 24 + 24) % 24, a = Math.floor(q), f = q - a, k = ray[a] * (1 - f) + ray[(a + 1) % 24] * f, d = Math.hypot(dx, dy) / (70 * k) + (two(x / 11, y / 6, seed) - 0.5) * 0.34; if (d < 1) put((y * P.w + x) * 4, d < 0.58 ? D : S2, d < 0.58 ? 160 : d < 0.8 ? 112 : 62); }
+  const E = (q: number, d: number, z = 0): [number, number] => [Math.cos(q) * d * big, Math.sin(q) * d * 0.5 * big + z];
+  // CRACKS: a dark slit as broad as his thumb at its root, straight pieces, a sharp bend or two, one fork; under its lower lip a thin pale edge
+  const slit = (pts: [number, number][], w0: number): void => { for (const [oy, c, a] of [[1.5, [150, 138, 150], 170], [0, D, 255]] as [number, C3, number][]) for (let i = 0; i + 1 < pts.length; i++) { const [x, y] = pts[i], [x2, y2] = pts[i + 1], l = Math.hypot(x2 - x, y2 - y) || 1, nx = -(y2 - y) / l, ny = (x2 - x) / l, w = w0 * (1 - i / (pts.length - 1)) + 0.5, v = w0 * (1 - (i + 1) / (pts.length - 1)) + 0.4; poly(P, [[x + nx * w, y + ny * w * 0.7 + oy], [x2 + nx * v, y2 + ny * v * 0.7 + oy], [x2 - nx * v, y2 - ny * v * 0.7 + oy], [x - nx * w, y - ny * w * 0.7 + oy]], c, a); } };
+  for (let j = 0; j < 8; j++) {
+    const q = (j / 8) * 6.2832 + (r() - 0.5) * 0.7, len = 24 + 26 * r(), b1 = (r() - 0.5) * 0.34, b2 = b1 + (r() < 0.5 ? -1 : 1) * (0.12 + 0.2 * r());
+    slit([E(q, 26), E(q + b1 * 0.5, 26 + len * 0.36), E(q + b1, 26 + len * 0.62), E(q + b2, 26 + len)], 2.8 * big);
+    if (r() < 0.6) { const s = r() < 0.5 ? 1 : -1; slit([E(q + b1 * 0.5, 26 + len * 0.36), E(q + b1 * 0.5 + s * 0.2, 26 + len * 0.6), E(q + b1 * 0.5 + s * 0.26, 26 + len * 0.86)], 1.6 * big); }
+  }
+  // THE SLABS: the floor's own paving, broken along its joints: each stone sunk toward the middle or heaved up at the rim, no two alike; between them the dark; in the middle only splinters
+  const C = 17 * big, cells: { u: number; v: number; d: number }[] = [];
+  for (let u = -4; u <= 3; u++) for (let v = -4; v <= 3; v++) { const d = Math.hypot(u + 0.5, v + 0.5) + (h2(u + 9, v + 9, seed) - 0.5) * 0.9; if (d < 2.75) cells.push({ u, v, d }); }
+  cells.sort((a, b) => a.u + a.v - b.u - b.v);
+  const jit = (u: number, v: number, s0: number): number => (h2(u + 20, v + 20, seed + s0) - 0.5) * 0.34;
+  for (const { u, v, d } of cells) {
+    const k = h2(u + 5, v + 5, seed + 9), lost = d < 0.95 && k < 0.75; if (lost) continue;
+    const cu = u + 0.5, cv = v + 0.5, dl = Math.hypot(cu, cv) || 1, heave = d < 1.3 ? -3.5 : (3.4 - d) * 2.1 * (0.4 + k), tilt = (d < 1.3 ? 2.4 : 3.2) * (0.6 + 0.7 * k), gap = 0.07 + 0.06 * k;
+    const cor = ([[0, 0], [1, 0], [1, 1], [0, 1]] as const).map(([i, j]) => { const U = u + i + jit(u + i, v + j, 1) + (i ? -gap : gap), V = v + j + jit(u + i, v + j, 2) + (j ? -gap : gap), out = ((U - cu) * cu + (V - cv) * cv) / dl, z = (heave + out * tilt * 2) * big * high; return { x: (U - V) * C, y: (U + V) * C * 0.5, z }; });
+    if (k > 0.62) { const m = { x: (cor[1].x + cor[2].x) / 2, y: (cor[1].y + cor[2].y) / 2, z: (cor[1].z + cor[2].z) / 2 }; cor[k > 0.8 ? 1 : 2] = m; }
+    const deep = d < 1.3 ? 1 : 0, face = -(cu + cv) / dl, t = Math.min(3, Math.max(1, Math.round(2 - face * 0.9 + deep * 0.8 + (k - 0.5) * 0.7)));
+    const up = cor.map((c) => [c.x, c.y - c.z] as [number, number]), foot = cor.map((c) => [c.x, c.y + 2.5 * big] as [number, number]);
+    // (its two sides toward us, dark; its top; the rim nearest the light)
+    poly(P, [up[1], up[2], foot[2], foot[1]], STONE[3]); poly(P, [up[2], up[3], foot[3], foot[2]], STONE[4]);
+    poly(P, up, STONE[t]);
+    for (const [i, j] of [[3, 0], [0, 1]] as const) { const [x, y] = up[i], [x2, y2] = up[j]; poly(P, [[x, y], [x2, y2], [x2 * 0.96 + up[2][0] * 0.04, y2 + 1.5], [x * 0.96 + up[2][0] * 0.04, y + 1.5]], STONE[Math.max(0, t - 1)]); }
+  }
+  // (splinters in the middle)
+  for (let j = 0; j < 10; j++) { const q = r() * 6.28, d = 15 * r() * big, x = Math.cos(q) * d, y = Math.sin(q) * d * 0.5 + 1, w = (2 + 3.2 * r()) * big, t = r() * 6; const p3 = [0, 2.2, 4.1].map((o) => [x + Math.cos(t + o) * w, y + Math.sin(t + o) * w * 0.6] as [number, number]); poly(P, p3.map(([a, c]) => [a, c + 1.6]), STONE[4]); poly(P, p3, STONE[j % 3 === 0 ? 1 : 2]); }
   return P;
 }
 
@@ -199,10 +229,10 @@ export function sheet(pics: Pic[][], k: number, floor: readonly C3[]): { w: numb
 if (process.argv[1]?.endsWith('cannoneer_fx.ts') && process.argv[2] === 'look') {
   const [, , , out, what, times = '1'] = process.argv; const [n, s = '', kk = '1'] = what.split(':');
   let rows: Pic[][] = [];
-  if (n === 'muzzle') rows = s.split('+').map((sd) => (process.env.PICS ?? '0,1,2,3,4,6,8,10,12,14').split(',').map(Number).map((i) => muzzle(sd as CnSide, i, Number(kk), 5)));
+  if (n === 'muzzle') rows = s.split('+').map((sd) => (process.env.PICS ?? '0,1,2,3,4,6,8,10,12,14').split(',').map(Number).map((i) => muzzle(sd as CfSide, i, Number(kk), 5)));
   if (n === 'strike') rows = [[0, 1, 2, 3, 4, 5, 6], [7, 8, 9, 10, 11, 12, 13]].map((q) => q.map((i) => strike(i, Number(s || 3), true)));
-  if (n === 'ball') rows = [[0, 1, 2, 3, 4, 5, 6, 7].map((i) => ball(i, i < 3 ? 0.9 - i * 0.3 : 0)), ...[0, 1, 2].map((m) => [0, 1, 2, 3, 4, 5, 6, 7].map((i) => wake((s || 'frontL') as CnSide, m, i)))];
-  if (n === 'broken') rows = [[1, 2, 3].map((q) => broken(q))];
+  if (n === 'ball') rows = [[0, 1, 2, 3, 4, 5, 6, 7].map((i) => ball((s || 'frontL') as CfSide, i, i < 3 ? 0.9 - i * 0.3 : 0)), ...[0, 1, 2].map((m) => [0, 1, 2, 3, 4, 5, 6, 7].map((i) => wake((s || 'frontL') as CfSide, m, i)))];
+  if (n === 'broken') rows = [[1, 2, 3].map((q) => broken(q)), [4, 5, 6].map((q) => broken(q, 0.72, 0.6))];
   const p = sheet(rows, Number(times), [[58, 52, 74]]);
   fs.writeFileSync(out, encodePng(p.w, p.h, Buffer.from(p.buf))); console.log(p.w, p.h);
 }
