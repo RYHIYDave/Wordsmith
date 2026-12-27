@@ -5,6 +5,8 @@
 ##     never    he goes to him and fights, and never gets out of a blow's way
 ##     half     the same, but he gets out of every second blow, by the toss of a coin, a step for each: the middling hand, whatever fight it is, new ones too (the hands of
 ##              check_boss_profile.gd read a boss's own signs, and one that does not know a new fight's proves nothing)
+##     away     he keeps six tiles from him and never rests, shooting as he goes, and gets out of nothing by a roll: life and barrier given back after each blow; a minute of it. HITBOSS
+##              `gap`: the longest he was not struck, seconds
 ##     good     the same, of six blows in seven. All but the first with three flasks, one at half his life.
 ##   `--what=foes --fair=3:canyon`: one of each kind that lives there, set down beside one who stands still: HITFOE, each blow of his.
 ##   `--what=crowd --fair=3:canyon`: the level's own horde about one who stands still (tap: he strikes): HITCROWD, seconds till he fell.
@@ -15,6 +17,8 @@ const SECS := 150.0
 const SLIPS := {"half": 0.5, "good": 0.85}
 var _step_t := 0.0
 var _step := Vector2.ZERO
+var _way := 1.0
+var _turned := 0.0
 
 
 func run(main, hero, d: String) -> void:
@@ -101,6 +105,16 @@ func _hands(hand: String, to: Vector2, dl: float, reach: float, t: float) -> voi
 		h.auto_attack = false
 		h.auto_whirl = false
 		return
+	if hand == "away":
+		# (round him, a quarter turn the other way every few seconds; in or out to six tiles; off a wall the other way)
+		if h.stood_for() > 0.25 and t - _turned > 0.5 or t - _turned > 6.0:
+			_way = -_way
+			_turned = t
+		var d := to.orthogonal().normalized() * _way + to.normalized() * clampf((dl - 6.0) / 1.5, -1.2, 1.2)
+		h.auto_dir = Iso.to_screen(d.x, d.y).normalized()
+		h.auto_attack = true
+		h.auto_whirl = false
+		return
 	if dl > reach:
 		h.auto_dir = Iso.to_screen(to.x, to.y).normalized()
 	h.auto_attack = dl <= reach + 0.4
@@ -146,6 +160,7 @@ func _boss_fight(cls: String, n: int, card: String, hand: String, k: int) -> voi
 	h.barrier = h.max_barrier
 	h.blow_log = []
 	_step_t = 0.0
+	_turned = 0.0
 	if hand != "still":
 		M.loot.potions = M.loot.POTIONS
 	if SLIPS.has(hand):
@@ -170,6 +185,7 @@ func _boss_fight(cls: String, n: int, card: String, hand: String, k: int) -> voi
 	var last := ["-"]
 	var hits: Array = []
 	var did: Array = []
+	var far := 0.0
 	var end := "time"
 	var t1 := -1.0
 	var caught := 0
@@ -206,6 +222,12 @@ func _boss_fight(cls: String, n: int, card: String, hand: String, k: int) -> voi
 			hits.append([snappedf(t, 0.1), b[0], snappedf(b[1], 0.001)])
 			by[b[0]] = by.get(b[0], []) + [snappedf(b[1], 0.001)]
 			fell = fell or b[2]
+		if hand == "away":
+			if t > 60.0:
+				break
+			h.life = h.max_life
+			h.barrier = h.max_barrier
+			fell = false
 		if fell:
 			end = "FELL"
 			break
@@ -216,13 +238,19 @@ func _boss_fight(cls: String, n: int, card: String, hand: String, k: int) -> voi
 		low = minf(low, (h.life + h.barrier) / whole)
 		var tg: Dictionary = _target(lead)
 		var to: Vector2 = Vector2(tg["at"]) - h.world
+		far += to.length() * dt
 		_hands(hand, to, to.length(), (1.5 if melee else 4.5) + float(tg["r"]), t)
 	_off()
 	var left := 0.0
 	for m in L:
 		if is_instance_valid(m) and not m.dead:
 			left = maxf(left, float(m.life) / m.max_life)
-	print("HITBOSS " + JSON.stringify({"n": n, "card": card, "boss": kind, "cls": cls, "hand": hand, "button": M._arg("button"), "k": k, "end": end, "t": snappedf(t, 0.1), "first": snappedf(t1, 0.1), "caught": caught, "drunk": drunk, "low": snappedf(low, 0.01), "left": snappedf(left, 0.01), "whole": roundi(whole),
+	var gap := 0.0
+	var from := 0.0
+	for x in hits + [[t]]:
+		gap = maxf(gap, float(x[0]) - from)
+		from = float(x[0])
+	print("HITBOSS " + JSON.stringify({"gap": snappedf(gap, 0.1), "far": snappedf(far / maxf(t, 0.1), 0.1), "n": n, "card": card, "boss": kind, "cls": cls, "hand": hand, "button": M._arg("button"), "k": k, "end": end, "t": snappedf(t, 0.1), "first": snappedf(t1, 0.1), "caught": caught, "drunk": drunk, "low": snappedf(low, 0.01), "left": snappedf(left, 0.01), "whole": roundi(whole),
 		"by": by, "hits": hits, "did": did, "roll": [boss.dmg_min, boss.dmg_max] if is_instance_valid(boss) else [], "wall": (Time.get_ticks_msec() - wall) / 1000}))
 
 
