@@ -3058,12 +3058,12 @@ func stood_for() -> float:
 	return _clock - _stood_from
 
 
-## A charge he holds, a great move going on (his big one), a beam: he cannot step out of it. (Not a ward, nor any other hold.)
+## A charge he holds, a great move going on (his big one), a Snipe drawn: he cannot step out of it. (Not a ward, nor any other hold.)
 func _in_his_great_move() -> bool:
 	if big != null and big.active():
 		return true
 	var ch = kit.get("channel") if kit != null else null
-	return ch is Dictionary and not ch.is_empty() and str(kit._def(int(ch["skill"])).get("kind", "")) in ["beam", "snipe"]
+	return ch is Dictionary and not ch.is_empty() and str(kit._def(int(ch["skill"])).get("kind", "")) == "snipe"
 
 
 ## The move of `m`'s whose blow this is: what laid the mark, else the one he is in.
@@ -5029,7 +5029,7 @@ func _kindle(at: Vector2, i := -1) -> void:
 
 
 ## THE MAGE'S AND THE RANGER'S MOVES TO LEARN (game/swap_moves.ts swapInto; game.ts refresh): the Mage's tap and hold as she has
-## set them on her ATTACKS page (`picks` "@tap", "@hold"), any of Wave, Orb and what her tree has given her (Ball, Spear; Beam
+## set them on her ATTACKS page (`picks` "@tap", "@hold"), any of Wave, Orb and what her tree has given her (Ball, Spear; Nova
 ## only held), never one move in both; the Ranger's Snare in his Shot's place once his tree gives it, and Snipe or Rally in his
 ## Volley's (with both, as he has set it). His kit's moves follow (loadout `form_moves`).
 const MOVE_PICK := ["@tap", "@hold"]
@@ -5042,8 +5042,8 @@ func swap_moves_for(slot: int) -> Array:
 			out.append("ball")
 		if has("spear"):
 			out.append("spear")
-		if slot == 1 and has("beam"):
-			out.append("beam")
+		if slot == 1 and has("nova"):
+			out.append("nova")
 		return out
 	if cls == "ranger" and slot == 1:
 		var holds: Array = []
@@ -5115,13 +5115,13 @@ func change_move(slot: int) -> bool:
 
 ## MOVE ON LEARN (his report of 19 Dec 2026, “Allocating the talent to gain BEAM does change orb”, and “Actually pretty mad about
 ## that”): a Mage who took BEAM kept her Orb on HOLD and nothing said where the Beam was; it waited behind the ATTACKS page's CHANGE.
-## With the switch on, the moment she takes one of LEARN_PUTS' moves it goes into its place at once (BEAM on HOLD, BALL and SPEAR on
+## With the switch on, the moment she takes one of LEARN_PUTS' moves it goes into its place at once (NOVA, once BEAM, on HOLD, BALL and SPEAR on
 ## TAP), the words in that place staying there as a CHANGE on the ATTACKS page leaves them, and the line LEARN_SAYS tells her so; the
 ## move it took the place of is kept (picks "@was:<id>") and put back if the talent is undone. She may still set tap and hold
 ## herself. ON at his yes of 19 Dec 2026 (`--moveonlearn=0` gives the game as before for a run; main.gd). Where the move is, the
 ## talent's own card says (learn_lines), as long as it shows.
 static var MOVE_ON_LEARN := true
-const LEARN_PUTS := {"beam": 1, "ball": 0, "spear": 0}
+const LEARN_PUTS := {"nova": 1, "ball": 0, "spear": 0}
 const LEARN_SAYS := "%s is on %s now. Change it on the ATTACKS page."
 const PLACE_NAME := ["TAP", "HOLD"]
 

@@ -17,4 +17,4 @@ func sinks() -> bool:
 
 
 func alight(m) -> void:
-	h.kit._hell_on(m, h.avg_hit(0, 1.0))
+	h.kit._hell_on(m, h.avg_hit(0, 1.0), 2)

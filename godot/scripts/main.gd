@@ -2402,6 +2402,8 @@ func title_up(first: String) -> Node:
 ## THE SKILL TREES: a saved hero's talents put back once his class is his (game.ts restore, cleanTalents), and the picks made on
 ## them (_ready, as a save is brought back; the checks of a save each).
 func restore_talents(r: Dictionary) -> void:
+	if hero.cls == "mage":
+		r = preload("res://scripts/heroes/mage.gd").beam_to_nova(r)
 	hero.talents = preload("res://scripts/talents.gd").clean(hero.cls, loot.level, preload("res://scripts/tree_change.gd").sift(hero.cls, r))
 	hero.picks = {}
 	if r.get("picks") is Dictionary:
@@ -7992,6 +7994,14 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE CARVED RUNES, the gear screen now and new: --only=runescarved: check_runes_carved.gd)
 	if _arg("only") == "runescarved":
 		await load("res://scripts/check_runes_carved.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "kinds":
+		await load("res://scripts/check_kinds.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "nova":
+		await load("res://scripts/check_nova.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "attacknames":

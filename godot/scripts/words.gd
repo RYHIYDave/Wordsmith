@@ -1485,8 +1485,6 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 		match def["kind"]:
 			"projectile":
 				lines.append("Twin: two shots, each for %s. An enemy takes only one shot." % _pct(each))
-			"beam":
-				lines.append("Twin: two beams side by side, each for %s. An enemy takes only one beam." % _pct(each))
 			"wave":
 				lines.append("Twin: two waves, fanned apart, each for %s. An enemy takes only one wave." % _pct(each))
 			"summon":

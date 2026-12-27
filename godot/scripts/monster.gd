@@ -413,6 +413,9 @@ var own_seed := 0.0
 ##   stagger_t, stagger_cd            HEAVY behind's cracked ground: it reels; and how long before that ground can stagger it again
 var burn_t := 0.0
 var burn_dps := 0.0
+## (what kind of damage its burn and his hellfire on it do: an attack has none of its own, only what its words give: “No attack is damage specific without words”)
+var burn_el := "fire"
+var hell_el := "fire"
 ## (THE DEMON's Burn, told once a second: what it has burned and not yet been told, monsters.gd _dots)
 var burn_owed := 0.0
 ## (and over a crowd of them not told by each: what the last such bite came to)
@@ -2366,16 +2369,18 @@ func _fly(dt: float) -> void:
 
 ## FLAME in front (game.ts hitMonster, `r.ignite`): it burns `dps` a second for 3 s (`secs`: LASTING longer, FLEETING shorter);
 ## burning already, it burns as hard as the harder of the two, and its time begins again.
-func set_alight(dps: float, secs := 3.0) -> void:
+func set_alight(dps: float, secs := 3.0, el := "fire") -> void:
 	# (whose Burn: a ground's says so itself after this, wakes.gd _ground_burn)
 	burn_ground = false
 	if burn_t <= 0.0:
 		_tell({"t": "ignite", "x": world.x, "y": world.y})
 		_burn_out()
 		burn_dps = dps
+		burn_el = el
 	elif dps > burn_base():
 		# (a fiercer fire on it: the melds' heat already on its burn on this one too)
 		burn_dps = dps * burn_k
+		burn_el = el
 	burn_t = secs
 
 

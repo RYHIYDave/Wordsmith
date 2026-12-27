@@ -290,12 +290,24 @@ def dance(p):
     return p.spark(26, 5.6, 3.6, W).spark(6, 5.6, 3.6, W)
 
 
+V1, V2, V3, V4 = '#e4d6ff', '#a37bff', '#7440e0', '#43229a'
+def nova(p):
+    # (the Mage's: one ring going out from where she stands, in the violet of her other buttons)
+    # (a flash where she stands, streaks away from it, and the ring they drive outward, torn in four)
+    for a0 in (12, 102, 192, 282):
+        p.sweep(16, 16, 15, a0, a0 + 78, 5.0, V4, .5).sweep(16, 16, 14.7, a0 + 2, a0 + 76, 4.0, V3, .5).sweep(16, 16, 14.3, a0 + 9, a0 + 69, 2.5, V2, .5).sweep(16, 16, 14, a0 + 20, a0 + 58, 1.4, W, .5)
+    for i in range(8):
+        t = math.radians(45 * i + 22.5); u = (math.cos(t), math.sin(t))
+        p.streak((16 + u[0] * 4.6, 16 + u[1] * 4.6), (16 + u[0] * 9.4, 16 + u[1] * 9.4), 1.9, V2, .7)
+    return p.spark(16, 16, 6.4, V2).spark(16, 16, 4.6, W)
+
+
 ALL = [["reap", reap], ["boneburst", boneburst], ["harvest", harvest], ["stab", stab], ["lastone", lastone], ["juggle", juggle], ["cshot", cshot], ["keg", keg], ["cbig", cbig],
-       ["thrust", thrust], ["finish", finish], ["discus", discus], ["flail", flail], ["ward", ward], ["judge", judge], ["wandshot", shot], ["wandfan", fan], ["dance", dance], ["twincut", twincut], ["twinfinish", twinfinish], ["heads", heads]]
+       ["thrust", thrust], ["finish", finish], ["discus", discus], ["flail", flail], ["ward", ward], ["judge", judge], ["wandshot", shot], ["wandfan", fan], ["dance", dance], ["twincut", twincut], ["twinfinish", twinfinish], ["heads", heads], ["nova", nova]]
 
 if __name__ == '__main__':
     here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    sheet = Image.new('RGBA', (3 * (N + 1), 7 * (N + 1)), (0, 0, 0, 0))
+    sheet = Image.new('RGBA', (3 * (N + 1), -(-len(ALL) // 3) * (N + 1)), (0, 0, 0, 0))
     for i, (n, f) in enumerate(ALL):
         sheet.paste(f(P()).done(), ((i % 3) * (N + 1), (i // 3) * (N + 1)))
     sheet.save(os.path.join(here, 'godot/assets/hud/six.png'))

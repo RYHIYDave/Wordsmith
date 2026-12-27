@@ -97,7 +97,7 @@ const TEXT := {
 	"tar": "Your turrets' bombs leave Tar for 3 seconds. Tar: Enemies within Tar are slowed by 80%.",
 	"madmixture": "Your turrets' bombs also apply Burn, Chill or Poison, at random.",
 	"contraptions": "Turrets grow with Intelligence. Pick an element. Bolts: your turrets shoot Energy Bolts for 17% damage, and each bolt leaps to 1 more enemy for 50% of the bolt's damage. Flames: your turrets breathe fire up to 3m for 8% damage 4 times a second and apply Burn. Bombs: your turrets keep throwing bombs.",
-	"teslafence": "Every 0.5 seconds, lightning strikes enemies on the line between 2 turrets up to 7m apart, for 20% damage.",
+	"teslafence": "Every 0.5 seconds, a current strikes enemies on the line between 2 turrets up to 7m apart, for 20% damage.",
 	"thebigone": "Every 3rd turret that blows up has a 100% wider blast, and stuns enemies for 1.2 seconds. 50% reduced duration on Elites. Does not affect Bosses.",
 	"gunarm": "The Golem's cannon becomes a Tesla Coil that zaps the nearest enemy every second for 30% damage, and 2 more enemies nearby. The Golem's big shot becomes a beam for 150% damage.",
 	"shrapnel": "The Golem's shots explode within 1.4m for 60% of the shot's damage.",

@@ -1188,14 +1188,14 @@ func _tesla_coil(g: Dictionary, gdt: float) -> void:
 		e["grown"] = true
 	_say(e)
 	_sfx("zap", 0.4)
-	# (a zap of lightning, her hit as the Golem's shots share it, and as her talents make it; not her words)
+	# (her hit as the Golem's shots share it, and as her talents make it; its kind what the words on her Golem give, none: a plain current)
 	var i: int = g["skill"]
 	var r: Dictionary = h.loadout.r(i)
 	var frac: float = _golem_frac(g) * golem_might(g) * (0.36 if TK.TINK_TURRETS else float(Z["share"]))
-	var base: Array = h.base_for("lightning")
+	var base: Array = h.base_for(str(r["element"]))
 	for m in hit:
-		var dmg: float = randf_range(base[0], base[1]) * float(r["dmg_mult"]) * frac * (1.0 + (float(h.stats["dmg_pct"]) + float(h.stats.get("light_pct", 0.0)) + h.might) / 100.0)
-		m.damage(h.side(m, dmg, i), "lightning", false, false, [], false, false, i)
+		var dmg: float = randf_range(base[0], base[1]) * float(r["dmg_mult"]) * frac * (1.0 + (float(h.stats["dmg_pct"]) + (float(h.stats.get("light_pct", 0.0)) if str(r["element"]) == "lightning" else 0.0) + h.might) / 100.0)
+		m.damage(h.side(m, dmg, i), str(r["element"]), false, false, [], false, false, i)
 
 ## (game.ts updateTinkerer) Her vials in the air, and her Golem.
 func _step_own(dt: float) -> void:

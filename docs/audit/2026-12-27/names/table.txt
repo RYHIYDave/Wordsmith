@@ -1,18 +1,18 @@
 EVERY NAME THAT CAN STAND ON AN ATTACK
   warrior      Strike [short] / Whirl [short] / Whirlwind [long] / Cleave [short] / Axe Throw [long] / Smash [short] / Earthquake [long] / Lunge [short] / Axefall [long] / Bull Rush [long]
   ranger       Shot [short] / Volley [long] / Snare [short] / Snipe [short] / Longshot [long] / Barrage [long]
-  mage         Wave [short] / Orb [short] / Ball [short] / Spear [short] / Beam [short] / Beam [short]
+  mage         Wave [short] / Orb [short] / Ball [short] / Spear [short] / Nova [short] / Beam [short]
   warlock      Hellfire Bolt [long] / Curse [short] / Hellgate [long]
   demon        Claw Rake [long] / Damnation [long] / Hellgate [long]
   tinkerer     Turret [short] / Golem [short] / Salvo [long]
-  brawler      Punch [short] / Kick [short] / Fist Flurry [long] / Hundred Kicks [long]
+  brawler      Punch [short] / Kick [short] / Fist Flurry [long] / Kick Flurry [long]
   necromancer  Reap [long] / Boneburst [long] / Harvest [long]
   assassin     Stab [short] / Deathblow [long] / Dagger Storm [long]
   cannoneer    Cannonball [thing] / Barrel [thing] / Broadside [long]
   gladiator    Thrust [short] / Showstopper [long] / Discus [thing] / Twin Cut [long] / Somersault [long]
   cleric       Flail [thing] / Ward [short] / Judgement [long]
   spellslinger Quickdraw [long] / Scattershot [long] / Dance [short]
-  twice: Beam (mage, mage), Hellgate (warlock, demon)
+  twice: Hellgate (warlock, demon)
   by their sound, not listed: []
 
 WITH EACH OF THE FIVE
@@ -36,6 +36,7 @@ WITH EACH OF THE FIVE
   Flame Orb / Frost Orb / Poison Orb / Power Orb / Lightning Orb
   Flame Ball / Frost Ball / Poison Ball / Power Ball / Lightning Ball
   Flame Spear / Frost Spear / Poison Spear / Power Spear / Lightning Spear
+  Flame Nova / Frost Nova / Poison Nova / Power Nova / Lightning Nova
   Flame Beam / Frost Beam / Poison Beam / Power Beam / Lightning Beam
   Flaming Hellfire Bolt / Freezing Hellfire Bolt / Venomous Hellfire Bolt / Powerful Hellfire Bolt / Lightning Hellfire Bolt
   Flame Curse / Frost Curse / Poison Curse / Power Curse / Lightning Curse
@@ -48,7 +49,7 @@ WITH EACH OF THE FIVE
   Flame Punch / Frost Punch / Poison Punch / Power Punch / Lightning Punch
   Flame Kick / Frost Kick / Poison Kick / Power Kick / Lightning Kick
   Flaming Fist Flurry / Freezing Fist Flurry / Venomous Fist Flurry / Powerful Fist Flurry / Lightning Fist Flurry
-  Flaming Hundred Kicks / Freezing Hundred Kicks / Venomous Hundred Kicks / Powerful Hundred Kicks / Lightning Hundred Kicks
+  Flaming Kick Flurry / Freezing Kick Flurry / Venomous Kick Flurry / Powerful Kick Flurry / Lightning Kick Flurry
   Flaming Reap / Freezing Reap / Venomous Reap / Powerful Reap / Lightning Reap
   Flaming Boneburst / Freezing Boneburst / Venomous Boneburst / Powerful Boneburst / Lightning Boneburst
   Flaming Harvest / Freezing Harvest / Venomous Harvest / Powerful Harvest / Lightning Harvest
@@ -115,7 +116,7 @@ EVERY OTHER WORD, before a SHORT, a LONG and a THING
   shiver           Shivering Strike / Shivering Axefall / Shivering Barrel
   sunder           Sundering Strike / Sundering Axefall / Sundering Barrel
   fervor           Fervent Strike / Fervent Axefall / Fervent Barrel
-  rimeward         Icebound Strike / Icebound Axefall / Icebound Barrel
+  rimeward         Rimebound Strike / Rimebound Axefall / Rimebound Barrel
   implode          Imploding Strike / Imploding Axefall / Imploding Barrel
   power2           Power Strike / Powerful Axefall / Power Barrel
   fire2            Flame Strike / Flaming Axefall / Flaming Barrel
@@ -139,7 +140,7 @@ EVERY OTHER WORD, before a SHORT, a LONG and a THING
   needle           Needling Strike / Needling Axefall / Needling Barrel
   brand            Branding Strike / Branding Axefall / Branding Barrel
   seeker           Seeking Strike / Seeking Axefall / Seeking Barrel
-  quickdraw        Quick-Drawn Strike / Quick-Drawn Axefall / Quick-Drawn Barrel
+  quickdraw        Crackshot Strike / Crackshot Axefall / Crackshot Barrel
   pressurepoint    Pressure Point Strike / Pressure Point Axefall / Pressure Point Barrel
   berserk          Berserk Strike / Berserk Axefall / Berserk Barrel
   fever            Fevered Strike / Fevered Axefall / Fevered Barrel
@@ -173,7 +174,7 @@ EVERY OTHER WORD, before a SHORT, a LONG and a THING
   inferno          Infernal Strike / Infernal Axefall / Infernal Barrel
   stormfront       Stormfront Strike / Stormfront Axefall / Stormfront Barrel
   gale             Gale Strike / Gale Axefall / Gale Barrel
-  earthquake       Quaking Strike / Quaking Axefall / Quaking Barrel
+  earthquake       Groundswell Strike / Groundswell Axefall / Groundswell Barrel
   onrush           Onrushing Strike / Onrushing Axefall / Onrushing Barrel
   hornet           Hornet Strike / Hornet Axefall / Hornet Barrel
   glide            Gliding Strike / Gliding Axefall / Gliding Barrel
@@ -325,7 +326,7 @@ EVERY OTHER WORD, before a SHORT, a LONG and a THING
   bloodlance       Blood-Lancing Strike / Blood-Lancing Axefall / Blood-Lancing Barrel
   fuse             Fused Strike / Fused Axefall / Fused Barrel
   bodkin           Bodkin Strike / Bodkin Axefall / Bodkin Barrel
-  barrage          Barraging Strike / Barraging Axefall / Barraging Barrel
+  barrage          Torrential Strike / Torrential Axefall / Torrential Barrel
   spearwall        Spearwall Strike / Spearwall Axefall / Spearwall Barrel
   longspear        Long-Reaching Strike / Long-Reaching Axefall / Long-Reaching Barrel
   flicker          Flickering Strike / Flickering Axefall / Flickering Barrel
@@ -396,7 +397,7 @@ EVERY OTHER WORD, before a SHORT, a LONG and a THING
   upheaval         Upheaving Strike / Upheaving Axefall / Upheaving Barrel
   pestilence       Pestilent Strike / Pestilent Axefall / Pestilent Barrel
   blizzard         Blizzard Strike / Blizzard Axefall / Blizzard Barrel
-  nova             Nova Strike / Nova Axefall / Nova Barrel
+  nova             Flaring Strike / Flaring Axefall / Flaring Barrel
   thunderclap      Thunderclap Strike / Thunderclap Axefall / Thunderclap Barrel
   rush             Rushing Strike / Rushing Axefall / Rushing Barrel
   seismic          Seismic Strike / Seismic Axefall / Seismic Barrel
@@ -416,12 +417,12 @@ EVERY OTHER WORD, before a SHORT, a LONG and a THING
   tangle           Tangling Strike / Tangling Axefall / Tangling Barrel
   harrow           Harrowing Strike / Harrowing Axefall / Harrowing Barrel
   wraithspear      Wraith-Thrown Strike / Wraith-Thrown Axefall / Wraith-Thrown Barrel
-  deathblow        Death-Dealing Strike / Death-Dealing Axefall / Death-Dealing Barrel
+  deathblow        Executing Strike / Executing Axefall / Executing Barrel
   breakthrough     Breakthrough Strike / Breakthrough Axefall / Breakthrough Barrel
   bloodharvest     Blood-Reaping Strike / Blood-Reaping Axefall / Blood-Reaping Barrel
   butcher          Butcher's Strike / Butcher's Axefall / Butcher's Barrel
   bloodwave        Bloodwave Strike / Bloodwave Axefall / Bloodwave Barrel
-  harvest          Harvesting Strike / Harvesting Axefall / Harvesting Barrel
+  harvest          Bountiful Strike / Bountiful Axefall / Bountiful Barrel
   soulstorm        Soulstorm Strike / Soulstorm Axefall / Soulstorm Barrel
   deathknell       Deathknell Strike / Deathknell Axefall / Deathknell Barrel
   twin2            Twin II Strike / Twin II Axefall / Twin II Barrel
@@ -488,13 +489,13 @@ EVERY OTHER WORD, before a SHORT, a LONG and a THING
   trample          Trampling Strike / Trampling Axefall / Trampling Barrel
   pincer           Pincer Strike / Pincer Axefall / Pincer Barrel
   bloodcharge      Blood-Charging Strike / Blood-Charging Axefall / Blood-Charging Barrel
-  cannonball       Cannonball Strike / Cannonball Axefall / Cannonball Barrel
+  cannonball       Cratering Strike / Cratering Axefall / Cratering Barrel
   lancer           Lancer's Strike / Lancer's Axefall / Lancer's Barrel
   stampede         Stampeding Strike / Stampeding Axefall / Stampeding Barrel
   rampart          Rampart Strike / Rampart Axefall / Rampart Barrel
   onward           Advancing Strike / Advancing Axefall / Advancing Barrel
   blitz            Blitzing Strike / Blitzing Axefall / Blitzing Barrel
-  broadside        Broadside Strike / Broadside Axefall / Broadside Barrel
+  broadside        Landslide Strike / Landslide Axefall / Landslide Barrel
   outrider         Outrider's Strike / Outrider's Axefall / Outrider's Barrel
   hounding         Hounding Strike / Hounding Axefall / Hounding Barrel
   inexorable       Inexorable Strike / Inexorable Axefall / Inexorable Barrel
@@ -508,10 +509,7 @@ EVERY OTHER WORD, before a SHORT, a LONG and a THING
   ambuscade        Ambuscade Strike / Ambuscade Axefall / Ambuscade Barrel
 
 BEFORE A NAMESAKE
-  earthquake       Tectonic Earthquake
-  harvest          Bountiful Harvest
   bloodharvest     Bloody Harvest
-  barrage          Relentless Barrage
   hexwave          Hexed Wave
   bloodwave        Bloody Wave
   firetrap         Fiery Trap
@@ -520,8 +518,7 @@ BEFORE A NAMESAKE
   whirlpool        Swirling Whirl
   whirlpool        Swirling Whirlwind
   flurry           Quickened Fist Flurry
-  deathblow        Final Deathblow
-  quickdraw        Snap Quickdraw
+  flurry           Quickened Kick Flurry
   scatter          Far-Flung Scattershot
   tripwire         Hair-Thin Trap
   bloodcurse       Bloody Curse
@@ -544,7 +541,7 @@ BEFORE A NAMESAKE
   stormglass       Glass Dagger Storm
   stormwake        Restless Dagger Storm
   stormlance       Lancing Dagger Storm
-  still alike: Bullseye Bull Rush, Bullrushing Bull Rush, Cannonball Cannonball, Broadside Broadside
+  still alike: Bullseye Bull Rush, Bullrushing Bull Rush
 
 TWO WORDS IN FRONT
   Heavy Flame Strike / Swift Frost Strike / Twin Erupting Strike / Vast Thunder Strike / Precise Poison Strike
@@ -567,6 +564,7 @@ TWO WORDS IN FRONT
   Heavy Flame Orb / Swift Frost Orb / Twin Erupting Orb / Vast Thunder Orb / Precise Poison Orb
   Heavy Flame Ball / Swift Frost Ball / Twin Erupting Ball / Vast Thunder Ball / Precise Poison Ball
   Heavy Flame Spear / Swift Frost Spear / Twin Erupting Spear / Vast Thunder Spear / Precise Poison Spear
+  Heavy Flame Nova / Swift Frost Nova / Twin Erupting Nova / Vast Thunder Nova / Precise Poison Nova
   Heavy Flame Beam / Swift Frost Beam / Twin Erupting Beam / Vast Thunder Beam / Precise Poison Beam
   Heavy Flaming Hellfire Bolt / Swift Freezing Hellfire Bolt / Twin Erupting Hellfire Bolt / Vast Thundering Hellfire Bolt / Precise Venomous Hellfire Bolt
   Heavy Flame Curse / Swift Frost Curse / Twin Erupting Curse / Vast Thunder Curse / Precise Poison Curse
@@ -579,7 +577,7 @@ TWO WORDS IN FRONT
   Heavy Flame Punch / Swift Frost Punch / Twin Erupting Punch / Vast Thunder Punch / Precise Poison Punch
   Heavy Flame Kick / Swift Frost Kick / Twin Erupting Kick / Vast Thunder Kick / Precise Poison Kick
   Heavy Flaming Fist Flurry / Swift Freezing Fist Flurry / Twin Erupting Fist Flurry / Vast Thundering Fist Flurry / Precise Venomous Fist Flurry
-  Heavy Flaming Hundred Kicks / Swift Freezing Hundred Kicks / Twin Erupting Hundred Kicks / Vast Thundering Hundred Kicks / Precise Venomous Hundred Kicks
+  Heavy Flaming Kick Flurry / Swift Freezing Kick Flurry / Twin Erupting Kick Flurry / Vast Thundering Kick Flurry / Precise Venomous Kick Flurry
   Heavy Flaming Reap / Swift Freezing Reap / Twin Erupting Reap / Vast Thundering Reap / Precise Venomous Reap
   Heavy Flaming Boneburst / Swift Freezing Boneburst / Twin Erupting Boneburst / Vast Thundering Boneburst / Precise Venomous Boneburst
   Heavy Flaming Harvest / Swift Freezing Harvest / Twin Erupting Harvest / Vast Thundering Harvest / Precise Venomous Harvest

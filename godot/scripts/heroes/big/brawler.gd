@@ -42,7 +42,7 @@ func began() -> void:
 
 func turned() -> void:
 	if kicks():
-		D["name"] = "HUNDRED KICKS"
+		D["name"] = "KICK FLURRY"
 		# (its last kick is a blow on the floor)
 		D["leaves"] = []
 

@@ -152,7 +152,7 @@ static func _demon2_data() -> void:
 	S["rake"]["arc"] = true
 	S["rake"]["arcCos"] = R["arcCos"]
 	S["rake"]["dmg"] = R["dmg"]
-	S["rake"]["desc"] = "Sweep both claws through every enemy in a wide arc up to 2.6m in front of you for 170% damage. Enemies hit are Cursed and take 50% of the rake's damage as fire damage per second for 4 seconds."
+	S["rake"]["desc"] = "Sweep both claws through every enemy in a wide arc up to 2.6m in front of you for 170% damage. Enemies hit are Cursed and take 50% of the rake's damage per second for 4 seconds."
 	S["damning"]["cooldown"] = D2["damning"]["cooldown"]
 	S["damning"]["desc"] = "Every enemy within 6m takes 80% damage, is knocked back 2.4m and Staggered. Every burn on a Cursed or Burning enemy deals 150% of the burn's remaining damage at once."
 	S["demonstep"]["desc"] = "Tear along the floor as smoke up to 6m. Enemies you pass through take 100% damage and are Cursed. Where you stop, burst within 2.4m for 100% damage, stun enemies for 0.5 seconds and leave Burning Ground for 3 seconds."
@@ -345,7 +345,7 @@ func _damning_all(i: int, at: Vector2, rad: float, frac: float, n := 0, echo := 
 		var big := demon2()
 		var pay: float = float(D2["damning"]["pay"]) if big else float(D["pay"])
 		if not m.dead and owed * pay >= 1.0:
-			m.damage(h.side(m, roundf(owed * pay), i), "fire", false, false, [], false, true, i)
+			m.damage(h.side(m, roundf(owed * pay), i), str(h.loadout.r(i)["element"]), false, false, [], false, true, i)
 		if big and not m.dead:
 			_say({"t": "burst", "x": m.world.x, "y": m.world.y, "r": 0.9, "el": "fire", "style": "blast"})
 			if not m.boss:
@@ -368,7 +368,7 @@ func on_hit(m, i: int, dmg: float) -> void:
 	var bolt: bool = id == "hellbolt" and not _by in ["bound", "soul"]
 	var was_cursed: bool = m.curse_t > 0.0
 	if not m.dead and (bolt or _by in ["wave", "soul"] or (demon2() and id == "rake" and form == "demon")):
-		_hell_on(m, dmg)
+		_hell_on(m, dmg, i)
 	# (THE DEMON MADE TERRIBLE: a rake that lands shakes the screen and stops the world a breath, once a rake)
 	if demon2() and id == "rake" and form == "demon" and _by == "":
 		_rake_landed()
@@ -403,12 +403,14 @@ func on_hit(m, i: int, dmg: float) -> void:
 
 
 ## (game.ts hellOnIt) It burns in his hellfire: half the hit each second for 4 s, a stronger taking the place of a weaker.
-func _hell_on(m, dmg: float) -> void:
+func _hell_on(m, dmg: float, i := -1) -> void:
 	var dps := dmg * float(W["hell"]["share"])
 	if m.hell_t <= 0.0:
 		_say({"t": "hellOn", "id": m.id, "x": m.world.x, "y": m.world.y})
 	if m.hell_t <= 0.0 or dps > m.hell_dps:
 		m.hell_dps = dps
+		# (its kind the attack's, as its words make it; none, plain)
+		m.hell_el = Words.look_el(h.loadout.r(i)["element"]) if i >= 0 else "phys"
 	m.hell_t = W["hell"]["secs"]
 
 
@@ -569,7 +571,7 @@ func _demon_lands() -> void:
 					m.stun_for(float(S["stun"]), "", true)
 	# (THE DEMON MADE TERRIBLE: the ground burning where it lands)
 	if demon2() and h.wakes != null and is_instance_valid(h.wakes):
-		h.wakes.add_patch(2, "burn", h.world, float(S["burnR"]), float(S["burnSecs"]), h.avg_hit(2, float(S["burnShare"])), "fire")
+		h.wakes.add_patch(2, "burn", h.world, float(S["burnR"]), float(S["burnSecs"]), h.avg_hit(2, float(S["burnShare"])), str(h.loadout.r(2)["element"]))
 		_say({"t": "burst", "x": h.world.x, "y": h.world.y, "r": float(S["burst"]), "el": "fire", "style": "blast"})
 	# behind: left where it bursts out, as far as it throws them
 	h._wake(2, h.world, float(S["burst"]) * float(r["size"]) + 1.2, float(r["count_dmg"]))
@@ -1321,7 +1323,7 @@ func _soul_link(m, i: int, dmg: float) -> void:
 		_say({"t": "curse", "x": m.world.x, "y": m.world.y, "r": 0.0, "to": to, "n": 1, "echo": true})
 	for q in them:
 		if is_instance_valid(q) and not q.dead:
-			q.damage(dmg * float(L["share"]), "fire", false, false, [], false, false, i)
+			q.damage(dmg * float(L["share"]), str(h.loadout.r(i)["element"]), false, false, [], false, false, i)
 
 
 ## (Devour) The demon's rake on one below DEVOUR below of its life: it dies at once, he heals, the pact gets DEVOUR secs back; a boss
