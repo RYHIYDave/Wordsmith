@@ -25,6 +25,7 @@ import * as CUT from '../src/art/quarry_cut';
 import { layLedge } from '../src/art/ledge_anew';
 import { MIST as LEDGE_MIST } from '../src/art/ledge_kit';
 import * as LD from '../src/art/ledge_deep';
+import * as EYRIE from '../src/art/eyrie_snow';
 import { MIST as CANYON_MIST, layCanyon } from '../src/art/canyon_anew';
 import * as CD from '../src/art/canyon_deep';
 import { layPinewood } from '../src/art/pinewood_things';
@@ -279,6 +280,15 @@ PLACES.ledge = {
       ['bank', LD.BW, LD.BH, (x, y) => LD.bank(x, y)], ['tear', LD.TW, LD.TH, (x, y) => LD.tear(x, y)]],
     tones: LD.tones, more: { moon: [0, -4000], skies: 0 },
   },
+};
+// (the same road in snow, early, `--eyriesnow=1`: src/art/eyrie_snow.ts; one laying till he has said yes)
+PLACES.eyriesnow = {
+  ...PLACES.ledge, out: 'godot/assets/eyrie_snow', layings: ['floor7v3'],
+  lay: (name) => {
+    const f = `godot/assets/${name}/`, layout = read(`${f}layout.json`), T = read('tools/floor7_things.json')[name] as [string, number, number, number][];
+    return layLedge({ name, layout, things: T.map(([what, x, y]) => ({ what, x, y })), boss: read(`${f}boss.json`), holds: read(`${f}holds.json`), way: wayOf(layout) }, EYRIE.LOOK);
+  },
+  sky: { ...PLACES.ledge.sky!, tones: EYRIE.tones },
 };
 // (floor 8, Echo Canyon at sunset)
 PLACES.canyon = {

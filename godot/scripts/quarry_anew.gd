@@ -13,6 +13,10 @@ const Things := preload("res://scripts/things_anew.gd")
 const PlacesAnew := preload("res://scripts/places_anew.gd")
 const Packed := preload("res://scripts/packed.gd")
 const HERE := "res://assets/quarry_anew/"
+## THE CUT, a working quarry (`--quarrycut=1`, off till his yes; src/art/quarry_cut.ts): the same map, things and scenes, the stone round them another: great sawn steps, green
+## water at the low side, hoists. Baked so far: floor6v3_n1, round one place of it; any other laying is as ever.
+const CUT := "res://assets/quarry_cut/"
+static var QUARRY_CUT := false
 const LOOKS := "res://assets/looks/"
 const COPPER := Color(1.10, 0.90, 0.68, 0.6)
 ## (his hole's light lies on his hall so long, tiles; and so long after he is out does it come: his scene is over by then)
@@ -86,10 +90,11 @@ func small_pics() -> Array:
 
 
 func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
-	dir = HERE
+	var cut := QUARRY_CUT and made(CUT, laying)
+	dir = CUT if cut else HERE
 	by_day = false
-	# (what stands on the ground throws two thirds of the light's own way: solid/world.ts `low`)
-	FALL = Vector2(1.62, -0.62) * 0.667
+	# (what stands on the ground throws two thirds of the light's own way: solid/world.ts `low`; in the cut the sun is high: quarry_cut.ts SUN)
+	FALL = Vector2(0.84, -0.5) if cut else Vector2(1.62, -0.62) * 0.667
 	in_shade = Color(0.80, 0.86, 1.02)
 	in_light = Color(1.14, 1.08, 0.96)
 	day_cast = Vector3(0.227, 0.298, 0.427)
@@ -103,7 +108,8 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	var sh: Array = _open(dir + "shared.solid")
 	var L: Dictionary = sh[0]["light"]
 	beam = _numbers(dir + "shared.solid", sh[1], L["at"])
-	if load("res://scripts/act1/unfinished_fight.gd").UNFINISHED_FIGHT:
+	# (in the cut his hall has no sun of its own yet: it is laid anew with the whole level)
+	if load("res://scripts/act1/unfinished_fight.gd").UNFINISHED_FIGHT and not cut:
 		beam = _hall_sun()
 		beam_rows = _sun_rows(sh[0]["day" if by_day else "night"])
 		beam_stands = beam_rows.size() / 2
@@ -113,7 +119,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	sky_at = Vector2(more["sight"][0], more["sight"][1])
 	sky_slides = Vector2(more["sight"][2], more["sight"][3])
 	_perch = Vector2(more["perch"][0], more["perch"][1])
-	if load("res://scripts/act1/unfinished_fight.gd").UNFINISHED_FIGHT:
+	if load("res://scripts/act1/unfinished_fight.gd").UNFINISHED_FIGHT and not cut:
 		_plain_field()
 	_seen = more["seen"]
 	# (he, in the far wall: over it, under everything else)

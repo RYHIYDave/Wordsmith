@@ -59,6 +59,7 @@ func run(M, hero, dir: String) -> void:
 		"old": await _what_is_old(f, lay)
 		"film": await _some_steps(f, at)
 		"inked": await _inked(f, at)
+		"look": await _looked(f, at)
 		_: await _show_it(f, at, tag)
 
 
@@ -119,6 +120,58 @@ func _send_off(wide: float) -> void:
 				m.queue_free()
 			else:
 				m.state = "sleep"
+
+
+## ONE PLACE AS A PLAYER SEES IT, BARE (`--part=look --at=x,y --walk=dx,dy --who=<kind>:dx,dy[:fx,fy];... --name=<file>`): he walks up to `at` that way, and of those who live on
+## this floor the ones that are named stand about him (tiles off `at`), on their feet and coming at him; no buttons, no map, no names, no bars. The rest are far off.
+func _looked(f: int, at: Vector2) -> void:
+	var said := func(q: String) -> Vector2: return Vector2(float(q.get_slice(",", 0)), float(q.get_slice(",", 1)))
+	var way: Vector2 = said.call(_m._arg("walk")).normalized() if _m._arg("walk") != "" else Vector2(1, 0)
+	var name: String = _m._arg("name") if _m._arg("name") != "" else "look_%02d" % f
+	_h.world = at - way * 2.6
+	_h.face = way
+	_h._place()
+	var shown: Array = []
+	for w in _m._arg("who").split(";", false):
+		for m in _m._monsters.list:
+			if is_instance_valid(m) and m.kind == w.get_slice(":", 0) and not shown.has(m) and not m.boss and not bool(m.get("elite")) and not bool(m.get("champion")):
+				shown.append(m)
+				m.set_meta("spot", at + said.call(w.get_slice(":", 1)))
+				break
+	for m in _m._monsters.list.duplicate():
+		if is_instance_valid(m) and not shown.has(m) and not m.boss:
+			_m._monsters.list.erase(m)
+			m.queue_free()
+	for m in shown:
+		m.world = m.get_meta("spot")
+		m.face = (at - m.world).normalized()
+		m.state = "idle"
+		m._place()
+		m.art.fetch()
+		m.process_mode = Node.PROCESS_MODE_DISABLED
+	for i in 100:
+		_calm()
+		await _m.get_tree().process_frame
+	var t := 0.0
+	while t < 4.0 and _h.world.distance_to(at) > 0.12 and (_h.world - at).dot(way) < 0.0:
+		_go(_screen(way))
+		# (whoever breaks out of the heaps meanwhile is none of those that were named)
+		for m in _m._monsters.list.duplicate():
+			if is_instance_valid(m) and not shown.has(m) and not m.boss:
+				_m._monsters.list.erase(m)
+				m.queue_free()
+		# (what is heavy sets off first, so that it is on its feet by then)
+		for m in shown:
+			if m.process_mode == Node.PROCESS_MODE_DISABLED and _h.world.distance_to(at) < (2.6 if m.kind in ["qgolem", "brute"] else 0.9):
+				m.process_mode = Node.PROCESS_MODE_INHERIT
+				m.state = "chase"
+		_bare()
+		await _m.get_tree().process_frame
+		t += _m.get_process_delta_time()
+	_bare()
+	await _keep(name)
+	print("ALLPLACES LOOK %s: he at %s, %s; draw calls %d" % [name, _h.world, shown.map(func(m): return "%s %s" % [m.kind, m.world]), int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))])
+	_go(Vector2.ZERO)
 
 
 ## No card of the game's own over the picture, and no word that waits for a place (the INVENTORY button is pink while one does).

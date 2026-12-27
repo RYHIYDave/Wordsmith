@@ -21,9 +21,9 @@ const { LIME, HARD, DUST, GRASS, WOOD, IRON, ROPE } = Q;
 export const SAWN = Q.RAMPS.length, WATER = SAWN + 1, SHOAL = SAWN + 2, SUNK = SAWN + 3;
 const lerp = (a: RGB, b: RGB, t: number): RGB => [0, 1, 2].map((q) => Math.round(a[q] + (b[q] - a[q]) * t)) as RGB;
 export const MORE: RGB[][] = [
-  /* sawn  */ [[32, 38, 70], [42, 54, 88], [59, 75, 109], [80, 96, 128], [122, 118, 138], [178, 158, 142], [196, 176, 152], [210, 191, 164], [226, 208, 180]],
+  /* sawn  */ [[32, 38, 70], [42, 54, 88], [59, 75, 109], [80, 96, 128], [104, 104, 130], [134, 119, 112], [150, 135, 121], [166, 150, 133], [184, 167, 146]],
   /* water */ [[10, 32, 44], [14, 44, 52], [18, 58, 60], [26, 76, 68], [38, 98, 78], [62, 124, 92], [104, 156, 112], [168, 200, 146], [232, 240, 204]],
-  /* shoal */ Q.RAMPS[LIME].map((c, i) => lerp(c, [44 + i * 5, 112 + i * 9, 88 + i * 7], 0.6)),
+  /* shoal */ Q.RAMPS[LIME].map((c, i) => lerp(c, [36 + i * 4, 100 + i * 8, 80 + i * 6], 0.7)),
   /* sunk  */ Q.RAMPS[LIME].map((c, i) => lerp(c, [22 + i * 3, 76 + i * 6, 68 + i * 4], 0.86)),
 ];
 /** The light's way over the floor for each unit it falls. */
@@ -48,7 +48,7 @@ export function piece(x: number, y: number, fw: number, fh: number, most: number
   }
   return { x0, y0, x1, y1, r: h2(Math.round(x0 * 4), Math.round(y0 * 4), seed + 31) };
 }
-const inHall = (x: number, y: number): boolean => Math.hypot((x - boss[0]) * 0.94, y - boss[1]) < 8 || Math.hypot(x - perch[0], y - perch[1]) < 11;
+const inHall = (x: number, y: number): boolean => Math.hypot((x - boss[0]) * 0.94, y - boss[1]) < 5 || Math.hypot(x - perch[0], y - perch[1]) < 11;
 /** The floor gone on to the lattice. */
 function laid(L: Layout): void {
   const T = L.tiles.slice();
@@ -72,7 +72,7 @@ function hew(): void {
   const N = gw * gh, kind = new Uint8Array(N), cap = new Float32Array(N).fill(99); // (0 nothing, 1 floor, 2 up, 3 down)
   for (let j = 0; j < A.H; j += LAT) for (let i = 0; i < A.W; i += LAT) {
     const x = i + LAT / 2, y = j + LAT / 2, floor = A.isFloor(i, j), kf = floor ? 0 : G.sight(x, y, 1, 20), kb = floor ? 0 : G.sight(x, y, -1, 24);
-    const k = floor ? 1 : kf < 15 && (kf < 3 || kf < kb * 0.3) ? 2 : kb < 19 || G.fromFloor(x, y) < 9 ? 3 : 0;
+    const k = floor ? 1 : kf < 15 && (kf < 3 ? kb > 13 : kf < kb * 0.3) ? 2 : kb < 19 || G.fromFloor(x, y) < 9 ? 3 : 0;
     for (let b = 0; b < LAT * E; b++) for (let a = 0; a < LAT * E; a++) { const p = i * E + a, q = j * E + b; if (p < gw && q < gh) kind[q * gw + p] = k; }
   }
   for (let j = 2; j < gh - 2; j += 4) for (let i = 2; i < gw - 2; i += 4) if (kind[j * gw + i] === 2) {
@@ -157,36 +157,37 @@ function floorSkin(x: number, y: number): void {
   const R = piece(x, y, 9, 7, 4.25, 2, 401), fx = x - R.x0, fy = y - R.y0, gx = R.x1 - x, gy = R.y1 - y, e = mn(fx, fy, gx, gy);
   S.m = SAWN;
   // three calm tones, one a slab
-  let v = R.r < 0.26 ? -0.95 : R.r < 0.7 ? 0.05 : 0.95;
+  let v = R.r < 0.24 ? -1 : R.r < 0.84 ? 0 : 1;
   const wide = R.x1 - R.x0 > R.y1 - R.y0, u = wide ? fx : fy, w = wide ? fy : fx, W0 = wide ? R.y1 - R.y0 : R.x1 - R.x0, q = h2(Math.round(R.x0 * 4), Math.round(R.y0 * 4), 402);
   // (the saw's own long marks, few, on some of them)
-  if (q > 0.45) { const n = Math.floor(w / 0.5), at0 = (n + 0.3 + 0.4 * h2(n, Math.round(R.x0 * 4) + Math.round(R.y0 * 4) * 91, 403)) * 0.5; if (ab(w - at0) < 0.032 && noise(u * 0.7, n * 3, 404) > 0.45) v -= 0.5; }
+  if (q > 0.62) { const n = Math.floor(w / 0.75), at0 = (n + 0.3 + 0.4 * h2(n, Math.round(R.x0 * 4) + Math.round(R.y0 * 4) * 91, 403)) * 0.75; if (ab(w - at0) < 0.032 && noise(u * 0.5, n * 3, 404) > 0.5) v -= 1; }
   // (the cut between two slabs: a dark line, its far side catching the sun; a slab that lies a hand deeper has a broader one)
-  const low = R.r < 0.26 ? 0.1 : 0.064;
-  if (mn(fx, fy) < low) v = -2.6; else if (mn(gx, gy) < 0.064) v += 0.9;
+  const deep = R.r < 0.24, low = deep ? 0.1 : 0.064;
+  if (mn(fx, fy) < low) v = -2; else if (deep && mn(gx, gy) < 0.064) v += 2;
   // (wedge holes along the middle of a slab that was to be split next)
-  if (q < 0.09 && holes(u, w - Math.round(W0 * 2) / 4) && e > 0.2) v = -4;
+  if (q < 0.09 && holes(u, w - Math.round(W0 * 2) / 4) && e > 0.2) v = -5;
   // THE SLEDGES' TRACK: two worn grooves, the stone polished pale between them
   const t = trackAt(x, y);
   if (t < 0.75) {
-    if (ab(t - 0.46) < 0.05) v = -2.3;
-    else if (ab(t - 0.535) < 0.03) v = mx(v, 0.9);
-    else if (t < 0.4) v += 0.7;
+    if (ab(t - 0.46) < 0.06) v = -2;
+    else if (ab(t - 0.55) < 0.035) v = 1;
+    else if (t < 0.4) v = mn(1, v + 1);
   }
   // DUST in the corners, swept there by the wind: banks of it against a wall's foot, one body with an edge
   const c = cell(x, y), D = c < 0 ? 9 : at(foot, x, y), bank = 0.12 + 1.15 * mx(0, noise(x * 0.42, y * 0.42, 405) - 0.32);
-  if (D < bank) { S.m = DUST; v = D < bank - 0.09 ? 0.7 : 1.4; const k = h2(Math.floor(x * 13), Math.floor(y * 13), 406); if (k > 0.94) v += 1.2; else if (k < 0.04) v -= 1.6; }
-  // chips where the edge of the cut is near
-  S.v = v;
+  if (D < bank) { S.m = DUST; v = D < bank - 0.09 ? 0 : 1; const k = h2(Math.floor(x * 10), Math.floor(y * 10), 406); if (k > 0.95) v = 1; else if (k < 0.04) v -= 2; }
+  // (in the sun: exactly these tones, so that no two of them ever mix)
+  S.v = v * 0.7;
+  S.lit = 7 + v;
 }
 function stoneSkin(x: number, y: number, z: number, _u: number, nx: number, ny: number, nz: number, what: number): void {
   const land = what === 4, b = !land;
   if (land) S.m = LIME;
   if (nz > 0.7) {
     if (land && ab(z) < 0.05) return floorSkin(x, y);
-    if (b) { S.v = (noise(x * 1.3, y * 1.3, 51) - 0.5) * 0.7; return; }
+    if (b) { S.v = 0.5; return; }
     const e = rimAt(x, y), D = backAt(x, y), R = piece(x, y, 7, 7, 3.75, 1.75, 421), g = mn(x - R.x0, y - R.y0), f = mn(R.x1 - x, R.y1 - y);
-    let v = z < 0 ? -0.5 : (R.r < 0.3 ? -0.7 : R.r > 0.8 ? 0.55 : 0);
+    let v = z < 0 ? -1.1 : (R.r < 0.3 ? -0.7 : R.r > 0.8 ? 0.55 : 0);
     // (the top of the cut: thin grass, back from the edge)
     if (z > 6 && e > 0.8 + noise(x * 0.7, y * 0.7, 52) * 1.2 && noise(x * 0.24, y * 0.24, 53) < 0.7) { const n = noise(x * 0.55, y * 0.55, 54); S.m = GRASS; S.v = n > 0.62 ? 0.4 : n < 0.34 ? -1 : -0.3; return; }
     if (g < 0.064) v -= 1.5; else if (f < 0.05) v += 0.4;
@@ -194,6 +195,8 @@ function stoneSkin(x: number, y: number, z: number, _u: number, nx: number, ny: 
     if (z > 0 && R.r > 0.45 && R.r < 0.8 && holes(ab(nx) > 9 ? y : x + y, e - 0.62)) v = -4;
     const bank = 0.1 + 0.8 * mx(0, noise(x * 0.5, y * 0.5, 423) - 0.35);
     if (D < bank && z > -0.5) { S.m = DUST; v = 0.5; }
+    // (a little grass has taken root in the corners up there, where nobody works any more)
+    if (z > 1 && D < 0.75 * noise(x * 0.7, y * 0.7, 424) - 0.12 && noise(x * 0.3, y * 0.3, 425) > 0.42) { S.m = GRASS; v = noise(x * 3, y * 3, 426) > 0.55 ? 0.1 : -1; }
     if (z < SEA) v = R.r < 0.4 ? -0.6 : 0;
     // (the water's own light on the step over it)
     if (z < -0.3 && z > SEA && glints(x + y * 0.4, y - x * 0.4) && e < 0.95) v += 1.5;
@@ -202,7 +205,7 @@ function stoneSkin(x: number, y: number, z: number, _u: number, nx: number, ny: 
   }
   const right = nx > 0.5, along = right ? y : x;
   void ny;
-  let v = right ? 1.5 : 0.35;
+  let v = right ? 1.4 : -0.35;
   // one great face, sawn: broad panels between upright cuts, each a little lighter or darker as a whole
   const F = 7, sh = h2(right ? 1 : 2, Math.floor(z / 9), 431) * 5, k = Math.floor((along + sh) / F), a0 = (along + sh) - k * F, c1 = 1.75 + Math.floor(h2(k, 1, 432) * 6) / 4, c2 = c1 + 1.5 + Math.floor(h2(k, 2, 432) * 6) / 4, i = a0 < c1 ? 0 : a0 < c2 ? 1 : 2, f0 = a0 - (i === 0 ? 0 : i === 1 ? c1 : c2), l = i === 0 ? c1 : i === 1 ? c2 - c1 : F - c2, r = h2(k * 3 + i, right ? 1 : 2, 433);
   v += r < 0.25 ? -0.5 : r > 0.72 ? 0.45 : 0;
@@ -250,7 +253,7 @@ function seaDot(x: number, y: number, under: { m: number; tone: number; deep: nu
   return put(WATER, v);
 }
 const SKIN: Skin = {
-  water: Q.MILK, mist: Q.MIST, floor: floorSkin, stone: stoneSkin, worked: [LIME, LIME, HARD], other: Q.otherSkin, ripple: () => 0, sky: () => 4, land: near, landAt, whole: true, clean: true, fine: true,
+  water: Q.MILK, mist: Q.MIST, floor: floorSkin, stone: stoneSkin, worked: [LIME, LIME, HARD], other: Q.otherSkin, ripple: () => 0, sky: () => 4, land: near, landAt, whole: true, crisp: true, fine: true,
   within: (x, y) => !inHall(x, y), sea: { z: SEA, dot: seaDot },
 };
 
@@ -265,7 +268,7 @@ export function hoist(X: number, Y: number, z0: number, h: number, dx: number, d
   const add = (f: F3, m: Obj['m'], b: number[], e = 0): void => { put(f, m, b, stand, d + e, id); };
   // the mast, thinner toward its head, with iron round it; its sleepers and legs
   add((x, y, z) => { const t = (z - z0) / h, r = 0.17 - 0.055 * t; return mx(ab(x - X) - r, ab(y - Y) - r, (ab(x - X) + ab(y - Y)) * 0.7071 - r * 1.16, z0 - z, z - z0 - h); }, (_x, _y, z) => { const t = z - z0; return ab(t - h * 0.24) < 0.07 || ab(t - h * 0.6) < 0.05 || t > h - 0.16 ? IRON : WOOD; }, [X - 0.2, Y - 0.2, z0, X + 0.2, Y + 0.2, z0 + h]);
-  add((x, y, z) => { let q = mn(mx(ab(x - X) - 1.35, ab(y - Y) - 0.13, z - z0 - 0.2), mx(ab(y - Y) - 1.35, ab(x - X) - 0.13, z - z0 - 0.23)); for (const [a, b] of [[1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]]) q = mn(q, Q.beam(x, y, z, [X + a, Y + b, z0 + 0.12], [X, Y, z0 + h * 0.46], 0.075)); return q; }, WOOD, [X - 1.4, Y - 1.4, z0, X + 1.4, Y + 1.4, z0 + h * 0.48]);
+  add((x, y, z) => { let q = mx(z0 - z, mn(mx(ab(x - X) - 1.35, ab(y - Y) - 0.13, z - z0 - 0.2), mx(ab(y - Y) - 1.35, ab(x - X) - 0.13, z - z0 - 0.23))); for (const [a, b] of [[1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]]) q = mn(q, Q.beam(x, y, z, [X + a, Y + b, z0 + 0.12], [X, Y, z0 + h * 0.46], 0.075)); return q; }, WOOD, [X - 1.4, Y - 1.4, z0, X + 1.4, Y + 1.4, z0 + h * 0.48]);
   // the boom: two spars from its foot to its head, held apart by ties
   add((x, y, z) => {
     let q = 9;
@@ -319,10 +322,10 @@ export function planks(X: number, Y: number, z0: number, along: 'x' | 'y', half:
 type Show = { hoists: Parameters<typeof hoist>[]; sawn: Parameters<typeof sawn>[]; sledges: Parameters<typeof sledge>[]; planks: Parameters<typeof planks>[]; ladders: Parameters<typeof Q.ladder>[]; gone: number[][]; /** (a block half got out of the wall: the box it came from; its middle, how large, how far it is turned) */ cuts: number[][]; loose: number[][] };
 const SHOWS: Record<string, Show> = {
   floor6v3_n1: {
-    hoists: [[74.4, 39.1, 0, 5.4, 0.32, 1, 3.3, 0.75, true]],
+    hoists: [[75.6, 38.45, 0, 5.4, -0.05, 1, 4.9, 0.3, true], [55.6, 49.2, 0, 3.75, 0.9, -0.5, 2.9, 0.85, true]],
     sawn: [[60.4, 41.7, 0, 'x', 1.0, 0.55, 0.46, true], [55.2, 41.3, 0, 'x', 0.85, 0.6, 0.45, false], [55.0, 41.25, 0.9, 'x', 0.7, 0.5, 0.36, false], [57.4, 41.2, 0, 'y', 0.6, 0.5, 0.42, false]],
     sledges: [[67.5, 51.2, 0, 'y', true]],
-    planks: [], ladders: [[64.3, 40.02, 2.15, 'y']], gone: [],
+    planks: [[78.6, 40.75, -0.85, 'x', 2.25, 0.85]], ladders: [[64.3, 40.02, 2.15, 'y']], gone: [],
     cuts: [[65.3, 38.8, 0.92, 67.05, 40.2, 1.9]], loose: [[66.16, 39.66, 0.93, 0.8, 0.62, 0.4, 0.07]],
   },
 };

@@ -18,7 +18,7 @@ import { BONE, BRONZE, CLAY, CLOTH, CYAN, FEATHER, FIRE, GOLD, HIDE, HOLE, IRON,
 const { S } = A;
 const mx = Math.max, mn = Math.min, ab = Math.abs;
 /** Nine tones a stuff, violet in the dark, white as cloud in the light. */
-const RAMPS: RGB[][] = [];
+export const RAMPS: RGB[][] = [];
 RAMPS[ROAD] = [[23, 21, 42], [34, 31, 56], [47, 44, 72], [70, 67, 94], [90, 87, 116], [107, 104, 132], [130, 128, 150], [166, 166, 180], [212, 216, 224]];
 RAMPS[SLATE] = [[19, 20, 42], [28, 31, 58], [40, 45, 76], [55, 62, 95], [78, 87, 119], [112, 125, 153], [156, 170, 192], [204, 214, 226], [242, 246, 249]];
 RAMPS[SNOW] = [[44, 55, 94], [60, 75, 116], [80, 98, 140], [102, 122, 162], [130, 150, 186], [164, 182, 210], [198, 212, 231], [228, 236, 245], [250, 252, 254]];
@@ -65,7 +65,7 @@ const HIGHS = [[0, 8.6], [0.16, 8.0], [0.34, 6.6], [0.52, 5.2], [0.68, 3.9], [0.
 function high(f: number): number { for (let i = 1; i < HIGHS.length; i++) if (f < HIGHS[i][0]) { const [a, p] = HIGHS[i - 1], [b, q] = HIGHS[i]; return p + ((q - p) * (f - a)) / (b - a); } return 0; }
 const isOpen = (x: number, y: number): boolean => { const i = Math.floor(x), j = Math.floor(y); return i >= 0 && j >= 0 && i < A.W && j < A.H && open3[j * A.W + i] === 1; };
 /** Whether a spot off the road is on the side of the drop. */
-const overDrop = (x: number, y: number): boolean => isOpen(x, y) || along(x, y) > 0.945 || G.sight(x, y, 1, 14) >= 13.5;
+export const overDrop = (x: number, y: number): boolean => isOpen(x, y) || along(x, y) > 0.945 || G.sight(x, y, 1, 14) >= 13.5;
 const H0 = (x: number, y: number): number => high(along(x, y));
 /** Whether the middle of a plate lies in the mountain. */
 function inside(x: number, y: number, z: number, r: number): boolean {
@@ -102,9 +102,9 @@ function flagAt(x: number, y: number): Bed {
   flags.set(key, B);
   return B;
 }
-let paths: number[][][] = [];
+export let paths: number[][][] = [];
 const FL = 3.95; // (the road's own tone)
-function roadSkin(x: number, y: number): void {
+export function roadSkin(x: number, y: number): void {
   S.m = ROAD;
   const out = -G.floorLine(x, y), b = flagAt(x, y), cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
   let v = 0;
@@ -128,7 +128,7 @@ function roadSkin(x: number, y: number): void {
   if ((foot && out < (wall - 0.5) * 1.5 + (noise(x * 3.2, y * 3.2, 51) - 0.5) * 0.14) || false) { S.m = SNOW; v = noise(x * 1.7, y * 1.7, 51) > 0.6 ? 0.1 : -0.35; }
   S.v = v;
 }
-function stoneSkin(x: number, y: number, z: number, _u: number, nx: number, ny: number, nz: number, what: number): void {
+export function stoneSkin(x: number, y: number, z: number, _u: number, nx: number, ny: number, nz: number, what: number): void {
   if (what !== 4 && what !== 1) { S.v = (noise(x * 2.4 + z, y * 2.4, 52) - 0.5) * 0.7; return; }
   S.m = SLATE;
   if (nz > 0.7 && ab(z) < 0.06 && G.floorLine(x, y) < 0.5) return roadSkin(x, y);
@@ -148,7 +148,7 @@ function stoneSkin(x: number, y: number, z: number, _u: number, nx: number, ny: 
   if (!calm) { if (f < 0.14) v -= 0.75; else if (f > 0.84) v += 0.35; if (g < 0.03 && one > 0.35) v -= 0.8; }
   S.v = v;
 }
-function otherSkin(m: number, x: number, y: number, z: number, nz: number): void {
+export function otherSkin(m: number, x: number, y: number, z: number, nz: number): void {
   S.v = nz > 0.5 ? 0 : 0.2;
   if (m === FIRE || m === SKULL || m === CYAN) { S.glow = 5; return; }
   if (m === HOLE) { S.glow = K.holeTone(x, y, z); return; }
@@ -174,7 +174,7 @@ function light(_x: number, _y: number, z: number, nx: number, ny: number, nz: nu
 }
 /** How far down the cliff is seen before the cloud takes it. */
 const deepAt = (x: number, y: number): number => { let l0 = 99; for (const l of looks) l0 = mn(l0, near2(x, y, l)); const f = mx(0, mn(1, (l0 - 7) / 5)), h = mx(0, mn(1, (near2(x, y, hall) - 10) / 5)); return sheer && near2(x, y, sheer) < 6 ? 3.6 : mn(0.95 + 1.85 * f, 1.5 + 1.3 * h); };
-const SKIN: Skin = {
+export const SKIN: Skin = {
   water: SNOW, mist: MIST, floor: roadSkin, stone: stoneSkin, worked: [SLATE, SLATE, STONE], other: otherSkin, ripple: () => 0, sky: () => 4, land: SL.near, landAt: SL.landAt, light, within: () => false, crisp: true,
   // (it is lost in the cloud: torn banks, the lower the whiter; sooner where one is to look out over the edge)
   foot: (_k, x, y, z, nx) => {
@@ -184,11 +184,11 @@ const SKIN: Skin = {
 };
 
 // --- a laying ---
-export const stuffs = (): Stuff[] => RAMPS.map((tones, m) => ({ tones, steady: m === FIRE || m === SKULL || m === CYAN }));
+export const stuffs = (T = RAMPS): Stuff[] => T.map((tones, m) => ({ tones, steady: m === FIRE || m === SKULL || m === CYAN }));
 const EMBER: RGB[] = Array.from({ length: 9 }, () => [255, 200, 160]);
-export function paint(): void {
+export function paint(T = RAMPS): void {
   A.setLight(1.62, -0.62, 10.5, -5.4);
-  A.colours(stuffs(), EMBER, (c) => c);
+  A.colours(stuffs(T), EMBER, (c) => c);
   // HER SHADOW (the colours' second row): what lies in it goes two tones down and to a deep violet; what burns, burns
   for (const T of [A.CLOUD, A.CLOUD_DAY]) for (let i = 1; i < T.length; i++) {
     const m = Math.floor((i - 1) / 9), t = (i - 1) % 9;
@@ -198,8 +198,10 @@ export function paint(): void {
   }
 }
 export type Q = { name: string; layout: Layout; things: Thing[]; holds: any; boss: any; way: number[][] };
-export function layLedge(q: Q): Laid {
-  paint();
+/** Another look of the same road (`--eyriesnow=1`: eyrie_snow.ts): its skin, its colours, and what more is stood there once the mountain is. */
+export type Look = { skin: Skin; paint: () => void; stand: (q: Q) => void };
+export function layLedge(q: Q, look?: Look): Laid {
+  (look?.paint ?? paint)();
   const L0 = q.layout as any, L = { ...L0, tiles: L0.tiles.slice(), cut: L0.cut.slice(), height: L0.height ?? new Array(L0.w * L0.h).fill(0), stair: L0.stair ?? new Array(L0.w * L0.h).fill(0) };
   const W0 = L.w;
   // (a stronghold's own hall has its own look and is not of this place)
@@ -208,7 +210,7 @@ export function layLedge(q: Q): Laid {
   for (let j = 0; j < L.h; j++) for (let i = 0; i < W0; i++) { const c = j * W0 + i; if (L.tiles[c] === 1 && !L0.walk[c] && !q.things.some((t) => ab(t.x - i - 0.5) < 1.6 && ab(t.y - j - 0.5) < 1.6) && !(L0.props as any[]).some((p) => p.tx === i && p.ty === j)) { L.tiles[c] = 0; L.cut[c] = 0; } }
   const drop = L0.tiles as number[];
   for (let c = 0; c < L.tiles.length; c++) if (L.tiles[c] !== 1) L.tiles[c] = 0;
-  A.begin(L as Layout, SKIN, 2, undefined, () => [0, false]);
+  A.begin(L as Layout, look?.skin ?? SKIN, 2, undefined, () => [0, false]);
   open3 = new Uint8Array(A.W * A.H);
   for (let j = 0; j < L.h; j++) for (let i = 0; i < W0; i++) if (drop[j * W0 + i] === 3) open3[j * A.W + i] = 1;
   start = [L0.start.x, L0.start.y]; hall = [L0.boss.x, L0.boss.y]; nest = [q.boss.perch.x, q.boss.perch.y]; looks = L0.lookouts.map((l: any) => [l.x, l.y]);
@@ -251,6 +253,7 @@ export function layLedge(q: Q): Laid {
   }
   if (hoard) nests.push([r2(hoard[0]), r2(hoard[1]), 'bones']);
   for (const t of q.things) if (t.what === 'bones and feathers' || t.what === 'a pack mule, picked clean') nests.push([t.x, t.y, 'bones']);
+  look?.stand(q);
   const more = K.stand(q, { bridge, hoard });
   A.seal();
   return { movers: more.movers, more: { ...more.more, bridge, hoard, nests, looks, perch: nest, way: q.way.filter((_, i) => i % 4 === 0).reverse() } } as unknown as Laid;
