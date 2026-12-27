@@ -801,7 +801,7 @@ func _ticking(x: float, w: float) -> void:
 			continue
 		var fine: bool = I._lv_fmt(q[1], q[2]) == I._lv_fmt(q[1], q[3])
 		var vw := S.text(I, Vector2(r.end.x - 34.0, y), I._lv_fmt(q[1], lerpf(q[2], q[3], e), fine), S.CYAN, S.LINE, "r")
-		S.text(I, Vector2(r.end.x - 44.0 - vw, y), "+" + str(I._lv_fmt(q[1], q[3] - q[2], fine)), S.CYAN, S.LOW, "r")
+		S.text(I, Vector2(r.end.x - 44.0 - vw, y), I._lv_gain(q[1], q[3] - q[2], fine), S.CYAN, S.LOW, "r")
 
 
 ## What is being read (inventory.gd _draw_reading's rows), on a card over the game's half, its buttons a thumb high at its foot.

@@ -71,6 +71,10 @@ func _fair(cls: String, n: int, card: String) -> void:
 	if card == "last":
 		await _last(cls, n)
 		return
+	# (nothing of the last level's left over: a page open, a word that waits for one)
+	M.loot.offer = ""
+	if M._inv != null and M._inv.visible:
+		M._inv.toggle()
 	var f: int = M.PortalRun.card(card)["floor"]
 	seed(9000 + 100 * n + f)
 	M.set_class(cls, true)
@@ -108,6 +112,21 @@ func _fair(cls: String, n: int, card: String) -> void:
 		await M.get_tree().process_frame
 		w += M.get_process_delta_time()
 	await M._wait(1.0)
+	# (`--fights=80`: he fights so many seconds first, his life going down evenly, through all his acts; the hero, whom nothing hurts, stays near him)
+	var long := float(M._arg("fights"))
+	var ft := 0.0
+	var acts := {}
+	while ft < long and is_instance_valid(b) and not b.dead:
+		await M.get_tree().process_frame
+		ft += M.get_process_delta_time()
+		h.life = h.max_life
+		b.life = minf(b.life, maxf(1.0, b.max_life * (1.0 - ft / long)))
+		if b.h2 != null and "phase" in b.h2:
+			acts[b.h2.phase] = snappedf(ft, 0.1)
+		if h.world.distance_to(b.world) > 4.0:
+			h.world = M._free_near(b.world + (h.world - b.world).normalized() * 2.5)
+	if long > 0.0:
+		print("PORTALAFTER    (%s: fought %.1f s; his acts, and till when: %s)" % [card, ft, acts])
 	# (struck down whenever he lets himself be, he and whoever fights with him, till none stands)
 	var tk := 0.0
 	while not M.home_way._boss_down() and tk < 260.0:
@@ -140,17 +159,21 @@ func _fair(cls: String, n: int, card: String) -> void:
 	var end := 0.0
 	for m in _bosses():
 		end = maxf(end, BossEnd.secs(m))
+	# (a hero with no word at work gets one as the boss falls: the gear screen that opens on it waits till his end is over)
+	M.loot.words = {"power": 1}
+	M.loot.offer = "power"
+	var page := -1.0
 	var t := 0.0
 	var crack := -1.0
 	var stands := -1.0
 	var moved := 0.0
 	var was := ""
 	var shown := {}
-	while t < end + 14.0 and stands < 0.0:
+	while t < end + 14.0 and (stands < 0.0 or page < 0.0):
 		await M.get_tree().process_frame
 		# (a word that fell at his feet opens the gear screen, and the game stands still under it: said, and closed)
 		if M._inv != null and M._inv.visible:
-			print("PORTALAFTER    (%s: the gear screen opened %.1f s after the blow, his end %.1f s)" % [card, t, end])
+			page = t if page < 0.0 else page
 			M.loot.offer = ""
 			M._inv.toggle()
 			continue
@@ -165,7 +188,7 @@ func _fair(cls: String, n: int, card: String) -> void:
 			was = now
 		if M.home_way.state == "coming" and crack < 0.0:
 			crack = t
-		if M.home_way.state == "open":
+		if M.home_way.state == "open" and stands < 0.0:
 			stands = t
 		if not shown.has("half") and t > end * 0.5:
 			shown["half"] = true
@@ -178,11 +201,11 @@ func _fair(cls: String, n: int, card: String) -> void:
 			await _after_shot(card, "3burst")
 	await M._wait(0.4)
 	await _after_shot(card, "4open")
-	var ok: bool = crack >= end - 0.1 and stands > 0.0
+	var ok: bool = crack >= end - 0.1 and stands > 0.0 and (page < 0.0 or page >= end - 0.1)
 	if not ok:
 		_bad += 1
 		print("PORTALAFTER    (%s: the way home '%s' at %.1f s, alive %s, paused %s, going %s, scene %s)" % [card, M.home_way.state, M.home_way.t, h.alive, M.get_tree().paused, M._going, h.scene_on])
-	print("PORTALAFTER %02d %s: level %d %-9s %-12s fell after %.1f s; his end %.1f s, his pictures still till %.1f; the floor cracks at %.1f, the light stands at %.1f" % [_nth, "OK" if ok else "WRONG", n, card, b.kind if is_instance_valid(b) else "?", tk, end, moved, crack, stands])
+	print("PORTALAFTER %02d %s: level %d %-9s %-12s fell after %.1f s; his end %.1f s, his pictures still till %.1f; the floor cracks at %.1f, the light stands at %.1f, the gear screen opens at %.1f" % [_nth, "OK" if ok else "WRONG", n, card, b.kind if is_instance_valid(b) else "?", tk, end, moved, crack, stands, page])
 
 
 func run(main, hero, d: String) -> void:

@@ -256,8 +256,9 @@ func trade() -> void:
 		I.ws_pick = ""
 	S.text(I, Vector2(x0, T["cap"]), "HIS WORDS: %d EACH" % loot.word_price(), S.DIM)
 	var lesson: bool = I._fm.get("step", 0) == 2 and open
-	if not lesson:
-		S.text(I, Vector2(x1, T["cap"]), "YOU: %d" % loot.gold, S.GOLD, S.LINE, "r")
+	# (always, his first meld taught or not: it stands nowhere else on the play screen)
+	# (while his first meld is taught, an arrow points up at MELD from there: then in the title's line, left of the button)
+	S.text(I, Vector2(x1 - maxf(S.width("MELD") + 30.0, S.TALL) - 14.0, 23.0) if lesson else Vector2(x1, T["cap"]), "YOU: %d" % loot.gold, S.GOLD, S.LINE, "r")
 	# (a word of his being read: its page over what lies under his shelf)
 	if I.ws_pick == "":
 		S.text(I, Vector2(x0, T["sold_cap"]), "BUY BACK: %d GOLD" % loot.word_sell_value(), S.DIM)
@@ -731,6 +732,9 @@ func lexicon(_blink: bool) -> void:
 			if I._lx_found(w):
 				found += 1
 	var y := head("LEXICON", ["STASH", "svc_swap", "stash"] if preload("res://scripts/town.gd").LEXICON_IN_STASH else [], "%d OF %d FOUND" % [found, I._lx_total()])
+	# (one more kept is paid for: his gold in the title's line, left of the button)
+	var tabbed: bool = preload("res://scripts/town.gd").LEXICON_IN_STASH
+	S.text(I, Vector2(x1 - (maxf(S.width("STASH") + 30.0, S.TALL) + 14.0 if tabbed else 0.0), 23.0), "YOU: %d" % loot.gold, S.GOLD, S.LINE, "r")
 	y += 2.0
 	var names: Array = pages.map(func(p): return str(p["name"]).to_upper())
 	# (a low phone: its rows closer, so that the longest word can be read whole)

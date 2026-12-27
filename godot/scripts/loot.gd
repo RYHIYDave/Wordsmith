@@ -1940,6 +1940,10 @@ func _offer(dt: float) -> void:
 	if Words.SLOT_MOMENT and main.slot_moment_up():
 		_quiet = 0.0
 		return
+	# (nor while a boss's end plays: nothing is laid over it, boss_end.gd; its quiet is counted after)
+	if main._speech != null and main._speech.hushed():
+		_quiet = 0.0
+		return
 	# (THE PORTAL RUN: not as he goes into its light or is thrown out of it, nor into what is said to him: portal_town.gd)
 	var busy: bool = main.PortalRun.on() and main.portal_busy()
 	if monsters != null:

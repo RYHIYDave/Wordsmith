@@ -131,7 +131,9 @@ func run(main, hero, dir: String) -> void:
 	await _wait(0.5)
 	await M._snap(dir + "/before_%s.png" % cls)
 	var old: Array = _attr_hits(inv)
-	_line(old.size() == 3 and (old[0][0] as Rect2).size.y < 30.0, "switch off: the three small +5 buttons at the foot, as before (%s)" % [old.map(func(o): return o[0])])
+	# (the menus of today, slate.gd ON, have one look for it, the three large buttons, whatever the switch says; the old ones had three small ones at the foot)
+	var today: bool = preload("res://scripts/slate.gd").ON
+	_line(old.size() == 3 and ((old[0][0] as Rect2).size.y >= 60.0 if today else (old[0][0] as Rect2).size.y < 30.0), "switch off: %s (%s)" % ["today's menus draw the three large buttons all the same" if today else "the three small +5 buttons at the foot, as before", old.map(func(o): return o[0].size)])
 	inv.toggle()
 	await _wait(0.2)
 	# (a press on INVENTORY with the switch on: open on GEAR, even with a word just come by waiting to be offered)

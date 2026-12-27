@@ -1,7 +1,7 @@
 ## IN PLAY, PAINTED ANEW (slate.gd ON: MENUS_ANEW): hud.gd's screen in the new look, called from its _draw in place of what stands there. What is
 ## shown, when, and what a press does are hud.gd's own; only where it stands and how it looks are here. Its places are kept in the HUD's own
 ## game pixels (two dots each), as every press and check reads them.
-##   TOP LEFT: life, the flask, level and gold; the pack (the inventory), nothing beside it; under it LEVEL UP or NEW TALENT; the quests. AT THE FOOT, in
+##   TOP LEFT: life, the flask; the pack (the inventory), nothing beside it; under it LEVEL UP or NEW TALENT; the quests. AT THE FOOT, in
 ##     one low row over the whole width: each attack's slab, its words' stones in their sockets round its sign, its NAME over it in the words' own
 ##     colours, how it is made beside it.
 extends RefCounted
@@ -79,7 +79,7 @@ func draw() -> void:
 	SIGN = 34.0 if fine else 46.0
 	STONE = 24.0 if fine else 36.0
 	GLOBE = 34.0 if fine else 38.0
-	# (his life, level and gold in the corner count with them)
+	# (his corner counts with them, the place his level and gold stood in too: nothing takes it)
 	H.written = [Rect2(H.position, Vector2(left() + S.u(352.0), GLOBE * 2.0 + 10.0))]
 	_dots()
 	var log_end := _corner(pulse)
@@ -148,7 +148,7 @@ func draw() -> void:
 
 # --- top left ---
 
-## Life, the flask, the level and the gold, the pack; LEVEL UP or NEW TALENT. Returns where it ends (dots).
+## Life, the flask, the pack; LEVEL UP or NEW TALENT. Returns where it ends (dots).
 func _corner(pulse: bool) -> float:
 	var ci: CanvasItem = H._ci
 	var loot = H.loot
@@ -180,11 +180,8 @@ func _corner(pulse: bool) -> float:
 		S.text(ci, fr.position + Vector2(6, 8), "X" if H._pad() else "Q", S.DIM, S.LOW)
 	if main != null and int(main.guide.point) == 3:
 		_asked(fr, pulse, "left")
-	x += S.TALL + 10.0
-	S.text(ci, Vector2(x, TOP + GLOBE - S.CAP - 4.0), ("HERO LV %d" if main != null and main.PortalRun.on() else "LV %d") % (loot.level if loot != null else 1), S.CYAN, S.LINE, "l", true)
-	var gp: Array = H._data["pics"]["gold"]
-	ci.draw_texture_rect_region(H._tex, Rect2(x, TOP + GLOBE + 4.0 + floorf((S.CAP - gp[3]) / 2.0), gp[2], gp[3]), Rect2(gp[0], gp[1], gp[2], gp[3]))
-	S.text(ci, Vector2(x + gp[2] + 6.0, TOP + GLOBE + 4.0), "%d" % (loot.gold if loot != null else 0), S.GOLD, S.LINE, "l", true)
+	# (HIS LEVEL AND HIS GOLD ARE NOT HERE, wherever he plays: the owner, 27 Dec 2026: “Get rid of the hero level on the main screen.  Put it in the inventory”,
+	# “Gold too”. They stand on GEAR, inventory_anew.gd, and his gold wherever he pays, services_anew.gd)
 	# the pack
 	x = left()
 	var y := TOP + GLOBE * 2.0 + 14.0

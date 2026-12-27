@@ -95,6 +95,14 @@ func _orb(d: String) -> void:
 		var im: Image = M.get_viewport().get_texture().get_image()
 		print("PORTALFIRSTS orb %s: screen %s" % [q[0], im.get_size()])
 		im.get_region(Rect2i(0, 0, im.get_width() / 3, im.get_height() / 3)).save_png(d.path_join("orb_%s.png" % q[0]))
+	# (and the whole screen in town: neither his level nor his gold in the corner)
+	M.loot.gold = 1234
+	PR.of(M)["talk"] = {"met": true, "trip": true, "wheel": true, "life": true}
+	M._build("town", "start")
+	M._arrived()
+	await M._wait(1.0)
+	await RenderingServer.frame_post_draw
+	M.get_viewport().get_texture().get_image().save_png(d.path_join("corner_town.png"))
 
 
 func _falls() -> void:

@@ -2017,7 +2017,7 @@ func _draw_glance(r: Rect2) -> void:
 				var e := 1.0 - pow(1.0 - clampf(float(_lv_tick["t"]) / LV_COUNT, 0.0, 1.0), 2.0)
 				var shown := _lv_fmt(k, lerpf(b, f, e), fine)
 				_stat_row(row[0], shown, r.position.x, y, r.size.x, PICK, PICK)
-				_small(Vector2(r.position.x + r.size.x - _width(shown, NORMAL) - 4.0 * K, y + 2.0 * K), "+" + _lv_fmt(k, f - b, fine), PICK, true)
+				_small(Vector2(r.position.x + r.size.x - _width(shown, NORMAL) - 4.0 * K, y + 2.0 * K), _lv_gain(k, f - b, fine), PICK, true)
 				y += pitch
 				continue
 		_stat_row(row[0], row[1], r.position.x, y, r.size.x)
@@ -2118,6 +2118,12 @@ func _lv_changes() -> Dictionary:
 		by[a] = out
 	_lv_cache = {"key": key, "by": by}
 	return by
+
+
+## How much a number has changed, with its sign: "+13", and "-1%" of one that is written with a minus itself (his cooldowns).
+func _lv_gain(k: String, by, fine = false) -> String:
+	var said := _lv_fmt(k, by, fine)
+	return said if said.begins_with("-") else "+" + said
 
 
 ## In how many places his hit's numbers show that they have changed: whole ones if both of its ends do (its least and its most), else a
