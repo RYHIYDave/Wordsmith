@@ -99,9 +99,9 @@ const flat: Bones = {
 export const GUARD: MagePose = {
   ...flat, ...MORE0,
   px: -2.5, py: -1.2, pz: -6.4, yaw: -44, pitch: 5, roll: 5, twist: -14, bend: 5, side: -7, faceTurn: 0, faceUp: 3, faceTilt: -4,
-  lfx: 17, lfy: -6, lft: 2, lk: 6, rfx: -14, rfy: 2, rft: -62, rk: -44,
+  lfx: 17, lfy: -2, lft: 2, lk: 6, rfx: -14, rfy: -1.5, rft: -62, rk: -44,
   rhIn: 1, rhx: 1, rhy: -6.5, rhz: -20.5, re: 6, wAz: 2, wEl: -6,
-  lhIn: 1, lhx: 20, lhy: -2, lhz: 9.5, le: -24,
+  lhIn: 1, lhx: 20, lhy: 2.5, lhz: 4.5, le: -24,
   open: 1, palmAz: 30, palmEl: 35, light: 1, power: 1,
 };
 
@@ -121,9 +121,9 @@ export const STAND: MageMove = {
   name: 'stands in her guard', rest: GUARD, long: 2.4, loops: true,
   keys: [
     { at: 0, pose: {} },
-    { at: 0.6, pose: { px: -1.7, pz: -6.9, bend: 6.4, lhz: 10.4, power: 1.5, light: 1.35, windX: -80, windZ: 30, rise: 0.12 }, ease: 'io' },
-    { at: 1.2, pose: { px: -1.2, py: -0.9, pz: -6.5, roll: 4, side: -6, lhx: 20.8, lhz: 9.8, wEl: -5 }, ease: 'io' },
-    { at: 1.8, pose: { px: -1.9, pz: -7, bend: 6.6, lhz: 10.8, power: 1.7, light: 1.5, windX: -100, windZ: 50, rise: 0.2 }, ease: 'io' },
+    { at: 0.6, pose: { px: -1.7, pz: -6.9, bend: 6.4, lhz: 5.4, power: 1.5, light: 1.35, windX: -80, windZ: 30, rise: 0.12 }, ease: 'io' },
+    { at: 1.2, pose: { px: -1.2, py: -0.9, pz: -6.5, roll: 4, side: -6, lhx: 20.8, lhz: 4.8, wEl: -5 }, ease: 'io' },
+    { at: 1.8, pose: { px: -1.9, pz: -7, bend: 6.6, lhz: 5.8, power: 1.7, light: 1.5, windX: -100, windZ: 50, rise: 0.2 }, ease: 'io' },
     { at: 2.4, pose: {}, ease: 'io' },
   ],
 };
