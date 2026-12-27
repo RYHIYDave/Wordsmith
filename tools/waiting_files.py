@@ -14,7 +14,9 @@ SHEETS = {
     "turnkey": ["monsters/turnkey_anew-*"],
 }
 # (a boss whose finished fight is fought in a later body: the one before it, out for good, once his name is in DONE too)
-BEFORE = {"fleshmancer": ["monsters/flesh_fight-*"], "wolf": ["monsters/mistwolf_anew-*"]}
+BEFORE = {"fleshmancer": ["monsters/flesh_fight-*"], "wolf": ["monsters/mistwolf_anew-*"],
+    # (his first new entrance, before the page: he comes in among his sculptures now, boss_cines/censor_anew.gd)
+    "censor": ["monsters/censor_anew_entrance-*", "monsters/censor_anew_entrance_props-*"]}
 NEVER = ["title_anew/2_*", "title_anew/3_*", "title_anew/4_*"]
 # (the Drowned Eye painted again on his OLD fight, `--eyeanew=1` alone: his body there. His new fight asks this folder for giant.json, belly.bin, room.bin, drowned.bin, eye.bin and teeth.bin)
 NEVER += ["eye_giant/%s.bin" % g for g in "end retch gape last heave stand droop rise split haul burst dive snap down".split()]
