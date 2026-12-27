@@ -113,8 +113,6 @@ export function cloakThrough(m: { frames: number; fps: number; loop?: boolean; p
 
 export interface AfAround {
   cloak?: Hang;
-  /** The light is gone out of his eyes (0 to 1). */
-  out?: number;
   /** He is quite still: the lining keeps its deep tones, so that the jade flashes only when he moves. */
   hush?: boolean;
   /** His hands are empty (left, right): in town his daggers are at the small of his back. */
@@ -152,7 +150,7 @@ export function paintAssassin(q: Posed, s: Skeleton, side: AfSide, around: AfAro
   if (!around.empty?.[0]) dagger(f, 'L', held.l);
   (['L', 'R'] as const).forEach((S, i) => { if (around.empty?.[i] && !(around.town && S === 'L')) sheathed(f, s, S); });
   mantle(f, s);
-  hood(f, s, around.out ?? 0, eye);
+  hood(f, s);
   cloak(f, around.cloak ?? settled(s), around.hush ? jadeDim : jade);
   around.with?.(f, cam);
   const drawn = paint(f, cam, { rim, line: lined, form: { c: lerp3(s.pelvis, s.neck, 0.55), r: 42, k: 0.25 }, depth: { c: s.pelvis, r: 18, k: 0.25 } });
@@ -327,7 +325,7 @@ function mantle(f: Form, s: Skeleton): void {
 }
 
 // --- THE HOOD, drawn deep over the brow; in its dark the long plate of bone, two narrow slits aslant, no mouth
-function hood(f: Form, s: Skeleton, out: number, eye: V3): void {
+function hood(f: Form, s: Skeleton): void {
   const [x, y, z] = s.face, c = s.head, [rx, ry, rz] = B.headR, P = (a: number, l: number, u: number): V3 => at3(c, x, a, y, l, z, u);
   // (rows from the opening back to the nape; each an arch from one cheek over the crown to the other)
   const arch = (a: number, w: number, top: number, low: number, tilt: number, peak = 0, n = 23): V3[] => Array.from({ length: n }, (_, i) => {
@@ -360,12 +358,10 @@ function hood(f: Form, s: Skeleton, out: number, eye: V3): void {
   };
   const e = rz * 0.08;
   for (const sg of [1, -1]) {
-    // (each one thin cut, low beside the nose and high at the temple, a hair broader at its inner end)
+    // (each one narrow cut, low beside the nose and high at the temple, two dots deep at its inner end, black and nothing in it: a light there ate the dark of it at the phone's size)
     const n = norm(at3(x, y, sg * 0.5)), Q = (l: number, u: number): V3 => add(skin(sg * l, u), mul(n, 0.3)), name = sg > 0 ? 'slitL' : 'slitR';
     f.begin(name, slit);
-    f.flat([Q(1.0, e - 1.5), Q(1.1, e - 0.5), Q(2.8, e + 0.7), Q(4.6, e + 2.0), Q(4.5, e + 1.2), Q(2.9, e - 0.5), Q(1.7, e - 1.6)]);
-    // (the light in it: only where one looks into it)
-    if (out < 0.5 && dot(norm(at3(x, y, sg * 0.62)), eye) > 0.3) f.dot(name, Q(2.0, e - 0.45), { rgb: [92, 230, 234] }, 2.2);
+    f.flat([Q(0.9, e - 2.3), Q(1.0, e - 0.7), Q(2.8, e + 0.7), Q(4.8, e + 2.3), Q(4.7, e + 1.1), Q(3.0, e - 1.0), Q(1.9, e - 2.3)]);
   }
 }
 
