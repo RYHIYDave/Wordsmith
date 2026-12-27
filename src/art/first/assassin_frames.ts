@@ -7,7 +7,7 @@ import { AF_BODY, AF_DAGGER } from './assassin_bones';
 import type { AfSide } from './assassin_bones';
 import { cloakThrough, clothNow, paintAssassin } from './assassin';
 import { BREEZE, WAYS } from './assassin_ways';
-import { Cloak } from './assassin_cloth';
+import { Cloak, LINES, POINTS, ROWS, WHOLE } from './assassin_cloth';
 import type { Hang } from './assassin_cloth';
 import type { Form, Stuff } from './assassin_paint';
 import { tones } from './assassin_paint';
@@ -34,6 +34,12 @@ function likeness(c: Cloak, now: ReturnType<typeof clothNow>): Cloak {
 }
 /** THE CLOAK STAYS HIS BACK'S: nothing of it before the front of his shoulders, nothing over the root of his neck; what comes there is put back, and has lost its swing. */
 function behind(s: Skeleton, P: number[][], Q: number[][], cols: number): void {
+  // (down to his hips it lies along his back however he is bent, its outer side out: folded low he wears it like a shell; the points below are free)
+  const [bf, , bu] = s.upper, sp = [s.waist[0] - s.neck[0], s.waist[1] - s.neck[1], s.waist[2] - s.neck[2]], sl = Math.hypot(sp[0], sp[1], sp[2]) || 1;
+  for (let k = cols; k < (WHOLE + 3) * cols; k++) {
+    const i = Math.floor(k / cols), j = k % cols, top = P[j], L = (POINTS[Math.floor(j / LINES)].long * i) / (ROWS - 1), w = 0.075 * (1 - i / (WHOLE + 4)), p = P[k], q = Q[k];
+    for (let c = 0; c < 3; c++) { const want = top[c] + (sp[c] / sl) * L * 0.96 - bf[c] * Math.min(5, 1.2 * i) - bu[c] * 0.5, d = (want - p[c]) * w; p[c] += d; q[c] += d * 0.6; }
+  }
   const [f, , u] = s.upper, a = Math.hypot(f[0], f[1]) || 1, ah: V3 = [f[0] / a, f[1] / a, 0], n = s.neck, mean = 1.5;
   for (let k = cols; k < P.length; k++) {
     const p = P[k], q = Q[k], d = [p[0] - n[0], p[1] - n[1], p[2] - n[2]], over = d[0] * ah[0] + d[1] * ah[1] - mean, up = d[0] * u[0] + d[1] * u[1] + d[2] * u[2] - 1;

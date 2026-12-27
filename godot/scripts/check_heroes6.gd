@@ -63,6 +63,10 @@ func run(main, hero, d: String) -> void:
 	if part == "crowdfilm":
 		await load("res://scripts/film_six_crowd.gd").new().run(main, hero, d)
 		return
+	# (THE HEROES FIRST: a hero now and new, filmed: first/film_<hero>.gd)
+	if part == "firstfilm":
+		await load("res://scripts/first/film_%s.gd" % str(M._arg("who"))).new().run(main, hero, d)
+		return
 	if has_method("_" + part):
 		await call("_" + part)
 	print("HEROES6 %s %s DONE: %d lines, %d WRONG %s" % [part, h.cls, n, bad.size(), str(bad) if not bad.is_empty() else ""])
