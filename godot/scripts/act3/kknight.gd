@@ -24,7 +24,7 @@ const BANNER := {"raised": 0.9, "hit": 1.3666666666666667, "wave": 2.2, "knock":
 ## nothing), how far out its point is, tiles]. It strikes as it passes, once, over the half circle before him; behind him, or outside its point, it does not.
 ## (behind its switch while it was made: `--knightsweep=0` leaves him his two old blows: everything_on.gd)
 static var KNIGHT_SWEEP := false
-const SWEEP := {"hit": 1.1, "far": 3.1, "half": 90.0, "knock": 1.0, "throw": 1.7, "small": 0.45,
+const SWEEP := {"hit": 1.1, "far": 3.1, "half": 90.0, "knock": 2.2, "throw": 1.7, "small": 0.45,
 	"blade": [[31.0 / 30.0, -123.0, 3.05], [32.0 / 30.0, -58.0, 3.55], [33.0 / 30.0, 2.0, 4.0], [34.0 / 30.0, 31.0, 3.94], [35.0 / 30.0, 57.0, 3.87], [36.0 / 30.0, 77.0, 3.76], [37.0 / 30.0, 90.0, 3.6], [38.0 / 30.0, 103.0, 3.46]],
 	"warn": 0.2, "cut": [-62.0, 34.0], "cut_long": 5.0}
 const RALLY := 1.3

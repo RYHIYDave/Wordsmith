@@ -6,10 +6,10 @@ from PIL import Image, ImageDraw, ImageFont
 src, cx, cy, out = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4]
 f = ImageFont.load_default(26)
 pic = lambda form, k, m: Image.open('%s/side_%d_%d_%d.png' % (src, form, k, m)).convert('RGB')
-W, H = 330, 250
-big = lambda im: im.crop((cx - W // 2, cy - 150, cx + W // 2, cy + 100)).resize((W * 2, H * 2), 0)
-w, h = 230, 190
-small = lambda im: im.crop((cx - w // 2, cy - 122, cx + w // 2, cy + 68))
+W, H = 390, 290
+big = lambda im: im.crop((cx - W // 2, cy - 180, cx + W // 2, cy + 110)).resize((W * 2, H * 2), 0)
+w, h = 330, 262
+small = lambda im: im.crop((cx - w // 2, cy - 160, cx + w // 2, cy + 102))
 TW = W * 8
 rows = [(0, 0, 'he winds up'), (0, 1, 'the blade before him'), (0, 2, 'it runs on'), (0, 3, 'he catches it'), (1, 0, 'without his banner: he winds up'), (1, 1, 'the blade before him'), (1, 2, 'it runs on'), (1, 3, 'he catches it'), (0, 4, 'beside it the cleave: raised'), (0, 5, 'the cleave: down')]
 sc = TW / (8 * w)

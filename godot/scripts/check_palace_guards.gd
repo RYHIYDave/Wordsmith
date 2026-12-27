@@ -8,6 +8,7 @@
 ##   film   (with --write-movie) each asleep, waking, coming, striking, thrown and dying, in packs, on its own floor
 extends RefCounted
 
+const KN := preload("res://scripts/act3/kknight.gd")
 const PalaceGuards := preload("res://scripts/palace_guards.gd")
 const AT := {"pguard": "floor16", "pguard_1": "floor16", "pguard_2": "floor16", "pguard_3": "floor16", "guards": "floor16", "footman": "floor17", "qguard": "floor18", "xbow": "floor19", "kknight": "floor19", "kknight_1": "floor19", "keep": "floor19"}
 var M
@@ -247,6 +248,8 @@ func _fought(kind: String) -> Array:
 
 
 func _rules(kind: String) -> void:
+	# (what is asked is whether the PICTURES change anything: the knight's low sweep only the new ones have, so it is left out here; it has a check of its own, check_knight_sweep.gd)
+	KN.KNIGHT_SWEEP = false
 	PalaceGuards.PALACE_GUARDS_ANEW = false
 	var a := await _fought(kind)
 	var old = a[3]

@@ -2,8 +2,8 @@
 ##   sides  a knight and one without his banner, from each of the eight sides, in the sweep and in the cleave: stills, cut out round him (tools/knight_sweep_page.py lays them)
 ##   rules  who is struck and who is not: a hero who stands still, all round him and at every distance; a small one and a barrel in the way; how much it takes
 ##   use    three minutes of one knight against the Warrior up close, and against the Ranger who keeps his distance: how often he makes each blow
-##   hand   how much life a middling hand (it sees a blow 0.6 s after it begins) loses to two knights at level 19, with the sweep and without (`--fights=`)
-##   film   (with --write-movie) a hero who fights two knights in the hall
+##   hand   how much life a middling hand (it sees a blow 0.6 s after it begins) loses to two knights at level 19, with the sweep and without (`--fights=`); `--who=` one of the two heroes
+##   film   (with --write-movie) a hero who fights a knight in the hall
 extends RefCounted
 
 const KN := preload("res://scripts/act3/kknight.gd")
@@ -81,6 +81,9 @@ func _hero(cls: String) -> void:
 	M.sight.see_all()
 	M.loot.taught = true
 	h.walked = 999.0
+	# (else the empty stick has the last word over `auto_dir`)
+	if M._touch != null:
+		M._touch.on = false
 	M.loot.derive()
 	h.life = h.max_life
 	h.barrier = h.max_barrier
@@ -109,6 +112,8 @@ func run(main, hero, d: String) -> void:
 func _sides() -> void:
 	await _hero("warrior")
 	var c := _open(Vector2(51.5, 32.5))
+	h.world = c
+	await M._wait(4.0)
 	for form in [0, 1]:
 		for k in 8:
 			_empty()
@@ -159,7 +164,7 @@ func _once(m, c: Vector2, f: Vector2, at: Vector2, act := 1) -> float:
 	h.barrier = 0.0
 	h._invuln = 0.0
 	h.knock(Vector2.ZERO, 0.0)
-	var was: float = h.life
+	h.blow_log = []
 	m.h2.start_act(m, m.h2.acts(), act, h)
 	# (he turns to whom he strikes: here he is held the way asked for)
 	m.face = f
@@ -171,7 +176,13 @@ func _once(m, c: Vector2, f: Vector2, at: Vector2, act := 1) -> float:
 			m.world = c
 		await _frame()
 		long += M.get_process_delta_time()
-	return (was - h.life) / h.max_life
+	# (what his barrier took of it too)
+	var took := 0.0
+	for lb in h.blow_log:
+		if not lb.get("dodged", false):
+			took += float(lb.get("dmg", 0.0)) + float(lb.get("barrier", 0.0))
+	h.blow_log = null
+	return took / h.max_life
 
 
 func _rules() -> void:
@@ -199,7 +210,7 @@ func _rules() -> void:
 		for r in [0.7, 2.2, 3.4]:
 			var at := KN.beside(c, f, 1, cos(deg_to_rad(deg)) * r, sin(deg_to_rad(deg)) * r)
 			var took: float = await _once(m, c, f, at)
-			var should := absf(deg) <= 90.0 and r <= KN.blade_out(deg) + 0.3
+			var should: bool = absf(deg) <= 90.0 and r <= KN.blade_out(deg) + 0.3
 			if absf(absf(deg) - 90.0) > 1.0 and (took > 0.0) != should:
 				wrong.append([deg, r, took])
 			if took > 0.0:
@@ -240,6 +251,7 @@ func _go(d: Vector2) -> void:
 	h.auto_dir = d
 
 
+var _flee := Vector2.ZERO
 func _thumbs(keep: float) -> void:
 	var best = null
 	var bd := 1e9
@@ -255,12 +267,22 @@ func _thumbs(keep: float) -> void:
 	if bd > keep + 0.4:
 		_go(Iso.to_screen(to.x, to.y).normalized())
 	elif bd < keep - 1.2:
+		# (the way that leads him furthest from it, as far as it is open; the one he is on kept while it is nearly as good)
 		var w := -to.normalized()
-		for k in [0.0, 0.7, -0.7, 1.4, -1.4, 2.1, -2.1]:
-			var q: Vector2 = h.world + w.rotated(k) * 1.2
-			if M._monsters.clear(q.x, q.y, 0.3):
-				w = w.rotated(k)
-				break
+		var top := -1e9
+		for k in 24:
+			var u := Vector2.RIGHT.rotated(TAU * k / 24.0)
+			var s := 0.0
+			while s < 6.0 and M._monsters.clear(h.world.x + u.x * (s + 0.4), h.world.y + u.y * (s + 0.4), 0.3):
+				s += 0.4
+			var near := 1e9
+			for q in 6:
+				near = minf(near, best.world.distance_to(h.world + u * s * (q + 1) / 6.0))
+			var v: float = best.world.distance_to(h.world + u * s) + 0.8 * near + 0.5 * u.dot(_flee)
+			if v > top:
+				top = v
+				w = u
+		_flee = w
 		_go(Iso.to_screen(w.x, w.y).normalized())
 	else:
 		h._turn(to.normalized())
@@ -269,11 +291,14 @@ func _thumbs(keep: float) -> void:
 
 func _use() -> void:
 	for who in [["warrior", 1.5], ["ranger", 6.0]]:
+		if not _arg("who", "warrior,ranger").contains(who[0]):
+			continue
 		await _hero(who[0])
 		_empty()
 		h.unhurt = true
-		h.world = _open(Vector2(51.5, 32.5))
-		var m = _knight(M._free_near(h.world + Vector2(5, 0)), Vector2(-1, 0))
+		var c0 := _open(Vector2(51.5, 32.5))
+		h.world = c0
+		var m = _knight(M._free_near(c0 + Vector2(5, 0)), Vector2(-1, 0))
 		m.max_life = 1e7
 		m.life = 1e7
 		var did := {}
@@ -282,14 +307,22 @@ func _use() -> void:
 		var was = null
 		var t := 0.0
 		var off := 0.0
-		while t < 180.0:
+		var due := 30.0
+		while t < float(_arg("long", "180")):
 			await _frame()
 			var dt: float = M.get_process_delta_time()
 			t += dt
 			off += dt * m.world.distance_to(h.world)
 			if not m.thrown.is_empty():
 				m.thrown = {}
+			# (every half minute both back in the middle of the hall: he who keeps away ends in a dead end else)
+			if t > due and m.h2.act == null:
+				due += 30.0
+				h.world = c0
+				m.world = M._free_near(c0 + Vector2(5, 0))
 			_thumbs(who[1])
+			if _arg("trace") == "1" and fmod(t, 2.0) < dt and t < 30.0:
+				print("    t %.0f hero %s dir %s attack %s act '%s' knight %s off %.1f paused %s touch %s" % [t, h.world, h.auto_dir, h.auto_attack, h._act, m.world, m.world.distance_to(h.world), M.get_tree().paused, M._touch.on if M._touch != null else null])
 			var a = m.h2.act
 			if a != null and not is_same(a, was):
 				var id := str(m.h2.acts()[int(a["i"])]["id"]).get_slice(":", 1)
@@ -326,8 +359,10 @@ func _struck_at(m, p: Vector2) -> bool:
 
 
 func _hands() -> void:
-	var fights := int(_arg("fights", "3"))
+	var fights := int(_arg("fights", "8"))
 	for who in [["warrior", 1.5], ["ranger", 6.0]]:
+		if not _arg("who", "warrior,ranger").contains(who[0]):
+			continue
 		for on in [false, true]:
 			var lost := 0.0
 			var time := 0.0
@@ -383,7 +418,7 @@ func _hands() -> void:
 				time += t
 				for lb in h.blow_log:
 					if not lb.get("dodged", false):
-						var s := (float(lb.get("dmg", 0.0)) + float(lb.get("barrier", 0.0))) / (h.max_life + h.max_barrier)
+						var s: float = (float(lb.get("dmg", 0.0)) + float(lb.get("barrier", 0.0))) / (h.max_life + h.max_barrier)
 						lost += s
 						var k := str(lb.get("fm", lb.get("kind", "?")))
 						tally[k] = snappedf(float(tally.get(k, 0.0)) + s, 0.01)
@@ -396,13 +431,21 @@ func _hands() -> void:
 
 
 # ---------------------------------------------------------------------------------------------------------------- THE FILM
+var _dared := false
 func _film() -> void:
 	await _hero(_arg("cls", "warrior"))
 	_empty()
-	h.unhurt = true
+	h.unhurt = false
+	h.practice = true
+	h.stats["dodge"] = 0.0
 	var c := _open(Vector2(51.5, 32.5))
 	h.world = c
-	var two := [_knight(M._free_near(c + Vector2(4.6, -1.0)), Vector2(-1, 0)), _knight(M._free_near(c + Vector2(2.0, 5.6)), Vector2(-0.3, -1))]
+	var two := [_knight(M._free_near(c + Vector2(4.0, -4.0)), Vector2(-1, 0))]
+	# (staged: they have life for the whole film)
+	for m in two:
+		m.max_life *= 4.0
+		m.life = m.max_life
+	seed(int(_arg("seed", "3")))
 	print("FILM FROM %d" % Engine.get_frames_drawn())
 	var t := 0.0
 	var way := Vector2.ZERO
@@ -410,8 +453,20 @@ func _film() -> void:
 	while t < float(_arg("long", "24")):
 		await _frame()
 		var dt: float = M.get_process_delta_time()
+		h.life = maxf(h.life, h.max_life * 0.4)
 		t += dt
-		_thumbs(1.5)
+		# (he fights beside it, as one sees the two of them, not before it or behind)
+		if is_instance_valid(two[0]) and not two[0].dead:
+			var k = two[0]
+			var side := Vector2(1, -1).normalized()
+			if (h.world - k.world).dot(side) < 0.0:
+				side = -side
+			var spot: Vector2 = k.world + side * 1.9
+			var on: bool = spot.distance_to(h.world) < 0.5
+			_go(Vector2.ZERO if on else Iso.to_screen(spot.x - h.world.x, spot.y - h.world.y).normalized())
+			h.auto_attack = on
+			if on:
+				h._turn((k.world - h.world).normalized())
 		out -= dt
 		for m in two:
 			if is_instance_valid(m) and not m.dead and m.h2 != null and m.h2.act != null:
@@ -419,9 +474,10 @@ func _film() -> void:
 				if not m.h2.act.has("told"):
 					m.h2.act["told"] = true
 					print("FILM %.2f %s" % [t, id])
-				# (he steps out of two in three)
+				# (staged: the first sweep finds him, out of the others he steps)
 				if not m.h2.act.has("dare"):
-					m.h2.act["dare"] = randf() < 0.34
+					m.h2.act["dare"] = id == "kknight:sweep" and not _dared
+					_dared = _dared or id == "kknight:sweep"
 				if float(m.h2.act["t"]) > 0.55 and not m.h2.act["dare"] and _struck_at(m, h.world):
 					var best := 9.0
 					for k in 16:
@@ -433,6 +489,8 @@ func _film() -> void:
 							best = s
 							way = w
 					out = 0.12
+		if _arg("trace") == "1" and two[0].h2 != null and two[0].h2.act != null and fmod(t, 0.2) < dt:
+			print("    %.2f act %.2f dare %s out %.2f hero %s move '%s' life %.0f" % [t, two[0].h2.act["t"], two[0].h2.act.get("dare"), out, h.world, h._act, h.life])
 		if out > 0.0:
 			h.auto_attack = false
 			_go(Iso.to_screen(way.x, way.y).normalized())

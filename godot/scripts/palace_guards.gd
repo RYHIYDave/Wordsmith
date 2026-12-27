@@ -302,6 +302,7 @@ static func draw(P, p: Dictionary) -> bool:
 			return true
 		"kknight:cut":
 			_cut(P, p, at, t)
+			_sparks(P, p, t, false)
 			return true
 		"xbow:show":
 			var m = p.get("src")
@@ -424,7 +425,7 @@ static func air(_P, c: CanvasItem, p: Dictionary) -> bool:
 			_bolt(c, m, float(m.h2.act["t"]), float(m.h2.act.get("a", XB.LANE["tiles"])))
 			return true
 		"kknight:cut":
-			_sparks(c, p, float(p["t"]))
+			_sparks(c, p, float(p["t"]), true)
 			return true
 	return false
 
@@ -447,56 +448,67 @@ static func _cut(P, p: Dictionary, _at: Vector2, t: float) -> void:
 	var to := _cut_to(t)
 	var seen := 1.0 - clampf((t - float(KN.SWEEP["cut_long"]) + 1.0) / 1.0, 0.0, 1.0)
 	var salt := int(float(p["x"]) * 64.0)
-	var n := 34
+	var n := 40
 	var was := Vector2.INF
 	for i in n + 1:
-		var deg := lerpf(d0, d1, float(i) / n)
+		var u := float(i) / n
+		var deg := lerpf(d0, d1, u)
 		if deg > to:
 			break
 		var h := float(absi(hash(salt + i * 91)) % 100) / 100.0
-		var q := _kiss(p, deg, 0.05 * (h - 0.5))
+		# (its line all but true: a little out and in, slowly)
+		var q := _kiss(p, deg, 0.035 * sin(u * 9.0 + salt % 7) + 0.012 * (h - 0.5))
 		var now := Iso.to_screen(q.x, q.y)
-		# (it skips where a slab stands lower)
-		if was != Vector2.INF and absi(hash(salt + (i / 2) * 37)) % 7 != 0:
-			var w := 1.0 + 2.2 * sin(PI * float(i) / n)
-			P.draw_line(was + Vector2(0, 1.4), now + Vector2(0, 1.4), Color(0.62, 0.65, 0.74, 0.8 * seen), 1.0)
-			P.draw_line(was, now, Color(0.04, 0.035, 0.09, 0.95 * seen), w)
+		# (it skips twice, where a slab stands lower)
+		if was != Vector2.INF and absf(u - 0.2) > 0.03 and absf(u - 0.86) > 0.025:
+			var w := 0.8 + 1.5 * sin(PI * u)
+			P.draw_line(was + Vector2(0, 1.0 + w * 0.4), now + Vector2(0, 1.0 + w * 0.4), Color(0.62, 0.65, 0.74, 0.55 * seen), 1.0)
+			P.draw_line(was, now, Color(0.05, 0.04, 0.11, 0.9 * seen), w)
 			# (a chip broken off its lip)
-			if h > 0.72 and i > 3 and i < n - 3:
-				var c := now + Vector2(3.0 * (h - 0.8) * 10.0, 3.0 + 4.0 * (h - 0.72))
+			if h > 0.8 and i > 5 and i < n - 5:
+				var c := now + Vector2(20.0 * (h - 0.9), 3.0 + 12.0 * (h - 0.8))
 				P.draw_colored_polygon(PackedVector2Array([c, c + Vector2(3.0, -1.4), c + Vector2(4.6, 0.6), c + Vector2(1.4, 1.8)]), Color(0.44, 0.47, 0.58, 0.9 * seen))
 		was = now
 
 
 ## THE SPARKS OFF IT: steel on stone: short hot streaks thrown on the way the blade goes, up and down again, out within a third of a second.
-static func _sparks(c: CanvasItem, p: Dictionary, t: float) -> void:
+## They come off where it bites (KISSES, degrees round him), a fan of them each time. `near`: those nearer to the eye than he is, over the figures; else the rest,
+## under them (from behind they flew across his back).
+const KISSES := [[-44.0, 9], [-8.0, 17], [18.0, 11]]
+static func _sparks(c: CanvasItem, p: Dictionary, t: float, near: bool) -> void:
 	if t > 0.6:
 		return
-	var d0: float = KN.SWEEP["cut"][0]
-	var d1: float = KN.SWEEP["cut"][1]
 	var salt := int(float(p["y"]) * 64.0)
-	for i in 44:
+	var i := -1
+	for z in KISSES.size() * 20:
+		var kiss: Array = KISSES[z / 20]
+		if z % 20 >= int(kiss[1]):
+			continue
+		i += 1
 		var h := float(absi(hash(salt + i * 71)) % 1000) / 1000.0
 		var g := float(absi(hash(salt + i * 131 + 7)) % 1000) / 1000.0
 		var e := float(absi(hash(salt + i * 211 + 3)) % 1000) / 1000.0
-		var deg := lerpf(d0, d1, (i + h) / 44.0)
+		var deg: float = float(kiss[0]) + 7.0 * (h - 0.5)
+		var a := _kiss(p, deg)
+		if (a.x + a.y > float(p["x"]) + float(p["y"])) != near:
+			continue
 		# (when the point was there)
 		var born := 0.0
 		while born < 0.2 and _cut_to(born) < deg:
-			born += 0.01
+			born += 0.005
+		born += 0.03 * g
 		var u := t - born
 		var life := 0.16 + 0.24 * g
 		if u < 0.0 or u > life:
 			continue
-		var a := _kiss(p, deg)
-		var b := _kiss(p, deg + 14.0, 0.25 + 0.5 * e)
-		var way := (Iso.to_screen(b.x, b.y) - Iso.to_screen(a.x, a.y)).normalized() * (150.0 + 260.0 * h)
-		var up := 60.0 + 190.0 * e
+		var b := _kiss(p, deg + 14.0, -0.35 + 1.5 * e)
+		var way := (Iso.to_screen(b.x, b.y) - Iso.to_screen(a.x, a.y)).normalized() * (90.0 + 420.0 * g * g)
+		var up := 40.0 + 260.0 * h * h
 		var at := func(s: float) -> Vector2: return Iso.to_screen(a.x, a.y) + way * s + Vector2(0, -up * s + 620.0 * s * s)
 		var head: Vector2 = at.call(u)
-		var tail: Vector2 = at.call(maxf(0.0, u - 0.03))
+		var tail: Vector2 = at.call(maxf(0.0, u - 0.012 - 0.03 * e))
 		var k := u / life
-		c.draw_line(tail, head, Color("#d85a1c") if k > 0.6 else Color("#fab448"), 3.0 if k < 0.45 else 2.0)
+		c.draw_line(tail, head, Color("#d85a1c") if k > 0.6 else Color("#fab448"), 2.0 if e < 0.6 else 3.0)
 		if k < 0.5:
 			c.draw_rect(Rect2(head - Vector2(1, 1), Vector2(2, 2)), Color("#fff2b8"))
 
