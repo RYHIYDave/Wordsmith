@@ -19,11 +19,11 @@ const NODES := {
 		["...o...", "..XXX..", ".X.X.X.", "...X...", "XXXXXXX"]],
 	"ncwall": ["Bone Wall", "bones", [2.6, 5.2], ["ncmore"], false, "You take 5% less damage for each skeleton standing, up to 25%.",
 		["XX.XX.X", "XXXXXXX", ".XX.XX.", "XXXXXXX", "X.XX.XX"]],
-	"ncdouble": ["Second Harvest", "bones", [1.1, 5.0], ["ncwall"], true, "Harvest throws two scythes side by side, each for 70% of its damage.",
+	"ncdouble": ["Second Harvest", "bones", [1.1, 5.0], ["ncwall"], true, "Harvest throws two scythes side by side, each for 70% of the damage.",
 		[".XXX...", "X...XXX", "X.o.o.X", "XXX...X", "...XXX."]],
-	"ncgiant": ["Stitched Together", "flesh", [5, 3.25], ["ncswap", "nclonger"], false, "Your skeletons grow together into one giant. It strikes and bursts with the strength of all of them.",
+	"ncgiant": ["Stitched Together", "flesh", [5, 3.25], ["ncswap", "nclonger"], false, "Your skeletons grow together into one giant. The giant strikes and bursts with the strength of every skeleton.",
 		[".XXoXX.", "XXXXXXX", "X.XXX.X", "..X.X..", ".XX.XX."]],
-	"ncheavy": ["Heavy Hand", "flesh", [5, 2.2], ["ncgiant"], false, "Your skeletons' strikes hit every enemy within 1.5 tiles of their target.",
+	"ncheavy": ["Heavy Hand", "flesh", [5, 2.2], ["ncgiant"], false, "Your skeletons' strikes hit every enemy within 1.5 tiles of the target.",
 		[".XXXXX.", "XoXoXoX", "XXXXXXX", "XXXXXX.", ".XXXX.."]],
 	"nctake": ["Cold Flesh", "flesh", [5, 1.15], ["ncheavy"], false, "25% of blows hit a skeleton instead of you. That skeleton loses 2 seconds.",
 		["XXXXXXX", "X.ooo.X", "X.ooo.X", ".X.o.X.", "..XXX.."]],
@@ -43,7 +43,7 @@ const NODES := {
 		["XXXXXXX", "o.o.o.o", ".......", ".o.o.o.", "XXXXXXX"]],
 	"nchook": ["Hook", "souls", [7.4, 5.2], ["ncsoul"], false, "Every 3rd Reap drags enemies 1 tile toward you. Does not affect Bosses.",
 		["...XXXX", "......X", "......X", "o....X.", ".XXXX.."]],
-	"nccool": ["Never Empty", "souls", [8.9, 5.0], ["nchook"], true, "Each enemy Harvest kills reduces its cooldown by 1 second.",
+	"nccool": ["Never Empty", "souls", [8.9, 5.0], ["nchook"], true, "Each enemy Harvest kills reduces Harvest's cooldown by 1 second.",
 		["..XXX..", ".X.o.X.", "X..oo.X", ".X...X.", "..XXX.."]],
 }
 const PATHS := [

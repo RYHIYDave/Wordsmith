@@ -89,7 +89,7 @@ var hold_hint := preload("res://scripts/act1/hold_hint.gd").new()
 ## at his yes to the picture (docs/mockups/quest_words/left_lines_shorter.png): “Yes, new build (Recommended)”.
 const QUEST_LOG := {
 	"stone": ["THE MASTER RUNE-STONE", "Find the fallen wordsmith."],
-	"stoneCarried": ["THE MASTER RUNE-STONE", "Bring it to the wordsmith."],
+	"stoneCarried": ["THE MASTER RUNE-STONE", "Give the wordsmith the stone."],
 	"furnace": ["THE FURNACE", "Shut down the furnace."],
 	"furnaceGear": ["THE FURNACE", "Set the gear in the crank."],
 	"furnaceOut": ["THE FURNACE", "Speak to the armourer."],
@@ -99,16 +99,16 @@ const QUEST_LOG := {
 	"furnace_crank": ["THE FURNACE", "Use the crank to shut down the furnace."],
 	"furnace_open": ["THE FURNACE", "The way is clear. Go on into the hall."],
 	"meld": ["THE MELDSTONE", "Take the cult's Meldstone."],
-	"meldCarried": ["THE MELDSTONE", "Bring it to the wordsmith."],
+	"meldCarried": ["THE MELDSTONE", "Carry the Meldstone to town."],
 	# (THE FIRST MELD, loot.gd FIRST_MELD: its last step, and with no runedust)
 	"meldFirst": ["THE MELDSTONE", "Meld two words at the wordsmith."],
-	"meldDust": ["THE MELDSTONE", "Find runedust. The cult drops it."],
+	"meldDust": ["THE MELDSTONE", "Find runedust. The cult drops runedust."],
 	# (floors 6 to 10: the mystic's muster roll, act1/quest610.gd MUSTER_QUEST roll_step; docs/story/muster_roll_quest.md section 8)
 	"rollFind": ["THE MUSTER ROLL", "Find the stronghold in the Quarry."],
 	"rollFindAny": ["THE MUSTER ROLL", "Find a cult stronghold."],
-	"rollGuards": ["THE MUSTER ROLL", "Defeat its two guards."],
+	"rollGuards": ["THE MUSTER ROLL", "Defeat the two guards."],
 	"rollTake": ["THE MUSTER ROLL", "Take the guard's word."],
-	"rollSpare": ["THE MUSTER ROLL", "Find a spare word. The guards carry one."],
+	"rollSpare": ["THE MUSTER ROLL", "Find a spare word. The guards carry a word."],
 	"rollAltar": ["THE MUSTER ROLL", "Give the altar a word."],
 	"rollDoor": ["THE MUSTER ROLL", "Go through the door."],
 	"rollWave": ["THE MUSTER ROLL", "Defeat wave %d of %d."],
@@ -117,23 +117,23 @@ const QUEST_LOG := {
 	"rollBack": ["THE MUSTER ROLL", "Bring the roll to the mystic."],
 	# (floors 6 to 10: the mystic's feather, then the ward-stone)
 	"feather": ["THE QUEEN'S FEATHER", "Defeat the Queen vulture."],
-	"featherCarried": ["THE QUEEN'S FEATHER", "Bring it to the mystic."],
-	"wardstone": ["THE WARD-STONE", "Take its pieces (%d of 3)."],
-	"wardstoneWhole": ["THE WARD-STONE", "Set them in the obelisks."],
+	"featherCarried": ["THE QUEEN'S FEATHER", "Give the mystic the feather."],
+	"wardstone": ["THE WARD-STONE", "Take the pieces (%d of 3)."],
+	"wardstoneWhole": ["THE WARD-STONE", "Set pieces in the obelisks."],
 	"wardstoneDone": ["THE WARD-STONE", "Defeat the Drowned Eye."],
 	# (floors 11 to 15: the mystic's jar, then the unstruck pages; the armourer's clapper)
 	"jar": ["THE CRIER'S VOICE", "Find a Silent Order jar."],
-	"jarCarried": ["THE CRIER'S VOICE", "Bring it to the mystic."],
+	"jarCarried": ["THE CRIER'S VOICE", "Bring the jar to the mystic."],
 	"pages": ["THE UNSTRUCK PAGES", "Find the pages (%d of 3)."],
 	"pagesWhole": ["THE UNSTRUCK PAGES", "Wipe away the Censor's ink."],
 	"clapper": ["THE CLAPPER", "Ring every bell in time."],
-	"clapperCarried": ["THE CLAPPER", "Bring it to the armourer."],
+	"clapperCarried": ["THE CLAPPER", "Take the armourer the clapper."],
 	# (floors 16 to 20: the armourer's songbird, the stranger's court, the knight-captain's voice)
-	"bird": ["THE SONGBIRD", "Find its parts (%d of 3)."],
-	"birdWhole": ["THE SONGBIRD", "Bring it to the armourer."],
+	"bird": ["THE SONGBIRD", "Find the parts (%d of 3)."],
+	"birdWhole": ["THE SONGBIRD", "Give the armourer the bird."],
 	"court": ["THE ROYAL COURT", "Gather the four royals."],
-	"courtWhole": ["THE ROYAL COURT", "Bring them to the stranger."],
-	"captain": ["THE KNIGHT-CAPTAIN", "Return his voice to him."],
+	"courtWhole": ["THE ROYAL COURT", "Bring the cards to the stranger."],
+	"captain": ["THE KNIGHT-CAPTAIN", "Return the captain's voice."],
 }
 
 
@@ -212,7 +212,7 @@ func quest_log() -> Array:
 				out.append(_logged("featherCarried"))
 			"given":
 				# (and not once the Fen is beaten and its way taken home, the way open to the eleventh: the Drowned Eye is dead, and
-				# "Set them in the obelisks." would send him back to a fight won; mended 2 Dec 2026)
+				# "Set pieces in the obelisks." would send him back to a fight won; mended 2 Dec 2026)
 				if int(loot.cleared) < 10 and int(main.way_depth) < 11:
 					var p = q6.get("pillars")
 					if p != null and is_instance_valid(p) and p.siege_broken():
@@ -439,7 +439,7 @@ func _banner_now(seen: bool, dt: float) -> Dictionary:
 			chained_t -= dt
 		# (his own words for it, 29 Nov 2026: “CHAINED FOES / Free and defeat the Chained Foe to take his word.”; the title big, no
 		# caption, at his pick “2, title big (Recommended)”)
-		return {"caption": "", "text": "CHAINED FOES", "sub": "Free and defeat the Chained Foe to take his word."}
+		return {"caption": "", "text": "CHAINED FOES", "sub": "Free and defeat the Chained Foe to take the foe's word."}
 	# (THE SONGBIRD MADE PLAIN: the King fallen, the bird before his throne not yet taken; the title big, as the chained foe's;
 	# gone once it is taken: act3/quest1620.gd)
 	var q16 = main.get("quest1620")
@@ -574,7 +574,7 @@ func _lesson() -> Dictionary:
 		if held != "":
 			var name: String = str(Words.word(held)["name"]).to_upper()
 			if main._in_fight():
-				return {"caption": "WORDSMITHING", "text": "You hold a word: %s" % name, "sub": "When the fight is over, it goes on %s." % strike}
+				return {"caption": "WORDSMITHING", "text": "You hold a word: %s" % name, "sub": "When the fight is over, the word goes on %s." % strike}
 			point = 0
 			ask_at = 0
 			# (with a controller: Y opens the inventory at that attack)
@@ -583,7 +583,7 @@ func _lesson() -> Dictionary:
 			return {"caption": "WORDSMITHING", "text": "Put %s on %s" % [name, strike], "sub": ("Press Y to use %s %s." if _pad() else "Tap to use %s %s.") % [name, strike]}
 		var lying: String = _word_near(hero.world)
 		if lying != "":
-			return {"caption": "WORDSMITHING", "text": "A power word: %s" % str(Words.word(lying)["name"]).to_upper(), "sub": "Walk over it to take it."}
+			return {"caption": "WORDSMITHING", "text": "A power word: %s" % str(Words.word(lying)["name"]).to_upper(), "sub": "Walk over to take the word."}
 	# (THE FIRST MELD, loot.gd FIRST_MELD: step 1, in town with the screen closed: go and use the wordsmith; with a finger, the tap's
 	# ghost on him)
 	# (THE PORTAL RUN: the talk that waits for him at the wordsmith: town_talk.gd)
@@ -609,12 +609,12 @@ func _lesson() -> Dictionary:
 			# (THE STAIRS CAVED IN behind him, his words: "push deeper into the prison", till a waypoint up is reached: main.gd
 			# caved_below; then the waypoint takes him up)
 			if main.OneFloor.here(main):
-				return {"caption": "WORDSMITHING", "text": "You carry the MASTER RUNE-STONE", "sub": "Beat this level's boss: the way home opens as he falls." if main.PortalRun.on() else "Beat this floor's boss: the waypoint home wakes as he falls."}
+				return {"caption": "WORDSMITHING", "text": "You carry the MASTER RUNE-STONE", "sub": "Beat this level's boss: the way home opens as the boss falls." if main.PortalRun.on() else "Beat this floor's boss: the waypoint home wakes as the boss falls."}
 			if main.caved_below():
 				return {"caption": "WORDSMITHING", "text": "Push deeper into the prison", "sub": "Find your way back to the Wordsmith."}
 			if main.cave_in_on() and loot.stairs_caved:
 				return {"caption": "WORDSMITHING", "text": "You carry the MASTER RUNE-STONE", "sub": "Use the waypoint and speak to the wordsmith in town."}
-			return {"caption": "WORDSMITHING", "text": "You carry the MASTER RUNE-STONE", "sub": "Take it to the wordsmith in town."}
+			return {"caption": "WORDSMITHING", "text": "You carry the MASTER RUNE-STONE", "sub": "Take the stone to the wordsmith in town."}
 		return {}
 	if town and not loot.ring_lit:
 		if hero.walked < STEPS:
@@ -887,7 +887,7 @@ func _move_banner() -> Dictionary:
 
 
 func _go_up() -> String:
-	return "He stands in the ring of stones. Go up to him and press B." if _pad() else ("He stands in the ring of stones. Tap him." if _touch() else "He stands in the ring of stones. Go up to him and press E.")
+	return "Go up to the wordsmith in the ring of stones and press B." if _pad() else ("Tap the wordsmith in the ring of stones." if _touch() else "Go up to the wordsmith in the ring of stones and press E.")
 
 
 ## THE GUIDE'S POINTER drawn on another screen (THE FIRST MELD on the wordsmith's half: inventory.gd, rune_bag.gd, meld_stone.gd),

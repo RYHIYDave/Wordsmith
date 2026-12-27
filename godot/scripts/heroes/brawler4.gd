@@ -51,16 +51,16 @@ const KICK_POUR := 3.0
 
 ## His talents' cards with it on.
 const TEXT := {
-	"vquickhands": "Every tap fills a whole globe, not a third: a punch with every tap. (Quick Hands or Heavy Hands: only one.)",
+	"vquickhands": "Every tap fills a whole globe, not 33%: a punch with every tap. (Quick Hands or Heavy Hands, not both.)",
 	"vknockdown": "The 3rd globe's kick, Leaping Spinning Kick, knocks enemies down: stunned for 2 seconds. 50% reduced duration on Elites. Does not affect Bosses.",
-	"vlauncher": "Flying Hammerfist launches the enemies around where you land, as Jumping Uppercut launches the enemies it hits. Hits on launched enemies deal 100% more damage.",
+	"vlauncher": "Flying Hammerfist launches the enemies around your landing, as Jumping Uppercut launches every enemy hit. Hits on launched enemies deal 100% more damage.",
 	"vhangtime": "You cannot be hurt in the air, through every jump, every flying blow and every leap of your combo: Jumping Uppercut, Leaping Spinning Kick and Jumping Knee.",
-	"vfullset": "With every globe full, SWIPE spends them all: your flying blow deals 200% more damage and throws enemies back 3 tiles.",
+	"vfullset": "With every globe full, SWIPE spends every globe: your flying blow deals 200% more damage and throws enemies back 3 tiles.",
 	"vflurry": "Every punch globe you fill throws 3 quick punches instead of 1, each for 60% damage: the third globe's last the jumping uppercut.",
-	"vmomentum": "Every flying blow that lands lights a new globe of its kind, so you can fly again: each one still costs a jump.",
+	"vmomentum": "Every flying blow that lands lights a new globe of the same kind, so you can fly again: each flying blow still costs a jump.",
 	"vfirestarter": "Landing from a dodging jump lights a green globe.",
 	"vswitchkick": "HOLD right after a punch is a Switch Kick: the kick has a 50% shorter wind-up.",
-	"vcannonkick": "Your push kick (your second globe's kick) sends the enemy flying like a cannonball: everything it hits on the way takes 60% damage and is knocked aside.",
+	"vcannonkick": "Your push kick (your second globe's kick) sends the enemy flying like a cannonball: every enemy on the way takes 60% damage and is knocked aside.",
 }
 ## (his unique pieces' cards with it on: the Story chat's texts, set by him, docs/story/unique_texts.md; unique_texts.gd)
 const CARDS := {

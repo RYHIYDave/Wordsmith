@@ -45,14 +45,14 @@ const ATTR_NAME := {"str": "Strength", "dex": "Dexterity", "int": "Intelligence"
 const MOVES := {
 	"runicslam": {"id": "runicslam", "name": "Runic Slam", "kind": "burst", "icon": "whirl", "dmg": 9.0, "cooldown": 1.2, "mana": 0,
 		"range": 0, "radius": 3.2, "speed": 0, "sockets": false, "verb": "RUNIC SLAM", "windup": 0.3, "follow": 0.4,
-		"desc": "Slam a rune into the ground. Enemies within 3.2 tiles take 900% damage. Uses up one word from the ring. The word works in front and behind, 3 times as strong."},
+		"desc": "Slam a rune into the ground. Enemies within 3.2 tiles take 900% damage. Uses up one word from the ring. The word works in front and behind, 200% stronger."},
 	"runeblast": {"id": "runeblast", "name": "Rune Blast", "kind": "wave", "icon": "wave", "dmg": 7.0, "cooldown": 1.2, "mana": 0,
 		"range": 12, "radius": 0.55, "speed": 22, "sockets": false, "verb": "RUNE BLAST", "windup": 0.25, "follow": 0.3, "burst": 5.0, "burstR": 2.4,
-		"desc": "Fire a rune up to 12 tiles. The rune pierces every enemy in its path for 700% damage, then bursts, hitting enemies within 2.4 tiles for 500% damage. Uses up one word from the ring. The word works in front and behind, 3 times as strong."},
+		"desc": "Fire a rune up to 12 tiles. The rune pierces every enemy on the way for 700% damage, then bursts, hitting enemies within 2.4 tiles for 500% damage. Uses up one word from the ring. The word works in front and behind, 200% stronger."},
 	"runestorm": {"id": "runestorm", "name": "Rune Storm", "kind": "volley", "icon": "volley", "dmg": 6.0, "cooldown": 1.2, "mana": 0,
 		"range": 8, "radius": 2.6, "speed": 0, "sockets": false, "verb": "RUNE STORM", "windup": 0.35, "follow": 0.35,
 		"runes": 6, "runeDmg": 2.0, "runeR": 1.4, "every": 0.2, "lastR": 2.8, "fall": 0.45,
-		"desc": "Call a storm of runes up to 8 tiles away. Six runes fall within 2.6 tiles, each hitting enemies within 1.4 tiles for 200% damage. The last rune hits enemies within 2.8 tiles for 600% damage. Uses up one word from the ring. The word works in front and behind, 3 times as strong."},
+		"desc": "Call a storm of runes up to 8 tiles away. Six runes fall within 2.6 tiles, each hitting enemies within 1.4 tiles for 200% damage. The last rune hits enemies within 2.8 tiles for 600% damage. Uses up one word from the ring. The word works in front and behind, 200% stronger."},
 }
 
 ## The numbers of the rings: the word three times as strong; so many words to a ring; the wait between uses; the drop, one kill of
@@ -155,7 +155,7 @@ static func does_lines(it: Dictionary) -> Array:
 	var R: Dictionary = RINGS[str(it["unique"])]
 	var mv: String = str(MOVES[R["move"]]["verb"])
 	var out: Array = ["Your hold becomes %s while this ring holds a word. Scales with %s." % [mv, ATTR_NAME[R["attr"]]],
-		"Load words into the ring on the ATTACKS page. Each %s uses up one." % mv]
+		"Load words into the ring on the ATTACKS page. Each %s uses up a word." % mv]
 	var hd: Dictionary = it.get("hold", {})
 	if int(hd.get("n", 0)) > 0:
 		out.append("Holds: %s x%d." % [str(Words.word(str(hd["w"]))["name"]).to_upper(), int(hd["n"])])

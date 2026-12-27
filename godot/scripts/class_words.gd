@@ -612,13 +612,13 @@ static func resolve(r: Dictionary, front: Array, behind: Array, lines: Array, ha
 	var C: Dictionary = T()["charge"]
 	if has.call(front, "smoking"):
 		r["smoke"] = minf(float(S["missMost"]), float(S["miss"]) + 0.001 * grows_by.call(front, "smoking"))
-		lines.append("Smoking: what it hits is Smoked for %s s: it loses sight of you beyond %s tiles and misses %s of its attacks." % [_n(S["secs"]), _n(S["sight"]), _p(r["smoke"])])
+		lines.append("Smoking: every enemy hit is Smoked for %s s: a Smoked enemy loses sight of you beyond %s tiles and misses %s of attacks." % [_n(S["secs"]), _n(S["sight"]), _p(r["smoke"])])
 	if has.call(front, "charging"):
 		r["charge"] = minf(float(C["moreMost"]), float(C["more"]) + 0.001 * grows_by.call(front, "charging"))
-		lines.append("Charging: lunges you up to %s tiles at the enemy first; after a lunge of %s tiles or more it hits %s harder." % [_n(C["far"]), _n(C["min"]), _p(r["charge"])])
+		lines.append("Charging: lunges you up to %s tiles at the enemy first; after a lunge of %s tiles or more, the attack deals %s more damage." % [_n(C["far"]), _n(C["min"]), _p(r["charge"])])
 	if has.call(behind, "smoking"):
 		r["smoke_cloud"] = minf(float(S["cloudMost"]), float(S["cloud"]) + float(S["cloudGrow"]) * grows_by.call(behind, "smoking"))
-		lines.append("of Smoke: leaves a Smoke Cloud for %s s; while you stand in it, enemies outside cannot target you." % _n(snappedf(r["smoke_cloud"], 0.1)))
+		lines.append("of Smoke: leaves a Smoke Cloud for %s s; while you stand inside, enemies outside cannot target you." % _n(snappedf(r["smoke_cloud"], 0.1)))
 	# (FINISHER, with the Brawler's combos on: in front, every third use lands again; behind, every third use the harder)
 	if B5.on() and has.call(front, "finisher"):
 		var Fn: Dictionary = T()["finish"]

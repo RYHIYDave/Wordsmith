@@ -20,7 +20,7 @@ for f in ['words/words', 'words/melds52', 'words/class_melds', 'words/class_word
     p = f'{G}assets/{f}.json'
     if os.path.exists(p): walk(f, json.load(open(p, encoding='utf-8')), [], f == 'loot/trials')
 S = re.compile(r'"((?:[^"\\]|\\.)*)"')
-CODE = ['words', 'melds', 'class_words', 'class_melds', 'melds52', 'big_talents', 'talents', 'talents_true', 'talents_page', 'talents_anew', 'cards_true', 'unique_texts', 'uniques', 'hold_rings', 'guide', 'burn_tut', 'door_words', 'practice', 'loot', 'inventory', 'inventory_anew', 'row_anew', 'pages_anew', 'main', 'hud']
+CODE = ['words', 'melds', 'class_words', 'class_melds', 'melds52', 'big_talents', 'talents', 'talents_true', 'talents_page', 'talents_anew', 'cards_true', 'unique_texts', 'uniques', 'hold_rings', 'guide', 'burn_tut', 'door_words', 'free_roll_words', 'practice', 'loot', 'inventory', 'inventory_anew', 'row_anew', 'pages_anew', 'main', 'hud']
 files = [f'{G}scripts/{c}.gd' for c in CODE] + sorted(glob.glob(G + 'scripts/heroes/*.gd') + glob.glob(G + 'scripts/heroes/big/*.gd'))
 for p in files:
     if not os.path.exists(p): continue

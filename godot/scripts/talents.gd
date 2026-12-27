@@ -269,7 +269,7 @@ const ROLL_TWIGS := {
 	"warlock": {"id": "rollshadow", "name": "Shadow Roll", "path": "man", "from": "branded", "at": [0.4, 4.05],
 		"text": "Every enemy you roll through is Cursed."},
 	"tinkerer": {"id": "rollbomb", "name": "Parting Gift", "path": "works", "from": "bombsaway", "at": [-3.0, 0.0],
-		"text": "Your roll leaves a bomb where it began. It bursts 0.7 seconds later within 1.6 tiles for 100% of your TAP's damage."},
+		"text": "Your roll leaves a bomb at the start. The bomb bursts 0.7 seconds later within 1.6 tiles for 100% of your TAP's damage."},
 	"brawler": {"id": "rollshoulder", "name": "Shoulder Roll", "path": "jump", "from": "vlightfeet", "at": [4.2, 3.7],
 		"text": "Every enemy you roll through takes 40% of your TAP's damage, is knocked 1.2 tiles aside and Staggered. Bosses are only hit."},
 }
@@ -689,7 +689,7 @@ static func take_problem(cls: String, level: int, taken: Array, id: String) -> S
 		var nx := next_point(cls, level, taken)
 		return "No points left" if nx < 0 else "Next point at level %d" % nx
 	if not _way_open(t, taken):
-		return "Take one joined to it first"
+		return "Take a joined talent first"
 	if _fork_other(cls, id, taken):
 		if B5.on():
 			for p in B5.PAIRS:
@@ -732,7 +732,7 @@ static func unlearn_problem(cls: String, taken: Array, id: String) -> String:
 			var d := of(cls, x)
 			if not d.is_empty() and not reach.has(x) and _way_open(d, reach) and not _not_his_weapon(cls, d, rest):
 				reach.append(x)
-	return "" if reach.size() == rest.size() else "Undo the ones after it first"
+	return "" if reach.size() == rest.size() else "Undo the later talents first"
 
 
 ## What the taken talents add to his numbers (talentMods: only those that are numbers alone, none remade).

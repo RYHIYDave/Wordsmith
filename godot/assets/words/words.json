@@ -194,7 +194,7 @@
    "behind": "of Warding",
    "attr": "str",
    "element": null,
-   "about": "The word of the shield. A shield with every blow.",
+   "about": "The word of the shield. A shield a blow.",
    "frontText": "On use, gain 10% of your maximum life as Barrier for 3 seconds.",
    "behindText": "Leaves a Ward Circle for 4 seconds. Ward Circle: You and Allies within Ward Circle take 30% less damage.",
    "monsterText": "Has a Barrier of 20% of maximum life."
@@ -220,7 +220,7 @@
    "behind": "of Moments",
    "attr": "dex",
    "element": null,
-   "about": "The word of the moment. Everything sooner, nothing for long.",
+   "about": "The word of the moment. Everything, sooner.",
    "frontText": "Effects of this attack are 33% shorter. Buffs are 33% stronger.",
    "behindText": "Effects of this attack are 33% shorter. Buffs are 33% stronger.",
    "monsterText": "Effects of the monster's attacks are 33% shorter."
@@ -441,7 +441,7 @@
    "attr": "int",
    "element": "lightning",
    "about": "Power and Lightning, melded.",
-   "frontText": "One big bolt instead of arcs. It stuns.",
+   "frontText": "A big, stunning bolt instead of arcs.",
    "behindText": "Every few hits, a thunderclap bursts around you.",
    "monsterText": "Increased damage and life, converts attack damage to lightning damage, makes you take more damage. Every 3rd attack, releases a thunderclap within 2 tiles for 100% of attack damage as lightning damage after 0.75 seconds."
   },
@@ -543,7 +543,7 @@
    "attr": "int",
    "element": "frost",
    "about": "Frost and Poison, melded.",
-   "frontText": "Converts 50% of attack damage to poison damage and 50% to frost damage. Increased poison and frost damage, applies Poison and Chill. Chilled enemies take 15% of attack damage as frost damage per second, doubled while Frozen. When Chill ends, the Chill spreads to nearby enemies.",
+   "frontText": "Converts 50% of attack damage to poison damage and 50% to frost damage. Increased poison and frost damage, applies Poison and Chill. Chilled enemies take 15% of attack damage as frost damage per second, or 30% while Frozen. When Chill ends, the Chill spreads to nearby enemies.",
    "behindText": "Leaves Frozen Ground and a Poison Cloud. Enemies within Frozen Ground are Poisoned. Frozen Ground creeps toward the nearest enemy.",
    "monsterText": "Deals poison damage over time, converts attack damage to frost damage, slows you. While you are slowed, take 20% of attack damage per second. While you are slowed within 6 tiles, every 1.5 seconds you cannot act for 0.5 seconds."
   },
@@ -973,7 +973,7 @@
    "radius": 1,
    "speed": 9,
    "sockets": true,
-   "desc": "Swing the staff: a wave of force that pierces every enemy in its path for 65% damage.",
+   "desc": "Swing the staff: a wave of force that pierces every enemy on the way for 65% damage.",
    "verb": "SEND A WAVE",
    "windup": 0.16,
    "follow": 0.32
@@ -1041,7 +1041,7 @@
    "radius": 4.5,
    "speed": 0,
    "sockets": true,
-   "desc": "Chains of smoke Curse every enemy within 4.5 tiles of you. Curse: Take 40% of attack damage per second for 6 seconds. When a Cursed enemy dies, its burns spread to enemies nearby.",
+   "desc": "Chains of smoke Curse every enemy within 4.5 tiles of you. Curse: Take 40% of attack damage per second for 6 seconds. When a Cursed enemy dies, the enemy's burns spread to nearby enemies.",
    "verb": "CURSE",
    "windup": 0.3,
    "follow": 0.45
@@ -1075,7 +1075,7 @@
    "radius": 1.1,
    "speed": 0,
    "sockets": true,
-   "desc": "Throw a bomb up to 6.5 tiles. The bomb explodes where it lands, hitting enemies within 1.1 tiles for 75% damage.",
+   "desc": "Throw a bomb up to 6.5 tiles. The bomb explodes on landing, hitting enemies within 1.1 tiles for 75% damage.",
    "verb": "TOSS A VIAL",
    "windup": 0.22,
    "follow": 0.34
@@ -1092,7 +1092,7 @@
    "radius": 2.4,
    "speed": 0,
    "sockets": true,
-   "desc": "Whistle your Golem out: the Golem follows you and shoots its cannon at enemies. Whistle again and HOLD to charge the Golem's big shot; release to fire.",
+   "desc": "Whistle your Golem out: the Golem follows you and shoots a cannon at enemies. Whistle again and HOLD to charge the Golem's big shot; release to fire.",
    "verb": "WHISTLE",
    "windup": 0.28,
    "follow": 0.5
@@ -1211,7 +1211,7 @@
    "radius": 6,
    "speed": 0,
    "sockets": true,
-   "desc": "Every Cursed or Burning enemy within 6 tiles takes 80% damage, and every burn on that enemy deals all its damage at once.",
+   "desc": "Every Cursed or Burning enemy within 6 tiles takes 80% damage, and every burn on the enemy deals all remaining damage at once.",
    "verb": "DAMN THEM",
    "windup": 0.3,
    "follow": 0.5
@@ -1264,7 +1264,7 @@
    "radius": 0.45,
    "speed": 12,
    "sockets": true,
-   "desc": "Throw your axe up to 6 tiles for 120% damage. The axe pierces enemies, then returns to you and hits them again.",
+   "desc": "Throw your axe up to 6 tiles for 120% damage. The axe pierces enemies, then returns to you and hits the enemies again.",
    "verb": "THROW",
    "windup": 0.367,
    "follow": 0.3,
@@ -1379,7 +1379,7 @@
    "radius": 0.25,
    "speed": 17,
    "sockets": true,
-   "desc": "A crystal lance that pierces every enemy in its line for 80% damage.",
+   "desc": "A crystal lance that pierces every enemy in line for 80% damage.",
    "verb": "THROW A SPEAR",
    "windup": 0.2,
    "follow": 0.32
@@ -1396,7 +1396,7 @@
    "radius": 0.4,
    "speed": 0,
    "sockets": true,
-   "desc": "HOLD: a beam toward your finger for 2 seconds, hitting every enemy in its line every 0.2 seconds for 50% damage.",
+   "desc": "HOLD: a beam toward your finger for 2 seconds, hitting every enemy in line every 0.2 seconds for 50% damage.",
    "verb": "FIRE A BEAM",
    "windup": 0.14,
    "follow": 0.2,
@@ -1433,7 +1433,7 @@
    "speed": 26,
    "sockets": true,
    "channel": 3,
-   "desc": "HOLD to draw for up to 1.5 seconds, then release: an arrow that pierces all enemies and knocks them back. The longer you draw, the harder, wider and faster the arrow.",
+   "desc": "HOLD to draw for up to 1.5 seconds, then release: an arrow that pierces all enemies and knocks enemies back. The longer you draw, the harder, wider and faster the arrow.",
    "verb": "SNIPE",
    "windup": 0.333,
    "follow": 0.32
@@ -1528,7 +1528,7 @@
   },
   "warlock": {
    "name": "Warlock",
-   "blurb": "A demon inside. It wants out.",
+   "blurb": "A demon inside wants out.",
    "primary": "int",
    "two": [
     "str",

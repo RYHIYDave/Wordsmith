@@ -22,16 +22,16 @@ const MOVES := {
 }
 const TALENTS := {
 	"mage": {
-		"kindling": "Fire hits leave Burning Ground for 2 seconds. Burning Ground: Enemies within Burning Ground take 30% of attack damage as fire damage per second, until 3 seconds after they leave.",
-		"flamewarp": "Warp leaves Burning Ground along its path for 3 seconds. Burning Ground: Enemies within Burning Ground take 40% of attack damage as fire damage per second, until 3 seconds after they leave.",
+		"kindling": "Fire hits leave Burning Ground for 2 seconds. Burning Ground: Enemies within Burning Ground take 30% of attack damage as fire damage per second, until 3 seconds after leaving.",
+		"flamewarp": "Warp leaves Burning Ground along the path for 3 seconds. Burning Ground: Enemies within Burning Ground take 40% of attack damage as fire damage per second, until 3 seconds after leaving.",
 		"charged": "Moving builds a charge, full after 6 tiles. When full, your next hit releases a bolt for 120% of attack damage as lightning damage that arcs between up to 5 enemies within 3.5 tiles, and applies Shock.",
 		"stormwarp": "After a Warp, lightning strikes up to 4 enemies within 3.5 tiles for 100% of attack damage as lightning damage, and applies Shock.",
-		"overload": "On death, Shocked enemies pass their Shock to the 3 nearest enemies within 4 tiles, and deal 20% of attack damage as lightning damage to them.",
+		"overload": "On death, Shocked enemies pass Shock to the 3 nearest enemies within 4 tiles, and deal 20% of attack damage as lightning damage to all 3.",
 		"stormcaller": "Every 2 seconds, lightning strikes the nearest enemy within 5 tiles for 80% of attack damage as lightning damage, and applies Shock.",
-		"aura": "TAP yourself: an Aura within 3.2 tiles for 6 seconds. 10 second cooldown. Pick one. Fire: enemies take 30% of attack damage as fire damage per second. Lightning: every 0.8 seconds, a bolt hits each enemy for 45% of attack damage. Frost: gain a Barrier of 25% of your maximum life; enemies are slowed by 50%.",
+		"aura": "TAP yourself: an Aura within 3.2 tiles for 6 seconds. 10 second cooldown. Pick an element. Fire: enemies take 30% of attack damage as fire damage per second. Lightning: every 0.8 seconds, a bolt hits each enemy for 45% of attack damage. Frost: gain a Barrier of 25% of your maximum life; enemies are slowed by 50%.",
 	},
 	"warlock": {
-		"damnedsouls": "In Demon Form, each kill raises a burning soul that flies at the nearest enemy within 6 tiles for 150% of Claw Rake's damage, and Curses and Burns that enemy.",
+		"damnedsouls": "In Demon Form, each kill raises a burning soul that flies at the nearest enemy within 6 tiles for 150% of Claw Rake's damage, and applies Curse and Burn.",
 		"pyre": "On death, Cursed enemies explode within 1.6 tiles for 100% damage.",
 	},
 }

@@ -1,0 +1,409 @@
+words/melds52 words.bloodlust.frontText | More damage and a bigger hit that heals you for every enemy it hits; while you are at full life, the healing becomes extra damage instead.
+words/melds52 words.smoulder.frontText | Fire damage that explodes; burns last twice as long, and an enemy that dies burning leaves smouldering ground where it fell.
+words/melds52 words.smoulder.behindText | Leaves burning ground that lasts much longer.
+words/melds52 words.bedrock.frontText | Slower, hits much harder, and its stun lasts half again as long.
+words/melds52 words.bedrock.behindText | Leaves cracked ground that lasts until the fight is over.
+words/melds52 words.daze.frontText | Slower, hits much harder; its stun is shorter, but every hit on a stunned enemy lands harder.
+words/melds52 words.daze.behindText | Its cracked ground staggers in quick, short jolts, more often.
+words/melds52 words.inferno.frontText | Fire damage over a much bigger area; burning enemies set the ground alight where they walk.
+words/melds52 words.onrush.behindText | Each use gives you a burst of speed; while it lasts, Power's damage bonus doesn't fade.
+words/melds52 words.glide.frontText | Faster to use again; frost damage that chills, and each chilled enemy it hits gives you a little speed.
+words/melds52 words.glide.behindText | Leaves ice that slows enemies but speeds you up while you stand on it.
+words/melds52 words.aftermath.frontText | A much bigger area, a little less damage; for a few seconds after, enemies that walk into where it struck are hit again, weaker.
+words/melds52 words.aftermath.behindText | Each hit's splash lingers on the ground for a moment, hitting enemies that step into it.
+words/melds52 words.gravity.frontText | Slower, hits much harder and stuns; drags in everything near where it struck, not only what it hits, and stuns those it pulls in for longer.
+words/melds52 words.gravity.behindText | Leaves a vortex over cracked ground; what it draws in is staggered again and again.
+words/melds52 words.burden.frontText | Slower, hits much harder and stuns, and curses; the curse lasts twice as long on a stunned enemy.
+words/melds52 words.burden.behindText | Leaves cracked ground inside a hex circle; enemies inside deal less damage, and those it staggers are cursed.
+words/melds52 words.standstill.frontText | Slower, hits much harder and stuns; a stunned enemy is also slowed in time, so its stun lasts half as long again.
+words/melds52 words.standstill.behindText | Leaves a bubble over cracked ground; enemies crawl through it and are staggered again and again.
+words/melds52 words.anchor.frontText | Slower, hits much harder and stuns; holds what it hits, and a held enemy is stunned twice as long.
+words/melds52 words.anchor.behindText | Leaves a snare over cracked ground; what it catches is held and staggered.
+words/melds52 words.stinger.frontText | A weaker hit that poisons and goes on through, each enemy taking one more dose than the one before it; the sting stays in the last one as a barb that swells green and bursts a moment later in a spray of venom over those round it.
+words/melds52 words.stinger.behindText | The lance of light leaves a trail of poison cloud along its whole line.
+words/melds52 words.spearwall.frontText | Each use gives you a brief shield, stronger for every enemy it goes through, and a row of spears springs up across its line for a few seconds: enemies that run onto them are struck and thrown back.
+words/melds52 words.spearwall.behindText | The lance of light leaves a wall of light along its line for a few seconds; enemies' shots that meet it are stopped.
+words/melds52 words.longspear.frontText | Goes on through half as far again, and its line stays a moment after: any enemy that walks into it is struck too.
+words/melds52 words.longspear.behindText | The lance of light stays standing for a second and a half, striking whatever crosses it.
+words/melds52 words.gangrene.frontText | A weaker hit that poisons and makes them bleed; an enemy both poisoned and bleeding festers, each dose of poison making it bleed harder, and when it dies it bursts in a cloud of rot that poisons and bleeds those near it.
+words/melds52 words.gangrene.behindText | Leaves thorns in a cloud of poison: whatever they cut is poisoned and festers, leaving puffs of rot behind it as it walks.
+words/melds52 words.mangle.frontText | Slower, hits much harder and stuns; when the stun ends the wound tears open, and its first steps bleed three times as hard.
+words/melds52 words.thornspray.frontText | Breaks into three smaller copies that fly on to other enemies; each makes what it hits bleed, opens one already bleeding wider, and leaves a patch of thorns taking root under it.
+words/melds52 words.thornspray.behindText | Where it ends, thorns fly out in every direction and take root where they land, each a small patch of thorns.
+words/melds52 words.bloodhex.frontText | Curses what it hits, so it takes more damage from everything; a cursed enemy's bleeding never stops while the curse holds, and its blood drips into hex circles under it as it goes: enemies standing in them deal less damage.
+words/melds52 words.bloodhex.behindText | Leaves a hex circle grown over with thorns: enemies inside deal less damage and are cut, and any enemy that dies in it spills a new circle where it fell.
+words/melds52 words.quietus.frontText | Everything it makes and gives is a third shorter and does as much in that time; a cull leaves a brief reaper's mark where it fell.
+words/melds52 words.quietus.behindText | Its reaper's mark lasts a third less time, but is not spent: it takes every weak enemy that crosses it while it lasts.
+words/melds52 words.upheaval.behindText | Each hit that lands builds a short damage bonus; your dodge's surge spends it, striking harder for each step.
+words/melds52 words.bastion.frontText | Each use gives you a brief shield; every third use the shockwave adds to it for each enemy it strikes, and stands round you as a ring of walls of light for a few seconds: enemies that reach it are thrown back, and their shots break on it.
+words/melds52 words.bastion.behindText | Your dodge leaves a ward circle where you land: you take less damage inside, and your landing throws every enemy inside the circle out of it.
+words/melds52 words.resonance.frontText | Everything it makes lasts half as long again; every third use the shockwave hangs in the air round you as a ring that strikes whatever crosses it for a few seconds.
+words/melds52 words.tangle.frontText | Holds the enemies it hits in place; every third use the shockwave leaves a ring of snares round you.
+words/melds52 words.tangle.behindText | Your dodge's surge holds in place every enemy it strikes.
+words/melds52 tune.about | The numbers of each meld's twist (melds52.gd): in front, behind, and on a monster that carries it (foe).
+words/melds52 redo.berserk.frontText | More damage and a bigger hit; each use makes the next faster and harder, up to five times, and at a full frenzy each blow lands in a red shockwave that throws back everything near where it hits.
+words/melds52 redo.blight.frontText | The hit is not weakened, and poison bites harder the lower the enemy's life; an enemy that dies poisoned withers away into a patch of black blight that poisons whatever crosses it.
+words/melds52 redo.blight.behindText | Poisoned enemies take more damage from everything, and each hit on a poisoned one throws off a puff of rot that poisons those beside it.
+words/melds52 redo.glide.frontText | Faster to use again; frost damage that chills, each chilled enemy it hits gives you a little speed, and after each use you skate, leaving a trail of ice that chills what crosses it.
+words/melds52 redo.glide.behindText | Leaves ice that slows enemies but speeds you while you stand on it; while on it you slide, and enemies you slide past are chilled and knocked aside.
+words/melds52 redo.onrush.behindText | Each use gives you a burst of speed; while it lasts Power's damage bonus doesn't fade, and enemies you run into are bowled aside.
+words/melds52 redo.bedrock.frontText | Slower, hits much harder, and its stun lasts half again as long; the blow drives what it stuns into the ground, and a ring of rock bursts up round it, throwing back those beside it.
+words/melds52 redo.bedrock.behindText | Leaves cracked ground that lasts until the fight is over, and every so often a stone juts up from it under an enemy, striking and staggering it.
+words/melds52 redo.bloodlust.frontText | More damage and a bigger hit that heals you for every enemy it hits; while you are at full life the healing becomes extra damage instead, and each blow sprays blood in an arc that cuts those beside what it hits.
+words/melds52 redo.burden.frontText | Slower, hits much harder and stuns, and curses; the curse lasts twice as long on a stunned enemy, and a dark weight settles on what it stuns and curses, falling away with a crash that staggers those beside it as the stun ends.
+words/melds52 redo.burden.behindText | Leaves cracked ground inside a hex circle; enemies inside deal less damage, those it staggers are cursed, and chains of the curse rise from the cracks to hold what it curses there for a moment.
+words/melds52 redo.daze.frontText | Slower, hits much harder; its stun is shorter, but every hit on a stunned enemy lands harder, knocking stars from it that fly to the enemies beside it and daze them too.
+words/melds52 redo.daze.behindText | Its cracked ground staggers in quick, short jolts, more often, each jolt throwing up dust that dazes what it catches.
+words.gd:1007 | These do not meld
+class_melds.gd:102 | These do not meld
+talents_page.gd:819 | SWAP TO IT  (NO POINT)
+talents_anew.gd:768 | SWAP TO IT (NO POINT)
+unique_texts.gd:41 | {half|%} increased effect of words on your TAP attack.
+unique_texts.gd:42 | {half|%} increased effect of words on your HOLD attack.
+unique_texts.gd:45 | A third word slot in front of your TAP attack.
+unique_texts.gd:69 | While on full life, {half|%} increased effect of your words.
+unique_texts.gd:74 | {half|%} increased effect of melded words in your attacks.
+burn_tut.gd:31 | PRESS BURN IT TO BURN THE WORD ON, OR KEEP THE WORD FOR LATER.
+burn_tut.gd:243 | GOT IT
+burn_tut.gd:290 | GOT IT
+burn_tut.gd:344 | Press BURN IT to burn the word on, or keep the word for later.
+free_roll_words.gd:83 | Your swipe and hold leaves a ward circle where it ends: you take less damage inside, and it throws
+loot.gd:1976 | %s carries a WORD. Kill it and the word is yours.
+loot.gd:2233 | A third
+loot.gd:2575 | It already has what this word gives
+loot.gd:2714 | Nothing on it to share between two
+loot.gd:2716 | Nothing on it to share between two
+loot.gd:2729 | Bind it to another piece
+loot.gd:2876 | Give him the MELDSTONE first
+loot.gd:2876 | He needs the MELDSTONE to meld
+loot.gd:2901 | These do not meld
+loot.gd:3050 | The wordsmith: \"The cult holds the prison yet. Under the ossuary lies their stronghold, and in it the MELDSTONE. Bring it to me, and I will unbar the gate down the mountain.\"
+loot.gd:3052 | He gives you two words, %s and %s, to meld.
+loot.gd:3054 | MELDING: two words made one. Open the wordsmith, then MELD.
+loot.gd:3055 | Place a word into the altar; then the other word. MELD makes them one.
+loot.gd:3299 | The wordsmith: \"With the MELDSTONE, %s and %s become one. Let me show you.\"
+inventory.gd:817 | Pick a word first, or drag it here
+inventory.gd:1194 | Pick a word first, or drag it here
+inventory.gd:1278 | Holds no word. Until it does, your hold is your own.
+inventory.gd:1801 | Press B and try it.
+inventory.gd:1801 | Close this and try it.
+inventory.gd:2194 | No more dodge from it right now
+inventory.gd:2435 | Slots open at the wordsmith: bring him the MASTER RUNE-STONE.
+inventory.gd:2435 | No word slots until his ring is lit.
+inventory.gd:2641 | SPLIT IT
+inventory.gd:2641 | BIND THEM
+inventory.gd:2641 | BURN IT
+inventory.gd:2649 | Let go, and he pays %d gold for %s.
+inventory.gd:2661 | %s was burned into %s. It became:
+inventory.gd:2677 | It goes on no move and on no gear.
+inventory.gd:2679 | Lay it in the Rim's door: it is burned into the next %s. %s.
+inventory.gd:2681 | Drag it onto an attack, or click a slot.
+inventory.gd:2681 | Drag it onto an attack, or tap a slot.
+inventory.gd:2683 | Drag it onto an attack, or click a slot: it can be taken out again.
+inventory.gd:2683 | Drag it onto an attack, or tap a slot: it can be taken out again.
+inventory.gd:2695 | Keeping it here costs %d gold: you have %d.
+inventory.gd:2695 | Kept here, it waits for your next character.
+inventory.gd:2699 | He pays %d gold for a spare word.
+inventory.gd:2722 | Drag it out, or right-click it, to take it back.
+inventory.gd:2722 | Drag it out to take it back.
+inventory.gd:2837 | %s is there now. It goes back to your words.
+inventory.gd:2838 | Let go to set it. It can be taken out again.
+inventory.gd:2838 | Click to set it. It can be taken out again.
+inventory.gd:2838 | Tap to set it. It can be taken out again.
+inventory.gd:2861 | It splits in two: its %d properties shared between it and a second like it, at random.
+inventory.gd:2867 | Now press the piece to bind into it: another of the same kind.
+inventory.gd:2867 | It takes another piece of the same kind into it.
+inventory.gd:2871 | It keeps its own properties and as many of the other's as there is room for, four in all, never two of a kind.
+inventory.gd:2879 | It could become:  %s
+inventory.gd:2884 | Which one, and how strong, is rolled. The word is used up.
+inventory.gd:2991 | Its word is not in the game yet.
+inventory.gd:3400 | TAP A PIECE TO READ IT, THEN BUY OR SELL IT, OR DRAG IT ACROSS.
+inventory.gd:3400 | RIGHT-CLICK A PIECE TO BUY OR SELL IT, OR DRAG IT ACROSS.
+inventory.gd:3736 | Pick one of your words first, or drag it here
+inventory.gd:3748 | The door opens only to words given to it. Lay up to three spare words in the altar: they are burned. Each past the first makes the cult within harder, and its runedust richer.
+inventory.gd:3767 | Every one within: %s
+inventory.gd:3798 | Within: %d waves of the floor's creatures and the cult, every one bearing these words. Reward: %d runedust, gear and gold.
+inventory.gd:3826 | Click one of your words, then here. Or drag it here.
+inventory.gd:3826 | Tap one of your words, then here. Or drag it here.
+inventory.gd:3834 | Click a piece of gear to burn it in: it is used up. Hold it over a piece to see what it could become.
+inventory.gd:3834 | Tap a piece of gear to burn it in: it is used up. Hold it over a piece to see what it could become.
+inventory.gd:3907 | Two damage words and runedust go in; one word comes out. Two different words make a melded word, found by trying. Two of the same make that word a rank higher.
+inventory.gd:3949 | NEEDS %d RUNEDUST. THE CULT BELOW DROPS IT.
+inventory.gd:4108 | The wordsmith melds %s with another rune into one.
+inventory.gd:4110 | The wordsmith melds two different runes into one, or two of one rune into its next level.
+inventory.gd:4112 | The wordsmith melds Volatile with a damage word into one.
+inventory.gd:4114 | The wordsmith melds two damage words into one, or two of one word into its next rank.
+inventory.gd:4159 | Pick one of your runes first, or drag it here
+inventory.gd:4159 | Pick one of your damage words first, or drag it here
+inventory.gd:4327 | Click a rune of yours, then a hollow. Or drag it here.
+inventory.gd:4327 | Tap a rune of yours, then a hollow. Or drag it here.
+inventory.gd:4327 | Click a damage word of yours, then a hollow. Or drag it here.
+inventory.gd:4327 | Tap a damage word of yours, then a hollow. Or drag it here.
+inventory.gd:4407 | HIS WORDS: %d GOLD EACH
+inventory.gd:4454 | Click one of his words to read it. Right-click buys it.
+inventory.gd:4454 | Tap one of his words to read it.
+inventory.gd:4454 | To sell a spare word of yours, click it and press SELL, or drag it here.
+inventory.gd:4454 | To sell a spare word of yours, tap it and press SELL, or drag it here.
+inventory.gd:4469 | %s; no monster in it carries it. %s
+inventory.gd:4475 | %d%% increased gold found in it; no monster in it carries it. %s
+inventory.gd:4477 | %d%% increased magic find in it; no monster in it carries it. %s
+inventory.gd:4479 | Every monster in it: %s%s %s
+inventory.gd:4731 | Burn up to three spare words into this dungeon. They are used up.
+inventory.gd:4749 | %s No monster carries it.
+inventory.gd:4751 | %d%% increased gold found on this level. No monster carries it.
+inventory.gd:4753 | %d%% increased magic find on this level. No monster carries it.
+inventory.gd:4767 | Click one of your words, then here. Or drag it here.
+inventory.gd:4767 | Tap one of your words, then here. Or drag it here.
+inventory.gd:4790 | Its boss waits at the end.
+inventory.gd:4790 | Its boss waits at the end. %s.
+inventory.gd:4806 | Pick one of your words first, or drag it here
+inventory.gd:4831 | \"The gate takes words. Burn up to three you can spare, and they are gone for good. Everything that lives below will carry them. That makes the fighting harder and what you bring home richer. A word burned here turns up more often down there.\"
+inventory.gd:4832 | \"Some words are for the gate alone. Chains, Siege, Toll and Crown change the place itself.\"
+inventory.gd:4835 | \"You can delve deeper, too, and there is no coming back up from that. The deeper you go, the stronger the things that live there, and the richer what they guard. Stay at a depth as long as you like.\"
+inventory.gd:4858 | GOT IT
+inventory.gd:4899 | GOT IT
+inventory.gd:4915 | Depth 1: the endless levels as they come.
+inventory.gd:4921 | Deeper, Depth %d: monsters a third stronger again, better finds. It can't be undone.
+inventory.gd:5067 | A %s piece. It is in your bag.
+inventory.gd:5070 | Click a kind of piece to throw for it. Right-click throws at once.
+inventory.gd:5070 | Tap a kind of piece to throw for it.
+inventory.gd:5168 | Click a hand to hand it in.
+inventory.gd:5168 | Tap a hand to hand it in.
+inventory.gd:5195 | CLICK A PIECE TO MOVE IT ACROSS.
+inventory.gd:5195 | TAP A PIECE TO MOVE IT ACROSS.
+inventory.gd:5248 | No word found yet. The first lies in a satchel, half way through the first dungeon.
+inventory.gd:5264 | TAKE IT OUT
+inventory_anew.gd:415 | Slots open at the wordsmith: bring him the MASTER RUNE-STONE.
+inventory_anew.gd:415 | No word slots until his ring is lit.
+inventory_anew.gd:699 | Holds no word. Until it does, your hold is your own.
+pages_anew.gd:177 | Exit any time. This level waits just as you leave it.
+pages_anew.gd:185 | Press %s once more to do it.
+pages_anew.gd:281 | Half your life, %s. %s
+pages_anew.gd:575 | Every monster on it: 
+pages_anew.gd:632 |  The first lies in a satchel, half way through the first floor.
+pages_anew.gd:736 | START WITH THESE
+pages_anew.gd:750 | A copy goes into the test game. The real hero stays as he is.
+main.gd:316 | Delve deeper, to Depth %d? Monsters a third stronger, better finds. It can't be undone. Press again to delve.
+main.gd:779 | Already on it
+main.gd:1385 | This copy of Wordsmith has not been imported yet, or not since it was updated.\n\nClose it. In Godot's project list, click Wordsmith, then EDIT (not Run).\nWait for the import bar to finish (a few minutes the first time),\nthen press Play (F5).
+main.gd:2485 | Welcome back. The run goes on where you left it.
+main.gd:3114 | its ground's picture
+main.gd:3322 | his light
+main.gd:3441 | what they carry
+main.gd:4675 | The door behind his hall stands open. The way down.
+main.gd:4998 | a new hero, the ring dark: his moves' slots in front %s, behind %s
+main.gd:5003 | the gear screen's ATTACKS before the ring: %d slots, %d words; Strike shown %s, the Whirlwind %s, the Lunge %s (level %d: they open at 2 and 5)
+main.gd:5010 | searched before the ring is lit: he carries the stone (quest '%s'), no word (%d held); it says: %s
+main.gd:5030 | his first word waiting: GEAR pressed, the page stays %s and it says: %s; the word pressed onto his weapon, it says: %s
+main.gd:5034 | the word pressed: in hand '%s', read on its card (%s): POWER, %s
+main.gd:5038 | POWER set in front of STRIKE: it reads '%s'; his words left %d; the lesson over %s; its name shown large %s; its lines: %s
+main.gd:5041 | under the three lines, Strike read out: a hit %s (his Strike half as hard again since 22 Nov, words.gd WARRIOR_MORE), %s; the coach's line in town, the word set: '%s'
+main.gd:5048 | level %d: slots in front %s, behind %s; it said: %s
+main.gd:5060 | FLAME before the Whirlwind, POISON behind Strike, FROST before the Lunge and SWIFT behind it: they read %s; refused %s; he still holds %s
+main.gd:5064 | the Whirlwind read out: %s, %s damage, a hit %s, %s; its lines: %s
+main.gd:5068 | FLAME pressed where it is set: it is read (%s), its own line: %s
+main.gd:5085 | LIGHTNING dragged from his words onto the Whirlwind's slot (carried %s) and let go: it reads '%s'; FLAME, which was there, back among his words %s
+main.gd:5094 | dragged out of the slot: in hand '%s', the slot %s, his words %s; a press on nothing puts it down ('%s')
+main.gd:5109 | FLAME set again and taken out by a second press on it (%s), and by the right button (%s); set again: '%s'; he holds %s
+main.gd:5117 | a second POWER pressed onto Strike's slot in front: it says '%s'; Strike still %s, POWER still held x%d
+main.gd:5133 | the bottom of the screen: Strike reads %s, the Whirlwind %s (its empty slot glows %s), the Lunge over its button %s; beside INVENTORY the rune of %s and %d
+main.gd:5137 | the pointer on Strike's plate: its card, '%s': %s
+main.gd:5151 | a press on the Whirlwind's plate: the gear screen open, its page, the move read out %s; a press on INVENTORY: open, its page %s
+main.gd:5164 | the gear screen opened on %s; LIGHTNING held over the %s: it could become %s
+main.gd:5169 | pressed onto it: it asks first (waiting %s), nothing burned yet, LIGHTNING still held x%d
+main.gd:5177 | BURN IT: LIGHTNING used up (x%d); the %s became: %s; its colour now %d (magic), room for %d more; its price %d, was %d (plain to magic 2.5 times, a word in it a fifth more); his lightning damage %+d%%, added to lightning hits %d-%d
+main.gd:5184 | It already has what this word gives
+main.gd:5184 | a second LIGHTNING into it: %s (the other of the two); a third: '%s' (still held x%d)
+main.gd:5194 | POWER into it twice: %s; %s; a third: '%s'; it holds %d words, its colour %d (rare), room %d; its price with no word and with one, two, three and four: %s
+main.gd:5234 | %s (found with %s, in his bag): %s could become %s there, less what it has: %s; asked %s, burned, it became %s
+main.gd:5239 | %s, a unique piece, in his bag: POWER into it: '%s'
+main.gd:5244 | his first word set and not yet tried: the armourer has no task yet ('%s')
+main.gd:5252 | the word tried: the armourer's task held a moment (%.1f s left; he has '%s')
+main.gd:5256 | the ring lit and his first word set: the line at the top says '%s' / '%s' (the armourer has: %s)
+main.gd:5263 | by the armourer the prompt %s; used: the quest '%s', his shelves open %s; he says: %s
+main.gd:5264 | asked, his prompt is %s (his shelves), and the line at the top is gone %s
+main.gd:5270 | floor 1 again, the ring lit, its way down not yet taken: the fallen wordsmith lies there %s, searched %s; words fall here %s
+main.gd:5292 |  carries a WORD. Kill it and the word is yours.
+main.gd:5292 | floor 1, the chances of a word made certain: a monster that carries one struck dead and a chest opened: words lying %s (none falls on floor 1); as it woke it said: %s
+main.gd:5321 | %s (it carries %s) struck dead at %s: lying %s; after 0.5 s not yet his (%s x%d: a word stands 1 s first)
+main.gd:5326 | it comes to him and is taken: %s x%d; the top of the screen says WORD FOUND %s (large %s); the gear screen opened on it %s (his words are at work already)
+main.gd:5353 | %s (he carries %s) struck dead: lying %s; taken, %s x%d
+main.gd:5374 | the Stoker dead, his gear taken: the furnace's step '%s', the quest '%s'
+main.gd:5379 | the crank turned: the furnace's step '%s', the quest '%s' (the armourer has: %s); it said: %s; the line at the top: '%s' / '%s'
+main.gd:5402 | A sealed door. It wants %s.
+main.gd:5402 | floor 3's sealed door (its word '%s', on %s): %s
+main.gd:5454 | floor 3: an ordinary monster leaves a word %s times in 1000 and a chest %s in 100 (the first of a treasure vault %s), x%s here; made certain: the %s left %s, a chest %s; a vault's first chest and its second (the vault's chance certain, a chest's none): %s; the words found on this floor: %s
+main.gd:5456 | floor 3 has no ordinary monster left far from him
+main.gd:5475 | in town the line at the top '%s' / '%s'; his prompt %s; used: the quest '%s', HEAVY x%d, WORD FOUND %s; he says: %s
+main.gd:5482 | rewarded, his prompt is %s; asked again he has nothing (%s); used, his shelves open (%s, '%s'); %s x%d
+main.gd:5491 | HEAVY set in front of Strike where POWER was: '%s'; POWER back among his words x%d; its lines: %s
+main.gd:5508 | level %d: slots in front %s, behind %s; POWER beside HEAVY: '%s'; FROST into the Whirlwind's second slot beside FLAME: it says '%s', the Whirlwind still %s, FROST still held x%d
+main.gd:5539 | into the exact slot pressed: FLAME taken out of the Whirlwind, its two slots in front empty; FLAME pressed onto the second: %s, at the bottom of the screen %s; LIGHTNING pressed onto it: %s, FLAME back among his words (x%d of %d); POWER pressed onto the first: it says '%s', the Whirlwind still %s, POWER still held x%d; SWIFT, taken from behind the Lunge, pressed onto the first: %s, '%s', at the bottom of the screen %s
+main.gd:5569 | searched: %s; laid by him %s; the stone not his (quest '%s')
+main.gd:5576 | taken: POWER x%d; WORD FOUND, large %s (his first); to be offered a place: '%s'; the gear screen not yet open %s
+main.gd:5583 | %.1f s on (2.4 s of quiet from when it was taken): the gear screen open %s on %s, the word left on its tile (in hand '%s'); the coach: %s
+main.gd:5588 | POWER STRIKE! Close this and try it.
+main.gd:5604 | searched there before the ring is lit: he carries the stone (quest '%s'), no word laid %s
+main.gd:5688 | its damage %.2fx a plain Skeleton's (the game: 1.40x), its life %d to the plain one's %d
+main.gd:5705 | his pace x%.2f (the game: 0.70), Strike's blows a second x%.3f (0.850); after 2.1 s %s
+main.gd:5718 | a second blow while shocked: %d (the game: %d, a fifth more)
+main.gd:5721 | its pace %.2fx a plain Skeleton's (the game: 1.35x); its waits: below
+main.gd:5731 | %s, words %s: his blow Flame, the first element among them
+main.gd:5740 | a blow handed Heavy%s knocks him %.3f tiles away from where it came from (the game: %.2f, knockHero)
+main.gd:5740 |  at half
+main.gd:5756 | %s's sigil erupts under him: %s, words %s, %d harm, burning %.2f s (the game: fire, [], %d, 3 s)
+main.gd:5769 | a skeleton's wait after its blow: %.3f s plain, %.3f s Swift, x%.3f (the game: x0.700)
+main.gd:5783 | an archer's arrow rain: its wait after %.3f s plain, %.3f s Swift (x%.3f); its own cooldown %.2f s plain, %.2f s Swift (the game: x0.700, 7.00 and 4.90)
+main.gd:5788 | the swift archer's rain comes down on him: %s, words %s, %d harm (the game: phys, [\"swift\"], %d)
+main.gd:5803 | %s, %d minions carrying %s at half within 8 tiles: his cry %s; with them 20 tiles off: %s; a blue pack (no minions) %s
+main.gd:5809 | the minion rallied %.2f s more: its leader's Frost whole in it; the line \"%s\"
+main.gd:5809 | %s rallies his pack
+main.gd:5830 | %s carries %s (rune over his head, his name in a leader's yellow); %s's name in %s
+main.gd:5830 | blue, once over the first of its pack in sight
+main.gd:5926 | over its time it took %d, %d bites of %d (the game: %d bites of %d, twice a second)
+main.gd:5938 | , half 
+main.gd:7173 | as it was
+main.gd:9025 | its lightning: arc told %d: 3 called down on the first three struck, %d that did harm, %d each (formula %d x %.2f), %d in all, to the nearest 2 of each and on by chain; the fourth struck, quiet, called none; in all they lost %s
+main.gd:9048 | ; no arc at the hit (arc told %d: the bolt out of the sky on A%s); Shocked for a Shock's %s s (%.2f s left): each one's bolt %s (formula what it lost x %.2f: %s)
+main.gd:9058 | ; over its time the bolts took A %d B %d C %d (formula %d beats: B's and C's on A, A's on B: %s), D E F %d; shockBeat told %d; then no longer Shocked (%.2f)
+main.gd:9085 | its Shock: all %d it struck Shocked, the fourth, struck quietly, too, each one's bolt %d (formula %d x %.2f); no arcs at the hit: arc told %d, 3 called down on the first three struck and %d bolts on %d beats since; in all they lost %s
+main.gd:9102 | ; BURNING GROUND: %s stood in it: each Burned %.2f a second (formula the Burn Flame in front would give, %.2f) and bitten by its Burn alone, %s times for %s (formula 8 or 9 x %d); still burning %.2f s after the ground has gone
+main.gd:9107 | ; FROZEN GROUND: %s stood on it: Chilled %.3f (formula Frost in front's Chill, %.3f), no damage (%s), never frozen by it; still Chilled %.2f s after the ground has gone
+main.gd:9119 | ; SHOCKED GROUND: %s stood in it: each Shocked, its bolt %d (formula Lightning in front's share of the hit, %.2f), no strike of the storm; %d beats while it was watched, %d bolts each, took %s, %d in all (formula %d x %d x %d); still Shocked %.2f s after the ground has gone
+main.gd:9318 | ; splash %.2f round it for x%.1f, a %s: B %d C %d (formula %d), D %d
+main.gd:9341 | ; %.3f blows a second (his weapon's %.3f): held, his third blow was begun %.3f s after his second (formula 1 / %.3f = %.3f), and his first landed %.3f s into it (formula the lesser of %.3f and 0.4 / %.3f = %.3f)
+main.gd:9343 | its wind-up %.3f s
+main.gd:9352 | ; with a weapon of 2 blows a second, %.3f with Swift, his blow landed between %.3f and %.3f s into it (formula 0.4 / %.3f = %.3f, not the Strike's own 0.333)
+main.gd:9353 | with the faster weapon its blow landed between %.3f and %.3f s
+main.gd:9361 | ; over it A B C were bitten %d %d %d times for %d %d %d (formula 6 x %d), then out: A burn_t %.2f
+main.gd:9370 | ; a second hit froze it %.2f s (formula 1.1), B %.2f C %.2f, not again for %.2f s (formula 4): freeze told %d
+main.gd:9375 | ; thawed (shatter told %d), a third hit did not freeze it (%.2f), freeze told %d
+main.gd:9376 | a third hit froze it again
+main.gd:9387 | , then on, a moment apart, D %d E %d, F %d: it jumped to %d
+main.gd:9401 | ; from the last it bit %d times for %d (formula 8 x %d), then gone: poison_t %.2f, doses %d
+main.gd:9402 | it bit %d times for %d
+main.gd:9406 | ; A stunned %.2f s (formula %.1f), told %.2f; the blow it was winding up broken off: it is in \"%s\"; %.3f blows a second (his weapon's %.3f / %.2f)
+main.gd:9408 | its wind-up not broken off: %s
+main.gd:9415 | ; held on, his third blow was begun %.3f s after his second, whose swing was over in 0.933 s (formula 1 / %.3f = %.3f)
+main.gd:9416 | his third blow %.3f s after his second
+main.gd:9449 |  six blows on A took %s (formula %s: each with the might before it); +%.2f%% a blow that lands: his stacks after each %s (formula 1 to 5, 5), might %.2f%% for %.2f s (formula %.2f, 5 s)
+main.gd:9458 | his might lasted %.2f s
+main.gd:9468 | ; his haste %.2f%% for %.2f s (formula %.2f%%, 3 s)
+main.gd:9473 | ; he walks %.3f tiles a second (formula %.1f x %.4f = %.3f)
+main.gd:9474 | his pace %.3f
+main.gd:9480 | ; its 3 s out, %.3f (formula %.1f)
+main.gd:9481 | his pace after %.3f
+main.gd:9488 | ; B, winding up a blow as it stepped on the cracks, is in \"%s\"
+main.gd:9537 | it left %s %.2f round, %.2f from where it struck, for %.1f s
+main.gd:9541 | its strength %.2f, not %.2f
+main.gd:9554 | those not in it lost %d
+main.gd:9565 | ; %s stood in it: bitten %s times for %s (formula 8 x %d each)
+main.gd:9569 | , chilled %.3f while on it (formula %.3f)
+main.gd:9578 | ; %s stood in it: %d bolts, on one of them each, took %s, %d in all (formula 8 x %d = %d)
+main.gd:9584 | ; %s stood in it: each poisoned %.2f a second, %d dose (formula %.2f, 1), bitten %s times for %s (formula about %d x %d each%s)
+main.gd:9584 | , the poison worn off them 2 s after the cloud
+main.gd:9584 |  while it was watched
+main.gd:9595 | ; %s stood on it: staggered %d times in all, A reeling %.2f s at a time (formula twice each: %.2f s, then not for %.1f s more)
+main.gd:9615 | \"%s\" its first turn, %.2f round him, struck A B C D (formula %d = %d x %.3f each): they lost %s
+main.gd:9618 | its first turn took %s
+main.gd:9633 | ; three turns: still %.2f a second, its 3 s begun again by each (%.2f s left), ignite told %d (once each)
+main.gd:9675 | \"%s\" its landing, %.2f round the point a tile before him, struck A B C D (formula %d = %d x %.3f each): they lost %s
+main.gd:9678 | its landing took %s
+main.gd:9727 | it hit something: %s
+main.gd:9730 | ; it left %s %.2f round, %.3f tiles before him (formula three quarters of its reach, %.3f), %.2f a second (formula one hit %.2f x %.3f)
+main.gd:9731 | its wake %s
+main.gd:9743 | whirlwind held to its end
+main.gd:9776 | \"%s\" held until it ended of itself: %d turns in %.2f s (formula 8 in 2.4 s); its wait %.3f s (formula 3.5 less his cooldown recovery and Swift's cut = %.3f, the whole of it after a whole spin); what it left was laid again as he spun on, never more than %d patch, and lay %.2f s from the first (formula: laid by its first turn and by the first turn after each second of it, at 0, 1.2 and 2.1 s, then 4 s = 6.1)
+main.gd:9778 | its wait %.3f
+main.gd:9780 | ; its eight turns left A with %d doses of poison, %.2f a second (formula 8, 8 x %.2f = %.2f); a ninth hit left %d doses, %.2f (formula still 8: no fewer than eight of the new dose)
+main.gd:9792 | \"%s\" is ready again after %.3f s (formula 4 less his cooldown recovery, %.1f%%, and Swift's cut = %.3f)
+main.gd:9793 | its wait %.3f
+main.gd:9803 | ; \"%s\" after %.3f s (formula 4 less his cooldown recovery, x %.2f = %.3f); its landing struck A B C D for %s (formula %d each) and stunned %d of them %.2f s (formula all four, %.1f s); its weight told out to %.2f round, big %s (formula the blast's edge, %.2f)
+main.gd:9804 | its wait %.3f
+main.gd:9805 | it took %s and stunned %d
+main.gd:9806 | its weight told %s
+main.gd:9844 | F, a skeleton let walk at 3 tiles a second, went %.3f; chilled %.3f by a Frost Strike's hit it went %.3f (formula 3 x %.3f = %.3f); a wind-up of 0.5 s then took it %.2f s (formula 0.5 / (0.6 + 0.4 x %.3f) = %.2f)
+main.gd:9845 | its pace %.3f, chilled %.3f
+main.gd:9846 | its wind-up took %.2f s
+main.gd:9847 | ; walking again, a second Frost hit froze it %.2f s (formula 1.1) and it went %.3f; thawed, a Heavy hit stunned it %.2f s (formula 0.8) and it went %.3f; the stun over, it went on at %.3f
+main.gd:9870 | \"%s\" on %s, an elite (shut in a room: %s): stunned %.2f s (formula %.1f / 2); the second hit, 0.6 s on, froze it %.2f s (formula 0.6), not again for %.2f s (formula 4)
+main.gd:9888 | \"%s\" twice on %s (waited %.1f s for him to fight): took %d (formula 2 x %d); chilled %.3f for %.2f s (formula %.3f, 2.5 s), so he walks at %.3f of his pace; frozen %.2f, stunned %.2f (formula never), freeze told %d, stun told %d
+main.gd:9889 | he took %d
+main.gd:9903 | ; cracked ground did not stagger him (%.2f); a Flame hit set him burning %.2f a second, a Poison hit poisoned him %.2f a second (%d dose): in the next 1.15 s they took %d from him
+main.gd:10002 | the save keeps it (\"caved\": %s)
+main.gd:10007 | his own line said, in his voice (%s): \"%s\" (said %d)
+main.gd:10012 | the gate's doorway shut to him
+main.gd:10036 | the town's stairs blocked: on their top step, still in town (%s)
+main.gd:10043 | down the stairs again: no second cave-in (said %d, then %d; his line %d)
+main.gd:10618 | the boss's hall walked to as he comes in: %s
+main.gd:10632 | the gate: want %d, its tiles walked %s, told %s
+main.gd:10651 | the gate: want %d open %.2f, its tiles walked %s
+main.gd:10667 | the room that locks (%d of its pack): its gates want %s
+main.gd:10677 | its pack dead: its gates want %s
+main.gd:10701 | its keybearers: %d; keys held %d
+main.gd:10718 | the fire: told %s, its way walked %s, the hall walked to %s
+main.gd:10740 | the Stoker dead %s; the gear taken from where he fell: step '%s'
+main.gd:11002 | ; the %s 2 tiles from it takes %.0f of a blow of 10 (warded)
+main.gd:11019 | ; its wall up %s; a blow from before it took %.1f, from behind %.1f; glances %d
+main.gd:11850 | %s: %s; its way on (%s) shut while they live
+main.gd:11888 | its way on %s after %.2f s: \"%s\"; its way in (%.1f, %.1f) walkable (%s)
+main.gd:11933 | in town, before the gate: barred, it does not rise (up %.2f, its doorway shut), and the line \"%s\"
+main.gd:11947 | %s (%s): %s in his hall
+main.gd:11954 | %.2f s after: the crack of its light in the floor where he went down
+main.gd:11956 | it shoots up spinning, its halves torn apart
+main.gd:11958 | it slams together in a burst of light (the screen kicked)
+main.gd:11961 | it hangs over the floor, turning to and fro, \"Meldstone\" over it; not yet taken
+main.gd:11966 | walked up to, taken: it leaps over his head and into him (meld \"%s\"; \"%s\")
+main.gd:11989 | He gives you two words
+main.gd:11994 | the Meldstone kept over his slab, going round the column of light
+main.gd:12002 | The gate is unbarred. Beyond it, the mountain road.
+main.gd:12002 | in sight of the gate: its bars begin to be struck off, the seal flaring: \"%s\"
+main.gd:12009 | unbarred, it rises as he comes (up %.2f), what is left of the bars at its foot
+main.gd:12011 | the gate up, its doorway open
+main.gd:12017 | held %.1f s after the bars came off (held then: %s), then her ask: '%s'
+main.gd:12038 | floor %d: he comes in at (%.2f, %.2f) facing (%d, %d), as the game sets him down; across the screen \"%s\" / \"%s\"; the music %s; the day's veil %.2f; %d pits, %d walked on, %d not seen across
+main.gd:12046 | %s: by %s (%s); the way on shut while he lives
+main.gd:12061 | its way on open after %.2f s (its film %.2f s), what it threw out solid: \"%s\"
+main.gd:12070 | onto its way in (%d, %d): on to %s (%s)
+main.gd:12076 | home: in through the city gate into the camp inside Vellum's gate, at its mouth (%.1f, %.1f), his town from now on (way depth %d): \"%s\"
+main.gd:12117 | met and woken (%s), his line said, fighting after %.1f s more
+main.gd:12145 | his strike
+main.gd:12145 | his shout
+main.gd:12145 | his rockfall
+main.gd:12147 | his strike
+main.gd:12147 | his shout
+main.gd:12147 | his rockfall
+main.gd:12169 | closed to %.1f (stage %d): the hero %s by it, inside after %s
+main.gd:12174 | fence: past the wall %s, inside it %s
+main.gd:12203 | %d copies out as he died, %d of them ringing out, gone %.2f s after
+main.gd:12209 | the fence %s, his wall %s
+main.gd:12294 | his rock
+main.gd:12303 | another (one he called up, one of the floor's)
+main.gd:12568 | it waits %s far off; met, its line and name, a blow on it %s, the fight begun %s
+main.gd:12598 | in the wall, held there %s, facing within %.2f radians of the way it was carved
+main.gd:12607 | its blocks lying %d, %d of them a block of the floor
+main.gd:12619 | tore free at %.0f%% of its life: free %s
+main.gd:12627 | free, it walked %.2f tiles in 3 s
+main.gd:12644 | her gust shoved him %.2f tiles (from %.2f tiles before her: %.2f by her rules)
+main.gd:12647 | her dive not made
+main.gd:12651 | struck up out of sight in her dive: harmed %s
+main.gd:12659 | her flock called in: %d
+main.gd:12693 | the Eclipse: %d dives of her flock while he was out of its pools
+main.gd:12707 | a hop of %.2f tiles about her eyrie
+main.gd:12720 | struck to the last: held at %.0f of her life %s; flown home %s, %.2f off her perch, home for good %s
+hud.gd:928 | Tap to change its words.
+hud.gd:928 | Click to change its words.
+heroes/big/cleric.gd:8 | BRING IT DOWN
+heroes/demon.gd:33 | It got crowded in there.
+heroes/demon.gd:37 | They kept a cold hall. I fixed that.
+heroes/demon_tree.gd:48 | Twice Damned
+heroes/six.gd:45 | Shh. They have not seen me.
+heroes/six.gd:45 | I count better than they do.
+heroes/six.gd:58 | That one was a warning.
+heroes/six.gd:69 | A small arena. It will do.
+heroes/six.gd:88 | BRING IT DOWN
+heroes/tree_cannoneer.gd:13 | Double Filled
+heroes/tree_cleric.gd:61 | a flail and its chain
+heroes/tree_gladiator.gd:11 | Born for It
+heroes/warlock.gd:775 | TAP HIM
+COUNT 408 texts, 388 different

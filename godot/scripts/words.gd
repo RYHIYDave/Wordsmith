@@ -320,7 +320,7 @@ const TEN_TEXT := {
 		"spearwall": {"frontText": "On use, gain Barrier. Pierces enemies. Barrier is larger for each enemy pierced.",
 			"behindText": "Leaves a Ward Circle. A Lance strikes along the attack's path. The Lance leaves a wall of light along the path that stops enemy projectiles."},
 		"bastion": {"frontText": "On use, gain Barrier. Every 3rd use releases a Shockwave. Shockwave adds to your Barrier for each enemy hit.",
-			"behindText": "Leaves a Ward Circle. On dodge, release a Surge. Where your dodge lands, leaves a Ward Circle and knocks the enemies within it out."},
+			"behindText": "Leaves a Ward Circle. On dodge, release a Surge. Where your dodge lands, leaves a Ward Circle and knocks the enemies inside out of the circle."},
 		"aftermath": {"frontText": "Effects last longer, reduced damage. 50% increased AOE.",
 			"behindText": "Effects last longer. On hit, deal damage to nearby enemies. The damage to nearby enemies lingers for 1 second, hitting enemies that step in."},
 		"longspear": {"frontText": "Effects last longer, pierces enemies. Pierces 50% farther.",
@@ -1644,7 +1644,7 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 		# `frenzy` stays: it says the word is in front, for what reads that, and gives no stack now: hero.gd _boons)
 		r["frenzy"] = true
 		r["rage"] = RAGE_MOST * (1.0 + step * (rank_in.call(front, "frenzied") - 1))
-		lines.append("Frenzied%s: up to +%s damage the lower your life (+%s at half life)." % [rn.call(front, "frenzied"), _pct(r["rage"] * 100.0), _pct(r["rage"] * 50.0)])
+		lines.append("Frenzied%s: up to +%s damage the lower your life (+%s at 50%% life)." % [rn.call(front, "frenzied"), _pct(r["rage"] * 100.0), _pct(r["rage"] * 50.0)])
 	elif has.call(front, "frenzied"):
 		r["frenzy"] = true
 		lines.append("Frenzied: each use makes the next use %s faster, up to %s times; the speed fades %s s after the last use." % [_pct(float(frenzy["each"]) * 100.0), _num(frenzy["max"]), _num(frenzy["hold"])])
@@ -1982,7 +1982,7 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 			"shatter":
 				said = "a frozen enemy killed bursts into shards that hit nearby enemies for %s of the dead enemy's life." % _pct(float(T["shatter"]["share"]) * 100.0)
 			"chainreaction":
-				said = "an exploding enemy sends arcs to the %s nearest enemies; enemies killed by an arc explode too." % _num(T["chainreaction"]["arcs"])
+				said = "an exploding enemy sends arcs to the %s nearest enemies; enemies the arcs kill explode too." % _num(T["chainreaction"]["arcs"])
 			"rupture":
 				said = "a poisoned enemy killed bursts, splashing the poison on nearby enemies."
 			# (THE EIGHT ACROSS THE GROUPS)
@@ -2045,7 +2045,7 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 				r["zone"] = {"kind": "storm", "element": "lightning", "dps": (30.0 + 0.6 * a) / 100.0, "slow": float(T["hailstorm"]["slow"]), "dur": 4.0}
 				said = "a storm of ice that strikes and slows by %s." % _pct(float(T["hailstorm"]["slow"]) * 100.0)
 			"frostbite":
-				said = "the ice on the ground poisons every enemy crossing the ice."
+				said = "the ice on the ground poisons enemies on touch."
 			"contagion":
 				said = "the poison cloud shocks every enemy inside."
 			# (VOLATILE'S MELDS: what Volatile behind leaves, its rune, does more)

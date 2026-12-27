@@ -53,9 +53,9 @@ const FLYING := ["hammerfist", "flyknee"]
 ## THE FORK, a stone each side of Stiff Jab (talents.gd tree): only one of the two.
 const FORK := {
 	"vquickhands": {"name": "Quick Hands", "at": [-1.15, 3.05],
-		"text": "Every punch lights a punch globe, not every third. (Quick Hands or Heavy Hands: only one.)"},
+		"text": "Every punch lights a punch globe, not every third. (Quick Hands or Heavy Hands, not both.)"},
 	"vheavyhands": {"name": "Heavy Hands", "at": [1.15, 3.05],
-		"text": "Attack speed no longer makes him faster: each 1% of it is 2% more critical damage instead. (Quick Hands or Heavy Hands: only one.)"},
+		"text": "Attack speed no longer makes your punches faster: each 1% attack speed is 2% more critical damage instead. (Quick Hands or Heavy Hands, not both.)"},
 }
 
 ## His talents bent to fit (their cards).
@@ -66,8 +66,8 @@ const TEXT := {
 	"vfirestarter": "Landing from a dodging jump lights a green globe.",
 	"vstoke": "Each flying blow that lands reduces your jump's cooldown by 2 seconds.",
 	"vhangtime": "You cannot be hurt in the air, through every jump and every flying blow.",
-	"vfullset": "With every globe lit, SWIPE spends them all: your flying blow deals 200% more damage and throws enemies back 3 tiles.",
-	"vthunderknee": "Flying Knee arcs lightning to the 3 nearest enemies within 3.5 tiles of each enemy hit, for 50% damage, and Staggers them.",
+	"vfullset": "With every globe lit, SWIPE spends every globe: your flying blow deals 200% more damage and throws enemies back 3 tiles.",
+	"vthunderknee": "Flying Knee arcs lightning to the 3 nearest enemies within 3.5 tiles of each enemy hit, for 50% damage and Stagger.",
 }
 
 
