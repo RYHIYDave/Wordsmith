@@ -1049,11 +1049,15 @@ func _stream(now := false) -> void:
 			if now:
 				_block_in(k, _numbers(_path, _base, b["at"]))
 			else:
-				WorkerThreadPool.add_task(_unpack.bind(k, b["at"]))
+				_unpacking.append(WorkerThreadPool.add_task(_unpack.bind(k, b["at"])))
 		elif b["node"] != null and not r.intersects(keep) and not r.intersects(also):
 			b["node"].queue_free()
 			b["node"] = null
 			b["asked"] = false
+	for i in range(_unpacking.size() - 1, -1, -1):
+		if WorkerThreadPool.is_task_completed(_unpacking[i]):
+			WorkerThreadPool.wait_for_task_completion(_unpacking[i])
+			_unpacking.remove_at(i)
 	_lock.lock()
 	var got := _ready_blocks
 	_ready_blocks = []
@@ -1061,6 +1065,15 @@ func _stream(now := false) -> void:
 	for g in got:
 		_block_in(g[0], g[1])
 	_most = maxi(_most, _under.get_child_count())
+
+
+## (the unpacking still under way, on other threads: it is this place's own `_unpack` that runs there. A place let go of in the midst of it was freed under it: as it leaves the game it waits for them)
+var _unpacking: Array = []
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_EXIT_TREE:
+		for id: int in _unpacking:
+			preload("res://scripts/wait_beside.gd").done(id)
+		_unpacking.clear()
 
 
 ## The ground he will stand on, all that is seen of it: in one go; under the portal's light unpacked aside, all of them together.
@@ -1075,7 +1088,7 @@ func _ground_near() -> void:
 		if b["node"] == null and not b["asked"] and Rect2(Vector2(k) * BLOCK, Vector2(BLOCK, BLOCK)).intersects(see):
 			b["asked"] = true
 			asked += 1
-			WorkerThreadPool.add_task(_unpack.bind(k, b["at"]), true)
+			_unpacking.append(WorkerThreadPool.add_task(_unpack.bind(k, b["at"]), true))
 	while asked > 0:
 		_lock.lock()
 		var g = _ready_blocks.pop_front()
