@@ -30,7 +30,8 @@ RAMPS[CLOTH] = [[26, 16, 52], [40, 24, 74], [58, 34, 94], [78, 46, 112], [102, 6
 RAMPS[BONE] = [[54, 50, 86], [78, 74, 112], [104, 100, 134], [132, 127, 152], [160, 154, 168], [188, 182, 186], [212, 208, 204], [234, 232, 224], [252, 251, 244]];
 RAMPS[BRONZE] = [[30, 24, 50], [46, 34, 62], [68, 48, 70], [96, 66, 74], [126, 88, 78], [158, 116, 86], [192, 152, 104], [226, 198, 150], [250, 238, 210]];
 RAMPS[FIRE] = [[84, 16, 62], [132, 22, 76], [186, 34, 90], [226, 62, 104], [246, 106, 112], [254, 156, 120], [255, 200, 140], [255, 232, 184], [255, 250, 228]];
-RAMPS[MIST] = [[112, 128, 176], [130, 146, 190], [148, 164, 203], [166, 181, 214], [184, 197, 223], [201, 212, 232], [217, 225, 239], [232, 237, 246], [246, 248, 251]];
+// (MIST: the slate far down under the road, dark and blue)
+RAMPS[MIST] = [[14, 17, 42], [20, 26, 57], [28, 37, 73], [38, 51, 92], [54, 70, 114], [78, 99, 143], [112, 135, 173], [154, 176, 203], [198, 212, 228]];
 RAMPS[GOLD] = [[50, 28, 62], [80, 44, 70], [116, 68, 72], [154, 98, 68], [190, 132, 68], [218, 166, 80], [238, 198, 108], [250, 224, 154], [255, 246, 208]];
 RAMPS[SKULL] = [[96, 12, 66], [128, 18, 76], [164, 24, 86], [198, 34, 96], [222, 50, 108], [238, 78, 122], [246, 112, 138], [252, 156, 164], [255, 206, 200]];
 RAMPS[FEATHER] = [[16, 14, 38], [24, 21, 50], [34, 30, 64], [46, 42, 80], [62, 58, 98], [84, 82, 122], [116, 118, 152], [160, 166, 190], [212, 218, 228]];
@@ -67,12 +68,28 @@ const isOpen = (x: number, y: number): boolean => { const i = Math.floor(x), j =
 /** Whether a spot off the road is on the side of the drop. */
 export const overDrop = (x: number, y: number): boolean => isOpen(x, y) || along(x, y) > 0.945 || G.sight(x, y, 1, 14) >= 13.5;
 const H0 = (x: number, y: number): number => high(along(x, y));
+/** NO BACKGROUND UNDER A CLIFF: the rock that carries the road goes down past the lower edge of any picture (tools/under_cliff.py counts it). How deep it is made. */
+const DEEP = 20;
+/** How much further out than its edge the rock stands, the deeper: it falls sheer, steps out in a ledge, falls again. */
+const stepped = (x: number, y: number, z: number): number => { const t = -z - 2.6 + 2.4 * noise((x - y) * 0.13 + 3, 4, 23); return t <= 0 ? 0 : 0.8 * Math.floor(t / 3) + t * 0.03; };
+/** Nests far down on the mountain's side, each on a shelf of its own: [x, y, z, how large, its number]. */
+let deeps: number[][] = [];
+/** A shelf of the mountain's own slate under a nest: a plate that juts out of it, thicker at its back, its rim broken in straight pieces. */
+export const shelf = (n: number[], x: number, y: number, z: number): number => {
+  const [X, Y, Z, R, s] = n, a = x - X, b = y - Y, u = (a - b) * 0.7071, w = (a + b) * 0.7071, t = z - Z;
+  if (t > 0.6 || t < -1.9 || ab(u) > R * 1.9 || w > R * 1.6 || w < -R * 2.4) return 0.5;
+  const cut = (h2(Math.floor(u / 0.55 + 40), s, 621) - 0.5) * 0.34, front = w - R * (1.02 - 0.22 * (u / R) * (u / R)) - cut + mx(0, -t) * 0.95;
+  return mx(front, ab(u) - R * 1.45 + (h2(Math.floor(w / 0.6 + 40), s, 622) - 0.5) * 0.3 + mx(0, -t) * 0.5, t - u * 0.05, -t - 1.7) * 0.75;
+};
+export const shelfSkin = (x: number, y: number, z: number, nz: number): void => { if (nz > 0.7) { S.m = SNOW; S.v = 0; return; } S.m = SLATE; const f = ((z * 5.2 + 90) % 1 + 1) % 1; S.v = (f < 0.14 ? -0.9 : 0) + (h2(Math.floor(z * 5.2 + 90), Math.floor((x - y) * 1.3), 641) - 0.5) * 0.8; };
+/** The mountain, with those shelves. */
+export const rock = (x: number, y: number, z: number): number => { let d = SL.near(x, y, z); if (z < -2) for (const n of deeps) { const e = shelf(n, x, y, z); if (e < d) d = e; } return d; };
 /** Whether the middle of a plate lies in the mountain. */
 function inside(x: number, y: number, z: number, r: number): boolean {
   const D = G.fromFloor(x, y);
   if (D > 12.5) return false;
   if (D === 0) return z < -0.4;
-  if (overDrop(x, y)) return !(sheer && near2(x, y, sheer) < 3.4 && z > -4.6) && z < 0.1 && D < 0.25 + 1.0 * noise(x * 0.42 + 5, y * 0.42 + z * 0.5, 21) - z * 0.2 + (r - 0.5) * 0.9;
+  if (overDrop(x, y)) return !(sheer && near2(x, y, sheer) < 3.4 && z > -4.6) && z < 0.1 && D < 0.25 + 1.0 * noise(x * 0.42 + 5, y * 0.42 + z * 0.5, 21) + mn(-z, 4) * 0.2 + (z < -4 ? stepped(x, y, z) : 0) + (r - 0.5) * 0.9;
   // (the lower it is the narrower: none of it hangs in the sky behind by itself)
   if (D > mn(6.3, 1.4 + H0(x, y) * 0.8)) return false;
   if (z < 0) return D < 7 - (H0(x, y) < 3 ? 2 : 0);
@@ -128,8 +145,15 @@ export function roadSkin(x: number, y: number): void {
   if ((foot && out < (wall - 0.5) * 1.5 + (noise(x * 3.2, y * 3.2, 51) - 0.5) * 0.14) || false) { S.m = SNOW; v = noise(x * 1.7, y * 1.7, 51) > 0.6 ? 0.1 : -0.35; }
   S.v = v;
 }
+/** (far down the slate is blue: leaf by leaf, first a few of them, so that no line runs across the rock) */
+export function deepen(x: number, y: number, z: number): void { if (S.m !== SLATE) return; const [, , c, k] = SL.inBeds(x, y, z); if (-z + (h2(Math.floor(c / 0.2), k, 64) - 0.5) * 4 > 3.8) S.m = MIST; }
 export function stoneSkin(x: number, y: number, z: number, _u: number, nx: number, ny: number, nz: number, what: number): void {
   if (what !== 4 && what !== 1) { S.v = (noise(x * 2.4 + z, y * 2.4, 52) - 0.5) * 0.7; return; }
+  if (z < -2) for (const n of deeps) if (shelf(n, x, y, z) < 0.02) return shelfSkin(x, y, z, nz);
+  if (z < -2) { slate(x, y, z, nx, ny, nz); return deepen(x, y, z); }
+  slate(x, y, z, nx, ny, nz);
+}
+function slate(x: number, y: number, z: number, nx: number, ny: number, nz: number): void {
   S.m = SLATE;
   if (nz > 0.7 && ab(z) < 0.06 && G.floorLine(x, y) < 0.5) return roadSkin(x, y);
   const [a, b, c, k] = SL.inBeds(x, y, z), up = nx * SL.UP[0] + ny * SL.UP[1] + nz * SL.UP[2];
@@ -172,22 +196,17 @@ function light(_x: number, _y: number, z: number, nx: number, ny: number, nz: nu
   if (free(LINE[0], LINE[1], LINE[2], 11)) return [amb, (1.2 + 3.3 * f) * fall];
   return [amb + (thing ? 0.7 + 1.5 * f : 0.95 * f), 0];
 }
-/** How far down the cliff is seen before the cloud takes it. */
-const deepAt = (x: number, y: number): number => { let l0 = 99; for (const l of looks) l0 = mn(l0, near2(x, y, l)); const f = mx(0, mn(1, (l0 - 7) / 5)), h = mx(0, mn(1, (near2(x, y, hall) - 10) / 5)); return sheer && near2(x, y, sheer) < 6 ? 3.6 : mn(0.95 + 1.85 * f, 1.5 + 1.3 * h); };
 export const SKIN: Skin = {
-  water: SNOW, mist: MIST, floor: roadSkin, stone: stoneSkin, worked: [SLATE, SLATE, STONE], other: otherSkin, ripple: () => 0, sky: () => 4, land: SL.near, landAt: SL.landAt, light, within: () => false, crisp: true,
-  // (it is lost in the cloud: torn banks, the lower the whiter; sooner where one is to look out over the edge)
-  foot: (_k, x, y, z, nx) => {
-    const u = x - y, n = (noise(u * 0.3 + 7, z * 0.9 + (x + y) * 0.2, 91) - 0.5) * 1.7 + (noise(u * 1.1, z * 2.6, 92) - 0.5) * 0.6, k = (-z + n) / deepAt(x, y);
-    return k > 1.24 ? -1 : k > 1.12 ? 5 : k > 1 ? (nx > 0.5 ? 3 : 2) : 9;
-  },
+  water: SNOW, mist: MIST, floor: roadSkin, stone: stoneSkin, worked: [SLATE, SLATE, STONE], other: otherSkin, ripple: () => 0, sky: () => 4, land: rock, landAt: SL.landAt, light, within: () => false, crisp: true,
+  // (it goes down out of the picture, darker and bluer the deeper: no cloud takes it, nothing is seen under it)
+  foot: () => 9, sink: (z) => 0.86 * (1 - Math.exp(z / 3.9)),
 };
 
 // --- a laying ---
 export const stuffs = (T = RAMPS): Stuff[] => T.map((tones, m) => ({ tones, steady: m === FIRE || m === SKULL || m === CYAN }));
 const EMBER: RGB[] = Array.from({ length: 9 }, () => [255, 200, 160]);
 export function paint(T = RAMPS): void {
-  A.setLight(1.62, -0.62, 10.5, -5.4);
+  A.setLight(1.62, -0.62, 10.5, -DEEP); A.patient(700);
   A.colours(stuffs(T), EMBER, (c) => c);
   // HER SHADOW (the colours' second row): what lies in it goes two tones down and to a deep violet; what burns, burns
   for (const T of [A.CLOUD, A.CLOUD_DAY]) for (let i = 1; i < T.length; i++) {
@@ -201,6 +220,7 @@ export type Q = { name: string; layout: Layout; things: Thing[]; holds: any; bos
 /** Another look of the same road (`--eyriesnow=1`: eyrie_snow.ts): its skin, its colours, and what more is stood there once the mountain is. */
 export type Look = { skin: Skin; paint: () => void; stand: (q: Q) => void };
 export function layLedge(q: Q, look?: Look): Laid {
+  deeps = [];
   (look?.paint ?? paint)();
   const L0 = q.layout as any, L = { ...L0, tiles: L0.tiles.slice(), cut: L0.cut.slice(), height: L0.height ?? new Array(L0.w * L0.h).fill(0), stair: L0.stair ?? new Array(L0.w * L0.h).fill(0) };
   const W0 = L.w;
@@ -253,6 +273,20 @@ export function layLedge(q: Q, look?: Look): Laid {
   }
   if (hoard) nests.push([r2(hoard[0]), r2(hoard[1]), 'bones']);
   for (const t of q.things) if (t.what === 'bones and feathers' || t.what === 'a pack mule, picked clean') nests.push([t.x, t.y, 'bones']);
+  // NESTS FAR DOWN, one here and there: where the rock steps out toward the eye and nothing nearer hides it
+  deeps = [];
+  for (let i = 14, was = -99; i < q.way.length - 10; i++) {
+    if (i - was < 34) continue;
+    const s = i + q.name.length * 7, Z = -3.7 - 1.7 * h2(i, 5, 63), R = 0.55 + 0.35 * h2(i, 6, 63);
+    let [x, y] = q.way[i], n = 0;
+    while (n++ < 60 && G.floorLine(x, y) < 0.3) (x += 0.15), (y += 0.15);
+    if (n > 60 || !overDrop(x, y) || (sheer && near2(x, y, sheer) < 7) || looks.some((l) => near2(x, y, l) < 5)) continue;
+    while (n++ < 90 && SL.near(x, y, Z) < 0.02) (x += 0.12), (y += 0.12);
+    x -= 0.35 * R; y -= 0.35 * R;
+    if (n > 90 || [0.5, 1, 1.6, 2.4, 3.4].some((t) => [-1, 0, 1].some((e) => SL.near(x + t * 1.225 + e * R * 0.7, y + t * 1.225 - e * R * 0.7, Z + 0.3 + t) < 0.02))) continue;
+    deeps.push([x, y, Z, R, s]); was = i;
+  }
+  for (const [x, y, z, R, s] of deeps) K.nestAt(x, y, z, R, s);
   look?.stand(q);
   const more = K.stand(q, { bridge, hoard });
   A.seal();

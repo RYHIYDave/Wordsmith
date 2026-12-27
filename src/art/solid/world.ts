@@ -153,6 +153,8 @@ export type Skin = {
   head?: (c: number, x: number, y: number, z: number, p: number, h: number) => number;
   /** How the foot of it all is lost below (k: 0 at the ground, 1 at FOOT): a tone of the mist, -1 nothing there, 9 as it is. */
   foot?: (k: number, x: number, y: number, z: number, nx: number) => number;
+  /** (with `foot`) how much of its light is gone at a height under the ground, 0 to 1, where that is not simply its share of the way to FOOT. */
+  sink?: (z: number) => number;
   /** Or a fire burns under the place: how much of it falls on that foot, `k` 0 at the floor to 1 (instead of going down into a mist). */
   footFire?: (k: number, x: number, y: number) => number;
   /** Where the air in the light is seen (a place whose light comes in by windows: only within its walls). */
@@ -614,10 +616,12 @@ function brokenWall(i: number, j: number, x: number, y: number, z: number, p: nu
 }
 /** (what moves is asked for by itself first: a dot whose line it does not cross is none of it, and need not be followed through the whole place) */
 let alone1 = false, close = 0.0035;
-let mt = 0;
+let mt = 0, most = 260;
+/** (a place that goes down deep: a line may need more steps than most do) */
+export const patient = (n = 260): void => { most = n; };
 function march(x: number, y: number, z: number, dx: number, dy: number, dz: number, far: number, ground: boolean): boolean {
   let t = 0;
-  for (let n = 0; n < 260 && t < far; n++) {
+  for (let n = 0; n < most && t < far; n++) {
     const d = near(x + dx * t, y + dy * t, z + dz * t, ground);
     if (d < close) { mt = t; return true; }
     t += mx(d * 0.92, 0.0035);
@@ -881,7 +885,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
   if (well) v = skin.well ? skin.well(v, pz, nz) : v * 1.1 + 1.5 + pz * 1.5 + (nz > 0.75 ? 0.9 : 0); // (a stairwell goes down into the dark)
   // THE FOOT OF IT ALL goes down into the mist, in flat bands, paler and colder
   if (pz < -0.12 && !skin.whole && !well && !canal && !sunk && !(levels && uneven[mx(0, Math.floor(py - 0.02) * W + Math.floor(px - 0.02))] && isFloor(Math.floor(px + 0.02), Math.floor(py + 0.02)))) {
-    const k = pz / FOOT;
+    const k = skin.sink ? skin.sink(pz) : pz / FOOT;
     if (skin.footFire) {
       if (k > 0.99) return 0;
       const f = skin.footFire(k, px, py) * (nx > 0.5 ? 0.8 : 1);

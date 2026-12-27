@@ -155,6 +155,10 @@ function nest(X: number, Y: number, R: number, high: number, gone: number, s: nu
   }
   return L;
 }
+/** A nest anywhere, not only on the ground: its foot at height `Z`. */
+export function nestAt(X: number, Y: number, Z: number, R: number, s: number): void {
+  for (const p of nest(X, Y, R, R * 0.7, 0, s)) A.add({ ...p, stand: false, f: (x, y, z) => (p.f as F3)(x, y, z - Z), v: p.v && ((x, y, z) => p.v!(x, y, z - Z)), box: [p.box[0], p.box[1], p.box[2] + Z, p.box[3], p.box[4], p.box[5] + Z] });
+}
 function deadBird(X: number, Y: number, s: number): void {
   const V = turn(X, Y, h2(s, 5) < 0.5 ? 'x' : 'y');
   // (lying on its back's side, one wing open, its neck bare; flat)

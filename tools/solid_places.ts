@@ -267,11 +267,21 @@ function wayOf(L: any): number[][] {
   for (let c = b; came.has(c) && c !== a; c = came.get(c)!) out.push([(c % L.w) + 0.5, Math.floor(c / L.w) + 0.5]);
   return out;
 }
+/** How far down a place is ever seen, dot column by dot column: the lower edge of the tallest picture (900 dots of a small window; a phone's is 590 to 648) from the lowest tile one can stand on
+ *  with that column in the picture. */
+let lows = new Map<number, number>();
+function lowsOf(L: Layout): Map<number, number> {
+  const o = new Map<number, number>(), at = (X: number): number => Math.floor(X / 32);
+  for (let j = 0; j < L.h; j++) for (let i = 0; i < L.w; i++) if ((L as any).walk[j * L.w + i]) for (let c = at((i - j) * 32 - 820); c <= at((i - j) * 32 + 820); c++) o.set(c, Math.max(o.get(c) ?? -1e9, (i + j + 1) * 16 + 430));
+  return o;
+}
+const notTooLow = (X: number, Y: number): boolean => Y < (lows.get(Math.floor(X / 32)) ?? -1e9);
 // (floor 7, the Ledge Road over the clouds: what stands on it by name, tools/floor7_things.ts)
 PLACES.ledge = {
-  out: 'godot/assets/ledge_anew', layings: ['', '_n1', '_n2', '_n3'].map((n) => `floor7v3${n}`), mist: LEDGE_MIST, heights: true,
+  out: 'godot/assets/ledge_anew', layings: ['', '_n1', '_n2', '_n3'].map((n) => `floor7v3${n}`), mist: LEDGE_MIST, heights: true, seen: notTooLow,
   lay: (name) => {
     const f = `godot/assets/${name}/`, layout = read(`${f}layout.json`), T = read('tools/floor7_things.json')[name] as [string, number, number, number][];
+    lows = lowsOf(layout);
     return layLedge({ name, layout, things: T.map(([what, x, y]) => ({ what, x, y })), boss: read(`${f}boss.json`), holds: read(`${f}holds.json`), way: wayOf(layout) });
   },
   // (`clouds`: what throws a shade on this floor is no cloud but her: six beats of her wings, seen from above)
@@ -286,6 +296,7 @@ PLACES.eyriesnow = {
   ...PLACES.ledge, out: 'godot/assets/eyrie_snow', layings: ['floor7v3'],
   lay: (name) => {
     const f = `godot/assets/${name}/`, layout = read(`${f}layout.json`), T = read('tools/floor7_things.json')[name] as [string, number, number, number][];
+    lows = lowsOf(layout);
     return layLedge({ name, layout, things: T.map(([what, x, y]) => ({ what, x, y })), boss: read(`${f}boss.json`), holds: read(`${f}holds.json`), way: wayOf(layout) }, EYRIE.LOOK);
   },
   sky: { ...PLACES.ledge.sky!, tones: EYRIE.tones },

@@ -27,8 +27,8 @@ RAMPS[STONE] = [[24, 27, 52], [36, 41, 70], [52, 58, 92], [72, 80, 114], [98, 10
 RAMPS[WOOD] = [[26, 25, 50], [40, 37, 66], [58, 52, 80], [80, 70, 92], [106, 88, 100], [154, 112, 94], [196, 146, 106], [230, 186, 132], [252, 224, 174]];
 RAMPS[BONE] = [[52, 52, 90], [74, 76, 118], [100, 104, 144], [130, 134, 168], [160, 162, 190], [212, 190, 180], [238, 216, 190], [252, 236, 208], [255, 250, 232]];
 RAMPS[FEATHER] = [[14, 14, 36], [22, 22, 48], [31, 31, 62], [42, 43, 78], [56, 58, 96], [86, 72, 98], [122, 98, 112], [168, 136, 132], [220, 188, 164]];
-// (the cloud the mountain's foot is lost in)
-RAMPS[11] = [[84, 102, 156], [106, 122, 174], [134, 144, 190], [170, 162, 198], [206, 178, 198], [234, 196, 192], [248, 214, 188], [253, 232, 200], [255, 246, 226]];
+// (the slate far down under the road, dark and blue: the morning has not come there)
+RAMPS[11] = [[14, 20, 50], [20, 31, 70], [28, 44, 90], [40, 59, 112], [58, 80, 136], [92, 102, 146], [130, 128, 160], [172, 160, 172], [206, 194, 190]];
 
 // --- the snow ---
 /** How deep it lies at a spot of the road or beside it (0 and less: the rock is bare), by twenty-fourths of a tile. */
@@ -123,16 +123,9 @@ function walkers(q: Q): void {
 /** The shelves her nests stand on: [x, y, how high, half as wide, a number]. */
 type Nest = [number, number, number, number, number];
 let nests: Nest[] = [];
-/** A shelf of the mountain's own slate under a nest: a plate that juts out of it, thicker at its back, its rim broken in straight pieces. */
-const shelf = (n: Nest, x: number, y: number, z: number): number => {
-  const [X, Y, Z, R, s] = n, a = x - X, b = y - Y, u = (a - b) * 0.7071, w = (a + b) * 0.7071, t = z - Z;
-  if (t > 0.6 || t < -1.9 || ab(u) > R * 1.9 || w > R * 1.6 || w < -R * 2.4) return 0.5;
-  const cut = (h2(Math.floor(u / 0.55 + 40), s, 621) - 0.5) * 0.34, front = w - R * (1.02 - 0.22 * (u / R) * (u / R)) - cut + mx(0, -t) * 0.95;
-  return mx(front, ab(u) - R * 1.45 + (h2(Math.floor(w / 0.6 + 40), s, 622) - 0.5) * 0.3 + mx(0, -t) * 0.5, t - u * 0.05, -t - 1.7) * 0.75;
-};
 const near: F3 = (x, y, z) => {
-  let d = SL.near(x, y, z);
-  for (const n of nests) { const e = shelf(n, x, y, z); if (e < d) d = e; }
+  let d = L.rock(x, y, z);
+  for (const n of nests) { const e = L.shelf(n, x, y, z); if (e < d) d = e; }
   if (z < 1.9 && d > 0) { const h = snowAt(x, y); if (h > 0) d = mn(d, mx((z - h) * 0.55, -0.05 - z)); }
   return d;
 };
@@ -166,7 +159,7 @@ function stoneSkin(x: number, y: number, z: number, u: number, nx: number, ny: n
     }
     if (z > 0.05 || z < -0.05) {
       if (nz < 0.8 && streak(x, y, z)) { S.m = SNOW; S.v = 0.9; return; }
-      for (const n of nests) if (shelf(n, x, y, z) < 0.02) { if (nz > 0.7) { S.m = SNOW; S.v = 0; return; } S.m = SLATE; const f = ((z * 5.2 + 90) % 1 + 1) % 1; S.v = (f < 0.14 ? -0.9 : 0) + (h2(Math.floor(z * 5.2 + 90), Math.floor((x - y) * 1.3), 641) - 0.5) * 0.8; return; }
+      for (const n of nests) if (L.shelf(n, x, y, z) < 0.02) return L.shelfSkin(x, y, z, nz);
       // the backs of the beds: snow on all but the steepest and the smallest, thick at its upper side, its lower edge torn along the plate
       const up = nx * SL.UP[0] + ny * SL.UP[1] + nz * SL.UP[2];
       if (up > 0.8 && nz > 0.55) {
