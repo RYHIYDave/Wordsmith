@@ -9,7 +9,7 @@ SHEETS = {
     "fleshmancer": ["monsters/flesh_fight-*", "monsters/flesh_onearm*-*", "monsters/fleshmancer_fight_entrance-*"],
     "cantor": ["monsters/cantor_fight-*", "monsters/cantor_fight_entrance-*", "monsters/cantor_singer?-*"],
     "wolf": ["monsters/mistwolf_anew-*", "monsters/mistwolf_hunt*-*"],
-    "pair": ["monsters/scraper_anew-*", "monsters/quill_anew-*", "monsters/pair_entrance_anew-*"],
+    "pair": ["monsters/lobster-*", "monsters/crane-*"],
     "censor": ["monsters/censor_anew-*", "monsters/censor_anew_entrance-*", "monsters/censor_anew_entrance_props-*"],
     "turnkey": ["monsters/turnkey_anew-*"],
 }

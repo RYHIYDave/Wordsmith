@@ -356,7 +356,7 @@ func _look() -> void:
 
 
 ## `--what=trip --deck=furnace,pinewood,pit,yard`: each a level from its boss's last blow to town: he falls by the hero's own blows, the way
-## home rises where he fell, he walks onto it, he is home, the next level dealt.
+## home rises where he fell, he walks onto it, he is home, the next level dealt. (`--lv=13`: from that level on; 2 without it)
 func _trip() -> void:
 	_put({"cls": "warrior", "level": 6, "way": 2, "cleared": 1, "depth": 1, "oneLife": true, "ring": true, "asked": true})
 	M.loot.taught = true
@@ -364,7 +364,7 @@ func _trip() -> void:
 	var C = load("res://scripts/check_one_run.gd").new()
 	C.M = M
 	C.h = h
-	var lv := 2
+	var lv := int(M._arg("lv")) if M._arg("lv") != "" else 2
 	for card in M._arg("deck").split(","):
 		M.portal = {"level": lv, "card": card, "deck": ["ward", "gate"], "last": card}
 		M.way_depth = lv
@@ -380,6 +380,13 @@ func _trip() -> void:
 		var down: bool = await C._beat_boss()
 		if card == "millrace" and down:
 			down = await C._beat_boss()
+		# (one that flies is out of this hand's reach for longer than it tries: once more, and what it was at)
+		if not down and C._boss() != null:
+			b = C._boss()
+			print("PORTALRUN    %s not down yet: %s, life %d of %d, shield %d, waits %s, his words %s" % [b.kind, b.state, b.life, b.max_life, b.shield, b.waits, b.words])
+			down = await C._beat_boss()
+			if card == "millrace" and down and C._boss() != null:
+				down = await C._beat_boss()
 		var up: bool = await C._go(14.0, func() -> bool: C._tidy(); return M.home_way != null and M.home_way.open())
 		var way: Vector2 = M.home_way.at if M.home_way != null else Vector2.INF
 		var gear := 0

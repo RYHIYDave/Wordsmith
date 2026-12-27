@@ -16,9 +16,7 @@ static var PAIR_INTRO := false
 const Iso := preload("res://scripts/iso.gd")
 const T := preload("res://scripts/pair_entrance_times.gd")
 const DIR := "res://assets/monsters/pair_entrance"
-## (THE PAIR PAINTED ANEW, off: the same scene and times, the new figures; he is sewn on a sheet and cut out of it: src/art/pair_anew_scene.ts)
-const Pair := preload("res://scripts/pair_anew.gd")
-const DIR_ANEW := "res://assets/monsters/pair_entrance_anew"
+## (THE LOBSTER AND THE CRANE, the pair's new fight, off, have an entrance of their own: boss_cines/scraper_anew.gd)
 const LINE := "Skrrrrrrrrtch."
 
 ## (the middle of the drawing, on the arena's paved floor, world units; from it: where the two stand at the end, and where the hero comes to,
@@ -99,7 +97,7 @@ static func drop_heard(c, _b) -> void:
 static func rake(c, b) -> void:
 	var n := int(b["n"])
 	_at_pitch(c, "colossus_tentacle_scrape", -1.0, [1.5, 1.35, 1.1][n])
-	c.m.mgr.sfx.play("scraper_claw" if n < 2 or Pair.PAIR_ANEW else "scraper_roar", 2.0)
+	c.m.mgr.sfx.play("scraper_claw" if n < 2 else "scraper_roar", 2.0)
 
 
 static func scene_of(m):
@@ -197,42 +195,6 @@ void fragment() {
 	}
 	COLOR = vec4(c.rgb, c.a) * COLOR.a;
 }"""
-	## (THE BLEACHED SHEET, painted anew: it is torn into strips along its weave, from the hero's side over, a thread or two holding on; and each strip
-	## rolls up on itself and is gone)
-	const RIPS := """shader_type canvas_item;
-render_mode unshaded;
-uniform float d = 0.0;
-varying vec2 w;
-float h(float p) { return fract(sin(p * 12.9898) * 43758.5453); }
-void vertex() { w = VERTEX; }
-void fragment() {
-	vec4 c = texture(TEXTURE, UV);
-	if (d > 0.0) {
-		vec2 p = floor(w);
-		float s = (p.y - p.x * 0.10 + 5.0 * sin(p.x / 41.0) + 2.0 * floor(2.0 * h(floor(p.x / 3.0)))) / 38.0;
-		float id = floor(s);
-		float side = fract(s);
-		float edge = min(side, 1.0 - side) * 38.0;
-		float line = side < 0.5 ? id : id + 1.0;
-		float tip = -330.0 + 760.0 * smoothstep(0.0, 1.0, (d - 0.12 * h(line + 2.0)) / 0.42);
-		float gap = clamp((tip - p.x) / 46.0, 0.0, 5.0);
-		if (tip > p.x) {
-			bool holds = h(floor(p.x / 2.0) + line * 17.0) > 0.9 && gap < 3.6;
-			if (edge < gap && !holds) c.a = 0.0;
-			else if (edge < gap + 1.5) c.rgb *= 1.12;
-			else if (edge < gap + 4.0) c.rgb *= vec3(0.84, 0.80, 0.88);
-		}
-		float roll = -330.0 + 720.0 * pow(clamp((d - 0.34 - 0.16 * h(id + 5.0)) / 0.56, 0.0, 1.0), 1.6);
-		float thick = 7.0 + 9.0 * clamp((roll + 330.0) / 600.0, 0.0, 1.0);
-		if (p.x < roll) c.a = 0.0;
-		else if (p.x < roll + thick) {
-			float k = (p.x - roll) / thick;
-			vec3 cloth = k < 0.2 ? vec3(0.56, 0.53, 0.66) : k < 0.62 ? vec3(0.97, 0.94, 0.86) : k < 0.84 ? vec3(0.78, 0.75, 0.78) : vec3(0.45, 0.41, 0.58);
-			c.rgb = cloth;
-		} else if (roll > -329.0 && p.x < roll + thick + 5.0) c.rgb *= vec3(0.72, 0.68, 0.82);
-	}
-	COLOR = vec4(c.rgb, c.a) * COLOR.a;
-}"""
 	## (the line: laid as far as `wrote`; torn away where a rake has been by `now` (`when`, from the hole), and where the last picture has it raked)
 	const INK := """shader_type canvas_item;
 render_mode unshaded;
@@ -268,7 +230,6 @@ void fragment() {
 	COLOR = vec4(c.rgb, now >= 0.0 && q.r * 3.0 <= now ? c.a : 0.0);
 }"""
 	const PULP := [Color("cbc6b6"), Color("b0ab9d"), Color("969186"), Color("77736a")]
-	const LINEN := [Color("f8f0dc"), Color("e0d8c6"), Color("c2bab6"), Color("9a93a4")]
 	## (where each shaving comes down, from the hole)
 	const LANDS := [Vector2(-62, 122), Vector2(112, 116), Vector2(22, 146)]
 	const FLIES := 0.62
@@ -303,12 +264,12 @@ void fragment() {
 		process_priority = 50
 
 	func _tex(name: String) -> Texture2D:
-		return load("%s%s.png" % [DIR_ANEW if Pair.PAIR_ANEW else DIR, name])
+		return load("%s%s.png" % [DIR, name])
 
 	## (read as the hero comes near: one hero's line, and what the scene shows)
 	func _load() -> void:
 		ready_up = true
-		J = JSON.parse_string(preload("res://scripts/ink.gd").words((DIR_ANEW if Pair.PAIR_ANEW else DIR) + ".json"))
+		J = JSON.parse_string(preload("res://scripts/ink.gd").words(DIR + ".json"))
 		for f in J["sheets"]:
 			# (packed as the game is built: places in a list, ink.gd)
 			sheets.append(load(preload("res://scripts/ink.gd").path("res://assets/monsters/" + str(f))))
@@ -351,7 +312,7 @@ void fragment() {
 		return r
 
 	func _dries() -> ShaderMaterial:
-		var r := _mat(RIPS if Pair.PAIR_ANEW else FLOOR)
+		var r := _mat(FLOOR)
 		_mats.append(r)
 		return r
 
@@ -501,11 +462,8 @@ void fragment() {
 			_write(t, progress(t))
 			if _k < 4 and t >= [0.03, 0.6, 1.2, 1.75][_k]:
 				var sfx = m.mgr.sfx
-				if Pair.PAIR_ANEW:
-					Pair.needle(sfx, [-1.0, -3.0, -4.0, -3.0][_k], [0.8, 0.95, 0.85, 1.05][_k])
-				else:
-					sfx.play("quill_nib", [-1.0, -3.0, -4.0, -3.0][_k])
-				if not Pair.PAIR_ANEW and sfx.last_player != null:
+				sfx.play("quill_nib", [-1.0, -3.0, -4.0, -3.0][_k])
+				if sfx.last_player != null:
 					sfx.last_player.pitch_scale = [0.8, 0.95, 0.85, 1.05][_k]
 				_k += 1
 			return
@@ -557,7 +515,7 @@ void fragment() {
 
 	func _spray(at: Vector2, n: int, speed: float, up: float) -> void:
 		var w: Vector2 = Iso.to_world(MID + at)
-		m.mgr.fx.spray(w.x, w.y, n, PackedColorArray(LINEN if Pair.PAIR_ANEW else PULP), speed, up, 2.0)
+		m.mgr.fx.spray(w.x, w.y, n, PackedColorArray(PULP), speed, up, 2.0)
 
 	# --- the shavings ---
 
@@ -600,7 +558,7 @@ void fragment() {
 			else:
 				if not e.has("down"):
 					e["down"] = true
-					m.mgr.sfx.play("owl_ruffle" if Pair.PAIR_ANEW else "page_turn", -9.0)
+					m.mgr.sfx.play("page_turn", -9.0)
 				var lies: String = "lain" + str(e["way"])
 				if t >= T.CUT:
 					# (in the wide picture: one fallen on its side, half undone; the others the smaller for it)
@@ -707,32 +665,8 @@ void fragment() {
 		if _dry >= 1.05 and _given:
 			_clear()
 
-	## (a few rags torn off, long and soft, waving as the wind has them)
-	func _draw_rags() -> void:
-		for i in 9:
-			var u := (_dry - 0.3 - 0.05 * i) * GONE_FOR
-			if u < 0.0 or u > 0.46:
-				continue
-			var p := Vector2(-150.0 + 260.0 * fposmod(i * 0.618, 1.0), -90.0 + 170.0 * fposmod(i * 0.414, 1.0)) + Vector2(240.0 * u + 520.0 * u * u, -60.0 * u - 150.0 * u * u)
-			var up := PackedVector2Array()
-			var low := PackedVector2Array()
-			var long := 26.0 + 16.0 * fposmod(i * 0.53, 1.0)
-			for j in 9:
-				var k := j / 8.0
-				var q2 := p + Vector2(-long * k, 5.0 * sin(k * 5.0 - u * 24.0 + i) * (0.3 + k))
-				var wide := 4.5 * (1.0 - 0.55 * k) * (0.55 + 0.45 * absf(cos(u * 13.0 + k * 2.0 + i)))
-				up.append((q2 - Vector2(0.0, wide)).round())
-				low.append((q2 + Vector2(0.0, wide)).round())
-			for j in 8:
-				var col: Color = LINEN[[0, 1, 2, 1][(j + i + int(u * 20.0)) % 4]]
-				col.a = 1.0 - clampf((u - 0.34) / 0.12, 0.0, 1.0)
-				_flakes.draw_rect(Rect2(Vector2(minf(up[j].x, up[j + 1].x), up[j].y), Vector2(absf(up[j].x - up[j + 1].x) + 1.0, maxf(1.0, low[j].y - up[j].y))), col)
-
 	func _draw_flakes() -> void:
 		if _flakes == null:
-			return
-		if Pair.PAIR_ANEW:
-			_draw_rags()
 			return
 		for i in 90:
 			var x := fposmod(i * 0.61803, 1.0)
@@ -747,7 +681,7 @@ void fragment() {
 			p += Vector2(260.0 * u + 420.0 * u * u, -70.0 * u - 90.0 * u * fposmod(i * 0.77, 1.0) + 14.0 * sin(u * 16.0 + i))
 			var big := 3.0 + 4.0 * fposmod(i * 0.53, 1.0)
 			var flat := absf(cos(u * 18.0 + i)) * big * 0.7 + 1.0
-			var col: Color = (LINEN if Pair.PAIR_ANEW else PULP)[i % 3]
+			var col: Color = PULP[i % 3]
 			col.a = 1.0 - clampf((u - 0.28) / 0.14, 0.0, 1.0)
 			_flakes.draw_rect(Rect2(p.round(), Vector2(big, flat).round()), col)
 

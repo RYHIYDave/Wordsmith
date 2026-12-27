@@ -1,5 +1,5 @@
-## THE DAY STONE (daily.gd): a standing stone in the middle of the town's square, where the Lexicon stood (and at the same place in the
-## camp, his town from floor 10 on). While today's floor is open its rift is full of the friend's cyan, and the light lies on the
+## THE TRIAL STONE (daily.gd; the Day Stone, till his word of 26 Dec 2026: “Trial stone, and can it not be in the middle of the floor?”; the files and keys keep the old name): a standing
+## stone in an alcove of its own in the town's hall (town.gd IN_THE_ALCOVE), which its rift lights (town_anew.gd stone_light); in the camp where the Lexicon stood. While today's floor is open its rift is full of the friend's cyan, and the light lies on the
 ## floor before it; after the try it is dark. In the cups down its face the seals of the last ten days, today's the last: a bronze
 ## stud, for a day without a fall a cut stone alight. Used, it opens the day's panel (daily_panel.gd).
 ## Its pictures: src/art/day_stone.ts, assets/daily (tools/godot_day_stone.ts). town.gd lays it as it lays itself (`lay`).
@@ -15,6 +15,9 @@ var main
 var at := Vector2.ZERO
 ## (what lies flat on the floor, under everyone: its light there)
 var flats: Node
+## (in its alcove in the hall painted anew, whose light is the stone's: `place`; else null)
+var alcove := false
+var place = null
 var _pics := {}
 var _seats: Array = []
 var _light: Sprite2D
@@ -24,23 +27,33 @@ var _t := 0.0
 var _look_t := 0.0
 var _open := false
 var _k := 0.0
+## (how high it stands over the floor, dots)
+var _up := 0.0
 
 
 ## (town.gd _ready) The stone laid, a station of the town like the others.
-static func lay(town, spot: Vector2) -> void:
+## `alcove`: in its alcove in the painted hall: on two steps there (town.gd IN_THE_ALCOVE), used from the alcove's mouth, its light painted with the hall; nobody walks in there.
+static func lay(town, spot: Vector2, alcove := false) -> void:
 	if town.main == null or town.rim or not Daily.open_to(town.main):
 		return
-	(town.data["stations"] as Array).append({"kind": "daystone", "x": spot.x, "y": spot.y})
 	var s = load("res://scripts/daily/day_stone.gd").new()
 	s.main = town.main
 	s.at = spot
 	s.position = Iso.to_screen(spot.x, spot.y)
 	s.flats = town.flats
+	s.alcove = alcove
+	s.place = town.anew
+	if alcove:
+		s._up = town.IN_THE_ALCOVE.z * town.anew.ZPX
+		(town.data["stations"] as Array).append({"kind": "daystone", "x": town.ALCOVE_MOUTH.x, "y": town.ALCOVE_MOUTH.y, "name_at": spot, "lift": 87.0 + s._up / 2.0})
+		town.stands.add_child(s)
+		return
+	(town.data["stations"] as Array).append({"kind": "daystone", "x": spot.x, "y": spot.y, "lift": 92.0})
 	town.stands.add_child(s)
 	var map = town.main.map
 	if map != null:
 		map.walk[floori(spot.y) * int(map.w) + floori(spot.x)] = 0
-		# (its foot is longer than its tile: nobody stands in it)
+		# (its foot, longer than a tile: nobody stands in it)
 		var was = map.fence
 		map.fence = func(x: float, y: float, r: float) -> bool:
 			return not (absf(x - spot.x) < 0.72 + r and absf(y - spot.y) < 0.24 + r) and (was == null or was.call(x, y, r))
@@ -50,20 +63,21 @@ func _ready() -> void:
 	var J: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + "pics.json"))
 	_pics = J["pics"]
 	_seats = J["seats"]
-	_pool = Sprite2D.new()
-	_pool.texture = _glow()
-	_pool.scale = Vector2(1.0, 0.5)
-	_pool.position = position + Vector2(-14, 12)
-	var add := CanvasItemMaterial.new()
-	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	_pool.material = add
-	flats.add_child(_pool)
+	if not alcove:
+		_pool = Sprite2D.new()
+		_pool.texture = _glow()
+		_pool.scale = Vector2(1.0, 0.5)
+		_pool.position = position + Vector2(-14, 12)
+		var add := CanvasItemMaterial.new()
+		add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		_pool.material = add
+		flats.add_child(_pool)
 	add_child(_sprite("stone"))
 	_light = _sprite("light 0")
 	add_child(_light)
 	for q in _seats:
 		var n := _sprite("seal")
-		n.position = Vector2(q[0], q[1])
+		n.position += Vector2(q[0], q[1])
 		add_child(n)
 		_seal_nodes.append(n)
 	_read()
@@ -92,6 +106,7 @@ func _sprite(name_: String) -> Sprite2D:
 	s.region_enabled = true
 	s.centered = false
 	s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	s.position.y = -roundf(_up)
 	_set_pic(s, name_)
 	return s
 
@@ -126,6 +141,9 @@ func _show() -> void:
 	_set_pic(_light, "light %d" % (int(_t * RATE) % FRAMES))
 	_light.modulate.a = _k
 	_light.visible = _k > 0.0
+	if alcove:
+		place.stone_light(_k)
+		return
 	_pool.visible = _k > 0.0
 	_pool.modulate.a = _k * (0.85 + 0.15 * sin(_t * 1.7))
 	if _k > 0.0 and main != null and main.look != null:

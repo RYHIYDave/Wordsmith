@@ -68,6 +68,9 @@ const LINES := {
 }
 ## What `kind` says as he comes; nothing: he has no line.
 static func lines_of(kind: String) -> Array:
+	# (the lobster and the crane are animals: neither says a word)
+	if kind in ["scraper", "quill"] and preload("res://scripts/pair_anew.gd").PAIR_ANEW:
+		return []
 	return LINES.get(kind, [])
 
 
