@@ -70,7 +70,7 @@ const DEAD = ramp('#161a2e', '#29334e', '#44566e', '#677d8e', '#90a4a8', '#bac8c
 type Mats = Record<string, number>;
 export function carriedQueen(q: CarriedPose, view = 'front'): { clay: Clay; stamps: Stamp[] } {
   const c = new Clay(), M: Mats = {
-    silk: c.stuff({ ramp: SILK, gain: 1.2, lift: 0.06, whole: 9 }),
+    silk: c.stuff({ ramp: SILK, gain: 1.05, lift: 0.24, whole: 12, sky: 1.15 }),
     under: c.stuff({ ramp: UNDER, gain: 1.0, lift: -0.06, rim: 1, whole: 8 }),
     inside: c.stuff({ ramp: ASH, gain: 1.15, lift: 0.1, whole: 10 }),
     bone: c.stuff({ ramp: BONE, gain: 1.2, lift: 0.08, rim: 1, whole: 2, bold: 1.5 }),
@@ -88,7 +88,27 @@ export function carriedQueen(q: CarriedPose, view = 'front'): { clay: Clay; stam
   });
   return { clay: c, stamps: faces(q, view) };
 }
-function faces(_q: CarriedPose, _view: string): Stamp[] { return []; }
+/** HER FACE, dot by dot: long and still, its upper half under the crown's shade; the eyes two thin cold lights under heavy lids. */
+const FACE = { w: '#fbfbfd', a: '#e0e2ee', b: '#b6b9d2', c: '#8286ac', d: '#535684', k: '#2c2d52', K: '#161730', E: '#e2ffff', F: '#4ad4e8', m: '#8d86ac' };
+function faces(q: CarriedPose, view: string): Stamp[] {
+  if (view === 'front') return [{ on: q.head, x: 7, y: 4, over: /^(face|nose|cap)$/, ink: FACE, rows: [
+    'ddccccddd...',
+    'cbbbbcccdd..',
+    'baaabbbccdd.',
+    'bwaaabbbccd.',
+    'kkawakkkkcd.',
+    'KEKwaKKKkcd.',
+    'akawbEEFKcd.',
+    'wwwwbkkbccd.',
+    'wwwwbaabccd.',
+    '.wbkaabbcdd.',
+    '.waaabbccd..',
+    '.wmmmbbcdd..',
+    '.awabbccd...',
+    '..wabccd....',
+    '...ccdd.....'] }];
+  return [];
+}
 
 const trunkRows = (q: CarriedPose): { p: V3; a: number; b: number; s: number }[] => ([
   [q.hip, 6.2, 6.6, 7.6], [lerp3(q.hip, q.waist, 0.45), 5.2, 5.6, 6.8], [q.waist, 3.8, 4, 4.7], [lerp3(q.waist, q.chest, 0.5), 4.4, 4.3, 5.7], [q.chest, 5.7, 4.7, 6.8], [lerp3(q.chest, q.neck, 0.5), 4.7, 4.5, 7.4], [add(q.neck, [0, 0, -1.6]), 2.9, 3.3, 5.6], [add(q.neck, [0, 0, 0.6]), 2.0, 2.2, 2.4]] as const).map(([p, a, b, s]) => ({ p, a, b, s }));
@@ -134,8 +154,8 @@ function gown(c: Clay, M: Mats, q: CarriedPose): void {
     L.push(l);
     if (j === E.length - 1) return;
     // (between two told lines: three of its own, out and in by turns, shallow at her shoulder, deep toward the hem; none where a hand has it)
-    for (const t of [0.25, 0.5, 0.75]) {
-      const held = (R[j].held ? 1 - t : 0) + (R[j + 1].held ? t : 0), deep = (t === 0.5 ? 1 : -0.8) * 1.7 * (1 - 0.55 * held);
+    for (const t of [0.36, 0.68]) {
+      const held = (R[j].held ? 1 - t : 0) + (R[j + 1].held ? t : 0), deep = (t > 0.5 ? 1 : -1) * 1.9 * (1 - 0.5 * held);
       L.push(l.map((p, i) => { const m = lerp3(p, E[j + 1][i], t), k = i / S, o = norm(sub([m[0], m[1], 0], [mid(i)[0], mid(i)[1], 0])); return add(m, add(mul(o, deep * sm(k * 1.5) * (k > 0.85 ? 1 - (k - 0.85) * 2 : 1) + (1 - Math.abs(t - 0.5) * 2) * 0.8), [0, 0, -(1 - Math.abs(t - 0.5) * 2) * 2.2 * sm((k - 0.6) / 0.4)])); }));
     }
   });
