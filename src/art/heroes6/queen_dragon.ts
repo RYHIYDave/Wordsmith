@@ -29,11 +29,11 @@ export interface DragonPose {
 export const STAND: DragonPose = {
   hip: [-3, 5, 40.5], waist: [0.6, 0.4, 49.5], chest: [3, -1.4, 57], neck: [2.0, -0.8, 63.8], head: [3.8, -0.8, 74.6], up: 14, left: 9,
   shoulderL: [0.4, 9, 60.8], shoulderR: [1.4, -10, 62.6],
-  handR: [22, -26, 62], elbowR: [9.5, -19, 54.5], elbowL: [-6, 18.5, 49.5], handL: [5.6, 18.4, 41.5],
+  handR: [24, -25.6, 59], elbowR: [10.5, -19, 53.6], elbowL: [-6, 18.5, 49.5], handL: [5.6, 18.4, 41.5],
   grip: [9.5, 16.5, 41], haft: norm(add(mul(PL, 0.615), mul(U, -0.788))), above: 56, long: 101,
   blade: [[20, 13.4, 0], [30.3, 10.4, 0], [44, 14.6, 0], [54.5, 28, 0], [59, 45, 0], [56, 63, 0]].map(([p, z]) => add(add(mul(PL, p), [13, 13, 0]), [0, 0, z]) as V3), plane: TO, inner: [13, 13, 60],
   wingL: { root: [-2, 6, 63], knuckle: [-8, 15, 70], tips: [[-43, 43, 14], [-31, 39, 3], [-14, 32, 1], [1, 19, 1], [-10, 4, 2]], bow: [[3, 10, 9], [1, 9, 6], [0, 7, 3], [-2, 4, 1], [-4, 1, 0]] },
-  wingR: { root: [-2, -7, 63], knuckle: [-7, -13, 65], tips: [[-6, -34, 13], [-15, -24.5, 4], [-18, -13, 2], [-16, -4, 2], [-12, 4, 2]], bow: [[-1, -8, 5], [-3, -5, 3], [-4, -2, 1], [-4, 0, 0], [-4, 0, 0]] },
+  wingR: { root: [-2, -7, 63], knuckle: [-7, -13, 65], tips: [[-6, -34, 13], [-15, -24.5, 4], [-18, -13, 2], [-16, -4, 2], [-12, 4, 2]], bow: [[-3, -5, 0], [-3, -5, 1], [-4, -2, 1], [-4, 0, 0], [-4, 0, 0]] },
   hem: { c: [0.5, 2, 1.6], ahead: 17, behind: 20, side: 15, swirl: 0 },
 };
 
@@ -45,9 +45,9 @@ export const SWING: DragonPose = {
   grip: [24.6, 3.4, 46.4], grip2: [38.6, -1.2, 54.6], haft: norm([0.84, -0.27, 0.48]), above: 19, long: 66,
   blade: [[66, -9.6, 71, 0], [76, -11, 66.4], [83, -12, 55], [84, -12, 40], [78.6, -11.4, 26], [69, -10.6, 15.4]].map(([x, y, z]) => [x, y, z] as V3), plane: norm([0.12, 1, 0]), inner: [56, -8, 41],
   sweep: { c: [22, -5, 46], deg: -112 },
-  wingR: { root: [9, -7, 58], knuckle: [0, -15, 80], tips: [[-20, -36, 112], [-44, -36, 97], [-57, -30, 71], [-48, -18, 46], [-20, -5, 24]], bow: [[-1, -6, 9], [-4, -6, 6], [-5, -5, 1], [-5, -3, -2], [-3, 0, 0]] },
-  wingL: { root: [6, 6, 57], knuckle: [-5, 16, 67], tips: [[-48, 33, 75], [-60, 31, 50], [-51, 25, 25], [-33, 15, 11], [-16, 5, 14]], bow: [[-2, 7, 8], [-5, 7, 3], [-5, 5, -1], [-4, 3, -2], [-3, 1, 0]] },
-  hem: { c: [-24, 1, 7], ahead: 15, behind: 26, side: 13, swirl: 40, free: [[0, 0.5, 38], [9, 0, 30.5], [8, 0.2, 21], [-6, 1, 12], [-26, 2, 8], [-50, 3, 13]], wide: [7.6, 7.4, 6.4, 7.6, 9.4, 8.6] },
+  wingR: { root: [6, -7, 58], knuckle: [-7, -16, 77], tips: [[-35, -38, 108], [-56, -37, 90], [-64, -30, 65], [-52, -18, 43], [-20, -5, 24]], bow: [[-3, -6, 9], [-4, -6, 6], [-5, -5, 1], [-5, -3, -2], [-3, 0, 0]] },
+  wingL: { root: [6, 6, 57], knuckle: [-5, 16, 67], tips: [[-46, 33, 78], [-61, 31, 56], [-57, 26, 34], [-40, 17, 21], [-15, 5, 22]], bow: [[-2, 7, 8], [-5, 7, 4], [-5, 5, 0], [-4, 3, -1], [-3, 1, 0]] },
+  hem: { c: [-24, 1, 7], ahead: 15, behind: 26, side: 13, swirl: 26, free: [[0, 0.5, 38], [6, 0, 30.5], [3.4, 0.2, 22], [-11, 1, 14], [-33, 2, 9], [-60, 3, 8.6]], wide: [7.6, 7.0, 6.0, 6.8, 8.2, 9.4] },
 };
 
 const BLACK = ramp('#0a0816', '#110e22', '#19152f', '#251f42', '#352e58', '#4e487a', '#7873a4');
@@ -62,16 +62,17 @@ const SHAFT = ramp('#15101f', '#261c2e', '#3f3040', '#5d4b52', '#84706a', '#b09c
 export function dragonQueen(q: DragonPose, view = 'front'): { clay: Clay; stamps: Stamp[]; light: Light } {
   const c = new Clay();
   const M = {
-    gown: c.stuff({ ramp: BLACK, gain: 1.02, lift: -0.06, rim: 1, whole: 9 }),
+    gown: c.stuff({ cold: 0.75, ramp: BLACK, gain: 1.02, lift: -0.06, rim: 1, whole: 9 }),
     scale: c.stuff({ ramp: SCALE, gain: 1.05, lift: -0.05, rim: 1, whole: 7, paint: (d) => (d.tag === 7 ? (d.p[2] > q.chest[2] + 2.5 ? -3 : d.p[2] > q.chest[2] - 1 ? -1 : 0) : 0) }),
     outer: c.stuff({ cold: 0.8, ramp: OUTER, gain: 1.05, lift: -0.05, rim: 1, whole: 10 }),
     wine: c.stuff({ cold: 0.5, ramp: WINE, gain: 1.1, lift: -0.02, whole: 12 }),
     bone: c.stuff({ cold: 0.6, ramp: BONE, gain: 1.25, lift: 0.06, rim: 1, whole: 4 }),
     horn: c.stuff({ cold: 0.75, ramp: HORN, gain: 1.2, lift: 0.0, rim: 1, whole: 5, paint: (d) => (d.tag === 1 ? (d.u < 0.16 ? -2 : d.u < 0.42 ? -1 : d.u > 0.8 ? 1 : 0) : 0) }),
     skin: c.stuff({ cold: 0, ramp: SKIN, gain: 1.2, lift: 0.1, whole: 1, least: 1, paint: (d) => fingers(d.tag) }),
-    claw: c.stuff({ cold: 0.3, airy: true, ramp: BONE, gain: 1.15, lift: 0.14, rim: 1, whole: 5, paint: (d) => { const ringed = d.u < 0.36 && Math.abs(((d.u * 22) % 1) - 0.5) < 0.16 ? -1 : 0; return (q.sweep && d.u > 0.2 ? 1 : 0) + (d.u < 0.07 ? -3 : d.u < 0.14 ? -2 : d.u < 0.22 ? -1 : 0) + ringed + (d.tag === 1 ? -1 : d.tag >= 3 ? 1 : 0); } }),
+    claw: c.stuff({ cold: 0.3, airy: true, ramp: BONE, gain: 1.1, lift: 0.08, rim: 1, whole: 5, paint: (d) => { const ringed = [0.1, 0.165, 0.235, 0.31].some((r) => Math.abs(d.u - r) < 0.0085) ? -1 : 0; return (q.sweep && d.u > 0.2 ? 1 : 0) + (d.u < 0.07 ? -3 : d.u < 0.14 ? -2 : d.u < 0.22 ? -1 : 0) + ringed + (d.tag === 1 ? -1 : d.tag >= 3 ? 1 : 0); } }),
     shaft: c.stuff({ cold: 0.7, ramp: SHAFT, gain: 1.15, lift: -0.13, rim: 1, whole: 3, bold: 1.3, airy: true }),
-    toe: c.stuff({ ramp: SCALE, gain: 1.05, lift: -0.02, whole: 5, airy: true, most: 4 }),
+    toe: c.stuff({ ramp: HORN, gain: 1.1, lift: -0.02, rim: 1, whole: 4, airy: true, cold: 0.6 }),
+    sinew: c.stuff({ ramp: SCALE, gain: 1.0, lift: -0.06, whole: 2, airy: true, most: 4, cold: 0.6 }),
     sweep: c.stuff({ ramp: ramp(...SWEEP_TONES), glows: true, whole: 3, part: 0, paint: (d) => [sweepTone(d.u, d.tag)] }),
     chip: c.stuff({ cold: 0, ramp: BONE, gain: 1.2, lift: 0.25, whole: 1, bold: 1.6, part: 0, airy: true }),
     dark: c.stuff({ ramp: ramp('#0d0817', '#140c20', '#1c122c', '#281a3a'), gain: 0.8, whole: 3 }),
@@ -81,7 +82,7 @@ export function dragonQueen(q: DragonPose, view = 'front'): { clay: Clay; stamps
   body(c, M, q);
   wing(c, M, q, 'L'); wing(c, M, q, 'R');
   back(c, M, q);
-  helm(c, M, q);
+  helm(c, M, q, view in SKULLS);
   collar(c, M, q);
   arms(c, M, q);
   scythe(c, M, q);
@@ -90,75 +91,181 @@ export function dragonQueen(q: DragonPose, view = 'front'): { clay: Clay; stamps
 }
 type Mats = Record<string, number>;
 
+/** THE DRAGON'S SKULL, dot by dot too, for each side it is seen from: a heavy brow over a slanting pit, a horn on its nose, the hook at its end, its teeth above her eyes. (The solid one under it only throws its shadow.) */
+const SKULL = { W: '#fffdf4', A: '#f1e8d6', B: '#d2c5b2', C: '#a8978f', D: '#77656f', E: '#483752', F: '#2a1e3c', K: '#0d0817' };
+const SKULLS: Record<string, Omit<Stamp, 'on' | 'ink'>> = {
+  front: { x: 22, y: 22, rows: [
+    '.......................B..............W....',
+    '........AAWW......AAAAABBBBB........WW.....',
+    '.........AAWWW...AAAAAABBBBBBCCC.WWWWW.....',
+    '.........AAAAWW.AAAAAABBBBWWWWWWWWWWWA.....',
+    '.......A..AAAAAAAAAAABBBWWWWWWAAAAAAA......',
+    '.......AC.K.AAAAAAAABWWWWWWAAAAABBBB.......',
+    '.......AC..KK.AAAAACWWWWAAABBBBBBBB........',
+    '.......ACC.KKKKAAACWWWAAABBBBKKKKKKD.......',
+    '.......AACCKKKKKKWAWWAABBBBKKKKKKKDDEE.....',
+    '.......AACCCWKKKWAWWAABBBKKKKKKKKKEEEE.....',
+    '.......AACWWWWWWWAWAABBFKKKKKKKKKDEEEE.....',
+    '.......AWWWWWWWWAAACBBFKKKKKKKKKKDEEEE.....',
+    '....WWWWWWWWWWAAAACCCCKKKKKKKKKAAABBEE.....',
+    '...WWWWWWWWWAAAACCCCCKKKKKKKKCAABBBCCCCCCC.',
+    '..WWWWWWKWAAAAACCCCCCAAAAAAAAABBBBCCCCCC...',
+    '..WWWWWKKAAAACCCCCCCBBBBBAAAABBBBDECC......',
+    '..BWWWAKAAAACCCCCCCCCBBBBBBBBDDDDEEEE......',
+    '.BBBAAAAAACCCCCCCCDDDDDDDDDDDDADDEEE.......',
+    '.BBBBAAACCCCDDDDDDDDDDDDEEAEEAADEEEE.......',
+    '..BBB..CCDDDDDDD...AA...AA...AADEEEE.......',
+    '..WWBB..WWBB..AA...AA...AA....ADEEE........',
+    '..WWBB..WWBB..AA....A....A.....DEEE........',
+    '..WWBB...WBB...A.........A.....DEEE........',
+    '...WB....WB....A...............DEE.........',
+    '...WB.....B....................DDE.........',
+    '...WB.....W....................DDE.........',
+    '....B..........................DD..........',
+    '....B..........................DD..........'] },
+  side: { x: 27, y: 25, rows: [
+    '...................................A..............',
+    '.................................AAB..............',
+    '..............................AAABB...............',
+    '...............AC...........AAAABBB...............',
+    '..............AAC........AAAAABBBB..........W.....',
+    '.............AACC......AAAABBBBBBBBBBBB...WW......',
+    '............AAAC......AAABBBBBBBBBBBBBBBWWWA......',
+    '............AAAC.....AABBBBBBBBWWWWWWWWWWWA.......',
+    '......WWWWWAAACC....ABBBBBBBWWWWWWWWAAAAAAA.......',
+    '.....WWWWWAAAACCWWW..AWWWWWWWWWWAAAAAAAA..........',
+    '....WWWKKWWWWWWWWWWWWWWWWWWWWAAAAAABBBBB..........',
+    '....WWKKWWWWWWWWWWWWWWWWWWAAAABBBBBBBBE...........',
+    '...WAAAAAAAAAAAAAAAAAWWWWAAABBBBKKKKKKEE..........',
+    '..AAAAAAAAAAAAAAAAAAWWWWAABBBKKKKKKKKKEE..........',
+    '..AAAAAAAABBBBBBBBBBWWAAABBKKKKKKKKKKEEE..........',
+    '..AAABBBBBBBBBBBBBBBBAABBBKKKKKKKKKKCCCCCCCCC.....',
+    '..AAABCCCCCCCCBBBBBBBBBBBKKKKKKKKKKAACCCCCC.......',
+    '...ABBBCCDDCCCCCCBBBBBBBKKKKKKKKKAAABBCC..........',
+    '...WABBDDWWDCCCCCCCCCCCAAAAKKKAAAABBBEEE..........',
+    '...WWBB..WWDDDCCCCCCCCCBAAAAAAAABBBBEEEE..........',
+    '...WWBB...W.WDDDDCCCCCCBBBBBBBBBBBEEEEE...........',
+    '....WB......WBDDDDDDDDDDDDBBBBBDDDEEEE............',
+    '....WB......WB..WWBBDDAAEAAEDDDDDDEEEE............',
+    '.....B.......W..WWBB...A..A.DDDDDEEEE.............',
+    '.....B..........WWBB.........DDDDEEEE.............',
+    '.................WBB.........DDDDEEE..............',
+    '.................WB..........DDDDEE...............',
+    '..................W..........DDDEEE...............',
+    '.............................DDDEE................',
+    '.............................DDEE.................',
+    '.............................DDE..................',
+    '.............................DE...................',
+    '.............................DE...................',
+    '............................DE....................',
+    '............................D.....................'] },
+  swing: { x: 24, y: 23, rows: [
+    '.............A..................................',
+    '.............AWW................................',
+    '.............AAWW.........A.....................',
+    '...........A.AAAWW...AAAAAAABB..................',
+    '...........AC.AAAAWAAAAAAAABBBBBB...............',
+    '..........AAC..AAAAWAAAAAABBBBBBBCC......WW.....',
+    '..........AACCKKAAAAAAAABBBBWWWWWWWWWWWWWW......',
+    '..........AACCKKKAAAAACCWWWWWWWWWWWWWWWWWA......',
+    '..........AACCKKKKAAACCWWWWWAAAAAAAAAAAAA.......',
+    '..........AACCWKKKKWWAWWWAAAABBBBBBBBBBB........',
+    '..........AAWWWWWKKWAWWAAABBBBBBBBBBBBB.........',
+    '......WWWWWWWWWWWWWAAWAABBBBKKKKKKKKKKD.........',
+    '.....WWWWWWWWWWWWWAAAAABBBKKKKKKKKKKKDD.........',
+    '....WWWWWWWWWWWAAAAACCCBBKKKKKKKKKKKEEEE........',
+    '...BWWWWWKKWAAAAAACCCCCCKKKKKKKKKKKKEEEE........',
+    '...BBWWWKKAAAAAACCCCCCCCKKKKKKKKKKABEEEE........',
+    '...BBBAAAAAAAACCCCCCCCBAAAAKKKKAAAAABBEE........',
+    '...BBBAAAAACCCCCCCCCCCBBBBAAAAAAABBBBCCC........',
+    '...WBB.CCCCCCCCCCCCCCCCCBBBBBABBBBBBCCCCCCC.....',
+    '...WWBB..CCDDDDDDDDDDDDDDDDDBBBBBDDECCCC........',
+    '...WWBB..WWBB.AAA.KKAAKKAAKKAADDDDEECE..........',
+    '...WWB...WWBB..AA........AAKKAADDEEEE...........',
+    '...WWB...WWB...AA........AA...AADEEEE...........',
+    '...WWB....WB...A..........A....ADEEEE...........',
+    '...WB.....WB...................DDEEE............',
+    '....B.....W....................DDEE.............',
+    '...............................DDEE.............',
+    '...............................DDE..............',
+    '...............................DEE..............',
+    '...............................DE...............',
+    '..............................DDE...............'] },
+};
 /** HER FACE, dot by dot, for each side it is seen from: half under the helm's shade, the eyes two thin cold lights. */
-const FACE = { w: '#fdf8f4', a: '#eadfe6', b: '#c3b1cd', c: '#8c7aa9', d: '#54457c', k: '#2c1e46', K: '#150d28', h: '#110e22', E: '#e2ffff', F: '#4ad4e8', m: '#a07f9c' };
+const FACE = { w: '#fdf8f4', a: '#eadfe6', b: '#c3b1cd', c: '#8c7aa9', d: '#54457c', k: '#2c1e46', K: '#150d28', h: '#110e22', E: '#e2ffff', F: '#4ad4e8', m: '#8d7596' };
 const HAND = { w: '#fdf8f4', a: '#e6dae3', b: '#b9a6c5', c: '#7d6b9a', n: '#1c1232' };
 function faces(q: DragonPose, view: string): Stamp[] {
+  return [...faceAndHands(q, view), ...(SKULLS[view] ? [{ on: q.head, ink: SKULL, ...SKULLS[view] }] : [])];
+}
+function faceAndHands(q: DragonPose, view: string): Stamp[] {
   if (view === 'front') return [{ on: q.head, x: 6, y: 4, over: /^(face|nose)$/, ink: FACE, rows: [
-    'dddddddddddd',
-    'dccccccddddd',
-    'cbbbbbbckkdd',
-    'baaabbkkkcdd',
-    'kkawakkcccdd',
-    'KEawkEEFKcdd',
-    'wawwbkkkccdd',
-    'wwwwaabbccdd',
-    'wwwwbaabbcdd',
-    'wwbkaabbccdd',
-    'wwmmmbbbcddd',
-    'waawbbbccddd',
-    'wwwabbccdddd',
-    'waabccdddddd'] },
-    // (the hand round the shaft: four fingers across it, the back of the hand behind them)
+    'KKKKKKKKKKKK',
+    'KKKKKKKKKKKK',
+    'kKKKKKKKKKKK',
+    'dkkkkkKKKKkK',
+    'KKcdkKKKKdkk',
+    'KEawkEEFKdkk',
+    'aawwdKKKcddk',
+    'wwwwaabbcddk',
+    'wwwwbaabbcdk',
+    'wwbkaabbccdk',
+    'wammmbbbcddk',
+    'waawbbbccddk',
+    'wwwabbccddkk',
+    'waabccddkkkk'] },
+    // (the hand round the shaft: its back toward the wrist, four fingers over the shaft and under it)
     { on: q.grip, x: 5, y: 6, ink: HAND, rows: [
-      '.....aa....',
-      '....wwaa...',
-      '...abwwaa..',
-      '..wwabwwaa.',
-      '.abwwabwwb.',
-      '.wabwwabaa.',
-      'abwabwwbcc.',
-      '.abwabaac..',
-      '..abwbcc...',
-      '...acac....',
-      '....bc.....'] },
-    // (the hand that commands: one finger out before the others)
-    { on: q.handR, x: 17, y: 5, ink: HAND, rows: [
-      '---------aa------',
-      'nwwww--wwwwaa----',
-      '-naawwwwwwwwaab--',
-      '-----aaawwwwwaab-',
-      '--nwwwwwbwwwwaabb',
-      '-nwwaabbwwwaaabbc',
-      '---b--wwwbaabbbc.',
-      '--nwwwwab-bbwac..',
-      '--nwbbbw---wwb...',
-      '-----wwa--wwb-...',
-      '----nwb---nb--...',
-      '-----n--------...'] }];
+      '......www..',
+      '....wwwwwa.',
+      '...wcwwwwaa',
+      '..wwwbwwwab',
+      '..wwwwwwwab',
+      '.wcwwwwwaab',
+      'wwwbwwwwabc',
+      'wwwwwwwaabc',
+      '.wcwwwaabc.',
+      '.wwbwaabcc.',
+      '..wwaabc...',
+      '....cc.....'] },
+    // (the hand that commands: the first finger out, the others let fall by turns)
+    { on: q.handR, x: 17, y: 4, ink: HAND, rows: [
+      '----------wwa-----',
+      '-------wwwwwwaa---',
+      'nnwwwwwwwwwwwwaaa-',
+      '--aaaaaawwwwwwwaab',
+      '-----nwwaawwwwwaab',
+      '----nwaab-wwwwaabb',
+      '----n--nwaawwaabbc',
+      '------nwab-waab-c.',
+      '------n--nwab---..',
+      '--------nwab---...',
+      '--------n------...'] }];
   if (view === 'swing') return [{ on: q.head, x: 6, y: 4, over: /^(face|nose|hair)$/, ink: FACE, rows: [
-    '..bccchhhh',
-    '.bakkkhhhh',
-    '.awEEFkhhh',
-    'wwwkkkbdhh',
-    'wwwwabcdhh',
-    'wwwwabcdhh',
-    '.kwaabcdh.',
+    '..KKKKhhhh',
+    '.dKKKKhhhh',
+    '.ckKKKKhhh',
+    '.wEEFKKbhh',
+    'awwkkkbcdh',
+    'wwwwabbcdh',
+    '.kwaabbcdh',
+    '.wwaabcdh.',
     '.mmabbcdh.',
-    '.waabcchh.',
+    '.waabccdh.',
     '.wwabcdh..',
     '..abccd...'] }];
   if (view === 'side') return [{ on: q.head, x: 8, y: 3, over: /^(face|nose|hair)$/, ink: FACE, rows: [
-    '..cbcddhh',
-    '.bbakkkhh',
-    '.wakEEkdh',
-    'wwwakkbdh',
-    'wwwwabcdh',
-    '.kwaabcdh',
+    '..KKKKKhh',
+    '.dKKKKKhh',
+    '.ckKKKKKh',
+    'wwwEEFKkh',
+    'wwwkkkbdh',
+    '.wwwabbch',
+    '.kwaabbcd',
+    '.wwaabccd',
     '.mmabbcdh',
     '.waabccdh',
-    '.wwabcddh',
-    '..abcddh.',
+    '..abccdh.',
     '...cdd...'] }];
   return [];
 }
@@ -177,7 +284,7 @@ function body(c: Clay, M: Mats, q: DragonPose): void {
   const N = 16, lines: V3[][] = [];
   for (let j = 0; j <= N; j++) {
     const a0 = (j / N) * 360, ridge = j % 2 === 0, k = ridge ? 1 : -1, wob = (rnd(j % N, 3) - 0.5) * 12;
-    const long = q.hem.free ? 0.72 + 0.4 * rnd(j % N, 21) * (ridge ? 1.1 : 0.5) : 1;
+    const long = q.hem.free ? (ridge ? [1.1, 0.84, 1.0, 0.74, 1.08, 0.88, 0.96, 0.78][(j % N) / 2] : 0.5 + 0.12 * rnd(j % N, 21)) : 1;
     const P = (t: number): V3 => {
       if (q.hem.free) {
         // (streaming: rings square to the line it follows, its folds turning as they go, its end torn to points)
@@ -228,7 +335,7 @@ function back(c: Clay, M: Mats, q: DragonPose): void {
   c.folds('back', M.wine, L.reverse(), { steps: 12, soft: 0.3, back: M.outer });
 }
 
-function helm(c: Clay, M: Mats, q: DragonPose): void {
+function helm(c: Clay, M: Mats, q: DragonPose, ghost: boolean): void {
   const f0 = turn([1, 0, 0], U, q.left), l0: V3 = turn([0, 1, 0], U, q.left), F = (deg: number): [V3, V3, V3] => [turn(f0, l0, -deg), l0, turn(U, l0, -deg)];
   const [hf, hl, hu] = F(q.up), FK = 1.06, H = (f: number, l: number, u: number): V3 => at3(q.head, hf, f * FK, hl, l * FK, hu, u * FK);
   // her own head: a long skull, cheekbones, a narrow jaw
@@ -240,29 +347,29 @@ function helm(c: Clay, M: Mats, q: DragonPose): void {
   const [sf, sl, su] = F(q.up + 8), HK = 1.0, O = add(q.head, add(mul(hu, 4.6), mul(hf, -1))), S = (f: number, l: number, u: number): V3 => at3(O, sf, f * HK, sl, l * HK, su, u * HK);
   // rows from its snout back: ahead, half its width, its top, its lower edge
   const rows = [[24, 1.4, 4.2, 2.6], [23, 2.6, 5.4, 1.8], [20, 3.1, 6.0, 1.9], [16, 2.9, 6.1, 2.3], [12, 3.3, 7.0, 2.2], [8, 4.7, 8.6, 1.8], [4.4, 6.0, 10.4, 1.4], [0.6, 6.4, 11.4, 1.0], [-3.6, 6.2, 11, 0.4], [-7.4, 5.0, 8.8, 0.2], [-9.6, 2.8, 6, 1.4]] as const;
-  c.skin('skull', M.bone, rows.map(([f, w, t, b]) => [[-1, 0], [-1.02, 0.4], [-0.8, 0.76], [-0.3, 1], [0.3, 1], [0.8, 0.76], [1.02, 0.4], [1, 0], [0.55, 0.06], [-0.55, 0.06]].map(([l, u]) => S(f, l * w, b + u * (t - b)))), { closed: true, hard: true });
+  c.skin('skull', M.bone, rows.map(([f, w, t, b]) => [[-1, 0], [-1.02, 0.4], [-0.8, 0.76], [-0.3, 1], [0.3, 1], [0.8, 0.76], [1.02, 0.4], [1, 0], [0.55, 0.06], [-0.55, 0.06]].map(([l, u]) => S(f, l * w, b + u * (t - b)))), { closed: true, hard: true, ghost });
   for (const s of [1, -1]) {
     const out = (f: number, u: number): V3 => norm(sub(S(f, s, u), S(0, 0, 0)));
     // the brow over its eye, a ridge that runs on into the horn; a spike on it
-    c.tube('brow', M.bone, [S(9.6, s * 3.2, 8.4), S(5.4, s * 5.6, 10.8), S(1, s * 6.8, 12.2), S(-3.4, s * 5.8, 12)], [0.8, 1.5, 1.8, 1.3], { n: 6, steps: 9 });
-    c.tube('spike', M.horn, [S(2.6, s * 6.2, 11.6), S(1, s * 7.4, 14), S(-2, s * 8, 16.4)], [1.3, 0.8, 0.06], { n: 6, steps: 5 });
+    c.tube('brow', M.bone, [S(9.6, s * 3.2, 8.4), S(5.4, s * 5.6, 10.8), S(1, s * 6.8, 12.2), S(-3.4, s * 5.8, 12)], [0.8, 1.5, 1.8, 1.3], { n: 6, steps: 9, ghost });
+    c.tube('spike', M.horn, [S(2.6, s * 6.2, 11.6), S(1, s * 7.4, 14), S(-2, s * 8, 16.4)], [1.3, 0.8, 0.06], { n: 6, steps: 5, ghost });
     // the pit of its eye, the hole behind it, its nostril
-    c.lump('pit', M.dark, S(4.2, s * 5.7, 7.6), norm(add(sub(S(1, 0, 0), S(0, 0, 0)), mul(su, -0.35))), 3.3, norm(add(su, mul(sf, 0.35))), 2.3, out(0.35, 0.1), 1.1, { n: 9, up: 5 });
-    c.lump('pit', M.dark, S(-2.4, s * 6.1, 5.4), sf, 1.9, su, 1.7, out(0, 0), 0.8, { n: 8, up: 4 });
-    c.lump('pit', M.dark, S(21.2, s * 2.7, 4.7), sf, 1.4, su, 0.9, out(0.2, 0.4), 0.7, { n: 7, up: 4 });
-    c.tube('arch', M.bone, [S(9.4, s * 4.7, 4.4), S(5.4, s * 6.5, 4.0), S(0.6, s * 7.0, 4.2), S(-4.4, s * 6.4, 6)], [0.8, 1.15, 1.15, 0.8], { n: 6, steps: 9 });
+    c.lump('pit', M.dark, S(4.2, s * 5.7, 7.6), norm(add(sub(S(1, 0, 0), S(0, 0, 0)), mul(su, -0.35))), 3.3, norm(add(su, mul(sf, 0.35))), 2.3, out(0.35, 0.1), 1.1, { n: 9, up: 5, ghost });
+    c.lump('pit', M.dark, S(-2.4, s * 6.1, 5.4), sf, 1.9, su, 1.7, out(0, 0), 0.8, { n: 8, up: 4, ghost });
+    c.lump('pit', M.dark, S(21.2, s * 2.7, 4.7), sf, 1.4, su, 0.9, out(0.2, 0.4), 0.7, { n: 7, up: 4, ghost });
+    c.tube('arch', M.bone, [S(9.4, s * 4.7, 4.4), S(5.4, s * 6.5, 4.0), S(0.6, s * 7.0, 4.2), S(-4.4, s * 6.4, 6)], [0.8, 1.15, 1.15, 0.8], { n: 6, steps: 9, ghost });
     // the cheek: a bone that comes down beside her face to a point
-    c.skin('cheek', M.bone, [[[2.6, 5.7, 2.4], [-1, 6.4, 3], [-5.4, 6, 2.6]], [[0.4, 5.9, -1.4], [-2, 6.3, -1.4], [-5.4, 5.9, -1.2]], [[-0.4, 5.7, -5.4], [-2.2, 6.0, -5.6], [-4.2, 5.5, -5]], [[0.8, 5.2, -10.2], [-0.2, 5.3, -10.6], [-1.2, 5.3, -9.8]]].map((r) => r.map(([f, l, u]) => S(f, s * l, u))), { back: M.dark });
+    c.skin('cheek', M.bone, [[[2.6, 5.7, 2.4], [-1, 6.4, 3], [-5.4, 6, 2.6]], [[0.4, 5.9, -1.4], [-2, 6.3, -1.4], [-5.4, 5.9, -1.2]], [[-0.4, 5.7, -5.4], [-2.2, 6.0, -5.6], [-4.2, 5.5, -5]], [[0.8, 5.2, -10.2], [-0.2, 5.3, -10.6], [-1.2, 5.3, -9.8]]].map((r) => r.map(([f, l, u]) => S(f, s * l, u))), { back: M.dark, ghost });
     // its teeth, along the edge above her eyes: few and long
-    for (const [f, w, l, r] of [[22.8, 1.9, 6, 1.4], [18.4, 2.9, 3.6, 1.15], [14.2, 3.0, 5, 1.3], [9.8, 4.0, 3.8, 1.2], [5.4, 5.6, 5, 1.3], [1.4, 6.3, 3.4, 1.1]]) c.tube(`tooth${Math.round(f)}`, M.tooth, [S(f, s * w, 3), S(f - 0.3, s * w * 1.06, 3 - l * 0.55), S(f - 1, s * w, 2.6 - l)], [r, r * 0.82, 0.1], { n: 5, steps: 5 });
+    for (const [f, w, l, r] of [[22.8, 1.9, 6, 1.4], [18.4, 2.9, 3.6, 1.15], [14.2, 3.0, 5, 1.3], [9.8, 4.0, 3.8, 1.2], [5.4, 5.6, 5, 1.3], [1.4, 6.3, 3.4, 1.1]]) c.tube(`tooth${Math.round(f)}`, M.tooth, [S(f, s * w, 3), S(f - 0.3, s * w * 1.06, 3 - l * 0.55), S(f - 1, s * w, 2.6 - l)], [r, r * 0.82, 0.1], { n: 5, steps: 5, ghost });
     // THE HORNS: swept back and up in long curves, ringed; two shorter ones under each
     const horn = (pts: readonly (readonly [number, number, number])[], r: readonly number[], rings: number): void => { c.tube('horns', M.horn, pts.map(([f, l, u]) => S(f, s * l, u)), r, { n: 7, steps: 26, tag: 1, bump: (t) => (t < 0.72 ? 0.1 * (((t * rings) % 1) - 0.5) : 0) }); };
     horn([[-3, 4.8, 10.4], [-9.6, 7, 12.6], [-18, 9.2, 18], [-23.5, 10.4, 27], [-23.5, 10.2, 38], [-20, 9, 47]], [3.0, 3.0, 2.5, 1.9, 1.1, 0.1], 11);
     horn([[-5.4, 5.6, 6.6], [-11.4, 8, 7.8], [-17.5, 10, 11.8], [-20.5, 10.8, 17]], [2.0, 1.7, 1.0, 0.08], 6);
     horn([[-4.4, 5.9, 2.2], [-9, 7.8, 1.6], [-13.8, 9.2, 4]], [1.5, 1.1, 0.08], 5);
   }
-  c.tube('horns', M.horn, [S(18.6, 0, 5.8), S(18.4, 0, 8.6), S(16.4, 0, 11.4)], [1.5, 1.0, 0.06], { n: 6, steps: 5 });
-  c.tube('horns', M.horn, [S(14, 0, 6.4), S(13.6, 0, 8.4), S(12.2, 0, 10)], [1.1, 0.7, 0.06], { n: 6, steps: 5 });
+  c.tube('horns', M.horn, [S(18.6, 0, 5.8), S(18.4, 0, 8.6), S(16.4, 0, 11.4)], [1.5, 1.0, 0.06], { n: 6, steps: 5, ghost });
+  c.tube('horns', M.horn, [S(14, 0, 6.4), S(13.6, 0, 8.4), S(12.2, 0, 10)], [1.1, 0.7, 0.06], { n: 6, steps: 5, ghost });
 }
 
 function collar(c: Clay, M: Mats, q: DragonPose): void {
@@ -298,12 +405,13 @@ function scythe(c: Clay, M: Mats, q: DragonPose): void {
   for (let k = 0; k < 3; k++) {
     const a = joints[k], b = joints[k + 1], g = b - a, L = Array.from({ length: 9 }, (_, i) => bow(mixn(a + g * 0.02, b - g * 0.02, i / 8)));
     c.tube(`bone${k}`, M.shaft, L, [2.3, 1.75, 1.3, 1.2, 1.2, 1.25, 1.35, 1.8, 2.2], { n: 8, steps: 20, bump: (t, deg) => (t < 0.1 || t > 0.9 ? 0.16 * Math.cos(deg * D * 2) : 0) });
-    if (k) for (const o of [-0.022, 0, 0.022]) c.tube(`bind${k}`, M.toe, [bow(a + o - 0.009), bow(a + o + 0.009)], [2.35, 2.35], { n: 8, steps: 2 });
+    if (k) for (const o of [-0.022, 0, 0.022]) c.tube(`bind${k}`, M.sinew, [bow(a + o - 0.009), bow(a + o + 0.009)], [2.35, 2.35], { n: 8, steps: 2 });
   }
-  // the toe the claw grew from, bound to the end of it: dark scales, a knuckle, the claw's root
-  const r0 = q.blade[0], way = norm(sub(q.blade[1], q.blade[0]));
-  c.tube('toe', M.toe, [at3(head, W, -7), at3(head, W, 1), at3(head, W, 3, way, 2)], [2.0, 3.0, 1.6], { n: 9, steps: 8, ref: q.plane });
-  c.tube('toe', M.toe, [at3(head, W, -2.6), at3(r0, way, 0.5), at3(r0, way, 5)], [3.2, 3.9, 2.4], { ry: [2.2, 2.2, 1.6], n: 9, steps: 8, ref: norm(cross(q.plane, way)) });
+  // the knuckle the claw grows from: the last bone's end, broad, and out of it the claw's own root, bound twice
+  const r0 = q.blade[0], way = norm(sub(q.blade[1], q.blade[0])), side = norm(cross(q.plane, way));
+  c.tube('toe', M.toe, [at3(head, W, -9), at3(head, W, -4), at3(head, W, 0.6), at3(head, W, 3.4)], [1.7, 2.5, 3.6, 1.8], { ry: [1.7, 2.2, 2.7, 1.4], n: 9, steps: 10, ref: norm(cross(q.plane, W)) });
+  c.tube('root', M.toe, [at3(head, W, -0.6), lerp3(head, r0, 0.5), at3(r0, way, 1), at3(r0, way, 6)], [2.6, 3.4, 4.1, 3.0], { ry: [2.0, 2.2, 2.2, 1.4], n: 9, steps: 10, ref: side });
+  for (const o of [0.4, 3.2]) c.tube('bind9', M.sinew, [at3(r0, way, o), at3(r0, way, o + 1.3)], [4.5 - o * 0.12, 4.5 - o * 0.12], { ry: [2.6, 2.6], n: 9, steps: 2, ref: side });
   crescent(c, 'blade', M.claw, q.blade, [3.2, 4.9, 5.4, 4.6, 3.0, 0.1], q.plane, q.inner, { thick: 1.6, edge: 0.3 });
 }
 /** THE WAY THE BLADE HAS COME (queen_kit.ts `sweepOf`), and splinters of bone that fly along it. */
@@ -312,7 +420,7 @@ function sweep(c: Clay, M: Mats, blade: readonly V3[], o: { c: V3; deg: number }
   const B = even(blade, 24);
   for (let i = 0; i < 9; i++) {
     const p = add(add(o.c, turn(sub(B[Math.round(4 + 19 * rnd(i, 2))], o.c), n, o.deg * (0.12 + 0.7 * rnd(i, 5)))), mul(n, -2.2)), out = norm(sub(p, o.c)), v = norm(cross(n, out)), q0 = add(p, mul(out, (rnd(i, 7) - 0.3) * 9)), s = 1.2 + 1.5 * rnd(i, 9);
-    c.flat(`chip${i}`, M.chip, [at3(q0, v, s * 1.8), at3(q0, out, s * 0.7), at3(q0, v, -s * 1.1), at3(q0, out, -s * 0.6)]);
+    c.flat(`chip${i}`, M.chip, [at3(q0, v, s * 2.9), at3(q0, out, s * 0.55), at3(q0, v, -s * 1.6), at3(q0, out, -s * 0.4)]);
   }
 }
 void clamp; void dot; void len;
