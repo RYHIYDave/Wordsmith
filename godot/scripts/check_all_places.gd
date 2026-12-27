@@ -207,6 +207,10 @@ func _on_foot(f: int, lay: String) -> void:
 	var i := 4
 	while i < way.size():
 		await _to(way[i], false, 4.0)
+		# (he looks two tiles ahead, straight into a well that stands there: then tile by tile round it, as anybody would)
+		if _h.world.distance_to(way[i]) > 1.6:
+			for w in _way(_h.world, way[i]):
+				await _to(w, false, 1.0)
 		if _h.world.distance_to(way[i]) > 1.6:
 			stuck += 1
 			print("ALLPLACES STUCK %s at %s, wanted %s" % [lay, _h.world, way[i]])
