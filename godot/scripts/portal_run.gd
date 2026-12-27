@@ -594,7 +594,7 @@ const FIGHT := {
 	"amalgam": {"life": 1.0}, "cantor": {"life": 1.0}, "queen": {"life": 0.65}, "stag": {"life": 0.57}, "warchief": {"life": 0.9}, "gking": {"life": 0.55}, "scraper": {"life": 0.9}, "quill": {"life": 0.9},
 	"prince": {"life": 0.9},
 	"headsman": {"plain": ["stroke", "claw"], "unit": 0.27, "life": 2.2},
-	"chained": {"plain": ["lash", "sweep", "snap", "chop", "home"], "unit": 0.3, "life": 0.6},
+	"chained": {"plain": ["lash", "sweep", "snap", "chop", "home"], "unit": 0.3, "life": 1.15},
 	"stoker": {"plain": ["slam", "swipes"], "unit": 1.3, "life": 2.2},
 	"unfinished": {"plain": ["back", "hop"], "unit": 0.85, "life": 1.15},
 	"crier": {"plain": ["club"], "chip": ["roll"], "unit": 0.62, "life": 0.85},
@@ -602,6 +602,7 @@ const FIGHT := {
 	"physician": {"plain": ["rap", "dart"], "unit": 0.44, "k": 0.85, "life": 0.45},
 	"princess": {"plain": ["spear", "wing"], "unit": 0.32, "life": 0.36},
 	"gqueen": {"plain": ["rake", "lash"], "unit": 0.42, "life": 0.68},
+	"eye": {"plain": ["arm", "wreck", "surge", "sweep"], "life": 0.9},
 	"fleshmancer": {"plain": ["arm", "swims", "crack"], "unit": 0.62, "life": 1.6},
 }
 const SIZES := {"tiny": "small", "small": "small", "medium": "middle", "large": "large", "boss": "large"}
