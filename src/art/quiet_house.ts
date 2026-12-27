@@ -13,6 +13,7 @@ import { h2 } from './solid/shapes';
 import * as K from './quiet_house_kit';
 import type { Region, Things, Zone } from './quiet_house_kit';
 import { layTheatre } from './physician_theatre';
+import * as HIGH from './high_windows';
 
 const mx = Math.max, mn = Math.min, ab = Math.abs, hy = Math.hypot;
 type Room = { id: number; x: number; y: number; w: number; h: number; kind: string };
@@ -38,7 +39,8 @@ const VEIN: { at: [number, number][]; from: number; to: number; into: number }[]
 ];
 
 export function layHouse(L0: Layout, t: Told, beds: { tx: number; ty: number }[]): { movers: Mover[]; more: Record<string, unknown> } {
-  A.setLight(1.2, -0.36, 6.0, -5.2, 5.4);
+  // (the street lamps stand low outside: their light comes in flat, far over the floor, by the windows one sees and by nothing else)
+  A.setLight(K.FALL[0], K.FALL[1], 6.4, -5.2, 5.8);
   A.colours(K.STUFFS, K.GREEN, (c) => c, { below: { ramp: K.STREET, mix: [0, 0.5, 0.7] } });
   // (what is solid far from any floor is nothing: there the city goes on in the rain)
   const W = L0.w, o = L0.tiles.slice(), none = new Array(o.length).fill(0), at = (i: number, j: number): number => (i < 0 || j < 0 || i >= W || j >= L0.h ? 0 : L0.tiles[j * W + i]);
@@ -156,7 +158,7 @@ export function layHouse(L0: Layout, t: Told, beds: { tx: number; ty: number }[]
     });
     ways.push({ p: P, into: run.into, at: total });
   }
-  // THE WINDOWS, in the wall the room has its light from: one to each second bed or so, never two alike apart; and one light higher than the picture where a room is deep
+  // THE WINDOWS, in the wall the room has its light from: one to each second bed or so, never two alike apart; no light in the house but through one of them
   const panes: number[][] = [];
   const throwsOne = (q: K.Window, air = true): void => { K.throws(q, 0.036, air); panes.push([q.face === 'y' ? 1 : 0, q.p, q.c, q.z, q.w, q.h]); };
   const theatre = layTheatre();
@@ -176,11 +178,10 @@ export function layHouse(L0: Layout, t: Told, beds: { tx: number; ty: number }[]
       take(face, p, c - w / 2 - 0.2, c + w / 2 + 0.2);
       throwsOne(q);
     }
-    // (the higher ones: a great pane far out on the floor)
-    const deep = r.turned ? r.h : r.w;
-    if (r.id < 22 && deep >= 8 && r.id !== 11) for (let u = a + 3.4 + h2(r.id, 6); u < b - 1; u += 6.2) throwsOne({ face, p, c: u, z: 4.1, w: 2.1, h: mn(2.6, (deep - 4.6) / A.AX) });
-    if (r.id === 11) for (const [u, z, h, w1] of [[41.9, 4.1, 5.6, 2.6], [48.0, 5.6, 6.4, 2.9], [54.0, 3.6, 6.2, 2.6]]) throwsOne({ face, p, c: u, z, w: w1, h }, false);
   }
+  // (over the benches, behind the vein: the upper sashes, by whose light he cuts)
+  HIGH.fresh();
+  { const four = [39.7, 41.8, 43.9, 46.0]; HIGH.gable({ face: 'y', p: 163.35, u0: 38.2, u1: 47.0, from: K.TOPS, top: () => 5.75, thick: 0.4, coping: [K.FLAG, 0.12], turned: true, look: K.SASH, panes: four.map((c) => ({ c, z: 3.62, w: 1.5, h: 1.8 })) }); }
   // THE GREEN LAMPS, few: today's places, one in two, and none where a window is
   let on = 0;
   for (const [what, x, y, , v] of t.things) {
@@ -205,7 +206,7 @@ export function layHouse(L0: Layout, t: Told, beds: { tx: number; ty: number }[]
     veins: ways.map((w) => ({ p: w.p.map(on2), into: w.into })), bulb: bulb.map(r3), table: [table[1], table[2]],
     turned: R.filter((r) => r.turned).map((r) => [r.x, r.y, r.w, r.h]), rooms: R.map((r) => [r.x, r.y, r.w, r.h, r.turned ? 1 : 0]),
     windows: K.windows.map((q) => [q.face === 'y' ? 1 : 0, q.p, r3(q.c), q.z, q.w, r3(q.h)]), nests: nests.map((q) => [r3(q[0]), r3(q[1]), q[2]]),
-    shut: theatre.shut, rows: { pane: A.rowOf(K.PANE), lamp: A.rowOf(K.LAMP), glass: A.rowOf(K.GLASS), lit: 7 * 27 }, sheets: stirs,
+    high: HIGH.gables, shut: theatre.shut, rows: { pane: A.rowOf(K.PANE), lamp: A.rowOf(K.LAMP), glass: A.rowOf(K.GLASS), lit: 7 * 27 }, sheets: stirs,
   } };
 }
 layHouse.told = '';

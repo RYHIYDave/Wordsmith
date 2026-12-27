@@ -908,7 +908,20 @@ static func pick_of(h, d: Dictionary) -> String:
 
 
 ## The stone under a press (game pixels), with the game's pad of a pixel round it; "" for none.
+## The talent under a finger. ON A SHAPED TREE (talents_anew.gd) the one nearest to the touch, within a finger's reach of it: its plates are smaller than a fingertip, and only TAKE on the
+## card spends a point. The Warrior's three buttons are themselves alone.
 func stone_at(at: Vector2) -> String:
+	if lay.get("shaped", false):
+		var best := ""
+		var far := 0.5 * 0.75 * Slate.THUMB
+		for n in lay["nodes"]:
+			if n.get("weapon", false):
+				if (n["r"] as Rect2).has_point(at):
+					return n["def"]["id"]
+			elif (n["c"] as Vector2).distance_to(at) < far:
+				far = (n["c"] as Vector2).distance_to(at)
+				best = n["def"]["id"]
+		return best
 	for n in lay.get("nodes", []):
 		if (n["r"] as Rect2).grow(1.0).has_point(at):
 			return n["def"]["id"]

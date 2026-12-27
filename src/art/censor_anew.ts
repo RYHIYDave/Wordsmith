@@ -14,6 +14,7 @@ import type { Px } from '../engine/px';
 import { edge, hash } from './kit';
 import { ENEMY_RIM } from './mkit';
 import { Solid7, along, paint7, ramp7, ring } from './anew_solid';
+import type { RGB } from './anew_solid';
 import { BRISTLES, BRUSH_LONG, CENSOR_STAND, bristlesOf, nearer } from './censor2_sculpt';
 import type { CensorPose } from './censor2_sculpt';
 import { stage } from './skin';
@@ -27,13 +28,18 @@ export const mixn = (a: number, b: number, k: number): number => a + (b - a) * k
 export const sm = (k: number): number => { const v = clamp(k); return v * v * (3 - 2 * v); };
 
 /** His canvas, and the point on it that stands on the floor. */
-export const CA_CANVAS = { w: 520, h: 420, ax: 260, ay: 285 };
+export const CA_CANVAS = { w: 680, h: 540, ax: 340, ay: 380 };
 
 // --- WHAT HE IS MADE OF: seven tones each, darkest first ----------------------------------------------------------------------------------
 /** Cloth soaked with ink: blue black, never black; where it has the sun, white. */
 const WET = ramp7('#080a16', '#0e1424', '#172136', '#243450', '#4a6284', '#9db4cc', '#f4f8fa');
 /** Its inside, and the hood that hangs: the same, less of the sun in it. */
 const LINING = ramp7('#070812', '#0b0e1c', '#111728', '#1a2338', '#28364e', '#40526c', '#7088a0');
+/** THE SHINE THAT RUNS ALONG A FOLD IN THE SHADE: by day no more than the cloth's own tones, but a colour by itself each (one step of blue off them), so that his list of
+ *  colours by night (tools/censor_anew_night.ts) can make them white without a picture painted twice. */
+export const SHEEN = ramp7('#080a17', '#0e1425', '#172137', '#243451', '#243452', '#9db4cd', '#f4f8fb');
+/** The backs of the faces, bossed through the collar: by day the lining's tones, again each a colour by itself; by night old bone. */
+export const BONES = ramp7('#070813', '#0b0e1d', '#111729', '#1a2339', '#28364f', '#40526d', '#7088a1');
 /** Ink itself: on the floor, on the brush, in the air. */
 export const INKY = ramp7('#05060e', '#090c18', '#101828', '#1b2940', '#40587a', '#a4bcd4', '#ffffff');
 /** Raw linen. */
@@ -62,6 +68,9 @@ export interface Ext {
   /** The rope of ink that has left the brush: the places it runs through, how thick at each (0: broken there); the drops it breaks into. */
   rope: { p: V3; r: number }[];
   drops: { p: V3; r: number; v: V3 }[];
+  /** THE INK COMBED (his moves with the sculptures, CaMove.combed): it leaves all the length of the hair, broad and wet, strand beside strand, and is torn into threads and drops at its old end.
+   * Each strand: the places it runs through, how thick at each (0: torn there). No rim is drawn round it. */
+  strands?: { p: V3; r: number }[][];
   /** Ink on the floor at (x, y): how wide, how high it still stands. */
   spill: { p: V3; r: number }[];
   /** (his death) how far the strokes have run off the faces; how far the faces' eyes are open; the ink run out of the robe. */
@@ -89,6 +98,56 @@ const turn = (v: V3, k: V3, deg: number): V3 => {
   const c = Math.cos(deg * D), s = Math.sin(deg * D);
   return add(add(mul(v, c), mul(cross(k, v), s)), mul(k, dot(k, v) * (1 - c)));
 };
+
+/** HE AS ONE MORE MARBLE OF THE ROW (tools/censor_row_him_bake.ts: how he waits among his busts as the hero comes in). All that is on him, cloth and collar and faces and hands, is cut out of their stone
+ *  and stands in their light; what was painted on him is a groove in it, nothing shines, nothing glows. ONLY HIS MASK STAYS WHAT IT IS: it is too white. The stone's seven tones, darkest first; each is
+ *  one of the numbers of the busts' nine (censor_busts_bake.ts tones), given as the red of a colour that nothing else has. */
+export const CUT = [1, 2, 4, 5, 7, 8, 9];
+export const STONE: readonly RGB[] = CUT.map((n) => [n, 255, 1] as RGB);
+/** (smooth noise, -1 to 1, in space) */
+const lump = (x: number, y: number, z: number, s: number): number => {
+  const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), f = sm(x - i), g = sm(y - j), h = sm(z - k), at = (a: number, b: number, c: number): number => hash(i + a + (k + c) * 57, j + b, s);
+  return 2 * mixn(mixn(mixn(at(0, 0, 0), at(1, 0, 0), f), mixn(at(0, 1, 0), at(1, 1, 0), f), g), mixn(mixn(at(0, 0, 1), at(1, 0, 1), f), mixn(at(0, 1, 1), at(1, 1, 1), f), g), h) - 1;
+};
+export function carved(b: Solid7, K = 1): void {
+  const parts = b.parts(), own = new Set(parts.map((n, i) => (/^mask/.test(n) ? i : -1))), used = new Map<string, number>();
+  b.glows.length = 0;
+  b.fire = null;
+  b.dots.length = 0;
+  // what the years did to it: a crack that runs across him, a chip here and there, and long stains where the water of the roof ran down
+  const worn = (p: V3): number => {
+    const x = p[0] / K, y = p[1] / K, z = p[2] / K, c = lump(x * 0.05 + 3, y * 0.05, z * 0.045, 11) + 0.35 * lump(x * 0.16, y * 0.16, z * 0.16, 12);
+    if (Math.abs(c) < 0.011 && lump(x * 0.03, y * 0.03, z * 0.03 + 9, 13) > -0.1) return -4;
+    if (lump(x * 0.3, y * 0.3, z * 0.3, 14) > 0.82) return -2;
+    return lump(x * 0.17, y * 0.17, z * 0.022, 15) > 0.42 ? -1 : 0;
+  };
+  const stone = (m: number, name: string): number => {
+    const kind = /^robe/.test(name) ? 'robe' : /^arm|^bag|^roll/.test(name) ? 'cloth' : /^coif|^neck/.test(name) ? 'coif' : /^collar|^hole/.test(name) ? 'collar' : /^dead|^edge/.test(name) ? 'face' : /^pool/.test(name) ? 'pool' : name === 'stole' ? 'stole' : 'rest';
+    const key = `${m} ${kind}`;
+    let v = used.get(key);
+    if (v === undefined) {
+      const s = b.stuffs[m], was = s.paint, cols = kind === 'robe' ? 26 : 9;
+      const paint = (u: number, w: number, tone: number, p: V3): number => {
+        let d = kind === 'face' ? 0 : worn(p);
+        // (a stroke over a face, a bar on the linen: cut in, two tones deep)
+        if (was && (kind === 'face' || kind === 'stole')) {
+          const q = was(u, w, tone, p);
+          if (typeof q === 'number' ? q < -1 : b.stuffs[q[0]].ramp[3][0] < 90 || q[1] < 2) d -= 2;
+        }
+        // (cloth: folds cut deep, each with its lit back; they wander, and run out at the shoulder)
+        if (kind === 'robe' || kind === 'cloth') {
+          const f = (((w + 0.012 * Math.sin(u * 7 + w * 31)) * cols) % 1 + 1) % 1, n = Math.floor(w * cols), deep = u > 0.16 + 0.3 * hash(n, 3, 71) ? 1 : 0;
+          if (deep) d += f < 0.16 ? -3 : f < 0.34 ? -1 : f > 0.56 && f < 0.8 ? 1 : 0;
+        }
+        return d;
+      };
+      v = b.stuff({ ramp: STONE, gain: 1.9, lift: { robe: 0.02, cloth: 0.02, coif: 0.02, collar: -0.02, face: 0.12, pool: -0.12, stole: 0.02, rest: 0.04 }[kind], edge: true, whole: K > 2 ? 10 : 3, bold: s.bold, paint });
+      used.set(key, v);
+    }
+    return v;
+  };
+  for (const t of b.tris as unknown as { m: number; back: number; g: number }[]) if (!own.has(t.g)) { const n = parts[t.g]; t.m = stone(t.m, n); if (t.back >= 0) t.back = stone(t.back, n); }
+}
 
 /** His body's own places: `z` up him (0 floor, 50 hips, 86 shoulders, 91 neck), bent and turned as the pose says, the more the higher. */
 export function bodyOf(Q: CensorPose): { T: (q: V3) => V3; F: (z: number) => V3; L: (z: number) => V3; U: (z: number) => V3 } {
@@ -199,7 +258,7 @@ export function solidOf(fr: CaFrame, yaw = 0): Solid7 {
   b.fire = WARM;
   const slump = clamp(Q.slump ?? 0), rise = Math.max(0, Q.hip[2]) * (1 - slump), flare = Q.flare;
   // --- the stuffs. WET CLOTH: the plane that has the sun throws it back in one long hard line down it; the rest of it is nearly dark; no two lines alike
-  const lines = (cols: number, seed: number, thick = 1) => (u: number, v: number, tone: number): number => {
+  const lines = (cols: number, seed: number, thick = 1, cloth = true) => (u: number, v: number, tone: number): number | [number, number] => {
     const n = Math.floor(v * cols + 1e-6), q = (v * cols) % 1;
     const h = hash(n, seed, 41);
     let on = false;
@@ -209,8 +268,11 @@ export function solidOf(fr: CaFrame, yaw = 0): Solid7 {
       const mid = 0.46 + 0.16 * Math.sin(u * 5 + n);
       if (u > from && u < from + long && Math.abs(q - mid) < w) on = true;
     }
+    // (in the shade every other fold only, and shorter: from far off he is a black bell, not a striped one)
+    if (cloth && on && tone < 3) return hash(n, seed, 59) > 0.52 && Math.abs(((v * cols) % 1) - 0.46) < 0.17 ? [sheen, tone > 0 ? 3 : 0] : tone > 0 ? [sheen, 4] : 0;
     return tone < 3 ? (on && tone > 0 ? 3 - tone : 0) : on ? (tone >= 5 ? 6 : 5) - tone : Math.min(0, 3 - tone);
   };
+  const sheen = b.stuff({ ramp: SHEEN, gain: 1.75, lift: -0.06, whole: 3 });
   const robe = b.stuff({ ramp: WET, gain: 1.75, lift: -0.06, whole: 3, paint: lines(COLS / 2, 3) });
   const sleeve = b.stuff({ ramp: WET, gain: 1.7, lift: -0.05, whole: 3, paint: lines(10, 9, 0.9) });
   const cowl = b.stuff({ ramp: WET, gain: 1.7, lift: -0.05, whole: 3, paint: lines(9, 15, 0.8) });
@@ -387,7 +449,7 @@ export function solidOf(fr: CaFrame, yaw = 0): Solid7 {
     // (a shallow bowl behind his head, clear of it: from the side a finger of dark air stands between it and the mask)
     const pt = (a: number, d: number, off = 0): V3 => { const sa = Math.sin(a * D), ca = Math.cos(a * D); return add(o, R([-3.5 + 0.13 * d * sa * sa + 0.1 * d + off, d * sa * 0.98, d * ca])); };
     const down = (p: V3, k: number): V3 => lerp3(p, [p[0] * 0.8 - 14 - 6 * k, p[1] * 1.25, 1.2 + 0.6 * k], kf);
-    const plate = b.stuff({ ramp: LACQ, gain: 1.35, lift: -0.09, gloss: 0.985, shine: 1, whole: 6, bold: 1.2 }), backs = b.stuff({ ramp: LINING, gain: 1.6, lift: 0.0, whole: 4, seam: 0.4 });
+    const plate = b.stuff({ ramp: LACQ, gain: 1.35, lift: -0.09, gloss: 0.985, shine: 1, whole: 6, bold: 1.2 }), backs = b.stuff({ ramp: BONES, gain: 1.6, lift: 0.0, whole: 4, seam: 0.4 });
     const M = 22, end = Math.max(108, spread + 18), row = (d: number, off: number): V3[] => Array.from({ length: M + 1 }, (_, j) => down(pt(-end + (2 * end * j) / M, d * (1 - 0.16 * Math.max(0, Math.abs((2 * j) / M - 1) - 0.7) / 0.3), off), off < 0 ? 0 : 1));
     b.loft('collar', plate, [row(reach - 10.5, 1.1), row(reach + 8.5, 1.1)], { open: true, back: plate });
     b.loft('collarrim', plate, [row(reach + 8.5, 1.1), row(reach + 9.6, 0), row(reach + 8.5, -1.3)], { open: true, back: plate, dk: () => 0.02 });
@@ -426,7 +488,16 @@ export function solidOf(fr: CaFrame, yaw = 0): Solid7 {
       face(b, `dead${i}`, me, backs, c, ff, fl, fu, HW, HH, 0.9, 6, 6, 0.0);
       b.loft(`edge${i}`, me2(), [ring(c, mul(fl, HW), mul(fu, HH), 16), ring(at3(c, ff, -1.2), mul(fl, HW), mul(fu, HH), 16)], {});
       // (and behind, its back bossed through the plate)
-      if (kf < 0.2) { const k = at3(pt(a, reach, -1.5), ff, 0); b.loft(`back${i}`, backs, [ring(k, mul(fl, HW * 0.9), mul(fu, HH * 0.92), 14), ring(at3(k, ff, -1.7), mul(fl, HW * 0.55), mul(fu, HH * 0.6), 14)], { cap: [false, true] }); }
+      if (kf < 0.2) {
+        // (the hollow side of a mask: its rim, the two holes of its eyes, the cord it is tied by; no row of round knobs)
+        const k = at3(pt(a, reach, -1.5), ff, 0), hollow = b.stuff({ ...b.stuffs[backs], paint: (u, v, tone) => {
+          const Y = v * 2 - 1, V = 1 - 2 * u, eye = ((Math.abs(Y) - 0.4) / 0.24) ** 2 + ((V - 0.14) / 0.13) ** 2;
+          if (eye < 1) return [hole, 1];
+          if (Math.abs(V - 0.52 - 0.08 * Y) < 0.055) return [hole, 1];
+          return Math.abs(Y) < 0.13 && V < 0.06 && V > -0.34 ? -1 : Math.abs(V + 0.55) < 0.05 && Math.abs(Y) < 0.3 ? -2 : tone > 1 && Y > 0.62 ? -1 : 0;
+        } });
+        face(b, `back${i}`, hollow, backs, k, mul(ff, -1), mul(fl, -1), fu, HW * 0.92, HH * 0.94, 1.5, 6, 6, 0.0);
+      }
     }
     function me2(): number { return mark2 < 0 ? (mark2 = b.stuff({ ramp: DEAD, gain: 1.2, lift: -0.08, takes: 0 })) : mark2; }
   }
@@ -509,7 +580,7 @@ export function solidOf(fr: CaFrame, yaw = 0): Solid7 {
       const wd = big * RR[i] * (1 + splay * (0.25 + (fan > 0 ? 0.7 : 1.25) * v)), th = big * RR[i] * (1 - 0.3 * splay * v);
       return ring(p, mul(X, wd * k), mul(Y, th * k), N, (_d, j) => (j % 2 ? 0.86 - 0.1 * v : 1.05)).map((q): V3 => (near > 0 ? q : [q[0], q[1], Math.max(0.7 + 0.2 * i, q[2])]));
     });
-    const hair = b.stuff({ ramp: INKY, gain: 1.75, lift: -0.05, whole: 2, bold: 1.1, paint: lines(N / 2, 21, 0.8) });
+    const hair = b.stuff({ ramp: INKY, gain: 1.75, lift: -0.05, whole: 2, bold: 1.1, paint: lines(N / 2, 21, 0.8, false) });
     b.loft('hair', hair, rows, { cap: [true, true], dk: (_i, j) => (j % 2 ? -0.06 : 0.05) });
     // (locks of it by themselves, each its own length)
     for (let j = 0; j < 9 && splay > 0.3; j++) {
@@ -526,6 +597,15 @@ export function solidOf(fr: CaFrame, yaw = 0): Solid7 {
     if (j - i > 1) b.loft(`rope${i}`, black, along(x.rope.slice(i, j).map((q) => ({ p: q.p, x: q.r, y: q.r * 0.8 })), [0, 0, 1], 6), { cap: [true, true] });
     i = j + 1;
   }
+  const wet = b.stuff({ ramp: INKY, gain: 0.95, lift: -0.13, bold: 1.2, paint: (u, v, tone) => { const n = Math.floor(u * 23); return v > 0.18 && v < 0.46 && hash(n, 3, 131) > 0.52 ? Math.max(tone, hash(n, 5, 131) > 0.6 ? 6 : 5) - tone : tone > 4 ? 4 - tone : 0; } });
+  x.strands?.forEach((S, k) => {
+    for (let i = 0; i + 1 < S.length;) {
+      let j = i;
+      while (j < S.length && S[j].r > 0.2) j++;
+      if (j - i > 1) b.loft(`strand${k}_${i}`, wet, along(S.slice(i, j).map((q) => ({ p: q.p, x: q.r, y: q.r * 0.72 })), [0, 0, 1], 5), { cap: [true, true] });
+      i = j + 1;
+    }
+  });
   x.drops.forEach((q, i) => {
     const w = norm(q.v, [0, 0, -1]), l = clamp(len(q.v) / 90, 0, 2.2);
     b.loft(`drop${i}`, black, along([{ p: at3(q.p, w, -q.r * (1.4 + 2.2 * l)), x: 0.15, y: 0.15 }, { p: at3(q.p, w, -q.r * 0.4), x: q.r * 0.8, y: q.r * 0.8 }, { p: at3(q.p, w, q.r * 0.5), x: q.r, y: q.r }, { p: at3(q.p, w, q.r * 1.2), x: q.r * 0.4, y: q.r * 0.4 }], sq([1, 0, 0], w), 5), { cap: [true, true] });
@@ -547,10 +627,28 @@ export function solidOf(fr: CaFrame, yaw = 0): Solid7 {
 }
 
 /** HIM, one moment, from one side. */
-export function paintCa(fr: CaFrame, view: PaintView, yaw = 0, C: { w: number; h: number; ax: number; ay: number } = CA_CANVAS): { px: Px; ax: number; ay: number; at: (p: V3) => [number, number]; b: Solid7; names: readonly string[]; piece: Int32Array } {
+export function paintCa(fr: CaFrame, view: PaintView, yaw = 0, C: { w: number; h: number; ax: number; ay: number } = CA_CANVAS): { px: Px; ax: number; ay: number; at: (p: V3) => [number, number]; b: Solid7; names: readonly string[]; piece: Int32Array; thrown: Uint8Array | null } {
   const st = stage(view, C.ax, C.ay, C), b = solidOf(fr, yaw);
   const dr = paint7(b, st, [], C.w, C.h, null);
+  // (his rim: round him; not round ink that is in the air, where it is combed)
+  const { w: W, h: H, d } = dr.px, loose = fr.x.strands ? dr.names.map((n) => /^(strand|drop|spill)/.test(n)) : null;
+  const of = (k: number): number => { const n = dr.piece[k]; return n < 0 ? 0 : n < loose!.length && loose![n] ? 1 : 2; };
+  // (a dark line at a part's rim is of no part: it is that part's that it runs along)
+  const free = (k: number): boolean => {
+    if (of(k) > 0) return of(k) === 1;
+    const x = k % W; let ink = false;
+    for (let dy = -W; dy <= W; dy += W) for (let dx = -1; dx <= 1; dx++) { const j = k + dy + dx; if (j < 0 || j >= W * H || x + dx < 0 || x + dx >= W) continue; const q = of(j); if (q === 2) return false; if (q === 1) ink = true; }
+    return ink;
+  };
+  const was = loose ? Uint8ClampedArray.from(d) : null;
   if (!fr.p.rimless) edge(dr.px, ENEMY_RIM);
-  return { px: dr.px, ax: C.ax, ay: C.ay, at: (p) => st.at(p) as [number, number], b, names: dr.names, piece: dr.piece };
+  if (was) for (let y = 0, k = 0; y < H; y++) for (let x = 0; x < W; x++, k++) if (!was[k * 4 + 3] && d[k * 4 + 3]) {
+    let his = false;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < W && Y < H && was[(Y * W + X) * 4 + 3] && !free(Y * W + X)) his = true; }
+    if (!his) d.fill(0, k * 4, k * 4 + 4);
+  }
+  // (told dot by dot which is ink in the air: no light is laid along the rim of that in the game either)
+  const thrown = loose ? Uint8Array.from({ length: W * H }, (_, k) => (d[k * 4 + 3] && free(k) ? 1 : 0)) : null;
+  return { px: dr.px, ax: C.ax, ay: C.ay, at: (p) => st.at(p) as [number, number], b, names: dr.names, piece: dr.piece, thrown };
 }
 export { CENSOR_STAND };

@@ -229,7 +229,7 @@ type Carve = { f: F3; x0: number; y0: number; x1: number; y1: number; light: boo
 /** What a light may be besides a torch: `fall` how slowly it grows weaker (a torch 1.1); `dark`: no flame is drawn for it; `hot`: it lies in a fire's own rows of colour (`under`); `cold`: light with no warmth in it;
  *  `fall` below 0: A POOL WITH A HARD EDGE, `r` round on the floor, flat rings of light in it and nothing past its rim; `sort`: what godot draws there (0 a flame). */
 /** `low`: LIGHT FROM BELOW (coals under a grating): on what stands up it is strongest at the foot and gone so high above the lamp. `walls`: it falls on no floor. */
-export type LampSort = { fall?: number; dark?: boolean; hot?: boolean; cold?: boolean; sort?: number; low?: number; walls?: boolean };
+export type LampSort = { /** (a pool, `fall` below 0, whose bright middle is round, not five-cornered) */ round?: boolean; fall?: number; dark?: boolean; hot?: boolean; cold?: boolean; sort?: number; low?: number; walls?: boolean };
 export type Lamp = { x: number; y: number; z: number; r: number; k: number } & LampSort;
 /** A fire under a hole in the floor: the hole, whether a place in it is open, where the fire is, how strong, how far it reaches. */
 export type Under = { x0: number; y0: number; x1: number; y1: number; f: (x: number, y: number) => boolean; at: [number, number, number]; k: number; r: number; spill?: number };
@@ -245,6 +245,8 @@ export type Opening = { x0: number; y0: number; x1: number; y1: number; f: (x: n
   to?: (x: number, y: number, z: number) => number;
   /** The air in its light is one body as wide as the opening, not cut into blades. */
   whole?: boolean;
+  /** Its air is its own where its bars stand too (else such a place is asked of the first opening of all). */
+  own?: boolean;
   /** Whether the air at (x, y, z) is in its light, seen before something at (px, py): asked only where the mask says so (all of it is if not told). */
   air?: (x: number, y: number, z: number, px: number, py: number) => boolean };
 
@@ -406,7 +408,7 @@ export function seal(): void {
   {
     const x = (i + 0.5) / MG, y = (j + 0.5) / MG;
     if (!(mask[j * mw + i] & 1) && h.f(x, y)) { mask[j * mw + i] |= 1; if (owner) owner[j * mw + i] = n; }
-    if (!(mask[j * mw + i] & 2) && h.hull(x, y) && (h.whole || blade(x, y, h))) mask[j * mw + i] |= 2;
+    if (!(mask[j * mw + i] & 2) && h.hull(x, y) && (h.whole || blade(x, y, h))) { mask[j * mw + i] |= 2; if (h.own && owner && !(mask[j * mw + i] & 1)) owner[j * mw + i] = n; }
   }
 }
 /** The shaft in the air is cut into broad blades that run the way it falls on the screen, dark between them: straight edges, whatever stands there. */
@@ -835,7 +837,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
       // (a pool: its rim is uneven, as the glass and the smoke make it)
       const th = Math.atan2(ay, ax), u = (Math.hypot(ax, ay) / l.r) * (1 + 0.045 * Math.sin(3 * th + l.x * 7) + 0.03 * Math.sin(7 * th + l.y * 5));
       if (u > 1) continue;
-      k = l.k * (0.45 + 0.55 * mx(0, (ax * nx + ay * ny + az * nz) / q)) * (u < 0.86 ? 1.02 - 0.74 * u - 0.09 * Math.sin(th * 5 + l.y) * u : 0.27);
+      k = l.k * (0.45 + 0.55 * mx(0, (ax * nx + ay * ny + az * nz) / q)) * (u < 0.86 ? 1.02 - 0.74 * u - (l.round ? 0 : 0.09 * Math.sin(th * 5 + l.y)) * u : 0.27);
     } else {
       if (q1 > l.r) continue;
       k = ((l.k * 3.6 * mx(0, 0.18 + (0.82 * (piece ? az : ax * nx + ay * ny + az * nz)) / q1)) / (1 + (q1 * q1) / fall)) * mn(1, (l.r - q1) / 0.9);

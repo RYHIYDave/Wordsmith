@@ -11,12 +11,19 @@ const LISTS := "res://assets/monsters/censor_anew_lists.json"
 const Hall := "res://scripts/censor_anew_hall.gd"
 
 static var CENSOR_ANEW := false
+## IN THE LIGHT, off (`--censorlight=1`; it goes on with his new fight, anew.gd new_fights): once he has struck out the light his hall is wet slate and not black, his ink
+## shines, the faces about his head are bone white, a face's look lights whom it falls on, the flood stands up, he dries and flakes: censor_anew_hall.gd, act2/censor_fight_marks.gd.
+static var IN_LIGHT := false
 ## (his fight is told of every blow of the hero's, where it fell and how wide: hero.gd; empty while there is none)
 static var struck_at := Callable()
 
 
-static func blow_at(at: Vector2, rad: float) -> void:
+## (which move of the hero's it was, 0 his tap, 1 his hold, 2 his swipe; -1, not told)
+static var move := -1
+
+static func blow_at(at: Vector2, rad: float, i := -1) -> void:
 	if struck_at.is_valid():
+		move = i
 		struck_at.call(at, rad)
 
 ## The top of him as he stands, game pixels from the floor (the highest face of his fan): over it go his bar, his runes, the word he holds.

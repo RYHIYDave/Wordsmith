@@ -16,6 +16,9 @@ for (const [name, list, from, hit, end, move, ends, target] of [
   ['stroke', 'attack', 0, 24, 48, "the Censor's stroke, from the ground up", 'through', [2.55 * TILE3, 0, 32]],
   ['cross1', 'cross', 0, 18, 26, "the first of the Censor's cross", 'through', [2.55 * TILE3, 0, 32]],
   ['cross2', 'cross', 27, 45, 66, "the second of the Censor's cross, driven down", 'buried', [2.55 * TILE3, -0.15 * TILE3, 3]],
+  // (with the sculptures: the flat sweep over a row of busts, at the height of their necks; the brush driven into the stone before he rides it)
+  ['sweep', 'sweep', 0, 31, 62, "the Censor's sweep that makes heads roll", 'through', [3.6 * TILE3, 0, 58]],
+  ['brace', 'brace', 0, 21, 35, "the Censor's brush driven down, to ride on", 'buried', [2.5 * TILE3, 0, 3]],
 ] as const) {
   const fr = Array.from({ length: end - from + 1 }, (_, i) => frameOf(CA_MOVES[list], from + i));
   writeFileSync(`${out}/${name}.json`, JSON.stringify({
