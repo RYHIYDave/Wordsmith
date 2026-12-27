@@ -265,7 +265,7 @@ const ROLL_TWIGS := {
 	"ranger": {"id": "rolltumble", "name": "Tumble Shot", "path": "wind", "from": "fleet", "at": [0.0, -0.4],
 		"text": "Coming up out of your roll, you loose a TAP arrow at the nearest enemy within 8m."},
 	"mage": {"id": "rollblink", "name": "Blink", "path": "lightning", "from": "charged", "at": [1.5, 2.95],
-		"text": "Your roll becomes a Blink: vanish and appear 3.5m away at once. Nothing can hurt you for a moment after."},
+		"text": "Your roll becomes a Blink: vanish and appear 3.5m away at once. Nothing can hurt you for 0.3 seconds after."},
 	"warlock": {"id": "rollshadow", "name": "Shadow Roll", "path": "man", "from": "branded", "at": [0.4, 4.05],
 		"text": "Every enemy you roll through is Cursed."},
 	"tinkerer": {"id": "rollbomb", "name": "Parting Gift", "path": "works", "from": "bombsaway", "at": [-3.0, 0.0],
@@ -694,8 +694,8 @@ static func take_problem(cls: String, level: int, taken: Array, id: String) -> S
 		if B5.on():
 			for p in B5.PAIRS:
 				if p.has(id):
-					return "%s or %s: only one" % [of(cls, p[0])["name"], of(cls, p[1])["name"]]
-		return "One stance only" if B3.STANCES.has(id) else ("Contraption or Coin Toss: only one" if TB.ONE_TAP.has(id) else "Quick Hands or Heavy Hands: only one")
+					return "%s or %s: you can learn only one of the two talents" % [of(cls, p[0])["name"], of(cls, p[1])["name"]]
+		return "One stance only" if B3.STANCES.has(id) else ("Contraption or Coin Toss: you can learn only one of the two talents" if TB.ONE_TAP.has(id) else "Quick Hands or Heavy Hands: you can learn only one of the two talents")
 	var out := swap_out(cls, taken, id)
 	if out.begins_with("!"):
 		return out.substr(1)

@@ -255,8 +255,8 @@ var steps := [1, 1]
 var one_told := false
 var risen_on := ""
 var fallen_run := {}
-const ENDLESS_OPENS := "Endless mode is open: the waypoint leads on, each level harder. Hardcore."
-const ENDLESS_OPENS_DELVE := "Endless mode is open: the waypoint leads on. For harder levels and better finds, delve deeper at the gate in the Shaft's Rim. Hardcore."
+const ENDLESS_OPENS := "Endless mode is open: the waypoint leads to endless levels, each level harder than the last. Hardcore."
+const ENDLESS_OPENS_DELVE := "Endless mode is open: the waypoint leads to endless levels. Delve deeper at the gate in the Shaft's Rim for harder monsters, rarer gear and more magic find. Hardcore."
 var endless := 0
 var endless_floor := 0
 var in_endless := false
@@ -313,7 +313,7 @@ func delve_deeper() -> String:
 	if delve_ask <= 0.0:
 		delve_ask = float(DELVE["confirm"])
 		# (PERCENT_WORDS: percent_words.gd)
-		var line := preload("res://scripts/percent_words.gd").say("Delve deeper, to Depth %d? Monsters a third stronger, better finds. It can't be undone. Press again to delve." % (delve + 1))
+		var line := preload("res://scripts/percent_words.gd").say("Delve to Depth %d? Monsters gain another 33%% life and damage, and gear drops as if %d levels deeper. You cannot return to a lower depth. Press again to delve." % [delve + 1, int(DELVE["power"]) * delve])
 		loot.say(line, Color("#7af8f0"))
 		sfx.play("click")
 		return line
@@ -777,13 +777,13 @@ func quarters_held() -> Array:
 ## (game.ts planProblem) Why a word cannot be laid on the gate, or "".
 func plan_problem(w: String) -> String:
 	if int(loot.words.get(w, 0)) <= 0:
-		return "No spare word"
+		return "You have no spare word of this kind"
 	if plan.size() >= PLAN_MAX:
-		return "At most %d words" % PLAN_MAX
+		return "The gate takes %d runes at most" % PLAN_MAX
 	if plan.has(w):
-		return "Already burning"
-	var why: String = FoeWords.lay_problem(plan, w, "dungeon")
-	return "Already burning" if why == "Already on it" else why
+		return "The gate already holds the %s rune" % str(Words.word(w)["name"]).to_upper()
+	var why: String = FoeWords.lay_problem(plan, w, "level")
+	return "The gate already holds a rune with the same effect" if why == "A rune with the same effect is already burning" else why
 
 
 ## (game.ts planWord) Lay a spare word on the gate: used up when he steps in.
@@ -2330,14 +2330,14 @@ func _ready() -> void:
 			Save.write(self)
 		if practice:
 			# (game.ts beginPractice: what he is told)
-			loot.say("Nothing here can kill you, and nothing is saved.", Color("#f0e8ff"))
-			loot.say("Practice room. Every word is yours: open the INVENTORY.", Color("#7af8f0"))
+			loot.say("No monster in the practice room can kill you, and nothing you do in the practice room is saved.", Color("#f0e8ff"))
+			loot.say("Practice room. You own every word: open the INVENTORY.", Color("#7af8f0"))
 			# (back from THE BOSS DOOR'S FIGHT: how it went)
 			if str(fresh.get("doorline", "")) != "":
 				var dl := str(fresh["doorline"])
 				loot.say(dl, Color("#ff6e80") if dl.begins_with("Fell") else (Color("#8af078") if dl.contains("beaten") else Color("#f0e8ff")))
 		if boss_fight != null:
-			loot.say("Boss door: %s. You can fall here. Nothing is saved." % boss_fight.name_of, Color("#7af8f0"))
+			loot.say("Boss door: %s. Your hero can die in the boss fight. The game saves nothing from the fight." % boss_fight.name_of, Color("#7af8f0"))
 		elif trial > 0 and daily == null:
 			# (game.ts readyFor: what he is told)
 			loot.say("Test hero, level %d. Not saved. Your words are in the INVENTORY." % loot.level if trial >= 2 else "Test hero. Not saved.", Color("#7af8f0"))
@@ -2503,7 +2503,7 @@ func _resume() -> void:
 func welcome_line() -> String:
 	# (ONE FLOOR IS ONE RUN: a floor left halfway, picked up again)
 	if not kept_floor.is_empty() and not is_home(place):
-		return "Welcome back. You stand where you left off." if OneRun.on() else "Welcome back. The run goes on where you left it."
+		return "Welcome back. You stand where you left off." if OneRun.on() else "Welcome back. Your run goes on where you left the level."
 	if not stairs_blocked_on() and not OneFloor.on():
 		return preload("res://scripts/phone_words.gd").f("Welcome back. The gate leads to dungeon %d.", [maxi(1, last_floor)])
 	# (THE PORTAL RUN: where he goes next, no more)
@@ -3489,7 +3489,7 @@ func _build(where: String, arrive: String) -> void:
 			for m in monsters.list:
 				var pz: String = PrizeCarry.prize_of(m)
 				if pz != "":
-					loot.say("Something on this level carries %s." % PrizeCarry.NAME[pz], PrizeCarry.COL[pz][2])
+					loot.say("A monster on this level carries %s." % PrizeCarry.NAME[pz], PrizeCarry.COL[pz][2])
 					break
 		# (ENDLESS ANY LEVEL: the Bells on an endless level of a floor that has none of its own, by the level's luck: bells_any.gd)
 		if in_endless and where != "final" and monsters.bells.is_empty() and BellsAny.ON:
@@ -4700,7 +4700,7 @@ func say_way(kind: String, open: bool, held := false) -> void:
 		return
 	match kind:
 		"exit":
-			loot.say("The door behind his hall stands open. The way down.", gold)
+			loot.say("The door behind the boss's hall stands open. The stairs behind the door lead down.", gold)
 		"cave":
 			loot.say("A cave behind the wall. The way down.", gold)
 		"onward", "plain":
@@ -5004,7 +5004,7 @@ func _wu_reads(s: int) -> Array:
 ##   (none); a carrier struck dead on floor 3, its word lying and taken up (WORD FOUND); the boss's word; the Stoker's gear,
 ##   the crank, the furnace out (the quest told, the line that sends him back); floor 3's sealed door, which wants FLAME; a
 ##   word from an ordinary monster and from a chest (their chances made certain); the armourer's word, HEAVY, and his
-##   shelves again; HEAVY set where POWER was; at level 20, a second slot in front, "One damage word per side", and a word
+##   shelves again; HEAVY set where POWER was; at level 20, a second slot in front, "Each side of an attack holds one damage word at most", and a word
 ##   set into the exact slot pressed, the first of the two empty; the fallen wordsmith's satchel for a hero whose ring was
 ##   lit before he searched one, his first word laid by him, announced large and offered its place at the next quiet
 ##   moment; and the fallen wordsmith on floor 3 for a hero with neither the lit ring nor the stone who has searched none.
@@ -5055,7 +5055,7 @@ func _wordsui_shots(h: Hero, dir: String) -> void:
 	var said_tab: String = _inv._note
 	_inv._press("word", "power")
 	_inv._press("worn", "mainhand")
-	_wu(_inv._page == "attacks" and said_tab == "Your first word goes on an attack" and _inv._note == "Your first word goes on an attack" and _inv._pending.is_empty(), "his first word waiting: GEAR pressed, the page stays %s and it says: %s; the word pressed onto his weapon, it says: %s" % [_inv._page, said_tab, _inv._note])
+	_wu(_inv._page == "attacks" and said_tab == "Set your first word on an attack first" and _inv._note.begins_with("Set your first word on an attack ") and _inv._pending.is_empty(), "his first word waiting: GEAR pressed, the page stays %s and it says: %s; the word pressed onto his weapon, it says: %s" % [_inv._page, said_tab, _inv._note])
 	_inv._note_t = 0.0
 	await _wait(0.2)
 	await _snap(dir + "/w03_the_word_in_hand.png")
@@ -5142,14 +5142,14 @@ func _wordsui_shots(h: Hero, dir: String) -> void:
 	_inv._press("slot", [0, "front", 0])
 	await _wait(0.2)
 	await _snap(dir + "/w09_a_slots_refusal.png")
-	_wu(_inv._note == "Already there" and L.front[0] == ["power"] and int(loot.words["power"]) == 1, "a second POWER pressed onto Strike's slot in front: it says '%s'; Strike still %s, POWER still held x%d" % [_inv._note, L.front[0], int(loot.words["power"])])
+	_wu(_inv._note == "The attack already has the word POWER on this side" and L.front[0] == ["power"] and int(loot.words["power"]) == 1, "a second POWER pressed onto Strike's slot in front: it says '%s'; Strike still %s, POWER still held x%d" % [_inv._note, L.front[0], int(loot.words["power"])])
 	_inv._note_t = 0.0
 	for c in _inv._slots:
 		if c["i"] == 0 and c["side"] == "front":
 			_inv._mouse = c["r"].get_center()
 	await _wait(0.2)
 	await _snap(dir + "/w10_the_refusal_on_its_card.png")
-	_wu(_inv._reading() == "over" and _inv.place_problem(0, "front", 0, "power") == "Already there" and _inv.place_problem(1, "front", 0, "power") == "" and _inv.place_problem(0, "behind", 0, "lightning") == "", "the word held over that slot: read (%s), refused '%s'; over the Whirlwind's (FLAME there) '%s', LIGHTNING over Strike's behind (VENOM there) '%s': each would take the place of the word there" % [_inv._reading(), _inv.place_problem(0, "front", 0, "power"), _inv.place_problem(1, "front", 0, "power"), _inv.place_problem(0, "behind", 0, "lightning")])
+	_wu(_inv._reading() == "over" and _inv.place_problem(0, "front", 0, "power") == "The attack already has the word POWER on this side" and _inv.place_problem(1, "front", 0, "power") == "" and _inv.place_problem(0, "behind", 0, "lightning") == "", "the word held over that slot: read (%s), refused '%s'; over the Whirlwind's (FLAME there) '%s', LIGHTNING over Strike's behind (VENOM there) '%s': each would take the place of the word there" % [_inv._reading(), _inv.place_problem(0, "front", 0, "power"), _inv.place_problem(1, "front", 0, "power"), _inv.place_problem(0, "behind", 0, "lightning")])
 	_inv._mouse = Vector2(-1000, -1000)
 	_inv.toggle()
 
@@ -5209,7 +5209,7 @@ func _wordsui_shots(h: Hero, dir: String) -> void:
 	var second_text: String = loot.burned.get("text", "")
 	prices.append(int(sword["value"]))
 	var third: String = loot.burn("lightning", "mainhand")
-	_wu(second == "" and second_text != "" and second_text != first_burn and third == "It already has what this word gives" and int(loot.words["lightning"]) == 1 and sword["imbues"].size() == 2 and int(sword["value"]) == prices[2], "a second LIGHTNING into it: %s (the other of the two); a third: '%s' (still held x%d)" % [second_text, third, int(loot.words["lightning"])])
+	_wu(second == "" and second_text != "" and second_text != first_burn and third.contains("already carries the modifier that LIGHTNING adds") and int(loot.words["lightning"]) == 1 and sword["imbues"].size() == 2 and int(sword["value"]) == prices[2], "a second LIGHTNING into it: %s (the other of the two); a third: '%s' (still held x%d)" % [second_text, third, int(loot.words["lightning"])])
 	# (POWER twice, handed him: the piece's four places full)
 	loot.words["power"] = 3
 	var p1: String = loot.burn("power", "mainhand")
@@ -5219,7 +5219,7 @@ func _wordsui_shots(h: Hero, dir: String) -> void:
 	var p2_text: String = loot.burned.get("text", "")
 	prices.append(int(sword["value"]))
 	var p3: String = loot.burn("power", "mainhand")
-	_wu(p1 == "" and p2 == "" and p3 == "That piece is full" and sword["imbues"].size() == 4 and int(sword["rarity"]) == 2 and loot.room(sword) == 0 and int(loot.words["power"]) == 1 and prices.slice(1) == sword["worth"].map(func(v): return int(v)) and int(sword["value"]) == prices[4], "POWER into it twice: %s; %s; a third: '%s'; it holds %d words, its colour %d (rare), room %d; its price with no word and with one, two, three and four: %s" % [p1_text, p2_text, p3, sword["imbues"].size(), int(sword["rarity"]), loot.room(sword), prices])
+	_wu(p1 == "" and p2 == "" and p3.contains("has no room for another modifier") and sword["imbues"].size() == 4 and int(sword["rarity"]) == 2 and loot.room(sword) == 0 and int(loot.words["power"]) == 1 and prices.slice(1) == sword["worth"].map(func(v): return int(v)) and int(sword["value"]) == prices[4], "POWER into it twice: %s; %s; a third: '%s'; it holds %d words, its colour %d (rare), room %d; its price with no word and with one, two, three and four: %s" % [p1_text, p2_text, p3, sword["imbues"].size(), int(sword["rarity"]), loot.room(sword), prices])
 	loot.burned = {}
 	_inv._word = ""
 	_inv._result = {}
@@ -5264,7 +5264,7 @@ func _wordsui_shots(h: Hero, dir: String) -> void:
 		_wu(false, "no piece of the game's pools was found with something a word gives")
 	if not unique.is_empty():
 		loot.bag.append(unique)
-		_wu(loot.burn_problem("power", loot.bag.size() - 1) == "A unique piece takes no word" and loot.room(unique) == 0, "%s, a unique piece, in his bag: POWER into it: '%s'" % [unique["name"], loot.burn_problem("power", loot.bag.size() - 1)])
+		_wu(loot.burn_problem("power", loot.bag.size() - 1) == "Unique gear cannot be imbued with a rune" and loot.room(unique) == 0, "%s, a unique piece, in his bag: POWER into it: '%s'" % [unique["name"], loot.burn_problem("power", loot.bag.size() - 1)])
 	_inv.toggle()
 
 	# --- the armourer's task: none yet, till the move his first word is on has been used (loot.gd word_tried, his word of 27 Nov
@@ -5427,7 +5427,7 @@ func _wordsui_shots(h: Hero, dir: String) -> void:
 		# (new_floor.gd) its own. Held to one of floors 1 to 5's words and to its name said in full)
 		var sw: String = str(wd.get("word", ""))
 		var sw_name: String = _doors._word_name(sw).to_upper()
-		_wu(sw in ["power", "poison", "frost", "fire", "lightning", "swift"] and wd.get("told", false) and _wu_said("A sealed door.") == "A sealed door. It wants %s." % sw_name, "floor 3's sealed door (its word '%s', on %s): %s" % [sw, files_of(place), _wu_said("A sealed door.")])
+		_wu(sw in ["power", "poison", "frost", "fire", "lightning", "swift"] and wd.get("told", false) and _wu_said("A sealed door.") == "A sealed door. Hit the door with an attack that carries the word %s to open the door." % sw_name, "floor 3's sealed door (its word '%s', on %s): %s" % [sw, files_of(place), _wu_said("A sealed door.")])
 		# (a hit carrying two words, neither its own: sealed still; one carrying another in front and its own behind: open)
 		var others: Array = ["power", "poison", "lightning", "fire", "frost"].filter(func(x): return x != sw)
 		_doors.unseal({"front": [others[0]], "behind": [others[1], null]}, mid, 0.9)
@@ -5533,7 +5533,7 @@ func _wordsui_shots(h: Hero, dir: String) -> void:
 	_inv._press("slot", [1, "front", 1])
 	await _wait(0.2)
 	await _snap(dir + "/w30_one_damage_word_per_side.png")
-	_wu(sizes.call(L.front) == [2, 2, 2] and sizes.call(L.behind) == [1, 1, 1] and names.call()[0] == "%s Power Strike of Venom" % rw_front and _inv._note == "One damage word per side" and L.front[1] == ["fire", null] and int(loot.words["frost"]) == frost_given, "level %d: slots in front %s, behind %s; POWER beside HEAVY: '%s'; FROST into the Whirlwind's second slot beside FLAME: it says '%s', the Whirlwind still %s, FROST still held x%d" % [second_front, sizes.call(L.front), sizes.call(L.behind), names.call()[0], _inv._note, L.front[1], int(loot.words["frost"])])
+	_wu(sizes.call(L.front) == [2, 2, 2] and sizes.call(L.behind) == [1, 1, 1] and names.call()[0] == "%s Power Strike of Venom" % rw_front and _inv._note == "Each side of an attack holds one damage word at most" and L.front[1] == ["fire", null] and int(loot.words["frost"]) == frost_given, "level %d: slots in front %s, behind %s; POWER beside HEAVY: '%s'; FROST into the Whirlwind's second slot beside FLAME: it says '%s', the Whirlwind still %s, FROST still held x%d" % [second_front, sizes.call(L.front), sizes.call(L.behind), names.call()[0], _inv._note, L.front[1], int(loot.words["frost"])])
 	_inv.toggle()
 	await _wait(0.3)
 	await _snap(dir + "/w31_two_slots_in_front_at_the_bottom.png")
@@ -5564,7 +5564,7 @@ func _wordsui_shots(h: Hero, dir: String) -> void:
 	_inv._press("slot", [1, "front", 0])
 	await _wait(1.4)
 	await _snap(dir + "/w31b_into_the_exact_slot.png")
-	_wu(in_second == [null, "fire"] and in_second_reads == ["[+]", "FLAMING", "WHIRLWIND", "[+]"] and swapped == [null, "lightning"] and fire_back == fire_held and beside == "One damage word per side" and kept == [null, "lightning"] and power_kept == power_held and L.front[1] == ["swift", "lightning"] and names.call()[1] == "Swift Lightning Whirlwind" and _wu_reads(1) == ["SWIFT", "LIGHTNING", "WHIRLWIND", "[+]"], "into the exact slot pressed: FLAME taken out of the Whirlwind, its two slots in front empty; FLAME pressed onto the second: %s, at the bottom of the screen %s; LIGHTNING pressed onto it: %s, FLAME back among his words (x%d of %d); POWER pressed onto the first: it says '%s', the Whirlwind still %s, POWER still held x%d; SWIFT, taken from behind the Lunge, pressed onto the first: %s, '%s', at the bottom of the screen %s" % [in_second, in_second_reads, swapped, fire_back, fire_held, beside, kept, power_kept, L.front[1], names.call()[1], _wu_reads(1)])
+	_wu(in_second == [null, "fire"] and in_second_reads == ["[+]", "FLAMING", "WHIRLWIND", "[+]"] and swapped == [null, "lightning"] and fire_back == fire_held and beside == "Each side of an attack holds one damage word at most" and kept == [null, "lightning"] and power_kept == power_held and L.front[1] == ["swift", "lightning"] and names.call()[1] == "Swift Lightning Whirlwind" and _wu_reads(1) == ["SWIFT", "LIGHTNING", "WHIRLWIND", "[+]"], "into the exact slot pressed: FLAME taken out of the Whirlwind, its two slots in front empty; FLAME pressed onto the second: %s, at the bottom of the screen %s; LIGHTNING pressed onto it: %s, FLAME back among his words (x%d of %d); POWER pressed onto the first: it says '%s', the Whirlwind still %s, POWER still held x%d; SWIFT, taken from behind the Lunge, pressed onto the first: %s, '%s', at the bottom of the screen %s" % [in_second, in_second_reads, swapped, fire_back, fire_held, beside, kept, power_kept, L.front[1], names.call()[1], _wu_reads(1)])
 	_inv.toggle()
 
 	# --- the fallen wordsmith's satchel for a hero whose ring was lit before he searched one, and who has no word yet (a hero
@@ -8037,6 +8037,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "attacknames":
 		load("res://scripts/check_attack_names.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "meldsay":
+		load("res://scripts/check_meld_say.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "noit":
@@ -12058,7 +12062,7 @@ func _descent_shots(h: Hero, dir: String) -> void:
 	h.world = gm + Vector2(0, 4.5)
 	h.face = Vector2(0, -1)
 	await _w_until(func(): return town.unbar != null and town.unbar >= 0.3, 2.0)
-	await _d_step(dir, "gate_unbarring", town.unbar != null and _wu_said("The gate is unbarred. Beyond it, the mountain road.") != "", "in sight of the gate: its bars begin to be struck off, the seal flaring: \"%s\"" % _wu_said("The gate is unbarred."))
+	await _d_step(dir, "gate_unbarring", town.unbar != null and _wu_said("The town gate is unbarred. The mountain road lies beyond the gate.") != "", "in sight of the gate: its bars begin to be struck off, the seal flaring: \"%s\"" % _wu_said("The gate is unbarred."))
 	await _w_until(func(): return town.unbar == null or town.unbar >= 0.62, 1.0)
 	await _d_step(dir, "gate_lock_bursts", town.barred, "the lock bursts, the beams fall (the gate still down)")
 	await _w_until(func(): return town.unbar == null or town.unbar >= 1.4, 1.5)

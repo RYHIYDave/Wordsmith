@@ -1962,7 +1962,7 @@ func companions(main, hero, dir: String) -> void:
 			M._inv._pressed(b[0].get_center())
 	_line(C.picked_in("hunt") == "snake", "a press on SNAKE there: the snake picked (%s)" % C.picked_in("hunt"))
 	M._inv._press("close", null)
-	_line(C.pick("snake") == "" and C.pick("bat") == "Take its talent first", "in town the snake picked again; the bat (the wild list's) not till its talent is taken")
+	_line(C.pick("snake") == "" and C.pick("bat") == "Learn the companion's talent first", "in town the snake picked again; the bat (the wild list's) not till its talent is taken")
 	await M._wait(0.4)
 	h.talents.append("wildcompanion")
 	h.talents_changed()
@@ -1974,7 +1974,7 @@ func companions(main, hero, dir: String) -> void:
 	var choices: Array = C.collar_choices()
 	_line(choices == ["hawk", "wolf", "bat", "tortoise"] and C.collar_pick() == "wolf" and kinds.call().size() == 3 and kinds.call().has("wolf"),
 		"the Pack Collar worn: one more, of the others (%s), the next after her hunting pick until picked: %s; out %s" % [choices, C.collar_pick(), kinds.call()])
-	_line(C.pick_collar("tortoise") == "" and C.pick_collar("snake") == "Not that one", "on the collar the tortoise picked; the snake, at her side already, not")
+	_line(C.pick_collar("tortoise") == "" and C.pick_collar("snake") == "The Pack Collar cannot call that companion", "on the collar the tortoise picked; the snake, at her side already, not")
 	await M._wait(0.6)
 	_line(kinds.call().has("tortoise") and not kinds.call().has("wolf"), "out now: %s" % [kinds.call()])
 	# (the gear screen: the collar's row, the tortoise lit)
@@ -2291,7 +2291,7 @@ func foewords(main, hero, dir: String) -> void:
 	var F = M._foe
 	await M._wait(0.6)
 	# THE ALTAR'S RULES (static, as the game's layProblem)
-	_line(FW.lay_problem(["swift"], "scald", "stronghold") == "" and FW.lay_problem(["swift", "scald"], "frost", "stronghold") == "Already on it"
+	_line(FW.lay_problem(["swift"], "scald", "stronghold") == "" and FW.lay_problem(["swift", "scald"], "frost", "stronghold") == "A rune with the same effect is already burning"
 		and FW.lay_problem(["swift", "scald"], "lightning", "stronghold") == "One element per stronghold" and FW.lay_problem(["swift", "scald"], "poison", "stronghold") == ""
 		and FW.words_weight(["swift", "scald"]) == 3
 		and FW.foe_words_of(["scald"]) == ["fire", "frost", "scald"] and FW.weight("fire2") == 2,

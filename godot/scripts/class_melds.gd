@@ -96,10 +96,10 @@ static func would(a: String, b: String) -> String:
 ## Why two words, one of them Smoking or Charging, cannot be melded here, or "" if they can.
 static func problem(a: String, b: String) -> String:
 	if a == b:
-		return "This rune has no level 2"
+		return "This rune has no Rank II"
 	var id := would(a, b)
 	if id == "":
-		return "These do not meld"
+		return "These two words do not meld"
 	for w in T()["of"][id]:
 		if is_base(w) and not ClassWords.bought.has(owner_of(str(w))):
 			return "Only an owner of the %s melds %s" % [owner_of(str(w)).capitalize(), str(T().get("names", {}).get(w, str(w).capitalize()))]

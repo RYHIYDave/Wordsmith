@@ -25,7 +25,7 @@
 ##   THE GATE in the back wall (game/ways.ts, game.ts updateWays, raiseGate, enterTown; the layout's `gate`: tools/godot_town.ts):
 ##   barred until the Meldstone is brought (main.gd way_depth under 6): it does not rise, and once a visit, as he comes within 4
 ##   tiles of it, "The gate is barred.". Unbarred, the first time he comes within 6 tiles of it (UNBAR_SEEN) its bars are
-##   struck off (its film, UNBAR_SECS; "The gate is unbarred. Beyond it, the mountain road."), the gate staying down while it
+##   struck off (its film, UNBAR_SECS; "The town gate is unbarred. The mountain road lies beyond the gate."), the gate staying down while it
 ##   plays; from then on it rises as he comes within 6 (GATE_RISE_AT, 1.1 s up) and falls once he is further than 8
 ##   (GATE_FALL_AT, 0.22 s down); up, walking into its doorway takes him out onto the mountain: floor 6, the Quarry. Come in
 ##   through it from floor 10, it stands up behind him. Its pictures are the game's own (render.ts standDoors: the portcullis at
@@ -1005,7 +1005,7 @@ func _use() -> void:
 				prompt = ["E: Mystic", "mystic"]
 		"gate":
 			# (THE SHAFT'S RIM: game.ts interactHint, "Gate: words for Endless N")
-			prompt = ["E: Gate: words for %s" % (main.OneRun.way_name(main) if main.OneRun.on() else main.endless_name(main.endless)), "gate"]
+			prompt = ["E: Gate: burn runes into %s" % (main.OneRun.way_name(main) if main.OneRun.on() else main.endless_name(main.endless)), "gate"]
 		"daystone":
 			prompt = ["E: Trial Stone", "daystone"]
 		"record":
@@ -1222,7 +1222,7 @@ func _step_gate(dt: float) -> void:
 	if unbar != null:
 		if unbar < 0.0 and far < UNBAR_SEEN:
 			unbar = 0.0
-			loot.say("The gate is unbarred. Beyond it, the mountain road.", Color("#8af078"))
+			loot.say("The town gate is unbarred. The mountain road lies beyond the gate.", Color("#8af078"))
 		elif unbar >= 0.0:
 			unbar += dt
 			if unbar >= UNBAR_SECS:

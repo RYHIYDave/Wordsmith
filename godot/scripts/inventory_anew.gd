@@ -409,7 +409,7 @@ func words(first: bool) -> void:
 	if I._pouch.is_empty():
 		var why := "No spare words in the bag."
 		if not I.loot.ring_lit:
-			why = "Slots open at the wordsmith: bring the MASTER RUNE-STONE there." if I.loot.quest != "" else "Word slots open at the wordsmith."
+			why = "Bring the MASTER RUNE-STONE to the wordsmith to open word slots." if I.loot.quest != "" else "The wordsmith opens word slots."
 		var ls: Array = S.wrap(why, 6.0 * col - 10.0, S.LOW)
 		for i in ls.size():
 			S.text(I, Vector2(x0, I._pouch_y + (word - ls.size() * 19.0 + 5.0) / 2.0 + i * 19.0), ls[i], S.DIM, S.LOW)
@@ -693,7 +693,7 @@ func _ring_rows(inner: float) -> Array:
 		rows = [{"t": str(mv["verb"]), "c": S.CYAN, "px": I.NORMAL}, {"gap": 6.0}]
 		I._lines(rows, str(mv["desc"]), S.DIM, I.SMALL, inner)
 		rows.append({"gap": 8.0})
-		I._lines(rows, "Holds no word. Until it does, your hold is your own.", S.TEXT, I.SMALL, inner)
+		I._lines(rows, "The ring is empty. Load a word, and your HOLD attack becomes the ring's attack with the word's effect. With no word loaded, HOLD uses your own attack.", S.TEXT, I.SMALL, inner)
 		return rows
 	var hw: String = str(hd["w"])
 	var hero = I.hero
@@ -706,7 +706,7 @@ func _ring_rows(inner: float) -> Array:
 		rows.append({"parts": ln, "px": I.NORMAL})
 	rows.append({"gap": 6.0})
 	var el: String = "" if rr["element"] == null or str(rr["element"]) == "phys" else str(rr["element"]) + " "
-	I._lines(rows, "%s %sdamage a hit. Holds %d." % [("%d" % hits[0]) if hits[0] == hits[1] else ("%d to %d" % hits), el, int(hd["n"])], Color.WHITE, I.SMALL, inner)
+	I._lines(rows, "%s %sdamage a hit. The ring holds %d words." % [("%d" % hits[0]) if hits[0] == hits[1] else ("%d to %d" % hits), el, int(hd["n"])], Color.WHITE, I.SMALL, inner)
 	for i in rr["lines"].size():
 		rows.append({"gap": 8.0})
 		I._lines(rows, str(rr["lines"][i]), S.DIM if i == 0 else S.TEXT, I.SMALL, inner)
@@ -846,7 +846,7 @@ func _levelup(x: float, w: float) -> void:
 	h += 8.0
 	var r := Rect2(x, maxf(8.0, (I._vh() - h) / 2.0), w, h)
 	S.panel(I, r)
-	S.text(I, r.position + Vector2(18, 16), "LEVEL UP: CHOOSE ONE", S.CYAN)
+	S.text(I, r.position + Vector2(18, 16), "CHOOSE AN ATTRIBUTE", S.CYAN)
 	if I.loot.points > 1:
 		S.text(I, Vector2(r.end.x - 34.0, r.position.y + 16.0), "x%d" % I.loot.points, S.TEXT, S.LINE, "r")
 	var y := r.position.y + S.CAP + 30.0
@@ -1065,14 +1065,14 @@ func _beside_card(q: Vector2, w: float, worn: Dictionary, top: float) -> void:
 			S.button(I, tr, ["LEFT RING", "RIGHT RING"][k], I._gb_ring == "ring%d" % (k + 1))
 			I._gb_hit(tr, "gb_ring%d" % (k + 1))
 	elif not ps.is_empty():
-		S.text(I, q - Vector2(-4, S.STEP + 3.0), "EQUIPPED" if ps.size() == 1 else "BOTH COME OFF", S.TEXT, S.LINE, "l", true)
+		S.text(I, q - Vector2(-4, S.STEP + 3.0), "EQUIPPED" if ps.size() == 1 else "BOTH ITEMS COME OFF", S.TEXT, S.LINE, "l", true)
 	if ps.is_empty():
 		var box := Rect2(q, Vector2(w, 86))
 		S.panel(I, box, false)
 		var c := Rect2(q + Vector2(10, 10), Vector2(66, 66))
 		S.slot(I, c)
 		thing(I.ghost(str(worn["slot"])), c, 0.3)
-		S.text(I, Vector2(c.end.x + 14.0, q.y + 43.0 - S.CAP / 2.0), "Nothing on", S.DIM)
+		S.text(I, Vector2(c.end.x + 14.0, q.y + 43.0 - S.CAP / 2.0), "No gear equipped", S.DIM)
 		if worn.get("note", "") != "":
 			var ls: Array = S.wrap(worn["note"], w, S.LINE)
 			for i in ls.size():

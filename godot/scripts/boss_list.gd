@@ -136,7 +136,7 @@ func layout() -> Dictionary:
 	var y := top + 6.0
 	var title_y := y
 	y += 10.0
-	var pitch := "Pick a hero, then a boss. You can fall here. Win or fall, you come back here. Nothing is saved."
+	var pitch := "Pick a hero, then a boss. After a win or a death, you return to the boss list. The game saves nothing from the fight."
 	if Door.all().any(func(b): return Door.waiting_tuned(str(b[0]))):
 		pitch += " TUNED: his newest tuning, not in the game yet."
 	var lines := PF.wrap(pitch, x1 - x0 - 16.0, "small")

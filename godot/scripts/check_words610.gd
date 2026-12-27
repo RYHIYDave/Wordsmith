@@ -719,7 +719,7 @@ func ui(dir: String) -> void:
 		var w: String = wilds[k]
 		var q: Array = places[k]
 		var why: String = L.problem(q[0], q[1], w)
-		refused = refused and why in ["Already there", "No free socket"]
+		refused = refused and why.begins_with("The attack already has the word ") or why == "No free word slot on this side of the attack"
 		said.append("%s %s" % [w, why])
 	# (and as the gear screen says it: a second of the word, pressed onto the Whirlwind's free slot behind, beside itself)
 	loot.words[wilds[6]] = int(loot.words.get(wilds[6], 0)) + 1
@@ -729,7 +729,7 @@ func ui(dir: String) -> void:
 	var note: String = M._inv._note
 	await M._wait(0.3)
 	await M._snap(dir + "/w610_04_already_there.png")
-	M._wu(refused and over == "Already there" and note == "Already there" and L.slots(1, "behind")[1] == null, "each pressed again onto the side it is set on: %s (the game: \"Already there\", or \"No free socket\" where its side is full); a second %s pressed onto the Whirlwind's free slot behind, beside itself: '%s', it says '%s', the slot still empty" % [", ".join(PackedStringArray(said)), wilds[6], over, note])
+	M._wu(refused and over.begins_with("The attack already has the word ") and note == over and L.slots(1, "behind")[1] == null, "each pressed again onto the side it is set on: %s (the game: \"Already there\", or \"No free socket\" where its side is full); a second %s pressed onto the Whirlwind's free slot behind, beside itself: '%s', it says '%s', the slot still empty" % [", ".join(PackedStringArray(said)), wilds[6], over, note])
 	M._inv.toggle()
 	h.world = at0
 	L.practice = was_p

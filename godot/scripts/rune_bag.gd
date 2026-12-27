@@ -311,7 +311,7 @@ func _sections() -> Array:
 			out.append({"title": "MADE WITH " + with_name, "ids": with})
 		if not does.is_empty():
 			does.sort_custom(by_name)
-			out.append({"title": "WHAT THEY DO", "ids": does})
+			out.append({"title": "WHAT WORDS DO", "ids": does})
 		return out
 	if sort == "A-Z" or (sort == "GROUP" and group == "MELDS"):
 		ids.sort_custom(by_name)
@@ -681,7 +681,7 @@ func draw(r: Rect2, smith: bool) -> void:
 		box_w = sr.size.x - 16.0
 	else:
 		if not typing_now:
-			_t("SEARCH A NAME, A RUNE IN IT, WHAT IT DOES", sr.position.x + 15, sr.position.y + 5, FAINT, "small")
+			_t("SEARCH BY NAME, BY WORD IN A MELD, BY EFFECT", sr.position.x + 15, sr.position.y + 5, FAINT, "small")
 		elif caret:
 			_rect(sr.position.x + 15, sr.position.y + 3, 1, 9, PICK)
 	_hit(Rect2(sr.position.x, sr.position.y, box_w, sr.size.y), "search")

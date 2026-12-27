@@ -854,7 +854,7 @@ func _notice(head: String, big: String, lines: Array, hue: Color, age: float, la
 
 func _toast(word: String, age: float, top: float, big: bool) -> float:
 	var c := Color(H._data["word_color"][word])
-	return _notice("WORD FOUND", str(H._data["words"][word]["name"]).to_upper(), ["A power word. Words change your attacks."] if big else [], c, age, 3.0 if big else 2.3, top, 48.0,
+	return _notice("WORD FOUND", str(H._data["words"][word]["name"]).to_upper(), ["A word of power. Set the word on an attack to change what the attack does."] if big else [], c, age, 3.0 if big else 2.3, top, 48.0,
 		func(mid: Vector2, a: float): S.stone(H._ci, mid, word, 48.0, Color(1, 1, 1, a)))
 
 

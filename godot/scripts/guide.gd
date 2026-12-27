@@ -94,7 +94,7 @@ const QUEST_LOG := {
 	"furnace_stoker": ["THE FURNACE", "Defeat the Stoker."],
 	"furnace_grab": ["THE FURNACE", "Grab the crank gear."],
 	"furnace_crank": ["THE FURNACE", "Use the crank to shut down the furnace."],
-	"furnace_open": ["THE FURNACE", "The way is clear. Go on into the hall."],
+	"furnace_open": ["THE FURNACE", "The fire is out. Go into the hall."],
 	"meld": ["THE MELDSTONE", "Take the cult's Meldstone."],
 	"meldCarried": ["THE MELDSTONE", "Carry the Meldstone to town."],
 	# (THE FIRST MELD, loot.gd FIRST_MELD: its last step, and with no runedust)
@@ -106,7 +106,7 @@ const QUEST_LOG := {
 	"rollGuards": ["THE MUSTER ROLL", "Defeat the two guards."],
 	"rollTake": ["THE MUSTER ROLL", "Take the guard's word."],
 	"rollSpare": ["THE MUSTER ROLL", "Find a spare word. The guards carry a word."],
-	"rollAltar": ["THE MUSTER ROLL", "Give the altar a word."],
+	"rollAltar": ["THE MUSTER ROLL", "Burn a rune on the altar."],
 	"rollDoor": ["THE MUSTER ROLL", "Go through the door."],
 	"rollWave": ["THE MUSTER ROLL", "Defeat wave %d of %d."],
 	"rollPage": ["THE MUSTER ROLL", "Take the muster roll page."],
@@ -115,8 +115,8 @@ const QUEST_LOG := {
 	# (floors 6 to 10: the mystic's feather, then the ward-stone)
 	"feather": ["THE QUEEN'S FEATHER", "Defeat the Queen vulture."],
 	"featherCarried": ["THE QUEEN'S FEATHER", "Give the mystic the feather."],
-	"wardstone": ["THE WARD-STONE", "Take the pieces (%d of 3)."],
-	"wardstoneWhole": ["THE WARD-STONE", "Set pieces in the obelisks."],
+	"wardstone": ["THE WARD-STONE", "Take the ward-stone's pieces (%d of 3)."],
+	"wardstoneWhole": ["THE WARD-STONE", "Set the pieces of the ward-stone in the obelisks."],
 	"wardstoneDone": ["THE WARD-STONE", "Defeat the Drowned Eye."],
 	# (floors 11 to 15: the mystic's jar, then the unstruck pages; the armourer's clapper)
 	"jar": ["THE CRIER'S VOICE", "Find a Silent Order jar."],
@@ -209,7 +209,7 @@ func quest_log() -> Array:
 				out.append(_logged("featherCarried"))
 			"given":
 				# (and not once the Fen is beaten and its way taken home, the way open to the eleventh: the Drowned Eye is dead, and
-				# "Set pieces in the obelisks." would send him back to a fight won; mended 2 Dec 2026)
+				# "Set the pieces of the ward-stone in the obelisks." would send him back to a fight won; mended 2 Dec 2026)
 				if int(loot.cleared) < 10 and int(main.way_depth) < 11:
 					var p = q6.get("pillars")
 					if p != null and is_instance_valid(p) and p.siege_broken():
@@ -577,7 +577,7 @@ func _lesson() -> Dictionary:
 			return {"caption": "WORDSMITHING", "text": "Put %s on %s" % [name, strike], "sub": ("Press Y to use %s %s." if _pad() else "Tap to use %s %s.") % [name, strike]}
 		var lying: String = _word_near(hero.world)
 		if lying != "":
-			return {"caption": "WORDSMITHING", "text": "A power word: %s" % str(Words.word(lying)["name"]).to_upper(), "sub": "Walk over to take the word."}
+			return {"caption": "WORDSMITHING", "text": "A power word: %s" % str(Words.word(lying)["name"]).to_upper(), "sub": "Walk over the rune to pick up the word."}
 	# (THE FIRST MELD, loot.gd FIRST_MELD: step 1, in town with the screen closed: go and use the wordsmith; with a finger, the tap's
 	# ghost on him)
 	# (THE PORTAL RUN: the talk that waits for him at the wordsmith: town_talk.gd)

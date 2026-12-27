@@ -195,7 +195,7 @@ func _taken(what: String, _at: Vector2) -> void:
 	if main != null and main.loot != null:
 		main.loot.furnace_gear()
 	sfx.play("rare")
-	_say("You take the CRANK GEAR. Set it in the forge crank.")
+	_say("You take the CRANK GEAR. Set the gear in the forge crank.")
 	if look != null:
 		look.show_variant("crank_set", 1.0)
 
@@ -229,7 +229,7 @@ func _process(dt: float) -> void:
 	_bar(true)
 	if not _door.is_empty() and not told and hero.alive and hero.world.distance_to(Vector2(_door["middle"]["x"], _door["middle"]["y"])) < AGGRO:
 		told = true
-		_say("Fire bars the way into the hall. Find its source.")
+		_say("Fire bars the way into the hall. Find the furnace that feeds the fire.")
 	# (the forge crank, walked up to: with its gear, turned; without, said once)
 	if _crank.is_empty() or not hero.alive or hero.world.distance_to(Vector2(_crank["x"], _crank["y"])) >= NEAR:
 		return
@@ -252,7 +252,7 @@ func _process(dt: float) -> void:
 		# (its gateway is a long way from the crank: heard far off, quieter, a moment after the furnace begins to die)
 		var d: float = hero.world.distance_to(Vector2(_door["middle"]["x"], _door["middle"]["y"]))
 		_sounds.append([TURN + GATE_SOUND_AFTER, "gate_fire_out", maxf(GATE_SOUND_FAR, clampf(1.0 - (d - 3.0) / 13.0, 0.0, 1.0))])
-	_say("The gear bites. The furnace dies, and the fire with it.")
+	_say("The gear turns the crank. The furnace shuts down, and the fire in the doorway goes out.")
 	if look != null:
 		look.clear_variant("crank_set")
 		look.show_variant("furnace", 0.0)

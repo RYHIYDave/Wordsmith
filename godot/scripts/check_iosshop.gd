@@ -169,7 +169,7 @@ func run(main, _hero, d: String) -> void:
 	_line(s4.said == "Restored: the Warlock, the Brawler.", "said: '%s'" % s4.said)
 	s4.restore()
 	await _frames()
-	_line(s4.said == "Restored. There was nothing more to bring back." and s4.why == "", "RESTORE again: nothing more ('%s')" % s4.said)
+	_line(s4.said == "Your purchases are restored. The store had no further purchase to bring back." and s4.why == "", "RESTORE again: nothing more ('%s')" % s4.said)
 	k4.sync_ok = false
 	s4.restore()
 	await _frames()
