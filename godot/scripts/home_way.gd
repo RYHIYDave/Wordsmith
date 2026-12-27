@@ -191,6 +191,10 @@ func _process(dt: float) -> void:
 			return
 		if not won:
 			won = true
+			# (a boss whose end is longer than all this says so, and it waits so many seconds more: `way_waits` of his fight; nothing is laid over a boss's end: boss_end.gd)
+			for m in monsters.list:
+				if is_instance_valid(m) and m.boss and m.h2 != null and m.h2.has_method("way_waits"):
+					t = minf(t, -float(m.h2.way_waits()))
 			main.floor_won()
 		if mode == 1:
 			_wait_for_way(dt)

@@ -5,8 +5,15 @@
 ##   `--what=mask`   A WORD STRUCK OUT IS A MASK, NEVER A LOSS: home again whatever happens, and nothing of the hero's written. A line each, WRONG where not
 ##   `--what=acts`   the rules of his second and third act, and of the Hush, each by itself. A line each, WRONG where not
 ##   `--what=beams`  what three beams standing cost: a frame's time without them and with them
+##   `--what=wet`    what the wet floor costs: a frame's time wet and dry
 ##   `--what=ink`    five strokes of his crossing, close: marked, struck, lying, a sixth struck and the oldest soaking in
+##   `--what=signs`  every move that strikes a place on the floor, at a quarter, half and nine tenths of its warning and as it strikes, in the light and in the dark
+##                 (docs/audit/2026-12-23/HELPERS.md 41); and THE SIGN MEASURED: the places struck against the dots of the sign. A line each, WRONG where not
+##   `--what=day`    the day on his floor: nobody in it, he and the hero in it, two shafts struck out, dark and day again; the picture of it by itself
+##   `--what=room`   his strokes: never begun in another's wet, never more than three within four tiles of him, in a minute of him alone
 ##   `--what=fight`  a real fight, both their lives real, the hero played by `_play`: `--secs=70`. Prints CENSFIGHT lines. For a film:
+##     `--barefilm=1` nothing of ours in the picture: no bars, numbers, buttons, map, badges; nothing said over his end, nothing dropped on it
+##     `--hero=mage` who fights him; `--far=1` he keeps six to eight tiles off and shoots (HELPERS.md 40), `--talk=1` says each second where both are
 ##     `--frames=<dir>` keeps every picture as the phone shows it from the frame CENSFIGHT FROM says, the sound from --write-movie
 extends RefCounted
 
@@ -46,6 +53,8 @@ func run(main, hero, d: String) -> void:
 		return
 	if M._touch != null:
 		M._touch.set_process(false)
+	if what != "fight":
+		M.get_tree().process_frame.connect(_awake)
 	match what:
 		"look":
 			await _look()
@@ -59,14 +68,24 @@ func run(main, hero, d: String) -> void:
 			print("CENSMAP he %s, props %s" % [boss.world, M.map.props.filter(func(q): return Vector2(q["x"], q["y"]).distance_to(boss.world) < 18.0)])
 		"sides":
 			await _sides()
+		"told":
+			_forty()
 		"mask":
 			await _mask()
 		"acts":
 			await _acts()
+		"wet":
+			await _wet_cost()
 		"beams":
 			await _beams()
 		"ink":
 			await _ink()
+		"day":
+			await _day_look()
+		"signs":
+			await _signs()
+		"room":
+			await _room()
 		"fight":
 			await _fight()
 		_:
@@ -74,6 +93,9 @@ func run(main, hero, d: String) -> void:
 
 
 func _snap(name: String) -> void:
+	# (a run without a screen has no picture, and would wait for it for ever)
+	if DisplayServer.get_name() == "headless":
+		return
 	await RenderingServer.frame_post_draw
 	M.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [dir, name])
 
@@ -479,6 +501,48 @@ func _beams() -> void:
 	await _snap("beams3")
 
 
+## WHAT THE WET FLOOR COSTS A FRAME (`--what=wet`): the dark hall with nobody moving, its stones wet and mirroring, and the same dry, by turns.
+func _wet_cost() -> void:
+	await _still()
+	_calm()
+	boss.waits = false
+	h.world = Vector2(33.0, 34.0)
+	h._place()
+	boss.h2.light.night = true
+	boss.h2.light.dark = 1.0
+	await M._wait(2.0)
+	var hall = null
+	for q in M.find_children("*", "", true, false):
+		if q.get_script() != null and q.get_script().resource_path.ends_with("censor_anew_hall.gd"):
+			hall = q
+	if hall == null:
+		print("CENSWET WRONG: no hall")
+		return
+	for q in [hall, boss, boss.mgr]:
+		q.set_process(false)
+	var P = hall._place()
+	Engine.max_fps = 0
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	var sum := {0.0: [], 1.0: []}
+	for turn in 4:
+		for wet in [1.0, 0.0]:
+			for q in hall._mats:
+				q.set_shader_parameter("cwet", wet)
+			for c in P._cast_mats.values():
+				c.set_shader_parameter("whet", wet)
+			for n in 15:
+				await M.get_tree().process_frame
+			var a := Time.get_ticks_usec()
+			for n in 60:
+				await RenderingServer.frame_post_draw
+			sum[wet].append((Time.get_ticks_usec() - a) / 60000.0)
+		if turn == 0:
+			await _snap("dry")
+	for wet in sum:
+		sum[wet].sort()
+		print("CENSWET %s: %.2f ms a frame (the middle of %s)" % ["wet" if wet > 0.5 else "dry", (sum[wet][1] + sum[wet][2]) / 2.0, sum[wet]])
+
+
 func _calm_hold() -> void:
 	_calm()
 	boss.h2.rest = 9.0
@@ -560,15 +624,304 @@ func _poses() -> void:
 	print("CENSANEW POSES done")
 
 
+# --- the day on his floor ---
+
+func _day_look() -> void:
+	M.get_tree().process_frame.connect(_bare)
+	h.unhurt = true
+	var P = M.get("prison_anew")
+	print("CENSDAY the hall's own: %d by %d, %s" % [P._sun_img.get_width(), P._sun_img.get_height(), {"w": P._sun["w"], "h": P._sun["h"], "p": P._sun["p"], "y": P._sun["y"], "z": P._sun["z"]}])
+	P._sun_img.save_png(dir + "/sun_own.png")
+	h.world = Vector2(33, 35)
+	h._place()
+	await _wait_calm(2.0)
+	var L = boss.h2.light
+	boss.world = Vector2(31, 31)
+	P._sun_img.save_png(dir + "/sun_now.png")
+	print("CENSDAY the day is at %s" % [P._sun_now])
+	await _snap("day_whole")
+	for k in [0, 1, 3]:
+		L.shafts[k] = 0.0
+	await _wait_calm(0.9)
+	boss.world = Vector2(31, 31)
+	await _snap("day_three_gone")
+	# (and as it comes back, he dead: seconds after his fall)
+	L.shafts = [0.0, 0.0, 0.0, 0.0, 0.0]
+	L.night = true
+	boss.world = Vector2(32, 32)
+	await _wait_calm(1.5)
+	boss.life = 5.0
+	boss.damage(1e7)
+	var t := 0.0
+	for T in [1.6, 2.0, 2.4, 3.0, 4.6, 6.0]:
+		while t < T:
+			await M.get_tree().process_frame
+			t += M.get_process_delta_time()
+		await _snap("day_back_%d" % roundi(T * 10))
+	print("CENSDAY done")
+
+
+# --- the signs ---
+
+const OF := [["stroke", 0], ["cross", 1], ["take", 2], ["hush", 3], ["shaft", 4], ["out", 5], ["flood", 8]]
+
+## (his gate would have him wait for the hero to walk in)
+func _awake() -> void:
+	if is_instance_valid(boss):
+		boss.waits = false
+
+
+func _signs() -> void:
+	M.get_tree().process_frame.connect(_bare)
+	h.unhurt = true
+	h.world = Vector2(33, 35)
+	h._place()
+	boss.waits = false
+	_taught()
+	await _wait_calm(0.6)
+	while boss.h2.act != null:
+		await _wait_calm(0.1)
+	var L = boss.h2.light
+	var only: String = M._arg("sign")
+	for dark in [false, true]:
+		if M._arg("dark") != "" and (M._arg("dark") == "1") != dark:
+			continue
+		if dark:
+			boss.h2.phase = 2
+			L.night = true
+			L.shafts = [0.0, 0.0, 0.0, 0.0, 0.0]
+			await _wait_calm(2.2)
+		for q in OF:
+			if (only != "" and only != q[0]) or (q[1] in [5, 8]) and not dark or (q[1] in [2, 4]) and dark:
+				continue
+			for p in M._monsters.perils.list:
+				if p.get("a1") == "cens:stroke":
+					p["dur"] = -9.0
+			boss.world = {0: Vector2(31.2, 31.0), 1: Vector2(31.2, 31.0), 2: Vector2(31.0, 31.6), 3: Vector2(33.0, 30.5), 4: Vector2(27.0, 31.6), 5: Vector2(30.5, 30.5), 8: Vector2(33.0, 32.0)}[int(q[1])]
+			var home: Vector2 = boss.world
+			h.world = {0: Vector2(34.0, 32.2), 1: Vector2(34.0, 32.2), 2: Vector2(35.6, 33.0), 4: Vector2(26.4, 34.2), 3: L.GROUPS[7][0] + (L.GROUPS[7][0] - boss.world).normalized() * 1.35, 5: Vector2(33.4, 32.6), 8: Vector2(37.0, 33.6)}[int(q[1])]
+			if M._arg("far") == "1":
+				h.world = boss.world + Vector2(4.8, 3.6)
+			h._place()
+			if q[0] == "flood":
+				L.wake(5, boss.world)
+				await _wait_calm(1.2)
+			await _wait_calm(0.9)
+			boss.face = (h.world - boss.world).normalized()
+			# (its pictures in hand first: this check runs faster than the clock they are loaded by)
+			var list: String = boss.h2.acts()[int(q[1])]["clip"]
+			if q[0] == "take":
+				h.loadout.put(0, "front", "power")
+			var t0 := Time.get_ticks_msec()
+			while (not boss.art.ready(list) or (int(q[1]) in [1, 4, 5] and not boss.art.ready("attack"))) and Time.get_ticks_msec() - t0 < 6000:
+				boss.art.want(list)
+				if int(q[1]) in [1, 4, 5]:
+					boss.art.want("attack")
+				_calm()
+				await M.get_tree().process_frame
+			_calm()
+			# (he glides on while his pictures come in: back to his mark)
+			boss.world = home
+			boss.face = (h.world - boss.world).normalized()
+			_begin(int(q[1]))
+			var shot := 0
+			var was := -1.0
+			var t := 0.0
+			var every := int(M._arg("every"))
+			var frame := 0
+			var AT := [0.25, 0.5, 0.92]
+			while t < 9.0 and shot < 4:
+				await M.get_tree().process_frame
+				t += M.get_process_delta_time()
+				if boss.h2.act == null:
+					break
+				_rests()
+				if M._arg("talk") == "1":
+					_seen(t)
+				# (how far on its warning is: the youngest stroke told; the great waves by their own clock)
+				var k := -1.0
+				if q[0] in ["flood", "hush", "take"]:
+					k = float(boss.h2.act["t"]) / float(boss.h2.acts()[int(q[1])]["hit"])
+				else:
+					for p in M._monsters.perils.list:
+						if p.get("a1") == "cens:stroke" and float(p["t"]) < 0.0:
+							k = 1.0 + float(p["t"]) / float(p.get("told", 0.65))
+					if k < 0.0 and was >= 0.0:
+						k = 1.0
+				# (`--every=<n>`: every so many pictures of it, to its end; `--far=1`: the hero six tiles off)
+				if every > 0:
+					frame += 1
+					if frame % every == 0:
+						await _snap("%s_e%03d_%s" % [q[0], frame, "k%02d" % roundi(k * 100.0) if k >= 0.0 else "at"])
+					continue
+				# (of the cross: its second)
+				if q[0] == "cross" and float(boss.h2.act["t"]) < 0.85:
+					continue
+				if shot < 3 and k >= AT[shot] - (0.06 if shot == 2 else 0.0) and k < 1.0:
+					await _snap("%s_%s_%d" % ["dark" if dark else "light", q[0], roundi(AT[shot] * 100)])
+					if M._arg("talk") == "1":
+						var sm = boss._sprite.material
+						print("CENSSIGN draws at %s off %s z %s scale %s atlas %s region %s mat %s n %s; hero vis %s; parent %s mod %s; boss %s pos %s on screen %s" % [boss._sprite.global_position, boss._sprite.offset, boss._sprite.z_index, boss._sprite.global_scale, boss._sprite.texture.atlas, boss._sprite.texture.region, sm, sm.get_shader_parameter("n") if sm != null else -1, h.visible, boss.get_parent(), boss.modulate, boss.z_index, boss.position, boss._sprite.get_global_transform_with_canvas().origin])
+						print("CENSSIGN his picture: %s, list %s at %.2f, side %s, in hand %s, tex %s, seen %s %s" % [boss.state, boss._list, boss._anim_t, boss.art.side_of(boss.face.x, boss.face.y), boss.art.ready(boss._list), boss._sprite.texture, boss._sprite.visible, boss._sprite.modulate])
+					if shot == 1:
+						_measured(q[0])
+					shot += 1
+				elif shot == 3 and k >= 1.0:
+					for i in {"flood": 9, "take": 5, "hush": 12}.get(q[0], 2):
+						await M.get_tree().process_frame
+					await _snap("%s_%s_struck" % ["dark" if dark else "light", q[0]])
+					shot += 1
+				was = k
+			if q[0] == "flood":
+				await _wait_calm(0.5)
+				await _snap("dark_flood_stands")
+			print("CENSSIGN %s %s: %d pictures" % ["dark" if dark else "light", q[0], shot])
+			await _wait_calm(1.0 if q[0] != "flood" else 4.5)
+			if boss.h2.act != null:
+				boss.h2.act = null
+				boss.state = "chase"
+				boss.h2._there(boss)
+			L.beams = []
+			h.hush_t = 0.0
+	print("CENSSIGN done")
+
+
+## The same for forty strokes of every length, by the numbers of their drops alone (no picture): --what=told.
+func _forty() -> void:
+	var MK = preload("res://scripts/act2/censor_fight_marks.gd")
+	var least := 1.0
+	var worst := 0.0
+	var mid := Vector2.ZERO
+	for no in 40:
+		var p := {"no": no * 5 + 1, "a": 4.6 + 1.35 * (no % 9), "w": 0.62 if no % 4 != 3 else boss.h2.Light.BROAD / 2.0}
+		var wide: float = float(p["w"]) + MK.A1.HERO_R * 0.5
+		var both := 0
+		var bare := 0
+		var more := 0
+		for i in 120:
+			for j in 60:
+				var r := Vector2(lerpf(-1.5, float(p["a"]) + 1.2, i / 119.0), lerpf(-1.5, 1.5, j / 59.0))
+				var hit: bool = r.x > -0.5 and r.x < float(p["a"]) + 0.2 and absf(r.y) < wide
+				var told: bool = MK.told_at(p, r)
+				both += int(hit and told)
+				bare += int(hit and not told)
+				more += int(told and not hit)
+		var part := float(both) / (both + bare)
+		var over := float(more) / (both + more)
+		least = minf(least, part)
+		worst = maxf(worst, over)
+		mid += Vector2(part, over) / 40.0
+	print("CENSSIGN %s forty strokes: covered %.1f%% (the least %.1f), beside %.1f%% (the most %.1f)" % ["ok   " if least > 0.94 and worst < 0.05 else "WRONG", mid.x * 100.0, least * 100.0, mid.y * 100.0, worst * 100.0])
+
+
+## THE SIGN AGAINST THE BLOW: on a fine grid round each stroke told, where a hero's middle would be struck (censor_fight_marks.gd _stroke_step) and where its rim runs.
+func _measured(name: String) -> void:
+	var MK = preload("res://scripts/act2/censor_fight_marks.gd")
+	for p in M._monsters.perils.list:
+		if p.get("a1") != "cens:stroke" or float(p["t"]) >= 0.0:
+			continue
+		var long: float = p["a"]
+		var w: float = p["w"]
+		var both := 0
+		var bare := 0
+		var more := 0
+		for i in 180:
+			for j in 100:
+				var r := Vector2(lerpf(-1.5, long + 1.2, i / 179.0), lerpf(-1.6, 1.6, j / 99.0))
+				var hit: bool = r.x > -0.5 and r.x < long + 0.2 and absf(r.y) < w + MK.A1.HERO_R * 0.5
+				var told: bool = MK.told_at(p, r)
+				both += int(hit and told)
+				bare += int(hit and not told)
+				more += int(told and not hit)
+		var part := float(both) / maxf(1.0, both + bare)
+		print("CENSSIGN %s %s: the sign covers %.0f%% of what is struck, %.0f%% of it lies beside" % ["ok   " if part > 0.94 and float(more) / maxf(1.0, both + more) < 0.05 else "WRONG", name, part * 100.0, 100.0 * more / maxf(1.0, both + more)])
+
+
+## HIS STROKES, watched: he strikes alone for a minute, at a hero who runs about him.
+func _room() -> void:
+	h.unhurt = true
+	boss.waits = false
+	_taught()
+	var F = boss.h2
+	F.phase = 2
+	F.light.night = true
+	F.light.shafts = [0.0, 0.0, 0.0, 0.0, 0.0]
+	var t := 0.0
+	var most := 0
+	var begun := 0
+	var wet := 0
+	var seen := {}
+	h.world = Vector2(33, 35)
+	h._place()
+	while t < 60.0:
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+		boss.life = boss.max_life * 0.6
+		h.life = h.max_life
+		_go(Vector2(33, 32) + Vector2.from_angle(t * 0.8) * 3.5 - h.world)
+		var L: Array = M._monsters.perils.list.filter(func(p): return p.get("a1") == "cens:stroke" and not p.has("soak") and float(p["t"]) >= 0.0)
+		var about: Array = L.filter(func(p): return F._to_stroke(p, boss.world) < 4.0)
+		if about.size() > 3:
+			print("CENSROOM four at %.2f s: %s, step %s, %.2f s; they lie since %s, %s tiles off" % [t, str(F.acts()[F.act["i"]]["id"]) if F.act != null else "no move", F.act.get("ph") if F.act != null else "", float(F.act.get("s", F.act["t"])) if F.act != null else 0.0, about.map(func(p): return snappedf(p["t"], 0.01)), about.map(func(p): return snappedf(F._to_stroke(p, boss.world), 0.01))])
+		most = maxi(most, about.size())
+		for p in L:
+			if seen.has(p["no"]) or float(p["t"]) > 0.1:
+				continue
+			seen[p["no"]] = true
+			begun += 1
+			if L.any(func(q): return not is_same(p, q) and not is_same(p.get("twin"), q) and float(q["t"]) > float(p["t"]) and F._to_stroke(q, Vector2(p["x"], p["y"])) < float(q["w"])):
+				wet += 1
+	print("CENSROOM %s most within four tiles of him %d; begun %d, in another's wet %d; moves %s" % ["ok   " if most <= 3 and wet == 0 and begun > 8 else "WRONG", most, begun, wet, M._monsters.used])
+
+
 # --- a real fight ------------------------------------------------------------------------------------------------------------------------------
 
 func _season() -> void:
-	M.set_class("warrior", true)
-	Save.restore_run(M, M.trial_run("warrior", 15))
+	var who: String = M._arg("hero") if M._arg("hero") != "" else "warrior"
+	M.set_class(who, true)
+	Save.restore_run(M, M.trial_run(who, 15))
 	M.loot.derive()
 
 
+## NOTHING OF OURS IN THE PICTURE (`--barefilm=1`), every frame.
+func _bare() -> void:
+	if not is_instance_valid(h):
+		return
+	var gone: Array = [M._hud, M.get("_mini")]
+	if not is_instance_valid(boss) or boss.dead:
+		gone.append(M._speech)
+		M._speech._late = ""
+	for q in gone:
+		if q != null and is_instance_valid(q) and q.visible:
+			q.visible = false
+	h.set_meta("no_bar", true)
+	h._flash = 0.0
+	M.loot.msgs.clear()
+	var F = M.get("fx")
+	if F != null and is_instance_valid(F):
+		F.floaters.clear()
+		F.set_meta("bare", true)
+	if M._touch != null and is_instance_valid(M._touch):
+		for q in [M._touch] + M._touch.get_children():
+			if q is CanvasItem:
+				q.modulate.a = 0.0
+	for d in M.loot._drops:
+		if d.get("node") != null and is_instance_valid(d["node"]):
+			d["node"].visible = false
+			d["held"] = true
+			d["age"] = -99.0
+	if is_instance_valid(boss):
+		boss.carries = []
+		boss.words = []
+		boss._bar = 0.0
+		boss.set_meta("no_bar", true)
+	# (no blow of his in gold)
+	h.stats["crit_chance"] = 0.0
+
+
 func _fight() -> void:
+	if M._arg("barefilm") == "1":
+		M.get_tree().process_frame.connect(_bare)
 	h.unhurt = true
 	h.world = M._spot_near(boss.world, 8.2, boss.world)
 	h._place()
@@ -582,8 +935,8 @@ func _fight() -> void:
 	if M._arg("frames") != "":
 		for i in 60:
 			h.talents.append("(film %d)" % i)
-	# (a word set in his moves, for the Hush to darken)
-	print("CENSFIGHT his word set: '%s'" % h.loadout.put(0, "front", M._arg("word") if M._arg("word") != "" else "power"))
+	# (a word set in his moves, for the Hush to darken; `--wordin=1` in his second, so that his everyday blows are plain steel and nothing of the word lies on the Censor's robe)
+	print("CENSFIGHT his word set: '%s'" % h.loadout.put(int(M._arg("wordin")) if M._arg("wordin") != "" else 0, "front", M._arg("word") if M._arg("word") != "" else "power"))
 	# (with his entrance's switch on: walked in to it, and the fight from its end)
 	print("CENSFIGHT WALKS IN %d" % Engine.get_process_frames())
 	var w := 0.0
@@ -637,6 +990,17 @@ func _fight() -> void:
 					break
 				a0 = b0
 			boss.life = minf(boss.life, maxf(most * boss.max_life, boss.life - 0.1 * boss.max_life * M.get_process_delta_time()))
+		# (for the film: his end in the middle of the hall)
+		# (after the flood, blind, struck double: the third blow of it is his last)
+		if M._arg("barefilm") == "1" and not boss.dead:
+			var A = boss.h2.act
+			if _last or boss.world.distance_to(MID) < 6.0 and M._monsters.used.has("cens_flood") and A != null and str(boss.h2.acts()[A["i"]]["id"]) == "cens:blind" and float(A["t"]) > 0.7 and (M._arg("far") == "1" or h.world.distance_to(boss.world) < 2.6):
+				_last = true
+				boss.life = minf(boss.life, 0.004 * boss.max_life)
+			else:
+				boss.life = maxf(boss.life, 0.05 * boss.max_life)
+		if M._arg("where") != "" and int(t * 30.0) % 30 == 0:
+			print("WHERE %d %s he %s hero %s %s %d looks" % [t, boss.state if boss.h2.act == null else str(boss.h2.acts()[boss.h2.act["i"]]["id"]), boss.world, h.world, "in the ink" if h.has_meta("in_ink_at") and Time.get_ticks_msec() - int(h.get_meta("in_ink_at")) < 100 else "", boss.h2.light.beams.size()])
 		var now := 0
 		for s in boss.art.sheets:
 			if s != null:
@@ -665,14 +1029,24 @@ func _fight() -> void:
 		if not h.alive:
 			print("CENSFIGHT   he fell at %.1f s" % t)
 			break
-		_play()
+		if M._arg("far") == "1":
+			_play_far()
+		else:
+			_play()
+			_showy()
+		_seen(t)
 	h.auto_dir = Vector2.ZERO
 	h.auto_attack = false
+	h.auto_whirl = false
+	print("CENSFIGHT BOTH IN THE PICTURE: %.1f s of %.1f not (hero or he cut or out)" % [_unseen, t])
+	print("CENSFIGHT REACHED %s" % JSON.stringify(boss.h2.hits))
 	print("CENSSOUNDS " + JSON.stringify(boss.h2.get("heard") if boss.h2 != null else []))
+	print("CENSFIGHT HIS END %.1f tiles off the middle" % boss.world.distance_to(MID))
 	print("CENSFIGHT %.1f s: %s; his life %d%% left; moves %s; flasks %d; the most of his pictures held %.1f MB; the longest frame %.0f ms" % [t, "HE IS DEAD" if boss.dead else "time", roundi(100.0 * maxf(0.0, boss.life) / boss.max_life), M._monsters.used, flasks, held / 1e6, slow])
 	var u := 0.0
 	var fell: Vector2 = boss.world
-	while u < 5.0:
+	# (the last word he took leaves the picture 7 s after; the film ends a second later)
+	while u < (8.0 if M._arg("barefilm") == "1" else 5.0):
 		# (what he drops held back out of the picture, for the film: it would lie over his death)
 		for d in M.loot._drops:
 			if d.get("node") != null and is_instance_valid(d["node"]):
@@ -698,6 +1072,203 @@ func _frame() -> void:
 		await RenderingServer.frame_post_draw
 		M.get_viewport().get_texture().get_image().save_jpg("%s/f_%05d.jpg" % [M._arg("frames"), _shot], 0.95)
 		_shot += 1
+
+
+## Whether both are whole in the picture (he, unless he is gone): how long not.
+var _unseen := 0.0
+func _seen(t: float) -> void:
+	var T: Transform2D = M.get_viewport().get_canvas_transform()
+	var V := Rect2(Vector2.ZERO, M.get_viewport().get_visible_rect().size)
+	var bad := ""
+	if not V.encloses(T * Rect2(h.position + Vector2(-20, -60), Vector2(40, 64))):
+		bad = "hero"
+	if is_instance_valid(boss) and not boss.dead and not boss.h2.hid and not V.encloses(T * Rect2(boss.position + Vector2(-40, -146.0 - float(boss.h2.high) * 2.0), Vector2(80, 150))):
+		bad += " he"
+	# (and that his picture is drawn at all)
+	if is_instance_valid(boss) and not boss.dead and not boss.h2.hid:
+		var sp: Sprite2D = boss._sprite
+		if not sp.is_visible_in_tree() or sp.texture == null or sp.modulate.a * boss.modulate.a * sp.self_modulate.a < 0.9:
+			bad += " he is NOT DRAWN (list %s, boss %s, his picture %s, in the tree %s, tex %s, %s %s)" % [boss._list, boss.visible, sp.visible, sp.is_visible_in_tree(), sp.texture != null, sp.modulate, boss.modulate]
+	if bad != "":
+		_unseen += M.get_process_delta_time()
+		if M._arg("talk") == "1" and int(t * 30.0) % 15 == 0:
+			print("UNSEEN %.1f %s: he %s hero %s zoom %.2f" % [t, bad, boss.world, h.world, h.look_zoom])
+
+
+## For the film up close: a roll out of what is about to strike him, now and then, and one whirl, when he stands blind.
+var _rolled := 0.0
+var _whirled := 0
+var _whirling := 0.0
+func _showy() -> void:
+	var dt: float = M.get_process_delta_time()
+	_rolled -= dt
+	if M._arg("barefilm") != "1":
+		return
+	var A = boss.h2.act
+	var id: String = str(boss.h2.acts()[A["i"]]["id"]) if A != null else ""
+	if _whirling > 0.0:
+		_whirling -= dt
+		h.auto_whirl = _whirling > 0.0
+		h.auto_attack = false
+		return
+	h.auto_whirl = false
+	if _whirled == 0 and id == "cens:blind" and float(A["t"]) > 0.5 and h.world.distance_to(boss.world) < 2.1:
+		_whirled = 1
+		_whirling = 1.1
+		return
+	_roll_out(5.5)
+
+
+## A roll at the last moment out of a stroke that is told; not again for `gap` seconds.
+func _roll_out(gap: float) -> bool:
+	if _rolled > 0.0 or not h.alive:
+		return false
+	var p: Vector2 = h.world
+	for q in M._monsters.perils.list:
+		if q.get("a1") != "cens:stroke" or float(q["t"]) >= 0.0 or float(q["t"]) < -0.34:
+			continue
+		var o := Vector2(q["x"], q["y"])
+		var f := Vector2(q["fx"], q["fy"])
+		var r := Vector2((p - o).dot(f), (p - o).cross(f))
+		if r.x < -0.5 or r.x > float(q["a"]) + 0.2 or absf(r.y) > float(q["w"]) + 0.2:
+			continue
+		var best := Vector2.ZERO
+		var cost := INF
+		for sd in [1.0, -1.0]:
+			var to: Vector2 = p + f.orthogonal() * sd * 2.6
+			if not M.map.walkable(floori(to.x), floori(to.y)) or _hot(to, 0.6):
+				continue
+			var c: float = to.distance_to(MID) - 0.6 * signf(r.y) * -sd
+			if c < cost:
+				cost = c
+				best = f.orthogonal() * sd
+		if best != Vector2.ZERO:
+			h.auto_attack = false
+			h.auto_dir = Vector2.ZERO
+			h.auto_roll = p + best * 2.6
+			print("CENSFIGHT   he rolls")
+			_rolled = gap
+			return true
+	return false
+
+
+# --- from far (HELPERS.md 40) ---
+
+## HE KEEPS SIX TO EIGHT TILES OFF as long as he can: shoots when the way is clear, goes when the Censor comes near, rolls out of what is thrown at him, never walks in to him.
+var _way := 1.0
+func _play_far() -> void:
+	h.auto_dir = Vector2.ZERO
+	h.auto_attack = false
+	_n += 1
+	_rolled -= M.get_process_delta_time()
+	_open_wait -= M.get_process_delta_time()
+	var p: Vector2 = h.world
+	var L = boss.h2.light
+	var A = boss.h2.act
+	var id: String = str(boss.h2.acts()[A["i"]]["id"]) if A != null else ""
+	var at: float = A["t"] if A != null else 0.0
+	var waves: Array = M._monsters.perils.list.filter(func(q): return q.get("a1") in ["cens:hush", "cens:flood"] and int(q["done"]) == 0)
+	if _roll_out(1.6):
+		return
+	# (into the lee of a bust before the Hush, into a look before the flood, as anybody works out)
+	if (id == "cens:hush" and at > 0.3 and at < 1.1) or waves.any(func(q): return q["a1"] == "cens:hush"):
+		var best := Vector2.INF
+		for g in L.GROUPS:
+			var q: Vector2 = g[0] + (g[0] - boss.world).normalized() * 1.3
+			if M.map.walkable(floori(q.x), floori(q.y)) and q.distance_to(p) < best.distance_to(p):
+				best = q
+		if best.distance_to(p) < 7.0:
+			if best.distance_to(p) > 0.25:
+				_go(best - p)
+			return
+	var flood: bool = (id == "cens:flood" and at < 2.2) or waves.any(func(q): return q["a1"] == "cens:flood") or (not L.flood.is_empty() and float(L.flood["k"]) > 0.2)
+	if flood and L.beams.is_empty() and boss.h2.phase == 3 and L.flood.is_empty():
+		# (no face looks: he strikes the nearest open, from where he is)
+		_wake_near(p)
+		return
+	if flood and not L.beams.is_empty():
+		var b: Dictionary = L.beams[0]
+		var o: Vector2 = L.GROUPS[int(b["g"])][0]
+		var u: float = clampf((p - o).dot(b["dir"]), 1.8, 4.6)
+		var to: Vector2 = o + b["dir"] * u
+		if to.distance_to(p) > 0.3:
+			_go(to - p)
+		else:
+			_shoot()
+		return
+	if _hot(p, 0.8):
+		var best := Vector2.ZERO
+		var cost := INF
+		for i in 16:
+			var w := Vector2.from_angle(i * TAU / 16.0)
+			for k in range(1, 9):
+				var q := p + w * 0.3 * k
+				if not M.map.walkable(floori(q.x), floori(q.y)):
+					break
+				if not _hot(q, 0.7):
+					var c := 0.3 * k + 0.4 * absf(q.distance_to(boss.world) - 7.0) + 0.1 * q.distance_to(MID)
+					if c < cost:
+						cost = c
+						best = w
+					break
+		if best != Vector2.ZERO:
+			_go(best)
+			return
+	# (from one third: a face, struck from where he stands, looks at him)
+	if boss.h2.phase == 3 and L.beams.is_empty() and _open_wait <= 0.0 and not boss.h2.hid:
+		_wake_near(p)
+		return
+	if not L.beams.is_empty():
+		_open_wait = 2.5
+	var d: float = p.distance_to(boss.world)
+	if boss.h2.hid:
+		# (he knows not where from: on his guard, round the middle)
+		var c := p - MID
+		_go(c.orthogonal().normalized() * _way + c.normalized() * (4.5 - c.length()) * 0.5)
+		return
+	# (WHERE TO: round the middle of the hall, seven tiles from him, on the side away from him, where the picture is his hall's and no corner; he stands to shoot and goes on)
+	if d < 5.4 or d > 8.6 or p.distance_to(MID) > 7.4 or not M._monsters.sees(p, boss.world) or _last_way != Vector2.ZERO:
+		var best := Vector2.INF
+		var cost := INF
+		for i in 24:
+			for rad in [4.4, 5.6, 6.6]:
+				var q: Vector2 = MID + Vector2.from_angle(i * TAU / 24.0) * rad
+				if not M.map.walkable(floori(q.x), floori(q.y)) or _hot(q, 0.7) or not M._monsters.sees(q, boss.world):
+					continue
+				# (not past him, not far; and rather at our right hand than at our left, where the wall of the next room stands)
+				var c := 1.3 * absf(q.distance_to(boss.world) - 7.0) + 0.45 * q.distance_to(p) + 0.12 * maxf(0.0, (q.y - q.x) + 3.0)
+				if (boss.world - p).normalized().dot((q - p).normalized()) > 0.5 and d < 7.5:
+					c += 3.0
+				if c < cost:
+					cost = c
+					best = q
+		if best != Vector2.INF and best.distance_to(p) > 0.5:
+			_last_way = best
+			_go(best - p)
+			# (a stop now and then to shoot, if he is not at his heels)
+			if posmod(_n, 48) > 33 and d > 4.2:
+				h.auto_dir = Vector2.ZERO
+				_shoot()
+			return
+	_last_way = Vector2.ZERO
+	_shoot()
+
+
+func _wake_near(p: Vector2) -> void:
+	var g := Vector2.INF
+	for q in boss.h2.light.GROUPS:
+		if q[0].distance_to(p) < g.distance_to(p) and q[0].distance_to(boss.world) > 2.5:
+			g = q[0]
+	h._turn((g - p).normalized())
+	if g.distance_to(p) > 4.0:
+		_go(g - p)
+	h.auto_attack = true
+
+
+var _last_way := Vector2.ZERO
+func _shoot() -> void:
+	h._turn((boss.world - h.world).normalized())
+	h.auto_attack = true
 
 
 func _go(way: Vector2) -> void:
@@ -747,13 +1318,45 @@ func _hot(p: Vector2, soon: float) -> bool:
 ## WHAT A PLAYER WORKS OUT of the three acts: into the lee of a bust before the Hush; after him to the rows; a bust struck when all are shut; into a beam
 ## before the flood; gone, where the wet is newest. True: it is all he does now.
 var _open_wait := 0.0
+const MID := Vector2(33.0, 32.0)
+## (for the film: the faces he strikes, one after another: at our sides of the hall, their looks across it)
+const STRIKES := [5, 4, 3, 2]
+var _struck := 0
+var _last := false
 
 func _acts_of_three(p: Vector2) -> bool:
+	var film: bool = M._arg("barefilm") == "1"
 	var L = boss.h2.light
 	var id: String = str(boss.h2.acts()[boss.h2.act["i"]]["id"]) if boss.h2.act != null else ""
 	var t: float = boss.h2.act["t"] if boss.h2.act != null else 0.0
 	var waves: Array = M._monsters.perils.list.filter(func(q): return q.get("a1") in ["cens:hush", "cens:flood"] and int(q["done"]) == 0)
 	_open_wait -= M.get_process_delta_time()
+	# (for the film: his word in the brush, and it glows: he goes for it, three blows, before all else)
+	var H = boss.h2.held
+	var hush_soon: bool = boss.h2.phase == 1 and not M._monsters.used.has("cens_hush") and boss.h2.cds[3] < 2.4
+	if film and not hush_soon and H != null and float(H["glow"]) > 0.0 and float(H["in"]) <= 0.0 and not boss.h2.hid and not id in ["cens:light", "cens:hush", "cens:flood"] and int(boss.h2.next) != 3 and waves.is_empty():
+		h._turn((boss.world - p).normalized())
+		if p.distance_to(boss.world) > 1.45:
+			_go(boss.world - p)
+		h.auto_attack = p.distance_to(boss.world) < 1.7
+		return true
+	# (for the film: he sees it coming, and is behind a bust on our side of the hall, where he is seen)
+	if film and ((boss.h2.phase == 1 and not M._monsters.used.has("cens_hush") and boss.h2.cds[3] < 2.4 and M._monsters.used.has("censor_word")) or (boss.h2.act == null and int(boss.h2.next) == 3) or (id == "cens:hush" and t < 1.1) or waves.any(func(q): return q["a1"] == "cens:hush")):
+		var g: Vector2 = L.GROUPS[7][0]
+		for i in [5, 9]:
+			if L.GROUPS[i][0].distance_to(p) < g.distance_to(p):
+				g = L.GROUPS[i][0]
+		var q: Vector2 = g + (g - boss.world).normalized() * 1.35
+		# (round the bust, not against it)
+		var off: Vector2 = p - g
+		if off.dot((boss.world - g).normalized()) > -0.6 and off.length() < 3.2:
+			var sd: Vector2 = (g - boss.world).normalized().orthogonal()
+			q = g + sd * (1.7 if off.dot(sd) >= 0.0 else -1.7) - (boss.world - g).normalized() * 0.9
+		if q.distance_to(p) > 0.2:
+			_go(q - p)
+		else:
+			h._turn((boss.world - p).normalized())
+		return true
 	if (id == "cens:hush" and t > 0.3 and t < 1.1) or waves.any(func(q): return q["a1"] == "cens:hush"):
 		var from: Vector2 = boss.world
 		var best := Vector2.INF
@@ -784,12 +1387,41 @@ func _acts_of_three(p: Vector2) -> bool:
 	if id == "cens:light":
 		# (between the busts at the wall's foot: from there he reaches the middle shafts)
 		var to := Vector2(21.4, 31.4)
+		if film:
+			# (under the strokes, not behind them)
+			to = Vector2(25.1, clampf(boss.world.y - 1.6, 26.0, 36.0))
 		if p.distance_to(boss.world) < 2.1:
 			h._turn((boss.world - p).normalized())
 			h.auto_attack = true
 		if p.distance_to(to) > 0.2 and int(boss.h2.act["ph"]) < 2:
 			_go(to - p)
 		return true
+	# (for the film: while the flood lies he keeps to the look, in the middle of its lane, and goes up it to him)
+	if film and not L.flood.is_empty() and float(L.flood["k"]) > 0.2 and not L.beams.is_empty():
+		var b: Dictionary = L.beams[0]
+		var o: Vector2 = L.GROUPS[int(b["g"])][0]
+		var at: Vector2 = o + b["dir"] * clampf((p - o).dot(b["dir"]), 2.0, 14.0)
+		h._turn((boss.world - p).normalized())
+		if at.distance_to(p) > 0.3:
+			_go(at - p)
+		elif absf((boss.world - o).cross(b["dir"])) < 1.3:
+			if p.distance_to(boss.world) > 1.6:
+				_go(b["dir"] * signf((boss.world - p).dot(b["dir"])))
+			else:
+				h.auto_attack = true
+		return true
+	if film and boss.h2.hid and (p.distance_to(MID) > 3.5 or not _hot(p, 0.6)):
+		# (he does not stand and wait: round the middle, on his guard)
+		var c := p - MID
+		_go(c.orthogonal().normalized() + c.normalized() * (2.2 - c.length()))
+		return true
+	if film and boss.h2.phase == 3 and id != "cens:blind" and not _hot(p, 0.5):
+		if L.beams.is_empty() and _open_wait <= 0.0:
+			return _to_bust(p) if boss.world.distance_to(MID) < 5.5 or p.distance_to(L.GROUPS[STRIKES[_struck % 4]][0]) < 4.0 else false
+		# (a face looks: he leads him out into it, to the middle)
+		if boss.world.distance_to(MID) > 4.0 and p.distance_to(MID) > 1.2:
+			_go(MID - p)
+			return true
 	if boss.h2.hid:
 		if _hot(p, 0.6):
 			return false
@@ -797,7 +1429,7 @@ func _acts_of_three(p: Vector2) -> bool:
 			h._turn((boss.world - p).normalized())
 			h.auto_attack = true
 		return true
-	if boss.h2.phase == 3 and id != "cens:blind" and L.beams.is_empty() and _open_wait <= 0.0 and not _hot(p, 0.5):
+	if not film and boss.h2.phase == 3 and id != "cens:blind" and L.beams.is_empty() and _open_wait <= 0.0 and not _hot(p, 0.5):
 		return _to_bust(p)
 	return false
 
@@ -808,6 +1440,8 @@ func _to_bust(p: Vector2) -> bool:
 	for q in L.GROUPS:
 		if q[0].distance_to(p) < g.distance_to(p):
 			g = q[0]
+	if M._arg("barefilm") == "1":
+		g = L.GROUPS[STRIKES[_struck % 4]][0]
 	h._turn((g - p).normalized())
 	if g.distance_to(p) > 1.55:
 		_go(g - p)
@@ -815,6 +1449,7 @@ func _to_bust(p: Vector2) -> bool:
 		h.auto_attack = true
 		if not L.beams.is_empty():
 			_open_wait = 4.0
+			_struck += 1
 	return true
 
 
@@ -846,6 +1481,8 @@ func _play() -> void:
 				if not _hot(q, 0.7):
 					# (the shortest way out, but round him and not away from him)
 					var cost := 0.3 * k + 0.55 * q.distance_to(boss.world)
+					if M._arg("barefilm") == "1":
+						cost += 0.8 * q.distance_to(MID)
 					if cost < best_d:
 						best_d = cost
 						best = w
@@ -859,6 +1496,12 @@ func _play() -> void:
 	# (his own fight: beside him on the screen, not between him and us, the side he is on already)
 	if boss.h2.get("held") != null or boss.h2.has_method("caught"):
 		way = Vector2(1.0, 0.12).normalized() if (p - boss.world).dot(Vector2(1, -1)) >= 0.0 else Vector2(0.12, 1.0).normalized()
+	# (for the film: he leads him back to the middle of the hall)
+	if M._arg("barefilm") == "1" and boss.world.distance_to(MID) > 2.2:
+		way = (MID - boss.world).normalized()
+		# (but never from behind him, up the picture: there the hero is hidden, and his face turned away)
+		if way.x + way.y < 0.1:
+			way = (Vector2(1, -1) if way.x - way.y >= 0.0 else Vector2(-1, 1)).normalized()
 	var spot: Vector2 = boss.world + way * 1.35
 	# (he does not let himself be led into a corner: he falls back to the middle of the hall, and is followed there)
 	for r0 in M.map.rooms:
@@ -870,6 +1513,8 @@ func _play() -> void:
 			_up = low > (0.5 if _up else 3.0) and not boss.h2.has_method("caught")
 			if _up:
 				spot = boss.world - Vector2(1, 1).normalized() * 3.0
+	if M._arg("barefilm") == "1" and boss.h2.act == null and boss.world.distance_to(MID) > 3.2:
+		spot = boss.world + way * 2.6
 	if not M.map.walkable(floori(spot.x), floori(spot.y)):
 		spot = boss.world + Vector2(1, 1).normalized() * 1.35
 	if boss.waits:

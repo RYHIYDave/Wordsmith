@@ -1530,7 +1530,7 @@ func _fm_claim(all: bool) -> void:
 	var still: Array = []
 	for id: int in _fm_tasks:
 		if all or WorkerThreadPool.is_task_completed(id):
-			WorkerThreadPool.wait_for_task_completion(id)
+			preload("res://scripts/wait_beside.gd").done(id)
 		else:
 			still.append(id)
 	_fm_tasks = still

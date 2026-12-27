@@ -3,7 +3,7 @@
 ##   HOW A LINE IS WRITTEN. 26 Dec 2026, his words: “There’s no frame of reference for half the stuff he says.  Don’t use it or them, be specific”. Every line
 ##     says by itself what it is about, by name: {boss}, {place}, {word} are filled in (`_filled`).
 ##   A TALK ONE TAPS THROUGH (talk_panel.gd), at the wordsmith, as one uses him. A player's first hero, before level 1: it opens BY ITSELF (OPENS): MEETS YOU, PORTAL,
-##     WHAT TO DO, ONE LIFE, who the others in town are (SHOPS), what he gives for the first dungeon (REWARD). A hero after a fallen one: NEXT HERO and the rules in one line
+##     WHAT TO DO, ONE LIFE, who the others in town are (SHOPS). A hero after a fallen one: NEXT HERO and the rules in one line
 ##     (REMIND). Once he has won the first level and is back (`trip`): FIRST TRIP, and the ring is lit, his first word given.
 ##   OVER HIS HEAD (speech.gd talk), one at a time: as the hero comes home, COMING HOME or BEAT A BIG BOSS; as his way to the wheel begins; before a fifth level;
 ##     as he gives the first word and the first meld.
@@ -134,7 +134,6 @@ func hear() -> void:
 					L.append(pick(main, "wordsmith." + k))
 				# (who the others in town are: a player hears it once)
 				L.append_array(list_of("wordsmith.shops").map(func(e): return str(e["say"])))
-				L.append(pick(main, "wordsmith.reward"))
 			T["life"] = true
 		"trip":
 			L.append(pick(main, "wordsmith.trip"))

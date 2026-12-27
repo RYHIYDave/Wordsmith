@@ -293,7 +293,7 @@ function head(c: number, x: number, y: number, z: number, p: number, h: number):
 const foot = (k: number, x: number, y: number, _z: number, nx: number): number => { const e = k + (noise(x * 0.7, y * 0.7, 51) - 0.5) * 0.12; return e > 0.98 ? -1 : e > 0.76 ? 0 : e > 0.52 ? 2 : e > 0.3 ? (nx > 0.5 ? 4 : 5) : 9; };
 /** The sun, low, behind the garden and a little to the right of the way up. */
 export const SUN: [number, number] = [0.45, 1.95]; // (garden_anew.gd FALL)
-const SKIN: Skin = { water: WATER, mist: FAR, floor: floorSkin, stone: stoneSkin, worked: [YEW, MARBLE], other: () => {}, ripple: () => 0, sky: () => 4, head, foot, within: (_x, y, z) => y - z * 0.4 < 100.9, crisp: true, fine: true, fineRim: true, deepMirror: true };
+const SKIN: Skin = { water: WATER, mist: FAR, floor: floorSkin, stone: stoneSkin, worked: [YEW, MARBLE], other: () => {}, ripple: () => 0, sky: () => 4, head, foot, within: (_x, y, z) => y - z * 0.4 < 100.9, clean: true, crisp: true, fine: true, fineRim: true, deepMirror: true };
 export const stuffs = (): Stuff[] => RAMPS.map((tones, m) => ({ tones, warm: WARM.includes(m), steady: m === FIRE }));
 
 /** The map laid and asked: what garden_things.ts needs before it stands anything. */
