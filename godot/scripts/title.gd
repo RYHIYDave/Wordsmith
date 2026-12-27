@@ -143,6 +143,7 @@ func _ready() -> void:
 		var v = H["palette"][k]
 		if v is String and v.begins_with("#"):
 			P[k] = Color(v)
+	Anew.CORNERS = preload("res://scripts/android_fit.gd").on(main)
 	_pic = Anew.new() if Anew.on() else Ring.new()
 	add_child(_pic)
 	if Anew.on() and _pic.live != null:

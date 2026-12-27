@@ -1,0 +1,2322 @@
+[
+{
+"t": 0.0,
+"name": "gate_fall",
+"file": "gate_fall_2.mp3",
+"pitch": 1.005,
+"db": 0.0,
+"who": "the hall: its own gate"
+},
+{
+"t": 0.0,
+"name": "warden_m1_1",
+"file": "warden_m1_1.ogg",
+"pitch": 1.0,
+"db": 0.0,
+"who": "the Warden: his line"
+},
+{
+"t": 0.03,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 1.011,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 0.3,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"pitch": 0.989,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 0.57,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"pitch": 1.029,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 0.83,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 1.023,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 1.27,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 0.989,
+"db": -6.0,
+"who": "the hero: swing"
+},
+{
+"t": 1.27,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 1.037,
+"db": -4.0,
+"who": "the hero: hit"
+},
+{
+"t": 1.5,
+"name": "heavyKick",
+"file": "heavyKick_2.mp3",
+"pitch": 1.012,
+"db": 0.0,
+"who": "the Warden: the slam"
+},
+{
+"t": 1.5,
+"name": "hurt",
+"file": "hurt_1.mp3",
+"pitch": 0.993,
+"db": -6.0,
+"who": "the hero: hurt"
+},
+{
+"t": 1.67,
+"name": "whirl",
+"file": "whirl_2.mp3",
+"pitch": 1.013,
+"db": -6.0,
+"who": "the hero: whirl"
+},
+{
+"t": 1.67,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 0.975,
+"db": -8.0,
+"who": "the hero: hit"
+},
+{
+"t": 1.73,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"pitch": 0.965,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 2.3,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 0.985,
+"db": -6.0,
+"who": "the hero: swing"
+},
+{
+"t": 2.3,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 0.996,
+"db": -4.0,
+"who": "the hero: hit"
+},
+{
+"t": 3.13,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 1.013,
+"db": -6.0,
+"who": "the hero: swing"
+},
+{
+"t": 3.13,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.014,
+"db": -4.0,
+"who": "the hero: hit"
+},
+{
+"t": 3.63,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"pitch": 1.021,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 3.9,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"pitch": 0.971,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 4.03,
+"name": "heavyKick",
+"file": "heavyKick_2.mp3",
+"pitch": 0.978,
+"db": 0.0,
+"who": "the Warden: the slam"
+},
+{
+"t": 4.17,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 0.989,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 4.47,
+"name": "whirl",
+"file": "whirl_1.mp3",
+"pitch": 1.014,
+"db": -6.0,
+"who": "the hero: whirl"
+},
+{
+"t": 4.47,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 0.984,
+"db": -8.0,
+"who": "the hero: hit"
+},
+{
+"t": 4.77,
+"name": "whirl",
+"file": "whirl_1.mp3",
+"pitch": 1.007,
+"db": -6.0,
+"who": "the hero: whirl"
+},
+{
+"t": 4.77,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 0.961,
+"db": -8.0,
+"who": "the hero: hit"
+},
+{
+"t": 5.47,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 0.983,
+"db": -6.0,
+"who": "the hero: swing"
+},
+{
+"t": 5.47,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.016,
+"db": -4.0,
+"who": "the hero: hit"
+},
+{
+"t": 6.03,
+"name": "dodge",
+"file": "dodge_1.mp3",
+"pitch": 0.979,
+"db": -4.0,
+"who": "the hero: dodge"
+},
+{
+"t": 6.03,
+"name": "lunge",
+"file": "lunge_1.mp3",
+"pitch": 1.032,
+"db": -6.0,
+"who": "the hero: lunge"
+},
+{
+"t": 6.37,
+"name": "slam",
+"file": "slam_2.mp3",
+"pitch": 1.023,
+"db": -4.0,
+"who": "the hero: slam"
+},
+{
+"t": 6.37,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 0.977,
+"db": 0.0,
+"who": "the Warden: the flat blow"
+},
+{
+"t": 6.4,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"pitch": 1.022,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 6.67,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 0.977,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 6.93,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"pitch": 0.986,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 7.2,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"pitch": 0.963,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 7.37,
+"name": "whirl",
+"file": "whirl_2.mp3",
+"pitch": 1.015,
+"db": -6.0,
+"who": "the hero: whirl"
+},
+{
+"t": 7.37,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 1.007,
+"db": -8.0,
+"who": "the hero: hit"
+},
+{
+"t": 8.07,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 0.972,
+"db": -6.0,
+"who": "the hero: swing"
+},
+{
+"t": 8.07,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 1.032,
+"db": -4.0,
+"who": "the hero: hit"
+},
+{
+"t": 8.9,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 1.004,
+"db": -6.0,
+"who": "the hero: swing"
+},
+{
+"t": 8.9,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.015,
+"db": -4.0,
+"who": "the hero: hit"
+},
+{
+"t": 9.17,
+"name": "heavyKick",
+"file": "heavyKick_2.mp3",
+"pitch": 1.004,
+"db": 0.0,
+"who": "the Warden: the slam"
+},
+{
+"t": 9.17,
+"name": "hurt",
+"file": "hurt_1.mp3",
+"pitch": 1.035,
+"db": -6.0,
+"who": "the hero: hurt"
+},
+{
+"t": 9.3,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"pitch": 1.025,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 9.33,
+"name": "whirl",
+"file": "whirl_2.mp3",
+"pitch": 1.009,
+"db": -6.0,
+"who": "the hero: whirl"
+},
+{
+"t": 9.33,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.019,
+"db": -8.0,
+"who": "the hero: hit"
+},
+{
+"t": 9.97,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 1.024,
+"db": -6.0,
+"who": "the hero: swing"
+},
+{
+"t": 9.97,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 0.973,
+"db": -4.0,
+"who": "the hero: hit"
+},
+{
+"t": 10.8,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 1.04,
+"db": -6.0,
+"who": "the hero: swing"
+},
+{
+"t": 10.8,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 0.963,
+"db": -4.0,
+"who": "the hero: hit"
+},
+{
+"t": 11.3,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"pitch": 0.966,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 11.57,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 1.016,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 11.7,
+"name": "heavyKick",
+"file": "heavyKick_2.mp3",
+"pitch": 1.026,
+"db": 0.0,
+"who": "the Warden: the slam"
+},
+{
+"t": 11.83,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"pitch": 1.023,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 12.13,
+"name": "whirl",
+"file": "whirl_1.mp3",
+"pitch": 0.983,
+"db": -6.0,
+"who": "the hero: whirl"
+},
+{
+"t": 12.13,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 1.019,
+"db": -8.0,
+"who": "the hero: hit"
+},
+{
+"t": 12.43,
+"name": "whirl",
+"file": "whirl_1.mp3",
+"pitch": 1.036,
+"db": -6.0,
+"who": "the hero: whirl"
+},
+{
+"t": 12.43,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 1.013,
+"db": -8.0,
+"who": "the hero: hit"
+},
+{
+"t": 13.13,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 1.015,
+"db": -6.0,
+"who": "the hero: swing"
+},
+{
+"t": 13.13,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 0.969,
+"db": -4.0,
+"who": "the hero: hit"
+},
+{
+"t": 13.7,
+"name": "dodge",
+"file": "dodge_2.mp3",
+"pitch": 1.0,
+"db": -4.0,
+"who": "the hero: dodge"
+},
+{
+"t": 13.7,
+"name": "lunge",
+"file": "lunge_1.mp3",
+"pitch": 1.039,
+"db": -6.0,
+"who": "the hero: lunge"
+},
+{
+"t": 14.03,
+"name": "slam",
+"file": "slam_1.mp3",
+"pitch": 1.021,
+"db": -4.0,
+"who": "the hero: slam"
+},
+{
+"t": 14.03,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 0.982,
+"db": 0.0,
+"who": "the Warden: the flat blow"
+},
+{
+"t": 14.07,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"pitch": 1.033,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 14.33,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"pitch": 1.034,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 14.6,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 1.003,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 14.87,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"pitch": 0.977,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 15.0,
+"name": "whirl",
+"file": "whirl_1.mp3",
+"pitch": 1.012,
+"db": -6.0,
+"who": "the hero: whirl"
+},
+{
+"t": 15.0,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 0.998,
+"db": -8.0,
+"who": "the hero: hit"
+},
+{
+"t": 15.73,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 0.988,
+"db": -6.0,
+"who": "the hero: swing"
+},
+{
+"t": 15.73,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.004,
+"db": -4.0,
+"who": "the hero: hit"
+},
+{
+"t": 16.57,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 0.984,
+"db": -6.0,
+"who": "the hero: swing"
+},
+{
+"t": 16.57,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 0.969,
+"db": -4.0,
+"who": "the hero: hit"
+},
+{
+"t": 16.83,
+"name": "heavyKick",
+"file": "heavyKick_1.mp3",
+"pitch": 0.988,
+"db": 0.0,
+"who": "the Warden: the slam"
+},
+{
+"t": 16.83,
+"name": "hurt",
+"file": "hurt_2.mp3",
+"pitch": 0.978,
+"db": -6.0,
+"who": "the hero: hurt"
+},
+{
+"t": 16.97,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"pitch": 1.003,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 17.0,
+"name": "whirl",
+"file": "whirl_1.mp3",
+"pitch": 1.015,
+"db": -6.0,
+"who": "the hero: whirl"
+},
+{
+"t": 17.0,
+"name": "crit",
+"file": "crit_2.mp3",
+"pitch": 0.976,
+"db": -4.0,
+"who": "the hero: crit"
+},
+{
+"t": 17.0,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.017,
+"db": -8.0,
+"who": "the hero: hit"
+},
+{
+"t": 17.63,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 1.004,
+"db": -6.0,
+"who": "the hero: swing"
+},
+{
+"t": 17.63,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 0.987,
+"db": -4.0,
+"who": "the hero: hit"
+},
+{
+"t": 18.37,
+"name": "heavyKick",
+"file": "heavyKick_2.mp3",
+"pitch": 0.972,
+"db": -3.0,
+"who": "the Warden: he drives the stone in for the gate"
+},
+{
+"t": 18.37,
+"name": "f3_chains",
+"file": "f3_chains_2.mp3",
+"pitch": 0.977,
+"db": -6.0,
+"who": "the Warden: the chains scream"
+},
+{
+"t": 18.47,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 1.021,
+"db": -6.0,
+"who": "the hero: swing"
+},
+{
+"t": 18.47,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 0.979,
+"db": -4.0,
+"who": "the hero: hit"
+},
+{
+"t": 18.63,
+"name": "whirl",
+"file": "whirl_2.mp3",
+"pitch": 0.985,
+"db": -6.0,
+"who": "the hero: whirl"
+},
+{
+"t": 18.63,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 0.965,
+"db": -8.0,
+"who": "the hero: hit"
+},
+{
+"t": 18.97,
+"name": "whirl",
+"file": "whirl_2.mp3",
+"pitch": 1.018,
+"db": -6.0,
+"who": "the hero: whirl"
+},
+{
+"t": 18.97,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 0.982,
+"db": -8.0,
+"who": "the hero: hit"
+},
+{
+"t": 19.1,
+"name": "gate_fall",
+"file": "gate_fall_1.mp3",
+"pitch": 0.982,
+"db": 2.0,
+"who": "the Warden: the gate lands"
+},
+{
+"t": 20.37,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"pitch": 1.028,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 20.37,
+"name": "amb_f1",
+"file": "amb_f1_1.mp3",
+"pitch": 1.016,
+"db": 0.0,
+"who": "the hall: amb_f1"
+},
+{
+"t": 20.63,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 1.025,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 20.77,
+"name": "heavyKick",
+"file": "heavyKick_2.mp3",
+"pitch": 1.017,
+"db": 0.0,
+"who": "the Warden: the slam"
+},
+{
+"t": 20.9,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"pitch": 0.964,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 21.63,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 0.998,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 21.9,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"pitch": 1.022,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 22.17,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 1.006,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 22.37,
+"name": "heavyKick",
+"file": "heavyKick_1.mp3",
+"pitch": 1.011,
+"db": 0.0,
+"who": "the Warden: the slam"
+},
+{
+"t": 22.37,
+"name": "hurt",
+"file": "hurt_1.mp3",
+"pitch": 0.98,
+"db": -6.0,
+"who": "the hero: hurt"
+},
+{
+"t": 22.37,
+"name": "warrior_grunt",
+"file": "warrior_hurt_c_1.mp3",
+"pitch": 1.0,
+"db": -0.9,
+"who": "the hero: warrior_grunt"
+},
+{
+"t": 22.43,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"pitch": 1.006,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 22.7,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"pitch": 1.037,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 22.97,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"pitch": 0.969,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 23.23,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 1.023,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 23.5,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"pitch": 0.996,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 23.77,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 1.015,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 24.13,
+"name": "colossus_tentacle_slam",
+"file": "colossus_tentacle_slam_1.mp3",
+"pitch": 0.995,
+"db": 3.0,
+"who": "the Warden: the wall of spikes"
+},
+{
+"t": 25.23,
+"name": "f5_winch",
+"file": "f5_winch_2.mp3",
+"pitch": 0.979,
+"db": -8.0,
+"who": "the Warden: the gate hauled up"
+},
+{
+"t": 25.63,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"pitch": 1.028,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 25.9,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"pitch": 0.992,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 26.23,
+"name": "whirl",
+"file": "whirl_2.mp3",
+"pitch": 0.99,
+"db": -6.0,
+"who": "the hero: whirl"
+},
+{
+"t": 26.23,
+"name": "crit",
+"file": "crit_1.mp3",
+"pitch": 0.984,
+"db": -4.0,
+"who": "the hero: crit"
+},
+{
+"t": 26.23,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.002,
+"db": -8.0,
+"who": "the hero: hit"
+},
+{
+"t": 26.53,
+"name": "whirl",
+"file": "whirl_1.mp3",
+"pitch": 0.97,
+"db": -6.0,
+"who": "the hero: whirl"
+},
+{
+"t": 26.53,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 1.005,
+"db": -8.0,
+"who": "the hero: hit"
+},
+{
+"t": 26.83,
+"name": "whirl",
+"file": "whirl_1.mp3",
+"pitch": 1.02,
+"db": -6.0,
+"who": "the hero: whirl"
+},
+{
+"t": 26.83,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 0.992,
+"db": -8.0,
+"who": "the hero: hit"
+},
+{
+"t": 27.1,
+"name": "whirl",
+"file": "whirl_1.mp3",
+"pitch": 1.034,
+"db": -6.0,
+"who": "the hero: whirl"
+},
+{
+"t": 27.1,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 0.961,
+"db": -8.0,
+"who": "the hero: hit"
+},
+{
+"t": 27.4,
+"name": "whirl",
+"file": "whirl_1.mp3",
+"pitch": 1.024,
+"db": -6.0,
+"who": "the hero: whirl"
+},
+{
+"t": 27.4,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 0.975,
+"db": -8.0,
+"who": "the hero: hit"
+},
+{
+"t": 27.7,
+"name": "whirl",
+"file": "whirl_2.mp3",
+"pitch": 0.978,
+"db": -6.0,
+"who": "the hero: whirl"
+},
+{
+"t": 27.7,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 0.965,
+"db": -8.0,
+"who": "the hero: hit"
+},
+{
+"t": 27.97,
+"name": "whirl",
+"file": "whirl_2.mp3",
+"pitch": 0.973,
+"db": -6.0,
+"who": "the hero: whirl"
+},
+{
+"t": 27.97,
+"name": "crit",
+"file": "crit_2.mp3",
+"pitch": 1.005,
+"db": -4.0,
+"who": "the hero: crit"
+},
+{
+"t": 27.97,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 0.973,
+"db": -8.0,
+"who": "the hero: hit"
+},
+{
+"t": 28.7,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 1.008,
+"db": -6.0,
+"who": "the hero: swing"
+},
+{
+"t": 28.7,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 1.021,
+"db": -4.0,
+"who": "the hero: hit"
+},
+{
+"t": 29.03,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"pitch": 0.984,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 29.3,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 0.978,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 29.4,
+"name": "heavyKick",
+"file": "heavyKick_2.mp3",
+"pitch": 1.007,
+"db": 0.0,
+"who": "the Warden: the slam"
+},
+{
+"t": 29.57,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"pitch": 1.024,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 29.93,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 0.96,
+"db": -6.0,
+"who": "the hero: swing"
+},
+{
+"t": 29.93,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 0.976,
+"db": -4.0,
+"who": "the hero: hit"
+},
+{
+"t": 30.5,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 0.983,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 30.77,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"pitch": 0.982,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 31.03,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"pitch": 0.981,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 31.37,
+"name": "portcullis",
+"file": "portcullis_2.mp3",
+"pitch": 0.979,
+"db": -1.0,
+"who": "the Warden: the cells spring open"
+},
+{
+"t": 31.4,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"pitch": 1.04,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 31.67,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"pitch": 1.016,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 31.93,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 1.009,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 32.2,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"pitch": 0.961,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 32.47,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"pitch": 0.99,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 32.67,
+"name": "dodge",
+"file": "dodge_2.mp3",
+"pitch": 0.99,
+"db": -4.0,
+"who": "the hero: dodge"
+},
+{
+"t": 32.67,
+"name": "lunge",
+"file": "lunge_2.mp3",
+"pitch": 0.996,
+"db": -6.0,
+"who": "the hero: lunge"
+},
+{
+"t": 33.0,
+"name": "slam",
+"file": "slam_2.mp3",
+"pitch": 0.982,
+"db": -4.0,
+"who": "the hero: slam"
+},
+{
+"t": 33.0,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 1.015,
+"db": 0.0,
+"who": "the Warden: the flat blow"
+},
+{
+"t": 33.13,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 1.021,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 33.4,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"pitch": 1.036,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 33.67,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"pitch": 1.033,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 33.93,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"pitch": 1.016,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 34.3,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 1.018,
+"db": -6.0,
+"who": "the hero: swing"
+},
+{
+"t": 34.3,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 1.019,
+"db": -4.0,
+"who": "the hero: hit"
+},
+{
+"t": 34.87,
+"name": "hurt",
+"file": "hurt_2.mp3",
+"pitch": 0.979,
+"db": -6.0,
+"who": "the hero: hurt"
+},
+{
+"t": 35.13,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 0.967,
+"db": -6.0,
+"who": "the hero: swing"
+},
+{
+"t": 35.13,
+"name": "bones_hurt",
+"file": "bones_hurt_3.mp3",
+"pitch": 0.971,
+"db": -4.4,
+"who": "a prisoner: bones_hurt"
+},
+{
+"t": 35.13,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 0.989,
+"db": -4.0,
+"who": "the hero: hit"
+},
+{
+"t": 35.47,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 1.038,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 35.6,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 1.017,
+"db": 0.0,
+"who": "the Warden: the flat blow"
+},
+{
+"t": 35.63,
+"name": "bones_death",
+"file": "bones_death_4.mp3",
+"pitch": 0.986,
+"db": -4.0,
+"who": "a prisoner: bones_death"
+},
+{
+"t": 35.73,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"pitch": 1.03,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 35.8,
+"name": "monster_die",
+"file": "monster_die_2.mp3",
+"pitch": 0.973,
+"db": -3.1,
+"who": "a prisoner: monster_die"
+},
+{
+"t": 35.87,
+"name": "monster_die",
+"file": "monster_die_2.mp3",
+"pitch": 1.009,
+"db": -3.1,
+"who": "a prisoner: monster_die"
+},
+{
+"t": 36.0,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"pitch": 0.969,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 36.8,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"pitch": 1.032,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 36.87,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 1.03,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 36.93,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"pitch": 0.976,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 37.0,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 0.996,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 37.1,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"pitch": 1.031,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 37.17,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"pitch": 1.0,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 37.27,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 1.027,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 37.33,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"pitch": 1.015,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 37.43,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"pitch": 1.017,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 37.5,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"pitch": 0.986,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 37.57,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"pitch": 1.024,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 37.63,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 1.005,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 37.9,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"pitch": 0.979,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 38.17,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 1.031,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 38.43,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 1.007,
+"db": -2.0,
+"who": "the Warden: the shackle flung"
+},
+{
+"t": 38.47,
+"name": "hurt",
+"file": "hurt_1.mp3",
+"pitch": 0.989,
+"db": -6.0,
+"who": "the hero: hurt"
+},
+{
+"t": 38.47,
+"name": "chain_snap",
+"file": "chain_snap_2.mp3",
+"pitch": 1.033,
+"db": -2.0,
+"who": "the Warden: the shackle shuts"
+},
+{
+"t": 38.63,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 0.995,
+"db": -6.0,
+"who": "the hero: swing"
+},
+{
+"t": 38.63,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 1.035,
+"db": -4.0,
+"who": "the hero: hit"
+},
+{
+"t": 38.83,
+"name": "atkStone",
+"file": "atkStone_2.mp3",
+"pitch": 0.995,
+"db": -3.0,
+"who": "the Warden: the block lands"
+},
+{
+"t": 39.07,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"pitch": 1.038,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 39.33,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 0.989,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 40.03,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"pitch": 0.986,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 40.3,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 1.017,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 40.43,
+"name": "heavyKick",
+"file": "heavyKick_1.mp3",
+"pitch": 1.017,
+"db": 0.0,
+"who": "the Warden: the slam"
+},
+{
+"t": 40.57,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"pitch": 1.04,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 42.0,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 1.0,
+"db": -6.0,
+"who": "the hero: swing"
+},
+{
+"t": 42.0,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 0.998,
+"db": -4.0,
+"who": "the hero: hit"
+},
+{
+"t": 42.53,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"pitch": 0.973,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 42.8,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 0.974,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 42.93,
+"name": "heavyKick",
+"file": "heavyKick_1.mp3",
+"pitch": 1.008,
+"db": 0.0,
+"who": "the Warden: the slam"
+},
+{
+"t": 42.93,
+"name": "atkStone",
+"file": "atkStone_2.mp3",
+"pitch": 1.002,
+"db": 0.0,
+"who": "the Warden: the block broken"
+},
+{
+"t": 43.07,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"pitch": 1.026,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 43.33,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 1.019,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 43.77,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 1.037,
+"db": -6.0,
+"who": "the hero: swing"
+},
+{
+"t": 43.77,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.006,
+"db": -4.0,
+"who": "the hero: hit"
+},
+{
+"t": 44.6,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 0.968,
+"db": -6.0,
+"who": "the hero: swing"
+},
+{
+"t": 44.6,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 0.973,
+"db": -4.0,
+"who": "the hero: hit"
+},
+{
+"t": 45.43,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 1.016,
+"db": -6.0,
+"who": "the hero: swing"
+},
+{
+"t": 45.43,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 0.97,
+"db": -4.0,
+"who": "the hero: hit"
+},
+{
+"t": 45.73,
+"name": "portcullis",
+"file": "portcullis_1.mp3",
+"pitch": 1.008,
+"db": -1.0,
+"who": "the Warden: the cells spring open"
+},
+{
+"t": 45.77,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"pitch": 1.017,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 45.83,
+"name": "amb_f1",
+"file": "amb_f1_1.mp3",
+"pitch": 0.973,
+"db": 0.0,
+"who": "the hall: amb_f1"
+},
+{
+"t": 46.03,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"pitch": 0.971,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 46.57,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 0.995,
+"db": -6.0,
+"who": "the hero: swing"
+},
+{
+"t": 46.57,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 0.98,
+"db": -4.0,
+"who": "the hero: hit"
+},
+{
+"t": 46.93,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"pitch": 1.026,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 47.07,
+"name": "dodge",
+"file": "dodge_1.mp3",
+"pitch": 0.981,
+"db": -4.0,
+"who": "the hero: dodge"
+},
+{
+"t": 47.07,
+"name": "lunge",
+"file": "lunge_2.mp3",
+"pitch": 0.988,
+"db": -6.0,
+"who": "the hero: lunge"
+},
+{
+"t": 47.4,
+"name": "slam",
+"file": "slam_2.mp3",
+"pitch": 0.98,
+"db": -4.0,
+"who": "the hero: slam"
+},
+{
+"t": 47.4,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 0.99,
+"db": 0.0,
+"who": "the Warden: the flat blow"
+},
+{
+"t": 47.43,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 0.972,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 47.7,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"pitch": 0.967,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 47.73,
+"name": "bones_death",
+"file": "bones_death_1.mp3",
+"pitch": 0.997,
+"db": -4.0,
+"who": "a prisoner: bones_death"
+},
+{
+"t": 47.97,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 0.986,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 48.53,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 0.962,
+"db": -6.0,
+"who": "the hero: swing"
+},
+{
+"t": 48.53,
+"name": "crit",
+"file": "crit_1.mp3",
+"pitch": 0.985,
+"db": -4.0,
+"who": "the hero: crit"
+},
+{
+"t": 48.53,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 1.004,
+"db": -4.0,
+"who": "the hero: hit"
+},
+{
+"t": 49.37,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 0.989,
+"db": -6.0,
+"who": "the hero: swing"
+},
+{
+"t": 49.37,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 1.023,
+"db": -4.0,
+"who": "the hero: hit"
+},
+{
+"t": 49.73,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"pitch": 1.009,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 50.0,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 0.963,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 50.03,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 1.032,
+"db": 0.0,
+"who": "the Warden: the flat blow"
+},
+{
+"t": 50.1,
+"name": "monster_die",
+"file": "monster_die_2.mp3",
+"pitch": 0.984,
+"db": -3.1,
+"who": "a prisoner: monster_die"
+},
+{
+"t": 50.27,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"pitch": 0.983,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 50.53,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 1.039,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 50.8,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"pitch": 1.03,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 51.3,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 1.018,
+"db": -6.0,
+"who": "the hero: swing"
+},
+{
+"t": 51.3,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 0.995,
+"db": -4.0,
+"who": "the hero: hit"
+},
+{
+"t": 52.13,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 1.035,
+"db": -6.0,
+"who": "the hero: swing"
+},
+{
+"t": 52.13,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 1.004,
+"db": -4.0,
+"who": "the hero: hit"
+},
+{
+"t": 52.33,
+"name": "dodge",
+"file": "dodge_2.mp3",
+"pitch": 0.98,
+"db": -4.0,
+"who": "the hero: dodge"
+},
+{
+"t": 52.33,
+"name": "lunge",
+"file": "lunge_2.mp3",
+"pitch": 0.988,
+"db": -6.0,
+"who": "the hero: lunge"
+},
+{
+"t": 52.67,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 0.97,
+"db": 0.0,
+"who": "the Warden: the flat blow"
+},
+{
+"t": 52.7,
+"name": "slam",
+"file": "slam_1.mp3",
+"pitch": 0.981,
+"db": -4.0,
+"who": "the hero: slam"
+},
+{
+"t": 52.83,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"pitch": 0.982,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 53.1,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"pitch": 1.007,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 53.37,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"pitch": 0.998,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 53.87,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 1.038,
+"db": -6.0,
+"who": "the hero: swing"
+},
+{
+"t": 53.87,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 0.985,
+"db": -4.0,
+"who": "the hero: hit"
+},
+{
+"t": 54.53,
+"name": "heavyKick",
+"file": "heavyKick_2.mp3",
+"pitch": 0.998,
+"db": -3.0,
+"who": "the Warden: he drives the stone in for the gate"
+},
+{
+"t": 54.53,
+"name": "f3_chains",
+"file": "f3_chains_2.mp3",
+"pitch": 0.974,
+"db": -6.0,
+"who": "the Warden: the chains scream"
+},
+{
+"t": 54.73,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 0.971,
+"db": -6.0,
+"who": "the hero: swing"
+},
+{
+"t": 54.73,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 1.028,
+"db": -4.0,
+"who": "the hero: hit"
+},
+{
+"t": 55.23,
+"name": "gate_fall",
+"file": "gate_fall_1.mp3",
+"pitch": 1.033,
+"db": 2.0,
+"who": "the Warden: the gate lands"
+},
+{
+"t": 56.2,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 1.036,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 56.47,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"pitch": 0.98,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 56.73,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 1.03,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 56.93,
+"name": "heavyKick",
+"file": "heavyKick_2.mp3",
+"pitch": 1.035,
+"db": 0.0,
+"who": "the Warden: the slam"
+},
+{
+"t": 57.0,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"pitch": 1.014,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 57.27,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 0.992,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 57.53,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"pitch": 1.012,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 57.8,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"pitch": 1.005,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 57.97,
+"name": "amb_f1",
+"file": "amb_f1_1.mp3",
+"pitch": 0.97,
+"db": 0.0,
+"who": "the hall: amb_f1"
+},
+{
+"t": 58.07,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 0.978,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 59.47,
+"name": "colossus_tentacle_slam",
+"file": "colossus_tentacle_slam_2.mp3",
+"pitch": 1.016,
+"db": 3.0,
+"who": "the Warden: the wall of spikes"
+},
+{
+"t": 59.47,
+"name": "bones_death",
+"file": "bones_death_2.mp3",
+"pitch": 0.988,
+"db": -4.0,
+"who": "a prisoner: bones_death"
+},
+{
+"t": 59.47,
+"name": "monster_die",
+"file": "monster_die_2.mp3",
+"pitch": 0.994,
+"db": -3.1,
+"who": "a prisoner: monster_die"
+},
+{
+"t": 59.47,
+"name": "rare",
+"file": "rare_1.mp3",
+"pitch": 0.964,
+"db": -0.9,
+"who": "the hall: rare"
+},
+{
+"t": 59.5,
+"name": "gate_rise",
+"file": "gate_rise_1.mp3",
+"pitch": 0.981,
+"db": -1.9,
+"who": "the hall: its own gate"
+},
+{
+"t": 59.87,
+"name": "slam",
+"file": "slam_1.mp3",
+"pitch": 1.02,
+"db": -6.0,
+"who": "the hall: the stairs open"
+},
+{
+"t": 60.2,
+"name": "slam",
+"file": "slam_1.mp3",
+"pitch": 0.983,
+"db": -6.0,
+"who": "the hall: the stairs open"
+},
+{
+"t": 60.47,
+"name": "slam",
+"file": "slam_1.mp3",
+"pitch": 1.028,
+"db": -6.0,
+"who": "the hall: the stairs open"
+},
+{
+"t": 60.57,
+"name": "f5_winch",
+"file": "f5_winch_2.mp3",
+"pitch": 0.995,
+"db": -8.0,
+"who": "the Warden: the gate hauled up"
+},
+{
+"t": 60.87,
+"name": "slam",
+"file": "slam_2.mp3",
+"pitch": 0.961,
+"db": -6.0,
+"who": "the hall: the stairs open"
+},
+{
+"t": 61.1,
+"name": "slam",
+"file": "slam_2.mp3",
+"pitch": 0.993,
+"db": -6.0,
+"who": "the hall: the stairs open"
+},
+{
+"t": 61.4,
+"name": "slam",
+"file": "slam_1.mp3",
+"pitch": 0.985,
+"db": -6.0,
+"who": "the hall: the stairs open"
+},
+{
+"t": 61.73,
+"name": "slam",
+"file": "slam_2.mp3",
+"pitch": 0.974,
+"db": -6.0,
+"who": "the hall: the stairs open"
+},
+{
+"t": 62.07,
+"name": "slam",
+"file": "slam_2.mp3",
+"pitch": 0.961,
+"db": -6.0,
+"who": "the hall: the stairs open"
+},
+{
+"t": 62.07,
+"name": "atkStone",
+"file": "atkStone_2.mp3",
+"pitch": 1.025,
+"db": -4.0,
+"who": "the Warden: his hammer falls from his hand"
+},
+{
+"t": 62.33,
+"name": "f3_chains",
+"file": "f3_chains_1.mp3",
+"pitch": 0.982,
+"db": -4.0,
+"who": "the Warden: hauled off"
+},
+{
+"t": 62.37,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"pitch": 1.035,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 62.63,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 0.988,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 62.9,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"pitch": 0.964,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 63.17,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 0.996,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 63.43,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"pitch": 0.989,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 63.57,
+"name": "boss_roar",
+"file": "boss_roar_1.mp3",
+"pitch": 1.021,
+"db": -2.0,
+"who": "the Warden: his cry as they take him"
+},
+{
+"t": 63.7,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 1.027,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 63.97,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"pitch": 1.011,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 64.23,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"pitch": 0.97,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 64.5,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"pitch": 0.977,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 64.77,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"pitch": 1.017,
+"db": -8.0,
+"who": "the hero: step_stone"
+},
+{
+"t": 66.0,
+"name": "gate_fall",
+"file": "gate_fall_1.mp3",
+"pitch": 0.99,
+"db": -2.0,
+"who": "the Warden: the cell door shuts"
+},
+{
+"t": 67.57,
+"name": "chain_snap",
+"file": "chain_snap_1.mp3",
+"pitch": 1.022,
+"db": -10.0,
+"who": "the Warden: the key turns"
+}
+]

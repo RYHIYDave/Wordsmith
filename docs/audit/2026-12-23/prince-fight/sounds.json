@@ -1,0 +1,3202 @@
+[
+{
+"t": 0.17,
+"name": "step_carpet",
+"file": "step_carpet_4.mp3",
+"pitch": 0.964,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 0.43,
+"name": "step_carpet",
+"file": "step_carpet_1.mp3",
+"pitch": 1.001,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 0.47,
+"name": "prince_cut",
+"file": "swing_1.mp3",
+"pitch": 1.03,
+"db": -6.0,
+"who": "the Prince: the first cut of his three"
+},
+{
+"t": 0.7,
+"name": "step_carpet",
+"file": "step_carpet_3.mp3",
+"pitch": 1.029,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 0.9,
+"name": "prince_turn",
+"file": "gust_1.mp3",
+"pitch": 1.019,
+"db": -3.7,
+"who": "the Prince: he turns, the cloak goes round (the second cut)"
+},
+{
+"t": 0.97,
+"name": "step_carpet",
+"file": "step_carpet_1.mp3",
+"pitch": 1.038,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 1.23,
+"name": "step_carpet",
+"file": "step_carpet_4.mp3",
+"pitch": 0.971,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 1.43,
+"name": "dodge",
+"file": "dodge_2.mp3",
+"pitch": 1.004,
+"db": -4.0,
+"who": "the hero: a dash"
+},
+{
+"t": 1.43,
+"name": "lunge",
+"file": "lunge_1.mp3",
+"pitch": 1.035,
+"db": -6.0,
+"who": "the hero: a dash"
+},
+{
+"t": 1.43,
+"name": "prince_parry",
+"file": "atkSteel_2.mp3",
+"pitch": 1.017,
+"db": -4.4,
+"who": "the Prince: his blade meets the hero's"
+},
+{
+"t": 1.6,
+"name": "prince_lunge",
+"file": "foe_lunge_2.mp3",
+"pitch": 1.02,
+"db": 0.0,
+"who": "the Prince: the lunge lands"
+},
+{
+"t": 1.77,
+"name": "slam",
+"file": "slam_1.mp3",
+"pitch": 1.04,
+"db": -4.0,
+"who": "the hero: the whirl comes down"
+},
+{
+"t": 1.77,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.011,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 1.93,
+"name": "step_carpet",
+"file": "step_carpet_1.mp3",
+"pitch": 1.038,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 2.4,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 1.007,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 2.4,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 0.996,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 3.2,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 1.039,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 3.2,
+"name": "prince_parry",
+"file": "atkSteel_2.mp3",
+"pitch": 1.037,
+"db": -4.4,
+"who": "the Prince: his blade meets the hero's"
+},
+{
+"t": 3.2,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 0.962,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 3.67,
+"name": "step_carpet",
+"file": "step_carpet_3.mp3",
+"pitch": 1.0,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 3.93,
+"name": "step_carpet",
+"file": "step_carpet_4.mp3",
+"pitch": 1.036,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 4.2,
+"name": "step_carpet",
+"file": "step_carpet_2.mp3",
+"pitch": 1.02,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 4.5,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 0.992,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 4.5,
+"name": "prince_parry",
+"file": "atkSteel_2.mp3",
+"pitch": 1.037,
+"db": -4.4,
+"who": "the Prince: his blade meets the hero's"
+},
+{
+"t": 4.5,
+"name": "crit",
+"file": "crit_1.mp3",
+"pitch": 1.031,
+"db": -4.0,
+"who": "the hero: a hard blow lands"
+},
+{
+"t": 4.5,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 1.005,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 4.6,
+"name": "prince_cut",
+"file": "swing_1.mp3",
+"pitch": 0.968,
+"db": -6.0,
+"who": "the Prince: the first cut of his three"
+},
+{
+"t": 5.0,
+"name": "step_carpet",
+"file": "step_carpet_4.mp3",
+"pitch": 1.009,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 5.03,
+"name": "prince_turn",
+"file": "gust_2.mp3",
+"pitch": 0.963,
+"db": -3.7,
+"who": "the Prince: he turns, the cloak goes round (the second cut)"
+},
+{
+"t": 5.27,
+"name": "step_carpet",
+"file": "step_carpet_3.mp3",
+"pitch": 0.998,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 5.6,
+"name": "dodge",
+"file": "dodge_2.mp3",
+"pitch": 1.007,
+"db": -4.0,
+"who": "the hero: a dash"
+},
+{
+"t": 5.6,
+"name": "lunge",
+"file": "lunge_2.mp3",
+"pitch": 0.994,
+"db": -6.0,
+"who": "the hero: a dash"
+},
+{
+"t": 5.77,
+"name": "prince_lunge",
+"file": "foe_lunge_2.mp3",
+"pitch": 0.967,
+"db": 0.0,
+"who": "the Prince: the lunge lands"
+},
+{
+"t": 5.93,
+"name": "slam",
+"file": "slam_2.mp3",
+"pitch": 1.022,
+"db": -4.0,
+"who": "the hero: the whirl comes down"
+},
+{
+"t": 5.93,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.033,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 6.0,
+"name": "step_carpet",
+"file": "step_carpet_2.mp3",
+"pitch": 1.011,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 6.27,
+"name": "step_carpet",
+"file": "step_carpet_3.mp3",
+"pitch": 0.989,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 6.57,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 1.031,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 6.57,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 0.997,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 7.37,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 0.994,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 7.37,
+"name": "prince_parry",
+"file": "atkSteel_1.mp3",
+"pitch": 1.011,
+"db": -4.4,
+"who": "the Prince: his blade meets the hero's"
+},
+{
+"t": 7.37,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 0.988,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 7.47,
+"name": "prince_1_2",
+"file": "prince_1_2.ogg",
+"pitch": 1.0,
+"db": 0.0,
+"who": "the Prince: his line"
+},
+{
+"t": 7.77,
+"name": "prince_take",
+"file": "lunge_1.mp3",
+"pitch": 1.025,
+"db": -3.1,
+"who": "the Prince: he takes the hero into the dance"
+},
+{
+"t": 8.63,
+"name": "prince_beat",
+"file": "step_wood_4.mp3",
+"pitch": 0.972,
+"db": -6.0,
+"who": "the dance: a beat of it, their steps"
+},
+{
+"t": 9.4,
+"name": "prince_beat",
+"file": "step_wood_3.mp3",
+"pitch": 0.982,
+"db": -6.0,
+"who": "the dance: a beat of it, their steps"
+},
+{
+"t": 10.2,
+"name": "prince_beat",
+"file": "step_wood_2.mp3",
+"pitch": 1.023,
+"db": -6.0,
+"who": "the dance: a beat of it, their steps"
+},
+{
+"t": 11.03,
+"name": "prince_guests",
+"file": "atkSpear_1.mp3",
+"pitch": 0.978,
+"db": -1.9,
+"who": "the guests: five blades thrust"
+},
+{
+"t": 11.03,
+"name": "prince_stuck",
+"file": "stagger_hit_2.mp3",
+"pitch": 1.036,
+"db": -0.9,
+"who": "the dance: he is run through by his own guests"
+},
+{
+"t": 11.6,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 0.986,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 11.6,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.035,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 12.4,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 1.007,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 12.4,
+"name": "prince_parry",
+"file": "atkSteel_2.mp3",
+"pitch": 1.003,
+"db": -4.4,
+"who": "the Prince: his blade meets the hero's"
+},
+{
+"t": 12.4,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 0.978,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 13.17,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 0.968,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 13.4,
+"name": "step_carpet",
+"file": "step_carpet_2.mp3",
+"pitch": 0.989,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 13.67,
+"name": "step_carpet",
+"file": "step_carpet_1.mp3",
+"pitch": 1.023,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 13.93,
+"name": "step_carpet",
+"file": "step_carpet_2.mp3",
+"pitch": 1.039,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 14.07,
+"name": "prince_cut",
+"file": "swing_2.mp3",
+"pitch": 0.968,
+"db": -6.0,
+"who": "the Prince: the first cut of his three"
+},
+{
+"t": 14.2,
+"name": "step_carpet",
+"file": "step_carpet_4.mp3",
+"pitch": 0.971,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 14.47,
+"name": "step_carpet",
+"file": "step_carpet_3.mp3",
+"pitch": 0.999,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 14.5,
+"name": "prince_turn",
+"file": "gust_2.mp3",
+"pitch": 0.986,
+"db": -3.7,
+"who": "the Prince: he turns, the cloak goes round (the second cut)"
+},
+{
+"t": 14.73,
+"name": "step_carpet",
+"file": "step_carpet_4.mp3",
+"pitch": 0.978,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 15.0,
+"name": "step_carpet",
+"file": "step_carpet_1.mp3",
+"pitch": 0.991,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 15.03,
+"name": "dodge",
+"file": "dodge_1.mp3",
+"pitch": 1.007,
+"db": -4.0,
+"who": "the hero: a dash"
+},
+{
+"t": 15.03,
+"name": "lunge",
+"file": "lunge_2.mp3",
+"pitch": 1.001,
+"db": -6.0,
+"who": "the hero: a dash"
+},
+{
+"t": 15.03,
+"name": "prince_parry",
+"file": "atkSteel_2.mp3",
+"pitch": 1.039,
+"db": -4.4,
+"who": "the Prince: his blade meets the hero's"
+},
+{
+"t": 15.03,
+"name": "crit",
+"file": "crit_2.mp3",
+"pitch": 0.974,
+"db": -4.0,
+"who": "the hero: a hard blow lands"
+},
+{
+"t": 15.2,
+"name": "prince_lunge",
+"file": "foe_lunge_2.mp3",
+"pitch": 0.966,
+"db": 0.0,
+"who": "the Prince: the lunge lands"
+},
+{
+"t": 15.37,
+"name": "slam",
+"file": "slam_1.mp3",
+"pitch": 1.04,
+"db": -4.0,
+"who": "the hero: the whirl comes down"
+},
+{
+"t": 15.37,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.003,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 15.67,
+"name": "step_carpet",
+"file": "step_carpet_2.mp3",
+"pitch": 0.992,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 16.0,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 1.031,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 16.0,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 1.036,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 16.77,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 0.964,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 16.77,
+"name": "prince_parry",
+"file": "atkSteel_2.mp3",
+"pitch": 0.997,
+"db": -4.4,
+"who": "the Prince: his blade meets the hero's"
+},
+{
+"t": 16.77,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.016,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 17.37,
+"name": "step_carpet",
+"file": "step_carpet_1.mp3",
+"pitch": 1.0,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 17.63,
+"name": "step_carpet",
+"file": "step_carpet_4.mp3",
+"pitch": 0.999,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 18.13,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 1.013,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 18.13,
+"name": "prince_parry",
+"file": "atkSteel_2.mp3",
+"pitch": 1.001,
+"db": -4.4,
+"who": "the Prince: his blade meets the hero's"
+},
+{
+"t": 18.13,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 0.975,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 18.13,
+"name": "prince_cut",
+"file": "swing_2.mp3",
+"pitch": 0.967,
+"db": -6.0,
+"who": "the Prince: the first cut of his three"
+},
+{
+"t": 18.4,
+"name": "step_carpet",
+"file": "step_carpet_1.mp3",
+"pitch": 1.003,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 18.57,
+"name": "prince_turn",
+"file": "gust_2.mp3",
+"pitch": 0.967,
+"db": -3.7,
+"who": "the Prince: he turns, the cloak goes round (the second cut)"
+},
+{
+"t": 18.67,
+"name": "step_carpet",
+"file": "step_carpet_2.mp3",
+"pitch": 1.04,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 18.93,
+"name": "step_carpet",
+"file": "step_carpet_4.mp3",
+"pitch": 1.029,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 19.27,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 0.96,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 19.27,
+"name": "prince_parry",
+"file": "atkSteel_1.mp3",
+"pitch": 1.037,
+"db": -4.4,
+"who": "the Prince: his blade meets the hero's"
+},
+{
+"t": 19.27,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 0.974,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 19.33,
+"name": "prince_lunge",
+"file": "foe_lunge_2.mp3",
+"pitch": 0.988,
+"db": 0.0,
+"who": "the Prince: the lunge lands"
+},
+{
+"t": 20.07,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 0.973,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 20.07,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 1.029,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 20.83,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 1.037,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 20.83,
+"name": "crit",
+"file": "crit_2.mp3",
+"pitch": 1.037,
+"db": -4.0,
+"who": "the hero: a hard blow lands"
+},
+{
+"t": 20.83,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 0.975,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 21.0,
+"name": "prince_ring",
+"file": "gust_1.mp3",
+"pitch": 0.984,
+"db": -3.1,
+"who": "the Prince: six of him whirl out"
+},
+{
+"t": 21.3,
+"name": "step_carpet",
+"file": "step_carpet_3.mp3",
+"pitch": 0.984,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 21.57,
+"name": "step_carpet",
+"file": "step_carpet_4.mp3",
+"pitch": 1.01,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 21.83,
+"name": "step_carpet",
+"file": "step_carpet_2.mp3",
+"pitch": 1.006,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 22.1,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 0.975,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 22.1,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 1.029,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 23.17,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 0.962,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 23.17,
+"name": "prince_puff",
+"file": "smoke_puff_2.mp3",
+"pitch": 0.993,
+"db": -3.1,
+"who": "the six: an empty suit falls"
+},
+{
+"t": 23.17,
+"name": "monster_die",
+"file": "monster_die_1.mp3",
+"pitch": 0.979,
+"db": -3.1,
+"who": "the six: one of them struck down"
+},
+{
+"t": 23.17,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 0.979,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 23.17,
+"name": "prince_down",
+"file": "heavyKick_1.mp3",
+"pitch": 1.006,
+"db": -1.9,
+"who": "the Prince: down on his knees"
+},
+{
+"t": 23.93,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 1.03,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 23.93,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 0.991,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 24.73,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 0.988,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 24.73,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.025,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 25.5,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 1.024,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 25.5,
+"name": "prince_parry",
+"file": "atkSteel_1.mp3",
+"pitch": 0.963,
+"db": -4.4,
+"who": "the Prince: his blade meets the hero's"
+},
+{
+"t": 25.5,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 0.994,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 25.77,
+"name": "step_carpet",
+"file": "step_carpet_1.mp3",
+"pitch": 1.005,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 26.03,
+"name": "step_carpet",
+"file": "step_carpet_3.mp3",
+"pitch": 0.995,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 26.47,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 0.98,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 26.47,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 1.018,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 26.53,
+"name": "prince_cut",
+"file": "swing_1.mp3",
+"pitch": 1.007,
+"db": -6.0,
+"who": "the Prince: the first cut of his three"
+},
+{
+"t": 26.8,
+"name": "step_carpet",
+"file": "step_carpet_2.mp3",
+"pitch": 1.014,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 26.93,
+"name": "prince_turn",
+"file": "gust_2.mp3",
+"pitch": 1.033,
+"db": -3.7,
+"who": "the Prince: he turns, the cloak goes round (the second cut)"
+},
+{
+"t": 27.07,
+"name": "step_carpet",
+"file": "step_carpet_1.mp3",
+"pitch": 0.996,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 27.43,
+"name": "dodge",
+"file": "dodge_1.mp3",
+"pitch": 0.978,
+"db": -4.0,
+"who": "the hero: a dash"
+},
+{
+"t": 27.43,
+"name": "lunge",
+"file": "lunge_2.mp3",
+"pitch": 1.04,
+"db": -6.0,
+"who": "the hero: a dash"
+},
+{
+"t": 27.43,
+"name": "prince_parry",
+"file": "atkSteel_2.mp3",
+"pitch": 0.987,
+"db": -4.4,
+"who": "the Prince: his blade meets the hero's"
+},
+{
+"t": 27.53,
+"name": "prince_lunge",
+"file": "foe_lunge_2.mp3",
+"pitch": 0.98,
+"db": 0.0,
+"who": "the Prince: the lunge lands"
+},
+{
+"t": 27.77,
+"name": "slam",
+"file": "slam_2.mp3",
+"pitch": 0.99,
+"db": -4.0,
+"who": "the hero: the whirl comes down"
+},
+{
+"t": 27.77,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 1.029,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 27.93,
+"name": "step_carpet",
+"file": "step_carpet_3.mp3",
+"pitch": 0.965,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 28.4,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 1.011,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 28.4,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 1.01,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 29.13,
+"name": "prince_climb",
+"file": "crank_gear_2.mp3",
+"pitch": 0.963,
+"db": -1.9,
+"who": "the clock: its hand is wound up the wall"
+},
+{
+"t": 29.17,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 0.961,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 29.17,
+"name": "prince_parry",
+"file": "atkSteel_1.mp3",
+"pitch": 0.992,
+"db": -4.4,
+"who": "the Prince: his blade meets the hero's"
+},
+{
+"t": 29.17,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.024,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 29.7,
+"name": "step_carpet",
+"file": "step_carpet_4.mp3",
+"pitch": 1.002,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 29.97,
+"name": "step_carpet",
+"file": "step_carpet_3.mp3",
+"pitch": 1.014,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 30.23,
+"name": "step_carpet",
+"file": "step_carpet_4.mp3",
+"pitch": 1.008,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 30.37,
+"name": "prince_cut",
+"file": "swing_1.mp3",
+"pitch": 0.976,
+"db": -6.0,
+"who": "the Prince: the first cut of his three"
+},
+{
+"t": 30.5,
+"name": "step_carpet",
+"file": "step_carpet_3.mp3",
+"pitch": 1.002,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 30.5,
+"name": "prince_lunge",
+"file": "foe_lunge_2.mp3",
+"pitch": 1.029,
+"db": -3.1,
+"who": "the Prince: the lunge lands"
+},
+{
+"t": 30.7,
+"name": "prince_clock",
+"file": "clock_chime_2.mp3",
+"pitch": 0.96,
+"db": 0.0,
+"who": "the clock: the stroke"
+},
+{
+"t": 30.8,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 0.966,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 30.8,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.001,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 31.37,
+"name": "prince_hand",
+"file": "slam_2.mp3",
+"pitch": 1.015,
+"db": -0.9,
+"who": "the clock: its hand cuts"
+},
+{
+"t": 31.6,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 0.982,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 31.6,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 0.97,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 31.73,
+"name": "prince_hand",
+"file": "slam_1.mp3",
+"pitch": 1.037,
+"db": 0.0,
+"who": "the clock: its hand cuts"
+},
+{
+"t": 31.73,
+"name": "prince_down",
+"file": "heavyKick_2.mp3",
+"pitch": 0.968,
+"db": -1.9,
+"who": "the Prince: down on his knees"
+},
+{
+"t": 32.37,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 1.034,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 32.37,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.028,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 33.17,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 1.005,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 33.17,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.003,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 33.93,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 0.996,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 33.93,
+"name": "prince_parry",
+"file": "atkSteel_2.mp3",
+"pitch": 1.038,
+"db": -4.4,
+"who": "the Prince: his blade meets the hero's"
+},
+{
+"t": 33.93,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 0.978,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 34.23,
+"name": "step_carpet",
+"file": "step_carpet_1.mp3",
+"pitch": 0.984,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 34.5,
+"name": "step_carpet",
+"file": "step_carpet_3.mp3",
+"pitch": 1.012,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 34.77,
+"name": "step_carpet",
+"file": "step_carpet_1.mp3",
+"pitch": 0.962,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 35.03,
+"name": "step_carpet",
+"file": "step_carpet_3.mp3",
+"pitch": 1.029,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 35.13,
+"name": "prince_cut",
+"file": "swing_2.mp3",
+"pitch": 1.038,
+"db": -6.0,
+"who": "the Prince: the first cut of his three"
+},
+{
+"t": 35.2,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 0.971,
+"db": -9.1,
+"who": "the hero: a swing"
+},
+{
+"t": 35.3,
+"name": "step_carpet",
+"file": "step_carpet_4.mp3",
+"pitch": 0.966,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 35.53,
+"name": "prince_turn",
+"file": "gust_1.mp3",
+"pitch": 1.023,
+"db": -3.7,
+"who": "the Prince: he turns, the cloak goes round (the second cut)"
+},
+{
+"t": 35.57,
+"name": "step_carpet",
+"file": "step_carpet_1.mp3",
+"pitch": 1.013,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 35.83,
+"name": "step_carpet",
+"file": "step_carpet_3.mp3",
+"pitch": 0.981,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 36.03,
+"name": "dodge",
+"file": "dodge_2.mp3",
+"pitch": 1.008,
+"db": -4.0,
+"who": "the hero: a dash"
+},
+{
+"t": 36.03,
+"name": "lunge",
+"file": "lunge_1.mp3",
+"pitch": 1.012,
+"db": -6.0,
+"who": "the hero: a dash"
+},
+{
+"t": 36.03,
+"name": "prince_parry",
+"file": "atkSteel_2.mp3",
+"pitch": 1.039,
+"db": -4.4,
+"who": "the Prince: his blade meets the hero's"
+},
+{
+"t": 36.13,
+"name": "prince_lunge",
+"file": "foe_lunge_2.mp3",
+"pitch": 0.981,
+"db": 0.0,
+"who": "the Prince: the lunge lands"
+},
+{
+"t": 36.37,
+"name": "slam",
+"file": "slam_1.mp3",
+"pitch": 0.972,
+"db": -4.0,
+"who": "the hero: the whirl comes down"
+},
+{
+"t": 36.37,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 1.013,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 36.6,
+"name": "step_carpet",
+"file": "step_carpet_4.mp3",
+"pitch": 1.021,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 37.0,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 1.024,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 37.0,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 0.98,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 37.8,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 0.981,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 37.8,
+"name": "prince_parry",
+"file": "atkSteel_1.mp3",
+"pitch": 0.993,
+"db": -4.4,
+"who": "the Prince: his blade meets the hero's"
+},
+{
+"t": 37.8,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 0.989,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 38.23,
+"name": "step_carpet",
+"file": "step_carpet_3.mp3",
+"pitch": 1.02,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 38.5,
+"name": "step_carpet",
+"file": "step_carpet_2.mp3",
+"pitch": 1.004,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 38.77,
+"name": "step_carpet",
+"file": "step_carpet_3.mp3",
+"pitch": 1.006,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 38.97,
+"name": "prince_cut",
+"file": "swing_2.mp3",
+"pitch": 1.01,
+"db": -6.0,
+"who": "the Prince: the first cut of his three"
+},
+{
+"t": 39.03,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 0.964,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 39.03,
+"name": "prince_parry",
+"file": "atkSteel_2.mp3",
+"pitch": 1.009,
+"db": -4.4,
+"who": "the Prince: his blade meets the hero's"
+},
+{
+"t": 39.03,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.028,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 39.4,
+"name": "prince_turn",
+"file": "gust_2.mp3",
+"pitch": 1.014,
+"db": -3.7,
+"who": "the Prince: he turns, the cloak goes round (the second cut)"
+},
+{
+"t": 39.53,
+"name": "step_carpet",
+"file": "step_carpet_2.mp3",
+"pitch": 0.988,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 39.9,
+"name": "dodge",
+"file": "dodge_2.mp3",
+"pitch": 1.019,
+"db": -4.0,
+"who": "the hero: a dash"
+},
+{
+"t": 39.9,
+"name": "lunge",
+"file": "lunge_2.mp3",
+"pitch": 0.978,
+"db": -6.0,
+"who": "the hero: a dash"
+},
+{
+"t": 40.0,
+"name": "prince_lunge",
+"file": "foe_lunge_1.mp3",
+"pitch": 1.02,
+"db": 0.0,
+"who": "the Prince: the lunge lands"
+},
+{
+"t": 40.23,
+"name": "slam",
+"file": "slam_2.mp3",
+"pitch": 1.036,
+"db": -4.0,
+"who": "the hero: the whirl comes down"
+},
+{
+"t": 40.23,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 0.996,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 40.4,
+"name": "step_carpet",
+"file": "step_carpet_4.mp3",
+"pitch": 1.029,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 40.87,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 1.032,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 40.87,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 0.996,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 41.63,
+"name": "prince_1_1",
+"file": "prince_1_1.ogg",
+"pitch": 1.0,
+"db": 0.0,
+"who": "the Prince: his line"
+},
+{
+"t": 41.67,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 0.962,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 41.67,
+"name": "prince_parry",
+"file": "atkSteel_1.mp3",
+"pitch": 1.014,
+"db": -4.4,
+"who": "the Prince: his blade meets the hero's"
+},
+{
+"t": 41.67,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.025,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 41.97,
+"name": "step_carpet",
+"file": "step_carpet_1.mp3",
+"pitch": 0.961,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 41.97,
+"name": "prince_take",
+"file": "lunge_1.mp3",
+"pitch": 1.015,
+"db": -3.1,
+"who": "the Prince: he takes the hero into the dance"
+},
+{
+"t": 42.83,
+"name": "prince_beat",
+"file": "step_wood_3.mp3",
+"pitch": 0.996,
+"db": -6.0,
+"who": "the dance: a beat of it, their steps"
+},
+{
+"t": 43.6,
+"name": "prince_beat",
+"file": "step_wood_2.mp3",
+"pitch": 0.983,
+"db": -6.0,
+"who": "the dance: a beat of it, their steps"
+},
+{
+"t": 44.4,
+"name": "prince_beat",
+"file": "step_wood_4.mp3",
+"pitch": 0.984,
+"db": -6.0,
+"who": "the dance: a beat of it, their steps"
+},
+{
+"t": 45.23,
+"name": "prince_guests",
+"file": "atkSpear_2.mp3",
+"pitch": 1.011,
+"db": -1.9,
+"who": "the guests: five blades thrust"
+},
+{
+"t": 45.23,
+"name": "prince_stuck",
+"file": "stagger_hit_1.mp3",
+"pitch": 0.989,
+"db": -0.9,
+"who": "the dance: he is run through by his own guests"
+},
+{
+"t": 45.8,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 0.975,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 45.8,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 0.972,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 46.6,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 1.003,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 46.6,
+"name": "prince_parry",
+"file": "atkSteel_1.mp3",
+"pitch": 1.034,
+"db": -4.4,
+"who": "the Prince: his blade meets the hero's"
+},
+{
+"t": 46.6,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.004,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 47.37,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 1.021,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 47.37,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 1.015,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 47.63,
+"name": "step_carpet",
+"file": "step_carpet_2.mp3",
+"pitch": 1.023,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 47.9,
+"name": "step_carpet",
+"file": "step_carpet_3.mp3",
+"pitch": 0.969,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 48.17,
+"name": "step_carpet",
+"file": "step_carpet_4.mp3",
+"pitch": 1.023,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 48.2,
+"name": "prince_cut",
+"file": "swing_1.mp3",
+"pitch": 1.006,
+"db": -6.0,
+"who": "the Prince: the first cut of his three"
+},
+{
+"t": 48.43,
+"name": "step_carpet",
+"file": "step_carpet_1.mp3",
+"pitch": 0.972,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 48.6,
+"name": "prince_turn",
+"file": "gust_1.mp3",
+"pitch": 1.014,
+"db": -3.7,
+"who": "the Prince: he turns, the cloak goes round (the second cut)"
+},
+{
+"t": 48.7,
+"name": "step_carpet",
+"file": "step_carpet_2.mp3",
+"pitch": 0.962,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 48.97,
+"name": "step_carpet",
+"file": "step_carpet_4.mp3",
+"pitch": 1.011,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 49.1,
+"name": "dodge",
+"file": "dodge_2.mp3",
+"pitch": 1.033,
+"db": -4.0,
+"who": "the hero: a dash"
+},
+{
+"t": 49.1,
+"name": "lunge",
+"file": "lunge_1.mp3",
+"pitch": 1.018,
+"db": -6.0,
+"who": "the hero: a dash"
+},
+{
+"t": 49.1,
+"name": "prince_parry",
+"file": "atkSteel_2.mp3",
+"pitch": 0.99,
+"db": -4.4,
+"who": "the Prince: his blade meets the hero's"
+},
+{
+"t": 49.2,
+"name": "prince_lunge",
+"file": "foe_lunge_2.mp3",
+"pitch": 1.035,
+"db": 0.0,
+"who": "the Prince: the lunge lands"
+},
+{
+"t": 49.43,
+"name": "slam",
+"file": "slam_1.mp3",
+"pitch": 0.975,
+"db": -4.0,
+"who": "the hero: the whirl comes down"
+},
+{
+"t": 49.43,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 0.996,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 49.7,
+"name": "step_carpet",
+"file": "step_carpet_2.mp3",
+"pitch": 0.981,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 50.07,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 0.985,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 50.07,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.027,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 50.87,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 0.977,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 50.87,
+"name": "prince_parry",
+"file": "atkSteel_2.mp3",
+"pitch": 1.017,
+"db": -4.4,
+"who": "the Prince: his blade meets the hero's"
+},
+{
+"t": 50.87,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 0.964,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 51.33,
+"name": "step_carpet",
+"file": "step_carpet_1.mp3",
+"pitch": 0.973,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 51.6,
+"name": "step_carpet",
+"file": "step_carpet_2.mp3",
+"pitch": 0.999,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 51.87,
+"name": "step_carpet",
+"file": "step_carpet_4.mp3",
+"pitch": 1.037,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 52.0,
+"name": "prince_cut",
+"file": "swing_2.mp3",
+"pitch": 1.004,
+"db": -6.0,
+"who": "the Prince: the first cut of his three"
+},
+{
+"t": 52.13,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 1.017,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 52.13,
+"name": "prince_parry",
+"file": "atkSteel_1.mp3",
+"pitch": 1.029,
+"db": -4.4,
+"who": "the Prince: his blade meets the hero's"
+},
+{
+"t": 52.13,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.028,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 52.4,
+"name": "prince_turn",
+"file": "gust_2.mp3",
+"pitch": 1.037,
+"db": -3.7,
+"who": "the Prince: he turns, the cloak goes round (the second cut)"
+},
+{
+"t": 52.83,
+"name": "dodge",
+"file": "dodge_2.mp3",
+"pitch": 1.001,
+"db": -4.0,
+"who": "the hero: a dash"
+},
+{
+"t": 52.83,
+"name": "lunge",
+"file": "lunge_1.mp3",
+"pitch": 1.007,
+"db": -6.0,
+"who": "the hero: a dash"
+},
+{
+"t": 52.93,
+"name": "prince_lunge",
+"file": "foe_lunge_2.mp3",
+"pitch": 1.0,
+"db": 0.0,
+"who": "the Prince: the lunge lands"
+},
+{
+"t": 53.17,
+"name": "slam",
+"file": "slam_2.mp3",
+"pitch": 1.014,
+"db": -4.0,
+"who": "the hero: the whirl comes down"
+},
+{
+"t": 53.17,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 0.963,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 53.2,
+"name": "step_carpet",
+"file": "step_carpet_2.mp3",
+"pitch": 0.966,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 53.47,
+"name": "step_carpet",
+"file": "step_carpet_1.mp3",
+"pitch": 0.979,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 53.8,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 1.013,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 53.8,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 1.035,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 54.6,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 0.996,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 54.6,
+"name": "prince_parry",
+"file": "atkSteel_2.mp3",
+"pitch": 0.984,
+"db": -4.4,
+"who": "the Prince: his blade meets the hero's"
+},
+{
+"t": 54.6,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 0.984,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 55.03,
+"name": "step_carpet",
+"file": "step_carpet_4.mp3",
+"pitch": 0.993,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 55.3,
+"name": "step_carpet",
+"file": "step_carpet_1.mp3",
+"pitch": 1.036,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 55.43,
+"name": "prince_mask_off",
+"file": "equip_2.mp3",
+"pitch": 0.988,
+"db": -4.4,
+"who": "the Prince: he takes his mask off"
+},
+{
+"t": 55.43,
+"name": "prince_m0_1",
+"file": "prince_m0_1.ogg",
+"pitch": 1.0,
+"db": 0.0,
+"who": "the Prince: his line"
+},
+{
+"t": 55.57,
+"name": "step_carpet",
+"file": "step_carpet_2.mp3",
+"pitch": 0.977,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 55.83,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 1.002,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 55.83,
+"name": "prince_parry",
+"file": "atkSteel_1.mp3",
+"pitch": 1.01,
+"db": -4.4,
+"who": "the Prince: his blade meets the hero's"
+},
+{
+"t": 55.83,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.017,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 56.63,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 0.969,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 56.63,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.015,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 56.83,
+"name": "prince_mask_on",
+"file": "hex_on_1.mp3",
+"pitch": 0.982,
+"db": -0.9,
+"who": "the hero: the mask closes on the face"
+},
+{
+"t": 57.13,
+"name": "step_carpet",
+"file": "step_carpet_4.mp3",
+"pitch": 1.004,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 57.4,
+"name": "step_carpet",
+"file": "step_carpet_1.mp3",
+"pitch": 0.987,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 57.67,
+"name": "step_carpet",
+"file": "step_carpet_4.mp3",
+"pitch": 1.003,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 57.83,
+"name": "prince_down",
+"file": "heavyKick_1.mp3",
+"pitch": 0.986,
+"db": -1.9,
+"who": "the Prince: down on his knees"
+},
+{
+"t": 57.93,
+"name": "step_carpet",
+"file": "step_carpet_2.mp3",
+"pitch": 0.985,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 58.2,
+"name": "step_carpet",
+"file": "step_carpet_4.mp3",
+"pitch": 1.003,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 58.47,
+"name": "step_carpet",
+"file": "step_carpet_2.mp3",
+"pitch": 0.993,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 58.73,
+"name": "step_carpet",
+"file": "step_carpet_4.mp3",
+"pitch": 0.993,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 59.0,
+"name": "step_carpet",
+"file": "step_carpet_2.mp3",
+"pitch": 0.985,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 59.27,
+"name": "step_carpet",
+"file": "step_carpet_1.mp3",
+"pitch": 0.97,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 59.53,
+"name": "step_carpet",
+"file": "step_carpet_4.mp3",
+"pitch": 1.011,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 59.8,
+"name": "step_carpet",
+"file": "step_carpet_2.mp3",
+"pitch": 0.989,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 60.07,
+"name": "step_carpet",
+"file": "step_carpet_3.mp3",
+"pitch": 1.018,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 60.3,
+"name": "dodge",
+"file": "dodge_1.mp3",
+"pitch": 0.992,
+"db": -4.0,
+"who": "the hero: a dash"
+},
+{
+"t": 60.3,
+"name": "lunge",
+"file": "lunge_2.mp3",
+"pitch": 1.01,
+"db": -6.0,
+"who": "the hero: a dash"
+},
+{
+"t": 60.3,
+"name": "prince_mask_back",
+"file": "equip_1.mp3",
+"pitch": 1.036,
+"db": -4.4,
+"who": "the mask comes off again"
+},
+{
+"t": 60.63,
+"name": "slam",
+"file": "slam_1.mp3",
+"pitch": 1.028,
+"db": -4.0,
+"who": "the hero: the whirl comes down"
+},
+{
+"t": 60.73,
+"name": "step_carpet",
+"file": "step_carpet_2.mp3",
+"pitch": 1.029,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 61.0,
+"name": "step_carpet",
+"file": "step_carpet_4.mp3",
+"pitch": 1.005,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 61.27,
+"name": "step_carpet",
+"file": "step_carpet_2.mp3",
+"pitch": 0.99,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 61.47,
+"name": "prince_cut",
+"file": "swing_1.mp3",
+"pitch": 0.965,
+"db": -6.0,
+"who": "the Prince: the first cut of his three"
+},
+{
+"t": 61.53,
+"name": "step_carpet",
+"file": "step_carpet_1.mp3",
+"pitch": 1.036,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 61.8,
+"name": "step_carpet",
+"file": "step_carpet_2.mp3",
+"pitch": 1.033,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 61.8,
+"name": "prince_turn",
+"file": "gust_1.mp3",
+"pitch": 1.02,
+"db": -3.7,
+"who": "the Prince: he turns, the cloak goes round (the second cut)"
+},
+{
+"t": 62.07,
+"name": "step_carpet",
+"file": "step_carpet_4.mp3",
+"pitch": 1.01,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 62.33,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 1.006,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 62.33,
+"name": "prince_parry",
+"file": "atkSteel_1.mp3",
+"pitch": 0.978,
+"db": -4.4,
+"who": "the Prince: his blade meets the hero's"
+},
+{
+"t": 62.33,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 1.006,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 62.33,
+"name": "prince_lunge",
+"file": "foe_lunge_2.mp3",
+"pitch": 1.01,
+"db": 0.0,
+"who": "the Prince: the lunge lands"
+},
+{
+"t": 63.13,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 1.017,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 63.13,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 0.983,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 63.9,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 0.992,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 63.9,
+"name": "prince_parry",
+"file": "atkSteel_2.mp3",
+"pitch": 1.024,
+"db": -4.4,
+"who": "the Prince: his blade meets the hero's"
+},
+{
+"t": 63.9,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 0.985,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 64.4,
+"name": "step_carpet",
+"file": "step_carpet_3.mp3",
+"pitch": 0.972,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 64.67,
+"name": "step_carpet",
+"file": "step_carpet_2.mp3",
+"pitch": 0.968,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 65.13,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 0.967,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 65.13,
+"name": "prince_parry",
+"file": "atkSteel_1.mp3",
+"pitch": 0.969,
+"db": -4.4,
+"who": "the Prince: his blade meets the hero's"
+},
+{
+"t": 65.13,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 1.039,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 65.13,
+"name": "prince_cut",
+"file": "swing_2.mp3",
+"pitch": 0.974,
+"db": -6.0,
+"who": "the Prince: the first cut of his three"
+},
+{
+"t": 65.47,
+"name": "step_carpet",
+"file": "step_carpet_1.mp3",
+"pitch": 0.987,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 65.53,
+"name": "prince_turn",
+"file": "gust_2.mp3",
+"pitch": 1.005,
+"db": -3.7,
+"who": "the Prince: he turns, the cloak goes round (the second cut)"
+},
+{
+"t": 65.67,
+"name": "hurt",
+"file": "hurt_1.mp3",
+"pitch": 0.965,
+"db": -6.0,
+"who": "the hero: struck"
+},
+{
+"t": 65.67,
+"name": "warrior_grunt",
+"file": "warrior_hurt_a_2.mp3",
+"pitch": 1.0,
+"db": -0.9,
+"who": "the hero: a voice"
+},
+{
+"t": 65.73,
+"name": "step_carpet",
+"file": "step_carpet_2.mp3",
+"pitch": 0.994,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 65.97,
+"name": "dodge",
+"file": "dodge_1.mp3",
+"pitch": 1.026,
+"db": -4.0,
+"who": "the hero: a dash"
+},
+{
+"t": 65.97,
+"name": "lunge",
+"file": "lunge_2.mp3",
+"pitch": 1.038,
+"db": -6.0,
+"who": "the hero: a dash"
+},
+{
+"t": 66.07,
+"name": "prince_lunge",
+"file": "foe_lunge_2.mp3",
+"pitch": 0.98,
+"db": 0.0,
+"who": "the Prince: the lunge lands"
+},
+{
+"t": 66.3,
+"name": "slam",
+"file": "slam_1.mp3",
+"pitch": 1.029,
+"db": -4.0,
+"who": "the hero: the whirl comes down"
+},
+{
+"t": 66.3,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.0,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 66.6,
+"name": "step_carpet",
+"file": "step_carpet_1.mp3",
+"pitch": 1.009,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 66.93,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 1.01,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 66.93,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 1.002,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 67.7,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 1.035,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 67.7,
+"name": "prince_parry",
+"file": "atkSteel_1.mp3",
+"pitch": 1.014,
+"db": -4.4,
+"who": "the Prince: his blade meets the hero's"
+},
+{
+"t": 67.7,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 1.028,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 68.17,
+"name": "step_carpet",
+"file": "step_carpet_2.mp3",
+"pitch": 0.967,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 68.43,
+"name": "step_carpet",
+"file": "step_carpet_4.mp3",
+"pitch": 0.979,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 68.7,
+"name": "step_carpet",
+"file": "step_carpet_3.mp3",
+"pitch": 1.016,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 68.83,
+"name": "prince_cut",
+"file": "swing_2.mp3",
+"pitch": 1.011,
+"db": -6.0,
+"who": "the Prince: the first cut of his three"
+},
+{
+"t": 68.9,
+"name": "hurt",
+"file": "hurt_1.mp3",
+"pitch": 0.962,
+"db": -6.0,
+"who": "the hero: struck"
+},
+{
+"t": 68.97,
+"name": "step_carpet",
+"file": "step_carpet_1.mp3",
+"pitch": 1.001,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 69.17,
+"name": "prince_turn",
+"file": "gust_2.mp3",
+"pitch": 0.98,
+"db": -3.7,
+"who": "the Prince: he turns, the cloak goes round (the second cut)"
+},
+{
+"t": 69.23,
+"name": "step_carpet",
+"file": "step_carpet_2.mp3",
+"pitch": 0.991,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 69.3,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 0.971,
+"db": -9.1,
+"who": "the hero: a swing"
+},
+{
+"t": 69.6,
+"name": "dodge",
+"file": "dodge_1.mp3",
+"pitch": 0.977,
+"db": -4.0,
+"who": "the hero: a dash"
+},
+{
+"t": 69.6,
+"name": "lunge",
+"file": "lunge_2.mp3",
+"pitch": 0.975,
+"db": -6.0,
+"who": "the hero: a dash"
+},
+{
+"t": 69.6,
+"name": "prince_parry",
+"file": "atkSteel_2.mp3",
+"pitch": 1.026,
+"db": -4.4,
+"who": "the Prince: his blade meets the hero's"
+},
+{
+"t": 69.7,
+"name": "prince_lunge",
+"file": "foe_lunge_2.mp3",
+"pitch": 1.036,
+"db": 0.0,
+"who": "the Prince: the lunge lands"
+},
+{
+"t": 69.93,
+"name": "slam",
+"file": "slam_2.mp3",
+"pitch": 0.988,
+"db": -4.0,
+"who": "the hero: the whirl comes down"
+},
+{
+"t": 69.93,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.005,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 70.03,
+"name": "step_carpet",
+"file": "step_carpet_4.mp3",
+"pitch": 1.008,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 70.3,
+"name": "step_carpet",
+"file": "step_carpet_1.mp3",
+"pitch": 1.036,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 70.57,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 0.964,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 70.57,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.036,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 71.27,
+"name": "prince_ring",
+"file": "gust_1.mp3",
+"pitch": 0.963,
+"db": -3.1,
+"who": "the Prince: six of him whirl out"
+},
+{
+"t": 71.33,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 0.994,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 71.33,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.036,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 71.8,
+"name": "step_carpet",
+"file": "step_carpet_2.mp3",
+"pitch": 0.98,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 72.07,
+"name": "step_carpet",
+"file": "step_carpet_3.mp3",
+"pitch": 1.031,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 72.37,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 1.034,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 72.37,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 1.009,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 73.43,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 0.975,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 73.43,
+"name": "prince_puff",
+"file": "smoke_puff_2.mp3",
+"pitch": 0.965,
+"db": -3.1,
+"who": "the six: an empty suit falls"
+},
+{
+"t": 73.43,
+"name": "monster_die",
+"file": "monster_die_2.mp3",
+"pitch": 0.985,
+"db": -3.1,
+"who": "the six: one of them struck down"
+},
+{
+"t": 73.43,
+"name": "crit",
+"file": "crit_2.mp3",
+"pitch": 1.002,
+"db": -4.0,
+"who": "the hero: a hard blow lands"
+},
+{
+"t": 73.43,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.004,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 73.43,
+"name": "prince_down",
+"file": "heavyKick_1.mp3",
+"pitch": 0.998,
+"db": -1.9,
+"who": "the Prince: down on his knees"
+},
+{
+"t": 74.23,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 0.997,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 74.23,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.008,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 75.0,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 1.032,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 75.0,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 0.976,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 75.8,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 0.986,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 75.8,
+"name": "prince_parry",
+"file": "atkSteel_1.mp3",
+"pitch": 0.988,
+"db": -4.4,
+"who": "the Prince: his blade meets the hero's"
+},
+{
+"t": 75.8,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 1.025,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 76.07,
+"name": "step_carpet",
+"file": "step_carpet_4.mp3",
+"pitch": 0.962,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 76.33,
+"name": "step_carpet",
+"file": "step_carpet_1.mp3",
+"pitch": 1.018,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 76.6,
+"name": "step_carpet",
+"file": "step_carpet_4.mp3",
+"pitch": 1.006,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 76.77,
+"name": "prince_cut",
+"file": "swing_2.mp3",
+"pitch": 0.965,
+"db": -6.0,
+"who": "the Prince: the first cut of his three"
+},
+{
+"t": 76.93,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 0.976,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 76.93,
+"name": "prince_parry",
+"file": "atkSteel_2.mp3",
+"pitch": 1.01,
+"db": -4.4,
+"who": "the Prince: his blade meets the hero's"
+},
+{
+"t": 76.93,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.037,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 77.13,
+"name": "prince_turn",
+"file": "gust_2.mp3",
+"pitch": 0.967,
+"db": -3.7,
+"who": "the Prince: he turns, the cloak goes round (the second cut)"
+},
+{
+"t": 77.6,
+"name": "dodge",
+"file": "dodge_1.mp3",
+"pitch": 1.037,
+"db": -4.0,
+"who": "the hero: a dash"
+},
+{
+"t": 77.6,
+"name": "lunge",
+"file": "lunge_2.mp3",
+"pitch": 0.999,
+"db": -6.0,
+"who": "the hero: a dash"
+},
+{
+"t": 77.7,
+"name": "prince_lunge",
+"file": "foe_lunge_1.mp3",
+"pitch": 0.999,
+"db": 0.0,
+"who": "the Prince: the lunge lands"
+},
+{
+"t": 77.93,
+"name": "slam",
+"file": "slam_2.mp3",
+"pitch": 1.008,
+"db": -4.0,
+"who": "the hero: the whirl comes down"
+},
+{
+"t": 77.93,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.024,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 77.97,
+"name": "step_carpet",
+"file": "step_carpet_3.mp3",
+"pitch": 1.026,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 78.23,
+"name": "step_carpet",
+"file": "step_carpet_1.mp3",
+"pitch": 0.962,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 78.57,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 1.027,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 78.57,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 1.028,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 79.37,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 1.01,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 79.37,
+"name": "prince_parry",
+"file": "atkSteel_1.mp3",
+"pitch": 0.988,
+"db": -4.4,
+"who": "the Prince: his blade meets the hero's"
+},
+{
+"t": 79.37,
+"name": "crit",
+"file": "crit_1.mp3",
+"pitch": 1.034,
+"db": -4.0,
+"who": "the hero: a hard blow lands"
+},
+{
+"t": 79.37,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.006,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 79.53,
+"name": "prince_climb",
+"file": "crank_gear_2.mp3",
+"pitch": 1.001,
+"db": -1.9,
+"who": "the clock: its hand is wound up the wall"
+},
+{
+"t": 79.87,
+"name": "step_carpet",
+"file": "step_carpet_3.mp3",
+"pitch": 1.038,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 80.17,
+"name": "step_carpet",
+"file": "step_carpet_2.mp3",
+"pitch": 1.031,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 80.43,
+"name": "step_carpet",
+"file": "step_carpet_1.mp3",
+"pitch": 0.985,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 80.47,
+"name": "prince_cut",
+"file": "swing_2.mp3",
+"pitch": 1.017,
+"db": -6.0,
+"who": "the Prince: the first cut of his three"
+},
+{
+"t": 80.7,
+"name": "step_carpet",
+"file": "step_carpet_4.mp3",
+"pitch": 1.017,
+"db": -8.0,
+"who": "the hero: a step"
+},
+{
+"t": 80.8,
+"name": "prince_turn",
+"file": "gust_2.mp3",
+"pitch": 0.988,
+"db": -3.7,
+"who": "the Prince: he turns, the cloak goes round (the second cut)"
+},
+{
+"t": 80.83,
+"name": "prince_lunge",
+"file": "foe_lunge_2.mp3",
+"pitch": 0.985,
+"db": -3.1,
+"who": "the Prince: the lunge lands"
+},
+{
+"t": 81.03,
+"name": "prince_clock",
+"file": "clock_chime_1.mp3",
+"pitch": 1.009,
+"db": 0.0,
+"who": "the clock: the stroke"
+},
+{
+"t": 81.13,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 1.001,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 81.13,
+"name": "crit",
+"file": "crit_1.mp3",
+"pitch": 0.986,
+"db": -4.0,
+"who": "the hero: a hard blow lands"
+},
+{
+"t": 81.13,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 0.969,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 81.7,
+"name": "prince_hand",
+"file": "slam_2.mp3",
+"pitch": 1.027,
+"db": -0.9,
+"who": "the clock: its hand cuts"
+},
+{
+"t": 81.93,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 0.965,
+"db": -6.0,
+"who": "the hero: a swing"
+},
+{
+"t": 81.93,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 0.964,
+"db": -4.0,
+"who": "the hero: a blow lands"
+},
+{
+"t": 82.07,
+"name": "prince_hand",
+"file": "slam_2.mp3",
+"pitch": 0.966,
+"db": 0.0,
+"who": "the clock: its hand cuts"
+},
+{
+"t": 82.07,
+"name": "prince_down",
+"file": "heavyKick_1.mp3",
+"pitch": 1.023,
+"db": -1.9,
+"who": "the Prince: down on his knees"
+},
+{
+"t": 82.43,
+"name": "prince_crack",
+"file": "break_pottery_2.mp3",
+"pitch": 1.037,
+"db": -0.9,
+"who": "midnight: the mask cracks"
+},
+{
+"t": 82.43,
+"name": "power",
+"file": "power_2.mp3",
+"pitch": 1.014,
+"db": -1.9,
+"who": "the way on opens"
+},
+{
+"t": 83.43,
+"name": "prince_fog",
+"file": "gust_2.mp3",
+"pitch": 0.978,
+"db": -1.9,
+"who": "midnight: the grey goes out of him"
+}
+]

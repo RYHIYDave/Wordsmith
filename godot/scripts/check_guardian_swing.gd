@@ -2,7 +2,12 @@
 ## beside him; one blow after another, every frame of each kept as the phone shows it and told in a line: his list, his picture, his side, its size, what is drawn.
 ##   --sides=0,2,4,6   where the hero stands round him, eighths of a turn     --blow=swing|slam|charge     --walks=1  the hero goes round him as he winds up
 ##   --film=1  he swings three times at a hero who walks round him, by the game's own clock
-##   --wall=1  he stands with his back to a wall     --words=vast   his words     --level=40  as deep as that     --as=brute3 ...  another kind in his place (its own blow)
+##   --light=1  he stands on the broadest piece of floor the light falls on     --twins=0  his whole picture thrown on the floor, the swipe with it, as it was (body_twins.gd)
+##   --water=1  he stands in the broadest water     --twins=fit  no blow: every figure's twins held against its pictures (size, and which list they are read by)
+##   --posed=swing --from=10 --to=30  his pictures of that list stepped through by hand, four ways, the rules at rest (a boss who fights only in his hall)
+##   --hero=1  the hero's own three blows in his place (--cls=mage)
+##   --long=110  how many frames of each blow
+##   --wall=1  he stands with his back to a wall     --words=vast   his words     --level=40  as deep as that     --as=skeleton  another of the floor's kinds in his place
 extends RefCounted
 
 var M
@@ -45,6 +50,9 @@ func run(main, hero, dir: String) -> void:
 	M.loot.taught = true
 	h.walked = 999.0
 	var floor_: String = _arg("on", "floor1")
+	if _arg("twins") == "fit":
+		_fits()
+		return
 	if _arg("level") != "":
 		M.way_depth = int(_arg("level"))
 	# (the floor laid the same each time, so that before and now stand in one place)
@@ -64,7 +72,7 @@ func run(main, hero, dir: String) -> void:
 		if not is_instance_valid(o):
 			continue
 		print("ON THE FLOOR %s champion %s figure %s words %s r %.2f range %s scale" % [o.kind, o.champion, o.art.name if o.art != null else "-", o.carries, o.r, o.def.get("range")])
-		if g == null and o.champion and o.kind == "brute":
+		if g == null and o.kind == _arg("as", "brute") and (o.champion or _arg("as") != ""):
 			g = o
 		else:
 			M._monsters.list.erase(o)
@@ -77,8 +85,9 @@ func run(main, hero, dir: String) -> void:
 		g.words = g.carries.duplicate()
 	g.max_life = 1e6
 	g.life = 1e6
+	preload("res://scripts/body_twins.gd").ON = _arg("twins") != "0"
 	if _arg("home") != "1":
-		var c := _place_for(_arg("wall") == "1")
+		var c := _light_place() if _arg("light") == "1" or _arg("water") == "1" else _place_for(_arg("wall") == "1")
 		g.world = c
 	RenderingServer.frame_post_draw.connect(_keep)
 	var want: String = _arg("blow", "swing")
@@ -87,6 +96,14 @@ func run(main, hero, dir: String) -> void:
 		if g._moves[i]["id"] == want:
 			n = i
 	print("HIS MOVES ", g._moves.map(func(q): return q["id"]), " far ", g._far(), " vast ", g.vast())
+	if _arg("posed") != "":
+		await _posed(_arg("posed"))
+		print("GUARDIANSWING DONE")
+		return
+	if _arg("hero") == "1":
+		await _hero()
+		print("GUARDIANSWING DONE")
+		return
 	if _arg("film") == "1":
 		await _film()
 		print("GUARDIANSWING FILMED")
@@ -94,6 +111,30 @@ func run(main, hero, dir: String) -> void:
 	for s in _arg("sides", "0,2,4,6").split(","):
 		await _one(int(s), n)
 	print("GUARDIANSWING DONE")
+
+
+## Where the light lies broadest on dry floor (solid_place.gd at_floor).
+func _light_place() -> Vector2:
+	var P = M.prison_anew
+	var best := Vector2.ZERO
+	var most := -1
+	for ty in range(4, M.map.h - 4):
+		for tx in range(4, M.map.w - 4):
+			var c := Vector2(tx + 0.5, ty + 0.5)
+			if not M.map.fits(c.x, c.y, 0.5):
+				continue
+			var got := 0
+			for dy in range(-6, 7):
+				for dx in range(-6, 7):
+					var q := c + Vector2(dx, dy) * 0.5
+					var f: Color = P.at_floor(q)
+					if (f.b > 0.5 if _arg("water") == "1" else f.r > 0.5 and f.b < 0.5) and M.map.fits(q.x, q.y, 0.1):
+						got += 1
+			if got > most:
+				most = got
+				best = c
+	print("LIGHT PLACE ", best, ": ", most, " of 169 in the light")
+	return best
 
 
 ## The widest floor (or the widest with a wall behind him).
@@ -135,15 +176,16 @@ func _one(s: int, n: int) -> void:
 	_on = true
 	for i in 3:
 		await M.get_tree().process_frame
-	g._start(n, h, off)
+	if n >= 0:
+		g._start(n, h, off)
 	var i := 0
-	while i < 50:
+	while i < int(_arg("long", "50")):
 		if _arg("walks") == "1" and g.state == "windup":
 			h.world = c + Vector2.from_angle(a + i * 0.06) * off
 		await M.get_tree().process_frame
 		_tell()
 		i += 1
-		g._cd = 9.0
+		g._cd = 9.0 if n >= 0 else 0.0
 	_on = false
 	g.world = c
 
@@ -195,3 +237,104 @@ func _film() -> void:
 			break
 	_go(Vector2.ZERO)
 	_on = false
+
+
+# ---------------------------------------------------------------------------------------------------------------- THE TWINS (body_twins.gd)
+const HOMES := {"dead": "dead", "small": "small", "troll": "small_trolls", "city2": "city_two", "guard": "palace_guards", "dance": "dancers_small", "dune": "dunefolk"}
+
+
+func _fits() -> void:
+	var Baked = load("res://scripts/baked_figure.gd")
+	var Twins = load("res://scripts/body_twins.gd")
+	var figures := 0
+	var all := 0
+	var bad := 0
+	for f in DirAccess.get_files_at("res://assets/body_twins"):
+		if not f.ends_with(".json"):
+			continue
+		var name: String = f.get_basename()
+		var home: String = HOMES.get(name.get_slice("_", 0), "monsters") if name.contains("_") else "monsters"
+		var info: Dictionary = {}
+		if home == "monsters":
+			var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/monsters/%s_lists.json" % name.trim_suffix("_1")))
+			info = {name: d} if d.has("lists") else d
+		else:
+			info = JSON.parse_string(FileAccess.get_file_as_string("res://assets/%s/lists.json" % home))
+		var a = Baked.new("res://assets/" + home, name, info)
+		var got := {}
+		var wrong := 0
+		for side in a.sides:
+			for l in a._names:
+				for i in a._lists[side][a._names[l]].size():
+					var idx: int = a._lists[side][a._names[l]][i]
+					if got.has(idx) or not a._twins.at.has(str(idx)):
+						continue
+					got[idx] = true
+					# (asked for as the game asks: by a way he faces that has this side)
+					for k in 16:
+						var d := Vector2.from_angle(k * TAU / 16.0)
+						var sl: Array = a.side_of(d.x, d.y, a.sides == 8)
+						if int(sl[0]) == side:
+							var tex: Texture2D = a.frame(d.x, d.y, l, i, a.sides == 8)["tex"]
+							var body = tex.get_meta(&"body") if tex.has_meta(&"body") else null
+							if body == null or body.get_size() != tex.get_size() or not Rect2(Vector2.ZERO, body.atlas.get_size()).encloses(body.region):
+								wrong += 1
+							break
+		figures += 1
+		all += got.size()
+		bad += wrong + (0 if got.size() == a._twins.at.size() else 1)
+		print("TWINS %s: %d of %d met, %d that do not fit" % [name, got.size(), a._twins.at.size(), wrong])
+	print("TWINS: %d figures, %d twins, %d wrong" % [figures, all, bad])
+
+
+## The hero alone where the Guardian would stand, blow after blow at him out of reach.
+func _hero() -> void:
+	var c: Vector2 = g.world
+	for way in [Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0), Vector2(0, -1)]:
+		h.world = c
+		for i in 30:
+			g._cd = 9.0
+			g.world = c + way * 7.0
+			await M.get_tree().process_frame
+		_tag = "h%d%d" % [int(way.x), int(way.y)]
+		_on = true
+		h._turn(way)
+		h.auto_attack = true
+		for i in 40:
+			g._cd = 9.0
+			g.world = c + way * 7.0
+			await M.get_tree().process_frame
+			var at: Vector2 = h.get_global_transform_with_canvas().origin
+			print("GH %s f%05d at %.0f,%.0f pic %s body %s" % [_tag, Engine.get_frames_drawn(), at.x, at.y, h._sprite.texture.get_size() if h._sprite.texture != null else Vector2.ZERO, h._sprite.texture.has_meta(&"body") if h._sprite.texture != null else false])
+		h.auto_attack = false
+		_on = false
+
+
+func _posed(list: String) -> void:
+	var c: Vector2 = g.world
+	h.world = c + Vector2(2.5, -2.5)
+	# (no entrance)
+	M._monsters.set_process(false)
+	g.set_process(false)
+	g.visible = true
+	g.seen = true
+	for i in 40:
+		await M.get_tree().process_frame
+	for way in [Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0), Vector2(0, -1)]:
+		_tag = "p%d%d" % [int(way.x), int(way.y)]
+		for i in range(int(_arg("from", "0")), mini(int(_arg("to", "99")), g.art.count(0, list))):
+			g.world = c
+			h.world = c + Vector2(2.5, -2.5)
+			g.face = way
+			g._list = list
+			g._anim_t = float(i) / g.art.fps(list) + 0.001
+			g._place()
+			g._show()
+			# (two frames: the place lights and throws what was shown the frame before)
+			await M.get_tree().process_frame
+			_on = true
+			await M.get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			_on = false
+			var at: Vector2 = g.get_global_transform_with_canvas().origin
+			print("GP %s f%05d at %.0f,%.0f picture %d body %s" % [_tag, Engine.get_frames_drawn(), at.x, at.y, i, g._sprite.texture.has_meta(&"body")])

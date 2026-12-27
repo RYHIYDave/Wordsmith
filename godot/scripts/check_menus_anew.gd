@@ -545,10 +545,10 @@ func _panels() -> void:
 	_line(m.open == "", "RESUME tapped: the game goes on")
 	if not M.is_home(M.place):
 		await tap(hud(m._map_r(floorf(m.size.x / 2.0))))
-		_line(m.open == "map", "the small map tapped: the large one")
+		_line(m.plain.large, "the small map tapped: the large one")
 		await _shot("p_map")
-		await tap(M.get_viewport().get_visible_rect().size / 2.0)
-		_line(m.open == "", "tapped again: gone")
+		await tap(hud(m._map_r(floorf(m.size.x / 2.0))))
+		_line(not m.plain.large, "tapped again: gone")
 	M.fall_lost = {}
 	for what in ["death", "onelife"]:
 		m.show_panel(what)
@@ -659,6 +659,8 @@ func _edges_of(name: String) -> void:
 
 
 func _town1() -> void:
+	# (his first talks heard: they would open by themselves over the pages, town_talk.gd)
+	preload("res://scripts/town_talk.gd").told(M).merge({"met": true, "trip": true, "life": true, "wheel": true}, true)
 	await M.go_to("town", "gate")
 	await _wait(0.5)
 	L.level = 20
@@ -726,6 +728,8 @@ func _town1() -> void:
 
 
 func _town2() -> void:
+	# (his first talks heard: they would open by themselves over the pages, town_talk.gd)
+	preload("res://scripts/town_talk.gd").told(M).merge({"met": true, "trip": true, "life": true, "wheel": true}, true)
 	await M.go_to("town", "gate")
 	await _wait(0.5)
 	L.gold = 90000

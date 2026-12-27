@@ -1,0 +1,29 @@
+diff --git a/godot/scripts/act3/ws_anew_floor.gd b/godot/scripts/act3/ws_anew_floor.gd
+index 094fa4da2..e96ebd2d4 100644
+--- a/godot/scripts/act3/ws_anew_floor.gd
++++ b/godot/scripts/act3/ws_anew_floor.gd
+@@ -174,6 +174,9 @@ static func heave(c: CanvasItem, at: Vector2, r: float, s: float, spared := Call
+ 		var a0 := TAU * (i + 0.07) / n
+ 		var a1 := TAU * (i + 0.93) / n
+ 		var mid := at + Vector2.from_angle((a0 + a1) * 0.5) * r
++		# (no stone heaves where there is no floor: the last hall's floor ends over a drop)
++		if mid.distance_to(Vector2(12, 12)) > 8.0:
++			continue
+ 		if spared.is_valid() and spared.call(mid):
+ 			continue
+ 		var r0 := r - 0.3 - 0.1 * _h(i, 3.0)
+diff --git a/godot/scripts/act3/wsboss.gd b/godot/scripts/act3/wsboss.gd
+index f61902479..ef24c2373 100644
+--- a/godot/scripts/act3/wsboss.gd
++++ b/godot/scripts/act3/wsboss.gd
+@@ -574,7 +574,9 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
+ 			var F: Dictionary = A("FALL")
+ 			var d := fall_carry(t1) * float(a1.get("scale", 1.0))
+ 			var n := Vector2(float(a1.get("x0", m.world.x)) + fx * d, float(a1.get("y0", m.world.y)) + fy * d)
+-			if on_arena(n.x, n.y, 0.6):
++			# (it stops where he, thrown clear of it, still lands on the floor: past it the last hall falls away)
++			var end := fall_landing(n.x, n.y, fx, fy)
++			if on_arena(n.x, n.y, 0.6) and on_arena(end.x, end.y, 0.6):
+ 				m.world = n
+ 			if at.call(float(F["kill"])):
+ 				sound(m, "slam", 1.0)

@@ -251,30 +251,6 @@ static func onelife(m) -> Array:
 	return dialog(m, m.size, {"title": m.OneLife.TOLD_TITLE, "color": S.BAD, "lines": lines, "rows": [[b]], "veil": 0.75, "wide": 960.0}, _ptr(m))
 
 
-## THE LARGE MAP'S FRAME AND ITS LEGEND: [[colour, name, sign or ""], ...]; the map itself is minimap.gd's.
-static func legend(m, items: Array, icon: Callable) -> void:
-	m.draw_set_transform(Vector2.ZERO)
-	var h := 40.0
-	var y: float = m.size.y - h
-	m.draw_rect(Rect2(-m.position.x, y, m.size.x + 400.0, h + 200.0), S.NIGHT)
-	m.draw_rect(Rect2(-m.position.x, y - 2.0, m.size.x + 400.0, 2), S.EDGE)
-	var n := S.LINE
-	var w := 0.0
-	for k in [S.LINE, S.LOW]:
-		n = k
-		w = 0.0
-		for it in items:
-			w += 26.0 + S.width(it[1], n) + 24.0
-		if w - 24.0 <= m.size.x - 80.0:
-			break
-	var x: float = roundf((m.size.x - w + 24.0) / 2.0)
-	for it in items:
-		icon.call(it, Vector2(x + 8.0, y + 19.0))
-		m.draw_set_transform(Vector2.ZERO)
-		x += 26.0
-		x += S.text(m, Vector2(x, y + 20.0 - 3.5 * n), str(it[1]).to_upper(), S.TEXT, n) + 24.0
-
-
 # --- the fall's question: ad_revive.gd ---
 
 static func revive(a) -> Array:

@@ -143,6 +143,8 @@ func run(main, hero, dir: String) -> void:
 	M.loot.taught = true
 	M.loot.quest_given = true
 	h.walked = 5.0
+	# (his first talks heard: they would open by themselves and hold the game, town_talk.gd)
+	preload("res://scripts/town_talk.gd").told(M).merge({"met": true, "trip": true, "life": true, "wheel": true}, true)
 	await M._wait(1.0)
 	var mid := Vector2(13.5, 13.5)
 
@@ -163,7 +165,9 @@ func run(main, hero, dir: String) -> void:
 
 	# THE FOUR GONE: not laid, not drawn, their tiles open, floor under them
 	var W: int = M.map.w
-	for i in POTS.size():
+	# (THE PORTAL stands where the bush by the gate did, pot 1: it is not painted there, and its ground is open)
+	var by_wheel := 1 if M.town.portal != null else 0
+	for i in range(by_wheel, POTS.size()):
 		var p: Array = POTS[i]
 		var t := _tile(p)
 		var open: bool = M.map.walkable(t.x, t.y)
@@ -184,6 +188,8 @@ func run(main, hero, dir: String) -> void:
 			_line(not _laid(p) and not _drawn(p) and open and floor_n >= 1 and over == 0 and M.map.tile(t.x, t.y) == M.map.FLOOR,
 				"pot %d (%s at %s,%s) gone: laid %s, drawn %s, its tile %s open %s, %d floor picture(s) under it, %d thing(s) standing on it" % [i + 1, p[0], p[1], p[2], _laid(p), _drawn(p), t, open, floor_n, over])
 		else:
+			# (its own ground closed, not its tile: town_feet.gd)
+			open = M.map.fits(float(p[1]), float(p[2]), 0.05)
 			_line(_laid(p) and _drawn(p) and not open, "pot %d (%s at %s,%s) stands: laid %s, drawn %s, its tile %s open %s" % [i + 1, p[0], p[1], p[2], _laid(p), _drawn(p), t, open])
 	var drawn := 0
 	for it in M.look.data["items"]:
@@ -195,7 +201,7 @@ func run(main, hero, dir: String) -> void:
 	for q in M.town.data["props"]:
 		if str(q["kind"]) == "piece":
 			laid += 1
-	_line(drawn == POTS.size() - GONE.size() and laid == drawn, "the hall's pots: %d drawn, %d laid (wanted %d of each)" % [drawn, laid, POTS.size() - GONE.size()])
+	_line(drawn == POTS.size() - GONE.size() - by_wheel and laid == drawn + by_wheel, "the hall's pots: %d drawn, %d laid (wanted %d of each)" % [drawn, laid, POTS.size() - GONE.size()])
 	# (every tile of the hall that can be walked can be walked to from where he begins: nothing cut off)
 	var seen := {}
 	var q := [Vector2i(floori(float(st["x"])), floori(float(st["y"])))]

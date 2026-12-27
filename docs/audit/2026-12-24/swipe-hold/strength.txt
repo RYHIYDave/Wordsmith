@@ -1,0 +1,72 @@
+# before the Beam, the Bull Rush and the Hundred Fists were brought down
+STRENGTH warrior floor 1 ON | packs: big 22.7% of 640 | boss: big 0.0%, stood 5 s (100% gone) | 4 big moves
+STRENGTH warrior_axe floor 1 ON | packs: big 17.8% of 741 | boss: big 0.0%, stood 6 s (100% gone) | 4 big moves
+STRENGTH warrior_hammer floor 1 ON | packs: big 32.3% of 644 | boss: big 16.6%, stood 7 s (100% gone) | 4 big moves
+STRENGTH ranger floor 1 ON | packs: big 35.0% of 463 | boss: big 0.0%, stood 7 s (100% gone) | 4 big moves
+STRENGTH warlock floor 1 ON | packs: big 24.2% of 621 | boss: big 19.9%, stood 7 s (100% gone) | 4 big moves
+STRENGTH mage floor 1 ON | packs: big 50.3% of 465 | boss: big 0.0%, stood 6 s (100% gone) | 3 big moves
+NONE brawler 1 0: 
+NONE tinkerer 1 1: 
+STRENGTH demon floor 1 ON | packs: big 31.2% of 635 | boss: big 0.0% of 151 (life 151), stood 6 s (100% gone) | 3 big moves
+STRENGTH brawler floor 1 ON | packs: big 43.4% of 655 | boss: big 0.0% of 151 (life 151), stood 8 s (100% gone) | 4 big moves
+NONE warrior_axe 8 0: 
+NONE warrior 8 1: 
+NONE warrior 8 0: 
+STRENGTH warrior_hammer floor 8 ON | packs: big 26.3% of 5036 | boss: big 16.4% of 8609 (life 7173), stood 56 s (100% gone) | 6 big moves
+STRENGTH warrior_hammer floor 15 ON | packs: big 29.9% of 13715 | boss: big 8.0% of 10692 (life 10692), stood 36 s (100% gone) | 5 big moves
+STRENGTH mage floor 8 ON | packs: big 17.5% of 7311 | boss: big 25.0% of 6622 (life 5518), stood 27 s (100% gone) | 6 big moves
+STRENGTH mage floor 15 ON | packs: big 33.0% of 10184 | boss: big 16.2% of 11471 (life 10692), stood 24 s (100% gone) | 5 big moves
+STRENGTH brawler floor 8 ON | packs: big 27.2% of 5891 | boss: big 39.0% of 8609 (life 7173), stood 38 s (100% gone) | 6 big moves
+STRENGTH brawler floor 15 ON | packs: big 31.0% of 7320 | boss: big 51.0% of 10692 (life 10692), stood 23 s (100% gone) | 5 big moves
+# as they are now, with the move
+STRENGTH brawler floor 1 ON | packs: big 25.6% of 587 | boss: big 0.0% of 151 (life 151), stood 8 s (100% gone) | 4 big moves
+STRENGTH brawler floor 8 ON | packs: big 25.8% of 4882 | boss: big 18.0% of 6622 (life 5518), stood 36 s (100% gone) | 6 big moves
+STRENGTH brawler floor 15 ON | packs: big 17.4% of 7895 | boss: big 17.7% of 10692 (life 10692), stood 34 s (100% gone) | 5 big moves
+STRENGTH mage floor 1 ON | packs: big 27.3% of 678 | boss: big 31.8% of 151 (life 151), stood 5 s (100% gone) | 4 big moves
+STRENGTH mage floor 8 ON | packs: big 23.5% of 7055 | boss: big 0.0% of 545 (life 7173), stood -1 s (0% gone) | 4 big moves
+STRENGTH warrior_hammer floor 1 ON | packs: big 44.6% of 641 | boss: big 34.4% of 151 (life 151), stood 10 s (100% gone) | 4 big moves
+STRENGTH mage floor 15 ON | packs: big 22.5% of 9918 | boss: big 8.4% of 13068 (life 10692), stood 24 s (100% gone) | 5 big moves
+STRENGTH warrior_hammer floor 8 ON | packs: big 29.4% of 5321 | boss: big 17.6% of 6622 (life 5518), stood 49 s (100% gone) | 7 big moves
+STRENGTH warrior_hammer floor 15 ON | packs: big 20.7% of 9638 | boss: big 11.0% of 13900 (life 13900), stood 52 s (100% gone) | 7 big moves
+STRENGTH warrior floor 8 ON | packs: big 30.8% of 4388 | boss: big 100.0% of 287 (life 5518), stood -1 s (5% gone) | 5 big moves
+STRENGTH warrior_axe floor 8 ON | packs: big 27.4% of 5131 | boss: big 11.2% of 7093 (life 5518), stood 43 s (100% gone) | 7 big moves
+STRENGTH warrior_axe floor 15 ON | packs: big 4.8% of 8343 | boss: big 10.1% of 10692 (life 10692), stood 32 s (100% gone) | 6 big moves
+STRENGTH warrior floor 15 ON | packs: big 3.9% of 8527 | boss: big 9.1% of 13068 (life 10692), stood 35 s (100% gone) | 6 big moves
+STRENGTH ranger floor 8 ON | packs: big 2.1% of 4923 | boss: big 17.9% of 6622 (life 5518), stood 49 s (100% gone) | 7 big moves
+STRENGTH ranger floor 15 ON | packs: big 7.0% of 7563 | boss: big 6.0% of 10692 (life 10692), stood 51 s (100% gone) | 6 big moves
+STRENGTH warlock floor 8 ON | packs: big 18.5% of 4763 | boss: big 7.5% of 7123 (life 5518), stood 32 s (100% gone) | 5 big moves
+STRENGTH warlock floor 15 ON | packs: big 15.6% of 6677 | boss: big 14.6% of 10692 (life 10692), stood 37 s (100% gone) | 5 big moves
+STRENGTH demon floor 8 ON | packs: big 17.0% of 4604 | boss: big 5.6% of 8609 (life 7173), stood 47 s (100% gone) | 6 big moves
+STRENGTH tinkerer floor 8 ON | packs: big 21.9% of 3532 | boss: big 13.4% of 6622 (life 5518), stood 62 s (100% gone) | 8 big moves
+STRENGTH demon floor 15 ON | packs: big 22.3% of 9262 | boss: big 12.6% of 10692 (life 10692), stood 29 s (100% gone) | 5 big moves
+STRENGTH tinkerer floor 15 ON | packs: big 27.1% of 8225 | boss: big 0.0% of 2079 (life 10692), stood -1 s (0% gone) | 4 big moves
+STRENGTH tinkerer floor 1 ON | packs: big 19.4% of 402 | boss: big 0.0% of 151 (life 151), stood 9 s (100% gone) | 4 big moves
+STRENGTH demon floor 1 ON | packs: big 24.3% of 629 | boss: big 0.0% of 151 (life 151), stood 6 s (100% gone) | 3 big moves
+STRENGTH warrior floor 8 ON | packs: big 9.2% of 4624 | boss: big 12.1% of 7104 (life 5518), stood 46 s (100% gone) | 7 big moves
+# without it
+STRENGTH warrior_axe floor 1 off | packs: big 0.0% of 661 | boss: big 0.0%, stood 5 s (100% gone) | 0 big moves
+STRENGTH warrior floor 1 off | packs: big 0.0% of 691 | boss: big 0.0%, stood 4 s (100% gone) | 0 big moves
+STRENGTH warrior_hammer floor 1 off | packs: big 0.0% of 588 | boss: big 0.0%, stood 6 s (100% gone) | 0 big moves
+STRENGTH ranger floor 1 off | packs: big 0.0% of 546 | boss: big 0.0%, stood 6 s (100% gone) | 0 big moves
+STRENGTH mage floor 1 off | packs: big 0.0% of 669 | boss: big 0.0%, stood 5 s (100% gone) | 0 big moves
+STRENGTH warlock floor 1 off | packs: big 0.0% of 614 | boss: big 0.0%, stood 5 s (100% gone) | 0 big moves
+STRENGTH demon floor 1 off | packs: big 0.0% of 704 | boss: big 0.0% of 151 (life 151), stood 5 s (100% gone) | 0 big moves
+STRENGTH tinkerer floor 1 off | packs: big 0.0% of 624 | boss: big 0.0% of 151 (life 151), stood 7 s (100% gone) | 0 big moves
+STRENGTH warrior_hammer floor 8 off | packs: big 0.0% of 6084 | boss: big 0.0% of 269 (life 5518), stood -1 s (0% gone) | 0 big moves
+STRENGTH warrior floor 8 off | packs: big 0.0% of 4298 | boss: big 0.0% of 6622 (life 5518), stood 33 s (100% gone) | 0 big moves
+STRENGTH warrior_axe floor 8 off | packs: big 0.0% of 6458 | boss: big 0.0% of 9476 (life 7173), stood 52 s (100% gone) | 0 big moves
+STRENGTH mage floor 8 off | packs: big 0.0% of 7019 | boss: big 0.0% of 6622 (life 5518), stood 33 s (100% gone) | 0 big moves
+STRENGTH ranger floor 8 off | packs: big 0.0% of 4422 | boss: big 0.0% of 8609 (life 7173), stood 67 s (100% gone) | 0 big moves
+STRENGTH warlock floor 8 off | packs: big 0.0% of 4496 | boss: big 0.0% of 6622 (life 5518), stood 44 s (100% gone) | 0 big moves
+STRENGTH brawler floor 8 off | packs: big 0.0% of 4259 | boss: big 0.0% of 7003 (life 5518), stood 43 s (100% gone) | 0 big moves
+STRENGTH demon floor 8 off | packs: big 0.0% of 5720 | boss: big 0.0% of 6622 (life 5518), stood 37 s (100% gone) | 0 big moves
+STRENGTH tinkerer floor 8 off | packs: big 0.0% of 3402 | boss: big 0.0% of 8609 (life 7173), stood 85 s (100% gone) | 0 big moves
+STRENGTH warrior_axe floor 15 off | packs: big 0.0% of 9497 | boss: big 0.0% of 10692 (life 10692), stood 30 s (100% gone) | 0 big moves
+STRENGTH warrior floor 15 off | packs: big 0.0% of 11324 | boss: big 0.0% of 16989 (life 13900), stood 41 s (100% gone) | 0 big moves
+STRENGTH warrior_hammer floor 15 off | packs: big 0.0% of 8663 | boss: big 0.0% of 10692 (life 10692), stood 35 s (100% gone) | 0 big moves
+STRENGTH ranger floor 15 off | packs: big 0.0% of 6814 | boss: big 0.0% of 1361 (life 10692), stood -1 s (0% gone) | 0 big moves
+STRENGTH warlock floor 15 off | packs: big 0.0% of 9204 | boss: big 0.0% of 1269 (life 13900), stood -1 s (0% gone) | 0 big moves
+STRENGTH mage floor 15 off | packs: big 0.0% of 12697 | boss: big 0.0% of 10692 (life 10692), stood 26 s (100% gone) | 0 big moves
+STRENGTH demon floor 15 off | packs: big 0.0% of 13419 | boss: big 0.0% of 10692 (life 10692), stood 33 s (100% gone) | 0 big moves
+STRENGTH tinkerer floor 15 off | packs: big 0.0% of 7507 | boss: big 0.0% of 10692 (life 10692), stood 51 s (100% gone) | 0 big moves
+STRENGTH brawler floor 15 off | packs: big 0.0% of 12639 | boss: big 0.0% of 10692 (life 10692), stood 32 s (100% gone) | 0 big moves

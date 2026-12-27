@@ -1,0 +1,637 @@
+HOW HARD EACH PLACE IS AS A LOW LEVEL: levels 2, 3 and 4 (the Millrace and the Masque, dealt only from level 6 on, as level 6 at their boss).
+Warrior, Mage, Ranger, each with a middling hand (it evades half of what it sees coming) and a careless one (it never evades). First the walk from the
+first step till the boss is awake, then his fight. "0 of 9 (0/0/0)": fell in none of nine, by level. Top blow: the hardest, a share of his whole life.
+The rule: the middling hand falls at most once in twelve, the careless at most three times, no blow over 30%. Made by tools/portal_fair.sh and .py.
+
+=== WITH THE NEW BOSS FIGHTS ===
+place                        | ON THE WAY  middling; careless; top blow   | AT ITS BOSS  middling; careless; top blow; a fight's seconds, middling, by level (one not ended reckoned on) | A LEVEL, minutes, middling
+yard     Headsman, 2         | 0 of 9 (0/0/0); 0 of 9 (0/0/0); 14% a spike trap | 0 of 9 (0/0/0); 1 of 9 (1/0/0); 23% reach; 64/56/55          | 4.4 (3.4 to 5.1)
+furnace  Stoker, 3           | 0 of 12 (0/0/0); 0 of 9 (0/0/0); 16% leader chieftain | 0 of 9 (0/0/0); 1 of 9 (1/0/0); 22% ; 66/54/58               | 3.9 (3.5 to 4.6)
+ossuary  Amalgamation, 4     | 0 of 9 (0/0/0); 0 of 9 (0/0/0); 17% a spike trap | 0 of 9 (0/0/0); 0 of 9 (0/0/0); 25% devour; 50/48/48         | 4.2 (3.6 to 4.8)
+quarry   Unfinished, 6       | 0 of 9 (0/0/0); 0 of 9 (0/0/0); 22% leader qgolem | 0 of 9 (0/0/0); 2 of 9 (2/0/0); 17% shove; 61/60/64          | 4.5 (3.6 to 5.2)
+ledge    Carrion Queen, 7    | 0 of 3 (0/0/0); 0 of 9 (0/0/0); 16% champion brute | 0 of 9 (0/0/0); 0 of 9 (0/0/0); 20% drop; 63/54/52           | 5.4 (4.4 to 6.3)
+canyon   Cantor, 8           | 0 of 3 (0); 0 of 9 (0/0/0); 18% champion brute | 0 of 9 (0/0/0); 1 of 9 (1/0/0); 18% rockfall; 52/50/44       | 4.6 (3.5 to 5.5)
+pinewood Hollow Stag, 9      | 0 of 3 (0); 0 of 9 (0/0/0); 14% a spike trap | 1 of 12 (1/0/0); 2 of 12 (2/0/0); 14% charge; 63/52/50       | 3.8 (3.4 to 4.2)
+gate     Crier, 11           | 0 of 3 (0); 0 of 9 (0/0/0); 19% champion watch | 0 of 9 (0/0/0); 1 of 9 (1/0/0); 14% proclaim; 51/51/52       | 3.5 (2.5 to 4.8)
+sewers   Rat King, 12        | 0 of 3 (0); 0 of 9 (0/0/0); 15% leader dredger | 1 of 12 (1/0/0); 3 of 12 (2/1/0); 13% roll; 56/43/41         | 4.4 (3.7 to 5.1)
+millrace Scraper + Quill, 13 | 0 of 6 (0/0); 0 of 6 (0/0); 10% carter     | 0 of 3 (0); 1 of 3 (1); 13% strip; 33                        | 4.3 (2.7 to 5.7)
+ward     Physician, 14       | 0 of 3 (0); 0 of 9 (0/0/0); 14% a spike trap | 0 of 9 (0/0/0); 1 of 9 (1/0/0); 24% operate; 60/55/50        | 4.8 (3.3 to 6.6)
+garden   Princess, 16        | 0 of 3 (0); 0 of 9 (0/0/0); 19% leader pguard | 0 of 9 (0/0/0); 1 of 9 (0/0/1); 17% rise; 71/68/70           | 4.3 (4.0 to 4.6)
+masque   Prince, 17          | 0 of 6 (0/0); 0 of 6 (0/0); 12% footman    | 0 of 3 (0); 0 of 3 (0); 11% dance; 58                        | 5.0 (3.2 to 6.7)
+gallery  Queen of Glass, 18  | 0 of 3 (0); 0 of 9 (0/0/0); 14% a spike trap | 0 of 12 (0/0/0); 2 of 12 (2/0/0); 11% shatter; 62/48/58      | 4.0 (3.2 to 5.2)
+keep     King, 19            | 0 of 3 (0); 0 of 9 (0/0/0); 24% champion kknight | 0 of 9 (0/0/0); 0 of 9 (0/0/0); 21% charge; 61/63/54         | 4.0 (2.9 to 5.3)
+
+=== TODAY'S FIGHTS (the row "The new boss fights" off), at the boss, level 2; the places whose fight differs ===
+place                        AT ITS BOSS  middling; careless; top blow; a fight's seconds, middling, by level (one not ended reckoned on) | A L
+yard     Headsman, 2         0 of 3 (0); 0 of 3 (0); 29% vault; 14                        | -
+furnace  Stoker, 3           0 of 3 (0); 0 of 3 (0); 20% ; 17                             | -
+ossuary  Amalgamation, 4     0 of 3 (0); 0 of 3 (0); 26% devour; 40                       | -
+quarry   Unfinished, 6       0 of 6 (0); 0 of 6 (0); 21% stomp; 34                        | -
+ledge    Carrion Queen, 7    0 of 3 (0); 0 of 3 (0); 22% home; 51                         | -
+pinewood Hollow Stag, 9      0 of 6 (0); 1 of 6 (1); 17% charge; 30                       | -
+garden   Princess, 16        0 of 6 (0); 1 of 6 (1); 18% lash; 24                         | -
+keep     King, 19            0 of 3 (0); 0 of 3 (0); 20% charge; 44                       | -
+
+
+=== AT THEIR OWN LEVELS: the big bosses, and the Crier (26 December, the new fights, no blow over 30%: portal_run.gd MOST; the Censor's blows x0.7: ALWAYS) ===
+The middling hand; fights in which it fell, by hero; the hardest blow; a fight's seconds (those it won).
+level place                 Warrior   Mage      Ranger    top blow          seconds, won
+5   Fleshmancer            0 of 4    1 of 4    1 of 4    18% shards        12 to 37; not ended in 150 s: ranger 1
+10  Drowned Eye            0 of 2    0 of 2    0 of 2    21% gaze          92 to 133; not ended in 150 s: ranger 2
+11  Crier                  0 of 4    0 of 4    0 of 4    30% proclaim      15 to 41
+15  Censor                 1 of 4    0 of 4    1 of 4    30% strike        13 to 34
+20  Moth                   0 of 2    0 of 2    0 of 2    23%               47 to 60
+25  Warped Wordsmith       0 of 2    0 of 2    0 of 2    30% avalanche     33 to 55
+The Fleshmancer was fought with his gate off (WS_RK_NOGATE=1): set down in his hall, he waits behind it and never meets a hero who keeps away. One Ranger's fight
+was not ended: the hand stood in his fire for the rest of it. The Drowned Eye this check's Ranger did not end in 150 s: it does not wait for his arm on the
+stone. In the Eye's own check (--only=eyefeast --what=deadly) the Ranger won both his fights, in 79 and 80 s, without a fall.
+The Warped Wordsmith was met by the hero of level 20: the table of heroes ends there.
+
+
+=== WHOLE LEVELS IN ONE GO, AT LEVELS 2, 3 AND 4 (tools/portal_whole.sh: from the first step to the boss's fall, the film's hand, a hero with his first word and three flasks) ===
+Everything of the test page on. The way and the boss measured apart (above) each let him begin whole; here he comes to the boss with what the way has left him.
+
+--- before, at level 2 (no BEGINNER, no SOFT; the Stag's way x0.65) ---
+place      plays  with a fall  lost  stood  by                                         life at the boss  flasks there  minutes
+furnace        3            0     0      0  -                                                     0.91           2.7  3.0 to 4.1
+garden         3            1     1      0  the Lightning Swift Princess 1, a Poison P            1.00           3.0  3.5 to 5.0
+keep           3            0     0      0  -                                                     0.94           3.0  3.9 to 4.9
+pinewood       3            1     0      0  a Firepot Thrower 1                                   0.95           2.7  3.7 to 4.8
+sewers         3            2     1      0  the Flame Power Rat King 1, a Poison Silen            1.00           2.7  3.5 to 6.4
+yard           2            0     0      0  -                                                     0.92           3.0  3.1 to 3.4
+all           17            4     2      0
+
+--- now, at level 2 (every blow x0.8 at level 2, 0.87 at 3, 0.94 at 4; the Firepot Throwers' x0.5 on top: portal_run.gd BEGINNER, SOFT) ---
+place      plays  with a fall  lost  stood  by                                         life at the boss  flasks there  minutes
+canyon         3            0     0      0  -                                                     1.00           3.0  4.7 to 7.4
+furnace        3            0     0      0  -                                                     0.99           3.0  2.9 to 4.0
+gallery        3            0     0      0  -                                                     1.00           3.0  2.5 to 7.4
+garden         6            0     0      0  -                                                     0.99           3.0  3.7 to 6.1
+gate           3            1     0      0  a Silent Scribe 1                                     0.95           1.7  2.0 to 4.8
+keep           6            0     0      0  -                                                     1.00           3.0  3.1 to 6.8
+ledge          3            0     0      0  -                                                     1.00           3.0  5.0 to 7.3
+ossuary        3            0     0      0  -                                                     1.00           3.0  4.8 to 5.7
+pinewood      12            1     0      0  a Power Chanter 1                                     1.00           3.0  2.5 to 4.9
+quarry         3            0     0      0  -                                                     0.94           3.0  2.9 to 5.5
+sewers         6            1     0      0  the Lightning Swift Rat King 1                        0.90           2.5  3.1 to 6.2
+ward           3            0     0      0  -                                                     1.00           3.0  3.3 to 6.6
+yard           6            0     0      1  -                                                     0.95           2.6  3.3 to 5.9
+all           60            3     0      1
+
+--- now, at level 3 ---
+place      plays  with a fall  lost  stood  by                                         life at the boss  flasks there  minutes
+pinewood       3            0     0      0  -                                                     1.00           3.0  3.2 to 3.6
+quarry         3            0     0      0  -                                                     0.82           3.0  3.3 to 5.3
+sewers         3            0     0      0  -                                                     0.93           3.0  3.3 to 6.5
+all            9            0     0      0
+
+--- now, at level 4 ---
+place      plays  with a fall  lost  stood  by                                         life at the boss  flasks there  minutes
+garden         3            0     0      1  -                                                     0.95           2.5  3.9 to 4.0
+gate           3            0     0      0  -                                                     0.83           1.7  1.9 to 3.5
+ossuary        3            0     0      0  -                                                     1.00           3.0  4.6 to 5.6
+all            9            0     0      1
+
+Lost: fallen for good (a second fall). Stood: neither; the Ranger's hand stood still till its 15 minutes were up, once in the yard, once in the garden. Both levels
+were played again three times each with the Ranger, two of them with the same seed: won all six, in 313 to 373 s.
+
+=== EACH ONE ===
+boss canyon as 2 mage careless falls 1 top 18% (rockfall) 35 s won life 2033.0 left 0% 
+boss canyon as 2 ranger careless falls 0 top 13% (rockfall) 49 s won life 2033.0 left 0% 
+boss canyon as 2 warrior careless falls 0 top 16% (rockfall) 65 s won life 2642.0 left 0% 
+boss canyon as 2 mage middling falls 0 top 15% (rockfall) 34 s won life 2033.0 left 0% 
+boss canyon as 2 ranger middling falls 0 top 18% (rockfall) 70 s won life 2642.0 left 0% 
+boss canyon as 2 warrior middling falls 0 top 17% (rockfall) 52 s won life 2033.0 left 0% 
+boss canyon as 3 mage careless falls 0 top 13% (rockfall) 31 s won life 2614.0 left 0% 
+boss canyon as 3 ranger careless falls 0 top 14% (rockfall) 44 s won life 2614.0 left 0% 
+boss canyon as 3 warrior careless falls 0 top 12% (rockfall) 58 s won life 3398.0 left 0% 
+boss canyon as 3 mage middling falls 0 top 12% (rockfall) 28 s won life 2614.0 left 0% 
+boss canyon as 3 ranger middling falls 0 top 15% (rockfall) 67 s won life 3398.0 left 0% 
+boss canyon as 3 warrior middling falls 0 top 13% (rockfall) 55 s won life 2614.0 left 0% 
+boss canyon as 4 mage careless falls 0 top 14% (rockfall) 25 s won life 3194.0 left 0% 
+boss canyon as 4 ranger careless falls 0 top 12% (rockfall) 41 s won life 3194.0 left 0% 
+boss canyon as 4 warrior careless falls 0 top 14% (rockfall) 62 s won life 4153.0 left 0% 
+boss canyon as 4 mage middling falls 0 top 11% (rockfall) 26 s won life 3194.0 left 0% 
+boss canyon as 4 ranger middling falls 0 top 15% (rockfall) 54 s won life 4153.0 left 0% 
+boss canyon as 4 warrior middling falls 0 top 14% (rockfall) 51 s won life 3194.0 left 0% 
+boss furnace as 2 mage careless falls 0 top 21% () 47 s won life None left 0% 
+boss furnace as 2 ranger careless falls 1 top 16% () 45 s THE HERO FELL life None left 6% 
+boss furnace as 2 warrior careless falls 0 top 21% () 39 s won life None left 0% 
+boss furnace as 2 mage middling falls 0 top 0% () 63 s won life None left 0% 
+boss furnace as 2 ranger middling falls 0 top 13% () 59 s won life None left 0% 
+boss furnace as 2 warrior middling falls 0 top 0% () 73 s won life None left 0% 
+boss furnace as 3 mage careless falls 0 top 21% () 48 s won life None left 0% 
+boss furnace as 3 ranger careless falls 0 top 11% () 36 s won life None left 0% 
+boss furnace as 3 warrior careless falls 0 top 16% () 42 s won life None left 0% 
+boss furnace as 3 mage middling falls 0 top 17% () 49 s won life None left 0% 
+boss furnace as 3 ranger middling falls 0 top 0% () 51 s won life None left 0% 
+boss furnace as 3 warrior middling falls 0 top 0% () 60 s won life None left 0% 
+boss furnace as 4 mage careless falls 0 top 22% () 47 s won life None left 0% 
+boss furnace as 4 ranger careless falls 0 top 12% () 42 s won life None left 0% 
+boss furnace as 4 warrior careless falls 0 top 16% () 38 s won life None left 0% 
+boss furnace as 4 mage middling falls 0 top 0% () 58 s won life None left 0% 
+boss furnace as 4 ranger middling falls 0 top 0% () 56 s won life None left 0% 
+boss furnace as 4 warrior middling falls 0 top 14% () 58 s won life None left 0% 
+boss gallery as 2 mage careless falls 0 top 8% (shatter) 32 s won life 1748.0 left 0% 
+boss gallery as 2 mage careless falls 0 top 10% (shatter) 30 s won life 1748.0 left 0% 
+boss gallery as 2 ranger careless falls 0 top 11% (shatter) 52 s won life 1748.0 left 0% 
+boss gallery as 2 ranger careless falls 1 top 11% (shatter) 49 s won life 1748.0 left 0% 
+boss gallery as 2 warrior careless falls 0 top 10% (shatter) 49 s won life 2272.0 left 0% 
+boss gallery as 2 warrior careless falls 1 top 9% (shatter) 43 s won life 2272.0 left 0% 
+boss gallery as 2 mage middling falls 0 top 10% (ring) 49 s won life 1748.0 left 0% 
+boss gallery as 2 mage middling falls 0 top 9% (shatter) 39 s won life 1748.0 left 0% 
+boss gallery as 2 ranger middling falls 0 top 11% (ring) 106 s won life 2272.0 left 0% 
+boss gallery as 2 ranger middling falls 0 top 11% (shatter) 85 s won life 2272.0 left 0% 
+boss gallery as 2 warrior middling falls 0 top 10% (shatter) 47 s won life 1748.0 left 0% 
+boss gallery as 2 warrior middling falls 0 top 9% (shatter) 48 s won life 1748.0 left 0% 
+boss gallery as 3 mage careless falls 0 top 8% (shatter) 33 s won life 2246.0 left 0% 
+boss gallery as 3 ranger careless falls 0 top 9% (shatter) 39 s won life 2246.0 left 0% 
+boss gallery as 3 warrior careless falls 0 top 8% (shatter) 43 s won life 2921.0 left 0% 
+boss gallery as 3 mage middling falls 0 top 7% (shatter) 31 s won life 2246.0 left 0% 
+boss gallery as 3 ranger middling falls 0 top 4% (out) 68 s won life 2921.0 left 0% 
+boss gallery as 3 warrior middling falls 0 top 8% (shatter) 46 s won life 2246.0 left 0% 
+boss gallery as 4 mage careless falls 0 top 7% (shatter) 29 s won life 2747.0 left 0% 
+boss gallery as 4 ranger careless falls 0 top 8% (shatter) 38 s won life 2747.0 left 0% 
+boss gallery as 4 warrior careless falls 0 top 8% (shatter) 45 s won life 3571.0 left 0% 
+boss gallery as 4 mage middling falls 0 top 7% (shatter) 59 s won life 2747.0 left 0% 
+boss gallery as 4 ranger middling falls 0 top 7% (shatter) 71 s won life 3571.0 left 0% 
+boss gallery as 4 warrior middling falls 0 top 8% (shatter) 44 s won life 2747.0 left 0% 
+boss garden as 2 mage careless falls 0 top 16% (rise) 62 s won life 1484.0 left 0% 
+boss garden as 2 ranger careless falls 0 top 17% (rise) 70 s won life 906.0 left 0% 
+boss garden as 2 warrior careless falls 0 top 13% (rise) 74 s won life 1657.0 left 0% 
+boss garden as 2 mage middling falls 0 top 10% (leap) 70 s won life 1484.0 left 0% 
+boss garden as 2 ranger middling falls 0 top 12% (leap) 72 s won life 1179.0 left 0% 
+boss garden as 2 warrior middling falls 0 top 14% (carry) 70 s won life 1274.0 left 0% 
+boss garden as 3 mage careless falls 0 top 11% (rise) 56 s won life 1909.0 left 0% 
+boss garden as 3 ranger careless falls 0 top 15% (rise) 57 s won life 1165.0 left 0% 
+boss garden as 3 warrior careless falls 0 top 11% (rise) 72 s won life 2131.0 left 0% 
+boss garden as 3 mage middling falls 0 top 10% (carry) 63 s won life 1909.0 left 0% 
+boss garden as 3 ranger middling falls 0 top 13% (carry) 70 s won life 1516.0 left 0% 
+boss garden as 3 warrior middling falls 0 top 11% (carry) 72 s won life 1638.0 left 0% 
+boss garden as 4 mage careless falls 0 top 11% (rise) 62 s won life 2331.0 left 0% 
+boss garden as 4 ranger careless falls 1 top 14% (carry) 58 s won life 1424.0 left 0% 
+boss garden as 4 warrior careless falls 0 top 13% (rise) 74 s won life 2600.0 left 0% 
+boss garden as 4 mage middling falls 0 top 8% (leap) 60 s won life 2331.0 left 0% 
+boss garden as 4 ranger middling falls 0 top 10% (leap) 80 s won life 1850.0 left 0% 
+boss garden as 4 warrior middling falls 0 top 11% (carry) 71 s won life 2001.0 left 0% 
+boss gate as 2 mage careless falls 1 top 11% (proclaim) 37 s won life 1724.0 left 0% 
+boss gate as 2 ranger careless falls 0 top 14% (proclaim) 55 s won life 1724.0 left 0% 
+boss gate as 2 warrior careless falls 0 top 7% (toll) 49 s won life 2242.0 left 0% 
+boss gate as 2 mage middling falls 0 top 13% (proclaim) 28 s won life 1724.0 left 0% 
+boss gate as 2 ranger middling falls 0 top 12% (proclaim) 77 s won life 2242.0 left 0% 
+boss gate as 2 warrior middling falls 0 top 13% (proclaim) 48 s won life 1724.0 left 0% 
+boss gate as 3 mage careless falls 0 top 10% (proclaim) 33 s won life 2217.0 left 0% 
+boss gate as 3 ranger careless falls 0 top 12% (proclaim) 48 s won life 2217.0 left 0% 
+boss gate as 3 warrior careless falls 0 top 11% (proclaim) 52 s won life 2882.0 left 0% 
+boss gate as 3 mage middling falls 0 top 5% (toll) 29 s won life 2217.0 left 0% 
+boss gate as 3 ranger middling falls 0 top 10% (proclaim) 50 s won life 2882.0 left 0% 
+boss gate as 3 warrior middling falls 0 top 11% (proclaim) 73 s won life 2217.0 left 0% 
+boss gate as 4 mage careless falls 0 top 10% (proclaim) 30 s won life 2710.0 left 0% 
+boss gate as 4 ranger careless falls 0 top 6% (toll) 41 s won life 2710.0 left 0% 
+boss gate as 4 warrior careless falls 0 top 6% (shout) 48 s won life 3523.0 left 0% 
+boss gate as 4 mage middling falls 0 top 8% (proclaim) 36 s won life 2710.0 left 0% 
+boss gate as 4 ranger middling falls 0 top 12% (proclaim) 61 s won life 3523.0 left 0% 
+boss gate as 4 warrior middling falls 0 top 12% (proclaim) 59 s won life 2710.0 left 0% 
+boss keep as 2 mage careless falls 0 top 18% (charge) 20 s won life 1292.0 left 0% 
+boss keep as 2 ranger careless falls 0 top 21% (charge) 23 s won life 789.0 left 0% 
+boss keep as 2 warrior careless falls 0 top 19% (charge) 30 s won life 1442.0 left 0% 
+boss keep as 2 mage middling falls 0 top 0% () 50 s won life 1292.0 left 0% 
+boss keep as 2 ranger middling falls 0 top 0% () 36 s won life 1026.0 left 0% 
+boss keep as 2 warrior middling falls 0 top 14% (weight) 97 s won life 1109.0 left 0% 
+boss keep as 3 mage careless falls 0 top 17% (charge) 23 s won life 1660.0 left 0% 
+boss keep as 3 ranger careless falls 0 top 18% (charge) 20 s won life 1013.0 left 0% 
+boss keep as 3 warrior careless falls 0 top 16% (charge) 29 s won life 1852.0 left 0% 
+boss keep as 3 mage middling falls 0 top 0% () 50 s won life 1660.0 left 0% 
+boss keep as 3 ranger middling falls 0 top 0% () 34 s won life 1318.0 left 0% 
+boss keep as 3 warrior middling falls 0 top 17% (charge) 105 s won life 1425.0 left 0% 
+boss keep as 4 mage careless falls 0 top 13% (weight) 24 s won life 2030.0 left 0% 
+boss keep as 4 ranger careless falls 0 top 19% (charge) 17 s won life 1239.0 left 0% 
+boss keep as 4 warrior careless falls 0 top 15% (weight) 31 s won life 2267.0 left 0% 
+boss keep as 4 mage middling falls 0 top 3% (grab) 33 s won life 2030.0 left 0% 
+boss keep as 4 ranger middling falls 0 top 0% () 44 s won life 1612.0 left 0% 
+boss keep as 4 warrior middling falls 0 top 14% (charge) 84 s won life 1742.0 left 0% 
+boss ledge as 2 mage careless falls 0 top 12% (rake) 50 s won life 2596.0 left 0% 
+boss ledge as 2 ranger careless falls 0 top 19% (drop) 50 s won life 1585.0 left 0% 
+boss ledge as 2 warrior careless falls 0 top 18% (drop) 65 s won life 2896.0 left 0% 
+boss ledge as 2 mage middling falls 0 top 15% (drop) 55 s won life 2596.0 left 0% 
+boss ledge as 2 ranger middling falls 0 top 20% (drop) 77 s won life 2060.0 left 0% 
+boss ledge as 2 warrior middling falls 0 top 13% (drop) 56 s won life 2228.0 left 0% 
+boss ledge as 3 mage careless falls 0 top 9% (rake) 50 s won life 3335.0 left 0% 
+boss ledge as 3 ranger careless falls 0 top 15% (drop) 48 s won life 2036.0 left 0% 
+boss ledge as 3 warrior careless falls 0 top 13% (drop) 65 s won life 3726.0 left 0% 
+boss ledge as 3 mage middling falls 0 top 13% (drop) 50 s won life 3335.0 left 0% 
+boss ledge as 3 ranger middling falls 0 top 14% (drop) 60 s won life 2650.0 left 0% 
+boss ledge as 3 warrior middling falls 0 top 12% (drop) 53 s won life 2863.0 left 0% 
+boss ledge as 4 mage careless falls 0 top 9% (rake) 56 s won life 4081.0 left 0% 
+boss ledge as 4 ranger careless falls 0 top 10% (rake) 43 s won life 2492.0 left 0% 
+boss ledge as 4 warrior careless falls 0 top 13% (drop) 63 s won life 4550.0 left 0% 
+boss ledge as 4 mage middling falls 0 top 11% (drop) 49 s won life 4081.0 left 0% 
+boss ledge as 4 ranger middling falls 0 top 17% (drop) 54 s won life 3236.0 left 0% 
+boss ledge as 4 warrior middling falls 0 top 15% (drop) 52 s won life 3503.0 left 0% 
+boss masque as 6 mage careless falls 0 top 4% (masks) 14 s won life 1902.0 left 0% 
+boss masque as 6 ranger careless falls 0 top 8% (dance) 17 s won life 1902.0 left 0% 
+boss masque as 6 warrior careless falls 0 top 10% (thrust) 12 s won life 1902.0 left 0% 
+boss masque as 6 mage middling falls 0 top 8% (thrust) 24 s won life 1902.0 left 0% 
+boss masque as 6 ranger middling falls 0 top 11% (dance) 86 s won life 2472.0 left 0% 
+boss masque as 6 warrior middling falls 0 top 8% (thrust) 64 s won life 1902.0 left 0% 
+boss millrace as 6 mage careless falls 0 top 9% (quill:stab) 21 s won life 2960.0 left 0% 
+boss millrace as 6 ranger careless falls 2 top 12% (quill:lines) 75 s won life 2960.0 left 0% 
+boss millrace as 6 warrior careless falls 0 top 13% (strip) 36 s won life 2960.0 left 0% 
+boss millrace as 6 mage middling falls 0 top 8% (quill:lines) 32 s won life 2960.0 left 0% 
+boss millrace as 6 ranger middling falls 0 top 10% (snap) 33 s won life 3848.0 left 0% 
+boss millrace as 6 warrior middling falls 0 top 10% (quill:lines) 35 s won life 2960.0 left 0% 
+boss ossuary as 2 mage careless falls 0 top 22% (devour) 49 s won life 3381.0 left 0% 
+boss ossuary as 2 ranger careless falls 0 top 25% (devour) 34 s won life 2064.0 left 0% 
+boss ossuary as 2 warrior careless falls 0 top 23% (devour) 72 s won life 3775.0 left 0% 
+boss ossuary as 2 mage middling falls 0 top 23% (devour) 47 s won life 3381.0 left 0% 
+boss ossuary as 2 ranger middling falls 0 top 7% (floorArms) 49 s won life 2685.0 left 0% 
+boss ossuary as 2 warrior middling falls 0 top 23% (devour) 53 s won life 2902.0 left 0% 
+boss ossuary as 3 mage careless falls 0 top 17% (devour) 47 s won life 4347.0 left 0% 
+boss ossuary as 3 ranger careless falls 0 top 20% (devour) 32 s won life 2654.0 left 0% 
+boss ossuary as 3 warrior careless falls 0 top 18% (devour) 68 s won life 4853.0 left 0% 
+boss ossuary as 3 mage middling falls 0 top 5% (floorArms) 48 s won life 4347.0 left 0% 
+boss ossuary as 3 ranger middling falls 0 top 7% (floorArms) 38 s won life 3452.0 left 0% 
+boss ossuary as 3 warrior middling falls 0 top 0% () 59 s won life 3732.0 left 0% 
+boss ossuary as 4 mage careless falls 0 top 20% (devour) 46 s won life 5313.0 left 0% 
+boss ossuary as 4 ranger careless falls 0 top 19% (devour) 31 s won life 3245.0 left 0% 
+boss ossuary as 4 warrior careless falls 0 top 16% (fan) 59 s won life 5930.0 left 0% 
+boss ossuary as 4 mage middling falls 0 top 5% (floorArms) 43 s won life 5313.0 left 0% 
+boss ossuary as 4 ranger middling falls 0 top 6% (floorArms) 44 s won life 4218.0 left 0% 
+boss ossuary as 4 warrior middling falls 0 top 20% (devour) 56 s won life 4561.0 left 0% 
+boss pinewood as 2 mage careless falls 0 top 13% (charge) 54 s won life 3264.0 left 0% 
+boss pinewood as 2 mage careless falls 0 top 13% (charge) 52 s won life 3264.0 left 0% 
+boss pinewood as 2 ranger careless falls 0 top 12% (charge) 50 s won life 1993.0 left 0% 
+boss pinewood as 2 ranger careless falls 1 top 12% (charge) 53 s won life 1993.0 left 0% 
+boss pinewood as 2 warrior careless falls 2 top 12% (charge) 79 s won life 3643.0 left 0% 
+boss pinewood as 2 warrior careless falls 0 top 12% (charge) 77 s won life 3643.0 left 0% 
+boss pinewood as 2 mage middling falls 0 top 11% (charge) 60 s won life 3264.0 left 0% 
+boss pinewood as 2 mage middling falls 0 top 12% (charge) 64 s won life 3264.0 left 0% 
+boss pinewood as 2 ranger middling falls 1 top 12% (charge) 66 s won life 2592.0 left 0% 
+boss pinewood as 2 ranger middling falls 0 top 14% (charge) 69 s won life 2592.0 left 0% 
+boss pinewood as 2 warrior middling falls 0 top 12% (charge) 59 s won life 2802.0 left 0% 
+boss pinewood as 2 warrior middling falls 0 top 12% (charge) 62 s won life 2802.0 left 0% 
+boss pinewood as 3 mage careless falls 0 top 10% (charge) 49 s won life 4197.0 left 0% 
+boss pinewood as 3 ranger careless falls 0 top 10% (charge) 37 s won life 2563.0 left 0% 
+boss pinewood as 3 warrior careless falls 0 top 10% (charge) 73 s won life 4683.0 left 0% 
+boss pinewood as 3 mage middling falls 0 top 8% (charge) 49 s won life 4197.0 left 0% 
+boss pinewood as 3 ranger middling falls 0 top 12% (charge) 50 s won life 3331.0 left 0% 
+boss pinewood as 3 warrior middling falls 0 top 10% (charge) 57 s won life 3603.0 left 0% 
+boss pinewood as 4 mage careless falls 0 top 10% (charge) 49 s won life 5130.0 left 0% 
+boss pinewood as 4 ranger careless falls 0 top 12% (charge) 37 s won life 3133.0 left 0% 
+boss pinewood as 4 warrior careless falls 0 top 10% (charge) 76 s won life 5723.0 left 0% 
+boss pinewood as 4 mage middling falls 0 top 8% (charge) 40 s won life 5130.0 left 0% 
+boss pinewood as 4 ranger middling falls 0 top 11% (charge) 55 s won life 4071.0 left 0% 
+boss pinewood as 4 warrior middling falls 0 top 10% (charge) 56 s won life 4404.0 left 0% 
+boss quarry as 2 mage careless falls 1 top 17% (shove) 58 s THE HERO FELL life 1670 left 36% 
+boss quarry as 2 ranger careless falls 1 top 9% (wedge) 85 s THE HERO FELL life 988 left 11% 
+boss quarry as 2 warrior careless falls 0 top 10% (back) 57 s won life 1585 left 0% 
+boss quarry as 2 mage middling falls 0 top 16% (shove) 62 s won life 1670 left 0% 
+boss quarry as 2 ranger middling falls 0 top 8% (back) 56 s won life 988 left 0% 
+boss quarry as 2 warrior middling falls 0 top 14% (back) 66 s won life 1585 left 0% 
+boss quarry as 3 mage careless falls 0 top 13% (take) 78 s won life 2146 left 0% 
+boss quarry as 3 ranger careless falls 0 top 7% (both) 77 s won life 1270 left 0% 
+boss quarry as 3 warrior careless falls 0 top 9% (stomp) 54 s won life 2037 left 0% 
+boss quarry as 3 mage middling falls 0 top 12% (shove) 67 s won life 2146 left 0% 
+boss quarry as 3 ranger middling falls 0 top 8% (shove) 46 s won life 1270 left 0% 
+boss quarry as 3 warrior middling falls 0 top 8% (back) 67 s won life 2037 left 0% 
+boss quarry as 4 mage careless falls 0 top 15% (back) 71 s won life 2623 left 0% 
+boss quarry as 4 ranger careless falls 0 top 7% (wedge) 74 s won life 1553 left 0% 
+boss quarry as 4 warrior careless falls 0 top 8% (back) 56 s won life 2490 left 0% 
+boss quarry as 4 mage middling falls 0 top 11% (back) 62 s won life 2623 left 0% 
+boss quarry as 4 ranger middling falls 0 top 7% (shove) 64 s won life 1553 left 0% 
+boss quarry as 4 warrior middling falls 0 top 8% (back) 66 s won life 2490 left 0% 
+boss sewers as 2 mage careless falls 0 top 12% (roll) 34 s won life 1546.0 left 0% 
+boss sewers as 2 mage careless falls 0 top 13% (roll) 37 s won life 1546.0 left 0% 
+boss sewers as 2 ranger careless falls 0 top 12% (roll) 41 s won life 1546.0 left 0% 
+boss sewers as 2 ranger careless falls 0 top 10% (bite) 48 s won life 1546.0 left 0% 
+boss sewers as 2 warrior careless falls 1 top 11% (roll) 61 s won life 2009.0 left 0% 
+boss sewers as 2 warrior careless falls 1 top 10% (roll) 59 s won life 2009.0 left 0% 
+boss sewers as 2 mage middling falls 0 top 12% (roll) 36 s won life 1546.0 left 0% 
+boss sewers as 2 mage middling falls 0 top 10% (roll) 38 s won life 1546.0 left 0% 
+boss sewers as 2 ranger middling falls 1 top 13% (roll) 57 s won life 2009.0 left 0% 
+boss sewers as 2 ranger middling falls 0 top 13% (roll) 69 s won life 2009.0 left 0% 
+boss sewers as 2 warrior middling falls 0 top 12% (roll) 66 s won life 1546.0 left 0% 
+boss sewers as 2 warrior middling falls 0 top 12% (roll) 67 s won life 1546.0 left 0% 
+boss sewers as 3 mage careless falls 0 top 9% (roll) 37 s won life 1987.0 left 0% 
+boss sewers as 3 ranger careless falls 0 top 10% (roll) 33 s won life 1987.0 left 0% 
+boss sewers as 3 warrior careless falls 1 top 10% (words) 69 s won life 2583.0 left 0% 
+boss sewers as 3 mage middling falls 0 top 8% (roll) 36 s won life 1987.0 left 0% 
+boss sewers as 3 ranger middling falls 0 top 10% (words) 44 s won life 2583.0 left 0% 
+boss sewers as 3 warrior middling falls 0 top 8% (bite) 50 s won life 1987.0 left 0% 
+boss sewers as 4 mage careless falls 0 top 9% (roll) 28 s won life 2429.0 left 0% 
+boss sewers as 4 ranger careless falls 0 top 10% (roll) 50 s won life 2429.0 left 0% 
+boss sewers as 4 warrior careless falls 0 top 9% (roll) 51 s won life 3158.0 left 0% 
+boss sewers as 4 mage middling falls 0 top 9% (roll) 35 s won life 2429.0 left 0% 
+boss sewers as 4 ranger middling falls 0 top 9% (words) 44 s won life 3158.0 left 0% 
+boss sewers as 4 warrior middling falls 0 top 10% (roll) 45 s won life 2429.0 left 0% 
+boss ward as 2 mage careless falls 0 top 22% (operate) 44 s won life 2348.0 left 0% 
+boss ward as 2 ranger careless falls 0 top 24% (operate) 66 s won life 2348.0 left 0% 
+boss ward as 2 warrior careless falls 1 top 22% (operate) 63 s won life 3051.0 left 0% 
+boss ward as 2 mage middling falls 0 top 10% (draw) 42 s won life 2348.0 left 0% 
+boss ward as 2 ranger middling falls 0 top 15% (rap) 81 s won life 3051.0 left 0% 
+boss ward as 2 warrior middling falls 0 top 13% (rap) 56 s won life 2348.0 left 0% 
+boss ward as 3 mage careless falls 0 top 18% (operate) 44 s won life 3019.0 left 0% 
+boss ward as 3 ranger careless falls 0 top 23% (operate) 62 s won life 3019.0 left 0% 
+boss ward as 3 warrior careless falls 0 top 20% (operate) 65 s won life 3923.0 left 0% 
+boss ward as 3 mage middling falls 0 top 10% (rap) 41 s won life 3019.0 left 0% 
+boss ward as 3 ranger middling falls 0 top 13% (rap) 74 s won life 3923.0 left 0% 
+boss ward as 3 warrior middling falls 0 top 12% (rap) 51 s won life 3019.0 left 0% 
+boss ward as 4 mage careless falls 0 top 16% (operate) 44 s won life 3688.0 left 0% 
+boss ward as 4 ranger careless falls 0 top 22% (operate) 65 s won life 3688.0 left 0% 
+boss ward as 4 warrior careless falls 0 top 20% (operate) 63 s won life 4795.0 left 0% 
+boss ward as 4 mage middling falls 0 top 9% (rap) 34 s won life 3688.0 left 0% 
+boss ward as 4 ranger middling falls 0 top 12% (rap) 68 s won life 4795.0 left 0% 
+boss ward as 4 warrior middling falls 0 top 12% (rap) 47 s won life 3688.0 left 0% 
+boss yard as 2 mage careless falls 0 top 23% (reach) 59 s won life 1196 left 0% 
+boss yard as 2 ranger careless falls 0 top 13% (leap) 62 s won life 944 left 0% 
+boss yard as 2 warrior careless falls 1 top 16% (leap) 49 s THE HERO FELL life 1158 left 18% 
+boss yard as 2 mage middling falls 0 top 22% (leap) 57 s won life 1196 left 0% 
+boss yard as 2 ranger middling falls 0 top 12% (reach) 73 s won life 944 left 0% 
+boss yard as 2 warrior middling falls 0 top 17% (leap) 61 s won life 1158 left 0% 
+boss yard as 3 mage careless falls 0 top 16% (leap) 47 s won life 1536 left 0% 
+boss yard as 3 ranger careless falls 0 top 11% (goto) 62 s won life 1213 left 0% 
+boss yard as 3 warrior careless falls 0 top 13% (leap) 59 s won life 1488 left 0% 
+boss yard as 3 mage middling falls 0 top 14% (leap) 46 s won life 1536 left 0% 
+boss yard as 3 ranger middling falls 0 top 11% (reach) 69 s won life 1213 left 0% 
+boss yard as 3 warrior middling falls 0 top 13% (reach) 54 s won life 1488 left 0% 
+boss yard as 4 mage careless falls 0 top 19% (leap) 45 s won life 1878 left 0% 
+boss yard as 4 ranger careless falls 0 top 10% (leap) 70 s won life 1483 left 0% 
+boss yard as 4 warrior careless falls 0 top 13% (leap) 53 s won life 1819 left 0% 
+boss yard as 4 mage middling falls 0 top 19% (neck) 43 s won life 1878 left 0% 
+boss yard as 4 ranger middling falls 0 top 11% (claw) 61 s won life 1483 left 0% 
+boss yard as 4 warrior middling falls 0 top 12% (reach) 61 s won life 1819 left 0% 
+way canyon as 2 mage careless falls 0 top 10% (leader scorpion) 178 s to him low 79% 
+way canyon as 2 ranger careless falls 0 top 11% (leader scorpion) 240 s to him low 33% 
+way canyon as 2 warrior careless falls 0 top 15% (champion brute) 270 s to him low 48% 
+way canyon as 2 mage middling falls 0 top 7% (leader scorpion) 186 s to him low 35% 
+way canyon as 2 ranger middling falls 0 top 12% (leader scorpion) 244 s to him low 35% 
+way canyon as 2 warrior middling falls 0 top 12% (champion brute) 259 s to him low 33% 
+way canyon as 3 mage careless falls 0 top 9% (a spike trap) 194 s to him low 100% 
+way canyon as 3 ranger careless falls 0 top 6% (cultist) 231 s to him low 87% 
+way canyon as 3 warrior careless falls 0 top 11% (champion brute) 233 s to him low 34% 
+way canyon as 4 mage careless falls 0 top 18% (champion brute) 191 s to him low 8% 
+way canyon as 4 ranger careless falls 0 top 11% (leader scorpion) 226 s to him low 69% 
+way canyon as 4 warrior careless falls 0 top 8% (leader scorpion) 218 s to him low 93% 
+way furnace as 2 mage careless falls 0 top 8% (cultist) 172 s to him low 100% 
+way furnace as 2 ranger careless falls 0 top 12% (leader priest) 185 s to him low 32% 
+way furnace as 2 warrior careless falls 0 top 9% (leader priest) 154 s to him low 35% 
+way furnace as 2 mage middling falls 0 top 8% (cultist) 160 s to him low 100% 
+way furnace as 2 ranger middling falls 0 top 10% (leader priest) 182 s to him low 56% 
+way furnace as 2 warrior middling falls 0 top 12% (leader priest) 174 s to him low 29% 
+way furnace as 3 mage careless falls 0 top 9% (a spike trap) 155 s to him low 100% 
+way furnace as 3 ranger careless falls 0 top 8% (the dungeon) 180 s to him low 89% 
+way furnace as 3 warrior careless falls 0 top 7% (boneward) 160 s to him low 79% 
+way furnace as 3 mage middling falls 0 top 7% (brute) 171 s to him low 100% 
+way furnace as 3 mage middling falls 0 top 9% (a spike trap) 159 s to him low 100% 
+way furnace as 3 ranger middling falls 0 top 14% (a spike trap) 201 s to him low 89% 
+way furnace as 3 ranger middling falls 0 top 9% (brute) 179 s to him low 76% 
+way furnace as 3 warrior middling falls 0 top 12% (a spike trap) 190 s to him low 51% 
+way furnace as 3 warrior middling falls 0 top 16% (leader chieftain) 202 s to him low 35% 
+way furnace as 4 mage careless falls 0 top 8% (leader priest) 154 s to him low 100% 
+way furnace as 4 ranger careless falls 0 top 12% (brute) 197 s to him low 44% 
+way furnace as 4 warrior careless falls 0 top 8% (leader champion) 172 s to him low 35% 
+way furnace as 4 mage middling falls 0 top 8% (leader champion) 166 s to him low 100% 
+way furnace as 4 ranger middling falls 0 top 11% (brute) 182 s to him low 52% 
+way furnace as 4 warrior middling falls 0 top 10% (brute) 161 s to him low 58% 
+way gallery as 2 mage careless falls 0 top 6% (qguard) 164 s to him low 30% 
+way gallery as 2 ranger careless falls 0 top 14% (leader reflection) 213 s to him low 76% 
+way gallery as 2 warrior careless falls 0 top 12% (a spike trap) 174 s to him low 56% 
+way gallery as 2 mage middling falls 0 top 7% (qguard) 163 s to him low 12% 
+way gallery as 2 ranger middling falls 0 top 9% (leader reflection) 174 s to him low 76% 
+way gallery as 2 warrior middling falls 0 top 9% (leader reflection) 204 s to him low 96% 
+way gallery as 3 mage careless falls 0 top 7% (leader reflection) 135 s to him low 85% 
+way gallery as 3 ranger careless falls 0 top 9% (leader reflection) 211 s to him low 84% 
+way gallery as 3 warrior careless falls 0 top 12% (a spike trap) 178 s to him low 50% 
+way gallery as 4 mage careless falls 0 top 10% (leader reflection) 114 s to him low 84% 
+way gallery as 4 ranger careless falls 0 top 14% (a spike trap) 168 s to him low 29% 
+way gallery as 4 warrior careless falls 0 top 12% (a spike trap) 139 s to him low 100% 
+way garden as 2 mage careless falls 0 top 16% (leader pguard) 199 s to him low 62% 
+way garden as 2 ranger careless falls 0 top 15% (leader pguard) 250 s to him low 56% 
+way garden as 2 warrior careless falls 0 top 14% (pguard) 225 s to him low 21% 
+way garden as 2 mage middling falls 0 top 14% (leader pguard) 181 s to him low 39% 
+way garden as 2 ranger middling falls 0 top 19% (leader pguard) 198 s to him low 59% 
+way garden as 2 warrior middling falls 0 top 15% (pguard) 178 s to him low 23% 
+way garden as 3 mage careless falls 0 top 6% (pguard) 154 s to him low 100% 
+way garden as 3 ranger careless falls 0 top 7% (pguard) 152 s to him low 81% 
+way garden as 3 warrior careless falls 0 top 12% (pguard) 214 s to him low 29% 
+way garden as 4 mage careless falls 0 top 6% (leader pguard) 146 s to him low 100% 
+way garden as 4 ranger careless falls 0 top 12% (pguard) 180 s to him low 74% 
+way garden as 4 warrior careless falls 0 top 13% (pguard) 200 s to him low 26% 
+way gate as 2 mage careless falls 0 top 11% (leader watch) 120 s to him low 33% 
+way gate as 2 ranger careless falls 0 top 17% (leader watch) 120 s to him low 32% 
+way gate as 2 warrior careless falls 0 top 12% (watch) 161 s to him low 31% 
+way gate as 2 mage middling falls 0 top 14% (leader watch) 146 s to him low 100% 
+way gate as 2 ranger middling falls 0 top 17% (leader watch) 123 s to him low 32% 
+way gate as 2 warrior middling falls 0 top 17% (leader watch) 214 s to him low 33% 
+way gate as 3 mage careless falls 0 top 12% (leader watch) 184 s to him low 24% 
+way gate as 3 ranger careless falls 0 top 12% (watch) 161 s to him low 32% 
+way gate as 3 warrior careless falls 0 top 19% (champion watch) 139 s to him low 18% 
+way gate as 4 mage careless falls 0 top 8% (a spike trap) 88 s to him low 100% 
+way gate as 4 ranger careless falls 0 top 8% (leader watch) 195 s to him low 34% 
+way gate as 4 warrior careless falls 0 top 12% (a spike trap) 84 s to him low 34% 
+way keep as 2 mage careless falls 0 top 12% (champion kknight) 159 s to him low 78% 
+way keep as 2 ranger careless falls 0 top 19% (champion kknight) 217 s to him low 63% 
+way keep as 2 warrior careless falls 0 top 16% (champion kknight) 166 s to him low 80% 
+way keep as 2 mage middling falls 0 top 20% (champion kknight) 139 s to him low 70% 
+way keep as 2 ranger middling falls 0 top 24% (champion kknight) 216 s to him low 11% 
+way keep as 2 warrior middling falls 0 top 18% (champion kknight) 192 s to him low 28% 
+way keep as 3 mage careless falls 0 top 9% (champion kknight) 130 s to him low 65% 
+way keep as 3 ranger careless falls 0 top 16% (champion kknight) 193 s to him low 21% 
+way keep as 3 warrior careless falls 0 top 13% (champion kknight) 170 s to him low 25% 
+way keep as 4 mage careless falls 0 top 10% (champion kknight) 137 s to him low 89% 
+way keep as 4 ranger careless falls 0 top 12% (champion kknight) 177 s to him low 77% 
+way keep as 4 warrior careless falls 0 top 17% (champion kknight) 157 s to him low 26% 
+way ledge as 2 mage careless falls 0 top 16% (champion brute) 215 s to him low 85% 
+way ledge as 2 ranger careless falls 0 top 7% (leader brute) 282 s to him low 85% 
+way ledge as 2 warrior careless falls 0 top 10% (leader crawler) 242 s to him low 100% 
+way ledge as 2 mage middling falls 0 top 16% (champion brute) 217 s to him low 82% 
+way ledge as 2 ranger middling falls 0 top 13% (leader crawler) 304 s to him low 91% 
+way ledge as 2 warrior middling falls 0 top 8% (leader brute) 279 s to him low 48% 
+way ledge as 3 mage careless falls 0 top 16% (champion brute) 258 s to him low 56% 
+way ledge as 3 ranger careless falls 0 top 6% (cultist) 277 s to him low 53% 
+way ledge as 3 warrior careless falls 0 top 7% (crawler) 234 s to him low 74% 
+way ledge as 4 mage careless falls 0 top 7% (cultist) 248 s to him low 26% 
+way ledge as 4 ranger careless falls 0 top 11% (champion brute) 292 s to him low 60% 
+way ledge as 4 warrior careless falls 0 top 10% (champion brute) 284 s to him low 45% 
+way masque as 2 mage careless falls 0 top 8% (order) 162 s to him low 100% 
+way masque as 2 ranger careless falls 0 top 12% (footman) 246 s to him low 22% 
+way masque as 2 warrior careless falls 0 top 11% (order) 213 s to him low 67% 
+way masque as 2 mage middling falls 0 top 8% (order) 170 s to him low 100% 
+way masque as 2 ranger middling falls 0 top 10% (footman) 288 s to him low 58% 
+way masque as 2 warrior middling falls 0 top 11% (footman) 221 s to him low 53% 
+way masque as 6 mage careless falls 0 top 7% (footman) 228 s to him low 100% 
+way masque as 6 ranger careless falls 0 top 8% (footman) 295 s to him low 90% 
+way masque as 6 warrior careless falls 0 top 9% (champion footman) 226 s to him low 57% 
+way masque as 6 mage middling falls 0 top 11% (champion footman) 240 s to him low 73% 
+way masque as 6 ranger middling falls 0 top 9% (footman) 318 s NOT TO HIM low 84% 
+way masque as 6 warrior middling falls 0 top 8% (order) 212 s to him low 93% 
+way millrace as 2 mage careless falls 0 top 6% (leader fieldhand) 178 s to him low 100% 
+way millrace as 2 ranger careless falls 0 top 6% (fieldhand) 183 s to him low 90% 
+way millrace as 2 warrior careless falls 0 top 9% (carter) 145 s to him low 32% 
+way millrace as 2 mage middling falls 0 top 9% (a spike trap) 129 s to him low 100% 
+way millrace as 2 ranger middling falls 0 top 8% (leader fieldhand) 171 s to him low 96% 
+way millrace as 2 warrior middling falls 0 top 10% (carter) 249 s to him low 30% 
+way millrace as 6 mage careless falls 0 top 3% (fieldhand) 172 s to him low 100% 
+way millrace as 6 ranger careless falls 0 top 5% (leader fieldhand) 255 s to him low 100% 
+way millrace as 6 warrior careless falls 0 top 7% (leader carter) 294 s to him low 100% 
+way millrace as 6 mage middling falls 0 top 3% (fieldhand) 213 s to him low 100% 
+way millrace as 6 ranger middling falls 0 top 5% (leader fieldhand) 304 s to him low 100% 
+way millrace as 6 warrior middling falls 0 top 10% (a Volatile Heavy Night Carter) 299 s to him low 99% 
+way ossuary as 2 mage careless falls 0 top 15% (leader golem) 187 s to him low 100% 
+way ossuary as 2 ranger careless falls 0 top 16% (leader golem) 216 s to him low 67% 
+way ossuary as 2 warrior careless falls 0 top 15% (leader golem) 199 s to him low 68% 
+way ossuary as 2 mage middling falls 0 top 13% (leader golem) 189 s to him low 77% 
+way ossuary as 2 ranger middling falls 0 top 14% (leader golem) 206 s to him low 68% 
+way ossuary as 2 warrior middling falls 0 top 13% (leader golem) 196 s to him low 61% 
+way ossuary as 3 mage careless falls 0 top 12% (leader chieftain) 184 s to him low 100% 
+way ossuary as 3 ranger careless falls 0 top 9% (golem) 190 s to him low 93% 
+way ossuary as 3 warrior careless falls 0 top 12% (a spike trap) 181 s to him low 88% 
+way ossuary as 3 mage middling falls 0 top 11% (leader chieftain) 188 s to him low 100% 
+way ossuary as 3 ranger middling falls 0 top 14% (a spike trap) 189 s to him low 83% 
+way ossuary as 3 warrior middling falls 0 top 12% (a spike trap) 216 s to him low 100% 
+way ossuary as 4 mage careless falls 0 top 6% (cultist) 181 s to him low 100% 
+way ossuary as 4 ranger careless falls 0 top 17% (a spike trap) 207 s to him low 66% 
+way ossuary as 4 warrior careless falls 0 top 12% (a spike trap) 205 s to him low 89% 
+way ossuary as 4 mage middling falls 0 top 8% (a spike trap) 178 s to him low 100% 
+way ossuary as 4 ranger middling falls 0 top 14% (a spike trap) 221 s to him low 76% 
+way ossuary as 4 warrior middling falls 0 top 8% (leader champion) 226 s to him low 94% 
+way pinewood as 2 mage careless falls 0 top 6% (firepot) 135 s to him low 80% 
+way pinewood as 2 ranger careless falls 0 top 7% (firepot) 160 s to him low 64% 
+way pinewood as 2 warrior careless falls 0 top 8% (firepot) 167 s to him low 34% 
+way pinewood as 2 mage middling falls 0 top 7% (firepot) 173 s to him low 100% 
+way pinewood as 2 ranger middling falls 0 top 6% (cultist) 161 s to him low 81% 
+way pinewood as 2 warrior middling falls 0 top 12% (a spike trap) 182 s to him low 32% 
+way pinewood as 3 mage careless falls 0 top 14% (champion brute) 166 s to him low 46% 
+way pinewood as 3 ranger careless falls 0 top 12% (deer) 184 s to him low 64% 
+way pinewood as 3 warrior careless falls 0 top 11% (deer) 176 s to him low 79% 
+way pinewood as 4 mage careless falls 0 top 5% (firepot) 156 s to him low 27% 
+way pinewood as 4 ranger careless falls 0 top 14% (a spike trap) 175 s to him low 62% 
+way pinewood as 4 warrior careless falls 0 top 6% (deer) 182 s to him low 33% 
+way quarry as 2 mage careless falls 0 top 22% (leader qgolem) 173 s to him low 100% 
+way quarry as 2 ranger careless falls 0 top 21% (leader qgolem) 231 s to him low 50% 
+way quarry as 2 warrior careless falls 0 top 18% (leader qgolem) 204 s to him low 42% 
+way quarry as 2 mage middling falls 0 top 20% (leader qgolem) 169 s to him low 34% 
+way quarry as 2 ranger middling falls 0 top 22% (leader qgolem) 200 s to him low 33% 
+way quarry as 2 warrior middling falls 0 top 22% (leader qgolem) 242 s to him low 32% 
+way quarry as 3 mage careless falls 0 top 12% (qgolem) 167 s to him low 100% 
+way quarry as 3 ranger careless falls 0 top 20% (leader qgolem) 229 s to him low 31% 
+way quarry as 3 warrior careless falls 0 top 19% (leader qgolem) 207 s to him low 23% 
+way quarry as 3 mage middling falls 0 top 18% (leader qgolem) 168 s to him low 100% 
+way quarry as 3 ranger middling falls 0 top 19% (leader qgolem) 223 s to him low 44% 
+way quarry as 3 warrior middling falls 0 top 16% (leader qgolem) 228 s to him low 33% 
+way quarry as 4 mage careless falls 0 top 16% (leader qgolem) 182 s to him low 30% 
+way quarry as 4 ranger careless falls 0 top 18% (leader qgolem) 233 s to him low 26% 
+way quarry as 4 warrior careless falls 0 top 18% (leader qgolem) 237 s to him low 25% 
+way quarry as 4 mage middling falls 0 top 13% (leader qgolem) 174 s to him low 35% 
+way quarry as 4 ranger middling falls 0 top 17% (leader qgolem) 247 s to him low 35% 
+way quarry as 4 warrior middling falls 0 top 16% (leader qgolem) 235 s to him low 29% 
+way sewers as 2 mage careless falls 0 top 5% (scribe) 165 s to him low 100% 
+way sewers as 2 ranger careless falls 0 top 15% (leader dredger) 214 s to him low 86% 
+way sewers as 2 warrior careless falls 0 top 10% (dredger) 243 s to him low 85% 
+way sewers as 2 mage middling falls 0 top 9% (a spike trap) 185 s to him low 100% 
+way sewers as 2 ranger middling falls 0 top 8% (leader dredger) 235 s to him low 96% 
+way sewers as 2 warrior middling falls 0 top 12% (a spike trap) 231 s to him low 43% 
+way sewers as 3 mage careless falls 0 top 6% (dredger) 145 s to him low 100% 
+way sewers as 3 ranger careless falls 0 top 3% (scribe) 200 s to him low 100% 
+way sewers as 3 warrior careless falls 0 top 8% (dredger) 187 s to him low 100% 
+way sewers as 4 mage careless falls 0 top 9% (a spike trap) 166 s to him low 100% 
+way sewers as 4 ranger careless falls 0 top 14% (a spike trap) 200 s to him low 88% 
+way sewers as 4 warrior careless falls 0 top 12% (a spike trap) 223 s to him low 100% 
+way ward as 2 mage careless falls 0 top 10% (orderly) 155 s to him low 100% 
+way ward as 2 ranger careless falls 0 top 10% (orderly) 191 s to him low 82% 
+way ward as 2 warrior careless falls 0 top 10% (orderly) 161 s to him low 100% 
+way ward as 2 mage middling falls 0 top 12% (orderly) 220 s to him low 46% 
+way ward as 2 ranger middling falls 0 top 14% (a spike trap) 316 s NOT TO HIM low 34% 
+way ward as 2 warrior middling falls 0 top 11% (orderly) 163 s to him low 100% 
+way ward as 3 mage careless falls 0 top 9% (a spike trap) 160 s to him low 100% 
+way ward as 3 ranger careless falls 0 top 13% (orderly) 227 s to him low 100% 
+way ward as 3 warrior careless falls 0 top 10% (orderly) 162 s to him low 80% 
+way ward as 4 mage careless falls 0 top 10% (orderly) 227 s to him low 100% 
+way ward as 4 ranger careless falls 0 top 8% (orderly) 200 s to him low 85% 
+way ward as 4 warrior careless falls 0 top 12% (a spike trap) 176 s to him low 84% 
+way yard as 2 mage careless falls 0 top 8% (cultist) 177 s to him low 100% 
+way yard as 2 ranger careless falls 0 top 7% (cultist) 216 s to him low 49% 
+way yard as 2 warrior careless falls 0 top 9% (leader champion) 214 s to him low 79% 
+way yard as 2 mage middling falls 0 top 8% (cultist) 189 s to him low 70% 
+way yard as 2 ranger middling falls 0 top 8% (leader priest) 215 s to him low 88% 
+way yard as 2 warrior middling falls 0 top 7% (cultist) 219 s to him low 76% 
+way yard as 3 mage careless falls 0 top 6% (cultist) 198 s to him low 61% 
+way yard as 3 ranger careless falls 0 top 10% (a dart trap) 199 s to him low 76% 
+way yard as 3 warrior careless falls 0 top 4% (a Skeleton) 208 s to him low 100% 
+way yard as 3 mage middling falls 0 top 6% (cultist) 200 s to him low 100% 
+way yard as 3 ranger middling falls 0 top 14% (a spike trap) 226 s to him low 79% 
+way yard as 3 warrior middling falls 0 top 6% (cultist) 199 s to him low 100% 
+way yard as 4 mage careless falls 0 top 5% (cultist) 201 s to him low 100% 
+way yard as 4 ranger careless falls 0 top 6% (cultist) 215 s to him low 90% 
+way yard as 4 warrior careless falls 0 top 6% (leader priest) 201 s to him low 93% 
+way yard as 4 mage middling falls 0 top 4% (cultist) 160 s to him low 100% 
+way yard as 4 ranger middling falls 0 top 6% (cultist) 234 s to him low 68% 
+way yard as 4 warrior middling falls 0 top 12% (a spike trap) 200 s to him low 100% 
+
+=== EACH ONE, TODAY'S FIGHTS ===
+boss furnace as 2 mage careless falls 0 top 20% () 15 s won life None left 0% 
+boss furnace as 2 ranger careless falls 0 top 15% () 23 s won life None left 0% 
+boss furnace as 2 warrior careless falls 0 top 0% () 13 s won life None left 0% 
+boss furnace as 2 mage middling falls 0 top 20% () 15 s won life None left 0% 
+boss furnace as 2 ranger middling falls 0 top 15% () 23 s won life None left 0% 
+boss furnace as 2 warrior middling falls 0 top 0% () 13 s won life None left 0% 
+boss garden as 2 mage careless falls 0 top 18% (lash) 22 s won life 629.0 left 0% 
+boss garden as 2 mage careless falls 0 top 18% (lash) 22 s won life 629.0 left 0% 
+boss garden as 2 ranger careless falls 0 top 17% (leap) 24 s won life 629.0 left 0% 
+boss garden as 2 ranger careless falls 0 top 16% (leap) 23 s won life 629.0 left 0% 
+boss garden as 2 warrior careless falls 0 top 18% (leap) 28 s won life 818.0 left 0% 
+boss garden as 2 warrior careless falls 1 top 17% (leap) 26 s won life 818.0 left 0% 
+boss garden as 2 mage middling falls 0 top 0% () 17 s won life 629.0 left 0% 
+boss garden as 2 mage middling falls 0 top 0% () 17 s won life 629.0 left 0% 
+boss garden as 2 ranger middling falls 0 top 18% (eleven) 31 s won life 818.0 left 0% 
+boss garden as 2 ranger middling falls 0 top 17% (leap) 30 s won life 818.0 left 0% 
+boss garden as 2 warrior middling falls 0 top 16% (lash) 25 s won life 629.0 left 0% 
+boss garden as 2 warrior middling falls 0 top 15% (eleven) 24 s won life 629.0 left 0% 
+boss keep as 2 mage careless falls 0 top 20% (charge) 19 s won life 817.0 left 0% 
+boss keep as 2 ranger careless falls 0 top 18% (charge) 24 s won life 817.0 left 0% 
+boss keep as 2 warrior careless falls 0 top 18% (charge) 26 s won life 1062.0 left 0% 
+boss keep as 2 mage middling falls 0 top 8% (decree) 23 s won life 817.0 left 0% 
+boss keep as 2 ranger middling falls 0 top 10% (decree) 45 s won life 1062.0 left 0% 
+boss keep as 2 warrior middling falls 0 top 0% () 65 s won life 817.0 left 0% 
+boss ledge as 2 mage careless falls 0 top 19% (rake) 18 s won life 741.0 left 0% 
+boss ledge as 2 ranger careless falls 0 top 22% (home) 27 s won life 741.0 left 0% 
+boss ledge as 2 warrior careless falls 0 top 19% (dive) 24 s won life 963.0 left 0% 
+boss ledge as 2 mage middling falls 0 top 15% (dive) 21 s won life 741.0 left 0% 
+boss ledge as 2 ranger middling falls 0 top 21% (dive) 114 s won life 963.0 left 0% 
+boss ledge as 2 warrior middling falls 0 top 20% (dive) 19 s won life 741.0 left 0% 
+boss ossuary as 2 mage careless falls 0 top 23% (devour) 31 s won life 1760.0 left 0% 
+boss ossuary as 2 ranger careless falls 0 top 26% (devour) 41 s won life 1760.0 left 0% 
+boss ossuary as 2 warrior careless falls 0 top 25% (devour) 45 s won life 2289.0 left 0% 
+boss ossuary as 2 mage middling falls 0 top 0% () 31 s won life 1760.0 left 0% 
+boss ossuary as 2 ranger middling falls 0 top 0% () 49 s won life 2289.0 left 0% 
+boss ossuary as 2 warrior middling falls 0 top 0% () 41 s won life 1760.0 left 0% 
+boss pinewood as 2 mage careless falls 0 top 14% (close) 23 s won life 1256.0 left 0% 
+boss pinewood as 2 mage careless falls 0 top 14% (close) 23 s won life 1256.0 left 0% 
+boss pinewood as 2 ranger careless falls 0 top 12% (gore) 33 s won life 1256.0 left 0% 
+boss pinewood as 2 ranger careless falls 0 top 14% (close) 33 s won life 1256.0 left 0% 
+boss pinewood as 2 warrior careless falls 0 top 12% (gore) 35 s won life 1633.0 left 0% 
+boss pinewood as 2 warrior careless falls 1 top 16% (charge) 34 s won life 1633.0 left 0% 
+boss pinewood as 2 mage middling falls 0 top 11% (gore) 24 s won life 1256.0 left 0% 
+boss pinewood as 2 mage middling falls 0 top 11% (gore) 24 s won life 1256.0 left 0% 
+boss pinewood as 2 ranger middling falls 0 top 12% (gore) 40 s won life 1633.0 left 0% 
+boss pinewood as 2 ranger middling falls 0 top 13% (gore) 39 s won life 1633.0 left 0% 
+boss pinewood as 2 warrior middling falls 0 top 11% (gore) 28 s won life 1256.0 left 0% 
+boss pinewood as 2 warrior middling falls 0 top 17% (charge) 28 s won life 1256.0 left 0% 
+boss quarry as 2 mage careless falls 0 top 21% (stomp) 21 s won life 1310.0 left 0% 
+boss quarry as 2 mage careless falls 0 top 18% (stomp) 23 s won life 1310.0 left 0% 
+boss quarry as 2 ranger careless falls 0 top 12% (slam) 28 s won life 1310.0 left 0% 
+boss quarry as 2 ranger careless falls 0 top 21% (stomp) 28 s won life 1310.0 left 0% 
+boss quarry as 2 warrior careless falls 0 top 19% (stomp) 30 s won life 1704.0 left 0% 
+boss quarry as 2 warrior careless falls 0 top 21% (stomp) 29 s won life 1704.0 left 0% 
+boss quarry as 2 mage middling falls 0 top 13% (rockslide) 23 s won life 1310.0 left 0% 
+boss quarry as 2 mage middling falls 0 top 10% (rockslide) 24 s won life 1310.0 left 0% 
+boss quarry as 2 ranger middling falls 0 top 13% (rockslide) 36 s won life 1704.0 left 0% 
+boss quarry as 2 ranger middling falls 0 top 14% (rockslide) 38 s won life 1704.0 left 0% 
+boss quarry as 2 warrior middling falls 0 top 11% (rockslide) 43 s won life 1310.0 left 0% 
+boss quarry as 2 warrior middling falls 0 top 11% (rockslide) 41 s won life 1310.0 left 0% 
+boss yard as 2 mage careless falls 0 top 7% (wheel) 8 s won life 493.0 left 0% 
+boss yard as 2 ranger careless falls 0 top 18% (lunge) 12 s won life 493.0 left 0% 
+boss yard as 2 warrior careless falls 0 top 8% (wheel) 12 s won life 641.0 left 0% 
+boss yard as 2 mage middling falls 0 top 21% (vault) 8 s won life 493.0 left 0% 
+boss yard as 2 ranger middling falls 0 top 29% (vault) 21 s won life 641.0 left 0% 
+boss yard as 2 warrior middling falls 0 top 17% (lunge) 12 s won life 493.0 left 0% 
