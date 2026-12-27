@@ -1,15 +1,15 @@
 
 THE FORCE CARD: the Cleric's her weight behind the shield (tap2)
-class NEW (thrust); its measure: none yet: the owner's pick among its three strengths sets the bar of its kind (ATTACK_STANDARD.md 2.3); the figure's height 39.78; the struck one 35; read in the view: facing the right of the screen, due east (her side `side`)
+class NEW (thrust); its measure: none yet: the owner's pick among its three strengths sets the bar of its kind (ATTACK_STANDARD.md 2.3); the figure's height 39.73; the struck one 35; read in the view: facing the right of the screen, due east (her side `side`)
 the points: from the sculpt: tools/first/cleric_force.ts; made: redrawn
 the beats the tool found: the wind-up begins at frame 0; TOP is frame 6 (the frame the strike sets off from); CONTACT is frame 8; the move ends at frame 22
  PART 1, THE BODY ALONE (every effect and the game's answer left out):
-  SETS THE BAR       0.98           the wind-up moves the weapon: its path from READY to TOP, of its height
+  SETS THE BAR       0.93           the wind-up moves the weapon: its path from READY to TOP, of its height
   PASS                  3  >= 3     the wind-up is this many times as long as the strike [standard]
   PASS                  0  <= 2     no stop part-way: the longest run of wind-up frames, away from TOP, in which weapon and chest go nowhere [standard]
   PASS                yes  yes      it lands at speed: the weapon's last step before CONTACT is a strike's step, not a creep [standard]
   PASS                  2  <= 2     the strike: frames from TOP to CONTACT [standard]
-  SETS THE BAR       1.74           THE STRIKE'S PATH: how far the weapon travels from TOP to CONTACT, of its height
+  SETS THE BAR       1.78           THE STRIKE'S PATH: how far the weapon travels from TOP to CONTACT, of its height
   SETS THE BAR       0.89           THE STRIKE'S FASTEST STEP: the furthest the weapon moves in one frame, of its height
   PASS                yes  yes      no stutter: no step inside the strike is under half of both the step before and the step after [standard]
   PASS                yes  yes      the weapon's fastest step of the whole move is inside the strike [standard]
@@ -17,13 +17,13 @@ the beats the tool found: the wind-up begins at frame 0; TOP is frame 6 (the fra
   PASS                  0  <= 0.5   at CONTACT the weapon is on the target (distance, of the struck one's height) [standard]
   PASS                yes  yes      the game lands the hit on the CONTACT frame (one frame either way) [standard]
   SETS THE BAR          0           going through: frames the weapon is painted held on the target (the game makes the freeze, not the frames)
-  SETS THE BAR        1.2           going through: how far the weapon carries on after CONTACT before it first stops, of its height
+  SETS THE BAR       0.94           going through: how far the weapon carries on after CONTACT before it first stops, of its height
   SETS THE BAR       0.17           nothing after the hit is fast: the fastest step after CONTACT, as a share of the strike's fastest (no snap back, no one-frame heave)
   PASS                 14  >= 8     the blow is given time: frames from CONTACT to the end of the move [standard]
-  told, not judged: at TOP the weapon is 0.21 of its height behind his chest (away from the target); it is held at TOP 0 frames; in the strike the chest goes 0.9 toward the target; the wind-up is 6 frames
+  told, not judged: at TOP the weapon is 0.24 of its height behind his chest (away from the target); it is held at TOP 0 frames; in the strike the chest goes 0.91 toward the target; the wind-up is 6 frames
  PART 2, THE SHOW AND THE GAME'S ANSWER:
   SETS THE BAR          0           smear or trail along the strike, of its height
-  SETS THE BAR        0.7           burst where it lands, of its height
+  SETS THE BAR       0.81           burst where it lands, of its height
   SETS THE BAR       0.06           the hold at the hit, seconds
   SETS THE BAR          0           the screen's kick
   SETS THE BAR          0           the struck one thrown, game px
