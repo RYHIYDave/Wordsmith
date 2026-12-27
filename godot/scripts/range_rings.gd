@@ -8,6 +8,7 @@
 extends Node2D
 
 const Iso := preload("res://scripts/iso.gd")
+const Ink := preload("res://scripts/ink.gd")
 const DOT := 2.0
 const TILE := 45.25
 const CYAN := Color("#7af4ff")
@@ -19,6 +20,11 @@ const CALM := 0.34
 const FLARE := 0.14
 ## (its last seconds, in which it blinks)
 const BLINKS := 1.0
+## IN A CROWD a barrel's time is seen through whoever stands before it: what is lit of its ring and its spark once more over everybody, so strong, and the edge of the
+## barrel (`edge`). Not through a wall. (over the figures, under the edge of the hero himself: hero_edge.gd)
+const THROUGH := 0.55
+const SPARK_THROUGH := 0.8
+const OVER := 53
 
 const SHADER := """
 shader_type canvas_item;
@@ -26,6 +32,8 @@ shader_type canvas_item;
 uniform float burnt = -1.0;
 uniform float flare = 0.0;
 uniform float calm = 1.0;
+// (0: on the floor; more: what is lit once more over everybody, so strong; a dot behind a wall, told by its alpha, not)
+uniform float through = 0.0;
 varying vec2 at;
 void vertex() { at = UV; }
 void fragment() {
@@ -35,9 +43,29 @@ void fragment() {
 	else if (at.y > 0.5) { c.a *= lit ? 1.0 : 0.0; }
 	else { c.a *= lit ? calm : 0.34; }
 	if (flare > 0.0 && at.y < 1.5) { c = vec4(mix(c.rgb, vec3(1.0), flare), 1.0); }
+	if (through > 0.0) {
+		if ((!lit && flare <= 0.0) || at.y > 1.5 || COLOR.a < 0.99) { discard; }
+		c.a = through;
+	}
 	COLOR = c;
 }
 """
+## (the edge of a barrel's own picture, a dot broad; `lit`: it blinks, all of it)
+const EDGE := """
+shader_type canvas_item;
+render_mode unshaded;
+uniform float lit = 0.0;
+float solid(sampler2D tex, vec2 uv, vec4 box) {
+	return (uv.x < box.x || uv.y < box.y || uv.x > box.x + box.z || uv.y > box.y + box.w) ? 0.0 : texture(tex, uv).a;
+}
+void fragment() {
+	vec2 d = TEXTURE_PIXEL_SIZE;
+	if (solid(TEXTURE, UV, REGION_RECT) < 0.5) { discard; }
+	float all = min(min(solid(TEXTURE, UV + vec2(d.x, 0.0), REGION_RECT), solid(TEXTURE, UV - vec2(d.x, 0.0), REGION_RECT)), min(solid(TEXTURE, UV + vec2(0.0, d.y), REGION_RECT), solid(TEXTURE, UV - vec2(0.0, d.y), REGION_RECT)));
+	COLOR = all < 0.5 ? vec4(mix(vec3(0.48, 0.96, 1.0), vec3(1.0), lit), 1.0) : vec4(0.86, 1.0, 1.0, 0.6 * lit);
+}
+"""
+static var _edge: Shader
 static var _shader: Shader
 
 
@@ -50,6 +78,8 @@ class Ring extends Node2D:
 	var flares := -1.0
 	## (where the spark is on it: a place a part of the way round, INF where the ring is not seen)
 	var way := PackedVector2Array()
+	## (the same over everybody: a barrel's)
+	var over: Ring
 
 	func _draw() -> void:
 		if mesh != null:
@@ -82,6 +112,7 @@ var _signed := ""
 var _todo: Array = []
 var _was := {}
 var _spark: Spark
+var _spark_over: Spark
 
 
 ## Laid for the look of a hero's `kit`: under the warnings of the place, which lie right before the look (main.gd _kit_look).
@@ -97,6 +128,10 @@ static func lay(look: Node, of_kit) -> Node2D:
 func _ready() -> void:
 	_spark = Spark.new()
 	add_child(_spark)
+	_spark_over = Spark.new()
+	_spark_over.z_index = OVER
+	_spark_over.modulate.a = SPARK_THROUGH
+	add_child(_spark_over)
 
 
 static func circle_at(c: Vector2, r: float, u: float) -> Vector2:
@@ -115,6 +150,41 @@ func _seen(m, from: Vector2, p: Vector2) -> bool:
 
 func _on_floor(m, p: Vector2) -> bool:
 	return m == null or m.fits(p.x, p.y, 0.04)
+
+
+## Whether a wall stands before `p`, between it and whoever looks at the screen.
+static func walled(m, p: Vector2) -> bool:
+	if m == null:
+		return false
+	for k in [0.5, 1.0, 1.5, 2.0, 2.5]:
+		if not m.sight_at(floori(p.x + k), floori(p.y + k)):
+			return true
+	return false
+
+
+## The edge of a barrel shown by `s`, over everybody; at `p`, with `left` seconds.
+func edge(s: Sprite2D, p: Vector2, left: float) -> void:
+	var e: Sprite2D = s.get_node_or_null("Edge")
+	if e == null:
+		if _edge == null:
+			_edge = Shader.new()
+			_edge.code = EDGE
+		e = Sprite2D.new()
+		e.name = "Edge"
+		e.centered = false
+		e.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		e.material = ShaderMaterial.new()
+		e.material.shader = _edge
+		e.z_index = OVER
+		e.set_meta("walled", walled(kit.h.map, p))
+		s.add_child(e)
+	e.visible = not e.get_meta("walled")
+	Ink.wear(e, s.texture)
+	e.offset = s.offset
+	# (the barrel's own brightening is not its edge's too)
+	s.self_modulate = s.modulate
+	s.modulate = Color.WHITE
+	(e.material as ShaderMaterial).set_shader_parameter("lit", 0.0 if blink(left) == Color.WHITE else 1.0)
 
 
 ## The ring round `c`, `r` tiles, as dots; what of it lies within one of `others` ([place, reach]) and is seen from there is left out. `wide`: with the lines beside it, out and in (three dots broad where it is lit: in a crowd one alone is lost).
@@ -140,11 +210,12 @@ func _made(c: Vector2, r: float, others: Array, wide: bool) -> Array:
 		var flat := Iso.to_screen(p.x, p.y)
 		var s := flat - Vector2(0.0, m.lift_at(p.x, p.y) if m != null else 0.0)
 		way[mini(127, int(u * 128.0))] = s
-		dots.append([u, s, (flat - Iso.to_screen(c.x, c.y)).normalized()])
+		dots.append([u, s, (flat - Iso.to_screen(c.x, c.y)).normalized(), 0.98 if wide and i % STEP == 0 and walled(m, p) or wide and i % STEP != 0 and not dots.is_empty() and dots[-1][3] < 1.0 else 1.0])
 	var had := {}
 	var V := PackedVector2Array()
 	var U := PackedVector2Array()
 	var I := PackedInt32Array()
+	var C := PackedColorArray()
 	# (the dark first, so that it lies under)
 	for line in ([2, -1, 0, 1] if wide else [2, 0]):
 		for d in dots:
@@ -157,13 +228,10 @@ func _made(c: Vector2, r: float, others: Array, wide: bool) -> Array:
 			for k in [Vector2.ZERO, Vector2(DOT, 0), Vector2(DOT, DOT), Vector2(0, DOT)]:
 				V.append(o + k)
 				U.append(Vector2(d[0], line if line >= 0 else 1))
+				C.append(Color(DEEP if line == 2 else CYAN, d[3]))
 			I.append_array([b, b + 1, b + 2, b, b + 2, b + 3])
 	if V.is_empty():
 		return [null, way]
-	var C := PackedColorArray()
-	C.resize(V.size())
-	for i in V.size():
-		C[i] = DEEP if U[i].y > 1.5 else CYAN
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)
 	var V3 := PackedVector3Array()
@@ -199,22 +267,27 @@ func _new(c: Vector2, r: float, others: Array, wide: bool) -> Ring:
 ## Each frame, from his look: `stands` says whether that barrel has come to rest where it goes off.
 func barrels(dt: float, stands: Callable) -> void:
 	_spark.on.clear()
+	_spark_over.on.clear()
 	var here: bool = not kit.h.in_town
 	for g in kit.kegs:
 		if not here or g.has("ring") or not stands.call(g):
 			continue
 		var r: Ring = _new(Vector2(g["x"], g["y"]), kit.keg_r() * float(kit.h.loadout.r(1)["size"]), [], true)
 		r.g = g
+		r.over = Ring.new()
+		r.over.mesh = r.mesh
+		r.over.material = r.material.duplicate()
+		(r.over.material as ShaderMaterial).set_shader_parameter("through", THROUGH)
+		r.over.z_index = OVER
+		r.add_child(r.over)
 		r.had = maxf(0.01, float(g["t"]))
 		r.left = r.had
 		g["ring"] = r
 		_of[r] = true
 	for r: Ring in _of.keys():
-		var mat: ShaderMaterial = r.material
 		if r.flares >= 0.0:
 			r.flares += dt
-			mat.set_shader_parameter("burnt", -1.0)
-			mat.set_shader_parameter("flare", 1.0)
+			_tell(r, -1.0, 1.0)
 			r.self_modulate.a = clampf(1.4 - r.flares / FLARE, 0.0, 1.0)
 			if r.flares >= FLARE:
 				_of.erase(r)
@@ -229,15 +302,23 @@ func barrels(dt: float, stands: Callable) -> void:
 			r.g["set_off_ring"] = true
 		r.left = float(r.g["t"])
 		if r.g.has("set_off_ring"):
-			mat.set_shader_parameter("burnt", -1.0)
-			mat.set_shader_parameter("flare", 1.0)
+			_tell(r, -1.0, 1.0)
 			continue
 		var u := clampf(1.0 - float(r.g["t"]) / r.had, 0.0, 1.0)
-		mat.set_shader_parameter("burnt", u)
+		_tell(r, u, 0.0)
 		var at: Vector2 = r.way[mini(127, int(u * 128.0))]
 		if at != Vector2.INF:
 			_spark.on[r] = [at, kit._clock + r.get_index() * 0.31]
+			if not walled(kit.h.map, circle_at(Vector2(r.g["x"], r.g["y"]), kit.keg_r() * float(kit.h.loadout.r(1)["size"]), u)):
+				_spark_over.on[r] = _spark.on[r]
 	_spark.queue_redraw()
+	_spark_over.queue_redraw()
+
+
+func _tell(r: Ring, burnt: float, flare: float) -> void:
+	for q in [r.material, r.over.material]:
+		q.set_shader_parameter("burnt", burnt)
+		q.set_shader_parameter("flare", flare)
 
 
 ## A barrel went off at `at`: its ring flares once.

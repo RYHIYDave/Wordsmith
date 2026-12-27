@@ -129,12 +129,13 @@ func _film() -> void:
 	await _taps(1.7)
 	await _wait(0.9)
 	# three
-	_come(16, 7.5, 60.0, Vector2(1, 0))
+	_come(40, 5.0, 160.0, Vector2(1, 0))
+	await _wait(0.8)
 	for k in 3:
 		_barrel(Vector2([2.8, 1.9, 1.9][k], [0.0, 1.9, -1.9][k]))
 		await _wait(0.8)
-	await _walk(Vector2(-1, 0), 0.5)
-	await _wait(3.2)
+	await _taps(1.2)
+	await _wait(3.6)
 	_cut("out")
 	await _as("tinkerer")
 	_cut("in")

@@ -71,6 +71,8 @@ func stands_now(_dt_: float) -> void:
 				kit.skids(slides(off))
 		g["slid"] = float(g.get("slid", 0.0)) + _dt_
 		stand("keg%d" % i, T.pic("keg_lit", clampf(3.0 - float(g["t"]), 0.0, 2.99)), seen_at(g), ground(seen_at(g)), RangeRings.blink(float(g["t"])))
+		if rings != null and is_instance_valid(rings) and _stands.get("keg%d" % i) != null:
+			rings.edge(_stands["keg%d" % i], Vector2(g["x"], g["y"]), float(g["t"]))
 
 
 ## The first picture of his hold that has no barrel in it (tools/heroes6_cannoneer_bake.ts).
