@@ -3,7 +3,7 @@
 // polished bone. Lengths as art/first/queen_solid.ts: x the way she faces, y to her left, z up; her body is 80 from sole to crown, and she is borne 9 over the floor.
 import { Clay, add, at3, bent, clamp, cross, curve, cutOut, egg, even, grow, lay, lerp3, limb, mixn, mul, norm, ramp, reach, read, readP, sm, sub, turn, ways } from './queen_solid';
 import type { Form, Light, Rot, Stamp, V3 } from './queen_solid';
-import { arm, fist, moon, onSkin, openHand } from './queen_limbs';
+import { arm, fist, moon, onSkin, openHand, tear } from './queen_limbs';
 
 const U: V3 = [0, 0, 1];
 /** The plane one sees her in from in front: to her right and ahead (it runs to the left of the picture); and the way to the eye along the floor. */
@@ -83,7 +83,7 @@ export const SWING: PoseC = {
   shL: [17.6, 8.4, 61.6], shR: [20.6, -8.8, 63.4], handL: HL, handR: at3(HL, WAY, -13), poleL: [-0.2, 0.7, -0.6], poleR: [-0.1, -0.9, -0.3],
   legs: [[[-3, 4.4, 44.6], [-19, 6.4, 37.6], [-33, 8.6, 32]], [[-3, -2.8, 45], [-19, 0, 40], [-34, 4, 39]]],
   spine: [at3(HL, WAY, -19), at3(HL, WAY, 0), at3(HL, WAY, 22), HEAD], hold: 0.327, gripR: 0.103,
-  torn: { round: [16, 2, 0], tongues: [[0.06, 0.1, 50, 1], [0.24, 0.09, 78, 0], [0.44, 0.1, 98, 0], [0.64, 0.085, 74, 1], [0.82, 0.07, 52, 0]], down: -9 },
+  torn: { round: [16, 2, 0], tongues: [[0.12, 0.13, 66, 1], [0.38, 0.13, 104, 0], [0.64, 0.11, 80, 0], [0.84, 0.06, 50, 1]], down: -9 },
   blade: [[2, 1.5, 0.5], [6, -13, -4], [5, -30, -5], [-3, -47, -2], [-17, -60, 6], [-34, -67, 18]].map((o) => add(HEAD, o as unknown as V3)), flat: norm([0.5, 0.26, 0.8]), inner: add(HEAD, [-30, -28, 8]),
   train: { path: [[18.6, -0.2, 67.4], [9, 2, 75], [-5, 6, 83], [-21, 13, 87], [-38, 24, 83], [-54, 37, 76], [-69, 51, 78], [-83, 62, 90]], wide: [8.4, 15, 21, 24, 23, 19, 12, 0.6], side: [[0, 1, -0.1], [0.24, 0.6, -0.75], [0.3, 0.42, -0.9], [0.3, 0.4, -0.9], [0.3, 0.4, -0.9], [0.3, 0.42, -0.9], [0.3, 0.5, -0.86], [0.3, 0.6, -0.8]], roll: [0, 0, 8, 14, 6, -12, -20, -10], deep: [0.4, 1.8, 2.6, 3.0, 3.0, 2.6, 1.8, 0.2], folds: 4.4, wrap: [0.3, 0.2, 0.1, 0.05, 0.05, 0.08, 0.1, 0] },
   gown: { mid: [[3.4, 0.7, 49.6], [-6.4, 1.4, 42.4], [-17, 2.8, 36], [-30, 6, 33], [-46, 13, 34]], ahead: [6.0, 6.5, 6.0, 6.2, 8], behind: [6.4, 7.2, 6.6, 7.4, 11], side: [6.9, 7.5, 6.6, 6.6, 8.6], swirl: 60, tail: [-26, 19, 6], tailAt: 150, slit: 74, slitFrom: 0.3, slitWide: 58 },
@@ -278,11 +278,7 @@ function scythe(c: Clay, M: Mats, p: PoseC): void {
   c.line('blade', b.edge.slice(1), { tone: 6 }, 1.6);
   // (what the blade has torn out of the air: tongues along the way it came, broad at the steel, each gone at its own time)
   const o = p.torn;
-  if (o) o.tongues.forEach(([m0, w0, far, cold], k) => {
-    const n = 34, back = (m: number, a: number): V3 => { const q = sub(readP(p.blade, clamp(m)), o.round), g = (a * Math.PI) / 180, dip = o.down * Math.sin(Math.min(1, a / 70) * Math.PI * 0.5); return add(o.round, [q[0] * Math.cos(g) - q[1] * Math.sin(g), q[0] * Math.sin(g) + q[1] * Math.cos(g), q[2] + dip]); };
-    const rows = Array.from({ length: n + 1 }, (_, i) => { const t = i / n, w = w0 * Math.pow(1 - t, 0.75) * (0.86 + 0.14 * Math.sin(t * 17 + k * 2)), a = 3 + far * t, m = m0 + 0.05 * t * (k - 2); return [back(m - w, a), back(m, a), back(m + w, a)]; });
-    c.skin(`torn${k}`, cold ? M.cold : M.torn, rows);
-  });
+  if (o) o.tongues.forEach(([on, half, far, cold], k) => tear(c, `torn${k}`, cold ? M.cold : M.torn, (m, a) => { const q = sub(readP(p.blade, clamp(m)), o.round), g = (a * Math.PI) / 180, dip = o.down * Math.sin(Math.min(1, a / 70) * Math.PI * 0.5); return add(o.round, [q[0] * Math.cos(g) - q[1] * Math.sin(g), q[0] * Math.sin(g) + q[1] * Math.cos(g), q[2] + dip - k * 0.8]); }, { on, half, far, drift: 0.05 * (k - 1.5), seed: k + 1 }));
 }
 /** HER FACE, laid by hand for each side it is seen from: pale and still, half in the shade of the crown, the eyes two thin cold lights. */
 const FACE_INK = { w: '#f9f5f5', l: '#e0d8e2', m: '#b8adc6', d: '#857aa2', k: '#51456f', x: '#2b2342', C: '#d8fffb', c: '#3fdbe6', t: '#137a96' } as const;

@@ -4,7 +4,7 @@
 // Lengths as art/first/queen_solid.ts: x the way she faces, y to her left, z up; her body is 80 from sole to crown, borne 6 over the floor.
 import { Clay, D, add, at3, behind, bent, block, both, clamp, cross, curve, cutOut, egg, even, fatter, grow, lay, lerp3, limb, mixn, mul, norm, ramp, reach, read, readP, sm, sub, turn, ways } from './queen_solid';
 import type { Form, Light, Rot, Stamp, V3 } from './queen_solid';
-import { fist, moon, openHand } from './queen_limbs';
+import { fist, moon, openHand, tear } from './queen_limbs';
 
 const U: V3 = [0, 0, 1];
 const PL: V3 = [Math.SQRT1_2, -Math.SQRT1_2, 0], TO: V3 = [Math.SQRT1_2, Math.SQRT1_2, 0];
@@ -13,7 +13,7 @@ const pic = (x: number, up: number, to = 0): V3 => { const p = add(mul(PL, -x / 
 
 const PLATE = ramp('#07070f', '#0f1020', '#1b1d35', '#2e3254', '#4d547c', '#8791b4', '#d3dcee');
 const SUIT = ramp('#07060f', '#0e0c1b', '#181529', '#262139', '#3a3352');
-const GOLD = ramp('#27142f', '#4f2b36', '#7f4c33', '#ad7633', '#d6a145', '#f1cd76', '#fff3c4');
+const GOLD = ramp('#2a1530', '#573035', '#8b5532', '#b67f35', '#dba648', '#f3d07a', '#fff4c8');
 const TRIM = ramp('#3d2231', '#7d4f2a', '#c28d3a', '#f1d079', '#fffbe2');
 const TUSK = ramp('#251a36', '#4c3a50', '#837077', '#b8a393', '#deccaf', '#f6ebd2', '#fffef5');
 const SKIN = ramp('#26203e', '#4a4169', '#7d769c', '#b2abc4', '#dcd7e2', '#f7f5f7');
@@ -32,6 +32,8 @@ export interface PoseD {
   haft: readonly V3[]; hold: number; blade: readonly V3[]; flat: V3; inner: V3;
   /** The mantle: its top from the far shoulder to the near one; its hem; the way it leaves the one and comes to the other. */
   mantle: { top: readonly V3[]; hem: readonly V3[]; leave: readonly V3[]; come: readonly V3[]; folds: number; deep: number; seed: number; /** One great slow wave through all of it: how high. */ wave: number };
+  /** In a swing: how far down the haft the far hand holds it too; what the blade has torn out of the air: the place she turned about and the way square to the turn; tongues of it: where along the blade, half as broad, how far back it is seen (degrees), whether cold. */
+  gripR?: number; torn?: { about: V3; axis: V3; tongues: readonly (readonly [number, number, number, number])[] };
 }
 export const STAND: PoseD = {
   hip: [1.4, 0.6, 53], waist: [-0.8, 0.1, 62.6], chest: [1.8, 0, 71], neck: [0, 0, 79.4], head: [2.9, -0.2, 94.6],
@@ -49,6 +51,28 @@ export const STAND: PoseD = {
   },
 };
 
+/** The haft's way in the swing, level and down; the place of her upper hand on it; where the blade begins. */
+const WAY = norm([0.8, -0.55, -0.24]), LEVEL = norm([0.8, -0.55, 0]), GRIP: V3 = [25, 8.4, 83], HEEL = at3(GRIP, WAY, 58), SQUARE = norm(cross(U, LEVEL));
+/** A place of the blade's plane: so far along the haft's level way from its heel, so far down. */
+const off = (a: number, b: number): V3 => at3(at3(HEEL, LEVEL, a), U, -b);
+/** THE GREAT SWING AT ITS PEAK: she comes down with it from above, her whole weight hung on the haft; the point is about to go into the ground, the mantle stands up behind her like a sail. */
+export const SWING: PoseD = {
+  ...STAND,
+  hip: [-5, 1.4, 58], waist: [-2.4, 1, 67.2], chest: [2.8, 0.4, 75], neck: [7.8, 0, 82.4], head: [13, -0.6, 95.6],
+  hipW: ways(-10, -14, 4), chestW: ways(6, -26, -3), headW: ways(-4, 12, 0),
+  shL: [4.4, 9, 80.4], shR: [8, -8.4, 81.4], handR: at3(GRIP, WAY, 13), poleL: [-0.2, 0.9, 0.4], poleR: [0, -0.8, 0.6],
+  legs: [[[-5, 5, 56], [-6.6, 8, 37.6], [-22, 11, 27], [-28.6, 12, 19.6]], [[-5, -2.6, 56.6], [6.4, -4, 42.4], [-3.4, -3.6, 25.6], [-4.4, -3.6, 15.4]]],
+  haft: [at3(GRIP, WAY, -20), at3(GRIP, WAY, 20), HEEL], hold: 0.256, gripR: 0.423,
+  blade: [off(0, -1), off(11, 3), off(19, 15), off(20, 31), off(12, 46), off(-3, 56), off(-21, 60)], flat: SQUARE, inner: off(-16, 26),
+  mantle: {
+    top: [[8.6, -9.4, 84.6], [2.4, -6, 86.2], [0, 0, 86.6], [0.8, 6, 86], [4.2, 10.4, 84.4]],
+    hem: [pic(-3, 40, -14), pic(5, 27, -15), pic(20, 23, -16), pic(38, 27, -16), pic(60, 38, -15), pic(80, 58, -14), pic(95, 86, -13), pic(98, 116, -13)],
+    leave: [[-14, -10, -24], [-18, -2, -28], [-20, 6, -20], [-24, 14, 4], [-24, 18, 38]],
+    come: [[-2, -8, -22], [-8, 0, -24], [-16, 8, -20], [-24, 18, -12], [-26, 24, 6], [-22, 24, 26], [-14, 18, 34], [-2, 10, 36]], folds: 6.4, deep: 4.0, seed: 0.35, wave: 7,
+  },
+  torn: { about: [4, 4, 80], axis: SQUARE, tongues: [[0.12, 0.13, 146, 0], [0.4, 0.12, 112, 0], [0.62, 0.085, 82, 1], [0.8, 0.06, 50, 0]] },
+};
+
 type Mats = Record<string, number>;
 /** Along its hem and its two sides the mantle has a broad plain border of night, and a thin bright line inside it. */
 const borderOf = (night: () => number) => (d: { u: number; w: number; v: number }): number | readonly [number, number] => {
@@ -62,8 +86,10 @@ export function queenD(p: PoseD): { clay: Clay; stamps: Stamp[]; light: Light } 
     helm: c.stuff({ ramp: PLATE, cuts: SEVEN, gain: 0.9, lift: -0.08, steel: 0.4, whole: 4, most: 4 }),
     suit: c.stuff({ ramp: SUIT, cuts: FIVE, gain: 0.8, lift: 0, whole: 4 }),
     gold: c.stuff({ ramp: GOLD, cuts: SEVEN, gain: 1.0, lift: 0.03, sun: 1.15, whole: 8, least: 1, paint: hemOf }),
-    lining: c.stuff({ ramp: GOLD, cuts: SEVEN, gain: 1.0, lift: 0.08, sun: 1.3, sky: 1.2, through: 0.62, whole: 10, least: 1, paint: hemOf }),
+    lining: c.stuff({ ramp: GOLD, cuts: SEVEN, gain: 1.0, lift: 0.1, sun: 1.3, sky: 1.25, through: 0.66, whole: 10, least: 1, paint: hemOf }),
     soul: c.stuff({ ramp: SOUL, glows: true, bold: 1.3, whole: 1, paint: (d) => [d.e[2] > 0.86 ? 4 : d.e[2] > 0.66 ? 3 : d.e[2] > 0.4 ? 2 : 1] }),
+    torn: c.stuff({ ramp: ramp('#3c4668', '#76829e', '#b6c2d4', '#e6eef6', '#ffffff'), glows: true, whole: 4, paint: (d) => [d.u < 0.16 ? 4 : d.u < 0.42 ? 3 : d.u < 0.68 ? 2 : d.u < 0.86 ? 1 : 0] }),
+    soulwind: c.stuff({ ramp: ramp('#1d4a68', '#2b8fa6', '#55d2dc', '#b0f8f4', '#ffffff'), glows: true, whole: 4, paint: (d) => [d.u < 0.1 ? 4 : d.u < 0.34 ? 3 : d.u < 0.62 ? 2 : d.u < 0.84 ? 1 : 0] }),
     border: c.stuff({ ramp: NIGHT, cuts: SIX, gain: 1.0, lift: 0.04 }),
     trim: c.stuff({ ramp: TRIM, cuts: FIVE, gain: 1.1, lift: 0.1, whole: 1, bold: 1.5, part: 0, least: 1 }),
     tusk: c.stuff({ ramp: TUSK, cuts: SEVEN, gain: 1.06, lift: 0.0, rim: 1, whole: 5 }),
@@ -75,8 +101,8 @@ export function queenD(p: PoseD): { clay: Clay; stamps: Stamp[]; light: Light } 
   };
   night = M.border;
   body(c, M, p); arms(c, M, p); head(c, M, p); mantle(c, M, p); scythe(c, M, p);
-  const s = soul(c, M, p);
-  return { clay: c, stamps: [], light: { lamps: [{ ...s, r: 11, k: 1.25, hue: COLD }], form: { c: p.chest, r: 66, k: 0.1 }, back: { from: [0.85, -0.4, 0.3], k: 0.08 } } };
+  const s = p.gripR === undefined ? soul(c, M, p) : null;
+  return { clay: c, stamps: [], light: { lamps: s ? [{ ...s, r: 11, k: 1.25, hue: COLD }] : [], form: { c: p.chest, r: 66, k: 0.1 }, back: { from: [0.85, -0.4, 0.3], k: 0.08 } } };
 }
 
 /** Between two planes square to `z`: from `a` to `b` along it. */
@@ -145,8 +171,13 @@ function arms(c: Clay, M: Mats, p: PoseD): void {
       c.line(`pauldron${n}${j}`, curve([at3(pts[0], cf, wide * 0.8), at3(pts[1], cf, wide * 0.94), at3(pts[2], cf, wide * 0.66), pts[3]], 8), { ink: M.trim, tone: 3 }, 2.4);
     }
   }
-  const h = openHand(look, R.end, p.far.way, p.far.back, { curl: p.far.curl, lift: p.far.lift, fan: p.far.fan, thumb: 0.9, side: -1, wrist: 1.3 });
-  lay(c, 'gauntletR', M.plate, h.form, ...boxOf([R.end], 13), 0.38);
+  if (p.gripR === undefined) {
+    const h = openHand(look, R.end, p.far.way, p.far.back, { curl: p.far.curl, lift: p.far.lift, fan: p.far.fan, thumb: 0.9, side: -1, wrist: 1.3 });
+    lay(c, 'gauntletR', M.plate, h.form, ...boxOf([R.end], 13), 0.38);
+  } else {
+    const k = Math.round(p.gripR * 60), g = S[k], z = norm(sub(S[k + 1], S[k - 1]));
+    lay(c, 'gauntletR', M.plate, fist({ ...look, wide: 2.3 }, g, z, norm(add(sub(R.mid, g), [4, 4, 4])), R.end, 1.3, 1), ...boxOf([g], 9), 0.38);
+  }
   lay(c, 'gauntletL', M.plate, fist({ ...look, wide: 2.3 }, at, mul(way, -1), norm(add(sub(L.mid, at), [0, 6, 4])), L.end, 1.3, -1), ...boxOf([at], 9), 0.38);
 }
 
@@ -172,7 +203,6 @@ function head(c: Clay, M: Mats, p: PoseD): void {
   for (const [i0, i1, ang] of [[78, 134, 60], [112, 172, 115], [58, 96, 150]] as const) { const pts: V3[] = []; for (let i = i0; i <= i1; i += 3) { const z = norm(sub(E[i + 1], E[i - 1])), x = norm(cross(z, TO)), y = cross(z, x), r = read(rr, i / 240) + 0.1, q = ((ang + 14 * Math.sin(i * 0.13)) * Math.PI) / 180; pts.push(at3(E[i], x, Math.cos(q) * r, y, Math.sin(q) * r)); } c.line('tusk', pts, { add: -1 }, 1.6); }
   // (where it leaves the helm: a socket of gold, hammered round it)
   { const i = 38, z = norm(sub(E[i + 1], E[i - 1])), r = read(rr, i / 240) + 0.45; c.tube('tuskring', M.trim, [at3(E[i], z, -1.6), at3(E[i], z, -0.6), at3(E[i], z, 1.4)], [r * 0.92, r * 1.08, r], { n: 16, steps: 4 }); }
-  void D; void turn;
 }
 
 /** The mantle: lines from the shoulders to the hem, each leaving the one and coming to the other its own way; ridges and valleys along them. */
@@ -208,7 +238,9 @@ function scythe(c: Clay, M: Mats, p: PoseD): void {
   for (const [a, b] of [[0, 0.03], [0.36, 0.385], [0.47, 0.495], [0.9, 1]] as const) { const q = even(h, 100), i = Math.round(a * 100), j = Math.max(i + 1, Math.round(b * 100)); c.tube('haftiron', b === 1 ? M.steel : M.trim, [q[i], q[j]], [1.75, 1.75], { n: 9, steps: 3 }); }
   const b = moon(c, 'blade', M.steel, p.blade, [2.0, 4.3, 5.6, 5.5, 3.9, 0.1], p.flat, p.inner, { thick: 1.3, edge: 0.34 });
   c.line('blade', b.edge.slice(1), { tone: 6 }, 2.2);
-  void clamp; void sm; void mixn;
+  // (what the blade has torn out of the air: tongues along the way it came, broad at the steel, each gone at its own time)
+  const o = p.torn;
+  if (o) o.tongues.forEach(([on, half, far, cold], k) => tear(c, `torn${k}`, cold ? M.soulwind : M.torn, (m, a) => at3(add(o.about, turn(sub(readP(p.blade, clamp(m)), o.about), o.axis, -a)), o.axis, k * 0.8 + 0.4), { on, half, far, drift: 0.05 * (k - 1), seed: k + 1 }));
 }
 /** The one cold light that stands over her open hand: whom she calls, comes. */
 function soul(c: Clay, M: Mats, p: PoseD): { a: V3; b: V3 } {
@@ -255,7 +287,7 @@ const FACES: Record<string, { x: number; y: number; rows: readonly string[] }> =
 };
 /** What tools/first/queen_look.ts asks for: her, for a side. */
 export function build(view: string): { clay: Clay; stamps: Stamp[]; light: Light } {
-  const q = queenD(STAND), f = FACES[view];
-  if (f) q.stamps.push({ on: STAND.head, x: f.x, y: f.y, rows: f.rows, ink: FACE_INK, near: 9 });
+  const pose = view === 'swing' ? SWING : STAND, q = queenD(pose), f = FACES[view === 'swing' ? 'front' : view];
+  if (f) q.stamps.push({ on: pose.head, x: f.x, y: f.y, rows: f.rows, ink: FACE_INK, near: 9 });
   return q;
 }
