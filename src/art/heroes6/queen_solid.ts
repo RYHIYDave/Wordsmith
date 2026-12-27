@@ -90,6 +90,8 @@ export interface Stuff {
   bold?: number;
   /** It burns: no shadow on it and none from it; its tone is what `paint` says, or the middle one. */
   glows?: boolean;
+  /** It throws no shadow on her (what she holds before her: its shadow would only cut her in pieces). */
+  airy?: boolean;
   /** Lowest and highest tone the light may give it. */
   least?: number; most?: number;
   /** How far it goes down where a form as light as itself ends before it (tones; 1). 0: never. */
@@ -240,7 +242,7 @@ export function paint(clay: Clay, v: View, stamps: readonly Stamp[] = [], light:
     const a = at(t.a), b = at(t.b), c = at(t.c);
     fill(a[0] * S, a[1] * S, near(t.a), b[0] * S, b[1] * S, near(t.b), c[0] * S, c[1] * S, near(t.c), sw, sh, (i, z, u, w) => { if (z > Z[i]) { Z[i] = z; T[i] = n; U[i] = u; V[i] = w; } });
   });
-  const casts = tris.filter((t) => !clay.stuffs[t.m].glows), sun = new Seen(casts, L, LS), sky = WAYS.map((d) => new Seen(casts, d, SKY)), glow = B ? new Seen(casts, B, 2.5) : null;
+  const casts = tris.filter((t) => !clay.stuffs[t.m].glows && !clay.stuffs[t.m].airy), sun = new Seen(casts, L, LS), sky = WAYS.map((d) => new Seen(casts, d, SKY)), glow = B ? new Seen(casts, B, 2.5) : null;
   // ---- each dot: whose it is, how much light it has
   const part = new Int32Array(N).fill(-1), stuff = new Int32Array(N).fill(-1), z1 = new Float32Array(N).fill(-Infinity), val = new Float32Array(N), who = new Int32Array(N).fill(-1), lit = new Float32Array(N), open = new Float32Array(N), nrm: V3[] = new Array(N);
   const votes = new Map<number, number>();

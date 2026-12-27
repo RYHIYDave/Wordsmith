@@ -14,42 +14,44 @@ export function frame(z0: V3, ref: V3): { z: V3; x: V3; y: V3 } {
   return { z, x, y: cross(z, x) };
 }
 export interface HandLook { skin: number; nail?: number; /** Its length from the wrist to the middle finger's tip. */ long: number; /** Half as broad as its palm is. */ wide: number }
+/** What a finger, a palm and a thumb do to the light on them, so that each is seen apart from the next even where it is one dot thick: fingers by turns (tags 1 to 4), palm 5, thumb 6. */
+export const fingers = (tag: number): number => (tag === 2 || tag === 4 ? -2 : tag === 5 ? -1 : 0);
 /**
  * AN OPEN HAND: from the wrist along `way`, its back toward `back`. `curl`: how far each finger bends (0 straight to 1 a claw), first finger to last; `fan`: how far they spread (degrees);
  * `thumb`: how far out it stands. `side`: 1 for her left hand, -1 for the right (where the thumb is).
  */
 export function openHand(c: Clay, name: string, look: HandLook, wrist: V3, way: V3, back: V3, o: { curl: readonly number[]; fan?: number; thumb?: number; side: 1 | -1 }): void {
-  const { z, x, y } = frame(way, back), L = look.long, W = look.wide, palm = L * 0.44, s = o.side;
+  const { z, x, y } = frame(way, back), L = look.long, W = look.wide, palm = L * 0.42, s = o.side;
   // (across: from the little finger to the first; the thumb's side)
   const a = mul(y, s), P = (f: number, u: number, k: number): V3 => at3(wrist, z, f, a, u, x, k);
-  c.skin(name, look.skin, [[0, 0.55, 0.62], [0.35, 0.95, 0.72], [0.8, 1.04, 0.66], [1, 0.96, 0.52]].map(([t, w, d]) => Array.from({ length: 8 }, (_, j) => { const g = (j / 8) * Math.PI * 2, q = Math.pow(Math.abs(Math.cos(g)) ** 2.6 + Math.abs(Math.sin(g)) ** 2.6, -1 / 2.6); return P(t * palm, Math.cos(g) * q * w * W, Math.sin(g) * q * d * W * 0.62); })), { closed: true });
-  const lens = [0.5, 0.56, 0.52, 0.4], fan = o.fan ?? 14;
+  c.skin(name, look.skin, [[0, 0.5, 0.6], [0.35, 0.92, 0.72], [0.8, 1.04, 0.66], [1, 0.96, 0.52]].map(([t, w, d]) => Array.from({ length: 8 }, (_, j) => { const g = (j / 8) * Math.PI * 2, q = Math.pow(Math.abs(Math.cos(g)) ** 2.6 + Math.abs(Math.sin(g)) ** 2.6, -1 / 2.6); return P(t * palm, Math.cos(g) * q * w * W, Math.sin(g) * q * d * W * 0.62); })), { closed: true, tag: 5 });
+  const lens = [0.54, 0.62, 0.56, 0.44], fan = o.fan ?? 14;
   for (let i = 0; i < 4; i++) {
-    const u = (0.72 - i * 0.48) * W, ang = ((0.5 - i / 3) * fan * Math.PI) / 180 * 1.6, l = lens[i] * L, k = o.curl[i] ?? o.curl[o.curl.length - 1], d = norm(add(mul(z, Math.cos(ang)), mul(a, Math.sin(ang)))), b1 = k * 0.62, b2 = k * 1.5, b3 = k * 2.1;
+    const u = (0.76 - i * 0.5) * W, ang = ((0.5 - i / 3) * fan * Math.PI) / 180 * 1.6, l = lens[i] * L, k = o.curl[i] ?? o.curl[o.curl.length - 1], d = norm(add(mul(z, Math.cos(ang)), mul(a, Math.sin(ang)))), b1 = k * 0.62, b2 = k * 1.5, b3 = k * 2.1;
     const bend = (g: number): V3 => norm(add(mul(d, Math.cos(g)), mul(x, -Math.sin(g))));
     const p0 = P(palm * 0.96, u, 0.08 * W), p1 = add(p0, mul(bend(b1), l * 0.44)), p2 = add(p1, mul(bend(b2), l * 0.32)), p3 = add(p2, mul(bend(b3), l * 0.3));
-    c.tube(`${name}f${i}`, look.skin, [p0, p1, p2, p3], [0.27 * W, 0.24 * W, 0.2 * W, 0.08 * W], { n: 6, steps: 9, ref: x });
-    if (look.nail !== undefined) c.tube(`${name}n${i}`, look.nail, [lerp3(p2, p3, 0.45), add(p3, mul(bend(b3 + 0.12), l * 0.22))], [0.19 * W, 0.03], { n: 5, steps: 3, ref: x });
+    c.tube(`${name}f${i}`, look.skin, [p0, p1, p2, p3], [0.3 * W, 0.27 * W, 0.24 * W, 0.12 * W], { n: 6, steps: 9, ref: x, tag: i + 1 });
+    if (look.nail !== undefined) c.tube(`${name}n${i}`, look.nail, [lerp3(p2, p3, 0.45), add(p3, mul(bend(b3 + 0.12), l * 0.24))], [0.22 * W, 0.05], { n: 5, steps: 3, ref: x });
   }
   const t = o.thumb ?? 0.7, tw = norm(add(mul(z, 1 - 0.45 * t), add(mul(a, 0.95 * t), mul(x, -0.35)))), q0 = P(palm * 0.2, 0.8 * W, -0.1 * W), q1 = add(q0, mul(tw, L * 0.22)), q2 = add(q1, mul(norm(add(tw, mul(z, 0.5))), L * 0.2));
-  c.tube(`${name}t`, look.skin, [q0, q1, q2], [0.34 * W, 0.27 * W, 0.1 * W], { n: 6, steps: 7, ref: x });
+  c.tube(`${name}t`, look.skin, [q0, q1, q2], [0.36 * W, 0.3 * W, 0.13 * W], { n: 6, steps: 7, ref: x, tag: 6 });
 }
 /** A FIST ROUND A SHAFT: `at` a point of the shaft, `along` its way (toward the thumb's end of the fist), `back` where the back of the hand looks, `from` the wrist. */
 export function fist(c: Clay, name: string, look: HandLook, at: V3, along: V3, back: V3, wrist: V3, r: number, o: { side?: 1 | -1 } = {}): void {
-  const { z, x, y } = frame(along, back), W = look.wide, s = o.side ?? 1, big = r + 0.36 * W;
-  // (the palm: behind the shaft, from the wrist over the knuckles)
+  const { z, x, y } = frame(along, back), W = look.wide, s = o.side ?? 1, big = r + 0.42 * W;
+  // (the back of the hand: beside the shaft, from the wrist to the knuckles)
   const pc = at3(at, x, r + 0.42 * W);
-  c.skin(name, look.skin, [[-1.25, 0.72], [-0.9, 1], [0, 1.08], [0.85, 1], [1.25, 0.66]].map(([t, k]) => Array.from({ length: 8 }, (_, j) => { const g = (j / 8) * Math.PI * 2; return at3(pc, z, t * W, x, Math.cos(g) * 0.5 * W * k, y, Math.sin(g) * 1.0 * W * k); })), { closed: true });
-  c.tube(name, look.skin, [wrist, lerp3(wrist, pc, 0.55), pc], [0.62 * W, 0.7 * W, 0.8 * W], { n: 8, steps: 6, ref: x });
-  // (four fingers, each a ring round the shaft, from the knuckles over the front to the palm; every second one a little proud)
+  c.skin(name, look.skin, [[-1.35, 0.7], [-0.95, 1], [0, 1.08], [0.9, 1], [1.35, 0.66]].map(([t, k]) => Array.from({ length: 8 }, (_, j) => { const g = (j / 8) * Math.PI * 2; return at3(pc, z, t * W, x, Math.cos(g) * 0.5 * W * k, y, Math.sin(g) * 1.0 * W * k); })), { closed: true, tag: 5 });
+  c.tube(name, look.skin, [wrist, lerp3(wrist, pc, 0.55), pc], [0.6 * W, 0.68 * W, 0.8 * W], { n: 8, steps: 6, ref: x, tag: 5 });
+  // (four fingers, each a ring round the shaft, from the knuckles over the front to the palm)
   for (let i = 0; i < 4; i++) {
-    const h = (0.9 - i * 0.6) * W, pts: V3[] = [];
+    const h = (1.05 - i * 0.7) * W, pts: V3[] = [];
     for (let k = 0; k <= 7; k++) { const g = (-0.2 + (k / 7) * 1.42) * Math.PI * s; pts.push(at3(at, z, h - k * 0.03, x, Math.cos(g) * big, y, Math.sin(g) * big)); }
-    c.tube(`${name}f${i}`, look.skin, pts, [0.34 * W, 0.33 * W, 0.3 * W, 0.2 * W], { n: 6, steps: 9, ref: z });
+    c.tube(`${name}f${i}`, look.skin, pts, [0.38 * W, 0.37 * W, 0.34 * W, 0.24 * W], { n: 6, steps: 9, ref: z, tag: i + 1 });
   }
   // (the thumb, across the front of the first finger)
   const g0 = -0.35 * Math.PI * s, T = (g: number, h: number, k: number): V3 => at3(at, z, h * W, x, Math.cos(g) * big * k, y, Math.sin(g) * big * k);
-  c.tube(`${name}t`, look.skin, [T(g0, 1.05, 1.05), T(g0 - 0.35 * Math.PI * s, 1.22, 1.18), T(g0 - 0.72 * Math.PI * s, 0.95, 1.16)], [0.36 * W, 0.32 * W, 0.16 * W], { n: 6, steps: 7, ref: z });
+  c.tube(`${name}t`, look.skin, [T(g0, 1.2, 1.05), T(g0 - 0.35 * Math.PI * s, 1.5, 1.18), T(g0 - 0.72 * Math.PI * s, 1.3, 1.16)], [0.4 * W, 0.36 * W, 0.2 * W], { n: 6, steps: 7, ref: z, tag: 6 });
 }
 /**
  * A CRESCENT OF STEEL OR BONE in one plane (`n` square to it): its middle line `arc`, half as broad as `w` says along it. `inner` is where its edge is: to that side it is ground thin; the back is

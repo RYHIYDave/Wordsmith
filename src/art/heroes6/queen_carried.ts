@@ -3,7 +3,7 @@
 // Lengths as heroes6/queen_solid.ts: x the way she faces, y to her left, z up; she hangs some eight above the floor.
 import { Clay, D, add, at3, cross, curve, dot, even, len, lerp3, mixn, mul, norm, ramp, read, rnd, sm, sub, turn } from './queen_solid';
 import type { Stamp, V3 } from './queen_solid';
-import { crescent, fist, openHand } from './queen_kit';
+import { crescent, fingers, fist, openHand } from './queen_kit';
 
 const U: V3 = [0, 0, 1];
 const PL: V3 = [Math.SQRT1_2, -Math.SQRT1_2, 0], TO: V3 = [Math.SQRT1_2, Math.SQRT1_2, 0];
@@ -77,8 +77,8 @@ export function carriedQueen(q: CarriedPose, view = 'front'): { clay: Clay; stam
     twig: c.stuff({ ramp: BONE, gain: 1.15, lift: 0.1, whole: 1, bold: 2.4 }),
     blade: c.stuff({ ramp: BONE, gain: 1.25, lift: 0.1, rim: 1, whole: 5 }),
     hair: c.stuff({ ramp: HAIR, gain: 1.1, lift: 0.04, whole: 6 }),
-    skin: c.stuff({ ramp: SKIN, gain: 1.15, lift: 0.08, whole: 4, least: 1 }),
-    dead: c.stuff({ ramp: DEAD, gain: 1.15, lift: 0.1, rim: 1, whole: 3, bold: 1.4 }),
+    skin: c.stuff({ ramp: SKIN, gain: 1.15, lift: 0.08, whole: 1, least: 1, paint: (d) => fingers(d.tag) }),
+    dead: c.stuff({ ramp: DEAD, gain: 1.15, lift: 0.1, rim: 1, whole: 2, bold: 1.4, paint: (d) => fingers(d.tag) }),
     nail: c.stuff({ ramp: ramp('#15162a', '#22253c', '#343a54', '#4c566e'), whole: 1 }),
   };
   body(c, M, q); ribs(c, M, q); gown(c, M, q); head(c, M, q); crown(c, M, q); arms(c, M, q); scythe(c, M, q);
@@ -197,13 +197,13 @@ function crown(c: Clay, M: Mats, q: CarriedPose): void {
   ([[54, 25, 0.62, 1], [20, 34, 0.24, 1], [-16, 27, 0.2, 1], [-52, 33, 0.5, 1], [-96, 23, 0.85, 1], [92, 30, 0.8, 1], [134, 22, 0.85, 0]] as const).forEach(([deg, l, lean, fork], i) => { const o: V3 = add(mul(hf, Math.cos(deg * D)), mul(hl, Math.sin(deg * D))); twig(ringAt(deg), norm(add(hu, add(mul(o, lean), mul(hf, -0.34)))), l, 1.0, i + 5, fork); });
 }
 function arms(c: Clay, M: Mats, q: CarriedPose): void {
-  const look = { skin: M.skin, nail: M.nail, long: 9.8, wide: 1.85 };
+  const look = { skin: M.skin, nail: M.nail, long: 11.5, wide: 2.2 };
   for (const s of [1, -1] as const) {
     const sh = s > 0 ? q.shoulderL : q.shoulderR, el = s > 0 ? q.elbowL : q.elbowR, ha = s > 0 ? q.handL : q.handR, n = s > 0 ? 'armL' : 'armR';
     c.tube(n, M.under, [sh, lerp3(sh, el, 0.5), el, lerp3(el, ha, 0.5), ha], [2.5, 2.0, 1.75, 1.7, 1.15], { n: 9, steps: 18 });
   }
   openHand(c, 'handL', look, q.handL, norm(add(sub(q.handL, q.elbowL), [5, 0, -5])), norm([0.35, 0.5, 0.9]), { curl: [0.08, 0.16, 0.26, 0.4], fan: 26, thumb: 0.9, side: 1 });
-  fist(c, 'handR', { ...look, wide: 1.95 }, q.grip, q.gripWay, norm([0.6, -0.3, 0.2]), q.handR, 1.5, { side: 1 });
+  fist(c, 'handR', { ...look, wide: 2.2 }, q.grip, q.gripWay, norm([0.6, -0.3, 0.2]), q.handR, 1.5, { side: 1 });
 }
 function scythe(c: Clay, M: Mats, q: CarriedPose): void {
   // THE SPINE: one bone after another, each a body with a spike behind it and two short wings; small at the thin end, large where the blade is
