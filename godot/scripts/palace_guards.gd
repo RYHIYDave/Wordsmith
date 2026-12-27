@@ -441,12 +441,13 @@ static func _cut_to(t: float) -> float:
 	return minf(float(KN.SWEEP["cut"][1]), KN.blade_at(t + float(KN.SWEEP["blade"][1][0])))
 
 
-## A THIN CUT IN THE PAVING, as the point goes over it: a dark slit with one lit lip, broadest where the blade was lowest, broken where it skipped.
+## A SCRATCH IN THE PAVING, as the point goes over it: the stone laid open pale, under it a lip a tone darker than the floor; broadest where the blade was lowest,
+## broken where it skipped, a few chips beside it. Gone after three seconds.
 static func _cut(P, p: Dictionary, _at: Vector2, t: float) -> void:
 	var d0: float = KN.SWEEP["cut"][0]
 	var d1: float = KN.SWEEP["cut"][1]
 	var to := _cut_to(t)
-	var seen := 1.0 - clampf((t - float(KN.SWEEP["cut_long"]) + 1.0) / 1.0, 0.0, 1.0)
+	var seen := 1.0 - clampf((t - float(KN.SWEEP["cut_long"]) + 0.9) / 0.9, 0.0, 1.0)
 	var salt := int(float(p["x"]) * 64.0)
 	var n := 40
 	var was := Vector2.INF
@@ -459,15 +460,16 @@ static func _cut(P, p: Dictionary, _at: Vector2, t: float) -> void:
 		# (its line all but true: a little out and in, slowly)
 		var q := _kiss(p, deg, 0.035 * sin(u * 9.0 + salt % 7) + 0.012 * (h - 0.5))
 		var now := Iso.to_screen(q.x, q.y)
-		# (it skips twice, where a slab stands lower)
-		if was != Vector2.INF and absf(u - 0.2) > 0.03 and absf(u - 0.86) > 0.025:
-			var w := 0.8 + 1.5 * sin(PI * u)
-			P.draw_line(was + Vector2(0, 1.0 + w * 0.4), now + Vector2(0, 1.0 + w * 0.4), Color(0.62, 0.65, 0.74, 0.55 * seen), 1.0)
-			P.draw_line(was, now, Color(0.05, 0.04, 0.11, 0.9 * seen), w)
-			# (a chip broken off its lip)
-			if h > 0.8 and i > 5 and i < n - 5:
-				var c := now + Vector2(20.0 * (h - 0.9), 3.0 + 12.0 * (h - 0.8))
-				P.draw_colored_polygon(PackedVector2Array([c, c + Vector2(3.0, -1.4), c + Vector2(4.6, 0.6), c + Vector2(1.4, 1.8)]), Color(0.44, 0.47, 0.58, 0.9 * seen))
+		# (it skips where a slab stands lower)
+		if was != Vector2.INF and absf(u - 0.2) > 0.03 and absf(u - 0.62) > 0.02 and absf(u - 0.86) > 0.025:
+			var w := 1.0 + 1.6 * sin(PI * u) * (0.75 + 0.5 * h)
+			P.draw_line(was + Vector2(0, w * 0.5 + 0.7), now + Vector2(0, w * 0.5 + 0.7), Color(0.16, 0.17, 0.38, 0.5 * seen), 1.4)
+			P.draw_line(was, now, Color(0.66, 0.69, 0.8, (0.6 + 0.3 * h) * seen), w)
+		# (chips off its lip)
+		if h > 0.8 and i > 4 and i < n - 4:
+			var c := now + Vector2(24.0 * (h - 0.9), 4.0 + 14.0 * (h - 0.8))
+			P.draw_colored_polygon(PackedVector2Array([c, c + Vector2(3.0, -1.4), c + Vector2(4.6, 0.6), c + Vector2(1.4, 1.8)]), Color(0.6, 0.63, 0.75, 0.9 * seen))
+			P.draw_line(c + Vector2(0.4, 2.0), c + Vector2(4.2, 1.8), Color(0.16, 0.17, 0.38, 0.5 * seen), 1.0)
 		was = now
 
 

@@ -7,7 +7,7 @@
 ##     CRACKS on out in a line to 8 tiles, 2.1 across: whoever stands on it struck, x1.4.
 ##   THE LOW SWEEP (2.5 s, for one within 3.1; never twice running): his left foot set wide, sunk in his knees, turned till his back is seen, the blade low
 ##     behind him; from 31/30 s it goes round before him at a man's knee, right to left, its point 3.6 to 4 tiles out: whoever it passes over is struck,
-##     once, x1.1, and knocked aside; a small one of his own is thrown aside, a barrel broken; behind him nobody is. It leaves a thin cut in the floor.
+##     once, x1.1, and flies (hero_flung.gd), two tiles, the way it goes; a small one of his own is thrown aside, a barrel broken; behind him nobody is. It leaves a scratch in the floor.
 ##   THE BANNER, once a knight (from 1.5 to 6 tiles off, the first after 2): drawn off his back, unfurled, held aloft, the shockwave's
 ##     reach marked; at 41/30 s driven into the floor before him to his left: a SHOCKWAVE, a hero within 2.2 of it struck (x0.6) and
 ##     knocked; IT STANDS: while it stands every enemy within 7 tiles of it hits a third harder (monster.gd _roll); his blows cut it down
@@ -15,6 +15,7 @@
 ## What they leave: act3/marks19.gd (kknight:crack, kknight:banner).
 extends "res://scripts/act3/hc.gd"
 
+const Flung := preload("res://scripts/act3/hero_flung.gd")
 const TILE3 := 39.191835884530846
 const CLEAVE := {"warn": [0.6, 1.0], "hit": 1.1333333333333333}
 const CRACK := {"from": 109.58893601986223 / 39.191835884530846 - 0.4, "reach": 8.0, "wide": 2.1, "long": 2.1, "hold": 1.5, "burst": 0.45, "open": 0.06666666666666667}
@@ -24,9 +25,9 @@ const BANNER := {"raised": 0.9, "hit": 1.3666666666666667, "wave": 2.2, "knock":
 ## nothing), how far out its point is, tiles]. It strikes as it passes, once, over the half circle before him; behind him, or outside its point, it does not.
 ## (behind its switch while it was made: `--knightsweep=0` leaves him his two old blows: everything_on.gd)
 static var KNIGHT_SWEEP := false
-const SWEEP := {"hit": 1.1, "far": 3.1, "half": 90.0, "knock": 2.2, "throw": 1.7, "small": 0.45,
+const SWEEP := {"hit": 1.1, "half": 90.0, "fly": 2.0, "up": 46.0, "air": 0.44, "throw": 1.7, "small": 0.45,
 	"blade": [[31.0 / 30.0, -123.0, 3.05], [32.0 / 30.0, -58.0, 3.55], [33.0 / 30.0, 2.0, 4.0], [34.0 / 30.0, 31.0, 3.94], [35.0 / 30.0, 57.0, 3.87], [36.0 / 30.0, 77.0, 3.76], [37.0 / 30.0, 90.0, 3.6], [38.0 / 30.0, 103.0, 3.46]],
-	"warn": 0.2, "cut": [-62.0, 34.0], "cut_long": 5.0}
+	"warn": 0.2, "cut": [-62.0, 34.0], "cut_long": 3.0}
 const RALLY := 1.3
 const LIFE := 3
 const GAIT := {"pace": 1.5, "cycle": 36.0 / 30.0, "setOff": 0.3, "halt": 0.3, "stopAt": 2.8, "slack": 0.8, "trueBack": true}
@@ -136,9 +137,9 @@ func _mow(m, a: Dictionary, t0: float, t1: float, hero) -> void:
 		did.append(hero)
 		if finds(hero):
 			blow(m, hero, float(a["dmg"]))
-			# (the way the blade goes, and out from him)
+			# (OFF HIS FEET, the way the blade goes and a little out from him)
 			var out: Vector2 = (hero.world - m.world).normalized() if hero.world.distance_to(m.world) > 0.01 else m.face
-			knock(hero, hero.world - out - out.orthogonal() * 0.8 * hand, float(SWEEP["knock"]))
+			Flung.throw_him(hero, (out * 0.7 + out.orthogonal() * hand).normalized(), float(SWEEP["fly"]), float(SWEEP["up"]), float(SWEEP["air"]))
 			hero.kick(5.0)
 	# (what is small and stands in its way is thrown aside, unhurt; barrels and urns break)
 	for o in m.mgr.list:
