@@ -8,7 +8,7 @@ import { HOLDS, holdRun, holdStand } from '../../src/art/first/tinkerer_holds';
 import { encodePng } from '../png.mjs';
 const FEET: Record<string, [number, number]> = {};
 const [dir, ...what] = process.argv.slice(2), LOOPS = { run: runLoop, stand: standLoop, town: townLoop, townrun: townRunLoop,
-  A_stand: (n: number) => holdStand(HOLDS.A, n), B_stand: (n: number) => holdStand(HOLDS.B, n), C_stand: (n: number) => holdStand(HOLDS.C, n), A_run: (n: number) => holdRun(HOLDS.A, n), B_run: (n: number) => holdRun(HOLDS.B, n), C_run: (n: number) => holdRun(HOLDS.C, n) } as const;
+  A_stand: (n: number) => holdStand(HOLDS.A, n), B_stand: (n: number) => holdStand(HOLDS.B, n), C_stand: (n: number) => holdStand(HOLDS.C, n), A_run: (n: number) => holdRun(HOLDS.A, n), B_run: (n: number) => holdRun(HOLDS.B, n), B_dry: (n: number) => holdRun(HOLDS.B, n).map((b) => ({ ...b, steam: [] })), B_still: (n: number) => holdStand(HOLDS.B, n).map((b) => ({ ...b, steam: [] })), C_run: (n: number) => holdRun(HOLDS.C, n) } as const;
 fs.mkdirSync(dir, { recursive: true });
 for (const w of what) {
   const [mv, i, n, side] = w.split(':'), q = LOOPS[mv as keyof typeof LOOPS](Number(n))[Number(i)], p = paintTinkerer(q.s, side as TfSide, q).drawn.px;

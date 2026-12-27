@@ -3,12 +3,12 @@
 import { aimFor, norm, solve } from '../skeleton';
 import type { Bones, Posed } from '../skeleton';
 import { TF_BODY, TF_REST } from './tinkerer_bones';
-import { RUN, loopOf, runAt, runWind } from './tinkerer_moves';
-import type { Beat, Puffing } from './tinkerer_moves';
+import { RUN, TRAIL, WISP, loopOf, runAt, runWind } from './tinkerer_moves';
+import type { Beat } from './tinkerer_moves';
 import type { V3 } from './tinkerer_paint';
 
 const TAU = Math.PI * 2, sin = (k: number): number => Math.sin(TAU * k), cos = (k: number): number => Math.cos(TAU * k);
-export interface Hold { stand: (k: number) => Bones; run: (k: number) => Bones; /** where on the shaft her right fist is (`TfAround.slide`), and what her left hand does */ slide: number; left: number; palm?: V3; holds?: 'turret'; wind: (k: number) => V3; blow: (k: number) => V3; /** how her tail arches (`Mane.step`) */ arch?: number }
+export interface Hold { stand: (k: number) => Bones; run: (k: number) => Bones; /** where on the shaft her right fist is (`TfAround.slide`), and what her left hand does */ slide: number; left: number; palm?: V3; holds?: 'turret'; wind: (k: number) => V3; blow: (k: number) => V3; /** the air her tail flies in, standing and running, where that is not the air of her short locks, and how far it bows down as it leaves its knot (`Mane.step`) */ low?: number; bow?: number; tail?: (k: number) => V3; tailRun?: (k: number) => V3 }
 const breeze = (k: number): V3 => [-104 - 22 * sin(k) - 12 * sin(2 * k + 0.2), 62 + 20 * cos(k), 26 + 12 * sin(2 * k)];
 
 /** The wrench lying on her as it lies on her chest at rest (`at`: its way and roll with the chest upright and facing ahead): it goes wherever the chest goes. */
@@ -31,11 +31,12 @@ export const A: Hold = {
 /**
  * B, THE ONE PICKED: ON HER SHOULDER, the right hand and the right shoulder (“No one in history has held something over their opposite shoulder”), as one carries a heavy tool home from work: her fist at the
  * very end of the shaft, just above the ring, before her right breast; the shaft on the OUTER half of the shoulder, clear of her head, some thirty degrees up and nearly straight back; the head of it hangs behind
- * her and draws the shaft down into the shoulder. That shoulder goes down under the load, her head leans away from it; the other fist on her hip, the hip out. Her tail flies in an arch over the jaws.
+ * her and draws the shaft down into the shoulder. That shoulder goes down under the load, her head leans away from it; the other fist on her hip, the hip out. Her tail bows out backward from its knot and falls, a little to her left.
  */
 export const B: Hold = {
-  slide: 0, left: 0, arch: 1100,
-  wind: (k) => [-130 - 16 * sin(k) - 8 * sin(2 * k + 0.2), 18 + 14 * cos(k), 206 + 12 * sin(2 * k)], blow: (k) => [-168, 14 + 24 * sin(k), 236 + 14 * cos(2 * k)],
+  slide: 0, left: 0,
+  wind: (k) => [-130 - 16 * sin(k) - 8 * sin(2 * k + 0.2), 18 + 14 * cos(k), 26], blow: (k) => [-168, 14 + 24 * sin(k), 26],
+  low: 0.5, bow: 900, tail: (k) => [-165 - 10 * sin(k), 28 + 12 * cos(k), 55 + 6 * sin(2 * k)], tailRun: (k) => [-225, -2 + 30 * sin(k), -12 - 60 * cos(2 * (k - 0.4))],
   stand: (k) => { const b = sin(k), c = sin(k - 0.12); return riding({
     ...TF_REST, px: 0, py: 4.6 + 0.3 * cos(k), pz: -1.6 + 0.4 * b, yaw: 8, pitch: -1, roll: -9, twist: -4 + 0.8 * c, bend: 0 - b, side: 21, faceTurn: 6, faceUp: 9 + 0.8 * c, faceTilt: -17,
     rhIn: 0, rhx: 10.1, rhy: -2.0, rhz: -0.9, re: -22, lhIn: 0, lhx: 0.5, lhy: 1.4, lhz: -14.2, le: -74,
@@ -55,7 +56,6 @@ export const C: Hold = {
   run: (k) => { const r = runAt(k), lead = cos(k - 0.02); return { ...r, twist: -4 + 8 * lead, side: r.side + 6, rhIn: 2, rhx: 8 - 2 * lead, rhy: -18, rhz: 35 + 0.8 * r.pz, re: -34, wAz: 4, wEl: -14, wRoll: 0, lhIn: 0, lhx: 14 - 5 * lead, lhy: 4, lhz: -5, le: -20 }; },
 };
 export const HOLDS = { A, B, C } as const;
-const QUIET: Puffing = { at: [], life: 1, off: [0, 0, 0] }, STEAM: Puffing = { at: Array.from({ length: 14 }, (_, i) => i / 14), life: 0.17, off: [-64, 104, 30] };
 type Held = Beat & { palm?: V3; holds?: 'turret' };
-export const holdStand = (h: Hold, n: number): Held[] => loopOf(h.stand, 2, n, h.wind, 1, QUIET, 5, h.arch).map((b) => ({ ...b, slide: h.slide, left: h.left, palm: h.palm, holds: h.holds }));
-export const holdRun = (h: Hold, n: number): Held[] => loopOf(h.run, RUN, n, h.blow, 1, STEAM, 5, h.arch).map((b) => ({ ...b, slide: h.slide, left: h.left, palm: h.palm, holds: h.holds }));
+export const holdStand = (h: Hold, n: number): Held[] => loopOf(h.stand, 2, n, h.wind, 1, WISP, 5, h.tail, h.low, h.bow).map((b) => ({ ...b, slide: h.slide, left: h.left, palm: h.palm, holds: h.holds }));
+export const holdRun = (h: Hold, n: number): Held[] => loopOf(h.run, RUN, n, h.blow, 1, TRAIL, 5, h.tailRun, h.low, h.bow).map((b) => ({ ...b, slide: h.slide, left: h.left, palm: h.palm, holds: h.holds }));

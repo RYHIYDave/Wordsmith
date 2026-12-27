@@ -254,8 +254,7 @@ export function paintTinkerer(s: Skeleton, side: TfSide, a: TfAround = {}, rim: 
   const jaws = wrench(f, s, a.slide);
   a.with?.(f, cam);
   const drawn = paint(f, cam, { rim, form: { c: add(s.pelvis, [0, 0, 14]), r: 46, k: 0.35 }, depth: { c: s.ribs, r: 24, k: 0.3 }, line: sheafOf, joined: JOINED });
-  // (only from where one sees the pipe it comes out of)
-  if (a.steam && STEAMS.includes(side)) steam(drawn, cam, a.steam);
+  if (a.steam?.length) steam(drawn, cam, a.steam);
   return { drawn, cam, pipe, left: s.handL, jaws };
 }
 
@@ -387,29 +386,42 @@ export function pipeWay(s: Skeleton, k: Thrown = {}): V3[] {
 }
 /** Its mouth, and the way it looks. */
 export function pipeMouth(s: Skeleton, k: Thrown = {}): { p: V3; d: V3 } { const w = pipeWay(s, k), d = norm(sub(w[5], w[4])); return { p: at3(w[5], d, 3), d }; }
-/** A PUFF OF STEAM: where, how old (0 just out, 1 gone), which. */
-export interface Puff { p: V3; age: number; id: number }
-/** The sides from which her pipe's mouth is seen: from the others steam would come out of her hair. */
-const STEAMS: readonly TfSide[] = ['toward', 'frontL', 'away'];
-const STEAM = tones('#6c6a94', '#a6a6c8', '#dcdcec', '#ffffff');
-/** Laid on the finished picture, only where she is not (over her hair, from behind, it was a white beard): a torn heap that swells, opens and goes. */
+/** A PUFF OF STEAM: where it hangs in the air, how old (0 just out, 1 gone), which; `size`: against a running one's (a wisp's are small). */
+export interface Puff { p: V3; age: number; id: number; size?: number }
+const STEAM = tones('#7e7eb0', '#bcbcdc', '#f6f6fc');
+/** SINGLE PUFFS, each a round heap with a crisp edge in three tones, small and thick as it leaves the pipe, larger, paler and thinner as it ages. Each hangs where it is in the air: behind her where it is further than she is, before her where it is nearer. */
 function steam(d: Painted, cam: Cam, puffs: readonly Puff[]): void {
-  const { w: W, h: H } = cam, own = new Set<number>();
+  const { w: W, h: H } = cam, near = new Float32Array(W * H).fill(-Infinity), look = new Uint8Array(W * H * 4);
   for (const u of puffs) {
-    if (u.age <= 0 || u.age >= 1) continue;
-    const [x0, y0] = cam.at(u.p), r = 2.6 + 6 * Math.sqrt(u.age), h = (n: number): number => { const q = Math.sin(u.id * 91.7 + n * 47.3) * 9341.7; return q - Math.floor(q); };
-    // (five lobes, no two of a size; as it ages each is eaten away from its lower right)
-    const lobes = Array.from({ length: 5 }, (_, i) => { if (i === 0) return [x0, y0, r * 0.74] as const; const a0 = i * 1.45 + h(i) * 1.2, q = r * (0.3 + 0.24 * h(i + 9)); return [x0 + Math.cos(a0) * r * 0.66, y0 + Math.sin(a0) * r * 0.46, q] as const; }), bite = Math.max(0, u.age - 0.5) * 1.5;
-    for (let y = Math.max(0, Math.floor(y0 - r * 1.6)); y <= Math.min(H - 1, y0 + r * 1.6); y++) for (let x = Math.max(0, Math.floor(x0 - r * 1.7)); x <= Math.min(W - 1, x0 + r * 1.7); x++) {
+    if (u.age < 0 || u.age >= 1) continue;
+    const [x0, y0] = cam.at(u.p), away = cam.near(u.p), h = (n: number): number => { const q = Math.sin(u.id * 91.7 + n * 47.3) * 9341.7; return q - Math.floor(q); };
+    const r = (2.7 + 5.4 * u.age ** 0.75) * (0.9 + 0.2 * h(3)) * (u.size ?? 1);
+    // (young, a ball; older, a ball with three smaller ones on its shoulders, no two alike; the oldest are eaten away from below)
+    const m = h(1) < 0.5 ? -1 : 1, lobes = r < 3.4 ? [[x0, y0, r] as const] : [[x0, y0, r * 0.84] as const, [x0 + m * r * 0.52, y0 + r * (0.1 + 0.14 * h(5)), r * 0.52] as const, [x0 - m * r * (0.44 + 0.1 * h(6)), y0 - r * 0.08, r * 0.56] as const, [x0 + m * r * 0.16, y0 - r * (0.42 + 0.08 * h(7)), r * 0.52] as const];
+    const thick = (u.size ?? 1) < 1 ? (u.age < 0.35 ? 190 : u.age < 0.7 ? 130 : 75) : u.age < 0.4 ? 255 : u.age < 0.62 ? 205 : u.age < 0.82 ? 150 : 95, bite = Math.max(0, u.age - 0.68) * 1.6;
+    for (let y = Math.max(0, Math.floor(y0 - r * 1.5)); y <= Math.min(H - 1, y0 + r * 1.5); y++) for (let x = Math.max(0, Math.floor(x0 - r * 1.5)); x <= Math.min(W - 1, x0 + r * 1.5); x++) {
       let best = -1;
-      for (const [a, b, q] of lobes) { const dx = (x + 0.5 - a) / q, dy = (y + 0.5 - b) / (q * 0.86), l = dx * dx + dy * dy; if (l > 1 || (dx + 0.35) ** 2 + (dy + 0.4) ** 2 > (1.62 - bite) ** 2) continue; best = Math.max(best, 0.5 - 0.42 * dx - 0.55 * dy - 0.25 * l); }
-      if (best < 0) continue;
+      for (const [a, b, q] of lobes) { const dx = (x + 0.5 - a) / q, dy = (y + 0.5 - b) / q, l = dx * dx + dy * dy; if (l > 1 || (dx + 0.2) ** 2 + (dy + 0.55) ** 2 > (2.1 - bite) ** 2) continue; best = Math.max(best, 0.5 - 0.4 * (x + 0.5 - x0) / r - 0.55 * (y + 0.5 - y0) / r - 0.16 * dx - 0.26 * dy); }
       const k = y * W + x;
-      if (d.px.d[k * 4 + 3] && !own.has(k)) continue;
-      own.add(k);
-      const c = STEAM[Math.max(0, Math.min(3, Math.round(best * 2.6 + 0.7 - u.age * 1.1)))];
-      d.px.d[k * 4] = c[0]; d.px.d[k * 4 + 1] = c[1]; d.px.d[k * 4 + 2] = c[2]; d.px.d[k * 4 + 3] = 255;
+      if (best < 0 || away < near[k]) continue;
+      near[k] = away;
+      const c = STEAM[r < 2.4 ? (x + 0.5 - x0 > 0.3 * r ? 1 : 2) : best > 0.56 - 0.16 * u.age ? 2 : best > 0.2 - 0.12 * u.age ? 1 : 0];
+      look.set([c[0], c[1], c[2], thick], k * 4);
     }
+  }
+  // (laid with her: where she is nearer to the eye she covers it; her edge is as near as what it edges)
+  const px = d.px.d;
+  for (let k = 0; k < W * H; k++) {
+    const a = look[k * 4 + 3];
+    if (!a) continue;
+    if (!px[k * 4 + 3]) { px.set(look.subarray(k * 4, k * 4 + 4), k * 4); continue; }
+    let z = d.z[k];
+    if (z === -Infinity) for (const o of [-1, 1, -W, W, -W - 1, -W + 1, W - 1, W + 1]) if (k + o >= 0 && k + o < W * H) z = Math.max(z, d.z[k + o]);
+    if (near[k] <= z) continue;
+    // (before her it is thin enough that one still sees her)
+    const thin = Math.min(a, 120);
+    for (let i = 0; i < 3; i++) px[k * 4 + i] = Math.round((px[k * 4 + i] * (255 - thin) + look[k * 4 + i] * thin) / 255);
+    px[k * 4 + 3] = Math.max(px[k * 4 + 3], a);
   }
 }
 /** THE ENGINE ON HER BACK: a boiler in brass bands, a crooked pipe with a wide mouth at its right, at its left the flywheel. Gives where the pipe's mouth is. */

@@ -71,20 +71,26 @@ export function townRunAt(k: number): Bones {
 }
 
 export interface Beat { /** both hands on the wrench; where she has it (`TfAround.slide`); her left hand open (1) or a fist (0) */ both?: boolean; slide?: number; left?: number; s: Skeleton; mane: Lock[]; /** her flywheel, in turns */ wheel: number; steam: Puff[]; eyes?: number }
-/** When in the loop her pipe puffs, how long a puff lasts (seconds), and how it is carried off (lengths a second). */
-export interface Puffing { at: readonly number[]; life: number; off: V3 }
+/** When in the loop her pipe puffs, how long a puff lasts (seconds), where it hangs `old` seconds after it left the mouth, seen from her; its size. */
+export interface Puffing { at: readonly number[]; life: number; way: (old: number) => V3; size?: number }
+/**
+ * THE STEAM OF ONE WHO RUNS (the owner: “it needs to stream out behind her, not to the side”): each puff leaves the pipe's mouth and STAYS IN THE AIR where she left it, while she runs on: so they lie straight behind her, whichever way
+ * she runs, close together at the mouth (a puff still has some of her speed as it comes out), a little higher the older they are, gone after one and a half of her lengths.
+ * IN THE GAME this is not in her pictures: the game lets a puff go in the world at `pipeMouth`, six to a loop of her run, and leaves it there.
+ */
+export const SPEED = 154, LETS_GO = 0.1;
+export const TRAIL: Puffing = { at: Array.from({ length: 6 }, (_, i) => i / 6), life: 0.75, way: (old) => [-SPEED * (old - LETS_GO * (1 - Math.exp(-old / LETS_GO))), 0, 16 * (1 - Math.exp(-old / 0.55))] };
+/** AND OF ONE WHO STANDS: a thin wisp, straight up. */
+export const WISP: Puffing = { at: Array.from({ length: 20 }, (_, i) => i / 20), life: 1.25, way: (old) => [0, 0, 1 + 12.5 * old], size: 0.26 };
 /** A loop in `n` pictures: her mane run round it until it comes back to where it was. `turns`: of her flywheel in one loop (whole ones close it). */
-export function loopOf(at: (k: number) => Bones, secs: number, n: number, wind: (k: number) => V3, turns: number, puffs: Puffing, rounds = 5, arch = 0): Beat[] {
+export function loopOf(at: (k: number) => Bones, secs: number, n: number, wind: (k: number) => V3, turns: number, puffs: Puffing, rounds = 5, gust: (k: number) => V3 = wind, low = 0, bow = 0): Beat[] {
   const S = 1 / 240, steps = Math.max(1, Math.round(secs / n / S)), dt = secs / n / steps, sk: Skeleton[] = Array.from({ length: n * steps }, (_, i) => solve(B, at(i / (n * steps)) as Posed));
   const m = new Mane(sk[0]), out: Beat[] = [];
   for (let r = 0; r <= rounds; r++) for (let i = 0; i < n * steps; i++) {
-    m.step(sk[i], dt, wind(i / (n * steps)), arch);
+    m.step(sk[i], dt, wind(i / (n * steps)), gust(i / (n * steps)), low, bow);
     if (r === rounds && i % steps === 0) {
       const k = i / (n * steps), steam: Puff[] = [];
-      // (so many of them, close behind one another, that they hang together from the pipe's mouth and tear only as they go)
-      puffs.at.forEach((a, id) => { const old = (((k - a) % 1) + 1) % 1 * secs; if (old >= puffs.life) return; const g = pipeMouth(sk[Math.floor((((a % 1) + 1) % 1) * n * steps) % sk.length]), age = old / puffs.life, out0 = 4 * (1 - (1 - age) ** 2); steam.push({ p: [g.p[0] + g.d[0] * out0 + puffs.off[0] * old, g.p[1] + g.d[1] * out0 + puffs.off[1] * old, g.p[2] + g.d[2] * out0 + puffs.off[2] * old], age, id }); });
-      // (and one always at the mouth itself: it never lets go of the pipe)
-      if (puffs.at.length) { const g = pipeMouth(sk[i]); steam.push({ p: [g.p[0] + g.d[0] - 1.5, g.p[1] + g.d[1], g.p[2] + g.d[2]], age: 0.1, id: 77 }); }
+      puffs.at.forEach((a, id) => { const g = pipeMouth(sk[Math.floor((((a % 1) + 1) % 1) * n * steps) % sk.length]).p; for (let old = ((((k - a) % 1) + 1) % 1) * secs; old < puffs.life; old += secs) { const w = puffs.way(old); steam.push({ p: [g[0] + w[0], g[1] + w[1], g[2] + w[2]], age: old / puffs.life, id, size: puffs.size }); } });
       out.push({ s: sk[i], mane: m.locks(), wheel: (turns * i) / (n * steps), steam });
     }
   }
@@ -93,9 +99,9 @@ export function loopOf(at: (k: number) => Bones, secs: number, n: number, wind: 
 /** A steady breeze from before her and her right: it carries the tail out to her left, clear of the engine, so that one sees it as a tail. */
 export const standWind = (k: number): V3 => [-104 - 22 * sin(k) - 12 * sin(2 * k + 0.2), 62 + 20 * cos(k), 26 + 12 * sin(2 * k)];
 export const runWind = (k: number): V3 => [-190, 86 + 40 * sin(k), 10 * cos(2 * k)];
-/** No steam while she stands or walks about the town (a cloud by itself is no steam); running, the pipe never stops, and swells with each step. */
-const QUIET: Puffing = { at: [], life: 1, off: [0, 0, 0] };
+/** No steam while she stands or walks about the town (a cloud by itself is no steam); running, the pipe never stops (`TRAIL`). */
+const QUIET: Puffing = { at: [], life: 1, way: () => [0, 0, 0] };
 export const standLoop = (n: number): Beat[] => loopOf(standAt, STAND, n, standWind, 1, QUIET).map((b, i) => ({ ...b, both: true, eyes: Math.abs(i / n - 0.78) < 0.03 ? 0 : 1 }));
 export const townLoop = (n: number): Beat[] => loopOf(townAt, TOWN, n, (k) => [-84 - 18 * sin(k), 56 + 16 * cos(k), 20 + 10 * sin(2 * k)], 1, QUIET).map((b) => ({ ...b, slide: TOWN_SLIDE, left: 0 }));
 export const townRunLoop = (n: number): Beat[] => loopOf(townRunAt, TOWN_RUN, n, (k) => [-150, 70 + 34 * sin(k), 8 * cos(2 * k)], 1, QUIET).map((b) => ({ ...b, both: true }));
-export const runLoop = (n: number): Beat[] => loopOf(runAt, RUN, n, runWind, 1, { at: Array.from({ length: 14 }, (_, i) => i / 14), life: 0.17, off: [-120, 0, 14] }).map((b) => ({ ...b, both: true }));
+export const runLoop = (n: number): Beat[] => loopOf(runAt, RUN, n, runWind, 1, TRAIL).map((b) => ({ ...b, both: true }));

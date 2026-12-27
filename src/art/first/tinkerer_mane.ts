@@ -63,11 +63,9 @@ export class Mane {
     for (let i = 1; i < N; i++) { const k = Math.min(1, (i - 0.5) / (N - 2)), d = norm(at3(mul(w(g.d0), 1 - k), w(g.d1), k)); q = at3(q, d, g.long / (N - 1)); out.push(q); }
     return out;
   }
-  /** `dt` on: her head where it now is, the air going by (lengths a second); `arch`: how strongly the tail springs up from its knot before it bends over and falls (0: it hangs in the wind). */
-  step(s: Skeleton, dt: number, wind: V3 = [0, 0, 0], arch = 0): void {
+  /** `dt` on: her head where it now is, the air going by (lengths a second); `gust`: the air the tail flies in, where it is not that of her short locks; `low`: how far it bows down as it leaves the knot (0: it springs up out of it; 0.6: straight back); `bow`: how much it is borne up near the knot and drawn down at its end (0: evenly heavy). */
+  step(s: Skeleton, dt: number, wind: V3 = [0, 0, 0], gust: V3 = wind, low = 0, bow = 0): void {
     this.s = s;
-    // (what lifts the tail to its arch does not blow the short locks up into her face)
-    const air: V3 = arch ? [wind[0], wind[1], Math.min(wind[2], 26)] : wind;
     SMALL.forEach((g, l) => {
       const want = Mane.rest(g, s), p = this.p[l], v = this.v[l], seg = g.long / (N - 1);
       v[0] = mul(sub(want[0], p[0]), 1 / dt);
@@ -75,7 +73,7 @@ export class Mane {
       for (let i = 1; i < N; i++) {
         const soft = i / (N - 1), pull = 900 - 560 * soft, drag = 4 + 5 * soft;
         const to = add(p[i - 1], sub(want[i], want[i - 1])), f = at3(at3(mul(sub(to, p[i]), pull), [0, 0, -1], 42 * soft), sub(want[i], p[i]), 26);
-        const acc = at3(add(f, mul(sub(air, v[i]), drag)), sub(v[i - 1], v[i]), 26), nv = add(v[i], mul(acc, dt)), q0 = add(p[i], mul(nv, dt));
+        const acc = at3(add(f, mul(sub(wind, v[i]), drag)), sub(v[i - 1], v[i]), 26), nv = add(v[i], mul(acc, dt)), q0 = add(p[i], mul(nv, dt));
         // (however fast she whips round, it bends only so far from the way it grew)
         let d = norm(sub(q0, p[i - 1]));
         const grew = norm(sub(want[i], want[i - 1])), c = Math.max(-1, Math.min(1, dot(d, grew))), most = ((14 + 10 * i) * Math.PI) / 180;
@@ -91,9 +89,9 @@ export class Mane {
     const q = was.map((p, i) => {
       if (!i) return root;
       const k = i / (n - 1), near = i < n - 1 ? lerp3(v[i - 1], v[i + 1], 0.5) : v[i - 1];
-      return add(p, mul(add(v[i], mul(at3(at3([0, 0, -300 + arch * (1 - 1.9 * k)], sub(wind, v[i]), 2.3 + 1.7 * k), sub(near, v[i]), 9), dt)), dt));
+      return add(p, mul(add(v[i], mul(at3(at3([0, 0, -300 + bow * (1 - 2 * k)], sub(gust, v[i]), 2.3 + 1.7 * k), sub(near, v[i]), 9), dt)), dt));
     });
-    const out = at3(root, way, seg * 1.02), least = 2 * seg * Math.cos((19 * Math.PI) / 180);
+    const out = at3(root, norm(at3(way, s.face[2], -low)), seg * 1.02), least = 2 * seg * Math.cos((19 * Math.PI) / 180);
     for (let pass = 0; pass < 12; pass++) {
       q[0] = root;
       q[1] = lerp3(q[1], out, 0.5);
@@ -132,5 +130,5 @@ export class Mane {
     return out;
   }
   /** Her hair come to rest at a pose, a light wind in it. */
-  static still(s: Skeleton, secs = 1.6, wind: V3 = [-104, 62, 26], arch = 0): Lock[] { const m = new Mane(s); for (let i = 0; i < secs * 240; i++) m.step(s, 1 / 240, wind, arch); return m.locks(); }
+  static still(s: Skeleton, secs = 1.6, wind: V3 = [-104, 62, 26], gust: V3 = wind, low = 0, bow = 0): Lock[] { const m = new Mane(s); for (let i = 0; i < secs * 240; i++) m.step(s, 1 / 240, wind, gust, low, bow); return m.locks(); }
 }
