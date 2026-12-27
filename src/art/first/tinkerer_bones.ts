@@ -28,8 +28,8 @@ export const TF_WRENCH = { butt: -12.5, neck: 29, jaws: 45, half: 10, thick: 4.4
 export const TF_PACK = { c: [-9.6, 0, -7.6] as V3, h: [4.4, 6.2, 8] as V3, hub: [-10.6, 8.6, -6.6] as V3, wheel: 10.4 } as const;
 /** A point given in the chest's own ways from the root of her neck (the pack, its pipes, the wheel). */
 export const onPack = (s: Skeleton, v: V3): V3 => add(s.neck, along(s.upper, v));
-/** The two ends of the wrench, and its jaws' middle. */
-export const wrenchAt = (s: Skeleton): { butt: V3; neck: V3; jaws: V3 } => ({ butt: add(s.handR, mul(s.point, TF_WRENCH.butt)), neck: add(s.handR, mul(s.point, TF_WRENCH.neck)), jaws: add(s.handR, mul(s.point, TF_WRENCH.jaws)) });
+/** The two ends of the wrench, and its jaws' middle; `slide`: her right hand holds it this much nearer the jaws than where it is wrapped. */
+export const wrenchAt = (s: Skeleton, slide = 0): { butt: V3; neck: V3; jaws: V3 } => { const at = (x: number): V3 => add(s.handR, mul(s.point, x - slide)); return { butt: at(TF_WRENCH.butt), neck: at(TF_WRENCH.neck), jaws: at(TF_WRENCH.jaws) }; };
 
 const S0 = standing(TF_BODY);
 /** THREE WAYS SHE MIGHT STAND (as flat black shapes first; one is kept). Both feet wide, side by side, so that both are seen from every corner. */

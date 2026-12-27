@@ -77,6 +77,8 @@ export interface TfAround {
   /** Her eyes: 1 open, 0 shut; and her mouth: 0 a crooked smile, 1 a grin, 2 a shout. */
   eyes?: number;
   mouth?: number;
+  /** Where her right hand has the wrench: this much nearer its jaws than where it is wrapped (in town it is her walking stick). */
+  slide?: number;
   /** Bombs on her belt (2). */
   bombs?: number;
   /** Laid with her before she is painted. */
@@ -210,7 +212,7 @@ export function paintTinkerer(s: Skeleton, side: TfSide, a: TfAround = {}, rim: 
     f.loft(l.p.map((p, j) => { const t = norm(sub(l.p[Math.min(n - 1, j + 1)], l.p[Math.max(0, j - 1)])), x = sq(l.out, t), y = cross(t, x), w = l.w[j]; return ring(p, x, w * 0.72, y, w, 8, { square: 1.7 }); }), { cap: [true, true], tag: i });
   });
   const pipe = pack(f, s, a.wheel ?? 0);
-  const jaws = wrench(f, s);
+  const jaws = wrench(f, s, a.slide);
   a.with?.(f, cam);
   const drawn = paint(f, cam, { rim, form: { c: add(s.pelvis, [0, 0, 14]), r: 46, k: 0.35 }, depth: { c: s.ribs, r: 24, k: 0.3 } });
   return { drawn, cam, pipe, left: s.handL, jaws };
@@ -350,8 +352,8 @@ function pack(f: Form, s: Skeleton, turns: number): V3 {
 }
 
 /** HER WRENCH: a slab of bright iron nearly as long as she is: two great jaws, a grooved shaft, a leather grip, a ring. Gives the middle of its jaws. */
-function wrench(f: Form, s: Skeleton): V3 {
-  const p = s.point, ac = s.across, th = norm(cross(p, ac)), W = TF_WRENCH, Q = (x: number, y: number, z = 0): V3 => at3(s.handR, p, x, ac, y, th, z);
+function wrench(f: Form, s: Skeleton, slide = 0): V3 {
+  const p = s.point, ac = s.across, o = at3(s.handR, p, -slide), th = norm(cross(p, ac)), W = TF_WRENCH, Q = (x: number, y: number, z = 0): V3 => at3(o, p, x, ac, y, th, z);
   const T = W.thick / 2, H = W.half, N = W.neck, J = W.jaws;
   // (a plate with broken edges: its face, a slope all round, its side)
   const plate = (name: string, m: Stuff, pts: readonly (readonly [number, number])[], t = T, cut = 0.9): void => {
