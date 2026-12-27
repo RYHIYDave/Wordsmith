@@ -2,8 +2,8 @@
 // no two alike; a slim, very tall scythe held low at her hip, its blade a raven's wing in steel that rises behind her like a moon.
 // Lengths as heroes6/queen_solid.ts: x the way she faces, y to her left, z up.
 import { Clay, D, add, at3, cross, curve, dot, even, len, lerp3, mixn, mul, norm, ramp, read, rnd, sm, sub, turn } from './queen_solid';
-import type { Stamp, V3 } from './queen_solid';
-import { SWEEP_TONES, fingers, fist, openHand, sweepOf, sweepTone } from './queen_kit';
+import type { Light, Stamp, V3 } from './queen_solid';
+import { SWEEP_TONES, coldLight, fingers, fist, openHand, sweepOf, sweepTone } from './queen_kit';
 
 const U: V3 = [0, 0, 1];
 const PL: V3 = [Math.SQRT1_2, -Math.SQRT1_2, 0], TO: V3 = [Math.SQRT1_2, Math.SQRT1_2, 0];
@@ -72,18 +72,18 @@ export function feather(c: Clay, name: string, m: number, root: V3, dir: V3, up:
   return mid[n];
 }
 
-export function ravenQueen(q: RavenPose, view = 'front'): { clay: Clay; stamps: Stamp[] } {
+export function ravenQueen(q: RavenPose, view = 'front'): { clay: Clay; stamps: Stamp[]; light: Light } {
   const c = new Clay(), M: Mats = {
-    vane: c.stuff({ ramp: FEATHER, gain: 1.04, lift: -0.09, rim: 1, whole: 7 }),
-    down: c.stuff({ ramp: DOWN, gain: 1.05, lift: -0.08, rim: 1, whole: 6 }),
-    collar: c.stuff({ ramp: DOWN, gain: 1.0, lift: -0.06, whole: 7, most: 3 }),
+    vane: c.stuff({ cold: 0.72, ramp: FEATHER, gain: 1.04, lift: -0.09, rim: 1, whole: 7 }),
+    down: c.stuff({ cold: 0.72, ramp: DOWN, gain: 1.05, lift: -0.08, rim: 1, whole: 6 }),
+    collar: c.stuff({ cold: 0.6, ramp: DOWN, gain: 1.0, lift: -0.06, whole: 7, most: 3 }),
     satin: c.stuff({ ramp: SATIN, gain: 1.0, lift: -0.07, rim: 1, whole: 9, paint: (d) => (d.tag === 7 ? (d.p[2] > q.chest[2] - 3 ? -2 : -1) : 0) }),
-    bone: c.stuff({ ramp: BONE, gain: 1.15, lift: 0.0, rim: 1, whole: 3, bold: 1.6, paint: (d) => (d.u < 0.12 ? -2 : d.u < 0.24 ? -1 : Math.abs(d.u - 0.42) < 0.025 || Math.abs(d.u - 0.73) < 0.02 ? -1 : 0) }),
-    steel: c.stuff({ ramp: STEEL, gain: 1.25, lift: 0.0, rim: 1, whole: 5, part: 0, airy: true, paint: (d) => { const t = Math.max(0, Math.min(6, Math.floor(d.v * 7))); return d.tag === 30 ? [d.u > 0.4 && d.u < 0.62 ? Math.min(t, 6) : Math.min(t, 4)] : d.tag === 3 ? [Math.min(t, d.w > 0.5 ? 6 : 5)] : d.tag === 2 ? [Math.min(t, 4)] : d.tag >= 10 ? [Math.min(t, d.u > 0.72 ? 4 - (d.tag % 2) : 3 - (d.tag % 2) * (d.u < 0.5 ? 1 : 0))] : 0; } }),
-    skin: c.stuff({ ramp: SKIN, gain: 1.15, lift: 0.1, whole: 1, least: 1, paint: (d) => fingers(d.tag) }),
+    bone: c.stuff({ cold: 0.5, ramp: BONE, gain: 1.15, lift: 0.0, rim: 1, whole: 3, bold: 1.6, paint: (d) => (d.u < 0.12 ? -2 : d.u < 0.24 ? -1 : Math.abs(d.u - 0.42) < 0.025 || Math.abs(d.u - 0.73) < 0.02 ? -1 : 0) }),
+    steel: c.stuff({ cold: 0.35, ramp: STEEL, gain: 1.25, lift: 0.0, rim: 1, whole: 5, part: 0, airy: true, paint: (d) => { const t = Math.max(0, Math.min(6, Math.floor(d.v * 7))); return d.tag === 30 ? [d.u > 0.4 && d.u < 0.62 ? Math.min(t, 6) : Math.min(t, 4)] : d.tag === 3 ? [Math.min(t, d.w > 0.5 ? 6 : 5)] : d.tag === 2 ? [Math.min(t, 4)] : d.tag >= 10 ? [Math.min(t, d.u > 0.72 ? 4 - (d.tag % 2) : 3 - (d.tag % 2) * (d.u < 0.5 ? 1 : 0))] : 0; } }),
+    skin: c.stuff({ cold: 0, ramp: SKIN, gain: 1.15, lift: 0.1, whole: 1, least: 1, paint: (d) => fingers(d.tag) }),
     sweep: c.stuff({ ramp: ramp(...SWEEP_TONES), glows: true, whole: 3, part: 0, paint: (d) => [sweepTone(d.u, d.tag)] }),
     nail: c.stuff({ ramp: ramp('#0d0d1c', '#141629', '#1e2238', '#2a3048'), whole: 1 }),
-    shaft: c.stuff({ ramp: SHAFT, gain: 1.3, lift: 0.04, rim: 1, whole: 3, bold: 1.5, airy: true }),
+    shaft: c.stuff({ cold: 0.4, ramp: SHAFT, gain: 1.3, lift: 0.04, rim: 1, whole: 3, bold: 1.5, airy: true }),
     hair: c.stuff({ ramp: SATIN, gain: 1.0, lift: -0.08, rim: 1, whole: 5 }),
   };
   body(c, M, q);
@@ -93,7 +93,7 @@ export function ravenQueen(q: RavenPose, view = 'front'): { clay: Clay; stamps: 
   arms(c, M, q);
   scythe(c, M, q);
   if (q.sweep) sweep(c, M, q);
-  return { clay: c, stamps: faces(q, view) };
+  return { clay: c, stamps: faces(q, view), light: coldLight() };
 }
 /** HER FACE, dot by dot: black round the eyes, drawn out to the temples like the ends of two feathers; the hair a point over her brow; the eyes two thin cold lights. */
 const FACE = { w: '#fcfafb', a: '#e4e0ec', b: '#b9b4d0', c: '#807aa8', d: '#4a4476', k: '#15162e', h: '#0c0e1c', H: '#232b50', E: '#e2ffff', F: '#4ad4e8', m: '#6c6a98' };

@@ -2,8 +2,8 @@
 // the dead reach up out of the floor and carry it as she goes. Her scythe is a spine, its blade polished bone.
 // Lengths as heroes6/queen_solid.ts: x the way she faces, y to her left, z up; she hangs some eight above the floor.
 import { Clay, D, add, at3, cross, curve, dot, even, len, lerp3, mixn, mul, norm, ramp, read, rnd, sm, sub, turn } from './queen_solid';
-import type { Stamp, V3 } from './queen_solid';
-import { SWEEP_TONES, crescent, fingers, fist, openHand, sweepOf, sweepTone } from './queen_kit';
+import type { Light, Stamp, V3 } from './queen_solid';
+import { SWEEP_TONES, coldLight, crescent, fingers, fist, openHand, sweepOf, sweepTone } from './queen_kit';
 
 const U: V3 = [0, 0, 1];
 const PL: V3 = [Math.SQRT1_2, -Math.SQRT1_2, 0], TO: V3 = [Math.SQRT1_2, Math.SQRT1_2, 0];
@@ -104,18 +104,18 @@ const SKIN = ramp('#2c2850', '#514c7c', '#827fac', '#b4b4d0', '#dadbe8', '#f3f4f
 const DEAD = ramp('#161a2e', '#29334e', '#44566e', '#677d8e', '#90a4a8', '#bac8c2', '#e0e6da');
 
 type Mats = Record<string, number>;
-export function carriedQueen(q: CarriedPose, view = 'front'): { clay: Clay; stamps: Stamp[] } {
+export function carriedQueen(q: CarriedPose, view = 'front'): { clay: Clay; stamps: Stamp[]; light: Light } {
   const HOLE = { at: 0 }, c = new Clay(), M: Mats = {
-    silk: c.stuff({ ramp: SILK, gain: 0.92, lift: 0.2, whole: 12, sky: 1.15, rim: 1 }),
+    silk: c.stuff({ cold: 0.9, ramp: SILK, gain: 0.92, lift: 0.2, whole: 12, sky: 1.15, rim: 1 }),
     under: c.stuff({ ramp: UNDER, gain: 1.0, lift: -0.06, rim: 1, whole: 8 }),
-    inside: c.stuff({ ramp: SILK, gain: 1.05, lift: 0.37, whole: 14, sky: 1.1, rim: 1 }),
-    bone: c.stuff({ ramp: BONE, gain: 1.2, lift: 0.08, rim: 1, whole: 2, bold: 1.5 }),
-    rib: c.stuff({ ramp: BONE, gain: 1.1, lift: 0.1, whole: 1, bold: 1.35 }),
-    twig: c.stuff({ ramp: BONE, gain: 1.15, lift: 0.04, whole: 2, bold: 2.2, part: 2 }),
-    blade: c.stuff({ ramp: BONE, gain: 1.25, lift: 0.1, rim: 1, whole: 5 }),
-    hair: c.stuff({ ramp: HAIR, gain: 0.98, lift: 0.02, rim: 1, whole: 10, most: 6 }),
-    skin: c.stuff({ ramp: SKIN, gain: 1.15, lift: 0.08, whole: 1, least: 1, paint: (d) => fingers(d.tag) }),
-    dead: c.stuff({ ramp: DEAD, gain: 1.15, lift: 0.02, rim: 1, whole: 2, bold: 1.4, paint: (d) => (d.p[2] < 1.2 ? [0, HOLE.at] : d.p[2] < 3 ? [0] : d.p[2] < 5.5 ? -2 : d.p[2] < 8 ? -1 : fingers(d.tag)) }),
+    inside: c.stuff({ cold: 0.42, ramp: SILK, gain: 1.05, lift: 0.37, whole: 14, sky: 1.1, rim: 1 }),
+    bone: c.stuff({ cold: 0.6, ramp: BONE, gain: 1.2, lift: 0.08, rim: 1, whole: 2, bold: 1.5 }),
+    rib: c.stuff({ cold: 0.4, ramp: BONE, gain: 1.1, lift: 0.1, whole: 1, bold: 1.35 }),
+    twig: c.stuff({ cold: 0.4, ramp: BONE, gain: 1.15, lift: 0.04, whole: 2, bold: 2.2, part: 2 }),
+    blade: c.stuff({ cold: 0.3, ramp: BONE, gain: 1.25, lift: 0.1, rim: 1, whole: 5 }),
+    hair: c.stuff({ cold: 0.55, ramp: HAIR, gain: 0.98, lift: 0.02, rim: 1, whole: 10, most: 6 }),
+    skin: c.stuff({ cold: 0, ramp: SKIN, gain: 1.15, lift: 0.08, whole: 1, least: 1, paint: (d) => fingers(d.tag) }),
+    dead: c.stuff({ cold: 0.8, ramp: DEAD, gain: 1.15, lift: 0.02, rim: 1, whole: 2, bold: 1.4, paint: (d) => (d.p[2] < 1.2 ? [0, HOLE.at] : d.p[2] < 3 ? [0] : d.p[2] < 5.5 ? -2 : d.p[2] < 8 ? -1 : fingers(d.tag)) }),
     hole: c.stuff({ ramp: ramp('#191634'), whole: 1, part: 0, airy: true }),
     sweep: c.stuff({ ramp: ramp(...SWEEP_TONES), glows: true, whole: 3, part: 0, paint: (d) => [sweepTone(d.u, d.tag)] }),
     nail: c.stuff({ ramp: ramp('#15162a', '#22253c', '#343a54', '#4c566e'), whole: 1 }),
@@ -128,7 +128,7 @@ export function carriedQueen(q: CarriedPose, view = 'front'): { clay: Clay; stam
     c.tube(`dead${i}`, M.dead, [d.foot, d.bend, lerp3(d.bend, d.hand, 0.6), d.hand], [2.1, 2.3, 1.7, 1.15], { n: 8, steps: 14 });
     openHand(c, `deadhand${i}`, { skin: M.dead, long: 11.5, wide: 2.2 }, d.hand, d.way, d.back, { curl: [d.curl, d.curl * 0.8, d.curl * 0.9, d.curl * 1.1], fan: 24, thumb: 0.9, side: d.side });
   });
-  return { clay: c, stamps: faces(q, view) };
+  return { clay: c, stamps: faces(q, view), light: coldLight() };
 }
 /** HER FACE, dot by dot: long and still, its upper half under the crown's shade; the eyes two thin cold lights under heavy lids. */
 const FACE = { w: '#fbfbfd', a: '#e0e2ee', b: '#b6b9d2', c: '#8286ac', d: '#535684', k: '#2c2d52', K: '#161730', E: '#e2ffff', F: '#4ad4e8', m: '#8d86ac' };

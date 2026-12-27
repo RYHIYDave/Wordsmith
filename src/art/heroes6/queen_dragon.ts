@@ -1,8 +1,8 @@
 // A, THE DRAGON'S QUEEN: the dragon's skull is her helm and her crown, its lower jaw her collar, its wing her cloak, one of its claws the blade of her scythe.
 // Black, bone, and deep wine inside the wing. Lengths as heroes6/queen_solid.ts: x the way she faces, y to her left, z up.
 import { Clay, D, add, at3, clamp, cross, curve, dot, even, len, lerp3, mixn, mul, norm, ramp, read, rnd, sm, sub, turn } from './queen_solid';
-import type { Stamp, V3 } from './queen_solid';
-import { SWEEP_TONES, crescent, fingers, fist, openHand, sweepOf, sweepTone } from './queen_kit';
+import type { Light, Stamp, V3 } from './queen_solid';
+import { SWEEP_TONES, coldLight, crescent, fingers, fist, openHand, sweepOf, sweepTone } from './queen_kit';
 
 const U: V3 = [0, 0, 1];
 /** The plane one sees her in from in front: to her right and ahead (P), up. */
@@ -59,24 +59,24 @@ const HORN = ramp('#151024', '#271d36', '#443548', '#6d5a60', '#9c877f', '#cdbca
 const SKIN = ramp('#2c2048', '#50406c', '#8474a0', '#b8aac8', '#ddd4e2', '#f4f0f4', '#ffffff');
 const SHAFT = ramp('#15101f', '#261c2e', '#3f3040', '#5d4b52', '#84706a', '#b09c8a', '#ddcfb8');
 
-export function dragonQueen(q: DragonPose, view = 'front'): { clay: Clay; stamps: Stamp[] } {
+export function dragonQueen(q: DragonPose, view = 'front'): { clay: Clay; stamps: Stamp[]; light: Light } {
   const c = new Clay();
   const M = {
     gown: c.stuff({ ramp: BLACK, gain: 1.02, lift: -0.06, rim: 1, whole: 9 }),
     scale: c.stuff({ ramp: SCALE, gain: 1.05, lift: -0.05, rim: 1, whole: 7, paint: (d) => (d.tag === 7 ? (d.p[2] > q.chest[2] + 2.5 ? -3 : d.p[2] > q.chest[2] - 1 ? -1 : 0) : 0) }),
-    outer: c.stuff({ ramp: OUTER, gain: 1.05, lift: -0.05, rim: 1, whole: 10 }),
-    wine: c.stuff({ ramp: WINE, gain: 1.1, lift: -0.02, whole: 12 }),
-    bone: c.stuff({ ramp: BONE, gain: 1.25, lift: 0.06, rim: 1, whole: 4 }),
-    horn: c.stuff({ ramp: HORN, gain: 1.2, lift: 0.0, rim: 1, whole: 5, paint: (d) => (d.tag === 1 ? (d.u < 0.16 ? -2 : d.u < 0.42 ? -1 : d.u > 0.8 ? 1 : 0) : 0) }),
-    skin: c.stuff({ ramp: SKIN, gain: 1.2, lift: 0.1, whole: 1, least: 1, paint: (d) => fingers(d.tag) }),
-    claw: c.stuff({ airy: true, ramp: BONE, gain: 1.15, lift: 0.14, rim: 1, whole: 5, paint: (d) => { const ringed = d.u < 0.36 && Math.abs(((d.u * 22) % 1) - 0.5) < 0.16 ? -1 : 0; return (q.sweep && d.u > 0.2 ? 1 : 0) + (d.u < 0.07 ? -3 : d.u < 0.14 ? -2 : d.u < 0.22 ? -1 : 0) + ringed + (d.tag === 1 ? -1 : d.tag >= 3 ? 1 : 0); } }),
-    shaft: c.stuff({ ramp: SHAFT, gain: 1.15, lift: -0.13, rim: 1, whole: 3, bold: 1.3, airy: true }),
+    outer: c.stuff({ cold: 0.8, ramp: OUTER, gain: 1.05, lift: -0.05, rim: 1, whole: 10 }),
+    wine: c.stuff({ cold: 0.5, ramp: WINE, gain: 1.1, lift: -0.02, whole: 12 }),
+    bone: c.stuff({ cold: 0.6, ramp: BONE, gain: 1.25, lift: 0.06, rim: 1, whole: 4 }),
+    horn: c.stuff({ cold: 0.75, ramp: HORN, gain: 1.2, lift: 0.0, rim: 1, whole: 5, paint: (d) => (d.tag === 1 ? (d.u < 0.16 ? -2 : d.u < 0.42 ? -1 : d.u > 0.8 ? 1 : 0) : 0) }),
+    skin: c.stuff({ cold: 0, ramp: SKIN, gain: 1.2, lift: 0.1, whole: 1, least: 1, paint: (d) => fingers(d.tag) }),
+    claw: c.stuff({ cold: 0.3, airy: true, ramp: BONE, gain: 1.15, lift: 0.14, rim: 1, whole: 5, paint: (d) => { const ringed = d.u < 0.36 && Math.abs(((d.u * 22) % 1) - 0.5) < 0.16 ? -1 : 0; return (q.sweep && d.u > 0.2 ? 1 : 0) + (d.u < 0.07 ? -3 : d.u < 0.14 ? -2 : d.u < 0.22 ? -1 : 0) + ringed + (d.tag === 1 ? -1 : d.tag >= 3 ? 1 : 0); } }),
+    shaft: c.stuff({ cold: 0.7, ramp: SHAFT, gain: 1.15, lift: -0.13, rim: 1, whole: 3, bold: 1.3, airy: true }),
     toe: c.stuff({ ramp: SCALE, gain: 1.05, lift: -0.02, whole: 5, airy: true, most: 4 }),
     sweep: c.stuff({ ramp: ramp(...SWEEP_TONES), glows: true, whole: 3, part: 0, paint: (d) => [sweepTone(d.u, d.tag)] }),
-    chip: c.stuff({ ramp: BONE, gain: 1.2, lift: 0.25, whole: 1, bold: 1.6, part: 0, airy: true }),
+    chip: c.stuff({ cold: 0, ramp: BONE, gain: 1.2, lift: 0.25, whole: 1, bold: 1.6, part: 0, airy: true }),
     dark: c.stuff({ ramp: ramp('#0d0817', '#140c20', '#1c122c', '#281a3a'), gain: 0.8, whole: 3 }),
-    tooth: c.stuff({ ramp: BONE, gain: 1.2, lift: 0.25, whole: 1, bold: 1.5, least: 5, part: 0 }),
-    strut: c.stuff({ ramp: HORN, gain: 1.2, lift: 0, rim: 1, bold: 1.5, whole: 3, paint: (d) => (d.u < 0.1 ? -4 : d.u < 0.17 ? -3 : d.u < 0.26 ? -1 : 0) }),
+    tooth: c.stuff({ cold: 0, ramp: BONE, gain: 1.2, lift: 0.25, whole: 1, bold: 1.5, least: 5, part: 0 }),
+    strut: c.stuff({ cold: 0.6, ramp: HORN, gain: 1.2, lift: 0, rim: 1, bold: 1.5, whole: 3, paint: (d) => (d.u < 0.1 ? -4 : d.u < 0.17 ? -3 : d.u < 0.26 ? -1 : 0) }),
   };
   body(c, M, q);
   wing(c, M, q, 'L'); wing(c, M, q, 'R');
@@ -86,7 +86,7 @@ export function dragonQueen(q: DragonPose, view = 'front'): { clay: Clay; stamps
   arms(c, M, q);
   scythe(c, M, q);
   if (q.sweep) sweep(c, M, q.blade, q.sweep, q.plane);
-  return { clay: c, stamps: faces(q, view) };
+  return { clay: c, stamps: faces(q, view), light: coldLight() };
 }
 type Mats = Record<string, number>;
 

@@ -4,6 +4,7 @@
 //   - THE SKY: how much of it each place sees (looked up from forty ways), so that folds, the inside of a cloak and what lies under a chin go dark by themselves;
 //   - each stuff has its own tones, dark to light, the colour turning as it darkens; a dot has one tone, no blur;
 //   - NO DARK LINE, round nothing: where one form ends before another as light as itself, the farther one goes a tone or two down in its OWN colour;
+//   - HER OWN COLD LIGHT FROM BELOW, as the Demon has his fire (art/demon_solid.ts): on every plane that looks down at it, in four steps with edges, the stronger the nearer the floor;
 //   - no crumbs: a scrap of a tone smaller than its stuff allows goes to what is round it;
 //   - round the whole of her one dot of the friend's light, as round every hero.
 // Lengths are the heroes' (art/skeleton.ts): x the way she faces, y to her left, z up; one up is one dot of the picture.
@@ -96,6 +97,8 @@ export interface Stuff {
   least?: number; most?: number;
   /** How far it goes down where a form as light as itself ends before it (tones; 1). 0: never. */
   part?: number;
+  /** How strongly her own cold light from below takes on it (1; 0: not at all), and how much of its own colour stays in it (0.22). */
+  cold?: number; tint?: number;
   /** Its own marks: a change of tone (a number), or a tone to be taken as it is, whatever the light ([tone]), or another stuff's tone ([tone, stuff]). */
   paint?: (d: Dot) => number | readonly [number] | readonly [number, number] | null;
 }
@@ -200,6 +203,10 @@ const LS = 3.5, SKY = 1.6;
 /** A hole of this many dots or fewer is none. */
 const PINHOLE = 16;
 
+/** Her cold light's four steps, faint to bright: the Demon's fire's, each leaning to the colour of the stuff it falls on. */
+const COLD = ramp('#0a3c54', '#0f6880', '#1eaec4', '#86ecea');
+const lean = (a: RGB, b: RGB, k: number): RGB => [Math.round(mixn(a[0], b[0], k)), Math.round(mixn(a[1], b[1], k)), Math.round(mixn(a[2], b[2], k))];
+
 type Put = (i: number, z: number, u: number, v: number) => void;
 function fill(ax: number, ay: number, az: number, bx: number, by: number, bz: number, cx: number, cy: number, cz: number, W: number, H: number, put: Put): void {
   const d = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay);
@@ -230,13 +237,15 @@ class Seen {
 /** Forty ways of the sky, evenly strewn, more from above. */
 const WAYS: readonly V3[] = Array.from({ length: 40 }, (_, i) => { const z = 1 - ((i + 0.5) / 40) * 1.35, r = Math.sqrt(Math.max(0, 1 - z * z)), a = i * 2.399963; return norm([Math.cos(a) * r, Math.sin(a) * r, z]); });
 
-export interface Light { /** A second, cold light: from where by the picture (right, toward the eye, up), how strong; on the planes the sun does not reach. */ back?: { from: V3; k: number }; sun?: V3; /** The whole of her as one form: that much lighter toward the light, darker away, round a place, this many dots wide. */ form?: { c: V3; r: number; k: number } }
+export interface Light { /** Her own cold light: from where by the picture (right, toward the eye along the floor, up), how strong, how tall she is (it is nearly gone up there). */ cold?: { from: V3; k: number; tall: number }; sun?: V3; /** The whole of her as one form: that much lighter toward the light, darker away, round a place, this many dots wide. */ form?: { c: V3; r: number; k: number } }
 
 export function paint(clay: Clay, v: View, stamps: readonly Stamp[] = [], light: Light = {}, rim: string | null = FRIEND_RIM): Painted {
   const { w: W, h: H, ax, ay } = v, { rows, eye } = viewOf(v.view), N = W * H, tris = clay.tris;
   const at = (p: V3): readonly [number, number] => [ax + dot(rows[0], p), ay + dot(rows[1], p)], near = (p: V3): number => dot(rows[2], p);
   const right = norm([rows[0][0], rows[0][1], 0]), toward = norm([rows[1][0], rows[1][1], 0]), way = (f: V3): V3 => norm(add(mul(right, f[0]), add(mul(toward, f[1]), [0, 0, f[2]])));
-  const L = way(light.sun ?? SUN), half = norm(add(L, eye)), B = light.back ? way(light.back.from) : null;
+  const L = way(light.sun ?? SUN), half = norm(add(L, eye)), B = light.cold ? way(light.cold.from) : null;
+  // (each stuff once more as the cold light finds it: its place in the list is its own and as many again)
+  const own = clay.stuffs.length, stuffs: Stuff[] = [...clay.stuffs, ...clay.stuffs.map((s) => ({ ...s, ramp: COLD.map((q) => lean(q, s.ramp[Math.min(4, s.ramp.length - 1)], s.tint ?? 0.22)) }))];
   // ---- sixteen places a dot
   const sw = W * S, sh = H * S, Z = new Float32Array(sw * sh).fill(-Infinity), T = new Int32Array(sw * sh).fill(-1), U = new Float32Array(sw * sh), V = new Float32Array(sw * sh);
   tris.forEach((t, n) => {
@@ -246,7 +255,7 @@ export function paint(clay: Clay, v: View, stamps: readonly Stamp[] = [], light:
   });
   const casts = tris.filter((t) => !clay.stuffs[t.m].glows && !clay.stuffs[t.m].airy), sun = new Seen(casts, L, LS), sky = WAYS.map((d) => new Seen(casts, d, SKY)), glow = B ? new Seen(casts, B, 2.5) : null;
   // ---- each dot: whose it is, how much light it has
-  const part = new Int32Array(N).fill(-1), stuff = new Int32Array(N).fill(-1), z1 = new Float32Array(N).fill(-Infinity), val = new Float32Array(N), who = new Int32Array(N).fill(-1), lit = new Float32Array(N), open = new Float32Array(N), nrm: V3[] = new Array(N);
+  const part = new Int32Array(N).fill(-1), stuff = new Int32Array(N).fill(-1), z1 = new Float32Array(N).fill(-Infinity), val = new Float32Array(N), who = new Int32Array(N).fill(-1), lit = new Float32Array(N), open = new Float32Array(N), below = new Float32Array(N), nrm: V3[] = new Array(N);
   const votes = new Map<number, number>();
   const heart = light.form ? at(light.form.c) : null, sl = Math.hypot(SUN[0], SUN[2]);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -283,9 +292,10 @@ export function paint(clay: Clay, v: View, stamps: readonly Stamp[] = [], light:
     const n = norm([nx, ny, nz]), P: V3 = [px / cnt, py / cnt, pz / cnt];
     let a = 0, b = 0;
     if (!s.glows) sky.forEach((o, i) => { const c = dot(n, WAYS[i]); if (c <= 0.02) return; const g = c * (0.55 + 0.45 * WAYS[i][2]); b += g; if (o.free(add(P, mul(n, 0.8)), 0.9 + 0.8 * (1 - c))) a += g; });
-    const o = b > 0 ? a / b : 1, lamp = B && glow ? Math.max(0, dot(n, B)) * (glow.free(add(P, mul(n, 0.4)), 0.6) ? 1 : 0.1) * (light.back as { k: number }).k : 0;
+    const o = b > 0 ? a / b : 1;
+    if (B && glow && light.cold && !s.glows) { const f = dot(n, B); if (f > 0) below[k] = f * (glow.free(add(P, mul(n, 0.5)), 0.7 + 0.8 * (1 - f)) ? 1 : 0.22) * light.cold.k * (s.cold ?? 1) * Math.max(0.12, 1.12 - 0.86 * (P[2] / light.cold.tall)); }
     part[k] = Math.floor(best / 256); stuff[k] = m; z1[k] = zz / cnt; who[k] = mid; lit[k] = suns / cnt; open[k] = o; nrm[k] = n;
-    let q = 0.64 * (s.sun ?? 1) * (sum / cnt) + (s.sky ?? 1) * o * (0.2 + 0.13 * n[2] + 0.05 * dot(n, eye)) + lamp;
+    let q = 0.64 * (s.sun ?? 1) * (sum / cnt) + (s.sky ?? 1) * o * (0.2 + 0.13 * n[2] + 0.05 * dot(n, eye));
     if (light.form && heart) q += light.form.k * clamp(((x - heart[0]) * SUN[0] - (y - heart[1]) * SUN[2]) / sl / light.form.r, -1, 1) * 0.5;
     if (s.gloss !== undefined && suns * 2 > cnt && dot(n, half) > s.gloss) q += (s.shine ?? 1) / s.ramp.length;
     val[k] = (s.lift ?? 0) + q * (s.gain ?? 1);
@@ -315,66 +325,73 @@ export function paint(clay: Clay, v: View, stamps: readonly Stamp[] = [], light:
       else if (got) { mark[k] = 1; if (got.length === 2) { ink[k] = got[1]; t = clamp(got[0], 0, clay.stuffs[got[1]].ramp.length - 1); } else t = clamp(got[0], 0, n - 1); }
     }
     tone[k] = t;
+    // (her cold light: a step where it is stronger there than the light from above; along an edge that ends downward a step more; where it is faint it only tints the dark)
+    if (below[k] > 0 && !mark[k]) {
+      const j = y < H - 1 ? k + W : -1, foot = j < 0 || part[j] < 0 || (part[j] !== part[k] && z1[k] - z1[j] > 2);
+      const f = below[k] + (foot && below[k] > 0.1 ? 0.12 : 0) - Math.max(0, calm[k] - 0.42) * 0.8, c = f > 0.94 ? 3 : f > 0.74 ? 2 : f > 0.5 ? 1 : f > 0.3 ? 0 : -1;
+      if (c >= 0) { ink[k] = stuff[k] + own; tone[k] = c; }
+    }
   }
   // ---- no crumbs
+  const lum = (m: number, t: number): number => { const c = stuffs[m].ramp[t]; return 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]; };
   const EIGHT = [-1, 1, -W, W, -W - 1, -W + 1, W - 1, W + 1];
   const crumbs = (): void => {
-    const seen = new Uint8Array(N), small: number[][] = [], biggest = new Map<number, number>();
+    const seen = new Uint8Array(N), small: number[][] = [], biggest = new Map<number, number>(), kin = (a: number, b: number): boolean => part[a] === part[b] && ink[a] % own === ink[b] % own;
     for (let k0 = 0; k0 < N; k0++) {
       if (seen[k0] || part[k0] < 0 || mark[k0]) continue;
-      const own = [k0]; seen[k0] = 1;
-      for (let i = 0; i < own.length; i++) for (const d of [-1, 1, -W, W]) { const j = own[i] + d; if (j < 0 || j >= N || seen[j] || mark[j] || part[j] !== part[k0] || ink[j] !== ink[k0] || tone[j] !== tone[k0]) continue; seen[j] = 1; own.push(j); }
-      const id = part[k0] * 256 + ink[k0];
-      biggest.set(id, Math.max(biggest.get(id) ?? 0, own.length));
-      if (own.length < (clay.stuffs[ink[k0]].whole ?? 5)) small.push(own);
+      const mass = [k0]; seen[k0] = 1;
+      for (let i = 0; i < mass.length; i++) for (const d of [-1, 1, -W, W]) { const j = mass[i] + d; if (j < 0 || j >= N || seen[j] || mark[j] || part[j] !== part[k0] || ink[j] !== ink[k0] || tone[j] !== tone[k0]) continue; seen[j] = 1; mass.push(j); }
+      const id = part[k0] * 256 + (ink[k0] % own);
+      biggest.set(id, Math.max(biggest.get(id) ?? 0, mass.length));
+      if (mass.length < (stuffs[ink[k0]].whole ?? 5)) small.push(mass);
     }
     small.sort((a, b) => a.length - b.length);
-    for (const own of small) {
-      if (own.length === biggest.get(part[own[0]] * 256 + ink[own[0]])) continue;
-      const mine = new Set(own), v2 = new Map<number, number>();
-      for (const k of own) for (const d of [-1, 1, -W, W]) { const j = k + d; if (j >= 0 && j < N && !mine.has(j) && !mark[j] && part[j] === part[k] && ink[j] === ink[k]) v2.set(tone[j], (v2.get(tone[j]) ?? 0) + 1); }
-      let to = -1, most = 0; const was = tone[own[0]];
-      for (const [t, c] of v2) if (c > most || (c === most && Math.abs(t - was) < Math.abs(to - was))) { most = c; to = t; }
-      if (to >= 0) for (const k of own) tone[k] = to;
+    for (const mass of small) {
+      if (mass.length === biggest.get(part[mass[0]] * 256 + (ink[mass[0]] % own))) continue;
+      const mine = new Set(mass), v2 = new Map<number, number>();
+      for (const k of mass) for (const d of [-1, 1, -W, W]) { const j = k + d; if (j >= 0 && j < N && !mine.has(j) && !mark[j] && kin(j, k)) { const q = ink[j] * 8 + tone[j]; v2.set(q, (v2.get(q) ?? 0) + 1); } }
+      let to = -1, most = 0; const was = lum(ink[mass[0]], tone[mass[0]]), off = (q: number): number => (q < 0 ? 1e9 : Math.abs(lum(q >> 3, q & 7) - was));
+      for (const [t, c] of v2) if (c > most || (c === most && off(t) < off(to))) { most = c; to = t; }
+      if (to >= 0) for (const k of mass) { ink[k] = to >> 3; tone[k] = to & 7; }
     }
   };
   crumbs();
   // (the edge of a patch: a dot that sticks out of it, or a notch in it, goes with most of the eight round it)
   for (let pass = 0; pass < 2; pass++) {
-    const was = tone.slice();
+    const was = new Int32Array(N); for (let k = 0; k < N; k++) was[k] = ink[k] * 8 + tone[k];
     for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
       const k = y * W + x;
-      if (part[k] < 0 || mark[k] || clay.stuffs[ink[k]].glows) continue;
+      if (part[k] < 0 || mark[k] || stuffs[ink[k]].glows) continue;
       let same = 0, all = 0; const v2 = new Map<number, number>();
-      for (const d of EIGHT) { const j = k + d; if (part[j] !== part[k] || ink[j] !== ink[k] || mark[j]) continue; all++; if (was[j] === was[k]) same++; else v2.set(was[j], (v2.get(was[j]) ?? 0) + 1); }
+      for (const d of EIGHT) { const j = k + d; if (part[j] !== part[k] || (was[j] >> 3) % own !== (was[k] >> 3) % own || mark[j]) continue; all++; if (was[j] === was[k]) same++; else v2.set(was[j], (v2.get(was[j]) ?? 0) + 1); }
       if (all < 6 || same > 2) continue;
-      for (const [t, c] of v2) if (c >= 5) tone[k] = t;
+      for (const [t, c] of v2) if (c >= 5) { ink[k] = t >> 3; tone[k] = t & 7; }
     }
   }
   crumbs();
   // ---- FORMS PART BY LIGHT AND SHADE: where a nearer form ends before one about as light, the farther goes down in its own colour along the edge
-  const lum = (m: number, t: number): number => { const c = clay.stuffs[m].ramp[t]; return 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]; };
   {
     const was = tone.slice(), down: [number, number][] = [];
     for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
       const k = y * W + x;
-      if (part[k] < 0 || clay.stuffs[ink[k]].glows || mark[k]) continue;
-      const s = clay.stuffs[ink[k]], most = s.part ?? 1;
+      if (part[k] < 0 || stuffs[ink[k]].glows || mark[k]) continue;
+      const s = stuffs[ink[k]], most = s.part ?? 1;
       if (!most) continue;
       let need = 0;
       for (const [d, side] of [[-1, 1], [-W, 1], [1, 0], [W, 0]] as const) {
         const j = k + d;
-        if (part[j] < 0 || part[j] === part[k] || clay.stuffs[ink[j]].glows || z1[j] - z1[k] < (side ? 0.5 : 1.4)) continue;
+        if (part[j] < 0 || part[j] === part[k] || stuffs[ink[j]].glows || z1[j] - z1[k] < (side ? 0.5 : 1.4)) continue;
         const a = lum(ink[j], was[j]), b = lum(ink[k], was[k]);
-        if (Math.abs(a - b) < 26 && was[k] > 0) need = Math.max(need, side ? most : Math.max(1, most - 1));
+        if (Math.abs(a - b) < 26 && (was[k] > 0 || ink[k] >= own)) need = Math.max(need, side ? most : Math.max(1, most - 1));
       }
-      if (need) down.push([k, Math.max(0, was[k] - need)]);
+      if (need) down.push([k, was[k] - need]);
     }
-    for (const [k, t] of down) tone[k] = t;
+    // (below the faintest of the cold light lies the stuff's own dark)
+    for (const [k, t] of down) { if (t < 0 && ink[k] >= own) { ink[k] -= own; tone[k] = 1; } else tone[k] = Math.max(0, t); }
   }
   // ---- the picture
   const out = new Px(W, H), d = out.d, put = (k: number, c: RGB): void => { d[k * 4] = c[0]; d[k * 4 + 1] = c[1]; d[k * 4 + 2] = c[2]; d[k * 4 + 3] = 255; };
-  for (let k = 0; k < N; k++) if (part[k] >= 0) put(k, clay.stuffs[ink[k]].ramp[tone[k]]);
+  for (let k = 0; k < N; k++) if (part[k] >= 0) put(k, stuffs[ink[k]].ramp[tone[k]]);
   for (const s of stamps) {
     const [fx, fy] = at(s.on), X = Math.round(fx) - s.x, Y = Math.round(fy) - s.y, zs = near(s.on);
     s.rows.forEach((r, j) => [...r].forEach((c, i) => {
@@ -396,8 +413,8 @@ export function paint(clay: Clay, v: View, stamps: readonly Stamp[] = [], light:
     for (let k0 = 0; k0 < N; k0++) {
       if (seen[k0] || d[k0 * 4 + 3]) continue;
       const own = [k0]; seen[k0] = 1; let far = -1;
-      for (let i = 0; i < own.length; i++) for (const e of [-1, 1, -W, W]) { const j = own[i] + e; if (j < 0 || j >= N) continue; if (d[j * 4 + 3]) { if (part[j] >= 0 && stuff[j] >= 0 && !clay.stuffs[ink[j]].glows && (far < 0 || z1[j] < z1[far])) far = j; continue; } if (!seen[j]) { seen[j] = 1; own.push(j); } }
-      if (own.length <= PINHOLE && far >= 0) for (const k of own) { put(k, clay.stuffs[ink[far]].ramp[Math.max(0, tone[far] - 1)]); part[k] = part[far]; stuff[k] = stuff[far]; ink[k] = ink[far]; tone[k] = Math.max(0, tone[far] - 1); z1[k] = z1[far]; }
+      for (let i = 0; i < own.length; i++) for (const e of [-1, 1, -W, W]) { const j = own[i] + e; if (j < 0 || j >= N) continue; if (d[j * 4 + 3]) { if (part[j] >= 0 && stuff[j] >= 0 && !stuffs[ink[j]].glows && (far < 0 || z1[j] < z1[far])) far = j; continue; } if (!seen[j]) { seen[j] = 1; own.push(j); } }
+      if (own.length <= PINHOLE && far >= 0) for (const k of own) { put(k, stuffs[ink[far]].ramp[Math.max(0, tone[far] - 1)]); part[k] = part[far]; stuff[k] = stuff[far]; ink[k] = ink[far]; tone[k] = Math.max(0, tone[far] - 1); z1[k] = z1[far]; }
     }
   }
   if (rim) edge(out, rim);

@@ -72,6 +72,8 @@ export function crescent(c: Clay, name: string, m: number, arc: readonly V3[], w
   const back = (s: number): V3[] => rows.map((r) => at3(r.p, r.a, -r.w, n, s * 0.55 * o.thick * clamp(r.w / 3, 0.12, 1)));
   c.folds(name, m, [back(-1), back(1)], { steps: S, tag: 1 });
 }
+/** HER OWN COLD LIGHT: out of the floor before her and to the picture's right, so that it finds the sides the light from above leaves dark. */
+export const coldLight = (k = 1, tall = 96): { cold: { from: V3; k: number; tall: number } } => ({ cold: { from: norm([0.5, 0.58, -0.64]), k, tall } });
 /** THE COLOURS OF THE LIGHT A BLADE LEAVES, the friend's: thin end to the blade; and how it is laid on the streaks of `sweepOf`. */
 export const SWEEP_TONES = ['#1d6d8a', '#3cbcd2', '#a4eef0', '#f6ffff'] as const;
 export const sweepTone = (u: number, tag: number): number => (u < 0.1 ? 3 : tag === 2 ? (u < 0.5 ? 2 : u < 0.8 ? 1 : 0) : u < 0.26 ? 2 : u < 0.62 ? 1 : 0);
