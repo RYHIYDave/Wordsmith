@@ -28,6 +28,14 @@ var _folk := 0
 var _great_ones := 0
 
 
+## (`--firstfilm=1`: the heroes drawn new, first/ranger_film.gd, by the same means)
+func run(main, hero, d: String) -> void:
+	if main._arg("firstfilm") == "1" and get_script().resource_path.ends_with("film_ranger_mage.gd"):
+		await load("res://scripts/first/ranger_film.gd").new().run(main, hero, d)
+		return
+	await super(main, hero, d)
+
+
 func _hero() -> String:
 	return M._arg("who") if M._arg("who") != "" else "ranger"
 
