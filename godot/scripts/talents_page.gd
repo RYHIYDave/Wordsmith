@@ -908,8 +908,10 @@ static func pick_of(h, d: Dictionary) -> String:
 
 
 ## The stone under a press (game pixels), with the game's pad of a pixel round it; "" for none.
-func stone_at(at: Vector2) -> String:
+## (a shaped tree reaches over the middle of the screen: a touch on the game's half is told as one right of the panel, inventory.gd _to_panel; `span`: the screen's width)
+func stone_at(at: Vector2, span := 0.0) -> String:
 	for n in lay.get("nodes", []):
-		if (n["r"] as Rect2).grow(1.0).has_point(at):
+		var r: Rect2 = (n["r"] as Rect2).grow(1.0)
+		if r.has_point(at) or (span > 0.0 and r.has_point(at - Vector2(span, 0))):
 			return n["def"]["id"]
 	return ""

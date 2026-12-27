@@ -467,11 +467,13 @@ func _pressed(at: Vector2) -> void:
 			return
 	# (THE SKILL TREES' page: its card's buttons, then a stone, read)
 	if _page == "talents":
+		# (THE TREE OVER THE WHOLE SCREEN, talents_anew.gd: what reaches over the screen's middle is told from the other half too)
+		var span := 0.0 if _tall() else size.x
 		for b in _tal_buttons:
-			if b[0].has_point(at):
+			if b[0].has_point(at) or (span > 0.0 and b[0].has_point(at + Vector2(span, 0))):
 				_tal_press(b[1], b[2])
 				return
-		var id: String = _tal.stone_at(at / K)
+		var id: String = _tal.stone_at(at / K, span / K)
 		if id != "":
 			# (THE WARRIOR'S WEAPONS, a button each that says which it is: a tap changes to it at once while nothing is spent on the one he holds; else its card says what must come first)
 			if _tal.lay.get("shaped", false) and Talents.is_weapon(hero.cls, id) and Talents.open(hero.cls, hero.talents, id):
@@ -1429,11 +1431,11 @@ func _draw() -> void:
 	var blink := sin(_t * 7.0) > 0.0
 	# (THE VIEW: with the panel up and no service beside it, the game is seen with the hero in the middle of the half it has
 	# (main.ts renderer.view, gameRect); beside a service the picture stays where it was)
-	if hero != null and hero._cam != null and shop == "" and altar < 0 and wsmith == "" and svc == "":
+	if hero != null and hero._cam != null and ((shop == "" and altar < 0 and wsmith == "" and svc == "") or (Slate.ON and _page == "talents" and _tal._anew().wide())):
 		if _tall():
 			hero._cam.offset = Vector2(0.0, -24.0 + _ph() / 2.0 / maxf(0.01, hero._cam.zoom.y))
 		else:
-			hero._cam.offset.x = W / 2.0 / maxf(0.01, hero._cam.zoom.x)
+			hero._cam.offset.x = (_tal.nu.view_aside() if Slate.ON and _tal.nu != null else W / 2.0) / maxf(0.01, hero._cam.zoom.x)
 			# (THE MENUS PAINTED ANEW: moved up while a talent's card stands at the foot, so that the hero stands clear of it)
 			if Slate.ON and _tal.nu != null:
 				hero._cam.offset.y = _cam_y + _tal.nu.step_lift(_dt) / maxf(0.01, hero._cam.zoom.y)
@@ -1523,13 +1525,15 @@ func _draw() -> void:
 	# (UPRIGHT: the part above the panel is a game pixel or so taller than a half is laid out: a service's ground reaches down to it)
 	if _tall() and (shop != "" or altar >= 0 or wsmith != "" or svc != ""):
 		draw_rect(Rect2(W, _vh() - 2.0 * K, W, size.y - _ph() - _vh() + 2.0 * K), PANEL)
-	if shop != "":
+	# (TALENTS over the whole screen, talents_anew.gd wide: whoever he stands at waits behind it, and is there again on every other page)
+	var whole: bool = Slate.ON and _page == "talents" and _tal != null and _tal._anew().wide()
+	if shop != "" and not whole:
 		_shelf()
-	if altar >= 0:
+	if altar >= 0 and not whole:
 		_altar_side(blink)
-	if wsmith != "":
+	if wsmith != "" and not whole:
 		_ws_side(blink)
-	if svc != "":
+	if svc != "" and not whole:
 		_svc_side(blink)
 	# (WORD_LEX: his lexicon open, every word on a panel of its own over the game's half)
 	if _lex_panel.has_area():

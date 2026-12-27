@@ -279,9 +279,11 @@ func head(first: bool, blink: bool) -> void:
 func ground(gl: float, gt: float, gr: float, gb: float) -> void:
 	var W: float = I._hw()
 	var H: float = I._vh()
-	I.draw_rect(Rect2(-gl, -gt, W + gl + gr, H + gt + gb), S.NIGHT)
-	I.draw_rect(Rect2(0, -gt, 2, H + gt + gb), S.EDGE)
-	I.draw_rect(Rect2(2, -gt, 1, H + gt + gb), S.INK)
+	# (TALENTS reaches over the middle, as far left as its tree needs: talents_anew.gd left)
+	var x: float = I._tal._anew().left() if I._page == "talents" and I._tal != null else 0.0
+	I.draw_rect(Rect2(x - gl, -gt, W - x + gl + gr, H + gt + gb) if x == 0.0 or x <= -W else Rect2(x, -gt, W - x + gr, H + gt + gb), S.NIGHT)
+	I.draw_rect(Rect2(x, -gt, 2, H + gt + gb), S.EDGE)
+	I.draw_rect(Rect2(x + 2, -gt, 1, H + gt + gb), S.INK)
 
 
 ## A thing in its slot: as large as its picture goes in whole dots.
@@ -932,6 +934,17 @@ func note() -> void:
 	var service: bool = I.shop != "" or I.altar >= 0 or I.wsmith != "" or I.svc != "" or I._rb_on == "game"
 	var ls: Array
 	var r: Rect2
+	if I._page == "talents" and I._tal._anew().wide():
+		# (over the tree's foot it would lie on an arrow: at the head of the game's column; on a tablet where the card's name stands)
+		var A = I._tal._anew()
+		var x: float = A._side() - I._hw()
+		var w: float = A.COLUMN * A._u()
+		ls = S.wrap(I._note, w - 24.0, S.LOW)
+		r = Rect2(x, 8.0, w, ls.size() * 20.0 + 18.0)
+		S.panel(I, r, false, S.INK)
+		for i in ls.size():
+			S.text(I, Vector2(r.get_center().x, r.position.y + 12.0 + i * 20.0), ls[i], S.BAD, S.LOW, "c")
+		return
 	if service or I._tall():
 		ls = S.wrap(I._note, I._hw() - 60.0)
 		r = Rect2(12.0, minf(I._strip_y, I._vh() - 20.0) - ls.size() * 27.0 - 24.0, I._hw() - 24.0, ls.size() * 27.0 + 20.0)
