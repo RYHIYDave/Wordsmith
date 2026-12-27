@@ -5,20 +5,22 @@ import { stage } from '../../src/art/skin';
 import { turnedStage } from '../../src/art/warrior_up';
 import { add, lerp3, mul, norm, sub, len, cross, dot } from '../../src/art/skeleton';
 import type { V3 } from '../../src/art/skeleton';
-import { CN_BUILD, CN_SPIN, gunAt } from '../../src/art/heroes6/cannoneer';
-import type { CnSide } from '../../src/art/heroes6/cannoneer';
-import { poseCannoneer } from '../../src/art/heroes6/cannoneer_rig';
-import type { CnMove, Pose } from '../../src/art/heroes6/cannoneer_rig';
+import { CF_SPIN, cfBackKegs, kegR, CF_KEG } from '../../src/art/first/cannoneer_dummy';
+import type { CfSide } from '../../src/art/first/cannoneer_dummy';
+import { CF_BUILD, CF_IRON, gunAt, poseCf } from '../../src/art/first/cannoneer_bones';
+import type { CfMove, Pose } from '../../src/art/first/cannoneer_bones';
 // @ts-expect-error (plain JavaScript)
 import { encodePng } from '../png.mjs';
 
-export const W = 380, H = 330, AX = 190, AY = 250, BIG = 1.25;
+export const W = 380, H = 330, AX = 190, AY = 250, BIG = 1;
+const told = new Set<string>();
 type C3 = readonly [number, number, number];
 export interface Bare { px: Uint8ClampedArray; id: Int16Array }
 /** Swept balls: every limb a row of them, each dot the nearest one's. */
-export function bare(m: CnMove, rest: Pose, f: number, side: CnSide, black = false, kegs = 3): Bare {
-  const p = poseCannoneer(m, rest, f), s = p.s, B = CN_BUILD, st = turnedStage(stage('front', 0, 0), CN_SPIN[side]);
+export function bare(m: CfMove, rest: Pose, f: number, side: CfSide, black = false, kegs = 3): Bare {
+  const p = poseCf(m, rest, f), s = p.s, B = CF_BUILD, st = turnedStage(stage('front', 0, 0), CF_SPIN[side]);
   const px = new Uint8ClampedArray(W * H * 4), z = new Float32Array(W * H).fill(-1e9), id = new Int16Array(W * H).fill(-1);
+  if (p.miss > 0.8 && !told.has(`${m.name} ${f}`) && told.add(`${m.name} ${f}`)) console.log(`HAND OFF BY ${p.miss.toFixed(1)}: ${m.name} ${f} ${side}`);
   let part = 0;
   const ball = (c: V3, r: number, col: C3): void => {
     const [x0, y0] = st.at(mul(c, BIG)), n0 = st.near(mul(c, BIG)), x = AX + x0, y = AY + y0, R = r * BIG;
@@ -36,31 +38,27 @@ export function bare(m: CnMove, rest: Pose, f: number, side: CnSide, black = fal
   /** A trunk piece: an egg by three half-lengths, as balls over it. */
   const egg = (c: V3, r: readonly V3[], a: number, b: number, h: number, col: C3): void => { part++; const R = Math.min(a, b, h) * 0.8; for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) for (let k = -4; k <= 4; k++) { const u = i / 4, v = j / 4, w = k / 4, q = Math.hypot(u, v, w); if (q > 1.001 || q < 0.55) continue; ball(add(c, add(mul(r[0], u * (a - R)), add(mul(r[1], v * (b - R)), mul(r[2], w * (h - R))))), R, col); } };
   const SKIN: C3 = [232, 168, 122], SHIRT: C3 = [196, 188, 190], TROU: C3 = [92, 116, 140], BOOT: C3 = [110, 84, 78], IRON: C3 = [140, 146, 96], RED: C3 = [226, 62, 48], HAIR: C3 = [128, 70, 46], OAK: C3 = [188, 128, 72], ROPE: C3 = [200, 170, 120];
-  // legs, wide thighs, sea boots
+  const [lH, lK, lA] = B.legR, [aS, aE, aW] = B.armR;
   for (const L of [true, false]) {
     const hip = L ? s.hipL : s.hipR, kn = L ? s.kneeL : s.kneeR, an = L ? s.ankleL : s.ankleR, he = L ? s.heelL : s.heelR, to = L ? s.toeL : s.toeR;
-    limb(hip, kn, 7.4, 6.0, TROU, 1.0, 0.35); limb(kn, an, 5.8, 4.4, BOOT, 1.2, 0.35); limb(add(he, [0, 0, 1.6]), add(to, [0, 0, 1.0]), 3.2, 3.0, BOOT, 1.0, 0.5);
+    limb(hip, kn, lH + 0.8, lK + 0.6, TROU, 1.2, 0.35); limb(kn, an, lK + 0.4, lA, BOOT, 1.4, 0.35); limb(add(he, [0, 0, 2]), add(to, [0, 0, 1.4]), 4, 3.8, BOOT, 1.2, 0.5);
   }
-  egg(s.pelvis, s.hips, 8.4, 11, 7, TROU);
-  egg(lerp3(s.waist, s.ribs, 0.35), s.belly, 12, 13, 8.4, SHIRT);
-  egg(add(lerp3(s.ribs, s.neck, 0.45), mul(s.chest[0], 0.5)), s.chest, 10, 14, 8.6, SHIRT);
-  limb(add(s.neck, mul(s.upper[2], -2)), add(s.head, [0, 0, -2]), 6.4, 5, SKIN);
-  part++; ball(s.head, 5.9, SKIN);
+  egg(s.pelvis, s.hips, B.pelvisDeep + 1, B.pelvisHalf + 1, 8.6, TROU);
+  egg(lerp3(s.waist, s.ribs, 0.35), s.belly, B.waistDeep + 1.4, B.waistHalf + 0.4, 10, SHIRT);
+  egg(add(lerp3(s.ribs, s.neck, 0.45), mul(s.chest[0], 0.5)), s.chest, B.ribDeep + 0.6, B.ribHalf + 1, 10.4, SHIRT);
+  limb(add(s.neck, mul(s.upper[2], -2)), add(s.head, [0, 0, -2]), 7.6, 6, SKIN);
+  part++; ball(s.head, 7, SKIN);
   const up = s.face[2], fw = s.face[0];
-  egg(add(s.head, add(mul(up, 2.4), mul(fw, -0.6))), s.face, 6.8, 6.4, 4.2, RED);
-  limb(add(s.head, add(mul(up, -2.6), mul(fw, 3.2))), add(add(s.head, add(mul(up, -9.5), mul(fw, 5.2))), mul(p.lag ?? [0, 0, 0], 0.35)), 4.6, 2.4, HAIR);
-  { const kn = add(s.head, add(mul(fw, -6.4), mul(up, 1.4))), lag = p.lag ?? [0, 0, 0], w = norm(add(add(mul(fw, -0.6), [0, 0, -0.7]), mul(lag, 0.25))); limb(kn, add(kn, mul(w, 9)), 1.9, 1.5, RED); limb(add(kn, mul(s.face[1], 2)), add(kn, add(mul(w, 7), mul(s.face[1], 3))), 1.7, 1.3, RED); }
-  // arms: hams
+  egg(add(s.head, add(mul(up, 2.8), mul(fw, -0.6))), s.face, 7.8, 7.4, 5, RED);
+  limb(add(s.head, add(mul(up, -3.2), mul(fw, 4))), add(add(s.head, add(mul(up, -11), mul(fw, 6.4))), mul(p.lag ?? [0, 0, 0], 0.35)), 5.4, 2.8, HAIR);
+  { const kn = add(s.head, add(mul(fw, -7.4), mul(up, 1.6))), lag = p.lag ?? [0, 0, 0], w = norm(add(add(mul(fw, -0.6), [0, 0, -0.7]), mul(lag, 0.25))); limb(kn, add(kn, mul(w, 12)), 2.3, 1.8, RED); limb(add(kn, mul(s.face[1], 2)), add(kn, add(mul(w, 9), mul(s.face[1], 4))), 2, 1.6, RED); }
   for (const L of [true, false]) {
     const sh = L ? s.shoulderL : s.shoulderR, el = L ? s.elbowL : s.elbowR, ha = L ? s.handL : s.handR;
-    limb(sh, el, 6.4, 4.8, SKIN, 0.8, 0.3); limb(el, ha, 4.6, 3.4, SKIN, 1.9, 0.35); part++; ball(ha, 4.4, SKIN);
+    limb(sh, el, aS + 0.8, aE, SKIN, 0.8, 0.3); limb(el, ha, aE, aW, SKIN, 2.2, 0.35); part++; ball(ha, 5.2, SKIN);
   }
-  // the gun
-  const g = p.gun, G = (a: number, b: number, ra: number, rb: number, c: C3): void => limb(gunAt(g, a), gunAt(g, b), ra, rb, c);
-  G(-6, 4, 2.1, 2.1, ROPE); G(6, 9, 6, 6.6, IRON); G(10, 27, 6.4, 5.4, IRON); G(9.4, 10.4, 7.4, 7.4, IRON); G(21, 22, 6.8, 6.8, IRON); G(28, 31, 5.8, 7, IRON); G(31.4, 32, 7.8, 7.8, IRON);
-  // kegs on his back
-  { const pl = add(add(s.neck, mul(s.chest[2], -1.8)), mul(s.chest[0], -14)); [[-7.6, 0], [7.6, 0], [0, 6]].slice(0, kegs).forEach(([y, up0]) => { const c = add(pl, add(mul(s.chest[1], y), mul(s.chest[2], up0))); limb(add(c, mul(s.chest[2], -5)), add(c, mul(s.chest[2], 5)), 5, 5, OAK, 1, 0.5); }); }
-  if (p.keg) limb(add(p.keg.p, mul(p.keg.u, -10)), add(p.keg.p, mul(p.keg.u, 10)), 8, 8, OAK, 1.4, 0.5);
+  for (let i = 1; i < CF_IRON.length; i++) limb(gunAt(p.gun, CF_IRON[i - 1][0]), gunAt(p.gun, CF_IRON[i][0]), Math.max(1.5, CF_IRON[i - 1][1]), CF_IRON[i][1], i < 4 ? ROPE : IRON);
+  cfBackKegs(p).slice(0, kegs).forEach((k) => { part++; for (let i = -8; i <= 8; i++) ball(add(k.p, mul(k.u, (i / 8) * (CF_KEG.half - 4))), kegR((i / 8) * CF_KEG.half), OAK); });
+  if (p.keg) limb(add(p.keg.p, mul(p.keg.u, -10)), add(p.keg.p, mul(p.keg.u, 10)), 10, 10, OAK, 1.8, 0.5);
   void cross; void dot; void B;
   return { px, id };
 }
@@ -76,7 +74,7 @@ export function page(cells: Bare[][], k: number, floor: C3): { w: number; h: num
 }
 if (process.argv[1]?.endsWith('cannoneer_bare.ts')) {
   const [out, what, sides = 'frontL,front,toward,away', times = '2', how = 'bare', file = '../../src/art/first/cannoneer_moves.ts'] = process.argv.slice(2);
-  const M = await import(file), moves = (M.CF_MOVES ?? M.CN_MOVES) as Record<string, CnMove>, rest = (M.CF_REST ?? M.CN_REST) as Pose, list = (sides === 'all' ? Object.keys(CN_SPIN) : sides.split(',')) as CnSide[];
+  const M = await import(file), moves = (M.CF_BLOWS ?? M.CF_MOVES) as Record<string, CfMove>, rest = ((await import('../../src/art/first/cannoneer_stands')).CF_REST) as Pose, list = (sides === 'all' ? Object.keys(CF_SPIN) : sides.split(',')) as CfSide[];
   // (`--strip`: a row a side, a column a picture: <move>:<from>-<to>/<step>)
   if (/-/.test(what)) {
     const cells = list.map((sd) => what.split(',').flatMap((w) => { const [n, r] = w.split(':'), [a, b, c] = r.split(/[-/]/).map(Number), o: Bare[] = []; for (let f = a; f <= b; f += c || 1) o.push(bare(moves[n], rest, f, sd, how === 'black')); return o; }));
