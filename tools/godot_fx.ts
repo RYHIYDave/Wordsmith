@@ -114,7 +114,7 @@ import { BALL_SHOT_FRAMES, HOOK_SHOT_FRAMES, makeBallShotArt, makeHookShotArt, m
 import { drawBurningSmoke } from '../src/art/mob_shots';
 import { RAIN as F1_RAIN, RAIN_CANVAS, RAIN_LONG, RISE_CANVAS, rainPainted, rainRisePainted } from '../src/art/action_f1_fx';
 import { LOCKDOWN, LOCKDOWN_LONG, lockBarsPainted, lockCanvas, lockShadowPainted } from '../src/art/action_f1_fx';
-import { RIME, RIME_CANVAS, SIGIL, SIGIL_CANVAS, SIGIL_LONG, rimePainted, sigilPainted } from '../src/art/action_f2_fx';
+import { RIME, RIME_CANVAS, rimePainted } from '../src/art/action_f2_fx';
 import { KF } from '../src/game/act1_rules/keybearers';
 import { fireBallSprite, keySprite, knifeSprite, ringTongue } from '../src/art/key_bearers_fx';
 import { COALS, COAL_SPOTS, FX_CANVAS, coalInAir, fxPainted } from '../src/art/stoker_fx';
@@ -413,12 +413,7 @@ const tables: Record<string, unknown> = {};
 }
 
 // the cultist's fire sigil and the Flame keybearer's great one; the Shade's rime; the bone archer's arrow rain
-for (const r of [SIGIL.radius, KF.sigilR]) {
-  const sig = (what: Layer, k: number): Sprite => toSprite(sigilPainted(k / FPS - SIGIL.delay, what === 'floor' ? 'floor' : 'air', r, what === 'floor' ? 'all' : what), null, SIGIL_CANVAS.ax, SIGIL_CANVAS.ay);
-  // (what stands of it from the eruption: the frame the eruption falls in, as the game has it)
-  const from = Math.floor(SIGIL.delay * FPS);
-  film(`sigil_${r}`, SIGIL.delay + SIGIL_LONG, { floor: (k) => sig('floor', k), behind: (k) => (k < from ? null : sig('behind', k)), before: (k) => (k < from ? null : sig('before', k)) });
-}
+// (gone: the cultists' fire is painted anew, src/art/cult_burst.ts)
 film('rime', RIME.lie, { floor: (k) => toSprite(rimePainted(k / FPS), null, RIME_CANVAS.ax, RIME_CANVAS.ay) });
 for (const view of ['front', 'back'] as const) {
   film(`rain_${view}`, RAIN_LONG, three((what, k) => toSprite(rainPainted(k / FPS, view, what === 'floor' ? 'floor' : 'air', F1_RAIN.radius, what === 'floor' ? 'all' : what), null, RAIN_CANVAS.ax, RAIN_CANVAS.ay)));
@@ -876,8 +871,7 @@ for (const view of ['front', 'back'] as const) {
   // the canyon scorpion's acid: the splash's reach marked as the glob comes, the splash and the pool lying, its fumes; the
   // glob's shadow (a 20th at a time)
   const pool = (what: Layer, k: number): Sprite | null => (what !== 'floor' && k < 0 ? null : toSprite(poolPainted(k / FPS, what === 'floor' ? 'floor' : 'air', what === 'floor' ? 'all' : what), null, POOL_CANVAS.ax, POOL_CANVAS.ay));
-  film('sc_pool', SPIT.stays, { floor: (k) => pool('floor', k), behind: (k) => pool('behind', k), before: (k) => pool('before', k) }, -0.8);
-  stills('sc_shadow', 21, 'floor', (q) => toSprite(globShadowPainted(q / 20), null, 25, 13));
+  // (gone: the scorpion's venom is painted anew, src/art/scorpion_venom.ts)
 }
 
 // FLOORS 9 AND 10'S COMMON MONSTERS AND FLOOR 9'S TWO SIDE BOSSES, as the game starts with their new moves on (render/act1_fx/deer.ts,
@@ -1157,13 +1151,13 @@ for (const view of ['front', 'back'] as const) {
 
 // --- the sheets: each SET of films on sheets of its own (the films of one kind of monster: the game loads a set only on a
 // floor that has its kind), the tallest pictures first, shelf by shelf, 2048 wide and at most 4096 tall each ---
-/** The set a film is packed with: the first word of its name; the cultist's sigil and the Flame keybearer's apart. */
-const setOf = (name: string): string => (name.startsWith('sigil_') ? (name === `sigil_${SIGIL.radius}` ? 'sigil' : 'kb') : name.split('_')[0]);
+/** The set a film is packed with: the first word of its name. */
+const setOf = (name: string): string => name.split('_')[0];
 /** Which sets each kind of monster plays (godot/scripts/perils.gd warm: fetched as a floor with that kind on it begins). */
 const KIND_SETS: Record<string, string[]> = {
-  archer: ['rain'], warden: ['lock'], cultist: ['sigil'], shade: ['rime'], brute: ['brute'], priest: ['smoke'], stoker: ['st'], chained: ['co'],
+  archer: ['rain'], warden: ['lock'], shade: ['rime'], brute: ['brute'], priest: ['smoke'], stoker: ['st'], chained: ['co'],
   amalgam: ['am'], mite: ['am'], beast: ['am'], fleshmancer: ['fm'], minifm: ['fm'], keyblade: ['kb'], keyflame: ['kb'],
-  qgolem: ['qg'], firepot: ['fp'], chanter: ['ch'], devil: ['dv'], scorpion: ['sc'],
+  qgolem: ['qg'], firepot: ['fp'], chanter: ['ch'], devil: ['dv'], 
   // (floors 9 and 10's, and floor 9's two side bosses: the mist wolf's wolves are its own kind's, with none)
   deer: ['de'], drowned: ['dr'], warchief: ['wc'], mistwolf: ['mw'],
   // (the bosses of floors 8 and 9)

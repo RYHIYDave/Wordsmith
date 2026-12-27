@@ -27,9 +27,9 @@
 ##       tile, a brazier's, a wall), and plunges there (keybearers.ts carry; so too the stab's last move).
 ##   THE KEYBEARER OF THE FLAME (`keyflame`): the fire cultist made bigger. He walks in procession at 1.4 tiles a second (a
 ##     round of 8 frames at 8 a second); he stands off, as near as 5 tiles, and sets off again beyond 6.
-##     THE SIGIL (his basic blow, within 8 tiles; list `attack`, 1.95 s): the fire cultist's sigil, 2.5 tiles round, under
-##       where the hero stands as his hand begins to trace it (0.16 s); it erupts at his slam (1.2 s), x1.2, and burns on
-##       (perils.gd kb_sigil).
+##     THE SIGIL (his basic blow, within 8 tiles; list `attack`, 1.95 s): the fire cultist's burst, 2.5 tiles round, under
+##       where the hero stands 0.16 s into his cast; it bursts as he tears his hands up (1.2 s), x1.2, once
+##       (perils.gd kb_sigil; cult_burst.gd).
 ##     THE FAN (within 9 tiles; list `fan`, 1.4 s; every 4 s): his burning hand drawn back, held from 0.45 s, swept across at
 ##       0.76 s: three balls of fire fly from it, 22 degrees apart, the middle one at where the hero is then (kb_ball), x1.25.
 ##     THE RING (within 3.5 tiles; list `ring`, 2.1 s; every 8 s): both hands raised, the ring's reach marked round him on the
@@ -85,12 +85,8 @@ const FLAME_ACTS := [
 	{"id": "kb_fan", "clip": "fan", "long": 1.4, "hit": 0.76, "dmg": 1.25, "cooldown": 4.0, "first": 1.5, "after": 0.8, "near": 0.0, "far": 9.0},
 	{"id": "kb_ring", "clip": "ring", "long": 2.1, "hit": 1.3, "dmg": 1.5, "cooldown": 8.0, "first": 3.0, "after": 0.9, "near": 0.0, "far": 3.5},
 ]
-## (KF.sigilR, the fire cultist's 1.75 made bigger; art/action_f2_fx.ts SIGIL: `delay` from its ring's first appearing to its
-## eruption, `trace` its ring drawn round, `strike` the eruption's second frame, `pillar` the pillar standing, `fall` falling,
-## `burn` the floor burning on; keybearers.ts `peril`: a burn's `share` of the blow, one `every` half second)
-const SIGIL := {"r": 2.5, "delay": 1.04, "trace": 0.4, "strike": 1.0 / 30.0, "pillar": 0.3, "fall": 0.2, "burn": 3.0, "share": 0.18, "every": 0.5}
-## (SIGIL_LONG: how long it lasts after its eruption)
-const SIGIL_LONG := 0.3 + 0.2 + 3.0
+## (the fire cultist's made bigger, cult_burst.gd: how far it reaches; `delay` from its mark being made to its burst)
+const SIGIL := {"r": 2.5, "delay": 1.04}
 ## (KF.ball: how fast each ball of his fan flies, how far, how near it strikes, how long its burst; FL_FAN.wide: the fan's
 ## half-width, degrees)
 const BALL := {"speed": 7.5, "reach": 9.0, "r": 0.45, "burst": 0.3, "wide": 22.0}
@@ -150,15 +146,6 @@ class Kit:
 	## ringAt: how far out the ring of fire's edge is `t` seconds from its burst (tiles).
 	static func ring_at(t: float) -> float:
 		return minf(RING["to"], float(RING["from"]) + float(RING["speed"]) * maxf(0.0, t))
-
-	## art/action_f2_fx.ts burnRadius, for his great sigil: how far out the floor still burns `t` seconds after it erupted.
-	static func burn_radius(t: float) -> float:
-		if t < 0.0:
-			return 0.0
-		if t < float(SIGIL["pillar"]):
-			return SIGIL["r"]
-		var u: float = (t - float(SIGIL["pillar"])) / (float(SIGIL["fall"]) + float(SIGIL["burn"]))
-		return 0.0 if u >= 1.0 else float(SIGIL["r"]) * pow(1.0 - u, 0.7)
 
 
 ## WHAT THE TWO SHARE: the gait, the acts' clock, the reel, the key (game/bosses.ts BossRules, for a kind with Act1Rules).

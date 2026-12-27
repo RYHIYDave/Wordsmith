@@ -16,6 +16,8 @@ const CultAnew := preload("res://scripts/cult_anew.gd")
 const NothingOld := preload("res://scripts/nothing_old.gd")
 const _Brute2F := preload("res://scripts/act1/brute2.gd")
 const Iso := preload("res://scripts/iso.gd")
+const OnGround := preload("res://scripts/on_ground.gd")
+const CultBurst := preload("res://scripts/cult_burst.gd")
 const SmallTrolls := preload("res://scripts/small_trolls.gd")
 const TurnkeyLock := preload("res://scripts/turnkey_lock.gd")
 const Facings := preload("res://scripts/facings.gd")
@@ -252,7 +254,7 @@ func blast(x: float, y: float, r: float) -> void:
 	list.append({"kind": "blast", "x": x, "y": y, "r": r, "t": 0.0})
 
 
-## THE CULTIST'S FIRE SIGIL (game/action_f2.ts): its clock from -windup (the cast) to its eruption at 0, then the floor burning.
+## THE CULTIST'S FIRE UNDER THE GROUND (cult_burst.gd): its clock from -windup (the cast) to its burst at 0.
 func sigil(x: float, y: float, dmg: float, windup: float, src: Object) -> void:
 	list.append({"kind": "sigil", "x": x, "y": y, "t": -windup, "cast": windup, "dmg": dmg, "src": src, "done": 0, "by": _by(src)})
 
@@ -471,6 +473,21 @@ void fragment() {
 	func _draw() -> void:
 		for q in todo:
 			draw_texture_rect_region(q[0], q[1], q[2], q[3])
+
+
+## WHAT THE ORDINARY MONSTERS LAY ON THE FLOOR LIES ONLY WHERE THERE IS GROUND (on_ground.gd): all that is drawn on this canvas, while none of it is a boss's (a boss's own
+## signs know their own halls, and some of them are drawn over water and over a drop).
+const BOSS_MARKS := ["fm_", "am_", "st_", "co_", "kb_", "vault_", "bars"]
+
+
+func _only_ground() -> void:
+	var on := true
+	for p in list:
+		var src = p.get("src")
+		if (src != null and is_instance_valid(src) and src.get("boss") == true) or BOSS_MARKS.any(func(b): return str(p["kind"]).begins_with(b)):
+			on = false
+			break
+	OnGround.lay(self, map, on)
 
 
 ## `c` is drawn afresh: what lay over it is gone till it is given again.
@@ -725,12 +742,6 @@ func _film_of(p: Dictionary) -> Array:
 		"fm_heap":
 			# (a bone heap as he raises his dead from it, by which of his call it is)
 			return ["fm_heap_%d" % clampi(int(p["which"]), 0, 2), p["t"], Vector2(p["x"], p["y"])]
-		"sigil":
-			# (the cultist's fire sigil: its film begins SIGIL.delay before its eruption: render/act1_fx/cultist.ts)
-			return ["sigil_%s" % str(MM.SIGIL["radius"]), float(p["t"]) + float(MM.SIGIL["delay"]), Vector2(p["x"], p["y"])]
-		"kb_sigil":
-			# (the Flame keybearer's great one, the same sigil at its bigger ring: render/act1_fx/keybearers.ts)
-			return ["sigil_%s" % str(KBS.SIGIL["r"]), float(p["t"]) + float(KBS.SIGIL["delay"]), Vector2(p["x"], p["y"])]
 		"rime":
 			# (the Shade's rime: render/act1_fx/shade.ts)
 			return ["rime", p["t"], Vector2(p["x"], p["y"])]
@@ -1079,6 +1090,7 @@ class _Air extends Node2D:
 func _process(dt: float) -> void:
 	_clock += dt
 	_twin_step(dt)
+	_only_ground()
 	var keep: Array = []
 	for p in list:
 		if p.has("fade"):
@@ -1126,27 +1138,9 @@ func _process(dt: float) -> void:
 				elif p.get("mark", false) and (not is_instance_valid(p["src"]) or p["src"].dead):
 					stays = false
 			"sigil":
-				var at := Vector2(p["x"], p["y"])
+				# (THE CULTISTS' FIRE, the ground under him bursting: cult_burst.gd)
 				var w = p["src"]
-				if p["t"] < -0.05:
-					# (its cultist still casting: if it has fallen, or been stopped in its cast, nothing erupts)
-					if not is_instance_valid(w) or w.dead or w.state != "windup":
-						stays = false
-				elif p["done"] == 0 and p["t"] >= 0.0:
-					p["done"] = 1
-					if hero.alive and hero.world.distance_to(at) <= MM.SIGIL["radius"]:
-						_hurt(p, p["dmg"])
-					sfx.play("fire")
-					hero.kick(2.5)
-				elif p["done"] > 0 and p["t"] > MM.SIGIL["strike"]:
-					# (the floor burning on: a tick every 0.5 s while he stands in what still burns)
-					var next: float = MM.SIGIL["strike"] + MM.SIGIL["every"] * p["done"]
-					if p["t"] >= next:
-						p["done"] += 1
-						if hero.alive and hero.world.distance_to(at) <= MM.burn_radius(p["t"]):
-							_hurt(p, p["dmg"] * MM.SIGIL["share"], Vector2.INF, "", true)
-				if p["t"] >= MM.SIGIL["pillar"] + MM.SIGIL["fall"] + MM.SIGIL["burn"]:
-					stays = false
+				stays = CultBurst.step(self, p, float(MM.SIGIL["radius"]), is_instance_valid(w) and not w.dead and w.state == "windup", hero.alive, 2.5)
 			"rime":
 				var d: Vector2 = hero.world - Vector2(p["x"], p["y"])
 				var e := MM.rime_edge(p["t"], atan2(d.y, d.x))
@@ -1244,6 +1238,8 @@ func _process(dt: float) -> void:
 				_rain_rise(p)
 			elif p["kind"] in ["kb_knife", "kb_ball", "kb_ring"]:
 				_kb_stands(p)
+			elif p["kind"] in ["sigil", "kb_sigil"]:
+				CultBurst.stands(self, p)
 			elif p["kind"] == "st_coals":
 				_st_stands(p)
 			elif p["kind"] == "bars":
@@ -1781,10 +1777,6 @@ func _draw_floor() -> void:
 					_film_floor("smoke", p["t"], Vector2(p["x"], p["y"]))
 				else:
 					_draw_smoke(p)
-			"sigil":
-				# (THE GAME'S OWN, art/action_f2_fx.ts sigilPainted: the ring traced round and filling, the floor burning on)
-				if not _floor_of(p):
-					_draw_sigil(p)
 			"rime":
 				# (THE GAME'S OWN, rimePainted: spreading, lying, melting in)
 				if not _floor_of(p):
@@ -1908,37 +1900,6 @@ func _lane_at(a: Vector2, b: Vector2, h: float, k: float, gone: float) -> void:
 			for side in [-1.0, 1.0]:
 				_px_line(pt.call(at - 0.12, h * 0.62 * side) / 2.0, tip, Color(BL5 if lit else BL4, fade * (1.0 if lit else 0.55)))
 		at += 0.55
-
-
-## The fire sigil (a stand-in for the art chat's pictures, art/action_f2_fx.ts sigilPainted): its ring traced round under the hero as
-## the cultist casts, its inner ring and marks brightening; the pillar of fire as it erupts; the floor burning on, shrinking in.
-func _draw_sigil(p: Dictionary) -> void:
-	var t: float = p["t"]
-	var R: float = MM.SIGIL["radius"]
-	var fire := Color(1.0, 0.62, 0.22)
-	var hot := Color(1.0, 0.98, 0.9)
-	if t < 0.0:
-		var k := clampf(1.0 - (-t) / maxf(0.01, float(p["cast"])), 0.0, 1.0)
-		var traced := clampf(k / 0.4, 0.0, 1.0)
-		var ring := _ring(p["x"], p["y"], R, 48)
-		var n := maxi(2, int(ring.size() * traced))
-		draw_polyline(ring.slice(0, n), Color(ENEMY, 0.85), 3.0)
-		draw_colored_polygon(_ring(p["x"], p["y"], R), Color(fire, 0.08 + 0.22 * k))
-		if k > 0.4:
-			draw_polyline(_ring(p["x"], p["y"], R * 0.62), Color(fire, 0.4 + 0.5 * k), 2.0)
-		return
-	var pillar: float = MM.SIGIL["pillar"] + MM.SIGIL["fall"]
-	if t < pillar:
-		var up := 1.0 - clampf((t - MM.SIGIL["pillar"]) / MM.SIGIL["fall"], 0.0, 1.0)
-		var base := Iso.to_screen(p["x"], p["y"])
-		var half := R * 32.0 * 0.8
-		var tall := 200.0 * up
-		draw_colored_polygon(PackedVector2Array([base + Vector2(-half, 0), base + Vector2(-half * 0.7, -tall), base + Vector2(half * 0.7, -tall), base + Vector2(half, 0)]), Color(fire, 0.55 * up))
-		draw_colored_polygon(PackedVector2Array([base + Vector2(-half * 0.4, 0), base + Vector2(-half * 0.25, -tall * 0.9), base + Vector2(half * 0.25, -tall * 0.9), base + Vector2(half * 0.4, 0)]), Color(hot, 0.7 * up))
-	var rr := MM.burn_radius(t)
-	if rr > 0.02:
-		draw_colored_polygon(_ring(p["x"], p["y"], rr), Color(fire, 0.32))
-		draw_polyline(_ring(p["x"], p["y"], rr), Color(ENEMY, 0.7), 2.0)
 
 
 ## The rime (a stand-in for art/action_f2_fx.ts rimePainted): a ragged crust of pale grey-blue frost, spreading, then melting in.
@@ -2601,10 +2562,8 @@ func _co_ball(at: Vector2) -> void:
 #             lunge: it goes on), and it is gone in a glint; so too at a wall, or 10 tiles out.
 #   kb_ball   a ball of the Flame's fan (three of them, 22 degrees apart): 7.5 tiles a second, as far as 9, striking
 #             within 0.45; where it ends it bursts and goes out.
-#   kb_sigil  his great sigil, 2.5 tiles round, under where the hero stood as his hand began to trace it. Its clock runs
-#             up to its eruption (its 0, his slam): a hero inside it then is struck; the pillar stands 0.3 s and falls in
-#             0.2; the floor burns on 3 s, its fire shrinking in to the middle, burning a hero in it 18% of the blow every
-#             half second. If its caster falls, or is stopped in his cast, before the slam, nothing erupts.
+#   kb_sigil  his great one, 2.5 tiles round, under where the hero stood as his cast began (cult_burst.gd): its clock runs up to its burst (its 0): a hero
+#             inside it then is struck, once. If its caster falls, or is stopped in his cast, before, it goes cold.
 #   kb_ring   his ring of fire, burst out from where he struck the floor: its edge runs out to 5 tiles at 7 a second (from
 #             0.8 out; in its first step, from the middle); a hero its edge passes over (within 0.45 of it) is struck,
 #             once, unless he is in the air of his lunge as it passes; at its end it stands dying 0.35 s.
@@ -2680,25 +2639,8 @@ func _kb_step(p: Dictionary, dt: float) -> bool:
 				p["dur"] = t + float(n["burst"])
 			return true
 		"kb_sigil":
-			var n: Dictionary = KBS.SIGIL
-			var at := Vector2(p["x"], p["y"])
-			if t < -0.05:
-				# (its caster still casting: if he has fallen, or been stopped in his cast, nothing erupts)
-				var w = p["src"]
-				return is_instance_valid(w) and not w.dead and w.state == "act"
-			if int(p["done"]) == 0:
-				if t >= 0.0:
-					p["done"] = 1
-					if h.distance_to(at) <= float(n["r"]) and KBS.Kit.can_strike(hero):
-						_hurt(p, p["dmg"])
-					sfx.play("fire")
-					hero.kick(3.0)
-			elif t > float(n["strike"]) and t >= float(n["strike"]) + float(n["every"]) * int(p["done"]):
-				# (the floor burning on: a tick every half second he stands in what still burns)
-				p["done"] = int(p["done"]) + 1
-				if h.distance_to(at) <= KBS.Kit.burn_radius(t) and KBS.Kit.can_strike(hero):
-					_hurt(p, float(p["dmg"]) * float(n["share"]))
-			return t < KBS.SIGIL_LONG
+			var w = p["src"]
+			return CultBurst.step(self, p, float(KBS.SIGIL["r"]), is_instance_valid(w) and not w.dead and w.state == "act", KBS.Kit.can_strike(hero), 3.5)
 		"kb_ring":
 			if not p["done"]:
 				# (struck once, as its edge passes over him: its edge's way over the floor this step, from where it was to
@@ -2726,9 +2668,6 @@ func _draw_kb(p: Dictionary) -> void:
 	match p["kind"]:
 		"kb_knife", "kb_ball":
 			_draw_kb_flown(p, t)
-		"kb_sigil":
-			if not _floor_of(p):
-				_draw_kb_sigil(p, t)
 		"kb_ring":
 			_draw_kb_ring(p, t)
 		"kb_reach":
@@ -2793,50 +2732,6 @@ func _kb_ball(c: Vector2, grow: float, a: float, t: float) -> void:
 		var q: float = r * float(shares[i])
 		draw_circle(c, q, Color(KB_FIRE[i], a))
 		draw_colored_polygon(PackedVector2Array([c + Vector2(-q * 0.8, -q * 0.5), c + Vector2(q * 0.8, -q * 0.5), c + Vector2(q * 0.3 * sin(f * 2.3 + i), -q * 1.6)]), Color(KB_FIRE[i], a))
-
-
-## His great sigil: its ring drawn round under the hero as his hand goes once round its ring in the air, its inner ring and
-## its six marks of flame brightening as he gathers the fire; the pillar of fire as it erupts; the floor burning on,
-## shrinking in to the middle.
-func _draw_kb_sigil(p: Dictionary, t: float) -> void:
-	var n: Dictionary = KBS.SIGIL
-	var rad: float = n["r"]
-	var x: float = p["x"]
-	var y: float = p["y"]
-	if t < 0.0:
-		var k := clampf(1.0 + t / float(n["delay"]), 0.0, 1.0)
-		var traced := clampf((t + float(n["delay"])) / float(n["trace"]), 0.0, 1.0)
-		var ring := _ring(x, y, rad, 64)
-		draw_colored_polygon(_ring(x, y, rad), Color(KB_FIRE[2], 0.06 + 0.22 * k))
-		draw_polyline(ring.slice(0, maxi(2, int(ring.size() * traced))), Color(KB_PINK, 0.9), 3.0)
-		if traced >= 1.0:
-			draw_polyline(_ring(x, y, rad * 0.66, 48), Color(KB_FIRE[2], 0.35 + 0.55 * k), 2.0)
-			for j in 6:
-				var a := TAU * j / 6.0 + 0.5
-				draw_line(Iso.to_screen(x + cos(a) * rad * 0.72, y + sin(a) * rad * 0.72), Iso.to_screen(x + cos(a) * rad * 0.94, y + sin(a) * rad * 0.94), Color(KB_GOLD, 0.3 + 0.6 * k), 2.0)
-		return
-	var stand: float = n["pillar"]
-	var fall: float = n["fall"]
-	if t < stand + fall:
-		var up := 1.0 - clampf((t - stand) / fall, 0.0, 1.0)
-		var base := Iso.to_screen(x, y)
-		var half := rad * 32.0 * 0.8
-		var tall := 196.0 * up
-		var shares := [1.0, 0.6, 0.3]
-		for i in 3:
-			var q: float = half * float(shares[i])
-			draw_colored_polygon(PackedVector2Array([base + Vector2(-q, 0), base + Vector2(-q * 0.7, -tall), base + Vector2(q * 0.7, -tall), base + Vector2(q, 0)]), Color(KB_FIRE[i + 1], (0.5 + 0.12 * i) * up))
-	var burns := KBS.Kit.burn_radius(t)
-	if burns > 0.02:
-		draw_colored_polygon(_ring(x, y, burns), Color(KB_FIRE[2], 0.3))
-		draw_polyline(_ring(x, y, burns), Color(KB_PINK, 0.75), 2.0)
-		# (flames standing in what still burns)
-		for i in 9:
-			var a := i * 2.4 + 0.7
-			var d := burns * (0.2 + 0.7 * fmod(i * 0.37, 1.0))
-			var foot := Iso.to_screen(x + cos(a) * d, y + sin(a) * d)
-			var tall := 10.0 + 8.0 * sin(t * 11.0 + i * 1.9)
-			draw_colored_polygon(PackedVector2Array([foot + Vector2(-4, 0), foot + Vector2(4, 0), foot + Vector2(2.0 * sin(t * 7.0 + i), -tall)]), Color(KB_FIRE[1], 0.85))
 
 
 ## His ring of fire: the floor scorched behind its edge; its edge burning, pink and gold; tongues of fire all round it,

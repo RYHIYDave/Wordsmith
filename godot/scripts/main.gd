@@ -1458,6 +1458,9 @@ func _ready() -> void:
 		preload("res://scripts/act1/holds.gd").ALTAR_NAMES = true
 	elif _arg("altarnames") == "0":
 		preload("res://scripts/act1/holds.gd").ALTAR_NAMES = false
+	# (THE STRONGHOLDS' DOORS ONE SEES OPEN, act1/hold_gate.gd, and the hint of the first one, act1/hold_hint.gd: `--strongdoor=1` or 0)
+	if _arg("strongdoor") != "":
+		preload("res://scripts/act1/hold_gate.gd").ON = _arg("strongdoor") == "1"
 	# (THE HUD'S WORDS EDGED, hud.gd, off: `--hudwordsedged=1` for a run)
 	if _arg("hudwordsedged") != "":
 		Hud.HUD_WORDS_EDGED = _arg("hudwordsedged") == "1"
@@ -5727,7 +5730,7 @@ func _foewords_shots(h: Hero, dir: String) -> void:
 	_monsters.shoot(sarcher, -_w_face, float(sarcher.def["projSpeed"]), 6.0, FW_ROLL)
 	await _wait(1.0)
 	_fw_line("shot", "%s's arrow lands: %s, words %s, %d harm (the game: phys, [\"swift\"], %d)" % [sarcher.title, h.last_blow.get("el", "-"), h.last_blow.get("words", []), h.last_blow.get("dmg", 0), _fw_exact("phys", [], "")], h.last_blow.get("el", "") == "phys" and h.last_blow.get("words", []) == ["swift"] and h.last_blow.get("dmg", 0) == _fw_exact("phys", [], ""))
-	# A MARK: the cultist's sigil, its own element Flame, no words (game.ts cultistSigil, stepActionF2)
+	# A MARK: the cultist's fire under the ground, its own element Flame, no words (cult_burst.gd)
 	_fw_clean(h)
 	h.last_blow = {}
 	_monsters.perils.sigil(h.world.x, h.world.y, FW_ROLL, 0.0, cultist)
@@ -5931,7 +5934,7 @@ func _fw_line(name: String, line: String, ok: bool) -> void:
 	print("FOEWORDS %s: %s %s" % [name, line, "OK" if ok else "WRONG"])
 
 
-const ANEW_CHECKS := {"guardianswing": "check_guardian_swing", "nobodystuck": "check_nobody_stuck", "farsigns": "check_far_signs", "chiefanew": "check_chief_anew", "eyeanew": "check_eye_anew", "eyefeast": "check_eye_feast", "eyeedges": "check_eye_edges", "halls": "check_halls", "bosslife": "check_boss_life", "wsbossanew": "check_wsboss_anew", "cantorfights": "check_cantor_fight", "staganew": "check_stag_anew", "crierfight": "check_crier_fight", "cantoranew": "check_cantor_anew", "crieranew": "check_crier_anew", "ratkingfight": "check_ratking_fight",
+const ANEW_CHECKS := {"groundattacks": "check_ground_attacks", "guardianswing": "check_guardian_swing", "nobodystuck": "check_nobody_stuck", "farsigns": "check_far_signs", "chiefanew": "check_chief_anew", "eyeanew": "check_eye_anew", "eyefeast": "check_eye_feast", "eyeedges": "check_eye_edges", "halls": "check_halls", "bosslife": "check_boss_life", "wsbossanew": "check_wsboss_anew", "cantorfights": "check_cantor_fight", "staganew": "check_stag_anew", "crierfight": "check_crier_fight", "cantoranew": "check_cantor_anew", "crieranew": "check_crier_anew", "ratkingfight": "check_ratking_fight",
 	"ratkingdeadly": "check_ratking_deadly", "physiciananew": "check_physician_anew", "censoranew": "check_censor_anew", "physicianfight": "check_physician_fight",
 	"physiciandeadly": "check_physician_deadly", "princessfight": "check_princess_fight", "princessdeadly": "check_princess_deadly", "princessanew": "check_princess_anew", "princeanew": "check_prince_anew", "gqueenanew": "check_gqueen_anew", "windanew": "check_wind_anew", "queenanew": "check_queen_anew",
 	"stokeranew": "check_stoker_anew", "gqueenfight": "check_gqueen_fight", "gqueendeadly": "check_gqueen_deadly", "gkinganew": "check_gking_anew", "wolfanew": "check_wolf_anew", "wolfseen": "check_wolf_seen", "mothanew": "check_moth_anew", "arrivals": "check_arrivals", "citysmall": "check_city_small", "hushedfaces": "check_hushed",
@@ -6050,6 +6053,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "pcfixes":
 		await preload("res://scripts/check_pc_fixes.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "strongdoor":
+		await preload("res://scripts/check_strong_door.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "holdfronts":

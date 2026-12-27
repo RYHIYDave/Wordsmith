@@ -11,6 +11,7 @@
 ##   `--what=anywhere [--tries=40] [--pose=shot,shot2]`  every scene begun with all three set down anywhere, the hero running about: does it end, and do both stand where one can stand (no pictures)
 ##   `--what=ends --pose=scraper|quill [--every=0.2] [--wild=14] [--down=1]`  that one dies (`--down=1`: as he lies on his side, or her beak sticks), the other looks and goes wild by itself for so long, and dies too: end_<ms>.png
 ##   `--what=entrance [--every=0.2] [--from=0 --till=11]`  they come in: a picture every so often: in_<ms>.png; nothing of it left behind it (`--pictures=0`: only that)
+##   `--what=rise`  (WS_CARD=millrace WS_LEVEL=<n>: as the portal deals them) they come in, he fights, falls, stands up again where he lies (ad_revive.gd), walks off and back: their entrance once and no more
 ##   `--what=film --hero=... --from=...`  one fight from the entrance on, nothing on the glass (`--barefilm=1`), for tools/clean_film.sh
 extends RefCounted
 
@@ -55,6 +56,8 @@ func run(main, hero, d: String) -> void:
 		"beside":
 			await _enter()
 			await _beside()
+		"rise":
+			await _rise()
 		"ends":
 			await _enter()
 			await _ends()
@@ -881,6 +884,70 @@ func _fights() -> void:
 
 ## (tools/clean_film.sh pair) From before the entrance on.
 ## THEY COME IN, as the game has it: the hero walks up to the yard, the scene takes him.
+func _rise() -> void:
+	await _floor13()
+	h.unhurt = true
+	h.world = M._spot_near(sa.world, 9.2, sa.world)
+	h._place()
+	_taught()
+	RenderingServer.render_loop_enabled = false
+	# (each time an entrance begins, by the clock of this check)
+	var came: Array = []
+	var was := [false]
+	var clock := [0.0]
+	var look := func() -> void:
+		clock[0] += M.get_process_delta_time()
+		var on := false
+		for m in [sa, ql]:
+			if is_instance_valid(m) and m.cine != null and is_instance_valid(m.cine) and not m.cine.waiting:
+				on = true
+		if on and not was[0]:
+			came.append(snappedf(clock[0], 0.1))
+		was[0] = on
+	M.get_tree().process_frame.connect(look)
+	while clock[0] < 40.0 and (came.is_empty() or was[0]):
+		if sa.waits and (sa.cine == null or sa.cine.waiting):
+			_go(sa.world - h.world)
+		else:
+			h.auto_dir = Vector2.ZERO
+		await M.get_tree().process_frame
+	h.auto_dir = Vector2.ZERO
+	await _secs(4.0)
+	var level: int = int(preload("res://scripts/portal_run.gd").level(M))
+	var there: Vector2 = h.world
+	# (he falls as in play, and is asked: main.gd has him up at once in most checks)
+	h.stays_down = true
+	h.unhurt = false
+	h._invuln = 0.0
+	h.life = 0.0
+	h._fall()
+	var t := 0.0
+	while t < 6.0 and (M._revive == null or M._revive.state != "asking"):
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+	var asked: bool = M._revive != null and M._revive.state == "asking"
+	# (nothing tapped by accident as it comes up)
+	await _secs(1.5)
+	if asked:
+		M._revive.press("yes")
+	await _secs(1.0)
+	var up: bool = h.alive and h.world.distance_to(there) < 3.0
+	h.unhurt = true
+	await _secs(5.0)
+	# (off to the yard's edge, and at them again)
+	h.world = M._spot_near(sa.world, 9.2, sa.world)
+	h._place()
+	await _secs(2.0)
+	for i in 180:
+		_go(sa.world - h.world)
+		await M.get_tree().process_frame
+	h.auto_dir = Vector2.ZERO
+	await _secs(6.0)
+	M.get_tree().process_frame.disconnect(look)
+	var fights: bool = not sa.waits and not ql.waits and not sa.dead and not ql.dead and int(D._n) >= 0
+	print("PAIRSIMPLE RISE level %d in %s: entrances begun at %s; asked %s, up again where he lay %s; both fight on %s; moves since: %s  %s" % [level, M.place, came, asked, up, fights, D.count, "OK" if came.size() == 1 and asked and up and fights else "WRONG"])
+
+
 func _entrance() -> void:
 	await _floor13()
 	h.unhurt = true

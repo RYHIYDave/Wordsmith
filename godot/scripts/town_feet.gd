@@ -8,7 +8,7 @@ extends RefCounted
 ## x, y, how far to each side along x, along y; what it is.
 const STAND := [
 	[11.5, 6.5, 0.24, 0.24, "brazier"], [16.5, 6.5, 0.24, 0.24, "brazier"], [6.5, 19.5, 0.24, 0.24, "brazier"],
-	[7.5, 10.5, 0.36, 0.36, "pillar"],
+	[6.6, 15.4, 0.3, 0.3, "pillar"],
 	[21.5, 10.5, 0.27, 0.27, "barrel"], [21.5, 11.5, 0.27, 0.27, "barrel"], [6.5, 17.5, 0.27, 0.27, "barrel"], [20.5, 10.5, 0.22, 0.22, "urn"],
 	[12.5, 18.5, 0.46, 0.3, "stash"], [13.15, 19.25, 0.2, 0.2, "boots"],
 	[19.5, 7.5, 0.3, 0.3, "armourer"], [19.5, 8.5, 0.3, 0.24, "anvil"], [20.5, 6.5, 0.5, 0.5, "forge"], [21.5, 6.5, 0.34, 0.44, "trough"], [17.5, 6.4, 0.5, 0.36, "rack"], [21.55, 8.5, 0.42, 0.28, "firewood"],
@@ -16,7 +16,7 @@ const STAND := [
 	[19.5, 11.76, 1.56, 0.82, "tent"], [19.5, 12.95, 1.34, 0.76, "table"], [17.35, 10.35, 0.26, 0.24, "stock"],
 	[9.5, 14.5, 0.3, 0.3, "wordsmith"], [9.5, 15.5, 0.52, 0.34, "runeSlab"],
 	[7.5, 13.5, 0.3, 0.28, "runeStone"], [8.5, 12.5, 0.3, 0.28, "runeStone"], [10.5, 12.5, 0.3, 0.28, "runeStone"], [7.5, 15.5, 0.3, 0.28, "runeStone"], [11.5, 13.5, 0.3, 0.28, "runeStone"], [8.5, 16.5, 0.3, 0.28, "runeStone"],
-	[6.35, 7.5, 0.35, 0.3, "stranger"], [8.7, 6.42, 0.22, 0.22, "fern"], [6.42, 10.0, 0.24, 0.24, "bay tree"], [6.42, 13.0, 0.3, 0.3, "washtub"], [6.42, 16.0, 0.2, 0.2, "bucket"],
+	[6.35, 7.5, 0.35, 0.3, "stranger"], [8.7, 6.42, 0.22, 0.22, "fern"], [6.42, 13.0, 0.3, 0.3, "washtub"], [6.42, 16.0, 0.2, 0.2, "bucket"],
 ]
 ## The hall's floor, in tiles; the shaft in its corner, closed only while the cage stands over it (town.gd cage_up).
 const HALL := Rect2i(6, 6, 16, 14)
