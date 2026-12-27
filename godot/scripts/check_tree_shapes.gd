@@ -5,6 +5,7 @@
 ##   `--part=take` (`--who=`): with each hero every talent of his tree taken by the page's own TAKE, the shortest road to it, on a hero of level 50 who is saved and read back.
 ##   `--part=arrows` (`--builds=200`): every arrow seen, on this screen: the roads' free length, no two crossing, nothing over a head; and for each hero so many random builds, point by
 ##     point: every talent that can be taken next has its whole arrow, from each talent he has beside it and from START, and none leads to one that cannot.
+##   `--part=cards`: the card in all its kinds, a picture each: one to take, one shut, one taken, a pick of three, the Ranger's animals, the Warrior's weapon, ARE YOU SURE?, a note.
 ##   `--part=finger` (`--who=`): a real finger opens TALENTS, by its name and by NEW TALENT, presses the talent an arrow points to, takes it, and presses the rim of every place.
 ##   `--part=rules`: a line a thing, OK or WRONG: every line of every tree drawn, no finger's place smaller and none nearer than on the painted things, every talent within
 ##     reach, the Warrior's ten points with each weapon, a hero saved before and after.
@@ -89,6 +90,8 @@ func run(main, hero, d: String) -> void:
 		await _pour()
 	if part == "rules":
 		await _rules()
+	if part == "cards":
+		await _cards()
 	if part == "arrows":
 		for c in (M._arg("who").split(",") if M._arg("who") != "" else PackedStringArray(TWELVE)):
 			await _arrows(c)
@@ -360,6 +363,30 @@ func _arrows(c: String) -> void:
 	for q in A._titles(c, lay["tree"]):
 		titles["title " + q[1]] = q[3]
 	var ill := {}
+	# (START and the titles at this screen's own letters: on no plate, no road, no other word, on the page)
+	var words := titles.duplicate()
+	for q in A._lines["begin"]:
+		for arm in (["battleaxe", "greatsword", "warhammer"] if c == "warrior" else [""]):
+			for z in A.starts_now(h, [arm] if arm != "" else [], {"battleaxe": "axe", "greatsword": "gsword", "warhammer": "hammer", "": ""}[arm]):
+				words["START %s %s" % [z[4], arm]] = z[3]
+	for w in words:
+		var box: Rect2 = words[w]
+		if box.position.x < A.left() + 2.0 or box.end.x > inv._nu.x1 + 8.0 or box.end.y > inv._vh() or box.position.y < inv._page_y - 2.0:
+			ill["%s off the page %s" % [w, box]] = true
+		for i in plates:
+			if not Geometry2D.intersect_polygons(_corners(box.grow(1.0)), plates[i]).is_empty():
+				ill["%s on the plate %s" % [w, i]] = true
+		for i in ways.size():
+			if not Geometry2D.intersect_polyline_with_polygon(ways[i][5], _corners(box.grow(1.0))).is_empty() and (ways[i][3] == "" or not w.begins_with("START")):
+				ill["%s on the road %s-%s" % [w, ways[i][0], ways[i][1]]] = true
+		for w2 in words:
+			if w2 < w and box.intersects(words[w2]) and w.split(" ")[-1] == w2.split(" ")[-1]:
+				ill["%s on %s" % [w, w2]] = true
+	for q in A._lines["begin"]:
+		if not q[3].is_empty():
+			var z: Array = A.starts_now(h, [], q[1]).filter(func(u): return u[4] == q[0])
+			if not z.is_empty() and (z[0][3] as Rect2).grow(2.0).has_point(q[3][0][0]):
+				ill["START %s on its own arrow" % q[0]] = true
 	var seen := {}
 	var states := 0
 	var most := 0
@@ -435,6 +462,49 @@ func _arrows(c: String) -> void:
 
 func _corners(b: Rect2) -> PackedVector2Array:
 	return PackedVector2Array([b.position, Vector2(b.end.x, b.position.y), b.end, Vector2(b.position.x, b.end.y)])
+
+
+## The card's words, its buttons and its panel: in the screen, off the tree, no button under another.
+func _cards() -> void:
+	for q in [["cleric", ["clpush"], "clember", "take"], ["cleric", ["clpush"], "clmartyr", "shut"], ["cleric", ["clpush", "clember"], "clember", "taken"], ["cleric", ["clpush"], "clpush", "ask"], ["cleric", ["clpush"], "clpush", "note"],
+			["mage", ["kindling", "searing", "aura"], "aura", "pick"], ["ranger", ["fleet", "windrunner", "wildcompanion"], "wildcompanion", "pets"], ["warrior", ["greatsword", "sweepingcut"], "battleaxe", "weapon"]]:
+		await _page(q[0], q[1], 30)
+		inv._tal.sel = q[2]
+		if q[3] == "ask":
+			inv._tal.ask = q[2]
+		if q[3] == "note":
+			inv._say("Talents can only be undone in town.")
+		RenderingServer.render_loop_enabled = true
+		inv.queue_redraw()
+		await _wait(0.6)
+		var A = inv._tal._anew()
+		var W: float = inv._hw()
+		var of := func(r: Rect2) -> Rect2: return Rect2(r.position - Vector2(2.0 * W, 0), r.size)
+		var ill := []
+		var screen := Rect2(-W, 0, 2.0 * W, inv._vh())
+		var boxes: Array = inv._tal_buttons.filter(func(b): return b[1] == "tal_card").map(func(b): return of.call(b[0]))
+		var press: Array = inv._tal_buttons.filter(func(b): return b[1] != "tal_card").map(func(b): return of.call(b[0]))
+		for b in boxes:
+			if not screen.encloses(b):
+				ill.append("off the screen %s" % b)
+			for n2 in inv._tal.lay["nodes"]:
+				if b.intersects(Rect2(n2["dot"] - Vector2(25, 25) * A._lines["k"], Vector2(50, 50) * A._lines["k"])):
+					ill.append("over " + n2["def"]["id"])
+			for r in inv._tabs.map(func(t): return t["r"]) + [inv._done]:
+				if b.intersects(r):
+					ill.append("over a page's name")
+		for i in press.size():
+			if not boxes.any(func(b): return b.grow(3.0).encloses(press[i])):
+				ill.append("a button out of the card %s %s" % [press[i], boxes])
+			if press[i].size.y < 65.0:
+				ill.append("a low button %s" % press[i])
+			for j in range(i + 1, press.size()):
+				if press[i].grow(-0.5).intersects(press[j]):
+					ill.append("two buttons under one finger")
+		_line(ill.is_empty(), "%s, %s: the card %s, %d buttons, says %s %s" % [q[0], q[3], boxes, press.size(), inv._tal.foot, ill])
+		await _shot("card_" + q[3])
+		inv._tal.ask = ""
+		inv._note_t = 0.0
 
 
 # --- A REAL FINGER ---

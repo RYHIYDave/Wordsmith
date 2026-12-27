@@ -128,7 +128,7 @@ SHAPES["warrior"] = {
         "388,100! 304,184! 304,266!", "388,100! 472,184! 472,266!", "236,330! 330,338!", "370,352! 370,412!", "406,352! 406,412!",
         "586,100! 766,100! 766,178! 586,178! 586,100!", "628,350! 628,412!", "664,350! 664,412!"],
     "starts": {"rend": (62, 366), "sweepingcut": (318, 364), "heavyhead": (714, 366)},
-    "start_with": {"rollthrust": {"axe": (548, 418), "gsword": (548, 418), "hammer": (416, 390)}},
+    "start_with": {"rollthrust": {"axe": (506, 420), "gsword": (506, 420), "hammer": (416, 384)}},
     "taken": ["greatsword", "sweepingcut", "drilledleap", "secondwind", "footwork"],
 }
 
@@ -235,7 +235,7 @@ SHAPES["mage"] = {
 _g = (400, 226)
 _p = lambda a, rx=244, ry=196: (round(_g[0] + rx * math.cos(math.radians(a))), round(_g[1] - ry * math.sin(math.radians(a))))
 _at = {"bombsaway": _p(180), "clustervials": _p(150), "tar": _p(120), "madmixture": _p(90), "alchemy": _p(60), "thebigone": _p(30), "growthserum": _p(0), "overdrive": _p(-30), "prospector": _p(-60), "markii": _p(-90),
-    "shrapnel": _p(-120), "lightningrod": _p(-150), "fortune": (256, 226), "cointoss": (346, 226), "contraptions": (292, 146), "teslafence": (386, 146), "gunarm": (290, 312), "smokescreen": (542, 226), "bodyguard": (508, 306),
+    "shrapnel": _p(-120), "lightningrod": _p(-150), "fortune": (257, 226), "cointoss": (352, 226), "contraptions": (292, 146), "teslafence": (386, 146), "gunarm": (290, 312), "smokescreen": (542, 226), "bodyguard": (508, 306),
     "rollbomb": (80, 144), "bigcluster": (80, 308)}
 def _tooth(a):
     # (a tooth stands on the ring between two talents: up one side, along, down the other)
@@ -247,7 +247,7 @@ SHAPES["tinkerer"] = {
     "at": _at,
     "strokes": ["%s! %s %s!" % (a, " ".join("%g,%g" % _p(180 - 30 * i - d) for d in (10, 20)), b) for i, (a, b) in enumerate(zip(_ring, _ring[1:]))]
         + ["bombsaway! fortune! cointoss!", "clustervials! contraptions! teslafence!", "lightningrod! gunarm!", "growthserum! smokescreen!", "overdrive! bodyguard!", "bombsaway! rollbomb!", "bombsaway! bigcluster!"],
-    "thin": [_tooth(a) for a in (135, 75, 15, -45, -105)] + [ring(_hub[0], _hub[1], 30), ring(_hub[0], _hub[1], 12), "346,226! 412,226!", "386,146! 426,200!", "290,312! 416,242!", "508,306! 462,250!", "542,226! 472,226!", "%g,%g! 454,198!" % _p(60)],
+    "thin": [_tooth(a) for a in (135, 75, 15, -45, -105)] + [ring(_hub[0], _hub[1], 30), ring(_hub[0], _hub[1], 12), "352,226! 412,226!", "386,146! 426,200!", "290,312! 416,242!", "508,306! 462,250!", "542,226! 472,226!", "%g,%g! 454,198!" % _p(60)],
     "starts": {"bombsaway": (62, 226)},
     "taken": ["bombsaway", "clustervials", "tar", "contraptions"],
 }

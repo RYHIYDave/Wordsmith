@@ -186,8 +186,9 @@ func lay_out(cls: String) -> Dictionary:
 			n["weapon"] = true
 			if shaped:
 				# (a finger's place round it, larger than what is drawn)
-				n["drawn"] = Rect2((c - Vector2(50, 18) * k).round(), (Vector2(100, 36) * k).round())
-				n["r"] = Rect2((c - Vector2(54.0 * k, S.THUMB / 2.0)) / 2.0, Vector2(108.0 * k, S.THUMB) / 2.0)
+				var z := Vector2(maxf(100.0 * k, S.width("HAMMER", _low()) + 14.0), maxf(36.0 * k, 7.0 * _low() + 16.0)).round()
+				n["drawn"] = Rect2((c - z / 2.0).round(), z)
+				n["r"] = Rect2((c - Vector2(z.x + 8.0, S.THUMB) / 2.0) / 2.0, Vector2(z.x + 8.0, S.THUMB) / 2.0)
 			else:
 				n["dot"] = Vector2(c.x, where.end.y - 30.0 * k)
 				n["r"] = Rect2((n["dot"] - Vector2(60, 28) * k) / 2.0, Vector2(120, 56) * k / 2.0)
@@ -319,6 +320,9 @@ func _titles(cls: String, tree: Dictionary) -> Array:
 			"foot":
 				# (a figure of two halves, the Gladiator's laurel: one title under its middle and its lowest point)
 				c.y = where.position.y + float(where_to[p["id"]][2]) * k + off
+		if str(where_to[p["id"]][1]) in ["up", "down"]:
+			# (never over the page's edge)
+			c.x = clampf(c.x, left() + 8.0 + w / 2.0, I._nu.x1 + 4.0 - w / 2.0)
 		c = c.round()
 		got.append([c, str(p["name"]), Color(p["color"]), Rect2(c.x - w / 2.0, c.y, w, hi), p["id"], n["def"]["id"]])
 	_named = [_laid.duplicate(), got]
@@ -334,7 +338,13 @@ func starts_now(h, taken: Array, held: String) -> Array:
 		if q[1] != held or taken.has(q[0]) or not Talents.open(h.cls, taken, q[0]):
 			continue
 		var w := S.width("START", n)
-		got.append([(q[2] - Vector2(0, 3.5 * n)).round(), n, q[3], Rect2(q[2].x - w / 2.0, q[2].y - 3.5 * n, w, 7.0 * n), q[0]])
+		var c: Vector2 = q[2]
+		if not q[3].is_empty():
+			# (the letters do not shrink and grow with the tree: where they are wider than the room laid out for them, the word goes that much back from its arrow)
+			var way: Vector2 = ((q[3][1][0] as Vector2) - c).normalized()
+			var k: float = _lines["k"]
+			c -= way.sign() * Vector2(maxf(0.0, w - S.width("START", S.LOW) * k) if absf(way.x) > 0.7 else 0.0, maxf(0.0, 7.0 * n - 14.0 * k) if absf(way.y) > 0.7 else 0.0) / 2.0
+		got.append([(c - Vector2(0, 3.5 * n)).round(), n, q[3], Rect2(c.x - w / 2.0, c.y - 3.5 * n, w, 7.0 * n), q[0]])
 	return got
 
 
@@ -517,13 +527,13 @@ func strip_high() -> float:
 	if _strip_of.is_empty() or _strip_of[0] != [cls, inner]:
 		var most := 1
 		for d in Talents.tree(cls)["talents"]:
-			most = maxi(most, _says(I.hero, d, {}, inner).size())
-		_strip_of = [[cls, inner], most * _step() + 20.0]
+			most = maxi(most, _says(I.hero, d, {}, inner).size() + 1)
+		_strip_of = [[cls, inner], most * _step() + 16.0]
 	return maxf(S.THUMB + 4.0, _strip_of[1])
 
 
 func _step() -> float:
-	return 10.0 * _low()
+	return (10.0 if not strip() else 8.5) * _low()
 
 
 ## A button in a finger's place `r`: drawn DRAWN as high, in its middle.
@@ -559,13 +569,13 @@ func draw_card(h, level: int, gold: int, in_town: bool, own: int) -> Array:
 	var x: float = I._hw() + _side() if wide() else nu.g1 - w
 	var inner := w - 24.0
 	var says := _says(h, d, tree, inner)
-	if named != "" and not took and why != "":
-		# (what must come first, over its button)
+	if not took and why != "" and (named != "" or flat):
+		# (what must come first, over its button; on a tablet among its words)
 		for l in S.wrap(why + ".", inner, n):
 			says.append([l, Color.WHITE])
 	var group: String = P._pet_group(d["id"]) if P._pets() != null and took else ""
 	var rows := (1 if took and d["pick"] != null else 0) + (1 if group != "" else 0)
-	var head := 58.0 * u
+	var head := 66.0 * u
 	var hh := head + says.size() * _step() + 4.0 + (rows + 1) * S.THUMB + 2.0
 	var y: float = maxf(6.0, I._vh() - hh - 8.0)
 	var box := Rect2(x, y, w, minf(hh, I._vh() - 12.0))
@@ -575,7 +585,7 @@ func draw_card(h, level: int, gold: int, in_town: bool, own: int) -> Array:
 	if flat:
 		box = Rect2(x, I._vh() - strip_high() - 2.0, w, strip_high())
 		top = Rect2(x, 4.0, I._hw() - _side() - 8.0, nu.TAB_H + 8.0)
-		full = Rect2(top.end.x - 150.0 * u, 10.0 + (nu.TAB_H - S.THUMB) / 2.0, 144.0 * u, S.THUMB)
+		full = Rect2(top.end.x - 100.0 * u, 10.0 + (nu.TAB_H - S.THUMB) / 2.0, 94.0 * u, S.THUMB)
 		S.panel(I, top, false)
 	S.panel(I, box, not flat)
 	P.card = {"r": Rect2(box.position / 2.0, box.size / 2.0)}
@@ -583,16 +593,23 @@ func draw_card(h, level: int, gold: int, in_town: bool, own: int) -> Array:
 	var nm := str(d["name"]).to_upper()
 	var tx := top.position.x + 62.0 * u
 	var tw := (full.position.x if flat else top.end.x - 24.0) - tx - 4.0
-	S.text(I, Vector2(tx, top.position.y + 13.0 * u), nm, Color.WHITE, S.fit(nm, tw, [n + 1, n]))
+	var nn := S.fit(nm, tw, [n + 1, n])
+	S.snug(I, Vector2(tx + minf(tw, S.width(nm, nn)) / 2.0, top.position.y + 13.0 * u + (n + 1 - nn) * 5.0), nm, Color.WHITE, nn, maxf(tw, 10.0))
 	var path := ""
 	var pc := S.DIM
 	for p in tree["paths"]:
 		if p["id"] == d["path"]:
 			path = str(p["name"])
 			pc = Color(p["color"])
-	var kind := ("WEAPON: FREE TO SWITCH" if named != "" else "WEAPON: FREE TO SWAP") if weapon else (("BIG " if d["big"] else "") + (path + " " if path != "" else "") + "TALENT")
-	var ks: Array = S.wrap(kind, tw, n)
-	S.text(I, Vector2(tx, top.position.y + 39.0 * u), kind if ks.size() < 2 else str(ks[0]), pc, n)
+	# (what it is, in as many of its words as there is room for)
+	var kinds: Array = ["WEAPON: FREE TO " + ("SWITCH" if named != "" else "SWAP"), "FREE TO SWITCH", "WEAPON"] if weapon else \
+		[("BIG " if d["big"] else "") + (path + " " if path != "" else "") + "TALENT", ("BIG " if d["big"] else "") + path, path if path != "" else "TALENT"]
+	var kind: String = kinds[-1]
+	for q in kinds:
+		if S.width(q, n) <= tw:
+			kind = q
+			break
+	S.text(I, Vector2(tx, top.position.y + 41.0 * u), kind, pc, n)
 	var ty := (y + head + 2.0) if not flat else box.position.y + 11.0
 	if not flat or rows == 0:
 		for l in says:
@@ -620,11 +637,20 @@ func draw_card(h, level: int, gold: int, in_town: bool, own: int) -> Array:
 				names[i] = str(C.D["info"][i]["name"]).to_upper()
 		if ids.is_empty():
 			continue
-		var pw := floorf((rw - 4.0 * (ids.size() - 1)) / ids.size())
-		# (the names in one size and none over its button's edge)
-		var pn: int = ids.map(func(q): return S.fit(names[q], pw - 6.0, [n, S.LOW])).min()
+		# (the names in one size, each button as wide as its name needs)
+		var pn := n
+		var sum := 0.0
+		for q in [n, S.LOW]:
+			pn = q
+			sum = ids.map(func(u2): return S.width(names[u2], q)).reduce(func(a2, b2): return a2 + b2, 0.0)
+			if sum + 14.0 * ids.size() + 4.0 * (ids.size() - 1) <= rw:
+				break
+		var more := (rw - 4.0 * (ids.size() - 1) - sum) / ids.size()
+		var px := rx
 		for i in ids.size():
-			var r := Rect2(rx + i * (pw + 4.0), row, pw, S.THUMB)
+			var pw := floorf(S.width(names[ids[i]], pn) + more)
+			var r := Rect2(px, row, pw, S.THUMB)
+			px += pw + 4.0
 			# (the Ranger's animals painted anew, companions.gd COMPANIONS_ANEW: its picture on its button, its name under it where the button is too narrow for both)
 			var ic: Array = P._pets().icon(ids[i]) if what == "pet" else []
 			if ic.is_empty():
@@ -654,7 +680,9 @@ func draw_card(h, level: int, gold: int, in_town: bool, own: int) -> Array:
 			S.text(I, Vector2(r.position.x, r.position.y + (S.THUMB - _step() * ls.size() + 3.0 * n) / 2.0 + i * _step()), ls[i], c, n)
 	if named != "":
 		P.foot = "SELECTED" if took else "SWITCH TO %s (FREE)" % named
-		if took:
+		if flat and not took and why != "":
+			pass
+		elif took:
 			plain.call(P.foot, Color("#8af078"), full.grow_individual(-2, 0, -2, 0))
 		else:
 			var live := why == ""
@@ -667,7 +695,11 @@ func draw_card(h, level: int, gold: int, in_town: bool, own: int) -> Array:
 		var no := Talents.unlearn_problem(h.cls, h.talents, d["id"])
 		var ww := S.width(word, n)
 		var r := Rect2(full.position.x + ww + 14.0, full.position.y, full.size.x - ww - 14.0, S.THUMB)
-		plain.call(word, Color("#8af078"), Rect2(full.position.x + 2.0, full.position.y, ww + 6.0, S.THUMB))
+		if flat:
+			# (no room for the word beside the button: its plate and its road are cyan)
+			r = full
+		else:
+			plain.call(word, Color("#8af078"), Rect2(full.position.x + 2.0, full.position.y, ww + 6.0, S.THUMB))
 		if no == "" and P.UNDO_ASKS:
 			P.foot += " UNDO"
 			_button(r, "UNDO", false, "slate" if in_town else "dead")
@@ -685,11 +717,12 @@ func draw_card(h, level: int, gold: int, in_town: bool, own: int) -> Array:
 				P.foot += " " + no.to_upper()
 				plain.call(no, S.DIM, r)
 	elif why == "":
-		_button(full, "SWAP TO IT (NO POINT)" if weapon else "TAKE (1 POINT)", false, "pink", full.has_point(I._mouse))
+		_button(full, "SWAP TO IT (NO POINT)" if weapon else ("TAKE (1 POINT)" if not flat else "TAKE"), false, "pink", full.has_point(I._mouse))
 		out.append([full, "tal_take", d["id"]])
 	else:
 		P.foot = why.to_upper()
-		plain.call(why, S.DIM, full.grow_individual(-2, 0, -2, 0))
+		if not flat:
+			plain.call(why, S.DIM, full.grow_individual(-2, 0, -2, 0))
 	out.append([box, "tal_card", null])
 	if flat:
 		out.append([top, "tal_card", null])

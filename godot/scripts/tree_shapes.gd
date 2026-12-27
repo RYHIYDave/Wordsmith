@@ -41,7 +41,7 @@ const LIP := Color("#262a62")
 const GO := Color("#f4f5ff")
 const GO_CALM := Color("#a3aefa")
 const ON_ROAD := Color("#5f69bd")
-const THIN := Color("#2a2e6c")
+const THIN := Color("#333880")
 const MELT := Color("#3fc8cc")
 const SHINE := Color("#d8fffa")
 
