@@ -1396,7 +1396,7 @@
    "radius": 3,
    "speed": 0,
    "sockets": true,
-   "desc": "A ring bursts out of you, hitting every enemy within 3 tiles for 375% damage.",
+   "desc": "A ring bursts out of you, hitting every enemy within 3m for 375% damage.",
    "verb": "BURST",
    "windup": 0.26,
    "follow": 0.38
