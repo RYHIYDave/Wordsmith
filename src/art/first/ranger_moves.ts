@@ -8,7 +8,7 @@
 import { about, add, bonesAt, dot, elbowFor, heading, mul, norm, solve, sub } from './../skeleton';
 import type { Bones, Key3, Motion, Posed, Skeleton, V3 } from './../skeleton';
 import { RF_BODY, RF_BOW } from './ranger_bones';
-import { RF_GUARD } from './ranger_stand';
+import { RF_GUARD, RF_RUN, runAt, runFoot } from './ranger_stand';
 import { quiverOf } from './ranger';
 
 export const FR = 1 / 30, HIT = 10, NEXT = 20, LONG = 28;
@@ -81,6 +81,8 @@ function turned(p: Record<string, number>, hl: V3, hr: V3, deg: number, pivot: r
   q.yaw += deg; q.wAz += deg;
   return { p: q, hl: spin(hl), hr: spin(hr) };
 }
+/** How far round he is at each picture of a move, over and above its poses (the whirl). */
+const TURNS = new WeakMap<Motion, number[]>();
 /** THE MOVE: each number on one smooth curve through its moments (a monotone cubic: never past a moment, never drifting while it holds), his hands from his shoulders on theirs, his elbows by the way they look; while the string hand is on the string it is on the arrow's line. */
 function flow(ats0: At[], more: Partial<Motion> & { pivot?: readonly [number, number] } = {}): Motion {
   const { pivot = [0, 0], ...motion } = more, { ats, steps } = stood(ats0), n = ats.length, T = ats.map((a) => a.f), cols: number[][] = [], S = ats.map((a) => at0(a.p));
@@ -99,7 +101,7 @@ function flow(ats0: At[], more: Partial<Motion> & { pivot?: readonly [number, nu
     }
     return m;
   });
-  const keys: Key3[] = [], last = T[n - 1], c0 = NUM.length;
+  const keys: Key3[] = [], turns: number[] = [], last = T[n - 1], c0 = NUM.length;
   let le = R.le, re = R.re;
   for (let f = T[0]; f <= last + 1e-6; f++) {
     let i = 0;
@@ -115,7 +117,8 @@ function flow(ats0: At[], more: Partial<Motion> & { pivot?: readonly [number, nu
     let hl = v3(c0), hr = v3(c0 + 3);
     if (strung) { const a = add(s.shoulderL, hl), b = add(s.shoulderR, hr), far = dot(sub(a, b), s.point); hr = sub(sub(a, mul(s.point, far)), s.shoulderR); p.draw = Math.max(0.2, Math.min(1.12, pulled(far))); }
     let el = v3(c0 + 6), er = v3(c0 + 9);
-    const deg = val(c0 + 12), t = turned(p, hl, hr, deg, pivot), sp = (v: V3): V3 => [v[0] * cosd(deg) - v[1] * sind(deg), v[0] * sind(deg) + v[1] * cosd(deg), v[2]];
+    const deg = val(c0 + 12); turns.push(deg);
+    const t = turned(p, hl, hr, deg, pivot), sp = (v: V3): V3 => [v[0] * cosd(deg) - v[1] * sind(deg), v[0] * sind(deg) + v[1] * cosd(deg), v[2]];
     p = t.p; hl = t.hl; hr = t.hr; el = sp(el); er = sp(er);
     Object.assign(p, { lhIn: 1, lhx: hl[0], lhy: hl[1], lhz: hl[2], rhIn: 1, rhx: hr[0], rhy: hr[1], rhz: hr[2], stow: 0, prop: 0 });
     const q = bones(p as P) as Posed;
@@ -123,7 +126,9 @@ function flow(ats0: At[], more: Partial<Motion> & { pivot?: readonly [number, nu
     p.re = re = elbowFor(B, q, false, er, re);
     keys.push({ at: (f - T[0]) * FR, pose: p as P, ease: 'lin' });
   }
-  return { ...motion, keys };
+  const m = { ...motion, keys };
+  TURNS.set(m, turns);
+  return m;
 }
 /** A picture of a move already made, as the first moment of the next. */
 function was(m: Motion, f: number): At {
@@ -207,6 +212,40 @@ function moon(): Motion {
 }
 export const THREE = moon();
 export const SHOTS: Readonly<Record<string, Motion>> = { tap1: ONE, tap2: TWO, tap3: THREE };
+// ---------------------------------------------------------------------------------------------
+// SHOOTING AS HE GOES: his shots' chest, arms and bow over his run's own legs, ahead, to his left, back and to his right (heroes/kit.gd _way_of), as far through their round as the game has
+// carried him by then; each shot takes up the round where the one before it left it. From the waist up he is the archer of the shot; his hips give half way between the chest and the way
+// he goes; where that would twist him in two he runs backward from the mark instead. THE WHIRL is a leap: both feet off the floor, knees drawn up, round, and running again.
+/** How far through his run's round the game has carried him `t` seconds into a shot (it slows him as a shot begins: TUNE.attackSlow). */
+const PACE = 4.6, roundsIn = (t: number): number => (PACE * (0.4 * Math.min(t, 0.18) + Math.max(0, t - 0.18)) * RF_RUN.tile) / RF_RUN.stride;
+const wrap = (d: number): number => ((((d + 180) % 360) + 360) % 360) - 180, within = (v: number, most: number): number => Math.max(-most, Math.min(most, v));
+export function going(m: Motion, way: number, f: number, from: number): Posed {
+  const q = { ...posedAt(m, f) } as Posed & Record<string, number>, deg = TURNS.get(m)?.[Math.round(f)] ?? 0, a = way * 90, ph = from + roundsIn(f * FR);
+  const chest = wrap(q.yaw + q.twist - deg), back = Math.abs(wrap(a - chest * 0.6)) > 105, toes = back ? wrap(a + 180) : a;
+  // (hips between the chest and the way his feet go; no waist turns further than 62 degrees)
+  const hips = chest + within(wrap(toes - chest) * 0.62, 62) * 1, hipYaw = Math.abs(wrap(toes - chest)) > 100 ? chest + Math.sign(wrap(toes - chest)) * 62 : hips, foot = hipYaw + within(wrap(toes - hipYaw), 40);
+  // (the leap: up at the first picture, down at the seventh)
+  const spin = Math.abs(deg) > 0.5 && f < 7.2, k = spin ? Math.sin(Math.PI * Math.min(1, f / 7)) : 0, tuck = Math.min(1, k * 1.7);
+  const put = (S: 'l' | 'r', sg: number, t: number): void => {
+    const g = runFoot(back ? -t : t), c = cosd(a), s = sind(a), x = back ? -g.x * 0.8 : g.x, o = sg * (B.stance - 1.2), run: V3 = [x * (back ? -1 : 1) * 1, 0, 0];
+    // (along the way he goes, each foot a little to its own side of it; what a leg may reach under hips that are turned)
+    let X = (back ? -1 : 1) * run[0] * c - o * sind(foot), Y = (back ? -1 : 1) * run[0] * s + o * cosd(foot), Z = back ? g.z * 0.62 : g.z, P = back ? Math.max(0, g.p * 0.6) : g.p;
+    // (drawn up under him in the leap, one knee higher than the other, going round with him)
+    const w = hipYaw + deg, ux = sg > 0 ? 7 : -8, uy = sg * 4;
+    X += (ux * cosd(w) - uy * sind(w) - X) * tuck; Y += (ux * sind(w) + uy * cosd(w) - Y) * tuck; Z += (15 + (sg > 0 ? 9 : 0) - Z) * tuck; P += (44 - P) * tuck;
+    q[`${S}fx`] = X; q[`${S}fy`] = Y - sg * B.stance; q[`${S}fz`] = Z; q[`${S}fp`] = P; q[`${S}ft`] = foot + deg; q[`${S}k`] = foot + deg; q[`${S}kUp`] = 0;
+  };
+  put('l', 1, ph); put('r', -1, ph + 0.5);
+  const run = runAt(back ? -ph : ph), lean = back ? 0.35 : 1, tip: [number, number] = [cosd(a) * 9 * lean, sind(a) * 9 * lean];
+  // (his trunk: a third of what the shot does with it, and he leans the way he goes)
+  const keep = 0.45, over = { px: q.px * 0.12, py: 0, pz: run.pz + 0.25 * Math.max(-10, q.pz + 6) + 10 * k, pitch: q.pitch * keep + tip[0], roll: q.roll * keep - tip[1] };
+  Object.assign(q, over, { yaw: hipYaw + deg, twist: chest - hipYaw, bend: q.bend * 0.7 + 3, side: q.side * 0.7 });
+  q.le = elbowFor(B, q, true, [0, 0.5, -1], q.le); q.re = elbowFor(B, q, false, q.draw > 0 ? [-1, 0, 0.35] : [-0.3, -0.6, 0.6], q.re);
+  // (the string hand on the string, wherever his shoulders are now)
+  if (q.draw > 0) { const s = solve(B, q), hr = sub(sub(s.handL, mul(s.point, behind(q.draw))), s.shoulderR); q.rhIn = 1; q.rhx = hr[0]; q.rhy = hr[1]; q.rhz = hr[2]; }
+  return q;
+}
+export const WALKED = NEXT + 1, walkFrom = (shot: number): number => shot * roundsIn(NEXT * FR);
 /** When his hand is at the quiver and when that arrow is on the string: on the way home from each; at the beginning of the second and the third. */
 export const FETCH = { home: [23.4, 26], tap2: [4.2, 6.6], tap3: [1.4, 3.2] } as const;
 /** Him at a picture of a move. */
