@@ -15,6 +15,7 @@ paintWithoutCanvas();
 const dir = process.argv[2] ?? '.';
 mkdirSync(dir, { recursive: true });
 RANGER_ANEW.on = RANGER_CALM.on = FEATHER.barbs = FEATHER.calm = true;
+const feet: Record<string, [number, number]> = {};
 const runs = Number(process.argv[3] ?? 9);
 for (const [move, i, side] of [['rstand', 0, 'frontL'], ['rstand', 0, 'back'], ['rrun', runs, 'frontL']] as const) {
   const f = paintRuMove(RU_MOVES[move], i, side as RuSide), tails = new Tails(RANGER_TAILS), left = (side as string) === 'frontL' ? -1 : 1, out = new Px(CANVAS3.w, CANVAS3.h);
@@ -28,4 +29,6 @@ for (const [move, i, side] of [['rstand', 0, 'frontL'], ['rstand', 0, 'back'], [
   for (let k = 0; k < f.px.d.length; k += 4) if (f.px.d[k + 3]) out.d.set(f.px.d.subarray(k, k + 4), k);
   lay(true);
   writeFileSync(`${dir}/now_${move}_${side}.png`, pngOf(out.w, out.h, out.d));
+  feet[`now_${move}_${side}.png`] = [f.ax, f.ay];
 }
+writeFileSync(`${dir}/feet.json`, JSON.stringify(feet));

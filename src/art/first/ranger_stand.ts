@@ -10,10 +10,11 @@ import { standing } from '../skeleton';
 const S0 = standing(RF_BODY);
 /** The guard's body, before his hands are on the bow (what a drawn pose of his is built on). */
 export const RF_LOW: Bones = {
-  ...S0, px: 4, py: 1.5, pz: -7.2, yaw: -34, pitch: 11, twist: -16, bend: 12, side: 0, faceTurn: 0, faceUp: 0, faceTilt: 3,
-  lfx: 16, lfy: 2, lft: 6, lk: 4, rfx: -19, rfy: -5, rfz: 1.6, rfp: 20, rft: -16, rk: -12,
+  ...S0, px: 3, py: 1.5, pz: -7.8, yaw: -34, pitch: 11, twist: -16, bend: 12, side: 0, faceTurn: 0, faceUp: 0, faceTilt: 3,
+  lfx: 16, lfy: 2, lft: 6, lk: 4, rfx: -19, rfy: -5, rfz: 2.42, rfp: 20, rft: -16, rk: -12,
 };
-export const RF_GUARD: Bones = nocked(RF_LOW, { nock: [3, -9, -11], pull: 0.66, az: 3, el: -14, cant: 3, elbow: [-0.7, -0.7, -0.35] });
+const HOLD = { nock: [4, -9, -12.6], pull: 0.66, az: 3, el: -11, cant: 3, elbow: [-0.7, -0.7, -0.35] } as const;
+export const RF_GUARD: Bones = nocked(RF_LOW, HOLD);
 /** AT FULL DRAW out of the guard: his back opened, the string at the corner of his mouth (an example for the blows: art/first/ranger_moves.ts makes its own). */
 export const RF_DRAWN: Bones = fullDraw({ ...RF_LOW, px: 1, yaw: -46, twist: -28, pitch: 4, bend: 2, side: -1, faceTilt: 2 }, 0, 0);
 /** IN TOWN: upright, at his ease, his weight on one leg, the bow slung on his back (`stow`), one hand on his belt. */
@@ -23,6 +24,18 @@ export const RF_TOWN: Bones = {
   lhIn: 0, lhx: 3, lhy: 3.5, lhz: -26, le: 4, rhIn: 0, rhx: 2, rhy: 2.4, rhz: -18.5, re: -50, stow: 1,
 };
 
+/** HE STANDS, AND IS ALIVE: a round of 2.4 seconds: two breaths, his weight going forward over the front foot and back, his fingers drawing the string a
+ * little with the one and easing it with the other. At 0 (and 2.4) he is RF_GUARD to the last digit, so every move can leave it and come back to it. */
+export const RF_ROUND = 2.4;
+export function guardAt(t: number): Bones {
+  const w = (Math.PI * 2 * t) / RF_ROUND, over = (1 - Math.cos(w)) / 2, breath = (1 - Math.cos(2 * w)) / 2;
+  const body: Bones = { ...RF_LOW, px: RF_LOW.px + 1.1 * over, pz: RF_LOW.pz - 0.7 * breath, pitch: RF_LOW.pitch + 1.2 * over, bend: RF_LOW.bend - 1.8 * breath, side: RF_LOW.side + 1.2 * Math.sin(w), faceTilt: RF_LOW.faceTilt - 2 * over, faceTurn: 3 * Math.sin(w) };
+  return nocked(body, { ...HOLD, nock: [HOLD.nock[0], HOLD.nock[1], HOLD.nock[2] + 0.6 * breath], pull: HOLD.pull + 0.07 * over });
+}
+export function townAt(t: number): Bones {
+  const w = (Math.PI * 2 * t) / RF_ROUND, breath = (1 - Math.cos(w)) / 2;
+  return { ...RF_TOWN, pz: RF_TOWN.pz - 0.4 * breath, bend: RF_TOWN.bend - 1.6 * breath, side: RF_TOWN.side - 0.8 * breath, faceTurn: RF_TOWN.faceTurn + 4 * Math.sin(w), lhx: RF_TOWN.lhx + 0.8 * breath, rhx: RF_TOWN.rhx + 0.5 * breath };
+}
 /** The air he stands in, in his own ways, at a time: into his face, a gust every 2.4 seconds (his breath's round), so that a stand's pictures close. */
 export const breeze = (t: number, k = 1): V3 => [-(74 + 18 * Math.sin(t * 2.618) + 7 * Math.sin(t * 7.854 + 1)) * k, (4 + 9 * Math.sin(t * 2.618 + 2)) * k, (5 + 4 * Math.sin(t * 5.236)) * k];
 
@@ -75,9 +88,11 @@ export function runAt(t: number, town = false): Bones {
     // the bow arm: long, quiet, a little behind his step; the bow level along his way
     lhIn: 1, lhx: 3 - 4 * swing, lhy: 6.5, lhz: -22.5 + 0.8 * dip, le: -14, wAz: 90, wEl: 28, wRoll: 76, draw: 0,
     // the right arm: bent, from beside his ribs to before his breast
-    rhIn: 1, rhx: 6 + 13 * swing, rhy: -1 + 5.5 * swing, rhz: -14.5 + 2.5 * swing * swing + 2.5 * swing, re: -14, stow: town ? 1 : 0,
+    rhIn: 1, rhx: 5 + 13 * swing, rhy: -2 + 4 * swing, rhz: -18 + 2.5 * swing * swing + 3 * swing, re: -14, stow: town ? 1 : 0,
   };
 }
+/** A round of his run lasts so long at his full pace; the wave in his cloak keeps time with it (`Dress`'s beat). */
+export const RF_RUN_TIME = 0.52, RF_RUN_BEAT = (Math.PI * 2) / RF_RUN_TIME;
 /** The wind of his own running, in his own ways. */
 export const runWind = (t: number, pace = 1): V3 => [-190 * pace, 8 * Math.sin(Math.PI * 2 * t), 8 + 14 * Math.cos(Math.PI * 4 * t)];
 void round;
