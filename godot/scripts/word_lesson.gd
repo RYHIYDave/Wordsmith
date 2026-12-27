@@ -152,11 +152,11 @@ func parts() -> Array:
 
 
 func sides() -> Array:
-	return {"pack": ["right", "under"], "tab": ["left", "under"], "rune": ["left", "over", "under"], "slot": ["under", "left"]}.get(what(), [])
+	return {"pack": ["right", "under"], "tab": ["left", "under"], "rune": ["left", "over", "under"], "slot": ["under", "left", "foot"]}.get(what(), [])
 
 
 func _by(side: String, lit: Rect2, room: Rect2) -> Array:
-	if what() != "slot":
+	if what() != "slot" or side == "foot":
 		return super(side, lit, room)
 	# (under what stands beside the slot in front, on the game's half)
 	if not main._inv._tall():

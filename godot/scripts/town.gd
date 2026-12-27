@@ -543,6 +543,9 @@ func _process(dt: float) -> void:
 	if given_at >= 0.0 and _word_due > 0.0 and _t >= _word_due:
 		_word_due = -1.0
 		loot.give_word(loot.first_word())
+		# (he could not ask just now: his line over his head, as ever)
+		if talker != null and WordLesson.teaches(main) and not main.talk_up():
+			TownTalk.gives(main, "word")
 	if not camp and not rim:
 		_show()
 	elif camp:

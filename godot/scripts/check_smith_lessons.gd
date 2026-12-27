@@ -88,6 +88,7 @@ func _put_down(c: String, run_: Dictionary, talk: Dictionary, said: Dictionary) 
 	loot.offered = ""
 	loot.points = 0
 	M.talk_said = said
+	M.guide.use_t = 0.0
 	h.walked = 1000.0
 	h.unhurt = true
 	for w in loot.words.keys():
@@ -516,6 +517,44 @@ func _screens() -> void:
 				await _touch_it(["", "back"][way] if lesson == "meld" else ["front", "behind"][way])
 			await _frames(6)
 	S.ear = Callable()
+
+
+## (`--write-movie`) Both, one after the other, as an unhurried finger does them: a Demon home from level 1, a Mage home with the Meldstone.
+func _film() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 90
+	_mark = _Marks.new()
+	_mark.c = self
+	_mark.process_mode = Node.PROCESS_MODE_ALWAYS
+	layer.add_child(_mark)
+	M.add_child(layer)
+	for q in [["word", "demon", {"pack": 55, "rune": 60, "slot": 130, "done": 115}], ["meld", "mage", {"first": 60, "second": 55, "next": 115, "meld": 85, "done": 150}]]:
+		lesson = q[0]
+		B = M.word_lesson if lesson == "word" else M.meld_lesson
+		RenderingServer.render_loop_enabled = false
+		if lesson == "word":
+			await _from_one(q[1])
+		else:
+			await _from_five(q[1])
+		await _until(func(): return M._speech.talk_line.is_empty(), 300)
+		RenderingServer.render_loop_enabled = true
+		print("SMITH film: the %s from frame %d" % [lesson, Engine.get_process_frames()])
+		await _frames(24)
+		await _hud_tap(M._hud._use_button)
+		if lesson == "word":
+			await _frames(75)
+			await _tap(Vector2(300, 100))
+		await _until(func(): return M.talk_up() and not M.talk.choices.is_empty(), 260)
+		await _frames(80)
+		await _choice(0)
+		for k in range(1, 9):
+			if k > B.seq.size():
+				break
+			await _asked(k)
+			await _frames(int(q[2][B.what()]))
+			await _touch_it()
+		await _frames(24)
+		_line(not B.up() and M.talk_said.has(B.DONE), "the film of the %s is through, frame %d" % [lesson, Engine.get_process_frames()])
 
 
 func _steps() -> void:

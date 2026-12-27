@@ -908,6 +908,12 @@ func _overheard() -> Array:
 	return L.map(func(q): return q[1])
 
 
+## A lesson he is asked about: NOT NOW.
+func _not_now() -> void:
+	if M.talk_up() and not M.talk.choices.is_empty():
+		M.talk._choose(M.talk.choices[-1])
+
+
 ## Through the wheel, as one goes: up to it, till the level is there. `slow`: he stops first where he is told of it.
 func _through() -> bool:
 	var P = M.town.portal
@@ -915,6 +921,7 @@ func _through() -> bool:
 	h.world = M._free_near(Vector2(P.at.x + 1.7, P.at.y + 5.2))
 	h._place()
 	await M._wait(8.0)
+	_not_now()
 	await _walk(front, 0.3)
 	# (he only stands there: the wheel stays still till it is asked)
 	await M._wait(1.5)
@@ -998,11 +1005,9 @@ func _plays() -> void:
 	await M._wait(1.2)
 	await _shot("p3_gives")
 	_line(M.loot.ring_lit, "the stone handed in after it, the ring lit")
-	await C._go(7.0, func() -> bool: return M._inv.visible)
-	await _shot("p4_word")
-	M.loot.offer = ""
-	if M._inv.visible:
-		M._inv.toggle()
+	# (THE FIRST WORD'S LESSON, word_lesson.gd: as the word comes he asks, SHOW ME, and it is gone through)
+	var word_why: String = await _smith_lesson("word")
+	_line(word_why == "", "the word comes and he asks: shown it to the end%s" % ["" if word_why == "" else ": " + word_why])
 	await M._wait(4.0)
 	early_burn = early_burn or M.loot.burn_tut_offered() or M.quest610.givers().has("armourer")
 	_line(true, "as he gives the word: %s" % [_overheard()])
@@ -1016,10 +1021,10 @@ func _plays() -> void:
 			await _rest(C, 0.4)
 			var asked: String = M.town.prompt[1]
 			M.town._do("meld")
+			# (THE FIRST MELD'S LESSON, meld_lesson.gd)
+			var meld_why: String = await _smith_lesson("meld")
+			_line(asked == "meld" and M.loot.meld == "open" and meld_why == "", "the Meldstone given (%s), and he asks: shown it to the end%s" % [asked, "" if meld_why == "" else ": " + meld_why])
 			await _rest(C, 4.0)
-			await _shot("p8_meld")
-			await _rest(C, 5.0)
-			_line(asked == "meld" and M.loot.meld == "open", "the Meldstone given (%s), and said: %s" % [asked, _overheard()])
 		if lv == 5:
 			await _shot("p6_before")
 		var nx: Dictionary = PR.next(M)
@@ -1212,7 +1217,11 @@ func _first() -> void:
 	_line(L.size() == 1 and str(L[0]).begins_with("You killed the boss"), "the talk after it: %s" % [L])
 	await M._wait(1.4)
 	await _shot("f8_gives")
-	_line(M.loot.ring_lit and _overheard().any(func(q): return str(q).begins_with("Your first power word is")), "the stone given, the ring lit, the first word; %s" % [M._speech.talk_line.get("text", "-")])
+	var t9 := 0.0
+	while not M.talk_up() and t9 < 8.0:
+		await M.get_tree().process_frame
+		t9 += 1.0 / 30.0
+	_line(M.loot.ring_lit and M.talk_up() and str(M.talk.lines[0]).begins_with("Your first power word is") and M.talk.choices == ["SHOW ME", "NOT NOW"], "the stone given, the ring lit, the first word; %s" % [M._speech.talk_line.get("text", "-")])
 
 
 ## `--what=rings`: where he comes in, each place, once the light has shut behind him: no ring of before in the ground (rings_<card>.png), and where the way went on.
@@ -1474,7 +1483,8 @@ func _app3() -> void:
 	var won: bool = await _win(C)
 	_line(won and M.place == "town" and PR.level(M) == 2 and M.town.talker.due() == "trip" and M.loot.ring_due(), "level 1 won, thrown home; the talk after it waits, and the first word after that")
 	var L: Array = await _hear_him()
-	await C._go(9.0, func() -> bool: return M._inv.visible)
+	await C._go(9.0, func() -> bool: return M.talk_up() and not M.talk.choices.is_empty())
+	_not_now()
 	C._tidy()
 	_line(L.size() == 1 and M.loot.ring_lit and M.talk_said.size() >= 7, "%d lines; the word given; what was said is remembered (%s)" % [L.size(), M.talk_said.keys()])
 	await C._close()
@@ -1784,6 +1794,29 @@ func _use() -> void:
 		await M.get_tree().process_frame
 		Input.action_release("interact")
 	await M._wait(0.4)
+
+
+## The wordsmith asks, SHOW ME, and his lesson gone through by taps (check_smith_lessons.gd): "word" or "meld". What went wrong, "" nothing.
+func _smith_lesson(kind: String) -> String:
+	var B = load("res://scripts/check_smith_lessons.gd").new()
+	B.M = M
+	B.h = h
+	B.loot = M.loot
+	B.inv = M._inv
+	B.lesson = kind
+	B.B = M.word_lesson if kind == "word" else M.meld_lesson
+	if not await B._until(func(): return M.talk_up() and not M.talk.choices.is_empty(), 300):
+		return "he does not ask (%s, runedust %d)" % [M.town.prompt, M.loot.dust()]
+	await B._frames(14)
+	await B._choice(0)
+	for k in range(1, 9):
+		if k > B.B.seq.size():
+			break
+		if not await B._asked(k):
+			return "step %d does not come" % k
+		await B._touch_it()
+	await M._wait(0.5)
+	return "" if M.talk_said.has(B.B.DONE) and not M._inv.visible and not M.get_tree().paused else "not over"
 
 
 ## The armourer used, SHOW ME, and the lesson gone through, each step by a tap on what it shows; the rune kept. What went wrong, "" nothing.

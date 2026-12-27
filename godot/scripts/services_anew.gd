@@ -374,6 +374,9 @@ func meld_words(m, hits: Array, mid: float, foot_y: float, t: float) -> void:
 		br = Rect2(mid - (w + 14.0 + bw) / 2.0, by, w, S.TALL).abs()
 		back_r = Rect2(br.end.x + 14.0, by, bw, S.TALL)
 		S.button(I, back_r, "TAKE BOTH BACK")
+		# (no room for the price beside it: the lesson's plate tells it)
+		if S.width(label) + 24.0 > w:
+			label = "MELD"
 	meld_r = br
 	S.button(I, br, label, false, "pink" if can else "dead", can and sin(I._t * 5.0) > 0.0)
 	hits.append([br, "ws_meld", null, null])

@@ -102,7 +102,7 @@ func tells() -> String:
 	return ""
 
 
-## Where the plate may stand, the first that has the room: "left", "right", "over", "under" what is lit; `_by` what it stands beside, how far from it, and the room there is.
+## Where the plate may stand, the first that has the room: "left", "right", "over", "under" what is lit, or, where none of them has it, at the screen's "foot"; `_by` what it stands beside, how far from it, and the room there is.
 func sides() -> Array:
 	return ["left", "right", "over", "under"]
 
@@ -503,6 +503,8 @@ func _plate(hs: Array, _all: Rect2) -> void:
 				p.y = by.position.y - out - z.y
 			"under":
 				p.y = by.end.y + out
+			"foot":
+				p.y = here.end.y - z.y
 		if side in ["left", "right"]:
 			p.y = clampf(p.y, here.position.y, here.end.y - z.y)
 		else:
