@@ -3,7 +3,7 @@
 //   Her own room: x the way she faces, y to her left, z up, picture dots; (0, 0, 0) the floor under her.
 //   A chain: `n` points, the first where it is fast on her. Each piece keeps its length. It weighs; the air holds it back; it springs from its root the
 //   way it was sewn or grown (`rest`); it does not go through her (trunk, head, thighs, shins) nor through the floor.
-//   THE AIR: a little wind always; `rise`: what goes up from the floor as her power gathers (hair and tails float up); `gale`: the blast of a cast in her face.
+//   THE AIR: `wind`: where it blows to (dots a second: 60 a breeze, 400 the blast of a cast in her face); `rise`: what goes up from the floor as her power gathers.
 import { add, cross, dot, len, lerp3, mul, norm, sub, trunkOf } from '../skeleton';
 import type { Build, Skeleton, V3 } from '../skeleton';
 
@@ -20,7 +20,7 @@ export interface Chain {
   off: number;
 }
 /** What the pose says about the air round her: see the head. */
-export interface Air { rise: number; gale: number }
+export interface Air { rise: number; windX: number; windY: number; windZ: number }
 export interface Hang {
   /** The chains by name, each root first. */
   at: Record<string, V3[]>;
@@ -109,23 +109,25 @@ export class Loose {
         let way = c.rest(s, this.b);
         for (let i = 0; i < c.n; i++) {
           P[i] = [P[i][0] - slid / n, P[i][1], P[i][2]];
-          if (i === 0) { P[0] = root; continue; }
-          const u = i / (c.n - 1), g = clamp(air.gale, 0, 2), r = clamp(air.rise, 0, 2);
+          if (i === 0) { V[0] = mul(sub(root, P[0]), 1 / h); P[0] = root; continue; }
+          const u = i / (c.n - 1), g = Math.hypot(air.windX, air.windY, air.windZ) / 400, r = clamp(air.rise, 0, 2);
           // (the wind, uneven along each chain and from one to the next: nothing of hers streams like a comb)
           const w1 = Math.sin((wind + ci * 0.37) * 6.283 - u * 2.1), w2 = Math.sin((wind * 2 + ci * 0.61) * 6.283 - u * 3.4), wild = Math.sin(this.t * 41 + ci * 2.3 - u * 5), wild2 = Math.sin(this.t * 33 + ci * 1.7 - u * 4);
           const blow: V3 = [
-            -26 - 12 * w1 - g * (620 + 110 * wild) - r * 10,
-            7 * w2 + g * 60 * wild2 + (r * 26 * Math.sin(ci * 2.4 + this.t * 5)),
-            4 * w2 + g * (190 + 90 * wild2) + r * (150 + 30 * wild),
+            air.windX * (0.7 + 1.5 * clamp((g - 0.2) / 0.6)) - 10 * w1 - g * 90 * wild,
+            air.windY + 7 * w2 + g * 60 * wild2 + (r * 26 * Math.sin(ci * 2.4 + this.t * 5)),
+            air.windZ * (1 + 1.4 * clamp((g - 0.2) / 0.6)) + 4 * w2 + g * 80 * wild2 + r * (150 + 30 * wild),
           ];
           // (a blast takes hold harder than a breeze)
-          const hold = THIN * c.air * (1 + 2.6 * g);
+          const hold = THIN * c.air * (1 + 3.4 * g);
+          // (its own stiffness against bending: a piece does not fly off by itself, it is dragged by the one before it)
+          const drag = 5 + 9 * (1 - u);
           // (it springs from its root the way it grew: strongest there, nothing at its end)
           const aim = add(P[i - 1], mul(way, seg)), k1 = 900 * c.stiff * (1 - u) ** 2 + 24 * c.stiff;
           const a: V3 = [
-            (aim[0] - P[i][0]) * k1 + (blow[0] - V[i][0]) * hold,
-            (aim[1] - P[i][1]) * k1 + (blow[1] - V[i][1]) * hold,
-            (aim[2] - P[i][2]) * k1 + (blow[2] - V[i][2]) * hold - G,
+            (aim[0] - P[i][0]) * k1 + (blow[0] - V[i][0]) * hold + (V[i - 1][0] - V[i][0]) * drag,
+            (aim[1] - P[i][1]) * k1 + (blow[1] - V[i][1]) * hold + (V[i - 1][1] - V[i][1]) * drag,
+            (aim[2] - P[i][2]) * k1 + (blow[2] - V[i][2]) * hold + (V[i - 1][2] - V[i][2]) * drag - G,
           ];
           V[i] = add(V[i], mul(a, h));
           P[i] = add(P[i], mul(V[i], h));
@@ -140,7 +142,7 @@ export class Loose {
         for (let i = 1; i < c.n; i++) V[i] = mul(sub(P[i], [was[i][0] - slid / n, was[i][1], was[i][2]]), 1 / h);
       });
       // (the brim: a plate of felt on a spring)
-      const want = clamp(air.gale * 34 + air.rise * 9 + 2 * Math.sin(wind * 6.283), -20, 46);
+      const want = clamp(Math.max(0, -air.windX - 60) * 0.085 + air.rise * 9 + 2 * Math.sin(wind * 6.283), -20, 46);
       this.vb += ((want - this.brim) * 520 - this.vb * 30) * h; this.brim += this.vb * h;
     }
   }

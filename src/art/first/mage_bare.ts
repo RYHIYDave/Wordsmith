@@ -56,7 +56,7 @@ export class Bare {
 const HAT: Col = [146, 98, 232], ROBE: Col = [110, 66, 200], BODY: Col = [70, 52, 140], HAIR: Col = [226, 62, 120], SKIN: Col = [240, 180, 146], BOOT: Col = [104, 54, 96], WOOD: Col = [116, 110, 200], GEM: Col = [120, 240, 244], GLOVE: Col = [96, 48, 92];
 
 /** She, drawn bare. */
-export function bareMage(g: Bare, b: Build, s: Skeleton, hang: Hang, staff: { stone: V3; foot: V3 }): void {
+export function bareMage(g: Bare, b: Build, s: Skeleton, hang: Hang, staff: { fork: V3; crystal: V3; tip: V3; foot: V3 }): void {
   const [ribs, belly, hips] = trunkOf(b, s), wide = (o: typeof ribs, c: Col): void => { const r = o.h[0], w = Math.max(0, o.h[1] - r); g.limb(add(o.c, mul(o.r[1], w)), add(o.c, mul(o.r[1], -w)), r, r, c); };
   wide(ribs, BODY); wide(belly, BODY); wide(hips, ROBE);
   g.limb(add(ribs.c, mul(s.chest[2], -2)), belly.c, b.ribDeep * 0.9, b.waistDeep, BODY);
@@ -93,6 +93,6 @@ export function bareMage(g: Bare, b: Build, s: Skeleton, hang: Hang, staff: { st
     g.strip(c, (u) => 4.6 + 3.6 * Math.sin(Math.min(1, u * 1.25) * Math.PI * 0.62) - (u > 0.8 ? (u - 0.8) * 30 : 0), sideOf, i % 2 ? ROBE : [124, 78, 214]);
   });
   // the staff
-  g.limb(staff.foot, staff.stone, 1.5, 1.8, WOOD);
-  const d = norm(sub(staff.stone, staff.foot)); g.limb(sub(staff.stone, mul(d, 3)), add(staff.stone, mul(d, 3)), 3.4, 3.8, GEM); g.limb(add(staff.stone, mul(d, 3)), add(staff.stone, mul(d, 10)), 3.8, 0.8, GEM);
+  g.limb(staff.foot, staff.fork, 1.5, 1.8, WOOD);
+  g.limb(staff.fork, staff.crystal, 2.4, 3.8, GEM); g.limb(staff.crystal, staff.tip, 3.8, 0.8, GEM);
 }
