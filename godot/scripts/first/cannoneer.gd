@@ -237,17 +237,26 @@ func told(e: Dictionary, look) -> bool:
 			var small: float = 0.6 if e.get("small", false) else 1.0
 			look._lights(p, 1.5 * small, 0.36)
 			play("strike%d" % (n + 1), _at(p), 0, true, 0.0, fx_file.d["more"]["strike"], small)
-			if paved(p):
-				play("broken%d" % (n + 1), _at(p), 0, false, LIES, null, small)
+			if whole_floor(p):
+				play(("broken%d" if paved(p) else "burnt%d") % (n + 1), _at(p), 0, false, LIES, null, small)
 			return true
 	return false
 
 
-## Whether the floor there is stone that breaks: his broken paving never lies on grass, planks or water.
+## Whether the floor there is paving, which breaks: asked of what says how a step sounds there (hero.gd step_sound). On grass, planks, carpet, gravel there is only soot.
 func paved(p: Vector2) -> bool:
+	var s := ""
+	if h.step_of.is_valid():
+		s = str(h.step_of.call(p))
+	elif h.map.steps_by.is_valid():
+		s = str(h.map.steps_by.call(p))
+	return (s if s != "" else str(h.step_sound())) == "step_stone"
+
+
+## Whether there is floor there on every side, no drop, no wall and no water, for what lies flat on it.
+func whole_floor(p: Vector2) -> bool:
 	if h.map == null or not h._clear(p.x, p.y):
 		return false
-	# (a whole dish of stone wants whole floor under it, no drop and no wall)
 	for d in [Vector2(0.7, 0), Vector2(-0.7, 0), Vector2(0, 0.7), Vector2(0, -0.7)]:
 		if not h.map.open_at(floori(p.x + d.x), floori(p.y + d.y)):
 			return false

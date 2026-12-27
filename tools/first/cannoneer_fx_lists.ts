@@ -14,5 +14,6 @@ const lists: Record<string, FirstList> = {
   wake0: by(8, 20, (s, i) => wake(s, 0, i)), wake1: by(8, 20, (s, i) => wake(s, 1, i)), wake2: by(8, 20, (s, i) => wake(s, 2, i)), heel: by(10, 24, heel),
   strike1: once(14, 20, (i) => strike(i, 3, true)), strike2: once(14, 20, (i) => strike(i, 8, true)), strike3: once(14, 20, (i) => strike(i, 21, true)),
   broken1: once(1, 1, () => broken(4, 0.72, 0.6)), broken2: once(1, 1, () => broken(5, 0.72, 0.6)), broken3: once(1, 1, () => broken(2, 1, 1)),
+  burnt1: once(1, 1, () => broken(4, 0.72, 1, false)), burnt2: once(1, 1, () => broken(5, 0.72, 1, false)), burnt3: once(1, 1, () => broken(2, 1, 1, false)),
 };
 export const HERO: FirstHero = { hero: 'cannoneer_fx', tall: 0, lists, more: { strike: STRIKE_T } };

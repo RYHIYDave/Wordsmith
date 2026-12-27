@@ -185,12 +185,13 @@ export function strike(i: number, seed: number, over: boolean): Pic {
   }
   return P;
 }
-/** THE FLOOR BROKEN THERE: soot; the paving broken along its own joints round a dark middle; short broad cracks that run out from between the stones and fork once. */
-export function broken(seed: number, big = 1, high = 1): Pic {
+/** THE FLOOR BROKEN THERE (`paving` false: only burnt, where it is no paving): soot; the paving broken along its own joints round a dark middle; short broad cracks that run out from between the stones and fork once. */
+export function broken(seed: number, big = 1, high = 1, paving = true): Pic {
   const P = pic(240, 130, 120, 64), r = rnd(seed), D: C3 = [18, 13, 32], S2: C3 = [36, 28, 48], put = (j: number, c: C3, a: number): void => { P.d[j] = c[0]; P.d[j + 1] = c[1]; P.d[j + 2] = c[2]; P.d[j + 3] = a; };
   // (soot, thrown out in tongues as the fire went)
   const ray = Array.from({ length: 24 }, () => 0.72 + 0.6 * r());
   for (let y = 0; y < P.h; y++) for (let x = 0; x < P.w; x++) { const dx = (x + 0.5 - P.ax) / big, dy = (y + 0.5 - P.ay) * 2 / big, q = ((Math.atan2(dy, dx) / 6.2832) * 24 + 24) % 24, a = Math.floor(q), f = q - a, k = ray[a] * (1 - f) + ray[(a + 1) % 24] * f, d = Math.hypot(dx, dy) / (70 * k) + (two(x / 11, y / 6, seed) - 0.5) * 0.34; if (d < 1) put((y * P.w + x) * 4, d < 0.58 ? D : S2, d < 0.58 ? 160 : d < 0.8 ? 112 : 62); }
+  if (!paving) { for (let y = 0; y < P.h; y++) for (let x = 0; x < P.w; x++) { const d = Math.hypot((x + 0.5 - P.ax) / big, (y + 0.5 - P.ay) * 2 / big) / 25 + (two(x / 7, y / 4, seed + 4) - 0.5) * 0.8; if (d < 1) put((y * P.w + x) * 4, D, d < 0.62 ? 235 : 200); } return P; }
   const E = (q: number, d: number, z = 0): [number, number] => [Math.cos(q) * d * big, Math.sin(q) * d * 0.5 * big + z];
   // CRACKS: a dark slit as broad as his thumb at its root, straight pieces, a sharp bend or two, one fork; under its lower lip a thin pale edge
   const slit = (pts: [number, number][], w0: number): void => { for (const [oy, c, a] of [[1.5, [150, 138, 150], 170], [0, D, 255]] as [number, C3, number][]) for (let i = 0; i + 1 < pts.length; i++) { const [x, y] = pts[i], [x2, y2] = pts[i + 1], l = Math.hypot(x2 - x, y2 - y) || 1, nx = -(y2 - y) / l, ny = (x2 - x) / l, w = w0 * (1 - i / (pts.length - 1)) + 0.5, v = w0 * (1 - (i + 1) / (pts.length - 1)) + 0.4; poly(P, [[x + nx * w, y + ny * w * 0.7 + oy], [x2 + nx * v, y2 + ny * v * 0.7 + oy], [x2 - nx * v, y2 - ny * v * 0.7 + oy], [x - nx * w, y - ny * w * 0.7 + oy]], c, a); } };
