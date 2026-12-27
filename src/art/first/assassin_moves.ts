@@ -96,10 +96,10 @@ const K2: Key3[] = [
   at(4, L(49, 5, 0, 0, 4, 12), R(-3, -6, 0, 54, -14, -10), T(26, -20, 30, 24, 36, 18, 4, 6), face(0, 4, 0), lf(26, -3, -8, 8, -46), rf(-20, -17, -2, -150, 6)),
   at(5.5, L(49, 5, 0, 0, 4, 12), R(-3, -6, 0, 62, -12, -8), T(31, -26, 40, 30, 44, 26, 6, 10), face(0, 8, 0), lf(20, -12, -15, -84, -16), rf(-25, -14, 8, -164, 22)),
   at(10, L(49, 5, 0, 0, 4, 12), R(-3, -6, 0, 62, -12, -8), T(30, -26, 42, 30, 44, 27, 6, 10), face(0, 8, 0), lf(17, -14, -15, -92, -14), rf(-25, -14, 9, -166, 24)),
-  // (and gathers there, as low as he goes, both fists together under the mask, the blades out before him like an insect's jaws)
+  // (and gathers there, as low as he goes, both fists together under the mask, the blades out before him like an insect's jaws; never crossed)
   at(13, L(36, 5, 4, 0, 6, 14), R(-6, -6, 0, 50, -18, -14), T(12, -30, 24, 14, 40, 26, 2, 14), face(0, 6, 0), lf(16, -8, -11, -20, -6), rf(8, -4, -10, -60, 4)),
-  at(17, L(22, 6, 0, 0, 8, 18), R(-20, -6, 0, 42, -14, -10), T(-9, -31, 8, 4, 38, 22, 0, 14), face(0, 6, 0), lf(22, -7, -9, 42, -4, -30), rf(22, 7, -9, -42, -4, 30)),
-  at(22, L(22, 6, 0, 0, 8, 18), R(-20, -6, 0, 44, -14, -10), T(-11, -32, 9, 4, 38, 22, 0, 14), face(0, 6, 0), lf(22, -7, -9, 42, -4, -30), rf(22, 7, -9, -42, -4, 30)),
+  at(17, L(22, 6, 0, 0, 8, 18), R(-20, -6, 0, 42, -14, -10), T(-9, -31, 8, 4, 38, 22, 0, 14), face(0, 6, 0), lf(21, -3, -8, 26, -6, -40), rf(24, 4, -11, -30, -2, 40)),
+  at(22, L(22, 6, 0, 0, 8, 18), R(-20, -6, 0, 44, -14, -10), T(-11, -32, 9, 4, 38, 22, 0, 14), face(0, 6, 0), lf(21, -3, -8, 26, -6, -40), rf(24, 4, -11, -30, -2, 40)),
 ];
 // THREE, THROUGH THEM.
 const K3: Key3[] = [
@@ -120,7 +120,7 @@ export const MOVES: Record<string, AfMove> = {
   stand: move('stand', 24, [at(0, {}), at(30, { pz: AF_REST.pz - 0.8, bend: AF_REST.bend + 1.5 }), at(60, {})], { fps: 12, loop: true }),
   tap1: move('tap1', 25, K1, { hit: 6, swept: [['r', 6, 7]] }),
   tap2: move('tap2', 23, K2, { hit: 4, swept: [['l', 4, 5]], after: { move: 'tap1', t: 24 * FR } }),
-  tap3: move('tap3', 32, K3, { hit: 6, swept: [['r', 6, 7], ['l', 6, 8]], after: { move: 'tap2', t: 22 * FR } }),
+  tap3: move('tap3', 32, K3, { hit: 6, swept: [['r', 6, 6], ['l', 6, 6], ['l', 7, 8]], after: { move: 'tap2', t: 22 * FR } }),
   tap1_home: move('tap1_home', 10, home(K1), { after: { move: 'tap1', t: 24 * FR } }),
   tap2_home: move('tap2_home', 10, home(K2), { after: { move: 'tap2', t: 22 * FR } }),
 };
