@@ -3,7 +3,7 @@
 ## `--floor=floor2`; `--spot=x,y`; `--spots=<n>`: places to choose from; `--part=now|new`: only that; `--stills=1`: every picture of the blows as a PNG. FILM <second> <what> is told on the log.
 extends "res://scripts/film_nun.gd"
 
-const SixArt := preload("res://scripts/heroes/six_art.gd")
+const First := preload("res://scripts/first/first.gd")
 ## Who comes, and when: [second, kind, how far, degrees from the way she first looks, how many blows of hers it lives]
 const CROWD := [[0.0, "skeleton", 3.4, -8.0, 0.9], [0.0, "skeleton", 4.0, 22.0, 1.4], [0.0, "skeleton", 4.4, -34.0, 0.9], [0.0, "brute", 6.0, 4.0, 7.0], [0.0, "skeleton", 5.2, 60.0, 1.4],
 	[0.9, "skeleton", 5.0, -80.0, 0.9], [1.3, "skeleton", 5.0, 110.0, 0.9], [1.8, "skeleton", 5.2, -20.0, 1.4], [2.3, "skeleton", 5.0, 30.0, 0.9], [2.9, "skeleton", 5.0, 160.0, 0.9],
@@ -43,8 +43,9 @@ var _room_at := Vector2.ZERO
 
 func _half(what_: String, f0: int) -> void:
 	_part = what_
-	SixArt.DIR = "res://assets/heroes" if what_ == "now" else "res://assets/first/cleric"
-	SixArt._here.clear()
+	First.ON = what_ == "new"
+	h.first = null
+	h.first_none = ""
 	await ready("cleric", [])
 	M._kit_look()
 	for i in 3:

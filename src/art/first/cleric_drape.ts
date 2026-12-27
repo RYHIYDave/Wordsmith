@@ -20,10 +20,14 @@ const VEIL_BACK = 170, VEIL_DOWN = 70;
 const OUT_OF: Record<string, [string, number]> = { tap2: ['tap1', 13], tap3: ['tap2', 13] };
 const hung = new Map<string, Cloth[]>();
 /** ... and what of it has swung past her cheeks is laid back beside them. */
-function behind(veil: Hung, p: Pose, home: number): void {
+function behind(veil: Hung, p: Pose, was: Pose, home: number): void {
+  // (torn forward it follows her; it never runs on past her: what it has more of her own way than she has is taken off it)
+  const q = (veil as unknown as { q: [number, number, number][] }).q, go = [0, 1, 2].map((e) => p.s.head[e] - was.s.head[e]);
   const f = p.s.face[0], l = p.s.face[1], C = veil.of.cols;
   for (let k = C; k < veil.p.length; k++) {
-    const a = veil.p[k], d = (a[0] - p.s.head[0]) * f[0] + (a[1] - p.s.head[1]) * f[1] + (a[2] - p.s.head[2]) * f[2] + 1.5 * Math.min(4, Math.floor(k / C) - 1);
+    const a = veil.p[k], b = q[k], over = (a[0] - b[0] - go[0]) * p.s.face[0][0] + (a[1] - b[1] - go[1]) * p.s.face[0][1];
+    if (over > 0) { b[0] += p.s.face[0][0] * over; b[1] += p.s.face[0][1] * over; }
+    const d = (a[0] - p.s.head[0]) * f[0] + (a[1] - p.s.head[1]) * f[1] + (a[2] - p.s.head[2]) * f[2] + 1.5 * Math.min(4, Math.floor(k / C) - 1);
     if (d > 0) for (let e = 0; e < 3; e++) a[e] -= f[e] * d * 0.5;
     // (coming home it is drawn in behind her again, not left out at her side)
     const side = (a[0] - p.s.head[0]) * l[0] + (a[1] - p.s.head[1]) * l[1] + (a[2] - p.s.head[2]) * l[2], out = Math.sign(side) * Math.max(0, Math.abs(side) - 9);
@@ -42,7 +46,7 @@ export function drape(m: Move): Cloth[] {
   const lead = OUT_OF[m.name] ? 11 : m.loop ? 30 : 0, from = -lead * FR, H = hungAt(at(from).s), out: Cloth[] = [], wind = (u: number): V3 => mul(BREEZE, 0.85 + 0.2 * Math.sin(u * Math.PI * 2));
   for (let f = -lead; f < m.frames; f++) {
     if (f >= 0) out.push(H.map((h) => h.rows()));
-    for (let k = 1; k <= PER; k++) { const u = (f + k / PER) * FR, p = at(u), now = clothNow(p.s, wind(u)); if (!m.loop) { const home = clamp((f + k / PER - 11) / 3); now[2] = { ...now[2], wind: add(add(mul(now[2].wind, 0.9 - 0.2 * home), mul(p.s.face[0], -VEIL_BACK * (1 + 1.6 * home))), [0, 0, -VEIL_DOWN - 260 * home]) }; } H.forEach((h, i) => h.step(now[i], DT)); behind(H[2], p, m.loop ? 0 : clamp((f + k / PER - 12) / 3)); }
+    for (let k = 1; k <= PER; k++) { const u = (f + k / PER) * FR, p = at(u), now = clothNow(p.s, wind(u)); if (!m.loop) { const home = clamp((f + k / PER - 11) / 3); now[2] = { ...now[2], wind: add(add(mul(now[2].wind, 0.9 - 0.2 * home), mul(p.s.face[0], -VEIL_BACK * (1 + 1.6 * home))), [0, 0, -VEIL_DOWN - 260 * home]) }; } H.forEach((h, i) => h.step(now[i], DT)); behind(H[2], p, at(u - DT), m.loop ? 0 : clamp((f + k / PER - 12) / 3)); }
   }
   hung.set(m.name, out);
   return out;
