@@ -902,7 +902,7 @@ func _rules_two_swords() -> void:
 	_arm("two")
 	await _fresh()
 	await _go(0.1)
-	_line(K.arms() == "two" and h.big.key == "gladiator_two" and Words.data()["skills"]["gldiscus"]["name"] == "Over Their Heads" and str(h.art._group_of) == "gladiator_two_anew", "TWO SWORDS: his own pictures (%s), his big move %s" % [h.art._group_of, h.big.key])
+	_line(K.arms() == "two" and h.big.key == "gladiator_two" and Words.data()["skills"]["gldiscus"]["name"] == "Somersault" and str(h.art._group_of) == "gladiator_two_anew", "TWO SWORDS: his own pictures (%s), his big move %s" % [h.art._group_of, h.big.key])
 	var c0: int = K.caught
 	for i in 200:
 		h._invuln = 0.0

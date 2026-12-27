@@ -340,7 +340,7 @@ func _rules() -> void:
 	h.mana = 50.0
 	h.auto_whirl = true
 	await M.get_tree().process_frame
-	_line(K.windup.is_empty() and K.charges[1] == 1, "with nothing burning Damning is refused, and costs nothing")
+	_line(K.windup.is_empty() and K.charges[1] == 1, "with nothing burning Damnation is refused, and costs nothing")
 	# the smoke step
 	await _fresh()
 	K.blaze = 0.8
@@ -1676,7 +1676,7 @@ func _film() -> void:
 	await _fight(second + first, 8.0, func(): return K.hot)
 	_mark("white-hot")
 	await _fight(second + first, 1.8)
-	_mark("Damning")
+	_mark("Damnation")
 	_no_hold = false
 	h.auto_whirl = true
 	await _go(1.6)

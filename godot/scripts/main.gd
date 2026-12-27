@@ -5057,7 +5057,7 @@ func _wordsui_shots(h: Hero, dir: String) -> void:
 	_inv._press("plate", 0)
 	await _wait(1.4)
 	await _snap(dir + "/w06_words_in_several_slots.png")
-	_wu(refused.is_empty() and names.call() == ["Power Strike of Venom", "Flame Whirlwind", "Frost Lunge of Swiftness"] and loot.held() == ["lightning"], "FLAME before the Whirlwind, POISON behind Strike, FROST before the Lunge and SWIFT behind it: they read %s; refused %s; he still holds %s" % [names.call(), refused, loot.held()])
+	_wu(refused.is_empty() and names.call() == ["Power Strike of Venom", "Flaming Whirlwind", "Frost Lunge of Swiftness"] and loot.held() == ["lightning"], "FLAME before the Whirlwind, POISON behind Strike, FROST before the Lunge and SWIFT behind it: they read %s; refused %s; he still holds %s" % [names.call(), refused, loot.held()])
 	_inv._press("plate", 1)
 	await _wait(0.2)
 	await _snap(dir + "/w07_the_whirlwinds_card.png")
@@ -5130,7 +5130,7 @@ func _wordsui_shots(h: Hero, dir: String) -> void:
 	await _wait(0.5)
 	await _snap(dir + "/w11_the_moves_at_the_bottom.png")
 	var lunge: Array = _hud._name_parts(2).map(func(p): return p[0])
-	_wu(_wu_reads(0) == ["POWER", "STRIKE", "of", "VENOM"] and _wu_reads(1) == ["FLAME", "WHIRLWIND", "[+]"] and lunge == ["FROST", "LUNGE", "of", "SWIFTNESS"] and loot.spare() == 2 and loot.first_spare() == "power", "the bottom of the screen: Strike reads %s, the Whirlwind %s (its empty slot glows %s), the Lunge over its button %s; beside INVENTORY the rune of %s and %d" % [_wu_reads(0), _wu_reads(1), _hud._phrase(1, 0)[2].get("glow"), lunge, loot.first_spare().to_upper(), loot.spare()])
+	_wu(_wu_reads(0) == ["POWER", "STRIKE", "of", "VENOM"] and _wu_reads(1) == ["FLAMING", "WHIRLWIND", "[+]"] and lunge == ["FROST", "LUNGE", "of", "SWIFTNESS"] and loot.spare() == 2 and loot.first_spare() == "power", "the bottom of the screen: Strike reads %s, the Whirlwind %s (its empty slot glows %s), the Lunge over its button %s; beside INVENTORY the rune of %s and %d" % [_wu_reads(0), _wu_reads(1), _hud._phrase(1, 0)[2].get("glow"), lunge, loot.first_spare().to_upper(), loot.spare()])
 	_hud.pointer = _hud._plates[0].get_center()
 	await _wait(0.2)
 	await _snap(dir + "/w12_a_moves_card_under_the_pointer.png")
@@ -5509,7 +5509,7 @@ func _wordsui_shots(h: Hero, dir: String) -> void:
 	_inv.toggle()
 	await _wait(0.3)
 	await _snap(dir + "/w31_two_slots_in_front_at_the_bottom.png")
-	_wu(_wu_reads(0) == [rw_front.to_upper(), "POWER", "STRIKE", "of", "VENOM"] and _wu_reads(1) == ["FLAME", "[+]", "WHIRLWIND", "[+]"], "the bottom of the screen: Strike reads %s, the Whirlwind %s" % [_wu_reads(0), _wu_reads(1)])
+	_wu(_wu_reads(0) == [rw_front.to_upper(), "POWER", "STRIKE", "of", "VENOM"] and _wu_reads(1) == ["FLAMING", "[+]", "WHIRLWIND", "[+]"], "the bottom of the screen: Strike reads %s, the Whirlwind %s" % [_wu_reads(0), _wu_reads(1)])
 	# (INTO THE EXACT SLOT PRESSED, game.ts placeWord: the Whirlwind's two slots in front both empty, a word pressed onto the
 	# second is in the second; another pressed onto it takes its place there, the first still empty; a second damage word
 	# pressed onto the empty first is refused; a word that is not one, taken from behind the Lunge, is in the first)
@@ -5536,7 +5536,7 @@ func _wordsui_shots(h: Hero, dir: String) -> void:
 	_inv._press("slot", [1, "front", 0])
 	await _wait(1.4)
 	await _snap(dir + "/w31b_into_the_exact_slot.png")
-	_wu(in_second == [null, "fire"] and in_second_reads == ["[+]", "FLAME", "WHIRLWIND", "[+]"] and swapped == [null, "lightning"] and fire_back == fire_held and beside == "One damage word per side" and kept == [null, "lightning"] and power_kept == power_held and L.front[1] == ["swift", "lightning"] and names.call()[1] == "Swift Lightning Whirlwind" and _wu_reads(1) == ["SWIFT", "LIGHTNING", "WHIRLWIND", "[+]"], "into the exact slot pressed: FLAME taken out of the Whirlwind, its two slots in front empty; FLAME pressed onto the second: %s, at the bottom of the screen %s; LIGHTNING pressed onto it: %s, FLAME back among his words (x%d of %d); POWER pressed onto the first: it says '%s', the Whirlwind still %s, POWER still held x%d; SWIFT, taken from behind the Lunge, pressed onto the first: %s, '%s', at the bottom of the screen %s" % [in_second, in_second_reads, swapped, fire_back, fire_held, beside, kept, power_kept, L.front[1], names.call()[1], _wu_reads(1)])
+	_wu(in_second == [null, "fire"] and in_second_reads == ["[+]", "FLAMING", "WHIRLWIND", "[+]"] and swapped == [null, "lightning"] and fire_back == fire_held and beside == "One damage word per side" and kept == [null, "lightning"] and power_kept == power_held and L.front[1] == ["swift", "lightning"] and names.call()[1] == "Swift Lightning Whirlwind" and _wu_reads(1) == ["SWIFT", "LIGHTNING", "WHIRLWIND", "[+]"], "into the exact slot pressed: FLAME taken out of the Whirlwind, its two slots in front empty; FLAME pressed onto the second: %s, at the bottom of the screen %s; LIGHTNING pressed onto it: %s, FLAME back among his words (x%d of %d); POWER pressed onto the first: it says '%s', the Whirlwind still %s, POWER still held x%d; SWIFT, taken from behind the Lunge, pressed onto the first: %s, '%s', at the bottom of the screen %s" % [in_second, in_second_reads, swapped, fire_back, fire_held, beside, kept, power_kept, L.front[1], names.call()[1], _wu_reads(1)])
 	_inv.toggle()
 
 	# --- the fallen wordsmith's satchel for a hero whose ring was lit before he searched one, and who has no word yet (a hero
@@ -7979,6 +7979,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE CARVED RUNES, the gear screen now and new: --only=runescarved: check_runes_carved.gd)
 	if _arg("only") == "runescarved":
 		await load("res://scripts/check_runes_carved.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "attacknames":
+		load("res://scripts/check_attack_names.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "textroom":

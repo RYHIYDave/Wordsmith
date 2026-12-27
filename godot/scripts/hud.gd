@@ -1363,8 +1363,8 @@ func _fits(group: Array) -> bool:
 ## The pieces of move `s`'s whole name, each with its colour (ui/words.ts nameParts): [text, colour].
 func _name_parts(s: int) -> Array:
 	var parts: Array = []
-	for w in hero.loadout.fronts(s):
-		parts.append([_data["words"][w]["front"], Color(_data["word_color"][w])])
+	for w in Words.AttackNames.in_order(hero.loadout.fronts(s)):
+		parts.append([Words.AttackNames.front(w, str(_skills()[s]["name"])).to_upper(), Color(_data["word_color"][w])])
 	parts.append([String(_skills()[s]["name"]).to_upper(), P["white"]])
 	var first := true
 	for w in hero.loadout.behinds(s):
@@ -1399,7 +1399,8 @@ static func _moth_is(q, s: int, side: String, k: int) -> bool:
 
 
 func _word_piece(w: String, form: String, rune: bool, s := -1, k := -1) -> Dictionary:
-	var text: String = _data["words"][w][form]
+	# (in front, the form the attack takes: attack_names.gd)
+	var text: String = _data["words"][w][form] if form != "front" else Words.AttackNames.front(w, str(_skills()[s]["name"]) if s >= 0 else "").to_upper()
 	# (ACT 2, THE HUSH on him: his words written dark, hud.ts HUSHED; UNIQUE ITEMS, the Moth's Wing: the dark one grey)
 	var dark := _moth_is(_moth_dark, s, form, k)
 	var back := not dark and _moth_is(_moth_back, s, form, k)
