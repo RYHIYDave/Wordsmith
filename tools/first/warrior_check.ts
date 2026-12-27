@@ -17,14 +17,14 @@ for (const name of NAMES) {
   if (ONLY && !ONLY.includes(name)) continue;
   const m = WF_MOVES[name] as WfMove, coat = drape(m), free = FREE[name], stands = STANDS[name];
   let hand = 0, low = 99, slide = 0, leg = 99, through = 0, deep = 99, where = '';
-  const at1: number[] = [];
+  const at1: number[] = [], over: Record<string, number[][]> = {};
   const was: Record<string, V3> = {};
   for (let f = 0; f < m.n; f++) {
     const s = skeletonAt(m, f, m.fps), a1 = aroundAt(m, f, coat), own = m.away ? onHisBack(s) : a1.stands ? { ...a1.stands, tip: add(a1.stands.guard, mul(a1.stands.point, WF_SWORD.blade)) } : { ...swordOf(s), point: s.point, across: s.across }, w = own, t = own.point, e = own.across, n = norm(cross(t, e));
     if (!m.away && !(free && f >= free[0] && f <= free[1])) { const v = sub(s.handL, s.handR), al = dot(v, s.point); hand = Math.max(hand, len(sub(v, mul(s.point, al))), Math.abs(al + 8.2)); }
     if (name !== 'fall' || f < 14) low = Math.min(low, w.tip[2]);
     const gone = m.way?.(f) ?? 0;
-    if (stands) for (const [k, a0] of [['L', s.ankleL], ['R', s.ankleR]] as const) { const q = stands[k], a: V3 = [a0[0] + gone, a0[1], a0[2]]; if (!q || f < q[0] || f > q[1]) continue; if (was[k]) slide = Math.max(slide, Math.hypot(a[0] - was[k][0], a[1] - was[k][1])); was[k] = a; }
+    if (stands) for (const [k, a0] of [['L', s.ankleL], ['R', s.ankleR]] as const) { const q = stands[k], a: V3 = [a0[0] + gone, a0[1], a0[2]]; if (!q || f < q[0] || f > q[1]) continue; if (was[k]) slide = Math.max(slide, Math.hypot(a[0] - was[k][0], a[1] - was[k][1])); was[k] = a; (over[k] ??= []).push([a[0], a[1], Math.min(k === 'L' ? s.heelL[2] : s.heelR[2], k === 'L' ? s.toeL[2] : s.toeR[2])]); }
     // (what is left between the blade's middle and the plate of thigh, knee and shin)
     for (const [a, b, r] of [[s.hipR, s.kneeR, B.legR[0] + 1.5], [s.kneeR, s.kneeR, (B.legR[1] + 2.5) * 1.1], [s.kneeR, s.ankleR, B.legR[1] + 1.1], [s.hipL, s.kneeL, B.legR[0] + 1.5], [s.kneeL, s.kneeL, (B.legR[1] + 2.5) * 1.1], [s.kneeL, s.ankleL, B.legR[1] + 1.1]] as const) leg = Math.min(leg, near(w.guard, w.tip, a, b) - r);
     // (and trunk, head, left arm; and how deep the lowest of him lies)
@@ -48,6 +48,11 @@ for (const name of NAMES) {
   if (!m.away) say(hand < 0.6, `${name}: the left hand off the hilt by ${hand.toFixed(2)} at most`);
   say(low > 2, `${name}: the point no lower than ${low.toFixed(1)}`);
   if (stands) say(slide < 0.75, `${name}: a standing foot moves by ${slide.toFixed(2)} at most from one picture to the next`);
+  // (and over the whole of a move that only stands and breathes: so little from picture to picture is a wandering foot all the same)
+  if (name === 'stand' || name === 'town') {
+    const span = (k: number): number => Math.max(...Object.values(over).map((v) => Math.max(...v.map((q) => q[k])) - Math.min(...v.map((q) => q[k])))), high = Math.max(...Object.values(over).flat().map((q) => q[2]));
+    say(Math.max(span(0), span(1), high) < 0.3, `${name}: over the whole breath a sole wanders ${Math.max(span(0), span(1)).toFixed(2)} and lifts ${high.toFixed(2)} at most`);
+  }
   say(leg > 0, `${name}: between the blade and what he wears ${leg.toFixed(1)} at the least`);
   if (name === 'roll' || name === 'fall') say(deep > -1.7, `${name}: the lowest of him ${deep.toFixed(1)} (${where})`);
   say(through === 0, `${name}: the coat comes through the blade in ${through} of ${m.n} pictures${at1.length ? ` (${at1.join(", ")})` : ""}`);
