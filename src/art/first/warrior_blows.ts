@@ -20,6 +20,7 @@ import { aimFor, bonesAt, solve } from '../skeleton';
 import type { Bones, Key3, Posed, Skeleton, V3 } from '../skeleton';
 import { Px } from '../../engine/px';
 import { layBrush, laySplinters } from './stroke';
+import { tones } from '../first_paint';
 import type { Painted } from '../first_paint';
 
 const B0 = WF_BODY, R = WF_REST, FR = 1 / 30, D = Math.PI / 180;
@@ -231,7 +232,9 @@ export function coatOf(m: Blow): Coat[] {
   return out;
 }
 
-// --- the stroke of steel -----------------------------------------------------------------------------------------------------------------------------
+// --- the stroke of his blade -------------------------------------------------------------------------------------------------------------------------
+/** His blade glows cyan and so does its stroke: the blade's own five tones, darkest first (art/warrior_first.ts BLADE); nearly white where it is newest. */
+const GLOW = tones('#0a4a66', '#0f7f9c', '#3cdce8', '#8af4f4', '#ffffff');
 /** By picture of a blow: since when it is seen, how much of it is left, how far in along the blade it reaches where it is newest. (9: as it comes; 10: it goes through; then it tears and is gone) */
 const STROKE: Readonly<Record<number, readonly [number, number]>> = { 9: [8.2, 1], 10: [8.72, 1], 11: [9.24, 0.92], 12: [9.8, 0.7], 13: [10.5, 0.46], 14: [11.4, 0.24] };
 function strokePath(m: Blow, f: number): { root: V3; tip: V3 }[] | null {
@@ -252,7 +255,7 @@ export function blowPicture(m: Blow, side: WuSide, f: number, full = false, want
   const path = strokePath(m, f), sp = splinters(m, f);
   let over: Uint8ClampedArray | null = null;
   if (wantOver && (path || sp)) {
-    const both = paintFirst(s, side, { coat, with: (form, cam) => { if (path) layBrush(form, path, { left: STROKE[f - m.hit + HIT][1], seed: m.seed }); if (sp) laySplinters(form, sp.at, sp.way, cam.eye, sp.t, 7, m.seed); } }, null).drawn;
+    const both = paintFirst(s, side, { coat, with: (form, cam) => { if (path) layBrush(form, path, { left: STROKE[f - m.hit + HIT][1], seed: m.seed, colours: GLOW }); if (sp) laySplinters(form, sp.at, sp.way, cam.eye, sp.t, 7, m.seed, GLOW); } }, null).drawn;
     over = new Uint8ClampedArray(both.px.d.length);
     for (let i = 0; i < both.part.length; i++) if (both.part[i] >= 0 && both.names[both.part[i]].startsWith('sweep')) over.set(both.px.d.subarray(i * 4, i * 4 + 4), i * 4);
   }

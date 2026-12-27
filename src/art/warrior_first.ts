@@ -2,7 +2,7 @@
 // crown (58 before), on bones of his own, built plate by plate and painted by art/first_paint.ts. Behind the game's switch `heroesfirst` (godot/scripts/
 // heroes_first.gd), off. NOTHING OF HIS OLD PICTURE IS IN IT; what is kept is what the owner picked (docs/mockups/warrior_up/README.md, docs/warrior_bascinet.md):
 // the houndskull whose slit pops, the red coat with its pointed skirt, the dark red scarf with two ends that fly (the game moves them: heroes_first_scarf.gd),
-// steel and mail, plum gloves, the belt with the cyan buckle, the great sword, the rear stance.
+// steel and mail, brown gloves, the belt with the cyan buckle, the great sword, the rear stance.
 //   HIS SHAPE: a bull. The great left shoulder comes first, the helm lies low behind it, the snout down; a barrel of a chest, a wide low stand.
 //   HIS THREE LIGHTS: nearly white (steel turned to the light, the blade's bright side), his own red, deep indigo.
 //   HIS COAT hangs in six long torn flaps, real cloth (art/first_cloth.ts), that open round the thigh.
@@ -29,7 +29,9 @@ export const WF_CANVAS = { w: 360, h: 300, ax: 180, ay: 210 };
 
 // --- WHAT HE IS MADE OF: five tones each, a good step apart, darkest first -----------------------------------------------------------------------
 const STEEL = tones('#231f58', '#3a4980', '#7796b4', '#cfe0e8', '#fffcf0');
-const BLADE = tones('#24235c', '#40568c', '#86a8c2', '#dcebee', '#fffef6');
+/** HIS BLADE GLOWS CYAN, today's own tones (art/warrior_anew.ts LIGHT): the edge that takes the light white, the plane beside it cyan, the groove darker. And what it is once its light has gone out. */
+const BLADE = tones('#0a4a66', '#0f7f9c', '#3cdce8', '#8af4f4', '#ffffff');
+const COLD = tones('#17123a', '#2c3464', '#40568c', '#7796b4', '#a2b8c2');
 /** (nothing on him is as dark as the line but the gap of his helm) */
 const MAIL = tones('#211f50', '#2b2d64', '#414c80', '#6a789c', '#a4b0c8');
 const RED = tones('#5a1038', '#80122e', '#cc1f28', '#f7432c', '#ff8a4c');
@@ -38,6 +40,8 @@ const LINING = tones('#3c0c34', '#560f38', '#7a183c', '#9c2440', '#be3a48');
 export const SCARF_TONES = ['#2c0a33', '#4f0e38', '#84173a', '#ae2641', '#d8505a'] as const;
 const WINE = tones(...SCARF_TONES);
 const PLUM = tones('#221038', '#2e1440', '#50265c', '#78427a', '#a874a0');
+/** His gloves are brown, today's own tones (art/warrior_anew.ts GLOVE); of the same leather the grip and the strap. */
+const GLOVE = tones('#28141e', '#402224', '#7e4c32', '#a87048', '#d8a474');
 const IRON = tones('#211e50', '#2c3464', '#5a7090', '#a2b8c2', '#ecf2ec');
 /** (the pouch at his belt, brown as today's: “plum” it was a lump one could not name) */
 const HIDE = tones('#2c1630', '#4c2a34', '#7c4a36', '#ab7442', '#dca868');
@@ -46,7 +50,7 @@ const DARK = tones('#0c0a22', '#0c0a22', '#120f2e', '#18143a', '#201c46', '#2a26
 
 /** Steel is a mirror: how much of the sky a place on it throws back to the eye, 0 to 1, lit or not, whichever side he is seen from. */
 const sky = (d: Look): number => step(-0.35, 0.3, 2 * d.nz * d.w[2] - 0.5);
-/** A BLADE: the half of it that throws the sky back is white, the half that throws the floor back is blue.
+/** A BLADE: the half of it that throws the sky back is white, the half that throws the floor back is cyan; no shadow puts it out.
  *  STEEL: lit planes nearly white, a narrow middle, a deep dark that still has its form; at the edge away from the light a breath of the floor thrown back. */
 const SKY = 0.9;
 const steelShade = (d: Look): number => {
@@ -66,8 +70,12 @@ const steel: Stuff = { tones: STEEL, shade: steelShade, rim: 0.9, under: 1.2, wh
 const legsteel: Stuff = { ...steel, shade: (d) => steelShade(d) + 0.35 * (1 - step(0.3, 0.7, d.sun)), least: 1 };
 /** The lames of a shoulder: each goes clearly dark just under the one that lies over it, so that they are plates in a row and never an egg. */
 const lamed: Stuff = { tones: STEEL, shade: (d) => steelShade(d) - 0.25 - 0.5 * step(0.55, 1, d.u) * (d.sun > 0.4 ? 1 : 0.4), rim: 1.1, under: 2.1, whole: 4 };
-const blade: Stuff = { tones: BLADE, shade: (d) => Math.max(1.35 + 2.75 * d.nl - (d.sun > 0.4 ? 0 : 0.45), 1.1 + 2.6 * sky(d)), rim: 0.8, under: 0.5, whole: 3, bold: 1.3 };
-const groove: Stuff = { tones: BLADE, shade: (d) => (d.sun > 0.4 ? 0.5 + 0.9 * d.nl : 0.4), under: 0, whole: 3 };
+const blade: Stuff = { tones: BLADE, shade: (d) => 2 + 2.2 * Math.max(step(0.32, 0.72, d.nl), sky(d)), rim: 0.8, under: 0, whole: 3, bold: 1.3, takes: 0 };
+/** (dark only along its bottom: beside that the plane goes on, cyan) */
+const groove: Stuff = { ...blade, shade: (d) => (Math.abs(d.v - 0.5) < 0.24 ? 1 : 2 + 0.9 * sky(d)), rim: 0 };
+/** (its light going out, in four steps) */
+const DIMMED = [0, 1, 2, 3].map((i) => { const t = BLADE.map((c, k) => mixed(COLD[k], c, i / 4)); return [{ ...blade, tones: t }, { ...groove, tones: t }] as const; });
+const lit = (glow: number): readonly [Stuff, Stuff] => { const i = Math.round(Math.max(0, Math.min(1, glow)) * 4); return i > 3 ? [blade, groove] : DIMMED[i]; };
 const iron: Stuff = { tones: IRON, shade: steelShade, rim: 0.9, under: 0.7, whole: 3 };
 const mail: Stuff = { tones: MAIL, shade: mailShade, rim: 0.4, under: 0.7, whole: 4, takes: 0.6 };
 const red: Stuff = { tones: RED, shade: clothShade, rim: 0.45, under: 0.8, whole: 4, takes: 0.25 };
@@ -75,7 +83,8 @@ const lining: Stuff = { tones: LINING, shade: (d) => clothShade(d) - 0.4, rim: 0
 const wine: Stuff = { tones: WINE, shade: clothShade, rim: 0.5, under: 0.8, whole: 4, takes: 0.4 };
 const plum: Stuff = { tones: PLUM, shade: clothShade, rim: 0.5, under: 0.7, whole: 3, takes: 0.5 };
 const hide: Stuff = { tones: HIDE, shade: clothShade, rim: 0.6, under: 1.2, whole: 3, takes: 0.4 };
-const finger: Stuff = { ...plum, shade: (d) => clothShade(d) + 0.35 * step(0.2, 0.7, d.ny), whole: 2, bold: 1.1 };
+const glove: Stuff = { ...plum, tones: GLOVE };
+const finger: Stuff = { ...glove, shade: (d) => clothShade(d) + 0.35 * step(0.2, 0.7, d.ny), whole: 2, bold: 1.1 };
 const gloom: Stuff = { tones: DARK, shade: () => 0.4, under: 0, whole: 2, takes: 0 };
 const burning: Stuff = { tones: CYAN, shade: (d) => 5 * d.u, glows: true, bold: 1.8 };
 
@@ -100,8 +109,8 @@ export function beltOf(s: Skeleton): Belt {
   return { c: add(s.pelvis, mul(hu, B.waist * 0.78)), f: hf, l: hl, u: hu, a: B.waistDeep + 2.5, b: B.waistHalf + 2.7 };
 }
 const onBelt = (w: Belt, deg: number, more = 0, up = 0): V3 => at3(at3(w.c, w.f, Math.cos(deg * D) * (w.a + more), w.l, Math.sin(deg * D) * (w.b + more)), w.u, up);
-/** What his coat is given at a moment. `cling`: how it goes with the thigh it lies on; `press`: how much of the wind what hangs before him feels at the least (running, it is pressed to his thighs); `sword`: it stays inside of the great sword at his hip or on his back. */
-export function clothNow(s: Skeleton, wind: V3, floor = 0.7, knee = 5.4, cling = 0.6, press = 0, sword: 'hip' | 'back' | null = null): Now[] {
+/** What his coat is given at a moment. `cling`: how it goes with the thigh it lies on; `press`: how much of the wind what hangs before him feels at the least (running, it is pressed to his thighs); `sword`: it stays inside of the great sword at his hip or on his back, or on his side of where it stands. */
+export function clothNow(s: Skeleton, wind: V3, floor = 0.7, knee = 5.4, cling = 0.6, press = 0, sword: 'hip' | 'back' | { guard: V3; point: V3; across: V3 } | null = null): Now[] {
   const w = beltOf(s), rods: Rod[] = [
     // (`knee`: the point of its plate stands five lengths out from the bone; as he runs less is asked, or his knees would part the coat and it would never hang before him)
     { a: s.hipL, b: s.kneeL, ra: B.legR[0] + 1.9, rb: B.legR[1] + knee }, { a: s.hipR, b: s.kneeR, ra: B.legR[0] + 1.9, rb: B.legR[1] + knee },
@@ -110,7 +119,7 @@ export function clothNow(s: Skeleton, wind: V3, floor = 0.7, knee = 5.4, cling =
     // (and what lies between his thighs: a flap before him does not slip through to his back)
     ...[0.4, 0.7, 1].map((k): Rod => ({ a: lerp3(s.hipL, s.kneeL, k), b: lerp3(s.hipR, s.kneeR, k), ra: 5.4 - 1.4 * k, rb: 5.4 - 1.4 * k })),
   ];
-  const g = sword === 'back' ? onHisBack(s) : { ...swordOf(s), point: s.point, across: s.across }, flat = norm(cross(g.point, g.across)), to = dot(sub(s.pelvis, g.guard), flat) >= 0 ? 1 : -1, wall = sword ? { at: g.guard, t: g.point, e: g.across, n: mul(flat, to), long: WF_SWORD.blade as number, wide: WF_SWORD.wide as number } : null;
+  const g = sword === 'back' ? onHisBack(s) : sword && sword !== 'hip' ? sword : { ...swordOf(s), point: s.point, across: s.across }, flat = norm(cross(g.point, g.across)), to = dot(sub(s.pelvis, g.guard), flat) >= 0 ? 1 : -1, wall = sword ? { at: g.guard, t: g.point, e: g.across, n: mul(flat, to), long: WF_SWORD.blade as number, wide: WF_SWORD.wide as number } : null;
   return FLAPS.map((f) => {
     const C = f.of.cols, deg = Array.from({ length: C }, (_, j) => f.a + ((f.b - f.a) * j) / (C - 1));
     return { top: deg.map((a) => onBelt(w, a, -0.3, -1.6)), out: deg.map((a) => norm(sub(onBelt(w, a, 1), onBelt(w, a)))), rods, wind: mul(wind, Math.max(f.lee, press)), floor, cling, ...(wall ? { wall } : {}) };
@@ -122,10 +131,13 @@ export const hangCoat = (s: Skeleton, wind: V3 = [0, 0, 0]): Hung[] => clothNow(
 // --- WHAT A PICTURE OF HIM IS ASKED FOR AND GIVES ---------------------------------------------------------------------------------------------
 export interface FirstAround {
   coat?: Coat;
-  /** How bright his slit burns (1), and the sword's light side. */
+  /** How bright his slit burns (1), and how bright his blade glows (1). */
   burn?: number;
-  /** The light is gone out of him, 0 to 1. */
-  out?: number;
+  glow?: number;
+  /** THE GREAT SWORD STANDS BY ITSELF, out of his hands: its guard, the way it points, the line across it. (What of it is under the floor is not seen, in his hands or out of them.) */
+  stands?: { guard: V3; point: V3; across: V3 };
+  /** His hands, the left and the right, open: 0 a fist, 1 quite limp. */
+  limp?: readonly [number, number];
   /** His scarf's two ends, laid with him (only for the stills: the game hangs them itself). */
   ends?: readonly End[];
   /** IN TOWN the great sword is on his back and his hands are empty: his arms folded, or loose as he runs. */
@@ -259,7 +271,7 @@ export function paintFirst(s: Skeleton, side: WuSide, around: FirstAround = {}, 
   }
 
   // --- THE ARMS ------------------------------------------------------------------------------------------------------------------------------
-  const [aS, aE, aW] = B.armR, lying = around.away ? onHisBack(s) : null, held = lying ? { ...s, point: lying.point, across: lying.across } : s, sw = lying ? { guard: lying.guard, tip: lying.tip } : swordOf(s);
+  const [aS, aE, aW] = B.armR, lying = around.away ? onHisBack(s) : around.stands ? { ...around.stands, tip: at3(around.stands.guard, around.stands.point, WF_SWORD.blade) } : null, held = lying ? { ...s, point: lying.point, across: lying.across } : s, sw = lying ? { guard: lying.guard, tip: lying.tip } : swordOf(s);
   for (const S of ['L', 'R'] as const) {
     const left = S === 'L', sh = left ? s.shoulderL : s.shoulderR, el = left ? s.elbowL : s.elbowR, hand = left ? s.handL : s.handR, out = mul(cl, left ? 1 : -1);
     const ud = norm(sub(el, sh), [0, 0, -1]), fd = norm(sub(hand, el), cf), dk = far(el);
@@ -281,11 +293,11 @@ export function paintFirst(s: Skeleton, side: WuSide, around: FirstAround = {}, 
     f.begin(`elbow${S}`, steel, dk - 0.3);
     f.loft([[-3.6, 0.4], [-2.2, 0.86], [0, 1], [2.2, 0.86], [3.6, 0.4]].map(([y, r]) => [-104, -68, -34, 0, 34, 68, 104].map((a) => at3(at3(el, ed, y), ex, Math.cos(a * D) * (aE + 2.0) * r + (a === 0 ? 1.1 * r : 0), es, Math.sin(a * D) * (aE + 1.4) * r))), { open: true });
     // (empty, a fist is closed round nothing, upright; of folded arms each hand holds the other arm)
-    const other = norm(sub(left ? s.shoulderR : s.shoulderL, left ? s.elbowR : s.elbowL)), grip = !around.away ? s.point : around.away === 'folded' ? other : sq(cu, fd);
-    hands(f, { left, hand, fd, el, out, dk, grip, trunk: breast, aW, fore });
+    const other = norm(sub(left ? s.shoulderR : s.shoulderL, left ? s.elbowR : s.elbowL)), limp = around.limp?.[left ? 0 : 1] ?? 0, grip = !around.away && limp <= 0 ? s.point : around.away === 'folded' ? other : sq(cu, fd);
+    hands(f, { left, hand, fd, el, out, dk, grip, trunk: breast, aW, fore, limp });
     pauldron(f, { left, eye, sh, out, cu, cf, ud, dk: far(sh) * 1.7 });
   }
-  sword(f, held, sw);
+  sword(f, held, sw, around.glow ?? 1);
 
   // --- THE SCARF wound round his neck, thick; its knot behind his left shoulder ------------------------------------------------------------------
   const nk = at3(s.neck, cu, 0.6, cf, 0.8);
@@ -341,7 +353,7 @@ function strap(f: Form, rows: readonly Row[]): void {
     const i = Math.min(rows.length - 2, Math.floor(v)), u = v - i, P = (r: Row): V3 => { const co = Math.cos(deg * D), si = Math.sin(deg * D), k = Math.pow(Math.abs(co) ** r.s + Math.abs(si) ** r.s, -1 / r.s); return at3(r.c, r.x, co * k * r.a, r.y, si * k * r.b); };
     return lerp3(P(rows[i]), P(rows[i + 1]), u);
   };
-  f.begin('strap', plum, 0.1);
+  f.begin('strap', glove, 0.1);
   const N = 14, V = rows.length - 1;
   for (const [from, to] of [[-58, 74], [-122, -254]] as const) {
     const line = Array.from({ length: N + 1 }, (_, i) => on((i / N) * V, from + ((to - from) * i) / N)), mid = rows[2].c;
@@ -354,24 +366,30 @@ export function swordOf(s: Skeleton): { guard: V3; tip: V3 } {
   return { guard: g, tip: add(g, mul(s.point, WF_SWORD.blade)) };
 }
 
-// --- A FIST ROUND A HILT: the back of the hand, four fingers bent round it, the thumb over them; a cuff of plum leather flared over the wrist
-interface HandAt { left: boolean; hand: V3; fd: V3; el: V3; out: V3; dk: number; grip: V3; trunk: V3; aW: number; fore: (t: number, r: number, k?: number) => V3[] }
+// --- A FIST ROUND A HILT: the back of the hand, four fingers bent round it, the thumb over them; a cuff of brown leather flared over the wrist
+interface HandAt { left: boolean; hand: V3; fd: V3; el: V3; out: V3; dk: number; grip: V3; trunk: V3; aW: number; fore: (t: number, r: number, k?: number) => V3[]; limp: number }
 function hands(f: Form, h: HandAt): void {
   const S = h.left ? 'L' : 'R', g = h.grip, r = sq(h.fd, g), o0 = norm(cross(g, r)), o = dot(o0, sub(h.hand, h.trunk)) >= 0 ? o0 : mul(o0, -1);
-  f.begin(`cuff${S}`, plum, h.dk + 0.3);
+  const flat = norm([h.fd[0], h.fd[1], 0], h.out);
+  f.begin(`cuff${S}`, glove, h.dk + 0.3);
   f.loft([h.fore(0.74, h.aW + 1.2), h.fore(0.84, h.aW + 0.8), h.fore(0.96, h.aW + 0.3)], { cap: [true, true] });
-  f.begin(`palm${S}`, plum, h.dk);
+  f.begin(`palm${S}`, glove, h.dk);
   const slab = (x: number, up: number, lo: number, wd: number): V3[] => [[1, up], [0.55, up + 0.5], [-0.55, up + 0.5], [-1, up], [-1, lo], [1, lo]].map(([y, z]) => at3(h.hand, r, x, g, y * wd, o, z));
   f.loft([slab(-4.4, 0.9, -1.4, 2.2), slab(-2.4, 1.9, -1.4, 3.1), slab(0.2, 2.4, 0, 3.5), slab(2.0, 2.3, 0.4, 3.5)], { cap: [true, true] });
   for (let i = 0; i < 4; i++) {
     const y = (i - 1.5) * 2.05, k = i === 0 || i === 3 ? 0.94 : 1.04;
     f.begin(`finger${S}${i}`, finger, h.dk + (i % 2 ? -0.3 : 0.3));
-    const row = [at3(h.hand, r, 1.2, g, y, o, 2.2), at3(h.hand, r, 3.5 * k, g, y, o, 1.3), at3(h.hand, r, 3.3 * k, g, y, o, -1.6), at3(h.hand, r, 0.9, g, y, o, -2.9), at3(h.hand, r, -1.2, g, y, o, -2.0)];
+    const bent = [at3(h.hand, r, 1.2, g, y, o, 2.2), at3(h.hand, r, 3.5 * k, g, y, o, 1.3), at3(h.hand, r, 3.3 * k, g, y, o, -1.6), at3(h.hand, r, 0.9, g, y, o, -2.9), at3(h.hand, r, -1.2, g, y, o, -2.0)];
+    // (limp, they hang out before the palm, a little bent; where the floor is, they lie along it)
+    const row = h.limp > 0 ? bent.map((p, j) => {
+      const d = [1.2, 3.6, 5.6, 7.2, 8.2 * k][j], room = r[2] < -0.12 ? Math.max(0.8, (h.hand[2] - 1.6) / -r[2]) : 99, a = Math.min(d, room), q = at3(at3(h.hand, r, a, flat, d - a), g, y * (1 + 0.05 * j), o, [1.8, 1.4, 0.4, -1.0, -2.4][j] * (d > room ? 0.2 : 1));
+      return lerp3(p, [q[0], q[1], Math.max(1.2, q[2])], h.limp);
+    }) : bent;
     f.tube(row, [1.0, 1.15, 1.1, 1.0, 0.8], o, 7);
     // (each finger dark along the side it lies against the next with; its knuckle light)
     if (i < 3) f.line(`finger${S}${i}`, row.slice(0, 4).map((p, j) => at3(p, g, 0.98, r, j === 1 || j === 2 ? 0.8 : 0.2, o, j === 0 ? 0.9 : j > 2 ? -0.7 : 0.3)), { add: -1 }, 1.4);
   }
-  f.begin(`thumb${S}`, plum, h.dk + 0.4);
+  f.begin(`thumb${S}`, glove, h.dk + 0.4);
   f.tube([at3(h.hand, r, -3.0, g, 2.2, o, -0.4), at3(h.hand, r, -1.4, g, 3.6, o, -2.2), at3(h.hand, r, 1.4, g, 3.2, o, -3.0)], [1.4, 1.2, 0.9], o, 7);
 }
 
@@ -416,8 +434,11 @@ function pauldron(f: Form, h: ShoulderAt): void {
 }
 
 // --- THE GREAT SWORD: a slab with a groove down it, one edge bright; nicks in both; a plain cross, a long grip, a heavy pommel
-function sword(f: Form, s: Skeleton, sw: { guard: V3; tip: V3 }): void {
+function sword(f: Form, s: { point: V3; across: V3 }, sw: { guard: V3; tip: V3 }, glow: number): void {
+  const [blade, groove] = lit(glow);
   const t = s.point, e = s.across, n = norm(cross(t, e)), g = sw.guard, L = WF_SWORD.blade, W = WF_SWORD.wide;
+  // (driven into the floor, it is seen as far as the floor)
+  const seen = sw.tip[2] < -0.5 && t[2] < 0 ? Math.max(1, -g[2] / t[2]) : L, upTo = (d: readonly number[]): number[] => (seen < L ? [...d.filter((x) => x < seen - 0.4), seen] : [...d]);
   const P = (d: number, y: number, z: number): V3 => at3(g, t, d, e, y, n, z);
   const wide = (d: number): number => (d > L - 8.5 ? W * 0.8 * Math.max(0.02, (L - d) / 8.5) ** 0.8 : W * (1 - 0.2 * (d / L)));
   const nick = (d: number, side: number): number => (side > 0 ? 1.5 * tooth(d, 15.5) + 1.1 * tooth(d, 34) : 1.2 * tooth(d, 23) + 1.5 * tooth(d, 40.5));
@@ -425,14 +446,14 @@ function sword(f: Form, s: Skeleton, sw: { guard: V3; tip: V3 }): void {
   const edgeAt = (d: number, side: 1 | -1): number => side * (wide(d) - nick(d, side));
   for (const side of [1, -1] as const) for (const fc of [1, -1] as const) {
     f.begin(side > 0 ? 'edgeA' : 'edgeB', blade);
-    f.loft(at.map((d) => { const w = wide(d), r = Math.min(1, (L - d) / 9); return [P(d, edgeAt(d, side), 0), P(d, side * w * 0.36, fc * 1.35 * r)]; }), { open: true, hard: true });
+    f.loft(upTo(at).map((d) => { const w = wide(d), r = Math.min(1, (L - d) / 9); return [P(d, edgeAt(d, side), 0), P(d, side * w * 0.36, fc * 1.35 * r)]; }), { open: true, hard: true });
   }
   f.begin('groove', groove);
-  const G = L * 0.72;
+  const G = Math.min(L * 0.72, seen - 0.5);
   for (const fc of [1, -1] as const) {
     f.loft([0, G * 0.5, G, G + 2.5].map((d, i) => { const w = wide(d) * (i === 3 ? 0.02 : 0.36); return [P(d, w, fc * 1.35), P(d, 0, fc * (i === 3 ? 1.35 : 0.7)), P(d, -w, fc * 1.35)]; }), { open: true, hard: true });
     f.begin('spine', blade, 0.2);
-    f.loft([G + 0.5, L - 9, L - 4, L].map((d) => { const w = wide(d) * 0.36, r = Math.min(1, (L - d) / 9); return [P(d, w, fc * 1.36 * r), P(d, -w, fc * 1.36 * r)]; }), { open: true, hard: true });
+    if (seen > G + 1) f.loft(upTo([G + 0.5, L - 9, L - 4, L]).map((d) => { const w = wide(d) * 0.36, r = Math.min(1, (L - d) / 9); return [P(d, w, fc * 1.36 * r), P(d, -w, fc * 1.36 * r)]; }), { open: true, hard: true });
     f.begin('groove', groove);
   }
   // the cross: its ends drawn a little toward the point and broadened
@@ -443,7 +464,7 @@ function sword(f: Form, s: Skeleton, sw: { guard: V3; tip: V3 }): void {
   f.loft([ring(at3(g, t, 0.9), e, 3.2, n, 2.0, 8), ring(at3(g, t, -2.8), e, 2.6, n, 1.9, 8)], { cap: [true, true], hard: true });
   // the grip, bound in leather
   const end = WF_SWORD.guard + WF_SWORD.grip;
-  f.begin('grip', { ...plum, shade: (d) => clothShade(d) + (Math.floor(d.u * 7) % 2 ? -0.6 : 0.2) }, -0.2);
+  f.begin('grip', { ...glove, shade: (d) => clothShade(d) + (Math.floor(d.u * 7) % 2 ? -0.6 : 0.2) }, -0.2);
   f.tube([at3(g, t, -2), at3(g, t, -end * 0.55), at3(g, t, -end)], [1.5, 1.7, 1.45], e, 8);
   f.begin('pommel', iron, 0.3);
   f.loft([ring(at3(g, t, -end + 0.4), e, 1.6, n, 1.6, 8), ring(at3(g, t, -end - 0.6), e, 2.7, n, 2.4, 8), ring(at3(g, t, -end - 2.6), e, 2.9, n, 2.6, 8), ring(at3(g, t, -end - 3.9), e, 1.5, n, 1.4, 8)], { cap: [true, true], hard: true });

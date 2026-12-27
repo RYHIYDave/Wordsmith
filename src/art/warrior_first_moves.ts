@@ -13,7 +13,7 @@ import { Hung } from './first_cloth';
 import { KNIGHT_RUN3, KNIGHT_TOWN_RUN3, UNITS_PER_TILE } from './moves3';
 import { WU_TOWN_SHOD_REST } from './warrior_up_moves';
 import { FLAPS, WF_BODY, WF_SWORD, clothNow, hangCoat, swordOf } from './warrior_first';
-import type { Coat } from './warrior_first';
+import type { Coat, FirstAround } from './warrior_first';
 import type { Span } from './first_sweep';
 import { bonesAt, solve, standing } from './skeleton';
 import type { Bones, Key3, Posed, Skeleton, V3 } from './skeleton';
@@ -70,7 +70,9 @@ function flow(keys: readonly Key3[], step = FR / 2): Key3[] {
 }
 
 /** A move: its keys, how many pictures at how many a second, whether it goes round, when it lands (a picture). */
-export interface WfMove { name: string; keys: readonly Key3[]; n: number; fps: number; loop?: boolean; hit?: number; /** the air he moves through (lengths a second) */ wind?: V3; /** the pictures its sweep is seen in */ swept?: readonly [number, number]; /** the rules' step given back in its first four pictures */ stepped?: boolean; /** in town: the sword on his back, his arms folded or loose */ away?: 'folded' | 'loose' }
+export interface WfMove { name: string; keys: readonly Key3[]; n: number; fps: number; loop?: boolean; hit?: number; /** the air he moves through (lengths a second), the same all along or by the time gone by */ wind?: V3 | ((t: number) => V3); /** how far the game has carried him at a picture, in his lengths */ way?: (f: number) => number; /** the pictures its sweep is seen in */ swept?: readonly [number, number]; /** the rules' step given back in its first four pictures */ stepped?: boolean; /** in town: the sword on his back, his arms folded or loose */ away?: 'folded' | 'loose'; /** what else the painter is told at a picture (his light, his sword out of his hands) */ more?: (f: number) => Partial<FirstAround> }
+/** ALL THE PAINTER IS TOLD at a picture of a move, but the scarf: paintFirst(skeletonAt(m, f, m.fps), side, aroundAt(m, f, coats)), `coats` as drape(m) gives them. */
+export const aroundAt = (m: WfMove, f: number, coats: readonly Coat[]): FirstAround => ({ coat: coats[f % m.n], ...(m.away ? { away: m.away } : {}), ...m.more?.(f) });
 
 // --- STANDING: two breaths, deep ones, the shoulders rising with them; his weight goes over and back; the point stirs; once in the round his chin comes up
 const stand: WfMove = {
@@ -112,6 +114,136 @@ const townrun: WfMove = {
   name: 'townrun', n: 15, fps: 30, loop: true, wind: [-104, 0, 0], away: 'loose',
   keys: KNIGHT_TOWN_RUN3.motion.keys.map((k) => { const p = grown({ ...(k.pose as unknown as Record<string, number>) }); return { at: k.at, ease: 'lin' as const, pose: { ...p, lfx: p.lfx * 1.12, rfx: p.rfx * 1.12 } as unknown as P }; }),
 };
+
+// --- THE ROLL, over his left shoulder: 13 pictures in 0.54 s, the first of them left out by the game (godot/scripts/free_roll.gd: 2.4 tiles in 0.38 s, quick at first and slowing, and
+// then up). He turns as far as the floor goes by under him, so that nothing slides: one long line from his left hand to the point of the sword as he dives; on his shoulder with the legs flung
+// up behind and the sword over him like a mast; a ball on his back; the sword down before him and round along the floor to his right; out on his right knee, his left foot down far ahead, and
+// low out of that into his guard, where both feet already stand.
+const ROLL = { secs: 0.38, up: 0.16, far: 4.6 * 0.54 * 0.95 * UNITS_PER_TILE } as const;
+const ROLL_FPS = 12 / (ROLL.secs + ROLL.up);
+/** How far the game has carried him at a picture, in his own lengths (dots). */
+export const rolledTo = (f: number): number => { const k = Math.max(0, Math.min(1, (f - 0.5) / ROLL_FPS / ROLL.secs)); return ROLL.far * (1 - (1 - k) * (1 - k)); };
+interface Tumble { f: number; /** his hips tipped over forward so far */ a: number; yaw?: number; twist?: number; bend: number; hunch?: number; side?: number; /** his hips: ahead, and over the floor */ hips: readonly [number, number]; /** an ankle: on the floor's measure, or `own`: ahead of him, to his left, down, as he is tipped; the foot's tip */ l: Foot; r: Foot; /** his face up */ face: number; hand: V3; /** the sword's way: round, and up */ way: readonly [number, number]; /** his left hand: a place, or on the grip */ free?: V3 }
+type Foot = { own: readonly [number, number, number, number] } | { on: readonly [number, number, number]; turn?: number; knee?: number };
+const TUMBLE: readonly Tumble[] = [
+  { f: 1, a: 66, yaw: -42, twist: -26, bend: 4, side: 4, hips: [-8, 30], l: { own: [2, 4, 33, 50] }, r: { own: [-14, -4, 32, 50] }, face: -34, hand: [-6, -20, 34], way: [172, 8], free: [32, 9, 13] },
+  { f: 2, a: 122, yaw: -40, twist: -16, bend: 38, hunch: 18, hips: [-6, 33.5], l: { own: [10, 4, 26, 40] }, r: { own: [-4, -4, 33, 46] }, face: -176, hand: [-8, -19, 24], way: [175, 62], free: [16, 10, 3] },
+  { f: 3, a: 180, yaw: -36, twist: -10, bend: 52, hunch: 22, hips: [4, 29.3], l: { own: [14, 4, 14, 20] }, r: { own: [8, -4, 21, 34] }, face: -255, hand: [4, -20, 22], way: [-5, 60], free: [-6, 6, 20] },
+  { f: 4, a: 232, yaw: -34, twist: -10, bend: 56, hunch: 22, hips: [9, 15.5], l: { own: [12, 4, 20, 10] }, r: { own: [14, -4, 16, 20] }, face: -308, hand: [2, -19, 16], way: [-12, -6], free: [-4, 8, 26] },
+  { f: 5, a: 280, yaw: -32, twist: -12, bend: 50, hunch: 16, hips: [8, 10], l: { own: [2, 5, 28, -10] }, r: { own: [-3, -2, 12, 30] }, face: -345, hand: [6, -20, 15], way: [-50, -9], free: [6, 4, 26] },
+  { f: 6, a: 322, yaw: -30, twist: -14, bend: 44, hunch: 10, hips: [-1, 22.6], l: { on: [31, 6, 5], turn: 10 }, r: { on: [-17, -3, 50] }, face: -368, hand: [-1, -20, 22], way: [-95, -11], free: [8, -8, 26] },
+  { f: 7, a: 346, yaw: -32, twist: -18, bend: 38, hunch: 8, hips: [4, 20.6], l: { on: [32.7, 7, 0] }, r: { on: [-23.3, -3, 50] }, face: -362, hand: [-1, -19, 22], way: [-140, -12] },
+  { f: 8, a: 360, yaw: -35, twist: -22, bend: 30, side: 4, hunch: 6, hips: [4, 21], l: { on: [29, 7, 0] }, r: { on: [-27, -3, 44] }, face: -360, hand: [0, -18, 23], way: [-170, -13] },
+  { f: 9, a: 366, yaw: -37, twist: -24, bend: 25, side: 7, hunch: 5, hips: [3.5, 23.5], l: { on: [27.8, 7, 0] }, r: { on: [-28.2, -3, 40] }, face: -359, hand: [1, -17.5, 24], way: [-186, -15] },
+  { f: 10, a: 368, yaw: -38, twist: -25, bend: 17, side: 9, hunch: 4, hips: [2.4, 26], l: { on: [27.8, 7, 0] }, r: { on: [-28.5, -3, 36] }, face: -359, hand: [1, -17.2, 25.6], way: [-192, -16] },
+  { f: 11, a: 367.4, yaw: -38, twist: -25, bend: 11, side: 10, hunch: 4, hips: [1.4, 27.8], l: { on: [27.8, 7, 0] }, r: { on: [-28.5, -3, 34] }, face: -359, hand: [1, -17.2, 26.6], way: [-193, -16] },
+];
+const HIPS = B0.ankle + B0.shank + B0.thigh;
+/** A place in his hands' measure made the floor's own (a key that follows may hold otherwise). */
+const inHand = (p: P): P => { const s = solve(B0, { ...R, ...p } as Posed); return { ...p, rhIn: 2, rhx: s.handR[0], rhy: s.handR[1], rhz: s.handR[2], lhIn: 2, lhx: s.handL[0], lhy: s.handL[1], lhz: s.handL[2] }; };
+function tumbled(q: Tumble): P {
+  const c = Math.cos(q.a * D), n = Math.sin(q.a * D), [px, z] = q.hips;
+  const foot = (o: Foot, S: 'l' | 'r'): P => {
+    const K1 = S === 'l' ? 8 : -14, own = 'own' in o ? o.own : null, on = 'on' in o ? o : null;
+    const x = own ? px + own[0] * c - own[2] * n : on!.on[0], y = own ? own[1] : on!.on[1], up = own ? z - own[0] * n - own[2] * c - B0.ankle : on!.on[2] > 12 ? onToes(on!.on[2]) : on!.on[2], tip = own ? q.a + own[3] : (on!.on[2] > 12 ? on!.on[2] : -on!.on[2] * 3) + (q.a > 180 ? 360 : 0);
+    const turn = own ? 0 : on!.turn ?? (S === 'l' ? 8 : -44), knee = own ? K1 : on!.knee ?? (S === 'l' ? 16 : -14), rise = own ? 58 - q.a : S === 'l' ? 0 : 0;
+    return S === 'l' ? { lfx: x, lfy: y, lfz: up, lfp: tip, lft: turn, lk: knee, lkUp: rise } : { rfx: x, rfy: y, rfz: up, rfp: tip, rft: turn, rk: knee, rkUp: rise };
+  };
+  return inHand({
+    px, py: 0, pz: z - HIPS, yaw: q.yaw ?? -38, twist: q.twist ?? -25, pitch: q.a, bend: q.bend, side: q.side ?? 0, hunch: q.hunch ?? 0, shrug: 1, roll: 0, faceTurn: 0, faceTilt: 0, faceUp: q.face,
+    ...foot(q.l, 'l'), ...foot(q.r, 'r'), rhIn: 2, rhx: q.hand[0], rhy: q.hand[1], rhz: q.hand[2], wAz: q.way[0], wEl: q.way[1], ...(q.free ? { lhIn: 2 as const, lhx: q.free[0], lhy: q.free[1], lhz: q.free[2] } : {}),
+  });
+}
+const roll: WfMove = {
+  name: 'roll', n: 13, fps: ROLL_FPS, way: rolledTo,
+  wind: (t) => [-(2 * ROLL.far / ROLL.secs) * Math.max(0, 1 - t / ROLL.secs) * 0.8, 0, 0],
+  keys: [
+    { at: 0, ease: 'lin' as const, pose: inHand({ pz: -14, pitch: 24, bend: 20, px: 4, faceUp: -4, wEl: -6 }) },
+    ...TUMBLE.map((q): Key3 => ({ at: q.f / ROLL_FPS, ease: 'lin' as const, pose: tumbled(q) })),
+    { at: 12 / ROLL_FPS, ease: 'lin' as const, pose: inHand({ pitch: 367, faceUp: -359, wAz: -193 }) },
+  ],
+};
+
+// --- STRUCK, from before him and from behind: 13 pictures each. He takes it where he stands (nobody throws a hero): the foot it lifts comes down where it was. The body first, the head last.
+const FORE = (x: number, y: number, z: number, tip = 0): P => ({ lfx: x, lfy: y, lfz: z, lfp: tip }), REAR = (x: number, y: number, z: number, tip = 0): P => ({ rfx: x, rfy: y, rfz: z, rfp: tip });
+const struckF: WfMove = {
+  name: 'struck_f', n: 13, fps: 30, wind: [0, 0, 0],
+  keys: flow([
+    at(0),
+    at(1, { px: -4, pz: -9.4, yaw: -46, twist: -33, pitch: 0, bend: -6, side: 6, faceUp: -16, wEl: -20, ...FORE(27, 7, 1.5, -8), ...REAR(-28.5, -3, 1.6, 14) }, { rhx: -4, rhz: 29 }),
+    at(2.6, { px: -11, pz: -11.6, yaw: -58, twist: -43, pitch: -11, bend: -23, side: 2, hunch: -4, faceUp: 40, faceTilt: 13, faceTurn: -8, ...FORE(19, 8, 6.5, -24), ...REAR(-28.5, -3, 0, 0) }, hold(-12, -16.5, 35, 158, -28)),
+    at(4.2, { px: -12.4, pz: -13.4, yaw: -57, twist: -42, pitch: -10, bend: -19, side: 2, hunch: -2, faceUp: 32, faceTilt: 10, faceTurn: -6, ...FORE(18, 8, 5, -20), ...REAR(-28.5, -3, 0, 0) }, hold(-13, -16.5, 32, 158, -26)),
+    at(6.4, { px: -6, pz: -13, yaw: -45, twist: -31, pitch: 2, bend: 1, side: 7, hunch: 4, faceUp: 6, ...FORE(25, 7, 3.4, -8), ...REAR(-28.5, -3, 0.6, 8) }, hold(-6, -17, 26, 164, -17)),
+    at(8, { ...FORE(28, 7, 0), px: 3, pz: -13, yaw: -31, twist: -17, pitch: 12, bend: 21, side: 8, hunch: 12, faceUp: -8, faceTurn: 4 }, hold(3, -18, 22, 170, -11)),
+    at(10, { ...FORE(28, 7, 0), px: 2, pz: -11, yaw: -35, twist: -22, pitch: 9, bend: 14, hunch: 8, faceUp: -2 }, hold(1.6, -17.4, 25, 168, -14)),
+    at(12),
+  ]),
+};
+/** His left hand lets go of the grip for a while: at each of `by` [a picture, how far off the grip (0 to 1), where to], one smooth way through them. */
+function letGo(keys: readonly Key3[], by: readonly (readonly [number, number, V3])[]): Key3[] {
+  return keys.map((k) => {
+    const f = k.at / FR, i = Math.max(0, Math.min(by.length - 2, by.findIndex((_, j) => j === by.length - 1 || f < by[j + 1][0]))), a = by[i], b = by[i + 1], u = Math.max(0, Math.min(1, (f - a[0]) / (b[0] - a[0]))), e = u * u * (3 - 2 * u), w = a[1] + (b[1] - a[1]) * e;
+    if (w <= 0) return k;
+    const s = solve(B0, { ...R, ...k.pose } as Posed), h = [0, 1, 2].map((x) => s.handL[x] + (a[2][x] + (b[2][x] - a[2][x]) * e - s.handL[x]) * w);
+    return { ...k, pose: { ...k.pose, lhIn: 2, lhx: h[0], lhy: h[1], lhz: h[2] } as P };
+  });
+}
+const struckB: WfMove = {
+  name: 'struck_b', n: 13, fps: 30, wind: [0, 0, 0],
+  keys: letGo(flow([
+    at(0),
+    at(1, { ...FORE(28, 7, 0), px: 6, pz: -11, yaw: -31, twist: -17, pitch: 4, bend: -15, side: 6, hunch: -2, faceUp: 28, ...REAR(-26, -3, 6, 44) }, { rhx: -2, rhz: 29 }),
+    at(2.6, { ...FORE(28, 7, 0), px: 14, pz: -15.4, yaw: -22, twist: -8, pitch: 8, bend: -27, side: 0, hunch: -8, faceUp: 58, faceTilt: -12, ...REAR(-16, -3, 9, 62) }, hold(-2, -19.5, 32, 176, -22)),
+    at(4.6, { ...FORE(28, 7, 0), px: 7, pz: -19, yaw: -24, twist: -12, pitch: 18, bend: 22, side: 4, hunch: 12, faceUp: -28, faceTilt: -4, ...REAR(-18, -3, 6, 50) }, hold(3, -20, 21, 176, -7)),
+    at(7, { ...FORE(28, 7, 0), px: 4.6, pz: -15.4, yaw: -34, twist: -24, pitch: 12, bend: 16, side: 8, hunch: 10, faceUp: -8, faceTurn: -44, ...REAR(-25, -3, 6, 42) }, hold(2, -18.4, 23.5, 171, -11)),
+    at(9, { ...FORE(28, 7, 0), px: 3, pz: -11.4, yaw: -39, twist: -27, pitch: 9, bend: 12, hunch: 6, faceUp: -2, faceTurn: -20 }, hold(1.6, -17.4, 25.4, 168, -14)),
+    at(12),
+  ]), [[0.6, 0, [30, 18, 34]], [2.4, 1, [36, 22, 42]], [4.6, 1, [33, 14, 22]], [6.4, 0.6, [20, 2, 24]], [8.2, 0, [10, -8, 26]]]),
+};
+
+// --- HIS FALL, 75 pictures, as the game tells it today: never on his knees and never on his face. The blow spins him right round to his own trailing blade; he hoists the hilt over his head and
+// drives it into the floor; he hangs on it, sinking; his right hand slips; he turns under the hilt, the left hand last to let go, and sits down against the flat of it, one knee up, his arm
+// on the knee. He looks up once more. The head sinks, the hand slides off the knee, and the light behind his slit goes out.
+const DRIVEN: V3 = [-32, 0, 47.6];
+const fall: WfMove = (() => {
+  const [gx, gy, gz] = DRIVEN, own = B0.stance;
+  const feet = (l: V3, r: V3, turn: number, tips: readonly [number, number] = [0, 0]): P => ({ lfx: l[0], lfy: l[1] - own, lfz: l[2] + (tips[0] > 0 ? onToes(tips[0]) : 0), lfp: tips[0], lft: turn + 12, lk: turn + 12, rfx: r[0], rfy: r[1] + own, rfz: r[2] + (tips[1] > 0 ? onToes(tips[1]) : 0), rfp: tips[1], rft: turn - 12, rk: turn - 12 });
+  const grip = (z = gz, el = -90): P => ({ ...hold(gx, gy, z, -180, el), wRoll: 90 });
+  // (hung on it: from here his hips only go down)
+  const hang: P = { ...feet([-15, -11, 0], [-5, 10, 0], -184, [8, 30]), px: -11.4, pz: -11, yaw: -180, twist: 0, pitch: -6, bend: -16, side: 0, hunch: 8, faceTurn: -180, faceUp: -30, ...grip() };
+  const sat: P = { lfx: 3.5, lfy: 9 - own, lfz: 0, lfp: 0, lft: -352, lk: -356, lkUp: 74, rfx: 15.6, rfy: -9 + own, rfz: 0.6, rfp: -52, rft: -392, rk: -372, rkUp: 60, px: -18.2, pz: -28, yaw: -364, twist: 0, pitch: -14, bend: 4, side: 2, hunch: 6, shrug: 0, faceTurn: -360, faceTilt: 0, wAz: -180, wEl: -90, wRoll: 90 };
+  const R1 = (x: number, y: number, z: number): P => ({ rhIn: 2, rhx: x, rhy: y, rhz: z });
+  const keys = letGo(flow([
+    at(0, { wAz: -193 }),
+    at(1, { px: -4, pz: -9.4, yaw: -48, twist: -34, pitch: 0, bend: -8, faceUp: -14, ...FORE(27, 7, 1.5, -8), ...REAR(-28.5, -3, 1.6, 14) }, hold(-4, -17, 30, -194, -20)),
+    at(3, { px: -11, pz: -11, yaw: -66, twist: -46, pitch: -12, bend: -24, side: 2, faceUp: 38, faceTilt: 12, faceTurn: -20, ...FORE(18, 8, 7, -22), ...REAR(-28.5, -3, 0, 0) }, hold(-13, -17, 36, -194, -27)),
+    // (it spins him: the left foot is carried across)
+    at(7, { px: -12, pz: -10, yaw: -108, twist: -38, pitch: -5, bend: -6, side: 5, faceTurn: -92, faceUp: 6, lfx: 6, lfy: 0, lfz: 5, lfp: 6, lft: -80, lk: -78, rfx: -20, rfy: 5, rfz: 2.2, rfp: 24, rft: -116, rk: -112 }, hold(-22, -15, 47, -189, -36), { wRoll: 30 }),
+    at(11, { ...feet([-15, -11.2, 0.6], [-7, 10.6, 1], -172, [0, 26]), px: -13, pz: -4.6, yaw: -164, twist: -12, pitch: 2, bend: 5, side: 0, faceTurn: -168, faceUp: 6 }, hold(-31, -1, 69, -182, -72), { wRoll: 76 }),
+    // (over his head: a moment, all of him drawn up under it)
+    at(13.4, { ...feet([-15, -11, 0], [-5, 10, 0], -183, [0, 30]), px: -13, pz: -2.4, yaw: -179, twist: 0, pitch: 4, bend: 9, hunch: 0, faceTurn: -180, faceUp: 14 }, grip(76, -89)),
+    // (DRIVEN IN, and he goes down on it)
+    at(15, hang, { pz: -9, pitch: -8, bend: -22, hunch: 14, faceUp: -36 }),
+    at(16.5, hang, { pz: -13, pitch: -9, bend: -24, hunch: 16, faceUp: -44 }),
+    at(20, hang, { pz: -11.4, faceUp: -26 }),
+    at(25, hang, { pz: -13, side: 4, bend: -15, faceUp: -10 }),
+    at(30, hang, { pz: -15.4, bend: -20, hunch: 12, faceUp: -38 }),
+    // (the right hand slips; he turns under the hilt, the left hand last)
+    at(34, hang, { pz: -18.5, bend: -12, side: -6, yaw: -200, faceTurn: -196, faceUp: -36, px: -11 }, R1(gx + 13, 15, 24)),
+    at(38, { ...feet([-10, -10, 1.6], [-4, 8.6, 0], -234, [10, 0]), lkUp: 48, rkUp: 40, px: -10.6, pz: -22.5, yaw: -246, twist: 14, pitch: -5, bend: -5, side: -4, faceTurn: -236, faceUp: -24, wAz: -180, wEl: -90, wRoll: 90 }, R1(1, 17, 17)),
+    at(42, { ...feet([0, -1, 3], [8, 2, 3], -304, [-10, -14]), px: -16.6, pz: -26.4, yaw: -312, twist: 6, pitch: -9, bend: 2, faceTurn: -304, faceUp: -12, lkUp: 60, rkUp: 50, wAz: -180, wEl: -90, wRoll: 90 }, R1(2, -16, 12)),
+    at(47, sat, { faceUp: 4, pz: -28.6, bend: 7 }, R1(-11, -20, 9)),
+    at(53, sat, { faceUp: 18, faceTurn: -352, bend: 1 }, R1(-11, -20, 8.4)),
+    at(64, sat, { bend: 9, hunch: 16, faceUp: -36, faceTilt: 9, faceTurn: -356 }, R1(-10, -20, 8.2)),
+    at(74, sat, { bend: 10, hunch: 18, faceUp: -44, faceTilt: 12, faceTurn: -358 }, R1(-10, -20, 8.2)),
+  ]), [[0, 0, [0, 0, 0]], [15, 0, [gx, 0, gz + 8.2]], [15.4, 1, [gx, 0, gz + 8.2]], [31, 1, [gx, 0, gz + 8.2]], [34, 1, [gx + 0.6, -0.4, gz + 6]], [38, 1, [gx + 3.4, -1.6, gz - 1]], [42, 1, [gx + 13, 12, 31]], [47, 1, [6, 10, 24.4]], [58, 1, [6, 10, 23.6]], [66, 1, [1, 18, 12]], [69, 1, [0, 20, 8]], [74, 1, [0, 20, 7.8]]]);
+  const free = (f: number, a: number, b: number): number => Math.max(0, Math.min(1, (f - a) / (b - a)));
+  return { name: 'fall', n: 75, fps: 30, wind: [0, 0, 0], keys, more: (f) => ({
+    burn: 1 - free(f, 56, 70),
+    glow: 1 - free(f, 60, 74),
+    ...(f > 31 ? { stands: { guard: [gx, gy, gz - WF_SWORD.guard] as V3, point: [0, 0, -1] as V3, across: [0, 1, 0] as V3 }, limp: [free(f, 40, 46) * 0.8 + free(f, 58, 68) * 0.2, free(f, 31, 36) * 0.8 + 0.2 * free(f, 44, 50)] as const } : {}),
+  }) };
+})();
 
 // --- THE CHAIN --------------------------------------------------------------------------------------------------------------------------------
 export const HIT = 10;
@@ -206,7 +338,7 @@ const threeKeys = ((): Key3[] => {
 const THREE = flow(threeKeys);
 
 export const WF_MOVES = {
-  stand, run: running, town, townrun,
+  stand, run: running, town, townrun, roll, struck_f: struckF, struck_b: struckB, fall,
   cut1: { name: 'cut1', keys: flow(stepped(oneKeys)), n: 43, fps: 30, hit: HIT, swept: [9, 13], stepped: true } as WfMove,
   cut2: { name: 'cut2', keys: flow(stepped(twoKeys)), n: 43, fps: 30, hit: HIT, swept: [9, 13], stepped: true } as WfMove,
   cut3: { name: 'cut3', keys: flow(stepped(threeKeys)), n: 30, fps: 30, hit: HIT, swept: [9, 13], stepped: true } as WfMove,
@@ -217,21 +349,20 @@ export const bonesOf = (m: { keys: readonly Key3[] }, f: number, fps = 30): Pose
 export const skeletonAt = (m: { keys: readonly Key3[] }, f: number, fps = 30): Skeleton => solve(B0, bonesOf(m, f, fps));
 
 // --- WHAT COMES AFTER HIM: his coat, stepped through a whole move 240 times a second ------------------------------------------------------------
-const DT = 1 / 240;
 const copy = (h: readonly Hung[]): Coat => h.map((x) => x.rows());
 const blend = (a: Coat, b: Coat, k: number): Coat => a.map((f, i) => f.map((r, j) => r.map((p, q) => [0, 1, 2].map((x) => p[x] + (b[i][j][q][x] - p[x]) * k) as unknown as V3)));
 /** The coat at every picture of a move. `from`: how it hangs when the move begins (a loop finds its own). */
 export function drape(m: WfMove, from?: Coat): Coat[] {
-  const long = m.n / m.fps, base = m.wind ?? [0, 0, 0], H = hangCoat(skeletonAt(m, 0, m.fps), [0, 0, 0]);
+  // (240 steps a second, or a little more, so that every picture falls on one)
+  const each1 = Math.ceil(240 / m.fps - 1e-6), DT = 1 / (m.fps * each1), long = m.n / m.fps, air = m.wind ?? [0, 0, 0], base = typeof air === 'function' ? air(0) : air, H = hangCoat(skeletonAt(m, 0, m.fps), [0, 0, 0]);
   if (from) H.forEach((h, i) => h.lay(from[i]));
-  const wind = (t: number): V3 => { const g = m.loop ? 1 + 0.22 * Math.sin((t / long) * Math.PI * 2 * (m.name === 'stand' ? 2 : 1)) + 0.12 * Math.sin((t / long) * Math.PI * 2 * 3 + 1) : 1; return [base[0] * g, base[1] * g, base[2] * g]; };
+  const wind = (t: number): V3 => { if (typeof air === 'function') return air(Math.max(0, t)); const g = m.loop ? 1 + 0.22 * Math.sin((t / long) * Math.PI * 2 * (m.name === 'stand' ? 2 : 1)) + 0.12 * Math.sin((t / long) * Math.PI * 2 * 3 + 1) : 1; return [base[0] * g, base[1] * g, base[2] * g]; };
   const go = (t0: number, t1: number, each?: (f: number) => void): void => {
-    const N = Math.round((t1 - t0) / DT);
+    const N = Math.round((t1 - t0) / DT), from1 = Math.round(t0 / DT);
     for (let i = 0; i < N; i++) {
-      const t = t0 + (i + 1) * DT, u = m.loop ? ((t % long) + long) % long : t, runs = m.name.endsWith('run'), now = clothNow(solve(B0, bonesAt(m.keys, R, u)), wind(t), 0.7, runs ? 4 : 5.4, runs ? 0.25 : 0.6, runs ? 2.6 : 0, m.away ? 'back' : m.hit === undefined ? 'hip' : null);
+      const t = t0 + (i + 1) * DT, u = m.loop ? ((t % long) + long) % long : t, runs = m.name.endsWith('run'), now = clothNow(solve(B0, bonesAt(m.keys, R, u)), wind(t), 0.7, runs ? 4 : 5.4, runs ? 0.25 : 0.6, runs ? 2.6 : 0, m.away ? 'back' : m.more?.(u * m.fps).stands ?? (m.hit === undefined && (!m.way || u * m.fps < 1.2 || u * m.fps > 8) ? 'hip' : null));
       H.forEach((h, n) => h.step(now[n], DT));
-      const f = (t * m.fps);
-      if (each && Math.abs(f - Math.round(f)) < 1e-4) each(Math.round(f));
+      if (each && (from1 + i + 1) % each1 === 0) each((from1 + i + 1) / each1);
     }
   };
   const out: Coat[] = [];
