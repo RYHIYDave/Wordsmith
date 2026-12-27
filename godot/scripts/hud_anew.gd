@@ -664,15 +664,15 @@ func _sign(s: int, r: Rect2, ready: Dictionary, skills: Array, big: bool) -> voi
 
 ## A move's sign: the new one where it is painted, else today's.
 ## (`small`: in 32 dots, the play bar's)
-static func ability(ci: CanvasItem, icon: String, mid: Vector2, pics: Dictionary, sheet: Texture2D, large := false, small := false) -> void:
+static func ability(ci: CanvasItem, icon: String, mid: Vector2, pics: Dictionary, sheet: Texture2D, large := false, small := false, mod := Color.WHITE) -> void:
 	# (his lunge as the page he said yes to has it: the blade going forward)
 	if icon == "leap":
-		S.pic(ci, "ab56:lunge" if large else "ab40:lunge", mid)
+		S.pic(ci, "ab56:lunge" if large else "ab40:lunge", mid, 1.0, mod)
 		return
 	var big: Array = S.Items.large("ability:" + icon) if not small else []
 	if not big.is_empty():
 		var q: Vector2 = big[1].size
-		ci.draw_texture_rect_region(big[0], Rect2((mid - q / 2.0).round(), q), big[1])
+		ci.draw_texture_rect_region(big[0], Rect2((mid - q / 2.0).round(), q), big[1], mod)
 		return
 	var p: Array = pics.get("ability:" + icon, [])
 	var t := sheet
@@ -682,7 +682,7 @@ static func ability(ci: CanvasItem, icon: String, mid: Vector2, pics: Dictionary
 	if p.is_empty():
 		return
 	var z := Vector2(p[2], p[3]) * (1.5 if large else 1.0)
-	ci.draw_texture_rect_region(t, Rect2((mid - z / 2.0).round(), z), Rect2(p[0], p[1], p[2], p[3]))
+	ci.draw_texture_rect_region(t, Rect2((mid - z / 2.0).round(), z), Rect2(p[0], p[1], p[2], p[3]), mod)
 
 
 ## What E would do here, as a slab over the attacks.

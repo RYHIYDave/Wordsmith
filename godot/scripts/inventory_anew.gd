@@ -259,7 +259,7 @@ func _lay_attacks(page: String) -> void:
 		plate_w = 70.0
 	# (the sockets stand in the columns of the bag under them, where there is the room; the slab as wide as its words want: the hits stand by themselves at the end)
 	var sq := clampf(floorf((x1 - x0 - nums - plate_w) / (mf + mb)), 46.0, col)
-	plate_w = clampf(x1 - x0 - nums - (mf + mb) * sq, 66.0 if over else 120.0, INF if over else maxf(plate_w + 30.0, 3.0 * col))
+	plate_w = clampf(x1 - x0 - nums - (mf + mb) * sq, 66.0 if over else 120.0, INF if over else maxf(plate_w + 30.0, (3.0 if mb > 0 else 4.0) * col))
 	var z := minf(sq - 6.0, minf(cell, h - head))
 	var px := x0 + mf * sq
 	for s in 3:
@@ -491,7 +491,7 @@ func attacks(blink: bool, first: bool) -> void:
 		var on: bool = I._focus == s
 		var def: Dictionary = I._skill(s)
 		S.slab(I, a, on, "slate", a.has_point(I._mouse))
-		HudAnew.ability(I, str(def["icon"]), Vector2(a.get_center().x if over else a.position.x + _in() / 2.0 + 1.0, S.face(a, on).get_center().y), I._hud["pics"], I._hud_tex, S.LINE > 2 or sign_large, not sign_large and S.LINE == 2)
+		_sign(a, on, def)
 		_two_lines(a, on, str(def["name"]).to_upper(), how[s], S.CYAN if on else S.TEXT, how_n)
 		if I._nums[s] != null:
 			var el = hero.loadout.r(s)["element"]
@@ -513,15 +513,16 @@ func attacks(blink: bool, first: bool) -> void:
 		y += S.STEP + 1.0
 
 
+func _sign(a: Rect2, on: bool, def: Dictionary, mod := Color.WHITE) -> void:
+	HudAnew.ability(I, str(def["icon"]), Vector2(a.get_center().x if over else a.position.x + _in() / 2.0 + 1.0, S.face(a, on).get_center().y), I._hud["pics"], I._hud_tex,
+		S.LINE > 2 or sign_large, not sign_large and S.LINE == 2, mod)
+
+
 ## A move not his yet: its slab dark in its place, and the level it comes at.
 func _shut(a: Rect2, s: int) -> void:
 	S.slab(I, a, false, "dead")
 	var def: Dictionary = I._skill(s)
-	var big: Array = S.Items.large("ability:" + str(def["icon"])) if sign_large else []
-	var f := S.face(a)
-	if not big.is_empty():
-		var z: Vector2 = big[1].size
-		I.draw_texture_rect_region(big[0], Rect2((Vector2(a.get_center().x if over else a.position.x + _in() / 2.0 + 1.0, f.get_center().y) - z / 2.0).round(), z), big[1], Color(1, 1, 1, 0.3))
+	_sign(a, false, def, Color(1, 1, 1, 0.35))
 	_two_lines(a, false, str(def["name"]).to_upper(), "LEVEL %d" % int(Words.data()["moveOpens"][s]), S.FAINT, how_n)
 
 
@@ -902,7 +903,7 @@ func card(rows: Array, buttons: Array, about, w: float, inner: float, blink: boo
 	if I._tall():
 		y = maxf(8.0, I.size.y - I._ph() - h - 10.0)
 	var box := Rect2(x, y, w, h)
-	S.panel(I, box)
+	S.panel(I, box, from < 0.0)
 	I._bt_card = box
 	var ty := y + 20.0
 	for r in rows:

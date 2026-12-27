@@ -5,6 +5,7 @@
 ##   turn   the page changed twenty times, RUNES
 ##   shop   beside a shop
 ##   lesson the first word waiting for its place
+## (the parts with a finger at --phone=1278x589 --safe=89,0,89,32: on a larger window the machine's own pointer stops at its screen's edge, and a tap further right is taken for a drag)
 extends "res://scripts/check_attacks_spread.gd"
 
 
@@ -15,15 +16,23 @@ func _line(ok: bool, what: String) -> void:
 	print("ATTACKSPAGE %02d %s: %s" % [n, "OK" if ok else "WRONG", what])
 
 
+## (painted only for a picture: the waiting between goes many times faster unpainted; needs --fixed-fps)
+func _shot(name: String) -> void:
+	RenderingServer.render_loop_enabled = true
+	for i in 4:
+		await M.get_tree().process_frame
+	await super(name)
+	RenderingServer.render_loop_enabled = false
+
+
 func run(main, hero, d: String) -> void:
+	RenderingServer.render_loop_enabled = false
 	M = main
 	h = hero
 	L = M.loot
 	inv = M._inv
 	dir = d
 	dress()
-	_finger = Control.new()
-	M.add_child(_finger)
 	for k in ["met", "low", "quick", "slow", "evade", "flask"]:
 		M.guide.set(k, true)
 	for k in ["met", "trip", "life", "wheel", "after"]:
@@ -114,6 +123,13 @@ func _bag_places() -> Array:
 func _six() -> void:
 	h.first_levels = false
 	dress()
+	# (the bag's best sword a better one than his)
+	for it in L.bag:
+		if str(it["icon"]) == "greatsword:2":
+			it["mods"][0][1] = 14
+			it["mods"][1][1] = 22
+			it["imods"] = [["dmgMin", 14], ["dmgMax", 22]]
+			it["implicit"] = ["Adds 14-22 Damage"]
 	_state([], 6, {"power": 1, "swift": 1, "fire": 1, "frost": 1})
 	L.derive()
 
