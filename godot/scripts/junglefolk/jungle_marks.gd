@@ -6,6 +6,7 @@
 ##   jungle:leaves, jungle:splash, jungle:stones   `a` how many, `c` how far or how high.
 extends RefCounted
 
+const OnGround := preload("res://scripts/on_ground.gd")
 const Iso := preload("res://scripts/iso.gd")
 const Act1 := preload("res://scripts/act1/act1.gd")
 const DIR := "res://assets/junglefolk"
@@ -171,6 +172,8 @@ static func _net_pic(P, p: Dictionary, t: float, hit: float, at: Vector2) -> voi
 	S.texture = pic["tex"]
 	S.position = to - Vector2(0, 30)
 	S.offset = pic["off"] + Vector2(0, 30.0)
+	# (lain, it lies on the ground, not over a wall)
+	OnGround.cut(S, P.map, 8.0)
 	S.modulate.a = clampf((float(p["dur"]) - t) / 0.4, 0.0, 1.0)
 
 

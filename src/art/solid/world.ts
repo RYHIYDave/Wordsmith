@@ -140,6 +140,11 @@ export type Skin = {
   oneGlow?: boolean;
   /** How a lamp's pool goes stone by stone (S.cx), if not in the common two steps: [from this much warmth on, so much], the strongest first. */
   pool?: [number, number][];
+  /** A fire's light on the floor in flat rings round it, by the dot and not stone by stone (so no pool is torn along whole blocks): [from this much warmth on, so much], the
+   *  strongest first; their edge hardly uneven, the last one a soft end. Only where a skin says so. */
+  rings?: [number, number][];
+  /** (where on the floor they do, if not everywhere) */
+  ringsIn?: (x: number, y: number) => boolean;
   /** Rings on the water. */
   ripple: (x: number, y: number) => number;
   /** An open place: the light falls everywhere nothing stands in its way (no openings, no shafts in the air); the sky's tone in its water. */
@@ -200,6 +205,8 @@ export type Skin = {
   sea?: { z: number; dot: (x: number, y: number, under: { m: number; tone: number; deep: number } | null, mirror: number, shade: boolean, sx: number, sy: number) => number };
   /** How much a dot takes of a light that moves (0 to 2: its stuff's own row, `warm`), in place of the torches' warmth. */
   takes?: (x: number, y: number, z: number, nx: number, ny: number, nz: number, m: number) => number;
+  /** A LIGHT A PLACE WORKS OUT ITSELF, in the second light's rows (0 to 3; the stronger of it and the veins counts). `free(X, Y, Z)`: whether nothing stands on the way there. */
+  shine?: (x: number, y: number, z: number, nx: number, ny: number, nz: number, free: (X: number, Y: number, Z: number) => boolean) => number;
 };
 let skin: Skin;
 /** (`tag`: a mark Godot is told of; `ghost`: not seen, only its shadow) */
@@ -328,6 +335,9 @@ export const carve = (f: F3, b: number[], light = false): void => { carves.push(
 export const lamp = (x: number, y: number, z: number, r = 3.4, k = 1, sort: LampSort = {}): void => { lamps.push({ x, y, z, r, k, ...sort }); };
 export const source = (x: number, y: number, z: number, r: number, k = 1): void => { sources.push({ x, y, z, r, k }); };
 export const sourcesNow = (): Source[] => sources;
+/** The land left out of a piece of the place, x0, y0, x1, y1, as high as (tools/stronghold_gates.ts: a cliff that ran through a gate's own doorway); null: all of it there. */
+let gap: number[] | null = null;
+export const landless = (b: number[] | null): void => { gap = b; };
 export const vein = (v: Vein): void => { veins.push(v); if (v.fall !== undefined) rowsToo = true; };
 export const veinList = (): Vein[] => veins;
 /** The nearest vein to a place on the floor: [how far, how wide it is there, where: x, y, whose reach, how strong, how high]; far off: 9. */
@@ -536,7 +546,7 @@ function near(x: number, y: number, z: number, ground: boolean): number {
     if (dw < 0.7) for (const c of ccells[here]) { if (c.light && !forLight) continue; const e = -c.f(x, y, z); if (e > dw) dw = e; }
     if (dw < d) { d = dw; hitWhat = 2; hitTile = tw; }
   }
-  if (skin.land && z < HIGH) { const e = skin.land(x, y, z); if (e < d) { d = e; hitWhat = 4; hitTile = here; } }
+  if (skin.land && z < HIGH && !(gap && x > gap[0] && y > gap[1] && x < gap[2] && y < gap[3] && z < gap[4])) { const e = skin.land(x, y, z); if (e < d) { d = e; hitWhat = 4; hitTile = here; } }
   const L = cells[here];
   for (let q = 0; q < L.length; q++) {
     const o = L[q];
@@ -818,6 +828,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
   if (skin.thrown) warm += skin.thrown(px, py, pz, nx, ny, nz);
   if (unders.length) warm = mn(warm, 2.4);
   if (flat && !Number.isNaN(S.cx)) (warm = skin.pool ? (skin.pool.find((q) => warm > q[0])?.[1] ?? 0) : warm > 1.25 ? 1.45 : warm > 0.42 ? 0.5 : 0), (hot = hot > 1.2 ? 1.6 : hot > 0.5 ? 0.7 : 0);
+  else if (flat && skin.rings && (!skin.ringsIn || skin.ringsIn(px, py))) { const u = 1 + (noise(px * 1.1, py * 1.1, 63) - 0.5) * 0.14; warm = skin.rings.find((q) => warm * u > q[0])?.[1] ?? 0; hot = skin.rings.find((q) => hot * u > q[0])?.[1] ?? 0; }
   // THE SECOND LIGHT, out of the floor's cracks
   let glow = 0;
   if (rowsToo) glow = rowLight(px, py, pz, nx, ny, nz, ground);
@@ -831,6 +842,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
       }
     }
   }
+  if (skin.shine) glow = mx(glow, skin.shine(px, py, pz, nx, ny, nz, (X, Y, Z) => { const ax = X - px, ay = Y - py, az = Z - pz, q = Math.hypot(ax, ay, az) + 1e-6; return !march(px + nx * 0.02, py + ny * 0.02, pz + nz * 0.02, ax / q, ay / q, az / q, q - 0.05, ground); }));
   if (S.wet > 0 && !mirrored) { const g = gleam(px, py, S.wet); if (g > 0) glow += g * 2.2; }
   v += (warm + cold + glow) * (skin.sky && lit ? 0.4 : 1.1); // (in the open a torch by a moonlit wall adds little: else it burns white)
   // THE FIRE FROM BELOW

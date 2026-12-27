@@ -1,4 +1,5 @@
 // THE PALACE'S SOLDIERS ANEW, all of them under their names: what the bake and the pictures ask (tools/godot_bake_palace_guards.ts, palace_guards_look.ts).
+import { BODY_ONLY } from './body_only';
 import { BODY, PLANK, SHARD, SOLDIERS, canvasOfSoldier, frameOfSoldier, heldRight, isGuard, isKnight, paintSoldier, restOfSoldier, sidesOfSoldier } from './palace_soldiers';
 import type { SolPose, Soldier } from './palace_soldiers';
 import { soldierLists, soldierPose } from './palace_soldiers_moves';
@@ -20,7 +21,7 @@ const SWEEPS: Partial<Record<string, readonly (readonly [number, 'R' | 'L', numb
 };
 const sweepOf = (who: Soldier, list: string, f: number): readonly (readonly [V3, V3])[] | null => {
   const s = SWEEPS[`${who}:${list}`]?.find((e) => e[0] === f);
-  if (!s) return null;
+  if (!s || BODY_ONLY.on) return null;
   const c = soldierLists(who)[list], n = 12, long = who === 'mirror' ? SHARD.tip : isKnight(who) ? PLANK.tip : 20;
   return Array.from({ length: n + 1 }, (_, i) => { const p = heldRight(who, c.pose(f - s[2] * (1 - i / n))), J = jointsOf(frameOfSoldier(who), p); const h = J.arm[s[1]].fist, w = s[1] === 'R' ? p.tool ?? [0, 0, 1] : p.left; return [h, add(h, mul(norm(w as V3), long))] as const; });
 };

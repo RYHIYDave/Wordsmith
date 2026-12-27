@@ -5,7 +5,7 @@
 ##   THE SET (assets/words/class_melds.json, made by tools/class_melds/make.py from tools/class_melds/design.py): 53 melds, Smoking
 ##     with each of the 26 words that meld, Charging with each, and Ambuscade (Smoking and Charging). Each does the work of both its
 ##     words (words.gd resolve, as every meld) and its own twist, in front, behind and on a monster (class_melds_rules.gd), with its
-##     looks (fx_class_melds.gd) and its own stone (assets/words/class_melds.png).
+##     looks (fx_class_melds.gd) and its own stone (runes_carved.gd).
 ##   OWNERS ONLY (`may`): a Smoking meld is made at the bench only by a player who owns the Tinkerer; a Charging meld only by an owner
 ##     of the Brawler; Ambuscade only by an owner of both (class_words.gd `bought`, the shop's purchases). Anyone else is refused
 ##     (`problem`). They never drop, sit in a shop or a chest, or come from any random roll: the only way one is made is the bench.
@@ -16,7 +16,6 @@ extends RefCounted
 
 const ClassWords := preload("res://scripts/class_words.gd")
 const FILE := "res://assets/words/class_melds.json"
-const SHEET := "res://assets/words/class_melds.png"
 
 ## (ON at his yes to their films, docs/mockups/class_melds/, asked whether they go into tonight's update, 13 Dec 2026:
 ## “Yes, tonight (Recommended)”)
@@ -153,29 +152,6 @@ static func add_loot(words_tab: Dictionary) -> void:
 ## The melds, in order (for his pouch: loot.gd held).
 static func order() -> Array:
 	return T()["order"] if on() else []
-
-
-## THEIR STONES under the sheet `tex` (two picture pixels to a game pixel): `put` called with each one's id and its place. Off: `tex`.
-static func stones(tex: Texture2D, put: Callable) -> Texture2D:
-	if not on() or tex == null:
-		return tex
-	var src: Image = tex.get_image()
-	if src.is_compressed():
-		src.decompress()
-	src.convert(Image.FORMAT_RGBA8)
-	var add: Image = (load(preload("res://scripts/items_anew.gd").file(SHEET)) as Texture2D).get_image()
-	if add.is_compressed():
-		add.decompress()
-	add.convert(Image.FORMAT_RGBA8)
-	var w := maxi(src.get_width(), add.get_width())
-	var img := Image.create(w, src.get_height() + 1 + add.get_height(), false, Image.FORMAT_RGBA8)
-	img.blit_rect(src, Rect2i(0, 0, src.get_width(), src.get_height()), Vector2i.ZERO)
-	var y0: int = src.get_height() + 1
-	img.blit_rect(add, Rect2i(0, 0, add.get_width(), add.get_height()), Vector2i(0, y0))
-	var at: Dictionary = T()["stones"]
-	for id in at:
-		put.call(id, Rect2(float(at[id][0]), float(at[id][1] + y0), 24.0, 24.0))
-	return ImageTexture.create_from_image(img)
 
 
 ## A move's lines for its class melds (words.gd resolve): each one's own, in front and behind.

@@ -27,6 +27,7 @@ extends Control
 
 ## (SWIPE+HOLD: swipe_hold.gd, its switch)
 const SwipeHold := preload("res://scripts/swipe_hold.gd")
+const Carved := preload("res://scripts/runes_carved.gd")
 const SixPics := preload("res://scripts/heroes/six_pics.gd")
 const Six := preload("res://scripts/heroes/six.gd")
 ## (SWIPE AND HOLD FOR EVERY HERO: aimed.gd, its switch)
@@ -149,20 +150,14 @@ func _ready() -> void:
 	add_child(_over)
 	_data = JSON.parse_string(FileAccess.get_file_as_string(DIR + "hud.json"))
 	_tex = load(preload("res://scripts/items_anew.gd").file(DIR + "hud.png"))
-	# (THE 52 DESIGNED MELDS AND THE 11 LEVEL 2 RUNES, melds52.gd: their colours, names and stones)
+	# (THE 52 DESIGNED MELDS AND THE 11 LEVEL 2 RUNES, melds52.gd: their colours and names)
 	var M52 := preload("res://scripts/melds52.gd")
 	M52.add_hud(_data)
-	var wp: Array = _data["pics"].get("word:power", [0, 0, 24, 24, 12, 20])
-	_tex = M52.stones(_tex, func(id, r): _data["pics"]["word:" + id] = [r.position.x, r.position.y, r.size.x, r.size.y, wp[4], wp[5]])
-	# (THE WORDS THE PAID HEROES UNLOCK, class_words.gd, its switch on: their colours, names and stones)
-	var CW := preload("res://scripts/class_words.gd")
-	CW.add_hud(_data)
-	var cp: Array = _data["pics"].get("word:culling", [0, 0, 24, 24, 12, 20])
-	_tex = CW.stones(_tex, Rect2(cp[0], cp[1], 24, 24), func(id, r): _data["pics"]["word:" + id] = [r.position.x, r.position.y, r.size.x, r.size.y, wp[4], wp[5]])
-	# (THE CLASS MELDS, class_melds.gd, their switch on: their colours, names and stones)
-	var CMs := preload("res://scripts/class_melds.gd")
-	CMs.add_hud(_data)
-	_tex = CMs.stones(_tex, func(id, r): _data["pics"]["word:" + id] = [r.position.x, r.position.y, r.size.x, r.size.y, wp[4], wp[5]])
+	# (THE WORDS THE PAID HEROES UNLOCK, class_words.gd, and THE CLASS MELDS, class_melds.gd, their switches on: their colours and names)
+	preload("res://scripts/class_words.gd").add_hud(_data)
+	preload("res://scripts/class_melds.gd").add_hud(_data)
+	# (and every rune, carved: runes_carved.gd)
+	_tex = Carved.stones(_tex, func(id, r): _data["pics"]["word:" + id] = [r.position.x, r.position.y, r.size.x, r.size.y, Carved.FOOT.x, Carved.FOOT.y])
 	for k in _data["theme"]:
 		T[k] = Color(_data["theme"][k])
 	for k in _data["palette"]:
@@ -325,6 +320,17 @@ func on_flask(p: Vector2) -> bool:
 	return _flask.has_point(p - position / 2.0)
 
 
+## Which attack's slab a touch at `p` is on, out of a fight; -1: none (touch.gd: a tap opens the bag there, a push is the stick's).
+func on_slab(p: Vector2) -> int:
+	if stage < 0.5 or main == null or main._in_fight():
+		return -1
+	p -= position / 2.0
+	for s in _plates.size():
+		if _plates[s].has_point(p):
+			return s
+	return 2 if _lunge.has_point(p) else -1
+
+
 ## Drinks, as a press of the flask does (Q): touch.gd, a tap on the flask let go.
 func drink() -> void:
 	if main != null and hero != null and hero.alive and not get_tree().paused:
@@ -418,6 +424,10 @@ func _box(x: float, y: float, w: float, h: float, fill: Color, edge: Color) -> v
 
 ## A picture from the HUD's sheet, its top left at (x, y), at its size in game pixels (or stretched to w by h).
 func _pic(key: String, x: float, y: float, w := -1.0, h := -1.0, mod := Color.WHITE) -> void:
+	# (a rune shown larger than its twelve game pixels: painted for that size)
+	if w > 12.0 and key.begins_with("word:"):
+		Carved.into(_ci, key.substr(5), Rect2(x, y, w, h), 2.0, mod)
+		return
 	var p: Array = _data["pics"].get(key, [])
 	# (HEROES6: the six's own buttons, on a sheet of their own: heroes/six_pics.gd)
 	var six := p.is_empty()

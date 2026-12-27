@@ -178,9 +178,6 @@ func _process(dt: float) -> void:
 			_tap_key(KEY_ESCAPE)
 		if pressed("Y") and main._inv != null and main._inv.visible:
 			main._inv.toggle()
-		# (BACK, which opened the map, closes it again, as M does)
-		if pressed("BACK") and main._mini != null and main._mini.open == "map":
-			_tap_key(KEY_M)
 	_drawer.queue_redraw()
 
 

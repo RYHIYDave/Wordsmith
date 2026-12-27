@@ -2,6 +2,7 @@
 // FOUR SIDES each truly turned (the art rulebook's Monsters 9): its eyes' light; a smear through its spring (Movement 9); a few drops
 // where its mouth clamps on; mud thrown up as it drops off fat; a little of the blood it drank let out as it dies (Hits 1: a splash,
 // then gone). Nothing cyan.
+import { BODY_ONLY } from './body_only';
 import { Px } from '../engine/px';
 import type { Light, Sprite } from '../engine/px';
 import { toSprite } from './kit';
@@ -51,6 +52,7 @@ export function lcPainted(which: string, i: number, v: number): { px: Px; lights
   const pr = (f: number, l: number, u: number): readonly number[] => d.at([f, l, u]);
   const out = new Px(d.px.w, d.px.h);
   const lights: Light[] = [];
+  if (BODY_ONLY.on) return { px: d.px, lights };
   if (Q.eyes > 0.3) {
     const e = d.at(d.eyes[2]);
     lights.push({ x: e[0], y: e[1], r: 4, color: FLAME[2], a: 0.25 });

@@ -125,7 +125,6 @@ var _press = null
 var _hits: Array = []
 ## (THE MENUS PAINTED ANEW, slate.gd ON: this screen and its pages: pages_anew.gd)
 const Pages := preload("res://scripts/pages_anew.gd")
-var _wpics := {}
 
 
 func _ready() -> void:
@@ -144,6 +143,7 @@ func _ready() -> void:
 		var v = H["palette"][k]
 		if v is String and v.begins_with("#"):
 			P[k] = Color(v)
+	Anew.CORNERS = preload("res://scripts/android_fit.gd").on(main)
 	_pic = Anew.new() if Anew.on() else Ring.new()
 	add_child(_pic)
 	if Anew.on() and _pic.live != null:
@@ -981,16 +981,6 @@ func open_lexicon() -> void:
 
 func _found(w: String) -> bool:
 	return main != null and bool(main.loot._know(w)["found"])
-
-
-## (MENUS_ANEW: the words' own pictures, for their stones)
-func _word_pics() -> Dictionary:
-	if _wpics.is_empty():
-		for k in main.loot.pics:
-			if str(k).begins_with("word:"):
-				var r: Rect2 = main.loot.pics[k]["rect"]
-				_wpics[k] = [r.position.x, r.position.y, r.size.x, r.size.y]
-	return _wpics
 
 
 func _lex_layout() -> Dictionary:
