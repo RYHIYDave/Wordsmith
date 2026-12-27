@@ -83,6 +83,8 @@ const THREE: Key[] = [
   { f: 19, p: { ...L(14, 5, 0, 0, 14, 13), ...Rf(-9, -5, 0, 4, -40, -32), px: 1, pz: -5, yaw: -12, twist: 6, bend: 4, ...rh(7, -6, -8), ...lh(17, 2, -10) }, h: [-6, 48], c: [-30, -66] },
   { ...REST0, f: END },
 ];
+/** (until HERO CLERIC, FIGURE's own standing is there) She breathes; the head swings a hand to each side. */
+export const STAND: Move = keyed(BODY, 'stand', 'breathes, the head swinging slowly', [0, 15, 30, 45, 60].map((f, i): Key => ({ f, p: { pz: (REST as Bones).pz - (i % 2 ? 0.5 : i === 2 ? 1 : 0) }, h: H0, c: [i === 1 ? 20 : i === 3 ? -160 : 0, i % 2 ? -80 : -88] })), { loop: true });
 export const MOVES: Record<string, Move> = {
   tap1: keyed(BODY, 'tap1', 'the head torn round her, breast high, and she after it', ONE, { hit: HIT }),
   tap2: keyed(BODY, 'tap2', 'her whole weight behind the shield', TWO, { hit: HIT }),

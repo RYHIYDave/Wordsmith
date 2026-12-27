@@ -108,6 +108,10 @@ func _told(s: String, f0: int) -> void:
 
 
 func run(main, hero, d: String) -> void:
+	# (THE CLERIC DRAWN LARGE beside today's: first/film_cleric.gd)
+	if main._arg("firstfilm") == "1" and get_script().resource_path.ends_with("film_nun.gd"):
+		await load("res://scripts/first/film_cleric.gd").new().run(main, hero, d)
+		return
 	await start(main, hero, d)
 	if M._arg("side") != "":
 		side = Vector2.from_angle(deg_to_rad(float(M._arg("side"))))
