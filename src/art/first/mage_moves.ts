@@ -149,13 +149,15 @@ const g0 = solve(MAGE_BUILD, GUARD as Posed);
 /** Her guard, its hands told as mine are (from her own floor); `turn`: the same, once round more. */
 const guard = (turn = 0): P => ({ ...GUARD, yaw: GUARD.yaw + turn, rhIn: 2, rhx: g0.handR[0], rhy: g0.handR[1], rhz: g0.handR[2], lhIn: 2, lhx: g0.handL[0], lhy: g0.handL[1], lhz: g0.handL[2] });
 const HOME = guard();
-/** A blast of the cast in her face, `k` strong. */
-const BLAST = (k: number): P => ({ windX: -400 * k, windY: 0, windZ: 90 * k });
-const CALM: P = { windX: -60, windY: 6, windZ: 10 };
+/** A blast of the cast in her face, `k` strong: two pictures of it lay hair and robe flat behind her. */
+const BLAST = (k: number): P => ({ windX: -2400 * k, windY: 0, windZ: 420 * k, rise: 0.5 });
+const CALM: P = { windX: -160, windY: 6, windZ: 10, rise: 0 };
+/** What goes up from the floor round her as her power gathers. */
+const UP = (k: number): P => ({ windX: -120, windY: 0, windZ: 1100 * k, rise: 1.4 * k });
 
 // ONE, THE CRACK: the staff goes up over her shoulder and hangs down her back, her front knee comes up, her open hand finds the foe; then she strides out and cracks it over
 // like a whip. It runs on down past her left hip and takes her shoulders round with it.
-const TOP1: P = { ...L(3, -2, 9, 18, 2, 4), ...R(-13, 2, 0, 0, -64, -46), px: -9, py: -1, pz: -6, yaw: -72, twist: -30, pitch: -9, bend: -17, side: -4, faceUp: 6, power: 2.2, light: 1.6, rise: 0.7, eyes: 0.7 };
+const TOP1: P = { ...L(3, -2, 9, 18, 2, 4), ...R(-13, 2, 0, 0, -64, -46), px: -9, py: -1, pz: -6, yaw: -72, twist: -30, pitch: -9, bend: -17, side: -4, faceUp: 6, power: 2.2, light: 1.6, ...UP(0.6), eyes: 0.7 };
 const ON1: P = { ...L(30, -5, 0, 0, 4, 6), ...R(-13, 2, 0, 52, -28, -18), px: 13, py: 0, pz: -12, yaw: 14, twist: 14, pitch: 14, bend: 13, side: 0, faceUp: 4, power: 3, light: 0.5, eyes: 1, mouth: 0.6 };
 export const tap1 = move('tap1', [
   at(0, HOME),
@@ -180,10 +182,10 @@ const END1 = poseAt(tap1, NEXT);
 const ON2: P = { ...L(-14, 3, 0, 52, 34, 22), ...R(31, -3, 0, 0, -6, -6), px: 12, py: 0, pz: -12, yaw: 372, twist: 10, pitch: 11, bend: 5, side: 4, faceUp: 4, power: 3, light: 0.6, eyes: 1, mouth: 0.6 };
 export const tap2 = move('tap2', [
   at(0, END1),
-  at(1, { ...END1, ...L(28, -5, 0, 24, 50, 60), ...R(-2, 8, 9, 30, 60, 60), px: 14, py: 2, pz: -5, yaw: 116, twist: 34, pitch: 3, bend: 4, side: 0, power: 1.6, rise: 0.5 }, H(8, 14, 56, 176, 46, 12), F(4, 22, 50)),
-  at(2, { ...END1, ...L(26, -4, 0, 34, 130, 130), ...R(16, 14, 11, 20, 150, 150), px: 15, py: 1, pz: -3, yaw: 198, twist: 26, pitch: -2, bend: 2, side: 0, power: 2, rise: 0.8 }, H(4, 5, 66, 214, 72, 14), F(4, -14, 54)),
-  at(3, { ...END1, ...L(8, 1, 1, 36, 210, 200), ...R(27, -6, 9, 10, 240, 250), px: 6, py: -1, pz: -7, yaw: 262, twist: -8, pitch: -8, bend: -4, side: -6, power: 2.4, rise: 0.8, eyes: 0.8 }, H(-23, -8, 47, 192, -14, 15), F(14, -14, 56)),
-  at(4, { ...END1, ...L(-6, 3, 1, 34, 280, 270), ...R(27, -5, 8, 0, 292, 292), px: 1, py: -1, pz: -9, yaw: 282, twist: -22, pitch: -9, bend: -4, side: -8, power: 2.7, rise: 0.8, eyes: 1 }, H(-25, -11, 45, 188, -14, 15), F(20, -9, 57)),
+  at(1, { ...END1, ...L(28, -5, 0, 24, 50, 60), ...R(-2, 8, 9, 30, 60, 60), px: 14, py: 2, pz: -5, yaw: 116, twist: 34, pitch: 3, bend: 4, side: 0, power: 1.6, ...UP(0.3) }, H(8, 14, 56, 176, 46, 12), F(4, 22, 50)),
+  at(2, { ...END1, ...L(26, -4, 0, 34, 130, 130), ...R(16, 14, 11, 20, 150, 150), px: 15, py: 1, pz: -3, yaw: 198, twist: 26, pitch: -2, bend: 2, side: 0, power: 2, ...UP(0.3) }, H(4, 5, 66, 214, 72, 14), F(4, -14, 54)),
+  at(3, { ...END1, ...L(8, 1, 1, 36, 210, 200), ...R(27, -6, 9, 10, 240, 250), px: 6, py: -1, pz: -7, yaw: 262, twist: -8, pitch: -8, bend: -4, side: -6, power: 2.4, ...UP(0.3), eyes: 0.8 }, H(-23, -8, 47, 192, -14, 15), F(14, -14, 56)),
+  at(4, { ...END1, ...L(-6, 3, 1, 34, 280, 270), ...R(27, -5, 8, 0, 292, 292), px: 1, py: -1, pz: -9, yaw: 282, twist: -22, pitch: -9, bend: -4, side: -8, power: 2.7, ...UP(0.3), eyes: 1 }, H(-25, -11, 45, 188, -14, 15), F(20, -9, 57)),
   at(4.5, ON2, { ...R(30, -4, 3, -4, 330, 330), ...L(-12, 3, 1, 46, 330, 320), px: 7, pz: -10, yaw: 316, twist: -14, pitch: 2, bend: 0, side: -2 }, H(9, -30, 45, 268, -4, 15), F(10, 14, 58)),
   at(5, ON2, { ...R(31, -3, 0, 0, 354, 354), ...L(-14, 3, 0, 52, 394, 382) }, BLAST(0.9), H(46, -5, 53, 360, 3, 15), F(-20, 20, 60)),
   at(6, ON2, { ...R(31, -3, 0, 0, 354, 354), ...L(-14, 3, 0, 52, 394, 382), px: 14, yaw: 378, twist: 16, pitch: 10 }, BLAST(0.7), H(43, 2, 55, 382, 8, 15), F(-20, 18, 58)),
@@ -199,12 +201,12 @@ export const tap2 = move('tap2', [
 // burning before her; hair and tails rise. Then the longest step she has: heel, hip, shoulder, arm, staff in one line, everything on her blown back.
 const back360 = (p: P): P => ({ ...p, yaw: (p.yaw ?? 0) - 360, lft: (p.lft ?? 0) - 360, lk: (p.lk ?? 0) - 360, rft: (p.rft ?? 0) - 360, rk: (p.rk ?? 0) - 360 });
 const END2 = back360(poseAt(tap2, NEXT));
-const TOP3: P = { ...L(-17, 4, 0, 0, 62, 46), ...R(11, -2, 13, 26, -6, -4), px: -15, py: 1, pz: -10, yaw: -64, twist: -36, pitch: -10, bend: -8, side: 4, faceUp: 4, power: 2.8, light: 2.4, rise: 1.7, eyes: 1, mouth: 0.2, windX: -20 };
+const TOP3: P = { ...L(-17, 4, 0, 0, 62, 46), ...R(11, -2, 13, 26, -6, -4), px: -15, py: 1, pz: -10, yaw: -64, twist: -36, pitch: -10, bend: -8, side: 4, faceUp: 4, power: 2.8, light: 2.4, ...UP(1.2), eyes: 1, mouth: 0.2 };
 const ON3: P = { ...L(-16.5, 5, 0, 54, 28, 14), ...R(33, -4, 0, 0, -6, -6), px: 12, py: 0, pz: -17.5, yaw: 46, twist: 24, pitch: 13, bend: 4, side: 0, faceUp: 6, power: 3, light: 1.4, eyes: 1, mouth: 1, palmAz: 150, palmEl: 20 };
 export const tap3 = move('tap3', [
   at(0, END2),
-  at(1.1, TOP3, { ...L(-14, 4, 0, 14, 44, 34), ...R(24, -3, 3, 8, -6, -5), px: 4, pz: -6, yaw: 6, twist: 16, pitch: 0, bend: -6, power: 1.7, light: 1, rise: 0.8 }, H(12, 2, 78, 62, 34, 12), F(-2, 20, 52)),
-  at(2.1, TOP3, { ...L(-15, 4, 0, 8, 54, 40), ...R(17, -3, 9, 20, -6, -4), px: -3, pz: -6, yaw: -34, twist: -12, pitch: -5, bend: -8, power: 2.1, light: 1.6, rise: 1.2 }, H(7, -14, 76, -46, 30, 13), F(18, 10, 56)),
+  at(1.1, TOP3, { ...L(-14, 4, 0, 14, 44, 34), ...R(24, -3, 3, 8, -6, -5), px: 4, pz: -6, yaw: 6, twist: 16, pitch: 0, bend: -6, power: 1.7, light: 1, ...UP(0.8) }, H(12, 2, 78, 62, 34, 12), F(-2, 20, 52)),
+  at(2.1, TOP3, { ...L(-15, 4, 0, 8, 54, 40), ...R(17, -3, 9, 20, -6, -4), px: -3, pz: -6, yaw: -34, twist: -12, pitch: -5, bend: -8, power: 2.1, light: 1.6, ...UP(1) }, H(7, -14, 76, -46, 30, 13), F(18, 10, 56)),
   at(3.2, TOP3, { px: -14.5 }, H(-22, -14, 56, -164, 4, 14), F(25, 1, 57)),
   at(4, TOP3, { px: -16.5 }, H(-28, -12, 51, -179, -6, 14), F(26, -1, 57)),
   at(4.5, ON3, { ...L(-18, 5, 0, 22, 46, 30), ...R(27, -3, 7, -6, -6, -5), px: 0, pz: -12, yaw: -14, twist: -10, pitch: 2, bend: 0, light: 2 }, H(6, -15, 74, 176, 70, 14), F(-2, 26, 62)),

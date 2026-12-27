@@ -189,6 +189,10 @@ func _beside(sets: Dictionary) -> void:
 
 
 func run(main, hero, _dir: String) -> void:
+	# (THE MAGE DRAWN LARGE beside today's: first/film_mage.gd)
+	if main._arg("firstfilm") == "1":
+		await load("res://scripts/first/film_mage.gd").new().run(main, hero, _dir)
+		return
 	M = main
 	h = hero
 	M.loot.level = 12
