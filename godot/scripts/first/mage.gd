@@ -200,7 +200,7 @@ class Flight extends Node2D:
 		c["node"].position = _seen(at).round() + Vector2(0, 0.25)
 		c["pool"].position = _seen(at).round()
 		for n in [c["node"], c["pool"]]:
-			_tell(n, {&"way": c["way"], &"kind": c["kind"], &"t": float(p["age"]) + 0.3, &"wide": float(p["r"]), &"born": clampf(0.35 + float(p["age"]) / 0.09, 0.0, 1.0),
+			_tell(n, {&"way": c["way"], &"kind": c["kind"], &"t": float(p["age"]) + 0.3, &"wide": float(p["r"]), &"born": clampf(0.15 + float(p["age"]) / 0.13, 0.0, 1.0),
 				&"left": clampf(float(p["dist"]) / 0.9, 0.0, 1.0), &"lead": lead, &"high": high, &"tail": minf(whole, 0.55 + flown + lead - float(c["lead"]))})
 
 	func _process(dt: float) -> void:
