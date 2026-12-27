@@ -814,6 +814,15 @@ func _power_depth() -> float:
 	return float(map.depth) if map != null else 1.0
 
 
+## What a blow has left on him (poison, fire, frost, bleeding) eats of his barrier like any harm, but does not put off its filling again: the blow itself has done that. (Else every blow of one who
+## burns or poisons kept it down twice as long, and she whose second life it is, the Mage, fought with half of hers: 27 Dec 2026.)
+func _through_barrier_left(dmg: float) -> float:
+	var was := _barrier_wait
+	var over := _through_barrier(dmg)
+	_barrier_wait = was
+	return over
+
+
 ## THE THREE DEFENCES: harm taken by his barrier first; what is left of it, for his life. Every harm waits his barrier's filling.
 func _through_barrier(dmg: float) -> float:
 	# (THE FIFTEEN OF THE THREE DEFENCES: Quickglass, it begins to fill sooner)
@@ -2051,6 +2060,15 @@ func heal_k() -> float:
 
 func _process(dt: float) -> void:
 	_clock += dt
+	if _knock_t > 0.0 or held > 0.0:
+		# (thrown or dragged is not gone of himself)
+		_stood_at = world
+	elif world.distance_to(_stood_at) > float(PortalRun.STANDS["within"]):
+		_stood_at = world
+		_stood_from = _clock
+	elif _in_his_great_move():
+		# (in the middle of his own: that time does not count)
+		_stood_from += dt
 	if not scene_on:
 		scene_after = maxf(0.0, scene_after - dt)
 	# (what is on him runs on `on`: it stands still while a boss's entrance holds him)
@@ -2139,7 +2157,9 @@ func _process(dt: float) -> void:
 	evasive_t = maxf(0.0, evasive_t - on)
 	# (THE THREE DEFENCES: his barrier fills again when nothing has touched him for a while)
 	if max_barrier > 0.0:
-		_barrier_wait = maxf(0.0, _barrier_wait - dt)
+		# (THE PORTAL RUN, nobody stands still: before a boss who strikes him it does not begin to fill till he has gone a step: portal_run.gd STANDS)
+		if not (PortalRun.most > 0.0 and _clock - _boss_struck < PortalRun.STANDS["fight"] and stood_for() > PortalRun.STANDS["big"]):
+			_barrier_wait = maxf(0.0, _barrier_wait - dt)
 		if _barrier_wait <= 0.0 and barrier < max_barrier:
 			# (THE DEMON's far slower: heroes/demon.gd)
 			barrier = minf(max_barrier, barrier + max_barrier * BARRIER_FILL * dt * (kit.barrier_fill_k() if cls == "demon" and kit != null else 1.0))
@@ -2943,6 +2963,10 @@ func _miss_over(src, by: Vector2) -> void:
 func hurt_by(raw: float, el := "phys", words: Array = [], half := {}, src = null, from := Vector2.INF, bare := false) -> void:
 	if untouched():
 		return
+	# (a check's: a hand that gets out of so many of the blows that would have struck him: check_hits.gd)
+	if slips.is_valid() and slips.call(src):
+		last_blow = {"raw": raw, "el": el, "words": words, "dodged": true, "dmg": 0.0}
+		return
 	# (BOSSES HIT HARDER: how much harder, asked as the blow comes; anything that hurts him while it is worked is never harder)
 	var own := _boss_own(src)
 	var hard := own if _harder_on(src) else 1.0
@@ -2968,7 +2992,17 @@ func hurt_by(raw: float, el := "phys", words: Array = [], half := {}, src = null
 			struck_by = "the dungeon"
 	# (HORDES: in the midst of a crowd the floor's others strike softer, not its bosses: horde.gd others)
 	var whose = _blow_src(src)
-	if whose != null and whose.mgr != null and whose.mgr.horde != null:
+	# (THE PORTAL RUN: how hard anybody strikes on a level of it is said in one place: portal_run.gd HOW HARD IT HITS)
+	_striker = whose
+	if whose == null and peril_by.get("of") != null and is_instance_valid(peril_by["of"]) and peril_by["of"].has_method("word_share"):
+		_striker = peril_by["of"]
+	_ruled = PortalRun.most > 0.0 and _striker != null and _striker.mgr != null and _striker.mgr.main != null and PortalRun.keeps(_striker).is_empty()
+	_biting = was_off
+	if _ruled:
+		hard = 1.0
+		if not bare:
+			raw = PortalRun.blow(_striker.mgr.main, _striker, raw, el, _move_of(_striker), was_off, _clock)
+	elif whose != null and whose.mgr != null and whose.mgr.horde != null:
 		raw *= whose.mgr.horde.others(whose)
 	_hurt_by(raw, el, words, half, src, from, bare, hard, own)
 	harder_off = was_off
@@ -2999,6 +3033,41 @@ func hurt_by(raw: float, el := "phys", words: Array = [], half := {}, src = null
 			blow_log.append(lb)
 
 
+## (THE PORTAL RUN) Whether the blow being worked goes by its rule; whether it is one bite of ground that bites again and again; what each one's ground has taken of him
+## since when: {who: [since, sum]}; and the move that laid the mark that strikes him (perils.gd).
+var _ruled := false
+var _striker = null
+var _biting := false
+var _ground := {}
+var peril_move := ""
+## (a check's: whether he gets out of this blow's way)
+var slips := Callable()
+
+
+## (THE PORTAL RUN) How long he has not gone a step of himself.
+var _stood_at := Vector2.INF
+var _stood_from := 0.0
+var _boss_struck := -99.0
+func stood_for() -> float:
+	return _clock - _stood_from
+
+
+## A charge he holds, a great move going on (his big one), a beam: he cannot step out of it. (Not a ward, nor any other hold.)
+func _in_his_great_move() -> bool:
+	if big != null and big.active():
+		return true
+	var ch = kit.get("channel") if kit != null else null
+	return ch is Dictionary and not ch.is_empty() and str(kit._def(int(ch["skill"])).get("kind", "")) in ["beam", "snipe"]
+
+
+## The move of `m`'s whose blow this is: what laid the mark, else the one he is in.
+func _move_of(m) -> String:
+	if peril_move != "":
+		return peril_move
+	var fm = m.get("fear_move")
+	return str(fm) if fm != null and str(fm) != "" else PortalRun.move_now(m)
+
+
 ## What a blow dodged does for him, by chance or by his roll.
 func _has_dodged() -> void:
 	# (THE FIFTEEN OF THE THREE DEFENCES: Feint, Afterimage, Close Call: what a blow dodged does)
@@ -3027,6 +3096,27 @@ func rolled_through(who = null, from := Vector2.INF) -> void:
 	_has_dodged()
 	if kit != null and kit.has_method("rolled_through"):
 		kit.rolled_through(src)
+
+
+## (THE PORTAL RUN) No more than the cap; what the same one's ground takes of him bite by bite counts together as one blow.
+func _portal_cap(m, dmg: float) -> float:
+	var most: float = floorf(PortalRun.cap(m.mgr.main, m) * (max_barrier + max_life))
+	if not _biting:
+		if bool(m.boss):
+			_boss_struck = _clock
+		if m.has_meta("strikes"):
+			m.set_meta("struck_him", m.get_meta("strikes"))
+			m.remove_meta("strikes")
+		return minf(dmg, most)
+	var id: int = m.get_instance_id()
+	var g: Array = _ground.get(id, [-99.0, 0.0])
+	if _clock - float(g[0]) > PortalRun.GROUND_FOR:
+		g = [_clock, 0.0]
+	most = minf(most, PortalRun.ground_most(m.mgr.main, m) * (max_barrier + max_life))
+	dmg = maxf(0.0, minf(dmg, most - float(g[1])))
+	g[1] = float(g[1]) + dmg
+	_ground[id] = g
+	return dmg
 
 
 func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from: Vector2, bare: bool, hard: float, own: float) -> void:
@@ -3067,10 +3157,16 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 		return
 	# (THE SIX NEW HEROES: the Gladiator's shield, the Cleric's ward: heroes/six_kit.gd)
 	if kit != null and not bare and kit.has_method("catches") and kit.catches(by, raw):
-		_tell({"t": "blocked", "x": world.x, "y": world.y, "fromX": by.x, "fromY": by.y})
-		sfx.play("hit", linear_to_db(0.5))
-		last_blow = {"raw": raw, "el": el, "words": words, "blocked": true, "dmg": 0.0}
-		return
+		# (what the Cleric's ward could not hold comes through: heroes/cleric.gd)
+		var through: float = float(kit.get("through")) if kit.get("through") != null else 0.0
+		if through > 0.0:
+			kit.through = 0.0
+			raw = through
+		else:
+			_tell({"t": "blocked", "x": world.x, "y": world.y, "fromX": by.x, "fromY": by.y})
+			sfx.play("hit", linear_to_db(0.5))
+			last_blow = {"raw": raw, "el": el, "words": words, "blocked": true, "dmg": 0.0}
+			return
 	# (THE THREE DEFENCES: DODGE, a chance the blow misses him altogether; a trap's, never)
 	var dodge := dodge_chance() if not bare else 0.0
 	if dodge > 0.0 and randf() < dodge:
@@ -3170,14 +3266,20 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 		dmg = minf(dmg * hard, maxf(dmg, BOSS_HIT_CAP * (max_barrier + max_life)))
 	# (a boss may have a lower cap of his own, whatever words are on him or on the hero: `most_k`, the giant Rat King's: act2/ratking.gd)
 	var capped = _blow_src(src)
-	if capped != null and capped.get("h2") != null and capped.h2.has_method("most_k"):
+	if _ruled:
+		dmg = _portal_cap(_striker, dmg)
+		if _biting and dmg < 0.5:
+			# (his ground has taken all it may, for now)
+			last_blow = {"raw": raw, "el": el, "words": words, "dmg": 0.0, "ground": true}
+			return
+	elif capped != null and capped.get("h2") != null and capped.h2.has_method("most_k"):
 		dmg = minf(dmg, float(capped.h2.most_k()) * (max_barrier + max_life))
 	# (and no blow of any other of the eight painted again takes more than that, his switch on: anew.gd MOST)
 	elif capped != null and preload("res://scripts/anew.gd").on(str(capped.get("kind"))):
 		dmg = minf(dmg * float(preload("res://scripts/anew.gd").SHARE.get(str(capped.kind), 1.0)), preload("res://scripts/anew.gd").MOST * (max_barrier + max_life))
 	# (THE PORTAL RUN: no blow of anybody's takes more than so much of him: portal_run.gd MOST)
-	if PortalRun.most > 0.0:
-		dmg = minf(dmg, floorf(PortalRun.most * (max_barrier + max_life)))
+	if PortalRun.most > 0.0 and not _ruled:
+		dmg = minf(dmg, floorf(float(PortalRun.keeps(_striker).get("most", PortalRun.MOST["else"])) * (max_barrier + max_life)))
 	dmg = maxf(1.0, roundf(dmg))
 	var today_k: float = today / dmg if hard != 1.0 else 1.0
 	# (THE FIFTEEN OF THE THREE DEFENCES: the Unbowed, no blow more than a share of his life; the Burr and Workhardened, a blow that
@@ -3248,6 +3350,8 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 	var longer: float = 1.0 + float(LA["monster"]) * float(k.call("lasting"))
 	# (BOSSES HIT HARDER: what the blow leaves, poison, burning, a melded word's after-blow, Leech's heal, from the blow as today's)
 	var left: float = dmg * today_k if hard != 1.0 else dmg
+	if _ruled:
+		left *= PortalRun.LEFT
 	var lasts: float = longer * (1.0 - float(FL["monster"]) * float(k.call("fleeting")))
 	# (for the three's looks: whose poison, burning or chill is on him, and the word of time it was laid with: game.ts dotBy)
 	if k.call("poison") > 0.0 or parts.any(func(p): return p[0] == "fire" or p[0] == "frost"):
@@ -3410,7 +3514,7 @@ func dots() -> void:
 	if burn_t > 0.0:
 		var b := maxf(1.0, roundf(burn_dps * 0.5))
 		if not unhurt:
-			life -= _through_barrier(b)
+			life -= _through_barrier_left(b)
 		_tell({"t": "hit", "x": world.x, "y": world.y, "amount": b, "crit": false, "el": "fire", "onHero": true})
 		if life <= 0.0:
 			_fall("fire")
@@ -3418,7 +3522,7 @@ func dots() -> void:
 	if poison_t > 0.0:
 		var p := maxf(1.0, roundf(poison_dps * 0.5))
 		if not unhurt:
-			life -= _through_barrier(p)
+			life -= _through_barrier_left(p)
 		_tell({"t": "hit", "x": world.x, "y": world.y, "amount": p, "crit": false, "el": "phys", "onHero": true, "poison": true})
 		if life <= 0.0:
 			_fall("poison")
@@ -3427,7 +3531,7 @@ func dots() -> void:
 	if chill_t > 0.0 and frostbite_dps > 0.0:
 		var f := maxf(1.0, roundf(frostbite_dps * 0.5))
 		if not unhurt:
-			life -= _through_barrier(f)
+			life -= _through_barrier_left(f)
 		_tell({"t": "hit", "x": world.x, "y": world.y, "amount": f, "crit": false, "el": "frost", "onHero": true})
 		if life <= 0.0:
 			_fall("cold")
@@ -3442,7 +3546,7 @@ func dots() -> void:
 		if hf != null:
 			b = maxf(1.0, roundf(FoeHigh.bleed_k(hf, self, b, moved)))
 		if not unhurt:
-			life -= _through_barrier(b)
+			life -= _through_barrier_left(b)
 		_tell({"t": "hit", "x": world.x, "y": world.y, "amount": b, "crit": false, "el": "phys", "onHero": true})
 		if life <= 0.0:
 			_fall("wounds")

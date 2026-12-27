@@ -16,6 +16,9 @@ const WHO := {
 	"necromancer": 0.75, "assassin": 0.92, "cannoneer": 0.73, "gladiator": 0.81, "cleric": 0.81, "spellslinger": 0.88,
 }
 
+## (MEASURED ANEW WITH REAL HEROES, who have played their way to a boss (check_real_hero.gd), 27 Dec 2026: the Mage's fights were 78 seconds where the Warrior's and the Cleric's were 55, and so
+## she had half as many blows again to take: on every row of hers)
+const REAL := {"mage": 0.75}
 ## (where the common row does not fit one fight, its own number for that hero; `wolf_lake`: the Mist Wolf on his frozen lake: act1/wolf_hunt.gd life_row)
 ## (THE CHAINED ONE ON HIS SHORE, off, shore/ship_shore.gd: his great moves come up close there too, so it is another length than in the prison; laid on by its own name)
 const ON_SHORE := {"warrior": 1.01, "mage": 1.1, "warlock": 0.75, "ranger": 0.47, "tinkerer": 0.58, "brawler": 0.94}
@@ -68,7 +71,8 @@ static func fight_k(name: String) -> Array:
 static func of(hero, name := "") -> float:
 	if name == "chained_shore":
 		return FromFar.life(name, str(hero.cls), float(ON_SHORE.get(str(hero.cls), WHO.get(str(hero.cls), 1.0)))) if ON and hero != null and is_instance_valid(hero) else 1.0
-	return FromFar.life(name, str(hero.cls), float(HIS_OWN.get(name, {}).get(str(hero.cls), WHO.get(str(hero.cls), 1.0)))) if ON and hero != null and is_instance_valid(hero) else 1.0
+	# (nor before one who keeps the numbers of his own fights yet: portal_run.gd KEEPS)
+	return (1.0 if preload("res://scripts/portal_run.gd").KEEPS.has(name) else float(REAL.get(str(hero.cls), 1.0))) * FromFar.life(name, str(hero.cls), float(HIS_OWN.get(name, {}).get(str(hero.cls), WHO.get(str(hero.cls), 1.0)))) if ON and hero != null and is_instance_valid(hero) else 1.0
 
 
 static func lay_on(m, name: String) -> void:

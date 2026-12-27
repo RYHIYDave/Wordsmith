@@ -607,9 +607,7 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 		var k: float = float(S["boss"] if boss else S["life"])
 		max_life = maxf(1.0, roundf(max_life * k))
 		life = maxf(1.0, roundf(life * k))
-		var kd: float = float(S.get("boss_dmg", S["dmg"]) if boss else S["dmg"])
-		# (THE PORTAL RUN: a kind too hard on a beginner: portal_run.gd SOFT)
-		kd *= float(S.get("soft", {}).get(kind, 1.0))
+		var kd: float = float(S["dmg"])
 		dmg_min *= kd
 		dmg_max *= kd
 		xp *= float(S["xp"])
@@ -704,6 +702,9 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 	# (THE NEW FIGHTS: his life by which hero comes, one table for all: who_comes.gd)
 	if Anew.new_fight(self, str(m.get("row", "")) == "turnkey"):
 		preload("res://scripts/who_comes.gd").lay_on(self, Anew.fight_name(self, str(m.get("row", "")) == "turnkey"))
+	# (THE PORTAL RUN: how hard he strikes, by his size and the level alone: portal_run.gd HOW HARD IT HITS)
+	if mgr != null and mgr.main != null:
+		preload("res://scripts/portal_run.gd").arm(mgr.main, self)
 	# (the Physician's patients painted anew with his new fight: physician_fight.gd)
 	if CitySmall.CITY_SMALL_ANEW or (kind == "patient" and preload("res://scripts/physician_fight.gd").on()):
 		CitySmall.dress(self)
