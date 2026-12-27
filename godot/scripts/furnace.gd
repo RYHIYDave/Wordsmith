@@ -3,6 +3,8 @@
 ## forge crank to turn it off, allowing you access to the chained one's boss area which was blocked by fire".
 ##   THE FIRE: while the furnace burns, fire bars the way into the Chained One's hall: its gateway is not to be walked through
 ##     (sight passes), its portcullis held up. The first time he comes within 9 tiles of it, a line says so.
+##     NO MORE: his words, 27 Dec 2026: “Also, there's still a fire wall in the stokers level”. That hall and its gateway are gone from the floor's files (tools/close_hall.ts; the door
+##     `walled`, no tiles of its own): there is nothing to bar, no line of it, no sound.
 ##   THE STOKER (stoker.gd), in his arena at the end of its short hallway: fallen, he leaves the crank's gear where he fell; it
 ##     is taken up as the hero comes to it (monsters.gd quest_item "gear"), and the crank shows its gear set in.
 ##   THE CRANK, beside the furnace: walked up to (within 1.5 tiles) without the gear, a line says a gear is missing, once; with
@@ -76,7 +78,7 @@ var _tag = null
 func _ready() -> void:
 	var F: Dictionary = map.furnace
 	var gate := int(F.get("gate", -1))
-	if gate >= 0 and gate < map.doors.size():
+	if gate >= 0 and gate < map.doors.size() and map.doors[gate]["kind"] != "walled":
 		_door = map.doors[gate]
 	for p in map.props:
 		if int(p["i"]) == int(F.get("crank", -1)):
@@ -86,15 +88,13 @@ func _ready() -> void:
 	var held := ""
 	if main != null and main.loot != null:
 		held = str(main.loot.furnace)
-	# (THE PORTAL RUN, portal_run.gd: no errand here: the Stoker is the floor's boss, and as long as he stands it burns, and bars the way to the
-	# hall that is not his. No crank and no gear)
+	# (THE PORTAL RUN, portal_run.gd: no errand here: the Stoker is the floor's boss, and as long as he stands it burns. No crank and no gear)
 	if main != null and main.PortalRun.active(main):
 		_no_crank()
 		his = true
 		if look != null:
 			look.show_variant("crank_set", 1.0)
 			_crank_away()
-		_bar(true)
 		return
 	if held == "gear":
 		step = "gear"
@@ -124,7 +124,6 @@ const AFTER := 0.9
 
 
 func _his(dt: float) -> void:
-	_bar(true)
 	_since += dt
 	if is_instance_valid(_he) and not _he.dead:
 		_since = 0.0
@@ -143,7 +142,6 @@ func _his(dt: float) -> void:
 	turned = TURN if _he != null else TURN + maxf(FURNACE_OUT, FIRE_OUT) + FIRE_GONE
 	if _he != null:
 		sfx.play("furnace_out")
-		_sounds.append([GATE_SOUND_AFTER, "gate_fire_out", GATE_SOUND_FAR])
 	if look != null:
 		look.clear_variant("crank_set")
 		look.show_variant("furnace", 0.0)
@@ -300,6 +298,8 @@ func floor_step() -> String:
 	if step == "out":
 		if not gone:
 			return "crank"
+		if _door.is_empty():
+			return ""
 		for m in monsters.list:
 			if is_instance_valid(m) and m.boss and not m.dead:
 				return "open"

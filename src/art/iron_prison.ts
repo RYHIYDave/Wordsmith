@@ -407,13 +407,17 @@ function lay(face: 'x' | 'y', p: number, a: number, b: number, free: (i: number,
     }
     if (best < 0) continue;
     used.push(best);
-    const s = Math.round(p * 13 + best), g: Grate = face === 'y' ? { x0: best, y0: p + 0.6, x1: best + L, y1: p + 0.6 + D, alongX: true, s } : { x0: p + 0.6, y0: best, x1: p + 0.6 + D, y1: best + L, alongX: false, s };
-    grates.push(g);
-    for (let j = Math.floor(g.y0); j < g.y1; j++) for (let i = Math.floor(g.x0); i < g.x1; i++) gcell[j * A.W + i] = grates.length;
-    const c = best + L / 2;
-    A.under({ x0: g.x0, y0: g.y0, x1: g.x1, y1: g.y1, f: (x, y) => barred(g, x, y), at: face === 'y' ? [c, p + 3.7, -2.3] : [p + 3.7, c, -2.3], k: hall ? 4.4 : 3.9, r: 9.5, spill: 0.8 });
-    lit.push({ face, p, u: c, half: L / 2 });
+    grate(face, p, best, L, D, hall);
   }
+}
+/** One of them: from `best` on, `L` long and `D` deep, before the wall at `p`. */
+function grate(face: 'x' | 'y', p: number, best: number, L: number, D: number, hall: boolean): void {
+  const s = Math.round(p * 13 + best), g: Grate = face === 'y' ? { x0: best, y0: p + 0.6, x1: best + L, y1: p + 0.6 + D, alongX: true, s } : { x0: p + 0.6, y0: best, x1: p + 0.6 + D, y1: best + L, alongX: false, s };
+  grates.push(g);
+  for (let j = Math.floor(g.y0); j < g.y1; j++) for (let i = Math.floor(g.x0); i < g.x1; i++) gcell[j * A.W + i] = grates.length;
+  const c = best + L / 2;
+  A.under({ x0: g.x0, y0: g.y0, x1: g.x1, y1: g.y1, f: (x, y) => barred(g, x, y), at: face === 'y' ? [c, p + 3.7, -2.3] : [p + 3.7, c, -2.3], k: hall ? 4.4 : 3.9, r: 9.5, spill: 0.8 });
+  lit.push({ face, p, u: c, half: L / 2 });
 }
 /** The furrow of his ball: the shortest way from where he was brought in to his hall, kept off the walls, its corners worn round. */
 function furrow(L: Layout, from: { x: number; y: number }, to: { x: number; y: number }): void {
@@ -636,10 +640,12 @@ function exitIn(face: 'x' | 'y', p: number, a: number): Mover {
 }
 
 // --- the layings ---
-export type Input = { name: string; layout: Layout & Record<string, any>; things: Thing[] };
+/** WHAT THE PLACE HAD BEFORE A HALL OF IT WAS CLOSED (tools/close_hall.ts): the stretches of its walls and its grates ([face, line, where, how long]), which stay where they were. */
+export type Was = { faces: ['x' | 'y', number, number, number][]; grates: ['x' | 'y', number, number, number][] };
+export type Input = { name: string; layout: Layout & Record<string, any>; things: Thing[]; was?: Was };
 export type Laid = { movers: Mover[]; more: Record<string, unknown> };
 export function layIron(q: Input): Laid {
-  const L = q.layout, from = L.start as { x: number; y: number }, boss = L.rooms.find((r) => r.kind === 'boss')!;
+  const L = q.layout, from = L.start as { x: number; y: number }, boss = L.rooms.find((r) => r.kind === 'boss'), closed = L.doors.find((d) => d.kind === 'walled') as any;
   A.colours(STUFFS, BASKET, (c) => c, { below: { ramp: FURNACE, mix: [0, 0.74, 0.88] } });
   A.roof(8.8, -3.7);
   live = []; lantern = false; grates = []; rivers = []; ways = []; wcell = new Map(); lit = [];
@@ -647,6 +653,8 @@ export function layIron(q: Input): Laid {
     // (a near wall over the furnace stands, but for one stretch of some rooms' walls: there a kerb, posts and a chain)
     const r = L.rooms.find((g) => i >= g.x - 1 && i <= g.x + g.w && j >= g.y - 1 && j <= g.y + g.h);
     if (!r || r.kind === 'boss') return 2;
+    // (and the wall that goes on where the closed gateway was: whole, one height from corner to corner)
+    if (closed && r.id === closed.room && (closed.alongX ? line >= 1000 && (line - 1000 > r.y) === (closed.middle.y > r.y) : line < 1000 && (line > r.x) === (closed.middle.x > r.x))) return 2;
     const down = line < 1000, first = from.x > r.x && from.x < r.x + r.w && from.y > r.y && from.y < r.y + r.h;
     if (!first && (h2(r.id, 5, 81) < 0.5) !== down) return 2;
     const len = down ? r.h : r.w, o = along - (down ? r.y : r.x), mid = len * (0.5 + 0.2 * (h2(r.id, 6, 82) - 0.5));
@@ -665,20 +673,28 @@ export function layIron(q: Input): Laid {
     for (let k = 0; k < n; k++) { const u = a + ((b - a) * (k + 0.5)) / n, h = (b - a) / n / 2, R = c.alongX ? { x0: u - h, y0: r.y0, x1: u + h, y1: r.y1 } : { x0: r.x0, y0: u - h, x1: r.x1, y1: u + h }; A.under({ ...R, f: () => true, at: c.alongX ? [u, c.row + 1.4, -0.7] : [c.row + 1.4, u, -0.7], k: 2.6, r: 6, spill: 2.2 }); }
   }
   const at = (x: number, y: number): number => Math.floor(y) * L.w + Math.floor(x), no = new Uint8Array(L.w * L.h);
-  const inRoom = (r: any, x: number, y: number): boolean => x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h;
+  const inRoom = (r: any, x: number, y: number): boolean => !!r && x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h;
   for (const h of L.hazards as any[]) for (let j = -1; j <= h.h; j++) for (let i = -1; i <= h.w; i++) no[at(h.x + i, h.y + j)] = 1;
   for (const d of L.doors) for (const t of d.way) for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) no[t + j * L.w + i] = 1;
   for (const p of [...L.props, L.waypoint, L.start] as any[]) for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) no[at(p.x + i, p.y + j)] = 1;
   const free = (i: number, j: number): boolean => { const c = j * L.w + i; return i < L.w && j < L.h && L.walk[c] === 1 && !no[c] && !L.height[c] && !L.stair[c] && !L.cut[c]; };
   // (kept clear on the walls: the way out, the furnace's mouth; and no grate near his gate, whose own fire lights it)
   const X = L.ways.exit, M = L.furnace?.spot, keep: { face: 'x' | 'y'; p: number; a: number; b: number }[] = [];
-  if (X) keep.push({ face: X.alongX ? 'y' : 'x', p: X.line + 1, a: X.a - 0.4, b: X.a + 2.4 });
+  if (X && boss) keep.push({ face: X.alongX ? 'y' : 'x', p: X.line + 1, a: X.a - 0.4, b: X.a + 2.4 });
   if (M) keep.push({ face: M.alongX ? 'y' : 'x', p: M.plane, a: M.a - 0.5, b: M.a + 3.5 });
   for (const k of keep) for (let u = Math.floor(k.a) - 1; u < k.b + 1; u++) for (let w = 0; w < 4; w++) no[k.face === 'y' ? (k.p + w) * L.w + u : u * L.w + k.p + w] = 1;
-  for (const d of L.doors) if (d.kind === 'bossgate') for (let j = -5; j <= 5; j++) for (let i = -5; i <= 5; i++) { const c = d.way[1] + j * L.w + i; if (c >= 0 && c < no.length) no[c] = 1; }
-  A.faces((f, p, a, b) => {
+  for (const d of L.doors) if (d.kind === 'bossgate' || d.kind === 'walled') for (let j = -5; j <= 5; j++) for (let i = -5; i <= 5; i++) { const c = at(d.middle.x, d.middle.y) + j * L.w + i; if (c >= 0 && c < no.length) no[c] = 1; }
+  /** Every stretch of wall; where a hall was closed and one is longer than it was, as the stretches it was and the new one between. */
+  const faces = (each: (f: 'x' | 'y', p: number, a: number, b: number) => void): void => A.faces((f, p, a, b) => {
+    const old = (q.was?.faces ?? []).filter((o) => o[0] === f && o[1] === p && o[2] >= a && o[3] <= b).sort((m, n) => m[2] - n[2]);
+    if (!old.length) return each(f, p, a, b);
+    let u = a;
+    for (const o of old) { if (o[2] > u) each(f, p, u, o[2]); each(f, p, o[2], o[3]); u = o[3]; }
+    if (u < b) each(f, p, u, b);
+  });
+  faces((f, p, a, b) => {
     const n = lit.length;
-    lay(f, p, a, b, free, (x, y) => inRoom(boss, x, y));
+    if (q.was) { for (const g of q.was.grates) if (g[0] === f && g[1] === p && g[2] >= a && g[2] + g[3] <= b) grate(f, p, g[2], g[3], 2.4, false); } else lay(f, p, a, b, free, (x, y) => inRoom(boss, x, y));
     bays(f, p, a, b, [...lit.slice(n), ...keep.filter((k) => k.face === f && k.p === p && k.b > a && k.a < b).map((k) => ({ u: (k.a + k.b) / 2, half: (k.b - k.a) / 2 }))]);
     if (f === 'y' ? inRoom(boss, (a + b) / 2, p + 1) : inRoom(boss, p + 1, (a + b) / 2)) {
       // (HIS HALL: baskets high on its far walls, brighter than any: he stands before light)
@@ -688,8 +704,10 @@ export function layIron(q: Input): Laid {
     for (const l of lit.slice(n)) { const q = Math.floor(l.u); hangs(f, p, l.u, (f === 'y' ? A.wallHeight(q, p - 1) : A.wallHeight(p - 1, q)) + 0.3, Math.round(l.u * 7 + p)); }
   });
   // (where no other light reaches, in the narrow ways above all: a basket on the wall)
-  dark.push(...(() => { const o: typeof dark = []; A.faces((f, p, a, b) => { for (let u = a + 1.5; u < b - 1; u += 1) if (!lit.some((l) => l.face === f && l.p === p && ab(l.u - u) < l.half + 1.5) && !keep.some((k) => k.face === f && k.p === p && u > k.a - 1 && u < k.b + 1)) o.push({ face: f, p, u }); }); return o; })());
-  furrow(L, from, L.boss as any);
+  dark.push(...(() => { const o: typeof dark = []; faces((f, p, a, b) => { for (let u = a + 1.5; u < b - 1; u += 1) if (!lit.some((l) => l.face === f && l.p === p && ab(l.u - u) < l.half + 1.5) && !keep.some((k) => k.face === f && k.p === p && u > k.a - 1 && u < k.b + 1)) o.push({ face: f, p, u }); }); return o; })());
+  // (to his hall; that closed, to the middle of the room before it, where whoever dragged it stopped)
+  const last = closed && L.rooms.find((r) => r.id === closed.room);
+  furrow(L, from, last ? { x: last.x + last.w / 2, y: last.y + last.h / 2 } : L.boss as any);
   // (to each tile its nearest grate, whose fire its plates' edges catch)
   near = new Int16Array(N);
   grates.forEach((g, n) => {
@@ -700,7 +718,7 @@ export function layIron(q: Input): Laid {
     }
   });
   const movers: Mover[] = live;
-  if (X) movers.push(exitIn(X.alongX ? 'y' : 'x', X.line + 1, X.a));
+  if (X && boss) movers.push(exitIn(X.alongX ? 'y' : 'x', X.line + 1, X.a));
   if (M) {
     mouth(M.alongX ? 'y' : 'x', M.plane, M.a);
     // (somebody has left candles by the crank: it must be found)
@@ -709,6 +727,7 @@ export function layIron(q: Input): Laid {
     A.lamp(K.x + 0.8, K.y + 0.8, 1.7, 2.8, 1.1, { fall: 2, dark: true });
   }
   L.doors.forEach((d, i) => {
+    if (d.kind === 'walled') return;
     const way = (d.way as number[]).map((t) => [t % L.w, Math.floor(t / L.w)]), X = way.reduce((s, w) => s + w[0] + 0.5, 0) / way.length, Y = way.reduce((s, w) => s + w[1] + 0.5, 0) / way.length;
     if (d.kind === 'door' || d.kind === 'worddoor') {
       doorway(d.alongX, X, Y);
@@ -719,7 +738,8 @@ export function layIron(q: Input): Laid {
     }
   });
   for (const t of q.things) thing(t, from);
-  for (const r of L.rooms) if (r !== boss) fires(r, q.things, from);
+  // (the narrow room before the closed gateway had its light from the fire in it: three of its own columns carry baskets now)
+  for (const r of L.rooms) if (r !== boss) fires(r, q.things, from, closed && r.id === closed.room && mn(r.w, r.h) < 14 ? 1.5 : 5.4);
   dark.forEach(({ face, p, u }) => {
     const x = face === 'y' ? u : p + 0.86, y = face === 'y' ? p + 0.86 : u;
     if ((face === 'y' ? A.wallHeight(Math.floor(u), p - 1) : A.wallHeight(p - 1, Math.floor(u))) < 3.7 || inRoom(boss, x, y) || (L.arena && inRoom(L.arena.room, x, y))) return;
@@ -727,8 +747,8 @@ export function layIron(q: Input): Laid {
     basketOn((g, m, u0, w0, z0, u1, w1, z1) => { A.add({ f: A.onFace(face, p)(g), m: typeof m === 'number' ? m : A.onFace(face, p)(m), box: A.faceBox(face, p, u0, w0, z0, u1, w1, z1) }); }, face, p, u, 2.15, 6.4, 1.6, 4);
   });
   dark.length = 0;
-  const crown = [boss.x + boss.w / 2 - 1, boss.y + boss.h / 2 - 1, 4.3];
-  movers.push(crownOf(crown[0], crown[1], crown[2]));
+  const crown = boss ? [boss.x + boss.w / 2 - 1, boss.y + boss.h / 2 - 1, 4.3] : null;
+  if (crown) movers.push(crownOf(crown[0], crown[1], crown[2]));
   posts();
   if (L.waypoint) {
     // (THE WAYPOINT: a plate of iron let into the floor, eight-sided, a groove round it: what glows in it is drawn live, cyan)
@@ -747,7 +767,7 @@ export function layIron(q: Input): Laid {
     A.add({ f: T((u, w, z) => mn(mx(ab(u - c) - 0.36, ab(z - 1.05) - 0.36, w - 0.12, -w - 0.05, -mx(ab(ab(u - c) - 0.0) - 0.07, ab(z - 1.05) - 0.2, 0.02 - w)), mx(Math.hypot(ab(u - c) - 0.27, ab(z - 1.05) - 0.27) - 0.05, w - 0.17))), m: T((u, _w, z) => (ab(z - 1.05) < 0.2 && ab(u - c) < 0.07 ? STONE : RUST)), box: A.faceBox(fc, q.dx ? x0 : y0, c - 0.4, 0, 0.65, c + 0.4, 0.2, 1.45) });
   }
   A.seal();
-  return { movers, more: { crown, hall: [boss.x, boss.y, boss.w, boss.h], arena: L.arena ? [L.arena.room.x, L.arena.room.y, L.arena.room.w, L.arena.room.h] : null, mouth: M ? [M.alongX ? 1 : 0, M.plane, M.a + 1.5] : null,
+  return { movers, more: { crown, hall: boss ? [boss.x, boss.y, boss.w, boss.h] : null, arena: L.arena ? [L.arena.room.x, L.arena.room.y, L.arena.room.w, L.arena.room.h] : null, mouth: M ? [M.alongX ? 1 : 0, M.plane, M.a + 1.5] : null,
     gate: L.doors.filter((d) => d.kind === 'bossgate').map((d) => [d.middle.x, d.middle.y, d.alongX ? 1 : 0])[0], grates: grates.map((g) => [g.x0, g.y0, g.x1, g.y1]), walls: lit.map((l) => { const q = Math.floor(l.u); return [l.face === 'x' ? 0 : 1, l.p, l.u, l.half, l.face === 'y' ? A.wallHeight(q, l.p - 1) : A.wallHeight(l.p - 1, q)]; }), rivers: rivers.map((r) => [r.x0, r.y0, r.x1, r.y1]) } };
 }
 /** THE GREAT FIRE OF HIS HALL: a basket a man could lie in, on a chain that loses itself in the dark above, higher than he is tall: it burns on when the
@@ -767,11 +787,11 @@ function crownOf(X: number, Y: number, Z: number): Mover {
   return { kind: 'crown', i: 0, x: X, y: Y, steps: [[{ f, m: (x, y, z) => (z - Z > 0.02 && z - Z < 0.3 && Math.hypot(x - X, y - Y) < 0.42 ? HOT : z - Z > 1.6 ? RUST : IRON), stand: true, lampSafe: true, d: X + Y, box: box0 }]] };
 }
 /** FIRE BASKETS ON CHAINS, where no other light reaches: each on an iron arm out of one of the room's own columns, over his head; no tile is shut by them. */
-function fires(r: { x: number; y: number; w: number; h: number }, things: Thing[], from: { x: number; y: number }): void {
+function fires(r: { x: number; y: number; w: number; h: number }, things: Thing[], from: { x: number; y: number }, near = 5.4): void {
   const first = from.x > r.x && from.x < r.x + r.w && from.y > r.y && from.y < r.y + r.h;
   const cx = r.x + r.w / 2, cy = r.y + r.h / 2, P = things.filter((t) => t.what === 'pillar' && t.x > r.x && t.y > r.y && t.x < r.x + r.w && t.y < r.y + r.h && !(Math.hypot(from.x - t.x, from.y - t.y) < 7.5 && t.x + t.y > from.x + from.y - 1));
-  for (let n = 0; n < (first || r.w * r.h > 330 ? 3 : 2); n++) {
-    let best: Thing | null = null, bd = first ? 4.2 : 5.4;
+  for (let n = 0; n < (first || r.w * r.h > 330 || near < 5 ? 3 : 2); n++) {
+    let best: Thing | null = null, bd = first ? 4.2 : near;
     for (const t of P) {
       let d = 99;
       for (const l of A.lampList()) if (l.r > 3) d = mn(d, Math.hypot(l.x - t.x, l.y - t.y));
