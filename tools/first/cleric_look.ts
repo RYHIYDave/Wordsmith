@@ -1,16 +1,14 @@
 // LOOKING AT THE CLERIC DRAWN LARGE while she is drawn.    npx tsx tools/first/cleric_look.ts <out.png> [sides] [times] [floors] [x0,y0,x1,y1 round her feet]     PARTS=1: each part a colour of its own
 import fs from 'node:fs';
-import { CF_BODY, CF_REST } from '../../src/art/first/cleric_bones';
-import { CF_CANVAS, CF_SIDES, paintCleric, settled } from '../../src/art/first/cleric';
+import { CF_CANVAS, CF_SIDES, paintCleric } from '../../src/art/first/cleric';
 import type { CfSide } from '../../src/art/first/cleric';
-import { solve } from '../../src/art/skeleton';
-import type { Posed } from '../../src/art/skeleton';
+import { STAND, frameOf } from '../../src/art/first/cleric_stand';
 // @ts-expect-error (plain JavaScript)
 import { encodePng } from '../png.mjs';
 const [out = 'look.png', sides = 'frontL', times = '6', floors = 'grey', crop = ''] = process.argv.slice(2);
 const FLOOR: Record<string, [number, number, number] | null> = { clear: null, dark: [38, 34, 52], pale: [150, 144, 140], red: [104, 40, 44], grey: [88, 86, 96] };
 const k = Number(times), list = (sides === '8' ? CF_SIDES : sides.split(',')) as CfSide[], on = floors.split(','), t0 = Date.now(), C = CF_CANVAS;
-const s = solve(CF_BODY, CF_REST as Posed), cloth = settled(s), t1 = Date.now(), pics = list.map((side) => paintCleric(s, side, { cloth }));
+const { s, around } = frameOf(STAND, 0), t1 = Date.now(), pics = list.map((side) => paintCleric(s, side, around));
 if (process.env.PARTS) for (const p of pics) {
   const n = new Map<number, number>();
   for (let i = 0; i < C.w * C.h; i++) { const a = p.drawn.part[i]; if (a < 0) continue; n.set(a, (n.get(a) ?? 0) + 1); const h = (a * 137.5) % 360, f = (q: number): number => { const c = (q + h / 30) % 12; return Math.round(255 * (0.55 - 0.4 * Math.max(-1, Math.min(c - 3, 9 - c, 1)))); }; p.px.d.set([f(0), f(8), f(4), 255], i * 4); }

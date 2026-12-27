@@ -2,14 +2,14 @@
 // (art/first/cleric_bones.ts). NOTHING OF HER OLD PICTURE IS IN IT, only what she wears: a dark veil that flies, a white band across her brow and a white wimple down into a broad collar, a steel
 // breast and steel shoulders over a heavy blue habit, sleeves rolled up from strong bare forearms, a wide belt, steel on her legs under the habit; the flail; the shield of light. No sign of any faith.
 //   HER COLOURS: blue is the loud one; white linen and steel are the light; the veil is the deep dark; a little copper. Cyan is the shield and what its light falls on, and nothing else.
-//   HER HABIT is two hung sheets with a slit at each thigh, her veil a third (art/first/cleric_cloth.ts): they are stepped through a move once, every picture takes them from there.
+//   HER HABIT is two sheets with a slit at each thigh, her veil a third (art/first/cleric_habit.ts): `drape` steps them through a move once, every picture takes them from there.
 import type { Px } from '../../engine/px';
 import { FRIEND_RIM } from '../hero3_knight';
 import { edge } from '../kit';
 import { Form, at3, bump, camera, clamp, mean, mixed, paint, ring, rgb, sq, step, tones } from './cleric_paint';
 import type { Cam, Lamp, Look, Painted, RGB, Stuff } from './cleric_paint';
-import { Hung } from './cleric_cloth';
-import type { Now, Rod, SheetOf } from './cleric_cloth';
+import { BREEZE, beltOf, lies, onBelt } from './cleric_habit';
+import type { Cloth } from './cleric_habit';
 import { CF_CANVAS, CF_SPIN } from './cleric_bare';
 import type { CfSide } from './cleric_bare';
 import { CF_BODY, CF_FLAIL, CF_SHIELD, chainOf, haftOf, shieldAt } from './cleric_bones';
@@ -59,69 +59,6 @@ const copper: Stuff = { tones: COPPER, shade: cloth(1.0, 2.7, 0.9), rim: 0.8, un
 const wood: Stuff = { tones: WOOD, shade: cloth(1.0, 2.6, 0.9), rim: 0.7, under: 0.5, whole: 3, bold: 1.4 };
 const mail: Stuff = { tones: MAIL, shade: cloth(0.6, 1.9, 0.5), rim: 0.4, under: 0.7, whole: 5, takes: 0.7 };
 
-// --- HER CLOTH: two sheets of the habit, one of the veil ---------------------------------------------------------------------------------------------
-interface Belt { c: V3; f: V3; l: V3; u: V3; a: number; b: number }
-/** Where her belt runs: its middle, its ways, its half-lengths before and to the side. */
-export function beltOf(s: Skeleton): Belt {
-  const [hf, hl, hu] = s.hips;
-  return { c: add(s.pelvis, mul(hu, B.waist * 0.8)), f: hf, l: hl, u: hu, a: B.waistDeep + 2.6, b: B.waistHalf + 2.8 };
-}
-const onBelt = (w: Belt, deg: number, more = 0, up = 0): V3 => at3(at3(w.c, w.f, Math.cos(deg * D) * (w.a + more), w.l, Math.sin(deg * D) * (w.b + more)), w.u, up);
-/** The front sheet between her two slits, and the great one round behind her. `lee`: how much of the wind she makes it feels. */
-interface Panel { a: number; b: number; of: SheetOf; lee: number }
-export const PANELS: readonly Panel[] = [
-  { a: -46, b: 34, of: { cols: 7, rows: 10, long: 34, flare: 0.5, air: 0.42, stiff: 0.2 }, lee: 0.6 },
-  { a: 58, b: 312, of: { cols: 16, rows: 10, long: 36, flare: 0.95, air: 0.42, stiff: 0.2 }, lee: 1 },
-];
-const VEIL_OF: SheetOf = { cols: 9, rows: 11, long: 50, flare: 0.25, air: 0.8, stiff: 0.16, out: 0.62 };
-/** Round her skull behind, from her left cheek to her right one: where the veil leaves it. `deg` 0 behind her, + to her left. */
-const nape = (s: Skeleton, deg: number): V3 => {
-  const [ff, fl, fu] = s.face, R = B.headR, a = Math.abs(deg) / 100;
-  return at3(at3(s.head, ff, -Math.cos(deg * D) * (R[0] * 1.12) + 0.4, fl, Math.sin(deg * D) * (R[1] * 1.42)), fu, 1.2 - 2.4 * a);
-};
-/** What her cloth is given at a moment: the habit's two, then the veil. */
-export function clothNow(s: Skeleton, wind: V3, floor = 0.7): Now[] {
-  const w = beltOf(s), leg = (S: 'L' | 'R'): Rod[] => [
-    { a: s[`hip${S}`], b: s[`knee${S}`], ra: B.legR[0] + 1.8, rb: B.legR[1] + 4.0 },
-    { a: s[`knee${S}`], b: s[`ankle${S}`], ra: B.legR[1] + 4.0, rb: B.legR[2] + 2.0 },
-    { a: s[`heel${S}`], b: s[`toe${S}`], ra: 3.4, rb: 3.0 },
-  ];
-  const rods: Rod[] = [...leg('L'), ...leg('R'),
-    { a: add(s.hipL, mul(s.hips[2], 1.5)), b: add(s.hipR, mul(s.hips[2], 1.5)), ra: B.pelvisDeep + 1.8, rb: B.pelvisDeep + 1.8 },
-    // (and what lies between her thighs: a sheet before her does not slip through to her back)
-    ...[0.35, 0.65, 0.95].map((k): Rod => ({ a: lerp3(s.hipL, s.kneeL, k), b: lerp3(s.hipR, s.kneeR, k), ra: 5.2 - 1.4 * k, rb: 5.2 - 1.4 * k })),
-  ];
-  const [cf, cl, cu] = s.upper, back = at3(s.neck, cu, -4, cf, -1);
-  const torso: Rod[] = [
-    { a: at3(back, cl, B.shoulderHalf * 0.62), b: at3(back, cl, -B.shoulderHalf * 0.62), ra: 8.2, rb: 8.2 },
-    { a: s.ribs, b: s.pelvis, ra: B.ribDeep + 4.4, rb: B.pelvisDeep + 4.4 },
-    { a: s.shoulderL, b: s.elbowL, ra: 7.4, rb: 5 }, { a: s.shoulderR, b: s.elbowR, ra: 7.4, rb: 5 },
-    { a: s.head, b: s.neck, ra: 6.4, rb: 5.5 },
-  ];
-  const panels = PANELS.map((p): Now => {
-    const C = p.of.cols, deg = Array.from({ length: C }, (_, j) => p.a + ((p.b - p.a) * j) / (C - 1));
-    return { top: deg.map((a) => onBelt(w, a, -0.4, -1.4)), out: deg.map((a) => norm(sub(onBelt(w, a, 1), onBelt(w, a)))), rods, wind: mul(wind, p.lee), floor };
-  });
-  const C = VEIL_OF.cols, degs = Array.from({ length: C }, (_, j) => 98 - (196 * j) / (C - 1));
-  return [...panels, { top: degs.map((a) => nape(s, a)), out: degs.map((a) => norm(at3(mul(s.face[0], -1), s.face[1], Math.sin(a * D) * 0.45))), rods: torso, wind: mul(wind, 1.5), floor }];
-}
-export type Cloth = readonly (readonly (readonly V3[])[])[];
-export const hang = (s: Skeleton, wind: V3 = [0, 0, 0]): Hung[] => clothNow(s, wind).map((n, i) => new Hung(i < 2 ? PANELS[i].of : VEIL_OF, n));
-/** She with her legs drawn in under her, `k` of the way (1: together): how her cloth begins, so that a leg set wide is under it and not through it. */
-const drawnIn = (s: Skeleton, k: number): Skeleton => {
-  const at = (p: V3): V3 => { const c = lerp3(p, [s.pelvis[0], s.pelvis[1], p[2]], 0.86 * k); return [c[0], c[1], p[2]]; };
-  return { ...s, kneeL: at(s.kneeL), kneeR: at(s.kneeR), ankleL: at(s.ankleL), ankleR: at(s.ankleR), heelL: at(s.heelL), heelR: at(s.heelR), toeL: at(s.toeL), toeR: at(s.toeR) };
-};
-/** Her cloth as it hangs while she stands so, after `secs` in a breeze that comes and goes. */
-export function settled(s: Skeleton, wind: V3 = BREEZE, secs = 1.5): Cloth { return hungAt(s, wind, secs).map((h) => h.rows()); }
-/** The breeze she stands in: from before her left shoulder, so that the habit is blown off the steel of her left leg and the veil flies behind her. */
-export const BREEZE: V3 = [-112, -40, 0];
-export function hungAt(s: Skeleton, wind: V3 = BREEZE, secs = 1.5): Hung[] {
-  const hung = hang(drawnIn(s, 1)), DT = 1 / 240, N = Math.round(secs / DT);
-  for (let i = 0; i < N; i++) { const g = Math.min(1, i / 120) * (1 + 0.25 * Math.sin(i * 0.024)), now = clothNow(drawnIn(s, clamp(1 - i / 90)), mul(wind, g)); hung.forEach((h, n) => h.step(now[n], DT)); }
-  return hung;
-}
-
 // --- WHAT A PICTURE OF HER IS ASKED FOR AND GIVES -----------------------------------------------------------------------------------------------------
 export interface ClericAround {
   cloth?: Cloth;
@@ -131,6 +68,10 @@ export interface ClericAround {
   shield?: ShieldAt | null; bright?: number; grown?: number; there?: number;
   /** Her left hand: 1 thrown open (as she holds the shield), 0 a fist. */
   open?: number;
+  /** Both her hands are on the haft. */
+  both?: boolean;
+  /** Seen by another camera than her own canvas's (`sideCam`): the bake's. */
+  cam?: Cam;
   /** In town: no flail in her hand. */
   noFlail?: boolean;
   /** Laid with her before she is painted (the sweep of a blow). */
@@ -139,20 +80,26 @@ export interface ClericAround {
 export interface ClericFrame { px: Px; drawn: Painted; cam: Cam; form: Form; /** the haft's cap, the head's middle, the shield */ tip: V3; head: V3; shield: ShieldAt | null }
 export const sideCam = (side: CfSide): Cam => camera(CF_SPIN[side], CF_CANVAS.ax, CF_CANVAS.ay, CF_CANVAS.w, CF_CANVAS.h);
 
-/** Its folds drawn calm: the small crumples of the hung net ironed out along each row, its edges and its great folds kept. */
-const calm = (rows: readonly (readonly V3[])[]): V3[][] => {
-  let r = rows.map((q) => [...q]);
-  for (let n = 0; n < 2; n++) r = r.map((q, i) => (i ? q.map((p, j) => (j && j < q.length - 1 ? add(mul(p, 0.5), mul(add(q[j - 1], q[j + 1]), 0.25)) : p)) : q));
-  return r.map((q, i) => (i && i < r.length - 1 ? q.map((p, j) => add(mul(p, 0.5), mul(add(r[i - 1][j], r[i + 1][j]), 0.25))) : q));
-};
+/** THE GREAT FOLDS of a sheet: `waves` of them across it, from nothing where it hangs to `amp` deep at its foot, running down it as heavy cloth falls; `run`: how far they wander aside on the way. */
+function pleated(rows: readonly (readonly V3[])[], waves: number, amp: number, ph: number, run = 0, from = 0.12, o0: V3 | null = null): V3[][] {
+  const K = 3, C = rows[0].length, fine = rows.map((q) => Array.from({ length: (C - 1) * K + 1 }, (_, j) => { const i = Math.min(C - 2, Math.floor(j / K)), u = j / K - i, a = q[Math.max(0, i - 1)], b = q[i], c = q[i + 1], d = q[Math.min(C - 1, i + 2)]; return [0, 1, 2].map((x) => b[x] + 0.5 * u * (c[x] - a[x] + u * (2 * a[x] - 5 * b[x] + 4 * c[x] - d[x] + u * (3 * (b[x] - c[x]) + d[x] - a[x])))) as unknown as V3; }));
+  const R = fine.length, M = fine[0].length;
+  return fine.map((q, i) => q.map((p, j) => {
+    const k = i / (R - 1), f = clamp((k - from) / (1 - from)); if (f <= 0) return p;
+    const n = norm(cross(sub(q[Math.min(M - 1, j + 1)], q[Math.max(0, j - 1)]), sub(fine[Math.min(R - 1, i + 1)][j], fine[Math.max(0, i - 1)][j])), [0, 0, 0]), s = Math.sin((waves * (j / (M - 1)) + ph + run * k) * Math.PI * 2);
+    // (outward only: a fold stands off what is under it, it never goes into it)
+    const o = o0 && dot(n, sub(p, o0)) < 0 ? -1 : 1, d = add(p, mul(n, o * amp * Math.pow(f, 0.8) * (0.5 + 0.5 * s)));
+    return d[2] < 0.6 ? [d[0], d[1], 0.6] as V3 : d;
+  }));
+}
 /** SHE, at a pose, from one of her eight sides. */
 export function paintCleric(s: Skeleton, side: CfSide, o: ClericAround = {}, rim: string | null = FRIEND_RIM): ClericFrame {
-  const cam = sideCam(side), f = new Form(), eye = cam.eye, cl0 = (o.cloth ?? settled(s)).map(calm);
+  const cam = o.cam ?? sideCam(side), f = new Form(), eye = cam.eye, cl0 = o.cloth ?? lies(s, BREEZE);
   const far = (p: V3): number => -0.9 * step(2, 11, dot(sub(add(s.pelvis, [0, 0, p[2] - s.pelvis[2]]), p), eye));
   legs(f, s, far);
   trunk(f, s);
   // --- the habit: the great sheet, then the one before her
-  for (const n of [1, 0]) { f.begin(n ? 'skirt' : 'apron', habit, n ? 0 : 0.15); f.loft(cl0[n], { open: true, back: under }); }
+  for (const n of [1, 0]) { f.begin(n ? 'skirt' : 'apron', habit, n ? 0 : 0.15); f.loft(n ? pleated(cl0[1], 3, 3.4, 0.1, 0.1, 0.12, s.pelvis) : pleated(cl0[0], 1, 2, 0.2, 0.08, 0.12, s.pelvis), { open: true, back: under }); }
   arms(f, s, far, o);
   headOf(f, s, cl0[2]);
   const { butt, tip } = haftOf(s), head = o.head ?? add(tip, [0, 0, -(CF_FLAIL.chain + CF_FLAIL.neck)]);
@@ -188,6 +135,8 @@ function legs(f: Form, s: Skeleton, far: (p: V3) => number): void {
     const kd = norm(add(td, sd)), kk = sq(norm(add(tf, sf)), kd), ks = cross(kd, kk);
     f.begin(`cop${S}`, steel, dk + 0.15);
     f.loft([[-5.0, 0.74], [-4.2, 0.92], [-2.0, 1.02], [0.4, 1.06], [2.8, 0.96], [4.2, 0.8]].map(([y, r]) => [-106, -70, -34, 0, 34, 70, 106].map((a) => at3(at3(knee, kd, y), kk, Math.cos(a * D) * (lK + 3.1) * r, ks, Math.sin(a * D) * (lK + 2.4) * r))), { open: true });
+    // (what fills it when it bends)
+    f.ball(at3(knee, kk, 0.6), mul(kk, lK + 1.7), mul(ks, lK + 1.7), mul(kd, lK + 1.9), 5, 10);
     // the shoe
     const fu = sq([0, 0, 1], foot, [0, 0, 1]), fs = cross(fu, foot), L = len(sub(toe, heel)), sole = add(heel, mul(fu, -clamp(heel[2], 0, 1)));
     const row = (x: number, w: number, hi: number): V3[] => [[-1, 0], [-0.94, 0.5], [-0.55, 0.9], [0, 1.03], [0.55, 0.9], [0.94, 0.5], [1, 0]].map(([l, z]) => { const p = at3(sole, foot, x, fs, l * w, fu, z * hi); return p[2] < 0.02 ? [p[0], p[1], 0.02] as V3 : p; });
@@ -246,8 +195,8 @@ function arms(f: Form, s: Skeleton, far: (p: V3) => number, o: ClericAround): vo
     f.loft([fore(-0.12, aE + 1.0), fore(-0.06, aE + 2.6), fore(0.06, aE + 3.0), fore(0.17, aE + 2.5), fore(0.2, aE + 1.0)], { cap: [true, true] });
     f.begin(`bracer${S}`, lit3 ? ironlit : iron, dk + 0.1);
     f.loft([fore(0.5, aE + 1.5), fore(0.53, aE + 2.0), fore(0.6, aE + 1.6), fore(0.8, aW + 1.7), fore(0.85, aW + 2.3), fore(0.89, aW + 2.1)], { cap: [true, true] });
-    if (left && (o.open ?? 1) > 0.5) openHand(f, hand, fd, sh ? sh.n : cf, sh ? sh.u : cu, dk);
-    else fist(f, S, hand, fd, left ? cu : s.point, out, sub(hand, s.ribs), dk);
+    if (left && !o.both && (o.open ?? 1) > 0.5) openHand(f, hand, fd, sh ? sh.n : cf, sh ? sh.u : cu, dk);
+    else fist(f, S, hand, fd, left && !o.both ? cu : s.point, out, sub(hand, s.ribs), dk);
     shoulderPlate(f, S, shoulder, out, cu, cf, ud, far(shoulder) * 1.5);
   }
 }
@@ -309,7 +258,7 @@ function headOf(f: Form, s: Skeleton, sheet: readonly (readonly V3[])[]): void {
   // the wimple: a white cowl that shows round the face, over the throat
   f.begin('wimple', linen, -0.1);
   const cowl = (k: number, x: number, r: number, z0: number): V3[] => Array.from({ length: 21 }, (_, i) => { const a = -158 + (316 * i) / 20, q = Math.abs(a) / 180; return at3(h, ff, x - 0.5 * q * k, fl, Math.sin(a * D) * r * R[1], fu, Math.cos(a * D) * r * R[2] * (Math.cos(a * D) < 0 ? 1.02 : 0.84) + z0); });
-  f.loft([cowl(0, R[0] * 0.46, 1.0, -0.3), cowl(0, R[0] * 0.62, 1.12, -0.3), cowl(0, R[0] * 0.44, 1.28, 0), cowl(0, R[0] * 0.05, 1.36, 0.2), cowl(0, -R[0] * 0.6, 1.24, 0.2)], { open: true });
+  f.loft([cowl(0, R[0] * 0.46, 1.0, -0.3), cowl(0, R[0] * 0.62, 1.12, -0.3), cowl(0, R[0] * 0.44, 1.28, 0), cowl(0, R[0] * 0.05, 1.3, 0.2), cowl(0, -R[0] * 0.4, 1.0, 0.2)], { open: true });
   // (the band across her brow)
   f.begin('band', linen, 0.25);
   f.loft([[0.5, 1.08], [0.56, 1.14], [0.82, 1.06], [0.9, 0.8]].map(([z, r]) => [-80, -54, -28, 0, 28, 54, 80].map((a) => P(Math.cos(a * D) * r, Math.sin(a * D) * r * 1.14, z))), { open: true });
@@ -330,7 +279,7 @@ function headOf(f: Form, s: Skeleton, sheet: readonly (readonly V3[])[]): void {
   // (its crown closes onto the sheet's own upper edge)
   const last = top[top.length - 1], up = sheet[0];
   f.loft([last, Array.from({ length: last.length }, (_, i) => { const t = (i / (last.length - 1)) * (up.length - 1), j = Math.min(up.length - 2, Math.floor(t)); return lerp3(up[j], up[j + 1], t - j); })], { open: true, back: veilin });
-  f.loft(sheet, { open: true, back: veilin });
+  f.loft(pleated(sheet, 1.6, 3.4, 0.1, 0.25, 0.2), { open: true, back: veilin });
 }
 
 /** HER FACE, put dot by dot as a face so small must be: a low straight brow, two open eyes, a nose with its shadow, a firm mouth, and her own shield's light along the cheek it stands before. One drawing
@@ -434,5 +383,7 @@ function pane(p: Painted, cam: Cam, sh: ShieldAt, o: { bright: number; there: nu
   }
 }
 void mixed; void mean;
+export { BREEZE, drape } from './cleric_habit';
+export type { Cloth } from './cleric_habit';
 export { CF_CANVAS, CF_SIDES } from './cleric_bare';
 export type { CfSide } from './cleric_bare';
