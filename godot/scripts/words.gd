@@ -278,45 +278,45 @@ const TEN_TUNE := {"eruptionEvery": 5, "eruptionBurn": 1.0, "thunderEvery": 4, "
 ## by switch: shown while it is on, the old ones while it is off. X filled from the design (Eruption 100, Demolition 50, Fumes 25);
 ## Eruption's front without Heat and Upheaval's behind, the design's lines; Charnel's front, his pick's line.
 const TEN_TEXT := {
-	"ERUPTION_SWAP": {"eruption": {"frontText": "Converts 50% of attack damage to physical damage and 50% to fire damage. 19% increased damage, 15% increased AOE, applies Burn. Every 5th attack erupts for 150% of attack damage to nearby enemies.",
-		"behindText": "On hit, gain Might. Leaves Burning Ground. Burn from this Burning Ground deals 100% increased damage."}},
-	"THUNDER_SWAP": {"thunder": {"frontText": "Converts 50% of attack damage to physical damage and 50% to lightning damage. 19% increased damage, 15% increased AOE, applies Shock. Every 4th attack releases a Thunderclap around you for 80% of attack damage.",
-		"behindText": "On hit, gain Might. Leaves Shocked Ground. Shock bolts apply Stagger."}},
-	"BLIGHT_NO_CLOUD": {"blight": {"frontText": "Converts 50% of attack damage to physical damage and 50% to poison damage. 19% increased damage, 15% increased AOE, applies Poison. Poison deals up to 100% increased damage based on the enemy's missing life.",
-		"behindText": "On hit, gain Might. Leaves a Poison Cloud. Poisoned enemies take 20% more damage. Hitting a Poisoned enemy spreads Poison to up to 3 enemies within 1.3m."}},
-	"DEMOLITION_RUNES": {"demolition": {"behindText": "On hit, gain Might. Leaves a Volatile Rune. Volatile Rune has 50% increased AOE and damage."}},
+	"ERUPTION_SWAP": {"eruption": {"frontText": "Converts 50% of attack damage to physical damage and 50% to fire damage. 19% increased damage, 15% increased AOE, applies Burn (22.5% of attack damage). Every 5th attack erupts for 150% of attack damage to nearby enemies.",
+		"behindText": "On hit, gain Might (4.5% increased damage). Leaves Burning Ground (Burn: 22.5% of attack damage). Burn from this Burning Ground deals 100% increased damage."}},
+	"THUNDER_SWAP": {"thunder": {"frontText": "Converts 50% of attack damage to physical damage and 50% to lightning damage. 19% increased damage, 15% increased AOE, applies Shock (30% of attack damage). Every 4th attack releases a Thunderclap around you for 80% of attack damage.",
+		"behindText": "On hit, gain Might (4.5% increased damage). Leaves Shocked Ground (Shock: 30% of attack damage). Shock bolts apply Stagger."}},
+	"BLIGHT_NO_CLOUD": {"blight": {"frontText": "Converts 50% of attack damage to physical damage and 50% to poison damage. 19% increased damage, 15% increased AOE, applies Poison (15% of attack damage). Poison deals up to 100% increased damage based on the enemy's missing life.",
+		"behindText": "On hit, gain Might (4.5% increased damage). Leaves a Poison Cloud (19% of attack damage per second). Poisoned enemies take 20% more damage. Hitting a Poisoned enemy spreads Poison to up to 3 enemies within 1.3m."}},
+	"DEMOLITION_RUNES": {"demolition": {"behindText": "On hit, gain Might (4.5% increased damage). Leaves a Volatile Rune. Volatile Rune has 50% increased AOE and damage."}},
 	"BLOODLUST_NO_SPRAY": {"bloodlust": {"frontText": "19% increased physical damage, 15% increased AOE, heals 1 life per enemy hit. At full life, deal 100% increased damage."}},
 	"BERSERK_NEW": {"berserk": {"frontText": "19% increased physical damage, 15% increased AOE, up to 60% increased damage, the lower your life. Below 50% life, hits knock nearby enemies back.",
-		"behindText": "On hit, gain Might and Frenzy. On kill, gain Might and Frenzy. Stacks from kills can exceed the maximum by 2."}},
+		"behindText": "On hit, gain Might (4.5% increased damage) and Frenzy. On kill, gain Might and Frenzy. Stacks from kills can exceed the maximum by 2."}},
 	"CHARNEL_NEW": {"charnel": {"frontText": "19% increased physical damage, 15% increased AOE, kills reduce all cooldowns by 1 second. Enemies killed burst into bone, hitting enemies within 1.5m for 50% of attack damage and knocking nearby enemies back."}},
-	"UPHEAVAL_AT_MOST": {"upheaval": {"behindText": "On hit, gain Might. At maximum Might, consume all Might to release a Surge around you for 20% of attack damage per stack consumed."}},
-	"FUMES_FEED": {"fumes": {"frontText": "Converts 50% of attack damage to poison damage and 50% to fire damage. 19% increased poison and fire damage, applies Poison and Burn. Burning enemies take 25% increased poison damage. Poisoned enemies take 25% increased fire damage."}},
+	"UPHEAVAL_AT_MOST": {"upheaval": {"behindText": "On hit, gain Might (4.5% increased damage). At maximum Might, consume all Might to release a Surge around you for 20% of attack damage per stack consumed."}},
+	"FUMES_FEED": {"fumes": {"frontText": "Converts 50% of attack damage to poison damage and 50% to fire damage. 19% increased poison and fire damage, applies Poison (15% of attack damage) and Burn (22.5% of attack damage). Burning enemies take 25% increased poison damage. Poisoned enemies take 25% increased fire damage."}},
 	"HEAVY_STAGGER": {
 		"bedrock": {"frontText": "50% increased damage, 25% reduced action speed, applies Stagger, effects last 50% longer. Stagger lasts 50% longer. Hitting a Staggered or Stunned enemy knocks back enemies within 1.3m.",
 			"behindText": "Leaves Cracked Ground. Effects last 50% longer. Cracked Ground lasts 60 seconds. Every 1.5 seconds, a stone Staggers an enemy within Cracked Ground and deals 30% of attack damage."},
 		"daze": {"frontText": "50% increased damage, 25% reduced action speed, applies Stagger, effects are 33% shorter, Buffs are 33% stronger. Stagger lasts 50% shorter. Hits on Staggered and Stunned enemies deal 30% increased damage and Stagger up to 3 nearby enemies.",
 			"behindText": "Leaves Cracked Ground. Effects are 33% shorter, Buffs are 33% stronger. Cracked Ground Staggers every 0.35 seconds."},
 		"gravity": {"frontText": "50% increased damage, 25% reduced action speed, applies Stagger, pulls enemies up to 1.1m. Pulls every enemy within 2.6m of the blow. Stagger lasts 50% longer on pulled enemies.",
-			"behindText": "Leaves Cracked Ground and a Vortex. Every 0.8 seconds, Vortex Staggers the enemies inside."},
-		"burden": {"frontText": "50% increased damage, 25% reduced action speed, applies Stagger and Hex. Hex lasts 100% longer on Staggered and Stunned enemies. When a Hexed enemy's Stagger ends, the enemies beside the Hexed enemy are Staggered.",
-			"behindText": "Leaves Cracked Ground and a Hex Circle in the same place. Enemies Staggered within Hex Circle are Hexed and Bound for 0.8 seconds."},
-		"standstill": {"frontText": "50% increased damage, 25% reduced action speed, applies Stagger and Still. Staggered enemies are Stilled. Stagger lasts 50% longer.",
-			"behindText": "Leaves Cracked Ground and a Time Bubble. Every 0.8 seconds, Time Bubble Staggers the enemies inside."},
-		"anchor": {"frontText": "50% increased damage, 25% reduced action speed, applies Stagger and Bind. Stagger lasts 100% longer on Bound enemies.",
-			"behindText": "Leaves Cracked Ground and a Snare. Snare Staggers the caught enemy."},
+			"behindText": "Leaves Cracked Ground and a Vortex (2.25 seconds). Every 0.8 seconds, Vortex Staggers the enemies inside."},
+		"burden": {"frontText": "50% increased damage, 25% reduced action speed, applies Stagger and Hex (15% more damage taken). Hex lasts 100% longer on Staggered and Stunned enemies. When a Hexed enemy's Stagger ends, the enemies beside the Hexed enemy are Staggered.",
+			"behindText": "Leaves Cracked Ground and a Hex Circle (enemies deal 19% less damage) in the same place. Enemies Staggered within Hex Circle are Hexed and Bound for 0.8 seconds."},
+		"standstill": {"frontText": "50% increased damage, 25% reduced action speed, applies Stagger and Still (30% reduced action speed). Staggered enemies are Stilled. Stagger lasts 50% longer.",
+			"behindText": "Leaves Cracked Ground and a Time Bubble (45% reduced action speed). Every 0.8 seconds, Time Bubble Staggers the enemies inside."},
+		"anchor": {"frontText": "50% increased damage, 25% reduced action speed, applies Stagger and Bind (1.05 seconds). Stagger lasts 100% longer on Bound enemies.",
+			"behindText": "Leaves Cracked Ground and a Snare (Bound for 1.35 seconds). Snare Staggers the caught enemy."},
 		"mangle": {"frontText": "50% increased damage, 25% reduced action speed, applies Stagger and Bleed. When Stagger ends, Bleed deals 200% increased damage for the enemy's first steps.",
 			"behindText": "Leaves Cracked Ground and Thorns. Staggered enemies within Thorns take 30% of attack damage."}},
 	"FRONTS_LEAVE_NOTHING": {
-		"stinger": {"frontText": "Converts attack damage to poison damage. 19% increased poison damage, applies Poison, pierces enemies. Each enemy pierced gains 1 more stack of Poison than the enemy before. After 0.8 seconds, the last enemy pierced bursts, applying Poison to nearby enemies.",
-			"behindText": "Leaves a Poison Cloud. A Lance strikes along the attack's path for 80% of attack damage. The Lance leaves a Poison Cloud along the path for 4 seconds."},
-		"gangrene": {"frontText": "Converts attack damage to poison damage. 19% increased poison damage, applies Poison and Bleed. Bleed deals 15% more damage per stack of Poison. Enemies that die Poisoned and Bleeding spread Bleed to nearby enemies.",
-			"behindText": "Leaves a Poison Cloud and Thorns. Thorns leave a Poison Cloud."},
-		"smoulder": {"frontText": "Converts attack damage to fire damage. 19% increased fire damage, applies Burn, effects last 50% longer. Burn lasts 100% longer.",
-			"behindText": "Leaves Burning Ground. Effects last 50% longer. Burning Ground lasts 200% longer."},
-		"inferno": {"frontText": "Converts attack damage to fire damage. 19% increased fire damage, applies Burn, 11% reduced damage. 110% increased AOE.",
-			"behindText": "Leaves Burning Ground. On hit, deal 25% of attack damage to nearby enemies. Burning Ground spreads outward."},
-		"glide": {"frontText": "Converts attack damage to frost damage. 19% increased frost damage, applies Chill, 20% increased action speed. Hitting a Chilled enemy grants 15% increased movement speed for 1 second.",
-			"behindText": "Leaves Frozen Ground. On use, gain Speed Burst. While within Frozen Ground, gain 30% increased movement speed, and enemies you pass are Chilled and knocked back."},
+		"stinger": {"frontText": "Converts attack damage to poison damage. 19% increased poison damage, applies Poison (15% of attack damage), pierces enemies. Each enemy pierced gains 1 more stack of Poison than the enemy before. After 0.8 seconds, the last enemy pierced bursts, applying Poison to nearby enemies.",
+			"behindText": "Leaves a Poison Cloud (19% of attack damage per second). A Lance strikes along the attack's path for 80% of attack damage. The Lance leaves a Poison Cloud along the path for 4 seconds."},
+		"gangrene": {"frontText": "Converts attack damage to poison damage. 19% increased poison damage, applies Poison (15% of attack damage) and Bleed. Bleed deals 15% more damage per stack of Poison. Enemies that die Poisoned and Bleeding spread Bleed to nearby enemies.",
+			"behindText": "Leaves a Poison Cloud (19% of attack damage per second) and Thorns. Thorns leave a Poison Cloud."},
+		"smoulder": {"frontText": "Converts attack damage to fire damage. 19% increased fire damage, applies Burn (22.5% of attack damage), effects last 50% longer. Burn lasts 100% longer.",
+			"behindText": "Leaves Burning Ground (Burn: 22.5% of attack damage). Effects last 50% longer. Burning Ground lasts 200% longer."},
+		"inferno": {"frontText": "Converts attack damage to fire damage. 19% increased fire damage, applies Burn (22.5% of attack damage), 11% reduced damage. 110% increased AOE.",
+			"behindText": "Leaves Burning Ground (Burn: 22.5% of attack damage). On hit, deal 25% of attack damage to nearby enemies. Burning Ground spreads outward."},
+		"glide": {"frontText": "Converts attack damage to frost damage. 19% increased frost damage, applies Chill (Slowed by 22.5%), 20% increased action speed. Hitting a Chilled enemy grants 15% increased movement speed for 1 second.",
+			"behindText": "Leaves Frozen Ground (Slowed by 22.5%). On use, gain Speed Burst. While within Frozen Ground, gain 30% increased movement speed, and enemies you pass are Chilled and knocked back."},
 		"spearwall": {"frontText": "On use, gain 10% of your maximum life as Barrier. Pierces enemies. Each enemy pierced adds 2% of your maximum life to the Barrier.",
 			"behindText": "Leaves a Ward Circle. A Lance strikes along the attack's path for 80% of attack damage. The Lance leaves a wall of light along the path that stops enemy projectiles."},
 		"bastion": {"frontText": "On use, gain 10% of your maximum life as Barrier. Every 3rd use releases a Shockwave for 80% of attack damage. Shockwave adds to your Barrier for each enemy hit.",
@@ -331,10 +331,10 @@ const TEN_TEXT := {
 			"behindText": "Effects are 33% shorter, Buffs are 33% stronger. Leaves a Reaper's Mark. Reaper's Mark lasts 33% shorter but is not spent: the Mark culls every enemy below 30% life that steps in."},
 		"thornspray": {"frontText": "Splits into 3 copies for 30% damage each, applies Bleed. Copies apply Bleed, and make a Bleed already on the enemy 30% stronger.",
 			"behindText": "Releases 6 Shards for 19% of attack damage each. Leaves Thorns. Each Shard leaves a patch of Thorns 0.5m wide on landing."},
-		"bloodhex": {"frontText": "Applies Hex and Bleed. Bleed does not end while the enemy is Hexed.",
-			"behindText": "Leaves a Hex Circle and Thorns in the same place. An enemy that dies inside leaves a new Hex Circle on the spot."},
-		"tangle": {"frontText": "Applies Bind. Every 3rd use releases a Shockwave for 80% of attack damage.",
-			"behindText": "Leaves a Snare. On dodge, release a Surge for 60% of attack damage. Surge Binds every enemy hit."}},
+		"bloodhex": {"frontText": "Applies Hex (15% more damage taken) and Bleed. Bleed does not end while the enemy is Hexed.",
+			"behindText": "Leaves a Hex Circle (enemies deal 19% less damage) and Thorns in the same place. An enemy that dies inside leaves a new Hex Circle on the spot."},
+		"tangle": {"frontText": "Applies Bind (1.05 seconds). Every 3rd use releases a Shockwave for 80% of attack damage.",
+			"behindText": "Leaves a Snare (Bound for 1.35 seconds). On dodge, release a Surge for 60% of attack damage. Surge Binds every enemy hit."}},
 }
 ## (the texts each held one replaced, kept the first time it is put on: what shows again with it off)
 static var _ten_was := {}
@@ -1129,6 +1129,17 @@ static func word_attr(w: String) -> String:
 	if D["melds"]["attr"].has(w):
 		return D["melds"]["attr"][w]
 	return str(D["words"][w]["attr"])
+
+
+## THE GROUND OF ONE WORD OF A MELD BEHIND (Scald's, Hailstorm's and Wildfire's second and third, laid with the first: resolve): Burning, Frozen or Shocked Ground with the state the word gives,
+## `k` its rank and the meld's three quarters, `a` what it grows with (GROUND_STATES' own figures, as in resolve).
+static func _part_ground(w: String, k: float, a: float) -> Dictionary:
+	match w:
+		"fire":
+			return {"kind": "burn", "element": "fire", "dps": (30.0 * k + 0.8 * a) / 300.0, "slow": 0.0, "dur": 4.0}
+		"frost":
+			return {"kind": "ice", "element": "frost", "dps": 0.0, "slow": minf(70.0, 30.0 * k + 0.3 * a) / 100.0, "dur": 4.0}
+	return {"kind": "storm", "element": "lightning", "dps": (40.0 * k + 0.5 * a) / 100.0, "slow": 0.0, "dur": 4.0}
 
 
 ## A word as the game has it: {name, front, behind, attr, element, kind, about, frontText, behindText, monsterText}.
@@ -2030,9 +2041,18 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 				# (fire meeting ice on the ground: steam, in place of either)
 				drop.call("of Flame:")
 				var a: float = grows_by.call(behind, "fire")
-				r["zone"] = {"kind": "steam", "element": "fire", "dps": float(T["scald"]["steamDps"]) + 0.004 * a, "slow": float(T["scald"]["slow"]), "dur": float(T["scald"]["dur"])}
+				# (the two grounds lie under it, as each word's own does in a meld: `with`, wakes.gd add_ground)
+				var under: Array = [r["zone"], _part_ground("frost", rk.call(behind, "frost"), grows_by.call(behind, "frost"))] if GROUND_STATES else []
+				for g in under:
+					g["dur"] = float(T["scald"].get("grounds", 4.0))
+				r["zone"] = {"kind": "steam", "element": "fire", "dps": float(T["scald"]["steamDps"]) + 0.004 * a, "slow": float(T["scald"]["slow"]), "dur": float(T["scald"]["dur"]), "with": under}
 				said = "fire meets ice and leaves steam that hurts and slows by %s, and hides you while you stand inside." % _pct(float(T["scald"]["slow"]) * 100.0)
 			"wildfire":
+				# (its Shocked Ground beside the burning one)
+				if GROUND_STATES and SHOCK and r["zone"] != null and str(r["zone"]["kind"]) == "burn":
+					var g := _part_ground("lightning", rk.call(behind, "lightning"), grows_by.call(behind, "lightning"))
+					g["dur"] = float(T["wildfire"].get("shockedSecs", 4.0))
+					r["zone"]["with"] = [g]
 				said = "the burning ground throws sparks at enemies within %sm." % _num(T["wildfire"]["reach"])
 			"fumes":
 				said = "the poison cloud explodes when a burning enemy steps in."
@@ -2040,7 +2060,8 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 				# (a storm of ice: the storm, slowing, in place of the ice)
 				drop.call("of Frost:")
 				var a: float = grows_by.call(behind, "lightning")
-				r["zone"] = {"kind": "storm", "element": "lightning", "dps": (30.0 + 0.6 * a) / 100.0, "slow": float(T["hailstorm"]["slow"]), "dur": 4.0}
+				r["zone"] = {"kind": "storm", "element": "lightning", "dps": (30.0 + 0.6 * a) / 100.0, "slow": float(T["hailstorm"]["slow"]), "dur": 4.0,
+					"with": [_part_ground("frost", rk.call(behind, "frost"), grows_by.call(behind, "frost"))] if GROUND_STATES else []}
 				said = "a storm of ice that strikes and slows by %s." % _pct(float(T["hailstorm"]["slow"]) * 100.0)
 			"frostbite":
 				said = "the ice on the ground poisons enemies on touch."
@@ -2109,6 +2130,9 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 	if r["zone"] != null:
 		var z: Dictionary = r["zone"]
 		r["zone"] = {"kind": z["kind"], "element": z["element"], "dps": float(z["dps"]) * r["pace"], "slow": z["slow"], "dur": float(z["dur"]) * r["last"]}
+		# (a meld of two elements: the other grounds it leaves with it)
+		if not (z.get("with", []) as Array).is_empty():
+			r["zone"]["with"] = z["with"].map(func(g): return {"kind": g["kind"], "element": g["element"], "dps": float(g["dps"]) * r["pace"], "slow": g["slow"], "dur": float(g["dur"]) * r["last"]})
 		# (GROUND_STATES: what the ground did a second before, with it)
 		if z.has("was"):
 			r["zone"]["was"] = float(z["was"]) * r["pace"]

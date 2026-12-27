@@ -424,8 +424,8 @@
    "attr": "int",
    "element": "frost",
    "about": "Power and Frost, melded.",
-   "frontText": "Converts 50% of attack damage to physical damage and 50% to frost damage. 19% increased damage, 15% increased AOE, applies Chill. On hit, push enemies 1.2m. Enemies stopped by a wall or another enemy are Frozen. Does not affect Bosses.",
-   "behindText": "On hit, gain Might. Leaves Frozen Ground. 30% increased damage to Chilled enemies.",
+   "frontText": "Converts 50% of attack damage to physical damage and 50% to frost damage. 19% increased damage, 15% increased AOE, applies Chill (Slowed by 22.5%). On hit, push enemies 1.2m. Enemies stopped by a wall or another enemy are Frozen. Does not affect Bosses.",
+   "behindText": "On hit, gain Might (4.5% increased damage). Leaves Frozen Ground (Slowed by 22.5%). 30% increased damage to Chilled enemies.",
    "monsterText": "40% increased damage and 30% increased life, converts attack damage to frost damage, slows you by 30% for 2 seconds. Deals 35% more damage while you are slowed."
   },
   "thunder": {
@@ -475,8 +475,8 @@
    "attr": "int",
    "element": "fire",
    "about": "Flame and Frost, melded.",
-   "frontText": "Converts 50% of attack damage to fire damage and 50% to frost damage. 19% increased fire and frost damage, applies Burn and Chill. Chilling a Burning enemy or Burning a Chilled enemy deals 60% of attack damage.",
-   "behindText": "Leaves Burning Ground and Frozen Ground. Where both grounds meet, leaves Steam for 4 seconds. Steam: Enemies within Steam take 25% of attack damage as fire damage per second and are Chilled. You cannot be seen while within Steam.",
+   "frontText": "Converts 50% of attack damage to fire damage and 50% to frost damage. 19% increased fire and frost damage, applies Burn (22.5% of attack damage) and Chill (Slowed by 22.5%). Chilling a Burning enemy or Burning a Chilled enemy deals 60% of attack damage.",
+   "behindText": "Leaves Burning Ground (Burn: 22.5% of attack damage) and Frozen Ground (Slowed by 22.5%) for 3 seconds. Where both grounds meet, leaves Steam for 4 seconds. Steam: Enemies within Steam take 25% of attack damage as fire damage per second and are Chilled. You cannot be seen while within Steam.",
    "monsterText": "Converts 50% of the monster's damage to fire damage and 50% to frost damage, burns you for 30% of the monster's damage over 3 seconds, slows you by 30% for 2 seconds. Fire damage while you are slowed, or frost damage while you are Burning, deals 50% more damage."
   },
   "wildfire": {
@@ -492,8 +492,8 @@
    "attr": "int",
    "element": "fire",
    "about": "Flame and Lightning, melded.",
-   "frontText": "Converts 50% of attack damage to fire damage and 50% to lightning damage. 19% increased fire and lightning damage, applies Burn and Shock. Shock bolts apply Burn.",
-   "behindText": "Leaves Burning Ground and Shocked Ground. Every 0.6 seconds, Burning Ground throws a spark at an enemy within 2.5m for 30% of attack damage.",
+   "frontText": "Converts 50% of attack damage to fire damage and 50% to lightning damage. 19% increased fire and lightning damage, applies Burn (22.5% of attack damage) and Shock (30% of attack damage). Shock bolts apply Burn.",
+   "behindText": "Leaves Burning Ground (Burn: 22.5% of attack damage), and Shocked Ground (Shock: 30% of attack damage) for 2 seconds. Every 0.6 seconds, Burning Ground throws a spark at an enemy within 2.5m for 22.5% of attack damage.",
    "monsterText": "Converts 50% of attack damage to fire damage and 50% to lightning damage, burns you, makes you take 20% more damage. On hit, leaves a fire where you stand for 4 seconds, up to 8 fires. Each fire strikes you within 1.4m every second for 25% of attack damage."
   },
   "fumes": {
@@ -510,7 +510,7 @@
    "element": "fire",
    "about": "Flame and Poison, melded.",
    "frontText": "Burning poisoned enemies give off a toxic cloud.",
-   "behindText": "Leaves Burning Ground and a Poison Cloud. When a Burning enemy enters the Poison Cloud, the Poison Cloud explodes for 100% of attack damage as fire damage.",
+   "behindText": "Leaves Burning Ground (Burn: 22.5% of attack damage) and a Poison Cloud (19% of attack damage per second). When a Burning enemy enters the Poison Cloud, the Poison Cloud explodes for 100% of attack damage as fire damage.",
    "monsterText": "Converts attack damage to fire damage, burns you, poisons you. On death, leaves a poison cloud within 1.6m for 6 seconds that deals 30% of attack damage per second. If a Burning enemy or a Burning hero enters the cloud, the cloud explodes within 2.2m for 200% of attack damage as fire damage."
   },
   "hailstorm": {
@@ -526,8 +526,8 @@
    "attr": "int",
    "element": "frost",
    "about": "Frost and Lightning, melded.",
-   "frontText": "Converts 50% of attack damage to frost damage and 50% to lightning damage. 19% increased frost and lightning damage, applies Chill and Shock. Shock bolts apply Chill. Frozen enemies pass Shock bolts on.",
-   "behindText": "Leaves Frozen Ground and Shocked Ground. Enemies within Shocked Ground are also Chilled.",
+   "frontText": "Converts 50% of attack damage to frost damage and 50% to lightning damage. 19% increased frost and lightning damage, applies Chill (Slowed by 22.5%) and Shock (30% of attack damage). Shock bolts apply Chill. Frozen enemies pass Shock bolts on.",
+   "behindText": "Leaves Frozen Ground (Slowed by 22.5%) and Shocked Ground (Shock: 30% of attack damage). Enemies within Shocked Ground are also Slowed by 40%.",
    "monsterText": "Converts 50% of attack damage to frost damage and 50% to lightning damage, slows you by 30% for 2 seconds, makes you take 20% more damage. Every 5 seconds while you are within 9m, hail falls on you within 1.4m for 80% of attack damage as frost damage after 1.1 seconds."
   },
   "frostbite": {
@@ -543,8 +543,8 @@
    "attr": "int",
    "element": "frost",
    "about": "Frost and Poison, melded.",
-   "frontText": "Converts 50% of attack damage to poison damage and 50% to frost damage. 19% increased poison and frost damage, applies Poison and Chill. Chilled enemies take 15% of attack damage as frost damage per second, or 30% while Frozen. When Chill ends, the Chill spreads to nearby enemies.",
-   "behindText": "Leaves Frozen Ground and a Poison Cloud. Enemies within Frozen Ground are Poisoned. Frozen Ground creeps toward the nearest enemy.",
+   "frontText": "Converts 50% of attack damage to poison damage and 50% to frost damage. 19% increased poison and frost damage, applies Poison (15% of attack damage) and Chill (22.5% slower). Chilled enemies take 15% of attack damage as frost damage per second, or 30% while Frozen. When Chill ends, Chill spreads to nearby enemies.",
+   "behindText": "Leaves Frozen Ground (Slowed by 22.5%) and a Poison Cloud (19% of attack damage per second). Enemies within Frozen Ground are Poisoned. Frozen Ground creeps toward the nearest enemy.",
    "monsterText": "Poisons you for 60% of the monster's damage over 4 seconds, converts attack damage to frost damage, slows you by 30% for 2 seconds. While you are slowed, take 20% of the monster's damage per second. While you are slowed within 6m, every 1.5 seconds you cannot act for 0.5 seconds."
   },
   "contagion": {
@@ -560,8 +560,8 @@
    "attr": "int",
    "element": "lightning",
    "about": "Lightning and Poison, melded.",
-   "frontText": "Converts 50% of attack damage to poison damage and 50% to lightning damage. 19% increased poison and lightning damage, applies Poison and Shock. Shock bolts apply Poison.",
-   "behindText": "Leaves Shocked Ground and a Poison Cloud. Every 0.5 seconds, lightning strikes an enemy within Poison Cloud for 50% of attack damage.",
+   "frontText": "Converts 50% of attack damage to poison damage and 50% to lightning damage. 19% increased poison and lightning damage, applies Poison (15% of attack damage) and Shock (30% of attack damage). Shock bolts apply Poison.",
+   "behindText": "Leaves Shocked Ground (Shock: 30% of attack damage) and a Poison Cloud (19% of attack damage per second). Every 0.5 seconds, lightning strikes an enemy within Poison Cloud for 50% of attack damage.",
    "monsterText": "Converts attack damage to lightning damage, makes you take 20% more damage for 3 seconds, poisons you for 60% of the monster's damage over 4 seconds. On death, leaves a cloud within 1.5m for 5 seconds that deals 12% of the monster's damage as lightning damage every 0.7 seconds."
   },
   "demolition": {
@@ -594,8 +594,8 @@
    "attr": "int",
    "element": "fire",
    "about": "Flame and Volatile, melded.",
-   "frontText": "Converts attack damage to fire damage. 19% increased fire damage, applies Burn, enemies killed explode for 12% of the enemy's life. Burning enemies explode for 50% more damage, and the explosion applies Burn.",
-   "behindText": "Leaves Burning Ground and a Volatile Rune. When Volatile Rune detonates, leaves Burning Ground for 4 seconds.",
+   "frontText": "Converts attack damage to fire damage. 19% increased fire damage, applies Burn (22.5% of attack damage), enemies killed explode for 12% of the enemy's life. Burning enemies explode for 50% more damage, and the explosion applies Burn.",
+   "behindText": "Leaves Burning Ground (Burn: 22.5% of attack damage) and a Volatile Rune. When Volatile Rune detonates, leaves Burning Ground for 4 seconds.",
    "monsterText": "Converts attack damage to fire damage, burns you for 30% of the monster's damage over 3 seconds, explodes on death for 150% of the monster's damage within 1.8m. The explosion leaves burning ground within 1.6m for 4 seconds that deals 40% of the monster's damage as fire damage per second."
   },
   "shatter": {
@@ -611,8 +611,8 @@
    "attr": "int",
    "element": "frost",
    "about": "Frost and Volatile, melded.",
-   "frontText": "Converts attack damage to frost damage. 19% increased frost damage, applies Chill, enemies killed explode for 12% of the enemy's life. Frozen enemies that die burst, dealing 25% of the dead enemy's life to enemies within 2.2m.",
-   "behindText": "Leaves Frozen Ground and a Volatile Rune. Before detonating, Volatile Rune Freezes nearby enemies.",
+   "frontText": "Converts attack damage to frost damage. 19% increased frost damage, applies Chill (Slowed by 22.5%), enemies killed explode for 12% of the enemy's life. Frozen enemies that die burst, dealing 25% of the dead enemy's life to enemies within 2.2m.",
+   "behindText": "Leaves Frozen Ground (Slowed by 22.5%) and a Volatile Rune. Before detonating, Volatile Rune Freezes nearby enemies.",
    "monsterText": "Converts attack damage to frost damage, slows you by 30% for 2 seconds, explodes on death for 150% of the monster's damage within 1.8m. On death, fires 8 ice shards in every direction, each for 50% of the monster's damage as frost damage."
   },
   "chainreaction": {
@@ -628,8 +628,8 @@
    "attr": "int",
    "element": "lightning",
    "about": "Lightning and Volatile, melded.",
-   "frontText": "Converts attack damage to lightning damage. 19% increased lightning damage, applies Shock, enemies killed explode for 12% of the enemy's life. Explosions arc to the 3 nearest enemies within 3.5m for 50% of the explosion's damage. Enemies killed by the arcs explode too.",
-   "behindText": "Leaves Shocked Ground and a Volatile Rune. A Volatile Rune that detonates sets off your other Volatile Runes within 6m.",
+   "frontText": "Converts attack damage to lightning damage. 19% increased lightning damage, applies Shock (30% of attack damage), enemies killed explode for 12% of the enemy's life. Explosions arc to the 3 nearest enemies within 3.5m for 50% of the explosion's damage. Enemies killed by the arcs explode too.",
+   "behindText": "Leaves Shocked Ground (Shock: 30% of attack damage) and a Volatile Rune. A Volatile Rune that detonates sets off your other Volatile Runes within 6m.",
    "monsterText": "Converts attack damage to lightning damage, makes you take 20% more damage for 3 seconds, explodes on death for 150% of the monster's damage within 1.8m. As the explosion goes off, lightning strikes you within 4.5m for 60% of the monster's damage."
   },
   "rupture": {
@@ -645,8 +645,8 @@
    "attr": "dex",
    "element": null,
    "about": "Poison and Volatile, melded.",
-   "frontText": "Converts attack damage to poison damage. 19% increased poison damage, applies Poison, enemies killed explode for 12% of the enemy's life. Poisoned enemies that die spread Poison to enemies within 2m.",
-   "behindText": "Leaves a Poison Cloud and a Volatile Rune. Volatile Rune detonates after 1.3 seconds into a Poison Cloud.",
+   "frontText": "Converts attack damage to poison damage. 19% increased poison damage, applies Poison (15% of attack damage), enemies killed explode for 12% of the enemy's life. Poisoned enemies that die spread Poison to enemies within 2m.",
+   "behindText": "Leaves a Poison Cloud (19% of attack damage per second) and a Volatile Rune. Volatile Rune detonates after 1.3 seconds into a Poison Cloud.",
    "monsterText": "Poisons you for 60% of the monster's damage over 4 seconds, explodes on death for 150% of the monster's damage within 1.8m. On death, leaves a poison cloud within 2m for 5 seconds that deals 30% of the monster's damage per second."
   },
   "siphon": {
@@ -662,8 +662,8 @@
    "attr": "dex",
    "element": null,
    "about": "Leech and Poison, melded.",
-   "frontText": "Converts attack damage to poison damage. 19% increased poison damage, applies Poison, heals 1 life per enemy hit. Your Poison heals you for 30% of the Poison's damage.",
-   "behindText": "Leaves a Poison Cloud. Kills have a 35% chance to drop a Life Orb. Your Poison heals you for 15% of the Poison's damage. Enemies that die Poisoned heal you for 15% of attack damage.",
+   "frontText": "Converts attack damage to poison damage. 19% increased poison damage, applies Poison (15% of attack damage), heals 1 life per enemy hit. Your Poison heals you for 30% of the Poison's damage.",
+   "behindText": "Leaves a Poison Cloud (19% of attack damage per second). Kills have a 35% chance to drop a Life Orb. Your Poison heals you for 15% of the Poison's damage. Enemies that die Poisoned heal you for 15% of attack damage.",
    "monsterText": "Heals on hit for 100% of the damage dealt, poisons you for 60% of the monster's damage over 4 seconds. While you are poisoned, your healing is 50% less, and within 6m the monster drains 1 life from you every 0.8 seconds, healing 2."
   },
   "cauterize": {
@@ -679,8 +679,8 @@
    "attr": "int",
    "element": "fire",
    "about": "Leech and Flame, melded.",
-   "frontText": "Converts attack damage to fire damage. 19% increased fire damage, applies Burn, heals 1 life per enemy hit. Killing a Burning enemy heals you for 6% of your life.",
-   "behindText": "Leaves Burning Ground. Kills have a 35% chance to drop a Life Orb. Killing a Burning enemy heals you for 3% of your life and spreads Burn to up to 4 nearby enemies.",
+   "frontText": "Converts attack damage to fire damage. 19% increased fire damage, applies Burn (22.5% of attack damage), heals 1 life per enemy hit. Killing a Burning enemy heals you for 6% of your life.",
+   "behindText": "Leaves Burning Ground (Burn: 22.5% of attack damage). Kills have a 35% chance to drop a Life Orb. Killing a Burning enemy heals you for 3% of your life and spreads Burn to up to 4 nearby enemies.",
    "monsterText": "Heals on hit for 100% of the damage dealt, converts attack damage to fire damage, burns you for 30% of the monster's damage over 3 seconds. Below 35% life, heals 15% of maximum life, once; within 2m, that burns you for 15% of the monster's damage per second for 3 seconds."
   },
   "forking": {
@@ -696,8 +696,8 @@
    "attr": "dex",
    "element": "lightning",
    "about": "Twin and Lightning, melded.",
-   "frontText": "Converts attack damage to lightning damage. 19% increased lightning damage, applies Shock, attacks hit 2 times for 55% damage each. Hits arc to a second enemy within 3m for 50% of attack damage.",
-   "behindText": "Leaves Shocked Ground. Attacks repeat after 0.8 seconds for 40% damage. Hits arc to a second enemy within 3m for 25% of attack damage.",
+   "frontText": "Converts attack damage to lightning damage. 19% increased lightning damage, applies Shock (30% of attack damage), attacks hit 2 times for 55% damage each. Hits arc to a second enemy within 3m for 50% of attack damage.",
+   "behindText": "Leaves Shocked Ground (Shock: 30% of attack damage). Attacks repeat after 0.8 seconds for 40% damage. Hits arc to a second enemy within 3m for 25% of attack damage.",
    "monsterText": "Attacks hit 2 times, converts attack damage to lightning damage, makes you take 20% more damage for 3 seconds. Each lightning hit strikes again within 0.9m of where you stood for 45% of the monster's damage after 0.5 seconds."
   },
   "shiver": {
@@ -713,8 +713,8 @@
    "attr": "dex",
    "element": "frost",
    "about": "Precise and Frost, melded.",
-   "frontText": "Converts attack damage to frost damage. 19% increased frost damage, applies Chill, 30% increased damage, 30% reduced AOE. Critical hits Freeze for 0.8 seconds.",
-   "behindText": "Leaves Frozen Ground. On hit, apply Mark. Critical hits Freeze for 0.4 seconds.",
+   "frontText": "Converts attack damage to frost damage. 19% increased frost damage, applies Chill (Slowed by 22.5%), 30% increased damage, 30% reduced AOE. Critical hits Freeze for 0.8 seconds.",
+   "behindText": "Leaves Frozen Ground (Slowed by 22.5%). On hit, apply Mark. Critical hits Freeze for 0.4 seconds.",
    "monsterText": "Ignores 50% of your armour, converts attack damage to frost damage, slows you by 30% for 2 seconds. 22% chance to deal a critical hit for 150% damage. A critical hit slows you by 60% for 0.45 seconds."
   },
   "sunder": {
@@ -731,7 +731,7 @@
    "element": null,
    "about": "Heavy and Power, melded.",
    "frontText": "69% increased physical damage, 15% increased AOE, 25% reduced action speed, applies Stagger. Staggered and Stunned enemies take 30% more damage. Hitting a Staggered or Stunned enemy applies Sundered. Sundered: Take 25% more damage for 3 seconds.",
-   "behindText": "On hit, gain Might. Leaves Cracked Ground. Staggered and Stunned enemies take 15% more damage.",
+   "behindText": "On hit, gain Might (4.5% increased damage). Leaves Cracked Ground. Staggered and Stunned enemies take 15% more damage.",
    "monsterText": "Knocks you back 0.6m, 40% increased damage and 30% increased life. The next hit within 2 seconds of knocking you back deals 80% more damage. Every 2nd hit makes you take 20% more damage from the monster for 3 seconds."
   },
   "fervor": {
@@ -747,8 +747,8 @@
    "attr": "str",
    "element": "fire",
    "about": "Frenzied and Flame, melded.",
-   "frontText": "Converts attack damage to fire damage. 19% increased fire damage, applies Burn, up to 60% increased damage, the lower your life. On kill, gain 6% increased attack speed and 10% increased Burn damage for 4 seconds, up to 5 times, and spread Burn to nearby enemies.",
-   "behindText": "Leaves Burning Ground. On hit, gain Frenzy. On kill, gain 3% increased attack speed and 5% increased Burn damage for 4 seconds, up to 5 times. While active, each use applies Burn to the 2 nearest enemies.",
+   "frontText": "Converts attack damage to fire damage. 19% increased fire damage, applies Burn (22.5% of attack damage), up to 60% increased damage, the lower your life. On kill, gain 6% increased attack speed and 10% increased Burn damage for 4 seconds, up to 5 times, and spread Burn to nearby enemies.",
+   "behindText": "Leaves Burning Ground (Burn: 22.5% of attack damage). On hit, gain Frenzy. On kill, gain 3% increased attack speed and 5% increased Burn damage for 4 seconds, up to 5 times. While active, each use applies Burn to the 2 nearest enemies.",
    "monsterText": "Up to 50% increased action speed, the lower the monster's life, converts attack damage to fire damage, burns you. Each monster dying within 5m grants 10% increased action speed and 12% more fire damage for 8 seconds, up to 5 times. After a monster dies within 4m, the next hit leaves fire within 1.1m for 3 seconds that deals 40% of attack damage as fire damage per second."
   },
   "rimeward": {
@@ -764,8 +764,8 @@
    "attr": "str",
    "element": "frost",
    "about": "Guarding and Frost, melded.",
-   "frontText": "Converts attack damage to frost damage. 19% increased frost damage, applies Chill. On use, gain 10% of your maximum life as Barrier. Blocking a hit applies Chill to the attacker: 40% reduced movement speed for 2 seconds.",
-   "behindText": "Leaves Frozen Ground and a Ward Circle. Blocking a hit applies Chill to the attacker: 20% reduced movement speed.",
+   "frontText": "Converts attack damage to frost damage. 19% increased frost damage, applies Chill (Slowed by 22.5%). On use, gain 10% of your maximum life as Barrier. Blocking a hit applies Chill to the attacker: 40% reduced movement speed for 2 seconds.",
+   "behindText": "Leaves Frozen Ground (Slowed by 22.5%) and a Ward Circle. Blocking a hit applies Chill to the attacker: 20% reduced movement speed.",
    "monsterText": "Has a Barrier of 20% of maximum life, converts attack damage to frost damage, slows you by 30% for 2 seconds. Hitting the Barrier slows you by 40% for 1.5 seconds, at most every 0.6 seconds."
   },
   "implode": {
@@ -782,7 +782,7 @@
    "element": null,
    "about": "Pulling and Volatile, melded.",
    "frontText": "Enemies killed explode for 12% of the enemy's life, pulls enemies up to 1.1m. Pulls enemies within 3m together, then after 0.4 seconds bursts for 80% of attack damage within 2.2m.",
-   "behindText": "Leaves a Volatile Rune and a Vortex. Pulls nearby enemies together, then bursts for 40% of attack damage.",
+   "behindText": "Leaves a Volatile Rune and a Vortex (2.25 seconds). Pulls nearby enemies together, then bursts for 40% of attack damage.",
    "monsterText": "Pulls you up to 0.6m toward the monster, explodes on death for 150% of the monster's damage within 1.8m. On death, pulls you in from up to 4.5m, then explodes after 1.2 seconds within 2.6m for 180% of the monster's damage."
   },
   "power2": {
@@ -2001,12 +2001,14 @@
     "crack": 0.6,
     "again": 1,
     "steamDps": 0.25,
+    "grounds": 3,
     "slow": 0.3,
     "dur": 4
    },
    "wildfire": {
     "reach": 2.5,
     "every": 0.6,
+    "shockedSecs": 2,
     "spark": 0.3
    },
    "fumes": {

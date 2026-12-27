@@ -44,8 +44,10 @@ func run(main, hero, _dir: String) -> void:
 	if not await _setup():
 		print("MARKMELDS WRONG: no pack")
 		return
+	# (the pack may be the cell row's prisoners, shut in and out of reach: let out)
 	for m in M._w_pack:
 		m.max_life = 1e6
+		m.held_in = false
 	var plain: float = (await _seq([], 1, 0.1, true))[0]
 	var crit: float = 1.0 + h.stats["crit_mult"] / 100.0
 	var wrong := 0
@@ -60,12 +62,14 @@ func run(main, hero, _dir: String) -> void:
 			"duelist":
 				# (marked at 0 s; the hits at 0.5 to 5.5 s harder, those at 6.5 s not)
 				ok = absf(a[1] - crit * 1.25) < 0.02 and a.slice(2).all(func(v): return v > 1.23) and absf(b[1] - crit * 1.25) < 0.02 and b.slice(2, 12).all(func(v): return absf(v - 1.25) < 0.02) and absf(b[13] - 1.0) < 0.02
+			"vendetta":
+				ok = a.slice(1).all(func(v): return absf(v - crit) < 0.02) and b.slice(1).all(func(v): return absf(v - crit) < 0.02)
 			"ambush":
 				ok = absf(a[1] - crit * 2.0) < 0.02 and absf(b[1] - crit * 2.0) < 0.02 and absf(b[2] - 1.0) < 0.02
 		wrong += 0 if ok else 1
 		print("MARKMELDS %s %s: each blow a use %s; marked once %s" % ["OK" if ok else "WRONG", w, str(a), str(b)])
 	# (the mark still there after 5.5 s with nothing struck: Duelist's; not Precise's)
-	for w in [["duelist", crit * 1.25], ["precise", 1.0]]:
+	for w in [["duelist", crit * 1.25], ["precise", 1.0], ["vendetta", 1.0]]:
 		var c := _of_plain(await _seq([w[0]], 2, 5.5, false), plain)
 		var ok: bool = absf(c[1] - w[1]) < 0.02
 		wrong += 0 if ok else 1
