@@ -4701,7 +4701,7 @@ func _monster_text(w: String) -> String:
 	var t := str(Words.word(w).get("monsterText", ""))
 	if t == "" and FoeWords.is_rank(w):
 		var of: String = FoeWords.parts_of(w)[0]
-		t = str(Words.word(of).get("monsterText", "")).trim_suffix(".") + ", half as strong again."
+		t = str(Words.word(of).get("monsterText", "")).trim_suffix(".") + ", 50% stronger."
 	return t
 
 

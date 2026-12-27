@@ -125,7 +125,7 @@ static func rolled(w: String, n: int) -> String:
 		"siege":
 			return "Siege: %d%% more Strongholds" % n
 		"toll":
-			return "Toll: %d%% more tough ones at the Muffled Bells" % n
+			return "Toll: %d%% more tough monsters at the Muffled Bells" % n
 		"crown":
 			return "Crown: %d%% more Royal Packs" % n
 	return w
@@ -138,20 +138,20 @@ static func line(w: String, short := false) -> String:
 	if Words.DOOR_ROLL:
 		match w:
 			"chains":
-				return "100% to 200% more Chained Rares." if short else "100% to 200% more chained rares in it, rolled as the door opens"
+				return "100% to 200% more Chained Rares." if short else "100% to 200% more chained rares on the level, rolled as the door opens"
 			"siege":
-				return "100% to 200% more Strongholds." if short else "100% to 200% more strongholds in it, rolled as the door opens"
+				return "100% to 200% more Strongholds." if short else "100% to 200% more strongholds on the level, rolled as the door opens"
 			"toll":
-				return "Muffled Bells always appear. Muffled Bells call 100% to 200% more tough enemies." if short else "The Muffled Bells in it for sure, and 100% to 200% more tough ones at the bells, rolled as the door opens"
+				return "Muffled Bells always appear. Muffled Bells call 100% to 200% more tough enemies." if short else "The Muffled Bells for sure, and 100% to 200% more tough monsters at the bells, rolled as the door opens"
 			"crown":
-				return "Royal Packs always appear. 100% to 200% more Royal Packs." if short else "Royal packs in it for sure, and 100% to 200% more of them, rolled as the door opens"
+				return "Royal Packs always appear. 100% to 200% more Royal Packs." if short else "Royal packs for sure, and 100% to 200% more royal packs, rolled as the door opens"
 	match w:
 		"chains":
-			return "Twice as many chained rares." if short else "Twice as many chained rares in it"
+			return "100% more chained rares." if short else "100% more chained rares on the level"
 		"siege":
-			return "Twice as many strongholds." if short else "Twice as many strongholds in it"
+			return "100% more strongholds." if short else "100% more strongholds on the level"
 		"toll":
-			return "The Muffled Bells for sure, twice the tough ones." if short else "The Muffled Bells in it for sure, and twice the tough ones at each bell"
+			return "The Muffled Bells for sure, 100% more tough monsters." if short else "The Muffled Bells for sure, and 100% more tough monsters at each bell"
 		"crown":
-			return "Royal packs for sure, twice as many." if short else "Royal packs in it for sure, and twice as many of them"
+			return "Royal packs for sure, 100% more." if short else "Royal packs for sure, and 100% more royal packs"
 	return ""
