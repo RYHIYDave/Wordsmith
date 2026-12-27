@@ -296,7 +296,7 @@ export const dot = (x: number, y: number): number => out[y * PW + x];
 export const tones = (): { night: RGB[]; day: RGB[] } => ({
   night: COLOURS,
   // (the morning: the same town, its shade lifted, its light gone gold)
-  day: COLOURS.map((c, i) => (!i ? c : i >= FOG && i < FOG + 3 ? [212 + (i - FOG) * 10, 204 + (i - FOG) * 9, 196 + (i - FOG) * 5] : [c[0] * 1.15 + 62, c[1] * 1.0 + 56, c[2] * 0.72 + 52].map(Math.round)) as RGB),
+  day: COLOURS.map((c, i) => (!i ? c : i >= FOG && i < FOG + 3 ? [168 + (i - FOG) * 12, 160 + (i - FOG) * 11, 158 + (i - FOG) * 7] : i >= LAMP ? COLOURS[TOWN + 1].map((v, q) => v * [1.5, 1.35, 0.8][q] + [66, 56, 56][q]) : [c[0] * 1.5 + 66, c[1] * 1.35 + 56, c[2] * 0.8 + 56]).map(Math.round) as RGB),
 });
 /** What Godot must know besides: that it closes on itself both ways, which place of it lies under the middle of the screen, and where the bridge goes, from one end to the other, on the picture. */
 export const more = (): object => ({ moon: [0, -4000], skies: 0, wrapped: true, at: [1356, 156], walk: [BRIDGE.x0, BRIDGE.y0 - BRIDGE.z, BRIDGE.x1, BRIDGE.y1 - BRIDGE.z] });
