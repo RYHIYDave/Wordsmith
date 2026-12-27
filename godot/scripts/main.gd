@@ -3825,6 +3825,12 @@ func _build(where: String, arrive: String) -> void:
 		names.main = self
 		names.z_index = 46
 		_place.add_child(names)
+		# (GATE LEVERS NOBODY CAN MISS: over the dark too: lever_names.gd)
+		var levers_ := preload("res://scripts/lever_names.gd").new()
+		levers_.name = "LeverNames"
+		levers_.main = self
+		levers_.z_index = 52
+		_place.add_child(levers_)
 	# (floor 10: THE SWAMP COLOSSUS'S STONE, the landing that carries him across to it, the picture drawn back on it: act1/stone.gd)
 	await Ahead.breath("the way home")
 	stone = null
@@ -6440,6 +6446,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (ONE WEAPON IN EACH HAND: heroes/six_arms.gd)
+	if _arg("only") == "gatelevers":
+		await load("res://scripts/check_gate_levers.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "eachhand":
 		await load("res://scripts/check_one_in_each_hand.gd").new().run(self, hero, dir)
 		get_tree().quit()

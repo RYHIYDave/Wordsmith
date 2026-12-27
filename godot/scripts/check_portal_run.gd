@@ -1397,6 +1397,53 @@ func _app1() -> void:
 	_line(int(r["portal"]["level"]) == 1 and not r["portal"]["talk"].get("met", false), "THE APP CLOSED in the middle of it: kept")
 
 
+## GATE LEVERS NOBODY CAN MISS (lever_names.gd): `--what=lever`: level 5 as floor5v4_n2, its gate seen, SAVE AND EXIT (the game's scene laid afresh, and this begun
+## again by it), CONTINUE: the gate still told of, its lever on his map, and pulled, gone from it.
+static var gate_at := Vector2.INF
+func _lever() -> void:
+	const D := preload("res://scripts/doors.gd")
+	var C = _hand()
+	var on_map := func() -> bool: return M._mini.plain._marks().any(func(q): return q[0] == "lever")
+	if gate_at != Vector2.INF:
+		var says := _title_says()
+		await C._opened(5, "he stood")
+		await C._go(1.0)
+		h = M.hero
+		h.unhurt = true
+		var ps: Array = D.levers_waiting(M.map)
+		_line(ps.size() == 1 and h.world.distance_to(gate_at) < 4.0 and on_map.call(), "CONTINUE (%s): %.1f tiles from the gate, the lever on his map" % [says, h.world.distance_to(gate_at)])
+		if ps.is_empty():
+			return
+		h.world = Vector2(ps[0]["x"], ps[0]["y"]) + Vector2(1.0, 0.0)
+		h._place()
+		await C._go(2.0)
+		_line(int(ps[0]["state"]) == 1 and not on_map.call() and M._place.get_node("LeverNames").shown.is_empty(), "pulled: its mark and its label gone")
+		return
+	M._title_picked("warrior", "normal", "town")
+	await _hear_first()
+	M.portal["level"] = 5
+	M.portal["card"] = "lair"
+	M.visit_keep = {"place": "floor5", "seed": 4242, "layout": "floor5v4_n2"}
+	await M.go_to("floor5", "down")
+	h = M.hero
+	h.unhurt = true
+	await C._go(0.5)
+	var ls: Array = D.levers_waiting(M.map)
+	var g: Dictionary = D.gates_of(M.map, ls[0])[0]
+	gate_at = Vector2(g["middle"]["x"], g["middle"]["y"])
+	_line(not on_map.call(), "level 5: its lever not yet on his map")
+	h.world = M._free_near(gate_at + (Vector2(0.0, 1.8) if g.get("alongX", false) else Vector2(1.8, 0.0)))
+	h._place()
+	await C._go(1.0)
+	_line(g.get("told", false) and on_map.call(), "%.1f tiles from the gate: told of it, the lever on his map" % h.world.distance_to(gate_at))
+	_line(M.save_and_exit(), "SAVE AND EXIT")
+	var loop = Engine.get_main_loop()
+	for i in 900:
+		await loop.process_frame
+		if not is_instance_valid(M) or not M.is_inside_tree():
+			return
+
+
 ## Opened again: the talk again; through the wheel; closed in the middle of level 1.
 func _app2() -> void:
 	var C = _hand()
