@@ -15,7 +15,7 @@ export const TAILS: readonly Tail[] = [
 ];
 /** (what hangs comes in this order: the two tails, then the scarf's free end) */
 export const SCARF_AT = TAILS.length;
-export const SCARF: SheetOf = { cols: 4, rows: 13, long: 44, flare: 0.35, stiff: 0.2, air: 0.8, tame: 5 };
+export const SCARF: SheetOf = { cols: 4, rows: 13, long: 44, flare: 0.35, stiff: 0.12, air: 0.8, tame: 4 };
 export interface Belt { c: V3; f: V3; l: V3; u: V3; a: number; b: number }
 /** Where his belt runs: its middle, its ways, its half-lengths before and to the side. */
 export function beltOf(s: Skeleton): Belt {
@@ -44,7 +44,7 @@ export function tailsNow(s: Skeleton, wind: V3, floor = 0.7, phase?: number): No
       const C = t.of.cols, deg = Array.from({ length: C }, (_, j) => t.a + ((t.b - t.a) * j) / (C - 1));
       return { top: deg.map((a) => onBelt(w, a, 0.2, -1)), out: deg.map((a) => norm(sub(onBelt(w, a, 1), onBelt(w, a)))), rods: legs, wind: add(mul(wind, t.lee), mul(s.hips[1], (n ? -1 : 1) * t.open * (len(wind) < 85 ? len(wind) : Math.max(24, 170 - len(wind))))), floor, wave: wave(130, 0.8, n * 1.7) };
     }),
-    { top: root, out: root.map(() => norm(add(mul(s.upper[0], -1), mul(s.upper[1], 0.35)))), rods: back, wind: add(mul(wind, 1.8), [0, 0, Math.max(0, Math.min(40, 0.9 * (120 - len(wind))))]), floor, wave: wave(620, 1.15, 0) },
+    { top: root, out: root.map(() => norm(add(mul(s.upper[0], -1), mul(s.upper[1], 0.35)))), rods: back, wind: add(mul(wind, len(wind) < 100 ? 2.6 : 1.9), [0, 0, Math.max(0, Math.min(62, 1.4 * (120 - len(wind))))]), floor, wave: wave(820, 1.2, 0) },
   ];
 }
 export const hangTails = (s: Skeleton, wind: V3 = [0, 0, 0]): Hung[] => tailsNow(s, wind).map((n, i) => new Hung(i < SCARF_AT ? TAILS[i].of : SCARF, n));

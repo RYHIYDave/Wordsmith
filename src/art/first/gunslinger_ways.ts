@@ -31,8 +31,9 @@ export function play(w: GfWay): Shown[] {
 }
 
 const ease = (k: number): number => { const u = Math.max(0, Math.min(1, k)); return u * u * (3 - 2 * u); };
-/** A foot on its toes: how much higher its ankle is. */
-export const onToes = (deg: number): number => { const a = Math.max(0, deg) * D; return B.ball * Math.sin(a) + B.ankle * Math.cos(a) - B.ankle; };
+/** A foot on its toes (or on its heel, below 0): how much higher its ankle is; and how much further ahead, so that the toes stay where they stand. */
+export const onToes = (deg: number): number => { const a = Math.abs(deg) * D; return (deg < 0 ? B.heel : B.ball) * Math.sin(a) + B.ankle * Math.cos(a) - B.ankle; };
+export const overToes = (deg: number): number => { const a = Math.max(0, deg) * D; return B.ball * (1 - Math.cos(a)) + B.ankle * Math.sin(a); };
 
 // --- THE STAND ------------------------------------------------------------------------------------------------------------------------------------
 export const STAND: GfWay = {
@@ -56,11 +57,11 @@ function runFoot(q0: number): Step {
   if (q < ON) {
     // (set down on the outside of its heel, flat at once, carried under him, peeled off its toes)
     const p = q < 0.06 ? -10 * (1 - ease(q / 0.06)) : q > ON - 0.13 ? 46 * ease((q - ON + 0.13) / 0.13) : 0;
-    return { x: C + A - RUN_FAR * q, z: onToes(p), p };
+    return { x: C + A - RUN_FAR * q + overToes(p), z: onToes(p), p };
   }
   const v = (q - ON) / (1 - ON), x0 = C - A, x1 = C + A;
   // (left behind, flicked up, the heel under his hip as the knee comes by, then reached out low and long)
-  const x = x0 - 11 * Math.sin(Math.PI * Math.min(1, v / 0.42)) * (v < 0.42 ? 1 : 0) + (x1 - x0) * ease((v - 0.16) / 0.72) + 10 * Math.sin(Math.PI * Math.max(0, (v - 0.56) / 0.44));
+  const x = x0 + overToes(46) * (1 - ease(v / 0.3)) - 11 * Math.sin(Math.PI * Math.min(1, v / 0.42)) * (v < 0.42 ? 1 : 0) + (x1 - x0) * ease((v - 0.16) / 0.72) + 10 * Math.sin(Math.PI * Math.max(0, (v - 0.56) / 0.44));
   const z = 15 * Math.pow(Math.sin(Math.PI * Math.pow(v, 0.72)), 1.25) + onToes(46) * (1 - ease(v / 0.3));
   const p = v < 0.34 ? 46 + 34 * ease(v / 0.34) : 80 - 90 * ease((v - 0.34) / 0.6);
   return { x, z, p };

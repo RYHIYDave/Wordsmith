@@ -15,7 +15,7 @@ import type { Bones, Skeleton } from '../skeleton';
 
 // --- WHAT HE IS MADE OF: five tones each, a good step apart, darkest first ----------------------------------------------------------------------
 const COAT = tones('#17123f', '#28307e', '#3d5cc2', '#6592ee', '#b4d4ff');
-const SAND = tones('#3a1f40', '#7a4748', '#bf8450', '#f0c47c', '#fff0c0');
+const SAND = tones('#3b2544', '#7c5054', '#c08e60', '#efcf92', '#fff4d0');
 const VEST = tones('#0f0b28', '#1c1840', '#302c5a', '#4c4a7c', '#7274a4');
 const TROUSER = tones('#120e2c', '#211e46', '#38365f', '#585a82', '#8488aa');
 const BOOT = tones('#190e20', '#36202e', '#5e3a3a', '#8e5c48', '#c8946a');
@@ -45,8 +45,8 @@ const sand: Stuff = { tones: SAND, shade: clothShade, rim: 0.6, under: 0.9, whol
 const sandHigh: Stuff = { ...sand, least: 2 };
 /** (the free end: the light comes through it, and two long folds run down it from the knot, whatever way it flies) */
 const sandFree: Stuff = { ...sand, least: 1, rim: 0.5, whole: 6, shade: (d) => {
-  const fold = Math.cos((d.v * 2.1 + 0.18 * Math.sin(d.u * 5)) * Math.PI * 2 - 0.7);
-  return (d.sun > 0.4 ? 1.9 + 1.5 * d.nl : 2.0 + 0.5 * clamp(d.ny) + 0.3 * clamp(-d.nx)) + 0.75 * fold - 0.5 * d.occ;
+  const fold = Math.cos((d.v * 1.25 + 0.34 * Math.sin(d.u * 6.5) + 0.3 * d.u) * Math.PI * 2 - 0.9);
+  return (d.sun > 0.4 ? 1.9 + 1.5 * d.nl : 2.0 + 0.5 * clamp(d.ny) + 0.3 * clamp(-d.nx)) + 0.62 * fold - 0.5 * d.occ;
 } };
 const vest: Stuff = { tones: VEST, shade: clothShade, rim: 0.3, under: 0.7, whole: 5, takes: 0.3 };
 const trouser: Stuff = { tones: TROUSER, shade: clothShade, rim: 0.4, under: 0.6, whole: 5, takes: 0.3 };
@@ -81,7 +81,7 @@ const shares = (n: string): string => {
   if (/^(sleeve|cuff)/.test(n)) return `arm${n.slice(-1)}`;
   if (/^(heel|foot|boot)/.test(n)) return `boot${n.slice(-1)}`;
   if (/^(thigh|shin)/.test(n)) return `leg${n.slice(-1)}`;
-  if (/^(belt|buckle|sling)$/.test(n)) return 'belt';
+  if (/^(belt|buckle|tongue|sling)$/.test(n)) return 'belt';
   if (/^(coat|lapel)/.test(n)) return 'coat';
   if (/^(drape|wrap|knot)/.test(n)) return 'scarf';
   return n;
@@ -114,7 +114,7 @@ export function buildGunslinger(s: Skeleton, q: Bones, cam: Cam, around: GfAroun
     f.loft([ring(at3(w.c, hu, 0.5), hf, w.a - 0.9, hl, w.b - 0.9, 18), ring(hipMid, hf, B.pelvisDeep + 0.9, hl, B.pelvisHalf + 0.9, 18), ring(at3(hipMid, hu, -3.6), hf, B.pelvisDeep - 0.4, hl, B.pelvisHalf + 0.2, 18)], { cap: [false, true] }); }
   f.begin('vest', vest);
   f.loft([
-    ring(at3(s.neck, cu, -1), cf, B.ribDeep * 0.9, cl, B.shoulderHalf * 0.6, N),
+    ring(at3(s.neck, cu, -2), cf, B.ribDeep * 0.8, cl, B.shoulderHalf * 0.55, N),
     ring(at3(breast, s.chest[2], 1.5), s.chest[0], B.ribDeep + 1.4, s.chest[1], B.ribHalf + 0.6, N, { square: 2.3 }),
     ring(gut, s.belly[0], B.waistDeep + 1.6, s.belly[1], B.waistHalf + 1.4, N),
     ring(at3(w.c, hu, 0.6), hf, w.a - 0.7, hl, w.b - 0.7, N),
@@ -127,7 +127,7 @@ export function buildGunslinger(s: Skeleton, q: Bones, cam: Cam, around: GfAroun
     return at3(c, x, co * r * a, y, si * r * b);
   });
   const rows = [
-    shell(at3(s.neck, cu, 0.8), cf, 4.4, cl, 5.6, 40, 0),
+    shell(at3(s.neck, cu, -0.9), cf, 4.0, cl, 5.2, 40, 0),
     shell(at3(s.neck, cu, -1.6), cf, B.ribDeep * 0.98, cl, B.shoulderHalf * 0.86, 36, 0, 2.3),
     shell(at3(breast, s.chest[2], 2.2), s.chest[0], B.ribDeep + 2.2, s.chest[1], B.ribHalf + 2, 32, 0.02, 2.3),
     shell(at3(breast, s.chest[2], -2.6), s.chest[0], B.ribDeep + 2.3, s.chest[1], B.ribHalf + 1.6, 26, 0.04),
@@ -147,7 +147,7 @@ export function buildGunslinger(s: Skeleton, q: Bones, cam: Cam, around: GfAroun
   f.begin('belt', leather, 0.2);
   f.loft([[2.0, 0.1], [1.6, 0.9], [-1.6, 0.9], [-2.0, 0.1]].map(([z, o]) => ring(at3(w.c, hu, z), hf, w.a + o, hl, w.b + o, 28)), { ringed: true });
   f.begin('buckle', bone);
-  { const c = onBelt(w, 0, 1.3), x = hl, y = hu; f.loft([[1.0, 0], [0.8, 0.7]].map(([k, o]) => [[-2.6, -2], [2.6, -2], [2.6, 2], [-2.6, 2]].map(([a, b]) => at3(c, x, a * k, y, b * k, hf, o))), { cap: [false, true], hard: true }); }
+  { const c = onBelt(w, 0, 1.3), x = hl, y = hu; f.loft([[1.0, 0], [0.8, 0.7]].map(([k, o]) => [[-2.6, -2], [2.6, -2], [2.6, 2], [-2.6, 2]].map(([a, b]) => at3(c, x, a * k, y, b * k, hf, o))), { cap: [false, true], hard: true }); f.begin('tongue', leather, -0.8); f.loft([[0.52, 0.75], [0.5, 0.9]].map(([k, o]) => [[-2.6, -2], [2.6, -2], [2.6, 2], [-2.6, 2]].map(([a, b]) => at3(c, x, a * k, y, b * k * 0.9, hf, o))), { cap: [false, true], hard: true }); }
   sling(f, s, w);
   if (q.stow) { const put = sheathOf(s); wand(f, 'L', put.L, 0); wand(f, 'R', put.R, 0); }
   // --- the tails
@@ -262,21 +262,9 @@ function scarf(f: Form, s: Skeleton, end: readonly (readonly V3[])[] | undefined
       return ring(mid[k], out, r * m, cu, tall * m, 10);
     }));
   };
-  // (the fold before his breast: a kerchief's corner, its folds running to one shoulder)
-  f.begin('drape', sand);
-  {
-    const J = 13, I = 7, rows = Array.from({ length: I }, (_, i) => Array.from({ length: J }, (__, j) => {
-      const u = i / (I - 1), v = j / (J - 1), a = (-78 + 156 * v) * D, k = 1 - u, c = 0.12;
-      const top = at3(at3(s.neck, cf, Math.cos(a) * 6.6 + 0.6, cl, Math.sin(a) * 7.4), cu, -1.6 - 1.2 * Math.cos(a));
-      const point = at3(at3(s.neck, cf, B.ribDeep + 3.0, cl, 1.4), cu, -11.4);
-      const belly = Math.sin(u * Math.PI) * 1.8 + 0.7 * Math.sin(v * Math.PI * 4 + u * 2) * u * k * 3;
-      const p = lerp3(top, point, u ** 0.9 * (1 - c * Math.abs(v - 0.5)));
-      return at3(p, cf, belly * Math.cos(a), cl, belly * Math.sin(a) * 0.6);
-    }));
-    f.loft(rows, { open: true });
-  }
-  wrap('wrapLow', 6.0, 7.0, -0.6, 2.9, 2.3, 2.6, 0.7, 0.13);
-  wrap('wrapHigh', 4.7, 5.1, 1.7, 2.4, 1.9, 2.0, -0.8, 0.14);
+  // (two rounds of it, the lower lies wide on both shoulders and sags a little before his breast. It widens downward and never comes to a point: that would be a beard; and his chest stays free: it was a sack)
+  wrap('wrapLow', 6.7, 9.0, -0.5, 3.4, 2.2, 2.3, 0.7, 0.12);
+  wrap('wrapHigh', 5.0, 6.0, 1.4, 1.6, 2.0, 2.0, -0.7, 0.13);
   if (!end) return;
   // (the free end: it leaves from a knot behind his left shoulder; two folds along it, its foot torn in two points)
   f.begin('knot', sand);

@@ -1,7 +1,7 @@
 // CLOTH THAT HANGS AND FOLLOWS, for the heroes drawn large (art/warrior_first.ts his coat's flaps): sheets of points, each hung along its upper edge from
 // something that moves, pulled down by their weight, held to their lengths, blown by the wind he makes and by a little of its own, kept out of his legs and
 // off the floor. A move is stepped through once, 240 times a second; every picture of it, from every side, takes its cloth from there.
-import { add, cross, dot, len, lerp3, mul, norm, sub } from '../skeleton';
+import { add, cross, dot, len, mul, norm, sub } from '../skeleton';
 import type { V3 } from '../skeleton';
 
 /** What cloth cannot go through: a rod with a round end, thick `ra` at `a`, `rb` at `b`. */
@@ -50,6 +50,7 @@ export class Hung {
       a[0] += v[0] * dt * keep + push[0] * dt * dt; a[1] += v[1] * dt * keep + push[1] * dt * dt; a[2] += v[2] * dt * keep + (push[2] - G) * dt * dt;
     }
     for (let j = 0; j < C; j++) { q[j] = [...p[j]] as P3; p[j] = [...now.top[j]] as P3; }
+    const rods = now.rods.map((r) => { const dx = r.b[0] - r.a[0], dy = r.b[1] - r.a[1], dz = r.b[2] - r.a[2]; return { x: r.a[0], y: r.a[1], z: r.a[2], dx, dy, dz, dd: dx * dx + dy * dy + dz * dz || 1, ra: r.ra, dr: r.rb - r.ra }; });
     for (let pass = 0; pass < 7; pass++) {
       for (const [a, b, L, s] of this.links) {
         const A = p[a], B = p[b], dx = B[0] - A[0], dy = B[1] - A[1], dz = B[2] - A[2], l = Math.hypot(dx, dy, dz) || 1e-4, e = ((l - L) / l) * s;
@@ -58,11 +59,15 @@ export class Hung {
         const ha = a < C ? 0 : b < C ? 1 : 0.5, hb = b < C ? 0 : a < C ? 1 : 0.5;
         A[0] += dx * e * ha; A[1] += dy * e * ha; A[2] += dz * e * ha; B[0] -= dx * e * hb; B[1] -= dy * e * hb; B[2] -= dz * e * hb;
       }
+      // (what is in its way, asked in every second pass and in the last: plain numbers, it is the slowest part)
+      if (pass % 2) continue;
       for (let k = C; k < p.length; k++) {
         const a = p[k];
-        for (const r of now.rods) {
-          const ab = sub(r.b, r.a), t = Math.max(0, Math.min(1, dot(sub(a, r.a), ab) / (dot(ab, ab) || 1))), c = lerp3(r.a, r.b, t), rad = r.ra + (r.rb - r.ra) * t, o = sub(a, c), l = len(o);
-          if (l < rad) { const m = l < 1e-3 ? 0 : rad / l, to = l < 1e-3 ? add(c, mul(now.out[k % C], rad)) : add(c, mul(o, m)); a[0] = to[0]; a[1] = to[1]; a[2] = to[2]; }
+        for (const r of rods) {
+          const px = a[0] - r.x, py = a[1] - r.y, pz = a[2] - r.z, t = Math.max(0, Math.min(1, (px * r.dx + py * r.dy + pz * r.dz) / r.dd)), ox = px - r.dx * t, oy = py - r.dy * t, oz = pz - r.dz * t, rad = r.ra + r.dr * t, l2 = ox * ox + oy * oy + oz * oz;
+          if (l2 >= rad * rad) continue;
+          const l = Math.sqrt(l2), o = now.out[k % C], m = l < 1e-3 ? rad : rad / l, cx = a[0] - ox, cy = a[1] - oy, cz = a[2] - oz;
+          a[0] = cx + (l < 1e-3 ? o[0] : ox) * m; a[1] = cy + (l < 1e-3 ? o[1] : oy) * m; a[2] = cz + (l < 1e-3 ? o[2] : oz) * m;
         }
         if (a[2] < floor) { a[2] = floor; const b = q[k]; b[0] += (a[0] - b[0]) * 0.5; b[1] += (a[1] - b[1]) * 0.5; }
       }
