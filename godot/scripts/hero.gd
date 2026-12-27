@@ -2157,7 +2157,9 @@ func _process(dt: float) -> void:
 	evasive_t = maxf(0.0, evasive_t - on)
 	# (THE THREE DEFENCES: his barrier fills again when nothing has touched him for a while)
 	if max_barrier > 0.0:
-		_barrier_wait = maxf(0.0, _barrier_wait - dt)
+		# (THE PORTAL RUN, nobody stands still: before a boss who strikes him it does not begin to fill till he has gone a step: portal_run.gd STANDS)
+		if not (PortalRun.most > 0.0 and _clock - _boss_struck < PortalRun.STANDS["fight"] and stood_for() > PortalRun.STANDS["big"]):
+			_barrier_wait = maxf(0.0, _barrier_wait - dt)
 		if _barrier_wait <= 0.0 and barrier < max_barrier:
 			# (THE DEMON's far slower: heroes/demon.gd)
 			barrier = minf(max_barrier, barrier + max_barrier * BARRIER_FILL * dt * (kit.barrier_fill_k() if cls == "demon" and kit != null else 1.0))
@@ -3045,6 +3047,7 @@ var slips := Callable()
 ## (THE PORTAL RUN) How long he has not gone a step of himself.
 var _stood_at := Vector2.INF
 var _stood_from := 0.0
+var _boss_struck := -99.0
 func stood_for() -> float:
 	return _clock - _stood_from
 
@@ -3099,6 +3102,8 @@ func rolled_through(who = null, from := Vector2.INF) -> void:
 func _portal_cap(m, dmg: float) -> float:
 	var most: float = floorf(PortalRun.cap(m.mgr.main, m) * (max_barrier + max_life))
 	if not _biting:
+		if bool(m.boss):
+			_boss_struck = _clock
 		if m.has_meta("strikes"):
 			m.set_meta("struck_him", m.get_meta("strikes"))
 			m.remove_meta("strikes")

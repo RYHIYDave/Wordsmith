@@ -579,7 +579,8 @@ static func strength(main, f: int, n: int) -> Dictionary:
 ##   WHICH OF A BOSS'S BLOWS IS PLAIN: his first move (the first of his own `acts`), or those named in FIGHT; everything else is great.
 ##   THE SAME MOVE'S NEXT BLOW, within AGAIN_FOR seconds of the first (a second cut, a third ring), takes AGAIN of that. GROUND that bites and bites: all its
 ##     bites within GROUND_FOR seconds are together one blow of his, no more (`tick`, `ground_most`).
-##   NOBODY STANDS STILL: who has not gone a step of himself for STANDS `secs` seconds (`big`: before a big boss) is struck the harder the longer he stands, by so much more a second, up to the cap. A step, a roll,
+##   NOBODY STANDS STILL: who has not gone a step of himself for STANDS `secs` seconds (`big`: before a big boss) is struck the harder the longer he stands, by so much more a second, up to the cap; and before a boss his
+##     barrier does not begin to fill again (`fight`: so long after the last blow of his). A step, a roll,
 ##     and it is over: who fights as one fights, and moves, never meets it.
 ##   WHAT A BLOW LEAVES (poison, fire) is part of what it takes of him: LEFT of what it was.
 ##   A leader's and a guardian's blow: RANK. LEVEL 1 is as it was, a fifth harder (FIRST). PAST 20 the measure grows on as RUN has it (main.gd endless_tough).
@@ -603,7 +604,7 @@ const FIGHT := {
 	"princess": {"plain": ["spear", "wing"], "unit": 0.32, "life": 0.36},
 	"gqueen": {"plain": ["rake", "lash"], "unit": 0.42, "life": 0.68},
 	"eye": {"plain": ["arm", "wreck", "surge", "sweep"], "life": 0.9},
-	"fleshmancer": {"plain": ["arm", "swims", "crack"], "unit": 0.62, "life": 1.6},
+	"fleshmancer": {"plain": ["arm", "swims", "crack"], "unit": 0.62, "k": 1.1, "life": 1.7},
 }
 const SIZES := {"tiny": "small", "small": "small", "medium": "middle", "large": "large", "boss": "large"}
 const RANK := {"leader": 1.3, "guardian": 1.4}
@@ -617,7 +618,7 @@ const GENTLE := {2: 0.75}
 ## HOW LONG A BOSS STANDS, by level: the game's own rule gives him two fifths of a life more a level (main.gd strength_at), and a real hero's blows grow faster: so much more life on top,
 ## that a fight is as long at every level. (One place, with `life` of FIGHT: monster.gd setup asks `arm`.)
 const LASTS := {1: 1.0, 2: 0.75, 3: 1.0, 4: 1.2, 5: 1.4, 6: 1.9, 7: 2.2, 8: 2.5, 10: 2.7, 12: 3.0, 15: 4.0, 18: 5.0, 20: 5.2}
-const STANDS := {"secs": 4.5, "big": 3.5, "within": 0.7, "boss": 0.5, "else": 0.25}
+const STANDS := {"secs": 4.5, "big": 3.5, "within": 0.7, "boss": 0.5, "else": 0.25, "fight": 10.0}
 const LEFT := 0.5
 ## (what is less than so much of his ordinary blow is a chip of one, and is never made more: it stays that part of it)
 const CHIP := 0.4
