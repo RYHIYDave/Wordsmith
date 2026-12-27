@@ -541,8 +541,7 @@ static func other_level(main, floor_n: int) -> int:
 		n = level(main)
 	if n > DEEPEST or floor_n < 1 or floor_n > DEEPEST:
 		return 0
-	# (its own number: only what is eased there too: EASE)
-	return n if n != floor_n or (floor_n <= EASE_TO and not _easing(str(here(main)["boss"])).is_empty()) else 0
+	return n if n != floor_n else 0
 
 
 ## (loot.gd power) What is found on the floor he is on, and what the town sells after it, goes by; 0: as without the portal.
@@ -564,24 +563,8 @@ static func strength(main, f: int, n: int) -> Dictionary:
 	var S: Dictionary = main.strength_at(f, float(n), 1.0, float(n))
 	S["words"] = main.loot.words_found_at(n)
 	S["portal"] = n
-	# (how hard its foes and its boss strike: HOW HARD IT HITS, below)
-	var e := ease_of(here(main), f, n)
-	S["life"] *= float(e[0])
-	S["boss"] *= float(e[1]) * float(GENTLE.get(n, [1.0, 1.0])[0])
+	# (how hard its foes and its boss strike, and how long its boss stands: HOW HARD IT HITS, below)
 	return S
-
-
-## WHAT THE RULE ALONE DOES NOT MAKE FAIR, by its boss, measured at levels 2 to 4 (tools/portal_fair.sh): [its foes' life, its boss's life], times what the
-## rule gives. Whole up to level EASE_TO, and less and less from there to the place's own number, where it is nothing (a place above its number has none).
-const EASE_TO := 4
-const EASED := 8
-const EASE := {
-	"headsman": [1.0, 0.85], "chained": [1.0, 0.6], "stoker": [1.0, 0.65], "unfinished": [1.0, 0.65], "queen": [1.0, 0.6], "stag": [1.0, 0.52],
-	"warchief": [1.0, 0.42], "crier": [1.0, 0.85], "ratking": [1.0, 0.8], "scraper": [1.0, 0.9], "physician": [1.0, 0.9], "princess": [1.0, 0.36],
-	"prince": [1.0, 0.9], "gqueen": [1.0, 0.68], "gking": [1.0, 0.3],
-}
-## (as he fights today, where his new fight's switch is off and its numbers do not do)
-const EASE_TODAY := {"headsman": [1.0, 1.0]}
 
 
 # --- HOW HARD IT HITS ---
@@ -605,18 +588,21 @@ const CUT := {1: 0.0, 2: 0.18, 3: 0.21, 4: 0.23, 5: 0.25, 6: 0.27, 10: 0.3, 20: 
 const SHARE := {"small": [0.03, 0.04], "middle": [0.07, 0.09], "large": [0.13, 0.16], "circle": [0.13, 0.16], "plain": [0.13, 0.16], "great": [0.28, 0.38], "big plain": [0.16, 0.20], "big great": [0.35, 0.45]}
 ## A FIGHT'S OWN WORDS FOR ITS BLOWS, where his first move does not say it: `plain`, his everyday ones; `chip`, small things of his that are never made more; `unit`, what of a roll of
 ## his his plain blow is (else his first move's `dmg`, else 1); `k`, all his blows times that:
-## a fight half as long again as the others lands so many more of them.
+## a fight half as long again as the others lands so many more of them; `life`: his life times that, so that a hand that gets out of half his blows needs 45 to 75 seconds for him (a big one
+## 75 to 120), measured with real heroes at level 3 (tools/hits.sh, HAND=half): one line a boss, his fight's length in it.
 const FIGHT := {
-	"headsman": {"plain": ["stroke", "claw"], "unit": 0.27},
-	"chained": {"plain": ["lash", "sweep", "snap", "chop", "home"], "unit": 0.3},
-	"stoker": {"plain": ["slam", "swipes"], "unit": 1.3},
-	"unfinished": {"plain": ["back", "hop"], "unit": 0.85},
-	"crier": {"plain": ["club"], "chip": ["roll"], "unit": 0.62},
-	"ratking": {"plain": ["string", "close"], "chip": ["fly", "bite"], "unit": 0.62},
-	"physician": {"plain": ["rap", "dart"], "unit": 0.44, "k": 0.85},
-	"princess": {"plain": ["spear", "wing"], "unit": 0.32},
-	"gqueen": {"plain": ["rake", "lash"], "unit": 0.42},
-	"fleshmancer": {"plain": ["arm", "swims"], "unit": 0.62},
+	"amalgam": {"life": 1.0}, "cantor": {"life": 1.0}, "queen": {"life": 0.65}, "stag": {"life": 0.57}, "warchief": {"life": 0.7}, "gking": {"life": 0.48}, "scraper": {"life": 0.9}, "quill": {"life": 0.9},
+	"prince": {"life": 0.9},
+	"headsman": {"plain": ["stroke", "claw"], "unit": 0.27, "life": 1.9},
+	"chained": {"plain": ["lash", "sweep", "snap", "chop", "home"], "unit": 0.3, "life": 0.6},
+	"stoker": {"plain": ["slam", "swipes"], "unit": 1.3, "life": 2.2},
+	"unfinished": {"plain": ["back", "hop"], "unit": 0.85, "life": 1.05},
+	"crier": {"plain": ["club"], "chip": ["roll"], "unit": 0.62, "life": 0.85},
+	"ratking": {"plain": ["string", "close"], "chip": ["fly", "bite"], "unit": 0.62, "life": 0.8},
+	"physician": {"plain": ["rap", "dart"], "unit": 0.44, "k": 0.85, "life": 0.55},
+	"princess": {"plain": ["spear", "wing"], "unit": 0.32, "life": 0.36},
+	"gqueen": {"plain": ["rake", "lash"], "unit": 0.42, "life": 0.68},
+	"fleshmancer": {"plain": ["arm", "swims"], "unit": 0.62, "life": 1.35},
 }
 const SIZES := {"tiny": "small", "small": "small", "medium": "middle", "large": "large", "boss": "large"}
 const RANK := {"leader": 1.3, "guardian": 1.4}
@@ -625,9 +611,11 @@ const AGAIN := 0.5
 const AGAIN_FOR := {"plain": 0.9, "great": 3.0}
 ## (a boss's blow: toward the lower of the two)
 const MOVES := 0.85
-## (the first boss of his deck meets a hero with one word and little to strike with, whose fight was half as long again as a level's later on: that level's boss has so much of his life,
-## and his blows are that much of themselves: [his life, his blows])
-const GENTLE := {2: [0.75, 0.75]}
+## (the first boss of his deck meets a hero with one word and little to strike with: his blows times that)
+const GENTLE := {2: 0.75}
+## HOW LONG A BOSS STANDS, by level: the game's own rule gives him two fifths of a life more a level (main.gd strength_at), and a real hero's blows grow faster: so much more life on top,
+## that a fight is as long at every level. (One place, with `life` of FIGHT: monster.gd setup asks `arm`.)
+const LASTS := {1: 1.0, 2: 0.75, 3: 1.0, 4: 1.2, 5: 1.4, 6: 1.85, 7: 2.05, 8: 2.15, 10: 2.15}
 const STANDS := {"secs": 6.0, "within": 0.7, "boss": 0.4, "else": 0.25}
 const LEFT := 0.5
 ## (what is less than so much of his ordinary blow is a chip of one, and is never made more: it stays that part of it)
@@ -728,6 +716,9 @@ static func _rank(m) -> float:
 static func arm(main, m) -> void:
 	if main == null or not active(main) or level_of(main) <= 1:
 		return
+	if bool(m.boss):
+		m.max_life = maxf(1.0, roundf(m.max_life * float(FIGHT.get(str(m.kind), {}).get("life", 1.0)) * _at(LASTS, mini(level_of(main), DEEPEST))))
+		m.life = m.max_life
 	var avg: float = (m.dmg_min + m.dmg_max) / 2.0
 	if avg <= 0.0:
 		return
@@ -752,7 +743,7 @@ static func blow(main, m, raw: float, el: String, move: String, tick: bool, cloc
 	var S: Array = SHARE[by]
 	var mid := (float(S[0]) + float(S[1])) / 2.0
 	var s := mid * k if tick or chip else clampf(mid * k * (MOVES if bool(m.boss) else 1.0), float(S[0]), float(S[1]))
-	s *= float(F.get("k", 1.0)) * (float(GENTLE.get(n, [1.0, 1.0])[1]) if bool(m.boss) else 1.0)
+	s *= float(F.get("k", 1.0)) * (float(GENTLE.get(n, 1.0)) if bool(m.boss) else 1.0)
 	if bool(m.boss) and not tick and not chip:
 		var was: Array = m.get_meta("struck_him") if m.has_meta("struck_him") else ["", -99.0]
 		if str(was[0]) == move and clock - float(was[1]) < float(AGAIN_FOR["plain" if by.ends_with("plain") else "great"]):
@@ -772,22 +763,6 @@ static func ground_most(main, m) -> float:
 ## The most one blow of `m`'s may take of him.
 static func cap(main, m) -> float:
 	return float(MOST["first"]) if level_of(main) <= 1 else float(MOST["boss" if m != null and bool(m.boss) else "else"])
-
-
-static func _easing(boss: String) -> Array:
-	if EASE_TODAY.has(boss) and not load("res://scripts/anew.gd").new_fight({"kind": boss}):
-		return EASE_TODAY[boss]
-	return EASE.get(boss, [])
-
-
-static func ease_of(c: Dictionary, f: int, n: int) -> Array:
-	var e := _easing(str(c["boss"]))
-	if e.is_empty() or n >= f and f > EASE_TO:
-		return [1.0, 1.0]
-	# (a floor no deeper than that: gone by level EASED)
-	var to := f if f > EASE_TO else EASED
-	var k := clampf(float(to - n) / maxf(1.0, float(to - EASE_TO)), 0.0, 1.0)
-	return e.map(func(v): return pow(float(v), k))
 
 
 ## A floor's own list of foes (`data`, its monsters.json as read) made level `n`'s before anything is dealt from it, by the visit's number: the

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The tables of tools/hits.sh: tools/hits.py <dir> [<dir before>]. Bosses: seconds till one who stands still is dead, blow by blow (mean % of a whole hero, how many); foes by size; crowds."""
+"""The tables of tools/hits.sh: tools/hits.py <dir> [<dir before>]. Bosses: won of how many, how long a fight is (one lost reckoned on to its end); seconds till one who stands still is dead, blow by blow (mean % of a whole hero, how many); foes by size; crowds."""
 import collections, glob, json, re, sys
 def read(d):
     o = {"HITBOSS": [], "HITFOE": [], "HITCROWD": []}
@@ -21,7 +21,7 @@ for d in sys.argv[1:]:
                 for m, l in r["by"].items(): B[m] += l
             if k[3] in ("half", "good", "never"):
                 w = [r for r in q if r["end"] == "won"]
-                print("%2d %-9s %-10s %-5s won %2d of %2d | %s" % (*k[:4], len(w), len(q), "  ".join("%s %s%.0f s, %d fl, low %.0f%%%s" % (r["cls"][:4], {"won": "", "FELL": "FELL ", "time": "TIME "}[r["end"]], r["t"], r["drunk"], 100 * r["low"], "" if r["end"] == "won" else ", left %.0f%%" % (100 * r["left"])) for r in q)))
+                print("%2d %-9s %-10s %-5s won %2d of %2d, %3.0f s | %s" % (*k[:4], len(w), len(q), sum(r["t"] / max(0.1, 1 - (r["left"] if r["end"] != "won" else 0)) for r in q) / len(q), "  ".join("%s %s%.0f s, %d fl, low %.0f%%%s" % (r["cls"][:4], {"won": "", "FELL": "FELL ", "time": "TIME "}[r["end"]], r["t"], r["drunk"], 100 * r["low"], "" if r["end"] == "won" else ", left %.0f%%" % (100 * r["left"])) for r in q)))
                 continue
             print("%2d %-9s %-10s %-5s %-4s | %s | %s" % (*k, " ".join("%s %s%s" % (r["cls"][:4], "%.0f" % r["t"], {"FELL": "", "won": "won", "time": "ALIVE"}[r["end"]]) for r in q),
                 "; ".join("%s %s%%(%s-%s) x%d" % (m, pc(l), "%.0f" % (100 * min(l)), "%.0f" % (100 * max(l)), len(l)) for m, l in sorted(B.items(), key=lambda x: -len(x[1])))))
