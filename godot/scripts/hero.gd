@@ -814,6 +814,15 @@ func _power_depth() -> float:
 	return float(map.depth) if map != null else 1.0
 
 
+## What a blow has left on him (poison, fire, frost, bleeding) eats of his barrier like any harm, but does not put off its filling again: the blow itself has done that. (Else every blow of one who
+## burns or poisons kept it down twice as long, and she whose second life it is, the Mage, fought with half of hers: 27 Dec 2026.)
+func _through_barrier_left(dmg: float) -> float:
+	var was := _barrier_wait
+	var over := _through_barrier(dmg)
+	_barrier_wait = was
+	return over
+
+
 ## THE THREE DEFENCES: harm taken by his barrier first; what is left of it, for his life. Every harm waits his barrier's filling.
 func _through_barrier(dmg: float) -> float:
 	# (THE FIFTEEN OF THE THREE DEFENCES: Quickglass, it begins to fill sooner)
@@ -3497,7 +3506,7 @@ func dots() -> void:
 	if burn_t > 0.0:
 		var b := maxf(1.0, roundf(burn_dps * 0.5))
 		if not unhurt:
-			life -= _through_barrier(b)
+			life -= _through_barrier_left(b)
 		_tell({"t": "hit", "x": world.x, "y": world.y, "amount": b, "crit": false, "el": "fire", "onHero": true})
 		if life <= 0.0:
 			_fall("fire")
@@ -3505,7 +3514,7 @@ func dots() -> void:
 	if poison_t > 0.0:
 		var p := maxf(1.0, roundf(poison_dps * 0.5))
 		if not unhurt:
-			life -= _through_barrier(p)
+			life -= _through_barrier_left(p)
 		_tell({"t": "hit", "x": world.x, "y": world.y, "amount": p, "crit": false, "el": "phys", "onHero": true, "poison": true})
 		if life <= 0.0:
 			_fall("poison")
@@ -3514,7 +3523,7 @@ func dots() -> void:
 	if chill_t > 0.0 and frostbite_dps > 0.0:
 		var f := maxf(1.0, roundf(frostbite_dps * 0.5))
 		if not unhurt:
-			life -= _through_barrier(f)
+			life -= _through_barrier_left(f)
 		_tell({"t": "hit", "x": world.x, "y": world.y, "amount": f, "crit": false, "el": "frost", "onHero": true})
 		if life <= 0.0:
 			_fall("cold")
@@ -3529,7 +3538,7 @@ func dots() -> void:
 		if hf != null:
 			b = maxf(1.0, roundf(FoeHigh.bleed_k(hf, self, b, moved)))
 		if not unhurt:
-			life -= _through_barrier(b)
+			life -= _through_barrier_left(b)
 		_tell({"t": "hit", "x": world.x, "y": world.y, "amount": b, "crit": false, "el": "phys", "onHero": true})
 		if life <= 0.0:
 			_fall("wounds")

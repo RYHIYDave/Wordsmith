@@ -647,8 +647,8 @@ static func level_of(main) -> int:
 static func whole(main, n: int, h) -> float:
 	var T: float = _at(WHOLE, mini(n, DEEPEST)) * (main.endless_tough() if n > DEEPEST else 1.0)
 	var his: float = float(h.max_life) + float(h.max_barrier) if h != null and is_instance_valid(h) else T
-	# (one who has less than his level's is measured by himself for the most of it: he has it hard enough)
-	return sqrt(T * clampf(his, T * 0.4, T * 2.5)) if his >= T else pow(T, 0.25) * pow(maxf(his, T * 0.4), 0.75)
+	# (one who has less than his level's is measured by himself: he has it hard enough)
+	return sqrt(T * minf(his, T * 2.5)) if his >= T else maxf(his, T * 0.4)
 
 
 ## Who strikes: "small", "middle", "large"; a boss: "plain" or "great", "big ..." on a fifth level.
