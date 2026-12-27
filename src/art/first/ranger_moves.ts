@@ -9,6 +9,7 @@ import { about, add, bonesAt, dot, elbowFor, heading, mul, norm, solve, sub } fr
 import type { Bones, Key3, Motion, Posed, Skeleton, V3 } from './../skeleton';
 import { RF_BODY, RF_BOW } from './ranger_bones';
 import { RF_GUARD } from './ranger_stand';
+import { quiverOf } from './ranger';
 
 export const FR = 1 / 30, HIT = 10, NEXT = 20, LONG = 28;
 const B = RF_BODY, R = RF_GUARD, D = Math.PI / 180;
@@ -36,13 +37,13 @@ function drawn(f: number, el: number, roll: number, pull: number, from: V3 | { a
 }
 /** HIS HANDS APART: each from its own shoulder, a way (degrees to the left of ahead, degrees up) and how much of the arm; the bow's own way. */
 type Reach = readonly [number, number, number];
-const out = (r: Reach): V3 => mul(heading(r[0], r[1]), ARM * r[2]);
-function loose(f: number, l: Reach, r: Reach, bow: Reach, p: P, o: { el?: V3; er?: V3; turn?: number } = {}): At {
-  const s = at0(p);
-  return { f, p: { ...p, wAz: bow[0], wEl: bow[1], wRoll: bow[2], draw: 0 }, l: add(s.shoulderL, out(l)), r: add(s.shoulderR, out(r)), el: o.el ?? [0, 0.6, -1], er: o.er ?? [-0.4, -0.7, -0.6], strung: false, turn: o.turn ?? 0 };
-}
 /** His string hand over his shoulder at the quiver, an arrow between its fingers. */
 const QUIVER: Reach = [150, 58, 0.52], AT_QUIVER: { el?: V3; er?: V3 } = { er: [0.5, -0.8, 0.8] };
+const out = (r: Reach): V3 => mul(heading(r[0], r[1]), ARM * r[2]);
+function loose(f: number, l: Reach, r: Reach, bow: Reach, p: P, o: { el?: V3; er?: V3; turn?: number } = {}): At {
+  const s = at0(p), q = quiverOf(s);
+  return { f, p: { ...p, wAz: bow[0], wEl: bow[1], wRoll: bow[2], draw: 0 }, l: add(s.shoulderL, out(l)), r: r === QUIVER ? add(q.mouth, add(mul(q.way, 7), mul(s.chest[0], 1.5))) : add(s.shoulderR, out(r)), el: o.el ?? [0, 0.6, -1], er: o.er ?? [-0.4, -0.7, -0.6], strung: false, turn: o.turn ?? 0 };
+}
 /** His stand as a moment of a move. */
 function guard(f: number, turn = 0): At {
   const s = at0({}), look = (a: V3, m: V3, b: V3): V3 => sub(m, mul(add(a, b), 0.5));
@@ -206,6 +207,8 @@ function moon(): Motion {
 }
 export const THREE = moon();
 export const SHOTS: Readonly<Record<string, Motion>> = { tap1: ONE, tap2: TWO, tap3: THREE };
+/** When his hand is at the quiver and when that arrow is on the string: on the way home from each; at the beginning of the second and the third. */
+export const FETCH = { home: [23.4, 26], tap2: [4.2, 6.6], tap3: [1.4, 3.2] } as const;
 /** Him at a picture of a move. */
 export const posedAt = (m: Motion, f: number): Posed => bonesAt(m.keys, R, f * FR);
 void about;
