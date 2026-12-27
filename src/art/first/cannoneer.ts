@@ -82,7 +82,7 @@ const limb = (a: V3, z: V3, x0: V3, rows: readonly (readonly [number, number, nu
 
 interface Stuffs { [k: string]: number }
 export function cfStuffs(b: Solid7, ember: number): Stuffs {
-  const calm = [1, 1, 2, 3, 4, 5, 6], band = b.stuff({ ramp: BAND, gain: 1.35, lift: 0.0, steps: calm, seam: 0.8, whole: 5, takes: 0.4 });
+  const calm = [1, 1, 2, 3, 4, 5, 6], deep = [1, 2, 2, 3, 4, 5, 6], band = b.stuff({ ramp: BAND, gain: 1.35, lift: 0.0, steps: calm, seam: 0.8, whole: 5, takes: 0.4 });
   const green = b.stuff({ ramp: GREEN, gain: 1.45, lift: -0.02, steps: calm, seam: 0.8, whole: 3, takes: 0.4 });
   return {
     band, green,
@@ -90,13 +90,13 @@ export function cfStuffs(b: Solid7, ember: number): Stuffs {
     face: b.stuff({ ramp: FACE, gain: 1.3, lift: -0.04, steps: [1, 2, 2, 3, 4, 5, 5], seam: 0.9, whole: 3, takes: 0.3 }),
     hair: b.stuff({ ramp: HAIR, gain: 1.45, lift: -0.02, steps: calm, seam: 1.7, whole: 4, takes: 0.2 }),
     tache: b.stuff({ ramp: ramp7(LINE, '#3a1a30', '#562630', '#703430', '#8c4a34', '#a8623c', '#c88650'), gain: 1.4, lift: 0.0, steps: calm, seam: 1.0, whole: 3, takes: 0.2 }),
-    red: b.stuff({ ramp: RED, gain: 1.4, lift: -0.06, steps: calm, seam: 0.6, whole: 5, takes: 0 }),
-    shirt: b.stuff({ ramp: CREAM, gain: 1.4, lift: -0.05, steps: calm, seam: 0.8, whole: 5, takes: 0.4, paint: (u, _v, t) => ((((Math.floor(u) % 2) + 2) % 2) ? [band, t] as const : 0) }),
-    slate: b.stuff({ ramp: SLATE, gain: 1.6, lift: -0.11, steps: calm, seam: 0.8, whole: 8, takes: 0.3 }),
-    leather: b.stuff({ ramp: LEATHER, gain: 1.4, lift: -0.06, steps: calm, seam: 0.6, whole: 5, takes: 0.3 }),
-    boot: b.stuff({ ramp: BOOT, gain: 1.6, lift: -0.13, steps: calm, seam: 0.7, whole: 6, takes: 0.2 }),
-    oak: b.stuff({ ramp: OAK, gain: 1.5, lift: -0.12, steps: calm, seam: 0.7, whole: 5, takes: 0.3 }),
-    hoop: b.stuff({ ramp: HOOP, gain: 1.45, lift: -0.12, steps: calm, seam: 0.6, whole: 3, takes: 0.4 }),
+    red: b.stuff({ ramp: RED, gain: 1.4, lift: -0.06, steps: deep, seam: 0.6, whole: 5, takes: 0 }),
+    shirt: b.stuff({ ramp: CREAM, gain: 1.4, lift: -0.05, steps: deep, seam: 0.8, whole: 5, takes: 0.4, paint: (u, _v, t) => ((((Math.floor(u) % 2) + 2) % 2) ? [band, t] as const : 0) }),
+    slate: b.stuff({ ramp: SLATE, gain: 1.6, lift: -0.11, steps: deep, seam: 0.8, whole: 8, takes: 0.3 }),
+    leather: b.stuff({ ramp: LEATHER, gain: 1.4, lift: -0.06, steps: deep, seam: 0.6, whole: 5, takes: 0.3 }),
+    boot: b.stuff({ ramp: BOOT, gain: 1.6, lift: -0.13, steps: deep, seam: 0.7, whole: 6, takes: 0.2 }),
+    oak: b.stuff({ ramp: OAK, gain: 1.5, lift: -0.12, steps: deep, seam: 0.7, whole: 5, takes: 0.3 }),
+    hoop: b.stuff({ ramp: HOOP, gain: 1.45, lift: -0.12, steps: deep, seam: 0.6, whole: 3, takes: 0.4 }),
     brass: b.stuff({ ramp: BRONZE, gain: 1.6, lift: -0.05, steps: calm, seam: 0.6, whole: 3, takes: 0.4 }),
     bronze: b.stuff({ ramp: BRONZE, gain: 1.75, lift: -0.13, steps: calm, seam: 0.6, whole: 6, takes: 0.5 }),
     iron: b.stuff({ ramp: IRON, gain: 1.75, lift: -0.13, steps: calm, seam: 0.6, whole: 4, takes: 0.5 }),
@@ -341,9 +341,13 @@ const sideOf = (_s: unknown, _l: V3): number => 1;
 void cfIron;
 
 export interface CfFrame { px: Px; drawn: Drawn7; ax: number; ay: number; muzzle: { x: number; y: number }; over: boolean; solid: Solid7 }
-/** HIM, from one of his eight sides. `still`: the pose his light is taken from (so that no plane blinks while he only breathes). */
-export function paintCf(o: CfPosed, side: CfSide, kegs = 3, rim: string | null = WU_RIM, still: CfPosed | null = null): CfFrame {
+/** ALL HIS BREATH: him at ten moments of a loop in which he only stands; given to `paintCf`, a plane is as light as it is in the mean of them, so that it hardly blinks as he breathes
+ * (tools: of 100 dots that stay, 2.4 blink; 2.9 without, 2.1 in today's). Not for a run or a blow. */
+export const breathOf = (pose: (f: number) => CfPosed, n: number, kegs = 3): Solid7[] => Array.from({ length: 10 }, (_, i) => buildCf(pose((i * n) / 10), kegs));
+/** HIM, from one of his eight sides. */
+export function paintCf(o: CfPosed, side: CfSide, kegs = 3, rim: string | null = WU_RIM, breath: readonly Solid7[] | null = null): CfFrame {
   const C = CF_CANVAS, st = turnedStage(stage('front', C.ax, C.ay, C), CF_SPIN[side]), b = buildCf(o, kegs);
-  const drawn = paint7(b, st, [], C.w, C.h, rim, still ? buildCf(still, kegs) : null), m = gunAt(o.gun, CF_GUN.mouth), [mx, my] = st.at(m);
+  if (breath) b.amid = breath;
+  const drawn = paint7(b, st, [], C.w, C.h, rim), m = gunAt(o.gun, CF_GUN.mouth), [mx, my] = st.at(m);
   return { px: drawn.px, drawn, ax: C.ax, ay: C.ay, muzzle: { x: mx, y: my }, over: st.near(m) > st.near(o.s.ribs), solid: b };
 }
