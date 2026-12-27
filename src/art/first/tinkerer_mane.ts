@@ -66,8 +66,14 @@ export class Mane {
         const acc = at3(add(f, mul(sub(wind, v[i]), drag)), sub(v[i - 1], v[i]), 26);
         const nv = add(v[i], mul(acc, dt));
         let q = add(p[i], mul(nv, dt));
-        const d = sub(q, p[i - 1]);
-        q = add(p[i - 1], mul(d, seg / (len(d) || 1)));
+        // (however fast she whips round, a lock bends only so far from the way it grew, the tip farther than the root: a mane, never a cap or a ball)
+        let d = norm(sub(q, p[i - 1]));
+        const grew = norm(sub(want[i], want[i - 1])), c = Math.max(-1, Math.min(1, dot(d, grew))), most = (16 + 11 * i) * Math.PI / 180;
+        if (Math.acos(c) > most) { const side = norm(at3(d, grew, -c), [0, 0, 1]); d = at3(mul(grew, Math.cos(most)), side, Math.sin(most)); }
+        q = add(p[i - 1], mul(d, seg));
+        // (nor does it lie in her head)
+        const off = sub(q, s.head), far = len(off);
+        if (far < 7.2) q = add(s.head, mul(off, 7.2 / (far || 1)));
         v[i] = mul(sub(q, p[i]), 1 / dt);
         p[i] = q;
       }
@@ -80,4 +86,3 @@ export class Mane {
   /** Her hair come to rest at a pose, a light wind in it. */
   static still(s: Skeleton, secs = 1.2, wind: V3 = [-18, 0, 4]): Lock[] { const m = new Mane(s); for (let i = 0; i < secs * 240; i++) m.step(s, 1 / 240, wind); return m.locks(); }
 }
-void dot;
