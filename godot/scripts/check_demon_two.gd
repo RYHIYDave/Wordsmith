@@ -70,6 +70,11 @@ func _lay_word(i: int, front, behind) -> void:
 	for k in 3:
 		L.front[k].fill(null)
 		L.behind[k].fill(null)
+	# (a run without its slots: one of each)
+	if L.front[i].is_empty():
+		L.front[i].resize(1)
+	if L.behind[i].is_empty():
+		L.behind[i].resize(1)
 	if front != null:
 		L.front[i][0] = front
 	if behind != null:
