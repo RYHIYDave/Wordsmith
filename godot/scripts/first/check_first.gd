@@ -163,5 +163,16 @@ func run(main, hero, d: String) -> void:
 				if L.has(k) and (L[k].size() != 8 or L[k].any(func(s): return s.size() != int(L["n"]))):
 					bad.append("%s %s" % [name_, k])
 		_line_(bad.is_empty(), "every list from all eight sides: %s %s" % [h.first.lists.keys(), bad])
+	if h.first != null:
+		# (here he is shown from the painted pictures themselves; in the app from what the import made of them: first.gd _sheet)
+		var off: Array = []
+		for png in h.first.file.d["sheets"]:
+			var at := "res://assets/first/%s/%s" % [h.first.cls, png]
+			var one := Image.new()
+			one.load_png_from_buffer(FileAccess.get_file_as_bytes(at))
+			var two: Image = load(at).get_image() if ResourceLoader.exists(at) else null
+			if two == null or two.get_format() != Image.FORMAT_L8 or two.get_size() != one.get_size() or two.get_data() != one.get_data():
+				off.append(png)
+		_line_(off.is_empty(), "his %d sheets are the same dot for dot as the app loads them %s" % [h.first.file.d["sheets"].size(), off])
 	print("CHECK %d of %d right%s" % [_said - _wrong.size(), _said, "" if _wrong.is_empty() else ", WRONG: %s" % [_wrong]])
 	M.get_tree().quit()
