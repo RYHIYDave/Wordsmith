@@ -141,18 +141,18 @@ const CARDS := {
 ## the Last Round, Hot Streak and Taped Knuckles are, the fight's own words)
 const NAMES := ["The Encore", "The Hat Trick", "Counting Beads"]
 
-## THE FOURTH GLOBE'S NAME: The Hat Trick with this on (his pick, 15 Dec 2026: “The Hat Trick (Recommended)”); its id stays
+## THE FOURTH GLOBE'S NAME: Hat Trick with this on (till 27 Dec 2026 The Hat Trick); its id stays
 ## `fourthglobe`. Put on the game's own pieces as items.json is read (loot.gd _ready), and on any piece a save holds as it is read
 ## back (save.gd restore_run, restore_meta), wherever in it.
-const PIECE_NAME := "The Hat Trick"
-const PIECE_OLD := "The Fourth Globe"
+const PIECE_NAME := "Hat Trick"
+const PIECE_OLD := ["The Fourth Globe", "The Hat Trick"]
 
 
 static func rename_pieces(x) -> void:
 	if not on():
 		return
 	if x is Dictionary:
-		if x.get("unique") == "fourthglobe" and str(x.get("name", "")) == PIECE_OLD:
+		if x.get("unique") == "fourthglobe" and str(x.get("name", "")) in PIECE_OLD:
 			x["name"] = PIECE_NAME
 		for k in x:
 			if x[k] is Dictionary or x[k] is Array:

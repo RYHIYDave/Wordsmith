@@ -442,8 +442,8 @@ func _pieces() -> void:
 	var made = M.loot.unique_piece("fourthglobe")
 	var held := {"bag": [{"unique": "fourthglobe", "name": B5.PIECE_OLD}], "gear": {"mainhand": {"unique": "fourthglobe", "name": B5.PIECE_OLD}}}
 	B5.rename_pieces(held)
-	_line(str(M.loot._uniques["defs"]["fourthglobe"]["name"]) == "The Hat Trick" and made != null and str(made["name"]) == "The Hat Trick"
-		and str(held["bag"][0]["name"]) == "The Hat Trick" and str(held["gear"]["mainhand"]["name"]) == "The Hat Trick",
+	_line(str(M.loot._uniques["defs"]["fourthglobe"]["name"]) == "Hat Trick" and made != null and str(made["name"]) == "Hat Trick"
+		and str(held["bag"][0]["name"]) == "Hat Trick" and str(held["gear"]["mainhand"]["name"]) == "Hat Trick",
 		"the piece's name: \"%s\" (its id fourthglobe), on a new one (\"%s\") and on one a save holds (\"%s\")" % [M.loot._uniques["defs"]["fourthglobe"]["name"], made["name"] if made != null else "", held["bag"][0]["name"]])
 	if made != null:
 		await _hat_pic(made)

@@ -1652,7 +1652,7 @@ func uniqueswar(main, hero, dir: String) -> void:
 	var n1: int = U.told.size()
 	K._use_evasive(other.world - (other.world - h.world).normalized() * 0.8, (other.world - h.world).normalized())
 	await M._wait(0.9)
-	_line(U.told.slice(n1).any(func(e): return e["id"] == "widowfall") and other.bleed_t > 0.0, "Widowfall: Leaping Chop lands with a Cleave all round him, and what it strikes bleeds")
+	_line(U.told.slice(n1).any(func(e): return e["id"] == "widowfall") and other.bleed_t > 0.0, "Widowfall: Axefall lands with a Cleave all round him, and what it strikes bleeds")
 	_bare()
 	# SET 1: THE WARHAMMER
 	h.talents = ["warhammer"]
@@ -3481,11 +3481,11 @@ func demonfilm(main, hero, dir: String) -> void:
 	# (the rakes' own stop of a breath gives way to the game's, fx.gd hold, when that already holds the world: seen either way)
 	lines.append("the world held a breath as the rakes land (the rake's own stop, or the game's): %s" % ("seen" if bool(seen.get("rake:stop", false)) or bool(seen.get("rake2:stop", false)) else "not seen"))
 	say.call("DREAD slows the pack near the demon", bool(seen.get("rake:dread", false)))
-	say.call("Damning holds them a moment (stunned %d, staggered %d)" % [int(seen.get("damning:stun", 0)), int(seen.get("damning:stagger", 0))], int(seen.get("damning:stun", 0)) + int(seen.get("damning:stagger", 0)) > 0)
+	say.call("Damnation holds them a moment (stunned %d, staggered %d)" % [int(seen.get("damning:stun", 0)), int(seen.get("damning:stagger", 0))], int(seen.get("damning:stun", 0)) + int(seen.get("damning:stagger", 0)) > 0)
 	say.call("the Smoke Step lands stunning (%d)" % int(seen.get("step:stun", 0)), int(seen.get("step:stun", 0)) > 0)
 	say.call("the Smoke Step leaves the ground burning", bool(seen.get("step:patch", false)))
 	say.call("the demon takes less (%.2f of a blow)" % float(seen.get("guard", 1.0)), float(seen.get("guard", 1.0)) < 1.0)
-	say.call("the cards: Claw Rake %.1f tiles in an arc, Damning every %.1f s" % [float(S["rake"]["range"]), float(S["damning"]["cooldown"])], bool(S["rake"].get("arc", false)) and absf(float(S["damning"]["cooldown"]) - 4.5) < 0.01)
+	say.call("the cards: Claw Rake %.1f tiles in an arc, Damnation every %.1f s" % [float(S["rake"]["range"]), float(S["damning"]["cooldown"])], bool(S["rake"].get("arc", false)) and absf(float(S["damning"]["cooldown"]) - 4.5) < 0.01)
 	lines.append("his own colours: the pack's poison or chill kept off him on %d frames (%s)" % [int(seen.get("kept_off", 0)), ", ".join(seen.get("kept_what", {}).keys())])
 	lines.append("DEMONFILM switch %s: %d wrong" % ["on" if on else "off", wrong[0]])
 	var f := FileAccess.open(dir + "/demonfilm.txt", FileAccess.WRITE)

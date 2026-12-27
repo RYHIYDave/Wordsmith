@@ -371,7 +371,7 @@ func _the_ranger(tell: Callable) -> void:
 	await _rolls_to(-5.0, 1.0)
 	_told(tell, "arrows")
 	await _runs(1.4, [_pt(-5.4, -0.6)], true)
-	_told(tell, "the Power Draw")
+	_told(tell, "Longshot")
 	zoom = GREAT
 	await _great_move(2.6, _to_thick, 1.0)
 	_told(tell, "arrows at the rest")

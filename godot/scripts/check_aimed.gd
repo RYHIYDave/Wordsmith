@@ -280,7 +280,7 @@ func _ranger() -> void:
 	h.aim_hold.start(Vector2(1, 0), "test")
 	await M.get_tree().process_frame
 	await M.get_tree().process_frame
-	_aimed_line(h.big != null and h.big.active() and h.world.distance_to(start) < 0.05, "the Ranger's Power Draw: begun at once where he stands, no Trap's roll")
+	_aimed_line(h.big != null and h.big.active() and h.world.distance_to(start) < 0.05, "the Ranger's Longshot: begun at once where he stands, no Trap's roll")
 	while h.big.active() and h.big.t < 0.6:
 		await M.get_tree().process_frame
 	var pic: Array = h.big.picture(h._side)

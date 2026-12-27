@@ -101,7 +101,7 @@ const TEXTS := {
 	"receipt": ["When hit from the front, answer at once with a free punch."],
 	"gyre": ["Axe Throw stops at the end of its flight and spins for {gyre.secs|s} seconds, hitting every enemy around the axe, then falls.", "Up to {gyre.most|n} spinning at once; a new throw replaces the oldest."],
 	"redtithe": ["On death, a Bleeding enemy makes the nearest other enemy Bleed.", "With Rend, one Cleave can make a whole room Bleed."],
-	"widowfall": ["Leaping Chop lands with a Cleave all around you, and every enemy hit Bleeds.", "With Headlong, each kill sends you leaping again."],
+	"widowfall": ["Axefall lands with a Cleave all around you, and every enemy hit Bleeds.", "With Headlong, each kill sends you leaping again."],
 	"deathknell": ["Enemies your hammer stuns ring like a bell. Hitting a ringing enemy releases a Shockwave that stuns every enemy around the ringing enemy, and those ring too."],
 	"deadweight": ["Each Smash in a row deals {weight.more|%} more damage than the last. The {weight.every|th} lands as an Earthquake, and the count starts over.", "The count drains when you stop swinging."],
 	"starbreaker": ["Earthquake calls down a meteor that lands as the hammer hits and leaves Burning Ground.", "With Tremors, the meteor shakes {fact.tremors|n} times."],
