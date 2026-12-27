@@ -128,6 +128,8 @@ export function queenC(p: PoseC): { clay: Clay; stamps: Stamp[]; light: Light } 
     bodice: c.stuff({ ramp: BLACK, cuts: SEVEN, gain: 0.6, lift: 0, whole: 2, most: 2, part: 0 }),
     bone: c.stuff({ ramp: BONE, cuts: SEVEN, gain: 1.0, lift: 0.0, rim: 1, whole: 3 }),
     crown: c.stuff({ ramp: BONE, cuts: SEVEN, gain: 1.06, lift: 0.05, rim: 1, whole: 3, bold: 1.45 }),
+    // (in the swing two of its stems stand before her white robe: they lie in shade, so that one sees them there)
+    crownShade: c.stuff({ ramp: BONE, cuts: SEVEN, gain: 0.5, lift: 0.0, whole: 6, bold: 1.45, least: 1, most: 3 }),
     rib: c.stuff({ ramp: BONE, cuts: SEVEN, gain: 1.0, lift: 0.1, whole: 2, bold: 1.15, part: 0, least: 2 }),
     spine: c.stuff({ ramp: BONE, cuts: SEVEN, gain: 1.05, lift: 0.07, rim: 1, whole: 2, casts: false }),
     disc: c.stuff({ ramp: BONE, cuts: SEVEN, gain: 0.5, lift: -0.05, whole: 2, most: 1, casts: false }),
@@ -245,11 +247,12 @@ function head(c: Clay, M: Mats, p: PoseC): void {
   const skull = grow(1.3, egg(H(-1.3, 0, 2.2), [4.9, 4.2, 5.0], W), egg(H(1.1, 0, -1.6), [3.2, 3.0, 4.2], W), limb(H(2.6, 0, -4.9), H(3.4, 0, -5.7), 1.15, 0.8), egg(H(2.2, 2.3, -0.6), [1.6, 1.35, 1.2], W), egg(H(2.2, -2.3, -0.6), [1.6, 1.35, 1.2], W), bent([H(3.9, 0, 1.6), H(4.9, 0, -1.2)], [0.45, 0.7]));
   lay(c, 'face', M.skin, skull, add(p.head, [-9, -8, -9]), add(p.head, [9, 8, 9]), 0.4);
   // the crown: a ring of bone round her head, and what has grown from it: thin stems forked like blackthorn, the hindmost longest, all blown a little back
-  const fs: Form[] = [], g = (v: V3): V3 => add(mul(f, v[0]), add(mul(l, v[1]), mul(u, v[2]))), ring = (a: number): V3 => H(Math.cos(a) * 5.5 - 1.5, Math.sin(a) * 5.1, 5.3 - Math.cos(a) * 1.1);
+  const fs: Form[] = [], shaded: Form[] = [], g = (v: V3): V3 => add(mul(f, v[0]), add(mul(l, v[1]), mul(u, v[2]))), ring = (a: number): V3 => H(Math.cos(a) * 5.5 - 1.5, Math.sin(a) * 5.1, 5.3 - Math.cos(a) * 1.1);
   const stem = (deg: number, L: number, q: number, lean: number, out: number, forks: readonly (readonly [number, number, number])[]): void => {
     const a = (deg * Math.PI) / 180, o: V3 = [Math.cos(a), Math.sin(a), 0], t: V3 = [-o[1], o[0], 0], w = norm(g([o[0] * out - lean, o[1] * out, 1])), bow = g([o[0] + 0.35, o[1], -0.1]), at = (v: number): V3 => at3(at3(ring(a), w, L * v), bow, L * 0.13 * Math.sin(v * Math.PI * 0.95));
-    fs.push(bent([0, 0.2, 0.4, 0.6, 0.8, 1].map(at), [q * 1.25, q * 1.05, q, q * 0.88, q * 0.7, 0.2], 14));
-    for (const [v, s, m] of forks) { const r = at(v), dn = norm(add(mul(w, 0.8), g([t[0] * s * 0.7 + o[0] * 0.3, t[1] * s * 0.7 + o[1] * 0.3, 0]))); fs.push(bent([r, at3(at3(r, dn, m * 0.5), w, m * 0.04), at3(at3(r, dn, m * 0.86), w, m * 0.26)], [q * 0.85, q * 0.7, 0.18], 6)); }
+    const to = p.torn && deg > 60 ? shaded : fs;
+    to.push(bent([0, 0.2, 0.4, 0.6, 0.8, 1].map(at), [q * 1.25, q * 1.05, q, q * 0.88, q * 0.7, 0.2], 14));
+    for (const [v, s, m] of forks) { const r = at(v), dn = norm(add(mul(w, 0.8), g([t[0] * s * 0.7 + o[0] * 0.3, t[1] * s * 0.7 + o[1] * 0.3, 0]))); to.push(bent([r, at3(at3(r, dn, m * 0.5), w, m * 0.04), at3(at3(r, dn, m * 0.86), w, m * 0.26)], [q * 0.85, q * 0.7, 0.18], 6)); }
   };
   // (few, far apart, no two alike: the hindmost rise highest)
   stem(-4, 12, 0.62, 0.08, 0.2, []);
@@ -257,9 +260,10 @@ function head(c: Clay, M: Mats, p: PoseC): void {
   stem(84, 25, 0.78, 0.34, 0.5, [[0.38, -1, 7.5], [0.7, 1, 5.5]]); stem(-88, 28, 0.8, 0.3, 0.46, [[0.34, -1, 8.5], [0.62, 1, 7]]);
   stem(134, 29, 0.8, 0.5, 0.46, [[0.42, 1, 8], [0.68, -1, 6]]); stem(-140, 24, 0.76, 0.42, 0.42, [[0.48, 1, 6.5]]);
   lay(c, 'crown', M.crown, grow(0.4, bent(Array.from({ length: 25 }, (_, i) => ring((i / 24) * Math.PI * 2)), [0.9, 0.9]), ...fs), add(p.head, [-34, -24, -3]), add(p.head, [12, 24, 38]), 0.4);
+  if (shaded.length) lay(c, 'crown', M.crownShade, grow(0.4, ...shaded), add(p.head, [-34, -24, -3]), add(p.head, [12, 24, 38]), 0.4);
   // her hair: a cap of it, and long locks in the water, each a flat tress
   lay(c, 'hair', M.hair, cutOut(0.5, egg(H(-1.8, 0, 2.9), [5.3, 5.1, 6.5], W), egg(H(3.4, 0, -1.6), [4.4, 4.1, 7], W)), add(p.head, [-10, -8, -8]), add(p.head, [7, 8, 10]), 0.45);
-  p.hair.forEach((k, i) => { const pts = curve(k.map((q) => H(...q)), 6), r = i === 5 ? [4.4, 4.9, 4.8, 4.3, 3, 0.12] : i === 6 ? [2, 3, 3.2, 2.6, 1.6, 0.12] : [2.4, 3.2, 3, 2.5, 1.5, 0.12]; c.tube(`lock${i}`, M.hair, pts, r.map((v) => v * 0.6), { ry: r, ref: norm([0.3, 0.6, 0.7]), n: 10, steps: 30, bump: (_t, d) => 0.12 * Math.cos((d * Math.PI) / 60) }); });
+  p.hair.forEach((k, i) => { const pts = curve(k.map((q) => H(...q)), 6), r = i === 5 ? [4.4, 4.9, 4.8, 4.3, 3, 0.12] : i === 6 ? [2, 3, 3.2, 2.6, 1.6, 0.12] : [2.4, 3.2, 3, 2.5, 1.5, 0.12]; c.tube(`lock${i}`, M.hair, pts, r.map((v) => v * 0.6), { ry: p.torn ? r.map((v) => v * 1.3) : r, ref: norm([0.3, 0.6, 0.7]), n: 10, steps: 30, bump: (_t, d) => 0.12 * Math.cos((d * Math.PI) / 60) }); });
 }
 
 /** The hem of her robe at `u` of its way round: a peak where a hand of the dead holds it, hanging between two of them, running free past the rest. */
