@@ -341,9 +341,13 @@ const sideOf = (_s: unknown, _l: V3): number => 1;
 void cfIron;
 
 export interface CfFrame { px: Px; drawn: Drawn7; ax: number; ay: number; muzzle: { x: number; y: number }; over: boolean; solid: Solid7 }
-/** HIM, from one of his eight sides. `still`: the pose his light is taken from (so that no plane blinks while he only breathes). */
-export function paintCf(o: CfPosed, side: CfSide, kegs = 3, rim: string | null = WU_RIM, still: CfPosed | null = null): CfFrame {
+/** ALL HIS BREATH: him at ten moments of a loop in which he only stands; given to `paintCf`, a plane is as light as it is in the mean of them, so that it hardly blinks as he breathes
+ * (tools: of 100 dots that stay, 2.4 blink; 2.9 without, 2.1 in today's). Not for a run or a blow. */
+export const breathOf = (pose: (f: number) => CfPosed, n: number, kegs = 3): Solid7[] => Array.from({ length: 10 }, (_, i) => buildCf(pose((i * n) / 10), kegs));
+/** HIM, from one of his eight sides. */
+export function paintCf(o: CfPosed, side: CfSide, kegs = 3, rim: string | null = WU_RIM, breath: readonly Solid7[] | null = null): CfFrame {
   const C = CF_CANVAS, st = turnedStage(stage('front', C.ax, C.ay, C), CF_SPIN[side]), b = buildCf(o, kegs);
-  const drawn = paint7(b, st, [], C.w, C.h, rim, still ? buildCf(still, kegs) : null), m = gunAt(o.gun, CF_GUN.mouth), [mx, my] = st.at(m);
+  if (breath) b.amid = breath;
+  const drawn = paint7(b, st, [], C.w, C.h, rim), m = gunAt(o.gun, CF_GUN.mouth), [mx, my] = st.at(m);
   return { px: drawn.px, drawn, ax: C.ax, ay: C.ay, muzzle: { x: mx, y: my }, over: st.near(m) > st.near(o.s.ribs), solid: b };
 }
