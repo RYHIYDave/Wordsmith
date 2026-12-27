@@ -342,6 +342,9 @@ func _again() -> void:
 
 func _more() -> void:
 	const R := {"heavy": 2, "swift": 1, "leech": 1}
+	if M._arg("just") == "pad":
+		await _pad(R)
+		return
 	# NOT NOW, three times
 	await _home("warrior", R)
 	for k in 3:
@@ -420,11 +423,54 @@ func _more() -> void:
 	_line(loot.burn_tut_offered() and not B.up() and not inv.visible, "a save from the middle of the old one: his mark, nothing by itself")
 	_line(await _to(5) and loot.bag.size() == had, "and he shows it with the weapon already given")
 	B.touch("skip")
+	# KEYS, A CONTROLLER
+	await _home("warrior", R)
+	M._touch.on = false
+	Input.action_press("interact")
+	await _frames(2)
+	Input.action_release("interact")
+	await _until(func(): return M.talk_up(), 40)
+	await _frames(14)
+	for i in 6:
+		if i > 0:
+			await _asked(i)
+		await _frames(6)
+		Input.action_press("interact")
+		await _frames(2)
+		Input.action_release("interact")
+		if i == 4:
+			break
+	var five: bool = await _asked(5)
+	await _frames(6)
+	Input.action_press("pause")
+	await _frames(2)
+	Input.action_release("pause")
+	var six: bool = await _asked(6)
+	_line(five and six and B.kept and loot.spare() == 4 and M._mini.open == "", "with keys: E through to step 5, Esc there keeps the rune, no pause panel")
+	B.touch("done")
+	await _frames(20)
+	await _pad(R)
 	# PROMPTS OFF
 	await _home("warrior", R)
 	loot.taught = true
 	_line(await _to(5), "PROMPTS off: asked for, it is shown")
 	B.touch("skip")
+	await _frames(4)
+
+
+func _pad(R: Dictionary) -> void:
+	await _home("warrior", R)
+	M._touch.on = true
+	var two: bool = await _to(2)
+	M._pad.fake = {"axes": [0, 0, 0, 0, 0, 0], "buttons": ["A"]}
+	await _frames(3)
+	M._pad.fake = {"axes": [0, 0, 0, 0, 0, 0], "buttons": []}
+	var three: bool = await _asked(3)
+	M._pad.fake = {"axes": [0, 0, 0, 0, 0, 0], "buttons": ["B"]}
+	await _frames(3)
+	_line(two and three and B.step == 0 and not inv.visible, "with a controller: A goes on, B is SKIP (step 2 %s, 3 %s, then %d, bag %s, pad %s)" % [two, three, B.step, inv.visible, M.pad_live])
+	M._pad.fake = null
+	M._touch.on = true
 	await _frames(4)
 
 
