@@ -4,6 +4,7 @@
 ##   make    (in a build from before) a save of each of the three, his pair worn, one in the bag, one in the stash: <dir>/<hero>_<way>.json
 ##   saves   those read, written and read again: the pieces listed each time, their numbers, words and colour the same
 ##   finds   500 finds a hero, by hand; the shelves, the stranger, the stash, burning, splitting, binding, selling
+##   split   a scythe, a gun, a flail split and bound keep their own picture; compare: COMPARE's longest cards run off nowhere
 ##   way     the Gladiator changes his off hand in the menu: his way, his pictures, his cards at once
 ##   shot    the GEAR page of `--hands=<hero>[:two]`, as `--tag` (for the owner's page)
 extends RefCounted
@@ -258,6 +259,23 @@ func _finds() -> void:
 		_is(L.pics.has(g) and L.pics.has(g2) and g != g2, "%s: an empty hand shows %s, the other %s" % [c, g, g2])
 
 
+## A scythe, a gun, a flail split and bound: each keeps a picture of its own kind, of its new colour.
+func _split() -> void:
+	for q in [["necromancer", "Staff"], ["cannoneer", "Greatsword"], ["cleric", "Greatsword"]]:
+		M.set_class(q[0], true)
+		L.level = 12
+		L.bag.clear()
+		L.gear["mainhand"] = _rare(q[1], 2)
+		L.words["splitting"] = 1
+		L.words["binding"] = 1
+		var row: int = Arms.KINDS[L.gear["mainhand"]["kind"]][0]
+		var why: String = L.split_piece("mainhand")
+		var two: Array = [L.gear["mainhand"], L.bag.back()]
+		_is(why == "" and two.all(func(it): return it["icon"] == "six:%d" % (row * 3 + mini(2, int(it["rarity"])))), "%s split: %s" % [two[0]["kind"], two.map(func(it): return "%s colour %d" % [it["icon"], int(it["rarity"])])])
+		why = L.bind_pieces("mainhand", 0)
+		_is(why == "" and L.gear["mainhand"]["icon"] == "six:%d" % (row * 3 + int(L.gear["mainhand"]["rarity"])), "bound again: %s" % L.gear["mainhand"]["icon"])
+
+
 # --- the Gladiator's way ---
 
 func _at_once() -> String:
@@ -302,6 +320,56 @@ func _way() -> void:
 func _snap(what: String) -> void:
 	await RenderingServer.frame_post_draw
 	M.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [dir, what])
+
+
+## Two cards side by side (COMPARE): every piece of floor 20's, with as many words burned in as it will take, beside a worn one: its card and its buttons fit the screen.
+func _compare() -> void:
+	M.set_class("gladiator", true)
+	L.level = 20
+	seed(3)
+	L.gear["offhand"] = _rare("Shield", 2)
+	L.taught = true
+	await M._wait(0.3)
+	M._inv.open_on(0)
+	M._inv._press("tab", "gear")
+	await M._wait(0.4)
+	var over: Array = []
+	var wide := 0
+	var tried := 0
+	var longest: Dictionary = {}
+	var most := 0.0
+	for r in 3:
+		for it0 in L._lists_at(20)[r]:
+			var it: Dictionary = (it0 as Dictionary).duplicate(true)
+			var ims: Array = ["thunder", "hailstorm", "eruption", "scald"]
+			L.bag = [it]
+			for w in ims:
+				L.words[w] = 1
+				if L.room(it) > 0:
+					L.burn(w, 0)
+			M._inv._picked = {"action": "bag", "where": 0, "item": it}
+			M._inv._gb_for = it
+			M._inv._gb_view = "compare"
+			M._inv.queue_redraw()
+			tried += 1
+			if tried % 7:
+				continue
+			await RenderingServer.frame_post_draw
+			var h_: float = M._inv._nu.cmp_h
+			if h_ > most:
+				most = h_
+				longest = it
+			wide += 1 if M._inv._nu._two_w > 271.0 else 0
+			if M._inv._nu.cmp_foot > M._inv.size.y:
+				over.append("%s %d" % [it["name"], int(M._inv._nu.cmp_foot)])
+	_is(over.is_empty(), "%d of %d cards laid beside what he wears, each full of words: %d run off, %d needed the wider card; the longest %d high %s" % [tried / 7, tried, over.size(), wide, int(most), str(over.slice(0, 4))])
+	L.bag = [longest]
+	M._inv._picked = {"action": "bag", "where": 0, "item": longest}
+	M._inv._gb_for = longest
+	M._inv._gb_view = "compare"
+	M._inv.queue_redraw()
+	await M._wait(0.3)
+	await _snap("compare_longest")
 
 
 func _shot() -> void:

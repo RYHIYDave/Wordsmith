@@ -170,7 +170,7 @@ static func one_hand(it) -> bool:
 
 ## (loot.gd _with_props) `it`, split or bound, of another colour than it was: its own picture of that colour.
 static func recoloured(it: Dictionary) -> void:
-	if not one_hand(it):
+	if not it.get("six") is Dictionary or not KINDS.has(str(it.get("kind", ""))):
 		return
 	var q := clampi(int(it.get("rarity", 0)), 0, 2)
 	it["six"]["icon"] = "%s:%d" % [str(it["six"].get("icon", "")).get_slice(":", 0), q]

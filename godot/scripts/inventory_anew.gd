@@ -843,11 +843,15 @@ var CARD_W := 330.0
 var CARD_TWO := 270.0
 ## (set while two cards stand side by side: both narrower, in the smaller letters)
 var _two := false
+var _two_w := CARD_TWO
+## (for the check: how high the picked thing's card is, and where its lowest button ends)
+var cmp_h := 0.0
+var cmp_foot := 0.0
 
 
 ## `rows` as inventory.gd `_card` makes them: [text, colour, small, the line its numbers are read from]. Returns its height.
 func piece_card(it: Dictionary, rows: Array, at: Vector2, fixed: bool, measure: bool, vs) -> float:
-	var w := CARD_TWO if _two else CARD_W
+	var w := _two_w if _two else CARD_W
 	var n := S.LOW if _two else S.LINE
 	var room: float = I.size.y - 24.0 - (2.0 * S.TALL + 26.0 if fixed else 0.0)
 	var lines: Array = []
@@ -909,17 +913,26 @@ func picked(it: Dictionary, r: Rect2) -> void:
 	var rows: Array = I._gb_rows()
 	var gap := 8.0
 	var foot := rows.size() * (S.TALL + gap)
-	var h: float = I._card(it, Vector2.ZERO, true, true)
 	var gx1: float = I._to_screen(Vector2(g1, 0)).x if not I._tall() else I.size.x - 10.0
 	var gx0: float = I._to_screen(Vector2(g0, 0)).x if not I._tall() else 10.0
+	# (side by side it is measured as it is drawn, its marks' room taken off: it was measured without, and its last lines lay under EQUIP. A long one that would still reach
+	# there is given the width there is)
+	var worn: Dictionary = I._gb_worn(it) if cmp else {}
+	var top := (S.TALL + 10.0 if worn.get("tabs", false) else S.STEP + 6.0) if cmp else 0.0
+	_two_w = w
+	var h: float = I._card(it, Vector2.ZERO, true, true, worn.get("pieces"))
+	if cmp and h > I.size.y - foot - top - 16.0:
+		w = clampf(floorf((gx1 - gx0 - 12.0) / 2.0), CARD_TWO, CARD_W)
+		_two_w = w
+		h = I._card(it, Vector2.ZERO, true, true, worn.get("pieces"))
 	# (over the game's half, against the panel; at a vendor's, over his half too)
 	var p := Vector2(maxf(gx0, gx1 - w), clampf(r.position.y - 40.0, 8.0, maxf(8.0, I.size.y - h - foot - 8.0)))
-	var worn := {}
 	if cmp:
-		worn = I._gb_worn(it)
-		var top := S.TALL + 10.0 if worn.get("tabs", false) else S.STEP + 6.0
+		# (EQUIPPED, or the two tabs, stand over his own card: only that one keeps their room; the longest takes all the height there is)
 		p.y = clampf(p.y, 8.0 + top, maxf(8.0 + top, I.size.y - h - foot - 8.0))
-		_beside_card(Vector2(maxf(4.0, p.x - w - 8.0), p.y), w, worn, top)
+		if p.y + h + foot - 2.0 > I.size.y:
+			p.y = maxf(4.0, I.size.y - h - foot + 1.0)
+		_beside_card(Vector2(maxf(4.0, p.x - w - 8.0), maxf(p.y, 8.0 + top)), w, worn, top)
 	I._card(it, p, true, false, worn.get("pieces") if cmp else null)
 	var y := p.y + h + 6.0
 	for q in rows:
@@ -931,6 +944,8 @@ func picked(it: Dictionary, r: Rect2) -> void:
 			I._gb_hit(br, b[1])
 		y += S.TALL + gap
 	_two = false
+	cmp_h = h
+	cmp_foot = y - gap
 
 
 ## What he has on there, beside it: EQUIPPED over it, or a ring's two tabs.
