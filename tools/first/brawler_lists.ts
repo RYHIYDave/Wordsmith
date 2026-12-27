@@ -6,7 +6,8 @@ import { ENDS } from '../../src/art/first/brawler_band';
 import { AIR_CANVAS as A, paintAir } from '../../src/art/first/brawler_air';
 import { BLOWS, LEADS, at } from '../../src/art/first/brawler_moves';
 import type { Blow } from '../../src/art/first/brawler_moves';
-import { BR_STANCE, fistOf, posed } from '../../src/art/first/brawler_bones';
+import { LOOPS } from '../../src/art/first/brawler_stand';
+import { fistOf, posed } from '../../src/art/first/brawler_bones';
 import type { BrPose } from '../../src/art/first/brawler_bones';
 import { add, lerp3, mul } from '../../src/art/skeleton';
 import type { Skeleton, V3 } from '../../src/art/skeleton';
@@ -47,9 +48,11 @@ for (const b of Object.values(BLOWS)) {
   lists[`${b.was}_floor`] = { n: b.long - b.from + 6, shot: (side, i) => { const f = b.from + i, { floor } = paintAir(b, f, BR_SPIN[side as keyof typeof BR_SPIN], A, true); return { w: A.w, h: A.h, d: floor.px.d, ax: A.ax, ay: A.ay }; } };
 }
 for (const [name, l] of Object.entries(LEADS)) lists[name] = { n: l.n, room: (i) => { const p = at(l.of, i, l.keys); return room(p.s, p.q, l.of); }, shot: (side, i) => { const p = at(l.of, i, l.keys); return shotOf(p.s, p.q, BR_SPIN[side as keyof typeof BR_SPIN]); } };
-// (his stand and his run: the figure's own as soon as they are there: art/first/brawler_stand.ts)
-const s0 = posed(BR_STANCE);
-lists.stand = { n: 1, room: () => room(s0, BR_STANCE), shot: (side) => shotOf(s0, BR_STANCE, BR_SPIN[side as keyof typeof BR_SPIN]) };
+// --- how he stands and goes: the figure's own (art/first/brawler_stand.ts)
+for (const [name, l] of [['stand', LOOPS.stand], ['run', LOOPS.run], ['town_stand', LOOPS.town]] as const) {
+  const n = Math.round(l.long * 30), pose = (i: number): BrPose => l.at((i / n) * l.long);
+  lists[name] = { n, fps: n / l.long, ...(l.pace ? { stride: (l.pace * l.long) / 39.19 } : {}), room: (i) => { const q = pose(i); return room(posed(q), q); }, shot: (side, i) => { const q = pose(i); return shotOf(posed(q), q, BR_SPIN[side as keyof typeof BR_SPIN]); } };
+}
 
 const RED = ['#3a0826', '#7a102a', '#c01c28', '#f23c2c', '#ff7a4e'];
 export const HERO: FirstHero = {

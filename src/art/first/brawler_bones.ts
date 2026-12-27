@@ -75,6 +75,14 @@ export function poseAt(keys: readonly BrKey[], t: number, rest: BrPose = BR_STAN
 /** A foot up on its ball, tipped so many degrees: how high its ankle is lifted for the ball to stay on the floor. */
 export const onBall = (tip: number): number => BR_BODY.ankle * Math.cos(tip * D) + BR_BODY.ball * Math.sin(tip * D) - BR_BODY.ankle;
 /**
+ * A FOOT WHERE IT IS WANTED, by the ball of it: where the ball is on the floor (`x` ahead, `y` to his left, from the point under him), how high over it (`z`), how far the
+ * foot is tipped on it (heel up), how far it is turned to his left. A foot whose ball does not move does not slide, however his heel rises.
+ */
+export function foot(left: boolean, x: number, y: number, tip: number, turn: number, z = 0): Partial<BrPose> {
+  const B = BR_BODY, p = tip * D, t = turn * D, far = B.ball * Math.cos(p) - B.ankle * Math.sin(p), fx = x - far * Math.cos(t), fy = y - far * Math.sin(t) - (left ? 1 : -1) * B.stance, fz = onBall(tip) + z;
+  return left ? { lfx: fx, lfy: fy, lfz: fz, lfp: tip, lft: turn } : { rfx: fx, rfy: fy, rfz: fz, rfp: tip, rft: turn };
+}
+/**
  * HIS GUARD. He leads with his RIGHT: his left eye is blind, and he keeps that side back. His feet are set wide apart sideways, hardly one before the other, so that both
  * are seen from every side; sunk into his knees, up on the balls of his feet; his back a bull's, chin low between his shoulders; the lead fist out before his chin, the
  * other by his jaw, both elbows in.
@@ -84,9 +92,9 @@ export function elbows<T extends BrPose>(q: T, l: V3 | null, r: V3 | null): T {
   return { ...q, le: l ? elbowFor(BR_BODY, q as Posed, true, l, q.le) : q.le, re: r ? elbowFor(BR_BODY, q as Posed, false, r, q.re) : q.re };
 }
 export const BR_STANCE: BrPose = elbows({ ...BR_EASY,
-  px: 1, py: -0.5, pz: -8.5, yaw: 20, pitch: 12, twist: 12, bend: 16, side: 2, hunch: 18, shrug: 0.5, faceTurn: -4, faceUp: -2, faceTilt: -4,
-  rhIn: 1, rhx: 19, rhy: 1, rhz: 4, rRoll: 18, lhIn: 1, lhx: 10, lhy: 3, lhz: 6, lRoll: 6,
-  rfx: 5, rfy: -8, rfp: 12, rfz: onBall(12), rft: -12, rk: -22, lfx: -6, lfy: 8.5, lfp: 22, lfz: onBall(22), lft: 40, lk: 38,
+  px: 1, py: -0.5, pz: -8, yaw: 20, pitch: 9, twist: 12, bend: 9, side: 2, hunch: 20, shrug: 0.5, faceTurn: -4, faceUp: 13, faceTilt: -4,
+  rhIn: 1, rhx: 19, rhy: 1, rhz: 4, rRoll: 40, lhIn: 1, lhx: 10, lhy: 7, lhz: 5, lRoll: 14,
+  ...foot(false, 13, -18, 12, -12), rk: -14, ...foot(true, -0.5, 22, 22, 40), lk: 28,
 }, [0.1, 0.4, -1], [0, -0.5, -1]);
 
 /** A bare jointed figure, as balls and rods: `rod(name, a, b, ra, rb)` is told each piece of him. For trying a move before he is painted. */

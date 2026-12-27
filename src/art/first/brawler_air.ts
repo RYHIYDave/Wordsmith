@@ -46,22 +46,23 @@ export interface Sheet { /** when it begins and when the limb has done with it *
 function swept(F: Form, b: Blow, f: number, o: Sheet, home: V3): void {
   const T = Math.min(f, o.to), late = Math.max(0, f - o.to) / o.life, long = o.to - o.from;
   if (f <= o.from || late >= 1) return;
-  const t0 = o.from + long * clamp(late * 1.15) * 0.9, BANDS = 8, n = Math.max(3, Math.round((T - t0) * 9));
+  const t0 = o.from + long * clamp(late * 1.15) * 0.9, n = Math.max(3, Math.round((T - t0) * 9));
   const ageAt = (t: number): number => clamp((clamp((T - t) / Math.max(1.6, long))) * 0.95 + late * 0.75);
-  const row = (t: number): { p: V3[]; age: number } => {
-    const l = limbAt(b, t), age = ageAt(t), w = o.broad * (1 - age) ** 0.6, from = lerp3(l.out, l.in, w);
-    return { p: Array.from({ length: BANDS + 1 }, (_, j) => sub(lerp3(from, l.out, j / BANDS), home)), age };
+  // (one broad stroke, its inner edge ragged, and two loose threads inside it that give out sooner; newest, just behind the limb, it is all one)
+  const rag = (t: number, k: number): number => 0.5 * Math.sin(t * 5.1 + k * 2.3) + 0.3 * Math.sin(t * 11.7 + k) + 0.2 * Math.sin(t * 23 + k * 4);
+  const row = (t: number): { at: (v: number) => V3; age: number; edge: number; in1: number; in2: number } => {
+    const l = limbAt(b, t), age = ageAt(t), w = o.broad * (1 - age) ** 0.5, from = lerp3(l.out, l.in, w), open = clamp((age - 0.08) / 0.2);
+    return { at: (v) => sub(lerp3(from, l.out, v), home), age, edge: open * (0.52 + 0.16 * rag(t, b.hit) + 0.2 * age), in1: 0.3 + 0.07 * rag(t, 3), in2: 0.1 + 0.05 * rag(t, 7) };
   };
-  // (each thread of it: where along the blow it begins and where it is broken)
-  const cut = Array.from({ length: BANDS }, (_, j) => ({ end: 1 - 0.62 * chance(j * 2.3, b.hit) * (j === BANDS - 2 ? 0.25 : 1), gap: chance(j, b.long), wide: 0.05 + 0.1 * chance(j + 9, b.hit) }));
   let A = row(t0);
   for (let i = 0; i < n; i++) {
-    const t = t0 + ((T - t0) * (i + 1)) / n, B = row(t), age = (A.age + B.age) / 2;
-    for (let j = 0; j < BANDS; j++) {
-      const c = cut[j], v = (j + 0.5) / BANDS;
-      if (age > c.end - 0.15 * late || (age > 0.24 && Math.abs(age - c.gap) < c.wide * (0.5 + age))) continue;
-      quad(F, A.p[j], B.p[j], B.p[j + 1], A.p[j + 1], clamp(4.6 - 3.3 * age - (1 - v) * 2.2 - 1.3 * late + (j % 3 === 1 ? -0.8 : 0.2), 0, 4));
-    }
+    const t = t0 + ((T - t0) * (i + 1)) / n, B = row(t), age = (A.age + B.age) / 2, light = 4.7 - 3.2 * age - 1.3 * late, piece = (a0: number, b0: number, a1: number, b1: number, l: number): void => quad(F, A.at(a0), B.at(b0), B.at(b1), A.at(a1), clamp(l, 0, 4));
+    if (age > 0.84) { A = B; continue; }
+    const mA = A.edge + (1 - A.edge) * 0.42, mB = B.edge + (1 - B.edge) * 0.42;
+    piece(mA, mB, 1, 1, light + 0.2);
+    piece(A.edge, B.edge, mA, mB, light - 1.1);
+    if (age > 0.14 && age < 0.6 - 0.2 * late) piece(A.in1, B.in1, A.in1 + 0.11 * (1 - age), B.in1 + 0.11 * (1 - age), light - 1.5);
+    if (age > 0.14 && age < 0.38 - 0.2 * late) piece(A.in2, B.in2, A.in2 + 0.08, B.in2 + 0.08, light - 2.1);
     A = B;
   }
   // (what the turn flings off)
@@ -83,7 +84,7 @@ function driven(F: Form, b: Blow, f: number, g: Gust, home: V3): void {
     // (one in three is a great one)
     const c1 = chance(i, b.hit), c2 = chance(i + 31, b.long), big = i % 3 === 1 ? 1 : 0.42 + 0.25 * c1, a = ((i + 0.5 + 0.5 * (c2 - 0.5)) / g.n - 0.5) * 2 * g.open * (Math.PI / 180), h = (c1 - 0.5) * 2 * g.high;
     const d = norm(add(add(mul(way, Math.cos(a)), mul(sd, Math.sin(a))), mul(up, h * 0.014))), go = far * out * (0.62 + 0.38 * big) * (0.6 + 0.4 * Math.cos(a)), size = g.size * 1.9 * big * (u < 0.3 ? 0.5 + 1.6 * u : 1 - 0.5 * u);
-    const p = add(add(o, mul(up, h * 0.35)), mul(sd, Math.sin(a) * g.wide * 1.4)), tip = add(p, mul(d, go + size * 0.25)), tail = add(p, mul(d, Math.max(2, go - size * 0.75)));
+    const round = (i * 2.4) % (Math.PI * 2), p = add(add(o, mul(up, h * 0.35 + 7 * Math.sin(round))), mul(sd, Math.sin(a) * g.wide * 1.4 + 6 * Math.cos(round))), tip = add(p, mul(d, go + size * 0.25)), tail = add(p, mul(d, Math.max(7, go - size * 0.75)));
     blade(F, sub(tail, home), sub(tip, home), g.wide * 0.62 * (0.45 + 0.75 * big) * (1 - u) ** 0.5, up, clamp(4.6 - 3 * u - (1 - big) * 1.2, 1, 4), 0.45);
   }
 }
@@ -103,21 +104,19 @@ function dusted(F: Form, o: V3, way: V3 | null, f: number, at0: number, life: nu
   const u = (f - at0 + 0.6) / life;
   if (u <= 0 || u >= 1) return;
   F.begin('dust', dust);
-  const base = way ? Math.atan2(way[1], way[0]) : 0.3, N = Math.max(5, Math.round(open / 13)), R = size * (0.4 + 0.75 * (1 - (1 - u) ** 2.2)), H = size * 0.34 * Math.max(0, 1 - u) ** 1.15 * clamp(u * 5 + 0.4), thick = size * 0.42 * (1 - u) ** 0.7;
-  const P = (i: number): { a: number; c1: number; c2: number } => { const k = open >= 180 ? ((i % N) + N) % N : i; return { a: base + ((i / N - 0.5) * 2 * open * Math.PI) / 180, c1: chance(k + 3, at0), c2: chance(k + 17, size) }; };
-  const dir = (a: number): V3 => [Math.cos(a), Math.sin(a), 0], t = (x: number): number => clamp(x - u * 1.5, 0, 3);
+  // (one bank, long and low, its crest running up and down; as it opens it gives out in its hollows first and is left in a few long pieces that lie down)
+  const base = way ? Math.atan2(way[1], way[0]) : 0.3, all = open >= 180, N = Math.max(10, Math.round(open / 5)), R = size * (0.42 + 0.72 * (1 - (1 - u) ** 2.4)), H = size * 0.36 * (1 - u) ** 0.8 * clamp(u * 6 + 0.45), thick = size * 0.36 * (1 - 0.6 * u), sd = chance(at0, size) * 9;
+  const P = Array.from({ length: N + 1 }, (_, i) => {
+    const k = i / N, a = base + ((k - 0.5) * 2 * open * Math.PI) / 180, q = all ? a : a * 1.3, m = 0.5 + 0.26 * Math.sin(q * 3 + sd) + 0.16 * Math.sin(q * 7 + sd * 2) + 0.1 * Math.sin(q * 13 + sd * 3), g = clamp((m - u * 1.05 + 0.18) / 0.4) * (all ? 1 : Math.sin(Math.PI * k) ** 0.6), d: V3 = [Math.cos(a), Math.sin(a), 0], r = R * (0.86 + 0.24 * m);
+    return { a, g, crest: at3(o, d, r + H * g * 0.25, [0, 0, 1], H * g * (0.6 + 0.7 * m)), foot: at3(o, d, r + thick * (0.35 + 0.5 * g)), back: at3(o, d, Math.max(0, r - thick * (0.3 + 0.55 * g))) };
+  });
   for (let i = 0; i < N; i++) {
-    const p = P(i), q = P(i + 1), end = open >= 180 ? 1 : Math.sin(Math.PI * ((i + 0.5) / N)) ** 0.5;
-    // (as it thins it comes apart, here and there)
-    if (u > 0.6 && p.c1 < (u - 0.6) * 2.2) continue;
-    const m = (p.a + q.a) / 2, r = R * (0.8 + 0.35 * p.c2) * (0.7 + 0.3 * end), h = H * (0.55 + 0.9 * p.c1) * end, lean = r + h * 0.5;
-    const a0 = at3(o, dir(p.a), r - thick * 0.4), a1 = at3(o, dir(q.a), r - thick * 0.4), in1 = at3(o, dir(m), Math.max(0, r - thick)), nose = at3(o, dir(m + (p.c2 - 0.5) * 0.12), lean + thick * 0.55), top = at3(o, dir(m + (p.c1 - 0.5) * 0.2), lean, [0, 0, 1], h);
-    const lit = -Math.cos(m - 2.36) * -0.6;
-    F.tri(a0, top, nose, N0, N0, N0, [t(3.3 + lit), 0], [t(3.3 + lit), 0], [t(3.3 + lit), 0]);
-    F.tri(a1, nose, top, N0, N0, N0, [t(2.2 + lit), 0], [t(2.2 + lit), 0], [t(2.2 + lit), 0]);
-    F.tri(a0, in1, top, N0, N0, N0, [t(2.6 + lit), 0], [t(2.6 + lit), 0], [t(2.6 + lit), 0]);
-    F.tri(in1, a1, top, N0, N0, N0, [t(1.5 + lit), 0], [t(1.5 + lit), 0], [t(1.5 + lit), 0]);
-    if (h < 1.6) quad(F, a0, nose, a1, in1, t(2.4));
+    const p = P[i], q = P[i + 1], g = (p.g + q.g) / 2;
+    if (g < 0.06) continue;
+    const l = 0.75 * Math.cos((p.a + q.a) / 2 - 2.36), t = (x: number): number => clamp(x - 0.9 * u, 0, 3), mid = (a: V3, b: V3, k: number): V3 => lerp3(a, b, k);
+    quad(F, mid(p.crest, p.foot, 0.45), mid(q.crest, q.foot, 0.45), q.foot, p.foot, t(1.6 + l));
+    quad(F, p.crest, q.crest, mid(q.crest, q.foot, 0.45), mid(p.crest, p.foot, 0.45), t(2.9 + 0.5 * l));
+    quad(F, p.back, q.back, q.crest, p.crest, t(1.9 - l));
   }
 }
 /** CHIPS of the floor flung up the way of the blow; they fall. */
@@ -132,21 +131,31 @@ function chips(F: Form, o: V3, way: V3, f: number, at0: number, n: number, speed
     quad(F, at3(c, x, g), at3(c, y, g * 0.7), at3(c, x, -g * 0.8), at3(c, y, -g * 0.8), i % 3 === 0 ? 3 : i % 3 === 1 ? 2 : 1);
   }
 }
-/** THE STONE CRACKED under what came down on it: a few dark slits, each with one lit edge, flat in the floor; whole at once, then closing up as the light goes. */
+/** THE STONE BROKEN under what came down on it: one plate of it gone in, its edge standing up toward the light, and three or four slits that run off, broad where they begin, forking, no two
+ *  alike. Whole at once; it closes from the ends inward. */
 function cracked(F: Form, o: V3, f: number, at0: number, life: number, size: number, n: number, lean = 0): void {
   const u = (f - at0 + 0.5) / life;
   if (u <= 0 || u >= 1) return;
   F.begin('crack', stone);
-  const grow = clamp((f - at0 + 1) / 1.5), fade = 1 - clamp((u - 0.55) / 0.45);
-  for (let i = 0; i < n; i++) {
-    let a = lean + (i / n) * Math.PI * 2 + (chance(i, size) - 0.5) * 0.8, p: V3 = at3(o, [Math.cos(a), Math.sin(a), 0], size * 0.12), w = size * 0.075 * fade * (0.7 + 0.6 * chance(i, 3));
-    const legs = 3, long = size * (0.55 + 0.5 * chance(i, 8)) * grow;
-    for (let k = 0; k < legs; k++) {
-      const d: V3 = [Math.cos(a), Math.sin(a), 0], s: V3 = [-d[1], d[0], 0], q = at3(p, d, long / legs), w1 = k === legs - 1 ? 0.1 : w * 0.62;
-      quad(F, at3(p, s, w), at3(q, s, w1), at3(q, s, -w1), at3(p, s, -w), 0);
-      if (k < 2) quad(F, at3(p, s, w + 0.9), at3(q, s, w1 + 0.8), at3(q, s, w1), at3(p, s, w), 3);
-      p = q; w = w1; a += (chance(i, k + 20) - 0.5) * 1.3;
+  const shut = clamp((u - 0.5) / 0.5), k = clamp((f - at0 + 1) / 1.4), M = 7, dirOf = (a: number): V3 => [Math.cos(a), Math.sin(a), 0];
+  const rim = Array.from({ length: M }, (_, i) => { const a = lean + ((i + 0.6 * chance(i, size)) / M) * Math.PI * 2; return { a, r: size * (0.2 + 0.2 * chance(i, 31)) * (1 - shut * 0.8) }; });
+  const slit = (from: V3, a: number, w: number, long: number, bits: number, fork: boolean): void => {
+    let p = from, wide = w, way = a;
+    for (let i = 0; i < bits; i++) {
+      const d = dirOf(way), s: V3 = [-d[1], d[0], 0], q = at3(p, d, long / bits), w1 = i === bits - 1 ? 0.15 : wide * 0.66;
+      quad(F, at3(p, s, wide + 0.9), at3(q, s, w1 + 0.7), at3(q, s, w1), at3(p, s, wide), 3);
+      quad(F, at3(p, s, wide), at3(q, s, w1), at3(q, s, -w1), at3(p, s, -wide), 0);
+      if (fork && i === 0) slit(q, way + (chance(long, 4) > 0.5 ? 0.9 : -0.9), w1 * 0.7, long * 0.4, 2, false);
+      p = q; wide = w1; way += (chance(i + long, w) - 0.5) * 1.2;
     }
+  };
+  const runs = Math.max(3, Math.round(n / 2));
+  for (let i = 0; i < runs; i++) { const e = rim[Math.floor((i * M) / runs)], long = size * (0.5 + 0.75 * chance(i, 12)) * k * (1 - shut); if (long > 3) slit(at3(o, dirOf(e.a), e.r * 0.8), e.a, size * 0.085 * (1 - 0.5 * shut), long, 3, i % 2 === 0); }
+  const P = rim.map((e) => at3(o, dirOf(e.a), e.r)), c: V3 = o;
+  for (let i = 0; i < M; i++) {
+    const a = P[i], q = P[(i + 1) % M], m = (rim[i].a + rim[(i + 1) % M].a + (i === M - 1 ? Math.PI * 2 : 0)) / 2, out = dirOf(m), far = Math.cos(m - 2.4) > 0;
+    F.tri(c, a, q, N0, N0, N0, [i % 3 === 0 ? 1 : 0, 0], [i % 3 === 0 ? 1 : 0, 0], [i % 3 === 0 ? 1 : 0, 0]);
+    quad(F, a, q, at3(q, out, 1.7), at3(a, out, 1.7), far ? 1 : 3);
   }
 }
 /** A SCRAPE: the way a fist went along the stones, pale, one long torn mark. */
@@ -193,7 +202,8 @@ export function airOf(b: Blow, f: number, F: Form, G: Form, stays = false): void
       driven(F, b, f, { at: 17, long: 9, way: [1, 0, 0], reach: 160, open: 30, n: 13, size: 40, wide: 5, high: 20 }, home);
       driven(F, b, f, { at: 18, long: 8, way: [1, 0, -0.12], reach: 160, open: 24, n: 6, size: 46, wide: 4, high: 14 }, home);
       dusted(G, here(34, -6), [-1, 0, 0], f, 16, 9, 18, 7, 110);
-      for (let i = 0; i < 4; i++) dusted(G, here(86 + i * 18, (i % 2 ? 1 : -1) * (5 + i * 5)), [1, (i % 2 ? 1 : -1) * 0.35, 0], f, 18 + i, 8, 17 + i, 4, 60);
+      dusted(G, here(58, 0), [1, 0, 0], f, 18, 14, 74, 0, 30);
+      dusted(G, here(70, 6), [1, 0.16, 0], f, 20, 11, 50, 0, 22);
       break;
     case 'elbow':
       swept(F, b, f, { from: 18.1, to: 22, life: 5, broad: 1.2 }, home);
