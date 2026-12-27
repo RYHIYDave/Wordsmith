@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import { paintGunslinger, settled } from '../../src/art/first/gunslinger';
 import { GF_BODY, GF_CANVAS as C, GF_REST, GF_STANDS } from '../../src/art/first/gunslinger_bones';
 import type { GfSide } from '../../src/art/first/gunslinger_bones';
+import { GF_WAYS, play } from '../../src/art/first/gunslinger_ways';
 import { solve } from '../../src/art/skeleton';
 import type { Bones, Posed } from '../../src/art/skeleton';
 // @ts-ignore (plain JavaScript)
@@ -12,8 +13,10 @@ import { encodePng } from '../png.mjs';
 const [out = 'look.png', sides = 'frontL', times = '6', floors = 'dark', pose = '', crop = ''] = process.argv.slice(2);
 const FLOOR: Record<string, [number, number, number] | null> = { clear: null, dark: [38, 34, 52], pale: [150, 144, 140], red: [104, 40, 44], grey: [96, 92, 104] };
 const k = Number(times), list = sides.split(',') as GfSide[], on = floors.split(','), t0 = Date.now();
-const q = { ...((pose ? (GF_STANDS as Record<string, Bones>)[pose] : GF_REST)), ...JSON.parse(process.env.POSE ?? '{}') } as Bones, s = solve(GF_BODY, q as Posed);
-const hang = settled(s), pics = list.map((side) => paintGunslinger(s, q, side, { hang }).drawn);
+// (a pose of its own by name, or a move and one of its pictures: stand:0, run:4, town:0)
+const [way, pic] = (pose || 'stand:20').split(':'), shown = way in GF_WAYS && !process.env.POSE ? play(GF_WAYS[way as keyof typeof GF_WAYS])[Number(pic ?? 0)] : null;
+const q = shown?.q ?? { ...((pose ? (GF_STANDS as Record<string, Bones>)[pose] : GF_REST)), ...JSON.parse(process.env.POSE ?? '{}') } as Bones, s = shown?.s ?? solve(GF_BODY, q as Posed);
+const hang = shown?.hang ?? settled(s), pics = list.map((side) => paintGunslinger(s, q, side, { hang }).drawn);
 if (process.env.LOOK === 'parts') for (const p of pics) for (let i = 0; i < C.w * C.h; i++) { const a = p.part[i]; if (a < 0) continue; const h = (a * 137.5) % 360, f = (n: number): number => { const c = (n + h / 30) % 12; return Math.round(255 * (0.55 - 0.4 * Math.max(-1, Math.min(c - 3, 9 - c, 1)))); }; p.px.d.set([f(0), f(8), f(4)], i * 4); }
 if (process.env.LOOK === 'shape') for (const p of pics) for (let i = 0; i < C.w * C.h; i++) p.px.d.set([10, 8, 16], i * 4);
 let x0 = 1e9, y0 = 1e9, x1 = 0, y1 = 0;

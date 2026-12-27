@@ -1,4 +1,5 @@
-// THE PAINTER UNDER THE HEROES DRAWN LARGE (begun with the Warrior, art/warrior_first.ts). Numbers in, dots out; it knows nothing of any hero.
+// THE PAINTER UNDER THE GUNSLINGER DRAWN LARGE: a copy, his own to change, of art/first_paint.ts (begun with the Warrior on art/warrior-first), with THE LINE of
+// all heroes laid as the Tinkerer's and the Ranger's painters lay it. Numbers in, dots out; it knows nothing of any hero.
 // It has the best of its three elders and none of their ink: the solid of art/solid_anew.ts and art/anew_solid.ts (one light from the upper left, the
 // figure's own shadow on itself with a sharp edge, sixteen looks at every dot, each dot of ONE part), the Demon's two lights (art/demon_solid.ts: what burns
 // on him lights him), and what a man in steel wants besides:
@@ -182,7 +183,10 @@ export const SUN: V3 = norm([-0.56, 0.58, 0.62]);
 
 const S = 4;
 export interface Painted { px: Px; /** how near the eye each dot is, the part it is of (-1 none), its tone */ z: Float32Array; part: Int32Array; tone: Int8Array; names: readonly string[] }
-export interface PaintOpts { rim?: string | null; /** the whole of him as one body: lighter toward the light, darker away, round `c`, `r` dots big, by `k` tones */ form?: { c: V3; r: number; k: number }; /** what is further than `c` by `r` is a tone darker */ depth?: { c: V3; r: number; k: number }; sun?: V3; /** how far a shadow falls (19) */ reach?: number }
+export interface PaintOpts { rim?: string | null; /** the whole of him as one body: lighter toward the light, darker away, round `c`, `r` dots big, by `k` tones */ form?: { c: V3; r: number; k: number }; /** what is further than `c` by `r` is a tone darker */ depth?: { c: V3; r: number; k: number }; sun?: V3; /** THE LINE OF ALL HEROES (the owner's pick, 26 December 2026: “Yeah A for the lining”): one dot of `INK` where he ends, inside his edge of light, and where one part of him ends before another. Parts it gives one name share it (a fist's fingers); `joined`: names between which there is none (a trouser leg and its seat). Not given: no line. */ line?: (name: string) => string; joined?: readonly (readonly [string, string])[]; /** of the parts so named (loose cloth), a piece that shows less than 64 dots of itself is not there: no rags of cyan beside a knee */ tidy?: RegExp; /** how far a shadow falls (19) */ reach?: number }
+
+/** The line's colour, the same for every hero (art/anew_solid.ts). */
+export const INK: RGB = [0x12, 0x0f, 0x2c];
 
 /** HIM, PAINTED. */
 export function paint(f: Form, cam: Cam, o: PaintOpts = {}): Painted {
@@ -291,6 +295,23 @@ export function paint(f: Form, cam: Cam, o: PaintOpts = {}): Painted {
     looks[k] = { nx, ny, nz, nl: Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]), sun: sun / c, occ: 0, u: UU[b] * u + UU[b + 2] * v + UU[b + 4] * r, v: UU[b + 1] * u + UU[b + 3] * v + UU[b + 5] * r,
       p: [P[a] * u + P[a + 3] * v + P[a + 6] * r, P[a + 1] * u + P[a + 4] * v + P[a + 7] * r, P[a + 2] * u + P[a + 5] * v + P[a + 8] * r], w: [w0 / lw, w1 / lw, w2 / lw], tag: f.tag[t] };
   }
+  // --- no loose dots, no slivers: a scrap of him that hangs on nothing is not there; where a sheet shows only a few dots of its other side it shows its own
+  const near8 = [-1, 1, -w, w, -w - 1, -w + 1, w - 1, w + 1];
+  const scraps = (on: (k: number) => boolean, same: (k: number, j: number) => boolean, most: number, then: (g: readonly number[]) => void): void => {
+    const seen = new Uint8Array(M);
+    for (let k0 = 0; k0 < M; k0++) {
+      if (seen[k0] || !on(k0)) continue;
+      const g = [k0];
+      seen[k0] = 1;
+      for (let i = 0; i < g.length; i++) for (const d of near8) { const j = g[i] + d; if (j < 0 || j >= M || seen[j] || Math.abs((j % w) - (g[i] % w)) > 1 || !on(j) || !same(g[i], j)) continue; seen[j] = 1; g.push(j); }
+      if (g.length < most) then(g);
+    }
+  };
+  if (o.tidy) { const loose = f.names.map((n) => (o.tidy as RegExp).test(n)), of = f.names.map((n) => n.slice(-1)); scraps((k) => part[k] >= 0 && loose[part[k]], (k, j) => of[part[k]] === of[part[j]], 64, (g) => { for (const k of g) { part[k] = -1; stuff[k] = -1; z1[k] = -1e9; looks[k] = null; } }); }
+  if (o.line) {
+    scraps((k) => part[k] >= 0, () => true, 8, (g) => { for (const k of g) { part[k] = -1; stuff[k] = -1; z1[k] = -1e9; looks[k] = null; } });
+    scraps((k) => part[k] >= 0 && stuff[k] !== f.of[part[k]], (k, j) => part[k] === part[j], 12, (g) => { for (const k of g) stuff[k] = f.of[part[k]]; });
+  }
   // --- its tone
   const tone = new Int8Array(M).fill(-1), fixed = new Uint8Array(M), heart = o.form ? cam.at(o.form.c) : [0, 0], deepAt = o.depth ? cam.near(o.depth.c) : 0;
   const lit2 = Math.hypot(L[0], L[1]) || 1;
@@ -377,14 +398,38 @@ export function paint(f: Form, cam: Cam, o: PaintOpts = {}): Painted {
       }
     }
   }
+  // --- THE LINE where one part ends before another: on the farther of the two, one dot, never inside a part
+  const inked = new Uint8Array(M);
+  if (o.line) {
+    const ids = new Map<string, number>(), nameOf = o.line, group = f.names.map((n) => { const g = nameOf(n); let i = ids.get(g); if (i === undefined) ids.set(g, (i = ids.size)); return i; }), none = new Set<number>(), dep = new Float32Array(M), area = new Map<number, number>();
+    for (const [p, q] of o.joined ?? []) { const i = ids.get(p), j = ids.get(q); if (i !== undefined && j !== undefined) { none.add(i * 256 + j); none.add(j * 256 + i); } }
+    for (let k = 0; k < M; k++) if (part[k] >= 0) area.set(group[part[k]], (area.get(group[part[k]]) ?? 0) + 1);
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+      const k = y * w + x;
+      // (what is only a few dots of him keeps them)
+      if (part[k] < 0 || col.has(k) || f.stuffs[stuff[k]].glows || (area.get(group[part[k]]) as number) < 12) continue;
+      for (const j of [k - 1, k + 1, k - w, k + w]) if (part[j] >= 0 && group[part[j]] !== group[part[k]] && !none.has(group[part[j]] * 256 + group[part[k]]) && !f.stuffs[stuff[j]].glows) dep[k] = Math.max(dep[k], z1[j] - z1[k]);
+      if (dep[k] > 0.9) inked[k] = 1;
+    }
+    // (never two: of four dots in a square the one that lies least deep goes, him outside counted in where the line runs round him)
+    const round = (k: number): boolean => part[k] < 0 && (part[k - 1] >= 0 || (k >= w && part[k - w] >= 0));
+    for (let y = 1; y < h - 2; y++) for (let x = 1; x < w - 2; x++) {
+      const q4 = [y * w + x, y * w + x + 1, (y + 1) * w + x, (y + 1) * w + x + 1];
+      if (!q4.every((k) => inked[k] || round(k))) continue;
+      const own = q4.filter((k) => inked[k]);
+      if (own.length) inked[own.reduce((p, q) => (dep[p] <= dep[q] ? p : q))] = 0;
+    }
+    // (a scrap of a line is none)
+    scraps((k) => inked[k] > 0, () => true, 4, (g) => { for (const k of g) inked[k] = 0; });
+  }
   // --- its colour, and what burns on the planes that face it
   const d8 = out.d;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const k = y * w + x;
     if (part[k] < 0) continue;
     const s = f.stuffs[stuff[k]], d = looks[k] as Look;
-    let c = col.get(k) ?? s.tones[tone[k]];
-    if (!s.glows && (s.takes ?? 1) > 0 && f.lamps.length && !col.has(k)) for (const l of f.lamps) {
+    let c = inked[k] ? INK : col.get(k) ?? s.tones[tone[k]];
+    if (!s.glows && (s.takes ?? 1) > 0 && f.lamps.length && !col.has(k) && !inked[k]) for (const l of f.lamps) {
       const ab = sub(l.b, l.a), t = clamp(dot(sub(d.p, l.a), ab) / (dot(ab, ab) || 1)), to = sub(add(l.a, mul(ab, t)), d.p), far = len(to);
       if (far > l.r * 2.5) continue;
       const e = ((s.takes ?? 1) * l.k * (0.25 + 0.75 * Math.max(0, dot(d.w, to) / (far || 1)))) / (1 + (far / l.r) ** 2), hue = l.hue ?? GLOW, i = Math.round((tone[k] / (s.tones.length - 1)) * (hue.length - 1));
@@ -393,6 +438,18 @@ export function paint(f: Form, cam: Cam, o: PaintOpts = {}): Painted {
     const i = (y + oy) * W + x + ox;
     zOut[i] = z1[k]; partOut[i] = part[k]; toneOut[i] = tone[k];
     d8[i * 4] = c[0]; d8[i * 4 + 1] = c[1]; d8[i * 4 + 2] = c[2]; d8[i * 4 + 3] = 255;
+  }
+  // (outside him, one dot, where he ends away from the light: to his right and below, as art/anew_solid.ts lays it on every hero; the friend's light goes round it. Fewer than four that touch are no line)
+  if (o.line) {
+    const on = new Uint8Array(N);
+    for (let y = H - 2; y > 0; y--) for (let x = W - 2; x > 0; x--) { const i = y * W + x; if (partOut[i] < 0 && (partOut[i - 1] >= 0 || partOut[i - W] >= 0)) on[i] = 1; }
+    for (let k0 = 0; k0 < N; k0++) {
+      if (on[k0] !== 1) continue;
+      const g = [k0];
+      on[k0] = 2;
+      for (let i = 0; i < g.length; i++) for (const q of [-1, 1, -W, W, -W - 1, -W + 1, W - 1, W + 1]) if (on[g[i] + q] === 1) { on[g[i] + q] = 2; g.push(g[i] + q); }
+      if (g.length >= 4) for (const i of g) { d8[i * 4] = INK[0]; d8[i * 4 + 1] = INK[1]; d8[i * 4 + 2] = INK[2]; d8[i * 4 + 3] = 255; }
+    }
   }
   if (o.rim) edge(out, o.rim);
   return done;

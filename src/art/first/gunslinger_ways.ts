@@ -10,14 +10,14 @@ import { lerp3, solve, standing } from '../skeleton';
 import type { Bones, Posed, Skeleton, V3 } from '../skeleton';
 
 const D = Math.PI / 180, TAU = Math.PI * 2;
-export interface GfWay { name: string; /** how many pictures, how many a second */ n: number; fps: number; loop: boolean; /** at a moment (seconds) */ pose: (t: number) => Bones; wind: (t: number) => V3 }
+export interface GfWay { /** how many waves run down his cloth in a round of it (a whole number; 0 or none: none) */ waves?: number; name: string; /** how many pictures, how many a second */ n: number; fps: number; loop: boolean; /** at a moment (seconds) */ pose: (t: number) => Bones; wind: (t: number) => V3 }
 export interface Shown { q: Bones; s: Skeleton; hang: V3[][][] }
 
 /** A move's every picture. A loop is gone round until its cloth goes round with it, and its last pictures are led over into the first. */
 export function play(w: GfWay): Shown[] {
   const long = w.n / w.fps, STEPS = 240, per = Math.round(STEPS / w.fps), at = (t: number): Skeleton => solve(B, w.pose(t) as Posed);
-  const hung = hangTails(at(0), w.wind(0)), rounds = w.loop ? Math.max(3, Math.ceil(3 / long)) : 0, out: Shown[] = [], LEAD = w.loop ? Math.min(w.n >> 1, 14) : 0;
-  const go = (i: number): void => { const t = i / (per * w.fps), now = tailsNow(at(t), w.wind(t)); hung.forEach((h, n) => h.step(now[n], 1 / (per * w.fps))); };
+  const hung = hangTails(at(0), w.wind(0)), rounds = w.loop ? Math.max(2, Math.ceil(2.4 / long)) : 0, out: Shown[] = [], LEAD = w.loop ? Math.min(w.n >> 1, 14) : 0;
+  const go = (i: number): void => { const t = i / (per * w.fps), now = tailsNow(at(t), w.wind(t), 0.7, w.waves ? (t / long) * w.waves * TAU : undefined); hung.forEach((h, n) => h.step(now[n], 1 / (per * w.fps))); };
   const before: V3[][][][] = [];
   if (!w.loop) for (let i = 0; i < 360; i++) go(0);
   for (let r = 0; r < rounds; r++) for (let i = 0; i < w.n * per; i++) { if (r === rounds - 1 && i % per === 0 && i / per >= w.n - LEAD) before.push(hung.map((h) => h.rows())); go(i); }
@@ -36,7 +36,7 @@ export const onToes = (deg: number): number => { const a = Math.max(0, deg) * D;
 
 // --- THE STAND ------------------------------------------------------------------------------------------------------------------------------------
 export const STAND: GfWay = {
-  name: 'stand', n: 72, fps: 30, loop: true,
+  name: 'stand', n: 72, fps: 30, loop: true, waves: 3,
   pose: (t) => {
     const p = (t / 2.4) * TAU, br = Math.sin(2 * p - 0.6), sw = Math.sin(p), R = GF_REST;
     return { ...R, px: R.px + 1.1 * sw, py: R.py + 0.5 * Math.cos(p), pz: R.pz - 0.7 * br - 0.4 * sw, yaw: R.yaw + 1.6 * sw, twist: R.twist - 1.8 * sw + 0.8 * br, pitch: R.pitch + 0.8 * sw, bend: R.bend - 1.2 * br, shrug: 0.12 + 0.1 * br,
@@ -66,7 +66,7 @@ function runFoot(q0: number): Step {
   return { x, z, p };
 }
 export const RUN: GfWay = {
-  name: 'run', n: 16, fps: 30, loop: true,
+  name: 'run', n: 16, fps: 30, loop: true, waves: 1,
   pose: (t) => {
     const ph = t / RUN_LONG, W = ph * TAU, l = runFoot(ph), r = runFoot(ph + 0.5), mid = (ON / 2) * TAU, turn = Math.cos(W - 0.2);
     // (turn: +1 as the left foot is far ahead)
@@ -84,7 +84,7 @@ export const RUN: GfWay = {
 // --- IN TOWN --------------------------------------------------------------------------------------------------------------------------------------
 const S0 = standing(B);
 export const TOWN: GfWay = {
-  name: 'town', n: 90, fps: 30, loop: true,
+  name: 'town', n: 90, fps: 30, loop: true, waves: 1,
   pose: (t) => {
     const p = (t / 3) * TAU, br = Math.sin(2 * p), sw = Math.sin(p);
     return { ...S0, stow: 1, px: -1.5, py: -2.2 + 0.4 * sw, pz: -1.4 - 0.25 * br, yaw: 14, pitch: -4, roll: 4, twist: -4 + 1.5 * sw, bend: 1 - 0.8 * br, side: -6, hunch: 3, shrug: 0.08 + 0.05 * br, faceTurn: 6 * Math.sin(p + 0.5), faceUp: 2 - br, faceTilt: 3,

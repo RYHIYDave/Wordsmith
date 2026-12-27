@@ -43,8 +43,11 @@ const lining: Stuff = { tones: SAND, shade: (d) => clothShade(d) - 0.1, rim: 0.3
 const sand: Stuff = { tones: SAND, shade: clothShade, rim: 0.6, under: 0.9, whole: 5, least: 1, takes: 0.3 };
 /** (close under his chin it never goes so dark that it could be an open mouth) */
 const sandHigh: Stuff = { ...sand, least: 2 };
-/** (the free end: the light comes through it) */
-const sandFree: Stuff = { ...sand, shade: (d) => clothShade(d) + 0.55, least: 2, rim: 0.4 };
+/** (the free end: the light comes through it, and two long folds run down it from the knot, whatever way it flies) */
+const sandFree: Stuff = { ...sand, least: 1, rim: 0.5, whole: 6, shade: (d) => {
+  const fold = Math.cos((d.v * 2.1 + 0.18 * Math.sin(d.u * 5)) * Math.PI * 2 - 0.7);
+  return (d.sun > 0.4 ? 1.9 + 1.5 * d.nl : 2.0 + 0.5 * clamp(d.ny) + 0.3 * clamp(-d.nx)) + 0.75 * fold - 0.5 * d.occ;
+} };
 const vest: Stuff = { tones: VEST, shade: clothShade, rim: 0.3, under: 0.7, whole: 5, takes: 0.3 };
 const trouser: Stuff = { tones: TROUSER, shade: clothShade, rim: 0.4, under: 0.6, whole: 5, takes: 0.3 };
 const leather: Stuff = { tones: BOOT, shade: (d) => clothShade(d) + (d.sun > 0.5 ? 0.9 * step(0.8, 0.95, d.nl) : 0), rim: 0.6, under: 0.8, whole: 4, takes: 0.3 };
@@ -69,19 +72,34 @@ export interface GfAround {
   with?: (f: Form, cam: Cam) => void;
 }
 export interface GfFrame { drawn: Painted; cam: Cam; wands: { r: Wand; l: Wand }; /** where the cylinder floats: the middle of it, in his own lengths */ over: V3; form: Form }
+/** WHAT SHARES ONE LINE (the one-dot dark line of all heroes: gunslinger_paint.ts `line`): a hat, a head with its mustache and hair, a hand, a wand, a sleeve with its cuff, a boot. */
+const shares = (n: string): string => {
+  if (/^(brim|brimUnder|crown|crease|band)$/.test(n)) return 'hat';
+  if (/^(face|chin|nose|brow|ear|stache|hair|lock)/.test(n)) return 'head';
+  if (/^(palm|finger|first|thumb|wrist)[LR]/.test(n)) return `hand${(n.match(/[LR]/) as RegExpMatchArray)[0]}`;
+  if (/^(wand|claw|sight|guard|butt|grip|light)[LR]$/.test(n)) return `wand${n.slice(-1)}`;
+  if (/^(sleeve|cuff)/.test(n)) return `arm${n.slice(-1)}`;
+  if (/^(heel|foot|boot)/.test(n)) return `boot${n.slice(-1)}`;
+  if (/^(thigh|shin)/.test(n)) return `leg${n.slice(-1)}`;
+  if (/^(belt|buckle|sling)$/.test(n)) return 'belt';
+  if (/^(coat|lapel)/.test(n)) return 'coat';
+  if (/^(drape|wrap|knot)/.test(n)) return 'scarf';
+  return n;
+};
+const JOINED: readonly (readonly [string, string])[] = [['hipcloth', 'legL'], ['hipcloth', 'legR'], ['scarf', 'free'], ['belt', 'holsterL'], ['belt', 'holsterR'], ['neck', 'head']];
 export const gfCam = (side: GfSide): Cam => camera(GF_SPIN[side], GF_CANVAS.ax, GF_CANVAS.ay, GF_CANVAS.w, GF_CANVAS.h);
 
 /** His cloth hung and let settle in a light wind. */
 export function settled(s: Skeleton, wind: V3 = [-78, 30, 0], secs = 1.6): V3[][][] {
   const hung = hangTails(s), DT = 1 / 240;
-  for (let i = 0; i < secs * 240; i++) { const g = 1 + 0.3 * Math.sin(i * 0.03), now = tailsNow(s, mul(wind, g)); hung.forEach((h, n) => h.step(now[n], DT)); }
+  for (let i = 0; i < secs * 240; i++) { const g = 1 + 0.3 * Math.sin(i * 0.03), now = tailsNow(s, mul(wind, g), 0.7, i * 0.022); hung.forEach((h, n) => h.step(now[n], DT)); }
   return hung.map((h) => h.rows());
 }
 
 /** HIM, at a pose, from one of his eight sides. */
 export function paintGunslinger(s: Skeleton, q: Bones, side: GfSide, around: GfAround = {}, rim: string | null = FRIEND_RIM): GfFrame {
   const cam = gfCam(side), f = buildGunslinger(s, q, cam, around), wands = wandsOf(s, q);
-  const drawn = paint(f, cam, { rim, form: { c: s.ribs, r: 46, k: 0.3 }, depth: { c: s.pelvis, r: 20, k: 0.45 } });
+  const drawn = paint(f, cam, { rim, line: shares, joined: JOINED, tidy: /^(tail|hem|free)/, form: { c: s.ribs, r: 46, k: 0.3 }, depth: { c: s.pelvis, r: 20, k: 0.45 } });
   return { drawn, cam, wands, over: add(s.head, [0, 0, 27]), form: f };
 }
 
@@ -268,7 +286,7 @@ function scarf(f: Form, s: Skeleton, end: readonly (readonly V3[])[] | undefined
   const R = end.length, C = end[0].length, M = 9, at = (i: number, k: number): V3 => { const j = Math.min(C - 1.0001, k * (C - 1)), b = Math.floor(j); return lerp3(end[i][b], end[i][b + 1], j - b); };
   f.loft(Array.from({ length: R + 1 }, (_, i) => Array.from({ length: M }, (__, m) => {
     const k = m / (M - 1), r = Math.min(R - 1, i), x = norm(sub(at(r, 1), at(r, 0))), y = norm(sub(at(Math.min(R - 1, r + 1), k), at(Math.max(0, r - 1), k)));
-    const p = at3(at(r, k), cross(x, y), Math.cos(k * Math.PI * 3) * 0.9 * step(0, 0.3, r / (R - 1)));
+    const p = at3(at(r, k), cross(x, y), Math.cos(k * Math.PI * 3) * 1.7 * step(0, 0.3, r / (R - 1)));
     return i === R ? add(p, mul(y, 4.6 * Math.abs(Math.cos(k * Math.PI * 1.5)))) : p;
   })), { open: true });
 }
@@ -298,9 +316,9 @@ function head(f: Form, s: Skeleton): void {
   // (the brows: white, heavy, low toward the nose; the eyes under them)
   for (const L of [1, -1]) {
     f.begin(`brow${L}`, white);
-    f.tube([P(5.4, 0.9 * L, 1.9), P(5.5, 2.3 * L, 2.6), P(4.4, 4.3 * L, 2.2)], [0.6, 0.85, 0.35], fu, 6);
-    f.dot('face', P(4.6, 1.8 * L, 0.6), { rgb: rgb('#1a1030') }, 3);
-    f.dot('face', P(3.7, 3.0 * L, 0.6), { rgb: rgb('#fbfdff') }, 3);
+    f.tube([P(5.4, 0.9 * L, 1.7), P(5.5, 2.3 * L, 2.4), P(4.4, 4.3 * L, 2.0)], [0.6, 0.85, 0.35], fu, 6);
+    f.dot('face', P(4.6, 1.8 * L, 0.3), { rgb: rgb('#1a1030') }, 3);
+    f.dot('face', P(3.7, 3.0 * L, 0.3), { rgb: rgb('#fbfdff') }, 3);
   }
   // (THE MUSTACHE: two long wings from under the nose, over the corners of his mouth and down past his jaw; his chin between them)
   for (const L of [1, -1]) {
@@ -312,12 +330,12 @@ function head(f: Form, s: Skeleton): void {
 
 /** THE HAT: a high crown pinched at the front, a broad brim rolled at the sides, dipped before him, one bite out of its edge; it sits low over his right eye. */
 function hat(f: Form, s: Skeleton): void {
-  const [ff, fl, fu] = s.face, tip = 5 * D, tf = 2 * D;
+  const [ff, fl, fu] = s.face, tip = 3 * D, tf = 2 * D;
   // (laid over to his right and a little to the front)
   let L2 = norm(add(mul(fl, Math.cos(tip)), mul(fu, Math.sin(tip)))), U2 = norm(cross(ff, L2));
   const F2 = norm(add(mul(ff, Math.cos(tf)), mul(U2, Math.sin(tf) * 0.4)));
   U2 = norm(cross(F2, L2)); L2 = cross(U2, F2);
-  const c = at3(s.head, fu, 4.0, ff, -0.8), P = (x: number, y: number, z: number): V3 => at3(c, F2, x, L2, y, U2, z);
+  const c = at3(s.head, fu, 5.0, ff, -1.0), P = (x: number, y: number, z: number): V3 => at3(c, F2, x, L2, y, U2, z);
   const N = 32, edge0 = (deg: number): number => 1 - 0.13 * bump(deg, 128, 12);
   const brim = (k: number, dz: number): V3[] => Array.from({ length: N }, (_, i) => {
     const deg = (i / N) * 360, t = deg * D, co = Math.cos(t), si = Math.sin(t);
@@ -369,14 +387,14 @@ function fist(f: Form, S: 'L' | 'R', w: Wand, s: Skeleton): void {
   f.begin(`palm${S}`, skin);
   f.tube([wr, P(-2.6, 0.7, -3.3), P(-0.6, 1.6, -3.2)], [1.9, [2.5, 2.2], [2.2, 1.4]], w.up, 9);
   [0, 1, 2].forEach((i) => {
-    f.begin(`finger${S}${i}`, skin, 0.1 - 0.12 * i);
-    const z = -2.7 - 1.75 * i, x = -0.55 * i;
-    f.tube([P(x - 0.6, 2.3, z), P(x + 1.7, 2.1, z - 0.1), P(x + 2.6, 0.5, z - 0.15), P(x + 1.7, -1.5, z - 0.1)], [0.95, 1.05, 1.0, 0.8], w.up, 7);
+    f.begin(`finger${S}${i}`, skin, [0.55, -0.35, 0.35][i]);
+    const z = -2.8 - 1.95 * i, x = -0.6 * i;
+    f.tube([P(x - 0.6, 2.6, z), P(x + 1.9, 2.4, z - 0.1), P(x + 3.0, 0.5, z - 0.15), P(x + 1.9, -1.9, z - 0.1)], [1.05, 1.2, 1.15, 0.95], w.up, 7);
   });
-  f.begin(`first${S}`, skin, 0.15);
-  f.tube([P(-0.4, 2.2, -1.3), P(2.4, 2.3, -1.5), P(4.6, 1.5, -2.2)], [1.0, 0.95, 0.75], w.up, 7);
-  f.begin(`thumb${S}`, skin, 0.1);
-  f.tube([P(-2.2, -0.6, -1.6), P(-0.2, -2.0, -1.2), P(2.2, -2.2, -1.0)], [1.1, 1.0, 0.8], w.up, 7);
+  f.begin(`first${S}`, skin, 0.45);
+  f.tube([P(-0.6, 2.6, -1.0), P(2.6, 2.7, -1.2), P(5.0, 1.8, -2.0)], [1.15, 1.1, 0.9], w.up, 7);
+  f.begin(`thumb${S}`, skin, 0.4);
+  f.tube([P(-2.4, -0.6, -1.8), P(-0.2, -2.4, -1.2), P(2.6, -2.6, -0.8)], [1.25, 1.2, 0.95], w.up, 7);
 }
 /** An empty hand, hanging or hooked in the belt. */
 function easy(f: Form, S: 'L' | 'R', s: Skeleton): void {

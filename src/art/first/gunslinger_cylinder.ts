@@ -33,5 +33,5 @@ export function paintCylinder(lit: readonly boolean[], turn = 0, rim: string | n
     f.loft([disc(0.05, 0.3), disc(CYL.hole * (on ? 1.1 : 0.96), 0.3)]);
     if (on) f.lamps.push({ a: at3(c, out, 1), b: at3(c, out, 1.1), r: 2.2, k: 0.62 });
   });
-  return paint(f, cam, { rim });
+  return paint(f, cam, { rim, line: () => 'drum' });
 }

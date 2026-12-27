@@ -28,7 +28,9 @@ export function scarfRoot(s: Skeleton): V3[] {
   const [f, l, u] = s.upper;
   return [[-4.0, 6.6, 1.6], [-5.6, 4.6, 2.0], [-6.6, 2.4, 2.0], [-7.0, 0.0, 1.6]].map(([a, b, c]) => at3(s.neck, f, a, l, b, u, c));
 }
-export function tailsNow(s: Skeleton, wind: V3, floor = 0.7): Now[] {
+/** What his cloth is given at a moment. `phase` (radians, a whole number of rounds in a loop): the wave that runs down the scarf and, weaker, down the tails; none if not given. */
+export function tailsNow(s: Skeleton, wind: V3, floor = 0.7, phase?: number): Now[] {
+  const wave = (k: number, n: number, off: number): Now['wave'] => (phase === undefined ? undefined : { k, n, at: phase + off });
   const w = beltOf(s), legs: Rod[] = [
     { a: s.hipL, b: s.kneeL, ra: B.legR[0] + 1.6, rb: B.legR[1] + 2.2 }, { a: s.hipR, b: s.kneeR, ra: B.legR[0] + 1.6, rb: B.legR[1] + 2.2 },
     { a: s.kneeL, b: s.ankleL, ra: B.legR[1] + 2.2, rb: B.legR[2] + 2.2 }, { a: s.kneeR, b: s.ankleR, ra: B.legR[1] + 2.2, rb: B.legR[2] + 2.2 },
@@ -40,9 +42,9 @@ export function tailsNow(s: Skeleton, wind: V3, floor = 0.7): Now[] {
   return [
     ...TAILS.map((t, n): Now => {
       const C = t.of.cols, deg = Array.from({ length: C }, (_, j) => t.a + ((t.b - t.a) * j) / (C - 1));
-      return { top: deg.map((a) => onBelt(w, a, 0.2, -1)), out: deg.map((a) => norm(sub(onBelt(w, a, 1), onBelt(w, a)))), rods: legs, wind: add(mul(wind, t.lee), mul(s.hips[1], (n ? -1 : 1) * t.open * (len(wind) < 85 ? len(wind) : Math.max(24, 170 - len(wind))))), floor };
+      return { top: deg.map((a) => onBelt(w, a, 0.2, -1)), out: deg.map((a) => norm(sub(onBelt(w, a, 1), onBelt(w, a)))), rods: legs, wind: add(mul(wind, t.lee), mul(s.hips[1], (n ? -1 : 1) * t.open * (len(wind) < 85 ? len(wind) : Math.max(24, 170 - len(wind))))), floor, wave: wave(130, 0.8, n * 1.7) };
     }),
-    { top: root, out: root.map(() => norm(add(mul(s.upper[0], -1), mul(s.upper[1], 0.35)))), rods: back, wind: add(mul(wind, 1.8), [0, 0, Math.max(0, Math.min(40, 0.9 * (120 - len(wind))))]), floor },
+    { top: root, out: root.map(() => norm(add(mul(s.upper[0], -1), mul(s.upper[1], 0.35)))), rods: back, wind: add(mul(wind, 1.8), [0, 0, Math.max(0, Math.min(40, 0.9 * (120 - len(wind))))]), floor, wave: wave(620, 1.15, 0) },
   ];
 }
 export const hangTails = (s: Skeleton, wind: V3 = [0, 0, 0]): Hung[] => tailsNow(s, wind).map((n, i) => new Hung(i < SCARF_AT ? TAILS[i].of : SCARF, n));
