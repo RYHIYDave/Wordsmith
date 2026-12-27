@@ -73,7 +73,7 @@ export function dragonQueen(q: DragonPose, view = 'front'): { clay: Clay; stamps
 type Mats = Record<string, number>;
 
 /** HER FACE, dot by dot, for each side it is seen from: half under the helm's shade, the eyes two thin cold lights. */
-const FACE = { w: '#fdf8f4', a: '#eadfe6', b: '#c3b1cd', c: '#8c7aa9', d: '#54457c', k: '#2c1e46', K: '#150d28', E: '#e2ffff', F: '#4ad4e8', m: '#a07f9c' };
+const FACE = { w: '#fdf8f4', a: '#eadfe6', b: '#c3b1cd', c: '#8c7aa9', d: '#54457c', k: '#2c1e46', K: '#150d28', h: '#110e22', E: '#e2ffff', F: '#4ad4e8', m: '#a07f9c' };
 function faces(q: DragonPose, view: string): Stamp[] {
   if (view === 'front') return [{ on: q.head, x: 6, y: 4, over: /^(face|nose)$/, ink: FACE, rows: [
     'dddddddddddd',
@@ -90,6 +90,18 @@ function faces(q: DragonPose, view: string): Stamp[] {
     'waawbbbccddd',
     'wwwabbccdddd',
     'waabccdddddd'] }];
+  if (view === 'side') return [{ on: q.head, x: 8, y: 3, over: /^(face|nose|hair)$/, ink: FACE, rows: [
+    '..cbcddhh',
+    '.bbakkkhh',
+    '.wakEEkdh',
+    'wwwakkbdh',
+    'wwwwabcdh',
+    '.kwaabcdh',
+    '.mmabbcdh',
+    '.waabccdh',
+    '.wwabcddh',
+    '..abcddh.',
+    '...cdd...'] }];
   return [];
 }
 

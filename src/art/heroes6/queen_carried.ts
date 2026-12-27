@@ -30,13 +30,12 @@ export const STAND: CarriedPose = {
   spine: [inPlane(20, 124), inPlane(27, 118), inPlane(32.5, 105), inPlane(33.5, 88), inPlane(31.5, 69), inPlane(29.5, 50), inPlane(30, 32), inPlane(34, 17)],
   grip: inPlane(31.4, 68), gripWay: norm(sub(inPlane(33, 80), inPlane(30.4, 58))),
   blade: [inPlane(34.5, 15), inPlane(44, 9), inPlane(54.5, 11.5), inPlane(62.5, 21), inPlane(66.5, 35), inPlane(65, 51)], plane: TO, inner: inPlane(36, 55),
-  feet: [-3, -0.5, 5],
+  feet: [-2.6, 0, 13],
   silk: [
-    { l: [[3.2, 3.6, 71.5], [6.4, 6.6, 64], [4.6, 7.4, 57], [7.2, 10.6, 48], [7, 15, 36], [2, 22, 25], [-3, 28, 22]], held: true },
-    { l: [[2.2, 6, 71], [4.4, 9.6, 63], [2.2, 9.2, 56], [4, 13.4, 46], [2, 19, 32], [-4, 25, 18], [-8, 29, 13]] },
-    { l: [[0.8, 8, 70.4], [1.4, 11, 62], [-0.6, 10.4, 55], [-1, 15, 44], [-5, 21, 28], [-11, 27, 13], [-15, 30.5, 9]] },
-    { l: [[-0.8, 8.4, 70.2], [-2, 11, 62], [-3.4, 10.6, 55], [-6, 15, 43], [-11.5, 21, 29], [-18, 27, 17], [-23, 31, 15]] },
-    { l: [[-2.2, 7, 70.6], [-4.6, 9.6, 62], [-5.6, 9.4, 55], [-9.6, 13.6, 44], [-17, 20, 33], [-26, 26.5, 27], [-33, 31, 27.5]], held: true },
+    { l: [[-0.6, 6.4, 71.4], [-1.4, 11, 63], [-2.6, 12, 55], [-1.6, 15, 45], [0.6, 20, 33], [-0.6, 26, 24.6], [-3, 29.6, 22.6]], held: true },
+    { l: [[-1.2, 7.4, 71], [-2.6, 11.4, 62.6], [-3.6, 12, 54.6], [-3.6, 15.6, 44], [-4, 21, 29.6], [-8, 27, 15], [-11.6, 30.6, 11]] },
+    { l: [[-1.8, 7.4, 70.8], [-3.6, 11, 62.2], [-4.6, 11.4, 54.4], [-6.2, 15, 43.6], [-10, 21, 29.6], [-16.6, 27, 16.6], [-21.6, 31, 13.6]] },
+    { l: [[-2.4, 6.8, 70.8], [-4.8, 9.8, 62], [-5.6, 10, 54.4], [-9.2, 13.8, 44], [-16, 20, 33], [-25.6, 26.6, 26.6], [-33, 31, 27.5]], held: true },
     { l: [[-3.2, 4.6, 71.4], [-6, 6, 62], [-6.4, 5.6, 54], [-11, 8, 41], [-18, 12, 25], [-26, 17, 13], [-30, 20, 11]] },
     { l: [[-3.8, 1.6, 72], [-6.8, 2, 62], [-7, 1.6, 53], [-11.4, 1.8, 39], [-17, 2, 22], [-23, 2, 9], [-26, 2, 7]] },
     { l: [[-3.8, -2, 72], [-6.6, -2.4, 62], [-6.8, -2.6, 53], [-10.4, -4, 40], [-15, -6, 27], [-20, -9, 20], [-23, -11, 21]], held: true },
@@ -44,12 +43,12 @@ export const STAND: CarriedPose = {
     { l: [[-0.8, -8.2, 71], [-2, -9.6, 62], [-2, -9.4, 54], [-1.6, -13, 41], [0, -17.6, 26], [2, -21.6, 15], [3, -23.4, 14]] },
     { l: [[1.6, -7.4, 71.6], [2.4, -9.4, 63], [1.8, -8.8, 55], [3.4, -12, 44], [7, -17, 33], [12, -22, 27], [15.4, -25, 26]], held: true }],
   dead: [
-    { foot: [13, -10, 0], bend: [15, -17, 10], hand: [15.6, -23.6, 19.6], way: [0.05, -0.12, 1], back: [0.8, 0.5, 0.1], curl: 0.5, side: -1 },
-    { foot: [18, 2, 0], bend: [20, 1.6, 8], hand: [17.5, 3, 17], way: [-0.12, 0.1, 1], back: [0.7, 0.7, 0.1], curl: 0.14, side: -1 },
-    { foot: [13, 11, 0], bend: [14.5, 12.6, 6], hand: [13, 12, 12.5], way: [-0.2, -0.1, 1], back: [0.7, 0.7, 0.1], curl: 0.22, side: 1 },
-    { foot: [3, 20, 0], bend: [4, 25.4, 8], hand: [-1.6, 28.4, 15.6], way: [-0.2, 0, 1], back: [0.5, 1, 0.1], curl: 0.5, side: 1 },
-    { foot: [-17, 23, 0], bend: [-24, 28.6, 11], hand: [-32, 31.4, 21], way: [-0.15, 0, 1], back: [0.4, 1, 0.1], curl: 0.5, side: -1 },
-    { foot: [-12, -4, 0], bend: [-17, -7, 8], hand: [-22, -10.6, 14.6], way: [-0.1, 0, 1], back: [-0.8, 0.4, 0.1], curl: 0.5, side: 1 }],
+    { foot: [7, -8, 0], bend: [12, -16.5, 9], hand: [15.4, -23.6, 19.6], way: [0.05, -0.12, 1], back: [0.8, 0.5, 0.1], curl: 0.5, side: -1 },
+    { foot: [13, 0, 0], bend: [17.5, -1, 8.5], hand: [18.5, 0.6, 18], way: [-0.2, 0.16, 1], back: [0.7, 0.7, 0.1], curl: 0.12, side: -1 },
+    { foot: [11, 8, 0], bend: [13.5, 10.6, 7], hand: [13, 11.6, 14.6], way: [-0.16, -0.12, 1], back: [0.7, 0.7, 0.1], curl: 0.2, side: 1 },
+    { foot: [3, 14, 0], bend: [4, 21.6, 8], hand: [-1, 27.6, 16.4], way: [-0.2, 0, 1], back: [0.5, 1, 0.1], curl: 0.5, side: 1 },
+    { foot: [-11, 15, 0], bend: [-21.6, 25, 10.5], hand: [-31.6, 31, 21], way: [-0.15, 0, 1], back: [0.4, 1, 0.1], curl: 0.5, side: -1 },
+    { foot: [-9, -1, 0], bend: [-16, -6, 8], hand: [-22, -10.6, 14.6], way: [-0.1, 0, 1], back: [-0.8, 0.4, 0.1], curl: 0.5, side: 1 }],
   hair: [
     [[0.4, 1.4, 92], [-5.4, 5.6, 91], [-10, 11.4, 84], [-14, 17, 75], [-19, 23, 67.5], [-26, 29, 64], [-34, 35, 67]],
     [[0, 3, 90], [-5, 8, 87.6], [-8.6, 13.4, 80], [-12, 18, 70.6], [-16, 23, 63], [-22, 28, 59], [-29, 33, 60]],
@@ -60,7 +59,7 @@ export const STAND: CarriedPose = {
 };
 
 const SILK = ramp('#2a2342', '#4b4266', '#7a7092', '#aca2b4', '#d6cdd0', '#f1ebe2', '#fffef8');
-const UNDER = ramp('#0a0914', '#110f20', '#1a172e', '#272340', '#39345a', '#585380', '#8c88b0');
+const UNDER = ramp('#090812', '#0f0d1c', '#161428', '#201c37', '#2e294b', '#443e69', '#6c6694');
 const BONE = ramp('#2a2236', '#4c4052', '#7c6f74', '#ab9f94', '#d2c8b6', '#ece5d3', '#fffef6');
 const HAIR = ramp('#242647', '#40456f', '#646c9a', '#8f99c0', '#bcc6e0', '#e2e8f4', '#ffffff');
 const SKIN = ramp('#2c2850', '#514c7c', '#827fac', '#b4b4d0', '#dadbe8', '#f3f4f8', '#ffffff');
@@ -69,19 +68,23 @@ const DEAD = ramp('#161a2e', '#29334e', '#44566e', '#677d8e', '#90a4a8', '#bac8c
 
 type Mats = Record<string, number>;
 export function carriedQueen(q: CarriedPose, view = 'front'): { clay: Clay; stamps: Stamp[] } {
-  const c = new Clay(), M: Mats = {
+  const HOLE = { at: 0 }, c = new Clay(), M: Mats = {
     silk: c.stuff({ ramp: SILK, gain: 1.05, lift: 0.24, whole: 12, sky: 1.15 }),
     under: c.stuff({ ramp: UNDER, gain: 1.0, lift: -0.06, rim: 1, whole: 8 }),
-    inside: c.stuff({ ramp: ASH, gain: 1.15, lift: 0.1, whole: 10 }),
+    inside: c.stuff({ ramp: ASH, gain: 1.1, lift: 0.27, whole: 12 }),
     bone: c.stuff({ ramp: BONE, gain: 1.2, lift: 0.08, rim: 1, whole: 2, bold: 1.5 }),
+    rib: c.stuff({ ramp: BONE, gain: 1.1, lift: 0.1, whole: 1, bold: 1.35 }),
     twig: c.stuff({ ramp: BONE, gain: 1.15, lift: 0.1, whole: 1, bold: 2.4 }),
     blade: c.stuff({ ramp: BONE, gain: 1.25, lift: 0.1, rim: 1, whole: 5 }),
-    hair: c.stuff({ ramp: HAIR, gain: 1.1, lift: 0.04, whole: 6 }),
+    hair: c.stuff({ ramp: HAIR, gain: 1.1, lift: 0.04, whole: 12 }),
     skin: c.stuff({ ramp: SKIN, gain: 1.15, lift: 0.08, whole: 1, least: 1, paint: (d) => fingers(d.tag) }),
-    dead: c.stuff({ ramp: DEAD, gain: 1.15, lift: 0.1, rim: 1, whole: 2, bold: 1.4, paint: (d) => fingers(d.tag) }),
+    dead: c.stuff({ ramp: DEAD, gain: 1.15, lift: 0.02, rim: 1, whole: 2, bold: 1.4, paint: (d) => (d.p[2] < 1.2 ? [0, HOLE.at] : d.p[2] < 3 ? [0] : d.p[2] < 5.5 ? -2 : d.p[2] < 8 ? -1 : fingers(d.tag)) }),
+    hole: c.stuff({ ramp: ramp('#191634'), whole: 1, part: 0, airy: true }),
     nail: c.stuff({ ramp: ramp('#15162a', '#22253c', '#343a54', '#4c566e'), whole: 1 }),
   };
+  HOLE.at = M.hole;
   body(c, M, q); ribs(c, M, q); gown(c, M, q); head(c, M, q); crown(c, M, q); arms(c, M, q); scythe(c, M, q);
+  shadow(c, M, q);
   q.dead.forEach((d, i) => {
     c.tube(`dead${i}`, M.dead, [d.foot, d.bend, lerp3(d.bend, d.hand, 0.6), d.hand], [2.1, 2.3, 1.7, 1.15], { n: 8, steps: 14 });
     openHand(c, `deadhand${i}`, { skin: M.dead, long: 11.5, wide: 2.2 }, d.hand, d.way, d.back, { curl: [d.curl, d.curl * 0.8, d.curl * 0.9, d.curl * 1.1], fan: 24, thumb: 0.9, side: d.side });
@@ -107,7 +110,27 @@ function faces(q: CarriedPose, view: string): Stamp[] {
     '.awabbccd...',
     '..wabccd....',
     '...ccdd.....'] }];
+  if (view === 'side') return [{ on: q.head, x: 8, y: 4, over: /^(face|nose|cap)$/, ink: FACE, rows: [
+    '...ccddd...',
+    '..bbbccdd..',
+    '..akkkkcd..',
+    'wwwKEEFkcd.',
+    'wwwakkbccd.',
+    'wwwwabbccd.',
+    '.kwaabbcdd.',
+    '.mmaabccdd.',
+    '.waabbcdd..',
+    '.wwabccd...',
+    '..abccd....',
+    '...cdd.....'] }];
   return [];
+}
+
+/** HER SHADOW, out of which they reach: one dark place on the floor under her, its edge torn into long points, no round plate. */
+function shadow(c: Clay, M: Mats, q: CarriedPose): void {
+  const n = 34, m = mul(q.dead.reduce((p, d) => add(p, d.foot), [0, 0, 0] as V3), 1 / q.dead.length), far = (g: number): number => { let r = 0; for (const d of q.dead) { const v = sub(d.foot, m), l = len(v); r = Math.max(r, l * Math.max(0, Math.cos(g - Math.atan2(v[1], v[0]))) ** 2); } return r; };
+  const rim = Array.from({ length: n }, (_, k) => { const g = (k / n) * 2 * Math.PI, long = k % 2 ? 1.2 + 1.6 * rnd(k, 3) : 5.5 + 7 * rnd(k, 8); return [m[0] + Math.cos(g) * (far(g) + long), m[1] + Math.sin(g) * (far(g) + long), 0.04] as V3; });
+  for (let k = 0; k < n; k++) c.tri('shadow', M.hole, [m[0], m[1], 0.04], rim[k], rim[(k + 1) % n]);
 }
 
 const trunkRows = (q: CarriedPose): { p: V3; a: number; b: number; s: number }[] => ([
@@ -126,14 +149,14 @@ function ribs(c: Clay, M: Mats, q: CarriedPose): void {
     return at3(p, x, co * (co > 0 ? a : b), y, si * s);
   };
   const w = q.waist[2], h = q.chest[2];
-  c.tube('breastbone', M.bone, [at(h + 3.6, 0, 0.6), at(h, 0, 1.0), at(w + 3, 0, 0.8), at(w - 2.5, 0, 0.9)], [1.3, 1.2, 1.0, 0.1], { ry: [0.6, 0.6, 0.6, 0.1], n: 6, steps: 10, ref: y });
-  for (const s of [1, -1]) for (let i = 0; i < 5; i++) {
-    const z0 = h + 2.4 - i * 2.9, drop = 0.6 + i * 0.35, L: V3[] = [];
+  c.tube('breastbone', M.rib, [at(h + 3.6, 0, 0.6), at(h, 0, 1.0), at(w + 3, 0, 0.8), at(w - 2.5, 0, 0.9)], [1.0, 0.95, 0.85, 0.1], { ry: [0.5, 0.5, 0.5, 0.1], n: 6, steps: 10, ref: y });
+  for (const s of [1, -1]) for (let i = 0; i < 4; i++) {
+    const z0 = h + 2.2 - i * 3.5, drop = 0.8 + i * 0.5, L: V3[] = [];
     for (let k = 0; k <= 8; k++) { const t = k / 8, deg = s * mixn(8, 172, t); L.push(at(z0 + 2.6 * Math.sin(t * Math.PI * 0.8) - drop * (1 - t) * 1.2, deg, 0.75)); }
-    c.tube(`rib${i}`, M.bone, L, [0.75, 0.95, 0.9, 0.75, 0.6], { ry: [0.55], n: 6, steps: 16, ref: U });
+    c.tube(`rib${i}`, M.rib, L, [0.7, 0.85, 0.85, 0.7, 0.5], { ry: [0.5], n: 6, steps: 16, ref: U });
   }
   // (two pairs of false ribs, free at their ends, over the hips)
-  for (const s of [1, -1]) for (const [a0, a1, z0, z1, r] of [[150, 26, w + 1.4, w - 7.5, 0.85], [150, 52, w - 0.6, w - 9.5, 0.75]] as const) c.tube('falserib', M.bone, [0, 0.25, 0.5, 0.75, 1].map((t) => at(mixn(z0, z1, t * t), s * mixn(a0, a1, t), 0.9)), [0.6, r, r, r * 0.8, 0.08], { ry: [0.5], n: 6, steps: 12, ref: U });
+  for (const s of [1, -1]) for (const [a0, a1, z0, z1, r] of [[150, 26, w + 1.4, w - 7.5, 0.85], [150, 52, w - 0.6, w - 9.5, 0.75]] as const) c.tube('falserib', M.rib, [0, 0.25, 0.5, 0.75, 1].map((t) => at(mixn(z0, z1, t * t), s * mixn(a0, a1, t), 0.9)), [0.6, r, r, r * 0.8, 0.08], { ry: [0.5], n: 6, steps: 12, ref: U });
 }
 function gown(c: Clay, M: Mats, q: CarriedPose): void {
   // THE BLACK UNDER IT: narrow, drawn back at her feet, its end in long strips that drift
@@ -142,11 +165,14 @@ function gown(c: Clay, M: Mats, q: CarriedPose): void {
     const a0 = (j / N) * 360, ridge = j % 2 === 0, k = ridge ? 1 : -1, r1 = rnd(j % N, 11);
     lines.push(Array.from({ length: 9 }, (_, i) => {
       const t = i / 8, a = (a0 + 30 * sm((t - 0.2) / 0.8)) * D, co = Math.cos(a), si = Math.sin(a), deep = read([0, 0.05, 0.12, 0.16, 0.2], t);
-      const c0 = read([q.hip[0], q.hip[0] + 0.4, q.hip[0] - 0.6, q.feet[0]], t), c1 = read([q.hip[1], q.hip[1] - 1, 0.8, q.feet[1]], t), f = read([6.2, 6, 5.6, 7.4, 9.5], t), s = read([7.6, 7, 6, 7, 8.6], t);
-      return [c0 + co * f * (1 + k * deep), c1 + si * s * (1 + k * deep), mixn(q.hip[2] + 1.5, q.feet[2] + (ridge ? -2.5 * r1 : 5 + 3 * r1), t)] as V3;
+      const c0 = read([q.hip[0], q.hip[0] + 0.4, q.hip[0] - 0.6, q.feet[0]], t), c1 = read([q.hip[1], q.hip[1] - 1, 0.8, q.feet[1]], t), f = read([6.2, 5.8, 5.2, 6, 7.4], t), s = read([7.6, 6.8, 5.6, 5.8, 6.8], t);
+      return [c0 + co * f * (1 + k * deep), c1 + si * s * (1 + k * deep), mixn(q.hip[2] + 1.5, q.feet[2] + (ridge ? 1 - 5 * r1 : 5 + 3 * r1), t)] as V3;
     }));
   }
   c.folds('under', M.under, lines, { steps: 18, soft: 0.2 });
+  // (her feet hang free under it, pale, their points down)
+  const F = q.feet;
+  for (const [x, y, z, k] of [[1.6, 2.4, 0, 1], [-1.4, -1.8, 1.6, 0.94]] as const) c.tube(`foot${y > 0 ? 'L' : 'R'}`, M.skin, [[F[0] + x - 1.4, F[1] + y, F[2] + z + 4], [F[0] + x, F[1] + y, F[2] + z - 0.5], [F[0] + x + 1.5, F[1] + y * 0.9, F[2] + z - 4.4], [F[0] + x + 1.9, F[1] + y * 0.8, F[2] + z - 7.6]] as V3[], [1.5 * k, 1.75 * k, 1.5 * k, 0.4], { ry: [1.4 * k, 1.5 * k, 1.7 * k, 0.6], n: 8, steps: 10, ref: [1, 0, 0.4] });
   // THE SILK: an open robe from her shoulders, its hem carried by the hands: folds run from every hand up into it, and between two of them it hangs
   const R = q.silk, L: V3[][] = [], S = 20;
   const E = R.map(({ l }) => even(l, S)), mid = (i: number): V3 => lerp3(q.hip, q.waist, i / S);
@@ -173,12 +199,12 @@ function head(c: Clay, M: Mats, q: CarriedPose): void {
     L.push(l);
     if (j === E.length - 1) return;
     // (between two strands the edge of both: it ends sooner, and lies a little back)
-    const m = l.map((p, i) => { const k = i / 26; return add(lerp3(p, E[j + 1][i], 0.5), mul(norm([0.55, 0.62, 0.3]), -0.9 * Math.min(1, k * 3))); });
+    const m = l.map((p, i) => { const k = i / 26; return add(lerp3(p, E[j + 1][i], 0.5), mul(norm([0.55, 0.62, 0.3]), -1.2 * Math.min(1, k * 2.4))); });
     L.push(m.map((p, i) => (i <= 17 ? p : lerp3(m[17], lerp3(l[26], E[j + 1][26], 0.5), ((i - 17) / 9) * 0.42))));
   });
   c.folds('hair', M.hair, L, { steps: 24, soft: 0.35 });
   // (one lock before her shoulder on either side)
-  for (const [k, l] of [[1, [[2.4, 5.2, 84], [3.8, 7.4, 77], [5.8, 8.2, 68.5], [6.4, 8.6, 60], [5.4, 9.6, 52]]], [-1, [[2.4, -5.6, 84], [3.8, -7.4, 77], [5.4, -7.8, 69], [5, -8, 61]]]] as const) c.tube(`lock${k}`, M.hair, l as unknown as V3[], [1.7, 2.2, 2.0, 1.4, 0.1], { ry: [1.2, 1.2, 1.0, 0.7, 0.1], n: 7, steps: 16, ref: [0.4, 0.9, 0] });
+  for (const [k, l] of [[1, [[1.6, 5.4, 84], [2.6, 7.6, 77], [5.4, 7.2, 69.5], [5.6, 9.2, 62], [4.2, 10.6, 55.5]]], [-1, [[1.6, -5.8, 84], [3.2, -7.6, 77], [5.2, -7.0, 70], [4.6, -8, 63.5]]]] as const) c.tube(`lock${k}`, M.hair, l as unknown as V3[], [1.4, 1.7, 1.5, 1.0, 0.1], { ry: [1.0, 1.0, 0.9, 0.6, 0.1], n: 7, steps: 16, ref: [0.4, 0.9, 0] });
 }
 /** THE CROWN: twigs of bone grown out of a ring round her head, each forking, no two alike. */
 function crown(c: Clay, M: Mats, q: CarriedPose): void {
@@ -210,8 +236,9 @@ function scythe(c: Clay, M: Mats, q: CarriedPose): void {
   const N = 19, L = even(q.spine, N), back = q.plane;
   for (let i = 0; i < N; i++) {
     const a = L[i], b = L[i + 1], z = norm(sub(b, a)), out = norm(cross(back, z)), k = 0.55 + 0.72 * (i / N), l = len(sub(b, a)), m = lerp3(a, b, 0.5), away = dot(out, sub(m, q.inner)) > 0 ? 1 : -1;
-    c.tube(`bone${i}`, M.bone, [at3(a, z, l * 0.06), lerp3(a, b, 0.32), lerp3(a, b, 0.62), at3(b, z, -l * 0.1)], [2.0 * k, 1.35 * k, 1.35 * k, 2.1 * k], { n: 7, steps: 6 });
-    c.tube(`bone${i}`, M.bone, [at3(m, out, away * 0.8 * k), at3(m, out, away * 3.2 * k, z, -0.9), at3(m, out, away * 4.6 * k, z, -2.4)], [1.1 * k, 0.8 * k, 0.1], { n: 5, steps: 4 });
+    c.tube(`bone${i}`, M.bone, [at3(a, z, l * 0.1), lerp3(a, b, 0.3), lerp3(a, b, 0.6), at3(b, z, -l * 0.14)], [2.0 * k, 1.5 * k, 1.5 * k, 2.2 * k], { n: 7, steps: 6 });
+    c.tube('cord', M.under, [a, b], [1.2 * k, 1.2 * k], { n: 6, steps: 2 });
+    c.tube(`bone${i}`, M.bone, [at3(m, out, away * 0.8 * k), at3(m, out, away * 3.2 * k, z, 0.6), at3(m, out, away * 4.8 * k, z, 2.2)], [1.3 * k, 1.0 * k, 0.15], { n: 5, steps: 4 });
   }
   const e = q.spine[q.spine.length - 1], b0 = q.blade[0], w = norm(sub(q.blade[1], b0));
   c.tube('socket', M.bone, [at3(e, w, -4), e, at3(b0, w, 3)], [1.6, 3.4, 2.6], { ry: [1.4, 2.2, 1.6], n: 8, steps: 6, ref: U });

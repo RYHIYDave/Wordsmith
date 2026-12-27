@@ -90,6 +90,22 @@ function faces(q: RavenPose, view: string): Stamp[] {
     '.awabbccdh..',
     '..wabccddh..',
     '..bbcdd.....'] }];
+  if (view === 'side') return [{ on: q.head, x: 8, y: 7, over: /^(face|nose|hair)$/, ink: FACE, rows: [
+    '...hhhhhhhh',
+    '....bhhhhhh',
+    '...babhhhhh',
+    '..baabbchhh',
+    '..akkkkkchh',
+    '..wkEEFkkkh',
+    '.wwakkkbcdh',
+    'wwwwabbccdh',
+    'wwwwwabbcdh',
+    '.kwwaabccdh',
+    '.mmmabbcddh',
+    '.waaabccdhh',
+    '.wwabbcddh.',
+    '..aabccdh..',
+    '...bccdd...'] }];
   return [];
 }
 
