@@ -454,13 +454,20 @@ func _film() -> void:
 
 ## A WALK THROUGH THE WHOLE OF IT, nobody else there: court, gate, loggia, wall, his fathers' hall, armoury, chamber, the throne hall, the terrace over the sea.
 const STROLL := [
-	[Vector2(42.5, 130.0), Vector2(39.0, 125.5), Vector2(38.5, 117.0)],
-	[Vector2(31.0, 110.5), Vector2(26.6, 109.2), Vector2(26.5, 97.5)],
-	[Vector2(26.8, 76.0), Vector2(27.2, 64.0)],
-	[Vector2(28.0, 53.5), Vector2(36.5, 48.5)],
-	[Vector2(55.5, 56.4), Vector2(55.0, 61.0)],
-	[Vector2(49.5, 45.6), Vector2(49.6, 38.5), Vector2(52.2, 31.0), Vector2(58.4, 29.4), Vector2(55.0, 25.6)],
-	[Vector2(48.5, 16.0), Vector2(48.5, 9.8)],
+	[Vector2(42.5, 131.0), Vector2(38.8, 127.4), Vector2(38.5, 124.4)],
+	[Vector2(38.2, 119.0), Vector2(38.2, 110.4)],
+	[Vector2(31.0, 110.5), Vector2(22.0, 109.8)],
+	[Vector2(26.6, 102.0), Vector2(26.6, 93.0)],
+	[Vector2(26.8, 76.0), Vector2(27.0, 66.4)],
+	[Vector2(18.6, 74.2), Vector2(11.6, 73.4)],
+	[Vector2(35.6, 50.6), Vector2(28.6, 51.0)],
+	[Vector2(31.6, 40.4), Vector2(31.8, 37.4)],
+	[Vector2(54.6, 48.4), Vector2(45.8, 47.4)],
+	[Vector2(45.6, 55.6), Vector2(43.6, 60.4)],
+	[Vector2(55.5, 56.6), Vector2(55.0, 61.0)],
+	[Vector2(66.4, 48.4), Vector2(69.4, 49.2)],
+	[Vector2(49.6, 42.6), Vector2(49.6, 38.5), Vector2(52.2, 31.0), Vector2(56.0, 27.6)],
+	[Vector2(48.5, 16.0), Vector2(48.5, 10.4)],
 ]
 
 func _stroll() -> void:
@@ -482,6 +489,7 @@ func _stroll() -> void:
 		_mark("piece")
 		for i in range(1, way.size()):
 			await _to(way[i], false, 6.0)
-		await _for(0.35)
+		# (and stands a moment before what the room is about)
+		await _for(1.7)
 		_mark("cut")
 	print("KEEP STROLL DONE: %d draw calls at the last, %.1f MB of pictures" % [_calls(), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576.0])
