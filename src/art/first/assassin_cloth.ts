@@ -14,7 +14,7 @@ export const POINTS: readonly { long: number; wide: number }[] = [
 export const LINES = 3, ROWS = 14, WHOLE = 6;
 const COLS = POINTS.length * LINES;
 /** What a moment gives it: its upper edge (`COLS` points, `edgeOf`), the way it leaves there, what is in its way, the wind (lengths a second). */
-export interface Now { top: readonly V3[]; out: readonly V3[]; rods: readonly Rod[]; /** down his back: how it lies at the start */ down: V3; wind: V3; floor?: number; /** each point's length, if not `POINTS`' own (in town he wears it long) */ long?: readonly number[] }
+export interface Now { top: readonly V3[]; out: readonly V3[]; rods: readonly Rod[]; /** down his back: how it lies at the start */ down: V3; wind: V3; floor?: number; /** each point's length, if not `POINTS`' own (in town he wears it long) */ long?: readonly number[]; /** how much its points float and breathe (1; in town they only hang) */ floats?: number }
 type P3 = [number, number, number];
 /** Where along the upper edge (0 to 1) each of its columns is. */
 export const ALONG: readonly number[] = ((): number[] => {
@@ -50,7 +50,7 @@ export class Cloak {
     }
   }
   step(now: Now, dt: number): void {
-    const p = this.p, q = this.q, floor = now.floor ?? 0.8, G = 330;
+    const p = this.p, q = this.q, floor = now.floor ?? 0.8, G = 330, light = now.floats ?? 1;
     this.t += dt;
     for (let k = COLS; k < p.length; k++) {
       const a = p[k], b = q[k], i = Math.floor(k / COLS), j = k % COLS, st = Math.floor(j / LINES), low = Math.max(0, (i - WHOLE) / (ROWS - 1 - WHOLE));
@@ -58,11 +58,11 @@ export class Cloak {
       const l = p[k - (j % LINES ? 1 : 0)], r = p[k + (j % LINES < LINES - 1 ? 1 : 0)], u = p[k - COLS], d = p[Math.min(ROWS - 1, i + 1) * COLS + j];
       const n = norm(cross(sub(r, l), sub(d, u)), [1, 0, 0]);
       // (the breath of each point: a slow wave that runs down it)
-      const ph = this.t * (2.1 + 0.23 * st) - i * 0.55 + st * 1.9, br = 30 * low, w: V3 = [now.wind[0] + br * Math.sin(ph), now.wind[1] + br * Math.cos(ph * 0.83 + 1), now.wind[2] + 16 * low * Math.sin(ph * 1.2 + 2)];
+      const ph = this.t * (2.1 + 0.23 * st) - i * 0.55 + st * 1.9, br = 30 * low * light, w: V3 = [now.wind[0] + br * Math.sin(ph), now.wind[1] + br * Math.cos(ph * 0.83 + 1), now.wind[2] + 16 * low * light * Math.sin(ph * 1.2 + 2)];
       const rel = sub(w, v), f = dot(rel, n), push = add(mul(n, f * 5), mul(rel, 1.5 + 1.6 * low));
       b[0] = a[0]; b[1] = a[1]; b[2] = a[2];
       // (the lower the lighter: a point hangs like smoke)
-      a[0] += v[0] * dt + push[0] * dt * dt; a[1] += v[1] * dt + push[1] * dt * dt; a[2] += v[2] * dt + (push[2] - G * (1 - 0.72 * low)) * dt * dt;
+      a[0] += v[0] * dt + push[0] * dt * dt; a[1] += v[1] * dt + push[1] * dt * dt; a[2] += v[2] * dt + (push[2] - G * (1 - 0.72 * low * light)) * dt * dt;
     }
     for (let j = 0; j < COLS; j++) { q[j] = [...p[j]] as P3; p[j] = [...now.top[j]] as P3; }
     for (let pass = 0; pass < 8; pass++) {

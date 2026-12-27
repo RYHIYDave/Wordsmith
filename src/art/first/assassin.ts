@@ -3,7 +3,7 @@
 // long plate of bone with two narrow slits and no mouth, the hood, linen wound round shins and forearms, a belt with nine knives, two daggers held blade down.
 // No shape, bone or length of the old figure (art/heroes6/assassin.ts) is in it.
 //   HIS SHAPE: a cat before the leap; the mask hangs low before the shoulders, a blade across under it; the cloak runs off behind him in long points like smoke.
-//   HIS THREE LIGHTS: nearly white (the mask, the blades, the linen), black green, deep indigo; the jade is inside the cloak and shows when it turns over.
+//   HIS THREE LIGHTS: nearly white (the mask, the blades, the linen), the blue black of the cloak, deep indigo; the jade is inside the cloak and shows when it turns over.
 // Lengths are the skeleton's: x the way he faces, y to his left, z up; an upright length of 1 is one dot.
 import { AF_BODY, AF_CANVAS, AF_DAGGER, AF_SPIN, daggersOf } from './assassin_bones';
 import type { AfSide, Held } from './assassin_bones';
@@ -18,7 +18,7 @@ import type { Posed, Skeleton } from '../skeleton';
 const B = AF_BODY, D = Math.PI / 180, O: V3 = [0, 0, 0];
 
 // --- WHAT HE IS MADE OF: five tones each, a good step apart, darkest first --------------------------------------------------------------------
-const NIGHT = tones('#09091b', '#0f172b', '#17293b', '#23434e', '#55837c');
+const NIGHT = tones('#0b0b21', '#111630', '#18233c', '#26384f', '#587c8a');
 const JADE = tones('#063038', '#0a5a54', '#12936e', '#34d08e', '#a4f8c0');
 const SUIT = tones('#11142e', '#1c2b46', '#2f4c60', '#527c82', '#94bcae');
 const HOSE = tones('#0f1130', '#1a2146', '#2b3862', '#4a6288', '#869fb8');
@@ -34,20 +34,22 @@ const cloth = (k = 0) => (d: Look): number => {
   return k + dark + (lit - dark) * step(0.3, 0.7, d.sun) - 0.8 * d.occ;
 };
 /** (the mantle: what of it looks at the eye keeps some light even in the shade, so that the near shoulder comes forward) */
-const night: Stuff = { tones: NIGHT, shade: (d) => Math.max(cloth()(d), 0.7 + 1.15 * d.nz ** 2 - 0.7 * d.occ), rim: 0.6, under: 0.8, whole: 6 };
-const drape: Stuff = { tones: NIGHT, shade: (d) => Math.min(3.4, cloth(-0.15)(d)), rim: 0.5, under: 0.6, whole: 9 };
+const night: Stuff = { tones: NIGHT, shade: (d) => Math.max(cloth()(d), 0.7 + 1.15 * d.nz ** 2 - 0.7 * d.occ), rim: 0.6, under: 0.8, whole: 14 };
+const drape: Stuff = { tones: NIGHT, shade: (d) => Math.min(3.4, cloth(-0.15)(d)), rim: 0.5, under: 0.6, whole: 18 };
 const hoodS: Stuff = { tones: NIGHT, shade: cloth(0.1), rim: 0.7, under: 0.9, whole: 5 };
-const strips: Stuff = { ...drape, bold: 1.7 };
+const strips: Stuff = { ...drape, bold: 1.7, whole: 9 };
 const jade: Stuff = { tones: JADE, shade: cloth(-0.5), rim: 0.3, under: 0.8, whole: 5 };
 const jadeDim: Stuff = { ...jade, most: 1 };
 const suit: Stuff = { tones: SUIT, shade: cloth(-0.1), rim: 0.5, under: 0.8, whole: 4 };
 const linen: Stuff = { tones: LINEN, shade: cloth(0.1), rim: 0.4, under: 0.7, whole: 4 };
 const bone: Stuff = { tones: BONE, shade: (d) => (d.sun > 0.45 ? 2.3 + 1.9 * d.nl : 1.55 + 0.7 * clamp(-d.nx) + 0.4 * d.ny), rim: 0.3, under: 0.5, whole: 3 };
-const steel: Stuff = { tones: BLADE, shade: (d) => (d.tag ? 1.5 : 2.9) + 1.5 * d.nl - (d.sun > 0.4 ? 0 : 0.8), rim: 0.4, under: 0.3, whole: 3, bold: 1.5, least: 1 };
+const steel: Stuff = { tones: BLADE, shade: (d) => (d.tag ? 1.8 : 3.0) + 1.4 * d.nl - (d.sun > 0.4 ? 0 : 0.35), rim: 0.4, under: 0.3, whole: 3, bold: 1.5, least: 1 };
 const glove: Stuff = { tones: LEATHER, shade: cloth(0.1), rim: 0.6, under: 0.8, whole: 2 };
 const hose: Stuff = { tones: HOSE, shade: cloth(-0.2), rim: 0.5, under: 0.8, whole: 4 };
 const boot: Stuff = { tones: LEATHER, shade: cloth(-0.1), rim: 0.6, under: 0.7, whole: 4 };
 const iron: Stuff = { tones: IRON, shade: cloth(0.2), rim: 0.7, under: 0.6, whole: 2, bold: 1.2 };
+/** (his knives' hafts: dark iron; pale ones read as a row of ribs) */
+const haft: Stuff = { ...iron, most: 2 };
 const gloom: Stuff = { tones: PIT, shade: () => 0, under: 0, whole: 2 };
 const slit: Stuff = { ...gloom, bold: 1.6 };
 
@@ -57,7 +59,7 @@ export function sideCam(side: AfSide): Cam { return camera(AF_SPIN[side], AF_CAN
 export function edgeOf(s: Skeleton, shut = 0): { top: V3[]; out: V3[] } {
   const [cf, cl, cu] = s.upper, top: V3[] = [], out: V3[] = [];
   for (const k of ALONG) {
-    const a = (98 - 82 * shut + (180 + 82 * shut) * k) * D, c = Math.cos(a), n = Math.sin(a), side = n > 0 ? s.shoulderL : s.shoulderR, w = Math.abs(n) ** 3;
+    const a = (98 - 94 * shut + (180 + 94 * shut) * k) * D, c = Math.cos(a), n = Math.sin(a), side = n > 0 ? s.shoulderL : s.shoulderR, w = Math.abs(n) ** 3;
     const p = at3(s.neck, cl, n * (B.shoulderHalf + 1), cf, c * (B.ribDeep + 1.5 + (c > 0 ? 2.5 : 0)), cu, -1.5 - (c > 0 ? 2.5 * c : 0));
     top.push(lerp3(p, add(side, at3([0, 0, 0], cl, Math.sign(n) * 3.2, cf, c * 4 - 1.5, cu, 1)), w * 0.8));
     out.push(norm(at3([0, 0, 0], cf, c - 0.3, cl, n * 0.8)));
@@ -70,15 +72,18 @@ export function clothNow(s: Skeleton, wind: V3, floor = 0.8, shut = 0): Now {
     { a: at3(s.ribs, s.chest[1], 4, s.chest[2], 5), b: at3(s.ribs, s.chest[1], -4, s.chest[2], 5), ra: B.ribDeep + 1.8, rb: B.ribDeep + 1.8 },
     { a: add(s.hipL, mul(s.hips[2], 1.5)), b: add(s.hipR, mul(s.hips[2], 1.5)), ra: B.pelvisDeep + 2.6, rb: B.pelvisDeep + 2.6 },
     { a: at3(s.waist, s.belly[1], 2.4), b: at3(s.waist, s.belly[1], -2.4), ra: B.waistDeep + 5.4, rb: B.waistDeep + 5.4 },
+    // (and the hafts of the knives that stand up out of it)
+    { a: at3(s.waist, s.belly[2], 5, s.belly[1], 4), b: at3(s.waist, s.belly[2], 5, s.belly[1], -4), ra: B.waistDeep + 5.6, rb: B.waistDeep + 5.6 },
     { a: s.hipL, b: s.kneeL, ra: B.legR[0] + 1.6, rb: B.legR[1] + 1.6 }, { a: s.hipR, b: s.kneeR, ra: B.legR[0] + 1.6, rb: B.legR[1] + 1.6 },
+    { a: s.elbowL, b: s.handL, ra: B.armR[1] + 1.8, rb: B.armR[2] + 2.4 }, { a: s.elbowR, b: s.handR, ra: B.armR[1] + 1.8, rb: B.armR[2] + 2.4 },
     { a: s.kneeL, b: s.ankleL, ra: B.legR[1] + 1.6, rb: B.legR[2] + 1.4 }, { a: s.kneeR, b: s.ankleR, ra: B.legR[1] + 1.6, rb: B.legR[2] + 1.4 },
   ];
   // (in town it hangs over his left arm)
-  if (shut) rods.push({ a: s.shoulderL, b: s.elbowL, ra: B.armR[0] + 2.0, rb: B.armR[1] + 2.2 }, { a: s.elbowL, b: s.handL, ra: B.armR[1] + 2.2, rb: B.armR[2] + 2.6 });
-  return { top, out, rods, down: norm(sub(s.pelvis, s.neck)), wind, floor, ...(shut ? { long: [47, 56, 50, 62, 52, 60, 46] } : {}) };
+  if (shut) rods.push({ a: s.shoulderL, b: s.elbowL, ra: B.armR[0] + 2.0, rb: B.armR[1] + 3.0 }, { a: s.elbowL, b: s.handL, ra: B.armR[1] + 3.0, rb: B.armR[2] + 2.6 });
+  return { top, out, rods, down: norm(sub(s.pelvis, s.neck)), wind, floor, ...(shut ? { long: [50, 59, 52, 62, 52, 60, 46], floats: 0.3 } : {}) };
 }
 /** The cloak as it has settled on a pose that is held, in a light wind. */
-export function settled(s: Skeleton, wind: V3 = [-54, 14, -3], secs = 3): Hang {
+export function settled(s: Skeleton, wind: V3 = [-54, 14, -12], secs = 3): Hang {
   const c = new Cloak(clothNow(s, wind)), n = Math.round(secs * 240);
   for (let i = 0; i < n; i++) { const g = 1 + 0.5 * Math.sin(i * 0.012); c.step(clothNow(s, mul(wind, g)), 1 / 240); }
   return c.rows();
@@ -110,8 +115,12 @@ export interface AfAround {
   cloak?: Hang;
   /** The light is gone out of his eyes (0 to 1). */
   out?: number;
+  /** He is quite still: the lining keeps its deep tones, so that the jade flashes only when he moves. */
+  hush?: boolean;
   /** His hands are empty (left, right): in town his daggers are at the small of his back. */
   empty?: readonly [boolean, boolean];
+  /** His cloak hangs shut over his left side, over that arm and the dagger there. */
+  town?: boolean;
   /** How many of the nine knives are in his belt (nine). */
   knives?: number;
   /** Laid with him before he is painted (the cut of a blow). */
@@ -119,21 +128,34 @@ export interface AfAround {
 }
 export interface AfFrame { drawn: Painted; cam: Cam; held: { r: Held; l: Held }; form: Form }
 
+/** Which of his parts share one line: a fist with the grip in it, a blade's two planes, the belt and its knives, a trouser leg, the mask and its eyes, the mantle and its folds, the cloak and those of its points that lie in it. */
+const lined = (n: string): string => {
+  const S = /R\d?$/.test(n) ? 'R' : 'L';
+  if (/^(palm|finger|thumb|grip|cap|guard)/.test(n)) return `fist${S}`;
+  if (/^(flat|bevel)/.test(n)) return `blade${S}`;
+  if (/^(sheath|foot)/.test(n)) return 'sheath';
+  if (/^(belt|knife|trunk)/.test(n)) return 'trunk';
+  if (/^(thigh|bag)/.test(n)) return `leg${n.slice(-1)}`;
+  if (/^(mask|slit)/.test(n)) return 'mask';
+  if (/^(mantle|cowl)/.test(n)) return 'mantle';
+  return n;
+};
+
 /** HIM, at a pose, from one of his eight sides. */
 export function paintAssassin(q: Posed, s: Skeleton, side: AfSide, around: AfAround = {}, rim: string | null = FRIEND_RIM): AfFrame {
   const cam = sideCam(side), f = new Form(), eye = cam.eye, held = daggersOf(s, q);
   const far = (p: V3): number => -0.7 * step(2, 12, dot(sub(add(s.pelvis, [0, 0, p[2] - s.pelvis[2]]), p), eye));
   legs(f, s, far);
   trunk(f, s, around.knives ?? 9);
-  arms(f, s, held, around.empty ?? [false, false], far);
+  arms(f, s, held, around.empty ?? [false, false], far, around.town ? ['R'] : ['L', 'R']);
   if (!around.empty?.[1]) dagger(f, 'R', held.r);
   if (!around.empty?.[0]) dagger(f, 'L', held.l);
-  (['L', 'R'] as const).forEach((S, i) => { if (around.empty?.[i]) sheathed(f, s, S); });
+  (['L', 'R'] as const).forEach((S, i) => { if (around.empty?.[i] && !(around.town && S === 'L')) sheathed(f, s, S); });
   mantle(f, s);
   hood(f, s, around.out ?? 0, eye);
-  cloak(f, around.cloak ?? settled(s));
+  cloak(f, around.cloak ?? settled(s), around.hush ? jadeDim : jade);
   around.with?.(f, cam);
-  const drawn = paint(f, cam, { rim, form: { c: lerp3(s.pelvis, s.neck, 0.55), r: 42, k: 0.25 }, depth: { c: s.pelvis, r: 18, k: 0.25 } });
+  const drawn = paint(f, cam, { rim, line: lined, form: { c: lerp3(s.pelvis, s.neck, 0.55), r: 42, k: 0.25 }, depth: { c: s.pelvis, r: 18, k: 0.25 } });
   return { drawn, cam, held, form: f };
 }
 
@@ -189,15 +211,15 @@ function trunk(f: Form, s: Skeleton, knives: number): void {
   f.loft([[2.4, 0.1], [2.0, 0.9], [-2.0, 0.9], [-2.4, 0.1]].map(([z, o]) => ring(at3(belt.c, belt.u, z), belt.f, bx + o, belt.l, by + o, 28)), { ringed: true });
   [40, 58, 76, 94, 112, -46, -66, -86, -106].slice(0, knives).forEach((deg, i) => {
     const c = on(deg, 1.5, 0), o = norm(sub(on(deg, 2), on(deg))), r = norm(cross(belt.u, o)), lean = deg > 0 && deg < 150 ? -0.25 : deg < 0 ? 0.25 : 0, w = norm(at3(belt.u, r, lean, o, 0.15));
-    f.begin(`knife${i}`, iron, 0.3);
+    f.begin(`knife${i}`, haft, 0);
     f.loft([[-3.4, 0.9, 0.5], [2.4, 0.9, 0.6], [3.2, 0.5, 0.5], [6.6, 0.6, 0.6], [7.4, 1.1, 0.7], [8.3, 0.4, 0.4]].map(([z, a, b]) => ring(at3(c, w, z), r, a, o, b, 6)), { cap: [true, true] });
   });
 }
 
 // --- HIS ARMS: a close sleeve, linen from the elbow to the knuckles, gloved fingers closed round the hilt
-function arms(f: Form, s: Skeleton, held: { r: Held; l: Held }, empty: readonly [boolean, boolean], far: (p: V3) => number): void {
+function arms(f: Form, s: Skeleton, held: { r: Held; l: Held }, empty: readonly [boolean, boolean], far: (p: V3) => number, which: readonly ('L' | 'R')[]): void {
   const [cf, cl] = s.upper;
-  for (const S of ['L', 'R'] as const) {
+  for (const S of which) {
     const left = S === 'L', sh = left ? s.shoulderL : s.shoulderR, el = left ? s.elbowL : s.elbowR, ha = left ? s.handL : s.handR, h = left ? held.l : held.r, dk = far(el);
     const ud = norm(sub(el, sh), [0, 0, -1]), fd = norm(sub(ha, el), cf), bent = sub(ud, fd), bend = len(bent) > 0.15 ? norm(bent) : mul(cf, -1);
     f.begin(`arm${S}`, suit, dk);
@@ -260,7 +282,7 @@ export function dagger(f: Form, S: string, h: Held): void {
 /** A dagger put away: point down and back at his hip, in a plain dark sheath with an iron foot; its grip looks forward, where the hand finds it. */
 export function sheathAt(s: Skeleton, left: boolean): Held {
   const [hf, hl, hu] = s.hips, k = left ? 1 : -1, way = norm(at3(O, hf, -0.62, hl, 0.16 * k, hu, -0.78));
-  return { at: at3(s.pelvis, hf, 4.6, hl, (B.pelvisHalf + 4.4) * k, hu, 4.4), way, tip: O, edge: norm(sub(hu, mul(way, dot(hu, way)))) };
+  return { at: at3(s.pelvis, hf, 4.6, hl, (B.pelvisHalf + 4.8) * k, hu, 4.4), way, tip: O, edge: norm(sub(hu, mul(way, dot(hu, way)))) };
 }
 function sheathed(f: Form, s: Skeleton, S: 'L' | 'R'): void {
   const h = sheathAt(s, S === 'L'), n = cross(h.way, h.edge), P = (d: number, e: number, o: number): V3 => at3(h.at, h.way, d, h.edge, e, n, o), { guard: g, grip } = AF_DAGGER, L = 27;
@@ -288,9 +310,9 @@ function mantle(f: Form, s: Skeleton): void {
     const near = at3(s.neck, cf, c * 4, cl, n * 5, cu, 1.6);
     return lerp3(body, k < 1 ? lerp3(near, over, k ** 0.8) : over, w);
   };
-  const fold = (deg: number, k: number): number => k * (0.9 * bump(deg, 40, 26) - 0.8 * bump(deg, 14, 14) - 0.7 * bump(deg, 66, 14) + 0.8 * bump(deg, 320, 26) - 0.8 * bump(deg, 346, 14) - 0.6 * bump(deg, 292, 14) + 0.9 * bump(deg, 150, 24) - 0.8 * bump(deg, 180, 14) + 0.9 * bump(deg, 210, 24) - 0.6 * bump(deg, 124, 12) - 0.6 * bump(deg, 236, 12));
+  const fold = (deg: number, k: number): number => k * (0.9 * bump(deg, 40, 26) - 0.8 * bump(deg, 14, 14) - 0.7 * bump(deg, 66, 14) + 0.8 * bump(deg, 320, 26) - 0.8 * bump(deg, 346, 14) - 0.6 * bump(deg, 292, 14) + 0.7 * bump(deg, 180, 34) - 0.6 * bump(deg, 140, 14) - 0.6 * bump(deg, 220, 14));
   // (where it ends: a point over each arm, two before, three behind)
-  const ends = (deg: number): number => 1.05 + 0.62 * Math.max(bump(deg, 92, 40), bump(deg, 268, 40)) + 0.5 * Math.max(bump(deg, 24, 26), bump(deg, 336, 26)) + 0.55 * Math.max(bump(deg, 140, 26), bump(deg, 220, 26)) + 0.75 * bump(deg, 180, 26);
+  const ends = (deg: number): number => 1.05 + 0.62 * Math.max(bump(deg, 92, 40), bump(deg, 268, 40)) + 0.5 * Math.max(bump(deg, 24, 26), bump(deg, 336, 26)) + 0.3 * Math.max(bump(deg, 132, 24), bump(deg, 228, 24)) + 0.95 * bump(deg, 180, 42);
   f.begin('mantle', night, 0.3);
   f.loft([0.1, 0.4, 0.7, 0.92, 1].map((t) => Array.from({ length: N }, (_, i) => { const a = (i / N) * 360, k = t * ends(a); return on(a, k, fold(a, 1.4 * t) + (t === 1 ? 0.3 : 0)); })), { back: jadeDim });
   const roll = (name: string, z: number, rf: number, rl: number, r: number, tip: number, off: number, shift: number): void => {
@@ -313,11 +335,11 @@ function hood(f: Form, s: Skeleton, out: number, eye: V3): void {
     return P(a - tilt * (1 - co) * 0.5 + peak * bump(deg, 0, 34), si * w * (1 - 0.05 * peak * bump(deg, 0, 40)), sg * up + peak * 0.12 * bump(deg, 0, 40));
   });
   f.begin('hoodin', gloom);
-  f.loft([arch(rx * 0.95, ry * 1.3, rz * 1.0, rz * 1.5, 1.6), arch(rx * 0.3, ry * 1.0, rz * 0.94, rz * 1.0, 0.4)], { open: true });
+  f.loft([arch(rx * 0.93, ry * 1.3, rz * 1.06, rz * 1.5, 1.6), arch(rx * 0.3, ry * 1.0, rz * 0.94, rz * 1.0, 0.4)], { open: true });
   f.flat(arch(rx * 0.35, ry * 1.0, rz * 0.92, rz * 0.9, 0));
   f.begin('hood', hoodS);
   f.loft([
-    arch(rx * 0.98, ry * 1.32, rz * 1.0, rz * 1.5, 1.8, 2.4), arch(rx * 1.16, ry * 1.5, rz * 1.06, rz * 1.6, 2.2, 2.6), arch(rx * 0.82, ry * 1.63, rz * 1.15, rz * 1.4, 2.2, 1.3),
+    arch(rx * 0.96, ry * 1.32, rz * 1.07, rz * 1.5, 1.8, 1.7), arch(rx * 1.12, ry * 1.5, rz * 1.13, rz * 1.6, 2.2, 1.9), arch(rx * 0.82, ry * 1.63, rz * 1.19, rz * 1.4, 2.2, 1.0),
     arch(rx * 0.1, ry * 1.7, rz * 1.17, rz * 0.8, 1.2, 0.3), arch(-rx * 0.7, ry * 1.7, rz * 1.06, rz * 0.5, 0), arch(-rx * 1.3, ry * 1.5, rz * 0.8, rz * 0.4, -0.4), arch(-rx * 1.66, ry * 1.0, rz * 0.4, rz * 0.35, -0.8), arch(-rx * 1.8, ry * 0.3, rz * 0.0, rz * 0.3, -0.6),
   ], { open: true });
   // (behind it runs out over his nape into the mantle in three folds)
@@ -350,7 +372,7 @@ function hood(f: Form, s: Skeleton, out: number, eye: V3): void {
 /** The cloth without its small unrest: each point a little toward those above and below and beside it in its strip; the seams between strips stay shut. */
 function soothed(rows: Hang): V3[][] {
   let p = rows.map((r) => r.map((q) => q));
-  for (let pass = 0; pass < 3; pass++) {
+  for (let pass = 0; pass < 6; pass++) {
     const w = p;
     p = w.map((r, i) => r.map((q, j) => {
       if (i === 0) return q;
@@ -364,16 +386,16 @@ function soothed(rows: Hang): V3[][] {
 }
 
 // --- THE CLOAK: whole down to his hips, then in long points; each a fold of its own, a ridge down its middle, lit on one side and dark on the other
-function cloak(f: Form, rows: Hang): void {
+function cloak(f: Form, rows: Hang, lining: Stuff): void {
   const M = LINES >> 1;
   const nrm = (i: number, j: number): V3 => { const r0 = calm[Math.max(0, i - 1)], r1 = calm[Math.min(ROWS - 1, i + 1)], st = Math.floor(j / LINES) * LINES; return norm(cross(sub(calm[i][st + LINES - 1], calm[i][st]), sub(r1[j], r0[j]))); };
   // (the ridge stands out the more the lower)
   const calm = soothed(rows), ridged = calm.map((row, i) => row.map((p, j) => (j % LINES === M ? add(p, mul(nrm(i, j), 2.3 * Math.min(1, i / 3))) : p)));
   f.begin('cloak', drape);
-  f.loft(ridged.slice(0, WHOLE + 1), { open: true, back: jade });
+  f.loft(ridged.slice(0, WHOLE + 1), { open: true, back: lining });
   POINTS.forEach((_, i) => {
     f.begin(`point${i}`, strips);
     const strip = Array.from({ length: ROWS - WHOLE }, (_2, r) => { const row = ridged[WHOLE + r].slice(i * LINES, i * LINES + LINES), k = 1 - (r / (ROWS - 1 - WHOLE)) ** 1.6 * 0.97; return row.map((p) => lerp3(row[M], p, k)); });
-    f.loft(strip, { open: true, back: jade });
+    f.loft(strip, { open: true, back: lining });
   });
 }
