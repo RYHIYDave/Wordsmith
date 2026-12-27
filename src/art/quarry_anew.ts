@@ -185,7 +185,7 @@ function stoneSkin(x: number, y: number, z: number, _u: number, nx: number, ny: 
   void ny;
   S.v = v;
 }
-function otherSkin(m: number, x: number, y: number, z: number, nz: number): void {
+export function otherSkin(m: number, x: number, y: number, z: number, nz: number): void {
   S.v = nz > 0.5 ? 0 : 0.9;
   if (m === FIRE || m === SKULL) { S.lit = 5; S.v = 3.4; return; }
   if (m === PINE) { S.v = (noise(x * 5, y * 5 + z * 4, 71) - 0.5) * 1.6 - 0.2; return; }
@@ -195,7 +195,7 @@ function otherSkin(m: number, x: number, y: number, z: number, nz: number): void
   if (m === CLOTH) { S.v += (noise((x + y) * 5, 2, 73) - 0.5) * 1.6; return; }
 }
 /** THE HOLE HE LEAVES, as deep as a cottage: his legs, his trunk, his shoulders, his head with its crown. */
-const hole: F3 = (x, y, z) => {
+export const hole: F3 = (x, y, z) => {
   const a = ab(x - perch[0]), b = y - perch[1];
   if (a > 4.2 || z > 8.2 || b > 2.5 || b < -4.2) return 0.6;
   const q = (h2(Math.floor(x * 2.3), Math.floor(z * 2.3), 97) - 0.5) * 0.22; // (broken, not cut)
@@ -279,12 +279,12 @@ export function pine(X: number, Y: number, z0: number, kind: number, h: number, 
   put(f, (x, y, z) => (Math.hypot(x - X - lean * (z - z0), y - Y) < 0.09 ? WOOD : PINE), [X - R - 0.2, Y - R - 0.2, z0, X + R + 0.2, Y + R + 0.2, z0 + h], false);
 }
 /** A block of cut stone, broken at one corner; `z0` what it lies on. */
-function block(X: number, Y: number, r: number, h: number, s: number, z0 = 0, stand = true, m = LIME, d = X + Y): void {
+export function block(X: number, Y: number, r: number, h: number, s: number, z0 = 0, stand = true, m = LIME, d = X + Y): void {
   const t = (h2(s, 3) - 0.5) * 0.7, c = Math.cos(t), q = Math.sin(t), k = r * (0.75 + 0.35 * h2(s, 4)), g = h2(s, 5) * 0.5 + 1.1, w = r * 1.5;
   put((x, y, z) => { const a = (x - X) * c + (y - Y) * q, b = -(x - X) * q + (y - Y) * c; return mx(ab(a) - r, ab(b) - k, z - z0 - h, z0 - z, (a / r + b / k + ((z - z0) / h) * 0.9 - g - 0.95) * r * 0.5, -(mx(ab(z - z0 - h * 0.62) - 0.02, 0)) - 9); }, m, [X - w, Y - w, z0, X + w, Y + w, z0 + h], stand, d);
 }
 /** A chip of a broken corner. */
-function chip(X: number, Y: number, z0: number, r: number, s: number, m: number): void {
+export function chip(X: number, Y: number, z0: number, r: number, s: number, m: number): void {
   const t = h2(s, 3) * 3, c = Math.cos(t), q = Math.sin(t), k = r * (0.6 + 0.4 * h2(s, 4)), h = r * (0.8 + 0.5 * h2(s, 5));
   put((x, y, z) => { const a = (x - X) * c + (y - Y) * q, b = -(x - X) * q + (y - Y) * c, u = z - z0; return mx(ab(a) - r, ab(b) - k, u - h, -u, (a + b * 0.5 + u * 1.2 - r * 0.9) * 0.61, (-a + b + u * 0.8 - r * 1.1) * 0.61); }, m, [X - r * 1.5, Y - r * 1.5, z0, X + r * 1.5, Y + r * 1.5, z0 + h], false);
 }
@@ -298,7 +298,7 @@ function scree(X: number, Y: number, z0: number, R: number, h: number, s: number
     block(x, y, r, r * 1.5, i * 13 + s, mx(z0, z0 + h * (hewn ? 0.3 : 0.7) * (1 - q / R) - r * 0.5), false, m);
   }
 }
-const beam = (x: number, y: number, z: number, a: number[], b: number[], r: number): number => { // (square: between two points, upright or lying)
+export const beam = (x: number, y: number, z: number, a: number[], b: number[], r: number): number => { // (square: between two points, upright or lying)
   const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], l = Math.hypot(ux, uy, uz), px = x - a[0], py = y - a[1], pz = z - a[2], t = (px * ux + py * uy + pz * uz) / l;
   const fx = px - (ux * t) / l, fy = py - (uy * t) / l, fz = pz - (uz * t) / l;
   return mx(mx(ab(fx), ab(fy), ab(fz)) * 0.9 + Math.hypot(fx, fy, fz) * 0.1 - r, -t, t - l) * 0.85;
@@ -352,7 +352,7 @@ function scaffold(X: number, Y: number, along: 'x' | 'y', h: number, z0 = 0, sta
     return q;
   }), WOOD, area(X, Y, along, long + 0.15, 0.42, z0, z0 + h), stand, d);
 }
-function ladder(X: number, Y: number, h: number, face: 'x' | 'y', z0 = 0): void {
+export function ladder(X: number, Y: number, h: number, face: 'x' | 'y', z0 = 0): void {
   const V = turn(X, Y, face === 'y' ? 'x' : 'y'), k = 0.16;
   put(V((u, w0, z1) => { const z = z1 - z0, w = (face === 'y' ? w0 : -w0) - 0.42 + z * k; return mn(mx(ab(ab(u) - 0.19) - 0.035, ab(w) - 0.04, z - h), mx(ab(u) - 0.19, ab(w) - 0.03, ab((((z + 0.1) / 0.27) % 1) - 0.5) * 0.27 - 0.03, z - h + 0.1)); }), WOOD, [X - 0.6, Y - 0.6, z0, X + 0.6, Y + 0.6, z0 + h], false);
 }
@@ -399,12 +399,12 @@ function gatehouse(X: number, Y: number): void {
     put((x, y, z) => mx(ab(y - Y + 0.45) - 0.07, ab(x - c - 2.27) - 0.05, ab(z - (s > 0 ? 2.8 : 1.3)) - 0.34), IRON, [c + 2.2, Y - 0.55, 0.9, c + 2.34, Y - 0.35, 3.2], true, d + 0.02);
   }
 }
-const gateLeaf = (X: number, Y: number, open: boolean): Put[] => [{
+export const gateLeaf = (X: number, Y: number, open: boolean): Put[] => [{
   f: (x, y, z) => mx(ab(x - X) - 0.66, open ? ab(y - Y + 0.88) - 0.03 : ab(y - Y + 0.42) - 0.06, z > 1.35 ? Math.hypot(x - X, z - 1.35) - 0.66 : -z),
   m: open ? CLOTH : (x, _y, z) => (skullOn((x - X) * 0.62, (z - 1.05) * 0.62) ? SKULL : ab(((x - X) / 0.33 + 20.5) % 1 - 0.5) < 0.06 ? IRON : WOOD),
   stand: true, d: X + Y - 0.17, box: [X - 0.7, Y - 1, 0, X + 0.7, Y - 0.3, 2.05],
 }];
-function altar(X: number, Y: number): Put[] {
+export function altar(X: number, Y: number): Put[] {
   return [{ f: (x, y, z) => mn(mx(ab(x - X) - 0.86, ab(y - Y) - 0.36, z - 0.62, -mx(ab(ab(((x - X + 0.255) / 0.51 + 9) % 1 - 0.5) * 0.51) - 0.13, ab(y - Y) - 0.16, 0.5 - z)), mx(ab(x - X) - 0.95, ab(y - Y) - 0.45, z - 0.14)), m: HARD, stand: true, d: X + Y, box: [X - 0.96, Y - 0.46, 0, X + 0.96, Y + 0.46, 0.64] }];
 }
 /** A hoist's frame over a hole or a way, two posts and a beam, a plumb block hung in it. */
@@ -419,7 +419,7 @@ function wayOn(X: number, Y: number, along: 'x' | 'y'): void {
   put(V((u, w0, z) => { const w = w0 * s; return mn(mx(ab(u) - 1.75, ab(w) - 1.05, z - (along === 'x' ? 2.3 : 1.95), -mx(ab(u) - 0.8, z > 0.95 ? Math.hypot(u, z - 0.95) - 0.8 : -1, -0.4 - w)), mx(ab(u) - 1.35, ab(w + 0.2) - 0.7, z - (along === 'x' ? 2.95 : 2.3))); }), (x, y, z) => (hardAt(x, y, z) ? HARD : LIME), along === 'x' ? [X - 1.8, Y - 2.2, 0, X + 1.8, Y, 3] : [X + 0.3, Y - 1.8, 0, X + 2.5, Y + 1.8, 3], true, d);
   if (along === 'x') frame(X, Y + 0.35, 'x', 1.15, 2.5, 0, d + 0.4); else frame(X + 0.1, Y, 'y', 1.15, 2.5, 0, d - 0.9);
 }
-function heap(X: number, Y: number, along: 'x' | 'y', left: number): Put[] {
+export function heap(X: number, Y: number, along: 'x' | 'y', left: number): Put[] {
   const out: Put[] = [];
   for (let i = 0; i < 9; i++) {
     if (i >= left) continue;
@@ -447,7 +447,11 @@ function great(X: number, Y: number, what: string): void {
     return mn(mx(r, ab(w + 0.1) - 0.26, -mx(eye, 0.06 - w), -mx(mouth, 0.05 - w)), brow, nose);
   }, LIME, [X - 0.8, Y - 0.75, 0, X + 0.8, Y + 0.45, 1.95], true, X + Y);
 }
-function thing(t: Thing): void {
+/** (all that is stood while `f` runs is one piece) */
+export function whole(f: () => void): void { one = A.objsNow().length + 1 + A.W * A.H; f(); one = 0; }
+/** (where he is in his wall, for a look that lays this land its own way) */
+export const setPerch = (p: number[]): void => { perch = p; };
+export function thing(t: Thing): void {
   const { x: X, y: Y, what } = t, s = Math.round(X * 31 + Y * 17), d = X + Y, along: 'x' | 'y' = h2(s, 90) < 0.5 ? 'x' : 'y';
   switch (what) {
     case 'brazier': return brazier(X, Y);
@@ -526,14 +530,14 @@ function masons(kind: number, X: number, Y: number, z0: number, face: number, wa
 }
 
 // --- what can be opened or broken ---
-function chest(X: number, Y: number, open: boolean): Put[] {
+export function chest(X: number, Y: number, open: boolean): Put[] {
   const f = (a: number, b: number, z: number): number => {
     const body = mx(box(a, b, z, 0, 0, 0.24, 0.42, 0.28, 0.24), open ? -mx(ab(a) - 0.34, ab(b) - 0.2, 0.12 - z) : -9);
     return mn(body, open ? mx(ab(a) - 0.44, ab((b + 0.36) * 0.94 + (z - 0.62) * 0.34) - 0.06, ab((z - 0.62) * 0.94 - (b + 0.36) * 0.34) - 0.26) : mx(ab(a) - 0.44, ab(b) - 0.3, 0.48 - z, z - 0.72 + b * b * 2.4));
   };
   return [{ f: (x, y, z) => f(x - X, y - Y, z), m: (x, y, z) => { const a = x - X; return ab(ab(a) - 0.3) < 0.05 || ab(z - 0.46) < 0.035 || (ab(a) < 0.09 && ab(z - 0.4) < 0.1) || ab(a) > 0.41 ? GOLD : WOOD; }, stand: true, d: X + Y, box: [X - 0.55, Y - 0.75, 0, X + 0.55, Y + 0.45, 1.0] }];
 }
-function breakable(what: string, X: number, Y: number, broken: boolean): Put[] {
+export function breakable(what: string, X: number, Y: number, broken: boolean): Put[] {
   const s = Math.round(X * 31 + Y * 17), b0 = [X - 0.5, Y - 0.5, 0, X + 0.5, Y + 0.5, 0.85];
   if (broken) return [{ f: (x, y, z) => { let q = 9; for (let i = 0; i < 8; i++) { const a = x - X - (h2(i, s) - 0.5) * 0.65, b = y - Y - (h2(i, s, 1) - 0.5) * 0.65, t = h2(i, s, 2) * 3; q = mn(q, mx(ab(a * Math.cos(t) + b * Math.sin(t)) - 0.16, ab(b * Math.cos(t) - a * Math.sin(t)) - 0.045, z - 0.05 - 0.03 * (i & 1))); } return q; }, m: WOOD, stand: false, box: b0 }];
   if (what === 'barrel') return [{ f: (x, y, z) => mx(oct(x - X, y - Y, 0.25 + 0.055 * (1 - ((z - 0.36) / 0.36) ** 2)), z - 0.72, -mx(oct(x - X, y - Y, 0.22), 0.62 - z)) * 0.9, m: (x, y, z) => (z < 0.66 && z > 0.55 && Math.hypot(x - X, y - Y) < 0.225 ? MILK : ab(ab(z - 0.36) - 0.2) < 0.035 ? IRON : WOOD), stand: true, d: X + Y, box: b0 }];
@@ -546,11 +550,12 @@ function breakable(what: string, X: number, Y: number, broken: boolean): Put[] {
 // --- a laying ---
 /** Colours by day are the same (this floor has no night: it is noon); in the dust's shade the sun is a copper disc. `BEAM`: the same dots where the sun falls through his hole. */
 export let BEAM: RGB[] = [];
-export const stuffs = (): Stuff[] => RAMPS.map((tones, m) => ({ tones, steady: m === FIRE || m === SKULL }));
+export const stuffs = (more: RGB[][] = []): Stuff[] => [...RAMPS, ...more].map((tones, m) => ({ tones, steady: m === FIRE || m === SKULL }));
 const EMBER: RGB[] = Array.from({ length: 9 }, () => [255, 200, 160]);
-export function paint(): void {
+/** (`more`: the stuffs a look of its own adds behind these: quarry_cut.ts) */
+export function paint(more: RGB[][] = []): void {
   A.setLight(FX, FY, 9, -7);
-  A.colours(stuffs(), EMBER, (c) => c);
+  A.colours(stuffs(more), EMBER, (c) => c);
   // (a dot in the hall's shade as it would be in the sun: its joints and its steps stay)
   BEAM = A.NIGHT.map((c, i) => { if (!i) return c; const m = Math.floor((i - 1) / 9), t = (i - 1) % 9; return m === FIRE || m === SKULL ? c : A.NIGHT[1 + m * 9 + (t > 4 ? mn(8, t + 1) : mn(8, Math.round(4.6 + t * 1.25)))]; });
   for (const T of [A.CLOUD, A.CLOUD_DAY]) for (let i = 1; i < T.length; i++) {
@@ -653,7 +658,7 @@ export function layQuarry(q: { name: string; layout: Layout; things: Thing[]; la
     const r = t.what === 'crane' ? spot(20, 1.5) : null;
     if (r) { put((x, y, z) => { const d = Math.hypot(x - r[0], y - r[1]); let e = 9; for (let k = 0; k < 3; k++) e = mn(e, Math.hypot(d - 0.21 + k * 0.012, z - 0.04 - k * 0.07) - 0.042); return mn(e, capsule(x, y, z, [r[0] + 0.12, r[1] + 0.17, 0.035], [r[0] + 0.62, r[1] + 0.3, 0.035], 0.034, 0.034)); }, ROPE, [r[0] - 0.27, r[1] - 0.27, 0, r[0] + 0.66, r[1] + 0.35, 0.24], false); }
   }
-  for (const t of q.things) { one = A.objsNow().length + 1 + A.W * A.H; thing(t); one = 0; }
+  for (const t of q.things) whole(() => thing(t));
   A.setTags(() => 0);
   const movers: Mover[] = [], kindOf = (p: any): string => (q.things.find((t) => near2(t.x, t.y, [p.x, p.y]) < 0.1 && /barrel|basket|crate|sacks|bags/.test(t.what))?.what ?? (p.kind === 'barrel' ? 'barrel' : 'basket'));
   for (const p of L.props) movers.push({ kind: 'prop', i: p.i, x: p.x, y: p.y, steps: p.kind === 'chest' ? [chest(p.x, p.y, false), chest(p.x, p.y, true)] : [breakable(kindOf(p), p.x, p.y, false), breakable(kindOf(p), p.x, p.y, true)] });

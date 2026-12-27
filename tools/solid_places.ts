@@ -21,6 +21,7 @@ import type { Mover as LairMover } from '../src/art/lair_mine';
 import * as QA from '../src/art/quarry_anew';
 import { MIST as QUARRY_MIST, PINES, layQuarry } from '../src/art/quarry_anew';
 import * as QD from '../src/art/quarry_deep';
+import * as CUT from '../src/art/quarry_cut';
 import { layLedge } from '../src/art/ledge_anew';
 import { MIST as LEDGE_MIST } from '../src/art/ledge_kit';
 import * as LD from '../src/art/ledge_deep';
@@ -307,6 +308,14 @@ PLACES.quarry = {
       ['light', 448, 448, (x, y) => QD.shadowOf((x + 0.5) / 448, (y + 0.5) / 448)],
       ['scaff', QD.SCAFF.w, QD.SCAFF.h, QD.scaff]],
     tones: QD.tones, more: { moon: [0, -4000], skies: 0, sways: PINES, him: [QD.HIM.x0, QD.HIM.y0], scaff: [QD.SCAFF.x, QD.SCAFF.y] },
+  },
+};
+// (the same quarry as a working one, `--quarrycut=1`: src/art/quarry_cut.ts; one laying till he has said yes)
+PLACES.quarrycut = {
+  ...PLACES.quarry, out: 'godot/assets/quarry_cut', layings: ['floor6v3_n1'], beam: () => (CUT.paint(), CUT.BEAM),
+  lay: (name) => {
+    const f = `godot/assets/${name}/`, T = JSON.parse(fs.readFileSync('tools/quarry_things.json', 'utf8'))[name] as [string, number, number][];
+    return CUT.layCut({ name, layout: read(`${f}layout.json`) as Layout, things: T.map(([what, x, y]) => ({ what, x, y })), land: read(`${f}land.json`), boss: read(`${f}boss.json`), holds: read(`${f}holds.json`), sight: JSON.parse(fs.readFileSync('tools/quarry_sight.json', 'utf8'))[name], way: wayOf(read(`${f}layout.json`)) });
   },
 };
 // (the Chained One's shore, a graveyard of ships at low tide: godot/scripts/shore/ship_shore.gd; its map: tools/shore_map.ts. The sea is godot's own to paint)
