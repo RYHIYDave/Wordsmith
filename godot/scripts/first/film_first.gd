@@ -3,7 +3,7 @@
 ## again, and stands two seconds. Everything that is left to chance is drawn from one seed, so that two runs of it are the same but for his pictures.
 ##   --of=<hero>  --floor=floor4  --spot=x,y (else it finds free ground)  --kinds=skeleton  --large=golem (none: no large one)  --far=1 (he strikes from three and a half tiles)
 ##   --spots=<n>: no film, the n best free places of the level pictured, to choose one by eye (LAYING in tools/first/game.sh keeps the level the same)
-##   --plan=three (another film: the chain three times in a crowd that closes in on him, to the front right, to the front left and away from us, the very last blow for the large one)
+##   --plan=three (another film: the chain three times in a crowd that closes in on him, to the front right, to the front left and away from us, the very last blow for the large one; `--tough=1`: that one stands it)
 ##   --words=fire,power laid before his plain blow   --taps=3 how many blows his chain has   --stills=1 (instead of the film: <shots>/stand.png, run_<n>.png, peak_<n>.png, whole)
 ##   FILM <second> <what> and ENDS on the log.
 extends "res://scripts/film_twelve.gd"
@@ -284,7 +284,7 @@ func _three(small: Array, large: String, room: Vector2, taps: int, black: ColorR
 			var last: bool = c == 2 and k == taps - 1 and large != "none"
 			# (a plain blow fells one: one stands in each row, a little to this side or that of the last)
 			var out := (4.4 if c == 0 else 4.6 + 0.35 * c) + BEHIND * k
-			var m = _comes(large if last else small[_n % small.size()], from[c] + d * out + by * (0.0 if k == taps - 1 else [-0.3, 0.35][k % 2]), 0.4, 0.2)
+			var m = _comes(large if last else small[_n % small.size()], from[c] + d * out + by * (0.0 if k == taps - 1 else [-0.3, 0.35][k % 2]), 9.0 if last and M._arg("tough") == "1" else 0.4, 0.2)
 			if m != null:
 				_rows.append({"m": m, "c": c, "k": k})
 	await M._wait(0.1)
