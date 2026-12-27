@@ -130,7 +130,7 @@ export function roomFloor(px: number, py: number): void {
 export const mirrors = (x: number, y: number): boolean => x > 24.4 && x < 29.6 && y > 61 && y < 81;
 
 /** WHERE HIS KNIGHTS KNEEL on the way to the hall (0: turned along x, 1: along y): in the court on either side of the ship, by the gate, by the sea, between the men of iron. */
-export const WATCH: [number, number, 0 | 1][] = [[32.95, 124.1, 0], [32.95, 130.5, 0], [32.95, 132.1, 0], [32.95, 133.75, 0], [35.05, 114.85, 0], [35.05, 116.6, 0], [35.05, 118.35, 0], [15.05, 108.1, 0], [15.05, 109.9, 0], [15.05, 111.7, 0], [24.35, 47.25, 0], [24.35, 54.0, 0]];
+export const WATCH: [number, number, 0 | 1][] = [[32.95, 124.1, 0], [32.95, 130.5, 0], [32.95, 132.1, 0], [32.95, 133.75, 0], [35.05, 114.85, 0], [35.05, 116.6, 0], [35.05, 118.35, 0], [15.05, 108.1, 0], [15.05, 109.9, 0], [15.05, 111.7, 0], [24.35, 49.2, 0], [24.35, 52.1, 0]];
 /** THE COURT'S SUN: it comes low over the gatehouse and the wall behind the ship; their shade ends in the battlements' own teeth, straight and even (solid/world.ts `roofless`). */
 export function sunCourt(x: number, y: number, z: number): number | null {
   if (x < 33.9 || y < 122.9 || courtAt(x, y) !== 0 || (z > 0.45 && x < 35.6)) return null;

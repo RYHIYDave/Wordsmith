@@ -5,8 +5,11 @@
 ##   --part=work                      what is alive: a head that turns, the gold that goes out, the knights who get up, the wall not drawn, the portcullis
 ##   --part=stroll                    the castle by the sea walked through for its film: nobody else in it (the frames each piece begins and ends at are printed)
 ##   --part=rooms                     each of the castle's rooms in the order one walks through them, some of its men round him (`--rooms=0,3`: only those), without the HUD
+##   --part=play --cls=warrior       the whole level played, every room in its order, to the King's door (`--far=1`: by one who stands off and shoots); a line a room
 ##   --part=film                      the film's walk (its frames are written by --write-movie)
 extends RefCounted
+
+const Save := preload("res://scripts/save.gd")
 
 const VIEWS := {"first": Vector2(41.5, 130.5), "fight": Vector2(31.5, 50.5), "vigil": Vector2(28.0, 65.0), "hall": Vector2(51.5, 32.5)}
 const PACK := [["order", -3.4, 0.6], ["order", 2.7, -2.2], ["order", 0.6, 3.1], ["kknight", 3.4, 0.9], ["kknight", -1.6, -2.8], ["xbow", -5.4, -1.8], ["xbow", 5.4, 2.6], ["kknight", -2.4, 3.2]]
@@ -39,6 +42,9 @@ func run(M, hero, dir: String) -> void:
 			return
 		"rooms":
 			await _rooms(tag)
+			return
+		"play":
+			await _play()
 			return
 		"film":
 			await _film()
@@ -332,7 +338,20 @@ func _frame() -> float:
 	# (a new level reckons his life anew: the film's own, every frame)
 	if _m._arg("part") == "film":
 		_h.max_life = 1400.0
-	_h.life = maxf(_h.life, _h.max_life * 0.6)
+	_clock += _m.get_process_delta_time()
+	# (in the level played his life is his own)
+	if _m._arg("part") != "play":
+		_h.life = maxf(_h.life, _h.max_life * 0.6)
+	else:
+		_least = minf(_least, _h.life / _h.max_life)
+		# (this player is no good one: the common men have a quarter of their lives, so that he gets through; the way, the traps, the gates are what is looked at)
+		for m in _m._monsters.list:
+			if is_instance_valid(m) and not m.boss and not m.has_meta("thin"):
+				m.set_meta("thin", true)
+				m.life *= 0.25
+		if _h.life < _h.max_life * 0.5:
+			_drunk += 1
+			_h.life = _h.max_life
 	return _m.get_process_delta_time()
 
 
@@ -348,21 +367,99 @@ func _for(secs: float) -> void:
 
 
 ## He walks to a place; whoever comes at him on the way is fought first.
+## (how near he goes to strike, how far off he sees them)
+var _reach := 1.5
+var _sees := 5.0
+
+## THE LEVEL PLAYED from where he comes in to the King's door, the side rooms too: how long each room took him, how many fell to him, what it cost him, whether he stood stuck.
+func _play() -> void:
+	var cls: String = _m._arg("cls") if _m._arg("cls") != "" else "warrior"
+	_m.set_class(cls, true)
+	Save.restore_run(_m, _m.trial_run(cls, 19))
+	_m.loot.derive()
+	_m.loot.taught = true
+	_m.trial = 0
+	await _m.go_to("floor19", "down")
+	await _m._wait(1.0)
+	_h.life = _h.max_life
+	_h.unhurt = false
+	if _m._arg("far") == "1":
+		_reach = 6.0
+		_sees = 8.5
+	var fell := 0
+	var all0: int = _alive()
+	for q in ROOMS:
+		if _m._arg("rooms") != "" and not _m._arg("rooms").split(",").has(str(q[0])):
+			continue
+		if q[0] == 8:
+			continue # (the last terrace lies behind the King)
+		var t0 := _clock
+		var n0 := _alive()
+		_least = 1.0
+		var goes := 0
+		while _h.world.distance_to(q[1]) > 1.6 and goes < 40:
+			goes += 1
+			var was: Vector2 = _h.world
+			# (now and then he only runs on: past a shield he cannot shoot through)
+			await _to(q[1], goes % 3 != 0, 6.0)
+			if not _h.alive:
+				fell += 1
+				_h.alive = true
+				_h.life = _h.max_life
+			if _m._arg("tell") == "1":
+				print("KEEP PLAY   go %d: at %s, life %.0f, act %s, near %d, clock %.0f" % [goes, _h.world, _h.life, _h.get("_act"), _near(), _clock])
+			if was.distance_to(_h.world) < 0.3 and _near() == 0:
+				print("KEEP PLAY   stood still at %s on the way to %s: %d steps of it, panel '%s', act '%s', scene %s, alive %s, dir %s, round him %s" % [_h.world, q[1], _way(_h.world, q[1]).size(), _m._mini.get("panel") if _m.get("_mini") != null else "", _h.get("_act"), _h.get("scene_on"), _h.alive, _h.auto_dir, range(-1, 2).map(func(b): return range(-1, 2).map(func(c): return 1 if _m.map.walkable(floori(_h.world.x) + c, floori(_h.world.y) + b) else 0))])
+		# (whoever is left of them in it)
+		var till := _clock + 18.0
+		while _near() > 0 and _clock < till:
+			await _to(q[1] + Vector2(0.6, 0.6), true, 3.0)
+		print("KEEP PLAY %s room %d: %.0f s, %d down, his life never under %d%%, he is %.1f from its middle" % [cls, q[0], _clock - t0, n0 - _alive(), roundi(_least * 100.0), _h.world.distance_to(q[1])])
+	await _to(Vector2(49.5, 43.0), false, 20.0)
+	print("KEEP PLAY %s DONE: %.0f s, %d of %d down; drank %d times, fell %d times; at the King's door %s" % [cls, _clock, all0 - _alive(), all0, _drunk, fell, _h.world])
+
+
+var _clock := 0.0
+var _least := 1.0
+var _drunk := 0
+
+func _alive() -> int:
+	return _m._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and not m.boss).size()
+
+
+## (nothing but floor between him and there: nobody is fought through a wall)
+func _clear(to: Vector2) -> bool:
+	if _m._arg("part") != "play":
+		return true
+	var n := maxi(1, ceili(to.distance_to(_h.world) / 0.35))
+	for i in range(1, n):
+		var p: Vector2 = _h.world.lerp(to, float(i) / n)
+		if not _m.map.walkable(floori(p.x), floori(p.y)):
+			return false
+	return true
+
+
+func _near() -> int:
+	return _m._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and not m.boss and m.state not in ["sleep", "rise"] and m.world.distance_to(_h.world) < _sees and _clear(m.world)).size()
+
+
 func _to(at: Vector2, fight := true, most := 14.0) -> void:
 	var way := _way(_h.world, at)
 	var t := 0.0
-	while not way.is_empty() and t < most:
+	# (in the level played a fallen portcullis may bar the way: then he fights till it is up)
+	var plays: bool = _m._arg("part") == "play"
+	while (plays or not way.is_empty()) and t < most:
 		t += await _frame()
 		var foe = null
-		var bd := 5.0
+		var bd := _sees
 		if fight:
 			for m in _m._monsters.list:
-				if is_instance_valid(m) and not m.dead and m.state not in ["sleep", "rise"] and m.world.distance_to(_h.world) < bd:
+				if is_instance_valid(m) and not m.dead and m.state not in ["sleep", "rise"] and m.world.distance_to(_h.world) < bd and _clear(m.world):
 					bd = m.world.distance_to(_h.world)
 					foe = m
 		_h.auto_attack = false
 		if foe != null:
-			if bd > 1.5:
+			if bd > _reach:
 				_go(_screen(foe.world - _h.world))
 			else:
 				_go(Vector2.ZERO)
@@ -370,6 +467,12 @@ func _to(at: Vector2, fight := true, most := 14.0) -> void:
 				_h.auto_attack = true
 			if int(t * 60.0) % 30 == 0:
 				way = _way(_h.world, at)
+			continue
+		if way.is_empty():
+			_go(Vector2.ZERO)
+			if _h.world.distance_to(at) < 1.0:
+				break
+			way = _way(_h.world, at)
 			continue
 		# (he cuts corners: whatever of the way he has come by is behind him)
 		for k in range(mini(4, way.size() - 1) - 1, -1, -1):
@@ -454,20 +557,20 @@ func _film() -> void:
 
 ## A WALK THROUGH THE WHOLE OF IT, nobody else there: court, gate, loggia, wall, his fathers' hall, armoury, chamber, the throne hall, the terrace over the sea.
 const STROLL := [
-	[Vector2(42.5, 131.0), Vector2(38.8, 127.4), Vector2(38.5, 124.4)],
-	[Vector2(38.2, 119.0), Vector2(38.2, 110.4)],
-	[Vector2(31.0, 110.5), Vector2(22.0, 109.8)],
-	[Vector2(26.6, 102.0), Vector2(26.6, 93.0)],
-	[Vector2(26.8, 76.0), Vector2(27.0, 66.4)],
-	[Vector2(18.6, 74.2), Vector2(11.6, 73.4)],
-	[Vector2(35.6, 50.6), Vector2(28.6, 51.0)],
-	[Vector2(31.6, 40.4), Vector2(31.8, 37.4)],
-	[Vector2(54.6, 48.4), Vector2(45.8, 47.4)],
-	[Vector2(45.6, 55.6), Vector2(43.6, 60.4)],
-	[Vector2(55.5, 56.6), Vector2(55.0, 61.0)],
-	[Vector2(66.4, 48.4), Vector2(69.4, 49.2)],
-	[Vector2(49.6, 42.6), Vector2(49.6, 38.5), Vector2(52.2, 31.0), Vector2(56.0, 27.6)],
-	[Vector2(48.5, 16.0), Vector2(48.5, 10.4)],
+	[Vector2(41.5, 130.0), Vector2(38.4, 126.4)],
+	[Vector2(38.2, 115.4), Vector2(38.2, 110.6)],
+	[Vector2(27.0, 110.3), Vector2(21.8, 109.8)],
+	[Vector2(26.6, 98.6), Vector2(26.6, 93.6)],
+	[Vector2(26.8, 71.6), Vector2(27.0, 66.8)],
+	[Vector2(16.6, 74.2), Vector2(11.8, 73.4)],
+	[Vector2(33.0, 50.8), Vector2(28.4, 51.2)],
+	[Vector2(31.6, 40.4), Vector2(31.8, 37.6)],
+	[Vector2(50.6, 48.2), Vector2(45.8, 47.4)],
+	[Vector2(45.6, 56.4), Vector2(43.8, 60.4)],
+	[Vector2(55.5, 57.0), Vector2(55.0, 60.8)],
+	[Vector2(66.4, 48.4), Vector2(69.6, 49.4)],
+	[Vector2(49.8, 36.6), Vector2(52.6, 30.4)],
+	[Vector2(48.5, 15.4), Vector2(48.5, 11.0)],
 ]
 
 func _stroll() -> void:
@@ -490,6 +593,6 @@ func _stroll() -> void:
 		for i in range(1, way.size()):
 			await _to(way[i], false, 6.0)
 		# (and stands a moment before what the room is about)
-		await _for(1.7)
+		await _for(0.75)
 		_mark("cut")
 	print("KEEP STROLL DONE: %d draw calls at the last, %.1f MB of pictures" % [_calls(), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576.0])
