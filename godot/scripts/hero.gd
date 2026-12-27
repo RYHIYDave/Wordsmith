@@ -3024,7 +3024,7 @@ var _ground := {}
 var peril_move := ""
 
 
-## (THE PORTAL RUN) How long he has stood where he stands.
+## (THE PORTAL RUN) How long he has not gone a step of himself.
 var _stood_at := Vector2.INF
 var _stood_from := 0.0
 func stood_for() -> float:
@@ -3305,6 +3305,8 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 	var longer: float = 1.0 + float(LA["monster"]) * float(k.call("lasting"))
 	# (BOSSES HIT HARDER: what the blow leaves, poison, burning, a melded word's after-blow, Leech's heal, from the blow as today's)
 	var left: float = dmg * today_k if hard != 1.0 else dmg
+	if _ruled:
+		left *= PortalRun.LEFT
 	var lasts: float = longer * (1.0 - float(FL["monster"]) * float(k.call("fleeting")))
 	# (for the three's looks: whose poison, burning or chill is on him, and the word of time it was laid with: game.ts dotBy)
 	if k.call("poison") > 0.0 or parts.any(func(p): return p[0] == "fire" or p[0] == "frost"):

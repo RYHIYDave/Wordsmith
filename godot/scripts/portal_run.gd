@@ -594,8 +594,9 @@ const EASE_TODAY := {"headsman": [1.0, 1.0]}
 ##     level). Whatever the figure's own files and fight say of a blow only moves it between the two numbers. So a new fight is as hard as the others by itself.
 ##   WHICH OF A BOSS'S BLOWS IS PLAIN: his first move (the first of his own `acts`), or those named in FIGHT; everything else is great.
 ##   THE SAME MOVE'S NEXT BLOW, within AGAIN_FOR seconds of the first (a second cut, a third ring), takes AGAIN of that. GROUND that bites and bites counts as one blow together (`tick`).
-##   NOBODY STANDS STILL: who has not gone a step of himself for STANDS `secs` seconds is struck the harder by a boss the longer he stands, `more` a second, up to the cap; and the
-##     second and the third blow of a move are whole like the first. A step, a roll, and it is over: who fights as one fights, and moves, never meets it.
+##   NOBODY STANDS STILL: who has not gone a step of himself for STANDS `secs` seconds is struck the harder by a boss the longer he stands, `more` a second, up to the cap. A step, a roll,
+##     and it is over: who fights as one fights, and moves, never meets it.
+##   WHAT A BLOW LEAVES (poison, fire) is part of what it takes of him: LEFT of what it was.
 ##   A leader's and a guardian's blow: RANK. LEVEL 1 is as it was, a fifth harder (FIRST). PAST 20 the measure grows on as RUN has it (main.gd endless_tough).
 const WHOLE := {1: 90, 2: 225, 3: 320, 4: 375, 5: 440, 6: 540, 8: 700, 10: 860, 15: 1300, 20: 1800}
 const CUT := {1: 0.0, 2: 0.18, 3: 0.21, 4: 0.23, 5: 0.25, 6: 0.27, 10: 0.3, 20: 0.3}
@@ -621,7 +622,8 @@ const AGAIN := 0.5
 const AGAIN_FOR := {"plain": 0.9, "great": 3.0}
 ## (a boss's blow: toward the lower of the two)
 const MOVES := 0.85
-const STANDS := {"secs": 5.0, "within": 0.7, "more": 0.2}
+const STANDS := {"secs": 7.0, "within": 0.7, "more": 0.4}
+const LEFT := 0.5
 ## (what is less than so much of his ordinary blow is a chip of one, and is never made more: it stays that part of it)
 const CHIP := 0.4
 ## (what no armour stands against, Flame, Frost, Lightning: so much is withstood of it)
@@ -743,14 +745,13 @@ static func blow(main, m, raw: float, el: String, move: String, tick: bool, cloc
 	var mid := (float(S[0]) + float(S[1])) / 2.0
 	var s := mid * k if tick or chip else clampf(mid * k * (MOVES if bool(m.boss) else 1.0), float(S[0]), float(S[1]))
 	if bool(m.boss) and not tick:
-		var stood: float = m.mgr.hero.stood_for() - float(STANDS["secs"])
 		if not chip:
 			var was: Array = m.get_meta("struck_him") if m.has_meta("struck_him") else ["", -99.0]
 			if str(was[0]) == move and clock - float(was[1]) < float(AGAIN_FOR["plain" if by.ends_with("plain") else "great"]):
-				s *= AGAIN if stood < 0.0 else 1.0
+				s *= AGAIN
 			else:
 				m.set_meta("struck_him", [move, clock])
-		s *= 1.0 + float(STANDS["more"]) * maxf(0.0, stood)
+		s *= 1.0 + float(STANDS["more"]) * maxf(0.0, m.mgr.hero.stood_for() - float(STANDS["secs"]))
 	return s * _rank(m) * whole(main, n, m.mgr.hero) / (1.0 - (_at(CUT, n) if el == "phys" else CUT_ELSE))
 
 
