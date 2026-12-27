@@ -52,7 +52,11 @@ def page(ims, letters=None, foot=0, most=9, free=8, off=None, tall=False):
     for (x, y), im in zip(place, ims): big = im.resize((im.width * k, im.height * k), Image.NEAREST); s.paste(big.convert('RGB'), (x, y), big.getchannel('A'))
     if letters:
         p = ImageDraw.Draw(s); b = 9 if tall else 6; im0 = {l: im.getbbox() for l, im in zip(letters, ims)} # (tall: the figures take the whole height, each letter stands in the free corner over her blade)
+        full = d.copy(); full.paste(0, (0, 0, W, H))
+        for (x, y), im in zip(place, ims): full.paste(255, (x, y), im.resize((im.width * k, im.height * k), Image.NEAREST).getchannel('A'))
         for (x, y), l in zip(place, letters):
+            # (clear of what flies there: as far to the left as that takes)
+            while tall and full.crop((x + im0[l][0] * k + 4, 20, x + im0[l][0] * k + 24 + 7 * b + 20, 60 + 9 * b)).getbbox(): x -= 8
             for j, r in enumerate(LETTER[l]):
                 for i, c in enumerate(r):
                     if c == '#': u, v = (x + im0[l][0] * k + 24, 40 + j * b) if tall else (x + 125 * k - 21, H - 14 - (9 - j) * b); u += i * b; p.rectangle([u, v, u + b - 1, v + b - 1], fill=(244, 240, 232))

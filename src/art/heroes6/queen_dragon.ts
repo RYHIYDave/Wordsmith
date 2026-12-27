@@ -96,7 +96,7 @@ export function dragonQueen(q: DragonPose, view = 'front'): { clay: Clay; stamps
     shaft: c.stuff({ cold: 0, ramp: SHAFT, gain: 1.15, lift: 0, rim: 1, whole: 3, bold: 1.3, airy: true }),
     toe: c.stuff({ ramp: HORN, gain: 1.1, lift: -0.02, whole: 5, part: 0, airy: true, cold: 0, paint: (d) => (dot(d.n, LEFT[view]) > 0.2 ? 4 : 2) - clamp(Math.floor(d.v * 7), 0, 6) }),
     sinew: c.stuff({ ramp: SCALE, gain: 1.0, lift: -0.06, whole: 2, airy: true, cold: 0, paint: (d) => (dot(d.n, LEFT[view]) > 0.2 ? 3 : 1) - clamp(Math.floor(d.v * 7), 0, 6) }),
-    sweep: c.stuff({ ramp: ramp(...SWEEP_TONES), glows: true, whole: 3, part: 0, paint: (d) => [sweepTone(d.u, d.tag)] }),
+    sweep: c.stuff({ ramp: ramp(...SWEEP_TONES), glows: true, whole: 10, part: 0, paint: (d) => [sweepTone(d.u, d.tag)] }),
     chip: c.stuff({ cold: 0, ramp: BONE, gain: 1.2, lift: 0.25, whole: 1, bold: 1.6, part: 0, airy: true }),
     dark: c.stuff({ ramp: ramp('#0d0817', '#140c20', '#1c122c', '#281a3a'), gain: 0.8, whole: 3 }),
     tooth: c.stuff({ cold: 0, ramp: BONE, gain: 1.2, lift: 0.25, whole: 1, bold: 1.5, least: 5, part: 0 }),

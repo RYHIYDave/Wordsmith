@@ -209,6 +209,8 @@ export const SUN: V3 = norm([-0.62, 0.44, 0.65]);
 const LS = 3.5, SKY = 1.6;
 /** A hole of this many dots or fewer is none. */
 const PINHOLE = 16;
+/** Of a part that shows in several places, a place smaller than this is a scrap. */
+const SCRAP = 9;
 /** The thin dark line of all heroes; how much nearer a part must be to end before another (dots); how short a bit of the line is none. */
 export const INK: RGB = [0x12, 0x0f, 0x2c];
 const STEP = 0.7, BIT = 4;
@@ -431,6 +433,25 @@ export function paint(clay: Clay, v: View, stamps: readonly Stamp[] = [], light:
       if (own.length <= PINHOLE && far >= 0) for (const k of own) { put(k, stuffs[ink[far]].ramp[Math.max(0, tone[far] - 1)]); part[k] = part[far]; stuff[k] = stuff[far]; ink[k] = ink[far]; tone[k] = Math.max(0, tone[far] - 1); z1[k] = z1[far]; }
     }
   }
+  // (NO SCRAPS: a few dots of a part that show by themselves between other parts, cut off from the rest of it, go to what is round them)
+  {
+    const of = (k: number): string => (by[k] >= 0 ? '' : fam[part[k]] ?? ''), seen = new Uint8Array(N), all: number[][] = [], big = new Map<string, number>();
+    for (let k0 = 0; k0 < N; k0++) {
+      if (seen[k0] || !d[k0 * 4 + 3] || by[k0] >= 0 || part[k0] < 0 || none[part[k0]]) continue;
+      const mass = [k0], name = of(k0); seen[k0] = 1;
+      for (let i = 0; i < mass.length; i++) for (const e of EIGHT) { const j = mass[i] + e; if (j < 0 || j >= N || seen[j] || !d[j * 4 + 3] || part[j] < 0 || of(j) !== name) continue; seen[j] = 1; mass.push(j); }
+      all.push(mass); big.set(name, Math.max(big.get(name) ?? 0, mass.length));
+    }
+    for (const mass of all) {
+      if (mass.length >= SCRAP || (big.get(of(mass[0])) ?? 0) < mass.length * 4) continue;
+      const mine = new Set(mass), round = new Map<number, number>(); let bare = 0;
+      for (const k of mass) for (const e of [-1, 1, -W, W]) { const j = k + e; if (mine.has(j) || j < 0 || j >= N) continue; if (!d[j * 4 + 3]) { bare++; continue; } const c = (d[j * 4] << 16) | (d[j * 4 + 1] << 8) | d[j * 4 + 2]; round.set(c, (round.get(c) ?? 0) + 1); }
+      let to = -1, most = 0, held = 0; for (const [c, n] of round) { held += n; if (n > most) { most = n; to = c; } }
+      const near0 = mass.map((k) => [-1, 1, -W, W].map((e) => k + e).find((j) => !mine.has(j) && d[j * 4 + 3])).find((j) => j !== undefined);
+      if (bare > held || near0 === undefined) { for (const k of mass) { d[k * 4 + 3] = 0; part[k] = -1; by[k] = -1; } continue; }
+      for (const k of mass) { put(k, [to >> 16, (to >> 8) & 255, to & 255]); part[k] = part[near0]; by[k] = by[near0]; z1[k] = z1[near0]; }
+    }
+  }
   if (lined) {
     // ---- THE DARK LINE where one part ends before another, on the farther of the two. What is laid by hand lies before what it was laid on, but for the parts it was laid under, and the later before the earlier
     const all = d.slice(), of = (k: number): string => (by[k] >= 0 ? stamps[by[k]].kin ?? `laid${by[k]}` : fam[part[k]] ?? ''), free = (k: number): boolean => (by[k] >= 0 ? !!stamps[by[k]].loose : none[part[k]] || (stuff[k] >= 0 && !!clay.stuffs[stuff[k]].glows));
@@ -457,6 +478,14 @@ export function paint(clay: Clay, v: View, stamps: readonly Stamp[] = [], light:
     }
     // ---- and where she ends: on the empty dot to the right of her and under her
     rule(inner); rule(outer);
+    // (one, two or three dots of a part that the line has cut off from the rest of it are line too)
+    const dark = (k: number): boolean => d[k * 4] === INK[0] && d[k * 4 + 1] === INK[1] && d[k * 4 + 2] === INK[2], seen = new Uint8Array(N);
+    for (let k0 = 0; k0 < N; k0++) {
+      if (seen[k0] || !all[k0 * 4 + 3] || by[k0] >= 0 || free(k0) || dark(k0)) continue;
+      const mass = [k0], name = of(k0); let ends = 0; seen[k0] = 1;
+      for (let i = 0; i < mass.length; i++) for (const e of [-1, 1, -W, W]) { const j = mass[i] + e; if (j < 0 || j >= N) continue; if (!d[j * 4 + 3]) { ends++; continue; } if (seen[j] || dark(j) || !all[j * 4 + 3] || by[j] >= 0 || of(j) !== name) continue; seen[j] = 1; mass.push(j); }
+      if (mass.length < BIT && !ends) for (const k of mass) put(k, INK);
+    }
   }
   if (rim) edge(out, rim);
   return { px: out, part, stuff: ink, tone, z: z1, names: clay.names, at };
