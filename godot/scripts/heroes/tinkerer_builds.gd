@@ -22,23 +22,23 @@ static var on := true
 ## Her tree's words (talents.gd _tbuilds): names, cards, and the path's name.
 const NAMES := {"clustervials": "Cluster Bombs"}
 const TEXT := {
-	"clustervials": "Bombs burst into 3 small bombs that bounce up to 1.5 tiles and burst for 35% damage each.",
+	"clustervials": "Bombs burst into 3 small bombs that bounce up to 1.5m and burst for 35% damage each.",
 	"tar": "Bombs leave Tar for 3 seconds. Tar: Enemies within Tar are slowed by 80%.",
 	"madmixture": "Each bomb also applies Burn, Chill or Poison, at random.",
-	"contraptions": "TAP becomes Contraption: set down a mortar that throws bombs at nearby enemies for 55% damage. Up to 3 at once. Pick one: Bombs (grows with Dexterity) or Energy Bolts (grows with Intelligence). Contraption or Coin Toss: only one.",
+	"contraptions": "TAP becomes Contraption: set down a mortar that throws bombs at nearby enemies for 55% damage. Up to 3 at once. Pick Bombs (grow with Dexterity) or Energy Bolts (grow with Intelligence). Contraption or Coin Toss, not both.",
 	"alchemy": "Enemies killed by your bombs always drop gold.",
-	"thebigone": "Every 5th bomb is 200% wider, knocks enemies back 0.8 tiles and stuns them for 1.2 seconds. 50% reduced duration on Elites. Does not affect Bosses.",
+	"thebigone": "Every 5th bomb is 200% wider, knocks enemies back 0.8m and stuns for 1.2 seconds. 50% reduced duration on Elites. Does not affect Bosses.",
 	"growthserum": "A bomb bursting beside your Golem makes the Golem 100% bigger, and deal 100% more damage, for 5 seconds.",
 }
 const PATH := {"vials": "BOMBS"}
 ## Her move's words (words.json skills).
 const SKILL := {
-	"vialtoss": {"name": "Bomb Toss", "desc": "Throw a bomb up to 6.5 tiles. The bomb explodes where it lands, hitting enemies within 1.1 tiles for 75% damage.", "verb": "TOSS A BOMB"},
-	"contraption": {"desc": "Set down a mortar up to 6 tiles away that throws bombs at nearby enemies for 55% damage. Up to 3 at once."},
+	"vialtoss": {"name": "Bomb Toss", "desc": "Throw a bomb up to 6.5m. The bomb explodes on landing, hitting enemies within 1.1m for 75% damage.", "verb": "TOSS A BOMB"},
+	"contraption": {"desc": "Set down a mortar up to 6m away that throws bombs at nearby enemies for 55% damage. Up to 3 at once."},
 }
 ## Her uniques' words (inventory.gd does_of; the Story chat's texts, set by him: docs/story/unique_texts.md, unique_texts.gd).
 const DOES := {
-	"stickywrench": ["Bombs stick to what they hit and burst a moment later, 100% wider."],
+	"stickywrench": ["Bombs stick on hit and burst a moment later, 100% wider."],
 	"foremanswrench": ["When you toss a bomb, each of your Golems throws one too."],
 }
 ## (Tesla Fence) how far apart two Contraptions may stand to be fenced, tiles; how often it strikes; how near the line strikes; its
@@ -50,9 +50,9 @@ const COIN := {"n": 5, "spread": 0.5, "cost": 1, "share": 0.45, "range": 7.0, "s
 ## The new stones (talents.gd _tbuilds), and the two that change her tap: only one of them.
 const NODES := {
 	"teslafence": {"name": "Fence", "path": "vials", "from": ["contraptions"], "at": [-0.55, -1.15], "big": false,
-		"text": "Every 0.5 seconds, lightning strikes enemies on the line between 2 Contraptions up to 7 tiles apart, for 50% damage."},
+		"text": "Every 0.5 seconds, a current strikes enemies on the line between 2 Contraptions up to 7m apart, for 50% damage."},
 	"cointoss": {"name": "Coin Toss", "path": "gold", "from": ["fortune"], "at": [0.0, 1.0], "big": false,
-		"text": "TAP throws 5 gold coins in a fan instead of a bomb, for 45% damage each. Each coin costs 1 gold. Coins deal 100% more damage for every 1,000 gold you carry, up to 200% more. Contraption or Coin Toss: only one."},
+		"text": "TAP throws 5 gold coins in a fan instead of a bomb, for 45% damage each. Each coin costs 1 gold. Coins deal 100% more damage for every 1,000 gold you carry, up to 200% more. Contraption or Coin Toss, not both."},
 }
 const ONE_TAP := ["contraptions", "cointoss"]
 

@@ -32,11 +32,11 @@ func names() -> Dictionary:
 	var out := {
 		"warrior": of.call(["strike", "whirl", "whirlwind", "cleave", "axethrow", "smash", "quake"]) + [_big("warrior"), _big("warrior_axe"), _big("warrior_hammer")],
 		"ranger": of.call(["shot", "volley", "snare", "snipe"]) + [_big("ranger"), "Barrage"],
-		"mage": of.call(["wave", "orb", "ball", "spear", "beam"]) + [_big("mage")],
+		"mage": of.call(["wave", "orb", "ball", "spear", "nova"]) + [_big("mage")],
 		"warlock": of.call(["hellbolt", "curse"]) + [_big("demon")],
 		"demon": of.call(["rake", "damning"]) + [_big("demon")],
 		"tinkerer": [str(load("res://scripts/heroes/tinkerer_turrets.gd").SKILL["contraption"]["name"])] + of.call(["golem"]) + [_big("tinkerer")],
-		"brawler": of.call(["vpunch", "vkick"]) + [_big("brawler"), "Hundred Kicks"],
+		"brawler": of.call(["vpunch", "vkick"]) + [_big("brawler"), "Kick Flurry"],
 	}
 	for c in Six.OF:
 		out[c] = Six.OF[c]["skills"].map(func(s): return str(s["name"]))

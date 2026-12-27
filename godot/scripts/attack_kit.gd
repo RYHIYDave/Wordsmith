@@ -196,6 +196,9 @@ func of_shot(p: Dictionary) -> String:
 		return of_slot(int(p.get("skill", 0)))
 	if not Materials.has(el):
 		var page := page_of(fx.hero())
+		# (what her page has no picture of, her Ball and her Spear, is drawn as it was: told to the page they were not seen at all)
+		if page == "page_mage" and str(p.get("look", "")) != "wave":
+			return ""
 		return page if page in ["page_mage", "page_ranger"] else ""
 	# (their own fire is their own picture; the word makes it more)
 	if el == "fire" and _damned(fx.hero()) and not (w is Array and (w as Array).has("fire")):

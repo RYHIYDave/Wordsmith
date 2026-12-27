@@ -9,9 +9,9 @@ enum {SHORT, LONG, THING}
 ## The names, and what each takes. By the name and not by the id: one place holds several (the axe's, the Gladiator's two ways, a talent's other big move).
 ## Not named here: by its sound (of_name).
 const NAMES := {
-	SHORT: ["Strike", "Whirl", "Lunge", "Cleave", "Smash", "Shot", "Snipe", "Trap", "Snare", "Spear", "Ball", "Orb", "Wave", "Beam", "Punch", "Kick", "Stab", "Thrust", "Dance", "Ward", "Fence",
+	SHORT: ["Strike", "Whirl", "Lunge", "Cleave", "Smash", "Shot", "Snipe", "Trap", "Snare", "Spear", "Ball", "Orb", "Nova", "Wave", "Beam", "Punch", "Kick", "Stab", "Thrust", "Dance", "Ward", "Fence",
 		"Turret", "Golem", "Warp", "Curse", "Jump", "Smoke Step", "Blast Jump", "Vial Toss", "Bomb Toss", "Coin Toss"],
-	LONG: ["Whirlwind", "Axe Throw", "Axefall", "Earthquake", "Bull Rush", "Shoulder Charge", "Volley", "Barrage", "Longshot", "Fist Flurry", "Hundred Kicks", "Dagger Storm", "Deathblow",
+	LONG: ["Whirlwind", "Axe Throw", "Axefall", "Earthquake", "Bull Rush", "Shoulder Charge", "Volley", "Barrage", "Longshot", "Fist Flurry", "Kick Flurry", "Dagger Storm", "Deathblow",
 		"Showstopper", "Somersault", "Quickdraw", "Scattershot", "Broadside", "Reap", "Boneburst", "Harvest", "Judgement", "Twin Cut", "Rally", "Hellfire Bolt", "Claw Rake", "Damnation", "Hellgate", "Salvo"],
 	THING: ["Cannonball", "Barrel", "Discus", "Flail", "Contraption"],
 }
@@ -27,24 +27,24 @@ const FRONT := {
 	# --- the first 23 melds
 	"eruption": ["Erupting"], "thunder": ["Thunder", "Thundering", "Thundering"], "blight": ["Blight", "Blighted", "Blighted"], "scald": ["Scalding"],
 	"frostbite": ["Frostbite", "Frostbitten", "Frostbitten"], "demolition": ["Demolition", "Demolishing", "Demolition"], "shatter": ["Shattering"], "chainreaction": ["Chaining"],
-	"rupture": ["Rupturing"], "siphon": ["Siphoning"], "rimeward": ["Icebound"],
+	"rupture": ["Rupturing"], "siphon": ["Siphoning"], "rimeward": ["Rimebound"],
 	# --- the designed ones
 	"flurry": ["Flurrying"], "bloodlust": ["Bloodthirsty"], "conduit": ["Conducting"], "marrow": ["Marrow-Deep"], "quickfuse": ["Quick-Fused"], "needle": ["Needling"],
-	"quickdraw": ["Quick-Drawn"], "fortress": ["Fortified"], "cinderward": ["Cinder-Warded"], "blink": ["Blinking"], "cataclysm": ["Cataclysmic"], "miasma": ["Miasmic"],
-	"inferno": ["Infernal"], "earthquake": ["Quaking"], "icebreaker": ["Icebreaking"], "redoubt": ["Redoubtable"], "bloodbloom": ["Bloodblooming"], "lancet": ["Lancing"],
+	"fortress": ["Fortified"], "cinderward": ["Cinder-Warded"], "blink": ["Blinking"], "cataclysm": ["Cataclysmic"], "miasma": ["Miasmic"],
+	"inferno": ["Infernal"], "icebreaker": ["Icebreaking"], "redoubt": ["Redoubtable"], "bloodbloom": ["Bloodblooming"], "lancet": ["Lancing"],
 	"carapace": ["Carapaced"], "riposte": ["Riposting"], "vendetta": ["Vengeful"], "sanctuary": ["Sanctified"], "whipcrack": ["Whipcracking"],
 	"maw": ["Devouring"], "sump": ["Swamping"], "doom": ["Doom", "Dooming", "Doomed"], "timeslip": ["Timeslipping"], "firetrap": ["Fire-Trapping"], "coven": ["Witching"],
 	"constellation": ["Star-Linked"], "witchknot": ["Witch-Knotted"], "gullet": ["Gulping"], "harpoon": ["Harpooning"], "haven": ["Sheltering"], "refrain": ["Echoing"],
 	"evileye": ["Evil-Eyed"], "talisman": ["Talismanic"], "pall": ["Darkening"], "slowfuse": ["Slow-Fused"], "doldrums": ["Becalming"], "thrall": ["Enthralling"],
 	"tripwire": ["Trip-Wired"], "stockade": ["Caging"], "impaler": ["Impaling"], "stinger": ["Stinging"], "icelance": ["Ice-Lancing"], "sunspear": ["Sun-Piercing"],
 	"stormlance": ["Storm-Lancing"], "dart": ["Darting"], "batteringram": ["Battering"], "pitchfork": ["Two-Pronged"], "trident": ["Three-Pronged"], "bloodlance": ["Blood-Lancing"],
-	"fuse": ["Fused"], "barrage": ["Barraging"], "longspear": ["Long-Reaching"], "flicker": ["Flickering"], "broadspear": ["Broad-Reaching"], "gaff": ["Hooking"],
+	"fuse": ["Fused"], "longspear": ["Long-Reaching"], "flicker": ["Flickering"], "broadspear": ["Broad-Reaching"], "gaff": ["Hooking"],
 	"witchpin": ["Witch-Pinning"], "skewer": ["Skewering"], "gangrene": ["Gangrenous"], "bloodboil": ["Blood-Boiling"], "bloodfeast": ["Blood-Feasting"], "bloodburst": ["Blood-Bursting"],
 	"bloodrage": ["Blood-Raging"], "thornshield": ["Thorn-Shielded"], "bramble": ["Brambled"], "fishhook": ["Barbed"], "thornspray": ["Thorn-Spraying"], "bloodhex": ["Blood-Hexed"],
 	"wraithstep": ["Wraithlike"], "ghoul": ["Ghoulish"], "soulburst": ["Soul-Bursting"], "gravewarden": ["Grave-Warding"], "fetch": ["Ghostly"], "gravebind": ["Grave-Binding"],
 	"coldcut": ["Cold-Cutting"], "coup": ["Decisive"], "deathburst": ["Death-Bursting"], "massacre": ["Massacring"], "quietus": ["Quieting"], "noose": ["Noosed"],
 	"upheaval": ["Upheaving"], "heartbeat": ["Pulsing"], "overload": ["Overloaded"], "lens": ["Focused"], "spark": ["Sparking"], "ricochet": ["Ricocheting"],
-	"wraithspear": ["Wraith-Thrown"], "deathblow": ["Death-Dealing"], "bloodharvest": ["Blood-Reaping"], "harvest": ["Harvesting"],
+	"wraithspear": ["Wraith-Thrown"], "bloodharvest": ["Blood-Reaping"],
 	# --- the class words' melds
 	"chokedamp": ["Choking"], "smother": ["Smothering"], "veilshot": ["Veiled"], "shroud": ["Shrouded"], "haze": ["Hazy"], "wisp": ["Wispy"], "plume": ["Pluming"], "dusk": ["Dusky"],
 	"flue": ["Sooty"], "rasp": ["Rasping"], "garrote": ["Garroting"], "billow": ["Billowing"], "bullrush": ["Bullrushing"], "floe": ["Icy"], "thunderstride": ["Thunderous"],
@@ -56,9 +56,9 @@ const FRONT := {
 
 ## Where a word would say the attack's own name over again: [word, name]: what it is called there.
 const PAIRS := {
-	"earthquake Earthquake": "Tectonic", "harvest Harvest": "Bountiful", "bloodharvest Harvest": "Bloody", "barrage Barrage": "Relentless", "hexwave Wave": "Hexed", "bloodwave Wave": "Bloody",
-	"firetrap Trap": "Fiery", "firewhirl Whirl": "Fiery", "firewhirl Whirlwind": "Fiery", "whirlpool Whirl": "Swirling", "whirlpool Whirlwind": "Swirling", "flurry Fist Flurry": "Quickened",
-	"deathblow Deathblow": "Final", "quickdraw Quickdraw": "Snap", "scatter Scattershot": "Far-Flung", "tripwire Trap": "Hair-Thin", "bloodcurse Curse": "Bloody", "gravewarden Ward": "Grave",
+	"bloodharvest Harvest": "Bloody", "hexwave Wave": "Hexed", "bloodwave Wave": "Bloody",
+	"firetrap Trap": "Fiery", "firewhirl Whirl": "Fiery", "firewhirl Whirlwind": "Fiery", "whirlpool Whirl": "Swirling", "whirlpool Whirlwind": "Swirling", "flurry Fist Flurry": "Quickened", "flurry Kick Flurry": "Quickened",
+	"scatter Scattershot": "Far-Flung", "tripwire Trap": "Hair-Thin", "bloodcurse Curse": "Bloody", "gravewarden Ward": "Grave",
 	"cinderward Ward": "Cinder", "bloodburst Boneburst": "Bloody", "soulstorm Dagger Storm": "Soulful", "charge Shoulder Charge": "Headlong",
 	"twin Twin Cut": "Double", "reaping Reap": "Grim", "bloodharvest Reap": "Bloody", "spearwall Spear": "Bristling", "quickfuse Quickdraw": "Short-Fused", "rush Bull Rush": "Hurtling",
 	"longspear Longshot": "Far-Reaching", "broadspear Broadside": "Sweeping", "deathburst Deathblow": "Bursting", "wraithspear Axe Throw": "Spectral", "stormfront Dagger Storm": "Rolling",

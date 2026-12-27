@@ -45,15 +45,15 @@ const NODES := {
 	"vflurry": {"name": "Flurry", "path": "punch", "from": ["vstiffjab"], "at": [0.0, 4.25], "big": true,
 		"text": "Every TAP throws 3 quick punches instead of 1, each for 60% damage."},
 	"vmomentum": {"name": "Momentum", "path": "jump", "from": ["vlightfeet"], "at": [3.3, 4.25], "big": true,
-		"text": "Every flying blow that lands lights a new globe of its kind, so you can fly again: each one still costs a jump."},
+		"text": "Every flying blow that lands lights a new globe of the same kind, so you can fly again: each flying blow still costs a jump."},
 	"vcannonkick": {"name": "Cannon Kick", "path": "kick", "from": ["vswitchkick"], "at": [6.6, 4.25], "big": true,
-		"text": "Your push kick (the second kick in a row) sends the enemy flying like a cannonball: everything it hits on the way takes 60% damage and is knocked aside."},
+		"text": "Your push kick (the second kick in a row) sends the enemy flying like a cannonball: every enemy on the way takes 60% damage and is knocked aside."},
 	"vpoisonstance": {"name": "Poison Stance", "path": "punch", "from": ["vviperjab", "vguardup"], "at": [0.0, 2.0], "big": true, "rune": "poison",
-		"text": "Every punch poisons what it hits. (Fire, Lightning or Poison Stance: only one.)"},
+		"text": "Every punch poisons the enemy hit. (Fire, Lightning or Poison Stance: pick a single stance.)"},
 	"vfirestance": {"name": "Fire Stance", "path": "jump", "from": ["vfirestarter", "vstoke"], "at": [3.3, 2.0], "big": true, "rune": "fire",
-		"text": "Your flying blows leave the ground burning where you land for 3 seconds. (Fire, Lightning or Poison Stance: only one.)"},
+		"text": "Your flying blows leave the ground burning where you land for 3 seconds. (Fire, Lightning or Poison Stance: pick a single stance.)"},
 	"vlightningstance": {"name": "Lightning Stance", "path": "kick", "from": ["vlonglegs", "vwallslam"], "at": [6.6, 2.0], "big": true, "rune": "lightning",
-		"text": "Every kick that lands arcs lightning to the 2 nearest enemies for 50% damage. (Fire, Lightning or Poison Stance: only one.)"},
+		"text": "Every kick that lands arcs lightning to the 2 nearest enemies for 50% damage. (Fire, Lightning or Poison Stance: pick a single stance.)"},
 }
 ## (each path's name now under its new stone, at the foot of the tree)
 const LABELS := {"punch": "vflurry", "jump": "vmomentum", "kick": "vcannonkick"}
@@ -62,8 +62,8 @@ const ROOM_FOOT := 4.75
 
 ## The two talents that build on a stance, their cards.
 const TEXT := {
-	"vviperjab": "Jab deals 60% of attack damage as poison damage over 4 seconds. With Poison Stance, a Poisoned enemy you knock into another enemy passes 50% of its Poison to that enemy.",
-	"vthunderknee": "Flying Knee arcs lightning to the 3 nearest enemies within 3.5 tiles of each enemy hit, for 50% damage, and Staggers them. With Lightning Stance, an enemy your lightning kills arcs the lightning on to the next enemy, up to 4 times.",
+	"vviperjab": "Jab deals 60% of attack damage as poison damage over 4 seconds. With Poison Stance, a Poisoned enemy you knock into another enemy passes on 50% of the Poison.",
+	"vthunderknee": "Flying Knee arcs lightning to the 3 nearest enemies within 3.5m of each enemy hit, for 50% damage and Stagger. With Lightning Stance, an enemy your lightning kills arcs the lightning on to the next enemy, up to 4 times.",
 }
 
 ## THE LAST ROUND's card now (the Story chat's text, set by him: docs/story/unique_texts.md; unique_texts.gd).

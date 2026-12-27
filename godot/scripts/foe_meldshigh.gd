@@ -460,7 +460,7 @@ static func fly(mgr, a: Dictionary, p0: Vector2, p1: Vector2) -> void:
 		return
 	var h = mgr.hero
 	var map = mgr.map
-	var in_wall: bool = not map.open_at(floori(p1.x), floori(p1.y))
+	var in_wall: bool = not map.sight_at(floori(p1.x), floori(p1.y))
 	# (Impaler: each wall it goes into makes the shot bigger and harder)
 	if id == "impaler" and in_wall and not a.get("in_wall", false):
 		a["walls_n"] = int(a.get("walls_n", 0)) + 1

@@ -55,6 +55,7 @@ static func open(m, S: Vector2) -> void:
 				continue
 			var i: int = c.y * map.w + c.x
 			map.tiles[i] = 1
+			map.carved(c.x, c.y)
 			map.walk[i] = 1
 			for k in ["shut", "pier", "cut", "step"]:
 				var a: PackedByteArray = map.get(k)

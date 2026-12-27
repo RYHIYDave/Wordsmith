@@ -116,8 +116,11 @@ func enter(where: String) -> void:
 	rung = []
 	states = []
 	for b in plan["bells"]:
+		# (a bell stands, whatever low thing the ground's own painting has under it: a shot is stopped by it, and rings it: floor_map.gd `low`)
+		M.stands(Vector2(b["x"], b["y"]))
 		rung.append(false)
 		states.append(0)
+	M.stands(Vector2(plan["muffled"]["x"], plan["muffled"]["y"]))
 	muffled = 0
 	next = 1.5
 	risen = 0

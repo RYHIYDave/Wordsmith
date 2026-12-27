@@ -7,7 +7,7 @@ extends "res://scripts/aimed_move.gd"
 
 const MOVE := {
 	"name": "HELLGATE", "verb": "OPEN THE HELLGATE", "icon": "damning", "hit": 4.5,
-	"text": "Swipe and hold: a burning sigil lies where you aim, up to 7 tiles away, and grows to 1.5, 2.5 and 3.5 tiles across. Enemies on it are slowed by 45%. Let go: sink into the floor and burst out of it for 180%, 280% or 450% of your TAP's damage. Applies Burn and knocks back. At full size it stays open for 2 seconds.",
+	"text": "Swipe and hold: a burning sigil lies where you aim, up to 7m away, and grows to 1.5m, 2.5m and 3.5m across. Enemies on the sigil are slowed by 45%. Let go: sink into the floor and burst out of the sigil for 180%, 280% or 450% of your TAP's damage. Applies Burn and knocks back. At full size, the sigil stays open for 2 seconds.",
 	"kind": "charge", "mark": "ring", "place": true, "reach": 7.0, "near": 1.5, "first": 0.55, "r": [0.55, 0.75, 1.25, 1.75],
 	"go": 0.52, "still": 0.2, "safe": true, "cooldown": 18.0, "mana": 16.0, "cast": "smoke",
 	"pics": {"big_in": {"list": 20, "from": 0, "to": 12}, "big_1": {"list": 20, "from": 9, "to": 14, "fps": 12.0}, "big_go": {"list": 56, "from": 24, "to": 60}, "big_end": {"list": 45}},
@@ -164,7 +164,7 @@ func gate_opens(n: int) -> void:
 ## Set burning, with his own fire.
 func alight(m) -> void:
 	if h.kit.has_method("_light"):
-		h.kit._light(m)
+		h.kit._light(m, 0.0, -1.0, 0.0, 2)
 
 
 ## (the gate broken open, as long as it stays: [where, which, since])

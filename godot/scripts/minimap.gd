@@ -57,12 +57,12 @@ func _map_r(W: float) -> Rect2:
 	return Rect2(_pause_r(W).position.x - 3.0 - PlainMap.W, 5, PlainMap.W, PlainMap.H)
 
 ## (what the port's keys do: panels.ts drawPause's table, for the keys this version has)
-const HELP := [["MOVE", "WASD"], ["ATTACK", "left button"], ["SLOW ATTACK", "right button"], ["EVADE", "Space"], ["FLASK", "Q"], ["INTERACT", "E"], ["INVENTORY", "Tab"], ["MAP", "M"]]
+const HELP := [["MOVE", "WASD"], ["ATTACK", "left button"], ["SLOW ATTACK", "right button"], ["EVADE", "Space"], ["POTION", "Q"], ["INTERACT", "E"], ["INVENTORY", "Tab"], ["MAP", "M"]]
 ## (with a finger: ui/panels.ts drawPause, its table for a phone)
 ## (with a controller being played with: its buttons)
-const HELP_PAD := [["MOVE", "left stick"], ["AIM", "right stick"], ["ATTACK", "RT"], ["SLOW ATTACK", "LT"], ["EVADE", "A"], ["FLASK", "X"],
+const HELP_PAD := [["MOVE", "left stick"], ["AIM", "right stick"], ["ATTACK", "RT"], ["SLOW ATTACK", "LT"], ["EVADE", "A"], ["POTION", "X"],
 	["INTERACT", "B"], ["INVENTORY", "Y"], ["LEVEL UP", "D-pad up"], ["MAP", "BACK"]]
-const HELP_TOUCH := [["MOVE", "left thumb"], ["ATTACK", "tap"], ["SLOW ATTACK", "hold"], ["EVADE", "swipe"], ["FLASK", "tap it"], ["INVENTORY", "tap an attack"]]
+const HELP_TOUCH := [["MOVE", "left thumb"], ["ATTACK", "tap"], ["SLOW ATTACK", "hold"], ["EVADE", "swipe"], ["POTION", "tap the potion"], ["INVENTORY", "tap an attack"]]
 
 var main  # main.gd
 var hud  # hud.gd: its colours
@@ -117,6 +117,9 @@ func _process(dt: float) -> void:
 		return
 	# (THE DAILY FLOOR's panel up, or a talk one taps through (talk_panel.gd): its own keys)
 	if main.has_node("DailyPanel") or main.has_node("TalkPanel"):
+		return
+	# (THE POTION SHOWN: nothing but the potion answers: potion_lesson.gd)
+	if main.potion_lesson != null and main.potion_lesson.up():
 		return
 	# (the hidden diagnostics page up over the pause panel: its own keys and presses, the panel held under it)
 	if DiagPage.host != null:

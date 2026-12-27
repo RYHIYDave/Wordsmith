@@ -27,9 +27,9 @@ const LINES := {
 	"page": "PRESS GEAR AT THE TOP.",
 	"word": "PRESS %s IN YOUR WORDS.",
 	"gear": "NOW PRESS YOUR %s.",
-	"could": "IT COULD BECOME ONE OF THESE. WHICH ONE, AND HOW STRONG, IS ROLLED.",
+	"could": "BURNING THE WORD GIVES THE PIECE ONE OF THE PROPERTIES BELOW. WHICH ONE, AND HOW STRONG, IS RANDOM.",
 	"burn": "PRESS BURN IT TO BURN THE WORD ON, OR KEEP THE WORD FOR LATER.",
-	"none": "A SPARE WORD CAN BE BURNED ONTO GEAR. FIND ONE, THEN TRY IT HERE.",
+	"none": "A SPARE WORD CAN BE BURNED ONTO GEAR. FIND A SPARE WORD, THEN TRY HERE.",
 }
 
 var inv  # inventory.gd
@@ -339,10 +339,10 @@ func _said(st: Dictionary) -> String:
 			var plain: bool = it != null and it.get("tutor", false) and int(it["rarity"]) == 0
 			return "Now press your %s%s." % ["plain " if plain else "", str(it["name"]) if it != null else "gear"]
 		"could":
-			return "It could become one of these. Which one, and how strong, is rolled."
+			return "Burning the word gives the piece one of the properties below. Which one, and how strong, is random."
 		"burn":
 			return "Press BURN IT to burn the word on, or keep the word for later."
-	return "A spare word can be burned onto gear. Find one, then try it here."
+	return "A spare word can be burned onto gear. Find a spare word, then try here."
 
 
 func _button(r: Rect2, action: String) -> void:

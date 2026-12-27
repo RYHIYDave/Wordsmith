@@ -64,15 +64,15 @@ const NAMES := {"bombsaway": "Drop In", "contraptions": "Energy Turrets"}
 ## (talents.gd _turrets); their rules: tinkerer_rigs.gd; their looks: tinkerer_rigs_look.gd.
 const NODES := {
 	"cointoss": {"id": "totem", "name": "Totem", "big": true, "path": "vials",
-		"text": "A turret thrown onto another turret is bolted on top of it, up to 3 high. Each turret on top makes the totem shoot 1 tile farther and hit 20% harder. A 4th blows up the lowest for 30% less damage."},
+		"text": "A turret thrown onto another turret is bolted on top, up to 3 high. Each turret on top makes the totem shoot 1m farther and hit 20% harder. A 4th blows up the lowest for 30% less damage."},
 	"fortune": {"id": "assemblyline", "name": "Assembly Line", "big": true, "path": "vials",
 		"text": "You can have 5 turrets at once. Each does 10% less damage."},
 	"alchemy": {"id": "crossfire", "name": "Crossfire", "big": false, "path": "vials",
-		"text": "An enemy shot at by 2 or more of your turrets takes 10% more damage for each of them, up to 30%."},
+		"text": "An enemy shot at by 2 or more of your turrets takes 10% more damage for each turret, up to 30%."},
 	"prospector": {"id": "saddleguns", "name": "Saddle Guns", "big": true, "path": "golem",
 		"text": "A turret thrown onto your Golem rides on the Golem's shoulder and shoots from there, up to 2. Turrets on the Golem deal 10% more damage, and blow up 30% wider."},
 	"smokescreen": {"id": "onthemarch", "name": "On the March", "big": true, "path": "vials",
-		"text": "Your turrets get up and follow you when you are more than 4 tiles away, and shoot as they go. Turrets deal 10% more damage."},
+		"text": "Your turrets get up and follow you when you are more than 4m away, and shoot on the way. Turrets deal 10% more damage."},
 }
 const IDS := ["totem", "assemblyline", "crossfire", "saddleguns", "onthemarch"]
 ## (thrown within `snap` tiles of a turret, it lands on that one; `high` at most; what each one on top adds; what is left of the blast of one blown up from under others)
@@ -93,18 +93,18 @@ const FLAME := {"reach": 3.0, "every": 0.332, "share": 0.08 * TAP, "wide": 0.24,
 
 const TEXT := {
 	"bombsaway": "Landing from Blast Jump sets down a turret where you land.",
-	"clustervials": "Your turrets' bombs burst into 3 small bombs that bounce up to 1.5 tiles and burst for 35% of the bomb's damage each.",
+	"clustervials": "Your turrets' bombs burst into 3 small bombs that bounce up to 1.5m and burst for 35% of the bomb's damage each.",
 	"tar": "Your turrets' bombs leave Tar for 3 seconds. Tar: Enemies within Tar are slowed by 80%.",
 	"madmixture": "Your turrets' bombs also apply Burn, Chill or Poison, at random.",
-	"contraptions": "Turrets grow with Intelligence. Pick one. Bolts: your turrets shoot Energy Bolts for 17% damage, and each bolt leaps to 1 more enemy for 50% of that. Flames: your turrets breathe fire up to 3 tiles for 8% damage 4 times a second and apply Burn. Bombs: your turrets keep their bombs.",
-	"teslafence": "Every 0.5 seconds, lightning strikes enemies on the line between 2 turrets up to 7 tiles apart, for 20% damage.",
+	"contraptions": "Turrets grow with Intelligence. Pick an element. Bolts: your turrets shoot Energy Bolts for 17% damage, and each bolt leaps to 1 more enemy for 50% of the bolt's damage. Flames: your turrets breathe fire up to 3m for 8% damage 4 times a second and apply Burn. Bombs: your turrets keep throwing bombs.",
+	"teslafence": "Every 0.5 seconds, a current strikes enemies on the line between 2 turrets up to 7m apart, for 20% damage.",
 	"thebigone": "Every 3rd turret that blows up has a 100% wider blast, and stuns enemies for 1.2 seconds. 50% reduced duration on Elites. Does not affect Bosses.",
-	"gunarm": "The Golem's cannon becomes a Tesla Coil that zaps the nearest enemy every second for 30% damage, and 2 more enemies near that one. The Golem's big shot becomes a beam for 150% damage.",
-	"shrapnel": "The Golem's shots explode within 1.4 tiles for 60% of the shot's damage.",
+	"gunarm": "The Golem's cannon becomes a Tesla Coil that zaps the nearest enemy every second for 30% damage, and 2 more enemies nearby. The Golem's big shot becomes a beam for 150% damage.",
+	"shrapnel": "The Golem's shots explode within 1.4m for 60% of the shot's damage.",
 	"markii": "You can plant 2 Golems at once.",
 	"overdrive": "Planting your Golem gives the Golem and your turrets 100% increased attack speed for 5 seconds.",
 	"growthserum": "A turret that blows up beside your Golem makes the Golem 100% bigger, and deal 100% more damage, for 5 seconds.",
-	"rollbomb": "Your roll leaves a turret where it began.",
+	"rollbomb": "Your roll leaves a turret at the start.",
 }
 const PATH := {"vials": "TURRETS"}
 ## Each stone's rune (talents_page.gd _rune_of: 'X' its path's colour, 'o' the glow), what it does.
@@ -132,18 +132,18 @@ const RUNES := {
 const BIG := {"every": 3, "wide": 2.0}
 ## Her uniques' cards (inventory.gd does_of).
 const DOES := {
-	"stickywrench": ["Your turrets' bombs stick to what they hit and burst a moment later, 100% wider. Your turrets' Energy Bolts and Flames leave tar on an enemy, slowing the enemy by 50% for 2 seconds."],
+	"stickywrench": ["Your turrets' bombs stick on hit and burst a moment later, 100% wider. Your turrets' Energy Bolts and Flames leave tar on an enemy, slowing the enemy by 50% for 2 seconds."],
 	"foremanswrench": ["When you throw a turret, each of your Golems throws a bomb at the same spot."],
 	"companyscrip": ["Planting your Golem and Blast Jump have no cooldown. Each use costs gold."],
 }
 
-const BLURB := "Builds turrets. Lets them do the talking."
+const BLURB := "Builds turrets. The turrets do the talking."
 
 const SKILL := {
 	"contraption": {"name": "Turret", "verb": "THROW A TURRET",
-		"desc": "Throw a turret up to 6 tiles, for 18% damage where it lands. Enemies near it attack the turret for 1 second. The turret throws bombs at enemies within 7 tiles for 18% damage. Up to 3 at once: throw another and the oldest blows up, hitting enemies within 2.3 tiles for 45% damage."},
+		"desc": "Throw a turret up to 6m, for 18% damage on landing. Nearby enemies attack the turret for 1 second. The turret throws bombs at enemies within 7m for 18% damage. Up to 3 at once: throw another and the oldest blows up, hitting enemies within 2.3m for 45% damage."},
 	"golem": {"range": 6.0, "verb": "PLANT THE GOLEM",
-		"desc": "Plant your Golem up to 6 tiles away, for 40% damage where the Golem lands. The Golem shoots enemies within 8 tiles for 75% damage, with a big shot every 6 seconds for 200% damage. HOLD again to plant the Golem somewhere else, or near the Golem to fire the big shot at once."},
+		"desc": "Plant your Golem up to 6m away, for 40% damage where the Golem lands. The Golem shoots enemies within 8m for 75% damage, with a big shot every 6 seconds for 200% damage. HOLD again to plant the Golem somewhere else, or near the Golem to fire the big shot at once."},
 }
 
 

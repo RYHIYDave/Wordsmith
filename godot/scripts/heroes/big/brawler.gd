@@ -7,7 +7,7 @@ extends "res://scripts/aimed_move.gd"
 
 const MOVE := {
 	"name": "FIST FLURRY", "verb": "THROW A FLURRY OF FISTS", "icon": "vetpunch", "hit": 0.1,
-	"text": "Swipe and hold: 8 punches per second for up to 3 seconds, each hitting every enemy up to 1.6 tiles ahead for 10% of your TAP's damage. Let go, or time runs out: an uppercut for 150% that throws the enemy into the air. You push forward as you punch.",
+	"text": "Swipe and hold: 8 punches per second for up to 3 seconds, each hitting every enemy up to 1.6m ahead for 10% of your TAP's damage. Let go, or time runs out: an uppercut for 150% that throws the enemy into the air. You push forward as you punch.",
 	"kind": "channel", "longest": 3.0, "mark": "line", "reach": 1.6, "turn": 5.0, "still": 0.5, "braced": true, "mana": 10.0, "cast": "melee",
 	"sound_in": ["swing", -8.0],
 	"leaves": ["ahead", 1.5],
@@ -42,7 +42,7 @@ func began() -> void:
 
 func turned() -> void:
 	if kicks():
-		D["name"] = "HUNDRED KICKS"
+		D["name"] = "KICK FLURRY"
 		# (its last kick is a blow on the floor)
 		D["leaves"] = []
 

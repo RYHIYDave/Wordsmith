@@ -120,7 +120,7 @@ func _process(dt: float) -> void:
 func _line() -> String:
 	var secs := int(round(t))
 	var took := "%d s" % secs if secs < 60 else "%d min %d s" % [secs / 60, secs % 60]
-	var fl := "no flasks" if flasks == 0 else ("1 flask" if flasks == 1 else "%d flasks" % flasks)
+	var fl := "no potions" if flasks == 0 else ("1 potion" if flasks == 1 else "%d potions" % flasks)
 	if _end == "won":
 		return "%s beaten in %s, %s used." % [name_of, took, fl]
 	var life := 0.0

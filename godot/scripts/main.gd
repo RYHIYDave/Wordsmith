@@ -687,6 +687,9 @@ var rim_seen := 0
 var quarters := 0
 ## (the wordsmith has said how the Rim's gate works, the first time its page opened: inventory.gd _gate_help; the account's)
 var gate_taught := false
+## (THE POTION SHOWN, potion_lesson.gd: whether this player has drunk the one it asks for; the account's, as the gate's; and the lesson itself)
+var potion_told := false
+var potion_lesson = null
 const PLAN_MAX := 3
 ## (ENDLESS_KEY, game/endless_key.ts) The shards lying on the floor (shards.gd); the landing at the Rim open for this hero, the four
 ## set in the bench (game.ts hero.finalOpen: open until he goes through and wins below).
@@ -2098,6 +2101,10 @@ func _ready() -> void:
 	layer.add_child(inv)
 	_inv = inv
 	mini.inv = inv
+	# (HURT, THE GAME STOPS AND SHOWS THE POTION, once: potion_lesson.gd)
+	potion_lesson = preload("res://scripts/potion_lesson.gd").new()
+	potion_lesson.main = self
+	layer.add_child(potion_lesson)
 	_curtain = ColorRect.new()
 	_curtain.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -2395,6 +2402,8 @@ func title_up(first: String) -> Node:
 ## THE SKILL TREES: a saved hero's talents put back once his class is his (game.ts restore, cleanTalents), and the picks made on
 ## them (_ready, as a save is brought back; the checks of a save each).
 func restore_talents(r: Dictionary) -> void:
+	if hero.cls == "mage":
+		r = preload("res://scripts/heroes/mage.gd").beam_to_nova(r)
 	hero.talents = preload("res://scripts/talents.gd").clean(hero.cls, loot.level, preload("res://scripts/tree_change.gd").sift(hero.cls, r))
 	hero.picks = {}
 	if r.get("picks") is Dictionary:
@@ -2702,7 +2711,7 @@ func safe_insets() -> Dictionary:
 ## The HUD, the small map and the gear screen set within the safe part of the screen (safe_insets), as the screen is now.
 func place_safe() -> void:
 	var s := safe_insets()
-	for c in [_hud, _mini, _inv, _revive]:
+	for c in [_hud, _mini, _inv, _revive, potion_lesson]:
 		if c != null and is_instance_valid(c):
 			c.offset_left = s["l"] * 2.0
 			c.offset_top = s["t"] * 2.0
@@ -3816,6 +3825,12 @@ func _build(where: String, arrive: String) -> void:
 		names.main = self
 		names.z_index = 46
 		_place.add_child(names)
+		# (GATE LEVERS NOBODY CAN MISS: over the dark too: lever_names.gd)
+		var levers_ := preload("res://scripts/lever_names.gd").new()
+		levers_.name = "LeverNames"
+		levers_.main = self
+		levers_.z_index = 52
+		_place.add_child(levers_)
 	# (floor 10: THE SWAMP COLOSSUS'S STONE, the landing that carries him across to it, the picture drawn back on it: act1/stone.gd)
 	await Ahead.breath("the way home")
 	stone = null
@@ -6431,6 +6446,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (ONE WEAPON IN EACH HAND: heroes/six_arms.gd)
+	if _arg("only") == "gatelevers":
+		await load("res://scripts/check_gate_levers.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "eachhand":
 		await load("res://scripts/check_one_in_each_hand.gd").new().run(self, hero, dir)
 		get_tree().quit()
@@ -7528,6 +7547,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_muster_quest.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (HURT, THE GAME STOPS AND SHOWS THE POTION: check_potion_lesson.gd)
+	if _arg("only") == "potionlesson":
+		await load("res://scripts/check_potion_lesson.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE FIRST BURN, TAUGHT AT THE ARMOURER, loot.gd BURN_TUT: check_burn_tut.gd)
 	if _arg("only") == "burntut":
 		await preload("res://scripts/check_burn_tut.gd").new().run(self, hero, dir)
@@ -7972,8 +7996,20 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_runes_carved.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	if _arg("only") == "kinds":
+		await load("res://scripts/check_kinds.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "nova":
+		await load("res://scripts/check_nova.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "attacknames":
 		load("res://scripts/check_attack_names.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "noit":
+		await load("res://scripts/check_no_it.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "textroom":

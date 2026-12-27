@@ -272,7 +272,7 @@ func _ready() -> void:
 func _process(dt: float) -> void:
 	# (not over the death screen, nor for one fallen: it closed the screen and he spent points dead; the bug hunt's sixth round)
 	var fallen: bool = main != null and main.hero != null and not main.hero.alive
-	if Input.is_action_just_pressed("inventory") and not fallen and not (main != null and (main._title != null or main._cards != null)) and not (_rb != null and _rb.typing()):
+	if Input.is_action_just_pressed("inventory") and not fallen and not (main != null and main.potion_lesson != null and main.potion_lesson.up()) and not (main != null and (main._title != null or main._cards != null)) and not (_rb != null and _rb.typing()):
 		toggle()
 	if not visible:
 		return
@@ -2304,7 +2304,7 @@ func _draw_stats(r: Rect2) -> void:
 		["FROST RESIST", "%d%%" % roundi(s.get("res_frost", 0.0))],
 		["LIGHTNING RESIST", "%d%%" % roundi(s.get("res_light", 0.0))],
 		["POISON RESIST", "%d%%" % roundi(s.get("res_poison", 0.0))],
-		["FLASKS", "%d" % loot.potions],
+		["POTIONS", "%d" % loot.potions],
 	]
 	var attack := [
 		["WEAPON DAMAGE", "%d-%d" % [roundi(s["dmg_min"]), roundi(s["dmg_max"])]],
@@ -2876,12 +2876,13 @@ func _piece_rows(rows: Array, w: String, where, asking: bool, inner: float) -> v
 	for o in opts:
 		could.append(o["rangeMana"] if loot.limit == "mana" and o.has("rangeMana") else o["range"])
 	var n0 := rows.size()
-	_lines(rows, "It could become:  %s" % "   or   ".join(could), Color.WHITE, SMALL, inner)
+	_lines(rows, "The piece gets one of these properties. Which one, and how strong, is random." if opts.size() > 1 else "The piece gets this property. How strong is random.", DIM, SMALL, inner)
+	_lines(rows, "   or   ".join(could), Color.WHITE, SMALL, inner)
 	# (THE FIRST BURN points at these lines: burn_tut.gd)
 	for i in range(n0, rows.size()):
 		rows[i]["could"] = true
 	if asking:
-		_lines(rows, "Which one, and how strong, is rolled. The word is used up." if opts.size() > 1 else "How strong is rolled. The word is used up.", DIM, SMALL, inner)
+		_lines(rows, "The word is used up.", DIM, SMALL, inner)
 	else:
 		_lines(rows, "Let go to choose this." if not _drag.is_empty() and _drag["moving"] else _tap("Click to choose this.", "Tap to choose this."), DIM, SMALL, inner)
 
@@ -4701,7 +4702,7 @@ func _monster_text(w: String) -> String:
 	var t := str(Words.word(w).get("monsterText", ""))
 	if t == "" and FoeWords.is_rank(w):
 		var of: String = FoeWords.parts_of(w)[0]
-		t = str(Words.word(of).get("monsterText", "")).trim_suffix(".") + ", half as strong again."
+		t = str(Words.word(of).get("monsterText", "")).trim_suffix(".") + ", 50% stronger."
 	return t
 
 
