@@ -346,13 +346,14 @@ func gear() -> void:
 	var rx := x0 + 7.0 * col + worn / 2.0
 	I._hud_pic("gold", Rect2(rx - 13.0, y + 6.0, 27, 21))
 	var g := "%d" % I.loot.gold
-	# (from the boots beside it to the panel's edge)
-	var room := x1 - (x0 + 6.0 * col + worn) - 1.0
+	# (from the boots beside it, with air, to a little past the column's edge)
+	var x2 := x1 + 4.0
+	var room := x2 - (x0 + 6.0 * col + worn) - 5.0
 	# (more than there is room for: in thousands, 1284K)
 	if S.width(g, S.LOW) > room:
 		g = "%dK" % floori(I.loot.gold / 1000.0)
 	var gn := S.fit(g, room, [S.LINE, S.LOW])
-	S.text(I, Vector2(clampf(rx + 2.0, x1 - room + S.width(g, gn) / 2.0, x1 - S.width(g, gn) / 2.0), y + 36.0), g, S.GOLD, gn, "c")
+	S.text(I, Vector2(clampf(rx + 2.0, x2 - room + S.width(g, gn) / 2.0, x2 - S.width(g, gn) / 2.0), y + 36.0), g, S.GOLD, gn, "c")
 	var q6 = I.main.quest610 if I.main != null else null
 	if q6 != null and (q6.dust > 0 or I.loot.meld != ""):
 		I._film_pic("rd_icon", Vector2(rx - 26.0, y + 60.0))
