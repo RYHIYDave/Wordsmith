@@ -14,7 +14,7 @@ func _bosses() -> Array:
 	return M._monsters.list.filter(func(m): return is_instance_valid(m) and m.boss)
 
 
-func _shot(card: String, what: String) -> void:
+func _after_shot(card: String, what: String) -> void:
 	if DisplayServer.get_name() == "headless" or dir == "":
 		return
 	await RenderingServer.frame_post_draw
@@ -108,15 +108,15 @@ func _fair(cls: String, n: int, card: String) -> void:
 			stands = t
 		if not shown.has("half") and t > end * 0.5:
 			shown["half"] = true
-			await _shot(card, "1half")
+			await _after_shot(card, "1half")
 		if not shown.has("last") and t > end - 0.25:
 			shown["last"] = true
-			await _shot(card, "2last")
+			await _after_shot(card, "2last")
 		if not shown.has("burst") and crack >= 0.0 and t > crack + 0.95:
 			shown["burst"] = true
-			await _shot(card, "3burst")
+			await _after_shot(card, "3burst")
 	await M._wait(0.4)
-	await _shot(card, "4open")
+	await _after_shot(card, "4open")
 	var ok: bool = crack >= end - 0.1 and stands > 0.0
 	if not ok:
 		_bad += 1

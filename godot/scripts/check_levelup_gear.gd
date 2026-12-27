@@ -131,7 +131,7 @@ func run(main, hero, dir: String) -> void:
 	await _wait(0.5)
 	await M._snap(dir + "/before_%s.png" % cls)
 	var old: Array = _attr_hits(inv)
-	_line(old.size() == 3 and (old[0][0] as Rect2).size.y < 30.0, "switch off: the three small +5 buttons at the foot, as before")
+	_line(old.size() == 3 and (old[0][0] as Rect2).size.y < 30.0, "switch off: the three small +5 buttons at the foot, as before (%s)" % [old.map(func(o): return o[0])])
 	inv.toggle()
 	await _wait(0.2)
 	# (a press on INVENTORY with the switch on: open on GEAR, even with a word just come by waiting to be offered)

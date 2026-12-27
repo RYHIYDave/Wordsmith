@@ -37,6 +37,10 @@ func run(main, hero, _d: String) -> void:
 
 
 func _first(c: String) -> void:
+	# (the gear screen the last one's word opened, closed again: the town stands still under it)
+	if M._inv != null and M._inv.visible:
+		M._inv.toggle()
+		await M.get_tree().process_frame
 	M.set_class(c, true)
 	M.portal = {}
 	M._one_life_new()
