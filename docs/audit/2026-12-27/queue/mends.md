@@ -42,6 +42,10 @@ like, class_words.gd), no meld. From level 6 on as today. The words are chosen i
 place all of them go through. How MANY words fall stays the same. What the shops sell stays as it is: say in the report which words the wordsmith sells there on levels 1 to 5.
 CHECK: 2,000 rolled words a level for levels 1 to 6 and each of the twelve heroes, every hero's own word unlocked, through the game's own functions; the gifts of levels 1 to 6: a table.
 
+## 5. The number in the red orb is too big
+His words, 27 Dec 2026: “The numbers for life total are too big.” In hud_anew.gd (from line 151, life) the number is drawn in S.LINE, the size of the potion's number beside it (today it is about half as large again), in the
+middle of the orb, with three digits and with four; the orb stays as it is. A picture of the top left corner with 107, 1079 and with a barrier.
+
 ## The end
 `python3 tools/waiting_files.py --check`, `python3 tools/old_files.py --check`, `python3 tools/raw_lists.py --check` if a file was added; all scripts load; the finger test
 (`tools/test_page_finger.py`) once. Then the report: a commit whose message begins THE MENDS OF 27 DECEMBER: DONE, with the checks' numbers, what is weak, and the pictures' paths
