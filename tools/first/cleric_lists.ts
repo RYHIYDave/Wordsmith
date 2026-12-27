@@ -1,15 +1,25 @@
-// THE CLERIC'S LISTS FOR THE GAME (tools/first/bake.ts): standing and her plain chain of three. Painted by art/first/cleric.ts from the poses of art/first/cleric_moves.ts; what flies from a blow
+// THE CLERIC'S LISTS FOR THE GAME (tools/first/bake.ts): standing, running, at ease in town (art/first/cleric_stand.ts) and her plain chain of three. Painted by art/first/cleric.ts from the poses of art/first/cleric_moves.ts; what flies from a blow
 // is laid with her before she is painted, so that it goes behind her where the head does.
-import { CF_CANVAS } from '../../src/art/first/cleric';
+import { CF_CANVAS, paintCleric } from '../../src/art/first/cleric';
 import type { CfSide } from '../../src/art/first/cleric';
 import { CF_FLAIL } from '../../src/art/first/cleric_bones';
-import { MOVES, STAND, blowFrame } from '../../src/art/first/cleric_drape';
+import { MOVES, blowFrame } from '../../src/art/first/cleric_drape';
 import { FR, poseOf } from '../../src/art/first/cleric_moves';
+import { CF_STANDING, frameOf } from '../../src/art/first/cleric_stand';
 import type { Move } from '../../src/art/first/cleric_flail';
 import { lerp3 } from '../../src/art/skeleton';
 import type { V3 } from '../../src/art/skeleton';
 import type { FirstHero, FirstList } from './bake';
 
+/** What she does all the time (HERO CLERIC, FIGURE). `every`: a picture is held so long. */
+function calm(name: string, more: Partial<FirstList> = {}, every = 1): FirstList {
+  const m = CF_STANDING[name], shown = (i: number): number => i - (i % every);
+  return {
+    n: m.frames, fps: 30, ...more,
+    room: (i) => { const { s, around } = frameOf(m, shown(i)), h = around.head as V3; return { feet: [lerp3(s.heelL, s.toeL, 0.5), lerp3(s.heelR, s.toeR, 0.5)] as readonly V3[], root: s.handR, tip: [h[0], h[1], Math.max(0, h[2] - CF_FLAIL.iron)] }; },
+    shot: (side, i) => { const { s, around } = frameOf(m, shown(i)), p = paintCleric(s, side as CfSide, around); return { w: CF_CANVAS.w, h: CF_CANVAS.h, d: p.px.d, ax: CF_CANVAS.ax, ay: CF_CANVAS.ay }; },
+  };
+}
 function list(m: Move, more: Partial<FirstList> = {}, shown: (i: number) => number = (i) => i): FirstList {
   return {
     n: m.frames, fps: 30, ...(m.hit === undefined ? {} : { hit: m.hit }), ...more,
@@ -21,7 +31,7 @@ function list(m: Move, more: Partial<FirstList> = {}, shown: (i: number) => numb
 export const HERO: FirstHero = {
   hero: 'cleric', tall: 72,
   lists: {
-    stand: list(STAND, {}, (i) => i - (i % 2)),
+    stand: calm('stand', {}, 3), run: calm('run', { stride: (CF_STANDING.run.stride as number) / 39.19 }), town_stand: calm('town', {}, 3),
     // (one goes round: whoever it meets is thrown along its way; two is a wall that comes at them; three comes down on them and through the floor)
     tap1: list(MOVES.tap1, { blow: { shove: 1.15 } }),
     tap2: list(MOVES.tap2, { blow: { way: [1, 0], shove: 1.7, throw: 2.0, chips: 0.8 } }),
