@@ -9,7 +9,7 @@
 //   side takes its cloth from there (`dress`).
 // Lengths are the skeleton's: x the way he faces, y to his left, z up; an upright length of 1 is one dot.
 import { Hung } from './ranger_cloth';
-import type { Now, Rod, SheetOf } from './ranger_cloth';
+import type { Now, Rod } from './ranger_cloth';
 import { Form, add, at3, bump, clamp, cross, dot, len, lerp3, mul, norm, paint, ring, sq, step, sub, tones } from './ranger_paint';
 import type { Cam, Look, Painted, Stuff, V3 } from './ranger_paint';
 import { RF_BODY, RF_BOW, RF_CANVAS, bowAt, bowOf, rfCam } from './ranger_bones';
@@ -70,9 +70,9 @@ const thread: Stuff = { tones: CYAN, shade: (d) => 5 * d.u, glows: true, bold: 3
 
 // --- HIS CLOTH ----------------------------------------------------------------------------------------------------------------------------------
 /** THE CLOAK: hung from the front of his left shoulder, over it and round behind his neck to the right shoulder blade; its hem cut in long points. */
-const CLOAK: SheetOf = { cols: 13, rows: 13, long: 41, flare: 0.75, gather: 1.25, air: 1.1, stiff: 0.2 };
+const CLOAK = { cols: 13, rows: 13, long: 42, flare: 1.5 } as const;
 const FOLD = { deep: 2.3, n: 2.4 } as const;
-const HEM: readonly number[] = [13, 6, 1, 4, 10, 4, 0, 5, 12, 5, 0, 5, 11];
+const HEM: readonly number[] = [9, 5, 0, 3, 8, 3, 0, 4, 9, 4, 0, 3, 7];
 /** THE LEAVES of his jerkin's skirt: from which to which angle round his hips (0 before him, 90 at his left), how long. */
 interface Leaf { a: number; b: number; long: number }
 const LEAVES: readonly Leaf[] = [{ a: 4, b: 58, long: 17 }, { a: -50, b: 2, long: 15 }, { a: 58, b: 116, long: 16 }, { a: -112, b: -52, long: 18 }, { a: 116, b: 178, long: 19 }, { a: 180, b: 246, long: 17 }];
@@ -82,35 +82,79 @@ export function beltOf(s: Skeleton): Belt { const [f, l, u] = s.hips; return { c
 const onBelt = (w: Belt, deg: number, more = 0, up = 0): V3 => at3(at3(w.c, w.f, Math.cos(deg * D) * (w.a + more), w.l, Math.sin(deg * D) * (w.b + more)), w.u, up);
 /** Where his quiver is: its foot, its mouth, the way it opens. */
 export function quiverOf(s: Skeleton): { foot: V3; mouth: V3; way: V3; back: V3 } {
-  const [cf, cl, cu] = s.upper, mouth = at3(s.shoulderR, cf, -8.4, cl, -1.0, cu, -0.6), foot = at3(s.ribs, cf, -7.8, cl, 6.0, cu, -5.5);
+  const [cf, cl, cu] = s.upper, mouth = at3(s.shoulderR, cf, -8.4, cl, -1.8, cu, -2.0), foot = at3(s.ribs, cf, -7.8, cl, 6.0, cu, -5.5);
   return { foot, mouth, way: norm(sub(mouth, foot)), back: mul(cf, -1) };
 }
-/** What his cloth is given at a moment: first the cloak, then the leaves. */
-export function clothNow(s: Skeleton, wind: V3, floor = 0.8): Now[] {
-  const w = beltOf(s), [cf, cl, cu] = s.upper, q = quiverOf(s);
-  const legs: Rod[] = [
+/** Where the cloak hangs from: over his left shoulder, round behind his neck, to the right shoulder blade. */
+function cloakEdge(s: Skeleton): V3[] {
+  const [cf, cl, cu] = s.upper;
+  const K: readonly V3[] = [at3(s.shoulderL, cf, 1.8, cl, -3.4, cu, 3.2), at3(s.shoulderL, cf, -1.6, cl, -0.6, cu, 3.8), at3(s.shoulderL, cf, -4.6, cl, -1.8, cu, 1.6), at3(s.neck, cf, -6.6, cl, 2.6, cu, 0.2), at3(s.neck, cf, -6.8, cl, -3.4, cu, -1.4)];
+  return Array.from({ length: CLOAK.cols }, (_, j) => { const t = (j / (CLOAK.cols - 1)) * (K.length - 1), i = Math.min(K.length - 2, Math.floor(t)); return lerp3(K[i], K[i + 1], t - i); });
+}
+/**
+ * HIS CLOAK: every column of it a springy line hung from its edge, drawn toward ONE GREAT SWEEP (plumb in still air, swept out behind him the more the air
+ * moves, a slow wave running down it, spread across the wind with his left edge the lower one, so that its green side is up and to his left and its lining
+ * shows from his right). So it lags, whips after him and settles, and never crumples or rolls up. Kept out of his legs and his back.
+ */
+export class Cloak {
+  readonly p: V3[][];
+  private readonly v: V3[][];
+  constructor(s: Skeleton, wind: V3) { this.p = this.sweep(cloakEdge(s), wind, 0).map((r) => [...r]); this.v = this.p.map((r) => r.map(() => [0, 0, 0] as V3)); }
+  /** The sweep itself, from an edge. */
+  sweep(edge: readonly V3[], wind: V3, t: number): V3[][] {
+    const W = Math.hypot(wind[0], wind[1]), away = norm([wind[0], wind[1], 0], [-1, 0, 0]), lift = clamp(W / 150), side = norm(add(cross(mul(away, -1), [0, 0, -1]), [0, 0, -0.55])), ds = CLOAK.long / (CLOAK.rows - 1), out: V3[][] = [[...edge]];
+    for (let i = 1; i < CLOAK.rows; i++) {
+      const k = i / (CLOAK.rows - 1);
+      out.push(out[i - 1].map((p, j) => {
+        const v = 0.5 - j / (CLOAK.cols - 1), wave = (0.16 + 0.2 * lift) * Math.sin(t * 5.236 - k * 4.4 + v * 1.8) * k, th = (0.12 + 1.25 * lift ** 0.6) * (0.55 + 0.45 * Math.min(1, k * 2.4)) - 0.35 * k * (1 - lift) + wave;
+        return add(p, mul(norm(add(mul(away, Math.sin(th)), add([0, 0, -Math.cos(th)], mul(side, v * CLOAK.flare * (0.35 + 0.65 * lift))))), ds));
+      }));
+    }
+    return out;
+  }
+  step(s: Skeleton, wind: V3, t: number, dt: number): void {
+    const edge = cloakEdge(s), to = this.sweep(edge, wind, t), R = CLOAK.rows, C = CLOAK.cols, ds = CLOAK.long / (R - 1);
+    const rods: Rod[] = [
+      { a: s.hipL, b: s.kneeL, ra: B.legR[0] + 2, rb: B.legR[1] + 2 }, { a: s.hipR, b: s.kneeR, ra: B.legR[0] + 2, rb: B.legR[1] + 2 }, { a: s.kneeL, b: s.ankleL, ra: B.legR[1] + 2.4, rb: B.legR[2] + 2 }, { a: s.kneeR, b: s.ankleR, ra: B.legR[1] + 2.4, rb: B.legR[2] + 2 },
+      { a: s.pelvis, b: s.waist, ra: 7.2, rb: 6.6 }, { a: s.waist, b: at3(s.neck, s.upper[2], -6), ra: 5.6, rb: 5.2 },
+    ];
+    this.p[0] = edge;
+    for (let i = 1; i < R; i++) {
+      const k = i / (R - 1), stiff = 620 * (1.35 - k) + 110, drag = 10 + 6 * k;
+      for (let j = 0; j < C; j++) {
+        const up = this.p[i - 1][j], want = add(up, sub(to[i][j], to[i - 1][j]));
+        // (its neighbours hold it a little: cloth, not ribbons)
+        const l = this.p[i][Math.max(0, j - 1)], r = this.p[i][Math.min(C - 1, j + 1)], here = this.p[i][j], mid = j > 0 && j < C - 1 ? sub(lerp3(l, r, 0.5), here) : [0, 0, 0] as V3;
+        let v = add(this.v[i][j], mul(add(mul(sub(want, here), stiff), add(mul(this.v[i][j], -drag), mul(mid, 200))), dt)), p = add(here, mul(v, dt));
+        const d = sub(p, up); p = add(up, mul(d, ds / (len(d) || 1)));
+        for (const o of rods) { const ab = sub(o.b, o.a), u = clamp(dot(sub(p, o.a), ab) / (dot(ab, ab) || 1)), c = lerp3(o.a, o.b, u), rad = o.ra + (o.rb - o.ra) * u, e = sub(p, c), m = len(e); if (m < rad) p = add(p, mul(e, ((rad - m) / (m || 1)) * 0.35)); }
+        if (p[2] < 1) p = [p[0], p[1], 1];
+        v = mul(sub(p, here), 1 / dt);
+        this.v[i][j] = v; this.p[i][j] = p;
+      }
+    }
+  }
+}
+/** What the leaves of his skirt are given at a moment. */
+export function leavesNow(s: Skeleton, wind: V3, floor = 0.8): Now[] {
+  const w = beltOf(s), legs: Rod[] = [
     { a: s.hipL, b: s.kneeL, ra: B.legR[0] + 1.5, rb: B.legR[1] + 1.4 }, { a: s.hipR, b: s.kneeR, ra: B.legR[0] + 1.5, rb: B.legR[1] + 1.4 },
     { a: s.kneeL, b: s.ankleL, ra: B.legR[1] + 1.6, rb: B.legR[2] + 1.4 }, { a: s.kneeR, b: s.ankleR, ra: B.legR[1] + 1.6, rb: B.legR[2] + 1.4 },
     { a: s.hipL, b: s.hipR, ra: B.pelvisDeep + 1.4, rb: B.pelvisDeep + 1.4 },
   ];
-  const body: Rod[] = [
-    { a: s.pelvis, b: s.waist, ra: 6.6, rb: 6.0 }, { a: s.waist, b: at3(s.neck, cu, -4), ra: 6.0, rb: 6.6 }, { a: s.shoulderL, b: s.shoulderR, ra: 3.6, rb: 3.6 },
-    { a: s.shoulderL, b: s.elbowL, ra: 4.4, rb: 3.6 }, { a: s.elbowL, b: s.handL, ra: 3.6, rb: 3 }, { a: s.shoulderR, b: s.elbowR, ra: 4.4, rb: 3.6 }, { a: q.foot, b: q.mouth, ra: 4.2, rb: 4.6 },
-  ];
-  const K: readonly V3[] = [at3(s.shoulderL, cf, 1.8, cl, -3.4, cu, 3.2), at3(s.shoulderL, cf, -1.6, cl, -0.6, cu, 3.8), at3(s.shoulderL, cf, -4.6, cl, -1.8, cu, 1.6), at3(s.neck, cf, -6.6, cl, 2.6, cu, 0.2), at3(s.neck, cf, -6.8, cl, -3.4, cu, -1.4)];
-  const top = Array.from({ length: CLOAK.cols }, (_, j) => { const t = (j / (CLOAK.cols - 1)) * (K.length - 1), i = Math.min(K.length - 2, Math.floor(t)); return lerp3(K[i], K[i + 1], t - i); });
-  const mid = at3(s.neck, cu, -3);
-  const out = top.map((p) => norm(add(sq(sub(p, mid), cu), mul(cf, -0.8))));
-  const leaves = LEAVES.map((f): Now => {
+  return LEAVES.map((f): Now => {
     const deg = Array.from({ length: LEAF_COLS }, (_, j) => f.a + ((f.b - f.a) * j) / (LEAF_COLS - 1));
     return { top: deg.map((a) => onBelt(w, a, -0.2, -1.4)), out: deg.map((a) => norm(sub(onBelt(w, a, 1), onBelt(w, a)))), rods: legs, wind: mul(wind, 0.12), floor };
   });
-  // (it never comes round before his left shoulder, nor over it)
-  const ahead = norm([cf[0], cf[1], 0], [1, 0, 0]), walls: (readonly [V3, V3])[] = [[at3(s.shoulderL, cf, 3), norm(add(ahead, [0, 0, 0.25]))], [at3(s.shoulderL, cu, 5), [0, 0, 1]]];
-  return [{ top, out, rods: [...body, ...legs], wind, floor, walls }, ...leaves];
 }
 export type Cloth = readonly (readonly (readonly V3[])[])[];
-export const hang = (s: Skeleton, wind: V3 = [0, 0, 0]): Hung[] => clothNow(s, wind).map((n, i) => new Hung(i ? { cols: LEAF_COLS, rows: LEAF_ROWS, long: LEAVES[i - 1].long * 0.76, flare: 0.12, air: 0.5, stiff: 0.6 } : CLOAK, n));
+/** ALL OF HIS CLOTH AND HIS FEATHER, stepped together (200 times a second or more). `still()` is what a picture is given. */
+export class Dress {
+  readonly cloak: Cloak; readonly leaves: Hung[]; readonly plume: Plume; private t: number;
+  constructor(s: Skeleton, wind: V3, t = 0) { this.t = t; this.cloak = new Cloak(s, wind); this.plume = new Plume(s); this.leaves = leavesNow(s, wind).map((n, i) => new Hung({ cols: LEAF_COLS, rows: LEAF_ROWS, long: LEAVES[i].long * 0.76, flare: 0.12, air: 0.5, stiff: 0.6 }, n)); }
+  step(s: Skeleton, wind: V3, dt: number): void { this.t += dt; this.cloak.step(s, wind, this.t, dt); this.plume.step(s, wind, dt); leavesNow(s, wind).forEach((n, i) => this.leaves[i].step(n, dt)); }
+  still(): { cloth: Cloth; plume: V3[] } { return { cloth: [this.cloak.p.map((r) => [...r]), ...this.leaves.map((h) => h.rows())], plume: [...this.plume.p] }; }
+}
 
 /** HIS FEATHER: a springy quill: bent by its own curl, by the wind and by whatever his head does. A chain of `N` lengths from the hat's band. */
 export const PLUME = { n: 11, long: 46 } as const;
@@ -170,7 +214,7 @@ export function paintRanger(s: Skeleton, q: Posed, side: RfSide, around: RfAroun
 export function dressed(s: Skeleton, q: Posed, around: RfAround, cam: Cam): { f: Form; bow: Bowed } {
   const f = new Form(), eye = cam.eye, [cf, cl, cu] = s.upper, [hf, hl, hu] = s.hips;
   const far = (p: V3): number => -0.8 * step(2, 11, dot(sub(add(s.pelvis, [0, 0, p[2] - s.pelvis[2]]), p), eye));
-  const cloth = around.cloth ?? hang(s).map((h) => h.rows());
+  const cloth = around.cloth ?? new Dress(s, [-40, 0, 0]).still().cloth;
   for (const S of ['L', 'R'] as const) leg(f, s, S, 0.4 * far(S === 'L' ? s.kneeL : s.kneeR));
   trunk(f, s, cloth, hf, hl, hu);
   cloak(f, s, cloth[0]);
@@ -304,7 +348,7 @@ function quiver(f: Form, s: Skeleton, arrows: number): void {
   f.loft([r(L - 3.4, 3.0, 4.7), r(L - 3.2, 3.5, 5.3), r(L, 3.7, 5.6), r(L + 0.1, 2.8, 4.6)], { ringed: true });
   f.begin('quivermouth', dark);
   f.loft([r(L - 0.3, 2.9, 4.7), r(L - 0.3, 0.1, 0.1)], {});
-  const P: readonly (readonly [number, number, number])[] = [[0.3, 3.2, 11.5], [-0.8, 0.2, 16], [0.9, -3.0, 12.5]];
+  const P: readonly (readonly [number, number, number])[] = [[0.3, 3.2, 10.5], [-0.8, 0.2, 14], [0.9, -3.0, 11.5]];
   for (let i = 0; i < Math.min(arrows, P.length); i++) {
     const [a, b, h] = P[i], way = norm(at3(q.way, x, 0.05, y, b * 0.07)), foot = at3(at(L - 1), x, a, y, b), top = at3(foot, way, h), side = sq(y, way);
     f.begin(`stem${i}`, shaft, -0.4); f.tube([foot, at3(top, way, 1.2)], [0.62, 0.62], x, 5);
