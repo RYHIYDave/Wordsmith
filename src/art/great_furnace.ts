@@ -69,7 +69,7 @@ function course(x: number, y: number, L: number, H: number, s: number): void {
   P.cx = x - P.fx + P.L / 2; P.cy = y - P.fy + H / 2;
 }
 /** The floor's fields where no light falls: three calm tones, in shapes as large as half a room, their rims stone by stone. */
-const field = (x: number, y: number): number => { const up = pale[Math.floor(y) * A.W + Math.floor(x)]; if (P.cx < 0) return 0.4; const a = noise(P.cx * 0.09 + 7, P.cy * 0.09 + 7, 2); return 0.75 + up + (a > 0.7 ? 0.95 : a < 0.33 ? -0.95 : 0); };
+const field = (x: number, y: number): number => { const up = pale[Math.floor(y) * A.W + Math.floor(x)]; if (P.cx < 0) return 0.4; const a = noise(P.cx * 0.09 + 7, P.cy * 0.09 + 7, 2); return 0.75 + up + (a > 0.7 ? 0.95 : a < 0.33 && up < 1.2 ? -0.95 : 0); };
 function floorSkin(x: number, y: number, i: number, j: number): void {
   const c = j * A.W + i;
   P.cx = -1;
@@ -237,7 +237,11 @@ function hall(r: Room, face: 'x' | 'y', movers: Mover[]): Hall {
   X.tub(F, t0, at, 121, 0.95); X.tub(F, t0 + 2.35, at, 122, 0.7, { load: 0.3 }); X.tub(F, t0 + 4.7, at, 125, 0.95, { load: 0.45 }); X.tub(F, t0 + 7.05, at, 123, 0.9, { load: 0.5 });
   block(F, t0 - 1.1, D - 2.1, t0 + 8.1, D);
   // A TROUGH OF COALS along the other near wall, as long as it: the hall's near half has its light from there, and from the tubs
-  X.trough(F, 7, D - 1.2, L - 0.55, 141, 1, { along: 'w', r: 2.4 }); block(F, L - 1, 7, L, D - 1);
+  // (it ends where the floor does: some halls have that corner cut off)
+  const onFloor = (u: number, w: number): boolean => { const [x, y] = F.at(u, w); return A.isFloor(Math.floor(x), Math.floor(y)); };
+  let end = D - 1.2;
+  while (end > 10 && !(onFloor(L - 0.1, end + 0.3) && onFloor(L - 0.1, end - 0.6))) end -= 0.5;
+  X.trough(F, 7, end, L - 0.55, 141, 1, { along: 'w', r: 2.4 }); block(F, L - 1, 7, L, end + 0.2);
   // HIS OWN: spare shovels on the bellows' wall
   X.shovels(B, D - 2.4, 131, 1, true); block(B, D - 3.4, 0, D - 1, 1);
   return H;
@@ -278,6 +282,7 @@ export function layFurnace(q: Input): { movers: Mover[]; more: Record<string, un
     if (w < 0 && !A.isFloor(i, j)) wall[c] = 1;
     ground[c] = w < 6 || ab(u - H.centre) < 3 ? 1 : 0;
     ashy[c] = u < 5 && w > 7 && w < 15 ? 0.42 : 0;
+    pale[c] = 1.25; // (his hall: a little lighter still, and nowhere the dark one of the three tones: his fight's dusk takes one from it)
   }
   hall(boss, face, movers);
   furnish(L, boss, movers);

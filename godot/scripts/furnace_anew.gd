@@ -120,6 +120,9 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 func _exit_tree() -> void:
 	if Great.look == self:
 		Great.look = null
+	if _eye != Vector2.ZERO and hero != null and is_instance_valid(hero):
+		hero.lean = Vector2.ZERO
+		hero.set_meta("boss_lean", Vector2.ZERO)
 
 
 func look_data() -> Dictionary:
@@ -342,6 +345,26 @@ func _mind_door(dt: float) -> void:
 	_gate_shut = move_toward(_gate_shut, 1.0 if barred else 0.0, dt / (SPRINGS if barred else SINKS))
 
 
+## THE EYE STAYS IN HIS HALL while the fight is on: with the hero in a near corner half the picture would be the night outside, so it leans his hall's way, as far as he
+## stays well in the picture; when it is over it goes back to him.
+const EYE_IN := 6.5
+const EYE_FAR := Vector2(210, 118)
+var _eye := Vector2.ZERO
+func _eye_in(dt: float) -> void:
+	var on: bool = barred and hero.alive and _he != null and is_instance_valid(_he) and _he.cine == null
+	if not on and _eye == Vector2.ZERO:
+		return
+	var want := Vector2.ZERO
+	if on:
+		var w: Vector2 = hero.world.clamp(_hall.position + Vector2(1.5, 1.5), _hall.end - Vector2(EYE_IN, EYE_IN))
+		want = (Iso.to_screen(w.x, w.y) - Iso.to_screen(hero.world.x, hero.world.y)).clamp(-EYE_FAR, EYE_FAR)
+	_eye = _eye.lerp(want, 1.0 - exp(-dt * (2.4 if on else 1.6)))
+	if not on and _eye.length() < 0.6:
+		_eye = Vector2.ZERO
+	hero.lean = _eye.round()
+	hero.set_meta("boss_lean", hero.lean)
+
+
 ## Torn sheets of flame from pier to pier, three deep, taller than a man: they leap up out of the sill, and sink back into it.
 func _draw_fire_wall() -> void:
 	var c := _fire_wall
@@ -383,6 +406,7 @@ func _process(dt: float) -> void:
 	_going_out(dt)
 	_watch_him()
 	_mind_door(dt)
+	_eye_in(dt)
 	_beat -= dt
 	if _beat <= 0.0 or absf(dusk - _dusk_told) > 0.02:
 		_beat = 1.0 / 12.0
