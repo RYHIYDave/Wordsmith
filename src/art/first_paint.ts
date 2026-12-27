@@ -353,7 +353,28 @@ export function paint(f: Form, cam: Cam, o: PaintOpts = {}): Painted {
     v -= under * (s.under ?? 1);
     tone[k] = clamp(Math.round(v), s.least ?? 0, Math.min(top, s.most ?? top));
   }
-  if (grp) scraps(line, w, 4);
+  // (and outside him, where he ends away from the light: to his right and below; a stitching of single dots along a flat slope is no line)
+  const outer = new Uint8Array(M);
+  if (grp) {
+    scraps(line, w, 4);
+    for (let y = 1; y < h; y++) for (let x = 1; x < w; x++) { const k = y * w + x; if (part[k] < 0 && ((part[k - 1] >= 0 && !glow[part[k - 1]]) || (part[k - w] >= 0 && !glow[part[k - w]]))) outer[k] = 1; }
+    scraps(outer, w, 4);
+    // (never two dots thick: of four together the one that parts the least gives way, unless the line would break there)
+    const on = (k: number): boolean => line[k] > 0 || outer[k] > 0, EIGHT = [-1, 1, -w, w, -w - 1, -w + 1, w - 1, w + 1];
+    for (let y = 1; y < h - 2; y++) for (let x = 1; x < w - 2; x++) {
+      const four = [y * w + x, y * w + x + 1, (y + 1) * w + x, (y + 1) * w + x + 1];
+      if (!four.every(on)) continue;
+      let best = -1, least = 9;
+      for (const k of four) {
+        if (!line[k]) continue;
+        const rest = four.filter((j) => j !== k), near = (a: number, b: number): boolean => Math.abs((a % w) - (b % w)) <= 1 && Math.abs(Math.floor(a / w) - Math.floor(b / w)) <= 1;
+        if (EIGHT.some((d) => on(k + d) && !four.includes(k + d) && !rest.some((j) => near(j, k + d)) && !EIGHT.some((e) => k + e !== k + d && !four.includes(k + e) && on(k + e) && near(k + e, k + d) && rest.some((j) => near(j, k + e))))) continue;
+        const parts4 = [-1, 1, -w, w].filter((d) => part[k + d] >= 0 && !on(k + d) && grp[part[k + d]] !== grp[part[k]]).length;
+        if (parts4 < least) { least = parts4; best = k; }
+      }
+      if (best >= 0) line[best] = 0;
+    }
+  }
   // --- no crumbs: a scrap of a tone too small takes the tone it touches most
   for (let pass = 0; pass < 3; pass++) {
     const seen = new Uint8Array(M), small: number[][] = [], big = new Map<number, number>();
@@ -424,13 +445,7 @@ export function paint(f: Form, cam: Cam, o: PaintOpts = {}): Painted {
     zOut[i] = z1[k]; partOut[i] = part[k]; toneOut[i] = tone[k];
     d8[i * 4] = c[0]; d8[i * 4 + 1] = c[1]; d8[i * 4 + 2] = c[2]; d8[i * 4 + 3] = 255;
   }
-  // (and outside him, where he ends away from the light: to his right and below; a stitching of single dots along a flat slope is no line)
-  if (grp) {
-    const on = new Uint8Array(N), him = (i: number): boolean => partOut[i] >= 0 && !glow[partOut[i]];
-    for (let y = Math.max(1, oy); y < Math.min(H - 1, oy + h + 2); y++) for (let x = Math.max(1, ox); x < Math.min(W - 1, ox + w + 2); x++) { const i = y * W + x; if (partOut[i] < 0 && (him(i - 1) || him(i - W))) on[i] = 1; }
-    scraps(on, W, 4);
-    for (let i = 0; i < N; i++) if (on[i]) { d8[i * 4] = LINE[0]; d8[i * 4 + 1] = LINE[1]; d8[i * 4 + 2] = LINE[2]; d8[i * 4 + 3] = 255; }
-  }
+  if (grp) for (let k = 0; k < M; k++) if (outer[k]) { const i = (Math.floor(k / w) + oy) * W + (k % w) + ox; d8[i * 4] = LINE[0]; d8[i * 4 + 1] = LINE[1]; d8[i * 4 + 2] = LINE[2]; d8[i * 4 + 3] = 255; }
   if (o.rim) edge(out, o.rim);
   return done;
 }

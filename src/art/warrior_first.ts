@@ -43,7 +43,7 @@ const DARK = tones('#0c0a22', '#0c0a22', '#120f2e', '#18143a', '#201c46', '#2a26
 const sky = (d: Look): number => step(-0.35, 0.3, 2 * d.nz * d.w[2] - 0.5);
 /** A BLADE: the half of it that throws the sky back is white, the half that throws the floor back is blue.
  *  STEEL: lit planes nearly white, a narrow middle, a deep dark that still has its form; at the edge away from the light a breath of the floor thrown back. */
-const SKY = Number(process.env.SKY ?? 0.9);
+const SKY = 0.9;
 const steelShade = (d: Look): number => {
   const lit = 0.5 + 3.2 * d.nl + 0.35 * step(0.86, 0.96, d.nl), dark = 0.62 + 0.92 * (0.62 * d.nz + 0.6 * d.ny) - 0.9 * clamp(d.nx - 0.3) + (d.nx > 0.2 ? 0.7 * step(0.5, 0.85, 1 - d.nz) : 0) + SKY * sky(d);
   return dark + (lit - dark) * step(0.3, 0.7, d.sun) - 0.7 * d.occ;
@@ -81,7 +81,7 @@ export const FLAPS: readonly Flap[] = [
   // (as long as today's, to his knees; shorter where they would hang before his far leg and make a post of him)
   { a: 12, b: 62, of: { cols: 5, rows: 10, long: 23, flare: 0.6, air: 0.55 }, cut: [0, 1.6, 4], whole: 7, runs: [[1, 0.3], [6, 0.6]], lee: 0.25 },
   { a: -52, b: 6, of: { cols: 6, rows: 10, long: 23.6, flare: 0.6, air: 0.55 }, cut: [0, 3.2, 5], whole: 7, runs: [[7, 0.6], [2, 0.3]], lee: 0.25 },
-  { a: 66, b: 116, of: { cols: 6, rows: 10, long: 15.4, flare: 0.5, air: 0.55 }, cut: [0, 2, 5], whole: 6, runs: [[2.7, 0.4], [6.3, 0.75]], lee: 0.6 },
+  { a: 66, b: 116, of: { cols: 6, rows: 10, long: 21, flare: 0.6, air: 0.55 }, cut: [0, 2, 5], whole: 6, runs: [[3, 0.4], [6.5, 0.75]], lee: 0.4 },
   { a: -106, b: -54, of: { cols: 6, rows: 10, long: 21.5, flare: 0.6, air: 0.55 }, cut: [0, 3, 5], whole: 6, runs: [[6.5, 0.3], [3, 0.6]], lee: 0.6 },
   { a: 118, b: 176, of: { cols: 7, rows: 10, long: 14, flare: 0.4, air: 2.0 }, cut: [0, 2, 4, 6], whole: 6, runs: [[2.4, 0.6], [6, 0.4], [3, 0.8]], lee: 1.1 },
   { a: 184, b: 246, of: { cols: 7, rows: 10, long: 18, flare: 0.5, air: 1.5 }, cut: [0, 3, 6], whole: 6, runs: [[6.5, 0.45], [3.6, 0.7]], lee: 1.1 },

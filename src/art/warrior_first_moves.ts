@@ -88,7 +88,7 @@ const running: WfMove = {
     const q = k.pose as Record<string, number>, p: Record<string, number> = { ...q };
     for (const f of LONG) p[f] = (q[f] ?? 0) * K;
     const swing = (q.rhx - 6.2) / 1.2;
-    return { at: k.at, ease: 'lin' as const, pose: { ...p, pz: p.pz + 1.2, lfx: p.lfx * 1.12, rfx: p.rfx * 1.12, pitch: 19, bend: q.bend + 4, hunch: 8, side: 3, faceUp: 6, yaw: q.yaw - 10, twist: q.twist - 18,
+    return { at: k.at, ease: 'lin' as const, pose: { ...p, pz: p.pz + 1.2, lfx: p.lfx * 1.12, rfx: p.rfx * 1.12, pitch: 19, bend: q.bend + 4, hunch: 8, side: 9, faceUp: 6, yaw: q.yaw - 12, twist: q.twist - 20,
       rhIn: 0, rhx: 9.5 + swing * 1.6, rhy: 4.4, rhz: -18.5, lhIn: 3, lhx: -8.2, lhy: 0, lhz: 0, wAz: 173 + swing * 5, wEl: -13 + 4 * Math.cos(((k.at / 0.25) % 1) * Math.PI * 2) } as unknown as P };
   }),
 };
