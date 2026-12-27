@@ -219,7 +219,7 @@ func run(main, hero, d: String) -> void:
 	var P := side.orthogonal()
 	var many: bool = M._arg("stills") == "1"
 	# (each comes near enough in the time of one blow, so that he need not step between two of a chain: 0.95 tiles behind the other at this pace)
-	for q in [[6.2, 0.3, 0.6], [7.1, -0.2, 0.6], [8.25, 0.35, 0.55], [9.5, 1.2, 0.45], [9.6, -0.3, 0.4], [10.0, 0.5, 0.45], [10.3, -1.2, 0.45], [10.7, 1.8, 0.5], [10.9, -0.2, 0.45]] if many else \
+	for q in [[6.2, 0.3, 0.6], [7.1, -0.55, 0.6], [8.75, 0.3, 0.6], [9.7, 1.3, 0.45], [9.9, -0.5, 0.45], [10.0, 0.5, 0.45], [10.3, -1.2, 0.45], [10.7, 1.8, 0.5], [10.9, -0.2, 0.45]] if many else \
 			[[6.2, -0.35, 0.6], [7.1, 0.4, 0.6], [8.0, -0.4, 0.6], [10.0, 0.35, 0.6], [10.9, -0.35, 0.6]]:
 		_comes(small[_n % small.size()], room + side * float(q[0]) + P * float(q[1]), 0.4, float(q[2]))
 	var big_ = null

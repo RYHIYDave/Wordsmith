@@ -115,9 +115,9 @@ const oneKeys = ((): Key3[] => {
     at(20, low, { ...Q(-20, -3, 0, 46, 8, 6), px: 5.5, pz: -13.5, yaw: 67, twist: 45, pitch: 8, bend: 14, side: 3, faceUp: 3 }, hold(-4.4, 27, 33, 501, -8)),
     at(27, low, { ...Q(-20, -3, 0, 44, 10, 8), px: 4, pz: -14.6, yaw: 71, twist: 47, pitch: 8, bend: 16, side: 3, faceUp: 3 }, hold(-12.5, 26, 30.5, 534, -14)),
     // (nothing follows: he draws the back foot under him, the blade is lifted round before him and over, and laid back into his guard)
-    at(31.6, { ...L(27, 2, 0, 0, 9, 8), ...Q(-23, -3, 2.2, 20, -12, -10), px: 2, pz: -10, yaw: 40, twist: 30, pitch: 5, bend: 9 }, hold(8, 21, 42, 541, 32)),
-    at(35.4, { ...L(27, 1.6, 0, 0, 9, 9), ...Q(-25, -2.4, 0.6, 8, -32, -25), px: 1, pz: -7, yaw: 8, twist: 6, pitch: 4, bend: 4 }, hold(18, 0, 50, 540, 66)),
-    at(39.2, { ...L(27, 1.2, 0, 0, 8, 10), ...Q(-25, -2, 0, 0, -47, -37), px: -1, pz: -7.4, yaw: -26, twist: -16, pitch: 5, bend: 6 }, hold(4, -18, 42, 536, 24)),
+    at(31.6, { ...L(27, 2, 0, 0, 9, 8), ...Q(-23, -3, 2.2, 20, -12, -10), px: 1, pz: -10, yaw: 40, twist: 30, pitch: 5, bend: 9 }, hold(13, 21, 42, 540, 36)),
+    at(35.4, { ...L(27, 1.6, 0, 0, 9, 9), ...Q(-25, -2.4, 0.6, 8, -32, -25), px: 0, pz: -7, yaw: 8, twist: 6, pitch: 4, bend: 4 }, hold(20, -6, 53, 545, 70)),
+    at(39.2, { ...L(27, 1.2, 0, 0, 8, 10), ...Q(-25, -2, 0, 0, -47, -37), px: -1, pz: -7.4, yaw: -26, twist: -16, pitch: 5, bend: 6 }, hold(4.8, -27.2, 42, 553, 23)),
     at(42.5, home(1)),
   ];
 })();
@@ -170,10 +170,10 @@ const threeKeys = ((): Key3[] => {
     // (the back foot is flung out and catches him; a breath, low, looking up at who still stands; and he wrenches it back: hips first, up over his head, round, and into his guard)
     at(17.6, down, { ...L(37, 3, 0, 0, 30, 30), ...Q(-10, 9, 0, 0, 50, 42), px: 13, pz: -19, yaw: 66, twist: 40, pitch: 12, bend: 20, side: 6, faceTurn: 20, faceUp: 6 }, hold(12, 25, 27, 92, -6)),
     at(20.4, { ...L(36, 3, 0, 6, 20, 20), ...Q(-11, 7, 0, 10, 26, 22), px: 10, pz: -15, yaw: 46, twist: 38, pitch: 8, bend: 11, side: 3, faceTurn: 12 }, hold(15.5, 22, 38, 112, 20)),
-    at(23, { ...L(31, 2.4, 2, 4, 12, 14), ...Q(-17, 1, 1.6, 14, -10, -6), px: 5, pz: -9.4, yaw: 6, twist: 10, pitch: 4, bend: 3 }, hold(18, 4, 50, 140, 55)),
-    at(25.6, { ...L(27, 1.6, 0, 0, 9, 11), ...Q(-23, -2, 1.4, 8, -34, -24), px: 1.6, pz: -7.8, yaw: -22, twist: -11, pitch: 5, bend: 5 }, hold(8, -14, 47, 157, 43)),
-    at(27.6, { ...L(27, 1.4, 0, 0, 9, 10), ...Q(-25, -2, 0, 2, -46, -34), px: -0.4, pz: -8.2, yaw: -31, twist: -18, pitch: 6, bend: 6.6 }, hold(0.4, -16.5, 40, 165, 18)),
-    at(30, { ...L(27, 1.2, 0, 0, 8, 10), ...Q(-25, -2, 0, 0, -50, -38), px: -1.4, pz: -8.8, yaw: -34, twist: -21, pitch: 7, bend: 8 }, hold(-5.4, -16, 32.6, 170, -12)),
+    at(23, { ...L(31, 2.4, 2, 4, 12, 14), ...Q(-17, 1, 1.6, 14, -10, -6), px: 5, pz: -9.4, yaw: 6, twist: 10, pitch: 4, bend: 3 }, hold(20, 2, 53, 146, 72)),
+    at(25.45, { ...L(27, 1.6, 0, 0, 9, 11), ...Q(-23, -2, 1.4, 8, -34, -24), px: 1.6, pz: -7.8, yaw: -22, twist: -11, pitch: 5, bend: 5 }, hold(10, -19, 50, 186, 56)),
+    at(27.9, { ...L(27, 1.4, 0, 0, 9, 10), ...Q(-25, -2, 0, 2, -46, -34), px: -0.4, pz: -8.2, yaw: -31, twist: -18, pitch: 6, bend: 6.6 }, hold(2.6, -22, 42.4, 188, 24)),
+    at(30.5, { ...L(27, 1.2, 0, 0, 8, 10), ...Q(-25, -2, 0, 0, -50, -38), px: -1.4, pz: -8.8, yaw: -34, twist: -21, pitch: 7, bend: 8 }, hold(-4.4, -17.5, 33, 177, -10)),
     at(32),
   ];
 })();

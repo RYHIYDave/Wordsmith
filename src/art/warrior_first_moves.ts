@@ -207,7 +207,7 @@ export function drape(m: WfMove, from?: Coat): Coat[] {
   const go = (t0: number, t1: number, each?: (f: number) => void): void => {
     const N = Math.round((t1 - t0) / DT);
     for (let i = 0; i < N; i++) {
-      const t = t0 + (i + 1) * DT, u = m.loop ? ((t % long) + long) % long : t, now = clothNow(solve(B0, bonesAt(m.keys, R, u)), wind(t));
+      const t = t0 + (i + 1) * DT, u = m.loop ? ((t % long) + long) % long : t, now = clothNow(solve(B0, bonesAt(m.keys, R, u)), wind(t), 0.7, m.name === 'run' ? 2 : 4);
       H.forEach((h, n) => h.step(now[n], DT));
       const f = (t * m.fps);
       if (each && Math.abs(f - Math.round(f)) < 1e-4) each(Math.round(f));
