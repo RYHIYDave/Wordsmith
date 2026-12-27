@@ -114,6 +114,20 @@ export function window({ face, p, c, k, low }: Window, light = true): void {
   // (one sill under the three, a drip stone over them)
   A.add({ ...partOf(face, p, c, low), m: M, v: () => 0.5, box: A.faceBox(face, p, c - 1.14, -0.05, SILL - 0.17, c + 1.14, 0.17, SILL), f: F((u, w, z) => mx(ab(u - c) - 1.12, ab(z - SILL + 0.09) - 0.06, w - 0.15, -w - 0.05)) });
 }
+/** THE ONE TALL PANE OF A ROOM (the owner's list of lights, 27 December 2026: every level its own): a single pointed sheet of the room's colour from the dado to the cornice, in a deep frame; in
+ *  the shut corridor behind it a fire that moves. What is seen in it, and all the light of the room, is godot/scripts/masque_anew.gd's (`GLASS`, `FIELD`): nothing of it lies here. [half as wide,
+ *  how high, how its two bows run, its foot, how deep its glass lies] */
+export const PANE = [0.92, 2.7, 1.6, 0.34, 0.17];
+export const inPane = (u: number, z: number): number => lancet(u, z - PANE[3], PANE[1], PANE[0], PANE[2]);
+export function pane(face: 'x' | 'y', p: number, c: number, k: number): void {
+  const F = A.onFace(face, p), [w, h, , foot, deep] = PANE, B = (g: number, w0: number, w1: number): number[] => A.faceBox(face, p, c - w - g, w0, foot - g, c + w + g, w1, mn(TALL + 0.3, foot + h + g)), M = ROOM + k;
+  bay(face, p, c - w - 0.5, c + w + 0.5); reveals.push([face === 'y' ? 0 : 1, p, c, k]);
+  A.carve(F((u, o, z) => mx(inPane(u - c, z), -o - deep - 0.015)), B(0, -deep - 0.1, 0.2));
+  A.add({ clear: true, m: () => { S.glow = 4; return M; }, box: B(0, -deep - 0.04, -deep + 0.04), f: F((u, o, z) => mx(inPane(u - c, z), ab(o + deep) - 0.03)) });
+  // (its frame: two rolls and a hollow between them; a sill; a small boss where the bows meet)
+  A.add({ m: M, v: () => 0.6, box: B(0.24, -0.08, 0.18), f: F((u, o, z) => { const e = inPane(u - c, z); return mn(mx(e - 0.075, -e - 0.004, o - 0.13, -o - 0.08), mx(e - 0.2, 0.12 - e, o - 0.09, -o - 0.06), mx(e - 0.2, -e, o - 0.045, -o - 0.06)); }) });
+  A.add({ m: M, v: () => 0.7, box: A.faceBox(face, p, c - w - 0.34, -0.06, foot - 0.2, c + w + 0.34, 0.26, foot + 0.02), f: F((u, o, z) => mx(ab(u - c) - w - 0.3, ab(z - foot + 0.09) - 0.075, o - 0.22, -o - 0.05)) });
+}
 /** ONE GREAT POINTED WINDOW, its glass drawn on the wall itself (`throws`: stoneSkin), before whose fire they waltz in the corridor behind; it throws its own shape on the floor
  *  like every other. */
 export const thrown = (face: 'x' | 'y', p: number, c: number): void => {
@@ -146,7 +160,7 @@ function floorSkin(px: number, py: number, i: number, j: number): void {
   let v = 0;
   if (k < 7) {
     // THE SEVEN'S MARBLE, half a tile a slab, as today: two marbles checkered (blue, green, white), or pale ones with a small dark square at their corners
-    if (k === 6) { v = 0.42 + (s < 0.16 ? -0.6 : 0) - (line ? 0.6 : 0); S.mirror = 0.78; S.gloss = 0.5; }
+    if (k === 6) { v = 0.42 + (s < 0.16 ? -0.6 : 0) - (line ? 0.6 : 0); S.mirror = 0.78; S.gloss = 0.5; for (const r of rects) if (r.k === 6 && (py - r.y0 < 1.3 || (px - r.x0 < 1.1 && ab(py - CLOCK.y) > 1.4))) S.mirror = 0; }
     else if (k & 1) { const c = ab(fx - Math.round(fx)) + ab(fy - Math.round(fy)); v = c < 0.25 ? -0.55 : s < 0.1 ? -0.2 : 0.45; if (c > 0.25 && line) v -= 0.75; S.mirror = 0.42; S.gloss = 0.25; }
     else { v = ((gx + gy) & 1 ? 0.45 : -0.3) - (line ? 0.3 : 0); S.mirror = 0.42; S.gloss = 0.25; }
     for (const r of rects) if (r.k === k && px > r.x0 && px < r.x1 && py > r.y0 && py < r.y1) { const e = mn(px - r.x0, r.x1 - px, py - r.y0, r.y1 - py); if (ab(e - 0.96) < 0.035) v -= 0.55; else if (e < 0.96) v -= 0.22; break; }
@@ -177,7 +191,7 @@ function stoneSkin(px: number, py: number, pz: number, u: number, nx: number, ny
   if (what === 2 && ab(nz) < 0.5 && pz > 0) {
     const uu = Number.isNaN(u) ? px + py : u;
     // (what looks into no room is the palace's own outside)
-    for (const [f, p, c, k] of reveals) if (pz > SILL - 0.02 && pz < SILL + 2.2) { const o = f ? px - p : py - p, q = f ? py - c : px - c; if (o < -0.01 && o > -0.3 && ab(q) < 1.05) { S.m = ROOM + k; S.v = -0.4; return; } }
+    for (const [f, p, c, k] of reveals) if (pz > PANE[3] - 0.08 && pz < SILL + 2.45) { const o = f ? px - p : py - p, q = f ? py - c : px - c; if (o < -0.01 && o > -0.3 && ab(q) < 1.05) { S.m = ROOM + k; S.v = -0.4; return; } }
     if (alcove && px > alcove[0] - 0.05 && px < alcove[1] + 0.05 && py < alcove[2] - 0.01 && py > alcove[2] - 1.3) { S.m = CLOTH + 4; S.v = 0.2 + folds(uu, 0.36) * 0.4; return; }
     if (!A.isFloor(Math.floor(px + nx * 0.3), Math.floor(py + ny * 0.3))) { course(uu, pz); return; }
     const k = at(px + nx * 0.4, py + ny * 0.4), face = ab(ny) > 0.5 ? 'y' : 'x', p = Math.round(face === 'y' ? py : px);
@@ -238,6 +252,14 @@ export function curtain(face: 'x' | 'y', p: number, c: number, w: number, k: num
   bay(face, p, c - w / 2, c + w / 2);
   put({ m: (x, y, z) => { const u = face === 'y' ? x : y; return z > 2.72 ? hard(k) : ab(z - 0.16) < 0.04 ? hard(k, 0.2) : soft(k, 0.5 + folds(u + s, 0.24) * 0.95 + (z < 0.5 ? -0.2 : 0)); }, box: A.faceBox(face, p, c - w / 2 - 0.1, -0.02, 0, c + w / 2 + 0.1, 0.34, 2.9),
     f: F((u, o, z) => mn(mx(ab(u - c) - w / 2 + 0.05 * Math.sin(z * 2 + s), o - 0.17 - 0.06 * Math.sin((u + s) * 26) - 0.07 * mx(0, 1 - z), -o, z - 2.76, 0.03 - z) * 0.7, mx(ab(u - c) - w / 2 - 0.08, hy(o - 0.14, z - 2.8) - 0.04))) });
+}
+/** THE BLACK ROOM'S HANGINGS: velvet from the cornice to the floor over all of a wall, broad slow folds, no rod to be seen. */
+export function hangings(face: 'x' | 'y', p: number, a: number, b: number): void {
+  const F = A.onFace(face, p), w = 0.52;
+  bay(face, p, a, b);
+  const fold = (u: number, z: number): number => { const q = u / w + 0.12 * Math.sin(z * 0.9 + u * 0.7); return ab(q - Math.floor(q) - 0.5) * 2; };
+  put({ m: (x, y, z) => { const u = face === 'y' ? x : y, f = fold(u, z); S.v = (f > 0.84 ? -1.2 : f > 0.6 ? -0.4 : f < 0.25 ? 0.7 : 0.15) + (z < 0.35 ? -0.25 : 0) + (z > 2.86 ? -0.6 : 0); S.gloss = 0.15; return CLOTH + 6; }, box: A.faceBox(face, p, a, -0.02, 0, b, 0.3, 2.96),
+    f: F((u, o, z) => mx(a - u, u - b, o - 0.07 - 0.13 * mx(Math.sqrt(mx(0, 1 - fold(u, z) ** 2)), mn(1, mx(0, 0.3 - z) * 5)), -o, z - 2.95, 0.02 - z) * 0.6) });
 }
 /** An empty frame of gilt: a pier glass, its glass gone (`tall`), or a portrait whose face has been painted out. */
 export function frame(face: 'x' | 'y', p: number, c: number, tall: boolean): void {

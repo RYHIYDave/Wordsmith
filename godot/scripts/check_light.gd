@@ -1,6 +1,6 @@
 ## THE LIGHT OF A LEVEL, LOOKED AT (`--only=lightlook --floor=14 --spots=hall:45,174;ward:44,61 --shots=<dir> --phone=1266x585 --touch=1`): bare pictures from each
 ## place, nobody near him, with how many draw calls each took. A third number after a place: so many seconds waited there first (a boss's scene gone by).
-## `--noboss=1`: his hall without him; `--empty=1`: nobody there but him and the boss; `--asleep=1`: as one comes in, nothing begun; `--broke=4 --after=0.2`: so many of her glasses broken (two each), and so long ago; `--fell=20`: she is struck down, and so many seconds have gone by. `--clock=1`: how long a frame takes there too, over three seconds.
+## `--noboss=1`: his hall without him; `--empty=1`: nobody there but him and the boss; `--asleep=1`: as one comes in, nothing begun; `--broke=4 --after=0.2`: so many of her glasses broken (two each), and so long ago; `--fell=20`: she is struck down, and so many seconds have gone by. `--clock=1`: how long a frame takes there too, over three seconds (`--secs=`: so many).
 extends "res://scripts/check_all_places.gd"
 
 
@@ -74,7 +74,7 @@ func run(M, hero, dir: String) -> void:
 		if M._arg("clock") == "1":
 			var t0 := Time.get_ticks_usec()
 			var n0 := Engine.get_frames_drawn()
-			await M._wait(3.0)
+			await M._wait(float(M._arg("secs")) if M._arg("secs") != "" else 3.0)
 			line += ", %.1f ms a frame" % ((Time.get_ticks_usec() - t0) / 1000.0 / maxf(1.0, Engine.get_frames_drawn() - n0))
 		print(line)
 	print("LIGHT DONE floor %d; %s" % [f, M.prison_anew.held() if M.prison_anew != null else ""])

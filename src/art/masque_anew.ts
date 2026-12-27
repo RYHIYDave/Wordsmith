@@ -17,6 +17,8 @@ const ROLE: Record<string, number> = { blue: 0, purple: 1, green: 2, orange: 3, 
 /** Stretches of wall that are lit from across in place of a window: [face, line, middle], and which couple waltzes there (0 none). */
 const THROWN: ['x' | 'y', number, number, number][] = [['x', 39, 49.4, 1], ['x', 39, 57.9, 3], ['y', 26, 97, 2]];
 const PENDULUM = [-0.2, -0.13, 0, 0.13, 0.2];
+/** THE ROOMS THAT HAVE THEIR ONE PANE (all others still as they were): the room, the wall, its line, the pane's middle. */
+const PANES: [number, 'x' | 'y', number, number][] = [[2, 'x', 39, 50.4], [6, 'y', 24, 124.5]];
 /** The gates' middle on the first room's wall; the feast's bay. */
 const GATE = 12.5, FEAST = [103.1, 108.7];
 
@@ -50,6 +52,8 @@ export function layMasque(L0: Layout, t: Told): { movers: Mover[]; more: Record<
   K.clock(); K.gates(33, GATE); K.feast(66, FEAST[0], FEAST[1]);
   movers.push({ kind: 'clock', i: 4, x: 114.5, y: 33.5, steps: [K.bell(false), K.bell(true)] }, { kind: 'swing', i: 0, x: 114.5, y: 33.5, steps: PENDULUM.map((g) => K.pendulum(g)) });
   nests.push([115.4, 33.5, 'clock'], [105.9, 66.6, 'cloth'], [106.5, 67.4, 'cloth']);
+  for (const [k, face, p, c] of PANES) K.pane(face, p, c, k);
+  const lit = (k: number): boolean => PANES.some((q) => q[0] === k);
   // THE WINDOWS, in the middle of each straight stretch of a room's far wall and one more for every 4.5 tiles of it, as today; some stretches lit from across
   const inRoom = (x: number, y: number): number => R.slice(0, rooms.length).findIndex((r) => x >= r.x0 && x < r.x1 && y >= r.y0 && y < r.y1);
   for (const face of ['x', 'y'] as const) for (let p = 1; p < (face === 'y' ? A.H : A.W); p++) for (let q = 0; q < (face === 'y' ? A.W : A.H); q++) {
@@ -64,7 +68,7 @@ export function layMasque(L0: Layout, t: Told): { movers: Mover[]; more: Record<
   function stretch(face: 'x' | 'y', p: number, a: number, b: number, low: boolean): void {
     const mid = (a + b) / 2, n = b - a, room = inRoom(face === 'y' ? mid : p + 0.5, face === 'y' ? p + 0.5 : mid), k = room < 0 ? 7 : R[room].k;
     if (!low) runs.push([face, p, a, b, k]);
-    if (k > 6 || n < 3) return;
+    if (k > 6 || n < 3 || lit(k)) return;
     const m = mx(1, Math.round(n / 4.5));
     for (let i = 0; i < m; i++) {
       const c = a + (n * (i + 0.5)) / m;
@@ -86,16 +90,23 @@ export function layMasque(L0: Layout, t: Told): { movers: Mover[]; more: Record<
     else if (fits(face, p, c, 0.45)) K.hanging(face, p, c, true);
   }
   // CURTAINS, where a wall of the seven is still bare between two windows
+  // (the black room: hung with black all round, but for its pane and the clock)
+  for (const [f, p, a, b, k] of runs) if (k === 6 && lit(6)) {
+    let from = a;
+    for (let u = a; u <= b + 0.01; u += 0.25) if (u > b - 0.01 || !K.free(f as 'x', p, u, u + 0.24)) { if (u - from > 0.7) K.hangings(f as 'x', p, from + 0.02, u - 0.02); from = u + 0.25; }
+  }
   for (const [f, p, a, b, k] of runs) if (k < 7) for (let u = a + 0.55; u < b - 0.5; u += 0.25) if (K.free(f as 'x', p, u - 0.5, u + 0.5)) {
     const face = f as 'x' | 'y';
     K.curtain(face, p, u, 0.8, k); nests.push(face === 'y' ? [u, p + 0.5, 'curtain'] : [p + 0.5, u, 'curtain']);
-    u += k === 6 ? 0.6 : 1.4;
+    u += k === 6 ? 0.6 : lit(k) ? 2.9 : 1.4;
   }
   // WHAT STANDS AND LIES
+  const stood: number[][] = [];
   const shutBy = new Set<number>(), key = (x: number, y: number): number => Math.floor(y) * W + Math.floor(x);
   for (const p of L.props) { shutBy.add(key(p.x, p.y)); movers.push({ kind: 'prop', i: p.i, x: p.x, y: p.y, steps: p.kind === 'chest' ? [K.chest(p.x, p.y, false), K.chest(p.x, p.y, true)] : [K.breakable(p.x, p.y, p.kind === 'barrel', false), K.breakable(p.x, p.y, p.kind === 'barrel', true)] }); }
   for (const [what, x, y, solid, v] of t.things) {
     const s = Math.round(x * 13 + y * 7), k = key(x, y);
+    if (solid && !/clock/.test(what)) stood.push([K.at(x, y), x, y, /couch/.test(what) ? 0.42 : 0.24, /couch/.test(what) ? 0.75 : 1.25]);
     if (solid && shutBy.has(k)) continue;
     if (solid) shutBy.add(k);
     if (/chandelier/.test(what)) K.chandelier(x, y);
@@ -124,7 +135,8 @@ export function layMasque(L0: Layout, t: Told): { movers: Mover[]; more: Record<
   const r3 = (v: number): number => Math.round(v * 1000) / 1000;
   layMasque.told = JSON.stringify({ bare, windows: windows.length, black: windows.filter((w) => w.k === 6).map((w) => [w.face, w.p, w.c]), couples, rooms: [0, 1, 2, 3, 4, 5, 6].map((k) => windows.filter((w) => w.k === k).length) });
   return { movers, more: {
-    couples: couples.map((q) => q.map(r3)), windows: windows.map((w) => [w.face === 'y' ? 0 : 1, w.p, r3(w.c), w.k]), nests: nests.map((q) => [r3(q[0]), r3(q[1]), q[2]]),
+    panes: PANES.map(([k, f, p, c]) => [k, f === 'y' ? 0 : 1, p, c, ...rooms.find((q) => ROLE[q.role] === k)!.r]), stood, pane: K.PANE,
+    couples: [...couples, [1, 39, 50.4, 2, 0, 1]].map((q) => q.map(r3)), windows: windows.map((w) => [w.face === 'y' ? 0 : 1, w.p, r3(w.c), w.k]), nests: nests.map((q) => [r3(q[0]), r3(q[1]), q[2]]),
     rows: { room: A.rowOf(K.ROOM), floor: A.rowOf(K.FLOOR), flame: A.rowOf(K.FLAME), stone: A.rowOf(K.STONE) }, zones: R.map((r) => [r.x0, r.y0, r.x1, r.y1, r.k]), hall, big: K.BIG, foot: K.BIG_FOOT,
   } };
 }

@@ -116,10 +116,12 @@ vec3 black_room(int t, vec2 f, vec2 w) {
 	float s = h1(g + 0.5);
 	float dull = joint ? 1.0 : t <= 2 || (t > 3 && s < 0.16) ? 0.7 : 0.0;
 	float slab = s > 0.86 ? 0.5 : s < 0.2 ? -0.5 : 0.0;
-	// THE WINDOWS
+	// THE WINDOWS (or its one pane: a field with no edge)
 	float red = 0.0;
 	float up = 0.0;
-	for (int i = 0; i < 7; i++) {
+	bool one = lamp[6].w > 0.0;
+	if (one) red = 4.5 * field(6, w, mix(f, mid, 0.5));
+	for (int i = 0; i < 7 && !one; i++) {
 		float u = i < 2 ? f.y - (i == 0 ? 26.0 : 39.5) - 0.851 * (f.x - 114.0) : f.x - (116.1 + 4.2 * float(i - 2)) - 1.175 * (f.y - 24.0);
 		float v = i < 2 ? f.x - 114.0 : f.y - 24.0;
 		if (abs(u) > 1.9) continue;
@@ -153,6 +155,10 @@ vec3 black_room(int t, vec2 f, vec2 w) {
 	if (red > 0.0) {
 		float v = red + (warm > 1.0 ? 0.35 * warm : 0.0) - dull * 0.9;
 		c = PANE[clamp(int(floor(v + 0.5)), 0, 6)];
+		if (one) {
+			v = clamp(v, 0.0, 4.35);
+			c = mix(DEEP[joint ? 0 : t <= 2 ? 1 : 2], mix(PANE[int(v)], PANE[int(v) + 1], fract(v)), smoothstep(0.0, 1.3, v));
+		}
 	} else if (warm > 0.55) {
 		c = COAL[clamp(int(floor(warm - dull * 0.8 + slab * 0.6 + 0.5)), 0, 5)];
 	} else {
@@ -242,6 +248,111 @@ int leap(int n, vec2 f) {
 	return v > 0.70 - 0.34 * sunk ? n - 1 : n;
 }
 """
+## THE ONE FIRE BEHIND A ROOM'S ONE PANE (rooms that have it: the head's `panes`): all of the room's light comes from where it is at this moment. A broad field of the room's own colour, strongest
+## at the pane, that wavers and breathes; no bars, no window's shape. Whatever stands in the room (`std`) keeps it off the floor behind it: one long shadow, that moves as the fire does.
+const FIELD := """
+// (each room's fire: where, how high, how strong, 0 none; the room's four sides; which wall its pane is in and where in it, how far the light carries)
+uniform vec4 lamp[7];
+uniform vec4 lroom[7];
+uniform vec4 lpane[7];
+uniform vec4 std[8];
+uniform int stdn = 0;
+uniform int stdk = -1;
+uniform float fnow = 0.0;
+uniform float fsunk = 0.0;
+float fh(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float fvn(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(fh(i), fh(i + vec2(1.0, 0.0)), f.x), mix(fh(i + vec2(0.0, 1.0)), fh(i + 1.0), f.x), f.y); }
+float field(int k, vec2 w, vec2 f) {
+	vec4 l = lamp[k];
+	vec4 r = lroom[k];
+	bool on = f.x > r.x && f.y > r.y;
+	vec3 q = vec3(f, 0.0);
+	bool its = false;
+	if (!on) {
+		// (on one of the two far walls: which, and how high)
+		bool y = w.x > (r.x - r.y) * 32.0;
+		float p = y ? r.y : r.x;
+		float u = y ? w.x / 32.0 + p : p - w.x / 32.0;
+		q = vec3(y ? vec2(u, p) : vec2(p, u), ((u + p) * 16.0 - w.y) / 39.2);
+		its = y == (lpane[k].x < 0.5);
+	}
+	vec2 out_ = q.xy - l.xy;
+	float d = length(vec3(out_, (q.z - l.z) * 0.8));
+	float a = its ? 0.95 * exp(-max(0.0, length(vec2((lpane[k].x < 0.5 ? q.x : q.y) - lpane[k].z, (q.z - 1.6) * 0.62)) - 0.9) / 0.8) + 0.10 : 1.34 / (1.0 + pow(d / lpane[k].w, 1.75));
+	// (tongues of it that run out from the pane, broad and slow, and finer ones over them)
+	vec2 way = out_ / max(0.4, length(out_));
+	a *= 0.72 + 0.40 * fvn(q.xy * 0.5 - way * fnow * 0.9) + 0.16 * fvn(q.xy * 1.25 - way * fnow * 1.5 + 7.0);
+	if (on && k == stdk) for (int i = 0; i < stdn; i++) {
+		vec2 s = std[i].xy - l.xy;
+		vec2 p = f - l.xy;
+		float len = dot(p, p);
+		float t = dot(s, p) / len;
+		if (t <= 0.0 || t >= 1.0 || t < 1.0 - std[i].w / l.z) continue;
+		// (soft at its side the further it goes, and lost at its end)
+		float far = 1.0 - t;
+		float side = abs(s.x * p.y - s.y * p.x) / sqrt(len);
+		float edge = 0.03 + 0.5 * far * std[i].z;
+		a *= 1.0 - 0.68 * (1.0 - smoothstep(std[i].z - edge, std[i].z + edge, side)) * (1.0 - smoothstep(0.55, 1.0, far * l.z / std[i].w));
+	}
+	return max(0.0, a) * l.w * (1.0 - 0.82 * fsunk);
+}
+"""
+## THE PANE ITSELF: the fire behind it a shape one sees through the coloured glass, that sways and leaps; its bowl on three legs, dark before it; the glass set in lead.
+const GLASS := """
+shader_type canvas_item;
+render_mode unshaded;
+uniform sampler2D tones : filter_nearest;
+uniform vec4 wall = vec4(0.0);
+uniform vec4 shape = vec4(0.92, 2.7, 1.6, 0.34);
+uniform float deep = 0.17;
+uniform int row = 1;
+uniform vec4 burns = vec4(0.0, 1.0, 0.0, 0.0);
+// (the black room's glass: blood)
+uniform vec3 stain = vec3(1.0);
+varying vec2 at;
+void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
+float h1(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float vn(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h1(i), h1(i + vec2(1.0, 0.0)), f.x), mix(h1(i + vec2(0.0, 1.0)), h1(i + 1.0), f.x), f.y); }
+float point(float u, float b) {
+	float r = shape.x; float R = r * shape.z; float up = b - (shape.y - sqrt(R * R - (R - r) * (R - r)));
+	return up > 0.0 ? max(length(vec2(abs(u) + R - r, up)) - R, abs(u) - r) : max(abs(u) - r, -b);
+}
+vec2 on(vec2 w, float p) { float o = wall.x < 0.5 ? w.x / 32.0 + p : p - w.x / 32.0; return vec2(o - wall.z, ((o + p) * 16.0 - w.y) / 39.2 - shape.w); }
+void fragment() {
+	vec2 w = floor(at) + 0.5;
+	vec2 g = on(w, wall.y - deep);
+	if (point(g.x, g.y) > -0.012) discard;
+	vec2 o = on(w, wall.y);
+	if (point(o.x, o.y) > -0.012) discard;
+	float t = burns.z;
+	// (the fire: broad at its bowl, torn above it; `burns`: how far aside it is, how high it stands)
+	vec2 q = vec2(g.x - burns.x, g.y - 0.62);
+	float tall = 1.5 * burns.y;
+	float body = 9.0;
+	for (int i = 0; i < 4; i++) {
+		// (four tongues out of one bowl, each its own height and its own time, that lean and tear)
+		float fi = float(i);
+		float h = tall * (i == 0 ? 1.0 : 0.46 + 0.22 * sin(t * (2.1 + fi * 0.7) + fi * 2.0));
+		float foot = i == 0 ? 0.0 : (fi - 2.0) * 0.21;
+		float x = q.x - foot - 0.13 * q.y * sin(q.y * 3.4 - t * (4.0 + fi) + fi * 1.7) - 0.10 * (vn(vec2(q.x * 4.0 + fi * 9.0, q.y * 3.0 - t * 4.0)) - 0.5);
+		float up = clamp(q.y / h, 0.0, 1.0);
+		if (q.y < h) body = min(body, abs(x) / max(0.012, (i == 0 ? 0.30 : 0.15) * sqrt(1.0 - up) * (0.72 + 0.9 * up * (1.0 - up))));
+	}
+	float v = 5.7 - 1.25 * length(vec2(q.x * 0.95, (q.y - 0.45) * 0.66)) + 1.1 * (vn(vec2(g.x * 1.8, g.y * 1.2 - t * 1.1)) - 0.5);
+	if (q.y > -0.05 && q.y < tall) v = body < 0.55 ? 8.0 : body < 0.85 ? 7.2 : body < 1.05 ? 6.5 : body < 1.8 ? max(v, 5.5) : v;
+	// (the bowl and its legs)
+	if (max(abs(q.y + 0.07) - 0.085, abs(q.x) - 0.36 - (q.y + 0.07) * 0.6) < 0.0 || (q.y < -0.12 && (abs(abs(q.x) - 0.10 - (-0.12 - q.y) * 0.45) < 0.03 || abs(q.x) < 0.022))) v = 1.2;
+	// (lead: tall diamonds, and a bar at every third part)
+	float a = abs(fract(g.x / 0.46 + g.y / 0.72 + 0.5) - 0.5) * 0.46;
+	float b = abs(fract(g.x / 0.46 - g.y / 0.72 + 0.5) - 0.5) * 0.46;
+	if (min(a, b) < 0.016) v = max(1.0, v - 1.6);
+	if (abs(abs(g.y - 1.35) - 0.45) < 0.022 || point(g.x, g.y) > -0.04) v = 1.6;
+	else if (h1(floor(vec2(g.x / 0.46 + g.y / 0.72 + 0.5, g.x / 0.46 - g.y / 0.72 + 0.5)) + 3.0) < 0.3) v -= 0.4;
+	v = clamp(v - burns.w * 3.2, 0.0, 8.0);
+	COLOR = vec4(texelFetch(tones, ivec2(row + int(floor(v + 0.5)), 0), 0).rgb * (v > 2.5 ? stain : vec3(1.0)), 1.0);
+}
+"""
+const BLOOD := Vector3(0.94, 0.50, 0.50)
 ## (a window of the black room whose wall stands among the figures: the clock's wall's second; dark for good with the others)
 const STAND_DARK := """
 uniform float dark_w[7];
@@ -262,10 +373,13 @@ uniform vec2 cell = vec2(92.0, 96.0);
 uniform float feet = 94.0;
 uniform int row = 0;
 uniform int dark = 1;
+// (the shape it is cut to: half as wide, how high, its bows, its foot; how large they are in it)
+uniform vec4 pane = vec4(1.18, 2.42, 1.3, 0.42);
+uniform float size = 1.0;
 varying vec2 at;
 void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
 float point(float u, float b, float h, float r) {
-	float R = r * 1.3; float up = b - (h - sqrt(R * R - (R - r) * (R - r)));
+	float R = r * pane.z; float up = b - (h - sqrt(R * R - (R - r) * (R - r)));
 	return up > 0.0 ? max(length(vec2(abs(u) + R - r, up)) - R, abs(u) - r) : max(abs(u) - r, -b);
 }
 void fragment() {
@@ -273,14 +387,24 @@ void fragment() {
 	float o = wall.x < 0.5 ? w.x / 32.0 + wall.y : wall.y - w.x / 32.0;
 	float u = o - wall.z;
 	float z = ((o + wall.y) * 16.0 - w.y) / 39.2;
-	float d = point(u, z - 0.42, 2.42, 1.18);
-	vec2 q = vec2((u - pic.z) * 32.0 * (wall.x < 0.5 ? 1.0 : -1.0) + cell.x * 0.5, feet - (z - 0.42) * 39.2);
+	float d = point(u, z - pane.w, pane.y, pane.x);
+	vec2 q = vec2((u - pic.z) * 32.0 / size * (wall.x < 0.5 ? 1.0 : -1.0) + cell.x * 0.5, feet - (z - pane.w) * 39.2 / size);
 	if (d > -0.03 || q.x < 0.0 || q.y < 0.0 || q.x >= cell.x || q.y >= cell.y) discard;
 	if (texelFetch(TEXTURE, ivec2(q + vec2(pic.x * cell.x, pic.y * cell.y)), 0).r < 0.5) discard;
 	COLOR = vec4(texelFetch(tones, ivec2(row + dark, 0), 0).rgb, 1.0);
 }
 """
 
+## (what is in a room with one pane: its own tone, and up its row as far as the light takes it)
+const LIT := """	if (n > 0 && n <= upto && lamp[((n - 1) / 9) %% 7].w > 0.0) {
+		vec2 f_ = %s;
+		int t_ = (n - 1) %% 9;
+		float v_ = min(float(t_) + %s * field(((n - 1) / 9) %% 7, w, f_), max(7.4, float(t_)));
+		int a_ = int(v_);
+		COLOR.rgb = mix(texelFetch(tones, ivec2(n - t_ + a_, 0), 0).rgb, texelFetch(tones, ivec2(n - t_ + min(8, a_ + 1), 0), 0).rgb, fract(v_));
+		if (((n - 1) / 9) %% 7 == 6) COLOR.rgb *= mix(vec3(1.0), vec3(0.96, 0.56, 0.58), clamp(v_ - 2.5, 0.0, 1.0));
+	}
+"""
 var _fires: Array = []
 var _stands: Array = []     # what what stands is drawn with
 var _casts: Array = []      # what lays a figure's shadow and its likeness on the floor
@@ -311,12 +435,15 @@ static func here(where: String, name: String) -> bool:
 func _mat(code: String) -> ShaderMaterial:
 	var c := code
 	if code == NUMBERS:
-		c = c.replace("void fragment() {", "varying vec2 at;\n" + FIRE + "void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }\nvoid fragment() {")
-		c = c.replace("	COLOR = n == 0", "	vec2 w = floor(at) + 0.5;\n	int made = n;\n	n = leap(n, vec2(w.x / 32.0 + w.y / 16.0, w.y / 16.0 - w.x / 32.0) * 0.5);\n	COLOR = n == 0").replace(", 0), 0).rgb, 1.0);", ", 0), 0).rgb, 1.0);\n	{ vec2 f = vec2(w.x / 32.0 + w.y / 16.0, w.y / 16.0 - w.x / 32.0) * 0.5; if (fought > 0.0 && room6 > 0 && made >= room6 && made < room6 + 9 && f.x > 114.05 && f.y > 24.05 && f.x < 135.0 && f.y < 42.0) COLOR.rgb = mix(COLOR.rgb, black_room(made - room6, f, w), step(h1(floor(w / 2.0) + 11.0), fought)); }")
+		c = c.replace("void fragment() {", "varying vec2 at;\n" + FIELD + FIRE + "void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }\nvoid fragment() {")
+		c = c.replace("	COLOR = n == 0", "	vec2 w = floor(at) + 0.5;\n	int made = n;\n	n = leap(n, vec2(w.x / 32.0 + w.y / 16.0, w.y / 16.0 - w.x / 32.0) * 0.5);\n	COLOR = n == 0").replace(", 0), 0).rgb, 1.0);", ", 0), 0).rgb, 1.0);\n" + LIT % ["vec2(w.x / 32.0 + w.y / 16.0, w.y / 16.0 - w.x / 32.0) * 0.5", "4.1"] + "	{ vec2 f = vec2(w.x / 32.0 + w.y / 16.0, w.y / 16.0 - w.x / 32.0) * 0.5; if (fought > 0.0 && room6 > 0 && made >= room6 && made < room6 + 9 && f.x > 114.05 && f.y > 24.05 && f.x < 135.0 && f.y < 42.0) COLOR.rgb = mix(COLOR.rgb, black_room(made - room6, f, w), step(h1(floor(w / 2.0) + 11.0), fought)); }")
 	elif code == STANDS:
 		# (the rim of the window he is seen through breaks up in the picture's own dots)
-		c = c.replace("	COLOR = vec4(texelFetch(tones", "	if (a < 0.999) { ivec2 g = ivec2(mod(floor(at), 4.0)); int b = ((g.x ^ g.y) & 1) * 8 + (g.y & 1) * 4 + (((g.x ^ g.y) >> 1) & 1) * 2 + ((g.y >> 1) & 1); a = (1.0 - a) / 0.83 > (float(b) + 0.5) / 16.0 ? 0.17 : 1.0; }\n	COLOR = vec4(texelFetch(tones").replace("void vertex()", STAND_DARK + "void vertex()").replace("	if (n == 0) discard;", "	if (n == 0) discard;\n	n = gone(n, floor(at) + 0.5);")
+		c = c.replace("	COLOR = vec4(texelFetch(tones", "	if (a < 0.999) { ivec2 g = ivec2(mod(floor(at), 4.0)); int b = ((g.x ^ g.y) & 1) * 8 + (g.y & 1) * 4 + (((g.x ^ g.y) >> 1) & 1) * 2 + ((g.y >> 1) & 1); a = (1.0 - a) / 0.83 > (float(b) + 0.5) / 16.0 ? 0.17 : 1.0; }\n	COLOR = vec4(texelFetch(tones").replace("void vertex()", STAND_DARK + FIELD + "uniform int upto = 0;\nvoid vertex()").replace("	if (n == 0) discard;", "	if (n == 0) discard;\n	n = gone(n, floor(at) + 0.5);")
+		c = c.substr(0, c.rfind("}")) + "	if (live == 0) {\n	vec2 w = floor(at) + 0.5;\n" + (LIT % ["vec2(deep / 16.0 + w.x / 32.0, deep / 16.0 - w.x / 32.0) * 0.5", "3.3"]).replace("ivec2(n - t_ + a_, 0)", "ivec2(n - t_ + a_, 0)") + "	}\n}\n"
 	elif code == CAST:
+		# (`keep`: in a room with one pane no shadow goes further than its floor)
+		c = c.replace("varying vec2 at;", "varying vec2 at;\nuniform vec4 keep = vec4(-1.0);").replace("	float lit = max(every,", "	if (water < 0.5 && keep.x >= 0.0 && (p.x < keep.x || p.y < keep.y || p.x > keep.z || p.y > keep.w)) discard;\n	float lit = max(every,")
 		c = c.replace("0.62 * wet)", "0.34 * wet)").replace("(1.0 - wet * (1.0 - every))", "1.0")
 		# (THE PRINCE'S FIGHT, `polish`: his floor gives back who stands on it clearer, slab by slab: each slab a dot or two to the side, nothing in the joints, and less the
 		# further down it lies. COLOR.b: 0 for him, whose cloak is a light)
@@ -387,6 +514,11 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 		m.set_shader_parameter("cell", Vector2(own[0]["w"], own[0]["h"]))
 		m.set_shader_parameter("feet", float(own[0]["foot"]))
 		m.set_shader_parameter("row", int(more["rows"]["room"]) + 63 + int(q[3]) * 9)
+		# (behind the one pane of a room they waltz between its fire and the glass: smaller, and now and then past its edge)
+		if q.size() > 5:
+			var P: Array = more["pane"]
+			m.set_shader_parameter("pane", Vector4(float(P[0]) - 0.05, float(P[1]) - 0.05, P[2], P[3]))
+			m.set_shader_parameter("size", 0.8)
 		var s := Sprite2D.new()
 		s.texture = pic
 		s.centered = false
@@ -397,7 +529,8 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 		s.material = m
 		_flat.add_child(s)
 		_flat.move_child(s, 0)
-		_couples.append({"s": s, "who": int(q[4]), "t": 7.0 * float(q[4]), "at": at})
+		_couples.append({"s": s, "who": int(q[4]), "t": 7.0 * float(q[4]), "at": at, "far": q.size() > 5})
+	_lay_panes(more)
 	for w in [main.map.waypoint, main.map.ways.get("onward") if main.map.get("ways") is Dictionary else null] if main != null and main.map != null else []:
 		if w is Dictionary:
 			var n := Node2D.new()
@@ -405,6 +538,8 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 			n.draw.connect(_draw_way.bind(n, "warp" if _ways.is_empty() else "onwarp"))
 			_flat.add_child(n)
 			_ways.append(n)
+	for m in _stands:
+		m.set_shader_parameter("upto", int(more["rows"]["floor"]) - 1)
 	for m in _fires:
 		m.set_shader_parameter("upto", int(more["rows"]["floor"]) - 1)
 		m.set_shader_parameter("room6", int(more["rows"]["room"]) + 54)
@@ -423,6 +558,7 @@ func _process(dt: float) -> void:
 	if hero == null or not is_instance_valid(hero) or _whole == null:
 		return
 	_burn()
+	_fires_move()
 	_darken(dt)
 	_dance(dt)
 	var still := _t - _struck < LEAP or stopped
@@ -681,6 +817,9 @@ func _light_one(m, dt: float, seen: Dictionary) -> void:
 	if _fought > 0.0 and m.boss:
 		two[0].self_modulate.b = 0.0
 	if two[1].visible:
+		if _lamp.has(part_at(hero.world)) and not _lamp.has(part_at(m.world)):
+			two[1].visible = false
+			return
 		var lit := false
 		for z in [0.0, 0.25, 0.5, 0.8, 1.1, 1.45]:
 			if at_floor(m.world + FALL * float(z)).r > 0.0:
@@ -705,7 +844,135 @@ func _dance(dt: float) -> void:
 		# (each has its own time, and its own way over the wall)
 		var f := posmod(int(t * [7.0, 4.5, 5.5][who]), 24)
 		var sway: float = [0.42 * sin(t * 0.42), -0.12, 0.16 * sin(t * 0.3 + 1.0)][who]
+		if c.get("far", false):
+			sway = 1.9 * sin(t * 0.21) + 0.3 * sin(t * 0.5)
 		s.material.set_shader_parameter("pic", Vector3(f, who, roundf(sway * 32.0) / 32.0))
+
+
+# --- the one pane of a room ---
+
+## (how far a room's light carries, tiles, and how strong its fire is: the black room is the largest and its pane the reddest)
+const CARRIES := {6: 6.6}
+const STRONG := {6: 1.06}
+var _glass: Array = []      # [the room, its sprite, face, line, middle, the room's four sides]
+var _sides := {}            # each such room's four sides
+var _lamp := {}             # each such room: where its fire is now (x, y, height), how strong
+func _lay_panes(more: Dictionary) -> void:
+	var lroom := PackedVector4Array()
+	var lpane := PackedVector4Array()
+	lroom.resize(7)
+	lpane.resize(7)
+	for q in more.get("panes", []):
+		var k := int(q[0])
+		var m := ShaderMaterial.new()
+		var code := Shader.new()
+		code.code = GLASS
+		m.shader = code
+		var P: Array = more["pane"]
+		m.set_shader_parameter("tones", _tones)
+		m.set_shader_parameter("wall", Vector4(q[1], q[2], q[3], 0))
+		m.set_shader_parameter("shape", Vector4(P[0], P[1], P[2], P[3]))
+		m.set_shader_parameter("deep", float(P[4]))
+		m.set_shader_parameter("row", int(more["rows"]["room"]) + k * 9)
+		if k == 6:
+			m.set_shader_parameter("stain", BLOOD)
+		var s := Sprite2D.new()
+		var i := Image.create(1, 1, false, Image.FORMAT_RGBA8)
+		i.fill(Color.WHITE)
+		s.texture = ImageTexture.create_from_image(i)
+		s.centered = false
+		s.scale = Vector2(float(P[0]) * 64.0 + 12.0, 190.0)
+		var foot: Vector2 = Iso.to_screen(q[3], q[2]) if int(q[1]) == 0 else Iso.to_screen(q[2], q[3])
+		s.position = foot - Vector2(s.scale.x * 0.5, 160.0)
+		s.material = m
+		_flat.add_child(s)
+		_flat.move_child(s, 0)
+		_glass.append([k, s, int(q[1]), float(q[2]), float(q[3])])
+		lroom[k] = Vector4(q[4], q[5], q[6], q[7])
+		_sides[k] = lroom[k]
+		lpane[k] = Vector4(q[1], q[2], q[3], CARRIES.get(k, 5.2))
+	for m in _fires + _stands:
+		m.set_shader_parameter("lroom", lroom)
+		m.set_shader_parameter("lpane", lpane)
+
+
+## Where each fire is now: it wanders to and fro in its corridor, some seconds there and back, leaps, and its strength breathes. When the clock strikes it sinks with the others.
+func _fires_move() -> void:
+	if _glass.is_empty():
+		return
+	var lamp := PackedVector4Array()
+	lamp.resize(7)
+	for q in _glass:
+		var k: int = q[0]
+		var t := _t + k * 3.7
+		var aside := 0.46 * sin(t * 0.62) + 0.17 * sin(t * 1.43 + 1.0)
+		var high := 1.0 + 0.13 * sin(t * 2.3) + 0.07 * sin(t * 5.7)
+		var strong := 0.93 + 0.09 * sin(t * 0.95) + 0.04 * sin(t * 3.1) + 0.03 * float(_state[k][0])
+		var at := Vector2(q[4] + aside, q[3] - 0.85) if q[2] == 0 else Vector2(q[3] - 0.85, q[4] + aside)
+		lamp[k] = Vector4(at.x, at.y, 1.62 + 0.18 * (high - 1.0), strong * float(STRONG.get(k, 1.0)))
+		_lamp[k] = lamp[k]
+		q[1].material.set_shader_parameter("burns", Vector4(aside, high, _t, clampf(_level, 0.0, 1.0)))
+	# (what stands in the room he is in)
+	var here_ := part_at(hero.world)
+	var std := PackedVector4Array()
+	if _lamp.has(here_):
+		for s in head["more"]["stood"]:
+			if int(s[0]) == here_ and std.size() < 8:
+				std.append(Vector4(s[1], s[2], s[3], s[4]))
+	var n := std.size()
+	std.resize(8)
+	for m in _fires + _stands:
+		m.set_shader_parameter("lamp", lamp)
+		m.set_shader_parameter("std", std)
+		m.set_shader_parameter("stdn", n)
+		m.set_shader_parameter("stdk", here_)
+		m.set_shader_parameter("fnow", _t)
+		m.set_shader_parameter("fsunk", clampf(_level, 0.0, 1.0))
+	var own: bool = _lamp.has(here_)
+	for m in _casts:
+		m.set_shader_parameter("every", 1.0 if own else 0.0)
+		m.set_shader_parameter("keep", _sides[here_] if own else Vector4(-1, 0, 0, 0))
+		# (the shade is the room's own dark)
+		if own:
+			var c: Color = _as_baked[1 + here_ * 9]
+			m.set_shader_parameter("shade", Vector3(c.r, c.g, c.b) * 0.92)
+		else:
+			m.set_shader_parameter("shade", night_cast)
+	for name in _movers:
+		var m: Dictionary = _movers[name]
+		if m["shadow"] != null and is_instance_valid(m["shadow"]) and _lamp.has(part_at(m["at"])) and not m["steps"].is_empty() and not m["steps"][0].is_empty():
+			var foot := Iso.to_screen(m["at"].x, m["at"].y)
+			m["shadow"].transform = _laid(foot, false, m["at"]) * Transform2D(0.0, m["steps"][0][0].position - foot)
+
+
+## Whether a room's light is its one pane's (0 blue to 6 black).
+func one_pane(k: int) -> bool:
+	return _lamp.has(k)
+
+
+func at_floor(w: Vector2) -> Color:
+	var c := super(w)
+	var l = _lamp.get(part_at(w))
+	if l != null:
+		c.r = clampf(1.25 / (1.0 + pow(w.distance_to(Vector2(l.x, l.y)) / (CARRIES.get(part_at(w), 5.2) * 1.5), 1.75)) * l.w, 0.0, 1.0)
+	return c
+
+
+## (a figure's shadow lies straight away from the fire, longer the further off it stands)
+func _fall_at(w: Vector2) -> Vector2:
+	var l = _lamp.get(part_at(w))
+	if l == null:
+		return super(w)
+	var d := w - Vector2(l.x, l.y)
+	return d.normalized() * clampf(d.length() / l.z * 0.62, 0.9, 3.4)
+
+
+func _breadth_at(w: Vector2, f: Vector2) -> Vector2:
+	if not _lamp.has(part_at(w)):
+		return super(w, f)
+	var n := Vector2(-f.y, f.x).normalized() * 0.62
+	var b := Vector2(n.x - n.y, (n.x + n.y) * 0.5)
+	return b if b.x > 0.0 else -b
 
 
 # --- the ways ---

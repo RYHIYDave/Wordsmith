@@ -8,6 +8,8 @@
 - `18_mirrors.jpg`: the idea before it (the mirrors throw the light of one great window), turned down; kept in a274d3fce1. In `18_mirror_hall.jpg` and `all_of_mine.jpg` it still has its rows of windows: that is
   6f3a88eaae, kept to fall back on.
 - `18_her_fight_to_its_end.jpg`: her fight once through to its end, the glasses going blind one after another, and in her entrance too.
+- `17_one_pane_1_green_room.jpg`, `17_one_pane_2_black_room.jpg`, `17_one_pane.mp4`: THE BLACK ROOM, one picture first: one tall coloured pane a room, a fire that moves behind it, no window's shape on any floor. Only
+  these two rooms, not baked, not to join.
 - `15_waits.jpg`: the reading rooms, painted only; the work is in 7c144e9450 and waits for art/censor-busts.
 
 Two numbers in the message of da175317e0 were wrong; these are right:

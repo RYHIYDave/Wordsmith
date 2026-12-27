@@ -275,6 +275,11 @@ class Scene extends Node:
 		if not PrinceAnew.PRINCE_ANEW or not PrinceAnew.PRINCE_FIGHT or place == null or not place.has_method("told"):
 			return
 		place.fought(1.0)
+		# (a room with one pane: no window's shape on its floor; he waltzes in the pane's own light, and his own shadow goes from him)
+		if place.has_method("one_pane") and place.one_pane(6):
+			for s in [_light, _shade]:
+				if s != null:
+					s.visible = false
 		var hot := 0.8 if t < 0.0 else lerpf(0.8, 0.0, _e(0.15, 1.3, t))
 		var u := fposmod(float(m._anim_t), T.ROUND) / T.ROUND * TAU
 		var w: Vector2 = SPOT + (Vector2(cos(u), sin(u)) * 0.8 if t < 0.0 else (SPOT - MARK).normalized() * 0.9)
