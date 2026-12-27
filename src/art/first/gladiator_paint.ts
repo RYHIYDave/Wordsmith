@@ -390,6 +390,24 @@ export function paint(f: Form, cam: Cam, o: PaintOpts = {}): Painted {
     zOut[i] = z1[k]; partOut[i] = part[k]; toneOut[i] = tone[k];
     d8[i * 4] = c[0]; d8[i * 4 + 1] = c[1]; d8[i * 4 + 2] = c[2]; d8[i * 4 + 3] = 255;
   }
+  // (a hole of a few dots between his fingers or two strips is no window: it takes the dark of what is behind it)
+  const seen0 = new Uint8Array(N);
+  for (let y = oy; y < oy + h; y++) for (let x = ox; x < ox + w; x++) {
+    const k0 = y * W + x;
+    if (seen0[k0] || partOut[k0] >= 0) continue;
+    const g = [k0];
+    seen0[k0] = 1;
+    for (let i = 0; i < g.length && g.length < 4000; i++) for (const j of [g[i] - 1, g[i] + 1, g[i] - W, g[i] + W]) if (j >= 0 && j < N && !seen0[j] && partOut[j] < 0) { seen0[j] = 1; g.push(j); }
+    if (g.length > 7) continue;
+    for (const k of g) {
+      let to = -1;
+      for (const j of [k - 1, k + 1, k - W, k + W, k - W - 1, k - W + 1, k + W - 1, k + W + 1]) if (partOut[j] >= 0 && !f.stuffs[f.of[partOut[j]]].glows && (to < 0 || zOut[j] < zOut[to])) to = j;
+      if (to < 0) continue;
+      const c = f.stuffs[f.of[partOut[to]]].tones[Math.max(0, toneOut[to] - 1)];
+      zOut[k] = zOut[to]; partOut[k] = partOut[to]; toneOut[k] = Math.max(0, toneOut[to] - 1);
+      d8[k * 4] = c[0]; d8[k * 4 + 1] = c[1]; d8[k * 4 + 2] = c[2]; d8[k * 4 + 3] = 255;
+    }
+  }
   if (o.rim) edge(out, o.rim);
   return done;
 }
