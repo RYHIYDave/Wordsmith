@@ -344,7 +344,8 @@ func swing(x: float, y: float, dx: float, dy: float, reach: float, plain: bool, 
 	var dir := -1.0 if back else 1.0
 	# (THE SWIPE IS THE SHEET THE BLADE SWEEPS, swipe_true.gd: no crescent, no dashes, no ring at his feet; the kick and the light as ever)
 	if fx.Swipe.covers(fx.hero()):
-		if not echo:
+		# (THE HEROES FIRST: the picture is not shaken for a plain blow: first/answers.gd)
+		if not echo and not (fx.hero().get("first") != null and fx.hero().first.shows()):
 			fx.kick(1.4)
 		fx.glow(x + dx * r * 0.8, y + dy * r * 0.8, 60.0, 0.12, 40)
 		swung = {"x": x, "y": y, "reach": r, "at": clock}

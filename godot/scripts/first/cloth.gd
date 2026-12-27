@@ -1,0 +1,285 @@
+## THE LOOSE CLOTH OF THE HEROES DRAWN NEW (first.gd): what hangs from one place of him and is as long as he is, a scarf's ends, a headband, a sash. It is not in his pictures: the game
+## hangs it and moves it itself, so that it follows everything he does, out of one move into the next. As src/art/first_scarf.ts moves it, which paints the stills.
+##   A chain of points in the ROOM (dots along the floor's x and y, and up): the air drags at it as he goes through it, a breeze blows it back from the way he faces, it has a little weight, a
+##   wave runs down it, quicker the harder it is blown; it goes round his trunk and not through it, and it lies on the floor. Painted as a band of two halves folded along its middle, each piece
+##   of one tone by how it faces. The screen is the picture's own dots, so what is drawn here is as crisp as he is.
+## WHAT ONE IS (`cloth` of his lists, tools/first/bake.ts):  {at: the place of his room it hangs from ("knot"), off: [ahead, to his left, up] from there, long, n: points, w: [how broad at its
+## root, at its broadest, at its foot], beat: how quick its wave, seed, heavy: how much its weight counts, tear: how far each point of its torn foot runs out, tones: five, darkest first,
+## shade: tones added, trunk: how far it keeps from the line from his hips to his neck}
+extends RefCounted
+
+const RIGHT := Vector3(0.70710678, -0.70710678, 0.0)
+const UP := Vector3(-0.35355339, -0.35355339, 0.8660254)
+const EYE := Vector3(0.61237244, 0.61237244, 0.5)
+## (the light by the picture, src/art/first_paint.ts SUN: to its left, up it, toward the eye)
+const SUN := Vector3(-0.56, 0.58, 0.62)
+const DRAG := 5.2
+const WEIGHT := 130.0
+const WAVE := 0.72
+const BREEZE := Vector3(-78.0, 12.0, 14.0)
+const STEP := 1.0 / 120.0
+## The one dot of a friend's light round it, as it stands over a floor (his own is laid thin over it: src/art/hero3_knight.ts FRIEND_RIM).
+const RIM := Color("#1c8296")
+
+class End extends RefCounted:
+	var of := {}
+	var n := 0
+	var seg := 0.0
+	var p := PackedVector3Array()
+	var q := PackedVector3Array()
+	var t := 0.0
+	var tones: Array[Color] = []
+
+	func _init(d: Dictionary) -> void:
+		of = d
+		n = int(d["n"])
+		seg = float(d["long"]) / (n - 1)
+		t = float(d.get("seed", 0.0)) * 3.0
+		for c in d["tones"]:
+			tones.append(Color(str(c)))
+
+	func lay(root: Vector3, back: Vector3) -> void:
+		p.resize(n)
+		q.resize(n)
+		for i in n:
+			p[i] = root + back * seg * i * 0.9 + Vector3(0, 0, -seg * i * 0.4)
+			q[i] = p[i]
+
+	func step(root: Vector3, wind: Vector3, a0: Vector3, a1: Vector3, r: float, dt: float) -> void:
+		t += dt
+		var beat := float(of["beat"])
+		var seed_ := float(of["seed"])
+		var down := WEIGHT * float(of["heavy"])
+		for i in range(1, n):
+			var k := float(i) / (n - 1)
+			var at := p[i]
+			var v := (at - q[i]) / dt
+			var rel := wind - v
+			var hard := rel.length()
+			# (the wave: across the wind and up and down in turn, running from the root to the foot)
+			var side := Vector3(-rel.y, rel.x, 0.0)
+			side = side.normalized() if side.length() > 0.001 else Vector3(0, 1, 0)
+			var ph := t * (beat + hard * 0.011) * TAU - k * 9.2 + seed_
+			var amp := WAVE * hard * DRAG * (0.25 + 0.75 * k)
+			var f := rel * DRAG * (0.75 + 0.35 * sin(t * 1.7 + seed_)) + side * sin(ph * 0.73 + 1.3 + seed_) * amp * 0.7
+			f.z += sin(ph) * amp * 0.8 - down
+			q[i] = at
+			p[i] = at + v * dt * 0.998 + f * dt * dt
+		q[0] = p[0]
+		p[0] = root
+		var ab := a1 - a0
+		var long := maxf(1.0, ab.length_squared())
+		for pass_ in 4:
+			for i in range(1, n):
+				var d := p[i] - p[i - 1]
+				var l := maxf(d.length(), 0.0001)
+				var by := d * ((l - seg) / l)
+				if i == 1:
+					p[i] -= by
+				else:
+					p[i - 1] += by * 0.5
+					p[i] -= by * 0.5
+			for i in range(2, n):
+				var at := p[i]
+				if r > 0.0:
+					var c := a0 + ab * clampf((at - a0).dot(ab) / long, 0.0, 1.0)
+					var o := at - c
+					var l := o.length()
+					if l < r and l > 0.001:
+						at = c + o * (r / l)
+				if at.z < 1.2:
+					at.z = 1.2
+				p[i] = at
+
+
+var first
+var ends: Array[End] = []
+var _left := 0.0
+var _laid := false
+var _root: Array[Vector3] = []
+var _wind := Vector3.ZERO
+var _foot := Vector3.ZERO
+## (what is behind him and what is before him, laid anew each time: corners, colours)
+var pts := [PackedVector2Array(), PackedVector2Array()]
+var cols := [PackedColorArray(), PackedColorArray()]
+
+
+func _init(of, what: Array) -> void:
+	first = of
+	for d in what:
+		ends.append(End.new(d))
+		_root.append(Vector3.ZERO)
+
+
+## Where he stands in the room.
+func _stands() -> Vector3:
+	var w: Vector2 = first.h.world
+	return Vector3(w.x, w.y, 0.0) * first.TILE
+
+
+## Moved on by `dt` as he is shown now, from `side`; and laid.
+func step(dt: float, side: int) -> void:
+	var trunk = first.room("trunk")
+	if trunk == null:
+		pts = [PackedVector2Array(), PackedVector2Array()]
+		return
+	var here := _stands()
+	# (further at once than anything runs or rolls, a new place: it comes with him)
+	if _laid and here.distance_to(_foot) > 24.0 + 900.0 * minf(dt, 0.1):
+		_shift(here - _foot)
+	_foot = here
+	var a0: Vector3 = here + first.turned(trunk[0], side)
+	var a1: Vector3 = here + first.turned(trunk[1], side)
+	var goal: Vector3 = first.turned(BREEZE, side)
+	var roots: Array[Vector3] = []
+	for e in ends:
+		var o: Array = e.of.get("off", [0, 0, 0])
+		roots.append(here + first.turned(first.room(str(e.of["at"])) + Vector3(o[0], o[1], o[2]), side))
+	if not _laid:
+		_laid = true
+		_wind = goal
+		for i in ends.size():
+			ends[i].lay(roots[i], first.turned(Vector3(-1, 0.2, 0), side))
+			_root[i] = roots[i]
+	_left += clampf(dt, 0.0, 0.1)
+	var steps := int(_left / STEP)
+	for j in steps:
+		_left -= STEP
+		_wind = _wind.lerp(goal, 0.05)
+		var k := float(j + 1) / steps
+		for i in ends.size():
+			# (its root carried smoothly from where it was to where it is)
+			ends[i].step(_root[i].lerp(roots[i], k), _wind, a0, a1, float(ends[i].of.get("trunk", 8.5)), STEP)
+	if steps > 0:
+		for i in ends.size():
+			_root[i] = roots[i]
+	_lay(here, (a0 + a1) / 2.0)
+
+
+## (he is not shown new) Begun afresh when he is again.
+func forget() -> void:
+	_laid = false
+	pts = [PackedVector2Array(), PackedVector2Array()]
+
+
+func _shift(by: Vector3) -> void:
+	for i in ends.size():
+		_root[i] += by
+		for k in ends[i].n:
+			ends[i].p[k] += by
+			ends[i].q[k] += by
+
+
+## Its pieces now, on the screen from the floor point under him: (four corners as two triangles) those behind him, those before him.
+func _lay(here: Vector3, heart: Vector3) -> void:
+	pts = [PackedVector2Array(), PackedVector2Array()]
+	cols = [PackedColorArray(), PackedColorArray()]
+	var mid := heart.dot(EYE)
+	for ei in range(ends.size() - 1, -1, -1):
+		var e := ends[ei]
+		var n := e.n
+		var M := (n - 1) * 2
+		var beat := float(e.of["beat"])
+		var seed_ := float(e.of["seed"])
+		var w: Array = e.of["w"]
+		var add := float(e.of.get("shade", 0.0))
+		# (a round line through its points)
+		var at := PackedVector3Array()
+		at.resize(M + 1)
+		for m in M + 1:
+			var i := m / 2
+			if m % 2 == 0:
+				at[m] = e.p[i]
+			else:
+				at[m] = (9.0 * (e.p[i] + e.p[i + 1]) - e.p[maxi(0, i - 1)] - e.p[mini(n - 1, i + 2)]) / 16.0
+		var L := PackedVector3Array()
+		var C := PackedVector3Array()
+		var R := PackedVector3Array()
+		var across := Vector3.ZERO
+		for m in M + 1:
+			var k := float(m) / M
+			var way := (at[mini(M, m + 1)] - at[maxi(0, m - 1)]).normalized()
+			# (broadside to the eye as cloth in the wind lies, turned by the wave that runs down it)
+			var a := way.cross(EYE).normalized()
+			if across == Vector3.ZERO:
+				if a.z < 0.0:
+					a = -a
+			elif a.dot(across) < 0.0:
+				a = -a
+			across = a
+			var turn := 0.95 * sin(e.t * beat * 4.4 - k * 6.2 + seed_) * (0.35 + 0.65 * k) + 0.3
+			var wd := a * cos(turn) + a.cross(way) * sin(turn)
+			var wide := (lerpf(w[0], w[1], k / 0.55) if k < 0.55 else lerpf(w[1], w[2], (k - 0.55) / 0.45)) / 2.0
+			var fold := way.cross(wd) * 0.34 * wide * sin(e.t * beat * 3.1 - k * 9.0 + seed_ * 2.0)
+			L.append(at[m] + wd * wide)
+			C.append(at[m] + fold)
+			R.append(at[m] - wd * wide)
+		# (its foot, torn into points)
+		var tear: Array = e.of.get("tear", [])
+		var T := (at[M] - at[M - 1]).normalized()
+		for i in tear.size():
+			var a := _across(L[M], C[M], R[M], float(i) / tear.size())
+			var b := _across(L[M], C[M], R[M], float(i + 1) / tear.size())
+			_piece(e, here, mid, [a, a.lerp(b, 0.7 if i % 2 else 0.3) + T * float(tear[i]), b], add)
+		for m in range(M - 1, -1, -1):
+			var one := [L[m], L[m + 1], C[m + 1], C[m]]
+			var two := [C[m], C[m + 1], R[m + 1], R[m]]
+			var up := (L[m] - R[m]).dot(EYE) > 0.0
+			_piece(e, here, mid, two if up else one, add)
+			_piece(e, here, mid, one if up else two, add)
+
+
+static func _across(l: Vector3, c: Vector3, r: Vector3, u: float) -> Vector3:
+	return l.lerp(c, u * 2.0) if u <= 0.5 else c.lerp(r, u * 2.0 - 1.0)
+
+
+func _piece(e: End, here: Vector3, mid: float, q: Array, add: float) -> void:
+	var n: Vector3 = (q[1] - q[0]).cross(q[-1] - q[0]).normalized()
+	if n.dot(EYE) < 0.0:
+		n = -n
+	var nx := n.dot(RIGHT)
+	var ny := n.dot(UP)
+	var nl := maxf(0.0, (nx * SUN.x + ny * SUN.y + n.dot(EYE) * SUN.z) / 1.0174)
+	var c := e.tones[clampi(roundi(1.35 + 2.1 * nl + add), 0, e.tones.size() - 1)]
+	var over := 1 if (q[0] as Vector3).dot(EYE) > mid else 0
+	var at: Array[Vector2] = []
+	for v: Vector3 in q:
+		var d := v - here
+		at.append(Vector2((d.x - d.y) * 0.8164966, (d.x + d.y) * 0.4082483 - d.z))
+	var P: PackedVector2Array = pts[over]
+	P.append_array([at[0], at[1], at[2]])
+	cols[over].append_array([c, c, c])
+	if at.size() == 4:
+		P.append_array([at[0], at[2], at[3]])
+		cols[over].append_array([c, c, c])
+	pts[over] = P
+
+
+## Drawn on `ci`, his feet at `at`: what is behind him (`over` 0) or before him (1); `rim`: only the one dot of light round it, all of it.
+func draw_on(ci: CanvasItem, at: Vector2, over: int, rim := false) -> void:
+	var id := ci.get_canvas_item()
+	if rim:
+		for o in 2:
+			if pts[o].is_empty():
+				continue
+			var one := PackedColorArray()
+			one.resize(pts[o].size())
+			one.fill(RIM)
+			var idx := _count(pts[o].size())
+			for by in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
+				ci.draw_set_transform(at + by, 0.0, Vector2.ONE)
+				RenderingServer.canvas_item_add_triangle_array(id, idx, pts[o], one)
+		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		return
+	if pts[over].is_empty():
+		return
+	ci.draw_set_transform(at, 0.0, Vector2.ONE)
+	RenderingServer.canvas_item_add_triangle_array(id, _count(pts[over].size()), pts[over], cols[over])
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+static var _counts := PackedInt32Array()
+static func _count(n: int) -> PackedInt32Array:
+	while _counts.size() < n:
+		_counts.append(_counts.size())
+	return _counts.slice(0, n)
