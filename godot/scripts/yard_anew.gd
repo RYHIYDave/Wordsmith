@@ -234,6 +234,13 @@ func _banks() -> Image:
 
 func _lay_sky(place: Node2D, back: Node2D, sh: Array) -> void:
 	await super(place, back, sh)
+	if sky_more.has("at"):
+		sky_at = Vector2(sky_more["at"][0], sky_more["at"][1])
+	# (WHAT LIES BELOW, src/art/yard_below.ts: a town seen from above; it closes on itself from top to bottom too, so that there is no edge anywhere)
+	if sky_more.get("wrapped", false):
+		var m: ShaderMaterial = _deep[0].material
+		m.shader = m.shader.duplicate()
+		m.shader.code = m.shader.code.replace("clamp(int(q.y), 0, s.y - 1)", "(int(q.y) + s.y * 256) % s.y")
 	_clouds = await Ahead.aside(_banks)
 	_clouds_tex = ImageTexture.create_from_image(_clouds)
 	cloudy = 0.72
@@ -333,14 +340,22 @@ func _process(dt: float) -> void:
 		for f in _flames:
 			f[1].visible = false
 	# (somebody goes over the far bridge with a lantern, there and back; behind a nearer tower he is not seen)
-	var B: Array = sky_more["bridge"]
 	var u := pingpong(_t * 0.012 + 0.12, 1.0)
-	var on := Vector2(lerpf(B[0] + 12.0, B[1] - 12.0, u), float(B[2]))
 	var slid := (sky_at + _mid() * sky_slides).round()
 	var wide := float(_far.get_width())
-	_lantern.position = (_mid() + Vector2(fposmod(on.x - slid.x + wide / 2.0, wide) - wide / 2.0, on.y - slid.y - 9.0)).round()
-	var under := int(_far.get_pixel(int(on.x), int(on.y) + 1).r * 255.0 + 0.5)
-	_lantern.visible = under >= BRIDGE_TONES.x and under <= BRIDGE_TONES.y and not _indoors
+	if sky_more.has("walk"):
+		# (over the high bridge from rock to rock, seen from above as all else)
+		var W: Array = sky_more["walk"]
+		var on := Vector2(lerpf(W[0], W[2], 0.06 + 0.88 * u), lerpf(W[1], W[3], 0.06 + 0.88 * u))
+		var high := float(_far.get_height())
+		_lantern.position = (_mid() + Vector2(fposmod(on.x - slid.x + wide / 2.0, wide) - wide / 2.0, fposmod(on.y - slid.y + high / 2.0, high) - high / 2.0 - 4.0)).round()
+		_lantern.visible = not _indoors
+	else:
+		var B: Array = sky_more["bridge"]
+		var on := Vector2(lerpf(B[0] + 12.0, B[1] - 12.0, u), float(B[2]))
+		_lantern.position = (_mid() + Vector2(fposmod(on.x - slid.x + wide / 2.0, wide) - wide / 2.0, on.y - slid.y - 9.0)).round()
+		var under := int(_far.get_pixel(int(on.x), int(on.y) + 1).r * 255.0 + 0.5)
+		_lantern.visible = under >= BRIDGE_TONES.x and under <= BRIDGE_TONES.y and not _indoors
 	if _lantern.visible:
 		_lantern.queue_redraw()
 	if _warp >= 0.0:

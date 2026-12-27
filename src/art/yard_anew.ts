@@ -18,6 +18,9 @@ const { S } = A;
 type Put = Parameters<typeof A.add>[0];
 
 export const COBBLE = 0, STONE = 1, STRAW = 2, MOSS = 3, SLATE = 4, IRON = 5, CLOTH = 6, BONE = 7, WATER = 8, WOOD = 9, FIRE = 10, MIST = 11;
+/** WHAT LIES BELOW (yard_below.ts: a town seen from above, no sky): the walls stand on the castle's rock, and it goes on down out of the picture. Baked with
+ *  WS_BELOW=1 before it, till he has said yes to its picture; else yard_deep.ts lies there as ever. */
+export const BELOW = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.WS_BELOW === '1';
 /** Nine tones a stuff: indigo and blue green in the dark, turning to the low moon's straw white in the light. */
 const RAMPS: RGB[][] = [
   /* cobble */ [[17, 20, 44], [22, 31, 60], [29, 44, 76], [40, 62, 96], [56, 82, 114], [78, 104, 130], [112, 134, 148], [164, 176, 168], [236, 234, 204]],
@@ -31,12 +34,13 @@ const RAMPS: RGB[][] = [
   /* water  */ [[14, 20, 46], [18, 30, 64], [25, 43, 82], [35, 60, 102], [54, 84, 126], [88, 118, 150], [138, 162, 172], [200, 208, 188], [252, 246, 214]],
   /* wood   */ [[24, 15, 36], [40, 24, 48], [60, 36, 56], [84, 51, 62], [112, 72, 68], [144, 100, 80], [180, 138, 104], [214, 182, 142], [242, 224, 188]],
   /* fire   */ [[70, 24, 40], [120, 36, 36], [176, 58, 32], [222, 92, 34], [246, 136, 46], [254, 180, 76], [255, 214, 122], [255, 238, 178], [255, 252, 232]],
-  /* mist   */ [[22, 28, 60], [27, 36, 72], [34, 46, 85], [43, 58, 99], [54, 72, 113], [68, 88, 126], [88, 107, 140], [114, 130, 154], [152, 162, 172]],
+  /* mist   */ BELOW ? [[19, 20, 46], [25, 27, 57], [32, 36, 70], [42, 47, 84], [54, 60, 98], [69, 74, 111], [87, 91, 124], [108, 110, 138], [130, 131, 152]] : [[22, 28, 60], [27, 36, 72], [34, 46, 85], [43, 58, 99], [54, 72, 113], [68, 88, 126], [88, 107, 140], [114, 130, 154], [152, 162, 172]],
 ];
 
 const mx = Math.max, mn = Math.min, ab = Math.abs;
 const isWall = (i: number, j: number): boolean => at(i, j) === 2;
 const HM = 4;
+const PIER = BELOW ? -3.6 : -6.8;
 /** How high the west wall of his yard is: he runs along it (headsman_fight.gd WALL_UP, half its dots). */
 const WEST = 2;
 let roof: Float32Array; // the roofs' height, HM to a tile; 0 where there is none
@@ -228,7 +232,7 @@ function foot(face: 'x' | 'y', p: number, a: number, b: number): void {
   const V = uw(face, p), n = mx(1, Math.round((b - a) / 3)), wide = (b - a) / n;
   for (let i = 0; i <= n; i++) {
     const c = mn(b - 0.4, mx(a + 0.4, a + i * wide));
-    put(V((u, w, z) => mx(ab(u - c) - 0.27, (w - 0.28 + z * 0.16) * 0.95, -w - 0.2, z - 1.15 + mx(0, w) * 0.9)), STONE, ubox(face, p, c - 0.27, 0, -6.8, c + 0.27, 1.38, 1.15), false);
+    put(V((u, w, z) => mx(ab(u - c) - 0.27, (w - 0.28 + z * 0.16) * 0.95, -w - 0.2, z - 1.15 + mx(0, w) * 0.9)), STONE, ubox(face, p, c - 0.27, 0, PIER, c + 0.27, 1.38, 1.15), false);
     if (i < n && wide > 2.2) {
       put(V((u, w, z) => mx(ab(u - (a + (i + 0.5) * wide)) - wide / 2, w - 0.14, -w - 0.2, ab(z + 0.08) - 0.08)), STONE, ubox(face, p, a + i * wide, 0, -0.16, a + (i + 1) * wide, 0.14, 0), false);
       const r = h2(Math.round(c * 2), p, 77);
@@ -726,12 +730,34 @@ function sky(px: number, py: number, rip: number): number {
 /** THE MOON OVER HIS YARD stands higher than over the rest of the grounds: what his far wall and his gallows throw lies along that wall, within three tiles of
  *  it, and the middle where he is fought is clean moonlit stone. (yard_anew.gd HIS_FALL is the same for who walks there.) */
 const HIS_FALL: [number, number] = [0.46, -0.218];
+/** THE CASTLE'S ROCK: large flat faces, each leaning its own way; it stands out from under the walls, a shelf of it carries each buttress. (u: along the edge) */
+const face = (u: number, z: number, w: number, h: number, s: number): number => {
+  // (three-cornered faces, their corners set out of line)
+  const v = u / w + (z / h) * 0.37 + h2(s, 1, 57), t = z / h + u * 0.09, i = Math.floor(v), j = Math.floor(t), f = v - i, g = t - j, k = (a: number, b: number): number => h2(i + a, j + b, s);
+  if (h2(i, j, s + 1) < 0.5) return f + g < 1 ? k(0, 0) + (k(1, 0) - k(0, 0)) * f + (k(0, 1) - k(0, 0)) * g : k(1, 1) + (k(0, 1) - k(1, 1)) * (1 - f) + (k(1, 0) - k(1, 1)) * (1 - g);
+  return f > g ? k(0, 0) + (k(1, 0) - k(0, 0)) * f + (k(1, 1) - k(1, 0)) * g : k(0, 0) + (k(1, 1) - k(0, 1)) * f + (k(0, 1) - k(0, 0)) * g;
+};
+const crag = (x: number, y: number, z: number): number => {
+  if (z > -0.9) return 0;
+  const u = x - y, t = mn(1, (-z - 0.9) / 1.6);
+  return mx(0, mn(1.1, t * (0.12 + 0.86 * face(u, z, 1.9, 3.3, 58) + 0.22 * face(u, z, 0.9, 1.5, 61)) + mn(0.12, -z * 0.012)));
+};
+/** (its tones, in the mist's own row, which nothing else needs then: the moon on its left faces, the lower the bluer and the calmer; its right faces dark) */
+const rockTone = (x: number, y: number, z: number, nx: number, lit: boolean): number => {
+  if (z > -0.95) return 9;
+  const e = 0.09, su = (crag(x + e, y - e, z) - crag(x - e, y + e, z)) / (4 * e), sz = (crag(x, y, z + e) - crag(x, y, z - e)) / (2 * e), left = nx <= 0.5, deep = mn(1, (-z - 0.9) / 7);
+  const f = left ? 0.95 + 2.6 * su - 1.25 * sz : 0.3 - 1.5 * su - 1.1 * sz;
+  if (!left) return mx(0, mn(2, Math.round(0.5 + f * 1.1 - deep * 0.3)));
+  return mx(0, mn(5, Math.round(lit ? (2.45 + 2.1 * f) * (1 - 0.42 * deep) : 1.0 + 0.8 * f)));
+};
 const SKIN: Skin = {
   aim: (x, y) => (his && x > his.x - 1.1 && x < his.x + his.w + 1.1 && y > his.y - 0.12 && y < his.y + his.h + 1.1 ? HIS_FALL : null),
   well: (v, z) => v * 0.8 + 0.7 + z * 1.7,
   water: WATER, mist: MIST, floor: floorSkin, stone: stoneSkin, worked: [STONE, STONE, SLATE], other: otherSkin, ripple: () => 0, sky, head: top,
   // (lost in banks of mist, torn at their edges, not in loose dots)
-  foot: (k, x, y, z, nx) => {
+  ...(BELOW ? { crag } : {}),
+  foot: (k, x, y, z, nx, lit) => {
+    if (BELOW) return rockTone(x, y, z, nx, !!lit);
     const n = noise((x - y) * 0.55 + 7, z * 1.1, 91) * 0.7 + noise((x - y) * 1.7, z * 2.6, 92) * 0.3;
     if (k > 0.5 + 0.42 * n) return -1;
     return k > 0.4 + 0.34 * n ? 3 : k > 0.24 + 0.3 * n ? (nx > 0.5 ? 2 : 4) : 9;
@@ -805,7 +831,7 @@ function rowHouse(c: number, Y: number): void {
 /** One laying of floor 2, whole: stood and sealed; what moves in it, and what Godot must know besides. */
 /** `fallen` 1: his great gallows is down and carried nowhere yet: neither it nor its shadow stands on the yard (headsman_fight_fx.gd lays its timbers). */
 export function layYard(q: { layout: Layout; things: Thing[] }, fallen = 0): Laid {
-  A.setLight(1.9, -0.9, 7.6, -7);
+  A.setLight(1.9, -0.9, 7.6, BELOW ? -18 : -7);
   A.colours(stuffs(), TORCH, day, { cloud: { low: 0.88, from: 3.1, step: 0.74 } });
   const L = { ...q.layout, tiles: q.layout.tiles.slice() }, cr = (L as any).cellRow;
   row = null; pools = []; marks = []; hung = []; board = null;

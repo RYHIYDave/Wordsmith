@@ -152,7 +152,9 @@ export type Skin = {
   /** The shape of a wall's head at tile c (p: how far outside the wall's side; h: its height); flat if not told. */
   head?: (c: number, x: number, y: number, z: number, p: number, h: number) => number;
   /** How the foot of it all is lost below (k: 0 at the ground, 1 at FOOT): a tone of the mist, -1 nothing there, 9 as it is. */
-  foot?: (k: number, x: number, y: number, z: number, nx: number) => number;
+  foot?: (k: number, x: number, y: number, z: number, nx: number, lit?: boolean) => number;
+  /** How far the rock under the ground's edge stands out past it, so deep down (0 to 1.1 tiles; none in a place that does not say). */
+  crag?: (x: number, y: number, z: number) => number;
   /** Or a fire burns under the place: how much of it falls on that foot, `k` 0 at the floor to 1 (instead of going down into a mist). */
   footFire?: (k: number, x: number, y: number) => number;
   /** Where the air in the light is seen (a place whose light comes in by windows: only within its walls). */
@@ -471,6 +473,7 @@ function near(x: number, y: number, z: number, ground: boolean): number {
   const i = Math.floor(x), j = Math.floor(y);
   hit = null; hitWhat = 0;
   if (part1) return nearPart(i, j, x, y, z);
+  if (skin.crag && z < 0 && (i < 2 || j < 2 || i >= W - 2 || j >= H - 2)) return cragAt(i, j, x, y, z, 0.9);
   if (i < 1 || j < 1 || i >= W - 1 || j >= H - 1) return 0.9;
   const here = j * W + i;
   if (alone1) {
@@ -524,7 +527,8 @@ function near(x: number, y: number, z: number, ground: boolean): number {
       const e = mx(part(i + a, j + b, x, y, false), z - raised[c] * RAISE);
       if (e < d) { d = e; hitTile = c; }
     }
-  } else for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) {
+  } else if (skin.crag && z < 0) d = cragAt(i, j, x, y, z, d);
+  else for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) {
     const c = here + b * W + a;
     if (!kind[c] && !cut[c]) continue;
     const e = mx(part(i + a, j + b, x, y, kind[c] !== 1), z - (kind[c] === 4 ? -CANAL : raised[c] * RAISE), FOOT - z);
@@ -555,6 +559,18 @@ function near(x: number, y: number, z: number, ground: boolean): number {
     if (e0 > (skin.fine ? 0.7 : 0.25)) { if (e0 < d) { d = e0; hitWhat = 3; hit = o; } continue; }
     const e = o.f(x, y, z);
     if (e < d) { d = e; hitWhat = 3; hit = o; }
+  }
+  return d;
+}
+/** THE ROCK UNDER AN EDGE that stands out past it (`Skin.crag`), at the map's own rim too. */
+function cragAt(i: number, j: number, x: number, y: number, z: number, d: number): number {
+  const o = skin.crag!(x, y, z);
+  for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) {
+    if (i + a < 0 || j + b < 0 || i + a >= W || j + b >= H) continue;
+    const c = (j + b) * W + i + a;
+    if (!kind[c] && !cut[c]) continue;
+    const e = mx((part(i + a, j + b, x, y, kind[c] !== 1) - o) * 0.8, z, FOOT - z);
+    if (e < d) { d = e; hitWhat = 1; hitTile = c; }
   }
   return d;
 }
@@ -887,7 +903,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
       const f = skin.footFire(k, px, py) * (nx > 0.5 ? 0.8 : 1);
       return pack(S.m, f > 0.55 + (h2(sx >> 1, sy >> 1, 34) - 0.5) * 0.1 ? 2 : w, mx(0, v * (1 - k * 0.45) + f * 1.5), sx, sy);
     }
-    if (skin.foot) { const t = skin.foot(k, px, py, pz, nx); if (t < 0) return 0; if (t < 9) return ROW[skin.mist][0] + t; }
+    if (skin.foot) { const t = skin.foot(k, px, py, pz, nx, lit); if (t < 0) return 0; if (t < 9) return ROW[skin.mist][0] + t; }
     else if (k > 0.94) return 0;
     if (!skin.foot && k > 0.34) return ROW[skin.mist][0] + (k > 0.62 ? 2 : 3) - (nx > 0.5 ? 1 : 0);
     v = v * (1 - k * 0.9) + 1.5 * k;
@@ -1025,7 +1041,7 @@ export function blocks(B: number): [number, number][] {
     const c = j * W + i;
     if (!kind[c] && !cut[c] && !(skin.landAt && skin.landAt(i, j))) continue;
     const X = (i - j) * 32, Y = (i + j) * 16;
-    for (let y = Y - mx(210, Math.ceil(TOP * ZPX) + 2); y <= Y + 32 + mx(205, Math.ceil(-FOOT * ZPX)) + 100; y += 100) for (const x of [X - 32, X + 32]) s.add(`${Math.floor(x / B)},${Math.floor(y / B)}`);
+    for (let y = Y - mx(210, Math.ceil(TOP * ZPX) + 2); y <= Y + 32 + mx(205, Math.ceil(-FOOT * ZPX)) + 100; y += 100) for (const x of skin.crag ? [X - 96, X, X + 96] : [X - 32, X + 32]) s.add(`${Math.floor(x / B)},${Math.floor(y / B)}`);
   }
   // (and what stands out past the map's own ground: a pier, a gallows)
   for (const o of objs) {
