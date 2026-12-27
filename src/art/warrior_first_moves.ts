@@ -239,7 +239,8 @@ const fall: WfMove = (() => {
   ]), [[0, 0, [0, 0, 0]], [15, 0, [gx, 0, gz + 8.2]], [15.4, 1, [gx, 0, gz + 8.2]], [31, 1, [gx, 0, gz + 8.2]], [34, 1, [gx + 0.6, -0.4, gz + 6]], [38, 1, [gx + 3.4, -1.6, gz - 1]], [42, 1, [gx + 13, 12, 31]], [47, 1, [6, 10, 24.4]], [58, 1, [6, 10, 23.6]], [66, 1, [1, 18, 12]], [69, 1, [0, 20, 8]], [74, 1, [0, 20, 7.8]]]);
   const free = (f: number, a: number, b: number): number => Math.max(0, Math.min(1, (f - a) / (b - a)));
   return { name: 'fall', n: 75, fps: 30, wind: [0, 0, 0], keys, more: (f) => ({
-    burn: 1 - free(f, 56, 73),
+    burn: 1 - free(f, 56, 70),
+    glow: 1 - free(f, 60, 74),
     ...(f > 31 ? { stands: { guard: [gx, gy, gz - WF_SWORD.guard] as V3, point: [0, 0, -1] as V3, across: [0, 1, 0] as V3 }, limp: [free(f, 40, 46) * 0.8 + free(f, 58, 68) * 0.2, free(f, 31, 36) * 0.8 + 0.2 * free(f, 44, 50)] as const } : {}),
   }) };
 })();
