@@ -21,7 +21,7 @@ const H = 1 / 240, LIGHT_WIND: V3 = BREEZE;
 /** How far the game has carried him at a moment of his third (dots): from before them to beyond them, in the time of three pictures. */
 const CARRY = 2.3 * TILE, FROM = 5 * FR, FOR = 3 * FR;
 const gone = (m: AfMove, t: number): number => { if (m.gone) return m.gone(t); if (m.name !== 'tap3') return 0; const u = Math.max(0, Math.min(1, (t - FROM) / FOR)); return CARRY * u * u * (3 - 2 * u); };
-const HUNG = new Map<string, { rows: Hang[]; end: Cloak }>();
+const HUNG = new Map<string, { rows: Hang[]; end: Cloak }>(), WAITING = new Map<string, Cloak>();
 const WAY = new Map<string, Hang[]>();
 /** The cloak of what is no blow: he stands, he runs (assassin_ways.ts). */
 function wayOf(name: string): Hang[] { let r = WAY.get(name); if (!r) { const w = WAYS.find((x) => x.name === name); if (!w) throw new Error(name); WAY.set(name, (r = cloakThrough({ ...w, pose: (t) => w.pose(t) }))); } return r; }
@@ -49,14 +49,14 @@ export function cloakOf(name: string): { rows: Hang[]; end: Cloak } {
   if (had) return had;
   const m = MOVES[name], at = (t: number): Skeleton => posed(m, t).s, span = (m.frames - 1) / m.fps, first = clothNow(at(0), LIGHT_WIND);
   let c: Cloak;
-  if (m.after) c = likeness(cloakOf(m.after.move).end, first);
+  if (m.after) { cloakOf(m.after.move); c = likeness(WAITING.get(`${m.after.move}|${Math.round(m.after.t * m.fps)}`) as Cloak, first); }
   else { c = new Cloak(first); for (let i = 0; i < 600; i++) c.step(first, H); }
   const rows: Hang[] = [], lap = m.frames / m.fps, laps = m.loop ? 3 : 1, { p: P, q: Q } = c as unknown as { p: number[][]; q: number[][] }, cols = first.top.length;
   for (let l = 0; l < laps; l++) {
     const n = Math.round((m.loop ? lap : span) / H), every = 1 / m.fps / H;
     for (let i = 0; i <= n; i++) {
       const t = i * H;
-      if (l === laps - 1 && rows.length < m.frames && i >= Math.round(rows.length * every)) rows.push(c.rows());
+      if (l === laps - 1 && rows.length < m.frames && i >= Math.round(rows.length * every)) { rows.push(c.rows()); if (Object.values(MOVES).some((o) => o.after?.move === name && Math.round(o.after.t * o.fps) === rows.length - 1)) WAITING.set(`${name}|${rows.length - 1}`, likeness(c, clothNow(at(Math.min(span, t)), LIGHT_WIND))); }
       if (i === n) break;
       // (more than half of his own haste goes over into it: else a blow of one picture would crack it like a whip)
       { const a = at(m.loop ? t % lap : t).neck, b = at(m.loop ? (t + H) % lap : Math.min(span, t + H)).neck; for (let k = cols; k < P.length; k++) for (let x = 0; x < 3; x++) { const d = (b[x] - a[x]) * 0.62; P[k][x] += d; Q[k][x] += d; } }
@@ -118,4 +118,10 @@ export function frame(name: string, i: number, side: AfSide): { px: Px; s: Skele
   const m = MOVES[name], { s, q } = posed(m, i / m.fps), cloak = cloakOf(name).rows[i];
   const f = paintAssassin(q, s, side, { cloak, with: (form, cam) => (m.swept ?? []).forEach(([hand, a, b], n) => { if (i >= a) cut(form, m, hand, a, b, i, cam.eye, n); }) });
   return { px: f.drawn.px, s, ends: { tip: f.held.r.tip, tip2: f.held.l.tip, root: s.handR, root2: s.handL } };
+}
+/** Places in his own room at a picture, dots: the middle of each foot; the point and the fist of the blade that strikes in it. */
+export function roomOf(name: string, i: number): Record<string, V3 | readonly V3[]> {
+  const way = MOVES[name] ? null : WAYS.find((x) => x.name === name), { s, q } = way ? ((): { s: Skeleton; q: Posed } => { const p = way.pose(i / way.fps) as Posed; return { q: p, s: solve(AF_BODY, p) }; })() : posed(MOVES[name], i / MOVES[name].fps);
+  const left = name === 'tap2' || name === 'tap3', h = left ? s.handL : s.handR;
+  return { feet: [lerp3(s.heelL, s.toeL, 0.5), lerp3(s.heelR, s.toeR, 0.5)], root: h, tip: add(h, mul(left ? heading(q.pAz, q.pEl) : heading(q.wAz, q.wEl), AF_DAGGER.tip)) };
 }

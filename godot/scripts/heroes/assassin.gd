@@ -236,6 +236,9 @@ func _tap(b: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n: int
 			m.dose(of_attack(0.4) / 4.0, 4.0)
 			if h.has("asnumb"):
 				slow(m, 0.2, 4.0)
+	# (THE HEROES FIRST, its switch off: with his third he goes through them: first/assassin.gd)
+	if b == 2 and first and n == 0 and h.first != null and h.first.has_method("through"):
+		h.first.through(m if m != null and is_instance_valid(m) else null, way)
 
 
 func _hold(from: Vector2, _way: Vector2, to: Vector2, frac: float, n: int, first: bool) -> void:

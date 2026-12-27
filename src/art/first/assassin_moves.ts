@@ -96,8 +96,8 @@ const K2: Key3[] = [
   at(3, R(-1, -6, 0, 26, -10, -12), L(2, 7, 10, 20, 10, 8), T(-5, -1, -62, -38, -10, -14, -6, 0, 0), face(0, 0, 0), rf(3, -22, -12, -160, -26), lf(-16, 10, 22, 172, 28)),
   // THE BLOW: over his head and down through the collar bone, the whole of him after it; the left foot has passed
   at(4, L(49, 5, 0, 0, 4, 12), R(-3, -6, 0, 54, -14, -10), T(26, -20, 30, 24, 36, 18, 4, 6), face(0, 4, 0), lf(26, -3, -8, 8, -46), rf(-20, -17, -2, -150, 6)),
-  at(5.5, L(49, 5, 0, 0, 4, 12), R(-3, -6, 0, 62, -12, -8), T(31, -26, 40, 30, 44, 26, 6, 10), face(0, 8, 0), lf(20, -12, -15, -84, -16), rf(-25, -14, 8, -164, 22)),
-  at(10, L(49, 5, 0, 0, 4, 12), R(-3, -6, 0, 62, -12, -8), T(30, -26, 42, 30, 44, 27, 6, 10), face(0, 8, 0), lf(17, -14, -15, -92, -14), rf(-25, -14, 9, -166, 24)),
+  at(5.5, L(49, 5, 0, 0, 4, 12), R(-3, -6, 0, 62, -12, -8), T(31, -26, 40, 30, 44, 26, 6, 10), face(0, 8, 0), lf(20, -12, -15, -84, -25), rf(-25, -14, 8, -164, 22)),
+  at(10, L(49, 5, 0, 0, 4, 12), R(-3, -6, 0, 62, -12, -8), T(30, -26, 42, 30, 44, 27, 6, 10), face(0, 8, 0), lf(17, -14, -14, -92, -22), rf(-25, -14, 9, -166, 24)),
   // (and gathers there, as low as he goes, both fists together under the mask, the blades out before him like an insect's jaws; never crossed)
   at(13, L(36, 5, 4, 0, 6, 14), R(-6, -6, 0, 50, -18, -14), T(12, -30, 24, 14, 40, 26, 2, 14), face(0, 6, 0), lf(16, -8, -11, -20, -6), rf(8, -4, -10, -60, 4)),
   at(17, L(22, 6, 0, 0, 8, 18), R(-20, -6, 0, 42, -14, -10), T(-9, -31, 8, 4, 38, 22, 0, 14), face(0, 6, 0), lf(21, -3, -8, 26, -6, -40), rf(24, 4, -11, -30, -2, 40)),
@@ -117,13 +117,12 @@ const K3: Key3[] = [
   at(24, R(24, -5, 0, 0, -4, -13), L(-27, 7, 0, 20, 44, 38), T(0, -21, 24, 0, 24, 18, 0, 14, 0.5), face(0, 0, -4), rf(20, -8, -8, -80, -6), lf(4, 14, -6, 170, 0)),
   at(29, {}), at(31, {}),
 ];
-const home = (k: Key3[]): Key3[] => [at(0, last(k)), at(7, {}), at(9, {})];
+/** HE WAITS THERE, drawn back for the next, as long as a slow hand leaves between two blows; then, nobody having asked for more, he goes home into his guard. */
+const thenHome = (k: Key3[], stay: number): Key3[] => { const e = k[k.length - 1], t = Math.round(e.at / FR); return [...k, at(t + stay, e.pose as P), at(t + stay + 7, {}), at(t + stay + 9, {})]; };
 export const MOVES: Record<string, AfMove> = {
-  tap1: move('tap1', 25, K1, { hit: 6, swept: [['r', 6, 7]] }),
-  tap2: move('tap2', 23, K2, { hit: 4, swept: [['l', 4, 5]], after: { move: 'tap1', t: 24 * FR } }),
-  tap3: move('tap3', 32, K3, { hit: 6, swept: [['r', 6, 6], ['l', 6, 6], ['l', 7, 8]], after: { move: 'tap2', t: 22 * FR }, home: true }),
-  tap1_home: move('tap1_home', 10, home(K1), { home: true, after: { move: 'tap1', t: 24 * FR } }),
-  tap2_home: move('tap2_home', 10, home(K2), { home: true, after: { move: 'tap2', t: 22 * FR } }),
+  tap1: move('tap1', 37, thenHome(K1, 3), { hit: 6, home: true, swept: [['r', 6, 7]] }),
+  tap2: move('tap2', 35, thenHome(K2, 3), { hit: 4, home: true, swept: [['l', 4, 5]], after: { move: 'tap1', t: 24 * FR } }),
+  tap3: move('tap3', 32, K3, { hit: 6, home: true, swept: [['r', 6, 6], ['l', 6, 6], ['l', 7, 8]], after: { move: 'tap2', t: 22 * FR } }),
 };
 /** A WRIST THAT HOLDS A DAGGER POINT DOWN: the blade comes out under the little finger and lies back along the forearm; bent as far as a wrist goes, and let a little loose in the
  *  fingers, it still stands off the line of the arm by so many degrees. A pose that asks for more has it turned back to there, in the plane it lies in. */
