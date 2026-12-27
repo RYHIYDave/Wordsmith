@@ -253,6 +253,7 @@ func _go(main, hero, d: String, p: String) -> void:
 		"notices": await _notices()
 		"heroes": await _heroes()
 		"more": await _more()
+		"three": await _three()
 	if inv.visible:
 		inv.toggle()
 	M.get_tree().paused = false
@@ -285,3 +286,55 @@ func _more() -> void:
 	M.get_tree().paused = false
 	await _wait(0.3)
 	await _shot("m_town")
+
+
+## THREE PICTURES, the same in any build: in a level with foes round him, GEAR with a full bag, ATTACKS at a shop (his Cleric, level 6, his words as on 26 December).
+func _three() -> void:
+	L.level = 6
+	var LO = h.loadout
+	LO.set_level(6, true)
+	for i in 3:
+		LO.front[i].fill(null)
+		LO.behind[i].fill(null)
+	LO.front[0][0] = "lightning"
+	LO.behind[0][0] = "power"
+	LO.behind[1][0] = "poison"
+	LO.front[2][0] = "lightning"
+	LO.behind[2][0] = "frost"
+	LO._r = [null, null, null]
+	L.points = 0
+	L.derive()
+	h.unhurt = true
+	seed(11)
+	await M.go_to("floor2", "down")
+	await M.get_tree().create_timer(4.0).timeout
+	M._hud.floor_card = {}
+	var k := 0
+	for q in M._monsters.list:
+		if is_instance_valid(q) and not q.boss and not q.dead:
+			if k < 5:
+				q.world = h.world + [Vector2(2.2, -0.6), Vector2(3.0, 0.6), Vector2(1.4, 1.8), Vector2(3.2, 1.9), Vector2(-0.4, 2.8)][k]
+			k += 1
+	await M.get_tree().create_timer(0.5).timeout
+	M._hud.floor_card = {}
+	await _look("three_play")
+	await M.go_to("town", "gate")
+	await _wait(0.6)
+	await _touch_open()
+	await _look("three_gear")
+	inv.toggle()
+	await _wait(0.3)
+	L.cleared = 3
+	seed(5)
+	L.roll_shops()
+	inv.open_shop("mystic")
+	await _wait(0.4)
+	inv._page = "attacks"
+	await _wait(0.3)
+	await _look("three_attacks")
+
+
+func _touch_open() -> void:
+	inv.toggle()
+	inv._page = "gear"
+	await _wait(0.4)

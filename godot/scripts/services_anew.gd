@@ -39,16 +39,16 @@ func head(title: String, tab := [], under := "") -> float:
 	I.draw_rect(Rect2(W - 200.0, -I.offset_top, W + 200.0, H + I.offset_top - I.offset_bottom), S.NIGHT)
 	var room := x1 - x0
 	if not tab.is_empty():
-		var tw := S.width(tab[0]) + 40.0
-		var r := Rect2(x1 - tw, 8.0, tw, S.THUMB)
+		var tw := maxf(S.width(tab[0]) + 30.0, S.TALL)
+		var r := Rect2(x1 - tw, 10.0, tw, S.TALL)
 		S.button(I, r, tab[0], false, "slate", r.has_point(I._mouse))
 		I._hits.append([r, tab[1], tab[2], null])
 		room -= tw + 14.0
-	var n := S.fit(title, room, [S.HEAD, 4, S.LINE])
-	S.text(I, Vector2(x0, 14.0), title, S.CYAN, n)
+	var n := S.fit(title, room, [S.HEAD, S.LINE])
+	S.text(I, Vector2(x0, 16.0), title, S.CYAN, n)
 	if under != "":
-		S.text(I, Vector2(x0, 56.0), under, S.DIM, S.LOW)
-	var y := 14.0 + S.THUMB
+		S.text(I, Vector2(x0, 24.0 + 7.0 * n), under, S.DIM, S.LOW)
+	var y := 20.0 + S.TALL
 	# (his own word as he was chosen: small, never over the page)
 	if I.keeper_line != "" and (I.shop != "" or I.svc == "stranger"):
 		var ls := S.wrap(I.keeper_line, x1 - x0, S.LOW)
@@ -60,21 +60,21 @@ func head(title: String, tab := [], under := "") -> float:
 
 ## The one thing to do, at the half's foot, at its right. Returns its place.
 func foot(label: String, action: String, can := true, why := "", w := 0.0) -> Rect2:
-	w = maxf(w, S.width(label) + 48.0)
-	var r := Rect2(x1 - w, H - 10.0 - S.THUMB, w, S.THUMB)
+	w = maxf(S.u(w), S.width(label) + 36.0)
+	var r := Rect2(x1 - w, H - 12.0 - S.TALL, w, S.TALL)
 	S.button(I, r, label, false, "pink" if can else "dead", can and r.has_point(I._mouse))
 	I._hits.append([r, action, null, null])
 	if why != "":
 		var ls := S.wrap(why, r.position.x - 14.0 - x0)
 		for i in ls.size():
-			S.text(I, Vector2(r.position.x - 14.0, r.get_center().y - ls.size() * 13.0 + i * 26.0), ls[i], S.BAD, S.LINE, "r")
+			S.text(I, Vector2(r.position.x - 14.0, r.get_center().y - (ls.size() * S.STEP - 5.0) / 2.0 + i * S.STEP), ls[i], S.BAD, S.LINE, "r")
 	return r
 
 
 func lines(s: String, y: float, c := S.TEXT, n := S.LINE, x := -1.0, w := -1.0) -> float:
 	for l in S.wrap(s, w if w > 0.0 else x1 - x0, n):
 		S.text(I, Vector2(x if x >= 0.0 else x0, y), l, c, n)
-		y += 26.0 if n >= S.LINE else 19.0
+		y += 7.0 * n + 5.0
 	return y
 
 
@@ -116,16 +116,17 @@ func _grid(n: int, rows: int) -> Dictionary:
 func shelf() -> void:
 	var y := head(str(I.SHOP_NAME.get(I.shop, I.shop)).to_upper())
 	var loot = I.loot
-	S.text(I, Vector2(x1, 26.0), "%d" % loot.gold, S.GOLD, S.LINE, "r")
-	S.text(I, Vector2(x1 - S.width("%d" % loot.gold) - 10.0, 26.0), "GOLD", S.DIM, S.LINE, "r")
+	S.text(I, Vector2(x1, 23.0), "%d" % loot.gold, S.GOLD, S.LINE, "r")
+	S.text(I, Vector2(x1 - S.width("%d" % loot.gold) - 8.0, 23.0), "GOLD", S.DIM, S.LINE, "r")
 	var stock: Array = loot.shops.get(I.shop, [])
 	var kept := int(loot._tune.get("soldKept", 10))
 	var pick := Rect2()
 	# (his shelf and what he was sold, both in slots of one size, as large as go in over the line at the foot)
-	var z := S.THUMB
+	# (no larger than the bag's beside them)
+	var z: float = N.cell
 	while z > 40.0:
 		var c := floorf((x1 - x0 + 4.0) / (z + 4.0))
-		if (ceilf(stock.size() / c) + ceilf(kept / c)) * (z + 4.0) <= H - 66.0 - y - 80.0:
+		if (ceilf(stock.size() / c) + ceilf(kept / c)) * (z + 4.0) <= H - 2.0 * S.STEP - 14.0 - y - 2.0 * (S.STEP + 3.0) - 24.0:
 			break
 		z -= 1.0
 	var G := {"z": z, "cols": floorf((x1 - x0 + 4.0) / (z + 4.0))}
@@ -133,7 +134,7 @@ func shelf() -> void:
 		if int(sh[3]) <= 0:
 			continue
 		S.text(I, Vector2(x0, y), sh[0], S.DIM)
-		y += 28.0
+		y += S.STEP + 3.0
 		G["rows"] = ceilf(int(sh[3]) / float(G["cols"]))
 		for i in int(sh[3]):
 			var r := Rect2(x0 + (i % int(G["cols"])) * (G["z"] + 4.0), y + floorf(float(i) / G["cols"]) * (G["z"] + 4.0), G["z"], G["z"])
@@ -166,9 +167,9 @@ func shelf() -> void:
 		var cw: float = N.CARD_W
 		# (beside the piece where there is room, else over the shelf's other end)
 		var cx := x1 - cw if pick.get_center().x < (x0 + x1) / 2.0 else x0
-		var cy := clampf(pick.end.y + 8.0, 8.0, maxf(8.0, H - h - S.THUMB - 20.0))
+		var cy := clampf(pick.end.y + 8.0, 8.0, maxf(8.0, H - h - S.TALL - 20.0))
 		I._card(it, Vector2(cx, cy), true)
-		var br := Rect2(cx, cy + h + 6.0, cw, S.THUMB)
+		var br := Rect2(cx, cy + h + 6.0, cw, S.TALL)
 		var label := "%s: %d GOLD" % ["BUY" if buying else "BUY BACK", price]
 		if loot.gold < price:
 			S.button(I, br, "%d GOLD: YOU HAVE %d" % [price, loot.gold], false, "dead")
@@ -179,9 +180,9 @@ func shelf() -> void:
 		return
 	if not I._piece_drag.is_empty() and I._piece_drag["moving"] and I._mouse.x >= I._hw() and not I._piece_drag.get("worn", false) and int(I._piece_drag["i"]) < loot.bag.size():
 		_let_go("LET GO TO SELL: %d GOLD" % loot.sell_value(loot.bag[int(I._piece_drag["i"])]))
-	elif y + 60.0 < H and I._word == "" and I._pending.is_empty():
+	elif y + 2.0 * S.STEP + 6.0 < H and I._word == "" and I._pending.is_empty():
 		var hint := "Tap a piece to read it, then buy or sell it." if I._fingers() else "Right-click a piece to buy or sell it, or drag it across."
-		lines(hint, maxf(y, H - 14.0 - 26.0 * S.wrap(hint, x1 - x0).size()), S.DIM)
+		lines(hint, maxf(y, H - 14.0 - S.STEP * S.wrap(hint, x1 - x0).size()), S.DIM)
 
 
 ## (a thing carried over this half: its edge lit, and what letting go will do)

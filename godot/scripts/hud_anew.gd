@@ -23,7 +23,7 @@ var SLAB_H := 36.0
 var HOLE := 28.0
 var SIGN := 34.0
 var STONE := 24.0
-var GLOBE := 32.0
+var GLOBE := 34.0
 
 var H  # hud.gd
 
@@ -33,7 +33,7 @@ func _init(hud) -> void:
 
 
 ## (what the pause button and the small map take at the right: minimap.gd _map_r)
-const MAP := 304.0
+const MAP := 284.0
 
 
 ## (how far in from the HUD's own left and right edge, its phone's notch already taken off)
@@ -73,7 +73,7 @@ func draw() -> void:
 	HOLE = 28.0 if fine else 40.0
 	SIGN = 34.0 if fine else 46.0
 	STONE = 24.0 if fine else 36.0
-	GLOBE = 32.0 if fine else 38.0
+	GLOBE = 34.0 if fine else 38.0
 	# (his life, level and gold in the corner count with them)
 	H.written = [Rect2(H.position, Vector2(left() + S.u(352.0), GLOBE * 2.0 + 10.0))]
 	_dots()
@@ -486,7 +486,7 @@ func _attacks(pulse: bool) -> float:
 	var it: Array = []
 	for s in 3:
 		if hero.move_open(s):
-			it.append([s, 10.0 + (L.front[s].size() + L.behind[s].size()) * (HOLE + 2.0) + SIGN, S.width(how[s]) + 8.0, S.width(how[s], S.LOW) + 8.0])
+			it.append([s, 10.0 + (L.front[s].size() + L.behind[s].size()) * (HOLE + 2.0) + _sign_w(skills[s]), S.width(how[s]) + 8.0, S.width(how[s], S.LOW) + 8.0])
 	var x0 := left()
 	var x1 := right()
 	var row := _row_now(it, x0, x1)
@@ -563,6 +563,11 @@ func _wiped(s: int, r: Rect2, ready: Dictionary, skills: Array, hot: bool, pulse
 	_slab(s, r, ready, skills, hot, pulse, big)
 
 
+## (the lunge's blade lies long: 42 dots)
+func _sign_w(sk: Dictionary) -> float:
+	return 46.0 if str(sk["icon"]) == "leap" else SIGN
+
+
 ## One attack's slab: the sockets in front, its sign with its wait and its charges, the sockets behind.
 func _slab(s: int, r: Rect2, ready: Dictionary, skills: Array, hot: bool, pulse: bool, big: bool) -> void:
 	var ci: CanvasItem = H._ci
@@ -573,9 +578,10 @@ func _slab(s: int, r: Rect2, ready: Dictionary, skills: Array, hot: bool, pulse:
 	var y := r.position.y + 3.0
 	for side in ["front", "sign", "behind"]:
 		if side == "sign":
-			_sign(s, Rect2(x, r.position.y + 1.0, SIGN, SLAB_H - (5.0 if S.LINE == 2 else 6.0)), ready, skills, big)
-			_shut(s, Rect2(x, r.position.y + 1.0, SIGN, SLAB_H - (5.0 if S.LINE == 2 else 6.0)))
-			x += SIGN
+			var sw := _sign_w(skills[s])
+			_sign(s, Rect2(x, r.position.y + 1.0, sw, SLAB_H - (5.0 if S.LINE == 2 else 6.0)), ready, skills, big)
+			_shut(s, Rect2(x, r.position.y + 1.0, sw, SLAB_H - (5.0 if S.LINE == 2 else 6.0)))
+			x += sw
 			continue
 		var group: Array = L.front[s] if side == "front" else L.behind[s]
 		var glow: bool = H._fits(group)
@@ -645,7 +651,7 @@ func _sign(s: int, r: Rect2, ready: Dictionary, skills: Array, big: bool) -> voi
 ## (`small`: in 32 dots, the play bar's)
 static func ability(ci: CanvasItem, icon: String, mid: Vector2, pics: Dictionary, sheet: Texture2D, large := false, small := false) -> void:
 	# (his lunge as the page he said yes to has it: the blade going forward)
-	if icon == "leap" and not small:
+	if icon == "leap":
 		S.pic(ci, "ab56:lunge" if large else "ab40:lunge", mid)
 		return
 	var big: Array = S.Items.large("ability:" + icon) if not small else []

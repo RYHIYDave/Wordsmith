@@ -65,7 +65,7 @@ func _sv():
 	return _svn
 
 
-var _sl_n := 3
+var _sl_n := 0
 ## (TOOLTIP NUMBERS IN THEIR ATTRIBUTE'S COLOUR: which of a move's numbers grow with which attribute)
 const AttrTint := preload("res://scripts/attr_tint.gd")
 const MeldStone := preload("res://scripts/meld_stone.gd")
@@ -441,7 +441,32 @@ func _gui_input(ev: InputEvent) -> void:
 
 # --- presses, the top-most first (ui/inventory.ts) ---
 
+## (THE MENUS PAINTED ANEW: what is drawn is smaller than what a finger may hit. A press beside a thing, where nothing else is, goes to the nearest whose
+## place hears it: slate.gd near)
+func _finger(at: Vector2) -> Vector2:
+	if not Slate.ON or main == null or main._touch == null or not main._touch.on or _page == "talents" and _tal.ask != "":
+		return at
+	var rs: Array = _card_buttons.map(func(b): return b[0])
+	if _bt_card.has_area() and _bt_card.has_point(at) or _rb_on != "" and _rb.rect.has_point(at):
+		return Slate.near(at, rs)
+	rs.append(_done)
+	rs.append_array(_tabs.map(func(t): return t["r"]))
+	if _page == "talents":
+		rs.append_array(_tal_buttons.map(func(b): return b[0]))
+		return Slate.near(at, rs)
+	rs.append_array(_pouch.map(func(c): return c["r"]))
+	rs.append_array(_slots.map(func(c): return c["r"]))
+	rs.append_array(_plates.filter(func(p): return p != null))
+	rs.append_array(_hits.map(func(h): return h[0]))
+	if not _ring.is_empty():
+		rs.append(_ring["slot"])
+		rs.append(_ring["plate"])
+		rs.append_array(_ring["buttons"].map(func(b): return b[0]))
+	return Slate.near(at, rs)
+
+
 func _pressed(at: Vector2) -> void:
+	at = _finger(at)
 	# (talents_page.gd UNDO_ASKS: ARE YOU SURE? up, nothing else is pressed; a press outside it is KEEP)
 	if _page == "talents" and _tal.ask != "":
 		for b in _tal_ask_buttons:
@@ -1728,7 +1753,7 @@ func _sentences_in(s: String, w: float, room: float) -> Array:
 	var k := s.find(". ")
 	while k >= 0:
 		var parts := _wrap(s.substr(0, k + 1), w, SMALL)
-		if parts.size() * (26.0 if _sl else 6.0 * K) > room:
+		if parts.size() * (Slate.STEP if _sl else 6.0 * K) > room:
 			break
 		best = parts
 		k = s.find(". ", k + 2)
@@ -3101,7 +3126,7 @@ func _mid(r: Rect2, s: String, px: int, c: Color) -> void:
 
 ## (slate.gd: the new letters for one of the sizes the screen was written in)
 func _sn(px: int) -> int:
-	return Slate.BIG if px >= NORMAL * 3 else (Slate.HEAD if px >= NORMAL * 2 else _sl_n)
+	return Slate.BIG if px >= NORMAL * 3 else (Slate.HEAD if px >= NORMAL * 2 else (_sl_n if _sl_n > 0 else Slate.LINE))
 
 
 func _width(s: String, px: int) -> float:
