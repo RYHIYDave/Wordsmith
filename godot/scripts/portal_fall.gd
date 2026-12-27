@@ -203,7 +203,7 @@ static func ready_made() -> void:
 	if not _tex.is_empty():
 		return
 	if _maker >= 0:
-		WorkerThreadPool.wait_for_task_completion(_maker)
+		preload("res://scripts/wait_beside.gd").done(_maker)
 		_maker = -1
 	var u: Dictionary = _made if not _made.is_empty() else unpack()
 	_made = {}
@@ -241,7 +241,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	if _maker >= 0:
-		WorkerThreadPool.wait_for_task_completion(_maker)
+		preload("res://scripts/wait_beside.gd").done(_maker)
 		_maker = -1
 
 

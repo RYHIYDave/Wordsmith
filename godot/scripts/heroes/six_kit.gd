@@ -501,11 +501,16 @@ var _shown: Array = ["stand", 0]
 var _habit := {"t": 0.0, "wait": 6.0, "n": ""}
 
 
+## (his own) The file the picture he is in now is out of: his own, unless he has some in a file beside it.
+func art_shown():
+	return h.art
+
+
 ## Where his weapon's point is now, screen pixels from his foot (his own pictures say it), or Vector2.INF.
 func tip() -> Vector2:
 	if not own():
 		return Vector2.INF
-	var p: Vector2 = h.art.tip(_shown[0], h._side, _shown[1])
+	var p: Vector2 = art_shown().tip(_shown[0], h._side, _shown[1])
 	return p * 2.0 if p != Vector2.INF else p
 
 
@@ -513,7 +518,7 @@ func tip() -> Vector2:
 func root() -> Vector2:
 	if not own():
 		return Vector2.INF
-	var p: Vector2 = h.art.tip(_shown[0], h._side, _shown[1], "root")
+	var p: Vector2 = art_shown().tip(_shown[0], h._side, _shown[1], "root")
 	return p * 2.0 if p != Vector2.INF else p
 
 
@@ -521,7 +526,7 @@ func root() -> Vector2:
 func tip2() -> Vector2:
 	if not own():
 		return Vector2.INF
-	var p: Vector2 = h.art.tip(_shown[0], h._side, _shown[1], "tip2")
+	var p: Vector2 = art_shown().tip(_shown[0], h._side, _shown[1], "tip2")
 	return p * 2.0 if p != Vector2.INF else p
 
 

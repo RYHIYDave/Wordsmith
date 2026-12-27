@@ -514,8 +514,9 @@ export function paintRangerCalm(s: Skeleton, q: Posed, side: RuSide, B: Build, a
   // (in his moves the strap lies on him and the hood on the cloak, however he bends; his stand is left as it is)
   if (around.amid) b.covers.push({ cloth: /^strap$/, under: /^(trunk|cap[LR])$/, by: 1.8 }, { cloth: /^(hood|hoodpoint)$/, under: /^cloak$/, by: 1.2 });
   if (asked === 'solid') return b as never;
-  // (no black seam in him, the owner's word of the 26th of December)
-  b.deepSeams = true;
+  // (THE BLACK LINE round him and where one form ends before another, as the other ten have it: the owner's pick of the 26th of December, shown all twelve both ways,
+  // “Yeah A for the lining”: heroes have it, nothing else does. `deepSeams` true: without it, as it was for a day.)
+  b.deepSeams = false;
   b.amid = around.amid ?? null;
   b.amidWeights = around.weights ?? null;
   b.worn = around.worn ?? null;

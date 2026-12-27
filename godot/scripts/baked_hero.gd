@@ -132,7 +132,7 @@ func _init(dir: String, of: String, at_place := "dungeon", cls := "") -> void:
 
 
 static func _key(side: int, list: int, fr: int) -> int:
-	return (side * 256 + list) * 4096 + fr
+	return (side * 1024 + list) * 4096 + fr
 
 
 ## How many sides he is painted from: eight, or two (the front and the back, mirrored when he faces left: the Warlock's demon).
