@@ -219,6 +219,14 @@ func _at_shop() -> void:
 	_line(inv._read_r.has_area(), "the third attack tapped there: read")
 	await tap(on(inv._read_r))
 	_line(not inv._read_r.has_area() and inv._shelf_pick.is_empty(), "its card tapped: put away")
+	for i in 6:
+		L.words[["lightning", "poison", "heavy", "leech", "twin", "vast"][i]] = 1
+	await _wait(0.3)
+	await tap(on(inv._swap_r))
+	_line(inv._all and inv._pouch.size() == 10 and inv._cells.is_empty(), "RUNES there: his %d words where the bag was, as on GEAR" % inv._pouch.size())
+	await _shot("t_shop_runes")
+	await tap(on(inv._swap_r))
+	_line(not inv._all and inv._cells.size() == L.BAG, "BAG: the bag is back")
 	var gold: int = L.gold
 	await tap(on(_of("hood:0")["r"]))
 	await _press_card("pick_do")

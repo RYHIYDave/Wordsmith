@@ -619,7 +619,9 @@ func reads_attack() -> bool:
 
 
 ## THE CHOSEN MOVE, READ: its whole name in its words' colours, its hit, what it does, what each word on it does; on a card over the game's
-## half where a piece's stands and made like one, no wider than it must be to have all of it.
+## half where a piece's stands and made like one, no wider than it must be to have all of it. Were there ever more than the whole half takes
+## (two melds in front and two behind), the air between goes first, then what the last words do, whole, never a sentence cut: a word pressed
+## says its own.
 func attack_card(blink: bool) -> void:
 	I._read_r = Rect2()
 	if not reads_attack():
@@ -637,11 +639,19 @@ func attack_card(blink: bool) -> void:
 	I._sl = true
 	var w := 0.0
 	var rows: Array = []
-	for k in [CARD_W, S.u(560.0), S.u(640.0)]:
+	var high := func() -> float: return rows.reduce(func(a, r): return a + I._row_h(r), 0.0)
+	for k in [CARD_W, S.u(560.0), S.u(640.0), g1 - g0]:
 		w = minf(maxf(k, CARD_W), g1 - g0)
-		rows = _ring_rows(w - 36.0) if ring else _attack_rows(s, w - 36.0)
-		if rows.reduce(func(a, r): return a + I._row_h(r), 0.0) <= room:
+		rows.assign(_ring_rows(w - 36.0) if ring else _attack_rows(s, w - 36.0))
+		if high.call() <= room:
 			break
+	if high.call() > room:
+		for r in rows:
+			if r.has("gap"):
+				r["gap"] = 3.0
+	while high.call() > room and rows.size() > 4:
+		while not rows.pop_back().has("gap"):
+			pass
 	card(rows, buttons, null, w, w - 36.0, blink, I._page_y)
 	I._read_r = I._bt_card
 	I._sl = false
