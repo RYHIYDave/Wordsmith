@@ -6592,6 +6592,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (THE DEMON: --only=demonhero --demonhero=1, check_demon_hero.gd)
+	if _arg("only") == "demontwo":
+		await load("res://scripts/check_demon_two.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "demonhero":
 		await load("res://scripts/check_demon_hero.gd").new().run(self, hero, dir)
 		get_tree().quit()

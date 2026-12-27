@@ -126,8 +126,10 @@ static func warlock_waits() -> bool:
 static func install(loot = null) -> void:
 	var D: Dictionary = Words.data()
 	if not D["classes"].has("demon"):
-		D["classes"]["demon"] = {"name": "Demon", "blurb": BLURB, "primary": "str", "two": null,
-			"attrs": {"str": 14, "dex": 6, "int": 8}, "starts": "wraps", "moves": MOVES.duplicate()}
+		# (A HERO OF TWO, Strength and Intelligence in equal parts, 27 Dec 2026: “I need that int scaling to be in his kit”. All he does grows by their sum less 8 (words.gd
+		# resolve): 14 for a new one, and for one saved from before, 14 and 8, as it was; Flame, Frost and Lightning too: words.gd GROWS_WHOLE)
+		D["classes"]["demon"] = {"name": "Demon", "blurb": BLURB, "primary": "str", "two": ["str", "int"],
+			"attrs": {"str": 11, "dex": 6, "int": 11}, "starts": "wraps", "moves": MOVES.duplicate()}
 		var S: Dictionary = D["skills"]
 		S["dmrake"] = (S["rake"] as Dictionary).duplicate(true)
 		S["dmrake"].merge({"id": "dmrake", "dmg": 0.8, "range": 3.5, "arc": true, "arcCos": -0.1, "windup": 0.42, "follow": 0.5,
