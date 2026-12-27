@@ -241,3 +241,8 @@ export function splintersOf(m: WfMove, f: number): { at: V3; way: V3; t: number 
   return { at: b, way: [(d[0] / l) * 420, (d[1] / l) * 420, (d[2] / l) * 420 + 40], t: (f - m.hit + 0.35) / m.fps };
 }
 void FLAPS; void WF_SWORD;
+
+/** HIS LISTS, by the numbers the game asks for them (godot/scripts/baked_hero.gd); `after`: how his coat hangs as a blow begins, which follows another. */
+export const WF_LISTS: readonly { move: WfMove; list: number; after?: { move: string; at: number } }[] = [
+  { move: WF_MOVES.stand, list: 0 }, { move: WF_MOVES.run, list: 2 }, { move: WF_MOVES.cut1, list: 14, after: { move: 'stand', at: 0 } }, { move: WF_MOVES.cut2, list: 19, after: { move: 'cut1', at: 25 } }, { move: WF_MOVES.cut3, list: 20, after: { move: 'cut2', at: 25 } },
+];
