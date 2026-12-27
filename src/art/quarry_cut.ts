@@ -1,7 +1,9 @@
 // THE UNFINISHED CUT AS A WORKING QUARRY (floor 6, `--quarrycut=1`, off: godot/scripts/quarry_anew.gd): one stands IN the cut. The map, the things on it and he in his wall
 // are quarry_anew.ts's; this file says how the stone stands round them. Baked by tools/godot_solid.ts (place `quarrycut`).
 //   THE LAND: up the screen from a floor the rock rises in great sawn steps, each man high to twice man high; down the screen the cut goes on: one dry step, then steps
-//     under still green water, clear at the edge, deep green farther out. All of it right angles, on a lattice of LAT tiles: no stair of small corners.
+//     under still green water, clear at the edge, lost in the dark farther out. All of it right angles, on a lattice of LAT tiles: no stair of small corners.
+//   THE RAW ROCK stands over the sawn steps and between them (`rawNear`): the mountain that is being cut, in broken blocks as the golems are made of, moss and firs on it. Its
+//     rough skin ends where the saw began. One side of the water is of it too.
 //   THE FLOOR goes on to that lattice, so that a wall's foot is one straight line (where the map's own floor ends sooner, those tiles are floor too: `laid`).
 //   THE STONE is the old one's own (LIME, HARD: the golems and he are cut from it); the floor is the same stone sawn (SAWN), a tone calmer.
 //   THE LIGHT: hard high sun from the left, short sharp shadows; the water throws a few bright lines on the step over it.
@@ -16,15 +18,16 @@ import { area, turn } from './yard_anew';
 
 const { S } = A;
 const mx = Math.max, mn = Math.min, ab = Math.abs;
-const { LIME, HARD, DUST, GRASS, WOOD, IRON, ROPE } = Q;
+const { LIME, HARD, WARM, GRASS, WOOD, IRON, ROPE } = Q;
 /** What this look adds to the quarry's stuffs. */
-export const SAWN = Q.RAMPS.length, WATER = SAWN + 1, SHOAL = SAWN + 2, SUNK = SAWN + 3;
+export const SAWN = Q.RAMPS.length, WATER = SAWN + 1, SHOAL = SAWN + 2, SUNK = SAWN + 3, CHALK = SAWN + 4;
 const lerp = (a: RGB, b: RGB, t: number): RGB => [0, 1, 2].map((q) => Math.round(a[q] + (b[q] - a[q]) * t)) as RGB;
 export const MORE: RGB[][] = [
-  /* sawn  */ [[32, 38, 70], [42, 54, 88], [59, 75, 109], [80, 96, 128], [104, 104, 130], [134, 119, 112], [150, 135, 121], [166, 150, 133], [184, 167, 146]],
-  /* water */ [[10, 32, 44], [14, 44, 52], [18, 58, 60], [26, 76, 68], [38, 98, 78], [62, 124, 92], [104, 156, 112], [168, 200, 146], [232, 240, 204]],
+  /* sawn  */ [[32, 38, 70], [42, 54, 88], [59, 75, 109], [80, 96, 128], [122, 114, 130], [190, 160, 124], [208, 181, 140], [221, 196, 154], [235, 212, 168]],
+  /* water */ [[8, 24, 38], [11, 34, 46], [14, 46, 54], [20, 62, 64], [30, 84, 78], [54, 116, 98], [98, 154, 126], [160, 200, 164], [226, 240, 214]],
   /* shoal */ Q.RAMPS[LIME].map((c, i) => lerp(c, [36 + i * 4, 100 + i * 8, 80 + i * 6], 0.7)),
-  /* sunk  */ Q.RAMPS[LIME].map((c, i) => lerp(c, [22 + i * 3, 76 + i * 6, 68 + i * 4], 0.86)),
+  /* sunk  */ Q.RAMPS[LIME].map((c, i) => lerp(c, [16 + i * 3, 64 + i * 6, 62 + i * 5], 0.88)),
+  /* chalk: the stone's own dust */ [[32, 38, 70], [42, 54, 88], [62, 78, 112], [92, 106, 136], [140, 136, 150], [206, 190, 166], [226, 211, 186], [240, 228, 206], [250, 242, 226]],
 ];
 /** The light's way over the floor for each unit it falls. */
 export const SUN: [number, number] = [0.84, -0.5];
@@ -34,6 +37,8 @@ const LAT = 4, E = 4;
 /** How high the steps stand: over the floor, and down from it; where the water stands. */
 export const RISE = [1.75, 4.05, 6.55], FALLS = [-0.85, -2.1, -3.25, -4.7, -6.4], SEA = -1.62;
 type Band = { hi: number; m: Uint8Array; d: Float32Array };
+/** Where the rock is as it grew: 0 sawn, 1 raw behind the first step, 2 raw from the floor up, 3 (at the water) raw down into it; how far inside such a piece a spot is. */
+let raw: Uint8Array = new Uint8Array(0), rawIn: Float32Array = new Float32Array(0), rawTop: Float32Array = new Float32Array(0), rawCap: Float32Array = new Float32Array(0);
 let bands: Band[] = [], top: Int8Array, gw = 0, gh = 0, wet: Uint8Array, foot: Float32Array, boss: number[] = [0, 0], perch: number[] = [0, 0];
 type Rect = { x0: number; y0: number; x1: number; y1: number; r: number };
 /** The rectangle of a field cut up at right angles that a spot is in: none longer than `most`, none shorter than `least`. */
@@ -67,7 +72,8 @@ function far(m: Uint8Array, on: number): Float32Array {
   return o;
 }
 /** Every quarter of a tile told how high it stands, then for each height how far off its edge is. */
-function hew(): void {
+function hew(sawnAt: number[][] | undefined, brokenAt: number[][] | undefined): void {
+  const within = (b: number[][], x: number, y: number): boolean => b.some((q) => x > q[0] && y > q[1] && x < q[2] && y < q[3]);
   gw = A.W * E; gh = A.H * E;
   const N = gw * gh, kind = new Uint8Array(N), cap = new Float32Array(N).fill(99); // (0 nothing, 1 floor, 2 up, 3 down)
   for (let j = 0; j < A.H; j += LAT) for (let i = 0; i < A.W; i += LAT) {
@@ -81,13 +87,18 @@ function hew(): void {
   }
   const up = kind.map((k) => (k === 2 ? 1 : 0)), floor = kind.map((k) => (k === 1 ? 1 : 0)), fromUp = far(up, 0), fromFloor = far(floor, 1);
   const z = new Float32Array(N).fill(-99);
+  raw = new Uint8Array(N); rawCap = cap;
   for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) {
     const c = j * gw + i, x = (i + 0.5) / E, y = (j + 0.5) / E;
     if (kind[c] === 1) { z[c] = 0; continue; }
     if (kind[c] === 2) {
       const D = fromUp[c] / E, R = piece(x, y, 12, 12, 9, 5, 301), T = piece(x, y, 12, 12, 8, 4, 331), P = piece(x, y, 6, 6, 3, 1.5, 351);
       const a = 2 + Math.floor(R.r * 5) / 4, b = a + 2.25 + Math.floor(T.r * 5) / 4;
+      // (sawn where men have worked: some pieces of the wall; over the first step and to either side of it the rock stands as it grew)
+      const W = piece(x, y, 14, 14, 10, 6, 371), cut = sawnAt ? within(sawnAt, x, y) : W.r < 0.55;
+      if (!cut && cap[c] > 1.6) { raw[c] = 2; z[c] = 0; continue; }
       let k = D > b ? 2 : D > a ? 1 : 0;
+      if ((k || D > a - 0.75) && (sawnAt || T.r < 0.8) && cap[c] > RISE[0] + 1.4) { raw[c] = 1; z[c] = RISE[0]; continue; }
       while (k > 0 && RISE[k] > cap[c]) k--;
       let h = RISE[k];
       // (here and there a piece of a step is taken out already, half as deep as the step)
@@ -98,7 +109,10 @@ function hew(): void {
     }
     if (kind[c] === 3) {
       const D = fromFloor[c] / E, R = piece(x, y, 12, 12, 9, 5, 311), a = 1.25 + Math.floor(R.r * 3) / 4, w = 1 + Math.floor(h2(Math.round(R.x0), Math.round(R.y0), 312) * 4) / 4;
-      z[c] = D <= a ? FALLS[0] : D <= a + w ? FALLS[1] : D <= a + w + 1.5 ? FALLS[2] : D <= a + w + 4 ? FALLS[3] : FALLS[4];
+      if (brokenAt ? within(brokenAt, x, y) : h2(Math.round(R.x0), Math.round(R.y0), 313) < 0.35) { raw[c] = 3; z[c] = FALLS[4]; continue; }
+      // (each piece was cut as deep as somebody needed: no two steps lie alike, some stand out into the next, and farther out they are lost)
+      const P = piece(x, y, 6, 6, 3.25, 1.25, 361), D1 = D - (P.r - 0.5) * 1.5, off = -Math.floor(h2(Math.round(P.x0 * 4), Math.round(P.y0 * 4), 362) * 4) * 0.2;
+      z[c] = D1 <= a ? FALLS[0] + (D > 0.8 ? off * 0.5 : 0) : D1 <= a + w ? FALLS[1] + off * 0.6 : D1 <= a + w + 1.5 ? FALLS[2] + off : D1 <= a + w + 3.5 ? FALLS[3] + off : FALLS[4];
     }
   }
   const hs = [...new Set(z)].filter((h) => h > -90).sort((a, b) => a - b);
@@ -111,7 +125,17 @@ function hew(): void {
     return { hi, m, d };
   });
   wet = kind.map((k) => (k === 3 ? 1 : 0));
-  foot = bands.find((b) => b.hi > 0.4)?.d ?? new Float32Array(N).fill(9);
+  // (how far off the foot of what stands up is; how deep in its piece of raw rock a spot lies)
+  { const q = far(up, 1); foot = q.map((v) => (v - 0.5) / E); }
+  { const m = raw.map((k) => (k ? 1 : 0)), p = far(m, 1), q = far(m, 0); rawIn = new Float32Array(N); for (let c = 0; c < N; c++) rawIn[c] = (m[c] ? q[c] - 0.5 : 0.5 - p[c]) / E; }
+  seeds.clear(); single.clear();
+  // (how high it can be round a spot: a line over that need not ask after its blocks)
+  {
+    const H = new Float32Array(N).fill(-9);
+    for (let c = 0; c < N; c++) if (raw[c]) H[c] = rawHigh((c % gw + 0.5) / E, (Math.floor(c / gw) + 0.5) / E, raw[c], cap[c], rawIn[c]) + 0.85;
+    rawTop = H;
+    for (const w of [1, gw]) { const T = rawTop; rawTop = new Float32Array(N).fill(-9); for (let c = 6 * w; c < N - 6 * w; c++) { let m = -9; for (let k = -6; k <= 6; k++) m = mx(m, T[c + k * w]); rawTop[c] = m; } }
+  }
 }
 const cell = (x: number, y: number): number => { const i = Math.floor(x * E), j = Math.floor(y * E); return i < 1 || j < 1 || i >= gw - 2 || j >= gh - 2 ? -1 : j * gw + i; };
 function at(d: Float32Array, x: number, y: number): number {
@@ -127,6 +151,64 @@ function edgeOf(b: Band, x: number, y: number): number {
   for (let q = -2; q <= 2; q++) for (let p = -2; p <= 2; p++) if (b.m[(j + q) * gw + i + p] !== on) e = mn(e, mx((i + p) / E - x, x - (i + p + 1) / E, (j + q) / E - y, y - (j + q + 1) / E));
   return on ? -e : e;
 }
+/** THE RAW ROCK: a pile of broken blocks with flat sides, no two alike, each there or not, whole: the room is shared out among points strewn through it (each owns what is nearest
+ *  to it), and the rock is what those own that lie in the mountain. `rawBase`: how far a spot is from the mountain's plain shape: steep from its foot up, its slope uneven. */
+const GR = [0.86, 0.86, 0.66];
+function rawBase(x: number, y: number, z: number): number {
+  const c = cell(x, y);
+  if (c < 0) return 9;
+  const D = at(rawIn, x, y);
+  if (D < -1.6) return -D;
+  // (what kind of piece it is: told by the nearest cell that is raw)
+  let k = raw[c], q = c;
+  if (!k) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) for (const n of [2, 4, 6]) { const p = c + a * n + b * n * gw; if (!k && raw[p]) (k = raw[p]), (q = p); }
+  if (!k) return mx(0.5, -D);
+  return mx((k === 3 ? 0.05 : 0.32) - D, (z - rawHigh(x, y, k, rawCap[q], D)) * 0.75);
+}
+/** How high the plain shape stands. */
+function rawHigh(x: number, y: number, k: number, cap: number, D: number): number {
+  const n = noise(x * 0.33, y * 0.33, 381), m = noise(x * 0.9, y * 0.9, 382);
+  return k === 3 ? -0.2 - mx(0, D) * (0.5 + 0.5 * n) - m * 0.6 : mn(cap - 0.5, 7.6, (k === 1 ? RISE[0] : 0) + 0.7 + mx(0, D) * (1.1 + 1.1 * n) + (m - 0.4) * 1.5);
+}
+const seeds = new Map<number, Float64Array>(), single = new Map<number, number[]>();
+function seedOf(p: number, q: number, t: number): number[] {
+  const key = ((t + 16) * 512 + q) * 512 + p, was = single.get(key);
+  if (was) return was;
+  const s = t * 977, X = (p + 0.5 + (h2(p, q, s + 1) - 0.5) * 0.8) * GR[0], Y = (q + 0.5 + (h2(p, q, s + 2) - 0.5) * 0.8) * GR[1], Z = (t + 0.5 + (h2(p, q, s + 3) - 0.5) * 0.7) * GR[2], B = rawBase(X, Y, Z), r = h2(p, q, s + 4), o = [X, Y, Z, B < 0.05 && !(B > -0.5 && r < 0.07) ? 1 : 0, r];
+  single.set(key, o);
+  return o;
+}
+/** The points round a cell of the room: x, y, z, whether what it owns is there, its number. */
+function seedsAt(i: number, j: number, k: number): Float64Array {
+  const key = ((k + 16) * 512 + j) * 512 + i, was = seeds.get(key);
+  if (was) return was;
+  const o = new Float64Array(27 * 5);
+  let n = 0;
+  for (let c = -1; c <= 1; c++) for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { o.set(seedOf(i + a, j + b, k + c), n); n += 5; }
+  seeds.set(key, o);
+  return o;
+}
+/** (the last block asked after: its number, and how far its neighbour's side is) */
+const LUMP = { r: 0, seam: 9 };
+function rawNear(x: number, y: number, z: number): number {
+  const c = cell(x, y);
+  if (c < 0) return 9;
+  const D = at(rawIn, x, y);
+  if (D < -1.1) return mx(0.5, -D - 0.6);
+  if (z > rawTop[c]) return mn(0.9, z - rawTop[c] + 0.1);
+  const O = seedsAt(Math.floor(x / GR[0]), Math.floor(y / GR[1]), Math.floor(z / GR[2]));
+  let b = 0, bd = 1e9;
+  for (let n = 0; n < O.length; n += 5) { const d = (x - O[n]) ** 2 + (y - O[n + 1]) ** 2 + (z - O[n + 2]) ** 2; if (d < bd) (bd = d), (b = n); }
+  const on = O[b + 3]; let e = 0.6, seam = 9;
+  for (let n = 0; n < O.length; n += 5) if (n !== b) {
+    const d = ((x - O[n]) ** 2 + (y - O[n + 1]) ** 2 + (z - O[n + 2]) ** 2 - bd) / (2 * Math.hypot(O[n] - O[b], O[n + 1] - O[b + 1], O[n + 2] - O[b + 2]));
+    if (O[n + 3] !== on) { if (d < e) e = d; } else if (d < seam) seam = d;
+  }
+  LUMP.r = O[b + 4]; LUMP.seam = seam;
+  // (its sides are broken, not cut: a rough skin, its edges chipped)
+  if (e < 0.25) { const u = noise(x * 2.6 + z * 1.7, y * 2.6 - z * 2.1, 383), w = noise(x * 6.5 - z * 5, y * 6.5 + z * 4.2, 384); return ((on ? -e : e) + (u - 0.5) * 0.15 + (w - 0.5) * 0.06) * 0.8; }
+  return on ? -e : e;
+}
 /** Boxes taken out of the rock: where a block was half got out. */
 let cuts: number[][] = [];
 export const heightAt = (x: number, y: number): number => { const c = cell(x, y); return c < 0 || top[c] < 0 ? -99 : bands[top[c]].hi; };
@@ -138,10 +220,11 @@ const near: F3 = (x, y, z) => {
   if (cell(x, y) < 0) return 0.9;
   let d = 9;
   for (let n = bands.length - 1; n >= 0; n--) { const h = z - bands[n].hi; if (h >= d) break; const t = mx(edgeOf(bands[n], x, y), h); if (t < d) d = t; }
+  { const e = rawNear(x, y, z); if (e < d) d = e; }
   for (const b of cuts) d = mx(d, -mx(b[0] - x, x - b[3], b[1] - y, y - b[4], b[2] - z, z - b[5]));
   return mx(d, A.FOOT - z);
 };
-const landAt = (i: number, j: number): boolean => { const c = cell(i + 0.5, j + 0.5); return c >= 0 && top[c] >= 0; };
+const landAt = (i: number, j: number): boolean => { const c = cell(i + 0.5, j + 0.5); return c >= 0 && (top[c] >= 0 || raw[c] > 0); };
 
 // --- how it is worked ---
 /** The ways a sledge has gone, by tile: pieces of a smooth line. */
@@ -151,52 +234,88 @@ function trackAt(x: number, y: number): number {
   for (const l of tracks[Math.floor(y) * A.W + Math.floor(x)] ?? []) { const ux = l[2] - l[0], uy = l[3] - l[1], t = mn(1, mx(0, ((x - l[0]) * ux + (y - l[1]) * uy) / (ux * ux + uy * uy || 1))); d = mn(d, Math.hypot(x - l[0] - ux * t, y - l[1] - uy * t)); }
   return d;
 }
-/** A line of bored holes along a cut: `u` along it, `w` across. */
-const holes = (u: number, w: number): boolean => ab(w) < 0.05 && ab((((u / 0.42) % 1) + 1) % 1 - 0.5) < 0.17;
+/** WHAT A PLACE SHOWS OF THE WORK on its floor (`Show`): rows of round holes with a crack from one to the next, beds where a block was taken, puddles, blocks with their chips. */
+let rows: number[][] = [], beds: number[][] = [], puddles: number[][] = [], chips: number[][] = [];
+/** On a row of holes: 2 in a hole, 1 on the crack that runs from one to the next. */
+function rowAt(x: number, y: number, z: number): number {
+  for (const [x0, y0, x1, y1, z0, n] of rows) {
+    if (ab(z - z0) > 0.1) continue;
+    const l = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / l, uy = (y1 - y0) / l, u = (x - x0) * ux + (y - y0) * uy, w = -(x - x0) * uy + (y - y0) * ux;
+    if (ab(w) > 0.3 || u < -0.7 || u > l + 1.1) continue;
+    const g = l / (n - 1), k = Math.round(u / g);
+    if (k >= 0 && k < n && Math.hypot(u - k * g, w) < 0.095) return 2;
+    if (ab(w - (noise(u * 3.1, x0, 407) - 0.5) * 0.2 - (noise(u * 9, y0, 408) - 0.5) * 0.07) < 0.032) return 1;
+  }
+  return 0;
+}
 function floorSkin(x: number, y: number): void {
-  const R = piece(x, y, 9, 7, 4.25, 2, 401), fx = x - R.x0, fy = y - R.y0, gx = R.x1 - x, gy = R.y1 - y, e = mn(fx, fy, gx, gy);
+  const R = piece(x, y, 9, 7, 4.25, 2, 401), q = h2(Math.round(R.x0 * 4), Math.round(R.y0 * 4), 402);
+  let fx = x - R.x0, fy = y - R.y0, gx = R.x1 - x, gy = R.y1 - y, r = R.r;
+  // (some lie whole, three and four tiles long; others were cut up smaller)
+  if (q > 0.6) { const P = piece(x, y, 4, 3, 2.5, 1, 411); fx = mn(fx, x - P.x0); fy = mn(fy, y - P.y0); gx = mn(gx, P.x1 - x); gy = mn(gy, P.y1 - y); r = P.r; }
   S.m = SAWN;
   // three calm tones, one a slab
-  let v = R.r < 0.24 ? -1 : R.r < 0.84 ? 0 : 1;
-  const wide = R.x1 - R.x0 > R.y1 - R.y0, u = wide ? fx : fy, w = wide ? fy : fx, W0 = wide ? R.y1 - R.y0 : R.x1 - R.x0, q = h2(Math.round(R.x0 * 4), Math.round(R.y0 * 4), 402);
-  // (the saw's own long marks, few, on some of them)
-  if (q > 0.62) { const n = Math.floor(w / 0.75), at0 = (n + 0.3 + 0.4 * h2(n, Math.round(R.x0 * 4) + Math.round(R.y0 * 4) * 91, 403)) * 0.75; if (ab(w - at0) < 0.032 && noise(u * 0.5, n * 3, 404) > 0.5) v -= 1; }
-  // (the cut between two slabs: a dark line, its far side catching the sun; a slab that lies a hand deeper has a broader one)
-  const deep = R.r < 0.24, low = deep ? 0.1 : 0.064;
-  if (mn(fx, fy) < low) v = -2; else if (deep && mn(gx, gy) < 0.064) v += 2;
-  // (wedge holes along the middle of a slab that was to be split next)
-  if (q < 0.09 && holes(u, w - Math.round(W0 * 2) / 4) && e > 0.2) v = -5;
-  // THE SLEDGES' TRACK: two worn grooves, the stone polished pale between them
-  const t = trackAt(x, y);
-  if (t < 0.75) {
-    if (ab(t - 0.46) < 0.06) v = -2;
-    else if (ab(t - 0.55) < 0.035) v = 1;
-    else if (t < 0.4) v = mn(1, v + 1);
+  let v = r < 0.2 ? -1 : r < 0.9 ? 0 : 1;
+  // (the cut between two slabs: a dark line)
+  if (mn(fx, fy) < 0.064) v = -2;
+  // A BED WHERE A BLOCK WAS TAKEN, a hand deep: the side toward the sun throws its shade in, the other is lit; the marks of the picks on its ground
+  for (const [x0, y0, x1, y1] of beds) if (x > x0 && x < x1 && y > y0 && y < y1) {
+    const a = x - x0, b = y - y0, c = y1 - y;
+    v = a < 0.12 ? -5 : a < 0.24 + 0.05 * noise(y * 5, 1, 409) ? -4 : b < 0.13 ? -2 : -1;
+    if (v === -1) { const k = Math.floor(b / 0.3); if (ab(b - (k + 0.5) * 0.3) < 0.035 && noise(a * 2.2, k * 5, 410) > 0.55) v = -2; else if (c < 0.09 || x1 - x < 0.07) v = 1; }
   }
-  // DUST in the corners, swept there by the wind: banks of it against a wall's foot, one body with an edge
-  const c = cell(x, y), D = c < 0 ? 9 : at(foot, x, y), bank = 0.12 + 1.15 * mx(0, noise(x * 0.42, y * 0.42, 405) - 0.32);
-  if (D < bank) { S.m = DUST; v = D < bank - 0.09 ? 0 : 1; const k = h2(Math.floor(x * 10), Math.floor(y * 10), 406); if (k > 0.95) v = 1; else if (k < 0.04) v -= 2; }
+  const t = trackAt(x, y), chalky = noise(x * 1.3, y * 1.3, 412);
+  // WHITE DUST: trodden in wherever a block is worked, in one patch with a frayed edge
+  for (const [X, Y, a, b] of chips) { const d = Math.hypot(mx(0, ab(x - X) - a), mx(0, ab(y - Y) - b)); if (d < 0.18 + 0.75 * chalky * noise(x * 0.8 + 3, y * 0.8, 413) * 1.7) { S.m = CHALK; v = v < -1.5 ? -1 : d < 0.12 ? -1 : 0; } }
+  // THE SLEDGES' TRACK, pressed white; a groove on either side of it
+  if (t < 0.62) { if (ab(t - 0.52) < 0.055) { S.m = SAWN; v = -2; } else if (t < 0.4 + 0.08 * chalky && noise(x * 0.9, y * 0.9, 415) > 0.24) { S.m = CHALK; v = -1; } }
+  // and in the corners, swept there by the wind: banks of it against a wall's foot, one body with an edge
+  const c = cell(x, y), D = c < 0 ? 9 : at(foot, x, y), bank = 0.15 + 1.2 * mx(0, noise(x * 0.42, y * 0.42, 405) - 0.3);
+  if (D < bank) { S.m = CHALK; v = D < bank - 0.1 ? -1 : 0; const k = h2(Math.floor(x * 10), Math.floor(y * 10), 406); if (k < 0.04) v -= 2; }
+  const w = rowAt(x, y, 0);
+  if (w) { S.m = SAWN; v = w === 2 ? -6 : -4; }
+  for (const [X, Y, a, b] of puddles) { const d = Math.hypot((x - X) / a, (y - Y) / b) + (noise(x * 1.7, y * 1.7, 414) - 0.5) * 0.7; if (d < 1) { S.water = d > 0.93 ? 0.95 : 0.5; return; } if (d < 1.12) v = mn(v, -2); }
   // (in the sun: exactly these tones, so that no two of them ever mix)
   S.v = v * 0.7;
   S.lit = 7 + v;
 }
+/** The raw rock's own skin: each block a tone of its own, dark in the cracks between two; moss on what lies flat and out of the way, a rust of it down some sides; the dust it
+ *  makes at its foot. */
+function rawSkin(x: number, y: number, z: number, nz: number, right: boolean): void {
+  const r = LUMP.r, seam = LUMP.seam;
+  S.m = LIME;
+  let v = (right && nz < 0.5 ? 0.9 : -0.1) + (r - 0.5) * 1.5;
+  if (seam < 0.035 && nz < 0.9) v -= 1.2;
+  // (its beds, lying nearly level, seen here and there; a crack down some blocks; chips gone from its face, pale)
+  const bed = z / 0.31 + (noise(x * 0.5, y * 0.5, 394) - 0.5) * 1.6 + r * 0.7, f = bed - Math.floor(bed), al = (x - y) * 1.1 + z * 0.3;
+  if (nz < 0.75 && f < 0.12 && noise(al * 0.9, Math.floor(bed) * 5, 395) > 0.5) v -= 0.8;
+  if (r > 0.55 && ab(noise(al * 1.7, z * 1.1 + r * 9, 396) - 0.5) < 0.025) v -= 1;
+  { const p = noise(al * 2.6 + r * 5, z * 3.4, 397); if (p > 0.74) v += 0.7; else if (p < 0.2) v -= 0.6; }
+  // (weather: broad stains that run down)
+  const w = noise((x - y) * 1.4, z * 0.5, 391);
+  if (w > 0.66 && nz < 0.6) v -= 0.8;
+  if (z > 0.8 && nz > 0.5 && noise(x * 0.7, y * 0.7, 392) > 0.46 && noise(x * 2.3, y * 2.3 + z, 393) > 0.3) { S.m = GRASS; const g = noise(x * 3.3, y * 3.3 + z * 2, 398); v = g > 0.64 ? -1 : g < 0.36 ? -2.6 : -1.8; }
+  if (z < 0) { v -= 0.3; if (z < SEA + 0.24 + 0.1 * w) { S.m = Q.OCHRE; v -= 1.5; } }
+  S.v = v;
+}
 function stoneSkin(x: number, y: number, z: number, _u: number, nx: number, ny: number, nz: number, what: number): void {
   const land = what === 4, b = !land;
   if (land) S.m = LIME;
+  if (land && ab(z) > 0.04) { const e = rawNear(x, y, z); if (ab(e) < 0.03) return rawSkin(x, y, z, nz, nx > 0.5 || (nx > 0 && ny < 0.3)); }
   if (nz > 0.7) {
     if (land && ab(z) < 0.05) return floorSkin(x, y);
     if (b) { S.v = 0.5; return; }
-    const e = rimAt(x, y), D = backAt(x, y), R = piece(x, y, 7, 7, 3.75, 1.75, 421), g = mn(x - R.x0, y - R.y0), f = mn(R.x1 - x, R.y1 - y);
+    if (z > 0) S.m = WARM;
+    const e = rimAt(x, y), D = mn(backAt(x, y), -at(rawIn, x, y) + 0.2), R = piece(x, y, 7, 7, 3.75, 1.75, 421), g = mn(x - R.x0, y - R.y0), f = mn(R.x1 - x, R.y1 - y);
     let v = z < 0 ? -1.1 : (R.r < 0.3 ? -0.7 : R.r > 0.8 ? 0.55 : 0);
     // (the top of the cut: thin grass, back from the edge)
     if (z > 6 && e > 0.8 + noise(x * 0.7, y * 0.7, 52) * 1.2 && noise(x * 0.24, y * 0.24, 53) < 0.7) { const n = noise(x * 0.55, y * 0.55, 54); S.m = GRASS; S.v = n > 0.62 ? 0.4 : n < 0.34 ? -1 : -0.3; return; }
     if (g < 0.064) v -= 1.5; else if (f < 0.05) v += 0.4;
-    // (bored holes along the edge, where the next block is to be split off)
-    if (z > 0 && R.r > 0.45 && R.r < 0.8 && holes(ab(nx) > 9 ? y : x + y, e - 0.62)) v = -4;
-    const bank = 0.1 + 0.8 * mx(0, noise(x * 0.5, y * 0.5, 423) - 0.35);
-    if (D < bank && z > -0.5) { S.m = DUST; v = 0.5; }
+    { const w = rowAt(x, y, z); if (w) { S.m = LIME; S.v = w === 2 ? -6 : -4; return; } }
+    const bank = 0.12 + 0.9 * mx(0, noise(x * 0.5, y * 0.5, 423) - 0.33);
+    if (D < bank && z > -0.5) { S.m = CHALK; v = -0.6; }
     // (a little grass has taken root in the corners up there, where nobody works any more)
-    if (z > 1 && D < 0.75 * noise(x * 0.7, y * 0.7, 424) - 0.12 && noise(x * 0.3, y * 0.3, 425) > 0.42) { S.m = GRASS; v = noise(x * 3, y * 3, 426) > 0.55 ? 0.1 : -1; }
+    if (z > 1 && D < 0.75 * noise(x * 0.7, y * 0.7, 424) - 0.12 && noise(x * 0.3, y * 0.3, 425) > 0.42) { S.m = GRASS; v = noise(x * 3, y * 3, 426) > 0.55 ? -1 : -1.9; }
     if (z < SEA) v = R.r < 0.4 ? -0.6 : 0;
     // (the water's own light on the step over it)
     if (z < -0.3 && z > SEA && glints(x + y * 0.4, y - x * 0.4) && e < 0.95) v += 1.5;
@@ -205,10 +324,10 @@ function stoneSkin(x: number, y: number, z: number, _u: number, nx: number, ny: 
   }
   const right = nx > 0.5, along = right ? y : x;
   void ny;
-  let v = right ? 1.4 : -0.35;
+  let v = right ? 1.4 : 0.2;
   // one great face, sawn: broad panels between upright cuts, each a little lighter or darker as a whole
   const F = 7, sh = h2(right ? 1 : 2, Math.floor(z / 9), 431) * 5, k = Math.floor((along + sh) / F), a0 = (along + sh) - k * F, c1 = 1.75 + Math.floor(h2(k, 1, 432) * 6) / 4, c2 = c1 + 1.5 + Math.floor(h2(k, 2, 432) * 6) / 4, i = a0 < c1 ? 0 : a0 < c2 ? 1 : 2, f0 = a0 - (i === 0 ? 0 : i === 1 ? c1 : c2), l = i === 0 ? c1 : i === 1 ? c2 - c1 : F - c2, r = h2(k * 3 + i, right ? 1 : 2, 433);
-  v += r < 0.25 ? -0.5 : r > 0.72 ? 0.45 : 0;
+  v += r < 0.14 ? -0.6 : r > 0.72 ? 0.5 : 0;
   // how high this step's own top is, so that its marks begin there
   const lift = b ? NaN : [...FALLS, 0, ...RISE].sort((p, q) => p - q).find((h) => h > z - 0.01) ?? 9, down = b ? 9 : lift - z;
   if (f0 < 0.032) v -= 1.3; else if (f0 < 0.065) v += 0.5;
@@ -223,7 +342,7 @@ function stoneSkin(x: number, y: number, z: number, _u: number, nx: number, ny: 
   if (land && z < 0) {
     v += right ? 0.3 : -0.1;
     // (wet where the water has stood; and the bright lines it throws up)
-    if (z < SEA + 0.16) v -= 1.0;
+    if (z < SEA + 0.2 + 0.08 * noise(along * 1.1, 3, 437)) { S.m = Q.OCHRE; v -= right ? 1.0 : 1.9; }
     else if (glints(along * 1.05, z * 2.2)) v += right ? 2.1 : 1.6;
   }
   // (thrown back up from the bright floor into the foot of a shaded face)
@@ -239,21 +358,26 @@ function seaDot(x: number, y: number, under: { m: number; tone: number; deep: nu
   if (c < 0 || !wet[c]) return 0;
   const edge = near(x, y, SEA), put = (m: number, v: number): number => A.rowOf(m) + mx(0, mn(8, Math.round(v)));
   if (edge < 0.03) return put(WATER, shade ? 4 : 7);
-  const deep = under ? under.deep : 9, line = !shade && glints(x * 0.8 + y * 0.1, (x + y) * 0.9);
-  if (deep < 0.8) return put(SHOAL, under!.tone + (line ? 1 : 0) - (edge < 0.12 ? 0 : 0));
-  if (deep < 2) return put(SUNK, under!.tone + (line ? 1 : 0));
-  // deep: large calm pieces of two tones, and what stands over it upside down in it
-  const big = noise((x - y) * 0.16, (x + y) * 0.42, 451);
-  let v = deep < 3.4 ? 3 : 2.1;
-  if (big > 0.6) v += 0.9;
-  if (mirror >= 0) v = v * 0.55 + mirror * 0.42; else v += 0.6;
-  if (shade) v -= 0.9;
-  const streak = noise((x - y) * 0.3, (x + y) * 3.1, 452);
-  if (streak > 0.86 && !shade) v += 1.6;
+  const deep = under ? under.deep : 9, line = !shade && glints(x * 0.8 + y * 0.1, (x + y) * 0.9), rg = ringAt(x, y);
+  // what stands over it is seen in it upside down, the sky where nothing does; the deeper the water the more
+  const sky = noise((x - y) * 0.13, (x + y) * 0.36, 451), seen = mirror >= 0 ? mirror : sky > 0.5 ? 6.6 : 5.6;
+  if (rg > 0.5) return put(WATER, shade ? 4.6 : 6);
+  if (deep < 0.75) return put(SHOAL, under!.tone * 0.8 + seen * 0.2 + (line ? 1 : 0) - (shade ? 0.4 : 0));
+  if (deep < 1.7) return put(SUNK, under!.tone * 0.72 + seen * 0.24 + (line ? 1 : 0));
+  // farther down the steps are only guessed, then nothing
+  const lost = mn(1, (deep - 1.7) / 2.2), v = (2.5 + ((under?.tone ?? 3) - 4) * 0.42) * (1 - lost) + 1.0 * lost + (seen - 3) * 0.42 - (shade ? 0.8 : 0);
   return put(WATER, v);
 }
+/** Two or three slow rings, where drops fall from what hangs over it. */
+let drips: number[][] = [];
+function ringAt(x: number, y: number): number {
+  for (const [X, Y] of drips) { const r = Math.hypot(x - X, y - Y), a = Math.atan2(y - Y, x - X); if (r < 2.4) for (const [R, w] of [[0.62, 0.045], [1.25, 0.04], [2.05, 0.032]]) if (ab(r - R - 0.03 * Math.sin(a * 3 + X)) < w && noise(a * 1.6 + R * 7, R, 453) > 0.3) return 1; }
+  return 0;
+}
+/** (and what they do to the pictures in it) */
+const swell = (x: number, y: number): number => { let q = 0; for (const [X, Y] of drips) { const r = Math.hypot(x - X, y - Y); if (r < 2.6) q += Math.sin(r * 9.5) * (1 - r / 2.6) * 1.6; } return q; };
 const SKIN: Skin = {
-  water: Q.MILK, mist: Q.MIST, floor: floorSkin, stone: stoneSkin, worked: [LIME, LIME, HARD], other: Q.otherSkin, ripple: () => 0, sky: () => 4, land: near, landAt, whole: true, crisp: true, fine: true,
+  water: Q.MILK, mist: Q.MIST, floor: floorSkin, stone: stoneSkin, worked: [LIME, LIME, HARD], other: Q.otherSkin, ripple: swell, sky: (x, y) => (noise((x - y) * 0.5, (x + y) * 1.6, 454) > 0.6 ? 6 : 5), land: near, landAt, whole: true, crisp: true, fine: true,
   within: (x, y) => !inHall(x, y), sea: { z: SEA, dot: seaDot },
 };
 
@@ -319,13 +443,18 @@ export function planks(X: number, Y: number, z0: number, along: 'x' | 'y', half:
   put(V((u, w, z1) => mx(ab(w - 0.3) - 0.024, ab(z1 - z0 - h - 0.62 + 0.07 * (1 - (((((u + 20) / 1.5) % 1) - 0.5) * 2) ** 2)) - 0.024, ab(u) - half)), ROPE, area(X, Y, along, half, 0.34, z0 + h + 0.4, z0 + h + 0.7), true, d + 0.01, id);
 }
 /** What stands where in the place that is shown (by laying: hoists, blocks, sledges, plank ways, ladders). */
-type Show = { hoists: Parameters<typeof hoist>[]; sawn: Parameters<typeof sawn>[]; sledges: Parameters<typeof sledge>[]; planks: Parameters<typeof planks>[]; ladders: Parameters<typeof Q.ladder>[]; gone: number[][]; /** (a block half got out of the wall: the box it came from; its middle, how large, how far it is turned) */ cuts: number[][]; loose: number[][] };
+type Show = { /** (only so far round this place is anything strewn: till the whole level is laid) */ around: number[]; /** (x0, y0, x1, y1: where the rock is sawn, and where it goes down broken into the water; without these a rule of its own says it) */ sawnAt: number[][]; brokenAt: number[][]; rows: number[][]; beds: number[][]; puddles: number[][]; drips: number[][]; firs: number[][]; sunk: number[][]; hoists: Parameters<typeof hoist>[]; sawn: Parameters<typeof sawn>[]; sledges: Parameters<typeof sledge>[]; planks: Parameters<typeof planks>[]; ladders: Parameters<typeof Q.ladder>[]; gone: number[][]; /** (a block half got out of the wall: the box it came from; its middle, how large, how far it is turned) */ cuts: number[][]; loose: number[][] };
 const SHOWS: Record<string, Show> = {
   floor6v3_n1: {
     hoists: [[75.6, 38.45, 0, 5.4, -0.05, 1, 4.9, 0.3, true], [55.6, 49.2, 0, 3.75, 0.9, -0.5, 2.9, 0.85, true]],
     sawn: [[60.4, 41.7, 0, 'x', 1.0, 0.55, 0.46, true], [55.2, 41.3, 0, 'x', 0.85, 0.6, 0.45, false], [55.0, 41.25, 0.9, 'x', 0.7, 0.5, 0.36, false], [57.4, 41.2, 0, 'y', 0.6, 0.5, 0.42, false]],
     sledges: [[67.5, 51.2, 0, 'y', true]],
     planks: [[78.6, 40.75, -0.85, 'x', 2.25, 0.85]], ladders: [[64.3, 40.02, 2.15, 'y']], gone: [],
+    around: [68, 44, 26], sawnAt: [[58.5, 36.5, 68, 40]], brokenAt: [[66, 47.5, 76.5, 70]],
+    rows: [[58.6, 50.6, 62.2, 50.6, 0, 7], [61.9, 39.15, 64.9, 39.15, 1.75, 6]],
+    beds: [[62.5, 47.25, 64.5, 48.75], [70.0, 44.0, 71.25, 46.0]], puddles: [[69.6, 39.9, 0.95, 0.6]], drips: [[75.35, 43.35]],
+    firs: [[67.2, 36.0, 1.25], [67.2, 34.5, 1.5], [65.6, 35.2, 1.0]],
+    sunk: [[79.1, 44.7, -1.5, 1.0, 0.62, 0.5, 2.55, 0.62], [77.2, 47.2, -2.75, 0.9, 0.6, 0.45, 0.9, 0.08], [80.0, 49.0, -3.3, 0.8, 0.65, 0.5, 0.25, -0.12]],
     cuts: [[65.3, 38.8, 0.92, 67.05, 40.2, 1.9]], loose: [[66.16, 39.66, 0.93, 0.8, 0.62, 0.4, 0.07]],
   },
 };
@@ -349,8 +478,10 @@ export function layCut(q: Parameters<typeof Q.layQuarry>[0]): Laid {
   laid(L);
   A.begin(L, SKIN, 2, undefined, () => [0, false]);
   G.measure();
-  hew();
-  tracks = []; cuts = SHOWS[q.name]?.cuts ?? [];
+  const O = SHOWS[q.name];
+  rows = O?.rows ?? []; beds = O?.beds ?? []; puddles = O?.puddles ?? []; drips = O?.drips ?? []; cuts = O?.cuts ?? []; tracks = [];
+  chips = [...(O?.sawn ?? []).filter((a) => a[2] === 0).map((a) => (a[3] === 'x' ? [a[0], a[1], a[4], a[5]] : [a[0], a[1], a[5], a[4]])), ...q.things.filter((t) => /^(block|stacked)/.test(t.what)).map((t) => [t.x, t.y, 0.4, 0.4])];
+  hew(O?.sawnAt, O?.brokenAt);
   const line = smooth(q.way);
   for (let i = 1; i < line.length; i++) { const p = [...line[i - 1], ...line[i]]; for (let j = Math.floor(mn(p[1], p[3]) - 1); j <= mx(p[1], p[3]) + 1; j++) for (let k = Math.floor(mn(p[0], p[2]) - 1); k <= mx(p[0], p[2]) + 1; k++) (tracks[j * A.W + k] ??= []).push(p); }
   const W0 = SHOWS[q.name], gone = (t: { x: number; y: number }): boolean => !!W0?.gone.some((g) => Math.hypot(g[0] - t.x, g[1] - t.y) < 0.3);
@@ -366,6 +497,22 @@ export function layCut(q: Parameters<typeof Q.layQuarry>[0]): Laid {
     // (iron wedges in the crack over it)
     for (let i = 0; i < 4; i++) A.add({ f: (x, y, z) => mx(ab(x - X + 0.55 - i * 0.36) - 0.05, ab(y - Y + b + 0.02) - 0.07, ab(z - z0 - 2 * c - 0.04) - 0.13), m: IRON, box: [X - 0.65 + i * 0.36, Y - b - 0.1, z0 + 2 * c - 0.1, X - 0.45 + i * 0.36, Y - b + 0.06, z0 + 2 * c + 0.18], stand: false });
   }
+  // (the wedges, one in each hole of a row, struck in as deep as they went)
+  for (const [x0, y0, x1, y1, z0, n] of rows) for (let i = 0; i < n; i++) { const X = x0 + ((x1 - x0) * i) / (n - 1), Y = y0 + ((y1 - y0) * i) / (n - 1), hi = 0.1 + 0.12 * h2(i, n, 474); A.add({ f: (x, y, z) => mx(ab(x - X) - 0.045 - (z - z0) * 0.12, ab(y - Y) - 0.04, z - z0 - hi, z0 - z - 0.02), m: IRON, box: [X - 0.09, Y - 0.07, z0 - 0.02, X + 0.09, Y + 0.07, z0 + hi], stand: false }); }
+  // (blocks that went into the water: turned, and tilted)
+  for (const [X, Y, Z, a, b, c, t, l] of W0?.sunk ?? []) { const ct = Math.cos(t), st = Math.sin(t), cl = Math.cos(l), sl = Math.sin(l), g = a + c; A.add({ f: (x, y, z) => { const p = (x - X) * ct + (y - Y) * st, w = -(x - X) * st + (y - Y) * ct, h = z - Z, u = p * cl + h * sl, v = -p * sl + h * cl; return mx(ab(u) - a, ab(w) - b, ab(v) - c, (ab(u) / a + ab(w) / b + ab(v) / c - 2.8) * 0.2); }, m: LIME, box: [X - g, Y - g, Z - g, X + g, Y + g, Z + g], stand: false, v: (_x, _y, z) => (z > SEA && z < SEA + 0.16 ? -2 : 0) }); }
+  // (chips round every block that is worked)
+  chips.forEach(([X, Y, a, b], i) => { for (let k = 0; k < 7; k++) { const t = h2(i, k, 475) * 6.283, d = 0.12 + 0.45 * h2(i, k, 476), x = X + Math.cos(t) * (a + d), y = Y + Math.sin(t) * (b + d); if (A.isFloor(Math.floor(x), Math.floor(y))) Q.chip(x, y, 0, 0.045 + 0.075 * h2(i, k, 477), i * 9 + k, LIME); } });
+  // FIRS on the raw rock, where there is room for a root: small ones, in stands
+  for (let j = 2; j < A.H / 0.9 - 2; j++) for (let i = 2; i < A.W / 0.9 - 2; i++) {
+    const x = (i + h2(i, j, 478)) * 0.9, y = (j + h2(i, j, 479)) * 0.9, c = cell(x, y);
+    if (c < 0 || !raw[c] || raw[c] === 3 || at(rawIn, x, y) < 0.7 || noise(x * 0.3, y * 0.3, 480) + h2(i, j, 481) * 0.3 < 0.58 || G.sight(x, y, -1, 15) < 14) continue;
+    if (O?.around && Math.hypot(x - O.around[0], y - O.around[1]) > O.around[2]) continue;
+    let z = 8; for (let e = 1; z > 0.8 && e > 0.02; ) { e = rawNear(x, y, z); z -= mx(0.02, e); }
+    if (z < 1 || z > 7.4) continue;
+    Q.pine(x, y, z - 0.08, Math.floor(h2(i, j, 482) * 3), mn(rawCap[c] - z, 0.95 + 0.95 * h2(i, j, 483)), i * 31 + j);
+  }
+  for (const [x, y, h] of W0?.firs ?? []) { let z = 8; for (let e = 1; z > 0.8 && e > 0.02; ) { e = rawNear(x, y, z); z -= mx(0.02, e); } if (z > 1) Q.pine(x, y, z - 0.08, 0, h, Math.round(x * 31 + y)); }
   // (chips at the foot of the walls, in small heaps; none by itself out on the floor)
   for (let j = 1; j < A.H / 1.3 - 1; j++) for (let i = 1; i < A.W / 1.3 - 1; i++) {
     const x = (i + h2(i, j, 471)) * 1.3, y = (j + h2(i, j, 472)) * 1.3, c = cell(x, y);
@@ -383,3 +530,5 @@ export function layCut(q: Parameters<typeof Q.layQuarry>[0]): Laid {
   A.seal();
   return { movers, more: { marks: (q.layout as any).waypoint ? [[(q.layout as any).waypoint.x, (q.layout as any).waypoint.y]] : [], scree: [], perch, start: [(q.layout as any).start.x, (q.layout as any).start.y], sight: q.sight.at, seen: q.sight.seen } };
 }
+/** (for whoever measures: whether a spot of the land is raw rock) */
+export const isRaw = (x: number, y: number, z: number): boolean => ab(rawNear(x, y, z)) < 0.03;
