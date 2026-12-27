@@ -1,18 +1,18 @@
 EVERY NAME THAT CAN STAND ON AN ATTACK
   warrior      Strike [short] / Whirl [short] / Whirlwind [long] / Cleave [short] / Axe Throw [long] / Smash [short] / Earthquake [long] / Lunge [short] / Axefall [long] / Bull Rush [long]
   ranger       Shot [short] / Volley [long] / Snare [short] / Snipe [short] / Longshot [long] / Barrage [long]
-  mage         Wave [short] / Orb [short] / Ball [short] / Spear [short] / Beam [short] / Beam [short]
+  mage         Wave [short] / Orb [short] / Ball [short] / Spear [short] / Nova [short] / Beam [short]
   warlock      Hellfire Bolt [long] / Curse [short] / Hellgate [long]
   demon        Claw Rake [long] / Damnation [long] / Hellgate [long]
   tinkerer     Turret [short] / Golem [short] / Salvo [long]
-  brawler      Punch [short] / Kick [short] / Fist Flurry [long] / Hundred Kicks [long]
+  brawler      Punch [short] / Kick [short] / Fist Flurry [long] / Kick Flurry [long]
   necromancer  Reap [long] / Boneburst [long] / Harvest [long]
   assassin     Stab [short] / Deathblow [long] / Dagger Storm [long]
   cannoneer    Cannonball [thing] / Barrel [thing] / Broadside [long]
   gladiator    Thrust [short] / Showstopper [long] / Discus [thing] / Twin Cut [long] / Somersault [long]
   cleric       Flail [thing] / Ward [short] / Judgement [long]
   spellslinger Quickdraw [long] / Scattershot [long] / Dance [short]
-  twice: Beam (mage, mage), Hellgate (warlock, demon)
+  twice: Hellgate (warlock, demon)
   by their sound, not listed: []
 
 WITH EACH OF THE FIVE
@@ -36,6 +36,7 @@ WITH EACH OF THE FIVE
   Flame Orb / Frost Orb / Poison Orb / Power Orb / Lightning Orb
   Flame Ball / Frost Ball / Poison Ball / Power Ball / Lightning Ball
   Flame Spear / Frost Spear / Poison Spear / Power Spear / Lightning Spear
+  Flame Nova / Frost Nova / Poison Nova / Power Nova / Lightning Nova
   Flame Beam / Frost Beam / Poison Beam / Power Beam / Lightning Beam
   Flaming Hellfire Bolt / Freezing Hellfire Bolt / Venomous Hellfire Bolt / Powerful Hellfire Bolt / Lightning Hellfire Bolt
   Flame Curse / Frost Curse / Poison Curse / Power Curse / Lightning Curse
@@ -48,7 +49,7 @@ WITH EACH OF THE FIVE
   Flame Punch / Frost Punch / Poison Punch / Power Punch / Lightning Punch
   Flame Kick / Frost Kick / Poison Kick / Power Kick / Lightning Kick
   Flaming Fist Flurry / Freezing Fist Flurry / Venomous Fist Flurry / Powerful Fist Flurry / Lightning Fist Flurry
-  Flaming Hundred Kicks / Freezing Hundred Kicks / Venomous Hundred Kicks / Powerful Hundred Kicks / Lightning Hundred Kicks
+  Flaming Kick Flurry / Freezing Kick Flurry / Venomous Kick Flurry / Powerful Kick Flurry / Lightning Kick Flurry
   Flaming Reap / Freezing Reap / Venomous Reap / Powerful Reap / Lightning Reap
   Flaming Boneburst / Freezing Boneburst / Venomous Boneburst / Powerful Boneburst / Lightning Boneburst
   Flaming Harvest / Freezing Harvest / Venomous Harvest / Powerful Harvest / Lightning Harvest
@@ -115,7 +116,7 @@ EVERY OTHER WORD, before a SHORT, a LONG and a THING
   shiver           Shivering Strike / Shivering Axefall / Shivering Barrel
   sunder           Sundering Strike / Sundering Axefall / Sundering Barrel
   fervor           Fervent Strike / Fervent Axefall / Fervent Barrel
-  rimeward         Icebound Strike / Icebound Axefall / Icebound Barrel
+  rimeward         Rimebound Strike / Rimebound Axefall / Rimebound Barrel
   implode          Imploding Strike / Imploding Axefall / Imploding Barrel
   power2           Power Strike / Powerful Axefall / Power Barrel
   fire2            Flame Strike / Flaming Axefall / Flaming Barrel
@@ -519,7 +520,9 @@ BEFORE A NAMESAKE
   firewhirl        Fiery Whirlwind
   whirlpool        Swirling Whirl
   whirlpool        Swirling Whirlwind
+  nova             Starlit Nova
   flurry           Quickened Fist Flurry
+  flurry           Quickened Kick Flurry
   deathblow        Final Deathblow
   quickdraw        Snap Quickdraw
   scatter          Far-Flung Scattershot
@@ -567,6 +570,7 @@ TWO WORDS IN FRONT
   Heavy Flame Orb / Swift Frost Orb / Twin Erupting Orb / Vast Thunder Orb / Precise Poison Orb
   Heavy Flame Ball / Swift Frost Ball / Twin Erupting Ball / Vast Thunder Ball / Precise Poison Ball
   Heavy Flame Spear / Swift Frost Spear / Twin Erupting Spear / Vast Thunder Spear / Precise Poison Spear
+  Heavy Flame Nova / Swift Frost Nova / Twin Erupting Nova / Vast Thunder Nova / Precise Poison Nova
   Heavy Flame Beam / Swift Frost Beam / Twin Erupting Beam / Vast Thunder Beam / Precise Poison Beam
   Heavy Flaming Hellfire Bolt / Swift Freezing Hellfire Bolt / Twin Erupting Hellfire Bolt / Vast Thundering Hellfire Bolt / Precise Venomous Hellfire Bolt
   Heavy Flame Curse / Swift Frost Curse / Twin Erupting Curse / Vast Thunder Curse / Precise Poison Curse
@@ -579,7 +583,7 @@ TWO WORDS IN FRONT
   Heavy Flame Punch / Swift Frost Punch / Twin Erupting Punch / Vast Thunder Punch / Precise Poison Punch
   Heavy Flame Kick / Swift Frost Kick / Twin Erupting Kick / Vast Thunder Kick / Precise Poison Kick
   Heavy Flaming Fist Flurry / Swift Freezing Fist Flurry / Twin Erupting Fist Flurry / Vast Thundering Fist Flurry / Precise Venomous Fist Flurry
-  Heavy Flaming Hundred Kicks / Swift Freezing Hundred Kicks / Twin Erupting Hundred Kicks / Vast Thundering Hundred Kicks / Precise Venomous Hundred Kicks
+  Heavy Flaming Kick Flurry / Swift Freezing Kick Flurry / Twin Erupting Kick Flurry / Vast Thundering Kick Flurry / Precise Venomous Kick Flurry
   Heavy Flaming Reap / Swift Freezing Reap / Twin Erupting Reap / Vast Thundering Reap / Precise Venomous Reap
   Heavy Flaming Boneburst / Swift Freezing Boneburst / Twin Erupting Boneburst / Vast Thundering Boneburst / Precise Venomous Boneburst
   Heavy Flaming Harvest / Swift Freezing Harvest / Twin Erupting Harvest / Vast Thundering Harvest / Precise Venomous Harvest
