@@ -100,6 +100,11 @@ export function queenD(p: PoseD): { clay: Clay; stamps: Stamp[]; light: Light } 
     haft: c.stuff({ ramp: HAFT, cuts: SIX, gain: 1.0, lift: 0.1, through: 0.8, whole: 6, bold: 1.25, part: 0 }),
   };
   night = M.border;
+  // (what shares one dark line: the harness of her trunk and legs; each arm with its plates; the helm with the coronet; the braid with its rings; the scythe)
+  { const kin: Record<string, string> = { helm: 'helm', coronet: 'helm', teeth: 'helm', tuskring: 'tusk', braidring: 'braid', braidend: 'braid', haft: 'scythe', haftiron: 'scythe', blade: 'scythe' };
+    for (const q of ['suit', 'cuirass', 'belt', 'lame', 'tasset', 'neck', 'gorget', 'gorgetrim']) kin[q] = 'trunk';
+    for (const n of ['L', 'R']) { for (const q of ['leg', 'cuisse', 'greave', 'knee', 'shoe', 'garter', 'anklet']) kin[q + n] = `leg${n}`; for (const q of ['sleeve', 'rere', 'vambrace', 'couter', 'cuff', 'pauldron', 'gauntlet']) kin[q + n] = `arm${n}`; }
+    c.kin = kin; }
   body(c, M, p); arms(c, M, p); head(c, M, p); mantle(c, M, p); scythe(c, M, p);
   const s = p.gripR === undefined ? soul(c, M, p) : null;
   return { clay: c, stamps: [], light: { lamps: s ? [{ ...s, r: 11, k: 1.25, hue: COLD }] : [], form: { c: p.chest, r: 66, k: 0.1 }, back: { from: [0.85, -0.4, 0.3], k: 0.08 } } };

@@ -1,8 +1,9 @@
 // THE TOOL UNDER TWO OF THE FOUR NEW QUEENS (art/first/queen_c.ts, queen_d.ts). Numbers in, dots out; it knows nothing of either.
 // The painter is the one the other two queens are painted with (branch art/queen-reimagined, heroes6/queen_solid.ts), so that all four are of one brush:
 //   - ONE LIGHT from the upper left of the picture, her own sharp shadow on herself; THE SKY: how much of it each place sees, so that folds and what lies under a chin go dark
-//     by themselves; each stuff in its own few tones, the colour turning as it darkens; one dot, one tone; no crumbs; NO DARK LINE: forms part by light and shade;
-//     round the whole of her one dot of the friend's light.
+//     by themselves; each stuff in its own few tones, the colour turning as it darkens; one dot, one tone; no crumbs; THE THIN DARK LINE OF ALL HEROES (`INK`, one dot, laid as
+//     art/anew_solid.ts lays it): under her and to her right where she ends, and where one part ends before another; none along a fold; what belongs together (`Clay.kin`)
+//     shares one line and parts within it by light and shade; what flies from a blow has none; round it all one dot of the friend's light.
 // What is added here:
 //   - A SCULPTOR (`Mass`): balls, limbs and wedges that GROW INTO EACH OTHER, cut into and cut off, their skin found and laid as one form: a hand is one hand, a crown grows out of a brow;
 //   - CLOTH THAT REALLY HANGS (`hang`): woven, pinned where it is held, drawn by its weight and by slow water, kept off her body; its folds are its own;
@@ -139,6 +140,9 @@ export class Clay {
   readonly stuffs: Stuff[] = [];
   readonly names: string[] = [];
   readonly lines: Line[] = [];
+  /** What belongs together and shares one dark line: the family of a part, by its name (its own name without its number, if none is told). */
+  kin: Readonly<Record<string, string>> = {};
+  family(name: string): string { const bare = name.replace(/[-\d]+$/, ''); return this.kin[name] ?? this.kin[bare] ?? bare; }
   private byName = new Map<string, number>();
   get count(): number { return this.m.length; }
   stuff(s: Stuff): number { return this.stuffs.push(s) - 1; }
@@ -409,6 +413,9 @@ const S = 4;
 /** Where the light comes from, by the picture: right, toward the eye along the floor, up. */
 export const SUN: V3 = norm([-0.62, 0.44, 0.65]);
 const LS = 3.5, SKY = 1.6;
+/** The thin dark line of all heroes; how much nearer a part must be to end before another (dots); how short a bit of it is none. */
+export const INK: RGB = [0x12, 0x0f, 0x2c];
+const STEP = 0.7, BIT = 4;
 
 type Put = (i: number, z: number, u: number, v: number) => void;
 function fill(ax: number, ay: number, az: number, bx: number, by: number, bz: number, cx: number, cy: number, cz: number, W: number, H: number, put: Put): void {
@@ -454,7 +461,7 @@ export interface Light {
   lamps?: readonly { a: V3; b: V3; r: number; k: number; hue: readonly RGB[] }[];
 }
 
-export function paint(clay: Clay, v: View, stamps: readonly Stamp[] = [], light: Light = {}, rim: string | null = FRIEND_RIM): Painted {
+export function paint(clay: Clay, v: View, stamps: readonly Stamp[] = [], light: Light = {}, rim: string | null = FRIEND_RIM, lined = true): Painted {
   const { w: W, h: H, ax, ay } = v, view = `turn${v.spin}` as 'front', N = W * H, { P, U, m: MM, back: BB, of: OF, tag: TG, ghost: GH } = clay, NN = clay.N, n0 = clay.count;
   const e0 = project([1, 0, 0], view), e1 = project([0, 1, 0], view), e2 = project([0, 0, 1], view), rows: [V3, V3, V3] = [[e0[0], e1[0], e2[0]], [e0[1], e1[1], e2[1]], [e0[2], e1[2], e2[2]]];
   const right = norm([rows[0][0], rows[0][1], 0]), toward = norm([rows[1][0], rows[1][1], 0]), way = (f: V3): V3 => norm(add(mul(right, f[0]), add(mul(toward, f[1]), [0, 0, f[2]])));
@@ -586,19 +593,34 @@ export function paint(clay: Clay, v: View, stamps: readonly Stamp[] = [], light:
     }
   }
   crumbs();
-  // ---- FORMS PART BY LIGHT AND SHADE: where a nearer form ends before one about as light, the farther goes down in its own colour along the edge
+  // ---- THE DARK LINE where one part ends before another: on the farther of the two; a bit of it is none
+  const fam = clay.names.map((n) => clay.family(n)), ruled = new Uint8Array(N);
+  if (lined) {
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+      const k = y * W + x;
+      if (part[k] < 0 || clay.stuffs[stuff[k]].glows) continue;
+      for (const j of [k - 1, k + 1, k - W, k + W]) if (part[j] >= 0 && fam[part[j]] !== fam[part[k]] && !clay.stuffs[stuff[j]].glows && z1[j] - z1[k] > STEP) { ruled[k] = 1; break; }
+    }
+    for (let k0 = 0; k0 < N; k0++) {
+      if (ruled[k0] !== 1) continue;
+      const own = [k0]; ruled[k0] = 2;
+      for (let i = 0; i < own.length; i++) for (const d of EIGHT) if (ruled[own[i] + d] === 1) { ruled[own[i] + d] = 2; own.push(own[i] + d); }
+      if (own.length < BIT) for (const k of own) ruled[k] = 0;
+    }
+  }
+  // ---- WITHIN A FAMILY FORMS PART BY LIGHT AND SHADE: where a nearer form ends before one about as light, the farther goes down in its own colour along the edge
   const lum = (m: number, t: number): number => { const c = clay.stuffs[m].ramp[t]; return 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]; };
   {
     const was = tone.slice(), down: [number, number][] = [];
     for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
       const k = y * W + x;
-      if (part[k] < 0 || clay.stuffs[ink[k]].glows || mark[k]) continue;
+      if (part[k] < 0 || clay.stuffs[ink[k]].glows || mark[k] || ruled[k]) continue;
       const most = clay.stuffs[ink[k]].part ?? 1;
       if (!most) continue;
       let need = 0;
       for (const [d, side] of [[-1, 1], [-W, 1], [1, 0], [W, 0]] as const) {
         const j = k + d;
-        if (part[j] < 0 || part[j] === part[k] || clay.stuffs[ink[j]].glows || z1[j] - z1[k] < (side ? 0.5 : 1.4)) continue;
+        if (part[j] < 0 || part[j] === part[k] || (lined && fam[part[j]] !== fam[part[k]]) || clay.stuffs[ink[j]].glows || z1[j] - z1[k] < (side ? 0.5 : 1.4)) continue;
         if (Math.abs(lum(ink[j], was[j]) - lum(ink[k], was[k])) < 26 && was[k] > 0) need = Math.max(need, side ? most : Math.max(1, most - 1));
       }
       if (need) down.push([k, Math.max(0, was[k] - need)]);
@@ -612,7 +634,7 @@ export function paint(clay: Clay, v: View, stamps: readonly Stamp[] = [], light:
       const [x0, y0, q0] = pts[i - 1], [x1, y1, q1] = pts[i], steps = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 1.4));
       for (let q = 0; q <= steps; q++) {
         const t = q / steps, x = Math.floor(x0 + (x1 - x0) * t), y = Math.floor(y0 + (y1 - y0) * t), k = y * W + x;
-        if (x < 0 || y < 0 || x >= W || y >= H || laid.has(k) || part[k] !== l.part || Math.abs(z1[k] - (q0 + (q1 - q0) * t)) > l.loose) continue;
+        if (x < 0 || y < 0 || x >= W || y >= H || laid.has(k) || ruled[k] || part[k] !== l.part || Math.abs(z1[k] - (q0 + (q1 - q0) * t)) > l.loose) continue;
         laid.add(k);
         if (l.how.ink !== undefined) ink[k] = l.how.ink;
         const top = clay.stuffs[ink[k]].ramp.length - 1;
@@ -631,7 +653,7 @@ export function paint(clay: Clay, v: View, stamps: readonly Stamp[] = [], light:
       const e = (l.k * Math.max(0, 0.2 + 0.8 * (dot(nrm[k], to) / (far || 1)))) / (1 + (far / l.r) ** 2), i = Math.round((tone[k] / (s.ramp.length - 1)) * (l.hue.length - 1));
       if (e > 0.5) c = mixRGB(c, l.hue[Math.min(l.hue.length - 1, i + 1)], 0.72); else if (e > 0.27) c = mixRGB(c, l.hue[i], 0.42);
     }
-    put(k, c);
+    put(k, ruled[k] ? INK : c);
   }
   for (const s of stamps) {
     const [fx, fy] = at(s.on), X = Math.round(fx) - s.x, Y = Math.round(fy) - s.y, zs = near(s.on);
@@ -647,6 +669,12 @@ export function paint(clay: Clay, v: View, stamps: readonly Stamp[] = [], light:
       put(k, rgba(col).slice(0, 3) as unknown as RGB);
       if (part[k] < 0) { part[k] = clay.part('stamp'); z1[k] = zs; }
     }));
+  }
+  // ---- THE DARK LINE where she ends: on the empty dot to the right of her and under her (not round what burns)
+  if (lined) {
+    const ends = (k: number): boolean => part[k] >= 0 && !(stuff[k] >= 0 && clay.stuffs[stuff[k]].glows), on: number[] = [];
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const k = y * W + x; if (part[k] < 0 && (ends(k - 1) || ends(k - W))) on.push(k); }
+    for (const k of on) put(k, INK);
   }
   if (rim) edge(out, rim);
   return { px: out, part, stuff: ink, tone, z: z1, names: clay.names, at };
