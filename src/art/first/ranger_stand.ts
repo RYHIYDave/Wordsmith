@@ -10,10 +10,10 @@ import { standing } from '../skeleton';
 const S0 = standing(RF_BODY);
 /** The guard's body, before his hands are on the bow (what a drawn pose of his is built on). */
 export const RF_LOW: Bones = {
-  ...S0, px: 4, py: -1.5, pz: -7.2, yaw: -34, pitch: 12, twist: -12, bend: 14, side: -3, faceTurn: 0, faceUp: 0, faceTilt: 3,
+  ...S0, px: 4, py: -2.5, pz: -7.2, yaw: -34, pitch: 12, twist: -12, bend: 14, side: -3, faceTurn: 0, faceUp: 0, faceTilt: 3,
   lfx: 16, lfy: 3, lft: 6, lk: 4, rfx: -19, rfy: -4, rfz: 1.6, rfp: 20, rft: -16, rk: -12,
 };
-export const RF_GUARD: Bones = handsOn(RF_LOW, { grip: [19, 1.5, -12], pull: 0.42, az: 0, el: -16, cant: -6, elbow: [-0.7, -0.8, 0.35] });
+export const RF_GUARD: Bones = handsOn(RF_LOW, { grip: [20.5, 6, -11.5], pull: 0.5, az: 0, el: -14, cant: 3, elbow: [-0.7, -0.6, 0.9] });
 /** AT FULL DRAW out of the guard: his back opened, the string at the corner of his mouth (an example for the blows: art/first/ranger_moves.ts makes its own). */
 export const RF_DRAWN: Bones = fullDraw({ ...RF_LOW, px: 1, yaw: -46, twist: -28, pitch: 4, bend: 2, side: -1, faceTilt: 2 }, 0, 0);
 /** IN TOWN: upright, at his ease, his weight on one leg, the bow slung on his back (`stow`), one hand on his belt. */
