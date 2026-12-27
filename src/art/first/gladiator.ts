@@ -7,8 +7,8 @@
 //   and the fire of the crowd's favour in the mane (`fire`).
 // Lengths are the skeleton's: x the way he faces, y to his left, z up; an upright length of 1 is one dot.
 import { G_RIM } from '../heroes6/gladiator';
-import { Hung, Strand } from './gladiator_cloth';
-import type { Now, Rod, SheetOf } from './gladiator_cloth';
+import { Drape, Strand } from './gladiator_cloth';
+import type { Edge, Rod } from './gladiator_cloth';
 import { GF_BODY, GF_CANVAS, GF_SHIELD, GF_SIDES, GF_SWORD } from './gladiator_bones';
 import type { GfPosed, GfSide } from './gladiator_bones';
 import { Form, add, at3, bump, camera, clamp, cross, dot, len, lerp3, mean, mul, norm, paint, ring, sq, step, sub, tones } from './gladiator_paint';
@@ -29,7 +29,7 @@ const DARK = tones('#0f0b28', '#19133a', '#2a2050');
 const CYAN = tones('#0b4a68', '#1295b2', '#22d0e0', '#7af0f0', '#d8fffa', '#ffffff');
 
 const soft = (lo: number, hi: number, dark: number, sky: number, fold = 0.8) => (d: Look): number => {
-  const lit = lo + (hi - lo) * d.nl, night = dark + sky * clamp(d.ny) + 0.35 * clamp(-d.nx) + 0.15 * d.nz;
+  const lit = lo + (hi - lo) * d.nl, night = dark + sky * clamp(d.ny) + 0.75 * clamp(-d.nx) + 0.15 * d.nz - 0.25 * clamp(d.nx);
   return night + (lit - night) * step(0.3, 0.7, d.sun) - fold * d.occ;
 };
 /** Bronze rubbed bright: nearly white where it looks at the light, a narrow middle, a deep dark; on the side away from the light a breath of the floor. */
@@ -37,18 +37,24 @@ const metal = (d: Look): number => {
   const lit = 0.9 + 2.75 * d.nl + 0.45 * step(0.86, 0.97, d.nl), night = 0.75 + 0.9 * clamp(0.7 * d.ny + 0.35 * d.nz) + (d.nx > 0.25 ? 0.6 * step(0.35, 0.8, 1 - d.nz) : 0);
   return night + (lit - night) * step(0.3, 0.7, d.sun) - 0.7 * d.occ;
 };
-const skin: Stuff = { tones: SKIN, shade: soft(1.25, 3.75, 0.85, 0.7), rim: 0.35, under: 0.8, whole: 6 };
+const skin: Stuff = { tones: SKIN, least: 1, shade: soft(1.25, 3.75, 1.0, 0.8), rim: 0.35, under: 0.8, whole: 6 };
 const gold: Stuff = { tones: GOLD, shade: metal, rim: 0.8, under: 1.1, whole: 4 };
+/** The helm, the comb: the same, never so dark that a seam of it is a line. */
+const crown: Stuff = { ...gold, least: 1, under: 0.8 };
 const red: Stuff = { tones: RED, shade: soft(1.25, 3.7, 0.8, 0.7), rim: 0.4, under: 0.8, whole: 5, takes: 0.3 };
 /** His mane: hair lets the light through; it is never dark red over all. */
 const mane: Stuff = { tones: RED, shade: soft(1.75, 4.0, 1.6, 0.75, 1.0), rim: 0.5, under: 0.9, whole: 5, takes: 0.3 };
-const shin: Stuff = { ...gold, least: 1 };
-const sign: Stuff = { tones: GOLD, shade: (d) => 1.7 + 2.0 * d.nl * step(0.3, 0.7, d.sun) + 0.3 * clamp(d.ny), rim: 0, under: 0, whole: 3, bold: 1.25 };
-const enamel: Stuff = { tones: RED, shade: (d) => 0.95 + 2.2 * d.nl * step(0.3, 0.7, d.sun) + 0.35 * clamp(d.ny) - 0.5 * d.occ, rim: 0, under: 0.8, whole: 8, takes: 0.3 };
+/** The bronze on his shins, which look down as he stands: what shade falls on it stays light. */
+const shin: Stuff = { ...gold, least: 1, shade: (d) => { const k = Math.hypot(d.nx, d.nz) || 1, side = clamp((-0.72 * d.nx + 0.66 * d.nz) / k); return 1.0 + 2.9 * side ** 1.5 - 0.75 * (1 - step(0.3, 0.7, d.sun)) - 0.5 * d.occ + (d.nx > 0.4 ? 0.5 * step(0.5, 0.9, 1 - d.nz) : 0); } };
+const IVORY = tones('#8a6a5a', '#e8c070', '#ffe9a8', '#fffbe4');
+const sign: Stuff = { tones: IVORY, least: 1, shade: (d) => 1.3 + 1.7 * d.nl * step(0.3, 0.7, d.sun), rim: 0, under: 0, whole: 4 };
+const enamel: Stuff = { tones: RED, shade: (d) => 0.95 + 2.2 * d.nl * step(0.3, 0.7, d.sun) + 0.35 * clamp(d.ny) - 0.5 * d.occ, rim: 0, under: 0, least: 1, whole: 8, takes: 0.3 };
+/** Red lacquer over bronze: the guard on his shoulder. */
+const lacquer: Stuff = { tones: RED, shade: (d) => soft(1.1, 3.6, 0.9, 0.9)(d) + 0.9 * step(0.9, 0.97, d.nl), rim: 0.3, under: 0.8, whole: 6, takes: 0.3 };
 const cloth: Stuff = { tones: CLOTH, shade: soft(1.4, 3.8, 0.9, 0.6), rim: 0.4, under: 0.8, whole: 5 };
 const leather: Stuff = { tones: LEATHER, shade: soft(1.1, 3.5, 0.7, 0.6), rim: 0.5, under: 0.8, whole: 4 };
 const hide: Stuff = { tones: HIDE, shade: (d) => soft(0.6, 2.4, 0.5, 0.5)(d), rim: 0.3, under: 0.6, whole: 4 };
-const steel: Stuff = { tones: STEEL, shade: (d) => 1.7 + 2.6 * d.nl + 0.6 * clamp(d.ny) - (d.sun > 0.4 ? 0 : 0.5), rim: 0.8, under: 0.5, whole: 3, bold: 1.3 };
+const steel: Stuff = { tones: STEEL, shade: (d) => 1.7 + 2.6 * d.nl + 0.6 * clamp(d.ny) - (d.sun > 0.4 ? 0 : 0.5), rim: 0.8, under: 0.3, least: 1, whole: 3, bold: 1.3 };
 const gloom: Stuff = { tones: DARK, shade: (d) => 0.3 + 0.8 * clamp(d.ny), under: 0, whole: 2, takes: 0 };
 const burning: Stuff = { tones: CYAN, shade: (d) => 5 * d.u, glows: true, bold: 1.8 };
 
@@ -62,13 +68,13 @@ export function gfBelt(s: Skeleton): Belt {
 const onBelt = (w: Belt, deg: number, more = 0, up = 0): V3 => at3(at3(w.c, w.f, Math.cos(deg * D) * (w.a + more), w.l, Math.sin(deg * D) * (w.b + more)), w.u, up);
 /** His strips: at which angles round the hips each hangs (0 before him, 90 at his left), how broad (degrees), how long; and the two tongues. */
 const STRIPS: readonly { a: number; w: number; long: number }[] = [
-  { a: 40, w: 33, long: 11.5 }, { a: 76, w: 34, long: 12.5 }, { a: 112, w: 34, long: 12.5 }, { a: 147, w: 32, long: 11.5 },
-  { a: -40, w: 33, long: 12 }, { a: -76, w: 34, long: 12 }, { a: -112, w: 34, long: 13 }, { a: -147, w: 32, long: 12 },
+  { a: 40, w: 33, long: 10 }, { a: 76, w: 34, long: 11 }, { a: 112, w: 34, long: 11 }, { a: 147, w: 32, long: 10.5 },
+  { a: -40, w: 33, long: 10.5 }, { a: -76, w: 34, long: 10.5 }, { a: -112, w: 34, long: 11.5 }, { a: -147, w: 32, long: 10.5 },
 ];
-const TONGUES: readonly { a: number; w: number; long: number }[] = [{ a: 2, w: 52, long: 21 }, { a: 180, w: 54, long: 23 }];
-const SHEETS: readonly { of: SheetOf; a: number; w: number; more: number }[] = [
-  ...STRIPS.map((q, i) => ({ of: { cols: 2, rows: 6, long: q.long, flare: 0.12, stiff: 0.16, air: 0.7 }, a: q.a, w: q.w, more: i % 2 ? 0.7 : 1.4 })),
-  ...TONGUES.map((q) => ({ of: { cols: 5, rows: 8, long: q.long, flare: 0.3, stiff: 0.1, air: 1.1 }, a: q.a, w: q.w, more: 0.2 })),
+const TONGUES: readonly { a: number; w: number; long: number }[] = [{ a: 0, w: 96, long: 16 }, { a: 180, w: 100, long: 17.5 }];
+const SHEETS: readonly { of: Drape['of']; cols: number; a: number; w: number; more: number }[] = [
+  ...STRIPS.map((q, i) => ({ of: { long: q.long, rows: 6, stiff: 150 + 23 * ((i * 3) % 5), flare: 0.16, air: 0.9 }, cols: 2, a: q.a, w: q.w, more: i % 2 ? 0.7 : 1.4 })),
+  ...TONGUES.map((q, i) => ({ of: { long: q.long, rows: 8, stiff: 95 + 14 * i, flare: 0.1, air: 1.2 }, cols: 7, a: q.a, w: q.w, more: 0.2 })),
 ];
 /** THE LONG HAIR of the crest that falls behind him: where on the comb each lock begins (degrees over the helm from the brow), to which side, how long, how thick. */
 const FALLS: readonly { at: number; side: number; long: number; r: number; heavy: number }[] = [
@@ -77,32 +83,33 @@ const FALLS: readonly { at: number; side: number; long: number; r: number; heavy
 export interface Loose { sheets: readonly (readonly (readonly V3[])[])[]; hair: readonly (readonly V3[])[]; /** how far the tips of the standing hair lag, in his lengths */ lag: V3 }
 /** Everything loose on him, stepped through a move: `new GfLoose(posed)`, then `to(posed, seconds, wind)` for each picture, `now()` for the painter. */
 export class GfLoose {
-  private readonly sheets: Hung[];
+  private readonly sheets = SHEETS.map((q) => new Drape(q.of));
+  private edges: readonly Edge[];
   private readonly hair: Strand[];
   private off: [number, number, number] = [0, 0, 0];
   private vel: [number, number, number] = [0, 0, 0];
   private was: V3;
   private pace: V3 = [0, 0, 0];
   constructor(private last: GfPosed) {
-    this.sheets = this.give(last, [0, 0, 0]).map((n, i) => new Hung(SHEETS[i].of, n));
+    this.edges = this.give(last, [0, 0, 0]);
     this.hair = FALLS.map((h) => { const r = root(last.s, h); return new Strand(h.long, 7, r.p, r.way, h.heavy); });
     this.was = last.s.head;
     this.settle();
   }
-  private give(p: GfPosed, wind: V3): Now[] {
+  private give(p: GfPosed, wind: V3): Edge[] {
     const s = p.s, w = gfBelt(s), rods: Rod[] = [
-      { a: s.hipL, b: s.kneeL, ra: B.legR[0] + 1.3, rb: B.legR[1] + 1.2 }, { a: s.hipR, b: s.kneeR, ra: B.legR[0] + 1.3, rb: B.legR[1] + 1.2 },
-      { a: s.kneeL, b: s.ankleL, ra: B.legR[1] + 1.6, rb: B.legR[2] + 1.2 }, { a: s.kneeR, b: s.ankleR, ra: B.legR[1] + 1.6, rb: B.legR[2] + 1.2 },
-      { a: s.hipL, b: s.hipR, ra: B.pelvisDeep + 0.8, rb: B.pelvisDeep + 0.8 },
+      { a: s.hipL, b: s.kneeL, ra: B.legR[0] + 1.7, rb: B.legR[1] + 1.4 }, { a: s.hipR, b: s.kneeR, ra: B.legR[0] + 1.7, rb: B.legR[1] + 1.4 },
+      { a: s.kneeL, b: s.ankleL, ra: B.legR[1] + 2.0, rb: B.legR[2] + 1.4 }, { a: s.kneeR, b: s.ankleR, ra: B.legR[1] + 2.0, rb: B.legR[2] + 1.4 },
     ];
-    return SHEETS.map(({ of, a, w: wide, more }) => {
-      const deg = Array.from({ length: of.cols }, (_, j) => a + wide * (j / (of.cols - 1) - 0.5));
-      return { top: deg.map((g) => onBelt(w, g, more, -2.4)), out: deg.map((g) => norm(sub(onBelt(w, g, 1), onBelt(w, g)))), rods: more > 0.5 ? rods.map((r) => ({ ...r, ra: r.ra + 0.9, rb: r.rb + 0.9 })) : rods, wind, floor: 0.7 };
+    return SHEETS.map(({ cols, a, w: wide, more }) => {
+      const deg = Array.from({ length: cols }, (_, j) => a + wide * (j / (cols - 1) - 0.5));
+      return { top: deg.map((g) => onBelt(w, g, more, -2.4)), out: deg.map((g) => norm(sub(onBelt(w, g, 1), onBelt(w, g)))), rods: more > 0.5 ? rods.map((r) => ({ ...r, ra: r.ra + 0.9, rb: r.rb + 0.9 })) : rods, wind };
     });
   }
   private step(p: GfPosed, wind: V3, dt: number): void {
-    const now = this.give(p, wind), s = p.s, u = s.upper, slung = p.shield?.back ? 5 : 0;
-    this.sheets.forEach((h, i) => h.step(now[i], dt));
+    const s = p.s, u = s.upper, slung = p.shield?.back ? 5 : 0;
+    this.edges = this.give(p, wind);
+    this.sheets.forEach((h, i) => h.step(this.edges[i], dt));
     const rods: Rod[] = [{ a: s.ribs, b: at3(s.neck, u[2], -2), ra: B.ribDeep + 3.2 + slung, rb: B.ribDeep + 2.0 + slung }, { a: s.shoulderL, b: s.shoulderR, ra: 6.4, rb: 6.4 }, { a: s.head, b: at3(s.head, s.face[2], -1), ra: 7.6, rb: 7.6 }];
     this.hair.forEach((h, i) => { const r = root(s, FALLS[i]); h.step(r.p, r.way, rods, wind, dt); });
     // (the standing hair: one spring, shaken by how his head goes)
@@ -114,7 +121,7 @@ export class GfLoose {
     }
   }
   /** Let it hang still where he is. */
-  settle(wind: V3 = [0, 0, 0], secs = 1.2): this { this.was = this.last.s.head; this.pace = [0, 0, 0]; for (let i = 0; i < secs * 240; i++) this.step(this.last, wind, 1 / 240); return this; }
+  settle(wind: V3 = [0, 0, 0], secs = 1.2): this { this.was = this.last.s.head; this.pace = [0, 0, 0]; this.sheets.forEach((h) => h.still()); for (let i = 0; i < secs * 240; i++) this.step(this.last, wind, 1 / 240); return this; }
   /** On to the next picture, `secs` after the last; `wind`: the air over him in lengths a second (a run at his pace: [-pace, 0, 0]). */
   to(p: GfPosed, secs: number, wind: V3 = [0, 0, 0]): this {
     const n = Math.max(1, Math.round(secs * 240)), a = this.last;
@@ -122,7 +129,7 @@ export class GfLoose {
     this.last = p;
     return this;
   }
-  now(): Loose { return { sheets: this.sheets.map((h) => h.rows()), hair: this.hair.map((h) => h.points()), lag: [...this.off] }; }
+  now(): Loose { return { sheets: this.sheets.map((h, i) => h.rows(this.edges[i])), hair: this.hair.map((h) => h.points()), lag: [...this.off] }; }
 }
 const PTS = ['pelvis', 'waist', 'ribs', 'neck', 'head', 'shoulderL', 'shoulderR', 'hipL', 'hipR', 'kneeL', 'kneeR', 'ankleL', 'ankleR'] as const;
 /** Him between two pictures, as far as what is loose needs him. */
@@ -211,11 +218,12 @@ function legs(f: Form, s: Skeleton, cam: Cam): void {
     const lie = (q: V3): V3 => (q[2] < 0.02 ? [q[0], q[1], 0.02] : q);
     const row = (x: number, w: number, hi: number, lo = 0): V3[] => [[-1, 0], [-0.94, 0.45], [-0.6, 0.86], [0, 1.04], [0.6, 0.86], [0.94, 0.45], [1, 0]].map(([l, z]) => lie(at3(sole, foot, x, fy, l * w, up, lo + z * hi)));
     f.begin(`sole${S}`, hide, dk);
-    f.loft([[-2.0, 1.8], [-0.6, 2.9], [L * 0.5, 3.0], [L * 0.86, 3.7], [L + 1.9, 2.6], [L + 2.7, 1.0]].map(([x, w]) => [[-1, 0], [1, 0], [1, -0.9], [-1, -0.9]].map(([l, z]) => lie(at3(sole, foot, x, fy, l * w, up, z + 0.2)))), { cap: [true, true] });
+    f.loft([[-2.0, 1.8], [-0.6, 2.9], [L * 0.5, 3.3], [L * 0.86, 4.2], [L + 2.4, 3.2], [L + 3.6, 1.4]].map(([x, w]) => [[-1, 0], [1, 0], [1, -0.9], [-1, -0.9]].map(([l, z]) => lie(at3(sole, foot, x, fy, l * w, up, z + 0.2)))), { cap: [true, true] });
     f.begin(`foot${S}`, skin, dk);
-    f.loft([row(-1.7, 1.5, 3.0), row(-0.6, 2.4, 4.6), row(L * 0.32, 2.5, 5.2), row(L * 0.6, 3.0, 3.9), row(L * 0.86, 3.3, 2.7), row(L + 0.9, 2.9, 1.9), row(L + 2.0, 1.7, 1.2)], { cap: [true, true] });
+    f.loft([row(-1.7, 1.5, 3.0), row(-0.6, 2.4, 4.6), row(L * 0.32, 2.7, 5.4), row(L * 0.6, 3.3, 4.2), row(L * 0.86, 3.8, 3.0), row(L + 1.4, 3.3, 2.2), row(L + 2.8, 2.2, 1.4)], { cap: [true, true] });
     f.begin(`lace${S}`, leather, dk);
-    f.loft([row(L * 0.56, 3.3, 4.4), row(L * 0.76, 3.6, 3.5)], {});
+    f.loft([row(L * 0.52, 3.5, 4.9), row(L * 0.8, 4.0, 3.7)], {});
+    for (const l of [-0.42, 0.02, 0.44]) f.line(`foot${S}`, [at3(sole, foot, L * 0.95, fy, l * 3.5, up, 2.6 - 1.4 * Math.abs(l)), at3(sole, foot, L + 2.6, fy, l * 2.6, up, 1.3)], { add: -1 }, 1.6);
   }
 }
 
@@ -257,7 +265,7 @@ function skirt(f: Form, s: Skeleton, loose: Loose): void {
     if (n >= STRIPS.length) {
       f.begin(`tongue${n}`, cloth);
       const mid = mean(...rows[R]), d = norm(sub(mid, mean(...rows[R - 1])), [0, 0, -1]);
-      f.loft([...rows, rows[R].map((q, j) => add(lerp3(q, mid, 0.12), mul(d, [1.2, 3.0, 1.6, 3.4, 0.8][j])))], { open: true });
+      f.loft([...rows, rows[R].map((q, j) => add(lerp3(q, mid, 0.12), mul(d, [0.2, 1.0, 1.8, 1.2, 0.6, 1.6, 0.2][j])))], { open: true });
       return;
     }
     // (a strip has a thickness: its face and its two edges; its end is a leaf of bronze)
@@ -266,7 +274,7 @@ function skirt(f: Form, s: Skeleton, loose: Loose): void {
     f.loft(rows.map(face), { cap: [true, true] });
     const e = face(rows[R], R), e0 = face(rows[R - 1], R - 1), d = norm(sub(e[2], e0[2])), grow = (k: number, by: number): V3[] => e.map((q) => add(lerp3(e[2], q, k), mul(d, by)));
     f.begin(`tip${n}`, gold, 0.2);
-    f.loft([grow(1.08, -2.2), grow(1.14, -1.8), grow(1.12, 0.4), grow(0.7, 2.0), grow(0.05, 3.2)].map((r, i) => (i < 4 ? r.map((q) => add(q, mul(sub(q, r[0]), 0.02))) : r)), { cap: [true, true] });
+    f.loft([grow(1.04, -1.5), grow(1.1, -1.2), grow(1.1, 0.4), grow(0.7, 1.7), grow(0.05, 2.5)].map((r, i) => (i < 4 ? r.map((q) => add(q, mul(sub(q, r[0]), 0.02))) : r)), { cap: [true, true] });
   });
 }
 
@@ -317,12 +325,14 @@ function arms(f: Form, p: GfPosed, cam: Cam): void {
   const T = [-1, -0.94, -0.8, -0.58, -0.3, 0, 0.3, 0.58, 0.8, 0.94, 1], arc = (g: number, r: number): V3[] => T.map((t) => on(g, t, r));
   f.begin('guardlame', gold, dk - 0.35);
   f.loft([arc(64, 0.9), arc(98, 0.93), arc(101, 1.0), arc(105, 1.0), arc(105, 0.9)], { open: true });
-  f.begin('guard', gold, dk + 0.1);
-  f.loft([arc(-42, 0.98), arc(-20, 1.0), arc(12, 1.04), arc(46, 1.04), arc(68, 1.0), arc(72, 1.09), arc(78, 1.09), arc(78, 0.98)], { open: true });
-  // (it stands up beside his helm in one curved plate)
-  f.begin('wing', gold, dk + 0.2);
-  const W0 = [-1, -0.7, -0.35, 0, 0.35, 0.7, 1], wing = (up: number, o: number, wd: number): V3[] => W0.map((t) => at3(at3(on(4, t * 0.72 * wd, 1.03), cu, up * (1 - 0.3 * t * t)), out, o + 1.2 * t * t));
-  f.loft([wing(-0.6, 0, 1), wing(2.0, 0.9, 1), wing(4.2, 2.6, 0.97), wing(5.0, 3.6, 0.95), wing(5.4, 3.0, 0.93)], { open: true });
+  f.begin('guard', lacquer, dk);
+  f.loft([arc(-40, 0.98), arc(-20, 1.0), arc(12, 1.04), arc(46, 1.04), arc(70, 1.0)], { open: true });
+  f.begin('guardlip', gold, dk + 0.2);
+  f.loft([arc(66, 1.0), arc(68, 1.1), arc(80, 1.1), arc(81, 0.97)], { open: true });
+  // (toward his neck it stands up in a broad collar, bronze along its edge)
+  const W0 = [-1, -0.8, -0.5, -0.2, 0.2, 0.5, 0.8, 1], wing = (up: number, o: number): V3[] => W0.map((q) => at3(at3(on(-16, q * 0.86, 1.02), cu, up * (1 - 0.35 * q * q)), out, o));
+  f.begin('collar', gold, dk);
+  f.loft([wing(-1.6, 0.9), wing(1.6, 1.0), wing(3.0, 0.8), wing(3.2, 0), wing(2.4, -0.9), wing(-1.6, -1.0)], { open: true });
 }
 /** A FIST round what it holds: the back of the hand, four fingers bent round it, the thumb over them. */
 function fist(f: Form, S: string, hand: V3, fd: V3, g: V3, trunkAt: V3, dk: number): void {
@@ -358,29 +368,29 @@ function helm(f: Form, s: Skeleton, eyes: number): void {
   const inner = (r: number, u: number): V3[] => Array.from({ length: 15 }, (_, i) => rnd(-84 + i * 12, r, u));
   f.loft([inner(0.92, 2.6), inner(0.95, 0), inner(0.93, -4), inner(0.86, -7.2)], { open: true });
   // the bowl
-  f.begin('bowl', gold, -0.1);
+  f.begin('bowl', crown, -0.1);
   const N = 30;
   f.loft([[-1.2, 1.0], [1.6, 1.02], [3.6, 0.93], [5.4, 0.74], [6.6, 0.46], [7.1, 0.08]].map(([u, r]) => Array.from({ length: N }, (_, i) => { const q = rnd((i / N) * 360, r, u), o = at(-0.4, 0, u); return u > 2 ? lerp3(q, ring(o, x, HX * r, y, HY * r, N)[i], clamp((u - 1.6) / 4)) : q; })), { cap: [false, true] });
   // the neck guard, turned out over the nape
-  f.begin('nape', gold, -0.2);
+  f.begin('nape', crown, -0.2);
   const back = (r: number, u: number): V3[] => Array.from({ length: 15 }, (_, i) => rnd(82 + i * 14, r, u));
   f.loft([back(1.0, -0.6), back(1.02, -3.4), back(1.12, -5.6), back(1.42, -7.6), back(1.5, -7.9), back(1.44, -8.4)], { open: true });
   // the cheek plates: from the ear round toward the mouth, cut away for the eye, drawn in to the chin; between them the grille
   for (const sg of [1, -1]) {
-    f.begin(sg > 0 ? 'cheekL' : 'cheekR', gold, 0.1);
+    f.begin(sg > 0 ? 'cheekL' : 'cheekR', crown, 0.1);
     const row = (g0: number, r: number, u: number, u2 = u): V3[] => [96, 82, 68, 54, 40].map((g, i) => { const k = i / 4, gg = g + (g0 - 40) * k; return rnd(sg * gg, r + 0.05 * Math.sin(k * Math.PI), u + (u2 - u) * k * k); });
     f.loft([row(60, 1.05, -1.0, -2.2), row(47, 1.12, -2.8, -3.0), row(40, 1.14, -4.8, -5.0), row(33, 1.1, -6.8, -7.2), row(20, 1.02, -8.2, -9.2)], { open: true });
   }
-  f.begin('chin', gold, 0.2);
+  f.begin('chin', crown, 0.2);
   f.loft([[1.04, -6.9], [1.12, -7.3], [1.1, -8.6], [1.0, -9.4]].map(([r, u]) => [-36, -24, -12, 0, 12, 24, 36].map((g) => rnd(g, r, u + 0.4 * Math.abs(g / 36)))), { open: true });
   // the grille: two upright bars before the dark
-  f.begin('bars', gold, -1.2);
+  f.begin('bars', crown, -1.2);
   for (const g of [-13, 13]) f.tube([rnd(g, 1.05, -2.6), rnd(g, 1.08, -4.8), rnd(g, 1.05, -7.4)], [0.5, 0.5, 0.5], y, 5);
   // the brow: a thick lip from temple to temple, drawn up to a point in the middle; from it a short nose bar down between the eyes
-  f.begin('brow', gold, 0.5);
+  f.begin('brow', crown, 0.5);
   const lip = (r: number, u: number): V3[] => Array.from({ length: 17 }, (_, i) => { const g = -96 + i * 12; return rnd(g, r + 0.05 * bump(g, 0, 50), u + (u > 3 ? 2.2 : 0.5) * bump(g, 0, 44)); });
   f.loft([lip(1.0, 4.2), lip(1.1, 3.7), lip(1.16, 2.6), lip(1.13, 1.9), lip(0.98, 1.8)], { open: true });
-  f.begin('nose', gold, 0.3);
+  f.begin('nose', crown, 0.3);
   f.loft([[1.08, 2.4, 8], [1.1, 0.4, 6], [1.1, -1.6, 6.5], [1.05, -2.6, 8]].map(([r, u, w]) => [-1, -0.4, 0.4, 1].map((k) => rnd(k * w, r + (1 - Math.abs(k)) * 0.03, u))), { open: true });
   // two glints in the dark
   if (eyes > 0.02) for (const sg of [1, -1]) {
@@ -399,7 +409,7 @@ const LOCKS: readonly { at: number; long: number; lean: number; side: number; w:
 ];
 function crest(f: Form, s: Skeleton, loose: Loose, fire: number): void {
   const y = s.face[1];
-  f.begin('comb', gold, 0.1);
+  f.begin('comb', crown, 0.1);
   f.loft(Array.from({ length: 13 }, (_, i) => { const g = 24 + i * 12.5; return [over(s, g, -0.6, -1.7), over(s, g, 1.5, -1.5), over(s, g, 1.9, 0), over(s, g, 1.5, 1.5), over(s, g, -0.6, 1.7)]; }), { cap: [true, true], open: false });
   const lag = loose.lag;
   LOCKS.forEach((k, n) => {
@@ -442,33 +452,49 @@ function shield(f: Form, p: GfPosed): void {
     return at3(c, l, X, up, Y, n, dome(k) + 0.25);
   });
   f.begin('rim', gold, 0.15);
-  f.loft([row(0.83, -0.9), row(0.95, -1.0), row(1.0, -0.1), row(0.97, 0.9), row(0.88, 1.2), row(0.82, 0.5)], {});
+  f.loft([row(0.84, -0.8), row(0.96, -1.0), row(1.0, -0.2), row(0.97, 0.8), row(0.85, 1.3), row(0.85, 0.2)], { ringed: false });
 }
 
 // THE GRIFFIN, his sign: an eagle's head and wing on a lion's body, risen on its hind legs, one claw out before it; beaten in bronze. (across, upright; dots on the shield)
 /** How far it is turned on the shield so that it stands upright while he stands (degrees from the forearm's own line). */
-const SIGN_TURN = 180;
-type Poly = readonly (readonly [number, number])[];
-const GRIFFIN: readonly { name: string; add: number; at: Poly }[] = [
-  { name: 'tail', add: -0.5, at: [[2.6, -5.4], [5.6, -6.2], [8.0, -4.4], [8.4, -1.6], [9.4, 0.2], [7.4, 0.6], [6.2, -0.4], [6.8, -2.2], [6.2, -3.8], [4.8, -4.2], [3.0, -3.4]] },
-  { name: 'wing', add: 0.5, at: [[-1.6, 1.6], [-0.4, 5.6], [2.6, 8.8], [7.0, 10.0], [6.2, 8.0], [9.0, 7.2], [7.2, 5.6], [9.2, 4.0], [6.8, 3.0], [7.2, 1.2], [3.6, 0.6], [1.6, -1.0]] },
-  { name: 'body', add: 0, at: [[-5.4, 9.6], [-3.4, 8.8], [-1.8, 7.0], [-1.0, 4.4], [0.4, 1.4], [3.4, -1.4], [4.2, -4.0], [3.4, -6.4], [1.4, -7.4], [2.2, -9.2], [-1.8, -9.2], [-1.4, -7.6], [0, -6.2], [-0.8, -4.2], [-2.8, -3.0], [-3.6, -5.2], [-6.8, -6.0], [-6.4, -4.2], [-5.0, -3.4], [-4.6, -1.4], [-5.4, 0.4], [-8.8, -0.2], [-9.6, 1.8], [-7.6, 2.6], [-5.0, 2.8], [-4.8, 4.2], [-6.4, 4.0], [-8.4, 4.0], [-8.8, 5.6], [-7.6, 7.2], [-6.0, 7.8]] },
-];
-/** A flat drawing laid over a bowed face, in narrow rows. */
-function inlay(f: Form, at: Poly, place: (a: number, b: number) => V3): void {
-  const ys = at.map((q) => q[1]), y0 = Math.min(...ys), y1 = Math.max(...ys), H = 0.4;
-  const cuts = (y: number): number[] => { const xs: number[] = []; at.forEach(([ax, ay], i) => { const [bx, by] = at[(i + 1) % at.length]; if (ay > y !== by > y) xs.push(ax + ((bx - ax) * (y - ay)) / (by - ay)); }); return xs.sort((a, b) => a - b); };
-  for (let y = y0; y < y1; y += H) {
-    const xs = cuts(y + H / 2);
-    for (let i = 0; i + 1 < xs.length; i += 2) {
-      const n = Math.max(1, Math.ceil((xs[i + 1] - xs[i]) / 2.5));
-      for (let j = 0; j < n; j++) { const a = xs[i] + ((xs[i + 1] - xs[i]) * j) / n, b = xs[i] + ((xs[i + 1] - xs[i]) * (j + 1)) / n; f.flat([place(a, y), place(b, y), place(b, y + H), place(a, y + H)]); }
-    }
-  }
-}
+const SIGN_TURN = 210;
+/** Drawn dot by dot, so that it is a griffin at the size it is seen: beak and ear, the wing of three feathers, one claw held out, the hind leg, the tail. */
+const GRIFFIN = [
+  '.........##...........',
+  '.......####.....###...',
+  '.....######....#####..',
+  '...####.###...#######.',
+  '..#########..#######..',
+  '.##########..######...',
+  '.##...#####..#########',
+  '.##...####..#########.',
+  '......####..######....',
+  '.....#####..######....',
+  '.##..#####..########..',
+  '##########...######...',
+  '##..#######...........',
+  '....########......###.',
+  '......########...##.##',
+  '......##########....##',
+  '....####..###########.',
+  '...###.....########...',
+  '...##......#####......',
+  '..........#####.......',
+  '........######........',
+] as const;
 function griffin(f: Form, place: (a: number, b: number) => V3): void {
-  for (const g of GRIFFIN) { f.begin(`griffin ${g.name}`, sign, g.add); inlay(f, g.at, (a, b) => (g.name === 'body' ? at3(place(a, b), norm(sub(place(a, b), place(0, 0)), [0, 0, 0]), 0) : place(a, b))); }
-  f.dot('griffin body', place(-5.4, 6.4), { tone: 0 }, 2);
+  f.begin('griffin', sign);
+  const W = GRIFFIN[0].length, H = GRIFFIN.length, C = 0.88;
+  GRIFFIN.forEach((row, j) => {
+    for (let i = 0; i < W; i++) {
+      if (row[i] !== '#') continue;
+      let e = i;
+      while (e + 1 < W && row[e + 1] === '#' && e - i < 2) e++;
+      const x0 = (i - W / 2) * C, x1 = (e + 1 - W / 2) * C, y0 = (H / 2 - j) * C;
+      f.flat([place(x0, y0), place(x1, y0), place(x1, y0 - C), place(x0, y0 - C)]);
+      i = e;
+    }
+  });
 }
 
 // --- THE SWORD: a broad leaf with a ridge down it, one side bright; a plain guard, a great round pommel -------------------------------------------------

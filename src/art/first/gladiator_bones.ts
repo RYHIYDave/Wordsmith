@@ -48,7 +48,7 @@ export const GF_BASE: GfBones = { ...standing(GF_BODY), sAz: 40, sEl: 0, shield:
  */
 export const GF_REST: GfBones = {
   ...GF_BASE,
-  px: 0.5, py: -1.8, pz: -5.8, yaw: 15, pitch: -3, roll: 4, twist: -21, bend: -8, side: -7,
+  px: 0.5, py: -1.8, pz: -4.6, yaw: 15, pitch: -3, roll: 4, twist: -21, bend: -8, side: -7,
   faceTurn: 0, faceUp: 6, faceTilt: 0,
   lhIn: 0, lhx: 3.5, lhy: 14, lhz: -18.5, le: -24, sAz: 50, sEl: 6,
   rhIn: 0, rhx: 9.5, rhy: -11.5, rhz: -18, re: -16, wAz: -14, wEl: -16, wRoll: 0,
