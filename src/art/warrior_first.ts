@@ -30,10 +30,11 @@ export const WF_CANVAS = { w: 360, h: 300, ax: 180, ay: 210 };
 // --- WHAT HE IS MADE OF: five tones each, a good step apart, darkest first -----------------------------------------------------------------------
 const STEEL = tones('#231f58', '#3a4980', '#7796b4', '#cfe0e8', '#fffcf0');
 const BLADE = tones('#24235c', '#40568c', '#86a8c2', '#dcebee', '#fffef6');
-const MAIL = tones('#100d2e', '#20204c', '#3a4274', '#6a789c', '#a4b0c8');
+/** (nothing on him is as dark as the line but the gap of his helm) */
+const MAIL = tones('#211f50', '#2b2d64', '#414c80', '#6a789c', '#a4b0c8');
 const RED = tones('#5a1038', '#80122e', '#cc1f28', '#f7432c', '#ff8a4c');
 const LINING = tones('#3c0c34', '#560f38', '#7a183c', '#9c2440', '#be3a48');
-const WINE = tones('#380c3a', '#5a0f3a', '#9c1c40', '#d2344c', '#f47468');
+const WINE = tones('#2c0a33', '#4f0e38', '#84173a', '#ae2641', '#d8505a');
 const PLUM = tones('#221038', '#2e1440', '#50265c', '#78427a', '#a874a0');
 const IRON = tones('#211e50', '#2c3464', '#5a7090', '#a2b8c2', '#ecf2ec');
 /** (the pouch at his belt, brown as today's: “plum” it was a lump one could not name) */
@@ -97,8 +98,8 @@ export function beltOf(s: Skeleton): Belt {
   return { c: add(s.pelvis, mul(hu, B.waist * 0.78)), f: hf, l: hl, u: hu, a: B.waistDeep + 2.5, b: B.waistHalf + 2.7 };
 }
 const onBelt = (w: Belt, deg: number, more = 0, up = 0): V3 => at3(at3(w.c, w.f, Math.cos(deg * D) * (w.a + more), w.l, Math.sin(deg * D) * (w.b + more)), w.u, up);
-/** What his coat is given at a moment. `cling`: how it goes with the thigh it lies on; `press`: how much of the wind what hangs before him feels at the least (running, it is pressed to his thighs); `sword`: it stays inside of the great sword at his hip. */
-export function clothNow(s: Skeleton, wind: V3, floor = 0.7, knee = 5.4, cling = 0.6, press = 0, sword = false): Now[] {
+/** What his coat is given at a moment. `cling`: how it goes with the thigh it lies on; `press`: how much of the wind what hangs before him feels at the least (running, it is pressed to his thighs); `sword`: it stays inside of the great sword at his hip or on his back. */
+export function clothNow(s: Skeleton, wind: V3, floor = 0.7, knee = 5.4, cling = 0.6, press = 0, sword: 'hip' | 'back' | null = null): Now[] {
   const w = beltOf(s), rods: Rod[] = [
     // (`knee`: the point of its plate stands five lengths out from the bone; as he runs less is asked, or his knees would part the coat and it would never hang before him)
     { a: s.hipL, b: s.kneeL, ra: B.legR[0] + 1.9, rb: B.legR[1] + knee }, { a: s.hipR, b: s.kneeR, ra: B.legR[0] + 1.9, rb: B.legR[1] + knee },
@@ -107,7 +108,7 @@ export function clothNow(s: Skeleton, wind: V3, floor = 0.7, knee = 5.4, cling =
     // (and what lies between his thighs: a flap before him does not slip through to his back)
     ...[0.4, 0.7, 1].map((k): Rod => ({ a: lerp3(s.hipL, s.kneeL, k), b: lerp3(s.hipR, s.kneeR, k), ra: 5.4 - 1.4 * k, rb: 5.4 - 1.4 * k })),
   ];
-  const g = swordOf(s), flat = norm(cross(s.point, s.across)), to = dot(sub(s.pelvis, g.guard), flat) >= 0 ? 1 : -1, wall = sword ? { at: g.guard, t: s.point, e: s.across, n: mul(flat, to), long: WF_SWORD.blade as number, wide: WF_SWORD.wide as number } : null;
+  const g = sword === 'back' ? onHisBack(s) : { ...swordOf(s), point: s.point, across: s.across }, flat = norm(cross(g.point, g.across)), to = dot(sub(s.pelvis, g.guard), flat) >= 0 ? 1 : -1, wall = sword ? { at: g.guard, t: g.point, e: g.across, n: mul(flat, to), long: WF_SWORD.blade as number, wide: WF_SWORD.wide as number } : null;
   return FLAPS.map((f) => {
     const C = f.of.cols, deg = Array.from({ length: C }, (_, j) => f.a + ((f.b - f.a) * j) / (C - 1));
     return { top: deg.map((a) => onBelt(w, a, -0.3, -1.6)), out: deg.map((a) => norm(sub(onBelt(w, a, 1), onBelt(w, a)))), rods, wind: mul(wind, Math.max(f.lee, press)), floor, cling, ...(wall ? { wall } : {}) };
@@ -165,7 +166,7 @@ export function paintFirst(s: Skeleton, side: WuSide, around: FirstAround = {}, 
     const tf = sq(add(foot, mul(sq(sub(knee, lerp3(hip, ankle, 0.5)), td), 0.3)), td), ts = cross(td, tf), sf = sq(foot, sd), ss = cross(sd, sf);
     const os = dot(ts, out) >= 0 ? 1 : -1, oq = dot(ss, out) >= 0 ? 1 : -1;
     // mail behind and above, the plate of the thigh over it
-    f.begin(`thigh${S}`, mail, dk);
+    f.begin(`thigh${S}`, mail, dk + 0.5);
     f.loft([[0, lH + 0.6], [0.5, lH + 0.2], [1, lK + 0.2]].map(([t, r]) => ring(lerp3(hip, knee, t), tf, r, ts, r, 12)), { cap: [true, true] });
     f.begin(`cuisse${S}`, legsteel, dk);
     const cu1 = (t: number, r: number, k = 1): V3[] => [-116, -80, -44, -16, 0, 16, 44, 80, 116].map((a) => at3(lerp3(hip, knee, t), tf, Math.cos(a * D) * r + (a === 0 ? 1.1 * k : 0), ts, Math.sin(a * D) * r));
@@ -199,7 +200,8 @@ export function paintFirst(s: Skeleton, side: WuSide, around: FirstAround = {}, 
 
   // --- THE TRUNK: mail at his hips, the coat over a barrel of a chest ---------------------------------------------------------------------------
   const w = beltOf(s), hipMid = lerp3(s.hipL, s.hipR, 0.5);
-  f.begin('hauberk', mail, -0.5);
+  // (never as dark as a hole: between the coat's tails one sees that it is mail)
+  f.begin('hauberk', { ...mail, least: 1, under: 0.3 }, 0.9);
   f.loft([ring(at3(w.c, hu, -1), hf, w.a - 1.4, hl, w.b - 1.4, 18), ring(hipMid, hf, B.pelvisDeep + 1.5, hl, B.pelvisHalf + 2, 18), ring(at3(hipMid, hu, -5), hf, B.pelvisDeep + 1.2, hl, B.pelvisHalf + 2, 18)], { cap: [false, true] });
   const breast = add(s.ribs, mul(s.chest[2], B.chest * 0.42)), gut = lerp3(s.waist, s.ribs, 0.5);
   {
