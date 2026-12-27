@@ -101,6 +101,8 @@ export interface Stuff {
   gain?: number; lift?: number;
   /** The sun's share and the sky's (1 and 1). */
   sun?: number; sky?: number;
+  /** In her own shadow this much of the sun still reaches it (0: none), so that its folds are seen there too. */
+  through?: number;
   /** Where one tone ends and the next begins (0 to 1, one less than its tones); none: evenly. */
   cuts?: readonly number[];
   /** Polished: from this much of a mirror's answer on, `shine` tones more. */
@@ -123,7 +125,7 @@ export interface Stuff {
   paint?: (d: Dot) => number | readonly [number] | readonly [number, number] | null;
 }
 export interface Lay { back?: number; tag?: number; ghost?: boolean; /** Planes with hard edges rather than a skin the light turns over. */ hard?: boolean; closed?: boolean }
-interface Line { part: number; pts: readonly V3[]; how: { tone?: number; add?: number }; loose: number; only?: (d: { t: number }) => boolean }
+interface Line { part: number; pts: readonly V3[]; how: { tone?: number; add?: number; /** of another stuff */ ink?: number }; loose: number }
 
 export class Clay {
   readonly P: number[] = [];
@@ -198,7 +200,7 @@ export class Clay {
     return rows;
   }
   /** Dots along a line laid on the part `name`: seen where that part is seen, within `loose` of it toward the eye or away. */
-  line(name: string, pts: readonly V3[], how: { tone?: number; add?: number }, loose = 1.2): void { this.lines.push({ part: this.part(name), pts, how, loose }); }
+  line(name: string, pts: readonly V3[], how: { tone?: number; add?: number; ink?: number }, loose = 1.2): void { this.lines.push({ part: this.part(name), pts, how, loose }); }
 }
 
 // ---- THE SCULPTOR: forms that grow into each other --------------------------------------------------------------------------------------------
@@ -497,7 +499,7 @@ export function paint(clay: Clay, v: View, stamps: readonly Stamp[] = [], light:
       const u = Uu[q], w = Vv[q], r = 1 - u - w, a = t * 9, f = flipOf[t] ? -1 : 1;
       const nn = norm([(NN[a] * r + NN[a + 3] * u + NN[a + 6] * w) * f, (NN[a + 1] * r + NN[a + 4] * u + NN[a + 7] * w) * f, (NN[a + 2] * r + NN[a + 5] * u + NN[a + 8] * w) * f]);
       const pp: V3 = [P[a] * r + P[a + 3] * u + P[a + 6] * w, P[a + 1] * r + P[a + 4] * u + P[a + 7] * w, P[a + 2] * r + P[a + 5] * u + P[a + 8] * w], nl = dot(nn, L);
-      if (nl > 0 && sun.free(at3(pp, nn, 0.35), 0.35 + 0.8 * (1 - nl))) { sum += nl; suns++; }
+      if (nl > 0) { if (sun.free(at3(pp, nn, 0.35), 0.35 + 0.8 * (1 - nl))) { sum += nl; suns++; } else sum += nl * (s.through ?? 0); }
       cnt++; zz += Z[q]; nx += nn[0]; ny += nn[1]; nz += nn[2]; px += pp[0]; py += pp[1]; pz += pp[2];
       const e = (i - 1.5) ** 2 + (j - 1.5) ** 2;
       if (e < md) { md = e; mid = q; }
@@ -612,6 +614,7 @@ export function paint(clay: Clay, v: View, stamps: readonly Stamp[] = [], light:
         const t = q / steps, x = Math.floor(x0 + (x1 - x0) * t), y = Math.floor(y0 + (y1 - y0) * t), k = y * W + x;
         if (x < 0 || y < 0 || x >= W || y >= H || laid.has(k) || part[k] !== l.part || Math.abs(z1[k] - (q0 + (q1 - q0) * t)) > l.loose) continue;
         laid.add(k);
+        if (l.how.ink !== undefined) ink[k] = l.how.ink;
         const top = clay.stuffs[ink[k]].ramp.length - 1;
         tone[k] = clamp(l.how.tone ?? tone[k] + (l.how.add ?? 0), 0, top);
       }
