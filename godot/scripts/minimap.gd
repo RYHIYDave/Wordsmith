@@ -674,6 +674,7 @@ func _pause_audio(W: float, H: float) -> void:
 ## A press on the audio options (game pixels): a slider's track takes hold of it there; Back, the pause panel again.
 func audio_press(p: Vector2) -> void:
 	var L := _audio_layout(floorf(size.x / 2.0), floorf(size.y / 2.0))
+	p = Pages.near(p, [L["back"]])
 	if (L["back"] as Rect2).has_point(p):
 		_click()
 		_audio_back()

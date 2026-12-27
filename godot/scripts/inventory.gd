@@ -2593,7 +2593,7 @@ func _draw_reading(blink: bool, first: bool) -> void:
 		return
 	var W := _hw()
 	_sl = Slate.ON
-	var card_w := 190.0 * K if not _sl else minf(560.0, _nu.g1 - _nu.g0)
+	var card_w := 190.0 * K if not _sl else minf(Slate.u(640.0), _nu.g1 - _nu.g0)
 	var inner := card_w - (10.0 * K if not _sl else 36.0)
 	var rows: Array = []  # {t, c, px} a line of letters; {parts, px} a move's name; {gap} air
 	var about = null

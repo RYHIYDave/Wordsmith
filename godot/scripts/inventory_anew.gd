@@ -62,6 +62,8 @@ func lay() -> void:
 	TAB_H = S.TALL
 	x0 = _ix(I.offset_left) if tall else (12.0 if _narrow() else 18.0)
 	x1 = W - _ix(-I.offset_right)
+	CARD_W = 330.0 if S.LINE == 2 else 440.0
+	CARD_TWO = 270.0 if S.LINE == 2 else 320.0
 	g0 = W + _ix(I.offset_left)
 	g1 = 2.0 * W - 8.0 if not tall else 2.0 * W - _ix(-I.offset_right)
 	col = floorf((x1 - x0 + 6.0) / 8.0)
@@ -528,7 +530,7 @@ func _socket(c: Dictionary, blink: bool, first: bool) -> void:
 		S.slot(I, r, lit if ok else (I._fresh_edge() if fresh else (S.DIM if wanted or hot else S.RIM)), (Color("#12506a") if blink else Color("#0f3654")) if ok or fresh else S.INK)
 		S.plus(I, r.get_center() + (Vector2(0, 8) if fresh else Vector2.ZERO), S.CYAN if ok or fresh else S.LIT2)
 		if fresh:
-			S.text(I, Vector2(r.get_center().x, r.position.y + 6.0), "NEW", S.CYAN, S.LOW, "c")
+			S.text(I, Vector2(r.get_center().x, r.position.y + 5.0), "NEW", S.CYAN, S.LOW, "c")
 
 
 func _ring(blink: bool) -> void:
@@ -545,9 +547,9 @@ func _ring(blink: bool) -> void:
 	var a: Rect2 = I._ring["plate"]
 	var on: bool = I._focus == 3
 	S.slab(I, a, on, "slate", a.has_point(I._mouse))
-	thing(str(it["icon"]), Rect2(Vector2(a.get_center().x - 25.0 if over else a.position.x + 6.0, a.position.y + 2.0), Vector2(50, a.size.y - 8)))
+	thing(str(it["icon"]), Rect2(Vector2(a.get_center().x - 25.0 if over else a.position.x + 3.0, a.position.y + 1.0), Vector2(minf(50.0, _in() - 6.0), a.size.y - 6)))
 	var grows: String = str(I.HoldRings.ATTR_NAME[I.HoldRings.RINGS[str(it["unique"])]["attr"]]).to_upper()
-	if not over and S.width("RING  " + grows, S.LOW) > a.size.x - 64.0:
+	if not over and S.width("RING  " + grows, S.LOW) > a.size.x - _in() - 7.0:
 		grows = grows.substr(0, 3)
 	_two_lines(a, on, str(I.HoldRings.move_of(it)["verb"]), "RING  " + grows, S.CYAN, S.LOW)
 	var bn := S.LINE if I._ring["buttons"].all(func(b): return S.width(b[2]) <= b[0].size.x - 8.0) else S.LOW
@@ -632,12 +634,12 @@ func stats() -> void:
 		var x := x0 + cw * i + cw / 2.0
 		var nm: String = "LEVEL" if a == "" else (I.ATTR_NAME[a] if whole else I.ATTR_NAME[a].substr(0, 3))
 		S.text(I, Vector2(x, y), nm, I.ATTR_COLOR[a] if a != "" else S.DIM, S.fit("LEVEL", cw - 6.0, [S.LINE, S.LOW]), "c")
-		S.text(I, Vector2(x, y + 27.0), "%d" % (roundi(s[a]) if a != "" else I.loot.level), Color.WHITE, S.HEAD, "c")
+		S.text(I, Vector2(x, y + S.STEP + 2.0), "%d" % (roundi(s[a]) if a != "" else I.loot.level), Color.WHITE, S.HEAD, "c")
 		i += 1
-	y += 72.0
+	y += S.STEP + 2.0 + 7.0 * S.HEAD + 14.0
 	S.slot(I, Rect2(x0, y, w, 12.0))
 	I.draw_rect(Rect2(x0 + 3, y + 3, roundf((w - 6.0) * clampf(I.loot.xp / maxf(1.0, I.loot.xp_to_next(I.loot.level)), 0.0, 1.0)), 6), S.CYAN)
-	y += 24.0
+	y += 28.0
 	# what the elements do to him, a sign each
 	var res := [["fire", "res_fire"], ["frost", "res_frost"], ["lightning", "res_light"], ["poison", "res_poison"]]
 	var ry := end - 56.0
@@ -665,7 +667,8 @@ func stats() -> void:
 	# (side by side, each side as wide as its longest line; what they are called in one size and what they come to in one size: large where every line has room so; one
 	# under the other where the panel is narrow and tall)
 	var need := func(list: Array, a: int, b: int) -> float: return list.reduce(func(m, q): return maxf(m, S.width(q[0], a) + S.width(q[1], b)), 0.0) + 14.0
-	var free: float = ry - 10.0 - y - 32.0
+	var under_head := S.STEP + 12.0
+	var free: float = ry - 10.0 - y - under_head
 	var under := false
 	var ln := S.LOW
 	var vn := S.LOW
@@ -685,22 +688,22 @@ func stats() -> void:
 		wl = floorf((w - 18.0) / 2.0)
 	var wr := w if under else w - 18.0 - wl
 	var lines: int = left.size() + right.size() + 2 if under else maxi(left.size(), right.size())
-	var pitch := clampf(floorf(free / lines), 7.0 * vn + 3.0, 40.0)
+	var pitch := clampf(floorf(free / lines), 7.0 * vn + 3.0, S.STEP + 14.0)
 	for b in [[x0, "DEFENCE", left, y, w if under else wl], [x0 if under else x0 + wl + 18.0, "ATTACK", right, y + (left.size() + 1) * pitch + 14.0 if under else y, wr]]:
 		S.text(I, Vector2(b[0], b[3]), b[1], S.CYAN)
-		I.draw_rect(Rect2(b[0], b[3] + 26.0, b[4], 2), S.EDGE)
-		var yy: float = b[3] + 36.0
+		I.draw_rect(Rect2(b[0], b[3] + S.STEP, b[4], 2), S.EDGE)
+		var yy: float = b[3] + under_head
 		for q in b[2]:
 			if yy + 7.0 * vn > ry - 4.0:
 				break
 			S.text(I, Vector2(b[0] + b[4], yy), q[1], Color.WHITE, vn, "r")
 			S.text(I, Vector2(b[0], yy + (7.0 * (vn - ln)) / 2.0), q[0], S.DIM, ln)
 			yy += pitch
-	var rn := S.LINE if cw >= 58.0 + S.width("75%") + 6.0 else S.LOW
+	var rn := S.LINE
 	for k in 4:
 		var x := x0 + cw * k
-		stone(res[k][0], Vector2(x + 28.0, ry + 26.0))
-		S.text(I, Vector2(x + 58.0, ry + 26.0 - 3.5 * rn), "%d%%" % roundi(s.get(res[k][1], 0.0)), I.loot.word_color(res[k][0]), rn)
+		stone(res[k][0], Vector2(x + (18.0 if S.LINE == 2 else 28.0), ry + 26.0), 36.0 if S.LINE == 2 else 48.0)
+		S.text(I, Vector2(x + (44.0 if S.LINE == 2 else 58.0), ry + 26.0 - 3.5 * rn), "%d%%" % roundi(s.get(res[k][1], 0.0)), I.loot.word_color(res[k][0]), rn)
 
 
 # --- over the game's half ---
@@ -710,7 +713,7 @@ func stats() -> void:
 func beside() -> void:
 	if I._page != "gear" or I.shop != "" or I.altar >= 0 or I.wsmith != "" or I.svc != "" or I._rb_on != "" or not I._picked.is_empty() or I._reading() != "":
 		return
-	var w := minf(500.0, g1 - g0)
+	var w := minf(S.u(560.0), g1 - g0)
 	var x := g1 - w
 	if I.loot.points > 0 and I._lv_tick.is_empty():
 		_levelup(x, w)
@@ -718,14 +721,15 @@ func beside() -> void:
 		_ticking(x, w)
 	var pets: Array = I._collar_kinds()
 	if not pets.is_empty() and I.loot.points <= 0:
-		var h := 46.0 + ceilf(pets.size() / 2.0) * 68.0
+		var rh := S.TALL + 8.0
+		var h := S.CAP + 28.0 + ceilf(pets.size() / 2.0) * rh
 		var r := Rect2(x, I._vh() - h - 12.0, w, h)
 		S.panel(I, r)
-		S.text(I, r.position + Vector2(16, 14), "PACK COLLAR", S.DIM)
+		S.text(I, r.position + Vector2(16, 13), "PACK COLLAR", S.DIM)
 		var now: String = I.main._companions.collar_pick()
 		var bw := floorf((w - 34.0) / 2.0)
 		for i in pets.size():
-			var br := Rect2(x + 14.0 + (i % 2) * (bw + 6.0), r.position.y + 42.0 + floorf(i / 2.0) * 68.0, bw, 62.0)
+			var br := Rect2(x + 14.0 + (i % 2) * (bw + 6.0), r.position.y + S.CAP + 22.0 + floorf(i / 2.0) * rh, bw, S.TALL)
 			S.button(I, br, str(I.main._companions.D["info"][pets[i]]["name"]).to_upper(), pets[i] == now, "slate", br.has_point(I._mouse))
 			I._hits.append([br, "collar", pets[i], null])
 
@@ -734,33 +738,34 @@ func _levelup(x: float, w: float) -> void:
 	var by: Dictionary = I._lv_changes()
 	I._sl = true
 	var blocks: Array = []
-	var h := 54.0
+	var step := S.STEP + 1.0
+	var h := S.CAP + 30.0
 	for a in ["str", "dex", "int"]:
 		var ls: Array = I._lv_lines(a, by[a], w - 56.0)
 		blocks.append([a, ls])
-		h += 52.0 + ls.size() * 26.0
-	h += 14.0
+		h += maxf(S.CAP + 28.0 + ls.size() * step, S.TALL) + 8.0
+	h += 8.0
 	var r := Rect2(x, maxf(8.0, (I._vh() - h) / 2.0), w, h)
 	S.panel(I, r)
-	S.text(I, r.position + Vector2(18, 18), "LEVEL UP: CHOOSE ONE", S.CYAN)
+	S.text(I, r.position + Vector2(18, 16), "LEVEL UP: CHOOSE ONE", S.CYAN)
 	if I.loot.points > 1:
-		S.text(I, Vector2(r.end.x - 40.0, r.position.y + 18.0), "x%d" % I.loot.points, S.TEXT, S.LINE, "r")
-	var y := r.position.y + 50.0
+		S.text(I, Vector2(r.end.x - 34.0, r.position.y + 16.0), "x%d" % I.loot.points, S.TEXT, S.LINE, "r")
+	var y := r.position.y + S.CAP + 30.0
 	for b in blocks:
-		var br := Rect2(x + 14.0, y, w - 28.0, 46.0 + b[1].size() * 26.0)
+		var br := Rect2(x + 14.0, y, w - 28.0, maxf(S.CAP + 28.0 + b[1].size() * step, S.TALL))
 		S.slab(I, br, false, "slate", br.has_point(I._mouse))
-		S.text(I, br.position + Vector2(14, 11), "+5 " + I.ATTR_NAME[b[0]], I.ATTR_COLOR[b[0]])
-		var ly := br.position.y + 37.0
+		S.text(I, br.position + Vector2(14, 10), "+5 " + I.ATTR_NAME[b[0]], I.ATTR_COLOR[b[0]])
+		var ly := br.position.y + S.CAP + 18.0
 		for l in b[1]:
 			if l[0] == "text":
 				S.text(I, Vector2(br.position.x + 14.0, ly), l[1], l[2])
 			else:
 				var ix := br.position.x + 14.0
 				for c in l[1]:
-					ix = I._lv_item(c, ix, ly) + 12.0
-			ly += 26.0
+					ix = I._lv_item(c, ix, ly) + 10.0
+			ly += step
 		I._hits.append([br, "attr", b[0], null])
-		y = br.end.y + 6.0
+		y = br.end.y + 8.0
 	I._sl = false
 
 
@@ -776,22 +781,23 @@ func _ticking(x: float, w: float) -> void:
 			rows.append([I.LV_NAME.get(k, str(k).to_upper()), k, b, f])
 	if rows.is_empty():
 		return
-	var h := 24.0 + rows.size() * 34.0
+	var step := S.STEP + 7.0
+	var h := 26.0 + rows.size() * step
 	var r := Rect2(x, (I._vh() - h) / 2.0, w, h)
 	S.panel(I, r)
 	var e := 1.0 - pow(1.0 - clampf(float(t["t"]) / I.LV_COUNT, 0.0, 1.0), 2.0)
 	for i in rows.size():
 		var q: Array = rows[i]
 		var fine: bool = I._lv_fmt(q[1], q[2]) == I._lv_fmt(q[1], q[3])
-		var y := r.position.y + 18.0 + i * 34.0
+		var y := r.position.y + 17.0 + i * step
 		S.text(I, Vector2(x + 18.0, y), q[0], S.DIM)
-		var vw := S.text(I, Vector2(r.end.x - 40.0, y), I._lv_fmt(q[1], lerpf(q[2], q[3], e), fine), S.CYAN, S.LINE, "r")
-		S.text(I, Vector2(r.end.x - 52.0 - vw, y), "+" + str(I._lv_fmt(q[1], q[3] - q[2], fine)), S.CYAN, S.LOW, "r")
+		var vw := S.text(I, Vector2(r.end.x - 34.0, y), I._lv_fmt(q[1], lerpf(q[2], q[3], e), fine), S.CYAN, S.LINE, "r")
+		S.text(I, Vector2(r.end.x - 44.0 - vw, y), "+" + str(I._lv_fmt(q[1], q[3] - q[2], fine)), S.CYAN, S.LOW, "r")
 
 
 ## What is being read (inventory.gd _draw_reading's rows), on a card over the game's half, its buttons a thumb high at its foot.
 func card(rows: Array, buttons: Array, about, w: float, inner: float, blink: bool) -> void:
-	var foot := S.THUMB + 12.0 if not buttons.is_empty() else 0.0
+	var foot := S.TALL + 12.0 if not buttons.is_empty() else 0.0
 	var room: float = I._vh() - 24.0
 	var tall := 0.0
 	for r in rows:
@@ -823,7 +829,7 @@ func card(rows: Array, buttons: Array, about, w: float, inner: float, blink: boo
 	var bw := floorf((inner - 8.0 * (buttons.size() - 1)) / maxf(1.0, buttons.size()))
 	for i in buttons.size():
 		var b: Array = buttons[i]
-		var br := Rect2(x + 18.0 + i * (bw + 8.0), box.end.y - 12.0 - S.THUMB, bw, S.THUMB)
+		var br := Rect2(x + 18.0 + i * (bw + 8.0), box.end.y - 14.0 - S.TALL, bw, S.TALL)
 		var pink: bool = b[1] == "yes" or (b[1] == "ws_to_meld" and I._ws_problem(I._word) == "")
 		S.button(I, br, b[0], false, "pink" if pink else "slate", pink and blink)
 		I._card_buttons.append([br, b[1]])
@@ -831,8 +837,8 @@ func card(rows: Array, buttons: Array, about, w: float, inner: float, blink: boo
 
 # --- a thing's card ---
 
-const CARD_W := 430.0
-const CARD_TWO := 296.0
+var CARD_W := 330.0
+var CARD_TWO := 270.0
 ## (set while two cards stand side by side: both narrower, in the smaller letters)
 var _two := false
 
@@ -841,7 +847,7 @@ var _two := false
 func piece_card(it: Dictionary, rows: Array, at: Vector2, fixed: bool, measure: bool, vs) -> float:
 	var w := CARD_TWO if _two else CARD_W
 	var n := S.LOW if _two else S.LINE
-	var room: float = I.size.y - 24.0 - (156.0 if fixed else 0.0)
+	var room: float = I.size.y - 24.0 - (2.0 * S.TALL + 26.0 if fixed else 0.0)
 	var lines: Array = []
 	var h := 0.0
 	for pass_n in 2:
@@ -854,8 +860,8 @@ func piece_card(it: Dictionary, rows: Array, at: Vector2, fixed: bool, measure: 
 				lines.append([part, r[1], str(r[3]) if first and r.size() > 3 else "", i == 0])
 				first = false
 			if i == 1:
-				h += 8.0
-		h += lines.size() * 9.0 * n + 10.0
+				h += 6.0
+		h += lines.size() * (7.0 * n + 5.0) + 10.0
 		if h <= room or n == S.LOW:
 			break
 		n = S.LOW
@@ -885,7 +891,7 @@ func piece_card(it: Dictionary, rows: Array, at: Vector2, fixed: bool, measure: 
 			var d: float = float(mine.get(lk, 0.0)) - float(his.get(lk, 0.0))
 			if lk != "" and absf(d) > 0.005:
 				I._gb_arrow(Vector2(p.x + w - 24.0, y + 2.0), d > 0.0, S.CYAN if d > 0.0 else S.DIM)
-		y += 9.0 * n
+		y += 7.0 * n + 5.0
 	return h
 
 
@@ -899,7 +905,8 @@ func picked(it: Dictionary, r: Rect2) -> void:
 	_two = cmp
 	var w := CARD_TWO if cmp else CARD_W
 	var rows: Array = I._gb_rows()
-	var foot := rows.size() * (S.THUMB + 6.0)
+	var gap := 8.0
+	var foot := rows.size() * (S.TALL + gap)
 	var h: float = I._card(it, Vector2.ZERO, true, true)
 	var gx1: float = I._to_screen(Vector2(g1, 0)).x if not I._tall() else I.size.x - 10.0
 	var gx0: float = I._to_screen(Vector2(g0, 0)).x if not I._tall() else 10.0
@@ -908,7 +915,7 @@ func picked(it: Dictionary, r: Rect2) -> void:
 	var worn := {}
 	if cmp:
 		worn = I._gb_worn(it)
-		var top := 74.0 if worn.get("tabs", false) else 30.0
+		var top := S.TALL + 10.0 if worn.get("tabs", false) else S.STEP + 6.0
 		p.y = clampf(p.y, 8.0 + top, maxf(8.0 + top, I.size.y - h - foot - 8.0))
 		_beside_card(Vector2(maxf(4.0, p.x - w - 8.0), p.y), w, worn, top)
 	I._card(it, p, true, false, worn.get("pieces") if cmp else null)
@@ -916,11 +923,11 @@ func picked(it: Dictionary, r: Rect2) -> void:
 	for q in rows:
 		for b in q:
 			var half := floorf((w - 6.0) / 2.0)
-			var br := Rect2(p.x if int(b[3]) <= 0 else p.x + w - half, y, w if int(b[3]) < 0 else half, S.THUMB)
+			var br := Rect2(p.x if int(b[3]) <= 0 else p.x + w - half, y, w if int(b[3]) < 0 else half, S.TALL)
 			var no: bool = b[1] == "pick_do" and I._pick_blocked()
 			S.button(I, br, b[0], false, "dead" if no else ("pink" if b[2] else "slate"), not no and br.has_point(I._to_screen(I._mouse)))
 			I._gb_hit(br, b[1])
-		y += S.THUMB + 6.0
+		y += S.TALL + gap
 	_two = false
 
 
@@ -930,22 +937,22 @@ func _beside_card(q: Vector2, w: float, worn: Dictionary, top: float) -> void:
 	if worn.get("tabs", false):
 		var tw := floorf((w - 6.0) / 2.0)
 		for k in 2:
-			var tr := Rect2(q.x + k * (tw + 6.0), q.y - top + 2.0, tw, S.THUMB)
+			var tr := Rect2(q.x + k * (tw + 6.0), q.y - top + 2.0, tw, S.TALL)
 			S.button(I, tr, ["LEFT RING", "RIGHT RING"][k], I._gb_ring == "ring%d" % (k + 1))
 			I._gb_hit(tr, "gb_ring%d" % (k + 1))
 	elif not ps.is_empty():
-		S.text(I, q - Vector2(-4, 26), "EQUIPPED" if ps.size() == 1 else "BOTH COME OFF", S.TEXT, S.LINE, "l", true)
+		S.text(I, q - Vector2(-4, S.STEP + 3.0), "EQUIPPED" if ps.size() == 1 else "BOTH COME OFF", S.TEXT, S.LINE, "l", true)
 	if ps.is_empty():
 		var box := Rect2(q, Vector2(w, 86))
 		S.panel(I, box, false)
 		var c := Rect2(q + Vector2(10, 10), Vector2(66, 66))
 		S.slot(I, c)
 		thing(I.GHOST.get(worn["slot"], ""), c, 0.3)
-		S.text(I, Vector2(c.end.x + 14.0, q.y + 32.0), "Nothing on", S.DIM)
+		S.text(I, Vector2(c.end.x + 14.0, q.y + 43.0 - S.CAP / 2.0), "Nothing on", S.DIM)
 		if worn.get("note", "") != "":
 			var ls: Array = S.wrap(worn["note"], w, S.LINE)
 			for i in ls.size():
-				S.text(I, Vector2(q.x + 4.0, box.end.y + 10.0 + i * 27.0), ls[i], S.BAD, S.LINE, "l", true)
+				S.text(I, Vector2(q.x + 4.0, box.end.y + 10.0 + i * S.STEP), ls[i], S.BAD, S.LINE, "l", true)
 		return
 	var y := q.y
 	for g in ps:
@@ -957,12 +964,12 @@ func flash() -> void:
 	var s: int = I._flash["skill"]
 	var parts: Array = I._name_parts(s, I.hero.loadout.front[s], I.hero.loadout.behind[s]).map(func(p): return [str(p["text"]).to_upper(), p["color"]])
 	var n := S.LOW
-	for q in [S.BIG, S.HEAD, 4, S.LINE]:
+	for q in [S.BIG, S.HEAD, S.LINE]:
 		if S.pieces(null, Vector2.ZERO, parts, q) <= I.size.x - 60.0:
 			n = q
 			break
 	var k: float = I._flash["t"]
-	var band := 7.0 * n + 40.0
+	var band := 7.0 * n + 32.0
 	var y0: float = I._plates[s].position.y if I._plates[s] != null else I._page_y
 	var by := clampf(I._to_screen(Vector2(0, y0)).y + 35.0 - band / 2.0, 8.0, I.size.y - band - 8.0)
 	var a := 0.94 if k < 0.8 else maxf(0.0, 0.94 * (1.0 - (k - 0.8) / 0.3))
@@ -972,7 +979,7 @@ func flash() -> void:
 	for y in [by, by + band - 4.0]:
 		I.draw_rect(Rect2(0, y, I.size.x, 4), Color(c, a))
 	if k >= 0.12:
-		S.pieces(I, Vector2(I.size.x / 2.0, by + 20.0 + roundf(maxf(0.0, 0.25 - k) * 40.0)), parts.map(func(p): return [p[0], Color(p[1], a)]), n, "c")
+		S.pieces(I, Vector2(I.size.x / 2.0, by + 16.0 + roundf(maxf(0.0, 0.25 - k) * 40.0)), parts.map(func(p): return [p[0], Color(p[1], a)]), n, "c")
 
 
 ## A line of refusal: over the game's half, at its foot; at a service, on the panel over his words.
@@ -982,13 +989,13 @@ func note() -> void:
 	var r: Rect2
 	if service or I._tall():
 		ls = S.wrap(I._note, I._hw() - 60.0)
-		r = Rect2(12.0, minf(I._strip_y, I._vh() - 20.0) - ls.size() * 27.0 - 24.0, I._hw() - 24.0, ls.size() * 27.0 + 20.0)
+		r = Rect2(12.0, minf(I._strip_y, I._vh() - 20.0) - ls.size() * S.STEP - 24.0, I._hw() - 24.0, ls.size() * S.STEP + 19.0)
 	else:
 		ls = S.wrap(I._note, g1 - g0 - 40.0)
 		var w := 0.0
 		for l in ls:
 			w = maxf(w, S.width(l))
-		r = Rect2(g1 - w - 44.0, I._vh() - ls.size() * 27.0 - 34.0, w + 40.0, ls.size() * 27.0 + 22.0)
+		r = Rect2(g1 - w - 44.0, I._vh() - ls.size() * S.STEP - 32.0, w + 40.0, ls.size() * S.STEP + 19.0)
 	S.panel(I, r, false, S.INK)
 	for i in ls.size():
-		S.text(I, Vector2(r.get_center().x, r.position.y + 12.0 + i * 27.0), ls[i], S.BAD, S.LINE, "c")
+		S.text(I, Vector2(r.get_center().x, r.position.y + 12.0 + i * S.STEP), ls[i], S.BAD, S.LINE, "c")

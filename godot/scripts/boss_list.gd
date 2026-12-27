@@ -81,6 +81,9 @@ func _process(_dt: float) -> void:
 	if p == null:
 		return
 	var L := layout()
+	var P := preload("res://scripts/pages_anew.gd")
+	if P.sideways(self):
+		p = P.near(p, [L["back"]] + L["buttons"].map(func(b): return b["r"]) + L["heroes"].map(func(b): return b["r"]))
 	if (L["back"] as Rect2).has_point(p):
 		_click()
 		close()

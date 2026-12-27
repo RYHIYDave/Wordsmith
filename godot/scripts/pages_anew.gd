@@ -18,6 +18,11 @@ static func dots(r: Rect2) -> Rect2:
 	return Rect2(r.position * 2.0, r.size * 2.0)
 
 
+## A press at `p` beside what is drawn at `rs` (all in game pixels), as one on the nearest whose place hears it (slate.gd near).
+static func near(p: Vector2, rs: Array) -> Vector2:
+	return S.near(p * 2.0, rs.map(func(r): return dots(r))) / 2.0 if S.ON else p
+
+
 ## The longest a switch's name becomes as it is turned: its button is as wide as that from the first, and stands still under the finger.
 static func widest(s: String) -> String:
 	var all: Array = []
@@ -40,12 +45,16 @@ static func dialog(ci: CanvasItem, size: Vector2, d: Dictionary, ptr := Vector2(
 	S.fit_to(size.y)
 	ci.draw_set_transform(Vector2.ZERO)
 	ci.draw_rect(Rect2(-ci.position if ci is Control else Vector2.ZERO, size + Vector2(400, 200)), Color(S.HOLE, float(d.get("veil", 0.7))))
-	var w := minf(size.x - 60.0, float(d.get("wide", 760.0)))
-	var inner := w - 56.0
-	var th := S.THUMB
+	var w := minf(size.x - 60.0, S.u(float(d.get("wide", 760.0))))
+	var side := S.u(34.0)
+	var inner := w - 2.0 * side
+	var th := S.TALL
+	var gap := 10.0
+	var title := 7.0 * S.HEAD
+	var pp := S.STEP + 2.0
 	var rows: Array = d.get("rows", [])
 	var pairs: Array = d.get("pairs", [])
-	var room := size.y - 16.0 - 22.0 - 35.0 - 18.0 - rows.size() * (th + 8.0) - 18.0
+	var room := size.y - 16.0 - 20.0 - title - 16.0 - rows.size() * (th + gap) - 18.0
 	# (its lines in the large letters; if they will not go in, closer, then all but the first in the small)
 	var told: Array = []
 	var tall := 0.0
@@ -57,44 +66,44 @@ static func dialog(ci: CanvasItem, size: Vector2, d: Dictionary, ptr := Vector2(
 			var m: int = mini(l[2], n if i > 0 else S.LINE)
 			for part in S.wrap_even(str(l[0]), inner, m):
 				told.append([part, l[1], m, tall])
-				tall += 7.0 * m + (6.0 if m >= S.LINE else 5.0)
-			tall += 7.0
-		if tall + ceilf(pairs.size() / 2.0) * 27.0 <= room:
+				tall += 7.0 * m + 5.0
+			tall += 5.0
+		if tall + ceilf(pairs.size() / 2.0) * pp <= room:
 			break
-	var pairs_h := ceilf(pairs.size() / 2.0) * 27.0 + (8.0 if not pairs.is_empty() else 0.0)
-	var h := 22.0 + 35.0 + 18.0 + tall + pairs_h + rows.size() * (th + 8.0) + 18.0
+	var pairs_h := ceilf(pairs.size() / 2.0) * pp + (10.0 if not pairs.is_empty() else 0.0)
+	var h := 20.0 + title + 16.0 + tall + pairs_h + rows.size() * (th + gap) + 18.0
 	var r := Rect2(Vector2((size.x - w) / 2.0, maxf(8.0, (size.y - h) / 2.0)).round(), Vector2(w, roundf(h)))
 	S.panel(ci, r)
 	var mid := r.position.x + w / 2.0
-	S.text(ci, Vector2(mid, r.position.y + 22.0), str(d["title"]), d.get("color", S.TEXT), S.HEAD, "c")
-	var y := r.position.y + 75.0
+	S.text(ci, Vector2(mid, r.position.y + 20.0), str(d["title"]), d.get("color", S.TEXT), S.HEAD, "c")
+	var y := r.position.y + 36.0 + title
 	for l in told:
 		S.text(ci, Vector2(mid, y + l[3]), l[0], l[1], l[2], "c")
 	y += tall
 	# (what they say all in one size)
 	var pn := S.LINE
 	for p in pairs:
-		pn = mini(pn, S.fit(str(p[1]), inner / 2.0 - 28.0 - S.width(str(p[0]).to_upper()) - 14.0, [S.LINE, S.LOW]))
+		pn = mini(pn, S.fit(str(p[1]), inner / 2.0 - side / 2.0 - S.width(str(p[0]).to_upper()) - 14.0, [S.LINE, S.LOW]))
 	for i in pairs.size():
-		var x := r.position.x + 28.0 + (i % 2) * (inner / 2.0 + 28.0)
-		var at := Vector2(x, y + floorf(i / 2.0) * 27.0)
+		var x := r.position.x + side + (i % 2) * (inner / 2.0 + side / 2.0)
+		var at := Vector2(x, y + floorf(i / 2.0) * pp)
 		S.text(ci, at, str(pairs[i][0]).to_upper(), S.DIM)
-		S.text(ci, at + Vector2(inner / 2.0 - 28.0, 21.0 - 7.0 * pn), str(pairs[i][1]), S.TEXT, pn, "r")
+		S.text(ci, at + Vector2(inner / 2.0 - side / 2.0, S.CAP - 7.0 * pn), str(pairs[i][1]), S.TEXT, pn, "r")
 	var hits: Array = []
-	y = r.end.y - 18.0 - rows.size() * (th + 8.0) + 8.0
+	y = r.end.y - 18.0 - rows.size() * (th + gap) + gap
 	# (every button of it in one size; a row's buttons alike in width while their names let them)
-	var bn := S.one_size(rows.map(func(row): return row.map(func(b): return widest(str(b["label"])))), inner)
+	var bn := S.one_size(rows.map(func(row): return row.map(func(b): return widest(str(b["label"])))), inner, gap)
 	for row in rows:
-		var ws: Array = S.shares(row.map(func(b): return widest(str(b["label"]))), inner, bn)
-		var x := r.position.x + 28.0
+		var ws: Array = S.shares(row.map(func(b): return widest(str(b["label"]))), inner, bn, gap)
+		var x := r.position.x + side
 		for i in row.size():
 			var b: Dictionary = row[i]
-			var br := Rect2(x, y, ws[i] if i < row.size() - 1 else r.end.x - 28.0 - x, th)
-			x = br.end.x + 8.0
+			var br := Rect2(x, y, ws[i] if i < row.size() - 1 else r.end.x - side - x, th)
+			x = br.end.x + gap
 			var hot := gp(br).has_point(ptr)
 			if b.has("k"):
 				S.button(ci, br, b["label"], false, "dead", false, bn)
-				ci.draw_rect(Rect2(br.position.x + 4.0, br.end.y - 10.0, (br.size.x - 8.0) * clampf(float(b["k"]), 0.0, 1.0), 4), S.DIM)
+				ci.draw_rect(Rect2(br.position.x + 4.0, br.end.y - 8.0, (br.size.x - 8.0) * clampf(float(b["k"]), 0.0, 1.0), 3), S.DIM)
 			elif b.has("color"):
 				var up := S.slab(ci, br, false, "slate", hot)
 				S.text(ci, Vector2(br.get_center().x, br.get_center().y - 3.5 * bn + up), b["label"], b["color"], bn, "c")
@@ -104,10 +113,14 @@ static func dialog(ci: CanvasItem, size: Vector2, d: Dictionary, ptr := Vector2(
 				# (the sign of a film to be watched)
 				var tw := S.width(b["label"], bn)
 				for j in 7:
-					ci.draw_rect(Rect2(br.get_center().x - tw / 2.0 - 30.0, br.get_center().y - 13.0 + j * 3.0, (mini(j, 6 - j) + 1) * 4.0, 3), Color.WHITE)
+					ci.draw_rect(Rect2(br.get_center().x - tw / 2.0 - 10.0 * S.LINE, br.get_center().y - 1.0 - 3.5 * S.LINE + j * S.LINE, (mini(j, 6 - j) + 1) * (S.LINE + 1.0), S.LINE), Color.WHITE)
 			if str(b["id"]) != "":
-				hits.append([gp(br), b["id"]])
-		y += th + 8.0
+				hits.append([br, b["id"]])
+		y += th + gap
+	# (what hears the finger is larger than what is drawn)
+	var hears: Array = S.apart(hits.map(func(q): return q[0]))
+	for i in hits.size():
+		hits[i][0] = gp(hears[i])
 	return hits
 
 
@@ -189,17 +202,18 @@ static func _cap(s: String) -> String:
 static func audio_lay(size: Vector2) -> Dictionary:
 	S.fit_to(size.y)
 	var n := AudioOpts.BUSES.size()
-	var w := minf(size.x - 80.0, 820.0)
-	var rh := S.THUMB
-	var h := 78.0 + n * (rh + 4.0) + 10.0 + S.THUMB + 18.0
+	var w := minf(size.x - 80.0, S.u(860.0))
+	var rh := S.THUMB if S.LINE > 2 else 56.0
+	var top := 7.0 * S.HEAD + 38.0
+	var h := top + n * (rh + 4.0) + 12.0 + S.TALL + 18.0
 	var r := Rect2(Vector2((size.x - w) / 2.0, maxf(8.0, (size.y - h) / 2.0)).round(), Vector2(w, h))
 	var rows: Array = []
 	for i in n:
-		rows.append(gp(Rect2(r.position.x + 32.0, r.position.y + 74.0 + i * (rh + 4.0), w - 92.0, rh)))
+		rows.append(gp(Rect2(r.position.x + 28.0, r.position.y + top + i * (rh + 4.0), w - 84.0, rh)))
 	var lw := 0.0
 	for b in AudioOpts.BUSES:
 		lw = maxf(lw, S.width(AudioOpts.LABELS[b]))
-	return {"panel": r, "rows": rows, "back": gp(Rect2(r.position.x + w / 2.0 - 110.0, r.end.y - 18.0 - S.THUMB, 220.0, S.THUMB)), "lw": lw / 2.0 + 4.0,
+	return {"panel": r, "rows": rows, "back": gp(Rect2(r.position.x + w / 2.0 - S.u(90.0), r.end.y - 18.0 - S.TALL, 2.0 * S.u(90.0), S.TALL)), "lw": lw / 2.0 + 4.0,
 		"pw": w / 2.0, "ph": h / 2.0, "px": r.position.x / 2.0, "py": r.position.y / 2.0}
 
 
@@ -208,7 +222,7 @@ static func audio(ci: CanvasItem, size: Vector2, L: Dictionary, lit: Callable, p
 	ci.draw_rect(Rect2(Vector2(-200, -100), size + Vector2(400, 200)), Color(S.HOLE, 0.7))
 	var r: Rect2 = L["panel"]
 	S.panel(ci, r)
-	S.text(ci, Vector2(r.get_center().x, r.position.y + 22.0), "AUDIO", S.CYAN, S.HEAD, "c")
+	S.text(ci, Vector2(r.get_center().x, r.position.y + 20.0), "AUDIO", S.CYAN, S.HEAD, "c")
 	for i in L["rows"].size():
 		var bus: String = AudioOpts.BUSES[i]
 		var row := dots(L["rows"][i])
@@ -216,13 +230,13 @@ static func audio(ci: CanvasItem, size: Vector2, L: Dictionary, lit: Callable, p
 		var tr := dots(pp["track"])
 		var on: bool = lit.call(i)
 		var v := int(AudioOpts.level.get(bus, 100))
-		var ty := row.get_center().y - 10.5
+		var ty := row.get_center().y - S.CAP / 2.0
 		S.text(ci, Vector2(row.position.x, ty), AudioOpts.LABELS[bus], S.CYAN if on else S.TEXT)
-		S.slot(ci, Rect2(tr.position.x, tr.get_center().y - 9.0, tr.size.x, 18.0), S.CYAN if on else S.LIT2)
+		S.slot(ci, Rect2(tr.position.x, tr.get_center().y - 7.0, tr.size.x, 14.0), S.CYAN if on else S.LIT2)
 		var kx := tr.position.x + roundf(tr.size.x * v / 100.0)
 		if v > 0:
-			ci.draw_rect(Rect2(tr.position.x + 3.0, tr.get_center().y - 5.0, maxf(0.0, kx - tr.position.x - 3.0), 10), Color("#2f9fb4"))
-		S.slab(ci, Rect2(kx - 15.0, tr.get_center().y - 25.0, 30, 50), on)
+			ci.draw_rect(Rect2(tr.position.x + 3.0, tr.get_center().y - 4.0, maxf(0.0, kx - tr.position.x - 3.0), 8), Color("#2f9fb4"))
+		S.slab(ci, Rect2(kx - S.u(15.0), tr.get_center().y - S.u(25.0), 2.0 * S.u(15.0), 2.0 * S.u(25.0)), on)
 		S.text(ci, Vector2(row.end.x + 28.0, ty), AudioOpts.shown(bus), S.FAINT if v == 0 else S.TEXT, S.LINE, "r")
 	S.button(ci, dots(L["back"]), "BACK", false, "slate", (L["back"] as Rect2).has_point(ptr))
 
@@ -312,7 +326,7 @@ static var title_n := S.LINE
 static func title_rects(t, items: Array, menu: bool) -> Array:
 	S.fit_to(t.size.y)
 	var e := _edges(t)
-	var gap := 8.0
+	var gap := 14.0 if S.LINE == 2 else 8.0
 	var room: float = e[1] - e[0]
 	var names: Array = items.map(func(q): return widest(str(q[1])))
 	# (four to a row, or three; where not every name has room so, as many to a row as have it)
@@ -321,7 +335,7 @@ static func title_rects(t, items: Array, menu: bool) -> Array:
 	for i in range(0, names.size(), per):
 		rows.append(names.slice(i, i + per))
 	title_n = S.LINE
-	if S.one_size(rows, room, gap, 24.0) != S.LINE:
+	if not rows.all(func(row): return row.reduce(func(a, s): return a + S.width(s) + 24.0 + gap, -gap) <= room):
 		rows = [[]]
 		var x := -gap
 		for s in names:
@@ -333,13 +347,13 @@ static func title_rects(t, items: Array, menu: bool) -> Array:
 		if menu and rows.size() > 1 or names.any(func(s): return S.width(s) + 24.0 > room):
 			title_n = S.LOW
 			rows = [names] if menu else rows
-	var y0: float = e[2] - rows.size() * S.THUMB - (rows.size() - 1) * gap
+	var y0: float = e[2] - 4.0 - rows.size() * S.TALL - (rows.size() - 1) * gap
 	var out: Array = []
 	for i in rows.size():
-		var ws: Array = S.shares(rows[i], room, title_n, gap, 300.0 if menu else 292.0, 24.0)
+		var ws: Array = S.shares(rows[i], room, title_n, gap, S.u(230.0) if menu else S.u(260.0), 24.0)
 		var x: float = (e[0] + e[1]) / 2.0 - (ws.reduce(func(a, w): return a + w, 0.0) + gap * (ws.size() - 1)) / 2.0
 		for w in ws:
-			out.append(gp(Rect2(roundf(x), y0 + i * (S.THUMB + gap), w, S.THUMB)))
+			out.append(gp(Rect2(roundf(x), y0 + i * (S.TALL + gap), w, S.TALL)))
 			x += w + gap
 	return out
 
@@ -353,8 +367,8 @@ static func title_front(t, ci: CanvasItem, L: Dictionary) -> void:
 	if preload("res://scripts/test_page.gd").on():
 		var ins: Dictionary = t._safe()
 		var at := Vector2(maxf(SIDE, float(ins["l"]) * 2.0 + 10.0), 14.0 + float(ins["t"]) * 2.0)
-		S.slab(ci, Rect2(at, Vector2(118, 50)), true)
-		S.text(ci, at + Vector2(59, 17), "TEST", S.CYAN, S.LINE, "c")
+		S.slab(ci, Rect2(at, Vector2(S.u(118.0), S.TALL)), true)
+		S.text(ci, at + Vector2(S.u(118.0) / 2.0, (S.TALL - S.CAP) / 2.0 + 1.0), "TEST", S.CYAN, S.LINE, "c")
 	# (the game's name, its pink shadow under it; painted anew it is in the picture: title_anew.gd)
 	if not t.Anew.on():
 		var n := S.BIG
@@ -362,7 +376,7 @@ static func title_front(t, ci: CanvasItem, L: Dictionary) -> void:
 		S.text(ci, Vector2(t.size.x / 2.0 + 6.0, y + 6.0), str(t.K["title"]).to_upper(), S.PINK, n, "c")
 		S.text(ci, Vector2(t.size.x / 2.0, y), str(t.K["title"]).to_upper(), S.TEXT, n, "c")
 	if t.page == "options":
-		S.text(ci, Vector2(t.size.x / 2.0, top - 40.0), "OPTIONS", S.CYAN, S.LINE, "c", true)
+		S.text(ci, Vector2(t.size.x / 2.0, top - S.CAP - 16.0), "OPTIONS", S.CYAN, S.LINE, "c", true)
 	for i in items.size():
 		var m: Array = items[i]
 		var r := dots(L["rects"][i])
@@ -371,14 +385,14 @@ static func title_front(t, ci: CanvasItem, L: Dictionary) -> void:
 			# (which hero CONTINUE carries on with)
 			var w := S.width(m[2])
 			var x := clampf(r.get_center().x, SIDE + w / 2.0, t.size.x - SIDE - w / 2.0)
-			S.text(ci, Vector2(x, r.position.y - 32.0), str(m[2]), S.CYAN, S.LINE, "c", true)
+			S.text(ci, Vector2(x, r.position.y - S.CAP - 10.0), str(m[2]), S.CYAN, S.LINE, "c", true)
 
 
 ## A page over the picture put back into the dark: its name, and BACK at the foot's left. Returns BACK's place, dots.
 static func page_back(t) -> Rect2:
 	S.fit_to(t.size.y)
 	var e := _edges(t)
-	return Rect2(e[0], e[2] - S.THUMB, 160.0, S.THUMB)
+	return Rect2(e[0], e[2] - 4.0 - S.TALL, S.u(160.0), S.TALL)
 
 
 static func page_head(t, ci: CanvasItem, title: String, under := "") -> void:
@@ -387,14 +401,15 @@ static func page_head(t, ci: CanvasItem, title: String, under := "") -> void:
 	var e := _edges(t)
 	var w := S.text(ci, Vector2(e[0], 18.0), title, S.TEXT, S.HEAD)
 	if under != "":
-		S.text(ci, Vector2(e[0] + w + 26.0, 31.0), under, S.DIM, S.fit(under, e[1] - e[0] - w - 26.0, [S.LINE, S.LOW]))
+		S.text(ci, Vector2(e[0] + w + 22.0, 18.0 + 7.0 * (S.HEAD - S.LINE)), under, S.DIM, S.fit(under, e[1] - e[0] - w - 26.0, [S.LINE, S.LOW]))
 	var b := page_back(t)
 	S.button(ci, b, "BACK", false, "slate", gp(b).has_point(t._pointer()))
 
 
 static func about_lay(t) -> Dictionary:
 	var b := page_back(t)
-	var view := Rect2(b.position.x, 72.0, t.size.x - 2.0 * b.position.x, b.position.y - 14.0 - 72.0)
+	var top := 36.0 + 7.0 * S.HEAD
+	var view := Rect2(b.position.x, top, t.size.x - 2.0 * b.position.x, b.position.y - 14.0 - top)
 	if not is_equal_approx(t._ab_w, view.size.x):
 		t._ab_w = view.size.x
 		t._ab_rows = []
@@ -406,7 +421,7 @@ static func about_lay(t) -> Dictionary:
 			var n := S.LINE if r[1] == "head" else S.LOW
 			for l in S.lines_of(str(r[0]), view.size.x - 56.0, n):
 				t._ab_rows.append([l, r[1], y])
-				y += 30.0 if r[1] == "head" else 19.0
+				y += S.STEP + 4.0 if r[1] == "head" else 19.0
 	var total: float = float(t._ab_rows[-1][2]) + 24.0 if not t._ab_rows.is_empty() else 0.0
 	var v := gp(view.grow(-10.0))
 	return {"back": gp(b), "view": v, "total": total / 2.0, "most": maxf(0.0, total / 2.0 - v.size.y), "panel": view}
@@ -419,7 +434,7 @@ static func about(t, ci: CanvasItem) -> void:
 	var v := dots(L["view"])
 	for r in t._ab_rows:
 		var y: float = v.position.y + float(r[2]) - t.ab_scroll * 2.0
-		if y < v.position.y or y + 22.0 > v.end.y:
+		if y < v.position.y or y + S.CAP + 1.0 > v.end.y:
 			continue
 		S.text(ci, Vector2(v.position.x + 8.0, y), str(r[0]), S.CYAN if r[1] == "head" else S.TEXT, S.LINE if r[1] == "head" else S.LOW)
 	if float(L["most"]) > 0.0:
@@ -441,13 +456,13 @@ static func floors_lay(t) -> Dictionary:
 	for r in rows:
 		hw = maxf(hw, S.width(r[0]))
 	hw = minf(hw + 24.0, (x1 - x0) * 0.42)
-	var bw := minf(150.0, floorf((x1 - x0 - hw - 4.0 * 8.0) / 5.0))
-	var pitch := minf(S.THUMB + 14.0, (b.position.y - 84.0) / rows.size())
-	var y := 78.0
+	var bw := minf(S.u(150.0), floorf((x1 - x0 - hw - 4.0 * 8.0) / 5.0))
+	var pitch := minf(S.TALL + 18.0, (b.position.y - 84.0) / rows.size())
+	var y := 44.0 + 7.0 * S.HEAD
 	for r in rows:
-		heads.append([r[0], Vector2(x0, y + S.THUMB / 2.0 - 13.0), hw - 16.0])
+		heads.append([r[0], Vector2(x0, y + S.TALL / 2.0 - S.CAP / 2.0 - 1.0), hw - 16.0])
 		for d in range(int(r[1]), mini(int(r[2]), last) + 1):
-			floors.append([d, gp(Rect2(x0 + hw + (d - int(r[1])) * (bw + 8.0), y, bw, S.THUMB))])
+			floors.append([d, gp(Rect2(x0 + hw + (d - int(r[1])) * (bw + 12.0), y, bw, S.TALL))])
 		y += pitch
 	return {"heads": heads, "floors": floors, "back": gp(b)}
 
@@ -481,19 +496,19 @@ static func lex_lay(t) -> Dictionary:
 		t.lx_sel = found[0]
 	var at: int = t.lx_tab if t.lx_tab >= 0 and t.lx_tab < pages.size() else (t._page_of(t.lx_sel) if t.lx_sel != "" else 0)
 	var listed: Array = pages[at]["words"]
-	var th := S.THUMB
-	var close := Rect2(e[1] - 160.0, 8.0, 160.0, th)
+	var th := S.TALL
+	var close := Rect2(e[1] - S.u(160.0), 10.0, S.u(160.0), th)
 	# (the pages' names in one row under the head; two rows if they are too many)
 	var tabs: Array = []
-	var per: int = pages.size() if (e[1] - e[0]) / pages.size() >= 116.0 else ceili(pages.size() / 2.0)
+	var per: int = pages.size() if (e[1] - e[0]) / pages.size() >= S.u(116.0) else ceili(pages.size() / 2.0)
 	var tw := floorf((e[1] - e[0] + 6.0) / per)
 	for i in pages.size():
-		tabs.append(gp(Rect2(e[0] + (i % per) * tw, 8.0 + th + 6.0 + (i / per) * (th - 4.0), tw - 6.0, th - 8.0)))
-	var y0: float = float((tabs[-1] as Rect2).end.y) * 2.0 + 10.0
+		tabs.append(gp(Rect2(e[0] + (i % per) * tw, 10.0 + th + 10.0 + (i / per) * (th + 8.0), tw - 6.0, th)))
+	var y0: float = float((tabs[-1] as Rect2).end.y) * 2.0 + 14.0
 	# (its words at the left, each its stone; as large as they go in)
 	var lw: float = floorf((e[1] - e[0]) * 0.44)
 	var high: float = e[2] - y0
-	var z := 78.0
+	var z := S.u(78.0) + 6.0
 	while z > 50.0 and ceilf(listed.size() / floorf(lw / z)) * z > high:
 		z -= 1.0
 	var cols := int(floorf(lw / z))
@@ -501,11 +516,12 @@ static func lex_lay(t) -> Dictionary:
 	for i in listed.size():
 		cells.append([gp(Rect2(e[0] + (i % cols) * z, y0 + floorf(float(i) / cols) * z, z - 5.0, z - 5.0)), listed[i]])
 	# (few enough: two in a row, each with its name)
-	if ceilf(listed.size() / 2.0) * th <= high + 6.0:
+	var rows2 := ceilf(listed.size() / 2.0)
+	if rows2 * (th + 2.0) <= high + 6.0:
 		cells = []
 		var cw := floorf(lw / 2.0)
 		for i in listed.size():
-			cells.append([gp(Rect2(e[0] + (i % 2) * cw, y0 + floorf(i / 2.0) * (th + 4.0 if ceilf(listed.size() / 2.0) * (th + 4.0) <= high + 6.0 else th), cw - 6.0, th - 2.0)), listed[i]])
+			cells.append([gp(Rect2(e[0] + (i % 2) * cw, y0 + floorf(i / 2.0) * minf(th + 12.0, floorf((high + 6.0) / rows2)), cw - 10.0, th)), listed[i]])
 	var open: String = t.lx_sel if t.lx_sel != "" and listed.has(t.lx_sel) else ""
 	if open == "":
 		for w in listed:
@@ -556,7 +572,7 @@ static func word_text(loot, w: String, side: String) -> Array:
 ## (its four buttons' places in the panel `pr`; a low panel keeps less for its head)
 static func side_places(pr: Rect2) -> Array:
 	var low := pr.size.y < 330.0
-	return S.row_of(SIDES.map(func(q): return q[1]), pr.position.x + 12.0, pr.end.x - 12.0, pr.position.y + (62.0 if low else 82.0), S.THUMB - (14.0 if low else 8.0))
+	return S.row_of(SIDES.map(func(q): return q[1]), pr.position.x + 12.0, pr.end.x - 12.0, pr.position.y + (60.0 if low else 78.0), S.TALL, 6.0)
 
 
 ## A WORD READ: its stone, its name, what it grows with, and one of its four texts, large, by four buttons. Returns the buttons [[place in dots,
@@ -566,24 +582,24 @@ static func word_panel(ci: CanvasItem, loot, grows: String, pr: Rect2, w: String
 	var low := pr.size.y < 330.0
 	S.stone(ci, pr.position + (Vector2(42, 34) if low else Vector2(46, 44)), w, 48.0 if low else 60.0)
 	var name_ := str(Words.word(w)["name"]).to_upper()
-	S.text(ci, pr.position + (Vector2(80, 16) if low else Vector2(88, 16)), name_, loot.word_color(w), S.fit(name_, pr.size.x - 130.0, [S.HEAD, 4, S.LINE]))
+	S.text(ci, pr.position + (Vector2(76, 33.0 - 3.5 * S.HEAD) if low else Vector2(88, 20)), name_, loot.word_color(w), S.fit(name_, pr.size.x - 130.0, [S.HEAD, S.LINE]))
 	if grows != "" and not low:
 		var g := grows.to_upper()
 		if S.width(g, S.LOW) > pr.size.x - 100.0:
 			g = g.replace("YOUR WEAPON'S ATTRIBUTE", "YOUR WEAPON")
-		S.text(ci, pr.position + Vector2(88, 58), g, S.DIM, S.LOW)
+		S.text(ci, pr.position + Vector2(88, 30.0 + 7.0 * S.HEAD), g, S.DIM, S.LOW)
 	var out: Array = []
 	var rs := side_places(pr)
 	for i in 4:
 		var br: Rect2 = rs[i][0]
 		S.button(ci, br, SIDES[i][1], side == SIDES[i][0], "slate", br.has_point(ptr), rs[i][1])
 		out.append([br, SIDES[i][0]])
-	var y: float = (rs[0][0] as Rect2).end.y + (8.0 if low else 12.0)
+	var y: float = (rs[0][0] as Rect2).end.y + (10.0 if low else 14.0)
 	var said := word_text(loot, w, side)
 	var room := pr.end.y - 10.0 - y
 	var wide_ := pr.size.x - 40.0
 	var n := S.LINE
-	var step := 26.0
+	var step := S.STEP
 	var lines: Array = S.lines_of(said[0], wide_, n)
 	var about_: Array = S.lines_of(str(Words.word(w)["about"]), wide_, n)
 	if (lines.size() + about_.size()) * step > room:
@@ -619,7 +635,7 @@ static func lex(t, ci: CanvasItem) -> void:
 	var n_found: int = CW.lex_found_count(t._found) if CW.lexicon_own_on() else (L["found"] as Array).size()
 	var n_all: int = CW.lex_total(t._found) if CW.lexicon_own_on() else (L["ids"] as Array).size()
 	var hw := S.text(ci, Vector2(e[0], 18.0), "LEXICON", S.CYAN, S.HEAD)
-	S.text(ci, Vector2(e[0] + hw + 26.0, 31.0), "%d of %d words found" % [n_found, n_all], S.DIM)
+	S.text(ci, Vector2(e[0] + hw + 22.0, 18.0 + 7.0 * (S.HEAD - S.LINE)), "%d of %d words found" % [n_found, n_all], S.DIM)
 	var ptr: Vector2 = t._pointer()
 	S.button(ci, dots(L["close"]), "CLOSE", false, "slate", (L["close"] as Rect2).has_point(ptr))
 	var tabs: Array = range(L["tabs"].size())
@@ -628,25 +644,27 @@ static func lex(t, ci: CanvasItem) -> void:
 		var nm := str(L["pages"][i]["name"]).to_upper()
 		S.button(ci, dots(L["tabs"][i]), nm, i == int(L["at"]), "slate", (L["tabs"][i] as Rect2).has_point(ptr), tn)
 	var loot = t.main.loot
-	var cn := S.LINE if L["cells"].all(func(c): return not t._found(c[1]) or S.width(str(Words.word(c[1])["name"]).to_upper()) <= (c[0] as Rect2).size.x * 2.0 - 72.0) else S.LOW
+	var cn := S.LINE if L["cells"].all(func(c): return not t._found(c[1]) or S.width(str(Words.word(c[1])["name"]).to_upper()) <= (c[0] as Rect2).size.x * 2.0 - 62.0) else S.LOW
 	for c in L["cells"]:
 		var r := dots(c[0])
 		var w: String = c[1]
 		if not t._found(w):
 			S.slot(ci, r, S.RIM)
-			S.text(ci, r.get_center() - Vector2(0, 10), "?" if r.size.x < 100.0 else "? ? ?", S.FAINT, S.LINE, "c")
+			S.text(ci, r.get_center() - Vector2(0, S.CAP / 2.0), "?" if r.size.x < 100.0 else "? ? ?", S.FAINT, S.LINE, "c")
 			continue
 		var on: bool = L["open"] == w
-		var d := S.slab(ci, r, on, "slate", (c[0] as Rect2).has_point(ptr))
+		S.slab(ci, r, on, "slate", (c[0] as Rect2).has_point(ptr))
+		var d := S.face(r, on).get_center().y - r.get_center().y
 		var named: bool = r.size.x > 100.0
+		var z := 48.0 if r.size.y >= 56.0 else 36.0
 		if named:
 			var nm := str(Words.word(w)["name"]).to_upper()
-			S.text(ci, Vector2(r.position.x + 62.0, r.get_center().y - 3.5 * cn + d), nm, S.CYAN if on else loot.word_color(w), cn)
-		S.stone(ci, (Vector2(r.position.x + 33.0, r.get_center().y) if named else r.get_center()) + Vector2(0, d), w, 48.0 if r.size.x >= 54.0 else 36.0)
+			S.text(ci, Vector2(r.position.x + z + 14.0, r.get_center().y - 3.5 * cn + d), nm, S.CYAN if on else loot.word_color(w), cn)
+		S.stone(ci, (Vector2(r.position.x + z / 2.0 + 8.0, r.get_center().y) if named else r.get_center()) + Vector2(0, d), w, z)
 		# (the words kept in it for the next hero, how many)
 		var kept := int(loot.lexicon.get(w, 0))
 		if kept > 0:
-			S.text(ci, Vector2(r.end.x - 5.0, r.end.y - 29.0 + d), str(kept), Color.WHITE, S.LINE, "r", true)
+			S.text(ci, Vector2(r.end.x - 5.0, S.face(r, on).end.y - S.CAP - 1.0), str(kept), Color.WHITE, S.LINE, "r", true)
 	var pr: Rect2 = L["page"]
 	var open: String = L["open"]
 	if open == "":
@@ -654,7 +672,7 @@ static func lex(t, ci: CanvasItem) -> void:
 		var y := pr.position.y + 24.0
 		for l in S.wrap("No word of this page found yet." if not (L["found"] as Array).is_empty() else _no_word(), pr.size.x - 40.0):
 			S.text(ci, Vector2(pr.position.x + 20.0, y), l, S.DIM)
-			y += 27.0
+			y += S.STEP + 1.0
 		return
 	if _lex_of != open:
 		_lex_of = open
@@ -687,10 +705,10 @@ static func test_lay(p) -> Dictionary:
 	var e := _room_of(p)
 	var x0: float = e[0]
 	var x1: float = e[1]
-	var foot: float = e[2] - S.THUMB
-	var y0 := 92.0
+	var foot: float = e[2] - 4.0 - S.TALL
+	var y0 := 46.0 + 7.0 * S.HEAD + S.STEP
 	var said: Array = S.wrap(p.say, x1 - x0) if p.say != "" else []
-	var view := Rect2(x0, y0, x1 - x0, foot - 10.0 - y0 - said.size() * 26.0)
+	var view := Rect2(x0, y0, x1 - x0, foot - 10.0 - y0 - said.size() * S.STEP)
 	var out := {"panel": gp(Rect2(0, 0, p.size.x, p.size.y)), "title_y": 0.0, "say_y": view.end.y + 8.0, "said": said, "buttons": [], "over": 0.0, "list": gp(view)}
 	var put := func(what: String, r: Rect2, more := {}) -> void:
 		var b := {"do": what, "r": gp(r)}
@@ -701,17 +719,17 @@ static func test_lay(p) -> Dictionary:
 		var ids: Array = p._real.keys()
 		var bw := floorf((wide_ - 8.0) / 2.0)
 		for i in ids.size():
-			put.call("bring", Rect2(x0 + (i % 2) * (bw + 8.0), y0 + (i / 2) * (S.THUMB + 6.0) - p.scroll * 2.0, bw, S.THUMB), {"id": ids[i]})
-		out["over"] = maxf(0.0, ceilf(ids.size() / 2.0) * (S.THUMB + 6.0) - 6.0 - view.size.y) / 2.0
+			put.call("bring", Rect2(x0 + (i % 2) * (bw + 8.0), y0 + (i / 2) * (S.TALL + 18.0) - p.scroll * 2.0, bw, S.TALL + 8.0), {"id": ids[i]})
+		out["over"] = maxf(0.0, ceilf(ids.size() / 2.0) * (S.TALL + 18.0) - 10.0 - view.size.y) / 2.0
 	else:
 		var list: Array = p.TestPage.rows()
-		var rh := S.THUMB + 10.0
+		var rh := S.TALL + 18.0
 		for i in list.size():
-			put.call("row", Rect2(x0, y0 + i * rh - p.scroll * 2.0, wide_, rh - 6.0), {"id": list[i][0], "row": list[i]})
-		out["over"] = maxf(0.0, list.size() * rh - 6.0 - view.size.y) / 2.0
+			put.call("row", Rect2(x0, y0 + i * rh - p.scroll * 2.0, wide_, rh - 8.0), {"id": list[i][0], "row": list[i]})
+		out["over"] = maxf(0.0, list.size() * rh - 8.0 - view.size.y) / 2.0
 	var names := ["BACK"] if p.heroes else ["BACK", "BRING A HERO", "FIGHT A BOSS", "START WITH THESE"]
 	var does := ["back"] if p.heroes else ["back", "heroes", "bosses", "start"]
-	var row := S.row_of(names, x0, x1 if not p.heroes else x0 + 170.0, foot, S.THUMB, 8.0)
+	var row := S.row_of(names, x0, x1 if not p.heroes else x0 + S.u(170.0), foot, S.TALL, 12.0)
 	for i in names.size():
 		put.call(does[i], row[i][0], {"label": names[i], "n": row[i][1]})
 	return out
@@ -724,14 +742,14 @@ static func test_back(p) -> void:
 	var e := _room_of(p)
 	S.text(p, Vector2(e[0], 14.0), "BRING A HERO OVER" if p.heroes else "TRY THE NEW THINGS", S.CYAN, S.HEAD)
 	var under := "A copy goes into the test game. The real hero stays as he is." if p.heroes else "With anything on, you play with test heroes. Yours are safe."
-	S.text(p, Vector2(e[0], 60.0), under, S.DIM, S.fit(under, e[1] - e[0], [S.LINE, S.LOW]))
+	S.text(p, Vector2(e[0], 26.0 + 7.0 * S.HEAD), under, S.DIM, S.fit(under, e[1] - e[0], [S.LINE, S.LOW]))
 	for b in L["buttons"]:
 		if not b["do"] in ["row", "bring"]:
 			S.button(p, dots(b["r"]), b["label"], false, "pink" if b["do"] == "start" else "slate", false, b["n"])
 	var y: float = L["say_y"]
 	for l in L["said"]:
 		S.text(p, Vector2(e[0], y), l, S.GOLD)
-		y += 26.0
+		y += S.STEP
 
 
 static func test_list(p) -> void:
@@ -752,14 +770,14 @@ static func test_list(p) -> void:
 		if b["do"] == "row":
 			var on: bool = p.rows.has(b["id"])
 			var d := S.slab(g, r, on)
-			S.text(g, r.position + Vector2(16, 12.0 + d), str(b["row"][1]), S.CYAN if on else S.TEXT)
-			S.text(g, r.position + Vector2(16, 40.0 + d), str(b["row"][2]), S.TEXT if on else S.DIM, n)
-			S.text(g, Vector2(r.end.x - 22.0, r.get_center().y - 13.0 + d), "ON" if on else "OFF", S.CYAN if on else S.FAINT, S.LINE, "r")
+			S.text(g, r.position + Vector2(16, 11.0 + d), str(b["row"][1]), S.CYAN if on else S.TEXT)
+			S.text(g, r.position + Vector2(16, 14.0 + S.STEP + d), str(b["row"][2]), S.TEXT if on else S.DIM, n)
+			S.text(g, Vector2(r.end.x - 22.0, r.get_center().y - S.CAP / 2.0 + d), "ON" if on else "OFF", S.CYAN if on else S.FAINT, S.LINE, "r")
 		elif b["do"] == "bring":
 			var d := S.slab(g, r)
 			S.text(g, r.position + Vector2(16, 9.0 + d), p._name(b["id"]).trim_prefix("Your ").to_upper(), S.TEXT)
-			S.text(g, r.position + Vector2(16, 36.0 + d), "LEVEL %d" % int(p._real[b["id"]].get("level", 1)), S.DIM, S.LOW)
-			S.text(g, Vector2(r.end.x - 18.0, r.get_center().y - 13.0 + d), "COPY", S.CYAN, S.LINE, "r")
+			S.text(g, r.position + Vector2(16, 12.0 + S.STEP + d), "LEVEL %d" % int(p._real[b["id"]].get("level", 1)), S.DIM, S.LOW)
+			S.text(g, Vector2(r.end.x - 18.0, r.get_center().y - S.CAP / 2.0 + d), "COPY", S.CYAN, S.LINE, "r")
 	if float(L["over"]) > 0.0:
 		var over := float(L["over"]) * 2.0
 		var h := maxf(36.0, v.size.y * v.size.y / (v.size.y + over))
@@ -777,17 +795,17 @@ static func bosses_lay(p) -> Dictionary:
 	# (who fights: two rows of them where one will not hold their names)
 	var names: Array = who.map(func(c): return Door.hero_name(str(c)))
 	var per := who.size() if who.size() <= 6 else ceili(who.size() / 2.0)
-	var y := 78.0
-	var hh := 40.0 if who.size() > 6 else 50.0
+	var y := 40.0 + 7.0 * S.HEAD
+	var hh := S.TALL - 6.0 if who.size() > 6 else S.TALL
 	for k in range(0, who.size(), per):
 		var row := S.row_of(names.slice(k, k + per), x0, x1, y, hh)
 		for i in row.size():
 			out["heroes"].append({"cls": who[k + i], "name": names[k + i], "r": gp(row[i][0]), "n": row[i][1]})
-		y += hh + 3.0
-	y += 8.0
-	var foot: float = e[2] - S.THUMB
+		y += hh + 6.0
+	y += 10.0
+	var foot: float = e[2] - 4.0 - S.TALL
 	var hw := minf(230.0, (x1 - x0) * 0.18)
-	var bh := minf(S.THUMB + 10.0, floorf((foot - 8.0 - y) / Door.rows().size()) - 4.0)
+	var bh := minf(S.TALL + 14.0, floorf((foot - 8.0 - y) / Door.rows().size()) - 4.0)
 	for r in Door.rows():
 		out["heads"].append([r[0], Vector2(x0, y), hw - 12.0, bh])
 		var bw := minf(190.0, floorf((x1 - x0 - hw + 5.0) / (r[1] as Array).size()))
@@ -795,9 +813,9 @@ static func bosses_lay(p) -> Dictionary:
 			var b: Array = r[1][i]
 			out["buttons"].append({"kind": b[0], "name": b[2], "sub": "SIDE BOSS" if Door.SIDE.has(b[0]) else "FLOOR %d" % int(b[1]), "r": gp(Rect2(x0 + hw + i * bw, y, bw - 5.0, bh)), "finale": false, "tuned": Door.waiting_tuned(str(b[0]))})
 		y += bh + 4.0
-	out["back"] = gp(Rect2(x0, foot, 160.0, S.THUMB))
+	out["back"] = gp(Rect2(x0, foot, S.u(160.0), S.TALL))
 	var F: Array = Door.FINALE
-	out["buttons"].append({"kind": F[0], "name": F[2], "sub": "", "r": gp(Rect2(x1 - 470.0, foot, 470.0, S.THUMB)), "finale": true, "tuned": Door.waiting_tuned(str(F[0]))})
+	out["buttons"].append({"kind": F[0], "name": F[2], "sub": "", "r": gp(Rect2(x1 - S.u(470.0), foot, S.u(470.0), S.TALL)), "finale": true, "tuned": Door.waiting_tuned(str(F[0]))})
 	return out
 
 
@@ -810,14 +828,14 @@ static func bosses(p) -> void:
 	var under := "Pick a hero, then a boss. Win or fall, you come back here. Nothing is saved."
 	var ls := S.wrap(under, e[1] - e[0] - w - 26.0, S.LINE)
 	for i in mini(2, ls.size()):
-		S.text(p, Vector2(e[0] + w + 26.0, (27.0 if ls.size() == 1 else 14.0) + i * 26.0), ls[i], S.DIM)
+		S.text(p, Vector2(e[0] + w + 26.0, (14.0 + 7.0 * (S.HEAD - S.LINE) if ls.size() == 1 else 10.0) + i * S.STEP), ls[i], S.DIM)
 	var ptr: Vector2 = p._pointer()
 	for b in L["heroes"]:
 		S.button(p, dots(b["r"]), b["name"], b["cls"] == p.cls, "slate", (b["r"] as Rect2).has_point(ptr), b["n"])
 	for h in L["heads"]:
 		var hl := S.wrap(h[0], h[2])
 		for i in hl.size():
-			S.text(p, h[1] + Vector2(0, h[3] / 2.0 - 13.0 * hl.size() + 26.0 * i), hl[i], S.DIM)
+			S.text(p, h[1] + Vector2(0, h[3] / 2.0 - (S.STEP * hl.size() - 5.0) / 2.0 + S.STEP * i), hl[i], S.DIM)
 	var short := func(b) -> String: return str(b["name"]).to_upper().trim_prefix("THE ").replace(" AND THE ", " AND ")
 	var n := S.LINE if L["buttons"].all(func(b): return b["finale"] or S.width(short.call(b)) <= (b["r"] as Rect2).size.x * 2.0 - 10.0) else S.LOW
 	for b in L["buttons"]:

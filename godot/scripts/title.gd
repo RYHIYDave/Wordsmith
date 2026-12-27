@@ -414,6 +414,8 @@ func _process(dt: float) -> void:
 			audio_release()
 		else:
 			var items := _items()
+			if Pages.wide(self):
+				p = Pages.near(p, L["rects"])
 			for i in items.size():
 				if (L["rects"][i] as Rect2).has_point(p):
 					_pressed(items[i][0])
@@ -723,6 +725,8 @@ func _audio_layout() -> Dictionary:
 ## A press on the audio page (game pixels): a slider's track takes hold of it there; BACK goes back to the options.
 func audio_press(p: Vector2) -> void:
 	var L := _audio_layout()
+	if Pages.wide(self):
+		p = Pages.near(p, [L["back"]])
 	if (L["back"] as Rect2).has_point(p):
 		_click()
 		_audio_back()
@@ -820,6 +824,8 @@ func _about_scroll_by(d: float) -> void:
 
 ## A press on the about page (game pixels): BACK goes back to the options; elsewhere, a finger takes hold of the text.
 func _about_press(p: Vector2) -> bool:
+	if Pages.wide(self):
+		p = Pages.near(p, [_about_layout()["back"]])
 	if (_about_layout()["back"] as Rect2).has_point(p):
 		_click()
 		page = "options"
@@ -936,6 +942,8 @@ func _floors_layout() -> Dictionary:
 
 func _floors_press(p: Vector2) -> void:
 	var L := _floors_layout()
+	if Pages.wide(self):
+		p = Pages.near(p, [L["back"]] + L["floors"].map(func(f): return f[1]))
 	if (L["back"] as Rect2).has_point(p):
 		_click()
 		page = "options"
@@ -1054,6 +1062,9 @@ func _page_of(w: String) -> int:
 
 
 func _lex_press(p: Vector2) -> void:
+	if Pages.wide(self):
+		var La := _lex_layout()
+		p = Pages.near(p, [La["close"]] + La["tabs"] + La["cells"].map(func(c): return c[0]) + La["sides"].map(func(q): return q[0]))
 	if Pages.wide(self) and Pages.lex_press(self, p):
 		return
 	var L := _lex_layout()

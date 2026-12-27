@@ -1,6 +1,6 @@
 ## THE RUNE BAG, PAINTED ANEW (slate.gd ON: MENUS_ANEW): rune_bag.gd's half in the new look: the groups down its left as slabs, the search, the
 ## runes four across, each its stone and its name; a rune's card shows one of its three texts at a time, large, by three buttons. What it holds, how
-## it is sorted, scrolled, held and dragged is rune_bag.gd's own; `hits` are laid here as there.
+## it is sorted, scrolled, held and dragged is rune_bag.gd's own; `hits` are laid here as there. (A third smaller with all letters and buttons: slate.gd.)
 extends RefCounted
 
 const S := preload("res://scripts/slate.gd")
@@ -14,7 +14,12 @@ var H := 585.0
 var x0 := 40.0
 var x1 := 620.0
 var rail := 88.0
-var row2 := 78.0
+var row2 := 66.0
+## (how high the search is, a rune's slab; a stone on one, a stone at the left)
+var find := 40.0
+var tile_h := 76.0
+var big := 36.0
+var wee := 24.0
 ## (which of a card's texts is shown: "front", "behind", "monster"; of which rune)
 var side := "front"
 var _of := ""
@@ -30,7 +35,7 @@ var beyond := Rect2()
 
 
 func top() -> float:
-	return (row2 + 60.0 + (62.0 if B.group == "MELDS" and B.q == "" else 0.0)) / K
+	return (row2 + find + 8.0 + (60.0 if B.group == "MELDS" and B.q == "" else 0.0)) / K
 
 
 func _hit(r: Rect2, kind: String, arg = null) -> void:
@@ -56,12 +61,17 @@ func draw(r: Rect2, smith: bool) -> void:
 	var left_half: bool = r.position.x >= B.inv._hw()
 	x0 = maxf(10.0, 40.0 - B.inv.offset_left) if left_half or B.inv._tall() else 14.0
 	x1 = W - (10.0 if left_half and not B.inv._tall() else maxf(10.0, 40.0 + B.inv.offset_right))
-	row2 = 12.0 + S.THUMB + 4.0
-	rail = 90.0
+	var fine := S.LINE == 2
+	row2 = 10.0 + S.TALL + 12.0
+	rail = 90.0 if fine else 98.0
+	find = S.TALL - 6.0
+	tile_h = 76.0 if fine else 96.0
+	big = 36.0 if fine else 48.0
+	wee = 24.0 if fine else 36.0
 	var gx := x0 + rail + 8.0
 	var gw := x1 - 16.0 - gx
-	var cols := maxi(3, int(floorf(gw / 112.0)))
-	var geo := [gx / K, 50.0, 17.0, 24.0, row2 / K, cols, gw / K / cols]
+	var cols := maxi(3, int(floorf(gw / (88.0 if fine else 112.0))))
+	var geo := [gx / K, tile_h / K + 2.0, 15.0, 24.0, row2 / K, cols, gw / K / cols]
 	if geo != [B.GRID_X, B.TILE_H, B.HEAD_H, B.CHIP, B.HEAD_Y, B._cols, B._tile_w]:
 		B._dirty = true
 	B.GRID_X = geo[0]
@@ -98,7 +108,7 @@ func draw(r: Rect2, smith: bool) -> void:
 		_card()
 	if left_half and not B.inv._tall():
 		ci.draw_rect(Rect2(W - 2.0, 0, 2, H), S.EDGE)
-	B._place_search(Rect2(gx / K, row2 / K, (x1 - gx) / K, 27.0))
+	B._place_search(Rect2(gx / K, row2 / K, (x1 - gx) / K, find / K))
 	ci.draw_set_transform(B.inv._xf)
 	S.shift = Vector2.ZERO
 
@@ -125,7 +135,7 @@ func _grid(smith: bool) -> void:
 			if y < t - 2.0 or y + 24.0 > bot:
 				continue
 			var w := S.text(ci, Vector2(gx, y + 6.0), it["head"], S.DIM, S.LOW)
-			w += S.text(ci, Vector2(gx + w + 10.0, y + 6.0), str(it["count"]), S.FAINT, S.LOW) + 20.0
+			w += S.text(ci, Vector2(gx + w + 8.0, y + 6.0), str(it["count"]), S.FAINT, S.LOW) + 20.0
 			ci.draw_rect(Rect2(gx + w, y + 12.0, x1 - 16.0 - gx - w, 2), S.EDGE)
 			continue
 		var r := Rect2(float(it["x"]) * K + 2.0, y + 2.0, tw - 4.0, th - 4.0)
@@ -155,25 +165,25 @@ func _tile(w: String, r: Rect2, partner) -> void:
 		ask = res != "" and not B.inv._ms.known(res)
 		lit = res != ""
 	var d := S.slab(ci, r, sel, "dead" if none or on_move else "slate", lit)
-	var mid := Vector2(r.get_center().x, r.position.y + 33.0 + d)
-	_stone(w, mid, 48.0, 0.35 if none else (0.55 if on_move else 1.0))
+	var mid := Vector2(r.get_center().x, r.position.y + big / 2.0 + 5.0 + maxf(0.0, d))
+	_stone(w, mid, big, 0.35 if none else (0.55 if on_move else 1.0))
 	if B.flash_id == w and B._now - B.flash_t < 1.6:
 		ci.draw_rect(r.grow(2.0), Color(S.CYAN, 1.0 - (B._now - B.flash_t) / 1.6), false, 4.0)
 	if ask:
-		S.text(ci, r.position + Vector2(r.size.x - 10.0, 8.0), "?", S.CYAN if sin(B._now * 8.0) > 0.0 else Color.WHITE, S.LINE, "r", true)
+		S.text(ci, r.position + Vector2(r.size.x - 9.0, 7.0), "?", S.CYAN if sin(B._now * 8.0) > 0.0 else Color.WHITE, S.LINE, "r", true)
 	if n > 1:
-		S.text(ci, Vector2(r.end.x - 8.0, r.position.y + 38.0 + d), "%d" % n, Color.WHITE, S.LINE, "r", true)
+		S.text(ci, Vector2(r.end.x - 7.0, r.position.y + big + 4.0 - S.CAP + d), "%d" % n, Color.WHITE, S.LINE, "r", true)
 	elif on_move:
-		S.text(ci, Vector2(r.end.x - 8.0, r.position.y + 42.0 + d), "SET", S.CYAN, S.LOW, "r", true)
+		S.text(ci, Vector2(r.end.x - 7.0, r.position.y + big - 10.0 + d), "SET", S.CYAN, S.LOW, "r", true)
 	var nm: String = B.name_of(w)
 	if Words.is_rank(w):
 		nm = B.name_of(str(Words.data()["melds"]["rankOf"][w]["word"]))
-		S.text(ci, r.position + Vector2(8.0, 8.0 + d), "II", Color.WHITE, S.LOW, "l", true)
+		S.text(ci, r.position + Vector2(7.0, 7.0 + d), "II", Color.WHITE, S.LOW, "l", true)
 	var ls: Array = [nm.to_upper()]
 	if S.width(ls[0], S.LOW) > r.size.x - 8.0:
 		ls = B.tile_name(nm)
 	for i in ls.size():
-		S.text(ci, Vector2(r.get_center().x, r.position.y + (70.0 if ls.size() == 1 else 61.0) + i * 15.0 + d), ls[i], S.CYAN if sel else (S.FAINT if none else c), S.LOW, "c")
+		S.text(ci, Vector2(r.get_center().x, r.position.y + big + (13.0 if ls.size() == 1 else 6.0) + (6.0 if big > 36.0 else 0.0) + i * 15.0 + d), ls[i], S.CYAN if sel else (S.FAINT if none else c), S.LOW, "c")
 	if B.fresh.has(w):
 		S.runes(ci, r.position + Vector2(14, 16), ["..X..", "..X..", "XXoXX", "..X..", "..X.."], S.CYAN, Color.WHITE, 2.0 + roundf(0.5 + 0.5 * sin(B._now * 5.0)))
 	if not B.ptr.is_empty() and B.ptr["mode"] == "pending" and B.ptr["kind"] == "tile" and B.ptr["arg"] == w:
@@ -182,53 +192,54 @@ func _tile(w: String, r: Rect2, partner) -> void:
 
 
 func _head(smith: bool) -> void:
-	var z := S.THUMB
-	S.text(ci, Vector2(x0, 20.0), "RUNES", S.CYAN)
-	S.text(ci, Vector2(x0, 48.0), "%d HELD" % B.held_ids().size(), S.DIM, S.LOW)
+	var z := S.TALL
+	S.text(ci, Vector2(x0, 15.0), "RUNES", S.CYAN)
+	S.text(ci, Vector2(x0, 17.0 + S.STEP), "%d HELD" % B.held_ids().size(), S.DIM, S.LOW)
 	var x := x1
 	if smith:
-		var r := Rect2(x - 110.0, 8.0, 110.0, z)
+		var r := Rect2(x - S.width("DONE") - 26.0, 10.0, S.width("DONE") + 26.0, z)
 		S.button(ci, r, "DONE", false, "pink")
 		_hit(r, "done")
-		x = r.position.x - 6.0
+		x = r.position.x - 12.0
 	else:
-		var r := Rect2(x - z, 8.0, z, z)
+		var r := Rect2(x - z, 10.0, z, z)
 		S.slab(ci, r)
-		S.runes(ci, r.get_center() - Vector2(0, 3), ["X.....X", ".X...X.", "..X.X..", "...X...", "..X.X..", ".X...X.", "X.....X"], S.TEXT, S.TEXT, 4.0)
+		S.runes(ci, r.get_center() - Vector2(0, 1), ["X.....X", ".X...X.", "..X.X..", "...X...", "..X.X..", ".X...X.", "X.....X"], S.TEXT, S.TEXT, 3.0 if z < 56.0 else 4.0)
 		_hit(r, "close")
-		x = r.position.x - 6.0
+		x = r.position.x - 12.0
 	var s: String = "SORT " + B.sort
 	var w := S.width("SORT GROUP") + 26.0
-	if x - w < x0 + 130.0:
-		w = x - x0 - 130.0
-	var sr := Rect2(x - w, 8.0, w, z)
+	if x - w < x0 + S.u(130.0):
+		w = x - x0 - S.u(130.0)
+	var sr := Rect2(x - w, 10.0, w, z)
 	S.button(ci, sr, s)
 	_hit(sr, "sort")
 	# the search
 	var gx: float = B.GRID_X * K
-	var q := Rect2(gx, row2, x1 - gx, 54.0)
+	var q := Rect2(gx, row2, x1 - gx, find)
+	var qy := q.get_center().y - q.position.y
 	var typing: bool = B.typing()
 	S.slot(ci, q, S.CYAN if typing else S.LIT2)
-	S.runes(ci, q.position + Vector2(26, 27), [".XXX...", "X...X..", "X...X..", "X...X..", ".XXX...", "....XX.", ".....XX"], S.CYAN if B.q != "" else S.DIM, S.DIM, 3.0)
+	S.runes(ci, q.position + Vector2(22, qy), [".XXX...", "X...X..", "X...X..", "X...X..", ".XXX...", "....XX.", ".....XX"], S.CYAN if B.q != "" else S.DIM, S.DIM, 2.0 if S.LINE == 2 else 3.0)
 	var caret: bool = typing and int(B._now * 2.0) % 2 == 0
 	var room := q.size.x
 	if B.q != "":
-		var tw := S.text(ci, q.position + Vector2(48, 17), B.q.to_upper(), S.TEXT)
+		var tw := S.text(ci, q.position + Vector2(42, qy - S.CAP / 2.0), B.q.to_upper(), S.TEXT)
 		if caret:
-			ci.draw_rect(Rect2(q.position + Vector2(52.0 + tw, 14), Vector2(3, 26)), S.CYAN)
+			ci.draw_rect(Rect2(q.position + Vector2(46.0 + tw, qy - 12.0), Vector2(3, 24)), S.CYAN)
 		var n := 0
 		for it in B._items:
 			if it.has("id"):
 				n += 1
-		var c := Rect2(q.end.x - 54.0, q.position.y, 54.0, 54.0)
-		S.runes(ci, c.get_center(), ["X...X", ".X.X.", "..X..", ".X.X.", "X...X"], S.TEXT, S.TEXT, 4.0)
+		var c := Rect2(q.end.x - 54.0, q.position.y, 54.0, find)
+		S.runes(ci, c.get_center(), ["X...X", ".X.X.", "..X..", ".X.X.", "X...X"], S.TEXT, S.TEXT, 3.0)
 		_hit(c, "clear")
-		S.text(ci, Vector2(c.position.x - 4.0, q.position.y + 20.0), "%d FOUND" % n, S.DIM, S.LOW, "r")
+		S.text(ci, Vector2(c.position.x - 4.0, q.position.y + qy - 7.0), "%d FOUND" % n, S.DIM, S.LOW, "r")
 		room -= 56.0
 	elif not typing:
-		S.text(ci, q.position + Vector2(48, 17), "SEARCH", S.FAINT)
+		S.text(ci, q.position + Vector2(42, qy - S.CAP / 2.0), "SEARCH", S.FAINT)
 	elif caret:
-		ci.draw_rect(Rect2(q.position + Vector2(48, 14), Vector2(3, 26)), S.CYAN)
+		ci.draw_rect(Rect2(q.position + Vector2(42, qy - 12.0), Vector2(3, 24)), S.CYAN)
 	_hit(Rect2(q.position, Vector2(room, q.size.y)), "search")
 
 
@@ -247,36 +258,41 @@ func _rail() -> void:
 		counts[B.group_of(w)] = int(counts.get(B.group_of(w), 0)) + 1
 	var cn := S.fit_all(B.GROUPS.map(func(g): return "%d" % int(counts.get(g, 0))), 36.0)
 	var n: int = B.GROUPS.size()
-	var h := minf(76.0, floorf((H - 10.0 - row2 - 4.0 * (n - 1)) / n))
+	var gap := 8.0 if S.LINE == 2 else 4.0
+	var h := minf(54.0 if S.LINE == 2 else 76.0, floorf((H - 10.0 - row2 - gap * (n - 1)) / n))
 	for i in n:
 		var g: String = B.GROUPS[i]
-		var r := Rect2(x0, row2 + i * (h + 4.0), rail, h)
+		var r := Rect2(x0, row2 + i * (h + gap), rail, h)
 		var on: bool = B.group == g
 		var c: int = counts.get(g, 0)
 		var d := S.slab(ci, r, on, "slate" if c > 0 or on else "dead")
-		var y := r.position.y + (h - 6.0) / 2.0 + d * 0.6
+		# (its sign and how many, its name under them, in the middle of its face)
+		var fc := S.face(r, on)
+		var ry := roundf(fc.position.y + (fc.size.y - wee - 15.0) / 2.0)
+		var y := ry + wee / 2.0
 		if g == "ALL":
-			S.runes(ci, Vector2(r.position.x + 26.0, y - 8.0), ["XX.XX", "XX.XX", ".....", "XX.XX", "XX.XX"], S.CYAN if on else S.TEXT, S.TEXT, 4.0)
+			S.runes(ci, Vector2(r.position.x + 24.0, y), ["XX.XX", "XX.XX", ".....", "XX.XX", "XX.XX"], S.CYAN if on else S.TEXT, S.TEXT, 3.0 if wee < 30.0 else 4.0)
 		else:
-			_stone(B.GROUP_ICON[g], Vector2(r.position.x + 26.0, y - 8.0), 36.0, 1.0 if c > 0 else 0.35)
-		S.text(ci, Vector2(r.end.x - 8.0, y - 18.0), "%d" % c, S.CYAN if on else (S.TEXT if c > 0 else S.FAINT), cn, "r")
-		S.text(ci, Vector2(r.get_center().x, r.end.y - 23.0 + d * 0.6), g, S.CYAN if on else (S.TEXT if c > 0 else S.FAINT), S.LOW, "c")
+			_stone(B.GROUP_ICON[g], Vector2(r.position.x + 24.0, y), wee, 1.0 if c > 0 else 0.35)
+		S.text(ci, Vector2(r.end.x - 9.0, y - 3.5 * cn), "%d" % c, S.CYAN if on else (S.TEXT if c > 0 else S.FAINT), cn, "r")
+		S.text(ci, Vector2(r.get_center().x, ry + wee + 1.0), g, S.CYAN if on else (S.TEXT if c > 0 else S.FAINT), S.LOW, "c")
 		_hit(r, "group", g)
 
 
 ## MADE WITH: the runes a meld is made of, one or two picked.
 func _chips() -> void:
 	var gx: float = B.GRID_X * K
-	var y := row2 + 60.0
+	var y := row2 + find + 8.0
 	var vw := x1 - gx
 	var step: float = B.CHIP * K
 	var full: float = B._base.size() * B.CHIP
 	B.chip_scroll = clampf(B.chip_scroll, 0.0, maxf(0.0, full - vw / K))
 	if not B.made.is_empty():
-		var r := Rect2(x1 - 92.0, y, 92.0, 56.0)
+		var cw := S.width("CLEAR") + 24.0
+		var r := Rect2(x1 - cw, y + 5.0, cw, S.TALL)
 		S.button(ci, r, "CLEAR")
 		_hit(r, "unmade")
-		vw -= 98.0
+		vw -= cw + 8.0
 	for i in B._base.size():
 		var b: String = B._base[i]
 		var x: float = gx + i * step - B.chip_scroll * K
@@ -316,9 +332,9 @@ func _bar() -> void:
 					title = ("x%d" % B.count(it["id"])) if B.sort == "MOST" else ("NEWER" if B.sort == "NEW" else B.name_of(it["id"]).substr(0, 1).to_upper())
 					break
 		var w := maxf(50.0, S.width(title) + 28.0)
-		var r := Rect2(bx - 26.0 - w, clampf(y + h / 2.0 - 26.0, t, t + vh - 52.0), w, 52.0)
+		var r := Rect2(bx - 26.0 - w, clampf(y + h / 2.0 - S.TALL / 2.0, t, t + vh - S.TALL), w, S.TALL)
 		S.slab(ci, r, true)
-		S.text(ci, r.position + Vector2(w / 2.0, 18.0), title, S.TEXT, S.LINE, "c")
+		S.text(ci, Vector2(r.get_center().x, S.face(r, true).get_center().y - S.CAP / 2.0), title, S.TEXT, S.LINE, "c")
 
 
 ## A RUNE'S CARD: its stone large, its name, what it is; IN FRONT, BEHIND, MONSTER: what it does there, one at a time.
@@ -342,30 +358,30 @@ func _card() -> void:
 	var tx := r.position.x + 166.0
 	var room := r.end.x - 34.0 - tx
 	var nm := str(wd["name"]).to_upper()
-	S.text(ci, Vector2(tx, r.position.y + 20.0), nm, c, S.fit(nm, room, [6, 5, 4, 3, 2]))
+	S.text(ci, Vector2(tx, r.position.y + 20.0), nm, c, S.fit(nm, room, [S.BIG, S.HEAD, S.LINE, 2]))
 	var what: String = "MELDED RUNE"
 	if Words.is_rank(w):
 		what = "RANK %s OF %s" % ["II" if Words.rank_of(w) == 2 else str(Words.rank_of(w)), B.name_of(str(Words.data()["melds"]["rankOf"][w]["word"])).to_upper()]
 	elif not Words.is_meld(w):
 		what = B.group_of(w) + " RUNE"
-	S.text(ci, Vector2(tx, r.position.y + 72.0), what, S.DIM, S.fit(what, room, [S.LINE, S.LOW]))
+	S.text(ci, Vector2(tx, r.position.y + 34.0 + 7.0 * S.BIG), what, S.DIM, S.fit(what, room, [S.LINE, S.LOW]))
 	var on: int = B.set_count(w)
 	var have := "YOU HAVE %d" % int(B.inv.loot.words.get(w, 0)) + (", %d SET" % on if on > 0 else "")
-	S.text(ci, Vector2(tx, r.position.y + 100.0), have, S.TEXT, S.fit(have, room, [S.LINE, S.LOW]))
+	S.text(ci, Vector2(tx, r.position.y + 38.0 + 7.0 * S.BIG + S.STEP), have, S.TEXT, S.fit(have, room, [S.LINE, S.LOW]))
 	var attr := Words.word_attr(w)
 	if B.ATTR.has(attr):
-		S.text(ci, Vector2(tx, r.position.y + 128.0), "GROWS WITH " + B.ATTR[attr], B.inv.ATTR_COLOR[attr], S.LOW)
+		S.text(ci, Vector2(tx, r.position.y + 42.0 + 7.0 * S.BIG + 2.0 * S.STEP), "GROWS WITH " + B.ATTR[attr], B.inv.ATTR_COLOR[attr], S.LOW)
 	# the three
-	var y := r.position.y + (152.0 if B.ATTR.has(attr) else 144.0)
-	var bw := floorf((r.size.x - 24.0 - 8.0) / 3.0)
+	var y := r.position.y + 162.0
+	var bw := minf(floorf((r.size.x - 24.0 - 16.0) / 3.0), S.u(200.0))
 	var i := 0
 	for q in [["front", "IN FRONT"], ["behind", "BEHIND"], ["monster", "MONSTER"]]:
-		var br := Rect2(r.position.x + 12.0 + i * (bw + 4.0), y, bw, S.THUMB - 8.0)
+		var br := Rect2(r.position.x + 14.0 + i * (bw + 8.0), y, bw, S.TALL)
 		S.button(ci, br, q[1], side == q[0], "slate" if texts[q[0]] != "" else "dead")
 		if texts[q[0]] != "":
 			_hit(br, "side", q[0])
 		i += 1
-	y += S.THUMB - 2.0
+	y += S.TALL + 16.0
 	# what a meld is made of
 	var ps: Array = B.parts(w)
 	if not ps.is_empty():
@@ -375,27 +391,28 @@ func _card() -> void:
 		var n := S.fit_all(ps.map(func(q): return B.name_of(q).to_upper()), (r.size.x - 60.0) / 2.0 - 60.0)
 		for j in ps.size():
 			if j == 1:
-				S.plus(ci, Vector2(x + 8.0, y + 26.0), S.DIM)
-				x += 24.0
+				S.plus(ci, Vector2(x + 6.0, y + S.TALL / 2.0 - 2.0), S.DIM, S.LINE == 2)
+				x += 22.0
 			var pn: String = B.name_of(ps[j]).to_upper()
-			var pr := Rect2(x, y, 58.0 + S.width(pn, n), 54.0)
+			var pr := Rect2(x, y, 58.0 + S.width(pn, n), S.TALL)
 			S.slab(ci, pr)
-			_stone(ps[j], Vector2(x + 26.0, y + 24.0), 36.0)
-			S.text(ci, Vector2(x + 48.0, y + 24.0 - 3.5 * n), pn, B.inv.loot.word_color(ps[j]), n)
+			var py := S.face(pr).get_center().y
+			_stone(ps[j], Vector2(x + 24.0, py), 36.0)
+			S.text(ci, Vector2(x + 47.0, py - 3.5 * n), pn, B.inv.loot.word_color(ps[j]), n)
 			_hit(pr, "part", ps[j])
 			x = pr.end.x + 10.0
-		y += 62.0
-	var foot := r.end.y - 8.0 - S.THUMB
+		y += S.TALL + 14.0
+	var foot := r.end.y - 14.0 - S.TALL
 	var lines: Array = S.wrap(texts[side], r.size.x - 34.0)
-	var vh := foot - 8.0 - y
+	var vh := foot - 10.0 - y
 	var n := S.LINE
-	var step := 26.0 if lines.size() < 11 else 25.0
+	var step := S.STEP + 1.0
 	var total := lines.size() * step - 4.0
 	var m := maxf(0.0, total - vh)
 	B.card_scroll = clampf(B.card_scroll, 0.0, m / K)
 	for k in lines.size():
 		var ly: float = y + k * step - B.card_scroll * K
-		if ly < y - 1.0 or ly + 22.0 > y + vh + 1.0:
+		if ly < y - 1.0 or ly + S.CAP + 1.0 > y + vh + 1.0:
 			continue
 		S.text(ci, Vector2(r.position.x + 16.0, ly), lines[k], S.PINK_HI if side == "monster" else S.TEXT, n)
 	if m > 0.0:
@@ -407,12 +424,12 @@ func _card() -> void:
 		btns.push_front(["TO THE MELD", "to_meld", "pink"])
 	elif not Words.is_meld(w) and not Words.is_rank(w) and B.held_ids().any(func(q): return B.parts(q).has(w) and Words.is_meld(q)):
 		btns.push_front(["SHOW ITS MELDS", "its_melds", "slate"])
-	var left := r.position.x + 12.0
+	var left := r.position.x + 14.0
 	if btns.size() > 1:
-		var br := Rect2(left, foot, floorf((r.size.x - 30.0) * 0.6), S.THUMB)
+		var br := Rect2(left, foot, S.width(btns[0][0]) + 36.0, S.TALL)
 		S.button(ci, br, btns[0][0], false, btns[0][2])
 		_hit(br, btns[0][1])
-		left = br.end.x + 6.0
-	var cr := Rect2(left if btns.size() > 1 else r.end.x - 200.0, foot, r.end.x - 12.0 - left if btns.size() > 1 else 188.0, S.THUMB)
+	var cw := S.width("CLOSE") + 40.0
+	var cr := Rect2(r.end.x - 14.0 - cw, foot, cw, S.TALL)
 	S.button(ci, cr, "CLOSE")
 	_hit(cr, "card_away")
