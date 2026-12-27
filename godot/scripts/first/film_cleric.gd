@@ -6,9 +6,9 @@ extends "res://scripts/film_nun.gd"
 const First := preload("res://scripts/first/first.gd")
 ## Who comes, and when, in three waves: [second, kind, how far from where she is then, from which side (degrees from the lower right of the picture, to the left as she looks there; 135 is the
 ## picture's left, -45 its right), how many blows of hers it lives, how fast]. The large one comes at her side, never between her and the eye.
-const CROWD := [[0.0, "skeleton", 2.7, -26.0, 0.8, 2.2], [0.0, "skeleton", 3.3, 12.0, 1.3, 2.2], [0.0, "skeleton", 3.8, -52.0, 1.3, 2.2],
-	[1.9, "skeleton", 4.6, 128.0, 0.8, 1.5], [1.9, "skeleton", 5.0, 146.0, 1.3, 1.5], [1.9, "skeleton", 5.4, 116.0, 1.3, 1.5], [2.1, "skeleton", 5.6, 160.0, 0.8, 1.5],
-	[4.2, "brute", 4.8, -48.0, 5.4, 1.6], [4.2, "skeleton", 4.4, -14.0, 0.8, 1.9], [4.3, "skeleton", 5.2, -84.0, 0.8, 1.9], [4.6, "skeleton", 5.6, 8.0, 0.8, 1.9]]
+const CROWD := [[0.0, "skeleton", 2.7, -20.0, 0.8, 2.2], [0.0, "skeleton", 3.2, 14.0, 2.6, 2.2], [0.0, "skeleton", 3.6, -40.0, 2.6, 2.2],
+	[2.0, "skeleton", 4.6, 176.0, 0.8, 1.6], [2.0, "skeleton", 5.0, 194.0, 1.8, 1.6], [2.0, "skeleton", 5.4, 164.0, 1.8, 1.6],
+	[4.0, "brute", 5.6, -44.0, 3.4, 1.9], [4.0, "skeleton", 5.0, 4.0, 0.8, 1.9], [4.1, "skeleton", 5.6, -58.0, 0.8, 1.9], [4.4, "skeleton", 6.0, 22.0, 0.8, 1.9]]
 const FIGHT := 8.3
 const STANDS := 2.2
 var _came := 0
@@ -19,6 +19,10 @@ var _still_n := 0
 func _still() -> void:
 	super()
 	h.lean = Vector2.ZERO
+	# (none of them strikes her: struck she goes red, and it is her colours that are looked at)
+	for m in foes_:
+		if is_instance_valid(m):
+			m._cd = 1.0e9
 
 
 func _comes(t: float) -> void:
@@ -35,7 +39,6 @@ func _comes(t: float) -> void:
 		m.max_life = maxf(1.0, h.avg_hit(0, 1.0) * float(q[4]))
 		m.life = m.max_life
 		m.speed = float(q[5])
-		m._cd = 1.4 + 0.3 * (_came % 3)
 		foes_.append(m)
 
 
