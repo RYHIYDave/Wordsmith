@@ -567,7 +567,7 @@ static func strength(main, f: int, n: int) -> Dictionary:
 	# (how hard its foes and its boss strike: HOW HARD IT HITS, below)
 	var e := ease_of(here(main), f, n)
 	S["life"] *= float(e[0])
-	S["boss"] *= float(e[1])
+	S["boss"] *= float(e[1]) * float(GENTLE.get(n, [1.0, 1.0])[0])
 	return S
 
 
@@ -624,8 +624,9 @@ const AGAIN := 0.5
 const AGAIN_FOR := {"plain": 0.9, "great": 3.0}
 ## (a boss's blow: toward the lower of the two)
 const MOVES := 0.85
-## (the first boss of his deck meets a hero with one word and little to strike with, whose fight is half as long again: every blow of that level's boss times this)
-const GENTLE := {2: 0.7}
+## (the first boss of his deck meets a hero with one word and little to strike with, whose fight was half as long again as a level's later on: that level's boss has so much of his life,
+## and his blows are that much of themselves: [his life, his blows])
+const GENTLE := {2: [0.75, 0.75]}
 const STANDS := {"secs": 6.0, "within": 0.7, "boss": 0.4, "else": 0.25}
 const LEFT := 0.5
 ## (what is less than so much of his ordinary blow is a chip of one, and is never made more: it stays that part of it)
@@ -748,7 +749,7 @@ static func blow(main, m, raw: float, el: String, move: String, tick: bool, cloc
 	var S: Array = SHARE[by]
 	var mid := (float(S[0]) + float(S[1])) / 2.0
 	var s := mid * k if tick or chip else clampf(mid * k * (MOVES if bool(m.boss) else 1.0), float(S[0]), float(S[1]))
-	s *= float(F.get("k", 1.0)) * (float(GENTLE.get(n, 1.0)) if bool(m.boss) else 1.0)
+	s *= float(F.get("k", 1.0)) * (float(GENTLE.get(n, [1.0, 1.0])[1]) if bool(m.boss) else 1.0)
 	if bool(m.boss) and not tick and not chip:
 		var was: Array = m.get_meta("struck_him") if m.has_meta("struck_him") else ["", -99.0]
 		if str(was[0]) == move and clock - float(was[1]) < float(AGAIN_FOR["plain" if by.ends_with("plain") else "great"]):
