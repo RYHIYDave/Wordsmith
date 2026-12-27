@@ -1,5 +1,6 @@
 """Today's Tinkerer cut from the game's own baked file: python3 -I tools/first/tinkerer_page.py old <dir>   -> old_<list>_<side>_<i>.png (lists: 0 stand, 2 run)
 A row of cut-outs on floors, feet on one line: ... row <out.png> <times> <floor,floor> <pictures...>
+The three holds, 2556 x 1179: ... holds <out.jpg> <dir of the cut-outs> (A_stand_frontL ... C_run_frontL). Black shapes beside others': ... shapes <out.png> <times> <pictures...>
 The page NOW | NEW, 2556 x 1179: ... page <out.jpg> <dir of old_*> <dir of the new cut-outs> <old:new, six>"""
 import json, os, sys, warnings
 warnings.filterwarnings("ignore")
@@ -64,10 +65,53 @@ def page(out, now, new, names):
         t.text((half * W // 2 + 44, 26), w, font=f, fill=(244, 240, 232))
     im.save(out, quality=94, subsampling=0)
 
+def holds(out, d):
+    """A | B | C: each its stand as large as fits, its run small beneath it, feet on two lines."""
+    W, H, big, small = 2556, 1179, 9, 3
+    im, col = Image.new("RGB", (W, H), (56, 52, 68)), W // 3
+    shade, put, at = Image.new("L", (W, H), 0), [], json.load(open(d + "/floor_points.json"))
+    s = ImageDraw.Draw(shade)
+    for i, c in enumerate("ABC"):
+        for mv, k, line in (("stand", big, 812), ("run", small, 1146)):
+            n = f"{c}_{mv}_frontL"
+            p = Image.open(f"{d}/{n}.png").convert("RGBA")
+            fx, fy = at[n]
+            p = p.resize((p.width * k, p.height * k), Image.NEAREST)
+            x, y = i * col + (col - p.width) // 2 + (20 if k == big else 0), line - fy * k
+            print(n, p.size, "from", x - i * col, y, "to", x - i * col + p.width, y + p.height)
+            cx = x + fx * k
+            s.ellipse((cx - 21 * k, line - 8 * k, cx + 21 * k, line + 8 * k), fill=120)
+            put.append((p, (x, y)))
+    im = Image.composite(Image.new("RGB", (W, H), (20, 16, 30)), im, shade)
+    t = ImageDraw.Draw(im)
+    for i in (1, 2):
+        t.rectangle((i * col - 2, 0, i * col + 1, H), fill=(30, 26, 42))
+    for p, a in put:
+        im.paste(p, a, p)
+    f = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 150)
+    for i, c in enumerate("ABC"):
+        t.text((i * col + 40, 14), c, font=f, fill=(244, 240, 232))
+    im.save(out, quality=94, subsampling=0)
+
+def shapes(out, k, names):
+    """Flat black shapes, feet on one line."""
+    pics = [Image.open(n).convert("RGBA") for n in names]
+    pics = [p.crop(p.getbbox()) for p in pics]
+    h, x = max(p.height for p in pics) + 8, 8
+    im = Image.new("RGB", (sum(p.width + 10 for p in pics) + 8, h), (168, 164, 170))
+    for p in pics:
+        im.paste((10, 8, 16), (x, h - 4 - p.height), p.split()[3].point(lambda v: 255 if v else 0))
+        x += p.width + 10
+    im.resize((im.width * k, h * k), Image.NEAREST).save(out)
+
 if __name__ == "__main__":
     if sys.argv[1] == "old":
         old(sys.argv[2])
     elif sys.argv[1] == "page":
         page(sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5:])
+    elif sys.argv[1] == "holds":
+        holds(sys.argv[2], sys.argv[3])
+    elif sys.argv[1] == "shapes":
+        shapes(sys.argv[2], int(sys.argv[3]), sys.argv[4:])
     elif sys.argv[1] == "row":
         row(sys.argv[2], int(sys.argv[3]), sys.argv[4].split(","), sys.argv[5:])

@@ -66,6 +66,8 @@ const boiler: Stuff = { tones: BOILER, shade: metal(1.5, 2.6, 1.4), rim: 0.9, un
 const brass: Stuff = { tones: BRASS, shade: metal(1.7, 2.7, 1.5), rim: 0.8, under: 0.7, whole: 3, bold: 1.3 };
 const cup: Stuff = { ...brass, most: 4 };
 const glass: Stuff = { tones: GLASS, shade: (d) => (d.tag ? 4 : 1), whole: 1, bold: 1.5, under: 0 };
+/** The eye of a folded turret: a friend's cyan, a light in it. */
+const lens: Stuff = { tones: GLASS, shade: (d) => (d.tag ? 5 : 3), whole: 1, bold: 1.6, under: 0 };
 const gloom: Stuff = { tones: DARK, shade: () => 0.4, under: 0, whole: 2 };
 
 const D = Math.PI / 180;
@@ -80,7 +82,7 @@ export interface TfAround {
   /** Her left hand: 0 a fist, 1 open; the way its palm looks (else down and in). What it holds. */
   left?: number;
   palm?: V3;
-  holds?: 'bomb' | null;
+  holds?: 'bomb' | 'turret' | null;
   /** Her eyes: 1 open, 0 shut; and her mouth: 0 a crooked smile, 1 a grin, 2 a shout, 3 teeth shut hard. */
   eyes?: number;
   mouth?: number;
@@ -117,6 +119,7 @@ const sheafOf = (n: string): string => {
   if (/^(pipe|mouth|throat)/.test(n)) return 'pipe';
   if (/^(wheel|spokes|weight|hub)/.test(n)) return 'wheel';
   if (/^bomb/.test(n)) return n.slice(0, 5);
+  if (/^turret/.test(n)) return 'turret';
   return /^(shirt|seat|bib|strap|belt|clasp|pouch)/.test(n) ? 'body' : n;
 };
 const JOINED = [['legL', 'body'], ['legR', 'body'], ['legL', 'footL'], ['legR', 'footR'], ['hair', 'face'], ['goggles', 'face'], ['goggles', 'hair'], ['hair', 'tail']] as const;
@@ -234,6 +237,7 @@ export function paintTinkerer(s: Skeleton, side: TfSide, a: TfAround = {}, rim: 
       const open = a.left ?? 1;
       if (a.both) fist(f, S, ha, fa, s.point, dk);
       else if (a.holds === 'bomb') { const pn = a.palm ? norm(a.palm) : [0, 0, 1] as V3; bombAt(f, 'held', at3(ha, pn, 4.2, fa, 1.4), 4, norm(at3(pn, [0, 0, 1], 0.6)), true); openHand(f, S, ha, fa, pn, dk, 0.75); }
+      else if (a.holds === 'turret') { const pn = a.palm ? norm(a.palm) : [0, 0, 1] as V3; turretAt(f, at3(ha, pn, 6, fa, 1.6), norm(at3(pn, [0, 0, 1], 0.6)), norm(at3(cf, cl, 0.7))); openHand(f, S, ha, fa, pn, dk, 0.75); }
       else if (open > 0.3) openHand(f, S, ha, fa, a.palm ? norm(a.palm) : norm(at3(mul(cl, -0.7), cu, -0.8, cf, 0.1)), dk, 1 - open * 0.75);
       else fist(f, S, ha, fa, sq(a.palm ?? cf, fa), dk);
     } else fist(f, S, ha, fa, s.point, dk);
@@ -262,6 +266,20 @@ function bombAt(f: Form, name: string, c: V3, r: number, up: V3, lit: boolean): 
   f.ball(c, mul(x, r), mul(y, r), mul(up, r), 7, 12);
   f.begin(`${name}cap`, brass);
   f.loft([ring(at3(c, up, r * 0.78), x, r * 0.52, y, r * 0.52, 8), ring(at3(c, up, r * 1.22), x, r * 0.46, y, r * 0.46, 8)], { cap: [true, true] });
+}
+
+/** ONE OF HER TURRETS FOLDED UP, small enough for one hand: a round brass drum, its three iron legs shut against it with their feet turned out over its top, one cyan eye. `look`: the way its eye faces. */
+function turretAt(f: Form, c: V3, up: V3, look: V3): void {
+  const x = sq(look, up), y = cross(up, x), P = (deg: number, r: number, z: number): V3 => at3(at3(c, up, z), x, Math.cos(deg * D) * r, y, Math.sin(deg * D) * r), row = (z: number, r: number): V3[] => ring(at3(c, up, z), x, r, y, r, 14);
+  f.begin('turret', brass);
+  f.loft([row(-5, 1.8), row(-4.4, 3.4), row(-2.4, 4.8), row(0.4, 5.2), row(2.8, 4.7), row(4.4, 3), row(4.8, 1.2)], { cap: [true, true] });
+  for (const [i, a] of [70, 180, 290].entries()) { f.begin(`turretleg${i}`, black, 0.3); f.tube([P(a, 4, -4.8), P(a, 5.7, -2), P(a, 6, 1), P(a, 5, 4), P(a, 5.8, 6.2)], [[1, 1.4], [1.1, 1.5], [1.1, 1.5], [1.1, 1.4], [1.1, 1.5]], y, 8); }
+  const e = at3(at3(c, up, 0.6), x, 4.4), n = norm(at3(x, up, 0.2)), ey = sq(y, n), ez = cross(n, ey), eye = (d: number, r: number): V3[] => ring(at3(e, n, d), ey, r, ez, r, 12);
+  f.begin('turreteye', black, 0.2);
+  f.loft([eye(0, 3), eye(1.2, 3), eye(1.5, 2.2)], {});
+  f.begin('turretglass', lens);
+  f.loft([eye(1.3, 2.3), eye(1.35, 0.1)]);
+  f.stamp(['turretglass'], at3(e, n, 1.35), [[-1, -1, WHITE]], 4);
 }
 
 /** A FIST round something that runs along `g` (toward the thumb): the back of the hand, four fingers bent round it, the thumb over them. */
@@ -363,7 +381,7 @@ function head(f: Form, s: Skeleton, cam: Cam, a: TfAround): void {
 }
 
 /** Her pipe's way: out of the boiler's right side, up, out and back. */
-function pipeWay(s: Skeleton, k: Thrown = {}): V3[] {
+export function pipeWay(s: Skeleton, k: Thrown = {}): V3[] {
   const P = (x: number, y: number, z: number): V3 => onPack(s, [x, y, z], k), [cx, , cz] = TF_PACK.c, hy = TF_PACK.h[1];
   return [P(cx - 0.6, -hy + 0.6, cz - 3), P(cx - 1.4, -hy - 2.2, cz - 3), P(cx - 2.4, -hy - 5.4, cz - 1.6), P(cx - 3, -hy - 7.2, cz + 2), P(cx - 4.4, -hy - 7.6, cz + 5.6), P(cx - 7, -hy - 8.2, cz + 8.6)];
 }
