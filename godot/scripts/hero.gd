@@ -1544,7 +1544,7 @@ func hit_monster(m, i: int, frac: float, quiet: bool, sure := false) -> void:
 		# PRECISE behind marks the first enemy each use hits (not one whose mark this very hit spent)
 		if r["mark"] and not spent and _marked[i] != uses[i]:
 			_marked[i] = uses[i]
-			m.mark_t = float(Words.data()["precise"]["markTime"])
+			m.mark_t = m52.mark_secs(i)
 			_tell({"t": "markOn", "id": m.id, "x": at.x, "y": at.y, "secs": m.mark_t})
 			m52.marked(m, i)
 		# THE CITY'S WORDS (Version 23.8): HEXING in front curses what it hits; STILLING in front slows it in time; BINDING in front

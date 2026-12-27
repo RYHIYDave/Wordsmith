@@ -800,6 +800,16 @@ const FIRST_WORDS := {
 }
 
 
+## AND THE WORD BESIDE IT FOR HIS FIRST MELD: the owner's picks, 27 Dec 2026. The Meldstone's two words are his first word and this one, in that order (meldstone_words).
+const FIRST_MELDS := {
+	# Onrush, Needle, Scald, Onslaught, Chain Reaction, Fervor
+	"warrior": "swift", "ranger": "precise", "mage": "fire", "brawler": "twin", "tinkerer": "volatile", "demon": "frenzied",
+	# Cinderbrood, Nightshade, Powderkeg, Duelist, Avalanche, Forking
+	"necromancer": "reaping", "assassin": "culling", "cannoneer": "volatile", "gladiator": "precise", "cleric": "power", "spellslinger": "twin",
+	"warlock": "frenzied",
+}
+
+
 func first_word() -> String:
 	return str(FIRST_WORDS.get(cls, _words["first"]))
 
@@ -3059,14 +3069,9 @@ func ask_meld() -> void:
 	_giver_says("wordsmith", MELD_ASK)
 
 
-## The two words the wordsmith gives for the Meldstone, the class's own pair (give_meldstone).
+## The two words the wordsmith gives for the Meldstone, the class's own pair (FIRST_MELDS; give_meldstone): his first word, then the one beside it.
 func meldstone_words() -> Array:
-	var D: Dictionary = Words.data()
-	var first := first_word()
-	var furn := str(D.get("furnaceOf", {}).get(cls, ""))
-	if furn != "" and furn != first and Words.meld_of(first, furn) != "":
-		return [first, furn]
-	return D["meldstone"]
+	return [first_word(), FIRST_MELDS[cls]] if FIRST_MELDS.has(cls) else Words.data()["meldstone"]
 
 
 ## (QUEST TALK, main.gd giver_says: his words over his head when it is on; else the whole line here as before)
@@ -3254,10 +3259,9 @@ func give_meldstone() -> void:
 	meld = "open"
 	sfx.play("rare")
 	say(MELD_TAKES, MSG_QUEST)
-	# (EACH CLASS ITS OWN FIRST MELD: a copy of the word the ring gave him and of the armourer's, which meld into his class's own
-	# (Sunder, Needle, Scald, Fumes, Chain Reaction, Onrush), the words he has set where they are. His pick, 29 Nov 2026, told the
-	# Meldstone gave every class Flame and Frost: “Yes, each class its own pair (Recommended)”, after “every class should not get
-	# scald”. The game's old pair, words.json `meldstone`, where a class has none.)
+	# (EACH CLASS ITS OWN FIRST MELD: a copy of the word the ring gave him and of the one beside it, FIRST_MELDS, the words he has
+	# set where they are. His pick, 29 Nov 2026, told the Meldstone gave every class Flame and Frost: “Yes, each class its own pair
+	# (Recommended)”, after “every class should not get scald”; the twelve pairs his too, 27 Dec 2026.)
 	# (THE FIRST MELD'S LESSON still before him: it hands them over, meld_lesson.gd)
 	if main != null and MeldLesson.teaches(main):
 		return
@@ -4024,6 +4028,11 @@ func hand_problem(h: Dictionary) -> String:
 	return ""
 
 
+## The level the pieces of hand `h` are made for.
+func hand_level(h: Dictionary) -> int:
+	return clampi(_town_power() + int(RoyalCards.hand_pays(h)["plus"]), 1, 25)
+
+
 ## THE ROYAL CARDS (game.ts handInCards): hand `h` in to the stranger, in town: its cards are his no more, and what it pays is in his
 ## bag: so many pieces of that rarity (rolled by the game's own rollItem: items.json royal.pieces), so many levels over what the
 ## stranger throws for. "" if it was handed in; else why not.
@@ -4042,7 +4051,7 @@ func hand_in(h: Dictionary) -> String:
 		if int(cards.get(r, 0)) <= 0:
 			cards.erase(r)
 	won_hand = []
-	var lv := clampi(_town_power() + int(pays["plus"]), 1, 25)
+	var lv := hand_level(h)
 	var pool: Array = royal["pieces"][str(lv)][str(int(pays["rarity"]))]
 	for k in n:
 		var it: Dictionary = pool[randi() % pool.size()].duplicate(true)

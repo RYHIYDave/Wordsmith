@@ -598,10 +598,10 @@ func _first_meld() -> void:
 
 
 ## Where the wordsmith stands now (speech.gd _where: his figure, else his station), or null.
-## Whether the stranger waits for him with the mark (royal_lesson.gd), and where he stands.
-const RoyalLesson := preload("res://scripts/royal_lesson.gd")
+## Whether the stranger waits for him with the mark (hand_lesson.gd), and where he stands.
+const HandLesson := preload("res://scripts/hand_lesson.gd")
 func royal_calls() -> bool:
-	return main.quest610 != null and not main.talk_said.has(RoyalLesson.CALL) and RoyalLesson.holds(main) and main.quest610.givers() == ["stranger"] and RoyalLesson.due(main, [])
+	return main.quest610 != null and HandLesson.waits(main) and main.quest610.givers() == ["stranger"]
 
 
 func stranger_at():
@@ -1020,7 +1020,7 @@ func _use() -> void:
 			if court != "":
 				prompt = ["E: " + main.quest1620.prompt_of(court), "court"]
 			elif best == "stranger" and royal_calls():
-				# (THE FIRST ROYAL CARD: his mark over him, he opens on the cards: royal_lesson.gd)
+				# (THE FIRST ROYAL CARDS: his mark over him: he is asked whether to be shown a hand: hand_lesson.gd)
 				prompt = ["E: Stranger", "royalcards"]
 			else:
 				prompt = ["E: %s" % best.capitalize(), best]
@@ -1138,9 +1138,7 @@ func _do(what: String) -> void:
 		"court":
 			main.quest1620.hand_in(main.quest1620.court_due(), hero.world)
 		"royalcards":
-			main._inv.open_service("stranger")
-			main._inv.gm_cards = true
-			RoyalLesson.seen(main)
+			main.hand_lesson.ask()
 		"stash", "lexicon", "stranger":
 			main._inv.open_service(what)
 			if what == "stranger":

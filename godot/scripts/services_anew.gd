@@ -581,12 +581,13 @@ func record(rows: Array) -> void:
 
 # --- the stranger ---
 
+## (SKIP stands where his tab is while the first hand is shown: hand_lesson.gd)
 func stranger(_blink: bool) -> void:
 	var loot = I.loot
 	var cards: bool = I._cards_open()
 	if not cards:
 		I.gm_cards = false
-	var y := head("THE STRANGER", ["GAMBLE" if I.gm_cards else "CARDS", "gm_tab", null] if cards else [])
+	var y := head("THE STRANGER", ["GAMBLE" if I.gm_cards else "CARDS", "gm_tab", null] if cards and (I.main == null or I.main.lesson_now() == null) else [])
 	if I.gm_cards:
 		_cards(y)
 		return
@@ -637,7 +638,15 @@ func stranger(_blink: bool) -> void:
 	foot("THROW: %d GOLD" % loot.gamble_price(I.gm_pick), "gm_throw", why == "", why if why != "" else "")
 
 
+## (where each royal's cards, each hand, TRADE and KEEP COLLECTING were drawn last: hand_lesson.gd)
+var card_r := {}
+var hand_r := {}
+var trade_r := Rect2()
+var keep_r := Rect2()
+
+
 func _cards(y: float) -> void:
+	hand_r = {}
 	var loot = I.loot
 	var R: Dictionary = loot.royal
 	var RC = I.RoyalCards
@@ -647,6 +656,7 @@ func _cards(y: float) -> void:
 		var r: String = RC.ROYALS[i]
 		var n: int = RC.held(loot.cards, r)
 		var fr := Rect2(x0 + i * (S.THUMB + 10.0), y, S.THUMB, S.THUMB)
+		card_r[r] = fr
 		S.slot(I, fr, S.LIT2 if n > 0 else S.RIM)
 		N.thing("card:" + r, fr, 1.0 if n > 0 else 0.28)
 		S.text(I, fr.end - Vector2(4, S.CAP + 4.0), str(n), Color.WHITE if n > 0 else S.FAINT, S.LINE, "r", true)
@@ -654,7 +664,7 @@ func _cards(y: float) -> void:
 	if _busy():
 		return
 	var hands: Array = loot.hands()
-	S.text(I, Vector2(x0, y), "HANDS TO HAND IN" if not hands.is_empty() else "NO HAND YET", S.DIM)
+	S.text(I, Vector2(x0, y), "HANDS TO TRADE" if not hands.is_empty() else "NO HAND YET", S.DIM)
 	y += S.STEP + 3.0
 	if hands.is_empty():
 		y = lines("You need at least a pair: two cards of the same royal.", y, S.DIM)
@@ -677,13 +687,14 @@ func _cards(y: float) -> void:
 			picked = h
 		S.slab(I, rr, on, "slate", rr.has_point(I._mouse))
 		var nm: String = RC.hand_name(h, R["names"]).to_upper()
-		var pays: String = RC.pays_name(RC.hand_pays(h))
+		var pays: String = RC.pays_name(RC.hand_pays(h), loot.hand_level(h))
 		var tall: bool = rh >= 56.0 and hands.all(func(q): return S.width(RC.hand_name(q, R["names"]).to_upper()) <= bw - 24.0)
 		# (its two lines in the middle of its face)
 		var hn := S.LINE if tall else S.LOW
 		var ty := roundf(S.face(rr, on).get_center().y - (7.0 * hn + 5.0 + 14.0) / 2.0)
 		S.snug_left(I, Vector2(rr.position.x + 12.0, ty), nm, S.CYAN if on else Color(R["label"][h["main"]]), hn, bw - 20.0)
 		S.snug_left(I, Vector2(rr.position.x + 12.0, ty + 7.0 * hn + 5.0), pays, S.TEXT, S.LOW, bw - 20.0)
+		hand_r[key] = rr
 		I._hits.append([rr, "cd_hand", key, null])
 	y += many * (rh + 3.0)
 	if I.cd_pick != "" and picked == null:
@@ -705,7 +716,16 @@ func _cards(y: float) -> void:
 				y += S.STEP
 		return
 	var why: String = loot.hand_problem(picked)
-	foot("HAND IN", "cd_in", why == "", why, 200.0)
+	# (THE FIRST HAND SHOWN, hand_lesson.gd: nobody has to: KEEP COLLECTING beside it)
+	if I.main != null and I.main.hand_lesson != null and I.main.hand_lesson.chooses():
+		keep_r = Rect2(0, H - 12.0 - S.TALL, S.width("KEEP COLLECTING") + 30.0, S.TALL)
+		keep_r.position.x = x1 - keep_r.size.x
+		var tw := minf(S.u(200.0), keep_r.position.x - 14.0 - x0)
+		trade_r = Rect2(keep_r.position.x - 14.0 - tw, keep_r.position.y, tw, S.TALL)
+		S.button(I, trade_r, "TRADE", false, "pink")
+		S.button(I, keep_r, "KEEP COLLECTING")
+		return
+	foot("TRADE", "cd_in", why == "", why, 200.0)
 
 
 # --- the stash, the Lexicon's shelf ---

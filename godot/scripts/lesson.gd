@@ -1,4 +1,4 @@
-## A LESSON, WHAT ALL OF THEM SHARE (burn_lesson.gd at the armourer, word_lesson.gd and meld_lesson.gd at the wordsmith; 27 Dec 2026: “Make sure the wordsmith quest after
+## A LESSON, WHAT ALL OF THEM SHARE (burn_lesson.gd at the armourer, word_lesson.gd and meld_lesson.gd at the wordsmith, hand_lesson.gd at the stranger; 27 Dec 2026: “Make sure the wordsmith quest after
 ## level 1 and the melding quest works the same as the crafting quest”). The one who teaches has a mark over his head; used, he talks and ASKS (`_talk`): SHOW ME or NOT NOW.
 ##   NOT NOW: he asks again once another level is won, ASKS times at the most (main.gd talk_said, the player's: `later`, `refused`).
 ##   SHOW ME: everything stands still and is dark but ONE THING (lesson_light.gd). A ring closes on it, the finger comes down on it, and a plate right beside it says large what to do,
@@ -658,10 +658,10 @@ func _number(rows: Array, q: Array) -> void:
 	rows.append(["nums", ["", q[1], q[2]]])
 
 
-## A rune taken up: white hot, a ring of its colour going out.
-func _flash(f: Rect2) -> void:
+## A rune taken up, gear won: white hot, a ring of its colour (`c`, else the word's) going out.
+func _flash(f: Rect2, c = null) -> void:
 	if _since >= 0.7:
 		return
 	var k := _since / 0.7
 	S.cut(self, f.grow(-2.0), Color(1, 1, 1, 0.75 * (1.0 - smoothstep(0.0, 0.5, k))), 3.0)
-	Light.round_it(self, Rect2(f.get_center() - Vector2(20, 20), Vector2(40, 40)), 90.0 * smoothstep(0.0, 1.0, k), 6.0, Color(main.loot.word_color(word), 1.0 - k))
+	Light.round_it(self, Rect2(f.get_center() - Vector2(20, 20), Vector2(40, 40)), 90.0 * smoothstep(0.0, 1.0, k), 6.0, Color(c if c != null else main.loot.word_color(word), 1.0 - k))

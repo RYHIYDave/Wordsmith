@@ -695,6 +695,8 @@ var burn_lesson = null
 ## (THE FIRST WORD AND THE FIRST MELD SHOWN, word_lesson.gd, meld_lesson.gd)
 var word_lesson = null
 var meld_lesson = null
+## (THE FIRST HAND OF ROYAL CARDS SHOWN, hand_lesson.gd)
+var hand_lesson = null
 ## (THE FIRST ROYAL CARD, royal_lesson.gd)
 var royal_lesson = null
 const PLAN_MAX := 3
@@ -2116,7 +2118,8 @@ func _ready() -> void:
 	# (AND AT THE WORDSMITH: word_lesson.gd, meld_lesson.gd)
 	word_lesson = preload("res://scripts/word_lesson.gd").new()
 	meld_lesson = preload("res://scripts/meld_lesson.gd").new()
-	for l in [word_lesson, meld_lesson]:
+	hand_lesson = preload("res://scripts/hand_lesson.gd").new()
+	for l in [word_lesson, meld_lesson, hand_lesson]:
 		l.main = self
 		layer.add_child(l)
 	# (THE FIRST ROYAL CARD CALLS ONE TO THE STRANGER: royal_lesson.gd)
@@ -2175,7 +2178,7 @@ func _ready() -> void:
 	if first == "" and _arg("only") == "breach":
 		first = "floor4"
 	if first == "":
-		first = "floor2" if _arg("only") in ["floor2", "cellrow", "climber", "climbers", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["testpage", "town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "titlealive", "saveeach_live", "brawlersave_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "lasthall", "allplaces", "lightdeep", "picked", "wsintro", "fanfare", "packs", "finalmusic", "memfloors", "bigpics", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "smithlessons", "burntut", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown", "citytown", "citystair", "citymore"] else "town"
+		first = "floor2" if _arg("only") in ["floor2", "cellrow", "climber", "climbers", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["testpage", "town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "titlealive", "saveeach_live", "brawlersave_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "lasthall", "allplaces", "lightdeep", "picked", "wsintro", "fanfare", "packs", "finalmusic", "memfloors", "bigpics", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "smithlessons", "handlesson", "burntut", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown", "citytown", "citystair", "citymore"] else "town"
 	# (THE SAVED GAME: the Lexicon and the stash, and the run in progress, read back; he comes back in his town: game.ts restore)
 	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only").begins_with("daily") or _arg("only") in ["save_write", "save_read", "onefloor_read", "fall_live", "title_live", "saveeach_live", "brawlersave_live", "stairsrule", "death610", "bossretry_live", "onelife_live", "onerun", "portalsave", "onerunfilm", "runsaves", "saveover", "pageswalk", "threeweapons", "runfilm", "playjoin", "playfilm", "testpage"]
 	var fresh := new_hero.duplicate()
@@ -2729,7 +2732,7 @@ func safe_insets() -> Dictionary:
 ## The HUD, the small map and the gear screen set within the safe part of the screen (safe_insets), as the screen is now.
 func place_safe() -> void:
 	var s := safe_insets()
-	for c in [_hud, _mini, _inv, _revive, potion_lesson, burn_lesson, word_lesson, meld_lesson, royal_lesson]:
+	for c in [_hud, _mini, _inv, _revive, potion_lesson, burn_lesson, word_lesson, meld_lesson, hand_lesson, royal_lesson]:
 		if c != null and is_instance_valid(c):
 			c.offset_left = s["l"] * 2.0
 			c.offset_top = s["t"] * 2.0
@@ -4653,9 +4656,9 @@ func lesson_up() -> bool:
 	return potion_lesson != null and potion_lesson.up() or lesson_now() != null or royal_lesson != null and royal_lesson.up()
 
 
-## The lesson of the menus that has the screen (lesson.gd: the first word's, the armourer's, the first meld's), or null.
+## The lesson of the menus that has the screen (lesson.gd: the first word's, the armourer's, the stranger's, the first meld's), or null.
 func lesson_now():
-	for l in [word_lesson, burn_lesson, meld_lesson]:
+	for l in [word_lesson, burn_lesson, hand_lesson, meld_lesson]:
 		if l != null and l.up():
 			return l
 	return null
@@ -6572,6 +6575,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	# (SWIPE+HOLD AND THE PLAIN ROLL: --only=swipehold, check_swipehold.gd: the gesture told apart, the roll, its talents, the switch
 	# off; --only=swipeholdfilm, its pictures and films)
+	if _arg("only") == "bigthumb":
+		await load("res://scripts/check_big_thumb.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "swipehold":
 		await preload("res://scripts/check_swipehold.gd").new().run(self, hero, dir)
 		get_tree().quit()
@@ -6674,6 +6681,8 @@ func _shoot(hero: Hero, dir: String) -> void:
 	if _arg("only") == "talentstrue": await preload("res://scripts/check_talents_true.gd").new().run(self, hero, dir); get_tree().quit(); return
 	if _arg("only") == "cardstrue": await preload("res://scripts/check_cards_true.gd").new().run(self, hero, dir); get_tree().quit(); return
 	# (which words are damage words, words.gd is_damage: “Twin is not a damage word”, his words of 1 Dec 2026)
+	if _arg("only") == "markmelds": await load("res://scripts/check_mark_melds.gd").new().run(self, hero, dir); get_tree().quit(); return
+	if _arg("only") == "meldkind": await load("res://scripts/check_meld_kind.gd").new().run(self, hero, dir); get_tree().quit(); return
 	if _arg("only") == "damagewordkind": await preload("res://scripts/check_damage_words.gd").new().run_kind(self, hero, dir); get_tree().quit(); return
 	if _arg("only") == "crash":
 		await preload("res://scripts/check_crash.gd").new().run(self, hero, dir)
@@ -7434,6 +7443,7 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (THE TOWN'S OTHER SERVICES: the stranger's gamble, the stash, the Lexicon: check_services.gd)
+	if _arg("only") == "pageedges": await load("res://scripts/check_page_edges.gd").new().run(self, hero, dir); get_tree().quit(); return
 	if _arg("only") == "services":
 		await preload("res://scripts/check_services.gd").new().run(self, hero, dir)
 		get_tree().quit()
@@ -7589,6 +7599,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (THE FIRST ROYAL CARD, royal_lesson.gd: check_royal_lesson.gd)
+	# (THE FIRST HAND SHOWN AT THE STRANGER, hand_lesson.gd: check_hand_lesson.gd)
+	if _arg("only") == "handlesson":
+		await load("res://scripts/check_hand_lesson.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "royallesson":
 		await load("res://scripts/check_royal_lesson.gd").new().run(self, hero, dir)
 		get_tree().quit()
@@ -12057,7 +12072,7 @@ func _descent_shots(h: Hero, dir: String) -> void:
 	h.world = _spot_near(Vector2(9.5, 14.5), 1.4, h.world)
 	await _wait(0.5)
 	var giving: String = "%s (%s)" % [town.prompt[0], town.prompt[1]]
-	# (the class's own pair, loot.gd meldstone_words: the Warrior's Power and Heavy)
+	# (the class's own pair, loot.gd meldstone_words: the Warrior's Power and Swift)
 	var pair: Array = loot.meldstone_words()
 	var had := [int(loot.words.get(pair[0], 0)), int(loot.words.get(pair[1], 0))]
 	await _key(KEY_E)

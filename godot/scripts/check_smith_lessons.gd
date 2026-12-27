@@ -3,7 +3,8 @@
 ##   walk: the whole of it with `--heroes=`, each of its ends.
 ##   more: NOT NOW three times; SKIP at every step; the app closed at every step and opened again; the player's second hero; an older hero; no runedust; one at a time; PROMPTS off; keys and
 ##     a controller. `--some=1,2` only these of its parts.
-##   screens: this screen (`--name=`): every step's boxes whole, on nothing lit, none over another. steps: a picture of each. film: both lessons (with `--write-movie`).
+##   pairs: every hero's two words, their meld on the Meldstone, the lesson's texts; and who has had two words before.
+##   screens: this screen (`--name=`, `--heroes=`, `--held=`): every step's boxes whole, on nothing lit, none over another. steps: a picture of each. film: both lessons (with `--write-movie`).
 ## Last line: "SMITH <lesson> <part>: N checks, M wrong".
 extends "res://scripts/check_burn_tut.gd"
 
@@ -61,6 +62,8 @@ func run(main, hero, d: String) -> void:
 					await _walk_meld(c, true)
 		"more":
 			await _more()
+		"pairs":
+			await _pairs()
 		"screens":
 			await _screens()
 		"texts":
@@ -428,9 +431,93 @@ func _others(c: String, mark: String) -> void:
 	await _begin(c)
 	await _on_to(1)
 	loot.words["power"] = 0
+	loot.words["heavy"] = 0
 	await _again()
 	_line(not _is_due() and M.quest610.givers().is_empty(), "closed at step 1, one of the two then sold: he does not ask, nothing is given twice")
 	# PROMPTS OFF is as he stands here (loot.taught)
+
+
+## (the picks: the hero's first word, the word beside it, what the two meld into)
+const FIRSTS := {
+	"warrior": ["power", "swift", "Onrush"], "ranger": ["poison", "precise", "Needle"], "mage": ["frost", "fire", "Scald"], "brawler": ["power", "twin", "Onslaught"],
+	"tinkerer": ["lightning", "volatile", "Chain Reaction"], "demon": ["fire", "frenzied", "Fervor"], "necromancer": ["fire", "reaping", "Cinderbrood"], "assassin": ["poison", "culling", "Nightshade"],
+	"cannoneer": ["fire", "volatile", "Powderkeg"], "gladiator": ["power", "precise", "Duelist"], "cleric": ["frost", "power", "Avalanche"], "spellslinger": ["lightning", "twin", "Forking"],
+}
+
+
+func _bag() -> Dictionary:
+	var out := {}
+	for w in loot.held():
+		out[w] = int(loot.words[w])
+	return out
+
+
+func _pairs() -> void:
+	for c in FIRSTS:
+		var q: Array = FIRSTS[c]
+		# (without the lesson: given with the stone, and said)
+		await _from_five(c, 3, {"wordLesson": [1], "burnLesson": [1], "meldLesson": [1]})
+		loot.words["heavy"] = 0
+		await _use()
+		await _frames(20)
+		var said: Array = loot.msgs.map(func(m): return str(m["text"])).filter(func(t): return t.contains("two words"))
+		_line(_bag() == {q[0]: 1, q[1]: 1} and not said.is_empty() and str(said[-1]) == str(loot.MELD_WORDS) % [str(Words.word(q[0])["name"]).to_upper(), str(Words.word(q[1])["name"]).to_upper()], "%s: with the stone %s: \"%s\"" % [c, _bag(), said[-1] if not said.is_empty() else "-"])
+		# (with it: the pair, the meld shown, made)
+		var there: bool = await _begin(c)
+		loot.words["heavy"] = 0
+		await _choice(0)
+		var gave := _bag()
+		var id: String = Words.meld_of(q[0], q[1])
+		there = there and await _asked(1) and B.pair == [q[0], q[1]] and B.line().contains(str(Words.word(q[0])["name"]).to_upper())
+		await _touch_it("")
+		there = there and await _asked(2)
+		await _touch_it("")
+		there = there and await _asked(3)
+		var shown: String = B.line()
+		var on_stone: Array = inv.meld_in.duplicate()
+		var tells: String = B.tells()
+		await _touch_it("")
+		there = there and await _asked(4)
+		await _touch_it("")
+		there = there and await _asked(5)
+		var LW = preload("res://scripts/lesson_words.gd")
+		_line(there and gave == {q[0]: 1, q[1]: 1} and str(Words.word(id)["name"]) == q[2] and shown.ends_with("MELD INTO " + str(q[2]).to_upper()) and on_stone == [q[0], q[1]] and _bag() == {id: 1} and B._made and LW.SAYS.has(id + " front") and LW.SAYS.has(id + " behind"),
+			"%s: %s; the stone %s; made %s; \"%s\"" % [c, shown, on_stone, _bag(), tells])
+		await _touch_it("")
+		await _frames(6)
+	# WHO HAS HAD TWO WORDS BEFORE: they are his, the lesson takes two he holds that meld
+	for q in [["given", {"fire": 1, "frost": 1}, ["fire", "frost"]], ["old", {"fire": 1, "frost": 1}, ["fire", "frost"]], ["given", {"fire": 1, "poison": 2, "heavy": 1}, ["fire", "poison"]], ["given", {"power": 1, "fire": 1, "frost": 1}, ["power", "frost"]],
+			["given", {"fire": 1}, []], ["given", {}, []], ["old", {"fire": 1}, ["power", "precise"]]]:
+		await _from_five("gladiator")
+		loot.meld = "open"
+		loot.meld_taught = true
+		loot.meld_gave = q[0]
+		loot.gold = 5000
+		loot.words["heavy"] = 0
+		for w in q[1]:
+			loot.words[w] = q[1][w]
+		await _again()
+		await _frames(4)
+		var due: bool = _is_due()
+		if q[2].is_empty():
+			_line(not due and _bag() == q[1] and M.quest610.givers().is_empty(), "gladiator, %s, holding %s: not asked, nothing given" % [q[0], q[1]])
+			continue
+		var asks: bool = due and await _till_he_asks()
+		await _choice(0)
+		var new_one: bool = q[0] == "old" and q[1].size() == 1
+		var want: Dictionary = q[1].duplicate()
+		if new_one:
+			want.merge({"power": 1, "precise": 1})
+		asks = asks and await _asked(1) and B.pair[0] in q[2] and B.pair[1] in q[2] and _bag().hash() == want.hash() if not new_one else asks and await _asked(1) and B.pair == q[2] and _bag().size() == 3
+		var began := _bag()
+		var made: String = Words.meld_of(B.pair[0], B.pair[1])
+		for k in range(1, 5):
+			asks = asks and await _asked(k)
+			await _touch_it("")
+		asks = asks and await _asked(5)
+		_line(asks and int(loot.words.get(made, 0)) == 1, "gladiator, %s, holding %s: asked; with %s in his bag the lesson takes %s, made %s" % [q[0], q[1], began, B.pair, made])
+		await _touch_it("")
+		await _frames(6)
 
 
 func _hands(c: String) -> void:
@@ -472,7 +559,7 @@ func _hands(c: String) -> void:
 	await _frames(4)
 
 
-## Every short text of the lessons (lesson_words.gd), of a hero of level 2 (the words) and of level 8 (the melds): written out, held to the rules every text of the game is held to
+## Every short text of the lessons (lesson_words.gd), its numbers those of the card, of a hero of level 2 (the words) and of level 8 (the melds): written out, held to the rules every text of the game is held to
 ## (say_rules.json), to its length, and to words no lesson says.
 func _texts() -> void:
 	var rules: Array = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/say_rules.json"))["rules"]
@@ -493,6 +580,11 @@ func _texts() -> void:
 				for no in ["Converts", "Apply", "increased", "Single Target", "{", "?", " -", " 0%"]:
 					if s.contains(no):
 						fails.append(no)
+				# (no number that the card of the word, or of the two it is melded of, does not say)
+				var said: String = LW.card(w, side)
+				for x in RegEx.create_from_string("\\d+(?:\\.\\d+)?").search_all(s):
+					if RegEx.create_from_string("(?<![\\d.])" + x.get_string().replace(".", "\\.") + "(?![\\d]|\\.\\d)").search(said) == null:
+						fails.append("%s is not on the card" % x.get_string())
 				if s.length() > 112 or s.count(". ") > 1:
 					fails.append("long: %d" % s.length())
 				if was != [h.loadout.front[0], h.loadout.behind[0]] or not LW.SAYS.has(w + " " + side):
@@ -503,15 +595,25 @@ func _texts() -> void:
 
 # --- on this screen ---
 
+## What is touched where a step has two things, the first time through and the second.
+func _way(way: int) -> String:
+	return ["", "back"][way] if lesson == "meld" else ["front", "behind"][way]
+
+
 func _screens() -> void:
 	var name_: String = M._arg("name")
 	var told: Array = []
 	S.ear = func(kind, ci, r, s, _n, _al, _c, _sh): if ci == B and kind == "text": told.append([r, s])
-	for c in ["mage", "demon"]:
+	for c in M._arg("heroes").split(",") if M._arg("heroes") != "" else ["mage", "demon"]:
 		for way in 2:
 			both = way == 1
 			if not _line(await _begin(c), "%s, %s: he asks" % [name_, c]):
 				continue
+			# (`--held=fire,poison`: who had two words before)
+			if M._arg("held") != "":
+				loot.meld_gave = "given"
+				for w in M._arg("held").split(","):
+					loot.words[w] = 1
 			await _snap("%s_%s_%d_asks" % [name_, c, way])
 			await _choice(0)
 			for k in range(1, B.seq.size() + 1):
@@ -545,7 +647,7 @@ func _screens() -> void:
 				_line(faults.is_empty(), "%s, %s, %s: \"%s\"%s" % [name_, c, B._count(), B.line(), "" if faults.is_empty() else ": %s" % [faults]])
 				B.ring_t = 0.72 * B.Light.ROUND
 				await _snap("%s_%s_%d_%d" % [name_, c, way, k])
-				await _touch_it(["", "back"][way] if lesson == "meld" else ["front", "behind"][way])
+				await _touch_it(_way(way))
 			await _frames(6)
 	S.ear = Callable()
 
