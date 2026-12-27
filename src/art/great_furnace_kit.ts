@@ -37,10 +37,10 @@ export type Fan = { face: 'x' | 'y'; p: number; c: number; half: number; far: nu
 /** What lights a rim round itself: how far a place on the floor is from it (below 0: under it), how far the light goes; `z` where it burns. */
 export type Rim = { x0: number; y0: number; x1: number; y1: number; d: (x: number, y: number) => number; r: number; k: number; z: number; /** (the floor alone takes it) */ floor?: boolean };
 /** The iron round a mouth, warm from what lies before it: how far outside the arch a place of the wall is, by its own measure; two steps. */
-export type Wash = { face: 'x' | 'y'; p: number; c: number; out: number; e: (u: number, z: number) => number; r: number; k: number };
+export type Wash = { face: 'x' | 'y'; p: number; c: number; /** (the mouth's middle along the wall) */ at: number; out: number; e: (u: number, z: number) => number; r: number; k: number };
 let washes: Wash[] = [], fans: Fan[] = [], rims: Rim[] = [], fcell = new Map<number, Fan[]>(), rcell = new Map<number, Rim[]>();
 export const wash = (q: Wash): void => { washes.push(q); };
-export const dark = (): void => { washes = []; fans = []; rims = []; fcell = new Map(); rcell = new Map(); };
+export const dark = (): void => { washes = []; fans = []; rims = []; fcell = new Map(); rcell = new Map(); holes = new Set(); };
 export const fanList = (): Fan[] => fans;
 export const rimList = (): Rim[] => rims;
 const over = <T>(m: Map<number, T[]>, q: T, x0: number, y0: number, x1: number, y1: number): void => { for (let j = Math.floor(y0); j <= y1; j++) for (let i = Math.floor(x0); i <= x1; i++) { const c = j * 4096 + i, l = m.get(c); if (l) l.push(q); else m.set(c, [q]); } };
@@ -102,7 +102,7 @@ export function lightAt(x: number, y: number, z: number, nx: number, ny: number,
   }
   if (!flat && z < 7) for (const q of washes) {
     const w = (q.face === 'y' ? y : x) - q.p, u = (q.face === 'y' ? x : y) - q.c;
-    if (w > q.out || w < -0.2 || ab(u) > 9) continue;
+    if (w > q.out || w < -0.2 || ab(u - q.at) > 6) continue;
     const e = q.e(u, z) + mx(0, z - 1.6) * 0.16, s = q.face === 'y' ? ny : nx;
     if (e > q.r || s < 0.25) continue;
     const l = (e < q.r * 0.4 ? 2 : 1) + q.k - 1;
@@ -110,6 +110,24 @@ export function lightAt(x: number, y: number, z: number, nx: number, ny: number,
   }
   return best;
 }
+/** NO HOLES IN THE LIGHT: a scrap of floor no larger than a stride and a half, dark between two fires' lights, belongs to them (told by the eighth of a tile). */
+let holes = new Set<number>();
+export function close(floor: (x: number, y: number) => boolean): void {
+  const N = 8, M = 32768, lit = new Map<number, number>(), any: Free = () => true;
+  const of = (i: number, j: number): number => { const k = j * M + i, was = lit.get(k); if (was !== undefined) return was; const x = (i + 0.5) / N, y = (j + 0.5) / N, v = !floor(x, y) ? 2 : lightAt(x, y, 0.05, 0, 0, 1, true, any) > 0 ? 1 : 0; lit.set(k, v); return v; };
+  const seen = new Set<number>();
+  for (const c of new Set([...fcell.keys(), ...rcell.keys()])) for (let b = 0; b < N; b++) for (let a = 0; a < N; a++) {
+    const i0 = (c % 4096) * N + a, j0 = Math.floor(c / 4096) * N + b;
+    if (seen.has(j0 * M + i0) || of(i0, j0) !== 0) continue;
+    const Q = [j0 * M + i0], part = new Set(Q);
+    let light = 0, wall = 0;
+    for (let n = 0; n < Q.length && Q.length <= 110; n++) { const i = Q[n] % M, j = Math.floor(Q[n] / M); for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const v = of(i + x, j + y), k = (j + y) * M + i + x; if (v === 1) light++; else if (v === 2) wall++; else if (!part.has(k)) { part.add(k); Q.push(k); } } }
+    for (const k of Q) seen.add(k);
+    if (Q.length <= 110 && light > wall * 6) for (const k of Q) holes.add(k);
+  }
+}
+const inHole = (x: number, y: number): boolean => { if (!holes.size) return false; const i = Math.floor(x * 8), j = Math.floor(y * 8); for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (holes.has((j + b) * 32768 + i + a)) return true; return false; };
+export const holeCount = (): number => holes.size;
 /** (what the last dot got: `light` is asked before `takes`; `lit`: a thing that knows its own light says it as it is painted) */
 let got = 0, said = -1, most = 4;
 export const lit = (l: number): void => { said = l; };
@@ -121,6 +139,7 @@ export const LIFT = [0, 0.8, 1.8, 1.8, 3.75], ROWOF = [0, 1, 1, 2, 2];
 export function light(x: number, y: number, z: number, nx: number, ny: number, nz: number, flat: boolean, what: number, free: (dx: number, dy: number, dz: number, far: number, things?: boolean) => boolean): [number, number] {
   got = said >= 0 ? said : z < -0.2 ? 0 : lightAt(x, y, z, nx, ny, nz, flat, free, what);
   got = mn(got, most); said = -1; most = 4;
+  if (flat && got === 0 && z > -0.2 && inHole(x, y)) got = 1;
   // (ash in a fire's light is one pale piece: its drifts are told apart only where none falls)
   if (flat && got > 0 && A.S.m === ASH) A.S.v = 0;
   // (what the night itself gives: from above most, a little from the left)

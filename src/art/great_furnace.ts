@@ -199,9 +199,9 @@ function hall(r: Room, face: 'x' | 'y', movers: Mover[]): Hall {
   const M: X.Arch = { c, half: 2.35, z0: 0.5, z1: 2.15 }, N: X.Arch = { c: c - 7.1, half: 1.35, z0: 0.45, z1: 1.35 }, O: X.Arch = { c: c + 7.1, half: 1.35, z0: 0.45, z1: 1.35 };
   X.plate(F, c, 4.5, 6.2, 0.32, [M]);
   for (const q of [N, O]) X.plate(F, q.c, 2.3, 3.7, 0.24, [q]);
-  X.mouth(F, M, { deep: 3, k: 4, far: 17.5, wide: 0.42, ring: 0.5, out: 0.62, leaves: 2.15, seed: 101 });
-  X.mouth(F, N, { deep: 2.2, k: 3, far: 9.5, wide: 0.34, ring: 0.34, out: 0.45, leaves: 2.2, seed: 102 });
-  X.mouth(F, O, { deep: 2.2, k: 3, far: 9.5, wide: 0.34, ring: 0.34, out: 0.45, leaves: 2.2, seed: 103 });
+  X.mouth(F, M, { deep: 3, k: 4, far: 17.5, wide: 0.42, ring: 0.5, out: 0.62, leaves: 2.15, seed: 101, wash: false });
+  X.mouth(F, N, { deep: 2.2, k: 3, far: 9.5, wide: 0.34, ring: 0.34, out: 0.45, leaves: 2.2, seed: 102, wash: false });
+  X.mouth(F, O, { deep: 2.2, k: 3, far: 9.5, wide: 0.34, ring: 0.34, out: 0.45, leaves: 2.2, seed: 103, wash: false });
   // (flues and pipes, up into the dark; no two alike, none over another's middle like an eye)
   X.flue(F, c - 2.2, 0.75, 0.62, 5.9, 8.8); X.flue(F, c + 0.9, 0.62, 0.44, 6.1, 8.8); X.flue(F, c + 2.6, 0.5, 0.3, 5.6, 8.8, RUST);
   X.flue(F, N.c + 0.35, 0.6, 0.5, 3.5, 8.8); X.flue(F, O.c - 0.5, 0.6, 0.5, 3.5, 8.8);
@@ -241,7 +241,7 @@ function hall(r: Room, face: 'x' | 'y', movers: Mover[]): Hall {
   const onFloor = (u: number, w: number): boolean => { const [x, y] = F.at(u, w); return A.isFloor(Math.floor(x), Math.floor(y)); };
   let end = D - 1.2;
   while (end > 10 && !(onFloor(L - 0.1, end + 0.3) && onFloor(L - 0.1, end - 0.6))) end -= 0.5;
-  X.trough(F, 7, end, L - 0.55, 141, 1, { along: 'w', r: 2.4 }); block(F, L - 1, 7, L, end + 0.2);
+  X.trough(F, 5.9, end, L - 0.55, 141, 1, { along: 'w', r: 2.4 }); block(F, L - 1, 5.9, L, end + 0.2);
   // HIS OWN: spare shovels on the bellows' wall
   X.shovels(B, D - 2.4, 131, 1, true); block(B, D - 3.4, 0, D - 1, 1);
   return H;
@@ -296,6 +296,7 @@ export function layFurnace(q: Input): { movers: Mover[]; more: Record<string, un
   doors(L, movers);
   void away; void BONE; void L0; void SOOT;
   A.seal();
+  G.close((x, y) => A.isFloor(Math.floor(x), Math.floor(y)));
   return { movers, more: { hall: [boss.x, boss.y, boss.w, boss.h], face: face === 'y' ? 1 : 0, plane: H.F.p, centre: H.F.c + H.centre, ways: { open: [...opened].filter((c) => !shut.has(c)), shut: [...shut] }, hot: G.rimList().map((r) => [r.x0, r.y0, r.x1, r.y1, r.z, r.k]), chutes: [chuteAt!, ...ROOMS.CHUTES], steam: ROOMS.STEAM,
     fans: G.fanList().map((f) => [f.face === 'y' ? 1 : 0, f.p, f.c, f.half, f.far, f.wide, f.k, f.high, f.from]) } };
 }

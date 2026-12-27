@@ -289,6 +289,7 @@ var _gate := -1
 var _gate_at := Vector2.INF
 var _gate_x := true
 var _gate_shut := 0.0
+var _gate_low := 0.0
 var _fire_wall: Node2D
 
 
@@ -374,6 +375,12 @@ func _draw_fire_wall() -> void:
 	var o := Iso.to_screen(_gate_at.x, _gate_at.y) - c.position
 	var beat := int(_t * 10.0)
 	var k := _gate_shut
+	# (in a near wall it stands between the eye and the fight: once it has sprung up it burns low there, a knee high, and hides nobody)
+	if (_gate_at.x + _gate_at.y) > _hall.get_center().x + _hall.get_center().y and barred:
+		_gate_low = move_toward(_gate_low, 1.0, 0.02)
+	elif not barred and k <= 0.02:
+		_gate_low = 0.0
+	k *= lerpf(1.0, 0.36, _gate_low)
 	for deep in 4:
 		var col: Color = [Color("#a02c1c"), Color("#ee6420"), Color("#ffb044"), Color("#fff0c0")][deep]
 		var high: float = [104.0, 80.0, 54.0, 26.0][deep] * k * (1.0 + 0.55 * sin(PI * k)) * (1.0 + 0.12 * flare())

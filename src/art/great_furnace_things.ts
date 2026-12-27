@@ -27,8 +27,10 @@ export function heapAt(F: Frame, b: [number, number, number, number], q: { z?: n
 /** A HILL of it on the floor, round (cu, cw): how high at its top, how hot at its heart. */
 export function hill(F: Frame, cu: number, cw: number, ru: number, rw: number, high: number, heat: number, seed: number, more: { size?: number; ash?: number; many?: number; rim?: number; thick?: number } = {}): void {
   const e = (u: number, w: number): number => Math.hypot((u - cu) / ru, (w - cw) / rw), e1 = (u: number, w: number): number => e(u, w) * (1 + (noise(u * 1.3 + 50, w * 1.3 + 50, seed) - 0.5) * 0.4);
+  // (it lies on its floor alone: against a wall, never over one, not over a corner that is cut off either)
+  const on = (u: number, w: number): boolean => [[0.1, 0.1], [0.1, -0.1], [-0.1, 0.1], [-0.1, -0.1]].every(([a, b]) => { const [x, y] = F.at(u + a, w + b); return A.isFloor(Math.floor(x), Math.floor(y)); });
   heapAt(F, [cu - ru * 1.2, cw - rw * 1.2, cu + ru * 1.2, cw + rw * 1.2], {
-    seed, ...more, high: (u, w) => { const t = e1(u, w); return t > 1 ? 0 : high * (1 - t ** 1.6) ** 0.9; }, d: cu + cw,
+    seed, ...more, high: (u, w) => { const t = e1(u, w); return t > 1 || !on(u, w) ? 0 : high * (1 - t ** 1.6) ** 0.9; }, d: cu + cw,
     hot: (u, w, z) => (heat <= 0 ? 0 : mx(0, mn(1, heat * (1.22 - e1(u, w) * 0.85 + 0.15 * (1 - z / high)) * (0.8 + 0.45 * noise(u * 0.7 + 9, w * 0.7 + 9, seed + 1))))),
   });
   if (heat > 0.12) { const [x, y] = F.at(cu, cw), rx = F.face === 'y' ? ru : rw, ry = F.face === 'y' ? rw : ru; G.rim({ x0: x - rx, y0: y - ry, x1: x + rx, y1: y + ry, d: (a, b) => (Math.hypot((a - x) / rx, (b - y) / ry) - 1) * mn(rx, ry), r: more.rim ?? 0.3 + heat * 0.55, k: 1, z: high * 0.4 + F.lift }); }
@@ -48,7 +50,7 @@ export const arch = (q: Arch, u: number, z: number, r = 0): number => {
 const top = (q: Arch): number => q.z1 + q.half;
 /** ONE MOUTH OF THE FURNACE: a ring of iron bound and riveted round its arch, brick within burnt to glass; coals heaped to its sill; its two leaves of iron stand open.
  *  `deep` how far in it goes; `k` its light (1 to 4), `far` how far that goes over the floor; `leaves`: whether it has doors, and how far they stand open (radians). */
-export function mouth(F: Frame, q: Arch, o: { deep: number; k: number; far: number; wide: number; ring: number; out: number; leaves?: number; heat?: number; seed: number; box?: boolean }): void {
+export function mouth(F: Frame, q: Arch, o: { deep: number; k: number; far: number; wide: number; ring: number; out: number; leaves?: number; heat?: number; seed: number; box?: boolean; /** (its wall warm round it; the great furnace's front stays black) */ wash?: boolean }): void {
   const { c, half, z0 } = q, H = top(q), heat = o.heat ?? 1;
   // (`box`: in a stove's own side, which has its throat already)
   if (!o.box) A.carve(F.T((u, w, z) => mx(arch(q, u, z, -0.08), -w - o.deep - 0.3)), F.B(c - half - 0.2, -o.deep - 0.4, z0 - 0.2, c + half + 0.2, 0.6, H + 0.2));
@@ -74,7 +76,7 @@ export function mouth(F: Frame, q: Arch, o: { deep: number; k: number; far: numb
   // (its sill: one great bar, worn hollow where the coals are raked over it)
   put(F, (u, w, z) => mx(ab(u - c) - half - R - 0.12, z - z0 - 0.02 + 0.1 * mx(0, 1 - ((u - c) / half) ** 2), w - o.out - 0.28, -w - 0.4), IRON, [c - half - R - 0.12, -0.4, 0, c + half + R + 0.12, o.out + 0.28, z0 + 0.04], { v: (_u, w, z) => (z < z0 - 0.12 && ab(w - o.out - 0.28) < 0.03 && ab(z - z0 + 0.16) < 0.03 ? -1 : 0), ...(o.box ? { stand: true, d: c + 0.1 } : {}) });
   G.fan({ face: F.face, p: F.p + 0.1, c: F.c + c, half: half * 0.96, far: o.far, wide: o.wide, k: o.k, high: H - z0, from: z0 + F.lift });
-  G.wash({ face: F.face, p: F.p, c: F.c, out: o.out + 0.35, e: (u, z) => arch(q, u, z - F.lift, 0), r: 0.5 + half * 0.55, k: 1 });
+  if (o.wash !== false) G.wash({ face: F.face, p: F.p, c: F.c, at: c, out: o.out + 0.35, e: (u, z) => arch(q, u, z - F.lift, 0), r: 0.5 + half * 0.55, k: 1 });
   if (o.leaves) for (const s of [-1, 1]) leaf(F, q, s, o.leaves, o.out, o.k);
 }
 /** A STOVE THAT STANDS BY ITSELF, where no wall is high enough for a mouth: a block of riveted plate, its door toward the room, a flue up from it. 4 by 1.7 tiles. */

@@ -4,6 +4,9 @@
 set -e
 cd "$(dirname "$0")/.."
 RUN=${RUN:-$(mktemp -d)}
+# (the movie writer takes the project's own size, 960 x 540: for this run the phone's)
+trap 'rm -f godot/override.cfg' EXIT
+printf '[display]\nwindow/size/viewport_width=1266\nwindow/size/viewport_height=584\n' > godot/override.cfg
 export WS_LEVEL=3 WS_CARD=furnace WS_LAYING=$2
 C="--only=greatfurnace --greatfurnace=1 --bossclean=1 --barefilm=1 --shots=$RUN --phone=1266x585 --touch=1 --film=1"
 G="timeout 1700 xvfb-run -a godot --path godot --rendering-driver opengl3 --resolution 1266x585 --fixed-fps 30 --write-movie $RUN/f.avi --"
