@@ -2304,7 +2304,7 @@ func _draw_stats(r: Rect2) -> void:
 		["FROST RESIST", "%d%%" % roundi(s.get("res_frost", 0.0))],
 		["LIGHTNING RESIST", "%d%%" % roundi(s.get("res_light", 0.0))],
 		["POISON RESIST", "%d%%" % roundi(s.get("res_poison", 0.0))],
-		["FLASKS", "%d" % loot.potions],
+		["POTIONS", "%d" % loot.potions],
 	]
 	var attack := [
 		["WEAPON DAMAGE", "%d-%d" % [roundi(s["dmg_min"]), roundi(s["dmg_max"])]],

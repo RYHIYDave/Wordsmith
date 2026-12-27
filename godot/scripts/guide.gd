@@ -72,7 +72,7 @@ var flask := false
 const LOW_LIFE := 0.4
 const MET := 9.0 + 1.5
 ## (ui/guide.ts pressName, with a finger and with a mouse, the flask's)
-const FLASK_PRESS := ["Q", "TAP THE FLASK"]
+const FLASK_PRESS := ["Q", "TAP THE POTION"]
 var gesture := {}
 ## (ui/guide.ts guideAttack) The attack the prompt asks a word onto just now, out of a fight, or -1: a controller's Y opens the
 ## inventory there.

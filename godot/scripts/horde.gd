@@ -1589,7 +1589,7 @@ func _end(c: Dictionary, hero) -> void:
 	mgr.sfx.play("chest", -6.0)
 	if int(c["i"]) % 2 == 0 and L.potions < L.POTIONS:
 		L.potions += 1
-		L.say("A flask fills", Color(0.86, 0.3, 0.36))
+		L.say("A potion fills", Color(0.86, 0.3, 0.36))
 	if dice.randf() < float(_purse["item"]) * k:
 		L._item(at, 0)
 	if dice.randf() < float(_purse["orb"]) * k:
