@@ -2192,7 +2192,7 @@
    "element": null,
    "about": "Precise and Lasting, melded. A grudge never forgets the marked.",
    "frontText": "30% increased damage, 30% reduced AOE, effects last 50% longer. Critical hits apply Vendetta until the enemy dies: each hit on the enemy has 10% more critical chance, up to 50%. When the enemy dies, Vendetta passes to the nearest enemy.",
-   "behindText": "On hit, apply Mark. Effects last 50% longer. Mark lasts until the enemy dies, and every 3rd hit on the Marked enemy is a critical hit.",
+   "behindText": "On hit, apply Mark. Effects last 50% longer. Every hit on the Marked enemy is a critical hit. Mark ends after 5 seconds without a hit.",
    "monsterText": "Ignores 50% of your armour, effects last 50% longer. 15% chance to deal a critical hit; for 4 seconds after a critical hit, 30% chance to deal a critical hit. Every 3rd hit marks you for 4 seconds: the monster deals 30% more damage to you.",
    "melds52": true,
    "of": [
@@ -12238,7 +12238,7 @@
   },
   "vendetta": {
    "frontText": "30% increased damage, 30% reduced AOE, effects last 50% longer. Critical hits apply Vendetta until the enemy dies: each hit on the enemy has 10% more critical chance, up to 50%. When the enemy dies, Vendetta passes to the nearest enemy.",
-   "behindText": "On hit, apply Mark. Effects last 50% longer. Mark lasts until the enemy dies, and every 3rd hit on the Marked enemy is a critical hit.",
+   "behindText": "On hit, apply Mark. Effects last 50% longer. Every hit on the Marked enemy is a critical hit. Mark ends after 5 seconds without a hit.",
    "monsterText": "Ignores 50% of your armour, effects last 50% longer. 15% chance to deal a critical hit; for 4 seconds after a critical hit, 30% chance to deal a critical hit. Every 3rd hit marks you for 4 seconds: the monster deals 30% more damage to you."
   },
   "windward": {
