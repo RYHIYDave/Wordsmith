@@ -748,6 +748,9 @@ func derive() -> void:
 			words[w] = int(words.get(w, 0)) + 1
 		hero.uniques_changed()
 	hero.loadout.set_stats({"str": str_, "dex": dex, "int": int_, "area": hero.stats["area"], "aps": hero.stats["aps"], "cdr": cdr})
+	# (THE GLADIATOR'S WAY goes by his off hand: his pictures and his moves' names at once, the game held still behind the bag too: heroes/six_arms.gd)
+	if cls == "gladiator" and hero.cls == cls and not hero.arts.is_empty():
+		hero.dress(gear["mainhand"], gear["offhand"])
 
 
 ## (TOOLTIP NUMBERS IN THEIR ATTRIBUTE'S COLOUR, attr_tint.gd) The numbers his moves are worked out from (loadout.gd set_stats), as

@@ -143,6 +143,10 @@ static func _as(it: Dictionary, kind: String) -> void:
 	var tier := maxi(0, (BASES[w["kind"]] as Array).find(w.get("base", "")))
 	var nb: String = KINDS[kind][1][tier]
 	it["name"] = str(w["name"]).replace(str(w.get("base", "")), nb) if w.get("base") != null else nb
+	# (a rare one's own name says what it is by its last word, and a wand is no lens)
+	var last: String = str(it["name"]).get_slice(" ", str(it["name"]).get_slice_count(" ") - 1)
+	if str(kind).begins_with("Second ") and CALLED.has(last):
+		it["name"] = str(it["name"]).trim_suffix(last) + str(CALLED[last])
 	it["base"] = nb
 	it["kind"] = kind
 	# (the picture of its rarity, as every weapon's)
@@ -152,6 +156,10 @@ static func _as(it: Dictionary, kind: String) -> void:
 		it["hands"] = int(w["hands"]) if BASES_OFF.has(w["kind"]) else (1 if SAID.has(kind) else 2)
 
 
+## The last word of a rare quiver's, focus's or shield's name, and what it is of a wand, a dagger, a sword: the words the game's own weapons have.
+const CALLED := {"Feather": "Sting", "Nest": "Bite", "Flight": "Song", "Barb": "Fang", "Sheaf": "Spite", "Volley": "Wrath", "Flock": "Call", "Hail": "Ruin",
+	"Whisper": "Song", "Lens": "Bane", "Riddle": "Spite", "Sigil": "Scar", "Dream": "Howl", "Glyph": "Scar", "Prism": "Thirst", "Orb": "Bite",
+	"Shelter": "Bane", "Wall": "Ruin", "Aegis": "Wrath", "Rampart": "Scar", "Barrier": "Bite", "Bulwark": "Fang", "Refuge": "Call", "Bastion": "Howl"}
 const BASES_OFF := ["Shield", "Quiver", "Focus"]
 
 

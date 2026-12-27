@@ -30,6 +30,9 @@ func run(main, hero, d: String) -> void:
 	L = M.loot
 	h = hero
 	dir = d
+	# (the ring lit: words can be burned)
+	L.ring_lit = true
+	L.taught = true
 	var part: String = M._arg("part")
 	await call("_" + part)
 	print("EACHHAND %s DONE: %d, %d WRONG" % [part, n, bad])
