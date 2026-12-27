@@ -3084,6 +3084,7 @@ func _portal_cap(m, dmg: float) -> float:
 	var g: Array = _ground.get(id, [-99.0, 0.0])
 	if _clock - float(g[0]) > PortalRun.GROUND_FOR:
 		g = [_clock, 0.0]
+	most = minf(most, PortalRun.ground_most(m.mgr.main, m) * (max_barrier + max_life))
 	dmg = maxf(0.0, minf(dmg, most - float(g[1])))
 	g[1] = float(g[1]) + dmg
 	_ground[id] = g
@@ -3239,6 +3240,10 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 	var capped = _blow_src(src)
 	if _ruled:
 		dmg = _portal_cap(_striker, dmg)
+		if _biting and dmg < 0.5:
+			# (his ground has taken all it may, for now)
+			last_blow = {"raw": raw, "el": el, "words": words, "dmg": 0.0, "ground": true}
+			return
 	elif capped != null and capped.get("h2") != null and capped.h2.has_method("most_k"):
 		dmg = minf(dmg, float(capped.h2.most_k()) * (max_barrier + max_life))
 	# (and no blow of any other of the eight painted again takes more than that, his switch on: anew.gd MOST)
