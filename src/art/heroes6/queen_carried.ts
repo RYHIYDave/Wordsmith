@@ -3,7 +3,7 @@
 // Lengths as heroes6/queen_solid.ts: x the way she faces, y to her left, z up; she hangs some eight above the floor.
 import { Clay, D, add, at3, cross, curve, dot, even, len, lerp3, mixn, mul, norm, ramp, read, rnd, sm, sub, turn } from './queen_solid';
 import type { Stamp, V3 } from './queen_solid';
-import { crescent, fingers, fist, openHand } from './queen_kit';
+import { SWEEP_TONES, crescent, fingers, fist, openHand, sweepOf, sweepTone } from './queen_kit';
 
 const U: V3 = [0, 0, 1];
 const PL: V3 = [Math.SQRT1_2, -Math.SQRT1_2, 0], TO: V3 = [Math.SQRT1_2, Math.SQRT1_2, 0];
@@ -22,6 +22,8 @@ export interface CarriedPose {
   dead: readonly Dead[];
   /** Her hair: strands beside one another, each a line from her head to its end. */
   hair: readonly (readonly V3[])[];
+  /** Her great swing: both hands on the spine; the sweep the blade leaves: about which place, how far round. */
+  grip2?: V3; grip2Way?: V3; sweep?: { c: V3; deg: number };
 }
 export const STAND: CarriedPose = {
   hip: [0, 3, 49], waist: [1.4, 0.8, 58], chest: [2.6, -0.8, 65.6], neck: [1.6, -0.6, 72.5], head: [3.0, -0.8, 83.4], up: 14, left: 13,
@@ -58,6 +60,41 @@ export const STAND: CarriedPose = {
     [[-0.4, 5.6, 82], [-0.8, 9.6, 75], [-1.2, 12.6, 66], [-2, 14.6, 56.6], [-3.4, 16.4, 48.6], [-5.8, 18, 44], [-9, 19.4, 43]]],
 };
 
+/** As the picture has it from in front: right of her place on the floor, above it, and how much nearer the eye than she is (all in dots). */
+const seen = (right: number, up: number, near = 0): V3 => { const d = near / 0.8165, w = right / 0.8165; return [(d - w) / 2, (d + w) / 2, up + near * 0.5]; };
+/** HER GREAT SWING AT ITS PEAK: the blade has come up out of her own shadow, past her and over; the spine bends with it like a whip, she lies back against its pull, and where it passed the dead reach after it. */
+export const SWING: CarriedPose = {
+  hip: seen(-4, 47), waist: seen(-1.6, 56), chest: seen(3, 63.6), neck: seen(7, 70), head: seen(8.6, 81), up: 24, left: -8,
+  shoulderL: add(seen(3, 66), [-4, 8.6, 0.6]), shoulderR: add(seen(3, 66), [3.4, -8.6, 2]),
+  elbowR: seen(-13, 78, -8), handR: seen(-21, 70, 9), elbowL: seen(17, 53, 14), handL: seen(5, 58, 15),
+  spine: [seen(43, 71, 4), seen(37, 62, 8), seen(26, 55, 11), seen(10, 55.5, 13), seen(-8, 63, 13), seen(-25, 67.5, 12), seen(-42, 61, 11), seen(-57, 50, 10)],
+  grip: seen(4, 57.5, 13), gripWay: norm(sub(seen(-8, 63, 13), seen(10, 55.5, 13))), grip2: seen(-22, 67.4, 12), grip2Way: norm(sub(seen(-34, 65, 12), seen(-12, 65, 13))),
+  blade: [seen(-60, 50, 10), seen(-69, 60, 10), seen(-74, 77, 10), seen(-71, 94, 10), seen(-60, 109, 10), seen(-44, 118, 10)], plane: TO, inner: seen(-20, 78, 10),
+  feet: seen(9, 15),
+  silk: [
+    { l: [add(seen(10, 69), [0, 0, 1]), seen(15, 60, 5), seen(12, 50, 7), seen(13, 38, 8), seen(20, 26, 8), seen(29, 16, 7), seen(38, 13, 6)] },
+    { l: [seen(11, 69.6), seen(16, 60, 2), seen(14, 50, 3), seen(18, 38, 4), seen(28, 28, 4), seen(41, 21, 3), seen(52, 22, 2)] },
+    { l: [seen(11, 70), seen(17, 60, -1), seen(16, 50, -1), seen(23, 40, 0), seen(35, 33, 0), seen(49, 30, -1), seen(62, 35, -2)] },
+    { l: [seen(10, 70.4), seen(17, 61, -4), seen(18, 52, -5), seen(27, 45, -5), seen(40, 41, -5), seen(53, 42, -6), seen(64, 50, -7)] },
+    { l: [seen(8, 70.6), seen(14, 61, -7), seen(15, 52, -9), seen(23, 43, -10), seen(35, 36, -12), seen(46, 35, -14), seen(56, 40, -16)] },
+    { l: [seen(4, 70.4), seen(8, 60, -9), seen(8, 50, -11), seen(13, 39, -13), seen(22, 28, -15), seen(32, 22, -17), seen(42, 22, -19)] },
+    { l: [seen(-1, 70), seen(0, 59, -9), seen(-2, 49, -11), seen(0, 36, -13), seen(6, 24, -14), seen(14, 15, -15), seen(22, 12, -16)] },
+    { l: [seen(-5, 70), seen(-7, 60, -7), seen(-9, 50, -8), seen(-9, 37, -9), seen(-4, 24, -10), seen(3, 14, -10), seen(8, 9, -10)] }],
+  dead: [
+    { foot: [12, -12, 0], bend: seen(-28, 9, 6), hand: seen(-37, 20, 6), way: norm(sub(seen(-46, 40), seen(-37, 20))), back: [0.7, 0.7, 0.2], curl: 0.3, side: -1 },
+    { foot: [9, -4, 0], bend: seen(-15, 18, 5), hand: seen(-22, 32, 5), way: norm(sub(seen(-30, 56), seen(-22, 32))), back: [0.7, 0.7, 0.2], curl: 0.16, side: 1 },
+    { foot: [10, 3, 0], bend: seen(-7, 9, 12), hand: seen(-9.6, 21, 12), way: norm(sub(seen(-14, 48), seen(-9.6, 21))), back: [0.7, 0.7, 0.2], curl: 0.22, side: -1 },
+    { foot: [6, 10, 0], bend: seen(6, 10, 12), hand: seen(9, 23, 11), way: norm(sub(seen(8, 48), seen(9, 23))), back: [0.7, 0.7, 0.2], curl: 0.2, side: 1 },
+    { foot: [-4, 14, 0], bend: seen(22, 6, 9), hand: seen(27, 16, 9), way: norm(sub(seen(28, 40), seen(27, 16))), back: [0.7, 0.7, 0.2], curl: 0.34, side: -1 }],
+  hair: [
+    [seen(8, 91), seen(17, 94), seen(28, 93), seen(38, 88), seen(48, 87), seen(58, 92), seen(66, 101)],
+    [seen(10, 89, 2), seen(19, 89, 2), seen(29, 86, 2), seen(39, 80, 2), seen(49, 78, 2), seen(59, 81, 2), seen(68, 88, 2)],
+    [seen(11, 87, 3), seen(19, 84, 3), seen(28, 79, 3), seen(37, 73, 3), seen(47, 70, 3), seen(56, 71, 3), seen(64, 75, 3)],
+    [seen(12, 85, 4), seen(18, 79, 4), seen(25, 73, 4), seen(33, 67, 4), seen(42, 63, 4), seen(50, 62, 4), seen(57, 64, 4)],
+    [seen(12, 83, 4), seen(16, 75, 4), seen(21, 68, 4), seen(28, 61, 4), seen(35, 57, 4), seen(42, 55, 4), seen(48, 55.6, 4)]],
+  sweep: { c: seen(-2, 60, 10), deg: 82 },
+};
+
 const SILK = ramp('#2a2342', '#4b4266', '#7a7092', '#aca2b4', '#d6cdd0', '#f1ebe2', '#fffef8');
 const UNDER = ramp('#090812', '#0f0d1c', '#161428', '#201c37', '#2e294b', '#443e69', '#6c6694');
 const BONE = ramp('#2a2236', '#4c4052', '#7c6f74', '#ab9f94', '#d2c8b6', '#ece5d3', '#fffef6');
@@ -80,11 +117,13 @@ export function carriedQueen(q: CarriedPose, view = 'front'): { clay: Clay; stam
     skin: c.stuff({ ramp: SKIN, gain: 1.15, lift: 0.08, whole: 1, least: 1, paint: (d) => fingers(d.tag) }),
     dead: c.stuff({ ramp: DEAD, gain: 1.15, lift: 0.02, rim: 1, whole: 2, bold: 1.4, paint: (d) => (d.p[2] < 1.2 ? [0, HOLE.at] : d.p[2] < 3 ? [0] : d.p[2] < 5.5 ? -2 : d.p[2] < 8 ? -1 : fingers(d.tag)) }),
     hole: c.stuff({ ramp: ramp('#191634'), whole: 1, part: 0, airy: true }),
+    sweep: c.stuff({ ramp: ramp(...SWEEP_TONES), glows: true, whole: 3, part: 0, paint: (d) => [sweepTone(d.u, d.tag)] }),
     nail: c.stuff({ ramp: ramp('#15162a', '#22253c', '#343a54', '#4c566e'), whole: 1 }),
   };
   HOLE.at = M.hole;
   body(c, M, q); ribs(c, M, q); gown(c, M, q); head(c, M, q); crown(c, M, q); arms(c, M, q); scythe(c, M, q);
   shadow(c, M, q);
+  if (q.sweep) sweepOf(c, M.sweep, q.blade, q.sweep.c, q.plane, q.sweep.deg, -2, [[0.02, 0.18, 0.9, 0.2], [0.16, 0.34, 0.62, 0.3], [0.32, 0.48, 1, 0.12], [0.46, 0.64, 0.7, 0.3], [0.62, 0.8, 0.86, 0.2]]);
   q.dead.forEach((d, i) => {
     c.tube(`dead${i}`, M.dead, [d.foot, d.bend, lerp3(d.bend, d.hand, 0.6), d.hand], [2.1, 2.3, 1.7, 1.15], { n: 8, steps: 14 });
     openHand(c, `deadhand${i}`, { skin: M.dead, long: 11.5, wide: 2.2 }, d.hand, d.way, d.back, { curl: [d.curl, d.curl * 0.8, d.curl * 0.9, d.curl * 1.1], fan: 24, thumb: 0.9, side: d.side });
@@ -110,6 +149,21 @@ function faces(q: CarriedPose, view: string): Stamp[] {
     '.awabbccd...',
     '..wabccd....',
     '...ccdd.....'] }];
+  if (view === 'swing') return [{ on: q.head, x: 8, y: 6, over: /^(face|nose|cap)$/, ink: FACE, rows: [
+    '....cccd...',
+    '...bbbcd...',
+    '...aabbcd..',
+    '..kwakkkk..',
+    '..EKwkEEFkd',
+    '..wwwakkkcd',
+    '.wwwbwabbcd',
+    '.wwwbaabccd',
+    '..wkaabbcdd',
+    '.mmmabbccd.',
+    '.waabbccdd.',
+    '.wwabccdd..',
+    '.wabccdd...',
+    '..bccdd....'] }];
   if (view === 'side') return [{ on: q.head, x: 8, y: 4, over: /^(face|nose|cap)$/, ink: FACE, rows: [
     '...ccddd...',
     '..bbbccdd..',
@@ -203,8 +257,8 @@ function head(c: Clay, M: Mats, q: CarriedPose): void {
     L.push(m.map((p, i) => (i <= 17 ? p : lerp3(m[17], lerp3(l[26], E[j + 1][26], 0.5), ((i - 17) / 9) * 0.42))));
   });
   c.folds('hair', M.hair, L, { steps: 24, soft: 0.35 });
-  // (one lock before her shoulder on either side)
-  for (const [k, l] of [[1, [[1.6, 5.4, 84], [2.6, 7.6, 77], [5.4, 7.2, 69.5], [5.6, 9.2, 62], [4.2, 10.6, 55.5]]], [-1, [[1.6, -5.8, 84], [3.2, -7.6, 77], [5.2, -7.0, 70], [4.6, -8, 63.5]]]] as const) c.tube(`lock${k}`, M.hair, l as unknown as V3[], [1.4, 1.7, 1.5, 1.0, 0.1], { ry: [1.0, 1.0, 0.9, 0.6, 0.1], n: 7, steps: 16, ref: [0.4, 0.9, 0] });
+  // (one lock before her shoulder on either side; none as she strikes: it all flies)
+  if (!q.sweep) for (const [k, l] of [[1, [[-1.4, 6.2, 0.6], [-0.4, 8.4, -6.4], [2.4, 8, -13.9], [2.6, 10, -21.4], [1.2, 11.4, -27.9]]], [-1, [[-1.4, -5, 0.6], [0.2, -6.8, -6.4], [2.2, -6.2, -13.4], [1.6, -7.2, -19.9]]]] as const) c.tube(`lock${k}`, M.hair, l.map((v) => add(q.head, v as unknown as V3)), [1.4, 1.7, 1.5, 1.0, 0.1], { ry: [1.0, 1.0, 0.9, 0.6, 0.1], n: 7, steps: 16, ref: [0.4, 0.9, 0] });
 }
 /** THE CROWN: twigs of bone grown out of a ring round her head, each forking, no two alike. */
 function crown(c: Clay, M: Mats, q: CarriedPose): void {
@@ -228,6 +282,7 @@ function arms(c: Clay, M: Mats, q: CarriedPose): void {
     const sh = s > 0 ? q.shoulderL : q.shoulderR, el = s > 0 ? q.elbowL : q.elbowR, ha = s > 0 ? q.handL : q.handR, n = s > 0 ? 'armL' : 'armR';
     c.tube(n, M.under, [sh, lerp3(sh, el, 0.5), el, lerp3(el, ha, 0.5), ha], [2.5, 2.0, 1.75, 1.7, 1.15], { n: 9, steps: 18 });
   }
+  if (q.grip2) { fist(c, 'handL', { ...look, wide: 2.2 }, q.grip, q.gripWay, norm([0.5, 0.7, 0.4]), q.handL, 1.5, { side: 1 }); fist(c, 'handR', { ...look, wide: 2.2 }, q.grip2, q.grip2Way as V3, norm([0.4, 0.2, 0.9]), q.handR, 1.5, { side: -1 }); return; }
   openHand(c, 'handL', look, q.handL, norm(add(sub(q.handL, q.elbowL), [5, 0, -5])), norm([0.35, 0.5, 0.9]), { curl: [0.08, 0.16, 0.26, 0.4], fan: 26, thumb: 0.9, side: 1 });
   fist(c, 'handR', { ...look, wide: 2.2 }, q.grip, q.gripWay, norm([0.6, -0.3, 0.2]), q.handR, 1.5, { side: 1 });
 }

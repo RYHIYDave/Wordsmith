@@ -3,7 +3,7 @@
 // Lengths as heroes6/queen_solid.ts: x the way she faces, y to her left, z up.
 import { Clay, D, add, at3, cross, curve, dot, even, len, lerp3, mixn, mul, norm, ramp, read, rnd, sm, sub, turn } from './queen_solid';
 import type { Stamp, V3 } from './queen_solid';
-import { fingers, fist, openHand } from './queen_kit';
+import { SWEEP_TONES, fingers, fist, openHand, sweepOf, sweepTone } from './queen_kit';
 
 const U: V3 = [0, 0, 1];
 const PL: V3 = [Math.SQRT1_2, -Math.SQRT1_2, 0], TO: V3 = [Math.SQRT1_2, Math.SQRT1_2, 0];
@@ -16,6 +16,8 @@ export interface RavenPose {
   hem: { c: V3; ahead: number; behind: number; side: number };
   /** Her train: which way its feathers lie (degrees round from straight behind her, to her left more), how long, how high they start. */
   train: readonly (readonly [number, number, number])[];
+  /** Her great swing: both hands on it; train and folded wings thrown out by the turn (each feather its own line); the sweep the blade leaves: about which place, how far round. */
+  grip2?: V3; thrown?: { train: readonly (readonly V3[])[]; wings: readonly (readonly V3[])[] }; sweep?: { c: V3; deg: number }; swirl?: number;
 }
 const inPlane = (P: number, z: number, off = 14.8): V3 => add(add(mul(PL, P), [off, off, 0]), [0, 0, z]);
 export const STAND: RavenPose = {
@@ -26,6 +28,25 @@ export const STAND: RavenPose = {
   blade: [inPlane(-43, 23), inPlane(-54, 26), inPlane(-63, 37), inPlane(-67, 54), inPlane(-64, 72), inPlane(-55, 87), inPlane(-42, 97)], plane: TO, inner: inPlane(-20, 60),
   hem: { c: [2.5, 0, 1.6], ahead: 13, behind: 11, side: 10.5 },
   train: [[88, 40, 12], [70, 47, 15], [54, 52, 17], [38, 55, 19], [22, 54, 20], [6, 38, 13], [-10, 35, 12], [-26, 31, 11]],
+};
+
+/** THE RING THE BLADE RUNS IN: tipped toward the eye, low before her, high behind: a place on it by its angle and how far out. */
+const RING_C: V3 = [-1, 0, 47], RING_N: V3 = norm([0.36, 0.36, 0.86]);
+const onRing = (deg: number, r: number): V3 => { const x = Math.cos(deg * D) * r, y = Math.sin(deg * D) * r; return [RING_C[0] + x, RING_C[1] + y, RING_C[2] - (RING_N[0] * x + RING_N[1] * y) / RING_N[2]]; };
+const thrownBy = (o: V3, n: number, a0: number, a1: number, r0: number, r1: number, z0: number, z1: number, seed: number): V3[][] => Array.from({ length: n }, (_, i) => {
+  const k = i / (n - 1), a = mixn(a0, a1, k), r = mixn(r0, r1, k) * (0.92 + 0.16 * rnd(i, seed)), z = mixn(z0, z1, k), at = (deg: number, q: number, up: number): V3 => [Math.cos(deg * D) * q, Math.sin(deg * D) * q, up];
+  return [add(o, [0, 0, k * 2]), at(a + 34, r * 0.34, mixn(o[2], z, 0.42)), at(a + 20, r * 0.68, mixn(o[2], z, 0.84)), at(a, r, z + 2 * Math.sin(i * 2.1))];
+});
+/** HER GREAT SWING AT ITS PEAK: a reaping turn; she leans away from the weight of it, the steel wing runs low before her, train and wings lag behind the turn and fan out. */
+export const SWING: RavenPose = {
+  hip: [1, -1, 40], waist: [-2.6, 0.8, 48.2], chest: [-7, 4, 55.2], neck: [-10.6, 6.8, 61], head: [-10.4, 6.4, 72.4], up: 2, left: -4,
+  shoulderL: [-14.6, 12.6, 56.6], shoulderR: [-3.6, -2, 61],
+  handR: [14, -12.4, 47.4], elbowR: [6.4, -11.4, 56.4], elbowL: [-9, 17.4, 45.6], handL: [0.6, 4.4, 45],
+  grip: [2.6, 1.2, 43.4], grip2: [16.4, -13.2, 45.6], haft: norm([54, -56, 9]), ahead: 30, behind: 49,
+  blade: [onRing(-44, 51), onRing(-33, 57), onRing(-18, 60.5), onRing(-2, 60), onRing(13, 55), onRing(26, 47)], plane: RING_N, inner: RING_C,
+  hem: { c: [9, -4, 1.6], ahead: 15, behind: 14, side: 14 }, swirl: -80, train: [],
+  thrown: { train: thrownBy([-5, 3, 32], 11, 168, 84, 62, 58, 32, 5, 4), wings: thrownBy([-13, 8.6, 57], 8, 172, 98, 54, 50, 72, 38, 7) },
+  sweep: { c: RING_C, deg: -92 },
 };
 
 const FEATHER = ramp('#07070f', '#0b0d1a', '#101527', '#152038', '#1a344e', '#28607a', '#7cc0cc');
@@ -57,8 +78,9 @@ export function ravenQueen(q: RavenPose, view = 'front'): { clay: Clay; stamps: 
     down: c.stuff({ ramp: DOWN, gain: 1.05, lift: -0.08, rim: 1, whole: 6 }),
     satin: c.stuff({ ramp: SATIN, gain: 1.0, lift: -0.07, rim: 1, whole: 9, paint: (d) => (d.tag === 7 ? (d.p[2] > q.chest[2] - 3 ? -2 : -1) : 0) }),
     bone: c.stuff({ ramp: BONE, gain: 1.15, lift: 0.0, rim: 1, whole: 3, bold: 1.6, paint: (d) => (d.u < 0.12 ? -2 : d.u < 0.24 ? -1 : Math.abs(d.u - 0.42) < 0.025 || Math.abs(d.u - 0.73) < 0.02 ? -1 : 0) }),
-    steel: c.stuff({ ramp: STEEL, gain: 1.25, lift: 0.0, rim: 1, whole: 5, part: 0, airy: true }),
+    steel: c.stuff({ ramp: STEEL, gain: 1.25, lift: 0.0, rim: 1, whole: 5, part: 0, airy: true, paint: (d) => { const t = Math.max(0, Math.min(6, Math.floor(d.v * 7))); return d.tag === 3 ? [Math.min(t, d.w > 0.5 ? 6 : 5)] : d.tag === 2 ? [Math.min(t, 4)] : d.tag >= 10 ? [Math.min(t, d.u > 0.72 ? 4 - (d.tag % 2) : 3 - (d.tag % 2) * (d.u < 0.5 ? 1 : 0))] : 0; } }),
     skin: c.stuff({ ramp: SKIN, gain: 1.15, lift: 0.1, whole: 1, least: 1, paint: (d) => fingers(d.tag) }),
+    sweep: c.stuff({ ramp: ramp(...SWEEP_TONES), glows: true, whole: 3, part: 0, paint: (d) => [sweepTone(d.u, d.tag)] }),
     nail: c.stuff({ ramp: ramp('#0d0d1c', '#141629', '#1e2238', '#2a3048'), whole: 1 }),
     shaft: c.stuff({ ramp: SHAFT, gain: 1.3, lift: 0.04, rim: 1, whole: 3, bold: 1.5, airy: true }),
     hair: c.stuff({ ramp: SATIN, gain: 1.0, lift: -0.08, rim: 1, whole: 5 }),
@@ -69,6 +91,7 @@ export function ravenQueen(q: RavenPose, view = 'front'): { clay: Clay; stamps: 
   mantle(c, M, q);
   arms(c, M, q);
   scythe(c, M, q);
+  if (q.sweep) sweep(c, M, q);
   return { clay: c, stamps: faces(q, view) };
 }
 /** HER FACE, dot by dot: black round the eyes, drawn out to the temples like the ends of two feathers; the hair a point over her brow; the eyes two thin cold lights. */
@@ -90,6 +113,21 @@ function faces(q: RavenPose, view: string): Stamp[] {
     '.awabbccdh..',
     '..wabccddh..',
     '..bbcdd.....'] }];
+  if (view === 'swing') return [{ on: q.head, x: 7, y: 5, over: /^(face|nose|hair)$/, ink: FACE, rows: [
+    '..bhhhhhhhhh',
+    '.cbabhhhhhhh',
+    '.baaabbhhhhh',
+    '.kkakkkkkhhh',
+    '.EkwkEEFkkhh',
+    '.kawakkkbchh',
+    '.wwwwabbcdhh',
+    'wwwwbaabcdhh',
+    '.wbkaabbcdhh',
+    '..waaabccdhh',
+    '.mmmabbcdhhh',
+    '..wabbccdhh.',
+    '..wwabcdhh..',
+    '...abcdh....'] }];
   if (view === 'side') return [{ on: q.head, x: 8, y: 7, over: /^(face|nose|hair)$/, ink: FACE, rows: [
     '...hhhhhhhh',
     '....bhhhhhh',
@@ -121,7 +159,7 @@ function body(c: Clay, M: Mats, q: RavenPose): void {
   for (let j = 0; j <= N; j++) {
     const a0 = (j / N) * 360, ridge = j % 2 === 0, k = ridge ? 1 : -1, wob = (rnd(j % N, 5) - 0.5) * 14;
     lines.push(Array.from({ length: 9 }, (_, i) => {
-      const t = i / 8, a = (a0 + wob * t - 40 * sm((t - 0.2) / 0.8)) * D, co = Math.cos(a), si = Math.sin(a), deep = read([0, 0.03, 0.09, 0.15, 0.17], t);
+      const t = i / 8, a = (a0 + wob * t + (q.swirl ?? -40) * sm((t - 0.2) / 0.8)) * D, co = Math.cos(a), si = Math.sin(a), deep = read([0, 0.03, 0.09, 0.15, 0.17], t);
       const c0 = read([q.hip[0], q.hip[0] + 0.6, 0, q.hem.c[0]], t), c1 = read([q.hip[1], q.hip[1] - 1, 0.4, q.hem.c[1]], t), f = read([6.4, 6, 4.9, 5.4, q.hem.ahead], t), b = read([7, 6.4, 5.2, 5.6, q.hem.behind], t), s = read([7.8, 7.1, 5.2, 5.6, q.hem.side], t);
       return [c0 + co * (co > 0 ? f : b) * (1 + k * deep), c1 + si * s * (1 + k * deep), mixn(q.hip[2] + 1.5, q.hem.c[2], t) + (ridge ? 0 : 1) * t] as V3;
     }));
@@ -166,17 +204,19 @@ function mantle(c: Clay, M: Mats, q: RavenPose): void {
     feather(c, `train${i}`, M.vane, o, d, U, long, 5.6 - Math.abs(deg - 30) * 0.012, { line, fold: 0.3 });
   });
   // over its roots, shorter ones
-  [[82, 27], [60, 31], [38, 33], [16, 33], [-6, 30], [-28, 25]].forEach(([deg, long], i) => {
+  if (q.thrown) q.thrown.train.forEach((l, i) => feather(c, `train${i}`, i % 3 === 1 ? M.down : M.vane, l[0], sub(l[3], l[0]), norm([0.45, 0.45, 0.78]), 1, 5.4, { line: l, fold: 0.2 }));
+  else [[82, 27], [60, 31], [38, 33], [16, 33], [-6, 30], [-28, 25]].forEach(([deg, long], i) => {
     const a = deg * D, d: V3 = [-Math.cos(a), Math.sin(a), 0], o: V3 = [q.hip[0] - 3 + d[0] * 3, q.hip[1] * 0.7 + d[1] * 5, 36];
     feather(c, `cover${i}`, M.down, o, d, U, long, 5, { line: [o, at3(o, d, long * 0.16, U, -12), at3(o, d, long * 0.45, U, -23), at3(o, d, long * 0.85, U, -29)], fold: 0.3 });
   });
   // THE CLOAK down her back: three rows, each over the next
-  for (const [r, z, l, w, out] of [[0, 45, 25, 4.4, 4.2], [1, 54, 22, 4.2, 4.4], [2, 62, 19, 4.2, 4]] as const) for (let i = 0; i < 7; i++) {
+  if (q.thrown) q.thrown.wings.forEach((l, i) => feather(c, `wing1${i}`, i % 2 ? M.vane : M.down, l[0], sub(l[3], l[0]), norm([0.4, 0.4, 0.82]), 1, 4.6, { line: l, fold: 0.16 }));
+  else for (const [r, z, l, w, out] of [[0, 45, 25, 4.4, 4.2], [1, 54, 22, 4.2, 4.4], [2, 62, 19, 4.2, 4]] as const) for (let i = 0; i < 7; i++) {
     const a = (180 + (i - 3) * 20 + (r % 2 ? 8 : 0)) * D, d: V3 = [Math.cos(a), Math.sin(a), 0], k = z / 64, p: V3 = [mixn(q.hip[0], q.neck[0], k) + d[0] * out - 1, mixn(q.hip[1], q.neck[1], k) + d[1] * (out + 1.4) + 0.6, z];
     feather(c, `cloak${r}${i}`, M.down, p, norm(add(mul(d, 0.16), [0, 0, -1])), d, l, w, { bend: -0.1 });
   }
   // TWO WINGS FOLDED behind her arms: long feathers, each starting lower on her back than the one before and reaching farther down, over the roots of the train
-  for (const s of [1, -1]) for (let i = 0; i < 9; i++) {
+  if (!q.thrown) for (const s of [1, -1]) for (let i = 0; i < 9; i++) {
     const k = i / 8, o: V3 = lerp3(add(s > 0 ? q.shoulderL : q.shoulderR, [-2.4, -0.4 * s, 1.6]), add(q.hip, [-5, s * 3.4, 1]), k), wide = s > 0 ? 1 : 0.55;
     const d = norm([-0.42 + 0.1 * k, s * wide * (0.5 - 0.12 * k), -0.86 - 0.2 * k]);
     feather(c, `wing${s}${i}`, i % 2 ? M.vane : M.down, add(o, [-0.35 * i, 0, 0]), d, norm([-0.92, -0.34, 0.1]), 27 + 9 * k + (i % 3) * 1.6, 4.4, { bend: 0.05, side: s > 0 ? 0.08 : -0.05 });
@@ -200,6 +240,7 @@ function arms(c: Clay, M: Mats, q: RavenPose): void {
     const sh = s > 0 ? q.shoulderL : q.shoulderR, el = s > 0 ? q.elbowL : q.elbowR, ha = s > 0 ? q.handL : q.handR;
     c.tube(s > 0 ? 'armL' : 'armR', M.skin, [lerp3(sh, el, s > 0 ? 0.42 : 0.1), lerp3(sh, el, 0.6), el, lerp3(el, ha, 0.45), ha], [2.2, 2.1, 1.8, 1.75, 1.2], { n: 10, steps: 18 });
   }
+  if (q.grip2) { fist(c, 'handL', { ...look, wide: 2.2 }, q.grip, q.haft, norm([0.3, 0.75, 0.55]), q.handL, 1.0, { side: 1 }); fist(c, 'handR', { ...look, wide: 2.2 }, q.grip2, q.haft, norm([0.1, 0.2, 0.95]), q.handR, 1.0, { side: -1 }); return; }
   const way = norm(add(sub(q.handR, q.elbowR), [3, -2, -13]));
   openHand(c, 'handR', look, q.handR, way, norm([0.55, -0.1, 0.8]), { curl: [0.1, 0.22, 0.34, 0.5], fan: 16, thumb: 0.5, side: -1 });
   fist(c, 'handL', { ...look, wide: 2.2 }, q.grip, mul(q.haft, -1), norm([0.3, 0.9, 0.35]), q.handL, 1.0, { side: -1 });
@@ -215,7 +256,7 @@ function scythe(c: Clay, M: Mats, q: RavenPose): void {
     const t0 = -0.03 + (0.8 * i) / F, t1 = t0 + 0.27, tip = at(t1), line: V3[] = [];
     // (each follows the curve, and leaves it at its end)
     for (let k = 0; k <= 6; k++) { const u = k / 6, a = at(mixn(t0, t1, u)); line.push(at3(a.p, a.o, a.w * mixn(0.1, 0.62, u) + (u > 0.5 ? (u - 0.5) * 2 * (3.4 - i * 0.18) : 0), n, 1.15 + (F - i) * 0.14)); }
-    feather(c, `steel${i}`, M.steel, line[0], tip.t, turn(n, tip.t, 24), 1, Math.max(1.8, tip.w * 0.56), { line, fold: 0.2 });
+    feather(c, `steel${i}`, M.steel, line[0], tip.t, turn(n, tip.t, 24), 1, Math.max(1.8, tip.w * 0.56), { line, fold: 0.2, tag: 10 + i });
   }
   const rows = arc.map((_, i) => at(i / S)), line = (k: number, h: number): V3[] => rows.map((r) => at3(r.p, r.o, k * r.w, n, h));
   for (const s of [1, -1]) {
@@ -225,5 +266,11 @@ function scythe(c: Clay, M: Mats, q: RavenPose): void {
   }
   // (the wing's own joint, where it is let into the shaft)
   c.lump('joint', M.steel, head, q.haft, 3.4, norm(cross(n, q.haft)), 2.8, n, 2, { n: 8, up: 5 });
+}
+/** THE WAY THE BLADE HAS COME (queen_kit.ts `sweepOf`), and black feathers shed in the turn. */
+function sweep(c: Clay, M: Mats, q: RavenPose): void {
+  const o = q.sweep as { c: V3; deg: number };
+  sweepOf(c, M.sweep, q.blade, o.c, q.plane, o.deg, -2, [[0.02, 0.2, 0.62, 0.4], [0.16, 0.34, 0.95, 0.4], [0.3, 0.5, 0.74, 0.4], [0.46, 0.62, 1.05, 0.4], [0.6, 0.78, 0.8, 0.4]]);
+  for (const [deg, r, up, a, l] of [[-104, 74, 6, 0.4, 11], [-78, 78, 3, 2.2, 9], [66, 66, 26, 1.1, 10], [150, 60, 34, 2.7, 12]] as const) feather(c, `shed${deg}`, M.vane, add(onRing(deg, r), [0, 0, up]), norm([Math.cos(a), -Math.cos(a), Math.sin(a) - 0.9]), norm([0.6, 0.5, 0.6]), l, 2, { bend: 0.35 });
 }
 void curve; void len;

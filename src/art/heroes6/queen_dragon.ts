@@ -2,7 +2,7 @@
 // Black, bone, and deep wine inside the wing. Lengths as heroes6/queen_solid.ts: x the way she faces, y to her left, z up.
 import { Clay, D, add, at3, clamp, cross, curve, dot, even, len, lerp3, mixn, mul, norm, ramp, read, rnd, sm, sub, turn } from './queen_solid';
 import type { Stamp, V3 } from './queen_solid';
-import { crescent, fingers, fist, frame, openHand, reach } from './queen_kit';
+import { SWEEP_TONES, crescent, fingers, fist, openHand, sweepOf, sweepTone } from './queen_kit';
 
 const U: V3 = [0, 0, 1];
 /** The plane one sees her in from in front: to her right and ahead (P), up. */
@@ -69,10 +69,10 @@ export function dragonQueen(q: DragonPose, view = 'front'): { clay: Clay; stamps
     bone: c.stuff({ ramp: BONE, gain: 1.25, lift: 0.06, rim: 1, whole: 4 }),
     horn: c.stuff({ ramp: HORN, gain: 1.2, lift: 0.0, rim: 1, whole: 5, paint: (d) => (d.tag === 1 ? (d.u < 0.16 ? -2 : d.u < 0.42 ? -1 : d.u > 0.8 ? 1 : 0) : 0) }),
     skin: c.stuff({ ramp: SKIN, gain: 1.2, lift: 0.1, whole: 1, least: 1, paint: (d) => fingers(d.tag) }),
-    claw: c.stuff({ airy: true, ramp: BONE, gain: 1.15, lift: 0.14, rim: 1, whole: 5, paint: (d) => { const ringed = d.u < 0.36 && Math.abs(((d.u * 22) % 1) - 0.5) < 0.16 ? -1 : 0; return (d.u < 0.07 ? -3 : d.u < 0.14 ? -2 : d.u < 0.22 ? -1 : 0) + ringed + (d.tag === 1 ? -1 : d.tag >= 3 ? 1 : 0); } }),
+    claw: c.stuff({ airy: true, ramp: BONE, gain: 1.15, lift: 0.14, rim: 1, whole: 5, paint: (d) => { const ringed = d.u < 0.36 && Math.abs(((d.u * 22) % 1) - 0.5) < 0.16 ? -1 : 0; return (q.sweep && d.u > 0.2 ? 1 : 0) + (d.u < 0.07 ? -3 : d.u < 0.14 ? -2 : d.u < 0.22 ? -1 : 0) + ringed + (d.tag === 1 ? -1 : d.tag >= 3 ? 1 : 0); } }),
     shaft: c.stuff({ ramp: SHAFT, gain: 1.3, lift: 0.02, rim: 1, whole: 4, bold: 1.3, airy: true }),
     toe: c.stuff({ ramp: SCALE, gain: 1.05, lift: -0.02, rim: 1, whole: 5, airy: true }),
-    sweep: c.stuff({ ramp: ramp('#1d6d8a', '#3cbcd2', '#a4eef0', '#f6ffff'), glows: true, whole: 3, part: 0, paint: (d) => [d.u < 0.1 ? 3 : d.tag === 2 ? (d.u < 0.5 ? 2 : d.u < 0.8 ? 1 : 0) : d.u < 0.26 ? 2 : d.u < 0.62 ? 1 : 0] }),
+    sweep: c.stuff({ ramp: ramp(...SWEEP_TONES), glows: true, whole: 3, part: 0, paint: (d) => [sweepTone(d.u, d.tag)] }),
     chip: c.stuff({ ramp: BONE, gain: 1.2, lift: 0.25, whole: 1, bold: 1.6, part: 0, airy: true }),
     dark: c.stuff({ ramp: ramp('#0d0817', '#140c20', '#1c122c', '#281a3a'), gain: 0.8, whole: 3 }),
     tooth: c.stuff({ ramp: BONE, gain: 1.2, lift: 0.2, whole: 1, bold: 1.5, least: 3 }),
@@ -292,21 +292,13 @@ function scythe(c: Clay, M: Mats, q: DragonPose): void {
   c.tube('toe', M.toe, [at3(head, W, -2.6), at3(r0, way, 0.5), at3(r0, way, 5)], [3.2, 3.9, 2.4], { ry: [2.2, 2.2, 1.6], n: 9, steps: 8, ref: norm(cross(q.plane, way)) });
   crescent(c, 'blade', M.claw, q.blade, [3.2, 4.9, 5.4, 4.6, 3.0, 0.1], q.plane, q.inner, { thick: 1.6, edge: 0.3 });
 }
-/** THE WAY THE BLADE HAS COME: one broad sheet of cold light, whole and bright at the blade, torn into long points behind; splinters of bone fly along it. */
+/** THE WAY THE BLADE HAS COME (queen_kit.ts `sweepOf`), and splinters of bone that fly along it. */
 function sweep(c: Clay, M: Mats, blade: readonly V3[], o: { c: V3; deg: number }, n: V3): void {
-  const B = even(blade, 24), at = (p: V3, deg: number): V3 => add(o.c, turn(sub(p, o.c), n, deg)), back = (p: V3): V3 => add(p, mul(n, -2.4));
-  // (its points: which part of the blade each comes off, from where to where, and how far back it reaches)
-  const T: readonly (readonly [number, number, number])[] = [[0.08, 0.2, 0.5], [0.2, 0.36, 0.86], [0.36, 0.5, 0.66], [0.5, 0.68, 1.0], [0.68, 0.82, 0.74], [0.82, 0.97, 0.9]], R = 18;
-  T.forEach(([u0, u1, far], i) => {
-    const a: V3[] = [], b: V3[] = [], m: V3[] = [], tip = mixn(u0, u1, 0.62);
-    for (let k = 0; k <= R; k++) { const t = k / R, d = o.deg * far * t, w = Math.pow(t, 2.2); a.push(back(at(read3(B, mixn(u0, tip, w)), d))); b.push(back(at(read3(B, mixn(u1, tip, w)), d))); m.push(back(at(read3(B, mixn(mixn(u0, u1, 0.7), tip, w)), d))); }
-    c.folds(`sweep${i}`, M.sweep, [a, m], { steps: R, tag: 1 });
-    c.folds(`sweep${i}b`, M.sweep, [m, b], { steps: R, tag: 2 });
-  });
+  sweepOf(c, M.sweep, blade, o.c, n, o.deg, -2.4, [[0.06, 0.2, 0.5, 0.6], [0.2, 0.36, 0.86, 0.6], [0.36, 0.5, 0.66, 0.6], [0.5, 0.68, 1.0, 0.6], [0.68, 0.82, 0.74, 0.6], [0.82, 0.98, 0.9, 0.6]]);
+  const B = even(blade, 24);
   for (let i = 0; i < 9; i++) {
-    const u = 0.15 + 0.8 * rnd(i, 2), p = back(at(read3(B, u), o.deg * (0.12 + 0.7 * rnd(i, 5)))), v = norm(sub(at(p, o.deg * 0.02), p)), out = norm(sub(p, o.c)), q0 = add(p, mul(out, (rnd(i, 7) - 0.3) * 9)), s = 1.2 + 1.5 * rnd(i, 9);
+    const p = add(add(o.c, turn(sub(B[Math.round(4 + 19 * rnd(i, 2))], o.c), n, o.deg * (0.12 + 0.7 * rnd(i, 5)))), mul(n, -2.2)), out = norm(sub(p, o.c)), v = norm(cross(n, out)), q0 = add(p, mul(out, (rnd(i, 7) - 0.3) * 9)), s = 1.2 + 1.5 * rnd(i, 9);
     c.flat(`chip${i}`, M.chip, [at3(q0, v, s * 1.8), at3(q0, out, s * 0.7), at3(q0, v, -s * 1.1), at3(q0, out, -s * 0.6)]);
   }
 }
-const read3 = (l: readonly V3[], t: number): V3 => { const x = clamp(t) * (l.length - 1), i = Math.min(l.length - 2, Math.floor(x)); return lerp3(l[i], l[i + 1], x - i); };
-void clamp; void dot; void len; void frame; void reach;
+void clamp; void dot; void len;

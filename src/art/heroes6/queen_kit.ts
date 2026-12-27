@@ -1,5 +1,5 @@
 // WHAT THE THREE NEW QUEENS ARE BUILT WITH (over heroes6/queen_solid.ts): hands of real fingers, blades, a skull's teeth. Shapes only: each queen brings her own measures and colours.
-import { Clay, add, at3, clamp, cross, curve, dot, even, len, lerp3, mixn, mul, norm, read, sub } from './queen_solid';
+import { Clay, add, at3, clamp, cross, curve, dot, even, len, lerp3, mixn, mul, norm, read, sub, turn } from './queen_solid';
 import type { V3 } from './queen_solid';
 
 /** Two bones of these lengths from `a` toward `b`, bent toward `pole`: where the joint is, and where it really ends. */
@@ -71,5 +71,21 @@ export function crescent(c: Clay, name: string, m: number, arc: readonly V3[], w
   // (its back, closed)
   const back = (s: number): V3[] => rows.map((r) => at3(r.p, r.a, -r.w, n, s * 0.55 * o.thick * clamp(r.w / 3, 0.12, 1)));
   c.folds(name, m, [back(-1), back(1)], { steps: S, tag: 1 });
+}
+/** THE COLOURS OF THE LIGHT A BLADE LEAVES, the friend's: thin end to the blade; and how it is laid on the streaks of `sweepOf`. */
+export const SWEEP_TONES = ['#1d6d8a', '#3cbcd2', '#a4eef0', '#f6ffff'] as const;
+export const sweepTone = (u: number, tag: number): number => (u < 0.1 ? 3 : tag === 2 ? (u < 0.5 ? 2 : u < 0.8 ? 1 : 0) : u < 0.26 ? 2 : u < 0.62 ? 1 : 0);
+/**
+ * THE WAY A BLADE HAS COME: the sheet it swept itself, whole and bright at the blade, torn into long points behind. `blade` its middle line, turned back about `o` (square to `n`) by `deg`; `teeth`:
+ * which part of the blade each point comes off, from where to where, how far back it reaches (1: all of `deg`), and where in that part its end lies.
+ */
+export function sweepOf(c: Clay, m: number, blade: readonly V3[], o: V3, n: V3, deg: number, away: number, teeth: readonly (readonly [number, number, number, number])[]): void {
+  const B = even(blade, 24), R = 18, at = (p: V3, a: number): V3 => add(add(o, turn(sub(p, o), n, a)), mul(n, away)), on = (u: number): V3 => { const x = clamp(u) * 24, i = Math.min(23, Math.floor(x)); return lerp3(B[i], B[i + 1], x - i); };
+  teeth.forEach(([u0, u1, far, end], i) => {
+    const a: V3[] = [], b: V3[] = [], mid: V3[] = [], tip = mixn(u0, u1, end);
+    for (let k = 0; k <= R; k++) { const t = k / R, d = deg * far * t, w = Math.pow(t, 2.3); a.push(at(on(mixn(u0, tip, w)), d)); b.push(at(on(mixn(u1, tip, w)), d)); mid.push(at(on(mixn(mixn(u0, u1, 0.66), tip, w)), d)); }
+    c.folds(`sweep${i}`, m, [a, mid], { steps: R, tag: 1 });
+    c.folds(`sweep${i}b`, m, [mid, b], { steps: R, tag: 2 });
+  });
 }
 export { add, at3, clamp, cross, curve, dot, even, len, lerp3, mixn, mul, norm, read, sub };
