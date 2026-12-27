@@ -69,7 +69,7 @@ export function blowFrame(m: Move, i: number, side: CfSide, o: { bare?: boolean 
   const p = poseOf(m, i * FR), turn = 17 * i;
   const light = new Form(), fr = paintCleric(p.s, side, {
     cloth: clothOf(m)[Math.min(m.frames - 1, i)], head: p.iron, turn, shield: p.pane.s > 0.7 ? p.shield : null, bright: 0.75 + 0.7 * p.pane.flare, there: clamp(p.pane.s), grown: 1 + p.pane.grown, open: p.both > 0.4 ? 0 : 1, both: p.both > 0.5,
-    with: (f, cam) => { if (o.bare) return; const at = f.lamps.length; layHot(light, p, turn); layBlow(light, m.name, i, cam.eye); f.lamps.splice(at, 0, ...light.lamps); },
+    with: (f, cam) => { if (o.bare) return; const at = f.lamps.length; layHot(light, p, turn); layBlow(light, m.name, i, cam.eye, cam); f.lamps.splice(at, 0, ...light.lamps); },
   });
   if (!o.bare) lit(fr, light);
   return fr;

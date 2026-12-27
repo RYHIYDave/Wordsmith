@@ -6,7 +6,7 @@
 //   THE SHIELD'S FACE   knocked out of the pane as she rams it: its facets fly on into them
 //   THE SHIELD INTO THE HEAD   before the third blow the pane goes to pieces, they run up into the head, and it burns; where it strikes they burst out of it
 import { Form, clamp, tones } from './cleric_paint';
-import type { RGB, Stuff } from './cleric_paint';
+import type { Cam, RGB, Stuff } from './cleric_paint';
 import { add, cross, dot, len, lerp3, mul, norm, sub } from '../skeleton';
 import type { V3 } from '../skeleton';
 import { CF_FLAIL, CF_SHIELD } from './cleric_bones';
@@ -31,7 +31,11 @@ function wayOf(m: Move, t: number, back: number, eye: V3): Seen[] {
     return { ...p, side: last, v: (len(d) * 12) / Math.max(1, Math.min(n, i + 1) - Math.max(0, i - 1)) };
   });
 }
-const put = (f: Form, P: readonly V3[], eye: V3, U: readonly number[]): void => { for (let i = 1; i < P.length - 1; i++) f.tri(P[0], P[i], P[i + 1], eye, eye, eye, [U[0], 0], [U[i], 0], [U[i + 1], 0]); };
+/** What flies off the picture is not laid at all: nothing is cut off by the picture's edge. */
+let fits: (p: V3) => boolean = () => true;
+const put = (f: Form, P: readonly V3[], eye: V3, U: readonly number[], loose = false): void => {
+  if (loose && !P.every(fits)) return;
+  for (let i = 1; i < P.length - 1; i++) f.tri(P[0], P[i], P[i + 1], eye, eye, eye, [U[0], 0], [U[i], 0], [U[i + 1], 0]); };
 
 /** (for the force card) How long the longest bristle of a sweep is as it is painted: dots of the picture, seen through `at`. */
 export function sweepLong(m: Move, t: number, eye: V3, back: number, seed: number, long: number, at: (p: V3) => readonly [number, number]): number {
@@ -69,7 +73,7 @@ export function laySplinters(f: Form, at: V3, way: V3, eye: V3, t: number, n: nu
     const p = add(at, add(mul(d, v * t * (1 - 0.4 * k)), [0, 0, -(o.fall ?? 210) * t * t]));
     if (p[2] < 0.5) continue;
     const long = (7 + 7 * hash(i, seed, 3)) * size * (1 - 0.65 * k), wd = (1.7 + 1.1 * hash(i, seed, 4)) * size * (1 - 0.5 * k), x = norm(sub(d, mul(eye, dot(d, eye))), [1, 0, 0]), y = cross(x, eye), c = clamp(4.6 - 3 * k, 0, 4);
-    put(f, [add(p, mul(x, long * 0.45)), add(p, mul(y, wd)), add(p, mul(x, -long * 0.55)), add(p, mul(y, -wd))], eye, [c, c, c - 1.2, c]);
+    put(f, [add(p, mul(x, long * 0.45)), add(p, mul(y, wd)), add(p, mul(x, -long * 0.55)), add(p, mul(y, -wd))], eye, [c, c, c - 1.2, c], true);
   }
 }
 /** A star of light where it strikes: few long uneven rays, two pictures at the most. */
@@ -93,13 +97,14 @@ function layFacets(f: Form, p: Pose, eye: V3, k: number, go: (i: number, mid: V3
     if (!g || g.size < 0.08) return;
     const x = norm(sub(P[0], c)), ax = norm(add(p.shield.n, mul(x, 0.6))), co = Math.cos(g.turn), si = Math.sin(g.turn);
     const Q = P.map((q) => { const d = sub(q, c), w = add(add(mul(d, co), mul(cross(ax, d), si)), mul(ax, dot(ax, d) * (1 - co))); return add(g.p, mul(w, g.size)); });
-    put(f, Q, eye, Q.map((_, j) => clamp(g.tone - 0.7 * j, 0, 4)));
+    put(f, Q, eye, Q.map((_, j) => clamp(g.tone - 0.7 * j, 0, 4)), true);
   });
 }
 
 const at = (n: string, fr: number): Pose => poseOf(MOVES[n], fr * FR);
 /** ALL THAT FLIES at picture `fr` of a move, laid into `f`. */
-export function layBlow(f: Form, name: string, fr: number, eye: V3): void {
+export function layBlow(f: Form, name: string, fr: number, eye: V3, cam?: Cam): void {
+  fits = cam ? (p) => { const [x, y] = cam.at(p); return x > 5 && y > 5 && x < cam.w - 5 && y < cam.h - 5; } : () => true;
   const m = MOVES[name], t = fr * FR, since = (fr - HIT) * FR;
   if (name === 'tap1') {
     if (fr >= 7 && fr <= 11) laySweep(f, m, t, eye, { left: fr <= 9 ? 1 : fr <= 10 ? 0.7 : 0.35, seed: 3, back: fr === 7 ? 1 : 1.9, hot: fr <= 9, long: 0.74 });
