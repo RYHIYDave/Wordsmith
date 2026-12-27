@@ -199,4 +199,4 @@ if __name__ == '__main__':
     mantle_side(); head_side(); lay(F, 'PLUMES', 'side', (100, 82, 152, 154), (122, 109)); cloak_side(); lay(F, 'CLOAK', 'side', (90, 100, 214, 224), (122, 109))
     cloak_rear(); lay(F, 'CLOAK', 'rear', (36, 96, 160, 226), (128, 109)); plume_rear(); sleeve(); lay(F, 'PLUMES', 'rear', (90, 70, 170, 140), (128, 109))
     cloak_rear(); lay(F, 'CLOAK', 'back', (36, 96, 160, 226), (131, 108)); sleeve(); head_side(9, -1); lay(F, 'PLUMES', 'back', (90, 70, 190, 140), (131, 108))
-    mantle_swing(); head_at(16, -1); lay(F, 'PLUMES', 'swing', (112, 84, 166, 148), (139, 111)); far(); wing(); shed(); lay(F, 'OPENED', 'swing', (26, 32, 228, 194), (139, 111))
+    mantle_swing(); head_at(16, -1); lay(F, 'PLUMES', 'swing', (112, 84, 166, 148), (139, 111)); far(); wing(); lay(F, 'OPENED', 'swing', (26, 32, 228, 194), (139, 111)); shed(); lay(F, 'SHED', 'swing', (26, 32, 228, 194), (139, 111))

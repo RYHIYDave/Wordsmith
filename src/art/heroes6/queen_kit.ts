@@ -114,9 +114,9 @@ const FISTS = {
     '....bbbb.'] },
 } as const;
 /** A fist of these laid on `on` in the colours of `ink` (w, a, b, c); turned over about an upright line if the arm comes from the picture's left. */
-export function gripOf(on: V3, kind: keyof typeof FISTS, ink: Readonly<Record<string, string>>, o: { over?: boolean; dx?: number; dy?: number } = {}): Stamp {
+export function gripOf(on: V3, kind: keyof typeof FISTS, ink: Readonly<Record<string, string>>, o: { over?: boolean; dx?: number; dy?: number; /** whose hand it is (`Clay.kin`) */ kin?: string } = {}): Stamp {
   const f = FISTS[kind], wide = f.rows[0].length, rows = o.over ? f.rows.map((r) => [...r].reverse().join('')) : [...f.rows];
-  return { on, x: (o.over ? wide - 1 - f.at[0] : f.at[0]) - (o.dx ?? 0), y: f.at[1] - (o.dy ?? 0), rows, ink };
+  return { on, x: (o.over ? wide - 1 - f.at[0] : f.at[0]) - (o.dx ?? 0), y: f.at[1] - (o.dy ?? 0), rows, ink, kin: o.kin };
 }
 /** HER OWN COLD LIGHT: out of the floor before her and to the picture's right, so that it finds the sides the light from above leaves dark. */
 export const coldLight = (k = 1, tall = 96): { cold: { from: V3; k: number; tall: number } } => ({ cold: { from: norm([0.5, 0.58, -0.64]), k, tall } });

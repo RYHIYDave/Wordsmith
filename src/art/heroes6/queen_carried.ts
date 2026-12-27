@@ -130,6 +130,9 @@ export function carriedQueen(q: CarriedPose, view = 'front'): { clay: Clay; stam
     nail: c.stuff({ ramp: ramp('#15162a', '#22253c', '#343a54', '#4c566e'), whole: 1 }),
   };
   HOLE.at = M.hole;
+  // (what is one part for the dark line)
+  c.kin = [[/^(trunk|neck|under)/, 'body'], [/^(face|nose|cap|hair)/, 'hair'], [/^(bone|cord|socket|blade)/, 'scythe']];
+  c.bare = /^(sweep|shadow)/;
   const ghost = view in FORE;
   body(c, M, q); if (!ghost) ribs(c, M, q); gown(c, M, q, ghost); head(c, M, q, ghost); if (!ghost) crown(c, M, q); arms(c, M, q, ghost); scythe(c, M, q);
   shadow(c, M, q);
@@ -1288,11 +1291,11 @@ const FACE = { w: '#fbfbfd', a: '#e0e2ee', b: '#b6b9d2', c: '#8286ac', d: '#5356
 const HAND = { w: '#fbfbfd', a: '#dadbe8', b: '#b4b4d0', c: '#827fac' };
 function faces(q: CarriedPose, view: string): Stamp[] {
   const on = q.head, ink = INK;
-  const fists = q.grip2 ? [gripOf(q.grip, 'flat', HAND), gripOf(q.grip2, 'flat', HAND, { dy: -1 })] : [gripOf(q.grip, 'up', HAND, { over: view === 'rear' || view === 'back' })];
-  return [...(BACK[view] ? [{ on, ink, behind: true, ...BACK[view] }] : []), ...(CAGE[view] ? [{ on, ink, over: /^(trunk|under|neck)$/, ...CAGE[view] }] : []), ...face(q, view), ...(FORE[view] ? [{ on, ink, ...FORE[view] }] : []), ...fists];
+  const fists = q.grip2 ? [gripOf(q.grip, 'flat', HAND, { kin: 'armL' }), gripOf(q.grip2, 'flat', HAND, { dy: -1, kin: 'armR' })] : [gripOf(q.grip, 'up', HAND, { over: view === 'rear' || view === 'back', kin: 'armR' })];
+  return [...(BACK[view] ? [{ on, ink, kin: 'silk', behind: true, ...BACK[view] }] : []), ...(CAGE[view] ? [{ on, ink, kin: 'body', over: /^(trunk|under|neck)$/, ...CAGE[view] }] : []), ...face(q, view), ...(FORE[view] ? [{ on, ink, kin: 'before her', ...FORE[view] }] : []), ...fists];
 }
 function face(q: CarriedPose, view: string): Stamp[] {
-  if (view === 'front') return [{ on: q.head, x: 7, y: 4, over: /^(face|nose|cap)$/, ink: FACE, rows: [
+  if (view === 'front') return [{ on: q.head, x: 7, y: 4, over: /^(face|nose|cap)$/, ink: FACE, kin: 'hair', rows: [
     'ddccccddd...',
     'cbbbbcccdd..',
     'baaabbbccdd.',
@@ -1308,7 +1311,7 @@ function face(q: CarriedPose, view: string): Stamp[] {
     '.awabbccd...',
     '..wabccd....',
     '...ccdd.....'] }];
-  if (view === 'swing') return [{ on: q.head, x: 8, y: 6, over: /^(face|nose|cap)$/, ink: FACE, rows: [
+  if (view === 'swing') return [{ on: q.head, x: 8, y: 6, over: /^(face|nose|cap)$/, ink: FACE, kin: 'hair', rows: [
     '....cccd...',
     '...bbbcd...',
     '...aabbcd..',
@@ -1323,7 +1326,7 @@ function face(q: CarriedPose, view: string): Stamp[] {
     '.wwabccdd..',
     '.wabccdd...',
     '..bccdd....'] }];
-  if (view === 'side' || view === 'back') return [{ on: q.head, x: 8, y: 4, over: /^(face|nose|cap)$/, ink: FACE, rows: [
+  if (view === 'side' || view === 'back') return [{ on: q.head, x: 8, y: 4, over: /^(face|nose|cap)$/, ink: FACE, kin: 'hair', rows: [
     '...ccddd...',
     '..bbbccdd..',
     '..akkkkcd..',

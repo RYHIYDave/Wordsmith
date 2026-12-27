@@ -8,7 +8,7 @@ const U: V3 = [0, 0, 1];
 /** The plane her scythe lies in: the way she faces, a hand's breadth inward (AH); square to it, TO. (The forward rule: its point goes where she looks.) */
 const AH: V3 = [Math.cos(15 * D), -Math.sin(15 * D), 0], TO: V3 = [Math.sin(15 * D), Math.cos(15 * D), 0];
 /** A place in it: so far ahead of the hand at her hip, so high. */
-const ahead = (f: number, z: number): V3 => [9.5 + AH[0] * f, 16.5 + AH[1] * f, z];
+const ahead = (f: number, z: number): V3 => [-3 + AH[0] * f, 17.8 + AH[1] * f, z];
 
 /** A wing: where it starts, its knuckle over the shoulder, the tips of its fingers from the first to the last, how each finger is bowed. */
 export interface Wing { root: V3; knuckle: V3; tips: readonly V3[]; bow: readonly V3[] }
@@ -33,9 +33,9 @@ export interface DragonPose {
 export const STAND: DragonPose = {
   hip: [-3, 5, 40.5], waist: [0.6, 0.4, 49.5], chest: [3, -1.4, 57], neck: [2.0, -0.8, 63.8], head: [3.8, -0.8, 74.6], up: 14, left: 9,
   shoulderL: [0.4, 9, 60.8], shoulderR: [1.4, -10, 62.6],
-  handR: [30, -18.4, 63.6], elbowR: [14, -17, 55], elbowL: [-5, 17, 49.5], handL: [5.8, 17.8, 41.5],
-  grip: [9.5, 16.5, 41], haft: norm(add(mul(AH, 0.72), mul(U, -0.694))), above: 56, long: 101,
-  blade: [ahead(34, 12), ahead(44, 9.5), ahead(57, 13), ahead(67.5, 25.5), ahead(73, 42), ahead(74.6, 60)], plane: TO, inner: ahead(33, 62),
+  handR: [30, -18.4, 63.6], elbowR: [14, -17, 55], elbowL: [-7.6, 17.4, 52], handL: [-3.4, 18.2, 45.5],
+  grip: [-3, 17.8, 44], haft: norm(add(mul(AH, 0.34), mul(U, -0.94))), above: 45, long: 81,
+  blade: [ahead(14, 9), ahead(27, 5.5), ahead(43, 7), ahead(57, 17), ahead(66, 34), ahead(69.5, 54)], plane: TO, inner: ahead(34, 52),
   wingL: { root: [-2, 6, 63], knuckle: [-8, 15, 70], tips: [[-43, 43, 14], [-31, 39, 3], [-14, 32, 1], [1, 19, 1], [-10, 4, 2]], bow: [[3, 10, 9], [1, 9, 6], [0, 7, 3], [-2, 4, 1], [-4, 1, 0]] },
   wingR: { root: [-2, -7, 63], knuckle: [-7, -13, 65], tips: [[-6, -34, 13], [-15, -24.5, 4], [-18, -13, 2], [-16, -4, 2], [-12, 4, 2]], bow: [[-3, -5, 0], [-3, -5, 1], [-4, -2, 1], [-4, 0, 0], [-4, 0, 0]] },
   hem: { c: [0.5, 2, 1.6], ahead: 17, behind: 20, side: 15, swirl: 0 },
@@ -74,8 +74,11 @@ const SHAFT = ramp('#15101f', '#261c2e', '#3f3040', '#5d4b52', '#84706a', '#b09c
 export function dragonQueen(q: DragonPose, view = 'front'): { clay: Clay; stamps: Stamp[]; light: Light } {
   if (view === 'rear' || view === 'back') q = { ...q, ...(view === 'rear' ? BEHIND : BACK) };
   const c = new Clay();
+  // (what is one part for the dark line: a wing with its fingers; standing, both and her back are one cloak; all of the skull, and her face in it; the scythe from its root to its point)
+  c.kin = [[/^wingR/, q.grip2 ? 'far wing' : 'wing'], [/^(wingL|back)/, 'wing'], [/^(trunk|neck|gown)/, 'body'], [/^(face|nose|hair|skull|brow|spike|pit|arch|cheek|tooth|horns|jaw)/, 'head'], [/^armL/, 'armL'], [/^(armR|handR)/, 'armR'], [/^(bone|bind|toe|root|blade)/, 'scythe']];
+  c.bare = /^(sweep|chip)/;
   const M = {
-    gown: c.stuff({ cold: 0.75, ramp: BLACK, gain: 1.02, lift: -0.06, rim: 1, whole: 9 }),
+    gown: c.stuff({ cold: 0.75, ramp: BLACK, gain: 1.02, lift: -0.06, rim: 1, whole: 44 }),
     scale: c.stuff({ ramp: SCALE, gain: 1.05, lift: -0.05, rim: 1, whole: 7, paint: (d) => (d.tag === 7 ? (d.p[2] > q.chest[2] + 2.5 ? -3 : d.p[2] > q.chest[2] - 1 ? -1 : 0) : 0) }),
     outer: c.stuff({ cold: 0.8, ramp: OUTER, gain: 1.0, lift: -0.13, rim: 1, whole: 22, part: 0 }),
     wine: c.stuff({ cold: 0.5, ramp: WINE, gain: 1.1, lift: -0.02, whole: 12 }),
@@ -83,14 +86,15 @@ export function dragonQueen(q: DragonPose, view = 'front'): { clay: Clay; stamps
     horn: c.stuff({ cold: 0.75, ramp: HORN, gain: 1.2, lift: 0.0, rim: 1, whole: 5, paint: (d) => (d.tag === 1 ? (d.u < 0.16 ? -2 : d.u < 0.42 ? -1 : d.u > 0.8 ? 1 : 0) : 0) }),
     skin: c.stuff({ cold: 0, ramp: SKIN, gain: 1.2, lift: 0.1, whole: 1, least: 1, paint: (d) => fingers(d.tag) }),
     // (its tone goes by its place, the light only leans on it: bone stays bone from every side)
-    claw: c.stuff({ cold: 0.3, airy: true, ramp: BONE, gain: 1, whole: 12, paint: (d) => { const ringed = [0.1, 0.165, 0.235, 0.31].some((r) => Math.abs(d.u - r) < 0.0085) ? 1 : 0; return [Math.max(2, Math.min(6, (d.tag === 1 ? 3 : d.tag === 2 ? 4 : d.tag === 3 ? 5 : 6) + (d.v > 0.55 ? 1 : d.v < 0.06 ? -1 : 0) + (q.sweep && d.u > 0.14 ? 1 : 0) - (d.u < 0.06 ? 2 : d.u < 0.12 ? 1 : 0) - ringed))]; } }),
-    shaft: c.stuff({ cold: 0.7, ramp: SHAFT, gain: 1.15, lift: -0.13, rim: 1, whole: 3, bold: 1.3, airy: true }),
+    claw: c.stuff({ cold: 0.3, airy: true, ramp: BONE, gain: 1, whole: 12, paint: (d) => { const ringed = [0.1, 0.165, 0.235, 0.31].some((r) => Math.abs(d.u - r) < 0.0085) ? 1 : 0; return [Math.max(2, Math.min(6, (d.tag === 1 ? 3 : d.tag === 2 ? 5 : 6) + (d.tag === 1 && d.v > 0.5 ? 1 : d.v < 0.06 ? -1 : 0) - (d.u < 0.06 ? 2 : d.u < 0.12 ? 1 : 0) - ringed))]; } }),
+    shaft: c.stuff({ cold: 0.35, ramp: SHAFT, gain: 1.15, lift: 0, rim: 1, whole: 3, bold: 1.3, airy: true }),
     toe: c.stuff({ ramp: HORN, gain: 1.1, lift: -0.02, rim: 1, whole: 4, airy: true, cold: 0.6 }),
     sinew: c.stuff({ ramp: SCALE, gain: 1.0, lift: -0.06, whole: 2, airy: true, most: 4, cold: 0.6 }),
     sweep: c.stuff({ ramp: ramp(...SWEEP_TONES), glows: true, whole: 3, part: 0, paint: (d) => [sweepTone(d.u, d.tag)] }),
     chip: c.stuff({ cold: 0, ramp: BONE, gain: 1.2, lift: 0.25, whole: 1, bold: 1.6, part: 0, airy: true }),
     dark: c.stuff({ ramp: ramp('#0d0817', '#140c20', '#1c122c', '#281a3a'), gain: 0.8, whole: 3 }),
     tooth: c.stuff({ cold: 0, ramp: BONE, gain: 1.2, lift: 0.25, whole: 1, bold: 1.5, least: 5, part: 0 }),
+    strutFar: c.stuff({ cold: 0.7, ramp: HORN, gain: 1.05, lift: -0.2, most: 4, bold: 1.5, whole: 3, paint: (d) => (d.u < 0.1 ? -3 : d.u < 0.26 ? -1 : 0) }),
     strut: c.stuff({ cold: 0.6, ramp: HORN, gain: 1.2, lift: 0, rim: 1, bold: 1.5, whole: 3, paint: (d) => (d.u < 0.1 ? -4 : d.u < 0.17 ? -3 : d.u < 0.26 ? -1 : 0) }),
   };
   body(c, M, q);
@@ -295,10 +299,10 @@ const SKULLS: Record<string, Omit<Stamp, 'on' | 'ink'>> = {
 /** HER FACE, dot by dot, for each side it is seen from: half under the helm's shade, the eyes two thin cold lights. */
 const FACE = { w: '#fdf8f4', a: '#eadfe6', b: '#c3b1cd', c: '#8c7aa9', d: '#54457c', k: '#2c1e46', K: '#150d28', h: '#110e22', E: '#e2ffff', F: '#4ad4e8', m: '#8d7596' };
 const HAND = { w: '#fdf8f4', a: '#e6dae3', b: '#b9a6c5', c: '#7d6b9a', n: '#1c1232' };
-/** Her fist round the shaft where it runs from low before her to high behind. */
-const grip = (q: DragonPose): Stamp => gripOf(q.grip, 'slant', HAND);
+/** Her fist round the shaft where it stands beside her hip. */
+const grip = (q: DragonPose): Stamp => gripOf(q.grip, 'up', HAND, { kin: 'armL' });
 /** The hand that commands: the first finger out the way she looks, the others let fall by turns (from in front and from the side); and the back of it, as one sees it from behind her. */
-const point = (q: DragonPose, up = 0): Stamp => ({ on: q.handR, x: 17, y: 4 + up, ink: HAND, rows: [
+const point = (q: DragonPose, up = 0): Stamp => ({ on: q.handR, x: 17, y: 4 + up, ink: HAND, kin: 'armR', rows: [
   '----------wwa-----',
   '-------wwwwwwaa---',
   'nnwwwwwwwwwwwwaaa-',
@@ -310,7 +314,7 @@ const point = (q: DragonPose, up = 0): Stamp => ({ on: q.handR, x: 17, y: 4 + up
   '------n--nwab---..',
   '--------nwab---...',
   '--------n------...'] });
-const pointAway = (q: DragonPose): Stamp => ({ on: q.handR, x: 3, y: 14, ink: HAND, rows: [
+const pointAway = (q: DragonPose): Stamp => ({ on: q.handR, x: 3, y: 14, ink: HAND, kin: 'armR', rows: [
   '---------------nn',
   '--------------ww-',
   '------------wwa--',
@@ -326,17 +330,17 @@ const pointAway = (q: DragonPose): Stamp => ({ on: q.handR, x: 3, y: 14, ink: HA
   '..waaabb---------',
   '..aabb-----------'] });
 function faces(q: DragonPose, view: string): Stamp[] {
-  return [...faceAndHands(q, view), ...(SKULLS[view] ? [{ on: q.head, ink: SKULL, ...SKULLS[view] }] : [])];
+  return [...faceAndHands(q, view), ...(SKULLS[view] ? [{ on: q.head, ink: SKULL, kin: 'head', ...SKULLS[view] }] : [])];
 }
 function faceAndHands(q: DragonPose, view: string): Stamp[] {
-  if (view === 'front') return [{ on: q.head, x: 6, y: 4, over: /^(face|nose)$/, ink: FACE, rows: [
+  if (view === 'front') return [{ on: q.head, x: 6, y: 4, over: /^(face|nose)$/, ink: FACE, kin: 'head', rows: [
     'KKKKKKKKKKKK',
     'KKKKKKKKKKKK',
     'kKKKKKKKKKKK',
     'dkkkkkKKKKkK',
-    'KKcdkKKKKdkk',
-    'KEawkEEFKdkk',
-    'aawwdKKKcddk',
+    'KKKckKKKKdkk',
+    'FEKakEEFKdkk',
+    'KKawdKKKcddk',
     'wwwwaabbcddk',
     'wwwwbaabbcdk',
     'wwbkaabbccdk',
@@ -345,12 +349,12 @@ function faceAndHands(q: DragonPose, view: string): Stamp[] {
     'wwwabbccddkk',
     'waabccddkkkk'] },
     // (deep between her gown and the wing it stays dark)
-    { on: q.hip, x: -1, y: -29, over: /^gown$/, ink: { k: '#0a0816' }, rows: ['.kk...', 'kkkkk.', 'kkkkkk', '.kkkkk'] }, { on: q.hip, x: -15, y: -38, ink: { v: '#23354e' }, rows: ['v'] },
+    { on: q.hip, x: -1, y: -29, over: /^gown$/, kin: 'body', ink: { k: '#0a0816' }, rows: ['.kk...', 'kkkkk.', 'kkkkkk', '.kkkkk'] }, { on: q.hip, x: -15, y: -38, kin: 'wing', ink: { v: '#23354e' }, rows: ['v'] },
     // (the hand round the shaft: its back toward the wrist, four fingers over the shaft and under it)
     grip(q),
     point(q)];
   if (view === 'rear') return [pointAway(q)];
-  if (view === 'swing') return [{ on: q.head, x: 6, y: 4, over: /^(face|nose|hair)$/, ink: FACE, rows: [
+  if (view === 'swing') return [{ on: q.head, x: 6, y: 4, over: /^(face|nose|hair)$/, ink: FACE, kin: 'head', rows: [
     '..KKKKhhhh',
     '.dKKKKhhhh',
     '.ckKKKKhhh',
@@ -362,8 +366,8 @@ function faceAndHands(q: DragonPose, view: string): Stamp[] {
     '.mmabbcdh.',
     '.waabccdh.',
     '.wwabcdh..',
-    '..abccd...'] }, gripOf(q.grip, 'down', HAND), gripOf(q.grip2 ?? q.grip, 'down', HAND, { dy: 1 })];
-  if (view === 'side' || view === 'back') return [{ on: q.head, x: 8, y: 3, over: /^(face|nose|hair)$/, ink: FACE, rows: [
+    '..abccd...'] }, gripOf(q.grip, 'down', HAND, { kin: 'armL' }), gripOf(q.grip2 ?? q.grip, 'down', HAND, { dy: 1, kin: 'armR' })];
+  if (view === 'side' || view === 'back') return [{ on: q.head, x: 8, y: 3, over: /^(face|nose|hair)$/, ink: FACE, kin: 'head', rows: [
     '..KKKKKhh',
     '.dKKKKKhh',
     '.ckKKKKKh',
@@ -422,7 +426,7 @@ function wing(c: Clay, M: Mats, q: DragonPose, side: 'L' | 'R'): void {
     if (i >= last - (last > 3 ? 1 : 0)) return;
     const g = fingers[i + 1], nn = norm(cross(sub(f[f.length - 1], f[0]), sub(g[g.length - 1], f[0])));
     // (they stand out on both faces of the skin)
-    for (const o of [1, -1]) c.tube(`${n}f${i}`, M.strut, f.map((p, k) => add(p, mul(nn, o * 1.3 * Math.sin(Math.min(1, (k / (f.length - 1)) * 1.6) * Math.PI * 0.5)))), [0.9, 1.35, 1.05, 0.3], { n: 6, steps: 18, bump: (t) => (Math.abs(t - 0.38) < 0.04 ? 0.35 : 0) });
+    for (const o of [1, -1]) c.tube(`${n}f${i}`, side === 'R' && q.grip2 ? M.strutFar : M.strut, f.map((p, k) => add(p, mul(nn, o * 1.3 * Math.sin(Math.min(1, (k / (f.length - 1)) * 1.6) * Math.PI * 0.5)))), [0.9, 1.35, 1.05, 0.3], { n: 6, steps: 18, bump: (t) => (Math.abs(t - 0.38) < 0.04 ? 0.35 : 0) });
   });
   // the skin between them, in folds that open from the knuckle; its hem drawn up between the tips
   for (let i = 0; i < last; i++) {
@@ -523,7 +527,10 @@ function scythe(c: Clay, M: Mats, q: DragonPose): void {
   c.tube('toe', M.toe, [at3(head, W, -9), at3(head, W, -4), at3(head, W, 0.6), at3(head, W, 3.4)], [1.7, 2.5, 3.6, 1.8], { ry: [1.7, 2.2, 2.7, 1.4], n: 9, steps: 10, ref: norm(cross(q.plane, W)) });
   c.tube('root', M.toe, [at3(head, W, -0.6), lerp3(head, r0, 0.5), at3(r0, way, 1), at3(r0, way, 6)], [2.6, 3.4, 4.1, 3.0], { ry: [2.0, 2.2, 2.2, 1.4], n: 9, steps: 10, ref: side });
   for (const o of [0.4, 3.2]) c.tube('bind9', M.sinew, [at3(r0, way, o), at3(r0, way, o + 1.3)], [4.5 - o * 0.12, 4.5 - o * 0.12], { ry: [2.6, 2.6], n: 9, steps: 2, ref: side });
-  crescent(c, 'blade', M.claw, q.blade, [3.2, 4.9, 5.4, 4.6, 3.0, 0.1], q.plane, q.inner, { thick: 1.6, edge: 0.3 });
+  crescent(c, 'blade', M.claw, q.blade, [3.6, 5.2, 5.9, 5.0, 3.2, 0.1], q.plane, q.inner, { thick: 1.6, edge: 0.3 });
+  // (its heel: the short claw behind, the other way, so that shaft and blade meet at a corner)
+  const heel = mul(way, -1);
+  crescent(c, 'bladeheel', M.claw, [at3(head, heel, 1), at3(head, heel, 6, U, 0.6), at3(head, heel, 10.6, U, 3.4), at3(head, heel, 13, U, 8)], [2.4, 2.3, 1.5, 0.1], q.plane, at3(head, U, 12), { thick: 1.2, edge: 0.2, steps: 14 });
 }
 /** THE WAY THE BLADE HAS COME (queen_kit.ts `sweepOf`), and splinters of bone that fly along it. */
 function sweep(c: Clay, M: Mats, blade: readonly V3[], o: { c: V3; deg: number }, n: V3): void {

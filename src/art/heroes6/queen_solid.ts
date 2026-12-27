@@ -3,7 +3,9 @@
 //   - ONE LIGHT from the upper left of the picture, her own sharp shadow on herself;
 //   - THE SKY: how much of it each place sees (looked up from forty ways), so that folds, the inside of a cloak and what lies under a chin go dark by themselves;
 //   - each stuff has its own tones, dark to light, the colour turning as it darkens; a dot has one tone, no blur;
-//   - NO DARK LINE, round nothing: where one form ends before another as light as itself, the farther one goes a tone or two down in its OWN colour;
+//   - THE THIN DARK LINE OF ALL HEROES (`INK`, one dot, as art/anew_solid.ts lays it): under her and to her right where she ends, and where one part ends before another, on the farther of the two; none along a
+//     fold; what belongs together is one part (`Clay.kin`: a wing, all her plumage, a scythe with its blade); none on what flies from a blow (`Clay.bare`, `Stamp.loose`);
+//   - within a part forms part by light and shade: the farther one goes a tone or two down in its OWN colour;
 //   - HER OWN COLD LIGHT FROM BELOW, as the Demon has his fire (art/demon_solid.ts): on every plane that looks down at it, in four steps with edges, the stronger the nearer the floor;
 //   - no crumbs: a scrap of a tone smaller than its stuff allows goes to what is round it;
 //   - round the whole of her one dot of the friend's light, as round every hero.
@@ -111,6 +113,11 @@ export class Clay {
   readonly stuffs: Stuff[] = [];
   readonly names: string[] = [];
   private byName = new Map<string, number>();
+  /** Which parts are one, for the dark line: the first that fits names them; a part that fits none is one with its like (its name without its number). */
+  kin: readonly (readonly [RegExp, string])[] = [];
+  /** These have no line at all: what flies from a blow, a shadow on the floor. */
+  bare: RegExp | null = null;
+  family(name: string): string { return this.kin.find(([r]) => r.test(name))?.[1] ?? name.replace(/[-\d]+b?$/, ''); }
   /** Moved and turned as it is laid (a whole part put on a bone). */
   place: ((p: V3) => V3) | null = null;
   stuff(s: Stuff): number { return this.stuffs.push(s) - 1; }
@@ -192,7 +199,7 @@ export class Clay {
 
 // ---- the picture -----------------------------------------------------------------------------------------------------------------------------
 /** A picture laid by hand on a place of her: a face, a hand. Rows of letters, each a colour of `ink`; `.` leaves what is there. (`x`, `y`): the letter that lies on the place. */
-export interface Stamp { on: V3; x: number; y: number; rows: readonly string[]; ink: Readonly<Record<string, string>>; /** Only over these parts (all, if not said). */ over?: RegExp; /** Lies on nothing nearer than its place by more than this. */ near?: number; /** Behind all of her: only where nothing is. */ behind?: boolean; /** Under these parts of hers. */ under?: RegExp }
+export interface Stamp { on: V3; x: number; y: number; rows: readonly string[]; ink: Readonly<Record<string, string>>; /** Only over these parts (all, if not said). */ over?: RegExp; /** Lies on nothing nearer than its place by more than this. */ near?: number; /** Behind all of her: only where nothing is. */ behind?: boolean; /** Under these parts of hers. */ under?: RegExp; /** Which part of her it is, for the dark line (`Clay.kin`); nothing said: one of its own. */ kin?: string; /** Flies from a blow: no dark line. */ loose?: boolean }
 export interface View { view: PaintView; w: number; h: number; ax: number; ay: number }
 export interface Painted { px: Px; part: Int32Array; stuff: Int32Array; tone: Int8Array; z: Float32Array; names: readonly string[]; at: (p: V3) => readonly [number, number] }
 
@@ -202,6 +209,9 @@ export const SUN: V3 = norm([-0.62, 0.44, 0.65]);
 const LS = 3.5, SKY = 1.6;
 /** A hole of this many dots or fewer is none. */
 const PINHOLE = 16;
+/** The thin dark line of all heroes; how much nearer a part must be to end before another (dots); how short a bit of the line is none. */
+export const INK: RGB = [0x12, 0x0f, 0x2c];
+const STEP = 0.7, BIT = 4;
 
 /** Her cold light's four steps, faint to bright: the Demon's fire's, each leaning to the colour of the stuff it falls on. */
 const COLD = ramp('#0a3c54', '#0f6880', '#1eaec4', '#86ecea');
@@ -239,7 +249,7 @@ const WAYS: readonly V3[] = Array.from({ length: 40 }, (_, i) => { const z = 1 -
 
 export interface Light { /** Her own cold light: from where by the picture (right, toward the eye along the floor, up), how strong, how tall she is (it is nearly gone up there). */ cold?: { from: V3; k: number; tall: number }; sun?: V3; /** The whole of her as one form: that much lighter toward the light, darker away, round a place, this many dots wide. */ form?: { c: V3; r: number; k: number } }
 
-export function paint(clay: Clay, v: View, stamps: readonly Stamp[] = [], light: Light = {}, rim: string | null = FRIEND_RIM): Painted {
+export function paint(clay: Clay, v: View, stamps: readonly Stamp[] = [], light: Light = {}, rim: string | null = FRIEND_RIM, lined = true): Painted {
   const { w: W, h: H, ax, ay } = v, { rows, eye } = viewOf(v.view), N = W * H, tris = clay.tris;
   const at = (p: V3): readonly [number, number] => [ax + dot(rows[0], p), ay + dot(rows[1], p)], near = (p: V3): number => dot(rows[2], p);
   const right = norm([rows[0][0], rows[0][1], 0]), toward = norm([rows[1][0], rows[1][1], 0]), way = (f: V3): V3 => norm(add(mul(right, f[0]), add(mul(toward, f[1]), [0, 0, f[2]])));
@@ -369,7 +379,8 @@ export function paint(clay: Clay, v: View, stamps: readonly Stamp[] = [], light:
     }
   }
   crumbs();
-  // ---- FORMS PART BY LIGHT AND SHADE: where a nearer form ends before one about as light, the farther goes down in its own colour along the edge
+  // ---- WITHIN A PART FORMS PART BY LIGHT AND SHADE: where a nearer form ends before one about as light, the farther goes down in its own colour along the edge (between two parts lies the dark line)
+  const fam = clay.names.map((n) => clay.family(n)), none = clay.names.map((n) => !!clay.bare?.test(n));
   {
     const was = tone.slice(), down: [number, number][] = [];
     for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
@@ -380,7 +391,7 @@ export function paint(clay: Clay, v: View, stamps: readonly Stamp[] = [], light:
       let need = 0;
       for (const [d, side] of [[-1, 1], [-W, 1], [1, 0], [W, 0]] as const) {
         const j = k + d;
-        if (part[j] < 0 || part[j] === part[k] || stuffs[ink[j]].glows || z1[j] - z1[k] < (side ? 0.5 : 1.4)) continue;
+        if (part[j] < 0 || part[j] === part[k] || (lined && fam[part[j]] !== fam[part[k]]) || stuffs[ink[j]].glows || z1[j] - z1[k] < (side ? 0.5 : 1.4)) continue;
         const a = lum(ink[j], was[j]), b = lum(ink[k], was[k]);
         if (Math.abs(a - b) < 26 && (was[k] > 0 || ink[k] >= own)) need = Math.max(need, side ? most : Math.max(1, most - 1));
       }
@@ -392,7 +403,8 @@ export function paint(clay: Clay, v: View, stamps: readonly Stamp[] = [], light:
   // ---- the picture
   const out = new Px(W, H), d = out.d, put = (k: number, c: RGB): void => { d[k * 4] = c[0]; d[k * 4 + 1] = c[1]; d[k * 4 + 2] = c[2]; d[k * 4 + 3] = 255; };
   for (let k = 0; k < N; k++) if (part[k] >= 0) put(k, stuffs[ink[k]].ramp[tone[k]]);
-  for (const s of stamps) {
+  const by = new Int16Array(N).fill(-1);
+  stamps.forEach((s, n) => {
     const [fx, fy] = at(s.on), X = Math.round(fx) - s.x, Y = Math.round(fy) - s.y, zs = near(s.on);
     s.rows.forEach((r, j) => [...r].forEach((c, i) => {
       if (c === '.' || c === ' ') return;
@@ -402,13 +414,13 @@ export function paint(clay: Clay, v: View, stamps: readonly Stamp[] = [], light:
       if (s.under && part[k] >= 0 && s.under.test(clay.names[part[k]])) return;
       if (s.over && (part[k] < 0 || !s.over.test(clay.names[part[k]]))) return;
       if (s.near !== undefined && z1[k] - zs > s.near) return;
-      if (c === '-') { d[k * 4 + 3] = 0; part[k] = -1; return; }
+      if (c === '-') { d[k * 4 + 3] = 0; part[k] = -1; by[k] = -1; return; }
       const col = s.ink[c];
       if (!col) throw new Error(`no ink for ${c}`);
-      put(k, rgba(col).slice(0, 3) as unknown as RGB);
+      put(k, rgba(col).slice(0, 3) as unknown as RGB); by[k] = n;
       if (part[k] < 0) { part[k] = clay.part('stamp'); z1[k] = zs; }
     }));
-  }
+  });
   // (NO PINHOLES: a scrap of the ground shut in between two parts of her, too small to be a gap one means, takes the deep tone of what lies farthest back round it)
   {
     const seen = new Uint8Array(N);
@@ -418,6 +430,33 @@ export function paint(clay: Clay, v: View, stamps: readonly Stamp[] = [], light:
       for (let i = 0; i < own.length; i++) for (const e of [-1, 1, -W, W]) { const j = own[i] + e; if (j < 0 || j >= N) continue; if (d[j * 4 + 3]) { if (part[j] >= 0 && stuff[j] >= 0 && !stuffs[ink[j]].glows && (far < 0 || z1[j] < z1[far])) far = j; continue; } if (!seen[j]) { seen[j] = 1; own.push(j); } }
       if (own.length <= PINHOLE && far >= 0) for (const k of own) { put(k, stuffs[ink[far]].ramp[Math.max(0, tone[far] - 1)]); part[k] = part[far]; stuff[k] = stuff[far]; ink[k] = ink[far]; tone[k] = Math.max(0, tone[far] - 1); z1[k] = z1[far]; }
     }
+  }
+  if (lined) {
+    // ---- THE DARK LINE where one part ends before another, on the farther of the two. What is laid by hand lies before what it was laid on, but for the parts it was laid under, and the later before the earlier
+    const all = d.slice(), of = (k: number): string => (by[k] >= 0 ? stamps[by[k]].kin ?? `laid${by[k]}` : fam[part[k]] ?? ''), free = (k: number): boolean => (by[k] >= 0 ? !!stamps[by[k]].loose : none[part[k]] || (stuff[k] >= 0 && !!clay.stuffs[stuff[k]].glows));
+    const before = (j: number, k: number): boolean => {
+      const a = by[j], b = by[k];
+      if (a < 0 && b < 0) return z1[j] - z1[k] > STEP;
+      if (a >= 0 && b >= 0) return stamps[a].behind || stamps[b].behind ? !!stamps[b].behind && (!stamps[a].behind || a < b) : a > b;
+      return a >= 0 ? !stamps[a].behind && !stamps[a].under?.test(clay.names[part[k]]) : !!stamps[b].behind || !!stamps[b].under?.test(clay.names[part[j]]);
+    };
+    const rule = (on: number[]): void => {
+      const left = new Set(on);
+      for (const k0 of on) {
+        if (!left.delete(k0)) continue;
+        const own = [k0];
+        for (let i = 0; i < own.length; i++) for (const e of EIGHT) if (left.delete(own[i] + e)) own.push(own[i] + e);
+        if (own.length >= BIT) for (const k of own) put(k, INK);
+      }
+    };
+    const inner: number[] = [], outer: number[] = [];
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+      const k = y * W + x;
+      if (!all[k * 4 + 3]) { if ([k - 1, k - W].some((j) => all[j * 4 + 3] && !free(j))) outer.push(k); continue; }
+      if (!free(k) && [k - 1, k + 1, k - W, k + W].some((j) => all[j * 4 + 3] && !free(j) && of(j) !== of(k) && before(j, k))) inner.push(k);
+    }
+    // ---- and where she ends: on the empty dot to the right of her and under her
+    rule(inner); rule(outer);
   }
   if (rim) edge(out, rim);
   return { px: out, part, stuff: ink, tone, z: z1, names: clay.names, at };
