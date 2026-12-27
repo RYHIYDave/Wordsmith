@@ -7,7 +7,7 @@ import type { Bones, Build, Posed, Skeleton, V3 } from '../../src/art/skeleton';
 // @ts-expect-error (plain JavaScript)
 import { encodePng } from '../png.mjs';
 
-import { FR_BODY, FR_BOW, FR_STAND } from '../../src/art/first/ranger_bones';
+import { FR_BODY, FR_BOW, FR_STAND } from '../../src/art/first/ranger_standin';
 import { SHOTS, posedAt } from '../../src/art/first/ranger_moves';
 export const BODY: Build = FR_BODY;
 const B = BODY, D = Math.PI / 180, ARM = (B.upperArm + B.foreArm) * 0.985;
