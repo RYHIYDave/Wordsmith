@@ -1,5 +1,5 @@
 ## CHOOSE YOUR HERO PAINTED ANEW (class_cards.gd, MENUS_ANEW: slate.gd ON; the owner's yes to docs/audit/2026-12-24/menus/one_page.png): every
-## hero whole on a slab of his own, his NAME under him in the colour of what he lives by, over him what he is to the player (YOURS, his level, a
+## hero whole on a slab of his own, his NAME under him in the colour of what he lives by, over him what he is to the player (UNLOCKED, his level, a
 ## lock); the one chosen stands large in his light at the right, running, with his name and his line; at the foot BACK, what one should know, and
 ## CONFIRM. What is pressed and what it does is class_cards.gd's, untouched: here is only where things are (`lay`) and how they look.
 ##   Lies in the screen's own dots; `lay` hands the places back in game pixels, two dots each, as class_cards.gd reads them.
@@ -218,7 +218,7 @@ func _tag(c: String) -> Array:
 		return [str(C.saves[c]).get_slice(",", 0).to_upper(), S.CYAN]
 	var sh = C._shop()
 	if sh != null and bool(sh.get("on")) and (sh.owned as Dictionary).has(C._sold_as(c)):
-		return ["YOURS", S.CYAN]
+		return ["UNLOCKED", S.CYAN]
 	return []
 
 
@@ -308,7 +308,7 @@ func _say(ch: String, L: Dictionary) -> Array:
 			return [str(sh.why), S.BAD]
 		var nm := str(C.K["classes"][ch]["name"])
 		var w: String = C.ClassWords.word_of(ch)
-		return ["Unlock the %s%s. Yours to keep, on every save." % [nm, "" if w == "" else " and the word " + str(C.Words.data()["words"][w]["name"])], S.CYAN]
+		return ["Unlock the %s%s. Unlocked for good, on every save." % [nm, "" if w == "" else " and the word " + str(C.Words.data()["words"][w]["name"])], S.CYAN]
 	if sh != null and L.has("restore") and (str(sh.said) != "" or str(sh.why) != ""):
 		return [str(sh.said), S.CYAN] if str(sh.said) != "" else [str(sh.why), S.BAD]
 	if C._saved(ch):

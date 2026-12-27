@@ -116,8 +116,7 @@ func _grid(n: int, rows: int) -> Dictionary:
 func shelf() -> void:
 	var y := head(str(I.SHOP_NAME.get(I.shop, I.shop)).to_upper())
 	var loot = I.loot
-	S.text(I, Vector2(x1, 23.0), "%d" % loot.gold, S.GOLD, S.LINE, "r")
-	S.text(I, Vector2(x1 - S.width("%d" % loot.gold) - 8.0, 23.0), "GOLD", S.DIM, S.LINE, "r")
+	S.text(I, Vector2(x1, 23.0), "GOLD: %d" % loot.gold, S.GOLD, S.LINE, "r")
 	var stock: Array = loot.shops.get(I.shop, [])
 	var kept := int(loot._tune.get("soldKept", 10))
 	var pick := Rect2()
@@ -172,7 +171,7 @@ func shelf() -> void:
 		var br := Rect2(cx, cy + h + 6.0, cw, S.TALL)
 		var label := "%s: %d GOLD" % ["BUY" if buying else "BUY BACK", price]
 		if loot.gold < price:
-			S.button(I, br, "%d GOLD: YOU HAVE %d" % [price, loot.gold], false, "dead")
+			S.button(I, br, "NEEDS %d GOLD" % price, false, "dead")
 			I._hits.append([br, "nothing", null, null])
 		else:
 			S.button(I, br, label, false, "pink", br.has_point(I._mouse))
@@ -181,7 +180,7 @@ func shelf() -> void:
 	if not I._piece_drag.is_empty() and I._piece_drag["moving"] and I._mouse.x >= I._hw() and not I._piece_drag.get("worn", false) and int(I._piece_drag["i"]) < loot.bag.size():
 		_let_go("LET GO TO SELL: %d GOLD" % loot.sell_value(loot.bag[int(I._piece_drag["i"])]))
 	elif y + 2.0 * S.STEP + 6.0 < H and I._word == "" and I._pending.is_empty():
-		var hint := "Tap a piece to read it, then buy or sell it." if I._fingers() else "Right-click a piece to buy or sell it, or drag it across."
+		var hint := "Tap an item to read the card, then buy or sell." if I._fingers() else "Right-click an item to buy or sell, or drag the item across."
 		lines(hint, maxf(y, H - 14.0 - S.STEP * S.wrap(hint, x1 - x0).size()), S.DIM)
 
 
@@ -254,14 +253,14 @@ func trade() -> void:
 	var T := trade_layout()
 	if I.ws_pick != "" and (I._ws_cell_word(I.ws_pick) == null or _busy()):
 		I.ws_pick = ""
-	S.text(I, Vector2(x0, T["cap"]), "HIS WORDS: %d EACH" % loot.word_price(), S.DIM)
+	S.text(I, Vector2(x0, T["cap"]), "WORDS FOR SALE: %d GOLD EACH" % loot.word_price(), S.DIM)
 	var lesson: bool = I._fm.get("step", 0) == 2 and open
 	# (always, his first meld taught or not: it stands nowhere else on the play screen)
 	# (while his first meld is taught, an arrow points up at MELD from there: then in the title's line, left of the button)
-	S.text(I, Vector2(x1 - maxf(S.width("MELD") + 30.0, S.TALL) - 14.0, 23.0) if lesson else Vector2(x1, T["cap"]), "YOU: %d" % loot.gold, S.GOLD, S.LINE, "r")
+	S.text(I, Vector2(x1 - maxf(S.width("MELD") + 30.0, S.TALL) - 14.0, 23.0) if lesson else Vector2(x1, T["cap"]), "GOLD: %d" % loot.gold, S.GOLD, S.LINE, "r")
 	# (a word of his being read: its page over what lies under his shelf)
 	if I.ws_pick == "":
-		S.text(I, Vector2(x0, T["sold_cap"]), "BUY BACK: %d GOLD" % loot.word_sell_value(), S.DIM)
+		S.text(I, Vector2(x0, T["sold_cap"]), "BUY BACK: %d GOLD EACH" % loot.word_sell_value(), S.DIM)
 	var stock: Array = T["cells"].filter(func(c): return not c["bought"])
 	var f := S.LINE
 	if not stock.is_empty():
@@ -290,9 +289,9 @@ func trade() -> void:
 		var poor: bool = loot.gold < int(o["cost"])
 		var top: float = T["page_y"] if I.ws_pick.begins_with("wsold") else T["sold_cap"]
 		_word_page(I._ws_cell_word(I.ws_pick), Rect2(x0, top, x1 - x0, H - 22.0 - S.TALL - top))
-		foot(o["label"], "ws_buy", not poor, "You have %d" % loot.gold if poor else "")
+		foot(o["label"], "ws_buy", not poor, "You have %d gold" % loot.gold if poor else "")
 	elif not _busy() and not lesson:
-		lines("Tap one of his words to read it. To sell a spare one of yours, tap it and press SELL, or drag it here." if I._fingers() else "Click one of his words to read it. To sell a spare one of yours, click it and press SELL, or drag it here.", float(T["page_y"]) + 10.0, S.DIM)
+		lines("Tap a word to read the description. To sell a spare word, tap the word and press SELL, or drag the word to this side." if I._fingers() else "Click a word to read the description. To sell a spare word, click the word and press SELL, or drag the word to this side.", float(T["page_y"]) + 10.0, S.DIM)
 	if lesson:
 		# (THE FIRST MELD, step 2: the line at the foot, the arrow up at MELD)
 		var tw := maxf(S.width("MELD") + 30.0, S.TALL)
@@ -322,9 +321,9 @@ func meld_words(m, hits: Array, mid: float, foot_y: float, t: float) -> void:
 	I.draw_set_transform(I._xf)
 	var loot = I.loot
 	S.text(I, Vector2(x0, 8.0), "MELDING", S.CYAN, S.LINE, "l", true)
-	S.text(I, Vector2(x0, 7.0 + S.STEP), "%d RUNEDUST" % loot.dust(), Color(str(Words.data()["melds"]["dust"])), S.LINE, "l", true)
+	S.text(I, Vector2(x0, 7.0 + S.STEP), "RUNEDUST: %d" % loot.dust(), Color(str(Words.data()["melds"]["dust"])), S.LINE, "l", true)
 	if loot.GoldSinks.meld_gold_on():
-		S.text(I, Vector2(x0, 6.0 + 2.0 * S.STEP), "%d GOLD" % loot.gold, S.GOLD, S.LINE, "l", true)
+		S.text(I, Vector2(x0, 6.0 + 2.0 * S.STEP), "GOLD: %d" % loot.gold, S.GOLD, S.LINE, "l", true)
 	var tw := S.width("TRADE") + 30.0
 	var tr := Rect2(x1 - tw, 10.0, tw, S.TALL)
 	S.button(I, tr, "TRADE", false, "slate", tr.has_point(I._mouse))
@@ -345,7 +344,7 @@ func meld_words(m, hits: Array, mid: float, foot_y: float, t: float) -> void:
 			said.append([fm["line"], S.CYAN, S.LINE])
 		elif str(pt["s"]) == "":
 			var one = I.meld_in[0] if I.meld_in[0] != null else I.meld_in[1]
-			said.append(["Two runes in, one out." if one == null else "What melds with %s is lit." % str(Words.word(one)["name"]), S.TEXT, S.LINE])
+			said.append(["%s two runes to meld into one." % ("Tap" if I._fingers() else "Click") if one == null else "The lit runes meld with %s." % str(Words.word(one)["name"]), S.TEXT, S.LINE])
 	var tall := 0.0
 	var wide := 0.0
 	var laid: Array = []
@@ -584,7 +583,7 @@ func stranger(_blink: bool) -> void:
 	if I._gm_blurb() != "":
 		y = lines(I._gm_blurb(), y - 4.0) + 6.0
 	S.text(I, Vector2(x0, y), "A THROW FOR", S.DIM)
-	S.text(I, Vector2(x1, y), "YOU: %d" % loot.gold, S.GOLD, S.LINE, "r")
+	S.text(I, Vector2(x1, y), "GOLD: %d" % loot.gold, S.GOLD, S.LINE, "r")
 	y += S.STEP + 3.0
 	var kinds: Array = loot.gamble_kinds()
 	var G := _fill(kinds.size(), 216.0 if H < 640.0 else 340.0)
@@ -734,7 +733,7 @@ func lexicon(_blink: bool) -> void:
 	var y := head("LEXICON", ["STASH", "svc_swap", "stash"] if preload("res://scripts/town.gd").LEXICON_IN_STASH else [], "%d OF %d FOUND" % [found, I._lx_total()])
 	# (one more kept is paid for: his gold in the title's line, left of the button)
 	var tabbed: bool = preload("res://scripts/town.gd").LEXICON_IN_STASH
-	S.text(I, Vector2(x1 - (maxf(S.width("STASH") + 30.0, S.TALL) + 14.0 if tabbed else 0.0), 23.0), "YOU: %d" % loot.gold, S.GOLD, S.LINE, "r")
+	S.text(I, Vector2(x1 - (maxf(S.width("STASH") + 30.0, S.TALL) + 14.0 if tabbed else 0.0), 23.0), "GOLD: %d" % loot.gold, S.GOLD, S.LINE, "r")
 	y += 2.0
 	var names: Array = pages.map(func(p): return str(p["name"]).to_upper())
 	# (a low phone: its rows closer, so that the longest word can be read whole)

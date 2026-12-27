@@ -151,7 +151,7 @@ static func pause(m) -> Array:
 		var sh = main.shop
 		var b := {"id": "pass", "label": "NO-ADS PASS: %s" % sh.price(sh.PASS), "color": S.CYAN}
 		if sh.has_pass():
-			b = {"id": "", "label": "NO-ADS PASS: YOURS", "kind": "dead"}
+			b = {"id": "", "label": "NO-ADS PASS: BOUGHT", "kind": "dead"}
 		elif sh.busy == sh.PASS:
 			b = {"id": "", "label": "WAIT...", "kind": "dead"}
 		elif sh.why != "" and sh.busy == "":

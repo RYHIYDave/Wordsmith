@@ -288,6 +288,69 @@ func _new() -> void:
 		_is(both and w in ["power", "fire", "frost", "lightning", "poison"], "%s: %s; %s | %s; hits %d to %d" % [c, w, L.gear["mainhand"]["name"], L.gear["offhand"]["name"] if L.gear["offhand"] != null else "nothing", h.stats["dmg_min"], h.stats["dmg_max"]])
 
 
+## The wordsmith's shelf, 200 times each on the portal's levels 1, 5 and 6: damage words alone to level 5, from 6 on as ever.
+func _shelf() -> void:
+	const PR := preload("res://scripts/portal_run.gd")
+	for c in ["warrior", "spellslinger", "demon"]:
+		M.set_class(c, true)
+		for lv in [1, 5, 6]:
+			PR.of(M)["level"] = lv
+			var on := {}
+			var least := 99
+			for v in 200:
+				L.cleared = v
+				L.roll_word_stock(lv)
+				least = mini(least, L.word_stock.size())
+				for w in L.word_stock:
+					on[str(w)] = int(on.get(str(w), 0)) + 1
+			var others: Array = on.keys().filter(func(w): return not L.DAMAGE_WORDS.has(w))
+			_is(least > 0 and (others.is_empty() and on.size() == 5 if lv <= 5 else not others.is_empty()), "%s, level %d, 200 shelves of %d at least: %s" % [c, lv, least, on])
+
+
+## The labels, for the owner's eye: the wordsmith's shop, a talent's undo, GEAR, the melding (`--phone=2556x1179 --safe=177,0,177,63 --only=eachhand --part=labels`).
+func _labels() -> void:
+	M.set_class("spellslinger", true)
+	L.level = 6
+	L.ring_lit = true
+	L.taught = true
+	L.cleared = 1
+	for k in ["met", "trip", "life", "wheel", "after"]:
+		preload("res://scripts/town_talk.gd").told(M)[k] = true
+	await M.go_to("town", "gate")
+	await M._wait(1.5)
+	L.gold = 1238
+	L.words = {"fire": 2, "frost": 1}
+	L.word_stock = ["lightning", "poison"]
+	L.derive()
+	var I = M._inv
+	I.open_wordsmith()
+	await M._wait(0.8)
+	await _snap("wordsmith_shop")
+	L.meld = "open"
+	M.quest610.dust = 12
+	I._press("ws_tab", null)
+	await M._wait(0.8)
+	await _snap("melding")
+	I.toggle()
+	M.get_tree().paused = false
+	await M._wait(0.3)
+	I.open_on(0)
+	I._press("tab", "gear")
+	await M._wait(0.6)
+	await _snap("gear")
+	var t: Array = load("res://scripts/talents.gd").tree(h.cls)["talents"].filter(func(q): return (q["from"] as Array).is_empty())
+	h.talents = [t[0]["id"]]
+	h.talents_changed()
+	I._press("tab", "talents")
+	await M._wait(0.5)
+	I._tal.sel = t[0]["id"]
+	await M._wait(0.3)
+	I._tal.ask = t[0]["id"]
+	I.queue_redraw()
+	await M._wait(0.5)
+	await _snap("talents_undo")
+
+
 # --- the Gladiator's way ---
 
 func _at_once() -> String:

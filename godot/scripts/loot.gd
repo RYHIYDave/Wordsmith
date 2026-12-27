@@ -1368,7 +1368,7 @@ const MIRROR_CHANCE := 0.01
 
 ## THE FIRST FIVE LEVELS DROP DAMAGE WORDS ALONE. The owner, 27 Dec 2026: “Finisher should not be dropping early on.  Only damage words should be
 ## dropping in the first five levels”. By the portal's level, whichever floor it is laid as; asked by may_drop, which all that falls goes through
-## (monsters, chests, bosses and their gifts, strongholds, the rift, the chained rare). As many words fall as ever; the wordsmith's shelf is as it was.
+## (monsters, chests, bosses and their gifts, strongholds, the rift, the chained rare), and by the wordsmith's shelf (roll_word_stock). As many words fall as ever.
 const DAMAGE_WORDS := ["power", "fire", "frost", "lightning", "poison"]
 const DAMAGE_ONLY_TO := 5
 
@@ -3582,6 +3582,9 @@ func roll_word_stock(depth: int) -> void:
 	pool = ClassWords.stock_pool(self, pool)
 	# (HEXING THE WARLOCK'S ALONE, class_words.gd OWNERS_ONLY: not on a non-owner's shelf)
 	pool = pool.filter(func(w): return not ClassWords.withheld(w))
+	# (LEVELS 1 TO 5: damage words alone, as what falls: DAMAGE_WORDS; no hero's own word, no Swift)
+	if early_level():
+		pool = DAMAGE_WORDS.duplicate()
 	word_stock = []
 	while word_stock.size() < int(_tune["wordStock"]) and not pool.is_empty():
 		var hi := pool.size() - 1

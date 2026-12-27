@@ -374,23 +374,18 @@ func gear() -> void:
 	var y: float = I._page_y + 2.0 * row
 	var lx := x0 + worn / 2.0
 	var ty := y + floorf((worn - 2.0 * S.CAP - 7.0) / 2.0)
-	S.text(I, Vector2(lx, ty), "LV", S.DIM, S.LINE, "c")
+	S.text(I, Vector2(lx, ty), "LEVEL", S.DIM, S.fit("LEVEL", worn + 4.0, [S.LINE, S.LOW]), "c")
 	S.text(I, Vector2(lx, ty + S.CAP + 7.0), "%d" % I.loot.level, S.CYAN, S.LINE, "c")
-	var rx := x0 + 7.0 * col + worn / 2.0
-	I._hud_pic("gold", Rect2(rx - 9.0, ty + S.CAP - 14.0, 18, 14) if S.LINE == 2 else Rect2(rx - 13.0, ty, 27, 21))
-	var g := "%d" % I.loot.gold
-	# (from the boots beside it, with air, to a little past the column's edge)
-	var x2 := x1 + 4.0
-	var room := x2 - (x0 + 6.0 * col + worn) - 5.0
-	# (more than there is room for: in thousands, 1284K)
-	if S.width(g, S.LOW) > room:
-		g = "%dK" % floori(I.loot.gold / 1000.0)
-	var gn := S.fit(g, room, [S.LINE, S.LOW])
-	S.text(I, Vector2(clampf(rx + 2.0, x2 - room + S.width(g, gn) / 2.0, x2 - S.width(g, gn) / 2.0), ty + S.CAP + 7.0), g, S.GOLD, gn, "c")
+	# (what he has, each said whole, one over the other under his boots at the right: GOLD as in every shop)
+	var has: Array = [["GOLD: %d" % I.loot.gold, S.GOLD]]
 	var q6 = I.main.quest610 if I.main != null else null
 	if q6 != null and (q6.dust > 0 or I.loot.meld != ""):
-		I._film_pic("rd_icon", Vector2(rx - 26.0, ty + 2.0 * S.CAP + 14.0))
-		S.text(I, Vector2(rx, ty + 2.0 * S.CAP + 14.0), "%d" % q6.dust, Color(str(q6.Q["dust"]["color"])), S.LOW)
+		has.push_front(["RUNEDUST: %d" % q6.dust, Color(str(q6.Q["dust"]["color"]))])
+	var step := 7.0 * S.LOW + 4.0
+	var gy: float = I._page_y + 2.0 * row + worn + (7.0 if has.size() == 1 else 2.0)
+	for q in has:
+		S.text(I, Vector2(x1, gy), q[0], q[1], S.LOW, "r")
+		gy += step
 
 
 ## HIS OWN LIGHT, from the upper left, in two flat steps, on a piece of ground broken out of a floor.
@@ -410,9 +405,9 @@ func words(first: bool) -> void:
 		return
 	var held: int = I.loot.held().size()
 	if I._pouch.is_empty():
-		var why := "No words yet."
+		var why := "No spare words in the bag."
 		if not I.loot.ring_lit:
-			why = "Slots open at the wordsmith: bring him the MASTER RUNE-STONE." if I.loot.quest != "" else preload("res://scripts/phone_words.gd").t("No word slots until his ring is lit.")
+			why = "Slots open at the wordsmith: bring the MASTER RUNE-STONE there." if I.loot.quest != "" else "Word slots open at the wordsmith."
 		var ls: Array = S.wrap(why, 6.0 * col - 10.0, S.LOW)
 		for i in ls.size():
 			S.text(I, Vector2(x0, I._pouch_y + (word - ls.size() * 19.0 + 5.0) / 2.0 + i * 19.0), ls[i], S.DIM, S.LOW)

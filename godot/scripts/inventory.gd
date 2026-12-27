@@ -2432,7 +2432,7 @@ func _draw_words(first: bool) -> void:
 		# (before the ring is lit, what opens wordsmithing; after, "empty")
 		var dark := ""
 		if not loot.ring_lit:
-			dark = "Slots open at the wordsmith: bring him the MASTER RUNE-STONE." if loot.quest != "" else preload("res://scripts/phone_words.gd").t("No word slots until his ring is lit.")
+			dark = "Slots open at the wordsmith: bring the MASTER RUNE-STONE there." if loot.quest != "" else "Word slots open at the wordsmith."
 		_top(Vector2(M, _pouch_y + floorf((TH - 5.0 * K) / 2.0)), dark if dark != "" else "empty", SMALL, DIM if dark != "" else FAINT)
 	var line: Array = _pouch.filter(func(c): return not c.get("lex", false))
 	var hidden: int = loot.held().size() - line.size()
@@ -4404,7 +4404,7 @@ func _ws_trade(blink: bool, x0: float, w: float) -> void:
 	var T := _ws_trade_layout(x0, w)
 	if ws_pick != "" and (_ws_cell_word(ws_pick) == null or _word != "" or not _pending.is_empty() or _look != null):
 		ws_pick = ""
-	_text(Vector2(x0, T["cap"]), "HIS WORDS: %d GOLD EACH" % loot.word_price(), 10, DIM)
+	_text(Vector2(x0, T["cap"]), "WORDS FOR SALE: %d GOLD EACH" % loot.word_price(), 10, DIM)
 	_text(Vector2(x0, T["sold_cap"]), "BUY BACK", 10, DIM)
 	for c: Dictionary in T["cells"]:
 		var r: Rect2 = c["r"]
@@ -4441,7 +4441,7 @@ func _ws_trade(blink: bool, x0: float, w: float) -> void:
 		var poor: bool = loot.gold < int(o["cost"])
 		_ws_page(_ws_cell_word(ws_pick), x0, page_y, w, br.position.y - 6.0)
 		if poor:
-			var yh := "YOU HAVE %d" % loot.gold
+			var yh := "YOU HAVE %d GOLD" % loot.gold
 			_text(Vector2(br.position.x - 8.0 - _width(yh, 10), br.position.y + 19), yh, 10, BAD)
 		_gbox(br, Color(PRESS, (0.35 if blink else 0.18) if not poor else 0.06), PRESS if not poor else FAINT)
 		_mid(br, o["label"], NORMAL, Color.WHITE if not poor else (INK if ALTAR_BUTTON_READS else FAINT))
@@ -5074,7 +5074,7 @@ func _gm_side(blink: bool, x0: float, w: float) -> void:
 	_text(Vector2(x0, y + 12.0), str(kinds[gm_pick]["name"]).to_upper(), NORMAL, PICK)
 	var br := _svc_button("THROW: %d GOLD" % cost, x0, w, "gm_throw", why == "", blink)
 	if why != "":
-		var t := ("YOU HAVE %d" % loot.gold) if why == "Not enough gold" else why.to_upper()
+		var t := ("YOU HAVE %d GOLD" % loot.gold) if why == "Not enough gold" else why.to_upper()
 		_text(Vector2(br.position.x - 8.0 - _width(t, 10), br.position.y + 19), t, 10, BAD)
 
 

@@ -863,7 +863,7 @@ func _draw_front() -> void:
 		var why: String = _shop().why
 		# (THE WORDS THE PAID HEROES UNLOCK: and its word with it, class_words.gd)
 		var cwl := ClassWords.word_of(chosen)
-		var offer := "Unlock the %s. Yours to keep, on every save." % nm if cwl == "" else "Unlock the %s and the word %s. Yours to keep, on every save." % [nm, str(Words.word(cwl)["name"])]
+		var offer := "Unlock the %s. Unlocked for good, on every save." % nm if cwl == "" else "Unlock the %s and the word %s. Unlocked for good, on every save." % [nm, str(Words.word(cwl)["name"])]
 		for part in PF.wrap(why if why != "" else offer, W - 16.0, "small"):
 			if hy + 6.0 > mr.position.y - 2.0 and not no_mode:
 				break
