@@ -115,9 +115,9 @@ static func outside(ps: PackedVector2Array, plate: PackedVector2Array) -> Packed
 
 
 ## The lines as they lie on the screen, the ground stretched to `room`: {ways: [[from, to, points, whose weapon it needs in his hands ("": nobody's), its length, what of it is seen
-## between its two plates, its arrows {"go", "on": [road, head]} to its second end and to its first]], thin: [points], begin: [[talent, with which weapon, the word START's middle,
-## its arrow [road, head] (empty: a road's own arrow leads there)]], k}. `plates`: every plate's rim {id: corners}; `n`: the letters START is written in.
-static func lines(cls: String, room: Rect2, k: float, plates: Dictionary, n: int) -> Dictionary:
+## between its two plates, its arrows {"go", "on": [road, head]} to its second end and to its first]], thin: [points], begin: [[talent, with which weapon, how far the word START stands
+## from its plate's middle, whether it has an arrow of its own]], plates, k}. `plates`: every plate's rim {id: corners}.
+static func lines(cls: String, room: Rect2, k: float, plates: Dictionary) -> Dictionary:
 	var D := shape(cls)
 	var by := room.size / ART
 	var put := func(ps: Array) -> PackedVector2Array:
@@ -137,22 +137,11 @@ static func lines(cls: String, room: Rect2, k: float, plates: Dictionary, n: int
 			var q := turned(see) if back else see
 			arrows.append({"go": arrow_of(q, k, HEAD, WING), "on": arrow_of(q, k, HEAD2, WING2)})
 		ways.append([a, b, ps, str(w[3]), long(ps), see, arrows])
-	var box := Vector2(Slate.width("START", n) / 2.0 + 4.0, 3.5 * n + 4.0)
 	var begin: Array = []
 	for q in D["begin"]:
-		var id := _named(q[0])
-		var mid: Vector2 = room.position + Vector2(D["at"][q[0]][0], D["at"][q[0]][1]) * by
-		var off := Vector2(q[2][0], q[2][1]) * k
-		if str(q[1]) != "" or (D["at"] as Dictionary).has("root"):
-			begin.append([id, str(q[1]), mid + off, []])
-			continue
-		# (as far from its plate as it is laid, and at the least so far that its whole arrow stands between them)
-		var way := off.normalized()
-		var in_box := minf(box.x / maxf(0.001, absf(way.x)), box.y / maxf(0.001, absf(way.y)))
-		var edge: Vector2 = outside(PackedVector2Array([mid + way * 200.0, mid]), plates[id])[-1]
-		var c := mid + way * maxf(off.length(), edge.distance_to(mid) + STUB * k + in_box)
-		begin.append([id, "", c, arrow_of(PackedVector2Array([c - way * in_box, edge]), k, HEAD, WING)])
-	return {"ways": ways, "thin": (D["thin"] as Array).map(put), "begin": begin, "k": k}
+		# (which talent, with which weapon, how far its word stands from its plate; whether it has an arrow of its own or a road's leads there)
+		begin.append([_named(q[0]), str(q[1]), Vector2(q[2][0], q[2][1]) * k, str(q[1]) == "" and not (D["at"] as Dictionary).has("root")])
+	return {"ways": ways, "thin": (D["thin"] as Array).map(put), "begin": begin, "plates": plates, "k": k}
 
 
 static func long(ps: PackedVector2Array) -> float:

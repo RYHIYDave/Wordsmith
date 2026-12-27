@@ -148,6 +148,8 @@ func lay_out(cls: String) -> Dictionary:
 	var k := minf(1.0, minf(room.x / ground.x, room.y / ground.y))
 	if shaped:
 		k = minf(_u(), minf(room.x / Shapes.LEAST.x, room.y / Shapes.LEAST.y))
+		# (a window much higher than wide, a tablet's: the tree is not drawn out of its shape; it stands under his points)
+		room.y = minf(room.y, room.x * Shapes.ART.y / Shapes.ART.x * 1.35)
 	var size := ground * k if not shaped else room
 	var by: Vector2 = Vector2(k, k) if not shaped else room / Shapes.ART
 	where = Rect2((from + (room - size) / 2.0).round(), size)
@@ -171,8 +173,9 @@ func lay_out(cls: String) -> Dictionary:
 				plates[d["id"]] = Shapes.rim(c, ((Shapes.GREAT if d["big"] else Shapes.SMALL) + (Shapes.RIM if first.has(d["id"]) else 0.0)) * k)
 		if _places[1].has("root"):
 			plates["root"] = Shapes.rim(where.position + _places[1]["root"] * by, Shapes.ROOT * k)
-		_lines = Shapes.lines(cls, where, k, plates, _low())
+		_lines = Shapes.lines(cls, where, k, plates)
 		_ways = []
+		_settled = {}
 	for d in tree["talents"]:
 		var c: Vector2 = where.position + _places[1][d["id"]] * by
 		var n := {"def": d, "dot": c, "c": c / 2.0, "r": Rect2()}
@@ -285,42 +288,134 @@ static func starts_of(cls: String, tree: Dictionary, held: String) -> Array:
 	return out
 
 
-## The branches' titles: [[middle and top of the letters, the words, their colour, their place, the branch, its last talent], ...]; found once for a page.
-var _named := []
-func _titles(cls: String, tree: Dictionary) -> Array:
-	if not _named.is_empty() and _named[0] == _laid:
-		return _named[1]
-	var got := []
+## WHERE THE WORDS STAND, settled once for a page {titles, begin}: each where tools/tree_shapes/shapes.py has it; where the window is so small that the letters, which do not shrink with the
+## tree, would lie on something there (an SE, a tablet), the nearest free place round the same talent; START with none goes without its word, never without its arrow.
+var _settled := {}
+func words() -> Dictionary:
+	if not _settled.is_empty():
+		return _settled
+	var cls: String = P.lay["cls"]
+	var n := _low()
+	var hi := 7.0 * n
+	var k: float = P.lay["k"]
+	var plates: Dictionary = _lines["plates"]
+	var page := where.grow_individual(2.0, 0.0, 2.0, 4.0)
+	var laid: Array = []
+	# (a box on nothing: no plate, no road that is there with this weapon, no word already laid, on the page)
+	var free := func(b: Rect2, arm: String) -> bool:
+		if not page.encloses(b):
+			return false
+		var c := _corners(b.grow(2.0))
+		for i in plates:
+			if not Geometry2D.intersect_polygons(c, plates[i]).is_empty():
+				return false
+		for w in _lines["ways"]:
+			if (w[3] == "" or w[3] == arm or arm == "*") and not Geometry2D.intersect_polyline_with_polygon(w[5], c).is_empty():
+				return false
+			if w[3] == "" or w[3] == arm or arm == "*":
+				for a in w[6]:
+					if not a["go"].is_empty() and not Geometry2D.intersect_polygons(c, a["go"][1]).is_empty():
+						return false
+		return laid.all(func(q): return not b.grow(3.0).intersects(q[0]) or (q[1] != "" and arm != "" and q[1] != arm))
+	var titles := []
 	var where_to: Dictionary = Shapes.shape(cls)["titles"]
-	for p in tree["paths"]:
+	for p in P.lay["tree"]["paths"]:
 		if str(p["name"]) == "" or not where_to.has(p["id"]):
 			continue
-		var n: Dictionary = P.lay["at"][Shapes._named(where_to[p["id"]][0])]
-		var k: float = P.lay["k"]
-		var half := (Shapes.GREAT if n["def"]["big"] else Shapes.SMALL) * k / 2.0
-		var w := S.width(p["name"], _low())
-		var hi := 7.0 * _low()
+		var d: Dictionary = P.lay["at"][Shapes._named(where_to[p["id"]][0])]
+		var half := (Shapes.GREAT if d["def"]["big"] else Shapes.SMALL) * k / 2.0
+		var w := S.width(p["name"], n)
 		var off := Shapes.TITLE * k
-		var c: Vector2 = n["dot"]
-		match str(where_to[p["id"]][1]):
-			"up":
-				c += Vector2(0, -half - off - hi)
-			"down":
-				c += Vector2(0, half + off)
-			"left":
-				c += Vector2(-half - off - w / 2.0, -hi / 2.0)
-			"right":
-				c += Vector2(half + off + w / 2.0, -hi / 2.0)
-			"foot":
+		var side: String = where_to[p["id"]][1]
+		var spots := {"up": Vector2(0, -half - off - hi), "down": Vector2(0, half + off), "left": Vector2(-half - off - w / 2.0, -hi / 2.0), "right": Vector2(half + off + w / 2.0, -hi / 2.0)}
+		var best = null
+		# (first as it is laid, then at the talent's other sides, then slid along them, then a little farther off)
+		var tries := [[side, 0.0, 0.0]]
+		if side != "foot":
+			for far in [0.0, 10.0]:
+				for slide in [0.0, 14.0, -14.0, 28.0, -28.0, 42.0, -42.0]:
+					for at in [side, "up", "down", "left", "right"]:
+						tries.append([at, slide, far])
+		for t in tries:
+			var at: String = t[0]
+			var c: Vector2 = d["dot"]
+			if at == "foot":
 				# (a figure of two halves, the Gladiator's laurel: one title under its middle and its lowest point)
 				c.y = where.position.y + float(where_to[p["id"]][2]) * where.size.y / Shapes.ART.y + off
-		if str(where_to[p["id"]][1]) in ["up", "down"]:
-			# (never over the page's edge)
-			c.x = clampf(c.x, I._nu.x0 - 4.0 + w / 2.0, I._nu.x1 + 4.0 - w / 2.0)
-		c = c.round()
-		got.append([c, str(p["name"]), Color(p["color"]), Rect2(c.x - w / 2.0, c.y, w, hi), p["id"], n["def"]["id"]])
-	_named = [_laid.duplicate(), got]
-	return got
+			else:
+				c += spots[at] + (Vector2(t[1], t[2] * (1.0 if at == "down" else -1.0)) if at in ["up", "down"] else Vector2(t[2] * (1.0 if at == "right" else -1.0), t[1]))
+			if at in ["up", "down"]:
+				# (never over the page's edge)
+				c.x = clampf(c.x, page.position.x + w / 2.0, page.end.x - w / 2.0)
+			c = c.round()
+			var b := Rect2(c.x - w / 2.0, c.y, w, hi)
+			if best == null or free.call(b, "*"):
+				best = [c, str(p["name"]), Color(p["color"]), b, p["id"], d["def"]["id"]]
+				if free.call(b, "*"):
+					break
+		laid.append([(best[3] as Rect2), ""])
+		titles.append(best)
+	var begin := []
+	var z := Vector2(S.width("START", n), hi)
+	for q in _lines["begin"]:
+		var mid: Vector2 = P.lay["at"][q[0]]["dot"]
+		var plate: PackedVector2Array = plates[q[0]]
+		var got = null
+		var bare = null
+		for more in [-1.0, 0.0, 8.0, 18.0, 30.0, 44.0]:
+			for turn in 24:
+				# (first as it is laid, then round the plate from there, to this side and that)
+				var way: Vector2 = (q[2] as Vector2).normalized().rotated(deg_to_rad(15.0 * ceilf(turn / 2.0) * (1.0 if turn % 2 == 0 else -1.0)))
+				if more < 0.0 and turn > 0:
+					break
+				var edge: Vector2 = Shapes.outside(PackedVector2Array([mid + way * 200.0, mid]), plate)[-1]
+				var in_box := minf((z.x / 2.0 + 4.0) / maxf(0.001, absf(way.x)), (z.y / 2.0 + 4.0) / maxf(0.001, absf(way.y)))
+				var least: float = edge.distance_to(mid) + in_box + (Shapes.STUB * k if q[3] else 0.0)
+				var c: Vector2 = mid + way * (maxf(least, q[2].length()) if more < 0.0 else least + more)
+				var arrow: Array = Shapes.arrow_of(PackedVector2Array([c - way * in_box, edge]), k, Shapes.HEAD, Shapes.WING) if q[3] else []
+				var b := Rect2(c - z / 2.0, z)
+				if q[3]:
+					# (nothing on its arrow)
+					var head: PackedVector2Array = Geometry2D.offset_polygon(arrow[1], 1.5)[0]
+					var line: PackedVector2Array = arrow[0]
+					var ill := false
+					for i in plates:
+						if i != q[0] and (not Geometry2D.intersect_polyline_with_polygon(line, plates[i]).is_empty() or not Geometry2D.intersect_polygons(head, plates[i]).is_empty()):
+							ill = true
+					for w in _lines["ways"]:
+						if not Geometry2D.intersect_polyline_with_polygon(w[5], head).is_empty():
+							ill = true
+						for a in w[6]:
+							if not a["go"].is_empty() and (not Geometry2D.intersect_polygons(head, a["go"][1]).is_empty() or not Geometry2D.intersect_polyline_with_polygon(line, a["go"][1]).is_empty()):
+								ill = true
+						for i in range(1, w[5].size()):
+							if Geometry2D.segment_intersects_segment(w[5][i - 1], w[5][i], line[0], line[-1]) != null:
+								ill = true
+					if ill:
+						continue
+					if bare == null:
+						bare = arrow
+				if free.call(b, q[1]) and (not q[3] or Geometry2D.intersect_polygons(_corners(b.grow(2.0)), arrow[1]).is_empty()):
+					got = [q[0], q[1], c, arrow, n]
+					break
+			if got != null:
+				break
+		if got == null:
+			got = [q[0], q[1], mid, bare if bare != null else [], 0]
+		begin.append(got)
+		if got[4] > 0:
+			laid.append([Rect2(got[2] - z / 2.0, z), q[1]])
+	_settled = {"titles": titles, "begin": begin}
+	return _settled
+
+
+static func _corners(b: Rect2) -> PackedVector2Array:
+	return PackedVector2Array([b.position, Vector2(b.end.x, b.position.y), b.end, Vector2(b.position.x, b.end.y)])
+
+
+## The branches' titles: [[middle and top of the letters, the words, their colour, their place, the branch, its last talent], ...].
+func _titles(_cls: String, _tree: Dictionary) -> Array:
+	return words()["titles"]
 
 
 ## The word START beside each talent the tree begins at, and its arrow, as the page shows them now: only where that talent can still be taken: [[its middle and top, its size, its arrow,
@@ -328,12 +423,14 @@ func _titles(cls: String, tree: Dictionary) -> Array:
 func starts_now(h, taken: Array, held: String) -> Array:
 	var got := []
 	var n := _low()
-	for q in _lines["begin"]:
+	for q in words()["begin"]:
 		if q[1] != held or taken.has(q[0]) or not Talents.open(h.cls, taken, q[0]):
 			continue
 		var w := S.width("START", n)
 		var c: Vector2 = q[2]
-		got.append([(c - Vector2(0, 3.5 * n)).round(), n, q[3], Rect2(c.x - w / 2.0, c.y - 3.5 * n, w, 7.0 * n), q[0]])
+		if q[4] == 0:
+			w = 0.0
+		got.append([(c - Vector2(0, 3.5 * n)).round(), q[4], q[3], Rect2(c.x - w / 2.0, c.y - 3.5 * n, w, 7.0 * n), q[0]])
 	return got
 
 
@@ -439,7 +536,8 @@ func draw(h, level: int, t: float, dt: float) -> void:
 			S.text(I, q[0], q[1], q[2], _low(), "c", true)
 		for q in starts_now(h, taken, held):
 			Shapes.bright(I, q[2], spare > 0, k)
-			S.text(I, q[0], "START", S.CYAN, q[1], "c", true)
+			if q[1] > 0:
+				S.text(I, q[0], "START", S.CYAN, q[1], "c", true)
 		return
 	# the ways' names, where the tree has them and there is no thing that says it
 	for p in tree["paths"]:

@@ -294,7 +294,8 @@ func _drawn(c: String, taken: Array) -> Dictionary:
 			var a: Array = w[6][1 if back else 0][how[i][0]]
 			out[how[i][0]]["%s>%s" % ([w[1], w[0]] if back else [w[0], w[1]])] = [a[1] if not a.is_empty() else PackedVector2Array(), i]
 	for q in A.starts_now(h, taken, held):
-		out["boxes"]["START " + q[4]] = q[3]
+		if q[1] > 0:
+			out["boxes"]["START " + q[4]] = q[3]
 		if not q[2].is_empty():
 			out["go"]["START>" + q[4]] = [q[2][1], "START " + q[4]]
 			out["roads"]["START " + q[4]] = q[2][0]
@@ -366,10 +367,15 @@ func _arrows(c: String) -> void:
 	var ill := {}
 	# (START and the titles at this screen's own letters: on no plate, no road, no other word, on the page)
 	var words := titles.duplicate()
-	for q in A._lines["begin"]:
+	var mute := 0
+	for q in A.words()["begin"]:
+		if q[4] == 0:
+			mute += 1
+			continue
 		for arm in (["battleaxe", "greatsword", "warhammer"] if c == "warrior" else [""]):
 			for z in A.starts_now(h, [arm] if arm != "" else [], {"battleaxe": "axe", "greatsword": "gsword", "warhammer": "hammer", "": ""}[arm]):
-				words["START %s %s" % [z[4], arm]] = z[3]
+				if z[1] > 0:
+					words["START %s %s" % [z[4], arm]] = z[3]
 	for w in words:
 		var box: Rect2 = words[w]
 		if box.position.x < 4.0 or box.end.x > inv._nu.x1 + 8.0 or box.end.y > inv._vh() or box.position.y < inv._page_y + 7.0 * A._low() + 4.0:
@@ -383,8 +389,8 @@ func _arrows(c: String) -> void:
 		for w2 in words:
 			if w2 < w and box.intersects(words[w2]) and w.split(" ")[-1] == w2.split(" ")[-1]:
 				ill["%s on %s" % [w, w2]] = true
-	for q in A._lines["begin"]:
-		if not q[3].is_empty():
+	for q in A.words()["begin"]:
+		if not q[3].is_empty() and q[4] > 0:
 			var z: Array = A.starts_now(h, [], q[1]).filter(func(u): return u[4] == q[0])
 			if not z.is_empty() and (z[0][3] as Rect2).grow(2.0).has_point(q[3][0][0]):
 				ill["START %s on its own arrow" % q[0]] = true
@@ -437,8 +443,9 @@ func _arrows(c: String) -> void:
 						var d: float = _gap(g[0], other, closed)
 						if d < need:
 							ill["%s (%.1f)" % [key, d]] = true
+					# (a plate is drawn in whole dots: on a tablet's small ones that is up to a quarter of a dot on each side)
 					for i in plates:
-						look.call("the plate " + i, plates[i], true, (2.3 if i == to else 2.8) * minf(1.0, k))
+						look.call("the plate " + i, plates[i], true, (2.3 if i == to else 2.8) * minf(1.0, k) - (0.3 if k < 0.9 else 0.0))
 					for b in D["boxes"]:
 						look.call(b, _corners(D["boxes"][b]), true, 2.0)
 					for b in titles:
@@ -448,7 +455,7 @@ func _arrows(c: String) -> void:
 							# (the Warrior's rail: the three roads to his last three are one till each turns off)
 							if typeof(i) == TYPE_INT and typeof(g[1]) == TYPE_INT and to == str(ways[i][1]) and str(ways[i][0]) == a.get_slice(">", 0):
 								continue
-							look.call("the road %s" % ("%s-%s" % [ways[i][0], ways[i][1]] if typeof(i) == TYPE_INT else i), D["roads"][i], false, 2.5)
+							look.call("the road %s" % ("%s-%s" % [ways[i][0], ways[i][1]] if typeof(i) == TYPE_INT else i), D["roads"][i], false, 2.5 * minf(1.0, k))
 					for kind2 in ["go", "on"]:
 						for b in D[kind2]:
 							if b != a and not D[kind2][b][0].is_empty():
@@ -457,7 +464,7 @@ func _arrows(c: String) -> void:
 			if next.is_empty():
 				break
 			got = got + [next[rng.randi() % next.size()]]
-	_line(ill.is_empty(), "%s: %d builds, %d states: every talent he can take next has its whole arrow (up to %d at once), none to one he cannot, nothing over any of %d pairs looked at %s" % [c, builds, states, most, seen.size(), ill.keys().slice(0, 12)])
+	_line(ill.is_empty(), "%s: %d builds, %d states: every talent he can take next has its whole arrow (up to %d at once), none to one he cannot, nothing over any of %d pairs looked at; START without room for its word: %d %s" % [c, builds, states, most, seen.size(), mute, ill.keys().slice(0, 12)])
 	h.talents = T.starting(c)
 
 
@@ -506,6 +513,12 @@ func _cards() -> void:
 		await _shot("card_" + q[3])
 		inv._tal.ask = ""
 		inv._note_t = 0.0
+	# (his picture: one point spent, one to spend, the next talent read)
+	await _page("cleric", ["clpush"], 10)
+	inv._tal.sel = "clember"
+	inv.queue_redraw()
+	await _wait(0.6)
+	await _shot("card_one_to_spend")
 	# (every point spent; and the page opened beside a shop: the shop waits behind it and is there again on GEAR)
 	await _page("cleric", ["clpush", "clember"], 10)
 	await _shot("card_none_left")
