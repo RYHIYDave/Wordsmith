@@ -2513,9 +2513,8 @@ func _tile(r: Rect2, w: String, form: String, opts := {}) -> void:
 ## The pieces of a move's whole name, each in its colour: FLAME STRIKE of POWER and VENOM (ui/words.ts nameParts).
 func _name_parts(i: int, front: Array, behind: Array) -> Array:
 	var parts: Array = []
-	for w in front:
-		if w != null:
-			parts.append({"text": _form(w, "front"), "color": loot.word_color(w), "small": false})
+	for w in Words.AttackNames.in_order(front):
+		parts.append({"text": Words.AttackNames.front(w, str(_skill(i)["name"])).to_upper(), "color": loot.word_color(w), "small": false})
 	parts.append({"text": str(_skill(i)["name"]).to_upper(), "color": Color.WHITE, "small": false})
 	var first := true
 	for w in behind:
@@ -4472,7 +4471,7 @@ func _ws_page(w: String, x: float, y: float, pw: float, end: float) -> void:
 	var parts: Array = [
 		[0.0, [[str(wd["about"]), Color.WHITE, NORMAL, 0.0]]],
 		[4.0 * K, [["ON AN ATTACK", PICK, SMALL, 0.0],
-			[str(wd["frontText"]) if DoorWords.is_door(w) else ("In front (%s ...): %s" % [str(wd["front"]).to_upper(), wd["frontText"]] if k["front"] else "In front: " + unknown), TEXT if k["front"] else FAINT, SMALL, 4.0 * K]]
+			[str(wd["frontText"]) if DoorWords.is_door(w) else ("In front (%s ...): %s" % [Words.AttackNames.front(w).to_upper(), wd["frontText"]] if k["front"] else "In front: " + unknown), TEXT if k["front"] else FAINT, SMALL, 4.0 * K]]
 			+ ([] if DoorWords.is_door(w) else [["Behind (... %s): %s" % [str(wd["behind"]).replace("of ", "OF ").to_upper(), wd["behindText"]] if k["behind"] else "Behind: " + unknown, TEXT if k["behind"] else FAINT, SMALL, 4.0 * K]])],
 		[2.0 * K, [["ON GEAR", PICK, SMALL, 0.0], [gear, TEXT if k["gear"] else FAINT, SMALL, 4.0 * K]]],
 		[2.0 * K, [["ON A DUNGEON", PICK, SMALL, 0.0], [_dungeon_line(w, k, unknown), TEXT if k.get("dungeon", false) else FAINT, SMALL, 4.0 * K]]],

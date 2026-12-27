@@ -285,9 +285,8 @@ var _row := {}
 func _named(s: int) -> Array:
 	var L = H.hero.loadout
 	var ps: Array = []
-	for w in L.front[s]:
-		if w != null:
-			ps.append([str(H._data["words"][w]["front"]).to_upper(), Color(H._data["word_color"][w])])
+	for w in Words.AttackNames.in_order(L.front[s]):
+		ps.append([Words.AttackNames.front(w, str(H._skills()[s]["name"])).to_upper(), Color(H._data["word_color"][w])])
 	ps.append([str(H._skills()[s]["name"]).to_upper(), H.P["white"]])
 	var first := true
 	for w in L.behind[s]:

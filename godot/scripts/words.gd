@@ -69,6 +69,7 @@ const FILE := "res://assets/words/words.json"
 const Melds52 := preload("res://scripts/melds52.gd")
 const DoorWords := preload("res://scripts/door_words.gd")
 const FreeWords := preload("res://scripts/free_roll_words.gd")
+const AttackNames := preload("res://scripts/attack_names.gd")
 
 ## HOW HARD ATTRIBUTES AND WORDS ADD UP (his words, 22 Nov 2026, after the damage check showed a min/max hero's quick attack at
 ## millions a second, a word in front and one behind three times the damage early on: “I like the additive bonus to words, but
@@ -1261,9 +1262,9 @@ static func socket_problem(group: Array, w: String, most := 1) -> String:
 ## The move's name with its words (skillName): "Flame Strike of Venom and Swiftness".
 static func skill_name(id: String, front: Array, behind: Array) -> String:
 	var parts: Array = []
-	for w in front:
-		if w != null:
-			parts.append(word(w)["front"])
+	# (a word in front in the form this attack takes: attack_names.gd)
+	for w in AttackNames.in_order(front):
+		parts.append(AttackNames.front(w, str(skill(id)["name"])))
 	parts.append(skill(id)["name"])
 	var name := " ".join(parts)
 	var after: Array = []

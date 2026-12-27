@@ -1214,7 +1214,7 @@ func _word_page(ci: CanvasItem, w: String, x: float, y0: float, pw: float, ph: f
 	var parts: Array = [
 		[0.0, [[str(wd["about"]), P["white"], false, 0.0]]],
 		[4.0, [head.call("ON AN ATTACK"),
-			line.call("In front (%s ...): %s" % [str(wd["front"]).to_upper(), wd["frontText"]] if k.get("front", false) else "In front: " + unknown, k.get("front", false)),
+			line.call("In front (%s ...): %s" % [preload("res://scripts/attack_names.gd").front(w).to_upper(), wd["frontText"]] if k.get("front", false) else "In front: " + unknown, k.get("front", false)),
 			line.call("Behind (... %s): %s" % [str(wd["behind"]).replace("of ", "OF ").to_upper(), wd["behindText"]] if k.get("behind", false) else "Behind: " + unknown, k.get("behind", false))]],
 		[2.0, gear_rows],
 		[2.0, [head.call("ON A DUNGEON"), line.call(dun_text, dungeon and (not meld or FoeWords.on()))]],

@@ -204,7 +204,7 @@ func dress() -> void:
 		# (the longest there are, and as many and as much as a player may have)
 		var LO = h.loadout
 		for i in 3:
-			for q in [[LO.front[i], ["chainreaction", "cauterize", "contagion", "demolition", "powderkeg", "avalanche"]], [LO.behind[i], ["powderkeg", "chainreaction", "demolition", "contagion", "cauterize", "avalanche"]]]:
+			for q in [[LO.front[i], ["pressurepoint", "thornshield", "broadspear", "bloodburst", "flashfreeze", "thornspray"]], [LO.behind[i], ["powderkeg", "chainreaction", "demolition", "contagion", "cauterize", "avalanche"]]]:
 				for k in q[0].size():
 					q[0][k] = q[1][(i * 2 + k) % 6]
 		LO._r = [null, null, null]
