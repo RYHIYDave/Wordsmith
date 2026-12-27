@@ -5,7 +5,7 @@ import { AF_BODY, AF_CANVAS, STANDS } from '../../src/art/first/assassin_bones';
 import type { AfSide } from '../../src/art/first/assassin_bones';
 import { cloakThrough, paintAssassin, settled } from '../../src/art/first/assassin';
 import type { Hang } from '../../src/art/first/assassin_cloth';
-import { WAYS } from '../../src/art/first/assassin_ways';
+import { STAND, WAYS } from '../../src/art/first/assassin_ways';
 import { solve } from '../../src/art/skeleton';
 // @ts-expect-error (plain JavaScript)
 import { encodePng } from '../png.mjs';
@@ -16,8 +16,9 @@ const k = Number(arg.k ?? 4), b = FLOOR[arg.floor ?? 'grey'], poses = (arg.poses
 const t0 = Date.now();
 // (a move: `poses=run:0,run:4`: its pictures by their numbers)
 const cloaks = new Map<string, Hang[]>();
+if (arg.breeze) { const v = arg.breeze.split(',').map(Number); STAND.air = (t) => { const g = 1 + 0.3 * Math.sin((t / 2.4) * Math.PI * 2); return [v[0] * g, v[1], v[2] * g]; }; }
 const cells = poses.map((p) => { const [name, n] = p.split(':'), m = WAYS.find((w) => w.name === name); if (!m) return still(p); if (!cloaks.has(name)) cloaks.set(name, cloakThrough(m)); const i = Number(n ?? 0), q = m.pose(i / m.fps), s = solve(AF_BODY, q); return sides.map((side) => paintAssassin(q, s, side, { cloak: (cloaks.get(name) as Hang[])[i], ...(m.town ? { empty: [true, true] as const } : {}) }).drawn); });
-function still(p: string) { const q = STANDS[p], s = solve(AF_BODY, q), cloak = settled(s, (arg.wind ?? '-50,2,4').split(',').map(Number) as unknown as [number, number, number]); return sides.map((side) => paintAssassin(q, s, side, { cloak }).drawn); }
+function still(p: string) { const q = STANDS[p], s = solve(AF_BODY, q), cloak = settled(s, (arg.wind ?? '-38,0,0').split(',').map(Number) as unknown as [number, number, number]); return sides.map((side) => paintAssassin(q, s, side, { cloak }).drawn); }
 if (arg.parts) for (const d of cells.flat()) {
   const n = new Map<number, number>();
   for (let i = 0; i < W * H; i++) { const a = d.part[i]; if (a < 0) continue; n.set(a, (n.get(a) ?? 0) + 1); const h = (a * 137.5) % 360, f = (q: number): number => { const c = (q + h / 30) % 12; return Math.round(255 * (0.55 - 0.4 * Math.max(-1, Math.min(c - 3, 9 - c, 1)))); }; d.px.d.set([f(0), f(8), f(4), 255], i * 4); }
