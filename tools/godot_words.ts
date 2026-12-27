@@ -136,7 +136,6 @@ writeFileSync(`${OUT}/words.json`, JSON.stringify({
   // (ABILITIES: MANA, the start screen's and the pause panel's switch: defs.ts MANA_MODE, what a move costs and the moment between
   // its uses when mana is the limit; game/words.ts resolveSkill)
   manaMode: MANA_MODE,
-  byWeapon: ATTR_SPLIT.on ? ATTR_SPLIT.byWeapon.filter((w) => OURS.includes(w)) : [],
   // (when a move opens, and when each of its slots does: defs.ts MOVE_OPENS, SLOT_OPENS as the first levels set them)
   moveOpens: MOVE_OPENS,
   slotOpens: SLOT_OPENS,

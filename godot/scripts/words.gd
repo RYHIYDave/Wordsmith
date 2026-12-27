@@ -1121,12 +1121,10 @@ static func meld_with(side: Array, w: String):
 	return null
 
 
-## The attribute a word grows with (defs.ts wordAttr, ATTR_SPLIT on): "" for the ability's own (fire, frost and lightning set
-## alone); a melded word's its own; any other word's its own.
+## The attribute a word grows with (defs.ts wordAttr, ATTR_SPLIT on): a melded word's its own; any other word's its own, the same on every hero. FLAME, FROST AND
+## LIGHTNING, INTELLIGENCE (his pick, 27 Dec 2026, “Always Intelligence”; before, set alone, by the attribute of whoever set them: “Why would flame scale with strength?”).
 static func word_attr(w: String) -> String:
 	var D := data()
-	if D["byWeapon"].has(w):
-		return ""
 	if D["melds"]["attr"].has(w):
 		return D["melds"]["attr"][w]
 	return str(D["words"][w]["attr"])
@@ -1342,15 +1340,15 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 	if not lone and CL["two"] != null:
 		prim = maxf(0.0, float(d[CL["two"][0]]) + float(d[CL["two"][1]]) - float(D["hybridLess"]))
 	prim = eff_attr(prim)
-	# (HOW MUCH A WORD HERE GROWS, defs.ts ATTR_SPLIT: by the attribute of the melded word it is a part of, on that side; fire, frost
-	# and lightning set alone, by the move's own attribute; any other word by its own)
+	# (HOW MUCH A WORD HERE GROWS, defs.ts ATTR_SPLIT: by the attribute of the melded word it is a part of, on that side; any
+	# other word by its own)
 	var grows_by := func(side: Array, w: String) -> float:
 		var m = meld_with(side, w)
 		var a: String = word_attr(m) if m != null else word_attr(w)
 		# (POISON_DEX: poison grows with Dexterity, in a meld too)
 		if POISON_DEX and w == "poison":
 			a = word_attr("poison")
-		return eff_attr(float(d[attr if a == "" else a]))
+		return eff_attr(float(d[a]))
 	# (RANK II: a ranked word on this side is its word half as strong again: the word's own figure grows, what the attribute adds
 	# stays on top; and its rank is named in its line)
 	var rank_in := func(side: Array, w: String) -> int:

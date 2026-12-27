@@ -1757,11 +1757,6 @@
   "evade": 6,
   "evadeRecover": 0.3
  },
- "byWeapon": [
-  "fire",
-  "frost",
-  "lightning"
- ],
  "moveOpens": [
   1,
   2,
