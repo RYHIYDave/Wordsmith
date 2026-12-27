@@ -37,6 +37,12 @@ export const STAND: DragonPose = {
   hem: { c: [0.5, 2, 1.6], ahead: 17, behind: 20, side: 15, swirl: 0 },
 };
 
+/** From behind: she looks back over her left shoulder (her head is then as from the side), and the far wing opens too. */
+const BEHIND: Partial<DragonPose> = {
+  up: 12, left: 144, head: [6.2, -3.2, 75.8], hem: { c: [6, 0, 5], ahead: 12, behind: 7, side: 9, swirl: 0 },
+  wingL: { root: [-2, 6, 63], knuckle: [-8, 15, 70], tips: [[-43, 43, 14], [-32, 39, 3], [-17, 30, 1], [-14, 6, 1]], bow: [[3, 10, 9], [1, 9, 6], [-1, 7, 3], [-4, 1, 0]] },
+  wingR: { root: [-2, -7, 63], knuckle: [-7, -14, 68], tips: [[2, -43, 17], [-10, -35, 5], [-18, -19, 2], [-15, 4, 1]], bow: [[-3, -9, 7], [-4, -7, 4], [-5, -3, 1], [-4, 0, 0]] },
+};
 /** HER GREAT SWING AT ITS PEAK: she dives forward, both wings torn open behind her, the claw comes down before her in one bow over her head. (Seen from more to her side: tools/queen_who.ts.) */
 export const SWING: DragonPose = {
   hip: [0, 0.5, 38], waist: [5.6, 0, 46], chest: [12, -0.6, 52], neck: [18, -1, 57.4], head: [23.6, -1.4, 67.4], up: 15, left: 16,
@@ -60,16 +66,17 @@ const SKIN = ramp('#2c2048', '#50406c', '#8474a0', '#b8aac8', '#ddd4e2', '#f4f0f
 const SHAFT = ramp('#15101f', '#261c2e', '#3f3040', '#5d4b52', '#84706a', '#b09c8a', '#ddcfb8');
 
 export function dragonQueen(q: DragonPose, view = 'front'): { clay: Clay; stamps: Stamp[]; light: Light } {
+  if (view === 'rear') q = { ...q, ...BEHIND };
   const c = new Clay();
   const M = {
     gown: c.stuff({ cold: 0.75, ramp: BLACK, gain: 1.02, lift: -0.06, rim: 1, whole: 9 }),
     scale: c.stuff({ ramp: SCALE, gain: 1.05, lift: -0.05, rim: 1, whole: 7, paint: (d) => (d.tag === 7 ? (d.p[2] > q.chest[2] + 2.5 ? -3 : d.p[2] > q.chest[2] - 1 ? -1 : 0) : 0) }),
-    outer: c.stuff({ cold: 0.8, ramp: OUTER, gain: 1.05, lift: -0.05, rim: 1, whole: 10 }),
+    outer: c.stuff({ cold: 0.8, ramp: OUTER, gain: 1.0, lift: -0.13, rim: 1, whole: 22, part: 0 }),
     wine: c.stuff({ cold: 0.5, ramp: WINE, gain: 1.1, lift: -0.02, whole: 12 }),
     bone: c.stuff({ cold: 0.6, ramp: BONE, gain: 1.25, lift: 0.06, rim: 1, whole: 4 }),
     horn: c.stuff({ cold: 0.75, ramp: HORN, gain: 1.2, lift: 0.0, rim: 1, whole: 5, paint: (d) => (d.tag === 1 ? (d.u < 0.16 ? -2 : d.u < 0.42 ? -1 : d.u > 0.8 ? 1 : 0) : 0) }),
     skin: c.stuff({ cold: 0, ramp: SKIN, gain: 1.2, lift: 0.1, whole: 1, least: 1, paint: (d) => fingers(d.tag) }),
-    claw: c.stuff({ cold: 0.3, airy: true, ramp: BONE, gain: 1.1, lift: 0.08, rim: 1, whole: 5, paint: (d) => { const ringed = [0.1, 0.165, 0.235, 0.31].some((r) => Math.abs(d.u - r) < 0.0085) ? -1 : 0; return (q.sweep && d.u > 0.2 ? 1 : 0) + (d.u < 0.07 ? -3 : d.u < 0.14 ? -2 : d.u < 0.22 ? -1 : 0) + ringed + (d.tag === 1 ? -1 : d.tag >= 3 ? 1 : 0); } }),
+    claw: c.stuff({ cold: 0.3, airy: true, ramp: BONE, gain: 1.1, lift: 0.08, rim: 1, whole: 14, paint: (d) => { const ringed = [0.1, 0.165, 0.235, 0.31].some((r) => Math.abs(d.u - r) < 0.0085) ? -1 : 0; return (q.sweep && d.u > 0.2 ? 1 : 0) + (d.u < 0.07 ? -3 : d.u < 0.14 ? -2 : d.u < 0.22 ? -1 : 0) + ringed + (d.tag === 1 ? -1 : d.tag >= 3 ? 1 : 0); } }),
     shaft: c.stuff({ cold: 0.7, ramp: SHAFT, gain: 1.15, lift: -0.13, rim: 1, whole: 3, bold: 1.3, airy: true }),
     toe: c.stuff({ ramp: HORN, gain: 1.1, lift: -0.02, rim: 1, whole: 4, airy: true, cold: 0.6 }),
     sinew: c.stuff({ ramp: SCALE, gain: 1.0, lift: -0.06, whole: 2, airy: true, most: 4, cold: 0.6 }),
@@ -83,7 +90,7 @@ export function dragonQueen(q: DragonPose, view = 'front'): { clay: Clay; stamps
   wing(c, M, q, 'L'); wing(c, M, q, 'R');
   back(c, M, q);
   helm(c, M, q, view in SKULLS);
-  collar(c, M, q);
+  collar(c, M, q, view === 'rear');
   arms(c, M, q);
   scythe(c, M, q);
   if (q.sweep) sweep(c, M, q.blade, q.sweep, q.plane);
@@ -159,6 +166,7 @@ const SKULLS: Record<string, Omit<Stamp, 'on' | 'ink'>> = {
     '.............................DE...................',
     '............................DE....................',
     '............................D.....................'] },
+  get rear() { return this.side; },
   swing: { x: 24, y: 23, rows: [
     '.............A..................................',
     '.............AWW................................',
@@ -254,7 +262,7 @@ function faceAndHands(q: DragonPose, view: string): Stamp[] {
     '.waabccdh.',
     '.wwabcdh..',
     '..abccd...'] }];
-  if (view === 'side') return [{ on: q.head, x: 8, y: 3, over: /^(face|nose|hair)$/, ink: FACE, rows: [
+  if (view === 'side' || view === 'rear') return [{ on: q.head, x: 8, y: 3, over: /^(face|nose|hair)$/, ink: FACE, rows: [
     '..KKKKKhh',
     '.dKKKKKhh',
     '.ckKKKKKh',
@@ -310,17 +318,18 @@ function wing(c: Clay, M: Mats, q: DragonPose, side: 'L' | 'R'): void {
   // (its fingers start at the knuckle; the last line of the skin is her own back)
   const fingers = w.tips.map((t, i) => { const from = i === last ? w.root : i === last - 1 ? lerp3(w.root, K, 0.5) : K; return curve([from, add(lerp3(from, t, 0.38), w.bow[i]), add(lerp3(from, t, 0.74), mul(w.bow[i], 0.62)), t], 5); });
   fingers.forEach((f, i) => {
-    if (i >= last - 1) return;
+    if (i >= last - (last > 3 ? 1 : 0)) return;
     const g = fingers[i + 1], nn = norm(cross(sub(f[f.length - 1], f[0]), sub(g[g.length - 1], f[0])));
     // (they stand out on both faces of the skin)
     for (const o of [1, -1]) c.tube(`${n}f${i}`, M.strut, f.map((p, k) => add(p, mul(nn, o * 1.3 * Math.sin(Math.min(1, (k / (f.length - 1)) * 1.6) * Math.PI * 0.5)))), [0.9, 1.35, 1.05, 0.3], { n: 6, steps: 18, bump: (t) => (Math.abs(t - 0.38) < 0.04 ? 0.35 : 0) });
   });
   // the skin between them, in folds that open from the knuckle; its hem drawn up between the tips
   for (let i = 0; i < last; i++) {
-    const S = 4, lines: V3[][] = [], a = even(fingers[i], 14), b = even(fingers[i + 1], 14), nn = norm(cross(sub(a[14], a[0]), sub(b[14], a[0]))), at = (l: V3[], x: number): V3 => { const k = Math.min(13, Math.floor(x)); return lerp3(l[k], l[k + 1], x - k); };
+    // (broad planes: a panel is folded once, a wide one twice)
+    const S = Math.max(2, Math.round(len(sub(w.tips[i], w.tips[i + 1])) / 11)), lines: V3[][] = [], a = even(fingers[i], 14), b = even(fingers[i + 1], 14), nn = norm(cross(sub(a[14], a[0]), sub(b[14], a[0]))), at = (l: V3[], x: number): V3 => { const k = Math.min(13, Math.floor(x)); return lerp3(l[k], l[k + 1], x - k); };
     for (let v0 = 0; v0 <= S; v0++) {
       const v = v0 / S, hem = 1 - 0.18 * 4 * v * (1 - v);
-      lines.push(Array.from({ length: 13 }, (_, k) => { const t = (k / 12) * hem, p = lerp3(at(a, t * 14), at(b, t * 14), v); return add(p, mul(nn, F * (3.4 * 4 * v * (1 - v) + (v0 % 2 ? -1.1 : 0)) * Math.min(1, t * 1.4))); }));
+      lines.push(Array.from({ length: 13 }, (_, k) => { const t = (k / 12) * hem, p = lerp3(at(a, t * 14), at(b, t * 14), v); return add(p, mul(nn, F * (3.4 * 4 * v * (1 - v) + (S > 2 && v0 % 2 ? -1.1 : 0)) * Math.min(1, t * 1.4))); }));
     }
     // (its inside is the side that looks ahead)
     c.folds(`${n}s${i}`, M.wine, side === 'L' ? lines.reverse() : lines, { steps: 14, soft: 0.25, back: M.outer });
@@ -331,7 +340,7 @@ function wing(c: Clay, M: Mats, q: DragonPose, side: 'L' | 'R'): void {
 function back(c: Clay, M: Mats, q: DragonPose): void {
   const end = (w: DragonPose['wingL']): V3[] => { const i = w.tips.length - 1, t = w.tips[i]; return even(curve([w.root, add(lerp3(w.root, t, 0.38), w.bow[i]), add(lerp3(w.root, t, 0.74), mul(w.bow[i], 0.62)), t], 5), 12); };
   const a = end(q.wingL), b = end(q.wingR), L: V3[][] = [];
-  for (let v = 0; v <= 4; v++) L.push(a.map((p, i) => add(lerp3(p, b[i], v / 4), [(v % 2 ? 0.6 : -0.6) - 2.4 * Math.sin((v / 4) * Math.PI) * Math.min(1, (12 - i) / 4), 0, i ? 0 : 1.6 * Math.sin((v / 4) * Math.PI)])));
+  for (let v = 0; v <= 2; v++) L.push(a.map((p, i) => add(lerp3(p, b[i], v / 2), [-3 * Math.sin((v / 2) * Math.PI) * Math.min(1, (12 - i) / 4), 0, i ? 0 : 1.6 * Math.sin((v / 2) * Math.PI)])));
   c.folds('back', M.wine, L.reverse(), { steps: 12, soft: 0.3, back: M.outer });
 }
 
@@ -372,12 +381,13 @@ function helm(c: Clay, M: Mats, q: DragonPose, ghost: boolean): void {
   c.tube('horns', M.horn, [S(14, 0, 6.4), S(13.6, 0, 8.4), S(12.2, 0, 10)], [1.1, 0.7, 0.06], { n: 6, steps: 5, ghost });
 }
 
-function collar(c: Clay, M: Mats, q: DragonPose): void {
+function collar(c: Clay, M: Mats, q: DragonPose, bare: boolean): void {
   // THE LOWER JAW: two branches from behind her neck to where they meet over her breast, its teeth up
   const N = q.neck, J = (x: number, y: number, z: number): V3 => add(N, [x, y, z]);
   for (const s of [1, -1]) {
     const line = [J(10.4, 0, -4.2), J(8.2, s * 3.4, -3.4), J(4, s * 7.2, -1.8), J(-1.5, s * 9.6, 0.4), J(-5.5, s * 9.4, 3.6), J(-7, s * 8.2, 7)];
     c.tube(`jaw${s}`, M.bone, line, [1.3, 1.7, 1.8, 1.9, 1.7, 0.3], { ry: [1.0, 1.0, 1.0, 1.1, 0.9, 0.2], n: 7, steps: 16, ref: U });
+    if (bare) continue;
     const L = even(line, 30);
     for (const [i, l, r] of [[2, 4.6, 1.1], [8, 3.6, 1.0], [14, 4.8, 1.1], [20, 3.8, 1.0], [25, 3.2, 0.9]]) { const p = L[i], out = norm([p[0] - N[0], p[1] - N[1], 0]); c.tube(`jawtooth${i}`, M.tooth, [add(p, [0, 0, 0.8]), add(p, add(mul(out, 0.9), [0, 0, 1 + l * 0.6])), add(p, add(mul(out, 0.5), [0, 0, 1.4 + l]))], [r, r * 0.8, 0.08], { n: 5, steps: 4 }); }
   }
