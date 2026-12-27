@@ -27,7 +27,7 @@ const N = 6, THICK = [0.8, 1.1, 1.08, 0.86, 0.5, 0.06];
 
 // --- THE TAIL
 /** Where it is tied (forward, left, up from the middle of her head), the way it leaves there, its length, its joints. */
-export const TIE = { at: [-5.7, 0, 6.3] as V3, way: [-0.75, 0.24, 0.62] as V3, long: 35, n: 11 } as const;
+export const TIE = { at: [-5.7, 0, 6.3] as V3, way: [-0.75, 0.24, 0.62] as V3, long: 37, n: 11 } as const;
 /** Its strands: how far out from its middle and to which side each lies (0 out from her back, 90 to her left), how far down it reaches (1: the whole tail), how thick, how it breaks away at its end. */
 const STRANDS: readonly { a: number; r: number; to: number; w: number; off: number; dk: number }[] = [
   { a: 0, r: 1, to: 0.94, w: 3.1, off: 1.2, dk: 0.2 },
@@ -130,5 +130,5 @@ export class Mane {
     return out;
   }
   /** Her hair come to rest at a pose, a light wind in it. */
-  static still(s: Skeleton, secs = 1.6, wind: V3 = [-26, 30, 0]): Lock[] { const m = new Mane(s); for (let i = 0; i < secs * 240; i++) m.step(s, 1 / 240, wind); return m.locks(); }
+  static still(s: Skeleton, secs = 1.6, wind: V3 = [-104, 62, 26]): Lock[] { const m = new Mane(s); for (let i = 0; i < secs * 240; i++) m.step(s, 1 / 240, wind); return m.locks(); }
 }

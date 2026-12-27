@@ -66,6 +66,6 @@ export const TF_STANDS: Record<'vee' | 'shoulder' | 'low', Bones> = {
  */
 export const TF_REST: Bones = {
   ...S0, px: -1, py: 0.5, pz: -5, yaw: -10, pitch: 6, twist: -24, bend: 8, side: 3, faceTurn: 0, faceUp: 9, faceTilt: -4,
-  rhIn: 2, rhx: 3, rhy: -10, rhz: 33, re: 0, lhIn: 3, lhx: TF_GRIP2, lhy: 0, lhz: 0, le: 0,
-  lfx: 5, lfy: 8.5, lft: 14, lk: 16, rfx: -5, rfy: -8.5, rft: -34, rk: -26, wAz: 20, wEl: -30, wRoll: 14,
+  rhIn: 2, rhx: 3, rhy: -10, rhz: 33.6, re: 0, lhIn: 3, lhx: TF_GRIP2, lhy: 0, lhz: 0, le: 0,
+  lfx: 5, lfy: 8.5, lft: 14, lk: 16, rfx: -5, rfy: -8.5, rft: -34, rk: -26, wAz: 20, wEl: -25, wRoll: 14,
 };

@@ -53,7 +53,7 @@ const skin: Stuff = { tones: SKIN, shade: cloth(1.6, 2.1, 1.2), rim: 0.3, under:
 const face: Stuff = { tones: SKIN, shade: (d) => { const lit = 1.9 + 1.9 * d.nl, dark = 1.7 + 0.4 * clamp(d.ny); return dark + (lit - dark) * step(0.3, 0.7, d.sun) - 0.4 * d.occ; }, rim: 0, under: 0.7, whole: 3, least: 1 };
 const tan: Stuff = { tones: TAN, shade: cloth(1.8, 2.4, 1.1), rim: 0.6, under: 0.8, whole: 3 };
 const boot: Stuff = { tones: BOOT, shade: cloth(1.4, 2.6, 0.9), rim: 0.7, under: 0.8, whole: 4 };
-const sole: Stuff = { tones: BOOT, shade: () => 0.4, rim: 0, under: 0, whole: 2 };
+const sole: Stuff = { tones: BOOT, shade: () => 1, rim: 0, under: 0, whole: 2 };
 const strap: Stuff = { tones: STRAP, shade: cloth(1.4, 2.3, 0.9), rim: 0.4, under: 0.5, whole: 3, bold: 1.3 };
 /** The broad sides of the wrench: steel, not chalk; the light is on its edges. */
 const flat: Stuff = { tones: IRON, shade: (d) => metal(1.55, 1.85, 1.15)(d), rim: 0, under: 0.6, whole: 5 };

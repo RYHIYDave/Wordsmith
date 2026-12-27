@@ -83,17 +83,19 @@ export function loopOf(at: (k: number) => Bones, secs: number, n: number, wind: 
       const k = i / (n * steps), steam: Puff[] = [];
       // (so many of them, close behind one another, that they hang together from the pipe's mouth and tear only as they go)
       puffs.at.forEach((a, id) => { const old = (((k - a) % 1) + 1) % 1 * secs; if (old >= puffs.life) return; const g = pipeMouth(sk[Math.floor((((a % 1) + 1) % 1) * n * steps) % sk.length]), age = old / puffs.life, out0 = 4 * (1 - (1 - age) ** 2); steam.push({ p: [g.p[0] + g.d[0] * out0 + puffs.off[0] * old, g.p[1] + g.d[1] * out0 + puffs.off[1] * old, g.p[2] + g.d[2] * out0 + puffs.off[2] * old], age, id }); });
+      // (and one always at the mouth itself: it never lets go of the pipe)
+      if (puffs.at.length) { const g = pipeMouth(sk[i]); steam.push({ p: [g.p[0] + g.d[0] - 1.5, g.p[1] + g.d[1], g.p[2] + g.d[2]], age: 0.1, id: 77 }); }
       out.push({ s: sk[i], mane: m.locks(), wheel: (turns * i) / (n * steps), steam });
     }
   }
   return out;
 }
-/** A little wind from before her and her right: the tail lies over to her left. */
-export const standWind = (k: number): V3 => [-26 - 12 * sin(k) - 6 * sin(2 * k + 0.2), 26 + 9 * cos(k), 4 * sin(2 * k)];
+/** A steady breeze from before her and her right: it carries the tail out to her left, clear of the engine, so that one sees it as a tail. */
+export const standWind = (k: number): V3 => [-104 - 22 * sin(k) - 12 * sin(2 * k + 0.2), 62 + 20 * cos(k), 26 + 12 * sin(2 * k)];
 export const runWind = (k: number): V3 => [-190, 86 + 40 * sin(k), 10 * cos(2 * k)];
 /** No steam while she stands or walks about the town (a cloud by itself is no steam); running, the pipe never stops, and swells with each step. */
 const QUIET: Puffing = { at: [], life: 1, off: [0, 0, 0] };
 export const standLoop = (n: number): Beat[] => loopOf(standAt, STAND, n, standWind, 1, QUIET).map((b, i) => ({ ...b, both: true, eyes: Math.abs(i / n - 0.78) < 0.03 ? 0 : 1 }));
-export const townLoop = (n: number): Beat[] => loopOf(townAt, TOWN, n, (k) => [-14 - 8 * sin(k), 16 + 6 * cos(k), 0], 1, QUIET).map((b) => ({ ...b, slide: TOWN_SLIDE, left: 0 }));
+export const townLoop = (n: number): Beat[] => loopOf(townAt, TOWN, n, (k) => [-84 - 18 * sin(k), 56 + 16 * cos(k), 20 + 10 * sin(2 * k)], 1, QUIET).map((b) => ({ ...b, slide: TOWN_SLIDE, left: 0 }));
 export const townRunLoop = (n: number): Beat[] => loopOf(townRunAt, TOWN_RUN, n, (k) => [-150, 70 + 34 * sin(k), 8 * cos(2 * k)], 1, QUIET).map((b) => ({ ...b, both: true }));
 export const runLoop = (n: number): Beat[] => loopOf(runAt, RUN, n, runWind, 1, { at: Array.from({ length: 14 }, (_, i) => i / 14), life: 0.17, off: [-120, 0, 14] }).map((b) => ({ ...b, both: true }));
