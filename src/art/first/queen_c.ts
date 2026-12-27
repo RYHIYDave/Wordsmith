@@ -17,7 +17,7 @@ const floorAt = (x: number, to: number): V3 => pic(x, -to * 0.57735, to);
 const ASH = ramp('#1f1a34', '#3a3354', '#625a78', '#9189a0', '#bdb4be', '#e2dad9', '#fdf9f3');
 const WHITE = ramp('#2a2244', '#4f4569', '#81779a', '#b3abbf', '#dcd6dc', '#f5f1ee', '#ffffff');
 const BLACK = ramp('#07060f', '#0f0d1d', '#19162d', '#282442', '#3d385f', '#625c8a', '#9b96be');
-const BONE = ramp('#271b34', '#4a394f', '#7d6a72', '#ae988a', '#d8c5a6', '#f3e7cc', '#fffdf2');
+const BONE = ramp('#271b38', '#483a57', '#7b6b7f', '#aa9b9f', '#d6c8bb', '#f4ead9', '#fffef8');
 const SKIN = ramp('#2b2342', '#51456f', '#857aa2', '#b8adc6', '#e0d8e2', '#f9f5f5');
 /** Where one tone ends and the next begins: the last only where the light falls full. */
 const SEVEN = [0.15, 0.28, 0.41, 0.55, 0.7, 0.88], SIX = [0.16, 0.31, 0.46, 0.64, 0.85];
@@ -32,15 +32,23 @@ export interface PoseC {
   /** The far hand: where its fingers go, where its back looks, how it bends. */
   far: { way: V3; back: V3; curl: readonly number[]; lift: readonly number[]; fan: number };
   legs: readonly [readonly [V3, V3, V3], readonly [V3, V3, V3]];
+  /** Where each foot points (on from the shin, the toes down, if none is told). */
+  feet?: readonly [V3, V3];
   /** The spine from its butt to its head; how far along it the near hand holds it; the blade's middle line; the way square to the blade; the side its edge is on. */
   spine: readonly V3[]; hold: number; blade: readonly V3[]; flat: V3; inner: V3;
-  /** Her train: its middle line from her neck to its end; half as wide along it; which way its width lies (from her shoulders on); how it rolls (degrees); how deep its long folds are, and how many there are to a side. */
-  train: { path: readonly V3[]; wide: readonly number[]; side: readonly V3[]; roll: readonly number[]; deep: readonly number[]; folds: number; /** How far its edges come forward round her (of its half width); and how much of that on the near side. */ wrap: readonly number[]; near: number };
+  /** Her robe, open before her: its top from her far shoulder round her nape to the near one; its hem: where on the way round (0 to 1) each of its corners lies, whether a hand of the dead holds it there, and how
+   *  deep it hangs from there to the next; the way it leaves her shoulders and the way it comes to the hem; how many long folds, how deep. */
+  robe: { top: readonly V3[]; hem: readonly (readonly [number, V3, 0 | 1, number])[]; leave: readonly V3[]; come: readonly V3[]; folds: number; deep: number; seed: number };
   /** The gown: the middle of it at the hip, the thigh, the knee, the shin, the hem; how far out ahead, behind, aside; how its folds turn on the way down; where its tail goes;
    *  open over the near leg: at which side (degrees), from how far down, how wide at the hem (half). */
   gown: { mid: readonly V3[]; ahead: readonly number[]; behind: readonly number[]; side: readonly number[]; swirl: number; tail: V3; tailAt: number; slit: number; slitFrom: number; slitWide: number };
-  /** The hands of the dead: where each comes out of the floor (by the picture: right, toward the eye), how high its wrist is, which way it reaches, how far it is turned about its wrist (0: its back to the eye), how each finger bends, how far they spread, how big, whether in the shade. */
+  /** The hands of the dead. Open ones: where each comes out of the floor (by the picture: right, toward the eye), how high its wrist is, which way it reaches, how far it is turned about its wrist (0: its back to
+   *  the eye), how each finger bends, how far they spread, how big, whether in the shade. */
   dead: readonly { x: number; to: number; up: number; way: V3; turn: number; curl: readonly number[]; fan: number; big?: number; dark?: number }[];
+  /** Those that hold the hem: which corner of it, where they come out of the floor (from under that corner: right, toward the eye), how big; how far its hand is turned over the silk (degrees), how each finger bends. */
+  bear: readonly { hem: number; x: number; to: number; big: number; turn: number; curl?: readonly number[]; /** Its hand lies on the inner side of the silk. */ inside?: boolean }[];
+  /** The one her foot stands on: its wrist, and where it comes out of the floor. */
+  sole?: { wrist: V3; floor: V3 };
   hair: readonly (readonly V3[])[];
   /** In a swing: where along the spine the far hand holds it too; what the blade has torn out of the air: the place she turned round, and tongues of it: where along the blade (0 its heel, 1 its point), half as broad, how far back it is seen (degrees), whether cold; how it dips on the way. */
   gripR?: number; torn?: { round: V3; tongues: readonly (readonly [number, number, number, number])[]; down: number };
@@ -51,16 +59,19 @@ export const STAND: PoseC = {
   hipW: ways(-14, 4, 5), chestW: ways(14, 12, -4), headW: ways(-4, 15, 0),
   shL: [-2.4, 8.3, 75.2], shR: [2.6, -8.1, 76.6], handL: [-3, 20.6, 53.6], handR: [24.5, -22.5, 73], poleL: [-1, 0.6, -0.1], poleR: [0, -0.4, -1],
   far: { way: [0.84, -0.42, -0.34], back: [0.4, -0.2, 0.88], curl: [0.04, 0.26, 0.44, 0.62], lift: [16, 2, -10, -20], fan: 26 },
-  legs: [[[2.4, 4.3, 50], [5.4, 3.8, 32], [-0.6, 5.2, 17.6]], [[2, -3.2, 51], [1.4, -2, 33], [-7, 1.4, 21]]],
+  legs: [[[2.4, 4.3, 50], [7.4, 4.6, 32], [6.6, 5, 15.4]], [[2, -3.2, 51], [2.4, -2, 33.4], [-6, -1, 21]]], feet: [[0.86, -0.04, -0.46], [0.1, 0, -1]],
   spine: [pic(7, 48.5, 13), pic(25, 52, 13), pic(47, 57, 13), pic(66, 62.5, 13)], hold: 0.12,
   blade: [pic(64, 62.6, 13), pic(78, 70, 13), pic(85, 85, 13), pic(83, 102, 13), pic(70, 116, 13), pic(46, 124, 13)], flat: TO, inner: pic(46, 90, 13),
-  train: { path: [[-4.4, 0, 78.6], [-9, 0.2, 68], [-11.6, 0.6, 54], [-14, 2.6, 40], [-20, 10, 28], [-31, 23, 22], [-43, 37.5, 22.5], [-55, 51, 26.5], [-66, 60, 24]], wide: [9, 17, 23, 24.5, 22.5, 19.5, 14.5, 8.2, 0.6], wrap: [0.42, 0.5, 0.5, 0.4, 0.2, 0.12, 0.14, 0.2, 0], near: 0.12, side: [[0, 1, 0], [0.04, 1, 0], [0.08, 1, 0], [0.24, 1, 0], [0.6, 0.8, 0], [0.74, 0.67, 0], [0.74, 0.67, 0], [0.7, 0.7, 0], [0.6, 0.8, 0]], roll: [0, 0, 0, -4, -14, -16, 2, 26, 40], deep: [0.4, 1.5, 2.0, 2.2, 2.4, 2.4, 1.9, 1.1, 0.2], folds: 4.6 },
+  robe: {
+    top: [[1.4, -10.2, 75.4], [-4.6, -6, 78.2], [-6.8, 0, 79], [-6.6, 5.4, 77.4], [-3.6, 10.6, 73.6]],
+    hem: [[0, pic(-25, 10, 1), 1, 4], [0.17, pic(4, 14, -15), 1, 5], [0.36, pic(45, 29, -15), 1, 0], [0.47, pic(79, 41, -12), 0, 0], [0.56, pic(108, 50, -5), 0, 0], [0.63, pic(92, 30, 5), 0, 0], [0.73, pic(70, 16, 10), 1, 6], [0.87, pic(44, 10, 13), 1, 6.5], [1, pic(20, 9, 14), 1, 0]],
+    leave: [[-6, -10, -52], [-14, -8, -74], [-14, 2, -92], [-12, 12, -96], [-6, 14, -62]],
+    come: [[10, -26, -30], [-20, -8, -24], [-56, 26, -14], [-70, 58, 14], [-60, 56, 20], [-22, 34, -14], [2, 16, -40]], folds: 11, deep: 2.6, seed: 0.2,
+  },
   gown: { mid: [[2.2, 0.5, 57], [2.2, 0.6, 46], [2.2, 0.6, 35], [-1.4, 1.8, 24], [-8, 5, 11.6]], ahead: [6.0, 6.5, 5.8, 5.4, 6.4], behind: [6.4, 7.2, 6.2, 6.4, 9.6], side: [6.9, 7.5, 6.3, 5.8, 7.4], swirl: 40, tail: [-22, 20, 3], tailAt: 140, slit: 44, slitFrom: 0.25, slitWide: 62 },
-  dead: [
-    { x: -15, to: 10, up: 4, way: [-0.2, 0.75, 1], turn: -16, curl: [0.2, 0.3, 0.44, 0.62], fan: 34, big: 1.3 }, { x: 7, to: 14, up: 0.6, way: [-0.06, 0.02, 1], turn: 14, curl: [0.5, 0.42, 0.42, 0.5], fan: 40, big: 1.3 }, { x: 27, to: 9, up: 4.4, way: [0.1, -0.16, 1], turn: -8, curl: [0.3, 0.36, 0.46, 0.6], fan: 32, big: 1.3 },
-    { x: 53, to: 8, up: 3, way: [0.34, -0.5, 1], turn: 10, curl: [0.12, 0.16, 0.26, 0.4], fan: 44, big: 1.24 },
-    { x: -5, to: 0, up: 6, way: [-0.2, 0.3, 1], turn: 20, curl: [0.4, 0.5, 0.6, 0.7], fan: 30, big: 1.2, dark: 1 }, { x: 16, to: 2, up: 3, way: [0.1, 0.1, 1], turn: -20, curl: [0.3, 0.4, 0.5, 0.6], fan: 30, big: 1.2, dark: 1 }, { x: 40, to: 1, up: 4, way: [0.2, -0.1, 1], turn: 10, curl: [0.4, 0.5, 0.6, 0.7], fan: 30, big: 1.2, dark: 1 },
-  ],
+  dead: [{ x: -40, to: 10, up: 3, way: [0.2, 0.3, 1], turn: 14, curl: [0.2, 0.3, 0.44, 0.62], fan: 38, big: 1.24 }],
+  bear: [{ hem: 0, x: -6, to: 4, big: 1.12, turn: -12, inside: true }, { hem: 1, x: 3, to: -4, big: 1.1, turn: -10 }, { hem: 2, x: -4, to: -4, big: 1.14, turn: 6 }, { hem: 6, x: 8, to: 4, big: 1.12, turn: 14 }, { hem: 7, x: -5, to: 5, big: 1.18, turn: -10 }, { hem: 8, x: 5, to: 4, big: 1.12, turn: 6 }],
+  sole: { wrist: pic(-3.5, -4.5, 16), floor: pic(1, -10, 16.5) },
   hair: [
     [[-3, -2.4, 3.4], [-10, -3, 3.6], [-18, 0, 0], [-27, 6, 1.6], [-37, 14, -3]],
     [[-3.6, 0, 2], [-11, 0.4, -1], [-19, 4, -7], [-28, 11, -6], [-39, 20, -11]],
@@ -100,15 +111,15 @@ export const SWING: PoseC = {
 
 export function queenC(p: PoseC): { clay: Clay; stamps: Stamp[]; light: Light } {
   const c = new Clay(), M = {
-    ash: c.stuff({ ramp: ASH, cuts: SEVEN, gain: 1.08, lift: 0.0, whole: 8 }),
+    ash: c.stuff({ ramp: ASH, cuts: SEVEN, gain: 1.08, lift: 0.0, through: 0.26, whole: 9, least: 1 }),
     white: c.stuff({ ramp: WHITE, cuts: SEVEN, gain: 1.08, lift: 0.0, through: 0.35, whole: 6, rim: 1, least: 1 }),
-    inside: c.stuff({ ramp: BLACK, cuts: SEVEN, gain: 0.9, lift: 0.02, through: 0.5, whole: 9, most: 3 }),
-    black: c.stuff({ ramp: BLACK, cuts: [0.1, 0.2, 0.31, 0.44, 0.6, 0.85], gain: 1.1, lift: 0.02, through: 0.45, whole: 6, most: 5, rim: 1 }),
+    inside: c.stuff({ ramp: ASH, cuts: SEVEN, gain: 0.9, lift: 0.06, sky: 1.3, through: 0.5, whole: 9, most: 4, least: 1 }),
+    black: c.stuff({ ramp: BLACK, cuts: SEVEN, gain: 0.94, lift: 0.0, through: 0.4, whole: 7, most: 4 }),
     bodice: c.stuff({ ramp: BLACK, cuts: SEVEN, gain: 0.6, lift: 0, whole: 2, most: 2, part: 0 }),
     bone: c.stuff({ ramp: BONE, cuts: SEVEN, gain: 1.0, lift: 0.0, rim: 1, whole: 3 }),
     rib: c.stuff({ ramp: BONE, cuts: SEVEN, gain: 1.0, lift: 0.1, whole: 2, bold: 1.15, part: 0, least: 2 }),
     spine: c.stuff({ ramp: BONE, cuts: SEVEN, gain: 1.08, lift: 0, rim: 1, whole: 2, bold: 1.2 }),
-    blade: c.stuff({ ramp: BONE, cuts: SEVEN, gain: 0.8, lift: 0.04, sun: 0.7, sky: 1.3, whole: 9, paint: (d) => (d.tag === 3 ? 1 : d.tag === 1 ? -1 : 0) }),
+    blade: c.stuff({ ramp: BONE, cuts: SEVEN, gain: 0.9, lift: 0.06, sun: 0.8, sky: 1.3, whole: 9, paint: (d) => (d.tag === 3 ? 1 : d.tag === 1 ? -1 : 0) }),
     torn: c.stuff({ ramp: ramp('#5a5478', '#938dac', '#cdc7d2', '#f1eadf', '#ffffff'), glows: true, whole: 4, paint: (d) => [d.u < 0.16 ? 4 : d.u < 0.42 ? 3 : d.u < 0.68 ? 2 : d.u < 0.86 ? 1 : 0] }),
     cold: c.stuff({ ramp: ramp('#1d4a68', '#2b8fa6', '#55d2dc', '#b0f8f4', '#ffffff'), glows: true, whole: 4, paint: (d) => [d.u < 0.1 ? 4 : d.u < 0.34 ? 3 : d.u < 0.62 ? 2 : d.u < 0.84 ? 1 : 0] }),
     skin: c.stuff({ ramp: SKIN, cuts: SIX, gain: 1.02, lift: 0.04, whole: 3, least: 1 }),
@@ -124,9 +135,12 @@ export function queenC(p: PoseC): { clay: Clay; stamps: Stamp[]; light: Light } 
   gown(c, M, p);
   arms(c, M, p);
   head(c, M, p);
-  train(c, M, p);
+  robe(c, M, p);
   scythe(c, M, p);
-  return { clay: c, stamps: [], light: { form: { c: p.chest, r: 62, k: 0.1 }, back: { from: [0.8, -0.5, 0.35], k: 0.07 } } };
+  // (the floor has broken open round each arm)
+  const hem = (k: number): V3 => p.robe.hem[k][1], out = (at: V3, x: number, to: number): V3 => { const q = add(at, add(mul(PL, -x / 1.1547), mul(TO, to))); return [q[0], q[1], 0]; };
+  const holes = [...p.dead.map((r) => ({ c: floorAt(r.x - r.way[1] * 0, r.to), r: 6.4 * (r.big ?? 1.1) })), ...p.bear.map((r) => ({ c: out(hem(r.hem), r.x, r.to), r: 6.2 * r.big })), ...(p.sole ? [{ c: p.sole.floor, r: 8 }] : [])].map((h, i) => ({ ...h, seed: i + 1 }));
+  return { clay: c, stamps: [], light: { holes, form: { c: p.chest, r: 62, k: 0.1 }, back: { from: [0.8, -0.5, 0.35], k: 0.07 } } };
 }
 type Mats = Record<string, number>;
 
@@ -161,7 +175,7 @@ function corset(c: Clay, M: Mats, p: PoseC, torso: Form): void {
 
 function legs(c: Clay, M: Mats, p: PoseC): void {
   p.legs.forEach(([hip, knee, ankle], i) => {
-    const d = norm(sub(ankle, knee)), toe = at3(ankle, norm(add(d, [0.55, 0, -0.5])), 9), heel = at3(ankle, [-1, 0, -0.35], 1.3);
+    const d = norm(sub(ankle, knee)), toe = at3(ankle, norm(p.feet?.[i] ?? add(d, [0.55, 0, -0.5])), 9), heel = at3(ankle, [-1, 0, -0.35], 1.3);
     const kn = norm(sub(knee, lerp3(hip, ankle, 0.5))), f = grow(1.0, bent(i ? [lerp3(hip, knee, 0.72), knee] : [hip, lerp3(hip, knee, 0.45), lerp3(hip, knee, 0.86), knee], i ? [3.0, 2.5] : [5.0, 4.2, 2.8, 2.5], 8), egg(at3(knee, kn, 0.7), [1.7, 1.9, 2.0]), bent([knee, at3(lerp3(knee, ankle, 0.3), kn, -0.9), lerp3(knee, ankle, 0.66), ankle], [2.2, 2.6, 1.8, 1.15], 9), bent([heel, at3(ankle, d, 0.6), lerp3(ankle, toe, 0.55), toe], [1.0, 1.3, 1.3, 0.4], 8));
     lay(c, `leg${i}`, M.skin, f, [Math.min(hip[0], ankle[0], toe[0]) - 7, Math.min(hip[1], ankle[1]) - 7, toe[2] - 2], [Math.max(hip[0], knee[0]) + 7, Math.max(hip[1], ankle[1]) + 7, hip[2] + 2], 0.55);
   });
@@ -184,7 +198,7 @@ function gown(c: Clay, M: Mats, p: PoseC): void {
       return z;
     }));
   }
-  c.skin('gown', M.white, rows, { back: M.inside });
+  c.skin('gown', M.black, rows, { back: M.black });
   // (the light along each ridge, the dark along each valley: long lines that run with the silk)
   for (const l of ridge) runs(l).forEach((r) => c.line('gown', r, { add: 1 }, 1.8));
   for (const l of valley) runs(l).forEach((r) => c.line('gown', r, { add: -1 }, 2.2));
@@ -233,31 +247,57 @@ function head(c: Clay, M: Mats, p: PoseC): void {
   p.hair.forEach((k, i) => { const pts = curve(k.map((q) => H(...q)), 6), r = [2.4, 3.2, 3, 2.5, 1.5, 0.12]; c.tube(`lock${i}`, M.hair, pts, r.map((v) => v * 0.6), { ry: r, ref: norm([0.3, 0.6, 0.7]), n: 10, steps: 30, bump: (_t, d) => 0.12 * Math.cos((d * Math.PI) / 60) }); });
 }
 
-/** Her train: one long run of silk from her shoulders down her back and off beside her, its folds along the way it flows; and the hands of the dead under her. */
-function train(c: Clay, M: Mats, p: PoseC): void {
-  const o = p.train, R = 120, N = 84, line = even(o.path, R), rows: V3[][] = [], [cf, cl, cu] = p.chestW, valley = new Map<number, V3[]>(), ridge = new Map<number, V3[]>();
+/** The hem of her robe at `u` of its way round: a peak where a hand of the dead holds it, hanging between two of them, running free past the rest. */
+function hemAt(o: PoseC['robe'], u: number): { p: V3; f: number; swag: boolean } {
+  const h = o.hem, n = h.length - 1;
+  let i = 0;
+  while (i < n - 1 && u > h[i + 1][0]) i++;
+  const f = clamp((u - h[i][0]) / (h[i + 1][0] - h[i][0])), [, A, ha, sag] = h[i], [, B, hb] = h[i + 1], chord = sub(B, A), Q = (k: number): V3 => h[k < 0 ? 0 : k > n ? n : k][1];
+  const ta = ha ? chord : mul(sub(B, Q(i - 1)), 0.55), tb = hb ? chord : mul(sub(Q(i + 2), A), 0.55), g = ha && hb ? mixn(f, sm(f), 0.7) : ha ? Math.pow(f, 1.3) : hb ? 1 - Math.pow(1 - f, 1.3) : f, g2 = g * g, g3 = g2 * g;
+  const q = add(add(mul(A, 2 * g3 - 3 * g2 + 1), mul(ta, g3 - 2 * g2 + g)), add(mul(B, -2 * g3 + 3 * g2), mul(tb, g3 - g2)));
+  return { p: [q[0], q[1], q[2] - sag * 4 * g * (1 - g)], f, swag: !!(ha && hb) };
+}
+/** Her robe: lines of silk from her shoulders to the hem, each leaving the one and coming to the other its own way; long folds down it, and between two hands the hem hangs in swags. Under it, those who carry it. */
+function robe(c: Clay, M: Mats, p: PoseC): void {
+  const o = p.robe, N = 176, R = 84, rows: V3[][] = [], ridge = new Map<number, V3[]>(), valley = new Map<number, V3[]>(), hung = Array.from({ length: N + 1 }, (_, j) => hemAt(o, j / N));
   const put = (m: Map<number, V3[]>, k: number, i: number, q: V3): void => { let l = m.get(k); if (!l) m.set(k, (l = [])); l[i] = q; };
+  const at = (u: number, v: number): V3 => {
+    const a = readP(o.top, u), b = hemAt(o, u).p, t0 = readP(o.leave, u), t1 = readP(o.come, u), v2 = v * v, v3 = v2 * v, h0 = 2 * v3 - 3 * v2 + 1, h1 = v3 - 2 * v2 + v, h2 = -2 * v3 + 3 * v2, h3 = v3 - v2;
+    return [a[0] * h0 + t0[0] * h1 + b[0] * h2 + t1[0] * h3, a[1] * h0 + t0[1] * h1 + b[1] * h2 + t1[1] * h3, a[2] * h0 + t0[2] * h1 + b[2] * h2 + t1[2] * h3];
+  };
   for (let i = 0; i <= R; i++) {
-    const t = i / R, m = line[i], d = norm(sub(line[Math.min(R, i + 1)], line[Math.max(0, i - 1)])), s0 = readP(o.side, t), s1 = norm(sub(s0, mul(d, s0[0] * d[0] + s0[1] * d[1] + s0[2] * d[2]))), n0 = norm(cross(d, s1)), ro = read(o.roll, t), side = turn(s1, d, ro), n = turn(n0, d, ro);
-    const w = read(o.wide, t), deep = read(o.deep, t), hug = 1 - sm(t / 0.3);
+    const v = i / R;
     rows.push(Array.from({ length: N + 1 }, (_, j) => {
-      const u = (j / N) * 2 - 1, e = Math.abs(u), ph = 1.7 * t + 0.4 * Math.sin(t * 5), x = u * o.folds * (1 + 0.16 * Math.sin(u * 3 + t * 4)) + ph;
-      // (broad round ridges, narrow valleys between them; each ridge as high as it likes)
-      const fold = (2 * Math.pow(Math.abs(Math.sin(x)), 0.72) - 1.2) * (0.72 + 0.28 * Math.sin(Math.floor(x / Math.PI) * 2.4 + 0.7));
-      // (round her shoulders it lies close; its edges hang and turn over; its end runs out in points)
-      const round = read(o.wrap, t) * (u > 0 ? o.near : 1) * w * (1 - Math.sqrt(Math.max(0, 1 - e * e * 0.96))), ragged = 1 - 0.5 * sm((t - 0.86) / 0.14) * (0.5 + 0.5 * Math.sin(u * 9 + 1));
-      const q = at3(at3(m, side, u * w * (1 - 0.1 * hug) * ragged), n, deep * fold * (0.2 + 0.8 * sm(t * 5)) + round);
-      const f = x / Math.PI, k = Math.floor(f), g = f - k;
-      if (t > 0.05 && t < 0.97 && e < 0.94) { if (g < 0.055) put(valley, k, i, q); if (Math.abs(g - 0.42) < 0.03) put(ridge, k, i, q); }
-      return q;
+      const u = j / N, q = at(u, v), e = 0.008, du = sub(at(Math.min(1, u + e), v), at(Math.max(0, u - e), v)), dv = sub(at(u, Math.min(1, v + e)), at(u, Math.max(0, v - e))), n = norm(cross(du, dv)), { f, swag } = hung[j], bow = 4 * f * (1 - f);
+      // (a long fold: a broad round ridge, a narrow valley; it dies into the swags, and where the silk is gathered in a hand)
+      const x = u * o.folds + 0.3 * Math.sin(u * 13 + v * 2.2) + o.seed, k = Math.floor(x), g = x - k, long = (2 * Math.pow(Math.abs(Math.sin(x * Math.PI)), 0.6) - 1.2) * (0.72 + 0.28 * Math.sin(k * 2.6 + 1)), near = sm((v - 0.5) / 0.5);
+      const w = ((1 - v) * 15) / (bow + 0.05), hang = swag ? 1.25 * Math.cos(w * Math.PI * 2) * Math.exp(-0.75 * w) * Math.sqrt(bow) * near : 0, deep = o.deep * Math.min(1, 0.1 + 1.5 * v) * (swag ? 1 - near * (1 - 0.35 * bow) : 1) * Math.min(1, 8 * u + 0.2, 8 * (1 - u) + 0.2);
+      const z = at3(q, n, deep * long + hang);
+      if (v > 0.06 && v < (swag ? 0.86 : 0.97) && u > 0.02 && u < 0.98) { if (g < 0.07) put(valley, k, i, z); if (Math.abs(g - 0.4) < 0.04) put(ridge, k, i, z); }
+      return z;
     }));
   }
-  void cf; void cl; void cu;
-  c.skin('train', M.inside, rows, { back: M.ash });
-  for (const j of [1, N - 1]) c.line('train', rows.slice(6).map((r) => r[j]), { add: 1 }, 1.4);
-  for (const l of valley.values()) runs(l).forEach((r) => c.line('train', r, { add: -1 }, 2));
-  for (const l of ridge.values()) runs(l).forEach((r) => c.line('train', r, { add: 1 }, 1.2));
+  c.skin('robe', M.inside, rows, { back: M.ash });
+  for (const l of valley.values()) runs(l).forEach((r) => c.line('robe', r, { add: -1 }, 1.8));
+  for (const l of ridge.values()) runs(l).forEach((r) => c.line('robe', r, { add: 1 }, 1.2));
+  // (the swags: a dark line and a light one from hand to hand; the hem's own edge)
+  for (let s = 0; s < o.hem.length - 1; s++) {
+    if (!o.hem[s][2] || !o.hem[s + 1][2]) continue;
+    for (const [up, add0] of [[0.075, -1], [0.11, 1], [0.165, -1]] as const) { const l: V3[] = []; for (let k = 1; k <= 23; k++) { const f = k / 24, u = mixn(o.hem[s][0], o.hem[s + 1][0], f), v = 1 - up * 4 * f * (1 - f), i = v * R, j = Math.round(u * N), i0 = Math.floor(i); l.push(lerp3(rows[i0][j], rows[Math.min(R, i0 + 1)][j], i - i0)); } c.line('robe', l, { add: add0 }, 1.4); }
+  }
+  c.line('robe', rows[R], { add: 1 }, 1.4);
   p.dead.forEach((r, i) => deadHand(c, r.dark ? M.deadFar : M.dead, `dead${i}`, r, i));
+  p.bear.forEach((r, i) => { const j = Math.round(o.hem[r.hem][0] * N), P = rows[R][j], a = rows[R][Math.max(0, j - 3)], b = rows[R][Math.min(N, j + 3)], inn = norm(sub(rows[R - 8][j], P)); bearer(c, M.dead, `bear${i}`, P, norm(sub(b, a)), inn, r, i); });
+  // (the one she stands on: an open hand like a cup under her foot)
+  if (p.sole) { const { wrist, floor } = p.sole, h = openHand({ long: 14.6, wide: 3.0, finger: 0.86, tip: 0.42 }, wrist, norm(add(U, add(mul(PL, 0.22), mul(TO, -0.1)))), norm(add(TO, mul(U, -0.3))), { curl: [0.34, 0.4, 0.4, 0.34], lift: [0, 0, 0, 0], fan: 46, thumb: 1.2, side: 1, wrist: 1.6 }); lay(c, 'dead9', M.dead, grow(0.6, bent([at3(floor, U, -4), lerp3(floor, wrist, 0.55), wrist], [2.5, 2.2, 1.6], 8), h.form), [Math.min(wrist[0], floor[0]) - 13, Math.min(wrist[1], floor[1]) - 13, 0.1], [Math.max(wrist[0], floor[0]) + 13, Math.max(wrist[1], floor[1]) + 13, wrist[2] + 17], 0.42); }
+}
+/** One who carries: an arm out of the floor under a corner of the hem, the hand laid over it from outside, its long fingers hooked into the silk. */
+function bearer(c: Clay, m: number, name: string, at: V3, hem: V3, up: V3, r: PoseC['bear'][number], i: number): void {
+  const big = r.big, out = norm(add(mul(norm(cross(up, hem)), r.inside ? -1 : 1), mul(U, 0.1))), way = turn(norm(add(up, mul(out, 0.16))), out, r.turn);
+  const wrist = at3(at3(at, up, -3.4 * big), out, 2.1 * big), h = openHand({ long: 12.4 * big, wide: 2.5 * big, finger: 0.7 * big, tip: 0.34 }, wrist, way, out, { curl: r.curl ?? [0.3, 0.24, 0.3, 0.42], lift: [3, 0, 0, 4], fan: 40, thumb: 1.15, side: i % 2 ? 1 : -1, wrist: 1.35 * big });
+  const foot0 = add(at, add(mul(PL, -r.x / 1.1547), mul(TO, r.to))), foot: V3 = [foot0[0], foot0[1], 0], low = at3(foot, U, -4), mid = at3(lerp3(foot, wrist, 0.55), PL, (i % 2 ? 1 : -1) * 0.9);
+  const lo: V3 = [Math.min(at[0], foot[0]) - 11, Math.min(at[1], foot[1]) - 11, 0.1], hi: V3 = [Math.max(at[0], foot[0]) + 11, Math.max(at[1], foot[1]) + 11, at[2] + 14 * big];
+  lay(c, name, m, grow(0.5, bent([low, mid, lerp3(mid, wrist, 0.6), wrist], [2.0 * big, 1.95 * big, 1.5 * big, 1.2 * big], 9), h.form), lo, hi, 0.42);
 }
 /** A hand of the dead, out of the floor at its wrist. */
 function deadHand(c: Clay, m: number, name: string, r: PoseC['dead'][number], i: number): void {

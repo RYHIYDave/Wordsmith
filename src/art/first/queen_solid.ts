@@ -416,6 +416,8 @@ const LS = 3.5, SKY = 1.6;
 /** The thin dark line of all heroes; how much nearer a part must be to end before another (dots); how short a bit of it is none. */
 export const INK: RGB = [0x12, 0x0f, 0x2c];
 const STEP = 0.7, BIT = 4;
+/** A hole in the floor: its dark, and the near lip of it. */
+const HOLE: readonly RGB[] = [[0x0a, 0x08, 0x18], [0x24, 0x1f, 0x3c]];
 
 type Put = (i: number, z: number, u: number, v: number) => void;
 function fill(ax: number, ay: number, az: number, bx: number, by: number, bz: number, cx: number, cy: number, cz: number, W: number, H: number, put: Put): void {
@@ -459,6 +461,8 @@ export interface Light {
   form?: { c: V3; r: number; k: number };
   /** Things that burn and light what faces them: a line, how far, how strong; the colours they give, dark to light. */
   lamps?: readonly { a: V3; b: V3; r: number; k: number; hue: readonly RGB[] }[];
+  /** Where the floor has broken open under something: the middle of each hole, its half-width in dots, a number of its own. Dark, ragged, under everything, no edge of light in it. */
+  holes?: readonly { c: V3; r: number; seed: number }[];
 }
 
 export function paint(clay: Clay, v: View, stamps: readonly Stamp[] = [], light: Light = {}, rim: string | null = FRIEND_RIM, lined = true): Painted {
@@ -677,6 +681,14 @@ export function paint(clay: Clay, v: View, stamps: readonly Stamp[] = [], light:
     for (const k of on) put(k, INK);
   }
   if (rim) edge(out, rim);
+  for (const h of light.holes ?? []) {
+    const [cx, cy] = at(h.c), R = h.r * 1.5;
+    for (let y = Math.floor(cy - R); y <= cy + R; y++) for (let x = Math.floor(cx - R); x <= cx + R; x++) {
+      const k = y * W + x, dx = (x + 0.5 - cx) / h.r, dy = (y + 0.5 - cy) / (h.r * 0.5), a = Math.atan2(dy, dx), q = Math.hypot(dx, dy) / (1 + 0.2 * Math.sin(a * 3 + h.seed * 2.1) + 0.14 * Math.sin(a * 5 - h.seed * 1.3));
+      if (x < 1 || y < 1 || x >= W - 1 || y >= H - 1 || part[k] >= 0 || q > 1) continue;
+      put(k, q > 0.74 && dy > 0 ? HOLE[1] : HOLE[0]);
+    }
+  }
   return { px: out, part, stuff: ink, tone, z: z1, names: clay.names, at };
 }
 export const mixRGB = (a: RGB, b: RGB, k: number): RGB => [Math.round(a[0] + (b[0] - a[0]) * k), Math.round(a[1] + (b[1] - a[1]) * k), Math.round(a[2] + (b[2] - a[2]) * k)];
