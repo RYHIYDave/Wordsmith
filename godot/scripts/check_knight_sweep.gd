@@ -604,7 +604,8 @@ func _film() -> void:
 		if a != null and id == "cleave" and T > 0.4 and T < 1.3:
 			# (a step to the side of the line it cracks, near him)
 			var l := Vector2(-m.face.y, m.face.x)
-			var s := signf(d.dot(l)) if absf(d.dot(l)) > 0.05 else 1.0
+			# (to the side nearer the eye: behind the knight nobody sees him)
+			var s := 1.0 if l.x + l.y > 0.0 else -1.0
 			var spot: Vector2 = m.world + l * s * 2.0 + m.face * 0.5
 			if h.world.distance_to(spot) > 0.3:
 				_go(Iso.to_screen(spot.x - h.world.x, spot.y - h.world.y).normalized())
