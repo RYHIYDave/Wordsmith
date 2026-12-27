@@ -32,9 +32,9 @@ const ONE: Key[] = [
   // TOP: the whole of her wound the other way, all her weight on the back leg, the head out behind her at its full length
   { f: 6, p: { ...L(17, 5, 1, 20, 4, 12), ...Rf(-16, -7, 0, 0, -76, -54), px: -21, py: -3, pz: -12, yaw: -76, twist: -50, pitch: -9, bend: -10, side: 10, faceTurn: 48, ...rh(-20, -6, 10), ...lh(23, -2, 0) }, h: [-176, 26], c: [-162, 16] },
   // THE STRIKE: the front foot stamps out, the hips tear round, then the chest; the fist is past her side and the head is still behind it
-  { f: 7, p: { ...L(32, 7, 3, -8, 10, 12), ...Rf(-17, -6, 0, 30, -48, -32), px: 0, py: 0, pz: -11, yaw: -14, twist: -36, pitch: 6, bend: 0, side: 4, faceTurn: 18, ...rh(0, -24, 4), ...lh(14, 9, -6) }, h: [-80, 8], c: [-144, 9], heat: 2 },
+  { f: 7, p: { ...L(32, 7, 3, -8, 10, 12), ...Rf(-17, -6, 0, 30, -48, -32), px: 0, py: 0, pz: -11, yaw: -14, twist: -36, pitch: 6, bend: 0, side: 4, faceTurn: 18, ...rh(0, -24, 4), ...lh(14, 9, -6) }, h: [-80, 8], c: [-144, 9] },
   // THE HIT: fist, haft, chain, head: one line, dead ahead, the hips already past it
-  { f: 8, p: { ...L(35, 8, 0, 0, 18, 14), ...Rf(-17, -5, 0, 52, -18, -12), px: 12, py: 5, pz: -14, yaw: 50, twist: 34, pitch: 15, bend: 7, side: -6, faceTurn: -20, ...rh(25, 2, -3), ...lh(8, 17, -8) }, h: [3, -4], c: [-9, -4], heat: 2 },
+  { f: 8, p: { ...L(35, 8, 0, 0, 18, 14), ...Rf(-17, -5, 0, 52, -18, -12), px: 12, py: 5, pz: -14, yaw: 50, twist: 34, pitch: 15, bend: 7, side: -6, faceTurn: -20, ...rh(25, 2, -3), ...lh(8, 17, -8) }, h: [3, -4], c: [-9, -4] },
   // (past them: now it is the head that pulls. It drags the haft after it, her shoulders after that, and the back foot comes round on its toes; she leans out against it)
   { f: 9, p: { ...L(35, 8, 0, 0, 24, 18), ...Rf(-15, -3, 0, 56, -4, -2), px: 16, py: -2, pz: -14, yaw: 68, twist: 40, pitch: 14, bend: 8, side: 2, faceTurn: -24, ...rh(17, 21, -2), ...lh(-2, 18, -9) }, h: [34, -4], c: [50, 0] },
   { f: 10, p: { ...L(35, 8, 0, 0, 30, 24), ...Rf(-12, -1, 1, 56, 8, 8), px: 17, py: -6, pz: -13, yaw: 80, twist: 44, pitch: 7, bend: 6, side: 9, faceTurn: -20, ...rh(6, 25, 1), ...lh(-7, 12, -10) }, h: [66, 0], c: [86, 6] },
@@ -73,13 +73,13 @@ const THREE: Key[] = [
   // THE STRIKE: off the back leg, up and over: the haft is through, the head is still over her
   { f: 7, p: { ...L(32, 7, 14, -10, 4, 10), ...Rf(-19, -6, 2, 58, -28, -20), px: 7, py: 0, pz: 2, yaw: -8, twist: -12, pitch: 8, bend: -8, side: 2, faceTurn: 8, faceUp: 12, ...rh(4, -9, 26) }, h: [180, 82], c: [200, 50], both: 1, heat: 3 },
   // THE HIT: it has her: both feet off the floor, everything she has in one line behind the head
-  { f: 8, p: { ...L(33, 8, 9, -8, 6, 10), ...Rf(-20, -6, 14, 60, -10, -10), px: 27, py: 0, pz: 4, yaw: 34, twist: 26, pitch: 30, bend: 8, side: 0, faceTurn: -18, faceUp: 14, ...rh(26, 2, 4) }, h: [0, -4], c: [0, -10], both: 1, heat: 3 },
+  { f: 8, p: { ...L(33, 8, 9, -8, 6, 10), ...Rf(-20, -6, 14, 60, -10, -10), px: 27, py: 0, pz: 4, yaw: 34, twist: 26, pitch: 30, bend: 8, side: 0, faceTurn: -18, faceUp: 14, ...rh(26, 2, 4) }, h: [0, -4], c: [0, -10], both: 1, heat: 1 },
   // (she comes down on the front foot, deep; the head bites the floor and goes on to her left, she after it)
-  { f: 9, p: { ...L(38, 8, 0, 0, 12, 12), ...Rf(-13, -5, 9, 64, -6, -6), px: 30, py: 1, pz: -12, yaw: 44, twist: 32, pitch: 30, bend: 12, faceTurn: -20, faceUp: 12, ...rh(25, 6, -4) }, h: [8, -16], c: [14, -22], both: 1, heat: 2.6 },
-  { f: 11, p: { ...L(38, 8, 0, 0, 20, 18), ...Rf(-12, -4, 0, 62, -2, 0), px: 29, py: -1, pz: -17, yaw: 58, twist: 34, pitch: 22, bend: 14, side: 2, faceTurn: -18, faceUp: 10, ...rh(17, 15, -8) }, h: [36, -14], c: [46, -20], both: 1, heat: 1.8 },
+  { f: 9, p: { ...L(38, 8, 0, 0, 12, 12), ...Rf(-13, -5, 9, 64, -6, -6), px: 30, py: 1, pz: -12, yaw: 44, twist: 32, pitch: 30, bend: 12, faceTurn: -20, faceUp: 12, ...rh(25, 6, -4) }, h: [8, -16], c: [14, -22], both: 1, heat: 1 },
+  { f: 11, p: { ...L(38, 8, 0, 0, 20, 18), ...Rf(-12, -4, 0, 62, -2, 0), px: 29, py: -1, pz: -17, yaw: 58, twist: 34, pitch: 22, bend: 14, side: 2, faceTurn: -18, faceUp: 10, ...rh(17, 15, -8) }, h: [36, -14], c: [46, -20], both: 1, heat: 1 },
   { f: 13, p: { ...L(38, 8, 0, 0, 24, 20), ...Rf(-13, -4, 0, 56, -4, -2), px: 23, py: -3, pz: -16, yaw: 60, twist: 30, pitch: 12, bend: 10, side: 6, faceTurn: -12, faceUp: 8, ...rh(10, 17, -6) }, h: [54, -2], c: [62, -20], both: 1 },
   // (she wrenches it free, up and back over her head to her right side, and the shield stands again before her palm)
-  { f: 15.2, p: { ...L(33, 8, 0, 0, 20, 18), ...Rf(-12, -5, 0, 40, -16, -10), px: 13, py: -3, pz: -12, yaw: 28, twist: 12, pitch: 0, bend: -2, side: 4, faceTurn: 2, faceUp: 8, ...rh(8, 2, 14), ...lh(13, 5, -3) }, h: [40, 52], c: [54, 30], both: 0.35, heat: 1.5 },
+  { f: 15.2, p: { ...L(33, 8, 0, 0, 20, 18), ...Rf(-12, -5, 0, 40, -16, -10), px: 13, py: -3, pz: -12, yaw: 28, twist: 12, pitch: 0, bend: -2, side: 4, faceTurn: 2, faceUp: 8, ...rh(8, 2, 14), ...lh(13, 5, -3) }, h: [40, 52], c: [54, 30], both: 0.35 },
   { f: 17.4, p: { ...L(23, 8, 2, 0, 20, 20), ...Rf(-10, -6, 0, 18, -34, -24), px: 5, py: -2, pz: -8, yaw: 0, twist: 12, pitch: -3, bend: -3, side: -2, faceTurn: 2, faceUp: 6, ...rh(-2, -11, 16), ...lh(14, 8, -5) }, h: [-50, 62], c: [-40, 62], both: 0 },
   { f: 19.6, p: { ...L(12, 11, 0, 0, 26, 28), ...Rf(-6, -6, 0, 5, -44, -36), px: 0, py: -3, pz: -6, yaw: -16, twist: 20, pitch: -1, bend: 0, side: -4, faceTurn: 3, faceUp: 5, ...rh(-1, -15, 0), ...lh(14, 12, -8) }, h: [-64, 36], c: [-74, -30] },
   { ...REST0, f: END },

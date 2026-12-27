@@ -33,7 +33,7 @@ function wayOf(m: Move, t: number, back: number, eye: V3): Seen[] {
 }
 const put = (f: Form, P: readonly V3[], eye: V3, U: readonly number[]): void => { for (let i = 1; i < P.length - 1; i++) f.tri(P[0], P[i], P[i + 1], eye, eye, eye, [U[0], 0], [U[i], 0], [U[i + 1], 0]); };
 
-export function laySweep(f: Form, m: Move, t: number, eye: V3, o: { left?: number; seed?: number; hot?: boolean; back?: number } = {}): void {
+export function laySweep(f: Form, m: Move, t: number, eye: V3, o: { left?: number; seed?: number; hot?: boolean; back?: number; /** how long its bristles are (1) */ long?: number } = {}): void {
   const left = o.left ?? 1, seed = o.seed ?? 1, W = wayOf(m, t, o.back ?? 1.9, eye), M = W.length - 1, R = CF_FLAIL.spikes, stuff = o.hot ? STUFF.light : STUFF.iron, N = 9;
   const at = (a: number, k: number): { p: V3; v: number } => { const x = clamp(a) * M, i = Math.min(M - 1, Math.floor(x)), u = x - i, p = W[i], q = W[i + 1]; return { p: add(lerp3(p.iron, q.iron, u), mul(lerp3(p.side, q.side, u), k * R)), v: p.v + (q.v - p.v) * u }; };
   const S = 16, stroke = (name: string, where: (a: number) => { p: V3; w: V3 }, from: number, long: number, bright: number): void => {
@@ -47,7 +47,7 @@ export function laySweep(f: Form, m: Move, t: number, eye: V3, o: { left?: numbe
     const k = ((i + 0.5) / N) * 2 - 1, h = hash(i, seed, 41), h2 = hash(i, seed, 77);
     if (left < 1 && h2 > left + 0.1) continue;
     // (three grooves its spikes cut run far back; what is between them is short)
-    const long = clamp((i % 3 === 1 ? 0.82 : 0.46) + 0.34 * (h - 0.4) + 0.12 * (1 - k * k), 0.15, 1), from = left < 1 ? 0.35 * (1 - left) * h : 0, half = (R / N) * (1.1 + 0.35 * h) * (left < 1 ? 0.45 + 0.55 * left : 1);
+    const long = clamp(((i % 3 === 1 ? 0.82 : 0.46) + 0.34 * (h - 0.4) + 0.12 * (1 - k * k)) * (o.long ?? 1), 0.15, 1), from = left < 1 ? 0.35 * (1 - left) * h : 0, half = (R / N) * (1.1 + 0.35 * h) * (left < 1 ? 0.45 + 0.55 * left : 1);
     stroke(`sweep${i}`, (a) => { const q = at(a, k * 0.98), e = clamp((a - from) / (long - from)), fast = clamp((q.v - 14) / 60); const j = Math.min(M, Math.round(a * M)); return { p: q.p, w: mul(W[j].side, half * fast * Math.sqrt(Math.max(0, 1 - Math.pow(e, 2.4)))) }; }, from, long, 4.9 - 1.1 * Math.abs(k) + 0.7 * (h2 - 0.5) - (left < 1 ? 1.3 * (1 - left) : 0));
   }
   // (where the middle of the chain went, and the haft's cap)
@@ -96,7 +96,7 @@ const at = (n: string, fr: number): Pose => poseOf(MOVES[n], fr * FR);
 export function layBlow(f: Form, name: string, fr: number, eye: V3): void {
   const m = MOVES[name], t = fr * FR, since = (fr - HIT) * FR;
   if (name === 'tap1') {
-    if (fr >= 7 && fr <= 11) laySweep(f, m, t, eye, { left: fr <= 9 ? 1 : fr <= 10 ? 0.7 : 0.35, seed: 3, back: fr === 7 ? 1 : 1.9, hot: fr <= 9 });
+    if (fr >= 7 && fr <= 11) laySweep(f, m, t, eye, { left: fr <= 9 ? 1 : fr <= 10 ? 0.7 : 0.35, seed: 3, back: fr === 7 ? 1 : 1.9, hot: fr <= 9, long: 0.74 });
     if (since >= 0) { const p = at(name, HIT), v = sub(p.iron, at(name, HIT - 0.5).iron); laySplinters(f, p.iron, mul(norm(v), 430), eye, since + 0.02, 11, { seed: 5 }); }
   } else if (name === 'tap2') {
     const hit = at(name, HIT);
