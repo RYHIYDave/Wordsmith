@@ -6,6 +6,7 @@ import type { Move, P } from '../../src/art/first/mage_moves';
 import { Bare, SPIN, bareMage } from '../../src/art/first/mage_bare';
 import type { SIDES } from '../../src/art/first/mage_bare';
 import { solve } from '../../src/art/skeleton';
+import { sweepOf } from '../../src/art/first/mage_sweep';
 import type { Shot } from './bake';
 
 const T = tools(MAGE_BUILD, GUARD);
@@ -30,5 +31,8 @@ export function paintedMage(m: Move, i: number, side: (typeof SIDES)[number]): S
   const d = g.px, rim: number[] = [];
   for (let y = 1; y < g.h - 1; y++) for (let x = 1; x < g.w - 1; x++) { const k = (y * g.w + x) * 4; if (!d[k + 3] && (d[k - 1] || d[k + 7] || d[k + 3 - g.w * 4] || d[k + 3 + g.w * 4])) rim.push(k); }
   for (const k of rim) d.set(EDGE, k);
+  // (the light her crystal swept: before her where it is nearer the eye)
+  const sw = sweepOf(m, i, SPIN[side], CANVAS);
+  if (sw) for (let k = 0; k < g.w * g.h; k++) if (sw.d[k * 4 + 3] && (d[k * 4 + 3] < 255 || sw.z[k] > g.d[k])) d.set(sw.d.subarray(k * 4, k * 4 + 4), k * 4);
   return { w: g.w, h: g.h, d, ax: CANVAS.ax, ay: CANVAS.ay };
 }

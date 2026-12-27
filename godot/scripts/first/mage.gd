@@ -84,6 +84,7 @@ class Flight extends Node2D:
 	func _exit_tree() -> void:
 		for c in comets.values():
 			_drop(c["node"])
+			_drop(c["pool"])
 		for b in bursts:
 			_drop(b["node"])
 		comets.clear()
@@ -148,7 +149,9 @@ class Flight extends Node2D:
 			lead = clampf((h.world + me.on_floor(tip, int(me.now["side"])) - at).dot(way), 0.0, 2.4)
 			high = tip.z
 		var n := _quad(COMET, ROOM, FOOT, t, true)
-		comets[_n] = {"p": p, "node": n, "way": way, "kind": kind, "lead": lead, "high": high, "at": at, "from": at, "seen": (p["hit"] as Array).size(), "tones": t}
+		var pool := _quad(COMET, Vector2(260, 160), Vector2(130, 80), t, false)
+		_set(pool, {&"part": 1})
+		comets[_n] = {"p": p, "node": n, "pool": pool, "way": way, "kind": kind, "lead": lead, "high": high, "at": at, "from": at, "seen": (p["hit"] as Array).size(), "tones": t}
 		_place(comets[_n])
 		# (the crack in the floor begins where the comet does)
 		var s := {"from": at + way * 0.25, "way": way, "t": 0.0, "gone": 0.0, "pace": maxf(1.0, Vector2(p["vx"], p["vy"]).length()), "of": _n, "node": null, "tones": t, "big": 1.0 if kind == 2 else 0.6}
@@ -179,8 +182,10 @@ class Flight extends Node2D:
 		var whole := [2.3, 2.3, 3.2][c["kind"]] as float
 		c["at"] = at
 		c["node"].position = _seen(at).round() + Vector2(0, 0.25)
-		_set(c["node"], {&"way": c["way"], &"kind": c["kind"], &"t": float(p["age"]) + 0.3, &"wide": float(p["r"]), &"born": clampf(0.35 + float(p["age"]) / 0.09, 0.0, 1.0),
-			&"left": clampf(float(p["dist"]) / 0.9, 0.0, 1.0), &"lead": lead, &"high": high, &"tail": minf(whole, 0.55 + flown + lead - float(c["lead"]))})
+		c["pool"].position = _seen(at).round()
+		for n in [c["node"], c["pool"]]:
+			_set(n, {&"way": c["way"], &"kind": c["kind"], &"t": float(p["age"]) + 0.3, &"wide": float(p["r"]), &"born": clampf(0.35 + float(p["age"]) / 0.09, 0.0, 1.0),
+				&"left": clampf(float(p["dist"]) / 0.9, 0.0, 1.0), &"lead": lead, &"high": high, &"tail": minf(whole, 0.55 + flown + lead - float(c["lead"]))})
 
 	func _process(dt: float) -> void:
 		if h == null or not is_instance_valid(h):
@@ -214,6 +219,7 @@ class Flight extends Node2D:
 				if a != null:
 					a.chips(c["at"], 5.0, c["way"], "stone", [Color("#cfc9d2"), Color("#8e8898"), Color("#4a4458")], 5 if c["kind"] == 2 else 3, 0.7)
 				_drop(c["node"])
+				_drop(c["pool"])
 				comets.erase(id)
 		for k in _lit.keys():
 			_lit[k] = float(_lit[k]) - dt

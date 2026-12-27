@@ -3,7 +3,7 @@ render_mode unshaded;
 // WHAT FLIES FROM THE MAGE'S STAFF: a comet. Drawn dot by dot from numbers, so that it lies right whichever way it goes and in whatever colours her words give it.
 //   - THE HEAD, white hot, at the height of her chest; its TAIL of torn tongues behind it;
 //   - THE BOW WAVE it pushes before it over the floor, as wide as what it strikes (`wide` tiles to either side): a wall of light, high in the middle, low at its ends;
-//   - ITS LIGHT on the floor under it, in two clean steps.
+//   - ITS LIGHT on the floor under it, in two clean steps (`part` 1).
 // `kind`: 0 the crack (its tail snakes like a whip), 1 the whirl (its tail bent like the swing it came from), 2 the lunge (the greatest: a lance's head, the longest tail).
 // No soft edge anywhere: every dot is one of five tones or nothing.
 uniform vec2 size = vec2(400.0, 320.0);
@@ -22,6 +22,8 @@ uniform int kind = 2;
 uniform float lead = 0.0;
 uniform float high = 30.0;
 uniform float tail = 3.1;
+// (0 the comet; 1 only its light on the floor: that lies under who stands, and is a picture of its own)
+uniform int part = 0;
 uniform vec4 tones[5] : source_color;
 uniform float over = 1.0;
 
@@ -42,12 +44,14 @@ void fragment() {
 	float big = kind == 2 ? 1.0 : 0.0;
 	float R = (kind == 2 ? 13.0 : 10.5) * (0.55 + 0.45 * born) * (0.6 + 0.4 * left);
 	float long = max(0.3, tail) * (0.35 + 0.65 * left);
-	// ITS LIGHT ON THE FLOOR
-	vec2 q = on_floor(p);
-	float u = dot(q, way), v = dot(q, side);
-	float pool = length(vec2(u + 0.35, v) * vec2(u + 0.35 < 0.0 ? 0.55 : 1.0, 1.0)) / (1.35 + 0.25 * big);
-	pool += (noise(vec2(atan(v, u + 0.35) * 2.0, seed)) - 0.5) * 0.12;
-	if (pool < 1.0) { tone = pool < 0.6 ? 2.0 : 1.0; clear = (pool < 0.6 ? 0.26 : 0.13) * left * born; }
+	if (part == 1) {
+		// ITS LIGHT ON THE FLOOR, in two clean steps, long the way it flies
+		vec2 q = on_floor(p) - way * lead * 0.6;
+		float u = dot(q, way) + 0.3, v = dot(q, side);
+		float pool = length(vec2(u * (u < 0.0 ? 0.6 : 1.0), v)) / (1.15 + 0.25 * big) + (noise(vec2(atan(v, u) * 2.0, seed)) - 0.5) * 0.1;
+		if (pool > 1.0) { discard; }
+		COLOR = vec4(tones[2].rgb, (pool < 0.58 ? 0.22 : 0.10) * left * born * over);
+	} else {
 	// THE BOW WAVE: a wall stood on a bent line on the floor, looked through from the eye down: the highest that is hit is the nearest
 	float W = wide * (0.5 + 0.5 * born);
 	for (int k = 13; k >= 0; k--) {
@@ -87,7 +91,7 @@ void fragment() {
 	float k0 = s > 0.0 ? s / (L + R) : 0.0;
 	if (s > -nose * 1.15 && k0 < 1.0) {
 		// (the whirl's bent like the swing it came from; the crack's snakes like the whip; the lunge's hardly stirs)
-		float bent = kind == 1 ? k0 * k0 * 34.0 : (kind == 0 ? sin(k0 * 7.5 - t * 21.0 + seed) * 15.0 * smoothstep(0.05, 0.6, k0) : sin(k0 * 5.0 - t * 13.0 + seed) * 5.0 * k0);
+		float bent = kind == 1 ? k0 * k0 * 34.0 * clamp(long / 2.3, 0.3, 1.0) : (kind == 0 ? sin(k0 * 7.5 - t * 21.0 + seed) * 15.0 * smoothstep(0.05, 0.6, k0) * clamp(long / 2.3, 0.15, 1.0) : sin(k0 * 5.0 - t * 13.0 + seed) * 5.0 * k0);
 		float cc = c + bent;
 		float shape = s < 0.0 ? R * sqrt(max(0.0, 1.0 - (s * s) / (nose * nose))) : R * (1.0 + 0.55 * smoothstep(0.0, 0.28, k0) * (1.0 - k0)) * pow(1.0 - k0, 0.62);
 		float body = abs(cc) / max(shape, 0.4);
@@ -115,4 +119,5 @@ void fragment() {
 	if (tone < -0.5) { discard; }
 	vec4 col = tones[int(tone + 0.5)];
 	COLOR = vec4(col.rgb, clear * over);
+	}
 }
