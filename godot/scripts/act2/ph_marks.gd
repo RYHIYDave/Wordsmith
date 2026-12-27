@@ -545,8 +545,9 @@ static func air(P, c: CanvasItem, p: Dictionary) -> void:
 
 
 static func _glyph(w: String) -> Array:
-	var T: Dictionary = Perils._fx.get("tables", {}).get("ph", {})
-	return T.get("glyph", {}).get(w, ["..oo..", ".XXXX.", "XX..XX", ".XXXX.", "..oo.."])
+	# (the sign the word's rune has: runes_carved.gd)
+	var g: Array = preload("res://scripts/runes_carved.gd").cells(w)
+	return g if not g.is_empty() else ["..oo..", ".XXXX.", "XX..XX", ".XXXX.", "..oo.."]
 
 
 ## drawHeldWord: its own rune, burning the enemy's pink (game pixels: the screen's two), a ring of pink round it slowly turning,
@@ -557,10 +558,12 @@ static func _held(c: CanvasItem, sx: float, sy: float, w: String, t: float) -> v
 	var rows := _glyph(w)
 	var H := rows.size()
 	var W: int = str(rows[0]).length()
+	# (sixteen fine cells take the place of seven coarse ones)
+	var cell := CELL if H <= 8 else 1.0
 	var grow := _sm(t / 0.25)
 	var pulse := 0.5 + 0.5 * sin(t * 6.0)
 	var bob := float(GP.rnd(sin(t * 2.2) * 1.5))
-	var R := (maxi(W, H) * CELL) / 2.0 + 4.0
+	var R := (maxi(W, H) * cell) / 2.0 + 4.0
 	for i in 24:
 		if i % 3 == 2:
 			continue
@@ -572,11 +575,11 @@ static func _held(c: CanvasItem, sx: float, sy: float, w: String, t: float) -> v
 			var ch := row[k]
 			if ch == ".":
 				continue
-			GP.dot(c, sx + (k - W / 2.0) * CELL * grow, sy + bob + (r - H / 2.0) * CELL * grow, (FLAME[4] if pulse > 0.5 else FLAME[3]) if ch == "o" else FLAME[2], CELL, CELL, grow)
-	GP.dot(c, sx - (W * CELL) / 2.0, sy + bob + (H * CELL) / 2.0 + 1.0, SEAM, W * CELL, 1, 0.7 * grow)
+			GP.dot(c, sx + (k - W / 2.0) * cell * grow, sy + bob + (r - H / 2.0) * cell * grow, (FLAME[4] if pulse > 0.5 else FLAME[3]) if ch == "o" else FLAME[2], cell, cell, grow)
+	GP.dot(c, sx - (W * cell) / 2.0, sy + bob + (H * cell) / 2.0 + 1.0, SEAM, W * cell, 1, 0.7 * grow)
 	for i in 6:
 		var life := fmod(t * 0.8 + i / 6.0, 1.0)
-		GP.dot(c, sx + (GP.hash(i, floori(t * 0.8 + i / 6.0), 7711) - 0.5) * W * CELL, sy + bob - (H * CELL) / 2.0 - life * 14.0, FLAME[2] if i % 2 == 1 else FLAME[3], 1, 1, (1.0 - life) * 0.8 * grow)
+		GP.dot(c, sx + (GP.hash(i, floori(t * 0.8 + i / 6.0), 7711) - 0.5) * W * cell, sy + bob - (H * cell) / 2.0 - life * 14.0, FLAME[2] if i % 2 == 1 else FLAME[3], 1, 1, (1.0 - life) * 0.8 * grow)
 
 
 ## drawWordFreed: its rune breaks apart over his head and its pieces fly home to the hero, the enemy's pink going out of them and
@@ -589,6 +592,8 @@ static func _freed(c: CanvasItem, sx0: float, sy0: float, sx1: float, sy1: float
 	var rows := _glyph(w)
 	var H := rows.size()
 	var W: int = str(rows[0]).length()
+	# (sixteen fine cells take the place of seven coarse ones)
+	var cell := CELL if H <= 8 else 1.0
 	var T: Dictionary = Perils._fx.get("tables", {}).get("ph", {})
 	var own := Color(str(T.get("colour", {}).get(w, "#e8e4d8")))
 	var i := 0
@@ -599,8 +604,8 @@ static func _freed(c: CanvasItem, sx0: float, sy0: float, sx1: float, sy1: float
 				continue
 			i += 1
 			var e := _sm((q - 0.25 * GP.hash(i, 0, 7721)) / 0.75)
-			var ox := (k - W / 2.0) * CELL * (1.0 + 1.5 * sin(PI * e))
-			var oy := (r - H / 2.0) * CELL * (1.0 + 1.5 * sin(PI * e))
+			var ox := (k - W / 2.0) * cell * (1.0 + 1.5 * sin(PI * e))
+			var oy := (r - H / 2.0) * cell * (1.0 + 1.5 * sin(PI * e))
 			var px := sx0 + (sx1 - sx0) * e + ox * (1.0 - e)
 			var py := sy0 + (sy1 - sy0) * e + oy * (1.0 - e) - 18.0 * sin(PI * e)
 			GP.dot(c, px, py, FLAME[2].lerp(own, _c01(e * 1.3)), 2, 2, 1.0 - 0.5 * e)
