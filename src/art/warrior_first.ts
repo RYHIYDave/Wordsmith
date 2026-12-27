@@ -100,8 +100,8 @@ export function beltOf(s: Skeleton): Belt {
   return { c: add(s.pelvis, mul(hu, B.waist * 0.78)), f: hf, l: hl, u: hu, a: B.waistDeep + 2.5, b: B.waistHalf + 2.7 };
 }
 const onBelt = (w: Belt, deg: number, more = 0, up = 0): V3 => at3(at3(w.c, w.f, Math.cos(deg * D) * (w.a + more), w.l, Math.sin(deg * D) * (w.b + more)), w.u, up);
-/** What his coat is given at a moment. `cling`: how it goes with the thigh it lies on; `press`: how much of the wind what hangs before him feels at the least (running, it is pressed to his thighs); `sword`: it stays inside of the great sword at his hip or on his back. */
-export function clothNow(s: Skeleton, wind: V3, floor = 0.7, knee = 5.4, cling = 0.6, press = 0, sword: 'hip' | 'back' | null = null): Now[] {
+/** What his coat is given at a moment. `cling`: how it goes with the thigh it lies on; `press`: how much of the wind what hangs before him feels at the least (running, it is pressed to his thighs); `sword`: it stays inside of the great sword at his hip or on his back, or on his side of where it stands. */
+export function clothNow(s: Skeleton, wind: V3, floor = 0.7, knee = 5.4, cling = 0.6, press = 0, sword: 'hip' | 'back' | { guard: V3; point: V3; across: V3 } | null = null): Now[] {
   const w = beltOf(s), rods: Rod[] = [
     // (`knee`: the point of its plate stands five lengths out from the bone; as he runs less is asked, or his knees would part the coat and it would never hang before him)
     { a: s.hipL, b: s.kneeL, ra: B.legR[0] + 1.9, rb: B.legR[1] + knee }, { a: s.hipR, b: s.kneeR, ra: B.legR[0] + 1.9, rb: B.legR[1] + knee },
@@ -110,7 +110,7 @@ export function clothNow(s: Skeleton, wind: V3, floor = 0.7, knee = 5.4, cling =
     // (and what lies between his thighs: a flap before him does not slip through to his back)
     ...[0.4, 0.7, 1].map((k): Rod => ({ a: lerp3(s.hipL, s.kneeL, k), b: lerp3(s.hipR, s.kneeR, k), ra: 5.4 - 1.4 * k, rb: 5.4 - 1.4 * k })),
   ];
-  const g = sword === 'back' ? onHisBack(s) : { ...swordOf(s), point: s.point, across: s.across }, flat = norm(cross(g.point, g.across)), to = dot(sub(s.pelvis, g.guard), flat) >= 0 ? 1 : -1, wall = sword ? { at: g.guard, t: g.point, e: g.across, n: mul(flat, to), long: WF_SWORD.blade as number, wide: WF_SWORD.wide as number } : null;
+  const g = sword === 'back' ? onHisBack(s) : sword && sword !== 'hip' ? sword : { ...swordOf(s), point: s.point, across: s.across }, flat = norm(cross(g.point, g.across)), to = dot(sub(s.pelvis, g.guard), flat) >= 0 ? 1 : -1, wall = sword ? { at: g.guard, t: g.point, e: g.across, n: mul(flat, to), long: WF_SWORD.blade as number, wide: WF_SWORD.wide as number } : null;
   return FLAPS.map((f) => {
     const C = f.of.cols, deg = Array.from({ length: C }, (_, j) => f.a + ((f.b - f.a) * j) / (C - 1));
     return { top: deg.map((a) => onBelt(w, a, -0.3, -1.6)), out: deg.map((a) => norm(sub(onBelt(w, a, 1), onBelt(w, a)))), rods, wind: mul(wind, Math.max(f.lee, press)), floor, cling, ...(wall ? { wall } : {}) };
@@ -124,8 +124,10 @@ export interface FirstAround {
   coat?: Coat;
   /** How bright his slit burns (1), and the sword's light side. */
   burn?: number;
-  /** The light is gone out of him, 0 to 1. */
-  out?: number;
+  /** THE GREAT SWORD STANDS BY ITSELF, out of his hands: its guard, the way it points, the line across it. (What of it is under the floor is not seen, in his hands or out of them.) */
+  stands?: { guard: V3; point: V3; across: V3 };
+  /** His hands, the left and the right, open: 0 a fist, 1 quite limp. */
+  limp?: readonly [number, number];
   /** His scarf's two ends, laid with him (only for the stills: the game hangs them itself). */
   ends?: readonly End[];
   /** IN TOWN the great sword is on his back and his hands are empty: his arms folded, or loose as he runs. */
@@ -259,7 +261,7 @@ export function paintFirst(s: Skeleton, side: WuSide, around: FirstAround = {}, 
   }
 
   // --- THE ARMS ------------------------------------------------------------------------------------------------------------------------------
-  const [aS, aE, aW] = B.armR, lying = around.away ? onHisBack(s) : null, held = lying ? { ...s, point: lying.point, across: lying.across } : s, sw = lying ? { guard: lying.guard, tip: lying.tip } : swordOf(s);
+  const [aS, aE, aW] = B.armR, lying = around.away ? onHisBack(s) : around.stands ? { ...around.stands, tip: at3(around.stands.guard, around.stands.point, WF_SWORD.blade) } : null, held = lying ? { ...s, point: lying.point, across: lying.across } : s, sw = lying ? { guard: lying.guard, tip: lying.tip } : swordOf(s);
   for (const S of ['L', 'R'] as const) {
     const left = S === 'L', sh = left ? s.shoulderL : s.shoulderR, el = left ? s.elbowL : s.elbowR, hand = left ? s.handL : s.handR, out = mul(cl, left ? 1 : -1);
     const ud = norm(sub(el, sh), [0, 0, -1]), fd = norm(sub(hand, el), cf), dk = far(el);
@@ -281,8 +283,8 @@ export function paintFirst(s: Skeleton, side: WuSide, around: FirstAround = {}, 
     f.begin(`elbow${S}`, steel, dk - 0.3);
     f.loft([[-3.6, 0.4], [-2.2, 0.86], [0, 1], [2.2, 0.86], [3.6, 0.4]].map(([y, r]) => [-104, -68, -34, 0, 34, 68, 104].map((a) => at3(at3(el, ed, y), ex, Math.cos(a * D) * (aE + 2.0) * r + (a === 0 ? 1.1 * r : 0), es, Math.sin(a * D) * (aE + 1.4) * r))), { open: true });
     // (empty, a fist is closed round nothing, upright; of folded arms each hand holds the other arm)
-    const other = norm(sub(left ? s.shoulderR : s.shoulderL, left ? s.elbowR : s.elbowL)), grip = !around.away ? s.point : around.away === 'folded' ? other : sq(cu, fd);
-    hands(f, { left, hand, fd, el, out, dk, grip, trunk: breast, aW, fore });
+    const other = norm(sub(left ? s.shoulderR : s.shoulderL, left ? s.elbowR : s.elbowL)), limp = around.limp?.[left ? 0 : 1] ?? 0, grip = !around.away && limp <= 0 ? s.point : around.away === 'folded' ? other : sq(cu, fd);
+    hands(f, { left, hand, fd, el, out, dk, grip, trunk: breast, aW, fore, limp });
     pauldron(f, { left, eye, sh, out, cu, cf, ud, dk: far(sh) * 1.7 });
   }
   sword(f, held, sw);
@@ -355,9 +357,10 @@ export function swordOf(s: Skeleton): { guard: V3; tip: V3 } {
 }
 
 // --- A FIST ROUND A HILT: the back of the hand, four fingers bent round it, the thumb over them; a cuff of plum leather flared over the wrist
-interface HandAt { left: boolean; hand: V3; fd: V3; el: V3; out: V3; dk: number; grip: V3; trunk: V3; aW: number; fore: (t: number, r: number, k?: number) => V3[] }
+interface HandAt { left: boolean; hand: V3; fd: V3; el: V3; out: V3; dk: number; grip: V3; trunk: V3; aW: number; fore: (t: number, r: number, k?: number) => V3[]; limp: number }
 function hands(f: Form, h: HandAt): void {
   const S = h.left ? 'L' : 'R', g = h.grip, r = sq(h.fd, g), o0 = norm(cross(g, r)), o = dot(o0, sub(h.hand, h.trunk)) >= 0 ? o0 : mul(o0, -1);
+  const flat = norm([h.fd[0], h.fd[1], 0], h.out);
   f.begin(`cuff${S}`, plum, h.dk + 0.3);
   f.loft([h.fore(0.74, h.aW + 1.2), h.fore(0.84, h.aW + 0.8), h.fore(0.96, h.aW + 0.3)], { cap: [true, true] });
   f.begin(`palm${S}`, plum, h.dk);
@@ -366,7 +369,12 @@ function hands(f: Form, h: HandAt): void {
   for (let i = 0; i < 4; i++) {
     const y = (i - 1.5) * 2.05, k = i === 0 || i === 3 ? 0.94 : 1.04;
     f.begin(`finger${S}${i}`, finger, h.dk + (i % 2 ? -0.3 : 0.3));
-    const row = [at3(h.hand, r, 1.2, g, y, o, 2.2), at3(h.hand, r, 3.5 * k, g, y, o, 1.3), at3(h.hand, r, 3.3 * k, g, y, o, -1.6), at3(h.hand, r, 0.9, g, y, o, -2.9), at3(h.hand, r, -1.2, g, y, o, -2.0)];
+    const bent = [at3(h.hand, r, 1.2, g, y, o, 2.2), at3(h.hand, r, 3.5 * k, g, y, o, 1.3), at3(h.hand, r, 3.3 * k, g, y, o, -1.6), at3(h.hand, r, 0.9, g, y, o, -2.9), at3(h.hand, r, -1.2, g, y, o, -2.0)];
+    // (limp, they hang out before the palm, a little bent; where the floor is, they lie along it)
+    const row = h.limp > 0 ? bent.map((p, j) => {
+      const d = [1.2, 3.6, 5.6, 7.2, 8.2 * k][j], room = r[2] < -0.12 ? Math.max(0.8, (h.hand[2] - 1.6) / -r[2]) : 99, a = Math.min(d, room), q = at3(at3(h.hand, r, a, flat, d - a), g, y * (1 + 0.05 * j), o, [1.8, 1.4, 0.4, -1.0, -2.4][j] * (d > room ? 0.2 : 1));
+      return lerp3(p, [q[0], q[1], Math.max(1.2, q[2])], h.limp);
+    }) : bent;
     f.tube(row, [1.0, 1.15, 1.1, 1.0, 0.8], o, 7);
     // (each finger dark along the side it lies against the next with; its knuckle light)
     if (i < 3) f.line(`finger${S}${i}`, row.slice(0, 4).map((p, j) => at3(p, g, 0.98, r, j === 1 || j === 2 ? 0.8 : 0.2, o, j === 0 ? 0.9 : j > 2 ? -0.7 : 0.3)), { add: -1 }, 1.4);
@@ -416,8 +424,10 @@ function pauldron(f: Form, h: ShoulderAt): void {
 }
 
 // --- THE GREAT SWORD: a slab with a groove down it, one edge bright; nicks in both; a plain cross, a long grip, a heavy pommel
-function sword(f: Form, s: Skeleton, sw: { guard: V3; tip: V3 }): void {
+function sword(f: Form, s: { point: V3; across: V3 }, sw: { guard: V3; tip: V3 }): void {
   const t = s.point, e = s.across, n = norm(cross(t, e)), g = sw.guard, L = WF_SWORD.blade, W = WF_SWORD.wide;
+  // (driven into the floor, it is seen as far as the floor)
+  const seen = sw.tip[2] < -0.5 && t[2] < 0 ? Math.max(1, -g[2] / t[2]) : L, upTo = (d: readonly number[]): number[] => (seen < L ? [...d.filter((x) => x < seen - 0.4), seen] : [...d]);
   const P = (d: number, y: number, z: number): V3 => at3(g, t, d, e, y, n, z);
   const wide = (d: number): number => (d > L - 8.5 ? W * 0.8 * Math.max(0.02, (L - d) / 8.5) ** 0.8 : W * (1 - 0.2 * (d / L)));
   const nick = (d: number, side: number): number => (side > 0 ? 1.5 * tooth(d, 15.5) + 1.1 * tooth(d, 34) : 1.2 * tooth(d, 23) + 1.5 * tooth(d, 40.5));
@@ -425,14 +435,14 @@ function sword(f: Form, s: Skeleton, sw: { guard: V3; tip: V3 }): void {
   const edgeAt = (d: number, side: 1 | -1): number => side * (wide(d) - nick(d, side));
   for (const side of [1, -1] as const) for (const fc of [1, -1] as const) {
     f.begin(side > 0 ? 'edgeA' : 'edgeB', blade);
-    f.loft(at.map((d) => { const w = wide(d), r = Math.min(1, (L - d) / 9); return [P(d, edgeAt(d, side), 0), P(d, side * w * 0.36, fc * 1.35 * r)]; }), { open: true, hard: true });
+    f.loft(upTo(at).map((d) => { const w = wide(d), r = Math.min(1, (L - d) / 9); return [P(d, edgeAt(d, side), 0), P(d, side * w * 0.36, fc * 1.35 * r)]; }), { open: true, hard: true });
   }
   f.begin('groove', groove);
-  const G = L * 0.72;
+  const G = Math.min(L * 0.72, seen - 0.5);
   for (const fc of [1, -1] as const) {
     f.loft([0, G * 0.5, G, G + 2.5].map((d, i) => { const w = wide(d) * (i === 3 ? 0.02 : 0.36); return [P(d, w, fc * 1.35), P(d, 0, fc * (i === 3 ? 1.35 : 0.7)), P(d, -w, fc * 1.35)]; }), { open: true, hard: true });
     f.begin('spine', blade, 0.2);
-    f.loft([G + 0.5, L - 9, L - 4, L].map((d) => { const w = wide(d) * 0.36, r = Math.min(1, (L - d) / 9); return [P(d, w, fc * 1.36 * r), P(d, -w, fc * 1.36 * r)]; }), { open: true, hard: true });
+    if (seen > G + 1) f.loft(upTo([G + 0.5, L - 9, L - 4, L]).map((d) => { const w = wide(d) * 0.36, r = Math.min(1, (L - d) / 9); return [P(d, w, fc * 1.36 * r), P(d, -w, fc * 1.36 * r)]; }), { open: true, hard: true });
     f.begin('groove', groove);
   }
   // the cross: its ends drawn a little toward the point and broadened

@@ -13,7 +13,7 @@ import { Hung } from './first_cloth';
 import { KNIGHT_RUN3, KNIGHT_TOWN_RUN3, UNITS_PER_TILE } from './moves3';
 import { WU_TOWN_SHOD_REST } from './warrior_up_moves';
 import { FLAPS, WF_BODY, WF_SWORD, clothNow, hangCoat, swordOf } from './warrior_first';
-import type { Coat } from './warrior_first';
+import type { Coat, FirstAround } from './warrior_first';
 import type { Span } from './first_sweep';
 import { bonesAt, solve, standing } from './skeleton';
 import type { Bones, Key3, Posed, Skeleton, V3 } from './skeleton';
@@ -70,7 +70,9 @@ function flow(keys: readonly Key3[], step = FR / 2): Key3[] {
 }
 
 /** A move: its keys, how many pictures at how many a second, whether it goes round, when it lands (a picture). */
-export interface WfMove { name: string; keys: readonly Key3[]; n: number; fps: number; loop?: boolean; hit?: number; /** the air he moves through (lengths a second), the same all along or by the time gone by */ wind?: V3 | ((t: number) => V3); /** how far the game has carried him at a picture, in his lengths */ way?: (f: number) => number; /** the pictures its sweep is seen in */ swept?: readonly [number, number]; /** the rules' step given back in its first four pictures */ stepped?: boolean; /** in town: the sword on his back, his arms folded or loose */ away?: 'folded' | 'loose' }
+export interface WfMove { name: string; keys: readonly Key3[]; n: number; fps: number; loop?: boolean; hit?: number; /** the air he moves through (lengths a second), the same all along or by the time gone by */ wind?: V3 | ((t: number) => V3); /** how far the game has carried him at a picture, in his lengths */ way?: (f: number) => number; /** the pictures its sweep is seen in */ swept?: readonly [number, number]; /** the rules' step given back in its first four pictures */ stepped?: boolean; /** in town: the sword on his back, his arms folded or loose */ away?: 'folded' | 'loose'; /** what else the painter is told at a picture (his light, his sword out of his hands) */ more?: (f: number) => Partial<FirstAround> }
+/** ALL THE PAINTER IS TOLD at a picture of a move, but the scarf: paintFirst(skeletonAt(m, f, m.fps), side, aroundAt(m, f, coats)), `coats` as drape(m) gives them. */
+export const aroundAt = (m: WfMove, f: number, coats: readonly Coat[]): FirstAround => ({ coat: coats[f % m.n], ...(m.away ? { away: m.away } : {}), ...m.more?.(f) });
 
 // --- STANDING: two breaths, deep ones, the shoulders rising with them; his weight goes over and back; the point stirs; once in the round his chin comes up
 const stand: WfMove = {
@@ -199,6 +201,49 @@ const struckB: WfMove = {
   ]), [[0.6, 0, [30, 18, 34]], [2.4, 1, [36, 22, 42]], [4.6, 1, [33, 14, 22]], [6.4, 0.6, [20, 2, 24]], [8.2, 0, [10, -8, 26]]]),
 };
 
+// --- HIS FALL, 75 pictures, as the game tells it today: never on his knees and never on his face. The blow spins him right round to his own trailing blade; he hoists the hilt over his head and
+// drives it into the floor; he hangs on it, sinking; his right hand slips; he turns under the hilt, the left hand last to let go, and sits down against the flat of it, one knee up, his arm
+// on the knee. He looks up once more. The head sinks, the hand slides off the knee, and the light behind his slit goes out.
+const DRIVEN: V3 = [-32, 0, 47.6];
+const fall: WfMove = (() => {
+  const [gx, gy, gz] = DRIVEN, own = B0.stance;
+  const feet = (l: V3, r: V3, turn: number, tips: readonly [number, number] = [0, 0]): P => ({ lfx: l[0], lfy: l[1] - own, lfz: l[2] + (tips[0] > 0 ? onToes(tips[0]) : 0), lfp: tips[0], lft: turn + 12, lk: turn + 12, rfx: r[0], rfy: r[1] + own, rfz: r[2] + (tips[1] > 0 ? onToes(tips[1]) : 0), rfp: tips[1], rft: turn - 12, rk: turn - 12 });
+  const grip = (z = gz, el = -90): P => ({ ...hold(gx, gy, z, -180, el), wRoll: 90 });
+  // (hung on it: from here his hips only go down)
+  const hang: P = { ...feet([-15, -11, 0], [-5, 10, 0], -184, [8, 30]), px: -11.4, pz: -11, yaw: -180, twist: 0, pitch: -6, bend: -16, side: 0, hunch: 8, faceTurn: -180, faceUp: -30, ...grip() };
+  const sat: P = { lfx: 3.5, lfy: 9 - own, lfz: 0, lfp: 0, lft: -352, lk: -356, lkUp: 74, rfx: 15.6, rfy: -9 + own, rfz: 0.6, rfp: -52, rft: -392, rk: -372, rkUp: 60, px: -18.2, pz: -28, yaw: -364, twist: 0, pitch: -14, bend: 4, side: 2, hunch: 6, shrug: 0, faceTurn: -360, faceTilt: 0, wAz: -180, wEl: -90, wRoll: 90 };
+  const R1 = (x: number, y: number, z: number): P => ({ rhIn: 2, rhx: x, rhy: y, rhz: z });
+  const keys = letGo(flow([
+    at(0, { wAz: -193 }),
+    at(1, { px: -4, pz: -9.4, yaw: -48, twist: -34, pitch: 0, bend: -8, faceUp: -14, ...FORE(27, 7, 1.5, -8), ...REAR(-28.5, -3, 1.6, 14) }, hold(-4, -17, 30, -194, -20)),
+    at(3, { px: -11, pz: -11, yaw: -66, twist: -46, pitch: -12, bend: -24, side: 2, faceUp: 38, faceTilt: 12, faceTurn: -20, ...FORE(18, 8, 7, -22), ...REAR(-28.5, -3, 0, 0) }, hold(-13, -17, 36, -194, -27)),
+    // (it spins him: the left foot is carried across)
+    at(7, { px: -12, pz: -10, yaw: -108, twist: -38, pitch: -5, bend: -6, side: 5, faceTurn: -92, faceUp: 6, lfx: 6, lfy: 0, lfz: 5, lfp: 6, lft: -80, lk: -78, rfx: -20, rfy: 5, rfz: 2.2, rfp: 24, rft: -116, rk: -112 }, hold(-22, -15, 47, -189, -36), { wRoll: 30 }),
+    at(11, { ...feet([-15, -11.2, 0.6], [-7, 10.6, 1], -172, [0, 26]), px: -13, pz: -4.6, yaw: -164, twist: -12, pitch: 2, bend: 5, side: 0, faceTurn: -168, faceUp: 6 }, hold(-31, -1, 69, -182, -72), { wRoll: 76 }),
+    // (over his head: a moment, all of him drawn up under it)
+    at(13.4, { ...feet([-15, -11, 0], [-5, 10, 0], -183, [0, 30]), px: -13, pz: -2.4, yaw: -179, twist: 0, pitch: 4, bend: 9, hunch: 0, faceTurn: -180, faceUp: 14 }, grip(76, -89)),
+    // (DRIVEN IN, and he goes down on it)
+    at(15, hang, { pz: -9, pitch: -8, bend: -22, hunch: 14, faceUp: -36 }),
+    at(16.5, hang, { pz: -13, pitch: -9, bend: -24, hunch: 16, faceUp: -44 }),
+    at(20, hang, { pz: -11.4, faceUp: -26 }),
+    at(25, hang, { pz: -13, side: 4, bend: -15, faceUp: -10 }),
+    at(30, hang, { pz: -15.4, bend: -20, hunch: 12, faceUp: -38 }),
+    // (the right hand slips; he turns under the hilt, the left hand last)
+    at(34, hang, { pz: -18.5, bend: -12, side: -6, yaw: -200, faceTurn: -196, faceUp: -36, px: -11 }, R1(gx + 13, 15, 24)),
+    at(38, { ...feet([-10, -10, 1.6], [-4, 8.6, 0], -234, [10, 0]), lkUp: 48, rkUp: 40, px: -10.6, pz: -22.5, yaw: -246, twist: 14, pitch: -5, bend: -5, side: -4, faceTurn: -236, faceUp: -24, wAz: -180, wEl: -90, wRoll: 90 }, R1(1, 17, 17)),
+    at(42, { ...feet([0, -1, 3], [8, 2, 3], -304, [-10, -14]), px: -16.6, pz: -26.4, yaw: -312, twist: 6, pitch: -9, bend: 2, faceTurn: -304, faceUp: -12, lkUp: 60, rkUp: 50, wAz: -180, wEl: -90, wRoll: 90 }, R1(2, -16, 12)),
+    at(47, sat, { faceUp: 4, pz: -28.6, bend: 7 }, R1(-11, -20, 9)),
+    at(53, sat, { faceUp: 18, faceTurn: -352, bend: 1 }, R1(-11, -20, 8.4)),
+    at(64, sat, { bend: 9, hunch: 16, faceUp: -36, faceTilt: 9, faceTurn: -356 }, R1(-10, -20, 8.2)),
+    at(74, sat, { bend: 10, hunch: 18, faceUp: -44, faceTilt: 12, faceTurn: -358 }, R1(-10, -20, 8.2)),
+  ]), [[0, 0, [0, 0, 0]], [15, 0, [gx, 0, gz + 8.2]], [15.4, 1, [gx, 0, gz + 8.2]], [31, 1, [gx, 0, gz + 8.2]], [34, 1, [gx + 0.6, -0.4, gz + 6]], [38, 1, [gx + 3.4, -1.6, gz - 1]], [42, 1, [gx + 13, 12, 31]], [47, 1, [6, 10, 24.4]], [58, 1, [6, 10, 23.6]], [66, 1, [1, 18, 12]], [69, 1, [0, 20, 8]], [74, 1, [0, 20, 7.8]]]);
+  const free = (f: number, a: number, b: number): number => Math.max(0, Math.min(1, (f - a) / (b - a)));
+  return { name: 'fall', n: 75, fps: 30, wind: [0, 0, 0], keys, more: (f) => ({
+    burn: 1 - free(f, 56, 73),
+    ...(f > 31 ? { stands: { guard: [gx, gy, gz - WF_SWORD.guard] as V3, point: [0, 0, -1] as V3, across: [0, 1, 0] as V3 }, limp: [free(f, 40, 46) * 0.8 + free(f, 58, 68) * 0.2, free(f, 31, 36) * 0.8 + 0.2 * free(f, 44, 50)] as const } : {}),
+  }) };
+})();
+
 // --- THE CHAIN --------------------------------------------------------------------------------------------------------------------------------
 export const HIT = 10;
 /** How far the point of his blade is from him as each blow lands, in tiles: what the rules strike with (godot/scripts/heroes_first.gd REACH; today's is 1.7, his blade 1.71). */
@@ -292,7 +337,7 @@ const threeKeys = ((): Key3[] => {
 const THREE = flow(threeKeys);
 
 export const WF_MOVES = {
-  stand, run: running, town, townrun, roll, struck_f: struckF, struck_b: struckB,
+  stand, run: running, town, townrun, roll, struck_f: struckF, struck_b: struckB, fall,
   cut1: { name: 'cut1', keys: flow(stepped(oneKeys)), n: 43, fps: 30, hit: HIT, swept: [9, 13], stepped: true } as WfMove,
   cut2: { name: 'cut2', keys: flow(stepped(twoKeys)), n: 43, fps: 30, hit: HIT, swept: [9, 13], stepped: true } as WfMove,
   cut3: { name: 'cut3', keys: flow(stepped(threeKeys)), n: 30, fps: 30, hit: HIT, swept: [9, 13], stepped: true } as WfMove,
@@ -314,7 +359,7 @@ export function drape(m: WfMove, from?: Coat): Coat[] {
   const go = (t0: number, t1: number, each?: (f: number) => void): void => {
     const N = Math.round((t1 - t0) / DT), from1 = Math.round(t0 / DT);
     for (let i = 0; i < N; i++) {
-      const t = t0 + (i + 1) * DT, u = m.loop ? ((t % long) + long) % long : t, runs = m.name.endsWith('run'), now = clothNow(solve(B0, bonesAt(m.keys, R, u)), wind(t), 0.7, runs ? 4 : 5.4, runs ? 0.25 : 0.6, runs ? 2.6 : 0, m.away ? 'back' : m.hit === undefined && (!m.way || u * m.fps < 1.2 || u * m.fps > 8) ? 'hip' : null);
+      const t = t0 + (i + 1) * DT, u = m.loop ? ((t % long) + long) % long : t, runs = m.name.endsWith('run'), now = clothNow(solve(B0, bonesAt(m.keys, R, u)), wind(t), 0.7, runs ? 4 : 5.4, runs ? 0.25 : 0.6, runs ? 2.6 : 0, m.away ? 'back' : m.more?.(u * m.fps).stands ?? (m.hit === undefined && (!m.way || u * m.fps < 1.2 || u * m.fps > 8) ? 'hip' : null));
       H.forEach((h, n) => h.step(now[n], DT));
       if (each && (from1 + i + 1) % each1 === 0) each((from1 + i + 1) / each1);
     }

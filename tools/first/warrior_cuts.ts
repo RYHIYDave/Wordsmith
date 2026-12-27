@@ -5,7 +5,7 @@ import path from 'node:path';
 import { FRIEND_RIM } from '../../src/art/hero3_knight';
 import { WF_CANVAS, paintFirst } from '../../src/art/warrior_first';
 import type { Coat } from '../../src/art/warrior_first';
-import { WF_MOVES, drape, skeletonAt } from '../../src/art/warrior_first_moves';
+import { WF_MOVES, aroundAt, drape, skeletonAt } from '../../src/art/warrior_first_moves';
 import type { WfMove } from '../../src/art/warrior_first_moves';
 import type { WuSide } from '../../src/art/warrior_up';
 import { scarfAt } from './warrior_scarf';
@@ -18,7 +18,7 @@ const coats = new Map<string, Coat[]>();
 for (const q of which.split(',')) {
   const [name, side, f0] = q.split(':'), m = (WF_MOVES as Record<string, WfMove>)[name], f = Number(f0), coat = coats.get(name) ?? drape(m);
   coats.set(name, coat);
-  const { drawn } = paintFirst(skeletonAt(m, f, m.fps), side as WuSide, { coat: coat[f % m.n], ends: scarfAt(m, f, side as WuSide), away: m.away }, FRIEND_RIM), d = drawn.px.d, W = WF_CANVAS.w;
+  const { drawn } = paintFirst(skeletonAt(m, f, m.fps), side as WuSide, { ...aroundAt(m, f, coat), ends: scarfAt(m, f, side as WuSide) }, FRIEND_RIM), d = drawn.px.d, W = WF_CANVAS.w;
   let [x0, y0, x1, y1] = [W, WF_CANVAS.h, 0, 0];
   for (let y = 0; y < WF_CANVAS.h; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
   const w = x1 - x0 + 1, h = y1 - y0 + 1, b = Buffer.alloc(w * h * 4);
