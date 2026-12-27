@@ -31,8 +31,8 @@ RAMPS[FEATHER] = [[14, 14, 36], [22, 22, 48], [31, 31, 62], [42, 43, 78], [56, 5
 RAMPS[11] = [[84, 102, 156], [106, 122, 174], [134, 144, 190], [170, 162, 198], [206, 178, 198], [234, 196, 192], [248, 214, 188], [253, 232, 200], [255, 246, 226]];
 
 // --- the snow ---
-/** How deep it lies at a spot of the road or beside it (0 and less: the rock is bare), by sixteenths of a tile. */
-const F = 16, tiles = new Map<number, Float32Array>();
+/** How deep it lies at a spot of the road or beside it (0 and less: the rock is bare), by twenty-fourths of a tile. */
+const F = 24, tiles = new Map<number, Float32Array>();
 const near2 = (x: number, y: number, a: number, b: number): number => hy(x - a, y - b);
 const s01 = (t: number): number => { const u = mx(0, mn(1, t)); return u * u * (3 - 2 * u); };
 /** How far the cliff's foot is from a spot, and how far the drop: by quarters of a tile. */
@@ -59,14 +59,33 @@ function raw(x: number, y: number): number {
   const c = at(toCliff, x, y), o = at(toDrop, x, y), n = noise(x * 0.23, y * 0.23, 601), m = noise(x * 0.61, y * 0.61, 602), mid = ab(o - c) / 2, bare = 0.95 + n * 1.1 + (m - 0.5) * 0.9, deep = s01((mid - bare) / 1.1), wind = noise((x + y) * 0.42, (x - y) * 1.1, 603);
   // (rags of it still lie on the rock, more toward its sides)
   const f = noise(x * 1.5, y * 1.5, 606);
-  let h = -0.05 + 0.2 * deep + deep * (wind - 0.4) * 0.12 + 0.11 * s01((mid / bare - 0.35) * 1.4) * s01((f - 0.45) * 5) * (1 - deep);
+  let h = -0.06 - 0.2 * s01((1 - mid / bare) * 2.2) + 0.22 * deep + deep * (wind - 0.4) * 0.12;
+  h = mx(h, mn(0.035, 0.3 * s01((mid / bare - 0.25) * 1.8) * s01((f - 0.56) * 4) - 0.2));
   // the drifts against the cliff: long waves of it, high here, hardly any there
   const k = 0.25 + 1.15 * s01((noise((x - y) * 0.16 + 5, (x + y) * 0.12, 604) - 0.28) * 1.9);
   h += (k * 0.75 * Math.exp(-mx(0, c - 0.1) / (0.35 + 0.4 * k)) + (o > c ? mx(0, l) * 0.35 * k : 0)) * s01((o - 0.4) / 1.6);
   // a lip of it over the drop, its edge round
-  if (o < 1) h = mn(h + 0.1 * s01(1 - o), (0.06 + 0.2 * (noise((x - y) * 0.9, 3, 605) - 0.3) - l) * 0.8 + mx(0, o - 0.6) * 3);
-  if (h > -0.01 && h < 9) h += 0.035;
-  for (const p of prints.get(Math.floor(y * 2) * 8192 + Math.floor(x * 2)) ?? []) { const u = (x - p[0]) * p[2] + (y - p[1]) * p[3], w = -(x - p[0]) * p[3] + (y - p[1]) * p[2], e = hy(u / 0.17, w / (u > 0 ? 0.085 : 0.07)); if (e < 1) h = mn(h, mx(0.01, h - 0.11)); else if (e < 1.35) h += 0.02; }
+  // (soft, and nowhere the same: it hangs out here, has come down there in a piece, and thins out)
+  if (o < 1) {
+    const u = x - y, a = noise(u * 0.55, 3, 605), b = noise(u * 1.7 + 4, y * 0.3, 607), c1 = noise(x * 4.1, y * 4.1, 608), gone = s01((noise(u * 0.8 + 9, 5, 609) - 0.62) * 4);
+    // (the top goes over into its front in one round, no fold)
+    const p = h + 0.1 * s01(1 - o), q = (0.02 + 0.26 * (a - 0.35) + 0.16 * (b - 0.5) + 0.09 * (c1 - 0.5) - 0.34 * gone - l) * 0.62 + 0.9 * s01((o - 0.45) / 0.55), k = 0.16, e = mx(k - ab(p - q), 0) / k;
+    h = mn(p, q) - e * e * k * 0.25;
+  }
+  // where it is thin it crumbles: lumps and gaps of every size, and no rim
+  if (h > -0.12 && h < 0.13) { const t = 1 - ab(h) / 0.13; h += t * ((noise(x * 3.7, y * 3.7, 612) - 0.5) * 0.13 + (noise(x * 8.3, y * 8.3, 613) - 0.5) * 0.1); }
+  // THE PRINTS, right through it where it is thin: boots, and the three toes and the spur of a great bird
+  for (const p of prints.get(Math.floor(y * 2) * 8192 + Math.floor(x * 2)) ?? []) {
+    const u = (x - p[0]) * p[2] + (y - p[1]) * p[3], w = -(x - p[0]) * p[3] + (y - p[1]) * p[2];
+    if (p[4]) {
+      let e = 9;
+      for (const [q, k] of [[0, 0.24], [0.6, 0.21], [-0.6, 0.21], [3.14, 0.11]]) { const a = u * Math.cos(q) + w * Math.sin(q), b = -u * Math.sin(q) + w * Math.cos(q); e = mn(e, mx(-a, a - k, 0) + ab(b) - 0.012 - 0.022 * (1 - a / k)); }
+      if (e < 0.03) h -= 0.09 * s01(1 - e / 0.03);
+      continue;
+    }
+    const e = hy(u / 0.17, w / (u > 0 ? 0.085 : 0.07));
+    if (e < 1.25) h -= 0.11 * s01((1.25 - e) * 3); else if (e < 1.7 && h > 0.05) h += 0.018 * s01((1.7 - e) * 4);
+  }
   return h;
 }
 export function snowAt(x: number, y: number): number {
@@ -76,23 +95,27 @@ export function snowAt(x: number, y: number): number {
   const u = (x - i) * F, v = (y - j) * F, a = mn(F - 1, Math.floor(u)), b = mn(F - 1, Math.floor(v)), p = u - a, q = v - b, c = b * (F + 1) + a;
   return (T[c] * (1 - p) + T[c + 1] * p) * (1 - q) + (T[c + F + 1] * (1 - p) + T[c + F + 2] * p) * q;
 }
+const x0 = (i: number, t: number): number => i * 7.3 + t;
 /** Prints of boots along the way and off it to the edge, where somebody stood and looked. */
 function walkers(q: Q): void {
   prints = new Map();
-  const put = (x: number, y: number, a: number): void => { const p = [x, y, Math.cos(a), Math.sin(a)]; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const k = (Math.floor(y * 2) + j) * 8192 + Math.floor(x * 2) + i; (prints.get(k) ?? prints.set(k, []).get(k)!).push(p); } };
-  const trail = (P: number[][], off: number, s: number): void => {
+  const put = (x: number, y: number, a: number, claw = 0): void => { const p = [x, y, Math.cos(a), Math.sin(a), claw]; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const k = (Math.floor(y * 2) + j) * 8192 + Math.floor(x * 2) + i; (prints.get(k) ?? prints.set(k, []).get(k)!).push(p); } };
+  const trail = (P: number[][], off: number, s: number, claw = 0): void => {
+    const step = claw ? 0.5 : 0.62, wide = claw ? 0.1 : 0.13;
     let left = 0, foot = 1;
     for (let i = 1; i < P.length; i++) {
       const dx = P[i][0] - P[i - 1][0], dy = P[i][1] - P[i - 1][1], l = hy(dx, dy) || 1, a = Math.atan2(dy, dx);
-      for (; left < l; left += 0.62) { const t = left / l, sway = off + 0.35 * Math.sin((i + t) * 0.9 + s); foot = -foot; put(P[i - 1][0] + dx * t - (dy / l) * (sway + foot * 0.13), P[i - 1][1] + dy * t + (dx / l) * (sway + foot * 0.13), a); }
+      for (; left < l; left += step) { const t = left / l, sway = off + 0.35 * Math.sin((i + t) * 0.9 + s), j = Math.round(x0(i, t) * 97); foot = -foot; put(P[i - 1][0] + dx * t - (dy / l) * (sway + foot * wide) + (h2(j, s, 614) - 0.5) * 0.12, P[i - 1][1] + dy * t + (dx / l) * (sway + foot * wide) + (h2(j, s, 615) - 0.5) * 0.12, a + (h2(j, s, 616) - 0.5) * 0.35, claw); }
       left -= l;
     }
   };
   const M = q.way.filter((_, i) => i % 5 === 0);
+  // (a bird's go across the road from one side to the other, a few steps and she is off)
+  for (let i = 3; i < M.length - 3; i += 3) { const [x, y] = M[i], r = h2(i, 9, 617), t = r * 6.283, far = 2.6; trail(Array.from({ length: 6 }, (_, k) => [x + Math.cos(t) * (k * 0.7 - far) + 0.1 * k * k * Math.sin(t) * 0.5, y + Math.sin(t) * (k * 0.7 - far) - 0.1 * k * k * Math.cos(t) * 0.5]), 0, i, 1); }
   for (let i = 0; i < M.length - 4; i++) {
     const r = h2(i, 7, 611);
     if (i % 5 === 0) trail(M.slice(i, i + 5), (2.1 + 1.5 * r) * (i % 2 ? 1 : -1), i);
-    if (i % 9 === 4) { const [x, y] = M[i], s = r < 0.5 ? 1 : -1, P = Array.from({ length: 7 }, (_, k) => [x + k * 0.62 + s * 0.12 * k * k * 0.3, y + k * 0.62 - s * 0.12 * k * k * 0.3]); trail(P, 0, i); }
+    if (i % 4 === 2) { const [x, y] = M[i], s = r < 0.5 ? 1 : -1, P = Array.from({ length: 7 }, (_, k) => [x + k * 0.62 + s * 0.12 * k * k * 0.3, y + k * 0.62 - s * 0.12 * k * k * 0.3]); trail(P, 0, i); }
   }
 }
 
@@ -128,6 +151,9 @@ function streak(x: number, y: number, z: number): boolean {
 function floorSkin(x: number, y: number): void {
   L.roadSkin(x, y);
   if (S.m === SNOW) { S.m = ROAD; S.v = 0; }
+  // (what has crumbled off it: crumbs and single flakes on the rock, thick at its edge and then fewer; trodden wet beside it)
+  const h = snowAt(x, y);
+  if (h > -0.13) { const t = 1 + h / 0.13, a = noise(x * 6.7, y * 6.7, 618), b = noise(x * 13, y * 13, 619); if (a + t * 0.34 > 1.0 || b + t * 0.34 > 1.08) { S.m = SNOW; S.v = a > 0.72 ? 0 : -0.6; } else if (t > 0.72) S.v -= 0.5; }
 }
 function stoneSkin(x: number, y: number, z: number, u: number, nx: number, ny: number, nz: number, what: number): void {
   if (what === 4 || what === 1) {
@@ -135,8 +161,7 @@ function stoneSkin(x: number, y: number, z: number, u: number, nx: number, ny: n
     if (h > 0 && ab(z - h) < 0.03) {
       // (clean where it is deep; where feet have packed it a little darker; a crust's soft lines from the wind, few)
       S.m = SNOW;
-      const pack = h < 0.13;
-      S.v = pack ? -0.55 : 0.1;
+      S.v = h < 0.045 ? -1.1 : h < 0.12 ? -0.55 : 0.1;
       return;
     }
     if (z > 0.05 || z < -0.05) {
