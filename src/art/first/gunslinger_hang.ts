@@ -1,4 +1,4 @@
-// WHAT HANGS ON THE GUNSLINGER AND FOLLOWS HIM: the four parts of his coat's skirt, open before him, and the one free end of his
+// WHAT HANGS ON THE GUNSLINGER AND FOLLOWS HIM: the two long tails of his coat, open before him, and the one free end of his
 // scarf over his left shoulder. Real cloth (art/first/gunslinger_cloth.ts), stepped through a move once; every side takes it from there.
 import { Hung } from './gunslinger_cloth';
 import type { Now, Rod, SheetOf } from './gunslinger_cloth';
@@ -7,16 +7,13 @@ import { add, at3, len, lerp3, mul, norm, sub } from './gunslinger_paint';
 import type { Skeleton, V3 } from '../skeleton';
 
 const D = Math.PI / 180;
-/** Each part of his coat's skirt: from which to which angle round his belt it hangs (0 before him, 90 at his left); how much of the wind it gets; how much the wind opens it to its own side;
- * `turned`: how much of its width is folded back at the edge toward his front (it shows the lining). Two short ones over his hips, two long ones behind: they open like a fan when he turns. */
-export interface Tail { a: number; b: number; of: SheetOf; lee: number; open: number; turned: number }
+/** Each of his coat's two tails: from which to which angle round his belt it hangs (0 before him, 90 at his left); how much of the wind it gets; how much the wind opens it to its own side. */
+export interface Tail { a: number; b: number; of: SheetOf; lee: number; open: number }
 export const TAILS: readonly Tail[] = [
-  { a: 58, b: 112, of: { cols: 6, rows: 12, long: 36, flare: 1.0, stiff: 0.3, air: 0.6 }, lee: 0.45, open: 0.1, turned: 0.34 },
-  { a: 98, b: 178, of: { cols: 7, rows: 13, long: 42, flare: 1.1, stiff: 0.3, air: 0.6 }, lee: 1, open: 0.6, turned: 0 },
-  { a: 182, b: 262, of: { cols: 7, rows: 13, long: 42, flare: 1.1, stiff: 0.3, air: 0.6 }, lee: 1, open: 0.5, turned: 0 },
-  { a: 248, b: 302, of: { cols: 6, rows: 12, long: 36, flare: 1.0, stiff: 0.3, air: 0.6 }, lee: 0.45, open: 0.1, turned: 0.34 },
+  { a: 70, b: 178, of: { cols: 9, rows: 13, long: 41, flare: 1.0, stiff: 0.6, air: 0.6 }, lee: 1, open: 0.5 },
+  { a: 182, b: 290, of: { cols: 9, rows: 13, long: 41, flare: 1.0, stiff: 0.6, air: 0.6 }, lee: 1, open: 0.45 },
 ];
-/** (what hangs comes in this order: the four of his coat, then the scarf's free end) */
+/** (what hangs comes in this order: the two tails, then the scarf's free end) */
 export const SCARF_AT = TAILS.length;
 export const SCARF: SheetOf = { cols: 4, rows: 13, long: 44, flare: 0.35, stiff: 0.1, air: 0.9 };
 export interface Belt { c: V3; f: V3; l: V3; u: V3; a: number; b: number }
@@ -43,7 +40,7 @@ export function tailsNow(s: Skeleton, wind: V3, floor = 0.7): Now[] {
   return [
     ...TAILS.map((t, n): Now => {
       const C = t.of.cols, deg = Array.from({ length: C }, (_, j) => t.a + ((t.b - t.a) * j) / (C - 1));
-      return { top: deg.map((a) => onBelt(w, a, n === 0 || n === 3 ? 0.7 : 0.2, -1)), out: deg.map((a) => norm(sub(onBelt(w, a, 1), onBelt(w, a)))), rods: legs, wind: add(mul(wind, t.lee), mul(s.hips[1], (n > 1 ? -1 : 1) * t.open * len(wind))), floor };
+      return { top: deg.map((a) => onBelt(w, a, 0.2, -1)), out: deg.map((a) => norm(sub(onBelt(w, a, 1), onBelt(w, a)))), rods: legs, wind: add(mul(wind, t.lee), mul(s.hips[1], (n ? -1 : 1) * t.open * len(wind))), floor };
     }),
     { top: root, out: root.map(() => norm(add(mul(s.upper[0], -1), mul(s.upper[1], 0.35)))), rods: back, wind: mul(wind, 1.9), floor },
   ];

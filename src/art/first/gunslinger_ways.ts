@@ -1,0 +1,94 @@
+// HOW THE GUNSLINGER DRAWN LARGE STANDS, RUNS AND WAITS IN TOWN (art/first/gunslinger.ts paints him). A move here is a pose for every moment of it and the air he
+// goes through; `play` steps his coat and his scarf along it and gives every picture's pose, joints and cloth.
+//   THE STAND   the long line: leaned away over the bent left leg, two slow breaths, his hips swaying as a dancer's who hears the music before it starts
+//   THE RUN     low and long: the coat flat out behind him, one wand ahead at his breast, the other at his hip; both barrels stay ahead, whatever his feet do
+//   IN TOWN     the wands put away, his weight on the right leg, one thumb in his belt, the other hand easy by its holster
+import { hangTails, tailsNow } from './gunslinger_hang';
+import { GF_BODY as B, GF_REST } from './gunslinger_bones';
+import { SPEED_LONG } from './gunslinger_pace';
+import { solve, standing } from '../skeleton';
+import type { Bones, Posed, Skeleton, V3 } from '../skeleton';
+
+const D = Math.PI / 180, TAU = Math.PI * 2;
+export interface GfWay { name: string; /** how many pictures, how many a second */ n: number; fps: number; loop: boolean; /** at a moment (seconds) */ pose: (t: number) => Bones; wind: (t: number) => V3 }
+export interface Shown { q: Bones; s: Skeleton; hang: V3[][][] }
+
+/** A move's every picture. A loop is gone round until its cloth goes round with it. */
+export function play(w: GfWay): Shown[] {
+  const long = w.n / w.fps, STEPS = 240, per = Math.round(STEPS / w.fps), at = (t: number): Skeleton => solve(B, w.pose(t) as Posed);
+  const hung = hangTails(at(0), w.wind(0)), rounds = w.loop ? Math.max(3, Math.ceil(3 / long)) : 0, out: Shown[] = [];
+  const go = (i: number): void => { const t = i / (per * w.fps), now = tailsNow(at(t), w.wind(t)); hung.forEach((h, n) => h.step(now[n], 1 / (per * w.fps))); };
+  if (!w.loop) for (let i = 0; i < 360; i++) go(0);
+  for (let r = 0; r < rounds; r++) for (let i = 0; i < w.n * per; i++) go(i);
+  for (let i = 0; i < w.n; i++) {
+    const t = i / w.fps, q = w.pose(t);
+    out.push({ q, s: solve(B, q as Posed), hang: hung.map((h) => h.rows()) });
+    for (let j = 0; j < per; j++) go(i * per + j);
+  }
+  return out;
+}
+
+const ease = (k: number): number => { const u = Math.max(0, Math.min(1, k)); return u * u * (3 - 2 * u); };
+/** A foot on its toes: how much higher its ankle is. */
+export const onToes = (deg: number): number => { const a = Math.max(0, deg) * D; return B.ball * Math.sin(a) + B.ankle * Math.cos(a) - B.ankle; };
+
+// --- THE STAND ------------------------------------------------------------------------------------------------------------------------------------
+export const STAND: GfWay = {
+  name: 'stand', n: 72, fps: 30, loop: true,
+  pose: (t) => {
+    const p = (t / 2.4) * TAU, br = Math.sin(2 * p - 0.6), sw = Math.sin(p), R = GF_REST;
+    return { ...R, px: R.px + 1.1 * sw, py: R.py + 0.5 * Math.cos(p), pz: R.pz - 0.7 * br - 0.4 * sw, yaw: R.yaw + 1.6 * sw, twist: R.twist - 1.8 * sw + 0.8 * br, pitch: R.pitch + 0.8 * sw, bend: R.bend - 1.2 * br, shrug: 0.12 + 0.1 * br,
+      faceTurn: R.faceTurn + 2 * Math.sin(p + 0.8), faceUp: R.faceUp - 0.8 * br, rhz: R.rhz + 0.7 * br - 0.6 * sw, rhx: R.rhx + 0.4 * br, lhz: R.lhz + 0.8 * Math.sin(2 * p - 1.4), lhx: R.lhx + 0.6 * sw, wEl: R.wEl - 0.8 * br, pEl: R.pEl + 2.2 * Math.sin(2 * p - 2) };
+  },
+  wind: (t) => { const p = (t / 2.4) * TAU; return [-58 - 16 * Math.sin(p + 0.4) - 8 * Math.sin(2 * p), 40 + 14 * Math.sin(p + 1.4), 6 * Math.sin(2 * p + 1)]; },
+};
+
+// --- THE RUN --------------------------------------------------------------------------------------------------------------------------------------
+/** Two steps of it take so long, and carry him so far (his own lengths). */
+export const RUN_LONG = 16 / 30, RUN_FAR = SPEED_LONG * RUN_LONG;
+/** A foot is on the floor this share of the round. */
+const ON = 0.3;
+interface Step { x: number; z: number; p: number }
+function runFoot(q0: number): Step {
+  const q = ((q0 % 1) + 1) % 1, A = (RUN_FAR * ON) / 2, C = 0.5;
+  if (q < ON) {
+    // (set down on the outside of its heel, flat at once, carried under him, peeled off its toes)
+    const p = q < 0.06 ? -10 * (1 - ease(q / 0.06)) : q > ON - 0.13 ? 46 * ease((q - ON + 0.13) / 0.13) : 0;
+    return { x: C + A - RUN_FAR * q, z: onToes(p), p };
+  }
+  const v = (q - ON) / (1 - ON), x0 = C - A, x1 = C + A;
+  // (left behind, flicked up, the heel under his hip as the knee comes by, then reached out low and long)
+  const x = x0 - 11 * Math.sin(Math.PI * Math.min(1, v / 0.42)) * (v < 0.42 ? 1 : 0) + (x1 - x0) * ease((v - 0.16) / 0.72) + 10 * Math.sin(Math.PI * Math.max(0, (v - 0.56) / 0.44));
+  const z = 15 * Math.pow(Math.sin(Math.PI * Math.pow(v, 0.72)), 1.25) + onToes(46) * (1 - ease(v / 0.3));
+  const p = v < 0.34 ? 46 + 34 * ease(v / 0.34) : 80 - 90 * ease((v - 0.34) / 0.6);
+  return { x, z, p };
+}
+export const RUN: GfWay = {
+  name: 'run', n: 16, fps: 30, loop: true,
+  pose: (t) => {
+    const ph = t / RUN_LONG, W = ph * TAU, l = runFoot(ph), r = runFoot(ph + 0.5), mid = (ON / 2) * TAU, turn = Math.cos(W - 0.2);
+    // (turn: +1 as the left foot is far ahead)
+    return { ...GF_REST,
+      px: 1, py: 0.9 * Math.cos(W - mid), pz: -3.6 - 1.9 * Math.cos(2 * W - 2 * mid), yaw: 8 - 11 * turn, pitch: 14, roll: -2.5 * Math.cos(W - mid), twist: 12 + 15 * turn, bend: 8 + 1.2 * Math.cos(2 * W), side: 0, hunch: 6, shrug: 0.1,
+      faceTurn: 0, faceUp: 5, faceTilt: 3,
+      lfx: l.x, lfy: -2.6, lfz: l.z, lfp: l.p, lft: 4, lk: 5, rfx: r.x, rfy: 2.6, rfz: r.z, rfp: r.p, rft: -4, rk: -5,
+      // (the right wand ahead at his breast, the left at his hip; a small swing against his legs)
+      rhIn: 1, rhx: 19 + 2.6 * turn, rhy: 2, rhz: -13 + 1.2 * Math.cos(2 * W), re: -24, lhIn: 1, lhx: 7 - 3.4 * turn, lhy: 3.5, lhz: -19.5 + 0.8 * Math.cos(2 * W + 0.6), le: -22,
+      wAz: 0, wEl: -2 + 2 * Math.cos(2 * W + 1), pAz: 0, pEl: -5 + 2 * Math.cos(2 * W + 2), wRoll: 0, draw: 0 };
+  },
+  wind: (t) => { const W = (t / RUN_LONG) * TAU; return [-128, 9 * Math.sin(W), 26 + 14 * Math.sin(2 * W)]; },
+};
+
+// --- IN TOWN --------------------------------------------------------------------------------------------------------------------------------------
+const S0 = standing(B);
+export const TOWN: GfWay = {
+  name: 'town', n: 90, fps: 30, loop: true,
+  pose: (t) => {
+    const p = (t / 3) * TAU, br = Math.sin(2 * p), sw = Math.sin(p);
+    return { ...S0, stow: 1, px: -1.5, py: -2.2 + 0.4 * sw, pz: -1.4 - 0.25 * br, yaw: 14, pitch: -4, roll: 4, twist: -4 + 1.5 * sw, bend: 1 - 0.8 * br, side: -6, hunch: 3, shrug: 0.08 + 0.05 * br, faceTurn: 6 * Math.sin(p + 0.5), faceUp: 2 - br, faceTilt: 3,
+      rhIn: 2, rhx: 6.6, rhy: -8.4, rhz: 40.5 - 0.3 * br, re: -34, lhIn: 2, lhx: -7.5, lhy: 8.4, lhz: 43.6, le: -34,
+      rfx: -3, rfy: -1, rft: -14, rk: -8, lfx: 8, lfy: 4.5, lft: 26, lk: 22 };
+  },
+  wind: (t) => { const p = (t / 3) * TAU; return [-13 - 9 * Math.sin(p), 5 + 7 * Math.sin(p + 1), 0]; },
+};
+export const GF_WAYS = { stand: STAND, run: RUN, town: TOWN } as const;
