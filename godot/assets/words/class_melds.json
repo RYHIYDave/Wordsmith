@@ -730,7 +730,7 @@
    "behind": "of the Stampede",
    "attr": "str",
    "element": null,
-   "about": "Charging and Frenzied, melded. The worse the wound, the harder the charge.",
+   "about": "Charging and Frenzied, melded. The worse your wounds, the farther you charge.",
    "frontText": "Up to 60% increased damage, the lower your life. The lower your life, the farther you lunge: up to 5m.",
    "behindText": "While you are Unstoppable, each hit gives 2 stacks of Frenzy.",
    "monsterText": "The lower the monster's life, the farther the lunge: up to 6m.",
