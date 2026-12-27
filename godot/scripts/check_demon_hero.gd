@@ -199,6 +199,34 @@ func _none_but(mine: Array) -> void:
 			m.queue_free()
 
 
+## The level is laid anew each time: `home` moved to where all he is to strike can stand where it is asked to (a prop or a wall there, and it was set aside, out of his claws' reach).
+func _open() -> void:
+	var asks: Array = [Vector2(3.6, 0), Vector2(5.2, 0), Vector2(7.6, 0), Vector2(6, 0)]
+	for k in 8:
+		asks.append(Vector2(1.4, 0).rotated(TAU * k / 8.0))
+		asks.append(Vector2(2.6, 0).rotated(TAU * k / 8.0))
+	var best := home
+	var least := INF
+	for r in M.map.rooms:
+		for y in range(int(r["y"]), int(r["y"]) + int(r["h"])):
+			for x in range(int(r["x"]), int(r["x"]) + int(r["w"])):
+				var at := Vector2(x + 0.5, y + 0.5)
+				if not M.map.open_at(x, y) or not h._clear(at.x, at.y):
+					continue
+				var off := 0.0
+				for q in asks:
+					off = maxf(off, 99.0 if not M._monsters.sees(at, at + q) else (at + q).distance_to(M._free_near(at + q)))
+					if off >= least:
+						break
+				if off < least:
+					least = off
+					best = at
+	home = best
+	h.world = home
+	h._place()
+	print("DEMON on open ground: whoever is set down stands at most %.2f tiles from where it is asked to" % least)
+
+
 func _fresh() -> void:
 	_clear()
 	await M.get_tree().process_frame
@@ -246,6 +274,7 @@ func _rules() -> void:
 	_bare()
 	h.unhurt = true
 	_arena()
+	_open()
 	await _fresh()
 	# the rake: what it reaches, and when
 	var a = _put(home + Vector2(3.6, 0), true, 1e6)
@@ -267,7 +296,7 @@ func _rules() -> void:
 		K.blaze = 0.0
 	_line(hits.size() >= 4 and hits.size() <= 6 and b.burn_t <= 0.0, "CLAW RAKE: %d blows in 5 s, the first at %.2f s; the one 3.6 tiles off struck, the one 5.2 off not" % [hits.size(), hits[0] if not hits.is_empty() else -1.0])
 	var want: float = K.plain_burn()
-	_line(a.burn_t > 2.5 and absf(a.burn_dps - want * 2.0) < want * 0.04 + 0.01, "it BURNS, the game's own Burn: %.1f a second for %.1f s more (40%% of attack damage: %.1f; alone, twice that)" % [a.burn_dps, a.burn_t, want])
+	_line(a.burn_t > 2.5 and absf(a.burn_dps - want * 2.0) < want * 0.04 + 0.01, "it BURNS, the game's own Burn: %.1f a second for %.1f s more (40%% of attack damage: %.1f; alone, twice that); it stands %.1f tiles off" % [a.burn_dps, a.burn_t, want, a.world.distance_to(home)])
 	# the fewer that burn, the hotter each one burns
 	var heat: Array = []
 	for c in [1, 2, 3, 4, 6]:
