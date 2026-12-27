@@ -27,6 +27,8 @@ var _far_tex: ImageTexture
 var _beat_mats: Array = []
 var _beat_at := 0.0            # where the beat is, tiles
 var beat_by := 1.0             # how strong it is (0: it has stopped)
+var ended := -1.0              # how long he has been dead, seconds; -1: he lives, or was never here
+var _out_by := -1.0            # how far the dark has come, tiles from the far end of his hall
 var _hush := 0.0
 var _bright := 0.0
 var _fight := 0.0         # 0 to 1: he is being fought, and the rift burns at half
@@ -96,12 +98,18 @@ uniform sampler2D far : filter_linear;
 uniform vec2 whole = vec2(1.0);
 uniform float gone = 0.0;
 uniform float force = 0.0;
-float beat(vec2 p, int n) {
+uniform int rift = 0;
+// (his end: how far the dark has come out along the veins from the far end of his hall, tiles; how much of the grey day is there)
+uniform float out_by = -1.0;
+uniform float day = 0.0;
+float along(vec2 p) {
+	p = floor(p / 4.0) * 4.0 + 2.0;
+	return texture(far, vec2(p.x / 64.0 + p.y / 32.0, p.y / 32.0 - p.x / 64.0) / whole).r;
+}
+float beat(float a0, int n) {
 	float k = texelFetch(beats, ivec2(n, 0), 0).r;
 	if (k == 0.0 || force == 0.0) return 0.0;
-	p = floor(p / 4.0) * 4.0 + 2.0;
-	vec2 w = vec2(p.x / 64.0 + p.y / 32.0, p.y / 32.0 - p.x / 64.0);
-	float u = fract((texture(far, w / whole).r - gone) / APART);
+	float u = fract((a0 - gone) / APART);
 	// (two soft rises and a rest)
 	float a = smoothstep(0.0, 0.15, u) * (1.0 - smoothstep(0.15, 0.28, u));
 	float b = smoothstep(0.24, 0.42, u) * (1.0 - smoothstep(0.42, 0.68, u));
@@ -121,10 +129,11 @@ func _lay_beat(more: Dictionary) -> void:
 	var half := _far.duplicate()
 	half.convert(Image.FORMAT_RH)
 	_far_tex = ImageTexture.create_from_image(half)
-	var which := Image.create(256, 1, false, Image.FORMAT_R8)
-	for q in [[int(more["breathes"]["rift"]), 1.0]] + more["breathes"]["glow"].map(func(g): return [int(g[0]), 0.8]):
+	var which := Image.create(256, 1, false, Image.FORMAT_RGB8)
+	for q in [[int(more["breathes"]["rift"]), 1.0, 0]] + more["breathes"]["glow"].map(func(g): return [int(g[0]), 0.85, int(g[1])]):
 		for i in 9:
-			which.set_pixel(int(q[0]) + i, 0, Color(q[1], 0, 0))
+			# (how strongly it beats; how many places before it in the list the same tone lies without that light)
+			which.set_pixel(int(q[0]) + i, 0, Color8(int(255.0 * float(q[1])), int(q[2]), 0))
 	_beats = ImageTexture.create_from_image(which)
 	for m in _beat_mats:
 		_beat_told(m)
@@ -132,6 +141,7 @@ func _lay_beat(more: Dictionary) -> void:
 
 func _beat_told(m: ShaderMaterial) -> void:
 	m.set_shader_parameter("beats", _beats)
+	m.set_shader_parameter("rift", int(head["more"]["breathes"]["rift"]))
 	m.set_shader_parameter("far", _far_tex)
 	m.set_shader_parameter("whole", Vector2(_far.get_size()))
 
@@ -145,8 +155,40 @@ func _mat(code: String) -> ShaderMaterial:
 		c = c.replace("void fragment() {", "varying vec2 at;\nvoid vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }\n" + BEAT + "void fragment() {")
 	else:
 		c = c.replace("void vertex()", BEAT + "void vertex()")
-	# (brighter toward the palest of its own colour, never past it)
-	m.shader.code = c.replace("APART", str(APART)).left(-3).rstrip("}\n ") + "\n	float up = beat(at, n);\n	COLOR.rgb = min(COLOR.rgb * (1.0 + up * 0.6) + up * vec3(0.03, 0.02, 0.028), vec3(1.0));\n}\n"
+	# (`swell`: where the beat passes the vein's core is a dot wider on each side. In his hall his own light lies over the floor and makes it pale: there the veins' light is laid
+	# deeper beforehand, so that it comes out as it is everywhere)
+	var swell := """
+	if (up > 0.4 && (n < rift || n > rift + 8)) {
+		vec2 e = 1.0 / vec2(textureSize(TEXTURE, 0));
+		for (int i = 0; i < 4; i++) {
+			vec2 o = i == 0 ? vec2(e.x, 0.0) : i == 1 ? vec2(-e.x, 0.0) : i == 2 ? vec2(0.0, e.y) : vec2(0.0, -e.y);
+			int m = int(texture(TEXTURE, UV + o).r * 255.0 + 0.5);
+			if (m > rift + 3 && m < rift + 9) { n = rift + 5; COLOR.rgb = texelFetch(tones, ivec2(n, 0), 0).rgb; break; }
+		}
+	}
+""" if code == NUMBERS else ""
+	var tail := """
+	float a0 = along(at);
+	float up = beat(a0, n);
+SWELL	vec2 own = texelFetch(beats, ivec2(n, 0), 0).rg;
+	bool core = n >= rift && n < rift + 9;
+	bool his = a0 > 0.0;
+	// (what it lights grows hotter, not paler)
+	COLOR.rgb = min(COLOR.rgb * (vec3(1.0) + up * (core ? vec3(1.15) : vec3(1.15, 0.38, 0.52))) + up * (core ? vec3(0.045, 0.03, 0.04) : vec3(0.03, 0.0, 0.01)), vec3(1.0));
+	if (own.r > 0.0 && his) COLOR.rgb *= core ? vec3(1.0, 0.8, 0.9) : vec3(0.62, 0.4, 0.56);
+	if (own.r > 0.0 && out_by >= 0.0) {
+		// (the light goes out: what it lay on is there again as it is by itself; the vein itself is black)
+		if (40.0 - a0 < out_by) COLOR.rgb = core ? texelFetch(tones, ivec2(rift, 0), 0).rgb * 0.4 : texelFetch(tones, ivec2(n - int(own.g * 255.0 + 0.5) - ((n - 1) % 9 > 0 ? 1 : 0), 0), 0).rgb;
+	}
+	// (a lamp's warmth stays warm)
+	if (day > 0.0 && n > 0 && COLOR.r < COLOR.b * 1.2) {
+		float l = dot(COLOR.rgb, vec3(0.3, 0.59, 0.11));
+		float k = day * floor(clamp((out_by - 40.0 + a0) / 14.0, 0.0, 1.0) * 4.0) / 4.0;
+		COLOR.rgb = mix(COLOR.rgb, vec3(l) * vec3(1.42, 1.56, 1.66) + vec3(0.02, 0.026, 0.032), k);
+	}
+}
+""".replace("SWELL", swell.trim_prefix("\n"))
+	m.shader.code = c.replace("APART", str(APART)).left(-3).rstrip("}\n ") + tail
 	_beat_mats.append(m)
 	if _far_tex != null:
 		_beat_told(m)
@@ -382,6 +424,33 @@ func _draw_way() -> void:
 
 # --- the rift ---
 
+## HIS END: the beat stumbles, slows and stops; then the light goes out, from the far end of his hall to his gate and on out along the veins; a cold grey day comes after it.
+const STOPS := 3.4
+func _end(dt: float) -> void:
+	if ended < 0.0:
+		if _boss != null and is_instance_valid(_boss) and _boss.dead:
+			ended = 0.0
+		return
+	ended += dt
+	beat_by = 1.0 - smoothstep(STOPS * 0.55, STOPS, ended)
+	_out_by = maxf(-1.0, (ended - STOPS) * 17.0)
+
+
+## (how fast the beat runs then: it trips, catches itself, trips again)
+func _pace() -> float:
+	return maxf(0.0, (1.0 - ended / STOPS) * (1.15 + 0.85 * sin(ended * 7.3) * smoothstep(0.0, 0.5, ended)))
+
+
+## Whether the veins' light has gone out at a place.
+func gone_out(w: Vector2) -> bool:
+	return ended >= 0.0 and _far != null and w.x >= 0.0 and w.y >= 0.0 and w.x < _far.get_width() and w.y < _far.get_height() and 40.0 - _far.get_pixel(int(w.x), int(w.y)).r < _out_by
+
+
+func at_floor(w: Vector2) -> Color:
+	var c := super(w)
+	return Color(0.0, 0.0, c.b) if c.r > 0.5 and gone_out(w) else c
+
+
 func _breathe(dt: float) -> void:
 	var held := false
 	if monsters != null and monsters.perils != null:
@@ -390,22 +459,24 @@ func _breathe(dt: float) -> void:
 				held = true
 				break
 	_hush = move_toward(_hush, 1.0 if held else 0.0, dt / 0.25)
-	_beat_at = fposmod(_beat_at + dt * APART / EVERY, APART * 64.0)
+	_end(dt)
+	_beat_at = fposmod(_beat_at + dt * APART / EVERY * (_pace() if ended >= 0.0 else 1.0), APART * 64.0)
 	var strong := beat_by * lerpf(1.0, 0.45, maxf(_hush, _fight))
 	for m in _beat_mats:
 		m.set_shader_parameter("gone", _beat_at)
 		m.set_shader_parameter("force", strong)
+		if ended >= 0.0:
+			m.set_shader_parameter("out_by", _out_by)
+			m.set_shader_parameter("day", 0.8 * smoothstep(STOPS + 0.6, STOPS + 5.0, ended))
 	var b := beat_at(hero.world)
 	# (HE FIGHTS: it goes down to half and stays there, and under a warning lower still: what he sends is the brightest thing there)
 	if _boss == null and monsters != null:
 		for m in monsters.list:
-			if is_instance_valid(m) and m.boss:
+			if is_instance_valid(m) and m.boss and not m.dead:
 				_boss = m
 	var fought: bool = is_instance_valid(_boss) and not _boss.dead and not _boss.waits and _boss.world.distance_to(hero.world) < 24.0
 	_fight = move_toward(_fight, 1.0 if fought else 0.0, dt / 1.0)
 	var k := snappedf(lerpf(lerpf(0.86, 0.6, _hush), lerpf(0.72, 0.55, _hush), _fight), 0.01)
-	# (in his hall the light is laid over all of it besides: flesh_fight)
-	k = minf(k, 0.76) if _far != null and int(hero.world.x) < _far.get_width() and _far.get_pixel(int(hero.world.x), int(hero.world.y)).r > 0.0 else k
 	_breath = b
 	if is_equal_approx(k, _bright):
 		return

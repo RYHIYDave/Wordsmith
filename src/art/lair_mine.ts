@@ -24,7 +24,7 @@ const DARK = 6.5, PIT = 5.5;
 const DUST = 5.3, JOINT = 5.1, EDGE = 5.2, STONE2 = 5.6, FACE = 5.4, COAL = 8.5;
 export const STUFFS: Stuff[] = [
   /* rock   */ { warm: true, glow: true, tones: [[17, 18, 34], [24, 27, 47], [31, 34, 56], [46, 53, 76], [61, 79, 91], [88, 102, 106], [124, 132, 126], [172, 172, 154], [226, 220, 196]] },
-  /* earth  */ { warm: true, glow: true, tones: [[20, 17, 34], [28, 24, 46], [37, 32, 58], [52, 46, 74], [70, 66, 78], [98, 82, 78], [128, 116, 102], [174, 156, 130], [222, 206, 176]] },
+  /* earth  */ { warm: true, glow: true, tones: [[20, 17, 34], [28, 24, 46], [37, 32, 58], [52, 46, 74], [68, 60, 92], [90, 78, 108], [122, 108, 126], [174, 156, 130], [222, 206, 176]] },
   /* timber */ { warm: true, tones: [[24, 18, 36], [38, 27, 46], [56, 38, 54], [80, 53, 60], [108, 74, 68], [142, 102, 82], [178, 138, 108], [212, 180, 144], [240, 222, 188]] },
   /* iron   */ { tones: [[17, 18, 34], [24, 27, 47], [34, 39, 62], [47, 54, 79], [66, 75, 99], [94, 104, 127], [136, 146, 164], [188, 196, 208], [236, 242, 248]] },
   /* ore    */ { tones: [[30, 26, 42], [50, 40, 50], [78, 62, 56], [112, 90, 60], [152, 126, 70], [194, 166, 92], [226, 204, 134], [246, 234, 186], [255, 252, 232]] },
@@ -87,10 +87,12 @@ function floorSkin(x: number, y: number, i: number, j: number): void {
     const [fx, fy, w, h, s] = flag(x, y), ed = mn(fx, fy, w - fx, h - fy);
     S.m = STONE;
     // (nearly alike, one in eight a tone off)
-    S.v = 0.15 + (s - 0.5) * 0.26 + (s < 0.06 ? -0.4 : s > 0.94 ? 0.45 : 0) + (facet(x * 0.3, y * 0.3, 59) - 0.5) * 0.7 + (x > hall.x && x < hall.x + hall.w && y > hall.y && y < hall.y + hall.h ? 1 : 0.55); // (where one fights him the stone itself is lighter)
+    S.v = 0.15 + (s - 0.5) * 0.26 + (s < 0.06 ? -0.4 : s > 0.94 ? 0.45 : 0) + (facet(x * 0.3, y * 0.3, 59) - 0.5) * 0.7 + (x > hall.x && x < hall.x + hall.w && y > hall.y && y < hall.y + hall.h ? 1 : 1.33 + trod(x, y, s)); // (where one fights him the stone itself is lighter)
+    S.jx = x - fx + w / 2; S.jy = y - fy + h / 2;
     S.mirror = 0.72 + 0.14 * s;
     if (ed < 0.016) (S.v -= 1.1), (S.mirror = 0);
     else if (fx < 0.048 || h - fy < 0.048) S.v += 0.5;
+    dead(x, y);
     crack(x, y, 1);
     return;
   }
@@ -109,7 +111,22 @@ function floorSkin(x: number, y: number, i: number, j: number): void {
   for (const p of pools) if (ab(x - p.x) < 6 && ab(y - p.y) < 6) w = mn(w, Math.hypot((x - p.x) / p.rx, (y - p.y) / p.ry) + (facet(x * 0.9, y * 0.9, p.s) - 0.5) * 0.7);
   S.water = w;
   if (w < 1.16) S.v -= 0.9;
-  else crack(x, y, 0.8);
+  else { S.v += 0.75 + trod(x, y, piece(x * 0.8, y * 0.8, 89)); dead(x, y); S.jx = Math.floor(x * 2.2) / 2.2 + 0.3 * piece(x * 1.6, y * 1.6, 88); S.jy = Math.floor(y * 2.2) / 2.2 + 0.3 * piece(x * 1.6, y * 1.6, 87); crack(x, y, 0.8); }
+}
+/** WHERE ONE WALKS the stones are worn lighter, here and there one has sunk and is darker (`own`: the stone's own number). */
+let WALKED = new Float32Array(0);
+function trod(x: number, y: number, own: number): number {
+  const u = x - 0.5, v = y - 0.5, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, at = (p: number, q: number): number => WALKED[mx(0, mn(PH - 1, q)) * PW + mx(0, mn(PW - 1, p))] ?? 9;
+  const d = (at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b;
+  return (d < 1.5 ? (own > 0.3 ? 0.55 : 0.1) : d < 2.9 ? (own > 0.62 ? 0.5 : 0) : 0) - (own < 0.07 ? 1.1 : 0);
+}
+/** AN OLD VEIN, dead: black and dry, no light in it: [ax, ay, bx, by, wide], by the tile. */
+let DEAD = new Map<number, number[][]>();
+function dead(x: number, y: number): void {
+  for (const [ax, ay, bx, by, w] of DEAD.get(Math.floor(y) * PW + Math.floor(x)) ?? []) {
+    const ux = bx - ax, uy = by - ay, t = mn(1, mx(0, ((x - ax) * ux + (y - ay) * uy) / (ux * ux + uy * uy + 1e-9))), d = Math.hypot(x - ax - ux * t, y - ay - uy * t) + (facet(x * 3.3, y * 3.3, 70) - 0.5) * 0.06, wide = w * (0.5 + 1 * facet(x * 1.3, y * 1.3, 71));
+    if (d < wide) { S.v = -2.4; S.mirror = 0; } else if (d < wide + 0.045) { S.v += (x - ax - ux * t) + (y - ay - uy * t) > 0 ? 0.9 : -0.8; S.mirror = 0; }
+  }
 }
 /** THE VEINS THAT GIVE THE LIGHT: the ground has torn open along them, its lip tilted, its inside lit from below, brightest deepest. `burst`: how far the stone beside it broke. */
 function crack(x: number, y: number, burst: number): void {
@@ -156,7 +173,7 @@ function stoneSkin(x: number, y: number, z: number, u: number, nx: number, ny: n
   if (nz > 0.75) S.v += (facet(x * 1.5, y * 1.5, 85) - 0.5) * 0.9;
 }
 const SKIN: Skin = {
-  water: WATER, mist: MIST, worked: [ROCK, EARTH, STONE], floor: floorSkin, stone: stoneSkin, rough, footLies: true, fineRim: true, rings: [[2.3, 2.85], [1.4, 1.95], [0.8, 1.25], [0.34, 0.62], [0.14, 0.24]], onePool: true, veinRings: [[0.3, 1.7], [0.64, 0.8], [1, 0.42]], roundFoot: true, poolIn: (x, y, lx, ly) => sameRoom(x, y, lx, ly), well: (v) => v,
+  water: WATER, mist: MIST, worked: [ROCK, EARTH, STONE], floor: floorSkin, stone: stoneSkin, rough, footLies: true, fineRim: true, rings: [[2.3, 2.85], [1.4, 1.95], [0.8, 1.25], [0.34, 0.62], [0.14, 0.24]], onePool: true, veinRings: [[0.3, 1.7], [0.62, 0.86], [1, 0.37]], roundFoot: true, poolIn: (x, y, lx, ly) => sameRoom(x, y, lx, ly), well: (v) => v,
   other: (m, x, y, z) => {
     if (m === TIMBER) S.v = (facet((x - y) * 7 + (x + y) * 1.5, z * 1.1 + (x + y) * 0.8, 81) - 0.5) * 1.7;
     else if (m === CLOTH) S.v = (facet((x - y) * 2.2, z * 0.8, 82) - 0.5) * 0.9;
@@ -757,7 +774,7 @@ function pulse(L: Layout): { w: number; h: number; far: string } {
   const twig = (x: number, y: number, an: number, long: number, wide: number, r: number, sd: number): void => { let w = wide; for (let i = 0, l = 0; l < long; i++) { const n = 0.6 + 0.7 * h2(i, sd, 1), a = an + (i % 2 ? 1 : -1) * (0.3 + 0.5 * h2(i, sd, 2)), nx = x + Math.cos(a) * n, ny = y + Math.sin(a) * n, w2 = wide * mx(0.15, 1 - (l + n) / long); if (!ok(nx, ny)) break; A.vein({ ax: x, ay: y, bx: nx, by: ny, wa: w, wb: w2, r: r * mx(0.45, 1 - l / long), k: 1, z: A.groundAt(x, y) }); x = nx; y = ny; w = w2; l += n; } };
   const at = (i: number): [number, number] => { const x = (i % PW) + 0.5, y = Math.floor(i / PW) + 0.5, narrow = clear[i] < 2 ? 0.25 : 0.8, a = x + (h2(i, 3, 164) - 0.5) * narrow, b = y + (h2(i, 4, 165) - 0.5) * narrow; return ok(a, b) ? [a, b] : [x, y]; };
   const wide = (i: number): number => { const t = temple((i % PW) + 0.5, Math.floor(i / PW) + 0.5), k = Math.sqrt(flow[i] / mx(1, all)); return t ? 0.09 + 0.12 * k : 0.055 + 0.05 * k; };
-  const reach = (i: number): number => (temple((i % PW) + 0.5, Math.floor(i / PW) + 0.5) ? 1.6 : 0.95);
+  const reach = (i: number): number => (temple((i % PW) + 0.5, Math.floor(i / PW) + 0.5) ? 2.1 : 1.35);
   const done = new Uint8Array(N), knot = (i: number): boolean => kids[i] !== 1 || out.back[i] < 0;
   for (let i0 = 0; i0 < N; i0++) if (flow[i0] && !kids[i0]) {
     let a = i0, i = i0, n = 0;
@@ -781,15 +798,33 @@ function pulse(L: Layout): { w: number; h: number; far: string } {
   let t0 = 0, near = 1e9;
   for (let t = 0; t < round; t += 0.25) { const [x, y] = ring(t), d = Math.hypot(x - gx, y - gy); if (d < near) (near = d), (t0 = t); }
   const [ex, ey] = ring(t0), w0 = 0.2;
-  lay(...at(sill[Math.floor(sill.length / 2)]), ex, ey, w0, w0, 1.6);
+  lay(...at(sill[Math.floor(sill.length / 2)]), ex, ey, w0, w0, 2.1);
   for (const way of [1, -1]) {
     let [ax, ay] = [ex, ey], w = 0.13;
     for (let t = 0; t < round / 2; ) {
       const n = 1.5 + 0.9 * h2(Math.round(t * 5), way + 3, 171), q = mn(t + n, round / 2), [cx, cy] = ring(t0 + way * q), last = q >= round / 2, j = last ? 0 : 0.7, bx = cx + (h2(Math.round(t * 5), way + 4, 172) - 0.5) * j, by = cy + (h2(Math.round(t * 5), way + 5, 173) - 0.5) * j, w2 = 0.1 + 0.1 * (q / (round / 2)) * (0.7 + 0.6 * h2(Math.round(t * 5), way + 6, 174));
-      lay(ax, ay, bx, by, w, w2, 1.7);
+      lay(ax, ay, bx, by, w, w2, 2.2);
       // (a side crack to the wall, never inward)
       if (h2(Math.round(t * 5), way + 7, 175) < 0.4) twig(bx, by, Math.atan2(by - hall.y - hall.h / 2, bx - hall.x - hall.w / 2), 1.5, w2 * 0.6, 1.2, Math.round(t * 5) + 900);
       ax = bx; ay = by; w = w2; t = q;
+    }
+  }
+  // (the ways one walks, from the middle of each room to his gate: how far each tile is from one)
+  const walk = spread(sill, (i) => !inHall(i), (i) => 1 + (clear[i] < 3 ? (3 - clear[i]) * 1.2 : 0) + (L.walk[i] ? 0 : 4));
+  WALKED = new Float32Array(N).fill(9);
+  edge = [];
+  for (const r of L.rooms) { let i = Math.floor(r.y + r.h / 2) * PW + Math.floor(r.x + r.w / 2); if (r !== hall && floor[i] && walk.far[i] < 1e8) for (; i >= 0 && WALKED[i] !== 0; i = walk.back[i]) (WALKED[i] = 0), edge.push(i); }
+  for (let d = 0; d < 4; d++) { const next: number[] = []; for (const i of edge) for (const [a, b] of D8) { const n = i + a + b * PW, e = WALKED[i] + Math.hypot(a, b); if (n >= 0 && n < N && e < WALKED[n] - 1e-6) (WALKED[n] = e), next.push(n); } edge = next; }
+  // (old veins that have died: one or two to a room, where no living one is)
+  DEAD = new Map();
+  for (const r of L.rooms) if (r !== hall && mn(r.w, r.h) >= 9) for (let k = 0; k < (r.w * r.h > 330 ? 3 : 2); k++) {
+    let x = r.x + r.w * (0.15 + 0.7 * h2(r.id, k, 181)), y = r.y + r.h * (0.15 + 0.7 * h2(r.id, k, 182)), w = 0.1;
+    const an = h2(r.id, k, 183) * 6.28;
+    for (let q = 0; q < 7; q++) {
+      const a = an + (q % 2 ? 1 : -1) * (0.3 + 0.6 * h2(q, r.id + k, 184)), n = 0.7 + 0.8 * h2(q, r.id + k, 185), nx = x + Math.cos(a) * n, ny = y + Math.sin(a) * n;
+      if (!ok(x, y) || !ok(nx, ny) || flow[Math.floor(ny) * PW + Math.floor(nx)] || A.veinList().some((v) => Math.hypot((v.ax + v.bx) / 2 - nx, (v.ay + v.by) / 2 - ny) < 2.2)) break;
+      for (let j = Math.floor(mn(y, ny) - 0.2); j <= Math.floor(mx(y, ny) + 0.2); j++) for (let i = Math.floor(mn(x, nx) - 0.2); i <= Math.floor(mx(x, nx) + 0.2); i++) { const c = j * PW + i; if (!DEAD.has(c)) DEAD.set(c, []); DEAD.get(c)!.push([x, y, nx, ny, w]); }
+      x = nx; y = ny; w *= 0.86;
     }
   }
   // (a piece that hangs on nothing, on a stair's landing say, is no vein)

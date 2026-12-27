@@ -102,7 +102,7 @@ export type Layout = { w: number; h: number; tiles: number[]; cut: number[]; hei
  *  much of what stands over it is seen in it, upside down in its own colours (0 to 1); `glow`: it burns by itself, at this tone, whatever falls on it;
  *  `fire`: so much of a fire from below falls on it whatever the lines say; `cx`, `cy`: the middle of the floor's own piece it is of: a lamp's pool
  *  then goes piece by piece, in two flat steps; `row`: what burns by itself lies in this row of its stuff (4: the second light's strong one); `through`: a lamp behind it shines through it so much (a tent's cloth). */
-export const S = { m: 0, v: 0, gloss: 0, water: 9, lit: -1, mirror: 0, glow: -1, fire: 0, cx: NaN, cy: NaN, wet: 0, through: 0, row: 0 };
+export const S = { m: 0, v: 0, gloss: 0, water: 9, lit: -1, mirror: 0, glow: -1, fire: 0, cx: NaN, cy: NaN, wet: 0, through: 0, row: 0, jx: NaN, jy: NaN };
 /** (S.wet: how much of a vein's light lies on it as a long broken gleam, 0 to 1) */
 export type Skin = {
   water: number; mist: number;
@@ -155,7 +155,8 @@ export type Skin = {
   /** (with `onePool`) Whether the light of a lamp at (lx, ly) may lie on the floor at (x, y) at all: not in the next room, where only a sliver of it comes through a door. */
   poolIn?: (x: number, y: number, lx: number, ly: number) => boolean;
   /** THE VEINS ARE THE LIGHT: theirs falls off in clean steps: [up to how much of their reach, how strong], nearest first; on walls and what stands it reaches 1.7 times as far. Only
-   *  walls take it from the floor (no wedges behind pillars). */
+   *  walls take it from the floor (no wedges behind pillars). `S.jx`, `S.jy`: the middle of the stone a dot of the floor is of: the outer steps end along its joints. On a wall it lies at
+   *  the foot alone and on the edges that face the vein. */
   veinRings?: [number, number][];
   /** Rings on the water. */
   ripple: (x: number, y: number) => number;
@@ -756,7 +757,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
   const nl = Math.hypot(nx, ny, nz) || 1;
   nx /= nl; ny /= nl; nz /= nl;
   const up = nz > 0.75, sunk = levels && pz < -0.05 && !well && what === 1 && isFloor(Math.floor(px + nx * 0.02), Math.floor(py + ny * 0.02)), flat = up && ((what === 1 && (skin.terrain ? pz > (skin.sea?.z ?? -99) : pz > -0.05 || sunk)) || (what === 4 && pz > -0.05 && pz < 0.05));
-  S.v = 0; S.gloss = 0; S.water = 9; S.lit = -1; S.mirror = 0; S.glow = -1; S.fire = 0; S.cx = NaN; S.cy = NaN; S.wet = 0; S.through = 0; S.row = 0;
+  S.v = 0; S.gloss = 0; S.water = 9; S.lit = -1; S.mirror = 0; S.glow = -1; S.fire = 0; S.cx = NaN; S.cy = NaN; S.wet = 0; S.through = 0; S.row = 0; S.jx = NaN; S.jy = NaN;
   const canal = CANAL > 0 && what === 1 && pz < -0.02 && pz > -CANAL - 0.05 && kindAt(Math.floor(px + nx * 0.1), Math.floor(py + ny * 0.1)) === 4;
   if (canal && up) return water(px, py, canalEdge(px, py), sx, sy, ground, pz, mirrored);
   S.m = what === 3 ? (typeof o!.m === 'number' ? o!.m : o!.m(px, py, pz)) : skin.worked[what === 2 || what === 4 ? 0 : 1];
@@ -775,13 +776,13 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
   let seen = 0;
   const mir = mirrored ? 0 : S.mirror;
   if (mir > 0) {
-    const m0 = S.m, v0 = S.v, g0 = S.gloss, l0 = S.lit, f0 = S.fire, cx = S.cx, cy = S.cy;
+    const m0 = S.m, v0 = S.v, g0 = S.gloss, l0 = S.lit, f0 = S.fire, cx = S.cx, cy = S.cy, jx = S.jx, jy = S.jy;
     if (march(px, py, pz + 0.03, EX, EY, -EZ, 6 * NN, ground)) {
       const t = mt, qx = px + EX * t, qy = py + EY * t, qz = pz + 0.03 - EZ * t;
       near(qx, qy, qz, ground);
       if (!(hitWhat === 1 && qz < pz + 0.1)) seen = shade(qx, qy, qz, hitWhat, hit, ground, sx, sy, true);
     }
-    S.m = m0; S.v = v0; S.gloss = g0; S.lit = l0; S.glow = -1; S.fire = f0; S.cx = cx; S.cy = cy;
+    S.m = m0; S.v = v0; S.gloss = g0; S.lit = l0; S.glow = -1; S.fire = f0; S.cx = cx; S.cy = cy; S.jx = jx; S.jy = jy;
   }
   if (what === 3 && o!.thin) {
     // (cloth: by how much light comes through it, and by its own folds)
@@ -857,8 +858,10 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
   else if (veins.length) {
     const V = veinNear(px, py);
     if (skin.veinRings) {
-      const ax = V[2] - px, ay = V[3] - py, az = V[6] + 0.22 - pz, q = Math.hypot(ax, ay, az), up = flat && ground, on = up ? 1 : (ax * nx + ay * ny + az * nz) / (q + 1e-6);
-      const u = V[0] > 8 || on < 0.08 ? 9 : ((up ? V[0] : q / 1.7) / V[4]) * (up ? 1 + (noise(px * 0.9, py * 0.9, 64) - 0.5) * 0.3 : 1.25 - 0.25 * on);
+      const ax = V[2] - px, ay = V[3] - py, az = V[6] + 0.22 - pz, q = Math.hypot(ax, ay, az), up = flat && pz < V[6] + 0.3, on = up ? 1 : (ax * nx + ay * ny + az * nz) / (q + 1e-6);
+      let u = V[0] > 8 || on < 0.08 ? 9 : ((up ? V[0] : q / 1.7) / V[4]) * (up ? 1 + (noise(px * 0.9, py * 0.9, 64) - 0.5) * 0.3 : 1.25 - 0.25 * on);
+      if (up && u > skin.veinRings[0][0] && !Number.isNaN(S.jx)) { const C = veinNear(S.jx, S.jy); u = mx(skin.veinRings[0][0] + 0.01, C[0] > 8 ? 9 : C[0] / C[4]); }
+      else if (what === 2 && u < 9) { const w = (q + mx(0, pz) * 1.5) / (V[4] * 1.35); u = w < 1 ? mx(w, skin.veinRings[0][0] + 0.01) : edge > 0.55 && u < 0.95 && on > 0.25 ? 0.9 : 9; }
       glow = skin.veinRings.find((w) => u < w[0])?.[1] ?? 0;
       if (glow && q > 0.4) { ghostsOnly = up; if (march(px + nx * 0.02, py + ny * 0.02, pz + nz * 0.02, ax / q, ay / q, az / q, q - 0.12, ground)) glow = 0; ghostsOnly = false; }
     } else if (V[0] < V[4]) {
