@@ -18,6 +18,8 @@ const Moves := preload("res://scripts/warrior_moves.gd")
 const Iso := preload("res://scripts/iso.gd")
 const Kit := preload("res://scripts/attack_kit.gd")
 const Materials := preload("res://scripts/attack_materials.gd")
+## (THE HEROES DRAWN LARGE, off: a plain blow's body is painted with him, and no sheet is laid for it: heroes_first.gd steel)
+const First := preload("res://scripts/heroes_first.gd")
 
 static var ON := false
 
@@ -279,6 +281,8 @@ static func group_of(hero) -> String:
 	var a: String = hero.arms()
 	if a != "":
 		return "warrior-" + a
+	if First.of(hero):
+		return First.LARGE["warrior"]
 	return "warrior-moves" if hero.art != null and hero.art.moves else "warrior"
 
 
@@ -315,7 +319,7 @@ func _reach(i: int) -> float:
 	var r: Dictionary = h.loadout.r(i)
 	var def: Dictionary = h.Words.skill(h.loadout.id(i))
 	if i == 0 and not def.has("spot"):
-		return float(def.get("range", h.STRIKE["reach"])) * float(r["size"])
+		return float(def.get("range", First.reach(h, h.STRIKE["reach"]))) * float(r["size"])
 	if i == 1 and h.arms() == "":
 		return float(def.get("radius", h.WHIRL["radius"])) * float(r["size"])
 	return 0.0
@@ -545,6 +549,8 @@ func shown(list: int, side: int, i: int, dt: float) -> void:
 		h.fx.kit.pile(Kit.page_of(h)).limb(h, n, i, side, made)
 		list = -1 if made == Kit.page_of(h) else n
 	var clips: Array = Path.of(group_of(h)).get(list, [])
+	if First.ON and First.REACH.has(list) and First.steel(h):
+		clips = []
 	# (his three claws are one hand: the middle one's way, as broad as all three)
 	if str(h.cls) == "demon" and list >= 1000 and clips.size() % 3 == 0 and not clips.is_empty() and _paged() and Kit.made_of(h, _move(list, clips[0])) == "":
 		clips = range(1, clips.size(), 3).map(func(i_): return clips[i_])

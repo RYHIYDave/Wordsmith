@@ -94,6 +94,8 @@ const running: WfMove = {
 
 // --- THE CHAIN --------------------------------------------------------------------------------------------------------------------------------
 export const HIT = 10;
+/** How far the point of his blade is from him as each blow lands, in tiles: what the rules strike with (godot/scripts/heroes_first.gd REACH; today's is 1.7, his blade 1.71). */
+export const WF_REACH = [2.7, 2.75, 3.0] as const;
 /** What the rules' step has carried him, in his own lengths, not yet given back at a picture. */
 export const STEP = TUNE.swingStep * UNITS_PER_TILE;
 export const stepLeft = (f: number): number => STEP * Math.max(0, 1 - f / 4);
@@ -105,74 +107,78 @@ const poseOf = (keys: readonly Key3[], f: number): P => { const q = { ...bonesAt
 const home = (turns: number): P => ({ wAz: R.wAz + 360 * turns });
 
 const oneKeys = ((): Key3[] => {
-  // (wound right round away from the mark, sunk on the back leg, the hilt drawn back past his hip, the blade level behind him)
-  const coil: P = { ...L(20, 1, 0, 22, 4, 12), ...Q(-26, -3, 0, 0, -66, -46), px: -12, py: -2, pz: -13, yaw: -62, twist: -46, pitch: 2, bend: 8, side: -8, hunch: 8, faceTurn: 4, faceUp: 4, ...hold(-23, -14, 32, 158, -6) };
-  const low: P = { ...L(38, 1, 0, 0, 10, 8), ...Q(-18, -3, 0, 50, -10, -8), px: 16, py: 2, pz: -15, hunch: 4, faceUp: 2 };
+  // (wound right round away from the mark, sunk on the back leg, the hilt drawn back past his hip; the blade rises behind his back as a batter's does)
+  const coil: P = { ...L(19, 1, 1, 22, 4, 12), ...Q(-27, -3, 0, 0, -66, -46), px: -14, py: -2, pz: -13.5, yaw: -62, twist: -46, pitch: 1, bend: 6, side: -9, hunch: 8, faceTurn: 4, faceUp: 4, ...hold(-22, -14, 41, 146, 20) };
+  const low: P = { ...L(45, 1, 0, 0, 10, 8), ...Q(-9, -3, 0, 52, -10, -8), px: 22, py: 2, pz: -15.5, hunch: 4, faceUp: 2 };
   return [
-    at(0), at(2.5, { ...L(24, 1, 3, 0, 5, 10), ...Q(-26, -2.5, 0, 0, -60, -43), px: -6, pz: -9, yaw: -50, twist: -36, bend: 9 }, hold(-15, -15.5, 31, 166, -16)),
-    at(6, coil), at(8, coil, { px: -13, pz: -14, yaw: -65, twist: -49 }, hold(-25, -13, 32.5, 153, -3)),
+    at(0), at(2.5, { ...L(23, 1, 3, 0, 5, 10), ...Q(-26.5, -2.5, 0, 0, -60, -43), px: -7, pz: -9.6, yaw: -50, twist: -36, bend: 8 }, hold(-15, -15.5, 33, 168, -6)),
+    at(6, coil), at(8, coil, { px: -16, pz: -14.6, yaw: -66, twist: -50 }, hold(-24, -13, 43, 138, 28)),
     // THE STRIKE: the hips first, the front foot in the air, the blade still behind him ...
-    at(9, { ...L(31, 1, 5, -8, 6, 10), ...Q(-24, -3, 0.9, 32, -36, -24), px: 4, pz: -10, yaw: -10, twist: -48, pitch: 7, bend: 10, side: -4, hunch: 6, faceUp: 2 }, hold(2, -19, 34, 236, -6)),
+    at(9, { ...L(35, 1, 5, -8, 6, 10), ...Q(-22, -3, 0.9, 34, -36, -24), px: 5, pz: -11, yaw: -8, twist: -50, pitch: 8, bend: 9, side: -4, hunch: 6, faceUp: 2 }, hold(4, -19, 36, 234, 3)),
     // ... and level through whatever stands there, his whole length behind it
-    at(10, low, { yaw: 32, twist: 12, pitch: 17, bend: 17, side: 0 }, hold(45, 1, 33, 362, -3)),
-    at(11, low, { px: 18, pz: -16, yaw: 44, twist: 24, pitch: 15, bend: 17, side: 2 }, hold(37, 21, 33, 418, -2)),
-    at(12.5, low, { px: 18, pz: -16, yaw: 54, twist: 36, pitch: 12, bend: 16, side: 3 }, hold(22, 28, 33, 466, -2)),
-    at(15, low, { px: 17, pz: -15.6, yaw: 63, twist: 44, pitch: 9, bend: 14, side: 3 }, hold(8, 29, 32, 510, -6)),
-    at(18, low, { px: 16, pz: -14.6, yaw: 68, twist: 47, pitch: 8, bend: 13, side: 3 }, hold(0, 27, 31, 534, -12)),
-    at(23, low, { px: 15, pz: -14, yaw: 68, twist: 47, pitch: 8, bend: 14 }, hold(-2, 26, 30, 540, -14)),
-    at(29, low, { px: 15, pz: -15, yaw: 69, twist: 47, pitch: 8, bend: 15 }, hold(-2, 26, 29.6, 541, -15)),
+    at(10, low, { yaw: 30, twist: 10, pitch: 19, bend: 18, side: 0 }, hold(49, 1, 33, 361, -3)),
+    // (it bites, and from there his own weight drags it on round him)
+    at(11, low, { px: 24, pz: -16.5, yaw: 38, twist: 17, pitch: 18, bend: 19, side: 1 }, hold(47, 9, 32.5, 388, -3)),
+    at(12.5, low, { px: 24.5, pz: -17, yaw: 48, twist: 27, pitch: 15, bend: 18, side: 2 }, hold(41, 19, 32, 419, -3)),
+    at(15, low, { px: 23, pz: -16.6, yaw: 58, twist: 38, pitch: 11, bend: 16, side: 3 }, hold(29, 28, 32, 457, -4)),
+    at(18, low, { px: 21, pz: -15.4, yaw: 65, twist: 44, pitch: 8, bend: 14, side: 3 }, hold(18, 31, 32, 482, -7)),
+    at(23, low, { px: 19, pz: -14.4, yaw: 67, twist: 46, pitch: 7, bend: 14 }, hold(13, 31, 31, 492, -9)),
+    at(29, low, { px: 18, pz: -15, yaw: 68, twist: 46, pitch: 7, bend: 15 }, hold(12, 31, 30.6, 494, -10)),
     // (nothing follows: the blade is lifted round before him and over, and laid back into his guard)
-    at(33, { ...L(36, 1, 0, 0, 9, 8), ...Q(-18, -2.5, 0, 42, -16, -14), px: 11, pz: -10, yaw: 34, twist: 26, pitch: 5, bend: 9 }, hold(22, 15, 44, 548, 46)),
-    at(35.5, { ...L(33, 1, 1.4, 0, 9, 9), ...Q(-19, -2.5, 0, 26, -28, -22), px: 6, pz: -6.5, yaw: 4, twist: 4, pitch: 4, bend: 4 }, hold(26, -5, 50, 540, 78)),
-    at(39, { ...L(29, 1, 0.8, 0, 8, 10), ...Q(-22, -2, 0.9, 8, -44, -34), px: 0, pz: -7, yaw: -26, twist: -16, pitch: 5, bend: 6 }, hold(4, -19, 41, 536, 20)),
-    at(42, home(1)),
+    at(33.5, { ...L(41, 1, 0, 0, 9, 8), ...Q(-13, -2.5, 0, 42, -16, -14), px: 13, pz: -10, yaw: 36, twist: 26, pitch: 5, bend: 9 }, hold(26, 18, 43, 512, 34)),
+    at(36.5, { ...L(34, 1, 1.4, 0, 9, 9), ...Q(-18, -2.5, 0, 26, -28, -22), px: 6, pz: -6.5, yaw: 4, twist: 4, pitch: 4, bend: 4 }, hold(24, -4, 50, 526, 66)),
+    at(40, { ...L(29, 1, 0.8, 0, 8, 10), ...Q(-22, -2, 0.9, 8, -44, -34), px: 0, pz: -7, yaw: -26, twist: -16, pitch: 5, bend: 6 }, hold(4, -19, 41, 531, 18)),
+    at(43, home(1)),
   ];
 })();
 const ONE = flow(oneKeys), END1 = poseOf(ONE, 25);
 
 const twoKeys = ((): Key3[] => {
-  // (sunk deeper into the twist, his back to the mark, the point low behind him; the right foot comes past)
-  const coil: P = { ...L(24, 2, 0, 0, 24, 18), ...Q(-10, -4, 2, 26, 10, 4), px: 2, py: 3, pz: -16, yaw: 82, twist: 50, pitch: 7, bend: 16, side: 4, hunch: 8, faceTurn: 24, faceUp: 4, ...hold(-14, 20, 25, 536, -20) };
-  const up: P = { ...L(16, 2, 0, 46, 6, 4), ...Q(33, -2, 0, 0, -14, -12), px: 21, py: -1, pz: -9, hunch: 0, faceUp: 6 };
+  // (sunk deeper into the twist, his back to the mark, the blade let round behind him, its point low; the right foot comes past)
+  const coil: P = { ...L(26, 2, 0, 0, 24, 18), ...Q(-6, -4, 2, 26, 10, 4), px: 2, py: 3, pz: -16.5, yaw: 82, twist: 50, pitch: 3, bend: 15, side: 4, hunch: 8, faceTurn: 24, faceUp: 4, ...hold(-11, 18, 25, 530, -19) };
+  const up: P = { ...L(14, 2, 0, 50, 6, 4), ...Q(41, -2, 0, 0, -14, -12), px: 27, py: -1, pz: -10, hunch: 0, faceUp: 6 };
   return [
-    at(0, END1), at(2.5, coil, { ...L(26, 1.5, 0, 0, 16, 12), ...Q(-22, -3, 1, 44, 0, 0), px: 8, pz: -14.6, yaw: 74, twist: 49, bend: 15 }, hold(-5, 25, 28, 538, -18)),
-    at(6, coil), at(8, coil, { ...Q(4, -5, 5, 10, 0, 0), px: 3, pz: -16.6, yaw: 84, twist: 53 }, hold(-18, 17, 24, 531, -22)),
+    at(0, END1), at(2.5, coil, { ...L(33, 1.5, 0, 0, 16, 12), ...Q(-13, -3, 1, 46, 0, 0), px: 11, pz: -15, yaw: 75, twist: 49, bend: 15 }, hold(1, 26, 28, 508, -14)),
+    at(6, coil), at(8, coil, { ...Q(6, -5, 5, 10, 0, 0), px: -1, pz: -17.4, yaw: 86, twist: 54, pitch: 0 }, hold(-18, 14, 24, 540, -20)),
     // THE STRIKE: he comes up off the bent leg over the right foot, hips and back unwinding, the blade the last of him
-    at(9, coil, { ...L(18, 2, 0, 26, 14, 10), ...Q(26, -3, 3, -10, -6, -6), px: 12, pz: -14, yaw: 36, twist: 46, pitch: 10, bend: 14, faceTurn: 6 }, hold(8, 27, 25, 486, -26)),
-    at(10, up, { px: 20, pz: -10, yaw: -10, twist: -8, pitch: 12, bend: 8, side: -4 }, hold(45, 6, 37, 366, 3)),
-    at(11, up, { pz: -7.5, yaw: -34, twist: -26, pitch: 4, bend: -2, side: -8 }, hold(37, -17, 53, 316, 30)),
-    at(12.5, up, { pz: -6, yaw: -46, twist: -36, pitch: 0, bend: -8, side: -9 }, hold(22, -25, 66, 268, 50)),
-    at(15, up, { pz: -5.4, yaw: -52, twist: -40, pitch: -3, bend: -12, side: -8 }, hold(8, -21, 71, 222, 52)),
-    at(18, up, { pz: -6, yaw: -53, twist: -40, pitch: -3, bend: -12, side: -7, px: 19 }, hold(2, -17, 70, 204, 42)),
-    at(25, up, { pz: -7.4, yaw: -52, twist: -40, pitch: -2, bend: -10, side: -6, px: 17 }, hold(1, -17, 68, 202, 38)),
-    at(30, up, { pz: -7.8, yaw: -52, twist: -40, pitch: -2, bend: -9, side: -6, px: 16 }, hold(1, -17, 67, 202, 37)),
+    at(9, coil, { ...L(18, 2, 0, 26, 14, 10), ...Q(30, -3, 3.4, -10, -6, -6), px: 13, pz: -14.6, yaw: 36, twist: 48, pitch: 10, bend: 14, faceTurn: 6 }, hold(6, 27, 25.6, 492, -23.5)),
+    at(10, up, { px: 27, pz: -11, yaw: -8, twist: -6, pitch: 15, bend: 10, side: -4 }, hold(52.5, 5, 36, 363, 2)),
+    // (and up: the blade climbs off to his right, his chest opens after it)
+    at(11, up, { px: 28, pz: -9.4, yaw: -21, twist: -16, pitch: 10, bend: 4, side: -6 }, hold(49.5, -6, 44, 330, 19)),
+    at(12.5, up, { px: 27.6, pz: -7.6, yaw: -34, twist: -26, pitch: 3, bend: -3, side: -8 }, hold(41, -14, 52.6, 299, 34)),
+    at(15, up, { px: 26, pz: -6.2, yaw: -46, twist: -36, pitch: -2, bend: -9, side: -8 }, hold(25, -20, 64, 255, 48)),
+    at(18, up, { px: 24, pz: -6, yaw: -52, twist: -40, pitch: -3, bend: -12, side: -7 }, hold(12.5, -19, 69.6, 224, 48)),
+    at(22, up, { px: 22.6, pz: -6.8, yaw: -52, twist: -40, pitch: -2.4, bend: -11, side: -6 }, hold(7.4, -17.4, 69.6, 209, 43)),
+    at(25, up, { px: 22, pz: -7.2, yaw: -52, twist: -40, pitch: -2, bend: -10, side: -6 }, hold(6, -17, 69, 206, 40)),
+    at(30, up, { px: 21, pz: -7.6, yaw: -52, twist: -40, pitch: -2, bend: -9, side: -6 }, hold(5, -17, 68, 205, 39)),
     // (nothing follows: the right foot goes back, and it sinks behind his shoulder into his guard)
-    at(36, { ...L(24, 1, 0, 10, 8, 8), ...Q(0, -4, 4, 20, -30, -20), px: 6, pz: -8, yaw: -46, twist: -34, pitch: 2, bend: 0 }, hold(-4, -19, 50, 190, 6)),
-    at(42),
+    at(36.5, { ...L(25, 1, 0, 10, 8, 8), ...Q(2, -4, 4, 20, -30, -20), px: 8, pz: -8, yaw: -46, twist: -34, pitch: 2, bend: 0 }, hold(-3, -19, 50, 190, 8)),
+    at(43),
   ];
 })();
 const TWO = flow(twoKeys), END2 = poseOf(TWO, 25);
 
 const threeKeys = ((): Key3[] => {
-  // (from up there he gathers and goes: off both feet, his back a bow, the blade hung down behind it)
-  const hang: P = { ...L(22, 2, 11, 24, 6, 14), ...Q(4, -4, 9, 52, -14, -8), px: 14, py: 0, pz: 5, yaw: -34, twist: -28, pitch: -6, bend: -20, side: -6, hunch: 0, faceTurn: 2, faceUp: 4, ...hold(-3, -11, 78, 192, 0) };
-  const down: P = { ...L(52, 1, 0, 0, 8, 14), ...Q(-12, -2, 0, 58, -8, -6), px: 28, pz: -19, hunch: 10, faceUp: -2 };
+  // (from up there he gathers and goes: off both feet, his back a bow, his hands behind his head and the blade hung down behind it, his face free under his arms)
+  const hang: P = { ...L(24, 2, 11, 24, 6, 14), ...Q(6, -4, 9, 52, -14, -8), px: 14, py: 0, pz: 5, yaw: -10, twist: -11, pitch: -8, bend: -13, side: 7, hunch: 0, faceTurn: 0, faceUp: 4, ...hold(-9, -14, 80, 193, -14) };
+  const down: P = { ...L(56, 1, 0, 0, 8, 14), ...Q(-8, -2, 0, 58, -8, -6), px: 32, pz: -20, hunch: 10, faceUp: -2 };
   return [
-    at(0, END2), at(2.5, { ...L(18, 2, 1, 40, 6, 6), ...Q(30, -2, 0, 0, -14, -10), px: 18, pz: -13, yaw: -50, twist: -40, pitch: 4, bend: 2, side: -6, faceUp: 4 }, hold(6, -20, 60, 200, 26)),
-    at(6, hang), at(8, hang, { ...L(34, 2, 10, 4, 6, 16), ...Q(-2, -4, 11, 64, -12, -6), px: 19, pz: 6, yaw: -36, twist: -32, bend: -25 }, hold(-1, -10, 82, 188, -22)),
+    at(0, END2), at(2.5, { ...L(20, 2, 1, 40, 6, 6), ...Q(38, -2, 0, 0, -14, -10), px: 20, pz: -14, yaw: -50, twist: -40, pitch: 3, bend: 0, side: -6, faceUp: 4 }, hold(5, -21, 66, 204, 26)),
+    at(6, hang), at(8, hang, { ...L(36, 2, 10, 4, 6, 16), ...Q(0, -4, 11, 64, -12, -6), px: 17, pz: 6.4, yaw: -10, twist: -16, pitch: -10, bend: -18, side: 10 }, hold(-13, -14, 80, 188, -38)),
     // THE STRIKE: he comes down on the left foot; hips, back, arms, and the blade over his right shoulder ...
-    at(9, { ...L(48, 1, 4, -10, 6, 16), ...Q(-7, -3, 6, 66, -10, -4), px: 26, pz: -6, yaw: 0, twist: -30, pitch: 14, bend: 2, side: -4, hunch: 4, faceUp: 4 }, hold(26, -13, 76, 210, 74)),
+    at(9, { ...L(51, 1, 4, -10, 6, 16), ...Q(-4, -3, 6, 66, -10, -4), px: 28, pz: -6, yaw: 0, twist: -30, pitch: 14, bend: 2, side: -4, hunch: 4, faceUp: 4 }, hold(26, -13, 80, 208, 72)),
     // ... and all he weighs goes through, down across, his whole length one line from the back heel to the point
-    at(10, down, { yaw: 24, twist: 6, pitch: 24, bend: 25, side: 2 }, hold(58, 1, 32, 370, -13)),
-    at(11, down, { px: 30, pz: -21, yaw: 42, twist: 24, pitch: 24, bend: 28, side: 6 }, hold(50, 23, 24, 422, -18)),
-    at(12.5, down, { ...Q(-8, 0, 1.5, 48, 14, 10), px: 32, pz: -21.5, yaw: 58, twist: 40, pitch: 20, bend: 26, side: 8 }, hold(36, 33, 23, 470, -14)),
-    // (it drags him round: the back foot is flung out to catch him)
-    at(15, down, { ...L(52, 1, 0, 0, 26, 24), ...Q(2, 6, 3, 20, 44, 36), px: 33, pz: -20, yaw: 74, twist: 46, pitch: 12, bend: 20, side: 8, faceTurn: 20 }, hold(22, 33, 26, 512, -8)),
-    at(17, down, { ...L(52, 1, 0, 0, 30, 26), ...Q(6, 9, 0, 0, 50, 40), px: 32, pz: -19, yaw: 78, twist: 44, pitch: 9, bend: 18, side: 6, faceTurn: 22 }, hold(18, 32, 27, 524, -10)),
-    // (and he wrenches it back: up over his head, round, and into his guard)
-    at(20.5, { ...L(48, 1, 0, 0, 16, 16), ...Q(-2, 2, 1.5, 22, 8, 8), px: 24, pz: -11, yaw: 36, twist: 26, pitch: 6, bend: 6, faceTurn: 8 }, hold(36, 16, 50, 532, 56)),
-    at(23, { ...L(42, 1, 1.5, 0, 10, 12), ...Q(-10, 0, 1, 24, -20, -14), px: 14, pz: -8, yaw: -8, twist: -6, pitch: 5, bend: 4 }, hold(26, -12, 54, 534, 66)),
-    at(26, { ...L(33, 1, 1.4, 0, 9, 10), ...Q(-19, -1.5, 1.2, 10, -42, -32), px: 4, pz: -9, yaw: -34, twist: -22, pitch: 6, bend: 8 }, hold(2, -20, 38, 532, 6)),
+    at(10, down, { yaw: 24, twist: 6, pitch: 25, bend: 26, side: 2 }, hold(62, 1, 32, 368, -13)),
+    // (it bites; then it drags him down and round, the point tearing along the floor for a moment)
+    at(11, down, { px: 34, pz: -21.6, yaw: 33, twist: 14, pitch: 25, bend: 28, side: 4 }, hold(60, 10, 26, 397, -22.5)),
+    at(12.5, down, { ...Q(-6, -1, 0.6, 54, 4, 2), px: 35, pz: -22, yaw: 47, twist: 27, pitch: 22, bend: 28, side: 7 }, hold(53.6, 19.8, 23.6, 422, -23.6)),
+    at(14.5, down, { ...L(56, 1, 0, 0, 20, 20), ...Q(-1, 3, 2.4, 34, 28, 22), px: 34, pz: -21, yaw: 62, twist: 37, pitch: 16, bend: 24, side: 8, faceTurn: 12 }, hold(44, 28, 24.4, 447, -20.6)),
+    // (the back foot comes round and catches him; there he hangs on it, low)
+    at(17, down, { ...L(56, 1, 0, 0, 26, 24), ...Q(5, 7, 0.6, 8, 42, 34), px: 32, pz: -19.6, yaw: 68, twist: 39, pitch: 11, bend: 20, side: 7, faceTurn: 18 }, hold(33, 32, 27.6, 472, -9)),
+    // (and he wrenches it back: up before him, over, and down into his guard)
+    at(19.5, { ...L(53, 1, 0, 0, 18, 18), ...Q(1, 4, 1, 20, 20, 16), px: 26, pz: -14, yaw: 42, twist: 26, pitch: 6, bend: 10, faceTurn: 10 }, hold(34, 20, 44, 496, 32)),
+    at(22, { ...L(47, 1, 1, 0, 11, 13), ...Q(-7, 1, 1, 24, -10, -6), px: 17, pz: -8.6, yaw: 6, twist: 5, pitch: 4, bend: 2 }, hold(27, -3, 51, 514, 52)),
+    at(25, { ...L(37, 1, 1.6, 0, 9, 11), ...Q(-17, -1, 1.4, 14, -38, -28), px: 6, pz: -8.4, yaw: -24, twist: -15, pitch: 5, bend: 6 }, hold(8, -18, 43, 526, 28)),
     at(29.4, { ...home(1), pz: R.pz - 1 }),
   ];
 })();
@@ -227,7 +233,7 @@ const addDiff = (c: Coat, a: Coat, b: Coat): Coat => c.map((f, i) => f.map((r, j
 
 // --- THE SWEEP: where his blade has been, for the stroke it leaves (art/first_sweep.ts) ----------------------------------------------------------
 /** By picture of a blow: since when it is seen, and how much of it is left. (9: as it comes; 10: it goes through; then it tears) */
-const STROKE: Readonly<Record<number, readonly [number, number]>> = { 9: [8.05, 1], 10: [8.7, 1], 11: [9.62, 1], 12: [10.7, 0.62], 13: [11.7, 0.34] };
+const STROKE: Readonly<Record<number, readonly [number, number]>> = { 9: [8.05, 1], 10: [8.6, 1], 11: [9.05, 0.92], 12: [9.4, 0.6], 13: [9.75, 0.32] };
 export function strokeOf(m: WfMove, f: number): { path: Span[]; left: number } | null {
   const q = m.hit === undefined ? undefined : STROKE[f - m.hit + 10];
   if (!q) return null;

@@ -71,10 +71,18 @@ static func tails_of(tails: Dictionary) -> Dictionary:
 	return tails
 
 
+## THE HEROES DRAWN LARGE (heroes_first.gd): his pictures as they are today, under the new ones: whatever list those have not is shown from here. Null: only one set.
+var under: RefCounted = null
+## (the strokes his blade leaves, painted with him: which of them there are, side, list and picture)
+var _strokes := {}
+
+
 ## `cls`: of a group that holds several heroes (the class cards, `cards`), which. The Brawler is baked only as the veteran
-## (game/veteran.ts VETERAN, on): a place with no other key takes its veteran's.
-func _init(dir: String, of: String, at_place := "dungeon", cls := "") -> void:
+## (game/veteran.ts VETERAN, on): a place with no other key takes its veteran's. `large`: the file drawn large that is laid over the group (heroes_first.gd).
+func _init(dir: String, of: String, at_place := "dungeon", cls := "", large := "") -> void:
 	group = of
+	if large != "":
+		under = get_script().new(dir, of, at_place, cls)
 	place = at_place
 	var file := group
 	# (a file of the painted moves is read by its own name: painted_moves.gd)
@@ -88,10 +96,12 @@ func _init(dir: String, of: String, at_place := "dungeon", cls := "") -> void:
 	elif TinkAnew.hers(group, cls):
 		dir = TinkAnew.DIR
 		file = TinkAnew.group(group)
-	var data: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("%s/%s.json" % [dir, file if plain else Anew.group(file, cls)]))
+	var data: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("%s/%s.json" % [dir, large if large != "" else (file if plain else Anew.group(file, cls))]))
+	for s in data.get("strokes", []):
+		_strokes[str(s)] = true
 	for s in data["sheets"]:
 		sheets.append(load(Ink.path("%s/%s" % [dir, s])))
-	tail_looks = data.get("tails", {})
+	tail_looks = data.get("tails", {}) if under == null else under.tail_looks
 	_names = data.get("names", {})
 	moves = str(data.get("group", "")).ends_with("-moves")
 	_frames = data["frames"]
@@ -141,17 +151,36 @@ func sides() -> int:
 
 
 func count(side: int, list: int) -> int:
+	if under != null and not _own(side, list):
+		return under.count(side, list)
 	return _lists[side][list].size()
+
+
+## (heroes_first.gd) Whether a list is among the pictures drawn large; and the stroke his blade leaves in picture `i` of a blow, {} none.
+func _own(side: int, list: int) -> bool:
+	return list < _lists[side].size() and not _lists[side][list].is_empty()
+
+
+## (whether a list is drawn as large as he is: always, but for one who has only some of them large yet)
+func large(list: int) -> bool:
+	return under == null or _own(0, list)
+
+
+func stroke(side: int, list: int, i: int) -> Dictionary:
+	var n := int(_names.get("stroke%d" % list, -1))
+	return frame(side, n, i) if n >= 0 and _strokes.has("%d:%d:%d" % [side, n, i]) else {}
 
 
 ## The list called `what`, -1 where his pictures have none of that name.
 func named(what: String) -> int:
-	return int(_names.get(what, -1))
+	return int(_names.get(what, -1 if under == null else under.named(what)))
 
 
 ## The frame: its picture, and where to hang it from his anchor (Sprite2D offset and scale, in picture pixels at two
 ## to a game pixel).
 func frame(side: int, list: int, i: int) -> Dictionary:
+	if under != null and not _own(side, list):
+		return under.frame(side, list, i)
 	var idx: int = _lists[side][list][i]
 	if idx < 0:
 		return _pack_frame(_packed[_key(side, list, i)])
@@ -166,6 +195,9 @@ func frame(side: int, list: int, i: int) -> Dictionary:
 	# (`part`: the frame's own numbers, game pixels: its anchor (ax, ay), where its scarf or feather is fixed (`tails`), the pool of
 	# light behind it (`aura`))
 	var out := {"tex": tex, "offset": -Vector2(p["ax"], p["ay"]) * d, "scale": 2.0 / d, "part": p}
+	# (one drawn large knows which of his pictures it is: heroes_first.gd)
+	if under != null:
+		out["at"] = [side, list, i]
 	_cache[idx] = out
 	return out
 
@@ -174,6 +206,8 @@ func frame(side: int, list: int, i: int) -> Dictionary:
 ## not in now (hero.gd _show): a look left, the Warlock's demon burnt out, asked for no more frames and held its last packs, tens of
 ## megabytes, till the hero was made anew.
 func trim() -> void:
+	if under != null:
+		under.trim()
 	if _ptex.is_empty():
 		return
 	var now := Time.get_ticks_msec()

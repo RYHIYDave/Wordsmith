@@ -653,7 +653,7 @@ func _skill(i: int) -> Dictionary:
 	if h.kit != null:
 		var d: Dictionary = h.kit._def(i)
 		return {"kind": str(d.get("kind", "")), "range": float(d.get("range", 0.0)), "radius": float(d.get("radius", 0.0)), "channel": float(d.get("channel", 0.0)) > 0.0}
-	return {"kind": "melee", "range": h.STRIKE["reach"], "radius": 0.0, "channel": false} if i == 0 else {"kind": "burst", "range": 0.0, "radius": h.WHIRL["radius"], "channel": true}
+	return {"kind": "melee", "range": h.First.near(h, h.STRIKE["reach"]), "radius": 0.0, "channel": false} if i == 0 else {"kind": "burst", "range": 0.0, "radius": h.WHIRL["radius"], "channel": true}
 
 
 ## placedAim: on it, but a volley and a vial where it is going.

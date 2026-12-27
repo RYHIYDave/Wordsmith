@@ -11,9 +11,11 @@ import { fileURLToPath } from 'node:url';
 import { edge } from '../src/art/kit';
 import { FRIEND_RIM } from '../src/art/hero3_knight';
 import { laySplinters, layStroke } from '../src/art/first_sweep';
-import { WF_CANVAS, paintFirst } from '../src/art/warrior_first';
+import { WF_CANVAS, paintFirst, swordOf } from '../src/art/warrior_first';
 import type { Coat } from '../src/art/warrior_first';
-import { WF_LISTS, drape, skeletonAt, splintersOf, strokeOf } from '../src/art/warrior_first_moves';
+import { WF_LISTS, WF_REACH, drape, skeletonAt, splintersOf, strokeOf } from '../src/art/warrior_first_moves';
+import { UNITS_PER_TILE } from '../src/art/moves3';
+import { viewOf } from '../src/art/skin';
 import type { WfMove } from '../src/art/warrior_first_moves';
 import { Px } from '../src/engine/px';
 import { WU_SPIN, spun } from '../src/art/warrior_up';
@@ -25,7 +27,7 @@ const SIDES: readonly WuSide[] = ['front', 'back', 'toward', 'frontL', 'sideL', 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), DIR = path.join(ROOT, 'godot/assets/heroes'), NAME = 'warrior-first-moves';
 /** The strokes' lists: the blow's own number and this. */
 const STROKES = 50, LISTS = 120;
-interface Pic { side: number; list: number; f: number; w: number; h: number; ax: number; ay: number; file: string; knot?: number[]; at?: number }
+interface Pic { side: number; list: number; f: number; w: number; h: number; ax: number; ay: number; file: string; knot?: number[]; eye?: number[]; at?: number }
 const r1 = (v: number): number => Math.round(v * 10) / 10;
 
 if (process.argv[2] === '--sides') work(process.argv[3].split(',').map(Number), process.argv[4], process.argv[5]);
@@ -56,7 +58,10 @@ function work(sides: readonly number[], dir: string, only: string): void {
       const calm = move.loop && move.name === 'stand' ? body.map((_, f) => steadied(body.map((b) => b.drawn), f)) : body.map((b) => b.drawn.px);
       for (let f = 0; f < move.n; f++) {
         const s = skeletonAt(move, f, move.fps), k = body[f].knot, at = [k.p, s.pelvis, s.neck].flatMap((p) => spun(p, spin)).map(r1);
-        save(calm[f], side, list, f, { knot: [...at, k.over ? 1 : 0] });
+        // (where his slit is seen: the middle of its dots from his feet, and how many: heroes_first.gd draws its streak)
+        const seen = body[f].drawn, slit = seen.names.indexOf('slit'), burns = [0, 0, 0];
+        for (let i = 0; i < seen.part.length; i++) if (seen.part[i] === slit) { burns[0] += (i % WF_CANVAS.w) + 0.5 - WF_CANVAS.ax; burns[1] += Math.floor(i / WF_CANVAS.w) + 0.5 - WF_CANVAS.ay; burns[2]++; }
+        save(calm[f], side, list, f, { knot: [...at, k.over ? 1 : 0], ...(burns[2] > 1 ? { eye: [r1(burns[0] / burns[2]), r1(burns[1] / burns[2]), burns[2]] } : {}) });
         const q = strokeOf(move, f), sp = splintersOf(move, f);
         if (!q && !sp) continue;
         const both = paintFirst(s, name, { coat: coat[f], with: (form, cam) => { if (q) layStroke(form, q.path, { left: q.left, seed: list }); if (sp) laySplinters(form, sp.at, sp.way, cam.eye, sp.t, 6, list); } }, null);
@@ -126,7 +131,7 @@ async function all(only: string): Promise<void> {
   const parts: object[] = [], frames: number[][] = [], lens = SIDES.map(() => new Array<number>(LISTS).fill(0)), at: number[] = [];
   for (const p of pics.sort((a, b) => a.side - b.side || a.list - b.list || a.f - b.f)) {
     const u = uniq[who.get(p) as number], part: Record<string, unknown> = { w: p.w / 2, h: p.h / 2, ax: p.ax / 2, ay: p.ay / 2, density: 2 };
-    if (p.knot) { part.aura = { x: p.ax / 2, y: Math.max(0, p.ay / 2 - 17), r: 27, color: '#28dcf0', a: 0.2 }; part.knot = p.knot; }
+    if (p.knot) { part.aura = { x: p.ax / 2, y: Math.max(0, p.ay / 2 - 17), r: 27, color: '#28dcf0', a: 0.2 }; part.knot = p.knot; if (p.eye) part.eye = p.eye; }
     frames.push([u.s as number, u.x as number, u.y as number, p.w, p.h, parts.push(part) - 1]);
     lens[p.side][p.list] = Math.max(lens[p.side][p.list], p.f + 1);
     at.push(p.side, p.list, p.f, frames.length - 1);
@@ -135,6 +140,15 @@ async function all(only: string): Promise<void> {
   for (const { move, list } of WF_LISTS) if (move.hit !== undefined) strokes[`stroke${list}`] = list + STROKES;
   fs.writeFileSync(path.join(DIR, `${NAME}.json`), JSON.stringify({ group: NAME, sheets: names, frames, parts, keys: [{ cls: 'warrior', place: 'dungeon', vet: false, lens, at }], packs: [], tails: {}, names: strokes, strokes: pics.filter((p) => p.list >= 64).map((p) => `${p.side}:${p.list}:${p.f}`) }));
   fs.rmSync(dir, { recursive: true });
+  // --- the blade's way as numbers, as tools/swing_paths.ts writes everybody's (its head says the form): for the sheet a word lays along it, and for where its
+  // point tears the floor (godot/scripts/swing_path.gd, blow_answers.gd). `reach`: tiles
+  const clips: Record<string, unknown> = {}, SUB = 8;
+  WF_LISTS.filter((l) => l.move.hit !== undefined).forEach(({ move, list }, n) => {
+    const p: number[] = [];
+    for (let k = -SUB; k <= 5 * SUB; k++) { const s = skeletonAt(move, 9 + k / SUB, move.fps), w = swordOf(s); for (const v of [w.guard, w.tip, s.neck]) p.push(...v.map(r1)); }
+    clips[list] = { n: move.n, sub: SUB, at: [9, 14], hit: move.hit, reach: r1(WF_REACH[n] * UNITS_PER_TILE), p };
+  });
+  fs.writeFileSync(path.join(ROOT, `godot/assets/swings/${NAME}.json`), JSON.stringify({ tile: Number(UNITS_PER_TILE.toFixed(4)), cam: viewOf('front').rows.map((r) => r.map((v) => Number(v.toFixed(5)))), spin: SIDES.map((s) => WU_SPIN[s].spin), clips }));
   const dots = uniq.reduce((n, p) => n + p.w * p.h, 0);
   console.log(`baked ${NAME}: ${pics.length} pictures, ${uniq.length} different, ${sheets.length} sheets, ${(dots / 1e6).toFixed(1)} M dots, ${(bytes / 1e6).toFixed(2)} MB of files, ${Math.round((Date.now() - t0) / 1000)} s`);
 }
