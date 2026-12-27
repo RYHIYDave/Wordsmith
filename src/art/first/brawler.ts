@@ -41,7 +41,9 @@ const shadeSkin = (d: Look): number => {
   return dk + (lit - dk) * step(0.3, 0.7, d.sun) - 0.6 * d.occ;
 };
 const breast: Stuff = { tones: SKIN, shade: shadeSkin, rim: 0.4, under: 1.0, whole: 5 };
-const digit: Stuff = { tones: SKIN, shade: fleshy(2.1, 2.2, 1.1), rim: 0, under: 1.0, whole: 4 };
+/** Fingers: each has its own shaded edge on the side of the next one (v round it: 0 toward the thumb), so that they are four from wherever they are seen. */
+const digit: Stuff = { tones: SKIN, shade: (d) => fleshy(2.2, 2.2, 1.3)(d) - 1.5 * step(0.1, 0.75, -Math.cos(d.v * 2 * Math.PI)), rim: 0, under: 0.5, whole: 2 };
+const thumby: Stuff = { tones: SKIN, shade: fleshy(2.3, 2.3, 1.4), rim: 0.3, under: 0.8, whole: 3 };
 const nosy: Stuff = { tones: SKIN, shade: fleshy(2.4, 2.8, 1.5), rim: 0.6, under: 0.8, whole: 2, bold: 1.3 };
 const linen: Stuff = { tones: LINEN, shade: fleshy(2.2, 2.9, 1.1), rim: 0.4, under: 0.8, whole: 5 };
 const leather: Stuff = { tones: LEATHER, shade: fleshy(1.3, 2.9, 0.5), rim: 0.9, under: 0.8, whole: 5 };
@@ -212,10 +214,10 @@ function fist(F: Form, n: string, h: FistAt, open: number, el: V3): void {
   const way = (shut: readonly V3[], wide: readonly V3[]): V3[] => shut.map((v, i) => lerp3(v, wide[i], open));
   for (let i = 0; i < 4; i++) {
     const b = 3.8 - i * 2.5, l = [0.2, 0.7, 0.4, -0.6][i], sp = b * 0.12 * open;
-    F.begin(`finger${n}${i}`, digit, i % 2 ? -0.6 : 0.1);
+    F.begin(`finger${n}${i}`, digit);
     F.tube(way([P(4.0 + l, b, -0.6), P(5.4 + l, b, 1.6), P(4.1 + l, b, 4.3), P(0.4, b, 4.7), P(-1.0, b, 3.4)], [P(-0.4, b, -0.6), P(3.6 + l * 0.5, b + sp, -1.0), P(7.2 + l, b + sp * 2, 0.2), P(9.6 + l, b + sp * 3, 2.2), P(10.6 + l * 1.4, b + sp * 3, 4.0)]), [1.4, 1.6, 1.55, 1.45, 1.1].map((r) => r * K), h.thumb, 8);
   }
-  F.begin(`thumb${n}`, digit, 0.25);
+  F.begin(`thumb${n}`, thumby);
   F.tube(way([P(-3.2, 3.6, 1.8), P(-0.4, 5.4, 3.4), P(2.6, 4.4, 5.4), P(3.6, 1.4, 6.0), P(3.6, 0.2, 5.8)], [P(-3.6, 3.4, 1.0), P(-1.4, 5.4, 2.4), P(1.6, 6.4, 3.6), P(4.2, 6.6, 4.6), P(5.2, 6.4, 5.0)]), [1.9, 2.0, 1.8, 1.6, 1.1].map((r) => r * K), h.out, 8);
 }
 

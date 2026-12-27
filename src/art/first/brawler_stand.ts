@@ -39,7 +39,7 @@ export function standAt(t: number): BrPose {
     faceUp: G.faceUp - 1.5 * (1 - up), faceTilt: G.faceTilt + 2 * way, faceTurn: G.faceTurn,
     rhx: G.rhx + 1.0 * Math.cos(u * TAU * 2) + 3.4 * feint, rhy: G.rhy + 0.7 * way, rhz: G.rhz - 1.7 * late + 0.9 * way + 1.6 * feint, rRoll: G.rRoll + 22 * feint,
     lhx: G.lhx + 0.8 * Math.sin(u * TAU * 2 + 0.6), lhy: G.lhy, lhz: G.lhz - 1.4 * late - 0.7 * way,
-    ...foot(false, 13, -18, 9 + 9 * up, -12), ...foot(true, -0.5, 22, 18 + 11 * up, 40),
+    ...foot(false, 9.5, -19, 9 + 9 * up, -14), ...foot(true, 3.5, 22.5, 18 + 11 * up, 38),
   }, [0.1, 0.4, -1], [0, -0.5, -1]);
 }
 
