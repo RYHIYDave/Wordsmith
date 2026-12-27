@@ -2,16 +2,12 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://onw3rrfxhhrj"
-path="res://.godot/imported/fx-sigil-0.png-d1ebfa9d3da7bcccfccf37b22ba7b4f9.ctex"
-metadata={
-"vram_texture": false
-}
+uid="uid://b66h6p6t7xnu0"
+valid=false
 
 [deps]
 
 source_file="res://assets/fx/fx-sigil-0.png"
-dest_files=["res://.godot/imported/fx-sigil-0.png-d1ebfa9d3da7bcccfccf37b22ba7b4f9.ctex"]
 
 [params]
 
