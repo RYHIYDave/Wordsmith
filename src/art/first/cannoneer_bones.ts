@@ -9,7 +9,7 @@ import type { Bones, Build, Posed, Skeleton, V3 } from '../skeleton';
 
 export const CF_BUILD: Build = {
   tall: 77, ankle: 3.6, shank: 15.2, thigh: 15.4, hipHalf: 7.4, stance: 14.5, waist: 6.4, ribs: 8.2, chest: 13.2, shoulderHalf: 18.4, shoulderDrop: 4.6,
-  neck: 5.0, headUp: 4.0, headFwd: 2.8, headR: [6.0, 5.4, 6.2], upperArm: 17.4, foreArm: 18.4, heel: 4.0, ball: 9.6,
+  neck: 5.6, headUp: 4.2, headFwd: 3.2, headR: [6.0, 5.4, 6.2], upperArm: 18.4, foreArm: 19.6, heel: 4.0, ball: 9.6,
   ribHalf: 15.4, ribDeep: 10.6, waistHalf: 15.0, waistDeep: 12.4, pelvisHalf: 12.6, pelvisDeep: 9.2,
   armR: [6.8, 5.4, 4.2], legR: [8.4, 6.6, 5.2], pad: 1.2,
 };
@@ -64,6 +64,8 @@ export interface Pose extends Partial<Bones> {
   /** How far from the rammer's head his upper hand is (they slide on it). */
   rh?: number;
   cl?: number; cr?: number; cz?: number; crz?: number;
+  /** The wind's own time, in turns: his scarf's ends wave once from 0 to 1 (a loop goes from 0 to a whole number). */
+  wv?: number;
 }
 export interface K { f: number; p: Pose }
 export interface CfMove {
@@ -85,7 +87,7 @@ export interface CfMove {
 const LEN_ROD = CF_ROD;
 
 const NUM = ['px', 'py', 'pz', 'yaw', 'pitch', 'roll', 'twist', 'bend', 'side', 'hunch', 'shrug', 'faceTurn', 'faceUp', 'faceTilt', 'le', 're', 'lfx', 'lfy', 'lfz', 'lfp', 'lft', 'rfx', 'rfy', 'rfz', 'rfp', 'rft', 'lk', 'rk', 'lkUp', 'rkUp',
-  'gaz', 'gel', 'grl', 'lu', 'lv', 'lw', 'ru', 'rv', 'rw', 'kaz', 'kel', 'kl', 'dd', 'bd', 'em', 'rh', 'cl', 'cr', 'cz', 'crz', 'ou', 'oa'] as const;
+  'gaz', 'gel', 'grl', 'lu', 'lv', 'lw', 'ru', 'rv', 'rw', 'kaz', 'kel', 'kl', 'dd', 'bd', 'em', 'rh', 'cl', 'cr', 'cz', 'crz', 'ou', 'oa', 'wv'] as const;
 
 const gunOf = (p: V3, az: number, el: number, roll: number): Gun => {
   const u = heading(az, el);
@@ -195,8 +197,8 @@ export interface CfPosed {
   ember: number; shut: boolean; foot: boolean;
   /** Where his cloth is blown (a dot or two for every dot he went), and how far his belly, his kegs and his beard are behind his own going. */
   lag: V3; swing?: V3;
-  /** A keg gone from his back. */
-  less: 0 | 1;
+  /** A keg gone from his back. The wind's own time, in turns. */
+  less: 0 | 1; wave: number;
   /** By how much a hand does not reach what it holds: nought in a good pose. */
   miss: number;
 }
@@ -255,7 +257,7 @@ export function poseCf(m: CfMove, rest: Pose, f: number, blown = true): CfPosed 
   let swing: V3 | undefined;
   if (blown && m.swings) { const c1 = chestC(poseCf(m, rest, loop ? f - 2.5 : Math.max(0, f - 2.5), false).s), c0 = chestC(s); swing = [0, 1, 2].map((i) => Math.max(-1.3, Math.min(1.3, (c1[i] - c0[i]) * 0.45))) as unknown as V3; }
   const off = (p: V3, h: V3): number => Math.hypot(p[0] - h[0], p[1] - h[1], p[2] - h[2]);
-  const out: CfPosed = { s, q, gun, gripL: grip(true), gripR: grip(false), keg: a.key.k ? keg : null, rod: a.key.d ? rod : null, ball: a.key.b ? gunAt(gun, CF_GUN.mouth + 3.4 - n.bd) : null, ember: n.em, shut: !!a.key.shut, foot: !!a.key.gs && gunAt(gun, -6)[2] < 0.95 && gun.u[2] > 0.7, lag, ...(swing ? { swing } : {}), less: a.key.less ?? 0, miss: Math.max(off(L, s.handL), off(R, s.handR)) };
+  const out: CfPosed = { s, q, gun, gripL: grip(true), gripR: grip(false), keg: a.key.k ? keg : null, rod: a.key.d ? rod : null, ball: a.key.b ? gunAt(gun, CF_GUN.mouth + 3.4 - n.bd) : null, ember: n.em, wave: n.wv, shut: !!a.key.shut, foot: !!a.key.gs && gunAt(gun, -6)[2] < 0.95 && gun.u[2] > 0.7, lag, ...(swing ? { swing } : {}), less: a.key.less ?? 0, miss: Math.max(off(L, s.handL), off(R, s.handR)) };
   if (!m.ground || !blown) return out;
   const low = lowOf(out);
   if (m.ground === 'up' ? low >= 0 : Math.abs(low) < 0.05) return out;
