@@ -18,6 +18,7 @@ const TRIM = ramp('#3d2231', '#7d4f2a', '#c28d3a', '#f1d079', '#fffbe2');
 const TUSK = ramp('#251a36', '#4c3a50', '#837077', '#b8a393', '#deccaf', '#f6ebd2', '#fffef5');
 const SKIN = ramp('#26203e', '#4a4169', '#7d769c', '#b2abc4', '#dcd7e2', '#f7f5f7');
 const HAIR = ramp('#05050c', '#0c0c1a', '#161930', '#272d4d', '#465079', '#8088b0');
+const SOUL = ramp('#0f5f80', '#14a0b8', '#22d0e0', '#8af6f0', '#f2ffff'), COLD = ramp('#0b2c4c', '#11587a', '#1f9cb4', '#6fe4ea', '#d8fffb');
 const NIGHT = ramp('#100b1e', '#1f1636', '#32234f', '#4b356a', '#6b5086', '#9279a6');
 const STEEL = ramp('#12132a', '#262d4a', '#414e72', '#6b7a9c', '#a0b0c8', '#dbe6f0', '#ffffff');
 const HAFT = ramp('#0f0b17', '#1f1724', '#362934', '#57434a', '#826868', '#b49a8e');
@@ -33,7 +34,7 @@ export interface PoseD {
   mantle: { top: readonly V3[]; hem: readonly V3[]; leave: readonly V3[]; come: readonly V3[]; folds: number; deep: number; seed: number; /** One great slow wave through all of it: how high. */ wave: number };
 }
 export const STAND: PoseD = {
-  hip: [1.4, 0.6, 53], waist: [-0.8, 0.1, 62.6], chest: [1.8, 0, 71], neck: [0, 0, 79.4], head: [2.6, -0.2, 92],
+  hip: [1.4, 0.6, 53], waist: [-0.8, 0.1, 62.6], chest: [1.8, 0, 71], neck: [0, 0, 79.4], head: [2.9, -0.2, 94.6],
   hipW: ways(-16, 2, 6), chestW: ways(16, 9, -5), headW: ways(-4, 14, 0),
   shL: [-2.4, 8.2, 76.8], shR: [2.6, -8, 78.2], handR: [23.5, -24, 70.5], poleL: [-0.6, 0.6, -0.6], poleR: [0, -0.35, -1],
   legs: [[[1.8, 4.4, 51], [6.2, 4, 32.5], [1.6, 4.2, 15], [3.2, 4, 6]], [[1, -3.4, 52], [2, -2.4, 34], [-7.6, -1.8, 18.5], [-9.4, -1.6, 9.5]]],
@@ -58,20 +59,24 @@ export function queenD(p: PoseD): { clay: Clay; stamps: Stamp[]; light: Light } 
   let night = 0;
   const c = new Clay(), hemOf = borderOf(() => night), M = {
     plate: c.stuff({ ramp: PLATE, cuts: SEVEN, gain: 1.15, lift: 0.0, steel: 0.62, rim: 2, whole: 3 }),
+    helm: c.stuff({ ramp: PLATE, cuts: SEVEN, gain: 0.9, lift: -0.08, steel: 0.4, whole: 4, most: 4 }),
     suit: c.stuff({ ramp: SUIT, cuts: FIVE, gain: 0.8, lift: 0, whole: 4 }),
     gold: c.stuff({ ramp: GOLD, cuts: SEVEN, gain: 1.0, lift: 0.03, sun: 1.15, whole: 8, least: 1, paint: hemOf }),
-    lining: c.stuff({ ramp: GOLD, cuts: SEVEN, gain: 1.0, lift: 0.05, sun: 1.3, sky: 1.2, through: 0.5, whole: 8, least: 1, paint: hemOf }),
+    lining: c.stuff({ ramp: GOLD, cuts: SEVEN, gain: 1.0, lift: 0.08, sun: 1.3, sky: 1.2, through: 0.62, whole: 10, least: 1, paint: hemOf }),
+    soul: c.stuff({ ramp: SOUL, glows: true, bold: 1.3, whole: 1, paint: (d) => [d.e[2] > 0.86 ? 4 : d.e[2] > 0.66 ? 3 : d.e[2] > 0.4 ? 2 : 1] }),
     border: c.stuff({ ramp: NIGHT, cuts: SIX, gain: 1.0, lift: 0.04 }),
     trim: c.stuff({ ramp: TRIM, cuts: FIVE, gain: 1.1, lift: 0.1, whole: 1, bold: 1.5, part: 0, least: 1 }),
     tusk: c.stuff({ ramp: TUSK, cuts: SEVEN, gain: 1.06, lift: 0.0, rim: 1, whole: 5 }),
+    tooth: c.stuff({ ramp: TUSK, cuts: SEVEN, gain: 1.1, lift: 0.04, rim: 1, whole: 2, bold: 1.4 }),
     skin: c.stuff({ ramp: SKIN, cuts: SIX, gain: 1.02, lift: 0.04, whole: 3, least: 1 }),
     hair: c.stuff({ ramp: HAIR, cuts: SIX, gain: 1.0, lift: 0.0, rim: 1, whole: 4 }),
     steel: c.stuff({ ramp: STEEL, cuts: SEVEN, gain: 1.0, lift: -0.06, whole: 9, paint: (d) => (d.tag === 1 ? -2 : d.tag === 2 ? -1 : 0) }),
-    haft: c.stuff({ ramp: HAFT, cuts: SIX, gain: 1.15, lift: 0.04, rim: 1, whole: 4, bold: 1.25 }),
+    haft: c.stuff({ ramp: HAFT, cuts: SIX, gain: 1.0, lift: 0.1, through: 0.8, whole: 6, bold: 1.25, part: 0 }),
   };
   night = M.border;
   body(c, M, p); arms(c, M, p); head(c, M, p); mantle(c, M, p); scythe(c, M, p);
-  return { clay: c, stamps: [], light: { form: { c: p.chest, r: 66, k: 0.1 }, back: { from: [0.85, -0.4, 0.3], k: 0.08 } } };
+  const s = soul(c, M, p);
+  return { clay: c, stamps: [], light: { lamps: [{ ...s, r: 11, k: 1.25, hue: COLD }], form: { c: p.chest, r: 66, k: 0.1 }, back: { from: [0.85, -0.4, 0.3], k: 0.08 } } };
 }
 
 /** Between two planes square to `z`: from `a` to `b` along it. */
@@ -114,8 +119,8 @@ function body(c: Clay, M: Mats, p: PoseD): void {
   // the gorget: a collar of plate that lifts her chin
   const neck = limb(add(p.neck, mul(cu, -2)), lerp3(p.neck, p.head, 0.6), 2.5, 2.0);
   lay(c, 'neck', M.skin, neck, ...boxOf([p.neck, p.head], 5), 0.45);
-  lay(c, 'gorget', M.plate, both(0.5, grow(1.8, fatter(neck, 1.0), egg(at3(p.neck, cu, -1.8), [5.4, 6.8, 2.8], p.chestW)), slab(p.neck, cu, -4, 4.6)), ...boxOf([p.neck], 11), 0.42);
-  lay(c, 'gorgetrim', M.trim, both(0.2, fatter(neck, 1.35), slab(p.neck, cu, 4.0, 5.0)), ...boxOf([p.neck], 9), 0.36);
+  lay(c, 'gorget', M.plate, both(0.5, grow(1.8, fatter(neck, 1.0), egg(at3(p.neck, cu, -1.8), [5.4, 6.8, 2.8], p.chestW)), slab(p.neck, cu, -4, 4.2)), ...boxOf([p.neck], 11), 0.42);
+  lay(c, 'gorgetrim', M.trim, both(0.2, fatter(neck, 1.35), slab(p.neck, cu, 3.7, 4.7)), ...boxOf([p.neck], 9), 0.36);
 }
 const len3 = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
@@ -150,17 +155,24 @@ function head(c: Clay, M: Mats, p: PoseD): void {
   const W = p.headW, [f, l, u] = W, H = (a: number, b: number, d: number): V3 => at3(p.head, f, a, l, b, u, d);
   const skull = grow(1.3, egg(H(-1.3, 0, 2.2), [4.9, 4.2, 5.0], W), egg(H(1.1, 0, -1.6), [3.2, 3.0, 4.2], W), limb(H(2.6, 0, -4.9), H(3.4, 0, -5.7), 1.2, 0.85), egg(H(2.2, 2.3, -0.6), [1.6, 1.35, 1.2], W), egg(H(2.2, -2.3, -0.6), [1.6, 1.35, 1.2], W), bent([H(3.9, 0, 1.6), H(4.9, 0, -1.2)], [0.45, 0.7]));
   lay(c, 'face', M.skin, skull, add(p.head, [-9, -8, -9]), add(p.head, [9, 8, 9]), 0.4);
-  // (a close helm of black plate: a ridge from brow to nape, cheek pieces drawn to points, open over the face)
-  const shell = cutOut(0.4, egg(H(-1.5, 0, 2.5), [5.9, 5.4, 6.2], W), egg(H(-1.4, 0, 2.1), [5.0, 4.5, 5.5], W), egg(H(4.6, 0, -2.6), [5.0, 3.75, 6.6], W), block(H(-1, 0, -9.4), [9, 9, 5], W, 1.5));
-  const helm = grow(0.8, shell, bent([H(4.3, 0, 5.6), H(2.6, 0, 8.4), H(-2, 0, 9.2), H(-6, 0, 6.6), H(-7.4, 0, 1)], [0.35, 0.8, 0.95, 0.8, 0.3], 12, l, 0.6), ...[1, -1].map((s) => bent([H(1.4, s * 4.9, 0.6), H(2.4, s * 4.5, -2.8), H(3.5, s * 3.3, -6.2)], [1.9, 1.3, 0.2], 6, norm(add(mul(l, s), mul(f, 0.3))), 0.4)));
-  lay(c, 'helm', M.plate, helm, add(p.head, [-11, -9, -10]), add(p.head, [9, 9, 13]), 0.38);
-  // THE TUSK: its root cut behind her right ear, once round her brow, off her left temple and over her, the point ahead
-  const T: V3[] = [H(-3.6, -5.6, 3.4), H(0.6, -6.0, 4.0), H(4.4, -3.2, 5.0), H(5.3, 0.6, 5.6), H(3.0, 4.9, 5.4), H(-2.6, 7.6, 6.4), H(-8.6, 10.4, 11.5), H(-12, 12, 20), H(-11.4, 10.8, 29), H(-6.6, 7, 36.4), H(1.4, 1.4, 39.6), H(9, -4.4, 37.6), H(14.4, -8.6, 32)];
-  const rr = [0.2, 0.7, 0.95, 1.05, 1.35, 2.05, 2.8, 3.1, 2.95, 2.5, 1.85, 1.0, 0.12], tusk = bent(T, rr, 66);
-  lay(c, 'tusk', M.tusk, tusk, ...boxOf(T, 5), 0.42);
-  const E = even(T, 200);
-  for (const i of [88, 95]) { const z = norm(sub(E[i + 1], E[i - 1])), r = read(rr, i / 200) + 0.4; c.tube('tuskring', M.trim, [at3(E[i], z, -0.75), at3(E[i], z, 0.75)], [r, r], { n: 14, steps: 2 }); }
-  void both; void curve; void D; void turn;
+  lay(c, 'hair', M.hair, cutOut(0.4, egg(H(-1.9, 0, 0.8), [5.1, 4.8, 6.4], W), egg(H(4.4, 0, -1.8), [4.8, 4.0, 6.4], W)), add(p.head, [-10, -8, -9]), add(p.head, [7, 8, 9]), 0.45);
+  // (a close helm of black plate: a sharp ridge from brow to nape, a peak between the eyes, cheek pieces drawn to points, open over the face)
+  const shell = cutOut(0.35, egg(H(-1.9, 0, 2.5), [6.3, 5.4, 6.0], W), egg(H(-1.5, 0, 2.0), [5.1, 4.6, 5.4], W), egg(H(4.7, 0, -2.4), [5.0, 3.85, 6.5], W), block(H(-1, 0, -8.8), [9, 9, 5], W, 1.5));
+  const helm = grow(0.7, shell, bent([H(4.6, 0, 3.0), H(4.2, 0, 6.0), H(1.8, 0, 8.6), H(-3, 0, 9.4), H(-7.4, 0, 7.4), H(-9.4, 0, 2.6)], [0.25, 0.9, 1.1, 1.2, 1.0, 0.3], 14, l, 0.5), ...[1, -1].map((s) => bent([H(1.4, s * 4.9, 0.8), H(2.4, s * 4.6, -2.8), H(3.6, s * 3.3, -6.8)], [2.0, 1.4, 0.2], 6, norm(add(mul(l, s), mul(f, 0.3))), 0.4)));
+  lay(c, 'helm', M.helm, helm, add(p.head, [-13, -9, -10]), add(p.head, [9, 9, 13]), 0.38);
+  // (the coronet round it: a band of gold and the teeth of some beast set in it, points up, the hindmost longest)
+  { const ringAt = (deg: number, o: number, up: number): V3 => { const a = deg * D; return H(-1.9 + Math.cos(a) * (6.1 + o), Math.sin(a) * (5.3 + o), 5.3 - 1.5 * Math.cos(a) + up); }, band = Array.from({ length: 37 }, (_, i) => ringAt(i * 10, 0.25, 0));
+    c.tube('coronet', M.trim, band, [0.8, 0.8], { n: 7, steps: 60, ref: u, caps: false });
+    for (let i = 0; i < 9; i++) { const deg = i * 40, k = 0.5 - 0.5 * Math.cos(deg * D), long = 6 + 4 * k; lay(c, 'teeth', M.tooth, bent([ringAt(deg, 0.3, 0.2), ringAt(deg, 1.0, long * 0.5), ringAt(deg, 0.7, long)], [1.5, 1.15, 0.12], 6), ...boxOf([ringAt(deg, 0, 0), ringAt(deg, 1, long)], 3), 0.36); } }
+  // THE TUSK: out of the helm behind her left temple, up and over her, its tip ahead. Rings of age toward its root, long cracks along it
+  const T: V3[] = [H(-4.6, 2.2, 3.4), H(-6.8, 5.8, 6.4), H(-9.4, 9.4, 11.6), H(-11.6, 12, 19), H(-11.4, 11.2, 28), H(-6.8, 7.4, 35.8), H(1.0, 1.8, 39.4), H(8.8, -4.2, 37.6), H(14.6, -8.8, 31.6)];
+  const rr = [3.1, 3.3, 3.45, 3.4, 3.1, 2.6, 1.95, 1.1, 0.12], E = even(T, 240);
+  const R0 = E.map((q, i) => { const k = i / 240, z = norm(sub(E[Math.min(240, i + 1)], E[Math.max(0, i - 1)])), x = norm(cross(z, TO)), y = cross(z, x), ring = k > 0.16 && k < 0.5 ? 0.09 * Math.max(0, Math.sin(k * 170)) * (1 - Math.abs(k - 0.33) / 0.17) : 0, r = Math.max(0.05, read(rr, k)) * (1 + ring); return Array.from({ length: 16 }, (_, j) => { const g = (j / 16) * Math.PI * 2; return at3(q, x, Math.cos(g) * r, y, Math.sin(g) * r); }); });
+  c.skin('tusk', M.tusk, R0, { closed: true });
+  for (const [i0, i1, ang] of [[78, 134, 60], [112, 172, 115], [58, 96, 150]] as const) { const pts: V3[] = []; for (let i = i0; i <= i1; i += 3) { const z = norm(sub(E[i + 1], E[i - 1])), x = norm(cross(z, TO)), y = cross(z, x), r = read(rr, i / 240) + 0.1, q = ((ang + 14 * Math.sin(i * 0.13)) * Math.PI) / 180; pts.push(at3(E[i], x, Math.cos(q) * r, y, Math.sin(q) * r)); } c.line('tusk', pts, { add: -1 }, 1.6); }
+  // (where it leaves the helm: a socket of gold, hammered round it)
+  { const i = 38, z = norm(sub(E[i + 1], E[i - 1])), r = read(rr, i / 240) + 0.45; c.tube('tuskring', M.trim, [at3(E[i], z, -1.6), at3(E[i], z, -0.6), at3(E[i], z, 1.4)], [r * 0.92, r * 1.08, r], { n: 16, steps: 4 }); }
+  void D; void turn;
 }
 
 /** The mantle: lines from the shoulders to the hem, each leaving the one and coming to the other its own way; ridges and valleys along them. */
@@ -198,5 +210,37 @@ function scythe(c: Clay, M: Mats, p: PoseD): void {
   c.line('blade', b.edge.slice(1), { tone: 6 }, 2.2);
   void clamp; void sm; void mixn;
 }
+/** The one cold light that stands over her open hand: whom she calls, comes. */
+function soul(c: Clay, M: Mats, p: PoseD): { a: V3; b: V3 } {
+  const w = norm(p.far.way), b0 = add(at3(p.handR, w, 7.4), [0, 0, 4.4]), P = (x: number, u: number, t = 0): V3 => at3(at3(b0, PL, -x / 1.1547), TO, t, U, u);
+  const f = grow(1.4, bent([P(0, 0), P(0.7, 2.6), P(0.2, 6.2), P(-1.2, 9.6), P(-0.4, 13.4)], [1.7, 2.7, 2.1, 1.1, 0.1], 12), bent([P(-1.4, 1.6), P(-2.6, 4.4), P(-2.4, 7)], [1.3, 0.9, 0.1], 6));
+  lay(c, 'soul', M.soul, f, ...boxOf([P(0, 0), P(0, 14)], 5), 0.36);
+  for (const [x, u, r] of [[1.8, 15.4, 0.8], [-3.2, 12, 0.7]] as const) lay(c, 'soul', M.soul, bent([P(x, u), P(x + 0.3, u + 2)], [r, 0.2], 2), ...boxOf([P(x, u), P(x, u + 2)], 2), 0.3);
+  return { a: P(0, 1), b: P(0, 7) };
+}
+/** HER FACE, laid by hand for each side it is seen from: in the helm's shade to the cheekbones, a rim of gold round it, the eyes two thin cold lights. */
+const FACE_INK = { w: '#f7f5f7', l: '#dcd7e2', m: '#b2abc4', d: '#7d769c', k: '#4a4169', x: '#26203e', C: '#d8fffb', c: '#3fdbe6', g: '#f1d079', G: '#c28d3a', b: '#0f1020', B: '#2e3254' } as const;
+const FACES: Record<string, { x: number; y: number; rows: readonly string[] }> = {
+  front: { x: 6, y: 3, rows: [
+    '.dkkkkkkkb',
+    '.mdkkkkkkgb',
+    '.lmdkxxxxkgb',
+    '.mkkkxxxcCxgb',
+    '.xCcmxCCcxkgb',
+    '.lkxwkkkkmkgb',
+    '.wldwkmmdkkgb',
+    '.wlwwmlldkGb',
+    '..wwlmlmdkGb',
+    '..mkkllmkGb.',
+    '..lllllmkGb.',
+    '..xxxllkGb..',
+    '...lllmkb...',
+    '...wlmkb....',
+    '....kkk.....'] },
+};
 /** What tools/first/queen_look.ts asks for: her, for a side. */
-export function build(_view: string): { clay: Clay; stamps: Stamp[]; light: Light } { return queenD(STAND); }
+export function build(view: string): { clay: Clay; stamps: Stamp[]; light: Light } {
+  const q = queenD(STAND), f = FACES[view];
+  if (f) q.stamps.push({ on: STAND.head, x: f.x, y: f.y, rows: f.rows, ink: FACE_INK, near: 9 });
+  return q;
+}
