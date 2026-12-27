@@ -3,7 +3,8 @@
 ##   THE MIRRORS ARE THE LIGHT (`GLOW`, `wash`): each glows from within in clean steps of cold silver blue; at its foot the floor takes a soft wash of it, on the wall round it a breath.
 ##     No shape on the floor, no edge. Warm there are only her two candles, the lamps, the seven candles round the coffin.
 ##   SHE STANDS IN THEM, dark. In the gallery her head follows him (`_she`); in her hall she looks about her, slowly (`_glows`), and as her fight begins all of them look at him at
-##     once, half a second, and are gone: then the glasses are the mirrors of her fight.
+##     once, half a second, and are gone. While she fights she stays in every whole one, fainter, her head after him: so none is taken for a lit window. The one that is struck cracks
+##     across her face, and she is gone with it (`_struck`).
 ##   A GLASS THAT BREAKS IS OUT, and her hall is a step darker with each (`_quieter`).
 ##   WHEN SHE IS GONE (`_fallen`) every glass is blind, he sees himself in the gallery's again, and somebody has opened one curtain a hand's breadth: one thin blade of plain daylight
 ##     lies on her hall's floor, toward the way out. There is no other daylight on the level.
@@ -129,6 +130,7 @@ void fragment() {
 """
 
 var _all_mats: Array = []
+var _snow_mats: Array = []
 var _mir: Array = []        # each mirror of the gallery: {q: its numbers, i, lit, him, she: Sprite2D, k: how much of its glow it has}
 var _her: Dictionary = {}
 var _her_pic: Texture2D
@@ -161,7 +163,9 @@ func _mat(code: String) -> ShaderMaterial:
 		# (her hall's floor gives everybody back, faintly, and still takes his shadow)
 		c = c.replace("0.62 * wet)", "0.3 * wet)").replace("(1.0 - wet * (1.0 - every))", "1.0")
 	var m := super(c)
-	if code == DEEP or code == NUMBERS:
+	if code == DEEP:
+		_snow_mats.append(m)
+	elif code == NUMBERS:
 		_all_mats.append(m)
 	return m
 
@@ -254,7 +258,7 @@ func _process(dt: float) -> void:
 	_glasses(dt)
 	_she(dt)
 	_lights()
-	for m in _all_mats:
+	for m in _snow_mats:
 		m.set_shader_parameter("now", _t)
 	_quieter(dt)
 	_him()
@@ -284,9 +288,11 @@ func glass_cracks(of: int) -> void:
 
 
 ## Which of them are blind now (each goes in a third of a second; whole again after her entrance they light up slowly).
-var _shown := {}            # each standing glass of hers that has its glow: its number: [the glass, its glow, she in it]
+var _shown := {}            # each standing glass of hers that has its glow: its number: [the glass, its glow, she in it, the flames in it, whether it is broken, how much of her there is beside herself, where her head is]
 var _alone := 1.0           # (she is in them till she herself is awake)
 var _looks := -1.0          # (since when all of them look at him; -1: not yet)
+var _fights := false        # (they stand there as they do while she fights, FAINT of what they were)
+const FAINT := 0.5
 const LOOKS := 0.5
 var _great := 1.0           # (as her entrance begins the light goes out of her great glass, and she comes in it: the scene's own glass, which waits there, is seen only then)
 var _fallen := -1.0         # (how long she is gone; -1: she is not)
@@ -323,7 +329,9 @@ func _glasses(dt: float) -> void:
 	if _looks >= 0.0:
 		_looks += dt
 		if _looks > LOOKS:
-			_alone = move_toward(_alone, 0.0, dt / 0.25)
+			# (gone first, all of them; and there again, faint, once her entrance is over)
+			_fights = _fights or _alone <= 0.0
+			_alone = move_toward(_alone, FAINT if _fights and _in_scene.is_empty() and _great >= 1.0 else 0.0, dt / (0.25 if not _fights else 1.6))
 	for i in GLASSES.size():
 		var of: int = GLASSES[i]["of"]
 		var here_: bool = of < stand.size() and is_instance_valid(stand[of])
@@ -465,56 +473,102 @@ func _glows(i: int, g: Node2D) -> void:
 		m.set_shader_parameter("cut", Vector3(49.0, 160.0, -0.5) if g.tag == "g" else Vector3(31.0, 118.0, 0.5 if g.tag == "p" else -0.5))
 		lit.material = m
 		g.mask.move_child(lit, 0)
-		var she: Node2D
-		if (GLASSES[i]["she"] as Array).is_empty():
-			she = Node2D.new()
-			she.draw.connect(_flames_in.bind(she))
-			g.mask.add_child(she)
-		else:
-			var s := Th.sprite(g.mask)
-			s.centered = false
-			s.texture = _her_pic
-			s.region_enabled = true
-			m = ShaderMaterial.new()
-			m.shader = _dark_code
-			m.set_shader_parameter("pal", _dark_pal)
-			s.material = m
-			she = s
+		var she: Sprite2D
+		she = Th.sprite(g.mask)
+		she.centered = false
+		she.texture = _her_pic
+		she.region_enabled = true
+		m = ShaderMaterial.new()
+		m.shader = _dark_code
+		m.set_shader_parameter("pal", _dark_pal)
+		she.material = m
 		g.mask.move_child(she, 1)
+		var flames: Node2D = null
+		if (GLASSES[i]["she"] as Array).is_empty():
+			flames = Node2D.new()
+			flames.draw.connect(_flames_in.bind(flames))
+			g.mask.add_child(flames)
+			g.mask.move_child(flames, 2)
 		# (and no slab of light before its foot: the ground's own wash is all there is)
 		g.lies.self_modulate.a = 0.0
 		g.pane.modulate.a = 0.55
-		one = [g, lit, she]
+		one = [g, lit, she, flames, g.gone, 1.0, null, -1.0]
 		_shown[i] = one
 	g.frame.modulate = Color(0.42, 0.42, 0.56) if not g.gone else Color(0.62, 0.62, 0.74)
 	if g.gone:
+		if not one[4]:
+			one[4] = true
+			if g.tag != "g" and _fallen < 0.0:
+				_struck(g, one)
 		return
 	one[1].modulate.a = 1.0 - _blind[i]
-	one[2].modulate.a = one[1].modulate.a
-	one[1].material.set_shader_parameter("now", _t + i * 2.0)
+	# (its glow breathes in steps no eye sees: told four times a second, each glass in its turn)
+	if Engine.get_process_frames() % 14 == i * 2:
+		one[1].material.set_shader_parameter("now", _t + i * 2.0)
 	var L: Array = GLASSES[i]["she"]
-	if L.is_empty():
+	if one[3] != null:
+		one[3].modulate.a = one[1].modulate.a
 		if _t - _flick > 0.1:
 			_flick = _t
-			one[2].queue_redraw()
-		return
+			one[3].queue_redraw()
 	var spr: Sprite2D = one[2]
-	spr.visible = _alone > 0.0
+	# (where she herself is seen in it there are not two of her)
+	one[5] = move_toward(one[5], 0.0 if g.her.visible else 1.0, 0.12)
+	var there: float = _alone * one[5]
+	spr.visible = there > 0.0 and (_fights or not L.is_empty())
 	if not spr.visible:
 		return
-	# (she turns her head slowly from side to side, and stays so, and turns it back; as her fight begins she looks at him, in all of them at once)
-	var way := int(L[0])
-	var u := fposmod(_t + float(L[4]), 11.0)
-	var k := clampf(u / 1.9, 0.0, 1.0) if u < 6.5 else 1.0 - clampf((u - 6.5) / 1.9, 0.0, 1.0)
-	var n := roundi(lerpf(4.0, 0.0, k)) if way == 0 else (roundi(lerpf(4.0, 8.0, k)) if way == 2 else roundi(8.0 * k))
+	var way := (2 if g.tag == "p" else 0) if _fights else int(L[0])
+	var n := 4
 	if _looks >= 0.0:
 		n = _turned(way, Vector2(g.w), hero.world)
+		if _fights:
+			one[6] = move_toward(float(n if one[6] == null else one[6]), float(n), 0.33)
+			n = roundi(one[6])
+	else:
+		# (she turns her head slowly from side to side, and stays so, and turns it back; as her fight begins she looks at him, in all of them at once)
+		var u := fposmod(_t + float(L[4]), 11.0)
+		var k := clampf(u / 1.9, 0.0, 1.0) if u < 6.5 else 1.0 - clampf((u - 6.5) / 1.9, 0.0, 1.0)
+		n = roundi(lerpf(4.0, 0.0, k)) if way == 0 else (roundi(lerpf(4.0, 8.0, k)) if way == 2 else roundi(8.0 * k))
 	var f: Array = _her["frames"][way][n]
 	spr.region_rect = Rect2(f[0], f[1], f[2], f[3])
 	spr.offset = Vector2(-float(f[4]), -float(f[5]))
-	spr.scale = Vector2.ONE * float(L[1])
-	spr.position = Vector2(L[2], L[3])
-	spr.material.set_shader_parameter("here", ceilf(_alone * 4.0) / 4.0)
+	if _fights:
+		# (her face where a crack runs together: act3/gqueen_things.gd's own cracks)
+		var size := 1.4 if g.tag == "g" else 1.1
+		spr.scale = Vector2.ONE * size
+		spr.position = ((Vector2(7, -93) if g.tag == "g" else (Vector2(-3, -74) if g.tag == "p" else Vector2(-3, -78))) - FACE[way] * size).round()
+	else:
+		spr.scale = Vector2.ONE * float(L[1])
+		spr.position = Vector2(L[2], L[3])
+	var here_ := ceilf(there * (1.0 - _blind[i]) * 8.0) / 8.0
+	if here_ != one[7]:
+		one[7] = here_
+		spr.material.set_shader_parameter("here", here_)
+
+
+## (where her face is in her two pictures from the front, from her foot)
+const FACE := {0: Vector2(-2, -78), 2: Vector2(-1, -78)}
+## A GLASS IS STRUCK: the crack runs across her face, and with it she and the light are gone.
+func _struck(g: Node2D, one: Array) -> void:
+	var Th := preload("res://scripts/act3/gqueen_things.gd")
+	var last := Node2D.new()
+	g.add_child(last)
+	var cut := Th.sprite(last, "mask_" + g.tag)
+	cut.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
+	for q in [one[1], one[2]]:
+		q.reparent(cut, false)
+		q.modulate.a = 1.0
+	one[2].visible = true
+	one[2].material.set_shader_parameter("here", 1.0)
+	Th.sprite(last, "crack1_" + g.tag)
+	var more := Th.sprite(last, "crack2_" + g.tag)
+	more.visible = false
+	var tw := last.create_tween()
+	tw.tween_interval(0.12)
+	tw.tween_callback(more.show)
+	tw.tween_interval(0.2)
+	tw.tween_callback(last.queue_free)
 
 
 ## In her great glass her two candles again, and again, smaller and smaller, down into the depth of it.

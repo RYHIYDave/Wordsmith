@@ -1,6 +1,6 @@
 ## THE LIGHT OF A LEVEL, LOOKED AT (`--only=lightlook --floor=14 --spots=hall:45,174;ward:44,61 --shots=<dir> --phone=1266x585 --touch=1`): bare pictures from each
 ## place, nobody near him, with how many draw calls each took. A third number after a place: so many seconds waited there first (a boss's scene gone by).
-## `--noboss=1`: his hall without him; `--empty=1`: nobody there but him and the boss; `--asleep=1`: as one comes in, nothing begun; `--fell=20`: she is struck down, and so many seconds have gone by. `--clock=1`: how long a frame takes there too, over three seconds.
+## `--noboss=1`: his hall without him; `--empty=1`: nobody there but him and the boss; `--asleep=1`: as one comes in, nothing begun; `--broke=4 --after=0.2`: so many of her glasses broken (two each), and so long ago; `--fell=20`: she is struck down, and so many seconds have gone by. `--clock=1`: how long a frame takes there too, over three seconds.
 extends "res://scripts/check_all_places.gd"
 
 
@@ -55,7 +55,7 @@ func run(M, hero, dir: String) -> void:
 			for m in M._monsters.list:
 				if is_instance_valid(m) and m.kind == "gqueen":
 					load("res://scripts/act3/gqueen.gd").hall_of(m)["broke"] = int(M._arg("broke"))
-		await M._wait(0.4 if M._arg("broke") == "" else 1.0)
+		await M._wait(0.4 if M._arg("broke") == "" else (float(M._arg("after")) if M._arg("after") != "" else 1.0))
 		if M._arg("fell") != "":
 			for m in M._monsters.list:
 				if is_instance_valid(m) and m.boss and not m.dead:
