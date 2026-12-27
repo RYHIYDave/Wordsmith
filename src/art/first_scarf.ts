@@ -5,12 +5,20 @@
 import { add, cross, dot, len, mul, norm, sub } from './skeleton';
 import type { V3 } from './skeleton';
 
-export interface EndOf { long: number; n: number; /** how broad at its root, at its broadest, at its foot */ w: readonly [number, number, number]; beat: number; seed: number; /** how much its weight counts */ heavy: number; tear: readonly number[]; /** how far aside of the wind it lies */ aside: number }
+export interface EndOf { long: number; n: number; /** how broad at its root, at its broadest, at its foot */ w: readonly [number, number, number]; beat: number; seed: number; /** how much its weight counts */ heavy: number; tear: readonly number[]; /** how far aside of the wind it lies: away from the eye, or (less than 0) toward it, so that the two ends always lie apart on the picture */ aside: number }
 export const ENDS: readonly EndOf[] = [
   { long: 74, n: 14, w: [4.4, 7.4, 7.0], beat: 1.45, seed: 0.0, heavy: 0.8, tear: [5.5, 1.5, 1, 3.5], aside: 0.16 },
-  { long: 60, n: 12, w: [4.0, 6.6, 6.0], beat: 1.8, seed: 2.4, heavy: 1.5, tear: [2, 1, 4.5], aside: -0.3 },
+  { long: 60, n: 12, w: [4.0, 6.6, 6.0], beat: 1.8, seed: 2.4, heavy: 1.15, tear: [2, 1, 4.5], aside: -0.22 },
 ];
-export const AIR = { drag: 5.2, weight: 165, breeze: 84, wave: 0.72, stiff: 0.93 } as const;
+export const AIR = { drag: 5.2, weight: 165, wave: 0.72, stiff: 0.93, /** how much of the air that goes up or down the picture counts */ deep: 0.55 } as const;
+
+/** THE AIR ROUND HIM, in his own room, by the side he is seen from (`right`, `eye`: the picture's right and the way to the eye, first_paint.ts camera). It comes from before him, but never straight
+ *  up or down the picture: there a scarf stands on his head like a feather, so then it blows to the side its knot lies on, his left. `pace`: how fast he goes, in his lengths a second. */
+export function airOf(right: V3, eye: V3, pace = 0): V3 {
+  const tow = norm([eye[0], eye[1], 0]), s = Math.abs(right[0]) > 0.3 ? -Math.sign(right[0]) : Math.sign(right[1]) || 1, down = Math.max(-88, Math.min(88, -tow[0] * 124)), nearer = Math.max(0, tow[0]);
+  // (running up or down the picture it is blown further aside; running, it is lifted off the sword, but not where it flies up the picture anyhow)
+  return add(add(mul(right, s * (72 + 0.4 * pace * Math.abs(tow[0]))), mul(tow, down)), [-pace, 0, 34 + 0.15 * pace * (1 - nearer * nearer)]);
+}
 
 type P3 = [number, number, number];
 export class End {
@@ -21,14 +29,14 @@ export class End {
     const seg = of.long / (of.n - 1);
     for (let i = 0; i < of.n; i++) { const p = add(root, add(mul(back, seg * i * 0.9), [0, 0, -seg * i * 0.4])); this.p.push([...p] as P3); this.q.push([...p] as P3); }
   }
-  /** `wind`: what the air does in the room (lengths a second); `trunk`: what it may not go through (a rod from hips to neck). */
-  step(root: V3, wind: V3, trunk: { a: V3; b: V3; r: number } | null, dt: number): void {
-    const { n, long, beat, seed, heavy, aside } = this.of, seg = long / (n - 1), p = this.p, q = this.q;
+  /** `wind`: what the air does in the room (lengths a second); `trunk`: what it may not go through (a rod from hips to neck); `eye`: the way to the eye, so that it flies across the picture rather than up it. */
+  step(root: V3, wind: V3, trunk: { a: V3; b: V3; r: number } | null, dt: number, eye: V3 | null = null): void {
+    const { n, long, beat, seed, heavy, aside } = this.of, seg = long / (n - 1), p = this.p, q = this.q, tow: V3 | null = eye && norm([eye[0], eye[1], 0]);
     this.t += dt;
     for (let i = 1; i < n; i++) {
-      const a = p[i], b = q[i], k = i / (n - 1), v: V3 = [(a[0] - b[0]) / dt, (a[1] - b[1]) / dt, (a[2] - b[2]) / dt], rel0 = sub(wind, v), hard = len(rel0);
+      const a = p[i], b = q[i], k = i / (n - 1), v: V3 = [(a[0] - b[0]) / dt, (a[1] - b[1]) / dt, (a[2] - b[2]) / dt], rel1 = sub(wind, v), rel0 = tow ? sub(rel1, mul(tow, (1 - AIR.deep) * dot(rel1, tow))) : rel1, hard = len(rel0);
       // (the wave: across the wind and up and down in turn, running from the root to the foot)
-      const way = norm(rel0, [1, 0, 0]), side = norm(cross([0, 0, 1], way), [0, 1, 0]), rel = add(rel0, mul(side, aside * hard)), ph = this.t * (beat + hard * 0.011) * 6.283 - k * 9.2 + seed;
+      const way = norm(rel0, [1, 0, 0]), side = norm(cross([0, 0, 1], way), [0, 1, 0]), rel = add(rel0, mul(side, aside * hard * (tow && dot(side, tow) > 0 ? -1 : 1))), ph = this.t * (beat + hard * 0.011) * 6.283 - k * 9.2 + seed;
       const amp = AIR.wave * (hard + 26) * AIR.drag * (0.25 + 0.75 * k), up = Math.sin(ph) * amp * 0.8, ac = Math.sin(ph * 0.73 + 1.3 + seed) * amp * 0.7;
       const f = add(mul(rel, AIR.drag * (0.75 + 0.35 * Math.sin(this.t * 1.7 + seed))), add(mul(side, ac), [0, 0, up - AIR.weight * heavy]));
       b[0] = a[0]; b[1] = a[1]; b[2] = a[2];

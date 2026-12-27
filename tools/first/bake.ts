@@ -63,7 +63,7 @@ export interface FirstHero {
   more?: Record<string, unknown>;
 }
 
-interface Cut { w: number; h: number; ax: number; ay: number; d: Uint8Array; key: string; /** he touches the edge of what he was painted on: something of him is cut off */ off?: boolean; /** the light on his head, from the floor point under him */ eye?: readonly [number, number] }
+interface Cut { w: number; h: number; ax: number; ay: number; d: Uint8Array; key: string; /** clear dots to the nearest edge of what he was painted on */ free?: number; /** none are left: something of him is cut off */ off?: boolean; /** the light on his head, from the floor point under him */ eye?: readonly [number, number] }
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '../..');
 const listsOf = async (hero: string): Promise<FirstHero> => ((await import(pathToFileURL(path.join(HERE, `${hero}_lists.ts`)).href)) as { HERO: FirstHero }).HERO;
 
@@ -76,8 +76,10 @@ function cut(s: Shot): Cut {
   for (let y = 0; y < h; y++) d.set(s.d.subarray(((y0 + y) * s.w + x0) * 4, ((y0 + y) * s.w + x0 + w) * 4), y * w * 4);
   for (let i = 3; i < d.length; i += 4) if (!d[i]) d[i - 1] = d[i - 2] = d[i - 3] = 0;
   const ax = s.ax - x0, ay = s.ay - y0;
+  // (how many clear dots are left to the nearest edge of what he was painted on; the painters leave its very last row clear, so fewer than two is: cut off)
+  const free = Math.min(x0, y0, s.w - 1 - x1, s.h - 1 - y1);
   const eye = s.eye ? { eye: [s.eye[0] - s.ax, s.eye[1] - s.ay] as const } : {};
-  return { w, h, ax, ay, d, ...eye, key: createHash('md5').update(`${w} ${h} ${ax} ${ay} `).update(d).digest('hex'), ...(x1 >= 0 && (x0 === 0 || y0 === 0 || x1 === s.w - 1 || y1 === s.h - 1) && w > 1 ? { off: true } : {}) };
+  return { w, h, ax, ay, d, ...eye, key: createHash('md5').update(`${w} ${h} ${ax} ${ay} `).update(d).digest('hex'), ...(w > 1 ? { free, ...(free < 2 ? { off: true } : {}) } : {}) };
 }
 
 /** Each dot of one part takes the middle tone of the pictures round it, as far as they show the same part there. */
@@ -215,6 +217,8 @@ async function main(): Promise<void> {
   fs.writeFileSync(path.join(to, `${hero}.json`), json);
   const dots = sheets.reduce((a, s) => a + W * Math.min(H2, (s.h + 3) & ~3), 0);
   console.log(`${hero}: ${names.map((n) => `${n} ${H.lists[n].n}`).join(', ')}; painted now ${todo.length ? todo.join(', ') : 'nothing'}`);
+  const near = Math.min(...all.map((c) => c.free ?? Infinity));
+  if (Number.isFinite(near)) console.log(near < 2 ? 'SOMETHING IS CUT OFF BY ITS CANVAS (told above)' : `nothing is cut off by its canvas: the nearest any picture comes to the edge of it is ${near} dots`);
   console.log(`${all.length} pictures on ${sheets.length} sheets, ${cols.length} colours, ${(dots / 1048576).toFixed(1)} MB held, ${(bytes / 1048576).toFixed(2)} MB on the disk, ${((Date.now() - t0) / 1000).toFixed(1)} s`);
 }
 if (isMainThread && process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();

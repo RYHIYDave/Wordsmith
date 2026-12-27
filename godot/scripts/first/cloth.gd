@@ -4,7 +4,8 @@
 ##   wave runs down it, quicker the harder it is blown; it goes round his trunk and not through it, and it lies on the floor. Painted as a band of two halves folded along its middle, each piece
 ##   of one tone by how it faces. The screen is the picture's own dots, so what is drawn here is as crisp as he is.
 ## WHAT ONE IS (`cloth` of his lists, tools/first/bake.ts):  {at: the place of his room it hangs from ("knot"), off: [ahead, to his left, up] from there, long, n: points, w: [how broad at its
-## root, at its broadest, at its foot], beat: how quick its wave, seed, heavy: how much its weight counts, tear: how far each point of its torn foot runs out, tones: five, darkest first,
+## root, at its broadest, at its foot], beat: how quick its wave, seed, heavy: how much its weight counts, aside: how far aside of the wind it lies, away from the eye or (less than 0) toward it, so
+## that two ends lie apart on the picture, tear: how far each point of its torn foot runs out, tones: five, darkest first,
 ## shade: tones added, trunk: how far it keeps from the line from his hips to his neck, head: and from the middle of his head (`head` in his room)}
 extends RefCounted
 
@@ -13,10 +14,15 @@ const UP := Vector3(-0.35355339, -0.35355339, 0.8660254)
 const EYE := Vector3(0.61237244, 0.61237244, 0.5)
 ## (the light by the picture, src/art/first_paint.ts SUN: to its left, up it, toward the eye)
 const SUN := Vector3(-0.56, 0.58, 0.62)
+## (along the floor toward the eye)
+const TOW := Vector3(0.70710678, 0.70710678, 0.0)
 const DRAG := 5.2
-const WEIGHT := 130.0
+const WEIGHT := 165.0
 const WAVE := 0.72
-const BREEZE := Vector3(-78.0, 12.0, 14.0)
+## Over two of its pieces it never folds sharper than so: cloth, no rope. And how much of the air that goes up or down the picture counts.
+const STIFF := 0.93
+const DEEP := 0.55
+const PASSES := 5
 const STEP := 1.0 / 120.0
 ## (before him only what is so much nearer the eye than the middle of him, dots)
 const NEARER := 7.0
@@ -54,17 +60,21 @@ class End extends RefCounted:
 		var beat := float(of["beat"])
 		var seed_ := float(of["seed"])
 		var down := WEIGHT * float(of["heavy"])
+		var aside := float(of.get("aside", 0.0))
 		for i in range(1, n):
 			var k := float(i) / (n - 1)
 			var at := p[i]
 			var v := (at - q[i]) / dt
 			var rel := wind - v
+			rel -= TOW * ((1.0 - DEEP) * rel.dot(TOW))
 			var hard := rel.length()
 			# (the wave: across the wind and up and down in turn, running from the root to the foot)
 			var side := Vector3(-rel.y, rel.x, 0.0)
 			side = side.normalized() if side.length() > 0.001 else Vector3(0, 1, 0)
+			# (its ends lie apart on the picture: one a little nearer the eye than the wind, one further)
+			rel += side * (aside * hard * (-1.0 if side.dot(TOW) > 0.0 else 1.0))
 			var ph := t * (beat + hard * 0.011) * TAU - k * 9.2 + seed_
-			var amp := WAVE * hard * DRAG * (0.25 + 0.75 * k)
+			var amp := WAVE * (hard + 26.0) * DRAG * (0.25 + 0.75 * k)
 			var f := rel * DRAG * (0.75 + 0.35 * sin(t * 1.7 + seed_)) + side * sin(ph * 0.73 + 1.3 + seed_) * amp * 0.7
 			f.z += sin(ph) * amp * 0.8 - down
 			q[i] = at
@@ -73,7 +83,18 @@ class End extends RefCounted:
 		p[0] = root
 		var ab := a1 - a0
 		var long := maxf(1.0, ab.length_squared())
-		for pass_ in 4:
+		var open := STIFF * 2.0 * seg
+		# (which way the air takes it across the picture, and how surely)
+		var lead := clampf(wind.dot(RIGHT) / 60.0, -1.0, 1.0)
+		var on := RIGHT * signf(lead)
+		var least := 0.14 * seg
+		for pass_ in PASSES:
+			# (each piece of it goes a little further that way than the one before: it waves, whips and folds, but it never lies in a ring and never stands up from his head)
+			if absf(lead) > 0.25:
+				for i in range(1, n):
+					var short := (p[i] - p[i - 1]).dot(on) - least
+					if short < 0.0:
+						p[i] -= on * (short * 0.42 * absf(lead))
 			for i in range(1, n):
 				var d := p[i] - p[i - 1]
 				var l := maxf(d.length(), 0.0001)
@@ -83,6 +104,16 @@ class End extends RefCounted:
 				else:
 					p[i - 1] += by * 0.5
 					p[i] -= by * 0.5
+			for i in range(2, n):
+				var d := p[i] - p[i - 2]
+				var l := maxf(d.length(), 0.0001)
+				if l < open:
+					var by := d * ((open - l) / l)
+					if i == 2:
+						p[i] += by
+					else:
+						p[i] += by * 0.5
+						p[i - 2] -= by * 0.5
 			for i in range(2, n):
 				var at := p[i]
 				if r > 0.0:
@@ -109,6 +140,8 @@ var _laid := false
 var _root: Array[Vector3] = []
 var _wind := Vector3.ZERO
 var _foot := Vector3.ZERO
+## (how fast he goes, dots a second)
+var _pace := 0.0
 var _hips := Vector3.ZERO
 var _neck := Vector3.ZERO
 var _head := Vector3.ZERO
@@ -140,10 +173,12 @@ func step(dt: float, side: int) -> void:
 	# (further at once than anything runs or rolls, a new place: it comes with him)
 	if _laid and here.distance_to(_foot) > 24.0 + 900.0 * minf(dt, 0.1):
 		_shift(here - _foot)
+	elif _laid and dt > 0.0001:
+		_pace = lerpf(_pace, minf(here.distance_to(_foot) / dt, 260.0), minf(1.0, dt * 9.0))
 	_foot = here
 	var a0: Vector3 = here + first.turned(trunk[0], side)
 	var a1: Vector3 = here + first.turned(trunk[1], side)
-	var goal: Vector3 = first.turned(BREEZE, side)
+	var goal := _air(first.turned(Vector3(1, 0, 0), side), first.turned(Vector3(0, 1, 0), side))
 	var skull = first.room("head")
 	var head: Vector3 = here + first.turned(skull, side) if skull != null else Vector3.ZERO
 	var roots: Array[Vector3] = []
@@ -172,6 +207,15 @@ func step(dt: float, side: int) -> void:
 	_neck = a1
 	_head = head if skull != null else a1
 	_lay(here)
+
+
+## THE AIR ROUND HIM (src/art/first_scarf.ts airOf), by the way he faces and his left: from before him, but never straight up or down the picture: there a scarf stands on his head like a feather, so
+## then it blows to the side its knot lies on, his left. Running up or down the picture it is blown further aside; running, it is lifted off what he carries.
+func _air(ahead: Vector3, left: Vector3) -> Vector3:
+	var across := RIGHT.dot(ahead)
+	var near := TOW.dot(ahead)
+	var to := -signf(across) if absf(across) > 0.3 else (signf(RIGHT.dot(left)) if absf(RIGHT.dot(left)) > 0.001 else 1.0)
+	return RIGHT * (to * (72.0 + 0.4 * _pace * absf(near))) + TOW * clampf(-near * 124.0, -88.0, 88.0) + Vector3(0.0, 0.0, 34.0 + 0.15 * _pace * (1.0 - pow(maxf(0.0, near), 2.0)))
 
 
 ## (he is not shown new) Begun afresh when he is again.

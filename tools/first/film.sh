@@ -21,5 +21,9 @@ for on in 0 1; do
   echo "file '$RUN/$on.mp4'" >> "$RUN/list"
 done
 mkdir -p "$(dirname "$OUT")"
+# (which sounds are heard in it, when: beside the film)
+python3 -I -c 'import json,sys
+w=lambda p:[{k:e.get(k) for k in ("at","name","file","db")} for e in json.load(open(p))["log"]]
+json.dump({"today":w(sys.argv[1]),"new":w(sys.argv[2])},open(sys.argv[3],"w"),indent=0)' "$RUN/0/sounds.json" "$RUN/1/sounds.json" "$(dirname "$OUT")/sounds.json" || echo "no sounds.json"
 ffmpeg -v error -y -f concat -safe 0 -i "$RUN/list" -c copy -movflags +faststart "$OUT"
 ffprobe -v error -show_entries stream=codec_type,width,height,r_frame_rate,nb_frames:format=duration,size -of default=nw=1 "$OUT"

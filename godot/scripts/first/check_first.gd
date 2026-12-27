@@ -196,10 +196,15 @@ func run(main, hero, d: String) -> void:
 			if two == null or two.get_format() != Image.FORMAT_L8 or two.get_size() != one.get_size() or two.get_data() != one.get_data():
 				off.append(png)
 		_line_(off.is_empty(), "his %d sheets are the same dot for dot as the app loads them %s" % [h.first.file.d["sheets"].size(), off])
-	if h.first != null and str(h.cls) in First.Swipe.WHO and h.first.lists.has("tap1") and h.first.lists["tap1"].has("path"):
+	if h.first != null and str(h.cls) in First.swipe().WHO and h.first.lists.has("tap1") and h.first.lists["tap1"].has("path"):
 		h.loadout.set_level(20, true)
 		var plain: Array = await _worded("", room)
 		var fire: Array = await _worded("fire", room)
 		_line_(plain == [0, true] and int(fire[0]) > 0 and not fire[1], "a word lies along the new blade: with FIRE before his blow its own sheet is laid (%d) and the painted stroke left out; without a word only the painted stroke is seen" % int(fire[0]))
+	if h.first != null and h.first.cloth != null:
+		var t0 := Time.get_ticks_usec()
+		for i in 240:
+			h.first.cloth.step(1.0 / 60.0, 0)
+		print("CHECK his loose cloth takes %.2f ms a picture on this machine, at sixty a second" % ((Time.get_ticks_usec() - t0) / 240000.0))
 	print("CHECK %d of %d right%s" % [_said - _wrong.size(), _said, "" if _wrong.is_empty() else ", WRONG: %s" % [_wrong]])
 	M.get_tree().quit()

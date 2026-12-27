@@ -80,6 +80,8 @@ const TONES := {"bone": ["#fff6dc", "#dcc49c", "#7a5c60"], "steel": ["#f4fbff", 
 const FLIGHT := {"bone": [1.0, 560.0, 0.6, 7], "steel": [1.05, 620.0, 0.4, 6], "stone": [0.85, 700.0, 0.3, 7], "wood": [1.05, 520.0, 0.7, 7], "cloth": [0.8, 210.0, 2.6, 5], "hide": [0.8, 480.0, 0.9, 5],
 	"feather": [0.75, 90.0, 3.4, 6], "glass": [1.15, 600.0, 0.4, 8], "ink": [0.9, 560.0, 0.6, 7]}
 const LIES := 0.75
+## The picture holds in the very moment of the blow: what flies is by then so long on its way (seconds), a burst and not a lump.
+const AHEAD := 0.05
 const MOST := 70
 ## The sparks of struck steel, from the first moment to the last.
 const SPARK := [Color("#fffdf0"), Color("#ffe9a0"), Color("#ffb648"), Color("#d8661e")]
@@ -247,7 +249,8 @@ func chips(at: Vector2, z: float, way: Vector2, made: String, col: Array, n: int
 			_chips.pop_front()
 		var fast := randf_range(2.2, 6.6) * float(F[0])
 		var go := way.rotated(randf_range(-0.55, 0.55)) * fast
-		_chips.append({"p": at + way * 0.15, "z": z * randf_range(0.6, 1.25), "v": go, "vz": randf_range(40.0, 175.0), "g": float(F[1]), "air": float(F[2]), "made": made, "of": randi() % (SHAPES[made] as Array).size(), "col": col,
+		var up := randf_range(40.0, 175.0)
+		_chips.append({"p": at + way * 0.15 + go * AHEAD, "z": z * randf_range(0.6, 1.25) + up * AHEAD, "v": go, "vz": up, "g": float(F[1]), "air": float(F[2]), "made": made, "of": randi() % (SHAPES[made] as Array).size(), "col": col,
 			"a": randf() * TAU, "turn": randf_range(8.0, 22.0) * (1.0 if randf() < 0.5 else -1.0), "big": big * randf_range(0.6, 1.1), "t": 0.0, "down": -1.0, "flat": randf() * TAU})
 
 
@@ -256,7 +259,9 @@ func sparks(at: Vector2, z: float, way: Vector2, n: int) -> void:
 	for i in n:
 		if _sparks.size() > 60:
 			_sparks.pop_front()
-		_sparks.append({"p": at, "z": z * randf_range(0.7, 1.1), "v": way.rotated(randf_range(-0.7, 0.7)) * randf_range(4.0, 11.0), "vz": randf_range(-30.0, 190.0), "t": 0.0, "life": randf_range(0.1, 0.26)})
+		var go := way.rotated(randf_range(-0.7, 0.7)) * randf_range(4.0, 11.0)
+		var up := randf_range(-30.0, 190.0)
+		_sparks.append({"p": at + go * AHEAD * 0.7, "z": maxf(0.0, z * randf_range(0.7, 1.1) + up * AHEAD * 0.7), "v": go, "vz": up, "t": 0.0, "life": randf_range(0.1, 0.26)})
 
 
 ## The blade goes through the floor from `a` to `b` (tiles): sparks along it, and what it leaves.

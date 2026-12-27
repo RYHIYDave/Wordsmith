@@ -13,8 +13,6 @@ const Ink := preload("res://scripts/ink.gd")
 const Iso := preload("res://scripts/iso.gd")
 const Cloth := preload("res://scripts/first/cloth.gd")
 const Answers := preload("res://scripts/first/answers.gd")
-const Swipe := preload("res://scripts/swipe_true.gd")
-const Kit := preload("res://scripts/attack_kit.gd")
 
 static var ON := false
 const DIR := "res://assets/first"
@@ -35,6 +33,16 @@ const NEAR := {"town_stand": "stand", "town_run": "run", "run1": "run", "run2": 
 	"struck_f": "stand", "struck_b": "struck_f", "tap2": "tap1", "tap3": "tap2", "town_walk": "town_run"}
 ## What he falls back into when a move is over: a move with pictures left is played to its end there.
 const AT_REST := ["stand", "town_stand", "rest1", "rest2", "rest3"]
+
+
+## The swipe (swipe_true.gd), what the words of a blow are laid with: taken in when it is first wanted; null on the stage of tools/first/stage.sh, which has none.
+static var _swipe_ = null
+
+
+static func swipe():
+	if _swipe_ == null and ResourceLoader.exists("res://scripts/swipe_true.gd"):
+		_swipe_ = load("res://scripts/swipe_true.gd")
+	return _swipe_
 
 
 # --- his file, taken in once ---
@@ -69,11 +77,10 @@ class File extends RefCounted:
 	## (the colours of the light alone; null: it is in his pictures)
 	var rim: Texture2D = null
 
-	## What lies over him in a blow (`over_inks`: its colours, the lightest first) in a word's colours: row `row` of swipe_true.gd TONES.
-	func tinted(row: int) -> ShaderMaterial:
+	## What lies over him in a blow (`over_inks`: its colours, the lightest first) in a word's colours: `to`, row `row` of swipe_true.gd TONES.
+	func tinted(row: int, to: Array) -> ShaderMaterial:
 		if _tints.has(row):
 			return _tints[row]
-		var to: Array = Swipe.TONES[Swipe.NAMES[row]]
 		var cols := PackedByteArray()
 		for c in d["inks"]:
 			var k := Color.html(str(c))
@@ -403,11 +410,12 @@ func _over_him(f: Dictionary) -> void:
 	var row := 0
 	if f.has("first") and h._sprite.visible and not now.is_empty():
 		var laid := false
-		if Swipe.ON and OLD.has(now["name"]) and str(cls) in Swipe.WHO:
+		var sw = swipe() if OLD.has(now["name"]) else null
+		if sw != null and sw.ON and str(cls) in sw.WHO:
 			var w := _words()
 			laid = bool(w[1]) and now["L"].has("path")
 			row = int(w[2])
-			Swipe.seen(h, OLD[now["name"]], int(now["side"]), int(now["i"]), not laid)
+			sw.seen(h, OLD[now["name"]], int(now["side"]), int(now["i"]), not laid)
 		if now["L"].has("over") and not laid:
 			n = int(now["L"]["over"][now["side"]][now["i"]])
 	if n < 0:
@@ -424,7 +432,7 @@ func _over_him(f: Dictionary) -> void:
 	var g := file.frame(n)
 	if row > 0:
 		_stroke.texture = g["tex"]
-		_stroke.material = file.tinted(row)
+		_stroke.material = file.tinted(row, swipe().TONES[swipe().NAMES[row]])
 	else:
 		if _stroke.material != null and _stroke.material.has_meta(&"looks_up"):
 			_stroke.material = null
@@ -444,9 +452,9 @@ var _worded := [-1, false, 0]
 func _words() -> Array:
 	if int(_worded[0]) != _blow:
 		var m := move_of(now["name"])
-		var made := Kit.made_of(h, m)
+		var made: String = swipe().Kit.made_of(h, m)
 		var plain := made == "" or made == "own" or made.begins_with("page_")
-		_worded = [_blow, not plain, Swipe.of(h).row_of(m) if plain else 0]
+		_worded = [_blow, not plain, swipe().of(h).row_of(m) if plain else 0]
 	return _worded
 
 

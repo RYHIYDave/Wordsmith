@@ -233,7 +233,7 @@ export function coatOf(m: Blow): Coat[] {
 
 // --- the stroke of steel -----------------------------------------------------------------------------------------------------------------------------
 /** By picture of a blow: since when it is seen, how much of it is left, how far in along the blade it reaches where it is newest. (9: as it comes; 10: it goes through; then it tears and is gone) */
-const STROKE: Readonly<Record<number, readonly [number, number]>> = { 9: [8.2, 1], 10: [8.86, 1], 11: [9.5, 0.82], 12: [10.3, 0.5], 13: [11.2, 0.26] };
+const STROKE: Readonly<Record<number, readonly [number, number]>> = { 9: [8.2, 1], 10: [8.72, 1], 11: [9.24, 0.92], 12: [9.8, 0.7], 13: [10.5, 0.46], 14: [11.4, 0.24] };
 function strokePath(m: Blow, f: number): { root: V3; tip: V3 }[] | null {
   const q = STROKE[f - m.hit + HIT];
   if (!q) return null;

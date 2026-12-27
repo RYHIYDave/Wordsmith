@@ -15,12 +15,15 @@ render_mode unshaded;
 uniform vec4 edge : source_color = vec4(0.48, 0.97, 0.94, 1.0);
 uniform int broad = 2;
 uniform float whole = 0.85;
+uniform float lit = 0.0;
 varying float strong;
+varying vec3 shone;
 float solid(sampler2D tex, vec2 uv, vec4 box) {
 	return (uv.x < box.x || uv.y < box.y || uv.x > box.x + box.z || uv.y > box.y + box.w) ? 0.0 : texture(tex, uv).a;
 }
 void vertex() {
 	strong = COLOR.a;
+	shone = mix(vec3(1.0), COLOR.rgb, lit);
 }
 void fragment() {
 	vec2 px = TEXTURE_PIXEL_SIZE;
@@ -35,7 +38,7 @@ void fragment() {
 	if (all < 0.5) {
 		COLOR = vec4(edge.rgb, strong);
 	} else {
-		COLOR = vec4(texture(TEXTURE, UV).rgb, strong * whole);
+		COLOR = vec4(texture(TEXTURE, UV).rgb * shone, strong * whole);
 	}
 }
 "
@@ -53,8 +56,13 @@ func show(h, sp: Sprite2D, dt: float) -> void:
 	# covers him as anybody does; two of them, or one large one, and he is drawn over them)
 	var anew: bool = h.first != null and h.first.shows()
 	if _n % 3 == 0:
-		_to = (1.0 if covered(h, true) >= 2 else 0.0) if anew else clampf(covered(h) / WHOLE, 0.0, 1.0) * MOST
-	_k = move_toward(_k, _to if h.alive and not h.in_town and sp.visible and sp.texture != null else 0.0, dt * 5.0)
+		if anew:
+			# (and once he is drawn over them he stays so till nobody is before him: it never flutters)
+			var c := covered(h, true)
+			_to = 1.0 if c >= 2 else (0.0 if c == 0 else _to)
+		else:
+			_to = clampf(covered(h) / WHOLE, 0.0, 1.0) * MOST
+	_k = move_toward(_k, _to if h.alive and not h.in_town and sp.visible and sp.texture != null else 0.0, dt * (24.0 if anew else 5.0))
 	if _k <= 0.01:
 		if _on != null:
 			_on.visible = false
@@ -72,6 +80,10 @@ func show(h, sp: Sprite2D, dt: float) -> void:
 		sp.add_child(_on)
 	_on.visible = true
 	# (THE HEROES FIRST: one drawn new is a quarter larger and clearer: one dot is enough, and takes nothing of his fingers and his helm)
+	# (and he stays in the place's light, as he stands beneath: the tint the place gives him (solid_place.gd) and the dark and the glows laid over the figures at 50 and 51. Without them his steel turned
+	# from warm to cold with each one who came near him)
+	_on.z_index = 48 if anew else 54
+	_on.material.set_shader_parameter(&"lit", 1.0 if anew else 0.0)
 	_on.material.set_shader_parameter(&"broad", 1 if anew else 2)
 	_on.material.set_shader_parameter(&"whole", 1.0 if anew else 0.85)
 	Ink.wear(_on, sp.texture)

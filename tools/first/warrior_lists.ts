@@ -1,6 +1,6 @@
 // THE WARRIOR'S LISTS FOR THE GAME (tools/first/bake.ts): his great sword, standing, running (art/warrior_first_moves.ts), his plain chain (art/first/warrior_blows.ts), all painted by
 // art/warrior_first.ts. The stroke of steel is a picture of its own over him.
-import { WF_CANVAS, paintFirst, swordOf } from '../../src/art/warrior_first';
+import { SCARF_TONES, WF_CANVAS, paintFirst, swordOf } from '../../src/art/warrior_first';
 import type { Coat } from '../../src/art/warrior_first';
 import { WF_MOVES, drape, skeletonAt } from '../../src/art/warrior_first_moves';
 import type { WfMove } from '../../src/art/warrior_first_moves';
@@ -45,9 +45,8 @@ function blow(m: Blow): FirstList {
     over: (side, i) => { const o = Math.abs(i - m.hit) > 8 ? null : blowPicture(m, side, i, true, true).over; return o ? shot(o) : null; },
   };
 }
-/** His scarf's two ends (art/first_scarf.ts), hung by the game from the knot behind his neck; its tones are those of the scarf round his neck (art/warrior_first.ts WINE). */
-const WINE = ['#2c0a33', '#4f0e38', '#84173a', '#ae2641', '#d8505a'];
-const scarf = ENDS.map((e, i) => ({ at: 'knot', off: [0, 0, i ? -0.8 : 0.6], long: e.long, n: e.n, w: e.w, beat: e.beat, seed: e.seed, heavy: e.heavy, tear: e.tear, tones: WINE, shade: i ? -0.7 : -0.3, trunk: 9.5, head: 13 }));
+/** His scarf's two ends (art/first_scarf.ts), hung by the game from the knot behind his neck; its tones are those of the scarf round his neck (art/warrior_first.ts SCARF_TONES). */
+const scarf = ENDS.map((e, i) => ({ at: 'knot', off: [0, 0, i ? -0.8 : 0.6], long: e.long, n: e.n, w: e.w, beat: e.beat, seed: e.seed, heavy: e.heavy, aside: e.aside, tear: e.tear, tones: SCARF_TONES, shade: i ? -0.7 : -0.3, trunk: 9.5, head: 13 }));
 export const HERO: FirstHero = {
   // (the point of his great sword is 2.2 tiles from the middle of him as each of the three lands; it was 1.7: tools/first/warrior_reach.ts)
   hero: 'warrior', tall: 72, reach: 2.2, cloth: scarf,

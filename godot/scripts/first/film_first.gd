@@ -236,6 +236,8 @@ func run(main, hero, d: String) -> void:
 		M.get_tree().quit()
 		return
 	black.visible = false
+	# (every sound of it written down: <shots>/sounds.json)
+	var heard = load("res://scripts/sfx_log.gd").put_on(M, func() -> float: return (Engine.get_process_frames() - f0) / 30.0)
 	print("FILM %.2f %s" % [(Engine.get_process_frames() - f0) / 30.0, who])
 	# he runs in ...
 	_mark = h._last_swing if h.kit == null else h.kit.swing_t
@@ -252,6 +254,7 @@ func run(main, hero, d: String) -> void:
 	await _play(2.1)
 	print("ENDS %s %.2f blows=%d" % [who, (Engine.get_process_frames() - f0) / 30.0, _blows])
 	print("FILM %.2f end" % ((Engine.get_process_frames() - f0) / 30.0))
+	heard.write(dir + "/sounds.json")
 	black.visible = true
 	await M._wait(0.2)
 	M.get_tree().quit()
