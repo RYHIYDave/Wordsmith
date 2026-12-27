@@ -380,17 +380,17 @@ function head(f: Form, s: Skeleton, cam: Cam, a: TfAround): void {
   void CHEEK; void mean;
 }
 
-/** Her pipe's way: out of the boiler's right side, down, and out low behind her, its mouth turned up a little: the room over her right shoulder is the wrench's. */
+/** Her pipe's way: out of the drum's left side, up between the drum and the wheel's front edge, out and back above her left shoulder: over the right one lies the wrench. */
 export function pipeWay(s: Skeleton, k: Thrown = {}): V3[] {
   const P = (x: number, y: number, z: number): V3 => onPack(s, [x, y, z], k), [cx, , cz] = TF_PACK.c, hy = TF_PACK.h[1];
-  return [P(cx - 0.6, -hy + 0.6, cz - 1.6), P(cx - 0.8, -hy - 2.2, cz - 2.6), P(cx - 2, -hy - 3.8, cz - 5), P(cx - 4.2, -hy - 4.2, cz - 6.2), P(cx - 6.6, -hy - 4.4, cz - 5.4), P(cx - 8.4, -hy - 4.8, cz - 3)];
+  return [P(cx + 1.4, hy - 1.2, cz - 1), P(cx + 2.6, hy + 1.6, cz + 0.6), P(cx + 2.9, hy + 1.9, cz + 5), P(cx + 2.8, hy + 2.6, cz + 9.4), P(cx + 1.8, hy + 4.2, cz + 12.8), P(cx + 0.2, hy + 6.6, cz + 14.8)];
 }
 /** Its mouth, and the way it looks. */
 export function pipeMouth(s: Skeleton, k: Thrown = {}): { p: V3; d: V3 } { const w = pipeWay(s, k), d = norm(sub(w[5], w[4])); return { p: at3(w[5], d, 3), d }; }
 /** A PUFF OF STEAM: where, how old (0 just out, 1 gone), which. */
 export interface Puff { p: V3; age: number; id: number }
 /** The sides from which her pipe's mouth is seen: from the others steam would come out of her hair. */
-const STEAMS: readonly TfSide[] = ['front', 'side', 'backL'];
+const STEAMS: readonly TfSide[] = ['toward', 'frontL', 'away'];
 const STEAM = tones('#6c6a94', '#a6a6c8', '#dcdcec', '#ffffff');
 /** Laid on the finished picture, only where she is not (over her hair, from behind, it was a white beard): a torn heap that swells, opens and goes. */
 function steam(d: Painted, cam: Cam, puffs: readonly Puff[]): void {

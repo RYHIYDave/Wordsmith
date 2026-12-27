@@ -28,7 +28,7 @@ export const TF_BODY: Build = {
  */
 export const TF_WRENCH = { butt: -7.8, neck: 19.4, jaws: 34.8, half: 8.2, thick: 3.2, shaft: 2.7 } as const;
 /** THE PACK, in the chest's own forward, left and up from the root of her neck: its middle; half as deep, wide and high; the flywheel's hub on its left, its radius. */
-export const TF_PACK = { c: [-9.6, 0, -7.6] as V3, h: [4.8, 6.2, 8] as V3, hub: [-12.6, 8.8, -6.6] as V3, wheel: 10.4 } as const;
+export const TF_PACK = { c: [-9.6, 0, -9.2] as V3, h: [4.8, 6.2, 8] as V3, hub: [-12.6, 8.8, -8.2] as V3, wheel: 10.4 } as const;
 /** The pack thrown about on its straps: `up` and `back` so many dots from where it hangs; `lid`: its mouth's lid, 0 shut to 1 flung open. */
 export interface Thrown { up?: number; back?: number; lid?: number }
 /** A point given in the chest's own ways from the root of her neck (the pack, its pipes, the wheel), the pack where it now is. */

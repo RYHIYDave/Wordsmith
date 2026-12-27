@@ -74,11 +74,11 @@ export interface Beat { /** both hands on the wrench; where she has it (`TfAroun
 /** When in the loop her pipe puffs, how long a puff lasts (seconds), and how it is carried off (lengths a second). */
 export interface Puffing { at: readonly number[]; life: number; off: V3 }
 /** A loop in `n` pictures: her mane run round it until it comes back to where it was. `turns`: of her flywheel in one loop (whole ones close it). */
-export function loopOf(at: (k: number) => Bones, secs: number, n: number, wind: (k: number) => V3, turns: number, puffs: Puffing, rounds = 5): Beat[] {
+export function loopOf(at: (k: number) => Bones, secs: number, n: number, wind: (k: number) => V3, turns: number, puffs: Puffing, rounds = 5, arch = 0): Beat[] {
   const S = 1 / 240, steps = Math.max(1, Math.round(secs / n / S)), dt = secs / n / steps, sk: Skeleton[] = Array.from({ length: n * steps }, (_, i) => solve(B, at(i / (n * steps)) as Posed));
   const m = new Mane(sk[0]), out: Beat[] = [];
   for (let r = 0; r <= rounds; r++) for (let i = 0; i < n * steps; i++) {
-    m.step(sk[i], dt, wind(i / (n * steps)));
+    m.step(sk[i], dt, wind(i / (n * steps)), arch);
     if (r === rounds && i % steps === 0) {
       const k = i / (n * steps), steam: Puff[] = [];
       // (so many of them, close behind one another, that they hang together from the pipe's mouth and tear only as they go)

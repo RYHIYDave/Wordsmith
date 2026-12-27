@@ -98,7 +98,7 @@ def shoulder(out, d):
     W, H = 2556, 1179
     im, shade, put, at = Image.new("RGB", (W, H), (56, 52, 68)), Image.new("L", (W, H), 0), [], json.load(open(d + "/floor_points.json"))
     s = ImageDraw.Draw(shade)
-    for n, k, cx, line in (("B_stand_front", 11, 370, 1010), ("B_stand_frontL", 11, 1060, 1010), ("B_run_front_11", 5, 1840, 500), ("B_run_frontL", 5, 2290, 500), ("B_stand_back", 5, 1840, 1070), ("B_stand_backL", 5, 2290, 1070)):
+    for n, k, cx, line in (("B_stand_front", 11, 400, 1024), ("B_stand_frontL", 11, 1072, 1024), ("B_run_front", 5, 1840, 500), ("B_run_frontL", 5, 2290, 500), ("B_stand_back", 5, 1840, 1070), ("B_stand_backL", 5, 2290, 1070)):
         p = Image.open(f"{d}/{n}.png").convert("RGBA")
         fx, fy = at[n]
         p = p.resize((p.width * k, p.height * k), Image.NEAREST)
