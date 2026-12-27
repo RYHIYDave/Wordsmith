@@ -1125,7 +1125,7 @@ func _pick(dist: float, sees: bool) -> int:
 		if mv["id"] == "charge" and _lane(dist).is_empty():
 			continue
 		# (the cultists' fire: only so many under way about him at once, none on another: cult_burst.gd)
-		if mv["id"] == "sigil" and not CultBurst.may(mgr.perils, mgr.hero.world):
+		if mv["id"] == "sigil" and CultBurst.place(mgr.perils) == Vector2.INF:
 			continue
 		return i
 	return -1
@@ -1178,7 +1178,10 @@ func _start(i: int, hero, dist: float) -> void:
 			_aim = mgr.perils.aim(self, world, _aim_end(face), mv["windup"])
 		"sigil":
 			# (THE CULTISTS' FIRE, under where the hero stands as the cast begins: cult_burst.gd; its clock his own, whatever a word makes of it)
-			mgr.perils.sigil(hero.world.x, hero.world.y, _roll() * mv["dmg"], _t, self)
+			var hot := CultBurst.place(mgr.perils)
+			if hot == Vector2.INF:
+				hot = hero.world
+			mgr.perils.sigil(hot.x, hot.y, _roll() * mv["dmg"], _t, self)
 
 
 ## landMove: the end of its wind-up.

@@ -28,6 +28,9 @@ func _floor(fl: String, lay := "") -> void:
 	await M._wait(1.0)
 	if M.sight != null:
 		M.sight.see_all()
+	if M._monsters.get("horde") != null:
+		for q in M._monsters.horde.crowds:
+			q["state"] = "done"
 	C.clear()
 
 
@@ -91,7 +94,7 @@ func _poison() -> void:
 		var a := glob(at + Vector2(2.2, -2.0) if v == "open" else at, m.world, m) if v == "open" else p
 		var want := [0.3, float(p["hit"]) + 0.09, float(p["hit"]) + 0.24, float(p["hit"]) + 1.6, float(p["hit"]) + 4.2, float(p["hit"]) + 4.9] if v in ["open", "back"] else [float(p["hit"]) + 1.6]
 		for k in want.size():
-			while float(p["t"]) < float(want[k]):
+			while float(p["t"]) < float(want[k]) and M._monsters.perils.list.has(p):
 				await M.get_tree().process_frame
 			await _shot("poison_%s_%d" % [v, k])
 		print("  poison, %s: ground at its middle %s" % [v, OnGround.ground_at(M.map, at.x, at.y)])
@@ -129,16 +132,19 @@ func _ground() -> void:
 func _others() -> void:
 	var list := [
 		["red_field", "floor8", func(P, a): P.warn(a.x, a.y, 1.75, 1.0, 0.0, null), 0.7],
-		["quake", "floor6", func(P, a): P.list.append(_a1("qgolem:quake", a, 1.6, 0.0)), 0.5],
+		["quake", "floor8", func(P, a): P.list.append(_a1("qgolem:quake", a, 1.6, 0.0)), 0.5],
 		["burning_floor", "floor7", func(P, a): P.list.append(_a1("firepot:pot", a, 4.0, 0.4)), 1.8],
-		["troll_slam", "floor3", func(P, a): load("res://scripts/small_trolls.gd").slam(P, a), 0.35],
+		["troll_slam", "floor8", func(P, a): load("res://scripts/small_trolls.gd").slam(P, a), 0.35],
 		["cult_fire", "floor3", func(P, a): P.list.append({"kind": "sigil", "x": a.x, "y": a.y, "t": -0.2, "cast": 1.2, "dmg": 0.0, "src": _stood(a), "done": 0, "by": {}}), 0.12],
+		["great_lifts", "floor5", func(P, a): P.list.append(_great(a, -0.25)), 0.12],
+		["great_bursts", "floor5", func(P, a): P.list.append(_great(a, -0.02)), 0.17],
+		["cult_broken_off", "floor8", func(P, a): P.list.append({"kind": "sigil", "x": a.x, "y": a.y, "t": -0.5, "cast": 1.2, "dmg": 0.0, "src": null, "done": 0, "by": {}}), 0.12],
 		["cult_dent", "floor3", func(P, a): P.list.append({"kind": "sigil", "x": a.x, "y": a.y, "t": -0.01, "cast": 1.2, "dmg": 0.0, "src": null, "done": 0, "by": {}}), 1.2],
 	]
 	for q in list:
-		await _floor(q[1])
-		if M._arg("lay") != "" and q[0] != M._arg("lay"):
+		if M._arg("lay") != "" and not q[0] in M._arg("lay").split(","):
 			continue
+		await _floor(q[1])
 		var a := _foot()
 		await _stand(a + Vector2(1.5, 1.5))
 		M._monsters.perils.clear()
@@ -148,7 +154,13 @@ func _others() -> void:
 		print("  %s on %s at %s" % [q[0], q[1], a])
 
 
-func _stood(a: Vector2):
+func _great(a: Vector2, t: float) -> Dictionary:
+	var m = _stood(a)
+	m.state = "act"
+	return {"kind": "kb_sigil", "x": a.x + 1.0, "y": a.y + 1.0, "t": t, "dmg": 0.0, "src": m, "done": 0, "by": {}}
+
+
+func _stood(_a: Vector2):
 	var m = Node2D.new()
 	m.set_script(load("res://scripts/check_ground_stub.gd"))
 	M.add_child(m)
@@ -197,7 +209,7 @@ func _rules() -> void:
 	for i in 4:
 		await M.get_tree().process_frame
 	print("  the pool's hurts (seconds since it landed: how much): %s" % ", ".join(had))
-	print("  %s pictures of its own while it lay, %d left" % [most - before, M._monsters.perils.stands.get_child_count() - before])
+	print("  pictures of its own while it lay: %d; left of them: %d" % [most - before, p.keys().filter(func(k): return str(k).begins_with("fx_") and is_instance_valid(p[k])).size()])
 
 
 ## (as the phone's stick pushes him)
@@ -232,7 +244,7 @@ func _film() -> void:
 		await _floor("floor8", "floor8v3")
 	var defs := "res://assets/%s/monsters.json" % (M._arg("defs") if M._arg("defs") != "" else ("floor3v4" if fire else "floor8v3"))
 	C._d1.merge(JSON.parse_string(preload("res://scripts/packed.gd").text(defs))["defs"])
-	var at: Vector2 = C._wide() if fire else SPOTS["back"] + Vector2(1.8, 1.8)
+	var at: Vector2 = C._wide() if fire else SPOTS["back"] + Vector2(0.9, 0.9)
 	if M._arg("at") != "":
 		at = Vector2(float(M._arg("at").get_slice(",", 0)), float(M._arg("at").get_slice(",", 1)))
 	h.world = at
@@ -243,20 +255,20 @@ func _film() -> void:
 	if fire:
 		for i in 9:
 			folk.append(["cultist", 4.2 + 0.35 * (i % 4), i * 0.7 + 0.2])
-		for i in 14:
-			folk.append(["skeleton", 5.4 + 0.5 * (i % 3), i * 0.45])
+		for i in 7:
+			folk.append(["skeleton", 5.4 + 0.5 * (i % 3), i * 0.9])
 	else:
-		for i in 4:
-			folk.append(["scorpion", 3.6 + 0.5 * i, 0.4 + i * 0.75])
+		for i in 5:
+			folk.append(["scorpion", 4.6 + 0.4 * i, -0.4 + i * 0.6])
 	for q in folk:
 		for k in 24:
 			var p: Vector2 = at + Vector2.from_angle(float(q[2]) + k * 0.26) * float(q[1])
 			if M._monsters.clear(p.x, p.y, 0.35) and M._monsters.list.all(func(o): return o.world.distance_to(p) > 0.7):
 				var m = C.one(q[0], p, (at - p).normalized())
-				m.max_life *= 5.0 if q[0] == "scorpion" else (2.0 if fire else 1.0)
+				m.max_life *= 2.5 if q[0] == "scorpion" else (2.0 if fire else 1.0)
 				m.life = m.max_life
 				if m.h2 != null and m.h2.cds.size() > 1:
-					m.h2.cds[1] = 0.3 + 1.1 * randf()
+					m.h2.cds[1] = 0.1 + 0.8 * M._monsters.list.size()
 				break
 	print("FILM FROM %d: %d of them at %s" % [Engine.get_frames_drawn(), M._monsters.list.size(), at])
 	var t := 0.0
@@ -338,9 +350,10 @@ func _crowd() -> void:
 	h.world = C._wide()
 	h._place()
 	var n := 0
+	var many := int(M._arg("many")) if M._arg("many") != "" else 20
 	for i in 400:
 		var p: Vector2 = h.world + Vector2.from_angle(i * 2.39996) * (1.8 + 0.36 * sqrt(float(i)))
-		if n < 20 and mgr.clear(p.x, p.y, 0.3):
+		if n < many and mgr.clear(p.x, p.y, 0.3):
 			var m = C.one("cultist", p, (h.world - p).normalized())
 			m.life = 1e7
 			m.max_life = 1e7
@@ -348,6 +361,8 @@ func _crowd() -> void:
 	h.unhurt = false
 	var full: float = h.max_life
 	h.life = full
+	# (nothing is looked at: the pictures are not drawn; it needs --fixed-fps)
+	RenderingServer.render_loop_enabled = M._arg("pics") != ""
 	var t := 0.0
 	var lost := 0.0
 	var hits := 0
@@ -366,7 +381,7 @@ func _crowd() -> void:
 		h.life = full
 		var now := 0
 		for p in mgr.perils.list:
-			if p["kind"] == "sigil":
+			if p["kind"] == "sigil" and float(p["t"]) < 0.0:
 				now += 1
 		most = maxi(most, now)
 		busy += now * dt
@@ -393,4 +408,5 @@ func _crowd() -> void:
 		h.auto_dir = M.Iso.to_screen(d.x, d.y).normalized() if d.length() > 0.2 else Vector2.ZERO
 		if M._arg("pics") != "" and int(t * 2.0) != int((t - dt) * 2.0) and t < 12.0:
 			await _shot("crowd_%s_%04.1f" % [cls, t])
+	RenderingServer.render_loop_enabled = true
 	print("  CROWD %s: %d cultists, %.0f s: %.0f harm of %.0f life (%.1f lives), %d hurts, the worst %.1f of 100; under way at once: %d at most, %.1f as a rule" % [cls, n, t, lost, full, lost / full, hits, 100.0 * worst / full, most, busy / t])

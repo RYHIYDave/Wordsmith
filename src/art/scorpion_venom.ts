@@ -94,23 +94,23 @@ const BUBBLES: Bubble[][] = SHAPE.map((_, s) => {
 });
 /** One picture: `g` run out so far, `f` of its slow round, `sunk` (0 to 1) gone into the ground. */
 function pool(s: number, g: number, f: number, sunk: number): Shown {
-  const W = 156, H = 84, o = new Dots(W, H, 78, 42), a = (f / LOOP) * 6.283, ca = Math.cos(a) * 1.7, sa = Math.sin(a) * 1.7;
+  const W = 180, H = 108, o = new Dots(W, H, 90, 54), a = (f / LOOP) * 6.283, ca = Math.cos(a) * 1.7, sa = Math.sin(a) * 1.7;
   const D = new Float32Array(W * H);
-  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) D[j * W + i] = deep(s, i - 78 + 0.5, (j - 42 + 0.5) * 2, g);
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) D[j * W + i] = deep(s, i - 90 + 0.5, (j - 54 + 0.5) * 2, g);
   const at = (i: number, j: number): number => (i < 0 || j < 0 || i >= W || j >= H ? -40 : D[j * W + i]);
   // (as it sinks its edge goes inward, torn, and what stood in the hollows stays longest)
   const low = (x: number, y: number): number => (sunk <= 0 ? 0 : sunk * 47 * (0.62 + 0.76 * noise(x / 15, y / 15, s + 50)));
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
-    const x = i - 78 + 0.5, y = (j - 42 + 0.5) * 2, was = at(i, j), d = was - low(x, y);
+    const x = i - 90 + 0.5, y = (j - 54 + 0.5) * 2, was = at(i, j), d = was - low(x, y);
     if (d <= 0) {
       if (was > 0) {
         // (WHAT IT LEAVES: wet dark ground, a crust of it where it lay longest)
         const n = noise(x / 9, y / 9, s + 60), m = noise(x / 5, y / 5, s + 61);
-        o.put(i - 78, j - 42, AT.stain + (d > -5 && sunk < 0.95 ? 2 : m > 0.74 && was > 9 ? 3 : was + n * 14 > 15 ? 1 : 0));
+        o.put(i - 90, j - 54, AT.stain + (d > -5 && sunk < 0.95 ? 2 : m > 0.74 && was > 9 ? 3 : was + n * 14 > 15 ? 1 : 0));
       } else {
         // (the sand round it, darker as it soaks in: patches, not a band)
         const wide = (2 + 11 * noise(x / 13, y / 13, s + 70)) * g, k = -was / mx(0.1, wide);
-        if (k < 1 && was > -13) o.put(i - 78, j - 42, AT.soak + (k < 0.4 ? 2 : k < 0.72 ? 1 : 0));
+        if (k < 1 && was > -13) o.put(i - 90, j - 54, AT.soak + (k < 0.4 ? 2 : k < 0.72 ? 1 : 0));
       }
       continue;
     }
@@ -118,7 +118,7 @@ function pool(s: number, g: number, f: number, sunk: number): Shown {
     const gx = at(i - 1, j) - at(i + 1, j) - (sunk > 0 ? low(x - 1, y) - low(x + 1, y) : 0), gy = at(i, j - 1) - at(i, j + 1) - (sunk > 0 ? low(x, y - 2) - low(x, y + 2) : 0), gl = Math.hypot(gx, gy) || 1, lit = (-gx * 0.62 - gy * 0.78) / gl;
     const edge = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([u, v]) => { const X = x + u, Y = y + v * 2; return at(i + u, j + v) - low(X, Y) <= 0; });
     const broken = noise(x / 6 + 9, y / 6, s + 80);
-    if (edge) { o.put(i - 78, j - 42, AT.pink); continue; }
+    if (edge) { o.put(i - 90, j - 54, AT.pink); continue; }
     // (its heart, off the middle, drawn out along the tongues in cords that turn over one another: never a ring)
     const wx = x + 13 * (noise(x / 21, y / 21, s + 90) - 0.5) + ca, wy = y + 13 * (noise(x / 21 + 5, y / 21, s + 91) - 0.5) + sa;
     const cord = (1 - Math.abs(noise(wx / 19, wy / 15, s + 92) * 2 - 1)) ** 2.2, thread = (1 - Math.abs(noise(wx / 9, wy / 8, s + 97) * 2 - 1)) ** 3, fine = noise(wx / 7, wy / 7, s + 93), r = Math.hypot(x - (h3(s, 94) - 0.5) * 22, y - (h3(s, 95) - 0.5) * 22) / R;
@@ -133,7 +133,7 @@ function pool(s: number, g: number, f: number, sunk: number): Shown {
     else if (d > 4 && d < 7.5 && lit < -0.45 && broken > 0.42) c = AT.wet + (broken > 0.62 ? 6 : 5);
     // (the evening lying on it: a few long still glints)
     else if (d > 8 && noise((x + ca * 2) / 19, y / 4.4, s + 96) > 0.845) c = broken > 0.5 ? AT.sky + 1 : AT.sky;
-    o.put(i - 78, j - 42, c);
+    o.put(i - 90, j - 54, c);
   }
   // SLOW BUBBLES: each swells through most of the round, stands, bursts into a torn lip and three drops
   if (g >= 1 && sunk < 0.45) for (const b of BUBBLES[s]) {

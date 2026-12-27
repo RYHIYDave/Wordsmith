@@ -5,7 +5,7 @@
 ##   squeezed out of them, its stones redden and lift; he tears his hands up: IT BURSTS (src/art/cult_burst.ts, baked by tools/godot_bake_cult_burst.ts into assets/cult/burst*):
 ##   once, whoever stands within `r`; nothing burns on. He falls or is stopped while he pulls: it sinks back and goes cold.
 ##   WHAT IS THROWN IS THE GROUND THAT LAY THERE: slabs or clods, in that floor's colours (small_trolls.gd stone_here, PAVED).
-##   IN A CROWD (`may`): so many under way about him at once and no more, and no two on one another: there is always a way out between them.
+##   IN A CROWD (`place`): so many under way about him at once and no more, and no two on one another: there is always a way out between them.
 extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
@@ -14,8 +14,8 @@ const OnGround := preload("res://scripts/on_ground.gd")
 const SmallTrolls := preload("res://scripts/small_trolls.gd")
 const DIR := "res://assets/cult"
 ## (`warn`: how long the ground is seen to grow hot; `cold`: sinking back; `rest`: how long the dent lies, and fades; `most` under way within `about` tiles of him, their middles
-## `apart`)
-const T := {"warn": 1.0, "cold": 0.45, "rest": 1.9, "fade": 0.6, "fps": 20.0, "most": 3, "about": 6.0, "apart": 2.3}
+## `apart`, one beside him so far from him: six would close round him, four never do)
+const T := {"warn": 1.0, "cold": 0.45, "rest": 1.9, "fade": 0.6, "fps": 20.0, "most": 4, "about": 6.0, "apart": 2.6, "beside": 2.9}
 const COUNT := {"under": 18, "cold": 5, "wisps": 18, "burst": 20, "dent": 10}
 const FLAT := -5.0
 static var _at = null
@@ -27,18 +27,22 @@ static func _under_way(p: Dictionary) -> bool:
 	return p["kind"] in ["sigil", "kb_sigil"] and float(p["t"]) < 0.0 and not p.has("cold")
 
 
-## Whether one more may be begun under `at` now.
-static func may(P, at: Vector2) -> bool:
-	var n := 0
+## Where one more may be begun now: under him; or, where the ground is hot there already, beside him, first of all where he is going; Vector2.INF: nowhere, not now.
+static func place(P) -> Vector2:
+	var h = P.hero
+	var hot: Array = []
 	for p in P.list:
-		if not _under_way(p):
-			continue
-		var d := Vector2(p["x"], p["y"]).distance_to(at)
-		if d < float(T["apart"]):
-			return false
-		if d < float(T["about"]):
-			n += 1
-	return n < int(T["most"])
+		if _under_way(p):
+			var at := Vector2(p["x"], p["y"])
+			if at.distance_to(h.world) < float(T["about"]):
+				hot.append(at)
+	if hot.size() >= int(T["most"]):
+		return Vector2.INF
+	for turn in [-1.0, 0.0, 60.0, -60.0, 120.0, -120.0, 180.0]:
+		var at: Vector2 = h.world if turn < -0.5 and turn > -1.5 else h.world + (h.face as Vector2).normalized().rotated(deg_to_rad(turn)) * float(T["beside"])
+		if hot.all(func(q): return q.distance_to(at) >= float(T["apart"])) and (at == h.world or OnGround.ground_at(P.map, at.x, at.y)):
+			return at
+	return Vector2.INF
 
 
 ## A step of one (its clock has run on already): false once it is gone. `r` how far it reaches, `casts` whether he who made it is at it still, `open` whether the hero can be struck.
