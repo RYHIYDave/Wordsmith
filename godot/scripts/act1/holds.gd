@@ -452,8 +452,12 @@ func wave(n: int, k: int) -> void:
 	if k > 1:
 		loot.say("Wave %d of %d" % [k, int(Q["hold"]["waves"]["n"])], MSG_FOE)
 		sfx.play("boss_roar", linear_to_db(0.5))
-	for m0 in W["monsters"]:
-		var d: Dictionary = m0.duplicate(true)
+	# (on the portal's first five levels a wave's own words are damage words, its name's too: foe_runes.gd)
+	var come: Array = (W["monsters"] as Array).duplicate(true)
+	var er := RandomNumberGenerator.new()
+	er.seed = hash("wave %d %d %d" % [int(main.visit_seed), n, k])
+	preload("res://scripts/foe_runes.gd").early(loot, come, er)
+	for d in come:
 		# (the words burned at the door are every one's, whole, as a word burned into a dungeon at the gate is)
 		var ws: Array = d.get("words", [])
 		for w in laid:

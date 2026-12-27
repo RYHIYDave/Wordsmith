@@ -3391,6 +3391,8 @@ func _build(where: String, arrive: String) -> void:
 			monsters.strength["laid"] = FoeWords.foe_words_of(dungeon_words.filter(func(w): return not loot.DOOR_WORDS.has(str(w))))
 		await Ahead.breath("shadows")
 		var mdata: Dictionary = await Ahead.ready("who " + dir, func(): return JSON.parse_string(preload("res://scripts/packed.gd").text(dir + "/monsters.json")))
+		# (NO ENEMY IS CALLED GUARDIAN: a treasure's keeper by his own name: foe_names.gd)
+		preload("res://scripts/foe_names.gd").read(mdata, files_of(where))
 		if where == "floor2":
 			preload("res://scripts/headsman_yard.gd").his_place(mdata, files_of(where))
 		# (THE PORTAL RUN: one level has one boss: portal_run.gd one_boss)
@@ -3453,6 +3455,9 @@ func _build(where: String, arrive: String) -> void:
 		# (A PLACE THAT SAYS ITSELF WHO WAITS IN IT, off with its switch: jungle/troll_city.gd folk)
 		if prison_anew != null and prison_anew.has_method("folk"):
 			prison_anew.folk(mdata)
+			# (the first five levels' foes named by the damage words alone, these too: foe_runes.gd)
+			if where != "final":
+				preload("res://scripts/foe_runes.gd").early(loot, mdata.get("monsters", []), vrng)
 		await monsters.load_floor(dir + "/monsters.json", MONSTER_DIR, mdata, held)
 		await Ahead.breath("the monsters")
 		# (HORDES: the floor's crowds laid out along the way, their share taken from its packs: horde.gd)

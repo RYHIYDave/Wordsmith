@@ -71,6 +71,9 @@ func draw(r: Rect2, smith: bool) -> void:
 	var gx := x0 + rail + 8.0
 	var gw := x1 - 16.0 - gx
 	var cols := maxi(3 if gw > 270.0 else 2, int(floorf(gw / (88.0 if fine else 112.0))))
+	# (no more of them side by side than leave the longest plain word its room: LIGHTNING, SPLITTING left theirs by two to four dots on a narrow phone)
+	while cols > 2 and floorf(gw / cols) - 4.0 < _word_room():
+		cols -= 1
 	var geo := [gx / K, tile_h / K + 2.0, 15.0, 24.0, row2 / K, cols, gw / K / cols]
 	if geo != [B.GRID_X, B.TILE_H, B.HEAD_H, B.CHIP, B.HEAD_Y, B._cols, B._tile_w]:
 		B._dirty = true
@@ -149,6 +152,23 @@ func _grid(smith: bool) -> void:
 		S.tell("cover", ci, r)
 
 
+## (what a tile keeps free beside a name, both sides together; how wide a name is with its letters as near as they go: slate.gd snug)
+const AIR := 6.0
+static func _least(s: String) -> float:
+	return S.width(s, S.LOW) - (S.LOW - 1.0) * (s.length() - 1)
+
+
+## The room the longest plain word wants that is never broken in two (nine letters; PLUNDERING is).
+static func _word_room() -> float:
+	var most := 0.0
+	for w in Words.data()["words"]:
+		var q: Dictionary = Words.data()["words"][w]
+		var s := str(q["name"]).to_upper()
+		if str(q.get("kind", "")) in ["damage", "shape"] and s.length() <= 9 and not s.contains(" "):
+			most = maxf(most, _least(s))
+	return most + AIR
+
+
 func _tile(w: String, r: Rect2, partner) -> void:
 	var n: int = B.count(w)
 	var sel: bool = B.inv._word == w and not B.at_smith
@@ -182,6 +202,9 @@ func _tile(w: String, r: Rect2, partner) -> void:
 	var ls: Array = [nm.to_upper()]
 	if S.width(ls[0], S.LOW) > r.size.x - 8.0:
 		ls = B.tile_name(nm)
+		# (one whose letters, as near each other as they go, still want more than the tile has: in two, as DEMO-LITION is; POWDERKEG was a dot too wide)
+		if ls.size() == 1 and _least(ls[0]) > r.size.x - 2.0:
+			ls = B.tile_name(nm, true)
 	for i in ls.size():
 		S.snug(ci, Vector2(r.get_center().x, r.position.y + big + (13.0 if ls.size() == 1 else 6.0) + (6.0 if big > 36.0 else 0.0) + i * 15.0 + d), ls[i], S.CYAN if sel else (S.FAINT if none else c), S.LOW, r.size.x - 10.0)
 	if B.fresh.has(w):
@@ -258,7 +281,8 @@ func _rail() -> void:
 		counts[B.group_of(w)] = int(counts.get(B.group_of(w), 0)) + 1
 	var cn := S.fit_all(B.GROUPS.map(func(g): return "%d" % int(counts.get(g, 0))), 36.0)
 	var n: int = B.GROUPS.size()
-	var gap := 8.0 if S.LINE == 2 else 4.0
+	# (nearer each other where the screen is low, so that the chosen one, sunk, still holds its name)
+	var gap := 8.0 if S.LINE == 2 and H - 10.0 - row2 >= 50.0 * n + 8.0 * (n - 1) else 4.0
 	var h := minf(54.0 if S.LINE == 2 else 76.0, floorf((H - 10.0 - row2 - gap * (n - 1)) / n))
 	for i in n:
 		var g: String = B.GROUPS[i]
