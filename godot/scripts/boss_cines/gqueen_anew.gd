@@ -575,13 +575,22 @@ class Scene extends Node:
 
 	# --- the row ---
 
+	## (its light on the floor goes with each: gallery_anew.gd; -1: over)
+	func _blind(of: int) -> void:
+		var A = m.mgr.main.prison_anew if m != null and is_instance_valid(m) and m.mgr != null else null
+		if A != null and A.has_method("glass_cracks"):
+			A.glass_cracks(of)
+
 	func _row(t: float) -> void:
+		if t >= T.CRACK:
+			_blind(6)
 		for n in range(1, 6):
 			var i := n - 1
 			var k := t - T.CRACK - RUN * n
 			if k < 0.0:
 				continue
 			var w: Vector2 = preload("res://scripts/act3/gqueen_fight_marks.gd").hall_place(F, i)
+			_blind(i)
 			# (as her fight breaks them: no two alike, the board behind)
 			thing("hall%d" % i, "gone%d_p" % (i % 5), w, w.x + w.y + 0.01)
 			var s := thing("flash%d" % i, "mask_p", w, w.x + w.y + 0.02)
@@ -593,6 +602,7 @@ class Scene extends Node:
 		if _given:
 			return
 		_given = true
+		_blind(-1)
 		var h = m.mgr.hero
 		if _barred and is_instance_valid(h):
 			h.self_modulate.a = 1.0

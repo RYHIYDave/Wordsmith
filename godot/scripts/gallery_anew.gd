@@ -333,6 +333,15 @@ func _in_hall(w: Vector2) -> bool:
 	return _hall_r.has_point(w)
 
 
+## In her entrance she cracks them all, one after another (boss_cines/gqueen_anew.gd): glass `of` goes blind with it; -1: the scene is over, and what stands there is whole.
+var _in_scene := {}
+func glass_cracks(of: int) -> void:
+	if of < 0:
+		_in_scene.clear()
+	else:
+		_in_scene[of] = true
+
+
 ## Which of them are blind now (each goes in a third of a second), and how each sways: a hand's breadth at its shape's far end, some ten seconds there and back.
 func _glasses(dt: float) -> void:
 	if not _hall_r.grow(20.0).has_point(hero.world):
@@ -346,11 +355,13 @@ func _glasses(dt: float) -> void:
 			if is_instance_valid(m) and m.boss and m.kind == "gqueen":
 				stand = QN.hall_of(m).get("panes", [])
 	var changed := false
-	for i in GLASSES.size():
-		var of: int = GLASSES[i]["of"]
-		if of < stand.size() and is_instance_valid(stand[of]) and stand[of].gone and _blind[i] < 1.0:
-			_blind[i] = minf(1.0, _blind[i] + dt / 0.35)
-			changed = true
+	if not stand.is_empty() or not _in_scene.is_empty():
+		for i in GLASSES.size():
+			var of: int = GLASSES[i]["of"]
+			var out_ := 1.0 if _in_scene.has(of) or (of < stand.size() and is_instance_valid(stand[of]) and stand[of].gone) else 0.0
+			if _blind[i] != out_:
+				_blind[i] = move_toward(_blind[i], out_, dt / 0.35)
+				changed = true
 	# (they move in steps of a dot or so: asked anew eight times a second)
 	if not changed and _t - _glass_at < 0.125 and _glass_at >= 0.0:
 		return
