@@ -1,7 +1,7 @@
 ## THE HEADSMAN'S YARD ANEW: floor 2 under the open night sky (src/art/yard_anew.ts made it, yard_below.ts the town far below; solid_place.gd draws
 ## it: read its head). Behind PRISON_ANEW with floor 1 (`--prisonanew=1`): off, nothing here is ever made. What only this place has:
 ##   THE WIND: straw and leaves driven over the stones, flames laid over, all one way. RAVENS on the battlements, that fly up as a fight begins.
-##   A LANTERN that goes over the high bridge below. THE WAYPOINT'S own light.
+##   A WATCHMAN'S LANTERN on the lower castle's wall. THE WAYPOINT'S own light.
 ##   HIS GREAT GALLOWS: its three nooses swing, and their shadows with them, over his ground and over the boards of his scaffold.
 ##   THE CELL ROW: from outside one great house; while he is inside, the yards rest and its inside is drawn (row_anew.gd).
 ##   WHAT THE GAME ASKS OF TODAY'S LOOK: where his scaffold and his gate stand (his entrance), the traps' small pictures.
@@ -339,15 +339,18 @@ func _process(dt: float) -> void:
 	if _indoors:
 		for f in _flames:
 			f[1].visible = false
-	# (somebody goes over the high bridge far below with a lantern, there and back)
+	# (a watchman goes along the lower castle's wall with a lantern, there and back; behind its towers he is not seen)
 	var u := pingpong(_t * 0.012 + 0.12, 1.0)
 	var slid := (sky_at + _mid() * sky_slides).round()
 	var wide := float(_far.get_width())
 	var W: Array = sky_more["walk"]
-	var on := Vector2(lerpf(W[0], W[2], 0.06 + 0.88 * u), lerpf(W[1], W[3], 0.06 + 0.88 * u))
+	var leg := mini(int(u * (W.size() - 1)), W.size() - 2)
+	var from := Vector2(W[leg][0], W[leg][1])
+	var to := Vector2(W[leg + 1][0], W[leg + 1][1])
+	var on := from.lerp(to, u * (W.size() - 1) - leg)
 	var high := float(_far.get_height())
 	_lantern.position = (_mid() + Vector2(fposmod(on.x - slid.x + wide / 2.0, wide) - wide / 2.0, fposmod(on.y - slid.y + high / 2.0, high) - high / 2.0 - 4.0)).round()
-	_lantern.visible = not _indoors
+	_lantern.visible = not _indoors and minf(on.distance_to(from), on.distance_to(to)) > 17.0
 	if _lantern.visible:
 		_lantern.queue_redraw()
 	if _warp >= 0.0:

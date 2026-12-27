@@ -128,8 +128,8 @@ const LANES: P[][] = [
   [[760, 720], [820, 884]],
   [[1560, 700], [1620, 760], [1660, 870]],
 ];
-/** THE BRIDGE from rock to rock over the town, on tall piers: he who goes over it with a lantern (yard_anew.gd). */
-export const BRIDGE = { x0: 998, y0: 304, x1: 1446, y1: 192, z: 100 };
+/** THE BRIDGE from rock to rock over the town, on tall piers. */
+const BRIDGE = { x0: 998, y0: 304, x1: 1446, y1: 192, z: 100 };
 
 export function lay(): void {
   hi = new Float32Array(N); top = new Uint8Array(N); side = new Uint8Array(N).fill(CRAG); own = new Uint16Array(N); busy = new Uint8Array(N);
@@ -298,5 +298,7 @@ export const tones = (): { night: RGB[]; day: RGB[] } => ({
   // (the morning: the same town, its shade lifted, its light gone gold)
   day: COLOURS.map((c, i) => (!i ? c : i >= FOG && i < FOG + 3 ? [168 + (i - FOG) * 12, 160 + (i - FOG) * 11, 158 + (i - FOG) * 7] : i >= LAMP ? COLOURS[TOWN + 1].map((v, q) => v * [1.5, 1.35, 0.8][q] + [66, 56, 56][q]) : [c[0] * 1.5 + 66, c[1] * 1.35 + 56, c[2] * 0.8 + 56]).map(Math.round) as RGB),
 });
-/** What Godot must know besides: which place of it lies under the middle of the screen, and where the bridge goes, from one end to the other, on the picture. */
-export const more = (): object => ({ moon: [0, -4000], skies: 0, at: [1356, 156], walk: [BRIDGE.x0, BRIDGE.y0 - BRIDGE.z, BRIDGE.x1, BRIDGE.y1 - BRIDGE.z] });
+/** A WATCHMAN with a lantern on the lower castle's front wall, from tower to tower (yard_anew.gd `_draw_lantern`): the wall's walk as it is seen. */
+const WATCH: P[] = [[612, 184], [712, 232], [852, 240], [968, 182]];
+/** What Godot must know besides: which place of it lies under the middle of the screen, and where the watchman goes. */
+export const more = (): object => ({ moon: [0, -4000], skies: 0, at: [1356, 156], walk: WATCH });
