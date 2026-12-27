@@ -27,7 +27,7 @@ const UNDER = tones('#0b0a2a', '#141650', '#1e2c7a', '#30479c', '#5272bc');
 const VEIL = tones('#0d0a28', '#1b1448', '#312270', '#4f3c98', '#8472c4');
 const VEILIN = tones('#0a0820', '#140f38', '#231a58', '#382a78', '#5a4a9c');
 const LINEN = tones('#4b4788', '#8a90c2', '#ccd4e8', '#f6f6f2', '#ffffff');
-const SKIN = tones('#4a1a3e', '#8e404c', '#cf7c60', '#f3b088', '#ffdcb4');
+const SKIN = tones('#4a203c', '#96524c', '#cf8262', '#f3b088', '#ffdcb4');
 const COPPER = tones('#230c24', '#52222a', '#924a30', '#ce8442', '#f8c874');
 const WOOD = tones('#1c0c22', '#3c1c2c', '#683834', '#9a6044', '#cc9464');
 const MAIL = tones('#0f0c2c', '#1f1e4a', '#38406e', '#667498', '#9caac4');
@@ -54,7 +54,7 @@ const veil: Stuff = { tones: VEIL, shade: cloth(0.9, 2.2, 0.8), rim: 0.5, under:
 const veilin: Stuff = { tones: VEILIN, shade: cloth(0.5, 1.7, 0.5), rim: 0.1, under: 0.6, whole: 6, takes: 0.6 };
 const linen: Stuff = { tones: LINEN, shade: cloth(1.5, 2.5, 1.35), rim: 0.6, under: 0.9, whole: 4, takes: 0.9 };
 const skin: Stuff = { tones: SKIN, shade: cloth(1.3, 2.3, 1.25), rim: 0.4, under: 0.7, whole: 3, takes: 0.8 };
-const skinlit: Stuff = { ...skin, takes: 0 }, ironlit: Stuff = { ...iron, takes: 0 }, linenlit: Stuff = { ...linen, takes: 0 };
+const skinlit: Stuff = { ...skin, takes: 0, least: 1, shade: (d) => skin.shade(d) + 0.45 }, ironlit: Stuff = { ...iron, takes: 0 }, linenlit: Stuff = { ...linen, takes: 0 };
 const copper: Stuff = { tones: COPPER, shade: cloth(1.0, 2.7, 0.9), rim: 0.8, under: 0.8, whole: 3, takes: 0.5 };
 const wood: Stuff = { tones: WOOD, shade: cloth(1.0, 2.6, 0.9), rim: 0.7, under: 0.5, whole: 3, bold: 1.4 };
 const mail: Stuff = { tones: MAIL, shade: cloth(0.6, 1.9, 0.5), rim: 0.4, under: 0.7, whole: 5, takes: 0.7 };
@@ -92,6 +92,13 @@ function pleated(rows: readonly (readonly V3[])[], waves: number, amp: number, p
     return d[2] < 0.6 ? [d[0], d[1], 0.6] as V3 : d;
   }));
 }
+/** THE LINE OF ALL HEROES, one dot of near-black indigo; which of her parts share one: a hand and its arm, the lames of a shoulder, a leg, her face in its linen, the iron and its spikes. */
+const LINE = rgb('#120f2c');
+const GROUPS: readonly (readonly [RegExp, string])[] = [
+  [/^(face|band|wimple|collar)$/, 'head'], [/^(palm|finger|thumb|fore|bracer|roll|sleeve)L/, 'armL'], [/^(palm|finger|thumb|fore|bracer|roll|sleeve)R/, 'armR'], [/^lame\dL/, 'shoulderL'], [/^lame\dR/, 'shoulderR'],
+  [/^(thigh|cuisse|greave|cop|shoe|toe)L/, 'legL'], [/^(thigh|cuisse|greave|cop|shoe|toe)R/, 'legR'], [/^(link|ring|cap)/, 'chain'], [/^(ball|spike)/, 'iron'], [/^(haft|pommel)/, 'haft'], [/^(gown|hips|belt|clasp)$/, 'gown'], [/^(breast|backplate)$/, 'plate'],
+];
+export const groupOf = (part: string): string => { for (const [r, g] of GROUPS) if (r.test(part)) return g; return part.startsWith('fx') ? '' : part; };
 /** SHE, at a pose, from one of her eight sides. */
 export function paintCleric(s: Skeleton, side: CfSide, o: ClericAround = {}, rim: string | null = FRIEND_RIM): ClericFrame {
   const cam = o.cam ?? sideCam(side), f = new Form(), eye = cam.eye, cl0 = o.cloth ?? lies(s, BREEZE);
@@ -107,7 +114,7 @@ export function paintCleric(s: Skeleton, side: CfSide, o: ClericAround = {}, rim
   const sh = o.shield === undefined ? shieldAt(s, 0) : o.shield, bright = o.bright ?? 1, there = o.there ?? 1;
   if (sh && there > 0.02) f.lamps.push(lampOf(sh, bright * there));
   o.with?.(f, cam);
-  const drawn = paint(f, cam, { rim: null, form: { c: lerp3(s.pelvis, s.neck, 0.5), r: 46, k: 0.3 }, depth: { c: s.pelvis, r: 18, k: 0.25 } });
+  const drawn = paint(f, cam, { rim: null, form: { c: lerp3(s.pelvis, s.neck, 0.5), r: 46, k: 0.3 }, depth: { c: s.pelvis, r: 18, k: 0.25 }, line: { ink: LINE, gap: 0.8, group: groupOf } });
   face(drawn, cam, s, !!sh && there > 0.3);
   if (rim) edge(drawn.px, rim);
   if (sh && there > 0.02) pane(drawn, cam, sh, { bright, there, grown: o.grown ?? 1 });
@@ -368,7 +375,7 @@ function pane(p: Painted, cam: Cam, sh: ShieldAt, o: { bright: number; there: nu
   const lit = front ? [2, 1, 0, 0, 1, 2] : [1, 1, 0, 0, 0, 1];
   for (let i = 0; i < N; i++) {
     if (of[i] < 0) continue;
-    const j = i * 4, x = i % W, y = (i / W) | 0, on = p.part[i] >= 0;
+    const j = i * 4, x = i % W, y = (i / W) | 0, on = p.part[i] >= 0 || p.line[i] > 0;
     if (on && p.z[i] > zz[i] + 0.6) continue;
     const e = deep(x, y), t = lit[of[i]] + (m1[i] > 0.72 ? 1 : 0);
     let col: RGB, a: number;

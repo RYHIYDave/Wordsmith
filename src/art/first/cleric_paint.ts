@@ -182,14 +182,14 @@ void GRID;
 export const SUN: V3 = norm([-0.56, 0.58, 0.62]);
 
 const S = 4;
-export interface Painted { px: Px; /** how near the eye each dot is, the part it is of (-1 none), its tone */ z: Float32Array; part: Int32Array; tone: Int8Array; names: readonly string[] }
-export interface PaintOpts { rim?: string | null; /** the whole of him as one body: lighter toward the light, darker away, round `c`, `r` dots big, by `k` tones */ form?: { c: V3; r: number; k: number }; /** what is further than `c` by `r` is a tone darker */ depth?: { c: V3; r: number; k: number }; sun?: V3; /** how far a shadow falls (19) */ reach?: number }
+export interface Painted { px: Px; /** how near the eye each dot is, the part it is of (-1 none), its tone */ z: Float32Array; part: Int32Array; tone: Int8Array; names: readonly string[]; /** the dots of the dark line outside it */ line: Uint8Array }
+export interface PaintOpts { rim?: string | null; /** the whole of him as one body: lighter toward the light, darker away, round `c`, `r` dots big, by `k` tones */ form?: { c: V3; r: number; k: number }; /** what is further than `c` by `r` is a tone darker */ depth?: { c: V3; r: number; k: number }; sun?: V3; /** how far a shadow falls (19) */ reach?: number; /** THE LINE OF ALL HEROES (the owner's pick, 26 December: “Yeah A for the lining”), laid as art/anew_solid.ts lays it: one dot of `ink` where one part ends before another (on the farther of the two, where the nearer stands `gap` before it), and outside him on the sides away from the light. `group`: parts that belong together share one line; '' : this one has none */ line?: { ink: RGB; gap: number; group: (part: string) => string } }
 
 /** HIM, PAINTED. */
 export function paint(f: Form, cam: Cam, o: PaintOpts = {}): Painted {
   const { w: W, h: H } = cam, N = W * H, n = f.part.length, L = o.sun ?? SUN;
-  const out = new Px(W, H), zOut = new Float32Array(N).fill(-Infinity), partOut = new Int32Array(N).fill(-1), toneOut = new Int8Array(N).fill(-1);
-  const done: Painted = { px: out, z: zOut, part: partOut, tone: toneOut, names: f.names };
+  const out = new Px(W, H), zOut = new Float32Array(N).fill(-Infinity), partOut = new Int32Array(N).fill(-1), lineOut = new Uint8Array(N), toneOut = new Int8Array(N).fill(-1);
+  const done: Painted = { px: out, z: zOut, part: partOut, tone: toneOut, names: f.names, line: lineOut };
   if (!n) return done;
   // --- every corner as the eye has it: across, up, near (lengths)
   const X = new Float32Array(n * 3), Y = new Float32Array(n * 3), Z = new Float32Array(n * 3);
@@ -378,14 +378,24 @@ export function paint(f: Form, cam: Cam, o: PaintOpts = {}): Painted {
       }
     }
   }
+  // --- the line where one part ends before another
+  const lined = new Uint8Array(M);
+  if (o.line) {
+    const of = f.names.map(o.line.group);
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+      const k = y * w + x;
+      if (part[k] < 0 || !of[part[k]]) continue;
+      for (const j of [k - 1, k + 1, k - w, k + w]) if (part[j] >= 0 && of[part[j]] && of[part[j]] !== of[part[k]] && z1[j] - z1[k] > o.line.gap && !f.stuffs[stuff[j]].glows) { lined[k] = 1; break; }
+    }
+  }
   // --- its colour, and what burns on the planes that face it
   const d8 = out.d;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const k = y * w + x;
     if (part[k] < 0) continue;
     const s = f.stuffs[stuff[k]], d = looks[k] as Look;
-    let c = col.get(k) ?? s.tones[tone[k]];
-    if (!s.glows && (s.takes ?? 1) > 0 && f.lamps.length && !col.has(k)) for (const l of f.lamps) {
+    let c = lined[k] ? (o.line as { ink: RGB }).ink : col.get(k) ?? s.tones[tone[k]];
+    if (!lined[k] && !s.glows && (s.takes ?? 1) > 0 && f.lamps.length && !col.has(k)) for (const l of f.lamps) {
       const ab = sub(l.b, l.a), t = clamp(dot(sub(d.p, l.a), ab) / (dot(ab, ab) || 1)), to = sub(add(l.a, mul(ab, t)), d.p), far = len(to);
       if (far > l.r * 2.5) continue;
       const e = ((s.takes ?? 1) * l.k * (0.25 + 0.75 * Math.max(0, dot(d.w, to) / (far || 1)))) / (1 + (far / l.r) ** 2), hue = l.hue ?? GLOW, i = Math.round((tone[k] / (s.tones.length - 1)) * (hue.length - 1));
@@ -394,6 +404,13 @@ export function paint(f: Form, cam: Cam, o: PaintOpts = {}): Painted {
     const i = (y + oy) * W + x + ox;
     zOut[i] = z1[k]; partOut[i] = part[k]; toneOut[i] = tone[k];
     d8[i * 4] = c[0]; d8[i * 4 + 1] = c[1]; d8[i * 4 + 2] = c[2]; d8[i * 4 + 3] = 255;
+  }
+  if (o.line) for (let y = H - 2; y > 0; y--) for (let x = W - 2; x > 0; x--) {
+    const i = y * W + x, by = [i - 1, i - W].find((j) => partOut[j] >= 0);
+    if (partOut[i] >= 0 || by === undefined || !o.line.group(f.names[partOut[by]])) continue;
+    d8.set([o.line.ink[0], o.line.ink[1], o.line.ink[2], 255], i * 4);
+    // (it is hers, as near as what it ends)
+    zOut[i] = zOut[by]; lineOut[i] = 1;
   }
   if (o.rim) edge(out, o.rim);
   return done;
