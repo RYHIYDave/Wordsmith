@@ -207,7 +207,8 @@ func _step(dt: float) -> void:
 		if not is_instance_valid(o) or o.dead or (o.stun_t <= 0.0 and _clock - float(launched[o]) > 0.5):
 			launched.erase(o)
 	# THE SCREEN SHAKEN on his heavy blows, as the art's film shakes it
-	if live != null:
+	# (THE HEROES FIRST: not for a plain blow; the world answers it otherwise: first/answers.gd)
+	if live != null and not (kit.h.first != null and kit.h.first.shows()):
 		var F := floori(float(live["f"]))
 		for r in V["moves"][live["id"]]["shake"]:
 			if F >= int(r[0]) and F <= int(r[1]) and kit.h.fx != null:
@@ -235,6 +236,9 @@ func _step(dt: float) -> void:
 
 ## (veteran_fx.ts burstOn) A burst on one struck (and, under a heavy blow, a ring along the floor), a little toward the blow.
 func _burst_on(p: Dictionary, s: Dictionary, at: Vector2, n: int) -> void:
+	# (THE HEROES FIRST: what flies from his blow is in his new pictures, what the struck one is made of flies off him: first/answers.gd)
+	if kit != null and kit.h.first != null and kit.h.first.shows():
+		return
 	# (as his page shows it, the light of the pages on: it lays its own torn light where a blow goes in: page_light.gd struck)
 	if kit != null and kit.h.fx != null and is_instance_valid(kit.h.fx) and kit.h.fx.kit.page_of(kit.h) != "":
 		return

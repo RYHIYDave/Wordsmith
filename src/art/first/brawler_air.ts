@@ -12,7 +12,7 @@ import { fistOf } from './brawler_bones';
 export const WIND = tones('#163a72', '#1b86ac', '#45cfdc', '#aef4f0', '#f6fffb');
 const wind: Stuff = { tones: WIND, shade: (d: Look) => d.u, glows: true, bold: 1.15 };
 /** What the floor gives: pale dust, and stone. */
-const dust: Stuff = { tones: tones('#4a4458', '#756c80', '#a59aa2', '#d2c6bc'), shade: (d: Look) => d.u, glows: true };
+const dust: Stuff = { tones: tones('#5a5368', '#7b7286', '#9c929c', '#bdb2b0'), shade: (d: Look) => d.u, glows: true };
 const stone: Stuff = { tones: tones('#2c2840', '#544e66', '#8a8292', '#c4b9b4'), shade: (d: Look) => d.u, glows: true, bold: 1.3 };
 /** One of many, always the same: 0 to 1. */
 export const chance = (a: number, b = 0): number => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -25,8 +25,9 @@ function limbAt(b: Blow, t: number): Tip {
   if (!m) kept.set(b, (m = new Map()));
   const k = Math.round(t * 32), had = m.get(k);
   if (had) return had;
-  const { q, s, place } = at(b, k / 32), L = b.limb.endsWith('L'), go = (p: V3): V3 => [p[0] + place, p[1], p[2]];
+  const { q, s, place, side } = at(b, k / 32), L = b.limb.endsWith('L'), go = (p: V3): V3 => [p[0] + place, p[1] + side, p[2]];
   let r: Tip;
+  if (b.limb === 'elbowR') { const w = norm(sub(s.elbowR, s.shoulderR)); r = { out: go(add(s.elbowR, mul(w, 5))), in: go(add(s.shoulderR, mul(w, -4))), way: w }; } else
   if (b.limb.startsWith('fist')) { const f = fistOf(s, q, L), z = (L ? q.lBig : q.rBig) ?? 1; r = { out: go(add(f.c, mul(f.out, 4.6 * z))), in: go(lerp3(L ? s.elbowL : s.elbowR, f.c, 0.25)), way: f.out }; }
   else { const to = L ? s.toeL : s.toeR, he = L ? s.heelL : s.heelR, kn = L ? s.kneeL : s.kneeR; r = { out: go(lerp3(he, to, b.id === 'kick2' ? 0 : 0.8)), in: go(lerp3(kn, he, 0.2)), way: norm(sub(he, kn)) }; }
   m.set(k, r);
@@ -102,13 +103,13 @@ function dusted(F: Form, o: V3, way: V3 | null, f: number, at0: number, life: nu
   const u = (f - at0 + 0.6) / life;
   if (u <= 0 || u >= 1) return;
   F.begin('dust', dust);
-  const base = way ? Math.atan2(way[1], way[0]) : 0.3, N = Math.max(5, Math.round(open / 13)), R = size * (0.4 + 0.75 * (1 - (1 - u) ** 2.2)), H = size * 0.36 * Math.sin(Math.PI * clamp(u * 0.8 + 0.16)) ** 0.8, thick = size * 0.42 * (1 - u) ** 0.7;
+  const base = way ? Math.atan2(way[1], way[0]) : 0.3, N = Math.max(5, Math.round(open / 13)), R = size * (0.4 + 0.75 * (1 - (1 - u) ** 2.2)), H = size * 0.34 * Math.max(0, 1 - u) ** 1.15 * clamp(u * 5 + 0.4), thick = size * 0.42 * (1 - u) ** 0.7;
   const P = (i: number): { a: number; c1: number; c2: number } => { const k = open >= 180 ? ((i % N) + N) % N : i; return { a: base + ((i / N - 0.5) * 2 * open * Math.PI) / 180, c1: chance(k + 3, at0), c2: chance(k + 17, size) }; };
   const dir = (a: number): V3 => [Math.cos(a), Math.sin(a), 0], t = (x: number): number => clamp(x - u * 1.5, 0, 3);
   for (let i = 0; i < N; i++) {
     const p = P(i), q = P(i + 1), end = open >= 180 ? 1 : Math.sin(Math.PI * ((i + 0.5) / N)) ** 0.5;
     // (as it thins it comes apart, here and there)
-    if (u > 0.4 && p.c1 < (u - 0.4) * 1.5) continue;
+    if (u > 0.6 && p.c1 < (u - 0.6) * 2.2) continue;
     const m = (p.a + q.a) / 2, r = R * (0.8 + 0.35 * p.c2) * (0.7 + 0.3 * end), h = H * (0.55 + 0.9 * p.c1) * end, lean = r + h * 0.5;
     const a0 = at3(o, dir(p.a), r - thick * 0.4), a1 = at3(o, dir(q.a), r - thick * 0.4), in1 = at3(o, dir(m), Math.max(0, r - thick)), nose = at3(o, dir(m + (p.c2 - 0.5) * 0.12), lean + thick * 0.55), top = at3(o, dir(m + (p.c1 - 0.5) * 0.2), lean, [0, 0, 1], h);
     const lit = -Math.cos(m - 2.36) * -0.6;
@@ -158,8 +159,9 @@ function scraped(F: Form, a: V3, b: V3, f: number, at0: number, life: number): v
 }
 
 /** What each blow does to the air and to the floor. `air`: with him; `floor`: under everything. */
-export function airOf(b: Blow, f: number, F: Form, G: Form): void {
-  const home: V3 = [at(b, f).place, 0, 0], here = (x: number, y: number, z = 0): V3 => [x - home[0], y, z];
+/** `stays`: said from where he stood as the blow began, not from where he is now. */
+export function airOf(b: Blow, f: number, F: Form, G: Form, stays = false): void {
+  const now = at(b, f), home: V3 = stays ? [0, 0, 0] : [now.place, now.side, 0], here = (x: number, y: number, z = 0): V3 => [x - home[0], y - home[1], z];
   F.begin('wind', wind);
   switch (b.id) {
     case 'punch1':
@@ -193,6 +195,12 @@ export function airOf(b: Blow, f: number, F: Form, G: Form): void {
       dusted(G, here(34, -6), [-1, 0, 0], f, 16, 9, 18, 7, 110);
       for (let i = 0; i < 4; i++) dusted(G, here(86 + i * 18, (i % 2 ? 1 : -1) * (5 + i * 5)), [1, (i % 2 ? 1 : -1) * 0.35, 0], f, 18 + i, 8, 17 + i, 4, 60);
       break;
+    case 'elbow':
+      swept(F, b, f, { from: 18.1, to: 22, life: 5, broad: 1.2 }, home);
+      driven(F, b, f, { at: 20, long: 5, way: [1, 0.35, -0.05], reach: 118, open: 38, n: 10, size: 28, wide: 4.2, high: 11 }, home);
+      cracked(G, here(70, -6), f, 20, 20, 17, 5, 0.9);
+      dusted(G, here(70, -6), null, f, 20, 10, 20, 9);
+      break;
     case 'kick3':
       swept(F, b, f, { from: 14.2, to: 21.5, life: 5, broad: 1.35 }, home);
       dusted(G, here(5, 0), null, f, 14, 9, 24, 10);
@@ -205,9 +213,9 @@ export function airOf(b: Blow, f: number, F: Form, G: Form): void {
 }
 export const AIR_CANVAS = { w: 460, h: 380, ax: 230, ay: 260 };
 /** The air at a picture of a blow, from a side: painted on its own; `z` how near each dot is. */
-export function paintAir(b: Blow, f: number, spin: number, c = AIR_CANVAS): { air: Painted; floor: Painted } {
+export function paintAir(b: Blow, f: number, spin: number, c = AIR_CANVAS, stays = false): { air: Painted; floor: Painted } {
   const F = new Form(), G = new Form(), cam = camera(spin, c.ax, c.ay, c.w, c.h);
-  airOf(b, f, F, G);
+  airOf(b, f, F, G, stays);
   return { air: paint(F, cam), floor: paint(G, cam) };
 }
 void TILE;

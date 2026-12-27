@@ -79,6 +79,6 @@ export function between(keys: readonly K[], f: number): Full {
   for (const x of FIELDS) out[x] = a * keys[i].q[x] + b * h * slope(x, i) + c * keys[i + 1].q[x] + e * h * slope(x, i + 1);
   return out;
 }
-/** Carried `x` along the floor since it began: the numbers as the game wants them, from where he is now. */
-export const carried = (n: Full, x: number): Full => ({ ...n, px: n.px - x, lfx: n.lfx - x, rfx: n.rfx - x });
+/** Carried `x` along the floor (and `y` to his left) since it began: the numbers as the game wants them, from where he is now. */
+export const carried = (n: Full, x: number, y = 0): Full => ({ ...n, px: n.px - x, lfx: n.lfx - x, rfx: n.rfx - x, py: n.py - y, lfy: n.lfy - y, rfy: n.rfy - y });
 export { B as BODY };
