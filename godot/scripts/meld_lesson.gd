@@ -2,7 +2,8 @@
 ## `--only=smithlessons --lesson=meld` (check_smith_lessons.gd). What it shares with the other lessons: lesson.gd.
 ##   HOME WITH THE MELDSTONE and runedust enough for a meld: the stone given him and come to rest over his slab (town.gd), one of his lines for it stands on the talk's panel, SHOW ME or NOT
 ##     NOW. After that a mark stands over him till he is used. Without the runedust he does not ask yet.
-##   SHOW ME hands over the two words of his hero (loot.gd meldstone_words), once a save (`meld_gave`), so that nobody lacks two that meld; his page opens on MELD by itself: 1 the first
+##   SHOW ME hands over the two words of his hero (loot.gd FIRST_MELDS), once a save (`meld_gave`), so that nobody lacks two that meld; who has had two before keeps those, and the lesson
+##     takes two he holds that meld (`held_pair`); his page opens on MELD by itself: 1 the first
 ##     rune, 2 the second, 3 what the two meld into, and NEXT, 4 MELD or TAKE BOTH BACK, 5 the meld's own scene, then what came of it, and DONE.
 ##   ONCE FOR EVERY PLAYER (DONE). Whoever has it behind him, or has said NOT NOW for good, gets the two words with the stone as ever.
 extends "res://scripts/lesson.gd"
@@ -45,8 +46,30 @@ static func due(main_) -> bool:
 		return false
 	if loot.first_word_waits() or WordLesson.due(main_) or loot.burn_tut_offered() or HandLesson.waits(main_):
 		return false
-	# (given already, and one of them no longer in his bag: nothing is given twice)
-	return loot.meld_gave != "given" or loot.meldstone_words().all(func(w): return int(loot.words.get(w, 0)) > 0)
+	# (given already, and no two that meld in his bag any more: nothing is given twice)
+	return loot.meld_gave != "given" or not held_pair(loot).is_empty()
+
+
+## Two different runes in his bag that meld, [] if there are none: his hero's own pair; else two whose meld the lesson can say short (lesson_words.gd), his first word before others; else any.
+static func held_pair(loot) -> Array:
+	var own: Array = loot.meldstone_words()
+	if own.all(func(w): return int(loot.words.get(w, 0)) > 0):
+		return own
+	var held: Array = loot.held()
+	if held.has(loot.first_word()):
+		held.erase(loot.first_word())
+		held.push_front(loot.first_word())
+	var any: Array = []
+	for i in held.size():
+		for j in range(i + 1, held.size()):
+			var m: String = Words.meld_of(held[i], held[j])
+			if m == "" or Words.meld_problem(held[i], held[j]) != "":
+				continue
+			if LessonWords.SAYS.has(m + " front"):
+				return [held[i], held[j]]
+			if any.is_empty():
+				any = [held[i], held[j]]
+	return any
 
 
 func ask() -> void:
@@ -63,14 +86,17 @@ func later() -> void:
 
 func start() -> void:
 	var loot = main.loot
-	pair = loot.meldstone_words()
+	pair = held_pair(loot) if loot.meld_gave != "" else []
+	var gives := pair.is_empty()
+	if gives:
+		pair = loot.meldstone_words()
 	word = Words.meld_of(pair[0], pair[1])
 	kept = false
 	_made = false
 	_says = {}
 	for side in ["front", "behind"]:
 		_says[side] = LessonWords.says(main, word, side, true)
-	if loot.meld_gave != "given":
+	if gives:
 		loot.meld_gave = "given"
 		for w in pair:
 			loot.words[w] = int(loot.words.get(w, 0)) + 1
