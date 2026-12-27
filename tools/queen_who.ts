@@ -1,0 +1,12 @@
+// The three new queens by name, and how they are looked at. For tools/queen_*.ts.
+import type { Clay, Light, Stamp } from '../src/art/heroes6/queen_solid';
+import type { PaintView } from '../src/art/skin';
+export const SIZE = { w: 230, h: 220, ax: 105, ay: 180 };
+export const VIEWS: Record<string, PaintView> = { front: 'frontL', rear: 'rear', side: 'sideL', swing: 'frontL', right: 'front', away: 'away', toward: 'toward' };
+export type Queen = (what: string, view: string) => { clay: Clay; stamps: Stamp[]; light?: Light };
+/** (her great swing, where it is made: `SWING`) */
+const pose = (m: { STAND: unknown }, what: string): never => ((what === 'swing' && (m as { SWING?: unknown }).SWING) || m.STAND) as never;
+export const QUEENS: Record<string, () => Promise<Queen>> = {
+  dragon: async () => { const m = await import('../src/art/heroes6/queen_dragon'); return (what, view) => m.dragonQueen(pose(m, what), view); },
+  raven: async () => { const m = await import('../src/art/heroes6/queen_raven'); return (what, view) => m.ravenQueen(pose(m, what), view); },
+};

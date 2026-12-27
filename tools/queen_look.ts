@@ -2,24 +2,14 @@
 //   npx tsx tools/queen_look.ts <dragon|raven|carried> <dir> [front,rear,side,swing] [--black]
 import { mkdirSync } from 'node:fs';
 import { png } from './queen_png';
+import { QUEENS, SIZE, VIEWS } from './queen_who';
 import { paint } from '../src/art/heroes6/queen_solid';
-import type { Clay, Light, Painted, Stamp } from '../src/art/heroes6/queen_solid';
-import type { PaintView } from '../src/art/skin';
 
-const [who, dir, which = 'front'] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
-const black = process.argv.includes('--black');
+const [who, dir, which = 'front'] = process.argv.slice(2).filter((a) => !a.startsWith('--')), black = process.argv.includes('--black');
 mkdirSync(dir, { recursive: true });
-export const SIZE = { w: 230, h: 220, ax: 105, ay: 180 };
-const VIEWS: Record<string, PaintView> = { front: 'frontL', rear: 'rear', side: 'sideL', swing: 'frontL', right: 'front', away: 'away' };
-type Queen = (what: string, view: string) => { clay: Clay; stamps: Stamp[]; light?: Light };
-const load = async (): Promise<Queen> => {
-  if (who === 'dragon') { const m = await import('../src/art/heroes6/queen_dragon'); return () => m.dragonQueen(m.STAND); }
-  throw new Error(who);
-};
-const queen = await load();
+const queen = await QUEENS[who]();
 for (const v of which.split(',')) {
-  const t0 = Date.now(), { clay, stamps, light } = queen(v === 'swing' ? 'swing' : 'stand', v), p: Painted = paint(clay, { view: VIEWS[v], ...SIZE }, stamps, light);
-  const d = p.px.d;
+  const t0 = Date.now(), { clay, stamps, light } = queen(v === 'swing' ? 'swing' : 'stand', v), d = paint(clay, { view: VIEWS[v], ...SIZE }, stamps, light).px.d;
   if (black) for (let i = 0; i < d.length; i += 4) if (d[i + 3] === 255) { d[i] = 14; d[i + 1] = 11; d[i + 2] = 26; } else d[i + 3] = 0;
   png(`${dir}/${who}_${v}${black ? '_black' : ''}.png`, SIZE.w, SIZE.h, d);
   let x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1;
