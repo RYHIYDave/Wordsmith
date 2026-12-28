@@ -4167,7 +4167,7 @@ func idle_fps() -> float:
 	var r := stand_rate(art, kit.C if kit != null else {})
 	if WRENCH_OWN_RATE and WRENCH_DRAWN_AT.has(skin):
 		r = float(WRENCH_DRAWN_AT[skin])
-	if WARRIOR_TOWN_SLOW and cls == "warrior" and in_town:
+	if cls == "warrior" and in_town:
 		r = WARRIOR_TOWN_FPS
 	return r
 
@@ -4180,15 +4180,12 @@ func idle_fps() -> float:
 static var WRENCH_OWN_RATE := true
 const WRENCH_DRAWN_AT := {"tinkerer-rustywrench": 30.0, "tinkerer-goldplatedwrench": 30.0}
 static var _rates_read := false
-## THE WARRIOR'S TOWN STANCE AT 10 A SECOND (WARRIOR_TOWN_SLOW; off until his yes to its film, docs/mockups/warrior_town_slow/). In
-## his town, the camp and the Rim he stands arms crossed in a loop of 12 pictures (every look of his: the bake's `town` keys),
-## played at 30 a second: a loop every 0.4 s, a small fast tremble. With it on, that loop plays at 10 (1.2 s), in the world and on
-## the gear screen alike; in a dungeon his 60-picture stand at 30 as before. `--warriortownslow=0/1`.
-static var WARRIOR_TOWN_SLOW := false
+## THE WARRIOR'S TOWN STANCE: in his town, the camp and the Rim he stands arms crossed in a loop of 12 pictures (every look of his: the bake's `town` keys), played at 10 a second, 1.2 s a
+## breath, in the world and on the gear screen alike (the owner, 28 Dec 2026: “Slower warrior is better as well”); in a dungeon his 60-picture stand at 30.
 const WARRIOR_TOWN_FPS := 10.0
 
 
-## (the standing rates' switches, from the command line once: --wrenchownrate=0/1, --warriortownslow=0/1)
+## (the standing rates' switch, from the command line once: --wrenchownrate=0/1)
 static func _rate_switches() -> void:
 	if _rates_read:
 		return
@@ -4196,8 +4193,6 @@ static func _rate_switches() -> void:
 	for a in preload("res://scripts/test_switches.gd").args():
 		if a.begins_with("--wrenchownrate="):
 			WRENCH_OWN_RATE = a.ends_with("=1")
-		if a.begins_with("--warriortownslow="):
-			WARRIOR_TOWN_SLOW = a.ends_with("=1")
 
 
 func _show() -> void:

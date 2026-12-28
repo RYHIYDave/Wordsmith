@@ -625,7 +625,6 @@ high-pass; brought to about the other families' mean loudness (-17 dB the big im
 | `talent_take` | 0.5 s | take 2 → `_1` (0.5 s), take 4 → `_2` (0.5 s) | take 1 (1.7 s), take 3 (1.81 s) |
 | `tut_step` | 0.3 s | take 1 → `_1` (0.38 s), take 3 → `_2` (0.22 s) | take 4 (0.25 s, quiet), take 2 (3.23 s) |
 | `ward_tick` | 0.2 s | take 1 → `_1` (0.36 s), take 2 → `_2` (0.41 s) | take 3 (0.42 s, quiet), take 4 (0.42 s, quiet) |
-| `word_gift` | 1.2 s | take 1 → `_1` (1.01 s), take 4 → `_2` (0.94 s) | take 3 (0.87 s), take 2 (0.81 s) |
 
 ### Where each plays (with the switch on; off, as before)
 - WIRED, made before and never played: `level_up` (loot.gd gain_xp played `levelup`, which has no file: every level up was
@@ -638,7 +637,7 @@ high-pass; brought to about the other families' mean loudness (-17 dB the big im
   inventory's tabs, silent before).
 - NEW: `roll_tumble` (roll.gd, the plain roll and the Parting Gift's, for `dodge`); the class words (class_words.gd):
   `lunge_charge` (for `dodge`), `momentum_on`, `stagger_hit`, `smoke_puff` (one first smoked), `smoke_cloud`, `blinded`, `foe_lunge`,
-  `word_gift` (the paid hero's word given); `smoke_miss` (hero.gd, for `swing`); Hexing's `hex_on`, `hex_flare`, `hexed` (hero.gd
+  `smoke_miss` (hero.gd, for `swing`); Hexing's `hex_on`, `hex_flare`, `hexed` (hero.gd
   _tell, wherever its events are told); `hero_unlock` (class_cards.gd, a hero bought or restored, for `rare`); `store_fail`
   (class_cards.gd, the store not reached, nothing to restore, a purchase let go with a reason); the ad revive's `revive_offer`,
   `revive_rise` (for `nova` + `level_up`) and `ward_tick` (each ward going out, the last louder); `tut_step` (burn_tut.gd, each step

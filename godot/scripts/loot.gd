@@ -3922,6 +3922,9 @@ func deposit_word(w: String) -> String:
 
 
 func withdraw_word(w: String) -> String:
+	# (another hero's, kept there: no word before the wordsmith's first)
+	if not ring_lit:
+		return _words["dark"]
 	if int(lexicon.get(w, 0)) <= 0:
 		return "The Lexicon holds no such word"
 	lexicon[w] = int(lexicon[w]) - 1

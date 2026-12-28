@@ -1,16 +1,18 @@
 ## CHECKS: THE IPHONE COUNTS EVERY PAID HERO BOUGHT UNTIL ITS SHOP GOES ON (class_words.gd FREE_WITHOUT_SHOP), `--only=iphoneowners
 ## --shots=<dir>` (no `--shop=fake`: no shop open, as on the iPhone today): a line a step (OK or WRONG).
 ##   THE EDITOR, NO SHOP: nothing bought, the game as before.
-##   AN EXPORTED IPHONE APP, NO SHOP (played from the editor, class_words.gd app_os as `--asapp=iOS` has it): all three bought; a
-##     fresh save given Hexing, Smoking and Charging once each, and not again on the next load; Smoking and Charging drop from floor
-##     1; a class meld made at the bench. The Windows copy the same.
-##   AN EXPORTED ANDROID APP, NO SHOP: nothing bought (the Play shop decides there).
+##   AN EXPORTED IPHONE APP, NO SHOP (played from the editor, class_words.gd app_os as `--asapp=iOS` has it): all three bought; no
+##     word is handed over (check_no_words.gd); Smoking and Finisher drop from level 6;
+##     a class meld made at the bench. The Windows copy the same.
+##   AN EXPORTED ANDROID APP: the same while every hero is open; the heroes sold, nothing (the Play shop decides there).
 ##   THE IPHONE WITH ITS SHOP ON, the stand-in App Store owning only the Tinkerer: only Smoking's hero bought.
 extends RefCounted
 
 const CW := preload("res://scripts/class_words.gd")
 const CM := preload("res://scripts/class_melds.gd")
 const Save := preload("res://scripts/save.gd")
+const PR := preload("res://scripts/portal_run.gd")
+const Shop := preload("res://scripts/shop.gd")
 
 var M
 var h
@@ -52,13 +54,16 @@ func run(main, hero, _out: String) -> void:
 	_line(CW.app_os() == "" and CW.bought.is_empty(), "the editor, no shop: nothing bought, the game as before (%s)" % [CW.bought])
 	# (3) Android
 	_as("Android")
-	_line(CW.bought.is_empty() and not CW.all_free(sh), "an exported Android app, no shop: nothing bought (%s)" % [CW.bought])
+	_line(CW.bought == all3, "an exported Android app, every hero open: all three words in the pool (%s)" % [CW.bought.keys()])
+	Shop.ALL_HEROES_OPEN = false
+	_as("Android")
+	_line(CW.bought.is_empty() and not CW.all_free(sh), "the same with the heroes sold: what is bought, nothing (%s)" % [CW.bought])
+	Shop.ALL_HEROES_OPEN = true
 	# (2) Windows, then the iPhone
 	_as("Windows")
 	_line(CW.bought == all3, "the exported Windows copy, no shop: all three bought (%s)" % [CW.bought.keys()])
 	_as("iOS")
 	_line(CW.bought == all3, "an exported iPhone app, no shop: all three bought (%s)" % [CW.bought.keys()])
-	await _gift()
 	await _drops()
 	_bench()
 	# (the switch off: as before)
@@ -67,41 +72,28 @@ func run(main, hero, _out: String) -> void:
 	_line(CW.bought.is_empty(), "the iPhone app with the switch off (`--freeowners=0`): nothing bought, as before")
 	CW._free = null
 	# (4) the iPhone shop on
+	Shop.ALL_HEROES_OPEN = false
 	await _ios_shop()
+	Shop.ALL_HEROES_OPEN = true
 	_as("")
 	_line(CW.bought.is_empty(), "back to the editor: nothing bought")
 	print("IPHONEOWNERS: %d checks, %s" % [n, "all OK" if bad.is_empty() else "WRONG: " + str(bad)])
-
-
-func _gift() -> void:
-	M.class_words_given = {}
-	var before := {"hexing": _count("hexing"), "smoking": _count("smoking"), "charging": _count("charging")}
-	var got: Array = M.settle_class_words()
-	await _run(0.3)
-	var once: bool = _count("hexing") == before["hexing"] + 1 and _count("smoking") == before["smoking"] + 1 and _count("charging") == before["charging"] + 1
-	_line(once and got.size() == 3, "a fresh save on the iPhone: given Hexing, Smoking and Charging once each (%s)" % [got])
-	# (the next load: the save's flag read back)
-	var meta: Dictionary = Save.meta_of(M)
-	var kept: Array = meta.get("classWords", [])
-	M.class_words_given = {}
-	Save.restore_meta(M, JSON.parse_string(JSON.stringify(meta)))
-	var again: Array = M.settle_class_words()
-	var same: bool = _count("hexing") == before["hexing"] + 1 and _count("smoking") == before["smoking"] + 1 and _count("charging") == before["charging"] + 1
-	kept.sort()
-	_line(same and again.is_empty() and kept == ["brawler", "tinkerer", "warlock"], "the next load (the save's classWords %s read back): not given again" % [kept])
 
 
 func _drops() -> void:
 	await M.go_to("floor1", "down")
 	await _run(1.0)
 	var loot = M.loot
+	# (as on level 6: the first five drop damage words alone)
+	PR.as_level = 6
 	var a := RandomNumberGenerator.new()
 	a.seed = 777
 	var c := {}
 	for i in 6000:
-		var w: String = loot.tilt_word(str(loot.drops_at(1).pick_random()), a)
+		var w: String = loot.tilt_word(str(loot.drops_at(6).pick_random()), a)
 		c[w] = int(c.get(w, 0)) + 1
-	_line(int(c.get("smoking", 0)) > 0 and int(c.get("charging", 0)) > 0, "on the iPhone, floor 1: Smoking (%d) and Charging (%d) drop, of 6000 words" % [int(c.get("smoking", 0)), int(c.get("charging", 0))])
+	PR.as_level = 0
+	_line(int(c.get("smoking", 0)) > 0 and int(c.get("finisher", 0)) > 0, "on the iPhone, level 6: Smoking (%d) and Finisher (%d) drop, of 6000 words" % [int(c.get("smoking", 0)), int(c.get("finisher", 0))])
 
 
 func _bench() -> void:
