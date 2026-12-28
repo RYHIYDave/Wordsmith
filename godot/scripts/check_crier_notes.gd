@@ -469,7 +469,8 @@ func _roofs() -> void:
 		await _snap("at_%s" % q.replace(":", "_"))
 
 
-## His blast from each of his eight sides, a front a third of the way and the next just out: side_0 .. side_7.
+## THE SHEET OF HIS BLAST: facing lower right, the hero four and a half tiles off, eight moments a quarter second apart (m_0 .. m_7); then one each straight away from us, straight towards us, left and
+## upper right (s_5, s_1, s_3, s_7). (`--all=1`: a moment from every one of the eight sides)
 func _sides() -> void:
 	if Bare.ON:
 		Bare.wordless(M)
@@ -477,23 +478,25 @@ func _sides() -> void:
 	_clean(home)
 	pin = home
 	await _for(4.0)
-	for k in 8:
+	for k in ([0, 5, 1, 3, 6] if M._arg("all") == "" else [0, 1, 2, 3, 4, 5, 6, 7]):
 		var way := Vector2.from_angle(TAU * k / 8.0)
 		_clean(home)
-		h.world = home + way * 6.8 + way.orthogonal() * 0.5
+		h.world = home + way * 4.5 + way.orthogonal() * 0.7
 		h._place()
 		h._turn(home - h.world)
-		await _for(0.7)
+		await _for(0.9)
 		boss.face = way
 		F.go(boss, "shout")
-		var n := 0
 		var t := 0.0
-		while t < 1.9:
+		var n := 0
+		while t < 2.95:
 			h.life = h.max_life
 			boss.face = way
 			await M.get_tree().process_frame
 			t += M.get_process_delta_time()
-			for u in [0.94, 1.0, 1.06, 1.12, 1.5]:
-				if F.move == "shout" and F.t0 < u and F.t >= u:
-					await _snap("side_%d_%d" % [k, [0.94, 1.0, 1.06, 1.12, 1.5].find(u)])
-					n += 1
+			if F.move == "shout" and k == 0 and n < 8 and F.t >= 0.93 + 0.25 * n:
+				await _snap("m_%d" % n)
+				n += 1
+			elif F.move == "shout" and k != 0 and n == 0 and F.t >= 0.9 + 0.325 * 2 + 0.2:
+				await _snap("s_%d" % k)
+				n += 1

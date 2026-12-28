@@ -44,6 +44,9 @@ var _rain_n := 110
 var _horn: AudioStreamPlayer = null
 var _horn_take := randi() % 2
 var _leaned := false
+## (how his horn throws him back at this moment, on the picture)
+var _buck := Vector2.ZERO
+var _bucked := false
 ## (how the bell he is under jumps, 1 to 0, and which way; how bright the last blow lit it)
 var _jump := 0.0
 var _jump_way := Vector2.ZERO
@@ -622,11 +625,19 @@ func leans(hero, on: bool) -> void:
 		return
 	if on:
 		_leaned = true
-		hero.scene_wind = 3.4 if hero.face.dot(hero.world - m.world) < 0.0 else -2.2
+		var way := Iso.to_screen(F.out_way(m).x, F.out_way(m).y).normalized()
+		# (straight away from the horn, whichever way he looks: tails.gd pull)
+		hero.scene_wind = 0.25
+		if hero.tails != null:
+			hero.tails.pull = way * 2600.0
+		# (rocked back as by a blow while it holds him, unless he strikes: the pictures every hero has for it, as in the entrance)
+		hero.fling_pic = [46, 0.2 + 0.12 * _beat_now()] if hero.held > 0.0 and hero._act == "" and (hero.big == null or not hero.big.active()) else []
 	elif _leaned:
 		_leaned = false
 		hero.scene_wind = 0.0
-
+		hero.fling_pic = []
+		if hero.tails != null:
+			hero.tails.pull = Vector2.ZERO
 
 
 func blast_begins() -> void:
@@ -808,6 +819,18 @@ func _process(dt: float) -> void:
 		_cut.position = (_cut.get_meta("at") as Vector2) + _hop()
 		_cut.rotation = _tilt()
 	_step_says(dt)
+	# THE HORN BUCKS at each beat, and all of him with it, his coat and the great bell swinging after (monster.gd lays his picture anew each frame, before this)
+	var hard := _beat_now()
+	_buck = Vector2.ZERO
+	if hard > 0.0 and m._sprite != null:
+		var fw := Iso.to_screen(F.out_way(m).x, F.out_way(m).y).normalized()
+		_buck = -(fw * Vector2(1.0, 0.6)) * 5.0 * hard
+		m._sprite.position += _buck
+		m._sprite.rotation = -signf(fw.x) * 0.022 * hard * (1.0 if absf(fw.x) > 0.2 else 0.0)
+		_bucked = true
+	elif _bucked and m._sprite != null:
+		_bucked = false
+		m._sprite.rotation = 0.0
 	if not _end.is_empty():
 		_step_end()
 	for q in _stones:
@@ -954,12 +977,6 @@ func _step_water(dt: float) -> void:
 		var L := _toll_way()
 		if randf() < dt * 42.0:
 			_bead(L[0].lerp(L[1], randf()) + Vector2(randf_range(-0.4, 0.4), randf_range(-0.4, 0.4)), 60.0 + 70.0 * F.t, 2, 0.5)
-	# (drops off the foot of each front of his blast)
-	if not _sil.is_empty() and not bool(_sil["all"]) and _beads.size() < 200:
-		for q in _fronts():
-			for i in int(dt * 90.0 + randf()) if q[1] > 0.3 and q[1] < 0.9 else 0:
-				var at: Array = _front_at(q[0], q[1], randf_range(-0.9, 0.9), 0.3)
-				_beads.append([at[0], 2.0, randf_range(30.0, 85.0), F.out_way(m) * randf_range(4.0, 8.0), 0.0, SPRAY[1 + randi() % 2]])
 	# (and off the stones at the heels of the hero who stands in it)
 	if _leaned and m.mgr.hero != null and _beads.size() < 200:
 		for i in int(dt * 46.0 + randf()):
@@ -1183,7 +1200,7 @@ func _hole(at: Vector2, r: float, k: int, shut: float) -> void:
 
 
 ## One flag of it, each corner so high over its place, on its own shade.
-func _slab(R: Rect2, z: Array, tone: int) -> void:
+func _slab(R: Rect2, z: Array, tone: int, edge := 5) -> void:
 	var g := [R.position, Vector2(R.end.x, R.position.y), R.end, Vector2(R.position.x, R.end.y)]
 	var q := PackedVector2Array()
 	var foot := PackedVector2Array()
@@ -1194,8 +1211,8 @@ func _slab(R: Rect2, z: Array, tone: int) -> void:
 	_put(PackedVector2Array([q[3], q[2], foot[2], foot[3]]), PAVE[3])
 	_put(PackedVector2Array([q[2], q[1], foot[1], foot[2]]), PAVE[2])
 	_put(q, PAVE[tone])
-	_put_line(q[0], q[1], PAVE[5], 2.0)
-	_put_line(q[0], q[3], PAVE[5], 2.0)
+	_put_line(q[0], q[1], PAVE[edge], 2.0)
+	_put_line(q[0], q[3], PAVE[edge], 2.0)
 
 
 func _draw() -> void:
@@ -1862,12 +1879,12 @@ func _draw_air() -> void:
 	cost[0] += Time.get_ticks_usec() - us
 
 
-## THE BLAST IS AIR THAT PUSHES: four heavy fronts of it, one after another, each out of his trumpet's mouth, as wide as the mouth, and down the wedge to its end in a good third of a second, growing as
-## it goes: a bent, torn, uneven rim with a dark body behind it and one crisp light edge, the enemy's pink on it only as it leaves the brass. What lies there goes with it: puddles torn up into low
-## sheets, scraps, a loose slate, the rain bent flat. Between two of them the ground is clear. The hero in it is never covered: what comes before him goes behind him (`_over`).
-const FRONTS := {"every": 0.5, "runs": 0.4, "n": 4, "parts": 26}
-const AIR_DARK := Color("#191a2c")
-const AIR_EDGE := Color("#a9b8d6")
+## CRESCENTS OF SOUND: his horn throws them as his kind's swings leave theirs, only huge, and lying low over the ground. Six in his two seconds, two always under way: each leaves the brass as wide
+## as its mouth, dips to the stones within a tile and runs down the wedge, growing till it spans all of it: bent away from him, thick in its middle, thin at both points, never higher than a knee. Three
+## tones, each with a hard edge: near-white gold in front, the enemy's pink, and plum tongues torn back toward him; over the last quarter it breaks up. As one passes, THE STONES ANSWER from his very
+## feet on (`_answer`): slab after slab jumps, water springs out of their joints, scraps and a slate fly ahead of it. The figures stand before all of it.
+const WAVES := {"every": 0.325, "runs": 0.65, "n": 6, "parts": 40}
+const SOUND: Array[Color] = [Color("#fff4cc"), Color("#ff5a92"), Color("#c22c70"), Color("#5a1a48")]
 const SPRAY: Array[Color] = [Color("#4c5a78"), Color("#6f80a2"), Color("#97a9c8")]
 
 ## His trumpet's mouth as the picture shows it, bent or straight: [on the floor under it, dots up]. (The picture faces one of eight ways, he himself any.)
@@ -1881,35 +1898,32 @@ func _mouth_now() -> Array:
 	return [A1.beside(m.world, preload("res://scripts/facings.gd").axis(m.art, m.face), 1, v.x, v.y), v.z]
 
 
-## A step of a torn edge: seven great steps over its length and small ones on them, others for each front `k`.
-func _tear(s: float, k: int) -> float:
-	var x := (s + 1.0) * 3.5
-	var a := floorf(x)
-	return lerpf(h(int(a) + k * 17, 101), h(int(a) + 1 + k * 17, 101), x - a) - 0.5 + 0.34 * (h(int((s + 1.0) * 13.0) + k * 31, 102) - 0.5)
-
-
-## Where part `s` (-1 to 1 across) of front `k` is, `f` of its way: [on the floor, dots up, how high it stands over that].
-func _front_at(k: int, f: float, s: float, back := 0.0) -> Array:
-	var M := _mouth_now()
-	var way: Vector2 = F.out_way(m)
-	var e := 1.0 - pow(1.0 - f, 1.45)
-	var end: Vector2 = m.world + way.rotated(deg_to_rad(float(F.BLAST["half"])) * s) * float(F.BLAST["long"]) * (1.0 - 0.2 * s * s)
-	var from: Vector2 = (M[0] as Vector2) + way.orthogonal() * s * 0.85
-	var at := from.lerp(end, e) + way * (_tear(s, k) * 1.05 * minf(1.0, 2.0 * e) - back)
-	var tall := lerpf(60.0, 108.0, e) * (0.3 + 0.7 * sqrt(maxf(0.0, 1.0 - s * s))) * (0.86 + 0.5 * (_tear(s, k + 40) + 0.25))
-	return [at, lerpf(float(M[1]) - 23.0, 0.0, smoothstep(0.0, 0.42, f)), tall]
-
-
-## The fronts under way: [which, how far, 0 to 1].
-func _fronts() -> Array:
+## The beats under way: [which, how far, 0 to 1].
+func _beats() -> Array:
 	var out: Array = []
-	if _sil.is_empty() or _sil.has("off"):
+	# (his breath out, the last of them run on to the wedge's end)
+	if _sil.is_empty() or _sil.has("off") and (F.move != "shout" or bool(_sil["all"])):
 		return out
-	for k in int(FRONTS["n"]) + (2 if _sil["all"] else 0):
-		var f: float = (float(_sil["t"]) - k * float(FRONTS["every"])) / float(FRONTS["runs"])
-		if f > 0.0 and f < 1.0:
+	for k in int(WAVES["n"]) + (4 if _sil["all"] else 0):
+		var f: float = (float(_sil["t"]) - k * float(WAVES["every"])) / float(WAVES["runs"])
+		if f >= 0.0 and f < 1.0:
 			out.append([k, f])
 	return out
+
+
+## How hard the horn works at this moment, 1 at a beat and quickly less.
+func _beat_now() -> float:
+	if _sil.is_empty() or _sil.has("off") or not (F.move in ["shout", "still"]):
+		return 0.0
+	return maxf(0.0, 1.0 - fmod(float(_sil["t"]), float(WAVES["every"])) / 0.17)
+
+
+## How far from him, on the stones, crescent `f` of its way is; and how broad it is there to either side.
+func _runs(f: float) -> Vector2:
+	var near := maxf(1.2, ((_mouth_now()[0] as Vector2) - m.world).dot(F.out_way(m)))
+	var long: float = F.BLAST["long"]
+	var d := lerpf(near, long, f)
+	return Vector2(d, lerpf(0.62, long * sin(deg_to_rad(float(F.BLAST["half"]))), pow(f, 0.8)))
 
 
 ## Whether what fills `b` is drawn over the figures: never over the hero; nor over the Crier when he blows away from us.
@@ -1941,11 +1955,14 @@ func _piece(P: Array, C: Array, high: bool) -> void:
 
 
 func _draw_blast(on: Node2D, high: bool) -> void:
-	for q in _fronts():
+	for q in _beats():
 		if _sil["all"]:
 			_draw_burst(int(q[0]), float(q[1]), high)
 		else:
-			_draw_front(int(q[0]), float(q[1]), high)
+			if not high:
+				_answer(int(q[0]), float(q[1]))
+			_draw_crescent(int(q[0]), float(q[1]), high)
+	_draw_flare(high)
 	if not _ti.is_empty():
 		RenderingServer.canvas_item_add_triangle_array(on.get_canvas_item(), _ti, _tp, _tc)
 	_tp = PackedVector2Array()
@@ -1953,119 +1970,200 @@ func _draw_blast(on: Node2D, high: bool) -> void:
 	_ti = PackedInt32Array()
 
 
-func _draw_front(k: int, f: float, high: bool) -> void:
+## One flat piece of one colour, put on the floor, or, while the crescent is still up at the brass (`air`), over what stands there.
+func _flat(P: Array, c: Color, high: bool, air: bool) -> void:
+	if air:
+		_piece(P, [c, c, c, c].slice(0, P.size()), high)
+		return
+	if high:
+		return
+	var n := _tp.size()
+	for i in P.size():
+		_tp.append(P[i])
+		_tc.append(c)
+		if i > 1:
+			_ti.append_array(PackedInt32Array([n, n + i - 1, n + i]))
+
+
+func _draw_crescent(k: int, f: float, high: bool) -> void:
 	var way: Vector2 = F.out_way(m)
-	var fw := Iso.to_screen(way.x, way.y).normalized()
-	var fade := minf(1.0, f / 0.06) * clampf((1.0 - f) / 0.16, 0.0, 1.0)
-	var pink := 1.0 - smoothstep(0.1, 0.4, f)
+	var side := way.orthogonal()
+	var M := _mouth_now()
+	var R := _runs(f)
+	# (down to the stones within a tile of the brass)
+	var down := smoothstep(0.0, 0.2, f)
+	var air := f < 0.2
+	var great := 1.3 if k == 0 else 1.0
+	var bow := R.y * 0.62
+	var thick := (0.62 + 1.25 * f) * great * (1.0 - 0.45 * smoothstep(0.75, 1.0, f))
+	var gone := smoothstep(0.74, 1.0, f)
+	var N := int(WAVES["parts"])
+	var n := 5 + (k * 2 + int(h(k, 150) * 3.0)) % 5
+	var line := func(s: float, back: float, up: float) -> Vector2:
+		var p: Vector2 = m.world + way * (R.x - bow * s * s - back) + side * s * R.y
+		return px(p, lerpf(float(M[1]) + 17.0 * (1.0 - s * s) - 9.0, up, down))
 	var map = m.mgr.map
-	var N := int(FRONTS["parts"])
-	var top: Array = []
-	var low: Array = []
-	var tail: Array = []
-	var stands: Array = []
+	var pts: Array = []
 	for i in N + 1:
 		var s := 2.0 * i / N - 1.0
-		var q := _front_at(k, f, s)
-		var b := _front_at(k, f, s, (0.7 + 2.5 * f) * (0.55 + 0.9 * h(i / 2 + k * 5, 104)))
-		stands.append(map == null or map.sight_at(floori(q[0].x), floori(q[0].y)))
-		# (it leans the way it goes, its rim ahead of its foot)
-		top.append(px(q[0], float(q[1]) + float(q[2])) + fw * (22.0 * f * (1.0 - s * s)))
-		low.append(px(q[0], float(q[1])) + fw * 3.0)
-		tail.append(px(b[0], float(b[1]) + float(b[2]) * 0.3))
-	# ITS BODY, dark and whole under the rim; behind it a few great tatters it drags along, no two of a length
-	var dark := AIR_DARK.lerp(Color("#3a1430"), 0.6 * pink)
+		var w := thick * pow(maxf(0.0, 1.0 - s * s), 0.75)
+		# (its back: so many tongues, each of its own length and leaning in; between them it is bitten deep)
+		var x := (s + 1.0) * 0.5 * n + 0.35 * sin(s * 5.0 + k)
+		var u := x - floorf(x)
+		var long := 0.35 + 1.5 * h(int(floorf(x)) + k * 19, 151)
+		var tooth := maxf(0.0, 1.0 - absf(u - 0.38 - 0.3 * h(int(floorf(x)) + k * 7, 152)) * 2.6) * long
+		var lip := 5.0 * great * (1.0 - s * s)
+		pts.append([line.call(s, 0.0, lip), line.call(s, w * 0.27, lip * 0.7), line.call(s, w * (0.62 + 0.3 * tooth), 3.0), line.call(s, w * (0.8 + 1.35 * tooth), 1.0), line.call(s, 0.0, 0.0), s])
+	var whole: Array = []
 	for i in N:
-		if not stands[i] or not stands[i + 1]:
+		var a: Array = pts[i]
+		# (it breaks up at the last: pieces of it are out, more and more)
+		if h(i / 2 + k * 31, 153) < gone * 1.15:
 			continue
-		_piece([top[i], top[i + 1], low[i + 1], low[i]], [Color(dark, 0.78 * fade), Color(dark, 0.78 * fade), Color(dark, 0.2 * fade), Color(dark, 0.2 * fade)], high)
-	var at := 0
-	while at < N:
-		var wide := 2 + int(3.0 * h(at + k * 9, 105))
-		var to := mini(N, at + wide)
-		if stands[at] and stands[to] and h(at + k * 9, 106) > 0.22:
-			var mid := (at + to) / 2
-			var end: Vector2 = top[mid].lerp(low[mid], 0.35 + 0.3 * h(at, 109)) + (tail[mid] - (top[mid] as Vector2).lerp(low[mid], 0.7)) * (0.7 + 1.1 * h(at + k, 119))
-			_piece([top[at], top[mid], end], [Color(dark, 0.64 * fade), Color(dark, 0.64 * fade), Color(dark, 0.0)], high)
-			_piece([top[mid], top[to], low[to], end], [Color(dark, 0.64 * fade), Color(dark, 0.64 * fade), Color(dark, 0.08 * fade), Color(dark, 0.0)], high)
-		at = to
-	# ITS EDGE, one, crisp: broken here and there, thick in the bend of it and thin at its ends
-	for i in N:
-		if not stands[i] or not stands[i + 1] or h(i / 3 + k * 23, 107) < 0.07:
+		var at: Vector2 = m.world + way * (R.x - bow * a[5] * a[5]) + side * float(a[5]) * R.y
+		if map != null and not map.sight_at(floori(at.x), floori(at.y)):
 			continue
-		var s := 2.0 * (i + 0.5) / N - 1.0
-		var w := (2.4 + 5.0 * (1.0 - s * s)) * (0.7 + 0.6 * h(i + k * 3, 108))
-		var w1 := (2.4 + 5.0 * (1.0 - s * s)) * (0.7 + 0.6 * h(i + 1 + k * 3, 108))
-		var c := Color(AIR_EDGE.lerp(PINK, 0.8 * pink), fade * 0.95)
-		var lean := Vector2(-fw.x * 0.6, 1.0)
-		_piece([top[i], top[i + 1], top[i + 1] + lean * w1, top[i] + lean * w], [c, c, c, c], high)
-	# THE PUDDLES it tears up: low sheets along its foot, their upper edge in rags leaning the way it goes
-	if f > 0.2:
-		for i in 7:
-			var s := (2.0 * (i + 0.2 + 0.6 * h(i + k * 7, 110)) / 7.0 - 1.0) * 0.93
-			var q := _front_at(k, f, s, 0.15 + 0.5 * h(i + k * 7, 111))
-			if map != null and not map.walkable(floori(q[0].x), floori(q[0].y)):
-				continue
-			var o := px(q[0], float(q[1]))
-			var along := (px(_front_at(k, f, minf(1.0, s + 0.05))[0]) - px(_front_at(k, f, maxf(-1.0, s - 0.05))[0])).normalized()
-			var wide := (10.0 + 26.0 * f) * (0.6 + 0.7 * h(i + k * 7, 112))
-			var up := (12.0 + 22.0 * sin(PI * minf(1.0, f * 1.1))) * (0.6 + 0.8 * h(i + k * 7, 113))
-			for j in 6:
-				var x0 := -1.0 + j / 3.0
-				var x1 := x0 + 1.0 / 3.0
-				var u := up * (1.0 - 0.7 * absf(x0 + 0.16)) * (0.45 + 0.9 * h(i * 6 + j + k * 41, 114))
-				var tip := o + along * (x0 + 0.1) * wide + fw * (5.0 + 9.0 * h(j + i, 115)) - Vector2(0, u)
-				var c := Color(SPRAY[j % 2], fade * 0.9)
-				_piece([o + along * x0 * wide, o + along * x1 * wide, tip], [c, c, c], high)
-				if j % 2 == 0:
-					var c2 := Color(SPRAY[2], fade * 0.9)
-					_piece([tip, tip + (o + along * x1 * wide - tip) * 0.4, tip + (o + along * x0 * wide - tip) * 0.3], [c2, c2, c2], high)
-	# SCRAPS, and one loose slate, tumbling with it
-	for i in 5:
-		var s := 1.7 * h(i + k * 11, 120) - 0.85
-		var q := _front_at(k, f, s, 0.5 + 0.9 * h(i + k * 11, 121))
+		whole.append(i)
+	# (tone after tone, each over all of the one before; the low foot under the edge only where one sees its front)
+	var front := Iso.to_screen(way.x, way.y).normalized().y > 0.1
+	# (a broken piece runs out to a point at either end)
+	var ends := {}
+	for i in whole:
+		for q in [[i, i - 1], [i + 1, i + 1]]:
+			var gap: bool = not whole.has(q[1])
+			ends[[i, q[0]]] = [pts[q[0]][1], pts[q[0]][1], pts[q[0]][1], pts[q[0]][1], pts[q[0]][1]] if gap else pts[q[0]]
+	for z in [[1, 3, SOUND[3]], [1, 2, SOUND[1]], [0, 4, SOUND[3]], [0, 1, SOUND[0]]]:
+		if z[1] == 4 and not front:
+			continue
+		for i in whole:
+			var a: Array = ends[[i, i]]
+			var b: Array = ends[[i, i + 1]]
+			_flat([a[z[0]], b[z[0]], b[z[1]], a[z[1]]], z[2], high, air)
+	# (bits of it, struck off its points and out of its back as it breaks)
+	if f > 0.55:
+		for i in 9:
+			var s := 1.9 * h(i + k * 13, 154) - 0.95
+			var o: Vector2 = line.call(s, thick * (0.3 + 2.6 * h(i + k * 13, 155)) * f, 2.0 + 9.0 * h(i, 156))
+			var fw := Iso.to_screen(way.x, way.y).normalized() * (4.0 + 7.0 * h(i, 157))
+			var nn := fw.orthogonal() * 0.28
+			_flat([o - fw, o + nn, o + fw * 0.7, o - nn], SOUND[0 if i % 4 == 0 else 1], high, false)
+
+
+## THE STONES ANSWER as beat `k` goes over them, from his feet to the wedge's end: row after row they jump and drop back, water springs from the joints behind them, and what lies loose flies ahead.
+func _answer(k: int, f: float) -> void:
+	var on := PackedVector2Array()
+	for q in _now:
+		if q[0] == "shout":
+			on = q[1]
+	if on.is_empty():
+		return
+	var way: Vector2 = F.out_way(m)
+	var long: float = F.BLAST["long"]
+	var at := lerpf(0.6, long + 0.4, f)
+	for r: Rect2 in _flags("shout", on):
+		var c := r.get_center()
+		var d: float = c.distance_to(m.world)
+		var u := (at - d) / 1.7
+		if u < 0.0 or u > 1.0:
+			continue
+		var k0 := int(c.x * 13.0) + int(c.y * 7.0)
+		var up := (3.0 + 3.0 * h(k0, 160)) * sin(PI * u)
+		var tilt := 2.4 * (h(k0, 161) - 0.5) * sin(PI * u)
+		var R := r.grow(-0.03)
+		_slab(R, [up + tilt, up - tilt, up + tilt * 0.5, up], 2 + k0 % 2, 4)
+		# the water out of the joint on his side of it, a low torn line
+		if u > 0.25 and h(k0 + k, 162) > 0.35:
+			var A := R.position
+			var B := Vector2(R.end.x, R.position.y)
+			if absf(way.x) > absf(way.y):
+				B = Vector2(R.position.x, R.end.y)
+			for i in 3:
+				var p := A.lerp(B, (i + 0.2 + 0.6 * h(k0 + i, 163)) / 3.0)
+				var o := px(p, 1.0)
+				var tall := (5.0 + 11.0 * h(k0 + i * 3 + k, 164)) * sin(PI * minf(1.0, u * 1.15))
+				var wide := 2.0 + 2.5 * h(k0 + i, 165)
+				var fw := Iso.to_screen(way.x, way.y).normalized() * 4.0
+				_put(PackedVector2Array([o - Vector2(wide, 0), o + Vector2(wide, 0), o + fw - Vector2(0, tall)]), SPRAY[1 + (k0 + i) % 2])
+	_give(self)
+	# what lies loose, thrown ahead of it: scraps, and one slate
+	for i in 6:
+		var a := deg_to_rad(float(F.BLAST["half"])) * (1.7 * h(i + k * 11, 120) - 0.85)
+		var d := at + 0.5 + 1.0 * h(i + k * 11, 121)
+		if d > long + 0.6:
+			continue
 		var slate := i == 0
-		var o := px(q[0], float(q[1]) + (14.0 + 34.0 * h(i + k * 11, 122)) * sin(PI * clampf(0.15 + 0.85 * f, 0.0, 1.0)))
+		var o := px(m.world + way.rotated(a) * d, (9.0 + 20.0 * h(i + k * 11, 122)) * sin(PI * clampf(0.12 + 0.88 * f, 0.0, 1.0)))
 		var an := TAU * h(i, 123) + f * (7.0 + 6.0 * h(i + k, 124))
 		var big := 8.5 if slate else 4.0 + 2.0 * h(i, 125)
-		var a := Vector2(cos(an) * big, sin(an) * big * 0.6)
-		var b := Vector2(-sin(an) * big * 0.7, cos(an) * big * (0.5 + 0.35 * sin(an * 1.7)))
-		var c := Color(Color("#3b4157") if slate else [Color("#6e4a34"), Color("#8c7a60"), Color("#59464a")][i % 3], fade)
-		_piece([o - a - b, o + a - b, o + a + b, o - a + b], [c, c, c, c], high)
+		var x := Vector2(cos(an) * big, sin(an) * big * 0.6)
+		var y := Vector2(-sin(an) * big * 0.7, cos(an) * big * (0.5 + 0.35 * sin(an * 1.7)))
+		_flat([o - x - y, o + x - y, o + x + y, o - x + y], Color("#3b4157") if slate else [Color("#6e4a34"), Color("#8c7a60"), Color("#59464a")][i % 3], false, false)
 		if slate:
-			var c2 := Color(Color("#8791ab"), fade)
-			_piece([o - a - b, o + a - b, o + (a - b) * 0.72, o - (a + b) * 0.72], [c2, c2, c2, c2], high)
-	# THE RAIN BENT FLAT, in its own colour, close behind the rim
-	for i in 34:
-		var s := 1.9 * h(i + k * 29, 130) - 0.95
-		var q := _front_at(k, f, s, 0.2 + 1.7 * h(i + k * 29, 131) * f)
-		var o := px(q[0], float(q[1]) + 6.0 + (float(q[2]) + 34.0 * f) * h(i + k * 29, 132))
-		var to := o + (fw + Vector2(0, 0.16)).normalized() * (9.0 + 12.0 * h(i, 133))
-		var c := Color(RAIN[i % 2], fade * 0.7)
-		var n := (to - o).normalized().orthogonal() * 0.75
-		_piece([o - n, o + n, to + n, to - n], [Color(c, 0.0), Color(c, 0.0), c, c], high)
+			_flat([o - x - y, o + x - y, o + (x - y) * 0.72, o - (x + y) * 0.72], Color("#8791ab"), false, false)
 
 
-## He blows it into his own face: it breaks on him and goes off to every side, torn rims one after another.
+## THE BRASS ITSELF: at each beat its mouth flares, near-white gold, two pictures long.
+func _draw_flare(high: bool) -> void:
+	if _sil.is_empty() or _sil.has("off") or bool(_sil["all"]) or F.move != "shout" or fmod(float(_sil["t"]), float(WAVES["every"])) > 0.075:
+		return
+	var M := _mouth_now()
+	var way: Vector2 = F.out_way(m)
+	var side := way.orthogonal()
+	var fw := Iso.to_screen(way.x, way.y).normalized()
+	var o := px(M[0], float(M[1])) + _buck
+	var disc: Array = []
+	for i in 14:
+		var an := TAU * i / 14.0
+		disc.append(o + (px((M[0] as Vector2) + side * cos(an) * 0.5) - px(M[0])) + Vector2(0, sin(an) * 19.0))
+	# (seen from before him all of it; from behind only what shoots past the rim)
+	var seen := fw.y > -0.2
+	if seen != high:
+		return
+	for pass_ in 2:
+		for i in 14:
+			var a: Vector2 = disc[i]
+			var b: Vector2 = disc[(i + 1) % 14]
+			if pass_ == 1 and seen:
+				_bare([o, a, b], SOUND[0])
+			elif pass_ == 0 and i % 2 == 0:
+				var out := ((a + b) * 0.5 - o)
+				_bare([a, b, o + out * (1.5 + 0.7 * h(i + int(_sil["t"] * 3.0) * 5, 170)) + fw * 9.0], SOUND[0 if i % 4 else 1])
+
+
+## (never over the hero's head, who may stand right under the brass)
+func _bare(P: Array, c: Color) -> void:
+	var hero = m.mgr.hero
+	if hero != null:
+		var head := Rect2(px(hero.world) - Vector2(17, 66), Vector2(34, 66))
+		for p in P:
+			if head.has_point(p):
+				return
+	var n := _tp.size()
+	for i in P.size():
+		_tp.append(P[i])
+		_tc.append(c)
+		if i > 1:
+			_ti.append_array(PackedInt32Array([n, n + i - 1, n + i]))
+
+
+## He blows it into his own face: it breaks on him and goes off to every side, a torn piece here and there, never a ring.
 func _draw_burst(k: int, f: float, high: bool) -> void:
 	var o := px(m.world + m.face * 0.5, 78.0)
-	var fade := clampf((1.0 - f) / 0.35, 0.0, 1.0)
-	var pink := 1.0 - smoothstep(0.1, 0.45, f)
-	var N := 22
-	var R: Array = []
-	for i in N + 1:
-		var an := TAU * i / N
-		var w := Vector2(cos(an), sin(an) * 0.74)
-		var rr := (22.0 + 88.0 * (1.0 - pow(1.0 - f, 1.6))) * (0.8 + 0.42 * h((i % N) / 2 + k * 7, 140))
-		R.append([o + w * rr, o + w * rr * (0.55 + 0.25 * h(i % N + k * 7, 141)), w])
-	for i in N:
-		if h(i / 2 + k * 5, 142) < 0.24:
-			continue
-		var dark := Color(AIR_DARK.lerp(Color("#3a1430"), 0.6 * pink), 0.6 * fade)
-		_piece([R[i][0], R[i + 1][0], R[i + 1][1]], [dark, dark, Color(dark, 0.0)], high)
-		var c := Color(AIR_EDGE.lerp(PINK, 0.8 * pink), 0.95 * fade)
-		var th := 1.5 + 3.0 * h(i + k * 5, 143)
-		_piece([R[i][0], R[i + 1][0], R[i + 1][0] - (R[i + 1][2] as Vector2) * th, R[i][0] - (R[i][2] as Vector2) * th], [c, c, c, c], high)
+	for j in 3:
+		var mid := TAU * (j + h(k, 140 + j)) / 3.0
+		var far := 26.0 + 84.0 * f
+		var span := 0.62 * (1.0 - 0.5 * smoothstep(0.7, 1.0, f))
+		for i in 8:
+			var s0 := i / 4.0 - 1.0
+			var s1 := (i + 1) / 4.0 - 1.0
+			var at := func(s: float, back: float) -> Vector2:
+				var an := mid + s * span
+				return o + Vector2(cos(an), sin(an) * 0.74) * (far - back * (1.0 - s * s))
+			if h(i + k * 5 + j * 9, 142) < smoothstep(0.7, 1.0, f):
+				continue
+			_flat([at.call(s0, 5.0), at.call(s1, 5.0), at.call(s1, 15.0 + 16.0 * h(i + k * 3, 143)), at.call(s0, 14.0)], SOUND[3], high, true)
+			_flat([at.call(s0, 4.0), at.call(s1, 4.0), at.call(s1, 13.0), at.call(s0, 13.0)], SOUND[1], high, true)
+			_flat([at.call(s0, 0.0), at.call(s1, 0.0), at.call(s1, 4.5), at.call(s0, 4.5)], SOUND[0], high, true)
 
 
 func _draw_drops() -> void:

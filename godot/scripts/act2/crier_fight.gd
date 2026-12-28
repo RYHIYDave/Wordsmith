@@ -584,12 +584,13 @@ func _shout(m, dt: float, hero) -> void:
 		fx.horn("cf_horn")
 		fx.blast_begins()
 	if t < E:
-		show("shout", t if t < 1.0 else 1.0 + fmod(t - 1.0, 0.4))
+		# (his own swing in it, coat and bell, once a beat of the horn: fx WAVES)
+		show("shout", t if t < 1.0 else 1.0 + 0.4 * fmod(t - B, float(Fx.WAVES["every"])) / float(Fx.WAVES["every"]))
 		turn(m, hero, float(BLAST["turns"]), dt)
 		var within: bool = in_blast(m, hero.world) and hero.alive
 		# (each front of it is felt as it comes to the hero: hard within it, a tremble beside it)
-		if floorf((t - B) / 0.5 + 0.6) != floorf((t0 - B) / 0.5 + 0.6):
-			hero.kick(4.2 if within else 1.6)
+		if floorf((t - B) / float(Fx.WAVES["every"])) != floorf((t0 - B) / float(Fx.WAVES["every"])):
+			hero.kick(3.6 if within else 1.5)
 		fx.leans(hero, within)
 		if within and _still_left > 0.0 and finds(hero):
 			_still_left -= dt
