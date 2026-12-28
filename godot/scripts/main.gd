@@ -6687,6 +6687,7 @@ func _shoot(hero: Hero, dir: String) -> void:
 	if _arg("only") == "groundscost": await load("res://scripts/check_grounds_cost.gd").new().run(self, hero, dir); get_tree().quit(); return
 	if _arg("only") == "dollpace": await load("res://scripts/check_doll_pace.gd").new().run(self, hero, dir); get_tree().quit(); return
 	if _arg("only") == "warriortownfilm": await load("res://scripts/film_warrior_town.gd").new().run(self, hero, dir); get_tree().quit(); return
+	if _arg("only") == "bigshare": await load("res://scripts/check_big_share.gd").new().run(self, hero, dir); get_tree().quit(); return
 	if _arg("only") == "meldkind": await load("res://scripts/check_meld_kind.gd").new().run(self, hero, dir); get_tree().quit(); return
 	if _arg("only") == "damagewordkind": await preload("res://scripts/check_damage_words.gd").new().run_kind(self, hero, dir); get_tree().quit(); return
 	if _arg("only") == "crash":
@@ -7297,8 +7298,8 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (HOW STRONG A REAL HERO IS, level after level with the same one: --only=realhero, tools/real_hero.sh: check_real_hero.gd)
-	if _arg("only") == "realhero":
-		await load("res://scripts/check_real_hero.gd").new().go(self, hero, dir)
+	if _arg("only") in ["realhero", "realquick"]:
+		await load("res://scripts/check_real_%s.gd" % _arg("only").trim_prefix("real")).new().go(self, hero, dir)
 		return
 	if _arg("only") == "playfilm":
 		await load("res://scripts/%s.gd" % ("check_portal_play_film" if PortalRun.on() else "check_play_film")).new().go(self, hero, dir)
