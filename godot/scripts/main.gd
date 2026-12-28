@@ -6685,6 +6685,7 @@ func _shoot(hero: Hero, dir: String) -> void:
 	if _arg("only") == "parteffects": await load("res://scripts/check_part_effects.gd").new().run(self, hero, dir); get_tree().quit(); return
 	if _arg("only") == "twogrounds": await load("res://scripts/check_two_grounds.gd").new().run(self, hero, dir); get_tree().quit(); return
 	if _arg("only") == "groundscost": await load("res://scripts/check_grounds_cost.gd").new().run(self, hero, dir); get_tree().quit(); return
+	if _arg("only") == "dollpace": await load("res://scripts/check_doll_pace.gd").new().run(self, hero, dir); get_tree().quit(); return
 	if _arg("only") == "meldkind": await load("res://scripts/check_meld_kind.gd").new().run(self, hero, dir); get_tree().quit(); return
 	if _arg("only") == "damagewordkind": await preload("res://scripts/check_damage_words.gd").new().run_kind(self, hero, dir); get_tree().quit(); return
 	if _arg("only") == "crash":

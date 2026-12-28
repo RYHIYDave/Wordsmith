@@ -4151,13 +4151,20 @@ func _place() -> void:
 		_clip_at(PackedVector2Array() if _act == "leap" or fling_lift > 0.0 else HideClip.blocks(map, world.x, world.y, _lift))
 
 
+## HOW FAST A HERO STANDS IN PICTURES `a`, for every place that shows one (idle_fps, the bag's figure, the day's page): the pictures' own word where their lists have one (the six new heroes', six_art.gd
+## `stand`: the Cannoneer and the Gladiator 10 a second, the Assassin 12), else his clips' (`clip`, clips.json: the Tinkerer's 10), else the Warrior's. (`--only=dollpace` holds every place to the world.)
+static func stand_rate(a, clip: Dictionary) -> float:
+	var own = a.get("lists") if a != null else null
+	if own is Dictionary and own.has("stand"):
+		return float(own["stand"]["fps"])
+	return float(clip.get("idleFps", IDLE_FPS))
+
+
 ## How many of his standing pictures a second, in the look he wears now: his kit's own rate (clips.json idleFps: the Tinkerer's
 ## 10, the others' 30), else the Warrior's IDLE_FPS. Asked by the world and by the gear screen alike.
 func idle_fps() -> float:
 	_rate_switches()
-	var r := IDLE_FPS
-	if kit != null and (kit.C as Dictionary).has("idleFps"):
-		r = float(kit.C["idleFps"])
+	var r := stand_rate(art, kit.C if kit != null else {})
 	if WRENCH_OWN_RATE and WRENCH_DRAWN_AT.has(skin):
 		r = float(WRENCH_DRAWN_AT[skin])
 	if WARRIOR_TOWN_SLOW and cls == "warrior" and in_town:
