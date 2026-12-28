@@ -1,9 +1,9 @@
 ## NOBODY HOLDS A WORD BEFORE LEVEL 1 IS DONE (`--only=nowords --portalrun=1 --asapp=iOS --shots=<dir>`, a user folder of its own; the owner, 28 Dec 2026: “You have classes starting with three
 ## runes in their inventory and they shouldn't get a word until they finish floor 1”). Every hero open, as in the build for the iPhone. `--heroes=` some of the twelve, `--old=1` the saves.
 ##   EACH HERO, by the real start, the later ones over the one before: the words in pouch, bag, gear and attacks at the first step in town, at the portal, on level 1 with everything on it fallen
-##     and forty chests opened, home from it: none; after the wordsmith: exactly the hero's first word. The Tinkerer and the Brawler home from level 4: no more; from level 5: their own word,
-##     once, not over a lesson; the game closed and opened: not twice.
-##   THE SAVES: a hero of before with three words and level 1 not done loses them; one past level 1 keeps them; a hero really bought.
+##     and forty chests opened, home from it: none; after the wordsmith: exactly the hero's first word. The Tinkerer and the Brawler home from level 5, the game closed and opened: no more.
+##   `--old=1` A HERO OF BEFORE with three words and level 1 not done loses them; one past level 1 keeps them. THE POOL, on the iPhone, Android and Windows with every hero open: Smoking, Finisher
+##     and Hexing fall and stand in the wordsmith's shop on level 6, never on level 5; for a player who owns none of their heroes, never.
 ## Last line: "NOWORDS: N checks, M wrong".
 extends RefCounted
 
@@ -78,7 +78,7 @@ func run(main, hero, _d: String) -> void:
 	if at < 0:
 		at = 0
 		list = (M._arg("heroes").split(",") if M._arg("heroes") != "" else PackedStringArray(HEROES))
-		_line(CW.bought.size() == 3 and CW.paid.is_empty(), "as in the build: the words of %s are open, none bought" % [CW.bought.keys()])
+		_line(CW.bought.size() == 3, "as in the build: the words of %s are in the pool" % [CW.bought.keys()])
 		M._title_picked(list[0], "normal", "town")
 		after = "begun"
 	match after:
@@ -94,18 +94,17 @@ func run(main, hero, _d: String) -> void:
 			await _kept(list[at])
 			return
 		"old":
-			_line(_all().is_empty() and not M.own_word_given and M.class_words_given.is_empty(), "a Tinkerer of before, level 1 not done, saved with Hexing, Smoking twice and Finisher: opened, %s in all; her own word to come (%s)" % [_all(), not M.own_word_given])
+			_line(_all().is_empty(), "a Tinkerer of before, level 1 not done, saved with Hexing, Smoking twice and Finisher: opened, %s in all" % [_all()])
 			L.words = {"hexing": 1, "smoking": 1, "finisher": 1, "power": 1}
 			L.ring_lit = true
 			L.cleared = 1
-			M.own_word_given = true
 			_again("past")
 			return
 		"past":
 			var w := _all()
 			w.sort()
 			_line(w == ["finisher", "hexing", "power", "smoking"], "the same past level 1: keeps %s" % [w])
-			await _bought()
+			_pool()
 	_end()
 
 
@@ -122,8 +121,6 @@ func _next() -> void:
 					pass
 		L.ring_lit = false
 		L.cleared = 0
-		M.own_word_given = true
-		M.class_words_given = {"warlock": true, "tinkerer": true, "brawler": true}
 		_again("old")
 	else:
 		_end()
@@ -195,60 +192,57 @@ func _hero(c: String) -> void:
 	_next()
 
 
-## A hero with a word of his class's own.
-func _own(c: String) -> void:
-	var w: String = CW.word_of(c)
-	var had := _all()
+## A hero whose class adds a word to the pool: never handed over.
+func _own(_c: String) -> void:
 	for k in ["wordLesson", "burnLesson", "handLesson"]:
 		M.talk_said[k] = [1]
-	await _town(4)
-	await M._wait(14.0)
-	_quiet()
-	_line(_all() == had and not M.own_word_given, "%s: home from level 4: still %s" % [c, _all()])
 	await _town(5)
-	# (a lesson up, or his page open: not then)
-	M._inv.toggle()
-	await M._wait(12.0)
-	var over: bool = _all() == had
-	M._inv.toggle()
-	L.msgs.clear()
-	L.say("Level 5 cleared.")
-	await M._wait(3.0)
-	var line: bool = _all() == had
-	for i in 900:
-		await M.get_tree().process_frame
-		if int(L.words.get(w, 0)) > 0:
-			break
-	var said: Array = L.msgs.map(func(m): return str(m["text"]))
-	await M._wait(14.0)
-	_line(over and line and _all().count(w) == 1 and _all().size() == had.size() + 1 and M.own_word_given, "%s: home from level 5: not over an open page (%s) nor while a line is read (%s), then \"%s\"; now %s" % [c, over, line, said[-1] if not said.is_empty() else "-", _all()])
+	await M._wait(20.0)
 	_quiet()
 	_again("kept")
 
 
 func _kept(c: String) -> void:
-	var w: String = CW.word_of(c)
 	M._resume()
 	await M._wait(20.0)
 	_quiet()
-	_line(M.hero.cls == c and int(L.cleared) == 5 and _all().count(w) == 1, "%s: the game closed and opened, 20 s in town: %s once: %s" % [c, w, _all()])
+	_line(M.hero.cls == c and int(L.cleared) == 5 and _all() == [L.first_word()], "%s: home from level 5, 20 s in town, the game closed and opened, 20 s more: still %s" % [c, _all()])
 	_next()
 
 
-## A hero really bought: the one copy, to the hero in play, home from level 5.
-func _bought() -> void:
-	M._resume()
-	M.set_class("warrior", true)
-	L.words = {"power": 1}
-	M.class_words_given = {}
-	CW.paid = {"warlock": true, "tinkerer": true}
-	await _town(4)
-	await M._wait(12.0)
-	var early := _all()
-	await _town(5)
-	var steps: Array = []
-	for i in 1500:
-		await M.get_tree().process_frame
-		if steps.is_empty() or steps[-1] != _all().size():
-			steps.append(_all().size())
-	_line(early == ["power"] and _all().count("hexing") == 1 and _all().count("smoking") == 1 and _all().size() == 3 and steps == [1, 2, 3], "the Warlock and the Tinkerer really bought, a Warrior in play: home from level 4 %s; from level 5, one after the other %s: %s" % [early, steps, _all()])
+## What falls, what a monster carries and what the wordsmith sells on level `lv`: how often each of the three words, of 4000, 2000 and 200 shelves.
+func _found(lv: int) -> Dictionary:
+	PR.as_level = lv
+	var out := {}
+	for w in CW.owned_words() + ["hexing", "smoking", "finisher"]:
+		out[w] = [0, 0, 0]
+	for i in 4000:
+		var w: String = L._found()
+		if out.has(w):
+			out[w][0] += 1
+	for i in 2000:
+		var w: String = L.drop_ok(L.tilt_word(str(L.words_found_at(lv).pick_random())))
+		if out.has(w):
+			out[w][1] += 1
+	for i in 200:
+		L.cleared = i
+		L.roll_word_stock(lv)
+		for w in L.word_stock:
+			if out.has(w):
+				out[w][2] += 1
+	PR.as_level = 0
+	return out
+
+
+func _pool() -> void:
+	L.ring_lit = true
+	for os in ["iOS", "Android", "Windows"]:
+		CW._as_app = os
+		CW.sync(M.shop)
+		var five := _found(5)
+		var six := _found(6)
+		_line(CW.bought.size() == 3 and five.values().all(func(q): return q == [0, 0, 0]) and six.size() == 3 and six.values().all(func(q): return q.min() > 0), "%s, every hero open: level 5 %s; level 6 (found, carried, in the shop) %s" % [os, five, six])
+	CW._as_app = ""
+	CW.sync(M.shop)
+	var none: Array = [5, 6, 12].map(func(lv): return _found(lv))
+	_line(CW.bought.is_empty() and none.all(func(d): return d.values().all(func(q): return q == [0, 0, 0])), "a player who owns none of the three: levels 5, 6 and 12: %s" % [none])

@@ -1,7 +1,7 @@
 ## CHECKS: THE WORDS THE PAID HEROES UNLOCK (class_words.gd; docs/design/class_words.md), `--only=classwords --paid=1 --shop=fake
 ## --classwords=1 --shots=<dir>`: a line a step (OK or WRONG), pictured.
-##   THE CARDS: each hero for sale shows its word ("+ the word Hexing", Smoking, Charging); the first three none.
-##   BUYING: a hero bought puts its word among his words once; bought again (a restore), the game begun again, nothing more.
+##   THE CARDS: each hero for sale shows its word ("Adds HEXING to the words you can find"); the first three none.
+##   BUYING: a hero bought adds its word to the pool; none is handed over.
 ##   THE DROPS: for a player who owns no hero, every word rolled (the floor's, a monster's, the shelf's) exactly as before, roll for
 ##     roll; for one who owns all three, Hexing, Smoking and Charging found from level 6, each about as often as any other word there.
 ##   SMOKING: what it hits is Smoked: it loses sight of him beyond 2 tiles, and its blows miss him about 40% of the time; his Smoke
@@ -84,12 +84,7 @@ func _off() -> void:
 		if M.loot.tilt_word(w, a) != M.loot._tilt_word(w, b) or a.state != b.state:
 			same = false
 	CW.bought = {}
-	var got: Array = M.settle_class_words()
-	_line(same and got.is_empty() and not Save_has_key(), "OFF: every hero 'bought', and still every word rolled as before, roll for roll; none given; the save as before")
-
-
-func Save_has_key() -> bool:
-	return preload("res://scripts/save.gd").meta_of(M).has("classWords")
+	_line(same, "OFF: every hero 'bought', and still every word rolled as before, roll for roll")
 
 
 # --- the cards ---
@@ -102,7 +97,7 @@ func _cards() -> void:
 	for c in ["warrior", "ranger", "mage", "warlock", "tinkerer", "brawler"]:
 		lines[c] = cc._word_line(c)
 	await _snap("cards")
-	_line(lines["warlock"] == "+ the word Hexing" and lines["tinkerer"] == "+ the word Smoking" and lines["brawler"] == "+ the word " + _bn(), "the cards: Warlock '%s', Tinkerer '%s', Brawler '%s'" % [lines["warlock"], lines["tinkerer"], lines["brawler"]])
+	_line(lines["warlock"] == "Adds HEXING to the words you can find" and lines["tinkerer"] == "Adds SMOKING to the words you can find" and lines["brawler"] == "Adds %s to the words you can find" % _bn().to_upper(), "the cards: Warlock '%s', Tinkerer '%s', Brawler '%s'" % [lines["warlock"], lines["tinkerer"], lines["brawler"]])
 	_line(lines["warrior"] == "" and lines["ranger"] == "" and lines["mage"] == "", "the first three, not for sale, show no word")
 	# (the Warlock chosen: what BUY gives, over the foot)
 	cc.chosen = "warlock"
@@ -135,60 +130,23 @@ func _count(w: String) -> int:
 	return int(M.loot.words.get(w, 0))
 
 
-## Every word that waits, given (in play one after the other: main.gd class_words_moment, check_no_words.gd).
-func _settle() -> void:
-	var was: String = M.place
-	M.place = "town"
-	while not M.settle_class_words().is_empty():
-		pass
-	M.place = was
-
-
 func _buying() -> void:
 	var sh = M.shop
-	M.class_words_given = {}
-	# (a word is given to a hero home from level 5: class_words.gd OWN_FROM)
-	# (bought: as the store tells it; nothing can be bought while every hero is open, shop.gd ALL_HEROES_OPEN)
 	M.loot.cleared = 5
 	M.loot.ring_lit = true
-	var before := {"hexing": _count("hexing"), "smoking": _count("smoking"), _bw(): _count(_bw()), "charging": _count("charging")}
-	_line(sh.on and sh.fake and CW.bought.is_empty(), "the stand-in shop open, nothing bought yet: no word owed (%s)" % [CW.owned_words()])
+	var had: Dictionary = M.loot.words.duplicate()
+	_line(sh.on and sh.fake and CW.bought.is_empty(), "the stand-in shop open, nothing bought yet: no word in the pool (%s)" % [CW.owned_words()])
+	# (bought: as the store tells it; nothing can be bought while every hero is open, shop.gd ALL_HEROES_OPEN)
 	sh._grant("warlock")
 	await _run(0.8)
-	_settle()
-	_line(sh.owned.has("warlock") and _count("hexing") == before["hexing"] + 1, "the Warlock bought: one Hexing among his words (%d -> %d)" % [before["hexing"], _count("hexing")])
+	_line(sh.owned.has("warlock") and CW.owned_words() == ["hexing"], "the Warlock bought: Hexing in the pool (%s)" % [CW.owned_words()])
 	await _snap("bought_warlock")
-	# (bought again: the store tells it again, as a restore does)
-	sh._owned_now(sh.owned.keys() + [], true)
-	sh._grant("warlock")
-	_settle()
-	await _run(0.2)
-	_line(_count("hexing") == before["hexing"] + 1, "told again (a restore, the purchase heard twice): still one (%d)" % _count("hexing"))
-	# (the game begun again: the save's flag read back)
-	var meta: Dictionary = preload("res://scripts/save.gd").meta_of(M)
-	var kept: Array = meta.get("classWords", [])
-	M.class_words_given = {}
-	preload("res://scripts/save.gd").restore_meta(M, JSON.parse_string(JSON.stringify(meta)))
-	_settle()
-	_line(kept == ["warlock"] and _count("hexing") == before["hexing"] + 1, "the game begun again (the save's classWords %s read back): still one (%d)" % [kept, _count("hexing")])
-	# (the other two)
 	sh._grant("tinkerer")
-	await _run(0.8)
 	sh._grant("brawler")
-	await _run(0.8)
-	_settle()
-	_line(_count("smoking") == before["smoking"] + 1 and _count(_bw()) == before[_bw()] + 1 and _no_charging(_count("charging") - before["charging"]),
-		"the Tinkerer and the Brawler bought: one Smoking, one %s (%d, %d)%s" % [_bn(), _count("smoking"), _count(_bw()), "" if _bw() == "charging" else "; no Charging given (%d)" % (_count("charging") - before["charging"])])
-	# (a save that owned them before there were class words: given the first time it loads)
-	var had := {"hexing": _count("hexing"), "smoking": _count("smoking"), _bw(): _count(_bw()), "charging": _count("charging")}
-	M.class_words_given = {}
-	_settle()
-	_settle()
-	_line(_count("hexing") == had["hexing"] + 1 and _count("smoking") == had["smoking"] + 1 and _count(_bw()) == had[_bw()] + 1 and _no_charging(_count("charging") - had["charging"]), "a save that already owned all three, loaded the first time since: each word once, and not twice")
-	# (his pouch shows them, in their stones)
-	var held: Array = M.loot.held()
+	await _run(8.0)
+	_line(CW.owned_words().size() == 3 and CW.owned_words().has("smoking") and CW.owned_words().has(_bw()) and M.loot.words == had, "the other two bought: %s in the pool; none handed over, 8 s in town (%s)" % [CW.owned_words(), M.loot.words])
 	var pics: bool = M.loot.pics.has("word:smoking") and M.loot.pics.has("word:" + _bw())
-	_line(held.has("smoking") and held.has(_bw()) and held.has("hexing") and pics, "his pouch holds them, their stones made (%s)" % [held])
+	_line(pics, "their stones made")
 
 
 # --- the drops ---

@@ -191,10 +191,6 @@ static func run_of(main) -> Dictionary:
 	# (FLOOR 14: a word the Physician holds is written into the save where it would go back to, as if beaten out of him: game.ts
 	# save, inTheSave; the game itself goes on as it is)
 	load("res://scripts/act2/physician.gd").in_the_save(run)
-	# (A BOUGHT HERO'S OWN WORD, EACH, class_words.gd own_word: his own copy had, in his own run; left out till then, so that the file
-	# is as before for every hero who has not)
-	if main.own_word_given:
-		run["ownWord"] = true
 	# (THE STORY'S LINES said to him, story_lines.gd: written only once one has been said)
 	if not loot.story_said.is_empty():
 		run["storySaid"] = loot.story_said.keys()
@@ -225,9 +221,6 @@ static func run_of(main) -> Dictionary:
 ## What outlasts the character (game/state.ts Meta): the Lexicon and the stash; whether he has been shown how to play.
 static func meta_of(main) -> Dictionary:
 	var meta := _meta_of(main)
-	# (THE WORDS THE PAID HEROES UNLOCK, its switch on: the heroes whose word this save has had, class_words.gd)
-	if preload("res://scripts/class_words.gd").on():
-		meta["classWords"] = main.class_words_given.keys()
 	# (THE PORTAL RUN: what of the town's lines he has heard: town_talk.gd; written only once there is some)
 	if Over.done:
 		meta[Over.DONE] = true
@@ -450,10 +443,6 @@ static func restore_meta(main, m: Dictionary) -> void:
 	main.quarters = int(_num(m.get("quarters"), 0)) & 15
 	main.gate_taught = m.get("gateTaught", false) == true
 	main.potion_told = m.get("potionTold", false) == true
-	main.class_words_given = {}
-	if m.get("classWords") is Array:
-		for c in m["classWords"]:
-			main.class_words_given[str(c)] = true
 	main.next_mode = "hardcore" if m.get("mode") == "hardcore" else "normal"
 	# (the mana option gone: always cooldowns, loot.gd set_limit)
 	loot.limit = "cooldown"
@@ -486,8 +475,6 @@ static func restore_run(main, s: Dictionary) -> void:
 	load("res://scripts/heroes/six_arms.gd").mended(s)
 	var h = main.hero
 	var q = main.quest610
-	# (A BOUGHT HERO'S OWN WORD, EACH: whether this hero has had his own copy, class_words.gd own_word)
-	main.own_word_given = s.get("ownWord", false) == true
 	# (NORMAL OR HARDCORE: a hero saved before there were modes, Normal: game/modes.ts MODE_BEFORE)
 	main.hero_mode = "hardcore" if s.get("mode") == "hardcore" else "normal"
 	# (ONE LIFE, one_life.gd: whether he has been told; the floor he last rose on; and, closed on the question, the fall it asks of)

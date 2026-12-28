@@ -126,11 +126,6 @@ var loot: Loot
 var sfx: Sfx
 ## THE HEROES FOR SALE (shop.gd: the Warlock, the Tinkerer and the Brawler, bought in the app; PAID_HEROES off until his yes)
 var shop: Node
-## THE WORDS THE PAID HEROES UNLOCK (class_words.gd): the heroes whose word this save has had, class -> true (the save's meta
-## `classWords`)
-var class_words_given := {}
-## (A BOUGHT HERO'S OWN WORD, EACH, class_words.gd own_word: this hero has had his own copy; kept in his run, save.gd `ownWord`)
-var own_word_given := false
 var music: Music
 var guide: Guide
 var town: Town
@@ -1668,7 +1663,7 @@ func _ready() -> void:
 	add_child(sfx)
 	shop = preload("res://scripts/shop.gd").new()
 	add_child(shop)
-	# (THE WORDS THE PAID HEROES UNLOCK: what is bought, kept by the words' rules; the word itself comes in town: class_words_moment)
+	# (THE WORDS THE PAID HEROES UNLOCK: what is bought, kept by the words' rules)
 	ClassWords.sync(shop)
 	shop.changed.connect(func() -> void: ClassWords.sync(shop))
 	shop.bought.connect(func(_c: String) -> void: ClassWords.sync(shop))
@@ -2451,29 +2446,6 @@ func _title_carried(c: String) -> void:
 	_begin_again()
 
 
-## THE WORDS THE PAID HEROES UNLOCK, AND A HERO'S OWN (class_words.gd give_next): the next one that waits for the hero in play, home from level 5, given, and the save written with it. [] none.
-func settle_class_words() -> Array:
-	var had := own_word_given
-	var w := ClassWords.give_next(self)
-	if (w != "" or had != own_word_given) and saving:
-		Save.write(self)
-	return [w] if w != "" else []
-
-
-## (town.gd, his own town's clock) It comes on its own, one after the other, once nothing else is shown, said or given: no lesson, talk, page or gift, and the last line has gone from the screen.
-var _words_calm := 0.0
-func class_words_moment(dt: float) -> void:
-	if not ClassWords.due(self):
-		_words_calm = 0.0
-		return
-	var quiet: bool = royal_lesson._moment() and not town.word_on_its_way() and loot.toast.is_empty() and slot_toast.is_empty() and move_toast.is_empty() and guide.royal_t <= 0.0 \
-		and not loot.msgs.any(func(m): return float(m["t"]) < float(m["life"]))
-	_words_calm = _words_calm + dt if quiet else 0.0
-	if _words_calm >= 1.0:
-		_words_calm = 0.0
-		settle_class_words()
-
-
 func _title_down() -> void:
 	if _title != null:
 		# (THE TITLE THEME LET GO OF FOR GOOD: the screen is freed only at the frame's end, and its _process asks for its theme each
@@ -2946,8 +2918,6 @@ func set_class(c: String, fresh: bool) -> void:
 	SixHeroes.install()
 	if not Words.data()["classes"].has(c):
 		c = "warrior"
-	if fresh:
-		own_word_given = false
 	if hero.cls != c or fresh:
 		hero.talents = preload("res://scripts/talents.gd").starting(c)
 		hero.picks = {}

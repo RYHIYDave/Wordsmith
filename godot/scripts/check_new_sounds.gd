@@ -16,7 +16,7 @@ const ClassWords := preload("res://scripts/class_words.gd")
 const Talents := preload("res://scripts/talents.gd")
 
 const NEW := ["roll_tumble", "lunge_charge", "momentum_on", "smoke_puff", "smoke_cloud", "smoke_miss", "hex_on",
-	"hex_flare", "blinded", "foe_lunge", "hexed", "word_gift", "hero_unlock", "store_fail", "revive_rise", "ward_tick", "revive_offer",
+	"hex_flare", "blinded", "foe_lunge", "hexed", "hero_unlock", "store_fail", "revive_rise", "ward_tick", "revive_offer",
 	"tut_step", "choir_rise", "choir_copy", "choir_silent", "golem_hammer", "golem_boulder", "chain_snap", "patient_rise",
 	"patient_scream", "talent_take"]
 
@@ -246,12 +246,6 @@ func _class_words() -> void:
 		_expect("a monster's Charging lunge", got, "foe_lunge")
 		f.words = []
 		f.cw_lunge = {}
-	# THE WORD GIVEN: "The Tinkerer's word is yours"
-	ClassWords.paid["tinkerer"] = true
-	M.class_words_given.erase("tinkerer")
-	got = _heard(func(): ClassWords.settle(M))
-	_expect("the Tinkerer's word given", got, "word_gift")
-	ClassWords.paid.erase("tinkerer")
 
 
 # --- THE SCREENS: the revive, the shop, the lesson, the trees, the tabs ---

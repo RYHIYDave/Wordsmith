@@ -546,8 +546,6 @@ func _process(dt: float) -> void:
 		# (he could not ask just now: his line over his head, as ever)
 		if talker != null and WordLesson.teaches(main) and not main.talk_up():
 			TownTalk.gives(main, "word")
-	# (his hero's own word, home from level 5)
-	main.class_words_moment(dt)
 	if not camp and not rim:
 		_show()
 	elif camp:
