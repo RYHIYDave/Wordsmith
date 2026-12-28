@@ -32,6 +32,10 @@ func run(main, hero, d: String) -> void:
 				await _blast(cls)
 			"film":
 				await _film()
+			"sides":
+				await _sides()
+			"roofs":
+				await _roofs()
 	print("NOTES DONE, %d wrong" % wrong)
 
 
@@ -379,7 +383,7 @@ func _film() -> void:
 	h.unhurt = false
 	var home: Vector2 = M._free_near(_mid())
 	_clean(home)
-	h.world = home + Vector2(4.6, 0.6)
+	h.world = home + Vector2(6.6, 0.7)
 	h._place()
 	h._turn(home - h.world)
 	pin = home
@@ -424,8 +428,9 @@ func _film() -> void:
 	pin = boss.world
 	var most := 0.0
 	w = 0.0
-	while w < 6.0 and most < 17.0:
-		_go(Vector2(-1.0, 0.0) if M.map.fits(h.world.x - 0.6, h.world.y, 0.3) else Vector2(-0.4, 1.0 if h.world.y < home.y else -1.0))
+	while w < 8.0 and most < 17.5:
+		# (by the street that leads into his square, down its middle: x 76 to 82, y 57 to 59)
+		_go(Vector2(83.5, 58.0) - h.world if h.world.x > 83.6 else Vector2(-1.0, clampf(58.0 - h.world.y, -0.5, 0.5)))
 		await _for(0.1)
 		w += 0.1
 		most = maxf(most, h.world.distance_to(boss.world))
@@ -437,7 +442,7 @@ func _film() -> void:
 	await _for(2.2)
 	w = 0.0
 	while h.world.distance_to(boss.world) > 3.4 and w < 7.0:
-		_go(boss.world - h.world)
+		_go(Vector2(1.0, clampf(58.0 - h.world.y, -0.5, 0.5)) if h.world.x < 83.5 else boss.world - h.world)
 		await _for(0.1)
 		w += 0.1
 	_go(Vector2.ZERO)
@@ -445,3 +450,50 @@ func _film() -> void:
 	await _for(1.6)
 	h.auto_attack = false
 	print("NOTES FILM to %d, the farthest %.1f" % [Engine.get_process_frames(), most])
+
+
+## Where one can stand west of his square, as the floor has it, and pictures of the hero at each of `--ats=x:y,x:y`.
+func _roofs() -> void:
+	var home: Vector2 = M._free_near(_mid())
+	_clean(home)
+	pin = home
+	for y in range(36, 76):
+		var line := ""
+		for x in range(62, 112):
+			line += "#" if not M.map.walkable(x, y) else ("." if M.map.fits(x + 0.5, y + 0.5, 0.3) else "o")
+		print("ROOFS %d %s" % [y, line])
+	for q in M._arg("ats").split(",", false):
+		h.world = Vector2(float(q.get_slice(":", 0)), float(q.get_slice(":", 1)))
+		h._place()
+		await _for(0.9)
+		await _snap("at_%s" % q.replace(":", "_"))
+
+
+## His blast from each of his eight sides, a front a third of the way and the next just out: side_0 .. side_7.
+func _sides() -> void:
+	if Bare.ON:
+		Bare.wordless(M)
+	var home: Vector2 = M._free_near(_mid())
+	_clean(home)
+	pin = home
+	await _for(4.0)
+	for k in 8:
+		var way := Vector2.from_angle(TAU * k / 8.0)
+		_clean(home)
+		h.world = home + way * 6.8 + way.orthogonal() * 0.5
+		h._place()
+		h._turn(home - h.world)
+		await _for(0.7)
+		boss.face = way
+		F.go(boss, "shout")
+		var n := 0
+		var t := 0.0
+		while t < 1.9:
+			h.life = h.max_life
+			boss.face = way
+			await M.get_tree().process_frame
+			t += M.get_process_delta_time()
+			for u in [0.94, 1.0, 1.06, 1.12, 1.5]:
+				if F.move == "shout" and F.t0 < u and F.t >= u:
+					await _snap("side_%d_%d" % [k, [0.94, 1.0, 1.06, 1.12, 1.5].find(u)])
+					n += 1

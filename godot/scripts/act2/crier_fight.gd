@@ -587,9 +587,9 @@ func _shout(m, dt: float, hero) -> void:
 		show("shout", t if t < 1.0 else 1.0 + fmod(t - 1.0, 0.4))
 		turn(m, hero, float(BLAST["turns"]), dt)
 		var within: bool = in_blast(m, hero.world) and hero.alive
-		# (it is felt in the ground as long as it goes: hard within it, a tremble beside it)
-		if floorf(t / 0.24) != floorf(t0 / 0.24):
-			hero.kick(3.2 if within else 1.4)
+		# (each front of it is felt as it comes to the hero: hard within it, a tremble beside it)
+		if floorf((t - B) / 0.5 + 0.6) != floorf((t0 - B) / 0.5 + 0.6):
+			hero.kick(4.2 if within else 1.6)
 		fx.leans(hero, within)
 		if within and _still_left > 0.0 and finds(hero):
 			_still_left -= dt
