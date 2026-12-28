@@ -1955,12 +1955,16 @@ func _piece(P: Array, C: Array, high: bool) -> void:
 
 
 func _draw_blast(on: Node2D, high: bool) -> void:
+	# (the stones first, under all of it; and a while longer than a crescent is on its way)
+	if not high and not _sil.is_empty() and not bool(_sil["all"]) and F.move == "shout":
+		for k in int(WAVES["n"]):
+			var f: float = (float(_sil["t"]) - k * float(WAVES["every"])) / float(WAVES["runs"])
+			if f >= 0.0 and f < 1.55:
+				_answer(k, f)
 	for q in _beats():
 		if _sil["all"]:
 			_draw_burst(int(q[0]), float(q[1]), high)
 		else:
-			if not high:
-				_answer(int(q[0]), float(q[1]))
 			_draw_crescent(int(q[0]), float(q[1]), high)
 	_draw_flare(high)
 	if not _ti.is_empty():
@@ -1985,68 +1989,119 @@ func _flat(P: Array, c: Color, high: bool, air: bool) -> void:
 			_ti.append_array(PackedInt32Array([n, n + i - 1, n + i]))
 
 
+## One long thin streak along a crescent's bend, from `s0` to `s1` of its breadth: `depth` how far behind its front edge (tiles), `half` half as thick; thickest where `belly` (0 to 1) says, running out to
+## nothing at both ends.
+func _streak(line: Callable, s0: float, s1: float, depth: Callable, half: float, belly: float, up: float, c: Color, high: bool, air: bool, nicks: Array = []) -> void:
+	var n := maxi(3, int(absf(s1 - s0) * 15.0))
+	var was: Array = []
+	for i in n + 1:
+		var u := float(i) / n
+		var s := lerpf(s0, s1, u)
+		var v := pow(sin(PI * (0.5 * u / belly if u < belly else 0.5 + 0.5 * (u - belly) / (1.0 - belly))), 0.8)
+		for q in nicks:
+			if absf(s - float(q[0])) < float(q[1]):
+				v *= 0.3
+		var d: float = depth.call(s)
+		var now := [line.call(s, d - half * v, up), line.call(s, d + half * v, up * 0.6)]
+		if i > 0:
+			_flat([was[0], now[0], now[1], was[1]], c, high, air)
+		was = now
+
+
+## Torn, never twice the same and never the same on both sides: plum tongues, eight to eleven, thin and bent outward; over them a few long streaks of pink that follow the bend, stones between them; and the
+## near-white edge, thick where it is hardest, a hair at its ends, nicked. In its last quarter no more than thin streaks and sparks, flying on.
 func _draw_crescent(k: int, f: float, high: bool) -> void:
 	var way: Vector2 = F.out_way(m)
 	var side := way.orthogonal()
 	var M := _mouth_now()
 	var R := _runs(f)
-	# (down to the stones within a tile of the brass)
 	var down := smoothstep(0.0, 0.2, f)
 	var air := f < 0.2
 	var great := 1.3 if k == 0 else 1.0
-	var bow := R.y * 0.62
-	var thick := (0.62 + 1.25 * f) * great * (1.0 - 0.45 * smoothstep(0.75, 1.0, f))
-	var gone := smoothstep(0.74, 1.0, f)
-	var N := int(WAVES["parts"])
-	var n := 5 + (k * 2 + int(h(k, 150) * 3.0)) % 5
+	var bow := R.y * (0.56 + 0.14 * h(k, 180))
+	var thick := (0.55 + 1.3 * f) * great
+	var gone := smoothstep(0.72, 1.0, f)
+	# (hardest a little to one side, another each time)
+	var hard := (0.12 + 0.2 * h(k, 181)) * (1.0 if h(k, 182) > 0.5 else -1.0)
+	var map = m.mgr.map
 	var line := func(s: float, back: float, up: float) -> Vector2:
 		var p: Vector2 = m.world + way * (R.x - bow * s * s - back) + side * s * R.y
-		return px(p, lerpf(float(M[1]) + 17.0 * (1.0 - s * s) - 9.0, up, down))
-	var map = m.mgr.map
-	var pts: Array = []
-	for i in N + 1:
-		var s := 2.0 * i / N - 1.0
-		var w := thick * pow(maxf(0.0, 1.0 - s * s), 0.75)
-		# (its back: so many tongues, each of its own length and leaning in; between them it is bitten deep)
-		var x := (s + 1.0) * 0.5 * n + 0.35 * sin(s * 5.0 + k)
-		var u := x - floorf(x)
-		var long := 0.35 + 1.5 * h(int(floorf(x)) + k * 19, 151)
-		var tooth := maxf(0.0, 1.0 - absf(u - 0.38 - 0.3 * h(int(floorf(x)) + k * 7, 152)) * 2.6) * long
-		var lip := 5.0 * great * (1.0 - s * s)
-		pts.append([line.call(s, 0.0, lip), line.call(s, w * 0.27, lip * 0.7), line.call(s, w * (0.62 + 0.3 * tooth), 3.0), line.call(s, w * (0.8 + 1.35 * tooth), 1.0), line.call(s, 0.0, 0.0), s])
-	var whole: Array = []
-	for i in N:
-		var a: Array = pts[i]
-		# (it breaks up at the last: pieces of it are out, more and more)
-		if h(i / 2 + k * 31, 153) < gone * 1.15:
-			continue
-		var at: Vector2 = m.world + way * (R.x - bow * a[5] * a[5]) + side * float(a[5]) * R.y
-		if map != null and not map.sight_at(floori(at.x), floori(at.y)):
-			continue
-		whole.append(i)
-	# (tone after tone, each over all of the one before; the low foot under the edge only where one sees its front)
-	var front := Iso.to_screen(way.x, way.y).normalized().y > 0.1
-	# (a broken piece runs out to a point at either end)
-	var ends := {}
-	for i in whole:
-		for q in [[i, i - 1], [i + 1, i + 1]]:
-			var gap: bool = not whole.has(q[1])
-			ends[[i, q[0]]] = [pts[q[0]][1], pts[q[0]][1], pts[q[0]][1], pts[q[0]][1], pts[q[0]][1]] if gap else pts[q[0]]
-	for z in [[1, 3, SOUND[3]], [1, 2, SOUND[1]], [0, 4, SOUND[3]], [0, 1, SOUND[0]]]:
-		if z[1] == 4 and not front:
-			continue
-		for i in whole:
-			var a: Array = ends[[i, i]]
-			var b: Array = ends[[i, i + 1]]
-			_flat([a[z[0]], b[z[0]], b[z[1]], a[z[1]]], z[2], high, air)
-	# (bits of it, struck off its points and out of its back as it breaks)
-	if f > 0.55:
-		for i in 9:
-			var s := 1.9 * h(i + k * 13, 154) - 0.95
-			var o: Vector2 = line.call(s, thick * (0.3 + 2.6 * h(i + k * 13, 155)) * f, 2.0 + 9.0 * h(i, 156))
-			var fw := Iso.to_screen(way.x, way.y).normalized() * (4.0 + 7.0 * h(i, 157))
-			var nn := fw.orthogonal() * 0.28
-			_flat([o - fw, o + nn, o + fw * 0.7, o - nn], SOUND[0 if i % 4 == 0 else 1], high, false)
+		return px(p, lerpf(float(M[1]) + 15.0 * (1.0 - s * s) - 8.0, up, down))
+	var w := func(s: float) -> float:
+		var x := (s - hard) / ((1.0 - hard) if s > hard else (1.0 + hard))
+		return thick * pow(maxf(0.0, 1.0 - x * x), 0.8)
+	var there := func(s: float) -> bool:
+		var p: Vector2 = m.world + way * (R.x - bow * s * s) + side * s * R.y
+		return map == null or map.sight_at(floori(p.x), floori(p.y))
+	var lip := 5.0 * great
+	if gone < 0.45:
+		# THE TONGUES
+		var n := 8 + int(4.0 * h(k, 183))
+		var hero = m.mgr.hero
+		var body := Rect2(px(hero.world) - Vector2(22, 68), Vector2(44, 74)) if hero != null else Rect2()
+		for i in n:
+			var s := -0.86 + 1.72 * (i + 0.15 + 0.7 * h(i + k * 13, 184)) / n
+			if not there.call(s):
+				continue
+			var W: float = w.call(s)
+			var long: float = W * (0.7 + 1.5 * h(i + k * 13, 185)) * (1.0 - gone) + 0.15
+			var out := (0.05 + 0.13 * h(i + k * 13, 186)) * signf(s - hard * 0.4)
+			var wide := 0.03 + 0.03 * h(i + k * 13, 187)
+			var L: Array = []
+			for j in 5:
+				var u := j / 4.0
+				var c := s + out * u * u
+				var b := W * 0.45 + long * u
+				L.append([line.call(c - wide * (1.0 - u), b, 2.0), line.call(c + wide * (1.0 - u), b, 2.0)])
+			# (none of them over or behind the hero's body)
+			if L.any(func(q): return body.has_point(q[0]) or body.has_point(q[1])) or body.has_point((L[0][0] as Vector2).lerp(L[4][0], 0.5)):
+				continue
+			for j in 4:
+				_flat([L[j][0], L[j + 1][0], L[j + 1][1], L[j][1]], SOUND[3], high, air)
+	# THE BODY: three to five streaks
+	var many := 3 + int(3.0 * h(k, 188))
+	for i in many:
+		var at := (i + 0.75) / (many + 0.4)
+		var l := -0.95 + 0.62 * h(i + k * 9, 189) * (0.3 + at)
+		var e := 0.95 - 0.62 * h(i + k * 9, 190) * (0.3 + at)
+		var half := thick * (0.5 / many) * (0.85 + 0.5 * h(i + k * 9, 191)) * (1.0 - 0.75 * gone)
+		var tone: Color = SOUND[2 if i == many - 1 else 1]
+		var depth := func(s: float) -> float: return float(w.call(s)) * (at + 0.05 * sin(s * 7.0 + i * 2.0 + k)) - gone * (0.3 + 0.9 * h(i + k * 9, 192))
+		# (in two or three lengths, a gap between them; at the last in many short ones)
+		var parts := 1 + int(2.0 * h(i + k * 9, 193)) if gone <= 0.0 else 6
+		var from := l
+		for j in parts:
+			var to := l + (e - l) * minf(1.0, (j + 0.72 + 0.5 * h(i * 7 + j + k * 9, 194)) / parts) if j < parts - 1 else e
+			if h(i * 7 + j + k * 5, 195) >= gone * 0.85 and to - from > 0.05 and there.call((from + to) * 0.5):
+				var short := 1.0 - 0.45 * gone
+				_streak(line, lerpf((from + to) * 0.5, from, short), lerpf((from + to) * 0.5, to, short), depth, half * clampf((to - from) * short / 0.75, 0.16, 1.0), 0.3 + 0.4 * h(i + j * 3 + k, 196), 3.0, tone, high, air)
+			from = to + 0.03 + 0.05 * h(i * 7 + j + k * 9, 197)
+	# THE EDGE
+	var nicks: Array = []
+	for i in 2 + k % 2:
+		nicks.append([-0.7 + 1.4 * (i + h(i + k * 5, 198)) / (2 + k % 2), 0.012 + 0.012 * h(i + k * 5, 199)])
+	var rim := thick * 0.15 * (1.0 - 0.6 * gone)
+	var lead := func(s: float) -> float: return rim * 0.8 - gone * 0.5
+	var mid := clampf((hard + 0.97) / 1.94, 0.25, 0.75)
+	if gone <= 0.0:
+		_streak(line, -0.97, 0.97, lead, rim, mid, lip, SOUND[0], high, air, nicks)
+	else:
+		for i in 7:
+			var s := -0.85 + 1.7 * (i + h(i + k * 5, 200)) / 7.0
+			if h(i + k * 5, 201) >= gone and there.call(s):
+				var long := (0.13 + 0.1 * h(i, 202)) * (1.0 - 0.6 * gone)
+				_streak(line, s - long, s + long, lead, rim * 0.34, 0.5, lip, SOUND[0], high, air)
+	# ITS SPARKS, flying on the way it went
+	if gone > 0.0:
+		var fw := Iso.to_screen(way.x, way.y).normalized()
+		for i in 18:
+			var s := 1.8 * h(i + k * 13, 203) - 0.9
+			if not there.call(s) or h(i + k * 13, 204) < gone * gone:
+				continue
+			var o: Vector2 = line.call(s, float(w.call(s)) * h(i, 205) - gone * (0.5 + 1.8 * h(i + k * 13, 206)), 3.0 + 15.0 * h(i + k, 207) * sin(PI * minf(1.0, gone + 0.1)))
+			var long := fw * (5.0 + 8.0 * h(i, 208)) * (1.0 - 0.5 * gone)
+			var thin := fw.orthogonal() * 1.1
+			_flat([o - long, o + thin, o + long * 0.6, o - thin], SOUND[0 if i % 3 == 0 else 1], high, false)
 
 
 ## THE STONES ANSWER as beat `k` goes over them, from his feet to the wedge's end: row after row they jump and drop back, water springs from the joints behind them, and what lies loose flies ahead.
@@ -2058,33 +2113,44 @@ func _answer(k: int, f: float) -> void:
 	if on.is_empty():
 		return
 	var way: Vector2 = F.out_way(m)
+	var fw := Iso.to_screen(way.x, way.y).normalized()
 	var long: float = F.BLAST["long"]
-	var at := lerpf(0.6, long + 0.4, f)
+	var at := 0.6 + (long - 0.2) * f
+	var pace := (long - 0.2) / float(WAVES["runs"])
 	for r: Rect2 in _flags("shout", on):
 		var c := r.get_center()
-		var d: float = c.distance_to(m.world)
-		var u := (at - d) / 1.7
-		if u < 0.0 or u > 1.0:
+		var ago := (at - c.distance_to(m.world)) / pace
+		if ago < 0.0 or ago > 0.34:
 			continue
 		var k0 := int(c.x * 13.0) + int(c.y * 7.0)
-		var up := (3.0 + 3.0 * h(k0, 160)) * sin(PI * u)
-		var tilt := 2.4 * (h(k0, 161) - 0.5) * sin(PI * u)
-		var R := r.grow(-0.03)
-		_slab(R, [up + tilt, up - tilt, up + tilt * 0.5, up], 2 + k0 % 2, 4)
-		# the water out of the joint on his side of it, a low torn line
-		if u > 0.25 and h(k0 + k, 162) > 0.35:
-			var A := R.position
-			var B := Vector2(R.end.x, R.position.y)
-			if absf(way.x) > absf(way.y):
-				B = Vector2(R.position.x, R.end.y)
-			for i in 3:
-				var p := A.lerp(B, (i + 0.2 + 0.6 * h(k0 + i, 163)) / 3.0)
-				var o := px(p, 1.0)
-				var tall := (5.0 + 11.0 * h(k0 + i * 3 + k, 164)) * sin(PI * minf(1.0, u * 1.15))
-				var wide := 2.0 + 2.5 * h(k0 + i, 165)
-				var fw := Iso.to_screen(way.x, way.y).normalized() * 4.0
-				_put(PackedVector2Array([o - Vector2(wide, 0), o + Vector2(wide, 0), o + fw - Vector2(0, tall)]), SPRAY[1 + (k0 + i) % 2])
+		var u := ago / 0.13
+		if u < 1.0:
+			var up := (3.0 + 3.0 * h(k0, 160)) * sin(PI * u)
+			var tilt := 2.4 * (h(k0, 161) - 0.5) * sin(PI * u)
+			_slab(r.grow(-0.03), [up + tilt, up - tilt, up + tilt * 0.5, up], 2 + k0 % 2, 4)
+		# THE WATER, out of the joints where it stood (in some places it did, in others the stones were dry): thin jets of all heights, bent the way the blast goes, loose drops off their tips
+		if h(int(c.x * 0.7) + 31, int(c.y * 0.7)) < 0.5 or h(k0, k + 162) < 0.6:
+			continue
+		var A := r.position
+		var B := Vector2(r.position.x, r.end.y) if absf(way.x) > absf(way.y) else Vector2(r.end.x, r.position.y)
+		for i in 2:
+			var v := ago / (0.2 + 0.14 * h(k0 + i, 209))
+			if v >= 1.0:
+				continue
+			var o := px(A.lerp(B, 0.1 + 0.8 * h(k0 + i * 5 + k, 163)))
+			var tall := (6.0 + 24.0 * pow(h(k0 + i * 3 + k, 164), 2.0)) * sin(PI * minf(1.0, 0.18 + v * 0.82))
+			var bend := fw * (tall * (0.35 + 0.5 * v)) + fw * 9.0 * v
+			var foot := o + fw * 5.0 * v
+			var mid := foot + bend * 0.35 - Vector2(0, tall * 0.62)
+			var tip := foot + bend - Vector2(0, tall)
+			_put_line(foot, mid, SPRAY[1], 2.4 - 1.2 * v)
+			_put_line(mid, tip, SPRAY[2], 1.6)
+			for j in 2:
+				var d := tip + fw * (4.0 + 9.0 * h(k0 + j, 210)) * (0.4 + v) - Vector2(0, 4.0 + 7.0 * h(k0 + j + i, 211) - 12.0 * v * v)
+				_put(PackedVector2Array([d, d + Vector2(2, 0), d + Vector2(2, 2), d + Vector2(0, 2)]), SPRAY[2])
 	_give(self)
+	if f > 1.0:
+		return
 	# what lies loose, thrown ahead of it: scraps, and one slate
 	for i in 6:
 		var a := deg_to_rad(float(F.BLAST["half"])) * (1.7 * h(i + k * 11, 120) - 0.85)

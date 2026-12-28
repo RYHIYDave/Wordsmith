@@ -32,6 +32,8 @@ func run(main, hero, d: String) -> void:
 				await _blast(cls)
 			"film":
 				await _film()
+			"bent":
+				await _bent()
 			"sides":
 				await _sides()
 			"roofs":
@@ -499,4 +501,33 @@ func _sides() -> void:
 				n += 1
 			elif F.move == "shout" and k != 0 and n == 0 and F.t >= 0.9 + 0.325 * 2 + 0.2:
 				await _snap("s_%d" % k)
+				n += 1
+
+
+## His trumpet bent once, bent twice, and bent right round into his own face: two moments of each (b_1_0 .. b_3_1).
+func _bent() -> void:
+	if Bare.ON:
+		Bare.wordless(M)
+	var home: Vector2 = M._free_near(_mid())
+	_clean(home)
+	pin = home
+	await _for(4.0)
+	for b in [1, 2, 3]:
+		var way := Vector2(1, 0)
+		_clean(home)
+		F.bent = b
+		h.world = home + way * 5.5
+		h._place()
+		h._turn(home - h.world)
+		await _for(0.9)
+		boss.face = way
+		F.go(boss, "shout")
+		var t := 0.0
+		var n := 0
+		while t < 2.4 and n < 2:
+			boss.face = way
+			await M.get_tree().process_frame
+			t += M.get_process_delta_time()
+			if n < 2 and t >= [1.45, 1.95][n]:
+				await _snap("b_%d_%d" % [b, n])
 				n += 1
