@@ -1,5 +1,7 @@
 ## THE LIGHT OF A LESSON, one for all of them (potion_lesson.gd, burn_lesson.gd): everything stands still and is dark but the one thing to touch; a cyan ring closes on it
 ## again and again, a finger comes down on it, and a line stands beside it (each lesson writes its own). Drawn on whatever canvas item is given, in the screen's dots.
+## THE CALM WAY, the town lessons' (lesson.gd; the owner, 27 Dec 2026, of the crafting lesson: “The crafting quest is a bit much.”, and his pick, that it is too dark and flashy): half as dark, one
+## thin ring resting round the thing, no finger, nothing white (`CALM`, `rest`, `edge`). The potion's lesson, in the middle of a fight, keeps the first way.
 extends RefCounted
 
 const S := preload("res://scripts/slate.gd")
@@ -11,6 +13,15 @@ const ROUND := 1.25
 const FAR := 78.0
 const NEAR := 12.0
 const FLARE := 0.35
+## (the calm way: how dark, and how fast it comes and goes; the ring so far from the thing's edge, breathing so many dots in so many seconds, swelling so many once at a touch that missed;
+## what was touched is edged so long)
+const CALM := Color(0.02, 0.016, 0.1, 0.35)
+const SOFT := 0.3
+const RESTS := 14.0
+const BREATHES := 2.0
+const BREATH := 2.0
+const SWELLS := 7.0
+const EDGE := 0.3
 
 
 ## How far the ring's round is at `t` seconds, 0 to 1.
@@ -24,10 +35,10 @@ static func plain(q: float, k := 1.0) -> float:
 
 
 ## Dark over `all` but for the `holes`; `k` how dark, 0 to 1. (In rows from edge to edge of them, so that nothing is darkened twice.)
-static func dark(ci: CanvasItem, all: Rect2, holes: Array, k: float) -> void:
+static func dark(ci: CanvasItem, all: Rect2, holes: Array, k: float, of := DARK) -> void:
 	if k <= 0.0:
 		return
-	var c := Color(DARK, DARK.a * k)
+	var c := Color(of, of.a * k)
 	var hs: Array = holes.map(func(h): return Rect2((h as Rect2).position.round(), (h as Rect2).size.round()).intersection(all)).filter(func(h): return h.has_area())
 	var ys: Array = [all.position.y, all.end.y]
 	for h in hs:
@@ -59,6 +70,20 @@ static func flare(ci: CanvasItem, r: Rect2, left: float) -> void:
 	if left > 0.0:
 		var f := left / FLARE
 		round_it(ci, r, NEAR + 26.0 * (1.0 - f), 8.0, Color(1, 1, 1, f))
+
+
+## The calm ring round `r`, `t` seconds after it came (`k` how plain): it breathes; `left` of FLARE after a touch elsewhere it swells once.
+static func rest(ci: CanvasItem, r: Rect2, t: float, left := 0.0, k := 1.0) -> void:
+	round_it(ci, r, RESTS + BREATHES * sin(t / BREATH * TAU) + SWELLS * sin(clampf(left / FLARE, 0.0, 1.0) * PI), 3.0, Color(S.CYAN, k * smoothstep(0.0, SOFT, t)))
+
+
+## What was touched, or has come, `t` seconds ago: an edge of the friend's cyan that fades.
+static func edge(ci: CanvasItem, r: Rect2, t: float) -> void:
+	if t < EDGE:
+		var c := Color(S.CYAN, 0.9 * (1.0 - smoothstep(0.0, EDGE, t)))
+		var o := r.grow(3.0)
+		for q in [Rect2(o.position, Vector2(o.size.x, 3)), Rect2(o.position.x, o.end.y - 3.0, o.size.x, 3), Rect2(o.position.x, o.position.y + 3.0, 3, o.size.y - 6.0), Rect2(o.end.x - 3.0, o.position.y + 3.0, 3, o.size.y - 6.0)]:
+			ci.draw_rect(q, c)
 
 
 ## A line of `w` dots round `r`, `out` from it.

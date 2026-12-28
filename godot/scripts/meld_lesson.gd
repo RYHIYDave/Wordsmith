@@ -241,9 +241,15 @@ func _flies(at: Vector2, big: float, k: float) -> void:
 func _last(all: Rect2) -> void:
 	if not kept and not _made:
 		# (the stone's half open to the light: its scene; the stone is on the left)
-		Light.dark(self, all, [Rect2(all.position, Vector2(size.x / 2.0 - all.position.x if not main._inv._tall() else all.size.x, all.size.y))], _dark)
+		var half := _stone_half(all)
+		Light.dark(self, all, [half], _dark, Light.CALM)
+		Light.dark(self, half, [], 1.0 - smoothstep(0.0, Light.SOFT, t), Light.CALM)
 		return
 	super(all)
+
+
+func _stone_half(all: Rect2) -> Rect2:
+	return Rect2(all.position, Vector2(size.x / 2.0 - all.position.x if not main._inv._tall() else all.size.x, all.size.y))
 
 
 ## The new rune large, what it does in front of an attack and behind one, with the names it makes there; or both runes his again.
@@ -269,4 +275,4 @@ func _end(_all: Rect2) -> void:
 				S.stone(self, f.get_center() + Vector2(-0.23 if i == 0 else 0.23, 0) * f.size.x, pair[i], 60.0 if large else 48.0)
 			return
 		S.stone(self, f.get_center(), word, 144.0 if large else 60.0)
-		_flash(f))
+		_comes(f))

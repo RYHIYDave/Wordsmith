@@ -300,4 +300,4 @@ func _end(_all: Rect2) -> void:
 		draw_set_transform(Vector2.ZERO)
 		var z := 60.0 if k > 1.0 else 48.0
 		S.stone(self, Vector2(f.position.x + 12.0 + z / 2.0 if _side == "front" else f.end.x - 12.0 - z / 2.0, f.end.y - 12.0 - z / 2.0), word, z)
-		_flash(f))
+		_comes(f))

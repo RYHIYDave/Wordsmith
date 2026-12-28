@@ -452,7 +452,7 @@ func _end(_all: Rect2) -> void:
 			return
 		_thing(it, f.get_center(), 3.0 if large else 2.0)
 		if _burned:
-			_flash(f)
+			_comes(f)
 			return
 		# (the rune comes down into it)
 		var k := smoothstep(0.0, 1.0, t / GOES_IN)

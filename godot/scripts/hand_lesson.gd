@@ -274,7 +274,7 @@ func _end(_all: Rect2) -> void:
 		var large := f.size.x > 150.0
 		if not kept:
 			_thing(won[0], f.get_center(), 3.0 if large else 2.0)
-			_flash(f, S.RARITY[clampi(int(won[0]["rarity"]), 0, 3)])
+			_comes(f)
 			return
 		# (the cards of the hand, two a row)
 		var k := 2.0 if large else 1.0
