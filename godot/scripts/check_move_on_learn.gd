@@ -48,13 +48,13 @@ func _round(on: bool) -> void:
 	I._note = ""
 	I._tal_press("tal_take", "nova")
 	var said_beam: String = I._note
-	_ok(h.loadout.id(1) == ("nova" if on else "orb") and h.loadout.id(0) == "wave" and _words_ok() and said_beam == "" and _lines_are("nova", ["NOVA is on HOLD now.", "Change it on the", "ATTACKS page."] if on else []),
+	_ok(h.loadout.id(1) == ("nova" if on else "orb") and h.loadout.id(0) == "wave" and _words_ok() and said_beam == "" and _lines_are("nova", ["NOVA is on HOLD now.", "Change attacks on", "the ATTACKS page."] if on else []),
 		"switch %s, NOVA taken: %s; the page's note '%s'; the card's lines %s" % [tag, _now(), said_beam, _card_lines("nova")])
 	I._tal_press("tal_take", "kindling")
 	I._note = ""
 	I._tal_press("tal_take", "ball")
 	var said_ball: String = I._note
-	_ok(h.loadout.id(0) == ("ball" if on else "wave") and h.loadout.id(1) == ("nova" if on else "orb") and _words_ok() and said_ball == "" and _lines_are("ball", ["BALL is on TAP now.", "Change it on the", "ATTACKS page."] if on else []),
+	_ok(h.loadout.id(0) == ("ball" if on else "wave") and h.loadout.id(1) == ("nova" if on else "orb") and _words_ok() and said_ball == "" and _lines_are("ball", ["BALL is on TAP now.", "Change attacks on", "the ATTACKS page."] if on else []),
 		"switch %s, BALL taken: %s; the page's note '%s'; the card's lines %s" % [tag, _now(), said_ball, _card_lines("ball")])
 	M.loot.gold = 100000
 	I._tal_press("tal_undo", "ball")
@@ -160,7 +160,7 @@ func run(main, hero, d: String) -> void:
 		var r0: Array = await _take(pair[0])
 		var r1: Array = await _take(pair[1])
 		print("MOVEONLEARN %s taken %s, %s taken %s" % [pair[0], r0[0], pair[1], r1[0]])
-		await _shot(pair[1], dir + "/card_%s.png" % pair[1], [pair[2], "Change it on the", "ATTACKS page."])
+		await _shot(pair[1], dir + "/card_%s.png" % pair[1], [pair[2], "Change attacks on", "the ATTACKS page."])
 	# (the ATTACKS page: HOLD's plate tapped, its CHANGE button's words)
 	await _tab("attacks")
 	await _frames(3)
@@ -181,7 +181,7 @@ func run(main, hero, d: String) -> void:
 	await _tab("talents")
 	var opened: bool = await _open_card("nova")
 	print("MOVEONLEARN NOVA's card opened %s" % opened)
-	await _shot("nova", dir + "/card_not_on.png", ["NOVA is not on an attack.", "Put it on at the", "ATTACKS page."])
+	await _shot("nova", dir + "/card_not_on.png", ["NOVA is not on an attack.", "Equip the attack on", "the ATTACKS page."])
 	# (the switch off again: no lines on the card at all)
 	HeroS.MOVE_ON_LEARN = false
 	_ok(_card_lines("nova").is_empty() and _card_lines("spear").is_empty(), "switch off: NOVA's and SPEAR's cards have no such lines %s %s" % [_card_lines("nova"), _card_lines("spear")])

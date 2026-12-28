@@ -134,7 +134,7 @@ static func mend_save(main, s: Dictionary) -> bool:
 
 ## THE PIECES' CARDS with this on (inventory.gd does_of). The Fourth Globe's name is still his to pick (proposed: NAMES).
 const CARDS := {
-	"fourthglobe": "Finisher works 100% better: with Finisher in front of an attack, the last hit of every combo lands 3 times; with of Finishing behind the attack, the last hit deals 100% more extra damage. On an attack without Finisher, nothing.",
+	"fourthglobe": "With Finisher in front of an attack, the last hit of every combo lands 3 times. With of Finishing behind the attack, the last hit deals 100% more extra damage. An attack without Finisher does not change.",
 	"lastround": "SWIPE straight after the last hit of a combo: your flying blow spends no jump.",
 }
 ## (three names for the Fourth Globe, for him to pick: its picture a wrapped fist with four bright beads over the knuckles; named as

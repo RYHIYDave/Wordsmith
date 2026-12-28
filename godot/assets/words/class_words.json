@@ -55,21 +55,21 @@
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity."
    ],
-   "note": "Both properties at once, each a little weaker than alone."
+   "note": "Modifiers of both words, each 25% weaker."
   },
   "charging": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength.",
     "Off hand, helm, chest, belt, boots: Movement Speed or Strength."
    ],
-   "note": "Both properties at once, each a little weaker than alone."
+   "note": "Modifiers of both words, each 25% weaker."
   },
   "finisher": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength.",
     "Off hand, helm, chest, belt, boots: Movement Speed or Strength."
    ],
-   "note": "Both properties at once, each a little weaker than alone."
+   "note": "Modifiers of both words, each 25% weaker."
   }
  },
  "imbueLike": {

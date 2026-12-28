@@ -18,7 +18,7 @@ const TEXT := {
 		"evasive": "While you run, at least 40% dodge chance.",
 	},
 	"mage": {
-		"flamewarp": "Your roll becomes a Warp: you're gone, and out again up to 6m away. The ground burns along the way for 3 seconds. 5 second cooldown.",
+		"flamewarp": "Your roll becomes a Warp: you vanish and reappear up to 6m away. The ground burns along the way for 3 seconds. 5 second cooldown.",
 		"stormwarp": "Your roll becomes a Warp. Lightning strikes up to 4 enemies where you come out, and applies Shock.",
 		"frostwarp": "Your roll becomes a Warp. Enemies near where you left Freeze. Does not affect Bosses.",
 		"wardingwarp": "Your Warp restores 25% of your Barrier.",
@@ -40,7 +40,7 @@ const TEXT := {
 	"assassin": {
 		"asthrough": "Your roll becomes a dash: 5m straight through your enemies, leaving a mark on every enemy on the way. 4 second cooldown.",
 		"asshadow": "Roll through a hit, and enemies can't see you for 1.5 seconds.",
-		"asfirst": "Stabbing an enemy that can't see you leaves 3 marks.",
+		"asfirst": "Stabbing an enemy that cannot see you leaves 3 marks.",
 		"asvanish": "Killing with Deathblow makes you vanish: enemies can't see you for 2 seconds. Once every 5 seconds.",
 	},
 	"cannoneer": {
@@ -80,7 +80,7 @@ const ITEMS_MINE := {
 const BEHIND := [
 	["On dodge, ", "On swipe and hold, "],
 	["Where your dodge lands", "Where your swipe and hold ends"],
-	["Your dodge leaves a ward circle where you land: you take less damage inside, and your landing throws", "Your swipe and hold leaves a ward circle where it ends: you take less damage inside, and it throws"],
+	["Your dodge leaves a ward circle where you land: you take less damage inside, and your landing throws", "Your swipe and hold leaves a ward circle where the swipe ends: you take less damage inside, and the end of the swipe throws"],
 	["The Surge comes again where you land.", "The Surge comes again where your swipe and hold ends."],
 	["Your dodge goes 100% farther and releases a Surge at both ends.", "Your swipe and hold releases a Surge at both ends."],
 	["the way you dodged", "the way you aimed"],

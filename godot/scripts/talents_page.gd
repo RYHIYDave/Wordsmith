@@ -816,7 +816,7 @@ func draw_card(h, level: int, gold: int, in_town: bool, W: float, H: float, pric
 				foot = took_word + " " + no.to_upper()
 	elif why == "":
 		var tr := Rect2(cr.position.x + 5.0, by, cr.size.x - 10.0, bh)
-		_button(tr, "SWAP TO IT  (NO POINT)" if Talents.is_weapon(h.cls, d["id"]) else "TAKE  (1 POINT)", false, true)
+		_button(tr, "SWAP TALENT  (NO POINT)" if Talents.is_weapon(h.cls, d["id"]) else "TAKE  (1 POINT)", false, true)
 		buttons.append([_screen(tr), "tal_take", d["id"]])
 	else:
 		_text(cr.position.x + 5.0, by + floorf((bh - 6.0) / 2.0) + 1.0, why.to_upper(), T["dim"], true)

@@ -304,7 +304,7 @@ func _fixes() -> void:
 	lines["pad"] = q6.hollow_line()
 	M.pad_live = pad_was
 	M._touch.on = touch_was
-	_line(lines["touch"] == "Tap one of your words, then here. Or drag it here." and lines["keys"] == "Click one of your words, then here. Or drag it here." and lines["pad"] == "Press A on one of your words, then here.",
+	_line(lines["touch"] == "Tap one of your runes, then this slot. Or drag a rune to this slot." and lines["keys"] == "Click one of your runes, then this slot. Or drag a rune to this slot." and lines["pad"] == "Press A on one of your runes, then on this slot.",
 		"ALTAR_FIXES: the empty hollow's line by how he plays: %s" % str(lines))
 	# (the tap: from six tiles off, he is walked to it and it opens)
 	h.world = M._spot_near(_altar(q), 6.0, h.world)
@@ -363,7 +363,7 @@ func _quest() -> void:
 	await _go("floor6")
 	await _card_gone()
 	b = _top()
-	_line(b.get("text", "") == "Find the cult's STRONGHOLD." and b.get("sub", "") == "It stands off the road, near the Quarry's far end." and _left() == "Find the stronghold in the Quarry.", "into the Quarry: \"%s\" / \"%s\"; left \"%s\"" % [b.get("text", ""), b.get("sub", ""), _left()])
+	_line(b.get("text", "") == "Find the cult's STRONGHOLD." and b.get("sub", "") == "The stronghold stands off the road, near the Quarry's far end." and _left() == "Find the stronghold in the Quarry.", "into the Quarry: \"%s\" / \"%s\"; left \"%s\"" % [b.get("text", ""), b.get("sub", ""), _left()])
 	await _pic("quarry_find")
 	var q := _hold()
 	var H = q6.holds
@@ -419,7 +419,7 @@ func _quest() -> void:
 	b = _top()
 	var g: Dictionary = M.guide.gesture
 	var ghost_to: Vector2 = M._touch.to_view(_altar(q)) - Vector2(0, Guide.ALTAR_TAP_UP)
-	_line(q6.roll_step() == "altar" and b.get("text", "") == "Give the ALTAR a word." and b.get("sub", "") == "Tap the altar." and _left() == "Give the altar a word." and g.get("kind", "") == "tap" and Vector2(g.get("at", Vector2.INF)).distance_to(ghost_to) < 1.5,
+	_line(q6.roll_step() == "altar" and b.get("text", "") == "Give the ALTAR a word." and b.get("sub", "") == "Tap the altar." and _left() == "Burn a rune on the altar." and g.get("kind", "") == "tap" and Vector2(g.get("at", Vector2.INF)).distance_to(ghost_to) < 1.5,
 		"the word his (%s): \"%s\" / \"%s\"; left \"%s\"; the tap's ghost on the altar (%s)" % [lying, b.get("text", ""), b.get("sub", ""), _left(), str(g)])
 	await _pic("altar_top_line_and_tap_ghost")
 	await _tap(_altar(q))
@@ -458,7 +458,7 @@ func _quest() -> void:
 	h.home = mid
 	await M._wait(0.6)
 	b = _top()
-	_line(q6.roll_step() == "waves" and b.get("text", "") == "Defeat 5 WAVES." and b.get("sub", "") == "Each one carries the words you burned." and _left() == "Defeat wave 1 of 5.", "in the hall: \"%s\" / \"%s\"; left \"%s\"" % [b.get("text", ""), b.get("sub", ""), _left()])
+	_line(q6.roll_step() == "waves" and b.get("text", "") == "Defeat 5 WAVES." and b.get("sub", "") == "Every monster carries the words you burned." and _left() == "Defeat wave 1 of 5.", "in the hall: \"%s\" / \"%s\"; left \"%s\"" % [b.get("text", ""), b.get("sub", ""), _left()])
 	await M._w_until(func(): return H._risers.is_empty(), 4.0)
 	await _pic("waves")
 	var waves_ok := true
@@ -626,7 +626,7 @@ func _cases() -> void:
 	h.home = h.world
 	await M._wait(0.5)
 	var b := _top()
-	_line(q6.roll == "found" and b.get("text", "") == "A cult STRONGHOLD." and b.get("sub", "") == "Its door opens only to a word given to its altar." and _left() == "Defeat its two guards.", "never spoken to her, 8 tiles from the gate: roll \"%s\"; \"%s\" / \"%s\"; left \"%s\"" % [q6.roll, b.get("text", ""), b.get("sub", ""), _left()])
+	_line(q6.roll == "found" and b.get("text", "") == "A cult STRONGHOLD." and b.get("sub", "") == "The stronghold's door opens when you burn a rune on the altar." and _left() == "Defeat its two guards.", "never spoken to her, 8 tiles from the gate: roll \"%s\"; \"%s\" / \"%s\"; left \"%s\"" % [q6.roll, b.get("text", ""), b.get("sub", ""), _left()])
 	await _pic("self_start")
 	await M._wait(6.3)
 	b = _top()
@@ -691,7 +691,7 @@ func _cases() -> void:
 	_at(_altar(q) + Vector2(0.4, 1.2))
 	await M._wait(0.6)
 	b = _top()
-	_line(q6.roll_step() == "spare" and _left() == "Find a spare word. The guards carry one." and b.get("text", "") == "You need a spare word." and b.get("sub", "") == "The guards carry one.", "no spare word, none lying, at the altar: left \"%s\"; \"%s\" / \"%s\"" % [_left(), b.get("text", ""), b.get("sub", "")])
+	_line(q6.roll_step() == "spare" and _left() == "Find a spare word. The guards carry one." and b.get("text", "") == "You need a spare word." and b.get("sub", "") == "The guards carry a word.", "no spare word, none lying, at the altar: left \"%s\"; \"%s\" / \"%s\"" % [_left(), b.get("text", ""), b.get("sub", "")])
 	await _pic("no_spare_word")
 	# --- floor 7 first ---
 	_fresh("asked")

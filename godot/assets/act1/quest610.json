@@ -116,12 +116,12 @@
   "featherGivePrompt": "Mystic",
   "featherGiven": "The mystic: \"A dome of the cult's siege magic, fed from three obelisks in the Sunken Fen. Only a ward-stone can put them out, and the cult broke theirs in three. Two pieces are hidden in the Pinewood. The Stag carries the third.\"",
   "featherGivenBosses": "The mystic: \"A dome of the cult's siege magic, fed from three obelisks in the Sunken Fen. Only a ward-stone can put them out, and the cult broke theirs in three. The beasts of the Pinewood carry the pieces: the Mist Wolf, the Troll Chieftain and the Hollow Stag.\"",
-  "piecesHere": "Pieces of the ward-stone are on this floor.",
+  "piecesHere": "Pieces of the ward-stone are on this level.",
   "piecesHereBosses": "The Mist Wolf, the Troll Chieftain and the Hollow Stag carry the ward-stone's pieces.",
   "piecesWhole": "All three pieces of the WARD-STONE. Find the obelisks.",
   "pieceLabel": "Ward-stone piece",
   "pillarsLit": "Three obelisks blaze. While one burns, the Drowned Eye cannot be hurt.",
-  "pillarsLitNoPiece": "Three obelisks blaze. While one burns, the Drowned Eye cannot be hurt. Strike them down.",
+  "pillarsLitNoPiece": "Three obelisks blaze. While an obelisk burns, the Drowned Eye cannot be hurt. Strike the obelisks down.",
   "pillarPrompt": "Set a ward-stone piece",
   "siegeBroken": "THE SIEGE IS BROKEN. The Drowned Eye can be hurt.",
   "shielded": "Shielded",
@@ -194,9 +194,9 @@
  "marks": {
   "secs": 6,
   "where": {
-   "wordsmith": "He stands in the ring of stones.",
-   "armourer": "He works at his forge.",
-   "mystic": "She keeps the tent by the stash."
+   "wordsmith": "The wordsmith stands in the ring of stones.",
+   "armourer": "The armourer works at the forge.",
+   "mystic": "The mystic's tent is beside the stash."
   },
   "back": "Take the waypoint back to town.",
   "rune": [

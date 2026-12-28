@@ -475,7 +475,7 @@ func banner(seen: bool, dt: float) -> Dictionary:
 		_show_t -= dt
 	var p: Dictionary = here.get(_now, _now_p)
 	if p["carrier"] != "":
-		return {"caption": "", "text": p["title"], "sub": "Defeat %s and take its piece." % str(p["carrier"])}
+		return {"caption": "", "text": p["title"], "sub": "Defeat %s and take the ward-stone piece." % str(p["carrier"])}
 	return {"caption": "", "text": p["title"], "sub": "Pick up the %s." % str(p["name"])}
 
 

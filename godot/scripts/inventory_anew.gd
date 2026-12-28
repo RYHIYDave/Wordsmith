@@ -141,10 +141,13 @@ func lay() -> void:
 			I._lex_r = br
 		var held: Array = I.loot.held()
 		# (a word in hand that is not among the first six is shown first)
-		if I._word != "" and held.find(I._word) >= 6:
+		# (and the one a lesson is to show: lesson.gd)
+		var L = I.main.lesson_now() if I.main != null else null
+		var front: String = L.word if L != null else I._word
+		if front != "" and held.find(front) >= 6:
 			held = held.duplicate()
-			held.erase(I._word)
-			held.push_front(I._word)
+			held.erase(front)
+			held.push_front(front)
 		var most: int = 6 + (bag_rows * 8 if I._all else 0)
 		for i in mini(held.size(), most):
 			var r := Rect2(x0 + i * col, I._pouch_y, word, word) if i < 6 else Rect2(x0 + ((i - 6) % 8) * col, I._bag_y + floorf((i - 6) / 8.0) * pitch, cell, cell)
@@ -188,7 +191,8 @@ func _hit(s: int) -> String:
 
 ## The coach's words under the rows, as they are broken.
 func _coach_lines() -> Array:
-	var coach: String = I._coach()
+	# (A LESSON UP says it itself)
+	var coach: String = I._coach() if I.main == null or I.main.lesson_now() == null else ""
 	return [] if coach == "" else S.wrap(coach, x1 - x0).slice(0, 3)
 
 
@@ -407,7 +411,7 @@ func words(first: bool) -> void:
 	if I._pouch.is_empty():
 		var why := "No spare words in the bag."
 		if not I.loot.ring_lit:
-			why = "Slots open at the wordsmith: bring the MASTER RUNE-STONE there." if I.loot.quest != "" else "Word slots open at the wordsmith."
+			why = "Bring the MASTER RUNE-STONE to the wordsmith to open word slots." if I.loot.quest != "" else "The wordsmith opens word slots."
 		var ls: Array = S.wrap(why, 6.0 * col - 10.0, S.LOW)
 		for i in ls.size():
 			S.text(I, Vector2(x0, I._pouch_y + (word - ls.size() * 19.0 + 5.0) / 2.0 + i * 19.0), ls[i], S.DIM, S.LOW)
@@ -619,7 +623,8 @@ func reads_attack() -> bool:
 ## says its own.
 func attack_card(blink: bool) -> void:
 	I._read_r = Rect2()
-	if not reads_attack():
+	# (A LESSON UP: what the word does is told there, word_lesson.gd)
+	if not reads_attack() or I.main != null and I.main.lesson_now() != null:
 		return
 	var ring: bool = I._focus == 3 and not I._ring.is_empty()
 	var s := clampi(I._focus, 0, 2)
@@ -691,7 +696,7 @@ func _ring_rows(inner: float) -> Array:
 		rows = [{"t": str(mv["verb"]), "c": S.CYAN, "px": I.NORMAL}, {"gap": 6.0}]
 		I._lines(rows, str(mv["desc"]), S.DIM, I.SMALL, inner)
 		rows.append({"gap": 8.0})
-		I._lines(rows, "Holds no word. Until it does, your hold is your own.", S.TEXT, I.SMALL, inner)
+		I._lines(rows, "The ring is empty. Load a word, and your HOLD attack becomes the ring's attack with the word's effect. With no word loaded, HOLD uses your own attack.", S.TEXT, I.SMALL, inner)
 		return rows
 	var hw: String = str(hd["w"])
 	var hero = I.hero
@@ -704,7 +709,7 @@ func _ring_rows(inner: float) -> Array:
 		rows.append({"parts": ln, "px": I.NORMAL})
 	rows.append({"gap": 6.0})
 	var el: String = "" if rr["element"] == null or str(rr["element"]) == "phys" else str(rr["element"]) + " "
-	I._lines(rows, "%s %sdamage a hit. Holds %d." % [("%d" % hits[0]) if hits[0] == hits[1] else ("%d to %d" % hits), el, int(hd["n"])], Color.WHITE, I.SMALL, inner)
+	I._lines(rows, "%s %sdamage a hit. The ring holds %d words." % [("%d" % hits[0]) if hits[0] == hits[1] else ("%d to %d" % hits), el, int(hd["n"])], Color.WHITE, I.SMALL, inner)
 	for i in rr["lines"].size():
 		rows.append({"gap": 8.0})
 		I._lines(rows, str(rr["lines"][i]), S.DIM if i == 0 else S.TEXT, I.SMALL, inner)
@@ -806,6 +811,8 @@ func stats() -> void:
 ## What stands over the game's half on the GEAR page when nothing is read there: a level's +5 to place, his numbers as they change, the Pack
 ## Collar's companions.
 func beside() -> void:
+	if I.main != null and I.main.lesson_now() != null:
+		return
 	if I._page != "gear" or I.shop != "" or I.altar >= 0 or I.wsmith != "" or I.svc != "" or I._rb_on != "" or not I._picked.is_empty() or I._reading() != "":
 		return
 	var w := minf(S.u(560.0), g1 - g0)
@@ -842,7 +849,7 @@ func _levelup(x: float, w: float) -> void:
 	h += 8.0
 	var r := Rect2(x, maxf(8.0, (I._vh() - h) / 2.0), w, h)
 	S.panel(I, r)
-	S.text(I, r.position + Vector2(18, 16), "LEVEL UP: CHOOSE ONE", S.CYAN)
+	S.text(I, r.position + Vector2(18, 16), "CHOOSE AN ATTRIBUTE", S.CYAN)
 	if I.loot.points > 1:
 		S.text(I, Vector2(r.end.x - 34.0, r.position.y + 16.0), "x%d" % I.loot.points, S.TEXT, S.LINE, "r")
 	var y := r.position.y + S.CAP + 30.0
@@ -911,7 +918,9 @@ func card(rows: Array, buttons: Array, about, w: float, inner: float, blink: boo
 		h -= I._row_h(rows.pop_back())
 	var x := g1 - w
 	var mid: float = about.get_center().y if about != null else I._vh() / 2.0
-	var y := clampf(roundf(mid - h / 2.0) if from < 0.0 else from, 10.0, maxf(10.0, I._vh() - h - 12.0))
+	# (THE FIRST BURN SHOWN: its line stands under the buttons, burn_lesson.gd)
+	var under: float = I.main.burn_lesson.under() if I.main != null and I.main.burn_lesson != null else 0.0
+	var y := clampf(roundf(mid - h / 2.0) if from < 0.0 else from, 10.0, maxf(10.0, I._vh() - h - 12.0 - under))
 	if I._tall():
 		y = maxf(8.0, I.size.y - I._ph() - h - 10.0)
 	var box := Rect2(x, y, w, h)
@@ -1059,14 +1068,14 @@ func _beside_card(q: Vector2, w: float, worn: Dictionary, top: float) -> void:
 			S.button(I, tr, ["LEFT RING", "RIGHT RING"][k], I._gb_ring == "ring%d" % (k + 1))
 			I._gb_hit(tr, "gb_ring%d" % (k + 1))
 	elif not ps.is_empty():
-		S.text(I, q - Vector2(-4, S.STEP + 3.0), "EQUIPPED" if ps.size() == 1 else "BOTH COME OFF", S.TEXT, S.LINE, "l", true)
+		S.text(I, q - Vector2(-4, S.STEP + 3.0), "EQUIPPED" if ps.size() == 1 else "BOTH ITEMS COME OFF", S.TEXT, S.LINE, "l", true)
 	if ps.is_empty():
 		var box := Rect2(q, Vector2(w, 86))
 		S.panel(I, box, false)
 		var c := Rect2(q + Vector2(10, 10), Vector2(66, 66))
 		S.slot(I, c)
 		thing(I.ghost(str(worn["slot"])), c, 0.3)
-		S.text(I, Vector2(c.end.x + 14.0, q.y + 43.0 - S.CAP / 2.0), "Nothing on", S.DIM)
+		S.text(I, Vector2(c.end.x + 14.0, q.y + 43.0 - S.CAP / 2.0), "No gear equipped", S.DIM)
 		if worn.get("note", "") != "":
 			var ls: Array = S.wrap(worn["note"], w, S.LINE)
 			for i in ls.size():

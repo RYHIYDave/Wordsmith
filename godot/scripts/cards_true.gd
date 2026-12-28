@@ -29,7 +29,7 @@ const MOVES := {
 	"charge": "Charge at a spot up to 6m away, hitting every enemy in your way for 60% damage. Where you stop, enemies right in front of you are hit again for 60% damage. You cannot be hurt while charging.",
 	"shot": "Shoot an arrow at one enemy for 130% damage.",
 	"volley": "24 arrows rain within 2.2m of where you aim for 2.4 seconds. Each arrow hits enemies within 0.8m for 70% damage.",
-	"snipe": "HOLD to draw for up to 1.5 seconds, then release: an arrow that pierces all enemies and knocks enemies back. Deals 72% to 312% damage. The longer you draw, the harder, wider and faster the arrow.",
+	"snipe": "HOLD to draw for up to 1.5 seconds, then release: an arrow that pierces all enemies and knocks enemies back. Deals 72% to 312% damage. A longer draw makes the arrow hit harder, fly faster and strike a wider path.",
 	"wave": "Swing the staff: a wave of force that pierces every enemy on the way for 140% damage.",
 	"orb": "An Orb appears where you aim and sends out a wave of force every 1 second for 5 seconds, hitting enemies within 2.2m for 81% damage. Up to 2 Orbs at once.",
 	"hellbolt": "Hurl a bolt of hellfire at one enemy for 131% damage. The enemy also takes 50% of the bolt's damage per second for 4 seconds.",
@@ -48,7 +48,7 @@ const TALENTS := {
 	"warrior": {
 		"greatsword": "Weapon. Every weapon you find is a Greatsword. TAP: Strike. HOLD: Whirl, one spin for 210% damage. SWIPE: Lunge.",
 		"gswhirlwind": "Whirl becomes Whirlwind: spin for 2.4 seconds, hitting all enemies within 2m every 0.3 seconds for 83% damage.",
-		"twinaxes": "Axe Throw becomes Twin Axes: throws 2 axes, one to each side of your aim, for 78% damage each.",
+		"twinaxes": "Axe Throw becomes Twin Axes: throws 2 axes, 1 axe to each side of your aim, for 78% damage each.",
 		"tremors": "Earthquake becomes Tremors: the ground shakes 3 times, 0.35 seconds apart, each 0.6m wider, for 130%, 78% and 46% damage.",
 	},
 	"ranger": {

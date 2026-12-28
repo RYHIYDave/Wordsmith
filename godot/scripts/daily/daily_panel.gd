@@ -38,6 +38,8 @@ var _hits: Array = []
 var _hero = null
 ## (that hero the Demon: his pictures are his card's, half the size)
 var _demon := false
+## (how fast he stands: as in the world, hero.gd stand_rate)
+var _rate := 30.0
 var _was_paused := false
 var _hidden: Array = []
 
@@ -83,6 +85,8 @@ func _ready() -> void:
 	# (THE DEMON, his card's pictures: his others are coloured only as he is played; THE RANGER PAINTED ANEW, a group of her own)
 	_demon = c == "demon"
 	_hero = BakedHero.new("res://assets/heroes", "demon-card", "card", c) if _demon else BakedHero.new("res://assets/heroes", main.Hero.group_of(c))
+	var clips: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/heroes/clips.json"))
+	_rate = main.Hero.stand_rate(_hero, preload("res://scripts/heroes/demon.gd").CARD if _demon else clips.get(c, {}))
 
 
 ## What the shop knows the day's hero by: the Demon by the Warlock's purchase (class_cards.gd SHOP_AS).
@@ -325,7 +329,7 @@ func _stand(at: Vector2, k: float, a := 1.0) -> void:
 	var c: int = _hero.count(side, 0 if _demon else BakedHero.IDLE)
 	if c == 0:
 		return
-	var f: Dictionary = _hero.frame(side, 0 if _demon else BakedHero.IDLE, int(t * 12.0) % c)
+	var f: Dictionary = _hero.frame(side, 0 if _demon else BakedHero.IDLE, int(t * _rate) % c)
 	var p: Dictionary = f["part"]
 	var tex: AtlasTexture = f["tex"]
 	var u := k / (4.0 if _demon else 2.0)
@@ -377,7 +381,7 @@ func _draw_day(W: float, H: float) -> void:
 	# --- what counts, and down
 	var by := p.y + ph - 38.0
 	var half := state == "half"
-	var line := "Your time so far: %s. It goes on where you stood." % Daily.told(_time_kept()) if half else "One try. The clock starts with your first step."
+	var line := "Your time so far: %s. The clock goes on when you return to the floor." % Daily.told(_time_kept()) if half else "One try. The clock starts with your first step."
 	_t(line, p.x + 12, by + 5, T["text"])
 	_t(main.PortalRun.named_level("Next floor in %s") % Daily.till_next(), p.x + 12, by + 19, T["dim"])
 	_btn(Rect2(p.x + pw - 126, by, 116, 28), "CARRY ON" if half else "GO DOWN", "go", true)
@@ -423,7 +427,7 @@ func _draw_moves(x: float, y: float, wd: float) -> void:
 			_box(pr.position.x, pr.position.y, pr.size.x, pr.size.y, T["slot"], T["accent"] if taken and not hand["from"].is_empty() else T["edge"], "slot")
 			_hits.append([pr, "pouch"])
 			if words.is_empty():
-				_t("Lay it aside", mid, py + 10, T["dim"], {"align": "center"})
+				_t("Lay the word aside", mid, py + 10, T["dim"], {"align": "center"})
 			for j in words.size():
 				var r := Rect2(x + 1.0 + j * (z + 2.0), py + 1.0, z, z)
 				_word_in(r, words[j], hand.get("w", "") == words[j] and hand["from"].is_empty())
@@ -433,7 +437,7 @@ func _draw_moves(x: float, y: float, wd: float) -> void:
 	if card != "":
 		var W0: Dictionary = Words.word(card)
 		_t(str(W0["name"]).to_upper(), x, py + 2, hud_color(card))
-		_t(say if say != "" else "Tap where it goes.", x + wd, py + 2, T["bad"] if say != "" else T["accent"], {"align": "right"})
+		_t(say if say != "" else "Tap a slot for the word.", x + wd, py + 2, T["bad"] if say != "" else T["accent"], {"align": "right"})
 		var yy := py + 13.0
 		for q in [["IN FRONT", "frontText"], ["BEHIND", "behindText"]]:
 			var room := 2
@@ -448,8 +452,11 @@ func _draw_moves(x: float, y: float, wd: float) -> void:
 		if say != "":
 			_t(say, mid, py + 4, T["bad"], {"align": "center"})
 		elif may_move():
-			_t("Tap a word, then where it goes.", mid, py + 4, T["accent"], {"align": "center"})
-			_t("In front: what the blow does. Behind: what it leaves.", mid, py + 15, T["dim"], {"align": "center", "font": "small"})
+			_t("Tap a word, then the slot for the word.", mid, py + 4, T["accent"], {"align": "center"})
+			var yy := py + 15.0
+			for l in _wrap("A word in front changes the attack's hit. A word behind adds what follows the hit.", wd, "small"):
+				_t(str(l), mid, yy, T["dim"], {"align": "center", "font": "small"})
+				yy += 9.0 if S.ON else 6.0
 
 
 func hud_color(word: String) -> Color:
@@ -510,7 +517,7 @@ func _draw_done(W: float, H: float) -> void:
 ## "Fell at the Unfinished, 7:31. A new floor tomorrow."
 func end_line(r: Dictionary) -> String:
 	if r.get("late", false):
-		return main.PortalRun.named_level("The day had turned. A new floor waits.")
+		return main.PortalRun.named_level("The daily floor changed during your run. A new floor waits.")
 	return main.PortalRun.named_level("Fell %s, %s. A new floor tomorrow.") % [str(r.get("at", "")), Daily.told(float(r.get("ms", 0)) / 1000.0)]
 
 

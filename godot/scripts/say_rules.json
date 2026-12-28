@@ -1,0 +1,8 @@
+{"_": "EVERY TEXT SAYS WHAT HAPPENS: the four rules a script can hold a text to (docs/audit/2026-12-27/say_what_happens). Read by check_no_it.gd (the cards, from the running game) and tools/say_what_happens.py (every text in the scripts and quests). `ok` in say_ok.json: texts looked at by eye that may stay.",
+ "rules": [
+  ["names nothing", "\\b(?:it|its|itself|it's|it'll|they|them|their|theirs|themselves|they're|he|him|his|she|her|hers)\\b|\\b(?:these|those|this|that)\\b(?=[.,;:!?]|$| (?:is|was|does|will|can|has|and|or|to|in|on|for|goes|makes|becomes)\\b)|\\bones?\\b(?=[.,;:!?]|$| (?:is|was|on|in|at)\\b)|\\b(?:here|there)\\b(?! (?:is|are|was|were)\\b)"],
+  ["says not what happens", "\\b(?:gone|used up|uses up|lost|gets?|got|has an effect|something|somehow|a bit|a little|a moment|anything|things?|stuff|at low life)\\b|^(?!.*(?:\\d|%[sd]|\\{)).*\\b(?:stronger|better|harder|weaker)\\b"],
+  ["another word", "\\b(?:propert(?:y|ies)|affix(?:es)?|flasks?|tiles?)\\b"],
+  ["no number", "\\b(?:half|a third|twice|double|a quarter|as much again)\\b"],
+  ["how much is not said", "^(?!.*(?:\\d|%[sd]|\\{)).*\\b(?:increased|reduced) (?:\\w+ ){0,3}(?:damage|AOE|speed|life)\\b|^(?!.*(?:\\d|%[sd]|\\{)).*\\b(?:last longer|are shorter|heals? on hit)\\b"]
+ ]}

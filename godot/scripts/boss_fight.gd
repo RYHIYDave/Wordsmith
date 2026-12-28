@@ -131,7 +131,7 @@ func _line() -> String:
 		if is_instance_valid(m):
 			most += float(m.max_life)
 	var left := roundi(100.0 * life / maxf(1.0, most))
-	return "Fell to %s after %s, %s used. His life left: %d%%." % [name_of.substr(0, 1).to_lower() + name_of.substr(1) if name_of.begins_with("The ") else name_of, took, fl, left]
+	return "You died to %s after %s, with %s used. The boss had %d%% life left." % [name_of.substr(0, 1).to_lower() + name_of.substr(1) if name_of.begins_with("The ") else name_of, took, fl, left]
 
 
 ## Back in the practice room (the game begun again), told how it went.

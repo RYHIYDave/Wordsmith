@@ -19,7 +19,7 @@
 ##     move it is only lent (game.ts placeWord): it is set at once, the word that was there goes back to his words, and it is
 ##     taken out again by dragging it out, a second press on it, or the right button (unsocket). What a slot refuses is said in
 ##     the game's own words (loadout.gd problem: "One damage word per side", "Already there"). On a piece of gear it is used
-##     up (game.ts imbue): the screen asks once (BURN IT, CANCEL), what it becomes is rolled, and the card says what it
+##     up (game.ts imbue): the screen asks once (BURN RUNE, KEEP RUNE), what it becomes is rolled, and the card says what it
 ##     became.
 ##   THE BAG: 24, eight to a row. A press wears the piece (what was worn there goes to the bag in its place). Under each
 ##     piece its four places for properties (ui/panels.ts drawItemPips): those it was found with, the words burned in, each
@@ -29,7 +29,7 @@
 ## piece shows its own card: its name in its rarity's colour, its kind, its properties, the words burned into it, the room
 ## it has left.
 ## A NEW PLAYER'S FIRST WORD (ui/guide.ts guideCoach): while it waits, the page is the attacks', a line under them says where
-## it goes, and it goes nowhere else ("Your first word goes on an attack").
+## it goes, and it goes nowhere else ("Set your first word on an attack first").
 ## LEXICON beside the bag (WORD_LEX): every word he holds on a panel of its own over the game's half. At a service, the tile at
 ## the end of the words' line (WORD_ROOM): ALL turns the bottom to every word, BAG back to the bag.
 ## THE RUNE BAG AND THE MELDING STONE (RUNE_BAG, on at his yes, 23 Nov 2026: “Build both in the game (Recommended)”): the LEXICON
@@ -71,10 +71,7 @@ const AttrTint := preload("res://scripts/attr_tint.gd")
 const MeldStone := preload("res://scripts/meld_stone.gd")
 ## (THE FIRST MELD: the guide's pointer, drawn as it is on the flask)
 const Guide := preload("res://scripts/guide.gd")
-## THE FIRST BURN, TAUGHT AT THE ARMOURER (loot.gd BURN_TUT): its steps on this screen and their pointer (burn_tut.gd); where the card
-## shows what a word could become on a piece, and the card itself, as last drawn (_draw_reading), for its pointer
-const BurnTut := preload("res://scripts/burn_tut.gd")
-var _bt  # burn_tut.gd
+## THE FIRST BURN, SHOWN AT THE ARMOURER (burn_lesson.gd, which makes this screen's own presses): where the card says what a rune could become, and the card itself, as last drawn.
 var _bt_could := Rect2()
 var _bt_card := Rect2()
 ## (his yes to the mock-up, 23 Nov 2026: “Build both in the game (Recommended)”)
@@ -259,7 +256,6 @@ func _ready() -> void:
 	_tal = TalentsPage.new(self, _hud["theme"], _hud["palette"])
 	_rb = RuneBag.new(self)
 	_ms = MeldStone.new(self)
-	_bt = BurnTut.new(self)
 	visible = false
 	if not InputMap.has_action("inventory"):
 		InputMap.add_action("inventory")
@@ -272,7 +268,7 @@ func _ready() -> void:
 func _process(dt: float) -> void:
 	# (not over the death screen, nor for one fallen: it closed the screen and he spent points dead; the bug hunt's sixth round)
 	var fallen: bool = main != null and main.hero != null and not main.hero.alive
-	if Input.is_action_just_pressed("inventory") and not fallen and not (main != null and main.potion_lesson != null and main.potion_lesson.up()) and not (main != null and (main._title != null or main._cards != null)) and not (_rb != null and _rb.typing()):
+	if Input.is_action_just_pressed("inventory") and not fallen and not (main != null and main.lesson_up()) and not (main != null and (main._title != null or main._cards != null)) and not (_rb != null and _rb.typing()):
 		toggle()
 	if not visible:
 		return
@@ -337,10 +333,6 @@ func toggle() -> void:
 		altar_holds = null
 		wsmith = ""
 		svc = ""
-		_fm_closed()
-		# (THE FIRST BURN: closed at BURN IT, it is over; before it, it waits)
-		if _bt != null:
-			_bt.closed()
 		# (THE CLICK THAT CLOSED IT IS NO BLOW: his “pressing DONE in the inventory screen also inputs an attack when it closes”,
 		# 28 Nov 2026; DONE, a shop's or a service's close, as CONTINUE on the start screen: main.gd _drop_held_clicks)
 		if main != null:
@@ -785,7 +777,7 @@ func _press(action: String, arg) -> void:
 		"tab":
 			if arg != _page:
 				if loot.first_word_waits() and arg != "attacks":
-					_say("Your first word goes on an attack")
+					_say("Set your first word on an attack first")
 				else:
 					# (a word in hand is carried to the new page; whatever was being read is put down)
 					_page = arg
@@ -814,7 +806,7 @@ func _press(action: String, arg) -> void:
 				_look = arg
 			else:
 				_look = null
-				_say("Pick a word first, or drag it here" if loot.spare() > 0 else "No spare words")
+				_say("Pick a word first, or drag a word to the slot" if loot.spare() > 0 else "You have no spare word")
 		"ring", "ring_read", "ring_one", "ring_all", "ring_empty":
 			_picked = {}
 			_read_on = true
@@ -881,9 +873,6 @@ func _press(action: String, arg) -> void:
 				_burned()
 		"no":
 			_pending = {}
-		"bt_next", "bt_skip", "bt_end", "bt_box":
-			# (THE FIRST BURN: its box's buttons, burn_tut.gd)
-			_bt.press(action)
 		"buy":
 			loot.buy(shop, arg)
 		"buyback":
@@ -928,7 +917,7 @@ func _press(action: String, arg) -> void:
 		"front", "behind":
 			var g: Array = hero.loadout.slots(0, action)
 			if g.is_empty():
-				_say("No socket there")
+				_say("The attack has no word slot in this place yet")
 			elif g[0] != null:
 				_unsocket(0, action, 0)
 			elif loot.spare() > 0:
@@ -1046,11 +1035,11 @@ func _burned() -> void:
 func place_problem(i: int, side: String, k: int, w: String) -> String:
 	var g: Array = hero.loadout.slots(i, side)
 	if k < 0 or k >= g.size():
-		return "No socket there"
+		return "The attack has no word slot in this place yet"
 	if int(loot.words.get(w, 0)) <= 0:
-		return "No spare word"
+		return "You have no spare word of this kind"
 	if g[k] == w:
-		return "Already there"
+		return "The attack already has the word %s on this side" % str(Words.word(w)["name"]).to_upper()
 	if g[k] == null:
 		return hero.loadout.problem(i, side, w)
 	var after: Array = g.duplicate()
@@ -1105,7 +1094,7 @@ func place(i: int, side: String, k: int, w: String) -> String:
 func _unsocket(i: int, side: String, k: int) -> bool:
 	var w: String = hero.loadout.take(i, side, k)
 	if w == "":
-		_say("Nothing there")
+		_say("No word in this slot")
 		return false
 	loot.words[w] = int(loot.words.get(w, 0)) + 1
 	loot.sfx.play("equip", -4.0)
@@ -1191,12 +1180,12 @@ func _ring_press(action: String) -> void:
 		"ring_one", "ring_all":
 			var w: String = _word if _word != "" else held
 			if w == "":
-				_say("Pick a word first, or drag it here" if loot.spare() > 0 else "No spare words")
+				_say("Pick a word first, or drag a word to the slot" if loot.spare() > 0 else "You have no spare word")
 				return
 			_ring_load(w, 1 if action == "ring_one" else 9999)
 		"ring_empty":
 			var n: int = hero.rings.empty(it)
-			_say(("%d back to your words" % n) if n > 0 else "The ring is empty")
+			_say(("%d taken out of the ring, back to your spare words" % n) if n > 0 else "The ring is empty")
 			hero.loadout._r = [null, null, null]
 
 
@@ -1268,14 +1257,14 @@ func _ring_read(x: float, y: float, w: float, end: float) -> void:
 				_draw_name(ln, x, y, NORMAL)
 			y += 10.0 * K
 		var el: String = "" if rr["element"] == null or str(rr["element"]) == "phys" else str(rr["element"]) + " "
-		rows.append(["%s %sdamage a hit. Holds %d." % [("%d" % hits[0]) if hits[0] == hits[1] else ("%d to %d" % hits), el, int(hd["n"])], Color.WHITE])
+		rows.append(["%s %sdamage a hit. The ring holds %d words." % [("%d" % hits[0]) if hits[0] == hits[1] else ("%d to %d" % hits), el, int(hd["n"])], Color.WHITE])
 		for i in rr["lines"].size():
 			rows.append([rr["lines"][i], DIM if i == 0 else TEXT])
 	else:
 		_top(Vector2(x, y), str(mv["verb"]), NORMAL, PICK)
 		y += 10.0 * K
 		rows.append([str(mv["desc"]), DIM])
-		rows.append(["Holds no word. Until it does, your hold is your own.", TEXT])
+		rows.append(["The ring is empty. Load a word, and your HOLD attack becomes the ring's attack with the word's effect. With no word loaded, HOLD uses your own attack.", TEXT])
 	for row in rows:
 		var parts := _wrap(row[0], w, SMALL)
 		var cut := false
@@ -1505,20 +1494,11 @@ func _draw() -> void:
 		draw_rect(Rect2(-gl, -gt, W + gl + gr, _vh() + gt + gb), PANEL)
 	var first: bool = loot.first_word_waits()
 	_rb_on = ""
-	# (THE FIRST MELD: the step his half is on this frame, for the bag's pointer and the stone's line)
-	_fm = fm_now()
-	var fm_tile: String = str(_fm.get("word", "")) if _fm.get("point", "") == "tile" else ""
-	var fm_was: String = _fm_key
-	_fm_key = fm_tile
 	if RUNE_BAG.on and wsmith == "meld":
 		# (THE RUNE BAG beside the melding stone, on this panel's half)
 		_rb_on = "panel"
-		_rb.fm_point = fm_tile
 		_rb.draw(Rect2(0, 0, W, _vh()), true)
 		_half(1)
-		# (a rune newly pointed at, out of view: the bag shown on ALL and scrolled to it, once)
-		if fm_tile != "" and fm_tile != fm_was and not _rb.tile_shown(fm_tile):
-			_rb.show_word(fm_tile)
 	elif Slate.ON:
 		_nu.head(first, blink)
 		_tal_buttons = []
@@ -1638,8 +1618,6 @@ func _draw() -> void:
 	# the card of the piece pointed at
 	elif not _hover.is_empty() and _hover["item"] != null and _word == "" and _pending.is_empty() and not _fingers():
 		_card(_hover["item"], _to_screen(_hover["at"]))
-	# (THE FIRST BURN: its step's pointer and its box, over everything: burn_tut.gd)
-	_bt.draw(_bt.now())
 
 
 # --- the ATTACKS page ---
@@ -2191,11 +2169,11 @@ func _lv_lines(a: String, ch: Array, w: float) -> Array:
 			lines.append(["nums", row])
 	var note := ""
 	if a == "dex" and loot.DEFENCE_LAYERS and not keys.has("dodge"):
-		note = "No dodge yet: needs dodge on your gear" if float(hero.stats.get("dodge", 0.0)) <= 0.0 else "No more dodge from it right now"
+		note = "Dexterity raises dodge only when your gear carries dodge" if float(hero.stats.get("dodge", 0.0)) <= 0.0 else "More Dexterity adds no dodge right now"
 	elif a == "int" and loot.DEFENCE_LAYERS and not keys.has("barrier"):
-		note = "No barrier yet: needs barrier on your gear"
+		note = "Intelligence raises Barrier only when your gear carries Barrier"
 	elif ch.is_empty():
-		note = "Changes nothing you can see right now"
+		note = "This attribute changes none of your numbers right now"
 	if note != "":
 		for part in _wrap(note, w, SMALL):
 			lines.append(["text", part, DIM])
@@ -2623,7 +2601,8 @@ func _draw_reading(blink: bool, first: bool) -> void:
 	if _word != "" and int(loot.words.get(_word, 0)) <= 0:
 		_word = ""
 	var what := _reading()
-	if what == "":
+	# (A LESSON UP, lesson.gd: the rune in hand is told of there; of this only the armourer's card that asks)
+	if what == "" or what != "pending" and main != null and main.lesson_now() != null:
 		return
 	var W := _hw()
 	_sl = Slate.ON
@@ -2637,28 +2616,28 @@ func _draw_reading(blink: bool, first: bool) -> void:
 		"pending":
 			about = _cell_rect(_pending["where"])
 			_piece_rows(rows, _pending["word"], _pending["where"], true, inner)
-			# (SPLITTING AND BINDING: SPLIT IT, BIND THEM; Binding's only once its second piece is pressed)
-			var yes := "SPLIT IT" if _pending["word"] == "splitting" else ("BIND THEM" if _pending["word"] == "binding" else "BURN IT")
-			buttons = [["CANCEL", "no"]] if _pending["word"] == "binding" and not _pending.has("with") else [[yes, "yes"], ["CANCEL", "no"]]
+			# (SPLITTING AND BINDING: SPLIT GEAR, BIND GEAR; Binding's only once its second piece is pressed)
+			var yes := "SPLIT GEAR" if _pending["word"] == "splitting" else ("BIND GEAR" if _pending["word"] == "binding" else "BURN RUNE")
+			buttons = [["CANCEL", "no"]] if _pending["word"] == "binding" and not _pending.has("with") else [[yes, "yes"], ["CANCEL" if _pending["word"] == "splitting" or _pending["word"] == "binding" else "KEEP RUNE", "no"]]
 		"over":
 			about = _over["r"]
 			if _over["kind"] == "slot":
 				_slot_rows(rows, _word, _over["i"], _over["side"], _over["k"], inner, dragging)
 			elif _over["kind"] == "sell":
 				# (THE WORDSMITH'S TRADE: what letting go does: ui/trades.ts wordRead)
-				_lines(rows, "Let go, and he pays %d gold for %s." % [loot.word_sell_value(), Words.word(_word)["name"]], GOLD, SMALL, inner)
+				_lines(rows, "Let go to sell the word %s to the wordsmith for %d gold." % [Words.word(_word)["name"], loot.word_sell_value()], GOLD, SMALL, inner)
 			elif _over["kind"] == "meld":
 				# (WORDMELDING: over the wordsmith's half: what letting go does, or why it will not go in: ui/meld.ts wordRead)
 				var no := _ws_problem(_word)
 				if no != "":
 					_lines(rows, no, BAD, NORMAL, inner)
 				else:
-					_lines(rows, "Let go, and %s is laid in to be melded." % Words.word(_word)["name"], PICK, SMALL, inner)
+					_lines(rows, "Let go to lay the word %s in the Meldstone." % Words.word(_word)["name"], PICK, SMALL, inner)
 			elif _over.has("where"):
 				_piece_rows(rows, _word, _over["where"], false, inner)
 		"result":
 			var lit: bool = _result["t"] < 0.7 and int(_result["t"] * 10.0) % 2 == 0
-			_lines(rows, "%s was burned into %s. It became:" % [_form(_result["word"], "name"), _result["item"]], TEXT, SMALL, inner)
+			_lines(rows, "The energy of the %s rune now lives in the %s. New modifier:" % [_form(_result["word"], "name"), _result["item"]], TEXT, SMALL, inner)
 			var big: bool = _width(_result["text"], NORMAL * 2) <= inner
 			_lines(rows, _result["text"], Color.WHITE if lit else loot.word_color(_result["word"]), NORMAL * 2 if big else NORMAL, inner)
 		"hand":
@@ -2674,13 +2653,13 @@ func _draw_reading(blink: bool, first: bool) -> void:
 			_lines(rows, Words.word(_word)["about"], Color.WHITE, NORMAL, inner)
 			# (THE DOOR WORDS, door_words.gd: only the Rim's door takes one)
 			if DoorWords.is_door(_word) and not DoorWords.reach():
-				_lines(rows, "It goes on no move and on no gear.", TEXT, SMALL, inner)
+				_lines(rows, "A door word fits no attack and no gear.", TEXT, SMALL, inner)
 			elif DoorWords.is_door(_word):
-				_lines(rows, "Lay it in the Rim's door: it is burned into the next %s. %s." % ["floor" if main.OneRun.on() else "endless level", DoorWords.line(_word, true).trim_suffix(".")], TEXT, SMALL, inner)
+				_lines(rows, "Lay the rune in the door at the Shaft's Rim. The rune burns into the next %s. %s." % ["level" if main.OneRun.on() else "endless level", DoorWords.line(_word, true).trim_suffix(".")], TEXT, SMALL, inner)
 			elif first:
-				_lines(rows, _tap("Drag it onto an attack, or click a slot.", "Drag it onto an attack, or tap a slot."), TEXT, SMALL, inner)
+				_lines(rows, _tap("Drag the word onto an attack, or click a word slot.", "Drag the word onto an attack, or tap a word slot."), TEXT, SMALL, inner)
 			elif _page == "attacks":
-				_lines(rows, _tap("Drag it onto an attack, or click a slot: it can be taken out again.", "Drag it onto an attack, or tap a slot: it can be taken out again."), TEXT, SMALL, inner)
+				_lines(rows, _tap("Drag the word onto an attack, or click a word slot. A set word can be taken out again.", "Drag the word onto an attack, or tap a word slot. A set word can be taken out again."), TEXT, SMALL, inner)
 			else:
 				_lines(rows, hand_hint(), TEXT, SMALL, inner)
 			# (WORDMELDING: with the wordsmith's half melding, its hint and TO THE MELD: ui/meld.ts wordHint, wordButtons)
@@ -2692,11 +2671,11 @@ func _draw_reading(blink: bool, first: bool) -> void:
 			# (THE LEXICON: what keeping it in the book costs, and KEEP: ui/lexicon.ts wordHint, wordButtons)
 			elif svc == "lexicon":
 				var cost: int = loot.keep_cost()
-				_lines(rows, ("Keeping it here costs %d gold: you have %d." % [cost, loot.gold]) if loot.gold < cost else "Kept here, it waits for your next character.", DIM, SMALL, inner)
+				_lines(rows, ("Keeping the word in the Lexicon costs %d gold. You have %d gold." % [cost, loot.gold]) if loot.gold < cost else "A word kept in the Lexicon waits for your next hero.", DIM, SMALL, inner)
 				buttons = [["KEEP: %d GOLD" % cost, "lx_keep"]]
 			# (THE WORDSMITH'S TRADE: his half on its first page: what he pays, and SELL: ui/trades.ts wordHint, wordButtons)
 			elif wsmith == "trade":
-				_lines(rows, "He pays %d gold for a spare word." % loot.word_sell_value(), DIM, SMALL, inner)
+				_lines(rows, "The wordsmith pays %d gold for a spare word." % loot.word_sell_value(), DIM, SMALL, inner)
 				buttons = [["SELL: %d GOLD" % loot.word_sell_value(), "ws_sell"]]
 		"look":
 			for c in _slots:
@@ -2719,7 +2698,7 @@ func _draw_reading(blink: bool, first: bool) -> void:
 					for p in _wrap(str(l), inner, SMALL):
 						rows.append({"t": p, "c": Color.WHITE, "px": SMALL, "tint": tint, "nth": nth})
 						nth += AttrTint.pieces(p, tint, nth)[1]
-			_lines(rows, _tap("Drag it out, or right-click it, to take it back.", "Drag it out to take it back."), DIM, SMALL, inner)
+			_lines(rows, _tap("Drag the word out of the slot, or right-click the word, to take the word back.", "Drag the word out of the slot to take the word back."), DIM, SMALL, inner)
 	if rows.is_empty():
 		_sl = false
 		return
@@ -2834,8 +2813,8 @@ func _slot_rows(rows: Array, w: String, i: int, side: String, k: int, inner: flo
 		return
 	_lines(rows, Words.word(w)["frontText"] if side == "front" else Words.word(w)["behindText"], Color.WHITE, NORMAL, inner)
 	if back != null:
-		_lines(rows, "%s is there now. It goes back to your words." % _form(back, "name"), TEXT, SMALL, inner)
-	_lines(rows, "Let go to set it. It can be taken out again." if dragging else _tap("Click to set it. It can be taken out again.", "Tap to set it. It can be taken out again."), DIM, SMALL, inner)
+		_lines(rows, "The word %s in this slot goes back to your spare words." % _form(back, "name"), TEXT, SMALL, inner)
+	_lines(rows, ("Let go to set the word %s. A set word can be taken out again." if dragging else _tap("Click to set the word %s. A set word can be taken out again.", "Tap to set the word %s. A set word can be taken out again.")) % _form(w, "name"), DIM, SMALL, inner)
 
 
 ## A word about to be burned into a piece of gear: what it could become there (ui/inventory.ts itemPreview); `asking`, the
@@ -2844,13 +2823,16 @@ func _piece_rows(rows: Array, w: String, where, asking: bool, inner: float) -> v
 	var it = loot.piece(where)
 	if it == null:
 		return
-	var head: Array = [{"text": _form(w, "name"), "color": loot.word_color(w), "small": false}, {"text": "on", "color": DIM, "small": true}]
 	var named := {"text": it["name"], "color": loot.RARITY_COLOR[int(it["rarity"])], "small": false}
-	if _name_w(head + [named], NORMAL) <= inner:
-		rows.append({"parts": head + [named], "px": NORMAL})
-	else:
-		rows.append({"parts": head, "px": NORMAL})
-		rows.append({"parts": [named], "px": NORMAL})
+	var parts: Array = [{"text": _form(w, "name"), "color": loot.word_color(w), "small": false}, {"text": "on", "color": DIM, "small": true}, named]
+	if not w in ["splitting", "binding"]:
+		named["text"] = str(it["name"]).to_upper()
+		parts = [{"text": "BURN", "color": TEXT, "small": false}, parts[0], {"text": "INTO", "color": TEXT, "small": false}]
+		# (a name wider than the card on as many lines as it needs)
+		for ln in _wrap(named["text"], inner, NORMAL):
+			parts.append(named.merged({"text": ln}, true))
+	for ln in _name_lines(parts, inner, NORMAL):
+		rows.append({"parts": ln, "px": NORMAL})
 	var why: String = "" if asking else loot.burn_problem(w, where)
 	if why != "":
 		_lines(rows, why, BAD, NORMAL, inner)
@@ -2858,33 +2840,37 @@ func _piece_rows(rows: Array, w: String, where, asking: bool, inner: float) -> v
 	# (SPLITTING AND BINDING: what it will do to the piece: ui/inventory.ts itemPreview)
 	if w == "splitting":
 		var n: int = int(it.get("affixes", 0)) + it.get("imbues", []).size()
-		_lines(rows, "It splits in two: its %d properties shared between it and a second like it, at random." % n, Color.WHITE, SMALL, inner)
-		_lines(rows, "Which go where is rolled. The word is used up." if asking else ("Let go to choose this." if not _drag.is_empty() and _drag["moving"] else _tap("Click to choose this.", "Tap to choose this.")), DIM, SMALL, inner)
+		_lines(rows, "SPLITTING turns the %s into two. The %d modifiers are shared out between the two at random." % [it["name"], n], Color.WHITE, SMALL, inner)
+		_lines(rows, "The SPLITTING rune burns up. The second %s goes into your bag." % it["name"] if asking else ("Let go to choose the %s." if not _drag.is_empty() and _drag["moving"] else _tap("Click to choose the %s.", "Tap to choose the %s.")) % it["name"], DIM, SMALL, inner)
 		return
 	if w == "binding":
 		var other = loot.piece(_pending["with"]) if asking and _pending.has("with") else null
 		if other == null:
-			_lines(rows, "Now press the piece to bind into it: another of the same kind." if asking else "It takes another piece of the same kind into it.", Color.WHITE, SMALL, inner)
-			_lines(rows, "The other piece is gone after." if asking else ("Let go to choose this." if not _drag.is_empty() and _drag["moving"] else _tap("Click to choose this.", "Tap to choose this.")), DIM, SMALL, inner)
+			_lines(rows, ("Now press other gear for the same slot. The %s takes over modifiers from the gear you press." % it["name"]) if asking else ("BINDING moves modifiers from other gear for the same slot into the %s." % it["name"]), Color.WHITE, SMALL, inner)
+			_lines(rows, "The other gear is destroyed, and the BINDING rune burns up." if asking else ("Let go to choose the %s." if not _drag.is_empty() and _drag["moving"] else _tap("Click to choose the %s.", "Tap to choose the %s.")) % it["name"], DIM, SMALL, inner)
 			return
 		rows.append({"parts": [{"text": "+ " + str(other["name"]), "color": loot.RARITY_COLOR[int(other["rarity"])], "small": false}], "px": NORMAL})
-		_lines(rows, "It keeps its own properties and as many of the other's as there is room for, four in all, never two of a kind.", Color.WHITE, SMALL, inner)
-		_lines(rows, "Which of the other's is rolled. The other piece and the word are used up.", DIM, SMALL, inner)
+		_lines(rows, "The %s keeps every modifier and takes over modifiers from the %s, up to four in all, never the same modifier twice." % [it["name"], other["name"]], Color.WHITE, SMALL, inner)
+		_lines(rows, "Which modifiers move over is random. The %s is destroyed, and the BINDING rune burns up." % other["name"], DIM, SMALL, inner)
 		return
 	var opts: Array = loot.burn_options(w, it)
 	var could: Array = []
 	for o in opts:
 		could.append(o["rangeMana"] if loot.limit == "mana" and o.has("rangeMana") else o["range"])
 	var n0 := rows.size()
-	_lines(rows, "The piece gets one of these properties. Which one, and how strong, is random." if opts.size() > 1 else "The piece gets this property. How strong is random.", DIM, SMALL, inner)
-	_lines(rows, "   or   ".join(could), Color.WHITE, SMALL, inner)
-	# (THE FIRST BURN points at these lines: burn_tut.gd)
+	# (whose energy goes where, and what gear gets of it, by name: a MODIFIER)
+	var rune := _form(w, "name")
+	_lines(rows, ("The energy of the %s rune imbues the %s with one of these modifiers. Which modifier, and how strong, is random." if opts.size() > 1
+		else "The energy of the %s rune imbues the %s with this modifier. How strong is random.") % [rune, it["name"]], DIM, SMALL, inner)
+	for c in could:
+		_lines(rows, str(c), Color.WHITE, SMALL, inner)
+	# (THE FIRST BURN lights these lines: burn_lesson.gd)
 	for i in range(n0, rows.size()):
 		rows[i]["could"] = true
 	if asking:
-		_lines(rows, "The word is used up.", DIM, SMALL, inner)
+		_lines(rows, "The %s rune burns up as the energy leaves the stone." % rune, DIM, SMALL, inner)
 	else:
-		_lines(rows, "Let go to choose this." if not _drag.is_empty() and _drag["moving"] else _tap("Click to choose this.", "Tap to choose this."), DIM, SMALL, inner)
+		_lines(rows, ("Let go to choose the %s." if not _drag.is_empty() and _drag["moving"] else _tap("Click to choose the %s.", "Tap to choose the %s.")) % it["name"], DIM, SMALL, inner)
 
 
 ## A word has just been set: the move's new name, large, across the screen over its line (ui/inventory.ts `flash`).
@@ -2989,11 +2975,11 @@ func _card(it: Dictionary, at: Vector2, fixed := false, measure := false, vs = n
 			var who: String = (loot.cls if own_ else str(it["ucls"])).capitalize()
 			rows.append([("%s only" % who) if it.get("only") == true else ("The %s's" % who), DIM if own_ else BAD, true])
 		if it.get("wordIn") == false:
-			rows.append(["Its word is not in the game yet.", BAD, true])
+			rows.append(["The word of this unique gear is not in the game yet.", BAD, true])
 		rows.append(["Cannot be crafted", DIM, true])
 	if int(it["rarity"]) != 3:
 		var left: int = loot.room(it)
-		rows.append([("Room for %d %s" % [left, "word" if left == 1 else "words"]) if left > 0 else "No room for words", DIM if left > 0 else FAINT, true])
+		rows.append([("Room for %d more %s" % [left, "rune" if left == 1 else "runes"]) if left > 0 else "No room for another rune", DIM if left > 0 else FAINT, true])
 	if int(it.get("req", 1)) > 1:
 		rows.append([("Needs hero level %d" if main != null and main.PortalRun.on() else "Needs level %d") % int(it["req"]), DIM if int(it["req"]) <= loot.level else BAD, true])
 	# (A HAND NOT FREE: an off-hand his weapon leaves no hand for, one red line where the requirements go, in the stats' letters)
@@ -3057,13 +3043,6 @@ func _card(it: Dictionary, at: Vector2, fixed := false, measure := false, vs = n
 ## edge's colour under the see-through fill), and its label was written in that same colour, so "CHANGE TO BEAM" could not be read.
 ## With the switch on, the label in INK on it. ON at his yes of 19 Dec 2026 (`--changereads=0` for a run gives the old label; main.gd).
 static var CHANGE_READS := true
-## THE SHELF'S BUY BUTTON CLEAR OF THE FIRST MELD'S LINE (the launch audit, 20 Dec 2026): on the wordsmith's shelf with a word picked,
-## during the first meld's step 2, its line "PRESS MELD AT THE TOP." and the dark band under it (_ws_side) lay over the BUY button's
-## foot. With the switch on, the button (and "YOU HAVE n" and the word's page above it, which follow it) sits over the band while
-## the line shows. BEHIND ITS SWITCH, OFF till his yes to its picture (`--buyclear=1` for a run; main.gd;
-## docs/audit/2026-12-20/buy-clear/before_after.png, check_buy_clear.gd).
-## ON since 20 Dec 2026: shown the picture, his pick: “Yes, tonight (Recommended)”
-static var BUY_CLEAR_OF_LESSON := true
 func _button(r: Rect2, label: String, action: String, arg, color: Color) -> void:
 	_gbox(r, Color(color, 0.18), color)
 	_text(r.position + Vector2(6, r.size.y - 6), label, 10, INK if CHANGE_READS else color)
@@ -3693,7 +3672,7 @@ var altar_holds = null
 ## was laid: the game's look for a button not yet to be pressed (the meld's, every service's) is a box of the faint lilac with its words
 ## in the same faint lilac, so they cannot be seen on it). ON: the same box, its words in the panel's dark ink, read on it; once a
 ## word is laid, as ever. The same for every button of these pages drawn so while it cannot be pressed: the wordsmith's MELD and his
-## buy button (gold short), the stranger's THROW, the cards' HAND IN, every service's (_svc_button). ON since his yes to the pictures,
+## buy button (gold short), the stranger's THROW, the cards' TRADE, every service's (_svc_button). ON since his yes to the pictures,
 ## by pop-up, 19 Dec 2026 (docs/audit/2026-12-19/looks/, blank-buttons/), asked with the other blank buttons: “All of them
 ## (Recommended)”. `--altarbutton=0` for a run as before.
 static var ALTAR_BUTTON_READS := true
@@ -3721,7 +3700,7 @@ func _altar_press(action: String, arg) -> void:
 	match action:
 		"altar_open":
 			if altar_holds.st[altar]["words"].is_empty():
-				_say("Give the altar a word first")
+				_say("Lay a rune on the altar first")
 			elif altar_holds.open_door(altar):
 				toggle()
 		"altar_take":
@@ -3734,7 +3713,7 @@ func _altar_press(action: String, arg) -> void:
 				else:
 					_word = ""
 			else:
-				_say("Pick one of your words first, or drag it here")
+				_say("Pick one of your words first, or drag a word to the slot")
 
 
 func _altar_side(blink: bool) -> void:
@@ -3824,7 +3803,7 @@ func _altar_side(blink: bool) -> void:
 
 ## (ALTAR_FIXES, MUSTER_QUEST) The altar's empty hollow's line: Tap, Click or Press A, as he plays (act1/quest610.gd hollow_line).
 func _hollow_line() -> String:
-	return main.quest610.hollow_line() if main != null and main.quest610 != null else _tap("Click one of your words, then here. Or drag it here.", "Tap one of your words, then here. Or drag it here.")
+	return main.quest610.hollow_line() if main != null and main.quest610 != null else _tap("Click one of your runes, then this slot. Or drag a rune to this slot.", "Tap one of your runes, then this slot. Or drag a rune to this slot.")
 
 
 ## A word in hand, its card's hint on the gear page: at a stronghold's altar the word goes into the altar's hollow, not into gear,
@@ -3832,7 +3811,7 @@ func _hollow_line() -> String:
 func hand_hint() -> String:
 	if altar >= 0 and altar_holds != null:
 		return _hollow_line()
-	return _tap("Click a piece of gear to burn it in: it is used up. Hold it over a piece to see what it could become.", "Tap a piece of gear to burn it in: it is used up. Hold it over a piece to see what it could become.")
+	return _tap("Click a piece of gear to burn the rune into that gear. The rune burns up, and the rune's energy imbues the gear with a modifier. Hold the rune over gear to see which modifiers are possible.", "Tap gear to burn the rune into that gear. The rune burns up, and the rune's energy imbues the gear with a modifier. Hold the rune over gear to see which modifiers are possible.")
 
 
 ## (THE MUSTER ROLL, act1/quest610.gd roll_teach_altar) The altar's teaching this frame: {point: "word" (the word to give, `word`),
@@ -3908,95 +3887,6 @@ const WS_INTRO_52 := "Two runes and runedust go in; one rune comes out. Two diff
 const WS_INTRO := "Two damage words and runedust go in; one word comes out. Two different words make a melded word, found by trying. Two of the same make that word a rank higher."
 
 
-## THE FIRST MELD (loot.gd FIRST_MELD; docs/story/first_meld_tutorial.md): the step his half is on, read from what it shows, never
-## kept: {step, line, point, word}. 2: on TRADE, "PRESS MELD AT THE TOP.", the MELD tab pointed at; 3: the stone, both hollows
-## empty, his first word pointed at in the bag; 4: one of his two laid in, the other pointed at; 5: two that meld laid in, MELD
-## pointed at (no runedust: its own line, nothing pointed at); 6 and 7 once his first meld is made (`fm_made`, till another rune is
-## laid in or the screen is closed): the new rune pointed at, then "NOW SET ... ON AN ATTACK.". {} where the game's own lines say
-## it (off his pair, a pair word not spare, two that do not meld). `point`: "tab", "tile", "meld", "new" or "".
-var fm_made := ""
-## (his closing words, due as the screen is closed on his first meld: the word it made)
-var fm_close := ""
-## (what was pointed at last frame: a rune pointed at newly is brought into view in the bag, once)
-var _fm_key := ""
-var _fm := {}
-
-
-func fm_now() -> Dictionary:
-	if wsmith == "" or not RUNE_BAG.on:
-		return {}
-	if fm_made != "":
-		if wsmith != "meld":
-			return {}
-		if _ms.waiting() != "":
-			return {"step": 6, "line": "", "point": "new", "word": fm_made}
-		if _ms.busy() or meld_in[0] != null or meld_in[1] != null:
-			return {}
-		return {"step": 7, "line": "NOW SET %s ON AN ATTACK." % _fm_name(fm_made), "point": "", "word": fm_made}
-	if not loot.first_meld_due():
-		return {}
-	if wsmith == "trade":
-		return {"step": 2, "line": "PRESS MELD AT THE TOP.", "point": "tab", "word": ""}
-	if not _ms.anim.is_empty():
-		return {}
-	var pair: Array = loot.meldstone_words()
-	var a = meld_in[0]
-	var b = meld_in[1]
-	if a != null and b != null:
-		var why := _ws_why()
-		if why == "" and Words.meld_of(a, b) != "":
-			return {"step": 5, "line": "PRESS MELD. A MELD TAKES %d RUNEDUST." % loot.meld_cost(), "point": "meld", "word": ""}
-		if why == "Needs %d runedust" % loot.meld_cost():
-			return {"step": 5, "line": "NEEDS %d RUNEDUST. THE CULT BELOW DROPS IT." % loot.meld_cost(), "point": "", "word": ""}
-		return {}
-	if a != null or b != null:
-		var one: String = a if a != null else b
-		if not pair.has(one):
-			return {}
-		var other: String = pair[1] if one == pair[0] else pair[0]
-		if int(loot.words.get(other, 0)) <= meld_in.count(other) or _ws_problem(other) != "":
-			return {}
-		return {"step": 4, "line": "NOW PRESS %s." % _fm_name(other), "point": "tile", "word": other}
-	if int(loot.words.get(pair[0], 0)) > 0 and int(loot.words.get(pair[1], 0)) > 0 and _ws_problem(pair[0]) == "":
-		return {"step": 3, "line": "PRESS %s IN YOUR RUNES." % _fm_name(pair[0]), "point": "tile", "word": pair[0]}
-	if not _fm_any_pair():
-		return {"step": 3, "line": "YOU NEED TWO SPARE RUNES THAT MELD.", "point": "", "word": ""}
-	return {}
-
-
-func _fm_name(w: String) -> String:
-	return str(Words.word(w)["name"]).to_upper()
-
-
-## (THE FIRST MELD) Has he two spare runes that meld, any two (two of one included)?
-func _fm_any_pair() -> bool:
-	var spare: Array = []
-	for w in loot.words:
-		if int(loot.words[w]) > 0:
-			spare.append(str(w))
-	for i in spare.size():
-		for j in range(i, spare.size()):
-			var a: String = spare[i]
-			var b: String = spare[j]
-			if a == b and int(loot.words[a]) < 2:
-				continue
-			if Words.meld_problem(a, b) == "" and Words.meld_of(a, b) != "":
-				return true
-	return false
-
-
-## (THE FIRST MELD) The screen closed on his first meld: his last words, over his head.
-func _fm_closed() -> void:
-	fm_made = ""
-	_fm_key = ""
-	_fm = {}
-	if fm_close != "" and main != null:
-		# (THE PORTAL RUN: his lines are the picked ones, one as he gives the meld: town_talk.gd)
-		if not main.PortalRun.on():
-			main.giver_says("wordsmith", loot.first_meld_done_line(fm_close), loot.MSG_QUEST)
-	fm_close = ""
-
-
 ## Opened at the wordsmith (town.gd): his half on its first page, nothing laid (main.ts: meldPage false, meldIn emptied).
 func open_wordsmith() -> void:
 	shop = ""
@@ -4041,11 +3931,11 @@ func _ws_problem(w: String) -> String:
 		return ""
 	var laid: int = meld_in.count(w)
 	if int(loot.words.get(w, 0)) <= laid:
-		return "No second one to give" if laid > 0 else "No spare word"
+		return "You have no second rune of the word %s to lay in" % str(Words.word(w)["name"]).to_upper() if laid > 0 else "You have no spare rune of the word %s" % str(Words.word(w)["name"]).to_upper()
 	if Words.is_rank(w):
-		return "Rank II is the top, for now"
+		return "Rank II is the highest rank for now"
 	if Words.is_meld(w):
-		return "A melded word melds no further"
+		return "A melded word cannot be melded again"
 	# (HEXING THE WARLOCK'S ALONE, class_words.gd OWNERS_ONLY: Hexing goes in for an owner of the Warlock only)
 	var own: String = preload("res://scripts/class_words.gd").lays_refused(w)
 	if own != "":
@@ -4056,26 +3946,26 @@ func _ws_problem(w: String) -> String:
 		if cml != "":
 			return cml
 		if meld_in.has(w):
-			return "This rune has no level 2"
+			return "This rune has no Rank II"
 		if meld_in.find(null) < 0:
-			return "Both hollows are full"
+			return "The Meldstone already holds two words"
 		return ""
 	# (THE 52 DESIGNED MELDS AND THE 11 LEVEL 2 RUNES, melds52.gd: the runes of floors 1 to 10 go in; a second of one, a damage
 	# rune's or one of the eleven's that rank up)
 	if Melds52.ON and (Words.ids().slice(0, 16).has(w) or Melds52.melds_any(w)):
 		if meld_in.has(w) and str(Words.word(w)["kind"]) != "damage" and Melds52.makes(w, w) == "":
-			return "This rune has no level 2"
+			return "This rune has no Rank II"
 		if meld_in.find(null) < 0:
-			return "Both hollows are full"
+			return "The Meldstone already holds two words"
 		return ""
 	# (VOLATILE'S MELDS: Volatile goes in too)
 	var volt := w == "volatile"
 	if str(Words.word(w)["kind"]) != "damage" and not volt:
 		return "Only damage words and Volatile meld"
 	if volt and meld_in.has(w):
-		return "Volatile melds with a damage word"
+		return "Volatile melds only with a damage word"
 	if meld_in.find(null) < 0:
-		return "Both hollows are full"
+		return "The Meldstone already holds two words"
 	return ""
 
 
@@ -4087,8 +3977,6 @@ func _ws_lay(w: String) -> String:
 	var i := meld_in.find(null)
 	meld_in[i] = w
 	loot.melded = {}
-	# (THE FIRST MELD: another rune laid in, step 7's line is over)
-	fm_made = ""
 	if RUNE_BAG.on:
 		_ms.finish_now()
 		_ms_drop[i] = _ms._now
@@ -4106,13 +3994,13 @@ func _ms_lay(w: String) -> void:
 func _ws_hint(w: String) -> String:
 	# (THE CLASS MELDS, class_melds.gd: Smoking and Charging, for an owner of their hero)
 	if preload("res://scripts/class_melds.gd").lays(w) == "":
-		return "The wordsmith melds %s with another rune into one." % str(Words.word(w)["name"])
+		return "The wordsmith melds %s and a second rune into one new rune." % str(Words.word(w)["name"])
 	if Melds52.ON and (Words.ids().slice(0, 16).has(w) or Melds52.melds_any(w)):
-		return "The wordsmith melds two different runes into one, or two of one rune into its next level."
+		return "The wordsmith melds two different runes into one new rune, or two equal runes into the rune's Rank II."
 	if w == "volatile":
-		return "The wordsmith melds Volatile with a damage word into one."
+		return "The wordsmith melds Volatile and a damage word into one new word."
 	if str(Words.word(w)["kind"]) == "damage":
-		return "The wordsmith melds two damage words into one, or two of one word into its next rank."
+		return "The wordsmith melds two damage words into one new word, or two equal words into the word's Rank II."
 	return ""
 
 
@@ -4157,7 +4045,7 @@ func _ws_press(action: String, arg) -> void:
 				else:
 					_word = ""
 			else:
-				_say("Pick one of your runes first, or drag it here" if Melds52.ON else "Pick one of your damage words first, or drag it here")
+				_say("Pick one of your runes first, or drag a rune to the hollow" if Melds52.ON else "Pick one of your damage words first, or drag a rune to the hollow")
 		"ws_to_meld":
 			var no := _ws_lay(_word)
 			if no != "":
@@ -4171,15 +4059,10 @@ func _ws_press(action: String, arg) -> void:
 			_word = ""
 			var a: String = meld_in[0] if meld_in[0] != null else ""
 			var b: String = meld_in[1] if meld_in[1] != null else ""
-			var first: bool = loot.first_meld_due()
 			var no: String = loot.meld_words(a, b, RUNE_BAG.on)
 			_say(no)
 			if no == "":
 				meld_in = [null, null]
-				# (THE FIRST MELD made: taught; steps 6 and 7, and his last words as the screen is closed)
-				if first:
-					fm_made = str(loot.melded["word"])
-					fm_close = fm_made
 				if RUNE_BAG.on:
 					_ms.start(a, b, str(loot.melded["word"]), bool(loot.melded["first"]))
 
@@ -4220,19 +4103,6 @@ func _ws_side(blink: bool) -> void:
 		_hits.append([tab, "ws_tab", null, null])
 	if wsmith == "trade":
 		_ws_trade(blink, x0, w)
-		# (THE FIRST MELD, step 2: the line at the foot of his half, in cyan; the MELD tab's edge pulsing, the arrow up at it from
-		# under it, there being no room over it at the screen's top)
-		if _fm.get("step", 0) == 2 and loot.meld == "open":
-			var bw := _width(label, SMALL) + 12.0 * K
-			var tab := Rect2(x0 + w - bw, 6, bw, 22)
-			draw_set_transform(_xf, 0.0, Vector2(K, K))
-			Guide.point_edge(self, Rect2(tab.position / K, tab.size / K), _t)
-			Guide.point_arrow(self, (tab.position.x + tab.size.x / 2.0) / K, tab.end.y / K + 1.0, _t, true)
-			draw_set_transform(_xf)
-			var fl: String = _fm["line"]
-			var fr := Rect2(x0 - 12.0, _vh() - 30.0, w + 24.0, 22.0)
-			draw_rect(fr, Color(INK, 0.9))
-			_mid(fr, fl, NORMAL, PICK)
 		return
 	if stone:
 		return
@@ -4436,9 +4306,6 @@ func _ws_trade(blink: bool, x0: float, w: float) -> void:
 		var o := _ws_offer(ws_pick)
 		var bwid := _width(o["label"], NORMAL) + 32.0
 		var br := Rect2(x0 + w - bwid, _vh() - 52.0, bwid, 30.0)
-		# (BUY_CLEAR_OF_LESSON: while the first meld's line is at the foot (_ws_side, step 2), the button over its band)
-		if BUY_CLEAR_OF_LESSON and _fm.get("step", 0) == 2 and loot.meld == "open":
-			br.position.y = _vh() - 30.0 - 6.0 - br.size.y
 		var poor: bool = loot.gold < int(o["cost"])
 		_ws_page(_ws_cell_word(ws_pick), x0, page_y, w, br.position.y - 6.0)
 		if poor:
@@ -4615,6 +4482,9 @@ func _svc_press(action: String, arg) -> void:
 			gm_cards = not gm_cards
 			cd_pick = ""
 			gm_pick = -1
+			# (found by himself: nobody calls him there any more: royal_lesson.gd)
+			if gm_cards:
+				preload("res://scripts/royal_lesson.gd").seen(main)
 		"cd_hand":
 			cd_pick = str(arg)
 			_word = ""
@@ -4627,6 +4497,8 @@ func _svc_press(action: String, arg) -> void:
 					_say(why)
 					if why == "":
 						cd_pick = ""
+						# (traded by himself: nothing left to show: hand_lesson.gd)
+						main.talk_said[preload("res://scripts/hand_lesson.gd").DONE] = [1]
 					break
 		"gm_throw":
 			if gm_pick >= 0:
@@ -4765,7 +4637,7 @@ func _gate_side(blink: bool, x0: float, w: float) -> void:
 			if here and hang != "" and not ok:
 				_text(Vector2(tx, r.position.y + 24), main.plan_problem(hang), 11, BAD)
 			elif here and laid.is_empty():
-				_text(Vector2(tx, r.position.y + 24), _tap("Click one of your words, then here. Or drag it here.", "Tap one of your words, then here. Or drag it here."), 9, FAINT)
+				_text(Vector2(tx, r.position.y + 24), _tap("Click one of your runes, then this slot. Or drag a rune to this slot.", "Tap one of your runes, then this slot. Or drag a rune to this slot."), 9, FAINT)
 			_hits.append([row, "gate_put", i, null])
 	y += 3.0 * (CELL + 12.0) + 6.0
 	var n: float = FoeWords.words_weight(laid)
@@ -4804,7 +4676,7 @@ func _gate_press(action: String, arg) -> void:
 				else:
 					_word = ""
 			else:
-				_say("Pick one of your words first, or drag it here")
+				_say("Pick one of your words first, or drag a word to the slot")
 		"gate_enter":
 			toggle()
 			main.enter_endless()
@@ -5019,7 +4891,7 @@ func _svc_button(label: String, x0: float, w: float, action: String, can: bool, 
 func _gm_blurb() -> String:
 	if loot.GoldSinks.dearer_on():
 		return ""
-	return "Pay, and take what comes: most often plain, sometimes better."
+	return "Pay gold for one random piece of gear. Most often the gear is magic, sometimes rare, seldom unique."
 
 
 func _gm_side(blink: bool, x0: float, w: float) -> void:
@@ -5093,7 +4965,7 @@ func _cards_open() -> bool:
 
 
 ## His cards: the four royals' faces with how many of each he holds; every hand they make, best first, each with what it pays; one
-## pressed is picked; HAND IN: the hand's cards are the stranger's, the pieces it pays are in the bag, and named here.
+## pressed is picked; TRADE: the hand's cards are the stranger's, the pieces it pays are in the bag, and named here.
 func _cd_side(blink: bool, x0: float, w: float) -> void:
 	var R: Dictionary = loot.royal
 	var y := 42.0
@@ -5125,7 +4997,7 @@ func _cd_side(blink: bool, x0: float, w: float) -> void:
 	if _word != "" or not _pending.is_empty() or not _result.is_empty():
 		return
 	var hands: Array = loot.hands()
-	_text(Vector2(x0, y), "HANDS TO HAND IN" if not hands.is_empty() else "NO HAND YET", 10, DIM)
+	_text(Vector2(x0, y), "HANDS TO TRADE" if not hands.is_empty() else "NO HAND YET", 10, DIM)
 	y += 8.0
 	if hands.is_empty():
 		for l in _wrap("A pair is the least I take: two of one royal.", w, 9):
@@ -5143,7 +5015,7 @@ func _cd_side(blink: bool, x0: float, w: float) -> void:
 			picked = h
 		_gbox(rr, HOT if on or rr.has_point(_mouse) else INK, PICK if on else EDGE)
 		_text(Vector2(x0 + 8.0, y + 13.0), RoyalCards.hand_name(h, R["names"]).to_upper(), 10, PICK if on else Color(R["label"][h["main"]]))
-		_text(Vector2(x0 + 8.0, y + 26.0), RoyalCards.pays_name(RoyalCards.hand_pays(h)), 9, DIM)
+		_text(Vector2(x0 + 8.0, y + 26.0), RoyalCards.pays_name(RoyalCards.hand_pays(h), loot.hand_level(h)), 9, DIM)
 		_hits.append([rr, "cd_hand", key, null])
 		y += row_h
 	if hands.size() > room:
@@ -5169,7 +5041,7 @@ func _cd_side(blink: bool, x0: float, w: float) -> void:
 			_text(Vector2(x0, y + 12.0), _tap("Click a hand to hand it in.", "Tap a hand to hand it in."), 9, FAINT)
 		return
 	var why: String = loot.hand_problem(picked)
-	var br := _svc_button("HAND IN", x0, w, "cd_in", why == "", blink)
+	var br := _svc_button("TRADE", x0, w, "cd_in", why == "", blink)
 	if why != "":
 		_text(Vector2(br.position.x - 8.0 - _width(why.to_upper(), 10), br.position.y + 19), why.to_upper(), 10, BAD)
 

@@ -42,7 +42,9 @@ static func _clips(C, c: String) -> Dictionary:
 	if not Art.is_here(c):
 		return (C.D[Six.OF[c]["body"][4]]["card"] as Dictionary).duplicate(true)
 	var a = Art.of(c, "card")
-	var s: Dictionary = a.lists.get("card", a.lists.get("stand", {"n": 1, "fps": 30.0}))
+	# (the pictures the card shows are his `stand`, list 0: its own count and pace; until 28 December his "card" list's were taken, and the Gladiator and the Necromancer stood still half the time, the
+	# Assassin breathed half his breath: check_doll_pace.gd)
+	var s: Dictionary = a.lists.get("stand", {"n": 1, "fps": 30.0})
 	var r: Dictionary = a.lists.get("run", s)
 	return {"idleFps": s["fps"], "walkFps": r["fps"], "idle": s["n"], "walk": r["n"], "stops": [], "idleA": null, "idleB": null, "ready": null}
 

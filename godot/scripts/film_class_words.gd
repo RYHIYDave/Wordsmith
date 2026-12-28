@@ -421,7 +421,6 @@ func run_hex(main, hero, out_dir: String) -> void:
 		M.sight.see_all()
 	h.walked = 50.0
 	h.unhurt = true
-	M.settle_class_words()
 	await M._wait(0.6)
 	if M._arg("frames") == "1":
 		DirAccess.make_dir_recursive_absolute(dir + "/frames")
