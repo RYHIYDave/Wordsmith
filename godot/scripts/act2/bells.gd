@@ -6,7 +6,7 @@
 ## before the time runs out you get a big loot explosion at the end."
 ##   ASLEEP: the Muffled Bell, off the main way, gagged by the Silent Order; a blow of his at it (any move's, within its reach and
 ##     0.55 more) starts it: the gag torn off, the Hush pours out of it over its fixed ground (a circle of the plan's), every bell
-##     wakes, and the clock begins, 15 s a bell ("The Hush pours out of the Muffled Bell. Ring the n bells before it is too late!").
+##     wakes, and the clock begins, 15 s a bell.
 ##   ON: a blow at a bell awake rings it: it knocks back what is near it (3.5 tiles, shoved 2.2 out, staggered a moment), chips the
 ##     Hush back round it (0.42 of its radius, at least 6 tiles), and calls the tough one (the k-th bell's, as the game makes it:
 ##     a yellow pack's leader of the floor's guard kind, tougher for each bell before it). All the while the Hush raises the
@@ -18,7 +18,11 @@
 ##   Four seconds after it ends the bells ring out and hang still.
 ##   SEEN: the bells by their states (the look's states `bell<k>`, `muffled`: tools/godot_rec/page.js); the Hush, a grey veil over
 ##   its ground thickening into a wall of mist at its edge, breathing, over what stands and under the dark; arrows at the screen's
-##   edge to the bells still to ring, in the friend's cyan; the clock across the top (hud.gd). (Not on the map: plain_map.gd.)
+##   edge to the bells still to ring, in the friend's cyan; the clock across the top (hud.gd). (On the maps from the toll or the first sight of it: plain_map.gd.)
+##   PLAIN TO WHO NEVER HEARD OF A HUSH, AND FOUND. His words, 28 Dec 2026, of level 11: “Also there went a muffled bell encounter that I saw in the level”. The bells were there,
+##     always; but the Muffled Bell hangs 12 to 47 tiles off the way to the boss on floors 11 to 15, and who walks that way never saw one. So he HEARS it (`_toll`): as he passes
+##     where his way comes nearest to it, it tolls, a line says what to do, the arrow points to it for a while and it stands on both maps (plain_map.gd). Its label says what is
+##     to be done, by when, and what is won; the lines name who comes, what to strike, how long there is, and how it ended.
 extends Node
 
 const Iso := preload("res://scripts/iso.gd")
@@ -58,19 +62,25 @@ var _fog_v := -1
 var _arrows: Node2D
 ## THE MUFFLED BELL MADE EASIER TO SEE (render/bell_mark.ts, BELL_MARK, on at his word of 21 Nov 2026: “Make sure it's easier to
 ## see the starting bell.  Have a label above it”): while it is gagged, rings of the friend's cyan going out over the floor round it
-## (with the floor's flats), its name and STRIKE TO BEGIN over it (over everything), its own light.
+## (with the floor's flats), its name and what is asked over it (`label`, written by lever_names.gd, clear of all else that is written), its own light.
 var _rings: Node2D
-var _tag: Node2D
 ## (ENDLESS ANY LEVEL: a plan made for a floor that has no Bells of its own, act2/bells_any.gd: its pieces, by name; {} on the city's
 ## floors, where the look shows them)
 var _pieces := {}
 var _lift := 0.0
-const MARK := {"on": true, "ring": true, "hint": true, "light": true}
+## (HEARD: whether, and since when, seconds; how much further than the nearest of his way he may be, tiles; how long the arrow points to it, how often it tolls)
+var told := false
+var _told_t := 0.0
+var _way_off := -1.0
+const HEAR := 3.0
+const POINTS := 14.0
+const TOLLS := 4.5
+const MARK := {"on": true, "ring": true, "light": true}
 const MARK_CYAN := Color("#22d0e0")
 const MARK_HI := Color("#b8fff8")
 const MARK_RING := {"secs": 1.8, "n": 2, "r0": 0.55, "r1": 1.9, "foot": 0.75}
-## (how high each floor's Muffled Bell's picture stands over its foot, game pixels: the art's own, tools: its sprite's `ay`)
-const MARK_LIFT := {11: 93.0, 12: 98.0, 13: 100.0, 14: 100.0, 15: 105.0}
+## (how high the roof of each floor's Muffled Bell stands over its foot, game pixels: measured off the screen, 28 Dec 2026: check_crier_square.gd _roofs; its label hangs just over it)
+const MARK_LIFT := {11: 62.0, 12: 40.0, 13: 68.0, 14: 43.0, 15: 53.0}
 
 
 ## THE FLOOR COME INTO (game.ts bellsMade): its Bells asleep, where its map-maker and dresser laid them; none: no Bells here.
@@ -83,15 +93,17 @@ func enter(where: String) -> void:
 	if _arrows != null and is_instance_valid(_arrows):
 		_arrows.queue_free()
 	_arrows = null
-	for n in [_rings, _tag]:
+	for n in [_rings]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
 	_rings = null
-	_tag = null
 	if main.is_home(where) or main._monsters == null or main._monsters.bells.is_empty():
 		return
 	D = main._monsters.bells
 	U = D["tune"]
+	told = false
+	_told_t = 0.0
+	_way_off = -1.0
 	var plan: Dictionary = D["plan"]
 	var M = main.map
 	mask = PackedByteArray()
@@ -145,10 +157,6 @@ func enter(where: String) -> void:
 		_rings.b = self
 		var host = main.look.flat_layer if main.look != null and main.look.flat_layer != null else main._place
 		host.add_child(_rings)
-		_tag = _Tag.new()
-		_tag.b = self
-		_tag.z_index = 46
-		main._place.add_child(_tag)
 	main.hero.bells = self
 	_pieces = {}
 	if bool(D.get("made", false)):
@@ -216,7 +224,8 @@ func start() -> void:
 	main.fx.event({"t": "bells", "what": "start", "x": m["x"], "y": m["y"], "n": n})
 	main.sfx.play("boss_roar", linear_to_db(0.5))
 	main.sfx.play("bell_muffled")
-	main.loot.say("The Hush pours out of the Muffled Bell. Ring the %d bells within %d seconds!" % [n, roundi(limit)], MSG_OMEN)
+	main.loot.msgs = main.loot.msgs.filter(func(q): return not str(q["text"]).contains("MUFFLED BELL"))
+	main.loot.say("Strike all %d bells within %d seconds! %s rise out of the grey mist." % [n, roundi(limit), _who()], MSG_OMEN)
 	_show_bells()
 
 
@@ -248,7 +257,8 @@ func ring(i: int) -> void:
 	if k >= n:
 		_won(at)
 		return
-	main.loot.say("A bell rings: %d of %d." % [k, n], MSG_WORD)
+	var lead: Array = D["tough"][k - 1] if k - 1 < (D["tough"] as Array).size() else []
+	main.loot.say("Bell %d of %d rung.%s" % [k, n, " A %s attacks!" % lead[0]["name"] if not lead.is_empty() and str(lead[0].get("name", "")) != "" else ""], MSG_WORD)
 	_tough(at, k)
 
 
@@ -334,7 +344,7 @@ func _won(last: Vector2) -> void:
 		main.quest1115.bells_won(at)
 	main.fx.event({"t": "bells", "what": "won", "x": last.x, "y": last.y, "n": n})
 	main.sfx.play("rare")
-	loot.say("Every bell peals at once. The Hush shatters!", MSG_GOOD)
+	loot.say("All %d bells rung in time! %d pieces of gear, gold and runedust burst out of the last bell." % [n, n], MSG_GOOD)
 	_show_bells()
 
 
@@ -347,8 +357,62 @@ func _lost() -> void:
 			states[i] = 0
 	var m: Dictionary = D["plan"]["muffled"]
 	main.fx.event({"t": "bells", "what": "lost", "x": m["x"], "y": m["y"]})
-	main.loot.say("The Hush lifts. The bells fall silent.", MSG_FOE)
+	main.loot.say("Time is up: %d of %d bells rung. The bells fall silent and give no reward." % [rung_n(), rung.size()], MSG_FOE)
 	_show_bells()
+
+
+## Who comes out of it, the most of them first: "Hushed, Mute Hounds and Hushed Watchmen".
+func _who() -> String:
+	var own: Array = (D["own"] as Array).duplicate()
+	own.sort_custom(func(a, b): return float(a["weight"]) > float(b["weight"]))
+	var out: Array = []
+	for o in own.slice(0, 3):
+		var s := str((D["rise"].get(o["kind"], {}) as Dictionary).get("name", ""))
+		if s != "" and not out.has(_many(s)):
+			out.append(_many(s))
+	if out.is_empty():
+		return "Monsters"
+	return out[0] if out.size() == 1 else ", ".join(out.slice(0, -1)) + " and " + out[-1]
+
+
+static func _many(s: String) -> String:
+	if s.contains(" of "):
+		return _many(s.get_slice(" of ", 0)) + s.substr(s.find(" of "))
+	if s.ends_with("man"):
+		return s.trim_suffix("man") + "men"
+	if s.ends_with("ed") or s.ends_with("s"):
+		return s
+	return s.trim_suffix("y") + "ies" if s.ends_with("ly") else s + "s"
+
+
+## HEARD, once a visit: as he comes by where his way is nearest to it (the crowds' own road, horde.gd), nobody's fight or film going on.
+func _toll(dt: float) -> void:
+	if told:
+		var was := _told_t
+		_told_t += dt
+		if _told_t < POINTS and floori(was / TOLLS) != floori(_told_t / TOLLS):
+			main.sfx.play("bell_muffled", linear_to_db(0.5))
+		return
+	var h = main.hero
+	if h == null or not h.alive or main._going or h.scene_on:
+		return
+	# (after the level's own name across the screen)
+	if main._hud != null and not main._hud.floor_card.is_empty():
+		return
+	var at := Vector2(D["plan"]["muffled"]["x"], D["plan"]["muffled"]["y"])
+	if _way_off < 0.0:
+		_way_off = 16.0
+		var H = main._monsters.horde
+		if H != null and not (H.road as PackedInt32Array).is_empty():
+			var w: int = main.map.w
+			_way_off = INF
+			for i in H.road:
+				_way_off = minf(_way_off, Vector2(i % w + 0.5, i / w + 0.5).distance_to(at))
+	if h.world.distance_to(at) > _way_off + HEAR and not marked():
+		return
+	told = true
+	main.sfx.play("bell_muffled", linear_to_db(0.7))
+	main.loot.say("A MUFFLED BELL tolls. %s the bell for a timed fight: win gear, gold and runedust." % ("Strike" if marked() else "Follow the blue arrow and strike"), MSG_WORD)
 
 
 # --- each frame (game.ts updateBells) ---
@@ -357,6 +421,8 @@ func _process(dt: float) -> void:
 	_clock += dt
 	if phase == "" or main == null or main.map == null or get_tree().paused:
 		return
+	if phase == "asleep":
+		_toll(dt)
 	_step(dt)
 	_show_bells()
 	_show_fog()
@@ -372,6 +438,15 @@ func marked() -> bool:
 		return false
 	var m: Dictionary = D["plan"]["muffled"]
 	return main.sight == null or main.sight.seen_at(Vector2(m["x"], m["y"]))
+
+
+## (BELL_MARK) What stands over it while it is gagged: [its name, what is asked], where it hangs, how high over its foot the roof of its stand ends, game pixels; {} for nothing.
+func label() -> Dictionary:
+	if not MARK["on"] or not marked():
+		return {}
+	var m: Dictionary = D["plan"]["muffled"]
+	return {"text": ["MUFFLED BELL", "RING %d BELLS IN %d SECONDS" % [rung.size(), roundi(limit)]], "at": Vector2(float(m["x"]), float(m["y"])),
+		"up": _lift if not _pieces.is_empty() else float(MARK_LIFT.get(int(main.map.depth), 60.0))}
 
 
 func _step(dt: float) -> void:
@@ -576,7 +651,7 @@ func clock(hud, W: float, y: float, ink: Color, edge: Color) -> bool:
 		if since > 3.0:
 			return false
 		var a := minf(1.0, 3.0 - since)
-		hud._text("EVERY BELL PEALS" if phase == "won" else "THE HUSH LIFTS", floorf(W / 2.0), y, Color(Color("#b8fff8") if phase == "won" else Color("#b8b4c6"), a), {"align": "center", "shadow": Color(ink, a)})
+		hud._text("ALL BELLS RUNG" if phase == "won" else "TIME IS UP", floorf(W / 2.0), y, Color(Color("#b8fff8") if phase == "won" else Color("#b8b4c6"), a), {"align": "center", "shadow": Color(ink, a)})
 		return true
 	if phase != "on":
 		return false
@@ -601,7 +676,14 @@ class _Arrows extends Node2D:
 		queue_redraw()
 
 	func _draw() -> void:
-		if b.phase != "on" or b.main.hero == null:
+		var to: Array = []
+		if b.phase == "on":
+			for i in b.rung.size():
+				if not b.rung[i]:
+					to.append(b.D["plan"]["bells"][i])
+		elif b.phase == "asleep" and b.told and b._told_t < b.POINTS:
+			to = [b.D["plan"]["muffled"]]
+		if to.is_empty() or b.main.hero == null:
 			return
 		var size: Vector2 = get_viewport().get_visible_rect().size
 		var W := size.x / 2.0
@@ -615,10 +697,7 @@ class _Arrows extends Node2D:
 		var cy := (y0 + y1) / 2.0
 		var bob := sin(b._clock * 6.0) * 1.5
 		var cam: Transform2D = get_viewport().get_canvas_transform()
-		for i in b.rung.size():
-			if b.rung[i]:
-				continue
-			var bl: Dictionary = b.D["plan"]["bells"][i]
+		for bl: Dictionary in to:
 			var sp: Vector2 = (cam * Iso.to_screen(float(bl["x"]), float(bl["y"]))) / 2.0 - Vector2(0, 14)
 			if sp.x >= x0 and sp.x <= x1 and sp.y >= y0 - 20.0 and sp.y <= H - 8.0:
 				continue
@@ -708,34 +787,3 @@ class _Rings extends Node2D:
 			var u := fposmod(b._clock / float(R["secs"]) + float(k) / float(R["n"]), 1.0)
 			var r: float = float(R["r0"]) + (float(R["r1"]) - float(R["r0"])) * (1.0 - (1.0 - u) * (1.0 - u))
 			_ring(c, r, b.MARK_HI if u < 0.25 else b.MARK_CYAN, 0.85 * (1.0 - u))
-
-
-## (BELL_MARK) Its name over it and what it is for, as the town's services' names and the exits' are drawn: the small letters on a
-## dark strip; white and pale cyan when he is near.
-class _Tag extends Node2D:
-	const PF := preload("res://scripts/pixel_font.gd")
-	var b
-
-	func _process(_dt: float) -> void:
-		queue_redraw()
-
-	func _line(text: String, x: float, y: float, col: Color) -> void:
-		var w := PF.width(text, "small") + 4.0
-		var left := roundf(x - w / 2.0)
-		draw_rect(Rect2(left, roundf(y) - 1.0, w, 7.0), Color(Color("#07050a"), 0.78))
-		PF.draw(self, text, left + 2.0, roundf(y), col, {"font": "small"})
-
-	func _draw() -> void:
-		if not b.marked():
-			return
-		var m: Dictionary = b.D["plan"]["muffled"]
-		var lift: float = b._lift if not b._pieces.is_empty() else float(b.MARK_LIFT.get(int(b.main.map.depth), 96.0))
-		var x: float = b.main.fx.gx(m["x"], m["y"])
-		var y: float = b.main.fx.gy(m["x"], m["y"]) - lift - 6.0
-		var h = b.main.hero
-		var near: bool = h != null and h.world.distance_to(Vector2(m["x"], m["y"])) < 3.0
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
-		_line("MUFFLED BELL", x, y - 8.0, Color.WHITE if near else b.MARK_CYAN)
-		if b.MARK["hint"]:
-			_line("STRIKE TO BEGIN", x, y, b.MARK_HI if near else Color("#c8c4d8"))
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
