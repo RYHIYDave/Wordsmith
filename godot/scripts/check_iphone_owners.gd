@@ -2,7 +2,7 @@
 ## --shots=<dir>` (no `--shop=fake`: no shop open, as on the iPhone today): a line a step (OK or WRONG).
 ##   THE EDITOR, NO SHOP: nothing bought, the game as before.
 ##   AN EXPORTED IPHONE APP, NO SHOP (played from the editor, class_words.gd app_os as `--asapp=iOS` has it): all three bought; a
-##     fresh save given Hexing, Smoking and Charging once each, and not again on the next load; Smoking and Charging drop from floor
+##     save is given none of their words for that (28 Dec 2026: open is not bought); Smoking and Charging drop from floor
 ##     1; a class meld made at the bench. The Windows copy the same.
 ##   AN EXPORTED ANDROID APP, NO SHOP: nothing bought (the Play shop decides there).
 ##   THE IPHONE WITH ITS SHOP ON, the stand-in App Store owning only the Tinkerer: only Smoking's hero bought.
@@ -11,6 +11,7 @@ extends RefCounted
 const CW := preload("res://scripts/class_words.gd")
 const CM := preload("res://scripts/class_melds.gd")
 const Save := preload("res://scripts/save.gd")
+const PR := preload("res://scripts/portal_run.gd")
 
 var M
 var h
@@ -73,35 +74,30 @@ func run(main, hero, _out: String) -> void:
 	print("IPHONEOWNERS: %d checks, %s" % [n, "all OK" if bad.is_empty() else "WRONG: " + str(bad)])
 
 
+## OPEN IS NOT BOUGHT (the owner, 28 Dec 2026: no hero begins with words): nobody's word is handed out because every hero is open; check_no_words.gd.
 func _gift() -> void:
 	M.class_words_given = {}
-	var before := {"hexing": _count("hexing"), "smoking": _count("smoking"), "charging": _count("charging")}
+	M.loot.cleared = 5
+	M.loot.ring_lit = true
+	var had: Dictionary = M.loot.words.duplicate()
 	var got: Array = M.settle_class_words()
-	await _run(0.3)
-	var once: bool = _count("hexing") == before["hexing"] + 1 and _count("smoking") == before["smoking"] + 1 and _count("charging") == before["charging"] + 1
-	_line(once and got.size() == 3, "a fresh save on the iPhone: given Hexing, Smoking and Charging once each (%s)" % [got])
-	# (the next load: the save's flag read back)
-	var meta: Dictionary = Save.meta_of(M)
-	var kept: Array = meta.get("classWords", [])
-	M.class_words_given = {}
-	Save.restore_meta(M, JSON.parse_string(JSON.stringify(meta)))
-	var again: Array = M.settle_class_words()
-	var same: bool = _count("hexing") == before["hexing"] + 1 and _count("smoking") == before["smoking"] + 1 and _count("charging") == before["charging"] + 1
-	kept.sort()
-	_line(same and again.is_empty() and kept == ["brawler", "tinkerer", "warlock"], "the next load (the save's classWords %s read back): not given again" % [kept])
+	_line(got.is_empty() and M.loot.words == had and CW.paid.is_empty() and M.class_words_given.is_empty(), "a Warrior on the iPhone, home from level 5: none of the three words given (%s)" % [got])
 
 
 func _drops() -> void:
 	await M.go_to("floor1", "down")
 	await _run(1.0)
 	var loot = M.loot
+	# (as on level 6: the first five drop damage words alone)
+	PR.as_level = 6
 	var a := RandomNumberGenerator.new()
 	a.seed = 777
 	var c := {}
 	for i in 6000:
-		var w: String = loot.tilt_word(str(loot.drops_at(1).pick_random()), a)
+		var w: String = loot.tilt_word(str(loot.drops_at(6).pick_random()), a)
 		c[w] = int(c.get(w, 0)) + 1
-	_line(int(c.get("smoking", 0)) > 0 and int(c.get("charging", 0)) > 0, "on the iPhone, floor 1: Smoking (%d) and Charging (%d) drop, of 6000 words" % [int(c.get("smoking", 0)), int(c.get("charging", 0))])
+	PR.as_level = 0
+	_line(int(c.get("smoking", 0)) > 0 and int(c.get("finisher", 0)) > 0, "on the iPhone, level 6: Smoking (%d) and Finisher (%d) drop, of 6000 words" % [int(c.get("smoking", 0)), int(c.get("finisher", 0))])
 
 
 func _bench() -> void:

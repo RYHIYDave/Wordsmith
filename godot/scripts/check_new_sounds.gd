@@ -247,11 +247,11 @@ func _class_words() -> void:
 		f.words = []
 		f.cw_lunge = {}
 	# THE WORD GIVEN: "The Tinkerer's word is yours"
-	ClassWords.bought["tinkerer"] = true
+	ClassWords.paid["tinkerer"] = true
 	M.class_words_given.erase("tinkerer")
 	got = _heard(func(): ClassWords.settle(M))
 	_expect("the Tinkerer's word given", got, "word_gift")
-	ClassWords.bought.erase("tinkerer")
+	ClassWords.paid.erase("tinkerer")
 
 
 # --- THE SCREENS: the revive, the shop, the lesson, the trees, the tabs ---

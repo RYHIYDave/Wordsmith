@@ -277,7 +277,13 @@ func run(main, _h, d: String) -> void:
 	print("SAVEEACH: %d checks, %d wrong%s" % [n, bad.size(), "" if bad.is_empty() else " %s" % [bad]])
 
 
-# --- 8. A BOUGHT HERO'S OWN WORD, EACH (class_words.gd OWN_WORD_EACH; main.gd settle_class_words) ---
+# --- 8. A HERO'S OWN WORD, EACH, HOME FROM LEVEL 5 (class_words.gd OWN_WORD_EACH; main.gd settle_class_words; the first five levels, and that it comes by itself: check_no_words.gd) ---
+
+## The hero in play in town, `lv` levels done.
+func _home(lv := 5) -> void:
+	M.loot.cleared = lv
+	M.loot.ring_lit = true
+
 
 func _count(w: String) -> int:
 	return int(M.loot.words.get(w, 0))
@@ -287,26 +293,36 @@ func _own_word() -> void:
 	var CW := preload("res://scripts/class_words.gd")
 	var was_own: bool = CW.OWN_WORD_EACH
 	var was_bought: Dictionary = CW.bought.duplicate()
+	var was_paid: Dictionary = CW.paid.duplicate()
 	CW.bought = {"warlock": true}
+	CW.paid = {"warlock": true}
+	M.place = "town"
 	var w: String = CW.word_of("warlock")
 	# (meta says the Warlock's word was given: the one copy had, long ago, by some hero)
 	M.class_words_given = {"warlock": true}
 	# off: a new Warlock as today
 	CW.OWN_WORD_EACH = false
 	_begin("warlock")
+	_home()
 	var c0 := _count(w)
 	M.settle_class_words()
 	_line(w != "" and _count(w) == c0 and not _now().has("ownWord"), "OWN_WORD_EACH off: a new Warlock as today, no word of his own (%s %d -> %d), nothing in his run" % [w, c0, _count(w)])
-	# on: a new Warlock, whatever meta says
+	# on: a new Warlock, whatever meta says: nothing till level 5 is done
 	CW.OWN_WORD_EACH = true
 	_begin("warlock")
 	c0 = _count(w)
+	for lv in 5:
+		_home(lv)
+		M.settle_class_words()
+	_line(_count(w) == c0 and not M.own_word_given, "on: a new Warlock, levels 1 to 4 done: none yet (%d -> %d)" % [c0, _count(w)])
+	_home()
 	M.settle_class_words()
 	var mine := _now()
 	_line(_count(w) == c0 + 1 and mine.get("ownWord") == true and (_file().get("meta", {}).get("classWords", []) as Array).has("warlock"),
-		"on: a new Warlock begins with his own %s (%d -> %d), marked in his own run (ownWord), though meta's classWords already had it" % [w.to_upper(), c0, _count(w)])
+		"on: home from level 5 he is given his own %s (%d -> %d), marked in his own run (ownWord), though meta's classWords already had it" % [w.to_upper(), c0, _count(w)])
 	# carried on again: no second
 	_bring_back(mine)
+	_home()
 	c0 = _count(w)
 	M.settle_class_words()
 	_line(_count(w) == c0, "brought back, his copy had: no second (%d -> %d)" % [c0, _count(w)])
@@ -315,10 +331,12 @@ func _own_word() -> void:
 	old.erase("ownWord")
 	(old["words"] as Dictionary).erase(w)
 	_bring_back(old)
+	_home()
 	c0 = _count(w)
 	M.settle_class_words()
 	var once: bool = _count(w) == c0 + 1
 	_bring_back(_now())
+	_home()
 	M.settle_class_words()
 	_line(once and _count(w) == c0 + 1, "a Warlock saved before it, without the word: given once as he is brought back (%d -> %d), and not again the next time" % [c0, _count(w)])
 	# a Warlock saved before it, holding it (among his words; set in a move): none given, marked
@@ -326,23 +344,27 @@ func _own_word() -> void:
 	held.erase("ownWord")
 	(held["words"] as Dictionary)[w] = 1
 	_bring_back(held)
+	_home()
 	M.settle_class_words()
 	var words_ok: bool = _count(w) == 1 and M.own_word_given
 	var set_in: Dictionary = mine.duplicate(true)
 	set_in.erase("ownWord")
 	(set_in["words"] as Dictionary).erase(w)
 	_bring_back(set_in)
+	_home()
 	M.hero.loadout.front[0] = [w]
 	M.settle_class_words()
 	_line(words_ok and _count(w) == 0 and M.own_word_given and CW.holds(M, w), "a Warlock saved before it who holds it, among his words or set in a move: none given, marked as had")
 	# the one copy at buying: as it was, to the hero in play
 	M.class_words_given = {}
 	_begin("warrior")
+	_home()
 	c0 = _count(w)
 	M.settle_class_words()
 	_line(_count(w) == c0 + 1 and M.class_words_given.has("warlock") and not M.own_word_given, "the one copy at buying, as it was: the Warrior in play given the %s (%d -> %d), none of his own" % [w.to_upper(), c0, _count(w)])
 	CW.OWN_WORD_EACH = was_own
 	CW.bought = was_bought
+	CW.paid = was_paid
 
 
 func _put(path: String, text: String) -> void:

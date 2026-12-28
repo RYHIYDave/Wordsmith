@@ -1668,13 +1668,10 @@ func _ready() -> void:
 	add_child(sfx)
 	shop = preload("res://scripts/shop.gd").new()
 	add_child(shop)
-	# (THE WORDS THE PAID HEROES UNLOCK: what is bought, kept by the words' rules; a hero bought in play, its word given at once)
+	# (THE WORDS THE PAID HEROES UNLOCK: what is bought, kept by the words' rules; the word itself comes in town: class_words_moment)
 	ClassWords.sync(shop)
 	shop.changed.connect(func() -> void: ClassWords.sync(shop))
-	shop.bought.connect(func(_c: String) -> void:
-		ClassWords.sync(shop)
-		if _title == null and hero != null:
-			settle_class_words())
+	shop.bought.connect(func(_c: String) -> void: ClassWords.sync(shop))
 	music = Music.new()
 	add_child(music)
 	# (THE AUDIO OPTIONS, audio_opts.gd: the sliders' levels read back from the device's settings, with its switch on; `--audio=1`
@@ -2178,9 +2175,9 @@ func _ready() -> void:
 	if first == "" and _arg("only") == "breach":
 		first = "floor4"
 	if first == "":
-		first = "floor2" if _arg("only") in ["floor2", "cellrow", "climber", "climbers", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["testpage", "town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "titlealive", "saveeach_live", "brawlersave_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "lasthall", "allplaces", "lightdeep", "picked", "wsintro", "fanfare", "packs", "finalmusic", "memfloors", "bigpics", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "smithlessons", "handlesson", "burntut", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown", "citytown", "citystair", "citymore"] else "town"
+		first = "floor2" if _arg("only") in ["floor2", "cellrow", "climber", "climbers", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["testpage", "town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "titlealive", "saveeach_live", "brawlersave_live", "nowords", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "lasthall", "allplaces", "lightdeep", "picked", "wsintro", "fanfare", "packs", "finalmusic", "memfloors", "bigpics", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "smithlessons", "handlesson", "burntut", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown", "citytown", "citystair", "citymore"] else "town"
 	# (THE SAVED GAME: the Lexicon and the stash, and the run in progress, read back; he comes back in his town: game.ts restore)
-	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only").begins_with("daily") or _arg("only") in ["save_write", "save_read", "onefloor_read", "fall_live", "title_live", "saveeach_live", "brawlersave_live", "stairsrule", "death610", "bossretry_live", "onelife_live", "onerun", "portalsave", "onerunfilm", "runsaves", "saveover", "pageswalk", "threeweapons", "runfilm", "playjoin", "playfilm", "testpage"]
+	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only").begins_with("daily") or _arg("only") in ["save_write", "save_read", "onefloor_read", "fall_live", "title_live", "saveeach_live", "brawlersave_live", "nowords", "stairsrule", "death610", "bossretry_live", "onelife_live", "onerun", "portalsave", "onerunfilm", "runsaves", "saveover", "pageswalk", "threeweapons", "runfilm", "playjoin", "playfilm", "testpage"]
 	var fresh := new_hero.duplicate()
 	new_hero = {}
 	var carried := carry_on
@@ -2290,6 +2287,8 @@ func _ready() -> void:
 	var mended := false
 	if not _restored.is_empty():
 		restore_talents(_restored)
+		if trial <= 0 and not practice:
+			ClassWords.take_back(self)
 		# (THE BRAWLER'S COMBOS: a saved Brawler's talent points handed back once, his Charging made Finisher: heroes/brawler5.gd)
 		mended = preload("res://scripts/heroes/brawler5.gd").mend_save(self, _restored)
 		# (A TREE THAT HAS CHANGED since he was saved: the points of what is gone back, told once: tree_change.gd)
@@ -2328,9 +2327,6 @@ func _ready() -> void:
 		woke = true
 	# (THE SECOND SLOTS LATER, words.gd SLOTS_LATER: an old save's closed slot told once, as he comes in, in the word colour)
 	say_slot_note()
-	# (THE WORDS THE PAID HEROES UNLOCK: a new hero begun over a saved one, his heroes' words given now, class_words.gd)
-	if not fresh.is_empty():
-		settle_class_words()
 	# (THE START SCREEN, every time the game begins (title.gd): the game waiting behind it, a saved hero in his town, till CONTINUE
 	# or a new hero; not as a fallen hero wakes, nor as a new hero picked over a saved one begins, warping in)
 	if not fresh.is_empty():
@@ -2353,7 +2349,7 @@ func _ready() -> void:
 	elif carried != "" and not _restored.is_empty():
 		# (A SAVE EACH: another hero carried on from his card: in his town as CONTINUE leaves him, the start screen not raised again)
 		_resume()
-	elif saving and _arg("cls") == "" and (_arg("only").begins_with("daily") or _arg("only") in ["", "title_live", "saveeach_live", "brawlersave_live", "onerun", "portalsave", "onerunfilm", "runsaves", "saveover", "pageswalk", "threeweapons", "runfilm", "playjoin", "playfilm", "testpage"] + (["onelife_live"] if preload("res://scripts/check_one_life.gd").stage > 0 else [])) and wake_note == "" and not woke:
+	elif saving and _arg("cls") == "" and (_arg("only").begins_with("daily") or _arg("only") in ["", "title_live", "saveeach_live", "brawlersave_live", "nowords", "onerun", "portalsave", "onerunfilm", "runsaves", "saveover", "pageswalk", "threeweapons", "runfilm", "playjoin", "playfilm", "testpage"] + (["onelife_live"] if preload("res://scripts/check_one_life.gd").stage > 0 else [])) and wake_note == "" and not woke:
 		# (THE HANNAR MANOR GAMES SPLASH first, as the game begins for him: splash.gd; not in the checks' runs)
 		if OneLife.to_cards:
 			# (ONE LIFE: from a lost hero straight to the hero cards, for the next)
@@ -2455,19 +2451,27 @@ func _title_carried(c: String) -> void:
 	_begin_again()
 
 
-## THE WORDS THE PAID HEROES UNLOCK (class_words.gd settle): each hero bought whose word this save has not had, its word into his
-## words, once; the save written with it.
+## THE WORDS THE PAID HEROES UNLOCK, AND A HERO'S OWN (class_words.gd give_next): the next one that waits for the hero in play, home from level 5, given, and the save written with it. [] none.
 func settle_class_words() -> Array:
-	if daily != null:
-		return []
-	# (A BOUGHT HERO'S OWN WORD, EACH, off: class_words.gd own_word, his own copy first; then the one copy, as it was)
-	var own := ClassWords.own_word(self, _restored.is_empty())
-	var got: Array = ClassWords.settle(self)
-	if own != "":
-		got.append(own)
-	if not got.is_empty() and saving:
+	var had := own_word_given
+	var w := ClassWords.give_next(self)
+	if (w != "" or had != own_word_given) and saving:
 		Save.write(self)
-	return got
+	return [w] if w != "" else []
+
+
+## (town.gd, his own town's clock) It comes on its own, one after the other, once nothing else is shown, said or given: no lesson, talk, page or gift, and the last line has gone from the screen.
+var _words_calm := 0.0
+func class_words_moment(dt: float) -> void:
+	if not ClassWords.due(self):
+		_words_calm = 0.0
+		return
+	var quiet: bool = royal_lesson._moment() and not town.word_on_its_way() and loot.toast.is_empty() and slot_toast.is_empty() and move_toast.is_empty() and guide.royal_t <= 0.0 \
+		and not loot.msgs.any(func(m): return float(m["t"]) < float(m["life"]))
+	_words_calm = _words_calm + dt if quiet else 0.0
+	if _words_calm >= 1.0:
+		_words_calm = 0.0
+		settle_class_words()
 
 
 func _title_down() -> void:
@@ -2501,7 +2505,6 @@ func _drop_held_clicks() -> void:
 ## CONTINUE (main.ts continueRun): the saved hero carries on from his town, told where the gate leads.
 func _resume() -> void:
 	_title_down()
-	settle_class_words()
 	loot.say(welcome_line(), _hud.T.get("text", Color.WHITE) if _hud != null and _hud.T is Dictionary else Color.WHITE)
 
 
@@ -2568,7 +2571,6 @@ func _title_picked(c: String, m: String, first: String, floor := 0, room := fals
 		if town != null and is_instance_valid(town) and town.way_out != null:
 			town.way_out._place()
 		_warp_in()
-		settle_class_words()
 		if saving:
 			Save.write(self)
 		return
@@ -6162,6 +6164,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 	if _arg("only") == "saveeach_live":
 		await preload("res://scripts/check_save_each_live.gd").new().run(self, hero, dir)
 		return
+	# (NO WORD BEFORE LEVEL 1 IS DONE: check_no_words.gd, the game begun again between its heroes)
+	if _arg("only") == "nowords":
+		await preload("res://scripts/check_no_words.gd").new().run(self, hero, dir)
+		return
 	# (THE BRAWLER'S COMBOS, A SAVE EACH, AS IN PLAY: --only=brawlersave_live --shop=fake --brawlercombos=1: check_brawler_save_live.gd)
 	if _arg("only") == "brawlersave_live":
 		await preload("res://scripts/check_brawler_save_live.gd").new().run(self, hero, dir)
@@ -6686,7 +6692,6 @@ func _shoot(hero: Hero, dir: String) -> void:
 	if _arg("only") == "twogrounds": await load("res://scripts/check_two_grounds.gd").new().run(self, hero, dir); get_tree().quit(); return
 	if _arg("only") == "groundscost": await load("res://scripts/check_grounds_cost.gd").new().run(self, hero, dir); get_tree().quit(); return
 	if _arg("only") == "dollpace": await load("res://scripts/check_doll_pace.gd").new().run(self, hero, dir); get_tree().quit(); return
-	if _arg("only") == "warriortownfilm": await load("res://scripts/film_warrior_town.gd").new().run(self, hero, dir); get_tree().quit(); return
 	if _arg("only") == "meldkind": await load("res://scripts/check_meld_kind.gd").new().run(self, hero, dir); get_tree().quit(); return
 	if _arg("only") == "damagewordkind": await preload("res://scripts/check_damage_words.gd").new().run_kind(self, hero, dir); get_tree().quit(); return
 	if _arg("only") == "crash":
@@ -8131,11 +8136,6 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE TWO WRENCHES AT THEIR OWN RATE, hero.gd WRENCH_OWN_RATE: --only=wrenchrate --wrenchownrate=1 [--film=1]: check_wrench_rate.gd)
 	if _arg("only") == "wrenchrate":
 		await preload("res://scripts/check_wrench_rate.gd").new().run(self, hero, dir, _arg("film") == "1")
-		get_tree().quit()
-		return
-	# (THE WARRIOR'S TOWN STANCE AT 10 A SECOND, hero.gd WARRIOR_TOWN_SLOW: --only=warriortown --warriortownslow=1 [--film=1]: check_warrior_town.gd)
-	if _arg("only") == "warriortown":
-		await preload("res://scripts/check_warrior_town.gd").new().run(self, hero, dir, _arg("film") == "1")
 		get_tree().quit()
 		return
 	# (THE BRAWLER'S COMBOS, heroes/brawler5.gd: check_brawler_combos.gd)

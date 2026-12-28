@@ -12,8 +12,11 @@
 ##     from floor 1, its melds at the bench). What a save already holds is kept and works. Reaping, for a later Necromancer, is not
 ##     named there and stays in everyone's pool.
 ##   THE TABLE (assets/words/class_words.json `of`): a hero -> the word it unlocks. One line each (a Necromancer -> Reaping later).
+##   NO WORD BEFORE LEVEL 1 IS DONE, AND THESE NOT BEFORE LEVEL 5 (the owner, 28 Dec 2026: “You have classes starting with three runes in their inventory and they shouldn't get a word until
+##     they finish floor 1”): the first word a hero has is the wordsmith's, home from level 1; his own class's word and a bought hero's come once he is home from level 5 (OWN_FROM), one at a
+##     time, when nothing else is said or given (`due`, `give_next`; main.gd class_words_moment). check_no_words.gd.
 ##   BUYING (shop.gd: a purchase, a restore, or the stand-in shop's `--shop=fake`): one copy of the word into his words, once per save
-##     (the save's meta `classWords`, main.gd class_words_given); a save that already owns the hero gets it the first time it loads.
+##     (the save's meta `classWords`, main.gd class_words_given). Only for a hero really bought (`paid`), never because all are open.
 ##   FROM FLOOR 1 (loot.gd tilt_word, roll_word_stock): for a player who owns the hero, the word is one more among the words a level
 ##     gives (dropped, carried by monsters, on the wordsmith's shelf), wherever it is not among them already. A non-owner's game is
 ##     exactly as before: no roll is made for him that was not made before (save that Hexing is no longer among his words: OWNERS ALONE).
@@ -43,6 +46,9 @@ static var _on = null
 static var _t := {}
 ## (the heroes BOUGHT, class -> true, as the shop has them: sync(); none where there is no shop)
 static var bought := {}
+## (of those the heroes really bought from a shop, not open to everyone: all_free)
+static var paid := {}
+const OWN_FROM := 5
 ## (THE DAILY FLOOR, daily/daily_run.gd: what counts as bought while the day is played, the same for everyone; null: the shop's)
 static var forced = null
 
@@ -116,6 +122,7 @@ static func order() -> Array:
 ## the iPhone and the Windows copy, an app with no shop, every hero counted bought (FREE_WITHOUT_SHOP, below).
 static func sync(shop) -> void:
 	bought = {}
+	paid = {}
 	if forced != null:
 		return
 	if all_free(shop):
@@ -126,6 +133,7 @@ static func sync(shop) -> void:
 		return
 	for c in shop.owned:
 		bought[str(c)] = true
+		paid[str(c)] = true
 
 
 ## THE IPHONE COUNTS EVERY PAID HERO BOUGHT UNTIL ITS SHOP GOES ON. His word, 13 Dec 2026, asked by pop-up: "The audit found that on
@@ -135,7 +143,7 @@ static func sync(shop) -> void:
 ## the Windows copy) every paid hero counts as bought until the iPhone shop goes on. ... Android is unchanged: there they still have
 ## to be bought."
 ##   So: in an EXPORTED app (not the editor: every check and film is as before) on iOS or Windows, with no shop open, every hero of
-## the table counts bought (its word given once, dropping from floor 1, its melds at the bench). Never on Android (the Play shop
+## the table counts bought (its word dropping past level 5, its melds at the bench; since 28 Dec 2026 the one copy is not given for it). Never on Android (the Play shop
 ## decides there, and one that failed to start hands nothing out). With the iPhone shop switched on (shop.gd IOS_SHOP, `--iosshop=1`)
 ## the shop decides again, as built, even if the App Store did not answer. `--shop=fake`: the stand-in shop is open, so as before.
 ##   For a check from the editor: `--asapp=iOS` (or Windows, Android) plays this run as an exported app on that system;
@@ -499,39 +507,50 @@ static func stock_pool(loot, pool: Array) -> Array:
 
 # --- buying: the one copy ---
 
-## THE ONE COPY (main.gd: as the game proper begins, a hero continued or a new one begun, and as a hero is bought): for each hero the
-## player owns whose word this save has not had, the word into his words, and the save told. Not for a test hero (the level select,
-## the practice room): theirs is not saved.
-static func settle(main) -> Array:
-	var given: Array = []
-	if not on() or main == null or main.loot == null:
-		return given
-	if bool(main.get("practice")) or int(main.get("trial")) > 0:
-		return given
+## Whether a word of these waits for the hero in play: home from level OWN_FROM, his own class's not had yet, or a bought hero's this save has not had. Not for a test hero (the level select, the
+## practice room: theirs is not saved), nor on a day's level.
+static func due(main) -> bool:
+	if not on() or main == null or main.loot == null or main.hero == null or main.daily != null or bool(main.get("practice")) or int(main.get("trial")) > 0:
+		return false
+	if int(main.loot.cleared) < OWN_FROM or not main.loot.ring_lit or not main.is_home(main.place):
+		return false
+	return _own_waits(main) != "" or _copy_waits(main) != ""
+
+
+static func _own_waits(main) -> String:
+	var c: String = main.hero.cls
+	return word_of(c) if own_on(main) and not main.own_word_given and bought.has(c) else ""
+
+
+static func _copy_waits(main) -> String:
 	for c in table():
-		if not bought.has(c) or main.class_words_given.has(c):
-			continue
-		var w := str(table()[c])
-		main.class_words_given[c] = true
-		main.loot.gain_word(w, false)
-		var nm := str(Words.word(w)["name"]).to_upper()
-		main.loot.say("The %s's word is yours: %s." % [str(Words.data()["classes"].get(c, {}).get("name", c.capitalize())), nm], main.loot.word_color(w))
-		# (its moment heard: the new sound batch, sfx.gd NEW_SOUNDS)
-		if main.get("sfx") != null:
-			main.sfx.play_new("word_gift", -2.0)
-		given.append(w)
-	return given
+		if paid.has(c) and not main.class_words_given.has(c):
+			return str(c)
+	return ""
 
 
-## A BOUGHT HERO'S OWN WORD, EACH (A SAVE EACH's find: the one copy is the save's, given to whoever is in play, so that with a save
-## each no other hero of that class has it): each NEW hero of a bought class begins with one copy of his class's own word (a new
-## Warlock with Hexing, a new Tinkerer with Smoking, a new Brawler with Charging), given once to that hero and marked in his own run
-## (save.gd `ownWord`), never in meta, whatever meta's classWords says. A hero of a bought class saved before it gets his copy once,
-## the first time he is brought back, unless he holds that word already: among his words, set in one of his moves, or burned on a
-## piece of his gear or his bag, alone or a part of a meld (words.gd parts_of). The one copy given at buying, to the hero in play,
-## is as it was (settle). ON since 15 Dec 2026: asked by pop-up whether every new Warlock, Tinkerer and Brawler should begin with
-## their own word, his pick: “Yes, their own word each (Recommended)”. `--ownwordeach=1` (or `0`) for a run, through main.gd
-## _arg. Checked in check_save_each.gd (`--only=saveeach`, part 8).
+## (main.gd settle_class_words) One word that waits, given: his own first, then the bought heroes', one a call. The word, "" none.
+static func give_next(main) -> String:
+	if not due(main):
+		return ""
+	var w := own_word(main) if _own_waits(main) != "" else ""
+	return w if w != "" else settle(main)
+
+
+## THE ONE COPY: for the first hero the player has bought whose word this save has not had, the word into the words of the hero in play, and the save told.
+static func settle(main) -> String:
+	var c := _copy_waits(main)
+	if c == "":
+		return ""
+	var w := str(table()[c])
+	main.class_words_given[c] = true
+	_give(main, w, "The %s's word is yours: %s." % [_class_name(c), str(Words.word(w)["name"]).to_upper()])
+	return w
+
+
+## A HERO'S OWN WORD, EACH: every hero of a class that has one (the Tinkerer Smoking, the Brawler Finisher, the Warlock Hexing) is given one copy of it as he is first home from level OWN_FROM,
+## once, marked in his own run (save.gd `ownWord`), whatever the save's classWords says; unless he holds it already: among his words, set in one of his moves, or burned on a piece of his gear or
+## his bag, alone or a part of a meld (words.gd parts_of). `--ownwordeach=0` off for a run, through main.gd _arg. Checked in check_save_each.gd (`--only=saveeach`, part 8) and check_no_words.gd.
 static var OWN_WORD_EACH := true
 
 
@@ -541,23 +560,46 @@ static func own_on(main) -> bool:
 	return OWN_WORD_EACH
 
 
-## (main.gd settle_class_words) The hero in play's own word, once: `fresh` a hero just begun (given), else one brought back (given
-## unless he holds it). Returns the word given, or "".
-static func own_word(main, fresh: bool) -> String:
-	if not own_on(main) or main == null or main.loot == null or main.hero == null:
-		return ""
-	if bool(main.get("practice")) or int(main.get("trial")) > 0 or main.own_word_given:
-		return ""
-	var c: String = main.hero.cls
-	var w := word_of(c)
-	if w == "" or not bought.has(c):
+## The hero in play's own word, given; "" if he holds it (marked as had).
+static func own_word(main) -> String:
+	var w := _own_waits(main)
+	if w == "":
 		return ""
 	main.own_word_given = true
-	if not fresh and holds(main, w):
+	if holds(main, w):
 		return ""
-	main.loot.gain_word(w, false)
-	main.loot.say("Your %s's own word: %s." % [str(Words.data()["classes"].get(c, {}).get("name", c.capitalize())), str(Words.word(w)["name"]).to_upper()], main.loot.word_color(w))
+	_give(main, w, "Your %s's own word: %s." % [_class_name(main.hero.cls), str(Words.word(w)["name"]).to_upper()])
 	return w
+
+
+static func _class_name(c: String) -> String:
+	return str(Words.data()["classes"].get(c, {}).get("name", c.capitalize()))
+
+
+static func _give(main, w: String, line: String) -> void:
+	main.loot.gain_word(w, false)
+	main.loot.say(line, main.loot.word_color(w))
+	# (its moment heard: the new sound batch, sfx.gd NEW_SOUNDS)
+	if main.get("sfx") != null:
+		main.sfx.play_new("word_gift", -2.0)
+
+
+## (main.gd _ready) A HERO SAVED BEFORE 28 DEC 2026, level 1 not done, with the words he was handed at his beginning: those in his pouch are taken back, to come when they are due. One he has
+## set in an attack or burned stays his. Nothing else could have given him a word: the ring is dark.
+static func take_back(main) -> void:
+	var loot = main.loot
+	if not on() or int(loot.cleared) > 0 or loot.ring_lit:
+		return
+	for c in table():
+		var w := str(table()[c])
+		var n := int(loot.words.get(w, 0))
+		if n > 0:
+			loot.words.erase(w)
+			# (his own copy apart, the save's one copy was among them: not had after all)
+			if n > int(main.own_word_given and c == main.hero.cls and not holds(main, w)):
+				main.class_words_given.erase(c)
+	if main.own_word_given and not holds(main, word_of(main.hero.cls)):
+		main.own_word_given = false
 
 
 ## Whether the hero in play holds a word: among his words, set in a move, burned on his gear or in his bag; alone or in a meld.

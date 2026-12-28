@@ -511,11 +511,11 @@ func _words_tonight() -> void:
 	CW.bought["brawler"] = true
 	var spare := int(M.loot.words.get("finisher", 0))
 	M.own_word_given = false
-	var got: String = CW.own_word(M, true)
+	var got: String = CW.own_word(M)
 	var one: bool = int(M.loot.words.get("finisher", 0)) == spare + 1 and int(M.loot.words.get("charging", 0)) == 0
 	M.loot.words["finisher"] = spare
 	CW.bought = was_b
-	_line(got == "finisher" and one, "a new Brawler's own word: %s, one copy (%s), no Charging" % [got, one])
+	_line(got == "finisher" and one, "a Brawler's own word: %s, one copy (%s), no Charging" % [got, one])
 	var p1: String = Wd.meld_problem("charging", "frost")
 	var p2: String = Wd.meld_problem("finisher", "frost")
 	var card: String = CW.card_line("brawler")

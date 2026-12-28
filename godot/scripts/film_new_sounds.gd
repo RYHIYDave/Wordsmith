@@ -229,7 +229,7 @@ func _words() -> void:
 	await _moment("Hexing lands: hex_on", func(): h._tell({"t": "hexOn", "id": m.id, "m": m, "x": m.world.x, "y": m.world.y, "secs": 3.0}), 1.8)
 	await _moment("A hexed one struck: hex_flare", func(): h._tell({"t": "hexFlare", "id": m.id, "m": m}), 1.8)
 	await _moment("A monster's Hexing on him: hexed", func(): h._tell({"t": "heroHexed", "x": h.world.x, "y": h.world.y, "secs": 2.0}), 2.0)
-	ClassWords.bought["tinkerer"] = true
+	ClassWords.paid["tinkerer"] = true
 	M.class_words_given.erase("tinkerer")
 	await _moment("The Tinkerer's word is yours: word_gift", func(): ClassWords.settle(M), 2.5)
 
