@@ -38,6 +38,8 @@ var _hits: Array = []
 var _hero = null
 ## (that hero the Demon: his pictures are his card's, half the size)
 var _demon := false
+## (how fast he stands: as in the world, hero.gd stand_rate)
+var _rate := 30.0
 var _was_paused := false
 var _hidden: Array = []
 
@@ -83,6 +85,8 @@ func _ready() -> void:
 	# (THE DEMON, his card's pictures: his others are coloured only as he is played; THE RANGER PAINTED ANEW, a group of her own)
 	_demon = c == "demon"
 	_hero = BakedHero.new("res://assets/heroes", "demon-card", "card", c) if _demon else BakedHero.new("res://assets/heroes", main.Hero.group_of(c))
+	var clips: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/heroes/clips.json"))
+	_rate = main.Hero.stand_rate(_hero, preload("res://scripts/heroes/demon.gd").CARD if _demon else clips.get(c, {}))
 
 
 ## What the shop knows the day's hero by: the Demon by the Warlock's purchase (class_cards.gd SHOP_AS).
@@ -325,7 +329,7 @@ func _stand(at: Vector2, k: float, a := 1.0) -> void:
 	var c: int = _hero.count(side, 0 if _demon else BakedHero.IDLE)
 	if c == 0:
 		return
-	var f: Dictionary = _hero.frame(side, 0 if _demon else BakedHero.IDLE, int(t * 12.0) % c)
+	var f: Dictionary = _hero.frame(side, 0 if _demon else BakedHero.IDLE, int(t * _rate) % c)
 	var p: Dictionary = f["part"]
 	var tex: AtlasTexture = f["tex"]
 	var u := k / (4.0 if _demon else 2.0)
