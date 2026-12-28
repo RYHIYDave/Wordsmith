@@ -1,6 +1,7 @@
 ## THE CRIER'S SQUARE, level 11, card `gate` (his notes while playing, 28 Dec 2026). `--only=criersquare --portalrun=1 --what=<one of these> --shots=<dir>`:
 ##   deal   two hundred levels dealt as the portal deals them: how many of each floor had the Muffled Bells
 ##   laid   floors 11 to 15 come to through the portal (`--floors=11,12`): the bells there, how far from his way, and whether one who walks that way to the boss gets to see them
+##   shown       two pictures: heard on the way, and close by with its label; the label from eight sides
 ##   won, lost   the encounter on level 11 played to its end: its label, its lines, the clock, what it leaves (pictures)
 ##   walk   the whole of level 11 on foot, every room of it: pictures, where he is stopped, what trembles
 extends "res://scripts/check_portal_run.gd"
@@ -22,6 +23,7 @@ func run(main, hero, _d: String) -> void:
 		"laid": await _laid()
 		"won": await _ring_them(true)
 		"lost": await _ring_them(false)
+		"shown": await _shown()
 		"walk": await _walk_all()
 	print("CRIERSQUARE DONE %d/%d%s" % [n - bad.size(), n, "" if bad.is_empty() else " (wrong: %s)" % str(bad)])
 
@@ -124,6 +126,85 @@ func _steps(from: Vector2, to: Vector2) -> int:
 			if f >= 0 and (best < 0 or f < best):
 				best = f
 	return best
+
+
+## Two pictures of the bell on level 11, his lessons done and his points spent, nobody about: as he hears it on his way, and close by with its label; and that its label stays on the glass, clear of its stand
+## and of all that is written, from every side of it.
+func _shown() -> void:
+	var F = load("res://scripts/check_city_stair.gd").new()
+	F.M = M
+	F.h = h
+	F._seasoned()
+	load("res://scripts/rift.gd").RIFT = false
+	if M._arg("floors") != "":
+		await _roofs()
+		return
+	await _to(11)
+	F._seasoned()
+	var B = M.bells
+	var m: Dictionary = B.D["plan"]["muffled"]
+	var at := Vector2(m["x"], m["y"])
+	var road: PackedInt32Array = M._monsters.horde.road
+	M._monsters.horde.crowds = []
+	for x in M._monsters.list.duplicate():
+		if is_instance_valid(x) and not x.boss:
+			M._monsters.take_off(x)
+	var w := 0.0
+	while not M._hud.floor_card.is_empty() and w < 12.0:
+		await M._wait(0.2)
+		w += 0.2
+	M.loot.msgs.clear()
+	for i in range(0, road.size(), 2):
+		h.world = Vector2(road[i] % M.map.w + 0.5, road[i] / M.map.w + 0.5)
+		h._place()
+		await M._wait(0.1)
+		if B.told:
+			break
+	await M._wait(1.0)
+	await M._snap("%s/shown_way.png" % M._arg("shots"))
+	_line(B.told, "heard on his way")
+	var names = M._place.get_node("LeverNames")
+	var n := 0
+	var bad := []
+	for q in [Vector2(3.0, 1.5), Vector2(0, 2.5), Vector2(4, -3), Vector2(6, 6), Vector2(9, 0), Vector2(0, 8), Vector2(9, 9), Vector2(12, 4)]:
+		var p: Vector2 = M._free_near(at + q)
+		_stand(p, Vector2(-1, -1))
+		await M._wait(1.2)
+		if n == 0:
+			await M._snap("%s/shown_near.png" % M._arg("shots"))
+		if names.bell.is_empty():
+			print("CRIERSQUARE    from %s: no label (off the screen: %s)" % [p, B.label()])
+			continue
+		n += 1
+		var r: Rect2 = names.bell[0]
+		var on: Transform2D = names.get_global_transform_with_canvas()
+		var foot: Vector2 = on * (Vector2(M.fx.gx(at.x, at.y), M.fx.gy(at.x, at.y)) * 2.0)
+		var up: float = B.label()["up"] * 2.0 * on.get_scale().x
+		var ok: bool = M.get_viewport().get_visible_rect().encloses(r) and not r.intersects(Rect2(foot.x - 46.0 * on.get_scale().x, foot.y - up, 92.0 * on.get_scale().x, up)) and not names._glass().any(func(g): return g.intersects(r))
+		print("CRIERSQUARE    from %s: %s" % [p, r])
+		if not ok:
+			bad.append(p)
+			await M._snap("%s/shown_bad_%d.png" % [M._arg("shots"), n])
+	_line(n >= 4 and bad.is_empty(), "its label from %d sides: whole on the screen, off its stand's roof and what is on the glass; wrong from %s" % [n, bad])
+
+
+## (`--floors=12,13`: a picture of each floor's Muffled Bell with its label, and where its foot is on the glass: whether the label hangs just over its roof.)
+func _roofs() -> void:
+	for q in M._arg("floors").split(","):
+		await _to(int(q))
+		var m: Dictionary = M.bells.D["plan"]["muffled"]
+		var at := Vector2(m["x"], m["y"])
+		for x in M._monsters.list.duplicate():
+			if is_instance_valid(x) and not x.boss:
+				M._monsters.take_off(x)
+		M._monsters.horde.crowds = []
+		M._hud.floor_card = {}
+		_stand(M._free_near(at + Vector2(3, 0)), Vector2(-1, 0))
+		await M._wait(1.5)
+		await M._snap("%s/roof_%s.png" % [M._arg("shots"), q])
+		var names = M._place.get_node("LeverNames")
+		var foot: Vector2 = names.get_global_transform_with_canvas() * (Vector2(M.fx.gx(at.x, at.y), M.fx.gy(at.x, at.y)) * 2.0)
+		print("CRIERSQUARE    floor %s: foot %s, label %s, its roof said to end %.0f over it" % [q, foot, names.bell, M.bells.label().get("up", -1.0)])
 
 
 ## The encounter on level 11 to its end, by the hero's own blows at the bells: he is set down by each (`_won`: all of them in time; else two, and the clock runs out).

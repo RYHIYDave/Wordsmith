@@ -62,9 +62,8 @@ var _fog_v := -1
 var _arrows: Node2D
 ## THE MUFFLED BELL MADE EASIER TO SEE (render/bell_mark.ts, BELL_MARK, on at his word of 21 Nov 2026: “Make sure it's easier to
 ## see the starting bell.  Have a label above it”): while it is gagged, rings of the friend's cyan going out over the floor round it
-## (with the floor's flats), its name and STRIKE TO BEGIN over it (over everything), its own light.
+## (with the floor's flats), its name and what is asked over it (`label`, written by lever_names.gd, clear of all else that is written), its own light.
 var _rings: Node2D
-var _tag: Node2D
 ## (ENDLESS ANY LEVEL: a plan made for a floor that has no Bells of its own, act2/bells_any.gd: its pieces, by name; {} on the city's
 ## floors, where the look shows them)
 var _pieces := {}
@@ -76,12 +75,12 @@ var _way_off := -1.0
 const HEAR := 3.0
 const POINTS := 14.0
 const TOLLS := 4.5
-const MARK := {"on": true, "ring": true, "hint": true, "light": true}
+const MARK := {"on": true, "ring": true, "light": true}
 const MARK_CYAN := Color("#22d0e0")
 const MARK_HI := Color("#b8fff8")
 const MARK_RING := {"secs": 1.8, "n": 2, "r0": 0.55, "r1": 1.9, "foot": 0.75}
-## (how high each floor's Muffled Bell's picture stands over its foot, game pixels: the art's own, tools: its sprite's `ay`)
-const MARK_LIFT := {11: 93.0, 12: 98.0, 13: 100.0, 14: 100.0, 15: 105.0}
+## (how high the roof of each floor's Muffled Bell stands over its foot, game pixels: measured off the screen, 28 Dec 2026: check_crier_square.gd _roofs; its label hangs just over it)
+const MARK_LIFT := {11: 62.0, 12: 40.0, 13: 68.0, 14: 43.0, 15: 53.0}
 
 
 ## THE FLOOR COME INTO (game.ts bellsMade): its Bells asleep, where its map-maker and dresser laid them; none: no Bells here.
@@ -94,11 +93,10 @@ func enter(where: String) -> void:
 	if _arrows != null and is_instance_valid(_arrows):
 		_arrows.queue_free()
 	_arrows = null
-	for n in [_rings, _tag]:
+	for n in [_rings]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
 	_rings = null
-	_tag = null
 	if main.is_home(where) or main._monsters == null or main._monsters.bells.is_empty():
 		return
 	D = main._monsters.bells
@@ -159,10 +157,6 @@ func enter(where: String) -> void:
 		_rings.b = self
 		var host = main.look.flat_layer if main.look != null and main.look.flat_layer != null else main._place
 		host.add_child(_rings)
-		_tag = _Tag.new()
-		_tag.b = self
-		_tag.z_index = 46
-		main._place.add_child(_tag)
 	main.hero.bells = self
 	_pieces = {}
 	if bool(D.get("made", false)):
@@ -444,6 +438,15 @@ func marked() -> bool:
 		return false
 	var m: Dictionary = D["plan"]["muffled"]
 	return main.sight == null or main.sight.seen_at(Vector2(m["x"], m["y"]))
+
+
+## (BELL_MARK) What stands over it while it is gagged: [its name, what is asked], where it hangs, how high over its foot the roof of its stand ends, game pixels; {} for nothing.
+func label() -> Dictionary:
+	if not MARK["on"] or not marked():
+		return {}
+	var m: Dictionary = D["plan"]["muffled"]
+	return {"text": ["MUFFLED BELL", "RING %d BELLS IN %d SECONDS" % [rung.size(), roundi(limit)]], "at": Vector2(float(m["x"]), float(m["y"])),
+		"up": _lift if not _pieces.is_empty() else float(MARK_LIFT.get(int(main.map.depth), 60.0))}
 
 
 func _step(dt: float) -> void:
@@ -784,36 +787,3 @@ class _Rings extends Node2D:
 			var u := fposmod(b._clock / float(R["secs"]) + float(k) / float(R["n"]), 1.0)
 			var r: float = float(R["r0"]) + (float(R["r1"]) - float(R["r0"])) * (1.0 - (1.0 - u) * (1.0 - u))
 			_ring(c, r, b.MARK_HI if u < 0.25 else b.MARK_CYAN, 0.85 * (1.0 - u))
-
-
-## (BELL_MARK) Its name over it and what it is for, as the town's services' names and the exits' are drawn: the small letters on a
-## dark strip; white and pale cyan when he is near.
-class _Tag extends Node2D:
-	const PF := preload("res://scripts/pixel_font.gd")
-	var b
-
-	func _process(_dt: float) -> void:
-		queue_redraw()
-
-	func _line(text: String, x: float, y: float, col: Color) -> void:
-		var w := PF.width(text, "small") + 4.0
-		var left := roundf(x - w / 2.0)
-		draw_rect(Rect2(left, roundf(y) - 1.0, w, 7.0), Color(Color("#07050a"), 0.78))
-		PF.draw(self, text, left + 2.0, roundf(y), col, {"font": "small"})
-
-	func _draw() -> void:
-		if not b.marked():
-			return
-		var m: Dictionary = b.D["plan"]["muffled"]
-		var lift: float = b._lift if not b._pieces.is_empty() else float(b.MARK_LIFT.get(int(b.main.map.depth), 96.0))
-		var x: float = b.main.fx.gx(m["x"], m["y"])
-		var y: float = b.main.fx.gy(m["x"], m["y"]) - lift - 14.0
-		var h = b.main.hero
-		var near: bool = h != null and h.world.distance_to(Vector2(m["x"], m["y"])) < 3.0
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
-		_line("MUFFLED BELL", x, y - 8.0, Color.WHITE if near else b.MARK_CYAN)
-		if b.MARK["hint"]:
-			var c: Color = b.MARK_HI if near else Color("#c8c4d8")
-			_line("STRIKE TO BEGIN: RING %d BELLS IN %d SECONDS" % [b.rung.size(), roundi(b.limit)], x, y, c)
-			_line("WIN %d PIECES OF GEAR, GOLD, RUNEDUST" % b.rung.size(), x, y + 8.0, c)
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

@@ -116,6 +116,8 @@ func run(main, hero, d: String) -> void:
 					await _cost(r)
 				"win":
 					await _win(r)
+					if M._arg("still") == "1":
+						await _after(r)
 				"rest":
 					await _rest(where)
 				"sims":
@@ -461,6 +463,8 @@ func _alone() -> void:
 	for m in M._monsters.list.duplicate():
 		if is_instance_valid(m) and not m.boss:
 			M._monsters.take_off(m)
+	# (a pool of fire of theirs burns on for a while, on the stones as anywhere)
+	M._monsters.perils.clear()
 
 
 func _shown(r) -> int:
