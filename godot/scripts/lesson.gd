@@ -1,8 +1,9 @@
 ## A LESSON, WHAT ALL OF THEM SHARE (burn_lesson.gd at the armourer, word_lesson.gd and meld_lesson.gd at the wordsmith, hand_lesson.gd at the stranger; 27 Dec 2026: “Make sure the wordsmith quest after
 ## level 1 and the melding quest works the same as the crafting quest”). The one who teaches has a mark over his head; used, he talks and ASKS (`_talk`): SHOW ME or NOT NOW.
 ##   NOT NOW: he asks again once another level is won, ASKS times at the most (main.gd talk_said, the player's: `later`, `refused`).
-##   SHOW ME: everything stands still and is dark but ONE THING (lesson_light.gd). A ring closes on it, the finger comes down on it, and a plate right beside it says large what to do,
-##   small what happens, and how far one is. What is touched answers first (ANSWER), then a breath (BREATH), then the next ring. A touch anywhere else only makes the ring flare.
+##   SHOW ME: everything stands still and is a little darker but ONE THING (lesson_light.gd, its calm way: the dark comes once and goes once, softly). A thin ring rests round it, and a plate
+##   right beside it says large what to do, small what happens, and how far one is. What is touched is edged for a moment (ANSWER), then a breath (BREATH), then the next ring. A touch anywhere
+##   else only makes the ring swell once.
 ##   SKIP, always in the same place, ends it. The last step tells WHAT CAME OF IT, with DONE. The screens under it are the game's own, their presses made by the lesson.
 ##   Its steps are named, `seq`; each lesson says where its things are (`thing`, `parts`), what it says (`line`, `tells`), and what a touch does (`_at_once`, `_then`).
 extends Control
@@ -34,6 +35,8 @@ var still := false
 var word := ""
 var _flare := 0.0
 var _dark := 0.0
+## (over: of the dark, what is still to go, 1 to 0)
+var _leaves := 0.0
 var _hit := ""
 var _from := Vector2.ZERO
 var _offered := ""
@@ -78,7 +81,7 @@ func thing() -> Rect2:
 	return next_r if what() == "next" else done_r
 
 
-## Where a step has more than one thing to touch: [[name, rect], ...], the first the one the finger shows.
+## Where a step has more than one thing to touch: [[name, rect], ...], the first the one the ring is round.
 func parts() -> Array:
 	return []
 
@@ -182,6 +185,8 @@ func _hold(how := "give") -> void:
 	_offered = main.loot.offered
 	main.loot.offered = ""
 	main.loot.offer = ""
+	# (what the talk has just said stands no longer under the first step's plate: it is light enough now to be read there)
+	main.loot.msgs.clear()
 	_from = _his_hand()
 	get_tree().paused = true
 	main._drop_held_clicks()
@@ -191,7 +196,9 @@ func _hold(how := "give") -> void:
 		main._pad._let_go(main.hero)
 	main.hero.hands_off()
 	main.sfx.process_mode = Node.PROCESS_MODE_ALWAYS
-	_dark = 0.0
+	# (it is as dark as this already: the panel he asked on, talk_panel.gd)
+	_dark = 1.0
+	_leaves = 0.0
 	visible = true
 	_go(1, how)
 
@@ -216,13 +223,17 @@ func _go(n: int, how := "in") -> void:
 
 
 func _process(dt: float) -> void:
+	if step == 0 and _leaves > 0.0:
+		_leaves = maxf(0.0, _leaves - minf(dt / maxf(0.01, Engine.time_scale), 0.1) / Light.SOFT)
+		visible = _leaves > 0.0
+		queue_redraw()
 	if step == 0 or main == null:
 		return
 	dt = 0.0 if still else minf(dt / maxf(0.01, Engine.time_scale), 0.1)
 	t += dt
 	_since += dt
 	_flare = maxf(0.0, _flare - dt)
-	_dark = minf(1.0, _dark + dt / Light.COMES)
+	_dark = minf(1.0, _dark + dt / Light.SOFT)
 	_moves(dt)
 	match phase:
 		"give":
@@ -268,7 +279,7 @@ func _back() -> String:
 	return "done" if step == seq.size() else "skip"
 
 
-## `it` touched: one of the step's things, or "skip"; anything else, the ring flares.
+## `it` touched: one of the step's things, or "skip"; anything else, the ring swells.
 func touch(it: String) -> void:
 	if phase == "answer" or phase == "give":
 		return
@@ -325,7 +336,7 @@ static func _hits(a: Array, b: Array) -> Array:
 func _over() -> void:
 	step = 0
 	phase = ""
-	visible = false
+	_leaves = _dark
 	main.sfx.process_mode = Node.PROCESS_MODE_INHERIT
 	if main._inv.visible:
 		main._inv.toggle()
@@ -383,15 +394,16 @@ func rune_name(w := "") -> String:
 # --- what is seen ---
 
 func _draw() -> void:
-	if step == 0:
-		return
 	var all := Rect2(-position, get_viewport_rect().size)
+	if step == 0:
+		Light.dark(self, all, [], _leaves, Light.CALM)
+		return
 	S.fit_to(all.size.y)
 	next_r = Rect2()
 	done_r = Rect2()
 	plate = Rect2()
 	if phase == "give":
-		Light.dark(self, all, [], _dark)
+		Light.dark(self, all, [], _dark, Light.CALM)
 		_flight()
 		return
 	if step == seq.size():
@@ -401,18 +413,23 @@ func _draw() -> void:
 	# (the thing lies open to the light: before it is asked for not yet, once it has answered still a moment)
 	var open := 1.0
 	if phase == "in":
-		open = smoothstep(BREATH * 0.45, BREATH, t)
+		open = smoothstep(0.0, BREATH, t)
 	elif phase == "answer":
-		open = 1.0 - smoothstep(ANSWER * 0.75, ANSWER, t)
+		open = 1.0 - smoothstep(0.0, ANSWER, t)
 	var hs := holes()
-	Light.dark(self, all, hs, _dark)
+	Light.dark(self, all, hs, _dark, Light.CALM)
 	for h in hs:
-		Light.dark(self, h, [], (1.0 - open) * _dark)
+		Light.dark(self, h, [], (1.0 - open) * _dark, Light.CALM)
+	var P := parts()
+	# (the ring under the plate, so that no letter is touched; NEXT is on the plate itself: over it)
+	if phase == "ask" and what() != "next":
+		_ring(P[0][1] if not P.is_empty() else thing())
 	if phase != "in":
 		_more_seen(hs)
 		_plate(hs, all)
+	if phase == "ask" and what() == "next":
+		_ring(next_r)
 	_skip()
-	var P := parts()
 	if phase == "answer":
 		for q in P:
 			if q[0] == _hit:
@@ -420,35 +437,21 @@ func _draw() -> void:
 				return
 		_answers(thing())
 		return
-	var r: Rect2 = P[0][1] if not P.is_empty() else thing()
-	if not r.has_area():
-		return
-	if phase == "ask":
-		var q := Light.round_at(ring_t)
-		# (NEXT is on the plate itself: the ring over it, from no farther than its letters)
-		if what() != "next":
-			Light.ring(self, r, q)
-			Light.flare(self, r, _flare)
-			# (the plate over the ring where it is widest: its letters stay whole)
-			_more_seen(hs)
-			_plate(hs, all)
-		else:
-			Light.ring(self, r, q, 1.0, 26.0)
-			Light.flare(self, r, _flare)
-		if Light.fingers(main):
-			Light.finger(self, main._hud, r, q)
+
+
+func _ring(r: Rect2) -> void:
+	if r.has_area():
+		Light.rest(self, r, ring_t, _flare)
 
 
 func _last(all: Rect2) -> void:
-	Light.dark(self, all, [], _dark)
+	Light.dark(self, all, [], _dark, Light.CALM)
 	_end(all)
 
 
-## What was touched: lit up, and a bright line going out from it.
+## What was touched: a soft edge round it.
 func _answers(r: Rect2) -> void:
-	var k := clampf(t / ANSWER, 0.0, 1.0)
-	S.cut(self, r, Color(1, 1, 1, 0.55 * (1.0 - smoothstep(0.0, 0.5, k))), 4.0)
-	Light.round_it(self, r, 4.0 + 18.0 * smoothstep(0.0, 1.0, k), 5.0, Color(S.CYAN, 1.0 - k))
+	Light.edge(self, r, t)
 
 
 ## SKIP: at the top, left of the middle, on every step the same.
@@ -617,11 +620,7 @@ func _panel(rows: Array, rim: Color, pic: Callable, ready := true, least := 0.0)
 	done_r = Rect2(panel_r.end.x - 16.0 - bw, panel_r.end.y - 14.0 - S.TALL, bw, S.TALL)
 	S.button(self, done_r, "DONE", false, "pink")
 	if phase == "ask":
-		var q := Light.round_at(ring_t)
-		Light.ring(self, done_r, q)
-		Light.flare(self, done_r, _flare)
-		if Light.fingers(main):
-			Light.finger(self, main._hud, done_r, q)
+		_ring(done_r)
 	elif phase == "answer":
 		_answers(done_r)
 
@@ -658,10 +657,6 @@ func _number(rows: Array, q: Array) -> void:
 	rows.append(["nums", ["", q[1], q[2]]])
 
 
-## A rune taken up, gear won: white hot, a ring of its colour (`c`, else the word's) going out.
-func _flash(f: Rect2, c = null) -> void:
-	if _since >= 0.7:
-		return
-	var k := _since / 0.7
-	S.cut(self, f.grow(-2.0), Color(1, 1, 1, 0.75 * (1.0 - smoothstep(0.0, 0.5, k))), 3.0)
-	Light.round_it(self, Rect2(f.get_center() - Vector2(20, 20), Vector2(40, 40)), 90.0 * smoothstep(0.0, 1.0, k), 6.0, Color(c if c != null else main.loot.word_color(word), 1.0 - k))
+## A rune taken up, gear won: a soft edge round its picture.
+func _comes(f: Rect2) -> void:
+	Light.edge(self, f, _since)

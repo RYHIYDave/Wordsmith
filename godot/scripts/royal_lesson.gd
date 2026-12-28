@@ -1,6 +1,6 @@
 ## THE FIRST ROYAL CARD CALLS ONE TO THE STRANGER (the owner, 27 Dec 2026: “The Royal cards don't trigger any quest to bring them back to the gambler when you interact with them for the
 ## first time”). `--only=royallesson --royallesson=1` (check_royal_lesson.gd).
-##   THE CARD (`take`, loot.gd _card_taken): the first one a player picks up, everything stands still, dark but the card (lesson_light.gd, as every lesson), shown large in its own light: whose it
+##   THE CARD (`take`, loot.gd _card_taken): the first one a player picks up, everything stands still, dark but the card (lesson_light.gd; its ring the calm one of the town lessons), shown large in its own light: whose it
 ##     is, what the stranger does with it, DONE. Never with another lesson, a scene or a panel: it waits (`_moment`) till they are over.
 ##   THE WAY TO HIM: right after it, and once each time he comes home, the line at the top for LINE seconds (guide.gd). In town the stranger has the mark the others have when they wait for one
 ##     (quest610.gd givers), and the finger comes down on him; the wordsmith, the Armourer and the mystic first: one mark at a time (hand_lesson.gd `waits`).
@@ -221,7 +221,7 @@ func _draw() -> void:
 	var all := Rect2(-position, get_viewport_rect().size)
 	S.fit_to(all.size.y)
 	Light.dark(self, all, [], _dark)
-	# (a little darker than where there is something to touch: the letters stand on it by themselves)
+	# (darker than the town lessons: it comes in the middle of a fight, and its letters stand on the dark by themselves, with no plate under them)
 	Light.dark(self, all, [], _dark * 0.5)
 	var big: Array = Items.large("card:" + royal)
 	if big.is_empty():
@@ -258,15 +258,9 @@ func _draw() -> void:
 		return
 	S.button(self, done_r, "DONE", false, "pink")
 	if state == "ask":
-		var q := Light.round_at(ring_t)
-		Light.ring(self, done_r, q, 1.0, 26.0)
-		Light.flare(self, done_r, _flare)
-		if Light.fingers(main):
-			Light.finger(self, main._hud, done_r, q)
+		Light.rest(self, done_r, ring_t, _flare)
 	else:
-		var a := clampf(t / ANSWER, 0.0, 1.0)
-		S.cut(self, done_r, Color(1, 1, 1, 0.55 * (1.0 - smoothstep(0.0, 0.5, a))), 4.0)
-		Light.round_it(self, done_r, 4.0 + 18.0 * smoothstep(0.0, 1.0, a), 5.0, Color(S.CYAN, 1.0 - a))
+		Light.edge(self, done_r, t)
 
 
 func _say(at: Vector2, s: String, c: Color, n: int) -> void:
