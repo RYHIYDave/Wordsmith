@@ -3014,6 +3014,9 @@ var lake = null
 
 
 func _build(where: String, arrive: String) -> void:
+	# (the first word still on its way out of the ring's light: his before the town goes)
+	if town != null and is_instance_valid(town):
+		town.word_now()
 	lake = null
 	load("res://scripts/act1/mistwolf_anew.gd").on_ice = WolfLake.WOLF_ICE and where == "wolf_lake"
 	# (THE BOSS FOUGHT AGAIN: a boss's fight is of the floor it was begun on; a new place, none begun)
