@@ -31,6 +31,7 @@ How each is counted (mine, to be measured and set right, the texts then follow t
   The meld Duelist gets another name (it reads like Dueling). No meld's name is an attack's, a talent's or a word's.
 - The runes in the manner of the 45 redrawn signs (27053cc36): one slab for all, one clear sign, nothing of the art rules' forbidden signs. Do not run tools/melds52/make.py, class_melds/make.py, design.py.
 - No hero's own word falls or is sold on levels 1 to 5.
+- NO HERO STARTS WITH A WORD, AND NONE IS EVER HANDED OVER FOR UNLOCKING A HERO (his words, 28 Dec 2026: “From now on, I don't want any characters to start with any words in their inventory.”, “All it does is it takes that word and adds it to the pool.”): unlocking a hero adds that hero's word to the pool: from level 6 every hero of that player can find it and buy it.
 
 ## Who does what, one after the other
 1. THE SIX WORDS (one helper, high): effects, texts, runes, looks, the measuring; branch feat/hero-words. A picture of each at work, front and behind, for his yes.
