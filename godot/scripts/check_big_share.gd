@@ -7,6 +7,7 @@ extends "res://scripts/check_hits.gd"
 const AT := {5: "canyon", 10: "canyon", 20: "canyon"}
 const ALL := ["warrior", "ranger", "mage", "brawler", "tinkerer", "demon", "necromancer", "assassin", "cannoneer", "gladiator", "cleric", "spellslinger"]
 var _from := Vector2.ZERO
+var _life := 1.0
 
 
 func run(main, hero, d: String) -> void:
@@ -50,6 +51,8 @@ func _one(cls: String, n: int, whose: String) -> void:
 		print("BIGSHARE %s %d: no middle-sized one there: %s" % [cls, n, str(mgr.list.map(func(m): return [m.kind, m.def.get("size", "")]))])
 		return
 	var kind_: String = kinds[kinds.size() / 2]
+	# (its hordes stay away: nobody else takes a shot meant for these)
+	mgr.horde = null
 	for m in mgr.list.duplicate():
 		mgr.take_off(m)
 	_open()
@@ -57,22 +60,26 @@ func _one(cls: String, n: int, whose: String) -> void:
 	var out := {}
 	for many in [1, 6]:
 		var best := 0.0
+		var best_own := 0.0
 		var said := ""
 		for off in [1.5, 2.5, 4.0]:
 			var sum := 0.0
+			var own := 0.0
 			var locks := 0
 			for k in 5:
 				var got: Array = await _swipe(kind_, many, off)
 				sum += got[0] / 5.0
+				own += got[2] / 5.0
 				locks = maxi(locks, got[1])
 			if sum > best:
 				best = sum
+				best_own = own
 				said = "%.1f off%s" % [off, ", %d locks" % locks if locks > 0 else ""]
-		out[many] = [best, said]
-	var life: float = lives[kind_]
+		out[many] = [best, said, best_own]
+	var life: float = _life
 	var tap: float = h.avg_hit(0, 1.0)
 	print("BIGSHARE %s" % JSON.stringify({"cls": cls, "n": n, "hero": whose, "level": M.loot.level, "foe": kind_, "life": roundi(life), "one": snappedf(out[1][0] / life, 0.01), "six": snappedf(out[6][0] / life, 0.01),
-		"tap": roundi(tap * crit), "tap_plain": roundi(tap), "aps": snappedf(float(h.stats["aps"]), 0.01), "swipe_hit": roundi(h.avg_hit(2, preload("res://scripts/aimed.gd").of_tap(h))), "ones": out[1][1], "sixs": out[6][1],
+		"one_own": snappedf(out[1][2] / life, 0.01), "six_own": snappedf(out[6][2] / life, 0.01), "crit": snappedf(crit, 0.01), "tap": roundi(tap * crit), "tap_plain": roundi(tap), "aps": snappedf(float(h.stats["aps"]), 0.01), "swipe_hit": roundi(h.avg_hit(2, preload("res://scripts/aimed.gd").of_tap(h))), "ones": out[1][1], "sixs": out[6][1],
 		"words": [h.loadout.fronts(2), h.loadout.behinds(2)], "talents": h.talents, "key": h.big.key if h.big != null else ""}))
 
 
@@ -120,11 +127,16 @@ func _swipe(kind_: String, many: int, off: float) -> Array:
 	for k in many:
 		var at: Vector2 = _from + Vector2.RIGHT * off + (Vector2.ZERO if k == 0 else Vector2.from_angle(TAU * k / 5.0 + 0.3) * 0.95)
 		var m = mgr.call_up(kind_, at, 900, Vector2.LEFT)
+		_life = m.max_life
 		m.max_life = 1e8
 		m.life = 1e8
 		foes.append(m)
 		spots.append(at)
 	await M._wait(0.2)
+	var Mon := preload("res://scripts/monster.gd")
+	Mon.trace = {}
+	Mon.tracing = true
+	var uses0: Array = h.uses.duplicate()
 	h.aim_hold.start(Vector2.RIGHT, "touch", off)
 	var t := 0.0
 	var locks := 0
@@ -134,6 +146,9 @@ func _swipe(kind_: String, many: int, off: float) -> Array:
 		await M.get_tree().process_frame
 		var dt: float = M.get_process_delta_time()
 		t += dt
+		for m in mgr.list.duplicate():
+			if not foes.has(m):
+				mgr.take_off(m)
 		for k in many:
 			foes[k].world = spots[k]
 			foes[k]._cd = 9.0
@@ -158,4 +173,11 @@ func _swipe(kind_: String, many: int, off: float) -> Array:
 	for m in foes:
 		if is_instance_valid(m):
 			lost += 1e8 - m.life
-	return [lost, locks]
+	Mon.tracing = false
+	if M._arg("say") != "":
+		print("BIGTRACE %s %d off %.1f many %d lost %d uses %s: %s" % [h.cls, M.loot.level, off, many, int(lost), str(range(3).map(func(i): return h.uses[i] - uses0[i])), str(Mon.trace)])
+	var own := 0.0
+	for key in Mon.trace:
+		if str(key).begins_with("move 2 ") and not str(key).ends_with("(over time)"):
+			own += float(Mon.trace[key])
+	return [lost, locks, own]
