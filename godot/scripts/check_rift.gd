@@ -8,6 +8,8 @@
 ##   chest  its place's chest alone, shut to open (chest_<place>_<n>.png).
 ##   win    he finds it, opens it, holds it, meets the guardian, beats it, opens the chest.
 ##   shut   he opens it and stands off from it: it shuts, what came out melts; the floor's tiles and look are as they were.
+##   after  as shut, and then the ten seconds after it: how much of the picture still moves where its stones lie (his words, 28 Dec 2026: “it left some jiggle rocks at the
+##          end that looked very weird”): after_0.png, after_1.png.
 ##   deal   laid on many floors and visits: how many have one, where, how much of the circle is the floor's own; the time it took.
 ##   frames the opening, frame by frame (frames/<n>.png), and the moments (m_<name>.png).
 ##   cost   draws and what the shader covers with it open at its worst, beside the same place without it.
@@ -105,6 +107,9 @@ func run(main, hero, d: String) -> void:
 			match part:
 				"shut":
 					await _shut(r)
+				"after":
+					await _shut(r)
+					await _after(r)
 				"frames":
 					await _frames(r)
 				"cost":
@@ -345,6 +350,9 @@ func _as_it_was(r) -> void:
 	var loose: int = M._monsters.stands.get_children().filter(func(q): return q is Sprite2D and q.texture is AtlasTexture and q.texture.atlas is ImageTexture and q.texture.atlas.get_format() == Image.FORMAT_R8).size()
 	_line(loose == 0, "no loose picture of theirs left standing (%d)" % loose)
 	_line(M.map.walkable(floori(h.world.x), floori(h.world.y)), "he stands on the floor")
+	if r.lies != null:
+		var shake = r.lies._mats[0].get_shader_parameter("shake")
+		_line(shake == null or shake == 0.0, "its stones lie still (their shudder %s)" % [shake])
 
 
 func _shut(r) -> void:
@@ -354,6 +362,9 @@ func _shut(r) -> void:
 	var before: PackedByteArray = M.map.walk.duplicate()
 	var cut: PackedByteArray = M.map.cut.duplicate()
 	var seen0 := _shown(r)
+	if M._arg("part") == "after" and M._arg("film") == "1":
+		_alone()
+		await M._wait(1.0)
 	print("RIFT FILM from %d" % Engine.get_process_frames())
 	filming = true
 	await M._wait(1.0)
@@ -398,6 +409,58 @@ func _shut(r) -> void:
 	var s1 := _shown(r)
 	_line(s1 >= seen0 - smashed, "what the floor stands there is seen again: %d before, %d after" % [seen0, s1])
 	await M._wait(1.5)
+
+
+## (`--film=1`: he only steps aside and looks at it.) A box round them on the glass, ten seconds long.
+func _after(r) -> void:
+	if M._arg("film") == "1":
+		await _walk_to(r.at + Vector2(1.0, 5.0), 0.6, 4.0)
+		await M._wait(9.0)
+		return
+	_beside(r, 6.5)
+	h.unhurt = true
+	_alone()
+	await M._wait(1.5)
+	# (where they lie, on the glass: he stands still, so does the picture)
+	var L = r.lies
+	var o: Vector2 = L.get_global_transform_with_canvas().origin
+	var k: float = L.get_global_transform_with_canvas().get_scale().x
+	var box := Rect2i(Vector2i(o - Vector2(120, 66) * k), Vector2i(Vector2(240, 132) * k))
+	var was: Image = null
+	var most := 0
+	var all := 0
+	var n := 0
+	for f in 300:
+		await RenderingServer.frame_post_draw
+		if f % 3 != 0:
+			continue
+		var now: Image = M.get_viewport().get_texture().get_image()
+		now = now.get_region(box.intersection(Rect2i(Vector2i.ZERO, now.get_size())))
+		now.convert(Image.FORMAT_L8)
+		if f == 0 or f == 297:
+			await _snap("after_%d" % (0 if f == 0 else 1))
+		if was != null:
+			var a := was.get_data()
+			var b := now.get_data()
+			var d := 0
+			for i in range(0, a.size(), 2):
+				if absi(a[i] - b[i]) > 14:
+					d += 1
+			most = maxi(most, d)
+			all += d
+			n += 1
+		was = now
+	var shake: float = L._mats[0].get_shader_parameter("shake") if L._mats[0].get_shader_parameter("shake") != null else 0.0
+	_line(shake == 0.0 and float(all) / n < 200.0, "ten seconds after it shut, where its stones lie: %.1f dots of %d change from one look to the next, %d at the most; its shudder left at %.2f" % [float(all) / n, was.get_width() * was.get_height() / 2, most, shake])
+
+
+## The level's own crowds taken off it.
+func _alone() -> void:
+	if M._monsters.horde != null:
+		M._monsters.horde.crowds = []
+	for m in M._monsters.list.duplicate():
+		if is_instance_valid(m) and not m.boss:
+			M._monsters.take_off(m)
 
 
 func _shown(r) -> int:
