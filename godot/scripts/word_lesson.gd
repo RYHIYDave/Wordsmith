@@ -1,7 +1,8 @@
 ## THE FIRST WORD, SHOWN AT THE WORDSMITH (27 Dec 2026: “Make sure the wordsmith quest after level 1 and the melding quest works the same as the crafting quest”).
 ## `--only=smithlessons --lesson=word` (check_smith_lessons.gd). What it shares with the other lessons: lesson.gd.
-##   HOME FROM LEVEL 1 his talk and the ring's lighting are as they were; as the word comes (town.gd _word_due) his line for it stands on the talk's panel, SHOW ME or NOT NOW. The word is
-##     the hero's either way. NOT NOW: a mark stands over him once another level is won.
+##   HOME FROM LEVEL 1 a mark stands over him; used, his talk (town_talk.gd "trip") ends on his line for the word, SHOW ME or NOT NOW (`ask_first`). Then the ring is lit and the word comes (town.gd
+##     _word_due), the hero's either way (`comes`). NOT NOW: the mark is there again once another level is won. Closed before he has answered, or while the ring gathers its light: the mark, and
+##     he asks again.
 ##   SHOW ME, the rune seen to fly into the backpack: 1 the backpack; the page's button, only where the inventory opens on another page; the rune; the open slots of the TAP attack, beside
 ##     each what comes of it (said short: lesson_words.gd); what came of it, and DONE.
 ##   ONCE FOR EVERY PLAYER (DONE). Whoever has it behind him gets the word as ever (loot.gd give_word). An older hero who never had this one is asked as soon as the rune of his first word
@@ -57,6 +58,34 @@ static func due(main_) -> bool:
 	if main_.town == null or not is_instance_valid(main_.town) or main_.town.talker == null or main_.town.talker.due() != "":
 		return false
 	return not open_slots(main_).is_empty()
+
+
+## The first word still to be given, and he may show it: he asks before he lights the ring.
+func asks_first() -> bool:
+	return teaches(main) and not refused(main, NO) and (main.loot.quest == "heart" or main.loot.ring_due())
+
+
+## `before` what he says first; `then` as it is answered, before the ring is lit.
+func ask_first(before := [], then := Callable()) -> void:
+	word = main.loot.first_word()
+	_talk(before + [TownTalk.pick(main, "wordsmith.word")], ["SHOW ME", "NOT NOW"], func(q):
+		yes = q == "SHOW ME"
+		if then.is_valid():
+			then.call()
+		if not yes:
+			later()
+		main.town.light_ring())
+
+
+## (loot.gd give_word) The word has come, and he had asked: shown now, or his till the mark is there again. False: nobody asked, it is given as ever.
+func comes() -> bool:
+	if not teaches(main):
+		return false
+	main.save_now()
+	if yes and due(main):
+		start()
+	yes = false
+	return true
 
 
 func ask() -> void:
@@ -286,11 +315,11 @@ func _end(_all: Rect2) -> void:
 	_headed(rows, _names[0] + " IS NOW", S.TEXT)
 	_headed(rows, _names[1], main.loot.word_color(word))
 	rows.append([])
-	_wrapped(rows, _effect, S.TEXT)
+	_wrapped(rows, _effect, S.CYAN, true)
 	if not _hit_now.is_empty():
 		_number(rows, ["Damage per hit"] + _hit_now)
 	rows.append([])
-	_wrapped(rows, "To move %s to another attack later, open the ATTACKS page and drag the rune out of the slot." % rune_name(), S.DIM)
+	_wrapped(rows, "To move %s to another attack later, open the ATTACKS page and drag the rune out of the slot." % rune_name(), S.TEXT)
 	_panel(rows, S.CYAN, func(f: Rect2) -> void:
 		# (the attack's sign, and the rune on the side it was set)
 		var I = main._inv

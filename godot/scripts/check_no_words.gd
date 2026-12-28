@@ -180,6 +180,11 @@ func _hero(c: String) -> void:
 	for k in ["met", "back", "life", "wheel", "trip"]:
 		PR.of(M)["talk"][k] = true
 	M.town.talker._heard()
+	# (he asks first whether to show the word: word_lesson.gd)
+	var asked := ""
+	if M.talk_up() and M.talk._asks():
+		asked = str(M.talk.lines[-1])
+		M.talk._choose("NOT NOW")
 	for i in 900:
 		await M.get_tree().process_frame
 		if not _all().is_empty():

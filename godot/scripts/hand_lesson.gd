@@ -269,7 +269,7 @@ func _end(_all: Rect2) -> void:
 			for q in won.slice(1):
 				_wrapped(rows, str(q["name"]).to_upper(), S.RARITY[clampi(int(q["rarity"]), 0, 3)])
 			rows.append([])
-		_wrapped(rows, "%s in your bag. The stranger keeps %s." % ["The %s is" % it["name"] if won.size() == 1 else "All %s pieces of gear are" % COUNT[won.size()], _all_cards()], S.DIM)
+		_wrapped(rows, "%s in your bag. The stranger keeps %s." % ["The %s is" % it["name"] if won.size() == 1 else "All %s pieces of gear are" % COUNT[won.size()], _all_cards()], S.TEXT)
 	_panel(rows, S.RARITY[clampi(int(won[0]["rarity"]), 0, 3)] if not kept else S.RIM, func(f: Rect2) -> void:
 		var large := f.size.x > 150.0
 		if not kept:

@@ -1,5 +1,6 @@
 ## A LESSON, WHAT ALL OF THEM SHARE (burn_lesson.gd at the armourer, word_lesson.gd and meld_lesson.gd at the wordsmith, hand_lesson.gd at the stranger; 27 Dec 2026: “Make sure the wordsmith quest after
-## level 1 and the melding quest works the same as the crafting quest”). The one who teaches has a mark over his head; used, he talks and ASKS (`_talk`): SHOW ME or NOT NOW.
+## level 1 and the melding quest works the same as the crafting quest”). The one who teaches has a mark over his head;
+##   nothing opens by itself: used, he talks and ASKS (`_talk`): SHOW ME or NOT NOW; then what he hands over is seen to come.
 ##   NOT NOW: he asks again once another level is won, ASKS times at the most (main.gd talk_said, the player's: `later`, `refused`).
 ##   SHOW ME: everything stands still and is a little darker but ONE THING (lesson_light.gd, its calm way: the dark comes once and goes once, softly). A thin ring rests round it, and a plate
 ##   right beside it says large what to do, small what happens, and how far one is. What is touched is edged for a moment (ANSWER), then a breath (BREATH), then the next ring. A touch anywhere
@@ -170,6 +171,10 @@ func _talk(lines: Array, buttons: Array, then: Callable) -> void:
 	var p = preload("res://scripts/talk_panel.gd").open(main, main.town, who, lines, Callable())
 	p.choices = buttons
 	p.chosen = then
+
+
+## (what he hands over is still on its way, the ring's light or the Meldstone's flight, and the player has said SHOW ME: the steps begin as it has come)
+var yes := false
 
 
 func later() -> void:
