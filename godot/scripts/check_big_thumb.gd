@@ -1,6 +1,8 @@
 ## A HERO'S BIG MOVE UNDER A REAL THUMB (`--only=bigthumb --cls=<id> --shots=<dir> --touch=1`): swipe and hold by touch events, from rest: those ahead struck, the one behind not; the thumb slid
-## round: the one behind struck; and asked right after a roll, sooner and later: it comes as soon as the roll is over, as long as the thumb stays down. A line each (BIGTHUMB OK or WRONG).
+## round, slowly and quickly, let go of at each step: the one behind struck; and asked right after a roll, sooner and later: it comes as soon as the roll is over, as long as the thumb stays down. A line each (BIGTHUMB OK or WRONG).
 extends "res://scripts/check_swipehold.gd"
+
+const Aimed := preload("res://scripts/aimed.gd")
 
 var ahead: Array = []
 var behind = null
@@ -72,8 +74,7 @@ func _again(at: Vector2, v: Vector2) -> void:
 
 func run(main, hero, d: String) -> void:
 	# (needs --fixed-fps; nothing is drawn but the pictures: off again if the game gets GPU particles)
-	# (the Tinkerer's clockwork dragons go by what is drawn: hers with the drawing on)
-	RenderingServer.render_loop_enabled = str(hero.cls) == "tinkerer"
+	RenderingServer.render_loop_enabled = false
 	M = main
 	h = hero
 	dir = d
@@ -87,6 +88,8 @@ func run(main, hero, d: String) -> void:
 	if M.sight != null:
 		M.sight.see_all()
 	M.set_class(c, true)
+	# (his look with him, as in the game: the Tinkerer's dragons are moved on by hers)
+	M._kit_look()
 	_level(20)
 	h.unhurt = true
 	_open_ground()
@@ -107,11 +110,25 @@ func run(main, hero, d: String) -> void:
 		await _snap_big("rest")
 	var got: Array = ahead.map(_lost)
 	_line(held[0] > 0.2 and got.max() > 0.0, "%s: from rest, swiped and kept down %s: held %.1f s; ahead lost %s, behind %d" % [c, str(asked_), held[0], str(got.map(func(q): return int(q))), int(_lost(behind))])
-	# THE THUMB SLID ROUND
-	await _again(at, v)
-	held[0] = 0.0
-	await _thumb_goes([[0, 0, 0], [90, 60, 18], [500, 60, 18], [800, -90, -27]], 2000, 2400)
-	_line(held[0] > 0.2 and _lost(behind) > 0.0, "%s: the thumb slid round: held %.1f s; ahead lost %s, behind %d" % [c, held[0], str(ahead.map(func(q): return int(_lost(q)))), int(_lost(behind))])
+	# THE THUMB SLID ROUND once it holds, slowly and quickly, and let go of at each step: on the one behind. A move that is put somewhere (aimed_move.gd `place`: the further the thumb, the further off)
+	# is put on him, as a player does who sees its ring: only so far slid; any other, far.
+	# (one with no steps by the clock, a channel or the Tinkerer's locks: once each)
+	var S_: Array = h.big.D["steps"] if str(h.big.D["kind"]) == "charge" and float(h.big.D["steps"][0]) < 10.0 else [1.2]
+	var out2: Array = []
+	var missed := false
+	for how in [["slowly", 600], ["quickly", 60]]:
+		for q in S_.size():
+			await _again(at, v)
+			held[0] = 0.0
+			var L := 160.0
+			if bool(h.big.D["place"]):
+				var near: float = h.big.D["near"]
+				L = maxf(Aimed.AIM_DEAD + 1.0, Aimed.AIM_DEAD + (Aimed.AIM_FULL - Aimed.AIM_DEAD) * clampf((1.6 - near) / (h.big.by("reach", 1) - near), 0.0, 1.0))
+			var to := Vector2(60, 18) + Vector2(-0.958, -0.287) * L
+			await _thumb_goes([[0, 0, 0], [90, 60, 18], [450, 60, 18], [450 + how[1], to.x, to.y]], maxi(450 + int(how[1]) + 250, 450 + int(float(S_[q]) * 1000.0)), 2400)
+			missed = missed or held[0] < 0.2 or _lost(behind) <= 0.0
+			out2.append("%s, step %d: held %.1f s, behind lost %d" % [how[0], q + 1, held[0], int(_lost(behind))])
+	_line(not missed, "%s: the thumb slid round to the one behind: %s" % [c, "; ".join(PackedStringArray(out2))])
 	# RIGHT AFTER A ROLL: the plain one; then, where a talent of his makes it a move of its own, that
 	var twig: String = str((Talents.ROLL_TWIGS.get(c, {}) as Dictionary).get("id", ""))
 	# (and with all of his tree at once)
@@ -129,7 +146,8 @@ func run(main, hero, d: String) -> void:
 			await _again(at, v)
 			held[0] = 0.0
 			await _thumb_goes([[0, 0, 0], [80, -60, -18]], 90, gap)
-			await _thumb_goes([[0, 0, 0], [90, 60, 18]], 1500, 700)
+			# (kept down till a long roll is over: the Cannoneer kicked off by his gun lies 1.2 seconds, and the move waits for it)
+			await _thumb_goes([[0, 0, 0], [90, 60, 18]], 2400, 700)
 			none = none or held[0] < 0.2
 			out.append("%d ms: %.1f s" % [gap, held[0]])
 		_line(not none, "%s: asked after a roll%s, held %s" % [c, "" if with_.is_empty() else (" (%s)" % with_[0] if with_.size() == 1 else " (all his talents)"), ", ".join(PackedStringArray(out))])
@@ -142,4 +160,4 @@ func _snap_big(name: String) -> void:
 	for k in 3:
 		await RenderingServer.frame_post_draw
 	M.get_viewport().get_texture().get_image().save_png("%s/%s_%s.png" % [dir, h.cls, name])
-	RenderingServer.render_loop_enabled = h.cls == "tinkerer"
+	RenderingServer.render_loop_enabled = false
