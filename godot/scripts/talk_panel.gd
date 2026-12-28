@@ -103,10 +103,10 @@ func _process(dt: float) -> void:
 	_show_him()
 	if t > GUARD:
 		if Input.is_action_just_pressed("pause"):
-			if choices.is_empty():
-				close()
-			else:
+			if _asks():
 				_choose(choices[-1])
+			else:
+				_skip_on()
 			return
 		if Input.is_action_just_pressed("interact") or Input.is_action_just_pressed("ui_accept"):
 			on()
@@ -137,7 +137,7 @@ func _press(p: Vector2) -> void:
 				return
 		return
 	if S.spot(_skip).has_point(p - position):
-		close()
+		_skip_on()
 	else:
 		on()
 
@@ -145,6 +145,15 @@ func _press(p: Vector2) -> void:
 ## On to the next; after the last, done.
 func _asks() -> bool:
 	return not choices.is_empty() and at == lines.size() - 1
+
+
+## SKIP: over; where he asks something at the end, on to the question.
+func _skip_on() -> void:
+	if choices.is_empty():
+		close()
+		return
+	main.sfx.play("click")
+	at = lines.size() - 1
 
 
 func _choose(what: String) -> void:

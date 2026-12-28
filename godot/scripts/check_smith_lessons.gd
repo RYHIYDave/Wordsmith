@@ -4,11 +4,13 @@
 ##   more: NOT NOW three times; SKIP at every step; the app closed at every step and opened again; the player's second hero; an older hero; no runedust; one at a time; PROMPTS off; keys and
 ##     a controller. `--some=1,2` only these of its parts.
 ##   pairs: every hero's two words, their meld on the Meldstone, the lesson's texts; and who has had two words before.
+##   still: ten seconds beside him, not used: nothing opens; the app closed before his talk, between its two panels, on his question, after SHOW ME and after NOT NOW.
 ##   screens: this screen (`--name=`, `--heroes=`, `--held=`): every step's boxes whole, on nothing lit, none over another. steps: a picture of each. film: both lessons (with `--write-movie`).
 ## Last line: "SMITH <lesson> <part>: N checks, M wrong".
 extends "res://scripts/check_burn_tut.gd"
 
 const PR := preload("res://scripts/portal_run.gd")
+const Iso := preload("res://scripts/iso.gd")
 const TownTalk := preload("res://scripts/town_talk.gd")
 
 var lesson := "word"
@@ -64,6 +66,8 @@ func run(main, hero, d: String) -> void:
 			await _more()
 		"pairs":
 			await _pairs()
+		"still":
+			await _still()
 		"screens":
 			await _screens()
 		"texts":
@@ -132,19 +136,24 @@ func _from_five(c: String, dust := 3, said := {"wordLesson": [1], "burnLesson": 
 	await _town()
 
 
-## The hand of the wordsmith, till he asks: his talk after the first level and the ring; or the stone given him.
+## The wordsmith used, and his talk tapped through till he asks.
 func _till_he_asks() -> bool:
 	await _use()
-	if lesson == "word":
-		for i in 6:
-			if not M.talk_up() or not M.talk.choices.is_empty():
-				break
-			await _frames(12)
-			await _tap(Vector2(300, 100))
-			await _frames(4)
-	await _until(func(): return M.talk_up() and not M.talk.choices.is_empty(), 260)
+	for i in 6:
+		if not M.talk_up() or M.talk._asks():
+			break
+		await _frames(12)
+		await _tap(Vector2(300, 100))
+		await _frames(4)
 	await _frames(14)
-	return M.talk_up() and M.talk.choices == ["SHOW ME", "NOT NOW"]
+	return M.talk_up() and M.talk._asks() and M.talk.choices == ["SHOW ME", "NOT NOW"]
+
+
+## SHOW ME or NOT NOW pressed, and what he hands over come: the ring lit and the word his, the stone over its slab.
+func _answer(i: int) -> void:
+	await _choice(i)
+	await _until(func(): return B.up() if i == 0 else not (M.town.word_on_its_way() or not M.town._given.is_empty()), 300)
+	await _frames(4)
 
 
 func _begin(c: String) -> bool:
@@ -170,7 +179,7 @@ func _touch_it(name_ := "") -> void:
 
 ## Through it to step `k`, SHOW ME pressed; every step's first thing touched.
 func _on_to(k: int) -> bool:
-	await _choice(0)
+	await _answer(0)
 	for i in range(1, k):
 		if not await _asked(i):
 			return false
@@ -198,13 +207,16 @@ func _walk_word(c: String, side: String, at6: bool) -> void:
 	var tag := "%s, %s" % [c, side + (" of two open" if at6 else ", the only one open")]
 	_line(M.town.prompt[1] == "hear" and M.quest610.givers() == ["wordsmith"], "%s: home from level 1: the wordsmith's mark (%s)" % [tag, M.quest610.givers()])
 	var asks: bool = await _till_he_asks()
-	var want: String = str(TownTalk.list_of("wordsmith.word")[0]["say"]).replace("{word}", nm)
-	if not _line(asks and M.talk.lines == [want] and loot.ring_lit and int(loot.words[w]) == 1 and not inv.visible, "%s: his talk, the ring, the word his, and he asks: %s" % [tag, M.talk.lines if M.talk_up() else "-"]):
+	var want: Array = [str(TownTalk.list_of("wordsmith.trip")[0]["say"]), str(TownTalk.list_of("wordsmith.word")[0]["say"]).replace("{word}", nm)]
+	if not _line(asks and M.talk.lines == want and not loot.ring_lit and int(loot.words.get(w, 0)) == 0 and not inv.visible, "%s: one talk of two panels, and he asks; the ring dark, no word yet: %s" % [tag, M.talk.lines if M.talk_up() else "-"]):
 		return
 	await _tap(Vector2(300, 100))
 	await _frames(6)
 	_line(M.talk_up() and not B.up(), "%s: a touch beside his buttons: he still asks" % tag)
 	await _choice(0)
+	var ring_first: bool = loot.ring_lit and M.town.word_on_its_way() and not B.up() and int(loot.words.get(w, 0)) == 0
+	await _until(func(): return B.up(), 300)
+	_line(ring_first and B.up() and B.phase == "give" and int(loot.words[w]) == 1, "%s: SHOW ME: the ring lit first, then the word comes and flies to the backpack" % tag)
 	var lines: Array = []
 	for k in range(1, B.seq.size() + 1):
 		if not _line(await _asked(k), "%s: %s: \"%s\" / \"%s\"%s" % [tag, B._count(), B.line(), B.tells(), "" if B.boxes.is_empty() else " beside the slots: %s" % [B.boxes.map(func(b): return b[0])]]):
@@ -235,11 +247,13 @@ func _walk_meld(c: String, back: bool) -> void:
 	_line(M.town.prompt[1] == "meld" and M.quest610.givers() == ["wordsmith"], "%s: home with the Meldstone: the wordsmith's mark %s" % [tag, M.quest610.givers()])
 	var had := two.map(func(w): return int(loot.words.get(w, 0)))
 	var asks: bool = await _till_he_asks()
-	if not _line(asks and TownTalk.list_of("wordsmith.meld").any(func(e): return e["say"] == M.talk.lines[0]) and loot.meld == "open" and two.map(func(w): return int(loot.words.get(w, 0))) == had,
-			"%s: the stone given, come to rest, and he asks; nothing handed over yet: %s" % [tag, M.talk.lines if M.talk_up() else "-"]):
+	if not _line(asks and TownTalk.list_of("wordsmith.meld").any(func(e): return e["say"] == M.talk.lines[0]) and M.talk.lines.size() == 1 and loot.meld == "stone" and two.map(func(w): return int(loot.words.get(w, 0))) == had,
+			"%s: he asks; the stone still the hero's, nothing handed over yet: %s" % [tag, M.talk.lines if M.talk_up() else "-"]):
 		return
 	await _choice(0)
-	_line(two.map(func(w): return int(loot.words.get(w, 0))) == had.map(func(x): return x + 1), "%s: SHOW ME: %s and %s his" % [tag, two[0], two[1]])
+	_line(loot.meld == "open" and not M.town._given.is_empty() and not B.up(), "%s: SHOW ME: the stone goes to its slab first" % tag)
+	await _until(func(): return B.up(), 300)
+	_line(B.phase == "give" and two.map(func(w): return int(loot.words.get(w, 0))) == had.map(func(x): return x + 1), "%s: then %s and %s his, and fly" % [tag, two[0], two[1]])
 	var lines: Array = []
 	for k in range(1, 6):
 		if not _line(await _asked(k), "%s: %s: \"%s\" / \"%s\"" % [tag, B._count(), B.line(), B.tells()]):
@@ -303,7 +317,7 @@ func _more() -> void:
 		var there: bool = await _begin(c)
 		for k in 3:
 			var asked: bool = there if k == 0 else await _till_he_asks()
-			await _choice(1)
+			await _answer(1)
 			await _frames(6)
 			await _beside()
 			var quiet: bool = not B.up() and not _is_due() and M.town.prompt[1] == "wordsmith" and M.quest610.givers().is_empty()
@@ -322,23 +336,7 @@ func _more() -> void:
 			_line(there and not B.up() and not inv.visible and not M.get_tree().paused and not _is_due() and M.talk_said.has(B.DONE) and _count_of() == ([1] if lesson == "word" else [1, 1, 0, 3]) and inv.meld_in == [null, null],
 				"SKIP at step %d: over, nothing open, what was given is his: %s" % [k, _count_of()])
 	if _wants(3):
-		# THE APP CLOSED AT EVERY STEP, and while the ring gathers its light or the stone flies
-		if lesson == "word":
-			await _from_one(c)
-		else:
-			await _from_five(c)
-		await _use()
-		if lesson == "word":
-			await _frames(12)
-			await _tap(Vector2(300, 100))
-		await _frames(30)
-		await _again()
-		var there0: bool = M.town.prompt[1] == ("give" if lesson == "word" else mark) and M.quest610.givers() == ["wordsmith"]
-		await _use()
-		await _until(func(): return M.talk_up() and not M.talk.choices.is_empty(), 260)
-		_line(there0 and M.talk_up() and M.talk.choices.size() == 2, "closed before he asked: his mark, and he asks (%s)" % [_count_of()])
-		await _again()
-		_line(M.town.prompt[1] == mark and M.quest610.givers() == ["wordsmith"], "closed on his question: his mark is there")
+		# THE APP CLOSED AT EVERY STEP (before them: `still`)
 		for k in range(1, steps + 1):
 			await _begin(c)
 			var there: bool = await _on_to(k)
@@ -465,7 +463,7 @@ func _pairs() -> void:
 		# (with it: the pair, the meld shown, made)
 		var there: bool = await _begin(c)
 		loot.words["heavy"] = 0
-		await _choice(0)
+		await _answer(0)
 		var gave := _bag()
 		var id: String = Words.meld_of(q[0], q[1])
 		there = there and await _asked(1) and B.pair == [q[0], q[1]] and B.line().contains(str(Words.word(q[0])["name"]).to_upper())
@@ -518,6 +516,92 @@ func _pairs() -> void:
 		_line(asks and int(loot.words.get(made, 0)) == 1, "gladiator, %s, holding %s: asked; with %s in his bag the lesson takes %s, made %s" % [q[0], q[1], began, B.pair, made])
 		await _touch_it("")
 		await _frames(6)
+
+
+## NOTHING OPENS BY ITSELF, and the app closed at each point before the steps.
+func _still() -> void:
+	var c := "warrior"
+	var from := func() -> void:
+		if lesson == "word":
+			await _from_one(c)
+		else:
+			await _from_five(c)
+	var had: Array = [0] if lesson == "word" else [0, 0, 0, 3]
+	var full: Array = [1] if lesson == "word" else [1, 1, 0, 3]
+	await from.call()
+	var opened := 0
+	for i in 300:
+		await _frames(1)
+		opened += int(M.talk_up() or inv.visible or B.up() or M.get_tree().paused or loot.ring_lit != (lesson == "meld") or loot.meld == "open")
+	_line(opened == 0 and M.quest610.givers() == ["wordsmith"] and _count_of() == had, "ten seconds beside him, not used: nothing opens; his mark all the while")
+	# (closed before the talk; between its panels; on the question; after SHOW ME, what he hands over on its way; after NOT NOW the same)
+	for at in ["before", "panel", "question", "show", "not"]:
+		await from.call()
+		var asked := true
+		match at:
+			"panel":
+				await _use()
+				asked = M.talk_up() and (lesson == "meld" or not M.talk._asks())
+			"question":
+				asked = await _till_he_asks()
+			"show", "not":
+				asked = await _till_he_asks()
+				await _choice(0 if at == "show" else 1)
+				await _frames(40)
+		await _again()
+		var due: bool = M.quest610.givers() == ["wordsmith"]
+		if at == "not":
+			# (the word he still gets; the meld's question is answered for this level)
+			if lesson == "word":
+				await _use()
+				await _until(func(): return int(loot.words.get(loot.first_word(), 0)) > 0, 300)
+				await _frames(20)
+			_line(asked and due == (lesson == "word") and not M.talk_up() and not inv.visible and _count_of() == ([1] if lesson == "word" else had) and M.quest610.givers().is_empty(), "closed after NOT NOW: not asked again on this level, nothing lost: %s" % [_count_of()])
+			continue
+		var to_end: bool = await _till_he_asks() and await _on_to(1)
+		_line(asked and due and to_end and _count_of() == full, "closed %s: his mark, he asks, and the steps begin; given once: %s" % [{"before": "before his talk", "panel": "between the panels", "question": "on his question", "show": "after SHOW ME"}[at], _count_of()])
+		B.touch("skip")
+		await _frames(4)
+	# USED AGAIN, OR GONE, while it is still on its way
+	await from.call()
+	await _till_he_asks()
+	await _choice(0)
+	await _frames(10)
+	var asks_none: bool = M.town.prompt == ["", ""]
+	M._touch.on = false
+	Input.action_press("interact")
+	await _frames(2)
+	Input.action_release("interact")
+	M._touch.on = true
+	await _frames(10)
+	var again: bool = not asks_none or M.talk_up() or inv.visible
+	if lesson == "word":
+		await _town()
+		_line(not again and _count_of() == [1] and _is_due() and M.quest610.givers() == ["wordsmith"], "he goes before the word has come: it is his (%s), and the mark is there in town" % [_count_of()])
+	else:
+		await _until(func(): return B.up(), 300)
+		_line(not again and B.up() and _count_of() == full, "used again while the stone flies: nothing; then the steps begin: %s" % [_count_of()])
+		B.touch("skip")
+		B.phase = "in"
+		B.touch("skip")
+		await _frames(4)
+	# SKIP and Esc on the first panel lead to the question, not past it
+	if lesson == "word":
+		for way in ["skip", "esc"]:
+			await from.call()
+			await _use()
+			if way == "skip":
+				await _choice(1)
+			else:
+				M._touch.on = false
+				Input.action_press("pause")
+				await _frames(2)
+				Input.action_release("pause")
+				M._touch.on = true
+			await _frames(6)
+			_line(M.talk_up() and M.talk._asks() and not loot.ring_lit and not M.talk_said.has("word_no"), "%s on the first panel: his question" % way)
+			M.talk.chosen = Callable()
+			M.talk.close()
 
 
 func _hands(c: String) -> void:
@@ -615,7 +699,7 @@ func _screens() -> void:
 				for w in M._arg("held").split(","):
 					loot.words[w] = 1
 			await _snap("%s_%s_%d_asks" % [name_, c, way])
-			await _choice(0)
+			await _answer(0)
 			for k in range(1, B.seq.size() + 1):
 				if not await _asked(k):
 					_line(false, "%s, %s: step %d does not come" % [name_, c, k])
@@ -652,6 +736,33 @@ func _screens() -> void:
 	S.ear = Callable()
 
 
+## The walking thumb at the left, held toward the wordsmith till he is `near` him.
+func _thumb_walk(near: float) -> void:
+	var view: Vector2 = M.get_viewport().get_visible_rect().size
+	var at := Vector2(view.x * 0.16, view.y * 0.7)
+	var e := InputEventScreenTouch.new()
+	e.index = 5
+	e.position = M.get_viewport().get_final_transform() * at
+	e.pressed = true
+	Input.parse_input_event(e)
+	await _frames(2)
+	for i in 300:
+		if h.world.distance_to(_forge()) < near:
+			break
+		var d: Vector2 = _forge() - h.world
+		var g := InputEventScreenDrag.new()
+		g.index = 5
+		g.position = M.get_viewport().get_final_transform() * (at + Iso.to_screen(d.x, d.y).normalized() * 70.0)
+		Input.parse_input_event(g)
+		await _frames(1)
+	var u := InputEventScreenTouch.new()
+	u.index = 5
+	u.position = e.position
+	u.pressed = false
+	Input.parse_input_event(u)
+	await _frames(2)
+
+
 ## (`--write-movie`) Both, one after the other, as an unhurried finger does them: a Demon home from level 1, a Mage home with the Meldstone.
 func _film() -> void:
 	var layer := CanvasLayer.new()
@@ -669,17 +780,23 @@ func _film() -> void:
 			await _from_one(q[1])
 		else:
 			await _from_five(q[1])
+		# (from the portal, as he comes home, to the wordsmith on his own feet)
+		h.world = M._spot_near(_forge().lerp(Vector2(M.town.way_out.wheel.at.x, M.town.way_out.wheel.at.y), 0.72), 0.4, _forge())
+		h._place()
 		await _until(func(): return M._speech.talk_line.is_empty(), 300)
+		await _frames(20)
 		RenderingServer.render_loop_enabled = true
 		print("SMITH film: the %s from frame %d" % [lesson, Engine.get_process_frames()])
+		await _frames(40)
+		await _thumb_walk(1.7)
 		await _frames(24)
 		await _hud_tap(M._hud._use_button)
 		if lesson == "word":
-			await _frames(75)
+			await _frames(110)
 			await _tap(Vector2(300, 100))
-		await _until(func(): return M.talk_up() and not M.talk.choices.is_empty(), 260)
-		await _frames(80)
-		await _choice(0)
+		await _until(func(): return M.talk_up() and M.talk._asks(), 260)
+		await _frames(100)
+		await _answer(0)
 		for k in range(1, 9):
 			if k > B.seq.size():
 				break
@@ -697,9 +814,9 @@ func _steps() -> void:
 		_line(await _begin(c), "he asks")
 		if way == 0:
 			await _snap("0_asks")
-		await _choice(0)
+		await _answer(0)
 		if way == 0:
-			await _frames(12)
+			await _frames(8)
 			await _snap("0_given")
 		for k in range(1, B.seq.size() + 1):
 			_line(await _asked(k), "step %d: %s" % [k, B.line()])

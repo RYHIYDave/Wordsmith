@@ -1,7 +1,8 @@
 ## THE FIRST MELD, SHOWN AT THE WORDSMITH (27 Dec 2026: “Make sure the wordsmith quest after level 1 and the melding quest works the same as the crafting quest”).
 ## `--only=smithlessons --lesson=meld` (check_smith_lessons.gd). What it shares with the other lessons: lesson.gd.
-##   HOME WITH THE MELDSTONE and runedust enough for a meld: the stone given him and come to rest over his slab (town.gd), one of his lines for it stands on the talk's panel, SHOW ME or NOT
-##     NOW. After that a mark stands over him till he is used. Without the runedust he does not ask yet.
+##   HOME WITH THE MELDSTONE and runedust enough for a meld a mark stands over him; used, one of his lines for it stands on the talk's panel, SHOW ME or NOT NOW (`ask_first`). Then the stone is
+##     given him and comes to rest over his slab (town.gd), either way, and after SHOW ME the steps begin. Without the runedust he takes the stone and does not ask; the mark stands over him
+##     once there is enough. NOT NOW: it is there again once another level is won.
 ##   SHOW ME hands over the two words of his hero (loot.gd FIRST_MELDS), once a save (`meld_gave`), so that nobody lacks two that meld; who has had two before keeps those, and the lesson
 ##     takes two he holds that meld (`held_pair`); his page opens on MELD by itself: 1 the first
 ##     rune, 2 the second, 3 what the two meld into, and NEXT, 4 MELD or TAKE BOTH BACK, 5 the meld's own scene, then what came of it, and DONE.
@@ -39,8 +40,13 @@ static func teaches(main_) -> bool:
 
 ## Is it to be had at the wordsmith now? ONE AT A TIME: a talk of his, the first word's lesson, the armourer's and the stranger's come first.
 static func due(main_) -> bool:
+	return main_.loot.meld == "open" and _ready_for(main_)
+
+
+## The same but for the stone itself.
+static func _ready_for(main_) -> bool:
 	var loot = main_.loot
-	if not teaches(main_) or refused(main_, NO) or not loot.ring_lit or loot.meld != "open" or loot.dust() < loot.meld_cost() or loot.gold < loot.meld_gold():
+	if not teaches(main_) or refused(main_, NO) or not loot.ring_lit or loot.dust() < loot.meld_cost() or loot.gold < loot.meld_gold():
 		return false
 	if main_.town == null or not is_instance_valid(main_.town) or main_.town.talker == null or main_.town.talker.due() != "":
 		return false
@@ -70,6 +76,19 @@ static func held_pair(loot) -> Array:
 			if any.is_empty():
 				any = [held[i], held[j]]
 	return any
+
+
+## The stone still in the hero's hands, and he may show what it does: he asks before he takes it.
+func asks_first() -> bool:
+	return main.loot.meld == "stone" and _ready_for(main)
+
+
+func ask_first() -> void:
+	_talk([TownTalk.pick(main, "wordsmith.meld")], ["SHOW ME", "NOT NOW"], func(q):
+		yes = q == "SHOW ME"
+		if not yes:
+			later()
+		main.town.take_stone())
 
 
 func ask() -> void:
@@ -265,9 +284,9 @@ func _end(_all: Rect2) -> void:
 		_headed(rows, rune_name() + " RUNE", main.loot.word_color(word))
 		for q in [[[word], [], "front"], [[], [word], "behind"]]:
 			_wrapped(rows, Words.skill_name(id, q[0], q[1]).to_upper(), main.loot.word_color(word))
-			_wrapped(rows, _says[q[2]], S.TEXT)
+			_wrapped(rows, _says[q[2]], S.CYAN, true)
 			rows.append([])
-		_wrapped(rows, "To use %s, set the rune on an attack, on the ATTACKS page." % rune_name(), S.DIM)
+		_wrapped(rows, "To use %s, set the rune on an attack, on the ATTACKS page." % rune_name(), S.TEXT)
 	_panel(rows, S.RIM, func(f: Rect2) -> void:
 		var large := f.size.x > 150.0
 		if kept:

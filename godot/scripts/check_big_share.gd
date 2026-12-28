@@ -85,23 +85,32 @@ func _one(cls: String, n: int, whose: String) -> void:
 
 ## Open floor for him, as near as there is any.
 func _open() -> void:
-	var c0 := Vector2i(h.world.floor())
-	for r in 60:
-		for y in range(-r, r + 1):
-			for x in range(-r, r + 1):
-				if maxi(absi(x), absi(y)) != r:
-					continue
-				var c := c0 + Vector2i(x, y)
-				var clear := true
-				for yy in range(-2, 3):
-					for xx in range(-1, 7):
-						if clear and (not h.map.open_at(c.x + xx, c.y + yy) or not h._clear(c.x + xx + 0.5, c.y + yy + 0.5)):
-							clear = false
-				if clear:
-					_from = Vector2(c) + Vector2(0.5, 0.5)
-					return
+	# (wide open first; a floor of narrow ways has a strip of it; the first rings alone left him at the stairs, the enemy in the rock)
+	for wide in [2, 1]:
+		for r in maxi(h.map.w, h.map.h):
+			if _open_at(r, wide):
+				return
 	print("BIGSHARE no open floor")
 	_from = h.world
+
+
+func _open_at(r: int, wide: int) -> bool:
+	var c0 := Vector2i(h.world.floor())
+	for y in range(-r, r + 1):
+		for x in range(-r, r + 1):
+			if maxi(absi(x), absi(y)) != r:
+				continue
+			var c := c0 + Vector2i(x, y)
+			var clear := true
+			for yy in range(-wide, wide + 1):
+				for xx in range(-1, 7):
+					if clear and (not h.map.open_at(c.x + xx, c.y + yy) or not h._clear(c.x + xx + 0.5, c.y + yy + 0.5)):
+						clear = false
+			if clear:
+				_from = Vector2(c) + Vector2(0.5, 0.5)
+				print("BIGSHARE stands at %s, %d wide" % [_from, wide * 2 + 1])
+				return true
+	return false
 
 
 ## One swipe and hold; [what they all lost, how many locks].

@@ -338,6 +338,9 @@ func _walk(c: String, keep: bool) -> void:
 func _again() -> void:
 	Save.write(M)
 	var f: Dictionary = Save.read()
+	B.yes = false
+	# (closed: his town is gone without another word)
+	M.town._word_due = -1.0
 	if B.step != 0:
 		B.step = 0
 		B.phase = ""

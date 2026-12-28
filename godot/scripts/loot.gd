@@ -898,10 +898,8 @@ func give_word(w: String) -> void:
 	words[w] = int(words.get(w, 0)) + 1
 	say("The wordsmith gives you a word: %s." % str(Words.word(w)["name"]).to_upper(), MSG_WORD)
 	sfx.play("rare")
-	# (THE FIRST WORD'S LESSON, word_lesson.gd: he asks first whether to show it)
-	if main != null and WordLesson.due(main):
-		main.save_now()
-		main.word_lesson.ask()
+	# (THE FIRST WORD'S LESSON, word_lesson.gd: he has asked whether to show it)
+	if main != null and main.word_lesson != null and main.word_lesson.comes():
 		return
 	if main != null:
 		offered = w
@@ -3922,6 +3920,9 @@ func deposit_word(w: String) -> String:
 
 
 func withdraw_word(w: String) -> String:
+	# (another hero's, kept there: no word before the wordsmith's first)
+	if not ring_lit:
+		return _words["dark"]
 	if int(lexicon.get(w, 0)) <= 0:
 		return "The Lexicon holds no such word"
 	lexicon[w] = int(lexicon[w]) - 1

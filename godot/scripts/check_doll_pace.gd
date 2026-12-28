@@ -1,7 +1,7 @@
 ## EVERY HERO STANDS AT ONE PACE (`--only=dollpace --shots=<dir> --fixed-fps 60`; the owner: "The cannoneer's animation seems sped up in the inventory screen"): for each of the twelve the time of one whole
 ## breath, measured by the pictures shown one after the other: in a dungeon and in town, on the bag's figure at both (inventory.gd _draw_doll: GEAR, STATS, the shops beside it, the Practice room), on his
 ## card (class_cards.gd) and, for those who have a day, on the day's page (daily_panel.gd). A line a hero, DOLLPACE OK or WRONG: the same to a tenth of a second.
-##   HIS CARD'S OWN STAND, no fault: the Tinkerer's without the vial in her hand is ten pictures shorter; the Warrior's is his town stance, held at 10 a second (hero.gd WARRIOR_TOWN_SLOW, off in town);
+##   HIS CARD'S OWN STAND, no fault: the Tinkerer's without the vial in her hand is ten pictures shorter; the Warrior's is his town stance, held at 10 a second (hero.gd WARRIOR_TOWN_FPS), in town as on the card;
 ##   the Cleric's and the Necromancer's longer ones drawn for the card (175 and 120 pictures), at the
 ##   world's 30 a second.
 extends RefCounted
