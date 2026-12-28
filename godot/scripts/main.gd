@@ -684,6 +684,8 @@ var quarters := 0
 var gate_taught := false
 ## (THE POTION SHOWN, potion_lesson.gd: whether this player has drunk the one it asks for; the account's, as the gate's; and the lesson itself)
 var potion_told := false
+## (HIT THE BELL TO BREAK OUT, once: act2/crier_fight_fx.gd; the account's too)
+var bell_told := false
 var potion_lesson = null
 ## (THE FIRST BURN SHOWN, burn_lesson.gd)
 var burn_lesson = null
@@ -6666,6 +6668,7 @@ func _shoot(hero: Hero, dir: String) -> void:
 	if _arg("only") == "groundscost": await load("res://scripts/check_grounds_cost.gd").new().run(self, hero, dir); get_tree().quit(); return
 	if _arg("only") == "dollpace": await load("res://scripts/check_doll_pace.gd").new().run(self, hero, dir); get_tree().quit(); return
 	if _arg("only") == "bigshare": await load("res://scripts/check_big_share.gd").new().run(self, hero, dir); get_tree().quit(); return
+	if _arg("only") == "criernotes": await load("res://scripts/check_crier_notes.gd").new().run(self, hero, dir); get_tree().quit(); return
 	if _arg("only") == "meldkind": await load("res://scripts/check_meld_kind.gd").new().run(self, hero, dir); get_tree().quit(); return
 	if _arg("only") == "damagewordkind": await preload("res://scripts/check_damage_words.gd").new().run_kind(self, hero, dir); get_tree().quit(); return
 	if _arg("only") == "crash":
@@ -7354,11 +7357,6 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_amalgam_poses.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
-	# (THE SILENCE OF AN ENTRANCE: --only=silence --bosskind=crier --crierintro=1, check_silence.gd)
-	if _arg("only") == "silence":
-		await preload("res://scripts/check_silence.gd").new().run(self, hero, dir)
-		get_tree().quit()
-		return
 	# (BOSS INTROS: --only=bossintro [--bosskind=unfinished], check_boss_intro.gd)
 	if _arg("only") == "bossintro":
 		await preload("res://scripts/check_boss_intro.gd").new().run(self, hero, dir)
@@ -7372,11 +7370,6 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (NOBODY TOUCHES HIM IN AN ENTRANCE: --only=scenesafe [--bosskind=chained], check_scene_safe.gd)
 	if _arg("only") == "scenesafe":
 		await preload("res://scripts/check_scene_safe.gd").new().run(self, hero, dir)
-		get_tree().quit()
-		return
-	# (THE SILENCE OF AN ENTRANCE: --only=silence --bosskind=crier --crierintro=1, check_silence.gd)
-	if _arg("only") == "silence":
-		await preload("res://scripts/check_silence.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE PRINCE'S ENTRANCE CUT SHORT: --only=princecut --princeintro=1, check_prince_cut.gd)

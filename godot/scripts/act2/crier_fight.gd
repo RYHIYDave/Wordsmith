@@ -1,13 +1,14 @@
 ## THE CRIER'S NEW FIGHT (floor 11; `CRIER_FIGHT`, off: `--crierfight=1`; it needs CRIER_ANEW). In place of act2/crier.gd's moves while it is on. Drawn first:
-## docs/audit/2026-12-23/crier-fight/fight_drawn.png, the owner's yes of 23 Dec 2026 ("Yes, the new moves"). HIS SILENCE AGAINST YOUR NOISE:
+## docs/audit/2026-12-23/crier-fight/fight_drawn.png, the owner's yes of 23 Dec 2026 ("Yes, the new moves"). HIS HORN AGAINST YOUR NOISE; nothing in his fight takes any sound away (28 Dec 2026: “So he needs a big horn blast sound”):
 ##   THE TOLL (`toll`), his everyday blow, about half of all he does: he clubs with his handbell; the toll runs on under the stones and comes up where the hero stood at
 ##     the stroke, `STROKE.later` after. HIS OWN BOOTS COUNT: led under them, it throws him off his feet (`tossed`).
-##   HE SHOUTS SILENCE (`shout`): a breath in, then a wedge in which everything hangs: rain, birds, the hero's shots, the hero (`SILENCE.holds`, then he tears loose), and
-##     no sound. He turns after the hero with it. His breath ends, and all that hung comes down at once. A BLOW ON THE GREAT BELL ON HIS BACK tears it (`ears`).
-##   THE DENT: a blow from before him while he breathes in bends his trumpet: the wedge goes off to that side from then on; twice; and right round, he shouts himself
-##     still (`still`), and beats it straight again (`beat`).
-##   THE GREAT BELL (`heave`): its shadow first; whoever is under it is shut in the dark with his own glow. ONE SPOT struck over and over breaks it open; the hole stays in
-##     the bell he carries, and there every blow counts for more. Else he comes and rings it (`stalk`, `ringing`). Then he takes it up again (`take`).
+##   HE BLOWS HIS HORN (`shout`): a breath in, then a blast of it down a wedge before him: rain, dust, puddles, leaves, birds and the hero's shots are driven away from the brass; the hero in it is held
+##     where he stands by its force (`BLAST.holds`, then he tears loose). It turns after the hero. It ends, and all it drove up comes down at once. A BLOW ON THE GREAT BELL ON HIS BACK chokes it (`ears`).
+##   THE DENT: a blow from before him while he breathes in bends his trumpet: the blast goes off to that side from then on; twice; and right round, he blows it into his own
+##     face (`still`), and beats it straight again (`beat`).
+##   THE GREAT BELL (`heave`): its shadow first; whoever is under it is shut in the dark with his own glow. EVERY BLOW OF HIS CRACKS IT, any move, any way, and those of whoever fights beside him from
+##     without (`under`); after some two seconds of them it bursts; the hole stays in the bell he carries, and there every blow counts for more. Who does nothing is rung in it (`stalk`, `ringing`). Then he
+##     takes it up again (`take`).
 ##   THE CARPET (`kick`, `stride`), at two thirds and at one third of his life: the roll first, then he, chin up. Pulled at its end while he is on it: `slip`, `onback`.
 ##   HIS END: act2/crier_fight_fx.gd plays it over his list `die`.
 ## What is seen of all that is not himself: act2/crier_fight_fx.gd. His pictures: tools/crier_fight_bake.ts.
@@ -29,31 +30,33 @@ const LIFE_K := 2.0
 const HITS := {"club": 0.62, "toll": 0.6, "fall": 0.95, "bell": 0.35, "ring": 1.15, "roll": 0.35, "tread": 1.05}
 
 const STROKE := {"hit": 0.8, "long": 1.36, "reach": 2.45, "arc": 62.0, "later": 0.7, "r": 1.25, "far": 9.0, "boots": 1.75, "again": 9.0}
-const SILENCE := {"breath": 0.9, "aims": 0.45, "stands": 2.0, "half": 23.0, "long": 10.0, "turns": 40.0, "holds": 1.2, "falls": 0.22, "out": 0.6}
+const BLAST := {"breath": 0.9, "aims": 0.45, "stands": 2.0, "half": 23.0, "long": 10.0, "turns": 40.0, "holds": 1.2, "falls": 0.22, "out": 0.6}
 ## (which way his trumpet throws it, degrees to his left)
 const BEND := [0.0, 28.0, 56.0, 180.0]
 const EARS := 2.5
 ## THE DENT: near before him, from the moment his trumpet is up (an arrow from afar only rings on it).
 const DENT := {"from": 0.42, "near": 2.7, "blows": 1}
 ## (AGAINST ONE WHO KEEPS OFF, farther than `far` tiles: the toll that has come up runs on once more, to where he will be if he runs straight on (he has to turn, or to stand); and his shot bends the trumpet too, but only into its very mouth, in
-## the last of the breath, `late`, from within so many degrees of where it points: he has stood in the way of the silence for it)
+## the last of the breath, `late`, from within so many degrees of where it points: he has stood in the way of the blast for it)
 const OFF := {"far": 4.5, "runs": 6.0, "ahead": 0.7, "late": 0.62, "mouth": 16.0}
 const STILL := 3.0
-const BELL := {"shade": 0.55, "gone": 1.0, "falls": 0.45, "half": 1.5, "in": 1.3, "rings": 2.6, "stays": 0.34, "blows": 5, "holed": 3, "spot": 55.0, "gape": 1.5, "far": 9.0, "hole": 1.5}
+const BELL := {"shade": 0.55, "gone": 1.0, "falls": 0.45, "half": 1.5, "in": 1.3, "rings": 2.6, "stays": 0.5, "holds": 3.0, "holed": 2.0, "beat": 0.45, "beside": 4.5, "gape": 1.5, "far": 9.0, "hole": 1.5}
+## (`holds`: how many plain taps' worth the bell stands: some two seconds of a middling hand; `holed`: once it has been broken before. A move that goes on while it is held is a blow each `beat`;
+## what fights beside the hero within `beside` tiles of the bell strikes it from without. `rings`: he comes and rings it so long after, `stays` later for each blow of the hero's)
 const CARPET := {"lines": 0.9, "steps": 4.6, "fold": 15.0, "kick": 0.5, "off": 0.95, "long": 11.0, "half": 1.15, "roll": 12.0, "pace": [4.6, 7.0], "reach": 1.05, "end": 2.0, "tail": 1.4, "down": 3.0, "lies": 2.0}
 
 ## HIS SOUNDS, made for him (24 Dec 2026): each file carries its own level and is played at 0 dB: [the file, dB]. Two borrowed still: his voice as he comes, and at his end (the
 ## game's own, darker).
 const SOUNDS := {
-	"cf_hum": ["cf_hum", 0.0], "cf_swing": ["cf_swing", 0.0], "cf_club": ["cf_club", 0.0], "cf_toll_up": ["cf_toll_up", 0.0], "cf_tossed": ["cf_tossed", 0.0], "cf_breath": ["cf_breath", 0.0],
-	"cf_silence_ends": ["cf_silence_ends", 0.0], "cf_bell_struck": ["cf_bell_struck", 0.0], "cf_bell_tick": ["cf_bell_tick", 0.0], "cf_dent": ["cf_dent", 0.0], "cf_heave": ["cf_heave", 0.0],
+	"cf_hum": ["cf_hum", 0.0], "cf_swing": ["cf_swing", 0.0], "cf_club": ["cf_club", 0.0], "cf_toll_up": ["cf_toll_up", 0.0], "cf_tossed": ["cf_tossed", 0.0], "cf_breath": ["cf_swell", 0.0],
+	"cf_rain_down": ["cf_rain_down", 0.0], "cf_bell_struck": ["cf_bell_struck", 0.0], "cf_bell_tick": ["cf_bell_tick", 0.0], "cf_dent": ["cf_dent", 0.0], "cf_heave": ["cf_heave", 0.0],
 	"cf_bell_down": ["cf_bell_down", 0.0], "cf_bell_inside": ["cf_bell_inside", 0.0], "cf_bell_breaks": ["cf_bell_breaks", 0.0], "cf_rung": ["cf_bell_struck", 0.0], "cf_roll": ["cf_roll", 0.0],
 	"cf_tread": ["cf_tread", 0.0], "cf_slip": ["cf_slip", 0.0], "cf_on_bell": ["cf_on_bell", 0.0], "cf_beat": ["cf_beat", 0.0], "cf_end_pours": ["cf_end_pours", 0.0], "cf_end_bell": ["cf_end_bell", 0.0],
 	"crh_gurgle": ["crh_gurgle", 0.0], "crh_pour": ["crh_pour", 0.0], "crh_pat": ["crh_pat", 0.0], "crh_toot": ["crh_toot", 0.0],
-	"cf_end_voice": ["cf_end_voice", -10.0], "cf_come": ["crier_shout", -6.0, 0.8],
+	"cf_end_voice": ["cf_end_voice", -10.0], "cf_horn": ["cf_horn", 0.0], "cf_horn_self": ["cf_horn", -4.0, 0.86], "cf_come": ["crier_shout", -6.0, 0.8],
 }
-## And what else is heard while he fights, a little lower under his: name: [dB, another file for it].
-const UNDER := {"step_stone": ["", -4.0], "swing": ["", -2.0], "hit": ["", -2.0], "crit": ["cf_crit", -3.0]}
+## And what else is heard in another file while he fights: name: [another file for it, dB]. Nothing is turned down for him.
+const UNDER := {"crit": ["cf_crit", -3.0]}
 
 var move := ""
 var t := 0.0
@@ -68,12 +71,17 @@ var laid := 0
 var bent := 0
 var hole := false
 var windows := 0
-## the great bell off his back: where it stands; whether the hero is in it, how long, the spot he strikes and how often
+## the great bell off his back: where it stands; whether the hero is in it, how long, which way his last blow went, how many he has struck, and what they have come to, in taps
 var bell = null
 var shut := false
 var shut_t := 0.0
 var spot = null
 var blows := 0
+var work := 0.0
+var _uses := [0, 0, 0]
+var _drum := 0.0
+var _aside := {}
+var _helped := 0.0
 ## tolls on their way: {from, to, t, mine}
 var tolls: Array = []
 var fx = null
@@ -127,7 +135,7 @@ func flash_k(_m) -> float:
 	return 0.0
 
 
-## Whether his trumpet gives no light now (monster.gd): bent right round he shouts himself still, and its mouth is not where the straight one glowed.
+## Whether his trumpet gives no light now (monster.gd): bent right round he blows into his own face, and its mouth is not where the straight one glowed.
 func unlit() -> bool:
 	return bent == 3 and move in ["shout", "still"]
 
@@ -174,8 +182,6 @@ func step(m, dt: float, hero) -> void:
 	BothSeen.step(hero, [m], [100.0, 150.0, 34.0])
 	_strokes(m, hero)
 	_tolls(m, dt, hero)
-	if shut:
-		_shut_in(m, dt, hero)
 	if move == "":
 		_struck = m.struck_t
 		super(m, dt, hero)
@@ -305,7 +311,7 @@ func strike(m, hero, what: String, from: Vector2, push := 0.0) -> bool:
 	return true
 
 
-## (counted once a move: struck, or hung in his silence)
+## (counted once a move: struck, or held in his blast)
 func _hit(id: String) -> void:
 	if id == _hit_now.get("id", ""):
 		if _hit_now["hit"]:
@@ -318,38 +324,121 @@ func _hit(id: String) -> void:
 
 # --- WHAT THE HERO DOES TO HIM ---
 
-## Every use of a move of the hero's (hero.gd `casts`): in the bell each is a blow on its wall; at the carpet's end, a pull.
+## Every use of a move of the hero's (hero.gd `casts`): at the carpet's end, a pull. (In the bell each is a blow on its wall: `under`.)
 func _strokes(m, hero) -> void:
 	var n: int = hero.casts
 	var new := n - _casts if _casts > 0 else 0
 	_casts = maxi(1, n)
 	if new <= 0 or not hero.alive:
 		return
-	if shut and shut_t > 0.1:
-		var way: Vector2 = hero.cast_way if hero.cast_way.length() > 0.01 else hero.face
-		if spot == null or absf(rad_to_deg(way.angle_to(spot))) > float(BELL["spot"]):
-			spot = way.normalized()
-			blows = 0
-		blows += 1
-		diary.append([snappedf(clock, 0.01), "blow %d at %.2f" % [blows, shut_t]])
-		snd(m, "cf_bell_inside")
-		hero.kick(1.5 + 0.5 * blows)
-		fx.bell_hit(spot, float(blows) / _need())
-		if blows >= _need():
-			_broken(m, hero)
-	elif move == "stride" and K.has("end") and not K.has("fold"):
+	if move == "stride" and K.has("end") and not K.has("fold"):
 		# (either end of it: the one he comes to, or the one he has just stepped off from)
 		if hero.world.distance_to(K["end"]) <= float(CARPET["end"]) and m.world.distance_to(K["end"]) > 1.6 or hero.world.distance_to(K["from"]) <= float(CARPET["tail"]) and m.world.distance_to(K["from"]) > 2.2:
 			_pull(m, hero)
 
 
-## When he rings it: each blow on the one spot shakes it so that he must wait a little.
+## When he rings it: each blow of the hero's shakes it so that he must wait a little: who strikes at once is always out before.
 func _rings() -> float:
 	return float(BELL["rings"]) + float(BELL["stays"]) * blows
 
 
-func _need() -> int:
-	return int(BELL["holed"] if hole and K.get("holed", true) else BELL["blows"])
+## How many plain taps' worth it stands.
+func _need() -> float:
+	return float(BELL["holed"] if hole and K.get("holed", true) else BELL["holds"])
+
+
+# --- UNDER THE GREAT BELL ---
+
+## Each frame, whatever becomes of him meanwhile (fx _process: frozen or stunned he does nothing, and the hero goes on striking).
+func under(m, dt: float, hero) -> void:
+	if hero == null or not is_instance_valid(hero):
+		return
+	if not shut:
+		_uses = hero.uses.duplicate()
+		return
+	shut_t += dt
+	if not hero.alive:
+		_let_out()
+		return
+	# (he goes nowhere, whatever move he makes; a little off the wall he strikes at, that one sees it split)
+	var stands: Vector2 = bell - (spot as Vector2) * 0.3 if spot != null else bell
+	hero.world = stands + (hero.world - stands).limit_length(maxf(0.05, 0.42 - shut_t * 1.6))
+	hero._place()
+	# (the picture comes a third nearer while he is in it, within three tenths of a second; and out again as its side breaks: what is on the glass stays where it is)
+	hero.look_zoom_pace = 12.0
+	hero.look_zoom_want = 1.35
+	# HIS OWN BLOWS: each use of a move, whichever, whichever way
+	for i in 3:
+		var n: int = int(hero.uses[i]) - int(_uses[i])
+		_uses[i] = int(hero.uses[i])
+		for k in mini(n, 3):
+			if shut:
+				_drum = 0.0
+				_bell_blow(m, hero, hero.cast_way if hero.cast_way.length() > 0.01 else hero.face, _worth(hero, i), true)
+	if not shut:
+		return
+	# (one that goes on while it is held: a blow a beat)
+	var on: bool = hero._act == "whirl" and hero._spun >= 0.0 and not hero._landed or hero.big != null and hero.big.held() and str(hero.big.D["kind"]) != "charge" and hero.big.get("locks") == null
+	_drum = _drum + dt if on else 0.0
+	if _drum >= float(BELL["beat"]):
+		_drum = 0.0
+		_bell_blow(m, hero, hero.face.rotated(randf_range(-2.4, 2.4)), 1.0, true)
+	# WHOEVER FIGHTS BESIDE HIM, from without
+	for q in _beside(hero):
+		if not shut:
+			return
+		var far: Vector2 = (q[1] as Vector2) - (bell as Vector2)
+		if far.length() > float(BELL["beside"]):
+			continue
+		_aside[q[0]] = float(_aside.get(q[0], randf_range(0.2, 0.6))) - dt
+		# (no more than half of it is theirs: the bell is his to break)
+		if _aside[q[0]] <= 0.0 and _helped < 0.5 * _need():
+			_helped += 0.35
+			_aside[q[0]] = 0.8
+			_bell_blow(m, hero, far, 0.35, false)
+
+
+## What one use of move `i` is worth on the bell's wall, in plain taps: a strong one more.
+static func _worth(hero, i: int) -> float:
+	if i == 0:
+		return 1.0
+	return clampf(hero.avg_hit(i, 1.0) / maxf(1.0, hero.avg_hit(0, 1.0)), 1.25, 2.0) if i == 1 else 2.0
+
+
+## The hero's helpers that stand by themselves: [which, where].
+static func _beside(hero) -> Array:
+	var out: Array = []
+	var kit = hero.kit
+	if kit != null:
+		for list in ["contraptions", "golems", "dead"]:
+			var those = kit.get(list)
+			if those is Array:
+				for i in those.size():
+					var q = those[i]
+					if q is Dictionary and q.has("x") and float(q.get("broke", -1.0)) < 0.0:
+						out.append(["%s%d" % [list, i], Vector2(q["x"], q["y"])])
+	var c = hero.monsters.main.get("_companions") if hero.monsters != null and hero.monsters.main != null else null
+	if c != null and is_instance_valid(c):
+		for i in c.pets.size():
+			out.append(["pet%d" % i, c.pets[i]["at"]])
+	return out
+
+
+func _bell_blow(m, hero, way: Vector2, worth: float, his: bool) -> void:
+	spot = way.normalized() if way.length() > 0.01 else Vector2(1, 0)
+	work += worth
+	if his:
+		blows += 1
+	var first: bool = his and blows == 1
+	var share: float = clampf(work / _need(), 0.0, 1.0)
+	diary.append([snappedf(clock, 0.01), "blow %d at %.2f, %d of 100%s" % [blows, shut_t, roundi(share * 100.0), "" if his else ", from beside"]])
+	snd(m, "cf_bell_inside" if his else "cf_bell_tick")
+	# (the first answers as hard as any: he sees at once that it can be struck)
+	if his:
+		hero.kick(5.5 if first else 2.5 + 3.5 * share)
+	fx.bell_hit(spot, share, first, worth)
+	if work >= _need() - 0.001:
+		_broken(m, hero)
 
 
 ## (monster.gd _take) What a blow of the hero's comes to on him, and what else it does.
@@ -366,12 +455,12 @@ func weighs(m, dmg: float, skill: int, over_time: bool) -> float:
 			_rung = clock
 			snd(m, "cf_bell_tick")
 			fx.shiver(0.5)
-		if move == "shout" and t >= float(SILENCE["breath"]) and t < _silence_ends():
+		if move == "shout" and t >= float(BLAST["breath"]) and t < _blast_ends():
 			_torn(m, hero)
 		return dmg * (float(BELL["hole"]) if hole else 1.0)
 	var d: float = hero.world.distance_to(m.world)
 	var struck: bool = d <= float(DENT["near"]) and ahead > 0.25 or d > float(OFF["far"]) and t >= float(OFF["late"]) and ahead > cos(deg_to_rad(float(OFF["mouth"])))
-	if struck and move == "shout" and t >= float(DENT["from"]) and t < float(SILENCE["breath"]) and not K.has("dented"):
+	if struck and move == "shout" and t >= float(DENT["from"]) and t < float(BLAST["breath"]) and not K.has("dented"):
 		K["knocks"] = int(K.get("knocks", 0)) + 1
 		if K["knocks"] < int(DENT["blows"]):
 			return dmg
@@ -454,10 +543,10 @@ func _tossed(m, _dt: float, _hero) -> void:
 		settle(m, 0.25)
 
 
-# --- 2 HE SHOUTS SILENCE, AND THE DENT ---
+# --- 2 HE BLOWS HIS HORN, AND THE DENT ---
 
-func _silence_ends() -> float:
-	return float(SILENCE["breath"]) + float(SILENCE["stands"])
+func _blast_ends() -> float:
+	return float(BLAST["breath"]) + float(BLAST["stands"])
 
 
 ## Which way the wedge goes out of him now.
@@ -465,22 +554,22 @@ func out_way(m) -> Vector2:
 	return m.face.rotated(-deg_to_rad(BEND[mini(bent, 2)]))
 
 
-## Whether `p` is in the silence as it stands.
-func in_silence(m, p: Vector2, wider := 0.0) -> bool:
-	if move != "shout" or t < float(SILENCE["breath"]) or t >= _silence_ends() or bent == 3:
+## Whether `p` is in the blast as it goes.
+func in_blast(m, p: Vector2, wider := 0.0) -> bool:
+	if move != "shout" or t < float(BLAST["breath"]) or t >= _blast_ends() or bent == 3:
 		return false
 	var d: Vector2 = p - m.world
 	var l := d.length()
-	return l > 0.4 and l < float(SILENCE["long"]) + wider and absf(rad_to_deg(out_way(m).angle_to(d))) < float(SILENCE["half"]) + rad_to_deg(atan2(0.35 + wider, l))
+	return l > 0.4 and l < float(BLAST["long"]) + wider and absf(rad_to_deg(out_way(m).angle_to(d))) < float(BLAST["half"]) + rad_to_deg(atan2(0.35 + wider, l))
 
 
 func _shout(m, dt: float, hero) -> void:
-	var B := float(SILENCE["breath"])
-	var E := _silence_ends()
+	var B := float(BLAST["breath"])
+	var E := _blast_ends()
 	if t < B:
 		show("shout", t)
 		# (then he has his direction, and there is time to step out of it)
-		if t < float(SILENCE["aims"]):
+		if t < float(BLAST["aims"]):
 			turn(m, hero, 170.0, dt)
 		if at(0.12):
 			K["air"] = snd(m, "cf_breath")
@@ -490,38 +579,45 @@ func _shout(m, dt: float, hero) -> void:
 		fx.self_still()
 		return
 	if at(B):
-		_still_left = float(SILENCE["holds"])
-		hero.kick(3.0)
-		fx.silence_begins()
+		_still_left = float(BLAST["holds"])
+		hero.kick(6.0)
+		fx.horn("cf_horn")
+		fx.blast_begins()
 	if t < E:
 		show("shout", t if t < 1.0 else 1.0 + fmod(t - 1.0, 0.4))
-		turn(m, hero, float(SILENCE["turns"]), dt)
-		var within: bool = in_silence(m, hero.world) and hero.alive
-		fx.hush_to(1.0 if within else 0.35)
+		turn(m, hero, float(BLAST["turns"]), dt)
+		var within: bool = in_blast(m, hero.world) and hero.alive
+		# (it is felt in the ground as long as it goes: hard within it, a tremble beside it)
+		if floorf(t / 0.24) != floorf(t0 / 0.24):
+			hero.kick(3.2 if within else 1.4)
+		fx.leans(hero, within)
 		if within and _still_left > 0.0 and finds(hero):
 			_still_left -= dt
-			if _still_left < float(SILENCE["holds"]) - 0.35:
+			if _still_left < float(BLAST["holds"]) - 0.35:
 				_hit("shout")
 			hero.held = maxf(hero.held, dt * 1.6)
 			if _still_left <= 0.0:
 				fx.tears_loose(hero.world)
 		return
 	if at(E):
-		fx.silence_falls()
+		fx.leans(hero, false)
+		fx.blast_ends()
 		K["under"] = true
-	if at(E + float(SILENCE["falls"])):
-		snd(m, "cf_silence_ends")
+	if at(E + float(BLAST["falls"])):
+		snd(m, "cf_rain_down")
 		hero.kick(5.0)
 		if fx.fell_on(hero.world):
 			strike(m, hero, "fall", m.world)
 	show("shout", 1.4 + (t - E))
-	if t >= E + float(SILENCE["out"]):
+	if t >= E + float(BLAST["out"]):
 		settle(m, 0.3)
 
 
-## His silence torn by his own great bell. (move `ears`, by its old name)
+## His blast choked by a blow on his own great bell. (move `ears`, by its old name)
 func _torn(m, hero) -> void:
 	windows += 1
+	fx.horn_off(0.07)
+	fx.leans(hero, false)
 	# (the clang gives way a little for the first half second, that the shout is heard drowning beside it)
 	var clang := snd(m, "cf_bell_struck")
 	if clang != null:
@@ -568,12 +664,15 @@ func _ears(m, _dt: float, _hero) -> void:
 		settle(m, 0.2)
 
 
-## The trumpet bent right round: he shouts himself still.
+## The trumpet bent right round: he blows it into his own face, and stands there in it, dazed.
 func _still(m, dt: float, _hero) -> void:
+	if t0 <= 0.0:
+		fx.horn("cf_horn_self")
 	show("shout", 0.95)
 	if at(STILL):
-		fx.silence_falls()
-		snd(m, "cf_silence_ends")
+		fx.horn_off(0.2)
+		fx.blast_ends()
+		snd(m, "cf_rain_down")
 		windows += 1
 		go(m, "beat")
 
@@ -634,24 +733,14 @@ func _lands(m, hero) -> void:
 		shut_t = 0.0
 		spot = null
 		blows = 0
+		work = 0.0
+		_drum = 0.0
+		_aside = {}
+		_helped = 0.0
+		_uses = hero.uses.duplicate()
 		fx.shut_in(true)
 	elif d <= float(BELL["half"]) + 0.5:
 		knock(hero, bell, 0.6)
-
-
-## Under it: he goes nowhere, but his arm is free.
-func _shut_in(m, dt: float, hero) -> void:
-	shut_t += dt
-	# (in its middle: one sees him whole in it)
-	# (off the wall he strikes at, that one sees it split)
-	var stands: Vector2 = bell - (spot as Vector2) * 0.42 if spot != null else bell
-	hero.world = stands + (hero.world - stands).limit_length(maxf(0.05, 0.42 - shut_t * 1.6))
-	if not hero.alive:
-		_let_out()
-		return
-	# (the picture comes a third nearer while he is in it, within three tenths of a second; and out again as its side breaks: what is on the glass stays where it is)
-	hero.look_zoom_pace = 12.0
-	hero.look_zoom_want = 1.35
 
 
 func _let_out() -> void:
@@ -871,6 +960,9 @@ func _getup(m, _dt: float, _hero) -> void:
 
 func died(m) -> void:
 	tolls.clear()
+	if fx != null:
+		fx.horn_off(0.3)
+		fx.leans(m.mgr.hero, false)
 	if shut:
 		_let_out()
 	move = "end"
@@ -901,11 +993,11 @@ func signs() -> Array:
 				if t > 0.1 and hero != null:
 					out.append({"key": "toll", "out": _round(m.world + (hero.world - m.world).limit_length(float(STROKE["far"])), float(STROKE["r"])), "k": (t - 0.1) / (H + L - 0.1), "hurts": H + L - t})
 		"shout":
-			var B := float(SILENCE["breath"])
-			var E := _silence_ends() + float(SILENCE["falls"])
+			var B := float(BLAST["breath"])
+			var E := _blast_ends() + float(BLAST["falls"])
 			if bent < 3 and t < E:
-				var way: Vector2 = out_way(m) if t < _silence_ends() or fx == null or not fx._sil.has("way") else fx._sil["way"]
-				out.append({"key": "shout", "out": _wedge(m, m.world, way, float(SILENCE["half"]), float(SILENCE["long"]), 0.35), "k": t / B if t < B else 0.4 + 0.6 * (t - B) / (E - B), "hurts": maxf(0.0, B - t)})
+				var way: Vector2 = out_way(m) if t < _blast_ends() or fx == null or not fx._sil.has("way") else fx._sil["way"]
+				out.append({"key": "shout", "out": _wedge(m, m.world, way, float(BLAST["half"]), float(BLAST["long"]), 0.35), "k": t / B if t < B else 0.4 + 0.6 * (t - B) / (E - B), "hurts": maxf(0.0, B - t)})
 		"heave":
 			var lands: float = float(BELL["gone"]) + float(BELL["falls"])
 			if K.has("to") and t < lands:
@@ -1035,9 +1127,9 @@ func danger(m, p: Vector2, soon: float) -> bool:
 		"toll":
 			return t < float(STROKE["hit"]) and float(STROKE["hit"]) - t < soon and to.length() < float(STROKE["reach"]) + 0.25 and absf(rad_to_deg(m.face.angle_to(to))) < float(STROKE["arc"]) + 10.0
 		"shout":
-			if t < float(SILENCE["breath"]):
-				return float(SILENCE["breath"]) - t < soon and absf(rad_to_deg(out_way(m).angle_to(to))) < float(SILENCE["half"]) + 8.0 and to.length() < float(SILENCE["long"]) + 0.5
-			return in_silence(m, p, 0.5) or (t >= _silence_ends() and t < _silence_ends() + float(SILENCE["falls"]) and fx.fell_on(p))
+			if t < float(BLAST["breath"]):
+				return float(BLAST["breath"]) - t < soon and absf(rad_to_deg(out_way(m).angle_to(to))) < float(BLAST["half"]) + 8.0 and to.length() < float(BLAST["long"]) + 0.5
+			return in_blast(m, p, 0.5) or (t >= _blast_ends() and t < _blast_ends() + float(BLAST["falls"]) and fx.fell_on(p))
 		"heave":
 			return K.has("to") and t < float(BELL["gone"]) + float(BELL["falls"]) and p.distance_to(K["to"]) < float(BELL["half"]) + 0.35
 		"kick", "stride":

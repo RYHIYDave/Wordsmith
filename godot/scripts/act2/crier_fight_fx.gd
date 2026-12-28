@@ -1,8 +1,8 @@
 ## WHAT IS SEEN OF THE CRIER'S NEW FIGHT THAT IS NOT HIMSELF (act2/crier_fight.gd has his rules and calls what is here):
-##   the stones his toll lifts; the silence as it stands in the air, the rain and the birds that hang in it and come down; his bell's shadow, the bell in the air, on the
+##   the stones his toll lifts; his horn's blast, and the rain, dust, puddles and birds it drives before it; his bell's shadow, the bell in the air, on the
 ##   stones and from within; his carpet; his trumpet where it lies; the clang that blows the rain away; the houses' windows; and his end (`end`).
 ## IT HAS THREE PLACES: this node lies on the floor, under everybody (perils.gd); `_air` over everybody; his things stand among what stands, in the painter's order.
-## THE RAIN is a hundred streaks in one draw call, dark and thin; `--crierrain=0`, or a phone that is slow, and there is none (the silence has its own drops).
+## THE RAIN is a hundred streaks in one draw call, dark and thin; `--crierrain=0`, or a phone that is slow, and there is none (the blast has its own drops).
 extends Node2D
 
 const Iso := preload("res://scripts/iso.gd")
@@ -10,7 +10,8 @@ const A1 := preload("res://scripts/act1/act1.gd")
 const Kit := preload("res://scripts/heroes/kit.gd")
 const STONE: Array[Color] = [Color("#1d1f33"), Color("#3a405a"), Color("#59617e"), Color("#767f9b"), Color("#b4bccf")]
 const GOLD: Array[Color] = [Color("#3c1a1e"), Color("#784220"), Color("#c8842c"), Color("#ffce5c"), Color("#fff6c4")]
-const HUSH: Array[Color] = [Color("#383250"), Color("#605a76"), Color("#928ea6"), Color("#ceccda")]
+## the dust and dirty water the blast tears off the stones, dark to light
+const GRIT: Array[Color] = [Color("#2b2a3c"), Color("#4a4c62"), Color("#6f738c"), Color("#9aa0b6")]
 const RAIN: Array[Color] = [Color(0.42, 0.48, 0.62, 0.62), Color(0.55, 0.61, 0.76, 0.5)]
 const DROP: Array[Color] = [Color("#42546f"), Color("#96b0ce"), Color("#fafeff")]
 ## The houses' windows that stand dark (the foot of the wall under each, tiles; how high up it is, picture dots; how it leans), the first to light first; measured from his square's only laying.
@@ -18,21 +19,6 @@ const DROP: Array[Color] = [Color("#42546f"), Color("#96b0ce"), Color("#fafeff")
 const WINDOWS := [[98.07, 41.93, 77, 0.5], [99.54, 41.9, 75, 0.5], [81.83, 53.81, 82, -0.5], [95.26, 41.98, 81, 0.5], [82.0, 49.67, 84, -0.5], [102.06, 41.85, 75, 0.5], [94.43, 42.0, 28, 0.5], [103.22, 41.82, 76, 0.5], [102.36, 41.84, 25, 0.5], [105.88, 41.77, 80, 0.5], [81.86, 63.56, 25, -0.5], [81.88, 65.85, 26, -0.5], [79.52, 57.78, 110, 0.5], [81.95, 47.49, 85, -0.5], [81.95, 46.33, 81, -0.5], [81.95, 47.21, 26, -0.5], [81.95, 53.36, 25, -0.5], [81.95, 56.46, 27, -0.5], [81.95, 56.65, 79, -0.5], [81.95, 43.21, 27, -0.5], [81.95, 68.33, 78, -0.5], [81.95, 65.36, 78, -0.5], [81.95, 62.86, 79, -0.5], [81.95, 61.43, 78, -0.5], [81.95, 67.11, 23, -0.5], [104.32, 41.92, 24, 0.5]]
 
 static var RAINS := true
-
-## What stands in his silence is silver and grey; its edge comes apart in picture dots, no line round it.
-const GREY := """shader_type canvas_item;
-uniform sampler2D scr : hint_screen_texture, filter_nearest;
-varying vec2 at;
-void vertex() { at = VERTEX; }
-void fragment() {
-	vec2 q = floor(at / 3.0);
-	float n = fract(sin(dot(q, vec2(12.9898, 78.233))) * 43758.5453);
-	if (COLOR.a < n * 0.98 + 0.01) discard;
-	vec3 c = texture(scr, SCREEN_UV).rgb;
-	float g = dot(c, vec3(0.36, 0.48, 0.16));
-	COLOR = vec4(vec3(0.86, 0.93, 1.04) * (pow(g, 0.82) * 1.12 + 0.05), 1.0);
-}
-"""
 
 var F
 var m
@@ -53,13 +39,19 @@ var _crowns: Array = []
 var _waves: Array = []
 var _bright: Array = []
 var _holds: Array = []
-var _grey: Node2D
 var _wet: Node2D
 var _rain := PackedVector3Array()
 var _rain_n := 110
-var _hush := 0.0
-var _hush_to := 0.0
-var _gains := {}
+## (his horn's own player: a crowd of blows takes the game's twelve by turns, and would cut it off)
+var _horn: AudioStreamPlayer = null
+var _horn_take := randi() % 2
+var _leaned := false
+## (how the bell he is under jumps, 1 to 0, and which way; how bright the last blow lit it)
+var _jump := 0.0
+var _jump_way := Vector2.ZERO
+var _lit := 0.0
+var _says: CanvasLayer = null
+var _says_t := 0.0
 var _rug := {}
 var _fly := {}
 var _brass: Sprite2D = null
@@ -90,6 +82,8 @@ static func h(i: int, k: int) -> float:
 
 
 func _ready() -> void:
+	# (after the hero has moved: under the great bell no leap of his is ever drawn outside it)
+	process_priority = 50
 	for a in preload("res://scripts/test_switches.gd").args():
 		if a.begins_with("--crierrain="):
 			RAINS = a != "--crierrain=0"
@@ -110,24 +104,9 @@ func _ready() -> void:
 	_split.z_as_relative = false
 	_split.z_index = 7
 	_split.draw.connect(func() -> void:
-		if _shut > 0.0 and F.bell != null and F.spot != null:
-			var share := 0.0
-			for q in _cracks:
-				if absf((q[0] as Vector2).angle_to(F.spot)) <= 1.0:
-					share = maxf(share, float(q[1]))
-			if share > 0.0:
-				_crack(px(F.bell), share))
+		if _shut > 0.0 and F.bell != null:
+			_draw_cracks(_split, true))
 	add_child(_split)
-	# (where his silence stands all colour is gone out of the picture: one reading of what is drawn, only while it stands)
-	_grey = Node2D.new()
-	_grey.z_as_relative = false
-	_grey.z_index = 5
-	_grey.draw.connect(_draw_grey)
-	var gm := ShaderMaterial.new()
-	gm.shader = Shader.new()
-	gm.shader.code = GREY
-	_grey.material = gm
-	add_child(_grey)
 	# (the windows' light, wet on the stones)
 	_wet = Node2D.new()
 	_wet.draw.connect(_draw_wet)
@@ -156,18 +135,11 @@ func _exit_tree() -> void:
 	Kit.hang = Callable()
 	if m != null and is_instance_valid(m) and m.mgr != null and is_instance_valid(m.mgr) and m.mgr.sfx != null and is_instance_valid(m.mgr.sfx):
 		m.mgr.sfx.mix = {}
-	for b in _gains.keys():
-		_ungain(b)
+	if m != null and is_instance_valid(m) and m.mgr != null and is_instance_valid(m.mgr):
+		leans(m.mgr.hero, false)
 	for s in [_brass, _bell, _cut, _stream, _fly.get("s")] + _panes:
 		if s != null and is_instance_valid(s):
 			s.queue_free()
-
-
-func _notification(what: int) -> void:
-	# (never a silence left on the phone: put away, all sound is given back)
-	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_PAUSED:
-		for b in _gains.keys():
-			_ungain(b)
 
 
 func lift(p: Vector2) -> float:
@@ -488,9 +460,17 @@ func bell_open(at: Vector2, way: Vector2) -> void:
 		_stones.append({"at": at + way * 0.6, "v": w * randf_range(2.0, 5.5), "z": randf_range(20.0, 60.0), "vz": randf_range(40.0, 130.0), "t": 0.0, "life": 0.8, "r": randf_range(4.0, 9.0), "c": 5, "w": randf() * 6.0})
 
 
-func bell_hit(way: Vector2, share: float) -> void:
+## Struck from under it (or from beside): it cracks there, jumps, and light breaks in.
+func bell_hit(way: Vector2, share: float, first := false, worth := 1.0) -> void:
 	_rock = maxf(_rock, 0.4 + 0.5 * share)
-	_cracks.append([way, share, randi() % 1000])
+	_cracks.append([way, share, randi() % 1000, 0.0, worth])
+	_jump = 1.0 if first or worth >= 1.0 else maxf(_jump, 0.4)
+	_jump_way = way
+	_lit = maxf(_lit, 1.0 if worth >= 1.0 else 0.4)
+	# (chips of bronze off the wall, in on him)
+	for i in (12 if first else 7) if worth >= 1.0 else 3:
+		var w := (-way).rotated(randf_range(-1.1, 1.1))
+		_stones.append({"at": F.bell + way * 0.62, "v": w * randf_range(0.6, 2.4), "z": randf_range(30.0, 62.0), "vz": randf_range(20.0, 120.0), "t": 0.0, "life": 0.5, "r": randf_range(2.5, 5.0), "c": 5 + i % 2, "w": randf() * 6.0})
 
 
 func rung(at: Vector2) -> void:
@@ -504,9 +484,15 @@ func shut_in(on: bool) -> void:
 		_cut = thing("p.cut", 0, F.bell - Vector2(0.3, 0.3), m.face)
 		_cut.position = Iso.to_screen(F.bell.x, F.bell.y) - Vector2(0, 12)
 		_cut.offset += Vector2(0, 12.0 / _cut.scale.y)
+		_cut.scale *= WALL
+		_cut.set_meta("at", _cut.position)
+		_jump = 0.0
+		_lit = 0.0
+		_say_once()
 	elif _cut != null:
 		_cut.queue_free()
 		_cut = null
+		_say_off()
 	if _bell != null:
 		_bell.visible = not on
 	# (he himself stands over the dark, whole: his own glow is all the light there is)
@@ -551,6 +537,8 @@ func clang(at: Vector2, big: float, dust := false) -> void:
 
 
 func torn(at: Vector2) -> void:
+	if not _sil.is_empty() and not _sil.has("off") and not _sil["all"]:
+		_make_drops(m.world, F.out_way(m), float(F.BLAST["half"]) + 1.0, 320)
 	_let_fall(0.3)
 	clang(at, 1.25, true)
 
@@ -574,74 +562,105 @@ func tears_loose(at: Vector2) -> void:
 		_stones.append({"at": at, "v": Vector2.from_angle(randf() * TAU) * randf_range(1.0, 3.5), "z": randf_range(10.0, 60.0), "vz": randf_range(0.0, 90.0), "t": 0.0, "life": 0.4, "r": randf_range(3.0, 6.0), "c": 4, "w": 0.0})
 
 
-# --- THE SILENCE ---
+# --- HIS HORN ---
 
-func silence_begins() -> void:
+## The blast heard: from its first instant to where the square has given it back. Its takes by turns.
+func horn(key: String) -> void:
+	var S: Array = F.SOUNDS[key]
+	var takes: Array = m.mgr.sfx._takes_of(S[0])
+	if takes.is_empty():
+		return
+	if _horn == null:
+		_horn = AudioStreamPlayer.new()
+		_horn.bus = &"Effects"
+		add_child(_horn)
+	if _horn.has_meta("off"):
+		(_horn.get_meta("off") as Tween).kill()
+		_horn.remove_meta("off")
+	_horn_take += 1
+	_horn.stream = takes[_horn_take % takes.size()]
+	_horn.volume_db = float(S[1])
+	_horn.pitch_scale = S[2] if S.size() > 2 else 1.0
+	_horn.play()
+	if m.mgr.sfx.told != null:
+		m.mgr.sfx.told.append([m.mgr.sfx._clock, key, _horn.stream.resource_path.get_file(), float(S[1]), _horn.pitch_scale])
+
+
+## Cut short: his breath broken off, over `secs`. (Its echo, once he has let go himself, is left to run out.)
+func horn_off(secs: float) -> void:
+	if _horn == null or not _horn.playing or _horn.has_meta("off") or _horn.get_playback_position() > 2.1:
+		return
+	var w := _horn.create_tween()
+	w.tween_property(_horn, "volume_db", -50.0, secs)
+	w.tween_callback(func() -> void:
+		_horn.stop()
+		_horn.remove_meta("off"))
+	_horn.set_meta("off", w)
+
+
+## The hero in it: the wind of it on him, from the brass (hero.gd scene_wind: straight back if he looks into it, before him if he looks away).
+func leans(hero, on: bool) -> void:
+	if hero == null or not is_instance_valid(hero):
+		return
+	if on:
+		_leaned = true
+		hero.scene_wind = 2.6 if hero.face.dot(hero.world - m.world) < 0.0 else -1.6
+	elif _leaned:
+		_leaned = false
+		hero.scene_wind = 0.0
+
+
+
+func blast_begins() -> void:
 	_sil = {"t": 0.0, "at": m.world, "all": false}
-	_make_drops(m.world, F.out_way(m), 84.0, 1300)
-
 
 func self_still() -> void:
 	_sil = {"t": 0.0, "at": m.world, "all": true}
-	_make_drops(m.world, m.face, 180.0, 150, 2.2)
 
 
-## The rain as it is stopped: long bright drops, each with its glint, the nearer to whoever looks the larger. Those of the whole way he can turn in his breath are
-## made at once; which of them hang is asked by their angle only.
+## What the blast has driven up into the air, as it ends: the rain of all the wedge, high over it.
 func _make_drops(at: Vector2, way: Vector2, half: float, n: int, far := 10.5) -> void:
 	_drops = []
 	for i in n:
 		var d: float = 1.0 + (far - 1.0) * sqrt(randf())
 		var an := deg_to_rad(randf_range(-half, half))
 		var w: Vector2 = at + way.rotated(an) * d
-		var z := randf_range(4.0, 44.0 + 9.0 * d)
 		var near := clampf(1.0 + (w.x + w.y - at.x - at.y) / 11.0, 0.6, 2.1)
-		var L := randf_range(11.0, 24.0) * near
-		var r := randf_range(1.7, 2.8) * near
-		var o := px(w, z)
-		var P := PackedVector2Array([o + Vector2(0, -L), o + Vector2(r, -r), o + Vector2(0, r), o + Vector2(-r, -r), o + Vector2(0, -L * 0.8), o + Vector2(r * 0.55, -r), o + Vector2(0, r * 0.4), o + Vector2(-r * 0.55, -r),
-			o + Vector2(-r * 0.45, -r * 1.9), o + Vector2(r * 0.35, -r * 1.9), o + Vector2(r * 0.35, -r * 0.5), o + Vector2(-r * 0.45, -r * 0.5)])
-		_drops.append({"at": w, "z": z, "a": way.angle() + an, "d": d, "k": near, "P": P, "v": 0.0, "hung": false, "gone": false})
+		_drops.append({"at": w, "z": randf_range(20.0, 90.0 + 9.0 * d), "d": d, "k": near, "v": 0.0, "gone": false})
 
-
-## Whether what is at `p` hangs.
-func hung(p: Vector2) -> bool:
+## Whether `p` is in the blast.
+func blown(p: Vector2) -> bool:
 	if _sil.is_empty() or not is_instance_valid(m):
 		return false
 	if _sil["all"]:
 		return p.distance_to(m.world) < 2.1 and F.move == "still"
-	return F.in_silence(m, p)
+	return F.in_blast(m, p)
 
 
-## (heroes/kit.gd `hang`) A shot of the hero's: 1, it hangs; 2, it falls; 0, it flies.
-func _hangs(p: Vector2, was: bool) -> int:
-	return 1 if hung(p) else (2 if was else 0)
+## (heroes/kit.gd `hang`) A shot of the hero's: 2, it is swept away (by the blast; by the wall of the great bell he stands under); 0, it flies.
+func _hangs(p: Vector2, _was: bool) -> int:
+	if F.shut and F.bell != null:
+		var d := p.distance_to(F.bell)
+		return 2 if d > 0.95 and d < 2.0 else 0
+	return 2 if blown(p) else 0
 
 
-## His breath ends: everything that hung lets go.
-func silence_falls() -> void:
-	if _sil.is_empty():
-		_hush_to = 0.0
+## His breath ends: all that it drove up comes down.
+func blast_ends() -> void:
+	if _sil.is_empty() or _sil.has("off"):
 		return
-	_sil["fell"] = []
-	for d in _drops:
-		if d["hung"]:
-			_sil["fell"].append(d["at"])
 	_sil["way"] = F.out_way(m)
 	_sil["from"] = m.world
+	if _sil["all"]:
+		_make_drops(m.world, m.face, 180.0, 110, 2.2)
+	else:
+		_make_drops(m.world, _sil["way"], float(F.BLAST["half"]) + 1.0, 380)
 	_let_fall(1.0)
-	_hush_to = 0.0
 
 
 func _let_fall(k: float) -> void:
 	for d in _drops:
-		if d["hung"]:
-			d["v"] = 500.0 * k
-		else:
-			d["gone"] = true
-	for b in _birds + _leaves:
-		b["hung"] = false
-	_hush_to = 0.0
+		d["v"] = 500.0 * k
 	if _sil.has("all"):
 		_sil["off"] = true
 
@@ -652,33 +671,6 @@ func fell_on(p: Vector2) -> bool:
 		return false
 	var d: Vector2 = p - _sil["from"]
 	return d.length() > 0.4 and d.length() < 10.0 and absf(rad_to_deg((_sil["way"] as Vector2).angle_to(d))) < 23.0 + rad_to_deg(atan2(0.35, d.length()))
-
-
-func hush_to(k: float) -> void:
-	_hush_to = k
-
-
-func _step_hush(dt: float) -> void:
-	if F.move != "shout" and _hush_to > 0.0:
-		_hush_to = 0.0
-	_hush = move_toward(_hush, _hush_to, dt / (0.12 if _hush_to > _hush else 0.3))
-	for b in ["Effects", "Voices", "Music"]:
-		if _hush <= 0.0:
-			if _gains.has(b):
-				_ungain(b)
-			continue
-		if not _gains.has(b):
-			_gains[b] = AudioEffectAmplify.new()
-			AudioServer.add_bus_effect(AudioServer.get_bus_index(b), _gains[b])
-		_gains[b].volume_db = maxf(-80.0, linear_to_db(maxf(0.0001, 1.0 - _hush)))
-
-
-func _ungain(b: String) -> void:
-	var bus := AudioServer.get_bus_index(b)
-	for i in range(AudioServer.get_bus_effect_count(bus) - 1, -1, -1):
-		if AudioServer.get_bus_effect(bus, i) == _gains[b]:
-			AudioServer.remove_bus_effect(bus, i)
-	_gains.erase(b)
 
 
 # --- THE CARPET ---
@@ -726,7 +718,7 @@ func end(with_bell: bool) -> void:
 		if absf(q.angle_to(m.face)) < absf(to.angle_to(m.face)) - 0.01:
 			to = q
 	_end = {"bell": with_bell, "at": m.world, "from": m.face, "face": to.normalized()}
-	silence_falls()
+	blast_ends()
 	_rug = {} if _rug.is_empty() else _rug
 	carpet_goes(0.5)
 
@@ -788,7 +780,15 @@ func _process(dt: float) -> void:
 		return
 	var us := Time.get_ticks_usec()
 	t += dt
-	_step_hush(dt)
+	F.under(m, dt, m.mgr.hero)
+	_jump = move_toward(_jump, 0.0, dt * 3.4)
+	_lit = move_toward(_lit, 0.0, dt * 2.6)
+	for q in _cracks:
+		q[3] = float(q[3]) + dt
+	if _cut != null and _cut.has_meta("at"):
+		_cut.position = (_cut.get_meta("at") as Vector2) + _hop()
+		_cut.rotation = _tilt()
+	_step_says(dt)
 	if not _end.is_empty():
 		_step_end()
 	for q in _stones:
@@ -843,7 +843,6 @@ func _process(dt: float) -> void:
 	_step_pour(dt)
 	_step_water(dt)
 	queue_redraw()
-	_grey.queue_redraw()
 	_wet.queue_redraw()
 	_air.queue_redraw()
 	_night.queue_redraw()
@@ -886,8 +885,6 @@ func _light(at: Vector2, reach: float, bright: float) -> void:
 
 
 func _step_windows(dt: float) -> void:
-	# (his silence puts them out again, all but a glimmer in those that a great clang has woken for good)
-	var quiet: bool = F.move in ["shout", "still"] and _end.is_empty()
 	for q in _waves:
 		var r0: float = q["t"] * WAVE
 		q["t"] += dt
@@ -898,10 +895,10 @@ func _step_windows(dt: float) -> void:
 				_bright[i] = maxf(_bright[i], float(q["bright"]))
 	_waves = _waves.filter(func(q): return q["t"] * WAVE < float(q["reach"]))
 	for i in _places.size():
-		_holds[i] -= dt * (4.0 if quiet else 1.0)
+		_holds[i] -= dt
 		var stay: float = 1.0 if not _end.is_empty() and F.windows > 90 else (0.4 if i < F.windows else 0.0)
 		if _holds[i] <= 0.0:
-			_bright[i] = move_toward(_bright[i], minf(stay, maxf(_bright[i], 0.4)), dt * (1.6 if quiet else 0.8))
+			_bright[i] = move_toward(_bright[i], minf(stay, maxf(_bright[i], 0.4)), dt * 0.8)
 		if _ward == null:
 			_panes[i].modulate.a = clampf(_bright[i] * 1.25, 0.0, 1.0)
 			_panes[i].visible = _bright[i] > 0.02
@@ -935,6 +932,15 @@ func _step_water(dt: float) -> void:
 		var L := _toll_way()
 		if randf() < dt * 42.0:
 			_bead(L[0].lerp(L[1], randf()) + Vector2(randf_range(-0.4, 0.4), randf_range(-0.4, 0.4)), 60.0 + 70.0 * F.t, 2, 0.5)
+	# THE PUDDLES DRIVEN BEFORE THE BLAST, off every stone of the wedge
+	if F.move == "shout" and not _sil.is_empty() and not _sil.has("off") and _beads.size() < 200:
+		var way: Vector2 = F.out_way(m)
+		for i in int(dt * 260.0 + randf()):
+			var w := way.rotated(deg_to_rad(float(F.BLAST["half"])) * randf_range(-1.0, 1.0))
+			var d := 1.3 + 8.0 * sqrt(randf())
+			var p: Vector2 = m.world + w * d
+			if d < 1.0 + float(GUST["head"]) * float(_sil["t"]) and (m.mgr.map == null or m.mgr.map.walkable(floori(p.x), floori(p.y))):
+				_beads.append([p, 2.0, randf_range(35.0, 95.0), w * randf_range(6.0, 11.0), 0.0])
 	for q in F.tolls:
 		var s: float = q["t"] / float(F.STROKE["later"])
 		var n := _slabs(q["from"], q["to"])
@@ -965,13 +971,6 @@ func _step_drops(dt: float) -> void:
 	if _drops.is_empty():
 		return
 	if not _sil.has("off"):
-		var all: bool = _sil.get("all", false)
-		var stands: bool = F.move == "still" if all else (F.move == "shout" and F.t >= float(F.SILENCE["breath"]) and F.t < F._silence_ends())
-		var a: float = F.out_way(m).angle()
-		var half := deg_to_rad(float(F.SILENCE["half"]))
-		var out: float = 40.0 * float(_sil.get("t", 0.0))
-		for d in _drops:
-			d["hung"] = stands and d["d"] < out and (all or absf(angle_difference(a, d["a"])) < half + 0.2 / d["d"])
 		return
 	var left := false
 	for d in _drops:
@@ -992,11 +991,11 @@ func _step_birds(dt: float) -> void:
 		# (what lies about the square, sucked up off the stones toward him)
 		for i in 22:
 			var from: Vector2 = m.world + F.out_way(m).rotated(randf_range(-0.55, 0.55)) * randf_range(3.6, 9.5)
-			_leaves.append({"at": from, "z": randf_range(0.0, 8.0), "v": (m.world - from).normalized() * randf_range(0.6, 1.8), "vz": randf_range(22.0, 105.0), "w": randf() * TAU, "k": randi() % 3, "hung": false, "t": 0.0})
+			_leaves.append({"at": from, "z": randf_range(0.0, 8.0), "v": (m.world - from).normalized() * randf_range(0.6, 1.8), "vz": randf_range(22.0, 105.0), "w": randf() * TAU, "k": randi() % 3, "t": 0.0})
 	for q in _leaves:
-		q["hung"] = hung(q["at"]) and not _sil.has("off")
-		if q["hung"]:
-			continue
+		if not _sil.has("off") and blown(q["at"]):
+			q["v"] = (q["v"] as Vector2) + ((q["at"] as Vector2) - m.world).normalized() * 46.0 * dt
+			q["vz"] = maxf(q["vz"], 30.0)
 		q["t"] += dt
 		q["at"] += q["v"] * dt
 		q["vz"] -= (90.0 if q["t"] < 1.2 else 260.0) * dt
@@ -1007,11 +1006,11 @@ func _step_birds(dt: float) -> void:
 		# (startled off the roofs and the stones as he fills himself)
 		for i in 5:
 			var way: Vector2 = F.out_way(m).rotated(randf_range(-0.3, 0.3))
-			_birds.append({"at": m.world + way * randf_range(4.2, 8.0) + way.orthogonal() * randf_range(-1.6, 1.6), "z": randf_range(10.0, 34.0), "v": way.rotated(randf_range(-0.6, 0.6)) * randf_range(0.8, 1.6), "vz": randf_range(48.0, 90.0), "k": randf_range(0.85, 1.15), "beat": randf(), "hung": false, "t": 0.0})
+			_birds.append({"at": m.world + way * randf_range(4.2, 8.0) + way.orthogonal() * randf_range(-1.6, 1.6), "z": randf_range(10.0, 34.0), "v": way.rotated(randf_range(-0.6, 0.6)) * randf_range(0.8, 1.6), "vz": randf_range(48.0, 90.0), "k": randf_range(0.85, 1.15), "beat": randf(), "t": 0.0})
 	for b in _birds:
-		b["hung"] = hung(b["at"]) and not _sil.has("off")
-		if b["hung"]:
-			continue
+		if not _sil.has("off") and blown(b["at"]):
+			b["v"] = (b["v"] as Vector2) + ((b["at"] as Vector2) - m.world).normalized() * 30.0 * dt
+			b["beat"] += dt * 5.0
 		b["t"] += dt
 		b["at"] += b["v"] * dt * (1.0 if b["t"] < 0.9 else 3.4)
 		b["z"] += b["vz"] * dt
@@ -1208,6 +1207,7 @@ func _draw() -> void:
 				_stone(self, px(at, 2.0 + 5.0 * s * absf(sin(q["t"] * 38.0 + i * 2.0))), 13.0 + 5.0 * h(i, 9), (h(i, 4) - 0.5) * 9.0 * s, 4.0, 2 + i % 2)
 	_draw_rug()
 	_draw_signs()
+	_draw_blast(self, false)
 	_aimed()
 	# (his bell's shadow, where it will come down)
 	if F.move == "heave" and F.K.has("to") and _bell == null:
@@ -1352,7 +1352,7 @@ func _draw_signs() -> void:
 		match key:
 			"shout":
 				# (his breath draws the water off them: dry, dark, from him outward)
-				_dry_stones(key, on, minf(1.0, 0.4 + 1.0 * (F.t / float(F.SILENCE["breath"]))), m.world, float(F.SILENCE["long"]), 0.5)
+				_dry_stones(key, on, minf(1.0, 0.4 + 1.0 * (F.t / float(F.BLAST["breath"]))), m.world, float(F.BLAST["long"]), 0.5)
 			"bell":
 				_dry_stones(key, on, 0.5 + 0.5 * k, on[0].lerp(on[14], 0.5), 99.0, 0.5)
 			"club":
@@ -1482,22 +1482,22 @@ func _joints_run(key: String, on: PackedVector2Array, k: float) -> void:
 ## In the air: what his breath draws in; the curtain round the bell.
 func _draw_sign_air() -> void:
 	for q in _now:
-		if q[0] != "shout" or F.t >= float(F.SILENCE["breath"]):
+		if q[0] != "shout" or F.t >= float(F.BLAST["breath"]):
 			continue
 		# (rain, spray and scraps in the wedge fly to the trumpet, from the stones up)
 		var L: Array = F.At.RIM["shout"]
 		var r: Vector3 = L[mini(L.size() - 1, int(F.t * 20.0))]
 		var rim := px(A1.beside(m.world, m.face, 1, r.x, r.y), r.z)
-		var u: float = F.t / float(F.SILENCE["breath"])
+		var u: float = F.t / float(F.BLAST["breath"])
 		var way: Vector2 = F.out_way(m)
-		var half := deg_to_rad(float(F.SILENCE["half"]))
+		var half := deg_to_rad(float(F.BLAST["half"]))
 		var P := [PackedVector2Array(), PackedVector2Array()]
 		for i in 230:
 			if h(i, 91) > 0.25 + 1.1 * u:
 				continue
 			var run := fposmod(t * (0.55 + 0.6 * h(i, 92)) + h(i, 93), 1.0)
 			var turn := floorf(t * (0.55 + 0.6 * h(i, 92)) + h(i, 93))
-			var d0 := 1.0 + (float(F.SILENCE["long"]) - 1.0) * sqrt(h(i + int(turn) * 7, 94))
+			var d0 := 1.0 + (float(F.BLAST["long"]) - 1.0) * sqrt(h(i + int(turn) * 7, 94))
 			var p: Vector2 = m.world + way.rotated(half * (2.0 * h(i + int(turn) * 5, 95) - 1.0)) * d0
 			if m.mgr.map != null and not m.mgr.map.walkable(floori(p.x), floori(p.y)):
 				continue
@@ -1805,13 +1805,14 @@ func _draw_air() -> void:
 	var us := Time.get_ticks_usec()
 	var V := _view()
 	_draw_leaves()
+	_draw_blast(_air, true)
 	_draw_drops()
 	_draw_water()
 	_draw_sign_air()
 	if RAINS:
 		_draw_rain(V)
 	for b in _birds:
-		_bird(px(b["at"], b["z"]), b["k"] * 0.9, b["beat"], b["v"], b["hung"])
+		_bird(px(b["at"], b["z"]), b["k"] * 0.9, b["beat"], b["v"])
 	_give(_air)
 	for q in _stones:
 		if q["z"] >= 30.0:
@@ -1831,91 +1832,131 @@ func _draw_air() -> void:
 	cost[0] += Time.get_ticks_usec() - us
 
 
-## WHERE TIME HAS STOPPED: from the brass outward, on the stones and as high as the houses, all of it silver and grey (GREY). Nothing is laid over it and nothing drawn
-## round it: its edge is where the drops hang and where they do not.
-func _draw_grey() -> void:
-	if _sil.is_empty() or _sil.has("off") or not is_instance_valid(m):
+## THE BLAST: gusts of it, one behind another, out of the brass and down the wedge, as high as the houses: rain and spray torn along in streaks, the crest of each gust thick with it; on the stones
+## (`high` false) the dust and the puddles driven before it in torn rags. Nothing is laid over the picture and no line drawn round it: where the streaks fly it strikes.
+const GUST := {"long": 3.3, "fast": 16.0, "head": 34.0, "drops": 760, "rags": 230}
+
+func _gust(d: float, a: float, u: float) -> float:
+	return 0.5 + 0.5 * sin(TAU * (d - u * float(GUST["fast"])) / float(GUST["long"]) + 1.3 * sin(a * 5.0 + floorf(u * 2.0)))
+
+
+func _draw_blast(on: Node2D, high: bool) -> void:
+	if _sil.is_empty() or _sil.has("off"):
 		return
-	var pts := PackedVector2Array()
+	var u: float = _sil["t"]
 	if _sil["all"]:
-		if F.move != "still":
-			return
-		var o := px(m.world, 58.0)
-		for i in 30:
-			var an := TAU * i / 30.0
-			var r := 1.02 + 0.16 * h(i / 2, 5)
-			pts.append(o + Vector2(cos(an) * 128.0 * r, sin(an) * 100.0 * r))
-	else:
-		if F.move != "shout":
-			return
-		var way: Vector2 = F.out_way(m)
-		var half := deg_to_rad(float(F.SILENCE["half"]))
-		var full: float = float(F.SILENCE["long"]) * minf(1.0, float(_sil["t"]) * 5.0)
-		var P := PackedVector2Array()
-		for i in 5:
-			var d := 2.4 + (full - 2.4) * i / 4.0
-			for s in [-1.0, 0.0, 1.0]:
-				var p: Vector2 = m.world + way.rotated(half * s) * d * (1.0 + 0.08 * (h(i + int(s) * 7, 21) - 0.5))
-				P.append(px(p))
-				P.append(px(p, 6.0 if i == 0 else 40.0 + 9.0 * d))
-		var hull := Geometry2D.convex_hull(P)
-		for i in hull.size() - 1:
-			var steps := maxi(1, int(hull[i].distance_to(hull[i + 1]) / 22.0))
-			for j in steps:
-				pts.append(hull[i].lerp(hull[i + 1], float(j) / steps) + Vector2(h(pts.size(), 41) - 0.5, h(pts.size(), 43) - 0.5) * 16.0)
-	if pts.size() < 3:
+		if F.move == "still" and high:
+			_draw_in_his_face(u)
 		return
-	var mid := Vector2.ZERO
-	for p in pts:
-		mid += p / pts.size()
-	var P := PackedVector2Array([mid])
-	var C := PackedColorArray([Color(1, 1, 1, 1)])
-	var I := PackedInt32Array()
-	var n := pts.size()
-	for i in n:
-		P.append(pts[i])
-		P.append(pts[i].move_toward(mid, 34.0))
-		C.append(Color(1, 1, 1, 0))
-		C.append(Color(1, 1, 1, 1))
-		var a := 1 + i * 2
-		var b := 1 + (i + 1) % n * 2
-		I.append_array(PackedInt32Array([a, b, b + 1, a, b + 1, a + 1, a + 1, b + 1, 0]))
-	RenderingServer.canvas_item_add_triangle_array(_grey.get_canvas_item(), I, P, C)
+	if F.move != "shout":
+		return
+	var way: Vector2 = F.out_way(m)
+	var half := deg_to_rad(float(F.BLAST["half"]))
+	var long: float = float(F.BLAST["long"])
+	var head := minf(long, 1.0 + float(GUST["head"]) * u)
+	var kk := 0.0
+	for q in _now:
+		if q[0] == "shout":
+			kk = q[2]
+	var hot := smoothstep(0.42, 0.72, kk)
+	var L: Array = F.At.RIM["shout"]
+	# (where his picture has it: act2/crier_fight.gd _shout goes round from 1.0 to 1.4 s as long as he blows)
+	var mouth: Vector3 = L[mini(L.size() - 1, int((F.t if F.t < 1.0 else 1.0 + fmod(F.t - 1.0, 0.4)) * 20.0))]
+	var map = m.mgr.map
+	# (his brass's mouth, over the stones so far before him: all of it comes out of there)
+	var from: Vector2 = A1.beside(m.world, m.face, 1, mouth.x, mouth.y)
+	var near := maxf(1.0, (from - m.world).dot(way))
+	if high:
+		var P := [PackedVector2Array(), PackedVector2Array(), PackedVector2Array(), PackedVector2Array()]
+		for i in int(GUST["drops"]):
+			var v := 0.8 + 0.7 * h(i, 61)
+			var run := u * v * float(GUST["fast"]) / long + h(i, 62)
+			var turn := int(run)
+			var f := fposmod(run, 1.0)
+			var d := near + (long - near) * f
+			if d > head:
+				continue
+			var a := half * (2.0 * h(i + turn * 13, 63) - 1.0)
+			var g := _gust(d, a, u)
+			if h(i + turn * 7, 64) > 0.2 + 0.95 * g * g:
+				continue
+			# (each to a place of its own at the wedge's far end, at a height of its own: straight, and wider the farther)
+			var end: Vector2 = m.world + way.rotated(a) * long
+			var high_end := 4.0 + (46.0 + 74.0 * h(i, 60)) * pow(h(i + turn * 3, 65), 1.7)
+			var f1 := minf(1.0, f + (0.05 + 0.075 * v * (0.3 + 0.7 * g)))
+			var p := from.lerp(end, f)
+			if map != null and not map.sight_at(floori(p.x), floori(p.y)):
+				continue
+			var at := px(p, lerpf(mouth.z, high_end, 1.0 - pow(1.0 - f, 2.2)))
+			var to := px(from.lerp(end, f1), lerpf(mouth.z, high_end, 1.0 - pow(1.0 - f1, 2.2)))
+			var k := 2 if h(i, 66) < 0.42 * hot else (1 if g > 0.6 and i % 2 == 0 else 0)
+			P[k].append_array(PackedVector2Array([at, to]))
+			if g > 0.72 and k > 0 and i % 3 == 0:
+				P[3].append_array(PackedVector2Array([at.lerp(to, 0.55), to]))
+		var C := [Color(0.50, 0.58, 0.74, 0.8), Color(0.88, 0.93, 1.0, 0.95), Color(heat(kk), 0.95)]
+		for k in 3:
+			if P[k].size() > 1:
+				on.draw_multiline(P[k], C[k], 2.0)
+		if P[3].size() > 1:
+			on.draw_multiline(P[3], Color(1.0, 1.0, 1.0), 4.0)
+	# WHAT IT TEARS OFF THE STONES: hard-edged scraps of dust and dirty water, dark with a lit edge, thick where a gust's crest is and flung up there, thin between
+	for i in int(GUST["rags"]):
+		if (i % 3 == 0) != high:
+			continue
+		var v := 0.62 + 0.3 * h(i, 71)
+		var run := u * v * float(GUST["fast"]) / long + h(i, 72)
+		var turn := int(run)
+		var f := fposmod(run, 1.0)
+		var d := 1.5 + (long - 1.5) * f
+		if d > head:
+			continue
+		var a := half * (2.0 * h(i + turn * 11, 73) - 1.0)
+		var g := _gust(d, a, u)
+		if g < 0.35 + 0.3 * h(i, 78):
+			continue
+		var w := way.rotated(a)
+		var p: Vector2 = m.world + w * d
+		if map != null and not map.walkable(floori(p.x), floori(p.y)):
+			continue
+		var o := px(p, 2.0 + (30.0 if high else 8.0) * h(i + turn, 74) * g * g)
+		var e := (px(p + w * 0.5) - px(p)).normalized()
+		var n := e.orthogonal()
+		var big := (2.8 + 4.2 * f) * (0.6 + 0.7 * g) * (0.6 + 0.8 * h(i, 75))
+		var jag := int(u * 15.0) % 3
+		var A := o + e * big * (2.1 + h(i, 76 + jag)) + n * big * (h(i, 79 + jag) - 0.5)
+		var B := o + n * big * (0.75 + 0.6 * h(i, 82 + jag))
+		var D := o - n * big * (0.75 + 0.6 * h(i, 85 + jag))
+		var T := o - e * big * (1.3 + 1.6 * h(i, 88 + jag))
+		var a1 := minf(1.0, 5.0 * (1.0 - f))
+		_put(PackedVector2Array([T, D, A, B]), Color(GRIT[i % 2], a1))
+		_put(PackedVector2Array([T.lerp(D, 0.4), D, A]), Color(GRIT[2 + i % 2], a1))
+	_give(on)
 
 
-const DROP_C := [Color(0.20, 0.27, 0.38, 0.85), Color(0.74, 0.84, 0.95), Color(1.0, 1.0, 1.0)]
+## He blows it into his own face: it breaks on him and goes off to every side.
+func _draw_in_his_face(u: float) -> void:
+	var o := px(m.world + m.face * 0.4, 74.0)
+	var P := PackedVector2Array()
+	var B := PackedVector2Array()
+	for i in 90:
+		var run := u * (2.0 + 1.6 * h(i, 81)) + h(i, 82)
+		var f := fposmod(run, 1.0)
+		var an := TAU * h(i + int(run) * 9, 83)
+		var w := Vector2(cos(an), sin(an) * 0.74)
+		var at := o + w * (16.0 + 112.0 * f)
+		(P if i % 3 else B).append_array(PackedVector2Array([at, at + w * (8.0 + 20.0 * (1.0 - f))]))
+	_air.draw_multiline(P, Color(0.56, 0.64, 0.80, 0.8), 2.0)
+	_air.draw_multiline(B, Color(0.9, 0.95, 1.0, 0.95), 2.0)
+
 
 func _draw_drops() -> void:
 	if _drops.is_empty():
-		return
-	if not _sil.has("off"):
-		var P := PackedVector2Array()
-		var C := PackedColorArray()
-		var I := PackedInt32Array()
-		var one := PackedColorArray()
-		var kk := 0.0
-		for q in _now:
-			if q[0] == "shout":
-				kk = q[2]
-		var hot := smoothstep(0.42, 0.72, kk)
-		for k in 3:
-			for i in 4:
-				one.append((DROP_C[k] as Color).lerp([Color("7a1f4c"), PINK, Color("ffd0dc")][k], hot * 0.85).lerp([Color("8a4a1c"), HOTTEST, Color("fff2c0")][k], clampf((kk - 0.78) / 0.12, 0.0, 1.0)))
-		for d in _drops:
-			if not d["hung"]:
-				continue
-			var n := P.size()
-			P.append_array(d["P"])
-			C.append_array(one)
-			I.append_array(PackedInt32Array([n, n + 1, n + 2, n, n + 2, n + 3, n + 4, n + 5, n + 6, n + 4, n + 6, n + 7, n + 8, n + 9, n + 10, n + 8, n + 10, n + 11]))
-		if not I.is_empty():
-			RenderingServer.canvas_item_add_triangle_array(_air.get_canvas_item(), I, P, C)
 		return
 	# (ALL OF IT AT ONE STROKE)
 	var A := PackedVector2Array()
 	var B := PackedVector2Array()
 	for d in _drops:
-		if d["gone"] or not d["hung"]:
+		if d["gone"]:
 			continue
 		var p := px(d["at"], d["z"])
 		var L := minf(74.0, 14.0 + float(d["v"]) * 0.06) * float(d["k"])
@@ -1934,8 +1975,6 @@ func _draw_leaves() -> void:
 		var a := Vector2.from_angle(q["w"]) * Vector2(8.0, 5.0)
 		var b := Vector2(-a.y, a.x) * 0.5
 		var c: Color = [Color("#6e4a34"), Color("#8c6a3c"), Color("#59464a")][q["k"]]
-		if q["hung"]:
-			c = Color(c.v, c.v * 1.04, c.v * 1.12) * 1.15
 		_put(PackedVector2Array([p - a, p + b, p + a]), c)
 		_put(PackedVector2Array([p - a, p + a, p - b]), c.darkened(0.25))
 	_give(_air)
@@ -1978,8 +2017,11 @@ func _draw_water() -> void:
 
 
 func _draw_rain(V: Rect2) -> void:
+	# (none falls on one who is under the bell)
+	if _shut > 0.5:
+		return
 	var a := [PackedVector2Array(), PackedVector2Array()]
-	var breath: float = clampf(F.t / float(F.SILENCE["breath"]), 0.0, 1.0) if F.move == "shout" and F.t < float(F.SILENCE["breath"]) else 0.0
+	var breath: float = clampf(F.t / float(F.BLAST["breath"]), 0.0, 1.0) if F.move == "shout" and F.t < float(F.BLAST["breath"]) else 0.0
 	var rim := Vector2.ZERO
 	if breath > 0.0:
 		var L: Array = F.At.RIM["shout"]
@@ -2004,7 +2046,7 @@ func _draw_rain(V: Rect2) -> void:
 		var p := V.position + Vector2(q.x * V.size.x * 1.1, q.y * (V.size.y + 60.0) - 30.0)
 		p.x -= (q.y - 0.5) * 90.0
 		var foot := p + Vector2(-q.z * 0.2, q.z)
-		if not _sil.is_empty() and not _sil.has("off") and hung(Iso.to_world(foot + Vector2(0, lift(m.world)))):
+		if not _sil.is_empty() and not _sil.has("off") and blown(Iso.to_world(foot + Vector2(0, lift(m.world)))):
 			continue
 		if not dry.is_empty() and Geometry2D.is_point_in_polygon(Iso.to_world(foot + Vector2(0, lift(m.world))), dry):
 			continue
@@ -2065,7 +2107,7 @@ func _give(on: CanvasItem) -> void:
 	_bi = PackedInt32Array()
 
 
-func _bird(at: Vector2, k: float, beat: float, v: Vector2, _still: bool) -> void:
+func _bird(at: Vector2, k: float, beat: float, v: Vector2) -> void:
 	var way := 1.0 if v.x - v.y > 0.0 else -1.0
 	var s := sin(beat * TAU)
 	var D := [Color("#3a3e56"), Color("#545c76"), Color("#848ea8"), Color("#c4cede"), Color("#121222")]
@@ -2100,7 +2142,22 @@ func _draw_night() -> void:
 	if _shut <= 0.0 or not is_instance_valid(m) or F.bell == null:
 		return
 	var o := px(F.bell, 34.0)
-	_night.draw_texture_rect(_dark, Rect2(o - Vector2(1700, 1700), Vector2(3400, 3400)), false, Color(1, 1, 1, _shut))
+	# (the more it is cracked, the less dark; each blow lights it up for a moment)
+	var broke := clampf(F.work / F._need(), 0.0, 1.0)
+	_night.draw_texture_rect(_dark, Rect2(o - Vector2(1700, 1700), Vector2(3400, 3400)), false, Color(1, 1, 1, _shut * (1.0 - 0.22 * broke - 0.16 * _lit)))
+	# (its wall behind him: dark bronze, lighter as a blow lights it)
+	var e := px(F.bell) + _hop()
+	var hull := PackedVector2Array()
+	for s in [[34, 0], [29, 13], [23, 34], [19.5, 60], [13, 70], [0, 74], [-13, 70], [-19.5, 60], [-23, 34], [-29, 13], [-34, 0], [-24, -12], [0, -17], [24, -12]]:
+		hull.append(e + Vector2(s[0], -s[1]) * WALL)
+	_night.draw_colored_polygon(hull, Color(Color("#141a1e").lerp(Color("#4d5a48"), 0.25 * broke + 0.6 * _lit), 0.94 * _shut))
+	for ring in [[25.6, 22.0], [21.2, 47.0]]:
+		var P := PackedVector2Array()
+		for i in 13:
+			var an := PI * i / 12.0
+			P.append(e + Vector2(cos(an) * float(ring[0]), -float(ring[1]) - sin(an) * float(ring[0]) * 0.34) * WALL)
+		_night.draw_polyline(P, Color(Color("#2a3430").lerp(Color("#8d9a72"), 0.3 * broke + 0.6 * _lit), _shut), 3.0)
+	_draw_cracks(_night, false)
 	# (what glows on a friend is cyan: his own light on the stones, in steps, strongest at his feet)
 	var foot := px(m.mgr.hero.world)
 	for q in [[46.0, 0.10], [34.0, 0.13], [22.0, 0.17]]:
@@ -2112,13 +2169,16 @@ func _draw_night() -> void:
 
 
 ## Under the great bell: dark all round but for the hero's own glow, on him and on the stones round his feet; the bell's edge; the crack his blows have made.
+## (as broad and as tall as it stands from without: act2/crier_fight.gd BELL half)
+const WALL := 1.42
+
 func _inside(_V: Rect2) -> void:
-	var e := px(F.bell)
-	var R := 34.0 * 1.0
-	var c := Color(0.6, 0.76, 0.66, 0.9 * _shut)
-	var side := func(s: float) -> PackedVector2Array: return PackedVector2Array([e + Vector2(s * 34.0, 0), e + Vector2(s * 29.0, -13), e + Vector2(s * 23.0, -34), e + Vector2(s * 19.5, -60), e + Vector2(s * 13.0, -70), e + Vector2(0, -74)])
-	_air.draw_polyline(side.call(1.0), c, 2.0)
-	_air.draw_polyline(side.call(-1.0), c, 2.0)
+	var e := px(F.bell) + _hop()
+	var R := 34.0 * WALL
+	var c := Color(0.6, 0.76, 0.66, 0.9 * _shut).lerp(Color(1.0, 0.94, 0.78, _shut), 0.8 * _lit)
+	var side := func(s: float) -> PackedVector2Array: return PackedVector2Array([e + Vector2(s * 34.0, 0) * WALL, e + Vector2(s * 29.0, -13) * WALL, e + Vector2(s * 23.0, -34) * WALL, e + Vector2(s * 19.5, -60) * WALL, e + Vector2(s * 13.0, -70) * WALL, e + Vector2(0, -74) * WALL])
+	_air.draw_polyline(side.call(1.0), c, 3.0)
+	_air.draw_polyline(side.call(-1.0), c, 3.0)
 	var rim := PackedVector2Array()
 	for i in 17:
 		var an := PI * i / 16.0
@@ -2126,37 +2186,108 @@ func _inside(_V: Rect2) -> void:
 	_air.draw_polyline(rim, Color(GOLD[3], 0.9 * _shut), 3.0)
 
 
-## His blows on the one spot: one crack in the bell's wall, the light of the square through it, a piece longer with each.
-func _crack(e: Vector2, share: float) -> void:
-	var w := Iso.to_screen(F.spot.x, F.spot.y).normalized()
+func _hop() -> Vector2:
+	if _jump <= 0.0:
+		return Vector2.ZERO
+	return Iso.to_screen(_jump_way.x, _jump_way.y).normalized() * 5.0 * _jump * absf(cos(_jump * 11.0)) - Vector2(0, 11.0 * _jump * absf(sin(_jump * 6.3)))
+
+
+func _tilt() -> float:
+	return 0.09 * _jump * sin(_jump * 15.0) * (1.0 if _jump_way.x >= _jump_way.y else -1.0)
+
+
+## Every blow leaves a crack in the wall where it struck, and the light of the square stands in it; the later ones longer, and the first grow with them. (`near`: those in the wall between him and
+## whoever looks, over him; the others behind him.)
+func _draw_cracks(on: Node2D, near: bool) -> void:
+	var broke := clampf(F.work / F._need(), 0.0, 1.0)
+	for q in _cracks:
+		var w := Iso.to_screen((q[0] as Vector2).x, (q[0] as Vector2).y).normalized()
+		if (w.y > 0.25) == near:
+			_crack(on, px(F.bell) + _hop(), w, clampf(maxf(float(q[1]) * 0.8, broke * 0.7) * (1.0 if float(q[4]) >= 1.0 else 0.6), 0.22, 1.0), int(q[2]), minf(1.0, float(q[3]) / 0.09), float(q[3]))
+
+
+func _crack(on: Node2D, e: Vector2, w: Vector2, share: float, k: int, open: float, age: float) -> void:
 	var s := 1.0 if w.x >= 0.0 else -1.0
+	# (never across his own body: a blow straight at us or away from us splits the wall a little beside it)
+	var beside := maxf(0.52, absf(w.x))
 	# (up and down the wall from where he strikes, along its bow; no two steps alike, a short branch here and there)
-	var wall := func(y: float) -> float: return s * (19.0 + 11.0 * pow(clampf((62.0 - y) / 62.0, 0.0, 1.0), 1.6))
-	var from := 27.0 - 21.0 * share
-	var to := 33.0 + 27.0 * share
+	var foot := w.y * 13.0 * WALL
+	var wall := func(y: float) -> float: return s * beside * WALL * (18.0 + 13.0 * pow(clampf((70.0 - y / WALL) / 70.0, 0.0, 1.0), 1.6))
+	var from := (27.0 - 24.0 * share * open) * WALL
+	var to := (33.0 + 32.0 * share * open) * WALL
 	var L := PackedVector2Array()
 	var R := PackedVector2Array()
 	var n := 7
-	var y := from
 	var steps := PackedFloat32Array([0.0])
 	for i in n:
-		steps.append(steps[i] + 0.5 + h(i, 90))
+		steps.append(steps[i] + 0.5 + h(i + k, 90))
 	for i in n + 1:
-		y = lerpf(from, to, steps[i] / steps[n])
-		var thick: float = (1.4 + 8.0 * share) * sin(PI * (0.06 + 0.88 * i / n)) * (0.45 + 0.9 * h(i, 91))
-		var x: float = wall.call(y) + (h(i, 92) - 0.5) * 9.0
-		L.append(e + Vector2(x - thick * 0.5, -y))
-		R.append(e + Vector2(x + thick * 0.5, -y))
-	var glow := Color(0.95, 0.6, 0.24, 0.5 * _shut)
+		var y := lerpf(from, to, steps[i] / steps[n])
+		var thick: float = (3.0 + 10.0 * share) * sin(PI * (0.06 + 0.88 * i / n)) * (0.45 + 0.9 * h(i + k, 91)) * open
+		var x: float = wall.call(y) + (h(i + k, 92) - 0.5) * 17.0
+		L.append(e + Vector2(x - thick * 0.5, foot - y))
+		R.append(e + Vector2(x + thick * 0.5, foot - y))
+	var flash := clampf(1.0 - age / 0.22, 0.0, 1.0)
+	var glow := Color(0.95, 0.6, 0.24, (0.45 + 0.4 * flash) * _shut)
 	var light := Color(1.0, 0.94, 0.78, _shut)
+	# (what falls in through it: two thin torn blades of light down over the stones)
+	var mid: Vector2 = (L[n / 2] + R[n / 2]) * 0.5
+	for j in 2:
+		var a: Vector2 = L[1 + j * 4].lerp(R[1 + j * 4], 0.5)
+		var far := e + Vector2(-s * (16.0 + 44.0 * h(k + j, 97)) * (0.5 + share), 18.0 * h(k + j, 98) - 4.0)
+		_quad(on, [a - Vector2(0, 1.5), a + Vector2(0, 1.5), far + Vector2(11.0, 3.0), far - Vector2(9.0, 2.0)], Color(1.0, 0.82, 0.5, (0.10 + 0.13 * share + 0.25 * flash) * _shut))
 	for i in n:
-		_quad(_split, [L[i] - Vector2(2.5, 0), R[i] + Vector2(2.5, 0), R[i + 1] + Vector2(2.5, 0), L[i + 1] - Vector2(2.5, 0)], glow)
+		var g := 2.5 + 4.0 * flash
+		_quad(on, [L[i] - Vector2(g, 0), R[i] + Vector2(g, 0), R[i + 1] + Vector2(g, 0), L[i + 1] - Vector2(g, 0)], glow)
 	for i in n:
-		_quad(_split, [L[i], R[i], R[i + 1], L[i + 1]], light)
-		if h(i, 93) < 0.3 + 0.4 * share and share > 0.3:
-			var way := Vector2((1.0 if i % 2 else -1.0) * (5.0 + 8.0 * share * h(i, 94)), -4.0 + 9.0 * h(i, 95))
+		_quad(on, [L[i], R[i], R[i + 1], L[i + 1]], light)
+		if h(i + k, 93) < 0.3 + 0.4 * share and share > 0.3:
+			var way := Vector2((1.0 if i % 2 else -1.0) * (8.0 + 16.0 * share * h(i + k, 94)), -6.0 + 13.0 * h(i + k, 95))
 			var m0: Vector2 = (L[i] + R[i]) * 0.5
-			_quad(_split, [m0 + Vector2(0, -1.2), m0 + way, m0 + Vector2(0, 1.4)], light)
+			_quad(on, [m0 + Vector2(0, -1.2), m0 + way, m0 + Vector2(0, 1.4)], light)
+	if flash > 0.0:
+		for j in 5:
+			var b := Vector2.from_angle(j * 1.26 + k) * (10.0 + 22.0 * h(j, k))
+			on.draw_line(mid + b * 0.35, mid + b * (1.0 + 0.4 * (1.0 - flash)), Color(1.0, 0.95, 0.8, flash * _shut), 2.0)
+
+
+# --- THE ONE LINE, the first time he is under it ---
+
+const LINE := "HIT THE BELL TO BREAK OUT"
+
+func _say_once() -> void:
+	var main = m.mgr.main
+	if main == null or main.get("bell_told") != false or _says != null:
+		return
+	_says_t = 0.0
+	_says = CanvasLayer.new()
+	_says.layer = 3
+	add_child(_says)
+	var c := Control.new()
+	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	c.draw.connect(func() -> void:
+		var S := preload("res://scripts/slate.gd")
+		var V := c.get_viewport_rect().size
+		var n := S.fit(LINE, V.x * 0.8, [S.HEAD, S.LINE])
+		S.text(c, Vector2(V.x * 0.5, roundf(V.y * 0.2)), LINE, Color(S.TEXT, clampf(_says_t / 0.15, 0.0, 1.0)), n, "c", true))
+	_says.add_child(c)
+
+
+func _step_says(dt: float) -> void:
+	if _says != null:
+		_says_t += dt
+		_says.get_child(0).queue_redraw()
+
+
+## (told once he has been under it and out again, by his own hand or not)
+func _say_off() -> void:
+	if _says == null:
+		return
+	_says.queue_free()
+	_says = null
+	m.mgr.main.bell_told = true
 
 
 ## The Hush goes up out of him: a tall torn column that widens under the sky, its lobes rolling outward (tools/crier_hush.py); it tears off and drifts away.
