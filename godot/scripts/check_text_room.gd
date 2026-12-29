@@ -340,6 +340,20 @@ func _more() -> void:
 		p.get_parent().queue_free()
 	M.get_tree().paused = false
 	await _wait(0.3)
+	# (THE RECORD STONE's page, both tabs, the most there is to write: record_page.gd)
+	p = load("res://scripts/record_page.gd").open(M)
+	for c in p._heads["at"]:
+		M.deepest[c] = 188
+		p._new[c] = true
+	await _wait(0.3)
+	await _shot("m_record")
+	p.tab = "daily"
+	await _wait(0.3)
+	await _shot("m_recordday")
+	if is_instance_valid(p):
+		p.close()
+	M.deepest = {}
+	await _wait(0.3)
 	await _shot("m_town")
 
 

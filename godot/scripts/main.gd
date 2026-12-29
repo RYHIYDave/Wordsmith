@@ -282,6 +282,10 @@ var best_delve := 1
 ## (each hero's deepest: class -> {"depth": the deepest depth he has delved to, "endless": the last endless level cleared at it}; the
 ## record stone's leaderboard)
 var delve_best_by := {}
+## THE RECORD STONE (record_page.gd): the deepest level beaten with each hero, {cls: level}, the player's for good: a hero who falls or is begun anew takes nothing of it away
+## (save.gd meta `deepest`). Counted as a level's boss falls, on a level of the portal's alone. `deepest_new`: whose is new since the stone's page was last open.
+var deepest := {}
+var deepest_new := {}
 ## (the gate's DELVE DEEPER pressed once, waiting for the second press that delves: seconds left, by the clock, for the game stands
 ## still while the gate's page is open)
 var _delve_ask_until := 0
@@ -2174,7 +2178,7 @@ func _ready() -> void:
 	if first == "":
 		first = "floor2" if _arg("only") in ["floor2", "cellrow", "climber", "climbers", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["testpage", "town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "titlealive", "saveeach_live", "brawlersave_live", "nowords", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "lasthall", "allplaces", "lightdeep", "picked", "wsintro", "fanfare", "packs", "finalmusic", "memfloors", "bigpics", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "smithlessons", "handlesson", "burntut", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown", "citytown", "citystair", "citymore"] else "town"
 	# (THE SAVED GAME: the Lexicon and the stash, and the run in progress, read back; he comes back in his town: game.ts restore)
-	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only").begins_with("daily") or _arg("only") in ["save_write", "save_read", "onefloor_read", "fall_live", "title_live", "saveeach_live", "brawlersave_live", "nowords", "stairsrule", "death610", "bossretry_live", "onelife_live", "onerun", "portalsave", "onerunfilm", "runsaves", "saveover", "pageswalk", "threeweapons", "runfilm", "playjoin", "playfilm", "testpage"]
+	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only").begins_with("daily") or _arg("only") in ["save_write", "save_read", "onefloor_read", "fall_live", "title_live", "saveeach_live", "brawlersave_live", "nowords", "stairsrule", "death610", "bossretry_live", "onelife_live", "onerun", "portalsave", "onerunfilm", "runsaves", "saveover", "pageswalk", "threeweapons", "runfilm", "playjoin", "playfilm", "testpage", "recordstone_live"]
 	var fresh := new_hero.duplicate()
 	new_hero = {}
 	var carried := carry_on
@@ -2217,6 +2221,8 @@ func _ready() -> void:
 		var file := Save.read()
 		if file.get("meta") is Dictionary:
 			Save.restore_meta(self, file["meta"])
+		if not (file.get("meta") is Dictionary and file["meta"].get("deepest") is Dictionary):
+			Save.fill_deepest(self, [file.get("run")] + Save.others.values())
 		if file.get("run") is Dictionary and fresh.is_empty():
 			Save.restore_run(self, file["run"])
 			_restored = file["run"]
@@ -2346,7 +2352,7 @@ func _ready() -> void:
 	elif carried != "" and not _restored.is_empty():
 		# (A SAVE EACH: another hero carried on from his card: in his town as CONTINUE leaves him, the start screen not raised again)
 		_resume()
-	elif saving and _arg("cls") == "" and (_arg("only").begins_with("daily") or _arg("only") in ["", "title_live", "saveeach_live", "brawlersave_live", "nowords", "onerun", "portalsave", "onerunfilm", "runsaves", "saveover", "pageswalk", "threeweapons", "runfilm", "playjoin", "playfilm", "testpage"] + (["onelife_live"] if preload("res://scripts/check_one_life.gd").stage > 0 else [])) and wake_note == "" and not woke:
+	elif saving and _arg("cls") == "" and (_arg("only").begins_with("daily") or _arg("only") in ["", "title_live", "saveeach_live", "brawlersave_live", "nowords", "onerun", "portalsave", "onerunfilm", "runsaves", "saveover", "pageswalk", "threeweapons", "runfilm", "playjoin", "playfilm", "testpage", "recordstone_live"] + (["onelife_live"] if preload("res://scripts/check_one_life.gd").stage > 0 else [])) and wake_note == "" and not woke:
 		# (THE HANNAR MANOR GAMES SPLASH first, as the game begins for him: splash.gd; not in the checks' runs)
 		if OneLife.to_cards:
 			# (ONE LIFE: from a lost hero straight to the hero cards, for the next)
@@ -4442,8 +4448,22 @@ func way_down() -> int:
 	return n
 
 
+## (THE RECORD STONE) The level he is on is beaten: the deepest with this hero so far is kept, and told in one line.
+func deepest_beaten() -> void:
+	if not PortalRun.on() or not PortalRun._his(self) or boss_fight != null or hero == null or is_home(place):
+		return
+	var c := str(hero.cls)
+	var n: int = PortalRun.level(self)
+	if n <= int(deepest.get(c, 0)):
+		return
+	deepest[c] = n
+	deepest_new[c] = true
+	loot.say("NEW BEST: FLOOR %d WITH THE %s" % [n, str(Words.data()["classes"][c]["name"]).to_upper()], Color("#7af8f0"))
+
+
 ## (ONE FLOOR IS ONE RUN) The floor's boss fallen (home_way.gd): the floor is his, whatever comes after.
 func floor_won() -> void:
+	deepest_beaten()
 	if in_endless:
 		return
 	var n: int = PortalRun.level(self) if PortalRun.counts(self) else int(map.depth)
@@ -4478,6 +4498,7 @@ func go_home() -> void:
 	if PortalRun.on():
 		preload("res://scripts/town_talk.gd").won(self, n if not in_endless else last_built() + endless, str(PortalRun.of(self)["card"]))
 	if in_endless:
+		floor_won()
 		var was := endless
 		best_endless = maxi(best_endless, was)
 		delve_note(was)
@@ -7580,6 +7601,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE FIRST HAND SHOWN AT THE STRANGER, hand_lesson.gd: check_hand_lesson.gd)
 	if _arg("only") == "handlesson":
 		await load("res://scripts/check_hand_lesson.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE RECORD STONE, record_page.gd: check_record_stone.gd)
+	if _arg("only") in ["recordstone", "recordstone_live"]:
+		await load("res://scripts/check_record_stone.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "royallesson":
