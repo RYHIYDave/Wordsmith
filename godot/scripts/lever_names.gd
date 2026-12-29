@@ -4,8 +4,8 @@
 ##   CHEST over every closed chest HE HAS SEEN, by the rule of its box on the map (plain_map.gd _seen_at: once seen it stays, with a run saved halfway too), in the small
 ##     letters of STRONGHOLD (exit_names.gd); gone as it opens. One held shut says what opens it, in the same place (held_by);
 ##     one that is hidden in something (under the boat, in the wreck of the Last Mooring) says nothing till it is there.
-##   MUFFLED BELL over the city's bell that starts the timed fight, and under it what is asked (act2/bells.gd label), while it is gagged and once he has seen it: larger, its name in
-##     the letters of the pages' heads, the line in those of the attacks' names, inked round instead of on a strip; never on the roof of its own stand.
+##   STRIKE THE BELL over the Muffled Bell, which starts the timed fight (act2/bells.gd label), while it is gagged and once he has seen it: in the letters of the attacks' names, inked round
+##     instead of on a strip; never on the roof of its own stand. (The owner, 28 Dec 2026: “just have it labeled “Strike the bell””.)
 ## None lies on another, on his own life over his head, on a monster's name or life, on a piece's name on the floor, or under what is on the glass: it steps clear, at once, and comes back once its place has been free
 ## for a moment. While a film holds the screen none is drawn. (The lever's mark on both maps: plain_map.gd _marks.)
 extends Node2D
@@ -20,9 +20,6 @@ const LIFT := {"lever": 40.0, "chest": 26.0}
 const ORDER := {"lever": 0, "bell": 1, "chest": 2}
 const CLEAR := 6.0
 const APART := 2.0
-## (the bell's: the sizes of its two lines, dots to a letter's dot; the gap between them)
-const BELL := [3, 2]
-const GAP := 7.0
 ## (how long a name's own place must be free before it goes back to it)
 const REST := 0.35
 
@@ -83,7 +80,7 @@ func _lift(t: Array) -> float:
 ## How large what it says is, picture pixels.
 func _size(t: Array) -> Vector2:
 	if t[0] == "bell":
-		return Vector2(maxf(S.width(t[1][0], BELL[0]), S.width(t[1][1], BELL[1])) + 8.0, 7.0 * (BELL[0] + BELL[1]) + GAP + 8.0)
+		return Vector2(S.width(t[1], S.LINE) + 8.0, 7.0 * S.LINE + 8.0)
 	return Vector2(S.width(t[1], S.LINE) + 12.0, 7.0 * S.LINE + 8.0) if t[0] == "lever" else Vector2(PF.width(t[1], "small") + 4.0, 7.0) * 2.0
 
 
@@ -174,9 +171,7 @@ func _draw() -> void:
 		full.append(r.grow(APART))
 		draw_set_transform_matrix(on_glass.affine_inverse() * Transform2D(0.0, Vector2(k, k), 0.0, r.position))
 		if t[0] == "bell":
-			var mid := size.x / k / 2.0
-			S.text(self, Vector2(mid, 4.0), t[1][0], CYAN, BELL[0], "c", true)
-			S.text(self, Vector2(mid, 4.0 + 7.0 * BELL[0] + GAP), t[1][1], CYAN, BELL[1], "c", true)
+			S.text(self, Vector2(4.0, 4.0), t[1], CYAN, S.LINE, "l", true)
 			bell.append(r)
 			continue
 		draw_rect(Rect2(Vector2.ZERO, size / k), STRIP)

@@ -174,7 +174,7 @@
    "element": null,
    "about": "Smoking and Heavy, melded. A heavy blast of black smoke that flattens.",
    "frontText": "50% increased damage, 25% reduced action speed, applies Stagger. Your hits throw Smoked enemies 1m back.",
-   "behindText": "Your Smoke Cloud settles heavy on the floor: enemies inside are slowed by 40%.",
+   "behindText": "Your Smoke Cloud settles heavy on the ground: enemies inside are slowed by 40%.",
    "monsterText": "While you are Blinded, the monster's blows knock you back 100% farther.",
    "classMeld": true,
    "of": [
@@ -553,7 +553,7 @@
    "about": "Charging and Poison, melded. Strikes like a snake from across the room.",
    "frontText": "Converts attack damage to poison damage. 19% increased poison damage, applies Poison (15% of attack damage). The lunge trails venom: every enemy you pass within 0.6m of on the way is Poisoned for 20% of attack damage.",
    "behindText": "While you are Unstoppable, a cloud of venom goes with you: enemies within 1.2m of you take 20% of attack damage as poison damage each second.",
-   "monsterText": "The monster's lunge leaves a trail of poison on the floor for 3 seconds.",
+   "monsterText": "The monster's lunge leaves a trail of poison on the ground for 3 seconds.",
    "classMeld": true,
    "of": [
     "charging",
@@ -589,7 +589,7 @@
    "about": "Charging and Flame, melded. A charge that leaves fire in the air.",
    "frontText": "Converts attack damage to fire damage. 19% increased fire damage, applies Burn (22.5% of attack damage). The lunge leaves a line of Burning Ground along your path for 2 seconds.",
    "behindText": "While you are Unstoppable you burn: every 0.5 seconds, enemies within 1m of you take 10% of attack damage as fire damage, and Burn.",
-   "monsterText": "The monster's lunge leaves a line of fire on the floor for 2 seconds.",
+   "monsterText": "The monster's lunge leaves a line of fire on the ground for 2 seconds.",
    "classMeld": true,
    "of": [
     "charging",

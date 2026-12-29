@@ -138,18 +138,18 @@ static func line(w: String, short := false) -> String:
 	if Words.DOOR_ROLL:
 		match w:
 			"chains":
-				return "100% to 200% more Chained Rares." if short else "100% to 200% more chained rares on the level, rolled as the door opens"
+				return "100% to 200% more Chained Rares." if short else "100% to 200% more chained rares on the floor, rolled as the door opens"
 			"siege":
-				return "100% to 200% more Strongholds." if short else "100% to 200% more strongholds on the level, rolled as the door opens"
+				return "100% to 200% more Strongholds." if short else "100% to 200% more strongholds on the floor, rolled as the door opens"
 			"toll":
 				return "Muffled Bells always appear. Muffled Bells call 100% to 200% more tough enemies." if short else "The Muffled Bells for sure, and 100% to 200% more tough monsters at the bells, rolled as the door opens"
 			"crown":
 				return "Royal Packs always appear. 100% to 200% more Royal Packs." if short else "Royal packs for sure, and 100% to 200% more royal packs, rolled as the door opens"
 	match w:
 		"chains":
-			return "100% more chained rares." if short else "100% more chained rares on the level"
+			return "100% more chained rares." if short else "100% more chained rares on the floor"
 		"siege":
-			return "100% more strongholds." if short else "100% more strongholds on the level"
+			return "100% more strongholds." if short else "100% more strongholds on the floor"
 		"toll":
 			return "The Muffled Bells for sure, 100% more tough monsters." if short else "The Muffled Bells for sure, and 100% more tough monsters at each bell"
 		"crown":

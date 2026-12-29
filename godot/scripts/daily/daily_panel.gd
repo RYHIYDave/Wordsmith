@@ -372,7 +372,7 @@ func _draw_day(W: float, H: float) -> void:
 	_disc(Vector2(hx + hw / 2.0, hy + hh - 38.0), 26.0)
 	_stand(Vector2(hx + hw / 2.0, hy + hh - 38.0), 4.0)
 	_t(Daily.hero_name(e).to_upper(), hx + hw / 2.0, hy + hh - 21.0, T["text"], {"align": "center"})
-	_t("LEVEL %d" % int(e["level"]), hx + hw / 2.0, hy + hh - 10.0, T["accent"], {"align": "center", "font": "small"})
+	_t("HERO LEVEL %d" % int(e["level"]), hx + hw / 2.0, hy + hh - 10.0, T["accent"], {"align": "center", "font": "small"})
 	_t(str(e["idea"]), hx + hw / 2.0, hy + 5.0, T["gold"], {"align": "center", "font": "small" if PF.width(str(e["idea"])) > hw - 6 else "normal"})
 	# --- his words on his moves
 	var rx := hx + hw + 8.0

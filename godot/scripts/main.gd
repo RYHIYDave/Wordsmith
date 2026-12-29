@@ -250,8 +250,8 @@ var steps := [1, 1]
 var one_told := false
 var risen_on := ""
 var fallen_run := {}
-const ENDLESS_OPENS := "Endless mode is open: the waypoint leads to endless levels, each level harder than the last. Hardcore."
-const ENDLESS_OPENS_DELVE := "Endless mode is open: the waypoint leads to endless levels. Delve deeper at the gate in the Shaft's Rim for harder monsters, rarer gear and more magic find. Hardcore."
+const ENDLESS_OPENS := "Endless mode is open: the waypoint leads to endless floors, each floor harder than the last. Hardcore."
+const ENDLESS_OPENS_DELVE := "Endless mode is open: the waypoint leads to endless floors. Delve deeper at the gate in the Shaft's Rim for harder monsters, rarer gear and more magic find. Hardcore."
 var endless := 0
 var endless_floor := 0
 var in_endless := false
@@ -308,7 +308,7 @@ func delve_deeper() -> String:
 	if delve_ask <= 0.0:
 		delve_ask = float(DELVE["confirm"])
 		# (PERCENT_WORDS: percent_words.gd)
-		var line := preload("res://scripts/percent_words.gd").say("Delve to Depth %d? Monsters gain another 33%% life and damage, and gear drops as if %d levels deeper. You cannot return to a lower depth. Press again to delve." % [delve + 1, int(DELVE["power"]) * delve])
+		var line := preload("res://scripts/percent_words.gd").say("Delve to Depth %d? Monsters gain another 33%% life and damage, and gear drops as if %d floors deeper. You cannot return to a lower depth. Press again to delve." % [delve + 1, int(DELVE["power"]) * delve])
 		loot.say(line, Color("#7af8f0"))
 		sfx.play("click")
 		return line
@@ -316,7 +316,7 @@ func delve_deeper() -> String:
 	delve += 1
 	best_delve = maxi(best_delve, delve)
 	delve_note(0)
-	var said := "Depth %d. The levels below are harder now, and richer." % delve
+	var said := "Depth %d. The floors below are harder now, and richer." % delve
 	loot.say(said, Color("#7af8f0"))
 	sfx.play("power", linear_to_db(0.9))
 	if hero != null:
@@ -514,7 +514,7 @@ func endless_tough() -> float:
 static func endless_name(level: int) -> String:
 	# (ONE RUN: simply the next floor)
 	if OneRun.on():
-		return ("Level %d" if PortalRun.on() else "Floor %d") % (last_built() + maxi(1, level))
+		return "Floor %d" % (last_built() + maxi(1, level))
 	return "Endless %d" % maxi(1, level)
 
 
@@ -2342,7 +2342,7 @@ func _ready() -> void:
 			loot.say("Boss door: %s. Your hero can die in the boss fight. The game saves nothing from the fight." % boss_fight.name_of, Color("#7af8f0"))
 		elif trial > 0 and daily == null:
 			# (game.ts readyFor: what he is told)
-			loot.say("Test hero, level %d. Not saved. Your words are in the INVENTORY." % loot.level if trial >= 2 else "Test hero. Not saved.", Color("#7af8f0"))
+			loot.say("Test hero, hero level %d. Not saved. Your words are in the INVENTORY." % loot.level if trial >= 2 else "Test hero. Not saved.", Color("#7af8f0"))
 	elif carried != "" and not _restored.is_empty():
 		# (A SAVE EACH: another hero carried on from his card: in his town as CONTINUE leaves him, the start screen not raised again)
 		_resume()
@@ -2489,7 +2489,7 @@ func _resume() -> void:
 func welcome_line() -> String:
 	# (ONE FLOOR IS ONE RUN: a floor left halfway, picked up again)
 	if not kept_floor.is_empty() and not is_home(place):
-		return "Welcome back. You stand where you left off." if OneRun.on() else "Welcome back. Your run goes on where you left the level."
+		return "Welcome back. You stand where you left off." if OneRun.on() else "Welcome back. Your run goes on where you left the floor."
 	if not stairs_blocked_on() and not OneFloor.on():
 		return preload("res://scripts/phone_words.gd").f("Welcome back. The gate leads to dungeon %d.", [maxi(1, last_floor)])
 	# (THE PORTAL RUN: where he goes next, no more)
@@ -3475,7 +3475,7 @@ func _build(where: String, arrive: String) -> void:
 			for m in monsters.list:
 				var pz: String = PrizeCarry.prize_of(m)
 				if pz != "":
-					loot.say("A monster on this level carries %s." % PrizeCarry.NAME[pz], PrizeCarry.COL[pz][2])
+					loot.say("A monster on this floor carries %s." % PrizeCarry.NAME[pz], PrizeCarry.COL[pz][2])
 					break
 		# (ENDLESS ANY LEVEL: the Bells on an endless level of a floor that has none of its own, by the level's luck: bells_any.gd)
 		if in_endless and where != "final" and monsters.bells.is_empty() and BellsAny.ON:
@@ -4491,7 +4491,7 @@ func go_home() -> void:
 		_into_light()
 		return
 	floor_won()
-	var line: String = "Level %d cleared." % n if PortalRun.counts(self) else "%s cleared." % preload("res://scripts/phone_words.gd").place_of(map.title)
+	var line: String = "Floor %d cleared." % n if PortalRun.counts(self) else "%s cleared." % preload("res://scripts/phone_words.gd").place_of(map.title)
 	var opens := false
 	match n:
 		5:
@@ -6669,6 +6669,7 @@ func _shoot(hero: Hero, dir: String) -> void:
 	if _arg("only") == "dollpace": await load("res://scripts/check_doll_pace.gd").new().run(self, hero, dir); get_tree().quit(); return
 	if _arg("only") == "bigshare": await load("res://scripts/check_big_share.gd").new().run(self, hero, dir); get_tree().quit(); return
 	if _arg("only") == "criernotes": await load("res://scripts/check_crier_notes.gd").new().run(self, hero, dir); get_tree().quit(); return
+	if _arg("only") == "floorwords": await load("res://scripts/check_floor_words.gd").new().run(self, hero, dir); get_tree().quit(); return
 	if _arg("only") == "meldkind": await load("res://scripts/check_meld_kind.gd").new().run(self, hero, dir); get_tree().quit(); return
 	if _arg("only") == "damagewordkind": await preload("res://scripts/check_damage_words.gd").new().run_kind(self, hero, dir); get_tree().quit(); return
 	if _arg("only") == "crash":
@@ -12038,8 +12039,8 @@ func _descent_shots(h: Hero, dir: String) -> void:
 	# (the cage's ride up played out first, town_cage.gd: the hero held in it till then)
 	await _w_until(func(): return town.cage == null or town.cage.state != "rising", 12.0)
 	await _wait(0.3)
-	await _d_step(dir, "town_up_the_cage", place == "town" and town.barred and _wu_said("Prison Level 5 cleared") != "",
-		"up the cage to town: \"%s\"; the gate still barred (way depth %d)" % [_wu_said("Prison Level 5 cleared"), way_depth])
+	await _d_step(dir, "town_up_the_cage", place == "town" and town.barred and _wu_said("Prison Floor 5 cleared") != "",
+		"up the cage to town: \"%s\"; the gate still barred (way depth %d)" % [_wu_said("Prison Floor 5 cleared"), way_depth])
 	# --- the Meldstone given ---
 	h.world = _spot_near(Vector2(9.5, 14.5), 1.4, h.world)
 	await _wait(0.5)
@@ -12134,7 +12135,7 @@ func _descent_shots(h: Hero, dir: String) -> void:
 	# --- home: the camp inside Vellum's gate, his town from now on (game/camp.ts; game.ts takeWay 'on' from the Fen) ---
 	if place == "camp":
 		await _wait(1.2)
-		var home: String = _wu_said("The Sunken Fen, Level 10 cleared. The siege is broken.")
+		var home: String = _wu_said("The Sunken Fen, Floor 10 cleared. The siege is broken.")
 		await _d_step(dir, "home", home != "" and way_depth >= 11 and home_place() == "camp" and h.world.distance_to(Vector2(13.6, 22.5)) < 0.3,
 			"home: in through the city gate into the camp inside Vellum's gate, at its mouth (%.1f, %.1f), his town from now on (way depth %d): \"%s\"" % [h.world.x, h.world.y, way_depth, home])
 	print("DESCENT: %d of %d steps as the game has them%s" % [_d_n - _d_bad.size(), _d_n, ("; not: " + ", ".join(_d_bad)) if not _d_bad.is_empty() else ""])
@@ -13297,12 +13298,12 @@ func death_info() -> Dictionary:
 	var fell: String = (("Fell on floor %d" % OneRun.number(self, fall_endless)) if OneRun.on() else "Fell in " + endless_name(fall_endless)) if fall_endless > 0 and not w else preload("res://scripts/phone_words.gd").f("Fell in dungeon %d", [fall_depth])
 	if PortalRun.active(self) and not w:
 		fell = "Fell on %s" % PortalRun.name_here(self)
-	var rows: Array = [("%s, hero level %d" if PortalRun.on() else "%s, level %d") % [str(Words.data()["classes"][hero.cls]["name"]), loot.level], fell]
+	var rows: Array = ["%s, hero level %d" % [str(Words.data()["classes"][hero.cls]["name"]), loot.level], fell]
 	var after := ""
 	if w:
 		after = wake_line(fall_lost, fall_depth)
 	else:
-		rows.append(("%d level%s cleared, %d monsters slain" if PortalRun.on() else "%d dungeon%s cleared, %d monsters slain") % [loot.cleared, "" if loot.cleared == 1 else "s", loot.kills])
+		rows.append(("%d floor%s cleared, %d monsters slain" if PortalRun.on() else "%d dungeon%s cleared, %d monsters slain") % [loot.cleared, "" if loot.cleared == 1 else "s", loot.kills])
 		var words := 0
 		for k in loot.lexicon:
 			words += int(loot.lexicon[k])

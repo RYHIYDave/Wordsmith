@@ -123,7 +123,7 @@ func _started() -> void:
 	h.world = M._spot_near(at, 4.5, h.world)
 	await _run(3.2)
 	await _snap("the_muffled_bell_marked")
-	_line(B.marked() and B._rings != null and not B.label().is_empty(), "the Muffled Bell marked while it is gagged: its name and what is asked over it (%s), its rings and its light" % [B.label().get("text", "")])
+	_line(B.marked() and B._rings != null and not B.label().is_empty(), "the Muffled Bell marked while it is gagged: what to do over it (%s), its rings and its light" % [B.label().get("text", "")])
 	h.world = M._spot_near(at, 1.6, h.world)
 	await _run(0.6)
 	await _snap("the_muffled_bell")

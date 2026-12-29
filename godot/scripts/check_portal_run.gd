@@ -992,7 +992,7 @@ func _plays() -> void:
 	await M._wait(1.0)
 	_line(_overheard().any(func(q): return str(q).begins_with("The portal is ready")), "and the way to the light")
 	var gone: bool = await _through()
-	_line(gone and M.place == "floor1" and PR.name_here(M) == "Level 1, the Warden's Tomb", "through the wheel into level 1: %s, %s; %s" % [M._hud.floor_card.get("name"), M._hud.floor_card.get("level"), PR.name_here(M)])
+	_line(gone and M.place == "floor1" and PR.name_here(M) == "Floor 1, the Warden's Tomb", "through the wheel into level 1: %s, %s; %s" % [M._hud.floor_card.get("name"), M._hud.floor_card.get("level"), PR.name_here(M)])
 	_line(M.loot._body == null, "no fallen wordsmith in level 1")
 	# (`--deck=yard,furnace`: these come first)
 	if not ask.is_empty():
@@ -1293,7 +1293,7 @@ func _names() -> void:
 	h.unhurt = true
 	M.go_warp("floor%d" % PR.floor_of(M))
 	await M._wait(1.0)
-	var want := "Level %d, %s" % [lv, preload("res://scripts/phone_words.gd").running(PR.name_of(card))]
+	var want := "Floor %d, %s" % [lv, preload("res://scripts/phone_words.gd").running(PR.name_of(card))]
 	_line(M._hud._place_name() == want and PR.name_here(M) == want, "where he is: %s" % M._hud._place_name())
 	M._mini.show_panel("pause")
 	await M._wait(0.3)
@@ -1309,17 +1309,17 @@ func _names() -> void:
 	var old_mid := {"cls": "ranger", "level": 9, "way": 12, "cleared": 11, "keep": {"place": "floor12"}}
 	var far := {"cls": "ranger", "level": 40, "way": 20, "cleared": 22, "endless": 3}
 	var R = M.OneRun
-	_line(R.line_of(M, run) == "Hero level 12, " + want and R.line_of(M, town_run) == "Hero level 12, Level %d" % lv, "his line: \"%s\"; in town \"%s\"" % [R.line_of(M, run), R.line_of(M, town_run)])
-	_line(R.line_of(M, old) == "Hero level 9, Level 12" and R.line_of(M, old_mid).begins_with("Hero level 9, Level 12, ") and R.line_of(M, far) == "Hero level 40, Level 23",
+	_line(R.line_of(M, run) == "Hero level 12, " + want and R.line_of(M, town_run) == "Hero level 12, Floor %d" % lv, "his line: \"%s\"; in town \"%s\"" % [R.line_of(M, run), R.line_of(M, town_run)])
+	_line(R.line_of(M, old) == "Hero level 9, Floor 12" and R.line_of(M, old_mid).begins_with("Hero level 9, Floor 12, ") and R.line_of(M, far) == "Hero level 40, Floor 23",
 		"saved before the portal: \"%s\"; halfway \"%s\"; past 20 \"%s\"" % [R.line_of(M, old), R.line_of(M, old_mid), R.line_of(M, far)])
-	_line(R.way_name(M) == "Level %d" % lv and M.endless_name(3) == "Level 23", "the way: %s; past 20: %s" % [R.way_name(M), M.endless_name(3)])
+	_line(R.way_name(M) == "Floor %d" % lv and M.endless_name(3) == "Floor 23", "the way: %s; past 20: %s" % [R.way_name(M), M.endless_name(3)])
 	# (the fall: what its screen says)
 	M.fall_lost = {}
 	var D: Dictionary = M.death_info()
 	_line(str(D["rows"]).contains("Fell on " + want) and str(D["rows"]).contains("hero level 12"), "the fall: %s" % [D["rows"]])
 	var OL := preload("res://scripts/one_life.gd")
 	var said: Array = OL.told("normal") + [OL.once(), preload("res://scripts/pages_anew.gd")._no_word()]
-	_line(said.all(func(l): return not str(l).to_lower().contains("floor") and not str(l).contains("satchel")), "one life, the way up again, the Lexicon with nothing in it: %s" % [said])
+	_line(said.all(func(l): return not str(l).to_lower().contains("level") and not str(l).contains("satchel")), "one life, the way up again, the Lexicon with nothing in it: %s" % [said])
 	M._mini.show_panel("death")
 	await M._wait(1.5)
 	await _shot("n2_fall")
@@ -1350,7 +1350,7 @@ func _names() -> void:
 	M._build("rim", "start")
 	M._arrived()
 	await M._wait(1.0)
-	_line(M.town.rim_node.record_line().begins_with("LEVEL 23"), "the record stone: %s; the names in town: %s" % [M.town.rim_node.record_line(), M.town.names_now().map(func(q): return q["text"])])
+	_line(M.town.rim_node.record_line().begins_with("FLOOR 23"), "the record stone: %s; the names in town: %s" % [M.town.rim_node.record_line(), M.town.names_now().map(func(q): return q["text"])])
 	await _shot("n5_rim")
 	M._build("camp", "start")
 	M.endless = 0
@@ -1468,9 +1468,9 @@ func _app2() -> void:
 	var says := _title_says()
 	M._resume()
 	var L: Array = await _hear_first()
-	_line(says.ends_with(", Level 1") and M.place == "town" and L.size() in [2, 7], "the start screen: %s; the first talk comes again: %d lines" % [says, L.size()])
+	_line(says.ends_with(", Floor 1") and M.place == "town" and L.size() in [2, 7], "the start screen: %s; the first talk comes again: %d lines" % [says, L.size()])
 	var there: bool = await _through()
-	_line(there and M.place == "floor1" and M._hud._place_name() == "Level 1, the Warden's Tomb", "through the wheel: %s" % M._hud._place_name())
+	_line(there and M.place == "floor1" and M._hud._place_name() == "Floor 1, the Warden's Tomb", "through the wheel: %s" % M._hud._place_name())
 	var dead: int = await C._fight(12.0)
 	await C._close()
 	var r: Dictionary = C._run_kept()
@@ -1482,7 +1482,7 @@ func _app3() -> void:
 	var C = _hand()
 	var says := _title_says()
 	await C._opened(1, "he stood")
-	_line(says.ends_with("Level 1, the Warden's Tomb") and M.place == "floor1", "the start screen: %s" % says)
+	_line(says.ends_with("Floor 1, the Warden's Tomb") and M.place == "floor1", "the start screen: %s" % says)
 	h.unhurt = true
 	var won: bool = await _win(C)
 	_line(won and M.place == "town" and PR.level(M) == 2 and M.town.talker.due() == "trip" and M.loot.ring_due(), "level 1 won, thrown home; the talk after it waits, and the first word after that")
@@ -1504,7 +1504,7 @@ func _app4() -> void:
 	M._resume()
 	await C._go(1.0)
 	_line(M.place == "town" and PR.level(M) == 2 and M.portal["card"] == was["card"] and M.portal["deck"] == was["deck"], "opened in town (%s): level 2 is still %s, his deck as it was" % [says, M.portal["card"]])
-	_line(says.ends_with(", Level 2") and M.town.talker.due() == "" and not M.talk_up(), "where it leads the start screen does not say: %s; nothing told twice" % says)
+	_line(says.ends_with(", Floor 2") and M.town.talker.due() == "" and not M.talk_up(), "where it leads the start screen does not say: %s; nothing told twice" % says)
 	h.unhurt = true
 	var there: bool = await _through()
 	var b = C._boss()
@@ -1639,7 +1639,7 @@ func _home() -> void:
 		await M._wait(2.5)
 		var names: Array = M.town.names_now().map(func(e): return e["text"])
 		_line(M.place == "town" and L.gold == 4321 and is_same(L.stash[0], chest), "level %d: he wakes in %s, his gold (%d) and his chest with him" % [lv, M.place, L.gold])
-		_line(names.has("PORTAL: LEVEL %d" % lv) and ["wordsmith", "armourer", "mystic", "stranger"].all(func(w): return M._speech._where(M.town, w) != null) and names.any(func(t): return str(t).contains("STASH")), "level %d: over the wheel and over them: %s" % [lv, names])
+		_line(names.has("PORTAL: FLOOR %d" % lv) and ["wordsmith", "armourer", "mystic", "stranger"].all(func(w): return M._speech._where(M.town, w) != null) and names.any(func(t): return str(t).contains("STASH")), "level %d: over the wheel and over them: %s" % [lv, names])
 		_line(L.power() == (lv - 1 if lv <= 20 else M.endless_power()) and not L.shops["armourer"].is_empty() and M.music._place == "town", "level %d: what is sold is as strong as %d; heard: %s" % [lv, L.power(), M.music._place])
 		await _shot("h_%d" % lv)
 		if lv in [10, 11, 23, 26]:
