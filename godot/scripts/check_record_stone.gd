@@ -339,6 +339,23 @@ func _pages() -> void:
 			_day("open")
 			await _read("DAILY FLOOR: %s, %s" % [e["name"], e["cls"]])
 	D.now_add = 0.0
+	# (every hero as the day's: clear of the button and of the lines over it, the same place on a day done)
+	for c in Page.FEET:
+		var stood := []
+		for q in ["open", "beaten"]:
+			_day(q)
+			D.entry(D.today())["cls"] = c
+			_page()._t = 0.0
+			await _read("")
+			var hs: Array = said.filter(func(x): return x[0] == "hero").map(func(x): return x[1])
+			stood.append(hs[0] if not hs.is_empty() else Rect2())
+			var over: float = said.filter(func(x): return x[0] == "text" and str(x[2]).contains("HERO LEVEL")).reduce(func(a, x): return maxf(a, (x[1] as Rect2).end.y), 0.0)
+			var under: float = said.filter(func(x): return x[0] == "slab").reduce(func(a, x): return maxf(a, (x[1] as Rect2).position.y), 0.0) if q == "open" else INF
+			if q == "open" and not hs.is_empty():
+				_line(stood[0].position.y >= over and stood[0].end.y + 16.0 <= under, "%s: %d dots under the lines, %d over the button, %d high" % [c, stood[0].position.y - over, under - stood[0].end.y, stood[0].size.y])
+				await _snap("page_hero_" + c)
+		_line(stood[0].position.y == stood[1].position.y or absf(stood[0].end.y - stood[1].end.y) < 1.0, "%s: the same place on a day done" % c)
+	D._list = null
 	_day("open")
 	await _frames(4)
 	await _read("")

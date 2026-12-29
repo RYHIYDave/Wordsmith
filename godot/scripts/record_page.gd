@@ -18,10 +18,14 @@ const DailyPanel := preload("res://scripts/daily/daily_panel.gd")
 const BakedHero := preload("res://scripts/baked_hero.gd")
 const Ink := preload("res://scripts/ink.gd")
 const Words := preload("res://scripts/words.gd")
+const Six := preload("res://scripts/heroes/six.gd")
+const SixCards := preload("res://scripts/heroes/six_cards.gd")
 ## (the twelve as the hero cards have them, side by side: check_record_stone.gd bakes the strip)
 const HEADS := "res://assets/menus/heads"
 const TABS := [["heroes", "MY HEROES"], ["daily", "DAILY FLOOR"]]
 const GAP := 14.0
+## (eight game pixels between the hero and the button)
+const CLEAR := 16.0
 
 static var _heads := {}
 static var _strip: Texture2D
@@ -35,7 +39,7 @@ var _hidden: Array = []
 var _was_paused := false
 ## (the heroes whose best is new since the page was last open)
 var _new := {}
-## the day's hero as he stands: daily_panel.gd figure
+## the day's hero as the hero cards have that hero: `figure`
 var _fig := {}
 var _fig_of := ""
 var _seals: Texture2D
@@ -293,47 +297,68 @@ func _draw_today(r: Rect2) -> void:
 	var state := Daily.state(n)
 	var w := r.size.x - 32.0
 	var mid := r.get_center().x
-	var y := _lines(Vector2(mid, r.position.y + 16.0), str(e["name"]).to_upper(), w, Color.WHITE, S.HEAD, "c") + 6.0
+	var y := _lines(Vector2(mid, r.position.y + 12.0), str(e["name"]).to_upper(), w, Color.WHITE, S.HEAD, "c") + 1.0
 	var who := ["PLAYED WITH THE %s" % Daily.hero_name(e).to_upper(), "HERO LEVEL %d" % int(e["level"])]
 	for l in ([", ".join(who)] if S.width(", ".join(who)) <= w else who):
 		y = _lines(Vector2(mid, y), l, w, S.DIM, S.LINE, "c")
 	# (the one thing to do, at the foot; the hero as large as fits between)
+	#  (the hero stands clear of the button, in the same place on a day without one)
 	var bh := S.THUMB
-	var foot := r.end.y - 14.0 - bh
+	var foot := r.end.y - 9.0 - bh
+	_draw_hero(str(e["cls"]), Rect2(r.position.x + 16.0, y - 4.0, w, foot - CLEAR - y + 4.0))
 	if state == "done":
 		var s := "NEXT DAILY FLOOR IN %s" % Daily.till_next().to_upper()
 		var ls := S.wrap_even(s, w, S.LINE)
-		foot = r.end.y - 14.0 - ls.size() * S.STEP
+		var top := foot + roundf((bh - ls.size() * S.STEP + 5.0) / 2.0)
 		for i in ls.size():
-			S.text(self, Vector2(mid, foot + 4.0 + i * S.STEP), ls[i], S.CYAN, S.LINE, "c")
-		foot -= 8.0
+			S.text(self, Vector2(mid, top + i * S.STEP), ls[i], S.CYAN, S.LINE, "c")
 	else:
 		var label := "PLAY TODAY'S FLOOR" if state == "open" else "CARRY ON WITH TODAY'S FLOOR"
 		var bw := minf(w, maxf(S.width(label) + 60.0, S.u(460.0)))
 		_btn(Rect2(roundf(mid - bw / 2.0), foot, bw, bh), label, "play", false, "pink", S.LINE)
-	_draw_hero(str(e["cls"]), Rect2(r.position.x + 16.0, y, w, foot - y))
 
 
+## Hero `c` as the hero cards have that hero standing (class_cards.gd): the pictures, and how many of them a second.
+static func figure(c: String) -> Dictionary:
+	if Six.is_six(c):
+		var a = SixCards.art(c)
+		return {"art": a, "fps": float(a.lists.get("stand", {"fps": 30.0})["fps"]) if "lists" in a else 30.0}
+	var g: String = "demon-card" if c == "demon" else ("ranger_anew-card" if c == "ranger" and preload("res://scripts/hero.gd").RANGER_ANEW else "cards")
+	var clips: Dictionary = JSON.parse_string(Ink.words("res://assets/heroes/clips.json"))
+	return {"art": BakedHero.new("res://assets/heroes", g, "card", c), "fps": float(preload("res://scripts/heroes/demon.gd").CARD["idleFps"] if c == "demon" else clips[c]["card"]["idleFps"])}
+
+
+## Where each hero's two feet stand, from the figure's own place: [the middle between them, across and down, how far the shadow under both reaches], in the figure's game pixels.
+const FEET := {"warrior": [1.7, 1.0, 11.0], "cannoneer": [2.0, 1.7, 12.5], "brawler": [1.3, 2.0, 11.0], "gladiator": [1.0, 1.5, 11.0], "ranger": [2.0, 1.5, 10.0], "assassin": [0.8, 2.5, 9.0],
+	"tinkerer": [1.5, 1.2, 10.5], "spellslinger": [2.5, 1.5, 11.0], "mage": [0.6, 1.8, 9.0], "necromancer": [-3.0, 3.0, 16.0], "demon": [4.5, 0.6, 13.0], "cleric": [1.0, 3.0, 12.0]}
+
+
+## The day's hero in `r`, as large as goes in, nothing of figure or shadow lower than its foot.
 func _draw_hero(c: String, r: Rect2) -> void:
 	if _fig_of != c:
 		_fig_of = c
-		_fig = DailyPanel.figure(main, c)
-	var f: Dictionary = DailyPanel.stands(_fig, _t)
-	if f.is_empty():
-		return
+		_fig = figure(c)
+	var art = _fig["art"]
+	var f: Dictionary = art.frame(0, 0, int(_t * float(_fig["fps"])) % art.count(0, 0))
 	var p: Dictionary = f["part"]
 	var tex: AtlasTexture = f["tex"]
-	var demon: bool = _fig["demon"]
-	# (dots to one of the figure's game pixels: whole dots to a dot of the painting)
-	var k := 2.0 if demon else (6.0 if r.size.y >= 6.0 * 40.0 + 24.0 else 4.0)
-	# (one foot stands forward of the other, below the place he stands on)
-	var foot := Vector2(roundf(r.get_center().x), r.end.y - (54.0 if k == 6.0 else 40.0))
-	var rad := 78.0
-	for i in range(-9, 10):
-		var half := rad * sqrt(maxf(0.0, 1.0 - pow(i / 9.5, 2.0)))
-		draw_rect(Rect2(roundf(foot.x - half), foot.y + i * 2.0, roundf(half * 2.0), 2.0), Color(0.16, 0.86, 0.94, 0.16))
+	var feet: Array = FEET.get(c, [0.0, 1.0, 11.0])
+	var ry := float(feet[2]) * 0.4
+	var under := maxf(float(p["h"]) - float(p["ay"]), float(feet[1]) + ry)
+	# (dots to one of the figure's game pixels, two dots of the painting: whole dots)
+	var k := 8.0
+	while k > 2.0 and (float(p["ay"]) + under) * k > r.size.y:
+		k -= 2.0
+	var at := Vector2(roundf(r.get_center().x - float(feet[0]) * k), floorf(r.end.y - under * k))
+	var mid := at + Vector2(float(feet[0]), float(feet[1])) * k
+	var rows := int(ry * k / 2.0)
+	for i in range(-rows, rows + 1):
+		var half := float(feet[2]) * k * sqrt(maxf(0.0, 1.0 - pow(i / (rows + 0.5), 2.0)))
+		draw_rect(Rect2(roundf(mid.x - half), floorf(mid.y) + i * 2.0, roundf(half * 2.0), 2.0), Color(0.16, 0.86, 0.94, 0.16))
 	Ink.among(self, tex, &"daily")
-	draw_texture_rect_region(tex.atlas, Rect2((foot - Vector2(float(p["ax"]), float(p["ay"])) * k).round(), Vector2(float(p["w"]), float(p["h"])) * k), tex.region)
+	var q := Rect2((at - Vector2(float(p["ax"]), float(p["ay"])) * k).round(), Vector2(float(p["w"]), float(p["h"])) * k)
+	draw_texture_rect_region(tex.atlas, q, tex.region)
+	S.tell("hero", self, Rect2(q.position.x, q.position.y, q.size.x, maxf(q.end.y, mid.y + ry * k) - q.position.y))
 
 
 func _seal(mid: Vector2, clean: bool, k: float) -> void:
@@ -361,10 +386,10 @@ func _draw_results(r: Rect2) -> void:
 		said = "NOT FINISHED YET"
 	elif done and t.get("home", false):
 		said = time_of(float(t["ms"]))
-		more = "" if t.get("clean", false) else "%d MIN OF THIS TIME ADDED FOR RISING AGAIN" % int(Daily.RISE_ADDS / 60.0)
+		more = "" if t.get("clean", false) else "%d MIN OF THIS TIME ADDED FOR DYING ONCE" % int(Daily.RISE_ADDS / 60.0)
 	elif done:
 		said = "FLOOR NOT BEATEN"
-		more = "THE DAILY FLOOR CHANGED DURING THE RUN" if t.get("late", false) else "THE %s FELL AFTER %s" % [Daily.hero_name(Daily.entry(n)).to_upper(), time_of(float(t.get("ms", 0)))]
+		more = "THE DAILY FLOOR CHANGED DURING THE RUN" if t.get("late", false) else "THE %s DIED AFTER %s" % [Daily.hero_name(Daily.entry(n)).to_upper(), time_of(float(t.get("ms", 0)))]
 	S.text(self, Vector2(x, y), said, S.CYAN if done and t.get("home", false) else S.TEXT, S.HEAD)
 	y += 7.0 * S.HEAD + 9.0
 	if more != "":
@@ -389,7 +414,7 @@ func _draw_results(r: Rect2) -> void:
 	S.text(self, Vector2(x, y), "9 DAYS AGO", S.DIM, S.LOW)
 	S.text(self, Vector2(x + 9.0 * pitch + z, y), "TODAY", S.CYAN, S.LOW, "r")
 	y += 7.0 * S.LOW + 16.0
-	for q in [[2, "DAILY FLOOR BEATEN WITHOUT FALLING"], [1, "DAILY FLOOR BEATEN"], [0, "DAILY FLOOR NOT BEATEN"]]:
+	for q in [[2, "DAILY FLOOR BEATEN WITHOUT DYING"], [1, "DAILY FLOOR BEATEN AFTER DYING ONCE"], [0, "DAILY FLOOR NOT BEATEN"]]:
 		if q[0] == 0:
 			S.slot(self, Rect2(x, y - 3.0, 20.0, 20.0))
 		else:
