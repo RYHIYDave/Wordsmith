@@ -2,7 +2,7 @@
 ## you’ve gotten close”): minimap.gd holds it, main.gd's top right corner shows it.
 ##   THE FLOOR HE HAS SEEN, one calm shape: a light line where a wall is; where the floor goes on unseen no line, it fades out in three steps. Lighter round him.
 ##   SIX MARKS, tools/map_marks.py: he, an arrow the way he goes; the boss, a skull; a chest left behind, a box; the way home, a ring; a gate's lever; the Muffled Bell, a bell, once
-##     he has heard or seen it, till it is struck (act2/bells.gd). NOTHING STANDS ON IT THAT
+##     he has come by where his way is nearest to it, or seen it, till it is struck (act2/bells.gd). NOTHING STANDS ON IT THAT
 ##     HAS NOT BEEN DISCOVERED: the skull once the boss himself has been in sight or one has come into his hall, till he falls; the box once the chest has been
 ##     seen, till it is opened; the ring once the light home is open and seen; the lever of a gate that is down once he has stood at the gate or seen the lever,
 ##     till it is pulled. What was seen stays, out of sight too, and with a run saved halfway (floor_keep.gd).
@@ -659,7 +659,7 @@ func _marks() -> Array:
 		if _seen_at(at) or Doors.gates_of(_map, p).any(func(d): return d.get("told", false)):
 			out.append(["lever", at])
 	var B = main.bells
-	if B != null and is_instance_valid(B) and B.phase == "asleep" and (B.told or B.marked()):
+	if B != null and is_instance_valid(B) and B.phase == "asleep" and (B.known or B.marked()):
 		out.append(["bell", Vector2(B.D["plan"]["muffled"]["x"], B.D["plan"]["muffled"]["y"])])
 	var b = _boss()
 	if b == null:

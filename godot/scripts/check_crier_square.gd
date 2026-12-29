@@ -1,7 +1,7 @@
 ## THE CRIER'S SQUARE, level 11, card `gate` (his notes while playing, 28 Dec 2026). `--only=criersquare --portalrun=1 --what=<one of these> --shots=<dir>`:
 ##   deal   two hundred levels dealt as the portal deals them: how many of each floor had the Muffled Bells
-##   laid   floors 11 to 15 come to through the portal (`--floors=11,12`): the bells there, how far from his way, and whether one who walks that way to the boss gets to see them
-##   shown       two pictures: heard on the way, and close by with its label; the label from eight sides
+##   laid   floors 11 to 15 come to through the portal (`--floors=11,12`): the bells there, how far from his way, and whether its mark comes on the maps as he passes, and leads him to it; struck by his own blow
+##   shown       two pictures: its mark come on the map on the way, and close by with its label; the label from eight sides
 ##   won, lost   the encounter on level 11 played to its end: its label, its lines, the clock, what it leaves (pictures)
 ##   walk   the whole of level 11 on foot, every room of it: pictures, where he is stopped, what trembles
 extends "res://scripts/check_portal_run.gd"
@@ -95,40 +95,51 @@ func _laid() -> void:
 				M._monsters.take_off(x)
 		if M._hud != null:
 			M._hud.floor_card = {}
-		var seen := -1
-		var heard := -1
+		if M._monsters.horde != null:
+			M._monsters.horde.crowds = []
+		M.loot.msgs.clear()
+		var marks := func() -> Array: return M._mini.plain._marks().filter(func(k): return k[0] == "bell")
+		var before: int = marks.call().size()
+		var known := -1
 		for i in range(0, road.size(), 3):
 			h.world = Vector2(road[i] % M.map.w + 0.5, road[i] / M.map.w + 0.5)
 			h._place()
 			await M._wait(0.12)
-			if seen < 0 and B.marked():
-				seen = i
-			if heard < 0 and B.told:
-				heard = i
-				await M._wait(0.6)
-				await M._snap("%s/heard_%s.png" % [M._arg("shots"), q])
-		print("CRIERSQUARE    floor %s: %d bells, asleep; the Muffled Bell at %s, %.1f tiles from his way at its nearest (step %d of %d); seen from the way: %s" % [q, B.bells_n(), at, near, where, road.size(), "at step %d" % seen if seen >= 0 else "NEVER"])
-		# (and the way to it on his own feet from where he heard it)
-		var steps := -1
-		if heard >= 0:
-			var from := Vector2(road[heard] % M.map.w + 0.5, road[heard] / M.map.w + 0.5)
-			steps = _steps(from, at)
-		_line(heard >= 0 and steps > 0, "floor %s: who walks to the boss hears the Muffled Bell at step %d of %d, and can walk there: %d steps" % [q, heard, road.size(), steps])
+			if B.known:
+				known = i
+				break
+		await M._wait(0.8)
+		await M._snap("%s/mark_%s.png" % [M._arg("shots"), q])
+		var there: Array = marks.call()
+		print("CRIERSQUARE    floor %s: %d bells, asleep; the Muffled Bell at %s, %.1f tiles from his way at its nearest (step %d of %d)" % [q, B.bells_n(), at, near, where, road.size()])
+		_line(before == 0 and there.size() == 1 and there[0][1] == at and not B.marked() and M.loot.msgs.is_empty(), "floor %s: no mark as he comes in (%d); at step %d of %d it stands on the maps, at the bell, unseen yet (%s); nothing said (%s)" % [q, before, known, road.size(), there, M.loot.msgs.map(func(x): return x["text"])])
+		if there.is_empty():
+			continue
+		# (and from there on his own feet to where the mark stands, by it alone; then his own blows)
+		var A = load("res://scripts/check_all_places.gd").new()
+		A._m = M
+		A._h = h
+		var from: Vector2 = h.world
+		var way: Array = A._way(h.world, M._free_near(there[0][1] + Vector2(0.0, 1.4)))
+		for i in range(mini(2, way.size() - 1), way.size(), 2) if not way.is_empty() else []:
+			await A._to(way[i], false, 4.0)
+		if not way.is_empty():
+			await A._to(way[-1], false, 4.0)
+		var off: float = h.world.distance_to(at)
+		var said: Dictionary = B.label()
+		h._turn(at - h.world)
+		h.auto_attack = true
+		var t := 0.0
+		while B.phase == "asleep" and t < 6.0:
+			await M._wait(0.1)
+			t += 0.1
+		h.auto_attack = false
+		await M._wait(0.4)
+		_line(not way.is_empty() and off < 3.0 and said.get("text", "") == "STRIKE THE BELL" and B.phase == "on" and marks.call().is_empty(), "floor %s: walked %d tiles from %s by the mark, %.1f from the bell; over it: %s; his own blow: %s; the mark gone (%s)" % [q, way.size(), from, off, said.get("text", ""), B.phase, marks.call().is_empty()])
+		_say_all("struck")
 
 
-func _steps(from: Vector2, to: Vector2) -> int:
-	var A = load("res://scripts/portal_furnace.gd")
-	var far: PackedInt32Array = A._walks(M.map, from)
-	var best := -1
-	for y in range(-2, 3):
-		for x in range(-2, 3):
-			var f: int = A._at(M.map, far, to + Vector2(x, y))
-			if f >= 0 and (best < 0 or f < best):
-				best = f
-	return best
-
-
-## Two pictures of the bell on level 11, his lessons done and his points spent, nobody about: as he hears it on his way, and close by with its label; and that its label stays on the glass, clear of its stand
+## Two pictures of the bell on level 11, his lessons done and his points spent, nobody about: as its mark comes on the map on his way, and close by with its label; and that its label stays on the glass, clear of its stand
 ## and of all that is written, from every side of it.
 func _shown() -> void:
 	var F = load("res://scripts/check_city_stair.gd").new()
@@ -158,11 +169,11 @@ func _shown() -> void:
 		h.world = Vector2(road[i] % M.map.w + 0.5, road[i] / M.map.w + 0.5)
 		h._place()
 		await M._wait(0.1)
-		if B.told:
+		if B.known:
 			break
 	await M._wait(1.0)
 	await M._snap("%s/shown_way.png" % M._arg("shots"))
-	_line(B.told, "heard on his way")
+	_line(B.known and M.loot.msgs.is_empty(), "its mark on the maps as he passes, nothing said")
 	var names = M._place.get_node("LeverNames")
 	var n := 0
 	var bad := []
@@ -186,6 +197,12 @@ func _shown() -> void:
 			bad.append(p)
 			await M._snap("%s/shown_bad_%d.png" % [M._arg("shots"), n])
 	_line(n >= 4 and bad.is_empty(), "its label from %d sides: whole on the screen, off its stand's roof and what is on the glass; wrong from %s" % [n, bad])
+	# (the level left halfway and picked up again: floor_keep.gd)
+	var FK := load("res://scripts/floor_keep.gd")
+	var kept: Dictionary = FK.of(M)
+	B.known = false
+	FK._quests_back(M, {"bellKnown": kept["bellKnown"]} if kept.has("bellKnown") else {})
+	_line(B.known, "the mark is kept with a level saved halfway")
 
 
 ## (`--floors=12,13`: a picture of each floor's Muffled Bell with its label, and where its foot is on the glass: whether the label hangs just over its roof.)
@@ -219,12 +236,7 @@ func _ring_them(win: bool) -> void:
 	var at := Vector2(plan["muffled"]["x"], plan["muffled"]["y"])
 	_stand(at + Vector2(0.0, 2.4), Vector2(0, -1))
 	M.loot.msgs.clear()
-	# (the level's own name first, and gone; then the toll)
-	var w := 0.0
-	while not B.told and w < 15.0:
-		await M._wait(0.2)
-		w += 0.2
-	await M._wait(0.8)
+	await M._wait(1.6)
 	await M._snap("%s/%s_0_label.png" % [M._arg("shots"), tag])
 	_say_all("before")
 	B.struck(at, 0.5)
