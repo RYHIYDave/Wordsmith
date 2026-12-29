@@ -48,6 +48,8 @@ const CHECKS := {
 	"allplaces": "res://scripts/check_all_places.gd", "lightdeep": "res://scripts/check_light_deep.gd", "picked": "res://scripts/check_picked.gd",
 	"lastthings": "res://scripts/check_last_things.gd",
 	"flatshots": "res://scripts/check_flat_shots.gd",
+	"nofirewall": "res://scripts/check_no_fire_wall.gd",
+	"criersquare": "res://scripts/check_crier_square.gd",
 }
 
 

@@ -14,13 +14,13 @@ const PF := preload("res://scripts/pixel_font.gd")
 ## (the lines a mouse reads, as they were on 13 Dec 2026)
 const MOUSE := [
 	"Drag %s onto %s, or click the word and then the slot.",
-	"Drag it onto an attack, or click a slot.",
-	"Drag it onto an attack, or click a slot: it can be taken out again.",
-	"Drag it out, or right-click it, to take it back.",
-	"Click to set it. It can be taken out again.",
-	"Click to choose this.",
-	"Click one of your words, then here. Or drag it here.",
-	"Click a piece of gear to burn it in: it is used up. Hold it over a piece to see what it could become.",
+	"Drag the word onto an attack, or click a word slot.",
+	"Drag the word onto an attack, or click a word slot. A set word can be taken out again.",
+	"Drag the word out of the slot, or right-click the word, to take the word back.",
+	"Click to set the word %s. A set word can be taken out again.",
+	"Click to choose the %s.",
+	"Click one of your runes, then this slot. Or drag a rune to this slot.",
+	"Click a piece of gear to burn the rune into that gear. The rune burns up, and the rune's energy imbues the gear with a modifier. Hold the rune over gear to see which modifiers are possible.",
 	"Click a rune of yours, then a hollow. Or drag it here.",
 	"Click a damage word of yours, then a hollow. Or drag it here.",
 	"Click one of his words to read it. Right-click buys it.",
@@ -28,7 +28,7 @@ const MOUSE := [
 	"Click a kind of piece to throw for it. Right-click throws at once.",
 	"Click a hand to hand it in.",
 	"CLICK A PIECE TO MOVE IT ACROSS.",
-	"Click to change its words.",
+	"Click to change the attack's words.",
 ]
 ## (the HUD's and the vendor's own lines that already test for a finger, and the HUD's key names, shown with a mouse only: hud.gd
 ## draws TAP / HOLD in their place on touch)

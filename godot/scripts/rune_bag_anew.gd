@@ -103,10 +103,6 @@ func draw(r: Rect2, smith: bool) -> void:
 		if B.group == "MELDS" and B.q == "":
 			_chips()
 		_bar()
-		if B.fm_point != "":
-			ci.draw_set_transform(B.inv._xf + B.rect.position, 0.0, Vector2(K, K))
-			B._fm_pointer()
-			ci.draw_set_transform(B.inv._xf + B.rect.position)
 	else:
 		_card()
 	if left_half and not B.inv._tall():
@@ -123,7 +119,7 @@ func _grid(smith: bool) -> void:
 	var tw: float = B._tile_w * K
 	var th: float = B.TILE_H * K
 	if B._items.is_empty():
-		S.text(ci, Vector2((gx + x1) / 2.0, t + 60.0), "NONE FOUND" if B.q != "" else "NONE HELD", S.DIM, S.LINE, "c")
+		S.text(ci, Vector2((gx + x1) / 2.0, t + 60.0), "NO WORD FOUND" if B.q != "" else "YOU HOLD NO SPARE WORDS", S.DIM, S.LINE, "c")
 	var partner = null
 	if smith and B.inv._ms != null and B.inv._ms.anim.is_empty():
 		if B.inv.meld_in[0] != null and B.inv.meld_in[1] == null:
@@ -449,7 +445,7 @@ func _card() -> void:
 	if B.at_smith:
 		btns.push_front(["TO THE MELD", "to_meld", "pink"])
 	elif not Words.is_meld(w) and not Words.is_rank(w) and B.held_ids().any(func(q): return B.parts(q).has(w) and Words.is_meld(q)):
-		btns.push_front(["SHOW ITS MELDS", "its_melds", "slate"])
+		btns.push_front(["SHOW THE WORD'S MELDS", "its_melds", "slate"])
 	var left := r.position.x + 14.0
 	if btns.size() > 1:
 		var br := Rect2(left, foot, S.width(btns[0][0]) + 36.0, S.TALL)

@@ -1544,7 +1544,7 @@ func hit_monster(m, i: int, frac: float, quiet: bool, sure := false) -> void:
 		# PRECISE behind marks the first enemy each use hits (not one whose mark this very hit spent)
 		if r["mark"] and not spent and _marked[i] != uses[i]:
 			_marked[i] = uses[i]
-			m.mark_t = float(Words.data()["precise"]["markTime"])
+			m.mark_t = m52.mark_secs(i)
 			_tell({"t": "markOn", "id": m.id, "x": at.x, "y": at.y, "secs": m.mark_t})
 			m52.marked(m, i)
 		# THE CITY'S WORDS (Version 23.8): HEXING in front curses what it hits; STILLING in front slows it in time; BINDING in front
@@ -4151,16 +4151,23 @@ func _place() -> void:
 		_clip_at(PackedVector2Array() if _act == "leap" or fling_lift > 0.0 else HideClip.blocks(map, world.x, world.y, _lift))
 
 
+## HOW FAST A HERO STANDS IN PICTURES `a`, for every place that shows one (idle_fps, the bag's figure, the day's page): the pictures' own word where their lists have one (the six new heroes', six_art.gd
+## `stand`: the Cannoneer and the Gladiator 10 a second, the Assassin 12), else his clips' (`clip`, clips.json: the Tinkerer's 10), else the Warrior's. (`--only=dollpace` holds every place to the world.)
+static func stand_rate(a, clip: Dictionary) -> float:
+	var own = a.get("lists") if a != null else null
+	if own is Dictionary and own.has("stand"):
+		return float(own["stand"]["fps"])
+	return float(clip.get("idleFps", IDLE_FPS))
+
+
 ## How many of his standing pictures a second, in the look he wears now: his kit's own rate (clips.json idleFps: the Tinkerer's
 ## 10, the others' 30), else the Warrior's IDLE_FPS. Asked by the world and by the gear screen alike.
 func idle_fps() -> float:
 	_rate_switches()
-	var r := IDLE_FPS
-	if kit != null and (kit.C as Dictionary).has("idleFps"):
-		r = float(kit.C["idleFps"])
+	var r := stand_rate(art, kit.C if kit != null else {})
 	if WRENCH_OWN_RATE and WRENCH_DRAWN_AT.has(skin):
 		r = float(WRENCH_DRAWN_AT[skin])
-	if WARRIOR_TOWN_SLOW and cls == "warrior" and in_town:
+	if cls == "warrior" and in_town:
 		r = WARRIOR_TOWN_FPS
 	return r
 
@@ -4173,15 +4180,12 @@ func idle_fps() -> float:
 static var WRENCH_OWN_RATE := true
 const WRENCH_DRAWN_AT := {"tinkerer-rustywrench": 30.0, "tinkerer-goldplatedwrench": 30.0}
 static var _rates_read := false
-## THE WARRIOR'S TOWN STANCE AT 10 A SECOND (WARRIOR_TOWN_SLOW; off until his yes to its film, docs/mockups/warrior_town_slow/). In
-## his town, the camp and the Rim he stands arms crossed in a loop of 12 pictures (every look of his: the bake's `town` keys),
-## played at 30 a second: a loop every 0.4 s, a small fast tremble. With it on, that loop plays at 10 (1.2 s), in the world and on
-## the gear screen alike; in a dungeon his 60-picture stand at 30 as before. `--warriortownslow=0/1`.
-static var WARRIOR_TOWN_SLOW := false
+## THE WARRIOR'S TOWN STANCE: in his town, the camp and the Rim he stands arms crossed in a loop of 12 pictures (every look of his: the bake's `town` keys), played at 10 a second, 1.2 s a
+## breath, in the world and on the gear screen alike (the owner, 28 Dec 2026: “Slower warrior is better as well”); in a dungeon his 60-picture stand at 30.
 const WARRIOR_TOWN_FPS := 10.0
 
 
-## (the standing rates' switches, from the command line once: --wrenchownrate=0/1, --warriortownslow=0/1)
+## (the standing rates' switch, from the command line once: --wrenchownrate=0/1)
 static func _rate_switches() -> void:
 	if _rates_read:
 		return
@@ -4189,8 +4193,6 @@ static func _rate_switches() -> void:
 	for a in preload("res://scripts/test_switches.gd").args():
 		if a.begins_with("--wrenchownrate="):
 			WRENCH_OWN_RATE = a.ends_with("=1")
-		if a.begins_with("--warriortownslow="):
-			WARRIOR_TOWN_SLOW = a.ends_with("=1")
 
 
 func _show() -> void:
@@ -5122,7 +5124,7 @@ func change_move(slot: int) -> bool:
 ## talent's own card says (learn_lines), as long as it shows.
 static var MOVE_ON_LEARN := true
 const LEARN_PUTS := {"nova": 1, "ball": 0, "spear": 0}
-const LEARN_SAYS := "%s is on %s now. Change it on the ATTACKS page."
+const LEARN_SAYS := "%s is on %s now. Change your attacks on the ATTACKS page."
 const PLACE_NAME := ["TAP", "HOLD"]
 
 
@@ -5148,8 +5150,8 @@ func learn_lines(id: String) -> Array:
 	var name := str(Words.skill(id)["name"]).to_upper()
 	for slot in PLACE_NAME.size():
 		if loadout.id(slot) == id:
-			return ["%s is on %s now." % [name, PLACE_NAME[slot]], "Change it on the", "ATTACKS page."]
-	return ["%s is not on an attack." % name, "Put it on at the", "ATTACKS page."]
+			return ["%s is on %s now." % [name, PLACE_NAME[slot]], "Change attacks on", "the ATTACKS page."]
+	return ["%s is not on an attack." % name, "Equip the attack on", "the ATTACKS page."]
 
 
 ## Move `id`'s talent undone: the move it took the place of, put back (only where it was put by move_learned and is still there).

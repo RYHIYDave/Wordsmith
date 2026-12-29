@@ -27,10 +27,10 @@ const Words := preload("res://scripts/words.gd")
 const QOF := preload("res://scripts/quests_one_floor.gd")
 
 const STEPS := 3.0
-## (THE FIRST MELD: how far up from his feet the tap's ghost is laid on the wordsmith, game pixels on the screen)
-const FM_TAP_UP := 16.0
 ## (THE MUSTER ROLL: how far up from the altar's foot the tap's ghost is laid on it, game pixels on the screen)
 const ALTAR_TAP_UP := 8.0
+## (one of the folk in town: how far up from where he stands the tap's ghost is laid on him)
+const FM_TAP_UP := 16.0
 ## (defs.ts GUIDE.sight: the body, or a word on the floor, is pointed out from this far off)
 const SIGHT := 9.0
 ## (ui/guide.ts pressName, with a mouse: what makes the quick attack, the slow one, the evasive move)
@@ -94,19 +94,16 @@ const QUEST_LOG := {
 	"furnace_stoker": ["THE FURNACE", "Defeat the Stoker."],
 	"furnace_grab": ["THE FURNACE", "Grab the crank gear."],
 	"furnace_crank": ["THE FURNACE", "Use the crank to shut down the furnace."],
-	"furnace_open": ["THE FURNACE", "The way is clear. Go on into the hall."],
+	"furnace_open": ["THE FURNACE", "The fire is out. Go into the hall."],
 	"meld": ["THE MELDSTONE", "Take the cult's Meldstone."],
 	"meldCarried": ["THE MELDSTONE", "Carry the Meldstone to town."],
-	# (THE FIRST MELD, loot.gd FIRST_MELD: its last step, and with no runedust)
-	"meldFirst": ["THE MELDSTONE", "Meld two words at the wordsmith."],
-	"meldDust": ["THE MELDSTONE", "Find runedust. The cult drops runedust."],
 	# (floors 6 to 10: the mystic's muster roll, act1/quest610.gd MUSTER_QUEST roll_step; docs/story/muster_roll_quest.md section 8)
 	"rollFind": ["THE MUSTER ROLL", "Find the stronghold in the Quarry."],
 	"rollFindAny": ["THE MUSTER ROLL", "Find a cult stronghold."],
 	"rollGuards": ["THE MUSTER ROLL", "Defeat the two guards."],
 	"rollTake": ["THE MUSTER ROLL", "Take the guard's word."],
 	"rollSpare": ["THE MUSTER ROLL", "Find a spare word. The guards carry a word."],
-	"rollAltar": ["THE MUSTER ROLL", "Give the altar a word."],
+	"rollAltar": ["THE MUSTER ROLL", "Burn a rune on the altar."],
 	"rollDoor": ["THE MUSTER ROLL", "Go through the door."],
 	"rollWave": ["THE MUSTER ROLL", "Defeat wave %d of %d."],
 	"rollPage": ["THE MUSTER ROLL", "Take the muster roll page."],
@@ -115,8 +112,8 @@ const QUEST_LOG := {
 	# (floors 6 to 10: the mystic's feather, then the ward-stone)
 	"feather": ["THE QUEEN'S FEATHER", "Defeat the Queen vulture."],
 	"featherCarried": ["THE QUEEN'S FEATHER", "Give the mystic the feather."],
-	"wardstone": ["THE WARD-STONE", "Take the pieces (%d of 3)."],
-	"wardstoneWhole": ["THE WARD-STONE", "Set pieces in the obelisks."],
+	"wardstone": ["THE WARD-STONE", "Take the ward-stone's pieces (%d of 3)."],
+	"wardstoneWhole": ["THE WARD-STONE", "Set the pieces of the ward-stone in the obelisks."],
 	"wardstoneDone": ["THE WARD-STONE", "Defeat the Drowned Eye."],
 	# (floors 11 to 15: the mystic's jar, then the unstruck pages; the armourer's clapper)
 	"jar": ["THE CRIER'S VOICE", "Find a Silent Order jar."],
@@ -179,8 +176,6 @@ func quest_log() -> Array:
 		out.append(QUEST_LOG["meldCarried"])
 	elif loot.meld_ask and loot.meld == "" and not main.OneRun.lost(main, "meld"):
 		out.append(QUEST_LOG["meld"])
-	elif loot.first_meld_due():
-		out.append(QUEST_LOG["meldDust"] if loot.dust() < loot.meld_cost() else QUEST_LOG["meldFirst"])
 	var q6 = main.get("quest610")
 	# (THE MUSTER ROLL, asked first: its step, read from what is on the floor)
 	if q6 != null:
@@ -209,7 +204,7 @@ func quest_log() -> Array:
 				out.append(_logged("featherCarried"))
 			"given":
 				# (and not once the Fen is beaten and its way taken home, the way open to the eleventh: the Drowned Eye is dead, and
-				# "Set pieces in the obelisks." would send him back to a fight won; mended 2 Dec 2026)
+				# "Set the pieces of the ward-stone in the obelisks." would send him back to a fight won; mended 2 Dec 2026)
 				if int(loot.cleared) < 10 and int(main.way_depth) < 11:
 					var p = q6.get("pillars")
 					if p != null and is_instance_valid(p) and p.siege_broken():
@@ -275,8 +270,6 @@ func _log_now() -> Array:
 		out.append(QUEST_LOG["meldCarried"])
 	elif loot.meld_ask and loot.meld == "" and n == 5:
 		out.append(QUEST_LOG["meld"])
-	elif loot.first_meld_due():
-		out.append(QUEST_LOG["meldDust"] if loot.dust() < loot.meld_cost() else QUEST_LOG["meldFirst"])
 	var q6 = main.quest610
 	var rs: String = q6.roll_step()
 	match rs:
@@ -563,23 +556,12 @@ func _lesson() -> Dictionary:
 	if fight and rows.any(func(r): return not r["done"]):
 		return _fight_banner(rows)
 	if loot.lesson():
-		var held: String = loot.first_spare()
-		var strike: String = str(Words.skill(main.hero.loadout.id(0))["name"]).to_upper()
-		if held != "":
-			var name: String = str(Words.word(held)["name"]).to_upper()
-			if main._in_fight():
-				return {"caption": "WORDSMITHING", "text": "You hold a word: %s" % name, "sub": "When the fight is over, the word goes on %s." % strike}
-			point = 0
-			ask_at = 0
-			# (with a controller: Y opens the inventory at that attack)
-			# (his line, 29 Nov 2026: "Tap to use POWER STRIKE."; a mobile game, his words: "this isnt going to go on computers, its
-			# going to be a mobile game")
-			return {"caption": "WORDSMITHING", "text": "Put %s on %s" % [name, strike], "sub": ("Press Y to use %s %s." if _pad() else "Tap to use %s %s.") % [name, strike]}
+		# (the word in his bag, not yet on an attack: the wordsmith shows him how, word_lesson.gd)
+		if loot.first_spare() != "":
+			return {}
 		var lying: String = _word_near(hero.world)
 		if lying != "":
-			return {"caption": "WORDSMITHING", "text": "A power word: %s" % str(Words.word(lying)["name"]).to_upper(), "sub": "Walk over to take the word."}
-	# (THE FIRST MELD, loot.gd FIRST_MELD: step 1, in town with the screen closed: go and use the wordsmith; with a finger, the tap's
-	# ghost on him)
+			return {"caption": "WORDSMITHING", "text": "A power word: %s" % str(Words.word(lying)["name"]).to_upper(), "sub": "Walk over the rune to pick up the word."}
 	# (THE PORTAL RUN: the talk that waits for him at the wordsmith: town_talk.gd)
 	if town and main.PortalRun.on() and main.town != null and is_instance_valid(main.town) and main.town.talker != null and main.town.way_out.wheel != null:
 		var out = main.town.way_out
@@ -590,12 +572,6 @@ func _lesson() -> Dictionary:
 			return {}
 	if town and main.town != null and is_instance_valid(main.town) and main.town.talker != null and main.town.talker.calls():
 		return {"caption": "WORDSMITHING", "text": "Talk to the WORDSMITH", "sub": _go_up() if main.town.talker.how() else ""}
-	if town and loot.first_meld_due() and not (main._inv != null and main._inv.visible):
-		if _touch() and main.town != null and is_instance_valid(main.town):
-			var at = main.town.smith_at()
-			if at != null:
-				gesture = {"kind": "tap", "at": (main._touch.to_view(at) - Vector2(0, FM_TAP_UP)).round()}
-		return {"caption": "WORDSMITHING", "text": "Meld at the WORDSMITH", "sub": _go_up()}
 	if loot.quest != "":
 		if loot.prompt_t > 0.0:
 			if town:

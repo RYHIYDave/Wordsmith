@@ -77,7 +77,7 @@ func _ready() -> void:
 func _show_him() -> void:
 	if town.folk != null and town.folk._who.has(who):
 		var w: Dictionary = town.folk._who[who]
-		var L: Array = w["lists"].get("look1", w["lists"]["idle"])
+		var L: Array = w["lists"].get("look1", w["lists"].get("idle", w["lists"][w["list"]]))
 		var fr: Array = w["frames"][int(L[posmod(int(t * 30.0), L.size())])]
 		_pic.material = w["mat"]
 		_pic.texture = w["sheet"]
@@ -103,10 +103,10 @@ func _process(dt: float) -> void:
 	_show_him()
 	if t > GUARD:
 		if Input.is_action_just_pressed("pause"):
-			if choices.is_empty():
-				close()
-			else:
+			if _asks():
 				_choose(choices[-1])
+			else:
+				_skip_on()
 			return
 		if Input.is_action_just_pressed("interact") or Input.is_action_just_pressed("ui_accept"):
 			on()
@@ -137,7 +137,7 @@ func _press(p: Vector2) -> void:
 				return
 		return
 	if S.spot(_skip).has_point(p - position):
-		close()
+		_skip_on()
 	else:
 		on()
 
@@ -145,6 +145,15 @@ func _press(p: Vector2) -> void:
 ## On to the next; after the last, done.
 func _asks() -> bool:
 	return not choices.is_empty() and at == lines.size() - 1
+
+
+## SKIP: over; where he asks something at the end, on to the question.
+func _skip_on() -> void:
+	if choices.is_empty():
+		close()
+		return
+	main.sfx.play("click")
+	at = lines.size() - 1
 
 
 func _choose(what: String) -> void:

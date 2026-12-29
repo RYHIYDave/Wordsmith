@@ -228,16 +228,21 @@ func _class_word(ci: CanvasItem, cls: String, line: String, tx: float, y: float,
 	var w := ClassWords.word_of(cls)
 	var col := ClassWords.color_of(w)
 	var font := "small"
-	var lw := _width(line, font)
+	var lines: Array = PF.wrap(line, tw - 14.0, font)
+	var lw := 0.0
+	for l in lines:
+		lw = maxf(lw, _width(l, font))
 	var iw := 12.0 if Carved.has(w) else 0.0
 	var whole := lw + iw + (2.0 if iw > 0.0 else 0.0)
 	var x0 := tx - floorf(whole / 2.0)
 	# (kept inside the card: a long line moved left, over the hero's side of it)
 	x0 = minf(x0, tx + floorf(tw / 2.0) + 1.0 - whole)
-	var yy := minf(y, floor_y - 13.0)
+	var yy := minf(y, floor_y - 7.0 - 6.0 * lines.size())
 	if iw > 0.0:
 		Carved.small(ci, w, Rect2(x0, yy - 3.0, 12.0, 12.0))
-	_text(ci, line, x0 + iw + (2.0 if iw > 0.0 else 0.0), yy, col, {"font": font, "shadow": T["ink"]})
+	for l in lines:
+		_text(ci, l, x0 + iw + (2.0 if iw > 0.0 else 0.0), yy, col, {"font": font, "shadow": T["ink"]})
+		yy += 6.0
 
 
 ## The heroes for sale (shop.gd), or null.
@@ -798,7 +803,7 @@ func _draw_front() -> void:
 		var attrs_y := cy + ch - 8.0
 		var icons_y := attrs_y - 1.0 - slot
 		# (THE WORDS THE PAID HEROES UNLOCK, class_words.gd, its switch on: a hero for sale's word under what it is, in the word's own
-		# colour, its rune stone beside it: "+ the word Hexing")
+		# colour, its rune stone beside it: "Adds HEXING to the words you can find")
 		var wl := _word_line(c)
 		if wl != "":
 			_class_word(ci, c, wl, tx, y + 3.0, tw, icons_y)
@@ -863,7 +868,7 @@ func _draw_front() -> void:
 		var why: String = _shop().why
 		# (THE WORDS THE PAID HEROES UNLOCK: and its word with it, class_words.gd)
 		var cwl := ClassWords.word_of(chosen)
-		var offer := "Unlock the %s. Unlocked for good, on every save." % nm if cwl == "" else "Unlock the %s and the word %s. Unlocked for good, on every save." % [nm, str(Words.word(cwl)["name"])]
+		var offer := "Unlock the %s. Unlocked for good, on every save." % nm if cwl == "" else "Unlock the %s for good, on every save. %s." % [nm, ClassWords.card_line(chosen)]
 		for part in PF.wrap(why if why != "" else offer, W - 16.0, "small"):
 			if hy + 6.0 > mr.position.y - 2.0 and not no_mode:
 				break

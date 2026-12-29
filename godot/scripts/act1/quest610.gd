@@ -51,7 +51,7 @@ const Loot := preload("res://scripts/loot.gd")
 const Pillars := preload("res://scripts/act1/pillars.gd")
 const Holds := preload("res://scripts/act1/holds.gd")
 const AltarRooms := preload("res://scripts/act1/altar_rooms.gd")
-const RoyalLesson := preload("res://scripts/royal_lesson.gd")
+const HandLesson := preload("res://scripts/hand_lesson.gd")
 const DoorWords := preload("res://scripts/door_words.gd")
 const PF := preload("res://scripts/pixel_font.gd")
 const QuestLook := preload("res://scripts/quest_look.gd")
@@ -394,7 +394,7 @@ func givers() -> Array:
 	# (THE PORTAL RUN: the talk that waits for him: town_talk.gd)
 	if main.town != null and is_instance_valid(main.town) and main.town.talker != null and main.town.talker.due() != "":
 		out.append("wordsmith")
-	elif loot.quest != "" or loot.meld == "stone" or (not loot.ring_lit and not loot.quest_given) or loot.meld_ask_due() or loot.first_meld_due():
+	elif loot.quest != "" or loot.meld == "stone" or (not loot.ring_lit and not loot.quest_given) or loot.meld_ask_due() or loot.ring_due() or loot.WordLesson.due(main) or loot.MeldLesson.due(main):
 		out.append("wordsmith")
 	# (QUESTS1115: the armourer's clapper, the mystic's jar: act2/quest1115.gd)
 	var q11 = main.quest1115
@@ -408,8 +408,8 @@ func givers() -> Array:
 		out.append("armourer")
 	if q16 != null and q16.court_due() != "":
 		out.append("stranger")
-	# (a royal's card held, and his cards never opened: he waits, once nobody else does: royal_lesson.gd)
-	if RoyalLesson.due(main, out):
+	# (a royal's card held, and the first hand not shown yet: he waits, once nobody else does: hand_lesson.gd)
+	if out.is_empty() and HandLesson.waits(main):
 		out.append("stranger")
 	return out
 
@@ -1413,9 +1413,9 @@ class _Marks extends Node2D:
 			for s in main.town.data["stations"]:
 				if not who.has(s["kind"]):
 					continue
-				# (THE FIRST MELD, loot.gd FIRST_MELD: his rune waits while his own words are in the box over his head, where it
+				# (HIS LESSONS, word_lesson.gd, meld_lesson.gd: his rune waits while his own words are in the box over his head, where it
 				# would lie on their last line)
-				if s["kind"] == "wordsmith" and main.loot.first_meld_due() and main._speech != null and str(main._speech.talk_line.get("who", "")) == "wordsmith":
+				if s["kind"] == "wordsmith" and (main.loot.WordLesson.due(main) or main.loot.MeldLesson.due(main)) and main._speech != null and str(main._speech.talk_line.get("who", "")) == "wordsmith":
 					continue
 				var name := Iso.to_screen(float(s["x"]), float(s["y"])) / 2.0 - Vector2(0, float(NAME_LIFT.get(s["kind"], 40)))
 				var head = null
@@ -1428,7 +1428,7 @@ class _Marks extends Node2D:
 				if q.MARK_CLEAR and foot.y + 2.5 > name.y - 1.0 and foot.y - 18.5 < name.y + 6.0:
 					foot = Vector2(name.x, name.y - 4.0)
 				# (THE FIRST ROYAL CARD: he stands in the far corner, out of the picture from where one comes home: his rune at the edge nearest him, so that the way to him is seen: royal_lesson.gd)
-				if s["kind"] == "stranger" and RoyalLesson.due(main, []):
+				if s["kind"] == "stranger" and HandLesson.waits(main):
 					foot = _in_view(foot)
 				at.append(foot)
 		# (ONE FLOOR IS ONE RUN: over the waypoint home at the floor's end, once it is there)

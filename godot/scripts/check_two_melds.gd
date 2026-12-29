@@ -162,7 +162,7 @@ func _flurry_eruption(pair: Array) -> void:
 func _polyglot() -> void:
 	_bare()
 	var no := _put(0, ["thunder", "eruption"], [])
-	_line(no == "One damage word per side", "THUNDER + ERUPTION in front without the Polyglot's Mantle: '%s'" % no)
+	_line(no == "Each side of an attack holds one damage word at most", "THUNDER + ERUPTION in front without the Polyglot's Mantle: '%s'" % no)
 	_wear("polyglotsmantle")
 	var why := _put(0, ["thunder", "eruption"], [])
 	var r: Dictionary = h.loadout.r(0)

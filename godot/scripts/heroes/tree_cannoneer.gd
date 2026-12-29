@@ -1,4 +1,4 @@
-## THE CANNONEER'S TREE (heroes/cannoneer.gd; six_tree.gd lays it into the talents' own tables): twenty talents, two to begin with (the first turns the roll)
+## THE CANNONEER'S TREE (heroes/cannoneer.gd; six_tree.gd lays it into the talents' own tables): twenty-one talents, two to begin with (the first turns the roll)
 ## and three paths, each four along to its biggest and a short way of two off its first. What a card says is here; what it does, in the kit, under
 ## the same id. STRONG BACK (one barrel more) leads into POWDER, KICKBACK (his shot into the floor) into SHOT: his words, 26 Dec 2026: “The starting nodes
 ## need to be switched.” Each measured in play: check_heroes6.gd --part=talents.
@@ -10,8 +10,10 @@ const NODES := {
 		[".XXXXX.", "XoooooX", "XXXXXXX", "XoooooX", ".XXXXX."]],
 	"cnkick": ["Kickback", "root", [9.9, 3.9], [], false, "Your roll becomes a shot into the floor: the shot throws you 4m, and hits enemies within 1.6m of where you stood for 80% damage.",
 		["XX.....", "XX.....", "XXX....", "XXXXXo.", "XXXXXX."]],
-	"cnbigger": ["Double Filled", "powder", [8.1, 0.9], ["cnfour"], false, "Barrels explode within 2.2m instead of 1.6.",
+	"cnbigger": ["Double Filled", "powder", [8.1, 0.9], ["cnfour"], false, "Barrels explode within 3.5m instead of 2.5m.",
 		["....oX.", "...X...", ".XXXX..", "XXoXXX.", ".XXXX.."]],
+	"cnboot": ["Hard Boot", "powder", [8.55, 1.8], ["cnfour"], false, "You kick the Barrel to where you aim, up to 4m away. The sliding Barrel hits every enemy on the way for 50% damage.",
+		["XX.ooo.", "XX.oXoo", "XX.oooo", "XXXXooo", "XXXXX.."]],
 	"cnchain": ["Chain", "powder", [5.9, 0.7], ["cnbigger"], false, "A Barrel set off by another Barrel deals 40% more damage.",
 		["XXX....", "X.XXX..", "XXX.XXX", "..XXX.X", "....XXX"]],
 	"cnnails": ["Nails", "powder", [3.6, 0.7], ["cnchain"], false, "Barrels make enemies bleed for 60% damage over 3 seconds.",

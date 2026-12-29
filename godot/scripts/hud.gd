@@ -859,7 +859,7 @@ func _draw() -> void:
 				tints.append([tint, nth])
 				nth += AttrTint.pieces(p, tint, nth)[1]
 		if hover_skill < 2:
-			card.append("Tap to change its words." if _touching() else "Click to change its words.")
+			card.append("Tap to change the attack's words." if _touching() else "Click to change the attack's words.")
 		var cw := 178.0
 		var ch := 14.0 + card.size() * 6.0
 		var tx := clampf(floorf(W / 2.0 - cw / 2.0), 2.0, W - cw - 2.0)

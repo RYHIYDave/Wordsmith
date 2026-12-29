@@ -774,7 +774,7 @@ func draw_over(c: CanvasItem, top: float, shown: float) -> void:
 		if mm != null and mm._pad != null and mm._pad.live():
 			hint = "RB: CHANGE"
 		elif mm != null and mm._touch != null and mm._touch.on:
-			hint = "TAP HIM"
+			hint = "TAP: CHANGE"
 		if CrowdWords.on():
 			CrowdWords.loud(h, hint, Vector2(0.0, top - 22.0), Color("#e8ffff") if hot else Color("#22d0e0"), ink)
 			return

@@ -197,8 +197,9 @@ func more(m, i: int, quiet: bool) -> float:
 		k *= 1.0 + float(_t("onrush")["more"])
 		if not quiet and _once("onrush", 0.2):
 			_tell({"id": "onrush", "what": "rush", "x": m.world.x, "y": m.world.y, "m": m, "dx": h.face.x, "dy": h.face.y})
-	# AMBUSH behind: its brief mark, spent in time, twice as hard
-	if m.mark_t > 0.0 and str(m.m52.get("mark", "")) == "ambush":
+	# AMBUSH behind: its brief mark, spent in time (by this very hit: mark_spent), twice as hard
+	if bool(m.m52.get("ambushed", false)):
+		m.m52.erase("ambushed")
 		k *= float(_t("ambush")["double"])
 		if not quiet:
 			_tell({"id": "ambush", "what": "snap", "x": m.world.x, "y": m.world.y, "m": m})
@@ -561,6 +562,8 @@ func mark_spent(m) -> void:
 	if b == "lancet":
 		h.heal_flat(h.max_life * float(_t("lancet")["markHeal"]) * 0.1)
 		_tell({"id": "lancet", "what": "markcut", "x": m.world.x, "y": m.world.y, "m": m, "x1": h.world.x, "y1": h.world.y})
+	if b == "ambush":
+		m.m52["ambushed"] = true
 	if b == "vendetta":
 		# (until it dies: marked again at once)
 		var who = m

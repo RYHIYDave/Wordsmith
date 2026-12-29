@@ -52,10 +52,10 @@ const LINES := {
 	"cantor": ["Hear the hymn.", "Your echo is mine now.", "Sing with me. Scream with me."],
 	"stag": ["HRRAAAWWNN!", "BRRRAAAWN!", "HAAARRRNN!"],
 	"eye": ["You are seen.", "Drown.", "The siege is my dream. Sleep in it."],
-	# (ACT 2, THE HUSH: the Crier has no voice, the Hush took it first; floor 12's Rat King, in a hundred stolen voices; floor 13's
+	# (ACT 2, THE HUSH: the Crier speaks by his horn; floor 12's Rat King, in a hundred stolen voices; floor 13's
 	# pair, the Scraper the one that greets; floor 14's Physician; floor 15's the Palimpsest, and the Censor, his mouth a bar of ink,
 	# saying nothing: a silence over him as his name comes up)
-	"crier": ["..."],
+	"crier": ["HROOOOOOOM!"],
 	"ratking": ["Hear ye! Hear ye! ...Squeak!", "Who's there? Who's there? Who's there?", "A hundred voices. Yours makes a hundred and one."],
 	"scraper": ["Klak. Klak. Skrrrrrrtch...", "Skrrrrrrrrtch.", "Klak-klak-klak..."],
 	"physician": ["Say ah.", "Hold still. This won't hurt.", "Your last words, please."],
@@ -144,7 +144,7 @@ func _process(dt: float) -> void:
 			if hero.world.distance_to(at) <= AGGRO and monsters.sees(hero.world, at + (hero.world - at).normalized() * 0.7):
 				d["told"] = true
 				if main.loot != null:
-					main.loot.say("A sealed door. It wants %s." % _word_name(d.get("word", "")).to_upper(), OMEN)
+					main.loot.say("A sealed door. Hit the door with an attack that carries the word %s to open the door." % _word_name(d.get("word", "")).to_upper(), OMEN)
 		# (THE MIX: a lever's gate, down: the first time it is seen from near, a line says what it is)
 		if kind == "gate" and int(d["want"]) == 0 and not d.get("told", false) and hero.alive:
 			var gat := Vector2(d["middle"]["x"], d["middle"]["y"])

@@ -143,6 +143,8 @@ static func _quests_of(main, k: Dictionary) -> void:
 		k["q16"] = _things_of(main.quest1620)
 	if main.bells != null and main.bells.phase in ["won", "lost"]:
 		k["bells"] = main.bells.phase
+	elif main.bells != null and main.bells.phase == "asleep" and main.bells.known:
+		k["bellKnown"] = true
 	if main.shards != null:
 		k["shards"] = main.shards._things.filter(func(t): return is_instance_valid(t["node"])).map(func(t): return [int(t["k"]), t["at"].x, t["at"].y])
 	if main.temple != null and is_instance_valid(main.temple):
@@ -305,6 +307,9 @@ static func put_back(main, k: Dictionary) -> void:
 	var to := Vector2(float(k["x"]), float(k["y"]))
 	if not map.fits(to.x, to.y, h.RADIUS):
 		to = main._free_near(to)
+	# (a save from ground that is no part of the floor any more, floor 3's hall behind the fire that is gone: where one comes in)
+	if not map.fits(to.x, to.y, h.RADIUS):
+		to = main._free_near(map.start)
 	h.world = to
 	h.home = to
 	h.face = Vector2(float(k["fx"]), float(k["fy"]))
@@ -382,6 +387,8 @@ static func _quests_back(main, k: Dictionary) -> void:
 			main.bells.states[i] = 2 if k["bells"] == "won" else main.bells.states[i]
 			main.bells.rung[i] = k["bells"] == "won"
 		main.bells._show_bells()
+	elif k.has("bellKnown") and main.bells != null:
+		main.bells.known = true
 	for t in k.get("shards", []):
 		main.shards.lay(int(t[0]), Vector2(float(t[1]), float(t[2])))
 	if k.has("temple") and main.temple != null and is_instance_valid(main.temple):

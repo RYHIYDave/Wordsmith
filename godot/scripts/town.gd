@@ -25,7 +25,7 @@
 ##   THE GATE in the back wall (game/ways.ts, game.ts updateWays, raiseGate, enterTown; the layout's `gate`: tools/godot_town.ts):
 ##   barred until the Meldstone is brought (main.gd way_depth under 6): it does not rise, and once a visit, as he comes within 4
 ##   tiles of it, "The gate is barred.". Unbarred, the first time he comes within 6 tiles of it (UNBAR_SEEN) its bars are
-##   struck off (its film, UNBAR_SECS; "The gate is unbarred. Beyond it, the mountain road."), the gate staying down while it
+##   struck off (its film, UNBAR_SECS; "The town gate is unbarred. The mountain road lies beyond the gate."), the gate staying down while it
 ##   plays; from then on it rises as he comes within 6 (GATE_RISE_AT, 1.1 s up) and falls once he is further than 8
 ##   (GATE_FALL_AT, 0.22 s down); up, walking into its doorway takes him out onto the mountain: floor 6, the Quarry. Come in
 ##   through it from floor 10, it stands up behind him. Its pictures are the game's own (render.ts standDoors: the portcullis at
@@ -192,11 +192,23 @@ var city_gate = null
 ## line by them said this visit)
 var stairs_blocked := false
 var told_stairs := false
-## THE FIRST MELD (loot.gd FIRST_MELD): when his first line is due (2.9 s after the hand-in, the stone settled: GIVEN.settled), and
-## whether he has said it this visit (once a visit at most; on a later visit, as the hero first comes within FM_NEAR tiles of him)
+## THE FIRST MELD: when he speaks of it (2.9 s after the hand-in, the stone settled: GIVEN.settled); -1 not
 var fm_say_at := -1.0
-var fm_told := false
-const FM_NEAR := 4.0
+const WordLesson := preload("res://scripts/word_lesson.gd")
+const MeldLesson := preload("res://scripts/meld_lesson.gd")
+
+
+## The ring gathers its light, the hero's first word on its way to him (save.gd: closed now, it is lit for him anew: nothing is lost).
+func word_on_its_way() -> bool:
+	return given_at >= 0.0 and _word_due > 0.0
+
+
+## He leaves before it has come: it is his now, and the lesson waits for his next time in town.
+func word_now() -> void:
+	if word_on_its_way():
+		_word_due = -1.0
+		main.word_lesson.yes = false
+		loot.words[loot.first_word()] = int(loot.words.get(loot.first_word(), 0)) + 1
 
 
 ## (it is laid whole: under the portal's light it is laid in pieces, portal_ahead.gd)
@@ -579,31 +591,24 @@ func _process(dt: float) -> void:
 				main.go_to("floor1", "stairs")
 
 
-## THE FIRST MELD (loot.gd FIRST_MELD): the wordsmith's first line over his head, once the Meldstone has settled over his slab; or,
-## come back to town with it still waiting (left mid-way, a save from before), as the hero first comes near him. Once a visit.
+## THE FIRST MELD: once the Meldstone has settled over his slab, he shows it to whoever said SHOW ME (meld_lesson.gd); to whoever has that behind him, one line over his head.
 func _first_meld() -> void:
-	if fm_told or not loot.first_meld_due() or not hero.alive or main._inv.visible:
+	if fm_say_at < 0.0 or _t < fm_say_at or not hero.alive or main._inv.visible or main.talk_up():
 		return
-	if fm_say_at >= 0.0:
-		if _t < fm_say_at:
-			return
-	else:
-		var at = smith_at()
-		if at == null or hero.world.distance_to(at) > FM_NEAR:
-			return
 	fm_say_at = -1.0
-	fm_told = true
-	if talker != null:
+	if main.meld_lesson.yes:
+		main.meld_lesson.yes = false
+		if MeldLesson.due(main):
+			main.meld_lesson.start()
+	elif talker != null and not MeldLesson.teaches(main):
 		TownTalk.gives(main, "meld")
-		return
-	main.giver_says("wordsmith", loot.first_meld_line(), loot.MSG_QUEST)
 
 
 ## Where the wordsmith stands now (speech.gd _where: his figure, else his station), or null.
-## Whether the stranger waits for him with the mark (royal_lesson.gd), and where he stands.
-const RoyalLesson := preload("res://scripts/royal_lesson.gd")
+## Whether the stranger waits for him with the mark (hand_lesson.gd), and where he stands.
+const HandLesson := preload("res://scripts/hand_lesson.gd")
 func royal_calls() -> bool:
-	return main.quest610 != null and not main.talk_said.has(RoyalLesson.CALL) and RoyalLesson.holds(main) and main.quest610.givers() == ["stranger"] and RoyalLesson.due(main, [])
+	return main.quest610 != null and HandLesson.waits(main) and main.quest610.givers() == ["stranger"]
 
 
 func stranger_at():
@@ -946,7 +951,7 @@ func _use() -> void:
 			# (game.ts handInNear: the rune-stone; the Meldstone (MELD_HAND_IN); his ask for it (QUEST_TEXT.meldAskPrompt))
 			# (whatever he has for the hero, the same "Wordsmith" as his shop: the banner at the top says to speak to him. His words, 29 Nov
 			# 2026, 08:35: “I don’t want the prompts to be any different than if you were walking up to them to use their shop.”)
-			if given_at >= 0.0 and _word_due > 0.0:
+			if given_at >= 0.0 and _word_due > 0.0 or fm_say_at >= 0.0 and main.meld_lesson != null and main.meld_lesson.yes:
 				prompt = ["", ""]
 			elif talker != null and talker.due() != "":
 				prompt = ["E: Wordsmith", "hear"]
@@ -955,12 +960,16 @@ func _use() -> void:
 				prompt = ["E: Wordsmith", "tablet"]
 			elif loot.quest == "heart" or loot.ring_due():
 				prompt = ["E: Wordsmith", "give"]
+			elif WordLesson.due(main):
+				prompt = ["E: Wordsmith", "wordlesson"]
 			elif loot.meld == "stone":
 				prompt = ["E: Wordsmith", "meld"]
 			elif loot.meld_ask_due():
 				prompt = ["E: Wordsmith", "meldask"]
 			elif not loot.ring_lit and not loot.quest_given:
 				prompt = ["E: Wordsmith", "talk"]
+			elif MeldLesson.due(main):
+				prompt = ["E: Wordsmith", "meldlesson"]
 			else:
 				# (his half of the screen, his trade in words its first page (game.ts interactHint 'Wordsmith', ui/trades.ts); the
 				# Meldstone his, MELD turns it to melding, its second: inventory.gd)
@@ -1005,7 +1014,7 @@ func _use() -> void:
 				prompt = ["E: Mystic", "mystic"]
 		"gate":
 			# (THE SHAFT'S RIM: game.ts interactHint, "Gate: words for Endless N")
-			prompt = ["E: Gate: words for %s" % (main.OneRun.way_name(main) if main.OneRun.on() else main.endless_name(main.endless)), "gate"]
+			prompt = ["E: Gate: burn runes into %s" % (main.OneRun.way_name(main) if main.OneRun.on() else main.endless_name(main.endless)), "gate"]
 		"daystone":
 			prompt = ["E: Trial Stone", "daystone"]
 		"record":
@@ -1018,7 +1027,7 @@ func _use() -> void:
 			if court != "":
 				prompt = ["E: " + main.quest1620.prompt_of(court), "court"]
 			elif best == "stranger" and royal_calls():
-				# (THE FIRST ROYAL CARD: his mark over him, he opens on the cards: royal_lesson.gd)
+				# (THE FIRST ROYAL CARDS: his mark over him: he is asked whether to be shown a hand: hand_lesson.gd)
 				prompt = ["E: Stranger", "royalcards"]
 			else:
 				prompt = ["E: %s" % best.capitalize(), best]
@@ -1075,17 +1084,11 @@ func _do(what: String) -> void:
 				# (THE STORY'S LINES: who the cult are, in the message lines as his errand is given; once)
 				preload("res://scripts/story_lines.gd").say_once(loot, "cult", loot.MSG_QUEST)
 		"give":
-			# (game.ts lightRing: the quest done, the ring lit; 4.7 s later, giveRingWord)
-			loot.quest = ""
-			loot.ring_lit = true
-			loot.derive()
-			given_at = _t
-			_word_due = _t + float(_ring["power"]["done"])
-			loot.say("The ring is lit.", Color(0.35, 0.9, 1.0))
-			# (said while the ring gathers its light: the word's own page opens as it comes)
-			if talker != null:
-				TownTalk.gives(main, "word")
-			sfx.play("ring_power")
+			# (he asks first whether to show the word: word_lesson.gd)
+			if main.word_lesson != null and main.word_lesson.asks_first():
+				main.word_lesson.ask_first()
+			else:
+				light_ring()
 		"task":
 			# (game.ts armourerHandIn: he asks the hero to put out floor 3's furnace; or, the furnace out, gives his word, HEAVY)
 			loot.armourer_hand_in()
@@ -1096,29 +1099,19 @@ func _do(what: String) -> void:
 			main.burn_lesson.ask()
 		"meldask":
 			loot.ask_meld()
+		"wordlesson":
+			main.word_lesson.ask()
+		"meldlesson":
+			main.meld_lesson.ask()
 		"wordsmith":
 			# (WORDMELDING: his half beside the gear screen, its first page; MELD turns it to melding: inventory.gd)
 			main._inv.open_wordsmith()
 		"meld":
-			# (game.ts takeMeldstone: he takes it, gives the two words and the lesson; and the gate down the mountain unbarred)
-			loot.give_meldstone()
-			# (its flight to his slab: render/meld_drops.ts givenOf, from 'stoneGiven')
-			var gp: Array = []
-			for i in 4:
-				var q := Loot._FilmPic.new()
-				stands.add_child(q)
-				gp.append(q)
-			_given = {"g": 0.0, "hero": hero.world, "slammed": false, "pics": gp}
-			# (FIRST_MELD: his first line once the stone has settled into its circle)
-			if loot.first_meld_due():
-				fm_say_at = _t + float(GIVEN["settled"])
-				fm_told = false
-			if int(main.way_depth) < 6 and way_out == null:
-				main.way_depth = 6
-				barred = true
-				unbar = -1.0
-				told_barred = true
-				loot.say("The gate is unbarred.", loot.MSG_QUEST)
+			# (he asks first whether to show it: meld_lesson.gd)
+			if main.meld_lesson != null and main.meld_lesson.asks_first():
+				main.meld_lesson.ask_first()
+			else:
+				take_stone()
 		"armourer", "mystic":
 			main.open_shop(what)
 			_keeper_says(what)
@@ -1133,13 +1126,46 @@ func _do(what: String) -> void:
 		"court":
 			main.quest1620.hand_in(main.quest1620.court_due(), hero.world)
 		"royalcards":
-			main._inv.open_service("stranger")
-			main._inv.gm_cards = true
-			RoyalLesson.seen(main)
+			main.hand_lesson.ask()
 		"stash", "lexicon", "stranger":
 			main._inv.open_service(what)
 			if what == "stranger":
 				_keeper_says(what)
+
+
+## THE RING LIT (game.ts lightRing: the quest done; 4.7 s later the word comes, giveRingWord).
+func light_ring() -> void:
+	loot.quest = ""
+	loot.ring_lit = true
+	loot.derive()
+	given_at = _t
+	_word_due = _t + float(_ring["power"]["done"])
+	loot.say("The ring is lit.", Color(0.35, 0.9, 1.0))
+	# (said while the ring gathers its light: the word's own page opens as it comes; to whom he may show it he has said it on his panel: word_lesson.gd)
+	if talker != null and not WordLesson.teaches(main):
+		TownTalk.gives(main, "word")
+	sfx.play("ring_power")
+
+
+## THE MELDSTONE TAKEN.
+func take_stone() -> void:
+	# (game.ts takeMeldstone: he takes it, gives the two words and the lesson; and the gate down the mountain unbarred)
+	loot.give_meldstone()
+	# (its flight to his slab: render/meld_drops.ts givenOf, from 'stoneGiven')
+	var gp: Array = []
+	for i in 4:
+		var q := Loot._FilmPic.new()
+		stands.add_child(q)
+		gp.append(q)
+	_given = {"g": 0.0, "hero": hero.world, "slammed": false, "pics": gp}
+	# (THE FIRST MELD: he speaks of it once the stone has settled into its circle)
+	fm_say_at = _t + float(GIVEN["settled"])
+	if int(main.way_depth) < 6 and way_out == null:
+		main.way_depth = 6
+		barred = true
+		unbar = -1.0
+		told_barred = true
+		loot.say("The gate is unbarred.", loot.MSG_QUEST)
 
 
 ## Chosen, he says his one line, on his own page (town_talk.gd).
@@ -1222,7 +1248,7 @@ func _step_gate(dt: float) -> void:
 	if unbar != null:
 		if unbar < 0.0 and far < UNBAR_SEEN:
 			unbar = 0.0
-			loot.say("The gate is unbarred. Beyond it, the mountain road.", Color("#8af078"))
+			loot.say("The town gate is unbarred. The mountain road lies beyond the gate.", Color("#8af078"))
 		elif unbar >= 0.0:
 			unbar += dt
 			if unbar >= UNBAR_SECS:

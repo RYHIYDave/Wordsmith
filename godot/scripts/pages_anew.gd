@@ -174,15 +174,15 @@ static func pause(m) -> Array:
 	if main.PortalRun.active(main) and not main.is_home(main.place):
 		d["lines"] = [[main.PortalRun.name_here(main), S.TEXT, S.LINE]]
 		if main.can_exit():
-			d["lines"].append(["Exit any time. This level waits just as you leave it.", S.DIM, S.LOW])
+			d["lines"].append(["You can exit at any time. The level stays just as you leave the level.", S.DIM, S.LOW])
 	if m.end_armed:
 		var cn: Dictionary = Words.data()["classes"].get(main.hero.cls, {})
 		var who := str(cn.get("name", str(main.hero.cls).capitalize()))
 		d["pairs"] = []
 		d["title"] = "GIVE THIS HERO UP?" if main.OneRun.on() else "END THIS RUN?"
 		d["color"] = S.BAD
-		d["lines"] = [["Your %s will be lost." % who, S.TEXT, S.LINE], ["The Lexicon and the stash are kept.", S.DIM, S.LINE],
-			["Press %s once more to do it." % ("GIVE UP" if main.OneRun.on() else "END RUN"), S.BAD, S.LINE]]
+		d["lines"] = [["Your %s will be deleted for good." % who, S.TEXT, S.LINE], ["You keep the Lexicon and the stash.", S.DIM, S.LINE],
+			["Press %s once more to delete the hero." % ("GIVE UP" if main.OneRun.on() else "END RUN"), S.BAD, S.LINE]]
 		rows.assign([last])
 	var got := dialog(m, m.size, d, _ptr(m))
 	if m.DiagPage.on() and not got.is_empty():
@@ -277,9 +277,9 @@ static func revive(a) -> Array:
 		if by != "":
 			lines.append([by, S.TEXT, S.LINE])
 		var free_: bool = a.for_nothing()
-		lines.append(["No-ads pass: rise again, no ad to watch." if pass_ else ("Rise again?" if free_ else "Watch an ad and rise again?"), S.TEXT, S.LINE])
-		lines.append([a._note, S.BAD, S.LINE] if a._note != "" else ["Half your life, %s. %s" % ["back on your feet" if a.main.is_home(a.main.place) else "right where you fell", a.OneLife.once()], S.CYAN, S.LINE])
-		lines.append(["Let go, and this hero is lost for good." if a.main.daily == null else a.main.PortalRun.named_level("Let go, and today's floor is over. Your own heroes are safe."), S.BAD, S.LINE])
+		lines.append(["Rise again without an ad: you own the no-ads pass." if pass_ else ("Rise again?" if free_ else "Watch an ad to rise again?"), S.TEXT, S.LINE])
+		lines.append([a._note, S.BAD, S.LINE] if a._note != "" else ["You rise %s with 50%% of your life. %s" % ["in town" if a.main.is_home(a.main.place) else "where you fell", a.OneLife.once()], S.CYAN, S.LINE])
+		lines.append(["If you do not rise again, this hero is dead for good." if a.main.daily == null else a.main.PortalRun.named_level("If you do not rise again, today's floor is over. Your own heroes are safe."), S.BAD, S.LINE])
 		yes["label"] = "RISE AGAIN" if pass_ or free_ else "WATCH AND RISE"
 		yes["play"] = not (pass_ or free_)
 		if a.main.daily != null:
@@ -287,11 +287,11 @@ static func revive(a) -> Array:
 		yes["part"] = 1.6
 	else:
 		var hard: bool = str(a.main.hero_mode) == "hardcore"
-		lines = [["Get back up?" if pass_ else "Watch an ad to get back up?", S.TEXT, S.LINE],
-			["No-ads pass: no ad to watch." if pass_ else "Full life, right where you fell.", S.CYAN, S.LINE], ["Once per floor.", S.DIM, S.LINE]]
+		lines = [["Rise again?" if pass_ else "Watch an ad to rise again?", S.TEXT, S.LINE],
+			["You own the no-ads pass: no ad to watch." if pass_ else "You rise with full life where you fell.", S.CYAN, S.LINE], ["You can rise again once per level.", S.DIM, S.LINE]]
 		if hard:
-			lines.append(["%s: this hero is lost." % _cap(str(a.no_label()).to_lower()), S.BAD, S.LINE])
-		yes["label"] = "GET UP" if pass_ else "WATCH AD"
+			lines.append(["%s: this hero is dead for good." % _cap(str(a.no_label()).to_lower()), S.BAD, S.LINE])
+		yes["label"] = "RISE AGAIN" if pass_ else "WATCH AD"
 		yes["play"] = not pass_
 	if a.state == "watching":
 		yes = {"id": "yes", "label": "WAIT...", "kind": "dead", "part": yes.get("part", 1.0)}
@@ -546,7 +546,7 @@ static func lex_lay(t) -> Dictionary:
 
 const FoeWords := preload("res://scripts/foe_words.gd")
 const DoorWords := preload("res://scripts/door_words.gd")
-const SIDES := [["front", "IN FRONT"], ["behind", "BEHIND"], ["gear", "GEAR"], ["dungeon", "FLOOR"]]
+const SIDES := [["front", "IN FRONT"], ["behind", "BEHIND"], ["gear", "GEAR"], ["dungeon", "LEVEL"]]
 
 
 ## What a word does there, and whether it is known.
@@ -572,7 +572,7 @@ static func word_text(loot, w: String, side: String) -> Array:
 	var ft: String = str(wd.get("monsterText", ""))
 	if str(wd.get("kind", "")) in ["meld", "rank"]:
 		ft = str(FoeWords.page(w))
-	return ["Every monster on it: " + ft, true]
+	return ["Every monster on the level: " + ft, true]
 
 
 ## (its four buttons' places in the panel `pr`; a low panel keeps less for its head)
@@ -629,7 +629,7 @@ static func word_panel(ci: CanvasItem, loot, grows: String, pr: Rect2, w: String
 
 ## (THE PORTAL RUN: the first word is the wordsmith's own to give; no satchel holds one)
 static func _no_word() -> String:
-	return "No word found yet." + ("" if load("res://scripts/portal_run.gd").on() else " The first lies in a satchel, half way through the first floor.")
+	return "No word found yet." + (" The wordsmith gives you the first word after level 1." if load("res://scripts/portal_run.gd").on() else " The first lies in a satchel, half way through the first floor.")
 
 
 static func lex(t, ci: CanvasItem) -> void:
@@ -884,7 +884,7 @@ static func bosses(p) -> void:
 	p.draw_rect(Rect2(Vector2.ZERO, p.size), S.DEEP)
 	var e := _room_of(p)
 	var w := S.text(p, Vector2(e[0], 14.0), "BOSS DOOR", S.CYAN, S.HEAD)
-	var under := "Pick a hero, then a boss. Win or fall, you come back here. Nothing is saved."
+	var under := "Pick a hero, then a boss. After a win or a death, you return to the boss list. The game saves nothing from the fight."
 	var ls := S.wrap(under, e[1] - e[0] - w - 26.0, S.LINE)
 	for i in mini(2, ls.size()):
 		S.text(p, Vector2(e[0] + w + 26.0, (14.0 + 7.0 * (S.HEAD - S.LINE) if ls.size() == 1 else 10.0) + i * S.STEP), ls[i], S.DIM)
