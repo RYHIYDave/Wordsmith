@@ -155,7 +155,7 @@ static func _demon2_data() -> void:
 	S["rake"]["desc"] = "Sweep both claws through every enemy in a wide arc up to 2.6m in front of you for 170% damage. Enemies hit are Cursed and take 50% of the rake's damage per second for 4 seconds."
 	S["damning"]["cooldown"] = D2["damning"]["cooldown"]
 	S["damning"]["desc"] = "Every enemy within 6m takes 80% damage, is knocked back 2.4m and Staggered. Every burn on a Cursed or Burning enemy deals 150% of the burn's remaining damage at once."
-	S["demonstep"]["desc"] = "Tear along the floor as smoke up to 6m. Enemies you pass through take 100% damage and are Cursed. Where you stop, burst within 2.4m for 100% damage, stun enemies for 0.5 seconds and leave Burning Ground for 3 seconds."
+	S["demonstep"]["desc"] = "Tear along the ground as smoke up to 6m. Enemies you pass through take 100% damage and are Cursed. Where you stop, burst within 2.4m for 100% damage, stun enemies for 0.5 seconds and leave Burning Ground for 3 seconds."
 	# (his tree's numbers: what leads to the demon and what it does, harder and sooner)
 	var WT: Dictionary = Talents.D["warlockTalents"]
 	for k in D2["tree"]:

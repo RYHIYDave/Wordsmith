@@ -174,7 +174,7 @@ static func pause(m) -> Array:
 	if main.PortalRun.active(main) and not main.is_home(main.place):
 		d["lines"] = [[main.PortalRun.name_here(main), S.TEXT, S.LINE]]
 		if main.can_exit():
-			d["lines"].append(["You can exit at any time. The level stays just as you leave the level.", S.DIM, S.LOW])
+			d["lines"].append(["You can exit at any time. The floor stays just as you leave the floor.", S.DIM, S.LOW])
 	if m.end_armed:
 		var cn: Dictionary = Words.data()["classes"].get(main.hero.cls, {})
 		var who := str(cn.get("name", str(main.hero.cls).capitalize()))
@@ -288,7 +288,7 @@ static func revive(a) -> Array:
 	else:
 		var hard: bool = str(a.main.hero_mode) == "hardcore"
 		lines = [["Rise again?" if pass_ else "Watch an ad to rise again?", S.TEXT, S.LINE],
-			["You own the no-ads pass: no ad to watch." if pass_ else "You rise with full life where you fell.", S.CYAN, S.LINE], ["You can rise again once per level.", S.DIM, S.LINE]]
+			["You own the no-ads pass: no ad to watch." if pass_ else "You rise with full life where you fell.", S.CYAN, S.LINE], ["You can rise again once per floor.", S.DIM, S.LINE]]
 		if hard:
 			lines.append(["%s: this hero is dead for good." % _cap(str(a.no_label()).to_lower()), S.BAD, S.LINE])
 		yes["label"] = "RISE AGAIN" if pass_ else "WATCH AD"
@@ -475,7 +475,7 @@ static func floors_lay(t) -> Dictionary:
 
 static func floors(t, ci: CanvasItem) -> void:
 	var L: Dictionary = t._floors_layout()
-	page_head(t, ci, "LEVEL SELECT", "A test hero, geared for the floor. Not saved.")
+	page_head(t, ci, "FLOOR SELECT", "A test hero, geared for the floor. Not saved.")
 	var hn := S.fit_all(L["heads"].map(func(h): return h[0]), L["heads"][0][2] if not L["heads"].is_empty() else 0.0)
 	for h in L["heads"]:
 		S.text(ci, h[1], h[0], S.DIM, hn)
@@ -546,7 +546,7 @@ static func lex_lay(t) -> Dictionary:
 
 const FoeWords := preload("res://scripts/foe_words.gd")
 const DoorWords := preload("res://scripts/door_words.gd")
-const SIDES := [["front", "IN FRONT"], ["behind", "BEHIND"], ["gear", "GEAR"], ["dungeon", "LEVEL"]]
+const SIDES := [["front", "IN FRONT"], ["behind", "BEHIND"], ["gear", "GEAR"], ["dungeon", "FLOOR"]]
 
 
 ## What a word does there, and whether it is known.
@@ -572,7 +572,7 @@ static func word_text(loot, w: String, side: String) -> Array:
 	var ft: String = str(wd.get("monsterText", ""))
 	if str(wd.get("kind", "")) in ["meld", "rank"]:
 		ft = str(FoeWords.page(w))
-	return ["Every monster on the level: " + ft, true]
+	return ["Every monster on the floor: " + ft, true]
 
 
 ## (its four buttons' places in the panel `pr`; a low panel keeps less for its head)
@@ -629,7 +629,7 @@ static func word_panel(ci: CanvasItem, loot, grows: String, pr: Rect2, w: String
 
 ## (THE PORTAL RUN: the first word is the wordsmith's own to give; no satchel holds one)
 static func _no_word() -> String:
-	return "No word found yet." + (" The wordsmith gives you the first word after level 1." if load("res://scripts/portal_run.gd").on() else " The first lies in a satchel, half way through the first floor.")
+	return "No word found yet." + (" The wordsmith gives you the first word after floor 1." if load("res://scripts/portal_run.gd").on() else " The first lies in a satchel, half way through the first floor.")
 
 
 static func lex(t, ci: CanvasItem) -> void:

@@ -1228,7 +1228,7 @@
    "radius": 1.2,
    "speed": 0,
    "sockets": true,
-   "desc": "Tear along the floor as smoke up to 6m. Enemies you pass through take 100% damage and are Cursed. Where you stop, burst within 1.6m for 60% damage.",
+   "desc": "Tear along the ground as smoke up to 6m. Enemies you pass through take 100% damage and are Cursed. Where you stop, burst within 1.6m for 60% damage.",
    "verb": "SMOKE STEP",
    "windup": 0,
    "follow": 0

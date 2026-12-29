@@ -1524,7 +1524,7 @@
    "behind": "of the Inferno",
    "attr": "str",
    "element": "fire",
-   "about": "Vast and Flame, melded. Fire that runs across the floor.",
+   "about": "Vast and Flame, melded. Fire that runs across the ground.",
    "frontText": "Fire damage over a much bigger area; burning enemies set the ground alight where they walk.",
    "behindText": "Leaves burning ground that spreads outward for a few seconds.",
    "monsterText": "30% increased AOE, converts attack damage to fire damage, burns you for 30% of the monster's damage over 3 seconds. Hits leave fire within 1m for 3 seconds that deals 30% of the monster's damage as fire damage per second.",

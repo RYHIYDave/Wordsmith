@@ -229,7 +229,7 @@ func _s_test() -> void:
 			M._mini._press("onelife")
 			await _go(0.4)
 		var f: int = M.way_down()
-		_line(await _down(f), "down to floor %d%s" % [f, ": Level %d, through the wheel" % M.PortalRun.level(M) if M.PortalRun.on() else ""])
+		_line(await _down(f), "down to floor %d%s" % [f, ": Floor %d, through the wheel" % M.PortalRun.level(M) if M.PortalRun.on() else ""])
 		await _fight(3.0)
 		_line(await _falls() and await _asked(), "he falls, the question")
 		await _go(1.2)

@@ -209,7 +209,7 @@ func run(main, hero, shots: String) -> void:
 		M.ways._go()
 		await M._wait(0.2)
 		var E: Array = SL.lines("ending")
-		var cl := "The Quiet Tower, Level 20 cleared."
+		var cl := "The Quiet Tower, Floor 20 cleared."
 		var tx := _texts()
 		var ei: int = -1
 		for i in tx.size():
