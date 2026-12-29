@@ -4,6 +4,8 @@
 ##   CHEST over every closed chest HE HAS SEEN, by the rule of its box on the map (plain_map.gd _seen_at: once seen it stays, with a run saved halfway too), in the small
 ##     letters of STRONGHOLD (exit_names.gd); gone as it opens. One held shut says what opens it, in the same place (held_by);
 ##     one that is hidden in something (under the boat, in the wreck of the Last Mooring) says nothing till it is there.
+##   STRIKE THE BELL over the Muffled Bell, which starts the timed fight (act2/bells.gd label), while it is gagged and once he has seen it: in the letters of the attacks' names, inked round
+##     instead of on a strip; never on the roof of its own stand. (The owner, 28 Dec 2026: “just have it labeled “Strike the bell””.)
 ## None lies on another, on his own life over his head, on a monster's name or life, on a piece's name on the floor, or under what is on the glass: it steps clear, at once, and comes back once its place has been free
 ## for a moment. While a film holds the screen none is drawn. (The lever's mark on both maps: plain_map.gd _marks.)
 extends Node2D
@@ -15,6 +17,7 @@ const CYAN := Color("#7af8f0")
 const STRIP := Color("#07050a", 0.78)
 ## (how high over its foot a lever's name and a chest's stand, game pixels; how far clear of what is on the glass, the screen's dots, and of another name)
 const LIFT := {"lever": 40.0, "chest": 26.0}
+const ORDER := {"lever": 0, "bell": 1, "chest": 2}
 const CLEAR := 6.0
 const APART := 2.0
 ## (how long a name's own place must be free before it goes back to it)
@@ -24,6 +27,7 @@ var main
 ## (what stands written now, on the screen's dots: for the checks; the levers', and the chests' as [what it says, where])
 var shown: Array = []
 var chests: Array = []
+var bell: Array = []
 ## (by the thing's place: [how far it has stepped aside, since when its own place is free])
 var _aside := {}
 
@@ -47,7 +51,7 @@ func _seen(at: Vector2) -> bool:
 	return main._mini != null and main._mini.plain != null and main._mini.plain._seen_at(at)
 
 
-## Everything that has a name to be written: [lever or chest, what it says, where it stands].
+## Everything that has a name to be written: [lever, chest or bell, what it says, where it stands, how high its own stand reaches (the bell's)].
 func _things() -> Array:
 	var out: Array = []
 	for p in Doors.levers_waiting(main.map):
@@ -60,7 +64,24 @@ func _things() -> Array:
 	var r = main.rift
 	if r != null and is_instance_valid(r) and r._chest != null and is_instance_valid(r._chest) and not r._chest.open and _seen(r.at):
 		out.append(["chest", "CHEST", r.at])
+	var b = main.bells
+	if b != null and is_instance_valid(b):
+		var l: Dictionary = b.label()
+		if not l.is_empty():
+			out.append(["bell", l["text"], l["at"], float(l["up"])])
 	return out
+
+
+## How high over its foot a thing's name hangs, game pixels.
+func _lift(t: Array) -> float:
+	return float(t[3]) + 9.0 if t[0] == "bell" else float(LIFT[t[0]])
+
+
+## How large what it says is, picture pixels.
+func _size(t: Array) -> Vector2:
+	if t[0] == "bell":
+		return Vector2(S.width(t[1], S.LINE) + 8.0, 7.0 * S.LINE + 8.0)
+	return Vector2(S.width(t[1], S.LINE) + 12.0, 7.0 * S.LINE + 8.0) if t[0] == "lever" else Vector2(PF.width(t[1], "small") + 4.0, 7.0) * 2.0
 
 
 ## What lies on the glass, the screen's dots: his corner and what is written under it, the small map, the pause button, the attacks at the foot.
@@ -104,6 +125,7 @@ func _written(view: Rect2) -> Array:
 func _draw() -> void:
 	shown.clear()
 	chests.clear()
+	bell.clear()
 	if main == null or main.map == null or main.fx == null or main.is_home(main.place) or (main._hud != null and (main._hud.card_only or not main._hud.visible)):
 		return
 	var on_glass := get_global_transform_with_canvas()
@@ -112,24 +134,29 @@ func _draw() -> void:
 	var here: Array = []
 	for t in _things():
 		var foot: Vector2 = on_glass * (Vector2(main.fx.gx(t[2].x, t[2].y), main.fx.gy(t[2].x, t[2].y)) * 2.0)
-		if view.has_point(foot) or view.has_point(foot - Vector2(0, float(LIFT[t[0]]) * 1.2 * k)):
+		if view.has_point(foot) or view.has_point(foot - Vector2(0, _lift(t) * 1.2 * k)):
 			here.append([t, foot])
 	if here.is_empty():
 		_aside.clear()
 		return
 	# (the levers first, then what stands nearest the eye: those stay where they are, the others make way)
-	here.sort_custom(func(a, b): return a[1].y > b[1].y if a[0][0] == b[0][0] else a[0][0] == "lever")
+	here.sort_custom(func(a, b): return a[1].y > b[1].y if a[0][0] == b[0][0] else ORDER[a[0][0]] < ORDER[b[0][0]])
 	var glass := _glass()
 	var full: Array = glass + _written(view)
 	var now := Time.get_ticks_msec() / 1000.0
 	for q in here:
 		var t: Array = q[0]
 		var big: bool = t[0] == "lever"
-		var size := (Vector2(S.width(t[1], S.LINE) + 12.0, 7.0 * S.LINE + 8.0) if big else Vector2(PF.width(t[1], "small") + 4.0, 7.0) * 2.0) * k
-		var own := Rect2((q[1] - Vector2(size.x / 2.0, float(LIFT[t[0]]) * 2.0 * k + (size.y - 14.0 * k))).round(), size)
+		var size := _size(t) * k
+		var own := Rect2((q[1] - Vector2(size.x / 2.0, _lift(t) * 2.0 * k + (size.y - 14.0 * k))).round(), size)
 		var key := str(t[2])
 		var was: Array = _aside.get(key, [Vector2.ZERO, now])
-		var to := _clear(own, view, full) - own.position
+		# (the bell's never on its own stand)
+		var clear_of := full
+		if t[0] == "bell":
+			var up: float = float(t[3]) * 2.0 * k
+			clear_of = full + [Rect2(q[1].x - 46.0 * k, q[1].y - up, 92.0 * k, up)]
+		var to := _clear(own, view, clear_of) - own.position
 		if to != Vector2.ZERO:
 			was = [to, INF]
 		elif was[0] != Vector2.ZERO:
@@ -137,12 +164,16 @@ func _draw() -> void:
 			if was[1] == INF:
 				was[1] = now
 			var stays := Rect2(own.position + was[0], size)
-			if now - float(was[1]) > REST or not view.encloses(stays) or full.any(func(g): return g.intersects(stays)):
+			if now - float(was[1]) > REST or not view.encloses(stays) or clear_of.any(func(g): return g.intersects(stays)):
 				was = [Vector2.ZERO, now]
 		_aside[key] = was
 		var r := Rect2(own.position + was[0], size)
 		full.append(r.grow(APART))
 		draw_set_transform_matrix(on_glass.affine_inverse() * Transform2D(0.0, Vector2(k, k), 0.0, r.position))
+		if t[0] == "bell":
+			S.text(self, Vector2(4.0, 4.0), t[1], CYAN, S.LINE, "l", true)
+			bell.append(r)
+			continue
 		draw_rect(Rect2(Vector2.ZERO, size / k), STRIP)
 		if big:
 			S.text(self, Vector2(6.0, 4.0), t[1], CYAN, S.LINE)

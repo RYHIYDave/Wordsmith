@@ -52,10 +52,10 @@ const LINES := {
 	"cantor": ["Hear the hymn.", "Your echo is mine now.", "Sing with me. Scream with me."],
 	"stag": ["HRRAAAWWNN!", "BRRRAAAWN!", "HAAARRRNN!"],
 	"eye": ["You are seen.", "Drown.", "The siege is my dream. Sleep in it."],
-	# (ACT 2, THE HUSH: the Crier has no voice, the Hush took it first; floor 12's Rat King, in a hundred stolen voices; floor 13's
+	# (ACT 2, THE HUSH: the Crier speaks by his horn; floor 12's Rat King, in a hundred stolen voices; floor 13's
 	# pair, the Scraper the one that greets; floor 14's Physician; floor 15's the Palimpsest, and the Censor, his mouth a bar of ink,
 	# saying nothing: a silence over him as his name comes up)
-	"crier": ["..."],
+	"crier": ["HROOOOOOOM!"],
 	"ratking": ["Hear ye! Hear ye! ...Squeak!", "Who's there? Who's there? Who's there?", "A hundred voices. Yours makes a hundred and one."],
 	"scraper": ["Klak. Klak. Skrrrrrrtch...", "Skrrrrrrrrtch.", "Klak-klak-klak..."],
 	"physician": ["Say ah.", "Hold still. This won't hurt.", "Your last words, please."],

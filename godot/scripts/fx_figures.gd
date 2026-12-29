@@ -146,6 +146,11 @@ func headroom() -> float:
 		var art = h.get("art") if h != null else null
 		if art == null:
 			return 32.0
+		# (the Demon's roar is a file of its own, with no stand in it: he is measured by the pictures he walks the floor in)
+		if art.count(BakedHero.SIDES.find("front"), BakedHero.IDLE) == 0:
+			art = h.arts.get("dungeon")
+			if art == null or art.count(BakedHero.SIDES.find("front"), BakedHero.IDLE) == 0:
+				return 32.0
 		var f: Dictionary = art.frame(BakedHero.SIDES.find("front"), BakedHero.IDLE, 0)
 		_headroom = -float(f["offset"].y) * float(f["scale"]) / 2.0
 	return _headroom

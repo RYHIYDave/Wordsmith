@@ -180,7 +180,7 @@ func _marks() -> void:
 			await M.get_tree().process_frame
 			F.rest = 99.0
 			for q in F.signs():
-				if q["key"] != Q[1] or float(q["k"]) < float(Q[3][i]) or id == "stands" and F.t < float(F.SILENCE["breath"]):
+				if q["key"] != Q[1] or float(q["k"]) < float(Q[3][i]) or id == "stands" and F.t < float(F.BLAST["breath"]):
 					continue
 				M.get_tree().paused = true
 				var name := "%s_%02d" % [id, i]
@@ -873,7 +873,7 @@ func _signs() -> void:
 				F.rest = 99.0
 				if from != Vector2.INF:
 					for s in F.signs():
-						if s["key"] == q[0] and (float(s["hurts"]) < 0.1 if q[0] != "shout" else F.t > F._silence_ends()):
+						if s["key"] == q[0] and (float(s["hurts"]) < 0.1 if q[0] != "shout" else F.t > F._blast_ends()):
 							inside = inside or Geometry2D.is_point_in_polygon(from, s["out"])
 				h.blow_log = []
 				await M.get_tree().process_frame

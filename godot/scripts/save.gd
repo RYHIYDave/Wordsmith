@@ -227,6 +227,9 @@ static func meta_of(main) -> Dictionary:
 	# (THE POTION SHOWN, once for every player: potion_lesson.gd)
 	if main.potion_told:
 		meta["potionTold"] = true
+	# (UNDER THE CRIER'S GREAT BELL, once for every player: that it can be struck: act2/crier_fight_fx.gd)
+	if main.bell_told:
+		meta["bellTold"] = true
 	if not main.talk_said.is_empty():
 		meta["townTalk"] = main.talk_said.duplicate(true)
 	return meta
@@ -443,6 +446,7 @@ static func restore_meta(main, m: Dictionary) -> void:
 	main.quarters = int(_num(m.get("quarters"), 0)) & 15
 	main.gate_taught = m.get("gateTaught", false) == true
 	main.potion_told = m.get("potionTold", false) == true
+	main.bell_told = m.get("bellTold", false) == true
 	main.next_mode = "hardcore" if m.get("mode") == "hardcore" else "normal"
 	# (the mana option gone: always cooldowns, loot.gd set_limit)
 	loot.limit = "cooldown"

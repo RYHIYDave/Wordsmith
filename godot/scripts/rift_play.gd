@@ -1105,6 +1105,7 @@ func _snap() -> void:
 ## LOST: quick and hard. The light is gone out of it at a stroke, and every stone comes down together.
 func _snapping(dt: float) -> void:
 	look.shine(clampf(1.0 - t / 0.14, 0.0, 1.0))
+	look.calm(clampf(1.0 - t / 0.14, 0.0, 1.0))
 	look.R = maxf(1.0, look.R - dt * 11.0)
 	look.drop(clampf((t - 0.14) / 0.26, 0.0, 1.0))
 	look.rest(clampf((t - 0.14) / 0.3, 0.0, 1.0))
