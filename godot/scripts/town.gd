@@ -657,7 +657,7 @@ func names_now() -> Array:
 	# (ONE RUN: every way down says the name of the floor it leads to: the waypoint, the stairs, the gate, the camp's way on, its hill stair)
 	if way_out != null:
 		# (THE PORTAL RUN: one way out, its name over the wheel while it is at rest)
-		var to := "PORTAL: LEVEL %d" % int(PortalRun.next(main)["level"])
+		var to := "PORTAL: FLOOR %d" % int(PortalRun.next(main)["level"])
 		if portal != null and portal.state == "still" and way_out.settled():
 			var p: Vector2 = portal.middle() / 2.0
 			labels.append({"x": p.x, "y": p.y - WHEEL_LIFT, "text": to, "color": Color("#b0f0dc")})

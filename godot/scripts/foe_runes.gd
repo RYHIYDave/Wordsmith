@@ -206,7 +206,7 @@ static func wrong(loot, name: String, words: Array, carries: Array, boss := fals
 			if not can(str(w)):
 				return "%s, which no foe fights with" % w
 			if loot.early_level() and not loot.DAMAGE_WORDS.has(w):
-				return "%s on a level of 1 to 5" % w
+				return "%s on a floor of 1 to 5" % w
 	for w in carries:
 		if not words.has(w):
 			return "carries %s, not one of his" % w

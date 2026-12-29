@@ -36,7 +36,7 @@ const MOVES := {
 	"curse": "Throw chains of smoke up to 9m. Every enemy within 3.5m of the chains takes 30% damage and is Cursed. Curse: Take 40% of attack damage per second for 6 seconds. When a Cursed enemy dies, the enemy's burns spread to nearby enemies.",
 	"rake": "Sweep both claws through every enemy in a wide arc up to 2.6m in front of you for 204% damage. Enemies hit are Cursed and take 50% of the rake's damage per second for 4 seconds.",
 	"damning": "Every enemy within 6m takes 80% damage, is knocked back 2.4m and Staggered. Every burn on a Cursed or Burning enemy deals 150% of the burn's remaining damage at once. Within 4m you deal 20% more damage.",
-	"demonstep": "Tear along the floor as smoke up to 6m. Enemies you pass through take 120% damage and are Cursed. Where you stop, burst within 2.4m for 120% damage, stun enemies for 0.5 seconds and leave Burning Ground for 3 seconds.",
+	"demonstep": "Tear along the ground as smoke up to 6m. Enemies you pass through take 120% damage and are Cursed. Where you stop, burst within 2.4m for 120% damage, stun enemies for 0.5 seconds and leave Burning Ground for 3 seconds.",
 	"vialtoss": "Throw a bomb up to 6.5m. The bomb explodes on landing, hitting enemies within 1.1m for 129% damage.",
 	"golem": "Whistle your Golem out: the Golem follows you and shoots a cannon at enemies for 144% damage. Whistle again and HOLD to charge the Golem's big shot, up to 384% damage after 1 second; release to fire.",
 	"contraption": "Set down a mortar up to 6m away that throws bombs at nearby enemies for 55% damage, or Energy Bolts for 66% damage. Up to 3 at once.",

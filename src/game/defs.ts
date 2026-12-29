@@ -1650,9 +1650,9 @@ export const FLOOR_CARD_FIRST = { on: true };
 export function floorTitle(depth: number): { name: string; level: string } {
   // (ACT 1, THE DESCENT: out of the Prison and down the mountain, each floor its boss's place, his doc's names; game/act1.ts)
   const a = act1Def(depth);
-  if (a) return { name: a.name, level: `${a.place}, Level ${depth}` };
+  if (a) return { name: a.name, level: `${a.place}, Floor ${depth}` };
   const name = FLOOR_NAMES.names[depth - 1] ?? FLOOR_NAMES.beyond;
-  return { name, level: `Prison Level ${depth}` };
+  return { name, level: `Prison Floor ${depth}` };
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -19,7 +19,7 @@
   "door": ["The seal is broken.", "Go through the door."],
   "waves": ["Defeat %d WAVES.", "Every monster carries the words you burned."],
   "page": ["The STRONGHOLD falls.", "Take the runedust and the muster roll page."],
-  "more": ["%d of %d PAGES.", "Every stronghold keeps a page. A stronghold's seal comes back when you leave the level."]
+  "more": ["%d of %d PAGES.", "Every stronghold keeps a page. A stronghold's seal comes back when you leave the floor."]
  },
  "altarSub": {
   "keys": "Go up to the altar and press E.",
