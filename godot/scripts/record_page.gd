@@ -346,7 +346,8 @@ func _draw_hero(c: String, r: Rect2) -> void:
 	var ry := float(feet[2]) * 0.4
 	var under := maxf(float(p["h"]) - float(p["ay"]), float(feet[1]) + ry)
 	# (dots to one of the figure's game pixels, two dots of the painting: whole dots)
-	var k := 8.0
+	# (one size for every hero on one screen: the larger on a tablet's)
+	var k := 8.0 if size.y >= 800.0 else 6.0
 	while k > 2.0 and (float(p["ay"]) + under) * k > r.size.y:
 		k -= 2.0
 	var at := Vector2(roundf(r.get_center().x - float(feet[0]) * k), floorf(r.end.y - under * k))
