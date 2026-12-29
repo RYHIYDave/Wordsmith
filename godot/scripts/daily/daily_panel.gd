@@ -82,11 +82,27 @@ func _ready() -> void:
 	else:
 		w = Daily.laid(n).duplicate(true)
 	var c := str(e["cls"] if not at_end else Daily.entry(n + 1)["cls"])
+	var f := figure(main, c)
+	_demon = f["demon"]
+	_hero = f["hero"]
+	_rate = f["rate"]
+
+
+## Hero `c` as he stands on a panel: {hero: his pictures, demon: whether they are the Demon's card's, half the size, rate: how fast he stands}. (The Record Stone's page too: record_page.gd.)
+static func figure(m, c: String) -> Dictionary:
 	# (THE DEMON, his card's pictures: his others are coloured only as he is played; THE RANGER PAINTED ANEW, a group of her own)
-	_demon = c == "demon"
-	_hero = BakedHero.new("res://assets/heroes", "demon-card", "card", c) if _demon else BakedHero.new("res://assets/heroes", main.Hero.group_of(c))
+	var demon := c == "demon"
+	var h = BakedHero.new("res://assets/heroes", "demon-card", "card", c) if demon else BakedHero.new("res://assets/heroes", m.Hero.group_of(c))
 	var clips: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/heroes/clips.json"))
-	_rate = main.Hero.stand_rate(_hero, preload("res://scripts/heroes/demon.gd").CARD if _demon else clips.get(c, {}))
+	return {"hero": h, "demon": demon, "rate": m.Hero.stand_rate(h, preload("res://scripts/heroes/demon.gd").CARD if demon else clips.get(c, {}))}
+
+
+## The frame that figure shows at second `at`; {} none.
+static func stands(f: Dictionary, at: float) -> Dictionary:
+	var h = f["hero"]
+	var side := 0 if h.sides() == 2 or f["demon"] else BakedHero.SIDES.find("toward")
+	var c: int = h.count(side, 0 if f["demon"] else BakedHero.IDLE)
+	return {} if c == 0 else h.frame(side, 0 if f["demon"] else BakedHero.IDLE, int(at * float(f["rate"])) % c)
 
 
 ## What the shop knows the day's hero by: the Demon by the Warlock's purchase (class_cards.gd SHOP_AS).
@@ -325,11 +341,9 @@ func _frame(W: float, H: float, pw: float, ph: float) -> Vector2:
 
 ## The hero as he stands, his feet at `at`, `k` game pixels to one of his.
 func _stand(at: Vector2, k: float, a := 1.0) -> void:
-	var side := 0 if _hero.sides() == 2 or _demon else BakedHero.SIDES.find("toward")
-	var c: int = _hero.count(side, 0 if _demon else BakedHero.IDLE)
-	if c == 0:
+	var f := stands({"hero": _hero, "demon": _demon, "rate": _rate}, t)
+	if f.is_empty():
 		return
-	var f: Dictionary = _hero.frame(side, 0 if _demon else BakedHero.IDLE, int(t * _rate) % c)
 	var p: Dictionary = f["part"]
 	var tex: AtlasTexture = f["tex"]
 	var u := k / (4.0 if _demon else 2.0)
