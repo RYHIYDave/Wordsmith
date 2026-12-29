@@ -80,3 +80,4 @@ Second run: on a Mac with Xcode 26 (Godot 4.7.2's iPhone template needs it).
 28 Dec 2026, the second update of the day: the wordsmith's two quests, the first word and the first meld, start like the crafting quest: a mark over the wordsmith, walk up and talk, then SHOW ME or NOT NOW.
 28 Dec 2026, the third update of the day: the Crier stays in the picture, his horn blasts instead of taking the sound away, every blow under his bell helps to break out; the rift's stones lie still; the Muffled Bell is on the map and labelled STRIKE THE BELL.
 29 Dec 2026, the update of the day: what one plays through the portal is called a floor in every text; level is only the hero's (and gear's).
+29 Dec 2026, the second update of the day: the stone in town is the Record Stone: the deepest floor beaten with each hero, and the daily floor's page with its button, times and last ten days.
