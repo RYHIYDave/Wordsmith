@@ -4458,7 +4458,7 @@ func deepest_beaten() -> void:
 		return
 	deepest[c] = n
 	deepest_new[c] = true
-	loot.say("NEW BEST: LEVEL %d WITH THE %s" % [n, str(Words.data()["classes"][c]["name"]).to_upper()], Color("#7af8f0"))
+	loot.say("NEW BEST: FLOOR %d WITH THE %s" % [n, str(Words.data()["classes"][c]["name"]).to_upper()], Color("#7af8f0"))
 
 
 ## (ONE FLOOR IS ONE RUN) The floor's boss fallen (home_way.gd): the floor is his, whatever comes after.

@@ -1,9 +1,9 @@
 ## THE RECORD STONE'S PAGE (28 Dec 2026: “I want each hero to have a best personal depth”; “Daily level would also have a leaderboard.  And within that
 ## leaderboard, if you haven't done the level, there's a button that takes you to it”): what the stone in the town's alcove opens (daily/day_stone.gd), the
 ## game held behind it. Two tabs:
-##   MY HEROES    the twelve heroes, the deepest level beaten with each (main.gd `deepest`), deepest first, in two columns of six; the hero in play lit in cyan; a new
+##   MY HEROES    the twelve heroes, the deepest floor beaten with each (main.gd `deepest`), deepest first, in two columns of six; the hero in play lit in cyan; a new
 ##                best marked once (main.gd `deepest_new`)
-##   DAILY LEVEL  today's level and the hero it is played with; not beaten yet: PLAY TODAY'S LEVEL, which opens the day's panel (daily/daily_panel.gd); done: when the next
+##   DAILY FLOOR  today's floor and the hero it is played with; not beaten yet: PLAY TODAY'S FLOOR, which opens the day's panel (daily/daily_panel.gd); done: when the next
 ##                one comes. Beside it the player's own results: today's time, the best time, the last ten days as the stone wears them.
 ## `place` draws one line of a list from what it is told: name, hero's head, a number and what it is of, a rank if there is one: other players' lines as well. At
 ## the right of the line under the tabs a place is left free, on both tabs, for the switch between whose records are shown (`switch_room`).
@@ -20,7 +20,7 @@ const Ink := preload("res://scripts/ink.gd")
 const Words := preload("res://scripts/words.gd")
 ## (the twelve as the hero cards have them, side by side: check_record_stone.gd bakes the strip)
 const HEADS := "res://assets/menus/heads"
-const TABS := [["heroes", "MY HEROES"], ["daily", "DAILY LEVEL"]]
+const TABS := [["heroes", "MY HEROES"], ["daily", "DAILY FLOOR"]]
 const GAP := 14.0
 
 static var _heads := {}
@@ -153,7 +153,7 @@ static func time_of(ms: float) -> String:
 	return "%d MIN %d S" % [s / 60, s % 60]
 
 
-## The fastest of the player's daily levels, in thousandths of a second; -1: none beaten yet.
+## The fastest of the player's daily floors, in thousandths of a second; -1: none beaten yet.
 static func best_time() -> int:
 	var best := -1
 	for r in Daily.book()["days"].values():
@@ -204,10 +204,10 @@ func _draw() -> void:
 	var cw := maxf(S.u(160.0), S.width("CLOSE") + 30.0)
 	_btn(Rect2(float(L["x1"]) - cw, 10.0, cw, S.TALL), "CLOSE", "close", false, "slate", S.LINE)
 	if tab == "heroes":
-		_heading(L, "DEEPEST LEVEL BEATEN")
+		_heading(L, "DEEPEST FLOOR BEATEN")
 		_draw_heroes(L)
 	else:
-		_heading(L, "TODAY'S DAILY LEVEL")
+		_heading(L, "TODAY'S DAILY FLOOR")
 		_draw_today(L["left"])
 		_draw_results(L["right"])
 
@@ -226,7 +226,7 @@ func _draw_heroes(L: Dictionary) -> void:
 		var col: Rect2 = L["left"] if i < rows else L["right"]
 		var is_new: bool = _new.has(e["cls"]) and e["n"] > 0
 		place(Rect2(col.position.x, col.position.y + (i % rows) * (h + gap), col.size.x, h),
-			{"name": e["name"], "cls": e["cls"], "unit": "LEVEL" if e["n"] > 0 else "", "value": str(e["n"]) if e["n"] > 0 else "-", "lit": main.hero != null and str(main.hero.cls) == e["cls"],
+			{"name": e["name"], "cls": e["cls"], "unit": "FLOOR" if e["n"] > 0 else "", "value": str(e["n"]) if e["n"] > 0 else "-", "lit": main.hero != null and str(main.hero.cls) == e["cls"],
 			"tag": "NEW BEST" if is_new else "", "none": e["n"] <= 0})
 
 
@@ -282,7 +282,7 @@ func _lines(at: Vector2, s: String, w: float, c: Color, n: int, align := "l") ->
 	return at.y
 
 
-# --- the daily level ---
+# --- the daily floor ---
 
 func _draw_today(r: Rect2) -> void:
 	_box(r)
@@ -301,14 +301,14 @@ func _draw_today(r: Rect2) -> void:
 	var bh := S.THUMB
 	var foot := r.end.y - 14.0 - bh
 	if state == "done":
-		var s := "NEXT DAILY LEVEL IN %s" % Daily.till_next().to_upper()
+		var s := "NEXT DAILY FLOOR IN %s" % Daily.till_next().to_upper()
 		var ls := S.wrap_even(s, w, S.LINE)
 		foot = r.end.y - 14.0 - ls.size() * S.STEP
 		for i in ls.size():
 			S.text(self, Vector2(mid, foot + 4.0 + i * S.STEP), ls[i], S.CYAN, S.LINE, "c")
 		foot -= 8.0
 	else:
-		var label := "PLAY TODAY'S LEVEL" if state == "open" else "CARRY ON WITH TODAY'S LEVEL"
+		var label := "PLAY TODAY'S FLOOR" if state == "open" else "CARRY ON WITH TODAY'S FLOOR"
 		var bw := minf(w, maxf(S.width(label) + 60.0, S.u(460.0)))
 		_btn(Rect2(roundf(mid - bw / 2.0), foot, bw, bh), label, "play", false, "pink", S.LINE)
 	_draw_hero(str(e["cls"]), Rect2(r.position.x + 16.0, y, w, foot - y))
@@ -363,17 +363,17 @@ func _draw_results(r: Rect2) -> void:
 		said = time_of(float(t["ms"]))
 		more = "" if t.get("clean", false) else "%d MIN OF THIS TIME ADDED FOR RISING AGAIN" % int(Daily.RISE_ADDS / 60.0)
 	elif done:
-		said = "LEVEL NOT BEATEN"
-		more = "THE DAILY LEVEL CHANGED DURING THE RUN" if t.get("late", false) else "THE %s FELL AFTER %s" % [Daily.hero_name(Daily.entry(n)).to_upper(), time_of(float(t.get("ms", 0)))]
+		said = "FLOOR NOT BEATEN"
+		more = "THE DAILY FLOOR CHANGED DURING THE RUN" if t.get("late", false) else "THE %s FELL AFTER %s" % [Daily.hero_name(Daily.entry(n)).to_upper(), time_of(float(t.get("ms", 0)))]
 	S.text(self, Vector2(x, y), said, S.CYAN if done and t.get("home", false) else S.TEXT, S.HEAD)
 	y += 7.0 * S.HEAD + 9.0
 	if more != "":
 		y = _lines(Vector2(x, y), more, w, S.DIM, S.LINE)
 	y += 16.0
-	S.text(self, Vector2(x, y), "BEST TIME IN ANY DAILY LEVEL", S.DIM, S.LINE)
+	S.text(self, Vector2(x, y), "BEST TIME IN ANY DAILY FLOOR", S.DIM, S.LINE)
 	y += S.STEP + 3.0
 	var best := best_time()
-	S.text(self, Vector2(x, y), time_of(best) if best >= 0 else "NO LEVEL BEATEN YET", S.TEXT, S.HEAD)
+	S.text(self, Vector2(x, y), time_of(best) if best >= 0 else "NO FLOOR BEATEN YET", S.TEXT, S.HEAD)
 	y += 7.0 * S.HEAD + 32.0
 	S.text(self, Vector2(x, y), "THE LAST TEN DAYS", S.DIM, S.LINE)
 	y += S.STEP + 5.0
@@ -389,7 +389,7 @@ func _draw_results(r: Rect2) -> void:
 	S.text(self, Vector2(x, y), "9 DAYS AGO", S.DIM, S.LOW)
 	S.text(self, Vector2(x + 9.0 * pitch + z, y), "TODAY", S.CYAN, S.LOW, "r")
 	y += 7.0 * S.LOW + 16.0
-	for q in [[2, "DAILY LEVEL BEATEN WITHOUT FALLING"], [1, "DAILY LEVEL BEATEN"], [0, "DAILY LEVEL NOT BEATEN"]]:
+	for q in [[2, "DAILY FLOOR BEATEN WITHOUT FALLING"], [1, "DAILY FLOOR BEATEN"], [0, "DAILY FLOOR NOT BEATEN"]]:
 		if q[0] == 0:
 			S.slot(self, Rect2(x, y - 3.0, 20.0, 20.0))
 		else:

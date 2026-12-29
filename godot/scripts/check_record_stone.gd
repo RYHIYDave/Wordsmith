@@ -151,7 +151,7 @@ func _count() -> void:
 	await _go("floor7")
 	_line(M.deepest.is_empty(), "on level 7, its boss alive: nothing yet")
 	var t: Array = await _kill()
-	_line(M.deepest == {"ranger": 7} and t == ["NEW BEST: LEVEL 7 WITH THE RANGER"], "its boss killed: %s, said %s" % [M.deepest, t])
+	_line(M.deepest == {"ranger": 7} and t == ["NEW BEST: FLOOR 7 WITH THE RANGER"], "its boss killed: %s, said %s" % [M.deepest, t])
 	L.msgs.clear()
 	M.floor_won()
 	_line(L.msgs.filter(func(q): return str(q["text"]).contains("BEST")).is_empty(), "going home through the portal: not said again")
@@ -163,7 +163,7 @@ func _count() -> void:
 	_hero("spellslinger", 21, "ledge")
 	await _go("floor7", true)
 	t = await _kill()
-	_line(M.deepest.get("spellslinger", 0) == 21 and t == ["NEW BEST: LEVEL 21 WITH THE GUNSLINGER"], "level 21: %s, said %s" % [M.deepest, t])
+	_line(M.deepest.get("spellslinger", 0) == 21 and t == ["NEW BEST: FLOOR 21 WITH THE GUNSLINGER"], "level 21: %s, said %s" % [M.deepest, t])
 	_hero("spellslinger", 22, "ledge")
 	M.in_endless = true
 	M.place = "floor7"
@@ -288,7 +288,7 @@ func _pages() -> void:
 	_line(p != null and p.tab == "heroes" and M.get_tree().paused, "used: the page, on MY HEROES, the game held")
 	_line(p.heroes().size() == 12 and p.heroes().all(func(e): return e["n"] == 0), "nothing beaten: twelve heroes: %s" % ", ".join(p.heroes().map(func(e): return e["name"])))
 	var w: Array = await _read("MY HEROES, nothing beaten")
-	_line(w.is_empty() or w.count("-") == 12 and not w.has("LEVEL"), "twelve dashes")
+	_line(w.is_empty() or w.count("-") == 12 and not w.has("FLOOR"), "twelve dashes")
 	M.deepest = SPREAD.duplicate()
 	var got: Array = p.heroes()
 	_line(got.map(func(e): return e["n"]) == [23, 14, 12, 9, 7, 7, 5, 3, 1, 0, 0, 0], "deepest first, those with nothing last: %s" % str(got.map(func(e): return "%s %d" % [e["name"], e["n"]])))
@@ -314,8 +314,8 @@ func _pages() -> void:
 	w = await _read("MY HEROES, looked at again")
 	_line(M.deepest_new.is_empty() and w.count("NEW BEST") == 0, "looked at again: no mark")
 	# the daily level
-	for q in [["first", "NOT PLAYED YET", "PLAY TODAY'S LEVEL"], ["open", "NOT PLAYED YET", "PLAY TODAY'S LEVEL"], ["half", "NOT FINISHED YET", "CARRY ON WITH TODAY'S LEVEL"], ["beaten", "7 MIN 31 S", ""], ["risen", "1 H 37 MIN 31 S", ""], ["fell", "LEVEL NOT BEATEN", ""],
-			["late", "LEVEL NOT BEATEN", ""]]:
+	for q in [["first", "NOT PLAYED YET", "PLAY TODAY'S FLOOR"], ["open", "NOT PLAYED YET", "PLAY TODAY'S FLOOR"], ["half", "NOT FINISHED YET", "CARRY ON WITH TODAY'S FLOOR"], ["beaten", "7 MIN 31 S", ""], ["risen", "1 H 37 MIN 31 S", ""], ["fell", "FLOOR NOT BEATEN", ""],
+			["late", "FLOOR NOT BEATEN", ""]]:
 		_day(q[0])
 		if _page() == null:
 			M.town._do("daystone")
@@ -323,10 +323,10 @@ func _pages() -> void:
 		p = _page()
 		_line(await _press("daily") and await _until(func(): return p.tab == "daily", 30), "%s: the tab by touch" % q[0])
 		await _read("")
-		w = await _read("DAILY LEVEL, %s" % q[0])
+		w = await _read("DAILY FLOOR, %s" % q[0])
 		await _snap("page_daily_" + q[0])
 		var button: bool = p._hits.any(func(x): return x[1] == "play")
-		_line(button == (q[2] != "") and (w.is_empty() or w.has(q[1]) and (q[2] == "" or w.has(q[2])) and (" ".join(w).contains("NEXT DAILY LEVEL IN") == (q[2] == ""))), "%s: \"%s\", %s" % [q[0], q[1], "the button " + q[2] if button else "no button, when the next one comes"])
+		_line(button == (q[2] != "") and (w.is_empty() or w.has(q[1]) and (q[2] == "" or w.has(q[2])) and (" ".join(w).contains("NEXT DAILY FLOOR IN") == (q[2] == ""))), "%s: \"%s\", %s" % [q[0], q[1], "the button " + q[2] if button else "no button, when the next one comes"])
 	# (the longest names and every hero of the list)
 	_day("open")
 	var D = M.Daily
@@ -337,7 +337,7 @@ func _pages() -> void:
 		if str(e["name"]).length() + str(e["cls"]).length() > most.length():
 			most = str(e["name"]) + str(e["cls"])
 			_day("open")
-			await _read("DAILY LEVEL: %s, %s" % [e["name"], e["cls"]])
+			await _read("DAILY FLOOR: %s, %s" % [e["name"], e["cls"]])
 	D.now_add = 0.0
 	_day("open")
 	await _frames(4)
@@ -345,7 +345,7 @@ func _pages() -> void:
 	await _press("play")
 	await _until(func(): return _page() != null and _page().get("state") == "open", 30)
 	p = _page()
-	_line(p != null and p.get("state") == "open" and p.n == D.today() and M.get_tree().paused, "PLAY TODAY'S LEVEL by touch: the day's own panel, the hero's words, one try")
+	_line(p != null and p.get("state") == "open" and p.n == D.today() and M.get_tree().paused, "PLAY TODAY'S FLOOR by touch: the day's own panel, the hero's words, one try")
 	p.close()
 	await _frames(4)
 	_line(_page() == null and not M.get_tree().paused, "closed: the town goes on")
@@ -413,7 +413,7 @@ func _first() -> void:
 	_line(str(h.cls) == "ranger" and PR.level(M) == 8, "the Ranger carried on, on the way to level %d" % PR.level(M))
 	await _go("floor%d" % PR.floor_of(M))
 	var t: Array = await _kill()
-	_line(t == ["NEW BEST: LEVEL 8 WITH THE RANGER"], "the level's boss killed: %s" % str(t))
+	_line(t == ["NEW BEST: FLOOR 8 WITH THE RANGER"], "the level's boss killed: %s" % str(t))
 	# (the app put away the moment after)
 	M._notification(Node.NOTIFICATION_APPLICATION_PAUSED)
 	_line(int(_file()["meta"]["deepest"]["ranger"]) == 8 and _file()["meta"]["deepestNew"] == ["ranger"], "the app put away: in the file %s, new %s" % [_file()["meta"]["deepest"], _file()["meta"]["deepestNew"]])
