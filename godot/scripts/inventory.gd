@@ -2655,7 +2655,7 @@ func _draw_reading(blink: bool, first: bool) -> void:
 			if DoorWords.is_door(_word) and not DoorWords.reach():
 				_lines(rows, "A door word fits no attack and no gear.", TEXT, SMALL, inner)
 			elif DoorWords.is_door(_word):
-				_lines(rows, "Lay the rune in the door at the Shaft's Rim. The rune burns into the next %s. %s." % ["level" if main.OneRun.on() else "endless level", DoorWords.line(_word, true).trim_suffix(".")], TEXT, SMALL, inner)
+				_lines(rows, "Lay the rune in the door at the Shaft's Rim. The rune burns into the next %s. %s." % ["floor" if main.OneRun.on() else "endless floor", DoorWords.line(_word, true).trim_suffix(".")], TEXT, SMALL, inner)
 			elif first:
 				_lines(rows, _tap("Drag the word onto an attack, or click a word slot.", "Drag the word onto an attack, or tap a word slot."), TEXT, SMALL, inner)
 			elif _page == "attacks":
@@ -2981,7 +2981,7 @@ func _card(it: Dictionary, at: Vector2, fixed := false, measure := false, vs = n
 		var left: int = loot.room(it)
 		rows.append([("Room for %d more %s" % [left, "rune" if left == 1 else "runes"]) if left > 0 else "No room for another rune", DIM if left > 0 else FAINT, true])
 	if int(it.get("req", 1)) > 1:
-		rows.append([("Needs hero level %d" if main != null and main.PortalRun.on() else "Needs level %d") % int(it["req"]), DIM if int(it["req"]) <= loot.level else BAD, true])
+		rows.append(["Needs hero level %d" % int(it["req"]), DIM if int(it["req"]) <= loot.level else BAD, true])
 	# (A HAND NOT FREE: an off-hand his weapon leaves no hand for, one red line where the requirements go, in the stats' letters)
 	if _hand_problem(it) != "":
 		rows.append([HAND_LINE, BAD, false])
@@ -4621,9 +4621,9 @@ func _gate_side(blink: bool, x0: float, w: float) -> void:
 			if DoorWords.is_door(laid[i]):
 				_text(Vector2(tx, r.position.y + 32), "%s No monster carries it." % DoorWords.line(str(laid[i]), true), 9, TEXT)
 			elif DOOR_GOLD_LINE and loot.DOOR_GOLD_WORDS.has(str(laid[i])):
-				_text(Vector2(tx, r.position.y + 32), "%d%% increased gold found on this level. No monster carries it." % roundi(loot.DOOR_GOLD), 9, TEXT)
+				_text(Vector2(tx, r.position.y + 32), "%d%% increased gold found on this floor. No monster carries it." % roundi(loot.DOOR_GOLD), 9, TEXT)
 			elif DOOR_GOLD_LINE and loot.DOOR_MF_WORDS.has(str(laid[i])):
-				_text(Vector2(tx, r.position.y + 32), "%d%% increased magic find on this level. No monster carries it." % roundi(loot.DOOR_MF), 9, TEXT)
+				_text(Vector2(tx, r.position.y + 32), "%d%% increased magic find on this floor. No monster carries it." % roundi(loot.DOOR_MF), 9, TEXT)
 			else:
 				_text(Vector2(tx, r.position.y + 32), "Every monster: %s" % _lower(_monster_text(laid[i])), 9, TEXT)
 			_hits.append([row, "gate_take", i, null])
@@ -4783,9 +4783,9 @@ func _gate_depth(blink: bool, x0: float, w: float, y: float) -> float:
 	var bits: Array = []
 	if d > 1:
 		bits.append("Monsters %d%% stronger" % roundi((pow(float(main.DELVE["tough"]), d - 1) - 1.0) * 100.0))
-		bits.append("finds as %d levels deeper" % (int(main.DELVE["power"]) * (d - 1)))
+		bits.append("finds as %d floors deeper" % (int(main.DELVE["power"]) * (d - 1)))
 		bits.append("%d%% increased magic find" % roundi(float(main.DELVE["mf"]) * (d - 1)))
-	var said: String = "Depth %d: %s." % [d, ", ".join(PackedStringArray(bits))] if d > 1 else "Depth 1: the endless levels as they come."
+	var said: String = "Depth %d: %s." % [d, ", ".join(PackedStringArray(bits))] if d > 1 else "Depth 1: the endless floors as they come."
 	for l in _wrap(said, w, 10):
 		_text(Vector2(x0, y), l, 10, TEXT)
 		y += 13.0
@@ -4839,7 +4839,7 @@ func _rec_order() -> Array:
 func _rec_side(x0: float, w: float) -> void:
 	_text(Vector2(x0, 22), "THE RECORD STONE", 16, PICK)
 	var y := 42.0
-	for l in _wrap("Your deepest with each hero, and the last endless level cleared there.", w, 10):
+	for l in _wrap("Your deepest with each hero, and the last endless floor cleared there.", w, 10):
 		_text(Vector2(x0, y), l, 10, TEXT)
 		y += 13.0
 	y += 12.0

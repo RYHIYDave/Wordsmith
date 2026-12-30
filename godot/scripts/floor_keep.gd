@@ -143,6 +143,8 @@ static func _quests_of(main, k: Dictionary) -> void:
 		k["q16"] = _things_of(main.quest1620)
 	if main.bells != null and main.bells.phase in ["won", "lost"]:
 		k["bells"] = main.bells.phase
+	elif main.bells != null and main.bells.phase == "asleep" and main.bells.known:
+		k["bellKnown"] = true
 	if main.shards != null:
 		k["shards"] = main.shards._things.filter(func(t): return is_instance_valid(t["node"])).map(func(t): return [int(t["k"]), t["at"].x, t["at"].y])
 	if main.temple != null and is_instance_valid(main.temple):
@@ -385,6 +387,8 @@ static func _quests_back(main, k: Dictionary) -> void:
 			main.bells.states[i] = 2 if k["bells"] == "won" else main.bells.states[i]
 			main.bells.rung[i] = k["bells"] == "won"
 		main.bells._show_bells()
+	elif k.has("bellKnown") and main.bells != null:
+		main.bells.known = true
 	for t in k.get("shards", []):
 		main.shards.lay(int(t[0]), Vector2(float(t[1]), float(t[2])))
 	if k.has("temple") and main.temple != null and is_instance_valid(main.temple):

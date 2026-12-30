@@ -227,9 +227,28 @@ static func meta_of(main) -> Dictionary:
 	# (THE POTION SHOWN, once for every player: potion_lesson.gd)
 	if main.potion_told:
 		meta["potionTold"] = true
+	# (UNDER THE CRIER'S GREAT BELL, once for every player: that it can be struck: act2/crier_fight_fx.gd)
+	if main.bell_told:
+		meta["bellTold"] = true
 	if not main.talk_said.is_empty():
 		meta["townTalk"] = main.talk_said.duplicate(true)
 	return meta
+
+
+## (THE RECORD STONE) The deepest level the hero saved as `run` has beaten: 21, 22 ... past the twentieth.
+static func deepest_of(run: Dictionary) -> int:
+	var deep := int(_num(run.get("endless"), 0))
+	if deep > 0:
+		return 20 + deep - 1
+	var p = run.get("portal")
+	return maxi(clampi(int(_num(run.get("cleared"), 0)), 0, 20), int(_num(p.get("level"), 1)) - 1 if p is Dictionary else 0)
+
+
+## The first start with the stone's records: filled from the heroes that player has.
+static func fill_deepest(main, runs: Array) -> void:
+	for r in runs:
+		if r is Dictionary and str(r.get("cls", "")) != "" and deepest_of(r) > 0:
+			main.deepest[str(r["cls"])] = maxi(int(main.deepest.get(str(r["cls"]), 0)), deepest_of(r))
 
 
 static func _meta_of(main) -> Dictionary:
@@ -246,6 +265,8 @@ static func _meta_of(main) -> Dictionary:
 		"bestDelve": main.best_delve,
 		# (DELVE DEEPER: each hero's deepest, the record stone's leaderboard)
 		"bestDelveBy": main.delve_best_by.duplicate(true),
+		# (THE RECORD STONE: the deepest level beaten with each hero, whatever becomes of the hero; and whose is new since the stone's page was last open: record_page.gd)
+		"deepest": main.deepest.duplicate(), "deepestNew": main.deepest_new.keys(),
 		# (ENDLESS_KEY: the shards of the tablet held, the account's, kept with the stash: game.ts meta.quarters)
 		"quarters": main.quarters,
 		# (the Rim's gate explained, the first time its page opened: inventory.gd _gate_help)
@@ -434,6 +455,15 @@ static func restore_meta(main, m: Dictionary) -> void:
 		main.chalk = {"gone": maxi(0, int(_num(m["chalk"].get("gone"), 0))), "by": m["chalk"].get("by") if m["chalk"].get("by") is Dictionary else {}}
 	main.best_endless = maxi(0, int(_num(m.get("bestEndless"), 0)))
 	main.best_delve = maxi(1, int(_num(m.get("bestDelve"), 1)))
+	main.deepest = {}
+	if m.get("deepest") is Dictionary:
+		for c in m["deepest"]:
+			if int(_num(m["deepest"][c], 0)) > 0:
+				main.deepest[str(c)] = int(_num(m["deepest"][c], 0))
+	main.deepest_new = {}
+	if m.get("deepestNew") is Array:
+		for c in m["deepestNew"]:
+			main.deepest_new[str(c)] = true
 	main.delve_best_by = {}
 	var by = m.get("bestDelveBy", {})
 	if by is Dictionary:
@@ -443,6 +473,7 @@ static func restore_meta(main, m: Dictionary) -> void:
 	main.quarters = int(_num(m.get("quarters"), 0)) & 15
 	main.gate_taught = m.get("gateTaught", false) == true
 	main.potion_told = m.get("potionTold", false) == true
+	main.bell_told = m.get("bellTold", false) == true
 	main.next_mode = "hardcore" if m.get("mode") == "hardcore" else "normal"
 	# (the mana option gone: always cooldowns, loot.gd set_limit)
 	loot.limit = "cooldown"

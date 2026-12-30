@@ -146,9 +146,10 @@ static func home_name() -> String:
 	return str(HOMES.get(home_town, "")) if PORTAL_RUN else ""
 
 
-## A line of the game's that says floor: with the portal on a floor is a level.
+## (A line of the game's that says floor. What one plays through the portal was called a level till 28 Dec 2026: “Let's change levels for the portal to Floors”; level is
+## the hero's alone. Nothing is said otherwise now; kept for who still asks.)
 static func named_level(s: String) -> String:
-	return s.replace("FLOOR", "LEVEL").replace("floor", "level") if PORTAL_RUN else s
+	return s
 
 
 ## Whether what floor he is on, and leads to, goes by his level: a hero of the run's own, not yet past 20 (then `endless` counts).
@@ -362,7 +363,7 @@ static func name_of(id: String) -> String:
 	return _titles[f]
 
 
-## THE NAMES. Everywhere a floor is named, on it: "Level 7, the Hollow Wood"; in town the level alone: where it leads the wheel says. His own level,
+## THE NAMES. Everywhere a floor is named, on it: "Floor 7, the Hollow Wood"; in town its number alone: where it leads the wheel says. His own level,
 ## where the two could stand side by side: "Hero level 12". (By `main`: the level he is on. By a run as saved: the start screen, his card.)
 static func name_here(main) -> String:
 	return named(level_here(main), name_of(as_card) if as_level > 0 and as_card != "" else name_of(str(of(main)["card"])))
@@ -373,7 +374,7 @@ static func level_here(main) -> int:
 
 
 static func named(n: int, place: String) -> String:
-	return "Level %d%s" % [n, ", " + preload("res://scripts/phone_words.gd").running(place) if place != "" else ""]
+	return "Floor %d%s" % [n, ", " + preload("res://scripts/phone_words.gd").running(place) if place != "" else ""]
 
 
 static func name_in(s: Dictionary) -> String:
@@ -922,7 +923,7 @@ static func no_rings(main) -> void:
 ## (main.gd _build, the floor's name card up) The level's number, its name, and its boss's.
 static func arrive(main, fc: Dictionary) -> void:
 	if int(main.endless) <= 0:
-		fc["level"] = "Level %d" % (as_level if as_level > 0 else level(main))
+		fc["level"] = "Floor %d" % (as_level if as_level > 0 else level(main))
 	if main.map != null and main.map.title.has("name") and str(here(main)["name"]) != "":
 		fc["name"] = str(main.map.title["name"])
 	var who: Array = []

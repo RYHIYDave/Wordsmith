@@ -466,16 +466,16 @@ func gate(blink: bool) -> void:
 	var laid: Array = main.plan
 	# (said till the first word is laid; then its room goes to what the words do)
 	if laid.is_empty():
-		y = lines("Burn up to three spare runes into this level. The runes burn up, and every monster in the level carries the same words.", y - 8.0) + 6.0
+		y = lines("Burn up to three spare runes into this floor. The runes burn up, and every monster on the floor carries the same words.", y - 8.0) + 6.0
 	var hand: String = I._word
 	var hang: String = hand if hand != "" and not I._over.is_empty() and I._over["kind"] == "gate" else ""
 	var says := func(w: String) -> String:
 		if DoorWords.is_door(w):
 			return "%s No monster carries this rune." % DoorWords.line(w, true)
 		if I.DOOR_GOLD_LINE and I.loot.DOOR_GOLD_WORDS.has(w):
-			return "%d%% increased gold found on this level. No monster carries this rune." % roundi(I.loot.DOOR_GOLD)
+			return "%d%% increased gold found on this floor. No monster carries this rune." % roundi(I.loot.DOOR_GOLD)
 		if I.DOOR_GOLD_LINE and I.loot.DOOR_MF_WORDS.has(w):
-			return "%d%% increased magic find on this level. No monster carries this rune." % roundi(I.loot.DOOR_MF)
+			return "%d%% increased magic find on this floor. No monster carries this rune." % roundi(I.loot.DOOR_MF)
 		return "Every monster: " + I._lower(I._monster_text(w))
 	y = _places(y, laid, "gate_put", "gate_take", says, hand != "" and main.plan_problem(hand) == "", main.plan_problem(hang) if hang != "" else "",
 		"Tap one of your runes, then this slot." if I._fingers() else "Click one of your runes, then this slot.", blink)
@@ -496,14 +496,14 @@ func gate(blink: bool) -> void:
 		var d: int = main.delve
 		var asking: bool = main.delve_ask > 0.0
 		if d > 1:
-			told.append(["Depth %d: monsters have %d%% more life and damage, gear drops as if %d levels deeper, %d%% increased magic find." % [d, roundi((pow(float(main.DELVE["tough"]), d - 1) - 1.0) * 100.0),
+			told.append(["Depth %d: monsters have %d%% more life and damage, gear drops as if %d floors deeper, %d%% increased magic find." % [d, roundi((pow(float(main.DELVE["tough"]), d - 1) - 1.0) * 100.0),
 				int(main.DELVE["power"]) * (d - 1), roundi(float(main.DELVE["mf"]) * (d - 1))], S.TEXT])
-		told.push_front([preload("res://scripts/percent_words.gd").say("Depth %d: monsters gain another 33%% life and damage, and gear drops as if %d levels deeper. You cannot return to a lower depth." % [d + 1, int(main.DELVE["power"]) * d]), S.BAD if asking else S.DIM])
+		told.push_front([preload("res://scripts/percent_words.gd").say("Depth %d: monsters gain another 33%% life and damage, and gear drops as if %d floors deeper. You cannot return to a lower depth." % [d + 1, int(main.DELVE["power"]) * d]), S.BAD if asking else S.DIM])
 		var dr := Rect2(x0, br.position.y, minf(br.position.x - 10.0 - x0, S.u(420.0)), S.TALL)
 		S.button(I, dr, "CONFIRM DEPTH %d" % (d + 1) if asking else "DEPTH %d: DELVE DEEPER" % d, asking, "slate", dr.has_point(I._mouse) or (asking and blink))
 		I._hits.append([dr, "gate_delve", null, null])
 	# (the warnings first: if anything has no room, it is the last of the reward)
-	told.push_front(["A boss waits at the end of the level." if main.OneRun.on() else "A boss waits at the end of the level. %s." % main.endless_warn(), S.BAD])
+	told.push_front(["A boss waits at the end of the floor." if main.OneRun.on() else "A boss waits at the end of the floor. %s." % main.endless_warn(), S.BAD])
 	var room := br.position.y - 6.0 - y
 	for f in [S.LINE, S.LOW]:
 		var step: float = 7.0 * f + 5.0
@@ -555,10 +555,10 @@ func _gate_help(_blink: bool) -> void:
 ## The record stone: his deepest with each hero. `rows`: [[class, his record], ...], the deepest first.
 func record(rows: Array) -> void:
 	var y := head("RECORD STONE")
-	y = lines("The greatest depth each hero reached, and the last endless level the hero cleared at that depth.", y - 8.0, S.DIM) + 8.0
+	y = lines("The greatest depth each hero reached, and the last endless floor the hero cleared at that depth.", y - 8.0, S.DIM) + 8.0
 	var c1 := x0 + (x1 - x0) * 0.74
 	S.text(I, Vector2(c1, y), "DEPTH", S.DIM, S.LINE, "r")
-	S.text(I, Vector2(x1 - 10.0, y), "LEVEL", S.DIM, S.LINE, "r")
+	S.text(I, Vector2(x1 - 10.0, y), "FLOOR", S.DIM, S.LINE, "r")
 	y += S.STEP + 4.0
 	var step := clampf(floorf((H - 14.0 - y) / maxf(1.0, rows.size())), S.STEP + 1.0, S.STEP + 15.0)
 	var rank := 0

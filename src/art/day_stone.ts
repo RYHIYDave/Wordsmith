@@ -4,7 +4,7 @@
 //             moss in its lee and grass at its foot, as on the town's pillars. The rift is dark and empty: the day is over.
 //   `light n` what is lit while today's floor is open, alone: the rift full of the friend's cyan, brightest deep in it, the light
 //             climbing it and lying on the torn edges either side.
-//   `seal`, `clean`  what a day leaves on it, let into the cups down either side of the rift: a stud of old bronze; for a day without
+//   `seal`, `clean`  what a day leaves on it, let into the cups down either side of the rift: a round stud of bronze; for a day without
 //             a fall a cut stone alight. No letter and no number stands on it.
 // Every pixel is what the eye's line meets, looking down as the game does (home_way.ts has the same way of painting).
 import { Px } from '../engine/px';
@@ -163,7 +163,8 @@ function grass(p: Px): void {
   }
 }
 
-/** A SEAL let into its cup, aslant as the face is: `clean` a cut stone alight; else a stud of old bronze. */
+/** A SEAL let into its cup: `clean` a cut stone alight, aslant as the face is; else a round stud of bronze, its raised rim lit from the upper left and
+ *  dark at the lower right, a low boss in the middle of it. */
 export function seal(clean: boolean): Sprite {
   const p = new Px(16, 18);
   for (let py = 0; py < 18; py++) for (let px = 0; px < 16; px++) {
@@ -174,9 +175,14 @@ export function seal(clean: boolean): Sprite {
       if (q > 5.4) continue;
       p.set(px, py, q > 4.3 ? '#0c6a80' : v > 0.6 && u < 0 ? LIGHT[3] : v > 0.6 ? LIGHT[2] : u < 0 ? LIGHT[1] : LIGHT[0]);
     } else {
-      const q = Math.hypot(u, v);
-      if (q > 4.4) continue;
-      p.set(px, py, q > 3.5 ? (v > 0 ? '#8a6a3a' : '#3a2814') : v - u > 2.6 ? '#e0b872' : v - u > -0.5 ? '#a87c44' : '#7a5630');
+      // (round on the screen, not aslant: at a glance no cut stone)
+      const y = py + 0.5 - 9;
+      const q = Math.hypot(u, y);
+      if (q > 5.1) continue;
+      const lit = -(u + y) / Math.SQRT2;
+      if (q > 3.7) p.set(px, py, lit > 2.6 ? '#ffdf9c' : lit > 0.4 ? '#e09a4e' : lit > -2.6 ? '#7c4a22' : '#3c200e');
+      else if (q > 2.5) p.set(px, py, lit > 0 ? '#5e3516' : '#94592a');
+      else p.set(px, py, lit > 0.9 ? '#ffd48a' : lit > -0.9 ? '#cf8640' : '#8e5426');
     }
   }
   return p.sprite(8, 9, GRAIN);

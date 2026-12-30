@@ -8,7 +8,7 @@ extends RefCounted
 const NODES := {
 	"cnfour": ["Strong Back", "root", [9.9, 1.7], [], false, "You carry 1 more Barrel.",
 		[".XXXXX.", "XoooooX", "XXXXXXX", "XoooooX", ".XXXXX."]],
-	"cnkick": ["Kickback", "root", [9.9, 3.9], [], false, "Your roll becomes a shot into the floor: the shot throws you 4m, and hits enemies within 1.6m of where you stood for 80% damage.",
+	"cnkick": ["Kickback", "root", [9.9, 3.9], [], false, "Your roll becomes a shot into the ground: the shot throws you 4m, and hits enemies within 1.6m of where you stood for 80% damage.",
 		["XX.....", "XX.....", "XXX....", "XXXXXo.", "XXXXXX."]],
 	"cnbigger": ["Double Filled", "powder", [8.1, 0.9], ["cnfour"], false, "Barrels explode within 3.5m instead of 2.5m.",
 		["....oX.", "...X...", ".XXXX..", "XXoXXX.", ".XXXX.."]],

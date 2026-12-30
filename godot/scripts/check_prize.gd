@@ -97,7 +97,7 @@ func _one(pc, prize: String) -> void:
 	if dir != "":
 		await M._snap("%s/prize_%s_near.png" % [dir, prize])
 	await M._wait(0.6)
-	var line := "A monster on this level carries %s!" % P.NAME[prize]
+	var line := "A monster on this floor carries %s!" % P.NAME[prize]
 	var said: Array = M.loot.msgs.filter(func(q): return str(q["text"]) == line)
 	_line(told and said.size() == 1, "%s: come near, its finding told once: '%s' (%d times)" % [prize.capitalize(), line, said.size()])
 	# its mark on the map

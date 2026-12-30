@@ -23,7 +23,7 @@
 "jarHere": "The Crier's voice is in a jar somewhere in these sewers. The mystic would know what to do with the jar.",
 "jarGiven": "The mystic uncorks the jar. The Crier: \"My voice! Weeks in the dark, with nothing but rats to shout at.\" She gives you {w}.",
 "sealsAsk": "The mystic: \"The Censor's ink cannot lie near the city's three old seals. They are hidden in the side rooms below his hall. Find the seals first.\"",
-"sealsHere": "The city's three seals are hidden in the side rooms of this level. The Censor's ink cannot lie near the seals.",
+"sealsHere": "The city's three seals are hidden in the side rooms of this floor. The Censor's ink cannot lie near the seals.",
 "sealGot": "You take a CITY SEAL ({k} of 3).",
 "sealFloat": "CITY SEAL {k} / 3",
 "sealLabel": "City seal",
@@ -37,7 +37,7 @@
 "captainHere": "The knight-captain stands silent in the barracks. The knight-captain's voice is in a jar somewhere in this keep.",
 "captainSilent": "The knight-captain stands at his post, silent. The knight-captain's voice is in a jar somewhere in this keep.",
 "closedPrize": "An old task is done: {w}. {v}",
-"closed": "Old tasks from the levels behind you are over. You keep every reward you earned."
+"closed": "Old tasks from the floors behind you are over. You keep every reward you earned."
 },
 "title": {"seals": "THE CITY SEALS"},
 "log": {

@@ -10,7 +10,7 @@
 ## `taught`, kept with the Lexicon); LEVEL SELECT; BACK (Escape too). The picture put back a little behind them, in three thin
 ## steps.
 ##   THE LEVEL SELECT (ui/panels.ts drawFloors; defs.ts LEVEL_SELECT, his: “Test hero, any floor (Recommended)”): over the picture put
-## back into the dark, "Level select: choose a floor", "A test hero, levelled and geared for the floor. Not saved.", and the floors
+## back into the dark, "Floor select: choose a floor", "A test hero, levelled and geared for the floor. Not saved.", and the floors
 ## five to a row, each row a part of the way down with its name over it; a floor pressed opens the class cards for a test hero
 ## there (no mode: a test hero is Normal), their BACK back to the floors; BACK (Escape) to the options.
 ##   NEW GAME: the class cards (class_cards.gd) over the picture put back into the dark; their BACK, or Escape, back to the menu. A
@@ -295,7 +295,7 @@ func _items() -> Array:
 		] + ([["aim", main._touch.label(), "", false, false]] if _finger() else []) + ([["sides", main._touch.sides_label(), "", false, false]] if _finger() and main._touch.sides_on() else []) + [
 			["guide", "PROMPTS: OFF" if main != null and main.loot.taught else "PROMPTS: ON", "", false, false],
 			["practice", "PRACTICE ROOM", "", false, false],
-		] + ([] if level_select_hidden(main) else [["floors", "LEVEL SELECT", "", false, false]]) + ([["about", "ABOUT", "", false, false]] if About.on() else []) + ([["turn", main.turn_label(), "", false, false]] if _finger() and main.UPRIGHT_ON else []) + [
+		] + ([] if level_select_hidden(main) else [["floors", "FLOOR SELECT", "", false, false]]) + ([["about", "ABOUT", "", false, false]] if About.on() else []) + ([["turn", main.turn_label(), "", false, false]] if _finger() and main.UPRIGHT_ON else []) + [
 			["back", "BACK", "", false, false],
 		]
 	var out: Array = []
@@ -910,7 +910,7 @@ func _floors_layout() -> Dictionary:
 	var Hh := _H()
 	var big := 3 if W >= 380.0 else 2
 	var y := 6.0 + 9.0 * big + 1.0
-	var pitch := "Level select: choose a floor"
+	var pitch := "Floor select: choose a floor"
 	var head_y := y
 	y += 11.0
 	var lines := PF.wrap("A test hero, levelled and geared for the floor. Not saved.", W - 16.0, "small")

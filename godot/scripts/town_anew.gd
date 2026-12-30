@@ -42,7 +42,7 @@ int lit(int n, float l) {
 }
 float round_it(vec2 p) {
 	vec2 w = vec2(p.x / 32.0 + p.y / 16.0, p.y / 16.0 - p.x / 32.0) * 0.5 - vec2(9.5, 14.5);
-	// (the Trial Stone's alcove and the pool before it: its own light, not the ring's)
+	// (the Record Stone's alcove and the pool before it: its own light, not the ring's)
 	if (w.x < 0.3 && w.y < -0.9 && dot(w, w) > 10.6) return stone;
 	float d = abs(atan(w.x, w.y));
 	return d > run ? 0.0 : (run < 3.2 && run - d < 0.22 ? 1.4 : ring);
@@ -208,7 +208,7 @@ func smith(shadow: int, has_iron: bool) -> void:
 	_show("iron0", 99 if has_iron else 0)
 
 
-## The Trial Stone's alcove, lit by its rift so far (0 to 1; two flat steps on the way: `lit`): daily/day_stone.gd; painted by src/art/town_anew.ts riftLight.
+## The Record Stone's alcove, lit by its rift so far (0 to 1; two flat steps on the way: `lit`): daily/day_stone.gd; painted by src/art/town_anew.ts riftLight.
 func stone_light(k: float) -> void:
 	_ground_mat.set_shader_parameter("stone", k)
 

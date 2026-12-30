@@ -250,8 +250,8 @@ var steps := [1, 1]
 var one_told := false
 var risen_on := ""
 var fallen_run := {}
-const ENDLESS_OPENS := "Endless mode is open: the waypoint leads to endless levels, each level harder than the last. Hardcore."
-const ENDLESS_OPENS_DELVE := "Endless mode is open: the waypoint leads to endless levels. Delve deeper at the gate in the Shaft's Rim for harder monsters, rarer gear and more magic find. Hardcore."
+const ENDLESS_OPENS := "Endless mode is open: the waypoint leads to endless floors, each floor harder than the last. Hardcore."
+const ENDLESS_OPENS_DELVE := "Endless mode is open: the waypoint leads to endless floors. Delve deeper at the gate in the Shaft's Rim for harder monsters, rarer gear and more magic find. Hardcore."
 var endless := 0
 var endless_floor := 0
 var in_endless := false
@@ -282,6 +282,10 @@ var best_delve := 1
 ## (each hero's deepest: class -> {"depth": the deepest depth he has delved to, "endless": the last endless level cleared at it}; the
 ## record stone's leaderboard)
 var delve_best_by := {}
+## THE RECORD STONE (record_page.gd): the deepest level beaten with each hero, {cls: level}, the player's for good: a hero who falls or is begun anew takes nothing of it away
+## (save.gd meta `deepest`). Counted as a level's boss falls, on a level of the portal's alone. `deepest_new`: whose is new since the stone's page was last open.
+var deepest := {}
+var deepest_new := {}
 ## (the gate's DELVE DEEPER pressed once, waiting for the second press that delves: seconds left, by the clock, for the game stands
 ## still while the gate's page is open)
 var _delve_ask_until := 0
@@ -308,7 +312,7 @@ func delve_deeper() -> String:
 	if delve_ask <= 0.0:
 		delve_ask = float(DELVE["confirm"])
 		# (PERCENT_WORDS: percent_words.gd)
-		var line := preload("res://scripts/percent_words.gd").say("Delve to Depth %d? Monsters gain another 33%% life and damage, and gear drops as if %d levels deeper. You cannot return to a lower depth. Press again to delve." % [delve + 1, int(DELVE["power"]) * delve])
+		var line := preload("res://scripts/percent_words.gd").say("Delve to Depth %d? Monsters gain another 33%% life and damage, and gear drops as if %d floors deeper. You cannot return to a lower depth. Press again to delve." % [delve + 1, int(DELVE["power"]) * delve])
 		loot.say(line, Color("#7af8f0"))
 		sfx.play("click")
 		return line
@@ -316,7 +320,7 @@ func delve_deeper() -> String:
 	delve += 1
 	best_delve = maxi(best_delve, delve)
 	delve_note(0)
-	var said := "Depth %d. The levels below are harder now, and richer." % delve
+	var said := "Depth %d. The floors below are harder now, and richer." % delve
 	loot.say(said, Color("#7af8f0"))
 	sfx.play("power", linear_to_db(0.9))
 	if hero != null:
@@ -514,7 +518,7 @@ func endless_tough() -> float:
 static func endless_name(level: int) -> String:
 	# (ONE RUN: simply the next floor)
 	if OneRun.on():
-		return ("Level %d" if PortalRun.on() else "Floor %d") % (last_built() + maxi(1, level))
+		return "Floor %d" % (last_built() + maxi(1, level))
 	return "Endless %d" % maxi(1, level)
 
 
@@ -684,6 +688,8 @@ var quarters := 0
 var gate_taught := false
 ## (THE POTION SHOWN, potion_lesson.gd: whether this player has drunk the one it asks for; the account's, as the gate's; and the lesson itself)
 var potion_told := false
+## (HIT THE BELL TO BREAK OUT, once: act2/crier_fight_fx.gd; the account's too)
+var bell_told := false
 var potion_lesson = null
 ## (THE FIRST BURN SHOWN, burn_lesson.gd)
 var burn_lesson = null
@@ -2172,7 +2178,7 @@ func _ready() -> void:
 	if first == "":
 		first = "floor2" if _arg("only") in ["floor2", "cellrow", "climber", "climbers", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["testpage", "town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "titlealive", "saveeach_live", "brawlersave_live", "nowords", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "lasthall", "allplaces", "lightdeep", "picked", "wsintro", "fanfare", "packs", "finalmusic", "memfloors", "bigpics", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "smithlessons", "handlesson", "burntut", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown", "citytown", "citystair", "citymore"] else "town"
 	# (THE SAVED GAME: the Lexicon and the stash, and the run in progress, read back; he comes back in his town: game.ts restore)
-	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only").begins_with("daily") or _arg("only") in ["save_write", "save_read", "onefloor_read", "fall_live", "title_live", "saveeach_live", "brawlersave_live", "nowords", "stairsrule", "death610", "bossretry_live", "onelife_live", "onerun", "portalsave", "onerunfilm", "runsaves", "saveover", "pageswalk", "threeweapons", "runfilm", "playjoin", "playfilm", "testpage"]
+	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only").begins_with("daily") or _arg("only") in ["save_write", "save_read", "onefloor_read", "fall_live", "title_live", "saveeach_live", "brawlersave_live", "nowords", "stairsrule", "death610", "bossretry_live", "onelife_live", "onerun", "portalsave", "onerunfilm", "runsaves", "saveover", "pageswalk", "threeweapons", "runfilm", "playjoin", "playfilm", "testpage", "recordstone_live"]
 	var fresh := new_hero.duplicate()
 	new_hero = {}
 	var carried := carry_on
@@ -2215,6 +2221,8 @@ func _ready() -> void:
 		var file := Save.read()
 		if file.get("meta") is Dictionary:
 			Save.restore_meta(self, file["meta"])
+		if not (file.get("meta") is Dictionary and file["meta"].get("deepest") is Dictionary):
+			Save.fill_deepest(self, [file.get("run")] + Save.others.values())
 		if file.get("run") is Dictionary and fresh.is_empty():
 			Save.restore_run(self, file["run"])
 			_restored = file["run"]
@@ -2340,11 +2348,11 @@ func _ready() -> void:
 			loot.say("Boss door: %s. Your hero can die in the boss fight. The game saves nothing from the fight." % boss_fight.name_of, Color("#7af8f0"))
 		elif trial > 0 and daily == null:
 			# (game.ts readyFor: what he is told)
-			loot.say("Test hero, level %d. Not saved. Your words are in the INVENTORY." % loot.level if trial >= 2 else "Test hero. Not saved.", Color("#7af8f0"))
+			loot.say("Test hero, hero level %d. Not saved. Your words are in the INVENTORY." % loot.level if trial >= 2 else "Test hero. Not saved.", Color("#7af8f0"))
 	elif carried != "" and not _restored.is_empty():
 		# (A SAVE EACH: another hero carried on from his card: in his town as CONTINUE leaves him, the start screen not raised again)
 		_resume()
-	elif saving and _arg("cls") == "" and (_arg("only").begins_with("daily") or _arg("only") in ["", "title_live", "saveeach_live", "brawlersave_live", "nowords", "onerun", "portalsave", "onerunfilm", "runsaves", "saveover", "pageswalk", "threeweapons", "runfilm", "playjoin", "playfilm", "testpage"] + (["onelife_live"] if preload("res://scripts/check_one_life.gd").stage > 0 else [])) and wake_note == "" and not woke:
+	elif saving and _arg("cls") == "" and (_arg("only").begins_with("daily") or _arg("only") in ["", "title_live", "saveeach_live", "brawlersave_live", "nowords", "onerun", "portalsave", "onerunfilm", "runsaves", "saveover", "pageswalk", "threeweapons", "runfilm", "playjoin", "playfilm", "testpage", "recordstone_live"] + (["onelife_live"] if preload("res://scripts/check_one_life.gd").stage > 0 else [])) and wake_note == "" and not woke:
 		# (THE HANNAR MANOR GAMES SPLASH first, as the game begins for him: splash.gd; not in the checks' runs)
 		if OneLife.to_cards:
 			# (ONE LIFE: from a lost hero straight to the hero cards, for the next)
@@ -2487,7 +2495,7 @@ func _resume() -> void:
 func welcome_line() -> String:
 	# (ONE FLOOR IS ONE RUN: a floor left halfway, picked up again)
 	if not kept_floor.is_empty() and not is_home(place):
-		return "Welcome back. You stand where you left off." if OneRun.on() else "Welcome back. Your run goes on where you left the level."
+		return "Welcome back. You stand where you left off." if OneRun.on() else "Welcome back. Your run goes on where you left the floor."
 	if not stairs_blocked_on() and not OneFloor.on():
 		return preload("res://scripts/phone_words.gd").f("Welcome back. The gate leads to dungeon %d.", [maxi(1, last_floor)])
 	# (THE PORTAL RUN: where he goes next, no more)
@@ -3473,7 +3481,7 @@ func _build(where: String, arrive: String) -> void:
 			for m in monsters.list:
 				var pz: String = PrizeCarry.prize_of(m)
 				if pz != "":
-					loot.say("A monster on this level carries %s." % PrizeCarry.NAME[pz], PrizeCarry.COL[pz][2])
+					loot.say("A monster on this floor carries %s." % PrizeCarry.NAME[pz], PrizeCarry.COL[pz][2])
 					break
 		# (ENDLESS ANY LEVEL: the Bells on an endless level of a floor that has none of its own, by the level's luck: bells_any.gd)
 		if in_endless and where != "final" and monsters.bells.is_empty() and BellsAny.ON:
@@ -4440,8 +4448,22 @@ func way_down() -> int:
 	return n
 
 
+## (THE RECORD STONE) The level he is on is beaten: the deepest with this hero so far is kept, and told in one line.
+func deepest_beaten() -> void:
+	if not PortalRun.on() or not PortalRun._his(self) or boss_fight != null or hero == null or is_home(place):
+		return
+	var c := str(hero.cls)
+	var n: int = PortalRun.level(self)
+	if n <= int(deepest.get(c, 0)):
+		return
+	deepest[c] = n
+	deepest_new[c] = true
+	loot.say("NEW BEST: FLOOR %d WITH THE %s" % [n, str(Words.data()["classes"][c]["name"]).to_upper()], Color("#7af8f0"))
+
+
 ## (ONE FLOOR IS ONE RUN) The floor's boss fallen (home_way.gd): the floor is his, whatever comes after.
 func floor_won() -> void:
+	deepest_beaten()
 	if in_endless:
 		return
 	var n: int = PortalRun.level(self) if PortalRun.counts(self) else int(map.depth)
@@ -4476,6 +4498,7 @@ func go_home() -> void:
 	if PortalRun.on():
 		preload("res://scripts/town_talk.gd").won(self, n if not in_endless else last_built() + endless, str(PortalRun.of(self)["card"]))
 	if in_endless:
+		floor_won()
 		var was := endless
 		best_endless = maxi(best_endless, was)
 		delve_note(was)
@@ -4489,7 +4512,7 @@ func go_home() -> void:
 		_into_light()
 		return
 	floor_won()
-	var line: String = "Level %d cleared." % n if PortalRun.counts(self) else "%s cleared." % preload("res://scripts/phone_words.gd").place_of(map.title)
+	var line: String = "Floor %d cleared." % n if PortalRun.counts(self) else "%s cleared." % preload("res://scripts/phone_words.gd").place_of(map.title)
 	var opens := false
 	match n:
 		5:
@@ -6665,6 +6688,9 @@ func _shoot(hero: Hero, dir: String) -> void:
 	if _arg("only") == "twogrounds": await load("res://scripts/check_two_grounds.gd").new().run(self, hero, dir); get_tree().quit(); return
 	if _arg("only") == "groundscost": await load("res://scripts/check_grounds_cost.gd").new().run(self, hero, dir); get_tree().quit(); return
 	if _arg("only") == "dollpace": await load("res://scripts/check_doll_pace.gd").new().run(self, hero, dir); get_tree().quit(); return
+	if _arg("only") == "bigshare": await load("res://scripts/check_big_share.gd").new().run(self, hero, dir); get_tree().quit(); return
+	if _arg("only") == "criernotes": await load("res://scripts/check_crier_notes.gd").new().run(self, hero, dir); get_tree().quit(); return
+	if _arg("only") == "floorwords": await load("res://scripts/check_floor_words.gd").new().run(self, hero, dir); get_tree().quit(); return
 	if _arg("only") == "meldkind": await load("res://scripts/check_meld_kind.gd").new().run(self, hero, dir); get_tree().quit(); return
 	if _arg("only") == "damagewordkind": await preload("res://scripts/check_damage_words.gd").new().run_kind(self, hero, dir); get_tree().quit(); return
 	if _arg("only") == "crash":
@@ -7275,8 +7301,8 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (HOW STRONG A REAL HERO IS, level after level with the same one: --only=realhero, tools/real_hero.sh: check_real_hero.gd)
-	if _arg("only") == "realhero":
-		await load("res://scripts/check_real_hero.gd").new().go(self, hero, dir)
+	if _arg("only") in ["realhero", "realquick"]:
+		await load("res://scripts/check_real_%s.gd" % _arg("only").trim_prefix("real")).new().go(self, hero, dir)
 		return
 	if _arg("only") == "playfilm":
 		await load("res://scripts/%s.gd" % ("check_portal_play_film" if PortalRun.on() else "check_play_film")).new().go(self, hero, dir)
@@ -7353,11 +7379,6 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_amalgam_poses.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
-	# (THE SILENCE OF AN ENTRANCE: --only=silence --bosskind=crier --crierintro=1, check_silence.gd)
-	if _arg("only") == "silence":
-		await preload("res://scripts/check_silence.gd").new().run(self, hero, dir)
-		get_tree().quit()
-		return
 	# (BOSS INTROS: --only=bossintro [--bosskind=unfinished], check_boss_intro.gd)
 	if _arg("only") == "bossintro":
 		await preload("res://scripts/check_boss_intro.gd").new().run(self, hero, dir)
@@ -7371,11 +7392,6 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (NOBODY TOUCHES HIM IN AN ENTRANCE: --only=scenesafe [--bosskind=chained], check_scene_safe.gd)
 	if _arg("only") == "scenesafe":
 		await preload("res://scripts/check_scene_safe.gd").new().run(self, hero, dir)
-		get_tree().quit()
-		return
-	# (THE SILENCE OF AN ENTRANCE: --only=silence --bosskind=crier --crierintro=1, check_silence.gd)
-	if _arg("only") == "silence":
-		await preload("res://scripts/check_silence.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE PRINCE'S ENTRANCE CUT SHORT: --only=princecut --princeintro=1, check_prince_cut.gd)
@@ -7585,6 +7601,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE FIRST HAND SHOWN AT THE STRANGER, hand_lesson.gd: check_hand_lesson.gd)
 	if _arg("only") == "handlesson":
 		await load("res://scripts/check_hand_lesson.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE RECORD STONE, record_page.gd: check_record_stone.gd)
+	if _arg("only") in ["recordstone", "recordstone_live"]:
+		await load("res://scripts/check_record_stone.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "royallesson":
@@ -12044,8 +12065,8 @@ func _descent_shots(h: Hero, dir: String) -> void:
 	# (the cage's ride up played out first, town_cage.gd: the hero held in it till then)
 	await _w_until(func(): return town.cage == null or town.cage.state != "rising", 12.0)
 	await _wait(0.3)
-	await _d_step(dir, "town_up_the_cage", place == "town" and town.barred and _wu_said("Prison Level 5 cleared") != "",
-		"up the cage to town: \"%s\"; the gate still barred (way depth %d)" % [_wu_said("Prison Level 5 cleared"), way_depth])
+	await _d_step(dir, "town_up_the_cage", place == "town" and town.barred and _wu_said("Prison Floor 5 cleared") != "",
+		"up the cage to town: \"%s\"; the gate still barred (way depth %d)" % [_wu_said("Prison Floor 5 cleared"), way_depth])
 	# --- the Meldstone given ---
 	h.world = _spot_near(Vector2(9.5, 14.5), 1.4, h.world)
 	await _wait(0.5)
@@ -12140,7 +12161,7 @@ func _descent_shots(h: Hero, dir: String) -> void:
 	# --- home: the camp inside Vellum's gate, his town from now on (game/camp.ts; game.ts takeWay 'on' from the Fen) ---
 	if place == "camp":
 		await _wait(1.2)
-		var home: String = _wu_said("The Sunken Fen, Level 10 cleared. The siege is broken.")
+		var home: String = _wu_said("The Sunken Fen, Floor 10 cleared. The siege is broken.")
 		await _d_step(dir, "home", home != "" and way_depth >= 11 and home_place() == "camp" and h.world.distance_to(Vector2(13.6, 22.5)) < 0.3,
 			"home: in through the city gate into the camp inside Vellum's gate, at its mouth (%.1f, %.1f), his town from now on (way depth %d): \"%s\"" % [h.world.x, h.world.y, way_depth, home])
 	print("DESCENT: %d of %d steps as the game has them%s" % [_d_n - _d_bad.size(), _d_n, ("; not: " + ", ".join(_d_bad)) if not _d_bad.is_empty() else ""])
@@ -13303,12 +13324,12 @@ func death_info() -> Dictionary:
 	var fell: String = (("Fell on floor %d" % OneRun.number(self, fall_endless)) if OneRun.on() else "Fell in " + endless_name(fall_endless)) if fall_endless > 0 and not w else preload("res://scripts/phone_words.gd").f("Fell in dungeon %d", [fall_depth])
 	if PortalRun.active(self) and not w:
 		fell = "Fell on %s" % PortalRun.name_here(self)
-	var rows: Array = [("%s, hero level %d" if PortalRun.on() else "%s, level %d") % [str(Words.data()["classes"][hero.cls]["name"]), loot.level], fell]
+	var rows: Array = ["%s, hero level %d" % [str(Words.data()["classes"][hero.cls]["name"]), loot.level], fell]
 	var after := ""
 	if w:
 		after = wake_line(fall_lost, fall_depth)
 	else:
-		rows.append(("%d level%s cleared, %d monsters slain" if PortalRun.on() else "%d dungeon%s cleared, %d monsters slain") % [loot.cleared, "" if loot.cleared == 1 else "s", loot.kills])
+		rows.append(("%d floor%s cleared, %d monsters slain" if PortalRun.on() else "%d dungeon%s cleared, %d monsters slain") % [loot.cleared, "" if loot.cleared == 1 else "s", loot.kills])
 		var words := 0
 		for k in loot.lexicon:
 			words += int(loot.lexicon[k])
