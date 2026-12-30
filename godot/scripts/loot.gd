@@ -36,6 +36,7 @@
 ##   gear and of the furnace going out).
 ##   THE MELDSTONE (game/quests15.ts, the wordsmith's quest; game/melds.ts STONE_RISE; game.ts dropLoot, updateDrops,
 ##   takeMeldstone, meldAskDue; render/meld_drops.ts riseOf, takenOf; art/meld_drops.ts, its pictures, tools/godot_fx.ts `ms_`):
+##   (THE PORTAL RUN: the boss of floor 3 leaves it, whichever was dealt, or the next one after: _first_stone.) Before that:
 ##   once the armourer has rewarded him, the wordsmith asks for it (`meld_ask`); as the Fleshmancer dies (fleshmancer.gd) it
 ##   waits under the floor while he is dragged down (2.6 s), its light cracking the floor, then bursts up spinning where he went
 ##   down, its halves torn apart, slams together and comes down to hang, turning to and fro, "Meldstone" over it; it cannot be
@@ -980,6 +981,8 @@ func on_kill(m) -> void:
 	var deep := p >= int(_uniques.get("loot2", {}).get("from", 6))
 	# (ENDLESS_KEY: THE WARPED WORDSMITH, the best drops in the game (game.ts finalLoot, final_arena.ts FINAL_LOOT): a great hoard of
 	# gold, six pieces of a boss's first quality, two words, a life orb; one kill in four, one of his own two uniques)
+	if m.boss and other == null:
+		_first_stone(m, at)
 	if m.kind == "wsboss":
 		var F: Dictionary = {"gold": [70, 110], "items": 6, "words": 2}
 		if main != null and main.get("final_data") is Dictionary and main.final_data.has("loot"):
@@ -2990,6 +2993,9 @@ func burn_tut_offered() -> bool:
 	# (he was told NOT NOW: burn_lesson.gd)
 	if BurnLesson.not_now(main):
 		return false
+	# (put off once, and the first meld's turn: meld_lesson.gd)
+	if main.talk_said.has(BurnLesson.NO) and MeldLesson.goes_first(main):
+		return false
 	return not BurnLesson.spent(self)
 
 
@@ -3042,7 +3048,7 @@ const STONE_WAIT := 2.6
 const STONE_STANDS := 1.2
 const MELD_COLOR := Color("#5ce8f8")
 ## (game/quests15.ts QUEST_TEXT; game.ts takeMeldstone)
-const MELD_ASK := "The wordsmith: \"The cult holds the prison yet. Under the ossuary lies their stronghold, and in it the MELDSTONE. Bring it to me, and I will unbar the gate down the mountain.\""
+const MELD_ASK := "The wordsmith: \"The MELDSTONE melts two runes into a single rune. Defeat the boss and bring me the MELDSTONE.\""
 const MELD_TAKES := "The wordsmith takes the MELDSTONE."
 const MELD_WORDS := "He gives you two words, %s and %s, to meld."
 ## (render/meld_drops.ts: how high it hangs, how far it bobs; RISE and TAKEN, the moments of its rising and of its taking)
@@ -3080,9 +3086,88 @@ func _giver_says(who: String, line: String) -> void:
 		say(line, MSG_QUEST)
 
 
-## THE FLESHMANCER DEAD (fleshmancer.gd died; game.ts dropLoot): until it has been brought to the wordsmith, and while none lies
-## there yet, the Meldstone, under the floor just where he went down (STONE_RISE), to burst up out of it.
-func meldstone_rises(at: Vector2) -> void:
+## THE FIRST MELD AFTER FLOOR 3 (30 Dec 2026, his pick of when a new player's first meld comes: “After floor 3 (Recommended)”; the first word after floor 1, crafting after floor 2).
+## The boss of floor MELD_FROM, whichever was dealt, leaves the Meldstone, and with it the runedust one meld costs, no more. Who is past that floor without the stone gets it of the next
+## boss he beats, on any floor. It rises once the boss's end has played (boss_end.gd), and the way home waits till it stands (home_way.gd). The Fleshmancer sees to his own.
+const MELD_FROM := 3
+func _first_stone(m, at: Vector2) -> void:
+	if meld != "" or main == null or not main.PortalRun.quiet(main) or not main.PortalRun._his(main) or str(m.kind) == "fleshmancer":
+		return
+	if int(main.endless) <= 0 and main.PortalRun.level(main) < MELD_FROM:
+		return
+	# (another boss of the floor still stands: the last to fall leaves it)
+	if monsters != null and monsters.list.any(func(o): return is_instance_valid(o) and o != m and o.boss and not o.dead):
+		return
+	var wait: float = m.BossEnd.secs(m)
+	meldstone_rises(at, wait, m)
+	var lacks := meld_cost() - dust()
+	if lacks > 0 and main.quest610 != null and not main.PortalRun.leaves_dust(main):
+		main.quest610.drop_dust(_before_body(at), lacks, wait + DUST_WAIT - STONE_WAIT)
+
+
+## How long till a Meldstone on its way out of the floor stands, 0 if none is (home_way.gd: the way home opens after it).
+func stone_comes() -> float:
+	for d in _drops:
+		if d["kind"] == "stone":
+			return maxf(0.0, STONE_STANDS + 0.5 - float(d["age"]))
+	return 0.0
+
+
+## Before the body that lies at `at`, on our side of it, and clear of what else lies there: in a great heap of a boss nobody would see it.
+func _before_body(at: Vector2) -> Vector2:
+	var stands_on := _fetchable()
+	for clear in [1.3, 0.9, 0.0]:
+		for far in [3.0, 2.6, 3.5, 2.2]:
+			for k in 9:
+				var p := at + Vector2.from_angle(PI / 4.0 + (k + 1) / 2 * PI / 12.0 * (1 if k % 2 == 0 else -1)) * float(far)
+				if stands_on.call(p) and _drops.all(func(d): return d["kind"] == "stone" or d["kind"] == "gold" or d["at"].distance_to(p) >= clear):
+					return p
+	return stone_place(at)
+
+
+## Where the Meldstone can stand and be fetched, as near as can be to where the boss fell: on floor, not in a wall, not over water or a drop, and to be walked to from where the hero is.
+func stone_place(at: Vector2) -> Vector2:
+	var stands_on := _fetchable()
+	if stands_on.call(at):
+		return at
+	var best := Vector2.INF
+	for dy in range(-14, 15):
+		for dx in range(-14, 15):
+			var p := Vector2(floorf(at.x) + dx + 0.5, floorf(at.y) + dy + 0.5)
+			if (best == Vector2.INF or p.distance_squared_to(at) < best.distance_squared_to(at)) and stands_on.call(p):
+				best = p
+	return best if best != Vector2.INF else hero.world
+
+
+## func(place): whether the stone can stand and be fetched there: walked to within WALKS tiles of him each way.
+const WALKS := 26
+func _fetchable() -> Callable:
+	var seen := PackedByteArray()
+	seen.resize(map.w * map.h)
+	var from := Vector2i(floori(hero.world.x), floori(hero.world.y))
+	var walks: bool = map.walkable(from.x, from.y)
+	var q: Array[Vector2i] = []
+	if walks:
+		q.append(from)
+	var i := 0
+	while i < q.size():
+		var c := q[i]
+		i += 1
+		for s in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var n: Vector2i = c + s
+			if n.x >= 0 and n.y >= 0 and n.x < map.w and n.y < map.h and absi(n.x - from.x) <= WALKS and absi(n.y - from.y) <= WALKS and seen[n.y * map.w + n.x] == 0 and map.walkable(n.x, n.y):
+				seen[n.y * map.w + n.x] = 1
+				q.append(n)
+	return func(p: Vector2) -> bool:
+		var x := floori(p.x)
+		var y := floori(p.y)
+		return x >= 0 and y >= 0 and x < map.w and y < map.h and (not walks or seen[y * map.w + x] == 1) and map.walkable(x, y) and _on_floor(p) and map.fits(p.x, p.y, 0.3)
+
+
+## A boss dead who leaves it (_first_stone; fleshmancer.gd died): until it has been brought to the wordsmith, and while none lies there yet, the Meldstone, under the floor just where he
+## went down (STONE_RISE), to burst up out of it, `wait` seconds from now. `of`: the boss, whose end may carry him on: it rises where he lies in the end.
+## `kept`: it lay just there as the game was closed (floor_keep.gd).
+func meldstone_rises(at: Vector2, wait := STONE_WAIT, of = null, kept := false) -> void:
 	if main != null and main.daily != null:
 		return
 	if meld != "" or stands == null or map == null:
@@ -3090,7 +3175,7 @@ func meldstone_rises(at: Vector2) -> void:
 	for d in _drops:
 		if d["kind"] == "stone":
 			return
-	var p := at if map.open_at(floori(at.x), floori(at.y)) else _scatter(at)
+	var p := at if kept else stone_place(at) if of == null else _before_body(at)
 	var holder := Node2D.new()
 	stands.add_child(holder)
 	var pics: Array = []
@@ -3104,13 +3189,21 @@ func meldstone_rises(at: Vector2) -> void:
 	label.z_index = 60
 	label.visible = false
 	stands.add_child(label)
-	_drops.append({"kind": "stone", "at": p, "node": holder, "age": -STONE_WAIT, "pics": pics, "label": label, "slammed": false})
+	_drops.append({"kind": "stone", "at": p, "node": holder, "age": -wait, "pics": pics, "label": label, "slammed": false, "of": of})
 
 
 ## THE MELDSTONE AS IT DROPS AND LIES (render.ts standMeldDrop; render/meld_drops.ts riseOf): the crack of its light in the
 ## floor, then it shoots up spinning, its halves torn apart, hangs, slams together in a burst of light (the screen kicked),
 ## and comes down to hang over the floor, turning to and fro, named; its light on the floor under it.
 func _show_stone(d: Dictionary) -> void:
+	if d.get("of") != null and float(d["age"]) >= float(RISE["crack_from"]):
+		if is_instance_valid(d["of"]):
+			d["at"] = _before_body(d["of"].world)
+			for t in main.quest610._things if main.quest610 != null else []:
+				if t["what"] == "dust" and float(t["age"]) < 0.0:
+					t["at"] = _scatter(d["at"])
+					t["node"].position = Iso.to_screen(t["at"].x, t["at"].y)
+		d["of"] = null
 	var R := rise_of(d["age"], _clock)
 	var at: Vector2 = d["at"]
 	var scr := Iso.to_screen(at.x, at.y)

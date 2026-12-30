@@ -17,7 +17,7 @@
 ##     10% harder a level, 3% past the twentieth step (main.gd endless_tough).
 ##   NO QUESTS (QUESTS; `--portalquests=1` has the one-floor quests back, told on arrival: quests_one_floor.gd): no line, no log, no mark, no thing
 ##     of theirs on a floor, and nobody in town who asks or takes. A stronghold gives its runedust, the bells and the royals' cards what they gave.
-##     The two stones stay, for the wordsmith's words and his melding: the Master Rune-stone (level 1), the Meldstone (level 5).
+##     The two stones stay, for the wordsmith's words and his melding: the Master Rune-stone (level 1), the Meldstone (floor 3).
 ##     WHAT THEY GAVE, A LEVEL'S BOSS LEAVES: portal_gifts.gd.
 ##   ON ARRIVAL one thing is said, once: the boss's name, under the level's (`arrive`).
 ##   main.portal: {level: the one he goes to next, or is on; card: which; deck: the cards still to come, the next first; last: the ordinary card

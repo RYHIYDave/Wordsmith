@@ -185,7 +185,7 @@ func pieces() -> Array:
 						float(k.t) >= float(KB.KEY_DROP["fall"]))
 					kp["ready"] = func(): k.t = maxf(float(k.t), float(KB.KEY_DROP["fall"]) + float(KB.KEY_DROP["rest"]))
 					out.append(kp)
-	# (floor 5: the Meldstone, risen where the Fleshmancer went down)
+	# (the Meldstone, risen where a boss went down: loot.gd _first_stone)
 	if main.loot != null:
 		for d in main.loot._drops:
 			if d["kind"] == "stone":
@@ -431,7 +431,16 @@ func _process(_dt: float) -> void:
 					var k := int(m.get_meta("piece"))
 					m.remove_meta("piece")
 					main.quest610._drop_piece(k, m.world)
+		var takes: bool = main.home_way != null and is_instance_valid(main.home_way) and main.home_way.state == "taking"
+		if takes and main.quest610 != null:
+			# (and the runedust that lies there)
+			for t in main.quest610._things:
+				if t["what"] == "dust":
+					_bring_thing(t)
 		for p in pieces():
+			# (THE MELDSTONE rises where the boss fell, for him to see and take: loot.gd; it too comes only as he is taken home)
+			if p["id"] == "stone" and not takes:
+				continue
 			# (QUESTS_ONE_FLOOR: the songbird lies before the throne for him to see and take; it comes only as he is taken home)
 			if p["carrier"] == "" and not (QOF.on() and p["id"] == "q16:bird" and main.home_way != null and is_instance_valid(main.home_way) and main.home_way.state != "taking"):
 				_come(p)

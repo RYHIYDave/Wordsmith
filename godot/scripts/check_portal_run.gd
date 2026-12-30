@@ -888,7 +888,8 @@ func _hear_first(shots := "") -> Array:
 func _tap_through(shots := "") -> Array:
 	var out: Array = []
 	var k := 0
-	while M.talk_up() and k < 12:
+	# (a question of his is answered by whoever asked for the talk)
+	while M.talk_up() and k < 12 and not M.talk._asks():
 		var P = M.talk
 		out.append(str(P.lines[P.at]))
 		_lines.append([P.who, str(P.lines[P.at]), "talk"])
@@ -1008,9 +1009,9 @@ func _plays() -> void:
 	_line(L.size() == 1, "after the first trip: %s" % [L])
 	await M._wait(1.2)
 	await _shot("p3_gives")
-	_line(M.loot.ring_lit, "the stone handed in after it, the ring lit")
-	# (THE FIRST WORD'S LESSON, word_lesson.gd: as the word comes he asks, SHOW ME, and it is gone through)
+	# (THE FIRST WORD'S LESSON, word_lesson.gd: he asks, SHOW ME, the word comes, and it is gone through)
 	var word_why: String = await _smith_lesson("word")
+	_line(M.loot.ring_lit, "the stone handed in after it, the ring lit")
 	_line(word_why == "", "the word comes and he asks: shown it to the end%s" % ["" if word_why == "" else ": " + word_why])
 	await M._wait(4.0)
 	early_burn = early_burn or M.loot.burn_tut_offered() or M.quest610.givers().has("armourer")
@@ -1018,7 +1019,8 @@ func _plays() -> void:
 	var burnt := 0
 	for lv in range(2, to + 1):
 		if M.loot.meld == "stone":
-			# (the Meldstone, after the fifth)
+			# (the Meldstone, after the third: loot.gd _first_stone)
+			_line(lv == 4 and M.quest610.givers() == ["wordsmith"] and M.quest610.dust == 1, "home from level %d with the Meldstone and runedust %d; the mark stands over %s" % [lv - 1, M.quest610.dust, M.quest610.givers()])
 			var at: Vector2 = M.town.smith_at()
 			h.world = M._free_near(at + Vector2(1.2, 1.0))
 			h._place()
@@ -1138,7 +1140,8 @@ func _first() -> void:
 	var L: Array = []
 	var k := 0
 	var pos0: float = W.pos
-	while M.talk_up() and k < 12:
+	# (a question of his is answered by whoever asked for the talk)
+	while M.talk_up() and k < 12 and not M.talk._asks():
 		var P = M.talk
 		L.append(str(P.lines[P.at]))
 		for i in 21:
@@ -1813,6 +1816,9 @@ func _smith_lesson(kind: String) -> String:
 		return "he does not ask (%s, runedust %d)" % [M.town.prompt, M.loot.dust()]
 	await B._frames(14)
 	await B._choice(0)
+	# (what he hands over is on its way first)
+	if not await B._until(func(): return B.B.up(), 600):
+		return "the lesson does not begin"
 	for k in range(1, 9):
 		if k > B.B.seq.size():
 			break

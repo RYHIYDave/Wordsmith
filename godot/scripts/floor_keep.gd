@@ -288,7 +288,7 @@ static func put_back(main, k: Dictionary) -> void:
 			"word":
 				L._word(at, str(e["word"]), true)
 			"stone":
-				L.meldstone_rises(at)
+				L.meldstone_rises(at, 0.0, null, true)
 				for d in L._drops:
 					if d["kind"] == "stone":
 						d["age"] = L.STONE_STANDS
