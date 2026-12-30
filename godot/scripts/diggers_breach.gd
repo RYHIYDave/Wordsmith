@@ -1358,14 +1358,15 @@ func _take_monsters() -> void:
 	if M._monsters == null:
 		return
 	for m in M._monsters.list:
-		if is_instance_valid(m) and m.art != null and m.art.name == "breachfm":
+		if is_instance_valid(m) and m.art != null and (m.art.name == "breachfm" or m.has_meta("breach_keeper")):
 			fm_m = m
 	if fm_m == null:
 		return
 	fm_m.world = w(FM_AT.x, FM_AT.y)
 	fm_m.face = to_heap(fm_m.world)
-	fm_m.sleep_list = "atHeap"
-	fm_m._set_list("atHeap", true)
+	if fm_m.art.has("atHeap"):
+		fm_m.sleep_list = "atHeap"
+		fm_m._set_list("atHeap", true)
 	if fm_m.h2 != null and "breach" in fm_m.h2:
 		fm_m.h2.breach = self
 	var k := 0

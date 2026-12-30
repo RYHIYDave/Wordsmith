@@ -566,6 +566,9 @@ var _say_kept := {}
 ## (FLOOR 6 LONGER, THE CARVERS' FLOOR: "loose" or "held" for a half-cut golem (held: stuck in the wall, no pace, till torn free),
 ## "foreman" for the foreman, "bed" for the rubblings at the cutting bed's foot: act1/quarry_carvers.gd; "" elsewhere)
 var carvers := ""
+## (who_lives.gd: the kind whose place he has, and that one's size: his own strength is that one's)
+var stood := ""
+var stood_size := ""
 
 
 func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
@@ -601,6 +604,13 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 	_anim_t = m.get("animT", 0.0)
 	shield = float(m.get("shield", 0.0))
 	form = int(m.get("form", 0))
+	# (WHO LIVES ON WHICH FLOOR: whom he stands in for: who_lives.gd)
+	stood = str(m.get("stood", ""))
+	stood_size = str(m.get("stood_size", ""))
+	if m.has("stood_at"):
+		set_meta("stood_at", m["stood_at"])
+	if m.has("breach_keeper"):
+		set_meta("breach_keeper", true)
 	_moves = MM.moves_of(kind, champion)
 	own_seed = float(m.get("seed", randf()))
 	# (what its kind's rules keep about it as the game laid it: floor 14's patients lying in their beds)

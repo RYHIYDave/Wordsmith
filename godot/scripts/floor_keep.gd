@@ -31,7 +31,8 @@ static func dice(place: String, n: int) -> void:
 
 static func _key(m) -> String:
 	var p: Vector2 = m.get_meta("keep_post")
-	return "%s|%.1f|%.1f" % [m.kind, p.x, p.y]
+	# (by whom the floor's file has there: who_lives.gd)
+	return "%s|%.1f|%.1f" % [m.stood if m.stood != "" else m.kind, p.x, p.y]
 
 
 ## The floor laid (main.gd _build, its end): who is on it.
@@ -41,7 +42,7 @@ static func floor_laid(main) -> void:
 		return
 	for m in main._monsters.list:
 		if is_instance_valid(m):
-			m.set_meta("keep_post", m.world)
+			m.set_meta("keep_post", m.get_meta("stood_at", m.world))
 			laid.append([_key(m), m])
 
 

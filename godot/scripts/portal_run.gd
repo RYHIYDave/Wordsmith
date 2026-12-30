@@ -226,9 +226,20 @@ static func _shuffled(from: Array) -> Array:
 	return d
 
 
+## A deck from level `lv` on, after card `prev`: shuffled, and so that two floors that share a kind of foe never come one after the other (who_lives.gd). One dealt before this keeps its order.
+static func _in_order(from: Array, lv: int, prev: String, not_first: Array) -> Array:
+	var d := _shuffled(from)
+	var W := preload("res://scripts/who_lives.gd")
+	if W.ON:
+		return W.arranged(d, lv, prev, big_at, func(c): return CARDS[c].get("late", false), LATE_FROM, not_first, _rng)
+	while not_first.has(d[0]) and not_first.size() < d.size():
+		d.append(d.pop_front())
+	return d
+
+
 ## A new hero's: level 1.
 static func fresh() -> Dictionary:
-	return {"level": 1, "card": "prison", "deck": _shuffled(cards().filter(func(c): return c != "prison")), "last": "prison"}
+	return {"level": 1, "card": "prison", "deck": _in_order(cards().filter(func(c): return c != "prison"), 2, "prison", []), "last": "prison"}
 
 
 ## The hero's own, made if he has none yet (a new hero, a test hero).
@@ -253,10 +264,9 @@ static func deal(p: Dictionary, lv: int) -> void:
 		return
 	var deck: Array = p["deck"]
 	if deck.is_empty():
-		deck = _shuffled(cards())
 		# (never first the one he had last; nor one whose song is the one he has just heard)
-		while str(deck[0]) == str(p["last"]) or "f%d" % int(CARDS[deck[0]]["floor"]) == str(p.get("sung", {}).get("song", "")):
-			deck.append(deck.pop_front())
+		var no: Array = cards().filter(func(c): return c == str(p["last"]) or "f%d" % int(CARDS[c]["floor"]) == str(p.get("sung", {}).get("song", "")))
+		deck = _in_order(cards(), lv, str(p.get("card", p["last"])), no)
 	var k := 0
 	if lv < LATE_FROM:
 		while k < deck.size() - 1 and CARDS[deck[k]].get("late", false):
@@ -661,7 +671,7 @@ static func who(main, m, move := "") -> String:
 	if not bool(m.boss):
 		if move == "circle":
 			return "circle"
-		return SIZES.get(str(m.def.get("size", "small")), "small")
+		return SIZES.get(str(m.stood_size) if str(m.stood_size) != "" else str(m.def.get("size", "small")), "small")
 	var kind := str(m.kind)
 	var F: Dictionary = FIGHT.get(kind, {})
 	var plain: bool = move == "" or ((F["plain"] as Array).has(move) or (F.get("chip", []) as Array).has(move) if F.has("plain") else move == _first_move(m))

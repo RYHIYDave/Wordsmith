@@ -94,6 +94,8 @@ static func file_of(depth: int) -> String:
 
 func _ready() -> void:
 	data = JSON.parse_string(FileAccess.get_file_as_string(file_of(map.depth)))
+	# (WHO LIVES ON WHICH FLOOR: its waves are the floor's own folk: who_lives.gd)
+	preload("res://scripts/who_lives.gd").settle_waves(data, file_of(map.depth).get_base_dir().get_file(), int(monsters.main.visit_seed) if monsters.main != null else 0)
 	Q = JSON.parse_string(FileAccess.get_file_as_string("res://assets/act1/quest610.json"))
 	T = Q["hold"]["tune"]
 	for q in data["holds"]:

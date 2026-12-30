@@ -40,7 +40,8 @@ func _process(_dt: float) -> void:
 func held_by(p: Dictionary) -> String:
 	var b = main.breach
 	if b != null and is_instance_valid(b) and not b.box_prop.is_empty() and is_same(b.box_prop, p):
-		return "KILL THE MINI FLESHMANCER" if b.fm_m != null and is_instance_valid(b.fm_m) and not b.fm_m.dead else ""
+		# (by who keeps it: his kind's own name)
+		return "KILL THE %s" % str(b.fm_m.def.get("name", "")).to_upper() if b.fm_m != null and is_instance_valid(b.fm_m) and not b.fm_m.dead else ""
 	if str(main.place) == "trollcity":
 		return "BREAK THE CAGE"
 	return ""
