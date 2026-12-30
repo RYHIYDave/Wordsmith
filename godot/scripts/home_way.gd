@@ -205,6 +205,9 @@ func _process(dt: float) -> void:
 			_wait_for_way(dt)
 		else:
 			t += dt
+			# (THE MELDSTONE he leaves stands first: loot.gd _first_stone)
+			if main.loot.stone_comes() > 0.0:
+				t = minf(t, SPLIT - 0.01)
 			if t >= SPLIT and hero.alive:
 				_choose()
 		return
@@ -600,6 +603,10 @@ func _room(c: Vector2, pad: int) -> bool:
 	for d in main.loot._drops:
 		if (d["at"] as Vector2).distance_to(c) < 2.3:
 			return false
+	if main.quest610 != null:
+		for d in main.quest610._things:
+			if (d["at"] as Vector2).distance_to(c) < 2.3:
+				return false
 	for p in map.props:
 		if Vector2(float(p["tx"]) + 0.5, float(p["ty"]) + 0.5).distance_to(c) < 2.6:
 			return false

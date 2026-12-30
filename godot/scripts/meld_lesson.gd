@@ -45,12 +45,27 @@ static func due(main_) -> bool:
 
 ## The same but for the stone itself.
 static func _ready_for(main_) -> bool:
+	return _could(main_) and not main_.loot.burn_tut_offered() and not HandLesson.waits(main_)
+
+
+## THE ARMOURER'S LESSON PUT OFF (NOT NOW) does not hold this one up: its turn comes while the stone is carried, or the lesson is to be had, and the armourer's mark waits so long
+## (loot.gd burn_tut_offered). Never two marks at once.
+static func goes_first(main_) -> bool:
+	return teaches(main_) and main_.loot.ring_lit and (main_.loot.meld == "stone" or main_.loot.meld == "open" and _could(main_))
+
+
+## The stone carried, and another's lesson before this one: no mark over him for it yet (act1/quest610.gd givers).
+static func waits(main_) -> bool:
+	return teaches(main_) and (main_.loot.burn_tut_offered() or HandLesson.waits(main_))
+
+
+static func _could(main_) -> bool:
 	var loot = main_.loot
 	if not teaches(main_) or refused(main_, NO) or not loot.ring_lit or loot.dust() < loot.meld_cost() or loot.gold < loot.meld_gold():
 		return false
 	if main_.town == null or not is_instance_valid(main_.town) or main_.town.talker == null or main_.town.talker.due() != "":
 		return false
-	if loot.first_word_waits() or WordLesson.due(main_) or loot.burn_tut_offered() or HandLesson.waits(main_):
+	if loot.first_word_waits() or WordLesson.due(main_):
 		return false
 	# (given already, and no two that meld in his bag any more: nothing is given twice)
 	return loot.meld_gave != "given" or not held_pair(loot).is_empty()

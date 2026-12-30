@@ -95,7 +95,7 @@ const QUEST_LOG := {
 	"furnace_grab": ["THE FURNACE", "Grab the crank gear."],
 	"furnace_crank": ["THE FURNACE", "Use the crank to shut down the furnace."],
 	"furnace_open": ["THE FURNACE", "The fire is out. Go into the hall."],
-	"meld": ["THE MELDSTONE", "Take the cult's Meldstone."],
+	"meld": ["THE MELDSTONE", "Defeat the boss and take the Meldstone."],
 	"meldCarried": ["THE MELDSTONE", "Carry the Meldstone to town."],
 	# (floors 6 to 10: the mystic's muster roll, act1/quest610.gd MUSTER_QUEST roll_step; docs/story/muster_roll_quest.md section 8)
 	"rollFind": ["THE MUSTER ROLL", "Find the stronghold in the Quarry."],
