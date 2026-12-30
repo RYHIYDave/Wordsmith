@@ -146,7 +146,7 @@ func quest_log() -> Array:
 	var loot = main.loot
 	# (THE PORTAL RUN: no quests, no log: portal_run.gd QUESTS)
 	if main.PortalRun.quiet(main):
-		return []
+		return [["THE MELDSTONE", STONE_SAYS[stone_step()]]] if stone_step() in ["lies", "carry"] and _stone_t <= 0.0 else []
 	if loot == null or main.get("in_endless") == true or int(main.get("trial")) > 0 or main.get("practice") == true:
 		return []
 	if QOF.on():
@@ -420,7 +420,7 @@ func _banner_now(seen: bool, dt: float) -> Dictionary:
 	ask_at = -1
 	# (ENDLESS MODE, NO STORY: on an endless level no lesson, no "Speak to" or "Return to" line, no hunt: game.ts storyHere)
 	if main.get("in_endless") == true:
-		return {}
+		return _stone_line(seen, dt)
 	_speak_step()
 	_fight_step()
 	# (THE CHAINED FOE MADE PLAIN: the first one he meets, what he is and what to do, over anything else for its few seconds)
@@ -430,6 +430,9 @@ func _banner_now(seen: bool, dt: float) -> Dictionary:
 		# (his own words for it, 29 Nov 2026: “CHAINED FOES / Free and defeat the Chained Foe to take his word.”; the title big, no
 		# caption, at his pick “2, title big (Recommended)”)
 		return {"caption": "", "text": "CHAINED FOES", "sub": "Free and defeat the Chained Foe to take the foe's word."}
+	var stn: Dictionary = _stone_line(seen, dt)
+	if not stn.is_empty():
+		return stn
 	var ryl: Dictionary = _royal_line(seen, dt)
 	if not ryl.is_empty():
 		return ryl
@@ -505,9 +508,67 @@ func _banner_now(seen: bool, dt: float) -> Dictionary:
 	return {"caption": "QUEST", "text": "%s the %s." % ["Return to" if _speak["back"] else "Speak to", who.to_upper()], "sub": where}
 
 
+## THE MELDSTONE'S QUEST (the owner, 30 Dec 2026: “Make sure you get a quest to pick up the meldstone and bring it to the wordsmith”), for every hero who finds one or carries one, read off
+## what is so now, and so the same after the game is closed and opened: "lies", it stands where the boss fell; "carry", taken, still on the floor; "give", home with it; "" none.
+## Its line stands as long as the step does: on a floor at the top for the royal card's LINE seconds, then small at the left (`quest_log`), for the rest of the floor (on a phone the box
+## would lie over the place he walks on); in town at the left from the first. The royal card's own line waits till this quest is over. The way there: the quests' rune over the stone, the way home, the wordsmith, at the picture's edge
+## while it is out of sight (act1/quest610.gd); on the map (plain_map.gd); in town the finger's ghost on him.
+func stone_step() -> String:
+	var loot = main.loot
+	if loot == null or not main.PortalRun.on() or not main.PortalRun._his(main) or main.map == null:
+		return ""
+	if loot.meld == "stone":
+		return "give" if main.is_home(main.place) else "carry"
+	return "lies" if stone_at() != null else ""
+
+
+## Where a Meldstone stands on this floor, come to rest; null, none.
+func stone_at():
+	if main.loot.meld != "" or main.is_home(main.place):
+		return null
+	for d in main.loot._drops:
+		if d["kind"] == "stone" and float(d["age"]) >= main.loot.STONE_STANDS:
+			return d["at"]
+	return null
+
+
+const STONE_SAYS := {"lies": "Pick up the MELDSTONE.", "carry": "Bring the MELDSTONE to the WORDSMITH in town.", "give": "Give the MELDSTONE to the WORDSMITH."}
+## (the step last told, on which floor's laying, and how long its box at the top has yet to be seen)
+var _stone_told := ""
+var _stone_t := 0.0
+
+
+func _stone_line(seen := false, dt := 0.0) -> Dictionary:
+	var step := stone_step()
+	var told := "%s %d" % [step, main.map.get_instance_id() if main.map != null else 0]
+	if told != _stone_told:
+		_stone_told = told
+		_stone_t = main.royal_lesson.LINE
+	var says := ""
+	match step:
+		"lies", "carry":
+			if _stone_t <= 0.0:
+				return {}
+			if seen and not main.get_tree().paused:
+				_stone_t -= dt
+			says = STONE_SAYS[step]
+		"give":
+			var town = main.town
+			if town == null or not is_instance_valid(town) or town.way_out == null or not town.way_out.may_tell() or main._inv.visible or main.talk_up() \
+					or main._speech != null and not main._speech.talk_line.is_empty():
+				return {}
+			says = STONE_SAYS[step]
+			# (not while another's mark stands first, the armourer's: one way at a time)
+			if _touch() and town.smith_at() != null and main.quest610 != null and main.quest610.givers().has("wordsmith"):
+				gesture = {"kind": "tap", "at": (main._touch.to_view(town.smith_at()) - Vector2(0, FM_TAP_UP)).round()}
+	return {} if says == "" else {"caption": "", "text": "THE MELDSTONE", "sub": says}
+
+
 ## (THE FIRST ROYAL CARD, royal_lesson.gd) On the level, right after the large card: whose card goes to the stranger; at home, once each time he comes, while the stranger has his mark: to show him
 ## the cards, the finger's ghost on him meanwhile.
 func _royal_line(seen: bool, dt: float) -> Dictionary:
+	if stone_step() != "":
+		return {}
 	var home: bool = main.is_home(main.place)
 	if home:
 		var town = main.town

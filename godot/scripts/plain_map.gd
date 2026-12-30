@@ -1,7 +1,7 @@
 ## THE MAP, PLAIN (his yes, 26 Dec 2026: “That’s great. One small change I only want things on the map to show when they been discovered.  So no boss until
 ## you’ve gotten close”): minimap.gd holds it, main.gd's top right corner shows it.
 ##   THE FLOOR HE HAS SEEN, one calm shape: a light line where a wall is; where the floor goes on unseen no line, it fades out in three steps. Lighter round him.
-##   SIX MARKS, tools/map_marks.py: he, an arrow the way he goes; the boss, a skull; a chest left behind, a box; the way home, a ring; a gate's lever; the Muffled Bell, a bell, once
+##   SEVEN MARKS, tools/map_marks.py: the Meldstone, from the moment it stands till it is taken, and while he carries it the way home, seen or not (guide.gd stone_step); he, an arrow the way he goes; the boss, a skull; a chest left behind, a box; the way home, a ring; a gate's lever; the Muffled Bell, a bell, once
 ##     he has come by where his way is nearest to it, or seen it, till it is struck (act2/bells.gd). NOTHING STANDS ON IT THAT
 ##     HAS NOT BEEN DISCOVERED: the skull once the boss himself has been in sight or one has come into his hall, till he falls; the box once the chest has been
 ##     seen, till it is opened; the ring once the light home is open and seen; the lever of a gate that is down once he has stood at the gate or seen the lever,
@@ -24,7 +24,7 @@ const MARKS := preload("res://assets/hud/map_marks.png")
 const CELL := 28
 const WAYS := 32
 ## (the third row of the sheet; the large ones three on)
-const SIGN := {"boss": 0, "chest": 1, "home": 2, "lever": 3, "bell": 4}
+const SIGN := {"boss": 0, "chest": 1, "home": 2, "lever": 3, "bell": 4, "stone": 5}
 
 const W := 112
 const H := 78
@@ -669,7 +669,10 @@ func _marks() -> Array:
 	if boss_at != null:
 		out.append(["boss", boss_at])
 	var w = main.home_way
-	if w != null and is_instance_valid(w) and w.open() and _seen_at(w.at):
+	var stone = main.guide.stone_at() if main.guide != null else null
+	if stone != null:
+		out.append(["stone", stone])
+	if w != null and is_instance_valid(w) and w.open() and (_seen_at(w.at) or main.guide != null and main.guide.stone_step() == "carry"):
 		out.append(["home", w.at])
 	return out
 
