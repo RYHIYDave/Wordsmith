@@ -6,12 +6,12 @@ Every helper who draws a hero's attack reads this first, whole for ALL HEROES, t
 - COMBOS of different lengths ("I like that every hero gets a basic combo that can be used with FINISHER.  Does it need to be three?  Can we do 4 for variation?  Can we do 6 for the spellslinger so his final shot is bigger?"): 6 the Gunslinger, the last shot bigger; 4 Brawler, Assassin, Gladiator; 3 Warrior, Ranger, Mage, Cleric, Necromancer, Demon; 2 the Cannoneer; the Tinkerer's tap builds turrets, she has none. FINISHER repeats whatever the last hit is.
 - HITS DO NOT MOVE ENEMIES, unless a move's own text says so. "Maybe a flinch if it’s a really big hit."
 - TRAILS big and bright: a wide cyan trail along the whole path, gone in a blink, so that the body is still seen.
-- NO MORE slams into the ground, NO MORE leaps into the air. (Kept on purpose: the Warrior's Earthquake.)
+- NO MORE slams into the ground, NO MORE leaps into the air. (Kept on purpose, by his word: the Warrior's Earthquake, the Cleric's Judgement, the butt of the Mage's staff in Nova.)
 
 ## WARRIOR (figure and three sword swings approved)
 - WHIRLWIND (greatsword, hold): low and wide: knees bent, the sword at full arm's length, leaning back against its weight, the scarf wrapping round him as he turns.
 - EARTHQUAKE (warhammer, hold): stays, the one slam he has.
-- BATTLE AXE = THE THROWER, the Warrior who fights at range ("The sword has an identity and the hammer has an identity, I’m not sure what the axe’s identity is"): TAP two chops, then the third throws the axe a short way and he catches it (FINISHER throws again); SWIPE AND HOLD, instead of AXEFALL's leap: both axes fly out in a wide circle and return.
+- BATTLE AXE = THE THROWER, the Warrior who fights at range ("The sword has an identity and the hammer has an identity, I’m not sure what the axe’s identity is"): TAP two chops, then the third throws the axe a short way and he catches it (FINISHER throws again); HOLD, AXE THROW: the axe flies to a spot, stays and spins there for a moment, cutting everyone near it, then returns (a unique, `gyre`, does something like it today, and the talent Twin Axes throws two: both need a new sense); SWIPE AND HOLD, instead of AXEFALL's leap: both axes fly out in a wide circle and return (it needs a new name).
 
 ## MAGE
 - WILD POWER: the magic is almost too strong for her and she loves it; hair, hat and robe are thrown about by every cast.
@@ -27,7 +27,7 @@ Every helper who draws a hero's attack reads this first, whole for ALL HEROES, t
 - THRUST (tap, sword and shield): stab, slash, shield bash to the face, then one long lunging thrust.
 - SHOWSTOPPER (hold): drops low, sweeps the sword all the way round and rips it upward, everyone goes up with it; ends with his arms out to the crowd.
 - DISCUS (swipe and hold): an athlete's wind-up: coils, turns once, lets go; catches the shield behind his back without looking.
-- TWO SWORDS, swipe and hold, instead of SOMERSAULT: a dash on his feet: he blurs from enemy to enemy (3, 5 or 8 hits as today), cuts each one, stops in a pose as they all drop. It needs a new name.
+- TWO SWORDS, swipe and hold, instead of SOMERSAULT: a dash on his feet: he blurs from enemy to enemy (3, 5 or 8 hits as today), cuts each one, stops in a pose as they all drop. ITS NAME: ENCORE.
 
 ## BRAWLER: MUAY THAI ("I’d really like him to emulate Tony Jaa and Mauy Thai"; "Muay Thai would be very cool IF it looked sick.  Otherwise just the recommended for these")
 - Real technique first (elbows, knees, the hips turning into the kick), researched before a line is drawn. The way of fighting is meant, never a real person's face or body.
@@ -63,8 +63,14 @@ Every helper who draws a hero's attack reads this first, whole for ALL HEROES, t
 - JUDGEMENT (swipe and hold), the slam kept on purpose: "I like the spin above her head into the slam down and the wave shooting out".
 
 ## NECROMANCER, the Raven Queen
-- FIRST MEND HER FIGURE: "Her hands are wrong in the first two pictures, and her arms are maybe too jacked in the third.  I want always two handed" (the pictures of debafa2aa, raven_arms.jpg: standing from two sides, and the swing): real hands that close round the shaft, slim arms.
+- FIRST MEND HER FIGURE: "Her hands are wrong in the first two pictures, and her arms are maybe too jacked in the third.  I want always two handed" (the pictures of debafa2aa, raven_arms.jpg: standing from two sides, and the swing): real hands that close round the shaft, slim arms. ONE HAND holds the scythe when she stands and runs, drawn right; both hands for every swing.
 - REAP (tap, three): always two-handed: three wide, heavy sweeps, each bigger than the last.
 - RAISING THE DEAD: she lifts her hand, palm up, like pulling a string, and the bones stand up.
 - BONEBURST (hold): the scythe forward: she levels it at the spot like a general, and they storm ahead.
 - HARVEST (swipe and hold): ravens fly with it: the scythe spins out low and wide while part of her feathers break into a flock of ravens round it; all of it streams back into her.
+
+## DEMON
+- "Redraw all of it": all his attacks new, AFTER the other eleven are done, if there is room. Claw Rake becomes three hits. His moves are still to be put to him.
+
+## STILL TO ASK, when its hero's turn comes
+- A name for the Warrior's two circling axes. The warhammer's tap and Bull Rush, the Gladiator's two-sword tap and hold, the Mage's Orb and Beam, the Gunslinger's Scattershot: drawn in the spirit of the lines above, shown in the hero's film.
