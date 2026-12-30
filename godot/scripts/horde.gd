@@ -1005,6 +1005,22 @@ func _plain(kind: String) -> Dictionary:
 	return mgr._plain[kind]
 
 
+## (AS HARD AS IT WAS, who_lives.gd: a crowd that stands in for another, FOLK's, reaches as far and strikes as often as that one did)
+var _as := {}
+func _fights_as(kind: String) -> Dictionary:
+	var was := str(FOLK.get(depth, ""))
+	if shoots == null or kind == was or was == "" or ashore or not own.is_empty() or not WhoLives.kinds().has(was):
+		return mgr._defs[kind]
+	if not _as.has(kind):
+		var D: Dictionary = (mgr._defs[kind] as Dictionary).duplicate()
+		var O: Dictionary = WhoLives.kinds()[was]["def"]
+		D["range"] = maxf(float(D["range"]), float(O["range"]) + float(O["radius"]) - float(D["radius"]))
+		for k in ["windup", "cooldown"]:
+			D[k] = O[k]
+		_as[kind] = D
+	return _as[kind]
+
+
 ## One of `kind` at `at`; `s`, how it comes (`_spot`): {how, from, out}; on its feet without it.
 func one(kind: String, at: Vector2, c: Dictionary, s := {}) -> Object:
 	var d := _plain(kind)
@@ -1022,7 +1038,7 @@ func one(kind: String, at: Vector2, c: Dictionary, s := {}) -> Object:
 	m.mgr = mgr
 	m.rabble = true
 	var ms: Dictionary = mgr._measure if not mgr._measure.is_empty() else {"life": 1.0, "dmg": 1.0}
-	m.setup(d, mgr._defs[kind], _art(d))
+	m.setup(d, _fights_as(kind), _art(d))
 	m.h2 = null
 	m._moves = []
 	Looks.one_look(m, _art(d), int(c.get("i", 0)))

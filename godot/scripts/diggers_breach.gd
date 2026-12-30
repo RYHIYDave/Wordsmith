@@ -1483,6 +1483,9 @@ func _raise(kind: String, figure: String, at: Vector2, face: Vector2, list: Stri
 	var life := roundf(float(def["life"]) * (1.0 + float(FM.DEPTH_SCALE["life"]) * deep))
 	var blow: float = 1.0 + float(FM.DEPTH_SCALE["dmg"]) * deep
 	if not mgr._figures.has(figure):
+		# (the breach's own lists, where nobody of its figures was laid: another keeps the box, who_lives.gd)
+		if not mgr._info.has(figure) and lists.has(figure):
+			mgr._info[figure] = lists[figure]
 		mgr._figures[figure] = BakedFigure.new(mgr._figures_dir, figure, mgr._info)
 	var fig = mgr._figures[figure]
 	var s = fm_m.get_script().new()
