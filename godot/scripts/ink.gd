@@ -422,7 +422,11 @@ static func among(node: CanvasItem, tex: Texture2D, kind := &"fx") -> void:
 		S["where_tex"].update(S["where"])
 	if node.material == S["plain"] or node.material == S["added"]:
 		return
-	if node.material == null:
+	# (THE CUT OF WHAT LIES FLAT, on_ground.gd, worn over one of these: the same look-up under it. Worn over none: this one now, and the cut over it from the next frame on)
+	var own = node.material.get_meta(&"og_own", null) if node.material != null and node.material.has_meta(&"og") else node.material
+	if own != null and (own == S["plain"] or own == S["added"]):
+		return
+	if own == null:
 		node.material = S["plain"]
 	elif node.material is CanvasItemMaterial and (node.material as CanvasItemMaterial).blend_mode == CanvasItemMaterial.BLEND_MODE_ADD:
 		node.material = S["added"]
@@ -457,6 +461,15 @@ static func _new_set(kind: StringName, was := {}) -> void:
 		for k in ["lists_tex", "where_tex", "plain", "added"]:
 			S[k] = was[k]
 	_sets[kind] = S
+
+
+## The material `among` gives a node that has none, for whoever lays something over it before it draws (perils.gd _only_ground); null where no sheet is packed.
+static func among_plain(kind := &"fx") -> ShaderMaterial:
+	if not any:
+		return null
+	if not _sets.has(kind):
+		_new_set(kind)
+	return _sets[kind]["plain"]
 
 
 ## A material worn by many at once, its numbers never changed: said once, as it is made.

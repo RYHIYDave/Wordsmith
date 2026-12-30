@@ -126,6 +126,7 @@ static func _worn(own: Material, map: FloorMap, tall: float) -> ShaderMaterial:
 		M.set_shader_parameter("og_steps", FloorMap._stepped(map.height))
 		M.set_meta("cut", true)
 		M.set_meta("og", key)
+		M.set_meta("og_own", own)
 		# (the one it was made of is held with it: a number is never given twice)
 		_mats[key] = [M, own]
 	return _mats[key][0]
