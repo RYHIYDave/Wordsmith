@@ -44,6 +44,7 @@ const CellRow := preload("res://scripts/cell_row.gd")
 const DiggersBreach := preload("res://scripts/diggers_breach.gd")
 const Furnace := preload("res://scripts/furnace.gd")
 ## (FLOOR 2'S WALL CLIMBERS, behind WALL_CLIMBERS: climbers.gd lays them)
+const WhoLives := preload("res://scripts/who_lives.gd")
 const Climbers := preload("res://scripts/climbers.gd")
 const ChainedRare := preload("res://scripts/chained_rare.gd")
 ## (THE RIFT, another place torn open on the floor: rift.gd its look and its switch, rift_play.gd)
@@ -1977,6 +1978,8 @@ func _ready() -> void:
 	# their cult and their bosses: prison_whole.gd)
 	PrisonWhole.turn_on(self)
 	# (THE TROLLS' CITY, off: `--chiefjungle=1`: floor 9 is then the Troll Chieftain's hall in the jungle, and he alone in it: jungle/troll_city.gd)
+	if _arg("wholives") != "":
+		WhoLives.ON = _arg("wholives") == "1"
 	if _arg("chiefjungle") != "":
 		TrollCity.ON = _arg("chiefjungle") == "1"
 		# (and its card is dealt with the others: portal_run.gd CARDS)
@@ -3462,6 +3465,8 @@ func _build(where: String, arrive: String) -> void:
 			# (the first five levels' foes named by the damage words alone, these too: foe_runes.gd)
 			if where != "final":
 				preload("res://scripts/foe_runes.gd").early(loot, mdata.get("monsters", []), vrng)
+		# (WHO LIVES ON WHICH FLOOR: whoever is not of this one's row gives his place to one who is: who_lives.gd)
+		WhoLives.settle(mdata, files_of(where), visit_seed)
 		await monsters.load_floor(dir + "/monsters.json", MONSTER_DIR, mdata, held)
 		await Ahead.breath("the monsters")
 		# (HORDES: the floor's crowds laid out along the way, their share taken from its packs: horde.gd)
@@ -7304,6 +7309,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_tusk_stair.gd").new().go(self, hero, dir)
 		return
 	# (HOW HARD EVERYTHING HITS HIM: --only=hits, tools/hits.sh: check_hits.gd)
+	if _arg("only") == "wholives":
+		await load("res://scripts/check_who_lives.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "hits":
 		await load("res://scripts/check_hits.gd").new().run(self, hero, dir)
 		get_tree().quit()

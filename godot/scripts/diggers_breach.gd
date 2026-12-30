@@ -1358,14 +1358,15 @@ func _take_monsters() -> void:
 	if M._monsters == null:
 		return
 	for m in M._monsters.list:
-		if is_instance_valid(m) and m.art != null and m.art.name == "breachfm":
+		if is_instance_valid(m) and m.art != null and (m.art.name == "breachfm" or m.has_meta("breach_keeper")):
 			fm_m = m
 	if fm_m == null:
 		return
 	fm_m.world = w(FM_AT.x, FM_AT.y)
 	fm_m.face = to_heap(fm_m.world)
-	fm_m.sleep_list = "atHeap"
-	fm_m._set_list("atHeap", true)
+	if fm_m.art.has("atHeap"):
+		fm_m.sleep_list = "atHeap"
+		fm_m._set_list("atHeap", true)
 	if fm_m.h2 != null and "breach" in fm_m.h2:
 		fm_m.h2.breach = self
 	var k := 0
@@ -1482,6 +1483,9 @@ func _raise(kind: String, figure: String, at: Vector2, face: Vector2, list: Stri
 	var life := roundf(float(def["life"]) * (1.0 + float(FM.DEPTH_SCALE["life"]) * deep))
 	var blow: float = 1.0 + float(FM.DEPTH_SCALE["dmg"]) * deep
 	if not mgr._figures.has(figure):
+		# (the breach's own lists, where nobody of its figures was laid: another keeps the box, who_lives.gd)
+		if not mgr._info.has(figure) and lists.has(figure):
+			mgr._info[figure] = lists[figure]
 		mgr._figures[figure] = BakedFigure.new(mgr._figures_dir, figure, mgr._info)
 	var fig = mgr._figures[figure]
 	var s = fm_m.get_script().new()

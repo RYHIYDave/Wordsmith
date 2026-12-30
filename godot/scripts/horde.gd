@@ -59,12 +59,13 @@ const DEFS := {"rubbling": {"name": "Rubbling", "life": 7.0, "dmgMin": 3.0, "dmg
 const PLACE := {1: ["ground", "corner"], 2: ["ground", "corner"], 3: ["ground", "corner"], 4: ["ground", "corner"], 5: ["ground", "corner"],
 	6: ["scree"], 7: ["lip", "corner"], 8: ["scree"], 9: ["wood"], 10: ["water", "corner"], 11: ["corner"], 12: ["water", "corner"], 13: ["corn", "corner"],
 	14: ["beds", "corner"], 15: ["ink", "corner"], 16: ["hedge", "corner"], 17: ["corner"], 18: ["mirror", "corner"], 19: ["corner"], 20: ["dark", "corner"]}
+const COMES := {"bat": ["corner"], "dagger": ["corner"], "order": ["corner"]}
 ## (its shooters, for `archers`: the first of these that lives there)
 const SHOOTERS := ["archer", "firepot", "cultist", "scribe", "xbow"]
 ## (how much room each keeps about it, tiles: a wolf is a long one)
-const ROOM := {"jungle_finback": 1.15, "crawler": 1.5, "skeleton": 0.85, "wolf": 1.25, "vulture": 1.6, "rubbling": 0.7, "leech": 0.8, "rat": 0.85, "inkling": 0.8, "swan": 0.95, "hshape": 1.25, "lady": 1.05, "dancer": 1.15, "order": 1.05, "hushed": 0.95, "fieldhand": 1.05, "patient": 1.0}
+const ROOM := {"jungle_finback": 1.15, "crawler": 1.5, "shore_eel": 0.95, "bat": 0.85, "dagger": 0.9, "devil": 0.95, "skeleton": 0.85, "wolf": 1.25, "vulture": 1.6, "rubbling": 0.7, "leech": 0.8, "rat": 0.85, "inkling": 0.8, "swan": 0.95, "hshape": 1.25, "lady": 1.05, "dancer": 1.15, "order": 1.05, "hushed": 0.95, "fieldhand": 1.05, "patient": 1.0}
 ## (its pace, tiles a second, where its kind's own is too slow or too quick for a crowd)
-const GAIT := {"jungle_finback": 3.6, "crawler": 3.3, "rubbling": 3.4, "leech": 3.3, "hushed": 3.0, "patient": 2.9, "fieldhand": 3.0, "lady": 3.2, "order": 3.2, "hshape": 3.1, "vulture": 3.8,
+const GAIT := {"jungle_finback": 3.6, "crawler": 3.3, "shore_eel": 3.5, "bat": 3.8, "dagger": 3.4, "devil": 3.4, "rubbling": 3.4, "leech": 3.3, "hushed": 3.0, "patient": 2.9, "fieldhand": 3.0, "lady": 3.2, "order": 3.2, "hshape": 3.1, "vulture": 3.8,
 	"inkling": 3.2, "swan": 3.3, "dancer": 3.4, "rat": 4.0, "skeleton": 3.6, "wolf": 3.8}
 ## (how many may stand right at him; the rings further out, tiles from him)
 const FRONT := 8
@@ -106,6 +107,9 @@ const GOLD := Color("#ffd27a")
 var own := {}
 ## (a kind of the crowd with ways of its own; how large one is drawn that is larger elsewhere)
 const OWN_ONE := {"jungle_finback": "res://scripts/junglefolk/finback.gd", "crawler": "res://scripts/junglefolk/centipede.gd"}
+const WhoLives := preload("res://scripts/who_lives.gd")
+## (its shooters' kind as who_lives.gd has it, "" none; null: the first of SHOOTERS that lives there)
+var shoots = null
 const WayFolk := preload("res://scripts/junglefolk/way_folk.gd")
 
 var main
@@ -169,6 +173,9 @@ const Shore := preload("res://scripts/shore/ship_shore.gd")
 var ashore := false
 ## The ways out of the place it is in.
 func _here() -> Array:
+	# (one who does not come up out of the ground: round the corner)
+	if own.is_empty() and not crowds.is_empty() and COMES.has(str(crowds[0]["kind"])):
+		return COMES[str(crowds[0]["kind"])]
 	return ["wreck"] if ashore else PLACE[depth]
 
 
@@ -185,14 +192,20 @@ static func lay(main_, monsters, map_, seed: int) -> void:
 	h.depth = int(map_.depth)
 	var as_n: int = main_.PortalRun.other_level(main_, h.depth)
 	h.grade = as_n if as_n > 0 else h.depth
+	var files: String = main_.files_of(main_.place) if WhoLives.ON else ""
 	var kind: String = str(FOLK.get(h.depth, ""))
+	if not WhoLives.row(files).is_empty():
+		kind = WhoLives.crowd(files)
+		h.shoots = WhoLives.shooter(files)
+		if kind != "" and not monsters._defs.has(kind):
+			monsters._defs[kind] = (WhoLives.kinds()[kind]["def"] as Dictionary).duplicate()
 	h.own = WayFolk.crowds(main_)
 	if not h.own.is_empty():
 		kind = str(h.own["crowds"][0]["kind"])
 	# (THE WAY TO THE LAST MOORING, off: ship's rats, out from behind the wrecks; its own packs all stay, and five crowds, not floor 3's
 	# three: shore/ship_shore.gd WAY)
 	h.ashore = Shore.files() == "mooring" and Shore.on() and main_.prison_anew is Object and main_.prison_anew.get_script() == Shore
-	if h.ashore:
+	if h.ashore and not WhoLives.ON:
 		kind = "rat"
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("horde %d %d" % [seed, h.depth])
@@ -247,7 +260,7 @@ func _turn_packs(rng: RandomNumberGenerator) -> float:
 	var plain := 0
 	for m in mgr.list:
 		var ok: bool = not m.boss and not m.elite and not m.champion and m.rarity == "" and m.words.is_empty() and m.carries.is_empty() and m.pack_id >= 0 \
-			and not m.held_in and str(m.kind) in ["skeleton", "archer", "bat", "cultist", "shade", "dagger", "brute", "boneward", "footman", "order", "xbow", "wolf", "firepot", "chanter", "deer", "leech", "drowned", "spawn", "watch", "hushed", "crawler", "vulture",
+			and not m.held_in and (m.stood if m.stood != "" else str(m.kind)) in ["skeleton", "archer", "bat", "cultist", "shade", "dagger", "brute", "boneward", "footman", "order", "xbow", "wolf", "firepot", "chanter", "deer", "leech", "drowned", "spawn", "watch", "hushed", "crawler", "vulture",
 			"rshadow", "rshade", "hshape", "lady", "reflection", "qguard"]
 		if not packs.has(m.pack_id):
 			packs[m.pack_id] = [[], true]
@@ -402,6 +415,8 @@ func _shapes(p: Vector2) -> Array:
 
 
 func _shooter() -> String:
+	if shoots != null:
+		return shoots
 	for k in SHOOTERS:
 		if mgr._plain.has(k):
 			return k
@@ -966,6 +981,10 @@ func _art(d: Dictionary):
 	var figure := str(d["figure"])
 	if not mgr._figures.has(figure) and mgr.Junglefolk.is_one(figure):
 		mgr._figures[figure] = mgr.Junglefolk.figure(figure)
+	if not mgr._figures.has(figure) and mgr.Shorefolk.is_one(figure):
+		mgr._figures[figure] = mgr.BakedFigure.new(mgr.Shorefolk.DIR, figure, mgr.Shorefolk.info(), false, true)
+	if mgr.Shorefolk.is_one(figure) and not mgr._figures[figure].has_meta("own_ink"):
+		mgr._figures[figure].set_meta("own_ink", mgr.Shorefolk.Ink.ink(mgr.Shorefolk.DIR, figure))
 	if not mgr._figures.has(figure):
 		if figure == "crawler":
 			mgr._figures[figure] = mgr.Crawler.its_figure()
@@ -986,6 +1005,22 @@ func _plain(kind: String) -> Dictionary:
 	return mgr._plain[kind]
 
 
+## (AS HARD AS IT WAS, who_lives.gd: a crowd that stands in for another, FOLK's, reaches as far and strikes as often as that one did)
+var _as := {}
+func _fights_as(kind: String) -> Dictionary:
+	var was := str(FOLK.get(depth, ""))
+	if shoots == null or kind == was or was == "" or ashore or not own.is_empty() or not WhoLives.kinds().has(was):
+		return mgr._defs[kind]
+	if not _as.has(kind):
+		var D: Dictionary = (mgr._defs[kind] as Dictionary).duplicate()
+		var O: Dictionary = WhoLives.kinds()[was]["def"]
+		D["range"] = maxf(float(D["range"]), float(O["range"]) + float(O["radius"]) - float(D["radius"]))
+		for k in ["windup", "cooldown"]:
+			D[k] = O[k]
+		_as[kind] = D
+	return _as[kind]
+
+
 ## One of `kind` at `at`; `s`, how it comes (`_spot`): {how, from, out}; on its feet without it.
 func one(kind: String, at: Vector2, c: Dictionary, s := {}) -> Object:
 	var d := _plain(kind)
@@ -1003,7 +1038,7 @@ func one(kind: String, at: Vector2, c: Dictionary, s := {}) -> Object:
 	m.mgr = mgr
 	m.rabble = true
 	var ms: Dictionary = mgr._measure if not mgr._measure.is_empty() else {"life": 1.0, "dmg": 1.0}
-	m.setup(d, mgr._defs[kind], _art(d))
+	m.setup(d, _fights_as(kind), _art(d))
 	m.h2 = null
 	m._moves = []
 	Looks.one_look(m, _art(d), int(c.get("i", 0)))
@@ -1026,7 +1061,7 @@ func one(kind: String, at: Vector2, c: Dictionary, s := {}) -> Object:
 	m.crowd = c
 	m.beat = mgr._called % Rabble.EVERY
 	m.room = float(ROOM.get(kind, 0.95))
-	m.flies = kind == "vulture"
+	m.flies = kind in ["vulture", "bat"]
 	m.state = "chase"
 	m._cd = randf_range(0.2, 0.9)
 	m._list = "walk"

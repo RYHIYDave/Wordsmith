@@ -84,7 +84,10 @@ func _deal() -> void:
 	for k in wrong:
 		_line(wrong[k] == 0, "the deal, %s: %d wrong in 200 heroes of 60 levels" % [k, wrong[k]])
 	var late: int = cards.filter(func(c): return PR.CARDS[c].get("late", false)).size()
-	_line(at2.size() == cards.size() - 1 - late, "%d cards; level 2 may be any of %d: %s" % [cards.size(), at2.size(), at2])
+	# (nor one that shares a kind of foe with the first: who_lives.gd)
+	var W := preload("res://scripts/who_lives.gd")
+	var kin: int = cards.filter(func(c): return c != "prison" and not PR.CARDS[c].get("late", false) and W.ON and W.share("prison", c)).size()
+	_line(at2.size() == cards.size() - 1 - late - kin, "%d cards; level 2 may be any of %d: %s" % [cards.size(), at2.size(), at2])
 	var q: Dictionary = PR.fresh()
 	var row: Array = ["1:prison"]
 	for lv in range(2, 41):
