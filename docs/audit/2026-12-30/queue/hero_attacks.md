@@ -45,3 +45,8 @@ Every helper who draws a hero's attack reads this first, whole for ALL HEROES, t
 - CANNONBALL (tap, two shots): both from the hip; the second kicks so hard that it turns him halfway round.
 - BARREL (hold): a bear hug: he plants it at his feet with both arms, and one feels how heavy it is.
 - BROADSIDE (swipe and hold): the recoil sells it: he digs in, the cannon jumps, his boots plough two furrows as he slides back through the smoke.
+
+## ASSASSIN: still, then sudden: he waits low without moving, strikes faster than one can follow, and is still again
+- STAB (tap, four): three cuts, right, left, right in a blink, then both daggers driven in together and ripped apart.
+- DEATHBLOW (hold): through the shadow: he sinks into his own shadow, it darts along the floor, he rises behind the enemy with the blade already in.
+- DAGGER STORM (swipe and hold): out of the cloak: he throws the cloak open like wings, the knives shoot out of its jade lining, fly back in, and the cloak snaps shut.
