@@ -50,3 +50,21 @@ Every helper who draws a hero's attack reads this first, whole for ALL HEROES, t
 - STAB (tap, four): three cuts, right, left, right in a blink, then both daggers driven in together and ripped apart.
 - DEATHBLOW (hold): through the shadow: he sinks into his own shadow, it darts along the floor, he rises behind the enemy with the blade already in.
 - DAGGER STORM (swipe and hold): out of the cloak: he throws the cloak open like wings, the knives shoot out of its jade lining, fly back in, and the cloak snaps shut.
+
+## TINKERER: an excited inventor: she can't wait to see if it works; quick, bouncy, a bit surprised by her own explosions
+- HER LOOK is 6251f9238 (docs/audit/2026-12-26/heroes-first/tinkerer/right_shoulder): the wrench on her RIGHT shoulder. The pictures in tinkerer/cut are an older hold he turned down: not to be used.
+- TURRET (tap, no combo): pulls it off her back: she grabs it from the backpack and flings it out with her free arm; the wrench stays on her shoulder.
+- GOLEM (hold): she whistles with two fingers, a metal ball comes rolling fast, unfolds into the Golem and skids to a stop.
+- DRAGONS (swipe and hold): she rides the recoil: the backpack swings open into a rack, each dragon that screams out knocks her back a bit, she holds on and grins.
+
+## CLERIC: relentless: a stern crusader who marches straight into the enemy and never steps back; every hit moves her forward; the shield pushed out ahead of her, always
+- FLAIL (tap, three): a wide swing, the shield, then ALL THE WAY AROUND: one full circle at shoulder height that hits everyone near her (today the third goes straight ahead: its rule changes with it).
+- WARD (hold): every hit she stops leaves a glowing crack; she shoves the shield forward and it blows apart into shards of light.
+- JUDGEMENT (swipe and hold), the slam kept on purpose: "I like the spin above her head into the slam down and the wave shooting out".
+
+## NECROMANCER, the Raven Queen
+- FIRST MEND HER FIGURE: "Her hands are wrong in the first two pictures, and her arms are maybe too jacked in the third.  I want always two handed" (the pictures of debafa2aa, raven_arms.jpg: standing from two sides, and the swing): real hands that close round the shaft, slim arms.
+- REAP (tap, three): always two-handed: three wide, heavy sweeps, each bigger than the last.
+- RAISING THE DEAD: she lifts her hand, palm up, like pulling a string, and the bones stand up.
+- BONEBURST (hold): the scythe forward: she levels it at the spot like a general, and they storm ahead.
+- HARVEST (swipe and hold): ravens fly with it: the scythe spins out low and wide while part of her feathers break into a flock of ravens round it; all of it streams back into her.
