@@ -28,7 +28,7 @@ const OLD_SET := {
 	"stickywrench": ["Bombs stick to what they hit and burst a moment later, twice as wide."],
 	"foremanswrench": ["Whenever you toss a bomb, each of your Golems lobs one as well."],
 }
-const OLD_REWORDED := {"Every chest holds one more piece.": "Chests drop more loot."}
+const OLD_REWORDED := {"Every chest holds one more piece.": "Every chest drops {keys.more|n} more item."}
 
 var M
 var h

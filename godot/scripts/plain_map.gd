@@ -1,10 +1,12 @@
 ## THE MAP, PLAIN (his yes, 26 Dec 2026: “That’s great. One small change I only want things on the map to show when they been discovered.  So no boss until
 ## you’ve gotten close”): minimap.gd holds it, main.gd's top right corner shows it.
 ##   THE FLOOR HE HAS SEEN, one calm shape: a light line where a wall is; where the floor goes on unseen no line, it fades out in three steps. Lighter round him.
-##   FOUR MARKS, tools/map_marks.py: he, an arrow the way he goes; the boss, a skull; a chest left behind, a box; the way home, a ring. NOTHING STANDS ON IT THAT
+##   SEVEN MARKS, tools/map_marks.py: the Meldstone, from the moment it stands till it is taken, and while he carries it the way home, seen or not (guide.gd stone_step); he, an arrow the way he goes; the boss, a skull; a chest left behind, a box; the way home, a ring; a gate's lever; the Muffled Bell, a bell, once
+##     he has come by where his way is nearest to it, or seen it, till it is struck (act2/bells.gd). NOTHING STANDS ON IT THAT
 ##     HAS NOT BEEN DISCOVERED: the skull once the boss himself has been in sight or one has come into his hall, till he falls; the box once the chest has been
-##     seen, till it is opened; the ring once the light home is open and seen. What was seen stays, out of sight too, and with a run saved halfway (floor_keep.gd).
-##   IN THE CORNER beside the pause button (`corner`), 112 by 78 dots, he in its middle; the skull and the ring, known and outside it, stand at the window's
+##     seen, till it is opened; the ring once the light home is open and seen; the lever of a gate that is down once he has stood at the gate or seen the lever,
+##     till it is pulled. What was seen stays, out of sight too, and with a run saved halfway (floor_keep.gd).
+##   IN THE CORNER beside the pause button (`corner`), 112 by 78 dots, he in its middle; the skull, the ring and the lever, known and outside it, stand at the window's
 ##     edge on their side; a chest stands only where it is.
 ##   A ROOM READS AS A ROOM (`cleaned`): what stands ON the floor (a pillar, a row of benches, a hedge, a small pool, a gutter) is floor on the map; a door's
 ##     jamb and a niche of one tile are smoothed off; a way one tile broad is drawn three broad; a scrap under SCRAP tiles is not drawn. NOTHING IS EVER JOINED
@@ -17,11 +19,12 @@
 extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
+const Doors := preload("res://scripts/doors.gd")
 const MARKS := preload("res://assets/hud/map_marks.png")
 const CELL := 28
 const WAYS := 32
 ## (the third row of the sheet; the large ones three on)
-const SIGN := {"boss": 0, "chest": 1, "home": 2}
+const SIGN := {"boss": 0, "chest": 1, "home": 2, "lever": 3, "bell": 4, "stone": 5}
 
 const W := 112
 const H := 78
@@ -162,7 +165,7 @@ class View extends Control:
 			for i in 2:
 				if off[i] < lo[i] or off[i] > hi[i]:
 					f = minf(f, maxf(0.0, (hi[i] if off[i] > 0.0 else lo[i]) / off[i]))
-			_stamp(ctr + off * f, Vector2((SIGN[q[0]] + (3 if big else 0)) * CELL, 2 * CELL))
+			_stamp(ctr + off * f, Vector2((SIGN[q[0]] + (SIGN.size() if big else 0)) * CELL, 2 * CELL))
 		_stamp(ctr, Vector2(of.way * CELL, CELL if big else 0))
 
 	func _stamp(at: Vector2, from: Vector2) -> void:
@@ -650,6 +653,14 @@ func _marks() -> Array:
 		if p["kind"] == "chest" and int(p["state"]) == 0:
 			if _seen_at(Vector2(float(p["tx"]), float(p["ty"]))):
 				out.append(["chest", Vector2(float(p["x"]), float(p["y"]))])
+	# (GATE LEVERS NOBODY CAN MISS, lever_names.gd: once its lever has been seen, or he has stood at its closed gate; gone as it is pulled)
+	for p in Doors.levers_waiting(_map):
+		var at := Vector2(float(p["x"]), float(p["y"]))
+		if _seen_at(at) or Doors.gates_of(_map, p).any(func(d): return d.get("told", false)):
+			out.append(["lever", at])
+	var B = main.bells
+	if B != null and is_instance_valid(B) and B.phase == "asleep" and (B.known or B.marked()):
+		out.append(["bell", Vector2(B.D["plan"]["muffled"]["x"], B.D["plan"]["muffled"]["y"])])
 	var b = _boss()
 	if b == null:
 		boss_at = null
@@ -658,7 +669,10 @@ func _marks() -> Array:
 	if boss_at != null:
 		out.append(["boss", boss_at])
 	var w = main.home_way
-	if w != null and is_instance_valid(w) and w.open() and _seen_at(w.at):
+	var stone = main.guide.stone_at() if main.guide != null else null
+	if stone != null:
+		out.append(["stone", stone])
+	if w != null and is_instance_valid(w) and w.open() and (_seen_at(w.at) or main.guide != null and main.guide.stone_step() == "carry"):
 		out.append(["home", w.at])
 	return out
 

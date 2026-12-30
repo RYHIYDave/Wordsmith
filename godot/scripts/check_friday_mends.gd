@@ -136,7 +136,7 @@ func run(main, hero, to: String) -> void:
 	await _tap("cd_hand")
 	await _tap("cd_in")
 	await M._snap(dir + "/f04_full.png")
-	_line(I._note == "Bag is full" and loot.cards == {"king": 2} and loot.bag.size() == loot.BAG, "a pair of Kings, the bag full: '%s', the cards still his (%s)" % [I._note, loot.cards])
+	_line(I._note == "Your bag is full" and loot.cards == {"king": 2} and loot.bag.size() == loot.BAG, "a pair of Kings, the bag full: '%s', the cards still his (%s)" % [I._note, loot.cards])
 	loot.bag = had
 	loot.cards = {"king": 1}
 	# (shut and opened again: nothing twice)

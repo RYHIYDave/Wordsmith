@@ -95,6 +95,9 @@ func _process(_dt: float) -> void:
 	_press = null
 	if p == null:
 		return
+	var P := preload("res://scripts/pages_anew.gd")
+	if P.sideways(self):
+		p = P.near(p, layout()["buttons"].map(func(b): return b["r"]))
 	for b in layout()["buttons"]:
 		if (b["r"] as Rect2).has_point(p) and (not b["do"] in ["row", "bring"] or (layout()["list"] as Rect2).has_point(p)):
 			do(b["do"], b.get("id", ""))

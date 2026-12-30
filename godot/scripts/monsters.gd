@@ -759,11 +759,11 @@ func _dots(dt: float) -> void:
 				m.burn_owed = 0.0
 				m.hush = crowd
 				m.hushed = 0.0
-				m.damage(owed, "fire", false, false, [], false, true)
+				m.damage(owed, m.burn_el, false, false, [], false, true)
 				m.hush = false
 				_burn_sum += m.hushed
 		elif m.burn_t > 0.0:
-			m.damage(maxf(1.0, roundf(m.burn_dps * 0.5)), "fire", false, false, [], false, true)
+			m.damage(maxf(1.0, roundf(m.burn_dps * 0.5)), m.burn_el, false, false, [], false, true)
 		if not m.dead and m.poison_t > 0.0 and m.poison_dps > 0.0:
 			var tick := maxf(1.0, roundf(m.poison_dps * 0.5))
 			m.damage(tick, "poison" if Words.POISON_KIND else "phys", false, false, [], true)
@@ -785,7 +785,7 @@ func _dots(dt: float) -> void:
 				m.damage(maxf(1.0, roundf(bite)), "phys", false, false, [], false, true, m.last_skill)
 		# (THE WARLOCK: his hellfire, and the curse's smoulder)
 		if not m.dead and m.hell_t > 0.0 and m.hell_dps > 0.0:
-			m.damage(maxf(1.0, roundf(m.hell_dps * 0.5)), "fire", false, false, [], false, true, m.last_skill)
+			m.damage(maxf(1.0, roundf(m.hell_dps * 0.5)), m.hell_el, false, false, [], false, true, m.last_skill)
 		if not m.dead and m.curse_t > 0.0 and m.curse_dps > 0.0:
 			m.damage(maxf(1.0, roundf(m.curse_dps * 0.5)), "phys", false, false, [], false, true, m.last_skill)
 	if _burn_sum > 0.0 and whole and (_dot_odd or not crowd):
@@ -1087,6 +1087,17 @@ func sees(a: Vector2, b: Vector2) -> bool:
 	for i in range(1, n):
 		var p := a + d * (float(i) / n)
 		if not map.sight_at(floori(p.x), floori(p.y)):
+			return false
+	return true
+
+
+## Whether whoever goes from `a` straight to `b` has ground under him all the way: sight goes over a grave and over water, feet do not.
+func walks(a: Vector2, b: Vector2) -> bool:
+	var d := b - a
+	var n := int(ceil(d.length() * 4.0))
+	for i in range(1, n):
+		var p := a + d * (float(i) / n)
+		if not map.passable(floori(p.x), floori(p.y)):
 			return false
 	return true
 
@@ -1695,8 +1706,8 @@ func _fly(dt: float) -> void:
 		FoeHigh.fly(self, a, p0, p)
 		var walls: bool = a.get("walls", false) and p.x >= 0.0 and p.y >= 0.0 and p.x < map.w and p.y < map.h
 		# (SHOTS OVER THE GAPS, floor_map.gd SHOOT_OVER: with it on, an arrow, a bolt or a great arrow flies on over open water and the
-		# drop, as his own do; a spear comes down at the water's edge, as before)
-		var flown: bool = map.open_at(floori(p.x), floori(p.y)) if a.has("spear") else map.sight_at(floori(p.x), floori(p.y))
+		# drop, and over what lies low, as his own do; a spear too, and it is laid where one can fetch it: _lay_spear)
+		var flown: bool = map.sight_at(floori(p.x), floori(p.y))
 		var gone: bool = a["left"] <= 0.0 or (not flown and not walls)
 		if not gone and not a["hit"] and hero.alive and p.distance_to(hero.world) <= a["r"] + HERO_R:
 			# (with its monster's words, from a second back along its flight: game.ts updateProjectiles, hurtHero's (ox, oy))

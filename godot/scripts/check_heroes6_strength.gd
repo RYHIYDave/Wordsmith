@@ -87,8 +87,8 @@ func _job(c: String, f: int, sd: int, name: String) -> void:
 	# (THE GLADIATOR'S OTHER WAY: `--arm=two`; his talents down his own weapon's path first)
 	var ways: Array = Tal.tree(c)["talents"].duplicate()
 	if c == "gladiator":
-		Arms._as(M.loot.gear["mainhand"], "Twin Swords" if M._arg("arm") == "two" else "Sword and Shield")
-		h.dress(M.loot.gear["mainhand"])
+		Arms.arm(M.loot, "two" if M._arg("arm") == "two" else "shield")
+		h.dress(M.loot.gear["mainhand"], M.loot.gear["offhand"])
 		var last_: String = "shield" if M._arg("arm") == "two" else "twin"
 		ways = ways.filter(func(t): return t["path"] != last_) + ways.filter(func(t): return t["path"] == last_)
 	h.talents = []

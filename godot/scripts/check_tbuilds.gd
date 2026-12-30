@@ -195,7 +195,7 @@ func run(main, hero, d: String) -> void:
 	await _run(float(K._C()["set"]) + 1.6)
 	var a_plain: float = a0 - A.life
 	K.clear()
-	_line(a_lost > a_plain and b_lost <= a_plain + 0.01, "Tesla Fence: the one between two Contraptions struck by their lightning (%.0f lost, %.0f without the fence, their own shots); the one off the line no more than their shots (%.0f)" % [a_lost, a_plain, b_lost])
+	_line(a_lost > a_plain and b_lost <= a_plain + 0.01, "Fence: the one between two Contraptions struck by their lightning (%.0f lost, %.0f without the fence, their own shots); the one off the line no more than their shots (%.0f)" % [a_lost, a_plain, b_lost])
 	# --- COIN TOSS ---
 	_take(["bombsaway", "fortune", "cointoss"])
 	_lay([[3.0, 0.0]])

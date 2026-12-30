@@ -799,7 +799,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	var sh: Array = await Ahead.ready("head " + dir + "shared.solid", _open.bind(dir + "shared.solid"))
 	open_sky = sh[0].has("sky") and not bare
 	# (its rows: its colours; under an open sky, a cloud's shade; the live things' own; a light's of a shape of its own, where the place has one)
-	var first: Array = sh[0]["day" if by_day else "night"]
+	var first: Array = _first(sh[0])
 	var live_row: Array = [[0, 0, 0]] + (burns + LIVE.slice(4)).map(func(c): return [c.r8, c.g8, c.b8])
 	_tones = _colours([first, sh[0]["cloud_day" if by_day else "cloud"] if open_sky else first, live_row] + ((beam_rows if not beam_rows.is_empty() else [sh[0]["beam"]]) if sh[0].has("beam") else []))
 	if sh[0].has("sea"):
@@ -884,6 +884,11 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	head.erase("movers")
 	await Ahead.breath("its flames")
 	await _ground_near()
+
+
+## The place's own colours, as the file has them.
+func _first(sh: Dictionary) -> Array:
+	return sh["day" if by_day else "night"]
 
 
 static func _colours(rows: Array) -> Texture2D:
@@ -1049,11 +1054,15 @@ func _stream(now := false) -> void:
 			if now:
 				_block_in(k, _numbers(_path, _base, b["at"]))
 			else:
-				WorkerThreadPool.add_task(_unpack.bind(k, b["at"]))
+				_unpacking.append(WorkerThreadPool.add_task(_unpack.bind(k, b["at"])))
 		elif b["node"] != null and not r.intersects(keep) and not r.intersects(also):
 			b["node"].queue_free()
 			b["node"] = null
 			b["asked"] = false
+	for i in range(_unpacking.size() - 1, -1, -1):
+		if WorkerThreadPool.is_task_completed(_unpacking[i]):
+			WorkerThreadPool.wait_for_task_completion(_unpacking[i])
+			_unpacking.remove_at(i)
 	_lock.lock()
 	var got := _ready_blocks
 	_ready_blocks = []
@@ -1061,6 +1070,15 @@ func _stream(now := false) -> void:
 	for g in got:
 		_block_in(g[0], g[1])
 	_most = maxi(_most, _under.get_child_count())
+
+
+## (the unpacking still under way, on other threads: it is this place's own `_unpack` that runs there. A place let go of in the midst of it was freed under it: as it leaves the game it waits for them)
+var _unpacking: Array = []
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_EXIT_TREE:
+		for id: int in _unpacking:
+			preload("res://scripts/wait_beside.gd").done(id)
+		_unpacking.clear()
 
 
 ## The ground he will stand on, all that is seen of it: in one go; under the portal's light unpacked aside, all of them together.
@@ -1075,7 +1093,7 @@ func _ground_near() -> void:
 		if b["node"] == null and not b["asked"] and Rect2(Vector2(k) * BLOCK, Vector2(BLOCK, BLOCK)).intersects(see):
 			b["asked"] = true
 			asked += 1
-			WorkerThreadPool.add_task(_unpack.bind(k, b["at"]), true)
+			_unpacking.append(WorkerThreadPool.add_task(_unpack.bind(k, b["at"]), true))
 	while asked > 0:
 		_lock.lock()
 		var g = _ready_blocks.pop_front()

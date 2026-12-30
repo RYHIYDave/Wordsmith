@@ -133,7 +133,7 @@ func problem(n: int, w: String) -> String:
 	if s["open"]:
 		return "The door is open"
 	if int(loot.words.get(w, 0)) <= 0:
-		return "No spare word"
+		return "You have no spare word of this kind"
 	# (THE DOOR WORDS, door_words.gd: no altar but the Rim's door takes one)
 	if preload("res://scripts/door_words.gd").is_door(w):
 		return preload("res://scripts/door_words.gd").only()
@@ -142,13 +142,13 @@ func problem(n: int, w: String) -> String:
 	if not FoeWords.on() and FoeWords.is_rank(w):
 		return "A ranked word goes on attacks and gear only"
 	if s["words"].size() >= int(T["most"]):
-		return "At most %d words" % int(T["most"])
+		return "The altar takes %d runes at most" % int(T["most"])
 	if s["words"].has(w):
-		return "Already on the altar"
+		return "This altar already holds the %s rune" % str(load("res://scripts/words.gd").word(w)["name"]).to_upper()
 	if FoeWords.on():
 		var why := FoeWords.lay_problem(s["words"], w, "stronghold")
 		if why != "":
-			return "Already on the altar" if why == "Already on it" else why
+			return "The altar already holds a rune with the same effect" if why == "A rune with the same effect is already burning" else why
 		return ""
 	var el = Words.word(w).get("element")
 	if el != null:
@@ -452,8 +452,12 @@ func wave(n: int, k: int) -> void:
 	if k > 1:
 		loot.say("Wave %d of %d" % [k, int(Q["hold"]["waves"]["n"])], MSG_FOE)
 		sfx.play("boss_roar", linear_to_db(0.5))
-	for m0 in W["monsters"]:
-		var d: Dictionary = m0.duplicate(true)
+	# (on the portal's first five levels a wave's own words are damage words, its name's too: foe_runes.gd)
+	var come: Array = (W["monsters"] as Array).duplicate(true)
+	var er := RandomNumberGenerator.new()
+	er.seed = hash("wave %d %d %d" % [int(main.visit_seed), n, k])
+	preload("res://scripts/foe_runes.gd").early(loot, come, er)
+	for d in come:
 		# (the words burned at the door are every one's, whole, as a word burned into a dungeon at the gate is)
 		var ws: Array = d.get("words", [])
 		for w in laid:

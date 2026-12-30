@@ -327,6 +327,7 @@ func _carve(k: Vector2i, open: bool) -> void:
 		return
 	var i := ty * map.w + tx
 	map.tiles[i] = FloorMap.FLOOR
+	map.carved(tx, ty)
 	map.walk[i] = 1 if open else 0
 	if i < map.cut.size():
 		map.cut[i] = 0

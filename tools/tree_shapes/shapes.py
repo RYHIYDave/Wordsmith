@@ -171,12 +171,12 @@ def sparks(c, a, r=36):
 
 # A POWDER BARREL and three fuses that curl up and away from it
 SHAPES["cannoneer"] = {
-    "at": {"cnfour": (218, 262), "cnkick": (370, 262), "cnbutt": (294, 248), "cnbigger": (142, 250), "cngrape": (446, 250),
+    "at": {"cnfour": (218, 262), "cnboot": (190, 184), "cnkick": (370, 262), "cnbutt": (294, 248), "cnbigger": (142, 250), "cngrape": (446, 250),
         "cnshort": (122, 332), "cnleave": (142, 416), "cnfirm": (294, 340), "cnbell": (294, 424), "cnchainshot": (466, 332), "cnbring": (446, 416),
         "cnchain": (122, 174), "cnnails": (50, 150), "cntrip": (46, 72),
         "cnwide": (262, 183), "cnbelly": (328, 123), "cnland": (270, 57),
         "cnhot": (466, 174), "cnlong": (416, 104), "cnbroad": (500, 60)},
-    "strokes": ["cnbigger cnfour cnbutt cnkick cngrape", "cnbigger cnshort cnleave", "cnbutt! cnfirm! cnbell", "cngrape cnchainshot cnbring",
+    "strokes": ["cnbigger cnfour cnbutt cnkick cngrape", "cnbigger cnshort cnleave", "cnfour! cnboot!", "cnbutt! cnfirm! cnbell", "cngrape cnchainshot cnbring",
         "cnbigger cnchain cnnails cntrip", "cnbutt cnwide cnbelly cnland", "cngrape cnhot cnlong cnbroad"],
     "thin": ["142,250 160,222 294,206 428,222 446,250", "142,416 206,440 294,450 382,440 446,416", "124,296 200,310 294,314 388,310 464,296", "124,368 200,384 294,388 388,384 464,368"]
         + sparks((46, 72), 100) + sparks((270, 57), 170) + sparks((500, 60), 10),
@@ -266,13 +266,13 @@ SHAPES["ranger"] = {
 
 # ONE STAFF upright: its shaft three lines side by side, its head two arms round the crystal; fire licks up out of it, lightning jumps, frost grows straight
 _at = {"root": (294, 442), "kindling": (294, 354), "searing": (294, 268), "aura": (294, 184), "ball": (358, 296),
-    "charged": (184, 352), "forking": (186, 262), "beam": (100, 370), "bigprism": (106, 290), "bittercold": (420, 358), "deepfreeze": (408, 262), "spear": (506, 374),
+    "charged": (184, 352), "forking": (186, 262), "nova": (100, 370), "bigprism": (106, 290), "bittercold": (420, 358), "deepfreeze": (408, 262), "spear": (506, 374),
     "flamewarp": (212, 106), "fuel": (288, 106), "inferno": (360, 70), "lasting": (446, 60),
     "stormwarp": (186, 172), "overload": (118, 124), "stormcaller": (56, 66), "rollblink": (110, 204),
     "frostwarp": (390, 166), "rime": (470, 160), "shatter": (544, 122), "iceshell": (466, 236), "wardingwarp": (546, 246)}
 SHAPES["mage"] = {
     "at": _at,
-    "strokes": ["root! kindling! searing! aura!", "root! charged! forking! aura!", "root! bittercold! deepfreeze! aura!", "kindling! ball!", "charged! beam!", "forking! bigprism!", "bittercold! spear!",
+    "strokes": ["root! kindling! searing! aura!", "root! charged! forking! aura!", "root! bittercold! deepfreeze! aura!", "kindling! ball!", "charged! nova!", "forking! bigprism!", "bittercold! spear!",
         "aura! flamewarp! fuel! inferno! lasting!", "aura! stormwarp! overload! stormcaller! 126,46! 190,10! 408,10! lasting!", "stormwarp! rollblink!", "aura! frostwarp! rime! shatter! lasting!", "frostwarp! iceshell! wardingwarp!"],
     "thin": ["274,424! 274,216!", "314,424! 314,216!"],
     "starts": {"charged": (184, 412), "kindling": (357, 362), "bittercold": (420, 418)},

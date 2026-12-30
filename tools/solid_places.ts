@@ -10,7 +10,9 @@ import * as HOLD from '../src/art/cult_hold';
 import { MIST as YARD_MIST, layYard } from '../src/art/yard_anew';
 import { widened } from '../src/art/headsman_yard';
 import { layRow } from '../src/art/row_anew';
-import * as YD from '../src/art/yard_deep';
+import { rowTones, seenAt } from '../src/art/yard_anew';
+import * as TC from '../src/art/torn_clouds';
+import * as YB from '../src/art/yard_below';
 import { DEEP, HOT, layIron } from '../src/art/iron_prison';
 import { DOORS, IRON_DEEP, TURNS, WHEEL, turned } from '../src/art/iron_prison_deep';
 import { MIST as CHAPEL_MIST, chandelierShade, chandelierThings, layChapel, layFilm } from '../src/art/bone_chapel';
@@ -114,7 +116,6 @@ export function today(name: string): { layout: Layout; things: Thing[]; arches: 
 }
 import { MIST as YARD_MIST, layYard } from '../src/art/yard_anew';
 import { layRow } from '../src/art/row_anew';
-import * as YD from '../src/art/yard_deep';
 import * as FN from '../src/art/fen_anew';
 import * as FD from '../src/art/fen_deep';
 import { NIGHT, rowOf } from '../src/art/solid/world';
@@ -137,15 +138,16 @@ export const PLACES: Record<string, Place> = {
     // (the moon through a rent in the clouds, on the two of them: every tone a step brighter)
     beam: () => NIGHT.map((c, i) => { const m = (i - 1) % 9, k = m < 8 ? 0.85 : 0, d = NIGHT[Math.min(NIGHT.length - 1, i + 1)]; return i === 0 ? c : (c.map((v, q) => Math.round(v + (d[q] - v) * k)) as typeof c); }),
     lay: (name, n) => name.endsWith('_row') ? layRow(read(`godot/assets/${name.slice(0, -4)}/layout.json`) as Layout) : layYard({ layout: widened(read(`godot/assets/${name}/layout.json`) as Layout, name), things: once(read(`godot/assets/looks/${name}.json`).items) }, n),
+    get deepMore() { return { row: rowTones() }; }, seen: seenAt,
     sky: {
-      pictures: [['far', YD.PW, YD.PH, (x, y) => { YD.ready(); return YD.dot(x, y); }], ['clouds', YD.CW, YD.CH, (x, y) => Math.round(YD.cloud(x, y) * 255)]],
-      tones: YD.tones, more: { moon: [YD.MOON.x, YD.MOON.y], skies: YD.SKY, bridge: [YD.BRIDGE.x0, YD.BRIDGE.x1, YD.BRIDGE.y] },
+      pictures: [['far', YB.PW, YB.PH, (x, y) => { YB.ready(); return YB.dot(x, y); }], ['clouds', 8, 8, () => 0]], // (no sky, no clouds in it; those over the stones: yard_anew.gd _banks)
+      tones: YB.tones, more: YB.more(),
     },
   },
   iron: {
     out: 'godot/assets/iron_anew', layings: ['floor3v4', 'floor3v4_n1', 'floor3v4_n2', 'floor3v4_n3'], deep: IRON_DEEP, mist: DEEP, rows: { hot: HOT, deep: DEEP }, wheel: { steps: TURNS, box: WHEEL, at: turned }, deepMore: { doors: DOORS },
     // (its look has pictures without names: what stands where is written down by tools/iron_prison_things.ts)
-    lay: (name) => layIron({ name, layout: read(`godot/assets/${name}/layout.json`), things: read('tools/iron_prison_things.json')[name].things }) as Laid,
+    lay: (name) => layIron({ name, layout: read(`godot/assets/${name}/layout.json`), things: read('tools/iron_prison_things.json')[name].things, was: read('tools/iron_prison_things.json')[name].was }) as Laid,
   },
   chapel: {
     out: 'godot/assets/chapel_anew', layings: ['floor4v4', 'floor4v4_n1', 'floor4v4_n2', 'floor4v4_n3'], deep: CHAPEL_DEEP, mist: CHAPEL_MIST, heights: true,
@@ -209,9 +211,9 @@ export const PLACES: Record<string, Place> = {
     out: 'godot/assets/millrace_anew', layings: ['floor13'], mist: 0, widest: 2048,
     lay: (name) => layMillrace(...roomy(read(`godot/assets/${name}/layout.json`) as Layout, read('tools/floor13_things.json'), name), read('godot/assets/floor13/monsters.json').monsters.map((m: any) => [m.x, m.y])),
     // (no sky is ever seen; only the clouds, whose shade runs over the fields)
-    sky: { pictures: [['far', 8, 8, () => 1], ['clouds', YD.CW, YD.CH, (x, y) => Math.round(YD.cloud(x, y) * 255)]], tones: () => ({ night: [[0, 0, 0], [60, 56, 90]], day: [[0, 0, 0], [60, 56, 90]] }), more: { moon: [0, 0], skies: 0 } },
+    sky: { pictures: [['far', 8, 8, () => 1], ['clouds', TC.CW, TC.CH, (x, y) => Math.round(TC.cloud(x, y) * 255)]], tones: () => ({ night: [[0, 0, 0], [60, 56, 90]], day: [[0, 0, 0], [60, 56, 90]] }), more: { moon: [0, 0], skies: 0 } },
   },
-  // (floor 18, the Glass Gallery, by snow light: godot/scripts/gallery_anew.gd; what stands on it by name, tools/floor18_things.ts)
+  // (floor 18, the Glass Gallery, by the light of her mirrors: godot/scripts/gallery_anew.gd; what stands on it by name, tools/floor18_things.ts)
   gallery: {
     out: 'godot/assets/gallery_anew', layings: ['floor18'], deep: GALLERY.ROOFS, mist: GALLERY_MIST,
     lay: () => GALLERY.layGallery(read('godot/assets/floor18/layout.json') as Layout, read('tools/floor18_things.json'), read('godot/assets/floor18/land.json').gallery),
@@ -289,7 +291,7 @@ PLACES.canyon = {
     return laid;
   },
   sky: {
-    pictures: [['far', CD.PW, CD.PH, CD.dot], ['clouds', YD.CW, YD.CH, (x, y) => Math.round(YD.cloud(x, y) * 255)]],
+    pictures: [['far', CD.PW, CD.PH, CD.dot], ['clouds', TC.CW, TC.CH, (x, y) => Math.round(TC.cloud(x, y) * 255)]],
     tones: CD.tones, more: { moon: [0, -4000], skies: 0 },
   },
 };
@@ -302,7 +304,7 @@ PLACES.quarry = {
   },
   sky: {
     // (`him0` to `him3`: the piece of the far wall he is in, each time more of him; `scaff`: the scaffold on his chest)
-    pictures: [['far', QD.PW, QD.PH, (x, y) => QD.dot(x, y)], ['clouds', YD.CW, YD.CH, (x, y) => Math.round(YD.cloud(x, y) * 255)],
+    pictures: [['far', QD.PW, QD.PH, (x, y) => QD.dot(x, y)], ['clouds', TC.CW, TC.CH, (x, y) => Math.round(TC.cloud(x, y) * 255)],
       ...[0, 1, 2, 3].map((k): [string, number, number, (x: number, y: number) => number] => [`him${k}`, QD.HIM.w, QD.HIM.h, (x, y) => QD.dot(x + QD.HIM.x0, y + QD.HIM.y0, k)]),
       ['light', 448, 448, (x, y) => QD.shadowOf((x + 0.5) / 448, (y + 0.5) / 448)],
       ['scaff', QD.SCAFF.w, QD.SCAFF.h, QD.scaff]],
@@ -314,7 +316,7 @@ PLACES.shore = {
   out: 'godot/assets/shore_anew', layings: ['shore', 'mooring'], mist: SHORE.ROCK, widest: 2048,
   // (`mooring`: the whole way to him with his hall at its end)
   lay: (name) => name === 'mooring' ? layMooring(read('godot/assets/mooring/layout.json') as Layout) : SHORE.layShore(name, read('godot/assets/shore/layout.json') as Layout),
-  sky: { pictures: [['far', 8, 8, () => 1], ['clouds', YD.CW, YD.CH, (x, y) => Math.round(YD.cloud(x, y) * 255)]], tones: () => ({ night: [[0, 0, 0], [30, 34, 58]], day: [[0, 0, 0], [30, 34, 58]] }), more: { moon: [0, -4000], skies: 0 } },
+  sky: { pictures: [['far', 8, 8, () => 1], ['clouds', TC.CW, TC.CH, (x, y) => Math.round(TC.cloud(x, y) * 255)]], tones: () => ({ night: [[0, 0, 0], [30, 34, 58]], day: [[0, 0, 0], [30, 34, 58]] }), more: { moon: [0, -4000], skies: 0 } },
 };
 // (THE TROLLS' CITY, the Troll Chieftain's hall in the jungle: its map and its jungle by tools/troll_city_files.ts; godot/scripts/jungle/troll_city.gd)
 PLACES.trollcity = {

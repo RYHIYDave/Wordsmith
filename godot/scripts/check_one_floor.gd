@@ -584,7 +584,7 @@ func read(main, hero, d: String) -> void:
 	_line(M.place == "floor4" and h.world.distance_to(Vector2(float(k["x"]), float(k["y"]))) < 0.7, "he stands where he stood")
 	var why := _apart(k, Keep.of(M))
 	_line(why == "", "the floor as he left it %s" % why)
-	_line(M.welcome_line() == "Welcome back. The run goes on where you left it.", M.welcome_line())
+	_line(M.welcome_line() == "Welcome back. Your run goes on where you left the level.", M.welcome_line())
 	if d != "" and DisplayServer.get_name() != "headless":
 		await _run(1.0)
 		await M._snap(d + "/picked_up.png")

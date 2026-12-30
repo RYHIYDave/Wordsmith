@@ -24,10 +24,10 @@ func run(main, hero, d: String) -> void:
 		return
 	var rounds := int(M._arg("rounds")) if M._arg("rounds") != "" else 3
 	var all := {}
-	for w in [["shield", "Sword and Shield"], ["two", "Twin Swords"]]:
+	for w in [["shield"], ["two"]]:
 		if M._arg("way") != "" and M._arg("way") != w[0]:
 			continue
-		_arm(w[1])
+		_arm(w[0])
 		for s in (SCENES.keys() if M._arg("scene") == "" else [M._arg("scene")]):
 			await _fresh()
 			var them: Array = []
@@ -88,8 +88,8 @@ func run(main, hero, d: String) -> void:
 ## his side: EIGHT <way> <n> <dx> <dy, screen dots> <side> <how far his sword's point goes the same way, 1 right along it>, and a picture <way>_<n>.png of him as he runs.
 func _eight() -> void:
 	const Iso := preload("res://scripts/iso.gd")
-	for w in [["shield", "Sword and Shield"], ["two", "Twin Swords"]]:
-		_arm(w[1])
+	for w in [["shield"], ["two"]]:
+		_arm(w[0])
 		for i in 8:
 			await _fresh()
 			h.world = home
@@ -115,8 +115,8 @@ func _eight() -> void:
 ## His face, fist and hilt as they are on the phone, at rest, from four sides, both ways: <dir>/close_<way>_<side>.png (tools/gladiator_close.py lays them out, four times enlarged).
 func _close() -> void:
 	const Baked := preload("res://scripts/baked_hero.gd")
-	for w in [["shield", "Sword and Shield"], ["two", "Twin Swords"]]:
-		_arm(w[1])
+	for w in [["shield"], ["two"]]:
+		_arm(w[0])
 		for q in [["front", Vector2(1, 0)], ["frontL", Vector2(0, 1)], ["side", Vector2(1, -1)], ["back", Vector2(0, -1)]]:
 			await _fresh()
 			h.world = home

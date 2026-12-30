@@ -27,10 +27,10 @@ const GUARD := 1.0
 ## (the next hero is to be chosen: the game begins again at the hero cards)
 static var to_cards := false
 
-const NO_AD := "The ad did not play to its end. Try again."
-const ENDLESS_WARN := "No rising again"
-const ENDLESS_OPENS := "Endless mode is open: the waypoint leads on, each level harder. No rising again down there."
-const ENDLESS_OPENS_DELVE := "Endless mode is open: the waypoint leads on. For harder levels and better finds, delve deeper at the gate in the Shaft's Rim. No rising again down there."
+const NO_AD := "The ad stopped before the end. Try the ad again."
+const ENDLESS_WARN := "A hero who falls cannot rise again"
+const ENDLESS_OPENS := "Endless mode is open: the waypoint leads to endless floors, each floor harder than the last. A hero who falls on an endless floor cannot rise again."
+const ENDLESS_OPENS_DELVE := "Endless mode is open: the waypoint leads to endless floors. Delve deeper at the gate in the Shaft's Rim for harder monsters, rarer gear and more magic find. A hero who falls on an endless floor cannot rise again."
 ## (the panel a hero saved before it is told by)
 const TOLD_TITLE := "ONE LIFE"
 const TOLD_BUTTON := "I will tread with care"
@@ -48,15 +48,15 @@ static func run_on() -> bool:
 static func told(mode: String) -> Array:
 	if preload("res://scripts/one_run.gd").on():
 		return _named(["The shaft has learned to keep what falls.",
-			"You always had one life. Now every hero has: a fall is for good." if mode == "hardcore"
-				else "Until now you woke after a fall. From today a fall is for good: a hero who dies is gone.",
-			"Once down on a floor, the only way home is past its boss.",
+			"Your hero always had one life. Now every hero has one life: a hero who dies stays dead." if mode == "hardcore"
+				else "Until now a fallen hero woke again. From today a hero who dies stays dead.",
+			"Once you go down to a floor, the way home opens only when the floor's boss is dead.",
 			"Once on each floor you may rise again where you fell. What lies in the stash stays for the hero who comes after."])
 	var out := ["The shaft has learned to keep what falls.",
-		"You always had one life. Now every hero has: a fall is for good." if mode == "hardcore"
-			else "Until now you woke in town after a fall. From today a fall is for good: a hero who dies is gone."]
+		"Your hero always had one life. Now every hero has one life: a hero who dies stays dead." if mode == "hardcore"
+			else "Until now a fallen hero woke in town. From today a hero who dies stays dead."]
 	if run_on():
-		out.append("One floor is one run now: down from town, its boss, and home by the waypoint.")
+		out.append("One floor is one run now: go down from town, kill the floor's boss, and take the waypoint home.")
 	out.append("Once %s you may rise again where you fell. What lies in the stash stays for the hero who comes after." % ("a run" if run_on() else "on each floor"))
 	return out
 
@@ -68,8 +68,8 @@ static func _named(lines: Array) -> Array:
 
 static func once() -> String:
 	if preload("res://scripts/one_run.gd").on():
-		return _named(["Once on each floor."])[0]
-	return "Once a run." if run_on() else "Once per floor."
+		return _named(["You can rise again once on each floor."])[0]
+	return "You can rise again once a run." if run_on() else "You can rise again once per floor."
 
 
 ## A monster as the screen names it: a boss "the Headsman", any other "a Bone Archer".

@@ -56,7 +56,11 @@ static func prize(main, q: String, n: int):
 		return full_rare(main.loot, str((GIFT_GEAR[q] as Array).pick_random()), n)
 	var l: Array = []
 	match q:
-		"furnace": return str(main.loot.quest_text["word"])
+		"furnace":
+			# (on levels 1 to 5 only if it is a damage word, else one of those: loot.gd may_drop)
+			var his := str(main.loot.quest_text["word"])
+			if not main.loot.early_level() or main.loot.may_drop(his):
+				return his
 		"feather": l = load("res://scripts/quests_one_floor.gd").feather_words(main.loot)
 		"jar": l = main.quest1115.Q["jarWords"]
 		"bird": l = load("res://scripts/quests_one_floor.gd").D()["birdWords"]
@@ -134,11 +138,11 @@ static func paid(main) -> void:
 			if main.loot.bag.size() >= main.loot.BAG:
 				continue
 			main.loot.bag.append(main.loot.for_him(what))
-			main.slot_note.append("An old task is done. %s is in your bag." % str(what["name"]))
+			main.slot_note.append("You finished an old task. Reward: %s, now in your bag." % str(what["name"]))
 		elif what is String:
 			main.loot._know(what)["found"] = true
 			main.loot.gain_word(what, false)
-			main.slot_note.append("An old task is done. You gain %s." % str(load("res://scripts/words.gd").word(what)["name"]).to_upper())
+			main.slot_note.append("You finished an old task. Reward: the word %s." % str(load("res://scripts/words.gd").word(what)["name"]).to_upper())
 		else:
 			continue
 		_give(main, q)

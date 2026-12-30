@@ -10,7 +10,7 @@
 ## `taught`, kept with the Lexicon); LEVEL SELECT; BACK (Escape too). The picture put back a little behind them, in three thin
 ## steps.
 ##   THE LEVEL SELECT (ui/panels.ts drawFloors; defs.ts LEVEL_SELECT, his: “Test hero, any floor (Recommended)”): over the picture put
-## back into the dark, "Level select: choose a floor", "A test hero, levelled and geared for the floor. Not saved.", and the floors
+## back into the dark, "Floor select: choose a floor", "A test hero, levelled and geared for the floor. Not saved.", and the floors
 ## five to a row, each row a part of the way down with its name over it; a floor pressed opens the class cards for a test hero
 ## there (no mode: a test hero is Normal), their BACK back to the floors; BACK (Escape) to the options.
 ##   NEW GAME: the class cards (class_cards.gd) over the picture put back into the dark; their BACK, or Escape, back to the menu. A
@@ -295,7 +295,7 @@ func _items() -> Array:
 		] + ([["aim", main._touch.label(), "", false, false]] if _finger() else []) + ([["sides", main._touch.sides_label(), "", false, false]] if _finger() and main._touch.sides_on() else []) + [
 			["guide", "PROMPTS: OFF" if main != null and main.loot.taught else "PROMPTS: ON", "", false, false],
 			["practice", "PRACTICE ROOM", "", false, false],
-		] + ([] if level_select_hidden(main) else [["floors", "LEVEL SELECT", "", false, false]]) + ([["about", "ABOUT", "", false, false]] if About.on() else []) + ([["turn", main.turn_label(), "", false, false]] if _finger() and main.UPRIGHT_ON else []) + [
+		] + ([] if level_select_hidden(main) else [["floors", "FLOOR SELECT", "", false, false]]) + ([["about", "ABOUT", "", false, false]] if About.on() else []) + ([["turn", main.turn_label(), "", false, false]] if _finger() and main.UPRIGHT_ON else []) + [
 			["back", "BACK", "", false, false],
 		]
 	var out: Array = []
@@ -360,7 +360,7 @@ func layout() -> Dictionary:
 	var big := 3 if name_w * 3.0 <= W - 12.0 and head_top >= 9.0 * 3.0 + 1.0 else 2
 	var name_y := maxf(3.0, maxf(floorf((head_top - 9.0 * big) / 2.0), head_top - 9.0 * big - NAME_GAP))
 	if Pages.wide(self):
-		rects = Pages.title_rects(self, count, menu_page)
+		rects = Pages.title_rects(self, _items(), menu_page)
 		rows_top = (rects[0] as Rect2).position.y
 	return {"lift": lift, "oy": oy, "ox": floorf((W - float(R["w"])) / 2.0), "rects": rects, "rowsTop": rows_top, "big": big, "nameY": name_y}
 
@@ -386,12 +386,12 @@ func _process(dt: float) -> void:
 			# (A SAVE EACH: START OVER's warning, for the hero whose save it is; gone as soon as another is chosen)
 			if not confirm.is_empty() and cards.chosen != str(confirm["cls"]):
 				confirm = {}
-			cards.note = ("Press START OVER again to start over. Your saved %s will be lost." % _class_name(str(confirm["cls"]))) if not confirm.is_empty() else ""
+			cards.note = ("Press START OVER again to begin a new hero. Your saved %s will be deleted." % _class_name(str(confirm["cls"]))) if not confirm.is_empty() else ""
 			# (ONE RUN: and where he stands, in the middle of a floor)
 			if not confirm.is_empty() and main != null and main.OneRun.on() and main.OneRun.mid_floor(main, str(confirm["cls"])) != "":
-				cards.note = "Your %s stands in the middle of %s. Press START OVER again to lose this hero and begin again." % [_class_name(str(confirm["cls"])), main.OneRun.mid_floor(main, str(confirm["cls"]))]
+				cards.note = "Your %s stands in the middle of %s. Press START OVER again to delete this hero and begin a new hero." % [_class_name(str(confirm["cls"])), main.OneRun.mid_floor(main, str(confirm["cls"]))]
 		else:
-			cards.note = ("Press CONFIRM again to start over. Your saved %s will be lost." % _class_name(saved_cls)) if not confirm.is_empty() and saved_cls != "" else ""
+			cards.note = ("Press CONFIRM again to begin a new hero. Your saved %s will be deleted." % _class_name(saved_cls)) if not confirm.is_empty() and saved_cls != "" else ""
 	# (a hero picked on the cards goes, class_cards.gd `entering`: the wheel begins to turn as they do)
 	if _leaving < 0.0 and Anew.on() and cards != null and not cards.entering.is_empty() and float(cards.entering["t"]) >= float(cards.entering["long"]) - float(K["enterOut"]):
 		_turn()
@@ -414,6 +414,8 @@ func _process(dt: float) -> void:
 			audio_release()
 		else:
 			var items := _items()
+			if Pages.wide(self):
+				p = Pages.near(p, L["rects"])
 			for i in items.size():
 				if (L["rects"][i] as Rect2).has_point(p):
 					_pressed(items[i][0])
@@ -723,6 +725,8 @@ func _audio_layout() -> Dictionary:
 ## A press on the audio page (game pixels): a slider's track takes hold of it there; BACK goes back to the options.
 func audio_press(p: Vector2) -> void:
 	var L := _audio_layout()
+	if Pages.wide(self):
+		p = Pages.near(p, [L["back"]])
 	if (L["back"] as Rect2).has_point(p):
 		_click()
 		_audio_back()
@@ -820,6 +824,8 @@ func _about_scroll_by(d: float) -> void:
 
 ## A press on the about page (game pixels): BACK goes back to the options; elsewhere, a finger takes hold of the text.
 func _about_press(p: Vector2) -> bool:
+	if Pages.wide(self):
+		p = Pages.near(p, [_about_layout()["back"]])
 	if (_about_layout()["back"] as Rect2).has_point(p):
 		_click()
 		page = "options"
@@ -904,7 +910,7 @@ func _floors_layout() -> Dictionary:
 	var Hh := _H()
 	var big := 3 if W >= 380.0 else 2
 	var y := 6.0 + 9.0 * big + 1.0
-	var pitch := "Level select: choose a floor"
+	var pitch := "Floor select: choose a floor"
 	var head_y := y
 	y += 11.0
 	var lines := PF.wrap("A test hero, levelled and geared for the floor. Not saved.", W - 16.0, "small")
@@ -936,6 +942,8 @@ func _floors_layout() -> Dictionary:
 
 func _floors_press(p: Vector2) -> void:
 	var L := _floors_layout()
+	if Pages.wide(self):
+		p = Pages.near(p, [L["back"]] + L["floors"].map(func(f): return f[1]))
 	if (L["back"] as Rect2).has_point(p):
 		_click()
 		page = "options"
@@ -1054,6 +1062,9 @@ func _page_of(w: String) -> int:
 
 
 func _lex_press(p: Vector2) -> void:
+	if Pages.wide(self):
+		var La := _lex_layout()
+		p = Pages.near(p, [La["close"]] + La["tabs"] + La["cells"].map(func(c): return c[0]) + La["sides"].map(func(q): return q[0]))
 	if Pages.wide(self) and Pages.lex_press(self, p):
 		return
 	var L := _lex_layout()
@@ -1203,7 +1214,7 @@ func _word_page(ci: CanvasItem, w: String, x: float, y0: float, pw: float, ph: f
 	var parts: Array = [
 		[0.0, [[str(wd["about"]), P["white"], false, 0.0]]],
 		[4.0, [head.call("ON AN ATTACK"),
-			line.call("In front (%s ...): %s" % [str(wd["front"]).to_upper(), wd["frontText"]] if k.get("front", false) else "In front: " + unknown, k.get("front", false)),
+			line.call("In front (%s ...): %s" % [preload("res://scripts/attack_names.gd").front(w).to_upper(), wd["frontText"]] if k.get("front", false) else "In front: " + unknown, k.get("front", false)),
 			line.call("Behind (... %s): %s" % [str(wd["behind"]).replace("of ", "OF ").to_upper(), wd["behindText"]] if k.get("behind", false) else "Behind: " + unknown, k.get("behind", false))]],
 		[2.0, gear_rows],
 		[2.0, [head.call("ON A DUNGEON"), line.call(dun_text, dungeon and (not meld or FoeWords.on()))]],

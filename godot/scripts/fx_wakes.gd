@@ -171,6 +171,9 @@ func tend(dt: float) -> void:
 	var src = fx.wakes
 	if src != null and is_instance_valid(src) and src.get("list") is Array:
 		_list = src.list
+		# (the grounds a patch carries in itself, Scald's, Hailstorm's and Wildfire's: wakes.gd _picture)
+		if src.get("pictures") is Array and not src.pictures.is_empty():
+			_list = src.list + src.pictures
 	else:
 		# (what the last pass of drawing handed over; nothing handed over for a few frames: there is none any more)
 		if Engine.get_frames_drawn() - _handed_frame > 3:

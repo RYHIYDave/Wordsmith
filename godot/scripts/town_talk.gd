@@ -4,7 +4,7 @@
 ##     says by itself what it is about, by name: {boss}, {place}, {word} are filled in (`_filled`).
 ##   A TALK ONE TAPS THROUGH (talk_panel.gd), at the wordsmith, as one uses him. A player's first hero, before level 1: it opens BY ITSELF (OPENS): MEETS YOU, PORTAL,
 ##     WHAT TO DO, ONE LIFE, who the others in town are (SHOPS). A hero after a fallen one: NEXT HERO and the rules in one line
-##     (REMIND). Once he has won the first level and is back (`trip`): FIRST TRIP, and the ring is lit, his first word given.
+##     (REMIND). Once he has won the first level and is back (`trip`): FIRST TRIP, his question whether to show the first word (word_lesson.gd), and the ring is lit, the word given.
 ##   OVER HIS HEAD (speech.gd talk), one at a time: as the hero comes home, COMING HOME or BEAT A BIG BOSS; as his way to the wheel begins; before a fifth level;
 ##     as he gives the first word and the first meld.
 ##   THE OTHERS SAY NOTHING TILL THEY ARE CHOSEN: then one line, small, on their own page (inventory.gd keeper_line). 26 Dec 2026, his words: “The text
@@ -143,10 +143,20 @@ func hear() -> void:
 				T["life"] = true
 	if L.is_empty():
 		return
+	# (THE FIRST WORD'S LESSON: the same talk ends on his question, and only as it is answered has he been heard: word_lesson.gd)
+	if what == "trip" and main.word_lesson.asks_first():
+		main.word_lesson.ask_first(L, func(): _told(what))
+		return
 	# (his first, opened by itself, counts once it is over: the app closed in the middle of it, it comes again)
 	if by_itself():
 		preload("res://scripts/talk_panel.gd").open(main, town, "wordsmith", L, _heard)
 		return
+	_told(what)
+	preload("res://scripts/talk_panel.gd").open(main, town, "wordsmith", L, _heard)
+
+
+func _told(what: String) -> void:
+	var T := told(main)
 	main.talk_said["tapped"] = [1]
 	T[what] = true
 	main.loot.quest_given = true
@@ -154,8 +164,8 @@ func hear() -> void:
 	T.erase("won")
 	T["back"] = false
 	_said_now["wordsmith"] = true
+	_still = 0.0
 	main.save_now()
-	preload("res://scripts/talk_panel.gd").open(main, town, "wordsmith", L, _heard)
 
 
 func _heard() -> void:

@@ -918,14 +918,12 @@ func _tree_mage() -> void:
 	await _run(1.0)
 	for id in ["spear", "t:spear"]:
 		_row(id, "(\\d+)% damage", _pc(_nth(1)), "%", "the second in its line")
-	await _learned(["beam"], 1, "beam", [[4.0, 0.0]])
-	await _hold_it(_at(5.0), 3.0)
-	await _run(0.5)
-	var ts := ev.filter(func(e): return e[1] == 0 and not e[3]).map(func(e): return e[0])
-	for id in ["beam", "t:beam"]:
+	var ts: Array = []
+	await _learned(["nova"], 1, "nova", [[2.0, 0.0]])
+	await _hold_it(_at(2.0))
+	await _run(0.6)
+	for id in ["nova", "t:nova"]:
 		_row(id, "(\\d+)% damage", _pc(_nth(0)), "%", "a hit")
-		_row(id, "every (\\d[\\d.]*) seconds", (float(ts.back()) - float(ts[0])) / maxf(1.0, ts.size() - 1.0), "s", "between hits")
-		_row(id, "for (\\d[\\d.]*) seconds", float(ts.back()) - float(ts[0]), "ticks", "in all")
 	h.picks = {}
 	# a ground that burns: what one in it loses a second
 	for g in [["kindling", 0.3], ["flamewarp", 0.4]]:

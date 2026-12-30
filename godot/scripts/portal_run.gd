@@ -11,13 +11,13 @@
 ##   DEALT AS HE COMES HOME (`home`), not as he walks up: an app closed and opened again does not deal anew.
 ##   ONE LEVEL HAS ONE BOSS (`one_boss`), the card's: the others who fought beside him on the way (SIDE) are not there, and nothing waits for
 ##     them: the Pinewood's hunt is none (its glade and its camp hold a crowd each: CROWDS), floor 2's gate and vault stand open (cell_row.gd), floor
-##     5's temple too. A card whose boss was one of them (THE GREAT FURNACE, the Stoker) makes him the floor's: its own boss is not there, and his
-##     fire bars the way to that hall till he falls (furnace.gd). Past 20 as well.
+##     5's temple too. A card whose boss was one of them (THE GREAT FURNACE, the Stoker) makes him the floor's: its own boss is not there, and that
+##     hall is no part of the floor any more (tools/close_hall.ts). Past 20 as well.
 ##   AS STRONG AS ITS NUMBER, not as the floor it is laid as: `power`, `strength`, `suit`, and who asks loot.gd power(). Past 20 it is RUN's own:
 ##     10% harder a level, 3% past the twentieth step (main.gd endless_tough).
 ##   NO QUESTS (QUESTS; `--portalquests=1` has the one-floor quests back, told on arrival: quests_one_floor.gd): no line, no log, no mark, no thing
 ##     of theirs on a floor, and nobody in town who asks or takes. A stronghold gives its runedust, the bells and the royals' cards what they gave.
-##     The two stones stay, for the wordsmith's words and his melding: the Master Rune-stone (level 1), the Meldstone (level 5).
+##     The two stones stay, for the wordsmith's words and his melding: the Master Rune-stone (level 1), the Meldstone (floor 3).
 ##     WHAT THEY GAVE, A LEVEL'S BOSS LEAVES: portal_gifts.gd.
 ##   ON ARRIVAL one thing is said, once: the boss's name, under the level's (`arrive`).
 ##   main.portal: {level: the one he goes to next, or is on; card: which; deck: the cards still to come, the next first; last: the ordinary card
@@ -146,9 +146,10 @@ static func home_name() -> String:
 	return str(HOMES.get(home_town, "")) if PORTAL_RUN else ""
 
 
-## A line of the game's that says floor: with the portal on a floor is a level.
+## (A line of the game's that says floor. What one plays through the portal was called a level till 28 Dec 2026: “Let's change levels for the portal to Floors”; level is
+## the hero's alone. Nothing is said otherwise now; kept for who still asks.)
 static func named_level(s: String) -> String:
-	return s.replace("FLOOR", "LEVEL").replace("floor", "level") if PORTAL_RUN else s
+	return s
 
 
 ## Whether what floor he is on, and leads to, goes by his level: a hero of the run's own, not yet past 20 (then `endless` counts).
@@ -362,7 +363,7 @@ static func name_of(id: String) -> String:
 	return _titles[f]
 
 
-## THE NAMES. Everywhere a floor is named, on it: "Level 7, the Hollow Wood"; in town the level alone: where it leads the wheel says. His own level,
+## THE NAMES. Everywhere a floor is named, on it: "Floor 7, the Hollow Wood"; in town its number alone: where it leads the wheel says. His own level,
 ## where the two could stand side by side: "Hero level 12". (By `main`: the level he is on. By a run as saved: the start screen, his card.)
 static func name_here(main) -> String:
 	return named(level_here(main), name_of(as_card) if as_level > 0 and as_card != "" else name_of(str(of(main)["card"])))
@@ -373,7 +374,7 @@ static func level_here(main) -> int:
 
 
 static func named(n: int, place: String) -> String:
-	return "Level %d%s" % [n, ", " + preload("res://scripts/phone_words.gd").running(place) if place != "" else ""]
+	return "Floor %d%s" % [n, ", " + preload("res://scripts/phone_words.gd").running(place) if place != "" else ""]
 
 
 static func name_in(s: Dictionary) -> String:
@@ -420,7 +421,7 @@ static func on_map(main, map) -> void:
 	if active(main) and str(here(main)["name"]) != "":
 		map.title = map.title.duplicate()
 		map.title["name"] = str(here(main)["name"])
-	Furnace.fire = {}
+	Furnace.side = {}
 	Furnace.turned = false
 	Furnace.chill = null
 	if active(main) and str(here(main)["boss"]) == "stoker":
@@ -603,7 +604,7 @@ const FIGHT := {
 	"physician": {"plain": ["rap", "dart"], "unit": 0.44, "k": 0.85, "life": 0.45},
 	"princess": {"plain": ["spear", "wing"], "unit": 0.32, "life": 0.36},
 	"gqueen": {"plain": ["rake", "lash"], "unit": 0.42, "life": 0.45},
-	"eye": {"plain": ["arm", "wreck", "surge", "sweep"], "life": 0.9},
+	"eye": {"plain": ["arm", "wreck", "surge", "sweep"], "life": 0.81},
 	"moth": {"plain": ["stab", "legs", "out"], "chip": ["river", "fire"], "unit": 0.36, "life": 0.75}, "wsboss": {"plain": ["stomp", "flame", "frost", "lightning", "poison"], "unit": 1.2, "k": 0.9, "life": 0.3},
 	"censor": {"plain": ["stroke", "light", "dusk"], "unit": 1.45, "k": 1.3, "life": 0.95},
 	"fleshmancer": {"plain": ["arm", "swims", "crack"], "unit": 0.62, "k": 1.25, "life": 1.7},
@@ -866,7 +867,13 @@ static func _reword(m: Dictionary, ws: Array, SV) -> void:
 	m["speed"] = float(m["speed"]) / (1.0 + SV.SWIFT_PACE * s0) * (1.0 + SV.SWIFT_PACE * s1)
 	m["shield"] = floorf(life * SV.GUARD_SHIELD * SV.share(m, "guarding") + 0.5)
 	if not (m.get("carries", []) as Array).is_empty():
-		m["carries"] = (m["carries"] as Array).map(func(w): return w if ws.has(w) else ws[0])
+		# (each one of his words, none twice; one more than he has words is given its own as the level is laid: foe_runes.gd settle)
+		var c: Array = (m["carries"] as Array).filter(func(w): return ws.has(w))
+		var left: Array = ws.filter(func(w): return not c.has(w))
+		for w in m["carries"]:
+			if not ws.has(w):
+				c.append(left.pop_front() if not left.is_empty() else w)
+		m["carries"] = c
 
 
 ## (a boss's or a guardian's name: the fronts of his words before his own)
@@ -916,7 +923,7 @@ static func no_rings(main) -> void:
 ## (main.gd _build, the floor's name card up) The level's number, its name, and its boss's.
 static func arrive(main, fc: Dictionary) -> void:
 	if int(main.endless) <= 0:
-		fc["level"] = "Level %d" % (as_level if as_level > 0 else level(main))
+		fc["level"] = "Floor %d" % (as_level if as_level > 0 else level(main))
 	if main.map != null and main.map.title.has("name") and str(here(main)["name"]) != "":
 		fc["name"] = str(main.map.title["name"])
 	var who: Array = []

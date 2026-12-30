@@ -1183,8 +1183,9 @@ func avg_hit(i: int, frac: float, as_el := "") -> float:
 ## (THE DAMAGE WORDS REWORKED, words.gd) ONE HIT OF MOVE `i`, ITS LEAST AND ITS MOST, as the ATTACKS page gives it (inventory.gd
 ## hit_range) with POWER_PHYS or POISON_KIND on: the hit as hit_monster makes it, both halves of a two-kind hit, each with his
 ## gear's flat damage and bonus of its own kind, Power's bonus on the physical one alone; without his might or what comes and goes
-## in a fight, before a critical hit; not the blows of other kinds his gear's flat damage adds beside it.
-func hit_span(i: int) -> Array:
+## in a fight, before a critical hit; not the blows of other kinds his gear's flat damage adds beside it. `exact`: not rounded (LEVEL UP
+## ON THE GEAR PAGE, inventory.gd: a point's worth is less than a whole one on a small weapon).
+func hit_span(i: int, exact := false) -> Array:
 	var r: Dictionary = loadout.r(i)
 	var el: String = r["element"]
 	var e2: String = str(r.get("element2", ""))
@@ -1198,7 +1199,11 @@ func hit_span(i: int) -> Array:
 			v = (float(b[top]) - w * 0.5) * (1.0 + (stats["dmg_pct"] + _el_pct(el)) / 100.0) \
 				+ (float(b2[top]) - w * 0.5) * (1.0 + (stats["dmg_pct"] + _el_pct(e2)) / 100.0) * _half_k(el, e2, float(r.get("power_k", 1.0)))
 		# (THE CARDS TELL THE TRUTH, cards_true.gd, its switch off: a move whose blows are shares of its hit, the least and the most)
-		out.append(maxi(1, roundi(v * float(r["dmg_mult"]) * float(preload("res://scripts/cards_true.gd").span(self, i)[top]))))
+		var hit := v * float(r["dmg_mult"]) * float(preload("res://scripts/cards_true.gd").span(self, i)[top])
+		if exact:
+			out.append(maxf(1.0, hit))
+		else:
+			out.append(maxi(1, roundi(hit)))
 	return out
 
 
@@ -1539,7 +1544,7 @@ func hit_monster(m, i: int, frac: float, quiet: bool, sure := false) -> void:
 		# PRECISE behind marks the first enemy each use hits (not one whose mark this very hit spent)
 		if r["mark"] and not spent and _marked[i] != uses[i]:
 			_marked[i] = uses[i]
-			m.mark_t = float(Words.data()["precise"]["markTime"])
+			m.mark_t = m52.mark_secs(i)
 			_tell({"t": "markOn", "id": m.id, "x": at.x, "y": at.y, "secs": m.mark_t})
 			m52.marked(m, i)
 		# THE CITY'S WORDS (Version 23.8): HEXING in front curses what it hits; STILLING in front slows it in time; BINDING in front
@@ -3053,12 +3058,12 @@ func stood_for() -> float:
 	return _clock - _stood_from
 
 
-## A charge he holds, a great move going on (his big one), a beam: he cannot step out of it. (Not a ward, nor any other hold.)
+## A charge he holds, a great move going on (his big one), a Snipe drawn: he cannot step out of it. (Not a ward, nor any other hold.)
 func _in_his_great_move() -> bool:
 	if big != null and big.active():
 		return true
 	var ch = kit.get("channel") if kit != null else null
-	return ch is Dictionary and not ch.is_empty() and str(kit._def(int(ch["skill"])).get("kind", "")) in ["beam", "snipe"]
+	return ch is Dictionary and not ch.is_empty() and str(kit._def(int(ch["skill"])).get("kind", "")) == "snipe"
 
 
 ## The move of `m`'s whose blow this is: what laid the mark, else the one he is in.
@@ -3806,6 +3811,35 @@ func let_go() -> void:
 		set(k, 0.0)
 
 
+## THE HANDS ARE OFF HIM (potion_lesson.gd): what he was asked for and what is held is called off, costing nothing, and an attack begun is broken off as a roll breaks it:
+## nothing of his fires when the game goes on. A roll or a leap under way goes on.
+func hands_off() -> void:
+	auto_attack = false
+	auto_whirl = false
+	auto_lunge = Vector2.INF
+	auto_roll = Vector2.INF
+	auto_dir = Vector2.ZERO
+	touch_aim = {}
+	_space.reset()
+	if big != null:
+		big.call_off()
+	aim_hold.clear()
+	if rings != null and not rings.making.is_empty():
+		rings.making = {}
+		rings._end_pose()
+	if kit != null:
+		if not kit.roll_busy():
+			kit.roll_breaks()
+	elif _act == "strike" or _act == "whirl":
+		if _act == "strike" and not _landed:
+			_last_swing = -10.0
+		if _act == "whirl" and not _landed and _spun >= 0.0:
+			_end_channel(true)
+		_end_act()
+		_combo_next = false
+		_landing = false
+
+
 func fresh_place() -> void:
 	BossFallen.forget()
 	if big != null:
@@ -4117,16 +4151,23 @@ func _place() -> void:
 		_clip_at(PackedVector2Array() if _act == "leap" or fling_lift > 0.0 else HideClip.blocks(map, world.x, world.y, _lift))
 
 
+## HOW FAST A HERO STANDS IN PICTURES `a`, for every place that shows one (idle_fps, the bag's figure, the day's page): the pictures' own word where their lists have one (the six new heroes', six_art.gd
+## `stand`: the Cannoneer and the Gladiator 10 a second, the Assassin 12), else his clips' (`clip`, clips.json: the Tinkerer's 10), else the Warrior's. (`--only=dollpace` holds every place to the world.)
+static func stand_rate(a, clip: Dictionary) -> float:
+	var own = a.get("lists") if a != null else null
+	if own is Dictionary and own.has("stand"):
+		return float(own["stand"]["fps"])
+	return float(clip.get("idleFps", IDLE_FPS))
+
+
 ## How many of his standing pictures a second, in the look he wears now: his kit's own rate (clips.json idleFps: the Tinkerer's
 ## 10, the others' 30), else the Warrior's IDLE_FPS. Asked by the world and by the gear screen alike.
 func idle_fps() -> float:
 	_rate_switches()
-	var r := IDLE_FPS
-	if kit != null and (kit.C as Dictionary).has("idleFps"):
-		r = float(kit.C["idleFps"])
+	var r := stand_rate(art, kit.C if kit != null else {})
 	if WRENCH_OWN_RATE and WRENCH_DRAWN_AT.has(skin):
 		r = float(WRENCH_DRAWN_AT[skin])
-	if WARRIOR_TOWN_SLOW and cls == "warrior" and in_town:
+	if cls == "warrior" and in_town:
 		r = WARRIOR_TOWN_FPS
 	return r
 
@@ -4139,15 +4180,12 @@ func idle_fps() -> float:
 static var WRENCH_OWN_RATE := true
 const WRENCH_DRAWN_AT := {"tinkerer-rustywrench": 30.0, "tinkerer-goldplatedwrench": 30.0}
 static var _rates_read := false
-## THE WARRIOR'S TOWN STANCE AT 10 A SECOND (WARRIOR_TOWN_SLOW; off until his yes to its film, docs/mockups/warrior_town_slow/). In
-## his town, the camp and the Rim he stands arms crossed in a loop of 12 pictures (every look of his: the bake's `town` keys),
-## played at 30 a second: a loop every 0.4 s, a small fast tremble. With it on, that loop plays at 10 (1.2 s), in the world and on
-## the gear screen alike; in a dungeon his 60-picture stand at 30 as before. `--warriortownslow=0/1`.
-static var WARRIOR_TOWN_SLOW := false
+## THE WARRIOR'S TOWN STANCE: in his town, the camp and the Rim he stands arms crossed in a loop of 12 pictures (every look of his: the bake's `town` keys), played at 10 a second, 1.2 s a
+## breath, in the world and on the gear screen alike (the owner, 28 Dec 2026: “Slower warrior is better as well”); in a dungeon his 60-picture stand at 30.
 const WARRIOR_TOWN_FPS := 10.0
 
 
-## (the standing rates' switches, from the command line once: --wrenchownrate=0/1, --warriortownslow=0/1)
+## (the standing rates' switch, from the command line once: --wrenchownrate=0/1)
 static func _rate_switches() -> void:
 	if _rates_read:
 		return
@@ -4155,8 +4193,6 @@ static func _rate_switches() -> void:
 	for a in preload("res://scripts/test_switches.gd").args():
 		if a.begins_with("--wrenchownrate="):
 			WRENCH_OWN_RATE = a.ends_with("=1")
-		if a.begins_with("--warriortownslow="):
-			WARRIOR_TOWN_SLOW = a.ends_with("=1")
 
 
 func _show() -> void:
@@ -4787,11 +4823,14 @@ const Skins := preload("res://scripts/skins.gd")
 var skin := ""
 var _held = null
 var _six_way := ""
-func dress(item) -> void:
+## (THE GLADIATOR'S WAY goes by his off hand, `off`: heroes/six_arms.gd)
+var _off = null
+func dress(item, off = null) -> void:
 	_held = item
+	_off = off
 	var s: Dictionary = Skins.worn(cls, item, arms())
 	# (THE GLADIATOR: sword and shield, or two swords: each its own pictures, only the one he holds taken in; his moves' names and cards with them: heroes/six.gd)
-	if Six.is_six(cls) and Six.way(cls, item) != _six_way:
+	if Six.is_six(cls) and Six.way(cls, off) != _six_way:
 		_lay_arts(s)
 		return
 	if str(s.get("group", "")) == skin:
@@ -4821,7 +4860,7 @@ func _lay_arts(s: Dictionary) -> void:
 	skin = str(s.get("group", ""))
 	# (THE SIX NEW HEROES: heroes/six.gd)
 	if Six.is_six(cls):
-		_six_way = Six.way(cls, _held)
+		_six_way = Six.way(cls, _off)
 		Six.named_for(cls, _six_way)
 		arts = Six.arts(cls, _six_way)
 		art = arts["town" if in_town else "dungeon"]
@@ -4992,7 +5031,7 @@ func _kindle(at: Vector2, i := -1) -> void:
 
 
 ## THE MAGE'S AND THE RANGER'S MOVES TO LEARN (game/swap_moves.ts swapInto; game.ts refresh): the Mage's tap and hold as she has
-## set them on her ATTACKS page (`picks` "@tap", "@hold"), any of Wave, Orb and what her tree has given her (Ball, Spear; Beam
+## set them on her ATTACKS page (`picks` "@tap", "@hold"), any of Wave, Orb and what her tree has given her (Ball, Spear; Nova
 ## only held), never one move in both; the Ranger's Snare in his Shot's place once his tree gives it, and Snipe or Rally in his
 ## Volley's (with both, as he has set it). His kit's moves follow (loadout `form_moves`).
 const MOVE_PICK := ["@tap", "@hold"]
@@ -5005,8 +5044,8 @@ func swap_moves_for(slot: int) -> Array:
 			out.append("ball")
 		if has("spear"):
 			out.append("spear")
-		if slot == 1 and has("beam"):
-			out.append("beam")
+		if slot == 1 and has("nova"):
+			out.append("nova")
 		return out
 	if cls == "ranger" and slot == 1:
 		var holds: Array = []
@@ -5078,14 +5117,14 @@ func change_move(slot: int) -> bool:
 
 ## MOVE ON LEARN (his report of 19 Dec 2026, “Allocating the talent to gain BEAM does change orb”, and “Actually pretty mad about
 ## that”): a Mage who took BEAM kept her Orb on HOLD and nothing said where the Beam was; it waited behind the ATTACKS page's CHANGE.
-## With the switch on, the moment she takes one of LEARN_PUTS' moves it goes into its place at once (BEAM on HOLD, BALL and SPEAR on
+## With the switch on, the moment she takes one of LEARN_PUTS' moves it goes into its place at once (NOVA, once BEAM, on HOLD, BALL and SPEAR on
 ## TAP), the words in that place staying there as a CHANGE on the ATTACKS page leaves them, and the line LEARN_SAYS tells her so; the
 ## move it took the place of is kept (picks "@was:<id>") and put back if the talent is undone. She may still set tap and hold
 ## herself. ON at his yes of 19 Dec 2026 (`--moveonlearn=0` gives the game as before for a run; main.gd). Where the move is, the
 ## talent's own card says (learn_lines), as long as it shows.
 static var MOVE_ON_LEARN := true
-const LEARN_PUTS := {"beam": 1, "ball": 0, "spear": 0}
-const LEARN_SAYS := "%s is on %s now. Change it on the ATTACKS page."
+const LEARN_PUTS := {"nova": 1, "ball": 0, "spear": 0}
+const LEARN_SAYS := "%s is on %s now. Change your attacks on the ATTACKS page."
 const PLACE_NAME := ["TAP", "HOLD"]
 
 
@@ -5111,8 +5150,8 @@ func learn_lines(id: String) -> Array:
 	var name := str(Words.skill(id)["name"]).to_upper()
 	for slot in PLACE_NAME.size():
 		if loadout.id(slot) == id:
-			return ["%s is on %s now." % [name, PLACE_NAME[slot]], "Change it on the", "ATTACKS page."]
-	return ["%s is not on an attack." % name, "Put it on at the", "ATTACKS page."]
+			return ["%s is on %s now." % [name, PLACE_NAME[slot]], "Change attacks on", "the ATTACKS page."]
+	return ["%s is not on an attack." % name, "Equip the attack on", "the ATTACKS page."]
 
 
 ## Move `id`'s talent undone: the move it took the place of, put back (only where it was put by move_learned and is still there).

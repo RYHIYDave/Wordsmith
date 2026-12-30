@@ -325,6 +325,9 @@ func _about(m, dt: float, hero) -> void:
 		gait = ""
 		super(m, dt, hero)
 		return
+	# (the last pictures of his entrance are still his: he goes about once he has those of his fight, a picture or two later)
+	if str(m.art.name).ends_with("_entrance"):
+		return
 	bodyless = bodyless + dt if bodies.is_empty() else 0.0
 	round_for = maxf(0.0, round_for - dt)
 	m._cd -= dt * float(m.frenzy())
@@ -1238,28 +1241,40 @@ func _slaps(m, A: Dictionary, t0: float, hero) -> void:
 ## most four seconds go by without something of his coming, near or far. (His first two acts; his last has his staff.)
 const QUIET := 2.7
 const TOLD := 0.85
+const CLOSE_BY := 1.5
+const PAST := 2.0
+const BROADER := 0.9
+const HEM := 0.4
 var _came := 0.0
 var _loose := {}
 func _still_comes(m, dt: float, hero) -> void:
 	if not _loose.is_empty():
 		_loose["t"] = float(_loose["t"]) + dt
 		if float(_loose["t"]) < TOLD:
+			# (NO BLOW WITHOUT ITS SIGN: there is one sign of his at a time; where another move of his lays its own before this one has struck, this one does not come)
+			# (its flags sink back: flesh_onearm_fx.gd `sinks`)
+			if not is_same(fx.sign_, _loose["sign"]):
+				_loose = {}
 			return
 		if not _loose.has("off"):
 			_loose["off"] = true
+			fx.sinks = false
 			snd("rib_off")
 			_came = _clock
 		var x0: float = _loose["x"]
 		_loose["x"] = x0 + CRACK_PACE * dt
 		var o: Vector2 = hero.world - _loose["from"]
 		var f: Vector2 = _loose["f"]
-		if not _loose.has("hit") and hero.alive and o.dot(f) > x0 - 0.4 and o.dot(f) < float(_loose["x"]) + 0.4 and absf(o.cross(f)) < 0.6:
+		if not _loose.has("hit") and hero.alive and o.dot(f) > x0 - 0.4 and o.dot(f) < float(_loose["x"]) + 0.4 and absf(o.cross(f)) < float(_loose["wide"]):
 			_loose["hit"] = true
 			strike(m, hero, "crack")
 		if float(_loose["x"]) > float(_loose["far"]):
 			_loose = {}
 		return
 	if not hero.alive or m.dead or in_act < 2.0 or _clock - _came < QUIET:
+		return
+	# (nor does it wipe the sign of one that has yet to strike)
+	if not fx.sign_.is_empty() and not _warned.is_empty() and float(_warned["t"]) < float(_warned["hit"]):
 		return
 	# (on his two hands, or on his way through the floor, there is no great hand of his to run from: from where he is)
 	var from: Vector2 = m.world
@@ -1281,11 +1296,20 @@ func _still_comes(m, dt: float, hero) -> void:
 	if to.length() < 0.8:
 		from -= w8 * 1.2
 		to = hero.world - from
-	_loose = {"t": 0.0, "from": from, "f": to.normalized(), "x": 0.0, "far": minf(CRACK, to.length() + 1.4)}
+	# (THE HERO CLOSE UNDER HIM: their two bodies hid most of a narrow line. Then it is broad, and runs on past the hero: the flags stand up on both sides of them and behind)
+	var near := minf(from.distance_to(hero.world), m.world.distance_to(hero.world)) < CLOSE_BY
+	_loose = {"t": 0.0, "from": from, "f": to.normalized(), "x": 0.0, "far": minf(CRACK, to.length() + (PAST if near else 1.4)), "wide": BROADER if near else 0.6}
 	_note("crack")
 	snd("flags")
 	var t: float = 0.0 if act == null else float(act["t"])
-	_warn(_line_of(from, _loose["f"], 0.0, float(_loose["far"]), 0.6, t + TOLD, CRACK_PACE), t, t + TOLD, 1.5, float(_loose["far"]) / CRACK_PACE)
+	var L := _line_of(from, _loose["f"], 0.0, float(_loose["far"]) + (HEM if near else 0.0), float(_loose["wide"]) + (HEM if near else 0.0), t + TOLD, CRACK_PACE)
+	if near:
+		# (and they are all up before half of it is over)
+		for q in L:
+			q[2] *= 0.7
+	_warn(L, t, t + TOLD, 1.5, float(_loose["far"]) / CRACK_PACE)
+	fx.sinks = true
+	_loose["sign"] = fx.sign_
 
 
 ## THE FLOOR SPLITS to a hero far off: it is the paving that leaps, one flag after the other, along the line to him.

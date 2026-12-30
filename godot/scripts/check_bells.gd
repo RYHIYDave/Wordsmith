@@ -123,7 +123,7 @@ func _started() -> void:
 	h.world = M._spot_near(at, 4.5, h.world)
 	await _run(3.2)
 	await _snap("the_muffled_bell_marked")
-	_line(B.marked() and B._rings != null and B._tag != null, "the Muffled Bell marked while it is gagged: its name and STRIKE TO BEGIN over it, its rings and its light")
+	_line(B.marked() and B._rings != null and not B.label().is_empty(), "the Muffled Bell marked while it is gagged: what to do over it (%s), its rings and its light" % [B.label().get("text", "")])
 	h.world = M._spot_near(at, 1.6, h.world)
 	await _run(0.6)
 	await _snap("the_muffled_bell")
@@ -135,8 +135,8 @@ func _started() -> void:
 	await _run(0.25)
 	await _snap("the_hush_pours_out")
 	var awake: bool = B.states.all(func(s): return s == 1)
-	_line(still and B.phase == "on" and B.muffled == 1 and awake and absf(B.limit - 15.0 * B.bells_n()) < 0.01 and _said("The Hush pours out of the Muffled Bell") != "",
-		"a blow away from it nothing (%s); at the Muffled Bell: the Hush pours out (%s), every bell awake (%s), the clock %.0f s (15 a bell); '%s'" % [still, B.phase, awake, B.limit, _said("The Hush pours out")])
+	_line(still and B.phase == "on" and B.muffled == 1 and awake and absf(B.limit - 15.0 * B.bells_n()) < 0.01 and _said("Strike all %d bells within" % B.bells_n()) != "",
+		"a blow away from it nothing (%s); at the Muffled Bell: the Hush pours out (%s), every bell awake (%s), the clock %.0f s (15 a bell); '%s'" % [still, B.phase, awake, B.limit, _said("Strike all")])
 	await _run(1.0)
 	await _snap("the_hush_over_its_ground")
 
@@ -202,7 +202,7 @@ func _rung() -> void:
 		await _run(0.2)
 		# (the moment it is won, before he picks anything up: the clapper lying, the line said)
 		if i == nb - 1:
-			won_said = _said("Every bell peals at once")
+			won_said = _said("All %d bells rung in time!" % nb)
 			clap = M.quest1115._things.filter(func(t): return t["what"] == "clapper").size()
 			lying = M.loot._drops.size()
 		if near != null and i < nb - 1 and is_instance_valid(near) and not near.dead:
@@ -212,8 +212,8 @@ func _rung() -> void:
 			tough_ok = tough_ok and lead != null and str(lead.rarity) == "leader" and absf(lead.max_life - float(B.D["tough"][i][0]["maxLife"])) < 1.0
 		if i == 0:
 			await _snap("the_first_bell_rung")
-			_line(B.rung_n() == 1 and B.states[0] == 2 and B.left < left0 and _said("A bell rings: 1 of %d" % nb) != "",
-				"the first bell struck: it rings (1 of %d), the Hush chipped back round it (%d tiles to %d); '%s'" % [nb, left0, B.left, _said("A bell rings")])
+			_line(B.rung_n() == 1 and B.states[0] == 2 and B.left < left0 and _said("Bell 1 of %d rung." % nb) != "",
+				"the first bell struck: it rings (1 of %d), the Hush chipped back round it (%d tiles to %d); '%s'" % [nb, left0, B.left, _said("Bell 1 of")])
 		if i == nb - 2:
 			await _snap("a_tough_one")
 		# (what the Hush raised kept off him a while: only its own are checked)
@@ -252,7 +252,7 @@ func _again_lost() -> void:
 	var still := true
 	for i in B.states.size():
 		still = still and (B.states[i] == 2 if i == 0 else B.states[i] == 0)
-	_line(B.phase == "lost" and still and _said("The Hush lifts. The bells fall silent.") != "", "come again, the clock run out: the Hush lifts (%s), the bells not rung silent again (%s); '%s'" % [B.phase, B.states, _said("The Hush lifts")])
+	_line(B.phase == "lost" and still and _said("Time is up:") != "", "come again, the clock run out: the Hush lifts (%s), the bells not rung silent again (%s); '%s'" % [B.phase, B.states, _said("Time is up:")])
 
 
 ## A spot 1.5 tiles from the bell whose way out from it is clear for the ring's whole shove (bells.gd U knock), for monster `m`;
