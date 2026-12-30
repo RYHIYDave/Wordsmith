@@ -1389,6 +1389,8 @@ class _Marks extends Node2D:
 	var q
 
 	## `foot` (game pixels), or the place nearest it where the whole rune is in the picture.
+	const STONE_LIFT := 34.0
+
 	func _in_view(foot: Vector2) -> Vector2:
 		var to: Transform2D = get_viewport().get_canvas_transform()
 		var view := Rect2(Vector2.ZERO, get_viewport_rect().size)
@@ -1428,13 +1430,23 @@ class _Marks extends Node2D:
 				if q.MARK_CLEAR and foot.y + 2.5 > name.y - 1.0 and foot.y - 18.5 < name.y + 6.0:
 					foot = Vector2(name.x, name.y - 4.0)
 				# (THE FIRST ROYAL CARD: he stands in the far corner, out of the picture from where one comes home: his rune at the edge nearest him, so that the way to him is seen: royal_lesson.gd)
-				if s["kind"] == "stranger" and HandLesson.waits(main):
+				# (THE MELDSTONE'S QUEST: the wordsmith's the same, while he is brought it: guide.gd stone_step)
+				if s["kind"] == "stranger" and HandLesson.waits(main) or s["kind"] == "wordsmith" and main.guide.stone_step() == "give":
 					foot = _in_view(foot)
 				at.append(foot)
 		# (ONE FLOOR IS ONE RUN: over the waypoint home at the floor's end, once it is there)
 		elif main.OneFloor.here(main):
 			if q.turn_in_for() != "" and main.home_way != null and main.home_way.open():
-				at.append(Iso.to_screen(main.home_way.at.x, main.home_way.at.y) / 2.0 - Vector2(0, WAY_MARK_LIFT + 30.0))
+				# (over its name: home_light.gd exit_labels)
+				var up: float = WAY_MARK_LIFT + 30.0
+				for l in main.home_way.exit_labels():
+					up = maxf(up, float(l["lift"]) + 12.0)
+				var way := Iso.to_screen(main.home_way.at.x, main.home_way.at.y) / 2.0 - Vector2(0, up)
+				at.append(_in_view(way) if main.guide.stone_step() == "carry" else way)
+			# (THE MELDSTONE'S QUEST: over the stone where it stands: guide.gd stone_step)
+			var lies = main.guide.stone_at()
+			if lies != null:
+				at.append(_in_view(Iso.to_screen(lies.x, lies.y) / 2.0 - Vector2(0, STONE_LIFT)))
 		elif main.map != null and main.map.waypoint != null and q.turn_in_for() != "":
 			var w := Vector2(float(main.map.waypoint["x"]), float(main.map.waypoint["y"]))
 			if main.look != null and main.look.data.has("waypoint"):

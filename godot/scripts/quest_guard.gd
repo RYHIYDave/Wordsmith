@@ -190,6 +190,8 @@ func pieces() -> Array:
 		for d in main.loot._drops:
 			if d["kind"] == "stone":
 				var sp := _p("stone", "Meldstone", "THE MELDSTONE", d["at"], main.loot.PULL, _bring_drop.bind(d), float(d["age"]) >= main.loot.STONE_STANDS)
+				# (THE PORTAL RUN: it has a line of its own: guide.gd stone_step)
+				sp["own_banner"] = main.PortalRun.on()
 				sp["ready"] = func(): d["age"] = maxf(float(d["age"]), float(main.loot.STONE_STANDS))
 				out.append(sp)
 	return out

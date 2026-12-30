@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """THE MAP'S MARKS (godot/scripts/plain_map.gd), one sheet: python3 tools/map_marks.py -> godot/assets/hud/map_marks.png
    Cells of 28 by 28 dots, each mark's middle in its cell's middle. Row 0: he himself, an arrow, 32 ways round (the first up the screen, on as the clock goes),
-   for the corner. Row 1: the same for the large map. Row 2: the boss's skull, a chest, the way home, a gate's lever, the Muffled Bell, for the corner; then the same five for the large map."""
+   for the corner. Row 1: the same for the large map. Row 2: the boss's skull, a chest, the way home, a gate's lever, the Muffled Bell, the Meldstone, for the corner; then the same six for the large map."""
 import os
 import numpy as np
 from PIL import Image
@@ -19,6 +19,9 @@ LEVER = ["........###", "........###", "........###", ".......#...", "......##..
 LEVER2 = ["...........###.", "..........#####", "..........#####", "..........#####", "..........###..", ".........##....", "........##.....", ".......##......", "...oo.###oo....", "..o##o##o##o...", "..oooooooooo...", ".#############.", "###############", "###############"]
 BELL = ["....#....", "...###...", "..#####..", "..#####..", "..#####..", ".#######.", ".#######.", "#########", "ooooooooo", "...###..."]
 BELL2 = ["......#......", ".....###.....", "....#####....", "...#######...", "...#######...", "...#######...", "..#########..", "..#########..", "..#########..", ".###########.", "#############", "ooooooooooooo", ".....###.....", ".....###....."]
+# (the Meldstone: two halves, the crack between them)
+STONE = ["...###...", "..##o##..", ".###o###.", "###oo####", "####oo###", "#####o###", ".###oo##.", ".###o###.", "..##o##..", "...###..."]
+STONE2 = ["....#####....", "...###o###...", "..####o####..", ".####oo#####.", "#####o#######", "#####ooo#####", "#######oo####", "########o####", ".######oo###.", ".#####oo####.", "..####o####..", "...###o###...", "....#####...."]
 ARROW = [(0, -8.6), (5, 5.8), (0, 1.0), (-5, 5.8)]
 
 
@@ -67,7 +70,7 @@ S = np.zeros((3 * CELL, WAYS * CELL, 4), np.uint8)
 for i in range(WAYS):
     for r, s in enumerate((1.0, 1.35)):
         S[r * CELL:(r + 1) * CELL, i * CELL:(i + 1) * CELL] = arrow(i / WAYS * 2 * np.pi, s)
-for i, (rows, col) in enumerate(((SKULL, PINK), (CHEST, GOLD), (RING, CYAN), (LEVER, LEVERS), (BELL, CYAN), (SKULL2, PINK), (CHEST2, GOLD), (RING2, CYAN), (LEVER2, LEVERS), (BELL2, CYAN))):
+for i, (rows, col) in enumerate(((SKULL, PINK), (CHEST, GOLD), (RING, CYAN), (LEVER, LEVERS), (BELL, CYAN), (STONE, CYAN), (SKULL2, PINK), (CHEST2, GOLD), (RING2, CYAN), (LEVER2, LEVERS), (BELL2, CYAN), (STONE2, CYAN))):
     S[2 * CELL:, i * CELL:(i + 1) * CELL] = stamp(rows, col)
 out = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'godot/assets/hud/map_marks.png')
 Image.fromarray(S).save(out, optimize=True)
