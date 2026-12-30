@@ -490,6 +490,9 @@ func _only_ground() -> void:
 		if (src != null and is_instance_valid(src) and src.get("boss") == true) or BOSS_MARKS.any(func(b): return str(p["kind"]).begins_with(b)):
 			on = false
 			break
+	# (packed sheets drawn here are read through the look-up; the cut is laid over it: ink.gd among)
+	if material == null:
+		material = Ink.among_plain()
 	OnGround.lay(self, map, on)
 
 
