@@ -54,6 +54,9 @@ func _torn() -> void:
 const HOP_LIFE := 0.25
 func _hop() -> void:
 	var q: Dictionary = kit.heads
+	if kit.anew():
+		_streak(q)
+		return
 	if q.is_empty() or not q.has("b"):
 		return
 	var t := float(q["t"])
@@ -81,14 +84,85 @@ func _hop() -> void:
 		if p.distance_to(here) < 16.0:
 			break
 		tips.append(p)
-		# (ENCORE, drawn new: bright along all of it, gone in a blink)
-		ages.append(clampf(0.5 - 0.48 * u + 0.5 * old, 0.0, 1.0) if kit.anew() else clampf(0.92 - 0.88 * u + 0.4 * old, 0.0, 1.0))
+		ages.append(clampf(0.92 - 0.88 * u + 0.4 * old, 0.0, 1.0))
 	if tips.size() > 3:
 		# (straight up or down it would stand on his helmet like a quill: the steeper, the narrower)
 		var on := here - tips[0]
 		var flat := clampf(absf(on.x) / maxf(1.0, on.length()) * 1.7 - 0.25, 0.0, 1.0)
 		if flat > 0.2:
 			_sheet.lay(tips, ages, (tips[0] + here) * 0.5 + Vector2(0.0, 400.0), 14.0 * flat, 20.0 * flat, "cyan", 0.0)
+
+
+## ENCORE, drawn new: what a dash leaves behind it, of the same stuff as the trails painted with his blows (src/art/first/gladiator_blows.ts `torn`, its tones): white where he is, clear cyan, torn lengthwise,
+## running out to a point where he came from; dot by dot on the grid of his own pictures. Once he has cut, its tail comes after him: gone in a tenth of a second.
+const STREAK := "shader_type canvas_item;
+render_mode unshaded;
+uniform vec2 tail;
+uniform vec2 head;
+uniform float wide = 15.0;
+uniform float gone = 0.0;
+uniform float seed = 1.0;
+varying vec2 at;
+float hash(float a, float b) { return fract(sin(a * 127.1 + b * 311.7 + seed * 74.7) * 43758.5453); }
+void vertex() { at = VERTEX; }
+void fragment() {
+	vec2 p = (floor(at / 2.0) + 0.5) * 2.0;
+	vec2 way = head - tail;
+	float len = max(1.0, length(way));
+	way /= len;
+	float u = 1.0 - dot(p - tail, way) / len;
+	float v = dot(p - tail, vec2(-way.y, way.x)) / wide;
+	float b = floor(v * 5.0 + 0.5);
+	float edge = pow(clamp(1.0 - u, 0.0, 1.0), 0.75) * (1.0 - 0.35 * smoothstep(0.1, 0.0, u));
+	float tear = hash(b, 11.0);
+	bool on = u >= 0.0 && u <= 1.0 && abs(v) <= max(edge, 1.2 / wide * step(u, 0.96)) * (1.0 - 0.55 * gone);
+	// (long tears open in it from its tail, never in the middle of it)
+	if (abs(b) > 0.5 && u > 0.34 + 0.5 * tear - 0.5 * gone && hash(b, 17.0) < 0.62) { on = false; }
+	float k = 0.2 + abs(v) / max(0.25, edge) * 1.45 + u * 2.0 + gone * 0.9 + (hash(b, 23.0) - 0.5) * 0.7;
+	vec3 tone = k < 1.0 ? vec3(1.0) : k < 1.75 ? vec3(0.824, 1.0, 0.98) : k < 2.75 ? vec3(0.478, 0.941, 0.941) : vec3(0.165, 0.816, 0.886);
+	COLOR = vec4(tone, on ? 1.0 : 0.0);
+}
+"
+var _dash: Node2D = null
+func _streak(q: Dictionary) -> void:
+	if _dash == null:
+		_dash = Node2D.new()
+		var m := ShaderMaterial.new()
+		m.shader = Shader.new()
+		m.shader.code = STREAK
+		_dash.material = m
+		_dash.z_index = _sheet.z_index
+		add_child(_dash)
+		_dash.draw.connect(func() -> void:
+			if _dash.has_meta("box"):
+				_dash.draw_rect(_dash.get_meta("box"), Color.WHITE))
+	_dash.visible = false
+	if q.is_empty() or not q.has("c"):
+		return
+	var t := float(q["t"])
+	var met := float(q["when"]) * float(q["dur"])
+	var gone := clampf((t - met - 0.02) / 0.1, 0.0, 1.0)
+	if gone >= 1.0:
+		return
+	# (straight on along the way he came, as far as he is by now; his body ends it)
+	var a: Vector2 = q["a"]
+	var u: Vector2 = q["way"]
+	var high: float = kit.h._lift - kit.h.fling_lift + 38.0
+	var head := at(a + u * maxf(0.0, (kit.h.world - a).dot(u)), high)
+	var tail := at(a, high)
+	var long := tail.distance_to(head) - 16.0
+	if long < 24.0:
+		return
+	head = tail + (head - tail).normalized() * long
+	tail = tail.lerp(head, gone * gone * 0.85)
+	var m: ShaderMaterial = _dash.material
+	m.set_shader_parameter("tail", tail)
+	m.set_shader_parameter("head", head)
+	m.set_shader_parameter("gone", gone)
+	m.set_shader_parameter("seed", float(int(q.get("cuts", 1)) % 7))
+	_dash.set_meta("box", Rect2(tail, Vector2.ZERO).expand(head).grow(20.0))
+	_dash.visible = true
+	_dash.queue_redraw()
 
 
 ## The blow on a shoulder: a short burst out of where each blade goes in.
