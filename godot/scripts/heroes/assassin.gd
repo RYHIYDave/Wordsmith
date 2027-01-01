@@ -229,6 +229,8 @@ func _goes_on(dt: float) -> void:
 	for i in range(loose.size() - 1, -1, -1):
 		var q: Dictionary = loose[i]
 		q["t"] = float(q["t"]) - dt
+		# (how long since he fell: for the eye they are gone with him, assassin_look.gd GONE_IN)
+		q["age"] = float(q.get("age", 0.0)) + dt
 		var o = near_to(q["at"], float(N["leap"])) if float(q["t"]) > 0.0 else null
 		if o != null:
 			mark(o, int(q["n"]))

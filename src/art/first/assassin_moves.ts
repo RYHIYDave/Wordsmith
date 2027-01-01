@@ -230,15 +230,38 @@ const FLICK: Key3[] = [
 const SHUT = (deep: number, more: P = {}): P => ({ ...R(15, -7, 0, 0, -10, -14), ...L(-17, 7, 0, 22, 30, 26), ...T(-2, -17 - 4 * deep, 4, 0, 12 + 7 * deep, 10 + 5 * deep, 0, 14, 0.6), ...face(0, 2, 0), rhIn: 1, rhx: 11, rhy: 11, rhz: -9, re: -10, lhIn: 1, lhx: 13, lhy: -9, lhz: -12, le: -10, ...more });
 const held3 = (deep: number, shake: number): Key3[] => [0, 3, 6, 9, 12].map((f) => at(f, SHUT(deep, { pz: -17 - 4 * deep - 0.9 * Math.sin((f / 12) * Math.PI) ** 2, py: shake * [0, 1, 0, -1, 0][f / 3] })));
 const WIDE = (x: number, up: number, more: P = {}): P => ({ ...R(21, -9, 0, 0, -14, -14), ...L(-18, 8, 0, 20, 34, 26), ...T(x, -8, 0, 0, 0, -14, 0, 0, 0), ...face(0, 4, 0), rhIn: 1, rhx: 1, rhy: -29, rhz: up, re: 30, lhIn: 1, lhx: 1, lhy: 29, lhz: up, le: 30, ...more });
-const THROWN: Key3[] = [
-  at(0, SHUT(0.9)), at(3, SHUT(1.5, { px: -6 })),
-  at(4, WIDE(5, 11)), at(5.5, WIDE(7, 14, { pz: -6, bend: -18 })), at(10, WIDE(6, 12)), at(15, WIDE(6, 11)),
+// THE BODY DOES THE WORK: coiled in the cloak; then hips and shoulder go through and the arms swing after them, forward and out; and while the daggers are out he sinks and draws back, the cloak billows and falls.
+const arms = (rx: number, ry: number, rz: number, lx: number, ly: number, lz: number): P => ({ rhx: rx, rhy: -ry, rhz: rz, lhx: lx, lhy: ly, lhz: lz });
+const DRAWN = WIDE(-4, 0, { pz: -19, yaw: 8, twist: 8, pitch: 15, bend: 4, hunch: 6, faceUp: -4, ...arms(0, 28, 1, 5, 28, 4) });
+const THROWN: Flow[] = [
+  at(0, SHUT(0.9)), at(3, SHUT(1.5, { px: -8, yaw: 16, twist: 11, pz: -25 })),
+  at(4, WIDE(9, 8, { pz: -12, yaw: -12, twist: -16, pitch: 16, bend: -2, ...arms(21, 20, 5, 12, 25, 3) })),
+  { ...at(7.4, WIDE(13, 13, { pz: -7, yaw: -8, twist: -6, pitch: 5, bend: -18, ...arms(2, 29, 11, -3, 29, 11) })), flow: 0.5 },
+  { ...at(11, WIDE(5, 9, { pz: -12, yaw: 2, twist: 2, pitch: 6, bend: -10, ...arms(-5, 28, 8, -3, 28, 9) })), flow: 0.6 },
+  at(16, DRAWN),
 ];
-const waitKeys = [0, 4, 8, 12, 16].map((f) => at(f, WIDE(6, 11 + 1.2 * Math.sin((f / 16) * Math.PI * 2), { pz: -8 - 0.6 * Math.sin((f / 16) * Math.PI * 2) })));
-const HOMEWARD: Key3[] = [
-  at(0, WIDE(6, 11)), at(5, WIDE(3, 13, { pz: -7, bend: -17 })), at(7, WIDE(4, 9, { rhx: 9, lhx: 9, pz: -9, bend: -8 })), at(15, WIDE(3, 8, { rhx: 10, lhx: 10, pz: -10, bend: -6 })),
-  at(22, SHUT(1.1)), at(27, SHUT(0.8)), at(35, {}),
+// (he keeps the line taut: his weight goes from one foot to the other)
+const waitKeys: Key3[] = [
+  at(0, DRAWN), at(5, WIDE(-7, 0, { pz: -22, yaw: 13, twist: 13, pitch: 17, bend: 7, hunch: 8, faceUp: -4, ...arms(4, 28, -3, 0, 28, 8) })),
+  at(11, WIDE(-1, 0, { pz: -17, yaw: 3, twist: 2, pitch: 12, bend: 1, hunch: 4, faceUp: -2, ...arms(-3, 28, 5, 8, 27, 0) })), at(16, DRAWN),
 ];
+// They come home: he gathers, and tears them loose with both arms; each that comes is caught by the cloth, which gives where it lands, and he with it; with the last he whips it shut.
+const HOMEWARD: Flow[] = [
+  at(0, DRAWN), at(4, WIDE(-6, 0, { pz: -23, yaw: 10, twist: 10, pitch: 22, bend: 9, hunch: 10, ...arms(12, 25, -2, 14, 25, 0) })),
+  at(7, WIDE(1, 0, { pz: -12, yaw: 0, twist: -2, pitch: 2, bend: -14, ...arms(-5, 28, 9, -5, 28, 9) })),
+  at(10, WIDE(2, 0, { pz: -13, yaw: -3, twist: -4, pitch: 5, bend: -8, ...arms(3, 29, 6, 4, 29, 6) })),
+  at(12.4, WIDE(-3, 0, { pz: -16, yaw: 9, twist: 9, pitch: 10, bend: -2, ...arms(6, 28, 6, -4, 28, 3) })),
+  at(15.4, WIDE(-4, 0, { pz: -16.5, yaw: -9, twist: -9, pitch: 11, bend: 0, ...arms(-4, 28, 2, 7, 28, 6) })),
+  at(18.4, WIDE(-6, 0, { pz: -18, yaw: 9, twist: 8, pitch: 13, bend: 2, ...arms(8, 27, 5, -2, 28, 1) })),
+  at(21.4, WIDE(-7, 0, { pz: -19, yaw: -6, twist: -7, pitch: 15, bend: 4, ...arms(-1, 28, 1, 12, 25, 4) })),
+  at(26.4, SHUT(1.35, { px: -5 })), at(29, SHUT(0.9)), at(35, {}),
+];
+/** One even curve through so many points [picture, how much]. */
+const along = (t: number, P: readonly (readonly [number, number])[]): number => { const f = t / FR; if (f <= P[0][0]) return P[0][1]; for (let i = 1; i < P.length; i++) if (f <= P[i][0]) { const u = (f - P[i - 1][0]) / (P[i][0] - P[i - 1][0]); return P[i - 1][1] + (P[i][1] - P[i - 1][1]) * u * u * (3 - 2 * u); } return P[P.length - 1][1]; };
+/** A dagger that flies into the cloth in picture `f`: it gives at once and swings back after. */
+const gives = (t: number, f: number): number => { const a = t / FR - f; return a < 0 ? 0 : a < 1.2 ? a / 1.2 : Math.exp(-(a - 1.2) / 2.2) * Math.cos((a - 1.2) * 0.9); };
+const CAUGHT: readonly (readonly [number, number, number])[] = [[11.2, 0.62, 0.45], [14.2, -0.6, 0.5], [17.2, 0.5, 0.6], [20.2, -0.55, 0.4], [22.2, 0.15, 0.5]];
+
 // ---------------------------------------------------------------------------------------------
 // HE IS STRUCK: no sound of him, no arms in the air; he gives way like a reed and is back. From before, from behind.
 const HIT_F: Key3[] = [
@@ -308,9 +331,9 @@ export const MOVES: Record<string, AfMove> = {
   big_2: move('big_2', 12, held3(0.45, 0), { loop: true, flush: [14, 14], cape: () => ({ wrap: 0.93, long: 1.0, floats: 1.2, lift: 0.3 }) }),
   big_3: move('big_3', 12, held3(0.9, 0.5), { loop: true, flush: [14, 14], cape: () => ({ wrap: 0.86, long: 1.0, floats: 2, lift: 0.75 }) }),
   big_walk: move('big_walk', 24, Array.from({ length: 13 }, (_, i) => at(i * 2, SHUT(0.4, { ...creep(i / 12, CREPT), pz: -19 - 0.8 * Math.cos((i / 6) * Math.PI * 2), yaw: -4 * Math.cos((i / 12) * Math.PI * 2) }))), { loop: true, flush: [14, 14], cape: () => ({ wrap: 0.95, long: 1.0, floats: 1.2, lift: 0.3 }) }),
-  big_go: move('big_go', 16, THROWN, { hit: 4, flush: [26, 26], cape: (t) => ({ wrap: 0.86 * (1 - over(t, 3, 3.6)), lift: 0.75 * (1 - over(t, 3, 4)), open: over(t, 3, 4), long: 1.05 }) }),
-  big_wait: move('big_wait', 16, waitKeys, { loop: true, flush: [26, 26], cape: () => ({ open: 1, long: 1.05 }) }),
-  big_end: move('big_end', 36, HOMEWARD, { cuts: [], hit: 7, home: true, flush: [22, 22], cape: (t) => ({ open: 1 - over(t, 15, 20), wrap: over(t, 16, 21) * (1 - over(t, 26, 34)), long: 1.05 }) }),
+  big_go: move('big_go', 16, THROWN, { hit: 4, cuts: [4], flush: [26, 26], cape: (t) => ({ wrap: 0.86 * (1 - over(t, 3, 3.6)), lift: 0.75 * (1 - over(t, 3, 4)), open: over(t, 3, 4), long: 1.05, swing: along(t, [[3, -0.3], [4, 0.1], [6.5, 1], [10, 0.25], [13, -0.3], [17, 0]]) }) }),
+  big_wait: move('big_wait', 16, waitKeys, { loop: true, flush: [26, 26], cape: (t) => ({ open: 1, long: 1.05, swing: -0.16 * Math.sin((t / FR / 16) * Math.PI * 2) }) }),
+  big_end: evened(move('big_end', 36, HOMEWARD, { cuts: [], hit: 7, home: true, flush: [22, 22], cape: (t) => ({ open: 1 - over(t, 21.5, 26), wrap: over(t, 22.5, 26.5) * (1 - over(t, 28.5, 34.5)), long: 1.05, swing: along(t, [[0, 0], [4, -0.3], [8, 0.65], [11, 0.1], [21, 0.1], [25, -0.5], [28, 0]]), caught: CAUGHT.map(([f, x, y]) => [x, y, gives(t, f)] as const) }) }), [[3, 8, 0.8], [21, 29, 1]]),
   struck_f: move('struck_f', 13, HIT_F, { cuts: [], flush: [20, 20], home: true, fromStand: true }),
   struck_b: move('struck_b', 13, HIT_B, { cuts: [], flush: [20, 20], home: true, fromStand: true }),
   fall: move('fall', 61, FALLS, { cuts: [], flush: [14, 14], fromStand: true, cape: () => ({ air: [-0.12, 0, 0], long: 1.1, floats: 0.2 }) }),

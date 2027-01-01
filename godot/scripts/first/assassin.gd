@@ -22,6 +22,9 @@ var _tap := {}
 var _hurt: Array = []
 ## (how far he had gone when he ran off out of a blow; -1: he did not)
 var _out := -1.0
+## (his daggers come home: which picture of `big_end` he is at, and when that was told; below 0: none is on its way yet)
+var _home := -1.0
+var _home_at := 0.0
 var _was_attack := {}
 var _dress := ""
 var _lists := {}
@@ -90,6 +93,10 @@ func _his(a, list: int) -> Array:
 		_tap = {}
 		_come = -1.0
 		return _storm(name_of(a, list))
+	# (the cloak is shut already, and he may do as he likes; left alone he ends it)
+	if _home >= 21.0 and at.is_empty() and not _moving() and name_of(a, list) == "stand" and _homeward() < int(lists["big_end"]["n"]):
+		return ["big_end", int(_home)]
+	_home = -1.0
 	if (h.roll != null and h.roll.get("mv") is Dictionary and not (h.roll.mv as Dictionary).is_empty()) or name_of(a, list) in ["roll", "struck_f", "struck_b", "flick"]:
 		_tap = {}
 		_come = -1.0
@@ -143,6 +150,10 @@ func _his(a, list: int) -> Array:
 ## DAGGER STORM: the cloak is shut round him, and he creeps in it as he goes; thrown open it stays open till the knives tear loose.
 func _storm(what: String) -> Array:
 	var kit = h.kit
+	if h.big.st == "hold" or what == "big_in":
+		_home = -1.0
+	elif _home >= 0.0 or what == "big_end" or _tears():
+		return ["big_end", mini(_homeward(), int(lists["big_end"]["n"]) - 1)]
 	if what.begins_with("big_go"):
 		var j := int((kit._clock - float(h.big._gone_at)) * 30.0 + 0.01)
 		return ["big_go", j] if j < int(lists["big_go"]["n"]) else ["big_wait", (j - int(lists["big_go"]["n"])) % int(lists["big_wait"]["n"])]
@@ -153,6 +164,25 @@ func _storm(what: String) -> Array:
 			return []
 		return [what, int(kit._clock * 30.0) % int(lists[what]["n"])]
 	return []
+
+
+## Whether the first of his daggers is about to tear loose: he gathers himself for it, as many pictures before as the blow of `big_end` has.
+func _tears() -> bool:
+	var before: float = float(lists["big_end"]["hit"]) / 30.0
+	return h.kit.knives.any(func(q): return q["st"] == "home" or q["st"] == "in" and float(q["t"]) >= float(h.kit.N["stick"]) + float(q.get("late", 0.0)) - before)
+
+
+## THE CLOTH CATCHES THEM, one after another, and gives; as long as one is on its way the catching goes on (pictures 15 to 21 again), and with the last he whips it shut.
+func _homeward() -> int:
+	var t: float = h.kit._clock
+	if _home < 0.0:
+		_home = 0.0
+	else:
+		_home += clampf(t - _home_at, 0.0, 0.1) * 30.0
+	_home_at = t
+	if _home >= 21.0 and _home < 22.0 and not h.kit.knives.is_empty():
+		_home -= 6.0
+	return int(_home + 0.01)
 
 
 ## (heroes/assassin.gd) His Deathblow is let go: his shadow goes from `from` to `to`, and he comes up there; `late`: when the blade is in, seconds.

@@ -170,6 +170,15 @@ func _aside(q: Dictionary) -> Vector2:
 	return (way.orthogonal() * add - way * 0.05 * j * j * float(q["st"] == "out")) * k
 
 
+## (DRAWN NEW) They come home into the cloth he holds open, half of them on either side of him, not into him: how far aside of its own line one is seen, more the nearer it is (tiles).
+func _into_cloth(q: Dictionary) -> Vector2:
+	if not large() or q["st"] != "home" or not q.has("j"):
+		return Vector2.ZERO
+	var to: Vector2 = kit.h.world - Vector2(q["x"], q["y"])
+	var side := 1.0 if int(roundf(float(q["j"]) * 2.0)) % 4 in [0, 1, -3] else -1.0
+	return (q["way"] as Vector2).orthogonal() * side * 0.85 * clampf(1.0 - (to.length() - 0.4) / 2.5, 0.0, 1.0)
+
+
 func _painted(c: CanvasItem) -> void:
 	var T: Dictionary = kit.h.art.more["things"]
 	for q in kit.knives:
@@ -189,7 +198,7 @@ func _painted(c: CanvasItem) -> void:
 			if q["m"].dead:
 				on.y += 22.0
 		# (one size from his hand to them and back: as large as the ones he juggled, each with the three pictures of itself it has just left, fading, as on his page)
-		var o := at(Vector2(q["x"], q["y"]) + _aside(q), 36.0) + on
+		var o := at(Vector2(q["x"], q["y"]) + _aside(q) + _into_cloth(q), 36.0) + on
 		if q["st"] != "in":
 			var back: Vector2 = (Iso.to_screen(0, 0) - Iso.to_screen(u.x, u.y)).normalized()
 			var room := o.distance_to(at(q.get("from", kit.h.world) if q["st"] == "out" else kit.h.world, 36.0))
@@ -220,9 +229,13 @@ func _painted(c: CanvasItem) -> void:
 				continue
 			var e := k * k * (3.0 - 2.0 * k)
 			thing(c, f, at((q["from"] as Vector2).lerp(q["m"].world, e), up + 34.0 * sin(PI * e)), [f[4], f[5]], Color(1, 1, 1, [1.0, 0.55, 0.32, 0.15][i]), 1.0)
+	# (MARKS WHOSE BEARER IS GONE go with him: white, and burnt out in a blink. By the rules they wait where he fell for whoever comes near next; then they are seen again as they leap to that one)
 	for q in kit.loose:
-		var f: Array = T["tally"]["at"][clampi(int(q["n"]), 1, 10) - 1] if T.has("tally") else T["marks"]["at"][clampi(int(q["n"]), 1, 8) - 1]
-		thing(c, f, at(q["at"], _over_him(q["at"], 44.0 + 3.0 * sin(_t * 4.0))), [f[4], f[5]], Color(1, 1, 1, clampf(float(q["t"]) * 2.0, 0.0, 0.8)), 1.0)
+		var age: float = float(q.get("age", 0.0))
+		if age >= GONE_IN:
+			continue
+		var f: Array = T["tally"]["lit"][clampi(int(q["n"]), 1, 10) - 1] if T.has("tally") else T["marks"]["at"][clampi(int(q["n"]), 1, 8) - 1]
+		thing(c, f, at(q["at"], _over_him(q["at"], 44.0 + 40.0 * age)), [f[4], f[5]], Color(1, 1, 1, 1.0 - age / GONE_IN), 1.0)
 	for id in kit.marks:
 		var e: Dictionary = kit.marks[id]
 		if not is_instance_valid(e["m"]) or e["m"].dead:
@@ -307,6 +320,8 @@ func _tail_of(c: CanvasItem, o: Vector2, back: Vector2, far: float) -> void:
 	c.draw_colored_polygon(PackedVector2Array([o + n * 1.5, o + back * far * 0.55, o - n * 1.5]), Color("#f0ffff"))
 
 
+## In how long the marks of one who is gone burn out, seconds.
+const GONE_IN := 0.18
 ## {id: [how many were last seen on it, when that came]}
 var _counted := {}
 

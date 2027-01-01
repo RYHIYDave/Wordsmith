@@ -10,7 +10,7 @@ import { add, at3, clamp, dot, len, lerp3, mul, norm, sub } from './assassin_pai
 import type { V3 } from './assassin_paint';
 import type { Skeleton } from '../skeleton';
 
-export interface Cape { open?: number; wrap?: number; /** its hem blown up from within, so that the jade is seen */ lift?: number; long?: number; air?: V3; floats?: number }
+export interface Cape { open?: number; wrap?: number; /** its hem blown up from within, so that the jade is seen */ lift?: number; long?: number; air?: V3; floats?: number; /** (open) how far its foot swings behind him, 1 as far as it goes; below 0 before him */ swing?: number; /** (open) where something has flown into it: how far to his left (1: at that fist), how far down (1: the hem), how hard just now */ caught?: readonly (readonly [number, number, number])[] }
 const H = 1 / 120, LATE = 0.0055, D = Math.PI / 180, COLS = POINTS.length * LINES;
 /** Along his arm, from the shoulder to beyond the fist. */
 const arm = (s: Skeleton, left: boolean, k: number): V3 => { const a = left ? s.shoulderL : s.shoulderR, e = left ? s.elbowL : s.elbowR, h = left ? s.handL : s.handR; return k < 0.5 ? lerp3(a, e, k * 2) : lerp3(e, h, k * 2 - 1); };
@@ -34,8 +34,8 @@ function curtain(s: Skeleton, rods: readonly Rod[], t: number, c: Cape): V3[][] 
 /** How far each of its columns is torn at the hem, dots. */
 const TORN = [4, 0, 6, 1, 9, 2, 0, 7, 1, 4, 0, 8, 2, 0, 5, 1, 7, 0, 3, 1, 5];
 /** THROWN OPEN: ONE BROAD CLOTH between his two fists, behind him. Its upper edge hangs in a bow from each shoulder to the fist; it falls in a few large calm folds nearly to the floor, a little lifted outward,
- *  and only its hem is torn. `beat`: where it is in its slow breath (radians). */
-function spread(s: Skeleton, beat: number): V3[][] {
+ *  and only its hem is torn. `beat`: where it is in its slow breath (radians); `swung`: how far it swung so many seconds ago (its foot comes after its top). */
+function spread(s: Skeleton, beat: number, now: Cape, swung: (late: number) => number): V3[][] {
   const cf = norm([s.upper[0][0], s.upper[0][1], 0], [1, 0, 0]), rows: V3[][] = Array.from({ length: ROWS }, () => []), mid = lerp3(s.shoulderL, s.shoulderR, 0.5);
   for (let j = 0; j < COLS; j++) {
     const sd = 1 - 2 * ALONG[j], far = clamp((Math.abs(sd) - 0.2) / 0.8), sh = sd > 0 ? s.shoulderL : s.shoulderR, ha = sd > 0 ? s.handL : s.handR, out = norm([ha[0] - mid[0], ha[1] - mid[1], 0], [0, 1, 0]);
@@ -43,7 +43,10 @@ function spread(s: Skeleton, beat: number): V3[][] {
     const hem = 6 + 15 * Math.abs(sd) ** 2.6 + TORN[j] * 1.15 + 1.2 * Math.sin(beat + sd * 2);
     for (let i = 0; i < ROWS; i++) {
       const k = i / (ROWS - 1), low = k ** 0.55, fold = 5.4 * low * Math.sin(ALONG[j] * Math.PI * 2 * 3 + 0.35 * Math.sin(beat - k * 2)) + 1.3 * low * Math.sin(beat - k * 2.4 + sd * 3);
-      rows[i].push(add(add([top[0], top[1], top[2] + (hem - top[2]) * k], mul(cf, -7 * Math.sin(Math.PI * k * 0.8) * (1 - 0.5 * far) + fold)), mul(out, far * (11 * k ** 1.3 + 1.6 * low * Math.sin(beat - k * 2)))));
+      // (it swings: its foot goes the farthest, and is lifted by it; it billows between; and it gives where a dagger has flown into it)
+      const w = swung(k * 0.075), dent = (now.caught ?? []).reduce((v, [x, y, h]) => v + h * Math.exp(-(((sd - x) / 0.3) ** 2) - ((k - y) / 0.3) ** 2), 0);
+      const back = -7 * Math.sin(Math.PI * k * 0.8) * (1 - 0.5 * far) * (1 + 0.8 * w) + fold * (1 - 0.35 * Math.abs(w)) - 15 * w * k ** 1.6 - 15 * dent;
+      rows[i].push(add(add([top[0], top[1], top[2] + (hem + 7 * Math.abs(w) * k - top[2]) * k + 4 * dent * k], mul(cf, back)), mul(out, far * (11 * k ** 1.3 + 9 * Math.abs(w) * k ** 1.5 + 1.6 * low * Math.sin(beat - k * 2)))));
     }
   }
   return rows;
@@ -111,7 +114,7 @@ export function flowing(n: number, fps: number, at: (t: number) => Skeleton, cap
       }
       rows.push(row);
     }
-    if (open > 0) { const q = spread(s, t * beat(2.6) + 0.6); rows.forEach((r, i) => { rows[i] = r.map((p, j) => lerp3(p, q[i][j], open)); }); }
+    if (open > 0) { const q = spread(s, t * beat(2.6) + 0.6, c, (late) => cape(t - late).swing ?? 0); rows.forEach((r, i) => { rows[i] = r.map((p, j) => lerp3(p, q[i][j], open)); }); }
     if (wrap > 0) { const q = curtain(s, now.rods, (t * beat(2.6)) / 2.6, c); out.push(rows.map((r, i) => r.map((p, j) => lerp3(p, q[i][j], wrap)))); continue; }
     out.push(rows);
   }

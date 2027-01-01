@@ -12,7 +12,7 @@ const ROWS: [string, [string, number, AfSide][]][] = [
   ['hold', [['hold', 0, F], ['hold', 1, F], ['hold', 2, F], ['hold_end', 5, F], ['hold_end', 6, F], ['hold_end', 7, F], ['hold_end', 15, F], ['hold_end', 7, B]]],
   ['storm', [['big_in', 3, F], ['big_1', 3, F], ['big_3', 3, F], ['big_go', 4, F], ['big_end', 17, F], ['big_end', 20, F], ['big_go', 4, B]]],
   ['roll', [['roll', 1, F], ['roll', 2, F], ['roll', 4, F], ['roll', 6, F], ['roll', 8, F], ['run', 4, F], ['run', 4, B]]],
-  ['fall', [['struck_f', 2, F], ['struck_b', 4, F], ['fall', 5, F], ['fall', 12, F], ['fall', 18, F], ['fall', 29, F], ['town_run', 4, F], ['town_stand', 0, F]]],
+  ['fall', [['struck_f', 2, F], ['struck_b', 4, F], ['fall', 10, F], ['fall', 24, F], ['fall', 36, F], ['fall', 58, F], ['town_run', 4, F], ['town_stand', 0, F]]],
 ];
 mkdirSync(out, { recursive: true });
 const told: Record<string, unknown[]> = {};
