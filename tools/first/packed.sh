@@ -14,5 +14,7 @@ cp tools/grey_watch.gd godot/scripts/; grep -q '^\[autoload\]' godot/project.god
 mkdir -p "$ROOT/.ink-cache"; ln -s "$ROOT/.ink-cache" .ink-cache
 CI=1 INK_LEVEL=${INK_LEVEL:-5} python3 tools/pack_pictures.py --build | tail -6
 godot --headless --path godot --import > "$D/import.log" 2>&1
+# TREE=1: no .pck, which takes ten minutes: the packed tree itself is kept and run, <dir>/t/godot (what the export filters leave out is still in it)
+[ -n "$TREE" ] && { echo "the packed tree: $D/t/godot"; exit 0; }
 godot --headless --path godot --export-pack "${PRESET:-Windows Desktop}" "$D/game.pck" > "$D/export.log" 2>&1 || true
 grep -E "SCRIPT ERROR|^ERROR" "$D/export.log" | sort | uniq -c | head -5; rm -rf "$D/t"; ls -la "$D/game.pck"
