@@ -131,7 +131,7 @@ func _pour() -> void:
 	# (the horde's own clock brings nobody: this does)
 	lot["births"] = [{"t": 1e9, "u": 0, "side": 0, "a": 0.0}]
 	var H = M._monsters.horde
-	var kinds: Array = FOLK[M._arg("floor")]
+	var kinds: Array = _kinds_here()
 	while not _late.is_empty() and float(_late[0]["t"]) <= _clock:
 		var q: Dictionary = _late.pop_front()
 		var p := _outside(float(q["way"]), q["great"])

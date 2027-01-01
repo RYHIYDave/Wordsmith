@@ -14,7 +14,10 @@ func _hero() -> String:
 
 
 func _kinds_here() -> Array:
-	return super() if FOLK.has(M._arg("floor")) else [["skeleton"], [LARGE]]
+	if not FOLK.has(M._arg("floor")):
+		return [["skeleton"], [LARGE]]
+	# (the whole of him wants one who is truly large)
+	return [super()[0], ["qgolem"]] if M._arg("whole") == "1" else super()
 
 
 ## (as film_ranger_mage.gd has it, of this floor's own dead)
@@ -124,11 +127,8 @@ func _the_whole(tell: Callable) -> void:
 	M.get_tree().process_frame.connect(_no_bars)
 	# (one behind the other and not too fast, so that one sees the arrows fly)
 	_comes(0.0, 2.0, 12.0, 7, 0.34, 0, 0.75)
-	_comes(2.9, -12.0, 12.0, 13, 0.07, 0, 0.9)
-	_comes(6.6, 4.0, 8.0, 12, 0.11, 1, 0.95)
-	_comes(10.8, 180.0, 10.0, 6, 0.3, 0, 0.8)
-	_comes(14.0, 180.0, 14.0, 14, 0.1, 0, 0.9)
-	_comes(18.0, 176.0, 10.0, 6, 0.25, 0, 0.9)
+	_comes(2.9, -8.0, 10.0, 13, 0.06, 0, 1.0)
+	_comes(6.9, 4.0, 8.0, 9, 0.1, 1, 0.95)
 	_told(tell, "begin: he comes in")
 	_haste = 0.8
 	await _runs(1.0, [_pt(-1.6, 0.4)])
@@ -137,29 +137,35 @@ func _the_whole(tell: Callable) -> void:
 	_told(tell, "his shots, on the move")
 	for q in [[-2.6, -0.8], [-3.6, 0.3], [-2.8, 1.2]]:
 		await _runs(0.95, [_pt(q[0], q[1])], true)
+	zoom = 1.5
+	await _runs(0.45, [_pt(-3.4, 0.8)], true)
 	_told(tell, "Volley")
-	await _holds(0.75)
+	await _holds(1.05)
+	zoom = 1.8
 	_told(tell, "the roll")
 	await _rolls_to(-6.0, 0.8)
 	_told(tell, "his shots, standing")
-	await _runs(2.1, [], true)
+	await _runs(1.8, [], true)
 	_told(tell, "Longshot")
 	zoom = 1.55
-	await _great_move(2.7, _to_thick, 1.1)
+	await _great_move(2.7, _to_great, 1.1)
 	_told(tell, "his shots at the rest")
 	zoom = 1.8
-	await _runs(1.4, [_pt(-4.0, 0.4), _pt(-1.0, 0.8)], true)
+	_comes(_clock + 2.2, 180.0, 10.0, 5, 0.3, 0, 0.85)
+	_comes(_clock + 4.6, 180.0, 13.0, 13, 0.08, 0, 0.95)
+	await _till(1, 3.4, [[-5.0, 1.4], [-3.6, 0.2], [-2.0, 1.0], [-0.6, 0.0]])
 	_told(tell, "to the other side")
-	await _runs(2.1, [_pt(0.6, 0.2), _pt(2.4, -0.6)], true)
+	await _runs(1.9, [_pt(0.8, 0.6), _pt(2.0, -0.2)], true)
 	_told(tell, "the roll")
-	await _rolls_to(5.0, 0.4)
+	await _rolls_to(3.4, 0.9)
 	h.talents = ["bigbarrage", "rally"]
 	h.talents_changed()
 	h.swap()
 	h.arm()
 	_told(tell, "Barrage")
 	zoom = 1.55
-	await _great_move(2.6, func(t: float) -> Vector2: return _way(180.0 + 12.0 * sin(t * 2.6)), 0.6)
+	await _great_move(2.5, func(t: float) -> Vector2: return _way(180.0 + 12.0 * sin(t * 2.6)), 0.5)
+	_comes(_clock, 178.0, 9.0, 9, 0.05, 0, 1.15)
 	_told(tell, "Rally")
 	zoom = 1.8
 	await _holds(0.7)
@@ -168,19 +174,41 @@ func _the_whole(tell: Callable) -> void:
 	h.swap()
 	h.arm()
 	_told(tell, "the Snare")
-	await _runs(1.6, [_pt(4.2, 0.2)], true)
+	await _runs(1.3, [_pt(4.0, 0.2)], true)
 	h.talents = []
 	h.talents_changed()
 	h.swap()
 	h.arm()
+	_told(tell, "Volley once more")
+	zoom = 1.6
+	await _holds(0.9)
 	_told(tell, "the last of them")
-	await _the_last(2.4, _pt(3.2, 0.5))
+	zoom = 1.8
+	await _till(0, 5.0, [[2.8, 1.2], [3.8, 0.2], [2.6, -0.4]])
+	await _play(0.35)
 	_told(tell, "he stands")
 	h.auto_attack = false
 	h.touch_aim = {}
 	h._turn(DOWN)
 	await _play(2.0)
 	M.get_tree().process_frame.disconnect(_no_bars)
+
+
+## His shots on the move, from one of these places to the next and round again, till no more than `left` of them stand, or for so many seconds.
+func _till(left: int, secs: float, by: Array) -> void:
+	var upto := _clock + secs
+	var n := 0
+	while _up().size() > left and _clock < upto:
+		await _runs(0.6, [_pt(by[n % by.size()][0], by[n % by.size()][1])], true)
+		n += 1
+
+
+## (Longshot goes at the large one, if he stands)
+func _to_great(t := 0.0) -> Vector2:
+	for m in _up(9.0):
+		if str(m.kind) == "qgolem":
+			return (m.world - h.world).normalized()
+	return _to_thick(t)
 
 
 ## (no bar over whoever a blow has not felled; and nobody strikes him)
