@@ -16,8 +16,10 @@ mkdirSync(dir, { recursive: true });
 console.log(`height as he stands ${H}, straight ${TALL} (game px); the card counts in the larger`);
 for (const [id, name, hand, tiles, was] of [['tap1', 'Stab, one, right', 'r', 1.9, 'tap1'], ['tap2', 'Stab, two, left', 'l', 1.9, 'tap2'], ['tap3', 'Stab, three, right', 'r', 1.9, ''], ['tap4', 'Stab, four, both', 'r', 2.1, 'tap3'], ['hold_end', 'Deathblow', 'r', 1.5, 'hold_end']] as const) {
   const m = MOVES[id], weapon: number[][] = [], chest: number[][] = [], low: string[] = [], bent: string[] = [];
-  for (let i = 0; i < m.frames; i++) {
-    const { s, q } = posed(m, i / 30), deep = Math.min(62, m.sink?.[i] ?? 0), up = (p: V3): V3 => [p[0], p[1], p[2] - deep];
+  // (the second, the third and the fourth are wound up out of the blow before: their wind-up begins in its last pictures, from where its point has come to rest; the same pictures the game shows)
+  const LED: Partial<Record<string, [string, number, number]>> = { tap2: ['tap1', 8, 11], tap3: ['tap2', 5, 9], tap4: ['tap3', 5, 11] }, led = LED[id], lead = led ? led[2] - led[1] : 0;
+  for (let j = 0; j < m.frames + lead; j++) {
+    const i = j - lead, { s, q } = j < lead ? posed(MOVES[(led as [string, number, number])[0]], ((led as [string, number, number])[1] + j) / 30) : posed(m, i / 30), deep = Math.min(62, j < lead ? 0 : m.sink?.[i] ?? 0), up = (p: V3): V3 => [p[0], p[1], p[2] - deep];
     for (const S of ['r', 'l'] as const) {
       const h = S === 'r' ? s.handR : s.handL, e = S === 'r' ? s.elbowR : s.elbowL, w = S === 'r' ? heading(q.wAz, q.wEl) : heading(q.pAz, q.pEl), tip = add(h, mul(w, AF_DAGGER.tip)), a = (Math.acos(dot(w, norm(sub(h, e)))) * 180) / Math.PI;
       if (tip[2] < 0.5 || h[2] < 2.5) low.push(`${i}${S} ${tip[2].toFixed(0)}/${h[2].toFixed(0)}`);
@@ -27,10 +29,10 @@ for (const [id, name, hand, tiles, was] of [['tap1', 'Stab, one, right', 'r', 1.
     for (const [n, k, r] of [['kneeL', s.kneeL, AF_BODY.legR[1]], ['kneeR', s.kneeR, AF_BODY.legR[1]]] as const) if (k[2] < r * 0.8) low.push(`${i}${n} ${k[2].toFixed(0)}`);
     chest.push(at(up(mul(add(s.ribs, s.neck), 0.5))));
   }
-  const hit = m.hit as number, t = [r2(tiles * TILE), r2(Math.max(-33, Math.min(-2, weapon[hit][1])))];
+  const hit = (m.hit as number) + lead, t = [r2(tiles * TILE), r2(Math.max(-33, Math.min(-2, weapon[hit][1])))];
   let replaces = {};
   if (live && was) { const n = JSON.parse(execFileSync('node', ['tools/force_card.mjs', '--numbers', `${live}/${was}.json`]).toString()) as Record<string, number>; replaces = { strikePath: n.strikePath, strikePeak: n.strikePeak, bodyRange: n.bodyRange, windupPath: n.windupPath }; }
-  writeFileSync(`${dir}/${id}.json`, JSON.stringify({ move: `the Assassin's ${name}`, class: 'NEW', kind: 'thrust', whose: 'hero', made: was ? 'redrawn' : 'new', view: 'facing the right of the screen, due east (his side `side`)', points: 'from the sculpt: tools/first/assassin_force.ts', H: Math.max(H, TALL), struckH: 35, gameHitFrame: hit, beats: { start: 0, contact: hit, end: m.frames - 1 }, endsOn: 'through', weapon, chest, target: t, replaces }));
+  writeFileSync(`${dir}/${id}.json`, JSON.stringify({ move: `the Assassin's ${name}`, class: 'NEW', kind: 'thrust', whose: 'hero', made: was ? 'redrawn' : 'new', view: 'facing the right of the screen, due east (his side `side`)', points: 'from the sculpt: tools/first/assassin_force.ts', H: Math.max(H, TALL), struckH: 35, gameHitFrame: hit, beats: { start: 0, contact: hit, end: m.frames - 1 + lead }, endsOn: 'through', weapon, chest, target: t, replaces }));
   console.log(`${id}: steps of the point, of his height: ${weapon.slice(1, hit + 5).map((p, i) => (Math.hypot(p[0] - weapon[i][0], p[1] - weapon[i][1]) / Math.max(H, TALL)).toFixed(2)).join(' ')}; at the hit ${weapon[hit]}, the foe at ${t}`);
   console.log(`${id}: under the floor: ${low.join(', ') || 'nothing'}; a wrist too far: ${bent.join(', ') || 'none'}`);
 }
