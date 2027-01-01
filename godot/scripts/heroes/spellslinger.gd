@@ -344,6 +344,11 @@ var _row := 0
 var shot_no := 1
 
 
+## (class_words.gd, FINISHER) Whether this shot is the last of the six.
+func combo_ends() -> bool:
+	return loaded <= 1
+
+
 ## His left wand and then his right: tap1 out of his rest, tap2 and tap3 in turn after it.
 func _use_basic(at: Vector2) -> void:
 	if reload_t > 0.0:

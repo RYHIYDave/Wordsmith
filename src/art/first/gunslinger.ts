@@ -3,7 +3,7 @@
 // what he wears: the dusk-blue coat with the light in its hem, the hat, the white mustache, the great scarf, two bone wands held like pistols, and the
 // cylinder of six burning chambers over his head.
 //   HIS SHAPE: one long line. The weight behind on a bent leg, the other leg and one arm long before him, the back leaned away, two long tails and one end of the scarf in the wind.
-//   HIS COLOURS: dusk blue leads, sand is second (the scarf, and the coat's lining: it flashes when he turns); bone nearly white; cyan only where he is loaded.
+//   HIS COLOURS: dusk blue leads, sand is second (the scarf alone; the coat is dark within); bone nearly white; cyan only where he is loaded.
 // Lengths are the skeleton's: x the way he faces, y to his left, z up; an upright length of 1 is one dot.
 import { Form, add, at3, bump, camera, clamp, cross, dot, len, lerp3, mean, mul, norm, paint, rgb, ring, sq, step, sub, tones } from './gunslinger_paint';
 import type { Cam, Look, Painted, Stuff, V3 } from './gunslinger_paint';
@@ -41,7 +41,9 @@ const skinShade = (d: Look): number => {
   return dark + (lit - dark) * step(0.3, 0.7, d.sun) - 0.5 * d.occ;
 };
 const coat: Stuff = { tones: COAT, shade: clothShade, rim: 0.6, under: 0.8, whole: 5, takes: 0.3 };
-const lining: Stuff = { tones: SAND, shade: (d) => clothShade(d) - 0.1, rim: 0.3, under: 0.6, whole: 5, takes: 0.2 };
+/** (the coat's inside: dark, so that it is never taken for the scarf) */
+const INSIDE = tones('#110d2c', '#1a1844', '#252458', '#333872', '#465090');
+const lining: Stuff = { tones: INSIDE, shade: (d) => clothShade(d) + 0.2, rim: 0.3, under: 0.6, whole: 5, takes: 0.2 };
 const sand: Stuff = { tones: SAND, shade: clothShade, rim: 0.6, under: 0.9, whole: 5, least: 1, takes: 0.3 };
 /** (close under his chin it never goes so dark that it could be an open mouth) */
 const sandHigh: Stuff = { ...sand, least: 2 };

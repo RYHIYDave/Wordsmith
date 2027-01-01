@@ -10,8 +10,8 @@ const D = Math.PI / 180;
 /** Each of his coat's two tails: from which to which angle round his belt it hangs (0 before him, 90 at his left); how much of the wind it gets; how much a light wind opens it to its own side (a strong one lays both out behind him). */
 export interface Tail { a: number; b: number; of: SheetOf; lee: number; open: number }
 export const TAILS: readonly Tail[] = [
-  { a: 70, b: 178, of: { cols: 9, rows: 13, long: 41, flare: 1.0, stiff: 0.6, air: 0.6, tame: 2.5 }, lee: 1, open: 0.8 },
-  { a: 182, b: 290, of: { cols: 9, rows: 13, long: 41, flare: 1.0, stiff: 0.6, air: 0.6, tame: 2.5 }, lee: 1, open: 2.2 },
+  { a: 70, b: 178, of: { cols: 9, rows: 13, long: 41, flare: 2.1, stiff: 0.8, air: 0.6, tame: 2.5 }, lee: 1, open: 0.8 },
+  { a: 182, b: 290, of: { cols: 9, rows: 13, long: 41, flare: 2.1, stiff: 0.8, air: 0.6, tame: 2.5 }, lee: 1, open: 2.2 },
 ];
 /** (what hangs comes in this order: the two tails, then the scarf's free end) */
 export const SCARF_AT = TAILS.length;
@@ -47,5 +47,5 @@ export function tailsNow(s: Skeleton, wind: V3, floor = 0.7, phase?: number): No
     { top: root, out: root.map(() => norm(add(mul(s.upper[0], -1), mul(s.upper[1], 0.35)))), rods: back, wind: add(add(mul(wind, len(wind) < 100 ? 2.6 : 1.9), mul(s.upper[1], len(wind) < 100 ? 0 : 200)), [0, 0, len(wind) < 100 ? Math.max(0, Math.min(62, 1.4 * (120 - len(wind)))) : -95]), floor, wave: wave(len(wind) < 100 ? 820 : 430, 1.2, 0) },
   ];
 }
-/** (`calm`: how much sooner than standing it comes to rest: in a fast move it would else whip itself into a string) */
-export const hangTails = (s: Skeleton, wind: V3 = [0, 0, 0], calm = 0): Hung[] => tailsNow(s, wind).map((n, i) => { const of = i < SCARF_AT ? TAILS[i].of : SCARF; return new Hung({ ...of, tame: (of.tame ?? 0) + calm }, n); });
+/** (`calm`: how much sooner than standing it comes to rest: in a fast move it would else whip itself into a string. `flare`: how much broader its tails are at their foot than at his belt; on the run, in a strong wind, 1: a broad sheet would fold up against his back) */
+export const hangTails = (s: Skeleton, wind: V3 = [0, 0, 0], calm = 0, flare = 2.1): Hung[] => tailsNow(s, wind).map((n, i) => { const of = i < SCARF_AT ? TAILS[i].of : SCARF; return new Hung({ ...of, ...(i < SCARF_AT ? { flare, stiff: flare > 1.5 ? 0.8 : 0.6 } : {}), tame: (of.tame ?? 0) + calm }, n); });

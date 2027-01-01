@@ -19,5 +19,6 @@ export function aimed(p: Pose): Bones {
   return { ...p, rhIn: 1, rhx: r[0], rhy: r[1], rhz: r[2], lhIn: 1, lhx: l[0], lhy: l[1], lhz: l[2], wAz: p.rAz, wEl: p.rEl + p.rK, wRoll: over(p.rEl + p.rK), pAz: p.lAz, pEl: p.lEl + p.lK, draw: over(p.lEl + p.lK) };
 }
 const { rhIn: _a, rhx: _b, rhy: _c, rhz: _d, lhIn: _e, lhx: _f, lhy: _g, lhz: _h, wAz: _i, wEl: _j, pAz: _k, pEl: _l, ...REST } = GF_REST;
-/** HOW HE STANDS: the long line as approved, the weight behind, and both arms straight out at whom he looks at, the right at the height of his shoulder, the left beside it. */
-export const STANCE: Pose = { ...REST, re: 0, le: 0, rfx: 19, rfy: 1, lfx: -21, lfy: 0.5, lk: 30, lft: 44, px: -3.2, yaw: 22, twist: 10, pitch: -7, bend: -4, rAz: 0, rEl: 0, rR: STRAIGHT, rK: 0, lAz: 0, lEl: 0, lR: STRAIGHT, lK: 0 };
+/** HOW HE STANDS: the long line as approved, the weight behind, and both arms straight out ahead of him, aimed a little at the floor, so that from
+ * behind his wands are seen beside his hat and never stand over it like two ears; a shot is level. */
+export const STANCE: Pose = { ...REST, re: 0, le: 0, rfx: 19, rfy: 1, lfx: -21, lfy: 0.5, lk: 30, lft: 44, px: -3.2, yaw: 22, twist: 10, pitch: -7, bend: -4, rAz: -10, rEl: -18, rR: STRAIGHT, rK: 0, lAz: 10, lEl: -19, lR: STRAIGHT, lK: 0 };
