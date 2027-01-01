@@ -15,6 +15,33 @@ const Cloth := preload("res://scripts/first/cloth.gd")
 const Answers := preload("res://scripts/first/answers.gd")
 
 static var ON := false
+## THE SPELLSLINGER'S OWN SWITCH (`--slingerfirst=0/1`): null: as the others; false: he alone is as he was while the others are new; true: he alone is new. It carries all that is new of him, his rules too:
+## spellslinger_kit.gd, spellslinger_big.gd, spellslinger_look.gd in place of those in heroes/, and his words (words_in).
+static var SLINGER = null
+
+
+static func on(c: String) -> bool:
+	return bool(SLINGER) if c == "spellslinger" and SLINGER != null else ON
+
+
+## The script of hero `c`'s kit (`what` "kit") or big move ("big") while he is drawn new, `was` where he has none of his own.
+static func script_for(c: String, what: String, was: String) -> String:
+	var p := "res://scripts/first/%s_%s.gd" % [c, what]
+	return p if on(c) and ResourceLoader.exists(p) else was
+
+
+## What he is called, and what his moves say, while he is drawn new: laid into the tables once (words.gd data).
+const SAYS := {"ssshot": {"desc": "Shoot one enemy for 80% damage. Your 6th shot fires both wands for 200% damage. Then you reload for 1.5 seconds, and a ring bursts within 2.5m for 90% damage."},
+	"ssdance": {"dmg": 0.36, "desc": "Hold up to 3 seconds: you dance where your thumb leads and fire 10 shots a second at enemies within 6m, for 36% damage each. Nothing can grab or push you. You end reloaded."}}
+
+
+static func words_in(D: Dictionary) -> void:
+	if not on("spellslinger") or not D["classes"].has("spellslinger"):
+		return
+	D["classes"]["spellslinger"]["name"] = "Spellslinger"
+	for id in SAYS:
+		(D["skills"][id] as Dictionary).merge(SAYS[id], true)
+
 const DIR := "res://assets/first"
 ## How tall a hero was, sole to crown, and how many of his dots go to a tile of the floor.
 const WAS := 58.0
@@ -142,7 +169,7 @@ static func _file(name: String):
 
 ## The new pictures of hero `h` as he is dressed now (hero.gd `first`), null where there are none: asked each time he is shown.
 static func of(h):
-	if not ON:
+	if not on(str(h.cls)):
 		return null
 	var arms: String = h.arms()
 	if h.first != null and h.first.cls == h.cls and h.first.arms == arms:

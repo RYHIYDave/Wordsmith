@@ -1,5 +1,5 @@
 // THE SPELLSLINGER'S LISTS FOR THE GAME (tools/first/bake.ts; godot/scripts/first/spellslinger.gd shows them). He is painted by art/first/gunslinger.ts, his moves are art/first/gunslinger_moves.ts
-// and gunslinger_more.ts; the fire of his wands lies over him in pictures of its own. Of his own besides: `tap4` to `tap6`, `big_on` (the Dance's eight beats; its `more.beats` say where either
+// and gunslinger_more.ts; the light that opens round his wands' points lies over him in pictures of its own (the thread that goes from there the game draws, to whom it strikes). Of his own besides: `tap4` to `tap6`, `big_on` (the Dance's eight beats; its `more.beats` say where either
 // wand looks on each), and the cylinder over his head, `cyl6` and `cyl7` (so many chambers; picture `lit * of * 5 + fifths of a chamber it has turned`).
 import { WAND, paintGunslinger, whirled } from '../../src/art/first/gunslinger';
 import { GF_BODY as B, GF_CANVAS as C, wandsOf } from '../../src/art/first/gunslinger_bones';
@@ -46,15 +46,16 @@ function list(m: GfMove, more: Partial<FirstList> = {}): FirstList {
 const drum = (chambers: number): FirstList => ({ n: (chambers + 1) * chambers * 5, shot: (_side, i) => {
   const round = chambers * 5, lit = Math.floor(i / round), turn = (i % round) / 5, whole = Math.floor(turn), p = paintCylinder(Array.from({ length: chambers }, (_, k) => ((k + whole) % chambers + chambers) % chambers < lit), turn).px;
   void whole; return { w: CYL.w, h: CYL.h, d: p.d, ax: CYL.ax, ay: CYL.ay }; } });
-const at15 = (m: GfMove): GfMove => ({ ...m, n: Math.round((m.n * 15) / m.fps), fps: 15 });
+/** A move at `fps` pictures a second in place of its own: what hardly moves, or is over in a blink, needs no thirty (his sheets are held in memory whole). */
+const at = (m: GfMove, fps: number): GfMove => ({ ...m, n: Math.round((m.n * fps) / m.fps), fps, ...(m.hit === undefined ? {} : { hit: Math.round((m.hit * fps) / m.fps) }) });
 const A = GF_ALL;
 export const HERO: FirstHero = {
   hero: 'spellslinger', tall: 72,
   lists: {
-    stand: list(at15(A.stand), { steady: 2 }), glide: list(at15(A.glide), { stride: 40 / TILE }), run: list(A.run, { stride: RUN_FAR / TILE }), town_stand: list(at15(A.town), { steady: 2 }), town_run: list(A.town_run, { stride: RUN_FAR / TILE }),
+    stand: list(at(A.stand, 10), { steady: 2 }), glide: list(at(A.glide, 12), { stride: 40 / TILE }), run: list(A.run, { stride: RUN_FAR / TILE }), town_stand: list(at(A.town, 8), { steady: 1 }), town_run: list(A.town_run, { stride: RUN_FAR / TILE }),
     ...Object.fromEntries([1, 2, 3, 4, 5, 6].map((k) => [`tap${k}`, list(A[`tap${k}`], { blow: { way: [1, 0], shove: 0 } })])),
-    reload: list(A.reload), reload_run: list({ ...A.reload_run, n: 37, fps: 20, hit: 30 }), hold: list(A.hold), hold_on: list(A.hold_on), hold_end: list(A.hold_end), roll: list(A.roll), struck_f: list(A.struck_f), struck_b: list(A.struck_b), fall: list(A.fall),
-    big_in: list(A.big_in), big_on: list({ ...A.big_on, shots: BEATS.map((_, i) => ({ f: i * 6, hand: 'both' as const })) }), big_end: list(A.big_end), cyl6: drum(6), cyl7: drum(7),
+    reload: list(at(A.reload, 18)), reload_run: list(at({ ...A.reload_run, n: 54 }, 14)), hold: list(A.hold), hold_on: list(A.hold_on), hold_end: list(at(A.hold_end, 18)), roll: list(A.roll), struck_f: list(at(A.struck_f, 18)), struck_b: list(at(A.struck_b, 18)), fall: list(at(A.fall, 12)),
+    big_in: list(A.big_in), big_on: list(A.big_on), big_end: list(at(A.big_end, 15)), cyl6: drum(6), cyl7: drum(7),
   },
   // (his wands by the pair he carries: bleached bone, horn, a hunter's spine, and the rare ones pale as moonlight; what of them stands in the picture is found by these five tones)
   more: { wand: WAND.map((c) => `${c}ff`), looks: [WAND, ['#1a1838', '#3a3a68', '#6468a0', '#a4aedc', '#e0e6ff'], ['#3a2430', '#7a5040', '#a87248', '#dcae70', '#f8dca4'], ['#1a4a6a', '#3e8ea8', '#74ccd8', '#b4f4f0', '#eafffc']],

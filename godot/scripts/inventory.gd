@@ -134,7 +134,13 @@ const ATTR_COLOR := {"str": Color("#e03c44"), "dex": Color("#84c84c"), "int": Co
 const Tails := preload("res://scripts/tails.gd")
 ## (defs.ts CLASSES: who he is, under his level beside the bag)
 const CLASS_NAME := {"warrior": "Warrior", "ranger": "Ranger", "mage": "Mage", "warlock": "Warlock", "tinkerer": "Tinkerer", "brawler": "Brawler", "demon": "Demon",
-	"necromancer": "Necromancer", "assassin": "Assassin", "cannoneer": "Cannoneer", "gladiator": "Gladiator", "cleric": "Cleric", "spellslinger": "Spellslinger"}
+	"necromancer": "Necromancer", "assassin": "Assassin", "cannoneer": "Cannoneer", "gladiator": "Gladiator", "cleric": "Cleric", "spellslinger": "Gunslinger"}
+
+
+## (THE HEROES FIRST: the Spellslinger by the name he has while he is drawn new: first/first.gd words_in)
+static func _name_of(c: String) -> String:
+	return "Spellslinger" if c == "spellslinger" and load("res://scripts/first/first.gd").on(c) else str(CLASS_NAME.get(c, c))
+
 const BakedHero := preload("res://scripts/baked_hero.gd")
 ## THE SKILL TREES' PAGE (ui/talents.ts: talents_page.gd), and its talents' rules (talents.gd)
 const TalentsPage := preload("res://scripts/talents_page.gd")
@@ -2409,7 +2415,7 @@ func _draw_bag(_blink: bool, first: bool) -> void:
 			_film_pic("rd_icon", Vector2(dx, _bag_y + K))
 			_top(Vector2(dx + 12.0 * K, _bag_y + 2.0 * K), "%d" % q6.dust, SMALL, Color(str(q6.Q["dust"]["color"])))
 		_top(Vector2(ix, _bag_y + 14.0 * K), "LEVEL %d" % loot.level, SMALL, DIM)
-		_top(Vector2(ix, _bag_y + 22.0 * K), str(hero.cls_name() if hero.has_method("cls_name") else CLASS_NAME.get(hero.cls, hero.cls)).to_upper(), SMALL, FAINT)
+		_top(Vector2(ix, _bag_y + 22.0 * K), str(hero.cls_name() if hero.has_method("cls_name") else _name_of(hero.cls)).to_upper(), SMALL, FAINT)
 
 
 func _draw_words(first: bool) -> void:
@@ -4865,7 +4871,7 @@ func _rec_side(x0: float, w: float) -> void:
 		var now: bool = hero != null and str(hero.cls) == c
 		var row := Rect2(x0, y, w, 34.0)
 		_gbox(row, PICK_BG if now else INK, PICK if now else EDGE)
-		var name := str(CLASS_NAME.get(c, c)).to_upper()
+		var name := _name_of(c).to_upper()
 		if has:
 			rank += 1
 			_text(Vector2(cx[0], y + 22.0), str(rank), 16, PICK if now else TEXT)
@@ -4877,7 +4883,7 @@ func _rec_side(x0: float, w: float) -> void:
 		y += 40.0
 	y += 6.0
 	if hero != null:
-		for l in _wrap("Now: %s at Depth %d, %s. Choose to delve deeper at the gate." % [str(CLASS_NAME.get(str(hero.cls), hero.cls)), main.delve, main.endless_name(main.endless)], w, 10):
+		for l in _wrap("Now: %s at Depth %d, %s. Choose to delve deeper at the gate." % [_name_of(str(hero.cls)), main.delve, main.endless_name(main.endless)], w, 10):
 			_text(Vector2(x0, y), l, 10, DIM)
 			y += 13.0
 

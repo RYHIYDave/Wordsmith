@@ -1960,6 +1960,9 @@ func _ready() -> void:
 	# (THE HEROES FIRST, each drawn new and a quarter larger, first/first.gd: off till his yes)
 	if _arg("heroesfirst") != "":
 		preload("res://scripts/first/first.gd").ON = _arg("heroesfirst") == "1"
+	if _arg("slingerfirst") != "":
+		preload("res://scripts/first/first.gd").SLINGER = _arg("slingerfirst") == "1"
+	preload("res://scripts/first/first.gd").words_in(preload("res://scripts/words.gd").data())
 	# (THE THINGS IN THE BAG PAINTED ANEW, items_anew.gd: off; it belongs to the test page's "Everything new")
 	if _arg("itemsanew") != "":
 		preload("res://scripts/items_anew.gd").ON = _arg("itemsanew") == "1"
@@ -2959,7 +2962,7 @@ func set_class(c: String, fresh: bool) -> void:
 	hero.loadout.form_moves = []
 	hero.weapon = "greatsword"
 	if c != "warrior" and ResourceLoader.exists("res://scripts/heroes/%s.gd" % c):
-		hero.kit = load("res://scripts/heroes/%s.gd" % c).new(hero)
+		hero.kit = load(load("res://scripts/first/first.gd").script_for(c, "kit", "res://scripts/heroes/%s.gd" % c)).new(hero)
 	# (THE WARRIOR'S WEAPON: the battle axe's or the warhammer's moves and pictures, where his tree has picked one: hero.gd arm)
 	hero.on_armed = _armed
 	hero.arm()

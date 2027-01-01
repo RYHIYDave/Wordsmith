@@ -2128,6 +2128,9 @@ func _ward(a, after: float) -> void:
 
 
 func _tal_spellslinger() -> void:
+	# (his new rules: five shots a little less, the last one double; the old ones: all alike)
+	var one: float = K.share_of(false) if K.has_method("share_of") else 1.0
+	var last: float = K.share_of(true) if K.has_method("share_of") else 1.0
 	await _with("ssload")
 	K.loaded = 1
 	await _roll(home + Vector2(3, 0), 0.4 if not h.roll.FREE else 0.6)
@@ -2139,14 +2142,14 @@ func _tal_spellslinger() -> void:
 	var a = _foe(Vector2(3, 0))
 	var b = _foe(Vector2(5.0, 1.5))
 	await _tap(a.world, 0.7)
-	_t("ssjump", _near(_hit(b) / _one(0), 0.5), "%.0f%% to the next" % (_hit(b) / _one(0) * 100))
+	_t("ssjump", _near(_hit(b) / _one(0), 0.5 * one), "%.0f%% to the next" % (_hit(b) / _one(0) * 100))
 	await _with("ssjump")
 	h.talents = ["ssjump", "sstwice"]
 	a = _foe(Vector2(3, 0))
 	b = _foe(Vector2(5.0, 1.5))
 	var d = _foe(Vector2(5.6, 4.4))
 	await _tap(a.world, 1.0)
-	_t("sstwice", _near(_hit(d) / _one(0), 0.25) or _near(_hit(b) / _one(0), 0.25), "%.0f%% to the third" % (_hit(d) / _one(0) * 100))
+	_t("sstwice", _near(_hit(d) / _one(0), 0.25 * one) or _near(_hit(b) / _one(0), 0.25 * one), "%.0f%% to the third" % (_hit(d) / _one(0) * 100))
 	await _with("sswall")
 	await _tap(home + Vector2(3, 0), 0.0)
 	await _go(0.3)
@@ -2174,22 +2177,22 @@ func _tal_spellslinger() -> void:
 	await _go(0.8)
 	a = _foe(Vector2(3, 0))
 	await _tap(a.world)
-	_t("ssaim", _near(_hit(a) / _one(0), 1.6), "%.0f%%" % (_hit(a) / _one(0) * 100))
+	_t("ssaim", _near(_hit(a) / _one(0), 1.6 * one), "%.0f%%" % (_hit(a) / _one(0) * 100))
 	await _with("sssixth")
 	a = _foe(Vector2(3, 0))
 	K.loaded = 1
 	await _tap(a.world, 0.5)
-	_t("sssixth", _near(_hit(a) / _one(0), 2.0), "%.0f%%" % (_hit(a) / _one(0) * 100))
+	_t("sssixth", _near(_hit(a) / _one(0), 2.0 * last), "%.0f%%" % (_hit(a) / _one(0) * 100))
 	await _with("ssfar")
 	a = _foe(Vector2(7.5, 0))
 	await _tap(a.world, 0.7)
-	_t("ssfar", _near(_hit(a) / _one(0), 1.4) or a.world.distance_to(home) < 6.8, "7.5 off: %.0f%%" % (_hit(a) / _one(0) * 100))
+	_t("ssfar", _near(_hit(a) / _one(0), 1.4 * one) or a.world.distance_to(home) < 6.8, "7.5 off: %.0f%%" % (_hit(a) / _one(0) * 100))
 	await _with("ssheart")
 	a = _foe(Vector2(2, 0))
 	b = _foe(Vector2(4, 0))
 	K.loaded = 1
 	await _tap(a.world, 0.5)
-	_t("ssheart", _near(_hit(b) / _one(0), 1.0) and _hit(a) > 0.0, "the one behind: %.0f%%" % (_hit(b) / _one(0) * 100))
+	_t("ssheart", _near(_hit(b) / _one(0), last) and _hit(a) > 0.0, "the one behind: %.0f%%" % (_hit(b) / _one(0) * 100))
 	await _with("ssfast")
 	_t("ssfast", _near(K.reload_secs(), 1.0, 0.001), "%.1f s" % K.reload_secs())
 	await _with("sscold")
@@ -2214,7 +2217,7 @@ func _tal_spellslinger() -> void:
 	a = _foe(Vector2(3, 0))
 	K.hexed[a] = [6, 4.0]
 	await _tap(a.world)
-	_t("sscurse", _near(_hit(a) / _one(0), 1.24, 0.045), "after six: %.0f%%" % (_hit(a) / _one(0) * 100))
+	_t("sscurse", _near(_hit(a) / _one(0), 1.24 * one, 0.045), "after six: %.0f%%" % (_hit(a) / _one(0) * 100))
 	await _with("sswide")
 	_t("sswide", _near(K.nova_r(), 3.2, 0.001), "%.1f tiles" % K.nova_r())
 	await _with("ssfull")

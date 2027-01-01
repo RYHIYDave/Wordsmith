@@ -49,10 +49,12 @@ class _Cylinder extends Node2D:
 
 ## THE DUST HIS BOOTS THROW UP: low curls of the floor's own colour, in the turn off the boot that sweeps, and off both as they slam down. [{at: tiles, way: the way it rolls on the floor, t, k: how big, n}]
 var _dusts: Array = []
+var _dust_next := 0.0
 var _dust_n := 0
 const DUST_LIVES := 0.34
-## (a tile in his sculptor's lengths; where his boots are as he stops: before him, to his left)
+## (a tile in his sculptor's lengths; where his sweeping boot is in the turn, and both as he stops: before him, to his left)
 const TILE_LONG := 39.19
+const SWEEPS := Vector2(2.0, -22.0)
 const SLAMS := [Vector2(11.0, 10.0), Vector2(-9.0, -14.0)]
 
 
@@ -78,6 +80,12 @@ func _dust_goes(dt: float) -> void:
 		q["t"] = float(q["t"]) + dt
 	var had := not _dusts.is_empty()
 	_dusts = _dusts.filter(func(q): return float(q["t"]) < DUST_LIVES)
+	if kit.holding() and kit.h.big.t > kit._secs("big_in") * 0.6:
+		_dust_next -= dt
+		while _dust_next <= 0.0:
+			_dust_next += 0.042
+			var f: float = kit.whirling
+			_dust_at(_boot(SWEEPS, f), (Vector2.from_angle(f) + Vector2.from_angle(f + PI / 2.0) * 0.7).normalized(), 0.75 + 0.45 * fposmod(_dust_n * 0.618, 1.0))
 	_dust_of_roll()
 	dirt.visible = not _dusts.is_empty()
 	if had or dirt.visible:
@@ -176,16 +184,6 @@ func told(e: Dictionary, fx) -> void:
 			"ssFan":
 				_fan = lit
 				_fan_t = 0.0
-			"ssAir":
-				_air_shot(e)
-			"ssBeat":
-				# (a step of the dance: a curl from under each boot that comes down, thrown outward)
-				var first = kit.h.first
-				var feet = first.room("feet") if first != null and first.shows() else null
-				if feet != null:
-					for q: Vector3 in feet:
-						var on: Vector2 = first.on_floor(q, int(first.now["side"]))
-						_dust_at(kit.h.world + on, on.normalized() if on.length() > 0.05 else Vector2.RIGHT, 0.85 + 0.35 * fposmod(_dust_n * 0.618, 1.0))
 			"ssStop":
 				# (both boots slam down apart: out from under each, all round)
 				var f: float = kit.SIDE_WAY[kit.h._side] * TAU / 8.0
@@ -223,9 +221,6 @@ func _process(dt: float) -> void:
 	for b in brief:
 		b["t"] = float(b["t"]) + dt
 	brief = brief.filter(func(b): return float(b["t"]) * float(b["fps"]) < int(b["of"]))
-	for q in _rays:
-		q["t"] = float(q["t"]) + dt
-	_rays = _rays.filter(func(q): return float(q["t"]) < RAY)
 	_turns(dt)
 	cyl.queue_redraw()
 	if not mine():
@@ -242,24 +237,11 @@ func _process(dt: float) -> void:
 		if float(p["flown"]) > 1.5 or int(p.get("n", 0)) == 1 and int(p["skill"]) == 0 and Vector2(p["x"], p["y"]).distance_to(kit.h.world) > 1.0:
 			tip = o - Vector2(0, HIGH)
 		p["off"] = tip - o
-		if _drawn_new():
-			# (THE HEROES FIRST: every flash is painted over him; the sixth leaves both wands)
-			p["from"] = tip
-			var q: Vector2 = kit.tip2()
-			if int(p["skill"]) == 0 and bool(p.get("last", false)) and q != Vector2.INF:
-				p["from2"] = at(kit.h.world) + q
-			if int(p["skill"]) == 2:
-				_whirl_shot(p)
-		elif int(p["skill"]) == 2:
+		if int(p["skill"]) == 2:
 			_whirl_shot(p)
 		elif int(p["skill"]) != 0:
 			# (a tap's own flash and its smoke are painted in his pictures)
 			_flash(tip, u, str(p["element"]))
-
-
-## (first/first.gd) Whether he is shown as he is drawn new.
-func _drawn_new() -> bool:
-	return kit.h.first != null and kit.h.first.shows()
 
 
 func _flash(tip: Vector2, u: Vector2, el: String) -> void:
@@ -289,43 +271,10 @@ func _whirl_shot(p: Dictionary) -> void:
 	var u := (to - tip).normalized()
 	var el := str(p["element"])
 	# (the line, and over it the flash, both the one way: they leave the wand as one thing)
-	if _drawn_new():
-		_rays.append({"a": tip, "b": to, "t": -0.05, "wide": 9.0, "el": el, "far": foe == null})
-		return
 	_put("dash", 3, tip, el, 24.0, {"far": foe == null, "to": to if to.distance_to(tip) > 12.0 else tip + u * 12.0})
 	_flash(tip, u, el)
 	if kit.h.big.t - kit._secs("big_in") > HANGS:
 		_put("spent_%d" % Pieces.angle(u, 15), 5, tip, el, 13.0, {"k": 0.5, "t": -0.11})
-
-
-## A wand of the Dance that found nobody: its shot goes off into the air.
-func _air_shot(e: Dictionary) -> void:
-	var q: Vector2 = kit.tip2() if int(e["arm"]) == 1 else kit.tip()
-	if _drawn_new() and q != Vector2.INF:
-		var tip := foot_now() + q
-		_rays.append({"a": tip, "b": tip + scr(Vector2.from_angle(float(e["a"]))) * 120.0, "t": -0.05, "wide": 6.0, "el": _el(2), "far": true})
-
-
-## THE WAY OF A SHOT, seen for a blink: a broad ray of its light, white within, thin where it left the wand; whole, then a thread, then nothing. [{a, b, t, wide, el, far: it met nobody}]
-var _rays: Array = []
-const RAY := 0.13
-const Tones := preload("res://scripts/swipe_true.gd")
-
-
-func _ray(c: CanvasItem, a: Vector2, b: Vector2, wide: float, el: String, u: float, blunt: bool) -> void:
-	var d := b - a
-	if d.length() < 3.0:
-		return
-	var t: Array = Tones.TONES.get(el, Tones.TONES["cyan"])
-	var s := d.normalized().orthogonal()
-	var tail := a + d * minf(0.85, u * 1.1)
-	for n in 3:
-		var w: float = wide * [1.0, 0.62, 0.3][n] * (1.0 - u) * 0.5
-		if w < 0.3:
-			continue
-		var head := b - d.normalized() * (n * 2.0)
-		var neck := head - d.normalized() * minf(d.length() * 0.3, wide * (1.2 if blunt else 3.5))
-		c.draw_colored_polygon(PackedVector2Array([tail, neck + s * w, head, neck - s * w]), Color(str(t[[4, 2, 0][n]])))
 
 
 ## Whom a shot of the whirl that goes `way` meets first, or null.
@@ -380,8 +329,6 @@ func _one(c: CanvasItem, b: Dictionary) -> void:
 func air_things(c: CanvasItem) -> void:
 	if not mine():
 		return
-	for q in _rays:
-		_ray(c, q["a"], q["b"], q["wide"], q["el"], maxf(0.0, float(q["t"])) / RAY, not q["far"])
 	for b in brief:
 		if not b["floor"] and float(b["t"]) >= 0.0:
 			_one(c, b)
@@ -394,19 +341,7 @@ func shot(c: CanvasItem, p: Dictionary) -> void:
 	if int(p["skill"]) == 2 or not p.has("off"):
 		return
 	var u := scr(Vector2(p["vx"], p["vy"]))
-	var o := at(Vector2(p["x"], p["y"])) + (p["off"] as Vector2).lerp(Vector2(0, -50.0 if p.has("from") else -HIGH), clampf(float(p["age"]) / (0.3 if p.has("from") else 0.12), 0.0, 1.0))
-	if p.has("from"):
-		# (a bolt with a long bright way behind it; the last of the six is two that run into one, as broad again)
-		var big := bool(p.get("last", false))
-		for key in (["from", "from2"] if p.has("from2") else ["from"]):
-			var a: Vector2 = p[key]
-			var b := o if key == "from" else o + ((p["from2"] as Vector2) - (p["from"] as Vector2)) * (1.0 - clampf(float(p["age"]) / 0.16, 0.0, 1.0))
-			var far := b - a
-			var long := 150.0 if big else 84.0
-			_ray(c, a if far.length() < long else b - far.normalized() * long, b + far.normalized() * 6.0, 15.0 if big else 8.0 if int(p["skill"]) == 0 else 6.0, str(p["element"]), 0.0, true)
-		if big:
-			art.put(c, "shot_%d_%d" % [Pieces.angle(u, 15), int(float(p["age"]) * 30.0) % 3], o, str(p["element"]), 1.0, 1.0)
-		return
+	var o := at(Vector2(p["x"], p["y"])) + (p["off"] as Vector2).lerp(Vector2(0, -HIGH), clampf(float(p["age"]) / 0.12, 0.0, 1.0))
 	art.put(c, "shot_%d_%d" % [Pieces.angle(u, 15), int(float(p["age"]) * 30.0) % 3], o, str(p["element"]), 1.0, 0.5)
 
 
@@ -462,9 +397,9 @@ func _turns(dt: float) -> void:
 	# (where it hangs)
 	var foot := at(kit.h.world, kit.h._lift)
 	_c_side = move_toward(_c_side, 1.0 if _no_room(foot) else 0.0, dt * 5.0)
-	var over := _over_at().lerp(Vector2(BESIDE.x * _c_hand(foot), BESIDE.y), smoothstep(0.0, 1.0, _c_side))
+	var over := OVER.lerp(Vector2(BESIDE.x * _c_hand(foot), BESIDE.y), smoothstep(0.0, 1.0, _c_side))
 	var to := foot + over
-	_c_at = to if _c_at == Vector2.INF or _c_at.distance_to(to) > 160.0 else _c_at.lerp(to, 1.0 - exp(-dt * (26.0 if _drawn_new() else 16.0)))
+	_c_at = to if _c_at == Vector2.INF or _c_at.distance_to(to) > 160.0 else _c_at.lerp(to, 1.0 - exp(-dt * 16.0))
 
 
 func foot_now() -> Vector2:
@@ -479,13 +414,8 @@ func _out() -> void:
 
 ## Whether the wheel over him would stand under the screen's upper edge, or under what stands there (a boss's bar, a name).
 func _no_room(foot: Vector2) -> bool:
-	var y: float = (get_viewport().get_canvas_transform() * (foot + _over_at() - Vector2(0, 24))).y
+	var y: float = (get_viewport().get_canvas_transform() * (foot + OVER - Vector2(0, 20))).y
 	return y < get_viewport_rect().size.y * (0.17 if _c_side < 0.5 else 0.2)
-
-
-## (drawn new he is taller, and so is his cylinder)
-func _over_at() -> Vector2:
-	return OVER - Vector2(0, 26) if _drawn_new() else OVER
 
 
 func _c_hand(foot: Vector2) -> float:
@@ -493,14 +423,9 @@ func _c_hand(foot: Vector2) -> float:
 
 
 func draw_cylinder(c: CanvasItem) -> void:
-	if kit.h.first != null and kit.h.first.has_method("drum"):
-		kit.h.first.drum(cyl, Vector2.INF, 6, 0, 0.0)
 	if not mine() or not kit.h.alive or kit.h.in_town or not kit.h.visible or _c_at == Vector2.INF:
 		return
 	var most: int = kit.most()
-	if _drawn_new() and kit.h.first.has_method("drum"):
-		kit.h.first.drum(cyl, _c_at + Vector2(0, 2.0 * _c_jolt), most, lit, _c_turn - (_c_from if _was_loading else ceilf(_c_want)))
-		return
 	# (ten pictures from one chamber to the next, and the lights go by the same tenths)
 	var tenths := roundi(_c_turn * 10.0)
 	var o := (_c_at + Vector2(0, 2.0 * _c_jolt)).round()

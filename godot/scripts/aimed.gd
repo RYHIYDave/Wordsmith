@@ -87,7 +87,8 @@ static func script_of(key: String):
 	if key == "tinkerer" and dragons():
 		key = "tinkerer_dragons"
 	if not _scripts.has(key):
-		var p := "res://scripts/heroes/big/%s.gd" % key
+		# (THE HEROES FIRST: a hero drawn new may have a big move of his own there: first/first.gd)
+		var p: String = load("res://scripts/first/first.gd").script_for(key, "big", "res://scripts/heroes/big/%s.gd" % key)
 		_scripts[key] = load(p) if ResourceLoader.exists(p) else null
 	return _scripts[key]
 

@@ -2,14 +2,14 @@
 ##   TAP, SPELL-SHOT      100%, reach 11, from one wand and then the other. After the sixth he reloads by himself, walking, 1.5 s; the wands snap full
 ##                        and a ring goes out from him, 2.5 tiles, 90%.
 ##   HOLD, FAN            all that are left at once, 70% each; then he reloads.
-##   BIG, THE DANCE       a channel, 3 s at most: he goes where the thumb leads at eight tenths of his run and dances: five beats a second, on each of them a step or a turn,
-##                        both arms snapped out straight, crossed, opened, before and behind him, and both wands go off. Between two beats he turns so that a wand of his
-##                        next pose looks at somebody within 6 tiles (`_faces`): ten shots a second of 36%, as much as the eight of 45% there were. A wand that looks at
-##                        nobody leaves its shot to the other. Nothing grabs or pushes him, and no shot of it pushes anybody; he ends with all six.
+##   BIG, THE DANCE       a channel, 3 s at most: he goes where the thumb leads at eight tenths of his run and whirls, two and a half turns a second, a wand
+##                        out on either side. Whoever a wand sweeps past within 6 tiles gets a shot at that moment, straight out from its bowl. All of them
+##                        together are what they always were, eight shots of 45% a second, shared out over the shots there are (`_worth`); nobody near:
+##                        they go out all round. Nothing grabs or pushes him; he ends with all six.
 ##   THE ROLL TURNED      (ssload) he reloads as he rolls.
 extends "res://scripts/heroes/six_kit.gd"
 
-static var N := {"shots": 6, "reload": 1.5, "novaR": 2.5, "nova": 0.9, "fan": 0.02, "beat": 0.1, "walk": 0.8, "reach": 6.0, "beats": 5.0}
+static var N := {"shots": 6, "reload": 1.5, "novaR": 2.5, "nova": 0.9, "fan": 0.02, "beat": 0.1, "walk": 0.8, "every": 0.125, "reach": 6.0, "turns": 2.5, "both": 8}
 
 var loaded: int = N["shots"]
 var reload_t := 0.0
@@ -229,23 +229,6 @@ var fan_n := 0
 
 # --- his own pictures ---
 
-## (THE HEROES FIRST: the mouths of his wands as he is drawn now; the hand that shoots: second and fourth shot the left)
-func _first_tip(key: String) -> Vector2:
-	var p = h.first.room(key) if h.first != null and h.first.shows() else null
-	return h.first.on_screen(p, int(h.first.now["side"])) if p != null else Vector2.INF
-
-
-func tip() -> Vector2:
-	var name_ := str(h.first.now.get("name", "")) if h.first != null else ""
-	var p := _first_tip("tip2" if name_ in ["tap2", "tap4"] else "tip")
-	return p if p != Vector2.INF else super()
-
-
-func tip2() -> Vector2:
-	var p := _first_tip("tip2")
-	return p if p != Vector2.INF else super()
-
-
 const Bodies := ["Bleached Wand", "Horn Wand", "Hunting Wand"]
 
 ## The Fan: drawn up, a beat of the drumming for each shot, and out of it. The reload, whole: it begins as the sixth shot's kick is spent and snaps shut as the ring goes out
@@ -340,13 +323,6 @@ var _pace := 4.6
 var _stands := -1.0
 var _reloaded := false
 var _row := 0
-## Which of his six this shot is (1 to 6, first/spellslinger.gd shows it): the last before he reloads is always the sixth, both wands together; with a seventh, one more between.
-var shot_no := 1
-
-
-## (class_words.gd, FINISHER) Whether this shot is the last of the six.
-func combo_ends() -> bool:
-	return loaded <= 1
 
 
 ## His left wand and then his right: tap1 out of his rest, tap2 and tap3 in turn after it.
@@ -354,8 +330,6 @@ func _use_basic(at: Vector2) -> void:
 	if reload_t > 0.0:
 		return
 	_row = 0 if blow < 0 else _row + 1
-	var of := most() - loaded
-	shot_no = 6 if loaded <= 1 else 2 if of >= 5 else of + 1
 	super(at)
 	if not attack.is_empty() and int(attack["skill"]) == 0:
 		attack["blow"] = 0 if _row == 0 else 2 - _row % 2
@@ -391,83 +365,49 @@ func firm() -> bool:
 
 
 func begins_big() -> void:
-	_next_shot = 0.0
+	_next_shot = _secs("big_in") if own() else 0.0
+	_aimed = []
 	danced = 0
-	beat = -1
-	dance_f = -1.0
-	whirling = roundf(h.face.angle() / (PI / 4.0)) * PI / 4.0
-	_goes_to = whirling
+	_swept = 0.0
+	_drum = 0.0
 	_left_over = {}
-	_last_at = {}
 	reload_t = 0.0
 	bigs += 1
 
 
+## Which way he faces at moment `t` of the hold, on the floor (his pictures turn just so: 24 a turn, from the way he faced as he began), and his right wand.
+func whirl_at(t: float) -> float:
+	return SIDE_WAY[h._side] * TAU / 8.0 - TAU * float(N["turns"]) * maxf(0.0, t - (_secs("big_in") if own() else 0.0))
+
+
 ## (baked_hero.gd SIDES: how many eighths of the floor's round each looks from the front's)
 const SIDE_WAY := [0, 6, 1, 2, 3, 4, 5, 7]
-## WHERE HIS WANDS LOOK ON EACH BEAT, his right and his left: degrees to his left of the way he faces (src/art/first/gunslinger_moves.ts BEATS, and his pictures' own `beats`).
-const LOOKS := [[0, 180], [-90, 90], [45, -45], [0, 0], [-180, 0], [-45, 135], [45, -45], [-90, 90]]
-## six pictures from one beat to the next, and how he goes round where nobody is near (eighths)
-const BEAT := 6.0
-const ROUND := [3, 2, 1, 3, 4, 1, 2, 3]
+var _swept := 0.0
 var _left_over := {}
-## the way he faces in the dance now (kept as it ends), and the way he turns to
+## the way he faces in the whirl now (kept as it ends)
 var whirling := 0.0
-var _goes_to := 0.0
-## how far the dance is on, in pictures, from its first beat on (less than 0: not there yet), and the beat made last
-var dance_f := -1.0
-var beat := -1
-## when each enemy was shot at last
-var _last_at := {}
+var _drum := 0.0
 
 
-## Whom a wand can find now: awake, seen, near enough.
+## Whom a wand can find now: awake, seen, near enough; the nearest sixteen.
 func _round_him() -> Array:
-	return foes().filter(func(m): return m.state != "sleep" and h.monsters.friend_hurts(m) and m.world.distance_to(h.world) - m.r <= float(N["reach"]) and h.monsters.friend_sees(h.world, m))
+	var out: Array = []
+	for m in foes():
+		if m.state != "sleep" and h.monsters.friend_hurts(m) and m.world.distance_to(h.world) - m.r <= float(N["reach"]) and h.monsters.friend_sees(h.world, m):
+			out.append(m)
+	if out.size() > 16:
+		out.sort_custom(func(a, b): return a.world.distance_squared_to(h.world) < b.world.distance_squared_to(h.world))
+		out.resize(16)
+	return out
+
+
+## What one shot is worth, of one of the eight a second there used to be: with `many` round him, each swept twice a turn, or once where they are more than eight.
+func _worth(many: int) -> float:
+	return h_pace() / float(N["every"]) / (float(N["turns"]) * many * (2 if many <= int(N["both"]) else 1))
 
 
 func h_pace() -> float:
 	return maxf(0.5, h.play_pace(2))
-
-
-## Whom a wand that looks the way `a` shoots at: the one it has waited for longest, as near its line as his eight sides let it be; null nobody.
-func _seen_by(a: float, near: Array, but = null):
-	var best = null
-	var most_ := -1.0
-	for m in near:
-		if m == but and near.size() > 1:
-			continue
-		var off := absf(wrapf((m.world - h.world).angle() - a, -PI, PI))
-		if off > deg_to_rad(23.0):
-			continue
-		var s: float = minf(3.0, _clock - float(_last_at.get(m, -9.0))) + 1.0 - off
-		if s > most_:
-			most_ = s
-			best = m
-	return best
-
-
-## The way he turns for beat `n`: the one from which his two wands find the most, and who has waited longest; of two as good the nearer.
-func _faces(n: int) -> float:
-	var near := _round_him()
-	if near.is_empty():
-		return whirling + ROUND[n % ROUND.size()] * PI / 4.0
-	var L_: Array = LOOKS[n % LOOKS.size()]
-	var best := whirling
-	var most_ := -INF
-	for k in 8:
-		var a := whirling + (k - 3) * PI / 4.0
-		var s := -0.02 * absf(k - 3)
-		var first = null
-		for w in 2:
-			var m = _seen_by(a - deg_to_rad(float(L_[w])), near, first)
-			if m != null:
-				s += 1.0 + 0.5 * minf(3.0, _clock - float(_last_at.get(m, -9.0)))
-				first = m
-		if s > most_:
-			most_ = s
-			best = a
-	return best
 
 
 ## Each moment of it: `way` his other thumb's stick, `lead` the one that holds it.
@@ -478,71 +418,55 @@ func dances(dt: float, way: Vector2, lead: Vector2) -> void:
 		go = Vector2.ZERO
 	h._slide(go * h.walk_pace() * float(N["walk"]) * dt)
 	h.walked += h.walk_pace() * dt * float(N["walk"])
-	var into: float = _secs("big_in") if own() else 0.0
-	if float(h.big.t) < into:
-		return
-	var was := dance_f
-	dance_f = maxf(0.0, dance_f) + (dt * 30.0 * float(N["beats"]) / 5.0 * h_pace() if was >= 0.0 else 0.0)
-	# (half way from one beat to the next he knows where he goes, and turns there an eighth a picture)
-	var nxt := int(dance_f / BEAT) + 1
-	if was < 0.0:
-		_goes_to = _faces(0)
-		whirling = _goes_to
-	elif int((was + BEAT / 2.0) / BEAT) < int((dance_f + BEAT / 2.0) / BEAT):
-		_goes_to = _faces(nxt)
-	var left := _goes_to - whirling
-	var on := fposmod(dance_f, BEAT)
-	if absf(left) > 0.01 and on >= BEAT / 2.0:
-		whirling = _goes_to if on >= BEAT - 0.5 else whirling + signf(left) * minf(absf(left), ceilf(absf(left) / (PI / 4.0) / maxf(1.0, BEAT - on)) * PI / 4.0)
-	h._turn(Vector2.from_angle(whirling))
-	if int(dance_f / BEAT) <= beat:
-		return
-	beat = int(dance_f / BEAT)
-	whirling = _goes_to
-	h._turn(Vector2.from_angle(whirling))
-	_beats(beat)
-
-
-## ON THE BEAT both wands go off.
-func _beats(n: int) -> void:
+	whirling = whirl_at(float(h.big.t))
+	_next_shot -= dt
+	_drum -= dt
 	var r: Dictionary = h.loadout.r(2)
-	snd("ss_dance_shot", "shot", linear_to_db(0.55))
-	_say({"t": "ssBeat", "x": h.world.x, "y": h.world.y})
 	if h.has("ssring"):
-		# (Dance of Rings: two rings of eight a second, as many beats as he makes)
-		_next_shot -= 1.0 / float(N["beats"])
-		if _next_shot <= 0.001:
-			_next_shot += 0.5
+		if _next_shot <= 0.0:
+			_next_shot += 0.5 / h_pace()
 			for k in 8:
-				bullet(2, h.world, Vector2.from_angle(k * TAU / 8.0 + whirling), float(N["reach"]), 0.6 / float(_def(2)["dmg"]) * float(r["count_dmg"]) * int(r["count"]), 1, false)
+				bullet(2, h.world, Vector2.from_angle(k * TAU / 8.0 + float(h.big.t)), float(N["reach"]), 0.6 / float(_def(2)["dmg"]) * float(r["count_dmg"]) * int(r["count"]), 1, false)
 				danced += 1
+			snd("ss_dance_shot", "shot", linear_to_db(0.7))
 		return
+	if _next_shot > 0.0 and danced == 0:
+		return
+	var now := whirling
+	if danced == 0 and _swept == 0.0:
+		_swept = now + 0.0001
+	var turned := _swept - now
+	_swept = now
 	var near := _round_him()
-	var L_: Array = LOOKS[n % LOOKS.size()]
-	var a := [whirling - deg_to_rad(float(L_[0])), whirling - deg_to_rad(float(L_[1]))]
-	var who := [_seen_by(a[0], near), null]
-	who[1] = _seen_by(a[1], near, who[0])
+	if near.is_empty():
+		# (nobody: they go out all round, first the one wand and then the other)
+		while _next_shot <= 0.0:
+			_next_shot += float(N["every"]) / h_pace()
+			_sends(now + (PI / 2.0 if danced % 2 == 0 else -PI / 2.0), float(r["count_dmg"]), int(r["count"]), danced % 2)
+		return
+	_next_shot = maxf(_next_shot, 0.0)
+	var worth := _worth(near.size()) * float(r["count_dmg"])
 	var sp: float = float(r["proj_speed"]) if float(r.get("proj_speed", 0.0)) > 0.0 else float(_def(2)["speed"])
-	for arm in 2:
-		var m = who[arm]
-		if m == null:
-			# (nobody there: a shot into the air, and its worth is the other's)
-			_sends(a[arm], 0.0 if who[1 - arm] != null else float(r["count_dmg"]), 1, arm)
-			continue
-		_last_at[m] = _clock
-		_sends((_lead(m, h.world.distance_to(m.world) / maxf(1.0, sp * 2.6)) - h.world).angle(), float(r["count_dmg"]) * (2.0 if who[1 - arm] == null else 1.0), int(r["count"]), arm)
+	for m in near:
+		var to: float = (_lead(m, h.world.distance_to(m.world) / maxf(1.0, sp * 2.6)) - h.world).angle()
+		for arm in 2:
+			if arm == 1 and near.size() > int(N["both"]):
+				continue
+			# (did this wand go past it since the last moment?)
+			if fposmod(now + turned + (PI / 2.0 if arm == 0 else -PI / 2.0) - to, TAU) < turned:
+				_sends(to, worth, int(r["count"]), arm)
 
 
 ## (`arm`: 0 his right wand, 1 his left: from whose light it is seen to go)
 func _sends(to: float, frac: float, count: int, arm := 0) -> void:
-	if frac <= 0.0:
-		_say({"t": "ssAir", "x": h.world.x, "y": h.world.y, "a": to, "arm": arm})
-		return
 	for k in count:
 		bullet(2, h.world, Vector2.from_angle(to + 0.12 * k), float(N["reach"]) + 1.5, frac, k, false)
 		if not shots.is_empty():
 			shots[-1]["arm"] = arm
 	danced += 1
+	if _drum <= 0.0:
+		_drum = 0.19
+		snd("ss_dance_shot", "shot", linear_to_db(0.45))
 
 
 func danced_out() -> void:

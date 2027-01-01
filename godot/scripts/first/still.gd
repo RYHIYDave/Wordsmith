@@ -8,7 +8,7 @@ var file_ = null
 
 ## His new pictures for the card, null where he has none (or they are not on).
 static func card(c: String):
-	var f = First._file(c) if First.ON else null
+	var f = First._file(c) if First.on(c) else null
 	if f == null or f.d.has("cloth"):
 		return null
 	var it = new(dir_of(c), c + "_anew", "card")

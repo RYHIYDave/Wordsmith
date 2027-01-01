@@ -8,17 +8,17 @@ import { add, mul } from '../skeleton';
 
 const LIGHT = ['#ffffff', '#d8fffa', '#7af0f0', '#22d0e0', '#1295b2'].map((c) => rgb(c));
 /** How many pictures a shot is seen after it went off. */
-export const FLASH_N = 8;
+export const FLASH_N = 4;
 const gone = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
-/** One wand's shot, `k` pictures old, into `d`; `big`: both together, the last of the six. */
-export function flash(d: Uint8ClampedArray, him: Painted, cam: Cam, w: Wand, k: number, big: boolean, seed: number): void {
+/** One wand's shot, `k` pictures old, into `d`; `big`: both together, the last of the six; `thread`: with the thread of light too, which in the game is drawn by godot/scripts/first/spellslinger_look.gd to whom it strikes. */
+export function flash(d: Uint8ClampedArray, him: Painted, cam: Cam, w: Wand, k: number, big: boolean, seed: number, thread = false): void {
   if (k < 0 || k >= FLASH_N) return;
   const at = add(w.mouth, mul(w.way, 1)), [mx, my] = cam.at(at), [fx, fy] = cam.at(add(at, mul(w.way, 10))), near = cam.near(at), long = Math.hypot(fx - mx, fy - my) / 11.5, dir = Math.atan2(fy - my, fx - mx), B = big ? 1.7 : 1;
   const put = (x: number, y: number, c: readonly number[]): void => { if (x < 2 || y < 2 || x >= C.w - 2 || y >= C.h - 2) return; const i = y * C.w + x; if (him.px.d[i * 4 + 3] && him.z[i] > near + 3) return; d.set([c[0], c[1], c[2], 255], i * 4); };
   const disc = (r0: number, r1: number, tone: (u: number, a: number) => number): void => { const R = Math.ceil(r1); for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) { const r = Math.hypot(x, y), a = gone(Math.atan2(y, x) - dir); if (r > r1 || r < r0) continue; const t = tone((r - r0) / (r1 - r0 || 1), a); if (t >= 0) put(Math.round(mx) + x, Math.round(my) + y, LIGHT[t]); } };
   // (the thread: out of the point along the shot, a soft wave in it that runs on; it lets go of the wand and is gone from behind)
   const ux = Math.cos(dir), uy = Math.sin(dir), L = ([16, 34, 46, 54, 58, 60, 61, 62][k] ?? 0) * (0.35 + 0.65 * long) * (big ? 1.25 : 1), from = L * [0, 0, 0.06, 0.2, 0.38, 0.56, 0.74, 0.88][k], fat = [2, 2, 2, 1.4, 1, 1, 0.6, 0.6][k] * (big ? 1.8 : 1);
-  for (let s = from; s < L; s += 0.5) { const u = (s - from) / (L - from), w0 = Math.sin(s * 0.17 - k * 0.9 + seed) * Math.min(1, s / 14) * (0.6 + 0.5 * k), cx = mx + ux * s - uy * w0, cy = my + uy * s + ux * w0, r = fat * Math.sin(Math.PI * Math.min(1, 0.12 + u * 0.88)) ** 0.6, n = Math.max(0, Math.round(r - 0.5)); for (let q = -n; q <= n; q++) put(Math.round(cx - uy * q), Math.round(cy + ux * q), LIGHT[Math.abs(q) === n && n > 0 ? (k < 3 ? 2 : 3) : k < 3 ? 0 : k < 5 ? 1 : 2]); }
+  if (thread) for (let s = from; s < L; s += 0.5) { const u = (s - from) / (L - from), w0 = Math.sin(s * 0.17 - k * 0.9 + seed) * Math.min(1, s / 14) * (0.6 + 0.5 * k), cx = mx + ux * s - uy * w0, cy = my + uy * s + ux * w0, r = fat * Math.sin(Math.PI * Math.min(1, 0.12 + u * 0.88)) ** 0.6, n = Math.max(0, Math.round(r - 0.5)); for (let q = -n; q <= n; q++) put(Math.round(cx - uy * q), Math.round(cy + ux * q), LIGHT[Math.abs(q) === n && n > 0 ? (k < 3 ? 2 : 3) : k < 3 ? 0 : k < 5 ? 1 : 2]); }
   // (the bloom: a bright round; it opens into six petals, pale within and brighter to their edge; the petals part and drift outward, thinner and thinner)
   const petal = (r0: number, r1: number, tone: (u: number) => number, part = -2): void => { const R = Math.ceil(r1); for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) { const r = Math.hypot(x, y), c = Math.cos(6 * gone(Math.atan2(y, x) - dir)), e = r0 + (r1 - r0) * (0.5 + 0.5 * c); if (r > e || c < part) continue; const t = tone(r / e); if (t >= 0) put(Math.round(mx) + x, Math.round(my) + y, LIGHT[t]); } };
   if (k === 0) disc(0, 6.5 * B, (u) => (u < 0.5 ? 0 : u < 0.74 ? 1 : u < 0.9 ? 2 : 3));

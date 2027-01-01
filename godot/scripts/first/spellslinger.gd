@@ -20,6 +20,10 @@ func pic(a, side: int, list: int, i: int) -> Dictionary:
 func moment(a, side: int, list: int, i: int, what: String, L: Dictionary) -> int:
 	if what == "big_on":
 		return posmod(int(h.kit.dance_f + 0.01), int(L["n"]))
+	# (the volley by its own clock, so that an arm kicks at each shot whatever the length of the old list)
+	if what == "hold_on" and not h.kit.attack.is_empty():
+		var t: float = float(h.kit.attack["age"]) - float(h.kit.attack["wind"])
+		return posmod(floori(maxf(0.0, t) * float(L["fps"]) + 0.01), int(L["n"]))
 	return super(a, side, list, i, what, L)
 
 

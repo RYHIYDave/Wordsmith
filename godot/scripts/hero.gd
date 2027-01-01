@@ -4137,7 +4137,7 @@ var nudged := Vector2.ZERO
 
 ## Picture `i` of `list` in file `a`, from `side`: the new one of the same name and moment where he has one, else that itself.
 func _pic(a, side: int, list: int, i: int) -> Dictionary:
-	if First.ON or first != null:
+	if First.on(str(cls)) or first != null:
 		var was = first
 		first = First.of(self)
 		if was != null and was != first:
