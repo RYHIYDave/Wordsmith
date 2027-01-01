@@ -22,10 +22,11 @@ export const GF_SPIN: Readonly<Record<GfSide, number>> = { front: 0, toward: -45
 
 /** A WAND (1 January 2027; the owner: “his wands are a little too close to guns”): one grown piece of bone that lies THROUGH his fist, its knobbed joint behind the hand, in one gentle curve of
  * 20 degrees from there to its point, which looks where his arm looks. `wandAt(x)`: how high it lies over the line of his arm, and how steeply it goes (degrees), `x` dots ahead of the middle of his fist. */
-export const GF_WAND = { back: -11, point: 35, bend: 20, lift: 2 } as const;
+export const GF_WAND = { back: -11, point: 32, bend: 13, lift: 4, /** the front half curves on, from `from` dots ahead of the fist: so many degrees more at the point */ more: 22, from: 6 } as const;
 export function wandAt(x: number): { z: number; tilt: number } {
-  const L = GF_WAND.point - GF_WAND.back, u = (Math.max(GF_WAND.back, Math.min(GF_WAND.point + 4, x)) - GF_WAND.back) / L, a = (GF_WAND.bend * Math.PI) / 180, b = Math.tan((GF_WAND.lift * Math.PI) / 180), rise = (v: number): number => a * L * (v - (v * v) / 2) + b * L * v;
-  return { z: rise(u) - rise(-GF_WAND.back / L) - 0.2, tilt: GF_WAND.lift + GF_WAND.bend * (1 - u) };
+  const G = GF_WAND, D = Math.PI / 180, at = Math.max(G.back, Math.min(G.point + 4, x)), L = G.point - G.back, u = (at - G.back) / L, b = Math.tan(G.lift * D), rise = (v: number): number => G.bend * D * L * (v - (v * v) / 2) + b * L * v;
+  const M = G.point - G.from, v = Math.max(0, (at - G.from) / M);
+  return { z: rise(u) - rise(-G.back / L) - 0.2 - (G.more * D * M * v * v) / 2, tilt: G.lift + G.bend * (1 - u) - G.more * v };
 }
 export interface Wand { /** the middle of the fist */ hand: V3; /** the way it looks, its upper side, its left */ way: V3; up: V3; left: V3; /** the line of it in the fist, and its point: where the light comes out */ over: V3; mouth: V3 }
 type Aim = Pick<Bones, 'wAz' | 'wEl' | 'wRoll' | 'pAz' | 'pEl' | 'draw'>;

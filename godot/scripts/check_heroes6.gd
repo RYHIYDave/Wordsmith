@@ -1048,6 +1048,10 @@ func _rules_spellslinger() -> void:
 	var t := 0.0
 	var gap := 0.0
 	while t < 9.0 and K.novas == 0:
+		# (the floor's own pack wanders in and takes a shot meant for the one aimed at: it is set down far off)
+		for m in M._monsters.list:
+			if is_instance_valid(m) and m != a and m != near and not m.dead and m.world.distance_to(home) < 14.0:
+				m.world = home + (m.world - home).normalized() * 40.0
 		h.touch_aim = {0: a.world}
 		h.auto_attack = K.reload_t <= 0.0
 		await M.get_tree().process_frame

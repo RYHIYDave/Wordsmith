@@ -309,6 +309,8 @@ func _air_shot(e: Dictionary) -> void:
 ## THE WAY OF A SHOT, seen for a blink: a thread of its light, white within. [{a, b, t, wide, el, far: it met nobody}]
 var _rays: Array = []
 const RAY := 0.13
+## (how far ahead of the wand the ring of light reaches, dots: first/gunslinger_flash.ts)
+const RING_OUT := 12.0
 const Tones := preload("res://scripts/swipe_true.gd")
 
 
@@ -321,10 +323,12 @@ func _ray(c: CanvasItem, a: Vector2, b: Vector2, wide: float, el: String, u: flo
 	var t: Array = Tones.TONES.get(el, Tones.TONES["cyan"])
 	var on := d / long
 	var s := on.orthogonal()
+	# (ahead of the ring of light that opens at the wand, never through it)
+	var from := maxf(long * minf(0.9, u * 1.05), minf(long * 0.5, RING_OUT) if u > 0.0 else 0.0)
 	for n in 3:
-		var x := long * minf(0.9, u * 1.05)
+		var x := from
 		while x < long:
-			var k := (x - long * minf(0.9, u * 1.05)) / long
+			var k := (x - from) / long
 			var w: float = maxf(1.0 if n == 0 else 0.0, wide * [0.8, 0.5, 0.22][n] * (0.18 + 0.82 * k) * (1.0 - u))
 			if w >= 1.0:
 				var off := sin(x * 0.085 - u * 5.0 + a.x) * minf(1.0, minf(x, long - x) / 22.0) * (1.6 + 2.2 * u)

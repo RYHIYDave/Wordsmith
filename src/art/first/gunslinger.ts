@@ -377,10 +377,10 @@ export function whirled(w: Wand, deg: number): Wand {
  * point that glows; three rings carved round it with light in them. Nothing of a pistol: no grip, no barrel, no mouth. */
 function wand(f: Form, S: 'L' | 'R', w: Wand, burn: number, away = false): void {
   const { over, way, up, left } = w, D2 = Math.PI / 180;
-  const at = (x: number): { c: V3; t: V3; n: V3 } => { const { z, tilt } = wandAt(x), co = Math.cos(tilt * D2), si = Math.sin(tilt * D2); return { c: at3(at3(over, way, x, up, z + 0.75 * Math.sin(x * 0.36 - 1.9) * step(4, 10, x) * step(36, 28, x)), left, 0.95 * Math.sin(x * 0.27 + 0.6)), t: at3(mul(way, co), up, si), n: at3(mul(up, co), way, -si) }; };
+  const at = (x: number): { c: V3; t: V3; n: V3 } => { const { z, tilt } = wandAt(x), co = Math.cos(tilt * D2), si = Math.sin(tilt * D2); return { c: at3(at3(over, way, x, up, z + 0.75 * Math.sin(x * 0.36 - 1.9) * step(4, 10, x) * step(33, 26, x)), left, 0.95 * Math.sin(x * 0.27 + 0.6)), t: at3(mul(way, co), up, si), n: at3(mul(up, co), way, -si) }; };
   const row = (x: number, r: number, knot = 0, turn = 0): V3[] => { const { c, n } = at(x); return ring(c, n, r, left, r * 0.92, 14, { f: (g) => 1 + 0.07 * Math.cos(((g + x * 13) * Math.PI * 3) / 180) + knot * bump(g, turn, 46) }); };
   f.begin(`wand${S}`, wandBone);
-  const all: readonly (readonly [number, number, number?, number?])[] = [[-9.4, 2.0], [-7.6, 1.45], [-5, 1.3], [-2, 1.5], [0.5, 1.9], [3, 2.6], [5, 3.0], [7, 2.8], [8.8, 2.3], [10.4, 2.15, 0.3, 20], [11.6, 2.25, 0.75, 20], [12.8, 2.0, 0.3, 20], [15, 1.55], [17.4, 1.55, 0.3, 200], [18.6, 1.75, 0.8, 200], [19.8, 1.5, 0.3, 200], [22, 1.2], [26, 1.0], [30, 0.75], [33, 0.5], [GF_WAND.point, 0.15]];
+  const all: readonly (readonly [number, number, number?, number?])[] = [[-9.4, 2.0], [-7.6, 1.45], [-5, 1.3], [-2, 1.5], [0.5, 1.9], [3, 2.6], [5, 3.0], [7, 2.8], [8.8, 2.3], [10.4, 2.15, 0.3, 20], [11.6, 2.25, 0.75, 20], [12.8, 2.0, 0.3, 20], [15, 1.55], [17.4, 1.55, 0.3, 200], [18.6, 1.75, 0.8, 200], [19.8, 1.5, 0.3, 200], [22, 1.25], [25, 1.0], [28, 0.75], [30.4, 0.5], [GF_WAND.point, 0.15]];
   f.loft(all.filter(([x]) => !away || x < 4).map(([x, r, k, t]) => row(x, r, k, t)), { cap: [true, true] });
   // (the joint: two knuckles side by side, as at the end of any long bone)
   for (const o of [1, -1]) { f.begin(`claw${S}`, wandBone, o > 0 ? -0.1 : -0.5); const { c, t, n } = at(-10.2); f.ball(at3(c, n, 2.0 * o, t, -0.3), mul(t, 2.2), mul(left, 2.1), mul(n, 1.9), 6, 10); }

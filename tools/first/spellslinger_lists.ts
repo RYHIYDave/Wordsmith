@@ -28,7 +28,7 @@ function list(m: GfMove, more: Partial<FirstList> = {}): FirstList {
   const over = (side: GfSide, i: number): Shot | null => {
     const d = new Uint8ClampedArray(C.w * C.h * 4); let any = false;
     for (const s of fires) { const k = many ? (i - s.f + many) % many : i - s.f; if (k < 0 || k >= FLASH_N) continue; any = true; const f = him(m, side, i), w = wandsAt(m, s.f / m.fps); // (light that has left him stays where it was let go, whatever his hand does then)
-      for (const h of ['r', 'l'] as const) if (s.hand === h || s.hand === 'both') flash(d, f.drawn, f.cam, w[h], k, s.big ?? false, s.f * 3 + (h === 'l' ? 1.3 : 0)); }
+flash(d, f.drawn, f.cam, s.hand === 'both' ? [w.r, w.l] : [w[s.hand]], k, s.f * 3 + (s.hand === 'l' ? 1.3 : 0), process.env.THREAD === '1'); }
     if (m.spin) {
       const sp = (t: number): number => m.spin!(t)[0], t = i / m.fps, v = sp(t) - sp(t - 1 / m.fps);
       if (v > 14) { any = true; const f = him(m, side, i); for (const h of ['r', 'l'] as const) whirl(d, f.drawn, f.cam, Array.from({ length: 13 }, (_, k) => { const w = wandsAt(m, t - (k / 12) * (Math.min(150, v * 1.6) / v) / m.fps)[h], [x, y] = f.cam.at(w.mouth); return [x, y, f.cam.near(w.mouth)] as const; })); }
