@@ -5,6 +5,7 @@
 // Lengths are the skeleton's (art/skeleton.ts): x the way he faces, y to his left, z up; an upright length of 1 is one dot.
 import { about, add, bonesAt, buildOf, cross, dot, heading, lerp3, mul, norm, solve, standing, sub } from '../skeleton';
 import type { Bones, Build, Key3, Posed, Rot, Skeleton, V3 } from '../skeleton';
+import type { Thing } from './gladiator_arena';
 
 /** 72 from sole to crown: shoulders broad, the waist small, long in the leg, long in the arm. */
 export const GF_BODY: Build = {
@@ -77,6 +78,8 @@ export interface GfPosed {
   shield: { c: V3; n: V3; up: V3; r: number; back: boolean } | null;
   /** The swords: the middle of the fist (or of the grip), the way each points, the line across it (its edge), its guard and its point. `back`: slung. */
   swords: readonly { hand: 'L' | 'R'; fist: V3; way: V3; edge: V3; guard: V3; tip: V3; back: boolean }[];
+  /** THE CROWD ARMS HIM (gladiator_arena.ts): what he has of theirs; the sword he has thrown up while he uses it; the hands that are open. */
+  arena?: readonly Thing[]; air?: GfPosed['swords'][number]; open?: 'L' | 'R' | 'LR';
 }
 const POINTS = ['pelvis', 'waist', 'ribs', 'back', 'neck', 'skull', 'head', 'shoulderL', 'shoulderR', 'elbowL', 'elbowR', 'handL', 'handR', 'hipL', 'hipR', 'kneeL', 'kneeR', 'ankleL', 'ankleR', 'heelL', 'heelR', 'toeL', 'toeR'] as const;
 const ROTS = ['hips', 'belly', 'chest', 'upper', 'face'] as const;

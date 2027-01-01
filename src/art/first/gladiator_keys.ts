@@ -14,7 +14,13 @@ export const REST: GBones = { ...GF_STAND.at(0), pin: 0 };
 export const FPS = 30, U = BUILD.tall / 53;
 type P = Partial<GBones>;
 export interface Key { f: number; p: P; /** arrives at speed (a blow): not flattened here */ through?: boolean }
-export interface Move { keys: readonly Key[]; rest: GBones; n: number; hit?: number; loop?: boolean; /** two swords: 'two' */ arms?: GfArms; /** how far over the floor one round of it carries him, tiles */ stride?: number }
+export interface Move { keys: readonly Key[]; rest: GBones; n: number; hit?: number; loop?: boolean; /** two swords: 'two' */ arms?: GfArms; /** how far over the floor one round of it carries him, tiles */ stride?: number;
+  /** HE FLOWS (1 January 2027: “Too jumpy”, “Too stiff”): the body does it in order, hips first, the weapon last (`LEAD`); the pictures in which it all comes together: his blows, and what he snatches or lets go. */ order?: readonly number[];
+  /** A piece of a longer one, cut out of it: nothing stops where it is cut. */ of?: Move; from?: number;
+  /** What of his is in the air, and what he has of the crowd's, picture by picture (gladiator_arena.ts). */ also?: (p: GfPosed, f: number, m: Move) => GfPosed }
+/** HIPS, THEN CHEST, THEN ARM, THEN WEAPON: so many pictures each is ahead of the arm, away from a blow; at the blow itself all are there together. */
+const LEAD: Record<string, number> = { px: 1.3, py: 1.3, pz: 1.1, yaw: 1.5, pitch: 1.1, roll: 1.1, twist: 0.7, bend: 0.6, side: 0.6, faceTurn: 0.4, faceUp: 0.4, wAz: -0.8, wEl: -0.8, wRoll: -0.8, lAz: -0.8, lEl: -0.8, lRoll: -0.8, sAz: -0.5, sEl: -0.5 };
+const apart = (m: Move, f: number): number => { let w = 1; for (const h of m.order ?? []) { const d = f - h; w = Math.min(w, d <= 0 ? (-d - 2) / 4 : (d - 1) / 4); } return Math.max(0, w) * Math.min(1, Math.max(0, f) / 3, Math.max(0, m.n - f) / 3); };
 /** Those that do not go smoothly: as the earlier key has it. */
 const STEPS = new Set(['shield', 'helm', 'pin', 'lhIn', 'rhIn', 'prop', 'stow', 'laidSword', 'laidShield']);
 const LONG = /^(p[xyz]|[lr][hf][xyz]|o[xyz]|tz)$/;
@@ -60,10 +66,9 @@ function rawAt(m: Move, f: number): GBones {
   if (m.loop) f = T[0] + ((((f - T[0]) % (T[n - 1] - T[0])) + (T[n - 1] - T[0])) % (T[n - 1] - T[0]));
   f = Math.max(T[0], Math.min(T[n - 1], f));
   if (f >= T[n - 1]) return { ...Q[n - 1] } as unknown as GBones;
-  let i = 0;
-  while (i < n - 2 && f >= T[i + 1]) i++;
-  const h = T[i + 1] - T[i], u = (f - T[i]) / h, out: Record<string, number> = { ...Q[i] };
+  const span = (g: number): number => { let j = 0; while (j < n - 2 && g >= T[j + 1]) j++; return j; }, i0 = span(f), out: Record<string, number> = { ...Q[i0] }, w = m.order ? apart(m, f) : 0;
   for (const k of Object.keys(tan)) {
+    const g = w && LEAD[k] ? Math.max(T[0], Math.min(T[n - 1], f + LEAD[k] * w)) : f, i = g === f ? i0 : span(g), h = T[i + 1] - T[i], u = (g - T[i]) / h;
     const a = Q[i][k] ?? 0, b = Q[i + 1][k] ?? 0, u2 = u * u, u3 = u2 * u;
     out[k] = a === b ? a : (2 * u3 - 3 * u2 + 1) * a + (u3 - 2 * u2 + u) * h * tan[k][i] + (-2 * u3 + 3 * u2) * b + (u3 - u2) * h * tan[k][i + 1];
   }
@@ -95,12 +100,19 @@ function pins(m: Move): V3[] {
   return out;
 }
 export function at(m: Move, f: number): GBones {
+  if (m.of) return at(m.of, f + (m.from ?? 0));
   const q = rawAt(m, f);
   if (m.loop) return q;
   const p = pins(m), g = Math.max(0, Math.min(m.n, f)), i = Math.floor(g), j = Math.min(m.n, i + 1), u = g - i;
   return { ...q, ox: q.ox + p[i][0] * (1 - u) + p[j][0] * u, oy: q.oy + p[i][1] * (1 - u) + p[j][1] * u };
 }
-export const poseAt = (m: Move, f: number): GfPosed => posed(at(m, f), m.arms);
+export function poseAt(m: Move, f: number): GfPosed {
+  if (m.of) return poseAt(m.of, f + (m.from ?? 0));
+  const p = posed(at(m, f), m.arms);
+  return m.also ? m.also(p, f, m) : p;
+}
+/** Pictures `a` to `b` of a longer move, as a move of its own. */
+export const piece = (of: Move, a: number, b: number, hit?: number): Move => ({ keys: of.keys, rest: of.rest, arms: of.arms, of, from: a, n: b - a, ...(hit === undefined ? {} : { hit: hit - a }) });
 
 /** (a hand is said from its shoulder along his own axes; `in`: from his chest, as it lies there) */
 export const k = (f: number, p: P, through = false): Key => ({ f, p: { ...('lhx' in p ? { lhIn: 1 as const } : {}), ...('rhx' in p ? { rhIn: 1 as const } : {}), ...p }, through });

@@ -1,11 +1,14 @@
 // HIM, painted at a picture of a move from one of his sides: the one place where the baker and the looks ask for his painter. What is loose on him (cloth, strips, mane) is stepped through the whole chain as he
 // fights it, so that nothing jumps from one blow to the next: the second blow's cloth comes out of the first's, the third's out of the second's.
 import { GfLoose, paintGladiator } from '../../src/art/first/gladiator';
-import type { Loose } from '../../src/art/first/gladiator';
+import type { GfAround, Loose } from '../../src/art/first/gladiator';
 import type { GfSide } from '../../src/art/first/gladiator_bones';
 import type { Painted } from '../../src/art/first/gladiator_paint';
 import { FPS, MOVES, poseAt } from '../../src/art/first/gladiator_moves';
 import type { Move } from '../../src/art/first/gladiator_moves';
+import { CROWD, WORN } from '../../src/art/first/gladiator_crowd';
+import { gfPosed } from '../../src/art/first/gladiator_bones';
+import { GF_STAND } from '../../src/art/first/gladiator_gait';
 
 /** What comes before a move, picture for picture. */
 const BEFORE: Record<string, string[]> = { tap2: ['tap1'], tap3: ['tap1', 'tap2'], tap4: ['tap1', 'tap2', 'tap3'], tap1_home: ['tap1'], tap2_home: ['tap1', 'tap2'], tap3_home: ['tap1', 'tap2', 'tap3'] };
@@ -33,3 +36,18 @@ export function him(m: Move, f: number, side: GfSide, no?: readonly string[]): P
   const name = Object.keys(MOVES).find((k) => MOVES[k] === m) as string;
   return paintGladiator(poseAt(m, f), side, { loose: looseOf(name)[f], eyes: eyesOf(m, f), no }).drawn;
 }
+/** One of his moves with what the crowd gives him (src/art/first/gladiator_crowd.ts); a piece of a chain has the cloth of the whole chain. */
+const CLOTH = new Map<Move, Loose[]>();
+export function crowdHim(name: string, f: number, side: GfSide, no?: readonly string[], canvas?: GfAround['canvas']): Painted {
+  const m = CROWD[name] ?? MOVES[name], whole = m.of ?? m, g = f + (m.from ?? 0);
+  let c = CLOTH.get(whole);
+  if (!c) { const l = new GfLoose(poseAt(whole, 0), true); c = [l.now()]; for (let i = 1; i <= whole.n; i++) c.push(l.to(poseAt(whole, i), 1 / FPS).now()); CLOTH.set(whole, c); }
+  return paintGladiator(poseAt(m, f), side, { loose: c[Math.round(g)], eyes: 1, no, canvas }).drawn;
+}
+/** He stands and wears one of them: `what` trident, net or chain, or two_trident .. with two swords. */
+export function wornHim(what: string, side: GfSide, no?: readonly string[]): Painted {
+  const two = what.startsWith('two_'), p = gfPosed(GF_STAND.at(0), two ? 'two' : 'shield');
+  return paintGladiator({ ...p, arena: [WORN[what.replace('two_', '')](p)] }, side, { no }).drawn;
+}
+export { REST } from '../../src/art/first/gladiator_moves';
+export const gfRest = gfPosed;

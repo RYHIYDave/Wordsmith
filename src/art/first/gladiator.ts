@@ -11,6 +11,7 @@ import { Drape, Strand } from './gladiator_cloth';
 import type { Edge, Rod } from './gladiator_cloth';
 import { GF_BODY, GF_CANVAS, GF_SHIELD, GF_SIDES, GF_SWORD } from './gladiator_bones';
 import type { GfPosed, GfSide } from './gladiator_bones';
+import { things } from './gladiator_arena';
 import { Form, add, at3, bump, camera, clamp, cross, dot, len, lerp3, mean, mul, norm, paint, ring, sq, step, sub, tones } from './gladiator_paint';
 import type { Cam, Look, Painted, Stuff, V3 } from './gladiator_paint';
 import type { Skeleton } from '../skeleton';
@@ -91,7 +92,8 @@ export class GfLoose {
   private vel: [number, number, number] = [0, 0, 0];
   private was: V3;
   private pace: V3 = [0, 0, 0];
-  constructor(private last: GfPosed) {
+  /** `gather`: in a deep lunge his strips stay together (his newer moves; what was approved before hangs as it did) */
+  constructor(private last: GfPosed, private readonly gather = false) {
     this.edges = this.give(last, [0, 0, 0]);
     this.hair = FALLS.map((h) => { const r = root(last.s, h); return new Strand(h.long, 7, r.p, r.way, h.heavy); });
     this.was = last.s.head;
@@ -102,9 +104,10 @@ export class GfLoose {
       { a: s.hipL, b: s.kneeL, ra: B.legR[0] + 2.5, rb: B.legR[1] + 2.7 }, { a: s.hipR, b: s.kneeR, ra: B.legR[0] + 2.5, rb: B.legR[1] + 2.7 },
       { a: s.kneeL, b: s.ankleL, ra: B.legR[1] + 2.7, rb: B.legR[2] + 2.0 }, { a: s.kneeR, b: s.ankleR, ra: B.legR[1] + 2.7, rb: B.legR[2] + 2.0 },
     ];
+    const most = this.gather ? 5.4 - 3 * clamp((B.shank + B.thigh + B.ankle - 9 - s.pelvis[2]) / 9) : undefined;
     return SHEETS.map(({ cols, a, w: wide, more }) => {
       const deg = Array.from({ length: cols }, (_, j) => a + wide * (j / (cols - 1) - 0.5));
-      return { top: deg.map((g) => onBelt(w, g, more, -2.4)), out: deg.map((g) => norm(sub(onBelt(w, g, 1), onBelt(w, g)))), rods: more > 0.5 ? rods.map((r) => ({ ...r, ra: r.ra + 0.9, rb: r.rb + 0.9 })) : rods, wind };
+      return { top: deg.map((g) => onBelt(w, g, more, -2.4)), out: deg.map((g) => norm(sub(onBelt(w, g, 1), onBelt(w, g)))), rods: more > 0.5 ? rods.map((r) => ({ ...r, ra: r.ra + 0.9, rb: r.rb + 0.9 })) : rods, wind, most };
     });
   }
   private step(p: GfPosed, wind: V3, dt: number): void {
@@ -160,7 +163,9 @@ export interface GfAround {
   fire?: number;
   /** Laid with him before he is painted (the sweep of a blow). */
   with?: (f: Form, cam: Cam) => void;
-  /** Leave these out: 'swords', 'shield', 'body'. */
+  /** A larger picture than his own, for what goes far from him. */
+  canvas?: { w: number; h: number; ax: number; ay: number };
+  /** Leave these out: 'swords', 'shield', 'body', 'arena'. */
   no?: readonly string[];
 }
 export interface GfFrame { drawn: Painted; cam: Cam; form: Form }
@@ -168,7 +173,7 @@ export const gfCam = (side: GfSide): Cam => camera(GF_SIDES[side], GF_CANVAS.ax,
 
 /** HIM, at a pose, from one of his eight sides. */
 export function paintGladiator(p: GfPosed, side: GfSide, around: GfAround = {}, rim: string | null = G_RIM): GfFrame {
-  const cam = gfCam(side), f = new Form(), s = p.s, no = around.no ?? [], loose = around.loose ?? new GfLoose(p).now();
+  const cam = around.canvas ? camera(GF_SIDES[side], around.canvas.ax, around.canvas.ay, around.canvas.w, around.canvas.h) : gfCam(side), f = new Form(), s = p.s, no = around.no ?? [], loose = around.loose ?? new GfLoose(p).now();
   if (!no.includes('body')) {
     legs(f, s, cam);
     trunk(f, s);
@@ -179,6 +184,8 @@ export function paintGladiator(p: GfPosed, side: GfSide, around: GfAround = {}, 
   }
   if (!no.includes('shield')) shield(f, p);
   if (!no.includes('swords')) for (const w of p.swords) sword(f, w);
+  if (p.air && !no.includes('swords')) sword(f, { ...p.air, hand: 'U' as 'R' });
+  if (p.arena && !no.includes('arena')) things(f, p.arena, cam.eye);
   around.with?.(f, cam);
   const drawn = paint(f, cam, { rim, group: groupOf, form: { c: lerp3(s.pelvis, s.neck, 0.6), r: 44, k: 0.3 }, depth: { c: s.pelvis, r: 18, k: 0.25 } });
   return { drawn, cam, form: f };
@@ -186,12 +193,13 @@ export function paintGladiator(p: GfPosed, side: GfSide, around: GfAround = {}, 
 
 /** THE LINE of all heroes runs where one of these ends before another; what belongs together shares it. */
 const GROUPS: readonly (readonly [RegExp, string])[] = [
+  [/^tri_(shaft|band|wrap|butt)/, 'trishaft'], [/^tri_(socket|mid|side|light)/, 'trihead'], [/^tri_tail/, 'tritail'], [/^(cord|netrim|netlead|netlight)/, 'net'], [/^linkA0/, 'chainA'], [/^linkB0/, 'chainB'], [/^linkA1/, 'chainC'], [/^linkB1/, 'chainD'], [/^chain(spike|light)/, 'chainspike'], [/^ball/, 'ball'], [/^edge.U$/, 'bladeU'], [/^(guard|grip|pommel)U$/, 'hiltU'],
   [/^(lock|fall|comb)/, 'mane'], [/^(night|bowl|nape|cheek|chin|bars|brow|nose|eye)/, 'helm'], [/^(neck|trunk|hips)$/, 'trunk'], [/^(belt|plate)$/, 'belt'], [/^(strip|tip)/, 'strips'], [/^(tongue|hem)/, 'cloth'],
   [/^(guard|guardlame|guardlip|collar)$/, 'guard'], [/^(armR|deltR|foreR|band)/, 'armR'], [/^(armL|deltL|foreL|cuff)/, 'armL'], [/^(palm|finger|thumb)L/, 'handL'], [/^(palm|finger|thumb)R/, 'handR'],
   [/^(inside|field|griffin|griffineye|rim)$/, 'shield'], [/^edge.R$/, 'bladeR'], [/^edge.L$/, 'bladeL'], [/^(guard|grip|pommel)R$/, 'hiltR'], [/^(guard|grip|pommel)L$/, 'hiltL'],
   [/^(thigh)L/, 'thighL'], [/^(thigh)R/, 'thighR'], [/^(calf|strap|greave|cop|foot|sole|lace)L/, 'legL'], [/^(calf|strap|greave|cop|foot|sole|lace)R/, 'legR'],
 ];
-const groupOf = (n: string): string => GROUPS.find(([re]) => re.test(n))?.[1] ?? n;
+export const groupOf = (n: string): string => GROUPS.find(([re]) => re.test(n))?.[1] ?? n;
 /** How much darker what is on his far side is. */
 const farOf = (s: Skeleton, cam: Cam) => (q: V3): number => -0.8 * step(2, 12, dot(sub([s.pelvis[0], s.pelvis[1], q[2]], q), cam.eye));
 
@@ -327,7 +335,7 @@ function arms(f: Form, p: GfPosed, cam: Cam): void {
     }
     const holds = left ? (p.shield && !p.shield.back ? { way: norm(cross(fd, p.shield.n)) } : null) : { way: s.point };
     const own = p.swords.find((w) => w.hand === S && !w.back), grip = own ? own.way : holds && !p.swords.some((w) => w.back) ? holds.way : null;
-    if (grip) fist(f, S, hand, fd, grip, breast, dk); else openHand(f, S, hand, fd, sq(cf, fd), out, dk);
+    if (grip && !p.open?.includes(S)) fist(f, S, hand, fd, grip, breast, dk); else openHand(f, S, hand, fd, sq(cf, fd), out, dk);
   }
   // THE SHOULDER GUARD on the sword's side: a tall plate that stands up beside his helm, broad over the shoulder, a lip all round it, a lame under it
   const sh = s.shoulderR, out = mul(cl, -1), ud = norm(sub(s.elbowR, sh), [0, 0, -1]), x = sq(cf, sq(out, cu)), c = at3(sh, out, 0.6, cu, -2.4), dk = 0.4 * far(sh);

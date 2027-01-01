@@ -7,7 +7,7 @@ import type { V3 } from '../skeleton';
 export interface Rod { a: V3; b: V3; ra: number; rb: number }
 type P3 = [number, number, number];
 /** What a moment gives a sheet: where its upper edge is, the way out from him there, what is in its way, the air (lengths a second). */
-export interface Edge { top: readonly V3[]; out: readonly V3[]; rods: readonly Rod[]; wind: V3 }
+export interface Edge { top: readonly V3[]; out: readonly V3[]; rods: readonly Rod[]; wind: V3; /** a strip's two edges go no further apart than so many times its breadth at the belt (none: as they will) */ most?: number }
 
 export class Drape {
   private readonly off: P3 = [0, 0, 0];
@@ -43,6 +43,8 @@ export class Drape {
     });
     // (one cloth: no point goes its own way)
     if (C > 2) for (let pass = 0; pass < 2; pass++) for (let i = 1; i < R; i++) { const was = col.map((c) => c[i]); for (let j = 0; j < C; j++) col[j][i] = lerp3(was[j], mul(add(was[Math.max(0, j - 1)], was[Math.min(C - 1, j + 1)]), 0.5), 0.45); }
+    // (`most`: a strip is one piece of leather: where a thigh has gone in between its two edges they come together again behind it)
+    if (C === 2 && e.most) { const w = len(sub(e.top[1], e.top[0])) * e.most; for (let i = 1; i < R; i++) { const a = col[0][i], b = col[1][i], l = len(sub(b, a)); if (l > w) { const k = (1 - w / l) / 2; col[0][i] = lerp3(a, b, k); col[1][i] = lerp3(b, a, k); } } }
     return Array.from({ length: R }, (_, i) => col.map((c) => (c[i][2] < 0.7 ? [c[i][0], c[i][1], 0.7] : c[i])));
   }
 }
