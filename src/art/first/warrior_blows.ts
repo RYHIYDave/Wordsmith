@@ -13,7 +13,7 @@
 import { TUNE } from '../../game/defs';
 import { UNITS_PER_TILE } from '../moves3';
 import { WF_BODY, clothNow, hangCoat, paintFirst, swordOf } from '../warrior_first';
-import type { Coat } from '../warrior_first';
+import type { ArmOf, Coat } from '../warrior_first';
 import { WF_REST } from '../warrior_first_moves';
 import { FRIEND_RIM } from '../hero3_knight';
 import type { WuSide } from '../warrior_up';
@@ -266,12 +266,12 @@ function splinters(m: Blow, f: number): { at: V3; way: V3; t: number } | null {
   return { at: b, way: m.chop ? [330, 0, 90] : [(d[0] / l) * 420, (d[1] / l) * 420, (d[2] / l) * 420 + 40], t: (f - m.hit + 0.6) / 30 };
 }
 /** HIM IN A BLOW, from a side: `d` him; with `full` the stroke of steel lies over him in it. `over`: the stroke alone, what of him stands before it cut out (null: there is none). */
-export function blowPicture(m: Blow, side: WuSide, f: number, full = false, wantOver = full): { d: Uint8ClampedArray; over: Uint8ClampedArray | null; him: Painted } {
-  const s = inBlow(m, f), coat = coatOf(m)[Math.min(m.n - 1, Math.round(f))], him = paintFirst(s, side, { coat }, FRIEND_RIM).drawn;
+export function blowPicture(m: Blow, side: WuSide, f: number, full = false, wantOver = full, arm: ArmOf | null = null): { d: Uint8ClampedArray; over: Uint8ClampedArray | null; him: Painted } {
+  const s = inBlow(m, f), coat = coatOf(m)[Math.min(m.n - 1, Math.round(f))], held = arm ? { coat, arm } : { coat }, him = paintFirst(s, side, held, FRIEND_RIM).drawn;
   const path = strokePath(m, f), sp = splinters(m, f);
   let over: Uint8ClampedArray | null = null;
   if (wantOver && (path || sp)) {
-    const both = paintFirst(s, side, { coat, with: (form, cam) => { if (path) layBrush(form, path, { left: strokeOf(m)[f - m.hit + HIT][1], seed: m.seed, colours: GLOW, ...(m.chop ? { inner: 0.22, tail: 0.96 } : {}) }); if (sp) laySplinters(form, sp.at, sp.way, cam.eye, sp.t, 7, m.seed, GLOW); } }, null).drawn;
+    const both = paintFirst(s, side, { ...held, with: (form, cam) => { if (path) layBrush(form, path, { left: strokeOf(m)[f - m.hit + HIT][1], seed: m.seed, colours: GLOW, ...(m.chop ? { inner: 0.22, tail: 0.96 } : {}) }); if (sp) laySplinters(form, sp.at, sp.way, cam.eye, sp.t, 7, m.seed, GLOW); } }, null).drawn;
     over = new Uint8ClampedArray(both.px.d.length);
     // (the chop's lets the blade be seen, whole, with its line and its light round it)
     const steel = m.chop ? him.names.map((n) => /^(edge|groove|spine|cross|block)/.test(n)) : null, W = him.px.w, blade = (i: number): boolean => steel !== null && [0, -1, 1, -W, W].some((d) => him.part[i + d] >= 0 && steel[him.part[i + d]]);

@@ -310,7 +310,7 @@ export function paintFirst(s: Skeleton, side: WuSide, around: FirstAround = {}, 
   }
   if (!arm) { if (!around.empty) sword(f, held, sw, around.glow ?? 1); }
   else {
-    if (!around.empty) arm.lay(f, slung ?? (around.stands ? { at: around.stands.guard, point: around.stands.point, across: around.stands.across } : inHand(s)), around.glow ?? 1);
+    if (!around.empty) arm.lay(f, slung ?? (around.stands ? { at: add(around.stands.guard, mul(around.stands.point, -WF_SWORD.guard)), point: around.stands.point, across: around.stands.across } : inHand(s)), around.glow ?? 1);
     if (around.second) arm.lay(f, around.second, around.glow ?? 1, '2');
   }
 

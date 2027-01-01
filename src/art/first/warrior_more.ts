@@ -5,16 +5,17 @@
 //                     BULL RUSH: head down, the great shoulder first, the maul trailing
 //   THE BATTLE AXE    the Thrower: two chops, then it leaves his hand and comes back to it; AXE THROW over the head with both hands; AXE CYCLONE: an axe in each hand, one turn, and both are away
 // Keys as in warrior_blows.ts: what is not said is his guard with that weapon. `turn`: how far all of him has gone round on the spot (to his left), said apart, so that a pose in a turn is the pose.
-import { WF_BODY, hangCoat, clothNow, inHand, onArm, paintFirst, swordOf } from '../warrior_first';
+import { WF_BODY, hangCoat, clothNow, inHand, onArm, paintFirst, sideCam, swordOf } from '../warrior_first';
 import type { ArmOf, Coat, HeldAt } from '../warrior_first';
-import { WF_MOVES, WF_REST } from '../warrior_first_moves';
+import { WF_MOVES, WF_REST, aroundAt, drape, skeletonAt } from '../warrior_first_moves';
+import type { WfMove } from '../warrior_first_moves';
 import { FRIEND_RIM } from '../hero3_knight';
 import type { WuSide } from '../warrior_up';
 import { aimFor, bonesAt, solve } from '../skeleton';
 import type { Bones, Key3, Skeleton, V3 } from '../skeleton';
 import { layBrush, laySplinters } from './stroke';
-import { add, at3, clamp, len, norm, sub, tones } from '../first_paint';
-import type { Form, Painted, Stuff } from '../first_paint';
+import { Form, add, at3, clamp, len, norm, paint, sub, tones } from '../first_paint';
+import type { Painted, Stuff } from '../first_paint';
 import { hash } from '../kit';
 import { GL0, L, LB, Q, RB, at, flow, hold as held, onToes, pointOf, stepped } from './warrior_blows';
 import type { P } from './warrior_blows';
@@ -400,6 +401,50 @@ put({
   keys: flow([at(0, WIDE, { pz: -11, pitch: 0, bend: 0 }, hold(5, -38, 46, 272, 4), LH(5, 38, 46, 20)), at(3, WIDE, { pz: -16, pitch: 8, bend: 10 }, hold(8, -35, 40, 276, 0), LH(8, 35, 38, 24)), at(9, WIDE, { pz: -17, pitch: 12, bend: 14 }, hold(16, -28, 36, 300, 0), LH(16, 27, 34, 30)), at(18, WAIT), at(30, WAIT)].map((k) => ({ ...k, pose: { ...H0, ...k.pose } })), FR / 2, H0),
 });
 // =====================================================================================================================================================
+// WHAT HE DOES WITH ANY WEAPON, the keys of his great sword (art/warrior_first_moves.ts) with a heavy head in his hands
+/** Keys made for the sword's guard, told for the heavy one: as far as a key leaves the hilt and the blade where the guard has them, so far is the haft left where its own guard has it. */
+const heavy = (keys: readonly Key3[], lift = 1): Key3[] => keys.map((k) => {
+  const q = { ...k.pose } as Record<string, number>;
+  if (q.rhIn !== 0) for (const f of ['rhx', 'rhy', 'rhz', 'wAz', 'wEl', 'wRoll'] as const) q[f] = (H0[f] as number) + ((q[f] ?? (S0[f] as number)) - (S0[f] as number)) * (f === 'wEl' ? lift : 1);
+  if (q.lhIn === undefined || q.lhIn === 3) { q.lhIn = 3; q.lhx = H0.lhx; }
+  return { ...k, pose: q as unknown as P };
+});
+const W0 = WF_MOVES;
+for (const arm of ['axe', 'hammer'] as const) {
+  put({ name: 'stand', arm, n: 60, loop: true, wind: [-46, 8, 4], keys: heavy(W0.stand.keys) });
+  // (running: the haft at his right hip, the head behind him)
+  put({ name: 'run', arm, n: 15, loop: true, wind: [-104, 0, 0], stride: 2.18, keys: runKeys.map((k) => { const q = k.pose as Record<string, number>; return { ...k, pose: { ...q, rhx: q.rhx - 2.5, rhy: 2.4, rhz: -17.5, lhIn: 3, lhx: -11.4, wAz: q.wAz + 2, wEl: q.wEl + 26, wRoll: 180 } as unknown as P }; }) });
+  put({ name: 'struck_f', arm, n: 13, wind: [0, 0, 0], keys: heavy(W0.struck_f.keys) });
+  put({ name: 'struck_b', arm, n: 13, wind: [0, 0, 0], keys: heavy(W0.struck_b.keys) });
+}
+/** (the sword's stood keys of his roll and his fall, as they are: the haft where the blade was; the head of a fallen man's weapon on the floor, its butt up) */
+const LIKE: Readonly<Record<string, string>> = { roll: 'roll', fall: 'fall', town_stand: 'town', town_run: 'townrun' };
+export const LENT = Object.keys(LIKE);
+export const lentMove = (name: string): WfMove => (WF_MOVES as unknown as Record<string, WfMove>)[LIKE[name]];
+
+/** RUNNING WITH EMPTY HANDS while the axe is out: his town run's arms on his fighting run's legs, his head lower. */
+put({ name: 'run_empty', arm: 'axe', n: 15, loop: true, wind: [-104, 0, 0], stride: 2.18, empty: () => true, limp: () => [0.15, 0.35], keys: WF_MOVES.townrun.keys.map((k, i) => { const q = k.pose as Record<string, number>, r = runKeys[Math.min(i, runKeys.length - 1)].pose as Record<string, number>; return { at: k.at, ease: 'lin' as const, pose: { ...r, pitch: 17, bend: 12, yaw: q.yaw, twist: q.twist, side: 0, rhIn: q.rhIn ?? 0, rhx: q.rhx, rhy: q.rhy, rhz: q.rhz, lhIn: q.lhIn ?? 0, lhx: q.lhx, lhy: q.lhy, lhz: q.lhz, le: q.le ?? 0, re: q.re ?? 0 } as unknown as P }; }) });
+
+// HE STRIKES AS HE WALKS (the axe's and the maul's: with the great sword he never does): from the hips up the blow, under them his own steps at his own pace, each blow beginning with the step the one before
+// it ended on. 0 the way he faces, 1 to his left, 2 backwards, 3 to his right (heroes/kit.gd _way_of).
+const STEPS = 14, A_BLOW = 20;
+const walkingIn = (m: More, way: number): More => {
+  const n = Math.min(m.n, m.hit! + 13), at0 = (f: number): Bones => bonesAt(m.keys, restOf(m.arm), f * FR), turn = way * 90, c = Math.cos(turn * D), s = Math.sin(turn * D);
+  const keys: Key3[] = [];
+  for (let j = 0; j <= 2 * n; j++) {
+    const f = j / 2, b = at0(f), u = (((f + A_BLOW * Math.max(0, Number(m.name.slice(3)) - 1 || 0)) / STEPS) * RUN_T) % RUN_T, g = bonesAt(runKeys, S0, u) as Bones, d = g.lfx, e = g.rfx;
+    // (the steps are short and low, his knees bent; his hips as low as the blow has them, no lower than his legs bear; what the blow has him lean out over his feet he keeps, by half)
+    const l: V3 = [6 + d * 0.85 * c, 3 + d * 0.85 * s, g.lfz * 0.7], r: V3 = [-6 + e * 0.85 * c, -3 + e * 0.85 * s, g.rfz * 0.7], hx = b.px * 0.55, shift = hx - b.px;
+    const q = { ...b, px: hx, py: b.py * 0.6, pz: Math.max(-13, Math.min(b.pz, -6)) + 0.35 * (g.pz ?? 0), yaw: b.yaw * 0.8, twist: b.twist + b.yaw * 0.2, lfx: l[0], lfy: l[1], lfz: l[2], lfp: g.lfp * 0.7, lft: 8, lk: 10, rfx: r[0], rfy: r[1], rfz: r[2], rfp: g.rfp * 0.7, rft: -26, rk: -20 } as Bones;
+    if (q.rhIn === 2) q.rhx += shift;
+    if (q.lhIn === 2) q.lhx += shift;
+    keys.push({ at: f * FR, ease: 'lin', pose: q });
+  }
+  return { ...m, name: `${m.name}_walk${way}`, n, keys, after: undefined };
+};
+for (const m of [...MORE]) if (m.arm !== 'sword' && /^(tap\d|hold)$/.test(m.name) && !(m.arm === 'hammer' && m.name === 'hold')) for (let w = 0; w < 4; w++) put(walkingIn(m, w));
+
+// =====================================================================================================================================================
 // HIM IN A MOVE: his coat stepped through it 240 times a second; the stroke of what he strikes with a picture of its own over him
 const DT = 1 / 240, COATS = new Map<string, Coat[]>(), BONES = new Map<string, Skeleton>();
 export function inMove(m: More, f: number): Skeleton { const k = `${m.arm} ${m.name} ${f.toFixed(3)}`; let s = BONES.get(k); if (!s) BONES.set(k, (s = moreSkeleton(m, f))); return s; }
@@ -456,6 +501,20 @@ export function morePicture(m: More, side: WuSide, f: number, arm: ArmOf | null,
   const d = new Uint8ClampedArray(him.px.d);
   for (let i = 0; i < d.length; i += 4) if (over[i + 3]) d.set(over.subarray(i, i + 4), i);
   return { d, over, him };
+}
+/** What he does with any weapon, as his figure's file has it (roll, fall, town), this weapon in his hands or on his back. */
+export function lentPicture(name: string, side: WuSide, i: number, arm: ArmOf | null): Seen {
+  const m = lentMove(name), c = (LENT_COATS.get(name) ?? LENT_COATS.set(name, drape(m)).get(name))!, him = paintFirst(skeletonAt(m, i, m.fps), side, { ...aroundAt(m, i, c), ...(arm ? { arm } : {}) }).drawn;
+  return { d: him.px.d, over: null, him };
+}
+const LENT_COATS = new Map<string, Coat[]>();
+/** THE AXE IN THE AIR, by itself: spinning flat about its balance, a fan of light behind each edge; picture `i` of `FLY`. */
+export const FLY = 8;
+export function flyPicture(arm: ArmOf, i: number): Uint8ClampedArray {
+  const cam = sideCam('front'), form = new Form(), heart = 26, at0 = (deg: number): HeldAt => { const a = deg * D, d: V3 = [Math.cos(a), Math.sin(a), 0.1]; return { at: at3([0, 0, 0], d, -heart), point: norm(d), across: norm([-Math.sin(a), Math.cos(a), 0]) }; }, h = at0((i * 360) / FLY);
+  arm.lay(form, h, 1);
+  layBrush(form, Array.from({ length: 37 }, (_, j) => { const q = at0((i * 360) / FLY - 8 - j * 5.4); return { root: at3(q.at, q.point, 24), tip: at3(q.at, q.point, 50) }; }), { seed: 3, colours: GLOW, inner: 0, tail: 0.8, bristles: 10 });
+  return paint(form, cam, { rim: null, group: (n) => n }).px.d;
 }
 export const ALL: readonly More[] = MORE;
 export const moreOf = (arm: ArmKind, name: string): More => { const m = MORE.find((q) => q.arm === arm && q.name === name); if (!m) throw new Error(`no ${name} with the ${arm}`); return m; };
