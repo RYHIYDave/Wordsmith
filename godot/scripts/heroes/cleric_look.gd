@@ -83,15 +83,17 @@ static func _rag(x: int, y: int) -> float:
 	return float((n ^ (n >> 16)) & 0xffff) / 65535.0
 
 
+## (the lists the ball goes round over her head in, standing and on her way)
+const ROUND := ["big_1", "big_2", "big_3", "big_walk", "big_walk_2", "big_walk_3"]
 func _torn() -> void:
 	_torn_now = false
 	_wisps.dots.clear()
 	_wisps.queue_redraw()
 	var n_: String = kit._shown[0]
-	var L: Dictionary = kit.h.art.lists.get(n_, {})
+	var L: Dictionary = kit.art_shown().lists.get(n_, {})
 	# (the second blow is the shield's: the ball only goes round behind her)
 	var tap: bool = n_ in ["tap1", "tap3"]
-	if L.is_empty() or L.get("tip") == null or not (tap or n_ in ["big_1", "big_2", "big_3", "big_go"]) or not kit.h.alive:
+	if L.is_empty() or L.get("tip") == null or not (tap or n_ == "big_go" or n_ in ROUND) or not kit.h.alive:
 		return
 	var i: int = kit._shown[1]
 	var hit := roundi(float(L["hit"]) * float(L["fps"])) if L.get("hit") != null else 0
@@ -106,14 +108,14 @@ func _torn() -> void:
 	var mid := foot - Vector2(0.0, 40.0)
 	# (round over her head: the middle of that circle, not she, is what it goes round)
 	var flat := 1.7
-	if n_ in ["big_1", "big_2", "big_3"]:
+	if n_ in ROUND:
 		mid = foot + _middle_of(n_, L)
 		flat = 2.0
 	# (where the iron was: [round her, how far off]; one that is much nearer her than both beside it, the chain slack for a picture, is led past)
 	var round_ := PackedFloat32Array()
 	var off := PackedFloat32Array()
 	for j in range(from, i + 1):
-		var p: Vector2 = kit.h.art.tip(n_, kit.h._side, posmod(j, int(L["n"])))
+		var p: Vector2 = kit.art_shown().tip(n_, kit.h._side, posmod(j, int(L["n"])))
 		if p == Vector2.INF:
 			continue
 		var v := (foot + p * 2.0 - mid) * Vector2(1.0, flat)
@@ -163,9 +165,9 @@ var _mids := {}
 func _middle_of(n_: String, L: Dictionary) -> Vector2:
 	var key := "%s %d" % [n_, kit.h._side]
 	if not _mids.has(key):
-		var box := Rect2(kit.h.art.tip(n_, kit.h._side, int(L["n"]) - 1) * 2.0, Vector2.ZERO)
+		var box := Rect2(kit.art_shown().tip(n_, kit.h._side, int(L["n"]) - 1) * 2.0, Vector2.ZERO)
 		for j in range(int(L["n"]) - 12, int(L["n"])):
-			box = box.expand(kit.h.art.tip(n_, kit.h._side, j) * 2.0)
+			box = box.expand(kit.art_shown().tip(n_, kit.h._side, j) * 2.0)
 		_mids[key] = box.get_center()
 	return _mids[key]
 
@@ -179,7 +181,7 @@ func flail_again(c: Node2D) -> void:
 	var from: Vector2 = kit.root()
 	if to == Vector2.INF or from == Vector2.INF or to.distance_to(from) < 8.0:
 		return
-	var f: Dictionary = kit.h.art.frame(kit.h._side, Art.number(n_), kit._shown[1])
+	var f: Dictionary = kit.art_shown().frame(kit.h._side, Art.number(n_), kit._shown[1])
 	var tex: AtlasTexture = f["tex"]
 	var big: float = f["scale"]
 	var foot := at(kit.h.world, kit.h._lift)

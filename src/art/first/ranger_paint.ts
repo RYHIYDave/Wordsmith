@@ -44,6 +44,8 @@ export interface Stuff {
   glows?: boolean;
   /** What burning things do to it (1; 0 nothing). */
   takes?: number;
+  /** (THE LINE) It burns and yet is his (his feather): it carries the dark line as he does. What burns in the air about him has none. */
+  lined?: boolean;
 }
 /** A line that burns and lights what faces it: `r` how far, `k` how strongly. */
 export interface Lamp { a: V3; b: V3; r: number; k: number; hue?: readonly RGB[] }
@@ -185,7 +187,11 @@ export const SUN: V3 = norm([-0.56, 0.58, 0.62]);
 
 const S = 4;
 export interface Painted { px: Px; /** how near the eye each dot is, the part it is of (-1 none), its tone */ z: Float32Array; part: Int32Array; tone: Int8Array; names: readonly string[] }
-export interface PaintOpts { rim?: string | null; /** the whole of him as one body: lighter toward the light, darker away, round `c`, `r` dots big, by `k` tones */ form?: { c: V3; r: number; k: number }; /** what is further than `c` by `r` is a tone darker */ depth?: { c: V3; r: number; k: number }; sun?: V3 }
+export interface PaintOpts { rim?: string | null; /** the whole of him as one body: lighter toward the light, darker away, round `c`, `r` dots big, by `k` tones */ form?: { c: V3; r: number; k: number }; /** what is further than `c` by `r` is a tone darker */ depth?: { c: V3; r: number; k: number }; sun?: V3; /** (THE RANGER ADDED) of the parts so named, a scrap that hangs on nothing is taken away */ tidy?: RegExp; /** of the parts so named, a few dots that come through what lies over them (an arrow's end through his cloak) are given to that; however many they are, if none of `rooted` (his quiver) is seen with them */ under?: RegExp; rooted?: RegExp;
+  /** THE LINE OF ALL TWELVE HEROES (the owner's pick of 26 December 2026, shown them all both ways: “Yeah A for the lining”): one dot of this colour where he ends on the side away from the light, inside the friend's
+   * edge, and where one part of him ends before another, as art/anew_solid.ts lays it on the live heroes: on the farther one, one dot, never two, none inside one part. `whole`: which parts are one thing (a hand, a
+   * hat) and share one line. None: no line. */
+  line?: { hue: RGB; whole: (name: string) => string } }
 
 /** HIM, PAINTED. */
 export function paint(f: Form, cam: Cam, o: PaintOpts = {}): Painted {
@@ -290,6 +296,26 @@ export function paint(f: Form, cam: Cam, o: PaintOpts = {}): Painted {
     looks[k] = { nx, ny, nz, nl: Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]), sun: sun / c, occ: 0, u: UU[b] * u + UU[b + 2] * v + UU[b + 4] * r, v: UU[b + 1] * u + UU[b + 3] * v + UU[b + 5] * r,
       p: [P[a] * u + P[a + 3] * v + P[a + 6] * r, P[a + 1] * u + P[a + 4] * v + P[a + 7] * r, P[a + 2] * u + P[a + 5] * v + P[a + 8] * r], w: [w0 / lw, w1 / lw, w2 / lw], tag: f.tag[t] };
   }
+  if (o.tidy) {
+    const seen = new Uint8Array(M);
+    for (let k0 = 0; k0 < M; k0++) {
+      if (part[k0] < 0 || seen[k0]) continue;
+      const g = [k0]; seen[k0] = 1; let all = true;
+      for (let i = 0; i < g.length; i++) { const k = g[i], x = k % w, y = (k - x) / w; if (!o.tidy.test(f.names[part[k]])) all = false; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const X2 = x + a, Y2 = y + b, j = Y2 * w + X2; if (X2 < 0 || Y2 < 0 || X2 >= w || Y2 >= h || seen[j] || part[j] < 0) continue; seen[j] = 1; g.push(j); } }
+      if (all && g.length < 60) for (const k of g) part[k] = -1;
+    }
+  }
+  if (o.under) {
+    const seen = new Uint8Array(M), hid = (k: number): boolean => part[k] >= 0 && (o.under as RegExp).test(f.names[part[k]]);
+    for (let k0 = 0; k0 < M; k0++) {
+      if (seen[k0] || !hid(k0)) continue;
+      const g = [k0], about = new Map<number, number>(); let open = false; seen[k0] = 1;
+      for (let i = 0; i < g.length; i++) for (const d of [-1, 1, -w, w]) { const j = g[i] + d; if (j < 0 || j >= M || part[j] < 0) { open = true; continue; } if (hid(j)) { if (!seen[j]) { seen[j] = 1; g.push(j); } } else about.set(part[j], (about.get(part[j]) ?? 0) + 1); }
+      // (only what one part has all round it)
+      if (open || about.size !== 1 || g.length > (o.rooted && !g.some((k) => (o.rooted as RegExp).test(f.names[part[k]])) ? 140 : 14)) continue;
+      for (let i = g.length - 1; i >= 0; i--) for (const d of [-1, 1, -w, w]) { let j = g[i] + d; while (j >= 0 && j < M && hid(j)) j += d; if (j >= 0 && j < M && part[j] >= 0) { part[g[i]] = part[j]; stuff[g[i]] = stuff[j]; looks[g[i]] = looks[j]; z1[g[i]] = z1[j]; break; } }
+    }
+  }
   // --- its tone
   const tone = new Int8Array(M).fill(-1), fixed = new Uint8Array(M), heart = o.form ? cam.at(o.form.c) : [0, 0], deepAt = o.depth ? cam.near(o.depth.c) : 0;
   const lit2 = Math.hypot(L[0], L[1]) || 1;
@@ -352,6 +378,34 @@ export function paint(f: Form, cam: Cam, o: PaintOpts = {}): Painted {
       if (to >= 0) for (const k of g) tone[k] = to;
     }
   }
+  // --- where one part ends before another: on the farther one
+  const ink = new Uint8Array(M), has = (k: number): boolean => { const q = f.stuffs[stuff[k]]; return !q.glows || !!q.lined; };
+  if (o.line) {
+    const of = f.names.map(o.line.whole), dep = new Float32Array(M), area = new Map<string, number>();
+    for (let k = 0; k < M; k++) if (part[k] >= 0) area.set(of[part[k]], (area.get(of[part[k]]) ?? 0) + 1);
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+      const k = y * w + x;
+      // (what is only a few dots of him keeps them)
+      if (part[k] < 0 || !has(k) || (area.get(of[part[k]]) as number) < 14 || (f.stuffs[stuff[k]].bold ?? 1) > 2) continue;
+      for (const j of [k - 1, k + 1, k - w, k + w]) if (part[j] >= 0 && of[part[j]] !== of[part[k]] && has(j)) dep[k] = Math.max(dep[k], z1[j] - z1[k]);
+      if (dep[k] > 0.8) ink[k] = 1;
+    }
+    // (never two: of four dots in a square the one that lies least deep goes, him outside counted in where the line runs round him)
+    const round = (k: number): boolean => part[k] < 0 && ((part[k - 1] >= 0 && has(k - 1)) || (k >= w && part[k - w] >= 0 && has(k - w)));
+    for (let y = 1; y < h - 2; y++) for (let x = 1; x < w - 2; x++) {
+      const q = [y * w + x, y * w + x + 1, (y + 1) * w + x, (y + 1) * w + x + 1];
+      if (!q.every((k) => ink[k] || round(k))) continue;
+      const own = q.filter((k) => ink[k]); if (own.length) ink[own.reduce((a, b) => (dep[a] <= dep[b] ? a : b))] = 0;
+    }
+    // (a scrap of a line is none)
+    const seen = new Uint8Array(M);
+    for (let k0 = 0; k0 < M; k0++) {
+      if (!ink[k0] || seen[k0]) continue;
+      const g = [k0]; seen[k0] = 1;
+      for (let i = 0; i < g.length; i++) for (const d of [-1, 1, -w, w, -w - 1, -w + 1, w - 1, w + 1]) { const j = g[i] + d; if (j >= 0 && j < M && ink[j] && !seen[j]) { seen[j] = 1; g.push(j); } }
+      if (g.length < 4) for (const k of g) ink[k] = 0;
+    }
+  }
   // --- the marks
   const col = new Map<number, RGB>();
   for (const m of f.marks) {
@@ -382,8 +436,8 @@ export function paint(f: Form, cam: Cam, o: PaintOpts = {}): Painted {
     const k = y * w + x;
     if (part[k] < 0) continue;
     const s = f.stuffs[stuff[k]], d = looks[k] as Look;
-    let c = col.get(k) ?? s.tones[tone[k]];
-    if (!s.glows && (s.takes ?? 1) > 0 && f.lamps.length && !col.has(k)) for (const l of f.lamps) {
+    let c = ink[k] && o.line ? o.line.hue : col.get(k) ?? s.tones[tone[k]];
+    if (!s.glows && !ink[k] && (s.takes ?? 1) > 0 && f.lamps.length && !col.has(k)) for (const l of f.lamps) {
       const ab = sub(l.b, l.a), t = clamp(dot(sub(d.p, l.a), ab) / (dot(ab, ab) || 1)), to = sub(add(l.a, mul(ab, t)), d.p), far = len(to);
       if (far > l.r * 2.5) continue;
       const e = ((s.takes ?? 1) * l.k * (0.25 + 0.75 * Math.max(0, dot(d.w, to) / (far || 1)))) / (1 + (far / l.r) ** 2), hue = l.hue ?? GLOW, i = Math.round((tone[k] / (s.tones.length - 1)) * (hue.length - 1));
@@ -392,6 +446,11 @@ export function paint(f: Form, cam: Cam, o: PaintOpts = {}): Painted {
     const i = (y + oy) * W + x + ox;
     zOut[i] = z1[k]; partOut[i] = part[k]; toneOut[i] = tone[k];
     d8[i * 4] = c[0]; d8[i * 4 + 1] = c[1]; d8[i * 4 + 2] = c[2]; d8[i * 4 + 3] = 255;
+  }
+  if (o.line) {
+    const at: number[] = [], him = (i: number): boolean => { const q = partOut[i]; if (q < 0) return false; const st = f.stuffs[f.of[q]]; return !st.glows || !!st.lined; };
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; if (partOut[i] < 0 && (him(i - 1) || him(i - W))) at.push(i); }
+    for (const i of at) { d8[i * 4] = o.line.hue[0]; d8[i * 4 + 1] = o.line.hue[1]; d8[i * 4 + 2] = o.line.hue[2]; d8[i * 4 + 3] = 255; }
   }
   for (const r of f.wires) {
     const at = r.pts.map((p) => { const [x, y] = cam.at(p); return [x, y, cam.near(p)] as const; }), last = at.length - 1, id = f.names.indexOf(r.name);

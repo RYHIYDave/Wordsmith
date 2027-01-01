@@ -5,6 +5,8 @@
 ##   rules  the switch: a fight of each, line for line the same with it off and on; its lists as long as the old; asleep, woken, struck, thrown,
 ##          dying: what is shown; how much of them is held
 ##   burn   one of each burning, poisoned, chilled: a still
+##   close  the King's Knight's overhead blow on a hero who stands still, from up against him to seven tiles off: struck at each (his words, 26 Dec 2026:
+##          “they don't do any damage if you're close on the overhead swing”); and beside him or behind him, not
 ##   film   (with --write-movie) each asleep, waking, coming, striking, thrown and dying, in packs, on its own floor
 extends RefCounted
 
@@ -112,6 +114,8 @@ func run(main, hero, dir: String) -> void:
 					await _still(k, dir, 15, "crowd")
 				"burn":
 					await _burn(k, dir)
+				"close":
+					await _close(k)
 				_:
 					await _rules(k)
 	print("PALACEGUARDS %s: %d checks, %d wrong" % [_arg("who", "all"), n, bad])
@@ -419,3 +423,33 @@ func _film(who: PackedStringArray) -> void:
 		await M._wait(1.4)
 		RenderingServer.frame_post_draw.disconnect(_keep)
 		print("CUT %s %d %d" % [k, from, Engine.get_frames_drawn()])
+
+
+func _close(kind: String) -> void:
+	var c := await _to(kind)
+	for q in [[0.55, 0.0, true], [0.9, 0.0, true], [1.3, 0.0, true], [1.8, 0.0, true], [2.4, 0.0, true], [4.0, 0.0, true], [6.5, 0.0, true], [2.0, 90.0, false], [2.0, 180.0, false]]:
+		_empty()
+		await M._wait(0.2)
+		h.unhurt = false
+		h.max_life = 1e6
+		h.life = 1e6
+		h.world = c
+		h._place()
+		var at := c + Vector2(float(q[0]), 0.0)
+		var m = _call(kind, at, 0, Vector2(-1, 0))
+		m.max_life = 1e6
+		m.life = 1e6
+		var hits := 0
+		var was: float = h.life
+		# (he strikes where he stands: held to his place, and to the way he looks)
+		for i in 330:
+			h.world = c
+			m.world = at
+			if float(q[1]) != 0.0 and m.h2 != null and m.h2.act != null:
+				h.world = at + (m.face as Vector2).rotated(deg_to_rad(float(q[1]))) * float(q[0])
+			await M.get_tree().process_frame
+			if h.life < was - 0.5:
+				hits += 1
+			was = h.life
+		_line((hits > 0) == bool(q[2]), "%s: %.2f tiles off%s: struck %d times in eleven seconds" % [kind, q[0], "" if float(q[1]) == 0.0 else ", %d degrees from the way he looks" % int(q[1]), hits])
+	h.unhurt = true

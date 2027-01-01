@@ -61,6 +61,8 @@ func run(main, hero, d: String) -> void:
 
 
 func _bring(run: Dictionary) -> void:
+	# (told of his one life already: its panel stands before everything and stops the game)
+	run["oneLife"] = true
 	Save.restore_run(M, run)
 	M._restored = run
 	M.set_class(str(run.get("cls", "warrior")), false)
@@ -541,6 +543,8 @@ func _lineup() -> void:
 			out = img.duplicate()
 		var at: Vector2 = h._sprite.get_global_transform_with_canvas().origin
 		print("ALLHEROES lineup: %s at %s of %s" % [who[i], at, img.get_size()])
+		# (and each by himself, for a line laid out after)
+		img.get_region(Rect2i(roundi(at.x) - 80, roundi(at.y) - 110, 160, 140)).save_png("%s/one_%s.png" % [dir, who[i]])
 		if not big:
 			var left := 38 if i <= 1 else 25
 			var mine := Rect2i(roundi(at.x) - left, roundi(at.y) - 86, left + 25, 104)

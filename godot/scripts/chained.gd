@@ -748,7 +748,7 @@ func _want(m, figure: String) -> void:
 ## (its lists read: it is in hand; `now`: waited for)
 func _take_next(now := false) -> void:
 	if _making >= 0 and (now or WorkerThreadPool.is_task_completed(_making)):
-		WorkerThreadPool.wait_for_task_completion(_making)
+		preload("res://scripts/wait_beside.gd").done(_making)
 		_making = -1
 		_next = _made["fig"]
 		_made = {}
@@ -773,7 +773,7 @@ func _read_ahead(dt: float, m) -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE and _making >= 0:
-		WorkerThreadPool.wait_for_task_completion(_making)
+		preload("res://scripts/wait_beside.gd").done(_making)
 
 
 # --- his pictures' own sums (art/chained_action.ts, art/chained_action_fx.ts, art/chained_look.ts; game/bosses.ts) ---
