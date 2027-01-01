@@ -184,8 +184,9 @@ func _tap(_b: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n: in
 	frac *= share_of(last)
 	if h.has("ssaim") and _stood >= 0.6:
 		frac *= 1.6
+	# (300% in place of 200%: a round with the talent is worth 700%, what it was while the last was doubled from 100%)
 	if last and h.has("sssixth"):
-		frac *= 2.0
+		frac *= 1.5
 	shoot(0, from, way.rotated(0.12 * n), float(_def(0)["range"]), frac, [], n, false, {"of": of, "last": last, "bounce": h.has("sswall"),
 		"leaps": (2 if h.has("sstwice") else 1) if h.has("ssjump") else 0, "pierce": last and h.has("ssheart") or bool(h.loadout.r(0)["pierce"])})
 	if first and n == 0:

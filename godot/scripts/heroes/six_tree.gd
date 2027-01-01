@@ -28,7 +28,7 @@ static func make(cls: String, like: Dictionary) -> Dictionary:
 	for id in S.NODES:
 		var n: Array = S.NODES[id]
 		var t := {"id": id, "name": n[0], "path": n[1], "at": (n[2] as Array).duplicate(), "from": (n[3] as Array).duplicate(), "joined": (n[3] as Array).duplicate(),
-			"big": n[4], "text": n[5], "word": null, "mods": [], "remade": false, "pick": null, "works": true, "rows": n[6]}
+			"big": n[4], "text": load("res://scripts/first/first.gd").card(cls, id, n[5]), "word": null, "mods": [], "remade": false, "pick": null, "works": true, "rows": n[6]}
 		all.append(t)
 		by[id] = t
 	for t in all:

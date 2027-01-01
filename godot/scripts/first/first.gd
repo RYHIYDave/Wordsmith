@@ -35,6 +35,14 @@ const SAYS := {"ssshot": {"desc": "Shoot one enemy for 80% damage. Your 6th shot
 	"ssdance": {"dmg": 0.36, "desc": "Hold up to 3 seconds: you dance where your thumb leads and fire 10 shots a second at enemies within 6m, for 36% damage each. Nothing can grab or push you. You end reloaded."}}
 
 
+## What a talent of his says while he is drawn new (heroes/six_tree.gd make); any other, `was`.
+const CARDS := {"sssixth": "Your last shot before you reload deals 300% damage instead of 200%."}
+
+
+static func card(c: String, id: String, was: String) -> String:
+	return str(CARDS.get(id, was)) if c == "spellslinger" and on(c) else was
+
+
 static func words_in(D: Dictionary) -> void:
 	if not on("spellslinger") or not D["classes"].has("spellslinger"):
 		return
