@@ -41,7 +41,8 @@ func _colours() -> void:
 	var img: Image = file._kept.get_image()
 	var to: Array = more["looks"][clampi(w, 0, (more["looks"] as Array).size() - 1)]
 	for n in (more["wand"] as Array).size():
-		var at := (file.d["inks"] as Array).find(more["wand"][n])
+		var at: int = (file.d["inks"] as Array).find(more["wand"][n])
+		at = file.place_of(at) if at >= 0 else -1
 		if at >= 0:
 			img.set_pixel(at, 0, Color(str(to[n])))
 	(file._kept as ImageTexture).update(img)

@@ -7301,6 +7301,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 	if _arg("only") == "firstwhole":
 		await load("res://scripts/first/whole.gd").new().run(self, hero, dir)
 		return
+	# (any hero drawn new, every move of his once, seen: --only=firsttry: first/try_hero.gd)
+	if _arg("only") == "firsttry":
+		await load("res://scripts/first/try_hero.gd").new().run(self, hero, dir)
+		return
 	# (and what must not change for him has not: --only=firstcheck: first/check_first.gd)
 	if _arg("only") == "firstcheck":
 		await load("res://scripts/first/check_first.gd").new().run(self, hero, dir)

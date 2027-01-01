@@ -48,7 +48,7 @@ func frame(side: int, list: int, i: int) -> Dictionary:
 				for c in file.d["inks"]:
 					var q := Color.html(str(c))
 					cols.append_array(PackedByteArray([q.r8, q.g8, q.b8, q.a8]))
-				_inks = First.File._list(cols)
+				_inks = file.laid(cols)
 			var own: Texture2D = file.sheet(k).duplicate()
 			own.set_meta(&"ink_list", _inks)
 			_sheets[k] = own

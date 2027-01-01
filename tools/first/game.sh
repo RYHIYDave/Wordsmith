@@ -16,4 +16,4 @@ while kill -0 $RUN 2>/dev/null; do
 done
 wait $RUN 2>/dev/null
 grep -E "SCRIPT ERROR" -A2 "$OUT/log" | head -${ERRORS:-12}
-grep -E "^CHECK |^FIRST |^FILM |^ENDS |^STILLS |^ANSWERS |^SPOT " "$OUT/log"
+grep -E "^CHECK |^FIRST |^FILM |^ENDS |^STILLS |^ANSWERS |^SPOT |^TRY " "$OUT/log"

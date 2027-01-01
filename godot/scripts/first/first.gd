@@ -88,6 +88,7 @@ class File extends RefCounted:
 	func _init(at: String, name: String) -> void:
 		d = JSON.parse_string(Ink.words("%s/%s.json" % [at, name]))
 		lists = d["lists"]
+		_packed_order("%s/%s" % [at, d["sheets"][0]])
 		var cols := PackedByteArray()
 		for c in d["inks"]:
 			var k := Color.html(str(c))
@@ -99,16 +100,48 @@ class File extends RefCounted:
 				var thin := cols[i * 4 + 3] < 255
 				light[i * 4 + 3] = cols[i * 4 + 3] if thin else 0
 				cols[i * 4 + 3] = 0 if thin else 255
-			rim = _list(light)
-		var list := _list(cols)
+			rim = laid(light)
+		var list := laid(cols)
 		_kept = list
 		_at = at
 		sheets.resize((d["sheets"] as Array).size())
 
 
+	## IN THE APP his sheets are packed (tools/pack_pictures.py), and a dot's byte is its colour's place in the PACK's list, not in `inks`: [place: which of `inks`]; empty: the PNGs themselves.
+	var _order := PackedInt32Array()
+
+	func _packed_order(png: String) -> void:
+		var p: String = png if _own_png(png) else Ink.path(png)
+		if not p.ends_with(".ink"):
+			return
+		var b := FileAccess.open(p, FileAccess.READ)
+		b.seek(16)
+		var n := b.get_32()
+		b.seek(52)
+		var by := {}
+		for i in (d["inks"] as Array).size():
+			by[Color.html(str(d["inks"][i])).to_abgr32()] = i
+		for i in n:
+			_order.append(int(by.get(b.get_32(), 0)))
+
+	## A list of colours, as `inks` has them in order, as his sheets want it.
+	func laid(cols: PackedByteArray) -> Texture2D:
+		if _order.is_empty():
+			return _list(cols)
+		var out := PackedByteArray()
+		for i in _order:
+			out.append_array(cols.slice(i * 4, i * 4 + 4))
+		return _list(out)
+
+	## Where number `i` of `inks` stands in that list (-1: no dot has it).
+	func place_of(i: int) -> int:
+		return i if _order.is_empty() else _order.find(i)
+
 	func sheet(n: int) -> Texture2D:
 		if sheets[n] == null:
 			sheets[n] = Ink.told(_sheet("%s/%s" % [_at, d["sheets"][n]]), _kept)
+			# (a packed one comes with the pack's own list)
+			sheets[n].set_meta(&"ink_list", _kept)
 		return sheets[n]
 
 
@@ -139,7 +172,7 @@ class File extends RefCounted:
 		var m := ShaderMaterial.new()
 		m.shader = Shader.new()
 		m.shader.code = Ink.PLAIN
-		m.set_shader_parameter(&"ink_list", _list(cols))
+		m.set_shader_parameter(&"ink_list", laid(cols))
 		m.set_meta(&"looks_up", true)
 		_tints[row] = m
 		return m
@@ -150,8 +183,11 @@ class File extends RefCounted:
 		return Ink.Loader.list_of("first " + cols.hex_encode().md5_text(), cols)
 
 	## (as it was painted last, on a machine that has the picture itself: no import to wait for between two bakes; in the app, as every picture is)
+	static func _own_png(png: String) -> bool:
+		return OS.has_feature("editor") and FileAccess.file_exists(png)
+
 	static func _sheet(png: String) -> Texture2D:
-		if OS.has_feature("editor") and FileAccess.file_exists(png):
+		if _own_png(png):
 			var img := Image.new()
 			img.load_png_from_buffer(FileAccess.get_file_as_bytes(png))
 			return ImageTexture.create_from_image(img)
