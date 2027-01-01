@@ -86,11 +86,12 @@ static func dragons() -> bool:
 static func script_of(key: String):
 	if key == "tinkerer" and dragons():
 		key = "tinkerer_dragons"
-	# (THE HEROES FIRST: the battle axe's is the Axe Cyclone: first/axe_cyclone.gd)
-	if key == "warrior_axe" and load("res://scripts/first/first.gd").ON:
-		if not _scripts.has("first"):
-			_scripts["first"] = load("res://scripts/first/axe_cyclone.gd")
-		return _scripts["first"]
+	# (THE HEROES FIRST: another one with the hero drawn new: first/first.gd BIG)
+	var new_: String = load("res://scripts/first/first.gd").big_of(key)
+	if new_ != "":
+		if not _scripts.has(new_):
+			_scripts[new_] = load(new_)
+		return _scripts[new_]
 	if not _scripts.has(key):
 		var p := "res://scripts/heroes/big/%s.gd" % key
 		_scripts[key] = load(p) if ResourceLoader.exists(p) else null

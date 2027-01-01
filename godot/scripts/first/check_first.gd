@@ -25,11 +25,16 @@ func _still() -> void:
 
 ## One round of it, told as numbers.
 func _round(on: bool, room: Vector2) -> Dictionary:
-	First.ON = on
+	First.tried = [str(h.cls)] if on else []
 	if h.first != null and not on:
 		h.first.gone()
 		h.first = null
 	h.first_none = ""
+	# (his pictures, and his rules where he has others: laid anew)
+	M.set_class(h.cls, false)
+	h.talents_changed()
+	h.arm()
+	M._kit_look()
 	for m in M._monsters.list.duplicate():
 		if is_instance_valid(m):
 			M._monsters.list.erase(m)

@@ -45,6 +45,9 @@ FOLDERS = ["monsters", "heroes", "heroes_anew", "brawler_anew", "companions", "f
 # (and the Demon's painted moves: places in demon-anew.json's own list, demon_inks.gd)
 OWN_SHADER = ["demon-shapes.json", "demon_moves.json", "demon_moves_big.json", "demon_moves_walk.json"]
 LIST_FOLDERS = ["monsters", "heroes", "heroes_anew", "brawler_anew"]
+# (THE HEROES DRAWN NEW, a folder each: their sheets are painted one byte a dot, the list of colours in the .json, so there is nothing to pack in them; their lists are long)
+FIRST = sorted("first/" + os.path.basename(d) for d in glob.glob(os.path.join(ASSETS, "first", "*")) if os.path.isdir(d))
+LIST_FOLDERS += FIRST
 LIST_LEAST = 200000
 LIST_MOST = 12 << 20
 LEVEL = int(os.environ.get("INK_LEVEL", "19"))
@@ -109,15 +112,27 @@ def readable(rel):
     """"" or why the packer could not take this sheet: its head only, nothing unpacked."""
     try:
         with Image.open(os.path.join(ASSETS, rel)) as i:
+            if rel.startswith("first/") and i.mode != "L":
+                return rel, "a hero drawn new, and not one byte a dot: %s" % i.mode
             return rel, "" if i.format == "PNG" and i.width > 0 and i.height > 0 else "no PNG: %s" % i.format
     except (OSError, ValueError, SyntaxError) as e:
         return rel, "cannot be read: %s" % e
 
 
+def first_sheets():
+    """Every sheet the heroes drawn new name."""
+    out = []
+    for d in FIRST:
+        for f in sorted(glob.glob(os.path.join(ASSETS, d, "*.json"))):
+            with open(f, encoding="utf-8") as h:
+                out += [r for r in ("%s/%s" % (d, n) for n in json.load(h)["sheets"]) if a_file(r, "%s/%s" % (d, os.path.basename(f)))]
+    return out
+
+
 def only_names():
     """What --names says."""
     figs = figures()
-    todo = [r for v in figs.values() for r in v]
+    todo = [r for v in figs.values() for r in v] + first_sheets()
     with Pool(os.cpu_count()) as pool:
         bad = [q for q in pool.imap_unordered(readable, todo, chunksize=64) if q[1]]
     bad += [(r, "named in %s, and no such file" % of) for r, of in MISSING]

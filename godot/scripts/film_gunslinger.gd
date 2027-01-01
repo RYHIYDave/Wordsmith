@@ -841,7 +841,7 @@ func _fight(tell: Callable) -> void:
 	for q in [[-5.4, -2.4], [-7.0, -1.2], [-6.4, 1.2], [-7.0, 3.0], [-5.0, 4.4], [-3.4, 5.6]]:
 		await _runs(0.33, [_pt(q[0], q[1])])
 		await _runs(0.43, [], true)
-	if M._arg("heroesfirst") == "1":
+	if h.First.on("spellslinger"):
 		# (THE HEROES FIRST: he stands for it, near, so that the cylinder over his head is seen to whirl and to fill, one chamber after the other; and comes away running)
 		tell.call("the reload, near")
 		h.auto_dir = Vector2.ZERO
@@ -871,7 +871,7 @@ func _fight(tell: Callable) -> void:
 	for q in [[0.8, -1.8], [-1.0, -2.6], [-2.8, -1.0], [-3.2, 1.0]]:
 		await _runs(0.3, [_pt(q[0], q[1])])
 		await _runs(0.43, [], true)
-	if M._arg("heroesfirst") == "1":
+	if h.First.on("spellslinger"):
 		tell.call("and the reload on the run")
 		for q in [[-1.6, 2.2], [0.6, 2.0]]:
 			await _runs(0.3, [_pt(q[0], q[1])])

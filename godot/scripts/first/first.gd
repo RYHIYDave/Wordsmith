@@ -1,7 +1,7 @@
-## THE HEROES FIRST (27 December 2026; `--heroesfirst=1`, off): a hero drawn new and a quarter larger, in place of his old pictures, wherever he is seen on a floor or in town.
+## THE HEROES FIRST (27 December 2026; who is in: `IN`, right below): a hero drawn new and a quarter larger, in place of his old pictures, wherever he is seen on a floor or in town.
 ## PICTURES ONLY: what he does, when, how hard and how far stays the rules'. His hit circle, his pace and the floor point under him are as they were.
 ##   HOW A HERO IS ENTERED: his file is there, godot/assets/first/<hero>/<hero>.json with its sheets, as `npx tsx tools/first/bake.ts <hero>` writes it from
-##   tools/first/<hero>_lists.ts (that tool's head says what a list is). No list of names is kept anywhere; a hero without a file is shown as he was, and so is any move his file has not.
+##   tools/first/<hero>_lists.ts (that tool's head says what a list is). A move his file has not he stands through (the log says FIRST MISSING).
 ##   A script of his own, if he needs one: godot/scripts/first/<hero>.gd, `extends "res://scripts/first/first.gd"`; it is taken in place of this one.
 ## hero.gd goes on choosing as ever which picture he is in (his kit, his painted moves, his roll, his big move), and asks here for each one it has chosen (`pic`): this finds the new
 ## list of the same NAME and the same moment of it. So every rule about when a move begins, how it is quickened, held or broken off holds for the new pictures without a word said.
@@ -14,7 +14,11 @@ const Iso := preload("res://scripts/iso.gd")
 const Cloth := preload("res://scripts/first/cloth.gd")
 const Answers := preload("res://scripts/first/answers.gd")
 
-static var ON := false
+## WHO IS IN: THE ONE LIST of the heroes whose new figure is the game's, for everybody, each on the owner's own yes. A name in it: that hero drawn new, with all that goes with it (his rules, his
+## words); not in it: that hero exactly as he was, rules and all. After a change: `python3 tools/old_files.py` and `python3 tools/waiting_files.py` (the old pictures of who is in leave the app, the new
+## ones of who is not stay out of it).
+## FOR A TEST, on the command line: `--heroesfirst=mage,spellslinger` these too; `=1` every hero who has a file; `=0` nobody, the list or not.
+const IN: Array[String] = []
 const DIR := "res://assets/first"
 ## How tall a hero was, sole to crown, and how many of his dots go to a tile of the floor.
 const WAS := 58.0
@@ -45,11 +49,39 @@ static func swipe():
 	return _swipe_
 
 
+## (who is in for this run; null: not asked yet. A check sets it: `tried`)
+static var tried = null
+
+
+## Whether hero `c` is drawn new. All that goes with a hero asks here, by his name.
+static func on(c: String) -> bool:
+	if tried == null:
+		var said: String = load("res://scripts/test_switches.gd").arg("heroesfirst")
+		tried = [] if said == "0" else Array(IN) + (Array(DirAccess.get_directories_at(DIR)) if said == "1" else Array(said.split(",", false)))
+	return c in tried
+
+
+## Hero `c`'s rules while he is drawn new, where they are others than his old ones (main.gd): first/<hero>_kit.gd; else `was`.
+static func kit_of(c: String, was: String) -> String:
+	var p := "res://scripts/first/%s_kit.gd" % c
+	return p if on(c) and ResourceLoader.exists(p) else was
+
+
+## And his big move's (aimed.gd), by its key there: [whose, the script]; "" it is the old one.
+const BIG := {"warrior_axe": ["warrior", "axe_cyclone"], "spellslinger": ["spellslinger", "spellslinger_dance"]}
+
+
+static func big_of(key: String) -> String:
+	return "res://scripts/first/%s.gd" % BIG[key][1] if BIG.has(key) and on(BIG[key][0]) else ""
+
+
 # --- his file, taken in once ---
 
 class File extends RefCounted:
 	var d := {}
+	## (each taken in when something on it is first shown: a page that only shows him standing holds no more of him than that; for a floor all of them at once, `whole`)
 	var sheets: Array[Texture2D] = []
+	var _at := ""
 	var lists := {}
 	var _cut := {}
 
@@ -70,8 +102,19 @@ class File extends RefCounted:
 			rim = _list(light)
 		var list := _list(cols)
 		_kept = list
-		for s in d["sheets"]:
-			sheets.append(Ink.told(_sheet("%s/%s" % [at, s]), list))
+		_at = at
+		sheets.resize((d["sheets"] as Array).size())
+
+
+	func sheet(n: int) -> Texture2D:
+		if sheets[n] == null:
+			sheets[n] = Ink.told(_sheet("%s/%s" % [_at, d["sheets"][n]]), _kept)
+		return sheets[n]
+
+
+	func whole() -> void:
+		for n in sheets.size():
+			sheet(n)
 
 	var _kept: Texture2D
 	## (the colours of the light alone; null: it is in his pictures)
@@ -121,7 +164,7 @@ class File extends RefCounted:
 		var f: Array = d["frames"]
 		var o := n * 7
 		var tex := AtlasTexture.new()
-		tex.atlas = sheets[int(f[o])]
+		tex.atlas = sheet(int(f[o]))
 		tex.region = Rect2(f[o + 1], f[o + 2], f[o + 3], f[o + 4])
 		# (`part`: the same numbers in the game's pixels, two dots each, as the bake's others have them)
 		var out := {"tex": tex, "offset": -Vector2(f[o + 5], f[o + 6]), "scale": 1.0, "first": true,
@@ -130,19 +173,22 @@ class File extends RefCounted:
 		return out
 
 
+## (each is kept by whoever shows it, and goes out of the memory with the last of them; null: there is none of that name)
 static var _files := {}
 
 
 static func _file(name: String):
-	if not _files.has(name):
+	var had = _files[name].get_ref() if _files.get(name) != null else null
+	if had == null and not (_files.has(name) and _files[name] == null):
 		var at := "%s/%s" % [DIR, name.get_slice("-", 0)]
-		_files[name] = File.new(at, name) if Ink.words_here("%s/%s.json" % [at, name]) else null
-	return _files[name]
+		had = File.new(at, name) if Ink.words_here("%s/%s.json" % [at, name]) else null
+		_files[name] = weakref(had) if had != null else null
+	return had
 
 
 ## The new pictures of hero `h` as he is dressed now (hero.gd `first`), null where there are none: asked each time he is shown.
 static func of(h):
-	if not ON:
+	if not on(h.cls):
 		return null
 	var arms: String = h.arms()
 	if h.first != null and h.first.cls == h.cls and h.first.arms == arms and h.first.skin == h.skin:
@@ -158,9 +204,7 @@ static func of(h):
 		return null
 	var own := "res://scripts/first/%s.gd" % h.cls
 	var it = (load(own) if ResourceLoader.exists(own) else load("res://scripts/first/first.gd")).new()
-	# (the one he held till now goes out of the memory with the last that shows it)
-	if h.first != null and h.first.cls == h.cls and h.first.file != f:
-		_files.erase(_files.find_key(h.first.file))
+	f.whole()
 	it.h = h
 	it.cls = h.cls
 	it.arms = arms
@@ -176,7 +220,7 @@ static func of(h):
 
 ## HE AS THE PAGES SHOW HIM (the hero cards, the record, the bag): his new pictures where one of today's files is asked by its numbers; null where he has none, or the switch is off.
 static func stands(cls_: String, look_ := "", guard := false):
-	if not ON:
+	if not on(cls_):
 		return null
 	var f = _file(look_) if look_ != "" and Ink.words_here("%s/%s/%s.json" % [DIR, cls_, look_]) else _file(cls_)
 	return Stands.new(f, guard) if f != null and f.lists.has("town_stand") else null
@@ -208,6 +252,50 @@ class Stands extends RefCounted:
 		var many := int(L["n"])
 		var j := mini(i, many - 1) if list == 115 else int(Time.get_ticks_msec() / 1000.0 * float(L["fps"])) % many
 		return f.frame(int(L["at"][side][j]))
+
+
+## HIS OLD PICTURES ARE NOT TAKEN IN ANY MORE (baked_hero.gd _init asks): whoever asks one of his old files for a picture, the portal he is drawn into, his echo, the daily floor's page, is given the new
+## one of that name and moment. The old lists themselves are still read: the rules go by how long each was. null: this file is nobody's who is in.
+static func in_place_of(group: String, cls_ := ""):
+	var look := cls_ if group.ends_with("cards") or group.ends_with("-card") else group.trim_prefix("aimed-").replace("_anew", "").replace("_moves", "")
+	return InPlace.new(look.get_slice("-", 0).get_slice("_", 0), look) if on(look.get_slice("-", 0).get_slice("_", 0)) else null
+
+
+class InPlace extends RefCounted:
+	var who := ""
+	var look := ""
+	var f = null
+
+	func _init(who_: String, look_: String) -> void:
+		who = who_
+		look = look_
+
+	func frame(a, side: int, list: int, i: int) -> Dictionary:
+		var First = load("res://scripts/first/first.gd")
+		if f == null:
+			f = First._file(look)
+		if f == null:
+			f = First._file(who)
+		var what: String = First._name_of(a, list)
+		while what != "" and not f.lists.has(what):
+			what = what.get_slice("_walk", 0) if what.contains("_walk") and what != "town_walk" and what != "big_walk" else str(First.NEAR.get(what, ""))
+		if what == "":
+			First._told_missing(who, First._name_of(a, list), list)
+			what = "stand"
+		var L: Dictionary = f.lists[what]
+		var n := int(L["n"])
+		return f.frame(int(L["at"][side][clampi(int((i + 0.5) * n / maxf(1.0, a.count(side, list))), 0, n - 1)]))
+
+
+## (for whoever tries him out: a move he was asked for and has no picture of, said once; he stands in it)
+static var missing := {}
+
+
+static func _told_missing(who: String, what: String, list: int) -> void:
+	var k := "%s %s %d" % [who, what, list]
+	if not missing.has(k):
+		missing[k] = true
+		print("FIRST MISSING: %s has no picture for '%s' (list %d)" % [who, what, list])
 
 
 # --- one hero's ---
@@ -250,8 +338,8 @@ func pic(a, side: int, list: int, i: int) -> Dictionary:
 		_t += dt
 		return _shown(was, int(_t * float(now["L"]["fps"]) + 0.001), side)
 	if what == "":
-		now = {}
-		return {}
+		_told_missing(cls, name_of(a, list), list)
+		what = "stand"
 	var L: Dictionary = lists[what]
 	var n: int = L["n"]
 	if what != was:
@@ -303,7 +391,7 @@ func name_of(a, list: int) -> String:
 	return by[list]
 
 
-func _name_of(a, list: int) -> String:
+static func _name_of(a, list: int) -> String:
 	# (the six: heroes/six_art.gd)
 	if a.has_method("name_of"):
 		return a.name_of(list)
@@ -665,6 +753,8 @@ func gone() -> void:
 	_over = null
 	_stroke = null
 	_eyes = null
+	# (the two hold each other)
+	cloth = null
 
 
 ## His shade (shadows.gd): [[where on the floor from him (tiles), how far it reaches along x and along y (tiles), how dark], ...]: one soft one under all of him, as long as he stands,

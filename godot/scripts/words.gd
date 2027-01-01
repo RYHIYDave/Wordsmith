@@ -1330,7 +1330,7 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 	# (THE CARDS TELL THE TRUTH, cards_true.gd, its switch off: the move's line with the numbers the game gives)
 	var lines: Array = [preload("res://scripts/cards_true.gd").move(id, str(def["desc"]))]
 	# (THE HEROES FIRST: what the Mage's casts do now, heroes/mage.gd THIRD)
-	if id in ["wave", "nova"] and load("res://scripts/first/first.gd").ON:
+	if id in ["wave", "nova"] and load("res://scripts/first/first.gd").on("mage"):
 		lines[0] = str(lines[0]) + " Every 3rd Wave is 40% wider." if id == "wave" else str(lines[0]).replace("A ring bursts out of you, hitting", "Slam your staff into the ground: a ring bursts out of you, hitting")
 	# (the damage's element: the element word in front decides; failing that, the one behind)
 	var element := "phys"
@@ -1917,7 +1917,7 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 		r["vast"] = minf(float(V["splashMost"]), float(V["splash"]) + 0.001 * grows_by.call(behind, "vast"))
 		lines.append("of the Expanse: each hit splashes %s of the hit onto every enemy within %sm of the enemy hit." % [_pct(r["vast"] * 100.0), _num(V["splashR"])])
 	# (THE WORDS THE PAID HEROES UNLOCK, class_words.gd: Smoking and Charging, in front and behind, with its switch on)
-	preload("res://scripts/class_words.gd").resolve(r, front, behind, lines, has, grows_by, id == "ssshot")
+	preload("res://scripts/class_words.gd").resolve(r, front, behind, lines, has, grows_by, id == "ssshot" and load("res://scripts/first/first.gd").on("spellslinger"))
 	# LASTING and FLEETING, the same wherever they sit (his "Well it makes everything connected to lasting last longer")
 	var last_front: bool = has.call(front, "lasting")
 	if last_front or has.call(behind, "lasting"):

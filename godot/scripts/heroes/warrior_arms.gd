@@ -119,7 +119,7 @@ func _deliver(i: int, from: Vector2, to: Vector2, frac: float, primary: bool) ->
 		h._time_word_sound(i)
 	match str(def["kind"]):
 		"melee":
-			var reach: float = h.first.reach(def["range"]) if h.first != null and h.First.ON and weapon == "battleaxe" else float(def["range"])
+			var reach: float = h.first.reach(def["range"]) if h.first != null and h.First.on("warrior") and weapon == "battleaxe" else float(def["range"])
 			# (UNIQUE ITEMS, SET 1: Deadweight, the last Smash of the weight lands as an Earthquake of its own)
 			if h.loadout.id(i) == "smash" and primary and h.uniques != null and h.uniques.uq["weight_quake"]:
 				var sp = def.get("spot")

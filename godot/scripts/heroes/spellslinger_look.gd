@@ -49,10 +49,12 @@ class _Cylinder extends Node2D:
 
 ## THE DUST HIS BOOTS THROW UP: low curls of the floor's own colour, in the turn off the boot that sweeps, and off both as they slam down. [{at: tiles, way: the way it rolls on the floor, t, k: how big, n}]
 var _dusts: Array = []
+var _dust_next := 0.0
 var _dust_n := 0
 const DUST_LIVES := 0.34
-## (a tile in his sculptor's lengths; where his boots are as he stops: before him, to his left)
+## (a tile in his sculptor's lengths; where his sweeping boot is in the turn, and both as he stops: before him, to his left)
 const TILE_LONG := 39.19
+const SWEEPS := Vector2(2.0, -22.0)
 const SLAMS := [Vector2(11.0, 10.0), Vector2(-9.0, -14.0)]
 
 
@@ -78,6 +80,13 @@ func _dust_goes(dt: float) -> void:
 		q["t"] = float(q["t"]) + dt
 	var had := not _dusts.is_empty()
 	_dusts = _dusts.filter(func(q): return float(q["t"]) < DUST_LIVES)
+	# (drawn new he dances by the beat, and the dust with it: "ssBeat")
+	if not _drawn_new() and kit.holding() and kit.h.big.t > kit._secs("big_in") * 0.6:
+		_dust_next -= dt
+		while _dust_next <= 0.0:
+			_dust_next += 0.042
+			var f: float = kit.whirling
+			_dust_at(_boot(SWEEPS, f), (Vector2.from_angle(f) + Vector2.from_angle(f + PI / 2.0) * 0.7).normalized(), 0.75 + 0.45 * fposmod(_dust_n * 0.618, 1.0))
 	_dust_of_roll()
 	dirt.visible = not _dusts.is_empty()
 	if had or dirt.visible:

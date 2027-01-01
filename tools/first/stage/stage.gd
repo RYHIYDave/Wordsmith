@@ -164,7 +164,7 @@ func _ready() -> void:
 			arg[a.substr(2).get_slice("=", 0)] = a.split("=", true, 1)[1]
 	out = arg.get("out", "/tmp")
 	seed(int(arg.get("seed", "7")))
-	First.ON = true
+	First.tried = [arg.get("hero", "warrior")]
 	var floor_ := Node2D.new()
 	floor_.draw.connect(_floor.bind(floor_))
 	add_child(floor_)

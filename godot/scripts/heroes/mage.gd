@@ -16,7 +16,7 @@
 extends "res://scripts/heroes/kit.gd"
 
 const TalentsTrue := preload("res://scripts/talents_true.gd")
-## THE WAVE IS THREE SWEEPS (the owner, 30 Dec 2026: to her left, to her right, a full turn "with a bigger wave"), with the heroes drawn new (first/first.gd ON): which of them this is, 0 to 2; begun again after
+## THE WAVE IS THREE SWEEPS (the owner, 30 Dec 2026: to her left, to her right, a full turn "with a bigger wave"), with the heroes drawn new (first/first.gd `on`): which of them this is, 0 to 2; begun again after
 ## a pause. The third's wave is so many times as wide; as strong, as fast and as far as ever.
 const First := preload("res://scripts/first/first.gd")
 const THIRD := 1.4
@@ -30,7 +30,7 @@ func _begin(i: int, at: Vector2, wind: float) -> void:
 		sweep = (sweep + 1) % 3 if _clock <= _sweep_till else 0
 		# (FINISHER on it counts its uses for itself, whatever the pause between them, class_words.gd cast: the third, which lands again, is the full turn)
 		var r: Dictionary = h.loadout.r(i)
-		if First.ON and h.cw != null and (float(r.get("finisher", 0.0)) > 0.0 or float(r.get("finishing", 0.0)) > 0.0):
+		if First.on("mage") and h.cw != null and (float(r.get("finisher", 0.0)) > 0.0 or float(r.get("finishing", 0.0)) > 0.0):
 			sweep = int(h.cw.fin_n.get(i, 0)) % 3
 		_sweep_till = _clock + maxf(wind + float(_def(i)["follow"]), swing_t) + SWEEP_PAUSE
 	super(i, at, wind)
@@ -75,7 +75,7 @@ func _deliver(i: int, from: Vector2, to: Vector2, frac: float, primary: bool) ->
 		var base := atan2(way.y, way.x)
 		var hit: Array = []
 		var n: int = r["count"]
-		var wide := float(def["radius"]) * float(r["size"]) * (THIRD if sweep == 2 and First.ON else 1.0)
+		var wide := float(def["radius"]) * float(r["size"]) * (THIRD if sweep == 2 and First.on("mage") else 1.0)
 		var fan: float = float(T["tune"]["waveFan"])
 		if TWIN_AIM and n > 1:
 			# (each wave's inner edge, four fifths of its half-width in, over the spot she aims at; aimed by a way only (her auto-attack,

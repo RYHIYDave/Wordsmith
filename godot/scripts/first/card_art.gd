@@ -1,4 +1,4 @@
-## A HERO DRAWN NEW ON HIS CARD AND IN THE BAG (class_cards.gd, inventory.gd), while the heroes first are on (first.gd ON): his own file asked as they ask the old ones (baked_hero.gd): which of its lists
+## A HERO DRAWN NEW ON HIS CARD AND IN THE BAG (class_cards.gd, inventory.gd), while he is in (first.gd `on`): his own file asked as they ask the old ones (baked_hero.gd): which of its lists
 ## stand for which number, and each picture with its place. His loose cloth is painted with him there: the lists `card_stand`, `card_run` and `doll` (tools/first/bake.ts).
 extends RefCounted
 
@@ -13,7 +13,7 @@ var _inks: Texture2D = null
 
 ## For hero `cls` with what he holds (`skin`: skins.gd `group`; `arms`), or null where he has no new pictures of that kind.
 static func of(cls: String, arms := "", skin := "", bag := false):
-	if not First.ON:
+	if not First.on(cls):
 		return null
 	var f = First._file(skin) if skin != "" else null
 	if f == null:
@@ -49,7 +49,7 @@ func frame(side: int, list: int, i: int) -> Dictionary:
 					var q := Color.html(str(c))
 					cols.append_array(PackedByteArray([q.r8, q.g8, q.b8, q.a8]))
 				_inks = First.File._list(cols)
-			var own: Texture2D = file.sheets[k].duplicate()
+			var own: Texture2D = file.sheet(k).duplicate()
 			own.set_meta(&"ink_list", _inks)
 			_sheets[k] = own
 		var tex := AtlasTexture.new()

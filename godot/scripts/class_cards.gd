@@ -130,7 +130,7 @@ func _ready() -> void:
 		# (THE RANGER PAINTED ANEW, hero.gd RANGER_ANEW: his card a small group of its own)
 		var anew: bool = c == "ranger" and preload("res://scripts/hero.gd").RANGER_ANEW
 		_art[c] = SixCards.art(c) if Six.is_six(c) else BakedHero.new("res://assets/heroes", "demon-card" if c == "demon" else ("ranger_anew-card" if anew else "cards"), "card", c)
-		if c == "warrior" and (saves.has(c) or preload("res://scripts/first/first.gd").ON):
+		if c == "warrior" and (saves.has(c) or Firsts.on(c)):
 			_art[c] = _with_his_weapon(_art[c])
 		# (THE HEROES FIRST: first/first.gd; one with lists painted for his card has them already, first/card_art.gd)
 		var first = null if _art[c] is First else Firsts.stands(c, str(main.hero.skin) if main != null and main.get("hero") != null and str(main.hero.cls) == c else "")

@@ -222,7 +222,7 @@ func run(main, hero, d: String) -> void:
 	h.fx.film_step = 1.0 / 30.0
 	RenderingServer.render_loop_enabled = true
 	seed(20261227)
-	print("FIRST on=%s shown=%s taller=%.1f" % [First.ON, h.first != null, h.taller()])
+	print("FIRST on=%s shown=%s taller=%.1f" % [First.on(h.cls), h.first != null, h.taller()])
 	var f0 := Engine.get_process_frames()
 	# THE CROWD: three small ones come at him, two more behind them, and the large one last: a blow for each. (Every one of them falls at a blow, so that the film shows blows, not a siege.)
 	var P := side.orthogonal()

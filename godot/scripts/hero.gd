@@ -2477,7 +2477,7 @@ func _begin_strike() -> void:
 	if Moves.ON and _anew():
 		moves.ends = Moves.TODAY[1 if _list == BakedHero.ATTACK2 else 0]
 		# (THE HEROES FIRST: his three go on though he walked between them, as the axe's and the maul's do)
-		_list = moves.strike(held_on or (recent and First.ON and first != null))
+		_list = moves.strike(held_on or (recent and First.on(cls) and first != null))
 		moves.step = Iso.to_screen(world.x, world.y) - Iso.to_screen(stood.x, stood.y)
 
 
@@ -4129,7 +4129,7 @@ func _clip_at(pts: PackedVector2Array) -> void:
 			HideClip.apply(c, pts)
 
 
-## THE HEROES FIRST (first/first.gd, its switch off): his new pictures, null while he has none; and who was asked after and has none.
+## THE HEROES FIRST (first/first.gd, who of them is in): his new pictures, null while he has none; and who was asked after and has none.
 const First := preload("res://scripts/first/first.gd")
 var first = null
 var first_none := ""
@@ -4139,7 +4139,7 @@ var nudged := Vector2.ZERO
 
 ## Picture `i` of `list` in file `a`, from `side`: the new one of the same name and moment where he has one, else that itself.
 func _pic(a, side: int, list: int, i: int) -> Dictionary:
-	if First.ON or first != null:
+	if first != null or First.on(cls):
 		var was = first
 		first = First.of(self)
 		if was != null and was != first:
@@ -4712,12 +4712,12 @@ func _barrier_glow(k: float) -> void:
 
 ## How far his Strike reaches, tiles. (THE HEROES FIRST: drawn a quarter larger his blade reaches farther, and what one sees is what hits: first/first.gd)
 func strike_reach() -> float:
-	return first.reach(STRIKE["reach"]) if first != null and First.ON else float(STRIKE["reach"])
+	return first.reach(STRIKE["reach"]) if first != null and First.on(cls) else float(STRIKE["reach"])
 
 
 ## (THE HEROES FIRST) How far another blow of his goes, tiles, as his weapon is drawn (his file's `more`: first/first.gd); `was`: the rules' own.
 func drawn(what: String, was: float) -> float:
-	return first.drawn(what, was) if first != null and First.ON else was
+	return first.drawn(what, was) if first != null and First.on(cls) else was
 
 
 ## (THE HEROES FIRST) How many dots taller he is shown than he was: what stands over his head goes up with it.
@@ -4853,7 +4853,7 @@ func arm() -> void:
 	else:
 		loadout.form_moves = Words.data()["warriorKits"][w]
 		# (THE HEROES FIRST: the battle axe is the Thrower's: first/thrower.gd)
-		kit = load("res://scripts/first/thrower.gd" if First.ON and w == "battleaxe" else "res://scripts/heroes/warrior_arms.gd").new(self, w)
+		kit = load("res://scripts/first/thrower.gd" if First.on("warrior") and w == "battleaxe" else "res://scripts/heroes/warrior_arms.gd").new(self, w)
 	loadout.refresh()
 	# (his pictures with it, or with a unique of its kind he holds)
 	_lay_arts(Skins.worn(cls, _held, arms()))
@@ -5221,7 +5221,7 @@ func move_unlearned(id: String) -> void:
 func smashed(m, way: Vector2) -> void:
 	var S: Dictionary = Talents.D["warriorTune"]["smash"]
 	# (THE HEROES FIRST: a hit moves nobody unless its own text says so; his pick, 30 Dec 2026)
-	if not m.boss and not First.ON:
+	if not m.boss and not First.on(cls):
 		var n: Vector2 = m.world + way * float(S["knock"])
 		if map.open_at(floori(n.x), floori(n.y)):
 			m.world = n
