@@ -319,7 +319,8 @@ func _brawler(dt: float) -> Array:
 	var a = arts()[0]
 	var K = h.kit
 	var own: Array = K.picture(h._side) if K != null and not h.in_town else []
-	if own.is_empty():
+	# (THE HEROES FIRST: his guard is a picture of his kit's own too: a blow rocks him out of it, which it never did)
+	if own.is_empty() or (_struck != "" and h.first != null and int(own[0]) == 0):
 		if _struck != "":
 			_struck_t += dt
 			var l: int = a.named(_struck)
@@ -327,6 +328,8 @@ func _brawler(dt: float) -> Array:
 			if l >= 0 and i < a.count(h._side, l):
 				return [a, l, i, _struck]
 			_struck = ""
+			if not own.is_empty():
+				return [a, int(own[0]), clampi(int(own[1]), 0, a.count(h._side, int(own[0])) - 1), ""]
 		var n: int = a.count(h._side, h._list)
 		if n == 0:
 			return []

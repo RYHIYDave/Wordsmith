@@ -11,7 +11,9 @@
 // Along the floor every key is said from where he stood as the blow began (x his way, y to his left, z up); `place` is what the rules have carried him by then.
 import { GUARD, L, R, between, bonesOf, carried, pose } from './brawler_pose';
 import type { Full, K } from './brawler_pose';
-import { posed } from './brawler_bones';
+import { loose } from './brawler_bones';
+import { trued } from './brawler_feet';
+import type { Held } from './brawler_feet';
 import type { BrPose } from './brawler_bones';
 import type { Skeleton, V3 } from '../skeleton';
 
@@ -28,6 +30,7 @@ export interface Blow {
   /** carried to his left, tiles */ side?: readonly number[];
   /** his whole body turned on the floor, at a picture (degrees to his left) */ spin?: readonly (readonly [number, number])[];
   /** he himself tipped over forward, at a picture (degrees); about what middle; how much of the way down to the floor he is laid (by picture, or always) */ tip?: readonly (readonly [number, number])[]; mid?: V3; low?: boolean; /** a round: what else moves in it, by the picture */ loop?: (n: Full, f: number) => Full; rest?: readonly (readonly [number, number])[];
+  /** how the foot he kicks with stands off its shin (brawler_feet.ts) */ held?: Held;
   id: string; /** the game's name of it */ was: string; long: number; /** its fast part: from, the hit */ from: number; hit: number; limb: 'fistL' | 'fistR' | 'footL' | 'footR' | 'elbowL' | 'elbowR' | 'kneeL'; place: readonly number[]; keys: readonly K[] }
 const CARRY = 0.75 * TILE;
 /** The other way about: a pose of a new beginning as the end of what went before. */
@@ -137,7 +140,7 @@ const lowW: Full = pose({ px: 5, py: -6, pz: -17, yaw: 44, twist: 32, pitch: 12,
 /** (folded over the hip, off the line to his right; the shin comes DOWN into the thigh) */
 const lowS: Full = pose({ px: 31, py: -12, pz: -8, yaw: -76, twist: 46, pitch: 2, bend: 16, roll: 8, side: -4, hunch: 4, shrug: 0, faceTurn: 20, faceUp: 0, ...L(76, 2, 22, 30, -66, -30, 30), ...R(35, -13, 0, 34, -120, -104), lRoll: 30, rRoll: 10 }, { uL: [-0.6, 0.55, -0.35], fL: [-0.75, 0.4, 0.2], R: [8, 1, 1], eR: [0.1, -0.7, -0.9], chest: true });
 const kick1: Blow = {
-  id: 'kick1', home: 13, was: 'roundkick', long: 36, from: 14, hit: 16, limb: 'footL', place: PLACE.kick1,
+  id: 'kick1', held: { L: [[14, 19, 136]] }, home: 13, was: 'roundkick', long: 36, from: 14, hit: 16, limb: 'footL', place: PLACE.kick1,
   keys: [
     { f: 0, q: GUARD },
     { f: 5, q: pose({ px: 1, py: -2, pz: -13, yaw: 28, twist: 18, pitch: 10, bend: 16, side: 6, ...L(13, 19, 5, 20, 30, 30, 10), ...R(9, -18, 0, 10, -34, -30) }, { L: [6, 6, 3], eL: [-0.4, 0.8, -0.6], R: [19, 4, 4], eR: [0, -0.5, -1], chest: true }) },
@@ -164,7 +167,7 @@ const roundW: Full = pose({ px: 2, py: 2, pz: -17, yaw: -58, twist: -36, pitch: 
 /** (the hip turned right over: the knee looks across, the shin level at their ribs; the right arm flung down behind; he leans away from it) */
 const roundS: Full = pose({ px: 36, py: 4, pz: 2, yaw: 86, twist: -16, pitch: -26, bend: -8, roll: -12, side: 0, hunch: 4, shrug: 0, faceTurn: 2, faceUp: 2, ...R(76, -3, 55, 36, 70, 50, 70), ...L(33, 11, 0, 44, 168, 130), rRoll: 20, lRoll: 10 }, { R: [-17, -19, -12], eR: [-0.4, -0.4, 1], L: [11, -3, 6], eL: [0.2, 0.8, -0.7], chest: true });
 const kick2: Blow = {
-  id: 'kick2', home: 9, was: 'push', long: 44, from: 15, hit: 17, limb: 'footR', place: PLACE.kick2,
+  id: 'kick2', held: { R: [[15, 20, 138]] }, home: 9, was: 'push', long: 44, from: 15, hit: 17, limb: 'footR', place: PLACE.kick2,
   keys: [
     { f: 0, q: K1_END },
     { f: 6, q: pose({ px: 1, py: 1, pz: -14, yaw: -52, twist: -30, pitch: 6, bend: 12, hunch: 14, ...L(12, 15, 0, 4, 20, 18), ...R(3, -18, 7, 30, -36, -30, 8) }, { L: [16, 12, 2], eL: [0, 0.7, -0.8], R: [3, -4, 1], eR: [-0.6, -0.8, -0.4], chest: true }, K1_END) },
@@ -188,7 +191,7 @@ const tailW: Full = pose({ px: 37, py: 3, pz: -27, yaw: 188, twist: -6, pitch: 2
 /** (the heel at head height; he himself hangs down on the other side, arms flung wide: a wheel with one spoke too long) */
 const tailS: Full = pose({ px: 56, py: 2, pz: 2, yaw: 262, twist: 46, pitch: -34, bend: -8, roll: 0, side: 0, hunch: 4, shrug: 0, faceTurn: 368, faceUp: 0, ...L(98, 2, 60, -6, 280, 270, 30), ...R(47, 5, 0, 36, 262, 262), lRoll: 30, rRoll: 30 }, { uL: [0.35, 0.35, -0.85], fL: [0.7, 0.2, -0.5], uR: [-0.8, -0.45, 0.25], fR: [-0.55, -0.4, 0.6] });
 const kick3: Blow = {
-  id: 'kick3', home: 0, was: 'spinkick', long: 50, from: 14, hit: 16, limb: 'footL',
+  id: 'kick3', held: { L: [[14, 20, 88]] }, home: 0, was: 'spinkick', long: 50, from: 14, hit: 16, limb: 'footL',
   place: [...Array(9).fill(0), 0.1, 0.25, 0.4, 0.55, 0.68, 0.78, 0.86, 0.94, ...Array(34).fill(1)] as number[],
   keys: [
     { f: 0, q: K2_END },
@@ -235,13 +238,13 @@ const sideAt = 1.85 * TILE;
 const sideW: Full = pose({ px: 50, py: 2, pz: -10, yaw: 236, twist: 10, pitch: -8, bend: 10, side: 0, hunch: 16, faceTurn: 318, faceUp: 2, ...R(50, 4, 0, 10, 232, 228), ...L(58, 4, 28, 10, 262, 268, 50), lRoll: 20, rRoll: 20 }, { L: [9, 2, -2], eL: [0, 1, -0.5], R: [10, 4, 2], eR: [0, -0.7, -1], chest: true });
 const sideS: Full = pose({ px: 66, py: 1, pz: -2, yaw: 268, twist: 44, pitch: -32, bend: 2, side: 0, hunch: 6, shrug: 0, faceTurn: 376, faceUp: 4, ...R(54, 4, 0, 26, 196, 212), ...L(108, 2, 42, 0, 284, 276, 20), lRoll: 30, rRoll: 20 }, { uL: [0.3, 0.3, -0.85], fL: [0.75, 0.1, -0.1], R: [9, 2, 2], eR: [0, -0.8, -0.8], chest: 'R' });
 const sidekick: Blow = {
-  id: 'sidekick', home: 8, was: 'spinkickClose', long: 52, from: 14, hit: 16, limb: 'footL', place: [0, 0.05, 0.12, 0.2, 0.3, 0.42, 0.55, 0.7, 0.84, 0.96, 1.06, 1.14, 1.2, 1.26, 1.32, 1.55, 1.85, 1.9, 1.93, 1.96, 1.98, ...Array(32).fill(2)] as number[],
+  id: 'sidekick', held: { L: [[16, 20, 80]] }, home: 8, was: 'spinkickClose', long: 52, from: 14, hit: 16, limb: 'footL', place: [0, 0.05, 0.12, 0.2, 0.3, 0.42, 0.55, 0.7, 0.84, 0.96, 1.06, 1.14, 1.2, 1.26, 1.32, 1.55, 1.85, 1.9, 1.93, 1.96, 1.98, ...Array(32).fill(2)] as number[],
   keys: [
     { f: 0, q: K2_END },
     { f: 4, q: pose({ px: 20, py: 2, pz: -12, yaw: 142, faceTurn: 82, ...R(20, 4, 0, 30, 120, 116), ...L(22, 0, 9, 30, 150, 146) }, {}, K2_END) },
     { f: 7, q: pose({ px: 36, py: 2, pz: -15, yaw: 180, twist: 20, pitch: 12, bend: 20, faceTurn: 250, ...R(44, 4, 6, 20, 180, 172), ...L(28, 2, 0, 24, 180, 176) }, {}, K2_END) },
     { f: 11, q: sideW },
-    { f: 14, q: pose({ px: 47, pz: -12, yaw: 240, bend: 15, ...L(53, 4, 32, 10, 262, 268, 58), ...R(50, 4, 0, 14, 228, 226) }, {}, sideW) },
+    { f: 14, q: pose({ px: 47, pz: -12, yaw: 240, bend: 15, ...L(46, 4, 33, 10, 262, 268, 58), ...R(50, 4, 0, 14, 228, 226) }, {}, sideW) },
     { f: 15, q: pose({ px: 60, py: 2, pz: -5, yaw: 256, twist: 12, pitch: -24, bend: -4, hunch: 10, faceTurn: 344, ...R(54, 4, 0, 20, 210, 220), ...L(80, 4, 36, 4, 274, 272, 40) }, { L: [6, 8, -8], eL: [-0.2, 1, -0.3], chest: 'L' }, sideS) },
     { f: 16, q: sideS },
     { f: 17, q: pose({ px: 69, pitch: -39, ...L(112, 2, 42, 0, 284, 276, 20) }, {}, sideS) },
@@ -257,7 +260,7 @@ const sidekick: Blow = {
 const kneeW: Full = pose({ px: 8, py: 2, pz: -19, yaw: 40, twist: 8, pitch: 10, bend: 10, side: 0, hunch: 12, shrug: 0.6, faceTurn: 0, faceUp: 6, ...R(14, -12, 0, 0, -12, -12), ...L(-26, 14, 0, 58, 22, 18), lRoll: 60, rRoll: 60, lOpen: 0.35, rOpen: 0.35 }, { uL: [0.75, 0.6, -0.2], fL: [0.9, -0.1, 0.05], uR: [0.8, -0.5, 0.1], fR: [0.85, 0.15, 0.4] });
 const kneeS: Full = pose({ px: 53, py: -3, pz: 5, yaw: -24, twist: 6, pitch: -24, bend: -6, side: 0, hunch: 4, shrug: 0, faceTurn: 0, faceUp: -6, ...R(45, -7, 0, 54, -22, -16), ...L(67, 3, 34, 74, -4, -2, 48), lRoll: 0, rRoll: 0 }, { uL: [-0.5, 0.45, -0.75], fL: [0.75, 0.25, -0.35], uR: [-0.6, -0.45, -0.7], fR: [0.7, -0.2, -0.4] });
 const knee: Blow = {
-  id: 'knee', home: 0, was: 'knee', long: 58, from: 19, hit: 21, limb: 'kneeL', place: [...Array(18).fill(0), 0.1, 0.55, 0.95, 1.2, 1.3, 1.37, 1.42, 1.46, 1.48, ...Array(32).fill(1.5)] as number[],
+  id: 'knee', held: { L: [[18, 25, 122]] }, home: 0, was: 'knee', long: 58, from: 19, hit: 21, limb: 'kneeL', place: [...Array(18).fill(0), 0.1, 0.55, 0.95, 1.2, 1.3, 1.37, 1.42, 1.46, 1.48, ...Array(32).fill(1.5)] as number[],
   keys: [
     { f: 0, q: K2_END },
     { f: 6, q: pose({ px: -1, py: 2, pz: -15, yaw: 78, twist: 12, pitch: 8, bend: 16, faceTurn: 12, ...R(12, -6, 3, 10, 40, 38), ...L(-6, 12, 3, 40, 60, 60) }, { L: [9, 4, 6], eL: [0, 0.9, -0.5], R: [14, 0, 4], eR: [0, -0.8, -0.8], chest: true }, K2_END) },
@@ -304,12 +307,12 @@ const flurryEnd: Blow = {
 /** KICK FLURRY: on the left foot, the right one never down: low, in the ribs, at the head; five a second, three a round. */
 const kfK = (z: number, lean: number): Full => carried(pose({ px: 2, py: 5, pz: 0, yaw: 84, twist: -22, pitch: -lean, bend: -6, roll: -8, side: 0, hunch: 6, shrug: 0, faceTurn: 2, faceUp: 2, ...R(z > 60 ? 33 : z < 30 ? 36 : 41, -3, z, 36, 66, 46, z > 50 ? 70 : 30), ...L(-2, 11, 0, 42, 160, 126), rRoll: 20, lRoll: 10 }, { uR: [-0.6, -0.6, -0.1], fR: [-0.5, -0.5, -0.5], L: [11, -2, 4], eL: [0.2, 0.8, -0.7], chest: 'L' }), -9);
 const kfC: Full = carried(pose({ px: 2, py: 5, pz: -3, yaw: 52, twist: -18, pitch: -12, bend: 2, hunch: 8, faceTurn: 0, faceUp: 2, ...R(4, -26, 30, 50, 40, 6, 34), ...L(-2, 11, 0, 34, 146, 112), rRoll: 20, lRoll: 10 }, { R: [4, -12, -6], eR: [-0.6, -0.8, 0], L: [13, -1, 4], eL: [0.1, 0.8, -0.7], chest: true }), -9);
-const kicks: Blow = { id: 'kicks', home: 0, was: 'kicks_on', long: 18, from: 0, hit: 2, limb: 'footR', place: still, keys: [{ f: 0, q: kfC }, { f: 2, q: kfK(22, 14) }, { f: 3, q: kfK(22, 14) }, { f: 6, q: kfC }, { f: 8, q: kfK(46, 24) }, { f: 9, q: kfK(46, 24) }, { f: 12, q: kfC }, { f: 14, q: kfK(68, 38) }, { f: 15, q: kfK(68, 38) }, { f: 18, q: kfC }] };
+const kicks: Blow = { id: 'kicks', held: { R: [[0, 18, 132]] }, home: 0, was: 'kicks_on', long: 18, from: 0, hit: 2, limb: 'footR', place: still, keys: [{ f: 0, q: kfC }, { f: 2, q: kfK(22, 14) }, { f: 3, q: kfK(22, 14) }, { f: 6, q: kfC }, { f: 8, q: kfK(46, 24) }, { f: 9, q: kfK(46, 24) }, { f: 12, q: kfC }, { f: 14, q: kfK(68, 38) }, { f: 15, q: kfK(68, 38) }, { f: 18, q: kfC }] };
 /** ITS END: the same leg straight up beside his ear, he on his toes; then the heel falls, his hip and his fists with it, and stops IN them, at the collarbone: nothing reaches the floor. */
 const axeW: Full = pose({ px: 2, py: 3, pz: 5, yaw: 24, twist: -10, pitch: -24, bend: -4, side: -8, hunch: 0, shrug: 0, faceTurn: 0, faceUp: 0, ...R(13, -8, 77, 20, 0, 0, 86), ...L(-1, 9, 0, 54, 60, 40), lRoll: 20, rRoll: 20 }, { uR: [-0.5, -0.85, 0.1], fR: [0, -0.6, 0.8], uL: [-0.3, 0.9, 0.1], fL: [0.3, 0.5, 0.8] });
 const axeS: Full = pose({ px: 13, py: 2, pz: -6, yaw: 14, twist: -6, pitch: 4, bend: 24, side: 0, hunch: 14, faceTurn: 0, faceUp: 6, ...R(51, -5, 42, -14, 0, 0, 50), ...L(-4, 10, 0, 40, 40, 30), lRoll: 40, rRoll: 40 }, { uR: [-0.5, -0.7, -0.2], fR: [0.6, -0.3, -0.5], uL: [-0.4, 0.75, -0.2], fL: [0.7, 0.2, -0.4] });
 const axe: Blow = {
-  id: 'axe', home: 0, was: 'kicks_end', long: 38, from: 8, hit: 9, limb: 'footR', place: still,
+  id: 'axe', held: { R: [[5, 12, 84]] }, home: 0, was: 'kicks_end', long: 38, from: 8, hit: 9, limb: 'footR', place: still,
   keys: [
     { f: 0, q: kfC }, { f: 3, q: pose({ px: 3, py: 4, pz: 0, yaw: 34, twist: -14, pitch: -12, bend: 4, ...R(28, -12, 40, 20, 14, 4, 60), ...L(-2, 10, 0, 44, 90, 66) }, { R: [2, -16, 2], eR: [-0.5, -0.8, 0.2], L: [6, 14, 4], eL: [-0.3, 1, 0], chest: true }, axeW) },
     { f: 6, q: axeW }, { f: 8, q: pose({ pz: 7, pitch: -27, ...R(9, -8, 80, 16, 0, 0, 88), ...L(-1, 9, 0, 58, 60, 40) }, {}, axeW) },
@@ -430,7 +433,7 @@ export function spinAt(b: Blow, f: number): number {
 export function at(b: Blow, f: number, keys = b.keys): { q: BrPose & { lBig: number; rBig: number }; s: Skeleton; place: number; side: number } {
   const i = Math.max(0, Math.min(b.long, Math.floor(f))), j = Math.min(b.long, i + 1), u = Math.max(0, Math.min(1, f - i)), of = (p?: readonly number[]): number => (p ? ((p[i] ?? 0) + ((p[j] ?? 0) - (p[i] ?? 0)) * u) * TILE : 0);
   const place = of(b.place), side = of(b.side), n = between(keys, f), q = bonesOf(carried(b.loop ? b.loop(n, f) : n, place, side));
-  const s = spun(posed(q), spinAt(b, f));
-  return { q, s: b.tip ? tipped(s, told(b.tip, f), b.mid ?? [0, 0, 0], b.low ? 1 : b.rest ? told(b.rest, f) : 0) : s, place, side };
+  const s = spun(loose(q), spinAt(b, f));
+  return { q, s: trued(b.tip ? tipped(s, told(b.tip, f), b.mid ?? [0, 0, 0], b.low ? 1 : b.rest ? told(b.rest, f) : 0) : s, b.held, f), place, side };
 }
 export type { V3 };

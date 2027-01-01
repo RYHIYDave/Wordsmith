@@ -2,6 +2,7 @@
 ## twice, packs from every side and one big enemy, he never at rest; nothing on the glass. Told: FILM <second> <what>, STILL <second> <move> as each blow lands.
 extends "res://scripts/first/film_first.gd"
 
+const BIG := "brute"
 const KINDS := ["skeleton", "dagger", "skeleton", "cultist", "skeleton", "dagger"]
 var K
 var _f0 := 0
@@ -9,6 +10,9 @@ var _told := {}
 var _seen_ := -1
 ## (the big one: what he has left as the last kick begins is no more than that kick takes, so that it is the one he falls by)
 var _big_one = null
+var _last_of_it := ""
+## (and he stays beside him an arm's length off, never before him: it is the hero one looks at)
+var _keeps_off = null
 
 
 func _now() -> float:
@@ -44,6 +48,16 @@ func _nearest_():
 
 ## (each picture) They stand up to him a pace off and do not run through him; each move of his is told as it lands.
 func _each() -> void:
+	# (each move alone: whoever is struck by the last of it falls of it, and none is left standing about)
+	if _last_of_it != "" and h.first != null and h.first.shows() and str(h.first.now["name"]).begins_with(_last_of_it):
+		for o in foes_:
+			if is_instance_valid(o) and not o.dead and o.world.distance_to(h.world) < 3.0:
+				o.life = minf(o.life, 1.0)
+	if _keeps_off != null and is_instance_valid(_keeps_off) and not _keeps_off.dead:
+		var to: Vector2 = h.world + _w(1, -0.06) * 2.0
+		if _keeps_off.world.distance_to(h.world) < 2.0:
+			_keeps_off.speed = 0.0
+			_keeps_off.world = _keeps_off.world.move_toward(to, 0.06)
 	if _big_one != null and is_instance_valid(_big_one) and K.mv.get("id", "") == "spinkick":
 		_big_one.life = minf(_big_one.life, h.avg_hit(0, 1.0))
 	for o in foes_:
@@ -165,6 +179,33 @@ func _goes(way: Vector2, secs: float) -> void:
 	h.auto_dir = Vector2.ZERO
 
 
+## The last blow of a combo by itself (Momentum's way: brawler.gd r5_primed), as the talent has it.
+func _last_(press: String, talent: String) -> void:
+	h.talents = [talent]
+	h.talents_changed()
+	K.r5_primed = true
+	await _fight(press, [talent], 4.0)
+
+
+## The way on the floor that goes so on the screen.
+func _w(x: float, y: float) -> Vector2:
+	return Vector2(x / 64.0 + y / 32.0, y / 32.0 - x / 64.0).normalized()
+
+
+## The picture is twice as near as in the game (whole dots), and who has fallen leaves the floor soon, so that he is seen.
+var _close := false
+
+
+func _still() -> void:
+	super()
+	if not _close:
+		return
+	h.look_zoom_want = 2.0
+	for m in foes_:
+		if is_instance_valid(m) and m.dead and m._dead_for > 0.9 and m._dead_for < 20.0:
+			m._dead_for = m.BODY_LIES - m.BODY_FADES + 0.5
+
+
 func run(main, hero, d: String) -> void:
 	seed(20270101)
 	RenderingServer.render_loop_enabled = false
@@ -224,43 +265,64 @@ func run(main, hero, d: String) -> void:
 	RenderingServer.render_loop_enabled = true
 	seed(20270101)
 	_f0 = Engine.get_process_frames()
-	var E := Vector2(1, 0)
-	var S := Vector2(0, 1)
-	_lined(E, [1, 2, 2, 3], 4.3)
+	M._monsters.CRIER_CALLS = true
+	# (who they are is read from the Ossuary's list: this floor has others)
+	var others: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/floor4/monsters.json"))["defs"]
+	for k in KINDS + [BIG]:
+		if not M._monsters._defs.has(k) and others.has(k):
+			M._monsters._defs[k] = others[k]
+			if M._monsters.file_plain is Dictionary:
+				M._monsters.file_plain[k] = true
+	h.look_zoom = 2.0
+	h._cam.zoom = Vector2(2, 2)
+	_close = true
+	_lined(_w(1, 0.5), [2], 3.6, 2.9)
 	await M._wait(0.1)
 	black.visible = false
 	var heard = load("res://scripts/sfx_log.gd").put_on(M, _now)
 	print("FILM %.2f brawler" % _now())
-	# --- the tap, all four
+	var right := _w(1, 0.0)
+	var front := _w(1, 0.5)
+	var left := _w(-1, 0.3)
+	var away := _w(0.9, -0.5)
+	# === EACH MOVE ALONE, two or three before him, a breath between
+	_last_of_it = "elbow"
 	await _fight("tttt", [])
-	_lined(S, [2, 2, 4], 4.9)
-	await _roll(-S)
-	# --- the hold, all three
+	await _roll(_w(-1, -0.2))
+	_lined(left, [2], 3.4, 2.4)
+	_last_of_it = "spinkick"
 	await _fight("hhh", [])
-	await _goes(-E, 0.45)
-	_lined(E, [3, 3, 1], 4.4, 0.9)
+	_last_of_it = "big_end"
+	await _goes(_w(0.2, 1), 0.35)
+	_lined(right, [3], 3.6, 2.2)
+	await _goes(right, 0.3)
+	await _big(1.25, [])
+	await _goes(_w(-0.4, -1), 0.3)
+	_lined(away, [2], 3.2, 1.2)
+	_last_of_it = "uppercut"
+	await _last_("t", "vuppercut")
+	_last_of_it = "knee"
+	await _last_("h", "vjumpknee")
+	_last_of_it = ""
+	await _mops(2, 4.5)
+	# === THE CROWD: fourteen, he goes right through them
+	_lined(left, [3, 4, 4, 3], 4.0, 0.45)
+	await _goes(left, 0.35)
+	_landed = 9
+	await _last_("h", "vleapkick")
+	await _fight("tt", [])
+	_lined(right, [4, 5, 4], 4.4, 0.45)
 	_landed = 2
-	await _goes(E, 0.5)
-	# --- the wall of fists
-	await _big(1.75, [])
-	_lined(S, [2, 2, 3, 2], 4.6)
-	await _goes(S, 0.3)
-	# --- into them with the side kick; then the knee
-	await _fight("hhh", ["vleapkick"])
-	await _mops(1, 5.0)
-	_lined(-S, [1, 2, 2], 4.6)
-	await _roll(-S)
-	await _fight("tth", ["vjumpknee"])
-	_lined(E, [3, 3, 2], 4.6, 0.8)
-	_landed = 2
-	await _goes(E, 0.5)
-	# --- one leg that never comes down
+	await _goes(right, 0.35)
 	await _big(1.5, ["bigkicks"])
 	# --- the big one, and who comes with it
-	_lined(S, [2], 4.0)
-	var big_ = _comes("golem", h.world + S * 4.9, 4.4, 2.0)
-	await _goes(S, 0.4)
-	await _fight("tttt", ["vuppercut"])
+	var beside := _w(1, -0.06)
+	_lined(_w(1, 0.45), [3], 3.8, 0.35)
+	var big_ = _comes(BIG, h.world + beside * 4.6, 5.0, 2.0)
+	_keeps_off = big_
+	await _goes(beside, 0.35)
+	_landed = 2
+	await _fight("tttt", [], 7.0)
 	_big_one = big_
 	await _fight("hhh", [], 7.0)
 	h.auto_dir = Vector2.ZERO

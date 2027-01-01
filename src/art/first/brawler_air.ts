@@ -43,45 +43,67 @@ function blade(F: Form, tail: V3, tip: V3, wide: number, side: V3, light: number
   F.tri(tail, up, tip, N0, N0, N0, [light, 0], [light, 0], [light, 0]);
   F.tri(tail, tip, dn, N0, N0, N0, [light - 1, 0], [light - 1, 0], [light - 1, 0]);
 }
-export interface Sheet { /** when it begins and when the limb has done with it */ from: number; to: number; /** how long the last of it hangs in the air */ life: number; /** how much of the limb it takes in where it is newest (1: from the elbow, the knee) */ broad: number }
+export interface Sheet { /** when it begins and when the limb has done with it */ from: number; to: number; /** how long the last of it hangs in the air */ life: number; /** how broad it is where it is newest (1: BROAD) */ broad: number }
 /** THE SHEET THE LIMB SWEEPS: thick and white behind the fist; torn at both its edges, more the older it is; long threads fly off its outer edge the way it went. */
-/** (the way to the eye, set for each picture: seen along its own edge a sheet is never thinner than this: a limb has a breadth, and the air it tears more) */
-let EYE: V3 = [0.6, -0.6, 0.5];
-const THIN = 15;
-function swept(F: Form, b: Blow, f: number, o: Sheet, home: V3): void {
-  const T = Math.min(f, o.to), late = Math.max(0, f - o.to) / o.life, long = o.to - o.from;
-  if (f <= o.from || late >= 1) return;
-  const t0 = o.from + long * clamp(late * 1.15) * 0.9, n = Math.max(3, Math.round((T - t0) * 9));
-  const ageAt = (t: number): number => clamp((clamp((T - t) / Math.max(1.6, long))) * 0.95 + late * 0.75);
-  // (one broad stroke, its inner edge ragged, and two loose threads inside it that give out sooner; newest, just behind the limb, it is all one)
-  const rag = (t: number, k: number): number => 0.5 * Math.sin(t * 5.1 + k * 2.3) + 0.3 * Math.sin(t * 11.7 + k) + 0.2 * Math.sin(t * 23 + k * 4);
-  // (to which side of its way its inner edge is, told where it is seen plainly)
-  let sign = 1;
-  for (let k = 0; k <= 12; k++) { const t = o.from + (long * k) / 12, l = limbAt(b, t), way = sub(limbAt(b, t + 0.12).out, limbAt(b, t - 0.12).out), sd = norm(cross(way, EYE), [0, 0, 1]), d = sub(l.in, l.out), seen = d[0] * sd[0] + d[1] * sd[1] + d[2] * sd[2]; if (Math.abs(seen) > 5) { sign = Math.sign(seen); break; } }
-  const row = (t: number): { at: (v: number) => V3; age: number; edge: number; in1: number; in2: number } => {
-    const l = limbAt(b, t), age = ageAt(t), w = o.broad * (1 - age) ** 0.5, way = sub(limbAt(b, t + 0.12).out, limbAt(b, t - 0.12).out), sd = norm(cross(way, EYE), [0, 0, 1]), flat = lerp3(l.out, l.in, w), d = sub(flat, l.out), seen = d[0] * sd[0] + d[1] * sd[1] + d[2] * sd[2];
-    if (Math.abs(seen) > 5) sign = Math.sign(seen);
-    const from = add(flat, mul(sd, sign * Math.max(0, THIN * (1 - age) ** 0.5 - sign * seen))), open = clamp((age - 0.08) / 0.2);
-    return { at: (v) => sub(lerp3(from, l.out, v), home), age, edge: open * (0.52 + 0.16 * rag(t, b.hit) + 0.2 * age), in1: 0.3 + 0.07 * rag(t, 3), in2: 0.1 + 0.05 * rag(t, 7) };
-  };
-  let A = row(t0);
-  for (let i = 0; i < n; i++) {
-    const t = t0 + ((T - t0) * (i + 1)) / n, B = row(t), age = (A.age + B.age) / 2, light = 4.7 - 3.2 * age - 1.3 * late, piece = (a0: number, b0: number, a1: number, b1: number, l: number): void => quad(F, A.at(a0), B.at(b0), B.at(b1), A.at(a1), clamp(l, 0, 4));
-    if (age > 0.84) { A = B; continue; }
-    const mA = A.edge + (1 - A.edge) * 0.42, mB = B.edge + (1 - B.edge) * 0.42;
-    piece(mA, mB, 1, 1, light + 0.2);
-    piece(A.edge, B.edge, mA, mB, light - 1.1);
-    if (age > 0.14 && age < 0.6 - 0.2 * late) piece(A.in1, B.in1, A.in1 + 0.11 * (1 - age), B.in1 + 0.11 * (1 - age), light - 1.5);
-    if (age > 0.14 && age < 0.38 - 0.2 * late) piece(A.in2, B.in2, A.in2 + 0.08, B.in2 + 0.08, light - 2.1);
-    A = B;
+/** (the picture's own ways, set for each picture: to its right, up it, toward the eye) */
+let EYE: V3 = [0.6, -0.6, 0.5], RIGHT: V3 = [1, 0, 0], UP: V3 = [0, 0, 1];
+type P3 = [number, number, number];
+/** How broad a sweep is where it is newest, dots; how long it may be; how far round it may go. */
+const BROAD = 17, LONGEST = 135, ROUNDEST = 285;
+/** The way the limb went, as the picture sees it, from `from` to `T`: evenly told, its corners drawn round, the newest last. What lies before a turning back is left out: a sweep is one stroke. */
+function wayOf(b: Blow, from: number, T: number): P3[] {
+  const dotv = (p: V3, q: V3): number => p[0] * q[0] + p[1] * q[1] + p[2] * q[2], raw: P3[] = [], n = Math.max(8, Math.ceil((T - from) * 14));
+  for (let i = 0; i <= n; i++) { const p = limbAt(b, from + ((T - from) * i) / n).out, q: P3 = [dotv(p, RIGHT), dotv(p, UP), dotv(p, EYE)], l = raw[raw.length - 1]; if (!l || Math.hypot(q[0] - l[0], q[1] - l[1]) > 0.4) raw.push(q); }
+  // (every two dots one point, told from the limb backward)
+  const back: P3[] = [raw[raw.length - 1]];
+  let need = 2;
+  for (let i = raw.length - 1; i > 0; i--) {
+    let p = raw[i]; const q = raw[i - 1];
+    for (;;) { const d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d < need) { need -= d; break; } const k = need / d; p = [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k, p[2] + (q[2] - p[2]) * k]; back.push(p); need = 2; }
   }
-  // (what the turn flings off)
-  for (let i = 0; i < (b.id === 'kicks' ? 0 : 7); i++) {
-    const c1 = chance(i + 2, b.hit), c2 = chance(i + 12, b.long), t = o.from + long * (0.3 + 0.7 * ((i + c1) / 7));
-    if (t > T || f - t > 3.4) continue;
-    const l = limbAt(b, t), e = limbAt(b, Math.min(o.to, t + 0.14)), w = norm(sub(e.out, l.out)), rad = norm(sub(l.out, l.in)), d = norm(add(mul(w, 1), mul(rad, 0.3 + 0.35 * c2))), k = (f - t) / 3.4, len1 = (16 + 26 * c2) * (1 - 0.4 * k), go = 34 * (1 - (1 - k) ** 2);
-    const p = sub(add(l.out, mul(rad, 1 + 3 * c1)), home);
-    blade(F, at3(p, d, go - len1 * 0.4), at3(p, d, go + len1 * 0.6), 1.5 * (1 - k) + 0.5, rad, clamp(4.4 - 2.6 * k, 1, 4), 0.42);
+  if (back.length < 4) return [];
+  // (round: each point the middle of those about it, the limb's own end held)
+  let pts = back.slice(0, Math.ceil(LONGEST / 2));
+  for (let r = 0; r < 44; r++) pts = pts.map((p, i) => (i === 0 || i === pts.length - 1 ? p : [0, 1, 2].map((c) => (pts[i - 1][c] + 2 * p[c] + pts[i + 1][c]) / 4) as P3));
+  // (it ends where it would turn back on itself, or has gone nearly round)
+  const dir = (i: number): number => Math.atan2(pts[i + 1][1] - pts[i][1], pts[i + 1][0] - pts[i][0]), gap = (x: number, y: number): number => { let d = x - y; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
+  let sum = 0, end = pts.length;
+  for (let i = 1; i < pts.length - 1; i++) { const d = gap(dir(i), dir(i - 1)); sum += d; const near = i >= 4 ? Math.abs(gap(dir(i), dir(i - 4))) : 0; if (Math.abs(sum) > (ROUNDEST * Math.PI) / 180 || near > 1.5) { end = Math.max(4, i - 1); break; } }
+  return pts.slice(0, end).reverse();
+}
+/** THE SHEET THE LIMB SWEEPS: one broad painted stroke along the way it went, without a corner: white at the fist, clear cyan behind it, streaked along its length as a brush leaves it, running out to a point. */
+function swept(F: Form, b: Blow, f: number, o: Sheet, home: V3): void {
+  const T = Math.min(f, o.to), late = Math.max(0, f - o.to) / o.life;
+  if (f <= o.from || late >= 1) return;
+  const pts = wayOf(b, o.from, T), N = pts.length;
+  if (N < 4) return;
+  const room = (x: number, y: number, e: number): V3 => sub(add(add(mul(RIGHT, x), mul(UP, y)), mul(EYE, e)), home);
+  // (to which side its inner edge lies: toward the body, and the same all along; where it bends, inside the bend)
+  const nor = pts.map((_, i) => { const p = pts[Math.max(0, i - 2)], q = pts[Math.min(N - 1, i + 2)], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [-(q[1] - p[1]) / l, (q[0] - p[0]) / l]; });
+  const L = limbAt(b, T), inn = sub(L.in, L.out), ix = inn[0] * RIGHT[0] + inn[1] * RIGHT[1] + inn[2] * RIGHT[2], iy = inn[0] * UP[0] + inn[1] * UP[1] + inn[2] * UP[2];
+  let bend = 0;
+  for (let i = 3; i < N - 3; i++) bend += nor[i - 3][0] * nor[i + 3][1] - nor[i - 3][1] * nor[i + 3][0];
+  const sign = Math.abs(bend) > 0.35 ? Math.sign(bend) : Math.sign(nor[N - 1][0] * ix + nor[N - 1][1] * iy) || 1;
+  // (it goes out from its tail; what is left grows thin)
+  const gone = clamp(late) ** 1.3 * 0.86, wide = BROAD * o.broad * (1 - 0.45 * late) * clamp(0.45 + (N * 2) / 60, 0, 1);
+  const W = (k: number): number => { const u = clamp((k - gone) / (1 - gone)); const end = clamp(((1 - k) * (N - 1) * 2 + 1.5) / (wide * 0.8)); return wide * u ** 0.72 * Math.sqrt(1 - (1 - end) ** 2); };
+  const at2 = (i: number, v: number): V3 => { const p = pts[i], w = W(i / (N - 1)), a = (v - 0.3) * w; return room(p[0] + nor[i][0] * sign * a, p[1] + nor[i][1] * sign * a, p[2]); };
+  // (its lanes, the outer edge first: how light each is, how far back from the limb it runs: two of them give out sooner and leave the floor to be seen between)
+  const LANES: readonly (readonly [number, number, number, number])[] = [[0, 0.2, 0.5, 1], [0.2, 0.42, 0.9, 1], [0.42, 0.5, 0.1, 0.8], [0.5, 0.7, 0.35, 0.94], [0.7, 0.77, -0.6, 0.55], [0.77, 1, -0.45, 0.8]];
+  for (let i = 0; i < N - 1; i++) {
+    const k = (i + 0.5) / (N - 1), u = (k - gone) / (1 - gone);
+    if (u <= 0.015) continue;
+    for (const [j, [v0, v1, pale, long]] of LANES.entries()) {
+      if (1 - u > long - 0.06 * chance(j, b.hit)) continue;
+      const light = 1.3 + 2.65 * u ** 1.25 + pale - 1.15 * late;
+      quad(F, at2(i, v0), at2(i + 1, v0), at2(i + 1, v1), at2(i, v1), clamp(light, 0.6, 4));
+    }
+  }
+  // (a few drops of it flung on the way it went)
+  const h = pts[N - 1], q = pts[Math.max(0, N - 5)], hl = Math.hypot(h[0] - q[0], h[1] - q[1]) || 1, hx = (h[0] - q[0]) / hl, hy = (h[1] - q[1]) / hl, t = f - Math.min(b.hit, o.to);
+  if (b.id !== 'kicks' && t >= 0 && t < 3.2) for (let i = 0; i < 4; i++) {
+    const c1 = chance(i + 2, b.hit), c2 = chance(i + 12, b.long), g = t / 3.2, a = (c1 - 0.5) * 1.1, dx = hx * Math.cos(a) - hy * Math.sin(a), dy = hx * Math.sin(a) + hy * Math.cos(a), go = 6 + 26 * (1 - (1 - g) ** 2), len1 = (9 + 12 * c2) * (1 - 0.5 * g);
+    blade(F, room(h[0] + dx * go, h[1] + dy * go, h[2]), room(h[0] + dx * (go + len1), h[1] + dy * (go + len1), h[2]), 1.3 * (1 - g) + 0.5, add(mul(RIGHT, -dy), mul(UP, dx)), clamp(4.4 - 2 * g, 1, 4), 0.42);
   }
 }
 export interface Gust { /** the picture it goes at, and how long it goes */ at: number; long: number; /** from where, the way it goes, how far (from where he stood as the blow began) */ way: V3; reach: number; /** how wide it opens (degrees to each side), how many blades, how long and how wide each */ open: number; n: number; size: number; wide: number; high: number; from?: V3 }
@@ -216,7 +238,7 @@ export function airOf(b: Blow, f: number, F: Form, G: Form, stays = false): void
     case 'kick2': swept(F, b, f, { from: 15.1, to: 19.6, life: 4.5, broad: 1.25 }, home); break;
     case 'kick3': swept(F, b, f, { from: 14.1, to: 20.6, life: 5, broad: 1.6 }, home); break;
     case 'uppercut': swept(F, b, f, { from: 13.1, to: 16.3, life: 4.5, broad: 1.1 }, home); break;
-    case 'sidekick': spear(F, b, f, [62, 2, 40], home, 11, 6); break;
+    case 'sidekick': swept(F, b, f, { from: 14.1, to: 16.4, life: 4.5, broad: 1.25 }, home); spear(F, b, f, [62, 2, 40], home, 12, 6); break;
     case 'knee': swept(F, b, f, { from: 19.1, to: 22.3, life: 4, broad: 1 }, home); break;
     case 'axe': swept(F, b, f, { from: 7.6, to: 10, life: 4, broad: 1.1 }, home); break;
     case 'kicks': for (const k of [0, 6, 12]) swept(F, b, f, { from: k + 0.1, to: k + 2.1, life: 3.6, broad: 1.4 }, home); break;
@@ -237,6 +259,8 @@ export const AIR_CANVAS = { w: 460, h: 380, ax: 230, ay: 260 };
 export function paintAir(b: Blow, f: number, spin: number, c = AIR_CANVAS, stays = false): { air: Painted; floor: Painted } {
   const F = new Cyan(), G = new Form(), cam = camera(spin, c.ax, c.ay, c.w, c.h);
   EYE = cam.eye;
+  RIGHT = cam.right;
+  UP = cam.up;
   airOf(b, f, F, G, stays);
   return { air: paint(F, cam), floor: paint(G, cam) };
 }

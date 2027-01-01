@@ -10,6 +10,7 @@
 // AXES: x the way he faces, y to his LEFT, z up; an upright length of 1 is one dot of the picture.
 import { add, bonesAt, cross, dot, elbowFor, lerp3, mul, norm, solve, standing, sub } from '../skeleton';
 import type { Bones, Build, Key3, Posed, Skeleton, V3 } from '../skeleton';
+import { trued } from './brawler_feet';
 
 export const BR_BODY: Build = {
   tall: 81,
@@ -41,8 +42,9 @@ export interface BrPose extends Bones {
 export type BrSkeleton = Skeleton;
 const EXTRA = ['lRoll', 'rRoll', 'lCock', 'rCock', 'lOpen', 'rOpen', 'lBig', 'rBig'] as const;
 export const BR_EASY: BrPose = { ...standing(BR_BODY), lRoll: 0, rRoll: 0, lCock: 0, rCock: 0, lOpen: 0, rOpen: 0, lBig: 1, rBig: 1 };
-/** His joints, of a pose. */
-export const posed = (q: BrPose | Posed): Skeleton => solve(BR_BODY, q as Posed);
+/** His joints, of a pose, as it is written; and with his feet made true (brawler_feet.ts), which is how he is drawn. */
+export const loose = (q: BrPose | Posed): Skeleton => solve(BR_BODY, q as Posed);
+export const posed = (q: BrPose | Posed): Skeleton => trued(loose(q));
 
 /** A fist: `c` its middle, `out` the way its knuckles point, `thumb` the side the thumb is on, `palm` the way its palm looks; `wrist` where the forearm ends. */
 export interface FistAt { wrist: V3; c: V3; out: V3; thumb: V3; palm: V3 }

@@ -254,19 +254,22 @@ function leg(F: Form, s: Skeleton, L: boolean): void {
       return i === R ? at3(p, z, [0.4, 3.2, 1.0, 4.4, 0, 2.4, 0.6, 3.8, 1.4, 0.2, 4.0, 1.2, 2.8, 0][j]) : p;
     });
   }), { cap: [true, false], hard: true, back: hollow });
-  // HIS SHINS: the right bound in linen, the left bare, its calf hard
-  if (L) limb(F, 'shinL', breast, kn, an, kx, [
-    { t: 0.04, f: 4.2, b: 4.4, s: 4.6 }, { t: 0.34, f: 4.0, b: 6.0, s: 5.0 }, { t: 0.66, f: 3.5, b: 4.4, s: 3.9 }, { t: 0.86, f: 3.0, b: 3.2, s: 3.1 }, { t: 1.02, f: 2.9, b: 3.4, s: 3.1 }], 12);
-  else limb(F, 'shinR', linen, kn, an, kx, [
-    { t: 0.04, f: 4.2, b: 4.6, s: 4.6 }, { t: 0.36, f: 4.8, b: 6.4, s: 5.4 }, { t: 0.361, f: 4.1, b: 5.6, s: 4.7 }, { t: 0.62, f: 4.4, b: 5.4, s: 4.8 }, { t: 0.621, f: 3.7, b: 4.6, s: 4.1 }, { t: 0.92, f: 3.8, b: 4.1, s: 4.0 }, { t: 1.02, f: 3.2, b: 3.6, s: 3.4 }], 12);
-  // HIS FEET: bare, broad, linen round the arch; the toes flat on the floor when the heel is up
-  const up0 = sq(sub(an, lerp3(heel, toe, 0.27)), ft, [0, 0, 1]), sd = cross(up0, ft);
-  const down = toe[2] < 1.6, tw: V3 = down ? norm([ft[0], ft[1], Math.max(0, ft[2] * 0.2)]) : norm(add(ft, mul(up0, -0.12))), tu: V3 = down ? [0, 0, 1] : up0;
+  // HIS SHINS: bare, the calf hard, the same on both legs
+  limb(F, `shin${n}`, breast, kn, an, kx, [
+    { t: 0.04, f: 4.2, b: 4.4, s: 4.6 }, { t: 0.32, f: 4.0, b: 6.0, s: 5.0 }, { t: 0.56, f: 3.6, b: 5.0, s: 4.2 }, { t: 0.8, f: 3.0, b: 3.4, s: 3.2 }, { t: 1.0, f: 2.7, b: 2.9, s: 2.9 }], 12);
+  // HIS FEET (the ankle and how far it gives: brawler_feet.ts): a wedge, the heel behind the ankle, the arch, the ball, the toes ahead, as long as his forearm; the toes flat on the floor when the heel is up
+  const up0 = norm(sub(an, at3(heel, ft, BR_BODY.heel))), sd = cross(up0, ft);
+  const down = toe[2] < 1.6 && up0[2] > 0.3, tw: V3 = down ? norm([ft[0], ft[1], Math.max(0, ft[2] * 0.2)]) : norm(add(ft, mul(up0, -0.12))), tu: V3 = down ? [0, 0, 1] : up0;
   const ff = (c: V3, w: V3, u: V3, a: number, hi: number): V3[] => { const y = cross(u, w); return Array.from({ length: 12 }, (_, j) => { const r = (j / 12) * Math.PI * 2, co = Math.cos(r), si = Math.sin(r), k = Math.pow(Math.abs(co) ** 2.6 + Math.abs(si) ** 2.6, -1 / 2.6); return at3(c, y, co * k * a, u, Math.max(0, hi * (0.5 + 0.5 * si * k))); }); };
   F.begin(`foot${n}`, breast);
-  F.loft([ff(at3(heel, ft, -1.0), ft, up0, 1.8, 2.6), ff(at3(heel, ft, 0.4), ft, up0, 2.8, 4.6), ff(at3(heel, ft, 3.4), ft, up0, 3.2, 5.8), ff(at3(heel, ft, 6.6), ft, up0, 3.6, 5.0), ff(toe, norm(add(ft, tw)), norm(add(up0, tu)), 4.6, 3.4), ff(at3(toe, tw, 2.2), tw, tu, 4.5, 2.6)], { cap: [true, true] });
+  F.loft([ff(at3(heel, ft, -2.0, up0, 0.6), ft, up0, 1.5, 2.4), ff(at3(heel, ft, -1.2), ft, up0, 2.6, 4.6), ff(at3(heel, ft, 0.8), ft, up0, 3.1, 5.8), ff(at3(heel, ft, 3.6), ft, up0, 3.1, 6.2), ff(at3(heel, ft, 6.4, up0, 0.7), ft, up0, 3.2, 4.8), ff(at3(heel, ft, 9.2, up0, 0.3), ft, up0, 3.9, 3.9),
+    ff(toe, norm(add(ft, tw)), norm(add(up0, tu)), 4.6, 3.3), ff(at3(toe, tw, 2.2), tw, tu, 4.5, 2.6)], { cap: [true, true] });
+  // THE LINEN, the same on both: from a hand's breadth up the shin, round the ankle, over the instep; the heel, the sole and the toes bare
+  const fo = Math.abs(dot(ft, sh)) < 0.94 ? norm(sub(ft, mul(sh, dot(ft, sh)))) : kx, mid = norm(add(sh, ft)), crease = norm(sub(up0, mul(mid, dot(up0, mid))));
+  const band = (c: V3, z: V3, fr: V3, f: number, b: number, w: number): V3[] => { const y = cross(z, fr); return Array.from({ length: 12 }, (_, j) => { const r = (j / 12) * Math.PI * 2, co = Math.cos(r), si = Math.sin(r), k = Math.pow(Math.abs(co) ** 2.3 + Math.abs(si) ** 2.3, -1 / 2.3); return at3(c, fr, co * k * (co > 0 ? f : b), y, si * k * w); }); };
   F.begin(`arch${n}`, linen);
-  F.loft([ff(at3(heel, ft, 4.4, up0, -0.2), ft, up0, 3.7, 6.2), ff(at3(heel, ft, 5.0, up0, -0.3), ft, up0, 4.1, 6.2), ff(at3(heel, ft, 9.0, up0, -0.3), ft, up0, 4.8, 4.8), ff(at3(heel, ft, 9.6, up0, -0.2), ft, up0, 4.5, 4.2)], {});
+  F.loft([band(lerp3(kn, an, 0.6), sh, fo, 3.7, 4.5, 4.0), band(lerp3(kn, an, 0.62), sh, fo, 4.3, 5.2, 4.6), band(lerp3(kn, an, 0.76), sh, fo, 4.0, 4.5, 4.3), band(lerp3(kn, an, 0.765), sh, fo, 3.6, 4.0, 3.8), band(lerp3(kn, an, 0.9), sh, fo, 3.6, 3.8, 3.7),
+    band(at3(an, mid, 0.6, crease, 0.4), mid, crease, 3.1, 2.9, 3.8), band(at3(heel, ft, 6.6, up0, 3.2), norm(add(ft, mul(mid, 0.4))), up0, 2.8, 2.0, 3.8), band(at3(heel, ft, 9.4, up0, 2.7), ft, up0, 1.9, 1.5, 4.3), band(at3(heel, ft, 9.7, up0, 2.6), ft, up0, 1.5, 1.3, 4.0)], {});
   // (toes: the great one by itself, the others a row that falls back)
   for (let i = 0; i < 4; i++) {
     const l = -e * (3.4 - i * 2.15), far = [4.8, 4.4, 3.8, 3.0][i], w = [1.7, 1.25, 1.2, 1.1][i];

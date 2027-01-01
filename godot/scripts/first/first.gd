@@ -400,15 +400,6 @@ func slap() -> float:
 	return float(s[2]) if int(now["i"]) < int(s[1]) else (-0.3 * float(s[2]) if int(now["i"]) < int(s[1]) + 8 else 0.0)
 
 
-## (his own) Whether he falls in pictures of his own though his old ones had none (hero.gd); and a blow struck him, which drove him `way` (on the floor; none: ZERO).
-func falls() -> bool:
-	return false
-
-
-func rocked(_way: Vector2) -> void:
-	pass
-
-
 ## (cloth.gd) How much of the air round him still moves what hangs loose on him: 1, and 0 when he lies dead.
 func air() -> float:
 	return 0.0 if now.get("name", "") == "fall" and int(now["i"]) > int(now["L"]["n"]) / 3 else 1.0

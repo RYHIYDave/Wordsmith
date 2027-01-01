@@ -1,12 +1,12 @@
 #!/bin/bash
 # THE BRAWLER'S WHOLE FILM (godot/scripts/first/film_brawler.gd), and a still of each of his moves as it lands:  tools/first/brawler_whole.sh <scratch dir> <out dir> [floor] [x,y] [cut]
 #   cut: only cut the run that is there already in <scratch dir>, film nothing.
-RUN=$(realpath -m "$1"); OUT=$(realpath -m "$2"); FLOOR=${3:-floor4}; SPOT=${4:-78.5,50.5}; export LAYING=${LAYING:-floor4v4}; ROOT=$(realpath "$(dirname "$0")/../.."); G="$ROOT/godot"; mkdir -p "$RUN" "$OUT/stills"
+RUN=$(realpath -m "$1"); OUT=$(realpath -m "$2"); FLOOR=${3:-floor9}; SPOT=${4:-27.5,93.5}; export LAYING=${LAYING:-floor9}; ROOT=$(realpath "$(dirname "$0")/../.."); G="$ROOT/godot"; mkdir -p "$RUN" "$OUT/stills"
 if [ -z "$5" ]; then
   [ -e "$G/override.cfg" ] && { echo "override.cfg is there already"; exit 1; }
   trap 'rm -f "$G/override.cfg"' EXIT
   printf '[display]\nwindow/size/viewport_width=1266\nwindow/size/viewport_height=584\n' > "$G/override.cfg"
-  MOVIE="$RUN/film.avi" "$ROOT/tools/first/game.sh" "$RUN/run" "${MOST:-420}" --only=firstfilmown --of=brawler --heroesfirst=1 --hordes=0 --floor="$FLOOR" --spot="$SPOT" > "$RUN/said" 2>&1
+  MOVIE="$RUN/film.avi" "$ROOT/tools/first/game.sh" "$RUN/run" "${MOST:-420}" --only=firstfilmown --of=brawler --heroesfirst=1 --hordes=0 --bossintros=0 --floor="$FLOOR" --spot="$SPOT" > "$RUN/said" 2>&1
 fi
 grep -E "FILM|ERROR" "$RUN/said"; L="$RUN/run/log"
 ALL=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$RUN/film.avi"); FROM=$(grep -oE "^FILM [0-9.]+ brawler" "$L" | awk '{print $2}'); LAST=$(grep -oE "^FILM [0-9.]+ end" "$L" | awk '{print $2}')
