@@ -214,6 +214,8 @@ export interface RfAround {
   cloth?: Cloth; plume?: readonly V3[];
   /** An arrow on the string (as a rule); another one in his right hand, by its nock's place and its way. */
   arrow?: boolean; held?: { nock: V3; way: V3 };
+  /** Which of his unique bows he holds (his own longbow if none is said), and the picture it is, counted on, for what moves on it. */
+  bow?: BowName; now?: number;
   /** Arrows seen in his quiver (3). */
   arrows?: number;
   /** The light out of him, 0 to 1. */
@@ -266,8 +268,10 @@ export function dressed(s: Skeleton, q: Posed, around: RfAround, cam: Cam): { f:
   const stowed = q.stow > 0.5, bow = stowed ? slung(s) : bowOf(s, q);
   // (the drawing arm, when it lies beyond him, is much darker: its bracer comes just under his chin and is as brown as his moustache)
   for (const S of ['L', 'R'] as const) arm(f, s, S, (S === 'R' ? 1.6 : 0.9) * far(S === 'L' ? s.elbowL : s.elbowR), stowed || (S === 'R' && !onString(s, bow)) ? null : bow, S === 'R' ? around.open ?? 0 : 0);
-  longbow(f, bow, stowed ? [at3(s.waist, cf, 5, cl, -7.4, cu, 1), at3(s.ribs, cf, 7.2, cl, -2, cu, 3), at3(s.shoulderL, cf, 5.2, cl, -4.4, cu, 0.4), at3(s.shoulderL, cf, 0.4, cl, -3.6, cu, 4.4)] : null);
+  longbow(f, bow, stowed ? [at3(s.waist, cf, 5, cl, -7.4, cu, 1), at3(s.ribs, cf, 7.2, cl, -2, cu, 3), at3(s.shoulderL, cf, 5.2, cl, -4.4, cu, 0.4), at3(s.shoulderL, cf, 0.4, cl, -3.6, cu, 4.4)] : null, around.bow, around.now);
   if (!stowed && around.arrow !== false) arrow(f, 'arrow', bow.nock, bow.point, bow.side);
+  // (THREEFOLD: three on the string at once, spread)
+  if (!stowed && around.bow === 'threefold' && around.arrow === true && q.draw > 0.2) for (const a of [-0.2, 0.2]) arrow(f, a < 0 ? 'arrow1' : 'arrow2', at3(bow.nock, bow.across, a * 5), norm(at3(bow.point, bow.across, a)), bow.side);
   if (around.held) arrow(f, 'held', around.held.nock, around.held.way, sq(cl, around.held.way));
   head(f, s, stowed ? 0 : step(0.72, 1, q.draw), around.hat);
   feather(f, around.plume ?? new Plume(s).p);
@@ -448,23 +452,76 @@ function fist(f: Form, h: HandAt): void {
   f.tube(h.string ? [at(-3.2, 2.0, -0.4), at(-1.6, 2.8, -1.8), at(0.6, 2.2, -2.6)] : [at(-3.2, 2.0, -0.4), at(-1.4, 3.4, -2.0), at(1.2, 3.2, -2.8)], [1.35, 1.15, 0.8], o, 7);
 }
 
+// --- HIS SIX UNIQUE BOWS (the pictures in the bag, art/items_unique.ts; art/bow_skins.ts for the old figure). Each is his own longbow's line and is nowhere thinner, so that a skin
+// can be laid over his plain pictures (tools/first/ranger_bows.ts): other stuffs, and what hangs, grows or sits on it.
+export type BowName = 'rainwalker' | 'threefold' | 'poachers' | 'fledgling' | 'runnersbow' | 'longshot';
+export const BOW_NAMES: readonly BowName[] = ['rainwalker', 'threefold', 'poachers', 'fledgling', 'runnersbow', 'longshot'];
+const wood = (...c: string[]): readonly [Stuff, Stuff] => [{ ...belly, tones: tones(...c) }, { ...backed, tones: tones(...c), shade: (d: Look): number => 0.5 + 2.0 * d.nl }];
+const worked = (...c: string[]): Stuff => ({ ...steel, tones: tones(...c), shade: (d: Look): number => 0.9 + 2.9 * d.nl, bold: 1.8 });
+const BRASS = worked('#3a1f2c', '#7a4a2a', '#b8842e', '#ecc458', '#fff0b0'), IRON = worked('#1c1a48', '#3e4a70', '#6e7c98', '#b4c2d2', '#f4f8fa');
+const PUFF: Stuff = { ...linen, tones: tones('#2c3352', '#4c5878', '#7886a4', '#aab8cc', '#e2ecf2'), shade: (d) => 1.2 + 2.6 * d.nl, whole: 4 };
+const SPRIG: Stuff = { ...green, tones: tones('#123a4c', '#2c7a44', '#58b848', '#a4e25c', '#e4fb9c'), shade: (d) => 1.6 + 2.2 * d.nl, bold: 1.8, whole: 3 };
+const DOWN: Stuff = { ...vane, tones: tones('#565a86', '#98a4c0', '#d8e2ea', '#f6fbfc', '#ffffff'), bold: 1.6 };
+const ROPE: Stuff = { ...strap, tones: tones('#3a2238', '#6a4434', '#a8784a', '#dcb47a'), bold: 1.7 };
+const DROP: Stuff = { tones: tones('#5c94c4', '#a4d0ec', '#e4f6ff'), shade: (d) => 2.2 * d.u, whole: 1, bold: 1.6, takes: 0 };
+interface Limbs { at: (t: number) => { p: V3; d: V3; x: V3; y: V3; k: number }; b: Bowed; now: number }
+/** How each is made: its belly, its back, its grip, its horns; how much thicker; what sits on it. `now`: a number that goes on from picture to picture (rain falls, a snare swings). */
+const MADE: Readonly<Record<BowName, { wood: readonly [Stuff, Stuff]; grip: Stuff; horn: Stuff; thick?: number; on: (f: Form, l: Limbs) => void }>> = {
+  rainwalker: { wood: wood('#171a34', '#333d5a', '#5a6884', '#8d9cb4', '#c8d4e0'), grip: { ...strap, tones: tones('#171a34', '#262e4a', '#3c4868', '#56648a') }, horn: PUFF, on: (f, { b, now }) => {
+    const c = b.top;
+    f.begin('bowcloud', PUFF);
+    for (const [x, y, z, r] of [[0, 0, 2.6, 4.2], [4.4, 1, 1.6, 3.5], [-4.3, -1, 1.5, 3.3], [1, 4.3, 1.4, 3.3], [-1, -4.4, 1.5, 3.4], [3.2, -3.2, 0.8, 2.8], [-3, 3.2, 0.8, 2.8]]) f.ball(add(c, [x, y, z]), [r, 0, 0], [0, r, 0], [0, 0, r * 0.82], 6, 10);
+    f.begin('bowrain', DROP);
+    for (let i = 0; i < 6; i++) { const a = i * 2.4, rr = 2 + 2.6 * ((i * 0.37) % 1), fall = ((now / 24 + i * 0.29) % 1) * 17, p = add(c, [Math.cos(a) * rr, Math.sin(a) * rr, -3 - fall]); if (p[2] > 1) f.tube([p, add(p, [0, 0, -3.6])], [0.45, 0.6], [1, 0, 0], 4, { u: [0, 1] }); }
+  } },
+  threefold: { wood: wood('#4a2a3c', '#8a5e50', '#c29a72', '#ecd2a0', '#fff6d8'), grip: strap, horn: BRASS, on: (f, l) => {
+    f.begin('bowbrass', BRASS);
+    for (const [t0, t1, r] of [[0.395, 0.425, 0.75], [0.575, 0.605, 0.75], [0.0, 0.085, 0.45], [0.915, 1, 0.45], [0.2, 0.222, 0.6], [0.778, 0.8, 0.6]]) { const a = l.at(t0), c = l.at(t1); f.tube([a.p, c.p], [a.k + r, c.k + r], a.x, 8); }
+  } },
+  poachers: { wood: wood('#1c1028', '#3a2432', '#5c3c36', '#825a42', '#ac8258'), grip: ROPE, horn: IRON, thick: 1.12, on: (f, l) => {
+    f.begin('bowteeth', IRON);
+    for (const t of [0.08, 0.18, 0.28, 0.38, 0.62, 0.72, 0.82, 0.92]) { const { p, d, x, k } = l.at(t), s = t < 0.5 ? -1 : 1, e = at3(at3(p, x, k + 5.4), d, s * 1.2); f.flat([at3(at3(p, x, k * 0.6), d, 1.7), e, at3(at3(p, x, k * 0.6), d, -1.7)]); f.tube([at3(p, x, k * 0.5), e], [1.25, 0.15], d, 5); }
+    const n = l.b.foot, sway = Math.sin((l.now / 24) * Math.PI * 2) * 2, low = Math.max(7.5, n[2] - 5), c: V3 = [n[0] + sway, n[1], low];
+    f.begin('bowsnare', ROPE);
+    f.tube([n, c], [0.55, 0.55], [1, 0, 0], 5);
+    f.tube(Array.from({ length: 15 }, (_, i) => { const a = (i / 14) * Math.PI * 2; return add(c, [Math.sin(a) * 2.4, Math.sin(a) * 2.4, -3.6 + Math.cos(a) * 3.6]); }), Array.from({ length: 15 }, () => 0.6), [0.7, -0.7, 0], 5);
+  } },
+  fledgling: { wood: wood('#2a2a30', '#54602e', '#869a3c', '#c0ce62', '#f0f4a4'), grip: { ...green, bold: 1.2 }, horn: SPRIG, on: (f, l) => {
+    f.begin('bowleaf', SPRIG);
+    for (const [t, sg, big] of [[0.17, 1, 1], [0.34, -1, 0.8], [0.68, 1, 1.1], [0.82, -1, 1], [0.95, 1, 0.8]]) {
+      const { p, d, x, y, k } = l.at(t), up = t < 0.5 ? -1 : 1, out = norm(at3(at3(mul(x, 0.8), y, 0.7 * sg), d, 0.7 * up)), w = norm(cross(out, x), y), root = at3(p, x, k * 0.6), q = (a: number, h: number): V3 => at3(at3(root, out, a * big), w, h * big);
+      f.flat([q(0, 0), q(3, 2.2), q(6.4, 1.7), q(9.6, 0), q(6.4, -1.7), q(3, -2.2)]);
+    }
+  } },
+  runnersbow: { wood: wood('#4c4452', '#86807e', '#bcb4a0', '#e6dfc4', '#fffdf0'), grip: { ...strap, tones: tones('#101a5c', '#1f3aa4', '#3f6ee4', '#8cb4ff'), bold: 1.5 }, horn: DOWN, on: (f, l) => {
+    const { p, d, x, y } = l.at(0.4), root = at3(p, x, -1);
+    f.begin('bowdown', DOWN);
+    for (const [a, b] of [[-0.9, 1], [-0.45, 0.7]]) { const out = norm(at3(at3(mul(d, -0.75), x, a), y, 0.5 * b)), w = norm(cross(out, y), d), q = (u: number, h: number): V3 => at3(at3(root, out, u), w, h); f.flat([q(0, 0), q(3, 1.9), q(8, 2.2), q(12, 0.3), q(8, -1.4), q(3, -1.3)]); }
+  } },
+  longshot: { wood: wood('#120c26', '#2a2040', '#483a58', '#6e5c78', '#a894a8'), grip: { ...strap, tones: tones('#3a1526', '#6e2430', '#a83c3c', '#dc6a50') }, horn: BRASS, thick: 1.3, on: (f, l) => {
+    f.begin('bowbrass', BRASS);
+    for (const [t0, t1, r] of [[0.1, 0.135, 0.5], [0.865, 0.9, 0.5], [0.3, 0.34, 0.6], [0.66, 0.7, 0.6]]) { const a = l.at(t0), c = l.at(t1); f.tube([a.p, c.p], [a.k + r, c.k + r], a.x, 8); }
+  } },
+};
 // --- THE LONGBOW: pale belly, dark back, horn nocks, a grip bound in leather; its string ----------------------------------------------------------------
-function longbow(f: Form, b: Bowed, over: readonly V3[] | null): void {
+function longbow(f: Form, b: Bowed, over: readonly V3[] | null, name?: BowName, now = 0): void {
+  const M = name ? MADE[name] : null, more = M?.thick ?? 1;
   const n = 24, pt = (t: number): V3 => { const u = t * (b.back.length - 1), i = Math.min(b.back.length - 2, Math.floor(u)); const p0 = b.back[Math.max(0, i - 1)], p1 = b.back[i], p2 = b.back[i + 1], p3 = b.back[Math.min(b.back.length - 1, i + 2)], k = u - i, e = (a: number, c: number, d: number, g: number): number => 0.5 * (2 * c + (d - a) * k + (2 * a - 5 * c + 4 * d - g) * k * k + (3 * c - a - 3 * d + g) * k * k * k); return [e(p0[0], p1[0], p2[0], p3[0]), e(p0[1], p1[1], p2[1], p3[1]), e(p0[2], p1[2], p2[2], p3[2])]; };
-  const thick = (t: number): number => { const m = Math.abs(t - 0.5) * 2; return 2.05 - 0.45 * m - 0.6 * m ** 3; };
+  const thick = (t: number): number => { const m = Math.abs(t - 0.5) * 2; return (2.05 - 0.45 * m - 0.6 * m ** 3) * more; };
   const rows = Array.from({ length: n + 1 }, (_, i) => { const t = i / n, p = pt(t), d = norm(sub(pt(Math.min(1, t + 0.02)), pt(Math.max(0, t - 0.02)))), x = sq(b.point, d), y = cross(d, x), k = thick(t); return { p, d, x, y, k }; });
   // (its belly, toward him: round; its back, away from him: flat and dark)
-  f.begin('bowbelly', belly);
+  f.begin('bowbelly', M ? M.wood[0] : belly);
   f.loft(rows.map(({ p, x, y, k }) => [52, 90, 120, 150, 180, 210, 240, 270, 308].map((a) => at3(p, x, Math.cos(a * D) * k * 1.05, y, Math.sin(a * D) * k * 0.95))), { open: true });
-  f.begin('bowback', backed);
+  f.begin('bowback', M ? M.wood[1] : backed);
   f.loft(rows.map(({ p, x, y, k }) => [-60, -25, 25, 60].map((a) => at3(p, x, Math.cos(a * D) * k * 1.12, y, Math.sin(a * D) * k * 1.02))), { open: true });
-  f.begin('bowgrip', strap, 0.2);
+  f.begin('bowgrip', M ? M.grip : strap, 0.2);
   f.loft([-0.075, -0.07, 0, 0.07, 0.075].map((o, i) => { const t = 0.5 + o, p = pt(t), d = norm(sub(pt(t + 0.02), pt(t - 0.02))), x = sq(b.point, d), k = i === 0 || i === 4 ? 1.7 : 2.45; return ring(p, x, k, cross(d, x), k * 0.95, 10); }), {});
   for (const [i, e] of [[n, 1], [0, 0]] as const) {
     const { p, x, k } = rows[i], d = mul(rows[i].d, e ? 1 : -1);
-    f.begin(`horn${e}`, linen, 0.2);
+    f.begin(`horn${e}`, M ? M.horn : linen, 0.2);
     f.tube([at3(p, d, -1.6), at3(p, d, 0.8), at3(p, d, 2.6, x, 0.9), at3(p, d, 4.0, x, 2.3)], [k + 0.35, k + 0.2, k * 0.75, 0.35], x, 7);
   }
+  if (M) M.on(f, { b, now, at: (t) => { const p = pt(t), d = norm(sub(pt(Math.min(1, t + 0.02)), pt(Math.max(0, t - 0.02)))), x = sq(b.point, d); return { p, d, x, y: cross(d, x), k: thick(t) }; } });
   // the string, one dot broad, from nock to nock by way of his fingers (or over his chest): brightest where it is held
   f.begin('string', thread);
   const ends = [b.foot, ...(over ?? [b.nock]), b.top];

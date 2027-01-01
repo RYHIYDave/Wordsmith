@@ -3,7 +3,7 @@
 // his knee; the string as it flashes; his fingers flung open; the next arrow out of the quiver. Everything a picture of him is asked for is here; tools/first/
 // ranger_bake.ts bakes it.
 import { Dress, Plume, arrow, hatOf, paintRanger, quiverOf } from './ranger';
-import type { Hat, RfAround, RfFrame } from './ranger';
+import type { BowName, Hat, RfAround, RfFrame } from './ranger';
 import { RF_BODY, bowOf } from './ranger_bones';
 import type { Bowed, Posed, RfSide, Skeleton, V3 } from './ranger_bones';
 import { FETCH, FR, HIT, LONG, NEXT, SHOTS, WALKED, going, posedAt, walkFrom } from './ranger_moves';
@@ -101,7 +101,7 @@ export function shownShot(name: string): Shown[] {
   KEPT.set(name, pics);
   return pics;
 }
-export const paintShown = (p: Shown, side: RfSide, canvas?: { w: number; h: number; ax: number; ay: number }): RfFrame => paintRanger(p.s, p.q, side, p.around, undefined, canvas);
+export const paintShown = (p: Shown, side: RfSide, canvas?: { w: number; h: number; ax: number; ay: number }, bow?: BowName, now = 0): RfFrame => paintRanger(p.s, p.q, side, bow ? { ...p.around, bow, now } : p.around, undefined, canvas);
 void at3; void dot; void sub;
 
 // ---------------------------------------------------------------------------------------------

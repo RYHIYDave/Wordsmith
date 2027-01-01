@@ -60,6 +60,9 @@ func _the_ranger(tell: Callable) -> void:
 	h.loadout.take(1, "front", 0)
 	h.arm()
 	seed(4242)
+	if M._arg("whole") == "1":
+		await _the_whole(tell)
+		return
 	if M._arg("miss") == "1":
 		# (a test: nobody there; at the wall, and over the open floor)
 		zoom = 1.6
@@ -106,3 +109,67 @@ func _the_last_of_them() -> void:
 	var upto := _clock + 1.7
 	while not _up().is_empty() and _clock < upto:
 		await _runs(0.2, [], true)
+
+
+## EVERYTHING HE DOES (`--whole=1`), in one fight that comes at him from both sides, a large one among them: his three shots on the move, Volley, the roll, Longshot; to the other side the same,
+## and what his talents put in place of a move: Barrage, Rally, the Snare. He is never still for long.
+func _the_whole(tell: Callable) -> void:
+	_comes(0.3, 4.0, 14.0, 9, 0.17)
+	_comes(2.0, -16.0, 10.0, 6, 0.1)
+	_comes(3.3, -8.0, 12.0, 14, 0.05)
+	_comes(7.6, 5.0, 4.0, 18, 0.06, 1, 1.25)
+	_comes(11.4, 180.0, 14.0, 12, 0.12)
+	_comes(14.6, 176.0, 18.0, 22, 0.06)
+	_comes(20.5, 170.0, 10.0, 8, 0.12)
+	_told(tell, "begin: he comes in")
+	_haste = 0.55
+	await _runs(1.1, [_pt(0.0, 0.4)])
+	zoom = NEAR
+	_haste = 1.0
+	await _runs(0.4, [_pt(0.0, 0.4)])
+	_told(tell, "his shots, on the move")
+	for q in [[-1.4, -0.8], [-2.6, 0.2], [-2.0, 1.2]]:
+		await _runs(1.0, [_pt(q[0], q[1])], true)
+	_told(tell, "Volley")
+	await _holds(0.6)
+	_told(tell, "the roll")
+	await _rolls_to(-5.0, 1.0)
+	_told(tell, "his shots, standing")
+	await _runs(1.6, [], true)
+	_told(tell, "Longshot")
+	zoom = GREAT
+	await _great_move(2.7, _to_thick, 1.1)
+	_told(tell, "his shots at the rest")
+	zoom = NEAR
+	await _runs(1.6, [_pt(-2.6, 0.6), _pt(0.0, 0.8)], true)
+	_told(tell, "to the other side")
+	await _runs(1.7, [_pt(1.8, 0.4), _pt(2.8, -0.6)], true)
+	_told(tell, "the roll")
+	await _rolls_to(5.6, 0.6)
+	h.talents = ["bigbarrage", "rally"]
+	h.talents_changed()
+	h.swap()
+	h.arm()
+	_told(tell, "Barrage")
+	zoom = GREAT
+	await _great_move(2.6, func(t: float) -> Vector2: return _way(180.0 + 12.0 * sin(t * 2.6)), 0.6)
+	_told(tell, "Rally")
+	zoom = NEAR
+	await _holds(0.6)
+	h.talents = ["snare"]
+	h.talents_changed()
+	h.swap()
+	h.arm()
+	_told(tell, "the Snare")
+	await _runs(1.9, [_pt(4.6, 0.2)], true)
+	h.talents = []
+	h.talents_changed()
+	h.swap()
+	h.arm()
+	_told(tell, "the last of them")
+	await _the_last(3.0, _pt(3.6, 0.6))
+	_told(tell, "he stands")
+	h.auto_attack = false
+	h.touch_aim = {}
+	h._turn(DOWN)
+	await _play(2.0)

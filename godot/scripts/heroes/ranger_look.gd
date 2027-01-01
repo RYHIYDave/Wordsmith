@@ -120,6 +120,9 @@ static func beam_colors(el: String, w, n: int, echo: bool) -> Array:
 ## What the fight tells of a volley (render/fx.ts volleyUp, volleyDrop, volleyFall): its arrows up off the bow, each coming down,
 ## each standing in the floor.
 func on_event(e: Dictionary, fx) -> void:
+	# (THE HEROES FIRST: a volley of plain arrows is the new one's: first/ranger.gd)
+	if str(e.get("t", "")) in ["volleyUp", "volleyDrop", "volleyFall"] and kit.h.first != null and kit.h.first.has_method("volley") and kit.h.first.volley(e):
+		return
 	match str(e.get("t", "")):
 		"volleyUp":
 			var colors := arrow_colors(e["el"], e.get("words"), 0, bool(e.get("echo", false)))

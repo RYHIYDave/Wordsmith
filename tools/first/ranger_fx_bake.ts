@@ -6,7 +6,8 @@ import fs from 'node:fs';
 import { RF_FX, paintFx } from '../../src/art/first/ranger_fx';
 import type { FxName } from '../../src/art/first/ranger_fx';
 // @ts-expect-error (plain JavaScript)
-import { encodePng } from '../png.mjs';
+import { crc32 } from '../png.mjs';
+import zlib from 'node:zlib';
 const DIR = 'godot/assets/first/ranger', WIDE = 2048;
 interface Pic { name: FxName; way: number; i: number; w: number; h: number; ax: number; ay: number; d: Uint32Array; x: number; y: number }
 const pics: Pic[] = [];
@@ -29,6 +30,12 @@ for (const p of pics) {
   o.at[p.way][p.i] = [p.x, p.y, p.w, p.h, p.ax, p.ay];
 }
 fs.mkdirSync(DIR, { recursive: true });
-fs.writeFileSync(`${DIR}/fx.png`, encodePng(WIDE, H, Buffer.from(sheet.buffer)));
-fs.writeFileSync(`${DIR}/fx.json`, JSON.stringify(out));
+// (a byte a dot, its colours in fx.json `inks`, as his own sheets have them: a quarter of the room)
+const cols = [...new Set(sheet)].filter((c) => c >>> 24), num = new Map(cols.map((c, i) => [c, i + 1]));
+if (cols.length > 255) throw new Error(`${cols.length} colours`);
+const chunk = (t: string, b: Buffer): Buffer => { const n = Buffer.alloc(4), c = Buffer.alloc(4), td = Buffer.concat([Buffer.from(t, 'ascii'), b]); n.writeUInt32BE(b.length); c.writeUInt32BE(crc32(td)); return Buffer.concat([n, td, c]); };
+const ihdr = Buffer.alloc(13), raw = Buffer.alloc((WIDE + 1) * H); ihdr.writeUInt32BE(WIDE, 0); ihdr.writeUInt32BE(H, 4); ihdr[8] = 8;
+for (let q = 0; q < H; q++) for (let p = 0; p < WIDE; p++) raw[q * (WIDE + 1) + 1 + p] = num.get(sheet[q * WIDE + p]) ?? 0;
+fs.writeFileSync(`${DIR}/fx.png`, Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))]));
+fs.writeFileSync(`${DIR}/fx.json`, JSON.stringify({ inks: ['#00000000', ...cols.map((c) => `#${[0, 8, 16, 24].map((k) => ((c >>> k) & 255).toString(16).padStart(2, '0')).join('')}`)], of: out }));
 console.log(`${pics.length} pictures, ${WIDE} x ${H}, ${new Set(sheet).size} colours, ${fs.statSync(`${DIR}/fx.png`).size} bytes`);
