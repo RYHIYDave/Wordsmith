@@ -1667,9 +1667,6 @@ func _boons(i: int) -> void:
 	# (CHARGING behind: Momentum: class_words.gd)
 	if cw != null:
 		cw.used(i)
-	# (RUTHLESS behind: hero_words.gd)
-	if hw != null:
-		hw.used(i)
 	var fast: float = r["haste"]
 	if fast > 0.0:
 		var hk: Array = m52.haste_k(i)

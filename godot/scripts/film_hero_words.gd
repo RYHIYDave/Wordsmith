@@ -1,14 +1,15 @@
-## PICTURES OF THE SIX WORDS AT WORK (hero_words.gd, fx_hero_words.gd): `--only=herowords --part=pics --who=assassin --shots=<dir>`, each word by its own hero, in front and behind:
+## PICTURES OF THE SIX WORDS AT WORK (hero_words.gd, fx_hero_words.gd): `--only=herowords --part=pics --who=assassin --shots=<dir>`, each word by its own hero (Unholy by the Warrior: the Demon stands over his own pool), in front and behind:
 ## a dozen pictures of the moment each, <dir>/<word>_<side>_<nn>.png, to choose from.
 extends "res://scripts/check_hero_words.gd"
 
-const BY := {"assassin": "lurking", "gladiator": "defiant", "spellslinger": "dueling", "cannoneer": "ruthless", "cleric": "vengeful", "demon": "unholy"}
+const BY := {"assassin": "lurking", "gladiator": "defiant", "spellslinger": "dueling", "cannoneer": "ruthless", "cleric": "vengeful", "warrior": "unholy"}
 
 
 func _packs(c: String, _f: int, _sd: int, _name: String) -> void:
 	var w: String = BY[c]
 	_kind = ""
 	await super(c, _f, _sd, _name)
+	_done_one = true
 	for n in M.get_children():
 		if n is CanvasLayer:
 			n.visible = false
@@ -23,7 +24,7 @@ func _packs(c: String, _f: int, _sd: int, _name: String) -> void:
 				foes_[i].speed = 0.0
 				foes_[i].state = "recover"
 				foes_[i]._t = 1e9
-		_words(0, side, [w])
+		_lay(0, side, [w])
 		_words_more(w, side)
 		await _run_(2.3 if w == "lurking" else 0.8)
 		var X = h.hw

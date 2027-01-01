@@ -316,6 +316,7 @@ func cast(i: int) -> void:
 		hero._tell({"t": "hwDefy", "x": hero.world.x, "y": hero.world.y, "n": near()})
 	if float(r.get("unholy", 0.0)) > 0.0 or float(r.get("pool", 0.0)) > 0.0:
 		_cost()
+	_ruth(i)
 
 
 ## UNHOLY: what it costs him, once a second at most, never his last point of life.
@@ -330,8 +331,8 @@ func _cost() -> void:
 	hero._tell({"t": "hwCost", "x": hero.world.x, "y": hero.world.y})
 
 
-## (hero.gd _boons) Behind: after a use, all his attacks are ruthless a while.
-func used(i: int) -> void:
+## RUTHLESS behind: from this use on, all his attacks are ruthless a while.
+func _ruth(i: int) -> void:
 	var r := _r(i)
 	if float(r.get("ruthlessness", 0.0)) <= 0.0:
 		return
@@ -347,7 +348,10 @@ func _use(i: int) -> Dictionary:
 	var list: Array = uses[i]
 	while list.size() > 1 and ((float(list[0]["at"]) >= 0.0 and clock - float(list[0]["at"]) > 0.35) or clock - float(list[1]["t"]) > 1.5):
 		list.pop_front()
-	return list[0] if not list.is_empty() else {}
+	# (what a swipe and hold does before it is let go, the Cleric's iron going round, is of no use yet; nor does a tap's use last for ever)
+	if list.is_empty() or (i == 0 and clock - float(list.back()["t"]) > 3.0) or (i == 2 and hero.big != null and hero.big.held() and str(hero.big.D["kind"]) != "channel"):
+		return {}
+	return list[0]
 
 
 # --- a hit (hero.gd hit_monster) ---

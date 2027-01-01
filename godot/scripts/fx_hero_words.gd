@@ -3,15 +3,14 @@
 ##   LURKING      six pips at his feet, one lit for each second's worth waited; the blow: two crossed cuts, the longer the more it waited. Behind: waited out, two cyan crescents
 ##                turn round his feet till he strikes.
 ##   DEFIANT      short spikes thrown out round him as he strikes, one for each enemy near. Behind: a ring of ten plates at his feet, as many lit as there are enemies near.
-##   DUELING      a cross of light on the one that stands alone. Behind, HIGH NOON: over the one called out the word's own sign, large (the sun over two blades), a ring turning
+##   DUELING      a cross of light on the one that stands alone. Behind, HIGH NOON: over the one called out the sun at its height, large, its lowest ray pointing at it, a ring turning
 ##                at its feet; struck, a shaft of light from the sky and the word said.
 ##   RUTHLESS     a blade of light falls on what is hindered. While it may be had, a point hangs over each that is.
 ##   VENGEFUL     what he took bursts out of whom he strikes. Behind: three lashes of light from him to whoever hit him.
-##   UNHOLY       dark drops with a cyan light off the blow. Behind: the pool, dark blood in a cyan rim; a drop hangs over each in it.
+##   UNHOLY       one broad cut, dark blood in a cyan edge; what it costs him a dark ring closing on his feet. Behind: the pool, dark blood in a cyan rim; a drop hangs over each in it.
 extends RefCounted
 
 const HW := preload("res://scripts/hero_words.gd")
-const Runes := preload("res://scripts/runes_carved.gd")
 const W3 := preload("res://scripts/fx_words3.gd")
 const CYAN := [Color("#f2ffff"), Color("#9ff6ff"), Color("#28dcf0"), Color("#1696b4"), Color("#0a4a64")]
 const BLOOD := [Color("#1a0410"), Color("#32081a"), Color("#540e26"), Color("#7e1a34")]
@@ -59,6 +58,22 @@ func tick(dt: float) -> void:
 		bits[k]["age"] = float(bits[k]["age"]) + dt
 		if float(bits[k]["age"]) >= float(bits[k]["dur"]):
 			bits.remove_at(k)
+
+
+## The sun of High Noon, twenty-five cells across: its disc ('o'), eight rays ('X'), the lowest the longest.
+static var _sun: Array = []
+static func sun() -> Array:
+	if _sun.is_empty():
+		for y in 27:
+			var row := ""
+			for x in 25:
+				var v := Vector2(x - 12, y - 12)
+				var l := v.length()
+				var a := absf(wrapf(v.angle(), -PI / 8.0, PI / 8.0))
+				var far := 14.5 if y > 12 and absf(x - 12) <= 2 else 11.5
+				row += "o" if l <= 5.3 else ("X" if l > 7.2 and l <= far and l * sin(a) <= 2.1 * (1.0 - (l - 7.2) / (far - 6.4)) + 0.3 else ".")
+			_sun.append(row)
+	return _sun
 
 
 static func _h(seed: int, i: int, j: int) -> float:
@@ -128,16 +143,18 @@ func draw_floor(c: CanvasItem) -> void:
 		if most >= 0.5:
 			for i in steps:
 				var a := PI * (0.14 + 0.72 * (i + 0.5) / steps)
-				var p := at + Vector2(-cos(a) * 15.0, sin(a) * 8.0)
+				var p := at + Vector2(-cos(a) * 19.0, sin(a) * 9.0 + 2.0)
 				var on: bool = most >= float(i + 1)
-				fx.rect(c, floorf(p.x) - 1, floorf(p.y) - 1, 4, 3, INK)
-				fx.rect(c, floorf(p.x), floorf(p.y), 2, 1, (CYAN[1] if most < steps or sin(t * 9.0) > -0.3 else CYAN[0]) if on else CYAN[4])
+				fx.rect(c, floorf(p.x) - 1, floorf(p.y) - 1, 6, 5, INK)
+				fx.rect(c, floorf(p.x), floorf(p.y), 4, 3, (CYAN[2] if most < steps or sin(t * 9.0) > -0.3 else CYAN[1]) if on else CYAN[4])
+				if on:
+					fx.rect(c, floorf(p.x), floorf(p.y), 3, 1, CYAN[0])
 	# THE LURKER: the two crescents, his wait over
 	if r.lurking():
 		for s in 2:
-			for i in 12:
-				var a := t * 2.2 + PI * s + i * 0.11
-				_dot(c, at + Vector2(cos(a), sin(a) * 0.5) * 12.0, CYAN[0 if i > 8 else (1 if i > 4 else 2)], 2 if i > 5 else 1)
+			for i in 30:
+				var a := t * 2.2 + PI * s + i * 0.075
+				_dot(c, at + Vector2(cos(a), sin(a) * 0.5) * 17.0, CYAN[0 if i > 23 else (1 if i > 14 else 2)], 3 if i > 20 else (2 if i > 9 else 1))
 	# DEFIANCE: ten plates, as many lit as there are enemies near
 	if r.has.has("defiance"):
 		var n: int = mini(r.near(), 10)
@@ -234,9 +251,9 @@ func draw_air(c: CanvasItem) -> void:
 		# HIGH NOON: the sign over the one called out, large, its sun burning
 		if r.called != null and is_instance_valid(r.called) and r.called.visible:
 			var m = r.called
-			var p := _at(m.world.x, m.world.y) - Vector2(0.0, W3.top_of(m) + 17.0 + roundf(sin(t * 2.6) * 1.5))
+			var p := _at(m.world.x, m.world.y) - Vector2(0.0, W3.top_of(m) + 18.0 + roundf(sin(t * 2.6) * 1.5))
 			var on := minf(1.0, float(r.called_t) / 0.15)
-			_sign(c, Runes.cells("dueling"), p, CYAN[1], CYAN[0] if sin(t * 7.0) > -0.4 else CYAN[2], on)
+			_sign(c, sun(), p, CYAN[2], CYAN[0] if sin(t * 7.0) > -0.4 else CYAN[1], on)
 	for b in bits:
 		_bit(c, b)
 
@@ -337,14 +354,26 @@ func _bit(c: CanvasItem, b: Dictionary) -> void:
 				var q := i / 8.0 * TAU
 				var dd := Vector2(cos(q), sin(q)) * (3.0 + 12.0 * k)
 				_line(c, e + dd, e + dd * 0.6, Color(CYAN[0], fade))
-		"hwUnholy", "hwCost":
-			var out_ := str(b["t"]) == "hwUnholy"
-			for i in (9 if out_ else 7):
-				var a := (_h(sd, i, 1) * 1.1 - 0.05) * PI
-				var sp := 14.0 + 22.0 * _h(sd, i, 2)
-				var q := body + Vector2(cos(a) * sp * k, -sin(a) * sp * k + 34.0 * k * k) if out_ else p + Vector2((_h(sd, i, 2) - 0.5) * 16.0, -22.0 + 24.0 * k * (0.6 + 0.6 * _h(sd, i, 3)))
-				fx.rect(c, floorf(q.x) - 1, floorf(q.y) - 1, 4, 5, Color(CYAN[2], fade))
-				fx.rect(c, floorf(q.x), floorf(q.y), 2, 3, BLOOD[2])
+		"hwUnholy":
+			# (one broad cut across it, dark blood in a cyan edge, run out from end to end and then thinning)
+			var n := 34
+			var to := int(n * clampf(k / 0.35, 0.0, 1.0))
+			for pass_ in 2:
+				for q in to:
+					var u := float(q) / (n - 1)
+					var a := lerpf(-2.7, 0.35, u)
+					var w := 7.0 * sin(u * PI) * clampf((1.0 - k) / 0.6, 0.0, 1.0) + 1.0
+					var on := body + Vector2(cos(a) * 21.0, sin(a) * 15.0 + 6.0)
+					if pass_ == 0:
+						fx.rect(c, floorf(on.x) - 1, floorf(on.y - w * 0.5) - 1, 4, roundf(w) + 2, Color(CYAN[2] if u < 0.75 else CYAN[1], fade))
+					elif w > 1.6:
+						fx.rect(c, floorf(on.x), floorf(on.y - w * 0.5), 2, roundf(w), BLOOD[2] if q % 5 else BLOOD[3])
+		"hwCost":
+			# (drawn out of him: a dark ring, its edge cyan, closing on his feet)
+			var R := 22.0 * (1.0 - k) + 5.0
+			_ring(c, p, R + 1.5, 52, Color(CYAN[2], fade))
+			for q in 2:
+				_ring(c, p, R - q, 64, Color(BLOOD[3], fade))
 		"hwOwed":
 			var R := 26.0 * (1.0 - k) + 6.0
 			for i in 12:

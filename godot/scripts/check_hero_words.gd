@@ -7,14 +7,17 @@
 ##       with no word. JSON lines, HWFRONT and HWBEHIND; tools/hero_words_table.py makes the table.
 extends "res://scripts/check_heroes6_strength.gd"
 
+const PR_ := preload("res://scripts/portal_run.gd")
 const HWR := preload("res://scripts/hero_words.gd")
-const FLOOR := {10: 6, 20: 15, 50: 20}
+## (the floor as strong as one a hero of that level fights on: WS_LEVEL, portal_run.gd as_level; always the same floor and its plain skeletons)
+const STRONG := {10: 6, 20: 15, 50: 20}
 var lv := 20
 var foes_: Array = []
 var at_: Array = []
 var _from := Vector2.ZERO
-var took := 0.0
+var hurt_by_them := 0.0
 var _n_bad := 0
+var _done_one := false
 
 
 func run(main, hero, d: String) -> void:
@@ -28,12 +31,17 @@ func run(main, hero, d: String) -> void:
 		M._touch.set_process(false)
 	lv = int(M._arg("lv")) if M._arg("lv") != "" else 20
 	for c in str(M._arg("who")).split(",", false):
-		await _job(c, int(FLOOR[lv]), 1, M._arg("part"))
+		_done_one = false
+		PR_.as_level = int(STRONG[lv])
+		await _job(c, 2, 1, M._arg("part"))
+		if not _done_one:
+			_n_bad += 1
+			print("HEROWORDS WRONG %s: broken off" % c)
 	print("HEROWORDS DONE %d wrong" % _n_bad)
 
 
 func made(c: String, f: int) -> Dictionary:
-	var r := super(c, f)
+	var r := super(c, int(STRONG[lv]))
 	r["front"] = [[], [], []]
 	if lv == 50:
 		r["level"] = 50
@@ -47,10 +55,21 @@ func _packs(c: String, _f: int, _sd: int, _name: String) -> void:
 		if str(r["kind"]) != "boss" and (best == null or float(r["w"]) * float(r["h"]) > float(best["w"]) * float(best["h"])):
 			best = r
 	_from = M._free_near(Vector2(float(best["x"]) + float(best["w"]) / 2.0, float(best["y"]) + float(best["h"]) / 2.0))
-	var pool: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.boss and not m.elite and not m.has_meta("piece") and m.state != "rise" and not m.def.get("ranged", false) and m.h2 == null)
-	if pool.is_empty():
-		pool = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.boss and m.state != "rise" and not m.def.get("ranged", false))
-	_kind = pool[0].kind
+	# (a plain one of the floor's own that fights hand to hand and has no rules of its own)
+	var D = M._monsters
+	var kinds: Array = ["skeleton"] + D._plain.keys() + D._defs.keys()
+	kinds = kinds.filter(func(k): return D._defs.has(k) and not D._defs[k].get("ranged", false) and not D._defs[k].get("boss", false))
+	_kind = ""
+	for k in kinds:
+		var m = D.call_up(k, _from, 900, Vector2.RIGHT)
+		if m == null:
+			continue
+		if m.h2 == null and not m.boss and not m.elite and m.speed > 0.0:
+			_kind = k
+			break
+	print("HEROWORDS %s fights %s" % [c, _kind])
+	if _kind == "":
+		print("HEROWORDS WRONG kinds: place %s plain %s defs %s here %s measure %s" % [M.place, D._plain.keys(), D._defs.keys().size(), D.list.map(func(m): return [m.kind, m.h2 != null, m.def.get("ranged", false)]).slice(0, 12), D._measure])
 	for m in M._monsters.list.duplicate():
 		if is_instance_valid(m):
 			M._monsters.take_off(m)
@@ -62,6 +81,7 @@ func _packs(c: String, _f: int, _sd: int, _name: String) -> void:
 			await _front(c)
 		"behind":
 			await _behind(c)
+	_done_one = _kind != "" and not foes_.is_empty()
 
 
 var _kind := ""
@@ -87,6 +107,7 @@ func _scene(what: String) -> void:
 		m._cd = 0.3 + 0.2 * i
 		foes_.append(m)
 		at_.append(p)
+	h.unhurt = false
 	h.hw.fresh_place()
 	h.hw.did = {}
 	_calm()
@@ -103,7 +124,7 @@ func _calm() -> void:
 		h.kit.cd = [0.0, 0.0, 0.0]
 
 
-func _words(i: int, side: String, ws: Array) -> void:
+func _lay(i: int, side: String, ws: Array) -> void:
 	for k in 3:
 		for s in ["front", "behind"]:
 			for j in h.loadout.slots(k, s).size():
@@ -132,7 +153,7 @@ func _tick() -> float:
 		if m.state == "sleep":
 			M._monsters.wake(m)
 	harm += lost_
-	took += maxf(0.0, h.max_life + h.max_barrier - h.life - h.barrier)
+	hurt_by_them += maxf(0.0, h.max_life + h.max_barrier - h.life - h.barrier)
 	h.life = h.max_life
 	h.barrier = h.max_barrier
 	h.mana = h.max_mana
@@ -178,6 +199,10 @@ func _use_(i: int, secs := 6.0) -> void:
 	while t < 4.2:
 		if B.held() and B.t >= goes:
 			h.aim_hold.let_go()
+			# (her flail comes down far off: they stand there)
+			if h.cls == "cleric":
+				var off: Vector2 = B.dir * float(h.kit.N["far"][maxi(1, B.steps) - 1])
+				at_ = at_.map(func(p): return p + off)
 		t += await _tick()
 
 
@@ -186,29 +211,41 @@ func _use_(i: int, secs := 6.0) -> void:
 func _rules(c: String) -> void:
 	var bad: Array = []
 	var n := 0
-	for i in 3:
+	for i in ([int(M._arg("slot"))] if M._arg("slot") != "" else [0, 1, 2]):
 		for w in HWR.IDS:
 			for side in ["front", "behind"]:
 				n += 1
+				# (the last case's blows all landed, and what it costs free to cost again)
+				await _run_(1.2)
 				await _scene("crowd" if w != "dueling" else "one")
-				_words(i, side, [w])
+				_lay(i, side, [w])
 				await _run_(0.15)
 				var X = h.hw
 				X.wait[i] = 6.0
 				X.owed = [500.0, 500.0, 500.0]
 				X.waited = side == "behind" and w == "lurking"
 				X.did = {}
+				X.noon_in = 0.0
 				if w == "ruthless":
 					for m in foes_:
 						m.chill = 0.3
 						m.chill_t = 99.0
 				_ready_(c)
+				if side == "behind" and w == "vengeful":
+					for k in 6:
+						h.hurt_by(30.0, "phys", [], {}, foes_[0], foes_[0].world)
+						await _run_(0.1)
+				var spared: bool = X.hurt_k() < 0.8
 				await _use_(i, 1.6)
+				if i == 1 and c in ["cannoneer", "tinkerer", "necromancer"]:
+					await _use_(0, 1.6)
 				var k: String = {"lurking front": "lurk", "defiant front": "defy", "dueling front": "duel", "ruthless front": "ruth", "vengeful front": "venge", "unholy front": "unholy",
 					"lurking behind": "lurker", "dueling behind": "noon_hit", "ruthless behind": "ruth", "vengeful behind": "vengeance", "unholy behind": "cost"}.get("%s %s" % [w, side], "")
-				var ok: bool = float(X.did.get(k, 0.0)) > 0.0 if k != "" else X.hurt_k() < 0.8
+				var ok: bool = float(X.did.get(k, 0.0)) > 0.0 if k != "" else spared
 				if w == "unholy" and side == "behind":
 					ok = ok and X.did.has("pool")
+				if M._arg("tell") == "1":
+					print("TELL %d %s %s %s big %s made %s charges %s at %s" % [i, w, side, X.did, h.big.st, h.big.made, h.kit.charges if h.kit != null else [], h.world - _from])
 				if not ok:
 					bad.append("%s %s of %d (%s)" % [w, side, i, X.did])
 	_n_bad += bad.size()
@@ -220,9 +257,16 @@ func _ready_(c: String) -> void:
 	match c:
 		"gladiator":
 			h.kit.favour = h.kit.full_at()
+		"necromancer":
+			for k in 3:
+				h.kit.raise_at(h.world + Vector2(0.6, 0.0).rotated(k * 2.0))
 
 
 # --- the measures ---
+
+func _scenes() -> Array:
+	return Array(M._arg("scene").split(",", false)) if M._arg("scene") != "" else ["one", "crowd", "boss"]
+
 
 func _even() -> void:
 	# (one roll, no luck: the word alone is the difference)
@@ -234,7 +278,9 @@ func _even() -> void:
 func _front(c: String) -> void:
 	var ws: Array = Array(M._arg("words").split(",", false)) if M._arg("words") != "" else ["power", "fire", "heavy", "precise"] + HWR.IDS
 	for i in ([int(M._arg("slot"))] if M._arg("slot") != "" else [0, 1, 2]):
-		for s in ["one", "crowd", "boss"]:
+		for s in _scenes():
+			# (a boss's first fight is not like its others: one thrown away)
+			await _worth_(i, s, [])
 			var base := await _worth_(i, s, [])
 			var cold := await _worth_(i, s, [["behind", "frost"]]) if ws.has("ruthless") else [1.0, 1.0]
 			for w in ws:
@@ -246,7 +292,7 @@ func _front(c: String) -> void:
 ## What move `i` does a second with these words: its uses' harm, over its wait. [harm, what he lost a second]
 func _worth_(i: int, s: String, ws: Array) -> Array:
 	await _scene(s)
-	_words(i, "front", ws)
+	_lay(i, "front", ws)
 	_even()
 	h.stats["crit_chance"] = 0.0
 	await _run_(0.2)
@@ -254,7 +300,7 @@ func _worth_(i: int, s: String, ws: Array) -> Array:
 	var cd: float = maxf(1.0, float(h.loadout.r(i)["cooldown"]))
 	var best := 0.0
 	seed(5)
-	took = 0.0
+	hurt_by_them = 0.0
 	harm = 0.0
 	var clock0: float = h._clock
 	if i == 0:
@@ -270,12 +316,13 @@ func _worth_(i: int, s: String, ws: Array) -> Array:
 			await _use_(i)
 		await _run_(3.2)
 		best = harm / 2.0 / (cd + (6.0 if lurk else 0.0))
-	return [best, took / maxf(0.1, h._clock - clock0)]
+	return [best, hurt_by_them / maxf(0.1, h._clock - clock0)]
 
 
 func _behind(c: String) -> void:
 	var ws: Array = Array(M._arg("words").split(",", false)) if M._arg("words") != "" else ["power", "fire", "swift", "guarding", "precise"] + HWR.IDS
-	for s in ["one", "crowd", "boss"]:
+	for s in _scenes():
+		await _worth_(0, s, [])
 		var base := await _fight_(s, [])
 		var cold := await _fight_(s, [["front", "frost"]])
 		for w in ws:
@@ -284,17 +331,17 @@ func _behind(c: String) -> void:
 			print("HWBEHIND " + JSON.stringify({"cls": c, "lv": lv, "scene": s, "word": w, "k": snappedf(v[0] / maxf(1.0, b[0]), 0.01), "took": snappedf(v[1] / maxf(1.0, b[1]), 0.01), "base": roundi(b[0]), "base_took": roundi(b[1])}))
 
 
-## A whole fight: four seconds of blows, two of none, six times over: the tap as it comes, the hold and the swipe and hold as they are ready.
+## A whole fight: four seconds of blows, two of none, four times over: the tap as it comes, the hold and the swipe and hold as they are ready.
 func _fight_(s: String, ws: Array) -> Array:
 	await _scene(s)
-	_words(0, "behind", ws)
+	_lay(0, "behind", ws)
 	_even()
 	await _run_(0.2)
 	seed(5)
-	took = 0.0
+	hurt_by_them = 0.0
 	harm = 0.0
 	var t := 0.0
-	while t < 36.0:
+	while t < 24.0:
 		var on := fmod(t, 6.0) < 4.0
 		var B = h.big
 		if B.held():
@@ -311,4 +358,4 @@ func _fight_(s: String, ws: Array) -> Array:
 			elif h.kit != null:
 				h.kit.hold_auto = false
 		t += await _tick()
-	return [harm / 36.0, took / 36.0]
+	return [harm / 24.0, hurt_by_them / 24.0]
