@@ -14,6 +14,7 @@ extends "res://scripts/aimed_move.gd"
 
 const Talents := preload("res://scripts/talents.gd")
 const Words := preload("res://scripts/words.gd")
+const NewMage := preload("res://scripts/first/mage.gd")
 const RangerLook := preload("res://scripts/heroes/ranger_look.gd")
 
 const MOVE := {
@@ -216,6 +217,10 @@ func _echo(dt: float) -> void:
 ## Her beams this frame, handed to her look to be drawn as her beams are (mage_look.gd held, `fresh`).
 ## Where her staff's stone is in the picture she is seen in (painted: the file says it), the screen's dots; INF: not known.
 func _stone() -> Vector2:
+	# (THE HEROES FIRST: her new pictures say it themselves: first/mage.gd)
+	if NewMage.flies(h):
+		var on = h.first.room("tip") if str(h.first.now.get("name", "")).begins_with("big") else null
+		return h.position - Vector2(0.0, h._lift) + h.first.on_screen(on, int(h.first.now["side"])) if on != null else Vector2.INF
 	if not h.Painted.ON:
 		return Vector2.INF
 	var p := picture(h._side)

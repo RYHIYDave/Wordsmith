@@ -80,6 +80,8 @@ func on_event(e: Dictionary, fx) -> void:
 			if fx != null:
 				var w = e.get("words")
 				var colors: Array = RangerLook.beam_colors(str(e["el"]), w, int(e["n"]), false)
+				if NewMage.flies(kit.h) and str(e["el"]) == "phys" and (w == null or (w as Array).is_empty()):
+					colors = Array(NewMage.OWN)
 				var d := Vector2(float(e["x1"]) - float(e["x0"]), float(e["y1"]) - float(e["y0"]))
 				var u := d / d.length() if d.length() > 0.01 else Vector2(1, 0)
 				fx.spray(float(e["x1"]), float(e["y1"]), 3, PackedColorArray(colors), 2.2, 50.0, 10.0)
@@ -356,7 +358,7 @@ func _draw() -> void:
 	for s in splashes:
 		_sd.splash(s, float(s["t"]))
 	for r in held:
-		if _away(r) and str(r.get("made", "")) == "":
+		if _away(r) and str(r.get("made", "")) == "" and not NewMage.flies(kit.h):
 			_sd.ray(r, _t)
 	var P: Dictionary = L.P
 	for p in kit.shots:

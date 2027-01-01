@@ -194,6 +194,8 @@ async function main(): Promise<void> {
     console.log(`(${more.length} rare colours went to their nearest)`);
   }
   cols.forEach((c, i) => num.set(c, i + 1));
+  // (the tallest first through all his lists, not list by list: the rows are as high as what stands in them, and a fifth less is held in memory; they are all in it at once anyway)
+  order.sort((a, b) => all[b].h - all[a].h);
   const W = 2048, H2 = 2048, sheets: { d: Uint8Array; h: number }[] = [], frames: number[] = new Array(all.length * 7).fill(0);
   let x = W, y = H2, row = 0;
   for (const i of order) {
