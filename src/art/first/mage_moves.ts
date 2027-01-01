@@ -199,9 +199,9 @@ export const tap3 = move('tap3', [
   at(20, guard(-360), { ...L(4, 2, 3, 14, -336, -342), ...R(0, -3, 3, 14, -376, -374), px: -3, pz: -8, yaw: -412, twist: -37, pitch: -2, bend: -6, power: 1.9, ...free, eyes: 0.5 }, H(-8, -24, 58, -494, 16, 12), G(-13)),
   at(27, guard(-360), { ...L(-22, -1, 0, 0, -306, -330), ...R(13, -3, 5, 12, -370, -369), px: -10, pz: -9, yaw: -414, twist: -37, pitch: -3, bend: -6, power: 2.1, ...free, eyes: 0.6 }, H(-16, -21, 54, -492, 8, 10), G(-14)),
 ], { hit: HIT, next: NEXT, after: () => ({ m: tap2, f: 27 }) });
-/** SHE LETS IT BE: from the end of each sweep back to where she stands (eleven pictures; the game shows them when no other cast follows: godot/scripts/first/mage.gd). Both hands bring the staff round before
+/** SHE LETS IT BE: from the end of each cast back to where she stands (eleven pictures; the game shows them when no other cast follows: godot/scripts/first/mage.gd). Both hands bring the staff round before
  *  her and down; there her left hand lets go and is at her hip by the short way. */
-const DONE = (name: string, m: Move, turn: number, a: P, b: P): Move => move(name, [at(0, poseAt(m, 27, turn)), at(3, HOME, a), at(7, HOME, b), at(10, HOME)], { after: () => ({ m, f: 27 }) });
+const DONE = (name: string, m: Move, turn: number, a: P, b: P, f = 27): Move => move(name, [at(0, poseAt(m, f, turn)), at(3, HOME, a), at(7, HOME, b), at(10, HOME)], { after: () => ({ m, f }) });
 export const tap1_home = DONE('tap1_home', tap1, 0, { ...R(26, -3, 2, 4, -4, -6), px: 1, pz: -10.5, yaw: 30, twist: 16, bend: 0, ...H(12, 15, 50, 72, 18, 8), ...G(-13) }, { ...H(13, -4, 39, 24, 4, 3) });
 export const tap2_home = DONE('tap2_home', tap2, 0, { px: 0, pz: -10, yaw: -34, twist: -40, ...H(8, -20, 48, -66, 20, 7), ...G(-10) }, { ...H(8, -14, 37, -14, 2, 3) });
 export const tap3_home = DONE('tap3_home', tap3, 360, { px: -5, pz: -10, yaw: -32, twist: -40, ...H(5, -20, 46, -72, 12, 6), ...G(-10) }, { ...H(7, -14, 36, -16, 0, 2) });
@@ -264,10 +264,13 @@ export const orb = move('orb', [
 // BALL (a talent's, in the Wave's place): both hands, from low behind her right heel, up past her front foot and on over her left shoulder: a ball of it scooped up off the floor and hit.
 const TOPB: P = { ...TOP1, pz: -14, pitch: 4, bend: 8, side: 10, yaw: -58, twist: -40 };
 const ONB: P = { ...ON1, px: 9, pz: -10, pitch: -2, bend: -8, yaw: 18, twist: 16, faceUp: 12 };
-export const ball = move('ball', [
+const BALL_UP: K[] = [
   at(0, HOME),
   at(1.4, TOPB, { ...R(14, -3, 4, 12, -8, -8), px: -8, pz: -11, yaw: -36, power: 1.5 }, H(-4, -23, 42, -74, 4, 6), G(-11)),
   at(2.8, TOPB, { px: -12 }, H(-22, -21, 42, -146, -8, 12), G(-14)),
+], BALL_ON = poseAt(move('ball', BALL_UP), 2);
+export const ball = move('ball', [
+  ...BALL_UP,
   at(4, TOPB, { px: -13 }, H(-29, -15, 42, -180, -20, 14), G(-15)),
   at(4.5, ONB, { ...R(27, -3, 4, -4, -4, -5), px: 1, pz: -14, yaw: -24, twist: -18, pitch: 8, bend: 8 }, H(6, -22, 42, -88, -24, 12), G(-15)),
   at(5, ONB, BLAST(0.9), H(41, -2, 62, 2, 22, 14), G(-15)),
@@ -275,9 +278,9 @@ export const ball = move('ball', [
   at(7.5, ONB, BLAST(0.3), { px: 8, pz: -7, pitch: -8, bend: -14, yaw: 38, twist: 30, power: 2.2 }, H(11, 21, 63, 112, 34, 13), G(-13)),
   at(10, ONB, CALM, { px: 5, pz: -8, pitch: -5, bend: -9, yaw: 46, twist: 32, power: 1.6, mouth: 0.4, ...R(28, -3, 0, 0, -4, -4) }, H(0, 23, 57, 130, 30, 12), G(-13)),
   at(14, ONB, CALM, { ...L(-20, 0, 0, 28, 46, 27), ...R(26, -3, 0, 0, -4, -5), px: 2, pz: -9, pitch: -3, bend: -6, yaw: 42, twist: 28, power: 1.4, mouth: 0, eyes: 0.4 }, H(1, 22, 55, 124, 32, 10), G(-13)),
-  at(19, HOME, { ...R(28, -3, 0, 0, -4, -6), px: 2, pz: -9, yaw: 22, twist: 8 }, H(14, 13, 46, 70, 16, 5), G(-12)),
-  at(23, HOME, { ...R(20, -3, 0, 0, -6, -8), px: -2, pz: -9 }, H(12, -10, 36, 14, 2, 2)),
-  at(27, HOME),
+  // (up before her and over to her right: the next begins there)
+  at(20, HOME, { ...L(-18, 2, 0, 10, 46, 29), ...R(24, -3, 0, 0, -6, -7), px: 0, pz: -9, yaw: 4, twist: -6, pitch: 0, bend: 0, power: 1.5 }, H(11, -12, 49, -10, 74, 7), G(-11)),
+  at(27, BALL_ON, { power: 1.8 }),
 ], { hit: HIT, next: NEXT });
 
 // SPEAR (a talent's, in the Wave's place): the staff drawn back behind her as far as she reaches, all her weight on the back leg, the other knee up, both hands on it; then the longest
@@ -285,10 +288,13 @@ export const ball = move('ball', [
 const SPEAR_HIT = 6;
 const TOPS: P = { ...L(-19, 4, 0, 0, 62, 46), ...R(11, -2, 13, 26, -6, -4), px: -16.5, py: 1, pz: -10, yaw: -64, twist: -36, pitch: -10, bend: -8, side: 4, faceUp: 4, power: 2.8, ...free, ...UP(1.2), eyes: 1, mouth: 0.2 };
 const ONS: P = { ...L(-16.5, 5, 0, 54, 28, 14), ...R(33, -4, 0, 0, -6, -6), px: 12, py: 0, pz: -17.5, yaw: 46, twist: 24, pitch: 13, bend: 4, side: 0, faceUp: 6, power: 3, ...free, eyes: 1, mouth: 1 };
-export const spear = move('spear', [
+const SPEAR_UP: K[] = [
   at(0, HOME),
   at(1.8, TOPS, { ...L(-15, 4, 0, 8, 54, 40), ...R(15, -3, 6, 14, -6, -4), px: -8, pz: -7, yaw: -38, twist: -36, pitch: -3, bend: -4, power: 2, ...UP(0.8) }, H(-2, -20, 53, -62, 20, 8), G(-11)),
   at(3.2, TOPS, { px: -14 }, H(-17, -18, 56, -130, 10, 12), G(-14)),
+], SPEAR_ON = poseAt(move('spear', SPEAR_UP), 2);
+export const spear = move('spear', [
+  ...SPEAR_UP,
   at(5, TOPS, { px: -18.5 }, H(-32, -11, 55, -179, -4, 14), G(-15)),
   at(5.5, ONS, { ...L(-18, 5, 0, 22, 46, 30), ...R(27, -3, 7, -6, -6, -5), px: 0, pz: -12, yaw: -14, twist: -10, pitch: 2, bend: 0 }, H(8, -14, 70, 176, 70, 14), G(-14)),
   at(6, ONS, BLAST(1.25), H(47, -3, 56, 0, 2, 14), G(-15)),
@@ -297,10 +303,11 @@ export const spear = move('spear', [
   at(10, ONS, BLAST(0.5), { ...L(-16, 5, 0, 44, 32, 18), ...R(32, -4, 0, -8, -8, -7), px: 9, pz: -14.5, yaw: 24, twist: 14, pitch: 2, bend: -6, power: 2.2, mouth: 0.5 }, H(34, -6, 60, -3, 36, 12), G(-14)),
   at(12.5, ONS, CALM, { ...L(-17, 5, 0, 24, 40, 26), ...R(24, -4, 0, 0, -12, -10), px: 4, pz: -11, yaw: 8, twist: 2, pitch: -3, bend: -10, power: 1.7, mouth: 0, eyes: 0.8 }, H(25, -9, 59, -8, 54, 10), G(-13)),
   at(15, ONS, CALM, { ...L(-17, 5, 0, 18, 42, 28), ...R(24, -4, 0, 0, -12, -10), px: 3.5, pz: -10, yaw: 2, twist: -4, pitch: -1, bend: -6, power: 1.4, mouth: 0, eyes: 0.5 }, H(22, -10, 54, -8, 48, 8), G(-12)),
-  at(20, HOME, { ...L(-16, 3, 0, 8, 46, 30), ...R(20, -4, 0, 0, -8, -8), px: -1, pz: -8.6, yaw: 0, twist: -24 }, H(16, -12, 44, 0, 24, 4), G(-10)),
-  at(24, HOME, { ...R(17, -3, 0, 0, -6, -8), px: -3, pz: -8.5 }, H(8, -12, 35, 2, 0)),
-  at(28, HOME),
+  at(21, HOME, { ...L(-16, 3, 0, 8, 47, 32), ...R(20, -4, 0, 0, -8, -8), px: -1, pz: -8.6, yaw: -14, twist: -26, power: 1.5 }, H(13, -14, 46, -34, 6, 7), G(-11)),
+  at(28, SPEAR_ON, { power: 1.9 }),
 ], { hit: SPEAR_HIT, next: NEXT });
+export const ball_home = DONE('ball_home', ball, 0, { px: -2, pz: -10, yaw: -30, twist: -40, ...H(7, -20, 42, -56, 4, 5), ...G(-10) }, { ...H(7, -14, 35, -12, 0, 2) });
+export const spear_home = DONE('spear_home', spear, 0, { px: -3, pz: -9.5, yaw: -28, twist: -40, ...H(8, -19, 46, -46, 12, 6), ...G(-10) }, { ...H(8, -14, 36, -10, 0, 2) }, 28);
 
 // BEAM: she braces, draws it back to her hip, rams it forward with both hands and it goes off; it all but takes the staff from her. Feet dug in, leaning into it with all she weighs, chin up,
 // laughing; hair and the hem of her robe stand straight out behind her.
@@ -340,7 +347,7 @@ export const big_end = move('big_end', [
 ], { after: () => ({ m: big_in, f: 10 }) });
 
 /** All of them by name. */
-export const CASTS: Record<string, Move> = { tap1, tap2, tap3, nova, orb, ball, spear, big_in, big_on, big_end, tap1_home, tap2_home, tap3_home };
+export const CASTS: Record<string, Move> = { tap1, tap2, tap3, nova, orb, ball, spear, big_in, big_on, big_end, tap1_home, tap2_home, tap3_home, ball_home, spear_home };
 /** What art/first/mage_more.ts poses her with besides. */
 export const POSER = { ...T, HOME, CALM, BRACE, STORM, HOSE, guard };
 /** A move of mine as art/first/mage_bones.ts tells one, so that her painter takes it: a key at every 60th of a second. */

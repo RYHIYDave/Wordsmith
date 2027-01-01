@@ -215,6 +215,7 @@ func _three(small: Array, large: String, room_: Vector2, _taps: int, black: Colo
 	h._place()
 	h._turn(right)
 	if M._arg("part") == "tells":
+		black.visible = false
 		await _tells(front)
 		return
 	if M._arg("part") == "finisher":
@@ -402,7 +403,7 @@ func _finisher(front: Vector2) -> void:
 
 ## (`--part=tells`: no film: which picture of which list is shown in each thirtieth of a second, on the log: her casts one after another, standing and going, and how she comes to rest)
 func _tells(front: Vector2) -> void:
-	for how in ["wave", "wave going", "ball", "spear", "orb", "nova", "roll"]:
+	for how in (Array(M._arg("lay").split(",")) if M._arg("lay") != "" else ["wave", "wave going", "ball", "spear", "orb", "nova", "roll"]):
 		var id: String = how.get_slice(" ", 0)
 		_tap_is(id if id in ["ball", "spear"] else "wave")
 		_hold_is(id if id in ["orb", "nova"] else "orb")
@@ -418,9 +419,11 @@ func _tells(front: Vector2) -> void:
 				h.auto_roll = h.world + front * 2.0
 			h.auto_dir = _on_screen(front.rotated(0.5)) if how.ends_with("going") and k < 120 else Vector2.ZERO
 			await M.get_tree().process_frame
-			var n: String = str(h.first.now.get("name", "-")) if h.first != null else "-"
-			out.append(("%s:" % n if n != was else "") + str(h.first.now.get("i", -1)))
+			var n: String = str(h.first.now.get("name", "(today's list %d, %s)" % [h._list, h.first.name_of(h.art, h._list)])) if h.first != null else "-"
+			out.append(("%s:" % n if n != was else "") + str(h.first.now.get("i", -1)) + ("~%d/%d" % [h.kit._way_of(), h._list] if how.ends_with("going") else ""))
 			was = n
+			if id == "roll" and k in [17, 19, 24, 32, 39]:
+				await _shot("roll_%d" % k)
 		print("FILM 0 tells %s %s" % [how, " ".join(out)])
 		await _go(0.5)
 	M.get_tree().quit()

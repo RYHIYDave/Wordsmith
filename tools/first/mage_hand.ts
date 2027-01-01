@@ -6,26 +6,28 @@ import { add, cross, dot, len, mul, norm, sub } from '../../src/art/skeleton';
 import type { V3 } from '../../src/art/skeleton';
 import { staffOf } from '../../src/art/first/mage_bones';
 import { MOVES } from '../../src/art/first/mage_more';
+import { SLOW } from './mage_lists';
 import { filmFor } from './mage_paint';
 
 const H = 66.82, MOST = H / 5, tell = process.argv.includes('--tell'), only = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const row = (name: string, a: number, b: number): [string, number][] => Array.from({ length: b - a + 1 }, (_, i) => [name, a + i]);
 const last = (n: string): number => filmFor(n).length - 1, all = (n: string): [string, number][] => row(n, 0, last(n));
 const ROWS: Record<string, [string, number][]> = {
-  'the Wave, standing, four and then she stands': [...row('stand', 34, 35), ...row('tap1', 0, 26), ...row('tap2', 0, 26), ...row('tap3', 0, 26), ...row('tap1', 2, 27), ...all('tap1_home'), ...row('stand', 0, 2)],
+  'the Wave, standing, four and then she stands': [...row('stand', 28, 29), ...row('tap1', 0, 26), ...row('tap2', 0, 26), ...row('tap3', 0, 26), ...row('tap1', 2, 27), ...all('tap1_home'), ...row('stand', 0, 2)],
   'two, and she stands': [...row('tap2', 0, 27), ...all('tap2_home'), ...row('stand', 0, 2)], 'three, and she stands': [...row('tap3', 0, 27), ...all('tap3_home'), ...row('stand', 0, 2)],
-  ...Object.fromEntries([0, 1, 2, 3].map((w) => [`the Wave as she goes, way ${w}`, [1, 2, 3].flatMap((k) => [...row(`tap${k}_walk${w}`, 0, 13), ...row('run_hold', 0, 14)])])),
-  ...Object.fromEntries(['orb', 'nova', 'ball', 'spear'].map((n) => [n, [...row('stand', 34, 35), ...all(n), ...row('stand', 0, 2)]])),
+  ...Object.fromEntries([0, 1, 2, 3].map((w) => [`the Wave as she goes, way ${w}`, [1, 2, 3].flatMap((k) => [...row(`tap${k}_walk${w}`, k === 1 ? 2 : 0, 13), ...row('run_hold', 0, 14)])])),
+  ...Object.fromEntries(['ball', 'spear'].map((n) => [`${n}, twice and then she stands`, [...row('stand', 28, 29), ...all(n), ...row(n, 2, last(n)), ...all(`${n}_home`), ...row('stand', 0, 2)]])),
+  ...Object.fromEntries(['orb', 'nova'].map((n) => [n, [...row('stand', 28, 29), ...all(n), ...row('stand', 0, 2)]])),
   'the Orb as she goes': [...row('orb_walk0', 0, 19), ...row('run_hold', 0, 15)], 'the Ball as she goes': [...row('ball_walk0', 0, 13), ...row('run_hold', 0, 15)], 'the Spear as she goes': [...row('spear_walk0', 0, 14), ...row('run_hold', 0, 15)],
-  'the Beam': [...row('stand', 34, 35), ...all('big_in'), ...all('big_on'), ...all('big_end'), ...row('stand', 0, 2)], 'the Beam as she goes': [...all('big_walk'), ...all('big_walk1'), ...all('big_walk3')],
+  'the Beam': [...row('stand', 28, 29), ...all('big_in'), ...all('big_on'), ...all('big_end'), ...row('stand', 0, 2)], 'the Beam as she goes': [...all('big_walk'), ...all('big_walk1'), ...all('big_walk3')],
   'she runs, and lets go': [...row('run_hold', 0, 7), ...row('run', 8, 15), ...row('run', 0, 15)], 'she stands': all('stand'), 'in town': [...all('town_stand')], 'she runs in town': all('town_run'),
-  'her roll': [...row('stand', 35, 35), ...all('roll'), ...row('stand', 0, 2)], 'struck from before': [...all('struck_f'), ...row('stand', 0, 2)], 'struck from behind': [...all('struck_b'), ...row('stand', 0, 2)], 'she falls': all('fall'),
+  'her roll': [...row('stand', 29, 29), ...all('roll'), ...row('stand', 0, 2)], 'struck from before': [...all('struck_f'), ...row('stand', 0, 2)], 'struck from behind': [...all('struck_b'), ...row('stand', 0, 2)], 'she falls': all('fall'),
 };
 let bad = 0;
 for (const [what, rows] of Object.entries(ROWS)) {
   if (only.length && !only.some((o) => what.includes(o))) continue;
   const P = rows.map(([n, i]) => {
-    const F = filmFor(n), { s, more } = F[Math.min(F.length - 1, i)] as { s: Parameters<typeof staffOf>[0] & Record<string, V3>; more: { slide: number; open: number; light: number } }, w = staffOf(s, more.slide), d = sub(s.handL, w.grip), off = len(sub(d, mul(w.way, dot(d, w.way))));
+    const F = filmFor(n), { s, more } = F[Math.min(F.length - 1, SLOW(n, i))] as { s: Parameters<typeof staffOf>[0] & Record<string, V3>; more: { slide: number; open: number; light: number } }, w = staffOf(s, more.slide), d = sub(s.handL, w.grip), off = len(sub(d, mul(w.way, dot(d, w.way))));
     const up = norm(sub(s.neck, s.ribs)), fwd = norm(sub(s.chest as unknown as V3, mul(up, dot(s.chest as unknown as V3, up)))), lf = norm(cross(up, fwd)), h = sub(s.handL, s.shoulderL), base = (n.replace(/_walk\d/, '')), hit = MOVES[n]?.hit;
     void lf; void fwd;
     // (her chest's own axes: up her spine, and across from shoulder to shoulder)

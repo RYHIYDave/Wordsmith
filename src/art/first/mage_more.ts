@@ -43,10 +43,10 @@ const asSheGoes = (m: Move, way: number, n: number, after?: Move['after']): Move
 const WALKS: Record<string, Move> = {};
 for (let way = 0; way < 4; way++) {
   const [a, b, c] = [CASTS.tap1, CASTS.tap2, CASTS.tap3].map((m) => m);
-  const one = asSheGoes(a, way, NEXT + 2), two = asSheGoes(b, way, NEXT + 2, () => ({ m: one, f: NEXT })), three = asSheGoes(c, way, NEXT + 2, () => ({ m: two, f: NEXT }));
+  const one = asSheGoes(a, way, NEXT), two = asSheGoes(b, way, NEXT, () => ({ m: one, f: NEXT - 1 })), three = asSheGoes(c, way, NEXT, () => ({ m: two, f: NEXT - 1 }));
   for (const m of [one, two, three, ...(way % 2 ? [] : [asSheGoes(CASTS.orb, way, 20)])]) WALKS[m.name] = m;
 }
-for (const m of [asSheGoes(CASTS.ball, 0, NEXT + 2), asSheGoes(CASTS.spear, 0, NEXT + 2)]) WALKS[m.name] = m;
+for (const m of [asSheGoes(CASTS.ball, 0, NEXT), asSheGoes(CASTS.spear, 0, NEXT + 1)]) WALKS[m.name] = m;
 
 // THE BEAM AS SHE WALKS: the game takes the picture by how far she has gone, backwards as she backs away (godot/scripts/heroes/big/mage.gd PAINTED: one turn of it is 2.576 tiles); `big_walk1` and `big_walk3`
 // are to her left and to her right.

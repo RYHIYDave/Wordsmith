@@ -16,7 +16,7 @@ import type { Shot } from './bake';
 export type Side = (typeof SIDES)[number];
 export const NAME: Record<Side, SideName> = { front: 'se', back: 'ne', toward: 's', frontL: 'sw', sideL: 'w', backL: 'nw', away: 'n', side: 'e' };
 export const CANVAS = { w: 380, h: 300, ax: 190, ay: 200 };
-const LOOPS: Record<string, [MageMove, number]> = { stand: [STAND, 15], run: [RUN, 30], run_hold: [RUN_HOLD, 30], town_stand: [STAND_TOWN, 6], town_run: [RUN_TOWN, 30] };
+const LOOPS: Record<string, [MageMove, number]> = { stand: [STAND, 12.5], run: [RUN, 30], run_hold: [RUN_HOLD, 30], town_stand: [STAND_TOWN, 6], town_run: [RUN_TOWN, 30] };
 
 /** `m` with all it goes on from before it, and how many pictures (30 a second) those take. */
 function chain(m: Move): { film: MageMove; before: number } {

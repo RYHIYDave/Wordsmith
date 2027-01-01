@@ -48,6 +48,9 @@ func name_of(a, list: int) -> String:
 	var n: String = MORE[list] if MORE.has(list) and not a.has_method("name_of") and a.get("_names") != null and not list in a._names.values() else super(a, list)
 	var tail := n.substr(n.find("_walk")) if n.contains("_walk") and not n.begins_with("big") else ""
 	if h.kit != null and not h.kit.attack.is_empty() and (n.begins_with("tap") or n.begins_with("hold") or n in ["ball", "spear"]):
+		# (she goes as she casts: today's file has no such picture of hers and never says so: her feet slid)
+		if tail == "" and h.kit._way_of() >= 0:
+			tail = "_walk%d" % h.kit._way_of()
 		# (what is in the place of the move, whichever place that is; which sweep of the Wave it is the rules count, heroes/mage.gd)
 		var id: String = h.loadout.id(int(h.kit.attack["skill"]))
 		n = ("tap%d" % (int(h.kit.sweep) + 1) if id == "wave" else "hold" if id == "orb" else id) + tail
@@ -72,7 +75,9 @@ func name_of(a, list: int) -> String:
 func nearest(what: String) -> String:
 	if not lists.has(what) and what.contains("_walk") and lists.has(what.get_slice("_walk", 0) + "_walk0"):
 		what = what.get_slice("_walk", 0) + "_walk0"
-	return super(what)
+	var near: String = super(what)
+	# (never the Mage of before: after a roll today's file has her set her hat right, and there she stood in her old pictures for twenty of them)
+	return near if near != "" else "stand"
 
 
 func pic(a, side: int, list: int, i: int) -> Dictionary:
@@ -86,9 +91,11 @@ func pic(a, side: int, list: int, i: int) -> Dictionary:
 
 func _shown(what: String, j: int, side: int) -> Dictionary:
 	var was := str(now.get("name", ""))
-	if what.begins_with("tap1"):
-		if not was.begins_with("tap1") or was.ends_with("_home"):
-			_on = was.begins_with("tap3") and not (was.ends_with("_home") and _home_t > 0.1)
+	# (one cast hard on another: her hands are on the staff already and it is where this one begins, so its first two pictures are left out)
+	var base := what.get_slice("_", 0)
+	if AFTER.has(base) and not what.ends_with("_home"):
+		if was != what or j < int(now["i"]):
+			_on = was == "run_hold" or was.get_slice("_", 0) == AFTER[base] and not (was.ends_with("_home") and _home_t > 0.1)
 		if _on:
 			j = maxi(j, 2)
 	var dt: float = h.get_process_delta_time()
@@ -105,6 +112,7 @@ func _shown(what: String, j: int, side: int) -> Dictionary:
 	return super(what, j, side)
 
 
+const AFTER := {"tap1": "tap3", "ball": "ball", "spear": "spear"}
 const MOVES := ["tap", "hold", "ball", "spear", "nova", "big"]
 
 

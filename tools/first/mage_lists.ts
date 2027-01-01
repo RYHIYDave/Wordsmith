@@ -17,9 +17,14 @@ function roomOf(name: string, i: number): Room {
   return { feet: [lerp3(s.heelL, s.toeL, 0.5), lerp3(s.heelR, s.toeR, 0.5)] as readonly V3[], trunk: [s.pelvis, s.neck] as readonly V3[], tip: w.crystal, butt: w.foot, root: s.handR, palm: s.handL };
 }
 /** WHERE SHE MOVES SLOWLY a picture stands for two (after a blow has gone through; as the Beam pours): half the pictures to hold in memory, and nobody sees it. */
-const SLOW = (name: string, i: number): number => {
+export const SLOW = (name: string, i: number): number => {
   // (between two sweeps she stands wound up, and all but still)
-  if (/^tap\d$/.test(name) && i > 13) return 14 + 3 * Math.floor((i - 14) / 3);
+  if (/^(tap\d|ball|spear)$/.test(name) && i > 13) return 14 + 3 * Math.floor((i - 14) / 3);
+  // (never while her left hand is on its way: tools/first/mage_hand.ts)
+  if (name === 'nova') return i > 9 && i < 27 ? (i === 17 ? 16 : i) : i;
+  if (name === 'orb' && i > 21) return i;
+  if (name === 'big_end' && i > 12) return i;
+  if (name === 'fall' && i > 20) return 20 + 4 * Math.floor((i - 20) / 4);
   const from = name === 'big_walk' || /^big_walk\d/.test(name) ? 0 : name === 'big_on' ? 1 : /_walk/.test(name) ? (MOVES[name]?.hit ?? 5) + 4 : name === 'nova' || name === 'orb' ? 12 : /^(tap|ball|spear)/.test(name) ? 9 : name === 'big_end' ? 8 : name === 'fall' ? 16 : 1e9;
   return i <= from ? i : from + 2 * Math.floor((i - from) / 2);
 };
@@ -34,7 +39,7 @@ const ANSWER: Record<string, Record<string, unknown>> = {
 /** (the game's name of a move where it is not mine) */
 const SAID = (n: string): string => n.replace(/^orb/, 'hold');
 const lists: Record<string, FirstList> = {
-  stand: list('stand', Math.round(STAND.long * 15), { fps: 15 }), run: list('run', Math.round(RUN.long * 30), { stride: stride(RUN) }), run_hold: list('run_hold', Math.round(RUN_HOLD.long * 30), { stride: stride(RUN_HOLD) }),
+  stand: list('stand', Math.round(STAND.long * 12.5), { fps: 12.5 }), run: list('run', Math.round(RUN.long * 30), { stride: stride(RUN) }), run_hold: list('run_hold', Math.round(RUN_HOLD.long * 30), { stride: stride(RUN_HOLD) }),
   town_stand: list('town_stand', Math.round(STAND_TOWN.long * 6), { fps: 6 }), town_run: list('town_run', Math.round(RUN_TOWN.long * 30), { stride: stride(RUN_TOWN) }),
 };
 for (const [n, m] of Object.entries(MOVES)) {
