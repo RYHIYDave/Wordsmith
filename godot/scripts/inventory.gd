@@ -1885,6 +1885,15 @@ func _draw_doll(box: Rect2, feet: Vector2) -> void:
 		if _doll_art == null:
 			_doll_art = hero.kit.pictures("doll")
 		art = _doll_art
+	# (THE HEROES FIRST, first/card_art.gd: he is drawn new, with what he holds)
+	var anew = hero.first
+	if anew != null and anew.lists.has("doll"):
+		if _doll_first != anew.file:
+			_doll_first = anew.file
+			_doll_new = preload("res://scripts/first/card_art.gd").of(hero.cls, anew.arms, anew.skin, true)
+		if _doll_new != null:
+			art = _doll_new
+			first = _doll_new
 	# (THE NECROMANCER DESIGNED NEW from in front to her right too: straight at her the haft stands before her, and her blade is not seen; a size smaller, for the horns)
 	var queen: bool = hero.cls == "necromancer" and hero.kit != null and hero.kit.has_method("anew") and hero.kit.anew()
 	# (the scythe just taken in hand: the game stands still while the bag is open)
@@ -1896,7 +1905,7 @@ func _draw_doll(box: Rect2, feet: Vector2) -> void:
 		return
 	# (at the rate he stands at in the world, the hero's own answer, not a fixed 30: hero.gd idle_fps; his words, 13 Dec 2026: “the
 	# tinkerer frame rate is really weird in the inventory screen”)
-	doll_frame = int(_t * hero.idle_fps()) % n
+	doll_frame = int(_t * (art.fps(0) if art == _doll_new else hero.idle_fps())) % n
 	var f: Dictionary = art.frame(side, BakedHero.IDLE, doll_frame)
 	var p: Dictionary = f["part"]
 	var ax := float(p["ax"])
@@ -1905,9 +1914,9 @@ func _draw_doll(box: Rect2, feet: Vector2) -> void:
 	var h := float(p["h"])
 	# (a game pixel of the figure is four of the screen's here: two of the panel's game pixels)
 	var u := (3.0 if Slate.ON else 2.0) * K
-	# (one of the heroes first is drawn twice as fine, and holds his weapon over his head: a size smaller, so that hat and staff are in the box)
+	# (THE HEROES FIRST are drawn taller than those before them: a little smaller here, all at one size, so that they stand as tall as the others and the Mage's hat and staff are in the box)
 	if first != null:
-		u = (2.0 if Slate.ON else 1.5) * K
+		u = (2.5 if Slate.ON else 1.5) * K
 	# (THE DEMON, twice another hero's height, at half that, so that he is whole in the box: heroes/demon.gd)
 	if hero.cls == "demon":
 		u = 1.5 * K if Slate.ON else K
@@ -1950,6 +1959,8 @@ func _draw_doll(box: Rect2, feet: Vector2) -> void:
 
 ## THE DEMON'S PICTURE COLOURED (heroes/demon_inks.gd), the talons he holds on his hands: a little view of its own, one frame of him in its corner.
 var _doll_art = null
+var _doll_first = null
+var _doll_new = null
 var _glass_view: SubViewport = null
 var _glass_him: Sprite2D = null
 var _glass_inks = null

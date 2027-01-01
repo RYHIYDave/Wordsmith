@@ -110,7 +110,9 @@ const stays = (h: number): Readonly<Record<number, readonly [number, number]>> =
 // THE GREAT SWORD
 
 // --- THE WHIRLWIND: a hammer thrower's turn. Knees bent, hips low and behind his heels, his back against the pull; arms and blade one line, a hand under the height of his chest, all the way round.
-const OUT: P = { ...L(9, 2, 0, 0, 10, 12), ...Q(3, -4, 0, 0, -18, -14), px: -11, py: 0, pz: -18, yaw: 4, twist: 4, pitch: -17, bend: 4, side: -2, hunch: 5, shrug: 0.9, faceTurn: 4, faceUp: 2, le: 4, re: 4, ...hold(24.5, -1, 33, 0, -7) };
+const TURNS: P = { ...L(9, 2, 0, 0, 10, 12), ...Q(3, -4, 0, 0, -18, -14), px: -11, py: 0, pz: -18, yaw: 4, twist: 4, pitch: -17, bend: 4, side: -2, hunch: 5, shrug: 0.9, faceTurn: 4, faceUp: 2, le: 4, re: 4, ...hold(24.5, -1, 33, 0, -7) };
+// (the sword's own: he hangs back from it, his heels dug in before him, his seat behind them, his arms as long as they go)
+const OUT: P = { ...L(29, 2, 1.4, -16, 10, 10), ...Q(23, -5, 1.2, -14, -14, -10), px: 1, py: 0, pz: -20, yaw: 3, twist: 3, pitch: -31, bend: 9, side: 0, hunch: 6, shrug: 1, faceTurn: 2, faceUp: 4, le: 2, re: 2, ...hold(22, 0, 37, 0, -9) };
 const MORE: More[] = [];
 const put = (m: Omit<More, 'fps'> & { fps?: number }): More => { const q: More = { fps: 30, ...m }; MORE.push(q); return q; };
 /** One step of a turn: the blade comes at him from behind his right, he sinks back against it. */
@@ -120,7 +122,7 @@ const windUp: Key3[] = [
 export const WHIRL_ONE = put({
   name: 'hold', arm: 'sword', n: 30, hit: 6, seed: 5, turn: (f) => (f < 2 ? 0 : f < 13 ? 378 * (1 - Math.pow(1 - (f - 2) / 11, 1.5)) : 378 - 18 * clamp((f - 13) / 9)),
   keys: lay('sword', [
-    ...windUp, at(4, OUT, { yaw: -14, twist: -30, px: -9, pz: -17 }, hold(8, -23, 32, 282, -9)), at(6, OUT, { yaw: 0, twist: -8 }, hold(24, -7, 33, 342, -8)), at(8, OUT, hold(24.5, -1, 33, 360, -7)), at(11, OUT, { yaw: 12, twist: 12 }, hold(23, 7, 32, 380, -7)),
+    ...windUp, at(4, OUT, { yaw: -14, twist: -30, px: -5, pz: -17 }, hold(12, -23, 32, 282, -9)), at(6, OUT, { yaw: 0, twist: -8 }, hold(22, -6, 37, 342, -9)), at(8, OUT, hold(22, 0, 37, 360, -9)), at(11, OUT, { yaw: 12, twist: 12 }, hold(21, 7, 36, 380, -8)),
     // (let go of: the blade runs on round his left, up before him, and home; the feet set themselves under him)
     at(15, { ...L(16, 5, 0, 0, 10, 14), ...Q(-10, -4, 0, 26, -20, -14), px: 0, pz: -18, yaw: 34, twist: 26, pitch: 8, bend: 14, side: 2, hunch: 7, faceTurn: 0 }, hold(9, 22, 31, 440, -6)),
     at(20, { ...L(25, 7, 0.6, 0, 8, 14), ...Q(-20, -4, 0, 26, -28, -18), px: 2, pz: -14, yaw: 16, twist: 12, pitch: 5, bend: 8 }, hold(19, 12, 46, 508, 42)),
@@ -132,17 +134,17 @@ export const WHIRL_ONE = put({
 const ROUND: P = { ...OUT };
 put({
   name: 'hold_in', arm: 'sword', n: 6, seed: 5, turn: (f) => 60 * Math.pow(f / 5, 1.6),
-  keys: lay('sword', [at(0), at(2, { ...OUT, px: -5, pz: -15, yaw: -34, twist: -24, pitch: -2, bend: 7 }, hold(-4, -22, 31, 232, -10)), at(5, ROUND, hold(24.5, -1, 33, 360, -7))]), stroke: { 4: [2, 0.8], 5: [2.6, 1] },
+  keys: lay('sword', [at(0), at(2, { ...OUT, px: -5, pz: -15, yaw: -34, twist: -24, pitch: -2, bend: 7 }, hold(-4, -22, 31, 232, -10)), at(5, ROUND, hold(22, 0, 37, 360, -9))]), stroke: { 4: [2, 0.8], 5: [2.6, 1] },
 });
 put({
   name: 'hold_on', arm: 'sword', n: 12, loop: true, seed: 5, turn: (f) => 60 + 30 * (f + 1), wind: [0, 0, 0],
-  keys: flow([at(0, ROUND, hold(24.5, -1, 33, 0, -7)), at(3, ROUND, { pz: -19.6, pitch: -19, lfz: 0, rfz: 2.4, rfp: 8 }, hold(24.5, -1, 31.4, 0, -9)), at(6, ROUND, hold(24.5, -1, 33, 0, -7)), at(9, ROUND, { pz: -16.8, pitch: -15, lfz: 1.8 }, hold(24.5, -1, 34.4, 0, -5)), at(12, ROUND, hold(24.5, -1, 33, 0, -7))].map((k) => ({ ...k, pose: { ...S0, ...k.pose, wRoll: 90 } }))),
+  keys: flow([at(0, ROUND, hold(22, 0, 37, 0, -9)), at(3, ROUND, { pz: -21.4, pitch: -33, rfz: 3.6 }, hold(22, 0, 35.4, 0, -11)), at(6, ROUND, hold(22, 0, 37, 0, -9)), at(9, ROUND, { pz: -18.8, pitch: -29, lfz: 3.8 }, hold(22, 0, 38.4, 0, -7)), at(12, ROUND, hold(22, 0, 37, 0, -9))].map((k) => ({ ...k, pose: { ...S0, ...k.pose, wRoll: 90 } }))),
   stroke: Object.fromEntries(Array.from({ length: 12 }, (_, i) => [i, [i - 7.5, 1] as const])),
 });
 put({
   name: 'hold_end', arm: 'sword', n: 24, seed: 5, turn: (f) => -120 * Math.pow(1 - clamp(f / 7), 1.6),
   keys: lay('sword', [
-    at(0, ROUND, hold(24.5, -1, 33, 0, -7)), at(4, OUT, { yaw: 14, twist: 14, pitch: -9, px: -7 }, hold(20, 10, 32, 32, -7)),
+    at(0, ROUND, hold(22, 0, 37, 0, -9)), at(4, OUT, { yaw: 14, twist: 14, pitch: -18, px: 1 }, hold(21, 10, 34, 32, -8)),
     at(8, { ...L(16, 5, 0, 0, 10, 14), ...Q(-10, -4, 0, 26, -20, -14), px: 0, pz: -18, yaw: 34, twist: 26, pitch: 8, bend: 14, side: 2, hunch: 7, faceTurn: 0 }, hold(9, 22, 31, 84, -6)),
     at(13, { ...L(25, 7, 0.6, 0, 8, 14), ...Q(-20, -4, 0, 26, -28, -18), px: 2, pz: -14, yaw: 16, twist: 12, pitch: 5, bend: 8 }, hold(19, 12, 46, 148, 42)),
     at(18, { ...GL, ...GR, px: 1.6, pz: -12.6, yaw: -24, twist: -16, pitch: 5, bend: 6 }, hold(5, -25, 43, 185, 28)), at(23, { wAz: S0.wAz }),
@@ -238,25 +240,25 @@ const hTwo = lay('hammer', [
 ]);
 put({ name: 'tap2', arm: 'hammer', keys: hTwo, n: 48, hit: 13, seed: 37, after: { move: 'tap1', f: 27 }, stroke: through(13), inner: 0.2, answer: { hold: 3, kick: 3, chips: 1.4, throw: 1.5, high: 46 } });
 
-// --- THREE: DOWN ON THE HEAD: from over his shoulder up, hung behind his back with both hands over the crown; and down on whoever stands there, as high as a man's belly: there it stays (it never meets the floor)
-const hTop: P = { ...L(12, 6, 6, 30, 6, 14), ...Q(-22, -5, 3, 58, -20, -10), px: -12, py: -1, pz: 2, yaw: -8, twist: -6, pitch: -10, bend: -24, side: -10, hunch: 0, shrug: 0, le: -46, re: -38, faceTurn: 2, faceUp: 4 };
-const hDown: P = { ...LB(36, 13.2, 0, 10, 16), ...RB(-19, -12, 58, -16, -10), px: 7, py: 2, pz: -18, yaw: 2, twist: 3, pitch: 28, bend: 26, side: -12, hunch: 6, shrug: 0.7, faceTurn: -5, faceUp: 8 };
+// --- THREE: RIGHT ROUND: he lets what the second weighs carry him on, right round on his left heel, the maul still close over his shoulder; then his arms go out, and it comes flat through them at the
+// height of a belly, both hands at the end of the shaft, all of him behind it; and it drags him a step past. (It never meets the floor: that is Earthquake's alone.)
 const hThree = lay('hammer', [
-  // (once round at his right: down behind him, forward past his knee, up before him, and over)
   at(0, { ...LB(32, 12.6, 0, 12, 14), ...RB(-9, -14, 0, -46, -38), px: -2, py: -1, pz: -14, yaw: -56, twist: -44, pitch: -3, bend: -12, side: -8, hunch: 3, faceUp: 7 }, hold(-18, -15, 57, 200, 22)),
-  at(2.2, { ...LB(32, 12.6, 0, 12, 14), ...RB(-9, -14, 0, -46, -38), px: 0, pz: -16, yaw: -46, twist: -36, pitch: 6, bend: 8, side: 4, hunch: 5, faceUp: 6 }, hold(-10, -22, 38, 236, -10)),
-  at(4.2, { ...LB(32, 12.6, 0, 12, 14), ...RB(-9, -14, 20, -30, -24), px: 8, pz: -14, yaw: -14, twist: -8, pitch: 11, bend: 12, side: 1, hunch: 5, faceUp: 6 }, hold(19, -13, 42, 326, -10)),
-  at(5.8, { ...LB(32, 12.6, 0, 12, 14), ...Q(-18, -5, 2, 36, -24, -14), px: 6, pz: -10, yaw: -8, twist: -6, pitch: 1, bend: 0, faceUp: 6 }, hold(27, -3, 58, 358, 32)),
-  at(7.8, hTop, { px: -7, pz: -2, pitch: -5, bend: -14 }, hold(-2, 0, 88, 360, 88), GRIP(-7)),
-  at(9.4, hTop, { px: -14 }, hold(-25, 0, 86, 360, 112), GRIP(-5.6)), at(11, hTop, { px: -18, pz: 0, pitch: -13, bend: -30 }, hold(-37, 0, 79, 360, 150), GRIP(-5.6)),
-  at(12, { ...L(26, 6.4, 7, -8, 7, 16), ...Q(-24, -5, 7, 68, -18, -8), px: -6, py: 0, pz: -1, yaw: -2, twist: 0, pitch: 3, bend: -9, side: -12, shrug: 0.6, le: -34, re: -28, faceTurn: -2, faceUp: 4 }, hold(-12, 0, 90, 360, 98), GRIP(-7)),
-  at(13, hDown, hold(38, 0, 38, 360, -9)),
-  at(15, hDown, { pz: -19.6, bend: 28 }, hold(37.4, 0, 35, 360, -9.6)), at(21, hDown, { pz: -20, bend: 28.6 }, hold(37.4, 0, 34.6, 360, -9.6)),
-  at(25, hDown, { ...Q(-22, -6, 3, 44, -24, -16), px: 3, pz: -17, yaw: -6, twist: -2, pitch: 15, bend: 14, side: -6 }, hold(25, -5, 38, 358, 30)),
-  at(29, { ...GL, ...Q(-27, -4, 2, 34, -40, -16), px: 1, pz: -13.6, yaw: -22, twist: -14, pitch: 7, bend: 8 }, hold(10, -18, 42, 354, 88)),
-  at(33, { ...GL, ...GR, pz: -12, yaw: -32, twist: -20 }, hold(1, -20, 37, 348, 138)), at(38, ov({ wAz: H0.wAz, wEl: H0.wEl })),
+  at(3, { ...L(20, 5, 0.6, -8, 6, 10), ...Q(-12, -4, 5, 26, -34, -22), px: 0, pz: -14, yaw: -46, twist: -34, pitch: 4, bend: 2, side: -4, hunch: 5, faceTurn: -10, faceUp: 4 }, hold(-15, -14, 58, 200, 44)),
+  at(6, { ...L(10, 3, 0.8, -8, 6, 10), ...Q(-2, -9, 8, 30, -20, -10), px: 1, pz: -15, yaw: -30, twist: -20, pitch: 8, bend: 9, side: -2, hunch: 7, faceTurn: -20, faceUp: 3 }, hold(-12, -12, 57, 196, 46)),
+  at(8.8, { ...L(5, 3, 0.8, -6, 8, 12), ...Q(-8, -10, 7, 26, -16, -10), px: -5, pz: -17, yaw: -14, twist: 14, pitch: 7, bend: 12, side: 4, hunch: 7, faceTurn: -14, faceUp: 3 }, hold(-15, 1, 52, 178, 34)),
+  at(11, { ...L(10, 5, 2, 8, 12, 16), ...Q(-20, -6, 0, 34, -14, -10), px: -23, pz: -18, yaw: 6, twist: 54, pitch: 6, bend: 13, side: 7, hunch: 7, faceTurn: 0, faceUp: 4 }, hold(-35, 11, 40, 172, 6)),
+  at(12, { ...L(26, 6, 5, -8, 10, 14), ...Q(-20, -6, 0, 46, -12, -8), px: -2, pz: -15, yaw: 2, twist: 50, pitch: 9, bend: 12, side: 4, hunch: 6, faceTurn: 2, faceUp: 4 }, hold(-2, 30, 34, 92, -4), GRIP(-15)),
+  at(13, { ...LB(44, 12.6, 0, 8, 12), ...RB(0, -12, 58, -16, -10), px: 25, py: 0, pz: -16, yaw: -6, twist: 6, pitch: 21, bend: 19, side: -2, hunch: 7, shrug: 1, faceUp: 5 }, hold(52, 3, 33, 6, -2), GRIP(-15)),
+  at(14.2, { ...LB(44, 12.6, 0, 6, 10), ...RB(1, -12, 58, -20, -14), px: 26, py: -1, pz: -16, yaw: -18, twist: -6, pitch: 20, bend: 19, side: -3, hunch: 7, shrug: 1, faceUp: 5 }, hold(51, -6, 33, -16, -2), GRIP(-15)),
+  // (it drags him: the back foot is pulled through and set down past the front one)
+  at(17, { ...LB(44, 12.6, 20, 2, 6), ...Q(22, -6, 7, 24, -24, -18), px: 25, py: -3, pz: -15, yaw: -34, twist: -22, pitch: 14, bend: 15, side: -5, hunch: 6, faceTurn: 2, faceUp: 5 }, hold(39, -19, 34, -52, -2), GRIP(-14)),
+  at(20.5, { ...LB(44, 12.6, 46, -2, 2), ...Q(43, -5, 0, 0, -30, -24), px: 26, py: -4, pz: -17, yaw: -46, twist: -34, pitch: 9, bend: 14, side: -6, hunch: 6, faceTurn: 4, faceUp: 5 }, hold(27, -26, 34, -92, -4), GRIP(-13)),
+  at(25, { ...LB(44, 12.6, 48, -4, 0), ...Q(43, -5, 0, 0, -32, -26), px: 22, py: -3, pz: -15, yaw: -50, twist: -36, pitch: 6, bend: 10, side: -4, hunch: 5, faceTurn: 4, faceUp: 5 }, hold(17, -24, 36, -132, 2)),
+  at(31, { ...L(30, 7, 3, 20, 8, 14), ...Q(6, -5, 3, 16, -36, -28), px: 8, pz: -12, yaw: -46, twist: -30, pitch: 6, bend: 9, side: 4 }, hold(2, -20, 34, -172, 12)),
+  at(35, { ...GL, ...GR, px: 1, pz: -11.6 }, hold(-3, -16.6, 30.6, -192, 16)), at(38, { wAz: H0.wAz - 360 }),
 ]);
-put({ name: 'tap3', arm: 'hammer', keys: hThree, n: 39, hit: 13, seed: 41, after: { move: 'tap2', f: 27 }, stroke: stays(13), inner: 0.2, tail: 0.9, answer: { down: true, cut: false, hold: 4, kick: 5, chips: 1.7 } });
+put({ name: 'tap3', arm: 'hammer', keys: hThree, n: 39, hit: 13, seed: 41, after: { move: 'tap2', f: 27 }, turn: (f) => (f <= 11 ? -264 * (1 - (1 - f / 11) ** 1.3) : f <= 13 ? -264 - 48 * (f - 11) : f <= 19 ? -360 - 6 * Math.sin(((f - 13) / 6) * Math.PI) : -360), stroke: through(13), inner: 0.2, answer: { flinch: 1, hold: 4, kick: 5, chips: 1.7, throw: 2.2, high: 24 } });
 
 // --- EARTHQUAKE: one turn with the maul at arm's length, up over him on his toes, and down: the one slam he has. It lands on picture 19 and stays there; he heaves it free
 const qDown: P = { ...LB(38, 13, 0, 12, 20), ...RB(-15, -13, 56, -20, -14), px: 7, py: 1, pz: -25, yaw: 0, twist: 2, pitch: 34, bend: 34, side: -6, hunch: 12, shrug: 1, faceTurn: -4, faceUp: 10 };
@@ -264,7 +266,7 @@ put({
   name: 'hold', arm: 'hammer', n: 50, hit: 19, seed: 47, turn: (f) => (f < 2.5 ? 0 : f < 13 ? 360 * Math.pow((f - 2.5) / 10.5, 1.1) : 360),
   keys: lay('hammer', [
     at(0), at(2.5, { ...L(16, 5, 1, 0, -6, 2), ...Q(-22, -4, 0, 20, -60, -44), px: -7, pz: -15, yaw: -56, twist: -40, pitch: 2, bend: 8, hunch: 6, faceTurn: 6 }, hold(-20, -18, 34, 176, 6)),
-    at(6, { ...OUT, px: -9 }, hold(8, -23, 34, 290, 0)), at(9, OUT, hold(24, -2, 34, 356, -2)), at(12, OUT, { pitch: -14, pz: -14, yaw: 2, twist: 0 }, hold(22, -4, 44, 360, 24)),
+    at(6, { ...TURNS, px: -9 }, hold(8, -23, 34, 290, 0)), at(9, TURNS, hold(24, -2, 34, 356, -2)), at(12, TURNS, { pitch: -14, pz: -14, yaw: 2, twist: 0 }, hold(22, -4, 44, 360, 24)),
     at(15, { ...L(14, 6, 3, 34, 8, 14), ...Q(-16, -5, 3, 46, -24, -14), px: -6, pz: 1, yaw: -4, twist: -3, pitch: -9, bend: -22, side: -6, shrug: 0, le: -46, re: -38, faceTurn: 2, faceUp: 6 }, hold(-24, 0, 86, 360, 102), GRIP(-5.6)),
     at(17, { ...L(16, 6, 5, 30, 8, 14), ...Q(-16, -5, 4, 54, -24, -14), px: -9, pz: 2, yaw: -4, twist: -3, pitch: -14, bend: -32, side: -6, shrug: 0, le: -46, re: -38, faceTurn: 2, faceUp: 4 }, { px: -14 }, hold(-38, 0, 82, 360, 142), GRIP(-5.6)),
     at(18, { ...L(30, 6.6, 6, -8, 8, 18), ...Q(-18, -5, 6, 64, -22, -12), px: 0, pz: -4, yaw: -2, twist: 0, pitch: 8, bend: 0, side: -6, shrug: 0.6, le: -30, re: -26, faceUp: 4 }, hold(-8, 0, 92, 360, 96), GRIP(-7)),
@@ -275,7 +277,7 @@ put({
     at(41, { ...GL, ...Q(-27, -4, 1, 32, -40, -18), px: 0, pz: -14, yaw: -28, twist: -20, pitch: 7, bend: 11, side: 5 }, hold(8, -18, 34, 268, -4)),
     at(45, { ...GL, ...GR, px: 0.6, pz: -12, yaw: -36, twist: -25, pitch: 7, bend: 9, side: 8 }, hold(0, -18, 32, 212, 6)), at(49, { wAz: H0.wAz }),
   ]),
-  stroke: { 7: [5, 0.8], 8: [5.4, 1], 9: [5.8, 1], 10: [6.6, 1], 11: [7.6, 0.9], 12: [8.8, 0.7], 13: [10.4, 0.5], ...stays(19) }, inner: 0.2, tail: 0.9, answer: { down: true, hold: 4, kick: 6, chips: 2 },
+  stroke: { 7: [5, 0.8], 8: [5.4, 1], 9: [5.8, 1], 10: [6.6, 1], 11: [7.6, 0.9], 12: [8.8, 0.7], 13: [10.4, 0.5], ...stays(19) }, inner: 0.2, tail: 0.9, answer: { down: true, flinch: 1, hold: 4, kick: 6, chips: 2 },
 });
 
 // --- THE BULL RUSH: his own run, a third lower, the great shoulder and the crown of the helm before all else, the maul dragged along at his right hip
@@ -312,9 +314,9 @@ const aOne = lay('axe', [
   at(8, { ...L(8, 5, 7, 20, 0, 6), ...RB(-28, -16, 0, -66, -48), px: -22, py: -2, pz: -9, yaw: -54, twist: -42, pitch: -9, bend: -18, side: -18, hunch: 1, faceTurn: 5, faceUp: 4, le: -30, re: -14 }, hold(-35, -11, 67, 336, 168)),
   at(9, { ...L(24, 5, 6, -10, 6, 12), ...RB(-20, -13, 34, -36, -26), px: -7, py: 0, pz: -7, yaw: -14, twist: -36, pitch: 5, bend: -5, side: -14, hunch: 4, faceUp: 3, le: -20, re: -10 }, hold(-17, -15, 78, 340, 126)),
   at(10, { ...LB(34, 13, 0, 10, 15), ...RB(-15, -12, 56, -10, -8), px: 9, py: 2, pz: -15, yaw: 20, twist: -4, pitch: 22, bend: 22, side: -2, hunch: 6, shrug: 0.6, faceUp: 6 }, hold(37, -1, 41, 364, -8)),
-  at(11, { ...LB(34, 13, 0, 10, 15), ...RB(-15, -12, 56, -6, -5), px: 10.4, py: 2, pz: -17.4, yaw: 30, twist: 6, pitch: 25, bend: 27, side: 3, hunch: 8, shrug: 0.6, faceUp: 6 }, hold(33, 8, 30, 388, -28)),
-  at(12.5, { ...LB(34, 13, 0, 12, 16), ...RB(-15, -12, 54, 0, 0), px: 10.4, py: 2, pz: -19, yaw: 44, twist: 20, pitch: 22, bend: 29, side: 7, hunch: 9, faceTurn: 2, faceUp: 6 }, hold(23, 19, 25, 424, -32)),
-  at(16, { ...LB(34, 13, 0, 14, 18), ...RB(-15, -12, 50, 8, 6), px: 8, py: 3, pz: -20, yaw: 62, twist: 38, pitch: 14, bend: 27, side: 8, hunch: 9, faceTurn: 8, faceUp: 6 }, hold(5, 25, 26, 474, -24)),
+  at(11, { ...LB(34, 13, 0, 10, 15), ...RB(-15, -12, 56, -6, -5), px: 10.4, py: 2, pz: -17.4, yaw: 30, twist: 6, pitch: 25, bend: 27, side: 3, hunch: 8, shrug: 0.6, faceUp: 6 }, hold(36, 9, 35, 390, -13)),
+  at(12.5, { ...LB(34, 13, 0, 12, 16), ...RB(-15, -12, 54, 0, 0), px: 10.4, py: 2, pz: -19, yaw: 44, twist: 20, pitch: 22, bend: 29, side: 7, hunch: 9, faceTurn: 2, faceUp: 6 }, hold(25, 21, 33, 426, -15)),
+  at(16, { ...LB(34, 13, 0, 14, 18), ...RB(-15, -12, 50, 8, 6), px: 8, py: 3, pz: -20, yaw: 62, twist: 38, pitch: 14, bend: 27, side: 8, hunch: 9, faceTurn: 8, faceUp: 6 }, hold(5, 26, 32, 478, -10)),
   at(27.5, { ...LB(34, 13, 0, 14, 18), ...RB(-15, -12, 47, 11, 8), px: 4, py: 3, pz: -18, yaw: 70, twist: 46, pitch: 7, bend: 17, side: 4, hunch: 7, faceTurn: 8, faceUp: 5 }, hold(-9, 26, 38, 506, 10)),
   at(33, { ...L(27, 7, 0, 0, 8, 14), ...Q(-24, -3.6, 3.4, 30, -18, -12), px: 4, pz: -14, yaw: 32, twist: 24, pitch: 6, bend: 9 }, hold(14, 18, 50, 506, 50)),
   at(37, { ...GL, ...GR, px: 2, pz: -12.6, yaw: -14, twist: -8, pitch: 5, bend: 7 }, hold(10, -18, 48, 512, 48)), at(42, { wAz: H0.wAz + 360 }),
@@ -328,9 +330,9 @@ const aTwo = lay('axe', [
   at(8, { ...LB(34, 13, 0, 16, 20), ...RB(-15, -12, 46, 14, 10), px: -8, py: 4, pz: -16, yaw: 70, twist: 49, pitch: -6, bend: -10, side: 10, hunch: 1, faceTurn: 12, faceUp: 4, le: 4, re: -28 }, hold(-28, 13, 67, 546, 8)),
   at(9, { ...LB(34, 13, 0, 14, 18), ...Q(4, -6, 6, 20, -4, -4), px: 3, py: 2, pz: -11, yaw: 32, twist: 42, pitch: 5, bend: 0, side: 6, hunch: 4, faceTurn: 4, faceUp: 3, le: 0, re: -20 }, hold(-11, 17, 76, 506, 42)),
   at(10, { ...LB(34, 13, 46, 4, 6), ...Q(38, -4, 0, 0, -14, -12), px: 18, py: -1, pz: -16, yaw: -10, twist: 2, pitch: 22, bend: 20, side: 2, hunch: 6, shrug: 0.6, faceUp: 6 }, hold(43, 2, 42, 356, -7)),
-  at(11, { ...LB(34, 13, 50, 0, 2), ...Q(38, -4, 0, 0, -14, -12), px: 19.4, py: -1.6, pz: -18, yaw: -24, twist: -10, pitch: 24, bend: 24, side: -2, hunch: 8, shrug: 0.6, faceUp: 6 }, hold(42, -4, 34, 342, -20)),
-  at(12.5, { ...LB(34, 13, 52, -4, -2), ...Q(38, -4, 0, 0, -16, -14), px: 19, py: -2, pz: -19, yaw: -40, twist: -22, pitch: 20, bend: 24, side: -5, hunch: 8, faceUp: 6 }, hold(33, -14, 27, 316, -30)),
-  at(16, { ...LB(34, 13, 52, -6, -4), ...Q(38, -4, 0, 0, -18, -16), px: 17, py: -2, pz: -18, yaw: -56, twist: -36, pitch: 10, bend: 17, side: -7, hunch: 6, faceTurn: 2, faceUp: 6 }, hold(9, -22, 30, 246, -20)),
+  at(11, { ...LB(34, 13, 50, 0, 2), ...Q(38, -4, 0, 0, -14, -12), px: 19.4, py: -1.6, pz: -18, yaw: -24, twist: -10, pitch: 24, bend: 24, side: -2, hunch: 8, shrug: 0.6, faceUp: 6 }, hold(43, -5, 36, 338, -13)),
+  at(12.5, { ...LB(34, 13, 52, -4, -2), ...Q(38, -4, 0, 0, -16, -14), px: 19, py: -2, pz: -19, yaw: -40, twist: -22, pitch: 20, bend: 24, side: -5, hunch: 8, faceUp: 6 }, hold(32, -16, 33, 308, -15)),
+  at(16, { ...LB(34, 13, 52, -6, -4), ...Q(38, -4, 0, 0, -18, -16), px: 17, py: -2, pz: -18, yaw: -56, twist: -36, pitch: 10, bend: 17, side: -7, hunch: 6, faceTurn: 2, faceUp: 6 }, hold(9, -22, 33, 246, -9)),
   at(27.5, { ...LB(34, 13, 50, -6, -4), ...Q(38, -4, 0, 0, -18, -16), px: 14, py: -1, pz: -15, yaw: -60, twist: -42, pitch: 4, bend: 8, side: -8, hunch: 4, faceTurn: 4, faceUp: 5 }, hold(-4, -19, 42, 204, 14)),
   at(34, { ...L(30, 7, 3, 20, 8, 14), ...Q(4, -5, 3, 16, -34, -26), px: 6, pz: -12, yaw: -46, twist: -30, pitch: 5, bend: 8 }, hold(-4, -18, 36, 176, 16)), at(39, { ...GL, ...GR, pz: -11.6 }, hold(-3.4, -16.4, 31, 165, 17)), at(42),
 ]);
@@ -344,7 +346,7 @@ const aThree = lay('axe', [
   at(8, { ...L(30, 5, 13, 14, 2, 8), ...Q(6, -4, 0, 4, -72, -56), px: -7, pz: -13.4, yaw: -72, twist: -52, pitch: -11, bend: -10, side: -20, faceTurn: 6, faceUp: 2, re: 54 }, hold(-42, -15, 60, 176, 4), LH(30, 3, 63, 4)),
   at(9, { ...L(44, 6, 5, -8, 6, 12), ...Q(4, -5, 2, 36, -36, -26), px: 9, pz: -11, yaw: -14, twist: -44, pitch: 6, bend: 0, side: -12, faceUp: 4, re: 44 }, hold(-4, -24, 74, 190, 52), LH(27, 14, 44, 20)),
   at(10, { ...LB(56, 12, 0, 10, 14), ...Q(6, -5, 2, 64, -14, -8), px: 23, py: 1, pz: -15, yaw: 24, twist: 6, pitch: 24, bend: 18, side: -2, hunch: 6, faceUp: 6, re: 14 }, hold(56, -6, 58, 360, 32), LH(16, 20, 30, 36)),
-  at(12, { ...LB(56, 12, 0, 12, 16), ...Q(8, -5, 3, 68, -8, -4), px: 25, py: 2, pz: -19, yaw: 42, twist: 22, pitch: 28, bend: 28, side: 4, hunch: 10, faceUp: 10, re: 10 }, hold(50, 12, 24, 390, -30), LH(8, 20, 34, 40)),
+  at(12, { ...LB(56, 12, 0, 12, 16), ...Q(8, -5, 3, 68, -8, -4), px: 25, py: 2, pz: -19, yaw: 42, twist: 22, pitch: 28, bend: 28, side: 4, hunch: 10, faceUp: 10, re: 10 }, hold(50, 12, 26, 390, -30), LH(8, 20, 34, 40)),
   at(15, { ...LB(56, 12, 0, 12, 16), ...Q(10, -5, 2, 62, -12, -8), px: 23, py: 1, pz: -17, yaw: 30, twist: 18, pitch: 18, bend: 20, side: 2, hunch: 8, faceUp: 8, re: 10 }, hold(44, 2, 34, 372, 10), LH(8, 17, 32, 36)),
   at(18, { ...LB(56, 12, 0, 10, 14), ...Q(10, -5, 0, 48, -28, -20), px: 20, pz: -13, yaw: 2, twist: 0, pitch: 9, bend: 7, side: 0, hunch: 4, faceUp: 6, re: 16 }, hold(43, -11, 52, 360, 50), LH(16, 14, 32, 30)),
   at(21, { ...LB(56, 12, 0, 10, 14), ...Q(8, -5, 0, 40, -36, -26), px: 18, pz: -12, yaw: -12, twist: -10, pitch: 4, bend: 2, side: -2, faceUp: 6, re: 20 }, hold(40, -15, 58, 350, 74), LH(18, 12, 34, 28)),
@@ -352,7 +354,7 @@ const aThree = lay('axe', [
   at(24, { ...L(44, 6, 0, 0, 8, 14), ...Q(2, -5, 0, 10, -52, -40), px: 12, pz: -13, yaw: -46, twist: -34, pitch: -2, bend: -2, side: -8, re: 30 }, hold(-4, -28, 56, 214, 46), LH(22, 4, 44, 16)),
   at(28, { ...L(34, 7, 2, 0, 8, 14), ...Q(-16, -4, 2, 20, -48, -28), px: 4, pz: -13, yaw: -46, twist: -30, pitch: 4, bend: 6, side: 4 }, hold(-8, -19, 38, 176, 18), LH(4, -12, 34, 14)), at(32),
 ]);
-put({ name: 'tap3', arm: 'axe', keys: aThree, n: 33, hit: 10, seed: 71, after: { move: 'tap2', f: 27 }, empty: (f) => f > 10.4 && f < 20.6, limp: (f) => [0.5, f > 10.4 && f < 20.6 ? 0.7 : 0], stroke: { 9: [7.8, 1], 10: [8.5, 1] }, inner: 0.3, answer: {} });
+put({ name: 'tap3', arm: 'axe', keys: aThree, n: 33, hit: 10, seed: 71, after: { move: 'tap2', f: 27 }, empty: (f) => f > 10.4 && f < 20.6, limp: (f) => [0, f > 10.4 && f < 20.6 ? 0.4 + 0.5 * clamp((f - 13) / 3) : 0], stroke: { 9: [7.8, 1], 10: [8.5, 1] }, inner: 0.3, answer: {} });
 
 // --- AXE THROW: both hands, over the head, as one throws at a tree: the axe down behind his back, the chest open, the heels up; and it goes
 const aHold = lay('axe', [
@@ -364,10 +366,10 @@ const aHold = lay('axe', [
   at(13, { ...LB(44, 12.6, 0, 10, 14), ...Q(-11, -4, 3, 66, -18, -10), px: 14, pz: -18, yaw: 4, twist: 4, pitch: 32, bend: 32, hunch: 12, shrug: 1, faceUp: 12 }, hold(44, 0, 22, 0, -30)),
   at(17, { ...LB(44, 12.6, 0, 10, 14), ...Q(-10, -4, 0, 54, -24, -16), px: 11, pz: -16, yaw: -2, twist: -2, pitch: 20, bend: 22, hunch: 8, faceUp: 10 }, hold(38, -8, 27, 0, 0), GRIP(-9)), at(20, { ...LB(44, 12.6, 0, 10, 14), ...Q(-10, -4, 0, 46, -30, -20), px: 9, pz: -15, yaw: -10, twist: -8, pitch: 12, bend: 14, hunch: 6, faceUp: 8 }, hold(34, -12, 36, 0, 30), LH(20, 14, 30, 26)),
 ]);
-put({ name: 'hold', arm: 'axe', keys: aHold, n: 21, hit: 11, seed: 73, empty: (f) => f > 11.4, limp: (f) => (f > 11.4 ? [0.6, 0.7] : [0, 0]), stroke: { 10: [9, 1], 11: [9.3, 1] }, inner: 0.3, answer: {} });
+put({ name: 'hold', arm: 'axe', keys: aHold, n: 21, hit: 11, seed: 73, empty: (f) => f > 11.4, limp: (f) => (f > 11.4 ? [0, 0.4 + 0.5 * clamp((f - 14) / 3)] : [0, 0]), stroke: { 10: [9, 1], 11: [9.3, 1] }, inner: 0.3, answer: {} });
 // (he waits for it, low, the right hand open before him, the left ready; he shifts from foot to foot)
-const WAIT: P = { ...L(30, 7, 0, 0, 10, 16), ...Q(-16, -4, 0, 24, -34, -24), px: 4, pz: -14, yaw: -16, twist: -10, pitch: 9, bend: 12, side: 0, hunch: 6, faceTurn: 0, faceUp: 6, ...hold(32, -13, 42, 0, 60), re: 24, ...LH(18, 15, 32, 30) };
-put({ name: 'hold_on', arm: 'axe', n: 30, loop: true, empty: () => true, limp: () => [0.5, 0.8], wind: [-46, 8, 4], keys: flow([at(0, WAIT), at(8, WAIT, { pz: -16, bend: 14, rhz: 40 }), at(15, WAIT, { py: 1.6, pz: -14, rhz: 43, rhx: 33 }), at(23, WAIT, { py: 0.8, pz: -16, bend: 14, rhz: 40.4 }), at(30, WAIT)].map((k) => ({ ...k, pose: { ...H0, ...k.pose } })), FR / 2, H0) });
+const WAIT: P = { ...L(30, 7, 0, 0, 10, 16), ...Q(-16, -4, 0, 24, -34, -24), px: 4, pz: -14, yaw: -16, twist: -10, pitch: 9, bend: 12, side: 0, hunch: 6, faceTurn: 0, faceUp: 6, ...hold(35, -12, 47, 0, 64), re: 26, ...LH(20, 14, 37, 30) };
+put({ name: 'hold_on', arm: 'axe', n: 30, loop: true, empty: () => true, limp: () => [0, 0.9], wind: [-46, 8, 4], keys: flow([at(0, WAIT), at(8, WAIT, { pz: -16, bend: 14, rhz: 45 }), at(15, WAIT, { py: 1.6, pz: -14, rhz: 48, rhx: 36 }), at(23, WAIT, { py: 0.8, pz: -16, bend: 14, rhz: 45.4 }), at(30, WAIT)].map((k) => ({ ...k, pose: { ...H0, ...k.pose } })), FR / 2, H0) });
 put({
   name: 'hold_end', arm: 'axe', n: 19, seed: 79, limp: (f) => [0.3 * clamp(1 - f / 6), 0],
   keys: lay('axe', [
@@ -392,12 +394,12 @@ put({ name: 'big_3', arm: 'axe', n: 16, loop: true, two: wound2(0, 16), keys: sw
 // (arms and axes one line, from the one head to the other, knees deep, going round)
 const WIDE: P = { ...L(10, 5, 0, 10, 20, 24), ...Q(-8, -5, 0, 10, -30, -28), px: 0, py: 0, pz: -15, yaw: 0, twist: 0, pitch: 4, bend: 6, side: 0, hunch: 4, faceTurn: 0, faceUp: 2, ...hold(5, -38, 42, 272, 0), re: 20, ...LH(5, 38, 42, 20) };
 put({
-  name: 'big_go', arm: 'axe', n: 9, hit: 8, seed: 83, wind: [0, 0, 0], turn: (f) => 360 * Math.pow(clamp((f - 0.6) / 7.4), 1.25), two: [[0, 228, -8, 180], [2, 150, -4, 90], [4, 92, 0, 90], [8, 88, 2, 90]],
+  name: 'big_go', arm: 'axe', n: 9, hit: 8, seed: 83, wind: [0, 0, 0], turn: (f) => (f < 6 ? 42 * f : 252 + 54 * (f - 6)), two: [[0, 228, -8, 180], [2, 150, -4, 90], [4, 92, 0, 90], [8, 88, 2, 90]],
   keys: lay('axe', [at(0, WOUND(1)), at(2, { ...WIDE, px: -3, yaw: -30, twist: -26, pz: -17 }, hold(-16, -33, 40, 226, 6), LH(20, 20, 42, 24)), at(4, WIDE), at(8, WIDE, { pz: -11, pitch: 0, bend: 0 }, hold(5, -38, 46, 272, 4), LH(5, 38, 46, 20))]),
   stroke: { 3: [1.6, 0.9], 4: [2, 1], 5: [2.6, 1], 6: [3.4, 1], 7: [4.4, 1], 8: [5.4, 1] }, inner: 0.35, answer: {},
 });
 put({
-  name: 'big_end', arm: 'axe', n: 31, empty: () => true, limp: () => [0.7, 0.7], turn: (f) => 40 * (1 - Math.pow(1 - clamp(f / 8), 2)) * (1 - clamp((f - 10) / 10)),
+  name: 'big_end', arm: 'axe', n: 31, empty: () => true, limp: (f) => [clamp(1 - f / 8) * 0.8, 0.9], turn: (f) => 40 * (1 - Math.pow(1 - clamp(f / 8), 2)) * (1 - clamp((f - 10) / 10)),
   keys: flow([at(0, WIDE, { pz: -11, pitch: 0, bend: 0 }, hold(5, -38, 46, 272, 4), LH(5, 38, 46, 20)), at(3, WIDE, { pz: -16, pitch: 8, bend: 10 }, hold(8, -35, 40, 276, 0), LH(8, 35, 38, 24)), at(9, WIDE, { pz: -17, pitch: 12, bend: 14 }, hold(16, -28, 36, 300, 0), LH(16, 27, 34, 30)), at(18, WAIT), at(30, WAIT)].map((k) => ({ ...k, pose: { ...H0, ...k.pose } })), FR / 2, H0),
 });
 // =====================================================================================================================================================

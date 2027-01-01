@@ -101,6 +101,10 @@ func gone() -> void:
 	flight = null
 
 
+## (who stopped as she struck him, and when: never twice within four tenths of a second)
+var _stopped := {}
+
+
 ## (answers.gd) What the world answers whoever something of hers has struck: nobody is moved (see the head); what he is made of flies the way it went, and the picture holds for a great one.
 func how_met(m, i: int, quiet: bool) -> Dictionary:
 	var out: Vector2 = m.world - h.world
@@ -123,6 +127,10 @@ func how_met(m, i: int, quiet: bool) -> Dictionary:
 				how["chips"] = 1.3 if c["kind"] == 2 else 1.0
 				if c["kind"] == 2 and not quiet:
 					how["kick"] = 3.0
+				# (her own times go on; whoever is struck stops for two pictures, white: monster.gd cut_still; not a boss, whose fight goes by its own clock)
+				if not quiet and not m.dead and not m.boss and Engine.get_process_frames() - int(_stopped.get(m.get_instance_id(), -99)) > 12:
+					_stopped[m.get_instance_id()] = Engine.get_process_frames()
+					m.cut_still = maxf(m.cut_still, 2.0 / 30.0)
 				break
 	return how
 

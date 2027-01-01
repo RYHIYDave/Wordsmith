@@ -40,7 +40,7 @@ signal carried(cls: String)
 
 const PF := preload("res://scripts/pixel_font.gd")
 const BakedHero := preload("res://scripts/baked_hero.gd")
-const First := preload("res://scripts/first/first.gd")
+const Firsts := preload("res://scripts/first/first.gd")
 const Tails := preload("res://scripts/tails.gd")
 const Glow := preload("res://scripts/figure_glow.gd")
 const ClassWords := preload("res://scripts/class_words.gd")
@@ -130,10 +130,10 @@ func _ready() -> void:
 		# (THE RANGER PAINTED ANEW, hero.gd RANGER_ANEW: his card a small group of its own)
 		var anew: bool = c == "ranger" and preload("res://scripts/hero.gd").RANGER_ANEW
 		_art[c] = SixCards.art(c) if Six.is_six(c) else BakedHero.new("res://assets/heroes", "demon-card" if c == "demon" else ("ranger_anew-card" if anew else "cards"), "card", c)
-		if c == "warrior" and saves.has(c):
+		if c == "warrior" and (saves.has(c) or preload("res://scripts/first/first.gd").ON):
 			_art[c] = _with_his_weapon(_art[c])
-		# (THE HEROES FIRST: first/first.gd)
-		var first = First.stands(c, str(main.hero.skin) if main != null and main.get("hero") != null and str(main.hero.cls) == c else "")
+		# (THE HEROES FIRST: first/first.gd; one with lists painted for his card has them already, first/card_art.gd)
+		var first = null if _art[c] is First else Firsts.stands(c, str(main.hero.skin) if main != null and main.get("hero") != null and str(main.hero.cls) == c else "")
 		if first != null:
 			_art[c] = first
 		_fig[c] = _new_fig()
@@ -171,9 +171,12 @@ func _ready() -> void:
 
 ## THE SAVED WARRIOR ON HIS CARD WITH WHAT HE HOLDS: his axe, his hammer, or the unique weapon he wears, as he stands in town (his great sword plain: the card's own pictures). Their
 ## lists are the card's, picture for picture: his stand, his run, what he does standing.
+const First := preload("res://scripts/first/card_art.gd")
+
+
 func _with_his_weapon(plain):
 	if main == null:
-		return plain
+		return First.of("warrior") if First.of("warrior") != null else plain
 	var Skins := preload("res://scripts/skins.gd")
 	var item = null
 	var arm := ""
@@ -183,10 +186,14 @@ func _with_his_weapon(plain):
 	else:
 		var run = preload("res://scripts/save.gd").others.get("warrior")
 		if not run is Dictionary:
-			return plain
+			return First.of("warrior") if First.of("warrior") != null else plain
 		arm = {"battleaxe": "axe", "warhammer": "hammer"}.get(preload("res://scripts/talents.gd").warrior_weapon(run.get("talents", [])), "")
 		item = run["gear"].get("mainhand") if run.get("gear") is Dictionary else null
 	var s: Dictionary = Skins.worn("warrior", item, arm)
+	# (THE HEROES FIRST, first/card_art.gd: drawn new, with what he holds)
+	var anew = First.of("warrior", arm, s.get("group", ""))
+	if anew != null:
+		return anew
 	if s.is_empty() and arm == "":
 		return plain
 	return BakedHero.new("res://assets/heroes", s.get("group", "warrior-" + arm), s.get("town", arm + "Town"))
@@ -653,6 +660,8 @@ func _process(dt: float) -> void:
 		else:
 			var lf := _fig_frame(F, c, "walk" if (hot or talks) and not mine else "idle", t, fdt, entering.is_empty())
 			var art = _art[c]
+			if art is First:
+				lf = art.at(lf[0], t)
 			if art.count(0, lf[0]) == 0:
 				lf = [0, 0]
 			if c == "tinkerer" and int(lf[0]) == 0 and TK.TINK_TURRETS:
@@ -680,7 +689,7 @@ func _process(dt: float) -> void:
 		Ly["clip"].size = (r.size - Vector2(2, 2)) * 2.0
 		Ly["root"].position = (Vector2(fx, fy) - r.position - Vector2(1, 1)) * 2.0
 		# (THE HEROES FIRST: a quarter larger, so three quarters of the size on his card, all of him in it)
-		Ly["root"].scale = Vector2(1, 1) if _art[c] is BakedHero or not _art[c] is First.Stands else Vector2(0.75, 0.75)
+		Ly["root"].scale = Vector2(1, 1) if _art[c] is BakedHero or not _art[c] is Firsts.Stands else Vector2(0.75, 0.75)
 		if _anew():
 			_nu.place(r, c, Ly)
 		for part_ in ["aura", "body", "lights"]:

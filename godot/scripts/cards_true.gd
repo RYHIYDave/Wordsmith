@@ -122,6 +122,9 @@ static func _turret_card(was: String) -> String:
 
 ## Move `id`'s first line: its true one with the switch on, else `was`.
 static func move(id: String, was: String) -> String:
+	# (THE HEROES FIRST: a move of theirs that is another now: first/texts.gd)
+	if load("res://scripts/first/texts.gd").move(id) != "":
+		return load("res://scripts/first/texts.gd").move(id)
 	# (SWIPE AND HOLD FOR EVERY HERO: a big move's card is its own, true as it stands: aimed.gd install)
 	if Aimed.installed.has(id):
 		return was
@@ -139,6 +142,8 @@ static func move(id: String, was: String) -> String:
 
 ## Talent `id` of `cls`'s card.
 static func talent(cls: String, id: String, was: String) -> String:
+	if load("res://scripts/first/texts.gd").talent(cls, id) != "":
+		return load("res://scripts/first/texts.gd").talent(cls, id)
 	# (THE ROLL IS FREE: its cards are his words: free_roll_words.gd)
 	if preload("res://scripts/free_roll_words.gd").text(cls, id) != "":
 		return preload("res://scripts/free_roll_words.gd").text(cls, id)

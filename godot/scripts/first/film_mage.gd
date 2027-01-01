@@ -88,7 +88,7 @@ func _staves() -> void:
 		M.loot.gear["mainhand"] = M.loot.unique_piece(u)
 		h.dress(M.loot.gear["mainhand"])
 		await _play(0.5)
-		print("FILM 0 wears %s: %s, %s" % [u, h.skin, h.first.look if h.first != null else "-"])
+		print("FILM 0 wears %s: %s, %s" % [u, h.skin, h.first.skin if h.first != null else "-"])
 		for k in 3:
 			h.touch_aim = {0: h.world + side * 4.0}
 			h.auto_dir = _on_screen(side.rotated(1.2)) if k == 2 else Vector2.ZERO

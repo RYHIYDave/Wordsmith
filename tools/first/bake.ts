@@ -47,6 +47,8 @@ export interface FirstList {
   /** The way of what he strikes with, from the picture `at[0] - 1` to `at[1]`, in his room: its root, its tip, the middle of his chest. A word laid on the blow (fire, ice) goes along it. */
   path?: { at: readonly [number, number]; of: (f: number) => { root: V3; tip: V3; mid: V3 } };
   steady?: number;
+  /** Seen from one side only, the same wherever he faces (on his card, in the bag; a thing in the air): painted once. */
+  one?: WuSide;
   room?: (i: number) => Room;
 }
 export interface FirstHero {
@@ -139,7 +141,7 @@ async function main(): Promise<void> {
   const fileOf = (n: string): string => path.join(kept, `${n}.json.gz`);
   const todo = names.filter((n) => !only.length || only.includes(n) || !fs.existsSync(fileOf(n)));
   // --- painted, as many at a time as this machine has hands
-  const work = todo.flatMap((n) => SIDES.map((s) => [n, s] as [string, WuSide])).sort((a, b) => H.lists[b[0]].n - H.lists[a[0]].n);
+  const work = todo.flatMap((n) => (H.lists[n].one ? [H.lists[n].one!] : SIDES).map((s) => [n, s] as [string, WuSide])).sort((a, b) => H.lists[b[0]].n - H.lists[a[0]].n);
   const got = new Map<string, Record<string, Cut[]>>(todo.map((n) => [n, {}]));
   if (work.length) await new Promise<void>((done, fail) => {
     let left = work.length;
@@ -158,7 +160,7 @@ async function main(): Promise<void> {
         w.postMessage(work.splice(work.findIndex(([n]) => n === mine), 1)[0]);
       };
       w.on('message', (m: 'ready' | { name: string; side: WuSide; out?: Cut[]; error?: string }) => {
-        if (m !== 'ready') { if (m.error) { fail(new Error(`${m.name} from ${m.side}: ${m.error}`)); return; } got.get(m.name)![m.side] = m.out!; if (--left === 0) done(); }
+        if (m !== 'ready') { if (m.error) { fail(new Error(`${m.name} from ${m.side}: ${m.error}`)); return; } for (const s of H.lists[m.name].one ? SIDES : [m.side]) got.get(m.name)![s] = m.out!; if (--left === 0) done(); }
         next();
       });
       w.on('error', fail);
