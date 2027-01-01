@@ -11,8 +11,8 @@ LIST = [
  ('lurking', 'Assassin', 'assassin', ['lurking_front_before', 'lurking_front_03'], ['lurking_behind_before', 'lurking_behind_03'], 'Left: six lights at the feet, one for each second waited. Right: the blow.', 'Left: two seconds are over, blades of light turn at the feet. Right: the critical hit.'),
  ('defiant', 'Gladiator', 'gladiator', ['defiant_front_03'], ['defiant_behind_06'], 'One spike of light for each enemy near.', 'One plate of light for each enemy near.'),
  ('dueling', 'Spellslinger', 'spellslinger', ['dueling_front_04'], ['dueling_behind_04', 'dueling_behind_06'], 'A cross of light on an enemy standing alone.', 'Left: the sun hangs over the enemy called out. Right: that enemy is hit.'),
- ('ruthless', 'Cannoneer', 'cannoneer', ['ruthless_front_07'], ['ruthless_behind_07'], 'A point of light over every enemy that is slowed or held.', 'The points of light show while the 4 seconds last.'),
- ('vengeful', 'Cleric', 'cleric', ['vengeful_front_06'], ['vengeful_behind_05'], 'The damage taken bursts out of every enemy hit.', 'The enemy that hit her is struck back.'),
+ ('ruthless', 'Cannoneer', 'cannoneer', ['ruthless_front_07'], ['ruthless_behind_07'], 'A splinter of light over every enemy that is slowed or held.', 'The splinters show while the 4 seconds last.'),
+ ('vengeful', 'Cleric', 'cleric', ['vengeful_front_06'], ['vengeful_behind_08'], 'The damage taken bursts out of every enemy hit.', 'The enemy that hit her is struck back.'),
  ('unholy', 'Demon', 'warrior', ['unholy_front_05'], ['unholy_behind_08'], 'A dark cut, and a dark ring closes for the life it costs. (Shown with the Warrior.)', 'The pool, and a drop over each enemy in the pool. (Shown with the Warrior.)'),
 ]
 def uri(im, kind='PNG', **k):

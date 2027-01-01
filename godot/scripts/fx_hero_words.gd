@@ -3,11 +3,11 @@
 ##   LURKING      six pips at his feet, one lit for each second's worth waited; the blow: two crossed cuts, the longer the more it waited. Behind: waited out, two cyan crescents
 ##                turn round his feet till he strikes.
 ##   DEFIANT      short spikes thrown out round him as he strikes, one for each enemy near. Behind: a ring of ten plates at his feet, as many lit as there are enemies near.
-##   DUELING      a cross of light on the one that stands alone. Behind, HIGH NOON: over the one called out the sun at its height, large, its lowest ray pointing at it, a ring turning
+##   DUELING      a cross of light on the one that stands alone. Behind, HIGH NOON: over the one called out a small burning sun, its thin rays turning slowly, a ring turning
 ##                at its feet; struck, a shaft of light from the sky and the word said.
-##   RUTHLESS     a blade of light falls on what is hindered. While it may be had, a point hangs over each that is.
-##   VENGEFUL     what he took bursts out of whom he strikes. Behind: three lashes of light from him to whoever hit him.
-##   UNHOLY       one broad cut, dark blood in a cyan edge; what it costs him a dark ring closing on his feet. Behind: the pool, dark blood in a cyan rim; a drop hangs over each in it.
+##   RUTHLESS     a blade of light falls on what is hindered. While it may be had, a splinter of light hangs and glints over each that is.
+##   VENGEFUL     what he took bursts out of whom he strikes. Behind: a crooked lash of light from him to whoever hit him, breaking there.
+##   UNHOLY       one broad cut, dark blood in a cyan edge; what it costs him a dark ring closing on his feet. Behind: the pool, dark blood in slow folds, bubbling, light along its uneven edge; a drop hangs over each in it.
 extends RefCounted
 
 const HW := preload("res://scripts/hero_words.gd")
@@ -15,8 +15,6 @@ const W3 := preload("res://scripts/fx_words3.gd")
 const CYAN := [Color("#f2ffff"), Color("#9ff6ff"), Color("#28dcf0"), Color("#1696b4"), Color("#0a4a64")]
 const BLOOD := [Color("#1a0410"), Color("#32081a"), Color("#540e26"), Color("#7e1a34")]
 const INK := Color("#04141c")
-const POINT := ["XXXXXXX", ".XXXXX.", "..XXX..", "...X..."]
-const DROP := ["...X...", "..XXX..", ".XXXXX.", ".XXXXX.", "..XXX.."]
 
 var fx
 var bits: Array = []
@@ -36,7 +34,7 @@ func alive() -> bool:
 	return not bits.is_empty() or (r != null and r.busy())
 
 
-const DUR := {"hwLurk": 0.3, "hwLurker": 0.36, "hwDefy": 0.32, "hwDuel": 0.22, "hwCalled": 0.5, "hwNoon": 0.6, "hwRuth": 0.4, "hwRuthHit": 0.22, "hwVenge": 0.42, "hwVengeance": 0.26, "hwUnholy": 0.34, "hwCost": 0.45, "hwOwed": 0.4, "hwArmed": 0.4}
+const DUR := {"hwLurk": 0.3, "hwLurker": 0.36, "hwDefy": 0.32, "hwDuel": 0.22, "hwCalled": 0.5, "hwNoon": 0.6, "hwRuth": 0.4, "hwRuthHit": 0.22, "hwVenge": 0.42, "hwVengeance": 0.34, "hwUnholy": 0.34, "hwCost": 0.45, "hwOwed": 0.4, "hwArmed": 0.4}
 
 
 func on_event(e: Dictionary) -> void:
@@ -58,22 +56,6 @@ func tick(dt: float) -> void:
 		bits[k]["age"] = float(bits[k]["age"]) + dt
 		if float(bits[k]["age"]) >= float(bits[k]["dur"]):
 			bits.remove_at(k)
-
-
-## The sun of High Noon, twenty-five cells across: its disc ('o'), eight rays ('X'), the lowest the longest.
-static var _sun: Array = []
-static func sun() -> Array:
-	if _sun.is_empty():
-		for y in 27:
-			var row := ""
-			for x in 25:
-				var v := Vector2(x - 12, y - 12)
-				var l := v.length()
-				var a := absf(wrapf(v.angle(), -PI / 8.0, PI / 8.0))
-				var far := 14.5 if y > 12 and absf(x - 12) <= 2 else 11.5
-				row += "o" if l <= 5.3 else ("X" if l > 7.2 and l <= far and l * sin(a) <= 2.1 * (1.0 - (l - 7.2) / (far - 6.4)) + 0.3 else ".")
-			_sun.append(row)
-	return _sun
 
 
 static func _h(seed: int, i: int, j: int) -> float:
@@ -103,20 +85,54 @@ func _ring(c: CanvasItem, p: Vector2, r: float, n: int, col: Color, turn := 0.0,
 		_dot(c, p + Vector2(cos(a) * r, sin(a) * r * 0.5), col)
 
 
-## A sign of cells, its middle at `p`, dark round it that it stands off whatever is behind.
-func _sign(c: CanvasItem, rows: Array, p: Vector2, col: Color, col2: Color, k := 1.0) -> void:
-	var x0 := floorf(p.x - str(rows[0]).length() / 2.0 + 0.5)
-	var y0 := floorf(p.y - rows.size() / 2.0 + 0.5)
-	for pass_ in 2:
-		for y in rows.size():
-			var row := str(rows[y])
-			for x in row.length():
-				if row[x] == ".":
-					continue
-				if pass_ == 0:
-					fx.rect(c, x0 + x - 1, y0 + y - 1, 3, 3, Color(INK, 0.85 * k))
-				else:
-					fx.rect(c, x0 + x, y0 + y, 1, 1, Color(col2 if row[x] == "o" else col, k))
+## A drop of light, hanging: its point, its round, lit from the upper left; no line round it.
+func _drop(c: CanvasItem, p: Vector2) -> void:
+	var x := floorf(p.x)
+	var y := floorf(p.y)
+	fx.rect(c, x, y - 4, 1, 2, CYAN[1])
+	fx.rect(c, x - 1, y - 2, 3, 1, CYAN[2])
+	fx.rect(c, x - 2, y - 1, 5, 3, CYAN[2])
+	fx.rect(c, x - 1, y + 2, 3, 1, CYAN[3])
+	fx.rect(c, x + 1, y, 2, 2, CYAN[3])
+	fx.rect(c, x - 1, y - 1, 2, 2, CYAN[0])
+
+
+## A splinter of light hanging point down, a lit side and a darker; now and then it glints.
+func _splinter(c: CanvasItem, p: Vector2, t: float, id: int) -> void:
+	var x := floorf(p.x)
+	var y := floorf(p.y)
+	# (narrow, widest above its middle, one lit face and one in the shade)
+	for q in [[-7, 0, 1], [-6, 0, 1], [-5, -1, 2], [-4, -1, 2], [-3, -1, 2], [-2, -1, 2], [-1, 0, 1], [0, 0, 1], [1, 0, 1], [2, 0, 1]]:
+		fx.rect(c, x + q[1], y + q[0], q[2], 1, CYAN[0] if int(q[0]) < 0 else CYAN[1])
+		if int(q[0]) > -6 and int(q[0]) < 0:
+			fx.rect(c, x + 1, y + q[0], 1, 1, CYAN[2] if int(q[0]) < -1 else CYAN[3])
+	var g := fmod(t * 0.9 + _h(id, 3, 7), 1.0)
+	if g < 0.16:
+		var l := 4.0 * sin(g / 0.16 * PI)
+		fx.rect(c, x - roundf(l), y - 4, roundf(l) * 2 + 1, 1, CYAN[1])
+		fx.rect(c, x, y - 4 - roundf(l), 1, roundf(l) * 2 + 1, CYAN[1])
+		fx.rect(c, x, y - 4, 1, 1, Color.WHITE)
+
+
+## THE SUN OF HIGH NOON: a small burning core, and long thin rays of different lengths that turn slowly and flicker, each running out to nothing.
+func _burning(c: CanvasItem, p: Vector2, t: float, on: float) -> void:
+	for i in 13:
+		var a := i / 13.0 * TAU + t * 0.35 + 0.1 * sin(i * 2.3)
+		var far := (12.5 + 9.0 * _h(11, i, 1)) * (0.82 + 0.18 * sin(t * (5.0 + 4.0 * _h(11, i, 2)) + i)) * on
+		var d := Vector2(cos(a), sin(a))
+		var q := 7.0
+		while q < far:
+			var u := (q - 7.0) / (far - 7.0)
+			var at := p + d * q
+			fx.rect(c, floorf(at.x), floorf(at.y), 1, 1, CYAN[0] if u < 0.35 else (CYAN[1] if u < 0.5 else (CYAN[2] if u < 0.8 else CYAN[3])))
+			q += 0.9
+	# (its core: round, whitest off its middle, its edge never quite still)
+	for y in range(-5, 6):
+		for x in range(-5, 6):
+			var l := Vector2(x, y).length()
+			var edge := 4.7 + 0.3 * sin(Vector2(x, y).angle() * 3.0 + t * 5.0)
+			if l <= edge * on:
+				fx.rect(c, floorf(p.x) + x, floorf(p.y) + y, 1, 1, Color.WHITE if Vector2(x + 0.7, y + 0.7).length() < 2.6 else (CYAN[0] if l < 3.5 else CYAN[1]))
 
 
 # --- on the floor ---
@@ -182,49 +198,66 @@ func _pool(c: CanvasItem, p: Dictionary, t: float) -> void:
 	var mid := _at(p["x"], p["y"])
 	var sd := int(absf(float(p["x"]) * 131.0 + float(p["y"]) * 977.0)) % 1000
 	R *= k * (0.55 + 0.45 * left)
-	# (its rows worked out when its size changes, not at every picture)
-	var half := ceili(R * 0.56)
-	if int(p.get("of", -1)) != roundi(R):
-		p["of"] = roundi(R)
-		p["rows"] = _rows(R, sd, half)
+	# (its picture worked out anew only as it has grown or shrunk by three dots, not at every one)
+	var step := maxi(3, roundi(R / 3.0) * 3)
+	if int(p.get("of", -1)) != step:
+		p["of"] = step
+		p["rows"] = _rows(float(step), sd)
+	var X := floorf(mid.x)
+	var Y := floorf(mid.y)
 	for q in p["rows"]:
-		var X: float = floorf(mid.x) + q[1]
-		var Y: float = floorf(mid.y) + q[0]
-		var W: float = q[2] - q[1] + 1.0
-		fx.rect(c, X - 1, Y, W + 2, 1, CYAN[2])
-		fx.rect(c, X + 1, Y, maxf(1.0, W - 2), 1, BLOOD[1])
-		if W > 10:
-			fx.rect(c, X + 4, Y, W - 8, 1, BLOOD[2] if float(q[0]) > -half * 0.5 else BLOOD[1])
-		if q[3]:
-			fx.rect(c, X, Y, W, 1, CYAN[2])
-	# (the light lying on it, and slow rings where a drop has fallen)
-	for i in 5:
-		var a := _h(sd, i, 1) * TAU
-		var d := sqrt(_h(sd, i, 2)) * R * 0.7
-		var q := mid + Vector2(cos(a) * d, sin(a) * d * 0.5)
-		var u := fmod(t * 0.7 + _h(sd, i, 3), 1.0)
-		_ring(c, q, 1.5 + u * 5.0, 10, Color(BLOOD[3], 1.0 - u))
-		fx.rect(c, floorf(q.x) - 2, floorf(q.y) - 1, 3, 1, BLOOD[3])
+		fx.rect(c, X + q[1], Y + q[0], q[2], 1, POOL[q[3]])
+	# (the light along its edge: it goes round slowly, bright here and nearly out there)
+	for i in 90:
+		var a := i / 90.0 * TAU
+		var on := sin(a * 2.0 + t * 0.9 + sd) + 0.6 * sin(a * 5.0 - t * 1.3)
+		var e := mid + Vector2(cos(a), sin(a) * 0.5) * _edge(a, float(step), sd)
+		_dot(c, e, CYAN[1] if on > 1.0 else (CYAN[2] if on > 0.1 else (CYAN[3] if on > -0.8 else CYAN[4])))
+	# (slow bubbles: one swells, its crown catches the light, it is gone and a ring runs out)
+	for i in 6:
+		var u := fmod(t * 0.42 + _h(sd, i, 3), 1.0)
+		var n := int(t * 0.42 + _h(sd, i, 3))
+		var a := _h(sd + n, i, 1) * TAU
+		var q := (mid + Vector2(cos(a), sin(a) * 0.5) * sqrt(_h(sd + n, i, 2)) * step * 0.62).floor()
+		if u < 0.72:
+			var r0 := 1 + int(u / 0.72 * 4.0)
+			fx.rect(c, q.x - r0, q.y - r0 + 1, r0 * 2 + 1, r0, POOL[3])
+			fx.rect(c, q.x - r0 + 1, q.y - r0, r0 * 2 - 1, 1, POOL[4])
+			fx.rect(c, q.x - r0, q.y + 1, r0 * 2 + 1, 1, POOL[0])
+			fx.rect(c, q.x - r0 + 1, q.y - r0 + 1, 1, 1, CYAN[1])
+		else:
+			_ring(c, q, 3.0 + (u - 0.72) * 16.0, 14, Color(POOL[4], 1.0 - (u - 0.72) / 0.28))
 
 
-## The rows of a pool `R` dots wide to each side: [row, its first dot, its last, whether it is the edge].
-static func _rows(R: float, sd: int, half: int) -> Array:
+## The pool's tones, its deep to what stands nearest the light: dark all of them.
+const POOL := [Color("#12020b"), Color("#220513"), Color("#3d0a20"), Color("#571330"), Color("#a04a68")]
+
+
+## How far out a pool's edge lies, the way `a`: lobes and bays, no two alike.
+static func _edge(a: float, R: float, sd: int) -> float:
+	return R * (0.9 + 0.1 * sin(a * 2.0 + sd) + 0.09 * sin(a * 3.0 - sd * 1.7) + 0.06 * sin(a * 7.0 + sd * 0.6) + 0.035 * sin(a * 13.0 - sd))
+
+
+## The picture of a pool `R` dots wide to each side, in runs: [row, its first dot, how many, which tone].
+static func _rows(R: float, sd: int) -> Array:
 	var out: Array = []
-	var w := ceili(R * 1.15)
-	for y in range(-half - 2, half + 3):
-		var a := INF
-		var b := -INF
-		for x in range(-w, w + 1):
+	var w := ceili(R * 1.25)
+	for y in range(-w / 2, w / 2 + 1):
+		var from := 0
+		var tone := -1
+		for x in range(-w, w + 2):
 			var v := Vector2(x + 0.5, (y + 0.5) * 2.0)
-			var t := v.angle()
-			if v.length() <= R * (1.0 + 0.07 * sin(t * 3.0 + sd) + 0.05 * sin(t * 5.0 - sd * 1.7)):
-				a = minf(a, x)
-				b = maxf(b, x)
-		if b >= a:
-			out.append([y, a, b, false])
-	if not out.is_empty():
-		out[0][3] = true
-		out[-1][3] = true
+			var deep := _edge(v.angle(), R, sd) - v.length()
+			var now := -1
+			if deep >= 0.0 and x <= w:
+				# (long slow folds lying across it; darkest under its near edge, a paler lip along the far one)
+				var f := sin(v.x * 0.13 + 1.7 * sin(v.y * 0.1 + sd)) + 0.7 * sin(v.y * 0.21 - v.x * 0.05 + sd * 2.0)
+				now = 0 if deep < 2.5 and y > 0 else (3 if deep < 3.5 else (1 if f < -0.55 else (2 if f < 0.9 else 3)))
+			if now != tone:
+				if tone >= 0:
+					out.append([y, from, x - from, tone])
+				from = x
+				tone = now
 	return out
 
 
@@ -245,15 +278,15 @@ func draw_air(c: CanvasItem) -> void:
 					continue
 				var p := _at(m.world.x, m.world.y) - Vector2(0.0, W3.top_of(m) + 9.0 + roundf(absf(sin(t * 4.0 + m.id)) * 2.0))
 				if hind:
-					_sign(c, POINT, p - Vector2(5.0 if wet else 0.0, 0.0), CYAN[1], CYAN[0])
+					_splinter(c, p - Vector2(5.0 if wet else 0.0, 0.0), t, m.id)
 				if wet:
-					_sign(c, DROP, p + Vector2(5.0 if hind else 0.0, 0.0), CYAN[2], CYAN[0])
+					_drop(c, p + Vector2(5.0 if hind else 0.0, 0.0))
 		# HIGH NOON: the sign over the one called out, large, its sun burning
 		if r.called != null and is_instance_valid(r.called) and r.called.visible:
 			var m = r.called
 			var p := _at(m.world.x, m.world.y) - Vector2(0.0, W3.top_of(m) + 18.0 + roundf(sin(t * 2.6) * 1.5))
 			var on := minf(1.0, float(r.called_t) / 0.15)
-			_sign(c, sun(), p, CYAN[2], CYAN[0] if sin(t * 7.0) > -0.4 else CYAN[1], on)
+			_burning(c, p, t, on)
 	for b in bits:
 		_bit(c, b)
 
@@ -302,10 +335,26 @@ func _bit(c: CanvasItem, b: Dictionary) -> void:
 			_ring(c, p, s, 40, Color(CYAN[0], 1.0))
 			_ring(c, p, s + 2.0, 40, Color(CYAN[2], 1.0))
 		"hwNoon":
-			# (a shaft of light out of the sky, and all of it thrown out along the floor)
-			var wide := roundf(9.0 * (1.0 - k) * (1.0 - k)) + 1.0
-			fx.rect(c, floorf(p.x - wide) - 1, p.y - 190.0, wide * 2.0 + 2, 188.0, Color(CYAN[2], 0.8 * fade))
-			fx.rect(c, floorf(p.x - wide * 0.5), p.y - 190.0, wide + 1.0, 190.0, Color(CYAN[0], fade))
+			# (a bolt of noon out of the sky: a bright core in a body whose edges are torn and never still, wide where it strikes the ground; gone in three tenths of a second)
+			var age: float = float(b["age"]) / 0.3
+			if age < 1.0:
+				var beat := int(float(b["age"]) * 30.0)
+				var thin := 1.0 - age * age
+				var y := 0.0
+				while y < 200.0:
+					var foot := exp(-y / 11.0) * 15.0 + exp(-y / 46.0) * 4.0
+					var row := int(y / 2.0)
+					var sway := 1.6 * sin(y * 0.07 + sd + beat * 0.9)
+					var half := (4.0 + foot + 1.6 * sin(y * 0.19 - beat * 1.3)) * thin
+					var l := half + 5.0 * _h(sd + beat, row / 2, 1) * _h(sd + beat, row, 2)
+					var q := half + 5.0 * _h(sd + beat, row / 2, 3) * _h(sd + beat, row, 4)
+					var Y := floorf(p.y - y) - 1
+					var X := p.x + sway
+					fx.rect(c, floorf(X - l - 2.0), Y, ceilf(l + q + 4.0), 2, Color(CYAN[3], 0.55 * thin))
+					fx.rect(c, floorf(X - l), Y, ceilf(l + q), 2, CYAN[2])
+					fx.rect(c, floorf(X - l * 0.68), Y, ceilf((l + q) * 0.68), 2, CYAN[1])
+					fx.rect(c, floorf(X - l * 0.36), Y, maxf(1.0, ceilf((l + q) * 0.36)), 2, Color.WHITE)
+					y += 2.0
 			for q in 3:
 				_ring(c, p, (12.0 + 40.0 * sqrt(k)) * (1.0 - 0.16 * q), 56, Color(CYAN[q], fade), q * 0.1)
 			for i in 14:
@@ -338,22 +387,33 @@ func _bit(c: CanvasItem, b: Dictionary) -> void:
 			var e := _at(b["x1"], b["y1"]) - Vector2(0, 14)
 			var d := e - a
 			var nn := Vector2(-d.y, d.x).normalized() if d.length() > 0.1 else Vector2.UP
-			for s in 3:
-				var bow := (s - 1.0) * 9.0
-				var was := a
-				var to := clampf(k / 0.4, 0.0, 1.0)
-				for i in 9:
-					var u := (i + 1) / 9.0
-					if u > to + 0.01:
-						break
-					var q := a + d * u + nn * sin(u * PI) * bow
-					_line(c, was, q, Color(CYAN[1 if s == 1 else 2], fade))
-					_line(c, was + Vector2(0, 1), q + Vector2(0, 1), Color(CYAN[0] if s == 1 else CYAN[3], fade))
-					was = q
-			for i in 8:
-				var q := i / 8.0 * TAU
-				var dd := Vector2(cos(q), sin(q)) * (3.0 + 12.0 * k)
-				_line(c, e + dd, e + dd * 0.6, Color(CYAN[0], fade))
+			# (a crooked tongue of light: it jumps from him, its tail after it, and breaks on whoever hit him)
+			var head := clampf(k / 0.35, 0.0, 1.0)
+			var tail := clampf((k - 0.3) / 0.6, 0.0, 1.0)
+			var bend := 11.0 + 6.0 * _h(sd, 1, 1)
+			var side := 1.0 if _h(sd, 2, 1) > 0.5 else -1.0
+			for pass_ in 2:
+				for i in 61:
+					var u := i / 60.0
+					if u > head or u < tail or tail > 0.9:
+						continue
+					# (bent like a whip, tighter toward its tip, with a kink or two in it)
+					var z := a + d * u + nn * side * sin(u * u * 5.4 + u * 1.6) * bend * (1.0 - 0.55 * u) * (0.0 if u > 0.98 else 1.0) + nn * 1.0 * sin(u * 23.0 + sd)
+					var w := roundf(1.0 + 2.6 * sin(clampf((u - tail) / maxf(0.05, head - tail), 0.0, 1.0) * PI) * (1.15 - 0.6 * u))
+					if pass_ == 0:
+						fx.rect(c, floorf(z.x - w * 0.5) - 1, floorf(z.y - w * 0.5) - 1, w + 2, w + 2, CYAN[2] if u > 0.2 else CYAN[3])
+					else:
+						fx.rect(c, floorf(z.x - w * 0.5), floorf(z.y - w * 0.5), w, w, CYAN[0])
+			if head >= 1.0:
+				# (broken: crooked pieces thrown on past him)
+				var g := (k - 0.35) / 0.65
+				var on := d.normalized()
+				for i in 6:
+					var way := on.rotated((i - 2.5) * 0.5 + (_h(sd, i, 5) - 0.5) * 0.4)
+					var p0 := e + way * (3.0 + 15.0 * sqrt(g))
+					var p1 := p0 + way.rotated(0.7 if i % 2 == 0 else -0.7) * 6.0 * (1.0 - g)
+					_line(c, e + way * (1.0 + 11.0 * g), p0, Color(CYAN[1], 1.0 - g))
+					_line(c, p0, p1, Color(CYAN[0], 1.0 - g))
 		"hwUnholy":
 			# (one broad cut across it, dark blood in a cyan edge, run out from end to end and then thinning)
 			var n := 34
