@@ -23,5 +23,16 @@ D. ONE FILM, 25 to 40 seconds, 1266 x 584, 30 a second, with sound, under 13 MB:
 ## Before you report: look yourself, eight times enlarged and at the phone's size
 Arms have bones and bend only where arms bend, hands are hands; the weapon points where he fights and is held as one really holds it; cloth, scarf and smoke stream behind one who runs; nothing passes through anything; no face, no horn, no tail where none should be; nothing between the legs; the same character as in the approved figure, the same colours; the thin dark line as approved.
 
+## What the first three were sent back for (Warrior, Mage, Ranger): look for it in your own poses first
+- Two moves with one and the same black shape. Laid over one another, every hit of a combo and every move is told apart at once.
+- One leg: the back leg a dark lump behind coat or robe. Both legs are seen, knee, shin and boot, the back one a tone lighter than you would think.
+- An open flat hand held up (a wave, a high five). Fingers bent, the hand below the head.
+- The weapon, a crystal, a bow before the face. The face is free at the great moment.
+- An overhead blow that ends in the floor. Only the moves hero_attacks.md keeps may do that; others stop in the enemy or go through at belly height.
+- Hair, cloth and smoke whose ends spread like fingers; cloth that hangs still while power pours out.
+- A little flame, frost or spark on a hero without a word: bare power is raw cyan light.
+- "Leans back against the weight", "recoil", "still, then sudden": what hero_attacks.md says of the BODY must be seen in the black shape, not only in the effects.
+What was praised: long lunges, one large clean weapon, the whole body turning, a different tempo in every hit.
+
 ## Lean
 This week's room is shared by twelve heroes. Work alone, no helpers. No picture is opened twice without need, no long log printed, no whole suite: the force cards, check_first, the finger test once, texts, pack_pictures --names. No paid generation. Commit messages carry the report; nothing in them about the owner's person or plans, no model names.
