@@ -1,0 +1,43 @@
+CANNONEER: WHOLE, FOR HIS YES
+
+THE FILM: docs/audit/2027-01-01/cannoneer/cannoneer_whole.mp4 (29.83 s, 1266 x 584, 30 a second, with sound, 12.66 MB), eleven stills beside it
+(still_1_cannonball_1 ... still_11_broadside_furrows), bag_and_card.jpg, poses_1.jpg and poses_2.jpg. In the game behind --heroesfirst=1, off by default.
+First his moves alone (11.5 s), then the crowd with one large one, his shots from four sides.
+
+HERO_ATTACKS.MD, LINE BY LINE
+[x] A huge laughing pirate who plants his feet like a wall: he laughs at the great shot, after the boot and after Broadside; feet a gate apart.
+[x] CANNONBALL: a combo of TWO, both from the hip. The first shoves him back a step; the second kicks him halfway round, the gun low, and he lands it laughing.
+[x] BARREL: a bear hug, both arms, set down at his feet with a thump. Rule as today: its ring shown, any ball's blast that reaches it sets it off.
+[x] HARD BOOT kicks it. BELLY FLOP is a low dive now, its text "you dive 4m and land on your belly".
+[x] BROADSIDE, hold and swipe: he loads on the walk, digs in, the gun jumps, two furrows torn by his heels; the last step throws him back almost off his feet,
+    one hand clutching at the ground.
+[x] HITS DO NOT MOVE ENEMIES: measured 0.00 tiles for every shot and Broadside. The Belly Flop staggers, as its text says (0.43).
+[x] TRAILS, FIRE: bare power is raw cyan light; a word gives it the word's colours (seen with Fire). The smoke ring stays whole.
+[ ] FINISHER repeats the last hit: the rules have the word for the Brawler alone today. His combo says how long it is, so it is ready for it.
+[x] From the old drafts: no gun where his head should be, face free of the fire, barrel never in skin colour.
+[x] Roll, run, town, struck from before and behind, fall. STRUCK IS NEW: painted_moves.gd names() has no list for him (nor for Gladiator and Spellslinger), so
+    the game never showed it on him, not today either; first/cannoneer.gd shows it now where he stands.
+[x] His four guns in every picture; the same man in the fight, the bag and on the hero card (there he was too large at first: a size smaller now).
+
+FORCE CARDS, THE BODY ALONE (strike path, body)
+  Cannonball 1 PASS 7 of 7 (1.02, 0.66). Hard Boot PASS 9 of 9. Self-test PASS.
+  Cannonball 2 FAIL 7 of 10 (2.09, 0.65); Broadside FAIL 4 of 9, its last step FAIL 4 of 8: nothing swings at anybody, the card measures a strike. Exceptions given at THE POSES.
+  No card for Barrel (a setting down) and Belly Flop (a dive). Not run with the effects on.
+
+CHECKS: check_first 10 of 10; the finger test with him 49 things, 0 wrong (new heroes off); texts 4130, 0 fail; pack_pictures --names 0 wrong (it does not
+look at assets/first); import without a script error; every move tried by itself in the running game, no script error.
+
+SHARED FILES CHANGED, all of it asleep while the switch is off
+  heroes/cannoneer.gd (combo of two, Grapeshot counted every third shot, set down, boot), heroes/cannoneer_look.gd, heroes/tree_cannoneer.gd (Heavy Landing's text),
+  free_roll.gd (the flop's hop 4 and not 18), free_roll_words.gd (its text), cards_anew.gd (his size on the card), first/first.gd.
+  Taken unchanged from the Gladiator's branch: heroes/six_kit.gd, heroes/six_tree.gd, class_words.gd. From the Mage's: class_cards.gd, cards_anew.gd, inventory.gd, main.gd, record_page.gd.
+
+WEAK
+  The Belly Flop is half hidden by those he lands among. In the film the first Broadside is fired close to a balustrade, and the last drives him to a pond's edge.
+  The Cannonball is a ball and its blast: at the phone's size the blast covers the enemy it hits for a quarter of a second.
+  In a few pictures, while his hands change hold, one is up to 12 dots off the iron.
+  Memory: 55.7 MB held for him and 4.7 for his powder, 6.9 MB on the disk.
+  The Record Stone's small heads are a strip baked from the old figures: his is still the old one.
+
+NOT CHECKED
+  Words but Fire, Twin and Finisher on him; the start screen; the town run by eye; a run on a phone; the finger test with the new heroes on.
