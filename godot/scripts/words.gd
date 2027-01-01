@@ -1332,6 +1332,9 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 	# (THE HEROES FIRST: what the Mage's casts do now, heroes/mage.gd THIRD)
 	if id in ["wave", "nova"] and load("res://scripts/first/first.gd").on("mage"):
 		lines[0] = str(lines[0]) + " Every 3rd Wave is 40% wider." if id == "wave" else str(lines[0]).replace("A ring bursts out of you, hitting", "Slam your staff into the ground: a ring bursts out of you, hitting")
+	# (THE HEROES FIRST: the Assassin's Deathblow goes through his shadow, first/assassin.gd)
+	if id == "aslast" and load("res://scripts/first/first.gd").on("assassin"):
+		lines[0] = str(lines[0]).replace("Step behind a marked enemy", "Slip through your shadow behind a marked enemy").replace("With no marks, step behind", "With no marks, slip behind")
 	# (the damage's element: the element word in front decides; failing that, the one behind)
 	var element := "phys"
 	# (A MELD OF TWO KINDS OF DAMAGE DEALS BOTH, meld_second: the other half's kind, "" where the hit is all of one)

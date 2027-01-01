@@ -152,12 +152,20 @@ class File extends RefCounted:
 		if not _hand.has(k):
 			var t0 := Time.get_ticks_usec()
 			var s := _sheet("%s/%s" % [_dir, d["sheets"][k]])
-			s.set_meta(&"ink_list", all if menu.has(k) else _kept)
+			s.set_meta(&"ink_list", all if menu.has(k) else (_dress if _dress != null else _kept))
 			Ink.any = true
 			_hand[k] = s
 			if loads != null:
 				loads.append([str(d["sheets"][k]), _warm and not hot.has(k), (Time.get_ticks_usec() - t0) / 1000.0, s.get_width() * s.get_height() / 1048576.0])
 		return _hand[k]
+
+	## Every picture of his in these colours (a list in the order of `cols`; null: his own again), those in hand and those still to come: the pair of blades he carries, the dark of one nobody sees.
+	var _dress: Texture2D = null
+	func dress(to: Texture2D) -> void:
+		_dress = to
+		for k in _hand:
+			if not menu.has(k):
+				_hand[k].set_meta(&"ink_list", to if to != null else _kept)
 
 	## Where colour number `i` of `inks` stands in the list his sheets in hand are read by (-1: no dot has it).
 	func place_of(i: int) -> int:
@@ -339,9 +347,14 @@ class Stands extends RefCounted:
 		load("res://scripts/first/first.gd").tidy()
 		var n := "stand" if guard else "town_stand"
 		if list == 115:
-			n = "nova" if f.lists.has("nova") else "tap3"
+			n = "nova" if f.lists.has("nova") else ("card_ready" if f.lists.has("card_ready") else ("big_go" if f.lists.has("big_wait") else "tap3"))
 		elif list >= 2 and list <= 6 and f.lists.has("town_run"):
 			n = "town_run"
+		# (the Cannoneer's, his three kegs on his back: tools/first/cannoneer_lists.ts)
+		n = {"town_stand": "card_stand", "stand": "card_guard", "town_run": "card_run"}.get(n, n) if f.lists.has("card_guard") else n
+		# (the side he shows himself from there, where it is another than the others': the Assassin's mask is to be seen)
+		if side == 0:
+			side = int(f.d.get("more", {}).get("card_side", 0))
 		var L: Dictionary = f.lists[n]
 		var many := int(L["n"])
 		var j := mini(i, many - 1) if list == 115 else int(Time.get_ticks_msec() / 1000.0 * float(L["fps"])) % many

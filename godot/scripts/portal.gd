@@ -1474,6 +1474,8 @@ const HOMES := {
 		{"d": 0.7, "l": "struck_f", "a": 0.2, "b": 0.42, "wheel": true, "do": "shout"}],
 	"tinkerer": [{"d": 0.52, "l": "struck_f", "a": 0.25, "b": 0.5, "r": [30, 385], "p": [0.0, 1.0], "fly": true}, {"d": 0.50, "l": "fall", "a": 0.27, "b": 0.34, "do": "down"}, {"d": 0.42, "l": "fall", "a": 0.56, "b": 0.62}, {"d": 0.34, "l": "fall", "a": 0.26, "b": 0.0}],
 	"assassin": [{"d": 0.36, "l": "roll", "a": 0.12, "b": 0.5, "r": [-40, -300], "c": 18, "p": [0.0, 0.66], "fly": true}, {"d": 0.62, "gone": true, "l": "stand", "a": 0.0, "b": 0.0, "do": "smoke"}, {"d": 1.05, "l": "stand2", "a": 0.12, "b": 0.72, "do": "there"}],
+	# (drawn new: out of the smoke he flicks his blades clean, and stands as he does in town)
+	"assassin_new": [{"d": 0.36, "l": "roll", "a": 0.12, "b": 0.5, "r": [-40, -300], "c": 18, "p": [0.0, 0.66], "fly": true}, {"d": 0.62, "gone": true, "l": "stand", "a": 0.0, "b": 0.0, "do": "smoke"}, {"d": 0.73, "l": "flick", "a": 0.0, "b": 0.99, "do": "there"}, {"d": 0.32, "l": "town_stand", "a": 0.0, "b": 0.13}],
 	"cannoneer": [{"d": 0.52, "l": "roll", "a": 0.22, "b": 0.5, "r": [-20, -330], "c": 26, "p": [0.0, 1.0], "fly": true}, {"d": 0.36, "l": "fall", "a": 0.20, "b": 0.3, "do": "down"}, {"d": 0.30, "l": "fall", "a": 0.42, "b": 0.36, "do": "goes_off", "p": [1.0, 0.82]},
 		{"d": 0.46, "l": "struck_b", "a": 0.45, "b": 1.0, "p": [0.82, 0.82]}],
 	"cleric": [{"d": 0.52, "l": "roll", "a": 0.15, "b": 0.6, "r": [-30, -300], "c": 18, "p": [0.0, 1.0], "fly": true}, {"d": 0.44, "l": "roll", "a": 0.62, "b": 0.86, "do": "down"}, {"d": 0.24, "l": "roll", "a": 0.86, "b": 0.99}, {"d": 0.36, "l": "struck_f", "a": 0.12, "b": 0.6, "do": "ping"},
@@ -1499,8 +1501,8 @@ var _flyer_z := 0.0
 
 ## Whose way home it is: his own; the Necromancer's designed new, where her pictures of it are.
 func _whose() -> String:
-	if hero.cls == "warrior" and hero.First.on("warrior"):
-		return "warrior_new"
+	if hero.cls in ["warrior", "assassin"] and hero.First.on(hero.cls):
+		return hero.cls + "_new"
 	return "necromancer_new" if hero.cls == "necromancer" and hero.art.named("home") >= 0 else hero.cls
 
 
@@ -1543,7 +1545,7 @@ func _exit_tree() -> void:
 const FEET := {"warrior": 0, "ranger": 4, "mage": 4, "warlock": 3, "brawler": 3, "tinkerer": 4, "assassin": 2, "cannoneer": 3, "cleric": 3, "gladiator": 2, "necromancer": 1, "necromancer_new": 5, "spellslinger": 2}
 var _stood := Vector2.INF
 func _stands(first: float) -> bool:
-	var n: int = FEET.get(_whose(), 99) if not (hero.cls == "warrior" and _own.is_empty()) else 4
+	var n: int = FEET.get(_whose(), 99) if not (_whose() == "warrior" and _own.is_empty()) else 4
 	var t0 := first
 	for i in mini(n, _home.size()):
 		t0 += float(_home[i]["d"])

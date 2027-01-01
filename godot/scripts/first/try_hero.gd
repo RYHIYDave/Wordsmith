@@ -148,8 +148,11 @@ func run(main, hero, d: String) -> void:
 		h.world = room
 		h._place()
 		await _play(0.8)
-		await _moves_(w + " " if w != "" else "")
-	await _falls_()
+		# (--just=town: the town alone, with the way home)
+		if M._arg("just") == "":
+			await _moves_(w + " " if w != "" else "")
+	if M._arg("just") == "":
+		await _falls_()
 	for look in Array(M._arg("held").split(",", false)):
 		M.loot.gear["mainhand"] = (M.loot.gear["mainhand"] as Dictionary).duplicate(true)
 		M.loot.gear["mainhand"].merge({"rarity": 3, "unique": look}, true)
@@ -179,7 +182,7 @@ func run(main, hero, d: String) -> void:
 			h._place()
 			await _play(0.6)
 			P.come_out()
-			await _row("flies home", 1.7, func(_t: float) -> void: pass)
+			await _row("flies home", 2.3, func(_t: float) -> void: pass)
 	var hand: Array = File_.loads.filter(func(q): return not q[1]).slice(0, h.first.file.hot.size() if h.first != null else 0)
 	print("TRY LOADS as he comes onto a floor: %d sheets, %.1f MB, %.0f ms together" % [hand.size(), hand.reduce(func(s, q): return s + q[3], 0.0), hand.reduce(func(s, q): return s + q[2], 0.0)])
 	var mid: Array = File_.loads.filter(func(q): return q[1])
