@@ -44,7 +44,7 @@ export const poseIn = (name: string, f: number): Pose => (poses.get(name) as (f:
 
 // --- QUICKDRAW ------------------------------------------------------------------------------------------------------------------------------------
 /** the picture each of the six goes off in, how many there are, and after which a next one may set off from the pose he is in then */
-export const TAP_HIT = 6, TAP_N = 30, TAP_NEXT = 15;
+export const TAP_HIT = 6, TAP_N = 26, TAP_NEXT = 15;
 const HOME = K(TAP_N - 1, STANCE);
 // (1: THE DUELLIST. Side on, as thin as he can make himself; the arm comes up straight from the floor to the line of the shot; the left wand looks at the floor)
 export const TAP1 = move({ name: 'tap1', n: TAP_N, hit: TAP_HIT, shots: [{ f: TAP_HIT, hand: 'r' }], gust: [[6, 9, [-170, 30, 30]]], keys: [
@@ -82,12 +82,12 @@ export const TAP5 = move({ name: 'tap5', n: TAP_N, from: poseIn('tap4', TAP_NEXT
   K(8, { px: -1.5, pitch: -4, rEl: 17, rK: 15 }, 'snap'),
   K(TAP_NEXT, { px: 0, pitch: 0, rEl: 30, rK: 3, lEl: 58 }), HOME] });
 // (6: BOTH TOGETHER. Up off the knee, both wands at the sky, and both come down onto the line as he throws himself into the lunge; the two shots as one blow him back on his heels, arms thrown up)
-export const TAP6 = move({ name: 'tap6', n: 44, from: poseIn('tap5', TAP_NEXT), hit: TAP_HIT + 2, shots: [{ f: TAP_HIT + 2, hand: 'both', big: true }], gust: [[8, 14, [-260, 0, 50]]], keys: [
+export const TAP6 = move({ name: 'tap6', n: 38, from: poseIn('tap5', TAP_NEXT), hit: TAP_HIT + 2, shots: [{ f: TAP_HIT + 2, hand: 'both', big: true }], gust: [[8, 14, [-260, 0, 50]]], keys: [
   K(0, {}),
   K(7, { px: -7, pz: -4, yaw: 6, twist: 0, pitch: -14, bend: -8, rAz: -64, rEl: 58, lAz: 64, lEl: 58, lkUp: 0, lfp: 0, lfx: -12, lft: 34, rfx: 15, faceUp: 4 }),
   K(8, { px: 9, pz: -13, yaw: 0, twist: 0, pitch: 15, bend: 6, rAz: 0, rEl: 0, lAz: 0, lEl: 0, rfx: 27, rfy: -3, rft: -8, lfx: -20, lfy: 4, lft: 30, lfp: 16, lk: 22, faceUp: 4, faceTilt: 0 }, 'in'),
   K(11, { px: -9, pz: -9, pitch: -24, bend: -12, rEl: 36, lEl: 36, rK: 16, lK: 16, rAz: -9, lAz: 9, rfx: 15, rfp: -14, lfx: -21, shrug: 0.5, faceUp: 8 }, 'snap'),
-  K(18, { px: -11, pz: -10, pitch: -18, rEl: 30, lEl: 30, rK: 4, lK: 4, rfp: 0 }), K(28, { px: -8, pitch: -8, bend: -4, rEl: 4, lEl: 4, rK: 0, lK: 0, rAz: 0, lAz: 0, shrug: 0 }), K(43, STANCE)] });
+  K(18, { px: -11, pz: -10, pitch: -18, rEl: 30, lEl: 30, rK: 4, lK: 4, rfp: 0 }), K(28, { px: -8, pitch: -8, bend: -4, rEl: 4, lEl: 4, rK: 0, lK: 0, rAz: 0, lAz: 0, shrug: 0 }), K(37, STANCE)] });
 export const TAPS = [TAP1, TAP2, TAP3, TAP4, TAP5, TAP6] as const;
 
 // --- THE RELOAD -----------------------------------------------------------------------------------------------------------------------------------

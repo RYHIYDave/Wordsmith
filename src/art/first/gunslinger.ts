@@ -23,6 +23,8 @@ const FELT = tones('#170f26', '#2c2135', '#3f303c', '#665258', '#9c8680');
 const SKIN = tones('#3c1c3c', '#78404c', '#b87258', '#e8a87c', '#ffdcae');
 const WHITE = tones('#4a4674', '#7e80aa', '#b8bcd4', '#eceef4', '#ffffff');
 const BONE = tones('#4e3c5c', '#8f7a80', '#cbb79e', '#f4e8cc', '#ffffff');
+/** (his wands' own five, a hair beside the bone of his buttons: the game gives them the colours of the pair he carries) */
+export const WAND = ['#4e3c5d', '#8f7a81', '#cbb79f', '#f4e8cd', '#fffffe'] as const;
 const CYAN = tones('#0b4a68', '#1295b2', '#22d0e0', '#7af0f0', '#d8fffa', '#ffffff');
 const DARK = tones('#0c0a22', '#120f2e');
 
@@ -59,6 +61,7 @@ const skin: Stuff = { tones: SKIN, shade: skinShade, rim: 0.4, under: 0.8, whole
 const chin: Stuff = { tones: SKIN, shade: skinShade, rim: 0.3, under: 0.2, whole: 4, least: 2, most: 3, takes: 0.4 };
 const white: Stuff = { tones: WHITE, shade: (d) => 1.0 + (d.sun > 0.4 ? 1.1 + 1.6 * d.nl : 0.9 * clamp(-d.nx) + 0.4) - 0.5 * d.occ, rim: 0.7, under: 0.7, whole: 3, bold: 1.3, takes: 0.4 };
 const bone: Stuff = { tones: BONE, shade: boneShade, rim: 0.8, under: 0.4, whole: 4, bold: 1.35, takes: 0.7 };
+const wandBone: Stuff = { ...bone, tones: tones(...WAND) };
 const burning: Stuff = { tones: CYAN, shade: (d) => 2 + 3 * d.u, glows: true, bold: 1.6 };
 const gloom: Stuff = { tones: DARK, shade: () => 0.4, under: 0, whole: 2, takes: 0 };
 
@@ -337,7 +340,8 @@ function hat(f: Form, s: Skeleton): void {
   let L2 = norm(add(mul(fl, Math.cos(tip)), mul(fu, Math.sin(tip)))), U2 = norm(cross(ff, L2));
   const F2 = norm(add(mul(ff, Math.cos(tf)), mul(U2, Math.sin(tf) * 0.4)));
   U2 = norm(cross(F2, L2)); L2 = cross(U2, F2);
-  const c = at3(s.head, fu, 5.0, ff, -1.0), P = (x: number, y: number, z: number): V3 => at3(c, F2, x, L2, y, U2, z);
+  // (as he lies, the brim lies on the floor, it does not go through it)
+  const c = at3(s.head, fu, 5.0, ff, -1.0), P = (x: number, y: number, z: number): V3 => { const p = at3(c, F2, x, L2, y, U2, z); return p[2] < 0.3 ? [p[0], p[1], 0.3] : p; };
   const N = 32, edge0 = (deg: number): number => 1 - 0.13 * bump(deg, 128, 12);
   const brim = (k: number, dz: number): V3[] => Array.from({ length: N }, (_, i) => {
     const deg = (i / N) * 360, t = deg * D, co = Math.cos(t), si = Math.sin(t);
@@ -370,20 +374,20 @@ function wand(f: Form, S: 'L' | 'R', w: Wand, burn: number, away = false): void 
   const { over, way, up, left } = w, P = (x: number, y: number, z: number): V3 => at3(over, way, x, left, y, up, z);
   f.begin(`grip${S}`, leather, 0.1);
   f.loft([[0.2, -0.6, 2.0, 1.5], [-2.6, -1.0, 1.8, 1.5], [-5.6, -2.0, 1.7, 1.4], [-8.4, -3.4, 2.1, 1.6]].map(([z, x, a, b]) => ring(P(x, 0, z), way, a, left, b, 10)), { cap: [true, true] });
-  f.begin(`butt${S}`, bone, -1.2);
+  f.begin(`butt${S}`, wandBone, -1.2);
   f.ball(P(-3.9, 0, -9.3), mul(way, 2.3), mul(left, 1.8), mul(up, 1.5), 5, 9);
-  f.begin(`guard${S}`, bone, -0.5);
+  f.begin(`guard${S}`, wandBone, -0.5);
   f.tube([P(5.0, 0, -1.6), P(5.2, 0, -3.8), P(3.4, 0, -4.7), P(1.6, 0, -4.2)], [0.6, 0.65, 0.65, 0.6], left, 6);
-  f.begin(`claw${S}`, bone, -0.2);
+  f.begin(`claw${S}`, wandBone, -0.2);
   f.tube([P(-3.4, 0, 1.4), P(-4.8, 0, 3.2), P(-6.6, 0, 3.9)], [1.2, 0.95, 0.2], left, 6);
-  f.begin(`wand${S}`, bone);
+  f.begin(`wand${S}`, wandBone);
   // (x along it, where its middle lies, half as high, half as wide; `k`: how knuckled its end is)
   f.loft([[-4.6, 0.2, 1.3, 1.1, 0], [-3.8, 0.2, 2.5, 2.1, 0], [-1.4, 0.1, 3.0, 2.5, 0], [3.0, 0, 2.9, 2.4, 0], [5.0, 0.1, 2.3, 2.0, 0], [6.4, 0.3, 1.8, 1.7, 0], [12, 0.45, 1.6, 1.5, 0], [18, 0.4, 1.5, 1.5, 0], [21.4, 0.3, 1.65, 1.75, 0.12], [23.4, 0.2, 2.0, 2.2, 0.2], [GF_WAND.mouth, 0.2, 1.9, 2.1, 0.2]].filter(([x]) => !away || x < 8).map(([x, z, a, b, k]) => ring(P(x, 0, z), up, a, left, b, 14, { f: (g) => 1 + k * (Math.abs(Math.sin(g * D)) - 0.35) })), { cap: [true, true] });
   if (away) return;
   // (a tooth for a sight; two slots cut in the knuckle, the light behind them)
-  f.begin(`sight${S}`, bone);
+  f.begin(`sight${S}`, wandBone);
   f.tube([P(21.2, 0, 1.4), P(22.2, 0, 3.4)], [0.9, 0.35], way, 5);
-  for (const L of [1, -1]) f.line(`wand${S}`, [P(-0.6, 2.4 * L, 0.4), P(2.6, 2.4 * L, 0.3)], { rgb: burn > 0 ? CYAN[3] : BONE[1] }, 2.2);
+  for (const L of [1, -1]) f.line(`wand${S}`, [P(-0.6, 2.4 * L, 0.4), P(2.6, 2.4 * L, 0.3)], { rgb: burn > 0 ? CYAN[3] : rgb(WAND[1]) }, 2.2);
   if (burn > 0) {
     f.begin(`light${S}`, burning);
     f.tube([P(GF_WAND.mouth - 0.2, 0, 0.2), P(GF_WAND.mouth + 1.0, 0, 0.2), P(GF_WAND.mouth + 2.4 * burn, 0, 0.2)], [1.7, 1.75, 0.5], up, 8);

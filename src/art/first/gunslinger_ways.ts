@@ -54,20 +54,22 @@ export const RUN_LONG = 16 / 30, RUN_FAR = SPEED_LONG * RUN_LONG;
 /** A foot is on the floor this share of the round. */
 const ON = 0.3;
 interface Step { x: number; z: number; p: number }
-function runFoot(q0: number): Step {
-  const q = ((q0 % 1) + 1) % 1, A = (RUN_FAR * ON) / 2, C = 0.5;
-  if (q < ON) {
+/** A foot at `q0` of its round: on the floor for `on` of it, carried `far` a round; lifted `high`, peeled off its toes at `peel` degrees. */
+export function footAt(q0: number, far = RUN_FAR, on = ON, high = 15, peel = 46): Step {
+  const q = ((q0 % 1) + 1) % 1, A = (far * on) / 2, C = 0.5;
+  if (q < on) {
     // (set down on the outside of its heel, flat at once, carried under him, peeled off its toes)
-    const p = q < 0.06 ? -10 * (1 - ease(q / 0.06)) : q > ON - 0.13 ? 46 * ease((q - ON + 0.13) / 0.13) : 0;
-    return { x: C + A - RUN_FAR * q + overToes(p), z: onToes(p), p };
+    const p = q < 0.06 ? -10 * (1 - ease(q / 0.06)) : q > on - 0.13 ? peel * ease((q - on + 0.13) / 0.13) : 0;
+    return { x: C + A - far * q + overToes(p), z: onToes(p), p };
   }
-  const v = (q - ON) / (1 - ON), x0 = C - A, x1 = C + A;
+  const v = (q - on) / (1 - on), x0 = C - A, x1 = C + A, k = high / 15;
   // (left behind, flicked up, the heel under his hip as the knee comes by, then reached out low and long)
-  const x = x0 + overToes(46) * (1 - ease(v / 0.3)) - 11 * Math.sin(Math.PI * Math.min(1, v / 0.42)) * (v < 0.42 ? 1 : 0) + (x1 - x0) * ease((v - 0.16) / 0.72) + 10 * Math.sin(Math.PI * Math.max(0, (v - 0.56) / 0.44));
-  const z = 15 * Math.pow(Math.sin(Math.PI * Math.pow(v, 0.72)), 1.25) + onToes(46) * (1 - ease(v / 0.3));
-  const p = v < 0.34 ? 46 + 34 * ease(v / 0.34) : 80 - 90 * ease((v - 0.34) / 0.6);
+  const x = x0 + overToes(peel) * (1 - ease(v / 0.3)) - 11 * k * Math.sin(Math.PI * Math.min(1, v / 0.42)) * (v < 0.42 ? 1 : 0) + (x1 - x0) * ease((v - 0.16) / 0.72) + 10 * k * Math.sin(Math.PI * Math.max(0, (v - 0.56) / 0.44));
+  const z = high * Math.pow(Math.sin(Math.PI * Math.pow(v, 0.72)), 1.25) + onToes(peel) * (1 - ease(v / 0.3));
+  const p = v < 0.34 ? peel + 34 * k * ease(v / 0.34) : (peel + 34 * k) - (peel + 34 * k + 10) * ease((v - 0.34) / 0.6);
   return { x, z, p };
 }
+const runFoot = (q: number): Step => footAt(q);
 export const RUN: GfWay = {
   name: 'run', n: 16, fps: 30, loop: true, waves: 1,
   pose: (t) => {

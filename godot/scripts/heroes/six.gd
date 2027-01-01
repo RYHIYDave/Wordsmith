@@ -88,7 +88,7 @@ const OF := {
 			{"id": "cljudge", "name": "Judgement", "kind": "sixbig", "icon": "judge", "dmg": 1, "even": 1.6, "cooldown": 15, "mana": 14, "range": 6, "radius": 1.8, "verb": "BRING IT DOWN",
 				"desc": "Hold to charge, 3 steps: the flail circles 1.5m, 2.5m or 3.5m around you for 25% damage 4 times a second. Let go: the flail comes down 3m, 4.5m or 6m ahead for 200%, 320% or 500% damage, and a wave rolls on for 4m for 60% damage."}]},
 	"spellslinger": {
-		"class": {"name": "Gunslinger", "blurb": "Six spells, two wands, one dance.", "primary": "dex", "two": ["dex", "int"], "attrs": {"str": 6, "dex": 11, "int": 11}, "starts": "bow"},
+		"class": {"name": "Spellslinger", "blurb": "Six spells, two wands, one dance.", "primary": "dex", "two": ["dex", "int"], "attrs": {"str": 6, "dex": 11, "int": 11}, "starts": "bow"},
 		"body": ["ranger", "dungeon", "town", "ranger", "ranger"],
 		"lines": {"arrival": ["Evening, folks.", "Let us keep this short.", "Hold my hat. No, do not."],
 			"quips": ["Six.", "Easy now.", "You dance?", "Reloading."]},
@@ -97,8 +97,8 @@ const OF := {
 				"desc": "Shoot one enemy for 100% damage. After 6 shots you reload for 1.5 seconds, then a ring bursts within 2.5m for 90% damage."},
 			{"id": "ssfan", "name": "Scattershot", "kind": "sixfan", "icon": "wandfan", "dmg": 0.7, "even": 1.65, "cooldown": 5, "mana": 14, "range": 8, "radius": 0.25, "speed": 22, "verb": "FAN THE WANDS", "windup": 0.2, "follow": 0.4,
 				"desc": "Fire every shot you have left, one after another, for 70% damage each. Then you reload."},
-			{"id": "ssdance", "name": "Dance", "kind": "sixbig", "icon": "dance", "dmg": 0.45, "even": 1.65, "cooldown": 15, "mana": 14, "range": 6, "radius": 0.25, "speed": 16, "verb": "DANCE",
-				"desc": "Hold up to 3 seconds: you spin where your thumb leads and fire 8 shots a second at enemies within 6m, for 45% damage each. Nothing can grab or push you. You end reloaded."}]},
+			{"id": "ssdance", "name": "Dance", "kind": "sixbig", "icon": "dance", "dmg": 0.36, "even": 1.65, "cooldown": 15, "mana": 14, "range": 6, "radius": 0.25, "speed": 16, "verb": "DANCE",
+				"desc": "Hold up to 3 seconds: you dance where your thumb leads and fire 10 shots a second at enemies within 6m, for 36% damage each. Nothing can grab or push you. You end reloaded."}]},
 }
 ## (what every move has unless it says otherwise)
 const PLAIN := {"cooldown": 0, "mana": 0, "range": 0, "radius": 0, "speed": 0, "sockets": true, "windup": 0, "follow": 0}
