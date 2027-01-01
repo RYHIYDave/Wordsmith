@@ -91,87 +91,11 @@ ready and puts them in at launch; until then the game keeps Google's test ads.
 **AdMob may say the apps are "Requires review"** until they are on the stores. That is normal; real ads start once AdMob has
 checked the store pages.
 
-## D. The consent message (Europe, the UK and Switzerland) and Apple's tracking question
+## D. What comes next
 
-Google requires players in Europe, the UK and Switzerland to be asked before ads use their information. The game already shows
-the message: you only make it, once, in AdMob. Apple's "Allow tracking?" question on the iPhone is made in the same place.
-
-### The consent message
-
-1. On the left, click **Privacy & messaging**.
-2. Find **European regulations** (on some screens **GDPR**). Click **Create message**.
-3. **Apps:** click **Select apps**, tick **both** Wordsmith apps, click **Confirm**.
-4. **Languages:** English is ticked; add others if you like.
-5. **Privacy policy URL:** paste the address of your privacy policy page (the one in Google Sites, from the closed test). Its
-   AdMob part, marked "Added when ads go in", must be pasted in first (Claude will say when).
-6. **User consent options:** tick **Consent** and **Manage options** (Google's own picks). Leave **Close (do not consent)** as
-   it is.
-7. Leave the rest. Click **Publish** (top right), then **Confirm**.
-
-### Apple's tracking question (iPhone)
-
-Apple asks every app that lets ads use the phone's advertising number to ask the player first ("Allow Wordsmith to track your
-activity across other companies' apps and websites?"). The player can say no; the game and the revive work the same.
-
-1. Still in **Privacy & messaging**, find **IDFA explainer** (on some screens **iOS IDFA**, or **App Tracking Transparency**).
-2. Click **Create message**.
-3. **Apps:** tick the **iPhone** Wordsmith only. Click **Confirm**.
-4. Leave Google's words as they are. Click **Publish**, then **Confirm**.
-
-The game shows Google's short explainer first, then Apple's question with this line under it (it is in the game already):
-"Your answer lets the ads you choose to watch in Wordsmith be picked for you. The game plays the same either way."
-
-## E. Make the no-ads pass in Play Console
-
-Do this after a game file with the pass is uploaded (Claude will say when; Google makes products only for a game that sells
-them).
-
-1. In **Play Console**, open **Wordsmith**. On the left: **Monetize with Play**, then **Products**, then **One-time products**
-   (older screens: **In-app products**).
-2. Click **Create one-time product** (or **Create product**).
-3. **Product ID:** `no_ads` (all small letters, with the underscore: **typed exactly**, the game asks Google for it by this
-   name).
-4. **Name:** `No-ads pass`
-5. **Description:** `Get back up with no ad to watch. Once per floor.`
-6. **Price:** **$2.99** (US dollars; Google fills in the other countries). Save.
-7. Click **Activate**.
-
-## F. Make the no-ads pass in App Store Connect
-
-The same as the three heroes (`docs/publishing/IOS_SHOP.md`, part D), with these words:
-
-1. **Apps**, **Wordsmith**, **In-App Purchases**, **+**.
-2. **Type:** **Non-Consumable** (bought once, kept for good).
-3. **Reference Name:** `No-ads pass`
-4. **Product ID:** `no_ads`
-5. **Availability:** all countries and regions. **Price:** **$2.99**. **Family Sharing:** leave it off.
-6. **App Store Localization**, English (U.S.):
-   - **Display Name:** `No-ads pass`
-   - **Description:** `Get back up with no ad to watch.`
-7. **Review Information:** the screenshot Claude sends you (the pause panel with the pass), and these **Review Notes**:
-
-```
-Wordsmith shows one kind of ad, and only when the player chooses to: when the hero dies on a floor, the game asks "Watch an ad
-to get back up?". The No-ads pass is a one-time, non-consumable purchase: with it, the same question says "Get back up?" and
-the hero gets back up with no ad to watch (still once per floor). It gives nothing else.
-To find it: start a game, tap the pause button (top right), and tap the NO-ADS PASS row.
-RESTORE, at the bottom right of the Choose a class screen, restores earlier purchases, the pass included.
-```
-
-8. **Save**. Its status should say **Ready to Submit**. Add it to the next version sent to review, with the heroes (IOS_SHOP.md,
-   "The first purchases go to Apple with a game update").
-
-## G. Play Console's forms change when ads go in
-
-When the revive is switched on and a build with ads is uploaded, these answers in Play Console's **App content** change.
-Claude sends the new answers then; this is only so you know.
-
-- **Ads:** "Does your app contain ads?" becomes **Yes**.
-- **Advertising ID:** Google's ad kit uses the phone's advertising ID. The answer becomes **Yes**, used for **Advertising or
-  marketing**. (Google refuses to accept a game file with the ad kit until this is answered. That is why the app builds put the
-  ads in only when Claude turns their `admob` switch on.)
-- **Data safety:** AdMob's data is added (Claude drafts it).
-- **Target audience:** 13 and over (so the stores' strict rules for children's ads do not apply).
+- The consent message and Apple's tracking question: `RELEASE.md`, part 8.
+- The no-ads pass in both stores: `RELEASE.md`, parts 1, 2 and 4.
+- The stores' forms on ads and data: `RELEASE.md`, parts 3, 5 and 6.
 
 ---
 

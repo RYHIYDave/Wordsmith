@@ -32,6 +32,14 @@ on:
         description: 'Build Google AdMob into the app (the ad revive; Google test ads only)'
         type: boolean
         default: false
+      release:
+        description: 'THE SHOPS VERSION: nine heroes for sale, the shop on, ads built in (Google test ads)'
+        type: boolean
+        default: false
+      live_ads:
+        description: 'Real ads in place of Google test ads (only with release, only for the public version)'
+        type: boolean
+        default: false
 
 jobs:
   ios:
@@ -42,7 +50,17 @@ jobs:
       HAS_KEY: ${{ secrets.ASC_KEY_P8 != '' && secrets.ASC_KEY_ID != '' && secrets.ASC_ISSUER_ID != '' && secrets.APPLE_TEAM_ID != '' && 'yes' || 'no' }}
       # (sent to TestFlight: a build of main, and not started with upload false)
       SEND: ${{ github.ref == 'refs/heads/main' && (github.event_name != 'workflow_dispatch' || inputs.upload) && 'yes' || 'no' }}
+      # (AdMob is built in when asked for, and always in the shops' version; real ads only in the shops' version: godot/scripts/release.gd)
+      ADMOB: ${{ github.event_name == 'workflow_dispatch' && (inputs.admob || inputs.release) && 'yes' || 'no' }}
+      RELEASE: ${{ github.event_name == 'workflow_dispatch' && inputs.release && 'yes' || 'no' }}
+      LIVE_ADS: ${{ github.event_name == 'workflow_dispatch' && inputs.release && inputs.live_ads && 'yes' || 'no' }}
     steps:
+      - name: Real ads only in the shops' version
+        if: github.event_name == 'workflow_dispatch' && inputs.live_ads && !inputs.release
+        run: |
+          echo "::error::live_ads is only for the shops' version: tick release as well, or untick live_ads."
+          exit 1
+
       - name: The newest Xcode on the machine
         run: |
           ls -d /Applications/Xcode*.app
@@ -152,7 +170,7 @@ jobs:
           grep -n '^config/version=' godot/project.godot || true
 
       - name: Google's AdMob plugin (the ad revive, godot/scripts/admob_ads.gd; only with the admob switch)
-        if: github.event_name == 'workflow_dispatch' && inputs.admob
+        if: env.ADMOB == 'yes'
         run: |
           set -e
           # (Poing Studios' godot-admob-plugin, release v5.1.0 (its commit 615974e9f66921a54e3c71c33db0856bdbf19d13): the editor
@@ -172,10 +190,10 @@ jobs:
           printf 'const VERSION := "5.1.0"\n' > godot/addons/admob/android/bin/package.gd
           cat godot/addons/admob/plugin.cfg godot/addons/admob/ios/bin/package.gd
           ls godot/addons/admob/ios/bin/ads/libs
-          # (switched on; Google's own TEST app id until launch (his own is made in AdMob, docs/publishing/ADMOB.md, and goes here
+          # (switched on; Google's own TEST app id without `live_ads` (his own is made in AdMob, docs/publishing/ADMOB.md, and goes here
           # then); and the line Apple's tracking question shows, added to the app's Info.plist after what is there)
           python3 - <<'PY'
-          import re
+          import os, re
           p = 'godot/project.godot'
           s = open(p).read()
           cfg = '"res://addons/admob/plugin.cfg"'
@@ -186,7 +204,8 @@ jobs:
               s = s[:m.start()] + 'enabled=PackedStringArray(%s)' % ', '.join(items) + s[m.end():]
           else:
               s += '\n[editor_plugins]\n\nenabled=PackedStringArray(%s)\n' % cfg
-          s += '\n[admob]\n\ngeneral/ios/app_id="ca-app-pub-3940256099942544~1458002511"\n'
+          app = 'ca-app-pub-5914008969988302~5754196882' if os.environ['LIVE_ADS'] == 'yes' else 'ca-app-pub-3940256099942544~1458002511'
+          s += '\n[admob]\n\ngeneral/ios/app_id="' + app + '"\n'
           open(p, 'w').write(s)
           p = 'godot/export_presets.cfg'
           s = open(p).read()
@@ -199,6 +218,14 @@ jobs:
           PY
           tail -8 godot/project.godot
           grep -n "additional_plist" godot/export_presets.cfg
+
+      - name: The shops' version switched on (godot/scripts/release.gd; only with the release switch)
+        if: env.RELEASE == 'yes'
+        run: |
+          printf '\n[wordsmith]\n\nrelease=true\n' >> godot/project.godot
+          if [ "$LIVE_ADS" = "yes" ]; then printf 'live_ads=true\n' >> godot/project.godot; fi
+          echo "THE SHOPS' VERSION: nine heroes for sale; real ads: $LIVE_ADS"
+          tail -6 godot/project.godot
 
       # THE FIGURES' SHEETS PACKED SMALL (tools/pack_pictures.py, godot/scripts/ink.gd; nothing while its PICTURE_LISTS is off). The build never
       # fails on it: broken or too slow, the game is built with the PNGs, whole. The packs are kept between builds; a sheet is packed again
@@ -245,7 +272,7 @@ jobs:
           grep -c "ios-in-app-purchase" build/ios/Wordsmith.xcodeproj/project.pbxproj
           grep -q "ios-in-app-purchase" build/ios/Wordsmith.xcodeproj/project.pbxproj
           $G --headless --path godot --check-only --script res://scripts/apple_shop.gd 2>&1 | grep -E "ERROR|Error" && exit 1 || echo "apple_shop.gd: reads"
-          if [ "${{ github.event_name == 'workflow_dispatch' && inputs.admob }}" = "true" ]; then
+          if [ "$ADMOB" = "yes" ]; then
             # (AdMob: the game's side of it loads with the plugin there; Google's packages and the plugin in the Xcode project)
             $G --headless --path godot --script res://scripts/ci_admob.gd 2>&1 | grep -E "ADMOB|ERROR|Error" | head -20
             $G --headless --path godot --script res://scripts/ci_admob.gd > /dev/null 2>&1
@@ -278,7 +305,7 @@ jobs:
           N=$(strings "$APP/$(basename "$APP" .app)" | grep -c "IOSInAppPurchase" || true)
           echo "IOSInAppPurchase in the app: $N"
           test "$N" -gt 0
-          if [ "${{ github.event_name == 'workflow_dispatch' && inputs.admob }}" = "true" ]; then
+          if [ "$ADMOB" = "yes" ]; then
             # (AdMob linked into the app: the plugin's side, Google's ads library and its consent tool)
             P=$(strings "$APP/$(basename "$APP" .app)" | grep -c "PoingGodotAdMob" || true)
             A=$(strings "$APP/$(basename "$APP" .app)" | grep -c "GADMobileAds" || true)

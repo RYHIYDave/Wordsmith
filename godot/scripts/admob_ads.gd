@@ -11,20 +11,18 @@
 ## ios.yml). Then AdMob started, and one ad loaded ahead, so that it is ready the moment he falls.
 ##   WATCH AD: the ad shown full screen; watched to its reward and closed, he gets back up; closed early, or not loaded in time,
 ## or failed: the fall goes on as before. Then the next one is loaded.
-##   THE AD UNITS: Google's own published TEST units only, until launch (USE_TEST). His own are made in AdMob (ADMOB.md) and go in
-## REAL_UNIT_ANDROID and REAL_UNIT_IOS; the app ids in the builds' project settings (android.yml, ios.yml).
+##   THE AD UNITS: Google's own published TEST units only, until a build is made with the input `live_ads` (release.gd live_ads). The game's own are
+## REAL_UNIT_ANDROID and REAL_UNIT_IOS; the app ids go into the builds' project settings (android.yml, ios.yml).
 extends RefCounted
 
 const API := "res://addons/admob/gdscript/src/"
 ## (Google's published test ad units for rewarded ads: developers.google.com/admob/android/test-ads, .../admob/ios/test-ads)
 const TEST_UNIT_ANDROID := "ca-app-pub-3940256099942544/5224354917"
 const TEST_UNIT_IOS := "ca-app-pub-3940256099942544/1712485313"
-## HIS OWN REWARDED AD UNITS: empty until he makes them in AdMob (docs/publishing/ADMOB.md, "Make the two ad units"); pasted here
-## (ca-app-pub-...), and USE_TEST put false, only at launch.
-const REAL_UNIT_ANDROID := ""
-const REAL_UNIT_IOS := ""
-## (Google's test ads until launch: an app may never show its own real ads to its makers while it is being built)
-const USE_TEST := true
+## THE GAME'S OWN REWARDED AD UNITS (docs/publishing/ADMOB.md), asked only in a build made with `live_ads`: an app may never show its own real ads to its
+## makers while it is being built.
+const REAL_UNIT_ANDROID := "ca-app-pub-5914008969988302/6452346678"
+const REAL_UNIT_IOS := "ca-app-pub-5914008969988302/5642516246"
 ## (how long WATCH AD waits for an ad still loading before the fall goes on as before)
 const LOAD_WAIT := 10.0
 ## (ConsentInformation.ConsentStatus: UNKNOWN 0, NOT_REQUIRED 1, REQUIRED 2, OBTAINED 3)
@@ -99,10 +97,26 @@ func _consent_done() -> void:
 	_load()
 
 
+## THE CHOICE CHANGED LATER, as Google asks (OPTIONS, AD CHOICES: title.gd): whether there is a consent message for this player at all, and the same message
+## shown again; what is chosen counts from the next ad on. (The ad loaded ahead by the old choice is thrown away.)
+func can_change() -> bool:
+	return present() and _info() != null and bool(_info().get_is_consent_form_available())
+
+
+func change() -> void:
+	var UMP = _api("ump/api/UserMessagingPlatform.gd")
+	UMP.load_consent_form(func(form) -> void: form.show(func(_e) -> void:
+		if _ad != null and not playing:
+			_ad.destroy()
+			_ad = null
+		_consent_done()
+		_load()), func(_e) -> void: said = "the consent message did not load")
+
+
 func unit() -> String:
 	var ios := OS.get_name() == "iOS"
 	var real: String = REAL_UNIT_IOS if ios else REAL_UNIT_ANDROID
-	if USE_TEST or real == "":
+	if not preload("res://scripts/release.gd").live_ads() or real == "":
 		return TEST_UNIT_IOS if ios else TEST_UNIT_ANDROID
 	return real
 

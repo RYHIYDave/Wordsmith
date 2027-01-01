@@ -2,13 +2,13 @@
 
 Your pick, 11 Dec 2026, asked what to start next: "The iPhone shop (Recommended)".
 
-**What Claude built:** on the iPhone, the Warlock, the Tinkerer and the Brawler are sold through Apple's own purchase system,
-$2.99 each, bought once and kept. A **RESTORE** button sits at the bottom right of the class cards, on the iPhone only (Apple
+**What Claude built:** on the iPhone, nine heroes and the no-ads pass are sold through Apple's own purchase system,
+$2.99 each, bought once and kept (the list: `RELEASE.md`). A **RESTORE** button sits at the bottom right of the class cards, on the iPhone only (Apple
 asks for one). Until you say yes to the picture of the cards with RESTORE, it stays switched off, and the iPhone game is as it
 is today (every hero free).
 
 **What you do:** the steps below, in App Store Connect. They tell Apple that the game sells things, where to pay you, and what
-the three heroes are. Nothing here costs money.
+is for sale. Nothing here costs money.
 
 **Before you start:**
 - **Use a computer for parts A to D.** App Store Connect works best on a computer. Part E is on your iPhone.
@@ -68,77 +68,9 @@ Apps agreement accepted.
 6. Click **Submit**.
 7. Apple sends you an email when you are in. The lower rate starts from then; it does not go back to sales before.
 
-## D. Make the three heroes in App Store Connect
+## D. Make the products in App Store Connect
 
-Make these three, one after another. **The product ids must be typed exactly as written** (all small letters, with the
-underscore): the game asks Apple for them by these names. They are the same as on Google Play.
-
-| Hero | Product id | Price |
-| --- | --- | --- |
-| The Warlock | `hero_warlock` | $2.99 |
-| The Tinkerer | `hero_tinkerer` | $2.99 |
-| The Brawler | `hero_brawler` | $2.99 |
-
-For each hero:
-
-1. In App Store Connect, click **Apps**, then **Wordsmith**.
-2. In the list on the left, under **Monetization**, click **In-App Purchases**. (On some screens it is under **Features**.)
-3. Click the **+** button (or **Create**).
-4. **Type:** choose **Non-Consumable** (bought once, kept for good).
-5. **Reference Name:** `Warlock` (this name is only for you; players never see it).
-6. **Product ID:** `hero_warlock`
-7. Click **Create**.
-8. Under **Availability**, click **Set Up Availability**. Choose **all countries and regions**. Click **Save**.
-9. Under **Price Schedule**, click **Add Pricing**. Choose **United States (USD)** and **$2.99**. Click **Next**. Apple fills in
-   the price for every other country. Click **Next**, then **Confirm**.
-10. Leave **Family Sharing** off. (Once it is turned on, it can never be turned off.)
-11. Under **App Store Localization**, click **+** (or **Add Localization**). Choose **English (U.S.)**.
-12. **Display Name** and **Description:** copy them from the table below. Click **Add** (or **Save**).
-13. Under **Review Information**, **Screenshot**: upload the hero's picture (below). **Review Notes**: copy them from below.
-14. Click **Save** at the top right.
-15. The purchase's status should now say **Ready to Submit**. If it says **Missing Metadata**, one of steps 8 to 13 is not
-    saved: look for a field marked in red.
-
-Then do the same for the Tinkerer and the Brawler, with their own names, ids and pictures.
-
-### The words to copy
-
-| Product id | Display Name (players see it; 30 letters at most) | Description (players see it; 45 letters at most) |
-| --- | --- | --- |
-| `hero_warlock` | `The Warlock` | `Unlock the Warlock for good, on every save.` |
-| `hero_tinkerer` | `The Tinkerer` | `Unlock the Tinkerer for good, on every save.` |
-| `hero_brawler` | `The Brawler` | `Unlock the Brawler for good, on every save.` |
-
-Each description is 44 letters or fewer. If Apple says one is too long, use: `Unlock the Warlock. Yours to keep.` (with the
-hero's own name).
-
-**Review Notes** (the same for all three; only Apple's reviewer sees them):
-
-```
-Wordsmith is free to play. The Warrior, Ranger and Mage are free. The Warlock, Tinkerer and Brawler are each a one-time,
-non-consumable purchase that unlocks that hero for good, on every save.
-To find it: start the game, tap NEW GAME, then tap the hero's card on the Choose a class screen (it shows a padlock and the
-price). The button at the bottom changes to BUY $2.99. Tap it to buy.
-RESTORE, at the bottom right of the same screen, restores earlier purchases.
-```
-
-### The review pictures
-
-Claude made one picture per hero: the class cards with that hero chosen, BUY $2.99 at the bottom, RESTORE at the bottom right.
-They are in the game's folder `docs/publishing/ios_shop/`: `review_warlock.png`, `review_tinkerer.png`, `review_brawler.png`.
-Claude will send them to you when you are ready for step 13.
-
-They show RESTORE, which you have not seen in the game yet: say yes to it first (Claude will ask with the picture).
-
-### The first purchases go to Apple with a game update
-
-Apple reviews the first in-app purchases together with a new version of the game. When Claude says the iPhone shop is
-switched on and a build is ready:
-
-1. In **Apps**, **Wordsmith**, open the version you are sending to review (on the left, under **iOS App**).
-2. Scroll to **In-App Purchases and Subscriptions**. Click **Select In-App Purchases** (or **+**).
-3. Tick the three heroes. Click **Done**.
-4. Then send the version to review as usual.
+Nine heroes and the no-ads pass: `RELEASE.md`, parts 1 and 4.
 
 ## E. Test it on your iPhone with TestFlight
 
@@ -149,13 +81,13 @@ Do this once Claude says a build with the iPhone shop switched on is in TestFlig
 
 1. On your iPhone, open **TestFlight**. Install (or update) **Wordsmith**.
 2. Open the game. Tap **NEW GAME**.
-3. Check that the Warlock, the Tinkerer and the Brawler each show a padlock and **$2.99** (or the price in your own money).
-4. Tap the **Warlock's card**. The bottom button says **BUY $2.99**. Tap it.
+3. Check that nine heroes show a padlock, and that the Warrior, the Mage and the Ranger do not.
+4. Tap the **Demon's card**. The bottom button says **BUY $2.99**. Tap it.
 5. Apple's purchase sheet comes up. Confirm with Face ID, Touch ID or your password. If it asks you to sign in, use your own
    Apple account. (If it asks for a "Sandbox" account instead, see below.)
-6. The padlock goes and **UNLOCKED** shines on the Warlock's card. Tap **CONFIRM**: he starts.
+6. The padlock goes and **UNLOCKED** shines on the Demon's card. Tap **CONFIRM**: the Demon starts.
 7. **Restore:** delete Wordsmith from the phone. Install it again from TestFlight. Open it, tap **NEW GAME**, then **RESTORE**
-   (bottom right). The Warlock should be unlocked again.
+   (at the foot). The Demon should be unlocked again.
 8. **Cancel:** tap the Tinkerer's card, then **BUY**. On Apple's sheet, tap **Cancel**. The Tinkerer stays locked, and nothing
    is charged.
 9. Tell Claude how it went (a screenshot of anything odd helps).

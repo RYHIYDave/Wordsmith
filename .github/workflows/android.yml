@@ -22,12 +22,31 @@ on:
         description: 'Build Google AdMob into the app (the ad revive; Google test ads only)'
         type: boolean
         default: false
+      release:
+        description: 'THE SHOPS VERSION: nine heroes for sale, the shop on, ads built in (Google test ads)'
+        type: boolean
+        default: false
+      live_ads:
+        description: 'Real ads in place of Google test ads (only with release, only for the public version)'
+        type: boolean
+        default: false
 
 jobs:
   android:
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    env:
+      # (AdMob is built in when asked for, and always in the shops' version; real ads only in the shops' version: godot/scripts/release.gd)
+      ADMOB: ${{ github.event_name == 'workflow_dispatch' && (inputs.admob || inputs.release) && 'yes' || 'no' }}
+      RELEASE: ${{ github.event_name == 'workflow_dispatch' && inputs.release && 'yes' || 'no' }}
+      LIVE_ADS: ${{ github.event_name == 'workflow_dispatch' && inputs.release && inputs.live_ads && 'yes' || 'no' }}
     steps:
+      - name: Real ads only in the shops' version
+        if: github.event_name == 'workflow_dispatch' && inputs.live_ads && !inputs.release
+        run: |
+          echo "::error::live_ads is only for the shops' version: tick release as well, or untick live_ads."
+          exit 1
+
       - name: Room on the disk
         run: |
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift /usr/local/share/boost || true
@@ -101,7 +120,7 @@ jobs:
           grep -rhoa '"\?[a-z]\+_[a-z_]\+"\?' aar/cls | tr -d '"' | grep -E 'price|product|purchase|acknowledg|response|offer|token|state|order' | sort -u | head -80
 
       - name: Google's AdMob plugin (the ad revive, godot/scripts/admob_ads.gd; only with the admob switch)
-        if: github.event_name == 'workflow_dispatch' && inputs.admob
+        if: env.ADMOB == 'yes'
         run: |
           set -e
           # (Poing Studios' godot-admob-plugin, release v5.1.0 (its commit 615974e9f66921a54e3c71c33db0856bdbf19d13): the editor
@@ -121,10 +140,10 @@ jobs:
           printf 'const VERSION := "5.1.0"\n' > godot/addons/admob/ios/bin/package.gd
           cat godot/addons/admob/plugin.cfg godot/addons/admob/android/bin/package.gd
           ls godot/addons/admob/android/bin/ads/libs
-          # (switched on beside Google Play's billing plugin; Google's own TEST app id until launch: his own is made in AdMob,
+          # (switched on beside Google Play's billing plugin; Google's own TEST app id without `live_ads`: his own is made in AdMob,
           # docs/publishing/ADMOB.md, and goes here then)
           python3 - <<'PY'
-          import re
+          import os, re
           p = 'godot/project.godot'
           s = open(p).read()
           cfg = '"res://addons/admob/plugin.cfg"'
@@ -135,7 +154,8 @@ jobs:
               s = s[:m.start()] + 'enabled=PackedStringArray(%s)' % ', '.join(items) + s[m.end():]
           else:
               s += '\n[editor_plugins]\n\nenabled=PackedStringArray(%s)\n' % cfg
-          s += '\n[admob]\n\ngeneral/android/app_id="ca-app-pub-3940256099942544~3347511713"\n'
+          app = 'ca-app-pub-5914008969988302~4441115216' if os.environ['LIVE_ADS'] == 'yes' else 'ca-app-pub-3940256099942544~3347511713'
+          s += '\n[admob]\n\ngeneral/android/app_id="' + app + '"\n'
           open(p, 'w').write(s)
           PY
           tail -12 godot/project.godot
@@ -196,6 +216,14 @@ jobs:
           VER
           grep -n '^config/version=' godot/project.godot || true
 
+      - name: The shops' version switched on (godot/scripts/release.gd; only with the release switch)
+        if: env.RELEASE == 'yes'
+        run: |
+          printf '\n[wordsmith]\n\nrelease=true\n' >> godot/project.godot
+          if [ "$LIVE_ADS" = "yes" ]; then printf 'live_ads=true\n' >> godot/project.godot; fi
+          echo "THE SHOPS' VERSION: nine heroes for sale; real ads: $LIVE_ADS"
+          tail -6 godot/project.godot
+
       # THE FIGURES' SHEETS PACKED SMALL (tools/pack_pictures.py, godot/scripts/ink.gd; nothing while its PICTURE_LISTS is off). The build never
       # fails on it: broken or too slow, the game is built with the PNGs, whole. The packs are kept between builds; a sheet is packed again
       # only when its PNG, its list or the packs' own format has changed (each pack says what it was made of).
@@ -239,7 +267,7 @@ jobs:
           ./godot-bin --headless --path godot --script res://scripts/ci_play_shop.gd > /dev/null 2>&1
 
       - name: The game's side of the ads loads (scripts/admob_ads.gd, with the AdMob plugin there)
-        if: github.event_name == 'workflow_dispatch' && inputs.admob
+        if: env.ADMOB == 'yes'
         run: |
           ./godot-bin --headless --path godot --script res://scripts/ci_admob.gd 2>&1 | grep -E "ADMOB|ERROR|Error" | head -20
           ./godot-bin --headless --path godot --script res://scripts/ci_admob.gd > /dev/null 2>&1
@@ -273,7 +301,7 @@ jobs:
           if grep -aq 'android.permission.VIBRATE' base/manifest/AndroidManifest.xml 2>/dev/null; then echo "VIBRATE: declared"; else echo "VIBRATE: NOT declared"; fi
 
       - name: AdMob in the bundle (with the admob switch)
-        if: github.event_name == 'workflow_dispatch' && inputs.admob
+        if: env.ADMOB == 'yes'
         run: |
           # (the plugin's own side and Google's ads library among the app's code, and Google's test app id in its manifest)
           rm -rf aab && mkdir aab && cd aab && unzip -q ../build/Wordsmith.aab 'base/dex/*' 'base/manifest/*'
@@ -304,7 +332,7 @@ jobs:
         if: env.SIGNED_FOR_PLAY == 'yes'
         uses: actions/upload-artifact@v4
         with:
-          name: Wordsmith-for-Google-Play-${{ github.run_number }}
+          name: ${{ env.RELEASE == 'yes' && 'Wordsmith-SHOP-VERSION-for-Google-Play-' || 'Wordsmith-for-Google-Play-' }}${{ github.run_number }}
           path: build/Wordsmith.aab
           compression-level: 0
           retention-days: 30

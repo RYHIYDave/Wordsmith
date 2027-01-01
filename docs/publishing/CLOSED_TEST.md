@@ -6,7 +6,7 @@ Your pick, 10 Dec 2026: "Yes, start it now (Recommended)".
 14 days in a row.** A closed test is not public. Only the people you invite can see the game. So it can start today, with the
 game as it is. The 14 days then run while the six new heroes' looks are finished.
 
-**What goes in:** the game as it is today. No ads yet. The Warlock, the Tinkerer and the Brawler are for sale at $2.99 each.
+**What goes in:** a testers' build: no ads, every hero open. What changes when the shops' version goes up (heroes for sale, ads): `RELEASE.md`.
 
 **Before you start:**
 - **Use a computer for parts B, E and F.** Google Sites can only be edited on a computer. The game's file is big (the download
@@ -103,22 +103,9 @@ Google needs a web address for the game's privacy policy. A free Google Sites pa
     to Closed testing** instead.)
 16. Google now reviews it. Google does not promise how long this takes. Play Console shows the status.
 
-## F2. Make the three heroes for sale (after the upload in part F)
+## F2. Make the heroes and the pass for sale (after the upload in part F)
 
-Google lets you make products only once a game file that sells things is uploaded, so do this after step 11 of part F.
-
-1. In Play Console, on the left: **Monetize with Play**, then **Products**, then **One-time products** (older screens:
-   **In-app products**).
-2. Click **Create one-time product** (or **Create product**). Make these three. **The product IDs must be typed exactly**: the
-   game asks Google for them by these names.
-
-| Product ID | Name | Description | Price |
-| --- | --- | --- | --- |
-| `hero_warlock` | The Warlock | Unlock the Warlock for good, on every save. | $2.99 |
-| `hero_tinkerer` | The Tinkerer | Unlock the Tinkerer for good, on every save. | $2.99 |
-| `hero_brawler` | The Brawler | Unlock the Brawler for good, on every save. | $2.99 |
-
-3. For each: set the price in US dollars (Google fills in the other countries), save, and click **Activate**.
+Nine heroes and the no-ads pass: `RELEASE.md`, parts 1 and 2.
 
 ## G. Invite the testers (after Google approves)
 

@@ -111,7 +111,10 @@ func _on_purchase(data: Dictionary) -> void:
 		return
 	# (the purchase under way let go: cancelled, pending, unverified, or failed (an error names no product))
 	if shop.busy != "" and (cls == shop.busy or id == ""):
-		shop.let_go(shop._unreached() if r == "error" else "")
+		if r == "pending":
+			shop.not_paid_yet(shop.busy)
+		else:
+			shop.let_go(shop._unreached() if r == "error" else "")
 
 
 ## (the purchase finished, once the hero is the player's: Apple stops offering it again)
