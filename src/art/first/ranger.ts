@@ -109,7 +109,23 @@ class Swing {
     this.v = add(this.v, mul(a, dt)); this.d = norm(add(this.d, mul(this.v, dt)), this.d);
     return this.d;
   }
+  /** Carried round with what it hangs from, by `a` about the upright. */
+  round(a: number): void { const c = Math.cos(a), k = Math.sin(a), t = (v: V3): V3 => [v[0] * c - v[1] * k, v[0] * k + v[1] * c, v[2]]; this.d = t(this.d); this.v = t(this.v); }
+  /** Never more than `most` the way `n`: what would go further is laid along it, and comes to rest there. */
+  not(n: V3, most: number): void {
+    const k = dot(this.d, n); if (k <= most) return;
+    const flat = norm(sub(this.d, mul(n, k)), [0, 0, -1]), c = Math.sqrt(Math.max(0, 1 - most * most)), on = dot(this.v, n);
+    this.d = norm(add(mul(flat, c), mul(n, most)), this.d); if (on > 0) this.v = sub(this.v, mul(n, on));
+  }
 }
+/** THE TWO WAYS HIS CLOAK NEVER GOES: ahead, where he looks, and out before his chest (level ways, each with how upright he is that way, 0 to 1; his chest's rises with him as he goes over backward, so that the
+ * cloak of one who lies is under him and not over his head). It hangs off his back and left shoulder, and whatever the air and his own haste do, it flies, opens and sinks BEHIND him. */
+function never(s: Skeleton): { n: V3; w: number }[] {
+  const f = s.face[0], c = s.upper[0], level = (v: V3): number => Math.hypot(v[0], v[1]), up = Math.max(0, c[2]);
+  return [{ n: norm([f[0], f[1], 0], [1, 0, 0]), w: clamp((level(f) - 0.35) / 0.4) * clamp(1.4 - 2 * up) }, { n: norm([c[0], c[1], up], [1, 0, 0]), w: clamp((Math.hypot(level(c), up) - 0.35) / 0.4) }];
+}
+/** The air as his cloak has it: none of it drives the cloth forward through him; a little always draws it back. */
+function behind(air: V3, ways: readonly { n: V3; w: number }[]): V3 { let a = air; for (const { n, w } of ways) { const k = dot(a, n) + 14; if (k > 0) a = sub(a, mul(n, k * w)); } return a; }
 interface Rod { a: V3; b: V3; ra: number; rb: number }
 /** Out of his legs and his back: the length that would go in is turned aside, and what hangs from it goes with it. */
 function aside(at: V3[][], rods: readonly Rod[], floor: number): void {
@@ -128,9 +144,9 @@ function aside(at: V3[][], rods: readonly Rod[], floor: number): void {
 export class Cloak {
   readonly p: V3[][];
   private readonly s: Swing[][];
-  private was: V3[]; private air: V3[];
+  private was: V3[]; private air: V3[]; private way: number;
   constructor(s: Skeleton, wind: V3, t = 0) {
-    this.was = cloakEdge(s); this.air = this.was.map(() => wind);
+    this.was = cloakEdge(s); this.air = this.was.map(() => wind); this.way = Math.atan2(s.upper[0][1], s.upper[0][0]);
     this.s = Array.from({ length: CLOAK.rows - 1 }, (_, i) => this.was.map((__, j) => new Swing(this.want(i + 1, j, wind, t))));
     this.p = this.lay(this.was);
   }
@@ -152,9 +168,16 @@ export class Cloak {
     // (the air that meets it: the wind, less how its edge moves)
     edge.forEach((e, j) => { const v = mul(sub(e, this.was[j]), 1 / dt), a = sub(wind, mul(v, 0.55)); this.air[j] = lerp3(this.air[j], a, Math.min(1, dt * 26)); });
     this.was = edge;
-    this.s.forEach((r, i) => r.forEach((q, j) => q.to(this.want(i + 1, j, this.air[j], t), 17 - 8 * (i / CLOAK.rows), 0.62, dt)));
+    const ways = never(s);
+    // (A WHIRL CARRIES IT ROUND: when his shoulders turn quickly the cloth goes with them, its hem the later, and stands out from his back instead of winding itself about him)
+    const now = Math.atan2(s.upper[0][1], s.upper[0][0]), by = ((now - this.way) * (180 / Math.PI) % 360 + 540) % 360 - 180, turn = by * (Math.PI / 180), fast = clamp((Math.abs(turn) / dt - 9) / 8) * clamp((Math.hypot(s.upper[0][0], s.upper[0][1]) - 0.75) / 0.12);
+    this.way = now;
+    if (fast > 0) this.s.forEach((r, i) => r.forEach((q) => q.round(turn * fast * (0.95 - 0.3 * (i / CLOAK.rows)))));
+    this.s.forEach((r, i) => r.forEach((q, j) => { q.to(this.want(i + 1, j, behind(this.air[j], ways), t), 17 - 8 * (i / CLOAK.rows), 0.62, dt); for (const { n, w } of ways) q.not(n, 0.04 + 0.96 * (1 - w)); }));
     const at = this.lay(edge);
     aside(at, rods, 1);
+    // (and what his legs and his arm push aside, they do not push out before him)
+    for (const { n, w } of ways) for (let i = 1; i < at.length; i++) at[i].forEach((v, j) => { const k = dot(sub(v, edge[j]), n) - 2; if (k > 0) at[i][j] = sub(v, mul(n, k * w)); });
     at.forEach((r, i) => { this.p[i] = r; });
   }
 }
@@ -177,7 +200,8 @@ export type Cloth = readonly (readonly (readonly V3[])[])[];
 export class Dress {
   readonly cloak: Cloak; readonly leaves: Leaves; readonly plume: Plume; private t: number;
   constructor(s: Skeleton, wind: V3, t = 0, readonly beat = 5.236) { this.t = t; this.cloak = new Cloak(s, wind, t * beat); this.plume = new Plume(s); this.leaves = new Leaves(s); }
-  step(s: Skeleton, wind: V3, dt: number): void { this.t += dt; this.cloak.step(s, wind, this.t * this.beat, dt); this.plume.step(s, wind, dt); this.leaves.step(s, wind, dt); }
+  /** `over`: the air the cloak has, if not the feather's and the leaves'. */
+  step(s: Skeleton, wind: V3, dt: number, over: V3 = wind): void { this.t += dt; this.cloak.step(s, over, this.t * this.beat, dt); this.plume.step(s, wind, dt); this.leaves.step(s, wind, dt); }
   still(): { cloth: Cloth; plume: V3[] } { return { cloth: [this.cloak.p.map((r) => [...r]), ...this.leaves.p.map((l) => l.map((r) => [...r]))], plume: [...this.plume.p] }; }
 }
 
@@ -216,6 +240,8 @@ export interface RfAround {
   arrow?: boolean; held?: { nock: V3; way: V3 };
   /** Which of his unique bows he holds (his own longbow if none is said), and the picture it is, counted on, for what moves on it. */
   bow?: BowName; now?: number;
+  /** Without the cloak (the hood stays): what lies under it, for tools/first/ranger_cloak_check.ts. */
+  bare?: boolean;
   /** Arrows seen in his quiver (3). */
   arrows?: number;
   /** The light out of him, 0 to 1. */
@@ -262,7 +288,7 @@ export function dressed(s: Skeleton, q: Posed, around: RfAround, cam: Cam): { f:
   const cloth = around.cloth ?? new Dress(s, [-40, 0, 0]).still().cloth;
   for (const S of ['L', 'R'] as const) leg(f, s, S, 0.4 * far(S === 'L' ? s.kneeL : s.kneeR));
   trunk(f, s, cloth, hf, hl, hu);
-  cloak(f, s, cloth[0]);
+  cloak(f, s, cloth[0], around.bare);
   quiver(f, s, around.arrows ?? 3);
   // --- the bow: in his hand, or on his back with its string across his chest
   const stowed = q.stow > 0.5, bow = stowed ? slung(s) : bowOf(s, q);
@@ -273,7 +299,7 @@ export function dressed(s: Skeleton, q: Posed, around: RfAround, cam: Cam): { f:
   // (THREEFOLD: three on the string at once, spread)
   if (!stowed && around.bow === 'threefold' && around.arrow === true && q.draw > 0.2) for (const a of [-0.2, 0.2]) arrow(f, a < 0 ? 'arrow1' : 'arrow2', at3(bow.nock, bow.across, a * 5), norm(at3(bow.point, bow.across, a)), bow.side);
   if (around.held) arrow(f, 'held', around.held.nock, around.held.way, sq(cl, around.held.way));
-  head(f, s, stowed ? 0 : step(0.72, 1, q.draw), around.hat);
+  head(f, s, stowed ? 0 : step(0.72, 1, q.draw), around.hat, stowed ? undefined : bow);
   feather(f, around.plume ?? new Plume(s).p);
   const lamp = around.plume ?? null;
   if (lamp) f.lamps.push({ a: lamp[1], b: lamp[5], r: 5, k: 0.5 });
@@ -359,7 +385,7 @@ function trunk(f: Form, s: Skeleton, cloth: Cloth, hf: V3, hl: V3, hu: V3): void
 }
 
 // --- THE CLOAK, and its hood lying round his neck -------------------------------------------------------------------------------------------------
-function cloak(f: Form, s: Skeleton, rows: readonly (readonly V3[])[]): void {
+function cloak(f: Form, s: Skeleton, rows: readonly (readonly V3[])[], bare = false): void {
   const [cf, cl, cu] = s.upper, L = rows.length;
   f.begin('cloak', cloakOut);
   // (three great folds that run from his shoulder to the hem, deeper the further down; its hem in long points)
@@ -370,7 +396,7 @@ function cloak(f: Form, s: Skeleton, rows: readonly (readonly V3[])[]): void {
     return at3(p, n, FOLD.deep * k ** 0.6 * e * fold(j / (T.length - 1), k));
   }));
   const hem = laid[L - 1].map((p, j) => { const t = T[j], h0 = HEM[Math.floor(t)], h1 = HEM[Math.min(C - 1, Math.ceil(t))], d = norm(sub(p, laid[L - 3][j]), [0, 0, -1]), e = add(p, mul(d, (h0 + h1) / 2)); return e[2] < 0.6 ? [e[0], e[1], 0.6] as V3 : e; });
-  f.loft([...laid, hem], { open: true, back: lining });
+  if (!bare) f.loft([...laid, hem], { open: true, back: lining });
   // the hood: a thick soft roll, high behind his neck, low before; its point hanging behind
   f.begin('hood', cloakOut, 0.55);
   const n = 22, c0 = at3(s.neck, cu, -0.6, cf, -0.4);
@@ -547,8 +573,9 @@ export function hatOf(s: Skeleton): Hat {
   const [f, l, u] = s.face, a = (v: V3): V3 => about(about(v, l, -HAT_BACK), f, HAT_COCK);
   return { c: at3(s.head, u, B.headR[2] * 0.66, f, -0.7), f: a(f), l: a(l), u: a(u) };
 }
-/** `drawn`: the string at his cheek (0 to 1): it pushes the brim up on that side and before, so that he looks out from under it along the arrow. */
-function head(f: Form, s: Skeleton, drawn = 0, off?: Hat): void {
+/** `drawn`: the string at his cheek (0 to 1): it pushes the brim up on that side and before, so that he looks out from under it along the arrow. `strung`: the bow he draws: where its string comes near the hat
+ * the brim stands folded up against the crown, so that the string runs free from the bow's tip to his hand. */
+function head(f: Form, s: Skeleton, drawn = 0, off?: Hat, strung?: Bowed): void {
   const [x, y, z] = s.face, c = s.head, at = (a: number, b: number, e: number): V3 => at3(c, x, a, y, b, z, e), [rx, ry, rz] = B.headR;
   f.begin('neck', skin, -0.6);
   f.tube([at3(s.neck, s.upper[2], -2), at3(s.skull, x, -0.5), at(-0.8, 0, -3)], [2.7, 2.5, 2.7], x, 10);
@@ -579,12 +606,16 @@ function head(f: Form, s: Skeleton, drawn = 0, off?: Hat): void {
   // (bareheaded: his hair closes over the crown)
   if (off) { f.begin('hair', hair); f.loft([lock(0.42, 1.1, 50, 0.02), lock(0.85, 1.0, 28, 0.02), lock(1.1, 0.72, 0, 0.02), lock(1.24, 0.3, 0, 0), lock(1.27, 0.02, 0, 0)], { open: true }); }
   const h = off ?? hatOf(s), N = 40, H = (a: number, b: number, e: number): V3 => at3(h.c, h.f, a, h.l, b, h.u, e);
+  // (the string as the hat has it: how far round, how far off, there where it is as high as a brim)
+  const near: { a: number; r: number; k: number }[] = [];
+  if (strung && !off) for (let i = 0; i <= 40; i++) { const q = sub(lerp3(strung.nock, strung.top, i / 40), h.c), x0 = dot(q, h.f), y0 = dot(q, h.l), z0 = dot(q, h.u); if (z0 > -2 && z0 < 4.4) near.push({ a: Math.atan2(y0, x0) / D, r: Math.hypot(x0, y0), k: clamp((4.4 - z0) / 1.6) }); }
+  const folded = (a: number): number => near.reduce((m, q) => { const d = Math.abs(((a - q.a) % 360 + 540) % 360 - 180); return Math.max(m, q.k * clamp((15 - q.r) / 3) * (1 - step(12, 44, d))); }, 0);
   const brim = (k: number, th: number): V3[] => Array.from({ length: N }, (_, i) => {
     const a = (i / N) * 360, co = Math.cos(a * D), si = Math.sin(a * D), beak = bump(a, 0, 62), behind = bump(a, 180, 95), atL = bump(a, 96, 70), atR = bump(a, 268, 60);
     const wide = 3.6 + 6.0 * beak + 1.8 * behind + 0.8 * atR, lift = 0.2 * beak + 1.6 * behind + 4.0 * atL + 1.4 * atR - 0.4 + drawn * (5.6 * bump(a, 322, 74) + 2.6 * bump(a, 30, 60));
     // (turned up, it stands as much as it lies out)
-    const o = wide * k * (1 - 0.35 * clamp(lift / 5));
-    return H(co * (6.0 + o), si * (5.3 + o), th + lift * k ** 1.3);
+    const up = folded(a), o = wide * k * (1 - 0.35 * clamp(lift / 5)) * (1 - 0.86 * up);
+    return H(co * (6.0 + o), si * (5.3 + o), th + (lift + (Math.max(lift, 5.6) - lift) * up) * k ** (1.3 - 0.4 * up));
   });
   f.begin('brimunder', felt, -1);
   f.loft([brim(0, -0.5), brim(0.5, -0.6), brim(0.96, -0.4)], {});

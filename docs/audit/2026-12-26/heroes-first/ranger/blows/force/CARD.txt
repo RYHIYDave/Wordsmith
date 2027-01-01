@@ -2,7 +2,7 @@ tap1 windupPath 0.40 -> 0.41   strikePath 0.27 -> 0.56   strikePeak 0.27 -> 0.56
 tap2 windupPath 1.11 -> 2.38   strikePath 0.49 -> 0.56   strikePeak 0.49 -> 0.56   bodyRange 0.62 -> 0.83
 tap3 windupPath 0.80 -> 1.41   strikePath 0.37 -> 0.44   strikePeak 0.37 -> 0.44   bodyRange 0.50 -> 0.66
 new_hold {"windupPath":0.8,"strikePath":0.37,"bodyRange":0.27} -> windupPath 1.42   strikePath 0.44   strikePeak 0.44   bodyRange 0.47
-new_big {"windupPath":1.19,"strikePath":0.57,"bodyRange":0.58} -> windupPath 1.09   strikePath 0.77   strikePeak 0.55   bodyRange 0.77
+new_big {"windupPath":1.19,"strikePath":0.57,"bodyRange":0.58} -> windupPath 1.10   strikePath 0.77   strikePeak 0.55   bodyRange 0.77
 new_bar  windupPath 0.91   strikePath 0.63   strikePeak 0.63   bodyRange 0.23
 new_snare  windupPath 0.70   strikePath 1.24   strikePeak 0.65   bodyRange 0.31
 

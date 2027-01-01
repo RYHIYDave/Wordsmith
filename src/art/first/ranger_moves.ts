@@ -156,6 +156,8 @@ export function was(m: Motion, f: number): At {
 // ---------------------------------------------------------------------------------------------
 /** The string at his jaw: behind the middle of his head, on its right, a little under it (on the floor's axes). */
 export const JAW: V3 = [-1.5, -4.6, -3.4], EAR: V3 = [-6.5, -5.4, -3.4];
+// (AT HIS CHEEK, and not through it: the string hand stands two dots off it, the head a little away from the string, the bow nearly upright: so the string runs free from the bow's tip to his hand, past
+// the brim, which stands folded up there: ranger.ts head)
 export const ahead = { faceTurn: 0, faceUp: 0, faceTilt: 0 };
 
 // (THE FORCE, docs/art/ATTACK_STANDARD.md: the draw is done by the sixth picture and only deepens after it, creeping; then all of it goes in one: the string hand
@@ -213,15 +215,15 @@ export const TWO = whirl();
 
 // THREE, THE MOON, and after it.
 function moon(): Motion {
-  const knee: P = { ...L(26, 0, 0, -12, 4, 4), ...F(-35, -3, 0, 68, -22, -18), px: -13, py: 0, pz: -25.4, yaw: -74, twist: -12, pitch: -23, roll: 2, bend: -22, side: 2, faceTurn: 0, faceUp: 13, faceTilt: 4 };
+  const knee: P = { ...L(26, 0, 0, -12, 4, 4), ...F(-35, -3, 0, 68, -22, -18), px: -13, py: 0, pz: -25.4, yaw: -74, twist: -12, pitch: -23, roll: 2, bend: -22, side: 2, faceTurn: 0, faceUp: 13, faceTilt: -2 };
   const spear: P = { ...L(36, 0.5, 0, 0, 4, 4), ...F(-22, -3, 0, 64, -30, -22), px: 15, py: 0, pz: -22.5, yaw: -66, twist: -32, pitch: 31, roll: 0, bend: 8, side: 0, ...ahead };
   return flow([
     was(TWO, NEXT),
     loose(1.4, [2, 10, 0.96], QUIVER, [4, 6, 34], { ...L(20, 3, 2.5, 0, 8, 10), ...F(-24, -4, 0, 20, -70, -54), px: -3, pz: -12, yaw: -56, twist: -20, pitch: 4, roll: 0, bend: 0, side: 0, ...ahead, faceUp: 4 }, AT_QUIVER),
     // (up on his toes, the bow to the sky, before he drops)
     drawn(3.2, 34, 10, 0.5, { at: [8, -5, 57] }, { ...L(17, 1, 6, -10, 5, 5), ...F(-19, -2, 0, 30, -60, -46), px: -5, pz: -7, yaw: -60, twist: -14, pitch: -6, roll: 0, bend: -8, side: 0, ...ahead, faceUp: 12 }, { er: [-0.5, -0.8, 0.5] }),
-    drawn(6.2, 11, -4, 1.06, [-3.5, -5.2, -4.8], { ...knee, px: -11.5, pz: -24.2, pitch: -20, bend: -19 }),
-    drawn(9, 9, -9, 1.16, [-5, -5.4, -5.6], knee),
+    drawn(6.2, 11, 1, 1.06, [-3.5, -7.2, -4.8], { ...knee, px: -11.5, pz: -24.2, pitch: -20, bend: -19 }),
+    drawn(9, 9, -1, 1.16, [-5, -7.4, -5.6], knee),
     // IT LEAVES, and takes him with it
     loose(10, [0, 7, 1], [-101, -24, 1], [0, 6, 6], { ...spear, px: 7, pz: -19, pitch: 12, bend: 2 }, { er: [-0.5, -0.8, 0.5] }),
     loose(12, [0, 9, 1], [-118, -10, 1], [0, 0, 38], spear, { er: [-0.2, -0.5, 1] }),

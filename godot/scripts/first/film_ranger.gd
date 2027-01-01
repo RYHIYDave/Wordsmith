@@ -138,7 +138,7 @@ func _the_last_of_them() -> void:
 
 
 ## EVERYTHING HE DOES (`--whole=1`; made for --floor=floor8 --spot=24.5,24.5: calm red earth, even light, nothing overhead). FIRST THE MOVES ALONE, at three times the size, three who come at a time, a
-## breath between: his three shots, Volley, the roll, Longshot, each to another side. THEN THE CROWD, at twice the size, a large one among them, from one side of the room to the other, and what his talents
+## breath between: his three shots, Volley, the roll, Longshot, each to another side. THEN THE CROWD, as near, so that no wall stands in the corners, a large one among them, from one side of the room to the other, and what his talents
 ## put in place of a move: Barrage, Rally, the Snare.
 func _the_whole(tell: Callable) -> void:
 	h.unhurt = true
@@ -173,7 +173,7 @@ func _the_whole(tell: Callable) -> void:
 			M._monsters.take_off(m)
 	foes_ = []
 	_late.clear()
-	_near_as(2.0, _pt(-1.2, -0.6))
+	_near_as(3.0, _pt(-1.2, -0.6))
 	h._turn(RIGHT)
 	_comes(_clock, 0.0, 14.0, 13, 0.07, 0, 0.95)
 	_comes(_clock + 4.9, 2.0, 10.0, 10, 0.08, 1, 0.95)

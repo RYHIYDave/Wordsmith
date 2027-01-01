@@ -16,7 +16,7 @@ import { solve } from '../skeleton';
 const B = RF_BODY, DT = 1 / 240;
 export interface Shown { s: Skeleton; q: Posed; around: RfAround }
 /** So long of something he does: how he is at `t` seconds of it, and the air about him then (`w`; the breeze he stands in if it says nothing). */
-interface Bit { at: (t: number) => Posed; secs: number; w?: (t: number) => V3 }
+interface Bit { at: (t: number) => Posed; secs: number; w?: (t: number) => V3; /** the air his cloak has, if not that */ c?: (t: number) => V3 }
 interface Worn { s: Skeleton; q: Posed; cloth: V3[][][]; plume: V3[] }
 
 /** The bits one after another, stepped through; what he wears at every picture of the last of them. */
@@ -30,7 +30,7 @@ export function through(bits: readonly Bit[], wind = 1, beat?: number): Worn[] {
       const t = i * DT, s = solve(B, b.at(t));
       if (last && t >= pic * FR - 1e-6) { const w = d.still(); out.push({ s: solve(B, b.at(pic * FR)), q: b.at(pic * FR), cloth: w.cloth as V3[][][], plume: w.plume }); pic++; }
       if (i === steps) break;
-      d.step(s, air(b, t, clock), DT); clock += DT;
+      d.step(s, air(b, t, clock), DT, b.c?.(t)); clock += DT;
     }
   });
   return out;
@@ -72,12 +72,21 @@ const torn = (n: string) => (t: number): V3 => {
   const f = t / FR, k = n === 'tap3' ? 1.35 : 1, b = breeze(t), draw = clamp((f - 3) / 5) * (f < HIT ? 1 : 0), go = f < HIT ? 0 : f < HIT + 1.5 ? 1 : Math.max(0, 1 - (f - HIT - 1.5) / 4.5), back = clamp((f - HIT - 5) / 3) * clamp((HIT + 13 - f) / 5);
   return [b[0] - 95 * draw + 330 * k * go - 60 * back, b[1] - 20 * draw + 210 * k * go + 40 * back, b[2] + 20 * draw + 30 * k * go];
 };
-const shot = (n: string, secs: number): Bit => ({ at: (t) => posedAt(SHOTS[n], t / FR), secs, w: torn(n) });
+/** His cloak in it: the string's going throws it back and up behind him, where it opens once; then it sinks. */
+const flung = (n: string) => (t: number): V3 => {
+  const f = t / FR, k = n === 'tap3' ? 1.3 : 1, b = breeze(t), draw = clamp((f - 3) / 5) * (f < HIT ? 1 : 0), go = f < HIT ? 0 : f < HIT + 2 ? 1 : Math.max(0, 1 - (f - HIT - 2) / 3.5);
+  // (in the whirl it stands out from his back all the way round, and comes after him)
+  const whirl = n === 'tap2' ? clamp((f - 1) / 2) * clamp((HIT + 5 - f) / 6) : 0, a = whirl ? solve(B, posedAt(SHOTS[n], f)) : null, o = a ? norm([-a.upper[0][0] - a.face[0][0] * 0.6, -a.upper[0][1] - a.face[0][1] * 0.6, 0]) : [0, 0, 0] as V3;
+  return [b[0] * (1 - whirl) - 60 * draw - 190 * k * go + 430 * whirl * o[0], b[1] * (1 - whirl) + 30 * k * go + 430 * whirl * o[1], b[2] + 60 * k * go + 60 * whirl];
+};
+const shot = (n: string, secs: number): Bit => ({ at: (t) => posedAt(SHOTS[n], t / FR), secs, w: torn(n), c: flung(n) });
 /** The air as he runs the way `way` (0 ahead, 1 to his left, 2 back, 3 to his right). */
 const gone = (way: number) => (t: number): V3 => { const a = (way * Math.PI) / 2, [x, y, z] = runWind(t / RUNS, way === 0 ? 0.85 : way === 2 ? 0.2 : 0.6); return [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a), z]; };
-const walked = (n: number, way: number, secs: number): Bit => ({ at: (t) => going(SHOTS[`tap${n}`], way, t / FR, walkFrom(n - 1)), secs, w: gone(way) });
+/** His cloak as he goes sideways or back: it draws behind him first of all, and only leans the way he comes from. */
+const drags = (way: number) => (t: number): V3 => { const g = gone(way)(t); return way === 0 ? g : [g[0] * 0.4 - 70, g[1] * 0.4, g[2] * 0.5]; };
+const walked = (n: number, way: number, secs: number): Bit => ({ at: (t) => going(SHOTS[`tap${n}`], way, t / FR, walkFrom(n - 1)), secs, w: gone(way), c: drags(way) });
 /** What went before: him going that way, his bow before him. */
-const wasGoing = (way: number): Bit => ({ at: (t) => going(SHOTS.tap1, way, 0, (t - 1.5) / RUNS), secs: 1.5, w: gone(way) });
+const wasGoing = (way: number): Bit => ({ at: (t) => going(SHOTS.tap1, way, 0, (t - 1.5) / RUNS), secs: 1.5, w: gone(way), c: drags(way) });
 const CAME: Record<string, Bit[]> = { tap1: [stand], tap2: [stand, shot('tap1', NEXT * FR)], tap3: [stand, shot('tap1', NEXT * FR), shot('tap2', NEXT * FR)] };
 const KEPT = new Map<string, Shown[]>();
 let still: { cloth: V3[][][]; plume: V3[] } | null = null;
@@ -134,7 +143,7 @@ export function shownLoop(at: (t: number) => Posed, n: number, secs: number, rou
 function throughAt(bits: readonly Bit[], step: number, beat?: number): Worn[] {
   const out: Worn[] = [], air = (b: Bit, t: number, c: number): V3 => b.w?.(t) ?? breeze(c), d = new Dress(solve(B, bits[0].at(0)), air(bits[0], 0, 0), 0, beat);
   let clock = 0;
-  bits.forEach((b, n) => { let pic = 0; const steps = Math.round(b.secs / DT); for (let i = 0; i <= steps; i++) { const t = i * DT; if (n === bits.length - 1 && t >= pic * step - 1e-6) { const w = d.still(), q = b.at(pic * step); out.push({ s: solve(B, q), q, cloth: w.cloth as V3[][][], plume: w.plume }); pic++; } if (i === steps) break; d.step(solve(B, b.at(t)), air(b, t, clock), DT); clock += DT; } });
+  bits.forEach((b, n) => { let pic = 0; const steps = Math.round(b.secs / DT); for (let i = 0; i <= steps; i++) { const t = i * DT; if (n === bits.length - 1 && t >= pic * step - 1e-6) { const w = d.still(), q = b.at(pic * step); out.push({ s: solve(B, q), q, cloth: w.cloth as V3[][][], plume: w.plume }); pic++; } if (i === steps) break; d.step(solve(B, b.at(t)), air(b, t, clock), DT, b.c?.(t)); clock += DT; } });
   return out;
 }
 const LOOPS: Record<string, () => Shown[]> = {
@@ -175,7 +184,7 @@ function spread(s: Skeleton, q: Posed, f: number): { way: V3; up: V3; deg: numbe
   return { way, up: f < 6.4 ? flat : norm(lerp3(flat, b.across, clamp((f - 6.4) / 1.8))), deg: at[i][2] + (at[i + 1][2] - at[i][2]) * k };
 }
 /** One of those moves: what he does at each picture, how many, what went before it, its air; `go` the picture the string is let go in, `fetch` when he takes an arrow and when it is on the string, `full` the same for the handful, `homes` it ends in his stand. */
-interface Act { m: (f: number) => Posed; n: number; before: () => Bit[]; w: (t: number) => V3; go?: number; deep?: number; fetch?: readonly [number, number]; full?: readonly [number, number, number]; homes?: boolean; open?: (f: number) => number; with?: (fm: Form, s: Skeleton, q: Posed, f: number) => void }
+interface Act { m: (f: number) => Posed; n: number; before: () => Bit[]; w: (t: number) => V3; c?: (t: number) => V3; go?: number; deep?: number; fetch?: readonly [number, number]; full?: readonly [number, number, number]; homes?: boolean; open?: (f: number) => number; with?: (fm: Form, s: Skeleton, q: Posed, f: number) => void }
 const of = (m: import('../skeleton').Motion, from = 0) => (f: number): Posed => posedAt(m, f + from);
 const bit = (a: (f: number) => Posed, n: number, w?: (t: number) => V3): Bit => ({ at: (t) => a(t / FR), secs: n * FR, w });
 /** The breeze with something laid over it, a picture at a time. */
@@ -184,19 +193,22 @@ const puff = (f: number, a: number, b: number, c: number): number => (f < a ? 0 
 const SENT = gusts((f) => { const k = puff(f, M.V_HIT, M.V_HIT + 2, M.V_HIT + 8), d = clamp((f - 5) / 5) * (f < M.V_HIT ? 1 : 0); return [-60 * d - 120 * k, 170 * k, 30 * d - 60 * k]; });
 // (let go: the air it tore open comes back at him, and he goes back through it)
 const LET = gusts((f) => { const k = puff(f, 0, 2.5, 4.5), on = clamp((f - 3.5) / 2) * clamp((13 - f) / 4); return [-440 * k + 420 * on, 120 * k + 150 * on, 70 * k + 60 * on]; });
+// (his cloak: thrown back and up behind him as he goes back, open once; then it sinks, in four pictures)
+const LET_CLOAK = gusts((f) => { const k = puff(f, 0, 2.5, 5), on = clamp((f - 4) / 2) * clamp((19 - f) / 5); return [-330 * k + 66 * on, 40 * k, 120 * k - 70 * on]; });
+const SENT_CLOAK = gusts((f) => { const k = puff(f, M.V_HIT, M.V_HIT + 2, M.V_HIT + 7); return [-170 * k, 50 * k, 40 * k]; });
 const DRAWN = gusts((f) => { const d = clamp((f - 3) / 7); return [40 * d, 10 * d, 30 * d]; });
 const ROLLED = (t: number): V3 => { const f = t / FR, k = clamp(f / 2) * clamp((14 - f) / 4); return [-60 - 210 * k, 0, 10 + 20 * k]; };
 const HURT = (way: number) => gusts((f) => { const k = puff(f, 0.5, 2, 7); return [-way * 260 * k, 60 * k, 50 * k]; });
 const inDraw = bit(of(M.LS_DRAW), M.LS_IN + M.LS_DEEP - 1, DRAWN), shakes = (n: number): Bit => bit((f) => M.shaking(Math.floor(f + 1e-6)), n, DRAWN);
 const ACTS: Record<string, Act> = {
-  hold: { m: of(M.VOLLEY), n: M.V_LONG + 1, before: () => [stand], w: SENT, go: M.V_HIT, deep: 12, fetch: M.V_FETCH, full: [M.V_HANDFUL[0], M.V_HANDFUL[1], 5], homes: true },
+  hold: { m: of(M.VOLLEY), n: M.V_LONG + 1, before: () => [stand], w: SENT, c: SENT_CLOAK, go: M.V_HIT, deep: 12, fetch: M.V_FETCH, full: [M.V_HANDFUL[0], M.V_HANDFUL[1], 5], homes: true },
   big_in: { m: of(M.LS_DRAW), n: M.LS_IN, before: () => [stand], w: DRAWN },
   big_deep: { m: of(M.LS_DRAW, M.LS_IN - 1), n: M.LS_DEEP, before: () => [stand, bit(of(M.LS_DRAW), M.LS_IN - 1, DRAWN)], w: (t) => DRAWN(t + 1) },
   big_shake: { m: (f) => M.shaking(Math.floor(f + 1e-6)), n: M.LS_SHAKE, before: () => [stand, inDraw, shakes(M.LS_SHAKE * 4)], w: (t) => DRAWN(t + 1) },
-  big_end: { m: of(M.LS_LET), n: M.LET_LONG + 1, before: () => [stand, inDraw, shakes(M.LS_SHAKE * 2)], w: LET, go: 0, deep: 17, fetch: M.LET_FETCH, homes: true },
+  big_end: { m: of(M.LS_LET), n: M.LET_LONG + 1, before: () => [stand, inDraw, shakes(M.LS_SHAKE * 2)], w: LET, c: LET_CLOAK, go: 0, deep: 17, fetch: M.LET_FETCH, homes: true },
   bar_in: { m: of(M.BARS_IN), n: M.BAR_IN, before: () => [stand], w: gusts(() => [0, 0, 0]), full: [3, 7.8, 3] },
   bar_end: { m: of(M.BARS_END, 1), n: M.BAR_END, before: () => [stand, bit(of(M.BARS_IN), M.BAR_IN), bit((f) => posedAt(M.BARS_ON, (f % M.BAR_ON) + 1), M.BAR_ON * 2)], w: gusts(() => [0, 0, 0]), go: 0, deep: 8, fetch: M.BAR_FETCH, homes: true },
-  roll: { m: M.rollAt, n: M.ROLL, before: () => [{ at: (t) => runAt(t / RUNS) as Posed, secs: RUNS * 2, w: (t) => runWind(t / RUNS) }], w: ROLLED },
+  roll: { m: M.rollAt, n: M.ROLL, before: () => [{ at: (t) => runAt(t / RUNS) as Posed, secs: RUNS * 2, w: (t) => runWind(t / RUNS) }], w: ROLLED, c: (t) => add(mul(ROLLED(t), 0.5), [0, 0, -90]) },
   struck_f: { m: of(M.STRUCK_F), n: M.STRUCK, before: () => [stand], w: HURT(1), homes: true },
   struck_b: { m: of(M.STRUCK_B), n: M.STRUCK, before: () => [stand], w: HURT(-1), homes: true },
   fall: { m: of(M.FALLS), n: M.FALL, before: () => [stand], w: gusts((f) => { const k = puff(f, 0.5, 2, 9), g = clamp((f - 18) / 8) * clamp((31 - f) / 2), z = clamp((f - 24) / 8); return [-200 * k - 60 * z, 50 * k + 30 * z, 60 * k + 120 * g + 8 * z]; }) },
@@ -217,7 +229,7 @@ function hatGone(f: number): { hat: Hat; plume: V3[] } {
 const heavy = (n: string): boolean => n === 'big_in' || n === 'big_deep' || n === 'big_shake';
 function shownAct(name: string): Shown[] {
   const A = ACTS[name], rest = atRest();
-  return through([...A.before(), { at: (t) => A.m(t / FR), secs: (A.n - 1) * FR, w: A.w }]).map(({ s, q, cloth, plume }, f): Shown => {
+  return through([...A.before(), { at: (t) => A.m(t / FR), secs: (A.n - 1) * FR, w: A.w, c: A.c }]).map(({ s, q, cloth, plume }, f): Shown => {
     const k = A.homes ? clamp((f - (A.n - 8)) / 7) : 0, e = k * k * (3 - 2 * k), mix = (a: V3, b: V3): V3 => (e ? lerp3(a, b, e) : a), b = bowOf(s, q), go = A.go ?? 99;
     const full = A.full && f >= A.full[0] - 0.2 && f < A.full[1] ? fetched(s, q, f, [A.full[0], A.full[1]]) : undefined, held = A.fetch ? fetched(s, q, f, A.fetch) : undefined, n = A.full?.[2] ?? 0;
     if (name === 'fall' && f >= HAT_OFF) return { s, q, around: { cloth, ...hatGone(f), arrow: false } };
@@ -242,7 +254,7 @@ function shownBars(): Shown[] {
 /** VOLLEY as he goes: his shot's chest and arms over his run's legs. */
 function goingVolley(way: number): Shown[] {
   const n = M.V_WALK;
-  return through([wasGoing(way), { at: (t) => going(M.VOLLEY, way, t / FR, 0), secs: (n - 1) * FR, w: (t) => add(gone(way)(t), mul(sub(SENT(t), breeze(t)), 0.6)) }]).map(({ s, q, cloth, plume }, f): Shown => {
+  return through([wasGoing(way), { at: (t) => going(M.VOLLEY, way, t / FR, 0), secs: (n - 1) * FR, w: (t) => add(gone(way)(t), mul(sub(SENT(t), breeze(t)), 0.6)), c: (t) => add(drags(way)(t), mul(sub(SENT_CLOAK(t), breeze(t)), 0.6)) }]).map(({ s, q, cloth, plume }, f): Shown => {
     const b = bowOf(s, q), [a, z, c] = ACTS.hold.full ?? [0, 0, 0], full = f >= a - 0.2 && f < z ? fetched(s, q, f, [a, z]) : undefined;
     return { s, q, around: { cloth, plume, arrow: q.draw > 0 && f < M.V_HIT, open: f >= M.V_HIT && f < 21 ? 0.45 : 0, with: (fm) => { if (full) { const w = spread(s, q, f); fan(fm, 'held', full.nock, w.way, w.up, c, w.deg); } else if (f >= z && f < M.V_HIT && q.draw > 0) fan(fm, 'arrow', b.nock, b.point, b.across, c, 20, true); if (f === M.V_HIT) flash(fm, b, 12); else if (f > M.V_HIT && f < M.V_HIT + 4) ringing(fm, b, 3.4 - (f - M.V_HIT)); } } };
   });
