@@ -115,7 +115,7 @@
    "attr": "int",
    "element": null,
    "about": "The word of the blow returned.",
-   "frontText": "Adds the damage you took since your last use to the hit.",
+   "frontText": "Adds 4 times the damage you took since your last use to the hit.",
    "behindText": "Enemies that hit you take 40% of your attack damage.",
    "monsterText": "Deals 30% more damage for 2 seconds after being hit."
   },
@@ -527,9 +527,9 @@
   },
   "vengeful": {
    "times": [
-    1,
-    0.0,
-    1
+    4,
+    0.02,
+    7
    ],
    "back": [
     0.4,

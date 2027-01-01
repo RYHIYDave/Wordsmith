@@ -31,7 +31,8 @@ func _packs(c: String, _f: int, _sd: int, _name: String) -> void:
 		if w == "lurking" and side == "front":
 			await _snap_("%s_%s_wait" % [w, side])
 			X.wait[0] = 6.0
-		X.owed = [h.max_life, h.max_life, h.max_life]
+		# (a third of a life lost: what an ordinary half minute of a fight takes)
+		X.owed = [h.max_life * 0.33, h.max_life * 0.33, h.max_life * 0.33]
 		if w == "ruthless":
 			for m in foes_:
 				m.chill_by(0.3)
