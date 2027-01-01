@@ -565,7 +565,7 @@ static func color_of(w: String) -> Color:
 
 ## Smoking's and Charging's lines and numbers on a move: r.smoke (how often what it smokes misses), r.smoke_cloud (the cloud's
 ## seconds), r.charge (how much harder after a long lunge), r.unstoppable (its seconds).
-static func resolve(r: Dictionary, front: Array, behind: Array, lines: Array, has: Callable, grows_by: Callable) -> void:
+static func resolve(r: Dictionary, front: Array, behind: Array, lines: Array, has: Callable, grows_by: Callable, sixth := false) -> void:
 	if not on():
 		return
 	var S: Dictionary = T()["smoke"]
@@ -583,10 +583,10 @@ static func resolve(r: Dictionary, front: Array, behind: Array, lines: Array, ha
 	if B5.on() and has.call(front, "finisher"):
 		var Fn: Dictionary = T()["finish"]
 		r["finisher"] = minf(float(Fn["againMost"]), float(Fn["again"]) + float(Fn["againGrow"]) * grows_by.call(front, "finisher"))
-		lines.append("Finisher: every third use lands again at once, for %s damage." % _p(r["finisher"]))
+		lines.append("Finisher: %s lands again at once, for %s damage." % ["the last shot before you reload" if sixth else "every third use", _p(r["finisher"])])
 	if B5.on() and has.call(behind, "finisher"):
 		r["finishing"] = float(T()["finish"]["more"])
-		lines.append("of Finishing: every third use deals %s more damage." % _p(r["finishing"]))
+		lines.append("of Finishing: %s deals %s more damage." % ["the last shot before you reload" if sixth else "every third use", _p(r["finishing"])])
 	if has.call(behind, "charging"):
 		r["unstoppable"] = float(C["unstoppable"])
 		lines.append("of the Unstoppable: each use makes you Unstoppable for %s s: you cannot be knocked back, slowed or stopped, and take %s less damage." % [_n(C["unstoppable"]), _p(C["less"])])
@@ -794,7 +794,8 @@ func cast(i: int) -> void:
 	var r: Dictionary = hero.loadout.r(i)
 	if hero.cls != "brawler" and (float(r.get("finisher", 0.0)) > 0.0 or float(r.get("finishing", 0.0)) > 0.0):
 		fin_n[i] = int(fin_n.get(i, 0)) + 1
-		fin_live[i] = int(fin_n[i]) % 3 == 0
+		# (a hero whose tap has a last hit of its own, the Spellslinger's sixth shot: that one: his kit's `combo_ends`)
+		fin_live[i] = hero.kit.combo_ends() if i == 0 and hero.kit != null and hero.kit.has_method("combo_ends") else int(fin_n[i]) % 3 == 0
 	else:
 		fin_live[i] = false
 

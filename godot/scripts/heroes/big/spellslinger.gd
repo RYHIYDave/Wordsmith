@@ -1,11 +1,9 @@
-## THE SPELLSLINGER'S BIG MOVE: THE DANCE, a channel (six_big.gd): up to 3 seconds he whirls where his thumb leads him, a wand out on either side, and
-## whoever a wand sweeps past is shot at: hurt, but pushed, dazed or broken off by no shot (his word, 27 Dec 2026: “remove the knockback or stagger from the spellslingers dance”), they keep coming; nothing grabs, stuns or pushes him; at its end he stands reloaded (heroes/spellslinger.gd dances).
-##   HIS OWN PICTURES TURN HIM (big_on, two and a half turns a second, 24 pictures a turn, each side beginning where he already faces): so with them his side stays as it was
-##   when he began; let go, he takes the way he will stand in from where the whirl is, a last quarter turn on (big_end); his stand-in is turned round and round by the rules.
+## THE SPELLSLINGER'S BIG MOVE: THE DANCE, a channel (six_big.gd): up to 3 seconds he dances where his thumb leads him, five beats a second, both wands
+## out straight on every beat at whoever they find: hurt, but pushed, dazed or broken off by no shot (his word, 27 Dec 2026: “remove the knockback or stagger from the spellslingers dance”), they keep coming; nothing grabs, stuns or pushes him; at its end he stands reloaded (heroes/spellslinger.gd dances).
+##   HE TURNS HIMSELF (spellslinger.gd `dances`): an eighth of the round a picture, between one beat and the next; let go, he comes out of it the way he faces.
 extends "res://scripts/heroes/six_big.gd"
 
-const MOVE := {"name": "DANCE", "verb": "DANCE", "icon": "dance", "kind": "channel", "longest": 3.0, "mark": "", "still": 0.1, "cast": "sixbig", "sound_in": ["equip", -3.0],
-	"pics": {"big_on": {"fps": 60.0}}}
+const MOVE := {"name": "DANCE", "verb": "DANCE", "icon": "dance", "kind": "channel", "longest": 3.0, "mark": "", "still": 0.1, "cast": "sixbig", "sound_in": ["equip", -3.0]}
 
 
 func shaped() -> void:
@@ -26,5 +24,5 @@ func pour(dt: float) -> void:
 func ended(broken: bool) -> void:
 	super(broken)
 	if h.kit.own() and h.alive and h.kit.danced > 0 and not broken:
-		h._turn(Vector2.from_angle(roundf((h.kit.whirling - PI / 2.0) / (PI / 4.0)) * PI / 4.0))
+		h._turn(Vector2.from_angle(h.kit.whirling))
 	h.kit.danced_out()

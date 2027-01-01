@@ -1081,7 +1081,7 @@ func _rules_spellslinger() -> void:
 	for m in ring:
 		sum += _share(m, 2)
 		least = minf(least, _share(m, 2))
-	_line(_near(sum, 24.0 * 0.45 * K.h_pace(), 0.1) and K.last_big["shots"] >= 36 and least > 0.0 and K.loaded == 6 and h.world.distance_to(home) < 0.6 and K.big.is_empty(), "BIG: 3 s, %d shots, worth eight of 45%% a second and his attack speed: %.0f%% in all over six of them, none left out; not pushed, not held; six again" % [K.last_big["shots"], sum * 100])
+	_line(_near(sum, 30.0 * 0.36 * K.h_pace(), 0.1) and K.last_big["shots"] >= 28 and least > 0.0 and K.loaded == 6 and h.world.distance_to(home) < 0.6 and K.big.is_empty(), "BIG: 3 s, %d shots, worth eight of 45%% a second and his attack speed: %.0f%% in all over six of them, none left out; not pushed, not held; six again" % [K.last_big["shots"], sum * 100])
 	await _fresh()
 	h.talents = ["ssload"]
 	K.loaded = 2
@@ -2754,7 +2754,7 @@ func _whirl() -> void:
 			sum += s
 			least = minf(least, s)
 			most = maxf(most, s)
-		_line(_near(sum, 24.0 * 0.45 * K.h_pace(), 0.1), "WHIRL at %d: %.0f%% in all (was %.0f%%), %d shots, the least struck %.0f%%, the most %.0f%%; loaded %d" % [many, sum * 100, 24.0 * 45.0 * K.h_pace(), K.last_big["shots"], least * 100, most * 100, K.loaded])
+		_line(_near(sum, 30.0 * 0.36 * K.h_pace(), 0.1), "WHIRL at %d: %.0f%% in all (was %.0f%%), %d shots, the least struck %.0f%%, the most %.0f%%; loaded %d" % [many, sum * 100, 24.0 * 45.0 * K.h_pace(), K.last_big["shots"], least * 100, most * 100, K.loaded])
 
 
 func _heard_voices() -> void:

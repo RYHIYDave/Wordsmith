@@ -35,13 +35,17 @@ static func cards_in(C) -> void:
 
 ## His card's pictures: his own where they are baked (its "card" place, else as he stands in a dungeon), else his stand-in's card.
 static func art(c: String):
+	# (THE HEROES FIRST: as he is drawn new: first/still.gd)
+	var new_ = load("res://scripts/first/still.gd").card(c)
+	if new_ != null:
+		return new_
 	return Art.of(c, "card") if Art.is_here(c) else BakedHero.new("res://assets/heroes", "cards", "card", Six.OF[c]["body"][4])
 
 
 static func _clips(C, c: String) -> Dictionary:
 	if not Art.is_here(c):
 		return (C.D[Six.OF[c]["body"][4]]["card"] as Dictionary).duplicate(true)
-	var a = Art.of(c, "card")
+	var a = art(c)
 	# (the pictures the card shows are his `stand`, list 0: its own count and pace; until 28 December his "card" list's were taken, and the Gladiator and the Necromancer stood still half the time, the
 	# Assassin breathed half his breath: check_doll_pace.gd)
 	var s: Dictionary = a.lists.get("stand", {"n": 1, "fps": 30.0})

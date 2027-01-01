@@ -1917,7 +1917,7 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 		r["vast"] = minf(float(V["splashMost"]), float(V["splash"]) + 0.001 * grows_by.call(behind, "vast"))
 		lines.append("of the Expanse: each hit splashes %s of the hit onto every enemy within %sm of the enemy hit." % [_pct(r["vast"] * 100.0), _num(V["splashR"])])
 	# (THE WORDS THE PAID HEROES UNLOCK, class_words.gd: Smoking and Charging, in front and behind, with its switch on)
-	preload("res://scripts/class_words.gd").resolve(r, front, behind, lines, has, grows_by)
+	preload("res://scripts/class_words.gd").resolve(r, front, behind, lines, has, grows_by, id == "ssshot")
 	# LASTING and FLEETING, the same wherever they sit (his "Well it makes everything connected to lasting last longer")
 	var last_front: bool = has.call(front, "lasting")
 	if last_front or has.call(behind, "lasting"):
