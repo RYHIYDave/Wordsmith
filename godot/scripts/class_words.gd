@@ -551,7 +551,7 @@ static func resolve(r: Dictionary, front: Array, behind: Array, lines: Array, ha
 	if B5.on() and has.call(front, "finisher"):
 		var Fn: Dictionary = T()["finish"]
 		r["finisher"] = minf(float(Fn["againMost"]), float(Fn["again"]) + float(Fn["againGrow"]) * grows_by.call(front, "finisher"))
-		lines.append("Finisher: every third use lands again at once, for %s damage." % _p(r["finisher"]))
+		lines.append("Finisher: the last hit of your combo hits again for %s damage. An attack without a combo hits again on every third use." % _p(r["finisher"]))
 	if B5.on() and has.call(behind, "finisher"):
 		r["finishing"] = float(T()["finish"]["more"])
 		lines.append("of Finishing: every third use deals %s more damage." % _p(r["finishing"]))
@@ -588,6 +588,10 @@ var charged := {}
 ## a monster's blows counted)
 var fin_n := {}
 var fin_live := {}
+## (FINISHER in front of a tap: the place in the combo, {n, t}; whether this use is its last: heroes/combos.gd)
+const Combos := preload("res://scripts/heroes/combos.gd")
+var fin_row := {"n": 0, "t": -99.0}
+var fin_last := {}
 ## (the repeats that have landed, all told: the checks')
 var fin_landed := 0
 ## (the use whose FINISHER was last told: told once a use, not once a monster)
@@ -687,7 +691,7 @@ func hit_k(i: int) -> float:
 
 ## (hero.gd hit_monster) FINISHER in front: a hit of a move's third use lands again a moment after, for its share (not itself again).
 func fin_again(m, i: int, frac: float, quiet: bool) -> void:
-	if _fin_busy or not _live(i):
+	if _fin_busy or not _live(i, true):
 		return
 	var again := float(hero.loadout.r(i).get("finisher", 0.0))
 	if again <= 0.0:
@@ -763,13 +767,24 @@ func cast(i: int) -> void:
 	if hero.cls != "brawler" and (float(r.get("finisher", 0.0)) > 0.0 or float(r.get("finishing", 0.0)) > 0.0):
 		fin_n[i] = int(fin_n.get(i, 0)) + 1
 		fin_live[i] = int(fin_n[i]) % 3 == 0
+		fin_last[i] = _last_of_combo() if i == 0 and Combos.of(hero.cls) > 0 else fin_live[i]
 	else:
 		fin_live[i] = false
+		fin_last[i] = false
+
+
+## (FINISHER in front of a tap) Counts this tap's place in his combo; whether it is the last. A pause, and the next is the first again.
+func _last_of_combo() -> bool:
+	if clock - float(fin_row["t"]) > 1.0 / (maxf(0.3, float(hero.loadout.r(0)["rate"])) * hero.attack_pace()) + Combos.PAUSE or int(fin_n[0]) == 1:
+		fin_row["n"] = 0
+	fin_row["n"] = int(fin_row["n"]) % Combos.of(hero.cls) + 1
+	fin_row["t"] = clock
+	return int(fin_row["n"]) == Combos.of(hero.cls)
 
 
 ## (FINISHER) Whether a hit of move `i` now is a third's: as settled when it was made (fin_force), else its use's.
-func _live(i: int) -> bool:
-	return bool(fin_force) if fin_force != null else bool(fin_live.get(i, false))
+func _live(i: int, front := false) -> bool:
+	return bool(fin_force) if fin_force != null else bool((fin_last if front else fin_live).get(i, false))
 
 
 ## (heroes/tinkerer.gd, heroes/ranger.gd) FINISHER on what strikes after the use that made it: the Golem's own blows, counted each as

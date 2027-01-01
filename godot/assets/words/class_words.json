@@ -50,7 +50,7 @@
    "attr": "str",
    "element": null,
    "about": "The word of the last blow. What ends a combo is struck again.",
-   "frontText": "Every third use of the attack lands again at once, for 70% damage.",
+   "frontText": "The last hit of your combo hits again for 70% damage. An attack without a combo hits again on every third use.",
    "behindText": "Every third use of the attack deals 40% more damage.",
    "monsterText": "Every third blow that lands, lands again."
   },
