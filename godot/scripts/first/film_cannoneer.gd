@@ -11,11 +11,14 @@ var _seen: Array = []
 
 
 var _how_near := 1.0
+var _small := "skeleton"
+var _large := ""
 
 
 func _still() -> void:
 	super()
 	h.look_zoom_want = _how_near
+	h.look_zoom = _how_near
 	if h.first != null and h.first.shows():
 		var n: String = h.first.now["name"]
 		if _seen.is_empty() or _seen[-1] != n:
@@ -65,8 +68,9 @@ func _shoots(count: int, most: float, steps := false) -> void:
 			h.auto_dir = Vector2.ZERO
 			return true
 		h.auto_dir = Vector2.ZERO
-		if steps and not busy and m != null and int(n["c"]) % 2 == 0 and h.kit.swing_t > 0.0 and h.kit.swing_t < 0.3:
-			h.auto_dir = _on_screen(_away(m, 4.2))
+		# (after his second he goes back before those who have come near)
+		if steps and not busy and m != null and int(n["c"]) % 2 == 0 and h.kit.swing_t > 0.0 and h.kit.swing_t < 0.45:
+			h.auto_dir = _on_screen(_away(m, 4.6))
 		return false)
 	h.auto_attack = false
 
@@ -111,13 +115,14 @@ func _broadside(at: Vector2, held: float, walk: Vector2, after: float) -> void:
 	await _play(held, func(t: float) -> void:
 		h.mana = h.max_mana
 		h.aim_hold.aim((at - h.world).normalized())
-		h.auto_dir = _on_screen(walk) if walk != Vector2.ZERO and t > 0.35 and t < held - 0.3 else Vector2.ZERO)
+		# (there and back again: where it goes stays in the picture)
+		h.auto_dir = _on_screen(walk if t < (held + 0.05) / 2.0 else -walk) if walk != Vector2.ZERO and t > 0.35 and t < held - 0.25 else Vector2.ZERO)
 	h.auto_dir = Vector2.ZERO
 	h.aim_hold.let_go()
 	await _play(after)
 
 
-func _learn(ids: Array) -> void:
+func _knows(ids: Array) -> void:
 	for id in ids:
 		if not h.talents.has(id):
 			h.talents.append(id)
@@ -132,10 +137,25 @@ func _clear() -> void:
 	foes_ = []
 
 
+## The fight has moved on: who lies farther than `far` tiles from him is gone, and none of the fallen lies round him.
+func _leave(far: float) -> void:
+	for m in foes_.duplicate():
+		if is_instance_valid(m) and (m.dead or m.kind != _large and m.world.distance_to(h.world) > far + 3.0):
+			foes_.erase(m)
+			M._monsters.list.erase(m)
+			m.queue_free()
+
+
 func _three(small: Array, large: String, room_: Vector2, _taps: int, black: ColorRect, f0: int) -> void:
 	room = room_
 	# (near enough that he is a quarter of the picture high; whole steps, so that the dots stay square)
 	_how_near = float(M._arg("zoom")) if M._arg("zoom") != "" else 2.0
+	# (whoever the film wants and the place does not have comes from another floor)
+	if M._arg("borrow") != "":
+		M._monsters._defs.merge(JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/%s/monsters.json" % M._arg("borrow")))["defs"])
+		M._monsters.file_plain = null
+	_small = small[0]
+	_large = large
 	if M._arg("try") == "1":
 		black.visible = false
 		await _tries()
@@ -157,8 +177,9 @@ func _three(small: Array, large: String, room_: Vector2, _taps: int, black: Colo
 	# --- from another side
 	var B := side.orthogonal()
 	_clear()
-	_crowd(small, 2, 4.2, 4.8, 1.5, 0.5, B, 0.06)
-	await _runs(0.35, B)
+	var D := Vector2(0.02, 1.0).normalized()
+	_crowd(small, 2, 5.4, 5.9, 1.5, 0.5, D, 0.05)
+	await _runs(0.3, D)
 	said.call("two shots, the other side")
 	await _shoots(2, 2.6)
 	await _play(0.6)
@@ -169,43 +190,64 @@ func _three(small: Array, large: String, room_: Vector2, _taps: int, black: Colo
 	await _barrel(h.world + side * 4.0, 1.0)
 	await _runs(0.75, -side)
 	h._turn(side)
-	await _play(0.25)
-	await _shoots(1, 1.2)
-	await _play(0.6)
+	await _play(0.15)
+	# (at the barrel itself)
+	var on_it: Vector2 = Vector2(h.kit.kegs[0]["x"], h.kit.kegs[0]["y"]) if not h.kit.kegs.is_empty() else h.world + side * 3.0
+	h._turn((on_it - h.world).normalized())
+	await _play(1.5, func(t: float) -> void:
+		h.touch_aim = {0: on_it, 1: on_it}
+		h.auto_attack = t < 0.1)
 	# --- Broadside, loaded as he walks
 	said.call("broadside")
 	_clear()
 	_crowd(small, 4, 4.8, 5.8, 1.5, 0.3, -B, 0.1)
 	await _broadside(_mid(), 1.35, side, 1.25)
-	# --- the crowd
+	# --- the crowd: he runs on to fresh ground, they come after him
 	said.call("the crowd")
-	_learn(["cnboot"])
-	_crowd(small, 13, 5.5, 8.5, 0.9, 1.5, side, 0.36)
+	_knows(["cnboot"])
+	_clear()
+	await _runs(0.5, (room + side * 1.5 - h.world).normalized())
+	_crowd(small, 14, 6.0, 9.0, 0.5, 1.1, side, 0.3)
+	h._turn(side)
+	await _play(0.35)
 	await _shoots(4, 4.4, true)
 	said.call("hard boot")
-	await _barrel(h.world + (_mid() - h.world).limit_length(4.0), 1.0)
+	var at: Vector2 = _near().world if _near() != null else h.world + side * 3.0
+	await _barrel(h.world + (at - h.world).limit_length(4.0), 1.0)
 	await _shoots(1, 1.0)
+	await _play(0.5)
 	said.call("roll")
-	h.auto_roll = h.world + _away(_near(), 4.0) * 2.0 if _near() != null else h.world + B * 2.0
+	h.auto_roll = h.world - side * 2.0 + B * 0.6
 	await _play(0.6)
-	var big_ = _comes(large, h.world + side * 6.0, 60.0, 0.9)
-	_crowd(small, 9, 5.0, 7.5, 1.1, 1.5, (_mid() - h.world).normalized(), 0.3)
+	_leave(4.5)
+	# (they come from where one sees his face)
+	var W := Vector2(0.16, 1.0).normalized()
+	var big_ = _comes(large, h.world + W * 6.0, 60.0, 0.2)
+	_crowd(small, 11, 5.8, 8.4, 0.5, 1.1, W, 0.26)
 	said.call("the large one")
+	h._turn(W)
+	await _play(0.35)
 	await _shoots(4, 4.2, true)
-	_learn(["cnkick"])
+	_knows(["cnkick"])
 	said.call("belly flop")
-	h.auto_roll = h.world + (_mid() - h.world).normalized() * 4.0
-	await _play(1.25)
-	await _runs(0.55, (h.world - _mid()).normalized())
-	await _shoots(2, 2.2)
+	_leave(3.0)
+	_crowd(small, 4, 4.4, 5.0, 0.5, 0.5, side, 0.14)
+	h._turn(side)
+	await _play(0.3)
+	h.auto_roll = h.world + side * 4.0
+	await _play(1.35)
+	await _shoots(1, 1.2)
 	said.call("broadside, the last step")
+	_leave(4.0)
+	var V := Vector2(0.02, 1.0).normalized()
 	if is_instance_valid(big_) and not big_.dead:
+		big_.world = M._free_near(h.world + V * 4.8)
 		big_.life = h.avg_hit(0, 1.0) * 4.0
-	_crowd(small, 6, 4.8, 6.0, 1.5, 0.8, (_mid() - h.world).normalized(), 0.15)
-	var on: Vector2 = big_.world if is_instance_valid(big_) and not big_.dead else _mid()
-	await _broadside(on, 2.1, (h.world - on).normalized().rotated(0.9), 2.0)
+		big_.speed = 0.3
+	_crowd(small, 9, 3.9, 5.4, 0.9, 0.3, V, 0.14)
+	await _broadside(h.world + V * 4.3, 2.1, V.orthogonal(), 2.4)
 	h.auto_dir = Vector2.ZERO
-	await _play(1.0)
+	await _play(0.5)
 	said.call("end")
 	heard.write(dir + "/sounds.json")
 	black.visible = true
@@ -229,7 +271,7 @@ func _try(what: String, secs: float, does: Callable, foes_at: Array = [Vector2(3
 	await _play(1.2)
 	var P := side.orthogonal()
 	for q in foes_at:
-		_comes("skeleton", room + side * q.x + P * q.y, life, 0.0)
+		_comes(_small, room + side * q.x + P * q.y, life, 0.0)
 	await _play(0.1)
 	var was: Array = foes_.map(func(m): return [m, m.world, m.life])
 	var at: Vector2 = h.world
@@ -243,6 +285,7 @@ func _try(what: String, secs: float, does: Callable, foes_at: Array = [Vector2(3
 
 
 func _tries() -> void:
+	print("FILM 0 who can come here: %s" % [M._monsters._defs.keys()])
 	var on: Vector2 = room + side * 3.4
 	var taps := func(t: float) -> void:
 		h.touch_aim = {0: on, 1: on}
@@ -277,7 +320,7 @@ func _tries() -> void:
 	await _try("struck", 1.0, func(t: float) -> void:
 		if t < 0.03:
 			h.painted.struck(-side), [])
-	_learn(["cnboot", "cnkick", "cngrape", "cnland"])
+	_knows(["cnboot", "cnkick", "cngrape", "cnland"])
 	await _try("hard boot", 4.0, hold, [Vector2(2.0, 0.0), Vector2(3.4, 0.0)])
 	await _try("belly flop", 1.8, func(t: float) -> void:
 		if t < 0.03:

@@ -35,6 +35,9 @@ func things():
 
 ## THE LIGHT HIS POWDER THROWS OVER THE FLOOR, as on his page: warm, torn, gone as the fire goes. `r`: tiles.
 func _lights(p: Vector2, r: float, dur: float) -> void:
+	if kit.large():
+		kit.h.first._lit_floor(p, r, dur, kit.h.first._row(1))
+		return
 	var fx = kit.h.fx
 	if fx.Kit.ON:
 		var P = fx.kit.pile("fire")
@@ -59,7 +62,10 @@ func stands_now(_dt_: float) -> void:
 	var T = things()
 	if T == null:
 		return
-	T.relit(kit.h.art._key_now, kit.h.art.more.get("looks", {}).get(kit.h.art._key_now, {}))
+	if kit.large():
+		kit.h.first.powder(T)
+	else:
+		T.relit(kit.h.art._key_now, kit.h.art.more.get("looks", {}).get(kit.h.art._key_now, {}))
 	for i in kit.kegs.size():
 		var g: Dictionary = kit.kegs[i]
 		if g.get("held", false):

@@ -310,7 +310,7 @@ const BIG_3: CfMove = { name: 'big_3', n: 16, loop: true, keys: [
 ] };
 /** THE RECOIL: the gun jumps, its butt past his hip; both boots stay down and plough, toes up, heels in, his seat thrown back behind them, all of him bent over the iron he will not let go of. The game
  * carries him back meanwhile. `k`: how hard. */
-const PLOUGH: Pose = { ...L(9, 6, 0, -22, 16, 24), ...R(3, -9, 0, -22, -34, -36), px: -13, pz: -15, yaw: -24, twist: -16, pitch: 20, bend: 22, faceTurn: 0, faceUp: 8, ...G(-11, -19, -12, -8, 16, 0), ou: 20, oa: 80, shut: 1, em: 0.6 };
+const PLOUGH: Pose = { ...L(2, 9, 0, -22, 22, 30), ...R(11, -11, 0, -22, -26, -30), px: -13, pz: -15, yaw: -24, twist: -16, pitch: 20, bend: 22, faceTurn: 0, faceUp: 8, ...G(-11, -19, -12, -8, 16, 0), ou: 20, oa: 80, shut: 1, em: 0.6 };
 const BIG_GO: CfMove = { name: 'big_go', n: 20, hit: 3, swings: true, keys: [
   at(0, DUG), at(2, DUG, { px: 7, pz: -19, pitch: 22, bend: 12 }), at(3, DUG, { px: 9, pz: -17, pitch: 14, ...G(4, -19, -12, 0, 14, 0) }),
   at(4, { ...L(27, 5, 0, -8, 18, 26), ...R(-14, -7, 0, -6, -44, -40), px: -5, pz: -14, yaw: -32, twist: -20, pitch: 2, bend: 6, faceTurn: 0, faceUp: 8, ...G(-9, -19, -11, -6, 24, 0), ou: 20, oa: 80, shut: 1, em: 0.8 }),

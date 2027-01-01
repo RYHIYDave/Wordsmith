@@ -155,21 +155,22 @@ func _ploughs(dt: float) -> void:
 		_plough.clear()
 		return
 	var feet = room("feet")
-	var a = Answers.of(h)
-	if feet == null or a == null:
+	var T := _things()
+	if feet == null or T == null:
 		return
 	_dust -= dt
 	for k in 2:
 		var p: Vector2 = h.world + on_floor(feet[k], int(now["side"]))
 		if _plough.size() <= k:
-			_plough.append(p)
+			_plough.append({"line": PackedVector2Array([_at(p)]), "t": 0.0})
+			T.furrows.append(_plough[k])
+		if feet[k].z > 7.0:
 			continue
-		if feet[k].z > 5.0:
-			_plough[k] = p
-			continue
-		if p.distance_to(_plough[k]) > 0.16:
-			a.floor_cut(_plough[k], p, 1.0)
-			_plough[k] = p
+		var line: PackedVector2Array = _plough[k]["line"]
+		if line[line.size() - 1].distance_to(_at(p)) > 3.0:
+			line.append(_at(p))
+			_plough[k]["line"] = line
+			T.queue_redraw()
 	if _dust <= 0.0:
 		_dust = 0.07
 		var k := 1 if feet[0].z > 5.0 else randi() % 2
@@ -230,6 +231,23 @@ class Things extends Node2D:
 	var plays: Array = []
 	## one of his balls in flight -> {s, shade, left: how far it had gone when it last left smoke, n}
 	var balls := {}
+	## what his heels have ploughed: {line: places on the screen, t}
+	var furrows: Array = []
+
+	## Two furrows torn by his heels: earth thrown up in clods along both lips, the dark of the trench between, wide where he dug in and running out.
+	func _draw() -> void:
+		for f in furrows:
+			var line: PackedVector2Array = f["line"]
+			if line.size() < 2:
+				continue
+			var a: float = ceilf(clampf((LIES - float(f["t"])) / 0.6, 0.0, 1.0) * 4.0) / 4.0
+			for q in [[1.75, -2.0, Color(0.74, 0.66, 0.56)], [1.55, 1.0, Color(0.42, 0.33, 0.34)], [0.9, 0.0, Color(0.12, 0.08, 0.15)]]:
+				for i in range(1, line.size()):
+					var k := float(i) / line.size()
+					var w: float = (6.5 - 3.5 * k) * float(q[0]) * (0.7 + 0.6 * fposmod(sin(i * 12.9898 + line[0].x) * 43758.5, 1.0))
+					var c := (line[i] + Vector2(0, q[1])).round()
+					var half := Vector2(w, w * 0.5)
+					draw_rect(Rect2(((c - half) / 2.0).round() * 2.0, (half).round() * 2.0), Color(q[2], a))
 
 	func _ready() -> void:
 		name = "CannonThings"
@@ -242,6 +260,11 @@ class Things extends Node2D:
 			q["t"] = float(q["t"]) + dt
 			_show(q)
 		plays = plays.filter(func(q): return is_instance_valid(q["s"]) and not (q["s"] as Node).is_queued_for_deletion())
+		if not furrows.is_empty():
+			for f in furrows:
+				f["t"] = float(f["t"]) + dt
+			furrows = furrows.filter(func(f): return float(f["t"]) < LIES)
+			queue_redraw()
 		of.fly(dt)
 
 	func _show(q: Dictionary) -> void:
@@ -311,6 +334,39 @@ func _row(i: int) -> int:
 			if row == 0 and h.loadout.wfronts(i).has(pair[0]):
 				row = sw.NAMES.find(pair[1])
 	return maxi(0, row)
+
+
+## THE BLASTS OF HIS BARRELS AND OF BROADSIDE as they are painted today (cannoneer_anew-things), their fire his own power as everything else of his: cyan, or the colours of the word on the barrel.
+const FLAMES := ["#fffbe6", "#ffe98a", "#ffc23a", "#ff8a1e", "#e84a14", "#96221a"]
+const MORE_FLAMES := {"#ffe2a4": 1, "#d8481a": 4, "#fffce0": 0}
+
+
+func powder(T) -> void:
+	var row := _row(1)
+	var key := "powder %d" % row
+	if T._key_now == key:
+		return
+	var tones: Array = swipe().TONES[swipe().NAMES[row]] if row > 0 else fx_file.d["more"]["power"]
+	var turn := {}
+	for i in T._cols.size() / 4:
+		var c := Color8(T._cols[i * 4], T._cols[i * 4 + 1], T._cols[i * 4 + 2]).to_html(false)
+		var k: int = FLAMES.find("#" + c)
+		k = int(MORE_FLAMES.get("#" + c, k))
+		if k >= 0 and T._cols[i * 4 + 3] > 0:
+			turn[i] = str(tones[mini(k, tones.size() - 1)]).substr(0, 7) + "%02x" % T._cols[i * 4 + 3]
+	T.relit(key, turn)
+
+
+## The light his power throws over the floor: cyan, or of the word's own stuff.
+func _lit_floor(p: Vector2, r: float, dur: float, row: int) -> void:
+	if not h.fx.Kit.ON:
+		return
+	var of_: String = str(swipe().NAMES[row]) if row > 0 else "hell"
+	var P = h.fx.kit.pile(of_ if of_ in ["hell", "fire", "frost", "lightning", "poison"] else "fire")
+	var had: int = P.glows.size()
+	P.glow_on(p, r, dur)
+	if P.glows.size() > had:
+		P.glows[-1]["fierce"] = true
 
 
 func _worded_ink(row: int) -> ShaderMaterial:
@@ -388,7 +444,7 @@ func told(e: Dictionary, look) -> bool:
 			# (the fire is before him where the gun points toward the eye, behind him where it points away)
 			var before: bool = side in [0, 2, 3, 4, 7]
 			play("flash%d" % (n + 1), at, side, before, 0.0, null, 1.0, _row(2 if big else 0))
-			look._lights(h.world + on_floor(m, side) + way * 0.7, [1.5, 2.0, 2.6][n], 0.18)
+			_lit_floor(h.world + on_floor(m, side) + way * 0.7, [1.5, 2.0, 2.6][n], 0.18, _row(2 if big else 0))
 			if big:
 				return true
 			var L: Dictionary = lists["tap%d" % (n + 1)]
@@ -407,8 +463,9 @@ func told(e: Dictionary, look) -> bool:
 			var n := _nth(e)
 			var p := Vector2(e["x"], e["y"])
 			var small: float = 0.6 if e.get("small", false) else 1.0
-			look._lights(p, 1.5 * small, 0.36)
-			play("strike%d" % (n + 1), _at(p), 0, true, 0.0, fx_file.d["more"]["strike"], small, _row(0))
+			_lit_floor(p, 1.5 * small, 0.36, _row(0))
+			# (what goes up behind him does so behind him)
+			play("strike%d" % (n + 1), _at(p), 0, _at(p).y > _at(h.world).y - 10.0, 0.0, fx_file.d["more"]["strike"], small, _row(0))
 			if whole_floor(p):
 				play(("broken%d" if paved(p) else "burnt%d") % (n + 1), _at(p), 0, false, LIES, null, small)
 			return true
