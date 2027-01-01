@@ -13,14 +13,14 @@ import { quiverOf } from './ranger';
 
 export const FR = 1 / 30, HIT = 10, NEXT = 20, LONG = 28;
 const B = RF_BODY, R = RF_GUARD, D = Math.PI / 180;
-type P = Partial<Bones>;
+export type P = Partial<Bones>;
 const cosd = (a: number): number => Math.cos(a * D), sind = (a: number): number => Math.sin(a * D);
 
 /** One moment. `l`, `r`: where the bow hand and the string hand are; `el`, `er`: the way each elbow looks; `strung`: the string hand is on the string; `turn`: all of him turned round `pivot`, over and above the pose (degrees to his left). */
 export interface At { f: number; p: P; l: V3; r: V3; el: V3; er: V3; strung: boolean; turn: number }
-const bones = (p: P): Bones => ({ ...R, ...p });
-const at0 = (p: P): Skeleton => solve(B, bones(p) as Posed);
-const ARM = (B.upperArm + B.foreArm) * 0.985;
+export const bones = (p: P): Bones => ({ ...R, ...p });
+export const at0 = (p: P): Skeleton => solve(B, bones(p) as Posed);
+export const ARM = (B.upperArm + B.foreArm) * 0.985;
 
 /** A foot: its ankle from where it stands under him, how far up, on its toes by so many degrees (the ball where a flat foot's ball would be), turned, its knee. */
 const onToes = (deg: number): number => (deg > 0 ? B.ball * sind(deg) + B.ankle * cosd(deg) - B.ankle : 0);
@@ -30,22 +30,22 @@ export const F = (x: number, y: number, z = 0, toes = 0, turn = -60, knee = -45)
 /** How far behind the grip the string is, drawn so far (0 at rest, 1 full: art/first/ranger_bones.ts bowOf); and the other way about. */
 const behind = (pull: number): number => RF_BOW.brace + (RF_BOW.draw - RF_BOW.brace) * pull, pulled = (d: number): number => (d - RF_BOW.brace) / (RF_BOW.draw - RF_BOW.brace);
 /** THE STRING DRAWN: `el` the arrow's way up, `roll` how far the bow is laid over to his right (0 upright, 90 flat), `pull` how far drawn; the string hand `from` the middle of his head (forward, left, up on the floor's own measure) or `at` a place, the bow hand on the arrow's line before it: where his arm does not reach so far, both come back along the line. */
-function drawn(f: number, el: number, roll: number, pull: number, from: V3 | { at: V3 }, p: P, o: { er?: V3; el?: V3; turn?: number } = {}): At {
+export function drawn(f: number, el: number, roll: number, pull: number, from: V3 | { at: V3 }, p: P, o: { er?: V3; el?: V3; turn?: number } = {}): At {
   const s = at0(p), aim = heading(0, el), want: V3 = Array.isArray(from) ? add(s.head, from as V3) : (from as { at: V3 }).at, d = behind(pull);
   const w = sub(want, s.shoulderL), a = dot(aim, w), disc = a * a - dot(w, w) + ARM * ARM, most = disc > 0 ? -a + Math.sqrt(disc) : 0, back = Math.max(0, d - most), hand = add(want, mul(aim, -back));
   return { f, p: { ...p, wAz: 0, wEl: el, wRoll: roll, draw: pull }, l: add(hand, mul(aim, d)), r: hand, el: o.el ?? [0.1, 0.5, -0.8], er: o.er ?? [-1, 0, 0.35], strung: true, turn: o.turn ?? 0 };
 }
 /** HIS HANDS APART: each from its own shoulder, a way (degrees to the left of ahead, degrees up) and how much of the arm; the bow's own way. */
-type Reach = readonly [number, number, number];
+export type Reach = readonly [number, number, number];
 /** His string hand over his shoulder at the quiver, an arrow between its fingers. */
-const QUIVER: Reach = [150, 58, 0.52], AT_QUIVER: { el?: V3; er?: V3 } = { er: [0.5, -0.8, 0.8] };
+export const QUIVER: Reach = [150, 58, 0.52], AT_QUIVER: { el?: V3; er?: V3 } = { er: [0.5, -0.8, 0.8] };
 const out = (r: Reach): V3 => mul(heading(r[0], r[1]), ARM * r[2]);
-function loose(f: number, l: Reach, r: Reach, bow: Reach, p: P, o: { el?: V3; er?: V3; turn?: number } = {}): At {
+export function loose(f: number, l: Reach, r: Reach, bow: Reach, p: P, o: { el?: V3; er?: V3; turn?: number } = {}): At {
   const s = at0(p), q = quiverOf(s);
   return { f, p: { ...p, wAz: bow[0], wEl: bow[1], wRoll: bow[2], draw: 0 }, l: add(s.shoulderL, out(l)), r: r === QUIVER ? add(q.mouth, add(mul(q.way, 7), mul(s.chest[0], 1.5))) : add(s.shoulderR, out(r)), el: o.el ?? [0, 0.6, -1], er: o.er ?? [-0.4, -0.7, -0.6], strung: false, turn: o.turn ?? 0 };
 }
 /** His stand as a moment of a move. */
-function guard(f: number, turn = 0): At {
+export function guard(f: number, turn = 0): At {
   const s = at0({}), look = (a: V3, m: V3, b: V3): V3 => sub(m, mul(add(a, b), 0.5));
   return { f, p: { ...R }, l: s.handL, r: s.handR, el: look(s.shoulderL, s.elbowL, s.handL), er: look(s.shoulderR, s.elbowR, s.handR), strung: R.draw >= 0.2, turn };
 }
@@ -54,11 +54,11 @@ const NUM = ['px', 'py', 'pz', 'yaw', 'pitch', 'roll', 'twist', 'bend', 'side', 
 /** Where the ball of a foot is on the floor, seen from its ankle. */
 const ballOf = (toes: number, turn: number): [number, number] => { const v = B.ball * cosd(toes) - B.ankle * sind(toes); return [v * cosd(turn), v * sind(turn)]; };
 /** NO FOOT SLIDES: one that stands at two moments running, its ball less than a hand from where it was, stays on that ball and turns on it; one that goes further is lifted on its way. */
-function stood(from: At[]): { ats: At[]; steps: [number, number][] } {
+function stood(from: At[], slides: readonly [number, number] = [99, 99]): { ats: At[]; steps: [number, number][] } {
   const ats = from.map((a) => ({ ...a, p: { ...a.p } })), steps: [number, number][] = [];
   for (let i = 1; i < ats.length; i++) {
     const up: [number, number] = [0, 0];
-    if (ats[i].turn === ats[i - 1].turn) (['l', 'r'] as const).forEach((k, j) => {
+    if (ats[i].turn === ats[i - 1].turn && !(ats[i].f > slides[0] && ats[i].f <= slides[1])) (['l', 'r'] as const).forEach((k, j) => {
       const A = bones(ats[i - 1].p) as unknown as Record<string, number>, b = bones(ats[i].p) as unknown as Record<string, number>, air = (o: Record<string, number>): number => o[`${k}fz`] - onToes(o[`${k}fp`]);
       if (air(A) > 0.6 || air(b) > 0.6) return;
       const was = ballOf(A[`${k}fp`], A[`${k}ft`]), is = ballOf(b[`${k}fp`], b[`${k}ft`]), dx = A[`${k}fx`] + was[0] - b[`${k}fx`] - is[0], dy = A[`${k}fy`] + was[1] - b[`${k}fy`] - is[1], far = Math.hypot(dx, dy);
@@ -81,11 +81,24 @@ function turned(p: Record<string, number>, hl: V3, hr: V3, deg: number, pivot: r
   q.yaw += deg; q.wAz += deg;
   return { p: q, hl: spin(hl), hr: spin(hr) };
 }
+/** NO LEG IS LONGER THAN IT IS: where a foot is out of reach of its hip, one that stands draws the hips to it, one in the air comes in to them. */
+const LEG = (B.thigh + B.shank) * 0.988;
+function reaching(p: Record<string, number>): void {
+  for (let n = 0; n < 8; n++) {
+    const s = at0(p as P);
+    for (const [k, sg] of [['l', 1], ['r', -1]] as const) {
+      const hip = sg > 0 ? s.hipL : s.hipR, to: V3 = [p[`${k}fx`], sg * B.stance + p[`${k}fy`], B.ankle + p[`${k}fz`]], d = sub(to, hip), far = Math.sqrt(dot(d, d)) - LEG;
+      if (far <= 0) continue;
+      const u = norm(d), air = p[`${k}fz`] - onToes(p[`${k}fp`]) > 0.6;
+      if (air) { p[`${k}fx`] -= u[0] * far; p[`${k}fy`] -= u[1] * far; p[`${k}fz`] = Math.max(0, p[`${k}fz`] - u[2] * far); } else { p.px += u[0] * far * 0.6; p.py += u[1] * far * 0.6; p.pz += u[2] * far * 0.9; }
+    }
+  }
+}
 /** How far round he is at each picture of a move, over and above its poses (the whirl). */
 const TURNS = new WeakMap<Motion, number[]>();
 /** THE MOVE: each number on one smooth curve through its moments (a monotone cubic: never past a moment, never drifting while it holds), his hands from his shoulders on theirs, his elbows by the way they look; while the string hand is on the string it is on the arrow's line. */
-function flow(ats0: At[], more: Partial<Motion> & { pivot?: readonly [number, number] } = {}): Motion {
-  const { pivot = [0, 0], ...motion } = more, { ats, steps } = stood(ats0), n = ats.length, T = ats.map((a) => a.f), cols: number[][] = [], S = ats.map((a) => at0(a.p));
+export function flow(ats0: At[], more: Partial<Motion> & { pivot?: readonly [number, number]; /** from this moment to that his feet skid along the floor */ slides?: readonly [number, number] } = {}): Motion {
+  const { pivot = [0, 0], slides, ...motion } = more, { ats, steps } = stood(ats0, slides), n = ats.length, T = ats.map((a) => a.f), cols: number[][] = [], S = ats.map((a) => at0(a.p));
   for (const k of NUM) cols.push(ats.map((a) => ((bones(a.p) as unknown as Record<string, number>)[k] ?? 0)));
   for (const i of [0, 1, 2]) cols.push(ats.map((a, j) => a.l[i] - S[j].shoulderL[i]));
   for (const i of [0, 1, 2]) cols.push(ats.map((a, j) => a.r[i] - S[j].shoulderR[i]));
@@ -112,6 +125,7 @@ function flow(ats0: At[], more: Partial<Motion> & { pivot?: readonly [number, nu
     let p: Record<string, number> = {};
     NUM.forEach((k, c) => { if ((k !== 'hunch' && k !== 'shrug') || Math.abs(val(c)) > 1e-6) p[k] = val(c); });
     (['lfz', 'rfz'] as const).forEach((k, j) => { if (steps[i][j] > 0) p[k] += steps[i][j] * Math.sin(Math.PI * u); });
+    reaching(p);
     const s = at0(p as P), strung = ats[i].strung && (u < 1e-6 || ats[i + 1].strung);
     p.draw = 0;
     let hl = v3(c0), hr = v3(c0 + 3);
@@ -131,7 +145,7 @@ function flow(ats0: At[], more: Partial<Motion> & { pivot?: readonly [number, nu
   return m;
 }
 /** A picture of a move already made, as the first moment of the next. */
-function was(m: Motion, f: number): At {
+export function was(m: Motion, f: number): At {
   const q = { ...bonesAt(m.keys, R, f * FR) } as Posed & Record<string, unknown>, s = solve(B, q), look = (a: V3, k: V3, b: V3): V3 => sub(k, mul(add(a, b), 0.5));
   for (const k of ['from', 'to', 'mixK', 'lh2', 'rh2']) delete q[k];
   const near = (v: number): number => ((((v + 180) % 360) + 360) % 360) - 180;
@@ -141,8 +155,8 @@ function was(m: Motion, f: number): At {
 
 // ---------------------------------------------------------------------------------------------
 /** The string at his jaw: behind the middle of his head, on its right, a little under it (on the floor's axes). */
-const JAW: V3 = [-1.5, -4.6, -3.4], EAR: V3 = [-6.5, -5.4, -3.4];
-const ahead = { faceTurn: 0, faceUp: 0, faceTilt: 0 };
+export const JAW: V3 = [-1.5, -4.6, -3.4], EAR: V3 = [-6.5, -5.4, -3.4];
+export const ahead = { faceTurn: 0, faceUp: 0, faceTilt: 0 };
 
 // (THE FORCE, docs/art/ATTACK_STANDARD.md: the draw is done by the sixth picture and only deepens after it, creeping; then all of it goes in one: the string hand
 // is not let go of, it is THROWN, each time another way: down and back, up over his head, high behind him. tools/first/ranger_force.ts measures it.)
@@ -155,9 +169,9 @@ function stride(): Motion {
     guard(0),
     // (the bow swings up before him, the front knee with it: the whole of him goes up on the back foot)
     drawn(2.8, 26, 30, 0.45, { at: [15, -5, 56] }, { ...L(17, 1, 11, -22, 6, 6), ...F(-13, -2, 0, 14, -62, -48), px: -2, pz: -2.5, yaw: -58, twist: -14, pitch: -6, roll: 2, bend: -6, side: 0, ...ahead, faceUp: 6 }, { er: [-0.5, -0.8, 0.4] }),
-    drawn(6, 4, 24, 1.0, JAW, line),
-    drawn(9, 2, 18, 1.05, [-2.2, -4.8, -3.2], { ...line, px: -7, pz: -9.8, pitch: -14, bend: -11 }),
-    loose(10, [0, 2, 1], [172, -66, 1], [0, 2, 12], { ...gone, ...F(-24, -1, 2.5, 50, -56, -44), px: 3, pz: -10.5, pitch: 3, bend: -4, yaw: -70, twist: -30 }, { er: [-0.6, -0.8, 0.2] }),
+    drawn(6, 4, 29, 1.0, JAW, line),
+    drawn(9, 2, 27, 1.05, [-2.2, -4.8, -3.2], { ...line, px: -7, pz: -9.8, pitch: -14, bend: -11 }),
+    loose(10, [0, 2, 1], [176, -76, 1], [0, 2, 12], { ...gone, ...F(-24, -1, 2.5, 50, -56, -44), px: 3, pz: -10.5, pitch: 3, bend: -4, yaw: -70, twist: -30 }, { er: [-0.6, -0.8, 0.2] }),
     loose(12, [0, 3, 1], [178, -22, 0.98], [0, -14, 13], gone, { er: [-0.3, -0.5, 0.8] }),
     loose(15.5, [1, -3, 1], [180, -26, 0.95], [2, -26, 20], { ...gone, px: 20, pz: -4.5, pitch: 23 }, { er: [-0.2, -0.6, 0.8] }),
     loose(20, [4, -10, 0.96], [-165, -40, 0.86], [6, -30, 30], { ...gone, ...F(-24, -2, 6, 50, -44, -34), px: 14, pz: -5, yaw: -54, twist: -28, pitch: 14, bend: 0 }, { er: [-0.7, -0.7, 0.1] }),
@@ -167,8 +181,8 @@ function stride(): Motion {
 /** Home: an arrow out of the quiver, on the string, and his stand. */
 function home(T: number): At[] {
   return [
-    loose(23.4, [6, -14, 0.94], QUIVER, [6, -26, 34], { ...L(19, 2, 2, 0, 7, 7), ...F(-19, -3, 0, 20, -34, -26), px: 5, pz: -8.5, yaw: -40, twist: -16, pitch: 12, bend: 8, side: -1, ...ahead }, { ...AT_QUIVER, turn: T }),
-    drawn(26, -16, 20, 0.4, { at: add(at0({}).handR, [0, 0, 1]) }, { ...R, pz: -8 }, { turn: T }),
+    loose(23.4, [6, -14, 0.94], QUIVER, [12, -26, 48], { ...L(19, 2, 2, 0, 7, 7), ...F(-19, -3, 0, 20, -34, -26), px: 5, pz: -8.5, yaw: -40, twist: -16, pitch: 12, bend: 8, side: -1, ...ahead }, { ...AT_QUIVER, turn: T }),
+    drawn(26, -16, 28, 0.4, { at: add(at0({}).handR, [0, 0, 1]) }, { ...R, pz: -8 }, { turn: T }),
     guard(LONG, T),
   ];
 }
@@ -199,20 +213,20 @@ export const TWO = whirl();
 
 // THREE, THE MOON, and after it.
 function moon(): Motion {
-  const knee: P = { ...L(31, 0, 0, -12, 4, 4), ...F(-10, -1, 0, 52, -22, -24), px: -11, py: 0, pz: -22.5, yaw: -74, twist: -12, pitch: -23, roll: 2, bend: -22, side: 2, faceTurn: 0, faceUp: 4, faceTilt: 4 };
-  const spear: P = { ...L(36, 0.5, 0, 0, 4, 4), ...F(-33, -2, 0, 58, -36, -28), px: 11, py: 0, pz: -20.5, yaw: -66, twist: -32, pitch: 31, roll: 0, bend: 8, side: 0, ...ahead };
+  const knee: P = { ...L(28, 0, 0, -12, 4, 4), ...F(-14, -1, 0, 52, -22, -24), px: -14, py: 0, pz: -22.5, yaw: -74, twist: -12, pitch: -23, roll: 2, bend: -22, side: 2, faceTurn: 0, faceUp: 13, faceTilt: 4 };
+  const spear: P = { ...L(36, 0.5, 0, 0, 4, 4), ...F(-17, -2, 0, 60, -36, -28), px: 17, py: 0, pz: -20.5, yaw: -66, twist: -32, pitch: 31, roll: 0, bend: 8, side: 0, ...ahead };
   return flow([
     was(TWO, NEXT),
     loose(1.4, [2, 10, 0.96], QUIVER, [4, 6, 34], { ...L(20, 3, 2.5, 0, 8, 10), ...F(-24, -4, 0, 20, -70, -54), px: -3, pz: -12, yaw: -56, twist: -20, pitch: 4, roll: 0, bend: 0, side: 0, ...ahead, faceUp: 4 }, AT_QUIVER),
     // (up on his toes, the bow to the sky, before he drops)
     drawn(3.2, 34, 26, 0.5, { at: [8, -5, 57] }, { ...L(17, 1, 6, -10, 5, 5), ...F(-19, -2, 0, 30, -60, -46), px: -5, pz: -7, yaw: -60, twist: -14, pitch: -6, roll: 0, bend: -8, side: 0, ...ahead, faceUp: 12 }, { er: [-0.5, -0.8, 0.5] }),
-    drawn(6.2, 9, 25, 1.04, [-3.5, -5.2, -3.4], { ...knee, px: -9.5, pz: -21.5, pitch: -20, bend: -19 }),
-    drawn(9, 6, 27, 1.12, [-5, -5.4, -3], knee),
+    drawn(6.2, 11, 27, 1.04, [-3.5, -5.2, -4.8], { ...knee, px: -12.5, pz: -21.5, pitch: -20, bend: -19 }),
+    drawn(9, 9, 25, 1.12, [-5, -5.4, -5.6], knee),
     // IT LEAVES, and takes him with it
-    loose(10, [0, 6, 1], [176, 48, 1], [0, 5, 19], { ...spear, px: 2, pz: -20, pitch: 12, bend: 2 }, { er: [-0.5, -0.8, 0.5] }),
-    loose(12, [0, 4, 1], [174, 30, 1], [0, -16, 18], spear, { er: [-0.2, -0.5, 1] }),
-    loose(15.5, [0, 0, 1], [178, 18, 0.98], [2, -30, 30], { ...spear, px: 14, pz: -22, pitch: 35 }, { er: [-0.2, -0.6, 0.9] }),
-    loose(20.5, [3, -8, 0.97], [-166, -36, 0.88], [6, -32, 34], { ...spear, ...F(-32, -2, 0, 44, -40, -32), px: 8, pz: -17.5, yaw: -54, twist: -24, pitch: 22, bend: 6 }, { er: [-0.7, -0.7, 0] }),
+    loose(10, [0, 7, 1], [172, 35, 1], [0, 6, 26], { ...spear, px: 7, pz: -19, pitch: 12, bend: 2 }, { er: [-0.5, -0.8, 0.5] }),
+    loose(12, [0, 9, 1], [178, 14, 1], [0, 0, 38], spear, { er: [-0.2, -0.5, 1] }),
+    loose(15.5, [0, 4, 1], [180, 2, 0.98], [4, -8, 46], { ...spear, px: 18, pz: -22, pitch: 34 }, { er: [-0.2, -0.6, 0.9] }),
+    loose(20.5, [3, -8, 0.97], [-166, -36, 0.88], [8, -22, 44], { ...spear, ...F(-32, -2, 0, 44, -40, -32), px: 8, pz: -17.5, yaw: -54, twist: -24, pitch: 22, bend: 6 }, { er: [-0.7, -0.7, 0] }),
     ...home(0),
   ], { hit: HIT * FR });
 }
@@ -221,7 +235,7 @@ export const SHOTS: Readonly<Record<string, Motion>> = { tap1: ONE, tap2: TWO, t
 // ---------------------------------------------------------------------------------------------
 // SHOOTING AS HE GOES: his shots' chest, arms and bow over his run's own legs, ahead, to his left, back and to his right (heroes/kit.gd _way_of), as far through their round as the game has
 // carried him by then; each shot takes up the round where the one before it left it. From the waist up he is the archer of the shot; his hips give half way between the chest and the way
-// he goes; where that would twist him in two he runs backward from the mark instead. THE WHIRL is a leap: both feet off the floor, knees drawn up, round, and running again.
+// he goes; where that would twist him in two he runs backward from the mark instead. THE WHIRL goes round on one foot, the other close over the floor, and he runs on.
 /** How far through his run's round the game has carried him `t` seconds into a shot (it slows him as a shot begins: TUNE.attackSlow). */
 const PACE = 4.6, roundsIn = (t: number): number => (PACE * (0.4 * Math.min(t, 0.18) + Math.max(0, t - 0.18)) * RF_RUN.tile) / RF_RUN.stride;
 const wrap = (d: number): number => ((((d + 180) % 360) + 360) % 360) - 180, within = (v: number, most: number): number => Math.max(-most, Math.min(most, v));
@@ -230,21 +244,21 @@ export function going(m: Motion, way: number, f: number, from: number): Posed {
   const chest = wrap(q.yaw + q.twist - deg), back = Math.abs(wrap(a - chest * 0.6)) > 105, toes = back ? wrap(a + 180) : a;
   // (hips between the chest and the way his feet go; no waist turns further than 62 degrees)
   const hips = chest + within(wrap(toes - chest) * 0.62, 62) * 1, hipYaw = Math.abs(wrap(toes - chest)) > 100 ? chest + Math.sign(wrap(toes - chest)) * 62 : hips, foot = hipYaw + within(wrap(toes - hipYaw), 40);
-  // (the leap: up at the first picture, down at the seventh)
+  // (round on one foot: from the first picture to the seventh)
   const spin = Math.abs(deg) > 0.5 && f < 7.2, k = spin ? Math.sin(Math.PI * Math.min(1, f / 7)) : 0, tuck = Math.min(1, k * 1.7);
   const put = (S: 'l' | 'r', sg: number, t: number): void => {
     const g = runFoot(back ? -t : t), c = cosd(a), s = sind(a), x = back ? -g.x * 0.8 : g.x, o = sg * (B.stance - 1.2), run: V3 = [x * (back ? -1 : 1) * 1, 0, 0];
     // (along the way he goes, each foot a little to its own side of it; what a leg may reach under hips that are turned)
     let X = (back ? -1 : 1) * run[0] * c - o * sind(foot), Y = (back ? -1 : 1) * run[0] * s + o * cosd(foot), Z = back ? g.z * 0.62 : g.z, P = back ? Math.max(0, g.p * 0.6) : g.p;
-    // (drawn up under him in the leap, one knee higher than the other, going round with him)
-    const w = hipYaw + deg, ux = sg > 0 ? 7 : -8, uy = sg * 4;
-    X += (ux * cosd(w) - uy * sind(w) - X) * tuck; Y += (ux * sind(w) + uy * cosd(w) - Y) * tuck; Z += (15 + (sg > 0 ? 9 : 0) - Z) * tuck; P += (44 - P) * tuck;
+    // (the left under him, on its toes, the right close behind it, a hand over the floor, both going round with him)
+    const w = hipYaw + deg, ux = sg > 0 ? 1.5 : -9, uy = sg * 2.5;
+    X += (ux * cosd(w) - uy * sind(w) - X) * tuck; Y += (ux * sind(w) + uy * cosd(w) - Y) * tuck; Z += ((sg > 0 ? onToes(26) : 7) - Z) * tuck; P += ((sg > 0 ? 26 : 40) - P) * tuck;
     q[`${S}fx`] = X; q[`${S}fy`] = Y - sg * B.stance; q[`${S}fz`] = Z; q[`${S}fp`] = P; q[`${S}ft`] = foot + deg; q[`${S}k`] = foot + deg; q[`${S}kUp`] = 0;
   };
   put('l', 1, ph); put('r', -1, ph + 0.5);
   const run = runAt(back ? -ph : ph), lean = back ? 0.35 : 1, tip: [number, number] = [cosd(a) * 9 * lean, sind(a) * 9 * lean];
   // (his trunk: a third of what the shot does with it, and he leans the way he goes)
-  const keep = 0.45, over = { px: q.px * 0.12, py: 0, pz: run.pz + 0.25 * Math.max(-10, q.pz + 6) + 10 * k, pitch: q.pitch * keep + tip[0], roll: q.roll * keep - tip[1] };
+  const keep = 0.45, over = { px: q.px * 0.12, py: 0, pz: run.pz + 0.25 * Math.max(-10, q.pz + 6) + 2.5 * k, pitch: q.pitch * keep + tip[0], roll: q.roll * keep - tip[1] };
   Object.assign(q, over, { yaw: hipYaw + deg, twist: chest - hipYaw, bend: q.bend * 0.7 + 3, side: q.side * 0.7 });
   q.le = elbowFor(B, q, true, [0, 0.5, -1], q.le); q.re = elbowFor(B, q, false, q.draw > 0 ? [-1, 0, 0.35] : [-0.3, -0.6, 0.6], q.re);
   // (the string hand on the string, wherever his shoulders are now)
