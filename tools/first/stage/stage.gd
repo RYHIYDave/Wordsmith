@@ -168,11 +168,17 @@ func _ready() -> void:
 	var floor_ := Node2D.new()
 	floor_.draw.connect(_floor.bind(floor_))
 	add_child(floor_)
+	# (`--floor=none`: he alone, cut out: no ground, no shade, what is not him clear)
+	if arg.get("floor", "") == "none":
+		floor_.visible = false
+		get_viewport().transparent_bg = true
+		RenderingServer.set_default_clear_color(Color(0, 0, 0, 0))
 	fx = Fx.new()
 	add_child(fx)
 	var shade := Node2D.new()
 	shade.draw.connect(_shades.bind(shade))
 	shade.name = "Shade"
+	shade.visible = arg.get("floor", "") != "none"
 	add_child(shade)
 	stands = Node2D.new()
 	stands.y_sort_enabled = true
@@ -271,6 +277,7 @@ func _process(dt0: float) -> void:
 				cut_t = 0.0
 				landed = false
 				h.turn(Vector2(1, 0).rotated(deg_to_rad(float(p[2]))))
+				_step_in()
 				if arg.get("foes", "1") == "1":
 					for q in [[1.9, 0.1], [2.3, 1.0], [2.2, -1.1], [3.1, 0.3]]:
 						_foe(h.world + h.face * float(q[0]) + h.face.orthogonal() * float(q[1]), "small" if q[0] < 3.0 else "medium")
@@ -281,6 +288,7 @@ func _process(dt0: float) -> void:
 				cut_t -= 0.92
 				cut = (cut + 1) % 3
 				landed = false
+				_step_in()
 			list = [14, 19, 20][cut]
 			i = int(cut_t * 30.0 + 0.001)
 			if i >= h.old.count(0, list):
@@ -301,11 +309,20 @@ func _process(dt0: float) -> void:
 		if m.dead and m.t > 2.4:
 			foes.erase(m)
 			m.queue_free()
-	cam.position = (h.position + Vector2(0, -24) - h.nudged).round()
+	cam.position = (h.position + Vector2(0, -24) - h.nudged - stepped * (maxf(0.0, 1.0 - cut_t * 30.0 / 4.0) if cut >= 0 else 0.0)).round()
 	get_node("Shade").queue_redraw()
 	if t >= float(p[1]):
 		t = 0.0
 		plan.pop_front()
+
+## (a third of a tile at the beginning of each: hero.gd STRIKE step, warrior_moves.gd step_left)
+var stepped := Vector2.ZERO
+
+
+func _step_in() -> void:
+	h.world += h.face * 0.33
+	stepped = Iso.to_screen(h.face.x * 0.33, h.face.y * 0.33)
+
 
 func _strike(_list: int) -> void:
 	var best = null

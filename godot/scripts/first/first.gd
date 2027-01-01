@@ -26,11 +26,23 @@ const NUMBERS := {0: "stand", 2: "run", 3: "run1", 4: "run2", 5: "run3", 14: "ta
 	47: "struck_b", 57: "fall"}
 const SWORD := {0: "stand", 2: "run", 14: "tap1", 19: "tap2", 20: "tap3", 39: "leap", 41: "hold_on", 44: "hold", 45: "leap_land", 46: "struck_f", 47: "struck_b", 57: "fall", 116: "rest1", 117: "rest2",
 	118: "rest3"}
+## And back: by which number the swipe and what the words strew know a move of his (swing_path.gd, fx.gd).
+const OLD := {"tap1": 14, "tap2": 19, "tap3": 20, "leap": 39, "hold_on": 41, "hold_end": 43, "hold": 44, "leap_land": 45}
 ## One that is not there yet is its nearest, as far as that is no lie; everything else is his old pictures till it is painted.
 const NEAR := {"town_stand": "stand", "town_run": "run", "run1": "run", "run2": "run", "run3": "run", "stand2": "stand", "stand3": "stand", "rest1": "stand", "rest2": "stand", "rest3": "stand",
 	"struck_f": "stand", "struck_b": "struck_f", "tap2": "tap1", "tap3": "tap2", "town_walk": "town_run"}
 ## What he falls back into when a move is over: a move with pictures left is played to its end there.
 const AT_REST := ["stand", "town_stand", "rest1", "rest2", "rest3"]
+
+
+## The swipe (swipe_true.gd), what the words of a blow are laid with: taken in when it is first wanted; null on the stage of tools/first/stage.sh, which has none.
+static var _swipe_ = null
+
+
+static func swipe():
+	if _swipe_ == null and ResourceLoader.exists("res://scripts/swipe_true.gd"):
+		_swipe_ = load("res://scripts/swipe_true.gd")
+	return _swipe_
 
 
 # --- his file, taken in once ---
@@ -64,6 +76,32 @@ class File extends RefCounted:
 	var _kept: Texture2D
 	## (the colours of the light alone; null: it is in his pictures)
 	var rim: Texture2D = null
+
+	## What lies over him in a blow (`over_inks`: its colours, the lightest first) in a word's colours: `to`, row `row` of swipe_true.gd TONES.
+	func tinted(row: int, to: Array) -> ShaderMaterial:
+		if _tints.has(row):
+			return _tints[row]
+		var cols := PackedByteArray()
+		for c in d["inks"]:
+			var k := Color.html(str(c))
+			cols.append_array(PackedByteArray([k.r8, k.g8, k.b8, k.a8]))
+		var own: Array = d.get("over_inks", [])
+		for i in own.size():
+			var k := Color(str(to[roundi(6.0 * i / maxf(1.0, own.size() - 1.0))]))
+			var o := int(own[i]) * 4
+			cols[o] = k.r8
+			cols[o + 1] = k.g8
+			cols[o + 2] = k.b8
+			cols[o + 3] = 255
+		var m := ShaderMaterial.new()
+		m.shader = Shader.new()
+		m.shader.code = Ink.PLAIN
+		m.set_shader_parameter(&"ink_list", _list(cols))
+		m.set_meta(&"looks_up", true)
+		_tints[row] = m
+		return m
+
+	var _tints := {}
 
 	static func _list(cols: PackedByteArray) -> Texture2D:
 		return Ink.Loader.list_of("first " + cols.hex_encode().md5_text(), cols)
@@ -304,6 +342,11 @@ static func on_floor(p: Vector3, side: int) -> Vector2:
 
 # --- his blow ---
 
+## How far his plain blow reaches (tiles; `was` the rules' own): as far as the blade is drawn.
+func reach(was: float) -> float:
+	return float(file.d.get("reach", was))
+
+
 ## Whether he is in a move that strikes, near its blow.
 func strikes() -> bool:
 	return not now.is_empty() and now["L"].has("hit") and absi(int(now["i"]) - int(now["L"]["hit"])) < 6
@@ -327,6 +370,27 @@ func blow_way(or_: Vector2) -> Vector2:
 	return on.normalized() if on.length() > 0.1 else or_
 
 
+## Whether what he strikes with comes straight down just now, and drives down who it meets (a chop: `down` in his list's `blow`; horde.gd asks too).
+func drives() -> bool:
+	return strikes() and bool(now["L"].get("blow", {}).get("down", false))
+
+
+## He has stopped and what is loose on him has not (cloth.gd): how hard it is carried on past him in this picture, dots a second, by his list's `blow` {slap: [from picture, to picture, how hard]};
+## for a few pictures after it less than 0: blown back.
+func slap() -> float:
+	if now.is_empty():
+		return 0.0
+	var s: Array = now["L"].get("blow", {}).get("slap", [])
+	if s.size() != 3 or int(now["i"]) < int(s[0]):
+		return 0.0
+	return float(s[2]) if int(now["i"]) < int(s[1]) else (-0.3 * float(s[2]) if int(now["i"]) < int(s[1]) + 8 else 0.0)
+
+
+## (his own; answers.gd) How `m` is struck by something of his that is no blade near its picture (a ball, an arrow): {way (on the floor), quiet, and what a list's `blow` may say}; {} as any blow.
+func how_met(_m, _i: int, _quiet: bool) -> Dictionary:
+	return {}
+
+
 ## (each picture) Where what he strikes with goes through the floor, tiles: laid once a blow.
 func _through_floor() -> void:
 	if not strikes() or not now["L"].has("room") or not now["L"]["room"].has("tip") or int(now["i"]) < int(now["L"]["hit"]):
@@ -336,6 +400,8 @@ func _through_floor() -> void:
 	for i in range(int(now["L"]["hit"]) - 1, mini(t.size(), int(now["L"]["hit"]) + 5)):
 		if float(t[i][2]) < 2.5:
 			way.append(h.world + on_floor(Vector3(t[i][0], t[i][1], 0.0), int(now["side"])))
+		elif not way.is_empty():
+			break
 	if way.size() > 1:
 		var a = Answers.of(h)
 		if a != null:
@@ -351,9 +417,144 @@ var _behind: Node2D = null
 var _over: Node2D = null
 
 
-## (hero.gd _with, each time he is shown: `f` the picture he wears) His loose cloth moved on, and the light under it all.
+## What flies over him in a blow (tools/first/bake.ts `over`): over whoever stands before him too, and over the edge drawn round him in a crowd (hero_edge.gd), for the two or three pictures it is seen.
+var _stroke: Sprite2D = null
+
+
+func _over_him(f: Dictionary) -> void:
+	var n := -1
+	var row := 0
+	if f.has("first") and h._sprite.visible and not now.is_empty():
+		var laid := false
+		var sw = swipe() if OLD.has(now["name"]) else null
+		if sw != null and sw.ON and str(cls) in sw.WHO:
+			var w := _words()
+			laid = bool(w[1]) and now["L"].has("path")
+			row = int(w[2])
+			sw.seen(h, OLD[now["name"]], int(now["side"]), int(now["i"]), not laid)
+		if now["L"].has("over") and not laid:
+			n = int(now["L"]["over"][now["side"]][now["i"]])
+	if n < 0:
+		if _stroke != null:
+			_stroke.visible = false
+		return
+	if _stroke == null:
+		_stroke = Sprite2D.new()
+		_stroke.name = "FirstStroke"
+		_stroke.centered = false
+		_stroke.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_stroke.z_index = 55
+		h.add_child(_stroke)
+	var g := file.frame(n)
+	if row > 0:
+		_stroke.texture = g["tex"]
+		_stroke.material = file.tinted(row, swipe().TONES[swipe().NAMES[row]])
+	else:
+		if _stroke.material != null and _stroke.material.has_meta(&"looks_up"):
+			_stroke.material = null
+		Ink.wear(_stroke, g["tex"])
+	_stroke.visible = true
+	_stroke.offset = g["offset"]
+	_stroke.scale = h._sprite.scale
+	_stroke.position = h._sprite.position
+	_stroke.modulate = h._sprite.modulate
+
+
+## WHAT A WORD DOES TO THE LOOK OF A BLOW, asked once a blow: [which blow, whether its own sheet is laid, the row of colours of the painted stroke (0 its own)]. A word made of something (fire, ice,
+## venom, steel) lays its own sheet along the new blade's way (the list's `path`), and the painted stroke is left out; one that only colours a blow (power, wind) colours the painted stroke.
+var _worded := [-1, false, 0]
+
+
+func _words() -> Array:
+	if int(_worded[0]) != _blow:
+		var m := move_of(now["name"])
+		var made: String = swipe().Kit.made_of(h, m)
+		var plain := made == "" or made == "own" or made.begins_with("page_")
+		_worded = [_blow, not plain, swipe().of(h).row_of(m) if plain else 0]
+	return _worded
+
+
+## Which of his three moves a list belongs to: his blow, his hold, his big one.
+static func move_of(what: String) -> int:
+	return 0 if what.begins_with("tap") else 1 if what.begins_with("hold") else 2
+
+
+## A light on him that leaves a short streak where he moves fast: his burning slit, an eye. A list's `eyes` says at which dot of each picture it is SEEN (tools/first/bake.ts `eye`): the streak begins
+## there, on him, and where the picture does not show it there is none. Its tones are the file's `more.streak`, else a friend's cyan.
+const STREAK := ["#5ce6ea", "#1fb0c6", "#0f6f8e"]
+var _eyes: Node2D = null
+var _was: Array = []
+var _was_side := -1
+
+
+func _streak(f: Dictionary, side: int) -> void:
+	var e = null
+	if f.has("first") and h.visible and h._sprite.visible and not now.is_empty() and now["L"].has("eyes"):
+		var of_: Array = now["L"]["eyes"][side]
+		e = of_[clampi(int(now["i"]), 0, of_.size() - 1)]
+	if not e is Array:
+		_was.clear()
+		if _eyes != null:
+			_eyes.visible = false
+		return
+	if _eyes == null:
+		_eyes = Node2D.new()
+		_eyes.name = "FirstEyes"
+		_eyes.z_index = 51
+		_eyes.draw.connect(_draw_streak)
+		h.add_child(_eyes)
+	if side != _was_side:
+		_was.clear()
+	_was_side = side
+	_was.append([h.position + Vector2(0, -h._lift) + Vector2(e[0], e[1]) + Vector2(0.5, 0.5), h._clock])
+	while not _was.is_empty() and (h._clock - float(_was[0][1]) > 0.12 or _was.size() > 12):
+		_was.pop_front()
+	_eyes.visible = _was.size() > 2
+	_eyes.modulate = h._sprite.modulate
+	_eyes.queue_redraw()
+
+
+func _draw_streak() -> void:
+	if _was.size() < 3:
+		return
+	var tones: Array = file.d.get("more", {}).get("streak", STREAK)
+	var pts := PackedVector2Array()
+	var far := 0.0
+	for i in range(_was.size() - 1, -1, -1):
+		var p: Vector2 = _was[i][0] - h.position
+		if not pts.is_empty():
+			far += pts[pts.size() - 1].distance_to(p)
+		pts.append(p)
+	# (standing and running it leaves none: a leap, a lunge, a blow does)
+	if far < 9.0 or far / maxf(0.001, float(_was[_was.size() - 1][1]) - float(_was[0][1])) < 270.0:
+		return
+	var most := minf(far, 8.5)
+	var gone_ := 0.0
+	for i in range(1, pts.size()):
+		var a := pts[i - 1]
+		var b := pts[i]
+		var l := a.distance_to(b)
+		if l < 0.01:
+			continue
+		var k := gone_ / most
+		if k >= 1.0:
+			break
+		# (no longer than that, however far he went in one picture)
+		if gone_ + l > most:
+			b = a + (b - a) * ((most - gone_) / l)
+			l = most - gone_
+		var n := (b - a).normalized().orthogonal()
+		var w0 := 2.0 * (1.0 - k)
+		var w1 := maxf(0.4, 2.0 * (1.0 - (gone_ + l) / most))
+		_eyes.draw_colored_polygon(PackedVector2Array([a + n * w0, b + n * w1, b - n * w1, a - n * w0]), Color(tones[0 if k < 0.3 else 1 if k < 0.65 else 2]))
+		gone_ += l
+
+
+## (hero.gd _with, each time he is shown: `f` the picture he wears) His stroke, his loose cloth moved on, and the light under it all.
 func with(f: Dictionary, side: int, dt: float) -> void:
 	_through_floor()
+	_over_him(f)
+	_streak(f, side)
 	if cloth == null:
 		return
 	if _under == null:
@@ -407,11 +608,13 @@ func _made() -> void:
 
 ## (another hero, another weapon) Nothing of his is left.
 func gone() -> void:
-	for n in [_under, _over]:
+	for n in [_under, _over, _stroke, _eyes]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
 	_under = null
 	_over = null
+	_stroke = null
+	_eyes = null
 
 
 ## His shade (shadows.gd): [[where on the floor from him (tiles), how far it reaches along x and along y (tiles), how dark], ...]: one soft one under all of him, as long as he stands,

@@ -13,8 +13,16 @@
 //   `stride`: how many TILES he goes in one round of a walk, so that his feet grip the floor; without it the round takes as long as it does today.
 //   A move may have more pictures than today's: his way home is played on while he stands (any step or move cuts it).
 //   `blow`: what the world answers when it meets somebody (godot/scripts/first/answers.gd says what may stand in it): `way` [ahead, to his left] the way it goes as it lands ...
+//   `over(side, i)`: what flies over him in a blow, his stroke of steel or the fire of his gun, painted alone (what of him stands before it cut out of it): a layer of its own in the game, so that the
+//   edge drawn round him in a crowd is his and not the stroke's. null where there is none.
+//   `path`: the way of what he strikes with, asked eight times a picture round the blow: a word made of something (fire, ice, venom) lays its own sheet along it in the game, in place of `over`; a word
+//   that only colours a blow (power, wind) colours `over` itself. Without it a word's sheet is not seen on him.
+//   `steady`: a loop that hardly moves (standing): a tone that lies just at the edge of two does not blink as he breathes: each dot of one part takes the middle one of so many pictures before and
+//   after it (3). It wants `part` in its shots.
 //   `room(i)`: places in his own room (x the way he faces, y to his left, z up, in dots) the game needs at picture i: `feet` the middle of each foot, for his shade; `knot` where his
 //   loose cloth is fixed, `trunk` [hips, neck] and `head`, which it may not go through; `tip` and `root` of what he strikes with.
+//   `eye` of a painted picture (a Shot): the dot where a light on his head is SEEN in it, his burning slit, an eye; it leaves a short streak there when he moves fast (its tones:
+//   `more: { streak: [three colours] }`, else a friend's cyan). null where the picture does not show it, from behind or with an arm before it: there it leaves none.
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -30,11 +38,15 @@ import { crc32 } from '../png.mjs';
 /** The eight sides in the game's order (baked_hero.gd SIDES), each painted; how far each turns him to his left is art/warrior_up.ts WU_SPIN. */
 export const SIDES: readonly WuSide[] = ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side'];
 /** A painted picture: `d` red, green, blue, alpha; the floor point under him is dot (ax, ay) of it. */
-export interface Shot { w: number; h: number; d: Uint8ClampedArray | Uint8Array; ax: number; ay: number }
+export interface Shot { w: number; h: number; d: Uint8ClampedArray | Uint8Array; ax: number; ay: number; /** which part of him each dot is of (-1 none), for `steady` */ part?: ArrayLike<number>; /** the dot where a light on his head is seen, null where it is not */ eye?: readonly [number, number] | null }
 export type Room = Record<string, V3 | readonly V3[]>;
 export interface FirstList {
   n: number; fps?: number; hit?: number; stride?: number; blow?: Record<string, unknown>;
   shot: (side: WuSide, i: number) => Shot;
+  over?: (side: WuSide, i: number) => Shot | null;
+  /** The way of what he strikes with, from the picture `at[0] - 1` to `at[1]`, in his room: its root, its tip, the middle of his chest. A word laid on the blow (fire, ice) goes along it. */
+  path?: { at: readonly [number, number]; of: (f: number) => { root: V3; tip: V3; mid: V3 } };
+  steady?: number;
   room?: (i: number) => Room;
 }
 export interface FirstHero {
@@ -42,13 +54,16 @@ export interface FirstHero {
   /** Dots from sole to crown (58 before). */
   tall: number;
   lists: Record<string, FirstList>;
+  /** How far his plain blow reaches now, tiles from the middle of him, where what he strikes with is drawn longer than the rules had it: what one sees is what hits. Left out: as it was. (Only the
+   * Warrior's so far: hero.gd _strike.) */
+  reach?: number;
   /** His loose cloth, hung by the game (godot/scripts/first/cloth.gd says what one is). */
   cloth?: readonly unknown[];
   /** Anything else of his own that his own script (godot/scripts/first/<hero>.gd) reads. */
   more?: Record<string, unknown>;
 }
 
-interface Cut { w: number; h: number; ax: number; ay: number; d: Uint8Array; key: string }
+interface Cut { w: number; h: number; ax: number; ay: number; d: Uint8Array; key: string; /** clear dots to the nearest edge of what he was painted on */ free?: number; /** none are left: something of him is cut off */ off?: boolean; /** the light on his head, from the floor point under him */ eye?: readonly [number, number] }
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '../..');
 const listsOf = async (hero: string): Promise<FirstHero> => ((await import(pathToFileURL(path.join(HERE, `${hero}_lists.ts`)).href)) as { HERO: FirstHero }).HERO;
 
@@ -61,15 +76,45 @@ function cut(s: Shot): Cut {
   for (let y = 0; y < h; y++) d.set(s.d.subarray(((y0 + y) * s.w + x0) * 4, ((y0 + y) * s.w + x0 + w) * 4), y * w * 4);
   for (let i = 3; i < d.length; i += 4) if (!d[i]) d[i - 1] = d[i - 2] = d[i - 3] = 0;
   const ax = s.ax - x0, ay = s.ay - y0;
-  return { w, h, ax, ay, d, key: createHash('md5').update(`${w} ${h} ${ax} ${ay} `).update(d).digest('hex') };
+  // (how many clear dots are left to the nearest edge of what he was painted on; the painters leave its very last row clear, so fewer than two is: cut off)
+  const free = Math.min(x0, y0, s.w - 1 - x1, s.h - 1 - y1);
+  const eye = s.eye ? { eye: [s.eye[0] - s.ax, s.eye[1] - s.ay] as const } : {};
+  return { w, h, ax, ay, d, ...eye, key: createHash('md5').update(`${w} ${h} ${ax} ${ay} `).update(d).digest('hex'), ...(w > 1 ? { free, ...(free < 2 ? { off: true } : {}) } : {}) };
 }
+
+/** Each dot of one part takes the middle tone of the pictures round it, as far as they show the same part there. */
+function steadied(all: readonly Shot[], wide: number): Shot[] {
+  const n = all.length, lum = (d: ArrayLike<number>, i: number): number => d[i] * 3 + d[i + 1] * 6 + d[i + 2];
+  return all.map((me, f) => {
+    if (!me.part) return me;
+    const near = Array.from({ length: 2 * wide + 1 }, (_, i) => all[(((f + i - wide) % n) + n) % n]), d = new Uint8ClampedArray(me.d);
+    for (let i = 0; i < me.part.length; i++) {
+      const p = me.part[i];
+      if (p < 0) continue;
+      for (let w = wide; w > 0; w--) {
+        const q = near.slice(wide - w, wide + w + 1);
+        if (!q.every((a) => a.part![i] === p)) continue;
+        const mid = q.map((a) => [lum(a.d, i * 4), a] as const).sort((a, b) => a[0] - b[0])[w][1];
+        for (let c = 0; c < 3; c++) d[i * 4 + c] = mid.d[i * 4 + c];
+        break;
+      }
+    }
+    return { ...me, d };
+  });
+}
+const NONE: Cut = { w: 0, h: 0, ax: 0, ay: 0, d: new Uint8Array(0), key: '' };
 
 // --- one of the painters, side by side
 if (!isMainThread && workerData?.first) {
   const H = await listsOf(workerData.first as string);
   parentPort!.on('message', ([name, side]: [string, WuSide]) => {
     const L = H.lists[name], out: Cut[] = [];
-    try { for (let i = 0; i < L.n; i++) out.push(cut(L.shot(side, i))); } catch (e) { parentPort!.postMessage({ name, side, error: `${(e as Error).stack}` }); return; }
+    // (his pictures, then what lies over them)
+    try {
+      const shots = Array.from({ length: L.n }, (_, i) => L.shot(side, i));
+      for (const s of L.steady ? steadied(shots, L.steady) : shots) out.push(cut(s));
+      if (L.over) for (let i = 0; i < L.n; i++) { const o = L.over(side, i); out.push(o ? cut(o) : { ...NONE, d: new Uint8Array(0) }); }
+    } catch (e) { parentPort!.postMessage({ name, side, error: `${(e as Error).stack}` }); return; }
     parentPort!.postMessage({ name, side, out }, out.map((c) => c.d.buffer as ArrayBuffer));
   });
   parentPort!.postMessage('ready');
@@ -120,13 +165,20 @@ async function main(): Promise<void> {
   });
   for (const n of todo) fs.writeFileSync(fileOf(n), zlib.gzipSync(JSON.stringify(SIDES.map((s) => got.get(n)![s].map((c) => ({ ...c, d: Buffer.from(c.d).toString('base64') })))), { level: 1 }));
   // --- each picture once, laid on sheets in the order of the lists
-  const all: Cut[] = [], where = new Map<string, number>(), at: Record<string, number[][]> = {}, order: number[] = [];
+  const all: Cut[] = [], where = new Map<string, number>(), at: Record<string, number[][]> = {}, over: Record<string, number[][]> = {}, eyes: Record<string, (readonly [number, number] | 0)[][]> = {}, order: number[] = [];
   for (const n of names) {
     const sides = got.has(n) ? SIDES.map((s) => got.get(n)![s]) : (JSON.parse(zlib.gunzipSync(fs.readFileSync(fileOf(n))).toString()) as (Omit<Cut, 'd'> & { d: string })[][]).map((s) => s.map((c) => ({ ...c, d: new Uint8Array(Buffer.from(c.d, 'base64')) })));
     const mine: number[] = [];
-    at[n] = sides.map((s) => s.map((c) => { let i = where.get(c.key); if (i === undefined) { i = all.push(c) - 1; where.set(c.key, i); mine.push(i); } return i; }));
+    const told = sides.map((s) => s.map((c) => { if (!c.w) return -1; let i = where.get(c.key); if (i === undefined) { i = all.push(c) - 1; where.set(c.key, i); mine.push(i); } return i; })), many = H.lists[n].n;
+    sides.forEach((s, k) => { const cutOff = s.flatMap((c, i) => (c.off ? [i < many ? `${i}` : `${i - many} (over him)`] : [])); if (cutOff.length) console.log(`CUT OFF AT THE EDGE OF ITS CANVAS: ${n} from ${SIDES[k]}, pictures ${cutOff.join(', ')}`); });
+    at[n] = told.map((s) => s.slice(0, many));
+    if (told.some((s) => s.slice(many).some((i) => i >= 0))) over[n] = told.map((s) => s.slice(many));
+    if (sides.some((s) => s.some((c) => c.eye))) eyes[n] = sides.map((s) => s.slice(0, many).map((c) => c.eye ?? 0));
     order.push(...mine.sort((a, b) => all[b].h - all[a].h));
   }
+  // (the colours of what lies over him, the lightest first: what a word colours)
+  const overs = new Set(Object.values(over).flatMap((s) => s.flat()).filter((i) => i >= 0)), shine = new Set<number>();
+  for (const i of overs) { const c = all[i], u = new Uint32Array(c.d.buffer, c.d.byteOffset, c.w * c.h); for (const v of u) if (v >>> 24) shine.add(v); }
   const count = new Map<number, number>();
   for (const c of all) { const u = new Uint32Array(c.d.buffer, c.d.byteOffset, c.w * c.h); for (const v of u) if (v >>> 24) count.set(v, (count.get(v) ?? 0) + 1); }
   let cols = [...count].sort((a, b) => b[1] - a[1]).map(([c]) => c);
@@ -155,15 +207,18 @@ async function main(): Promise<void> {
   for (const f of fs.readdirSync(to)) if (/^.*-\d+\.png$/.test(f) && f.startsWith(`${hero}-`) && Number(f.slice(hero.length + 1, -4)) >= sheets.length) for (const g of [f, `${f}.import`]) fs.rmSync(path.join(to, g), { force: true });
   let bytes = 0;
   sheets.forEach((s, i) => { const h = Math.min(H2, (s.h + 3) & ~3), png = greyPng(W, h, s.d.subarray(0, W * h)); bytes += png.length; fs.writeFileSync(path.join(to, `${hero}-${i}.png`), png); });
+  const light = (c: number): number => (c & 255) * 3 + ((c >>> 8) & 255) * 6 + ((c >>> 16) & 255);
   const hex = (c: number): string => `#${[0, 8, 16, 24].map((k) => ((c >>> k) & 255).toString(16).padStart(2, '0')).join('')}`;
   const lists = Object.fromEntries(names.map((n) => {
-    const { n: many, fps, hit, stride, blow, room } = H.lists[n], rooms = room ? Array.from({ length: many }, (_, i) => room(i)) : [], keys = [...new Set(rooms.flatMap((r) => Object.keys(r)))];
-    return [n, { n: many, fps: fps ?? 30, ...(hit === undefined ? {} : { hit }), ...(stride === undefined ? {} : { stride }), ...(blow ? { blow } : {}), at: at[n], ...(keys.length ? { room: Object.fromEntries(keys.map((k) => [k, rooms.map((r) => round(r[k]))])) } : {}) }];
+    const { n: many, fps, hit, stride, blow, room, path: way } = H.lists[n], places = way ? Array.from({ length: (way.at[1] - way.at[0] + 1) * 8 + 1 }, (_, k) => way.of(way.at[0] - 1 + k / 8)).flatMap((q) => [...q.root, ...q.tip, ...q.mid]) : [], rooms = room ? Array.from({ length: many }, (_, i) => room(i)) : [], keys = [...new Set(rooms.flatMap((r) => Object.keys(r)))];
+    return [n, { n: many, fps: fps ?? 30, ...(hit === undefined ? {} : { hit }), ...(stride === undefined ? {} : { stride }), ...(blow ? { blow } : {}), at: at[n], ...(over[n] ? { over: over[n] } : {}), ...(eyes[n] ? { eyes: eyes[n] } : {}), ...(way ? { path: { sub: 8, at: way.at, p: places.map(round) } } : {}), ...(keys.length ? { room: Object.fromEntries(keys.map((k) => [k, rooms.map((r) => round(r[k]))])) } : {}) }];
   }));
-  const json = JSON.stringify({ hero: H.hero, tall: H.tall, sheets: sheets.map((_, i) => `${hero}-${i}.png`), inks: ['#00000000', ...cols.map(hex)], frames, lists, ...(H.cloth ? { cloth: H.cloth } : {}), ...(H.more ? { more: H.more } : {}) });
+  const json = JSON.stringify({ hero: H.hero, tall: H.tall, ...(H.reach ? { reach: H.reach } : {}), sheets: sheets.map((_, i) => `${hero}-${i}.png`), inks: ['#00000000', ...cols.map(hex)], ...(shine.size ? { over_inks: [...shine].sort((a, b) => light(b) - light(a)).map((c) => num.get(c) ?? 0) } : {}), frames, lists, ...(H.cloth ? { cloth: H.cloth } : {}), ...(H.more ? { more: H.more } : {}) });
   fs.writeFileSync(path.join(to, `${hero}.json`), json);
   const dots = sheets.reduce((a, s) => a + W * Math.min(H2, (s.h + 3) & ~3), 0);
   console.log(`${hero}: ${names.map((n) => `${n} ${H.lists[n].n}`).join(', ')}; painted now ${todo.length ? todo.join(', ') : 'nothing'}`);
+  const near = Math.min(...all.map((c) => c.free ?? Infinity));
+  if (Number.isFinite(near)) console.log(near < 2 ? 'SOMETHING IS CUT OFF BY ITS CANVAS (told above)' : `nothing is cut off by its canvas: the nearest any picture comes to the edge of it is ${near} dots`);
   console.log(`${all.length} pictures on ${sheets.length} sheets, ${cols.length} colours, ${(dots / 1048576).toFixed(1)} MB held, ${(bytes / 1048576).toFixed(2)} MB on the disk, ${((Date.now() - t0) / 1000).toFixed(1)} s`);
 }
 if (isMainThread && process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();
