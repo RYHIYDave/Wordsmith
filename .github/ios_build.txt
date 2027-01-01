@@ -85,3 +85,4 @@ Second run: on a Mac with Xcode 26 (Godot 4.7.2's iPhone template needs it).
 29 Dec 2026, the fourth update of the day: the Meldstone has a quest: pick up the Meldstone, bring it to town, give it to the wordsmith.
 30 Dec 2026: every floor has its own enemies and one borrowed kind at most, a different one on every floor.
 30 Dec 2026, the second update of the day: the game takes less memory; frost and arrow rain no longer show as black boxes on phones.
+1 Jan 2027: the Gunslinger is now called the Spellslinger.
