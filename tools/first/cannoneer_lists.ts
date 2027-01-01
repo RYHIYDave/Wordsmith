@@ -6,7 +6,7 @@ import type { CfSide } from '../../src/art/first/cannoneer';
 import { CF_GUN, gunAt } from '../../src/art/first/cannoneer_bones';
 import type { CfMove } from '../../src/art/first/cannoneer_bones';
 import { CF_MOVES } from '../../src/art/first/cannoneer_stands';
-import { BARREL_AT, BOOT_AT, CF_BLOWS, posed } from '../../src/art/first/cannoneer_moves';
+import { BARREL_AT, BOOT_AT, CF_BLOWS, posed as posedNow } from '../../src/art/first/cannoneer_moves';
 import { WU_RIM } from '../../src/art/warrior_up';
 import { lerp3 } from '../../src/art/skeleton';
 import type { V3 } from '../../src/art/skeleton';
@@ -14,6 +14,9 @@ import { paintWithoutCanvas } from '../../tests/helpers';
 import type { FirstHero, FirstList, Shot } from './bake';
 paintWithoutCanvas();
 
+/** (each pose worked out once, whoever asks) */
+const POSED = new Map<string, ReturnType<typeof posedNow>>();
+const posed = (m: CfMove, f: number): ReturnType<typeof posedNow> => { const k = `${m.name} ${f}`; let p = POSED.get(k); if (!p) POSED.set(k, (p = posedNow(m, f))); return p; };
 const C = CF_CANVAS, DRAFT = process.env.DRAFT === '1';
 /** Every `step`th picture of a move; `kegs`: 0 he himself, 1 to 3 what that keg adds to him with one less, 9 all of them on him; `only`: painted from these sides alone, from the others as from the first. */
 function list(m: CfMove, step: number, kegs: number, more: Partial<FirstList> = {}, only: readonly string[] | null = null): FirstList {
@@ -42,12 +45,12 @@ const lists: Record<string, FirstList> = {};
 /** (how many of his pictures a second: what is slow needs fewer) */
 /** (THE GREAT SHOT TURNS HIM THE WAY HIS GUN IS SEEN: to his left from the front left, the left and the back left, to his right from the rest; each way is painted only from its own sides: first/cannoneer.gd) */
 const LEFT = ['frontL', 'sideL', 'backL'], RIGHT = ['front', 'back', 'toward', 'away', 'side'];
-const HALVED = ['cannonball', 'big_in', 'big_1', 'big_2', 'big_3', 'big_end', 'big_walk', 'big_walk_2', 'big_walk_3', 'fall', 'stand2'];
+const HALVED = ['stand2'];
 for (const k of DRAFT ? [0] : [0, 1, 2, 3]) {
   const nm = (n: string): string => (k ? `${n}+${k}` : n);
-  lists[nm('stand')] = list(CF_MOVES.stand, 3, k);
+  lists[nm('stand')] = list(CF_MOVES.stand, 2, k);
   lists[nm('run')] = list(CF_MOVES.run, 1, k, { stride: (PACE * CF_MOVES.run.n) / 30 });
-  lists[nm('town_stand')] = list(CF_MOVES.town_stand, 3, k);
+  lists[nm('town_stand')] = list(CF_MOVES.town_stand, 2, k);
   lists[nm('town_run')] = list(CF_MOVES.town_walk, 1, k, { stride: (PACE * 0.62 * CF_MOVES.town_walk.n) / 30 });
   for (const [name, m] of Object.entries(CF_BLOWS)) {
     if (name === 'ready') continue;
@@ -61,15 +64,15 @@ for (const k of DRAFT ? [0] : [0, 1, 2, 3]) {
 /** THE END OF BROADSIDE, each out of its own recoil: what of that is left as he stops, then he laughs (the game goes over to it when the recoil has had its time). */
 function end(go: CfMove, from: number, k: number): FirstList {
   const back = list(go, 1, k), mirth = list(CF_BLOWS.big_end, 1, k), pics: [FirstList, number][] = [];
-  for (let f = from; f < go.n; f += 2) pics.push([back, f]);
-  for (let f = 0; f <= CF_BLOWS.big_end.n; f += 2) pics.push([mirth, f]);
-  return { n: pics.length, fps: 15, ...(k ? {} : { room: (i: number) => pics[i][0].room!(pics[i][1]) }), shot: (s, i) => pics[i][0].shot(s, pics[i][1]) };
+  for (let f = from; f < go.n; f++) pics.push([back, f]);
+  for (let f = 0; f <= CF_BLOWS.big_end.n; f++) pics.push([mirth, f]);
+  return { n: pics.length, fps: 30, ...(k ? {} : { room: (i: number) => pics[i][0].room!(pics[i][1]) }), shot: (s, i) => pics[i][0].shot(s, pics[i][1]) };
 }
-for (const k of DRAFT ? [0] : [0, 1, 2, 3]) { const nm = (n: string): string => (k ? `${n}+${k}` : n); lists[nm('big_end')] = end(CF_BLOWS.big_go, 19, k); lists[nm('big_end_3')] = end(CF_BLOWS.big_go_3, 18, k); }
+for (const k of DRAFT ? [0] : [0, 1, 2, 3]) { const nm = (n: string): string => (k ? `${n}+${k}` : n); lists[nm('big_end')] = end(CF_BLOWS.big_go, 19, k); lists[nm('big_end_3')] = end(CF_BLOWS.big_go_3, 19, k); }
 if (!DRAFT) {
   const SEEN = ['front', 'toward', 'frontL'];
-  lists.card_stand = list(CF_MOVES.town_stand, 3, 9, {}, SEEN);
-  lists.card_guard = list(CF_MOVES.stand, 3, 9, {}, SEEN);
+  lists.card_stand = list(CF_MOVES.town_stand, 2, 9, {}, SEEN);
+  lists.card_guard = list(CF_MOVES.stand, 2, 9, {}, SEEN);
   lists.card_run = list(CF_MOVES.town_walk, 2, 9, {}, SEEN);
   lists.card_ready = list(CF_BLOWS.ready, 2, 9, {}, SEEN);
 }

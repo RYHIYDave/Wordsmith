@@ -4,6 +4,7 @@
 //   as wide as two men's, a trunk like a cask, legs a hip and a half apart, forearms like hams, a head that is small on all that and pushed forward.
 //   x is the way he faces, y to his left, z up; picture dots; degrees. The joints are named as in art/skeleton.ts.
 //   THE GUN IS ON NUMBERS OF ITS OWN (from the middle of his chest: `gx gy gz`; its way `gaz gel`; its roll `grl`), and his hands are put on it: so that they never slide on the iron.
+import { builtAs, trued } from './cannoneer_feet';
 import { about, add, cross, heading, lerp3, norm, solve, standing, sub, trunkOf } from '../skeleton';
 import type { Bones, Build, Posed, Skeleton, V3 } from '../skeleton';
 
@@ -89,6 +90,8 @@ export interface CfMove {
   fps?: number;
   /** His kegs and his shirt swing after him. */
   swings?: boolean;
+  /** HE FLOWS (`flowed`): only what lies between these two pictures is sudden. `soft`: how many pictures a change takes at the least, about; `breath`: how deep he breathes in it. */
+  flow?: { blow?: readonly (readonly [number, number])[]; soft?: number; breath?: number };
 }
 const LEN_ROD = CF_ROD;
 
@@ -132,6 +135,41 @@ const overR = (u: number): number => cfIron(u) + 1.5;
 const B = CF_BUILD, BASE = standing(B);
 const chestC = (s: Skeleton): V3 => trunkOf(B, s)[0].c;
 const bonesOf = (n: Record<string, number>): Posed => ({ ...BASE, ...n, lhIn: 2, rhIn: 2 } as unknown as Posed);
+/** HE FLOWS. Every number of a move is drawn out over its neighbours in time (as a stiff wire laid through its places), but for the blow and the two ends, which stay what they are. THE HIPS GO FIRST: belly,
+ * chest, shoulders, gun and the free hand come each a little after; and under it all he breathes, no two pictures alike. */
+const LATE: Record<string, number> = { pitch: 0.7, bend: 0.9, twist: 0.9, side: 0.7, hunch: 1.3, shrug: 1.3, faceTurn: 1.1, faceUp: 1.5, faceTilt: 1.5, gun: 1.6, hand: 1.9 };
+const BREATH: Record<string, readonly [number, number, number]> = { pz: [0.85, 21, 0], bend: [1.3, 21, 0.3], py: [0.5, 27, 0.2], side: [0.9, 27, 0.55], hunch: [1, 21, 0.5], gel: [1.3, 21, 0.62], gaz: [0.9, 27, 0.1], faceUp: [1, 23, 0.75], handz: [0.7, 21, 0.45], handx: [0.6, 27, 0.8] };
+const FINE = 2, WIRES = new WeakMap<CfMove, Map<string, Float64Array[]>>(), DONE = new WeakMap<CfMove, Map<string, Float64Array>>();
+const ease3 = (x: number): number => { x = Math.max(0, Math.min(1, x)); return x * x * x * (x * (6 * x - 15) + 10); };
+/** How free of blow and ends a picture is, 0 to 1. */
+function loose(m: CfMove, f: number): number {
+  return ease3(Math.min(f, m.n - f, ...(m.flow?.blow ?? []).map(([b0, b1]) => (f < b0 ? b0 - f : f > b1 ? f - b1 : 0))) / 3);
+}
+/** The wire: what each picture's place becomes out of all the places. */
+function wire(m: CfMove, soft: number, even = false): Float64Array[] {
+  const N = m.n * FINE + 1, sudden = (f: number): boolean => (m.flow?.blow ?? []).some(([b0, b1]) => f >= b0 && f <= b1), k = Math.pow((soft * FINE) / (2 * Math.PI), 4), A = Array.from({ length: N }, () => new Float64Array(2 * N));
+  for (let i = 0; i < N; i++) { const f = i / FINE, w = i === 0 || i === N - 1 ? 1e5 : !even && sudden(f) ? 1500 : 1; A[i][i] += w; A[i][N + i] = w; }
+  for (let i = 1; i < N - 1; i++) { const q = [[i - 1, 1], [i, -2], [i + 1, 1]] as const; for (const [a, x] of q) for (const [b, y] of q) A[a][b] += k * x * y; }
+  for (let i = 0; i < N; i++) { const p = A[i][i]; for (let j = i; j < 2 * N; j++) A[i][j] /= p; for (let r = 0; r < N; r++) { const q = A[r][i]; if (r === i || q === 0) continue; for (let j = i; j < 2 * N; j++) A[r][j] -= q * A[i][j]; } }
+  return A.map((a) => a.slice(N));
+}
+function flowed(m: CfMove, xs: number[], places: () => number[], f: number, what: string): number {
+  let done = DONE.get(m); if (!done) DONE.set(m, (done = new Map()));
+  let o = done.get(what);
+  if (!o) {
+    const ys = places();
+    const foot = /^[lr](f[xyzpt]|k|kUp)$/.test(what), soft = (m.flow?.soft ?? 7) * (foot ? 0.95 : what.startsWith('elbow') ? 1.6 : 1), late = LATE[what] ?? (/^(gaz|gel|grl|gun[xyz])$/.test(what) ? LATE.gun : /^hand/.test(what) ? LATE.hand : 0), N = m.n * FINE + 1, first = m.flow?.blow?.[0]?.[0] ?? 0;
+    let all = WIRES.get(m); if (!all) WIRES.set(m, (all = new Map()));
+    const even = what.startsWith('elbow'); let W = all.get(`${soft}${even}`); if (!W) all.set(`${soft}${even}`, (W = wire(m, soft, even)));
+    const y = Float64Array.from({ length: N }, (_, i) => curve(xs, ys, i / FINE - late * loose(m, i / FINE) * (i / FINE < first ? 0.3 : 1), false)), same = y.every((v) => Math.abs(v - y[0]) < 1e-9);
+    o = same ? y : Float64Array.from(W, (w) => { let t = 0; for (let j = 0; j < N; j++) t += w[j] * y[j]; return t; });
+    const b = BREATH[what];
+    if (b && m.flow?.breath !== 0) for (let i = 0; i < N; i++) o[i] += b[0] * (m.flow?.breath ?? 1) * loose(m, i / FINE) * Math.sin((i / FINE / b[1] + b[2]) * 2 * Math.PI);
+    done.set(what, o);
+  }
+  const t = Math.max(0, Math.min(m.n, f)) * FINE, i = Math.min(o.length - 2, Math.floor(t)), q = t - i;
+  return o[i] + (o[i + 1] - o[i]) * q;
+}
 interface Known { key: Pose; n: Record<string, number>; gunRel: V3; gunAbs: V3; l: V3; r: V3; lAbs: V3; rAbs: V3; loc: number[]; kegRel: V3; kegAbs: V3 }
 type Rot3 = readonly [V3, V3, V3];
 const into = (r: Rot3, v: V3): V3 => [v[0] * r[0][0] + v[1] * r[0][1] + v[2] * r[0][2], v[0] * r[1][0] + v[1] * r[1][1] + v[2] * r[1][2], v[0] * r[2][0] + v[1] * r[2][1] + v[2] * r[2][2]];
@@ -181,6 +219,9 @@ function knownOf(m: CfMove, rest: Pose): Known[] {
     const lAbs = holdOf(key.l ?? 'under', true, n, gun, keg, rod) ?? free(true), rAbs = holdOf(key.r ?? 'gun', false, n, gun, keg, rod) ?? free(false);
     return { key, n, gunRel: sub(gunAbs, c), gunAbs, kegRel: sub(kegAbs, c), kegAbs, l: sub(lAbs, c), r: sub(rAbs, c), lAbs, rAbs, loc };
   });
+  // (a barrel not there yet, or no longer, is where it is first seen, or was last)
+  out.forEach((k, i) => { if (k.key.k) return; const near = out!.map((q, j) => [q, Math.abs(j - i)] as const).filter((q) => q[0].key.k).sort((x, y) => x[1] - y[1])[0]?.[0]; if (!near) return; k.kegRel = near.kegRel; k.kegAbs = near.kegAbs; k.key.kf = near.key.kf; for (const c of ['kaz', 'kel', 'cl', 'cr', 'cz', 'crz']) k.n[c] = near.n[c]; });
+  out.forEach((k, i) => { if (k.key.d) return; const near = out!.map((q, j) => [q, Math.abs(j - i)] as const).filter((q) => q[0].key.d).sort((x, y) => x[1] - y[1])[0]?.[0]; if (near) for (const c of ['dd', 'rh']) k.n[c] = near.n[c]; });
   // (round by the short way from key to key)
   for (let i = 1; i < out.length; i++) for (const j of [3, 5]) { const was = out[i - 1].loc[j]; while (out[i].loc[j] - was > 180) out[i].loc[j] -= 360; while (out[i].loc[j] - was < -180) out[i].loc[j] += 360; }
   CACHE.set(m, out);
@@ -209,43 +250,106 @@ export interface CfPosed {
   /** By how much a hand does not reach what it holds: nought in a good pose. */
   miss: number;
 }
+/** WHICH WAY HIS ELBOWS STAND OUT from the line between shoulder and hand, in every picture of a move, each drawn out over its neighbours: by how much more an elbow is turned for that. */
+/** HIS FEET, each a foot that bends at the ankle alone and no further than an ankle does (cannoneer_feet.ts). */
+function feetOf(_m: CfMove, _rest: Pose, _f: number, s: Skeleton): Skeleton { builtAs(B); return trued(s); }
+interface Swing { u: V3[]; r: V3[]; turn: number[] }
+const ELBOWS = new WeakMap<CfMove, Swing[]>();
+const dot3 = (a: V3, b: V3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const along3 = (s: Skeleton, left: boolean): V3 => norm(sub(left ? s.handL : s.handR, left ? s.shoulderL : s.shoulderR));
+const square = (v: V3, u: V3): V3 => { const k = dot3(v, u); return norm([v[0] - u[0] * k, v[1] - u[1] * k, v[2] - u[2] * k], [0, 0, -1]); };
+const outward = (s: Skeleton, left: boolean): V3 => square(sub(left ? s.elbowL : s.elbowR, left ? s.shoulderL : s.shoulderR), along3(s, left));
+/** (a way that stood square to `a`, carried over to stand square to `b` by the shortest turn) */
+const carried = (v: V3, a: V3, b: V3): V3 => { const x = cross(a, b), l = Math.hypot(x[0], x[1], x[2]); return l < 1e-6 ? v : square(about(v, [x[0] / l, x[1] / l, x[2] / l], Math.atan2(l, dot3(a, b)) * deg), b); };
+const turnOf = (v: V3, r: V3, u: V3): number => Math.atan2(dot3(v, cross(u, r)), dot3(v, r)) * deg;
+function elbowsOf(m: CfMove, rest: Pose, f: number, pose: (l: number, r: number) => Skeleton): [number, number] {
+  let o = ELBOWS.get(m);
+  if (!o) {
+    const q = Array.from({ length: m.n + 1 }, (_, x) => poseCf(m, rest, x, false, true) as unknown as { way: V3[]; line: V3[] });
+    o = [0, 1].map((k) => {
+      const u = q.map((x) => x.line[k]), r: V3[] = [q[0].way[k]], turn = [0];
+      for (let x = 1; x < q.length; x++) { r.push(carried(r[x - 1], u[x - 1], u[x])); let t = turnOf(q[x].way[k], r[x], u[x]); while (t - turn[x - 1] > 180) t -= 360; while (t - turn[x - 1] < -180) t += 360; turn.push(t); }
+      return { u, r, turn };
+    });
+    ELBOWS.set(m, o);
+  }
+  const p0 = pose(0, 0), p1 = pose(1, 1), xs = o[0].turn.map((_, i) => i), x = Math.max(0, Math.min(m.n, Math.round(f)));
+  return ([true, false] as const).map((left, k) => { const w = o![k], u = along3(p0, left), r = carried(w.r[x], w.u[x], u), now = turnOf(outward(p0, left), r, u); let one = turnOf(outward(p1, left), r, u) - now; if (Math.abs(one) > 180) one -= Math.sign(one) * 360; return (flowed(m, xs, () => w.turn, f, `elbow${k}`) - now) * (one < 0 ? -1 : 1); }) as unknown as [number, number];
+}
 /** HIM at picture `f` of a move (a fraction will do). `past`: at what picture his neckcloth was (for the way it is blown). */
-export function poseCf(m: CfMove, rest: Pose, f: number, blown = true): CfPosed {
+export function poseCf(m: CfMove, rest: Pose, f: number, blown = true, probe = false): CfPosed {
   const ks = knownOf(m, rest), xs = m.keys.map((k) => k.f), loop = !!m.loop, end = xs[xs.length - 1];
   if (loop) f = ((f % end) + end) % end;
   let i = 0;
   while (i < ks.length - 1 && f >= xs[i + 1] - 1e-6) i++;
-  const a = ks[i], z = ks[Math.min(ks.length - 1, i + 1)], at = (g: (k: Known) => number): number => curve(xs, ks.map(g), f, loop);
-  const v3 = (g: (k: Known) => V3): V3 => [at((k) => g(k)[0]), at((k) => g(k)[1]), at((k) => g(k)[2])];
+  const a = ks[i], z = ks[Math.min(ks.length - 1, i + 1)], flow = !loop && !!m.flow;
+  // (standing he breathes too, in whole breaths to a round, never quite still)
+  const calm = (what: string): number => { const b = loop && m.flow ? BREATH[what] : undefined; return b ? b[0] * (m.flow?.breath ?? 1) * Math.sin((f * Math.round(end / b[1]) / end + b[2]) * 2 * Math.PI) : 0; };
+  const at = (g: (k: Known) => number, what = ''): number => (flow ? flowed(m, xs, () => ks.map(g), f, what) : curve(xs, ks.map(g), f, loop) + calm(what));
+  const v3 = (g: (k: Known) => V3, what = ''): V3 => [at((k) => g(k)[0], what && `${what}x`), at((k) => g(k)[1], what && `${what}y`), at((k) => g(k)[2], what && `${what}z`)];
   const n: Record<string, number> = {};
-  for (const c of NUM) n[c] = at((k) => k.n[c]);
+  for (const c of NUM) n[c] = at((k) => k.n[c], c);
   const s0 = solve(B, bonesOf({ ...n, lhx: 20, lhy: 9, lhz: 40, rhx: 20, rhy: -9, rhz: 40 })), c = chestC(s0);
-  const gunP = a.key.gf && z.key.gf ? v3((k) => k.gunAbs) : add(c, v3((k) => k.gunRel));
+  const both = (abs: V3, rel: V3, g: (k: Known) => number, what: string): V3 => lerp3(add(c, rel), abs, Math.max(0, Math.min(1, at(g, what))));
+  const gunP = flow ? both(v3((k) => k.gunAbs, 'absgun'), v3((k) => k.gunRel, 'gun'), (k) => (k.key.gf ? 1 : 0), 'floorgun') : a.key.gf && z.key.gf ? v3((k) => k.gunAbs) : add(c, v3((k) => k.gunRel, 'gun'));
   let gun = gunOf(gunP, n.gaz, n.gel, n.grl);
   if (m.local && !(a.key.gf && z.key.gf)) {
-    const o = [0, 1, 2, 3, 4, 5].map((j) => at((k) => k.loc[j])), g = gunOf([0, 0, 0], o[3], o[4], o[5]);
+    const o = [0, 1, 2, 3, 4, 5].map((j) => at((k) => k.loc[j], `loc${j}`)), g = gunOf([0, 0, 0], o[3], o[4], o[5]);
     gun = { p: add(c, outOf(s0.chest, [o[0], o[1], o[2]])), u: outOf(s0.chest, g.u), up: outOf(s0.chest, g.up) };
   }
-  const kegP = a.key.kf && z.key.kf ? v3((k) => k.kegAbs) : add(c, v3((k) => k.kegRel)), keg: Keg = { p: kegP, u: heading(n.kaz, n.kel), f: facing(kegP, n), lit: n.kl > 0 ? n.kl : undefined };
+  const kegP = flow ? both(v3((k) => k.kegAbs, 'abskeg'), v3((k) => k.kegRel, 'keg'), (k) => (k.key.kf ? 1 : 0), 'floorkeg') : a.key.kf && z.key.kf ? v3((k) => k.kegAbs) : add(c, v3((k) => k.kegRel)), keg: Keg = { p: kegP, u: heading(n.kaz, n.kel), f: facing(kegP, n), lit: n.kl > 0 ? n.kl : undefined };
   const rod = rodOf(gun, n.dd), hold = (left: boolean): V3 => {
     const oa = (left ? a.key.l : a.key.r) ?? 'gun', oz = (left ? z.key.l : z.key.r) ?? 'gun';
     if (oa === oz && oa !== 'free' && oa !== 'floor') return holdOf(oa, left, n, gun, keg, rod) as V3;
     if (oa === oz && oa === 'floor') return v3((k) => (left ? k.lAbs : k.rAbs));
     return add(c, v3((k) => (left ? k.l : k.r)));
   };
-  const L = hold(true), R = hold(false), hands = { lhx: L[0], lhy: L[1], lhz: L[2], rhx: R[0], rhy: R[1], rhz: R[2] };
+  // (FLOWING, a hand leaves one thing and comes to the next in six pictures or more, both of them where they are by then; and nothing it holds not yet, or no longer, is asked where it was)
+  const passes = (left: boolean): V3 => {
+    const on = (k: Known): On => ((left ? k.key.l : k.key.r) ?? (left ? 'under' : 'gun')) as On, runs: [number, number][] = [];
+    ks.forEach((k, j) => { if (j && on(k) === on(ks[j - 1])) runs[runs.length - 1][1] = j; else runs.push([j, j]); });
+    const place = ([j0, j1]: [number, number]): V3 => {
+      const o = on(ks[j0]), T = Math.max(xs[j0], Math.min(xs[j1], f));
+      if (o === 'free' || o === 'floor') {
+        const g = (k: Known): V3 => (o === 'floor' ? (left ? k.lAbs : k.rAbs) : left ? k.l : k.r), sx = xs.slice(j0, j1 + 1), sk = ks.slice(j0, j1 + 1);
+        const p = [0, 1, 2].map((d) => curve(sx, sk.map((k) => g(k)[d]), T, false)) as unknown as V3, br = (w: string): number => { const b = BREATH[w]; return b[0] * (m.flow?.breath ?? 1) * loose(m, f) * Math.sin((f / b[1] + b[2]) * 2 * Math.PI); };
+        return o === 'floor' ? p : add(c, [p[0] + br('handx'), p[1], p[2] + br('handz')]);
+      }
+      const own = (o === 'gun' || o === 'over') && !(on(a) === o && on(z) === o) ? ks[f < (xs[j0] + xs[j1]) / 2 ? j0 : j1].n : null;
+      const live = holdOf(o, left, own ? { ...n, lu: own.lu, lv: own.lv, lw: own.lw, ru: own.ru, rv: own.rv, rw: own.rw, ou: own.ou, oa: own.oa } : n, gun, keg, rod) as V3;
+      // (what he has let go of may fly where it will: his hand sets out from where it was, and comes to where the next will be)
+      const late = f > xs[j1] ? f - xs[j1] : f < xs[j0] ? xs[j0] - f : 0, k = ks[f > xs[j1] ? j1 : j0];
+      return late > 0 ? lerp3(live, add(c, left ? k.l : k.r), Math.min(1, late / 5)) : live;
+    };
+    // (on its way, or free, an arm is never pulled quite straight: that is where an elbow snaps round)
+    const sh = left ? s0.shoulderL : s0.shoulderR, arm = B.upperArm + B.foreArm, bent = (t: V3): V3 => { const d = sub(t, sh), k = Math.hypot(d[0], d[1], d[2]) / arm; if (k < 0.86) { const q = Math.pow(k ** 6 + 0.4 ** 6, 1 / 6) / Math.max(0.05, k); return add(sh, [d[0] * q, d[1] * q, d[2] * q]); } const q = (0.86 + 0.11 * (1 - Math.exp(-(k - 0.86) / 0.11))) / k; return add(sh, [d[0] * q, d[1] * q, d[2] * q]); };
+    let p = place(runs[0]), way = on(ks[0]) === 'free' ? 1 : 0;
+    for (let q = 1; q < runs.length; q++) {
+      const x0 = xs[runs[q - 1][1]], x1 = xs[runs[q][0]], mid = (x0 + x1) / 2, half = Math.max(4.2, (x1 - x0) / 2), bl = m.flow?.blow ?? [], lo = Math.max(0, mid - half, ...bl.filter((b) => b[1] <= x1 + 0.6).map((b) => b[1] - 1.5)), hi = Math.min(m.n, Math.max(mid + half, lo + 7.5), ...bl.filter((b) => b[0] >= x1).map((b) => b[0])), u = Math.max(0, Math.min(1, (f - lo) / (hi - lo))), e = u * u * (3 - 2 * u) * 0.75 + u * 0.25;
+      if (e > 0) { p = e >= 1 ? place(runs[q]) : lerp3(p, place(runs[q]), e); const arc = 4 * e * (1 - e) * 10, [fw] = s0.chest; if (on(ks[runs[q][0]]) === 'free' || on(ks[runs[q - 1][0]]) === 'free') p = add(p, [fw[0] * arc, fw[1] * arc, fw[2] * arc - arc * 0.3]); const to = on(ks[runs[q][0]]) === 'free' ? 1 : 0; way = Math.max(way + (to - way) * e, 4 * e * (1 - e)); }
+    }
+    return way > 0 ? lerp3(p, bent(p), Math.min(1, way)) : p;
+  };
+  const L = flow ? passes(true) : hold(true), R = flow ? passes(false) : hold(false), hands = { lhx: L[0], lhy: L[1], lhz: L[2], rhx: R[0], rhy: R[1], rhz: R[2] };
   // (EACH ELBOW KEEPS CLEAR OF THE GUN: of the ways it can hang between shoulder and hand, the clear ones weigh most, those near its own place more)
-  const SW = [-70, -56, -42, -28, -14, 0, 14, 28, 42, 56, 70], sum = [[0, 0], [0, 0]];
-  for (const w of SW) {
-    const t = solve(B, bonesOf({ ...n, ...hands, le: n.le + w, re: n.re + w }));
-    [[t.shoulderL, t.elbowL, t.handL], [t.shoulderR, t.elbowR, t.handR]].forEach(([a0, e0, h0], i) => {
-      let into = 0;
-      for (const [p, r] of [[lerp3(a0, e0, 0.6), 4.2], [e0, 4.2], [lerp3(e0, h0, 0.35), 4.6], [lerp3(e0, h0, 0.7), 3.6]] as [V3, number][]) into += Math.max(0, gunR(gun, p) + r + 0.4);
-      const k = Math.exp(-(into * into * 0.5 + (w / 60) ** 2 * 1.4));
-      sum[i][0] += k * w; sum[i][1] += k;
-    });
-  }
-  const q = bonesOf({ ...n, ...hands, le: n.le + sum[0][0] / sum[0][1], re: n.re + sum[1][0] / sum[1][1] }), s = solve(B, q);
+  const swung = (): [number, number] => {
+    const SW = [-70, -56, -42, -28, -14, 0, 14, 28, 42, 56, 70], sum = [[0, 0], [0, 0]];
+    for (const w of SW) {
+      const t = solve(B, bonesOf({ ...n, ...hands, le: n.le + w, re: n.re + w }));
+      [[t.shoulderL, t.elbowL, t.handL], [t.shoulderR, t.elbowR, t.handR]].forEach(([a0, e0, h0], i) => {
+        let into = 0;
+        for (const [p, r] of [[lerp3(a0, e0, 0.6), 4.2], [e0, 4.2], [lerp3(e0, h0, 0.35), 4.6], [lerp3(e0, h0, 0.7), 3.6]] as [V3, number][]) into += Math.max(0, gunR(gun, p) + r + 0.4);
+        const k = Math.exp(-(into * into * 0.5 + (w / 60) ** 2 * 1.4));
+        sum[i][0] += k * w; sum[i][1] += k;
+      });
+    }
+    return [sum[0][0] / sum[0][1], sum[1][0] / sum[1][1]];
+  };
+  const posedAt = (l: number, r: number): Skeleton => solve(B, bonesOf({ ...n, ...hands, le: n.le + l, re: n.re + r }));
+  if (probe) { const w = swung(), t = posedAt(w[0], w[1]); return { way: [outward(t, true), outward(t, false)], line: [along3(t, true), along3(t, false)] } as unknown as CfPosed; }
+  // (FLOWING, an elbow that finds itself another way round goes there in its own time)
+  const [wl, wr] = flow ? elbowsOf(m, rest, f, posedAt) : swung();
+  const q = bonesOf({ ...n, ...hands, le: n.le + wl, re: n.re + wr }), s1 = solve(B, q), s = blown ? feetOf(m, rest, f, s1) : s1;
   const grip = (left: boolean): Grip => {
     const on = (left ? a.key.l : a.key.r) ?? 'gun', oz = (left ? z.key.l : z.key.r) ?? 'gun', palm = left ? a.key.lp : a.key.rp, pz = left ? z.key.lp : z.key.rp;
     const half = f > (xs[i] + xs[Math.min(xs.length - 1, i + 1)]) / 2;
@@ -264,6 +368,8 @@ export function poseCf(m: CfMove, rest: Pose, f: number, blown = true): CfPosed 
   // (his headband's ends are soft cloth: they stream away from where he goes; that he goes down does not stand them on end)
   if (blown && (loop || f > 2)) { const a1 = poseCf(m, rest, loop ? f - 2 : Math.max(0, f - 2), false).s.head, b1 = poseCf(m, rest, loop ? f - 4.5 : Math.max(0, f - 4.5), false).s.head; lag = [lag[0] * 0.5 + (b1[0] - a1[0]) * 0.5, lag[1] * 0.5 + (b1[1] - a1[1]) * 0.5, lag[2]]; }
   lag = [lag[0] - n.vx * 1.9, lag[1], Math.max(-3, Math.min(1.2, lag[2] * 0.3))];
+  // (blown straight back it would stand up off his head for an eye he comes toward: it goes over his left shoulder, and hangs)
+  { const b = Math.hypot(lag[0], lag[1]); lag = [lag[0] * 0.86, lag[1] + b * 0.62, lag[2] - b * 0.34]; }
   let swing: V3 | undefined;
   if (blown && m.swings) { const c1 = chestC(poseCf(m, rest, loop ? f - 2.5 : Math.max(0, f - 2.5), false).s), c0 = chestC(s); swing = [0, 1, 2].map((i) => Math.max(-1.3, Math.min(1.3, (c1[i] - c0[i]) * 0.45))) as unknown as V3; }
   if (n.sx || n.sy || n.sz) swing = [0, 1, 2].map((i) => Math.max(-5, Math.min(5, (swing?.[i] ?? 0) + [n.sx, n.sy, n.sz][i]))) as unknown as V3;

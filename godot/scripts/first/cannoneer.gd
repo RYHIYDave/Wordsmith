@@ -10,18 +10,22 @@ const LIES := 2.6
 const MANY := 5
 const APART := 0.36
 ## The pictures of a hold up to which the barrel is in his arms or at his knees (tools/first/cannoneer_lists.ts): from there the game draws it. HARD BOOT: till his boot is in it.
-const ARMS := {"hold": 20, "hold_boot": 16}
+const ARMS := {"hold": 24, "hold_boot": 19}
 ## Of Broadside's recoil: the picture of the shot, and the last in which he still slides; of its end as the last step has it, where it goes on in it.
 const SHOT := 3.0
 ## The sides of him (baked_hero.gd SIDES) from which the great shot's kick turns him to his left.
 const LEFT := [3, 4, 5]
-const SLIDES := {"big_go": 13.0, "big_go_3": 14.0}
+const SLIDES := {"big_go": 13.0, "big_go_3": 18.0}
 
 var fx_file: File
 var things: Things
-## (the pictures he waits in the end of a shot for the next one)
-var _waits := 0.0
-var _waits_of := ""
+## (how much of his recoil goes by in a picture, and how far it had gone when the gun was his again)
+var _flows := 1.0
+var _since := 0.0
+## (since when he heaves at a barrel, and how much quicker than it is painted: with HARD BOOT he cannot wait)
+var _lifts := 0.0
+var was_of := ""
+const HEAVES := {"hold": 1.0, "hold_boot": 1.2}
 var _look := ""
 
 
@@ -41,7 +45,7 @@ func name_of(a, list: int) -> String:
 			var on: bool = was.begins_with(what) and not _fresh()
 			if on:
 				return was
-			if was.begins_with("tap2") and int(now["i"]) >= 12 and int(now["i"]) <= 28:
+			if was.begins_with("tap2") and int(now["i"]) >= 13 and int(now["i"]) <= 36:
 				what += "b"
 			# (that kick turns him to the side on which one sees his gun)
 			if int(h._side) in LEFT and lists.has(what + "l"):
@@ -93,13 +97,18 @@ func moment(a, side: int, list: int, i: int, what: String, L: Dictionary) -> int
 		return int(SHOT + (t - lands) / (go - lands) * (to - SHOT) + 0.001) if t < go else int(to + (t - go) * float(L["fps"]) + 0.001)
 	if what.begins_with("big_end"):
 		return int(i / 30.0 * float(L["fps"]) + 0.001)
+	if what.begins_with("hold") and kit != null:
+		# (THE BARREL GOES BY ITS OWN CLOCK: the rules have it down before a man could have lifted it; he takes the time that flows, and its thump, its dust and his boot come with him)
+		if was_of != "hold" or int(now["i"]) > 20 and not kit.attack.is_empty() and float(kit.attack["age"]) < 0.05:
+			_lifts = kit._clock
+			was_of = "hold"
+		return int((kit._clock - _lifts) * float(L["fps"]) * HEAVES[what] + 0.001)
 	if not L.has("hit") or kit == null or not what.begins_with("tap"):
 		return super(a, side, list, i, what, L)
 	var hit := float(L["hit"])
 	var fps := float(L["fps"])
 	var at: Dictionary = kit.attack
 	if not at.is_empty() and int(at["skill"]) == 0 and float(at["age"]) < float(at["wind"]):
-		_waits = 0.0
 		return int(float(at["age"]) / float(at["wind"]) * hit + 0.001)
 	var since := 0.0
 	if not at.is_empty() and int(at["skill"]) == 0:
@@ -108,14 +117,14 @@ func moment(a, side: int, list: int, i: int, what: String, L: Dictionary) -> int
 		since = kit._clock - float(kit._tail["at"])
 	else:
 		return super(a, side, list, i, what, L)
-	var f := hit + since * fps
-	# (at the end of a shot he stands ready for the next one as long as the gun is not yet his again, laughing if it was the great one; then he goes home)
+	# (HIS RECOIL HAS ALL THE TIME THERE IS before the gun is his again: it ends as the next shot begins, with a slow gun and a quick one; then, if no next one comes, he goes home)
 	var next := float(L["blow"].get("next", L["n"]))
-	if kit.swing_t > 0.0 and f > next:
-		_waits = f - next
-		if what.begins_with("tap2"):
-			return int(next - 5.0 + fposmod(f - next, 5.0) + 0.001)
-	return int(f - _waits + 0.001)
+	if kit.swing_t > 0.0:
+		_flows = clampf((next - hit) / maxf(0.1, (since + kit.swing_t) * fps), 0.55, 1.8)
+		_since = since
+		var f := hit + since * fps * _flows
+		return int((f if f < next else next + minf(3.0, (f - next) * 0.3)) + 0.001)
+	return int(hit + _since * fps * _flows + (since - _since) * fps + 0.001)
 
 
 ## (heroes/cannoneer.gd) Where on the floor the barrel leaves his arms, as he is turned now.
@@ -124,9 +133,18 @@ func set_down() -> Vector2:
 	return h.world + on_floor(Vector3(v[0], v[1], 0.0), h._side)
 
 
-## HARD BOOT: how long after the thump his boot is in it, seconds.
+## HARD BOOT: how long after the rules have the barrel down his boot is in it, seconds.
 func boots() -> float:
-	return (float(lists["hold_boot"]["blow"]["boot"]) - float(lists["hold_boot"]["hit"])) / 30.0
+	return maxf(0.1, _till("hold_boot", float(lists["hold_boot"]["blow"]["boot"])))
+
+
+## How long till the barrel's thump, seconds (0: he has none in his arms).
+func thumps() -> float:
+	return _till(str(now["name"]), float(lists["hold"]["hit"])) if not now.is_empty() and str(now["name"]).begins_with("hold") else 0.0
+
+
+func _till(what: String, pic_: float) -> float:
+	return maxf(0.0, pic_ / 30.0 / float(HEAVES[what]) - (h.kit._clock - _lifts))
 
 
 ## Whether the barrel he has set down is still in his own picture.
@@ -200,6 +218,8 @@ var _kegs: Array = []
 
 func with(f: Dictionary, side: int, dt: float) -> void:
 	super(f, side, dt)
+	if not str(now.get("name", "")).begins_with("hold"):
+		was_of = ""
 	_gun()
 	_rocked(dt)
 	_ploughs(dt)

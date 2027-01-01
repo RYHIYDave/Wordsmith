@@ -71,7 +71,7 @@ func stands_now(_dt_: float) -> void:
 		if g.get("held", false):
 			# (in his arms: in his own picture, to the one before he lets go)
 			if kit.large():
-				if kit.h.first.in_arms() and float(g["age"]) < 0.5:
+				if kit.h.first.in_arms() and float(g["age"]) < 0.75:
 					continue
 			elif str(kit._shown[0]) == "hold" and int(kit._shown[1]) < IN_ARMS and int(kit._shown[1]) >= IN_ARMS - 5 and float(g["age"]) < 0.4:
 				continue

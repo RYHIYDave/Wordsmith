@@ -29,7 +29,7 @@ const S0 = CF_REST as Required<Pick<Pose, 'gx' | 'gy' | 'gz' | 'gaz' | 'gel' | '
 const HIP = (x = 0, y = 0, z = 0, az = 0, el = 0): Pose => G(S0.gx + x, S0.gy + y, S0.gz + z, S0.gaz + az, S0.gel + el);
 
 /** HE STANDS: the iron sinks with his breath and he lifts it again, first with his knees; his weight goes over to one foot and back; the wind has his scarf. */
-export const STAND: CfMove = { name: 'stand', loop: true, n: 60, swings: true, keys: [
+export const STAND: CfMove = { name: 'stand', loop: true, n: 60, swings: true, flow: { breath: 0.8 }, keys: [
   k(0, { wv: 0 }), k(15, { pz: S0.pz - 1.5, bend: S0.bend + 2.6, ...HIP(0, 0, -0.8, 0, -1.8), wv: 0.5 }), k(30, { pz: S0.pz + 0.2, py: S0.py + 1.4, px: S0.px + 0.6, bend: S0.bend - 1.6, side: S0.side + 1.6, faceTurn: 7, ...HIP(0, 0, 0.5, 0, 0.8), wv: 1 }),
   k(45, { pz: S0.pz - 1.6, py: S0.py + 1, bend: S0.bend + 2.8, faceTurn: -5, ...HIP(0, 0, -0.9, 0, -2), wv: 1.5 }), k(60, { wv: 2 }),
 ] };
@@ -65,7 +65,7 @@ export const TOWN: Pose = P(CF_REST, {
   ...L(3, 1, 0, 0, 24, 24), ...R(-1, 0, 0, 0, -30, -26), pz: -2.2, px: -1, py: 2.4, yaw: -6, twist: 4, roll: -3, pitch: -2, bend: 3, side: 5, hunch: 5, shrug: 0.05, faceTurn: 4, faceUp: 0,
   ...G(13.5, -14.5, 13.5, 22, 150, 180), r: 'gun', ru: -1.8, l: 'free', lx: 11.5, ly: 17.5, lz: -21, lp: null, le: 10, re: 0,
 });
-export const TOWN_STAND: CfMove = { name: 'town_stand', loop: true, n: 60, swings: true, keys: [
+export const TOWN_STAND: CfMove = { name: 'town_stand', loop: true, n: 60, swings: true, flow: { breath: 0.8 }, keys: [
   k(0, TOWN, { wv: 0 }), k(16, TOWN, { pz: -3.2, bend: 5, faceTurn: 10, gz: 13, wv: 0.5 }), k(31, TOWN, { py: 1.6, side: 4, bend: 2.4, faceTurn: 16, wv: 1 }), k(46, TOWN, { pz: -3.2, bend: 5, faceTurn: -6, gz: 13, wv: 1.5 }), k(60, TOWN, { wv: 2 }),
 ] };
 export const TOWN_WALK: CfMove = going('town_walk', 24, GOES * 0.62, TOWN, { wide: 6, lift: 4, heel: 36, lean: 3, hunch: 4, sink: 4, bob: 1.3, sway: 6, swing: 5, bears: 0.56 }, (st, ro) => ({ gz: 13.5 - st * 0.8, gel: 150 + st * 1.6, gy: -15 - ro * 0.3 }));

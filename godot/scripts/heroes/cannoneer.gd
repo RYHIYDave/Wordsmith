@@ -230,6 +230,15 @@ func lay(at: Vector2, frac: float) -> void:
 	while kegs.size() > int(more_charges()[1]) * int(h.loadout.r(1)["count"]):
 		_boom(kegs.pop_front())
 	laid += 1
+	var late: float = h.first.thumps() if large() else 0.0
+	if late > 0.02:
+		# (DRAWN NEW: heard and seen as it leaves his arms: first/cannoneer.gd)
+		h.get_tree().create_timer(late).timeout.connect(_thump.bind(at))
+	else:
+		_thump(at)
+
+
+func _thump(at: Vector2) -> void:
 	snd("cn_keg_down", "trapSet", 0.0)
 	_say({"t": "cnKeg", "x": at.x, "y": at.y})
 

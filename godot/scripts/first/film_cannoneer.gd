@@ -13,6 +13,7 @@ var _seen: Array = []
 var _how_near := 1.0
 var _small := "skeleton"
 var _large := ""
+var _pics: Array = []
 
 
 func _still() -> void:
@@ -23,6 +24,9 @@ func _still() -> void:
 		var n: String = h.first.now["name"]
 		if _seen.is_empty() or _seen[-1] != n:
 			_seen.append(n)
+		# (each picture he is shown in, one after another: what is left out between two of them is a jump, the same twice a stop)
+		if M._arg("pics") == "1":
+			_pics.append("%s:%d" % [n, int(h.first.now["i"])])
 	elif _seen.is_empty() or _seen[-1] != "OLD":
 		_seen.append("OLD")
 
@@ -280,11 +284,14 @@ func _try(what: String, secs: float, does: Callable, foes_at: Array = [Vector2(3
 	var was: Array = foes_.map(func(m): return [m, m.world, m.life])
 	var at: Vector2 = h.world
 	_seen = []
+	_pics = []
 	await _play(secs, does)
 	h.auto_attack = false
 	h.auto_whirl = false
 	var tap: float = h.avg_hit(0, 1.0)
 	var out: Array = was.map(func(q): return "%.2f taps, moved %.2f" % [(float(q[2]) - q[0].life) / tap, q[0].world.distance_to(q[1])] if is_instance_valid(q[0]) else "gone")
+	if M._arg("pics") == "1":
+		print("PICS %s: %s" % [what, " ".join(_pics)])
 	print("TRY %s: %s | %s | he went %.2f" % [what, " > ".join(_seen), "; ".join(out), h.world.distance_to(at)])
 
 

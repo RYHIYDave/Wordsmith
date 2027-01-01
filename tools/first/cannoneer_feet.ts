@@ -16,6 +16,8 @@ for (const [n, m] of Object.entries(all)) {
     const z = Math.min(gunAt(p.gun, CF_GUN.mouth)[2] - 9.6 * Math.hypot(p.gun.u[0], p.gun.u[1]), gunAt(p.gun, CF_GUN.butt)[2] - 2.6 * Math.hypot(p.gun.u[0], p.gun.u[1])); if (z < -0.6) o.push(`gun under the floor ${z.toFixed(0)}`);
     // (no hand of his waves: one that holds nothing stays below the top of his head)
     if (!m.ground) for (const S of ['L', 'R'] as const) { const up = p.s[`hand${S}`][2] - p.s.head[2] - 4; if (up > 0 && !p.rod && !p.keg) o.push(`hand ${S} over his head ${up.toFixed(0)}`); }
+    // (a foot bends at the ankle alone, and no further than one does: toes up 20 degrees off square to the shin, pointed 50)
+    for (const S of ['L', 'R'] as const) { const u = [0, 1, 2].map((i) => p.s[`knee${S}`][i] - p.s[`ankle${S}`][i]), t = [0, 1, 2].map((i) => p.s[`toe${S}`][i] - p.s[`heel${S}`][i]), a = (Math.acos((u[0] * t[0] + u[1] * t[1] + u[2] * t[2]) / Math.hypot(u[0], u[1], u[2]) / Math.hypot(t[0], t[1], t[2])) * 180) / Math.PI; if (a < 67 || a > 143) o.push(`ankle ${S} ${a.toFixed(0)}`); }
     if (o.length) say.push(`${f}: ${o.join(', ')}`);
   }
   console.log(`${n}${say.length ? `\n   ${say.join('\n   ')}` : ': good'}`);
