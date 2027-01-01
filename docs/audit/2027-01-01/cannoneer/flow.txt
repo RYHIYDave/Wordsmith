@@ -1,0 +1,149 @@
+he is 76 dots high: at most 12.7 a picture
+stand (60)
+   3: still 0.25
+   4: still 0.10
+   5: still 0.24
+   15: still 0.30
+   16: still 0.18
+   17: still 0.24
+   43: still 0.28
+   44: still 0.22
+   45: still 0.24
+   46: still 0.30
+   53: still 0.28
+   54: still 0.25
+   55: still 0.23
+   56: still 0.26
+run (20): flows
+town_stand (60)
+   2: still 0.23
+   3: still 0.18
+   4: still 0.13
+   5: still 0.24
+   14: still 0.27
+   15: still 0.25
+   16: still 0.29
+   26: still 0.25
+   34: still 0.29
+   35: still 0.28
+   36: still 0.26
+   37: still 0.25
+   38: still 0.29
+   40: still 0.28
+   41: still 0.23
+   42: still 0.23
+   43: still 0.21
+   44: still 0.19
+   45: still 0.20
+   46: still 0.28
+   51: still 0.22
+   52: still 0.17
+   53: still 0.18
+   54: still 0.18
+   55: still 0.28
+town_walk (24): flows
+tap1 (44): flows
+tap2 (45)
+   5: fast mouth 25
+   6: fast mouth 26 handL 13
+   18: fast handL 13
+tap1b (44): flows
+tap2b (45)
+   18: fast handL 13
+tap2l (46)
+   5: fast mouth 25
+   6: fast mouth 26 handL 13
+   15: fast kneeR 14
+   16: fast ankleR 13
+tap1bl (44): flows
+tap2bl (46)
+   7: fast ankleR 16
+   15: fast kneeR 14
+   16: fast ankleR 13
+hold (40)
+   4: fast handL 14
+   9: fast shoulderR 14
+hold_boot (44)
+   4: fast handL 14
+   9: fast shoulderR 14
+   15: fast kneeR 13
+   24: fast elbowR 19
+roll (13)
+   1: fast mouth 31 head 27 shoulderL 22 elbowR 21 ankleL 21
+   2: fast elbowR 24 ankleL 23 mouth 22 ankleR 21 kneeL 18
+   3: fast mouth 28 ankleR 25 ankleL 25 elbowR 21 kneeL 19
+   4: fast mouth 27 elbowR 27 head 24 ankleR 21 ankleL 21
+   5: fast elbowR 26 mouth 26 ankleL 23 ankleR 23 head 23
+   6: fast elbowR 26 mouth 25 head 24 ankleR 21 ankleL 20
+   7: fast ankleL 33 ankleR 33 mouth 28 kneeR 26 kneeL 26; corner mouth 75
+   8: fast elbowR 17 head 16; corner butt 87
+   9: fast ankleR 17
+   11: corner mouth 99
+   12: fast elbowL 13
+cannonball (35)
+   6: fast handL 14 elbowL 14
+   9: fast kneeL 15 ankleL 15
+   11: fast handL 15 elbowL 14
+   12: fast elbowL 15 handL 15
+   14: fast handL 18
+   15: fast kneeR 15 ankleR 15
+   16: fast kneeR 13 ankleR 13
+   28: fast ankleL 14
+big_in (24)
+   6: fast elbowR 13
+big_1 (24): flows
+big_2 (24): flows
+big_3 (16): flows
+big_go (20): flows
+big_go_3 (30)
+   8: fast handL 19
+   9: fast handL 15
+   10: fast handL 13
+   20: fast elbowL 14
+big_end (32)
+   14: still 0.26
+   15: still 0.21
+   16: still 0.19
+   17: still 0.24
+big_walk (24): flows
+big_walk_2 (24): flows
+big_walk_3 (24): flows
+big_lift_0 (6): flows
+big_lift_12 (6)
+   2: fast elbowL 19
+   3: fast elbowL 19
+big_take (6): flows
+big_take_3 (6): flows
+big_set_0 (5)
+   1: fast handR 14 elbowR 13
+   2: fast elbowR 18 handR 14
+big_set_3_0 (5): flows
+big_set_12 (5)
+   1: fast handR 14
+   2: fast elbowR 18 handR 14
+big_set_3_12 (5)
+   1: fast ankleL 17 kneeL 16
+   2: fast ankleL 15
+   4: fast kneeR 13 ankleR 13
+   5: fast ankleR 17 kneeR 14
+big_plant_0 (4): flows
+big_plant_12 (4)
+   1: fast ankleL 13
+   2: fast kneeL 16 ankleL 15
+   3: fast kneeR 15 ankleR 15
+   4: fast ankleR 18 kneeR 14 kneeL 13
+struck_f (12): flows
+struck_b (12): flows
+fall (60)
+   32: fast elbowR 15 handR 13
+   44: still 0.17
+   45: still 0.24
+   46: still 0.20
+   47: still 0.25
+   57: still 0.24
+stand2 (36): flows
+ready (46)
+   17: corner mouth 82
+   25: still 0.27
+   28: still 0.28
+FLOW: 107 pictures wrong

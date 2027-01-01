@@ -1,8 +1,21 @@
 CANNONEER: WHOLE, FOR HIS YES
 
-THE FILM: docs/audit/2027-01-01/cannoneer/cannoneer_whole.mp4 (29.83 s, 1266 x 584, 30 a second, with sound, 12.66 MB), eleven stills beside it
-(still_1_cannonball_1 ... still_11_broadside_furrows), bag_and_card.jpg, poses_1.jpg and poses_2.jpg. In the game behind --heroesfirst=1, off by default.
-First his moves alone (11.5 s), then the crowd with one large one, his shots from four sides.
+(second time: the whole of him gone over for stiffness and jumps)
+
+THE FILM: docs/audit/2027-01-01/cannoneer/cannoneer_whole.mp4 (30.90 s, 1266 x 584, 30 a second, with sound, 12.67 MB), twelve stills beside it, out of the same take
+(still_1_cannonball_1 ... still_12_broadside_furrows), bag_and_card.jpg, poses_1.jpg, poses_2.jpg, flow.txt. In the game behind --heroesfirst=1, off by default.
+First his moves alone (about 12 s), then the crowd with one large one.
+
+ONLY THE BLOW IS SUDDEN (src/art/first/cannoneer_bones.ts `flowed`; measured by tools/first/cannoneer_flow.ts, every joint, every picture of every move: flow.txt)
+  Hips first, belly and chest after, gun and free hand last. A hand passes from one thing to the next in six pictures or more, an elbow never snaps round. He breathes under every held pose.
+  His recoil takes all the time there is till his next shot (23 pictures, it was 11), with a quick gun and a slow one. His pace of fire is the rules', as it was.
+  At most a sixth of his height (12.7 dots) between two pictures outside the blow. Kept by the first shot, run, walks, loading, digging in, steps 1 and 2 of Broadside, both struck. Just over in a few pictures:
+  the great shot and its next ones 13 to 16, Barrel 14, Hard Boot 19, Broadside's last 19, Belly Flop 18, the fall 15.
+  Not kept: THE ROLL (up to 33: a man of his size right round in a third of a second; the game gives no more), and stopping or lifting the gun out of a walk, which the rules give 4 to 6 pictures (up to 19).
+  The gun's mouth goes up to 26 a picture as he winds up for the great shot. Corners in the gun's path: one in the roll, one on his card.
+  No picture is the one before again, in any of his lists. In the running game, picture by picture: no skip and no stop in both shots, Barrel, Hard Boot; single ones in Broadside's loading and recoil.
+FEET: the Brawler's true feet (his brawler_feet.ts on this one's measures): an ankle bends 70 to 140 degrees off the shin. 444 were wrong; 23 are left, in mid-kick, mid-air or falling.
+HEADBAND: over his shoulder and hanging; it stood up off his head when he came toward the eye.
 
 HERO_ATTACKS.MD, LINE BY LINE
 [x] A huge laughing pirate who plants his feet like a wall: he laughs at the great shot, after the boot and after Broadside; feet a gate apart.
@@ -20,8 +33,8 @@ HERO_ATTACKS.MD, LINE BY LINE
 [x] His four guns in every picture; the same man in the fight, the bag and on the hero card (there he was too large at first: a size smaller now).
 
 FORCE CARDS, THE BODY ALONE (strike path, body)
-  Cannonball 1 PASS 7 of 7 (1.02, 0.66). Hard Boot PASS 9 of 9. Self-test PASS.
-  Cannonball 2 FAIL 7 of 10 (2.09, 0.65); Broadside FAIL 4 of 9, its last step FAIL 4 of 8: nothing swings at anybody, the card measures a strike. Exceptions given at THE POSES.
+  Cannonball 1 PASS 7 of 7 (0.99, 0.63). Hard Boot PASS 9 of 9. Self-test PASS.
+  Cannonball 2 FAIL 7 of 9 (2.00, 0.72); Broadside FAIL 4 of 9, its last step FAIL 4 of 8: nothing swings at anybody, the card measures a strike. Exceptions given at THE POSES.
   No card for Barrel (a setting down) and Belly Flop (a dive). Not run with the effects on.
 
 CHECKS: check_first 10 of 10; the finger test with him 49 things, 0 wrong (new heroes off); texts 4130, 0 fail; pack_pictures --names 0 wrong (it does not
@@ -30,13 +43,15 @@ look at assets/first); import without a script error; every move tried by itself
 SHARED FILES CHANGED, all of it asleep while the switch is off
   heroes/cannoneer.gd (combo of two, Grapeshot counted every third shot, set down, boot), heroes/cannoneer_look.gd, heroes/tree_cannoneer.gd (Heavy Landing's text),
   free_roll.gd (the flop's hop 4 and not 18), free_roll_words.gd (its text), cards_anew.gd (his size on the card), first/first.gd.
-  Taken unchanged from the Gladiator's branch: heroes/six_kit.gd, heroes/six_tree.gd, class_words.gd. From the Mage's: class_cards.gd, cards_anew.gd, inventory.gd, main.gd, record_page.gd.
+  tools/first/bake.ts as the Brawler has it. Taken unchanged from the Gladiator's branch: heroes/six_kit.gd, heroes/six_tree.gd, class_words.gd. From the Mage's: class_cards.gd, cards_anew.gd, inventory.gd, main.gd, record_page.gd.
 
 WEAK
   The Belly Flop is half hidden by those he lands among. In the film the first Broadside is fired close to a balustrade, and the last drives him to a pond's edge.
   The Cannonball is a ball and its blast: at the phone's size the blast covers the enemy it hits for a quarter of a second.
-  In a few pictures, while his hands change hold, one is up to 12 dots off the iron.
-  Memory: 55.7 MB held for him and 4.7 for his powder, 6.9 MB on the disk.
+  The Barrel's thump is 0.43 s after the button, heard and seen so; the rules have it down at 0.24 s, as today, and a ball can set it off from then on. With Hard Boot it leaves 0.29 s after that, it was 0.1 s:
+  in less time he could only jerk. To be ruled on.
+  Memory: 71.8 MB held for him and 4.7 for his powder, 10.2 MB on the disk: half as much again as the Mage. Every slow move is painted thirty a second now, and he stands in sixty pictures. Standing in thirty
+  would give back some 10 MB.
   The Record Stone's small heads are a strip baked from the old figures: his is still the old one.
 
 NOT CHECKED

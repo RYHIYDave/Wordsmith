@@ -4,21 +4,21 @@ WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by 
 OpenGL API 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 20.1.2, 256 bits)
 
 Movie Maker mode enabled, recording movie in 1266×584 @ 30 FPS...
-WARDENHALL: 12 cells, 0 of them behind something
 WARDENHALL: 12 cells, 1 of them behind something
+WARDENHALL: 12 cells, 0 of them behind something
 FIRST on=true shown=true taller=16.0
 FILM 0.13 cannoneer
 FILM 0.83 two shots
-FILM 3.40 two shots, the other side
-FILM 5.50 the barrel
-FILM 8.97 broadside
-FILM 11.60 the crowd
-FILM 16.20 hard boot
-FILM 18.17 roll
-FILM 18.77 the large one
-FILM 22.83 belly flop
-FILM 25.00 broadside, the last step
-FILM 30.03 end
+FILM 3.70 two shots, the other side
+FILM 6.17 the barrel
+FILM 9.87 broadside
+FILM 12.50 the crowd
+FILM 17.10 hard boot
+FILM 19.23 roll
+FILM 19.83 the large one
+FILM 23.90 belly flop
+FILM 26.07 broadside, the last step
+FILM 31.10 end
 ERROR: Texture with GL ID of 46: leaked 2044 bytes.
    at: ~Utilities (drivers/gles3/storage/utilities.cpp:82)
 ERROR: Texture with GL ID of 47: leaked 2044 bytes.
@@ -38,10 +38,10 @@ WARNING: 141 ObjectDB instances were leaked at exit (run with `--verbose` for de
 ERROR: 27 resources still in use at exit (run with --verbose for details).
    at: clear (core/io/resource.cpp:822)
 --------------------------------------------------------------------------------
-Done recording movie at path: /tmp/tmp.KC6qbi2SZK/m.avi
-908 frames at 30 FPS (movie length: 00:00:30:08), recorded in 00:01:51 (27% of real-time speed).
-CPU render time: 16.15 seconds (average: 17.79 ms/frame)
-GPU render time: 40.70 seconds (average: 44.83 ms/frame)
-Encoding time: 12.27 seconds (average: 13.52 ms/frame)
+Done recording movie at path: /tmp/tmp.avsLU3WFMj/m.avi
+940 frames at 30 FPS (movie length: 00:00:31:10), recorded in 00:02:01 (25% of real-time speed).
+CPU render time: 17.82 seconds (average: 18.96 ms/frame)
+GPU render time: 46.96 seconds (average: 49.95 ms/frame)
+Encoding time: 13.32 seconds (average: 14.17 ms/frame)
 --------------------------------------------------------------------------------
 ERROR: 7 RID allocations of type 'N5GLES37TextureE' were leaked at exit.
