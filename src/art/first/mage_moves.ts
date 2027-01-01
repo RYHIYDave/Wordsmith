@@ -1,7 +1,7 @@
 // THE MAGE, FIRST AMONG ALL: HOW SHE MOVES when she strikes. Three casts in turn, no one like the one before, each from where the last one ended.
 // How many, when the blow goes (picture 5, 30 a second), when the next may begin (14), how strong and how far stay as they are; the pictures are new.
 //   Her own room: x the way she faces, y to her left, z up, picture dots. A pose names her bones (art/skeleton.ts); between two poses everything goes on one
-//   smooth way (no key is a stop). What hangs on her follows by itself (art/first/mage_hang.ts).
+//   smooth way (no key is a stop). What hangs on her follows by itself (art/first/mage_loose.ts).
 import { about, add, heading, len, lerp3, mul, norm, solve, standing, sub } from '../skeleton';
 import type { Bones, Build, Posed, Skeleton, V3 } from '../skeleton';
 import { GUARD, MAGE_BUILD, MORE0, staffOf } from './mage_bones';

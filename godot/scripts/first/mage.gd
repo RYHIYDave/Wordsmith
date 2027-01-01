@@ -120,7 +120,8 @@ func how_met(m, i: int, quiet: bool) -> Dictionary:
 		for c in flight.comets.values():
 			if (c["p"]["hit"] as Array).has(m):
 				how["way"] = c["way"]
-				how["hold"] = 0 if quiet else (3 if c["kind"] == 2 else 2)
+				# (no hold: one at every wave made her casts two pictures later each, and her times stay as they were: check_first 05)
+				how["hold"] = 0
 				how["chips"] = 1.3 if c["kind"] == 2 else 1.0
 				if c["kind"] == 2 and not quiet:
 					how["kick"] = 3.0

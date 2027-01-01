@@ -57,6 +57,13 @@ func _hold_is(id: String) -> void:
 	h.kit.cd[1] = 0.0
 
 
+func _tap_is(id: String) -> void:
+	if id != "wave" and not h.talents.has(id):
+		h.talents.append(id)
+	h.picks["@tap"] = id
+	h.swap()
+
+
 func _casts_hold(at: Vector2) -> void:
 	h.kit.charges[1] = 1
 	h.kit.cd[1] = 0.0
@@ -107,6 +114,13 @@ func _three(small: Array, large: String, room_: Vector2, _taps: int, black: Colo
 	said.call("roll")
 	await _play(0.55)
 	await _play(1.9, func(_t: float) -> void: _fights(3.6))
+	# --- what two talents put in the Wave's place: the Ball and the Spear
+	for one in ["ball", "spear"]:
+		said.call(one)
+		_tap_is(one)
+		_crowd(small, 6, 4.5, 6.5, 1.6, 1.5, side if _up() == 0 else (_mid() - h.world).normalized(), 0.16)
+		await _play(1.9, func(_t: float) -> void: _fights(3.8))
+	_tap_is("wave")
 	# --- a crowd at her feet: Nova
 	said.call("nova")
 	_hold_is("nova")
