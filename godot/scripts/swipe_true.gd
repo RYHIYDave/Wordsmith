@@ -168,6 +168,7 @@ var winds: Array = []
 var _nows: Array = []
 var _now: Stroke = null
 var _pic := [-1, 0, 0]
+var _bare := false
 var _list := -1
 var _back: Node2D
 var _front: Node2D
@@ -218,10 +219,11 @@ static func of(hero) -> Node2D:
 	return hero.swipe
 
 
-## He is shown in picture `i` of `list`, from `side`.
-static func seen(hero, list: int, side: int, i: int) -> void:
+## He is shown in picture `i` of `list`, from `side`. `bare`: no sheet is laid for it (THE HEROES FIRST: the stroke of a plain blow is painted with him, first/first.gd).
+static func seen(hero, list: int, side: int, i: int, bare := false) -> void:
 	if str(hero.cls) in WHO:
 		of(hero)._pic = [list, side, i]
+		of(hero)._bare = bare
 
 
 ## (after him, each frame: a child goes after its parent)
@@ -270,10 +272,16 @@ func forget(name: String) -> void:
 
 ## Whether this hero's swipe is his blade's own: what fx.gd asks before it leaves the old one out.
 static func covers(hero) -> bool:
+	# (THE HEROES FIRST: the stroke of steel is in his new pictures: first/first.gd)
+	if hero != null and is_instance_valid(hero) and hero.get("first") != null and hero.first.shows():
+		of(hero)
+		return true
 	return ON and hero != null and is_instance_valid(hero) and hero.get("swipe") != null and str(hero.cls) in CUTS and not Path.of(group_of(hero)).is_empty()
 
 
 static func group_of(hero) -> String:
+	if hero.get("first") != null and hero.first.shows():
+		return "first-" + hero.first.cls + ("-" + hero.first.arms if hero.first.arms != "" else "")
 	if str(hero.cls) != "warrior":
 		return str(hero.cls)
 	var a: String = hero.arms()
@@ -315,7 +323,7 @@ func _reach(i: int) -> float:
 	var r: Dictionary = h.loadout.r(i)
 	var def: Dictionary = h.Words.skill(h.loadout.id(i))
 	if i == 0 and not def.has("spot"):
-		return float(def.get("range", h.STRIKE["reach"])) * float(r["size"])
+		return float(def.get("range", h.strike_reach())) * float(r["size"])
 	if i == 1 and h.arms() == "":
 		return float(def.get("radius", h.WHIRL["radius"])) * float(r["size"])
 	return 0.0
@@ -544,7 +552,7 @@ func shown(list: int, side: int, i: int, dt: float) -> void:
 		var made := Kit.made_of(h, _move_of(n))
 		h.fx.kit.pile(Kit.page_of(h)).limb(h, n, i, side, made)
 		list = -1 if made == Kit.page_of(h) else n
-	var clips: Array = Path.of(group_of(h)).get(list, [])
+	var clips: Array = [] if _bare else Path.of(group_of(h)).get(list, [])
 	# (his three claws are one hand: the middle one's way, as broad as all three)
 	if str(h.cls) == "demon" and list >= 1000 and clips.size() % 3 == 0 and not clips.is_empty() and _paged() and Kit.made_of(h, _move(list, clips[0])) == "":
 		clips = range(1, clips.size(), 3).map(func(i_): return clips[i_])

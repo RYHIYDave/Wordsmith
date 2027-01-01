@@ -1957,6 +1957,9 @@ func _ready() -> void:
 	# (THE PAINTED MOVES of every hero, painted_moves.gd: off, on with the heroes' row of the test page)
 	if _arg("paintedmoves") != "":
 		preload("res://scripts/painted_moves.gd").ON = _arg("paintedmoves") == "1"
+	# (THE HEROES FIRST, each drawn new and a quarter larger, first/first.gd: off till his yes)
+	if _arg("heroesfirst") != "":
+		preload("res://scripts/first/first.gd").ON = _arg("heroesfirst") == "1"
 	# (THE THINGS IN THE BAG PAINTED ANEW, items_anew.gd: off; it belongs to the test page's "Everything new")
 	if _arg("itemsanew") != "":
 		preload("res://scripts/items_anew.gd").ON = _arg("itemsanew") == "1"
@@ -7290,6 +7293,20 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (EVERY BOSS OF THE TESTERS' LIST: --only=doorwalk: check_door_walk.gd)
 	if _arg("only") == "doorwalk":
 		await load("res://scripts/check_door_walk.gd").new().run(self, hero, dir)
+	# (THE HEROES FIRST, one filmed as he is and as he is drawn new: --only=firstfilm, tools/first/film.sh: first/film_first.gd)
+	if _arg("only") == "firstfilm":
+		# (one of a hero's own, if he has it: first/film_<hero>.gd)
+		var his := "res://scripts/first/film_%s.gd" % _arg("of")
+		await load(his if ResourceLoader.exists(his) else "res://scripts/first/film_first.gd").new().run(self, hero, dir)
+		return
+	# (the Warrior whole, every move with each weapon, tried or filmed: --only=firstwhole: first/whole.gd)
+	if _arg("only") == "firstwhole":
+		await load("res://scripts/first/whole.gd").new().run(self, hero, dir)
+		return
+	# (and what must not change for him has not: --only=firstcheck: first/check_first.gd)
+	if _arg("only") == "firstcheck":
+		await load("res://scripts/first/check_first.gd").new().run(self, hero, dir)
+		return
 	# (and filmed: --only=threefilm, tools/three_weapons_film.sh: film_three_weapons.gd)
 	if _arg("only") == "threefilm":
 		await load("res://scripts/film_three_weapons.gd").new().run(self, hero, dir)

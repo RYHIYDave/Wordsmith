@@ -120,6 +120,10 @@ static func name(cls: String, id: String) -> String:
 
 ## What a unique does, its card's lines as they are written with the free roll ({source|format}: unique_texts.gd fill); [] for as it is.
 static func item(id: String) -> Array:
+	# (THE HEROES FIRST: first/texts.gd)
+	var new_: Array = load("res://scripts/first/texts.gd").unique(id)
+	if not new_.is_empty():
+		return new_
 	if not on():
 		return []
 	return ITEMS.get(id, ITEMS_MINE.get(id, []))

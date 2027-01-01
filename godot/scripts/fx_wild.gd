@@ -344,7 +344,8 @@ func swing(x: float, y: float, dx: float, dy: float, reach: float, plain: bool, 
 	var dir := -1.0 if back else 1.0
 	# (THE SWIPE IS THE SHEET THE BLADE SWEEPS, swipe_true.gd: no crescent, no dashes, no ring at his feet; the kick and the light as ever)
 	if fx.Swipe.covers(fx.hero()):
-		if not echo:
+		# (THE HEROES FIRST: the picture is not shaken for a plain blow: first/answers.gd)
+		if not echo and not drawn_new():
 			fx.kick(1.4)
 		fx.glow(x + dx * r * 0.8, y + dy * r * 0.8, 60.0, 0.12, 40)
 		swung = {"x": x, "y": y, "reach": r, "at": clock}
@@ -382,12 +383,21 @@ func swing(x: float, y: float, dx: float, dy: float, reach: float, plain: bool, 
 ## there a moment ago (the thrust's landing, a whirlwind's turn), it is struck hard. Either way what flies off is what the
 ## struck is made of. Says whether any did (wild.ts hit).
 func hit(x: float, y: float) -> bool:
+	# (THE HEROES FIRST: a blow of one drawn new is answered by first/answers.gd: no ring, no burst, no shake of this one's beside it)
+	if drawn_new():
+		return true
 	if not swung.is_empty() and clock - float(swung["at"]) < 0.25 and Vector2(swung["x"] - x, swung["y"] - y).length() <= float(swung["reach"]) + 0.9:
 		return _blow_hit(x, y, atan2(y - float(swung["y"]), x - float(swung["x"])))
 	for s: Dictionary in slams:
 		if Vector2(s["x"] - x, s["y"] - y).length() <= s["r"]:
 			return _slam_hit(x, y, atan2(y - float(s["y"]), x - float(s["x"])), s["force"])
 	return false
+
+
+## Whether his hero is shown in his new pictures (first/first.gd).
+func drawn_new() -> bool:
+	var h = fx.hero()
+	return h != null and is_instance_valid(h) and h.get("first") != null and h.first.shows()
 
 
 ## A heavy blow of the blade lands: a white burst and a cut across the struck, what it is made of flung away from the blow,

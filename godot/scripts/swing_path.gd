@@ -51,7 +51,9 @@ static func of(group: String) -> Dictionary:
 	if _groups.has(group):
 		return _groups[group]
 	var out := {}
-	if preload("res://scripts/ink.gd").words_here(DIR % group):
+	if group.begins_with("first-"):
+		_first(group.trim_prefix("first-"), out)
+	elif preload("res://scripts/ink.gd").words_here(DIR % group):
 		var d: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words(DIR % group))
 		var cam := []
 		for r in d["cam"]:
@@ -95,6 +97,21 @@ static func _painted(group: String, out: Dictionary) -> void:
 			if not out.has(1000 + n):
 				out[1000 + n] = []
 			out[1000 + n].append(q)
+
+
+## THE HEROES FIRST (first/first.gd; the group is "first-" and his file): the ways of his blows are in his own lists (tools/first/bake.ts `path`); told by the numbers the old lists of that name have.
+const CAM := [Vector3(0.8165, 0.8165, 0.0), Vector3(0.40825, -0.40825, -1.0), Vector3(0.612, -0.612, 0.5)]
+
+
+static func _first(name: String, out: Dictionary) -> void:
+	var First = load("res://scripts/first/first.gd")
+	var file = First._file(name)
+	if file == null:
+		return
+	for what: String in First.OLD:
+		var L: Dictionary = file.lists.get(what, {})
+		if L.has("path"):
+			out[First.OLD[what]] = [_clip({"n": L["n"], "sub": L["path"]["sub"], "at": L["path"]["at"], "hit": L["hit"], "p": L["path"]["p"], "m": First.move_of(what)}, {"tile": First.TILE, "spin": First.SPIN}, CAM)]
 
 
 static func _clip(c: Dictionary, d: Dictionary, cam: Array) -> Clip:
