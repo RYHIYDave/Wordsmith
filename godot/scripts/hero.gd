@@ -1916,12 +1916,13 @@ func _strike(i: int, from: Vector2, way: Vector2, frac: float, n := 0, echo := f
 	var min_dot: float = float(def["arcCos"]) if def.get("arcCos") != null else 0.35
 	if spotted:
 		var sp: Dictionary = def["spot"]
-		var c: Vector2 = from + way * float(sp["at"])
+		var sp_at: float = drawn("spot", float(sp["at"]))
+		var c: Vector2 = from + way * sp_at
 		# (HIS PICK, 26 Nov 2026, "Hit what's in front (Recommended)", after "the hammer has a weird range to hit from.  like i cant
 		# hit something when im standing right next to it": the maul comes down on the nearest enemy in front of him within as far as
 		# its spot ever reached, one right beside him too, as a Strike finds its foe; on the spot before him only when there is none)
 		if monsters != null:
-			var under = monsters.strike_target(from, way, (float(sp["at"]) + float(sp["r"])) * float(r["size"]), min_dot)
+			var under = monsters.strike_target(from, way, (sp_at + float(sp["r"])) * float(r["size"]), min_dot)
 			if under != null:
 				c = under.world
 		spot = Vector4(c.x, c.y, float(sp["r"]) * maxf(1.0, float(r["size"])), 0.0)
@@ -2475,7 +2476,8 @@ func _begin_strike() -> void:
 	# (THE WARRIOR MOVES ANEW: which of the three cuts is seen; it changes nothing of what it does)
 	if Moves.ON and _anew():
 		moves.ends = Moves.TODAY[1 if _list == BakedHero.ATTACK2 else 0]
-		_list = moves.strike(held_on)
+		# (THE HEROES FIRST: his three go on though he walked between them, as the axe's and the maul's do)
+		_list = moves.strike(held_on or (recent and First.ON and first != null))
 		moves.step = Iso.to_screen(world.x, world.y) - Iso.to_screen(stood.x, stood.y)
 
 
@@ -2582,7 +2584,7 @@ func _land_whirl1() -> void:
 func _whirl1_cut(at: Vector2, frac: float, echo: bool) -> void:
 	var r: Dictionary = loadout.r(1)
 	var each: float = frac * float(r["count_dmg"])
-	var rad: float = float(Words.skill("whirl")["radius"]) * float(r["size"])
+	var rad: float = drawn("whirl", float(Words.skill("whirl")["radius"])) * float(r["size"])
 	for k in int(r["count"]):
 		if k == 0:
 			_blast(1, at, rad, each, "slam", true, -6.0, 0, echo)
@@ -2700,7 +2702,7 @@ func _bite(at: Vector2, way: Vector2, frac: float, echo: bool, leaves: bool) -> 
 		cw.cast(1)
 	var r: Dictionary = loadout.r(1)
 	var each: float = frac * float(r["count_dmg"])
-	var rad: float = WHIRL["radius"] * float(r["size"])
+	var rad: float = drawn("whirl", WHIRL["radius"]) * float(r["size"])
 	sfx.play("whirl", linear_to_db(0.35 / 0.6) - 6.0 if echo else -6.0)
 	for k in int(r["count"]):
 		if k == 0:
@@ -4713,6 +4715,11 @@ func strike_reach() -> float:
 	return first.reach(STRIKE["reach"]) if first != null and First.ON else float(STRIKE["reach"])
 
 
+## (THE HEROES FIRST) How far another blow of his goes, tiles, as his weapon is drawn (his file's `more`: first/first.gd); `was`: the rules' own.
+func drawn(what: String, was: float) -> float:
+	return first.drawn(what, was) if first != null and First.ON else was
+
+
 ## (THE HEROES FIRST) How many dots taller he is shown than he was: what stands over his head goes up with it.
 func taller() -> float:
 	return first.taller if first != null and first.shows() else 0.0
@@ -4845,7 +4852,8 @@ func arm() -> void:
 		kit = null
 	else:
 		loadout.form_moves = Words.data()["warriorKits"][w]
-		kit = load("res://scripts/heroes/warrior_arms.gd").new(self, w)
+		# (THE HEROES FIRST: the battle axe is the Thrower's: first/thrower.gd)
+		kit = load("res://scripts/first/thrower.gd" if First.ON and w == "battleaxe" else "res://scripts/heroes/warrior_arms.gd").new(self, w)
 	loadout.refresh()
 	# (his pictures with it, or with a unique of its kind he holds)
 	_lay_arts(Skins.worn(cls, _held, arms()))
@@ -5212,7 +5220,8 @@ func move_unlearned(id: String) -> void:
 ## a small knockback and high stun buildup/chance”).
 func smashed(m, way: Vector2) -> void:
 	var S: Dictionary = Talents.D["warriorTune"]["smash"]
-	if not m.boss:
+	# (THE HEROES FIRST: a hit moves nobody unless its own text says so; his pick, 30 Dec 2026)
+	if not m.boss and not First.ON:
 		var n: Vector2 = m.world + way * float(S["knock"])
 		if map.open_at(floori(n.x), floori(n.y)):
 			m.world = n

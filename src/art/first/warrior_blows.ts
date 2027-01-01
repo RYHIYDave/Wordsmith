@@ -214,8 +214,8 @@ const THREE = edged(stepped(flow(threeKeys), 0, 2.6, 2.6, 'r'));
 
 export const BLOWS = {
   cut1: { name: 'cut1', keys: ONE, n: 43, hit: HIT, seed: 3, answer: { throw: 1.9, high: 26 } } as Blow,
-  cut2: { name: 'cut2', keys: TWO, n: 43, hit: HIT, seed: 11, after: { blow: 'cut1', f: FROM1 }, answer: { throw: 1.5, high: 46, shove: 1.1 } } as Blow,
-  cut3: { name: 'cut3', keys: THREE, n: 33, hit: HIT, seed: 23, chop: true, slap: [9, 14, 3600], after: { blow: 'cut2', f: FROM2 }, answer: { down: true, cut: false, hold: 3, kick: 5, chips: 1.7, thud: ['cn_lands', -4], slap: [11, 14, 500] } } as Blow,
+  cut2: { name: 'cut2', keys: TWO, n: 43, hit: HIT, seed: 11, after: { blow: 'cut1', f: FROM1 }, answer: { throw: 1.5, high: 46 } } as Blow,
+  cut3: { name: 'cut3', keys: THREE, n: 33, hit: HIT, seed: 23, chop: true, slap: [9, 14, 3600], after: { blow: 'cut2', f: FROM2 }, answer: { down: true, cut: false, flinch: 1, hold: 3, kick: 5, chips: 1.7, thud: ['cn_lands', -4], slap: [11, 14, 500] } } as Blow,
 } as const;
 export const BLOWS_BARE = { cut1: edged(flow(bare(oneKeys))), cut2: edged(flow(bare(twoKeys))), cut3: edged(stepped(flow(bare(threeKeys)), 0, 2.6, 2.6, 'r')) };
 export const blowBones = (keys: readonly Key3[], f: number): Posed => bonesAt(keys, R, f * FR);

@@ -4,7 +4,8 @@
 //   npx tsx tools/first/bake.ts warrior-axe          the battle axe; so -hammer, and every weapon with a name of its own (art/first/warrior_looks.ts LOOKS: warrior-gyre, warrior-millstone ...)
 import { SCARF_TONES, WF_CANVAS, inHand, onArm, paintFirst, swordOf } from '../../src/art/warrior_first';
 import type { ArmOf, Coat } from '../../src/art/warrior_first';
-import { ALL, FLY, flyPicture, inMove, lentMove, lentPicture, morePicture, moreSkeleton } from '../../src/art/first/warrior_more';
+import { scarfAt } from './warrior_scarf';
+import { ALL, FLY, flyPicture, inMove, lentMove, lentPicture, moreOf, morePicture, moreSkeleton } from '../../src/art/first/warrior_more';
 import type { ArmKind, More } from '../../src/art/first/warrior_more';
 import { KIND_OF, LOOKS } from '../../src/art/first/warrior_looks';
 import { WF_MOVES, drape, skeletonAt } from '../../src/art/warrior_first_moves';
@@ -64,18 +65,23 @@ function other(m: More, arm: ArmOf | null): FirstList {
 const lent = (name: string, arm: ArmOf | null, more: Partial<FirstList> = {}): FirstList => { const m = lentMove(name); return { n: m.n, fps: m.fps, ...more, room: (i) => roomOf(skeletonAt(m, i, m.fps), arm), shot: (side, i) => { const { d, him } = lentPicture(name, side, i, arm); return shot(d, him); } }; };
 /** His scarf's two ends (art/first_scarf.ts), hung by the game from the knot behind his neck; its tones are those of the scarf round his neck (art/warrior_first.ts SCARF_TONES). */
 const scarf = ENDS.map((e, i) => ({ at: 'knot', off: [0, 0, i ? -0.8 : 0.6], long: e.long, n: e.n, w: e.w, beat: e.beat, seed: e.seed, heavy: e.heavy, aside: e.aside, tear: e.tear, tones: SCARF_TONES, shade: i ? -0.7 : -0.3, trunk: 9.5, head: 13 }));
+/** A move from one side with his scarf on him. */
+const still = (m: WfMove, side: 'front' | 'toward', arm: ArmOf | null): FirstList => ({ n: m.n, fps: m.fps, one: side, steady: m.name.endsWith('run') ? undefined : 3, shot: (_s, i) => { const { drawn } = paintFirst(skeletonAt(m, i, m.fps), side, { coat: coatOf(m)[Math.min(m.n - 1, i)], away: m.away, ends: scarfAt(m, i, side), ...(arm ? { arm } : {}) }); return shot(drawn.px.d, drawn); } });
+const guardOf = (kind: ArmKind): WfMove => ({ ...WF_MOVES.stand, name: `stand ${kind}`, hung: undefined, keys: moreOf(kind, 'stand').keys });
 /** Him with a weapon: '' his plain great sword, else one of art/first/warrior_looks.ts LOOKS. */
 export function heroOf(look = ''): FirstHero {
   const arm = look ? LOOKS[look] : null, kind: ArmKind = look ? KIND_OF[look] : 'sword', own = Object.fromEntries(ALL.filter((m) => m.arm === kind).map((m) => [m.name, other(m, arm)]));
   return {
-    // (HIS REACH IS HIS WEAPON'S AS IT IS DRAWN, tiles from the middle of him: the great sword's point as each of the three lands, 2.2, it was 1.7, and round him in the whirl, 2.1, it was 2; the axe's edge, 2.05,
+    // (HIS REACH IS HIS WEAPON'S AS IT IS DRAWN, tiles from the middle of him: the great sword's point as each of the three lands, 2.2, it was 1.7, and round him in the whirl, 2, as it was; the axe's edge, 2.05,
     // it was 1.7; the middle of the maul's head, 1.85, it was 1.4, and in the Earthquake 1.75, it was 1.4: tools/first/warrior_reach.ts)
-    hero: `warrior${look ? `-${look}` : ''}`, tall: 72, reach: kind === 'axe' ? 2.05 : 2.2, cloth: scarf, more: kind === 'sword' ? { whirl: 2.1 } : kind === 'hammer' ? { spot: 1.85, ahead: 1.75 } : {},
+    hero: `warrior${look ? `-${look}` : ''}`, tall: 72, reach: kind === 'axe' ? 2.05 : 2.2, cloth: scarf, more: kind === 'sword' ? { whirl: 2 } : kind === 'hammer' ? { spot: 1.85, ahead: 1.75 } : {},
     lists: {
       ...(kind === 'sword' ? { stand: going(WF_MOVES.stand, arm, { steady: 3 }), run: going(WF_MOVES.run, arm, { stride: 2.18 }), struck_f: going(WF_MOVES.struck_f, arm), struck_b: going(WF_MOVES.struck_b, arm), tap1: blow(BLOWS.cut1, arm), tap2: blow(BLOWS.cut2, arm), tap3: blow(BLOWS.cut3, arm) } : {}),
       ...own, roll: lent('roll', arm), fall: lent('fall', arm), town_stand: lent('town_stand', arm, { steady: 3 }), town_run: lent('town_run', arm, { stride: 2.18 }),
       // (the axe in the air is the same from every side)
-      ...(kind === 'axe' ? { fly: { n: FLY, shot: (_side: unknown, i: number) => shot(flyPicture(arm!, i)) } } : {}),
+      ...(kind === 'axe' ? { fly: { n: FLY, one: 'front' as const, shot: (_side: unknown, i: number) => shot(flyPicture(arm!, i)) } } : {}),
+      // (ON HIS CARD, as he stands and runs in town, and IN THE BAG, in his guard: his scarf painted with him, for there the game does not hang it)
+      card_stand: still(WF_MOVES.town, 'front', arm), card_run: still(WF_MOVES.townrun, 'front', arm), doll: still(kind === 'sword' ? WF_MOVES.stand : guardOf(kind), 'toward', arm),
     },
   };
 }

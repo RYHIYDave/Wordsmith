@@ -129,7 +129,7 @@ func _ready() -> void:
 		# (THE RANGER PAINTED ANEW, hero.gd RANGER_ANEW: his card a small group of its own)
 		var anew: bool = c == "ranger" and preload("res://scripts/hero.gd").RANGER_ANEW
 		_art[c] = SixCards.art(c) if Six.is_six(c) else BakedHero.new("res://assets/heroes", "demon-card" if c == "demon" else ("ranger_anew-card" if anew else "cards"), "card", c)
-		if c == "warrior" and saves.has(c):
+		if c == "warrior" and (saves.has(c) or preload("res://scripts/first/first.gd").ON):
 			_art[c] = _with_his_weapon(_art[c])
 		_fig[c] = _new_fig()
 		# (THE WARRIOR PAINTED ANEW, warrior_anew.gd: his scarf in the paint his pictures ask for)
@@ -166,9 +166,12 @@ func _ready() -> void:
 
 ## THE SAVED WARRIOR ON HIS CARD WITH WHAT HE HOLDS: his axe, his hammer, or the unique weapon he wears, as he stands in town (his great sword plain: the card's own pictures). Their
 ## lists are the card's, picture for picture: his stand, his run, what he does standing.
+const First := preload("res://scripts/first/card_art.gd")
+
+
 func _with_his_weapon(plain):
 	if main == null:
-		return plain
+		return First.of("warrior") if First.of("warrior") != null else plain
 	var Skins := preload("res://scripts/skins.gd")
 	var item = null
 	var arm := ""
@@ -178,10 +181,14 @@ func _with_his_weapon(plain):
 	else:
 		var run = preload("res://scripts/save.gd").others.get("warrior")
 		if not run is Dictionary:
-			return plain
+			return First.of("warrior") if First.of("warrior") != null else plain
 		arm = {"battleaxe": "axe", "warhammer": "hammer"}.get(preload("res://scripts/talents.gd").warrior_weapon(run.get("talents", [])), "")
 		item = run["gear"].get("mainhand") if run.get("gear") is Dictionary else null
 	var s: Dictionary = Skins.worn("warrior", item, arm)
+	# (THE HEROES FIRST, first/card_art.gd: drawn new, with what he holds)
+	var anew = First.of("warrior", arm, s.get("group", ""))
+	if anew != null:
+		return anew
 	if s.is_empty() and arm == "":
 		return plain
 	return BakedHero.new("res://assets/heroes", s.get("group", "warrior-" + arm), s.get("town", arm + "Town"))
@@ -647,7 +654,9 @@ func _process(dt: float) -> void:
 			F["gone"] = minf(1.0, (entering["t"] - long) / float(K["enterOut"])) if entering["t"] > long else 0.0
 		else:
 			var lf := _fig_frame(F, c, "walk" if (hot or talks) and not mine else "idle", t, fdt, entering.is_empty())
-			var art: BakedHero = _art[c]
+			var art = _art[c]
+			if art is First:
+				lf = art.at(lf[0], t)
 			if art.count(0, lf[0]) == 0:
 				lf = [0, 0]
 			if c == "tinkerer" and int(lf[0]) == 0 and TK.TINK_TURRETS:

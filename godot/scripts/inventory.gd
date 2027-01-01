@@ -1881,6 +1881,14 @@ func _draw_doll(box: Rect2, feet: Vector2) -> void:
 		if _doll_art == null:
 			_doll_art = hero.kit.pictures("doll")
 		art = _doll_art
+	# (THE HEROES FIRST, first/card_art.gd: he is drawn new, with what he holds)
+	var anew = hero.first
+	if anew != null and anew.lists.has("doll"):
+		if _doll_first != anew.file:
+			_doll_first = anew.file
+			_doll_new = preload("res://scripts/first/card_art.gd").of(hero.cls, anew.arms, anew.skin, true)
+		if _doll_new != null:
+			art = _doll_new
 	# (THE NECROMANCER DESIGNED NEW from in front to her right too: straight at her the haft stands before her, and her blade is not seen; a size smaller, for the horns)
 	var queen: bool = hero.cls == "necromancer" and hero.kit != null and hero.kit.has_method("anew") and hero.kit.anew()
 	# (the scythe just taken in hand: the game stands still while the bag is open)
@@ -1892,7 +1900,7 @@ func _draw_doll(box: Rect2, feet: Vector2) -> void:
 		return
 	# (at the rate he stands at in the world, the hero's own answer, not a fixed 30: hero.gd idle_fps; his words, 13 Dec 2026: “the
 	# tinkerer frame rate is really weird in the inventory screen”)
-	doll_frame = int(_t * hero.idle_fps()) % n
+	doll_frame = int(_t * (art.fps(0) if art == _doll_new else hero.idle_fps())) % n
 	var f: Dictionary = art.frame(side, BakedHero.IDLE, doll_frame)
 	var p: Dictionary = f["part"]
 	var ax := float(p["ax"])
@@ -1943,6 +1951,8 @@ func _draw_doll(box: Rect2, feet: Vector2) -> void:
 
 ## THE DEMON'S PICTURE COLOURED (heroes/demon_inks.gd), the talons he holds on his hands: a little view of its own, one frame of him in its corner.
 var _doll_art = null
+var _doll_first = null
+var _doll_new = null
 var _glass_view: SubViewport = null
 var _glass_him: Sprite2D = null
 var _glass_inks = null

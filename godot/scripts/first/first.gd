@@ -145,20 +145,23 @@ static func of(h):
 	if not ON:
 		return null
 	var arms: String = h.arms()
-	if h.first != null and h.first.cls == h.cls and h.first.arms == arms:
+	if h.first != null and h.first.cls == h.cls and h.first.arms == arms and h.first.skin == h.skin:
 		return h.first
-	if h.first == null and h.first_none == h.cls + arms:
+	if h.first == null and h.first_none == h.cls + arms + h.skin:
 		return null
-	# (another weapon altogether is another file, <hero>-<weapon>.json; one of his own weapon's unique ones wears his plain pictures till it has its own)
-	var f = _file(str(h.cls) + ("-" + arms if arms != "" else ""))
+	# (a weapon with a name of its own is a file of its own, <hero>-<its look>.json (skins.gd); without one he wears his plain pictures; another weapon altogether is another file, <hero>-<weapon>.json)
+	var f = _file(h.skin) if h.skin != "" else null
 	if f == null:
-		h.first_none = h.cls + arms
+		f = _file(str(h.cls) + ("-" + arms if arms != "" else ""))
+	if f == null:
+		h.first_none = h.cls + arms + h.skin
 		return null
 	var own := "res://scripts/first/%s.gd" % h.cls
 	var it = (load(own) if ResourceLoader.exists(own) else load("res://scripts/first/first.gd")).new()
 	it.h = h
 	it.cls = h.cls
 	it.arms = arms
+	it.skin = h.skin
 	it.file = f
 	it.lists = f.lists
 	it.taller = float(f.d["tall"]) - WAS
@@ -173,6 +176,7 @@ static func of(h):
 var h
 var cls := ""
 var arms := ""
+var skin := ""
 var file: File
 var lists := {}
 var taller := 0.0
@@ -347,6 +351,11 @@ func reach(was: float) -> float:
 	return float(file.d.get("reach", was))
 
 
+## How far another blow of his goes, as his weapon is drawn (his file's `more`): "whirl" round him, "spot" and "ahead" before him; `was`: the rules' own.
+func drawn(what: String, was: float) -> float:
+	return float(file.d.get("more", {}).get(what, was))
+
+
 ## Whether he is in a move that strikes, near its blow.
 func strikes() -> bool:
 	return not now.is_empty() and now["L"].has("hit") and absi(int(now["i"]) - int(now["L"]["hit"])) < 6
@@ -426,12 +435,14 @@ func _over_him(f: Dictionary) -> void:
 	var row := 0
 	if f.has("first") and h._sprite.visible and not now.is_empty():
 		var laid := false
-		var sw = swipe() if OLD.has(now["name"]) else null
+		# (a blow struck as he walks is the same blow)
+		var blow_: String = str(now["name"]).get_slice("_walk", 0)
+		var sw = swipe() if OLD.has(blow_) else null
 		if sw != null and sw.ON and str(cls) in sw.WHO:
 			var w := _words()
 			laid = bool(w[1]) and now["L"].has("path")
 			row = int(w[2])
-			sw.seen(h, OLD[now["name"]], int(now["side"]), int(now["i"]), not laid)
+			sw.seen(h, OLD[blow_], int(now["side"]), int(now["i"]), not laid)
 		if now["L"].has("over") and not laid:
 			n = int(now["L"]["over"][now["side"]][now["i"]])
 	if n < 0:

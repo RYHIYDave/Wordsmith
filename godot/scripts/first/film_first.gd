@@ -26,7 +26,8 @@ func _still() -> void:
 	h.lean = Vector2.ZERO
 	for m in M._monsters.list:
 		if is_instance_valid(m) and not m.dead:
-			m._over.visible = false
+			if m._over != null:
+				m._over.visible = false
 			m._cd = 1e9
 	for n in M.get_children():
 		if n is CanvasLayer and n.layer < 120:

@@ -90,7 +90,7 @@ func _begin(i: int, at: Vector2, wind: float) -> void:
 	# while he winds up, and lands as the hammer hits)
 	if h.loadout.id(i) == "quake" and h.uniques != null and h.uniques.wears("starbreaker"):
 		var def := _def(i)
-		var reach: float = float(def["ahead"]) if def.get("ahead") != null else 1.4
+		var reach: float = h.drawn("ahead", float(def["ahead"])) if def.get("ahead") != null else 1.4
 		while reach > 0.2 and not _open(h.world + h.face * reach):
 			reach -= 0.2
 		h.uniques.star_fall(h.world + h.face * reach, wind)
@@ -119,7 +119,7 @@ func _deliver(i: int, from: Vector2, to: Vector2, frac: float, primary: bool) ->
 		h._time_word_sound(i)
 	match str(def["kind"]):
 		"melee":
-			var reach: float = def["range"]
+			var reach: float = h.first.reach(def["range"]) if h.first != null and h.First.ON and weapon == "battleaxe" else float(def["range"])
 			# (UNIQUE ITEMS, SET 1: Deadweight, the last Smash of the weight lands as an Earthquake of its own)
 			if h.loadout.id(i) == "smash" and primary and h.uniques != null and h.uniques.uq["weight_quake"]:
 				var sp = def.get("spot")
@@ -153,7 +153,7 @@ func _quake(i: int, from: Vector2, way: Vector2, len: float, each: float, echo: 
 	var r: Dictionary = h.loadout.r(i)
 	var def := _def(i)
 	var sid: String = h.loadout.id(i)
-	var reach: float = float(def["ahead"]) if def.get("ahead") != null else minf(float(def["range"]), maxf(len, 0.8))
+	var reach: float = h.drawn("ahead", float(def["ahead"])) if def.get("ahead") != null else minf(float(def["range"]), maxf(len, 0.8))
 	while reach > 0.2 and not _open(from + way * reach):
 		reach -= 0.2
 	var c: Vector2 = from + way * reach

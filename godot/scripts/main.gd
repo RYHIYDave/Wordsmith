@@ -7297,6 +7297,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 	if _arg("only") == "firstfilm":
 		await load("res://scripts/first/film_first.gd").new().run(self, hero, dir)
 		return
+	# (the Warrior whole, every move with each weapon, tried or filmed: --only=firstwhole: first/whole.gd)
+	if _arg("only") == "firstwhole":
+		await load("res://scripts/first/whole.gd").new().run(self, hero, dir)
+		return
 	# (and what must not change for him has not: --only=firstcheck: first/check_first.gd)
 	if _arg("only") == "firstcheck":
 		await load("res://scripts/first/check_first.gd").new().run(self, hero, dir)
