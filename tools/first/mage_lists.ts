@@ -41,4 +41,4 @@ for (const [n, m] of Object.entries(MOVES)) {
 }
 export const HERO: FirstHero = { hero: 'mage', tall: 70, lists, more: { staff: STAFF } };
 /** She with one of the six unique staves in her hands (tools/first/bake.ts mage-rod and so on): a file of its own, the same lists; the game takes it by hero.gd `skin`. */
-export const wearing = (look: string): FirstHero => { holds(look as Stave); return HERO; };
+export const heroOf = (look: string): FirstHero => { holds(look as Stave); return HERO; };

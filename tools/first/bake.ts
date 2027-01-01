@@ -65,12 +65,8 @@ export interface FirstHero {
 
 interface Cut { w: number; h: number; ax: number; ay: number; d: Uint8Array; key: string; /** clear dots to the nearest edge of what he was painted on */ free?: number; /** none are left: something of him is cut off */ off?: boolean; /** the light on his head, from the floor point under him */ eye?: readonly [number, number] }
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '../..');
-const listsOf = async (hero: string): Promise<FirstHero> => {
-  const own = path.join(HERE, `${hero}_lists.ts`), at = hero.indexOf('-');
-  if (fs.existsSync(own) || at < 0) return ((await import(pathToFileURL(own).href)) as { HERO: FirstHero }).HERO;
-  // (`mage-rod`: the same hero with another thing in her hands, a file of its own beside hers: her lists' `wearing` says which)
-  return ((await import(pathToFileURL(path.join(HERE, `${hero.slice(0, at)}_lists.ts`)).href)) as { wearing: (look: string) => FirstHero }).wearing(hero.slice(at + 1));
-};
+/** `<hero>`, or `<hero>-<look>`: him with another weapon (his lists' file has `heroOf(look)`), a file of its own beside his, godot/assets/first/<hero>/<hero>-<look>.json. */
+const listsOf = async (hero: string): Promise<FirstHero> => { const [who, look] = hero.split('-'), m = (await import(pathToFileURL(path.join(HERE, `${who}_lists.ts`)).href)) as { HERO: FirstHero; heroOf?: (look: string) => FirstHero }; return look ? m.heroOf!(look) : m.HERO; };
 
 /** Cut to the box round him. */
 function cut(s: Shot): Cut {

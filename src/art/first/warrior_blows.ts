@@ -13,7 +13,7 @@
 import { TUNE } from '../../game/defs';
 import { UNITS_PER_TILE } from '../moves3';
 import { WF_BODY, clothNow, hangCoat, paintFirst, swordOf } from '../warrior_first';
-import type { Coat } from '../warrior_first';
+import type { ArmOf, Coat } from '../warrior_first';
 import { WF_REST } from '../warrior_first_moves';
 import { FRIEND_RIM } from '../hero3_knight';
 import type { WuSide } from '../warrior_up';
@@ -25,22 +25,22 @@ import { tones } from '../first_paint';
 import type { Painted } from '../first_paint';
 
 const B0 = WF_BODY, R = WF_REST, FR = 1 / 30, D = Math.PI / 180;
-type P = Partial<Bones>;
+export type P = Partial<Bones>;
 export const HIT = 10;
 
 // --- how a pose is said ---------------------------------------------------------------------------------------------------------------------------
 /** A foot on its toes: how much higher its ankle is. */
-const onToes = (deg: number): number => { const a = deg * D; return B0.ball * Math.sin(a) + B0.ankle * Math.cos(a) - B0.ankle; };
+export const onToes = (deg: number): number => { const a = deg * D; return B0.ball * Math.sin(a) + B0.ankle * Math.cos(a) - B0.ankle; };
 /** The hilt where it is on his own floor (ahead, to his left, up); the blade's way: round (degrees to his left) and up; and its roll. */
-const hold = (x: number, y: number, z: number, az: number, el: number, roll = 0): P => ({ rhIn: 2, rhx: x, rhy: y, rhz: z, wAz: az, wEl: el, wRoll: roll });
+export const hold = (x: number, y: number, z: number, az: number, el: number, roll = 0): P => ({ rhIn: 2, rhx: x, rhy: y, rhz: z, wAz: az, wEl: el, wRoll: roll });
 /** The left foot, the right foot: where its ankle is from where it stands easy (ahead, to his left, up), on its toes by so many degrees, turned, and the way its knee points. */
-const L = (x: number, y: number, z = 0, toes = 0, turn = 8, knee = 8): P => ({ lfx: x, lfy: y, lfz: z + (toes > 0 ? onToes(toes) : 0), lfp: toes, lft: turn, lk: knee });
-const Q = (x: number, y: number, z = 0, toes = 0, turn = -44, knee = -32): P => ({ rfx: x, rfy: y, rfz: z + (toes > 0 ? onToes(toes) : 0), rfp: toes, rft: turn, rk: knee });
-const at = (f: number, ...p: P[]): Key3 => ({ at: f * FR, pose: Object.assign({}, ...p) as P });
+export const L = (x: number, y: number, z = 0, toes = 0, turn = 8, knee = 8): P => ({ lfx: x, lfy: y, lfz: z + (toes > 0 ? onToes(toes) : 0), lfp: toes, lft: turn, lk: knee });
+export const Q = (x: number, y: number, z = 0, toes = 0, turn = -44, knee = -32): P => ({ rfx: x, rfy: y, rfz: z + (toes > 0 ? onToes(toes) : 0), rfp: toes, rft: turn, rk: knee });
+export const at = (f: number, ...p: P[]): Key3 => ({ at: f * FR, pose: Object.assign({}, ...p) as P });
 const FIELDS = ['px', 'py', 'pz', 'yaw', 'pitch', 'roll', 'twist', 'bend', 'side', 'hunch', 'shrug', 'faceTurn', 'faceUp', 'faceTilt', 'lhx', 'lhy', 'lhz', 'rhx', 'rhy', 'rhz', 'le', 're', 'lfx', 'lfy', 'lfz', 'lfp', 'lft', 'rfx', 'rfy', 'rfz', 'rfp', 'rft', 'lk', 'rk', 'lkUp', 'rkUp', 'wAz', 'wEl', 'wRoll', 'out'] as const;
 /** Keys laid on one smooth curve that never overshoots: a key is reached exactly, nothing turns back between two that go on. */
-export function flow(keys: readonly Key3[], step = FR / 2): Key3[] {
-  const pose = keys.map((k) => ({ ...R, ...k.pose }) as Bones & Record<string, number>), T = keys.map((k) => k.at), n = pose.length, tan: Record<string, number[]> = {};
+export function flow(keys: readonly Key3[], step = FR / 2, rest: Bones = R): Key3[] {
+  const pose = keys.map((k) => ({ ...rest, ...k.pose }) as Bones & Record<string, number>), T = keys.map((k) => k.at), n = pose.length, tan: Record<string, number[]> = {};
   for (const f of FIELDS) {
     const y = pose.map((p) => (p[f] as number) ?? 0), d = Array.from({ length: n - 1 }, (_, i) => (y[i + 1] - y[i]) / Math.max(1e-9, T[i + 1] - T[i]));
     const m = y.map((_, i) => (i === 0 || i === n - 1 ? 0 : d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2));
@@ -67,18 +67,18 @@ export function flow(keys: readonly Key3[], step = FR / 2): Key3[] {
 export const STEP = TUNE.swingStep * UNITS_PER_TILE;
 export const stepLeft = (f: number): number => STEP * Math.max(0, 1 - f / 4);
 // ALL THAT FOLLOWS IS SAID ON THE FLOOR HE STANDS ON ONCE THE STEP IS MADE: a foot that is down has one number from its first picture to its last, and stays where it is.
-const moved = (p: P, far: number): P => ({ ...p, px: (p.px ?? R.px) + far, lfx: (p.lfx ?? R.lfx) + far, rfx: (p.rfx ?? R.rfx) + far, rhIn: 2 as const, rhx: (p.rhx ?? R.rhx) + far });
+export const moved = (p: P, far: number): P => ({ ...p, px: (p.px ?? R.px) + far, lfx: (p.lfx ?? R.lfx) + far, rfx: (p.rfx ?? R.rfx) + far, rhIn: 2 as const, rhx: (p.rhx ?? R.rhx) + far });
 /** (as the force card reads them: the step left out, as it was for the measures) */
-const bare = (keys: readonly Key3[]): Key3[] => keys.map((k) => ({ ...k, pose: moved(k.pose, stepLeft(k.at / FR)) }));
+export const bare = (keys: readonly Key3[]): Key3[] => keys.map((k) => ({ ...k, pose: moved(k.pose, stepLeft(k.at / FR)) }));
 /** A pose of a blow at a picture, as a key of another, where that one's step has left it. */
-const poseOf = (keys: readonly Key3[], f: number): P => { const q = { ...bonesAt(keys, R, f * FR) } as Record<string, unknown>; for (const x of ['from', 'to', 'mixK', 'lh2', 'rh2']) delete q[x]; return moved(q as P, -STEP); };
+export const poseOf = (keys: readonly Key3[], f: number): P => { const q = { ...bonesAt(keys, R, f * FR) } as Record<string, unknown>; for (const x of ['from', 'to', 'mixK', 'lh2', 'rh2']) delete q[x]; return moved(q as P, -STEP); };
 /** The same blade told the other way over: its point beyond straight up, so that a cut goes over his head and not round it. */
-const over = (p: P): P => ({ ...p, wAz: (p.wAz ?? R.wAz) - 180, wEl: 180 - (p.wEl ?? R.wEl) });
+export const over = (p: P): P => ({ ...p, wAz: (p.wAz ?? R.wAz) - 180, wEl: 180 - (p.wEl ?? R.wEl) });
 /** (his guard, its blade told as it is reached: so many turns to the left of where it is) */
 const home = (turns: number): P => ({ wAz: R.wAz + 360 * turns });
 
 const V = { sub: (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot: (a: V3, b: V3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len: (a: V3): number => Math.hypot(...a) };
-const pointOf = (p: P): V3 => { const a = (p.wAz ?? 0) * D, e = (p.wEl ?? 0) * D; return [Math.cos(e) * Math.cos(a), Math.cos(e) * Math.sin(a), Math.sin(e)]; };
+export const pointOf = (p: P): V3 => { const a = (p.wAz ?? 0) * D, e = (p.wEl ?? 0) * D; return [Math.cos(e) * Math.cos(a), Math.cos(e) * Math.sin(a), Math.sin(e)]; };
 /** THE EDGE LEADS: as fast as the blade goes, it is turned till one of its two edges looks the way it goes; hanging or at rest it lies in his hands as his pose says. (It never turns more than it must:
  * both edges cut.) */
 function edged(keys: readonly Key3[]): Key3[] {
@@ -99,7 +99,7 @@ export interface Blow { name: string; keys: readonly Key3[]; n: number; hit: num
 
 // A FOOT THAT IS DOWN STAYS WHERE IT IS, on its ball, whatever it turns; one that has to go elsewhere is lifted and set down (tools/first/warrior_feet.ts). So the feet that bear him are said by where
 // their ball stands on the floor (ahead, to his left), how far the heel is up and the way they point.
-const onBall = (left: boolean, bx: number, by: number, toes: number, turn: number, knee: number): P => {
+export const onBall = (left: boolean, bx: number, by: number, toes: number, turn: number, knee: number): P => {
   const a = toes * D, far = B0.ball * Math.cos(a) - B0.ankle * Math.sin(a), x = bx - far * Math.cos(turn * D), y = by - far * Math.sin(turn * D);
   return left ? { lfx: x, lfy: y - B0.stance, lfz: onToes(toes), lfp: toes, lft: turn, lk: knee } : { rfx: x, rfy: y + B0.stance, rfz: onToes(toes), rfp: toes, rft: turn, rk: knee };
 };
@@ -112,13 +112,13 @@ const [GX, LY] = ballOf(true), [RX, RY] = ballOf(false);
  * lands where it always has.) */
 const NEARER = 2.6, SUNK = 1.2, LX = GX + NEARER, STOOD: P = { ...R, lfx: R.lfx + NEARER, pz: R.pz + SUNK };
 /** A foot that goes elsewhere is lifted and set down, not dragged, between two pictures: the front one (`l`), coming home into his guard; the back one (`r`). */
-const stepped = (keys: Key3[], a: number, b: number, up = 1.6, foot: 'l' | 'r' = 'l'): Key3[] => keys.map((k) => { const u = (k.at / FR - a) / (b - a), q = k.pose as P, z = foot === 'l' ? 'lfz' : 'rfz'; return u <= 0 || u >= 1 ? k : { ...k, pose: { ...q, [z]: (q[z] ?? 0) + up * Math.sin(Math.PI * u) } }; });
+export const stepped = (keys: Key3[], a: number, b: number, up = 1.6, foot: 'l' | 'r' = 'l'): Key3[] => keys.map((k) => { const u = (k.at / FR - a) / (b - a), q = k.pose as P, z = foot === 'l' ? 'lfz' : 'rfz'; return u <= 0 || u >= 1 ? k : { ...k, pose: { ...q, [z]: (q[z] ?? 0) + up * Math.sin(Math.PI * u) } }; });
 /** The left, the right foot down with its ball at a place. */
-const LB = (bx: number, by: number, toes = 0, turn = 8, knee = 16): P => onBall(true, bx, by, toes, turn, knee), RB = (bx: number, by: number, toes = 0, turn = -44, knee = -32): P => onBall(false, bx, by, toes, turn, knee);
+export const LB = (bx: number, by: number, toes = 0, turn = 8, knee = 16): P => onBall(true, bx, by, toes, turn, knee), RB = (bx: number, by: number, toes = 0, turn = -44, knee = -32): P => onBall(false, bx, by, toes, turn, knee);
 /** The two feet of his guard, where they come down again when nothing follows. */
-const GL: P = { lfx: R.lfx, lfy: R.lfy, lfz: R.lfz, lfp: R.lfp, lft: R.lft, lk: R.lk }, GR: P = { rfx: R.rfx, rfy: R.rfy, rfz: R.rfz, rfp: R.rfp, rft: R.rft, rk: R.rk };
+export const GL: P = { lfx: R.lfx, lfy: R.lfy, lfz: R.lfz, lfp: R.lfp, lft: R.lft, lk: R.lk }, GR: P = { rfx: R.rfx, rfy: R.rfy, rfz: R.rfz, rfp: R.rfp, rft: R.rft, rk: R.rk };
 /** (the front one where it lands first, coming out of a blow, before he settles) */
-const GL0: P = { ...GL, lfx: R.lfx + NEARER };
+export const GL0: P = { ...GL, lfx: R.lfx + NEARER };
 
 // --- ONE: THE MOW ---------------------------------------------------------------------------------------------------------------------------------
 const oneKeys = ((): Key3[] => {
@@ -266,12 +266,12 @@ function splinters(m: Blow, f: number): { at: V3; way: V3; t: number } | null {
   return { at: b, way: m.chop ? [330, 0, 90] : [(d[0] / l) * 420, (d[1] / l) * 420, (d[2] / l) * 420 + 40], t: (f - m.hit + 0.6) / 30 };
 }
 /** HIM IN A BLOW, from a side: `d` him; with `full` the stroke of steel lies over him in it. `over`: the stroke alone, what of him stands before it cut out (null: there is none). */
-export function blowPicture(m: Blow, side: WuSide, f: number, full = false, wantOver = full): { d: Uint8ClampedArray; over: Uint8ClampedArray | null; him: Painted } {
-  const s = inBlow(m, f), coat = coatOf(m)[Math.min(m.n - 1, Math.round(f))], him = paintFirst(s, side, { coat }, FRIEND_RIM).drawn;
+export function blowPicture(m: Blow, side: WuSide, f: number, full = false, wantOver = full, arm: ArmOf | null = null): { d: Uint8ClampedArray; over: Uint8ClampedArray | null; him: Painted } {
+  const s = inBlow(m, f), coat = coatOf(m)[Math.min(m.n - 1, Math.round(f))], held = arm ? { coat, arm } : { coat }, him = paintFirst(s, side, held, FRIEND_RIM).drawn;
   const path = strokePath(m, f), sp = splinters(m, f);
   let over: Uint8ClampedArray | null = null;
   if (wantOver && (path || sp)) {
-    const both = paintFirst(s, side, { coat, with: (form, cam) => { if (path) layBrush(form, path, { left: strokeOf(m)[f - m.hit + HIT][1], seed: m.seed, colours: GLOW, ...(m.chop ? { inner: 0.22, tail: 0.96 } : {}) }); if (sp) laySplinters(form, sp.at, sp.way, cam.eye, sp.t, 7, m.seed, GLOW); } }, null).drawn;
+    const both = paintFirst(s, side, { ...held, with: (form, cam) => { if (path) layBrush(form, path, { left: strokeOf(m)[f - m.hit + HIT][1], seed: m.seed, colours: GLOW, ...(m.chop ? { inner: 0.22, tail: 0.96 } : {}) }); if (sp) laySplinters(form, sp.at, sp.way, cam.eye, sp.t, 7, m.seed, GLOW); } }, null).drawn;
     over = new Uint8ClampedArray(both.px.d.length);
     // (the chop's lets the blade be seen, whole, with its line and its light round it)
     const steel = m.chop ? him.names.map((n) => /^(edge|groove|spine|cross|block)/.test(n)) : null, W = him.px.w, blade = (i: number): boolean => steel !== null && [0, -1, 1, -W, W].some((d) => him.part[i + d] >= 0 && steel[him.part[i + d]]);
