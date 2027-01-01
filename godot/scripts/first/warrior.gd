@@ -37,6 +37,7 @@ func pic(a, side: int, list: int, i: int) -> Dictionary:
 	var own := _own(a, side, list)
 	if own.is_empty():
 		return super(a, side, list, i)
+	_in_hand()
 	_clock = h._clock
 	_t = float(own[1]) / float(lists[own[0]]["fps"])
 	return _shown(own[0], own[1], own[2])

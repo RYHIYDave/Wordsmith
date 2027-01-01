@@ -1925,10 +1925,9 @@ func _draw_doll(box: Rect2, feet: Vector2) -> void:
 	_doll_tails.step(_dt, p.get("tails", []), ax, ay, 1.0, 0.0, 0.0)
 	_doll_tails.refresh()
 	var at := feet
-	# (THE HEROES FIRST: in his guard, his weapon out behind him: a size smaller, so that all of him and of it is in the box)
+	# (THE HEROES FIRST are drawn taller than those before them: all a little smaller here, at one size)
 	if art == _doll_new and art != null:
-		u = 2.0 * K if Slate.ON else 1.5 * K
-		at += Vector2(9.0 * u, -6.0 * u)
+		u = (2.5 if Slate.ON else 1.5) * K
 	# (his far claw reaches further out than his wing: a little to the left, so that all of him is in the box)
 	if hero.cls == "demon":
 		at += Vector2(-6.0 * K, -10.0 * K)

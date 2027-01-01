@@ -45,6 +45,11 @@ FOLDERS = ["monsters", "heroes", "heroes_anew", "brawler_anew", "companions", "f
 # (and the Demon's painted moves: places in demon-anew.json's own list, demon_inks.gd)
 OWN_SHADER = ["demon-shapes.json", "demon_moves.json", "demon_moves_big.json", "demon_moves_walk.json"]
 LIST_FOLDERS = ["monsters", "heroes", "heroes_anew", "brawler_anew"]
+# THE HEROES FIRST (tools/first/bake.ts, godot/scripts/first/first.gd), a folder a hero: their sheets are painted one byte a dot, each dot a number in the .json's `inks`. They are packed by their COLOURS, as any
+# other sheet, so that a hero's weapons lie together in sets; first.gd reads from a pack's head which number is which colour.
+FIRST = sorted("first/" + os.path.basename(d) for d in glob.glob(os.path.join(ASSETS, "first", "*")) if os.path.isdir(d))
+FOLDERS += FIRST
+LIST_FOLDERS += FIRST
 LIST_LEAST = 200000
 LIST_MOST = 12 << 20
 LEVEL = int(os.environ.get("INK_LEVEL", "19"))
@@ -79,7 +84,7 @@ def figures():
             if os.path.exists(f[:-5] + "_ink.png") or os.path.exists(f[:-5] + "-inks.png"):
                 # (painted one byte a dot, its list beside it: nothing to pack; ink.gd list_beside, heroes/six_art.gd)
                 continue
-            if "inks" in j or os.path.basename(f) in OWN_SHADER:
+            if ("inks" in j and d not in FIRST) or os.path.basename(f) in OWN_SHADER:
                 # (the Demon painted anew: his pictures are places in a list of his own already, demon_inks.gd)
                 continue
             if not isinstance(j, dict) or "frames" not in j or not isinstance(j.get("sheets"), list):
@@ -151,7 +156,7 @@ SET = struct.Struct("<16sQQ")
 def sets(figs):
     """{a set's name: its figures}, two or more of them each"""
     out = {}
-    for d in sorted({k.split("/")[0] for k in figs}):
+    for d in sorted({os.path.dirname(k) for k in figs}):
         for hero, arms in WEAPONS:
             for a, b in (("", ""), ("", "-anew"), ("", "-moves"), ("", "_moves"), ("_anew", "")):
                 of = ["%s/%s%s%s%s" % (d, hero, a, w, b) for w in arms]
@@ -279,9 +284,24 @@ def ink_of(rel):
     return os.path.join(MADE, rel[:-4] + ".ink")
 
 
+def inks_of(p):
+    """The colours of a sheet painted one byte a dot (FIRST), by their numbers; None for any other."""
+    if os.path.relpath(os.path.dirname(p), ASSETS).replace(os.sep, "/") not in FIRST:
+        return None
+    of = re.sub(r"-\d+\.png$", ".json", p)
+    if of not in INKS:
+        with open(of, encoding="utf-8") as f:
+            INKS[of] = np.array([int.from_bytes(bytes.fromhex(c[1:]), "little") for c in json.load(f)["inks"]] + [0] * 256, "<u4")[:256]
+    return INKS[of]
+
+
+INKS = {}
+
+
 def md5(p):
+    own = inks_of(p)
     with open(p, "rb") as f:
-        return hashlib.md5(f.read()).digest()
+        return hashlib.md5(f.read() + (b"" if own is None else own.tobytes())).digest()
 
 
 # (Godot's import, process/fix_alpha_border: core/io/image.cpp fix_alpha_edges: a dot fainter than 20 takes the colour of the nearest one
@@ -292,6 +312,9 @@ ROUND = sorted(((dy, dx) for dy in range(-4, 5) for dx in range(-4, 5)), key=lam
 
 def dots(p):
     """The dots as the game has them once imported, a colour to four bytes; every wholly clear dot the same (nothing of it is ever seen)."""
+    own = inks_of(p)
+    if own is not None:
+        return own[np.asarray(Image.open(p).convert("L"))]
     a = np.asarray(Image.open(p).convert("RGBA")).copy().view("<u4")[..., 0]
     al = a >> 24
     y, x = np.nonzero((al > 0) & (al < FAINT))
@@ -573,8 +596,8 @@ def main():
     figs = figures()
     if names:
         # (one of a set with all of it)
-        names = set(names).union(k.split("/")[1] for of in sets(figs).values() if any(k.split("/")[1] in names for k in of) for k in of)
-        figs = {k: v for k, v in figs.items() if k.split("/")[1] in names}
+        names = set(names).union(os.path.basename(k) for of in sets(figs).values() if any(os.path.basename(k) in names for k in of) for k in of)
+        figs = {k: v for k, v in figs.items() if os.path.basename(k) in names}
     todo = [r for v in figs.values() for r in v]
     with Pool(os.cpu_count()) as pool:
         none = [] if only_check else make(pool, figs)
@@ -599,8 +622,8 @@ def main():
     if not names:
         # (a pack whose sheet is gone)
         keep = {os.path.abspath(ink_of(r)) for r in todo} | {os.path.abspath(os.path.join(MADE, f)) for f in set_files(todo)}
-        for f in glob.glob(os.path.join(MADE, "*", "*")):
-            if os.path.abspath(f) not in keep:
+        for f in glob.glob(os.path.join(MADE, "**", "*"), recursive=True):
+            if os.path.isfile(f) and os.path.abspath(f) not in keep:
                 os.remove(f)
     bring_in([r for r in todo if os.path.exists(ink_of(r))], beside=bool(names))
     if build:

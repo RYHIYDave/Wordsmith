@@ -20,7 +20,7 @@ import type { WuSide } from '../warrior_up';
 import { aimFor, bonesAt, solve } from '../skeleton';
 import type { Bones, Key3, Posed, Skeleton, V3 } from '../skeleton';
 import { Px } from '../../engine/px';
-import { layBrush, laySplinters } from './stroke';
+import { layBrush, laySplinters, onEdge } from './stroke';
 import { tones } from '../first_paint';
 import type { Painted } from '../first_paint';
 
@@ -251,7 +251,7 @@ const STROKE: Stroke = { 9: [8.2, 1], 10: [8.72, 1], 11: [9.24, 0.92], 12: [9.8,
  * blade stays where it is. It never lies over the blade. */
 const CHOP: Stroke = { 9: [7.9, 1], 10: [7.7, 1], 11: [8.6, 0.8], 12: [9.15, 0.5], 13: [9.45, 0.24] };
 const strokeOf = (m: Blow): Stroke => (m.chop ? CHOP : STROKE);
-function strokePath(m: Blow, f: number): { root: V3; tip: V3 }[] | null {
+export function strokePath(m: Blow, f: number): { root: V3; tip: V3 }[] | null {
   const q = strokeOf(m)[f - m.hit + HIT];
   if (!q) return null;
   // (a blade that stays where it landed has no way after that)
@@ -271,7 +271,7 @@ export function blowPicture(m: Blow, side: WuSide, f: number, full = false, want
   const path = strokePath(m, f), sp = splinters(m, f);
   let over: Uint8ClampedArray | null = null;
   if (wantOver && (path || sp)) {
-    const both = paintFirst(s, side, { ...held, with: (form, cam) => { if (path) layBrush(form, path, { left: strokeOf(m)[f - m.hit + HIT][1], seed: m.seed, colours: GLOW, ...(m.chop ? { inner: 0.22, tail: 0.96 } : {}) }); if (sp) laySplinters(form, sp.at, sp.way, cam.eye, sp.t, 7, m.seed, GLOW); } }, null).drawn;
+    const both = paintFirst(s, side, { ...held, with: (form, cam) => { if (path) layBrush(form, path, { ...(m.chop ? { eye: cam.eye, edge: onEdge(strokePath(m, m.hit)!, cam.eye) } : {}), left: strokeOf(m)[f - m.hit + HIT][1], seed: m.seed, colours: GLOW, ...(m.chop ? { inner: 0.22, tail: 0.96 } : {}) }); if (sp) laySplinters(form, sp.at, sp.way, cam.eye, sp.t, 7, m.seed, GLOW); } }, null).drawn;
     over = new Uint8ClampedArray(both.px.d.length);
     // (the chop's lets the blade be seen, whole, with its line and its light round it)
     const steel = m.chop ? him.names.map((n) => /^(edge|groove|spine|cross|block)/.test(n)) : null, W = him.px.w, blade = (i: number): boolean => steel !== null && [0, -1, 1, -W, W].some((d) => him.part[i + d] >= 0 && steel[him.part[i + d]]);

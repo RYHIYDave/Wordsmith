@@ -5,6 +5,8 @@
 extends "res://scripts/first/film_first.gd"
 
 var _told := {}
+## (how much of his pictures was in hand at once, at the most)
+var _most := 0.0
 var _f0 := 0
 
 
@@ -50,6 +52,8 @@ func _go(secs: float, each: Callable = Callable()) -> void:
 				_told.get_or_add("lists", []).append(n)
 		elif _told.get("lists", []).is_empty() or _told["lists"][-1] != "OLD":
 			_told.get_or_add("lists", []).append("OLD")
+		if h.first != null:
+			_most = maxf(_most, h.first.file.held())
 		if each.is_valid():
 			each.call(t))
 
@@ -77,6 +81,7 @@ func _try(what_: String, room: Vector2, stands: Array, secs: float, does: Callab
 	h._lunge_cd = 0.0
 	await _play(0.9)
 	_told = {}
+	_most = 0.0
 	var who_: Array = []
 	for q in stands:
 		var m = _one("golem", q, 1.0e5)
@@ -94,7 +99,7 @@ func _try(what_: String, room: Vector2, stands: Array, secs: float, does: Callab
 		does.call(t))
 	var tap: float = h.avg_hit(0, 1.0)
 	var out: Array = who_.map(func(q): return "%.1f off: %d hits from %.2f s, %.2f taps, moved %.2f" % [q["at"].distance_to(room), q["hits"], q["first"], (q["m"].max_life - q["m"].life) / tap, q["m"].world.distance_to(q["at"])])
-	print("WHOLE %.0f %s %s: %s | %s | he went %.2f" % [Time.get_ticks_msec() / 1000.0, h.weapon, what_, " > ".join(_told.get("lists", [])), "; ".join(out), h.world.distance_to(room)])
+	print("WHOLE %.0f %s %s: %s | %s | he went %.2f | %.1f MB" % [Time.get_ticks_msec() / 1000.0, h.weapon, what_, " > ".join(_told.get("lists", [])), "; ".join(out), h.world.distance_to(room), _most])
 
 
 func _check(room: Vector2) -> void:
@@ -195,6 +200,60 @@ func _places(room: Vector2) -> void:
 		await _shot("place_%s_townrun" % w)
 		h.auto_dir = Vector2.ZERO
 		RenderingServer.render_loop_enabled = false
+
+
+## PLACES TO FILM IN (`--plan=stage --spot=x,y`, or `--spots=<n>`: the n most open places of the floor): him there, three times as near and twice. <shots>/stage_<x>_<y>_<3 or 2>.png
+func _stage(room: Vector2) -> void:
+	var at: Array = [room]
+	if M._arg("spots") != "":
+		at = []
+		var all_: Array = []
+		for y in range(5, M.map.h - 5, 2):
+			for x in range(5, M.map.w - 5, 2):
+				var q := Vector2(x + 0.5, y + 0.5)
+				var s := 0.0
+				for a in range(-6, 7):
+					for b in range(-5, 6):
+						s += 0.0 if M.map.open_at(x + a, y + b) else -1.0
+				for pr in M.map.props:
+					var d := Vector2(float(pr["x"]), float(pr["y"])).distance_to(q)
+					s -= 6.0 if d < 3.5 else (2.0 if d < 6.0 else 0.0)
+				all_.append([s, q])
+		all_.sort_custom(func(p, q): return p[0] > q[0])
+		for q in all_:
+			if at.size() < int(M._arg("spots")) and not at.any(func(p): return p.distance_to(q[1]) < 12.0):
+				at.append(q[1])
+				print("STAGE ", q)
+	await _dress("greatsword", [])
+	_clear()
+	for q in at:
+		h.world = q
+		h._place()
+		h._turn(side)
+		for z in [3.0, 2.0]:
+			_near_as(z)
+			RenderingServer.render_loop_enabled = false
+			await _play(0.5)
+			RenderingServer.render_loop_enabled = true
+			await _play(0.05)
+			await _shot("stage_%d_%d_%d" % [q.x, q.y, z])
+
+
+## The picture so many times as near, a whole step, every dot square.
+var _times := 1.0
+
+
+func _near_as(times: float) -> void:
+	_times = times
+	h.look_zoom = times
+	h.look_zoom_want = times
+
+
+func _still() -> void:
+	super()
+	if _times != 1.0:
+		h.look_zoom = _times
+		h.look_zoom_want = _times
 
 
 ## STRUCK, FALLING, LYING (`--plan=falls`), with each weapon, a picture of each: <shots>/fall_<weapon>_<what>.png
@@ -327,6 +386,9 @@ func run(main, hero, d: String) -> void:
 	if M._arg("plan") == "words":
 		await _words(room)
 		print("CHECK every word laid on him")
+	elif M._arg("plan") == "stage":
+		await _stage(room)
+		print("CHECK the places pictured")
 	elif M._arg("plan") == "falls":
 		await _falling(room)
 		print("CHECK he falls")
@@ -346,28 +408,30 @@ func run(main, hero, d: String) -> void:
 
 
 # --- THE FILM ---
-# (`--part=sword,maul,axe`: only these; each begins with PART <its name> <second> and ends with PART end <second>: tools/first/whole.sh cuts them out of what was filmed and lays them one behind the other)
+# (`--part=sword,maul,axe,crowd,fall`: only these; each begins with PART <its name> <picture> and ends with PART end <picture>: tools/first/whole.sh cuts them out of what was filmed and lays them one behind the
+# other. Close on him, whole steps, on a calm open floor: FIRST EACH WEAPON'S MOVES ALONE, two or three standing beside him and nobody before his legs, a breath between; then the axe in a crowd with a great one
+# among them, over the floor; and last his fall, alone.)
 
-const SMALL := ["fieldhand", "fieldhand", "fieldhand", "carter"]
+const SMALL := ["dagger"]
 const LARGE := "golem"
+var _home := Vector2.ZERO
+## The ways of the picture, on the floor.
+const RIGHT := Vector2(0.70711, -0.70711)
+const UP := Vector2(-0.70711, -0.70711)
 var _heard = null
 
 
-func _now() -> float:
-	return (Engine.get_process_frames() - _f0) / 30.0
-
-
-## So many come at him: each `[ahead, to his right, how many taps it lives, its pace]`, from where he stands.
+## So many come or stand: each `[to the right of the picture, up it, how many taps it lives, its pace]`, tiles from where he stands.
 func _crowd(who_: Array, kind := "") -> void:
 	for q in who_:
-		var m = _comes(kind if kind != "" else SMALL[_n % SMALL.size()], h.world + side * float(q[0]) + side.orthogonal() * float(q[1]), float(q[2]), float(q[3]))
+		var m = _comes(kind if kind != "" else SMALL[_n % SMALL.size()], h.world + RIGHT * float(q[0]) + UP * float(q[1]), float(q[2]), float(q[3]))
 		if m != null:
 			m.set_meta(&"pace", float(q[3]))
 		else:
 			print("NOT COME: ", kind)
 
 
-## The nearest who still stands, `ahead`: only those he would meet going on.
+## The nearest who still stands.
 func _near(most := 99.0):
 	var m = null
 	for o in foes_:
@@ -380,8 +444,7 @@ func _near(most := 99.0):
 func _fights(t: float, r: float, on := 0.0) -> void:
 	var m = _near(7.0)
 	if m == null:
-		h.auto_attack = false
-		h.auto_dir = _on_screen(side)
+		_rests()
 		return
 	var off: Vector2 = m.world - h.world
 	h.touch_aim = {0: m.world}
@@ -394,13 +457,51 @@ func _fights(t: float, r: float, on := 0.0) -> void:
 		for o in foes_:
 			if is_instance_valid(o) and not o.dead and o.world.distance_to(h.world) < 2.4:
 				away += (h.world - o.world).normalized() * (1.0 if o != m else 0.5)
-		h.auto_dir = _on_screen(off if off.length() > r else away)
+		# (and not off the meadow)
+		if h.world.distance_to(_home) > 1.2:
+			away += (_home - h.world) * 0.8
+		h.auto_dir = _on_screen(off if off.length() > r and m.world.distance_to(_home) < 4.5 else away)
+
+
+## His three, one after the other, at whoever stands nearest; then his way home from the last is seen.
+func _three_blows(way: Vector2, after := 0.55) -> void:
+	var u0: int = h.uses[0]
+	h._turn(way)
+	await _play_till(5.0, func(_t: float) -> bool:
+		var m = _near(4.0)
+		h.touch_aim = {0: m.world if m != null else h.world + way * 2.0}
+		h.auto_attack = h.uses[0] - u0 < 3
+		return h.uses[0] - u0 >= 3)
+	_rests()
+	await _play(after)
+
+
+## His hold, at a place.
+func _holds(at: Vector2, secs: float, keeps := 0.1) -> void:
+	h._turn((at - h.world).normalized())
+	await _play(secs, func(t: float) -> void:
+		h.touch_aim = {1: at}
+		h.auto_whirl = t < keeps)
+	h.auto_whirl = false
+	h.touch_aim = {}
+
+
+## His swipe and hold: drawn for so long, then let go.
+func _greats(way: Vector2, drawn_: float, after: float) -> void:
+	h._turn(way)
+	await _play(drawn_, func(t: float) -> void:
+		if t < 0.03:
+			h.aim_hold.start(way, "test", 6.0))
+	h.aim_hold.let_go()
+	await _play(after)
 
 
 ## They stand round him at arm's length, so that he is seen among them.
 var _arms_length := 1.45
 ## (and how much further off than the nearest the rest stay: they wait their turn)
 var _waiting := 1.0
+## (how long since each fell)
+var _fell := {}
 
 
 func _play(secs: float, what_: Callable = Callable()) -> void:
@@ -409,6 +510,12 @@ func _play(secs: float, what_: Callable = Callable()) -> void:
 		for m in foes_:
 			if is_instance_valid(m) and not m.dead and m.has_meta(&"pace"):
 				m.speed = float(m.get_meta(&"pace")) if m.world.distance_to(h.world) > _arms_length + m.r + (0.0 if m == first_ else _waiting) else 0.0
+		# (who has fallen is gone a second later: they do not pile up round him)
+		for m in foes_:
+			if is_instance_valid(m) and m.dead:
+				var d_: float = _fell.get_or_add(m.get_instance_id(), 0.0) + 1.0 / 30.0
+				_fell[m.get_instance_id()] = d_
+				m.modulate.a = clampf((1.35 - d_) / 0.4, 0.0, 1.0)
 		if what_.is_valid():
 			what_.call(t))
 
@@ -419,7 +526,7 @@ func _rests() -> void:
 	h.touch_aim = {}
 
 
-func _part(name_: String, w: String, more: Array, at: Vector2) -> bool:
+func _part(name_: String, w: String, more: Array, at: Vector2, times := 1.0) -> bool:
 	if M._arg("part") != "" and not name_ in M._arg("part").split(","):
 		return false
 	RenderingServer.render_loop_enabled = false
@@ -427,14 +534,25 @@ func _part(name_: String, w: String, more: Array, at: Vector2) -> bool:
 	_clear()
 	_rests()
 	h.world = at
+	_home = at
 	h._place()
 	h._turn(side)
 	h._whirl_cd = 0.0
 	h._lunge_cd = 0.0
+	_near_as(times)
 	await _play(0.6)
 	h.fx.kit.clear()
 	h.fx.clear()
 	return true
+
+
+## Who has fallen goes, so that they do not pile up round him.
+func _clear_dead() -> void:
+	for m in foes_:
+		if is_instance_valid(m) and not m.dead:
+			M._monsters.list.erase(m)
+			m.queue_free()
+	foes_ = []
 
 
 func _begins(name_: String) -> void:
@@ -459,105 +577,105 @@ func _film(room: Vector2) -> void:
 			if m["kind"] == LARGE:
 				M._monsters._plain[LARGE] = m.duplicate(true)
 	_heard = load("res://scripts/sfx_log.gd").put_on(M, func() -> float: return Engine.get_process_frames() / 30.0)
-	# THE GREAT SWORD: his three cuts as he goes through them, one turn of the whirl
-	if await _part("sword", "greatsword", [], room):
-		_crowd([[3.6, 0.2, 0.9, 0.7], [4.7, -0.2, 0.9, 0.7], [5.9, 0.3, 0.9, 0.7], [6.6, 1.6, 0.9, 0.9], [6.9, -1.4, 0.9, 0.9], [7.4, 0.6, 0.9, 0.9], [7.8, -0.4, 0.9, 0.9], [5.0, 2.6, 0.9, 0.9], [4.6, -2.4, 0.9, 0.9]])
+	# THE GREAT SWORD, to the right: his three cuts; the Whirlwind among three; a roll; the Lunge to the left through two
+	side = RIGHT
+	if await _part("sword", "greatsword", ["gswhirlwind"], room, 3.0):
+		_crowd([[1.7, 0.1, 1.25, 0.0], [2.15, 0.75, 0.5, 0.0]])
 		_begins("sword")
-		await _play(2.75, func(t: float) -> void: _fights(t, 1.75))
-		_rests()
-		_waiting = 0.0
-		await _play(1.25, func(t: float) -> void:
-			h.touch_aim = {1: h.world + side}
-			h.auto_whirl = t < 0.1
-			h.auto_dir = _on_screen(side) if t > 0.8 else Vector2.ZERO)
-		_ends()
-	# THE WHIRLWIND through a crowd, and out of it with a roll
-	if await _part("whirlwind", "greatsword", ["gswhirlwind"], room):
-		_crowd([[3.0, 0.3, 2.3, 1.0], [3.4, -0.9, 2.3, 1.0], [3.6, 1.5, 2.3, 1.0], [4.6, 0.0, 2.3, 1.0], [5.0, 1.2, 2.3, 1.0], [5.2, -1.3, 2.3, 1.0], [6.0, 0.4, 2.3, 1.0], [6.4, -0.6, 2.3, 1.0], [1.6, 2.6, 2.3, 1.0], [6.6, 1.5, 2.3, 1.0]])
-		_waiting = 0.0
-		_begins("whirlwind")
-		await _play(2.95, func(t: float) -> void:
-			h.auto_whirl = t > 0.25 and t < 2.5
-			h.auto_dir = _on_screen(side.rotated(0.7 * sin(t * 2.6))) if t < 2.5 else Vector2.ZERO)
-		h.auto_whirl = false
-		await _play(1.0, func(t: float) -> void:
+		await _play(0.25)
+		await _three_blows(RIGHT, 0.5)
+		_clear_dead()
+		_crowd([[1.5, 0.5, 1.5, 0.0], [-1.6, 0.35, 1.5, 0.0], [-0.1, 1.6, 1.5, 0.0]])
+		await _play(0.15)
+		await _holds(h.world + RIGHT, 2.15, 1.35)
+		_clear_dead()
+		await _play(0.7, func(t: float) -> void:
 			if t < 0.03:
-				h.auto_roll = h.world - side.rotated(-0.5) * 3.0
-			h.auto_dir = _on_screen(-side.rotated(-0.5)) if t > 0.5 else Vector2.ZERO)
+				h.auto_roll = h.world + RIGHT * 3.0)
+		_crowd([[-2.6, 0.0, 0.5, 0.0], [-3.7, 0.1, 0.5, 0.0]])
+		h._turn(-RIGHT)
+		await _play(0.2)
+		await _greats(-RIGHT, 0.95, 1.05)
 		_ends()
-	# THE LUNGE through all who stand in a row, the great one last
-	if await _part("lunge", "greatsword", ["gswhirlwind"], room):
-		_crowd([[3.7, 0.1, 1.2, 0.4], [4.4, -0.35, 1.2, 0.4], [6.6, 0.1, 1.2, 0.0], [4.8, 2.0, 1.2, 0.3], [5.6, -1.9, 1.2, 0.3], [3.9, -1.7, 1.2, 0.3], [6.0, 2.3, 1.2, 0.3]])
-		_crowd([[5.2, 0.35, 9.0, 0.3]], LARGE)
-		_begins("lunge")
-		await _play(0.3, func(_t: float) -> void: h.auto_dir = _on_screen(side))
-		h.auto_dir = Vector2.ZERO
-		await _play(1.05, func(t: float) -> void:
-			if t < 0.03:
-				h.aim_hold.start(_to_big(), "test", 6.0))
-		h.aim_hold.let_go()
-		await _play(1.35)
-		_ends()
-	# THE WARHAMMER: its three, and the Earthquake in the thick of them
-	if await _part("maul", "warhammer", [], room):
-		_crowd([[3.4, 0.2, 0.9, 0.8], [4.6, -0.3, 0.9, 0.8], [5.8, 0.3, 0.9, 0.8], [6.8, 1.4, 1.4, 1.0], [7.0, -0.9, 1.4, 1.0], [7.6, 0.4, 1.4, 1.0], [5.6, 2.6, 1.4, 1.0], [8.0, -0.2, 1.4, 1.0]])
+	# THE WARHAMMER, to the left and toward us: its three; the Earthquake; the Bull Rush to the right
+	side = (-RIGHT - UP * 0.35).normalized()
+	if await _part("maul", "warhammer", [], room - RIGHT * 1.0, 3.0):
+		_crowd([[-1.55, -0.15, 1.2, 0.0], [-1.9, 0.7, 0.5, 0.0]])
 		_begins("maul")
-		await _play(3.0, func(t: float) -> void:
-			_waiting = 1.0 if t < 2.3 else 0.0
-			_fights(t, 1.6))
-		_rests()
-		await _play(1.6, func(t: float) -> void:
-			var m = _near(4.0)
-			h.touch_aim = {1: m.world if m != null else h.world + side * 2.0}
-			h.auto_whirl = t < 0.1)
+		await _play(0.25)
+		await _three_blows(side, 0.6)
+		_clear_dead()
+		_crowd([[1.6, 0.2, 0.3, 0.0], [2.1, 1.0, 0.3, 0.0], [2.6, 0.1, 0.3, 0.0]])
+		await _play(0.1)
+		await _holds(h.world + RIGHT * 1.8 + UP * 0.3, 1.45)
+		_clear_dead()
+		_crowd([[2.1, 0.15, 1.2, 0.0], [2.7, 0.5, 1.2, 0.0], [3.3, 0.0, 1.2, 0.0]])
+		h._turn(RIGHT)
+		await _play(0.1)
+		await _greats(RIGHT, 0.95, 0.9)
 		_ends()
-	# THE BULL RUSH
-	if await _part("rush", "warhammer", [], room):
-		_crowd([[3.0, 0.0, 3.0, 0.5], [3.9, -0.6, 3.0, 0.5], [4.3, 0.6, 3.0, 0.5], [5.2, 0.0, 3.0, 0.5], [6.0, -0.5, 3.0, 0.5], [4.8, 2.2, 3.0, 0.5], [5.4, -2.2, 3.0, 0.5]])
-		_begins("rush")
-		await _play(1.55, func(t: float) -> void:
-			if t < 0.03:
-				h.aim_hold.start(side, "test", 6.0))
-		h.aim_hold.let_go()
-		await _play(1.2)
-		_ends()
-	# THE BATTLE AXE, THE THROWER: two chops and a throw, the axe that stays and spins among them while he goes round with empty hands, and the two that go round him
-	if await _part("axe", "battleaxe", [], room):
-		_crowd([[3.4, 0.1, 0.9, 0.7], [4.6, -0.2, 0.9, 0.7], [6.4, 0.2, 0.9, 0.5], [7.0, -0.2, 0.9, 0.5], [7.6, 0.3, 0.9, 0.5], [5.6, 2.3, 0.9, 0.7]])
+	# THE BATTLE AXE: two chops and a throw; the axe that stays and spins while he goes round with empty hands; the two that go round him
+	side = (RIGHT - UP * 0.5).normalized()
+	if await _part("axe", "battleaxe", [], room, 3.0):
+		_crowd([[1.55, 0.0, 1.2, 0.0], [1.9, 0.8, 2.1, 0.0], [2.9, 0.25, 0.5, 0.0]])
 		_begins("axe")
-		await _play(2.45, func(t: float) -> void: _fights(t, 1.6))
-		_crowd([[4.6, 0.0, 1.6, 0.3], [4.9, -1.0, 1.6, 0.3], [5.1, 1.0, 1.6, 0.3], [5.8, 0.1, 1.6, 0.3], [5.9, -1.1, 1.6, 0.3], [6.1, 1.2, 1.6, 0.3]])
-		_rests()
-		# (his axe back in his hand first)
-		await _play_till(1.0, func(t: float) -> bool:
-			h.auto_dir = _on_screen(-side.rotated(0.5)) if t < 0.25 else Vector2.ZERO
-			return not h.kit.hands_empty and not h.kit._axe_out() and t > 0.2)
-		h.auto_dir = Vector2.ZERO
-		await _play(3.0, func(t: float) -> void:
-			h.touch_aim = {1: h.world + side * 4.9}
+		await _play(0.25)
+		await _three_blows(RIGHT, 0.85)
+		_clear_dead()
+		_crowd([[2.3, 0.4, 1.4, 0.0], [2.9, -0.45, 1.4, 0.0], [3.2, 0.9, 1.4, 0.0]])
+		await _play(0.1)
+		var at_: Vector2 = h.world + RIGHT * 2.8 + UP * 0.25
+		h._turn(RIGHT)
+		await _play(2.75, func(t: float) -> void:
+			h.touch_aim = {1: at_}
 			h.auto_whirl = t < 0.1
-			h.auto_dir = _on_screen(side.rotated(1.5 if t < 1.6 else -0.6)) if t > 0.55 and t < 2.5 else Vector2.ZERO)
+			h.auto_dir = _on_screen(-UP + RIGHT * 0.15 if t < 1.15 else UP + RIGHT * 0.15) if t > 0.6 and t < 1.75 else Vector2.ZERO)
+		h.auto_dir = Vector2.ZERO
+		_clear_dead()
+		_crowd([[2.1, 0.6, 1.0, 0.0], [-2.1, 0.5, 1.0, 0.0], [0.2, 2.1, 1.0, 0.0]])
+		h._turn((RIGHT - UP).normalized())
+		await _play(0.15)
+		await _greats((RIGHT - UP).normalized(), 0.95, 1.55)
 		_ends()
-	if await _part("cyclone", "battleaxe", [], room + side * 2.0):
-		_arms_length = 1.9
-		_crowd([[2.8, 0.3, 2.6, 0.8], [3.0, -1.4, 2.6, 0.8], [1.6, 2.6, 2.6, 0.8], [-0.4, 2.9, 2.6, 0.8], [-2.3, 1.9, 2.6, 0.8], [-2.8, -0.4, 2.6, 0.8], [3.8, 1.6, 2.6, 0.8], [0.6, 3.6, 2.6, 0.8], [-1.6, -2.6, 2.6, 0.8], [1.4, -3.0, 2.6, 0.8]])
-		_crowd([[4.2, 0.2, 9.0, 0.4]], LARGE)
-		_waiting = 0.0
-		_begins("cyclone")
-		await _play(1.68, func(t: float) -> void:
-			if t < 0.03:
-				h.aim_hold.start(side, "test", 6.0))
-		h.aim_hold.let_go()
-		await _play(1.9, func(t: float) -> void: h.auto_dir = _on_screen(side.rotated(-0.5)) if t > 1.3 else Vector2.ZERO)
-		_ends()
+	# THE CROWD, with the axe, on over the floor: fourteen from both sides and from above, never before his legs, then as many again and a great one
+	side = RIGHT
+	if await _part("crowd", "battleaxe", [], room - RIGHT * 2.0 - UP * 0.6, 2.0):
 		_arms_length = 1.5
+		_waiting = 0.8
+		_crowd([[2.9, 0.1, 0.55, 1.1], [3.5, 0.9, 0.55, 1.1], [4.2, 0.0, 0.55, 1.1], [4.8, 1.2, 0.55, 1.1], [5.2, 0.4, 0.55, 1.1], [5.9, 1.5, 0.55, 1.1], [6.1, 0.0, 0.55, 1.1], [-3.4, 0.3, 0.55, 1.1],
+			[-4.2, 1.1, 0.55, 1.1], [-4.9, 0.1, 0.55, 1.1], [-5.5, 1.3, 0.55, 1.1], [0.6, 3.6, 0.55, 1.1], [2.0, 3.9, 0.55, 1.1], [-1.5, 4.0, 0.55, 1.1]])
+		_begins("crowd")
+		await _play(3.0, func(t: float) -> void: _fights(t, 1.6))
+		_rests()
+		await _play_till(0.8, func(t: float) -> bool: return not h.kit.hands_empty and not h.kit._axe_out() and t > 0.15)
+		_crowd([[3.6, 0.5, 1.3, 0.6], [4.3, -0.2, 1.3, 0.6], [4.4, 1.4, 1.3, 0.6], [5.0, 0.6, 1.3, 0.6], [5.5, -0.1, 1.3, 0.6], [5.6, 1.5, 1.3, 0.6]])
+		await _play(2.35, func(t: float) -> void:
+			h.touch_aim = {1: h.world + RIGHT * 4.3 + UP * 0.5}
+			h.auto_whirl = t < 0.1
+			h.auto_dir = _on_screen(-RIGHT - UP * 0.6 if t < 1.1 else RIGHT + UP * 0.2) if t > 0.6 and t < 1.9 else Vector2.ZERO)
+		_rests()
+		_waiting = 0.0
+		_arms_length = 1.8
+		_crowd([[2.9, 0.3, 1.0, 1.3], [3.6, 1.2, 1.0, 1.3], [4.3, 0.1, 1.0, 1.3], [-3.0, 0.4, 1.0, 1.3], [-3.6, 1.3, 1.0, 1.3], [-4.3, 0.2, 1.0, 1.3], [-4.6, 1.6, 1.0, 1.3], [0.5, 3.3, 1.0, 1.3], [-1.3, 3.4, 1.0, 1.3], [2.0, 3.3, 1.0, 1.3],
+			[4.7, 1.9, 1.0, 1.3], [0.0, 4.4, 1.0, 1.3]])
+		_crowd([[3.2, 1.4, 5.2, 1.0]], LARGE)
+		await _play(0.5, func(t: float) -> void:
+			if t < 0.03:
+				h.auto_roll = h.world - UP * 1.6 + RIGHT * 0.4)
+		await _greats(RIGHT, 1.66, 1.35)
+		_arms_length = 1.5
+		await _play(2.6, func(t: float) -> void: _fights(t, 1.6, 2.0))
+		_rests()
+		await _play(0.5)
+		_ends()
+	# HIS FALL, alone
+	side = Vector2(1, 0)
+	if await _part("fall", "greatsword", [], room, 3.0):
+		_begins("fall")
+		await _play(0.35)
+		h.stays_down = true
+		h._fall()
+		await _play(2.0, func(_t: float) -> void: M.get_tree().paused = false)
+		_ends()
 	_heard.write(dir + "/sounds.json")
 	print("FILM done")
-
-
-## The way to the great one.
-func _to_big() -> Vector2:
-	for o in foes_:
-		if is_instance_valid(o) and not o.dead and o.kind == LARGE:
-			return (o.world - h.world).normalized()
-	return side

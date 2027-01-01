@@ -105,6 +105,15 @@ function steadied(all: readonly Shot[], wide: number): Shot[] {
     return { ...me, d };
   });
 }
+/** ON WHICH SHELF A MOVE'S PICTURES LIE: every shelf is a sheet of its own (godot/scripts/first/first.gd File). What he needs at any moment of a fight (standing, running, his taps, the roll, being struck) is
+ *  held as long as he is worn; everything else lies by itself, each side apart, taken in when it is first shown and let go again; and what only his card, the bag and the start screen show, by itself as well. */
+const HOT = /^(stand\d?|run\d?|run_\w+|struck_[fb]|roll|tap\d|fly\w*)$/, MENU = /^(card_\w+|doll|title\w*)$/;
+export function shelf(n: string, side: number): string {
+  if (MENU.test(n)) return 'menu';
+  if (HOT.test(n)) return `hot ${/^tap/.test(n) ? n : /^stand/.test(n) ? 'stand' : 'run'}`;
+  const walk = /^(tap\d|hold)_walk/.exec(n);
+  return `${walk ? `${walk[1]} walking` : n.replace(/[_\d].*$/, '')} ${side}`;
+}
 const NONE: Cut = { w: 0, h: 0, ax: 0, ay: 0, d: new Uint8Array(0), key: '' };
 
 // --- one of the painters, side by side
@@ -168,16 +177,17 @@ async function main(): Promise<void> {
   });
   for (const n of todo) fs.writeFileSync(fileOf(n), zlib.gzipSync(JSON.stringify(SIDES.map((s) => got.get(n)![s].map((c) => ({ ...c, d: Buffer.from(c.d).toString('base64') })))), { level: 1 }));
   // --- each picture once, laid on sheets in the order of the lists
-  const all: Cut[] = [], where = new Map<string, number>(), at: Record<string, number[][]> = {}, over: Record<string, number[][]> = {}, eyes: Record<string, (readonly [number, number] | 0)[][]> = {}, order: number[] = [];
+  const all: Cut[] = [], on: string[] = [], where = new Map<string, number>(), at: Record<string, number[][]> = {}, over: Record<string, number[][]> = {}, eyes: Record<string, (readonly [number, number] | 0)[][]> = {}, order: number[] = [];
   for (const n of names) {
     const sides = got.has(n) ? SIDES.map((s) => got.get(n)![s]) : (JSON.parse(zlib.gunzipSync(fs.readFileSync(fileOf(n))).toString()) as (Omit<Cut, 'd'> & { d: string })[][]).map((s) => s.map((c) => ({ ...c, d: new Uint8Array(Buffer.from(c.d, 'base64')) })));
     const mine: number[] = [];
-    const told = sides.map((s) => s.map((c) => { if (!c.w) return -1; let i = where.get(c.key); if (i === undefined) { i = all.push(c) - 1; where.set(c.key, i); mine.push(i); } return i; })), many = H.lists[n].n;
+    // (a picture two moves share lies on the first one's shelf; but never on the menus')
+    const told = sides.map((s, k) => s.map((c) => { if (!c.w) return -1; const put = shelf(n, H.lists[n].one ? 0 : k), key = `${put === 'menu' ? 'menu ' : ''}${c.key}`; let i = where.get(key); if (i === undefined) { i = all.push(c) - 1; on.push(put); where.set(key, i); mine.push(i); } return i; })), many = H.lists[n].n;
     sides.forEach((s, k) => { const cutOff = s.flatMap((c, i) => (c.off ? [i < many ? `${i}` : `${i - many} (over him)`] : [])); if (cutOff.length) console.log(`CUT OFF AT THE EDGE OF ITS CANVAS: ${n} from ${SIDES[k]}, pictures ${cutOff.join(', ')}`); });
     at[n] = told.map((s) => s.slice(0, many));
     if (told.some((s) => s.slice(many).some((i) => i >= 0))) over[n] = told.map((s) => s.slice(many));
     if (sides.some((s) => s.some((c) => c.eye))) eyes[n] = sides.map((s) => s.slice(0, many).map((c) => c.eye ?? 0));
-    order.push(...mine.sort((a, b) => all[b].h - all[a].h));
+    order.push(...mine);
   }
   // (the colours of what lies over him, the lightest first: what a word colours)
   const overs = new Set(Object.values(over).flatMap((s) => s.flat()).filter((i) => i >= 0)), shine = new Set<number>();
@@ -194,34 +204,48 @@ async function main(): Promise<void> {
     console.log(`(${more.length} rare colours went to their nearest)`);
   }
   cols.forEach((c, i) => num.set(c, i + 1));
-  const W = 2048, H2 = 2048, sheets: { d: Uint8Array; h: number }[] = [], frames: number[] = new Array(all.length * 7).fill(0);
-  let x = W, y = H2, row = 0;
-  for (const i of order) {
-    const c = all[i];
-    if (x + c.w + 1 > W) { x = 0; y += row + 1; row = 0; }
-    if (!sheets.length || y + c.h + 1 > H2) { sheets.push({ d: new Uint8Array(W * H2), h: 0 }); x = y = row = 0; }
-    const s = sheets[sheets.length - 1], u = new Uint32Array(c.d.buffer, c.d.byteOffset, c.w * c.h);
-    for (let q = 0; q < c.h; q++) for (let p = 0; p < c.w; p++) s.d[(y + q) * W + x + p] = num.get(u[q * c.w + p]) ?? 0;
-    frames.splice(i * 7, 7, sheets.length - 1, x, y, c.w, c.h, c.ax, c.ay);
-    x += c.w + 1; row = Math.max(row, c.h); s.h = Math.max(s.h, y + c.h);
+  // (a shelf after the other, the tallest first on each: the rows are as high as what stands in them; what is held always first, the menus' last; the same shelves in the same order for each of a hero's weapons, so
+  // that tools/pack_pictures.py lays the sheets of one name together)
+  const MOST = 4096, sheets: { d: Uint8Array; w: number; h: number; on: string }[] = [], frames: number[] = new Array(all.length * 7).fill(0), rank = (s: string): number => (s.startsWith('hot') ? 0 : s === 'menu' ? 2 : 1);
+  const shelves = new Map<string, number[]>();
+  for (const i of order) { const s = shelves.get(on[i]); if (s) s.push(i); else shelves.set(on[i], [i]); }
+  for (const [name, its] of [...shelves].sort((a, b) => rank(a[0]) - rank(b[0]))) {
+    const W = rank(name) === 1 ? 1024 : 2048, rows: { i: number; x: number; y: number }[][] = [[]], high: number[] = [0];
+    let x = 0, y = 0, row = 0;
+    for (const i of its.sort((a, b) => all[b].h - all[a].h || all[b].w - all[a].w)) {
+      const c = all[i];
+      if (x + c.w + 1 > W) { x = 0; y += row + 1; row = 0; }
+      if (y + c.h + 1 > MOST) { rows.push([]); high.push(0); x = y = row = 0; }
+      rows[rows.length - 1].push({ i, x, y });
+      x += c.w + 1; row = Math.max(row, c.h); high[high.length - 1] = Math.max(high[high.length - 1], y + c.h);
+    }
+    rows.forEach((its2, k) => {
+      const h = (high[k] + 3) & ~3, d = new Uint8Array(W * h);
+      for (const { i, x: X, y: Y } of its2) {
+        const c = all[i], u = new Uint32Array(c.d.buffer, c.d.byteOffset, c.w * c.h);
+        for (let q = 0; q < c.h; q++) for (let p = 0; p < c.w; p++) d[(Y + q) * W + X + p] = num.get(u[q * c.w + p]) ?? 0;
+        frames.splice(i * 7, 7, sheets.length, X, Y, c.w, c.h, c.ax, c.ay);
+      }
+      sheets.push({ d, w: W, h, on: name });
+    });
   }
   const to = path.join(ROOT, 'godot/assets/first', hero.split('-')[0]);
   fs.mkdirSync(to, { recursive: true });
   for (const f of fs.readdirSync(to)) if (/^.*-\d+\.png$/.test(f) && f.startsWith(`${hero}-`) && Number(f.slice(hero.length + 1, -4)) >= sheets.length) for (const g of [f, `${f}.import`]) fs.rmSync(path.join(to, g), { force: true });
   let bytes = 0;
-  sheets.forEach((s, i) => { const h = Math.min(H2, (s.h + 3) & ~3), png = greyPng(W, h, s.d.subarray(0, W * h)); bytes += png.length; fs.writeFileSync(path.join(to, `${hero}-${i}.png`), png); });
+  sheets.forEach((s, i) => { const png = greyPng(s.w, s.h, s.d); bytes += png.length; fs.writeFileSync(path.join(to, `${hero}-${i}.png`), png); });
   const light = (c: number): number => (c & 255) * 3 + ((c >>> 8) & 255) * 6 + ((c >>> 16) & 255);
   const hex = (c: number): string => `#${[0, 8, 16, 24].map((k) => ((c >>> k) & 255).toString(16).padStart(2, '0')).join('')}`;
   const lists = Object.fromEntries(names.map((n) => {
     const { n: many, fps, hit, stride, blow, room, path: way } = H.lists[n], places = way ? Array.from({ length: (way.at[1] - way.at[0] + 1) * 8 + 1 }, (_, k) => way.of(way.at[0] - 1 + k / 8)).flatMap((q) => [...q.root, ...q.tip, ...q.mid]) : [], rooms = room ? Array.from({ length: many }, (_, i) => room(i)) : [], keys = [...new Set(rooms.flatMap((r) => Object.keys(r)))];
     return [n, { n: many, fps: fps ?? 30, ...(hit === undefined ? {} : { hit }), ...(stride === undefined ? {} : { stride }), ...(blow ? { blow } : {}), at: at[n], ...(over[n] ? { over: over[n] } : {}), ...(eyes[n] ? { eyes: eyes[n] } : {}), ...(way ? { path: { sub: 8, at: way.at, p: places.map(round) } } : {}), ...(keys.length ? { room: Object.fromEntries(keys.map((k) => [k, rooms.map((r) => round(r[k]))])) } : {}) }];
   }));
-  const json = JSON.stringify({ hero: H.hero, tall: H.tall, ...(H.reach ? { reach: H.reach } : {}), sheets: sheets.map((_, i) => `${hero}-${i}.png`), inks: ['#00000000', ...cols.map(hex)], ...(shine.size ? { over_inks: [...shine].sort((a, b) => light(b) - light(a)).map((c) => num.get(c) ?? 0) } : {}), frames, lists, ...(H.cloth ? { cloth: H.cloth } : {}), ...(H.more ? { more: H.more } : {}) });
+  const json = JSON.stringify({ hero: H.hero, tall: H.tall, ...(H.reach ? { reach: H.reach } : {}), sheets: sheets.map((_, i) => `${hero}-${i}.png`), hot: sheets.flatMap((s, i) => (rank(s.on) === 0 ? [i] : [])), menu: sheets.flatMap((s, i) => (rank(s.on) === 2 ? [i] : [])), inks: ['#00000000', ...cols.map(hex)], ...(shine.size ? { over_inks: [...shine].sort((a, b) => light(b) - light(a)).map((c) => num.get(c) ?? 0) } : {}), frames, lists, ...(H.cloth ? { cloth: H.cloth } : {}), ...(H.more ? { more: H.more } : {}) });
   fs.writeFileSync(path.join(to, `${hero}.json`), json);
-  const dots = sheets.reduce((a, s) => a + W * Math.min(H2, (s.h + 3) & ~3), 0);
+  const dots = (which: (s: { on: string; w: number; h: number }) => boolean): string => (sheets.filter(which).reduce((a, s) => a + s.w * s.h, 0) / 1048576).toFixed(1), widest = Math.max(...sheets.filter((s) => rank(s.on) === 1).map((s) => s.w * s.h)) / 1048576;
   console.log(`${hero}: ${names.map((n) => `${n} ${H.lists[n].n}`).join(', ')}; painted now ${todo.length ? todo.join(', ') : 'nothing'}`);
   const near = Math.min(...all.map((c) => c.free ?? Infinity));
   if (Number.isFinite(near)) console.log(near < 2 ? 'SOMETHING IS CUT OFF BY ITS CANVAS (told above)' : `nothing is cut off by its canvas: the nearest any picture comes to the edge of it is ${near} dots`);
-  console.log(`${all.length} pictures on ${sheets.length} sheets, ${cols.length} colours, ${(dots / 1048576).toFixed(1)} MB held, ${(bytes / 1048576).toFixed(2)} MB on the disk, ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+  console.log(`${all.length} pictures on ${sheets.length} sheets, ${cols.length} colours, ${dots(() => true)} MB in all: ${dots((s) => rank(s.on) === 0)} held while he is worn, ${dots((s) => s.on === 'menu')} the menus', the rest a move and a side at a time, ${Number.isFinite(widest) ? widest.toFixed(2) : 0} at most; ${(bytes / 1048576).toFixed(2)} MB on the disk, ${((Date.now() - t0) / 1000).toFixed(1)} s`);
 }
 if (isMainThread && process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();

@@ -13,7 +13,7 @@ import { FRIEND_RIM } from '../hero3_knight';
 import type { WuSide } from '../warrior_up';
 import { aimFor, bonesAt, solve } from '../skeleton';
 import type { Bones, Key3, Skeleton, V3 } from '../skeleton';
-import { layBrush, laySplinters } from './stroke';
+import { layBrush, laySplinters, onEdge } from './stroke';
 import { Form, add, at3, clamp, len, norm, paint, sub, tones } from '../first_paint';
 import type { Painted, Stuff } from '../first_paint';
 import { hash } from '../kit';
@@ -465,7 +465,7 @@ export function coatIn(m: More): Coat[] {
   return out;
 }
 /** Where what he strikes with has been. */
-function pathOf(m: More, f: number, arm: ArmOf | null, left = false): { root: V3; tip: V3 }[] | null {
+export function pathOf(m: More, f: number, arm: ArmOf | null, left = false): { root: V3; tip: V3 }[] | null {
   const q = m.stroke?.[f];
   if (!q) return null;
   const to = m.answer?.down && m.hit !== undefined && f >= m.hit ? m.hit : f, N = 30, w = (x: number): number => (m.loop ? x : Math.max(0, x));
@@ -494,7 +494,7 @@ export function morePicture(m: More, side: WuSide, f: number, arm: ArmOf | null,
   let over: Uint8ClampedArray | null = null;
   const wedge = m.wedge?.[f];
   if (o.over !== false && (paths.length || sp || wedge)) {
-    const both = paintFirst(s, side, { ...around, with: (form, cam) => { paths.forEach((p, i) => layBrush(form, p!, { left: m.stroke![f][1], seed: (m.seed ?? 1) + i * 7, colours: GLOW, inner: m.inner ?? 0.44, tail: m.tail ?? 0.74, name: i ? 'sweepB' : 'sweep' })); if (wedge) layWedge(form, swordOf(s).tip, s.point, wedge, m.seed ?? 1); if (sp && !m.empty?.(f)) laySplinters(form, sp.at, sp.way, cam.eye, sp.t, 7, m.seed ?? 1, GLOW); } }, null).drawn;
+    const both = paintFirst(s, side, { ...around, with: (form, cam) => { paths.forEach((p, i) => layBrush(form, p!, { ...(m.hit !== undefined && !i && /^hold/.test(m.name) && m.arm !== 'sword' ? { eye: cam.eye, edge: onEdge(pathOf(m, m.hit, arm) ?? p!, cam.eye) } : {}), left: m.stroke![f][1], seed: (m.seed ?? 1) + i * 7, colours: GLOW, inner: m.inner ?? 0.44, tail: m.tail ?? 0.74, name: i ? 'sweepB' : 'sweep' })); if (wedge) layWedge(form, swordOf(s).tip, s.point, wedge, m.seed ?? 1); if (sp && !m.empty?.(f)) laySplinters(form, sp.at, sp.way, cam.eye, sp.t, 7, m.seed ?? 1, GLOW); } }, null).drawn;
     over = new Uint8ClampedArray(both.px.d.length);
     const steel = him.names.map((n) => /^(edge|groove|spine|cross|block)/.test(n)), W = him.px.w, head = (i: number): boolean => [0, -1, 1, -W, W].some((d) => him.part[i + d] >= 0 && steel[him.part[i + d]]);
     for (let i = 0; i < both.part.length; i++) if (both.part[i] >= 0 && both.names[both.part[i]].startsWith('sweep') && !((arm || m.answer?.down) && head(i)) && !(wedge && him.part[i] >= 0)) over.set(both.px.d.subarray(i * 4, i * 4 + 4), i * 4);
