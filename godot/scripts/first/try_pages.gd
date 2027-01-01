@@ -33,7 +33,7 @@ func run(main, hero, d: String) -> void:
 	await M._wait(1.5)
 	print("TRY MEMORY the cards: pictures %.1f MB" % (Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0))
 	await _keep("cards")
-	cc._pick(who)
+	cc.chosen = who
 	await M._wait(0.7)
 	await _keep("card_chosen")
 	layer.queue_free()
@@ -42,6 +42,7 @@ func run(main, hero, d: String) -> void:
 	M._inv.open_on(0)
 	await M._wait(0.4)
 	await _keep("attacks")
+	print("TRY talents: ", ", ".join(preload("res://scripts/talents.gd").tree(who)["talents"].map(func(x): return x["name"])))
 	M._inv._page = "talents"
 	await M._wait(0.6)
 	await _keep("talents")
