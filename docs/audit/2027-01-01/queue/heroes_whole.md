@@ -41,5 +41,19 @@ Arms have bones and bend only where arms bend, hands are hands; the weapon point
 - "Leans back against the weight", "recoil", "still, then sudden": what hero_attacks.md says of the BODY must be seen in the black shape, not only in the effects.
 What was praised: long lunges, one large clean weapon, the whole body turning, a different tempo in every hit.
 
+## HE FLOWS (the owner on two heroes on 1 January: "his arms are a little too rigid"; "Too jumpy", "Too stiff"). For every hero, every move
+- Only the blow itself is sudden. Into the wind-up and out of the blow at least four pictures each, slow in, slow out. Each blow pours into the wind-up of the next along one curve; he never returns to the stand between two hits of a combo.
+- The body does it in order: hips, then chest, shoulder, elbow, hand, the weapon last; cloth and hair two pictures later. In the wind-up the chest turns against the hips, the spine bends, the head looks at the target. An arm is never a straight rod turning round the shoulder.
+- Nothing freezes: no picture equals the one before. In a held pose he still sinks, breathes, settles; cloth and hair move on.
+- MEASURE: between two pictures outside the blow no joint moves farther than a sixth of his height; the path of hand and weapon has no corner; no two pictures alike. A mend never makes the blow smaller: the force card is run again.
+
+## HANDS AND FEET (his words on the Mage: "Her off hand is doing some weird stuff during some of the animations"; on the Brawler: "Watch the brawlers ankles, the feet are getting weird")
+- A hand is on the weapon or at ease: no jumping there and back, no spread fingers, no claw, no hand at the ear.
+- A foot has heel, arch and toes and bends only at the ankle, toes up 20 degrees at most, pointed 50 at most. The standing sole lies flat, the pushing foot stands on its ball. Wraps and boots go round the ankle, never round the middle of the foot.
+- Look at both, enlarged, in every move from all eight sides, before the film.
+
+## TRAILS
+Painted sweeps with a body (white at the weapon, clear cyan, deeper strokes running out behind), never flat wedges, hairlines, corners, thin sticks or upright spikes of light. Pattern: `origin/art/first-brawler-whole` 4fd0b5acd.
+
 ## Lean
 This week's room is shared by twelve heroes. Work alone, no helpers. No picture is opened twice without need, no long log printed, no whole suite: the force cards, check_first, the finger test once, texts, pack_pictures --names. No paid generation. Commit messages carry the report; nothing in them about the owner's person or plans, no model names.

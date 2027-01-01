@@ -24,6 +24,7 @@ Every helper who draws a hero's attack reads this first, whole for ALL HEROES, t
 - LONGSHOT (swipe and hold): the draw and the recoil: he leans back, the bow bends till it shakes, light gathers on the tip; let go, his cloak blows back and he slides a step.
 
 ## GLADIATOR
+**SINCE 1 JANUARY 2027 OTHER MOVES: `docs/audit/2027-01-01/queue/gladiator_crowd.md` is the newer word.** Of the film of the moves below: "I feel like showstopper is just the same as the warrior.  In fact, I feel like he’s kinda the same as the warrior?  He needs his own hook"; of how he moves: "Too jumpy", "Too stiff". His pick for the hook: "The crowd arms him". The swipe and hold is open: neither the Discus nor Encore is to be worked on.
 - THRUST (tap, sword and shield): stab, slash, shield bash to the face, then one long lunging thrust.
 - SHOWSTOPPER (hold): drops low, sweeps the sword all the way round and rips it upward, everyone goes up with it; ends with his arms out to the crowd.
 - DISCUS (swipe and hold): an athlete's wind-up: coils, turns once, lets go; catches the shield behind his back without looking.
@@ -35,7 +36,7 @@ Every helper who draws a hero's attack reads this first, whole for ALL HEROES, t
 - KICKS (hold): three, Muay Thai if it looks sick; else low kick, side kick, spinning heel kick that sends the headband all the way round him.
 - FIST FLURRY (swipe and hold): a wall of fists: his arms blur into a dozen cyan fists, everything stops for a beat, then the uppercut.
 
-## GUNSLINGER
+## SPELLSLINGER (the Gunslinger's name since 1 January)
 - ARMS, stance and every shot: "Remember to keep the wands outstretched at arms length.  And keep the arms in line with the body straight out.  I’m seeing in his new drawing the arms getting flared out so it looks like he’s hugging an invisible barrel in the first picture". The approved stance is mended by this too.
 - QUICKDRAW (tap): five fast shots, switching hands, calm, the coat snaps with each recoil; the sixth is both wands together.
 - RELOAD: he flicks the wands down and twirls them, the glowing cylinder over his head whirls as its chambers fill.
@@ -73,4 +74,4 @@ Every helper who draws a hero's attack reads this first, whole for ALL HEROES, t
 - "Redraw all of it": all his attacks new, AFTER the other eleven are done, if there is room. Claw Rake becomes three hits. His moves are still to be put to him.
 
 ## STILL TO ASK, when its hero's turn comes
-- A name for the Warrior's two circling axes. The warhammer's tap and Bull Rush, the Gladiator's two-sword tap and hold, the Mage's Orb and Beam, the Gunslinger's Scattershot: drawn in the spirit of the lines above, shown in the hero's film.
+- A name for the Warrior's two circling axes. The warhammer's tap and Bull Rush, the Gladiator's two-sword tap and hold, the Mage's Orb and Beam, the Spellslinger's Scattershot: drawn in the spirit of the lines above, shown in the hero's film.
