@@ -14,11 +14,14 @@ func _hero() -> String:
 
 
 func _kinds_here() -> Array:
-	return [["skeleton"], [LARGE]]
+	return super() if FOLK.has(M._arg("floor")) else [["skeleton"], [LARGE]]
 
 
 ## (as film_ranger_mage.gd has it, of this floor's own dead)
 func _pour() -> void:
+	if FOLK.has(M._arg("floor")):
+		super()
+		return
 	var dt: float = M.get_process_delta_time()
 	_clock += dt
 	lot["births"] = [{"t": 1e9, "u": 0, "side": 0, "a": 0.0}]

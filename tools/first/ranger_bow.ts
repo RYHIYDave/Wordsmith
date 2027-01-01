@@ -8,9 +8,10 @@ import zlib from 'node:zlib';
 import type { BowName } from '../../src/art/first/ranger';
 import type { RfSide } from '../../src/art/first/ranger_bones';
 import { LISTS, listShown, paintShown } from '../../src/art/first/ranger_shown';
-import { SIDES } from './bake';
 import type { FirstHero, FirstList, Shot } from './bake';
 import { CANVAS, pick } from './ranger_lists';
+// (bake.ts SIDES, in its order; it cannot be taken from there: bake.ts waits for this file)
+const SIDES = ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side'];
 const KEPT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../.bake/first/ranger');
 interface Was { w: number; h: number; ax: number; ay: number; d: string }
 const had = new Map<string, Was[][]>();

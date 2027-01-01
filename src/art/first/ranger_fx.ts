@@ -59,7 +59,7 @@ export const RF_FX: Readonly<Record<FxName, { n: number; ways: number; w: number
   air: { n: 10, ways: 32, w: 130, h: 110 }, greatair: { n: 10, ways: 32, w: 170, h: 150 }, heavyair: { n: 10, ways: 32, w: 190, h: 170 },
   punch: { n: 5, ways: 16, w: 260, h: 210 }, greatpunch: { n: 6, ways: 16, w: 380, h: 300 }, stuck: { n: 4, ways: 16, w: 90, h: 90 },
   // (VOLLEY: one going up, one coming down (three that differ); how each stands in the floor (six), what it throws up; LONGSHOT: the light on its point, three strengths of six)
-  rise: { n: 3, ways: 1, w: 60, h: 220 }, drop: { n: 3, ways: 1, w: 70, h: 240 }, stand: { n: 12, ways: 1, w: 80, h: 80 }, pock: { n: 6, ways: 1, w: 90, h: 70 }, light: { n: 18, ways: 1, w: 110, h: 110 },
+  rise: { n: 3, ways: 1, w: 60, h: 220 }, drop: { n: 3, ways: 1, w: 70, h: 240 }, stand: { n: 12, ways: 1, w: 80, h: 80 }, pock: { n: 6, ways: 1, w: 90, h: 70 }, light: { n: 18, ways: 1, w: 170, h: 170 },
 };
 /** One of them as it stands at picture `i`, going the way +x. */
 export function fxForm(name: FxName, i: number): Form {
@@ -136,11 +136,11 @@ export function fxForm(name: FxName, i: number): Form {
   }
   if (name === 'light') {
     // IT GATHERS ON THE POINT: a white heart, and splinters of light drawn into it from all round, more and faster with each step of the draw
-    const v = Math.floor(i / 6), a = (i % 6) / 6, R = [3.0, 4.6, 6.6][v], many = [5, 8, 12][v], far = [15, 22, 31][v];
+    const v = Math.floor(i / 6), a = (i % 6) / 6, R = [3.6, 6.2, 9.4][v], many = [7, 12, 18][v], far = [20, 32, 46][v];
     f.begin('heart', { tones: CYAN, shade: (d) => 1.1 + 3.4 * d.nl, glows: true, bold: 1.5, whole: 2 }); f.ball([0, 0, 0], [R * (0.9 + 0.12 * Math.sin(a * TAU)), 0, 0], [0, R * (0.9 + 0.12 * Math.sin(a * TAU)), 0], [0, 0, R * (0.9 + 0.12 * Math.sin(a * TAU))], 6, 10);
     for (let m = 0; m < many; m++) {
-      const t = (a + hash(m + v * 13)) % 1, z = 2 * hash(m * 3 + 1) - 1, q = TAU * hash(m * 7 + 2), h = Math.sqrt(1 - z * z), d: V3 = [Math.cos(q) * h, Math.sin(q) * h, z], out = far * (1 - t) + R, long = (9 + 8 * hash(m + 9)) * (0.4 + 0.6 * t);
-      ribbon(f, `in${m}`, t > 0.6 ? glow(1.6, 3.6) : glow(0.4, 2), (u) => mul(d, out + long * (1 - u)), () => norm(cross(d, [0.3, 0.2, 1])), (u) => (1.8 + 1.1 * v) * swell(u, 0.7), 700 + m * 3, 8);
+      const t = (a + hash(m + v * 13)) % 1, z = 2 * hash(m * 3 + 1) - 1, q = TAU * hash(m * 7 + 2), h = Math.sqrt(1 - z * z), d: V3 = [Math.cos(q) * h, Math.sin(q) * h, z], out = far * (1 - t) + R, long = (11 + 12 * hash(m + 9)) * (0.4 + 0.6 * t);
+      ribbon(f, `in${m}`, t > 0.6 ? glow(1.6, 3.6) : glow(0.4, 2), (u) => mul(d, out + long * (1 - u)), () => norm(cross(d, [0.3, 0.2, 1])), (u) => (2.2 + 1.3 * v) * swell(u, 0.7), 700 + m * 3, 8);
     }
     return f;
   }

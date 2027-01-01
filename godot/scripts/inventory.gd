@@ -1886,6 +1886,14 @@ func _draw_doll(box: Rect2, feet: Vector2) -> void:
 	# (the scythe just taken in hand: the game stands still while the bag is open)
 	if queen:
 		hero.kit.colours()
+	# (THE HEROES FIRST, off: drawn new, with the weapon he has: first/shown.gd)
+	if hero.first != null and (_first_doll == null or _first_for != [hero.first, hero.skin]):
+		_first_doll = preload("res://scripts/first/shown.gd").doll(hero)
+		_first_for = [hero.first, hero.skin]
+	elif hero.first == null:
+		_first_doll = null
+	if _first_doll != null:
+		art = _first_doll
 	var side := 0 if art.sides() == 2 or hero.cls == "demon" or queen else BakedHero.SIDES.find("toward")
 	var n: int = art.count(side, BakedHero.IDLE)
 	if n == 0:
@@ -1939,10 +1947,18 @@ func _draw_doll(box: Rect2, feet: Vector2) -> void:
 			else:
 				Ink.among(self, tex, &"bag")
 				_clip_blit(tex.atlas, Rect2(at.x - ax * u, at.y - ay * u, w * u, h * u), tex.region, box)
+				if f.has("over"):
+					var o: Dictionary = f["over"]
+					var q: Dictionary = o["part"]
+					Ink.among(self, o["tex"], &"bag")
+					_clip_blit(o["tex"].atlas, Rect2(at.x - float(q["ax"]) * u, at.y - float(q["ay"]) * u, float(q["w"]) * u, float(q["h"]) * u), o["tex"].region, box)
 
 
 ## THE DEMON'S PICTURE COLOURED (heroes/demon_inks.gd), the talons he holds on his hands: a little view of its own, one frame of him in its corner.
 var _doll_art = null
+## (THE HEROES FIRST: his figure drawn new, and for whom it was made: first/shown.gd)
+var _first_doll = null
+var _first_for = []
 var _glass_view: SubViewport = null
 var _glass_him: Sprite2D = null
 var _glass_inks = null

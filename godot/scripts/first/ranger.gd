@@ -4,7 +4,7 @@
 ##   HIS PICTURES   LONGSHOT drawn to his cheek (`big_in`), deeper as the charge goes on (`big_deep`, laid over its whole length), shaking at its fullest (`big_shake`), let go and home
 ##                  (`big_end`); the SNARE and the RALLY a talent puts in place of a move, and the SNIPE, which is Longshot's own; a unique bow is laid over him (assets/first/ranger_<bow>)
 ##   THE SHOT       rings of torn air thrown off across the arrow's way, a broad cyan band along the whole way it went, gone in five pictures; the third's larger
-##   VOLLEY         a dozen up off the bow; dozens come down, each where and when the rules land one, two more beside it; they stand in the floor till the last has come down
+##   VOLLEY         a dozen up off the bow; dozens come down, each where and when the rules land one, three more beside it; they stand in the floor till the last has come down
 ##   LONGSHOT       the light gathers on the arrow's point with each step; let go: the largest arrow, its band, the dust of his heels as he skids
 ##   IT GOES IN     the air torn open on the far side and chips of what the struck one is made of. NOBODY IS MOVED BY IT (the owner, 30 December 2026)
 ##   IT ENDS        in a wall, or in the floor at the end of its reach: it stands there trembling, and is gone after a second
@@ -25,8 +25,8 @@ const PIECE := 1.12
 const AIR := 5
 ## The storm: how fast it goes up and comes down (dots a second), how many come down with each the rules land, how many may stand.
 const STORM := 1150.0
-const WITH_IT := 2
-const MOST := 150
+const WITH_IT := 3
+const MOST := 170
 ## Longshot: from when he is at his cheek (heroes/big/ranger.gd DRAWN_IN).
 const AT_CHEEK := 0.4
 ## What he cannot fall back into from half way: broken off, he lets the string down and comes home as he does after the loose, from this picture of it.

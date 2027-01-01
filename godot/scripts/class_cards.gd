@@ -131,6 +131,10 @@ func _ready() -> void:
 		_art[c] = SixCards.art(c) if Six.is_six(c) else BakedHero.new("res://assets/heroes", "demon-card" if c == "demon" else ("ranger_anew-card" if anew else "cards"), "card", c)
 		if c == "warrior" and saves.has(c):
 			_art[c] = _with_his_weapon(_art[c])
+		# (THE HEROES FIRST, off: drawn new, with the weapon he has: first/shown.gd)
+		var nu = FirstShown.card(c, main, int(D[c]["card"]["ready"]["n"]) if D[c]["card"]["ready"] != null else 0)
+		if nu != null:
+			_art[c] = nu
 		_fig[c] = _new_fig()
 		# (THE WARRIOR PAINTED ANEW, warrior_anew.gd: his scarf in the paint his pictures ask for)
 		_fig[c]["tails"].wear(_art[c].tail_looks)
@@ -190,6 +194,7 @@ func _with_his_weapon(plain):
 ## THE DEMON (heroes/demon.gd DEMON_HERO): his card where the Warlock's stood. The Warlock keeps his only for a player with a save of
 ## his, after the others, so that no save is out of reach. WHAT IS BOUGHT is as it was, the Warlock's product (shop.gd FOR_SALE, PRODUCTS,
 ## PRICE): the Demon's card asks the shop as the Warlock (SHOP_AS) till it is settled what a buyer gets.
+const FirstShown := preload("res://scripts/first/shown.gd")
 const DemonHero := preload("res://scripts/heroes/demon.gd")
 ## (THE SIX NEW HEROES: twelve cards, a layout and a drawing of their own: heroes/six_cards.gd)
 const Six := preload("res://scripts/heroes/six.gd")
@@ -647,7 +652,7 @@ func _process(dt: float) -> void:
 			F["gone"] = minf(1.0, (entering["t"] - long) / float(K["enterOut"])) if entering["t"] > long else 0.0
 		else:
 			var lf := _fig_frame(F, c, "walk" if (hot or talks) and not mine else "idle", t, fdt, entering.is_empty())
-			var art: BakedHero = _art[c]
+			var art = _art[c]
 			if art.count(0, lf[0]) == 0:
 				lf = [0, 0]
 			if c == "tinkerer" and int(lf[0]) == 0 and TK.TINK_TURRETS:
@@ -998,6 +1003,7 @@ func _draw_fig(cls: String, part: String, n: Node2D) -> void:
 			j += 1
 	else:
 		n.draw_texture_rect_region(tex.atlas, Rect2(-ax * u, -ay * u, w * u, h * u), tex.region, mod)
+	FirstShown.draw_over(n, f, Vector2.ZERO, u, &"cards", mod)
 	F["tails"].draw_on(n, 0.0, 0.0, true, u, mod)
 
 
