@@ -104,11 +104,10 @@ func gone() -> void:
 ## (answers.gd) What the world answers whoever something of hers has struck: nobody is moved (see the head); what he is made of flies the way it went, and the picture holds for a great one.
 func how_met(m, i: int, quiet: bool) -> Dictionary:
 	var out: Vector2 = m.world - h.world
-	var how := {"way": out.normalized() if out.length() > 0.05 else h.face, "hold": 0 if quiet else 1, "shove": 0.0, "throw": 0.0, "high": 0.0, "cut": false, "chips": 0.5, "quiet": quiet}
+	var how := {"way": out.normalized() if out.length() > 0.05 else h.face, "hold": 0, "shove": 0.0, "throw": 0.0, "high": 0.0, "cut": false, "chips": 0.5, "quiet": quiet}
 	var said := str(now.get("name", ""))
 	if said.begins_with("big"):
 		# (the Beam bites eight times a second)
-		how["hold"] = 0
 		how["chips"] = 0.25
 		how["quiet"] = true
 	elif i == 1 and said.begins_with("nova"):
@@ -121,7 +120,6 @@ func how_met(m, i: int, quiet: bool) -> Dictionary:
 			if (c["p"]["hit"] as Array).has(m):
 				how["way"] = c["way"]
 				# (no hold: one at every wave made her casts two pictures later each, and her times stay as they were: check_first 05)
-				how["hold"] = 0
 				how["chips"] = 1.3 if c["kind"] == 2 else 1.0
 				if c["kind"] == 2 and not quiet:
 					how["kick"] = 3.0
@@ -259,11 +257,11 @@ class Flight extends Node2D:
 		var t: PackedColorArray = me.tones({"words": e.get("words", []), "element": e["el"], "n": 0})
 		var size := Vector2(r * 96.0 + 120.0, r * 52.0 + 190.0).ceil()
 		var foot := Vector2(size.x * 0.5, r * 26.0 + 150.0).floor()
-		for part in 2:
-			var n := _quad(NOVA, size, foot, t, part == 0)
-			n.position = _seen(at) + Vector2(0, 0.25)
+		for part in 3:
+			var n := _quad(NOVA, size, foot, t, part != 1)
+			n.position = _seen(at) + Vector2(0, -0.25 if part == 2 else 0.25)
 			_tell(n, {&"part": part, &"reach": r, &"over": 0.6 if second else 1.0, &"t": 0.02, &"small": 1 if small else 0})
-			novas.append({"node": n, "t": 0.02, "dur": 0.72 if part == 0 else 1.15})
+			novas.append({"node": n, "t": 0.02, "dur": 1.15 if part == 1 else 0.72})
 		h.fx.glow(at.x, at.y, 70.0 + 40.0 * r, 0.3, 40)
 		if not second and not small:
 			h.sfx.play("slam", -5.0)

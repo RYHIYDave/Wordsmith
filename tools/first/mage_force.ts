@@ -19,7 +19,8 @@ for (const [name, cls, end, live, more] of CARDS) {
   const m = MOVES[name], hit = m.hit as number, weapon: number[][] = [], chest: number[][] = [];
   for (let i = 0; i <= end; i++) { const { s, staff } = mageAt(m, i / 30); weapon.push(at(name === 'nova' ? staff.foot : staff.crystal)); chest.push(at(lerp3(s.ribs, s.neck, 0.5))); }
   const lf = was && live ? `${was}/${live}.json` : '', o = lf && existsSync(lf) ? card(['--numbers', lf]) : '';
-  const fx = { burst: name === 'nova' ? 240 : 172, hold: name === 'nova' ? 0.1 : 0.066, kick: name === 'nova' ? 3.6 : name === 'tap3' ? 2.4 : 2.2, rocked: 8, flash: true }, f = `${out}/${name}.json`;
+  // (as godot/scripts/first/mage.gd how_met has it: her times stay, so nothing holds but at Nova, and only the third sweep and Nova push the picture; Nova's trail read off the film)
+  const fx = { ...(name === 'nova' ? { smear: 120 } : {}), burst: name === 'nova' ? 240 : 172, hold: name === 'nova' ? 0.1 : 0, kick: name === 'nova' ? 3.6 : name === 'tap3' ? 3 : 0, rocked: 8, flash: true }, f = `${out}/${name}.json`;
   writeFileSync(f, JSON.stringify({ move: `the Mage's ${name}, drawn anew`, class: cls, made: o ? 'redrawn' : 'new', view: 'facing the right of the screen, due east', points: 'from the sculpt: tools/first/mage_force.ts', H, struckH: 70, gameHitFrame: hit, beats: { start: 0, contact: hit, end }, endsOn: name === 'nova' ? 'buried' : 'through', weapon, chest, target: weapon[hit], fx, ...(o ? { replaces: JSON.parse(o.slice(o.indexOf('{'), o.lastIndexOf('}') + 1)) } : {}), ...more }));
   const said = card(['--body', f]); all += `${said}\n`;
   console.log(said.split('\n').filter((l) => /^FORCE CARD, |FAIL|UNDER|SMALLER/.test(l)).join('\n'));

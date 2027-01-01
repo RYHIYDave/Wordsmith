@@ -1,5 +1,6 @@
 ## THE MAGE WHOLE, ONE FILM (`--only=firstfilm --of=mage --plan=whole`, with --write-movie; tools/first/mage_film.sh makes it): a true fight in the running game, nothing on the glass, she is always on her way
 ## somewhere: her three sweeps, on the run and standing; the Orb; her roll; Nova with a crowd at her feet; her Beam, walking; a large one that stands all of it.
+##   --wears=all: no film: with each of her six unique staves she walks, sweeps and stands, a picture of each (<shots>/wears_*.png).
 ##   --look=1: no film: a picture every `--every=<n>` of it into <shots>.   FILM <second> <what> on the log.
 extends "res://scripts/first/film_first.gd"
 
@@ -82,6 +83,25 @@ func _mid() -> Vector2:
 	return c / n if n > 0 else h.world + side * 3.0
 
 
+func _staves() -> void:
+	for u in h.Skins.OF_UNIQUE["mage"]:
+		M.loot.gear["mainhand"] = M.loot.unique_piece(u)
+		h.dress(M.loot.gear["mainhand"])
+		await _play(0.5)
+		print("FILM 0 wears %s: %s, %s" % [u, h.skin, h.first.look if h.first != null else "-"])
+		for k in 3:
+			h.touch_aim = {0: h.world + side * 4.0}
+			h.auto_dir = _on_screen(side.rotated(1.2)) if k == 2 else Vector2.ZERO
+			h.auto_attack = k == 1
+			await _play(0.3 if k == 1 else 0.4)
+			h.auto_attack = false
+			await RenderingServer.frame_post_draw
+			M.get_viewport().get_texture().get_image().save_png("%s/wears_%s_%d.png" % [dir, u, k])
+		h.auto_dir = Vector2.ZERO
+		await _play(0.8)
+	M.get_tree().quit()
+
+
 func _three(small: Array, large: String, room_: Vector2, _taps: int, black: ColorRect, f0: int) -> void:
 	room = room_
 	var said := func(what: String) -> void: print("FILM %.2f %s" % [(Engine.get_process_frames() - f0) / 30.0, what])
@@ -89,6 +109,10 @@ func _three(small: Array, large: String, room_: Vector2, _taps: int, black: Colo
 	h.world = M._free_near(room - side * 4.0)
 	h._place()
 	h._turn(side)
+	if M._arg("wears") == "all":
+		black.visible = false
+		await _staves()
+		return
 	_crowd(small, 9, 6.5, 9.5, 0.9, 1.5, side, 0.22)
 	await M._wait(0.1)
 	black.visible = false

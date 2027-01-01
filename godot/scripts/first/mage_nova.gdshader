@@ -2,7 +2,7 @@ shader_type canvas_item;
 render_mode unshaded;
 // THE MAGE'S NOVA, out of the floor where the butt of her staff struck it: a round wall of light runs out over the floor to the edge of what it strikes, highest as it leaves, its crest torn and toppling
 // outward; behind it the floor is swept in streams, and the crack she made in it glows; two lower ones pulse after it (`pulse` 1, 2). Dot by dot from numbers, five tones or nothing.
-// `part` 0: the walls and what stands up, among the figures; 1: what lies on the floor, under them.
+// `part` 0: the near half of the walls and what stands up, among the figures, before her; 2: the far half of the walls, behind her; 1: what lies on the floor, under them.
 uniform vec2 size = vec2(560.0, 360.0);
 uniform vec2 foot = vec2(280.0, 220.0);
 // (seconds since she struck; how far it reaches, tiles)
@@ -53,6 +53,7 @@ void fragment() {
 			float k = at / life, R = reach * (w == 0 ? 1.0 : 0.86) * (1.0 - pow(1.0 - clamp(k * 1.25, 0.0, 1.0), 2.2));
 			for (int q = 35; q >= 0; q--) {
 				float z = float(q) * 2.0 + 0.5;
+				if ((p.y + z < 0.0) != (part == 2)) { continue; }
 				vec2 f = on_floor(p + vec2(0.0, z));
 				float r = length(f), an = atan(f.y, f.x);
 				float lip = round_(an, 2.6, seed + float(w) * 7.0 + t * 2.0) * 0.75 + round_(an, 7.0, seed - t * 5.0) * 0.5;
@@ -71,12 +72,12 @@ void fragment() {
 			}
 		}
 		// (light straight up out of the floor round the staff, in the first moment)
-		if (tone < -0.5 && t < 0.2 && small == 0) {
+		if (tone < -0.5 && t < 0.2 && small == 0 && part == 0) {
 			float tall = 96.0 * (1.0 - pow(1.0 - t / 0.2, 2.0)), wide = (9.0 + 5.0 * noise(vec2(p.y * 0.12 + t * 30.0, seed))) * (1.0 - t / 0.2);
 			if (p.y < 2.0 && p.y > -tall && abs(p.x) < wide * (1.0 + p.y / (tall * 1.3))) { tone = abs(p.x) < wide * 0.4 ? 4.0 : 3.0; }
 		}
 		// (splinters of light thrown up and out)
-		for (int i = 0; i < (small == 1 ? 5 : 16); i++) {
+		for (int i = 0; i < (part == 2 ? 0 : (small == 1 ? 5 : 16)); i++) {
 			float n = float(i) + seed * 11.0, a = hash(vec2(n, 1.0)) * 6.2832, v = 0.5 + 0.6 * hash(vec2(n, 2.0)), life = t / (0.3 + 0.25 * hash(vec2(n, 3.0)));
 			if (life > 1.0) { continue; }
 			vec2 g = vec2(cos(a), sin(a)) * reach * v * (1.0 - pow(1.0 - life, 2.0));

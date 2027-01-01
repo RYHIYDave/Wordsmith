@@ -1,0 +1,27 @@
+  FAIL                  0  >= 0.045 the hold at the hit, seconds [standard]
+  FAIL                  0  >= 2.2   the screen's kick [standard]
+FORCE CARD: the Mage's tap1, drawn anew: CAST: FAIL (17 of 19); the body alone: PASS; at the line: 0; exceptions: 0
+FORCE CARDS: 0 of 1 pass
+  FAIL                  0  >= 0.045 the hold at the hit, seconds [standard]
+  FAIL                  0  >= 2.2   the screen's kick [standard]
+FORCE CARD: the Mage's tap2, drawn anew: CAST: FAIL (17 of 19); the body alone: PASS; at the line: 0; exceptions: 0
+FORCE CARDS: 0 of 1 pass
+  FAIL                  0  >= 0.045 the hold at the hit, seconds [standard]
+FORCE CARD: the Mage's tap3, drawn anew: CAST: FAIL (18 of 19); the body alone: PASS; at the line: 0; exceptions: 0
+FORCE CARDS: 0 of 1 pass
+  FAIL                  0  >= 7     the struck one thrown, game px [game]
+  FAIL            SMALLER THAN THE ATTACK IT REPLACES: strikeFrames: 2, it was 1
+FORCE CARD: the Mage's nova, drawn anew: HEAVY: FAIL (20 of 22); the body alone: FAIL; at the line: 0; exceptions: 0
+FORCE CARDS: 0 of 1 pass
+  FAIL                  0  >= 0.045 the hold at the hit, seconds [standard]
+  FAIL                  0  >= 2.2   the screen's kick [standard]
+FORCE CARD: the Mage's orb, drawn anew: CAST: FAIL (17 of 19); the body alone: PASS; at the line: 0; exceptions: 0
+FORCE CARDS: 0 of 1 pass
+  FAIL                  0  >= 0.045 the hold at the hit, seconds [standard]
+  FAIL                  0  >= 2.2   the screen's kick [standard]
+FORCE CARD: the Mage's ball, drawn anew: CAST: FAIL (17 of 19); the body alone: PASS; at the line: 0; exceptions: 0
+FORCE CARDS: 0 of 1 pass
+  FAIL                  0  >= 0.045 the hold at the hit, seconds [standard]
+  FAIL                  0  >= 2.2   the screen's kick [standard]
+FORCE CARD: the Mage's spear, drawn anew: CAST: FAIL (17 of 19); the body alone: PASS; at the line: 0; exceptions: 0
+FORCE CARDS: 0 of 1 pass
