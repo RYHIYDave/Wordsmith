@@ -21,9 +21,13 @@
 ## ad, still once per floor. His pick, 10 Dec 2026: "$2.99 (Recommended)". Sold only with the ad revive switched on (ad_revive.gd
 ## AD_REVIVE, or `--adrevive=1`): off, Google Play and the App Store are never asked about it, and the shop is as before. On both
 ## stores; the iPhone's RESTORE brings it back too.
+##   THE SHOPS' VERSION (release.gd, the builds' input `release`): nine heroes for sale (RELEASE_FOR_SALE), each `hero_<id>`, the pass, both stores on; without it
+## every hero is open (ALL_HEROES_OPEN), as in the testers' builds. Its check: check_release.gd.
 extends Node
 
 const AdRevive := preload("res://scripts/ad_revive.gd")
+## (THE SHOPS' VERSION, one switch: release.gd)
+const Release := preload("res://scripts/release.gd")
 ## (THE SIX NEW HEROES, for sale as the others are while their switch is on: `hero_<id>`: heroes/six.gd)
 const Six := preload("res://scripts/heroes/six.gd")
 
@@ -34,9 +38,12 @@ signal bought(cls: String)
 
 const PAID_HEROES := true
 ## ALL TWELVE HEROES CAN BE PLAYED, none is shut and no price is shown on one, while nobody can buy anything yet. false: they are sold as before, everything behind it is as it was.
-static var ALL_HEROES_OPEN := true
-static var IOS_SHOP := false
+## (both follow THE SHOPS' VERSION, release.gd: off, every hero open and no iPhone shop; on, sold in both stores)
+static var ALL_HEROES_OPEN := not Release.on()
+static var IOS_SHOP := Release.on()
 const FOR_SALE := ["warlock", "tinkerer", "brawler"]
+## THE NINE FOR SALE in the shops' version, each `hero_<id>` in both stores. (The Warlock is not in the game yet and not for sale.)
+const RELEASE_FOR_SALE := ["brawler", "tinkerer", "demon", "necromancer", "assassin", "cannoneer", "gladiator", "cleric", "spellslinger"]
 ## WHAT IS SOLD, ONE LINE EACH: the product id (the same in the Play Console and in App Store Connect) -> what it unlocks. (Later,
 ## his word, 11 Dec 2026: a pass with no ads, $2.99, and skins, $0.99 each; each a line here.)
 const PRODUCTS := {
@@ -98,10 +105,14 @@ static func class_of(product_id: String) -> String:
 	return str(PRODUCTS.get(product_id, product_id.trim_prefix("hero_")))
 
 
+## The heroes who are sold here.
+static func heroes_for_sale() -> Array:
+	return RELEASE_FOR_SALE.duplicate() if Release.on() else FOR_SALE + Six.for_sale()
+
+
 ## Every product id the stores are asked about: the heroes, and the "no ads" pass with the ad revive on.
 func sold() -> Array:
-	var out: Array = PRODUCTS.keys()
-	out.append_array(Six.for_sale().map(func(c): return product(c)))
+	var out: Array = heroes_for_sale().map(func(c): return product(c))
 	if pass_on:
 		out.append(PASS)
 	return out
@@ -109,7 +120,7 @@ func sold() -> Array:
 
 ## Whether a product id is one of ours (sold()).
 func sells(product_id: String) -> bool:
-	return PRODUCTS.has(product_id) or Six.for_sale().has(class_of(product_id)) or (pass_on and product_id == PASS)
+	return (product_id.begins_with("hero_") and heroes_for_sale().has(class_of(product_id))) or (pass_on and product_id == PASS)
 
 
 ## Whether the "no ads" pass is the player's (sold, and bought).
@@ -163,6 +174,8 @@ func open_store(os_name: String, kit = null) -> void:
 				play = null
 	elif os_name == "iOS" and ios:
 		var A = load("res://scripts/apple_shop.gd")
+		if Release.on():
+			store_name = "The App Store"
 		if A != null:
 			apple = A.new()
 			if apple.start(self, kit):
@@ -172,9 +185,9 @@ func open_store(os_name: String, kit = null) -> void:
 				apple = null
 
 
-## Whether a class is for sale and not yet bought (so locked on the cards).
+## Whether a class is for sale and not yet bought (so locked on the cards). In the shops' version locked too where no store answers: BUY then says so.
 func locked(cls: String) -> bool:
-	return on and not ALL_HEROES_OPEN and (FOR_SALE.has(cls) or Six.for_sale().has(cls)) and not owned.has(cls)
+	return (on or Release.on()) and not ALL_HEROES_OPEN and heroes_for_sale().has(cls) and not owned.has(cls)
 
 
 func price(cls: String) -> String:
@@ -202,7 +215,7 @@ func buy(cls: String) -> void:
 
 
 func _unreached() -> String:
-	return "The game cannot reach %s right now. Try again in a minute." % store_name
+	return "The game cannot reach %s right now. Try again in a minute." % store_name.replace("The App", "the App")
 
 
 ## Whether RESTORE is offered (the iPhone: Apple asks for it).
@@ -227,7 +240,7 @@ func restore() -> void:
 func _restored(ok: bool, back: Array) -> void:
 	restoring = false
 	if not ok:
-		why = "The game cannot reach %s right now, so no purchase was restored. Try again in a minute." % store_name
+		why = "The game cannot reach %s right now, so no purchase was restored. Try again in a minute." % store_name.replace("The App", "the App")
 	elif back.is_empty():
 		said = "Your purchases are restored. The store had no further purchase to bring back."
 	else:
@@ -240,6 +253,21 @@ func let_go(why_ := "") -> void:
 	busy = ""
 	why = why_
 	changed.emit()
+
+
+## (from the store: a purchase begun and not paid yet, cash at a shop or a parent's yes; the hero is the player's once the store has the payment)
+func not_paid_yet(cls: String) -> void:
+	let_go("" if cls == PASS or not Release.on() else "%s is waiting for the payment. The %s unlocks once the payment is through." % [store_name, hero_name(cls)])
+
+
+static func hero_name(cls: String) -> String:
+	return str(preload("res://scripts/words.gd").data()["classes"].get(cls, {}).get("name", cls.capitalize()))
+
+
+## (the game looked at again: what was paid for meanwhile, outside the game, is asked of the store)
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_RESUMED and Release.on() and play != null and busy == "":
+		play.look_again()
 
 
 ## (from Google Play: a class is the player's)

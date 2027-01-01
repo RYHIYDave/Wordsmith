@@ -80,6 +80,17 @@ static func level_select_hidden(m) -> bool:
 	return LEVEL_SELECT_HIDDEN
 
 
+## (THE SHOPS' VERSION) Google's consent message opened again from OPTIONS, where there is one for this player (admob_ads.gd can_change).
+func _ad_choice() -> bool:
+	return main != null and main.shop != null and main.shop.Release.on() and main._revive != null and main._revive.ads() != null and main._revive.ads().can_change()
+
+
+## (THE SHOPS' VERSION, release.gd) Whether CONTINUE may carry on: not where the hero in play is for sale and not bought (a tester's save): the save
+## stays as it is, and waits on the hero's card under HEROES.
+func _carries_on() -> bool:
+	return resume != "" and not (main != null and main.get("shop") != null and main.shop.locked(Cards._sold_as(saved_cls)))
+
+
 func _new_label() -> String:
 	var on := HEROES_WORD
 	if main != null and main.has_method("_arg") and main._arg("heroesword") != "":
@@ -277,7 +288,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 	elif k == KEY_ESCAPE and page == "floors":
 		page = "options"
 		get_viewport().set_input_as_handled()
-	elif (k == KEY_ENTER or k == KEY_KP_ENTER) and page == "menu" and resume != "":
+	elif (k == KEY_ENTER or k == KEY_KP_ENTER) and page == "menu" and _carries_on():
 		_click()
 		_leave(func() -> void: resumed.emit())
 		get_viewport().set_input_as_handled()
@@ -295,16 +306,17 @@ func _items() -> Array:
 		] + ([["aim", main._touch.label(), "", false, false]] if _finger() else []) + ([["sides", main._touch.sides_label(), "", false, false]] if _finger() and main._touch.sides_on() else []) + [
 			["guide", "PROMPTS: OFF" if main != null and main.loot.taught else "PROMPTS: ON", "", false, false],
 			["practice", "PRACTICE ROOM", "", false, false],
-		] + ([] if level_select_hidden(main) else [["floors", "FLOOR SELECT", "", false, false]]) + ([["about", "ABOUT", "", false, false]] if About.on() else []) + ([["turn", main.turn_label(), "", false, false]] if _finger() and main.UPRIGHT_ON else []) + [
+		] + ([["adchoice", "AD CHOICES", "", false, false]] if _ad_choice() else []) + ([] if level_select_hidden(main) else [["floors", "FLOOR SELECT", "", false, false]]) + ([["about", "ABOUT", "", false, false]] if About.on() else []) + ([["turn", main.turn_label(), "", false, false]] if _finger() and main.UPRIGHT_ON else []) + [
 			["back", "BACK", "", false, false],
 		]
 	var out: Array = []
-	if resume != "":
+	var goes := _carries_on()
+	if goes:
 		out.append(["resume", "CONTINUE", resume, true, true])
 	# (THE DAILY FLOOR, its switch off: daily/daily.gd)
 	if main != null and main.Daily.open_to(main):
 		out.append(["daily", main.PortalRun.named_level("TODAY'S FLOOR"), "", false, false])
-	out.append_array([["new", _new_label(), "", resume == "", resume == ""], ["lexicon", "LEXICON", "", false, false], ["options", "OPTIONS", "", false, false]])
+	out.append_array([["new", _new_label(), "", not goes, not goes], ["lexicon", "LEXICON", "", false, false], ["options", "OPTIONS", "", false, false]])
 	return out
 
 
@@ -493,6 +505,8 @@ func _pressed(id: String) -> void:
 			ab_drag = -1.0
 		"practice":
 			open_cards(0, true)
+		"adchoice":
+			main._revive.ads().change()
 		"back":
 			page = "menu"
 		"mute":

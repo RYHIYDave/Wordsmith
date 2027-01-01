@@ -306,6 +306,8 @@ func _say(ch: String, L: Dictionary) -> Array:
 	if ch != "" and C._locked(ch):
 		if str(sh.why) != "":
 			return [str(sh.why), S.BAD]
+		if sh.Release.on():
+			return [C.ClassWords.comes_with(ch, str(C.saves.get(ch, ""))), S.CYAN]
 		var nm := str(C.K["classes"][ch]["name"])
 		var w: String = C.ClassWords.word_of(ch)
 		return ["Unlock the %s%s. Unlocked for good, on every save." % [nm, "" if w == "" else " and the word " + str(C.Words.data()["words"][w]["name"])], S.CYAN]

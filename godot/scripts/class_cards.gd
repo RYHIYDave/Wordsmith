@@ -212,6 +212,9 @@ func _demon_in() -> void:
 
 
 static func _sold_as(cls: String) -> String:
+	# (the shops' version: each hero is sold as the hero he is, release.gd)
+	if preload("res://scripts/release.gd").on():
+		return cls
 	return str(SHOP_AS.get(cls, cls))
 
 

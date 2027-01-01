@@ -36,6 +36,8 @@
 extends RefCounted
 
 const Words := preload("res://scripts/words.gd")
+## (THE SHOPS' VERSION, release.gd: a hero's word is in the pool only for whoever bought the hero; class_words.json `release` lays over the table)
+const Release := preload("res://scripts/release.gd")
 const FILE := "res://assets/words/class_words.json"
 
 ## (ON at his yes to the cards and the three films, 11 Dec 2026: “Yes, in tomorrow's update (Recommended)”)
@@ -68,6 +70,8 @@ static func T() -> Dictionary:
 		else:
 			for k in ["words", "page", "imbueLike", "color", "ramp", "glyph", "hud", "quips"]:
 				(_t[k] as Dictionary).erase("finisher")
+		if Release.on():
+			(_t["of"] as Dictionary).merge(_t["release"]["of"], true)
 		_smoke_texts()
 	return _t
 
@@ -123,7 +127,7 @@ static func sync(shop) -> void:
 		for c in table():
 			bought[str(c)] = true
 		return
-	if shop == null or not bool(shop.get("on")):
+	if shop == null or not (bool(shop.get("on")) or Release.on()):
 		return
 	for c in shop.owned:
 		bought[str(c)] = true
@@ -169,7 +173,7 @@ static func app_os() -> String:
 ## Whether every hero's word is in the pool here: an exported app while every hero is open (shop.gd ALL_HEROES_OPEN), on iOS, Android and Windows alike (28 Dec 2026). The heroes sold again: on iOS
 ## and Windows as long as there is no shop there, on Android what is bought.
 static func all_free(shop) -> bool:
-	if not free_on() or not on():
+	if not free_on() or not on() or Release.on():
 		return false
 	if load("res://scripts/shop.gd").ALL_HEROES_OPEN:
 		return app_os() in ["iOS", "Android", "Windows"]
@@ -221,15 +225,29 @@ static func held_back() -> Array:
 	var only: Array = T().get("ownersOnly", [])
 	for c in table():
 		var w := str(table()[c])
-		if only.has(w) and not bought.has(c):
+		# (THE SHOPS' VERSION: every word of the table, one line a hero, whoever adds it)
+		if (only.has(w) or Release.on()) and not bought.has(c):
 			out.append(w)
 	return out
+
+
+static var _wh := {}
+static var _wh_of = null
 
 
 ## Is `w` (a word, its Rank II, or a meld with it) one of the words held back from this player?
 static func withheld(w) -> bool:
 	if not w is String:
 		return false
+	if Release.on():
+		# (asked of every word of every foe as a floor is laid: kept for as long as the same heroes are bought)
+		var who := str(bought.keys())
+		if _wh_of != who:
+			_wh_of = who
+			_wh = {}
+		if not _wh.has(w):
+			_wh[w] = held_back().any(func(b): return _made_with(str(w), str(b)))
+		return _wh[w]
 	var back := held_back()
 	if back.is_empty():
 		return false
@@ -267,6 +285,8 @@ static func lays_refused(w: String) -> String:
 	for c in table():
 		var b := str(table()[c])
 		if held_back().has(b) and _made_with(w, b):
+			if Release.on() and not load("res://scripts/shop.gd").heroes_for_sale().has(str(c)):
+				return "%s does not meld" % str(Words.word(b)["name"])
 			return "Only an owner of the %s melds %s" % [str(Words.data()["classes"].get(c, {}).get("name", c.capitalize())), str(Words.word(b)["name"])]
 	return ""
 
@@ -517,6 +537,18 @@ static func card_line(cls: String) -> String:
 	if w == "":
 		return ""
 	return "Adds %s to the words you can find" % str(Words.word(w)["name"]).to_upper()
+
+
+## (THE SHOPS' VERSION) What comes with a locked hero, in one line with the names; a hero without a word of his own says nothing of one. `line`: a save of his
+## that waits for him ("Floor 7").
+static func comes_with(cls: String, line := "") -> String:
+	var nm: String = str(Words.data()["classes"].get(cls, {}).get("name", cls.capitalize()))
+	if line != "":
+		return "Your %s (%s) is safe. Buy the %s to play on." % [nm, line, nm]
+	var w := word_of(cls)
+	if w == "" or not Words.data()["words"].has(w):
+		return "Buy the %s once, yours for good." % nm
+	return "Buy the %s once, and all your heroes can find the word %s." % [nm, str(Words.word(w)["name"]).to_upper()]
 
 
 ## The colour of a word, for the cards.
