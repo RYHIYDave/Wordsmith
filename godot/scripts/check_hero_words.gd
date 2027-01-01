@@ -33,6 +33,8 @@ func run(main, hero, d: String) -> void:
 	# (`--part=floor --words=unholy --floor=8`: a whole floor to its boss's death with that word on his tap, by the strength check's own hand: STRENGTH, its falls and potions)
 	if M._arg("part") == "floor":
 		packs = false
+		# (`--alone=1`: its boss alone)
+		alone = M._arg("alone") == "1"
 		CAP = float(M._arg("secs")) if M._arg("secs") != "" else 900.0
 		for c in str(M._arg("who")).split(",", false):
 			await _job(c, int(M._arg("floor")), 1, "floor with %s" % M._arg("words"))
