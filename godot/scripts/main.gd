@@ -7313,6 +7313,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 	if _arg("only") == "firstfilmown":
 		await load("res://scripts/first/film_%s.gd" % _arg("of")).new().run(self, hero, dir)
 		return
+	# (and where he does not fight: --only=firstpages: first/try_pages.gd)
+	if _arg("only") == "firstpages":
+		await load("res://scripts/first/try_pages.gd").new().run(self, hero, dir)
+		return
 	# (and what must not change for him has not: --only=firstcheck: first/check_first.gd)
 	if _arg("only") == "firstcheck":
 		await load("res://scripts/first/check_first.gd").new().run(self, hero, dir)
