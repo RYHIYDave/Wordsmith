@@ -203,6 +203,9 @@ class Stands extends RefCounted:
 			n = "town_run"
 		# (the Cannoneer's, his three kegs on his back: tools/first/cannoneer_lists.ts)
 		n = {"town_stand": "card_stand", "stand": "card_guard", "town_run": "card_run"}.get(n, n) if f.lists.has("card_stand") else n
+		# (the side he shows himself from on his card, where it is another than the others': the Assassin's mask is to be seen)
+		if side == 0:
+			side = int(f.d.get("more", {}).get("card_side", 0))
 		var L: Dictionary = f.lists[n]
 		var many := int(L["n"])
 		var j := mini(i, many - 1) if list == 115 else int(Time.get_ticks_msec() / 1000.0 * float(L["fps"])) % many

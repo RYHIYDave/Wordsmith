@@ -6,7 +6,9 @@ extends "res://scripts/first/first.gd"
 
 ## The five tones of a blade as painted (src/art/first/assassin.ts BLADE), darkest first; the same five of each pair of daggers (heroes/assassin.gd colours).
 const BLADE := ["#1f1e50ff", "#40568cff", "#86a8c2ff", "#dcebeeff", "#fffef8ff"]
-const PAIRS := {"plain": [], "black_glass": ["#0d0b24", "#1d1737", "#3b3158", "#8f86b8", "#f0ecff"], "bone": ["#54455e", "#8a7780", "#bca99a", "#fbf5de", "#ffffff"], "copper": ["#4e2230", "#843e36", "#b8684a", "#f8b890", "#fff4e4"]}
+const PAIRS := {"plain": [], "black_glass": ["#07061a", "#131236", "#2c2450", "#5e5294", "#c8f4fa"], "bone": ["#3a2c40", "#7a6258", "#b48e68", "#e6c68c", "#fbf0cc"], "copper": ["#3c1626", "#7a322e", "#ac5638", "#e2865a", "#ffdcb4"]}
+## The one tone of his trail (src/art/first/assassin_stroke.ts).
+const TRAIL := "#40e0eeff"
 ## How broad his shadow is on the floor as he goes into it and comes up (dots), and as it darts.
 const POOL := 29.0
 const DART := 17.0
@@ -14,8 +16,10 @@ const DART := 17.0
 ## the shadows on the floor: {a, b: from, to (tiles); t; go: how long it is on its way; stay: how long it lies there after}
 var darts: Array = []
 ## When his Deathblow was let go (his kit's clock; -1: no more), and whether there was nobody.
-var _behind := -1.0
+var _come := -1.0
 var _tap := {}
+## (the blow that has just rocked him: [list, when])
+var _hurt: Array = []
 var _was_attack := {}
 var _dress := ""
 var _lists := {}
@@ -47,13 +51,13 @@ func _moving() -> bool:
 func _his(a, list: int) -> Array:
 	var kit = h.kit
 	if kit == null or not h.alive or not kit.has_method("chain"):
-		_behind = -1.0
+		_come = -1.0
 		return []
 	# (his roll turned, THROUGH THEM: into his shadow, along the floor, and up)
 	var mv = h.roll.get("mv") if h.roll != null else null
 	if mv is Dictionary and str(mv.get("kind", "")) == "asthrough":
 		_tap = {}
-		_behind = -1.0
+		_come = -1.0
 		var t: float = mv["t"]
 		var dur: float = mv["dur"]
 		if t < 0.05:
@@ -66,21 +70,25 @@ func _his(a, list: int) -> Array:
 		_was_attack = at
 		_tap = {"n": "tap%d" % (int(at.get("blow", 0)) + 1), "at": kit._clock - float(at["age"]), "wind": float(at["wind"]), "pace": float(at.get("pace", 1.0))} if int(at["skill"]) == 0 else {}
 		if int(at["skill"]) != 1 or float(at["age"]) < float(at["wind"]):
-			_behind = -1.0
+			_come = -1.0
 	if str(kit.move.get("kind", "")) == "chain":
 		_tap = {}
-		_behind = -1.0
+		_come = -1.0
 		return [str(kit.move["pic"]), int(float(kit.move["t"]) * 30.0 + 0.01)]
 	if h.big != null and (h.big.st != "" or float(h.big.end_t) >= 0.0):
 		_tap = {}
-		_behind = -1.0
+		_come = -1.0
 		return _storm(name_of(a, list))
 	if (h.roll != null and h.roll.get("mv") is Dictionary and not (h.roll.mv as Dictionary).is_empty()) or name_of(a, list) in ["roll", "struck_f", "struck_b", "flick"]:
 		_tap = {}
-		_behind = -1.0
+		_come = -1.0
 		return []
+	# HE IS STRUCK: told to painted_moves.gd, which shows it of others; of him here, where he stands and does nothing else
+	if h.painted != null and h.painted._struck != "":
+		_hurt = [h.painted._struck, kit._clock]
+		h.painted._struck = ""
 	# DEATHBLOW: into the shadow as it is wound up; behind them, up out of it
-	if not at.is_empty() and int(at["skill"]) == 1 and _behind < 0.0:
+	if not at.is_empty() and int(at["skill"]) == 1 and _come < 0.0:
 		var t: float = float(at["age"]) - float(at["wind"])
 		if t < 0.0:
 			if darts.is_empty() or float(darts[-1]["go"]) > 0.0:
@@ -88,11 +96,11 @@ func _his(a, list: int) -> Array:
 			return ["hold", int(float(at["age"]) / maxf(0.01, float(at["wind"])) * 3.0 + 0.01)]
 		# (nobody was there: he comes up where he went down)
 		return ["rise", int(t * 30.0)]
-	if _behind >= 0.0:
-		var j := int((kit._clock - _behind) * 30.0 + 0.01)
+	if _come >= 0.0:
+		var j := int((kit._clock - _come) * 30.0 + 0.01)
 		if j < int(lists["hold_end"]["n"]) and not (_moving() and j > 13):
 			return ["hold_end", j]
-		_behind = -1.0
+		_come = -1.0
 	# STAB: wound up as the rules have it, then on to its end, unless he goes
 	if not _tap.is_empty():
 		var L: Dictionary = lists[_tap["n"]]
@@ -101,6 +109,11 @@ func _his(a, list: int) -> Array:
 		if j < int(L["n"]) and (not at.is_empty() or not _moving()):
 			return [_tap["n"], j]
 		_tap = {}
+	if not _hurt.is_empty():
+		var j := int((kit._clock - float(_hurt[1])) * 30.0 + 0.01)
+		if j < int(lists[_hurt[0]]["n"]) and not _moving() and at.is_empty():
+			return [_hurt[0], j]
+		_hurt = []
 	return []
 
 
@@ -121,7 +134,7 @@ func _storm(what: String) -> Array:
 
 ## (heroes/assassin.gd) His Deathblow is let go: his shadow goes from `from` to `to`, and he comes up there; `late`: when the blade is in, seconds.
 func through(from: Vector2, to: Vector2, late: float) -> void:
-	_behind = h.kit._clock
+	_come = h.kit._clock
 	_tap = {}
 	for q in darts:
 		if float(q["go"]) <= 0.0:
@@ -170,6 +183,9 @@ func _list_for(look_: String) -> Texture2D:
 				k = Color(["#0a1220", "#101c2e", "#1a2c42"][0 if l < 0.12 else (1 if l < 0.45 else 2)], k.a * 0.8) if k.a > 0.95 else Color("#6cf4f0", k.a)
 			elif look_ == "shade":
 				k = Color("#3fdff0", 0.55 if k.a > 0.95 else 0.0)
+			elif look_.begins_with("word "):
+				# (his trail is of one tone and white: the bright one of the word's own)
+				k = Color(swipe().TONES[look_.trim_prefix("word ")][3]) if c == TRAIL else k
 			elif at >= 0 and not (PAIRS.get(look_, []) as Array).is_empty():
 				k = Color(PAIRS[look_][at])
 			cols.append_array(PackedByteArray([k.r8, k.g8, k.b8, k.a8]))
@@ -196,8 +212,23 @@ func shade_of() -> Dictionary:
 
 # --- his shadow on the floor ---
 
+## A WORD LAID ON A MOVE COLOURS ITS TRAIL (fire, frost, poison ...): swipe_true.gd's own tones for it; without one it is cyan.
+var _word := [-1, 0]
+
+
+func _worded_trail() -> void:
+	if _stroke == null or not _stroke.visible or swipe() == null or now.is_empty():
+		return
+	if int(_word[0]) != _blow:
+		_word = [_blow, swipe().of(h).row_of(0 if str(now["name"]).begins_with("tap") else 1)]
+	if int(_word[1]) > 0:
+		_stroke.texture = file.frame(int(now["L"]["over"][now["side"]][now["i"]]))["tex"]
+		_stroke.material = Ink.over(null, _list_for("word " + swipe().NAMES[int(_word[1])]))
+
+
 func with(f: Dictionary, side: int, dt: float) -> void:
 	super(f, side, dt)
+	_worded_trail()
 	for q in darts:
 		q["t"] = float(q["t"]) + dt
 		if float(q["t"]) >= float(q["go"]) + float(q["stay"]):

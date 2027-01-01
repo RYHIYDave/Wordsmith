@@ -1,7 +1,7 @@
-## THE ASSASSIN WHOLE (`--only=firstfilm --of=assassin --heroesfirst=1`). `--plan=film`, with --write-movie (tools/first/assassin_film.sh): first each of his moves alone, close to, on a calm pale floor, a breath
+## THE ASSASSIN WHOLE (`--only=firstfilm --of=assassin --heroesfirst=1`). `--plan=three`, with --write-movie (tools/first/assassin_film.sh): first each of his moves alone, close to, on a calm pale floor, a breath
 ## between them and from several sides; then a crowd of twelve to fifteen and a large one, and he goes on over the floor. Who has fallen is soon gone (the film's own doing). FILM <second> <what> on the log.
-##   `--plan=check`: no film: what each move does is told: TRIED <move>: the lists he was shown in, who was struck how often and when, whether anybody was moved.  `--every=<n>`: each n-th picture saved.
-##   `--plan=places`: the bag, the town, his shape unseen: a picture of each.
+##   `--act=check` (tools/first/assassin_check.sh): no film: what each move does is told: TRIED <move>: the lists he was shown in, who was struck how often and when, whether anybody was moved.  `--every=<n>`: each n-th picture saved.
+##   `--act=places`: the bag, the town, his shape unseen: a picture of each (check_assassin.gd).
 extends "res://scripts/first/film_first.gd"
 
 var room := Vector2.ZERO
@@ -12,6 +12,9 @@ var _pace := {}
 func _still() -> void:
 	super()
 	h.look_zoom_want = near
+	# (his aim is the player's, not the film's)
+	if h.big != null:
+		h.big.D["mark"] = ""
 
 
 ## The way on the floor that goes so on the screen.
@@ -71,7 +74,7 @@ func _deathblow(at: Vector2, secs: float) -> void:
 		_clear()
 		h.auto_dir = Vector2.ZERO
 		h.touch_aim = {0: at, 1: at}
-		if t < 0.05:
+		if t < 0.02:
 			h.auto_whirl = true)
 	h.touch_aim = {}
 
@@ -93,12 +96,34 @@ func _storms(way: Vector2, held_: float, after: float, goes := Vector2.ZERO) -> 
 	await _go(after)
 
 
+## The next scene: the floor empty, he on it at `at`.
+func _cut(at: Vector2) -> void:
+	for m in foes_:
+		if is_instance_valid(m):
+			M._monsters.list.erase(m)
+			m.queue_free()
+	foes_ = []
+	h.kit.marks.clear()
+	h.kit.loose.clear()
+	h.kit.knives.clear()
+	h.glide = Vector2.ZERO
+	h.world = M._free_near(at)
+	h._place()
+
+
 func _up() -> Array:
 	return foes_.filter(func(m): return is_instance_valid(m) and not m.dead)
 
 
 ## He hunts: to the nearest, strikes, and on; now and then he rolls.
 var _roll_in := 1.6
+## (the nearest; but he sooner goes for who stands toward the eye or to the left: there his mask is seen, and the open floor is)
+func _far(o) -> float:
+	var d: Vector2 = o.world - h.world
+	# (and the large one last)
+	return (4.0 if o.r > 0.5 else 0.0) + d.length() - o.r - 1.1 * d.normalized().dot(_w(-1.0, 0.45))
+
+
 func _hunts(secs: float) -> void:
 	await _play(secs, func(_t: float) -> void:
 		_clear()
@@ -106,7 +131,7 @@ func _hunts(secs: float) -> void:
 		h.auto_dir = Vector2.ZERO
 		var m = null
 		for o in _up():
-			if m == null or o.world.distance_to(h.world) - o.r < m.world.distance_to(h.world) - m.r:
+			if m == null or _far(o) < _far(m):
 				m = o
 		if m == null:
 			h.auto_dir = _on_screen(room - h.world) if h.world.distance_to(room) > 0.5 else Vector2.ZERO
@@ -143,82 +168,114 @@ func _begin() -> void:
 
 func _three(small: Array, large: String, room_: Vector2, _taps: int, black: ColorRect, f0: int) -> void:
 	room = room_
+	near = 3.0
 	if M._arg("near") != "":
 		near = float(M._arg("near"))
 	_begin()
 	h.world = M._free_near(room)
 	h._place()
 	h.kit._habit = {"t": h.kit._anim_t, "wait": 1e9, "n": ""}
-	if M._arg("act") == "check":
+	if M._arg("act") == "places":
 		black.visible = false
+		near = 2.0
+		await load("res://scripts/first/check_assassin.gd").new().run(self)
+		M.get_tree().quit()
+		return
+	if M._arg("act") == "check":
+		# (nothing of it is looked at unless `--every=` asks: it is not drawn, and is over sooner; it wants --fixed-fps)
+		black.visible = false
+		RenderingServer.render_loop_enabled = M._arg("every") != ""
 		await _check()
 		M.get_tree().quit()
 		return
 	var said := func(what: String) -> void: print("FILM %.2f %s" % [(Engine.get_process_frames() - f0) / 30.0, what])
 	var s: String = small[0]
-	var right := _w(1, 0.45)
-	var left := _w(-1, 0.45)
+	var right := _w(1, 0.4)
+	var left := _w(-1, 0.3)
 	var away := _w(1, -0.5)
-	h.world = M._free_near(room - _w(1, 0) * 1.2)
+	h.world = M._free_near(room)
 	h._place()
 	h._turn(right)
 	await M._wait(0.15)
 	var heard = load("res://scripts/sfx_log.gd").put_on(M, func() -> float: return (Engine.get_process_frames() - f0) / 30.0)
 	black.visible = false
 	said.call("assassin")
-	# --- EACH MOVE ALONE. He waits, without moving.
+	# --- EACH MOVE ALONE, three times enlarged (whole steps, so that the dots stay square). He waits, without moving.
 	if M._arg("part") != "crowd":
-		_put(s, right, 2.0, 0.0, 30.0)
-		await _go(0.9)
+		_put(s, right, 1.95, 0.0, 30.0)
+		await _go(0.7)
 		said.call("stab, toward the right")
-		await _stabs(4, right, 0.75)
+		await _stabs(4, right, 0.55)
 		for m in _up():
 			m.life = 1.0
-		await _go(0.1)
-		_put(s, left, 2.9, 0.0, 3.4)
+		_put(s, left, 1.95, 0.0, 3.4)
 		said.call("stab, toward the left")
-		await _go(0.35, left)
-		await _stabs(4, left, 0.55)
+		await _stabs(4, left, 0.45)
+		_cut(room - right * 1.4 + _w(0, 1) * 0.6)
 		said.call("deathblow")
-		_put(s, right, 4.2, 0.0, 0.4)
-		await _go(0.5)
-		await _deathblow(h.world + right * 4.2, 1.45)
+		_put(s, right, 3.3, 0.0, 0.4)
+		h._turn(right)
+		await _go(0.4)
+		await _deathblow(h.world + right * 3.3, 1.5)
 		said.call("roll")
 		h.auto_roll = h.world + left * 2.0
-		await _play(0.6, func(_t: float) -> void: _clear())
+		await _play(0.55, func(_t: float) -> void: _clear())
 		await _go(0.35, left)
+		_cut(room + _w(1, 1) * 1.7)
 		said.call("storm")
-		for a in [-0.8, 0.0, 0.8]:
-			_put(s, left, 3.6, a * 1.4, 1.0)
-		await _storms(left, 1.75, 1.75)
-		await _go(0.5, right)
+		for a in [-1.0, 0.0, 1.0]:
+			_put(s, left, 3.0 + 0.3 * absf(a), a * 1.1, 0.9, 0.2)
+		await _storms(left, 1.75, 1.7)
+		await _go(0.3)
 	# --- THE CROWD
+	near = 2.0
+	_cut(room)
+	h.look_zoom = near
+	h._cam.zoom = Vector2.ONE * near
 	said.call("crowd")
-	_crowd(s, 13, 3.4, 5.6, 1.6, 1.5)
-	await _hunts(4.2)
+	_crowd(s, 13, 2.8, 5.0, 0.8, 1.5)
+	await _hunts(4.0)
+	# (each scene begins on open floor, whatever chance has done in the one before it: nothing may stand before him)
 	said.call("from one to the next")
-	_crowd(s, 6, 2.6, 4.4, 0.8, 1.2)
+	_cut(room + _w(1, 0.1) * 1.0)
+	h._turn(left)
+	for i in 13:
+		_put(s, left.rotated(lerpf(-1.25, 1.1, i / 12.0)), 2.0 + 2.3 * fposmod(i * 0.618, 1.0), 0.0, 0.8, 0.5)
+	await _go(0.5)
 	var best = null
 	for o in _up():
-		if best == null or h.kit.marks_on(o) > h.kit.marks_on(best):
+		if best == null or o.world.distance_to(h.world + _w(-1, 0.1) * 2.0) < best.world.distance_to(h.world + _w(-1, 0.1) * 2.0):
 			best = o
 	if best != null:
 		h.kit.mark(best, 8)
 		await _deathblow(best.world, 2.0)
 	said.call("large")
+	_cut(room + _w(-1, -0.3) * 0.8)
 	var big_ = _comes(large, h.world + _w(1, 0.2) * 5.4, 14.0, 0.9)
-	_crowd(s, 9, 3.2, 4.8, 1.2, 1.4)
-	await _hunts(3.6)
+	_crowd(s, 11, 2.8, 4.8, 0.8, 1.4)
+	await _hunts(3.2)
+	# (all nine knives: the crowd comes on from the left, the large one with it)
 	said.call("storm in it")
-	await _storms((big_.world - h.world).normalized() if is_instance_valid(big_) and not big_.dead else away, 1.75, 1.3, _w(-1, 0.1))
+	_cut(room + _w(1, 0.4) * 1.3 + _w(0, 1) * 0.5)
+	h._turn(left)
+	for i in 13:
+		_put(s, left.rotated(lerpf(-0.75, 0.75, i / 12.0)), 3.3 + 1.5 * fposmod(i * 0.618, 1.0), 0.0, 0.8, 0.55)
+	big_ = _put(large, left, 5.0, 0.0, 9.0, 0.7)
+	await _storms(left, 2.5, 1.45)
 	said.call("the last of them")
-	await _hunts(1.8)
+	for i in 8:
+		if _up().filter(func(m): return m != big_).is_empty():
+			break
+		await _hunts(0.5)
 	if is_instance_valid(big_) and not big_.dead:
 		h.kit.marks.clear()
 		h.kit.mark(big_, 8)
 		big_.life = minf(big_.life, h.avg_hit(0, 1.0) * 3.0)
-		await _deathblow(big_.world, 1.9)
-	await _go(1.3)
+		await _deathblow(big_.world, 1.7)
+	# (he turns from it, toward the eye, goes a few steps, and is still)
+	await _go(0.5)
+	await _go(0.55, left)
+	await _go(1.15)
 	said.call("end")
 	heard.write(dir + "/sounds.json")
 	black.visible = true
@@ -252,7 +309,7 @@ func _try(what_: String, stands: Array, secs: float, does: Callable) -> void:
 	var at0: Vector2 = h.world
 	var who_ := []
 	for q in stands:
-		var m = _put(q[2] if q.size() > 2 else "golem", side, q[0], q[1], 1.0e5)
+		var m = _put("qgolem", side, q[0], q[1], 1.0e5)
 		who_.append({"m": m, "at": m.world, "life": m.life, "hits": []})
 	await _play(0.1)
 	await _play(secs, func(t: float) -> void:
@@ -285,7 +342,7 @@ func _check() -> void:
 		if t < 0.01:
 			h.kit.mark(foes_[0], 5)
 		hold.call(t))
-	await _try("hold, nobody", [], 1.2, hold)
+	await _try("hold; nobody", [], 1.2, hold)
 	await _try("storm", [[3.0, 0.0], [4.5, 0.8]], 4.6, func(t: float) -> void:
 		if t < 0.03:
 			h.kit.cd[2] = 0.0

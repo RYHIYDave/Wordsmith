@@ -51,12 +51,18 @@ func chain() -> int:
 
 
 ## How long each of the four takes, as a share of what one took: in all as long as four took. He strikes three times, and a fourth; then he is still.
-const TEMPO := [0.66, 0.66, 0.88, 1.8]
+const TEMPO := [0.64, 0.64, 0.85, 1.87]
 func _use_basic_as(at: Vector2) -> void:
 	super._use_basic(at)
 	if not large():
 		return
 	swing_t *= float(TEMPO[clampi(blow, 0, 3)])
+	# (his blades are long: he steps up to them and no further, so that nobody is pushed along by his body)
+	for m in foes():
+		var d: Vector2 = m.world - h.world
+		if d.length() < 1.15 + m.r + float(T["tune"]["swingStep"]) * 1.0 and d.dot(h.face) > 0.0:
+			var room_: float = maxf(0.0, d.length() - m.r - 1.0)
+			swing_step["v"] = h.face * minf((swing_step["v"] as Vector2).length(), room_)
 	# (both arms go far back for the last of them)
 	if blow == 3 and not windup.is_empty():
 		var more: float = windup["t"]

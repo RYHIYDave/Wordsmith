@@ -231,7 +231,8 @@ func _tap(at: Vector2, wait := 0.6) -> void:
 func _hold(at: Vector2, wait := 0.9) -> void:
 	await _press(1, at)
 	h.auto_whirl = false
-	await _go(wait)
+	# (THE HEROES FIRST: the Assassin drawn new goes through his shadow; the blade is in a tenth of a second later)
+	await _go(wait + (0.1 if h.cls == "assassin" and K.large() else 0.0))
 
 
 ## His big move toward `at`, let go at step `s` (1 to 3).
@@ -1708,7 +1709,7 @@ func _tal_assassin() -> void:
 	var l0 := _hit(a)
 	await _press(1, a.world)
 	h.auto_whirl = false
-	await _go(0.3)
+	await _go(0.4 if K.large() else 0.3)
 	_t("asblack", a.poison_t <= 0.0 and _hit(a) - l0 > _one(0) + worth * 0.7, "%.0f of poison paid at once" % worth)
 	await _with("asthick")
 	a = _foe(Vector2(1.5, 0))

@@ -27,7 +27,7 @@ const list = (name: string, more: Partial<FirstList> = {}): FirstList => {
 const STAYS = { shove: 0, throw: 0, high: 0 };
 const stride = (secs: number): number => Math.round(4.6 * secs * 1000) / 1000;
 export const HERO: FirstHero = {
-  hero: 'assassin', tall: 72,
+  hero: 'assassin', tall: 72, more: { card_side: 3 },
   lists: {
     stand: list('stand', { steady: 3 }), run: list('run', { stride: stride(16 / 30) }), town_stand: list('town_stand', { steady: 3 }), town_run: list('town_run', { stride: stride(0.6) }),
     // (one goes from his left to his right, two slantwise down to his right, three up, four straight in)

@@ -137,6 +137,9 @@ func place(r: Rect2, c: String, Ly: Dictionary) -> void:
 		# (THE HEROES FIRST, first/first.gd: her hat and the crystal of her staff are a head over the others': a step smaller, so that all of her is in it)
 		k *= 0.75
 		Ly["root"].position.x += roundf(6.0 * k)
+	if c == "assassin" and _first(c):
+		# (and the Assassin stands a quarter taller: all of him, his feet too)
+		k *= 0.75
 	Ly["root"].scale = Vector2.ONE * k
 
 
@@ -162,7 +165,7 @@ func step(L: Dictionary) -> void:
 		# (all of her under her name, her scythe and her horns too)
 		big["root"].position.x -= 34.0
 		big["root"].scale = Vector2.ONE * 1.3
-	if C.chosen == "mage" and _first("mage"):
+	if C.chosen in ["mage", "assassin"] and _first(C.chosen):
 		big["root"].scale = Vector2.ONE * 1.5
 	for part in ["aura", "body", "lights"]:
 		big[part].queue_redraw()

@@ -199,10 +199,12 @@ func _painted(c: CanvasItem) -> void:
 	# (what he has gone through and does not know it yet)
 	if T.has("scar"):
 		for q in kit.cut_ones:
-			if is_instance_valid(q["m"]):
+			if is_instance_valid(q["m"]) and not _hides(q["m"].world):
 				var f: Array = T["scar"]["at"][lies(q["way"])]
 				thing(c, f, at(q["m"].world, breast(q["m"])), [f[4], f[5]], Color.WHITE, 1.0)
 		for q in _slits:
+			if _hides(q["at"]):
+				continue
 			var f: Array = T["slit"]["at"][int(q["w"])][clampi(floori(float(q["t"]) * 30.0 + 0.01), 0, 4)]
 			thing(c, f, at(q["at"], q["z"]), [f[4], f[5]], _tint(), 1.0)
 	# (MARKS ON THEIR WAY from the fallen to the next: the whole count goes in a bow from head to head, three pictures of itself behind it)
@@ -217,7 +219,7 @@ func _painted(c: CanvasItem) -> void:
 			thing(c, f, at((q["from"] as Vector2).lerp(q["m"].world, e), up + 34.0 * sin(PI * e)), [f[4], f[5]], Color(1, 1, 1, [1.0, 0.55, 0.32, 0.15][i]), 1.0)
 	for q in kit.loose:
 		var f: Array = T["tally"]["at"][clampi(int(q["n"]), 1, 10) - 1] if T.has("tally") else T["marks"]["at"][clampi(int(q["n"]), 1, 8) - 1]
-		thing(c, f, at(q["at"], 44.0 + 3.0 * sin(_t * 4.0)), [f[4], f[5]], Color(1, 1, 1, clampf(float(q["t"]) * 2.0, 0.0, 0.8)), 1.0)
+		thing(c, f, at(q["at"], _over_him(q["at"], 44.0 + 3.0 * sin(_t * 4.0))), [f[4], f[5]], Color(1, 1, 1, clampf(float(q["t"]) * 2.0, 0.0, 0.8)), 1.0)
 	for id in kit.marks:
 		var e: Dictionary = kit.marks[id]
 		if not is_instance_valid(e["m"]) or e["m"].dead:
@@ -235,10 +237,26 @@ func _painted(c: CanvasItem) -> void:
 				_counted[id] = had
 			var new_: float = _t - float(had[1])
 			var f: Array = T["tally"]["lit" if new_ < 0.1 else "at"][clampi(on, 1, 10) - 1]
-			thing(c, f, at(e["m"].world, over_head(e["m"]) + maxf(0.0, 5.0 - new_ * 40.0)), [f[4], f[5]], Color(1, 1, 1, al), 1.0)
+			thing(c, f, at(e["m"].world, _over_him(e["m"].world, over_head(e["m"])) + maxf(0.0, 5.0 - new_ * 40.0)), [f[4], f[5]], Color(1, 1, 1, al), 1.0)
 			continue
 		var f: Array = T["marks"]["at"][clampi(on, 1, 8) - 1]
-		thing(c, f, at(e["m"].world, 32.0), [f[4], f[5]], Color(1, 1, 1, al), 1.0)
+		if not _hides(e["m"].world):
+			thing(c, f, at(e["m"].world, 32.0), [f[4], f[5]], Color(1, 1, 1, al), 1.0)
+
+
+## (DRAWN NEW, HIS MASK STAYS FREE) Whether he stands right before one at `p`, as the picture has it: what lies on that one's breast is behind him, and is not laid over him; and how high over one at `p`
+## a count must stand (`up`) so as to be over his hood and not across it.
+func _hides(p: Vector2) -> bool:
+	if not large():
+		return false
+	var d: Vector2 = Iso.to_screen(kit.h.world.x, kit.h.world.y) - Iso.to_screen(p.x, p.y)
+	return d.y > 0.0 and d.y < 60.0 and absf(d.x) < 34.0
+
+
+func _over_him(p: Vector2, up: float) -> float:
+	if not _hides(p):
+		return up
+	return maxf(up, Iso.to_screen(p.x, p.y).y - Iso.to_screen(kit.h.world.x, kit.h.world.y).y + 100.0)
 
 
 ## The way of a knife in the air: one clean cyan, white at its heart, tapering to a point `far` dots behind it.
