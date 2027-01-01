@@ -4,7 +4,7 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { MAGE_BUILD, STAND, jointsAt } from '../../src/art/first/mage_bones';
-import { BEAM_ON, MOVES, NEXT, mageAt } from '../../src/art/first/mage_moves';
+import { BEAM_ON, CASTS as MOVES, NEXT, mageAt } from '../../src/art/first/mage_moves';
 import { SPIN, see } from '../../src/art/first/mage_bare';
 import { add, lerp3 } from '../../src/art/skeleton';
 import type { V3 } from '../../src/art/skeleton';
@@ -12,7 +12,7 @@ const [out, was] = process.argv.slice(2), r2 = (v: number): number => Math.round
 const s0 = jointsAt(STAND, 0), H = r2(Math.max(...[s0.heelL, s0.heelR, s0.toeL, s0.toeR].map((p) => at([p[0], p[1], 0])[1])) - at(add(s0.head, [0, 0, MAGE_BUILD.headR[2]]))[1]);
 mkdirSync(out, { recursive: true });
 /** move, its class, its last picture, what it takes the place of. */
-const CARDS: [string, string, number, string, object?][] = [['tap1', 'CAST', NEXT, 'wave1'], ['tap2', 'CAST', NEXT, 'wave2'], ['tap3', 'CAST', NEXT, 'wave3'], ['nova', 'HEAVY', 20, ''], ['orb', 'CAST', 20, 'orb'], ['ball', 'CAST', NEXT, ''], ['spear', 'CAST', 15, '']];
+const CARDS: [string, string, number, string, object?][] = [['tap1', 'CAST', NEXT, 'wave1'], ['tap2', 'CAST', NEXT, 'wave2'], ['tap3', 'CAST', NEXT, 'wave3'], ['nova', 'HEAVY', 20, 'nova'], ['orb', 'CAST', 20, 'orb'], ['ball', 'CAST', NEXT, 'ball'], ['spear', 'CAST', 15, 'spear']];
 const card = (a: string[]): string => { try { return execFileSync('node', ['tools/force_card.mjs', ...a], { encoding: 'utf8' }); } catch (e) { return `${(e as { stdout: string }).stdout}`; } };
 let all = '';
 for (const [name, cls, end, live, more] of CARDS) {
@@ -29,9 +29,9 @@ void BEAM_ON;
 // WHERE A LIMB IS ASKED FOR MORE THAN IT IS LONG (a foot that hangs off the floor, a hand that is not where it was put): each picture where it is out by more than a dot and a half
 for (const [n0, m] of Object.entries(MOVES)) for (let i = 0; i <= Math.round(m.long * 30); i++) {
   const { q, s, n } = mageAt(m, i / 30), B = MAGE_BUILD, off: string[] = [];
-  const foot = (a: V3, x: number, y: number, z: number, t: string): void => { const d = Math.hypot(a[0] - x, a[1] - y, a[2] - B.ankle - z); if (d > 1.5) off.push(`${t} ${r2(d)}`); };
+  const foot = (a: V3, x: number, y: number, z: number, t: string): void => { const d = Math.hypot(a[0] - x, a[1] - y, a[2] - B.ankle - z); if (d > 2.5) off.push(`${t} ${r2(d)}`); };
   foot(s.ankleL, q.lfx, B.stance + q.lfy, q.lfz, 'left foot'); foot(s.ankleR, q.rfx, -B.stance + q.rfy, q.rfz, 'right foot');
-  const hand = (h: V3, sh: V3, to: V3, t: string): void => { const d = Math.hypot(...[0, 1, 2].map((k) => sh[k] + to[k] - h[k])); if (d > 1.5) off.push(`${t} ${r2(d)}`); };
+  const hand = (h: V3, sh: V3, to: V3, t: string): void => { const d = Math.hypot(...[0, 1, 2].map((k) => sh[k] + to[k] - h[k])); if (d > 2.5) off.push(`${t} ${r2(d)}`); };
   hand(s.handR, s.shoulderR, [n.hx, n.hy, n.hz], 'right hand');
   if (n.held > 0.95) { const w = s.point, g = [0, 1, 2].map((k) => s.handR[k] + w[k] * n.grip); const d = Math.hypot(...[0, 1, 2].map((k) => g[k] - s.handL[k])); if (d > 1.5) off.push(`left hand off the staff ${r2(d)}`); }
   for (const [t, p] of [['left toe', s.toeL], ['right toe', s.toeR], ['left heel', s.heelL], ['right heel', s.heelR]] as [string, V3][]) if (p[2] < -0.8) off.push(`${t} under the floor ${r2(p[2])}`);

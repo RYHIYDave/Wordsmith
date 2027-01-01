@@ -142,8 +142,8 @@ const free: P = { light: 0, open: 0 };
 
 // ONE, TO HER LEFT: her front foot comes off the floor, hips and shoulders wind away to her right, both hands drag the staff back behind her; she stamps down ahead and the crystal comes round
 // through everything before her and drags her shoulders after it, round behind her left side.
-const TOP1: P = { ...L(-15, 2.5, 0, 0, 56, 38), ...R(8, -2, 11, 22, -14, -10), px: -12, py: 0, pz: -9, yaw: -62, twist: -38, pitch: -6, bend: -8, side: 6, faceUp: 4, power: 2.2, ...free, ...UP(0.6), eyes: 0.7 };
-const ON1: P = { ...L(-15, 2.5, 0, 46, 40, 26), ...R(32, -3, 0, 0, -2, -4), px: 13, py: 0, pz: -14, yaw: 14, twist: 14, pitch: 13, bend: 10, side: 0, faceUp: 6, power: 3, ...free, eyes: 1, mouth: 0.7 };
+const TOP1: P = { ...L(-25, -2, 0, 0, 56, 30), ...R(8, -2, 11, 22, -14, -10), px: -12, py: 0, pz: -9, yaw: -62, twist: -38, pitch: -6, bend: -8, side: 6, faceUp: 4, power: 2.2, ...free, ...UP(0.6), eyes: 0.7 };
+const ON1: P = { ...L(-18, 0, 0, 50, 40, 22), ...R(32, -3, 0, 0, -2, -4), px: 13, py: 0, pz: -14, yaw: 14, twist: 14, pitch: 13, bend: 10, side: 0, faceUp: 6, power: 3, ...free, eyes: 1, mouth: 0.7 };
 export const tap1 = move('tap1', [
   at(0, HOME),
   at(1.2, TOP1, { ...R(14, -3, 5, 12, -8, -8), px: -8, yaw: -36, twist: -36, pitch: 0, bend: -2, power: 1.4 }, H(2, -22, 48, -62, 8, 4), G(-10)),
@@ -153,8 +153,8 @@ export const tap1 = move('tap1', [
   at(5, ON1, BLAST(0.7), H(45, -1, 52, 2, -5, 14), G(-15)),
   at(6, ON1, ROUND(0.8, 1), { px: 14, yaw: 26, twist: 22 }, H(41, 9, 52, 30, 0, 14), G(-15)),
   at(7.5, ON1, ROUND(0.5, 1), { px: 13.5, yaw: 40, twist: 32, pitch: 10, power: 2.2 }, H(27, 20, 53, 76, 6, 14), G(-15)),
-  at(10, ON1, CALM, { ...L(-15, 2.5, 0, 34, 44, 30), px: 9, pz: -12, yaw: 54, twist: 40, pitch: 4, bend: 0, power: 1.6, mouth: 0.3 }, H(8, 26, 57, 118, 18, 14), G(-15)),
-  at(14, ON1, CALM, { ...L(-15, 2.5, 0, 22, 48, 32), px: 4, pz: -11, yaw: 56, twist: 42, pitch: -1, bend: -5, power: 1.5, mouth: 0, eyes: 0.4 }, H(-2, 23, 62, 128, 40, 13), G(-14)),
+  at(10, ON1, CALM, { ...L(-19, 0, 0, 40, 44, 26), px: 9, pz: -12, yaw: 54, twist: 40, pitch: 4, bend: 0, power: 1.6, mouth: 0.3 }, H(8, 26, 57, 118, 18, 14), G(-15)),
+  at(14, ON1, CALM, { ...L(-20, 0, 0, 30, 48, 28), px: 4, pz: -11, yaw: 56, twist: 42, pitch: -1, bend: -5, power: 1.5, mouth: 0, eyes: 0.4 }, H(-2, 23, 62, 128, 40, 13), G(-14)),
   at(19, HOME, { ...R(28, -3, 0, 0, -4, -6), px: 4, pz: -10, yaw: 20, twist: 8 }, H(12, 16, 46, 70, 10, 6), G(-13)),
   at(23, HOME, { ...R(20, -3, 0, 0, -6, -8), px: -2, pz: -9, yaw: -6, twist: -30 }, H(12, -8, 36, 18, -2, 2), F(17, 8, 50)),
   at(27, HOME),
@@ -162,8 +162,8 @@ export const tap1 = move('tap1', [
 
 // TWO, TO HER RIGHT: she sinks back onto her left leg, the crystal low behind her; up off that leg, and it rips round the other way and rises, out high behind her right shoulder.
 const END1 = poseAt(tap1, NEXT);
-const TOP2: P = { ...L(-15, 2.5, 0, 0, 52, 36), ...R(15, -2, 8, 16, -2, -4), px: -11, py: 1, pz: -15, yaw: 62, twist: 42, pitch: -2, bend: 6, side: -8, faceUp: 4, power: 2.3, ...free, ...UP(0.6), eyes: 0.7 };
-const ON2: P = { ...L(-15, 2.5, 0, 50, 30, 20), ...R(32, -3, 0, 0, -8, -8), px: 13, py: 0, pz: -9, yaw: -10, twist: -4, pitch: 2, bend: -7, side: 4, faceUp: 6, power: 3, ...free, eyes: 1, mouth: 0.8 };
+const TOP2: P = { ...L(-25, -1, 0, 0, 52, 30), ...R(15, -2, 8, 16, -2, -4), px: -11, py: 1, pz: -15, yaw: 62, twist: 42, pitch: -2, bend: 6, side: -8, faceUp: 4, power: 2.3, ...free, ...UP(0.6), eyes: 0.7 };
+const ON2: P = { ...L(-14, 1, 0, 54, 30, 18), ...R(32, -3, 0, 0, -8, -8), px: 13, py: 0, pz: -9, yaw: -10, twist: -4, pitch: 2, bend: -7, side: 4, faceUp: 6, power: 3, ...free, eyes: 1, mouth: 0.8 };
 export const tap2 = move('tap2', [
   at(0, END1),
   at(1.4, TOP2, { ...R(24, -3, 5, 8, -2, -4), px: -4, pz: -10, yaw: 60, bend: -4 }, H(-6, 17, 72, 128, 64, 13), G(-14)),
@@ -171,10 +171,10 @@ export const tap2 = move('tap2', [
   at(4, TOP2, { px: -12 }, H(-31, 12, 44, 187, -16, 14), G(-15)),
   at(4.5, ON2, { px: 2, pz: -12, yaw: 24, twist: 18, pitch: 2 }, H(8, 24, 48, 92, -8, 14), G(-15)),
   at(5, ON2, BLAST(0.7), H(42, 1, 66, -2, 20, 14), G(-15)),
-  at(6, ON2, ROUND(0.8, -1), { px: 14, yaw: -20, twist: -12 }, H(39, -9, 68, -20, 24, 14), G(-15)),
-  at(7.5, ON2, ROUND(0.5, -1), { px: 13, yaw: -36, twist: -24, pitch: 0, bend: -9, power: 2.2 }, H(29, -22, 71, -52, 28, 14), G(-14)),
-  at(10, ON2, CALM, { ...L(-15, 2.5, 0, 36, 34, 22), px: 10, pz: -10, yaw: -50, twist: -34, pitch: -2, bend: -10, power: 1.7, mouth: 0.4 }, H(13, -28, 71, -102, 30, 13), G(-13)),
-  at(14, ON2, CALM, { ...L(-15, 2.5, 0, 30, 40, 28), ...R(31, -3, 0, 0, -12, -12), px: 8, pz: -12, yaw: -58, twist: -38, pitch: -2, bend: -8, power: 1.6, mouth: 0, eyes: 0.5 }, H(-5, -25, 66, -160, 26, 12), G(-12)),
+  at(6, ON2, ROUND(0.8, -1), { px: 14, yaw: -20, twist: -12 }, H(40, -8, 64, -17, 15, 14), G(-15)),
+  at(7.5, ON2, ROUND(0.5, -1), { px: 13, yaw: -36, twist: -24, pitch: 0, bend: -9, power: 2.2 }, H(32, -20, 61, -46, 5, 14), G(-14)),
+  at(10, ON2, CALM, { ...L(-15, 1, 0, 46, 34, 20), px: 10, pz: -10, yaw: -50, twist: -34, pitch: -2, bend: -10, power: 1.7, mouth: 0.4 }, H(16, -28, 66, -93, 18, 13), G(-13)),
+  at(14, ON2, CALM, { ...L(-16, 1, 0, 40, 40, 26), ...R(31, -3, 0, 0, -12, -12), px: 8, pz: -12, yaw: -58, twist: -38, pitch: -2, bend: -8, power: 1.6, mouth: 0, eyes: 0.5 }, H(-3, -26, 66, -152, 26, 12), G(-12)),
   at(19, HOME, { ...R(28, -3, 0, 0, -4, -6), px: 2, pz: -9, yaw: -30, twist: -34 }, H(0, -24, 50, -70, 24, 6), G(-10)),
   at(23, HOME, { ...R(20, -3, 0, 0, -6, -8), px: -2, pz: -9, yaw: -10, twist: -38 }, H(10, -15, 36, -8, 2, 2), F(17, 8, 50)),
   at(27, HOME),
@@ -224,8 +224,8 @@ export const nova = move('nova', [
   at(8, SLAM, OUT(0.8), V(SX, SY, 43, -271, -6), G(-9)),
   at(9, SLAM, OUT(1.3), { pz: -23, bend: 18, mouth: 0.8 }, V(SX, SY, 43, -271, -6), G(-9)),
   at(11.5, SLAM, OUT(1.2), { pz: -20, pitch: 12, bend: 2, faceUp: 14, power: 2.2, mouth: 1, yaw: -40 }, V(SX, SY, 43, -271, -6), G(-9)),
-  at(14, SLAM, OUT(0.9), { ...R(-16, -6, 0, 24, -50, -40), py: -2, pz: -15, yaw: -8, twist: -6, pitch: -2, bend: -12, side: -4, faceTurn: 0, faceUp: 20, power: 2.1, mouth: 1 }, V(SX, SY, 43, -270, -6), F(6, 30, 62, 1, -10)),
-  at(18.5, SLAM, OUT(0.4), { ...R(-16, -6, 0, 18, -50, -40), py: -1, pz: -12, yaw: -4, twist: -4, pitch: -5, bend: -13, side: -5, faceTurn: 0, faceUp: 20, power: 1.9, mouth: 0.9, eyes: 0.8 }, V(SX, SY, 43, -270, -6), F(4, 32, 64, 1, -10)),
+  at(14, SLAM, OUT(0.9), { ...R(-16, -6, 0, 24, -50, -40), py: -2, pz: -15, yaw: -8, twist: -6, pitch: -2, bend: -10, side: -4, faceTurn: 4, faceUp: 12, power: 2.1, mouth: 1 }, V(SX, SY, 43, -270, -6), { ...F(7, 29, 61, 0.62, -10), light: 1.5, palmAz: 60, palmEl: 84 }),
+  at(18.5, SLAM, OUT(0.4), { ...R(-16, -6, 0, 18, -50, -40), py: -1, pz: -12, yaw: -4, twist: -4, pitch: -5, bend: -12, side: -5, faceTurn: 4, faceUp: 12, power: 1.9, mouth: 1, eyes: 0.8 }, V(SX, SY, 43, -270, -6), { ...F(6, 31, 63, 0.66, -10), light: 1.9, palmAz: 60, palmEl: 84 }),
   at(22, HOME, { ...L(0, 5, 3, 10, 30, 24), ...R(-4, -4, 2, 12, -30, -24), px: -1, pz: -9, yaw: -8, twist: -20, bend: -4, power: 1.6 }, V(13, -21, 46, -290, 0), F(10, 22, 55)),
   at(26, HOME, { ...L(-12, 3, 1, 4, 44, 29), ...R(12, -3, 1, 4, -10, -10), px: -4, pz: -9 }, V(11, -14, 38, -342), F(18, 7, 54)),
   at(30, HOME),
@@ -234,15 +234,15 @@ export const nova = move('nova', [
 // ORB: it is there between her fingers and grows too big for them; the staff goes up over her shoulder and hangs down her back, her front knee comes up; then she strides out and cracks it over like a
 // whip, and the orb tears loose from the crystal and flies to where she wants it. The staff runs on down past her left hip and takes her shoulders round with it.
 export const ORB_HIT = 8;
-const TOPO: P = { ...L(4, -2, 11, 20, 2, 4), ...R(-22, 2, 0, 0, -64, -46), px: -21, py: -1, pz: -9, yaw: -72, twist: -30, pitch: -16, bend: -20, side: -4, faceUp: 8, power: 2.6, light: 2.2, open: 1, ...UP(0.9), eyes: 0.9, mouth: 0.3 };
-const ONO: P = { ...L(43, -5, 0, 0, 4, 6), ...R(-8, 2, 0, 58, -28, -18), px: 26.5, py: 0, pz: -20, yaw: 14, twist: 14, pitch: 26, bend: 18, side: 0, faceUp: 8, power: 3, light: 0.3, eyes: 1, mouth: 0.9 };
+const TOPO: P = { ...L(4, -2, 11, 20, 2, 4), ...R(-22, 2, 0, 0, -64, -46), px: -21, py: -1, pz: -9, yaw: -72, twist: -30, pitch: -16, bend: -20, side: -4, faceUp: 8, power: 2.6, light: 3.9, open: 1, ...UP(0.9), eyes: 0.9, mouth: 0.3 };
+const ONO: P = { ...L(43, -5, 0, 0, 4, 6), ...R(-8, 2, 0, 58, -28, -18), px: 26.5, py: 0, pz: -20, yaw: 14, twist: 14, pitch: 26, bend: 18, side: 0, faceUp: 8, power: 3, light: 0, eyes: 1, mouth: 0.9 };
 export const orb = move('orb', [
   at(0, HOME),
-  at(2, TOPO, { ...L(12, -4, 3, 14, 2, 6), ...R(-16, 2, 0, 0, -58, -42), px: -8, yaw: -56, twist: -20, pitch: 0, bend: -4, power: 1.6, light: 1.5 }, H(0, -17, 50, -14, 62, 4), F(23, 2, 55)),
+  at(2, TOPO, { ...L(12, -4, 3, 14, 2, 6), ...R(-16, 2, 0, 0, -58, -42), px: -8, yaw: -56, twist: -20, pitch: 0, bend: -4, power: 1.6, light: 1.5 }, H(-11, -21, 48, -150, 66, 4), F(23, 2, 55)),
   at(4, TOPO, { px: -14, yaw: -68, twist: -28, bend: -14 }, H(-16, -14, 66, 176, 36, 10), F(20, -1, 58)),
   at(6, TOPO, H(-31, -12, 60, 176, -10, 14), F(13, -2, 59)),
-  at(7, TOPO, { px: -23.5, light: 2.6 }, H(-32, -12, 59, 176, -14, 14), F(13, -2, 59)),
-  at(7.5, ONO, { ...L(28, -4, 6, -4, 4, 6), px: 4, pz: -10, yaw: -40, twist: -14, pitch: 4, bend: -6, power: 2.8 }, H(8, -13, 76, 174, 62, 14), F(14, 12, 52)),
+  at(7, TOPO, { px: -23.5, light: 4.4 }, H(-32, -12, 59, 176, -14, 14), F(13, -2, 59)),
+  at(7.5, ONO, { ...L(28, -4, 6, -4, 4, 6), px: 4, pz: -10, yaw: -40, twist: -14, pitch: 4, bend: -6, power: 2.8, light: 4.4 }, H(8, -13, 76, 174, 62, 14), F(14, 10, 54)),
   at(8, ONO, BLAST(1), H(57, -3, 49, 2, -4, 14), F(-8, 19, 31)),
   at(9, ONO, BLAST(0.9), { px: 27.5, pz: -21, yaw: 20, twist: 18 }, H(52, 2, 46, 10, -7, 15), F(-8, 20, 30)),
   at(10.5, ONO, BLAST(0.5), { px: 26, pz: -20, yaw: 26, twist: 22, bend: 18, pitch: 22, power: 2.4 }, H(46, 9, 43, 28, -10, 14), F(-6, 23, 32)),
@@ -266,7 +266,7 @@ export const ball = move('ball', [
   at(6, ONB, BLAST(0.7), { px: 11, pz: -8, pitch: -6, bend: -12, yaw: 28, twist: 24 }, H(28, 12, 76, 44, 46, 14), G(-14)),
   at(7.5, ONB, BLAST(0.3), { px: 8, pz: -7, pitch: -8, bend: -14, yaw: 38, twist: 30, power: 2.2 }, H(8, 18, 80, 122, 44, 13), G(-12)),
   at(10, ONB, CALM, { px: 5, pz: -8, pitch: -7, bend: -12, yaw: 44, twist: 32, power: 1.6, mouth: 0.4, ...R(28, -3, 0, 0, -4, -4) }, H(-6, 16, 76, 160, 24, 12), G(-12)),
-  at(14, ONB, CALM, { ...L(-15, 2.5, 0, 24, 46, 30), ...R(26, -3, 0, 0, -4, -5), px: 2, pz: -9, pitch: -3, bend: -6, yaw: 38, twist: 24, power: 1.4, mouth: 0, eyes: 0.4 }, H(-2, 16, 70, 148, 34, 10), G(-12)),
+  at(14, ONB, CALM, { ...L(-20, 0, 0, 28, 46, 27), ...R(26, -3, 0, 0, -4, -5), px: 2, pz: -9, pitch: -3, bend: -6, yaw: 38, twist: 24, power: 1.4, mouth: 0, eyes: 0.4 }, H(-2, 16, 70, 148, 34, 10), G(-12)),
   at(19, HOME, { ...R(28, -3, 0, 0, -4, -6), px: 2, pz: -9, yaw: 10, twist: -10 }, H(12, 4, 52, 60, 34, 5), G(-11)),
   at(23, HOME, { ...R(20, -3, 0, 0, -6, -8), px: -2, pz: -9 }, H(12, -10, 37, 14, 2, 2), F(17, 8, 50)),
   at(27, HOME),
@@ -296,41 +296,45 @@ export const spear = move('spear', [
 
 // BEAM: she braces, draws it back to her hip, rams it forward with both hands and it goes off; it all but takes the staff from her. Feet dug in, leaning into it with all she weighs, chin up,
 // laughing; hair and the hem of her robe stand straight out behind her.
-const STORM = (k: number): P => ({ windX: -1250 * k, windY: 0, windZ: 230 * k, rise: 0.45 });
-const BRACE: P = { ...L(-25, 4, 0, 26, 46, 30), ...R(26, -3, 0, 0, -10, -12), px: 3, py: 0, pz: -17, yaw: -28, twist: -18, pitch: 16, bend: 6, side: 0, faceUp: 8, power: 2, ...free, eyes: 1, mouth: 0.9, ...STORM(1) };
+const STORM = (k: number): P => ({ windX: -1750 * k, windY: 0, windZ: 300 * k, rise: 0.15 });
+const BRACE: P = { ...L(-28, -2, 0, 40, 40, 22), ...R(25, -3, 0, 0, -10, -12), px: 3, py: 0, pz: -18, yaw: -28, twist: -18, pitch: 22, bend: 6, side: 0, faceUp: 8, power: 2, ...free, eyes: 1, mouth: 0.9, ...STORM(1) };
 const HOSE = (x: number, z: number, az = 0, el = 0, y = -12): P[] => [H(x, y, z, az, el, 7), G(17)];
 export const BEAM_ON = 7;
 export const big_in = move('big_in', [
   at(0, HOME),
-  at(2.5, BRACE, { ...L(-18, 3, 0, 6, 50, 34), ...R(16, -3, 3, 10, -8, -8), px: -11, pz: -12, yaw: -44, twist: -30, pitch: 2, bend: 4, power: 2, mouth: 0.1, ...UP(0.9) }, ...HOSE(-6, 41, 0, 4, -15)),
-  at(5, BRACE, { ...L(-20, 4, 0, 4, 52, 36), ...R(17, -3, 7, 16, -8, -8), px: -14, pz: -13, yaw: -48, twist: -32, pitch: -2, bend: 2, power: 2.8, mouth: 0.2, ...UP(1.2) }, ...HOSE(-13, 41, 0, 5, -15)),
-  at(BEAM_ON, BRACE, { px: 7, pz: -15, pitch: 20 }, STORM(1.3), ...HOSE(22, 39, 0, 0)),
-  at(8.2, BRACE, { px: -1, pz: -13, pitch: 6, bend: -2, yaw: -32 }, STORM(1.6), ...HOSE(9, 45, 3, 9)),
-  at(10, BRACE, STORM(1.2), ...HOSE(13, 39, 0, 3)),
+  at(2.5, BRACE, { ...L(-25, 0, 0, 6, 50, 34), ...R(16, -3, 3, 10, -8, -8), px: -12, pz: -12, yaw: -44, twist: -30, pitch: 2, bend: 4, power: 1.8, mouth: 0.1, windX: -500, windZ: 500, rise: 0.8 }, ...HOSE(-6, 41, 0, 4, -15)),
+  at(5, BRACE, { ...L(-28, -1, 0, 4, 52, 36), ...R(17, -3, 7, 16, -8, -8), px: -16, pz: -13, yaw: -48, twist: -32, pitch: -2, bend: 2, mouth: 0.2, windX: -900, windZ: 500, rise: 0.8 }, ...HOSE(-14, 41, 0, 5, -15)),
+  at(6.2, BRACE, { ...R(22, -3, 4, 0, -8, -10), px: -2, pz: -15, pitch: 14 }, STORM(3), ...HOSE(8, 40, 0, 2)),
+  at(BEAM_ON, BRACE, { px: 8, pz: -19, pitch: 26 }, STORM(4.5), ...HOSE(23, 38, 0, 0)),
+  // (it goes off: it throws the staff up and back at her; she puts her weight against it)
+  at(8.2, BRACE, { px: 4.5, pz: -17, pitch: 19, bend: 2, yaw: -32 }, STORM(4.5), ...HOSE(13, 43, 3, 8)),
+  at(10, BRACE, STORM(2), ...HOSE(14, 38, 0, 3)),
 ], { next: 10 });
-const SHAKE = (f: number, x: number, z: number, az: number, el: number, o: P = {}): K => at(f, BRACE, o, { px: 3 + x * 0.5, pitch: 16 + x * 1.2, pz: -17 - z * 0.3 }, STORM(1 + 0.12 * Math.sin(f)), ...HOSE(13 + x, 39 + z, az, 3 + el));
-/** Three seconds of it, 15 pictures a second; the last second goes round. It bucks, it climbs, she is shoved back, digs in and laughs. */
+/** `back`: how far it has pushed her, feet and all. */
+const SHAKE = (f: number, x: number, z: number, az: number, el: number, back = 0, o: P = {}): K => at(f, BRACE, { ...L(-28 - back, -2, 0, 40, 40, 22), ...R(25 - back, -3, 0, 0, -10, -12) }, o, { px: 3 + x * 0.5 - back, pitch: 22 + x * 1.3, pz: -18 - z * 0.3 }, STORM(1 + 0.14 * Math.sin(f)), ...HOSE(14 + x - back, 38 + z, az, 3 + el));
+/** Three seconds of it, 15 pictures a second; the last second goes round. It bucks, it climbs, it shoves her back, she digs in again and laughs. */
 export const big_on = move('big_on', [
-  SHAKE(0, 0, 0, 0, 0), SHAKE(4, -1.5, 1, 1.5, 2), SHAKE(8, 0.5, -0.5, -1, -0.5), SHAKE(13, -2, 2, 1, 3, { faceUp: 10 }), SHAKE(18, 0.5, 0, -1.5, 0), SHAKE(23, -3.5, 3.5, 2, 5, { bend: -2, faceUp: 14, mouth: 1 }),
-  SHAKE(29, 1.5, -0.5, 0, -1, { ...L(-26, 4, 0, 36, 44, 28), bend: 9 }), SHAKE(34, -1, 1, 1.5, 1.5, { ...L(-26, 4, 0, 36, 44, 28) }), SHAKE(40, 0.5, 0, -1.5, 0, { ...L(-26, 4, 0, 34, 44, 28), faceUp: 11, mouth: 1 }),
-  SHAKE(46, -2, 1.5, 1, 2.5, { ...L(-26, 4, 0, 33, 44, 28), faceUp: 14, mouth: 1 }), SHAKE(53, 1, -0.5, -1, -0.5, { ...L(-26, 4, 0, 35, 44, 28) }),
-  ...[60, 90].map((f) => SHAKE(f, 0, 0, 0, 0, { ...L(-26, 4, 0, 36, 44, 28) })),
-  SHAKE(66, -2, 1.5, 1.5, 2.5, { ...L(-26, 4, 0, 34, 44, 28), faceUp: 13, mouth: 1 }), SHAKE(73, 1, -0.5, -1.5, -0.5, { ...L(-26, 4, 0, 36, 44, 28) }), SHAKE(81, -2.5, 2, 1, 3, { ...L(-26, 4, 0, 33, 44, 28), faceUp: 15, mouth: 1 }),
-].sort((a, b) => a.f - b.f), { fps: 15, after: () => ({ m: big_in, f: 10 }) });
-// it stops: what she leaned on is gone: she pitches forward onto her front foot, the staff jumps up; she has it again, throws her head back and blows the hair out of her face
+  SHAKE(0, 0, 0, 0, 0), SHAKE(4, -1.5, 1, 1.5, 2, 0.6), SHAKE(8, 0.5, -0.5, -1, -0.5, 1.2), SHAKE(13, -2, 2, 1, 3, 2.4, { faceUp: 10 }), SHAKE(18, 0.5, 0, -1.5, 0, 3), SHAKE(23, -3.5, 3.5, 2, 5, 5.2, { bend: 0, faceUp: 14, mouth: 1 }),
+  SHAKE(29, 2, -0.5, 0, -1, 6, { bend: 9 }), SHAKE(34, -1, 1, 1.5, 1.5, 6), SHAKE(40, 0.5, 0, -1.5, 0, 6, { faceUp: 11, mouth: 1 }), SHAKE(46, -2, 1.5, 1, 2.5, 6, { faceUp: 14, mouth: 1 }), SHAKE(53, 1, -0.5, -1, -0.5, 6),
+  SHAKE(60, 0, 0, 0, 0, 6), SHAKE(66, -2, 1.5, 1.5, 2.5, 6, { faceUp: 13, mouth: 1 }), SHAKE(73, 1, -0.5, -1.5, -0.5, 6), SHAKE(81, -2.5, 2, 1, 3, 6, { faceUp: 15, mouth: 1 }), SHAKE(90, 0, 0, 0, 0, 6),
+], { fps: 15, after: () => ({ m: big_in, f: 10 }) });
+// it stops: what she leaned on is gone: she pitches forward onto her front foot and hair, hat and hem fall forward past her, the staff jumps up; she has it again, throws her head back and the hair
+// out of her face
 export const big_end = move('big_end', [
-  at(0, BRACE, STORM(0.8), ...HOSE(13, 39, 0, 3)),
-  at(2.5, BRACE, CALM, { ...L(-23, 4, 0, 52, 40, 24), px: 11, pz: -15, pitch: 24, bend: 12, power: 2, mouth: 0.4, yaw: -20, twist: -8 }, H(27, -11, 50, 0, 24, 4), G(16)),
-  at(6, BRACE, CALM, { ...L(-20, 3, 0, 30, 46, 30), px: 5, pz: -10, pitch: 4, bend: -4, yaw: -18, twist: -14, faceUp: 14, power: 1.5, mouth: 0.8 }, H(20, -13, 56, -2, 56, 3), F(10, 20, 58, 0.8)),
-  at(11, HOME, { ...L(-17, 3, 0, 12, 48, 31), ...R(20, -3, 0, 0, -8, -9), px: -3, pz: -8, pitch: 0, bend: -8, faceUp: 14, faceTilt: -8, power: 1.2, mouth: 0.6 }, H(15, -14, 50, 0, 46, 2), F(6, 20, 56)),
-  at(16, HOME, { ...R(17, -3, 0, 0, -6, -8), px: -4, pz: -8.4 }, H(11, -13, 37, 2, 6), F(17, 8, 55)),
+  at(0, BRACE, STORM(0.9), ...HOSE(14, 38, 0, 3)),
+  at(1, BRACE, { ...L(-26, -2, 0, 50, 40, 22), px: 7, pitch: 27, windX: 900, windZ: 60, rise: 0.2 }, ...HOSE(21, 40, 0, 10)),
+  at(3, BRACE, { ...L(-18, -2, 1, 60, 40, 22), px: 14, pz: -18, pitch: 30, bend: 16, power: 1.6, mouth: 0.5, yaw: -20, twist: -8, windX: 1300, windZ: 120, rise: 0.3 }, H(31, -11, 47, 0, 26, 5), G(16)),
+  at(5, BRACE, { ...L(-16, -2, 0, 54, 42, 24), px: 12, pz: -15, pitch: 18, bend: 8, power: 1.5, mouth: 0.6, yaw: -18, twist: -10, windX: 500, windZ: 60, rise: 0.2 }, H(28, -12, 54, -2, 46, 4), G(15)),
+  at(9, BRACE, CALM, { ...L(-18, 0, 0, 34, 46, 28), px: 3, pz: -10, pitch: 0, bend: -9, yaw: -18, twist: -14, faceUp: 14, faceTilt: -8, power: 1.4, mouth: 0.9, windX: -700, windZ: 100 }, H(18, -13, 56, -2, 56, 3), F(8, 21, 56, 0.6)),
+  at(13, HOME, { ...L(-19, 1, 0, 14, 48, 31), ...R(20, -3, 0, 0, -8, -9), px: -3, pz: -8, pitch: 0, bend: -8, faceUp: 12, faceTilt: -8, power: 1.2, mouth: 0.6, windX: -300 }, H(15, -14, 50, 0, 46, 2), F(8, 19, 55)),
+  at(17, HOME, { ...R(17, -3, 0, 0, -6, -8), px: -4, pz: -8.4 }, H(11, -13, 37, 2, 6), F(17, 8, 55)),
   at(20, HOME),
 ], { after: () => ({ m: big_in, f: 10 }) });
 
 /** All of them by name. */
-export const MOVES: Record<string, Move> = { tap1, tap2, tap3, nova, orb, ball, spear, big_in, big_on, big_end };
-/** The pictures of `m` begin from there in the list (tap one, when it goes on from three: her staff is behind her already). */
-
+export const CASTS: Record<string, Move> = { tap1, tap2, tap3, nova, orb, ball, spear, big_in, big_on, big_end };
+/** What art/first/mage_more.ts poses her with besides. */
+export const POSER = { ...T, HOME, CALM, BRACE, STORM, HOSE, guard };
 /** A move of mine as art/first/mage_bones.ts tells one, so that her painter takes it: a key at every 60th of a second. */
 export function told(m: Move): MageMove {
   const n = Math.round(m.long * 60), keys: MageKey[] = [];

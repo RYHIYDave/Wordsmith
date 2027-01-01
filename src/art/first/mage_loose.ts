@@ -36,7 +36,7 @@ export const LOCKS: readonly { a: number; u: number; long: number; wide: number;
   { a: 180, u: -2, long: 50, wide: 5, deep: 2.6 },
 ];
 const LINKS = 8;
-const FAN = [0.2, 0.2, -1, 1, -0.55, 0.75, -0.2, 0.45, 0.1];
+const FAN = [0.2, 0.2, -1.05, 1.05, -0.6, 0.72, -0.1, 0.4, 0.1];
 
 /** HER ROBE'S TAILS: four, open before her: [where round her hips, how long]; a tail ends where the next begins. */
 export const TAILS: readonly (readonly (readonly [number, number])[])[] = [

@@ -1,21 +1,81 @@
-## THE MAGE, FIRST AMONG ALL: what her new pictures leave to the game (first.gd takes this script for her). SEEN ONLY: her Wave is the rules' as it was (heroes/mage.gd): it goes from half a
-## tile before her, a tile to either side, nine tiles a second, six tiles far, through everybody; here is what one sees of it.
-##   A COMET bursts off her staff's crystal; the BOW WAVE under it goes where the rules have the Wave, as wide as it strikes, and by the third tile the two are one (first/mage_comet.gdshader).
-##   Three of them, as she has three casts: the crack's snakes like a whip, the whirl's is bent like its swing, the lunge's is the greatest.
-##   WHERE IT GOES THROUGH SOMEBODY it breaks open round him (first/mage_burst.gdshader); what he is made of flies, he is shoved or thrown: first/answers.gd.
-##   IT LEAVES A CRACK in the floor all its way, white, then violet, then a dark slit that closes (first/mage_scar.gdshader); at its end it bursts over the floor and stone flies.
-## Its colours are her words' (art/spells.ts SPELL_TONES, as heroes/mage_look.gd has them); a Wave made wholly of a word's own stuff (attack_kit.gd) stays that word's.
+## THE MAGE, FIRST AMONG ALL: what her new pictures leave to the game (first.gd takes this script for her): which of her lists is which move, and WHAT COMES OUT OF HER STAFF, drawn from numbers in her own
+## light, cyan, or in the colours of the words laid on it (art/spells.ts SPELL_TONES, as heroes/mage_look.gd has them); a move made wholly of a word's own stuff (attack_kit.gd) stays that word's.
+##   HER WAVE: a wall of light peels off the crystal and runs over the floor as wide as it strikes, leaning the way the staff went; the third, out of her full turn, is the widest and highest (mage_comet.gdshader)
+##   BALL and SPEAR, what two talents put in its place: a comet; a lance (the same file)
+##   HER NOVA: out of the floor where the butt of the staff struck it, a round wall to the edge of its reach, two lower ones pulsing after it, the crack glowing (mage_nova.gdshader)
+##   HER ORB: torn off her hand by the staff and away to where it hangs (the orb itself: heroes/mage_look.gd)
+##   HER BEAM: from the crystal to where it is stopped (mage_beam.gdshader)
+##   WHERE ANY OF IT GOES THROUGH SOMEBODY it breaks open round him (mage_burst.gdshader); what he is made of flies. NOBODY IS MOVED BY A HIT (the owner, 30 December 2026: "HITS DO NOT MOVE ENEMIES").
 extends "res://scripts/first/first.gd"
 
 const COMET := preload("res://scripts/first/mage_comet.gdshader")
+const NOVA := preload("res://scripts/first/mage_nova.gdshader")
+const BEAM := preload("res://scripts/first/mage_beam.gdshader")
 const BURST := preload("res://scripts/first/mage_burst.gdshader")
-const SCAR := preload("res://scripts/first/mage_scar.gdshader")
 const Looks := preload("res://scripts/fx_looks.gd")
-## Her own: deep violet, violet, blue, cyan, white.
-const OWN: Array[Color] = [Color("#3a1f9a"), Color("#6a3ae8"), Color("#28b8ee"), Color("#8cf6f8"), Color("#ffffff")]
-const TILE_SEEN := 45.25
+## Her own: deep blue, blue, cyan, pale cyan, white.
+const OWN: Array[Color] = [Color("#0f4f94"), Color("#1c94cc"), Color("#48dcee"), Color("#b4fbfa"), Color("#ffffff")]
 const ROOM := Vector2(460, 340)
 const FOOT := Vector2(230, 212)
+
+var flight: Flight = null
+
+
+## Whether what she sends is shown so: heroes/mage_look.gd and fx_wild_mage.gd ask, and leave the old one out.
+static func flies(hero) -> bool:
+	return hero != null and is_instance_valid(hero) and str(hero.cls) == "mage" and hero.get("first") != null
+
+
+# --- which of her lists is which move ---
+
+## Her moves to learn in today's file (heroes/kit.gd picture), and her casts as she goes there.
+const MORE := {131: "ball", 132: "spear", 15: "tap1_walk0", 16: "tap1_walk1", 17: "tap1_walk2", 18: "tap1_walk3", 35: "hold_walk0", 36: "hold_walk1", 37: "hold_walk2", 38: "hold_walk3"}
+## (where she was a moment ago; which way she goes as her Beam pours: 0 ahead or back, 1 to her left, 3 to her right)
+var _stood := Vector2.INF
+var _aside := 0
+## (her first sweep follows hard on her third: the staff is behind her already, and its first two pictures are left out)
+var _on := false
+
+
+func name_of(a, list: int) -> String:
+	var n: String = MORE[list] if MORE.has(list) and not a.has_method("name_of") and a.get("_names") != null and not list in a._names.values() else super(a, list)
+	var tail := n.substr(n.find("_walk")) if n.contains("_walk") and not n.begins_with("big") else ""
+	if h.kit != null and (n.begins_with("tap") or n in ["ball", "spear"]):
+		# (which sweep it is the rules count, heroes/mage.gd; a talent's move in the Wave's place is itself)
+		var id: String = h.loadout.id(0)
+		n = id + tail if id in ["ball", "spear"] else ("tap%d" % (int(h.kit.sweep) + 1) + tail if h.kit.get("sweep") != null else n)
+	elif h.kit != null and n.begins_with("hold"):
+		var id: String = h.loadout.id(1)
+		n = (id if id in ["nova", "ball", "spear"] else "hold") + tail
+	elif n == "big_walk" and _aside != 0:
+		n += str(_aside)
+	return n
+
+
+func nearest(what: String) -> String:
+	if not lists.has(what) and what.contains("_walk") and lists.has(what.get_slice("_walk", 0) + "_walk0"):
+		what = what.get_slice("_walk", 0) + "_walk0"
+	return super(what)
+
+
+func pic(a, side: int, list: int, i: int) -> Dictionary:
+	if _stood != Vector2.INF and h.world.distance_to(_stood) > 0.004:
+		var go: Vector2 = (h.world - _stood).normalized()
+		var left: float = go.dot(Vector2(h.face.y, -h.face.x))
+		_aside = 0 if absf(left) < 0.72 else (1 if left > 0.0 else 3)
+	_stood = h.world
+	return super(a, side, list, i)
+
+
+func _shown(what: String, j: int, side: int) -> Dictionary:
+	var was := str(now.get("name", ""))
+	if what.begins_with("tap1"):
+		if not was.begins_with("tap1"):
+			_on = was.begins_with("tap3")
+		if _on:
+			j = maxi(j, 2)
+	return super(what, j, side)
+
 
 var flight: Flight = null
 
@@ -42,23 +102,34 @@ func gone() -> void:
 	flight = null
 
 
-## (answers.gd) What the world answers whoever her Wave has struck, long after her hand let it go: the way the comet flew and as hard as the cast it came from; {} it was none of hers.
-const HARD := [{"hold": 2, "shove": 1.0, "chips": 1.0, "throw": 1.8, "high": 30.0}, {"hold": 2, "shove": 1.1, "chips": 1.0, "throw": 2.0, "high": 30.0},
-	{"hold": 2, "shove": 1.4, "chips": 1.4, "throw": 2.6, "high": 38.0, "kick": 3.0}]
+## (answers.gd) What the world answers whoever something of hers has struck: nobody is moved (see the head); what he is made of flies the way it went, and the picture holds for a great one.
+func how_met(m, i: int, quiet: bool) -> Dictionary:
+	var out: Vector2 = m.world - h.world
+	var how := {"way": out.normalized() if out.length() > 0.05 else h.face, "hold": 0 if quiet else 1, "shove": 0.0, "throw": 0.0, "high": 0.0, "cut": false, "chips": 0.5, "quiet": quiet}
+	var said := str(now.get("name", ""))
+	if said.begins_with("big"):
+		# (the Beam bites eight times a second)
+		how["hold"] = 0
+		how["chips"] = 0.25
+		how["quiet"] = true
+	elif i == 1 and said.begins_with("nova"):
+		how["hold"] = 0 if quiet else 3
+		how["chips"] = 1.0
+		if not quiet:
+			how["kick"] = 3.6
+	elif flight != null and is_instance_valid(flight):
+		for c in flight.comets.values():
+			if (c["p"]["hit"] as Array).has(m):
+				how["way"] = c["way"]
+				how["hold"] = 0 if quiet else (3 if c["kind"] == 2 else 2)
+				how["chips"] = 1.3 if c["kind"] == 2 else 1.0
+				if c["kind"] == 2 and not quiet:
+					how["kick"] = 3.0
+				break
+	return how
 
 
-func answer(m, i: int) -> Dictionary:
-	if i != 0 or flight == null or not is_instance_valid(flight):
-		return {}
-	for c in flight.comets.values():
-		if (c["p"]["hit"] as Array).has(m):
-			var how: Dictionary = (HARD[c["kind"]] as Dictionary).duplicate()
-			how["way"] = c["way"]
-			return how
-	return {}
-
-
-## The five tones of a Wave.
+## The five tones of what she sends, `p` {words, element}.
 func tones(p: Dictionary) -> PackedColorArray:
 	var P: Dictionary = Looks.P
 	if (p["words"] as Array).has("leech"):
@@ -68,8 +139,6 @@ func tones(p: Dictionary) -> PackedColorArray:
 	var t: Array = _spells().get(el, []) if el != "phys" else []
 	if t.size() == 4:
 		return PackedColorArray([(t[0] as Color).darkened(0.35), t[0], t[1], t[2], t[3]])
-	if int(p.get("n", 0)) > 0:
-		return PackedColorArray([Color("#123a72"), Color("#1a6ea8"), Color("#2fc4c0"), Color("#9cf4e4"), Color.WHITE])
 	return PackedColorArray(OWN)
 
 
@@ -92,8 +161,10 @@ class Flight extends Node2D:
 	var me
 	var h
 	var comets := {}
-	var scars: Array = []
 	var bursts: Array = []
+	var novas: Array = []
+	var beams := {}
+	var orbs: Array = []
 	var _n := 0
 	var _lit := {}
 
@@ -103,6 +174,12 @@ class Flight extends Node2D:
 			_drop(c["pool"])
 		for b in bursts:
 			_drop(b["node"])
+		for q in novas:
+			_drop(q["node"])
+		for q in beams.values():
+			_drop(q["node"])
+		for q in orbs:
+			_drop(q["node"])
 		comets.clear()
 		bursts.clear()
 
@@ -154,14 +231,15 @@ class Flight extends Node2D:
 		p["comet"] = _n
 		var way := Vector2(p["vx"], p["vy"]).normalized()
 		var said: String = me.now.get("name", "")
-		var kind := {"tap1": 0, "tap2": 1, "tap3": 2}.get(said, 0) as int
+		var look := str(p["look"])
+		var kind: int = 3 if look == "ball" else 4 if look == "mspear" else clampi(int(p.get("sweep", 0)), 0, 2)
 		var t: PackedColorArray = me.tones(p)
 		var lead := 0.0
 		var high := 30.0
 		var tip = me.room("tip")
 		var at := Vector2(p["x"], p["y"])
 		var own: bool = not p.get("home", false)
-		if own and said.begins_with("tap") and tip != null:
+		if own and tip != null and (said.begins_with("tap") or said.begins_with("ball") or said.begins_with("spear")):
 			lead = clampf((h.world + me.on_floor(tip, int(me.now["side"])) - at).dot(way), 0.0, 2.4)
 			high = tip.z
 		var n := _quad(COMET, ROOM, FOOT, t, true)
@@ -169,23 +247,72 @@ class Flight extends Node2D:
 		_tell(pool, {&"part": 1})
 		comets[_n] = {"p": p, "node": n, "pool": pool, "way": way, "kind": kind, "lead": lead, "high": high, "at": at, "from": at, "seen": (p["hit"] as Array).size(), "tones": t}
 		_place(comets[_n])
-		# (the crack in the floor begins where the comet does)
-		var s := {"from": at + way * 0.25, "way": way, "t": 0.0, "gone": 0.0, "pace": maxf(1.0, Vector2(p["vx"], p["vy"]).length()), "of": _n, "node": null, "tones": t, "big": 1.0 if kind == 2 else 0.6}
-		_scar_made(s, float(p["dist"]))
-		scars.append(s)
 		if own and int(p["n"]) == 0:
-			burst(at + way * lead, high, way, 2, 78.0 if kind == 2 else 58.0, t, 0.22)
+			burst(at + way * lead, high, way, 2, 74.0 if kind == 2 else 54.0, t, 0.2)
 			h.fx.glow(at.x + way.x * lead, at.y + way.y * lead, 120.0 if kind == 2 else 90.0, 0.2, 40)
 
-	func _scar_made(s: Dictionary, far: float) -> void:
-		var end := Iso.to_screen(s["way"].x, s["way"].y) * far
-		var pad := Vector2(30, 22)
-		var a := Vector2(minf(0.0, end.x), minf(0.0, end.y)) - pad
-		var b := Vector2(maxf(0.0, end.x), maxf(0.0, end.y)) + pad
-		var n := _quad(SCAR, (b - a).ceil(), (-a).round(), s["tones"], false)
-		n.position = _seen(s["from"]).round()
-		_tell(n, {&"way": s["way"], &"pace": s["pace"], &"big": s["big"], &"gone": 0.0})
-		s["node"] = n
+	## HER NOVA (heroes/mage_look.gd hands it on): `at` where the rules have its middle, `r` its reach, tiles; `n` the second of a Twin pair.
+	func nova(e: Dictionary) -> void:
+		var at := Vector2(e["x"], e["y"])
+		var r := float(e["r"])
+		var second: bool = bool(e.get("echo", false)) or int(e.get("n", 0)) > 0
+		var t: PackedColorArray = me.tones({"words": e.get("words", []), "element": e["el"], "n": 0})
+		var size := Vector2(r * 96.0 + 120.0, r * 52.0 + 190.0).ceil()
+		var foot := Vector2(size.x * 0.5, r * 26.0 + 150.0).floor()
+		for part in 2:
+			var n := _quad(NOVA, size, foot, t, part == 0)
+			n.position = _seen(at) + Vector2(0, 0.25)
+			_tell(n, {&"part": part, &"reach": r, &"over": 0.6 if second else 1.0, &"t": 0.02})
+			novas.append({"node": n, "t": 0.02, "dur": 0.72 if part == 0 else 1.15})
+		h.fx.glow(at.x, at.y, 70.0 + 40.0 * r, 0.3, 40)
+		if not second:
+			var a = me.Answers.of(h)
+			var butt = me.room("butt")
+			if a != null:
+				var on: Vector2 = h.world + me.on_floor(Vector3(butt.x, butt.y, 0.0), int(me.now["side"])) if butt != null and str(me.now.get("name", "")).begins_with("nova") else at
+				for w in 3:
+					a.chips(on, 4.0, Vector2.RIGHT.rotated(TAU * w / 3.0 + randf()), "stone", [Color("#cfc9d2"), Color("#8e8898"), Color("#4a4458")], 3, 0.8)
+
+	## HER ORB, whipped off her hand and away to where the rules set it: a short torn streak from where her hand held it; the orb comes in as it lands.
+	func orb(e: Dictionary) -> void:
+		var palm = me.room("palm")
+		if palm == null or not str(me.now.get("name", "")).begins_with("hold"):
+			return
+		var from: Vector2 = h.world + h.face * 0.45
+		var t: PackedColorArray = me.tones({"words": e.get("words", []), "element": e["el"], "n": 0})
+		var n := _quad(COMET, ROOM, FOOT, t, true)
+		orbs.append({"node": n, "from": from, "to": Vector2(e["x"], e["y"]), "t": 0.0, "dur": 0.1})
+		burst(h.world + me.on_floor(Vector3(30, -2, 0), int(me.now["side"])), 50.0, h.face, 2, 60.0, t, 0.2)
+
+	## HER BEAM this frame (heroes/mage_look.gd `held`, in tiles): `k` which of them (Twin's two, Prism's four).
+	func beam(q: Dictionary, k: int) -> void:
+		var a := Vector2(q["x0"], q["y0"])
+		var b := Vector2(q["x1"], q["y1"])
+		var tip = me.room("tip")
+		var first_: bool = k == 0 or a.distance_to(h.world) < 0.7
+		var s0 := _seen(a) - Vector2(0.0, 44.0)
+		if first_ and tip != null:
+			s0 = h.position - Vector2(0.0, h._lift) + me.on_screen(tip, int(me.now["side"]))
+		var s1 := _seen(b) - Vector2(0.0, 24.0)
+		var lo := Vector2(minf(s0.x, s1.x), minf(s0.y, s1.y)) - Vector2(70, 70)
+		var size := (Vector2(maxf(s0.x, s1.x), maxf(s0.y, s1.y)) + Vector2(70, 70) - lo).ceil()
+		if not beams.has(k):
+			var n := _quad(BEAM, size, Vector2.ZERO, me.tones({"words": h.loadout.wfronts(2), "element": h.big.el if h.big != null and h.big.get("el") != null else "phys", "n": 0}), true)
+			beams[k] = {"node": n, "t": 0.0, "on": 0.0, "fresh": true}
+		var B: Dictionary = beams[k]
+		B["fresh"] = true
+		lo = lo.floor()
+		var node: Node2D = B["node"]
+		# (away from her up the screen it starts behind her)
+		var deep := maxf(h.position.y + (-1.0 if s1.y < s0.y - 8.0 else 1.0), _seen(b).y)
+		node.position = Vector2(0.0, deep if s1.y >= s0.y - 8.0 else h.position.y - 1.0)
+		var rect: ColorRect = node.get_child(0)
+		rect.position = lo - node.position
+		rect.size = size
+		_tell(node, {&"size": size, &"from": s0 - lo, &"to": s1 - lo, &"half_": 10.5 if q.get("heavy", true) else 8.0, &"jag": 1 if q.get("jag", false) else 0})
+		for d in 4:
+			var g := a.lerp(b, (d + 0.5) / 4.0)
+			h.fx.glow(g.x, g.y, 46.0, 0.05, 40)
 
 	func _place(c: Dictionary) -> void:
 		var p: Dictionary = c["p"]
@@ -193,14 +320,13 @@ class Flight extends Node2D:
 		var flown := float(p["flown"])
 		var k := clampf(1.0 - flown / 3.0, 0.0, 1.0)
 		var lead: float = c["lead"] * k
-		var base := [27.0, 24.0, 30.0][c["kind"]] as float
-		var high := lerpf(base, c["high"], k * k)
-		var whole := [2.3, 2.3, 3.2][c["kind"]] as float
+		var high := lerpf(26.0, c["high"], k * k)
+		var whole: float = [2.3, 2.3, 2.6, 2.2, 3.4][c["kind"]]
 		c["at"] = at
 		c["node"].position = _seen(at).round() + Vector2(0, 0.25)
 		c["pool"].position = _seen(at).round()
 		for n in [c["node"], c["pool"]]:
-			_tell(n, {&"way": c["way"], &"kind": c["kind"], &"t": float(p["age"]) + 0.3, &"wide": float(p["r"]), &"born": clampf(0.15 + float(p["age"]) / 0.13, 0.0, 1.0),
+			_tell(n, {&"way": c["way"], &"kind": c["kind"], &"t": float(p["age"]) + 0.3, &"wide": float(p["r"]), &"born": clampf(0.25 + float(p["age"]) / 0.12, 0.0, 1.0),
 				&"left": clampf(float(p["dist"]) / 0.9, 0.0, 1.0), &"lead": lead, &"high": high, &"tail": minf(whole, 0.55 + flown + lead - float(c["lead"]))})
 
 	func _process(dt: float) -> void:
@@ -208,9 +334,15 @@ class Flight extends Node2D:
 			return
 		var kit = h.kit
 		var there := {}
+		if kit != null and h.cls == "mage" and kit.look != null and is_instance_valid(kit.look) and "held" in kit.look:
+			var k0 := 0
+			for q in kit.look.held:
+				if float(q["t"]) < 0.45 and str(q.get("made", "")) == "":
+					beam(q, k0)
+				k0 += 1
 		if kit != null and h.cls == "mage":
 			for p in kit.shots:
-				if p.get("look", "") != "wave" or p.get("blade", false) or (h.fx != null and h.fx.kit.of_shot(p) != ""):
+				if not str(p.get("look", "")) in ["wave", "ball", "mspear"] or p.get("blade", false) or (h.fx != null and h.fx.kit.of_shot(p) != ""):
 					continue
 				if not p.has("comet") or not comets.has(p["comet"]):
 					_launch(p)
@@ -230,10 +362,10 @@ class Flight extends Node2D:
 					burst(m.world, clampf(m._head() * 0.9, 16.0, 60.0), c["way"], 0, 40.0 + 9.0 * maxi(0, size) + (10.0 if c["kind"] == 2 else 0.0), c["tones"])
 			if not there.has(id):
 				# (its way is over: it breaks over the floor, and the floor with it)
-				burst(c["at"], 9.0, c["way"], 1, 62.0 if c["kind"] == 2 else 48.0, c["tones"], 0.3)
-				var a = me.Answers.of(h)
-				if a != null:
-					a.chips(c["at"], 5.0, c["way"], "stone", [Color("#cfc9d2"), Color("#8e8898"), Color("#4a4458")], 5 if c["kind"] == 2 else 3, 0.7)
+				if c["kind"] >= 3:
+					burst(c["at"], 24.0, c["way"], 0, 66.0 if c["kind"] == 3 else 44.0, c["tones"], 0.3)
+				else:
+					burst(c["at"], 9.0, c["way"], 1, 62.0 if c["kind"] == 2 else 46.0, c["tones"], 0.3)
 				_drop(c["node"])
 				_drop(c["pool"])
 				comets.erase(id)
@@ -247,12 +379,28 @@ class Flight extends Node2D:
 			if float(b["t"]) >= float(b["dur"]):
 				_drop(b["node"])
 		bursts = bursts.filter(func(b): return float(b["t"]) < float(b["dur"]))
-		for s in scars:
-			s["t"] = float(s["t"]) + dt
-			if comets.has(s["of"]):
-				s["gone"] = maxf(float(s["gone"]), (comets[s["of"]]["at"] - s["from"]).dot(s["way"]))
-			_tell(s["node"], {&"t": s["t"], &"gone": s["gone"]})
-			if float(s["t"]) > float(s["gone"]) / float(s["pace"]) + 1.6:
-				_drop(s["node"])
-				s["node"] = null
-		scars = scars.filter(func(s): return s["node"] != null)
+		for q in novas:
+			q["t"] = float(q["t"]) + dt
+			_tell(q["node"], {&"t": q["t"]})
+			if float(q["t"]) >= float(q["dur"]):
+				_drop(q["node"])
+		novas = novas.filter(func(q): return float(q["t"]) < float(q["dur"]))
+		for q in orbs:
+			q["t"] = float(q["t"]) + dt
+			var k := clampf(float(q["t"]) / float(q["dur"]), 0.0, 1.0)
+			var at: Vector2 = (q["from"] as Vector2).lerp(q["to"], k)
+			q["node"].position = _seen(at).round() + Vector2(0, 0.3)
+			var far: float = (q["to"] as Vector2).distance_to(q["from"])
+			_tell(q["node"], {&"way": ((q["to"] - q["from"]) as Vector2).normalized() if far > 0.05 else h.face, &"kind": 3, &"t": q["t"], &"high": lerpf(50.0, 26.0, k), &"tail": clampf(far * k, 0.3, 2.8), &"left": 1.0, &"born": 1.0, &"lead": 0.0})
+			if k >= 1.0:
+				_drop(q["node"])
+		orbs = orbs.filter(func(q): return float(q["t"]) < float(q["dur"]))
+		for k in beams.keys():
+			var q: Dictionary = beams[k]
+			q["t"] = float(q["t"]) + dt
+			q["on"] = move_toward(float(q["on"]), 1.0 if q["fresh"] else 0.0, dt / (0.08 if q["fresh"] else 0.14))
+			q["fresh"] = false
+			_tell(q["node"], {&"t": q["t"], &"on": q["on"]})
+			if float(q["on"]) <= 0.0:
+				_drop(q["node"])
+				beams.erase(k)

@@ -41,8 +41,8 @@ the beats the tool found: the wind-up begins at frame 0; TOP is frame 4 (the fra
   PASS                yes  yes      the weapon's fastest step of the whole move is inside the strike [standard]
   PASS               0.45  >= 0.23  THE BODY GOES WITH THE BLOW: the furthest the chest travels between READY and the hit, of its height [measure]
   PASS                  0  <= 1     going through: frames the weapon is painted held on the target (the game makes the freeze, not the frames) [standard]
-  PASS               2.45  >= 0.64  going through: how far the weapon carries on after CONTACT before it first stops, of its height [standard]
-  PASS               0.13  <= 0.5   nothing after the hit is fast: the fastest step after CONTACT, as a share of the strike's fastest (no snap back, no one-frame heave) [standard]
+  PASS                2.8  >= 0.64  going through: how far the weapon carries on after CONTACT before it first stops, of its height [standard]
+  PASS               0.14  <= 0.5   nothing after the hit is fast: the fastest step after CONTACT, as a share of the strike's fastest (no snap back, no one-frame heave) [standard]
   PASS                  9  >= 8     the blow is given time: frames from CONTACT to the end of the move [standard]
   told, not judged: at TOP the weapon is 1.2 of its height behind his chest (away from the target); it is held at TOP 0 frames; in the strike the chest goes 0.43 toward the target; the wind-up is 4 frames
 FORCE CARD, THE BODY ALONE: the Mage's tap2, drawn anew: CAST: PASS (14 of 14); at the line: 0; exceptions: 0
@@ -56,7 +56,7 @@ class CAST; its measure: the Mage's Wave; the figure's height 66.82; the struck 
 the points: from the sculpt: tools/first/mage_force.ts; made: redrawn
 the beats the tool found: the wind-up begins at frame 0; TOP is frame 4 (the frame the strike sets off from); CONTACT is frame 5; the move ends at frame 14
  PART 1, THE BODY ALONE (every effect and the game's answer left out):
-  PASS               2.97  >= 0.5   the wind-up moves the weapon: its path from READY to TOP, of its height [standard]
+  PASS               2.99  >= 0.5   the wind-up moves the weapon: its path from READY to TOP, of its height [standard]
   PASS                  4  >= 3     the wind-up is this many times as long as the strike [standard]
   PASS                  0  <= 2     no stop part-way: the longest run of wind-up frames, away from TOP, in which weapon and chest go nowhere [standard]
   PASS                yes  yes      it lands at speed: the weapon's last step before CONTACT is a strike's step, not a creep [standard]
@@ -79,7 +79,7 @@ FORCE CARDS, THE BODY ALONE: 1 of 1 pass
 
 THE FORCE CARD: the Mage's nova, drawn anew
 class HEAVY; its measure: the Warrior's warhammer Smash; the figure's height 66.82; the struck one 70; read in the view: facing the right of the screen, due east
-the points: from the sculpt: tools/first/mage_force.ts; made: new
+the points: from the sculpt: tools/first/mage_force.ts; made: redrawn
 the beats the tool found: the wind-up begins at frame 0; TOP is frame 6 (the frame the strike sets off from); CONTACT is frame 8; the move ends at frame 20
  PART 1, THE BODY ALONE (every effect and the game's answer left out):
   PASS               1.92  >= 0.5   the wind-up moves the weapon: its path from READY to TOP, of its height [standard]
@@ -98,10 +98,11 @@ the beats the tool found: the wind-up begins at frame 0; TOP is frame 6 (the fra
   PASS               0.05  <= 0.5   nothing after the hit is fast: the fastest step after CONTACT, as a share of the strike's fastest (no snap back, no one-frame heave) [standard]
   PASS                 12  >= 8     the blow is given time: frames from CONTACT to the end of the move [standard]
   told, not judged: at TOP the weapon is 0.55 of its height behind his chest (away from the target); it is held at TOP 0 frames; in the strike the chest goes 0.48 toward the target; the wind-up is 6 frames
-FORCE CARD, THE BODY ALONE: the Mage's nova, drawn anew: HEAVY: PASS (15 of 15); at the line: 0; exceptions: 0
-The body passes its numbers. Now a checker who did not draw it looks at the bare film (ATTACK_STANDARD.md section 5); part 2 comes after.
+  FAIL            SMALLER THAN THE ATTACK IT REPLACES: strikeFrames: 2, it was 1
+FORCE CARD, THE BODY ALONE: the Mage's nova, drawn anew: HEAVY: FAIL (15 of 16); at the line: 0; exceptions: 0
+STOP. Do not draw an effect, do not touch the game's answer, do not mend anything else: make the body's motion bigger first.
 
-FORCE CARDS, THE BODY ALONE: 1 of 1 pass
+FORCE CARDS, THE BODY ALONE: 0 of 1 pass
 
 
 THE FORCE CARD: the Mage's orb, drawn anew
@@ -109,7 +110,7 @@ class CAST; its measure: the Mage's Wave; the figure's height 66.82; the struck 
 the points: from the sculpt: tools/first/mage_force.ts; made: redrawn
 the beats the tool found: the wind-up begins at frame 0; TOP is frame 7 (the frame the strike sets off from); CONTACT is frame 8; the move ends at frame 20
  PART 1, THE BODY ALONE (every effect and the game's answer left out):
-  PASS               3.32  >= 0.5   the wind-up moves the weapon: its path from READY to TOP, of its height [standard]
+  PASS               3.06  >= 0.5   the wind-up moves the weapon: its path from READY to TOP, of its height [standard]
   PASS                  7  >= 3     the wind-up is this many times as long as the strike [standard]
   PASS                  0  <= 2     no stop part-way: the longest run of wind-up frames, away from TOP, in which weapon and chest go nowhere [standard]
   PASS                yes  yes      it lands at speed: the weapon's last step before CONTACT is a strike's step, not a creep [standard]
@@ -132,7 +133,7 @@ FORCE CARDS, THE BODY ALONE: 1 of 1 pass
 
 THE FORCE CARD: the Mage's ball, drawn anew
 class CAST; its measure: the Mage's Wave; the figure's height 66.82; the struck one 70; read in the view: facing the right of the screen, due east
-the points: from the sculpt: tools/first/mage_force.ts; made: new
+the points: from the sculpt: tools/first/mage_force.ts; made: redrawn
 the beats the tool found: the wind-up begins at frame 0; TOP is frame 4 (the frame the strike sets off from); CONTACT is frame 5; the move ends at frame 14
  PART 1, THE BODY ALONE (every effect and the game's answer left out):
   PASS               2.28  >= 0.5   the wind-up moves the weapon: its path from READY to TOP, of its height [standard]
@@ -158,7 +159,7 @@ FORCE CARDS, THE BODY ALONE: 1 of 1 pass
 
 THE FORCE CARD: the Mage's spear, drawn anew
 class CAST; its measure: the Mage's Wave; the figure's height 66.82; the struck one 70; read in the view: facing the right of the screen, due east
-the points: from the sculpt: tools/first/mage_force.ts; made: new
+the points: from the sculpt: tools/first/mage_force.ts; made: redrawn
 the beats the tool found: the wind-up begins at frame 0; TOP is frame 5 (the frame the strike sets off from); CONTACT is frame 6; the move ends at frame 15
  PART 1, THE BODY ALONE (every effect and the game's answer left out):
   PASS               2.56  >= 0.5   the wind-up moves the weapon: its path from READY to TOP, of its height [standard]

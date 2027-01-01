@@ -220,7 +220,7 @@ export function drawMage(f: MageFrame, side: SideName, size: Size, extra?: With)
       cols.push(c.map((p, q) => push(p, q === 0 ? 0.4 : L.deep * (1 - 0.6 * (q / (n - 1)) ** 2))));
       const nx = order[i + 1];
       if (nx !== undefined) { const m2 = c.map((p, q) => lerp3(p, loose.hair[nx][q], 0.5)); const R = c.map((p, q) => (len(sub(p, spine(p))) + len(sub(loose.hair[nx][q], spine(loose.hair[nx][q])))) / 2);
-        cols.push(cut(m2.map((p, q) => push(p, R[q] * 0.99 - len(sub(p, spine(p))) - (q ? 0.3 + 0.12 * q : 0))), [0.62, 0.74, 0.66, 0.7, 0.6, 0.72][i % 6])); }
+        cols.push(cut(m2.map((p, q) => push(p, R[q] * 0.99 - len(sub(p, spine(p))) - (q ? 0.3 + 0.12 * q : 0))), [0.93, 0.66, 0.95, 0.95, 0.7, 0.93][i % 6])); }
       else cols.push(cut(c, 0.6).map((p, q) => push(add(p, mul(norm(sub(c[q], loose.hair[order[i - 1]][q])), 2.2)), -0.6)));
     });
     const P = Array.from({ length: n }, (_, i) => cols.map((c) => c[i]));
@@ -230,7 +230,7 @@ export function drawMage(f: MageFrame, side: SideName, size: Size, extra?: With)
   { const h = hatFrame(s), at = (x: number, y: number, z: number): V3 => add(h.c, along(h.r, [x, y, z])), n = 20;
     // (from the front round to both ears it stands up, so that her face is free from every side, she being seen from above; behind it hangs)
     // (a blast before her throws it up)
-    const blown = clamp((-dot(f.air, h.r[0]) - 200) / 500) * (0.45 + 0.55 * clamp((-dot(f.air, h.r[0]) - 1500) / 900));
+    const blown = clamp((-dot(f.air, h.r[0]) - 200) / 500) * (0.62 + 0.38 * clamp((-dot(f.air, h.r[0]) - 1800) / 700));
     const brim = (k: number): V3[] => Array.from({ length: n }, (_, j) => {
       const a = (j / n) * 360, c = Math.cos(a * D), q = Math.sin(a * D), fore = clamp(c + 0.35), up = blown * clamp(c * 1.4) ** 1.2, far = k * (7.4 + 2.2 * Math.abs(q) + 1.6 * Math.max(0, -c) - 0.6 * Math.max(0, c) + 0.9 * Math.sin(3 * a * D + 0.7));
       const lift = k ** 1.4 * (3.2 + 1.9 * fore + 1.5 * Math.sin(2 * a * D + 0.4) - 5.6 * clamp(-c) ** 1.4 + 5.5 * up);
@@ -332,23 +332,27 @@ function staff(b: Solid7, M: Record<string, number>, s: Skeleton, W: ReturnType<
   b.loft('gem', M.gem, [cut(31.6, 0.4, 0), cut(35.4, 3.5, 0), cut(42.5, 3.9, 0), cut(54, 0.25, 0)], { cap: [true, true], dk: (i, j) => [0.02, 0.1, -0.02, -0.08, 0.05, -0.04][j] + (i === 2 ? 0.05 : i === 0 ? -0.1 : 0) });
 }
 
-/** THE LIGHT BETWEEN HER FINGERS: a torn little flame of her magic over the palm, forks of it to the finger ends; it is another each picture. Three clean tones. */
+/** THE LIGHT BETWEEN HER FINGERS, raw: a knot of cyan threads that turns, white where they cross; nothing burns. Held larger (`More.light` past 2) it is the orb itself: the threads wind round a ball of
+ *  light that grows over her palm. Three clean tones. */
 function handLight(dr: Drawn7, st: Stage, f: MageFrame): void {
-  const { s, more, t, air } = f, px = dr.px;
-  const L = more.light;
+  const { s, more, t } = f, px = dr.px, L = more.light;
   if (L <= 0.05 || more.open < 0.3) return;
-  const P = palmOf(more), fa = norm(sub(s.handL, s.elbowL)), c = add(s.handL, add(mul(P, 5.2 + 0.8 * L), mul(flatTo(add(mul(fa, 0.75), [0, 0, 0.75]), P), 2.6))), [cx, cy] = st.at(c), near = st.near(c);
-  const put = (x: number, y: number, col: string): void => { const X = Math.round(x), Y = Math.round(y), k = (Y * px.w + X) * 4; if (X < 1 || Y < 1 || X >= px.w - 1 || Y >= px.h - 1 || dr.z[Y * px.w + X] > near + 3.5) return; const v = rgba(col); for (let i = 0; i < 4; i++) px.d[k + i] = i < 3 ? v[i] : 255; };
-  const step = Math.floor(t * 15), rnd = (n: number): number => { const v = Math.sin(n * 12.9898 + step * 78.233) * 43758.5453; return v - Math.floor(v); };
-  // (it burns up, and streams the way the air goes past her)
-  const way3 = norm(add([0, 0, 1], mul(air, 1 / 70))), [ax, ay] = st.seen(way3), al = Math.hypot(ax, ay) || 1, ux = ax / al, uy = ay / al, long = 0.55 + 0.45 * Math.min(1, al);
-  const r = 1.6 + 1.5 * L, cells: [number, number, number][] = [], R = Math.ceil(r * 2.6);
-  for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) {
-    const v = x * ux + y * uy, k = v > 0 ? v / (r * (1.35 + 0.95 * long + 0.5 * rnd(3))) : 0, u = -x * uy + y * ux - Math.sin(step * 0.9 - v * 0.6) * 0.8 * Math.max(0, k);
-    if (k >= 1) continue;
-    const d = v > 0 ? Math.abs(u) / (r * (1 - k) ** 0.8) + k * 0.35 : Math.hypot(u, v) / r;
-    if (d < 1) cells.push([x, y, d]);
-  }
-  for (const [x, y, d] of cells) put(cx + x, cy + y, d < 0.45 ? '#ffffff' : d < 0.75 ? '#a8fbf8' : '#34d4e4');
+  const r = L < 2 ? 2.3 + 1.3 * L : 4.9 + (L - 2) * 1.9, P = palmOf(more), fa = norm(sub(s.handL, s.elbowL)), c = add(s.handL, add(mul(P, r + 2.6), mul(flatTo(add(mul(fa, 0.75), [0, 0, 0.75]), P), 2.4))), [cx, cy] = st.at(c), near = st.near(c);
+  const put = (x: number, y: number, z: number, col: string): void => { const X = Math.round(x), Y = Math.round(y), k = (Y * px.w + X) * 4; if (X < 1 || Y < 1 || X >= px.w - 1 || Y >= px.h - 1 || dr.z[Y * px.w + X] > near + z + 3) return; const v = rgba(col); for (let i = 0; i < 4; i++) px.d[k + i] = i < 3 ? v[i] : 255; };
+  const core = L < 2 ? 1.1 : r * 0.62, ball = Math.ceil(core);
+  // (three threads round it, each a tilted ring that turns its own way; the far half first, then the light, then the near half)
+  const rings = [[0.5, 0, 4.6], [1.15, 2.1, -3.8], [-0.75, 4.2, 5.4]] as const, half = (front: boolean): void => rings.forEach(([tilt, at0, turn], q) => {
+    const n = Math.ceil(r * 9), spin = at0 + t * turn, wob = 1 + 0.12 * Math.sin(t * 9 + q * 2);
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2, u = Math.cos(a) * r * wob, v = Math.sin(a) * r, x0 = u * Math.cos(spin) - v * Math.sin(spin) * Math.cos(tilt), y0 = v * Math.sin(tilt) + u * 0.35 * Math.sin(spin + q), z0 = u * Math.sin(spin) + v * Math.cos(spin) * Math.cos(tilt);
+      if (z0 > 0 !== front) continue;
+      // (a thread runs out thin: a gap goes round with it)
+      if (((i / n + t * 0.9 + q * 0.3) % 1) > 0.78) continue;
+      put(cx + x0, cy + y0, z0, front ? (z0 > r * 0.55 ? '#d8fffc' : '#5ce6f0') : '#1f9ac0');
+    }
+  });
+  half(false);
+  for (let y = -ball; y <= ball; y++) for (let x = -ball; x <= ball; x++) { const d = Math.hypot(x, y) / (core + 0.35); if (d < 1) put(cx + x, cy + y, 0.5, d < 0.6 ? '#ffffff' : '#a8fbf8'); }
+  half(true);
 }
 void len; void about;
