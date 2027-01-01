@@ -116,7 +116,7 @@ func run(main, hero, d: String) -> void:
 		M.set_class(who, true)
 		M.go_to("town", "start")
 		await M._wait(2.5)
-		_mem("in town")
+		_mem("town")
 		h.in_town = true
 		await _row("in town, stands", 1.2, func(_t: float) -> void: pass)
 		await _row("in town, goes", 1.8, func(t: float) -> void: h.auto_dir = Vector2.from_angle(t * 2.6))
@@ -153,7 +153,7 @@ func run(main, hero, d: String) -> void:
 			h.touch_aim = {0: h.world + side * 2.5}
 			h.auto_attack = t < 1.7)
 		await _rest_(1.0)
-	_mem("on the floor, after all his moves")
+	_mem("floor")
 	var sheet := Image.create(CUT.x * PICS, CUT.y * _pages.size(), false, Image.FORMAT_RGB8)
 	for y in _pages.size():
 		for x in _pages[y].size():
