@@ -142,7 +142,7 @@ func _the_last_of_them() -> void:
 ## put in place of a move: Barrage, Rally, the Snare.
 func _the_whole(tell: Callable) -> void:
 	h.unhurt = true
-	M.get_tree().process_frame.connect(_no_bars)
+	M.get_tree().process_frame.connect(_no_harm)
 	_near_as(3.0, _pt(-1.6, -0.6))
 	h._turn((RIGHT + DOWN * 0.6).normalized())
 	await _play(0.3)
@@ -211,7 +211,7 @@ func _the_whole(tell: Callable) -> void:
 	h.touch_aim = {}
 	h._turn(DOWN)
 	await _play(1.8)
-	M.get_tree().process_frame.disconnect(_no_bars)
+	M.get_tree().process_frame.disconnect(_no_harm)
 
 
 ## (a whole step of nearness at once, so that every dot of the picture stays square)
@@ -247,11 +247,10 @@ func _to_great(t := 0.0) -> Vector2:
 	return _to_thick(t)
 
 
-## (no bar over whoever a blow has not felled; and nobody strikes him)
-func _no_bars() -> void:
+## (nobody strikes him; the little red bar over whoever is hurt stays, as in the game: bare_film.gd)
+func _no_harm() -> void:
 	for m in foes_:
 		if is_instance_valid(m) and not m.dead:
-			m.max_life = maxf(0.01, m.life)
 			m._cd = 1e9
 
 
