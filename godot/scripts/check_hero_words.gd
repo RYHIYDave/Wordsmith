@@ -93,6 +93,8 @@ func _packs(c: String, _f: int, _sd: int, _name: String) -> void:
 			await _behind(c)
 		"foe":
 			await _foe_side()
+		"spare":
+			await _spare(c)
 	_done_one = _kind != "" and not foes_.is_empty()
 
 
@@ -115,7 +117,9 @@ func _scene(what: String) -> void:
 		m.xp = 0
 		m.max_life = 1e12
 		m.life = 1e12
+		# (boss for what the words ask of one; not one that waits for its fight to begin)
 		m.boss = what == "boss"
+		m.waits = false
 		m._cd = 0.3 + 0.2 * i
 		foes_.append(m)
 		at_.append(p)
@@ -154,6 +158,8 @@ func _tick() -> float:
 	await M.get_tree().process_frame
 	var dt: float = M.get_process_delta_time()
 	h.world = _from
+	# (he counts as one who moves: who stands still is struck the harder the longer he stands, portal_run.gd STANDS)
+	h._stood_from = h._clock
 	var lost_ := 0.0
 	for i in foes_.size():
 		var m = foes_[i]
@@ -162,6 +168,7 @@ func _tick() -> float:
 		m.world = at_[i]
 		lost_ += m.max_life - m.life
 		m.life = m.max_life
+		m.waits = false
 		if m.state == "sleep":
 			M._monsters.wake(m)
 	harm += lost_
@@ -314,6 +321,38 @@ func _foe_side() -> void:
 
 
 # --- the measures ---
+
+## WHAT A WORD BEHIND SPARES HIM (`--part=spare`): three hundred blows of a skeleton's, one enemy near and eight, a tap made every second of them.
+func _spare(c: String) -> void:
+	for s in ["one", "crowd"]:
+		var base := 0.0
+		for w in ["", "guarding", "swift", "defiant"]:
+			await _scene(s)
+			_lay(0, "behind", [] if w == "" else [w])
+			for m in foes_:
+				m.state = "recover"
+				m._t = 1e9
+				m._cd = 1e9
+			await _run_(0.3)
+			seed(7)
+			var sum := 0.0
+			for n in 300:
+				if n % 10 == 0:
+					h.auto_attack = true
+				await _tick()
+				await _tick()
+				h.hurt_by(h.max_life * 0.08, "phys", [], {}, foes_[0], foes_[0].world)
+				sum += maxf(0.0, h.max_life + h.max_barrier - h.life - h.barrier)
+				if M._arg("tell") == "1" and n % 30 == 0:
+					print("TELL %s %s n %d lost %.1f near %d hurt_k %.2f has %s invuln %.2f blow %s" % [s, w, n, h.max_life + h.max_barrier - h.life - h.barrier, h.hw.near(), h.hw.hurt_k(), h.hw.has.keys(), h._invuln, h.last_blow])
+				h.life = h.max_life
+				h.barrier = h.max_barrier
+			if w == "":
+				base = sum
+			else:
+				print("HWSPARE " + JSON.stringify({"cls": c, "lv": lv, "scene": s, "word": w, "k": snappedf(sum / maxf(1.0, base), 0.01)}))
+
+
 
 func _scenes() -> Array:
 	return Array(M._arg("scene").split(",", false)) if M._arg("scene") != "" else ["one", "crowd", "boss"]
