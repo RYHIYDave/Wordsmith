@@ -60,6 +60,10 @@ class End extends RefCounted:
 			p[i] = root + back * seg * i * 0.9 + Vector3(0, 0, -seg * i * 0.4)
 			q[i] = p[i]
 
+	## (he spins, `spin` radians a second to his left: the air he drags round with him, and along with him as he goes, `go`)
+	var spin := 0.0
+	var go := Vector3.ZERO
+
 	func step(root: Vector3, wind: Vector3, a0: Vector3, a1: Vector3, r: float, head: Vector3, hr: float, dt: float) -> void:
 		t += dt
 		var beat := float(of["beat"])
@@ -71,6 +75,9 @@ class End extends RefCounted:
 			var at := p[i]
 			var v := (at - q[i]) / dt
 			var rel := wind - v
+			if spin != 0.0:
+				var out := at - a1
+				rel += go * 0.85 + Vector3(-out.y, out.x, 0.0) * (spin * 0.62)
 			rel -= TOW * ((1.0 - DEEP) * rel.dot(TOW))
 			var hard := rel.length()
 			# (the wave: across the wind and up and down in turn, running from the root to the foot)
@@ -194,6 +201,7 @@ func step(dt: float, side: int) -> void:
 		_shift(here - _foot)
 	elif _laid and dt > 0.0001:
 		_pace = lerpf(_pace, minf(here.distance_to(_foot) / dt, 260.0), minf(1.0, dt * 9.0))
+	var went: Vector3 = (here - _foot) / dt if _laid and dt > 0.0001 else Vector3.ZERO
 	_foot = here
 	var a0: Vector3 = here + first.turned(trunk[0], side)
 	var a1: Vector3 = here + first.turned(trunk[1], side)
@@ -204,11 +212,22 @@ func step(dt: float, side: int) -> void:
 		goal = first.turned(Vector3(1, 0, 0), side) * past if past > 0.0 else Vector3(goal.x, goal.y, 0.0).normalized() * -past
 		_wind = _wind.lerp(goal, clampf(dt * 24.0, 0.0, 1.0))
 		_gust = true
+	elif first.winds() and dt > 0.0001:
+		# (HE SPINS: no wind but his own turning, so that it is dragged after its knot and winds itself round him: first.gd winds)
+		goal = Vector3(0.0, 0.0, 46.0)
+		_wind = _wind.lerp(goal, clampf(dt * 20.0, 0.0, 1.0))
+		_gust = true
 	elif _gust and dt > 0.0001:
 		_wind = goal
 		_gust = false
 	for e in ends:
 		e.tired = 16.0 if past < 0.0 else 0.0
+		e.spin = 0.0
+		if first.winds():
+			var on_: Vector3 = first.turned(Vector3(1, 0, 0), side)
+			var left_: Vector3 = first.turned(Vector3(0, 1, 0), side)
+			e.spin = 15.7 * signf(on_.x * left_.y - on_.y * left_.x)
+			e.go = went
 	var skull = first.room("head")
 	var head: Vector3 = here + first.turned(skull, side) if skull != null else Vector3.ZERO
 	var roots: Array[Vector3] = []

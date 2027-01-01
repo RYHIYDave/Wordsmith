@@ -117,7 +117,9 @@ func run(main, hero, d: String) -> void:
 		M.go_to("town", "start")
 		await M._wait(2.5)
 		_mem("town")
-		h.in_town = true
+		M._touch.set_process(false)
+		if M.sight != null:
+			M.sight.see_all()
 		await _row("in town, stands", 1.2, func(_t: float) -> void: pass)
 		await _row("in town, goes", 1.8, func(t: float) -> void: h.auto_dir = Vector2.from_angle(t * 2.6))
 	M.go_to(M._arg("floor") if M._arg("floor") != "" else "floor4", "start")
@@ -131,6 +133,7 @@ func run(main, hero, d: String) -> void:
 	M._hud.lesson_t = -1.0
 	M.loot.words = {}
 	M._touch.set_process(false)
+	h.in_town = false
 	_clear()
 	var room := _place()
 	h.world = room

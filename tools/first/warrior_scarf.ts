@@ -1,6 +1,6 @@
 // THE WARRIOR'S SCARF FOR THE STILLS, hung and blown as in the game: as it lies at picture `f` of a move, seen from `side`, hung `before` seconds before its first.
 import { ENDS, End, airOf } from '../../src/art/first_scarf';
-import { add, mul, norm } from '../../src/art/skeleton';
+import { add, dot, mul, norm } from '../../src/art/skeleton';
 import type { V3 } from '../../src/art/skeleton';
 import { sideCam } from '../../src/art/warrior_first';
 import { skeletonAt } from '../../src/art/warrior_first_moves';
@@ -9,8 +9,8 @@ import type { WuSide } from '../../src/art/warrior_up';
 
 /** How fast the ground goes by as he runs, in his lengths a second. */
 export const PACE = 180;
-export function scarfAt(m: WfMove, f: number, side: WuSide, before = 2.5): End[] {
-  const DT = 1 / 120, { right, eye } = sideCam(side), wind = airOf(right, eye, m.name.endsWith('run') ? PACE : 0);
+export function scarfAt(m: WfMove, f: number, side: WuSide, before = 2.5, /** blown to the other side of the picture */ turned = false): End[] {
+  const DT = 1 / 120, { right, eye } = sideCam(side), air = airOf(right, eye, m.name.endsWith('run') ? PACE : 0), wind = turned ? add(air, mul(right, -2 * dot(air, right))) : air;
   const root = (t: number): { at: V3; cu: V3; a: V3; b: V3; head: V3 } => {
     const u = m.loop ? (((t * m.fps) % m.n) + m.n) % m.n : Math.max(0, t * m.fps), s = skeletonAt(m, u, m.fps), [cf, cl, cu] = s.upper;
     const go: V3 = [m.way?.(u) ?? 0, 0, 0];

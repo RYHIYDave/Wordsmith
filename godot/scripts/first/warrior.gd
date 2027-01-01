@@ -106,6 +106,10 @@ func _whirl_ends(side: int, dt := -1.0) -> Array:
 	return ["hold_end", j, _w["to"]]
 
 
+func winds() -> bool:
+	return not _w.is_empty() and not _w.has("over") and (now.get("name", "") in ["hold_in", "hold_on"] or (now.get("name", "") == "hold" and int(now["i"]) > 2 and int(now["i"]) < 15))
+
+
 ## THE AXE, THE MAUL (heroes/warrior_arms.gd, first/thrower.gd)
 func _armed(side: int) -> Array:
 	var K = h.kit
