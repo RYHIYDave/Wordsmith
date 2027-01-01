@@ -864,6 +864,8 @@ static func data() -> Dictionary:
 		preload("res://scripts/class_words.gd").add_to(_data)
 		# (THE CLASS MELDS, class_melds.gd: Smoking's and Charging's melds, with their switch on)
 		preload("res://scripts/class_melds.gd").add_to(_data)
+		# (THE MELDS OF THE SIX WORDS AND FINISHER, hero_melds.gd, with the six words' switch on)
+		load("res://scripts/hero_melds.gd").add_to(_data)
 		# (THE ROLL IS FREE: the words behind that spoke of his dodge)
 		if FreeWords.on():
 			FreeWords.lay_words(_data["words"])
@@ -954,6 +956,9 @@ static func meld_of(a: String, b: String) -> String:
 	var CM := preload("res://scripts/class_melds.gd")
 	if CM.on() and (CM.is_base(a) or CM.is_base(b)):
 		return CM.makes(a, b)
+	var hm: String = load("res://scripts/hero_melds.gd").makes(a, b)
+	if hm != "":
+		return hm
 	if NO_MELD.has(a) or NO_MELD.has(b):
 		return ""
 	# (THE 52 DESIGNED MELDS AND THE 11 LEVEL 2 RUNES, melds52.gd, while ON)
@@ -987,6 +992,8 @@ static func meld_problem(a: String, b: String) -> String:
 		if is_meld(a) or is_meld(b) or is_rank(a) or is_rank(b):
 			return "A melded word cannot be melded again"
 		return CM.problem(a, b)
+	if load("res://scripts/hero_melds.gd").makes(a, b) != "":
+		return ""
 	if NO_MELD.has(a) or NO_MELD.has(b):
 		return "%s does not meld" % str(word(a if NO_MELD.has(a) else b)["name"])
 	if is_rank(a) or is_rank(b):
@@ -1919,7 +1926,7 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 	# (THE WORDS THE PAID HEROES UNLOCK, class_words.gd: Smoking and Charging, in front and behind, with its switch on)
 	preload("res://scripts/class_words.gd").resolve(r, front, behind, lines, has, grows_by, load("res://scripts/heroes/combos.gd").said(id))
 	# (SIX WORDS OF THE HEROES' OWN, Lurking to Unholy: hero_words.gd)
-	preload("res://scripts/hero_words.gd").resolve(r, front, behind, lines, has, grows_by)
+	preload("res://scripts/hero_words.gd").resolve(r, front, behind, lines, has, grows_by, rk)
 	# LASTING and FLEETING, the same wherever they sit (his "Well it makes everything connected to lasting last longer")
 	var last_front: bool = has.call(front, "lasting")
 	if last_front or has.call(behind, "lasting"):
@@ -2114,6 +2121,8 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 	Melds52.resolve(r, loc52, front, behind, lines)
 	# (THE CLASS MELDS, class_melds.gd: each one's own line, its twist at work in the fight: class_melds_rules.gd)
 	preload("res://scripts/class_melds.gd").resolve(r, lines)
+	# (THE MELDS OF THE SIX WORDS AND FINISHER: hero_melds.gd)
+	load("res://scripts/hero_melds.gd").resolve(r, lines)
 	# (HEAVY_STAGGER: Bedrock's and Daze's share of the Stagger carried as its stretch, not in the stun asked: monster.gd rare_stagger;
 	# Daze's the wait before another half as long too)
 	# (TWO MELDS ON ONE SIDE: Bedrock and Daze both in front, each one's share carried, one after the other)

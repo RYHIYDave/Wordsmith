@@ -1,7 +1,21 @@
 # The 210 melds: where a fresh session goes on
 
-Branch `feat/hero-words`. Main (a6e50d441) is in. The six words, the switch, the four signs, the lash and the names are done. NO MELD IS CODED YET.
+Branch `feat/hero-words`. Main (a6e50d441) is in. The six words, the switch, the four signs, the lash and the names are done. No meld can be made yet.
 Names and lines: `melds210.tsv` (word, word, name, line). That file is the source; do not retype it.
+
+
+## WHERE IT STANDS (read this first; it is newer than what is below)
+Step 1 is WRITTEN, NOT TRIED: the shared rules stand in the code and everything loads, but no meld exists yet, so no rule has ever been played.
+- `godot/scripts/hero_melds_rules.gd`: the one reader of rules (its head lists every event, condition, count and effect). `hero_words.gd` has the shared questions: `steps, near, near_r, hind, hind_near, alone,
+  pool_of, add_pool, late`, and hands every moment on (`melds.cast, more, sure, struck, gave, blow, paid, step`). The other hooks are in `hero.gd`, `last_words.gd`, `class_words.gd`, `city_words.gd`, `melds.gd`
+  (explosions), `monsters.gd` (Shock's bolts), `monster.gd` (Burn and Bleeding), `words.gd` (data, meld_of, meld_problem, resolve; a meld's two words at 3/4).
+- `godot/scripts/hero_melds.gd`: the table's reader. It reads `assets/words/hero_melds.json`, WHICH IS NOT THERE YET (without it the table is empty and nothing melds).
+- `tools/hero_melds/rows.txt`: all 210 lines as rules, in short form. The next thing to write is `tools/hero_melds/make.py`: melds210.tsv + rows.txt -> hero_melds.json
+  (`order, words, of, attr, page, color, rules: {id: {f: [rule], b: [rule]}}`; a word also carries `line` and `lineBehind`, read by `resolve`).
+Still without a hook or a part: `boomed` is an event of `sets` only; `stat` with `hindnear` counts each one (Coursing wants one and no more: `cap` .3); Bludgeoning's "what is missing to .75";
+Two-Horned's and Trailing's several pools; `sooner` (Indignant on a tap) guesses at the name of the tap's wait and must be looked up; the Brawler's last hit is asked of `_row_ends` and is untried with the new Brawler.
+Not yet told of the melds: `hud.gd`, `loot.gd`, `inventory.gd`, `runes_carved.gd`, `fx.gd`, the Lexicon, `attack_names.gd`, `words.json` of the attacks, the rune tools.
+Then the check (each meld on tap, hold, swipe and hold), the numbers, runes and texts. After the hooks went in: Warrior, Mage and Brawler 36 of 36 with the six words; noit says 0 fail with the switch off.
 
 ## The order
 1. The shared rules once, as data. 2. The melds by a table, with a check that plays each on tap, hold, swipe and hold. 3. Numbers: a sample of 40, then by kinds.
@@ -34,6 +48,6 @@ Names and lines: `melds210.tsv` (word, word, name, line). That file is the sourc
 
 ## Known and open
 - The rules check after main came in: Warrior, Brawler and Mage, 36 of 36 each. The other nine heroes passed before it and were not run again. The measures are from before it too.
-- Duelist is to be called Masterful in the game (not done). The pictures on `index.html` still show the older lash.
+- Done since: Duelist is Masterful (with the switch on), the page has the new lash, all twelve heroes 36 of 36 after main came in (6b82ac4d2).
 - The six, no word = 1.0: Lurking 1.20, Defiant 1.24, Dueling 1.46, Ruthless 1.47, Vengeful 1.73, Unholy 1.83; beside them Power 1.73, Flame 2.33.
 - `--only=nowords` with the switch off, after main came in: its nine lines OK (the run was ended by its time limit after the ninth). It needs a screen and the app flag `--asapp=Android`.

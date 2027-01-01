@@ -1,0 +1,213 @@
+# EACH MELD'S LINE AS A RULE (hero_melds_rules.gd says what each word here means). NOT YET TURNED INTO hero_melds.json: make.py is to be written.
+# name | event [conditions] [every=]: do [figures] ; more rules. "b:" what differs behind; "bt:" its text behind, where the line of melds210.tsv would not be true there.
+# wait/near/streak=EACH,CAP is `per`. Unholy's melds that speak of a pool lay one in front too (POOL = hit every=use: pool k=0), and their line in front begins "Leaves a pool of blood for 4 seconds."
+Pent-Up | hit full every=use: knock 2 to=round r=2
+Banked | live: burn_t wait=1,6 ; b: live zone_dur wait=1,6 ; bt: Each second waited makes the Burning Ground last 1 second longer, up to 6 seconds.
+Glazing | hit wait=3 every=foe: freeze
+Brewing | hit every=use: shock wait=1,6 r=5
+Festering | hit every=foe: dose wait=1,6
+Short-Wicked | kill full: boom 4
+Parched | hit every=use: heal wait=.01,.06
+Twofold | hit full every=foe: again 2
+Patient | crit full
+Looming | hit wait=3 every=foe: stagger 1
+Simmering | hit full every=use: frenzy 3
+Watchful | use: barrier wait=.02,.12
+Baited | hit full every=use: pull 5 to=round r=5
+Stealthy | count walk_wait=2
+Brooding | count steps=10 ; b: count lurker_hits=2 ; bt: After 2 seconds without attacking, your next 2 hits are critical.
+Snatched | count steps=3 ; b: count lurker_k=.5 ; bt: The wait of the Lurker is 50% shorter.
+Mounting | live: size wait=.1,.6
+Brimming | live: split_more wait=.5,3 whole ; b: live shards_more wait=1,6 ; bt: Each second waited adds 1 Shard, up to 6.
+Scheming | hit full every=use: hex .2 secs=4 to=round r=3 ; bt: After a full wait, the hit Hexes every enemy within 3m.
+Breathless | hit full every=use: still .4 secs=2 to=round r=4
+Trapdoor | hit full every=foe: bind 3
+Graveside | kill full: souls 1 (Reaping's own is the other) ; b: spirits 1 ; bt: A kill after a full wait raises 2 Spirits.
+Long-Drawn | hit every=use: beyond wait=1,6 share=.6
+Backstabbing | live full: bleed 1 ; bt: After a full wait, the Thorns are 100% stronger.
+Lethal | hit full: cull .3
+Floodgate | use full: wave
+Skulking | hit full every=use: cloud secs=4
+Colossal | live: size near=.05,.5
+Bonfire | live: burn_k near=.1,1 ; b: zone_dps
+Snowbound | hit near=5 every=beat: chill .3 secs=2.5 to=me r=5
+Crackling | hit every=use: shock near=.5,5 whole r=5
+Verminous | hit near=5 every=use: dose 1 to=round r=2
+Bombastic | kill near=5: boom 3
+Gluttonous | hit every=beat: heal near=.005,.05
+Outnumbered | hit near=5 every=foe: again 1
+Unflinching | critc near=.04,.4
+Immovable | stat near=3: unstop
+Rabid | stat: haste near=.03,.3
+Stalwart | use: barrier near=.01,.1
+Jeering | hit every=beat: pull 1 tome to=me r=5
+Audacious | stat: walk near=.03,.3
+Steadfast | count near_stay=4
+Brazen | count kill2=3
+Towering | count near_r=8
+Scornful | live: split_more near=.3334,3 whole ; b: shards_more near=.6667,6 ; bt: For every 3 enemies near you, 2 more Shards fly out.
+Glowering | hit near=5 every=beat: hex .2 secs=4 to=me r=5
+Imposing | hit near=5 every=beat: still .4 secs=1 to=round r=3
+Grappling | hit every=foe: bind near=.5,4 whole
+Deathless | soul: barrier .03 ; bt: Each Spirit you raise gives Barrier for 3% of your life.
+Breaching | hit every=use: beyond near=.5,5 share=.6
+Savage | live: bleed near=.1,1
+Kingslaying | hit near=5: cull .2
+Barging | use near=3: wave
+Reckless | count smoked2=2
+Gallant | hit alone every=foe: knock 2, stagger .5
+Sunstruck | hit alone: burn 6
+Cold-Eyed | hit first alone: freeze
+Livewire | hit alone every=3: bolts 3 share=.2
+Snakebit | hit alone: dose 2 total
+Showdown | kill alone: boom 4
+Vampiric | hit alone every=beat: heal .02
+Matched | crit alone nth=2
+Sharpshooting | critc alone .25
+Bruising | hit alone every=foe: stagger 1
+Hotheaded | stat: haste streak=.05,.25
+Chivalrous | stat one: less .2
+Goading | use: pullalone r=6
+Nimble | hit alone: buff dodge .2 secs=2
+Nemesis | more: streak=.05,.5
+Fast-Drawn | more first alone: 1
+Isolating | hit every=use: knock 2 out to=others r=2.5
+Encircling | hit one every=use: copies 3 same share=.3
+Challenging | hit every=foe: hex .5 one secs=4
+Staredown | hit alone: still .4 secs=4
+Collared | hit alone every=foe: bind 3 bossSlow=.2
+Headhunting | kill alone: souls 2 ; b: spirits 2
+Heartseeking | hit alone every=foe: again 1 share=.5
+First Blood | hit first alone: bleedmore 1
+Sentenced | hit alone: cull .25
+Clarion | hit alone nth=2: wave
+Blindfold | hit alone: smoke .6 secs=3
+Merciless | hit hind every=foe: splash .5 r=2
+Scorching | dot hind el=fire: dotmore .5
+Frigid | hit frozen: frozenlonger .5
+Jarring | bolt: stagger .3
+Paralytic | foes poisoned: slow .25 secs=.6
+Crippling | kill slowed: boom 3 ; boomed: slow .5 secs=2
+Predatory | hit hind every=beat: heal .015
+Pummeling | hit hind every=foe: again 1
+Clinical | crit stunheld
+Bludgeoning | more staggered: what is missing to .75
+Pitiless | hit hind every=beat: frenzy 1
+Callous | hit hind every=beat: barrier .01
+Clutching | hit: slow .4 secs=2
+Coursing | stat: walk .3 while one is within 8m (hindnear)
+Tormenting | hit: slowlonger 1
+Heartless | more slowed: 1 ; hit slowed: slowend
+Sprawling | hit: slow .3 secs=2
+Preying | count copies_hind=1 ; more copy hind: .5
+Accursed | foes hexed: slow .25 secs=.6
+Numbing | critc still .2
+Pillory | all bound: more .25
+Soulless | kill hind: souls 1 ; b: spirits 1
+Nailing | hit every=foe: bind .5
+Flaying | dot hind el=phys: dotmore .5
+Remorseless | hit hind: cull .2
+Trouncing | wave slowed: stagger 1
+Cutthroat | count smoked_hind=1
+Wrathful | live owed=.2: size .4
+Spiteful | blow: burn 3
+Unforgiving | blow: chill .3 secs=2.5
+Backfiring | blow: shock
+Virulent | blow: dose 1
+Short-Tempered | hit owed=.25 every=use: blast .7 r=2
+Bloodletting | back: healof .2
+Reprisal | count back_part=.6 ; back: giveagain 1
+Exacting | count back_crit=1
+Retaliating | hit big=.1 every=foe: stagger 1
+Seething | blow: frenzy 1
+Flinty | count barrier_more=.5
+Collecting | use: pullhurt 3
+Indignant | blow: cool .5
+Hateful | count keep=.5
+Flashpoint | count last_second=2
+Outraged | back: give .5 r=3
+Payback | count copies_hurt=1 ; b: hit every=use: copies 3 hurters share=.25
+Damning | blow: hex .2 secs=3
+Stewing | blow: still .4 secs=1
+Detaining | blow every=4: bind 1
+Mournful | soul: owe .1
+Scarring | back: give 1 len=4
+Grieving | back: bleedof .5 secs=3
+Retribution | hit hurtme: cull .25
+Outburst | use owed=.2: wave
+Sullen | miss: owe .5 of=dmg
+Ungodly | count cost=.04 ; live: size .5
+Hellbent | POOL ; pool every=1: burn 3
+Black Ice | POOL ; pool every=.3: slow .4 secs=.6
+Blasphemous | POOL ; pool every=1: shock
+Tainted | POOL ; pool every=1: dose 1
+Profane | POOL ; die inpool: boom 2.5
+Sanguine | POOL ; inpool every=1: heal .01
+Two-Horned | POOL twice, 2m apart
+Ritual | POOL ; critc inpool .2
+Desecrating | POOL ; enter: stagger .5
+Possessed | use: frenzy 1
+Debt-Bound | cost: barrierof 2
+Quicksand | POOL ; pool every=1: pull 1
+Wicked | cost: buff walk .3 secs=2
+Steeping | POOL ; count pool_dur=8
+Impious | POOL ; count pool_dur=2, pool_k=.4
+Abyssal | POOL 50% wider
+Dripping | copy: pool r=1
+Sacrificial | POOL ; pool every=.5: hex .2 secs=1
+Curdling | POOL ; pool every=.3: still .3 secs=.6
+Godless | POOL ; enter once: bind 2
+Forsaken | soul: heal .02
+Trailing | POOL four times along 6m
+Grisly | die bleeding: pool
+Tithing | POOL ; die inpool: heal .04
+Hellish | POOL ; end: wave here
+Sulfurous | POOL ; pool every=.5: smoke .3 secs=1
+Culminating | live last: size .5
+Flashover | live last: burn_k 1 ; b: zone_dps
+Frostnip | hit last every=foe: freeze
+Thunderstruck | hit last every=use: boltnext 3 r=5 share=.5
+Toxic | hit last every=foe: dose 3
+Grand Finale | hit last every=use: blast .6 r=2.5
+Nourishing | hit last every=use: heal .03
+Ovation | hit last every=foe: again 1 share=.55
+Flawless | crit last
+Knockout | hit last every=foe: knock 2, stagger 1
+Crazed | hit last every=use: buff haste .1 secs=4 cap=.3
+Triumphant | hit last every=use: barrier .05
+Roping | hit last every=use: pull 4 to=round r=4
+Nonstop | count pause=3
+Long-Winded | hit last every=foe: after 2 share=.4
+Abrupt | count shorter=1
+Grandiose | hit last every=use: splash 1 r=3
+Cascading | hit last every=use: copies 6 share=.3
+Swansong | hit last every=foe: hex .2 secs=6
+Dramatic | hit last every=use: still .4 secs=2 to=round r=3
+Checkmate | hit last every=foe: bind 2
+Farewell | kill last: souls 2 ; b: spirits 2
+Follow-Through | hit last every=use: line share=.6 len=4
+Carving | hit last every=foe: bleedall
+Curtain Call | hit last: cull .25
+Thumping | hit last every=use: wave
+Vanishing | hit last every=use: cloud secs=3
+Cornered | count2 wait_rate near=.1,1
+Premeditated | crit full alone
+Opportunist | count hind_wait=3
+Resentful | count hurt_wait=1
+Sinister | count free_full=1
+Undaunted | count crowd_alone=5
+Domineering | count hind2=2
+Indomitable | count2 back_k near=.05,.5
+Unrepentant | POOL ; count pool2=2
+Bullying | count alone_held=1
+Bad Blood | count venge_alone=4 ; b: back_alone=1 ; bt: Vengeance deals 100% more damage to a boss or an enemy standing alone.
+Faustian | hit alone every=use: refund
+Vicious | blow: slow .4 secs=2
+Malevolent | POOL ; leave: bind 1
+Self-Scourging | cost: owe 5 of=dmg
+Deliberate | count last_idle=2
+Crowd-Pleasing | hit last near=5 every=use: splash 1 r=4
+Deciding | hit last alone every=foe: again 2 share=.5
+Overkill | more last hind: .75
+Comeuppance | count venge_last=1
+Unhallowed | count cost_last=1 ; hit last every=use: pool

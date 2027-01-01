@@ -590,10 +590,11 @@ static func resolve(r: Dictionary, front: Array, behind: Array, lines: Array, ha
 	# (FINISHER, with the Brawler's combos on: in front, every third use lands again; behind, every third use the harder)
 	if B5.on() and has.call(front, "finisher"):
 		var Fn: Dictionary = T()["finish"]
-		r["finisher"] = minf(float(Fn["againMost"]), float(Fn["again"]) + float(Fn["againGrow"]) * grows_by.call(front, "finisher"))
+		var part: float = 1.0 if load("res://scripts/words.gd").meld_with(front, "finisher") == null else 0.75
+		r["finisher"] = minf(float(Fn["againMost"]), float(Fn["again"]) * part + float(Fn["againGrow"]) * grows_by.call(front, "finisher"))
 		lines.append("Finisher: %s lands again at once, for %s damage." % [ends if ends != "" else "every third use", _p(r["finisher"])])
 	if B5.on() and has.call(behind, "finisher"):
-		r["finishing"] = float(T()["finish"]["more"])
+		r["finishing"] = (1.0 if load("res://scripts/words.gd").meld_with(behind, "finisher") == null else 0.75) * float(T()["finish"]["more"])
 		lines.append("of Finishing: %s deals %s more damage." % [ends if ends != "" else "every third use", _p(r["finishing"])])
 	if has.call(behind, "charging"):
 		r["unstoppable"] = float(C["unstoppable"])
@@ -804,7 +805,7 @@ func cast(i: int) -> void:
 		fin_n[i] = int(fin_n.get(i, 0)) + 1
 		# (THE HEROES FIRST: with a hero drawn new a tap's is the last hit of his combo, however long that is: heroes/combos.gd; every other use and hero, every third)
 		var ends = _ends_combo() if i == 0 and Combos.is_new(hero.cls) else null
-		fin_live[i] = bool(ends) if ends != null else int(fin_n[i]) % 3 == 0
+		fin_live[i] = bool(ends) if ends != null else int(fin_n[i]) % (3 - int(hero.hw.melds.count("shorter", i, 0.0)) if hero.hw != null else 3) == 0
 	else:
 		fin_live[i] = false
 
@@ -814,10 +815,15 @@ func cast(i: int) -> void:
 const Combos := preload("res://scripts/heroes/combos.gd")
 var fin_row := {"n": 0, "t": -99.0}
 func _ends_combo():
-	if hero.kit != null and hero.kit.has_method("combo_ends"):
+	if hero.kit != null and hero.kit.has_method("combo_ends") and not (hero.hw != null and hero.hw.melds.count("shorter", 0, 0.0) > 0.0):
 		return hero.kit.combo_ends()
 	var long: int = Combos.of(hero.cls)
-	if clock - float(fin_row["t"]) > 1.0 / (maxf(0.3, float(hero.loadout.r(0)["rate"])) * hero.attack_pace()) + Combos.PAUSE or int(fin_n[0]) == 1:
+	# (THE MELDS: ABRUPT, a hit shorter; NONSTOP, a longer pause: hero_melds_rules.gd)
+	var pause: float = Combos.PAUSE
+	if hero.hw != null:
+		long = maxi(2, long - int(hero.hw.melds.count("shorter", 0, 0.0)))
+		pause = hero.hw.melds.count("pause", 0, pause)
+	if clock - float(fin_row["t"]) > 1.0 / (maxf(0.3, float(hero.loadout.r(0)["rate"])) * hero.attack_pace()) + pause or int(fin_n[0]) == 1:
 		fin_row["n"] = 0
 	fin_row["n"] = int(fin_row["n"]) % long + 1
 	fin_row["t"] = clock
@@ -1016,12 +1022,13 @@ func misses(src) -> bool:
 	if src == null or not is_instance_valid(src) or not smoked.has(src.get_instance_id()):
 		return false
 	var s: Dictionary = smoked[src.get_instance_id()]
-	if cm == null:
-		return randf() < float(s["k"])
 	# (THE CLASS MELDS: Wisp's sharp first second, Blackout's the lower his life; what a miss gives: class_melds_rules.gd)
-	var miss: bool = randf() < cm.miss_k(src, s)
-	if miss:
+	var miss: bool = randf() < (cm.miss_k(src, s) if cm != null else float(s["k"]))
+	if miss and cm != null:
 		cm.missed(src, s)
+	# (SULLEN: what missed him in Smoke is owed in part: hero_melds_rules.gd)
+	if miss and hero.hw != null:
+		hero.hw.melds.run("miss", -1, {"m": src, "at": src.world, "dmg": float(src.def.get("dmg", 0.0))})
 	return miss
 
 
@@ -1072,21 +1079,31 @@ func killed(m, i: int) -> void:
 func surged(i: int) -> void:
 	if cm != null:
 		cm.surged(i)
+	if hero.hw != null:
+		hero.hw.melds.waved(i, hero.world)
 
 
 func dodged(at: Vector2) -> void:
 	if cm != null:
 		cm.dodged(at)
+	if hero.hw != null:
+		for i in 3:
+			if float(hero.loadout.r(i)["dodge_surge"]) > 0.0:
+				hero.hw.melds.waved(i, at)
 
 
 func copy_hit(o, i: int, kind: String) -> void:
 	if cm != null:
 		cm.copy_hit(o, i, kind)
+	if hero.hw != null:
+		hero.hw.melds.copied(o, i)
 
 
 func died(m) -> void:
 	if cm != null:
 		cm.foe_died(m)
+	if hero.hw != null:
+		hero.hw.melds.died(m)
 
 
 # --- a monster's Charging (monster.gd) ---

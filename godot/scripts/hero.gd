@@ -748,6 +748,8 @@ func dodge_chance() -> float:
 	if d > 0.0:
 		c += DODGE_K * d / (d + 40.0 + 20.0 * maxf(1.0, _power_depth()))
 	# (DEFENCE IN EVERY TREE: Evasive after a roll, Smoke Screen in her smoke: one blow in two at least)
+	if _hw != null:
+		c += _hw.melds.buff("dodge")
 	return maxf(c, dodge_floor())
 
 
@@ -887,7 +889,7 @@ func walk_pace() -> float:
 	# (BINDING, on a monster: rooted, he walks nowhere; his evade still takes him away)
 	if root_t > 0.0 and not unstop:
 		return 0.0
-	var sp: float = SPEED * (1.0 + stats["move_speed"] / 100.0) * (1.0 + haste / 100.0) * m52.pace()
+	var sp: float = SPEED * (1.0 + stats["move_speed"] / 100.0) * (1.0 + haste / 100.0) * m52.pace() * (_hw.pace_k("walk") if _hw != null else 1.0)
 	if unstop:
 		if uniques != null:
 			sp *= maxf(1.0, uniques.feet_pace())
@@ -908,7 +910,7 @@ func walk_pace() -> float:
 ## CHARGING behind, OF THE UNSTOPPABLE (class_words.gd, its switch on), while it lasts: nothing knocks him back, drags him, slows
 ## him, roots, holds or freezes him, and every blow reaches him 20% less.
 func unstoppable() -> bool:
-	return _cw != null and _cw.unstoppable()
+	return _cw != null and _cw.unstoppable() or _hw != null and _hw.melds.sum("stat", "unstop", -1) > 0.0
 
 
 ## (what would have moved, slowed or stopped him, shrugged off while he is Unstoppable: shown; whether it was)
@@ -938,7 +940,8 @@ func _hammer_stun(m, secs: float) -> void:
 ## How much faster his attacks are played (game.ts frenzyPace x handPace): the frenzy's, and the Half-Carved Hand's below half life.
 func attack_pace() -> float:
 	# (ONRUSH behind, his own: each stack of his Might in a Speed Burst, 3% off the time between his attacks, after all else)
-	return frenzy_pace() * (uniques.hand_pace() if uniques != null else 1.0) * melds.fervor_pace() * m52.rate_k() / m52.onrush_k()
+	# (THE MELDS OF THE SIX WORDS: Rabid, Hotheaded, Crazed: hero_melds_rules.gd)
+	return frenzy_pace() * (uniques.hand_pace() if uniques != null else 1.0) * melds.fervor_pace() * m52.rate_k() / m52.onrush_k() * (_hw.pace_k("haste") if _hw != null else 1.0)
 
 
 ## ATTACK SPEED (words.gd ATTACK_SPEED; his words, 29 Nov 2026: “if i increase my attack speed, you better believe i want my attacks to
@@ -1623,6 +1626,9 @@ func hit_monster(m, i: int, frac: float, quiet: bool, sure := false) -> void:
 			var chance: float = minf(float(heavy["stunCap"]), stats.get("stun_chance", 0.0))
 			if chance > 0.0 and randf() * 100.0 < chance:
 				m.stun_for(float(heavy["stun"]))
+	# (THE MELDS OF THE SIX WORDS AND FINISHER: what each one's line does on a hit: hero_melds_rules.gd)
+	if _hw != null:
+		_hw.melds.struck(m, i, dmg, frac, quiet, was_frozen_t > 0.0)
 	# LEECH in front: life back for every enemy it hits (LEECH.cap: none, a second, in the game as it starts)
 	if r["leech"] > 0.0:
 		heal_flat(r["leech"] * m52.heal_k(m, i))
@@ -3368,7 +3374,7 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 		dmg = _through_barrier(dmg)
 	# (VENGEFUL, and VENGEANCE behind: what the blow took of his life and his barrier: hero_words.gd)
 	if _hw != null and not bare:
-		_hw.took(_blow_src(src), b_was - barrier + minf(dmg, maxf(0.0, life)))
+		_hw.took(_blow_src(src), b_was - barrier + minf(dmg, maxf(0.0, life)), b_was - barrier)
 	if dmg <= 0.0:
 		last_blow = {"raw": raw, "el": el, "words": words, "half": hw, "parts": each, "shocked": shocked, "dmg": 0.0, "knock": knocked, "soaked": soaked, "ward": ward, "barrier": b_was - barrier, "hard": hard, "own": own}
 		return

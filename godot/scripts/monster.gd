@@ -1966,7 +1966,7 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 	if hex_t > 0.0 and hex_more > 0.0:
 		dmg = maxf(1.0, roundf(dmg * (1.0 + hex_more)))
 	# (UNHOLY behind: in his pool of blood, more from everything: hero_words.gd)
-	var pooled: float = preload("res://scripts/hero_words.gd").more_on(self)
+	var pooled: float = preload("res://scripts/hero_words.gd").more_on(self, dot or poison, el)
 	if pooled > 1.0:
 		dmg = maxf(1.0, roundf(dmg * pooled))
 	# (BURNING'S OWN, words.gd BURN_MORE: a burning enemy takes more from every fire hit; not from the burning itself. The Mage's

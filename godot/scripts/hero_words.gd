@@ -42,14 +42,16 @@ static func N() -> Dictionary:
 
 # --- a move's numbers (words.gd resolve: `has` and `grows_by` its own) ---
 
-static func resolve(r: Dictionary, front: Array, behind: Array, lines: Array, has: Callable, grows_by: Callable) -> void:
+## (`rk`: a melded word's part is three quarters of its own figure, times and waits left as they are; what the attribute adds stays on top)
+static func resolve(r: Dictionary, front: Array, behind: Array, lines: Array, has: Callable, grows_by: Callable, rk: Callable) -> void:
 	if not on():
 		return
 	var n := N()
 	# (a figure of the table: what it starts at, what a point of its attribute adds, where it ends)
 	var fig := func(side: Array, w: String, k: String) -> float:
 		var f: Array = n[w][k]
-		var v: float = float(f[0]) + float(f[1]) * float(grows_by.call(side, w))
+		var part: float = float(rk.call(side, w)) if not k in ["secs", "every"] else 1.0
+		var v: float = float(f[0]) * part + float(f[1]) * float(grows_by.call(side, w))
 		return minf(v, float(f[2])) if float(f[1]) >= 0.0 else maxf(v, float(f[2]))
 	var p := func(k: float) -> String: return "%d%%" % roundi(k * 100.0)
 	var s := func(v: float) -> String: return str(int(v)) if is_equal_approx(v, roundf(v)) else str(snappedf(v, 0.1))
@@ -127,10 +129,17 @@ var _near := -1
 var _near_at := -1.0
 ## (told for the checks: how often each has done its work)
 var did := {}
+## THE MELDS' RULES (hero_melds_rules.gd); `quiet`: a hit of theirs, which spends nothing of a use's
+var melds
+var quiet := 0
+## (TOWERING: how far off is near; STEADFAST: how long one that left is still counted)
+var near_stay := 0.0
+var _hind := 0
 
 
 func _init(h) -> void:
 	hero = h
+	melds = load("res://scripts/hero_melds_rules.gd").new(self)
 
 
 func fresh_place() -> void:
@@ -145,6 +154,7 @@ func fresh_place() -> void:
 	ruth_t = 0.0
 	_again = {}
 	pools = []
+	melds.fresh_place()
 
 
 func _did(w: String, n := 1.0) -> void:
@@ -172,17 +182,42 @@ func step(dt: float) -> void:
 		for k in ["lurk", "venge", "lurker", "defiance", "noon", "ruthless", "ruthlessness", "vengeance", "defy"]:
 			if float(_r(i).get(k, 0.0)) > 0.0:
 				has[k] = true
-	if has.has("lurk"):
+	near_stay = melds.count("near_stay", -1, 0.0)
+	if has.has("lurk") or melds.any:
+		var walks: bool = hero.world.distance_to(_stood) > 0.01
+		_stood = hero.world
 		for i in 3:
 			if ready(i):
-				wait[i] = float(wait[i]) + dt
+				wait[i] = float(wait[i]) + dt * (melds.count("walk_wait", i, 1.0) if walks else 1.0) * (1.0 + melds.sum("count2", "wait_rate", i))
 	_step_lurker(dt)
 	_step_noon(dt)
 	ruth_t = maxf(0.0, ruth_t - dt)
 	for k in range(pools.size() - 1, -1, -1):
 		pools[k]["t"] = float(pools[k]["t"]) + dt
 		if float(pools[k]["t"]) >= float(pools[k]["dur"]):
+			var p: Dictionary = pools[k]
 			pools.remove_at(k)
+			melds.pool_ends(p)
+	melds.step(dt)
+
+
+var _stood := Vector2.ZERO
+## How much faster he attacks (`haste`) or walks (`walk`) by his melds.
+func pace_k(what: String) -> float:
+	return 1.0 + melds.sum("stat", what, -1) + melds.buff(what) if melds.any else 1.0
+
+
+## How many seconds make move `i`'s wait a full one.
+func steps(i: int) -> float:
+	return melds.count("steps", i, float(N()["lurking"]["steps"]))
+
+
+## (INDIGNANT on a tap, which has no wait of its own: the next one sooner)
+func sooner(secs: float) -> void:
+	for k in ["_strike_t", "_attack_t", "_cd"]:
+		if hero.get(k) is float:
+			hero.set(k, maxf(0.0, float(hero.get(k)) - secs))
+			return
 
 
 ## Whether move `i` is ready and not being made: then it lies in wait.
@@ -209,7 +244,7 @@ func making(i: int) -> bool:
 
 
 func _step_lurker(dt: float) -> void:
-	var need := _any("lurker", true) if has.has("lurker") else 0.0
+	var need: float = _any("lurker", true) * melds.count("lurker_k", -1, 1.0) if has.has("lurker") else 0.0
 	if need <= 0.0:
 		armed = -1
 		idle = 0.0
@@ -272,16 +307,56 @@ func near() -> int:
 	_near_at = clock
 	_near = 0
 	if hero.monsters != null and is_instance_valid(hero.monsters):
-		var R: float = float(N()["defiant"]["near"])
+		var R: float = near_r()
+		var smoke2: float = melds.count("smoked2", -1, 1.0)
+		var hind2: float = melds.count("hind2", -1, 1.0)
+		var pool2: float = melds.count("pool2", -1, 1.0)
 		for m in hero.monsters.list:
 			if _there(m) and m.world.distance_to(hero.world) <= R:
 				_near += 1
+				if smoke2 > 1.0 and melds.smoked(m) or hind2 > 1.0 and hind(m) or pool2 > 1.0 and pool_of(m) != null:
+					_near += 1
+				if near_stay > 0.0:
+					melds.near_till[m.get_instance_id()] = clock + near_stay
+			elif near_stay > 0.0 and is_instance_valid(m) and not m.dead and clock < float(melds.near_till.get(m.get_instance_id(), -1.0)):
+				_near += 1
+		# (STEADFAST: the dead, still counted a while; no list holds them)
+		if near_stay > 0.0:
+			for id in melds.near_till.keys():
+				var o = instance_from_id(id)
+				if clock >= float(melds.near_till[id]):
+					melds.near_till.erase(id)
+				elif o == null or not is_instance_valid(o) or o.dead:
+					_near += 1
+		if clock - float(melds.killed_at) < melds.count("kill2", -1, 0.0):
+			_near *= 2
 	return _near
+
+
+func near_r() -> float:
+	return melds.count("near_r", -1, float(N()["defiant"]["near"]))
+
+
+## RUTHLESS, and what a meld counts as slowed or held besides: a Smoked one (Cutthroat), one standing alone (Bullying).
+func hind(m) -> bool:
+	return hindered(m) or melds.count("smoked_hind", -1, 0.0) > 0.0 and melds.smoked(m) or melds.count("alone_held", -1, 0.0) > 0.0 and alone(m)
+
+
+func hind_near(r: float) -> int:
+	var n := 0
+	for m in hero.monsters.list:
+		if _there(m) and m.world.distance_to(hero.world) <= r and hind(m):
+			n += 1
+	return n
 
 
 ## DUELING: a boss, or one with nobody by it.
 func alone(m) -> bool:
 	if m.boss:
+		return true
+	# (UNDAUNTED: with so many near him, each stands alone)
+	var crowd: float = melds.count("crowd_alone", -1, 0.0)
+	if crowd > 0.0 and near() >= int(crowd):
 		return true
 	var R: float = float(N()["dueling"]["alone"])
 	for o in hero.monsters.list:
@@ -309,14 +384,25 @@ func cast(i: int) -> void:
 		list.back()["held"] = false
 		return
 	var u := {"n": now, "t": clock, "k": 0.0, "add": 0.0, "hit": {}, "at": -1.0, "held": ch}
+	u["w"] = minf(float(wait[i]), steps(i))
+	u["owed"] = float(owed[i]) / maxf(1.0, hero.max_life)
+	u["big"] = float(big[i])
+	big[i] = 0.0
 	if float(r.get("lurk", 0.0)) > 0.0:
-		u["k"] = minf(float(r["lurk_most"]), float(r["lurk"]) * float(wait[i]))
+		# (a full wait is worth what six seconds are; BROODING's ten, ten)
+		u["k"] = float(r["lurk"]) * float(u["w"]) * maxf(1.0, float(N()["lurking"]["steps"]) / steps(i))
 	wait[i] = 0.0
-	if float(r.get("venge", 0.0)) > 0.0:
-		u["add"] = float(owed[i]) * float(r["venge"])
+	# (DELIBERATE: so long without attacking, and this use counts as the last of his combo)
+	if melds.count("last_idle", i, 0.0) > 0.0 and idle >= melds.count("last_idle", i, 0.0) and hero.cw != null:
+		hero.cw.fin_live[i] = true
+	# (COMEUPPANCE: only the last of his combo gives back, all of it)
+	var holds_back: bool = melds.count("venge_last", i, 0.0) > 0.0 and not melds.last(i)
+	if float(r.get("venge", 0.0)) > 0.0 and not holds_back:
+		u["add"] = (float(owed[i]) + late(i) * (melds.count("last_second", i, 1.0) - 1.0)) * float(r["venge"]) * (1.0 + melds.sum("count2", "back_k", i))
 		if float(u["add"]) >= 1.0:
 			hero._tell({"t": "hwOwed", "x": hero.world.x, "y": hero.world.y, "k": clampf(float(owed[i]) / maxf(1.0, hero.max_life), 0.0, 1.0)})
-	owed[i] = 0.0
+	if not holds_back:
+		owed[i] = float(owed[i]) * melds.count("keep", i, 0.0)
 	list.append(u)
 	if list.size() > 4:
 		list.pop_front()
@@ -326,20 +412,22 @@ func cast(i: int) -> void:
 	waited = false
 	if float(r.get("defy", 0.0)) > 0.0 and near() > 0:
 		hero._tell({"t": "hwDefy", "x": hero.world.x, "y": hero.world.y, "n": near()})
-	if float(r.get("unholy", 0.0)) > 0.0 or float(r.get("pool", 0.0)) > 0.0:
-		_cost()
+	melds.cast(i, u)
+	if (float(r.get("unholy", 0.0)) > 0.0 or float(r.get("pool", 0.0)) > 0.0) and not (melds.count("free_full", i, 0.0) > 0.0 and float(u["w"]) >= steps(i)) and not (melds.count("cost_last", i, 0.0) > 0.0 and not bool(u["last"])):
+		_cost(i, u)
 	_ruth(i)
 
 
 ## UNHOLY: what it costs him, once a second at most, never his last point of life.
-func _cost() -> void:
+func _cost(i: int, u: Dictionary) -> void:
 	if clock < _pay:
 		return
 	_pay = clock + 1.0
-	var c: float = minf(roundf(hero.life * float(N()["unholy"]["cost"])), hero.life - 1.0)
+	var c: float = minf(roundf(hero.life * melds.count("cost", i, float(N()["unholy"]["cost"]))), hero.life - 1.0)
 	_did("cost", maxf(0.0, c))
 	if c >= 1.0 and not hero.unhurt:
 		hero.life -= c
+	melds.paid(i, maxf(1.0, c), u)
 	hero._tell({"t": "hwCost", "x": hero.world.x, "y": hero.world.y})
 
 
@@ -375,9 +463,13 @@ func hit_k(m, i: int, quiet: bool) -> float:
 	var r := _r(i)
 	var x := 0.0
 	var u := _use(i)
+	x += melds.more(m, i, u)
 	if not u.is_empty():
 		if float(u["at"]) < 0.0:
 			u["at"] = clock
+		# (OPPORTUNIST: on one slowed or held, three seconds of waiting at the least)
+		if float(r.get("lurk", 0.0)) > 0.0 and hind(m):
+			u["k"] = maxf(float(u["k"]), float(r["lurk"]) * melds.count("hind_wait", i, 0.0))
 		if float(u["k"]) > 0.0:
 			x += float(u["k"])
 			_did("lurk")
@@ -396,14 +488,15 @@ func hit_k(m, i: int, quiet: bool) -> float:
 		_did("unholy")
 		if not quiet:
 			hero._tell({"t": "hwUnholy", "m": m, "x": m.world.x, "y": m.world.y})
-	var hind: bool = (float(r.get("ruthless", 0.0)) > 0.0 or ruth_t > 0.0) and hindered(m)
-	if hind and float(r.get("ruthless", 0.0)) > 0.0:
+	var held: bool = (float(r.get("ruthless", 0.0)) > 0.0 or ruth_t > 0.0) and hind(m)
+	if held and float(r.get("ruthless", 0.0)) > 0.0:
 		x += float(r["ruthless"])
 	var over: float = float(r.get("front_k", 1.0))
 	var k := (over + x) / over
-	if hind and ruth_t > 0.0:
+	if held and ruth_t > 0.0:
 		k *= 1.0 + ruth_k
-	if hind:
+	k *= 1.0 + melds.more_all(m)
+	if held:
 		_did("ruth")
 		if not quiet:
 			hero._tell({"t": "hwRuthHit", "m": m, "x": m.world.x, "y": m.world.y})
@@ -418,8 +511,15 @@ func crit(m, i: int) -> int:
 		hero._tell({"t": "hwNoon", "m": m, "x": m.world.x, "y": m.world.y})
 		hero._tell({"t": "text", "x": m.world.x, "y": m.world.y, "text": "HIGH NOON", "color": "#9ff6ff"})
 		return 2
+	if melds.sure(m, i, _use(i)) if i >= 0 and i <= 2 else false:
+		return 1
+	if quiet > 0:
+		return 0
 	if armed >= 0 and armed == i:
-		armed = -1
+		_armed_n += 1
+		if _armed_n >= int(melds.count("lurker_hits", -1, 1.0)):
+			armed = -1
+			_armed_n = 0
 		_did("lurker")
 		hero._tell({"t": "hwLurker", "m": m, "x": m.world.x, "y": m.world.y})
 		return 1
@@ -428,15 +528,23 @@ func crit(m, i: int) -> int:
 
 ## VENGEFUL: what this hit gives back, once to each enemy a use strikes.
 func add(m, i: int) -> float:
-	if i < 0 or i > 2:
+	if i < 0 or i > 2 or quiet > 0:
 		return 0.0
 	var u := _use(i)
 	if u.is_empty() or float(u["add"]) < 1.0 or u["hit"].has(m.get_instance_id()):
 		return 0.0
 	u["hit"][m.get_instance_id()] = true
-	_did("venge", float(u["add"]))
-	hero._tell({"t": "hwVenge", "m": m, "x": m.world.x, "y": m.world.y, "n": u["add"]})
-	return roundf(float(u["add"]))
+	var n: float = float(u["add"])
+	# (BAD BLOOD: so many times what he took, to a boss or one standing alone; REPRISAL: two blows of it; EXACTING: critical as his hits are)
+	if alone(m):
+		n *= maxf(1.0, melds.count("venge_alone", i, 0.0) / maxf(0.01, float(_r(i)["venge"])))
+	n *= melds.count("back_part", i, 1.0)
+	if melds.count("back_crit", i, 0.0) > 0.0 and randf() * 100.0 < float(hero.stats["crit_chance"]):
+		n *= 1.0 + float(hero.stats["crit_mult"]) / 100.0
+	_did("venge", n)
+	hero._tell({"t": "hwVenge", "m": m, "x": m.world.x, "y": m.world.y, "n": n})
+	melds.gave(m, i, n)
+	return roundf(n)
 
 
 ## (hero.gd _wake) UNHOLY behind: the pool, where the attack lands.
@@ -444,18 +552,32 @@ func wake(i: int, at: Vector2, rad: float) -> void:
 	var r := _r(i)
 	if float(r.get("pool", 0.0)) <= 0.0:
 		return
+	add_pool(i, at, rad, float(r["pool"]))
+
+
+## A pool of move `i` at `at`, in which enemies take `k` more from everything.
+func add_pool(i: int, at: Vector2, rad: float, k: float) -> void:
+	var r := _r(i)
 	var U: Dictionary = N()["unholy"]
-	var R := clampf(rad, float(U["r"][0]), float(U["r"][1]))
-	var dur: float = float(U["secs"]) * float(r.get("last", 1.0))
+	var R := clampf(rad, 1.0, float(U["r"][1]) * 1.5)
+	var dur: float = melds.count("pool_dur", i, float(U["secs"]) * float(r.get("last", 1.0)))
+	k = melds.count("pool_k", i, k)
 	for p in pools:
 		if Vector2(p["x"], p["y"]).distance_to(at) < 0.8:
 			p["dur"] = float(p["t"]) + dur
-			p["k"] = maxf(float(p["k"]), float(r["pool"]))
+			p["k"] = maxf(float(p["k"]), k)
 			return
-	if pools.size() >= 6:
+	if pools.size() >= 9:
 		pools.pop_front()
 	_did("pool")
-	pools.append({"x": at.x, "y": at.y, "r": R, "t": 0.0, "dur": dur, "k": float(r["pool"])})
+	pools.append({"x": at.x, "y": at.y, "r": R, "t": 0.0, "dur": dur, "k": k, "i": i})
+
+
+func pool_of(m):
+	for p in pools:
+		if m.world.distance_to(Vector2(p["x"], p["y"])) <= float(p["r"]) + float(m.r) * 0.5:
+			return p
+	return null
 
 
 func in_pool(m) -> float:
@@ -467,28 +589,35 @@ func in_pool(m) -> float:
 
 
 ## (monster.gd _take) How much more harm of any kind reaches `m`: in a pool.
-static func more_on(m) -> float:
+static func more_on(m, dot := false, el := "") -> float:
 	var h = m.mgr.hero if m.mgr != null else null
-	if h == null or not is_instance_valid(h) or h._hw == null or (h._hw.pools as Array).is_empty():
+	if h == null or not is_instance_valid(h) or h._hw == null:
 		return 1.0
-	return 1.0 + h._hw.in_pool(m)
+	return (1.0 + h._hw.in_pool(m)) * h._hw.melds.dot_k(m, el, dot)
 
 
 # --- a blow on him (hero.gd _hurt_by) ---
 
 ## OF DEFIANCE: how much of a blow reaches him.
 func hurt_k() -> float:
-	if not has.has("defiance"):
-		return 1.0
-	return 1.0 - _any("defiance") * mini(near(), int(N()["defiant"]["most"]))
+	var k: float = 1.0 - melds.sum("stat", "less", -1)
+	return k if not has.has("defiance") else k * (1.0 - _any("defiance") * mini(near(), int(N()["defiant"]["most"])))
 
 
 ## `n` of his life and barrier taken, by `src` (null: what burns or poisons him).
-func took(src, n: float) -> void:
+## (`soft`: how much of it his barrier took)
+func took(src, n: float, soft := 0.0) -> void:
 	if n <= 0.0:
 		return
 	for i in 3:
-		owed[i] = minf(hero.max_life, float(owed[i]) + n)
+		owed[i] = minf(hero.max_life, float(owed[i]) + n + soft * melds.count("barrier_more", i, 0.0))
+		big[i] = maxf(float(big[i]), n / maxf(1.0, hero.max_life))
+		# (RESENTFUL: a share of his life lost is a second waited)
+		wait[i] = float(wait[i]) + n / maxf(1.0, hero.max_life) / 0.05 * melds.count("hurt_wait", i, 0.0)
+	_late.append([clock, n])
+	while not _late.is_empty() and clock - float(_late[0][0]) > 1.0:
+		_late.pop_front()
+	melds.blow(src, n)
 	if src == null or not is_instance_valid(src) or not has.has("vengeance") or not src.has_method("damage") or src.dead:
 		return
 	var id: int = src.get_instance_id()
@@ -498,10 +627,31 @@ func took(src, n: float) -> void:
 	var back := 0.0
 	for i in 3:
 		back = maxf(back, float(_r(i).get("vengeance", 0.0)))
+	# (the melds of Vengeance behind: what they make of it)
+	var of := -1
+	for i in 3:
+		if float(_r(i).get("vengeance", 0.0)) > 0.0 and (of < 0 or float(_r(i)["vengeance"]) > float(_r(of)["vengeance"])):
+			of = i
+	back *= (1.0 + melds.sum("count2", "back_k", of)) * melds.count("back_part", of, 1.0) * (1.0 + melds.count("back_alone", of, 0.0) if alone(src) else 1.0)
+	if melds.count("back_crit", of, 0.0) > 0.0 and randf() * 100.0 < float(hero.stats["crit_chance"]):
+		back *= 1.0 + float(hero.stats["crit_mult"]) / 100.0
 	back = maxf(1.0, roundf(back * attack_damage()))
 	_did("vengeance", back)
 	hero._tell({"t": "hwVengeance", "m": src, "x0": hero.world.x, "y0": hero.world.y, "x1": src.world.x, "y1": src.world.y})
 	src.damage(back, "phys")
+	melds.gave(src, of, back)
+
+
+## VENGEFUL: the largest single blow since the last use, as a share of his life; what he took in the last second.
+var big := [0.0, 0.0, 0.0]
+var _late: Array = []
+var _armed_n := 0
+func late(_i: int) -> float:
+	var x := 0.0
+	for q in _late:
+		if clock - float(q[0]) <= 1.0:
+			x += float(q[1])
+	return x
 
 
 ## "Your attack damage": a tap's average hit, no word of its own in it.
