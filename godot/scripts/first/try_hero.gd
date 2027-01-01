@@ -165,6 +165,15 @@ func run(main, hero, d: String) -> void:
 			M.sight.see_all()
 		await _row("in town, stands", 1.2, func(_t: float) -> void: pass)
 		await _row("in town, goes", 2.4, func(t: float) -> void: h.auto_dir = Vector2.from_angle(t * 2.6))
+		# (out of the portal: thrown home, portal.gd HOMES)
+		var P = M.town.portal
+		if P != null:
+			h.auto_dir = Vector2.ZERO
+			h.world = Vector2(P.at.x + P.LANDS.x, P.at.y + P.LANDS.y)
+			h._place()
+			await _play(0.6)
+			P.come_out()
+			await _row("flies home", 1.7, func(_t: float) -> void: pass)
 	var sheet := Image.create(CUT.x * PICS, CUT.y * _pages.size(), false, Image.FORMAT_RGB8)
 	for y in _pages.size():
 		for x in _pages[y].size():
