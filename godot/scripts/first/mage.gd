@@ -38,6 +38,10 @@ var _aside := 0
 var _on := false
 ## (what she cast last)
 var _last := ""
+## (THE RULE OF HER LEFT HAND, 1 January 2027: on the staff all through her casts) since she last cast, seconds; the pictures that bring her home from a sweep when no other follows, and how far they are
+var _since := 99.0
+var _home := ""
+var _home_t := 0.0
 
 
 func name_of(a, list: int) -> String:
@@ -53,6 +57,15 @@ func name_of(a, list: int) -> String:
 		n = _last if _last != "" else n
 	elif n == "big_walk" and _aside != 0:
 		n += str(_aside)
+	elif n == "run" and lists.has("run_hold"):
+		# (between two casts she makes as she goes both hands stay on it; then her left lets go as its arm swings forward, in the same step)
+		var held := str(now.get("name", "")) == "run_hold"
+		if _since < 0.7 or held and _since < 1.3 and not int(now["i"]) in [6, 7, 8]:
+			if now.get("name", "") == "run":
+				now["name"] = "run_hold"
+			n = "run_hold"
+		elif held:
+			now["name"] = "run"
 	return n
 
 
@@ -74,11 +87,25 @@ func pic(a, side: int, list: int, i: int) -> Dictionary:
 func _shown(what: String, j: int, side: int) -> Dictionary:
 	var was := str(now.get("name", ""))
 	if what.begins_with("tap1"):
-		if not was.begins_with("tap1"):
-			_on = was.begins_with("tap3")
+		if not was.begins_with("tap1") or was.ends_with("_home"):
+			_on = was.begins_with("tap3") and not (was.ends_with("_home") and _home_t > 0.1)
 		if _on:
 			j = maxi(j, 2)
+	var dt: float = h.get_process_delta_time()
+	_since = 0.0 if MOVES.any(func(m: String) -> bool: return what.begins_with(m)) else _since + dt
+	if what == "stand" and lists.has(was + "_home"):
+		_home = was + "_home"
+		_home_t = 0.0
+	if what == "stand" and _home != "":
+		_home_t += dt
+		var k := int(_home_t * 30.0 + 0.01)
+		if k < int(lists[_home]["n"]):
+			return super(_home, k, side)
+	_home = ""
 	return super(what, j, side)
+
+
+const MOVES := ["tap", "hold", "ball", "spear", "nova", "big"]
 
 
 func with(f: Dictionary, side: int, dt: float) -> void:

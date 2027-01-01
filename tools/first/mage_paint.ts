@@ -1,6 +1,6 @@
 // WHO PAINTS THE MAGE FOR THE BAKE: art/first/mage.ts, on what hangs loose by art/first/mage_loose.ts.
 //   A MOVE THAT GOES ON FROM ANOTHER IS SWUNG AS ONE FILM WITH IT (`after`), so that hair, hat and robe never jump between two.
-import { RUN, RUN_TOWN, STAND, STAND_TOWN } from '../../src/art/first/mage_bones';
+import { RUN, RUN_HOLD, RUN_TOWN, STAND, STAND_TOWN } from '../../src/art/first/mage_bones';
 import type { MageKey, MageMove, SideName } from '../../src/art/first/mage_bones';
 import { filmOf } from '../../src/art/first/mage_loose';
 import type { MageFrame } from '../../src/art/first/mage_loose';
@@ -16,7 +16,7 @@ import type { Shot } from './bake';
 export type Side = (typeof SIDES)[number];
 export const NAME: Record<Side, SideName> = { front: 'se', back: 'ne', toward: 's', frontL: 'sw', sideL: 'w', backL: 'nw', away: 'n', side: 'e' };
 export const CANVAS = { w: 380, h: 300, ax: 190, ay: 200 };
-const LOOPS: Record<string, [MageMove, number]> = { stand: [STAND, 15], run: [RUN, 30], town_stand: [STAND_TOWN, 6], town_run: [RUN_TOWN, 30] };
+const LOOPS: Record<string, [MageMove, number]> = { stand: [STAND, 15], run: [RUN, 30], run_hold: [RUN_HOLD, 30], town_stand: [STAND_TOWN, 6], town_run: [RUN_TOWN, 30] };
 
 /** `m` with all it goes on from before it, and how many pictures (30 a second) those take. */
 function chain(m: Move): { film: MageMove; before: number } {
@@ -39,7 +39,7 @@ export function filmFor(name: string): MageFrame[] {
   }
   return f;
 }
-const ROUND = new Set(['stand', 'run', 'town_stand', 'town_run', 'big_walk', 'big_walk1', 'big_walk3']), KEPT = new Map<string, ReturnType<typeof paintMove>>();
+const ROUND = new Set(['stand', 'run', 'run_hold', 'town_stand', 'town_run', 'big_walk', 'big_walk1', 'big_walk3']), KEPT = new Map<string, ReturnType<typeof paintMove>>();
 export function paintedMage(name: string, i: number, side: Side): Shot {
   const F = filmFor(name), of = (p: ReturnType<typeof paintMage>): Shot => ({ w: CANVAS.w, h: CANVAS.h, d: p.px.d, ax: CANVAS.ax, ay: CANVAS.ay });
   if (!ROUND.has(name)) return of(paintMage(F[Math.min(F.length - 1, i)], NAME[side], CANVAS));

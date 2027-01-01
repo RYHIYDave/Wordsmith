@@ -214,6 +214,9 @@ func _three(small: Array, large: String, room_: Vector2, _taps: int, black: Colo
 	h.world = M._free_near(room - right * 1.6)
 	h._place()
 	h._turn(right)
+	if M._arg("part") == "tells":
+		await _tells(front)
+		return
 	if M._arg("part") == "finisher":
 		await _finisher(front)
 		return
@@ -394,4 +397,30 @@ func _finisher(front: Vector2) -> void:
 				print("FILM use %d: sweep %d, lands again %s" % [n, int(h.kit.sweep) + 1, h.cw.fin_live.get(0)])
 		h.auto_attack = false
 		await _go(1.5)
+	M.get_tree().quit()
+
+
+## (`--part=tells`: no film: which picture of which list is shown in each thirtieth of a second, on the log: her casts one after another, standing and going, and how she comes to rest)
+func _tells(front: Vector2) -> void:
+	for how in ["wave", "wave going", "ball", "spear", "orb", "nova", "roll"]:
+		var id: String = how.get_slice(" ", 0)
+		_tap_is(id if id in ["ball", "spear"] else "wave")
+		_hold_is(id if id in ["orb", "nova"] else "orb")
+		await _go(0.8)
+		var out := PackedStringArray()
+		var was := ""
+		for k in 150:
+			h.touch_aim = {0: h.world + front * 3.0, 1: h.world + front * 3.0}
+			h.auto_attack = id in ["wave", "ball", "spear"] and k < 88
+			if id in ["orb", "nova"] and k < 4:
+				_casts_hold(h.world + front * 2.5)
+			if id == "roll" and k == 1:
+				h.auto_roll = h.world + front * 2.0
+			h.auto_dir = _on_screen(front.rotated(0.5)) if how.ends_with("going") and k < 120 else Vector2.ZERO
+			await M.get_tree().process_frame
+			var n: String = str(h.first.now.get("name", "-")) if h.first != null else "-"
+			out.append(("%s:" % n if n != was else "") + str(h.first.now.get("i", -1)))
+			was = n
+		print("FILM 0 tells %s %s" % [how, " ".join(out)])
+		await _go(0.5)
 	M.get_tree().quit()

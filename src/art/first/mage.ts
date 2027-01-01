@@ -181,7 +181,10 @@ export function drawMage(f: MageFrame, side: SideName, size: Size, extra?: With)
     shell(b, `sleeve${n}`, M.robe, M.lining, S);
     // (the glove in it)
     tube(b, `glove${n}`, M.boot, [{ p: lerp3(el, ha, 0.36), x: 2.1, y: 2.1 }, { p: wrist, x: 1.65, y: 1.65 }, { p: lerp3(el, ha, 0.95), x: 1.7, y: 1.7 }], ref, 6);
-    if (L && Math.hypot(...sub(ha, way.grip)) > 7) openHand(b, M.skin, M.boot, ha, fa, more, 0.88 + 0.26 * clamp(more.open));
+    const off = L ? Math.hypot(...sub(add(way.grip, mul(way.way, dot(sub(ha, way.grip), way.way))), ha)) : 0;
+    // (off the staff and not open: loosely closed, its thumb ahead and up)
+    if (L && off > 2.5 && more.open < 0.15) fist(b, M.skin, M.boot, add(ha, mul(fa, 1.4)), flatTo([0.8, 0, 0.6], fa), sub(lerp3(el, ha, 0.7), ha), L);
+    else if (L && off > 2.5) openHand(b, M.skin, M.boot, ha, fa, more, 0.88 + 0.26 * clamp(more.open));
     else { const g = L ? add(way.grip, mul(way.way, dot(sub(ha, way.grip), way.way))) : way.grip; fist(b, M.skin, M.boot, g, way.way, sub(lerp3(el, ha, 0.7), g), L); }
   }
 

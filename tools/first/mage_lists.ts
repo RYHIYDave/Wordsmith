@@ -1,6 +1,6 @@
 // THE MAGE'S LISTS FOR THE GAME (tools/first/bake.ts): all she does, on her new figure. Her bones: art/first/mage_bones.ts; her casts: mage_moves.ts; the rest: mage_more.ts; who paints them: mage_paint.ts. What flies
 // from her is not in her pictures: godot/scripts/first/mage.gd, which also says which list is which of the game's (`hold` is the Orb; `nova`, `ball`, `spear` what a talent puts in a move's place).
-import { RUN, RUN_TOWN, STAND, STAND_TOWN, STAFF, staffOf } from '../../src/art/first/mage_bones';
+import { RUN, RUN_HOLD, RUN_TOWN, STAND, STAND_TOWN, STAFF, staffOf } from '../../src/art/first/mage_bones';
 import { MOVES } from '../../src/art/first/mage_more';
 import { filmFor, paintedMage, strokeFor } from './mage_paint';
 import { mageAt } from '../../src/art/first/mage_moves';
@@ -18,6 +18,8 @@ function roomOf(name: string, i: number): Room {
 }
 /** WHERE SHE MOVES SLOWLY a picture stands for two (after a blow has gone through; as the Beam pours): half the pictures to hold in memory, and nobody sees it. */
 const SLOW = (name: string, i: number): number => {
+  // (between two sweeps she stands wound up, and all but still)
+  if (/^tap\d$/.test(name) && i > 13) return 14 + 3 * Math.floor((i - 14) / 3);
   const from = name === 'big_walk' || /^big_walk\d/.test(name) ? 0 : name === 'big_on' ? 1 : /_walk/.test(name) ? (MOVES[name]?.hit ?? 5) + 4 : name === 'nova' || name === 'orb' ? 12 : /^(tap|ball|spear)/.test(name) ? 9 : name === 'big_end' ? 8 : name === 'fall' ? 16 : 1e9;
   return i <= from ? i : from + 2 * Math.floor((i - from) / 2);
 };
@@ -32,7 +34,7 @@ const ANSWER: Record<string, Record<string, unknown>> = {
 /** (the game's name of a move where it is not mine) */
 const SAID = (n: string): string => n.replace(/^orb/, 'hold');
 const lists: Record<string, FirstList> = {
-  stand: list('stand', Math.round(STAND.long * 15), { fps: 15 }), run: list('run', Math.round(RUN.long * 30), { stride: stride(RUN) }),
+  stand: list('stand', Math.round(STAND.long * 15), { fps: 15 }), run: list('run', Math.round(RUN.long * 30), { stride: stride(RUN) }), run_hold: list('run_hold', Math.round(RUN_HOLD.long * 30), { stride: stride(RUN_HOLD) }),
   town_stand: list('town_stand', Math.round(STAND_TOWN.long * 6), { fps: 6 }), town_run: list('town_run', Math.round(RUN_TOWN.long * 30), { stride: stride(RUN_TOWN) }),
 };
 for (const [n, m] of Object.entries(MOVES)) {

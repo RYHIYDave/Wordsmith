@@ -39,8 +39,8 @@ export function tools(b: Build, rest: Bones & More) {
   };
   /** Her right hand, where it is on her own floor, and the way the staff's stone points: round to her left, and up. */
   const H = (x: number, y: number, z: number, az: number, el: number, slide = 0, re = 0): P => ({ rhIn: 2, rhx: x, rhy: y, rhz: z, wAz: az, wEl: el, slide, re });
-  /** Her left hand free, spread `open`; or on the staff. */
-  const F = (x: number, y: number, z: number, open = 1, le = 0): P => ({ lhIn: 2, lhx: x, lhy: y, lhz: z, open, le });
+  /** Her left hand free, loosely closed, or `open` so far; or on the staff. */
+  const F = (x: number, y: number, z: number, open = 0, le = 0): P => ({ lhIn: 2, lhx: x, lhy: y, lhz: z, open, le });
   const G = (grip: number, le = 0): P => ({ grip, le, open: 0, light: 0 });
   /** Her feet: from where each stands at rest (ahead, to the left, up); the heel lifted over the ball; turned; the knee's way. */
   const L = (x: number, y: number, z = 0, heel = 0, turn = 6, knee = 5): P => ({ lfx: x, lfy: y, lfz: z + toes(heel), lfp: heel, lft: turn, lk: knee });
@@ -104,7 +104,7 @@ export function tools(b: Build, rest: Bones & More) {
     const { q, s, n } = bonesOf(m, f * FR), o: P = {};
     for (const k of BONES) (o as Record<string, number>)[k] = n[k];
     for (const k of MORE) (o as Record<string, number>)[k] = n[k];
-    o.yaw = n.yaw + turn;
+    for (const k of ['yaw', 'lft', 'rft', 'lk', 'rk'] as const) o[k] = n[k] + turn;
     Object.assign(o, { rhIn: 2, rhx: s.handR[0], rhy: s.handR[1], rhz: s.handR[2], wAz: q.wAz, wEl: q.wEl });
     if (n.held > 0.5) o.grip = n.grip; else Object.assign(o, { lhIn: 2, lhx: s.handL[0], lhy: s.handL[1], lhz: s.handL[2] });
     return o;
@@ -146,7 +146,7 @@ const TOP1: P = { ...L(-25, -2, 0, 0, 56, 30), ...R(8, -2, 11, 22, -14, -10), px
 const ON1: P = { ...L(-18, 0, 0, 50, 40, 22), ...R(32, -3, 0, 0, -2, -4), px: 13, py: 0, pz: -14, yaw: 14, twist: 14, pitch: 13, bend: 10, side: 0, faceUp: 6, power: 3, ...free, eyes: 1, mouth: 0.7 };
 export const tap1 = move('tap1', [
   at(0, HOME),
-  at(1.2, TOP1, { ...R(14, -3, 5, 12, -8, -8), px: -8, yaw: -36, twist: -36, pitch: 0, bend: -2, power: 1.4 }, H(2, -22, 48, -62, 8, 4), G(-10)),
+  at(1.6, TOP1, { ...R(13, -3, 6, 13, -9, -8), px: -9, yaw: -42, twist: -36, pitch: -1, bend: -3, power: 1.5 }, H(-5, -22, 50, -86, 8, 6), G(-11)),
   at(2.4, TOP1, { px: -11, yaw: -56, twist: -38 }, H(-20, -20, 54, -138, 6, 10), G(-14)),
   at(4, TOP1, { px: -13 }, H(-31, -12, 57, -186, 2, 14), G(-15)),
   at(4.5, ON1, { ...R(27, -3, 4, -4, -4, -5), px: 1, pz: -11, yaw: -26, twist: -18, pitch: 4, bend: 0 }, H(6, -24, 55, -92, 0, 14), G(-15)),
@@ -155,13 +155,13 @@ export const tap1 = move('tap1', [
   at(7.5, ON1, ROUND(0.5, 1), { px: 13.5, yaw: 40, twist: 32, pitch: 10, power: 2.2 }, H(27, 20, 53, 76, 6, 14), G(-15)),
   at(10, ON1, CALM, { ...L(-19, 0, 0, 40, 44, 26), px: 9, pz: -12, yaw: 54, twist: 40, pitch: 4, bend: 0, power: 1.6, mouth: 0.3 }, H(8, 26, 57, 118, 18, 14), G(-15)),
   at(14, ON1, CALM, { ...L(-20, 0, 0, 30, 48, 28), px: 4, pz: -11, yaw: 56, twist: 42, pitch: -1, bend: -5, power: 1.5, mouth: 0, eyes: 0.4 }, H(-2, 23, 62, 128, 40, 13), G(-14)),
-  at(19, HOME, { ...R(28, -3, 0, 0, -4, -6), px: 4, pz: -10, yaw: 20, twist: 8 }, H(12, 16, 46, 70, 10, 6), G(-13)),
-  at(23, HOME, { ...R(20, -3, 0, 0, -6, -8), px: -2, pz: -9, yaw: -6, twist: -30 }, H(12, -8, 36, 18, -2, 2), F(17, 8, 50)),
-  at(27, HOME),
+  // (it hums in her hands: she sinks and draws it back a little, ready to go the other way)
+  at(21, ON1, CALM, { ...L(-21, 0, 0, 22, 50, 29), px: 2, pz: -12.5, yaw: 58, twist: 42, pitch: -1, bend: -3, power: 1.8, mouth: 0, eyes: 0.5 }, H(-4, 22, 61, 131, 42, 13), G(-14)),
+  at(27, ON1, CALM, { ...L(-22, 0, 0, 16, 51, 29), px: 0, pz: -12, yaw: 59, twist: 42, pitch: -1, bend: -4, power: 2, mouth: 0, eyes: 0.6 }, H(-5, 21, 63, 131, 46, 13), G(-14)),
 ], { hit: HIT, next: NEXT });
 
 // TWO, TO HER RIGHT: she sinks back onto her left leg, the crystal low behind her; up off that leg, and it rips round the other way and rises, out high behind her right shoulder.
-const END1 = poseAt(tap1, NEXT);
+const END1 = poseAt(tap1, 27);
 const TOP2: P = { ...L(-25, -1, 0, 0, 52, 30), ...R(15, -2, 8, 16, -2, -4), px: -11, py: 1, pz: -15, yaw: 62, twist: 42, pitch: -2, bend: 6, side: -8, faceUp: 4, power: 2.3, ...free, ...UP(0.6), eyes: 0.7 };
 const ON2: P = { ...L(-14, 1, 0, 54, 30, 18), ...R(32, -3, 0, 0, -8, -8), px: 13, py: 0, pz: -9, yaw: -10, twist: -4, pitch: 2, bend: -7, side: 4, faceUp: 6, power: 3, ...free, eyes: 1, mouth: 0.8 };
 export const tap2 = move('tap2', [
@@ -175,14 +175,13 @@ export const tap2 = move('tap2', [
   at(7.5, ON2, ROUND(0.5, -1), { px: 13, yaw: -36, twist: -24, pitch: 0, bend: -9, power: 2.2 }, H(32, -20, 61, -46, 5, 14), G(-14)),
   at(10, ON2, CALM, { ...L(-15, 1, 0, 46, 34, 20), px: 10, pz: -10, yaw: -50, twist: -34, pitch: -2, bend: -10, power: 1.7, mouth: 0.4 }, H(16, -28, 66, -93, 18, 13), G(-13)),
   at(14, ON2, CALM, { ...L(-16, 1, 0, 40, 40, 26), ...R(31, -3, 0, 0, -12, -12), px: 8, pz: -12, yaw: -58, twist: -38, pitch: -2, bend: -8, power: 1.6, mouth: 0, eyes: 0.5 }, H(-3, -26, 66, -152, 26, 12), G(-12)),
-  at(19, HOME, { ...R(28, -3, 0, 0, -4, -6), px: 2, pz: -9, yaw: -30, twist: -34 }, H(0, -24, 50, -70, 24, 6), G(-10)),
-  at(23, HOME, { ...R(20, -3, 0, 0, -6, -8), px: -2, pz: -9, yaw: -10, twist: -38 }, H(10, -15, 36, -8, 2, 2), F(17, 8, 50)),
-  at(27, HOME),
-], { hit: HIT, next: NEXT, after: () => ({ m: tap1, f: NEXT }) });
+  at(21, ON2, CALM, { ...L(-17, 1, 0, 32, 42, 27), ...R(31, -3, 0, 0, -13, -12), px: 6, pz: -13.5, yaw: -60, twist: -38, pitch: -1, bend: -6, power: 1.9, mouth: 0, eyes: 0.5 }, H(-5, -25, 65, -155, 29, 12), G(-12)),
+  at(27, ON2, CALM, { ...L(-17, 1, 0, 26, 43, 28), ...R(31, -3, 0, 0, -14, -13), px: 5, pz: -12.5, yaw: -62, twist: -38, pitch: -1, bend: -7, power: 2.1, mouth: 0, eyes: 0.6 }, H(-4, -24, 66, -158, 34, 12), G(-12)),
+], { hit: HIT, next: NEXT, after: () => ({ m: tap1, f: 27 }) });
 
 // THREE, ONCE RIGHT ROUND: the staff has her and she goes after it, right round on the ball of her front foot, the staff hugged to her; she comes out of the turn with the other foot ahead and both
 // arms flung out to their ends. Hair and tails stand out round her like a wheel; it carries her on till she nearly goes over.
-const END2 = poseAt(tap2, NEXT);
+const END2 = poseAt(tap2, 27);
 const ON3: P = { ...R(-17, -3, 0, 58, -30, -18), ...L(37, 3, 0, 0, 6, 6), px: 19, py: 0, pz: -19, yaw: -366, twist: -8, pitch: 17, bend: 8, side: -2, faceUp: 6, power: 3, ...free, eyes: 1, mouth: 1 };
 export const tap3 = move('tap3', [
   at(0, END2),
@@ -196,10 +195,16 @@ export const tap3 = move('tap3', [
   at(7.5, ON3, { ...L(37, 3, 0, 0, -354, -354), ...R(-13, -3, 4, 50, -394, -380), px: 20, pz: -18, yaw: -386, twist: -24, pitch: 14, bend: 4, power: 2.7 }, ROUND(1, -1), H(46, -19, 56, -393, 8, 17), G(-15)),
   at(10, ON3, { ...L(37, 3, 0, 0, -356, -356), ...R(-14, -4, 0, 36, -398, -384), px: 15, pz: -15, yaw: -400, twist: -34, pitch: 4, bend: -4, power: 2.2, mouth: 0.9 }, CALM, H(29, -30, 61, -433, 15, 15), G(-13)),
   at(14, ON3, { ...L(33, 2, 0, 0, -354, -352), ...R(-15, -4, 0, 26, -400, -388), px: 9, pz: -13, yaw: -414, twist: -36, pitch: -2, bend: -9, power: 1.8, mouth: 0.6, eyes: 0.6 }, CALM, H(6, -31, 62, -494, 22, 13), G(-12)),
-  at(19, guard(-360), { ...L(8, 2, 3, 14, -340, -344), ...R(-2, -3, 3, 16, -380, -376), px: 0, pz: -7, yaw: -388, twist: -36 }, H(0, -23, 50, -428, 24, 6), G(-10)),
-  at(23, guard(-360), { ...L(-10, 2, 0, 0, -318, -336), ...R(14, -3, 1, 4, -366, -368), px: -3, pz: -8, yaw: -370, twist: -40 }, H(10, -15, 37, -368, 2, 2), F(17, 8, 50)),
-  at(27, guard(-360), { rft: GUARD.rft - 360, rk: GUARD.rk - 360, lft: GUARD.lft - 360, lk: GUARD.lk - 360 }),
-], { hit: HIT, next: NEXT, after: () => ({ m: tap2, f: NEXT }) });
+  // (her feet come back under her, the right one ahead again; the staff stays where it is, behind her: the first sweep follows from there)
+  at(20, guard(-360), { ...L(4, 2, 3, 14, -336, -342), ...R(0, -3, 3, 14, -376, -374), px: -3, pz: -8, yaw: -412, twist: -37, pitch: -2, bend: -6, power: 1.9, ...free, eyes: 0.5 }, H(-8, -24, 58, -494, 16, 12), G(-13)),
+  at(27, guard(-360), { ...L(-22, -1, 0, 0, -306, -330), ...R(13, -3, 5, 12, -370, -369), px: -10, pz: -9, yaw: -414, twist: -37, pitch: -3, bend: -6, power: 2.1, ...free, eyes: 0.6 }, H(-16, -21, 54, -492, 8, 10), G(-14)),
+], { hit: HIT, next: NEXT, after: () => ({ m: tap2, f: 27 }) });
+/** SHE LETS IT BE: from the end of each sweep back to where she stands (eleven pictures; the game shows them when no other cast follows: godot/scripts/first/mage.gd). Both hands bring the staff round before
+ *  her and down; there her left hand lets go and is at her hip by the short way. */
+const DONE = (name: string, m: Move, turn: number, a: P, b: P): Move => move(name, [at(0, poseAt(m, 27, turn)), at(3, HOME, a), at(7, HOME, b), at(10, HOME)], { after: () => ({ m, f: 27 }) });
+export const tap1_home = DONE('tap1_home', tap1, 0, { ...R(26, -3, 2, 4, -4, -6), px: 1, pz: -10.5, yaw: 30, twist: 16, bend: 0, ...H(12, 15, 50, 72, 18, 8), ...G(-13) }, { ...H(13, -4, 39, 24, 4, 3) });
+export const tap2_home = DONE('tap2_home', tap2, 0, { px: 0, pz: -10, yaw: -34, twist: -40, ...H(8, -20, 48, -66, 20, 7), ...G(-10) }, { ...H(8, -14, 37, -14, 2, 3) });
+export const tap3_home = DONE('tap3_home', tap3, 360, { px: -5, pz: -10, yaw: -32, twist: -40, ...H(5, -20, 46, -72, 12, 6), ...G(-10) }, { ...H(7, -14, 36, -16, 0, 2) });
 export const TAPS: Move[] = [tap1, tap2, tap3];
 
 // NOVA: the staff goes up in both hands as high as she reaches, hair, hat and robe rising with what gathers in it; it tips over forward, the butt comes up behind her, over her head, and down into the
@@ -215,41 +220,44 @@ const OUT = (k: number): P => ({ windX: -1100 * k, windY: 200 * k, windZ: 1500 *
 const SX = 13, SY = -25;
 export const nova = move('nova', [
   at(0, HOME),
-  at(1.6, RAISED, { ...L(-5, 3.5, 4, 14, 32, 26), ...R(4, -4, 2, 10, -24, -18), px: -5, pz: -5, yaw: -22, twist: -30, pitch: 0, bend: -4, power: 1.6, ...UP(0.6) }, V(8, -18, 60, 54, 2), G(-11)),
-  at(3.4, RAISED, V(1, -12, 86, 96, 2), G(-12)),
-  at(5, RAISED, { ...L(6, 6, 2, 16, 24, 20), px: -6, pitch: -10, bend: -17, power: 1.9 }, V(-8, -17, 86, 20, 0), G(-10)),
-  at(6, RAISED, { ...L(7, 7, 5, 10, 22, 22), px: -8, pz: 0, pitch: -11, bend: -18, power: 1.9 }, V(-14, -20, 83, -20, -2), G(-9)),
-  at(6.6, RAISED, { ...L(8, 8, 5, 0, 22, 24), px: -5, pz: -3, pitch: 0, bend: -6, power: 1.9 }, V(-2, -26, 80, -86, -2), F(6, 4, 80, 0.4)),
-  at(7.2, SLAM, { ...L(9, 9, 2, -4, 20, 28), px: -2, pz: -9, pitch: 10, bend: 2 }, V(6, -28, 74, -148, -3), F(14, -4, 76, 0.2)),
-  at(8, SLAM, OUT(0.8), V(SX, SY, 43, -271, -6), G(-9)),
-  at(9, SLAM, OUT(1.3), { pz: -23, bend: 18, mouth: 0.8 }, V(SX, SY, 43, -271, -6), G(-9)),
-  at(11.5, SLAM, OUT(1.2), { pz: -20, pitch: 12, bend: 2, faceUp: 14, power: 2.2, mouth: 1, yaw: -40 }, V(SX, SY, 43, -271, -6), G(-9)),
-  at(14, SLAM, OUT(0.9), { ...R(-16, -6, 0, 24, -50, -40), py: -2, pz: -15, yaw: -8, twist: -6, pitch: -2, bend: -10, side: -4, faceTurn: 4, faceUp: 12, power: 2.1, mouth: 1 }, V(SX, SY, 43, -270, -6), { ...F(7, 29, 61, 0.62, -10), light: 1.5, palmAz: 60, palmEl: 84 }),
-  at(18.5, SLAM, OUT(0.4), { ...R(-16, -6, 0, 18, -50, -40), py: -1, pz: -12, yaw: -4, twist: -4, pitch: -5, bend: -12, side: -5, faceTurn: 4, faceUp: 12, power: 1.9, mouth: 1, eyes: 0.8 }, V(SX, SY, 43, -270, -6), { ...F(6, 31, 63, 0.66, -10), light: 1.9, palmAz: 60, palmEl: 84 }),
-  at(22, HOME, { ...L(0, 5, 3, 10, 30, 24), ...R(-4, -4, 2, 12, -30, -24), px: -1, pz: -9, yaw: -8, twist: -20, bend: -4, power: 1.6 }, V(13, -21, 46, -290, 0), F(10, 22, 55)),
-  at(26, HOME, { ...L(-12, 3, 1, 4, 44, 29), ...R(12, -3, 1, 4, -10, -10), px: -4, pz: -9 }, V(11, -14, 38, -342), F(18, 7, 54)),
+  at(1.8, RAISED, { ...L(-5, 3.5, 4, 14, 32, 26), ...R(4, -4, 2, 10, -24, -18), px: -5, pz: -5, yaw: -24, twist: -32, pitch: 0, bend: -4, power: 1.6, ...UP(0.6) }, V(6, -15, 56, 74, -4), G(-9)),
+  at(3.2, RAISED, { yaw: -26, twist: -26 }, V(0, -12, 74, 60, -8), G(-8)),
+  at(4.6, RAISED, { ...L(6, 6, 2, 16, 24, 20), px: -7, pitch: -8, bend: -14, yaw: -36, twist: -32, power: 1.9 }, V(-7, -14, 76, -8, -10), G(-7)),
+  at(6, RAISED, { ...L(7, 7, 5, 10, 22, 22), px: -8, pz: 0, pitch: -9, bend: -14, yaw: -42, twist: -36, power: 1.9 }, V(-9, -15, 76, -24, -11), G(-6.5)),
+  at(6.5, RAISED, { ...L(8, 8, 5, 0, 22, 24), px: -5, pz: -3, pitch: 0, bend: -4, yaw: -48, twist: -38, power: 1.9 }, V(0, -19, 71, -80, -11), G(-6)),
+  at(7, SLAM, { ...L(9, 9, 2, -4, 20, 28), px: -3, pz: -7, pitch: 7, bend: 0, yaw: -50, twist: -35 }, V(6, -22, 67, -138, -10), G(-6)),
+  at(8, SLAM, OUT(0.8), V(SX, SY, 43, -271, -6), G(-8)),
+  at(9, SLAM, OUT(1.3), { pz: -23, bend: 18, mouth: 0.8 }, V(SX, SY, 43, -271, -6), G(-8)),
+  at(9.4, SLAM, OUT(1.2), { pz: -22, pitch: 14, bend: 6, faceUp: 12, power: 2.2, mouth: 1, yaw: -42 }, V(SX, SY, 43, -271, -6), G(-8)),
+  // (one arm thrown open: she laughs at what she has done; and back on the staff)
+  at(12.8, SLAM, OUT(1), { ...R(-16, -6, 0, 28, -50, -40), py: -2, pz: -18, yaw: -25, twist: -14, pitch: 6, bend: -2, side: 0, faceTurn: 10, faceUp: 12, power: 2.1, mouth: 1 }, V(SX, SY, 43, -270, -6), { ...F(20, 6, 43, 0.25, -10), light: 0.5, palmAz: 60, palmEl: 84 }),
+  at(16, SLAM, OUT(0.8), { ...R(-16, -6, 0, 24, -50, -40), py: -2, pz: -15, yaw: -8, twist: -6, pitch: -2, bend: -10, side: -4, faceTurn: 4, faceUp: 12, power: 2.1, mouth: 1 }, V(SX, SY, 43, -270, -6), { ...F(7, 29, 61, 0.5, -10), light: 1.4, palmAz: 60, palmEl: 84 }),
+  at(17.5, SLAM, OUT(0.6), { ...R(-16, -6, 0, 22, -50, -40), py: -2, pz: -15, yaw: -8, twist: -6, pitch: -2, bend: -10, side: -4, faceTurn: 4, faceUp: 12, power: 2.1, mouth: 1 }, V(SX, SY, 43, -270, -6), { ...F(7, 29, 61, 0.5, -10), light: 1.2, palmAz: 60, palmEl: 84 }),
+  at(20.2, SLAM, OUT(0.3), { ...L(6, 8, 0, 0, 22, 29), ...R(-14, -5, 0, 18, -46, -36), py: -2, pz: -13.5, yaw: -22, twist: -17, pitch: 0, bend: -4, side: -2, faceTurn: 7, faceUp: 10, power: 1.8, mouth: 0.9 }, V(SX, SY + 2, 44, -271, -5), { ...F(19, 5, 43, 0, -10), light: 0, palmAz: 60, palmEl: 84 }),
+  at(24, SLAM, { ...L(0, 6, 1, 4, 28, 27), ...R(-6, -4.5, 1, 14, -34, -28), px: 0, py: -1, pz: -11, yaw: -30, twist: -30, pitch: 4, bend: 2, side: 0, faceTurn: 4, faceUp: 6, power: 1.5, mouth: 0.5, eyes: 0.4, ...free }, V(13, -23, 42, -292, -3), G(-8)),
+  at(26.3, HOME, { ...L(-9, 4, 3, 6, 40, 28), ...R(9, -3, 2, 6, -14, -12), px: -3, pz: -9, yaw: -12, twist: -38 }, V(11, -14, 38, -330), G(-9)),
   at(30, HOME),
 ], { hit: NOVA_HIT, next: 20 });
 
 // ORB: it is there between her fingers and grows too big for them; the staff goes up over her shoulder and hangs down her back, her front knee comes up; then she strides out and cracks it over like a
 // whip, and the orb tears loose from the crystal and flies to where she wants it. The staff runs on down past her left hip and takes her shoulders round with it.
 export const ORB_HIT = 8;
-const TOPO: P = { ...L(4, -2, 11, 20, 2, 4), ...R(-22, 2, 0, 0, -64, -46), px: -21, py: -1, pz: -9, yaw: -72, twist: -30, pitch: -16, bend: -20, side: -4, faceUp: 8, power: 2.6, light: 3.9, open: 1, ...UP(0.9), eyes: 0.9, mouth: 0.3 };
+const TOPO: P = { ...L(4, -2, 11, 20, 2, 4), ...R(-22, 2, 0, 0, -64, -46), px: -21, py: -1, pz: -9, yaw: -72, twist: -30, pitch: -16, bend: -20, side: -4, faceUp: 8, power: 2.6, light: 3.9, open: 0.42, palmAz: -62, palmEl: 18, ...UP(0.9), eyes: 0.9, mouth: 0.3 };
 const ONO: P = { ...L(43, -5, 0, 0, 4, 6), ...R(-8, 2, 0, 58, -28, -18), px: 26.5, py: 0, pz: -20, yaw: 14, twist: 14, pitch: 26, bend: 18, side: 0, faceUp: 8, power: 3, light: 0, eyes: 1, mouth: 0.9 };
 export const orb = move('orb', [
   at(0, HOME),
-  at(2, TOPO, { ...L(12, -4, 3, 14, 2, 6), ...R(-16, 2, 0, 0, -58, -42), px: -8, yaw: -56, twist: -20, pitch: 0, bend: -4, power: 1.6, light: 1.5 }, H(-11, -21, 48, -150, 66, 4), F(23, 2, 55)),
-  at(4, TOPO, { px: -14, yaw: -68, twist: -28, bend: -14 }, H(-16, -14, 66, 176, 36, 10), F(20, -1, 58)),
-  at(6, TOPO, H(-31, -12, 60, 176, -10, 14), F(13, -2, 59)),
-  at(7, TOPO, { px: -23.5, light: 4.4 }, H(-32, -12, 59, 176, -14, 14), F(13, -2, 59)),
-  at(7.5, ONO, { ...L(28, -4, 6, -4, 4, 6), px: 4, pz: -10, yaw: -40, twist: -14, pitch: 4, bend: -6, power: 2.8, light: 4.4 }, H(8, -13, 76, 174, 62, 14), F(14, 10, 54)),
-  at(8, ONO, BLAST(1), H(57, -3, 49, 2, -4, 14), F(-8, 19, 31)),
-  at(9, ONO, BLAST(0.9), { px: 27.5, pz: -21, yaw: 20, twist: 18 }, H(52, 2, 46, 10, -7, 15), F(-8, 20, 30)),
-  at(10.5, ONO, BLAST(0.5), { px: 26, pz: -20, yaw: 26, twist: 22, bend: 18, pitch: 22, power: 2.4 }, H(46, 9, 43, 28, -10, 14), F(-6, 23, 32)),
-  at(14, ONO, CALM, { px: 18, pz: -17, yaw: 36, twist: 30, bend: 10, pitch: 13, power: 1.7, mouth: 0.6 }, H(29, 19, 42, 72, -4, 13), F(-6, 24, 34)),
-  at(18, ONO, CALM, { ...L(38, -5, 0, 0, 4, 6), px: 14, pz: -15, yaw: 36, twist: 30, bend: 6, pitch: 8, power: 1.4, mouth: 0.2, eyes: 0.4 }, H(18, 21, 46, 104, 8, 11), F(-6, 23, 38)),
-  at(22, HOME, { ...L(26, -5, 0, 0, 3, 6), ...R(-14, 2, 0, 20, -44, -30), px: 7, pz: -11, yaw: 14, twist: 14, bend: 8 }, H(20, 10, 42, 66, 8, 6), F(2, 21, 46)),
-  at(26, HOME, { ...L(0, 0, 2, 10, 24, 18), ...R(6, -2, 2, 8, -20, -16), px: 0, pz: -7, yaw: -34, twist: -10 }, H(12, -10, 33, 14, 0), F(17, 8, 54)),
+  at(2, TOPO, { ...L(12, -4, 3, 14, 2, 6), ...R(-16, 2, 0, 0, -58, -42), px: -8, yaw: -56, twist: -20, pitch: 0, bend: -4, power: 1.6, light: 1.5, open: 0.3 }, H(-11, -21, 48, -150, 66, 4), F(15, 7, 41, 0.3)),
+  at(4, TOPO, { px: -14, yaw: -68, twist: -28, bend: -14 }, H(-16, -14, 66, 176, 36, 10), F(9, 3, 46, 0.42)),
+  at(6, TOPO, H(-31, -12, 60, 176, -10, 14), F(2, 2, 47, 0.42)),
+  at(7, TOPO, { px: -23.5, light: 4.4 }, H(-32, -12, 59, 176, -14, 14), F(1, 2, 47, 0.42)),
+  at(7.5, ONO, { ...L(28, -4, 6, -4, 4, 6), px: 4, pz: -10, yaw: -40, twist: -14, pitch: 4, bend: -6, power: 2.8, light: 4.4, open: 0.42, palmAz: -40, palmEl: 10 }, H(8, -13, 76, 174, 62, 14), F(24, 7, 48, 0.42)),
+  at(8, ONO, BLAST(1), { open: 0.3, palmAz: -10, palmEl: 30 }, H(57, -3, 49, 2, -4, 14), F(47, 13, 39, 0.3)),
+  at(9, ONO, BLAST(0.9), { px: 27.5, pz: -21, yaw: 20, twist: 18, open: 0.1 }, H(52, 1, 42, 8, -6, 15), F(42, 13, 35, 0.1)),
+  at(11, ONO, BLAST(0.5), { px: 25.5, pz: -20, yaw: 26, twist: 22, bend: 18, pitch: 21, power: 2.4 }, H(46, 8, 37, 26, -6, 14), G(-14)),
+  at(14, ONO, CALM, { px: 18, pz: -17, yaw: 36, twist: 30, bend: 10, pitch: 13, power: 1.7, mouth: 0.6 }, H(31, 18, 40, 68, -2, 13), G(-14)),
+  at(18, ONO, CALM, { ...L(38, -5, 0, 0, 4, 6), px: 14, pz: -15, yaw: 34, twist: 28, bend: 6, pitch: 8, power: 1.4, mouth: 0.2, eyes: 0.4 }, H(20, 20, 45, 96, 8, 11), G(-13)),
+  at(22, HOME, { ...L(26, -5, 0, 0, 3, 6), ...R(-14, 2, 0, 20, -44, -30), px: 7, pz: -11, yaw: 14, twist: 14, bend: 8 }, H(20, 12, 42, 66, 8, 6), G(-12)),
+  at(26, HOME, { ...L(0, 0, 2, 10, 24, 18), ...R(6, -2, 2, 8, -20, -16), px: 0, pz: -7, yaw: -34, twist: -10 }, H(12, -10, 33, 14, 0)),
   at(30, HOME),
 ], { hit: ORB_HIT, next: 20 });
 
@@ -263,34 +271,34 @@ export const ball = move('ball', [
   at(4, TOPB, { px: -13 }, H(-29, -15, 42, -180, -20, 14), G(-15)),
   at(4.5, ONB, { ...R(27, -3, 4, -4, -4, -5), px: 1, pz: -14, yaw: -24, twist: -18, pitch: 8, bend: 8 }, H(6, -22, 42, -88, -24, 12), G(-15)),
   at(5, ONB, BLAST(0.9), H(41, -2, 62, 2, 22, 14), G(-15)),
-  at(6, ONB, BLAST(0.7), { px: 11, pz: -8, pitch: -6, bend: -12, yaw: 28, twist: 24 }, H(28, 12, 76, 44, 46, 14), G(-14)),
-  at(7.5, ONB, BLAST(0.3), { px: 8, pz: -7, pitch: -8, bend: -14, yaw: 38, twist: 30, power: 2.2 }, H(8, 18, 80, 122, 44, 13), G(-12)),
-  at(10, ONB, CALM, { px: 5, pz: -8, pitch: -7, bend: -12, yaw: 44, twist: 32, power: 1.6, mouth: 0.4, ...R(28, -3, 0, 0, -4, -4) }, H(-6, 16, 76, 160, 24, 12), G(-12)),
-  at(14, ONB, CALM, { ...L(-20, 0, 0, 28, 46, 27), ...R(26, -3, 0, 0, -4, -5), px: 2, pz: -9, pitch: -3, bend: -6, yaw: 38, twist: 24, power: 1.4, mouth: 0, eyes: 0.4 }, H(-2, 16, 70, 148, 34, 10), G(-12)),
-  at(19, HOME, { ...R(28, -3, 0, 0, -4, -6), px: 2, pz: -9, yaw: 10, twist: -10 }, H(12, 4, 52, 60, 34, 5), G(-11)),
-  at(23, HOME, { ...R(20, -3, 0, 0, -6, -8), px: -2, pz: -9 }, H(12, -10, 37, 14, 2, 2), F(17, 8, 50)),
+  at(6, ONB, BLAST(0.7), { px: 11, pz: -8, pitch: -6, bend: -12, yaw: 28, twist: 24 }, H(29, 12, 70, 44, 42, 14), G(-14)),
+  at(7.5, ONB, BLAST(0.3), { px: 8, pz: -7, pitch: -8, bend: -14, yaw: 38, twist: 30, power: 2.2 }, H(11, 21, 63, 112, 34, 13), G(-13)),
+  at(10, ONB, CALM, { px: 5, pz: -8, pitch: -5, bend: -9, yaw: 46, twist: 32, power: 1.6, mouth: 0.4, ...R(28, -3, 0, 0, -4, -4) }, H(0, 23, 57, 130, 30, 12), G(-13)),
+  at(14, ONB, CALM, { ...L(-20, 0, 0, 28, 46, 27), ...R(26, -3, 0, 0, -4, -5), px: 2, pz: -9, pitch: -3, bend: -6, yaw: 42, twist: 28, power: 1.4, mouth: 0, eyes: 0.4 }, H(1, 22, 55, 124, 32, 10), G(-13)),
+  at(19, HOME, { ...R(28, -3, 0, 0, -4, -6), px: 2, pz: -9, yaw: 22, twist: 8 }, H(14, 13, 46, 70, 16, 5), G(-12)),
+  at(23, HOME, { ...R(20, -3, 0, 0, -6, -8), px: -2, pz: -9 }, H(12, -10, 36, 14, 2, 2)),
   at(27, HOME),
 ], { hit: HIT, next: NEXT });
 
-// SPEAR (a talent's, in the Wave's place): the staff drawn back behind her as far as she reaches, all her weight on the back leg, the other knee up, the open hand burning before her; then the longest
-// step she has: heel, hip, shoulder, arm, staff in one line, everything on her blown back. It bucks up in her one hand; she hangs on to it.
+// SPEAR (a talent's, in the Wave's place): the staff drawn back behind her as far as she reaches, all her weight on the back leg, the other knee up, both hands on it; then the longest
+// step she has: heel, hip, shoulder, arms, staff in one line, everything on her blown back. It bucks up in her hands; she hangs on to it.
 const SPEAR_HIT = 6;
-const TOPS: P = { ...L(-19, 4, 0, 0, 62, 46), ...R(11, -2, 13, 26, -6, -4), px: -16.5, py: 1, pz: -10, yaw: -64, twist: -36, pitch: -10, bend: -8, side: 4, faceUp: 4, power: 2.8, light: 2.4, open: 1, ...UP(1.2), eyes: 1, mouth: 0.2 };
-const ONS: P = { ...L(-16.5, 5, 0, 54, 28, 14), ...R(33, -4, 0, 0, -6, -6), px: 12, py: 0, pz: -17.5, yaw: 46, twist: 24, pitch: 13, bend: 4, side: 0, faceUp: 6, power: 3, light: 1.4, open: 1, eyes: 1, mouth: 1, palmAz: 150, palmEl: 20 };
+const TOPS: P = { ...L(-19, 4, 0, 0, 62, 46), ...R(11, -2, 13, 26, -6, -4), px: -16.5, py: 1, pz: -10, yaw: -64, twist: -36, pitch: -10, bend: -8, side: 4, faceUp: 4, power: 2.8, ...free, ...UP(1.2), eyes: 1, mouth: 0.2 };
+const ONS: P = { ...L(-16.5, 5, 0, 54, 28, 14), ...R(33, -4, 0, 0, -6, -6), px: 12, py: 0, pz: -17.5, yaw: 46, twist: 24, pitch: 13, bend: 4, side: 0, faceUp: 6, power: 3, ...free, eyes: 1, mouth: 1 };
 export const spear = move('spear', [
   at(0, HOME),
-  at(1.6, TOPS, { ...L(-15, 4, 0, 8, 54, 40), ...R(15, -3, 6, 14, -6, -4), px: -8, pz: -7, yaw: -34, twist: -36, pitch: -3, bend: -4, power: 2, light: 1.6, ...UP(0.8) }, H(4, -20, 54, -40, 24, 8), F(22, 6, 56)),
-  at(3.2, TOPS, { px: -14 }, H(-16, -19, 57, -128, 12, 12), F(25, 1, 57)),
-  at(5, TOPS, { px: -18.5 }, H(-28, -12, 51, -179, -6, 14), F(26, -1, 57)),
-  at(5.5, ONS, { ...L(-18, 5, 0, 22, 46, 30), ...R(27, -3, 7, -6, -6, -5), px: 0, pz: -12, yaw: -14, twist: -10, pitch: 2, bend: 0, light: 2 }, H(6, -15, 74, 176, 70, 14), F(-2, 26, 62)),
-  at(6, ONS, BLAST(1.25), H(47, -4, 58, 0, 3, 14), F(-27, 13, 27)),
-  at(7, ONS, BLAST(1.35), { ...L(-14.5, 5, 0, 60, 26, 12), px: 14.5, pz: -18.5, pitch: 17 }, H(50, -4, 57, 0, 0, 16), F(-27, 13, 27)),
-  at(8, ONS, BLAST(1.1), { ...L(-14.5, 5, 0, 60, 26, 12), px: 14.2, pz: -18.2, pitch: 15, power: 2.8 }, H(48, -5, 60, -1, 9, 14), F(-27, 13, 28)),
-  at(10, ONS, BLAST(0.5), { ...L(-16, 5, 0, 44, 32, 18), ...R(32, -4, 0, -8, -8, -7), px: 9, pz: -14.5, yaw: 36, twist: 20, pitch: 2, bend: -6, power: 2.2, mouth: 0.5 }, H(36, -8, 65, -3, 42, 12), F(-22, 18, 30)),
-  at(12.5, ONS, CALM, { ...L(-17, 5, 0, 24, 40, 26), ...R(24, -4, 0, 0, -12, -10), px: 4, pz: -11, yaw: 16, twist: 8, pitch: -3, bend: -10, power: 1.7, mouth: 0, eyes: 0.8 }, H(25, -12, 65, -8, 72, 10), F(-16, 23, 33)),
-  at(15, ONS, CALM, { ...L(-17, 5, 0, 18, 42, 28), ...R(24, -4, 0, 0, -12, -10), px: 3.5, pz: -10, yaw: 6, twist: 4, pitch: -1, bend: -6, power: 1.4, mouth: 0, eyes: 0.5 }, H(21, -13, 61, -172, 84, 8), F(-10, 24, 37)),
-  at(20, HOME, { ...L(-16, 3, 0, 8, 46, 30), ...R(20, -4, 0, 0, -8, -8), px: -1, pz: -8.6, yaw: 0, twist: -24 }, H(16, -14, 47, -4, 40, 4), F(10, 14, 50)),
-  at(24, HOME, { ...R(17, -3, 0, 0, -6, -8), px: -3, pz: -8.5 }, H(11, -13, 36, 1, 4), F(18, 5, 54)),
+  at(1.8, TOPS, { ...L(-15, 4, 0, 8, 54, 40), ...R(15, -3, 6, 14, -6, -4), px: -8, pz: -7, yaw: -38, twist: -36, pitch: -3, bend: -4, power: 2, ...UP(0.8) }, H(-2, -20, 53, -62, 20, 8), G(-11)),
+  at(3.2, TOPS, { px: -14 }, H(-17, -18, 56, -130, 10, 12), G(-14)),
+  at(5, TOPS, { px: -18.5 }, H(-32, -11, 55, -179, -4, 14), G(-15)),
+  at(5.5, ONS, { ...L(-18, 5, 0, 22, 46, 30), ...R(27, -3, 7, -6, -6, -5), px: 0, pz: -12, yaw: -14, twist: -10, pitch: 2, bend: 0 }, H(8, -14, 70, 176, 70, 14), G(-14)),
+  at(6, ONS, BLAST(1.25), H(47, -3, 56, 0, 2, 14), G(-15)),
+  at(7, ONS, BLAST(1.35), { ...L(-14.5, 5, 0, 60, 26, 12), px: 14.5, pz: -18.5, pitch: 17 }, H(50, -3, 55, 0, 0, 16), G(-15)),
+  at(8, ONS, BLAST(1.1), { ...L(-14.5, 5, 0, 60, 26, 12), px: 14.2, pz: -18.2, pitch: 15, power: 2.8 }, H(48, -4, 57, -1, 8, 14), G(-15)),
+  at(10, ONS, BLAST(0.5), { ...L(-16, 5, 0, 44, 32, 18), ...R(32, -4, 0, -8, -8, -7), px: 9, pz: -14.5, yaw: 24, twist: 14, pitch: 2, bend: -6, power: 2.2, mouth: 0.5 }, H(34, -6, 60, -3, 36, 12), G(-14)),
+  at(12.5, ONS, CALM, { ...L(-17, 5, 0, 24, 40, 26), ...R(24, -4, 0, 0, -12, -10), px: 4, pz: -11, yaw: 8, twist: 2, pitch: -3, bend: -10, power: 1.7, mouth: 0, eyes: 0.8 }, H(25, -9, 59, -8, 54, 10), G(-13)),
+  at(15, ONS, CALM, { ...L(-17, 5, 0, 18, 42, 28), ...R(24, -4, 0, 0, -12, -10), px: 3.5, pz: -10, yaw: 2, twist: -4, pitch: -1, bend: -6, power: 1.4, mouth: 0, eyes: 0.5 }, H(22, -10, 54, -8, 48, 8), G(-12)),
+  at(20, HOME, { ...L(-16, 3, 0, 8, 46, 30), ...R(20, -4, 0, 0, -8, -8), px: -1, pz: -8.6, yaw: 0, twist: -24 }, H(16, -12, 44, 0, 24, 4), G(-10)),
+  at(24, HOME, { ...R(17, -3, 0, 0, -6, -8), px: -3, pz: -8.5 }, H(8, -12, 35, 2, 0)),
   at(28, HOME),
 ], { hit: SPEAR_HIT, next: NEXT });
 
@@ -325,14 +333,14 @@ export const big_end = move('big_end', [
   at(1, BRACE, { ...L(-26, -2, 0, 50, 40, 22), px: 7, pitch: 27, windX: 900, windZ: 60, rise: 0.2 }, ...HOSE(21, 40, 0, 10)),
   at(3, BRACE, { ...L(-18, -2, 1, 60, 40, 22), px: 14, pz: -18, pitch: 30, bend: 16, power: 1.6, mouth: 0.5, yaw: -20, twist: -8, windX: 1300, windZ: 120, rise: 0.3 }, H(31, -11, 47, 0, 26, 5), G(16)),
   at(5, BRACE, { ...L(-16, -2, 0, 54, 42, 24), px: 12, pz: -15, pitch: 18, bend: 8, power: 1.5, mouth: 0.6, yaw: -18, twist: -10, windX: 500, windZ: 60, rise: 0.2 }, H(28, -12, 54, -2, 46, 4), G(15)),
-  at(9, BRACE, CALM, { ...L(-18, 0, 0, 34, 46, 28), px: 3, pz: -10, pitch: 0, bend: -9, yaw: -18, twist: -14, faceUp: 14, faceTilt: -8, power: 1.4, mouth: 0.9, windX: -700, windZ: 100 }, H(18, -13, 56, -2, 56, 3), F(8, 21, 56, 0.6)),
-  at(13, HOME, { ...L(-19, 1, 0, 14, 48, 31), ...R(20, -3, 0, 0, -8, -9), px: -3, pz: -8, pitch: 0, bend: -8, faceUp: 12, faceTilt: -8, power: 1.2, mouth: 0.6, windX: -300 }, H(15, -14, 50, 0, 46, 2), F(8, 19, 55)),
-  at(17, HOME, { ...R(17, -3, 0, 0, -6, -8), px: -4, pz: -8.4 }, H(11, -13, 37, 2, 6), F(17, 8, 55)),
+  at(9, BRACE, CALM, { ...L(-18, 0, 0, 34, 46, 28), px: 3, pz: -10, pitch: 0, bend: -9, yaw: -18, twist: -14, faceUp: 14, faceTilt: -8, power: 1.4, mouth: 0.9, windX: -700, windZ: 100 }, H(19, -11, 52, -2, 44, 3), G(13)),
+  at(13, HOME, { ...L(-19, 1, 0, 14, 48, 31), ...R(20, -3, 0, 0, -8, -9), px: -3, pz: -8, pitch: 0, bend: -8, faceUp: 12, faceTilt: -8, power: 1.2, mouth: 0.6, windX: -300 }, H(13, -12, 44, 2, 26, 2), G(12)),
+  at(17, HOME, { ...R(17, -3, 0, 0, -6, -8), px: -4, pz: -8.4 }, H(6, -12, 34, 2, 2)),
   at(20, HOME),
 ], { after: () => ({ m: big_in, f: 10 }) });
 
 /** All of them by name. */
-export const CASTS: Record<string, Move> = { tap1, tap2, tap3, nova, orb, ball, spear, big_in, big_on, big_end };
+export const CASTS: Record<string, Move> = { tap1, tap2, tap3, nova, orb, ball, spear, big_in, big_on, big_end, tap1_home, tap2_home, tap3_home };
 /** What art/first/mage_more.ts poses her with besides. */
 export const POSER = { ...T, HOME, CALM, BRACE, STORM, HOSE, guard };
 /** A move of mine as art/first/mage_bones.ts tells one, so that her painter takes it: a key at every 60th of a second. */
