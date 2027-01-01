@@ -31,7 +31,7 @@ const at = (f: number, ...p: P[]): Key3 => ({ at: f * FR, pose: Object.assign({}
 
 const FIELDS = ['px', 'py', 'pz', 'yaw', 'pitch', 'roll', 'twist', 'bend', 'side', 'faceTurn', 'faceUp', 'faceTilt', 'lhx', 'lhy', 'lhz', 'rhx', 'rhy', 'rhz', 'le', 're', 'lfx', 'lfy', 'lfz', 'lfp', 'lft', 'rfx', 'rfy', 'rfz', 'rfp', 'rft', 'lk', 'rk', 'lkUp', 'rkUp', 'wAz', 'wEl', 'pAz', 'pEl', 'out', 'pt', 'hunch', 'shrug'] as const;
 /** A key he flows through (`flow`): his hips are there first, then his chest, his shoulders' hands a little after it: so many pictures before and after. */
-type Flow = Key3 & { flow?: number };
+interface Flow extends Key3 { flow?: number }
 const LEAD: Partial<Record<(typeof FIELDS)[number], number>> = { px: -1, py: -1, pz: -1, yaw: -1, pitch: -0.7, twist: -0.45, bend: -0.45, side: -0.45, hunch: -0.45, lhx: 0.3, lhy: 0.3, lhz: 0.3, rhx: 0.3, rhy: 0.3, rhz: 0.3, wAz: 0.5, wEl: 0.5, pAz: 0.5, pEl: 0.5 };
 /** One curve through every key, never past one. `going`: how fast each thing goes as it begins (a second). */
 export function smooth(keys: readonly Flow[], rest: Bones, round = false, going?: Record<string, number>): Key3[] {
@@ -203,16 +203,16 @@ const SINKS: Key3[] = [
   at(4, R(10, -6, 0, 0, -6, -10), L(-12, 7, 0, 20, 24, 20), T(0, -20, 0, 0, 4, 2, 0, 6), face(0, -10, 0), rf(4, -8, -25, -80, -20), lf(4, 8, -25, 80, -20)),
 ];
 // `hold_end`: he stands up out of it close behind them, and as he is up the blade is in: the right from under, the left across before their throat. Tall, narrow, quite still; then he draws it out.
-const BEHIND: Key3[] = [
+const BEHIND: Flow[] = [
   at(0, R(-14, -6, 0, 20, -20, -14), L(10, 5, 0, 0, 2, 8), T(-10, -30, 10, 10, 26, 22, 0, 12), face(0, 0, 0), rf(16, 4, -16, 20, 0), lf(14, 4, -12, -60, -10)),
   at(1, R(-14, -6, 0, 20, -20, -14), L(10, 5, 0, 0, 2, 8), T(-10, -30, 10, 10, 26, 22, 0, 12), face(0, 0, 0), rf(16, 4, -16, 20, 0), lf(14, 4, -12, -60, -10)),
   at(6, R(-17, -6, 0, 24, -20, -14), L(12, 5, 0, 0, 2, 8), T(-16, -24, -44, -32, 16, 14, 0, 8), face(0, 2, 0), rf(-20, -12, -15, -164, -24), lf(18, 6, -7, -60, 0)),
-  at(7, R(-22, -6, 0, 56, -12, -8), L(17, 5, 0, 0, 0, 6), T(0, -4, 26, 22, 14, -2, 0, 0, 0), face(0, -8, 0), rf(22, 7, -7, 6, 14), lf(20, -9, -9, -76, 8, -14)),
-  at(8.5, R(-22, -6, 0, 60, -12, -8), L(17, 5, 0, 0, 0, 6), T(3, -2, 30, 24, 13, -4, 0, 0, 0), face(0, -10, 0), rf(23, 8, -3, 4, 18), lf(19, -10, -9, -80, 8, -14)),
+  at(7, R(-22, -6, 0, 56, -12, -8), L(17, 5, 0, 0, 0, 6), T(0, -4, 26, 22, 14, -2, 0, 0, 0), face(0, -8, 0), rf(23, -4, -7, -4, 14), lf(19, 4, -18, 20, -20, -14)),
+  at(8.5, R(-22, -6, 0, 60, -12, -8), L(17, 5, 0, 0, 0, 6), T(3, -2, 30, 24, 13, -4, 0, 0, 0), face(0, -10, 0), rf(24, -4, -3, -6, 16), lf(19, 4, -18, 20, -20, -14)),
   // (he leans on it, and gives in his knee, as long as it is in; then draws it out, round his own side, and goes home on the same way)
-  at(13.4, R(-22, -6, 0, 60, -12, -8), L(17, 5, 0, 0, 0, 6), T(6, -6.5, 22, 15, 19, 2, 0, 3, 0), face(0, -7, 0), rf(20, 5, -7, 2, 12), lf(18, -8, -11, -78, 4, -14)),
-  { ...at(19, R(-22, -6, 0, 44, -14, -10), L(18, 5, 0, 0, 2, 8), T(-5, -13, -30, -24, 14, 4, 0, 4, 0), face(0, -6, 0), rf(-14, -22, -8, -154, -8), lf(8, 19, -6, 104, 0)), flow: 1 },
-  { ...at(21.6, R(-18, -6, 0, 32, -12, -12), L(6, 6, 0, 4, 8, 14), T(-7, -16, -32, -24, 16, 8, 0, 8, 0.2), face(0, -5, 0), rf(-14, -20, -12, -158, -12), lf(7, 19, -9, 108, -2)), flow: 0.6 },
+  at(13.4, R(-22, -6, 0, 60, -12, -8), L(17, 5, 0, 0, 0, 6), T(6, -6.5, 22, 15, 19, 2, 0, 3, 0), face(0, -7, 0), rf(21, -5, -7, -8, 10), lf(19, 4, -18, 20, -20, -14)),
+  { ...at(19, R(-22, -6, 0, 44, -14, -10), L(18, 5, 0, 0, 2, 8), T(-5, -13, -30, -24, 14, 4, 0, 4, 0), face(0, -6, 0), rf(-2, -24, -18, -110, -30), lf(8, 19, -6, 104, 0)), flow: 1 },
+  { ...at(21.6, R(-18, -6, 0, 32, -12, -12), L(6, 6, 0, 4, 8, 14), T(-7, -16, -32, -24, 16, 8, 0, 8, 0.2), face(0, -5, 0), rf(-2, -22, -20, -140, -35), lf(6, 20, -19, 108, -30)), flow: 0.6 },
   at(30, {}),
 ];
 /** FROM ONE TO THE NEXT (marks to spare): a tenth of a second each. Half out of the shadow, the cut, and back into it: each of the four is the end of one of his stabs. */
@@ -222,7 +222,7 @@ const FLICK: Key3[] = [
   at(0, R(10, -6, 0, 0, -8, -10), L(-14, 6, 0, 20, 24, 20), T(0, -24, 0, 0, 22, 16, 0, 12), face(0, -4, 0), rf(8, -12, -22, -120, -30), lf(8, 12, -22, 120, -30)),
   at(4, R(8, -5, 0, 0, -10, -8), L(-9, 5, 0, 8, 22, 16), T(0, -5, 4, 0, 2, 2, 0, 6, 0), face(0, -14, 0), rf(10, -12, -22, 150, -20), lf(10, 12, -22, -150, -20)),
   at(6, R(8, -5, 0, 0, -10, -8), L(-9, 5, 0, 8, 22, 16), T(0, -3, 4, 0, -2, -2, 0, 4, 0), face(0, -18, 0), rf(-6, -23, -18, -130, -38), lf(-6, 23, -18, 130, -38)),
-  at(13, R(8, -5, 0, 0, -10, -8), L(-9, 5, 0, 8, 22, 16), T(0, -3.4, 4, 0, -2, -2, 0, 4, 0), face(0, -18, 0), rf(-7, -21, -21, -134, -44), lf(-7, 21, -21, 134, -44)),
+  at(12.5, R(8, -5, 0, 0, -10, -8), L(-9, 5, 0, 8, 22, 16), T(0, -6.5, 4, 0, 4, 3, 0, 7, 0), face(0, -10, 0), rf(-2, -20, -22, -134, -44), lf(-2, 20, -22, 134, -44)),
   at(20, {}), at(21, {}),
 ];
 // ---------------------------------------------------------------------------------------------
@@ -297,14 +297,14 @@ export const MOVES: Record<string, AfMove> = {
   tap4: stab(3, {}, { swept: [['r', 6, 6], ['l', 6, 6], ['r', 9, 10], ['l', 9, 10]] }),
   in2: late(1, W2, 0.36), in3: late(2, W3, 0.33), in4: late(3, W4, 0.52),
   hold: move('hold', 4, SINKS, { grip: [[0, 10, 20], [3, 14, 20]], hit: 3, fromStand: true, sink: [0, 24, 52, 99], cape: (t) => ({ air: [-0.25, 0, 0.55 * over(t, 0, 2)], floats: 1.4 }) }),
-  hold_end: evened(move('hold_end', 31, BEHIND, { grip: [[0, 14, 20], [4, 14, 20], [5, 58, 62], [6, 102, 104], [7, 130, 130], [13, 130, 130], [17, 128, 104], [20, 120, 96], [29, 10, 20], [30, 10, 20]], hit: 7, home: true, cuts: [7, 15], sink: [99, 99, 99, 99, 50, 38, 20], swept: [['r', 15, 16]], cape: (t) => ({ air: [-0.5, 0, over(t, 3, 5) * 0.2 - 0.5 * over(t, 7, 9)] }) }), [[16, 30, 1.2]]),
+  hold_end: evened(move('hold_end', 31, BEHIND, { grip: [[0, 14, 20], [4, 14, 20], [5, 58, 62], [6, 102, 104], [7, 130, 130], [13, 130, 130], [17, 128, 104], [20, 120, 96], [29, 10, 20], [30, 10, 20]], hit: 7, home: true, cuts: [7, 15], sink: [99, 99, 99, 99, 50, 38, 20], cape: (t) => ({ air: [-0.5, 0, over(t, 3, 5) * 0.2 - 0.5 * over(t, 7, 9)] }) }), [[16, 30, 1.2]]),
   step_low: move('step_low', 3, cutOf(H1, E1, W2), { hit: 1, sink: [26, 0, 30], swept: [['r', 1, 1]] }),
   step_over: move('step_over', 3, cutOf(H2, E2, W3), { hit: 1, sink: [26, 0, 30], swept: [['l', 1, 1]] }),
   step_round: move('step_round', 3, cutOf(H3, E3, B4), { hit: 1, sink: [30, 0, 36], swept: [['r', 1, 1]] }),
   step_up: move('step_up', 3, cutOf(E4, A4, S4), { hit: 1, sink: [26, 0, 30], swept: [['r', 1, 1], ['l', 1, 1]] }),
   flick: move('flick', 22, FLICK, { grip: [[0, 128, 128], [1.5, 124, 124], [6, 14, 18], [20, 10, 20], [21, 10, 20]], hit: 6, home: true, sink: [30, 12] }),
-  big_in: move('big_in', 24, [at(0, {}), at(5, SHUT(0.6)), at(7, SHUT(0.1)), at(15, SHUT(0)), at(23, SHUT(0))], { flush: [14, 14], fromStand: true, cape: (t) => ({ wrap: over(t, 1, 5), long: 1.12 - 0.1 * over(t, 2, 6), floats: 1 - 0.7 * over(t, 4, 9) }) }),
-  big_1: move('big_1', 12, held3(0, 0), { loop: true, flush: [14, 14], cape: () => ({ wrap: 1, long: 1.02, floats: 0.3 }) }),
+  big_in: move('big_in', 24, [at(0, {}), at(5, SHUT(0.6)), at(8, SHUT(0.15)), at(13, SHUT(0.02, { pz: -15.2, hunch: 11 })), at(17.6, SHUT(0.14, { pz: -19.4, hunch: 16 })), at(23, SHUT(0))], { flush: [14, 14], fromStand: true, cape: (t) => ({ wrap: over(t, 1, 5), long: 1.12 - 0.1 * over(t, 2, 6), floats: 1 - 0.35 * over(t, 4, 9) }) }),
+  big_1: move('big_1', 12, held3(0, 0), { loop: true, flush: [14, 14], cape: () => ({ wrap: 1, long: 1.02, floats: 0.65 }) }),
   big_2: move('big_2', 12, held3(0.45, 0), { loop: true, flush: [14, 14], cape: () => ({ wrap: 0.93, long: 1.0, floats: 1.2, lift: 0.3 }) }),
   big_3: move('big_3', 12, held3(0.9, 0.5), { loop: true, flush: [14, 14], cape: () => ({ wrap: 0.86, long: 1.0, floats: 2, lift: 0.75 }) }),
   big_walk: move('big_walk', 24, Array.from({ length: 13 }, (_, i) => at(i * 2, SHUT(0.4, { ...creep(i / 12, CREPT), pz: -19 - 0.8 * Math.cos((i / 6) * Math.PI * 2), yaw: -4 * Math.cos((i / 12) * Math.PI * 2) }))), { loop: true, flush: [14, 14], cape: () => ({ wrap: 0.95, long: 1.0, floats: 1.2, lift: 0.3 }) }),

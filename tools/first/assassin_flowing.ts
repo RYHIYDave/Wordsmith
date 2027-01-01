@@ -1,8 +1,8 @@
 // DOES HE FLOW: three things, measured in every move, picture by picture as the game shows them (thirty a second).       npx tsx tools/first/assassin_flowing.ts [all | move ...] [px=1]
 //   STEP    outside the strike no joint goes farther from one picture to the next than a sixth of his height
 //   CORNER  the path of a hand has none: where it goes faster than half of that before and after, it does not turn more than 75 degrees in one picture
-//   SAME    (px=1) no picture is the one before: dots that differ, from four of his sides, the least of them
-//   HEAD    (the end of the third, the breath before the fourth) from no side does a blade run across his head for more than two pictures (an arm that is lowered goes by it)
+//   SAME    (px=1) no picture is the one before: dots that differ, from four of his sides, the least of them (but as he lies dead)
+//   HEAD    (the end of the third, the breath before the fourth, Deathblow) from no side does a blade run across his head for more than two pictures (an arm that is lowered goes by it)
 // The strike of a move (`hit`, the rip of the fourth, the draw of Deathblow) is told beside it, with how far the fastest joint goes in it.
 import { COMBO, MOVES, posed } from '../../src/art/first/assassin_moves';
 import type { AfMove } from '../../src/art/first/assassin_moves';
@@ -28,8 +28,8 @@ const tell = async (m: AfMove): Promise<void> => {
       if (la > MOST / 2 && lb > MOST / 2 && !strike && !hits.includes(i - 1)) { const t = (Math.acos((a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / la / lb) * 180) / Math.PI; if (t > 75) said.push(`CORNER at ${i - 1} ${h} ${t.toFixed(0)}`); }
     }
   }
-  if (m.name === 'tap3' || m.name === 'tap4') for (const side of AF_SIDES) for (const h of ['R', 'L'] as const) {
-    const see = seer(side, 0, 0), bad: string[] = [], [a0, b0] = m.name === 'tap3' ? [(m.hit as number) + 1, 10] : [0, 5];
+  if (['tap3', 'tap4', 'hold_end'].includes(m.name)) for (const side of AF_SIDES) for (const h of ['R', 'L'] as const) {
+    const see = seer(side, 0, 0), bad: string[] = [], [a0, b0] = m.name === 'tap3' ? [(m.hit as number) + 1, 10] : m.name === 'tap4' ? [0, 5] : [7, 24];
     for (let i = a0; i <= b0; i++) {
       const { s, q } = S[i], w = h === 'R' ? heading(q.wAz, q.wEl) : heading(q.pAz, q.pEl), f = h === 'R' ? s.handR : s.handL, a = see(add(f, mul(w, -4))), b = see(add(f, mul(w, AF_DAGGER.tip))), c = see(s.head), vx = b[0] - a[0], vy = b[1] - a[1], u = ((c[0] - a[0]) * vx + (c[1] - a[1]) * vy) / (vx * vx + vy * vy || 1), d = Math.hypot(a[0] + vx * u - c[0], a[1] + vy * u - c[1]);
       if (u > 0 && u < 1 && d < AF_BODY.headR[1] + 1) bad.push(`${i}:${d.toFixed(0)}`);
@@ -41,7 +41,7 @@ const tell = async (m: AfMove): Promise<void> => {
     const { frame } = await import('../../src/art/first/assassin_frames');
     const F = (i: number): Uint8ClampedArray[] => (['frontL', 'side', 'away', 'toward'] as const).map((s) => frame(m.name, i, s, true).px.d as Uint8ClampedArray);
     let was = F(0), least = 1e9, at = 0;
-    for (let i = 1; i < m.frames; i++) { const now = F(i); now.forEach((d, k) => { let n = 0; for (let o = 0; o < d.length; o += 4) if (d[o] !== was[k][o] || d[o + 1] !== was[k][o + 1] || d[o + 2] !== was[k][o + 2] || d[o + 3] !== was[k][o + 3]) n++; if (n < least) { least = n; at = i; } if (n < 25 && (m.sink?.[i] ?? 0) < 99) said.push(`SAME ${i - 1}=${i} ${k}: ${n}`); }); was = now; }
+    for (let i = 1; i < m.frames; i++) { const now = F(i); now.forEach((d, k) => { let n = 0; for (let o = 0; o < d.length; o += 4) if (d[o] !== was[k][o] || d[o + 1] !== was[k][o + 1] || d[o + 2] !== was[k][o + 2] || d[o + 3] !== was[k][o + 3]) n++; if (n < least) { least = n; at = i; } if (n < 25 && (m.sink?.[i] ?? 0) < 99 && !(m.name === 'fall' && i > 44)) said.push(`SAME ${i - 1}=${i} ${k}: ${n}`); }); was = now; }
     row.push(`| least new dots ${least} at ${at}`);
   }
   wrong += said.length;

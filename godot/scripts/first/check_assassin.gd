@@ -80,7 +80,7 @@ func run(F) -> void:
 		await M.get_tree().process_frame
 		h._down_for = s
 		await shot.call("fall_%.1f" % s)
-	_told("he falls in his own pictures", h.first.now["name"] == "fall" and int(h.first.now["i"]) >= 29, "%s %d" % [h.first.now["name"], h.first.now["i"]])
+	_told("he falls in his own pictures", h.first.now["name"] == "fall" and int(h.first.now["i"]) >= 58, "%s %d" % [h.first.now["name"], h.first.now["i"]])
 	h.alive = true
 	h._down_for = 0.0
 	await F._play(0.3)

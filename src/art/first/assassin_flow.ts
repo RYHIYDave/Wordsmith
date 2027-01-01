@@ -31,6 +31,23 @@ function curtain(s: Skeleton, rods: readonly Rod[], t: number, c: Cape): V3[][] 
   }
   return rows;
 }
+/** How far each of its columns is torn at the hem, dots. */
+const TORN = [4, 0, 6, 1, 9, 2, 0, 7, 1, 4, 0, 8, 2, 0, 5, 1, 7, 0, 3, 1, 5];
+/** THROWN OPEN: ONE BROAD CLOTH between his two fists, behind him. Its upper edge hangs in a bow from each shoulder to the fist; it falls in a few large calm folds nearly to the floor, a little lifted outward,
+ *  and only its hem is torn. `beat`: where it is in its slow breath (radians). */
+function spread(s: Skeleton, beat: number): V3[][] {
+  const cf = norm([s.upper[0][0], s.upper[0][1], 0], [1, 0, 0]), rows: V3[][] = Array.from({ length: ROWS }, () => []), mid = lerp3(s.shoulderL, s.shoulderR, 0.5);
+  for (let j = 0; j < COLS; j++) {
+    const sd = 1 - 2 * ALONG[j], far = clamp((Math.abs(sd) - 0.2) / 0.8), sh = sd > 0 ? s.shoulderL : s.shoulderR, ha = sd > 0 ? s.handL : s.handR, out = norm([ha[0] - mid[0], ha[1] - mid[1], 0], [0, 1, 0]);
+    const at: V3 = far > 0 ? lerp3(sh, ha, far) : lerp3(mid, sh, Math.abs(sd) / 0.2), top: V3 = add(add(at, [0, 0, 1.5 - 30 * far * (1 - far)]), mul(cf, -3 - 5 * (1 - far)));
+    const hem = 6 + 15 * Math.abs(sd) ** 2.6 + TORN[j] * 1.15 + 1.2 * Math.sin(beat + sd * 2);
+    for (let i = 0; i < ROWS; i++) {
+      const k = i / (ROWS - 1), low = k ** 0.55, fold = 5.4 * low * Math.sin(ALONG[j] * Math.PI * 2 * 3 + 0.35 * Math.sin(beat - k * 2)) + 1.3 * low * Math.sin(beat - k * 2.4 + sd * 3);
+      rows[i].push(add(add([top[0], top[1], top[2] + (hem - top[2]) * k], mul(cf, -7 * Math.sin(Math.PI * k * 0.8) * (1 - 0.5 * far) + fold)), mul(out, far * (11 * k ** 1.3 + 1.6 * low * Math.sin(beat - k * 2)))));
+    }
+  }
+  return rows;
+}
 function pushed(p: V3, out: V3, rods: readonly Rod[], more: number): V3 {
   let a = p;
   for (const r of rods) {
@@ -94,6 +111,7 @@ export function flowing(n: number, fps: number, at: (t: number) => Skeleton, cap
       }
       rows.push(row);
     }
+    if (open > 0) { const q = spread(s, t * beat(2.6) + 0.6); rows.forEach((r, i) => { rows[i] = r.map((p, j) => lerp3(p, q[i][j], open)); }); }
     if (wrap > 0) { const q = curtain(s, now.rods, (t * beat(2.6)) / 2.6, c); out.push(rows.map((r, i) => r.map((p, j) => lerp3(p, q[i][j], wrap)))); continue; }
     out.push(rows);
   }

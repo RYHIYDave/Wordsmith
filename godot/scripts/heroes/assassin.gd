@@ -50,8 +50,10 @@ func chain() -> int:
 	return 4 if large() else 3
 
 
-## How long each of the four takes, as a share of what one took: in all as long as four took. He strikes three times, and a fourth; then he is still.
-const TEMPO := [0.64, 0.64, 0.85, 1.87]
+## How long each of the four takes, as a share of what one took: in all as long as four took. And how much longer than one wind-up his are: the first out of his stillness, the fourth with both arms far back
+## (the second and the third are wound up out of the blow before: src/art/first/assassin_moves.ts COMBO).
+const TEMPO := [0.78, 0.64, 0.78, 1.8]
+const WIND := [1.667, 1.0, 1.0, 2.0]
 func _use_basic_as(at: Vector2) -> void:
 	super._use_basic(at)
 	if not large():
@@ -63,10 +65,9 @@ func _use_basic_as(at: Vector2) -> void:
 		if d.length() < 1.15 + m.r + float(T["tune"]["swingStep"]) * 1.0 and d.dot(h.face) > 0.0:
 			var room_: float = maxf(0.0, d.length() - m.r - 1.0)
 			swing_step["v"] = h.face * minf((swing_step["v"] as Vector2).length(), room_)
-	# (both arms go far back for the last of them)
-	if blow == 3 and not windup.is_empty():
-		var more: float = windup["t"]
-		windup["t"] = more * 2.0
+	if not windup.is_empty():
+		var more: float = float(windup["t"]) * (float(WIND[clampi(blow, 0, 3)]) - 1.0)
+		windup["t"] = float(windup["t"]) + more
 		attack["wind"] = float(attack["wind"]) + more
 		attack["t"] = float(attack["t"]) + more
 

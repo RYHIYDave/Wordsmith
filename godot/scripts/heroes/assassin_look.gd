@@ -143,6 +143,9 @@ func floor_things() -> void:
 			var o := at(Vector2(q["x"], q["y"]))
 			piece(self, o, [[-4, 1], [0, -2], [8, 0], [2, 3]], Color(0.05, 0.04, 0.1, 0.5))
 	for q in _paid:
+		if large():
+			_cut_across(at(q["at"], 34.0), float(q["t"]) / PAID_FOR)
+			continue
 		var f: Array = kit.h.art.more["things"]["paid_behind"]["at"][_paid_pic(q["t"])]
 		# (in his own grain, as on his page: one dot of it as large as one of his)
 		thing(self, f, at(q["at"], 34.0), [f[4], f[5]], _tint(), 1.0)
@@ -257,6 +260,42 @@ func _over_him(p: Vector2, up: float) -> float:
 	if not _hides(p):
 		return up
 	return maxf(up, Iso.to_screen(p.x, p.y).y - Iso.to_screen(kit.h.world.x, kit.h.world.y).y + 100.0)
+
+
+## DEATHBLOW IS IN: one short broad cut of light across whom it went into, white at its heart, and a few splinters off its end. It opens in a blink, and goes out from where it began.
+const LIGHT := ["#167fb4", "#22b4d6", "#3fd9e8", "#9df6f2", "#ffffff"]
+## (its lanes, as the trails of his blades have them: where each lies across it, how light it is, how far back it runs)
+const LANES := [[0.0, 0.16, 0.2, 0.8], [0.16, 0.36, 0.8, 1.0], [0.36, 0.62, 1.5, 1.0], [0.62, 0.72, 0.1, 0.84], [0.72, 0.88, 0.5, 0.92], [0.88, 1.0, -0.7, 0.66]]
+func _cut_across(o: Vector2, t: float) -> void:
+	var way := Vector2(1.0, -0.42).normalized()
+	var n := way.orthogonal()
+	var open := clampf(t * 4.0 + 0.6, 0.0, 1.0)
+	var gone := clampf((t - 0.3) / 0.7, 0.0, 1.0)
+	var spot := func(v: float, across: float) -> Vector2:
+		# (broadest past its middle, run out to a point at both its ends, a little bent; in whole dots)
+		var u := clampf((v - gone * 0.9) / (1.0 - gone * 0.9), 0.0, 1.0)
+		var w := 27.0 * pow(sin(PI * pow(u, 1.5)), 0.75) * (1.0 - 0.6 * gone)
+		return (o + way * (v - 0.5) * 96.0 * open + n * (-7.0 * sin(PI * v) + (across - 0.5) * w)).round()
+	for i in 16:
+		var a := i / 16.0
+		var b := (i + 1) / 16.0
+		if b <= gone * 0.9 + 0.02:
+			continue
+		for l: Array in LANES:
+			if 1.0 - a > float(l[3]):
+				continue
+			var tone := clampi(roundi(1.0 + 2.2 * pow(a, 1.1) + float(l[2]) - 1.6 * gone), 0, 4)
+			var q := PackedVector2Array([spot.call(a, l[0]), spot.call(b, l[0]), spot.call(b, l[1]), spot.call(a, l[1])])
+			if absf((q[1] - q[0]).cross(q[3] - q[0])) + absf((q[2] - q[1]).cross(q[3] - q[1])) > 1.0:
+				draw_primitive(PackedVector2Array([q[0], q[1], q[2]]), PackedColorArray([Color(LIGHT[tone]), Color(LIGHT[tone]), Color(LIGHT[tone])]), PackedVector2Array())
+				draw_primitive(PackedVector2Array([q[0], q[2], q[3]]), PackedColorArray([Color(LIGHT[tone]), Color(LIGHT[tone]), Color(LIGHT[tone])]), PackedVector2Array())
+	# (a few splinters the way it went)
+	for i in 3:
+		var a := way.rotated([-0.42, 0.05, 0.4][i])
+		var far: float = [40.0, 54.0, 42.0][i] * (0.8 + 0.5 * t)
+		var long: float = [8.0, 11.0, 7.0][i] * (1.0 - gone)
+		if long > 2.0:
+			draw_colored_polygon(PackedVector2Array([o + a * far + a.orthogonal() * 1.6, o + a * (far + long), o + a * far - a.orthogonal() * 1.6, o + a * (far - long * 0.5)]), Color(LIGHT[3]))
 
 
 ## The way of a knife in the air: one clean cyan, white at its heart, tapering to a point `far` dots behind it.

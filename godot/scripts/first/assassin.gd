@@ -7,8 +7,8 @@ extends "res://scripts/first/first.gd"
 ## The five tones of a blade as painted (src/art/first/assassin.ts BLADE), darkest first; the same five of each pair of daggers (heroes/assassin.gd colours).
 const BLADE := ["#1f1e50ff", "#40568cff", "#86a8c2ff", "#dcebeeff", "#fffef8ff"]
 const PAIRS := {"plain": [], "black_glass": ["#07061a", "#131236", "#2c2450", "#5e5294", "#c8f4fa"], "bone": ["#3a2c40", "#7a6258", "#b48e68", "#e6c68c", "#fbf0cc"], "copper": ["#3c1626", "#7a322e", "#ac5638", "#e2865a", "#ffdcb4"]}
-## The one tone of his trail (src/art/first/assassin_stroke.ts).
-const TRAIL := "#40e0eeff"
+## The five tones of his trail (src/art/first/assassin_stroke.ts AIR), and which of a word's own row (swipe_true.gd TONES) each is then.
+const TRAIL := {"#167fb4ff": 5, "#22b4d6ff": 4, "#3fd9e8ff": 3, "#9df6f2ff": 2, "#ffffffff": 0}
 ## How broad his shadow is on the floor as he goes into it and comes up (dots), and as it darts.
 const POOL := 29.0
 const DART := 17.0
@@ -45,6 +45,15 @@ func pic(a, side: int, list: int, i: int) -> Dictionary:
 	return _shown(q[0], j, side)
 
 
+## The picture of each of the first three in which the next takes over from it (src/art/first/assassin_moves.ts COMBO).
+const HANDS_ON := [11, 9, 11]
+## Whether the blow before is still in him, so that this one is wound up straight out of it (`b`: which of the four); else he winds up out of his guard.
+func _flows(b: int) -> bool:
+	if b == 0 or now.is_empty():
+		return b == 0
+	return now["name"] == "tap%d" % b and int(now["i"]) < int(HANDS_ON[b - 1]) + 7
+
+
 func _moving() -> bool:
 	return h.kit._way_of() >= 0
 
@@ -70,7 +79,7 @@ func _his(a, list: int) -> Array:
 		_was_attack = {}
 	elif not is_same(at, _was_attack):
 		_was_attack = at
-		_tap = {"n": "tap%d" % (int(at.get("blow", 0)) + 1), "at": kit._clock - float(at["age"]), "wind": float(at["wind"]), "pace": float(at.get("pace", 1.0))} if int(at["skill"]) == 0 else {}
+		_tap = {"n": "tap%d" % (int(at.get("blow", 0)) + 1), "at": kit._clock - float(at["age"]), "wind": float(at["wind"]), "pace": float(at.get("pace", 1.0)), "late": not _flows(int(at.get("blow", 0)))} if int(at["skill"]) == 0 else {}
 		if int(at["skill"]) != 1 or float(at["age"]) < float(at["wind"]):
 			_come = -1.0
 	if str(kit.move.get("kind", "")) == "chain":
@@ -110,6 +119,8 @@ func _his(a, list: int) -> Array:
 		var L: Dictionary = lists[_tap["n"]]
 		var t: float = kit._clock - float(_tap["at"]) - float(_tap["wind"])
 		var j := int((1.0 + t / maxf(0.01, float(_tap["wind"]))) * float(L["hit"]) + 0.01) if t < 0.0 else int(L["hit"]) + int(t * 30.0 * float(_tap["pace"]) + 0.01)
+		if j < int(L["hit"]) and bool(_tap["late"]):
+			return [str(_tap["n"]).replace("tap", "in"), j]
 		if j < int(L["n"]) and (not at.is_empty() or not _moving()):
 			return [_tap["n"], j]
 		_tap = {}
@@ -196,8 +207,7 @@ func _list_for(look_: String) -> Texture2D:
 			elif look_ == "shade":
 				k = Color("#3fdff0", 0.55 if k.a > 0.95 else 0.0)
 			elif look_.begins_with("word "):
-				# (his trail is of one tone and white: the bright one of the word's own)
-				k = Color(swipe().TONES[look_.trim_prefix("word ")][3]) if c == TRAIL else k
+				k = Color(swipe().TONES[look_.trim_prefix("word ")][TRAIL[c]]) if TRAIL.has(c) else k
 			elif at >= 0 and not (PAIRS.get(look_, []) as Array).is_empty():
 				k = Color(PAIRS[look_][at])
 			cols.append_array(PackedByteArray([k.r8, k.g8, k.b8, k.a8]))

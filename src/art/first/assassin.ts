@@ -41,7 +41,7 @@ const strips: Stuff = { ...drape, bold: 1.7, whole: 9 };
 const jade: Stuff = { tones: JADE, shade: cloth(-0.5), rim: 0.3, under: 0.8, whole: 5 };
 const jadeDim: Stuff = { ...jade, most: 1 };
 /** (thrown open: all of it alight) */
-const jadeLit: Stuff = { ...jade, shade: (d) => Math.max(1.55, cloth(0.45)(d)) };
+const jadeLit: Stuff = { ...jade, most: 2, whole: 14, shade: (d) => Math.max(0.55, cloth(-0.15)(d)) };
 const suit: Stuff = { tones: SUIT, shade: cloth(-0.1), rim: 0.5, under: 0.8, whole: 4 };
 const linen: Stuff = { tones: LINEN, shade: cloth(0.1), rim: 0.4, under: 0.7, whole: 4 };
 const bone: Stuff = { tones: BONE, shade: (d) => (d.sun > 0.45 ? 2.3 + 1.9 * d.nl : 1.55 + 0.7 * clamp(-d.nx) + 0.4 * d.ny), rim: 0.3, under: 0.5, whole: 3 };
@@ -389,6 +389,8 @@ function soothed(rows: Hang): V3[][] {
 
 // --- THE CLOAK: whole down to his hips, then in long points; each a fold of its own, a ridge down its middle, lit on one side and dark on the other
 function cloak(f: Form, rows: Hang, lining: Stuff, whole = 1.6): void {
+  // (thrown open it is one broad cloth, whole to its torn hem)
+  if (whole >= 3.5) { f.begin('cloak', drape); f.loft(rows.map((r) => r.slice()), { open: true, back: lining }); return; }
   const M = LINES >> 1;
   const nrm = (i: number, j: number): V3 => { const r0 = calm[Math.max(0, i - 1)], r1 = calm[Math.min(ROWS - 1, i + 1)], st = Math.floor(j / LINES) * LINES; return norm(cross(sub(calm[i][st + LINES - 1], calm[i][st]), sub(r1[j], r0[j]))); };
   // (the ridge stands out the more the lower)
@@ -397,7 +399,7 @@ function cloak(f: Form, rows: Hang, lining: Stuff, whole = 1.6): void {
   f.loft(ridged.slice(0, WHOLE + 1), { open: true, back: lining });
   POINTS.forEach((_, i) => {
     f.begin(`point${i}`, strips);
-    const strip = Array.from({ length: ROWS - WHOLE }, (_2, r) => { const row = ridged[WHOLE + r].slice(i * LINES, i * LINES + LINES), e = r / (ROWS - 1 - WHOLE), k = whole >= 3.5 ? 1 - Math.max(0, (e - 0.42) / 0.58) * 0.97 : whole >= 3 ? 1 - 0.97 * Math.min(1, e * 1.12) ** 0.8 : 1 - e ** whole * 0.97; return row.map((p) => lerp3(row[M], p, k)); });
+    const strip = Array.from({ length: ROWS - WHOLE }, (_2, r) => { const row = ridged[WHOLE + r].slice(i * LINES, i * LINES + LINES), e = r / (ROWS - 1 - WHOLE), k = whole >= 3 ? 1 - 0.97 * Math.min(1, e * 1.12) ** 0.8 : 1 - e ** whole * 0.97; return row.map((p) => lerp3(row[M], p, k)); });
     f.loft(strip, { open: true, back: lining });
   });
 }

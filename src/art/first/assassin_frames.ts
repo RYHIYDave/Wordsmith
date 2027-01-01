@@ -34,7 +34,7 @@ export function cloakOf(name: string): { rows: Hang[] } {
   // (what ends in his guard ends as he stands there, his cloak too: laid back where it hangs then, little by little)
   const rest = standing()[0], mix = (i: number, e: number): void => { rows[i] = rows[i].map((r, a) => r.map((p, b) => lerp3(p, rest[a][b], e))); };
   if (m.home) { const N = 9; for (let i = Math.max(0, m.frames - N); i < m.frames; i++) { const u = (i - (m.frames - N) + 1) / N; mix(i, u * u * (3 - 2 * u)); } }
-  if (m.fromStand) for (let i = 0; i < 4; i++) mix(i, 1 - i / 4);
+  if (m.fromStand) for (let i = 0; i < Math.min(4, m.frames); i++) mix(i, 1 - i / 4);
   const o = { rows };
   HUNG.set(name, o);
   return o;
