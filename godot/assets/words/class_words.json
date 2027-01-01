@@ -75,7 +75,7 @@
    "behind": "of Defiance",
    "attr": "dex",
    "element": null,
-   "about": "The word of the one who stands. The more there are, the better.",
+   "about": "The word of the one who stands. A crowd is only more to stand against.",
    "frontText": "6% more damage for each enemy near you, up to 60%.",
    "behindText": "You take 3% less damage for each enemy near you, up to 30%.",
    "monsterText": "Deals 6% more damage for each other monster nearby, up to 30%."
@@ -101,7 +101,7 @@
    "behind": "of Ruthlessness",
    "attr": "str",
    "element": null,
-   "about": "The word without mercy. What cannot run is struck the harder.",
+   "about": "The word without mercy. What cannot run falls first.",
    "frontText": "50% more damage to enemies that are slowed, frozen, staggered, stunned or held.",
    "behindText": "For 4 seconds, all your attacks deal 25% more damage to enemies that are slowed, frozen, staggered, stunned or held.",
    "monsterText": "Deals 30% more damage to you while you are slowed or held."
@@ -127,7 +127,7 @@
    "behind": "of the Unholy",
    "attr": "int",
    "element": null,
-   "about": "The word that is paid for in blood.",
+   "about": "The word paid for in blood.",
    "frontText": "Costs 2% of your life and deals 50% more damage.",
    "behindText": "Costs 2% of your life and leaves a pool of blood for 4 seconds. Enemies in the pool take 20% more damage.",
    "monsterText": "Each blow costs the monster 2% life and deals 30% more damage."

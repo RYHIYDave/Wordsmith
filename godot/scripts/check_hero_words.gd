@@ -30,6 +30,12 @@ func run(main, hero, d: String) -> void:
 		M._touch.on = false
 		M._touch.set_process(false)
 	lv = int(M._arg("lv")) if M._arg("lv") != "" else 20
+	# (`--part=floor --words=unholy --floor=8`: a whole floor to its boss's death with that word on his tap, by the strength check's own hand: STRENGTH, its falls and potions)
+	if M._arg("part") == "floor":
+		packs = false
+		for c in str(M._arg("who")).split(",", false):
+			await _job(c, int(M._arg("floor")), 1, "floor with %s" % M._arg("words"))
+		return
 	for c in str(M._arg("who")).split(",", false):
 		_done_one = false
 		PR_.as_level = int(STRONG[lv])
@@ -41,6 +47,10 @@ func run(main, hero, d: String) -> void:
 
 
 func made(c: String, f: int) -> Dictionary:
+	if M._arg("part") == "floor":
+		var q := super(c, f)
+		q["front"] = [[] if M._arg("words") == "none" else [M._arg("words")], [], []]
+		return q
 	var r := super(c, int(STRONG[lv]))
 	r["front"] = [[], [], []]
 	if lv == 50:
@@ -81,6 +91,8 @@ func _packs(c: String, _f: int, _sd: int, _name: String) -> void:
 			await _front(c)
 		"behind":
 			await _behind(c)
+		"foe":
+			await _foe_side()
 	_done_one = _kind != "" and not foes_.is_empty()
 
 
@@ -260,6 +272,45 @@ func _ready_(c: String) -> void:
 		"necromancer":
 			for k in 3:
 				h.kit.raise_at(h.world + Vector2(0.6, 0.0).rotated(k * 2.0))
+
+
+# --- on a monster (`--part=foe`): its blow with each word, as it is and as the word wants it ---
+
+func _foe_side() -> void:
+	await _scene("crowd")
+	_lay(0, "front", [])
+	await _run_(0.3)
+	var X = h.hw
+	var m = foes_[0]
+	var k := func(w: String) -> float: return X.foe_k(func(x): return 1.0 if x == w else 0.0, m)
+	var got := {}
+	m.remove_meta("hw_blow") if m.has_meta("hw_blow") else null
+	got["lurking"] = [k.call("lurking"), k.call("lurking")]
+	got["defiant"] = [k.call("defiant")]
+	got["dueling"] = [k.call("dueling")]
+	h.chill_t = 0.0
+	h.still_t = 0.0
+	h.root_t = 0.0
+	h._slow_t = 0.0
+	got["ruthless"] = [k.call("ruthless")]
+	h.chill_t = 1.0
+	got["ruthless"].append(k.call("ruthless"))
+	h.chill_t = 0.0
+	m.struck_t = 9.0
+	got["vengeful"] = [k.call("vengeful")]
+	m.struck_t = 0.5
+	got["vengeful"].append(k.call("vengeful"))
+	var was: float = m.life
+	got["unholy"] = [k.call("unholy"), snappedf((was - m.life) / m.max_life, 0.001)]
+	for i in range(1, foes_.size()):
+		foes_[i].world = Vector2(-50, -50)
+	got["dueling"].append(k.call("dueling"))
+	got["defiant"].append(k.call("defiant"))
+	var want := {"lurking": [1.4, 1.0], "defiant": [1.3, 1.0], "dueling": [1.0, 1.3], "ruthless": [1.0, 1.3], "vengeful": [1.0, 1.3], "unholy": [1.3, 0.02]}
+	for w in want:
+		var ok := is_equal_approx(got[w][0], want[w][0]) and is_equal_approx(got[w][1], want[w][1])
+		_n_bad += 0 if ok else 1
+		print("HEROWORDS %s on a monster, %s: %s (wanted %s)" % ["OK" if ok else "WRONG", w, got[w], want[w]])
 
 
 # --- the measures ---

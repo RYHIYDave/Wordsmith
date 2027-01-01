@@ -5,16 +5,21 @@ heroes and attacks measured, by level and scene. Then the line every new word is
 import collections, json, sys
 NEW = ['lurking', 'defiant', 'dueling', 'ruthless', 'vengeful', 'unholy']
 R = {'HWFRONT': collections.defaultdict(list), 'HWBEHIND': collections.defaultdict(list), 'TOOK': collections.defaultdict(list)}
+lost = collections.defaultdict(dict)
 for f in sys.argv[1:]:
     for l in open(f, errors='replace'):
         k = l.split(' ', 1)[0]
         if k in R:
             d = json.loads(l.split(' ', 1)[1]); at = (d['word'], d['lv'], d['scene']); R[k][at].append(d['k'])
-            if k == 'HWBEHIND': R['TOOK'][at].append(d['took'])
+            if k == 'HWBEHIND': lost[(f, d['scene'])][d['word']] = (at, d['took'])
+# (the very first fight on a floor is a milder one: what he loses is held against his losses with the words that only hurt)
+for v in lost.values():
+    b = [v[w][1] for w in ('power', 'fire', 'precise') if w in v]
+    for at, t in v.values(): R['TOOK'][at].append(t / (sum(b) / len(b)))
 def mean(v): return sum(v) / len(v)
 for name, T in R.items():
     if not T: continue
-    print(f"\n{dict(HWFRONT='IN FRONT: damage', HWBEHIND='BEHIND: damage of the whole fight', TOOK='BEHIND: what the hero loses')[name]} (no word = 1.00)")
+    print(f"\n{dict(HWFRONT='IN FRONT: damage', HWBEHIND='BEHIND: damage of the whole fight', TOOK='BEHIND: what the hero loses, beside Power, Flame and Precise')[name]} (no word = 1.00)")
     cols = [(l, s) for l in (10, 20, 50) for s in ('one', 'crowd', 'boss') if any(k[1:] == (l, s) for k in T)]
     words = sorted({k[0] for k in T}, key=lambda w: (w in NEW, NEW.index(w) if w in NEW else 0, w))
     print('word'.ljust(12) + ''.join(f'{l}/{s}'.rjust(10) for l, s in cols) + '   mean')
