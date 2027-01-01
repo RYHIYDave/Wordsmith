@@ -100,14 +100,14 @@ The Turnkey rests (art/turnkey-page 5e552d047). The finished bosses from range: 
 ## 6. What comes next
 
 - **1 JANUARY 2027, THE HEROES' NEW ATTACKS (order `docs/audit/2027-01-01/queue/heroes_whole.md`, his picks `docs/audit/2026-12-30/queue/hero_attacks.md`).** One film a hero, yes or no; a yes goes to join/new-heroes at once.
-  BRAWLER art/first-brawler-whole 4fd0b5acd: HIS YES (“Yes, that's him (Recommended)”), being joined and switched on alone: the next update (iPhone 116, Android 1.0.56, Windows 1.0.149).
-  MAGE art/first-mage-whole: film of fd27f7517 “Nope that looks worse”, “Just her off arm.  Looks really bad and unnatural”; of two arms side by side (30b2d24e5) HIS PICK is A, the light over her open hand; being finished with it.
-  SPELLSLINGER art/first-spellslinger-whole: “It’s good but I think his arms are a little too rigid.  And his wands are a little too close to guns”; the new wands 15e27fd78: HIS YES (“Yes, these (Recommended)”); being baked; he sees the film once more.
-  GLADIATOR: the old film refused (“He needs his own hook”): THE CROWD ARMS HIM, order `docs/audit/2027-01-01/queue/gladiator_crowd.md`, art/gladiator-crowd; swipe and hold open until he has seen the weapons. NOT to be joined: art/first-gladiator-whole.
-  WARRIOR art/first-warrior-whole b838be74b (sent back: a pale oval over his belly, the sword behind his neck when he lies), ASSASSIN art/first-assassin-whole 5b5bf662a (sent back: marks that stay when the enemy is gone, Dagger Storm stands still), RANGER art/first-ranger-blows, CANNONEER art/first-cannoneer-whole: none of them seen by him yet.
-  MEMORY: the Warrior's bake.ts and first/first.gd (small sheets, loaded when first shown, let go after 6 s) are the ones for every hero. Still to begin: Tinkerer, Cleric, Necromancer, the Demon last.
+  BRAWLER art/first-brawler-whole 4fd0b5acd: HIS YES, LIVE in main a6e50d441 (iPhone 1.0 (116), Android 1.0.56, Windows 1.0.149, all three built, 7327 pictures right, 0 wrong). 50 MB more on a floor than the old one until 4bde70635 (small sheets, 14.5 MB) goes out with the next hero.
+  MAGE art/first-mage-whole 8374b3910: his pick A, the light over her open hand, built whole; film passes the look, he has not seen it yet.
+  SPELLSLINGER art/first-spellslinger-whole ca48ccb34: the new wands (his yes) baked, arms that give, his legs run while he shoots; film passes the look, he sees it once more.
+  GLADIATOR, armed by the crowd, art/gladiator-crowd 41371da93: he has seen net, trident, chain and the catch: “I’d rather he put his sword at his hip or something than throw it up in the air”; the rest stands; being built whole, the trident carried points down. Swipe and hold open. NOT to be joined: art/first-gladiator-whole.
+  PASS THE LOOK, FILMS WAITING FOR HIM: ASSASSIN art/first-assassin-whole b9b998c07 (joined asleep on join/new-heroes 3ea6106e1, 15.6 MB), WARRIOR art/first-warrior-whole 02b954401 (with the name of the circling axes to pick), RANGER art/first-ranger-blows b0bc76e09, CANNONEER art/first-cannoneer-whole 39c284cc9 (the Barrel's thump being moved to 0.30 s).
+  ONE WAY OF LOADING: join/new-heroes lays every hero on small sheets, loaded when first shown, let go after 6 s. TINKERER, CLERIC, NECROMANCER begun in the evening: order `docs/audit/2027-01-01/queue/last_three.md`. The Demon last.
 - **THE SHOPS' VERSION (in main, switched off): SETTLED, 1 January.** His yes to its look; no signal = he rises for free; Reaping comes with the Necromancer. All three are how it is built. Left: the two stores' product lists, Google's and Apple's forms (docs/publishing/RELEASE.md on feat/release-build).
-- **THE SIX NEW WORDS** feat/hero-words 44873da09: built and working; four signs drawn better, then the list of 210 melds' names, then his look.
+- **THE SIX NEW WORDS** feat/hero-words 6b82ac4d2: built, all twelve heroes' rules 36 of 36, signs redrawn; his look at their pictures is open; the 210 melds are being built behind the same switch.
 
 - What he finds as he plays: that comes before everything else.
 - A scene never counts on where the hero stands (“A hero has a 99% to not be standing where you think they're going to be standing.”).
