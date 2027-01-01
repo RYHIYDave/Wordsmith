@@ -103,5 +103,27 @@ function meld([, cells, X, o, a, b]: readonly string[]): Rune {
   return { parts, of: [a, b] };
 }
 
+/** THE SIX WORDS OF 27 DEC 2026 (godot/scripts/hero_words.gd): laid after all the others, so that no other slab changes its face. */
+const SIX: Record<string, Rune> = {
+  // (a hood, and two eyes in its dark)
+  lurking: { parts: [{ light: ['#0a0c1e', '#20264e', '#46548e', '#7288cc', '#b4c4f4', '#f4f8ff'], broad: true, top: 4, d: 'M24 5 C33 10 40 19 41 41 L31.6 41 C35 33 34.6 22 24 15.6 C13.4 22 13 33 16.4 41 L7 41 C8 19 15 10 24 5 Z' },
+    { light: ['#0a141e', '#1c4658', '#5cb8d0', '#b8f0fa', '#ffffff', '#ffffff'], thin: true, d: 'M15.8 25.2 L22.6 28.6 L21.4 32.2 C18.4 32 16.2 29.4 15.8 25.2 Z M32.2 25.2 L25.4 28.6 L26.6 32.2 C29.6 32 31.8 29.4 32.2 25.2 Z' }] },
+  // (a banner planted, its cloth out in the wind)
+  defiant: { parts: [{ light: ['#1a1206', '#4a3410', '#a47420', '#e2ac3c', '#ffdc8c', '#fffbe6'], broad: true, top: 4, d: 'M17 8 C24 4.6 29 12 40.6 8.4 L36 17 L40.6 26 C29 29.6 24 22.2 17 25.6 Z' },
+    { light: ['#161008', '#3c2c18', '#84683c', '#c8a870', '#f4e0b4', '#ffffff'], d: 'M11 5 L15.4 5 L15.4 35.4 L20.4 35.4 L24 41 L6 41 L8.6 35.4 L11 35.4 Z' }] },
+  // (two blades point to point, the sun at its height between them)
+  dueling: { parts: [{ light: ['#1a0e06', '#4c2a12', '#a8622a', '#eca052', '#ffd6a0', '#fff8ec'], broad: true, d: [disc(24, 15, 5.4), ...[180, 225, 270, 315, 0].map((a) => spoke(a, 7.4, a === 270 ? 11.4 : 12.6, 1.7, 0.5, [24, 15]))].join(' ') },
+    { light: ['#101420', '#3c4460', '#98a2c4', '#e4eaff', '#ffffff', '#ffffff'], d: ['M22.6 33 L17.6 36.2 L10 36.2 L10 40 L6.8 40 L6.8 36 L3.6 36 L3.6 30 L6.8 30 L6.8 26 L10 26 L10 29.8 L17.6 29.8 Z'].flatMap((d) => [d, mirror(d)]).join(' ') }] },
+  // (the falling blade between its two posts)
+  ruthless: { parts: [{ light: ['#100c0e', '#342a2e', '#6c5a60', '#a8929a', '#dccace', '#ffffff'], d: 'M8 6 L12.6 6 L12.6 41 L8 41 Z M35.4 6 L40 6 L40 41 L35.4 41 Z M12.6 6 L35.4 6 L35.4 10 L12.6 10 Z' },
+    { light: ['#1c0a10', '#54202e', '#b04a58', '#f0949a', '#ffd6d6', '#ffffff'], broad: true, top: 4, d: 'M14.4 12.4 L33.6 12.4 L33.6 34.6 L14.4 23.4 Z', zones: [['M14.4 19.4 L33.6 30.4 L33.6 34.6 L14.4 23.4 Z', ['#1c0a10', '#54202e', '#ffd6d6', '#ffffff', '#ffffff', '#ffffff']]] }] },
+  // (a blow caught on a shield's rim and thrown back)
+  vengeful: { parts: [{ light: ['#14121e', '#3a3650', '#7c7898', '#bcb8d4', '#eceaf8', '#ffffff'], d: arc(20, 24, 18, 5.2, -62, 62) },
+    { light: ['#1a1404', '#4e3e0c', '#b0902a', '#f4d458', '#fff2ac', '#fffdf0'], top: 4, d: 'M33 20.6 L33 27.4 L20.6 27.4 L20.6 35.6 L6 24 L20.6 12.4 L20.6 20.6 Z' }] },
+  // (two horns, and the drop they have drawn)
+  unholy: { parts: [{ light: ['#120a10', '#3a222e', '#785060', '#b88898', '#ead0d8', '#ffffff'], d: ['M21.6 27 C13 26.6 6.4 20 8.8 6 C12 14 16.4 17.4 23.2 18.4 Z'].flatMap((d) => [d, mirror(d)]).join(' ') },
+    { light: ['#16040a', '#48081c', '#8e1230', '#cc2444', '#f4607a', '#ffd0d4'], broad: true, top: 4, d: 'M24 21 C26.4 26 31.4 29.4 31.4 34.6 C31.4 39 28.2 41.6 24 41.6 C19.8 41.6 16.6 39 16.6 34.6 C16.6 29.4 21.6 26 24 21 Z', in: [['M24 27 C26 30 28.4 32 28.4 35 C28.4 37.6 26.4 39 24 39 C21.6 39 19.6 37.6 19.6 35 C19.6 32 22 30 24 27 Z', 4]] }] },
+};
+
 const RANKED = ['power', 'fire', 'frost', 'lightning', 'poison', 'twin', 'leech', 'volatile', 'precise', 'frenzied', 'guarding', 'lasting', 'fleeting', 'vast', 'swift', 'heavy', 'pulling', 'splitting', 'hexing', 'stilling', 'binding', 'piercing', 'bleeding', 'reaping', 'culling', 'surging'];
-export const RUNES: Record<string, Rune> = { ...OWN, ...Object.fromEntries(RANKED.map((k) => [`${k}2`, second(OWN[k])])), ...Object.fromEntries(Object.entries(TODAY).map(([k, v]) => [k, DRAWN[k] ? { ...DRAWN[k](light(v[2]), light(v[3] || v[2])), of: [v[4], v[5]] as const } : meld(v)])) };
+export const RUNES: Record<string, Rune> = { ...OWN, ...Object.fromEntries(RANKED.map((k) => [`${k}2`, second(OWN[k])])), ...Object.fromEntries(Object.entries(TODAY).map(([k, v]) => [k, DRAWN[k] ? { ...DRAWN[k](light(v[2]), light(v[3] || v[2])), of: [v[4], v[5]] as const } : meld(v)])), ...SIX };

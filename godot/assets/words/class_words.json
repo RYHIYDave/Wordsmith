@@ -6,7 +6,13 @@
  "of": {
   "warlock": "hexing",
   "tinkerer": "smoking",
-  "brawler": "charging"
+  "brawler": "charging",
+  "assassin": "lurking",
+  "gladiator": "defiant",
+  "spellslinger": "dueling",
+  "cannoneer": "ruthless",
+  "cleric": "vengeful",
+  "demon": "unholy"
  },
  "words": {
   "smoking": {
@@ -47,6 +53,84 @@
    "frontText": "Every third use of the attack lands again at once, for 70% damage.",
    "behindText": "Every third use of the attack deals 40% more damage.",
    "monsterText": "Every third blow that lands, lands again."
+  },
+  "lurking": {
+   "id": "lurking",
+   "kind": "shape",
+   "name": "Lurking",
+   "front": "Lurking",
+   "behind": "of the Lurker",
+   "attr": "dex",
+   "element": null,
+   "about": "The word of the one who waits. The first blow is the only one that matters.",
+   "frontText": "Each second you wait with this attack ready adds 25% damage, up to 150%.",
+   "behindText": "After 2 seconds without attacking, your next hit is critical.",
+   "monsterText": "The first blow after 3 seconds without a blow deals 40% more damage."
+  },
+  "defiant": {
+   "id": "defiant",
+   "kind": "shape",
+   "name": "Defiant",
+   "front": "Defiant",
+   "behind": "of Defiance",
+   "attr": "dex",
+   "element": null,
+   "about": "The word of the one who stands. The more there are, the better.",
+   "frontText": "6% more damage for each enemy near you, up to 60%.",
+   "behindText": "You take 3% less damage for each enemy near you, up to 30%.",
+   "monsterText": "Deals 6% more damage for each other monster nearby, up to 30%."
+  },
+  "dueling": {
+   "id": "dueling",
+   "kind": "shape",
+   "name": "Dueling",
+   "front": "Dueling",
+   "behind": "of High Noon",
+   "attr": "dex",
+   "element": null,
+   "about": "The word of two and no more.",
+   "frontText": "50% more damage to bosses and to any enemy standing alone.",
+   "behindText": "Every 12 seconds one enemy is called out. Your next hit on that enemy is critical and deals 100% more critical damage.",
+   "monsterText": "Deals 30% more damage while no other monster stands close."
+  },
+  "ruthless": {
+   "id": "ruthless",
+   "kind": "shape",
+   "name": "Ruthless",
+   "front": "Ruthless",
+   "behind": "of Ruthlessness",
+   "attr": "str",
+   "element": null,
+   "about": "The word without mercy. What cannot run is struck the harder.",
+   "frontText": "50% more damage to enemies that are slowed, frozen, staggered, stunned or held.",
+   "behindText": "For 4 seconds, all your attacks deal 25% more damage to enemies that are slowed, frozen, staggered, stunned or held.",
+   "monsterText": "Deals 30% more damage to you while you are slowed or held."
+  },
+  "vengeful": {
+   "id": "vengeful",
+   "kind": "shape",
+   "name": "Vengeful",
+   "front": "Vengeful",
+   "behind": "of Vengeance",
+   "attr": "int",
+   "element": null,
+   "about": "The word of the blow returned.",
+   "frontText": "Adds the damage you took since your last use to the hit.",
+   "behindText": "Enemies that hit you take 40% of your attack damage.",
+   "monsterText": "Deals 30% more damage for 2 seconds after being hit."
+  },
+  "unholy": {
+   "id": "unholy",
+   "kind": "shape",
+   "name": "Unholy",
+   "front": "Unholy",
+   "behind": "of the Unholy",
+   "attr": "int",
+   "element": null,
+   "about": "The word that is paid for in blood.",
+   "frontText": "Costs 2% of your life and deals 50% more damage.",
+   "behindText": "Costs 2% of your life and leaves a pool of blood for 4 seconds. Enemies in the pool take 20% more damage.",
+   "monsterText": "Each blow costs the monster 2% life and deals 30% more damage."
   }
  },
  "page": {
@@ -70,17 +154,75 @@
     "Off hand, helm, chest, belt, boots: Movement Speed or Strength."
    ],
    "note": "Modifiers of both words, each 25% weaker."
+  },
+  "lurking": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Critical Chance or Dexterity.",
+    "Off hand: Critical Damage or Dexterity or Critical Chance.",
+    "Helm, chest, belt, boots: Critical Damage or Dexterity."
+   ],
+   "note": "Modifiers of both words, each 25% weaker."
+  },
+  "defiant": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Critical Chance or Dexterity.",
+    "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity."
+   ],
+   "note": "Modifiers of both words, each 25% weaker."
+  },
+  "dueling": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Critical Chance or Dexterity.",
+    "Off hand: Critical Damage or Dexterity or Critical Chance.",
+    "Helm, chest, belt, boots: Critical Damage or Dexterity."
+   ],
+   "note": "Modifiers of both words, each 25% weaker."
+  },
+  "ruthless": {
+   "gear": [
+    "Weapon, ring, amulet: Chance to Stun or Strength.",
+    "Gloves: Chance to Stun or Strength or Armour.",
+    "Off hand, helm, chest, belt, boots: Armour or Strength."
+   ],
+   "note": "Modifiers of both words, each 25% weaker."
+  },
+  "vengeful": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Damage or Intelligence.",
+    "Off hand, helm, chest, belt, boots: Barrier or Intelligence."
+   ],
+   "note": "Modifiers of both words, each 25% weaker."
+  },
+  "unholy": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Damage or Intelligence.",
+    "Off hand: Intelligence or Damage.",
+    "Helm, chest, belt, boots: Intelligence."
+   ],
+   "note": "Modifiers of both words, each 25% weaker."
   }
  },
  "imbueLike": {
   "smoking": "fleeting",
   "charging": "frenzied",
-  "finisher": "frenzied"
+  "finisher": "frenzied",
+  "lurking": "precise",
+  "defiant": "twin",
+  "dueling": "precise",
+  "ruthless": "heavy",
+  "vengeful": "mirroring",
+  "unholy": "hexing"
  },
  "color": {
   "smoking": "#98b8b0",
   "charging": "#c86a3c",
-  "finisher": "#c8404a"
+  "finisher": "#c8404a",
+  "lurking": "#7288cc",
+  "defiant": "#e2ac3c",
+  "dueling": "#eca052",
+  "ruthless": "#c8929a",
+  "vengeful": "#f4d458",
+  "unholy": "#cc2444"
  },
  "ramp": {
   "smoking": [
@@ -106,6 +248,54 @@
    "#c8404a",
    "#f2a0a6",
    "#fff0f0"
+  ],
+  "lurking": [
+   "#0a0c1e",
+   "#20264e",
+   "#46548e",
+   "#7288cc",
+   "#b4c4f4",
+   "#f4f8ff"
+  ],
+  "defiant": [
+   "#1a1206",
+   "#4a3410",
+   "#a47420",
+   "#e2ac3c",
+   "#ffdc8c",
+   "#fffbe6"
+  ],
+  "dueling": [
+   "#1a0e06",
+   "#4c2a12",
+   "#a8622a",
+   "#eca052",
+   "#ffd6a0",
+   "#fff8ec"
+  ],
+  "ruthless": [
+   "#1c0a10",
+   "#54202e",
+   "#8c5660",
+   "#c8929a",
+   "#ecc8cc",
+   "#ffffff"
+  ],
+  "vengeful": [
+   "#1a1404",
+   "#4e3e0c",
+   "#b0902a",
+   "#f4d458",
+   "#fff2ac",
+   "#fffdf0"
+  ],
+  "unholy": [
+   "#16040a",
+   "#48081c",
+   "#8e1230",
+   "#cc2444",
+   "#f4607a",
+   "#ffd0d4"
   ]
  },
  "glyph": {
@@ -155,6 +345,42 @@
    "behind": "FINISHING",
    "name": "Finisher",
    "grows": "grows with Strength"
+  },
+  "lurking": {
+   "front": "LURKING",
+   "behind": "LURKER",
+   "name": "Lurking",
+   "grows": "grows with Dexterity"
+  },
+  "defiant": {
+   "front": "DEFIANT",
+   "behind": "DEFIANCE",
+   "name": "Defiant",
+   "grows": "grows with Dexterity"
+  },
+  "dueling": {
+   "front": "DUELING",
+   "behind": "HIGH NOON",
+   "name": "Dueling",
+   "grows": "grows with Dexterity"
+  },
+  "ruthless": {
+   "front": "RUTHLESS",
+   "behind": "RUTHLESSNESS",
+   "name": "Ruthless",
+   "grows": "grows with Strength"
+  },
+  "vengeful": {
+   "front": "VENGEFUL",
+   "behind": "VENGEANCE",
+   "name": "Vengeful",
+   "grows": "grows with Intelligence"
+  },
+  "unholy": {
+   "front": "UNHOLY",
+   "behind": "UNHOLY",
+   "name": "Unholy",
+   "grows": "grows with Intelligence"
   }
  },
  "quips": {
@@ -172,6 +398,36 @@
    "And again.",
    "One more.",
    "Finish it."
+  ],
+  "lurking": [
+   "Wait for it.",
+   "Not yet.",
+   "Now."
+  ],
+  "defiant": [
+   "All of you, then.",
+   "I stay.",
+   "Bring more."
+  ],
+  "dueling": [
+   "You and me.",
+   "Draw.",
+   "One of us."
+  ],
+  "ruthless": [
+   "Stay down.",
+   "No mercy.",
+   "Too slow."
+  ],
+  "vengeful": [
+   "Have it back.",
+   "I remember.",
+   "My turn."
+  ],
+  "unholy": [
+   "Worth the blood.",
+   "Paid in full.",
+   "Take it."
   ]
  },
  "smoke": {
@@ -212,5 +468,104 @@
   "againMost": 0.9,
   "more": 0.4,
   "after": 0.18
+ },
+ "six": {
+  "_note": "THE SIX WORDS' NUMBERS (hero_words.gd). A figure of three: what it starts at, what a point of the word's attribute adds, where it ends. Distances in metres, times in seconds.",
+  "lurking": {
+   "each": [
+    0.25,
+    0.001,
+    0.4
+   ],
+   "steps": 6,
+   "secs": [
+    2,
+    -0.005,
+    1.2
+   ]
+  },
+  "defiant": {
+   "each": [
+    0.06,
+    0.0006,
+    0.15
+   ],
+   "most": 10,
+   "near": 5,
+   "less": [
+    0.03,
+    0.0001,
+    0.045
+   ]
+  },
+  "dueling": {
+   "more": [
+    0.5,
+    0.005,
+    1.5
+   ],
+   "alone": 2.5,
+   "every": [
+    12,
+    -0.03,
+    7
+   ],
+   "sight": 9
+  },
+  "ruthless": {
+   "more": [
+    0.5,
+    0.005,
+    1.5
+   ],
+   "all": [
+    0.25,
+    0.0015,
+    0.5
+   ],
+   "secs": 4
+  },
+  "vengeful": {
+   "times": [
+    1,
+    0.0,
+    1
+   ],
+   "back": [
+    0.4,
+    0.004,
+    1.2
+   ],
+   "gap": 0.33
+  },
+  "unholy": {
+   "more": [
+    0.5,
+    0.005,
+    1.5
+   ],
+   "cost": 0.02,
+   "pool": [
+    0.2,
+    0.001,
+    0.4
+   ],
+   "secs": 4,
+   "r": [
+    1.6,
+    2.6
+   ]
+  },
+  "foe": {
+   "lurk": 0.4,
+   "lurkSecs": 3,
+   "defy": 0.06,
+   "defyMost": 5,
+   "duel": 0.3,
+   "ruth": 0.3,
+   "venge": 0.3,
+   "vengeSecs": 2,
+   "unholy": 0.3
+  }
  }
 }

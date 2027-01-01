@@ -939,7 +939,7 @@ static func rank_up(w: String) -> String:
 ## have a drawback.”): the bench refuses it with any rune, itself too.
 ## (and the door words, door_words.gd: only for the Rim's door)
 ## (THE BRAWLER'S COMBOS: Finisher, his word with them on, melds with nothing: the draft's, heroes/brawler5.gd)
-const NO_MELD := ["plundering", "greed", "chains", "siege", "toll", "crown", "smoking", "charging", "finisher"]
+const NO_MELD := ["plundering", "greed", "chains", "siege", "toll", "crown", "smoking", "charging", "finisher", "lurking", "defiant", "dueling", "ruthless", "vengeful", "unholy"]
 ## GREED, THE BETTER-LOOT WORD (his “Yes build greed”, 24 Nov 2026; his words of before: “I really want a QUALITY word where you get
 ## better loot”, “Yeah but make it GREED”): in front, what it kills drops better gear (`mf` increased magic find on its drops, more
 ## for each point of its attribute, `mfMost` at most); behind, what it kills sometimes drops an extra item (`item`, an elite, a
@@ -1915,6 +1915,8 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 		lines.append("of the Expanse: each hit splashes %s of the hit onto every enemy within %sm of the enemy hit." % [_pct(r["vast"] * 100.0), _num(V["splashR"])])
 	# (THE WORDS THE PAID HEROES UNLOCK, class_words.gd: Smoking and Charging, in front and behind, with its switch on)
 	preload("res://scripts/class_words.gd").resolve(r, front, behind, lines, has, grows_by)
+	# (SIX WORDS OF THE HEROES' OWN, Lurking to Unholy: hero_words.gd)
+	preload("res://scripts/hero_words.gd").resolve(r, front, behind, lines, has, grows_by)
 	# LASTING and FLEETING, the same wherever they sit (his "Well it makes everything connected to lasting last longer")
 	var last_front: bool = has.call(front, "lasting")
 	if last_front or has.call(behind, "lasting"):
@@ -2150,7 +2152,9 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 		dmg_mult *= 1.0 + (more_phys if element == "phys" else front_more) / 100.0
 		if r.has("rage"):
 			r["rage_over"] = 1.0 + (more_phys if element == "phys" else front_more) / 100.0
+		r["front_k"] = 1.0 + (more_phys if element == "phys" else front_more) / 100.0
 	else:
+		r["front_k"] = 1.0 + front_more / 100.0
 		dmg_mult *= 1.0 + front_more / 100.0
 		# (FRENZY_ON_HIT: Frenzied in front's bonus is “increased” damage, one more of the words' bonuses in front, so it is added to
 		# their sum: at the hit, 1 + rage x hurt over this; hero.gd rage_k)

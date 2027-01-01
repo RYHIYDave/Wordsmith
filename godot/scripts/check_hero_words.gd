@@ -1,0 +1,314 @@
+## THE SIX WORDS OF THE HEROES' OWN (hero_words.gd), on every hero and measured beside the words of today:
+##   godot --headless --path godot --fixed-fps 30 -- --only=herowords --heroes6=1 --demonhero=1 --part=rules --who=warrior,mage --shots=<dir>
+##       each word on tap, hold and swipe and hold, in front and behind: has it done its work? A line a hero, HEROWORDS.
+##   ... --part=front --who=warrior --lv=20 [--slot=0] [--words=power,fire]   what a word in front adds to ONE attack: one enemy, a crowd of eight, a boss
+##   ... --part=behind --who=warrior --lv=20                                  what a word behind the tap adds to a whole fight, and what it spares
+##       Real heroes of the level (the level select's; 50: floor 20's with the points of level 50), live enemies who strike him and cannot die. Ratios to the same hero
+##       with no word. JSON lines, HWFRONT and HWBEHIND; tools/hero_words_table.py makes the table.
+extends "res://scripts/check_heroes6_strength.gd"
+
+const HWR := preload("res://scripts/hero_words.gd")
+const FLOOR := {10: 6, 20: 15, 50: 20}
+var lv := 20
+var foes_: Array = []
+var at_: Array = []
+var _from := Vector2.ZERO
+var took := 0.0
+var _n_bad := 0
+
+
+func run(main, hero, d: String) -> void:
+	M = main
+	h = hero
+	dir = d
+	hurts = true
+	packs = true
+	if M._touch != null:
+		M._touch.on = false
+		M._touch.set_process(false)
+	lv = int(M._arg("lv")) if M._arg("lv") != "" else 20
+	for c in str(M._arg("who")).split(",", false):
+		await _job(c, int(FLOOR[lv]), 1, M._arg("part"))
+	print("HEROWORDS DONE %d wrong" % _n_bad)
+
+
+func made(c: String, f: int) -> Dictionary:
+	var r := super(c, f)
+	r["front"] = [[], [], []]
+	if lv == 50:
+		r["level"] = 50
+		r["attrs"][W.data()["classes"][c]["primary"]] = float(r["attrs"][W.data()["classes"][c]["primary"]]) + 125.0
+	return r
+
+
+func _packs(c: String, _f: int, _sd: int, _name: String) -> void:
+	var best = null
+	for r in M.map.rooms:
+		if str(r["kind"]) != "boss" and (best == null or float(r["w"]) * float(r["h"]) > float(best["w"]) * float(best["h"])):
+			best = r
+	_from = M._free_near(Vector2(float(best["x"]) + float(best["w"]) / 2.0, float(best["y"]) + float(best["h"]) / 2.0))
+	var pool: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.boss and not m.elite and not m.has_meta("piece") and m.state != "rise" and not m.def.get("ranged", false) and m.h2 == null)
+	if pool.is_empty():
+		pool = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.boss and m.state != "rise" and not m.def.get("ranged", false))
+	_kind = pool[0].kind
+	for m in M._monsters.list.duplicate():
+		if is_instance_valid(m):
+			M._monsters.take_off(m)
+	M._monsters.list.clear()
+	match M._arg("part"):
+		"rules":
+			await _rules(c)
+		"front":
+			await _front(c)
+		"behind":
+			await _behind(c)
+
+
+var _kind := ""
+
+
+# --- the stage ---
+
+func _scene(what: String) -> void:
+	for m in foes_:
+		if is_instance_valid(m):
+			M._monsters.take_off(m)
+	M._monsters.list.clear()
+	M.wakes.list.clear()
+	foes_ = []
+	at_ = []
+	for i in (8 if what == "crowd" else 1):
+		var p: Vector2 = _from + Vector2.from_angle(0.7 * i * (1 if i % 2 == 0 else -1)) * (1.35 + 0.42 * (i / 2))
+		var m = M._monsters.call_up(_kind, p, 900, _from - p)
+		m.xp = 0
+		m.max_life = 1e12
+		m.life = 1e12
+		m.boss = what == "boss"
+		m._cd = 0.3 + 0.2 * i
+		foes_.append(m)
+		at_.append(p)
+	h.hw.fresh_place()
+	h.hw.did = {}
+	_calm()
+
+
+func _calm() -> void:
+	h.might = 0.0
+	h.might_t = 0.0
+	h.mana = h.max_mana
+	h._whirl_cd = 0.0
+	h._lunge_cd = 0.0
+	if h.kit != null:
+		h.kit.charges = h.kit.max_charges.duplicate()
+		h.kit.cd = [0.0, 0.0, 0.0]
+
+
+func _words(i: int, side: String, ws: Array) -> void:
+	for k in 3:
+		for s in ["front", "behind"]:
+			for j in h.loadout.slots(k, s).size():
+				h.loadout.take(k, s, j)
+	for w in ws:
+		var why: String = h.loadout.put(i, w[0] if w is Array else side, w[1] if w is Array else w)
+		if why != "":
+			print("HEROWORDS WRONG: %s will not go %s of %d: %s" % [w, side, i, why])
+			_n_bad += 1
+	h.loadout.refresh()
+
+
+## A step of the fight: he stands, they stand, they strike him; what they lost and what he lost is counted.
+func _tick() -> float:
+	await M.get_tree().process_frame
+	var dt: float = M.get_process_delta_time()
+	h.world = _from
+	var lost_ := 0.0
+	for i in foes_.size():
+		var m = foes_[i]
+		if not is_instance_valid(m) or m.dead:
+			continue
+		m.world = at_[i]
+		lost_ += m.max_life - m.life
+		m.life = m.max_life
+		if m.state == "sleep":
+			M._monsters.wake(m)
+	harm += lost_
+	took += maxf(0.0, h.max_life + h.max_barrier - h.life - h.barrier)
+	h.life = h.max_life
+	h.barrier = h.max_barrier
+	h.mana = h.max_mana
+	return dt
+
+
+func _run_(secs: float) -> void:
+	var t := 0.0
+	while t < secs:
+		t += await _tick()
+
+
+## ONE USE of move `i` (the tap: `secs` of it), till it is done.
+func _use_(i: int, secs := 6.0) -> void:
+	var t := 0.0
+	h._turn((at_[0] - _from).normalized())
+	if i == 0:
+		while t < secs:
+			h.auto_attack = true
+			t += await _tick()
+		return
+	_calm()
+	var u: int = h.uses[i]
+	if i == 1:
+		while t < 1.5 and h.uses[1] == u:
+			h.auto_whirl = true
+			if h.kit != null:
+				h.kit.hold_auto = true
+			t += await _tick()
+		t = 0.0
+		while t < 2.6:
+			if h.kit == null:
+				h.auto_whirl = h._act == "whirl"
+			t += await _tick()
+		if h.kit != null:
+			h.kit.hold_auto = false
+		h.auto_whirl = false
+		await _run_(0.3)
+		return
+	var B = h.big
+	h.aim_hold.start(at_[0] - _from, "test", 1.4)
+	var goes: float = 2.6 if str(B.D["kind"]) == "channel" else 1.65
+	while t < 4.2:
+		if B.held() and B.t >= goes:
+			h.aim_hold.let_go()
+		t += await _tick()
+
+
+# --- every hero, every attack ---
+
+func _rules(c: String) -> void:
+	var bad: Array = []
+	var n := 0
+	for i in 3:
+		for w in HWR.IDS:
+			for side in ["front", "behind"]:
+				n += 1
+				await _scene("crowd" if w != "dueling" else "one")
+				_words(i, side, [w])
+				await _run_(0.15)
+				var X = h.hw
+				X.wait[i] = 6.0
+				X.owed = [500.0, 500.0, 500.0]
+				X.waited = side == "behind" and w == "lurking"
+				X.did = {}
+				if w == "ruthless":
+					for m in foes_:
+						m.chill = 0.3
+						m.chill_t = 99.0
+				_ready_(c)
+				await _use_(i, 1.6)
+				var k: String = {"lurking front": "lurk", "defiant front": "defy", "dueling front": "duel", "ruthless front": "ruth", "vengeful front": "venge", "unholy front": "unholy",
+					"lurking behind": "lurker", "dueling behind": "noon_hit", "ruthless behind": "ruth", "vengeful behind": "vengeance", "unholy behind": "cost"}.get("%s %s" % [w, side], "")
+				var ok: bool = float(X.did.get(k, 0.0)) > 0.0 if k != "" else X.hurt_k() < 0.8
+				if w == "unholy" and side == "behind":
+					ok = ok and X.did.has("pool")
+				if not ok:
+					bad.append("%s %s of %d (%s)" % [w, side, i, X.did])
+	_n_bad += bad.size()
+	print("HEROWORDS %s %s: %d of %d%s" % ["OK" if bad.is_empty() else "WRONG", c, n - bad.size(), n, "" if bad.is_empty() else "; " + "; ".join(bad)])
+
+
+## (what a hero's hold wants before it strikes: the Gladiator's favour, the Necromancer's dead, the Assassin's marks, the Spellslinger's load)
+func _ready_(c: String) -> void:
+	match c:
+		"gladiator":
+			h.kit.favour = h.kit.full_at()
+
+
+# --- the measures ---
+
+func _even() -> void:
+	# (one roll, no luck: the word alone is the difference)
+	var a: float = (float(h.stats["dmg_min"]) + float(h.stats["dmg_max"])) / 2.0
+	h.stats["dmg_min"] = a
+	h.stats["dmg_max"] = a
+
+
+func _front(c: String) -> void:
+	var ws: Array = Array(M._arg("words").split(",", false)) if M._arg("words") != "" else ["power", "fire", "heavy", "precise"] + HWR.IDS
+	for i in ([int(M._arg("slot"))] if M._arg("slot") != "" else [0, 1, 2]):
+		for s in ["one", "crowd", "boss"]:
+			var base := await _worth_(i, s, [])
+			var cold := await _worth_(i, s, [["behind", "frost"]]) if ws.has("ruthless") else [1.0, 1.0]
+			for w in ws:
+				var v: Array = await _worth_(i, s, [["front", w]] + ([["behind", "frost"]] if w == "ruthless" else []))
+				var b: float = float(cold[0]) if w == "ruthless" else float(base[0])
+				print("HWFRONT " + JSON.stringify({"cls": c, "lv": lv, "slot": i, "scene": s, "word": w, "k": snappedf(float(v[0]) / maxf(1.0, b), 0.01), "base": roundi(b), "took": roundi(v[1])}))
+
+
+## What move `i` does a second with these words: its uses' harm, over its wait. [harm, what he lost a second]
+func _worth_(i: int, s: String, ws: Array) -> Array:
+	await _scene(s)
+	_words(i, "front", ws)
+	_even()
+	h.stats["crit_chance"] = 0.0
+	await _run_(0.2)
+	var lurk: bool = ws.any(func(w): return w[1] == "lurking")
+	var cd: float = maxf(1.0, float(h.loadout.r(i)["cooldown"]))
+	var best := 0.0
+	seed(5)
+	took = 0.0
+	harm = 0.0
+	var clock0: float = h._clock
+	if i == 0:
+		if lurk:
+			h.hw.wait[0] = 6.0
+		await _use_(0, 6.0)
+		await _run_(3.2)
+		best = harm / 6.0
+	else:
+		for n in 2:
+			if lurk:
+				h.hw.wait[i] = 6.0
+			await _use_(i)
+		await _run_(3.2)
+		best = harm / 2.0 / (cd + (6.0 if lurk else 0.0))
+	return [best, took / maxf(0.1, h._clock - clock0)]
+
+
+func _behind(c: String) -> void:
+	var ws: Array = Array(M._arg("words").split(",", false)) if M._arg("words") != "" else ["power", "fire", "swift", "guarding", "precise"] + HWR.IDS
+	for s in ["one", "crowd", "boss"]:
+		var base := await _fight_(s, [])
+		var cold := await _fight_(s, [["front", "frost"]])
+		for w in ws:
+			var v: Array = await _fight_(s, ([["front", "frost"]] if w == "ruthless" else []) + [["behind", w]])
+			var b: Array = cold if w == "ruthless" else base
+			print("HWBEHIND " + JSON.stringify({"cls": c, "lv": lv, "scene": s, "word": w, "k": snappedf(v[0] / maxf(1.0, b[0]), 0.01), "took": snappedf(v[1] / maxf(1.0, b[1]), 0.01), "base": roundi(b[0]), "base_took": roundi(b[1])}))
+
+
+## A whole fight: four seconds of blows, two of none, six times over: the tap as it comes, the hold and the swipe and hold as they are ready.
+func _fight_(s: String, ws: Array) -> Array:
+	await _scene(s)
+	_words(0, "behind", ws)
+	_even()
+	await _run_(0.2)
+	seed(5)
+	took = 0.0
+	harm = 0.0
+	var t := 0.0
+	while t < 36.0:
+		var on := fmod(t, 6.0) < 4.0
+		var B = h.big
+		if B.held():
+			if B.t >= 1.65:
+				h.aim_hold.let_go()
+		elif on:
+			h.auto_attack = true
+			if fmod(t, 6.0) < 0.5 and not B.active() and B._can(false):
+				h.aim_hold.start(at_[0] - _from, "test", 1.4)
+			elif fmod(t, 6.0) > 1.0 and fmod(t, 6.0) < 2.5:
+				h.auto_whirl = true
+				if h.kit != null:
+					h.kit.hold_auto = true
+			elif h.kit != null:
+				h.kit.hold_auto = false
+		t += await _tick()
+	return [harm / 36.0, took / 36.0]

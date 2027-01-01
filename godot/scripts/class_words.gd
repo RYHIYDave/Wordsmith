@@ -342,7 +342,7 @@ static func lex_hidden(w: String, found: Callable) -> bool:
 ##   the Tinkerer's Smoking on CONTROL: it lays Smoke on the foe, who loses sight of you and misses, as Binding and Hexing rule the foe;
 ##   the Brawler's Charging on STRIKE: it changes how the blow lands, a lunge then a harder hit, as Heavy and Piercing do.
 ## (The Warlock's Hexing is on CONTROL in the game's own pages already.)
-const LEX_PAGE := {"tinkerer": "CONTROL", "brawler": "STRIKE"}
+const LEX_PAGE := {"tinkerer": "CONTROL", "brawler": "STRIKE", "assassin": "STRIKE", "gladiator": "STRIKE", "spellslinger": "STRIKE", "cannoneer": "STRIKE", "cleric": "SPOILS", "demon": "SPOILS"}
 
 
 ## The hero whose word `w` was in class_words.json's own table, as the file has it (before the Brawler's combos put Finisher in
