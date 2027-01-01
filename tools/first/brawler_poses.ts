@@ -1,8 +1,10 @@
 // KEY POSES OF HIS BLOWS in rows, he himself as the game has him, no effect: each cell as wide as he is in it.
-//   npx tsx tools/first/brawler_poses.ts <out.png> <times> <spin> <blow:f,f,..[:spin for one more, the strongest (f!)]> ...   BLACK=1 flat black; BAND=0
+//   npx tsx tools/first/brawler_poses.ts <out.png> <times> <spin> <blow:f,f,..[:spin for one more, the strongest (f!)]> ...   BLACK=1 flat black; BAND=0; AIR=1 the torn air with him
 import fs from 'node:fs';
 import { BR_CANVAS as C, BandWalk, paintBrawler } from '../../src/art/first/brawler';
 import { BLOWS, TILE, at } from '../../src/art/first/brawler_moves';
+import { AIRED, AIR_CANVAS as A } from '../../src/art/first/brawler_air';
+import { airShot } from './brawler_lists';
 import type { V3 } from '../../src/art/skeleton';
 // @ts-expect-error (plain JavaScript)
 import { encodePng } from '../png.mjs';
@@ -15,6 +17,7 @@ const pics = rows.map((r) => {
     for (let i = -20; i <= f0; i++) { const p = at(b, Math.max(0, i)); w.step(p.s, 1 / 30, [0, 0, 0], [p.place, 0, 0], 70); }
     const p = at(b, f0), off = p.place, ends = process.env.BAND === '0' ? undefined : w.ends.map((e) => Object.assign(Object.create(Object.getPrototypeOf(e)), e, { p: e.p.map((v) => [v[0] - off, v[1], v[2]]) }));
     const d = paintBrawler(p.s, p.q, spin, { ends }).drawn.px.d;
+    if (process.env.AIR && AIRED[b.id] && f0 >= AIRED[b.id][0] && f0 < AIRED[b.id][0] + AIRED[b.id][1]) { const a = airShot(b, f0, spin), dx = A.ax - C.ax, dy = A.ay - C.ay; for (let y = 0; y < C.h; y++) for (let x = 0; x < C.w; x++) { const i = ((y + dy) * A.w + x + dx) * 4, j = (y * C.w + x) * 4; if (a.d[i + 3]) for (let c = 0; c < 4; c++) d[j + c] = a.d[i + c]; } }
     let x0 = 1e9, x1 = 0, y0 = 1e9, y1 = 0;
     for (let i = 0; i < C.w * C.h; i++) if (d[i * 4 + 3]) { const x = i % C.w, y = Math.floor(i / C.w); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     out.push({ d, x0, x1, y0, y1 });

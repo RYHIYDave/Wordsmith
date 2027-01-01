@@ -108,10 +108,10 @@ static func _first(name: String, out: Dictionary) -> void:
 	var file = First._file(name)
 	if file == null:
 		return
-	for what: String in First.OLD:
+	for what: String in First.numbered(file):
 		var L: Dictionary = file.lists.get(what, {})
 		if L.has("path"):
-			out[First.OLD[what]] = [_clip({"n": L["n"], "sub": L["path"]["sub"], "at": L["path"]["at"], "hit": L["hit"], "p": L["path"]["p"], "m": First.move_of(what)}, {"tile": First.TILE, "spin": First.SPIN}, CAM)]
+			out[First.number_of(file, what)] = [_clip({"n": L["n"], "sub": L["path"]["sub"], "at": L["path"]["at"], "hit": L["hit"], "p": L["path"]["p"], "m": First.move_in(file, what)}, {"tile": First.TILE, "spin": First.SPIN}, CAM)]
 
 
 static func _clip(c: Dictionary, d: Dictionary, cam: Array) -> Clip:

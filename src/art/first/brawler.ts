@@ -209,7 +209,7 @@ function arm(F: Form, s: Skeleton, q: Partial<BrPose>, L: boolean): void {
 /** How much larger than a man's hand on that arm. */
 const FIST_K = 1.1;
 /** HIS FISTS: the hand bound in linen from the wrist over the knuckles; four fingers rolled under it, a thumb locked across them. */
-function fist(F: Form, n: string, h: FistAt, open: number, el: V3, big: number): void {
+export function fist(F: Form, n: string, h: FistAt, open: number, el: V3, big: number): void {
   const K = FIST_K * big, W = FIST_K * (1 + 0.45 * (big - 1)), { wrist } = h, c = at3(h.c, h.out, (big - 1) * 3.4), o = mul(h.out, K), t = mul(h.thumb, K), p = mul(h.palm, K), P = (a: number, b: number, d: number): V3 => at3(c, o, a, t, b, p, d);
   const fa = norm(sub(wrist, el));
   F.begin(`wrap${n}`, linen);

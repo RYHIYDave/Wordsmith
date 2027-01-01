@@ -6,7 +6,8 @@ import { Form, add, at3, camera, clamp, cross, lerp3, mul, norm, paint, sub, ton
 import type { Look, Painted, Stuff, V3 } from './brawler_paint';
 import { TILE, at } from './brawler_moves';
 import type { Blow } from './brawler_moves';
-import { fistOf } from './brawler_bones';
+import { BR_FIST, fistOf } from './brawler_bones';
+import { fist } from './brawler';
 
 /** 0 the darkest. */
 export const WIND = tones('#163a72', '#1b86ac', '#45cfdc', '#aef4f0', '#f6fffb');
@@ -27,9 +28,10 @@ function limbAt(b: Blow, t: number): Tip {
   if (had) return had;
   const { q, s, place, side } = at(b, k / 32), L = b.limb.endsWith('L'), go = (p: V3): V3 => [p[0] + place, p[1] + side, p[2]];
   let r: Tip;
-  if (b.limb === 'elbowR') { const w = norm(sub(s.elbowR, s.shoulderR)); r = { out: go(add(s.elbowR, mul(w, 5))), in: go(add(s.shoulderR, mul(w, -4))), way: w }; } else
+  if (b.limb.startsWith('elbow')) { const el = L ? s.elbowL : s.elbowR, sh = L ? s.shoulderL : s.shoulderR, w = norm(sub(el, sh)); r = { out: go(add(el, mul(w, 6))), in: go(add(sh, mul(w, -6))), way: w }; } else
+  if (b.limb === 'kneeL') { const w = norm(sub(s.kneeL, s.hipL)); r = { out: go(add(s.kneeL, mul(w, 6))), in: go(s.hipL), way: w }; } else
   if (b.limb.startsWith('fist')) { const f = fistOf(s, q, L), z = (L ? q.lBig : q.rBig) ?? 1; r = { out: go(add(f.c, mul(f.out, 4.6 * z))), in: go(lerp3(L ? s.elbowL : s.elbowR, f.c, 0.25)), way: f.out }; }
-  else { const to = L ? s.toeL : s.toeR, he = L ? s.heelL : s.heelR, kn = L ? s.kneeL : s.kneeR; r = { out: go(lerp3(he, to, b.id === 'kick2' ? 0 : 0.8)), in: go(lerp3(kn, he, 0.2)), way: norm(sub(he, kn)) }; }
+  else { const to = L ? s.toeL : s.toeR, he = L ? s.heelL : s.heelR, kn = L ? s.kneeL : s.kneeR; r = { out: go(lerp3(he, to, b.id === 'kick3' || b.id === 'sidekick' ? 0.1 : 0.8)), in: go(lerp3(kn, he, 0.2)), way: norm(sub(he, kn)) }; }
   m.set(k, r);
   return r;
 }
@@ -43,6 +45,9 @@ function blade(F: Form, tail: V3, tip: V3, wide: number, side: V3, light: number
 }
 export interface Sheet { /** when it begins and when the limb has done with it */ from: number; to: number; /** how long the last of it hangs in the air */ life: number; /** how much of the limb it takes in where it is newest (1: from the elbow, the knee) */ broad: number }
 /** THE SHEET THE LIMB SWEEPS: thick and white behind the fist; torn at both its edges, more the older it is; long threads fly off its outer edge the way it went. */
+/** (the way to the eye, set for each picture: seen along its own edge a sheet is never thinner than this: a limb has a breadth, and the air it tears more) */
+let EYE: V3 = [0.6, -0.6, 0.5];
+const THIN = 15;
 function swept(F: Form, b: Blow, f: number, o: Sheet, home: V3): void {
   const T = Math.min(f, o.to), late = Math.max(0, f - o.to) / o.life, long = o.to - o.from;
   if (f <= o.from || late >= 1) return;
@@ -50,8 +55,13 @@ function swept(F: Form, b: Blow, f: number, o: Sheet, home: V3): void {
   const ageAt = (t: number): number => clamp((clamp((T - t) / Math.max(1.6, long))) * 0.95 + late * 0.75);
   // (one broad stroke, its inner edge ragged, and two loose threads inside it that give out sooner; newest, just behind the limb, it is all one)
   const rag = (t: number, k: number): number => 0.5 * Math.sin(t * 5.1 + k * 2.3) + 0.3 * Math.sin(t * 11.7 + k) + 0.2 * Math.sin(t * 23 + k * 4);
+  // (to which side of its way its inner edge is, told where it is seen plainly)
+  let sign = 1;
+  for (let k = 0; k <= 12; k++) { const t = o.from + (long * k) / 12, l = limbAt(b, t), way = sub(limbAt(b, t + 0.12).out, limbAt(b, t - 0.12).out), sd = norm(cross(way, EYE), [0, 0, 1]), d = sub(l.in, l.out), seen = d[0] * sd[0] + d[1] * sd[1] + d[2] * sd[2]; if (Math.abs(seen) > 5) { sign = Math.sign(seen); break; } }
   const row = (t: number): { at: (v: number) => V3; age: number; edge: number; in1: number; in2: number } => {
-    const l = limbAt(b, t), age = ageAt(t), w = o.broad * (1 - age) ** 0.5, from = lerp3(l.out, l.in, w), open = clamp((age - 0.08) / 0.2);
+    const l = limbAt(b, t), age = ageAt(t), w = o.broad * (1 - age) ** 0.5, way = sub(limbAt(b, t + 0.12).out, limbAt(b, t - 0.12).out), sd = norm(cross(way, EYE), [0, 0, 1]), flat = lerp3(l.out, l.in, w), d = sub(flat, l.out), seen = d[0] * sd[0] + d[1] * sd[1] + d[2] * sd[2];
+    if (Math.abs(seen) > 5) sign = Math.sign(seen);
+    const from = add(flat, mul(sd, sign * Math.max(0, THIN * (1 - age) ** 0.5 - sign * seen))), open = clamp((age - 0.08) / 0.2);
     return { at: (v) => sub(lerp3(from, l.out, v), home), age, edge: open * (0.52 + 0.16 * rag(t, b.hit) + 0.2 * age), in1: 0.3 + 0.07 * rag(t, 3), in2: 0.1 + 0.05 * rag(t, 7) };
   };
   let A = row(t0);
@@ -167,63 +177,66 @@ function scraped(F: Form, a: V3, b: V3, f: number, at0: number, life: number): v
   for (let i = 0; i < 4; i++) { const y = (i - 1.5) * 2.5, l0 = L * 0.12 * chance(i, 2), l1 = L * (0.75 + 0.3 * chance(i, 6)), k = 1.15 * fade * (0.7 + 0.5 * chance(i, 4)), p = at3(at3(a, w, l0), s, y), q = at3(at3(a, w, l1), s, y * 0.8); quad(F, at3(p, s, 0.2), at3(lerp3(p, q, 0.6), s, k), q, at3(lerp3(p, q, 0.6), s, -k), clamp(3 - u * 2, 1, 3)); }
 }
 
+/** A FORM THAT PAINTS EVERYTHING IN HIS CYAN: for fists that are not there, but the air where they were. `dim`: how far gone. */
+class Cyan extends Form {
+  dim = 0;
+  override begin(name: string, m: Stuff, shift = 0): number {
+    const d = this.dim, pale = name.startsWith('wrap') ? 1.0 : name.startsWith('thumb') ? 0.55 : 0.25;
+    return super.begin(name.startsWith('wind') ? name : `${name}_${Math.round(d * 50)}`, m.glows ? m : { tones: WIND, shade: (l: Look) => clamp(1.0 + pale + 2.3 * l.nl + 0.5 * l.nz - 3.0 * d, 0, 4), glows: true }, shift);
+  }
+}
+/** Where each of his dozen fists is: to his left, how high, how far out at its end; no two beside each other one after the other. */
+const WALL: readonly V3[] = [[63, 5, 52], [55, -24, 70], [57, 26, 38], [64, -9, 30], [53, 21, 74], [59, -29, 46], [67, 13, 62], [54, -16, 18], [57, 31, 56], [62, -5, 80], [55, 15, 20], [63, -17, 58]];
+const ROUND = 15, HANGS = 11.5;
+/** One of them: `u` how far through its time (0 to 1). */
+function shadowFist(F: Cyan, i: number, u: number, turn: number): void {
+  const w = WALL[i], left = w[1] > 0, from: V3 = [20, left ? 12 : -12, 50 - 0.15 * (50 - w[2])], out = norm(sub(w, from)), go = clamp(u * 7) ** 0.6, c = lerp3(from, w, 0.45 + 0.55 * go), a = turn, sd = norm(cross([0, 0, 1], out)), up = cross(out, sd);
+  const thumb = norm(add(mul(sd, (left ? -1 : 1) * Math.cos(a)), mul(up, Math.sin(a)))), palm = left ? cross(out, thumb) : cross(thumb, out), size = 1.12 * (1 - 0.3 * clamp((u - 0.55) / 0.45)), wrist = at3(c, out, -BR_FIST[0] * 0.9);
+  F.dim = clamp((u - 0.2) / 0.8) * 0.85;
+  // (the way it came: a broad torn streak)
+  F.begin('wind', wind);
+  const tail = lerp3(from, c, 0.1 + 0.8 * clamp(u * 1.5));
+  if (u < 0.6) blade(F, tail, at3(c, out, -5), 5.6 * (1 - u), up, clamp(3.4 - 3.4 * u, 1, 4), 0.85);
+  fist(F, left ? 'L' : 'R', { wrist, c, out, thumb, palm }, 0, at3(wrist, out, -12), size);
+}
+/** THE WALL at a picture of the round: each fist thrown once a round, and it hangs there for most of it: a dozen thrown, nine or ten seen. */
+function wall(F: Cyan, f: number): void { for (let i = 0; i < WALL.length; i++) { const age = (((f - (i * ROUND) / WALL.length) % ROUND) + ROUND) % ROUND; if (age < HANGS) shadowFist(F, i, (age + 0.3) / HANGS, 0.5 + 0.9 * chance(i, 3)); } }
+
 /** What each blow does to the air and to the floor. `air`: with him; `floor`: under everything. */
 /** `stays`: said from where he stood as the blow began, not from where he is now. */
 export function airOf(b: Blow, f: number, F: Form, G: Form, stays = false): void {
-  const now = at(b, f), home: V3 = stays ? [0, 0, 0] : [now.place, now.side, 0], here = (x: number, y: number, z = 0): V3 => [x - home[0], y - home[1], z];
+  const now = at(b, f), home: V3 = stays ? [0, 0, 0] : [now.place, now.side, 0];
   F.begin('wind', wind);
   switch (b.id) {
-    case 'punch1':
-      spear(F, b, f, [22, 6, 45], home, 11, 5.5);
-      driven(F, b, f, { at: 12, long: 4, way: [1, 0, -0.02], reach: 126, open: 20, n: 8, size: 24, wide: 5, high: 11 }, home);
-      dusted(G, here(49, -9), [-1, 0, 0], f, 12, 8, 17, 6, 120);
-      break;
-    case 'punch2':
-      swept(F, b, f, { from: 12.1, to: 15.3, life: 4.5, broad: 0.95 }, home);
-      driven(F, b, f, { at: 15, long: 5, way: [0.25, 0, 1], reach: 60, open: 34, n: 8, size: 26, wide: 3.6, high: 12 }, home);
-      scraped(G, here(-6, -23), here(40, -14), f, 13, 14);
-      chips(F, here(24, -20, 3), [1, 0.2, 0], f, 13, 11, 5.6, 2.5);
-      dusted(G, here(22, -18), [1, 0.1, 0], f, 13, 9, 20, 7, 70);
-      break;
-    case 'punch3':
-      swept(F, b, f, { from: 13.1, to: 17.2, life: 5.5, broad: 1.15 }, home);
-      driven(F, b, f, { at: 15, long: 6, way: [1, -0.5, -0.08], reach: 124, open: 40, n: 12, size: 34, wide: 4.6, high: 15 }, home);
-      cracked(G, here(43, -10), f, 14, 26, 22, 6, 0.5);
-      dusted(G, here(43, -10), null, f, 14, 10, 24, 11);
-      chips(F, here(43, -10, 2), [1, -0.3, 0], f, 14, 9, 4.6, 2.3);
-      break;
-    case 'kick1':
-      swept(F, b, f, { from: 14.1, to: 18.4, life: 4.5, broad: 0.85 }, home);
-      driven(F, b, f, { at: 16, long: 5, way: [1, -0.6, 0], reach: 116, open: 40, n: 9, size: 26, wide: 3.6, high: 9 }, home);
-      dusted(G, here(27, -9), null, f, 15, 9, 17, 8);
-      break;
-    case 'kick2':
-      spear(F, b, f, [22, 0, 42], home, 9, 5);
-      driven(F, b, f, { at: 17, long: 9, way: [1, 0, 0], reach: 160, open: 30, n: 13, size: 40, wide: 5, high: 20 }, home);
-      driven(F, b, f, { at: 18, long: 8, way: [1, 0, -0.12], reach: 160, open: 24, n: 6, size: 46, wide: 4, high: 14 }, home);
-      dusted(G, here(34, -6), [-1, 0, 0], f, 16, 9, 18, 7, 110);
-      for (const [y, d0, sz] of [[0, 0, 20], [11, 1, 15], [-9, 2, 16]] as const) { const v = clamp((f - 17.5 - d0) / 11), x = 48 + 92 * (1 - (1 - v) ** 2.2); dusted(G, here(x, y * (1 + v)), [1, y * 0.02, 0], f, 18 + d0, 11, sz, 0, 58); }
-      break;
-    case 'elbow':
-      swept(F, b, f, { from: 18.1, to: 22, life: 5, broad: 1.2 }, home);
-      driven(F, b, f, { at: 20, long: 5, way: [1, 0.35, -0.05], reach: 118, open: 38, n: 10, size: 28, wide: 4.2, high: 11 }, home);
-      cracked(G, here(70, -6), f, 20, 20, 17, 5, 0.9);
-      dusted(G, here(70, -6), null, f, 20, 10, 20, 9);
-      break;
-    case 'kick3':
-      swept(F, b, f, { from: 14.2, to: 21.5, life: 5, broad: 1.35 }, home);
-      dusted(G, here(5, 0), null, f, 14, 9, 24, 10);
-      driven(F, b, f, { at: 17, long: 8, way: [1, 0, 0], reach: 130, open: 180, n: 14, size: 26, wide: 3.4, high: 8, from: [2, 0, 60] }, home);
-      cracked(G, here(20, -8), f, 29, 20, 26, 7, 0.2);
-      dusted(G, here(10, 0), null, f, 29, 11, 34, 13);
-      chips(F, here(18, -6, 2), [1, 0, 0], f, 29, 10, 4.4, 2.4);
+    case 'punch1': spear(F, b, f, [24, 6, 45], home, 12, 5); break;
+    case 'punch2': swept(F, b, f, { from: 12.1, to: 15.6, life: 4, broad: 1 }, home); break;
+    case 'punch3': swept(F, b, f, { from: 13.1, to: 16.4, life: 4, broad: 1 }, home); break;
+    case 'elbow': swept(F, b, f, { from: 18.1, to: 21.6, life: 4, broad: 1.1 }, home); break;
+    case 'kick1': swept(F, b, f, { from: 14.1, to: 18, life: 4, broad: 1 }, home); break;
+    case 'kick2': swept(F, b, f, { from: 15.1, to: 19.6, life: 4.5, broad: 1.25 }, home); break;
+    case 'kick3': swept(F, b, f, { from: 14.1, to: 20.6, life: 5, broad: 1.6 }, home); break;
+    case 'uppercut': swept(F, b, f, { from: 13.1, to: 16.3, life: 4.5, broad: 1.1 }, home); break;
+    case 'sidekick': spear(F, b, f, [62, 2, 40], home, 11, 6); break;
+    case 'knee': swept(F, b, f, { from: 19.1, to: 22.3, life: 4, broad: 1 }, home); break;
+    case 'axe': swept(F, b, f, { from: 7.6, to: 10, life: 4, broad: 1.1 }, home); break;
+    case 'kicks': for (const k of [0, 6, 12]) swept(F, b, f, { from: k + 0.1, to: k + 2.1, life: 3.6, broad: 1.4 }, home); break;
+    case 'flurry': wall(F as Cyan, f); break;
+    case 'flurryEnd':
+      // (everything stops: a dozen fists hang in the air where they were; he sinks, and they go out like lamps; then the uppercut)
+      if (f < 9) for (let i = 0; i < WALL.length; i++) { const u = f <= 5 ? 0.16 : 0.16 + 0.84 * clamp((f - 5 - 1.2 * chance(i, 8)) / 2.6); if (u < 0.98) shadowFist(F as Cyan, i, u, 0.5 + 0.9 * chance(i, 3)); }
+      F.begin('wind', wind);
+      swept(F, b, f, { from: 11.1, to: 14.3, life: 4.5, broad: 1.15 }, home);
       break;
   }
+  void G;
 }
+/** From which picture on, and how many, his air is seen. */
+export const AIRED: Record<string, readonly [number, number]> = { punch1: [12, 6], punch2: [13, 7], punch3: [14, 7], elbow: [19, 7], kick1: [15, 7], kick2: [16, 9], kick3: [15, 11], uppercut: [14, 7], sidekick: [16, 7], knee: [20, 7], axe: [8, 7], kicks: [0, 18], flurry: [0, 15], flurryEnd: [0, 19] };
 export const AIR_CANVAS = { w: 460, h: 380, ax: 230, ay: 260 };
 /** The air at a picture of a blow, from a side: painted on its own; `z` how near each dot is. */
 export function paintAir(b: Blow, f: number, spin: number, c = AIR_CANVAS, stays = false): { air: Painted; floor: Painted } {
-  const F = new Form(), G = new Form(), cam = camera(spin, c.ax, c.ay, c.w, c.h);
+  const F = new Cyan(), G = new Form(), cam = camera(spin, c.ax, c.ay, c.w, c.h);
+  EYE = cam.eye;
   airOf(b, f, F, G, stays);
   return { air: paint(F, cam), floor: paint(G, cam) };
 }

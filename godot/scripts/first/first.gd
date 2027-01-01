@@ -386,6 +386,11 @@ func slap() -> float:
 	return float(s[2]) if int(now["i"]) < int(s[1]) else (-0.3 * float(s[2]) if int(now["i"]) < int(s[1]) + 8 else 0.0)
 
 
+## (cloth.gd) How much of the air round him still moves what hangs loose on him: 1, and 0 when he lies dead.
+func air() -> float:
+	return 0.0 if now.get("name", "") == "fall" and int(now["i"]) > int(now["L"]["n"]) / 3 else 1.0
+
+
 ## (his own; answers.gd) How `m` is struck by something of his that is no blade near its picture (a ball, an arrow): {way (on the floor), quiet, and what a list's `blow` may say}; {} as any blow.
 func how_met(_m, _i: int, _quiet: bool) -> Dictionary:
 	return {}
@@ -426,12 +431,13 @@ func _over_him(f: Dictionary) -> void:
 	var row := 0
 	if f.has("first") and h._sprite.visible and not now.is_empty():
 		var laid := false
-		var sw = swipe() if OLD.has(now["name"]) else null
+		var old := number_of(file, now["name"])
+		var sw = swipe() if old >= 0 else null
 		if sw != null and sw.ON and str(cls) in sw.WHO:
 			var w := _words()
 			laid = bool(w[1]) and now["L"].has("path")
 			row = int(w[2])
-			sw.seen(h, OLD[now["name"]], int(now["side"]), int(now["i"]), not laid)
+			sw.seen(h, old, int(now["side"]), int(now["i"]), not laid)
 		if now["L"].has("over") and not laid:
 			n = int(now["L"]["over"][now["side"]][now["i"]])
 	if n < 0:
@@ -467,11 +473,26 @@ var _worded := [-1, false, 0]
 
 func _words() -> Array:
 	if int(_worded[0]) != _blow:
-		var m := move_of(now["name"])
+		var m := move_in(file, now["name"])
 		var made: String = swipe().Kit.made_of(h, m)
 		var plain := made == "" or made == "own" or made.begins_with("page_")
 		_worded = [_blow, not plain, swipe().of(h).row_of(m) if plain else 0]
 	return _worded
+
+
+## The number the rest of the game knows a list of his by, -1 none; a file may name its own (`more.old`: {name: [the number, which of his three moves]}).
+static func numbered(f) -> Dictionary:
+	return f.d.get("more", {}).get("old", OLD)
+
+
+static func number_of(f, what: String) -> int:
+	var v = numbered(f).get(what, -1)
+	return int(v[0] if v is Array else v)
+
+
+static func move_in(f, what: String) -> int:
+	var v = numbered(f).get(what)
+	return int(v[1]) if v is Array else move_of(what)
 
 
 ## Which of his three moves a list belongs to: his blow, his hold, his big one.

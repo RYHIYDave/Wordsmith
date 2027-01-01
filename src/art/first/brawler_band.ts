@@ -7,8 +7,8 @@ import type { V3 } from '../skeleton';
 
 export interface EndOf { long: number; n: number; /** how broad at its root, at its broadest, at its foot */ w: readonly [number, number, number]; beat: number; seed: number; /** how much its weight counts */ heavy: number; tear: readonly number[] }
 export const ENDS: readonly EndOf[] = [
-  { long: 70, n: 14, w: [3.0, 5.0, 5.4], beat: 1.7, seed: 0.0, heavy: 0.62, tear: [2, 8, 1, 5] },
-  { long: 48, n: 10, w: [3.0, 4.8, 5.0], beat: 2.1, seed: 2.1, heavy: 1.7, tear: [7, 1.5, 4] },
+  { long: 58, n: 14, w: [3.0, 5.0, 5.4], beat: 1.7, seed: 0.0, heavy: 0.62, tear: [2, 8, 1, 5] },
+  { long: 38, n: 10, w: [3.0, 4.8, 5.0], beat: 2.1, seed: 2.1, heavy: 1.7, tear: [7, 1.5, 4] },
 ];
 export const AIR = { drag: 5.2, weight: 130, breeze: 78, wave: 0.72 } as const;
 
@@ -58,6 +58,9 @@ export class End {
       const i = Math.floor(m / 2), u = (m % 2) / 2, a = P(i - 1), b = P(i), c = P(i + 1), d = P(i + 2);
       at.push([0, 1, 2].map((x) => u ? (-a[x] + 9 * b[x] + 9 * c[x] - d[x]) / 16 : b[x]) as unknown as V3);
     }
+    // (a wave runs down it however hard it is pulled: cloth is never a pole; the game's own: godot/scripts/first/cloth.gd `wave`)
+    const along = norm(sub(this.p[n - 1], this.p[0])), perp = norm(cross(along, eye), [0, 0, 1]), sway = this.of.long > 50 ? 4.6 : 3.2;
+    for (let m = 1; m <= M; m++) { const k = m / M; at[m] = add(at[m], mul(perp, sway * Math.sin(this.t * beat * 7.2 - k * 7.4 + seed) * Math.min(1, k * 2.2))); }
     let across: V3 | null = null;
     const L: V3[] = [], C: V3[] = [], R: V3[] = [];
     for (let m = 0; m <= M; m++) {

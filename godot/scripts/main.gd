@@ -7297,6 +7297,14 @@ func _shoot(hero: Hero, dir: String) -> void:
 	if _arg("only") == "firstfilm":
 		await load("res://scripts/first/film_first.gd").new().run(self, hero, dir)
 		return
+	# (a hero's own check, what his new moves are held to: --only=firstown --of=<hero>: first/check_<hero>.gd)
+	if _arg("only") == "firstown":
+		await load("res://scripts/first/check_%s.gd" % _arg("of")).new().run(self, hero, dir)
+		return
+	# (and his whole film: --only=firstfilmown: first/film_<hero>.gd)
+	if _arg("only") == "firstfilmown":
+		await load("res://scripts/first/film_%s.gd" % _arg("of")).new().run(self, hero, dir)
+		return
 	# (and what must not change for him has not: --only=firstcheck: first/check_first.gd)
 	if _arg("only") == "firstcheck":
 		await load("res://scripts/first/check_first.gd").new().run(self, hero, dir)

@@ -1,28 +1,32 @@
-// THE BRAWLER'S LISTS FOR THE GAME (tools/first/bake.ts): each picture painted by art/first/brawler.ts on the poses of art/first/brawler_moves.ts, the air of a blow laid with
-// him, before him or behind him by how near the eye each dot is. What a blow does to the floor is a list of its own (<blow>_floor), which stays where it was struck
-// (godot/scripts/first/brawler.gd). The headband's two ends are hung by the game.
+// THE BRAWLER'S LISTS FOR THE GAME (tools/first/bake.ts): each picture painted by art/first/brawler.ts on the poses of art/first/brawler_moves.ts; the torn air of a blow (art/first/brawler_air.ts) is a
+// layer of its own over him (`over`), cut out where he is nearer the eye. The headband's two ends are hung by the game. What of the rules is his new blows' own (how far each carries him and reaches)
+// is told in `more.rules`, from the sculpt: what one sees is what hits (godot/scripts/heroes/brawler6.gd takes it from there).
 import { WU_SPIN } from '../../src/art/warrior_up';
 import { BR_CANVAS as C, knotOf, paintBrawler } from '../../src/art/first/brawler';
 import { ENDS } from '../../src/art/first/brawler_band';
-import { AIR_CANVAS as A, paintAir } from '../../src/art/first/brawler_air';
-import { BLOWS, LEADS, at } from '../../src/art/first/brawler_moves';
+import { AIRED, AIR_CANVAS as A, paintAir } from '../../src/art/first/brawler_air';
+import { BLOWS, LEADS, TILE, WAYS, at } from '../../src/art/first/brawler_moves';
 import type { Blow } from '../../src/art/first/brawler_moves';
 import { LOOPS } from '../../src/art/first/brawler_stand';
 import { fistOf, posed } from '../../src/art/first/brawler_bones';
 import type { BrPose } from '../../src/art/first/brawler_bones';
-import { add, lerp3, mul } from '../../src/art/skeleton';
+import { add, lerp3, mul, norm, sub } from '../../src/art/skeleton';
 import type { Skeleton, V3 } from '../../src/art/skeleton';
 import { Px } from '../../src/engine/px';
 import type { FirstHero, FirstList, Room, Shot } from './bake';
 
-
-const room = (s: Skeleton, q: Partial<BrPose>, b?: Blow): Room => {
-  const L = b?.limb.endsWith('L') ?? true, out: Record<string, V3 | readonly V3[]> = { feet: [lerp3(s.heelL, s.toeL, 0.5), lerp3(s.heelR, s.toeR, 0.5)], knot: knotOf(s), trunk: [s.pelvis, s.neck] };
-  if (b) { const f = fistOf(s, q, L); out.tip = b.limb === 'elbowR' ? s.elbowR : b.limb.startsWith('fist') ? add(f.c, mul(f.out, 5)) : L ? s.toeL : s.toeR; out.root = L ? s.shoulderL : s.shoulderR; }
-  return out;
-};
-export function shotOf(s: Skeleton, q: Partial<BrPose>, spin: number): Shot { return { w: C.w, h: C.h, d: paintBrawler(s, q, spin).drawn.px.d, ax: C.ax, ay: C.ay }; }
-/** THE AIR OF A BLOW, a picture of its own that the game lays over him (what strikes him and colours him does not colour the wind): where he is nearer the eye than it, it is cut out. */
+/** The point he strikes with, and where that limb begins. */
+function striker(b: Blow, s: Skeleton, q: Partial<BrPose>): { tip: V3; root: V3 } {
+  const L = b.limb.endsWith('L');
+  if (b.limb.startsWith('fist')) { const f = fistOf(s, q, L); return { tip: add(f.c, mul(f.out, 5)), root: L ? s.elbowL : s.elbowR }; }
+  if (b.limb.startsWith('elbow')) { const el = L ? s.elbowL : s.elbowR, sh = L ? s.shoulderL : s.shoulderR; return { tip: add(el, mul(norm(sub(el, sh)), 5)), root: sh }; }
+  if (b.limb === 'kneeL') return { tip: add(s.kneeL, mul(norm(sub(s.kneeL, s.hipL)), 5)), root: s.hipL };
+  const heel = b.id === 'kick3' || b.id === 'sidekick', to = L ? s.toeL : s.toeR, he = L ? s.heelL : s.heelR;
+  return { tip: heel ? he : to, root: L ? s.kneeL : s.kneeR };
+}
+const room = (s: Skeleton, q: Partial<BrPose>, b?: Blow): Room => ({ head: s.head, feet: [lerp3(s.heelL, s.toeL, 0.5), lerp3(s.heelR, s.toeR, 0.5)], knot: knotOf(s), trunk: [s.pelvis, s.neck], ...(b?.hit ? striker(b, s, q) : {}) });
+export function shotOf(s: Skeleton, q: Partial<BrPose>, spin: number): Shot { const p = paintBrawler(s, q, spin).drawn; return { w: C.w, h: C.h, d: p.px.d, ax: C.ax, ay: C.ay, part: p.part }; }
+/** THE AIR OF A BLOW, a layer over him: where he is nearer the eye than it, it is cut out. */
 export function airShot(b: Blow, f: number, spin: number): Shot {
   const p = at(b, f), him = paintBrawler(p.s, p.q, spin).drawn, { air } = paintAir(b, f, spin), dx = A.ax - C.ax, dy = A.ay - C.ay;
   for (let y = 0; y < A.h; y++) for (let x = 0; x < A.w; x++) {
@@ -31,43 +35,59 @@ export function airShot(b: Blow, f: number, spin: number): Shot {
   }
   return { w: A.w, h: A.h, d: air.px.d, ax: A.ax, ay: A.ay };
 }
+const aired = (b: Blow, f: number): boolean => { const a = AIRED[b.id]; return !!a && f >= a[0] && f < a[0] + a[1]; };
 /** Both in one, for looking at. */
 export function bothOf(b: Blow, f: number, spin: number): Shot {
-  const p = at(b, f), him = shotOf(p.s, p.q, spin), w = f >= b.from && f <= b.long ? airShot(b, f, spin) : null, out = new Px(A.w, A.h), dx = A.ax - C.ax, dy = A.ay - C.ay;
+  const p = at(b, f), him = shotOf(p.s, p.q, spin), w = aired(b, f) ? airShot(b, f, spin) : null, out = new Px(A.w, A.h), dx = A.ax - C.ax, dy = A.ay - C.ay;
   for (let y = 0; y < A.h; y++) for (let x = 0; x < A.w; x++) {
     const i = (y * A.w + x) * 4, bx = x - dx, by = y - dy, j = bx >= 0 && by >= 0 && bx < C.w && by < C.h ? (by * C.w + bx) * 4 : -1, from = w && w.d[i + 3] ? w.d : j >= 0 && him.d[j + 3] ? him.d : null, k = from === him.d ? j : i;
     if (from) for (let c = 0; c < 4; c++) out.d[i + c] = from[k + c];
   }
   return { w: A.w, h: A.h, d: out.d, ax: A.ax, ay: A.ay };
 }
-const AIRS = 15;
-/** What the world answers (godot/scripts/first/answers.gd): `way` as it lands: ahead, to his left. */
+/** What the world answers (godot/scripts/first/answers.gd): nobody is shoved by a hit (the owner, 30 Dec 2026), a big one makes them flinch; who dies of it falls the way it went. `way` as it lands: ahead, to his left. */
 const ANSWER: Record<string, Record<string, unknown>> = {
-  punch1: { way: [1, 0], hold: 2, shove: 0.9, chips: 0.8, throw: 1.6, high: 22 },
-  punch2: { way: [0.55, 0.15], hold: 2, shove: 0.8, chips: 1, throw: 1.3, high: 62 },
-  punch3: { way: [1, -0.45], hold: 3, shove: 1.5, chips: 1.6, throw: 2.6, high: 34, kick: 3 },
-  kick1: { way: [0.8, -0.7], hold: 2, shove: 1.1, chips: 1, throw: 1.9, high: 26 },
-  kick2: { way: [1, 0], hold: 2, shove: 1.5, chips: 1.1, throw: 2.6, high: 24 },
-  kick3: { way: [0.7, -0.8], hold: 3, shove: 1.5, chips: 1.5, throw: 2.6, high: 40, kick: 3 },
-  elbow: { way: [0.9, 0.5], hold: 2, shove: 1.2, chips: 1.2, throw: 1.9, high: 28 },
+  punch1: { way: [1, 0], hold: 2, shove: 0, chips: 0.7, throw: 0.6, high: 22 }, punch2: { way: [0.7, 0.2], hold: 2, shove: 0, chips: 0.8, throw: 0.6, high: 46 },
+  punch3: { way: [0.8, -0.4], hold: 2, shove: 0, chips: 0.9, throw: 0.6, high: 24 }, elbow: { way: [0.8, 0.6], hold: 3, shove: 0.35, chips: 1.4, throw: 1.1, high: 30, kick: 3 },
+  kick1: { way: [0.7, -0.7], hold: 2, shove: 0, chips: 0.8, throw: 0.6, high: 12 }, kick2: { way: [0.7, 0.7], hold: 2, shove: 0, chips: 1.1, throw: 0.9, high: 30 },
+  kick3: { way: [0.5, 0.85], hold: 3, shove: 0.35, chips: 1.6, throw: 1.3, high: 36, kick: 4 }, uppercut: { way: [0.6, 0.1], hold: 3, shove: 0, chips: 1.2, throw: 0.8, high: 60, kick: 3 },
+  sidekick: { way: [1, 0], hold: 3, shove: 0.35, chips: 1.3, throw: 1.5, high: 24, kick: 3 }, knee: { way: [0.8, 0], hold: 3, shove: 0.35, chips: 1.4, throw: 0.8, high: 40, kick: 4 },
+  flurryEnd: { way: [0.6, 0.1], hold: 3, shove: 0, chips: 1.3, throw: 0.8, high: 60, kick: 4 }, axe: { way: [1, 0], hold: 3, shove: 0, chips: 1.2, throw: 0.6, high: 20, kick: 4 },
 };
-const lists: Record<string, FirstList> = {};
+/** His way home from a blow is slow: from the eighth picture after it on, each picture serves for two (fifteen a second), which halves what it holds in the phone's memory. */
+const kept = (b: Blow, i: number): number => (b.hit && i > b.hit + 8 ? i - ((i - b.hit) % 2) : i);
+const lists: Record<string, FirstList> = {}, loops = ['flurry', 'kicks'];
 for (const b of Object.values(BLOWS)) {
-  lists[b.was] = { n: b.long + b.home, hit: b.hit, blow: ANSWER[b.id], room: (i) => { const p = at(b, i); return room(p.s, p.q, b); }, shot: (side, i) => { const p = at(b, i); return shotOf(p.s, p.q, WU_SPIN[side].spin); } };
-  lists[`${b.was}_air`] = { n: Math.min(AIRS, b.long - b.from), shot: (side, i) => airShot(b, b.from + i, WU_SPIN[side].spin) };
-  // (the floor's own pictures, from where he stood as the blow began)
-  lists[`${b.was}_floor`] = { n: b.long - b.from + 6, shot: (side, i) => { const f = b.from + i, { floor } = paintAir(b, f, WU_SPIN[side].spin, A, true); return { w: A.w, h: A.h, d: floor.px.d, ax: A.ax, ay: A.ay }; } };
+  const n = loops.includes(b.id) ? b.long : b.long + b.home + 1;
+  lists[b.was] = {
+    n, ...(ANSWER[b.id] ? { hit: b.hit, blow: ANSWER[b.id] } : {}),
+    room: (i) => { const p = at(b, kept(b, i)); return room(p.s, p.q, b); }, shot: (side, i) => { const p = at(b, kept(b, i)); return shotOf(p.s, p.q, WU_SPIN[side].spin); },
+    ...(AIRED[b.id] ? { over: (side, i) => (aired(b, i) ? airShot(b, i, WU_SPIN[side].spin) : null) } : {}),
+    // (from where he is at each moment: the game lays a word's own sheet along it)
+    ...(ANSWER[b.id] ? { path: { at: [b.hit - 1, b.hit + 4] as const, of: (f: number) => { const p = at(b, f); return { ...striker(b, p.s, p.q), mid: lerp3(p.s.ribs, p.s.neck, 0.5) }; } } } : {}),
+  };
 }
 for (const [name, l] of Object.entries(LEADS)) lists[name] = { n: l.n, room: (i) => { const p = at(l.of, i, l.keys); return room(p.s, p.q, l.of); }, shot: (side, i) => { const p = at(l.of, i, l.keys); return shotOf(p.s, p.q, WU_SPIN[side].spin); } };
 // --- how he stands and goes: the figure's own (art/first/brawler_stand.ts)
-for (const [name, l] of [['stand', LOOPS.stand], ['run', LOOPS.run], ['town_stand', LOOPS.town]] as const) {
+for (const [name, l] of [['stand', LOOPS.stand], ['run', LOOPS.run], ['town_stand', LOOPS.town], ['town_run', LOOPS.townrun]] as const) {
   const n = Math.round(l.long * (name === 'town_stand' ? 15 : 30)), pose = (i: number): BrPose => l.at((i / n) * l.long);
-  lists[name] = { n, fps: n / l.long, ...(l.pace ? { stride: (l.pace * l.long) / 39.19 } : {}), room: (i) => { const q = pose(i); return room(posed(q), q); }, shot: (side, i) => { const q = pose(i); return shotOf(posed(q), q, WU_SPIN[side].spin); } };
+  lists[name] = { n, fps: n / l.long, ...(l.pace ? { stride: (l.pace * l.long) / TILE } : {}), room: (i) => { const q = pose(i); return room(posed(q), q); }, shot: (side, i) => { const q = pose(i); return shotOf(posed(q), q, WU_SPIN[side].spin); } };
 }
-
+/** HOW FAR A BLOW REACHES, as drawn: from where he stood as it began to the farthest its point gets ahead of him, in the pictures it goes through them; tiles. */
+export function reachOf(b: Blow): number {
+  let far = 0;
+  for (let f = b.hit - 1; f <= b.hit + 2; f += 0.25) { const p = at(b, f), t = striker(b, p.s, p.q).tip; far = Math.max(far, (t[0] + p.place) / TILE); }
+  return Math.round(far * 100) / 100;
+}
+const r2 = (v: number): number => Math.round(v * 1000) / 1000;
 const RED = ['#3a0826', '#7a102a', '#c01c28', '#f23c2c', '#ff7a4e'];
 export const HERO: FirstHero = {
   hero: 'brawler', tall: 72, lists,
-  cloth: ENDS.map((e, i) => ({ at: 'knot', off: [0, 0, i ? -1.2 : 0.6], long: e.long, n: e.n, w: e.w, beat: e.beat, seed: e.seed, heavy: e.heavy, tear: e.tear, tones: RED, shade: i ? -0.5 : 0, trunk: 13 })),
-  more: { floor: Object.fromEntries(Object.values(BLOWS).map((b) => [b.was, b.from])), long: Object.fromEntries(Object.values(BLOWS).map((b) => [b.was, b.long])), /** the way into a blow from another than the one it is drawn from; `after`: the one it is */ from: { push: { after: 'roundkick', jab: 'push_from_jab', '': 'push_from_stand' }, elbow: { after: 'roundkick', '': 'elbow_from_stand' } } },
+  cloth: ENDS.map((e, i) => ({ at: 'knot', off: [0, 0, i ? -1.2 : 0.6], long: e.long, n: e.n, w: e.w, beat: e.beat, seed: e.seed, heavy: e.heavy, tear: e.tear, tones: RED, wave: i ? 3.2 : 4.6, shade: i ? -0.5 : 0, trunk: 13 })),
+  more: {
+    /** the numbers the game's words know his blows by, and whether each is a tap, a hold or his big move (godot/scripts/first/first.gd number_of) */
+    old: { jab: [58, 0], cross: [59, 0], hook: [60, 0], roundkick: [61, 1], push: [63, 1], elbow: [64, 0], uppercut: [65, 0], knee: [66, 1], spinkick: [67, 1], spinkickClose: [68, 1], big_end: [143, 2], kicks_end: [148, 2] },
+    long: Object.fromEntries(Object.values(BLOWS).map((b) => [b.was, b.long])), from: WAYS,
+    rules: Object.fromEntries(Object.values(BLOWS).filter((b) => ANSWER[b.id] && !b.was.startsWith('big') && !b.was.startsWith('kicks')).map((b) => [b.was, { place: Array.from({ length: b.long + 1 }, (_, i) => r2(b.place[Math.min(i, b.place.length - 1)])), reach: reachOf(b) }])),
+  },
 };

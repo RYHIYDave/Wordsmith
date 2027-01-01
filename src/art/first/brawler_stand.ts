@@ -68,6 +68,12 @@ export function runAt(t: number): BrPose {
   }, [0.1, 0.4, -1], [0.1, -0.4, -1]);
 }
 
+/** RUNNING IN TOWN: the same springs, nothing to fear: upright, his fists down and loose. */
+export function townRunAt(t: number): BrPose {
+  const q = runAt(t), u = ((t / RUN) % 1 + 1) % 1, sway = Math.cos(TAU * (u - DOWN * 0.5)), late = Math.cos(TAU * 2 * (u - DOWN * 0.5 - 0.07));
+  return elbows({ ...q, pz: q.pz + 1.4, pitch: 13, bend: 6, hunch: 10, twist: 4 - 24 * sway, faceUp: 6, rhIn: 1, rhx: 8 + 9 * sway, rhy: -4, rhz: -9 - 1.2 * late + 4 * Math.max(0, sway), rRoll: 20, lhIn: 1, lhx: 8 - 9 * sway, lhy: 4, lhz: -9 - 1.2 * late + 4 * Math.max(0, -sway), lRoll: 20 }, [-0.7, 0.6, -0.5], [-0.7, -0.6, -0.5]);
+}
+
 // --- IN TOWN --------------------------------------------------------------------------------------------------------------------------------------------------
 /** A round of it: two breaths. */
 export const TOWN = 4.0;
@@ -84,7 +90,7 @@ export function townAt(t: number): BrPose {
 }
 
 export interface BrLoop { long: number; at: (t: number) => BrPose; /** how fast he goes with it, lengths a second */ pace: number; }
-export const LOOPS: Record<'stand' | 'run' | 'town', BrLoop> = { stand: { long: STAND, at: standAt, pace: 0 }, run: { long: RUN, at: runAt, pace: PACE }, town: { long: TOWN, at: townAt, pace: 0 } };
+export const LOOPS: Record<'stand' | 'run' | 'town' | 'townrun', BrLoop> = { stand: { long: STAND, at: standAt, pace: 0 }, run: { long: RUN, at: runAt, pace: PACE }, town: { long: TOWN, at: townAt, pace: 0 }, townrun: { long: RUN, at: townRunAt, pace: PACE } };
 
 /** Poses by name, for looking at: the guard, and a moment of each round (`run3`: three tenths into it). */
 export const POSES: Record<string, BrPose> = { guard: BR_STANCE };

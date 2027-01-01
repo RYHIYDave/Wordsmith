@@ -27,7 +27,7 @@ export interface Blow {
   /** pictures after its end in which he goes home to his guard, seen only if nothing follows */ home: number;
   /** carried to his left, tiles */ side?: readonly number[];
   /** his whole body turned on the floor, at a picture (degrees to his left) */ spin?: readonly (readonly [number, number])[];
-  /** he himself tipped over forward, at a picture (degrees); about what middle; how much of the way down to the floor he is laid (by picture, or always) */ tip?: readonly (readonly [number, number])[]; mid?: V3; low?: boolean; rest?: readonly (readonly [number, number])[];
+  /** he himself tipped over forward, at a picture (degrees); about what middle; how much of the way down to the floor he is laid (by picture, or always) */ tip?: readonly (readonly [number, number])[]; mid?: V3; low?: boolean; /** a round: what else moves in it, by the picture */ loop?: (n: Full, f: number) => Full; rest?: readonly (readonly [number, number])[];
   id: string; /** the game's name of it */ was: string; long: number; /** its fast part: from, the hit */ from: number; hit: number; limb: 'fistL' | 'fistR' | 'footL' | 'footR' | 'elbowL' | 'elbowR' | 'kneeL'; place: readonly number[]; keys: readonly K[] }
 const CARRY = 0.75 * TILE;
 /** The other way about: a pose of a new beginning as the end of what went before. */
@@ -38,7 +38,7 @@ const turned = (n: Full, deg: number): Full => ({ ...n, yaw: n.yaw + deg, faceTu
 // ------------------------------------------------------------------------------------------------------------------------------ TAP ONE: THE SPEAR
 const P1_END = pose({ px: 2, py: -1, pz: -11, yaw: -10, twist: -22, pitch: 10, bend: 18, side: 6, hunch: 16, faceTurn: 0, ...L(-9, 15, 0, 34, 10, 14), ...R(5, -14, 0, 0, -30, -30), rRoll: 10 }, { L: [13, -1, 4], eL: [0, 0.5, -1], R: [6, 1, 3], eR: [-0.2, -0.7, -1], chest: true });
 const ramW: Full = pose({ px: -15, py: 1, pz: -14, yaw: 54, twist: 40, pitch: -12, bend: 6, side: 8, hunch: 12, shrug: 0.4, faceTurn: 0, faceUp: 0, ...L(-9, 16.5, 0, 0, 52, 46), ...R(10, -11, 10, 0, -8, -6, 10), lRoll: 30, rRoll: 60 }, { L: [-9, 5, 3], eL: [-1, 0.2, 0.3], R: [24, 5, 3], eR: [0, -0.6, -1], chest: true });
-const ramS: Full = pose({ px: 38, py: -2, pz: -18, yaw: -42, twist: -46, pitch: 24, bend: 16, side: -2, hunch: 8, shrug: 0, faceTurn: 0, faceUp: 8, ...L(3, 11, 0, 66, 6, 4), ...R(49, -9, 0, 0, -6, -6), lRoll: 90, rRoll: 0, lBig: 1.3 }, { L: [112, -2, 40], eL: [0, 0.8, -0.6], R: [7, 2, 3], eR: [-0.5, -0.9, -0.3], chest: 'R' });
+const ramS: Full = pose({ px: 38, py: -2, pz: -14, yaw: -42, twist: -46, pitch: 18, bend: 10, side: -2, hunch: 6, shrug: 0, faceTurn: 0, faceUp: 4, ...L(3, 11, 0, 66, 6, 4), ...R(49, -9, 0, 0, -6, -6), lRoll: 90, rRoll: 0, lBig: 1.3 }, { L: [112, -2, 56], eL: [0, 0.8, -0.6], R: [7, 2, 3], eR: [-0.5, -0.9, -0.3], chest: 'R' });
 const punch1: Blow = {
   id: 'punch1', home: 9, was: 'jab', long: 28, from: 11, hit: 12, limb: 'fistL', place: PLACE.punch1,
   keys: [
@@ -49,8 +49,8 @@ const punch1: Blow = {
     { f: 9, q: ramW },
     { f: 11, q: pose({ px: -18, pz: -15, yaw: 58, twist: 44, pitch: -15, ...R(11, -11, 13, 0, -8, -6, 12) }, { L: [-12, 5, 5], chest: true }, ramW) },
     { f: 12, q: ramS },
-    { f: 14, q: pose({ px: 42, pz: -19, yaw: -46, twist: -49, pitch: 27, lBig: 1.1 }, { L: [116, -5, 38] }, ramS) },
-    { f: 19, q: pose({ px: 38, pz: -16, yaw: -38, twist: -40, pitch: 18, lBig: 1, ...L(6, 11, 1, 58, 6, 6) }, { L: [19, -3, 0], eL: [0, 0.6, -1], R: [6, 1, 3], eR: [-0.4, -0.8, -0.6], chest: true }, ramS) },
+    { f: 14, q: pose({ px: 42, pz: -15, yaw: -46, twist: -49, pitch: 20, lBig: 1.1 }, { L: [116, -5, 55] }, ramS) },
+    { f: 19, q: pose({ px: 38, pz: -13, yaw: -38, twist: -40, pitch: 15, lBig: 1, ...L(6, 11, 1, 58, 6, 6) }, { L: [19, -3, 0], eL: [0, 0.6, -1], R: [6, 1, 3], eR: [-0.4, -0.8, -0.6], chest: true }, ramS) },
     { f: 24, q: pose({ px: 32, pz: -11, yaw: -20, twist: -28, pitch: 10, bend: 16, side: 4, hunch: 14, lRoll: 20, rRoll: 0, ...L(15, 13, 3, 40, 8, 10), ...R(41, -12, 1.5, 6, -20, -18) }, { L: [13, 0, 4], eL: [0, 0.5, -1], R: [7, 0, 3], eR: [-0.3, -0.6, -1], chest: true }) },
     { f: 28, q: ended(P1_END, CARRY) },
     { f: 33, q: ended(pose({ pz: -9.4, yaw: 4, twist: -4, ...L(-7, 16, 2, 30, 26, 28), ...R(5, -15, 0, 6, -18, -24) }), CARRY) },
@@ -87,7 +87,7 @@ const P3_END = pose({ px: 2, py: 0, pz: -15, yaw: -66, twist: -34, pitch: 4, ben
 /** (he hangs at the top: the left elbow over his head, the chest wide open, on the back foot) */
 const fallW: Full = pose({ px: -12, py: 4, pz: 0, yaw: 56, twist: 46, pitch: -10, bend: -18, side: -18, hunch: 2, shrug: 0.4, faceTurn: 0, faceUp: 2, ...L(-11, 15, 0, 18, 66, 56), ...R(9, -8, 13, 24, 0, 0, 26), lRoll: 30, rRoll: 40 }, { L: [-9, 3, 13], eL: [0.1, 0.7, 1], R: [23, 5, 0], eR: [0, -0.6, -1], chest: true });
 /** (and drops: shoulder over the front knee, the elbow's point first) */
-const fallS: Full = pose({ px: 42, py: -2, pz: -19, yaw: -44, twist: -32, pitch: 24, bend: 24, side: -4, hunch: 10, shrug: 0, faceTurn: 0, faceUp: 6, ...L(0, 10, 3, 76, 0, 0, -20), ...R(48, -10, 0, 0, -12, -14), lRoll: 0, rRoll: 20 }, { uL: [0.95, 0.12, -0.3], fL: [-0.5, -0.5, 0.7], R: [-10, -6, -9], eR: [-1, -0.5, 0.3], chest: true });
+const fallS: Full = pose({ px: 42, py: -2, pz: -13, yaw: -42, twist: -30, pitch: 14, bend: 14, side: -4, hunch: 6, shrug: 0, faceTurn: 0, faceUp: 4, ...L(0, 10, 2, 74, 0, 0, -10), ...R(48, -10, 0, 0, -12, -14), lRoll: 0, rRoll: 20 }, { uL: [0.97, 0.1, -0.12], fL: [-0.55, -0.45, 0.7], R: [-10, -6, -9], eR: [-1, -0.5, 0.3], chest: true });
 const punch3: Blow = {
   id: 'punch3', home: 9, was: 'hook', long: 32, from: 13, hit: 15, limb: 'elbowL', place: PLACE.punch3,
   keys: [
@@ -97,8 +97,8 @@ const punch3: Blow = {
     { f: 13, q: pose({ px: -14, pz: 2, yaw: 60, twist: 50, bend: -21, ...L(-11, 15, 0, 26, 68, 58), ...R(10, -8, 16, 20, 0, 0, 30) }, { L: [-10, 3, 13], chest: true }, fallW) },
     { f: 14, q: pose({ px: 16, py: 0, pz: -9, yaw: 10, twist: 14, pitch: 12, bend: 4, side: -6, hunch: 6, faceUp: 4, ...L(-8, 13, 2, 54, 40, 30), ...R(42, -10, 3, 0, -6, -6) }, { L: [-6, 1, 13], eL: [0.8, 0.5, 0.8], R: [8, -4, -2], eR: [-0.8, -0.7, -0.3], chest: true }, fallW) },
     { f: 15, q: fallS },
-    { f: 16, q: pose({ px: 43, pz: -25, yaw: -56, twist: -40, pitch: 27, bend: 32, ...L(3, 9, 5, 78, -10, -6, -20) }, { uL: [0.8, 0.05, -0.62], fL: [-0.45, -0.5, 0.75] }, fallS) },
-    { f: 19, q: pose({ px: 43, pz: -25, yaw: -62, twist: -42, pitch: 26, bend: 33, ...L(7, 8, 4, 70, -20, -14, -10) }, { uL: [0.72, 0, -0.7], fL: [-0.4, -0.55, 0.75] }, fallS) },
+    { f: 16, q: pose({ px: 44, pz: -16, yaw: -50, twist: -34, pitch: 16, bend: 18, ...L(3, 9, 2, 76, -6, -4, -10) }, { uL: [0.93, 0.05, -0.3], fL: [-0.5, -0.5, 0.7] }, fallS) },
+    { f: 19, q: pose({ px: 44, pz: -17, yaw: -54, twist: -36, pitch: 15, bend: 19, ...L(6, 8, 2, 70, -14, -10, -6) }, { uL: [0.9, 0.02, -0.38], fL: [-0.5, -0.5, 0.7] }, fallS) },
     { f: 25, q: pose({ px: 36, py: -1, pz: -19, yaw: -66, twist: -40, pitch: 14, bend: 26, side: 0, hunch: 18, faceTurn: -8, faceUp: 4, ...L(26, 6, 5, 40, -40, -30), ...R(34, -13, 0, 14, -40, -40) }, { L: [10, -5, 0], eL: [0.3, 0.8, -0.8], R: [6, 0, 1], eR: [-0.4, -0.8, -0.6], chest: true }) },
     { f: 32, q: ended(P3_END, CARRY) },
     { f: 37, q: ended(pose({ pz: -11, yaw: -22, twist: -8, ...L(-3, 11, 4, 24, 0, 6), ...R(4, -15, 0, 14, -30, -34) }), CARRY) },
@@ -109,7 +109,7 @@ const punch3: Blow = {
 /** His back to them, low, both arms wrapped round him, looking for them over his right shoulder. */
 const spinW: Full = pose({ px: 11, py: 1, pz: -20, yaw: -150, twist: 28, pitch: 4, bend: 20, side: 0, hunch: 18, faceTurn: -208, faceUp: 0, ...L(18, -6, 0, 4, -168, -160), ...R(-2, 12, 0, 34, -146, -150), lRoll: 20, rRoll: 30 }, { L: [13, -7, 0], eL: [0.3, 0.8, -0.6], R: [11, 11, -1], eR: [0.5, -0.8, -0.3], chest: true });
 /** (round: the line of his shoulders a spear, the point of the elbow its head; the left fist flung out behind) */
-const spinS: Full = pose({ px: 50, py: -2, pz: -18, yaw: -248, twist: -26, pitch: 16, bend: 14, roll: 0, side: 0, hunch: 0, shrug: 0, faceTurn: -350, faceUp: 4, ...L(18, 2, 0, 62, -300, -290), ...R(70, -7, 0, 0, -338, -330), rRoll: 90, lRoll: 40 }, { uR: [0.98, -0.1, 0.05], fR: [-0.72, 0.35, -0.5], L: [-5, 24, -6], eL: [-0.5, 0.3, 0.8], chest: true });
+const spinS: Full = pose({ px: 54, py: -2, pz: -11, yaw: -250, twist: -26, pitch: -4, bend: -10, roll: 0, side: 0, hunch: 0, shrug: 0, faceTurn: -350, faceUp: 2, ...L(20, 2, 0, 62, -300, -290), ...R(70, -7, 0, 0, -338, -330), rRoll: 90, lRoll: 40 }, { uR: [0.98, -0.06, 0.2], fR: [-0.6, 0.45, -0.65], uL: [-0.75, 0.25, -0.6], fL: [-0.8, 0.3, 0.1] });
 const elbow: Blow = {
   id: 'elbow', home: 9, was: 'elbow', long: 50, from: 18, hit: 20, limb: 'elbowR', place: [...Array(19).fill(0), 0.45, 0.72, ...Array(30).fill(0.75)] as number[],
   keys: [
@@ -184,28 +184,28 @@ const kick2: Blow = {
 };
 // ------------------------------------------------------------------------------------------------------------------------------ HOLD THREE: THE TAIL
 /** (bent low over the right knee, his back to them, his eyes on them over the LEFT shoulder now, both fists in) */
-const tailW: Full = pose({ px: 35, py: 3, pz: -23, yaw: 194, twist: 22, pitch: 16, bend: 30, side: 0, hunch: 18, faceTurn: 286, faceUp: 4, ...R(38, 5, 0, 10, 206, 200), ...L(-3, 18, 0, 62, 176, 176), lRoll: 20, rRoll: 20 }, { L: [10, -6, 0], eL: [0.2, 1, -0.3], R: [10, 6, -1], eR: [0.2, -1, -0.3], chest: true });
+const tailW: Full = pose({ px: 37, py: 3, pz: -27, yaw: 188, twist: -6, pitch: 20, bend: 34, side: 0, hunch: 20, faceTurn: 262, faceUp: 4, ...R(47, 5, 0, 8, 196, 190), ...L(-10, 26, 0, 66, 174, 174), lRoll: 20, rRoll: 20 }, { L: [9, -9, -2], eL: [0.3, 1, -0.2], R: [11, 12, 0], eR: [0.5, -0.9, 0], chest: true });
 /** (the heel at head height; he himself hangs down on the other side, arms flung wide: a wheel with one spoke too long) */
-const tailS: Full = pose({ px: 54, py: 2, pz: 2, yaw: 262, twist: 46, pitch: -34, bend: -8, roll: 0, side: 0, hunch: 4, shrug: 0, faceTurn: 368, faceUp: 0, ...L(95, 2, 60, -6, 280, 270, 30), ...R(46, 5, 0, 36, 262, 262), lRoll: 30, rRoll: 30 }, { uL: [0.35, 0.35, -0.85], fL: [0.7, 0.2, -0.5], uR: [-0.8, -0.45, 0.25], fR: [-0.55, -0.4, 0.6] });
+const tailS: Full = pose({ px: 56, py: 2, pz: 2, yaw: 262, twist: 46, pitch: -34, bend: -8, roll: 0, side: 0, hunch: 4, shrug: 0, faceTurn: 368, faceUp: 0, ...L(98, 2, 60, -6, 280, 270, 30), ...R(47, 5, 0, 36, 262, 262), lRoll: 30, rRoll: 30 }, { uL: [0.35, 0.35, -0.85], fL: [0.7, 0.2, -0.5], uR: [-0.8, -0.45, 0.25], fR: [-0.55, -0.4, 0.6] });
 const kick3: Blow = {
   id: 'kick3', home: 0, was: 'spinkick', long: 50, from: 14, hit: 16, limb: 'footL',
-  place: [0, 0, 0.02, 0.07, 0.15, 0.26, 0.38, 0.5, 0.6, 0.68, 0.73, 0.76, 0.78, 0.79, 0.8, 0.84, 0.9, ...Array(34).fill(0.9)] as number[],
+  place: [...Array(9).fill(0), 0.1, 0.25, 0.4, 0.55, 0.68, 0.78, 0.86, 0.94, ...Array(34).fill(1)] as number[],
   keys: [
     { f: 0, q: K2_END },
     // (on round over the right foot that steps in to them; the head whips from the one shoulder to the other)
-    { f: 5, q: pose({ px: 19, py: 3, pz: -17, yaw: 148, twist: 22, bend: 22, faceTurn: 102, ...R(36, 5, 5, 0, 140, 134), ...L(-24, -24, 1, 50, 140, 140) }, {}, K2_END) },
-    { f: 8, q: pose({ px: 30, py: 3, pz: -20, yaw: 176, twist: 24, pitch: 12, bend: 26, faceTurn: 240, ...R(38, 5, 0, 4, 178, 172), ...L(-27, -2, 1, 60, 150, 150) }, {}, tailW) },
+    { f: 4, q: pose({ px: 20, py: 3, pz: -9, yaw: 140, twist: 20, bend: 20, faceTurn: 96, ...R(30, 5, 6, 4, 132, 126), ...L(33, -14, 27, 50, 146, 140, 60) }, {}, K2_END) },
+    { f: 7, q: pose({ px: 43, py: 3, pz: -18, yaw: 168, twist: 12, pitch: 12, bend: 24, faceTurn: 232, ...R(47, 5, 0, 2, 170, 164), ...L(30, 14, 22, 50, 172, 176, 40) }, {}, tailW) },
     { f: 11, q: tailW },
-    { f: 14, q: pose({ px: 22, pz: -27, yaw: 198, twist: 32, bend: 33, pitch: 18, faceTurn: 302, ...R(38, 5, 0, 14, 212, 206), ...L(-23, 30, 0, 74, 178, 178) }, {}, tailW) },
-    { f: 15, q: pose({ px: 41, py: 3, pz: -6, yaw: 232, twist: 26, pitch: -16, bend: -6, hunch: 8, faceTurn: 322, ...L(28, -36, 36, 10, 240, 230, 10), ...R(46, 5, 2, 28, 236, 234) }, { L: [2, 20, 4], eL: [-0.4, 0.8, 0.2], R: [10, -16, 2], eR: [0, -0.9, 0], chest: true }, tailS) },
+    { f: 14, q: pose({ px: 31, pz: -32, yaw: 192, twist: -14, bend: 38, pitch: 22, ...R(47, 5, 0, 14, 204, 198), ...L(-20, 30, 0, 74, 178, 178) }, {}, tailW) },
+    { f: 15, q: pose({ px: 46, py: 3, pz: -8, yaw: 232, twist: 26, pitch: -16, bend: -6, hunch: 8, faceTurn: 322, ...L(28, -36, 36, 10, 240, 230, 10), ...R(47, 5, 2, 28, 236, 234) }, { L: [2, 20, 4], eL: [-0.4, 0.8, 0.2], R: [10, -16, 2], eR: [0, -0.9, 0], chest: true }, tailS) },
     { f: 16, q: tailS },
-    { f: 17, q: pose({ px: 55, yaw: 296, twist: 34, faceTurn: 356, ...L(82, 30, 60, -4, 320, 306, 30), ...R(46, 5, 0, 40, 288, 288) }, {}, tailS) },
-    { f: 18, q: pose({ px: 54, yaw: 322, twist: 20, pitch: -30, bend: -22, faceTurn: 364, ...L(58, 44, 54, 4, 352, 336, 30), ...R(46, 5, 0, 40, 314, 312) }, {}, tailS) },
-    { f: 20, q: pose({ px: 50, pz: -1, yaw: 352, twist: -4, pitch: -16, bend: -2, hunch: 8, faceTurn: 364, ...L(23, 40, 34, 30, 384, 372, 10), ...R(46, 5 - 4, 0, 34, 338, 336) }, { L: [-10, 20, 4], eL: [-0.8, 0.4, 0.4], R: [12, -18, 2], eR: [0, -0.8, 0.2], chest: true }, tailS) },
+    { f: 17, q: pose({ px: 55, yaw: 296, twist: 34, faceTurn: 356, ...L(82, 30, 60, -4, 320, 306, 30), ...R(47, 5, 0, 40, 288, 288) }, {}, tailS) },
+    { f: 18, q: pose({ px: 54, yaw: 322, twist: 20, pitch: -30, bend: -22, faceTurn: 364, ...L(58, 44, 54, 4, 352, 336, 30), ...R(47, 5, 0, 40, 314, 312) }, {}, tailS) },
+    { f: 20, q: pose({ px: 50, pz: -1, yaw: 352, twist: -4, pitch: -16, bend: -2, hunch: 8, faceTurn: 364, ...L(23, 40, 34, 30, 384, 372, 10), ...R(47, 5 - 4, 0, 34, 338, 336) }, { L: [-10, 20, 4], eL: [-0.8, 0.4, 0.4], R: [12, -18, 2], eR: [0, -0.8, 0.2], chest: true }, tailS) },
     { f: 24, q: pose({ px: 37, py: 1, pz: -15, yaw: 378, twist: 8, pitch: 10, bend: 22, roll: 4, side: 6, hunch: 16, faceTurn: 360, faceUp: 6, ...L(20, 23, 0, 30, 406, 402), ...R(42, -5, 0, 10, 348, 346) }, { L: [-4, 14, 4], eL: [-0.6, 0.9, 0], R: [16, -6, 0], eR: [0, -1, -0.5], chest: true }) },
     { f: 29, q: pose({ px: 34, py: 0, pz: -19, yaw: 388, twist: 16, pitch: 12, bend: 24, side: 6, hunch: 18, faceTurn: 360, faceUp: 8, ...L(22, 23, 0, 22, 404, 400), ...R(44, -12, 0, 4, 348, 344) }, { L: [4, 7, 2], eL: [-0.4, 0.9, -0.5], R: [18, 1, 1], eR: [0, -0.7, -1], chest: true }) },
-    { f: 40, q: ended(turned(pose({ pz: -11 }), 360), 0.9 * TILE) },
-    { f: 50, q: ended(turned(GUARD, 360), 0.9 * TILE) },
+    { f: 40, q: ended(turned(pose({ pz: -11 }), 360), TILE) },
+    { f: 50, q: ended(turned(GUARD, 360), TILE) },
   ],
 };
 // ------------------------------------------------------------------------------------------------------ IN THE LAST BLOW'S PLACE, BY A TALENT
@@ -276,9 +276,16 @@ const knee: Blow = {
 /** FIST FLURRY: sunk deep behind it, a punch every eighth of a second, high, low, high, the hips turning under each: four of them a round. */
 const flP = (left: boolean, high: number): Full => pose({ px: 11, py: 0, pz: -18, yaw: left ? -20 : 32, twist: left ? -36 : 34, pitch: 18, bend: 16, side: 0, hunch: 10, shrug: 0, faceTurn: 0, faceUp: 10, ...L(-17, 15, 0, left ? 60 : 46, 22, 16), ...R(23, -14, 0, 0, -14, -14), lRoll: left ? 90 : 20, rRoll: left ? 20 : 90, lBig: left ? 1.25 : 1, rBig: left ? 1 : 1.25 },
   left ? { uL: [0.97, -0.1, high], fL: [1, -0.1, high], R: [2, -5, 0], eR: [-1, -0.7, -0.3], chest: 'R' } : { uR: [0.97, 0.1, high], fR: [1, 0.1, high], L: [2, 5, 0], eL: [-1, 0.7, -0.3], chest: 'L' });
-const FL = 15;
+const FL = 15, PUSH = TILE / 30;
+/** His feet under it: he pushes on a tile a second, so each ball stays where it is on the floor and is set on again in its turn. */
+const shuffled = (n: Full, f: number): Full => {
+  const foot = (at0: number): [number, number] => { const u = ((((f - at0) % FL) + FL) % FL) / FL, d = 0.72, span = PUSH * FL; return u < d ? [span * (d / 2 - u) , 0] : [span * (-d / 2 + d * ((u - d) / (1 - d)) ** 0.8), 3.2 * Math.sin((Math.PI * (u - d)) / (1 - d))]; };
+  const [rx, rz] = foot(0), [lx, lz] = foot(7.5);
+  return { ...n, rfx: n.rfx + rx, rfz: n.rfz + rz, lfx: n.lfx + lx, lfz: n.lfz + lz };
+};
 const still: readonly number[] = Array(80).fill(0);
-const flurry: Blow = { id: 'flurry', home: 0, was: 'big_on', long: FL, from: 0, hit: 0, limb: 'fistL', place: still, keys: [{ f: 0, q: flP(true, 0.22) }, { f: 1.2, q: flP(true, 0.22) }, { f: 3.75, q: flP(false, -0.1) }, { f: 4.95, q: flP(false, -0.1) }, { f: 7.5, q: flP(true, -0.16) }, { f: 8.7, q: flP(true, -0.16) }, { f: 11.25, q: flP(false, 0.26) }, { f: 12.45, q: flP(false, 0.26) }, { f: 15, q: flP(true, 0.22) }] };
+const beat: [number, Full][] = [[0, flP(true, 0.22)], [3.75, flP(false, -0.1)], [7.5, flP(true, -0.16)], [11.25, flP(false, 0.26)], [15, flP(true, 0.22)]];
+const flurry: Blow = { id: 'flurry', home: 0, was: 'big_on', long: FL, from: 0, hit: 0, limb: 'fistL', place: still, loop: shuffled, keys: beat.flatMap(([f, q]) => (f < FL ? [{ f, q }, { f: f + 1.2, q }] : [{ f, q }])) };
 /** ITS END: everything stops, the last fist out; he sinks under it; the uppercut. */
 const stop = flP(true, 0.12), toFloor = (n: Full): Full => n;
 const flurryEnd: Blow = {
@@ -288,15 +295,15 @@ const flurryEnd: Blow = {
     { f: 10, q: pose({ px: 2, py: -4, pz: -27, yaw: -44, twist: -44, pitch: 14, bend: 34, side: 16, hunch: 18, faceUp: 14, ...L(-15, 15, 0, 46, 0, 8), ...R(17, -15, 0, 0, -34, -36), rRoll: -40, lBig: 1 }, { uR: [-0.75, -0.5, -0.4], fR: [-0.8, -0.2, -0.3], L: [14, 1, 8], eL: [0.2, 0.6, -1], chest: 'L' }, stop) },
     { f: 11, q: pose({ px: 0, py: -4, pz: -28, yaw: -47, twist: -45, pitch: 14, bend: 36, side: 17, hunch: 18, faceUp: 14, ...L(-15, 15, 0, 48, 0, 8), ...R(17, -15, 0, 0, -36, -38), rRoll: -40, lBig: 1 }, { uR: [-0.8, -0.5, -0.3], fR: [-0.85, -0.2, -0.1], L: [14, 1, 8], eL: [0.2, 0.6, -1], chest: 'L' }, stop) },
     { f: 12, q: pose({ px: 10, py: -3, pz: -22, yaw: -18, twist: -26, pitch: 14, bend: 22, side: 10, ...L(-12, 15, 0, 54, 4, 10), ...R(24, -12, 1, 0, -14, -14), rRoll: -80, rBig: 1.15 }, { uR: [0.1, -0.5, -0.85], fR: [0.85, 0.1, -0.6], L: [3, 8, 0], eL: [-1, 0.6, -0.4], chest: 'L' }, stop) },
-    { f: 13, q: toFloor(carried(upS, AWAY + 15)) }, { f: 14, q: carried(upT, AWAY + 15) },
-    { f: 21, q: pose({ px: 25, pz: 7, rBig: 1 }, {}, carried(upT, AWAY + 15)) },
-    { f: 29, q: pose({ px: 9, pz: -5, yaw: 38, twist: 28, bend: 4, side: -4, hunch: 10, faceUp: 6, ...L(-4, 15, 2, 34, 44, 38), ...R(17, -12, 0, 16, 0, -6) }, { R: [16, 2, 13], eR: [0.4, -0.7, -0.6], L: [0, 8, 0], eL: [-0.8, 0.8, -0.3], chest: true }) },
+    { f: 13, q: toFloor(carried(upS, AWAY + 5)) }, { f: 14, q: carried(upT, AWAY + 5) },
+    { f: 21, q: pose({ px: 35, pz: 7, rBig: 1 }, {}, carried(upT, AWAY + 5)) },
+    { f: 29, q: pose({ px: 15, pz: -5, yaw: 38, twist: 28, bend: 4, side: -4, hunch: 10, faceUp: 6, ...L(4, 15, 2, 34, 44, 38), ...R(24, -12, 0, 16, 0, -6) }, { R: [16, 2, 13], eR: [0.4, -0.7, -0.6], L: [0, 8, 0], eL: [-0.8, 0.8, -0.3], chest: true }) },
     { f: 42, q: GUARD },
   ],
 };
 /** KICK FLURRY: on the left foot, the right one never down: low, in the ribs, at the head; five a second, three a round. */
-const kfK = (z: number, lean: number): Full => pose({ px: 2, py: 5, pz: 0, yaw: 84, twist: -22, pitch: -lean, bend: -6, roll: -8, side: 0, hunch: 6, shrug: 0, faceTurn: 2, faceUp: 2, ...R(z > 60 ? 33 : z < 30 ? 36 : 41, -3, z, 36, 66, 46, z > 50 ? 70 : 30), ...L(-2, 11, 0, 42, 160, 126), rRoll: 20, lRoll: 10 }, { uR: [-0.6, -0.6, -0.1], fR: [-0.5, -0.5, -0.5], L: [11, -2, 4], eL: [0.2, 0.8, -0.7], chest: 'L' });
-const kfC: Full = pose({ px: 2, py: 5, pz: -3, yaw: 52, twist: -18, pitch: -12, bend: 2, hunch: 8, faceTurn: 0, faceUp: 2, ...R(4, -26, 30, 50, 40, 6, 34), ...L(-2, 11, 0, 34, 146, 112), rRoll: 20, lRoll: 10 }, { R: [4, -12, -6], eR: [-0.6, -0.8, 0], L: [13, -1, 4], eL: [0.1, 0.8, -0.7], chest: true });
+const kfK = (z: number, lean: number): Full => carried(pose({ px: 2, py: 5, pz: 0, yaw: 84, twist: -22, pitch: -lean, bend: -6, roll: -8, side: 0, hunch: 6, shrug: 0, faceTurn: 2, faceUp: 2, ...R(z > 60 ? 33 : z < 30 ? 36 : 41, -3, z, 36, 66, 46, z > 50 ? 70 : 30), ...L(-2, 11, 0, 42, 160, 126), rRoll: 20, lRoll: 10 }, { uR: [-0.6, -0.6, -0.1], fR: [-0.5, -0.5, -0.5], L: [11, -2, 4], eL: [0.2, 0.8, -0.7], chest: 'L' }), -9);
+const kfC: Full = carried(pose({ px: 2, py: 5, pz: -3, yaw: 52, twist: -18, pitch: -12, bend: 2, hunch: 8, faceTurn: 0, faceUp: 2, ...R(4, -26, 30, 50, 40, 6, 34), ...L(-2, 11, 0, 34, 146, 112), rRoll: 20, lRoll: 10 }, { R: [4, -12, -6], eR: [-0.6, -0.8, 0], L: [13, -1, 4], eL: [0.1, 0.8, -0.7], chest: true }), -9);
 const kicks: Blow = { id: 'kicks', home: 0, was: 'kicks_on', long: 18, from: 0, hit: 2, limb: 'footR', place: still, keys: [{ f: 0, q: kfC }, { f: 2, q: kfK(22, 14) }, { f: 3, q: kfK(22, 14) }, { f: 6, q: kfC }, { f: 8, q: kfK(46, 24) }, { f: 9, q: kfK(46, 24) }, { f: 12, q: kfC }, { f: 14, q: kfK(68, 38) }, { f: 15, q: kfK(68, 38) }, { f: 18, q: kfC }] };
 /** ITS END: the same leg straight up beside his ear, he on his toes; then the heel falls, his hip and his fists with it, and stops IN them, at the collarbone: nothing reaches the floor. */
 const axeW: Full = pose({ px: 2, py: 3, pz: 5, yaw: 24, twist: -10, pitch: -24, bend: -4, side: -8, hunch: 0, shrug: 0, faceTurn: 0, faceUp: 0, ...R(13, -8, 77, 20, 0, 0, 86), ...L(-1, 9, 0, 54, 60, 40), lRoll: 20, rRoll: 20 }, { uR: [-0.5, -0.85, 0.1], fR: [0, -0.6, 0.8], uL: [-0.3, 0.9, 0.1], fL: [0.3, 0.5, 0.8] });
@@ -343,6 +350,24 @@ const struckB: Blow = {
 };
 /** THE FALL: struck upright on his toes, the knees go, he drops on his back like a felled tree and lies flat, arms flung out. */
 const flat: Full = pose({ px: 0, py: 0, pz: -1, yaw: 0, twist: 4, pitch: 0, bend: -2, side: 4, hunch: 0, shrug: 0, faceTurn: 26, faceUp: 4, ...L(2, 15, 1, 0, 34, 28), ...R(9, -10, 4, 10, -30, -30), lOpen: 0.5, rOpen: 0.3 }, { uL: [-0.1, 0.9, 0.3], fL: [0.1, 0.8, 0.55], uR: [-0.1, -0.85, -0.4], fR: [0.25, -0.7, -0.6] });
+/** THE JUMP (a talent's roll): down into his knees, up tucked, down on both feet. */
+const jump: Blow = {
+  id: 'jump', home: 0, was: 'dodge', long: 40, from: 0, hit: 25, limb: 'fistR', place: still,
+  keys: [
+    { f: 0, q: GUARD },
+    { f: 9, q: pose({ px: 2, pz: -23, yaw: 14, twist: 8, pitch: 18, bend: 28, hunch: 18, ...L(-5, 18, 0, 24, 34, 34), ...R(9, -17, 0, 10, -12, -16) }, { L: [-4, 10, -14], eL: [-1, 0.5, 0.2], R: [0, -8, -14], eR: [-1, -0.5, 0.2], chest: true }) },
+    { f: 13, q: pose({ px: 2, pz: 6, yaw: 12, twist: 4, pitch: 2, bend: -4, hunch: 8, ...L(-8, 12, 6, 74, 20, 20), ...R(4, -12, 8, 70, -12, -12) }, { L: [10, 8, 10], eL: [0, 1, -0.3], R: [14, -6, 12], eR: [0, -1, -0.3], chest: true }) },
+    { f: 18, q: pose({ px: 2, pz: 26, yaw: 12, twist: 6, pitch: 16, bend: 24, hunch: 16, ...L(-3, 12, 32, 40, 20, 16, 30), ...R(10, -11, 36, 30, -10, -8, 40) }, { L: [8, 10, 2], eL: [-0.4, 1, 0], R: [14, -8, 2], eR: [-0.2, -1, 0], chest: true }) },
+    { f: 23, q: pose({ px: 2, pz: 8, yaw: 16, twist: 8, pitch: 10, bend: 14, hunch: 14, ...L(-3, 17, 9, 24, 30, 28), ...R(9, -16, 9, 16, -12, -14) }, { L: [6, 12, 6], eL: [-0.4, 1, 0], R: [12, -10, 6], eR: [-0.2, -1, 0], chest: true }) },
+    { f: 25, q: pose({ px: 2, pz: -24, yaw: 20, twist: 10, pitch: 18, bend: 30, hunch: 20, ...L(-3, 20, 0, 20, 38, 36), ...R(10, -18, 0, 8, -14, -18) }, { L: [8, 8, -6], eL: [-0.4, 0.9, -0.3], R: [14, -6, -6], eR: [-0.2, -0.9, -0.3], chest: true }) },
+    { f: 40, q: GUARD },
+  ],
+};
+/** GATHERED for the flurry: he sinks into it, both fists drawn back to his ribs. */
+const gather: Blow = {
+  id: 'gather', home: 0, was: 'big_in', long: 13, from: 0, hit: 0, limb: 'fistL', place: still,
+  keys: [{ f: 0, q: GUARD }, { f: 7, q: pose({ px: -6, pz: -17, yaw: 34, twist: 20, pitch: 4, bend: 16, hunch: 16, ...L(-12, 16, 0, 30, 34, 30), ...R(14, -14, 0, 0, -14, -14) }, { L: [-7, 6, -7], eL: [-1, 0.5, 0.1], R: [0, -4, -9], eR: [-1, -0.5, 0.1], chest: true }) }, { f: 13, q: flP(true, 0.22) }],
+};
 const fall: Blow = {
   id: 'fall', home: 0, was: 'fall', long: 40, from: 0, hit: 0, limb: 'fistR', place: still, tip: [[0, 0], [9, 0], [13, -22], [20, -84], [22, -90], [24, -85], [27, -90], [40, -90]], mid: [0, 0, 0], rest: [[0, 0], [9, 0], [20, 1], [40, 1]],
   keys: [
@@ -352,8 +377,23 @@ const fall: Blow = {
     { f: 20, q: flat }, { f: 40, q: flat },
   ],
 };
-export const BLOWS: Record<string, Blow> = { punch1, punch2, punch3, elbow, kick1, kick2, kick3, uppercut, sidekick, knee, flurry, flurryEnd, kicks, axe, roll, struckF, struckB, fall };
-export const LEADS: Record<string, { of: Blow; n: number; keys: readonly K[] }> = {};
+export const BLOWS: Record<string, Blow> = { punch1, punch2, punch3, elbow, kick1, kick2, kick3, uppercut, sidekick, knee, flurry, flurryEnd, kicks, axe, gather, jump, roll, struckF, struckB, fall };
+/** THE WAY INTO A BLOW from elsewhere than the end of the one it is drawn from: its first pictures done again, `n` of them. A blow drawn from his guard comes out of his guard; every other out of it too (Finisher throws
+ *  a last blow again, a talent makes a blow a row's first), and out of each that a mixed row can put before it. */
+const LEAD = 8;
+const lead = (b: Blow, from: Full, deg = 0): { of: Blow; n: number; keys: readonly K[] } => ({ of: b, n: LEAD, keys: [{ f: 0, q: turned(from, deg) }, { f: LEAD, q: between(b.keys, LEAD) }] });
+export const LEADS: Record<string, { of: Blow; n: number; keys: readonly K[] }> = {
+  cross_from_stand: lead(punch2, GUARD), hook_from_stand: lead(punch3, GUARD), elbow_from_stand: lead(elbow, GUARD), push_from_stand: lead(kick2, GUARD), spinkick_from_stand: lead(kick3, GUARD),
+  uppercut_from_stand: lead(uppercut, GUARD), side_from_stand: lead(sidekick, GUARD), knee_from_stand: lead(knee, GUARD),
+  // (tap, hold; hold, tap; tap, tap, hold; hold, hold, tap)
+  push_from_jab: lead(kick2, P1_END), elbow_from_roundkick: lead(elbow, K1_END), spinkick_from_cross: lead(kick3, P2_END), side_from_cross: lead(sidekick, P2_END), knee_from_cross: lead(knee, P2_END), elbow_from_push: lead(elbow, K2_END),
+};
+/** What each is drawn out of, and the way in from others; '' from his guard. */
+export const WAYS: Record<string, Record<string, string>> = {
+  cross: { after: 'jab', '': 'cross_from_stand' }, hook: { after: 'cross', '': 'hook_from_stand' }, elbow: { after: 'hook', roundkick: 'elbow_from_roundkick', push: 'elbow_from_push', '': 'elbow_from_stand' },
+  push: { after: 'roundkick', jab: 'push_from_jab', '': 'push_from_stand' }, spinkick: { after: 'push', cross: 'spinkick_from_cross', '': 'spinkick_from_stand' },
+  uppercut: { after: 'hook', '': 'uppercut_from_stand' }, spinkickClose: { after: 'push', cross: 'side_from_cross', '': 'side_from_stand' }, knee: { after: 'push', cross: 'knee_from_cross', '': 'knee_from_stand' },
+};
 /** A number of a list of [picture, number]. */
 function told(K0: readonly (readonly [number, number])[], f: number): number {
   let i = 0;
@@ -389,7 +429,7 @@ export function spinAt(b: Blow, f: number): number {
 /** Him at a picture of a blow (whole or not), as the game sees him: from the place the rules have him at; `keys`: another way in. */
 export function at(b: Blow, f: number, keys = b.keys): { q: BrPose & { lBig: number; rBig: number }; s: Skeleton; place: number; side: number } {
   const i = Math.max(0, Math.min(b.long, Math.floor(f))), j = Math.min(b.long, i + 1), u = Math.max(0, Math.min(1, f - i)), of = (p?: readonly number[]): number => (p ? ((p[i] ?? 0) + ((p[j] ?? 0) - (p[i] ?? 0)) * u) * TILE : 0);
-  const place = of(b.place), side = of(b.side), q = bonesOf(carried(between(keys, f), place, side));
+  const place = of(b.place), side = of(b.side), n = between(keys, f), q = bonesOf(carried(b.loop ? b.loop(n, f) : n, place, side));
   const s = spun(posed(q), spinAt(b, f));
   return { q, s: b.tip ? tipped(s, told(b.tip, f), b.mid ?? [0, 0, 0], b.low ? 1 : b.rest ? told(b.rest, f) : 0) : s, place, side };
 }
