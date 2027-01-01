@@ -1,0 +1,25 @@
+ok    the Wave, standing, four and then she stands: free hand at most 11.0 a picture, 0.16 of her height
+ok    two, and she stands: free hand at most 11.4 a picture, 0.17 of her height
+ok    three, and she stands: free hand at most 10.9 a picture, 0.16 of her height
+ok    the Wave as she goes, way 0: free hand at most 0.0 a picture, 0.00 of her height
+ok    the Wave as she goes, way 1: free hand at most 0.0 a picture, 0.00 of her height
+ok    the Wave as she goes, way 2: free hand at most 0.0 a picture, 0.00 of her height
+ok    the Wave as she goes, way 3: free hand at most 0.0 a picture, 0.00 of her height
+ok    ball, twice and then she stands: free hand at most 11.8 a picture, 0.18 of her height
+ok    spear, twice and then she stands: free hand at most 12.0 a picture, 0.18 of her height
+ok    orb: free hand at most 10.5 a picture, 0.16 of her height
+ok    nova: free hand at most 13.0 a picture, 0.20 of her height
+ok    the Orb as she goes: free hand at most 9.9 a picture, 0.15 of her height
+ok    the Ball as she goes: free hand at most 0.0 a picture, 0.00 of her height
+ok    the Spear as she goes: free hand at most 0.0 a picture, 0.00 of her height
+ok    the Beam: free hand at most 12.7 a picture, 0.19 of her height
+ok    the Beam as she goes: free hand at most 0.0 a picture, 0.00 of her height
+ok    she runs, and lets go: free hand at most 10.8 a picture, 0.16 of her height
+ok    she stands: free hand at most 0.2 a picture, 0.00 of her height
+ok    in town: free hand at most 0.0 a picture, 0.00 of her height
+ok    she runs in town: free hand at most 3.2 a picture, 0.05 of her height
+ok    her roll: free hand at most 5.0 a picture, 0.08 of her height
+ok    struck from before: free hand at most 10.4 a picture, 0.16 of her height
+ok    struck from behind: free hand at most 10.1 a picture, 0.15 of her height
+ok    she falls: free hand at most 10.8 a picture, 0.16 of her height
+ALL RIGHT

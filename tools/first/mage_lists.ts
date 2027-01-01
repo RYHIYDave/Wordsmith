@@ -24,7 +24,10 @@ export const SLOW = (name: string, i: number): number => {
   if (name === 'nova') return i > 9 && i < 27 ? (i === 17 ? 16 : i) : i;
   if (name === 'orb' && i > 21) return i;
   if (name === 'big_end' && i > 12) return i;
-  if (name === 'fall' && i > 20) return 20 + 4 * Math.floor((i - 20) / 4);
+  if (name === 'fall' && i > 13) return i < 20 ? 13 + 2 * Math.floor((i - 13) / 2) : 20 + 4 * Math.floor((i - 20) / 4);
+  // (the Beam's second second is its third, which goes round)
+  if (name === 'big_on' && i >= 15 && i < 30) return SLOW(name, i + 15);
+  if (/^struck/.test(name) && i > 6) return 6 + 2 * Math.floor((i - 6) / 2);
   const from = name === 'big_walk' || /^big_walk\d/.test(name) ? 0 : name === 'big_on' ? 1 : /_walk/.test(name) ? (MOVES[name]?.hit ?? 5) + 4 : name === 'nova' || name === 'orb' ? 12 : /^(tap|ball|spear)/.test(name) ? 9 : name === 'big_end' ? 8 : name === 'fall' ? 16 : 1e9;
   return i <= from ? i : from + 2 * Math.floor((i - from) / 2);
 };

@@ -94,7 +94,7 @@ func _shown(what: String, j: int, side: int) -> Dictionary:
 	# (one cast hard on another: her hands are on the staff already and it is where this one begins, so its first two pictures are left out)
 	var base := what.get_slice("_", 0)
 	if AFTER.has(base) and not what.ends_with("_home"):
-		if was != what or j < int(now["i"]):
+		if was != what or j < int(now["i"]) - 4:
 			_on = was == "run_hold" or was.get_slice("_", 0) == AFTER[base] and not (was.ends_with("_home") and _home_t > 0.1)
 		if _on:
 			j = maxi(j, 2)
@@ -309,6 +309,10 @@ class Flight extends Node2D:
 		for part in 3:
 			var n := _quad(NOVA, size, foot, t, part != 1)
 			n.position = _seen(at) + Vector2(0, -0.25 if part == 2 else 0.25)
+			if part == 2:
+				# (well behind her: where she stands is not to the dot where the rules have its middle, and then it stood before her face)
+				n.position.y -= 4.0
+				n.get_child(0).position.y += 4.0
 			_tell(n, {&"part": part, &"reach": r, &"over": 0.6 if second else 1.0, &"t": 0.02, &"small": 1 if small else 0})
 			novas.append({"node": n, "t": 0.02, "dur": 1.15 if part == 1 else 0.72})
 		h.fx.glow(at.x, at.y, 70.0 + 40.0 * r, 0.3, 40)
