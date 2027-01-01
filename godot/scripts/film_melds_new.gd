@@ -30,7 +30,8 @@ func _still() -> void:
 	h.mana = h.max_mana
 	for m in M._monsters.list:
 		if is_instance_valid(m) and not m.dead:
-			m._over.visible = false
+			if m._over != null:
+				m._over.visible = false
 			# (they stand and are struck: nothing of their own in the picture)
 			m._cd = 1e9 if stands else m._cd
 	# (his blows go at the nearest, as the aim help puts them)

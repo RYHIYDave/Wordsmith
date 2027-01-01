@@ -9,7 +9,7 @@
 ##   A BLOW THAT COMES STRAIGHT DOWN (`down`, a chop) throws nobody: a small one comes down in a heap where he stands, what he is made of goes out to both sides along the floor; a large one is
 ##   pressed a few dots lower and comes up again
 ## WHAT A HERO SAYS OF A BLOW: nothing is needed. Which way it goes is read off the path of what he strikes with (`tip` in his list's `room`), the floor off where that is at it. A list may say
-## more in `blow` (tools/first/bake.ts): {way: [ahead, to his left], hold: pictures (2), kick: dots (0), shove: times as far (1), chips: times as many (1), throw: tiles (1.6), high: dots (30),
+## more in `blow` (tools/first/bake.ts): {way: [ahead, to his left], hold: pictures (2), kick: dots (0), flinch: how far one who lives bends from it where he stands (0: not at all; nobody is moved by a hit), chips: times as many (1), throw: tiles (1.6), high: dots (30),
 ## down: true, thud: [a sound of the game's, dB] under the hit}
 ## For something of his own (a shot that goes in, a blast): h.first.Answers.of(h).hit(m, way on the floor, {the same}); .floor_cut(from, to, on the floor in tiles); .sparks(at, height, way, how many)
 extends Node2D
@@ -20,8 +20,6 @@ const L := preload("res://scripts/fx_looks.gd")
 ## A shove: how far (dots), how far he bends (a share of his height), by his size.
 const SHOVE := {"small": [11.0, 0.3], "medium": [8.0, 0.2], "large": [4.0, 0.09], "boss": [2.0, 0.0]}
 const SHOVED := 0.24
-## Driven down by a chop: how far lower one who still stands is pressed (dots), and how flat one who falls of it is struck at once (seconds of monster.gd's `trod`, which lets go by itself).
-const PRESSED := {"small": 4.0, "medium": 3.5, "large": 3.0, "boss": 2.0}
 const FLAT := {"small": 0.3, "medium": 0.2, "large": 0.05}
 ## What each of them is made of (fx_looks.gd MATTER has their colours); who is not here: steel where sparks fly off it, else hide or cloth by whether it bleeds.
 const MADE := {
@@ -192,16 +190,16 @@ func hit(m, way: Vector2, how := {}, quiet := false) -> void:
 			var far: float = float(how.get("throw", 1.6)) * (1.0 if size == "small" else 0.55)
 			m.flung_by(way, far, float(how.get("high", 30.0)) * (1.0 if size == "small" else 0.6))
 	else:
-		seen["shoved"] += 1
-		var s: Array = SHOVE.get(size, SHOVE["small"])
-		var k := float(how.get("shove", 1.0)) * (0.6 if quiet else 1.0)
-		_shoved = _shoved.filter(func(q): return q["m"] != m)
-		var q := {"m": m, "by": on * float(s[0]) * k, "lean": float(s[1]) * k * signf(on.x if absf(on.x) > 0.2 else 1.0), "t": 0.0}
-		if down:
-			q["by"] = on * float(PRESSED.get(size, 3.0))
-			q["lean"] = 0.0
-		_shoved.append(q)
-		_push(q)
+		# (A HIT MOVES NOBODY: the owner's pick, 30 December 2026: “Maybe a flinch if it’s a really big hit.” So nothing, but for a blow that asks for it, `flinch`: he bends from it where he stands,
+		# his feet where they are, and is upright again)
+		var k := float(how.get("flinch", 0.0)) * (0.6 if quiet else 1.0)
+		if k > 0.0:
+			seen["shoved"] += 1
+			var s: Array = SHOVE.get(size, SHOVE["small"])
+			_shoved = _shoved.filter(func(q): return q["m"] != m)
+			var q := {"m": m, "by": Vector2.ZERO, "lean": float(s[1]) * k * signf(on.x if absf(on.x) > 0.2 else 1.0), "t": 0.0}
+			_shoved.append(q)
+			_push(q)
 	# --- what he is made of
 	var high: float = clampf(m._head() * 1.1, 14.0, 60.0)
 	var many := float(FLIGHT[made][3]) * float(how.get("chips", 1.0)) * (0.5 if quiet else 1.0) * (1.4 if m.dead else 1.0)

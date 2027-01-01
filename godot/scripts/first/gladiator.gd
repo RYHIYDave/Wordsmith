@@ -79,5 +79,5 @@ func gone() -> void:
 	if _air != null and is_instance_valid(_air):
 		_air.queue_free()
 	_air = null
-	if not ON and str(h.art.get("_dir")) == DIR_:
+	if not on("gladiator") and str(h.art.get("_dir")) == DIR_:
 		h._lay_arts({})

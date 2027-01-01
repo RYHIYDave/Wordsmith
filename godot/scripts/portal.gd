@@ -1438,7 +1438,8 @@ const LANDS := Vector2(-0.4, 2.9)  # (how far before the wheel he stands at last
 const DOWN := Vector2(-0.05, 1.55)
 var _own := {}                      # (the Warrior's own pictures of it: {tex, w, h, off, row}; empty: HOMES)
 func _own_flight() -> Dictionary:
-	if hero.cls != "warrior" or hero.arms() != "" or not ResourceLoader.exists(HOME + "flight_warrior.png"):
+	# (THE HEROES FIRST: drawn new he flies as the others do, in his own new pictures: HOMES "warrior_new")
+	if hero.cls != "warrior" or hero.First.on("warrior") or hero.arms() != "" or not ResourceLoader.exists(HOME + "flight_warrior.png"):
 		return {}
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(HOME + "flight_warrior.json"))
 	d["tex"] = load(HOME + "flight_warrior.png")
@@ -1462,6 +1463,7 @@ func _own_now(s: float) -> Array:
 const OUT := Vector2(0.0, 0.3)
 const HOMES := {
 	"warrior": [{"d": 0.12, "l": "struck_b", "a": 0.95, "b": 1.0}, {"d": 0.5, "l": "struck_b", "a": 0.45, "b": 0.7, "wheel": true, "do": "draws"}],
+	"warrior_new": [{"d": 0.52, "l": "roll", "a": 0.12, "b": 0.5, "r": [-30, -330], "c": 22, "p": [0.0, 1.0], "fly": true}, {"d": 0.40, "l": "roll", "a": 0.5, "b": 0.99, "do": "down"}, {"d": 0.5, "l": "struck_b", "a": 0.45, "b": 0.7, "wheel": true, "do": "draws"}],
 	"ranger": [{"d": 0.30, "l": "struck_b", "a": 0.4, "b": 0.5, "r": [-60, -250], "p": [0.0, 0.62], "fly": true}, {"d": 0.22, "l": "roll", "a": 0.0, "b": 0.2, "r": [-250, -360], "c": 16, "p": [0.62, 1.0], "fly": true},
 		{"d": 0.42, "l": "roll", "a": 0.0, "b": 0.3, "r": [0, -360], "c": 13, "slide": true, "do": "down"}, {"d": 0.40, "l": "roll", "a": 0.4, "b": 1.0}, {"d": 0.34, "l": "stand", "a": 0.0, "b": 0.1}, {"d": 0.42, "l": "struck_b", "a": 0.1, "b": 1.0}],
 	"mage": [{"d": 0.46, "l": "struck_b", "a": 0.3, "b": 0.6, "r": [-20, -180], "c": 34, "p": [0.0, 1.0], "z": [50, 40], "up": 30.0}, {"d": 0.42, "l": "struck_b", "a": 0.6, "b": 0.6, "r": [-180, -180], "c": 34, "z": [40, 38], "do": "stops"},
@@ -1497,6 +1499,8 @@ var _flyer_z := 0.0
 
 ## Whose way home it is: his own; the Necromancer's designed new, where her pictures of it are.
 func _whose() -> String:
+	if hero.cls == "warrior" and hero.First.on("warrior"):
+		return "warrior_new"
 	return "necromancer_new" if hero.cls == "necromancer" and hero.art.named("home") >= 0 else hero.cls
 
 
@@ -1505,7 +1509,7 @@ func _begin_home() -> void:
 	_furrow = []
 	_lit = false
 	_home = HOMES.get(_whose(), HOMES["warrior"] if not _own.is_empty() else HOMES["ranger"])
-	if hero.cls == "warrior" and _own.is_empty():
+	if hero.cls == "warrior" and _own.is_empty() and _whose() != "warrior_new":
 		# (with another weapon in his hands: his own pictures of that one)
 		_home = HOMES["ranger"].slice(0, 4) + HOMES["warrior"].slice(1)
 	_lit = _home[0].get("lit", false)
@@ -1581,6 +1585,11 @@ func _home_step(before: float) -> void:
 func _list_of(side: int, name: String) -> Array:
 	for n in [name, {"struck_b": "struck_f", "light": "stand", "reload": "stand2", "stand2": "stand", "town_stand": "stand"}.get(name, "struck_f"), "stand"]:
 		var arts: Array = [hero.art] + ([hero.arts["dungeon"]] if hero.arts.has("dungeon") else [])
+		if hero.art.get("_new") != null:
+			var new_ = hero.art._new.list_named(n)
+			if new_ != null:
+				return [new_, 0]
+			continue
 		for a in arts:
 			var l: int = a.named(n) if not a._names.is_empty() else int(HOME_LISTS.get(n, -1))
 			if l >= 0 and side < a.sides() and a.count(side, l) > 0:

@@ -1357,7 +1357,9 @@ func _tp() -> int:
 
 ## (types.ts wordsAt) The words that may be found at depth `d` (the game's table, its last floor's past it).
 func words_found_at(d: int) -> Array:
-	return _words["at"].get(str(clampi(d, 1, 20)), [_words["first"]])
+	var at: Array = _words["at"].get(str(clampi(d, 1, 20)), [_words["first"]])
+	# (THE SHOPS' VERSION: the word of a hero not bought is nowhere in the game, neither found nor a foe's: class_words.gd)
+	return at.filter(func(w): return not ClassWords.withheld(w)) if ClassWords.Release.on() else at
 
 
 ## THE WORDSMITH'S SHELF BY THE FLOOR'S OWN LIST (roll_word_stock). It changes what can be bought: ON at his pick, 14 Dec 2026, by

@@ -25,11 +25,16 @@ func _still() -> void:
 
 ## One round of it, told as numbers.
 func _round(on: bool, room: Vector2) -> Dictionary:
-	First.ON = on
+	First.tried = [str(h.cls)] if on else []
 	if h.first != null and not on:
 		h.first.gone()
 		h.first = null
 	h.first_none = ""
+	# (his pictures, and his rules where he has others: laid anew)
+	M.set_class(h.cls, false)
+	h.talents_changed()
+	h.arm()
+	M._kit_look()
 	for m in M._monsters.list.duplicate():
 		if is_instance_valid(m):
 			M._monsters.list.erase(m)
@@ -70,9 +75,10 @@ func _round(on: bool, room: Vector2) -> Dictionary:
 	var was: float = m.life
 	var begun := -1.0
 	var t := 0.0
-	while t < 3.4:
+	# (a hero with a way of fighting of his own, kit.gd: by his own clock, which stands still while the picture holds; the picture holds longer now at each blow)
+	while (t if h.kit == null else h._clock - t0 - 0.6) < 3.4:
 		h.touch_aim = {0: m.world}
-		h.auto_attack = t < 2.5
+		h.auto_attack = (t if h.kit == null else h._clock - t0) < 2.5
 		await M.get_tree().process_frame
 		t += M.get_process_delta_time()
 		if h.kit == null and h._last_swing > begun and h._last_swing >= t0:
@@ -80,7 +86,7 @@ func _round(on: bool, room: Vector2) -> Dictionary:
 			out["blows"].append(Engine.get_process_frames() - f0)
 			out["world"].append(snappedf(h.world.distance_to(room), 0.001))
 		if m.life < was - 0.001:
-			out["life"].append([Engine.get_process_frames() - f0, snappedf(was - m.life, 0.01)])
+			out["life"].append([Engine.get_process_frames() - f0, snappedf(was - m.life, 0.01), roundi((h._clock - t0) * 30.0)])
 			was = m.life
 		out["shake"] = maxf(out["shake"], maxf(h._shake, h._kick))
 		out["nudge"] = maxf(out["nudge"], h.nudged.length())
@@ -172,7 +178,8 @@ func run(main, hero, d: String) -> void:
 	# (told in pictures as they are seen, thirty a second: the picture holds two of them now where it held one and a half, so one of them either way is the same)
 	_line_(a["blows"].size() > 2 and _near(a["blows"], b["blows"]) if h.kit == null else a["life"].size() > 1, "his blows begin when they did, by the picture: %s, they were %s" % [b["blows"], a["blows"]])
 	_line_(a["world"] == b["world"], "his step carries him as far at each: %s" % [b["world"]])
-	_line_(not a["life"].is_empty() and _near(a["life"].map(func(q): return q[0]), b["life"].map(func(q): return q[0])), "each lands when it did: %s, they were %s" % [b["life"].map(func(q): return q[0]), a["life"].map(func(q): return q[0])])
+	var by: int = 0 if h.kit == null else 2
+	_line_(not a["life"].is_empty() and _near(a["life"].map(func(q): return q[by]), b["life"].map(func(q): return q[by])), "each lands when it did: %s, they were %s" % [b["life"].map(func(q): return q[by]), a["life"].map(func(q): return q[by])])
 	_line_(a["harm"] == b["harm"], "and takes what it took, twenty blows with the same twenty throws: %s" % [b["harm"]])
 	_line_(a["free"] == b["free"], "he is free again when he was")
 	_line_(b["shake"] <= 0.001, "no blow of the chain shakes the picture (today's most: %.1f; new: %.1f); it is pushed %.1f dots by the last" % [a["shake"], b["shake"], b["nudge"]])

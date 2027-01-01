@@ -134,7 +134,7 @@ const ATTR_COLOR := {"str": Color("#e03c44"), "dex": Color("#84c84c"), "int": Co
 const Tails := preload("res://scripts/tails.gd")
 ## (defs.ts CLASSES: who he is, under his level beside the bag)
 const CLASS_NAME := {"warrior": "Warrior", "ranger": "Ranger", "mage": "Mage", "warlock": "Warlock", "tinkerer": "Tinkerer", "brawler": "Brawler", "demon": "Demon",
-	"necromancer": "Necromancer", "assassin": "Assassin", "cannoneer": "Cannoneer", "gladiator": "Gladiator", "cleric": "Cleric", "spellslinger": "Gunslinger"}
+	"necromancer": "Necromancer", "assassin": "Assassin", "cannoneer": "Cannoneer", "gladiator": "Gladiator", "cleric": "Cleric", "spellslinger": "Spellslinger"}
 const BakedHero := preload("res://scripts/baked_hero.gd")
 ## THE SKILL TREES' PAGE (ui/talents.ts: talents_page.gd), and its talents' rules (talents.gd)
 const TalentsPage := preload("res://scripts/talents_page.gd")
@@ -1875,12 +1875,25 @@ func _draw_doll(box: Rect2, feet: Vector2) -> void:
 	var art = hero.art
 	if art == null:
 		return
+	# (THE HEROES FIRST, what he holds in his hands: first/first.gd)
+	var first = preload("res://scripts/first/first.gd").stands(hero.cls, hero.skin, not hero.in_town) if hero.arms() == "" else null
+	if first != null:
+		art = first
 	# (the Demon from in front to his right: straight at him his wings are wider than the box)
 	if hero.cls == "demon" and hero.kit != null and hero.kit.ANEW:
 		# (a size smaller, painted so: tools/demon_anew_bake.ts)
 		if _doll_art == null:
 			_doll_art = hero.kit.pictures("doll")
 		art = _doll_art
+	# (THE HEROES FIRST, first/card_art.gd: he is drawn new, with what he holds)
+	var anew = hero.first
+	if anew != null and anew.lists.has("doll"):
+		if _doll_first != anew.file:
+			_doll_first = anew.file
+			_doll_new = preload("res://scripts/first/card_art.gd").of(hero.cls, anew.arms, anew.skin, "doll")
+		if _doll_new != null:
+			art = _doll_new
+			first = _doll_new
 	# (THE NECROMANCER DESIGNED NEW from in front to her right too: straight at her the haft stands before her, and her blade is not seen; a size smaller, for the horns)
 	var queen: bool = hero.cls == "necromancer" and hero.kit != null and hero.kit.has_method("anew") and hero.kit.anew()
 	# (the scythe just taken in hand: the game stands still while the bag is open)
@@ -1892,8 +1905,14 @@ func _draw_doll(box: Rect2, feet: Vector2) -> void:
 		return
 	# (at the rate he stands at in the world, the hero's own answer, not a fixed 30: hero.gd idle_fps; his words, 13 Dec 2026: “the
 	# tinkerer frame rate is really weird in the inventory screen”)
-	doll_frame = int(_t * hero.idle_fps()) % n
+	doll_frame = int(_t * (art.fps(0) if art == _doll_new else hero.idle_fps())) % n
 	var f: Dictionary = art.frame(side, BakedHero.IDLE, doll_frame)
+	# (THE HEROES FIRST: as he is drawn new, a size smaller, for he is larger; one with loose cloth of his own, which the floor hangs on him, not yet: first/first.gd)
+	var fresh = hero.first if hero.first != null and hero.first.cloth == null and hero.first.lists.has("stand") else null
+	if fresh != null:
+		var L: Dictionary = fresh.lists["stand"]
+		doll_frame = int(_t * float(L["fps"])) % int(L["n"])
+		f = fresh.file.frame(int(L["at"][side][doll_frame]))
 	var p: Dictionary = f["part"]
 	var ax := float(p["ax"])
 	var ay := float(p["ay"])
@@ -1901,13 +1920,18 @@ func _draw_doll(box: Rect2, feet: Vector2) -> void:
 	var h := float(p["h"])
 	# (a game pixel of the figure is four of the screen's here: two of the panel's game pixels)
 	var u := (3.0 if Slate.ON else 2.0) * K
+	# (THE HEROES FIRST are drawn taller than those before them: a little smaller here, all at one size, so that they stand as tall as the others and the Mage's hat and staff are in the box)
+	if first != null:
+		u = (2.5 if Slate.ON else 1.5) * K
 	# (THE DEMON, twice another hero's height, at half that, so that he is whole in the box: heroes/demon.gd)
 	if hero.cls == "demon":
 		u = 1.5 * K if Slate.ON else K
 	if queen:
 		u = 2.0 * K if Slate.ON else 1.5 * K
+	if fresh != null:
+		u = 2.0 * K
 	# (THE GLADIATOR DRAWN NEW, a quarter larger and his mane above that: a step smaller, a dot of his two of the panel's)
-	if hero.cls == "gladiator" and hero.first != null:
+	if hero.cls == "gladiator" and preload("res://scripts/first/first.gd").on("gladiator"):
 		u = 2.0 * K if Slate.ON else 1.5 * K
 	if _doll_tails == null:
 		_doll_tails = Tails.new(preload("res://scripts/baked_hero.gd").tails_of(JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/heroes/clips.json"))["tails"]))
@@ -1920,6 +1944,10 @@ func _draw_doll(box: Rect2, feet: Vector2) -> void:
 	_doll_tails.step(_dt, p.get("tails", []), ax, ay, 1.0, 0.0, 0.0)
 	_doll_tails.refresh()
 	var at := feet
+	# (THE HEROES FIRST: in his guard, his weapon out behind him: a size smaller, so that all of him and of it is in the box)
+	if art == _doll_new and art != null:
+		u = 2.0 * K if Slate.ON else 1.5 * K
+		at += Vector2(9.0 * u, -6.0 * u)
 	# (his far claw reaches further out than his wing: a little to the left, so that all of him is in the box)
 	if hero.cls == "demon":
 		at += Vector2(-6.0 * K, -10.0 * K)
@@ -1946,6 +1974,8 @@ func _draw_doll(box: Rect2, feet: Vector2) -> void:
 
 ## THE DEMON'S PICTURE COLOURED (heroes/demon_inks.gd), the talons he holds on his hands: a little view of its own, one frame of him in its corner.
 var _doll_art = null
+var _doll_first = null
+var _doll_new = null
 var _glass_view: SubViewport = null
 var _glass_him: Sprite2D = null
 var _glass_inks = null

@@ -163,7 +163,7 @@ func _count() -> void:
 	_hero("spellslinger", 21, "ledge")
 	await _go("floor7", true)
 	t = await _kill()
-	_line(M.deepest.get("spellslinger", 0) == 21 and t == ["NEW BEST: FLOOR 21 WITH THE GUNSLINGER"], "level 21: %s, said %s" % [M.deepest, t])
+	_line(M.deepest.get("spellslinger", 0) == 21 and t == ["NEW BEST: FLOOR 21 WITH THE SPELLSLINGER"], "level 21: %s, said %s" % [M.deepest, t])
 	_hero("spellslinger", 22, "ledge")
 	M.in_endless = true
 	M.place = "floor7"

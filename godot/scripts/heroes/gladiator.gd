@@ -20,7 +20,12 @@ const First := preload("res://scripts/first/first.gd")
 
 ## Whether he is drawn new: then his tap has four blows and his big move with two swords is ENCORE.
 static func anew() -> bool:
-	return First.ON
+	return First.on("gladiator")
+
+
+## (FINISHER on his tap, class_words.gd) The last blow of his combo is this one; null: he counts as every other.
+func combo_ends():
+	return blow == chain() - 1 if anew() else null
 
 
 ## (first/first.gd) Which file of new pictures he is shown out of.

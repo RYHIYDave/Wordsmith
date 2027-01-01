@@ -69,7 +69,8 @@ var _told := [-1, -1]
 ## Which picture he is shown in (swipe_true.gd shown); `made`: what that move is made of: another's stuff has a sheet of its own.
 func limb(h, list: int, i: int, side: int, made: String) -> void:
 	_limb = {}
-	if made != name or not LIMBS.has(list):
+	# (THE HEROES FIRST: his new blows have their torn air painted with them)
+	if made != name or not LIMBS.has(list) or (h.first != null and h.first.shows()):
 		_told = [list, i]
 		return
 	var q: Array = LIMBS[list]

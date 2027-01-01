@@ -166,6 +166,32 @@ void fragment() {
 	COLOR = c;
 }"
 
+## (THE HEROES FIRST: the same out of one picture, its dots places in his own file's list)
+const MAN_NEW := "shader_type canvas_item;
+render_mode unshaded;
+uniform sampler2D ink : filter_nearest;
+uniform float blade = 0.0;
+uniform float flare = 0.0;
+uniform float dark = 0.0;
+void fragment() {
+	vec4 c = texelFetch(ink, ivec2(int(texture(TEXTURE, UV).r * 255.0 + 0.5), 0), 0);
+	if (c.a > 0.99) {
+		if (c.b > 0.55 && c.g > c.r * 1.45) { c.rgb = mix(c.rgb, vec3(0.86, 1.0, 1.0), floor(blade * 4.0 + 0.5) * 0.09); }
+		c.rgb *= (1.0 - 0.35 * flare) * mix(vec3(1.0), vec3(0.52, 0.36, 0.38), dark);
+	} else if (c.a > 0.0) { c = mix(vec4(0.098, 0.533, 0.580, 0.73), vec4(0.99, 0.98, 0.80, 1.0), flare); }
+	COLOR = c;
+}"
+## Where the floor is under him, in the picture.
+const MAN_AT := Vector2(449, 364)
+var _anew = null
+var _anew_t := 0.0
+
+
+func _draw_anew(ci: Node2D) -> void:
+	var f: Dictionary = _anew.frame(0, 1, mini(int(_up * 1.2), _anew.count(0, 1) - 1)) if _up >= 0.0 else _anew.frame(0, 0, _anew.at(0, _anew_t)[1])
+	ci.draw_texture(f["tex"], MAN_AT + f["offset"])
+
+
 const DUST := "shader_type canvas_item;
 render_mode unshaded;
 // (DUST the falling stone drives out: out of each joint a jet, straight out over the rim; at the foot two low sheets along the floor. Torn
@@ -409,6 +435,12 @@ func _ready() -> void:
 	_own("mid")
 	# THE WARRIOR
 	_put("man", MAN, func(ci: Node2D) -> void: ci.draw_rect(_man_box, Color.WHITE))
+	# (THE HEROES FIRST, first/card_art.gd: he himself, drawn new, with the weapon the player has given him)
+	_anew = preload("res://scripts/first/card_art.gd").warrior(get_tree().current_scene, "title")
+	if _anew != null:
+		_n["man"].visible = false
+		_put("man_new", MAN_NEW, _draw_anew)
+		_n["man_new"].material.set_shader_parameter("ink", _anew.all_inks())
 	_own("front")
 	_light.before()
 	_chalk()
@@ -692,6 +724,10 @@ func _boxes() -> void:
 
 ## He breathes; after some breaths his weight goes to the other foot. A game begun: he lets his breath go and looks up.
 func _stand(dt: float) -> void:
+	if _anew != null:
+		# (looking up, he is where his breath has been)
+		_anew_t = _anew_t + dt if _up < 0.0 else 0.0
+		_n["man_new"].queue_redraw()
 	var R: Dictionary = F["upper"].more["ranges"]
 	var quick := 2.6 if _go >= 0.0 else 1.0
 	if _up >= 0.0:
@@ -810,6 +846,10 @@ func _place_lights(t: float) -> void:
 	p.set_shader_parameter("place", place_ + 2.4 * flare)
 	var blade := 0.5 - 0.5 * cos(TAU * t / 4.6)
 	_n["glow"].modulate.a = floorf(blade * 8.0 + 0.5) / 8.0 * maxf(0.0, 1.0 - flare * 4.0)
+	if _anew != null:
+		_n["man_new"].material.set_shader_parameter("blade", blade)
+		_n["man_new"].material.set_shader_parameter("flare", floorf(flare * 5.0) / 5.0)
+		_n["man_new"].material.set_shader_parameter("dark", dark)
 	var m: ShaderMaterial = _n["man"].material
 	m.set_shader_parameter("blade", blade)
 	m.set_shader_parameter("flare", floorf(flare * 5.0) / 5.0)

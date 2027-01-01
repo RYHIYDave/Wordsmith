@@ -26,7 +26,8 @@ func _still() -> void:
 	h.lean = Vector2.ZERO
 	for m in M._monsters.list:
 		if is_instance_valid(m) and not m.dead:
-			m._over.visible = false
+			if m._over != null:
+				m._over.visible = false
 			m._cd = 1e9
 	for n in M.get_children():
 		if n is CanvasLayer and n.layer < 120:
@@ -221,7 +222,7 @@ func run(main, hero, d: String) -> void:
 	h.fx.film_step = 1.0 / 30.0
 	RenderingServer.render_loop_enabled = true
 	seed(20261227)
-	print("FIRST on=%s shown=%s taller=%.1f" % [First.ON, h.first != null, h.taller()])
+	print("FIRST on=%s shown=%s taller=%.1f" % [First.on(h.cls), h.first != null, h.taller()])
 	var f0 := Engine.get_process_frames()
 	# THE CROWD: three small ones come at him, two more behind them, and the large one last: a blow for each. (Every one of them falls at a blow, so that the film shows blows, not a siege.)
 	var P := side.orthogonal()

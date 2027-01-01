@@ -6,6 +6,7 @@
 extends RefCounted
 
 const S := preload("res://scripts/slate.gd")
+const First := preload("res://scripts/first/first.gd")
 const EDGE := 40.0
 
 var C  # class_cards.gd
@@ -132,21 +133,25 @@ func place(r: Rect2, c: String, Ly: Dictionary) -> void:
 		# (designed new she is broad, her scythe out before her: a step smaller, so that all of her is in it, and stands as tall as the others)
 		k *= 2.0 / 3.0
 		Ly["root"].position.x -= roundf(44.0 * k)
-	if c == "gladiator" and _grown():
-		# (drawn new he is a quarter larger, and his mane stands above that: a step smaller, so that all of him is in it)
+	if _first(c):
+		# (THE HEROES FIRST, first/first.gd: drawn new one is a hundred dots high where the old ones are seventy-five: three quarters of theirs, so that all stand as tall, and hair, hat and staff are in the window)
 		k *= 0.75
-		Ly["root"].position.x += 4.0
+		if c == "mage":
+			Ly["root"].position.x += roundf(6.0 * k)
+		if c == "gladiator":
+			Ly["root"].position.x += 4.0
 	Ly["root"].scale = Vector2.ONE * k
+
+
+## (one of the heroes first, in his new pictures: first/first.gd, first/card_art.gd)
+const CardArt := preload("res://scripts/first/card_art.gd")
+func _first(c: String) -> bool:
+	return C._art.get(c) is First.Stands or C._art.get(c) is CardArt or c == "gladiator" and First.on(c)
 
 
 ## (the Necromancer designed new, a head taller than the others and twice as broad)
 func _broad() -> bool:
 	return preload("res://scripts/heroes/six_art.gd").NECRO_NEW
-
-
-## (the Gladiator drawn new: first/first.gd)
-func _grown() -> bool:
-	return preload("res://scripts/first/first.gd").ON
 
 
 func step(L: Dictionary) -> void:
@@ -161,7 +166,7 @@ func step(L: Dictionary) -> void:
 		# (all of her under her name, her scythe and her horns too)
 		big["root"].position.x -= 34.0
 		big["root"].scale = Vector2.ONE * 1.3
-	if C.chosen == "gladiator" and _grown():
+	elif _first(C.chosen):
 		big["root"].scale = Vector2.ONE * 1.5
 	for part in ["aura", "body", "lights"]:
 		big[part].queue_redraw()
@@ -317,6 +322,8 @@ func _say(ch: String, L: Dictionary) -> Array:
 	if ch != "" and C._locked(ch):
 		if str(sh.why) != "":
 			return [str(sh.why), S.BAD]
+		if sh.Release.on():
+			return [C.ClassWords.comes_with(ch, str(C.saves.get(ch, ""))), S.CYAN]
 		var nm := str(C.K["classes"][ch]["name"])
 		var w: String = C.ClassWords.word_of(ch)
 		return ["Unlock the %s%s. Unlocked for good, on every save." % [nm, "" if w == "" else " and the word " + str(C.Words.data()["words"][w]["name"])], S.CYAN]

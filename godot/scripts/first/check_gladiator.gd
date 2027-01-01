@@ -43,7 +43,7 @@ func _memory() -> void:
 		for p in by:
 			if "gladiator" in str(p):
 				his[p] = by[p]
-		print("GLADMEM %s %s: %.1f MB of his in %d files; all pictures the engine holds %.1f MB" % ["new" if First.ON else "today", way, mem.sum(his), his.size(), mem.engine()])
+		print("GLADMEM %s %s: %.1f MB of his in %d files; all pictures the engine holds %.1f MB" % ["new" if First.on("gladiator") else "today", way, mem.sum(his), his.size(), mem.engine()])
 		var dirs := {}
 		for p in his:
 			dirs[str(p).get_base_dir()] = float(dirs.get(str(p).get_base_dir(), 0.0)) + his[p] / 1048576.0

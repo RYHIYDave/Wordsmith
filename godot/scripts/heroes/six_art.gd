@@ -36,7 +36,7 @@ const GLADIATOR_DIR := "res://assets/first/gladiator"
 
 ## Where the pictures of `c` (a hero, or a set of things of his) are kept.
 static func dir_of(c: String) -> String:
-	if c.begins_with("gladiator") and load("res://scripts/first/first.gd").ON:
+	if c.begins_with("gladiator") and load("res://scripts/first/first.gd").on("gladiator"):
 		return GLADIATOR_DIR
 	return NECRO_DIR if NECRO_NEW and c.begins_with("necromancer") else DIR
 

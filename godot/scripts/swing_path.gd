@@ -108,10 +108,16 @@ static func _first(name: String, out: Dictionary) -> void:
 	var file = First._file(name)
 	if file == null:
 		return
-	for what: String in First.OLD:
+	for what: String in First.numbered(file):
 		var L: Dictionary = file.lists.get(what, {})
 		if L.has("path"):
-			out[First.OLD[what]] = [_clip({"n": L["n"], "sub": L["path"]["sub"], "at": L["path"]["at"], "hit": L["hit"], "p": L["path"]["p"], "m": First.move_of(what)}, {"tile": First.TILE, "spin": First.SPIN}, CAM)]
+			var c := {"n": L["n"], "sub": L["path"]["sub"], "at": L["path"]["at"], "hit": L["hit"], "p": L["path"]["p"], "m": First.move_in(file, what)}
+			# (one who strikes with his fists and feet says how broad a word lies along each: his file's `more.word`, tools/first/brawler_lists.ts)
+			var w: Array = file.d.get("more", {}).get("word", {}).get(what, [])
+			if not w.is_empty():
+				var far: float = float(file.d["more"]["rules"].get(what, {}).get("reach", 2.5))
+				c.merge({"kind": 1, "half": w[0], "force": {"shape": w[1], "reach": far * First.TILE, "deg": w[2], "dir": 0, "up": w[3]}})
+			out[First.number_of(file, what)] = [_clip(c, {"tile": First.TILE, "spin": First.SPIN}, CAM)]
 
 
 static func _clip(c: Dictionary, d: Dictionary, cam: Array) -> Clip:
