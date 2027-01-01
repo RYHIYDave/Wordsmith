@@ -1,6 +1,7 @@
-## THE CANNONEER DRAWN LARGE (first.gd): what is his alone. His kegs, counted on his back; his three shots by the clock of the blow itself; his fire at the gun's mouth and the ring that
-## rolls out of it, the ball one sees fly, where it strikes and the paving it breaks; how those it meets are struck. Pictures: assets/first/cannoneer, cannoneer_fx (tools/first/cannoneer_*).
-## What he does, when, how hard and how far stays heroes/cannoneer.gd's, which tells this what happens (`told`).
+## THE CANNONEER DRAWN NEW (first.gd): what is his alone. His kegs, counted on his back; his two shots by the clock of the blow itself, each out of the one before; his power at the gun's mouth and the ring that
+## rolls out of it, the ball one sees fly, where it strikes and the paving it breaks; the barrel out of his arms, and his boot; Broadside's recoil, his heels ploughing the floor. Pictures:
+## assets/first/cannoneer, cannoneer_fx (tools/first/cannoneer_*). What he does, when, how hard and how far stays heroes/cannoneer.gd's, which tells this what happens (`told`).
+## BARE, WHAT BURNS IS RAW CYAN LIGHT; a word on the shot (fire, frost ...) gives it that word's colours (`_row`).
 extends "res://scripts/first/first.gd"
 
 const Look := preload("res://scripts/heroes/six_look.gd")
@@ -8,22 +9,68 @@ const Look := preload("res://scripts/heroes/six_look.gd")
 const LIES := 2.6
 const MANY := 5
 const APART := 0.36
+## The pictures of a hold up to which the barrel is in his arms or at his knees (tools/first/cannoneer_lists.ts): from there the game draws it. HARD BOOT: till his boot is in it.
+const ARMS := {"hold": 20, "hold_boot": 16}
+## Of Broadside's recoil: the picture of the shot, and the last in which he still slides; of its end as the last step has it, where it goes on in it.
+const SHOT := 3.0
+const SLIDES := {"big_go": 13.0, "big_go_3": 14.0}
 
 var fx_file: File
 var things: Things
 ## (the pictures he waits in the end of a shot for the next one)
 var _waits := 0.0
 var _waits_of := ""
+var _look := ""
 
 
 func begun() -> void:
 	fx_file = _file("cannoneer_fx")
 
 
-# --- his shots, by their own clock ---
+# --- which of his lists ---
+
+func name_of(a, list: int) -> String:
+	var what := super(a, list)
+	var was: String = now.get("name", "")
+	match what:
+		"tap1", "tap2":
+			# (out of the turn the great shot's kick gave him: he unwinds into the next)
+			if was.trim_suffix("b") == what and not _fresh():
+				return was
+			if was.begins_with("tap2") and int(now["i"]) >= 12 and int(now["i"]) <= 28 and lists.has(what + "b"):
+				return what + "b"
+		"tap3":
+			return "tap2"
+		"hold":
+			if h.has("cnboot") and lists.has("hold_boot"):
+				return "hold_boot"
+		"big_go", "big_end":
+			if int(h.kit.last_big.get("step", 1)) >= 3 and lists.has(what + "_3"):
+				return what + "_3"
+	return what
+
+
+## Whether a blow of his tap has only just begun.
+func _fresh() -> bool:
+	var at: Dictionary = h.kit.attack
+	return not at.is_empty() and int(at["skill"]) == 0 and float(at["age"]) < 0.02
+
+
+# --- his moves, by their own clock ---
 
 func moment(a, side: int, list: int, i: int, what: String, L: Dictionary) -> int:
 	var kit = h.kit
+	if what.begins_with("big_go") and h.big != null:
+		# (so long as the game carries him back he ploughs; what is left is how he comes to stand)
+		var t: float = kit._clock - float(h.big._gone_at)
+		var lands: float = h.big.lands()
+		var go: float = maxf(lands + 0.05, float(h.big._go_for))
+		if t < lands:
+			return int(t / lands * SHOT + 0.001)
+		var to: float = SLIDES[what]
+		return int(SHOT + (t - lands) / (go - lands) * (to - SHOT) + 0.001) if t < go else int(to + (t - go) * float(L["fps"]) + 0.001)
+	if what.begins_with("big_end"):
+		return int(i / 30.0 * float(L["fps"]) + 0.001)
 	if not L.has("hit") or kit == null or not what.begins_with("tap"):
 		return super(a, side, list, i, what, L)
 	var hit := float(L["hit"])
@@ -40,11 +87,87 @@ func moment(a, side: int, list: int, i: int, what: String, L: Dictionary) -> int
 	else:
 		return super(a, side, list, i, what, L)
 	var f := hit + since * fps
-	# (at the end of a shot he stands ready for the next one as long as the gun is not yet his again; then he goes home)
+	# (at the end of a shot he stands ready for the next one as long as the gun is not yet his again, laughing if it was the great one; then he goes home)
 	var next := float(L["blow"].get("next", L["n"]))
 	if kit.swing_t > 0.0 and f > next:
 		_waits = f - next
+		if what.begins_with("tap2"):
+			return int(next - 5.0 + fposmod(f - next, 5.0) + 0.001)
 	return int(f - _waits + 0.001)
+
+
+## (heroes/cannoneer.gd) Where on the floor the barrel leaves his arms, as he is turned now.
+func set_down() -> Vector2:
+	var v: Array = lists["hold"]["room"]["keg"][0]
+	return h.world + on_floor(Vector3(v[0], v[1], 0.0), h._side)
+
+
+## HARD BOOT: how long after the thump his boot is in it, seconds.
+func boots() -> float:
+	return (float(lists["hold_boot"]["blow"]["boot"]) - float(lists["hold_boot"]["hit"])) / 30.0
+
+
+## Whether the barrel he has set down is still in his own picture.
+func in_arms() -> bool:
+	return not now.is_empty() and ARMS.has(now["name"]) and int(now["i"]) < int(ARMS[now["name"]])
+
+
+## The barrel on the floor, its fuse so long (seconds left).
+func barrel(left: float) -> Dictionary:
+	var L: Dictionary = fx_file.lists["barrel"]
+	var n := int(L["n"])
+	var p := fx_file.frame(int(L["at"][0][clampi(int((1.0 - left / 3.0) * n), 0, n - 1)]))
+	return {"tex": p["tex"], "offset": p["offset"], "scale": 1.0}
+
+
+## His gun is the one he wears: the same pictures, its own colours changed (the lists' `looks`).
+func _gun() -> void:
+	var n: String = ["dockside", "drowned", "stormbell", "redmaw"][h.kit.weapon_look(h.kit.Bodies)]
+	if n == _look:
+		return
+	_look = n
+	var turn: Dictionary = file.d["more"]["looks"].get(n, {})
+	var cols := PackedByteArray()
+	for c in file.d["inks"]:
+		var k := Color.html(str(turn.get(str(c), c)))
+		cols.append_array(PackedByteArray([k.r8, k.g8, k.b8, k.a8]))
+	file._kept = File._list(cols)
+	for t in file.sheets:
+		t.set_meta(&"ink_list", file._kept)
+
+
+# --- his heels in the floor ---
+
+var _plough: Array = []
+var _dust := 0.0
+
+
+## BROADSIDE: as long as he slides, two furrows behind his boots and the dust off them.
+func _ploughs(dt: float) -> void:
+	var on: bool = not now.is_empty() and SLIDES.has(now["name"]) and int(now["i"]) > int(SHOT) and int(now["i"]) < int(SLIDES[now["name"]])
+	if not on:
+		_plough.clear()
+		return
+	var feet = room("feet")
+	var a = Answers.of(h)
+	if feet == null or a == null:
+		return
+	_dust -= dt
+	for k in 2:
+		var p: Vector2 = h.world + on_floor(feet[k], int(now["side"]))
+		if _plough.size() <= k:
+			_plough.append(p)
+			continue
+		if feet[k].z > 5.0:
+			_plough[k] = p
+			continue
+		if p.distance_to(_plough[k]) > 0.16:
+			a.floor_cut(_plough[k], p, 1.0)
+			_plough[k] = p
+	if _dust <= 0.0:
+		_dust = 0.07
+		var k := 1 if feet[0].z > 5.0 else randi() % 2
+		play("heel", _at(h.world + on_floor(feet[k], int(now["side"]))), int(now["side"]), int(now["side"]) in [0, 2, 3, 4, 7], 0.0, null, 1.0)
 
 
 # --- the kegs on his back ---
@@ -54,6 +177,8 @@ var _kegs: Array = []
 
 func with(f: Dictionary, side: int, dt: float) -> void:
 	super(f, side, dt)
+	_gun()
+	_ploughs(dt)
 	while _kegs.size() < 3:
 		var s := Sprite2D.new()
 		s.name = "FirstKeg%d" % _kegs.size()
@@ -61,7 +186,8 @@ func with(f: Dictionary, side: int, dt: float) -> void:
 		h.add_child(s)
 		h.move_child(s, h._sprite.get_index() + 1 + _kegs.size())
 		_kegs.append(s)
-	var n: int = h.kit.on_back() if h.kit != null and h.kit.has_method("on_back") else 3
+	# (one is in his hands from the third picture of a hold, before the game has counted it)
+	var n: int = clampi(int(h.kit.charges[1]) - (1 if not h.kit.windup.is_empty() and int(h.kit.windup["skill"]) == 1 and int(now.get("i", 0)) >= 3 else 0), 0, 3) if h.kit != null and h.kit.charges.size() > 1 else 3
 	for i in 3:
 		var s: Sprite2D = _kegs[i]
 		var key: String = "%s+%d" % [now.get("name", ""), i + 1]
@@ -135,7 +261,7 @@ class Things extends Node2D:
 		elif i >= int(L["n"]):
 			q["s"].queue_free()
 			return
-		of.wear(q["s"], L, q["side"], i)
+		of.wear(q["s"], L, q["side"], i, int(q["row"]))
 
 	func _exit_tree() -> void:
 		balls.clear()
@@ -152,10 +278,51 @@ func _things() -> Things:
 
 
 ## Picture `i` of a list of what he sends, on sprite `s`.
-func wear(s: Sprite2D, L: Dictionary, side: int, i: int) -> void:
+func wear(s: Sprite2D, L: Dictionary, side: int, i: int, row := 0) -> void:
 	var p := fx_file.frame(int(L["at"][side][i]))
-	Ink.wear(s, p["tex"])
+	if row > 0:
+		s.texture = p["tex"]
+		s.material = _worded_ink(row)
+	else:
+		Ink.wear(s, p["tex"])
 	s.offset = p["offset"]
+
+
+## A WORD ON THE SHOT: his power in that word's colours (swipe_true.gd TONES), smoke, stone and iron as they are. Which row: of his tap (0) or of Broadside (2).
+var _inked := {}
+func _row(i: int) -> int:
+	var sw = swipe()
+	if sw == null or h.loadout == null:
+		return 0
+	var row := 0
+	var el := str(h.loadout.r(i)["element"])
+	if el in ["fire", "frost", "lightning", "poison"]:
+		row = sw.NAMES.find(el)
+	elif i == 0 and h.has("cnhot"):
+		row = sw.NAMES.find("fire")
+	else:
+		for pair in [["power", "power"], ["leech", "leech"], ["volatile", "volatile"]]:
+			if row == 0 and h.loadout.wfronts(i).has(pair[0]):
+				row = sw.NAMES.find(pair[1])
+	return maxi(0, row)
+
+
+func _worded_ink(row: int) -> ShaderMaterial:
+	if not _inked.has(row):
+		var tones: Array = swipe().TONES[swipe().NAMES[row]]
+		var power: Array = fx_file.d["more"]["power"]
+		var cols := PackedByteArray()
+		for c in fx_file.d["inks"]:
+			var at: int = power.find(str(c))
+			var k := Color.html(str(tones[mini(at, tones.size() - 1)] if at >= 0 else c))
+			cols.append_array(PackedByteArray([k.r8, k.g8, k.b8, k.a8]))
+		var m := ShaderMaterial.new()
+		m.shader = Shader.new()
+		m.shader.code = Ink.PLAIN
+		m.set_shader_parameter(&"ink_list", File._list(cols))
+		m.set_meta(&"looks_up", true)
+		_inked[row] = m
+	return _inked[row]
 
 
 func _sprite(over: bool, at: Vector2, big := 1.0) -> Sprite2D:
@@ -168,11 +335,11 @@ func _sprite(over: bool, at: Vector2, big := 1.0) -> Sprite2D:
 
 
 ## List `n` played once at a place on the screen (from the floor's own middle), or lying there (`stays`).
-func play(n: String, at: Vector2, side: int, over: bool, stays := 0.0, times = null, big := 1.0) -> void:
+func play(n: String, at: Vector2, side: int, over: bool, stays := 0.0, times = null, big := 1.0, row := 0) -> void:
 	var T := _things()
 	if T == null or not fx_file.lists.has(n):
 		return
-	var q := {"s": _sprite(over, at, big), "L": fx_file.lists[n], "side": side, "t": 0.0, "times": times, "stays": stays, "n": n}
+	var q := {"s": _sprite(over, at, big), "L": fx_file.lists[n], "side": side, "t": 0.0, "times": times, "stays": stays, "n": n, "row": row}
 	T.plays.append(q)
 	T._show(q)
 	if stays > 0.0:
@@ -187,14 +354,14 @@ func _at(p: Vector2, z := 0.0) -> Vector2:
 	return Iso.to_screen(p.x, p.y) - Vector2(0.0, z + (h.map.lift_at(p.x, p.y) if h.map != null and not h.map.height.is_empty() else 0.0))
 
 
-## Which of his shots this is, 0 to 2; and where the mouth of his gun is as it goes off: dots of his own room.
+## Which of his two shots this is; and where the mouth of his gun is as one goes off: dots of his own room (2: Broadside).
 func _nth(e: Dictionary) -> int:
-	return clampi(int(e.get("n", 0)), 0, 2)
+	return clampi(int(e.get("n", 0)), 0, 1)
 
 
 func _mouth(nth: int) -> Vector3:
-	var L: Dictionary = lists["tap%d" % (nth + 1)]
-	var v: Array = L["room"]["tip"][int(L["hit"])]
+	var L: Dictionary = lists[["tap1", "tap2", "big_go"][nth]]
+	var v: Array = L["room"]["tip"][int(SHOT) if nth == 2 else int(L["hit"])]
 	return Vector3(v[0], v[1], v[2])
 
 
@@ -204,30 +371,29 @@ func told(e: Dictionary, look) -> bool:
 		return false
 	match str(e["t"]):
 		"cnShot":
-			if e.get("big", false):
-				return false
 			if _things() == null:
 				return false
-			var n := _nth(e)
+			var big: bool = e.get("big", false)
+			var n := 2 if big else _nth(e)
 			var side: int = h._side
 			var m := _mouth(n)
 			var way := Vector2(e["dx"], e["dy"])
 			var at := _at(h.world) + on_screen(m, side)
 			# (the fire is before him where the gun points toward the eye, behind him where it points away)
 			var before: bool = side in [0, 2, 3, 4, 7]
-			play("flash%d" % (n + 1), at, side, before)
-			look._lights(h.world + on_floor(m, side) + way * 0.7, [1.5, 1.5, 2.2][n], 0.18)
+			play("flash%d" % (n + 1), at, side, before, 0.0, null, 1.0, _row(2 if big else 0))
+			look._lights(h.world + on_floor(m, side) + way * 0.7, [1.5, 2.0, 2.6][n], 0.18)
+			if big:
+				return true
 			var L: Dictionary = lists["tap%d" % (n + 1)]
 			var feet: Array = L["room"]["feet"][int(L["hit"])]
-			var f: Array = feet[1 if n == 1 else 0]
-			var foot := Vector3(f[0], f[1], 0.0)
-			play("heel", _at(h.world) + on_screen(foot, side), side, before, 0.0, null, [0.8, 0.8, 1.0][n])
-			if n == 2:
+			for k in 2 if n == 1 else 1:
+				var f: Array = feet[k]
+				play("heel", _at(h.world) + on_screen(Vector3(f[0], f[1], 0.0), side), side, before, 0.0, null, [0.9, 1.0][n])
+			if n == 1:
 				var a = Answers.of(h)
 				if a != null:
 					a.kick(way, 3.0)
-					var o: Vector2 = h.world + on_floor(foot, side)
-					a.floor_cut(o + way * 0.1, o - way * 0.42, 0.7)
 			return true
 		"cnBall":
 			if _things() == null:
@@ -236,7 +402,7 @@ func told(e: Dictionary, look) -> bool:
 			var p := Vector2(e["x"], e["y"])
 			var small: float = 0.6 if e.get("small", false) else 1.0
 			look._lights(p, 1.5 * small, 0.36)
-			play("strike%d" % (n + 1), _at(p), 0, true, 0.0, fx_file.d["more"]["strike"], small)
+			play("strike%d" % (n + 1), _at(p), 0, true, 0.0, fx_file.d["more"]["strike"], small, _row(0))
 			if whole_floor(p):
 				play(("broken%d" if paved(p) else "burnt%d") % (n + 1), _at(p), 0, false, LIES, null, small)
 			return true
@@ -278,8 +444,8 @@ func fly(dt: float) -> void:
 		here[key] = true
 		if not T.balls.has(key):
 			var side: int = Look.side_of(u)
-			var m := on_floor(_mouth(int(p["nth"])), side)
-			T.balls[key] = {"s": _sprite(true, Vector2.ZERO), "shade": _sprite(false, Vector2.ZERO), "side": side, "from": Vector2(p["x"], p["y"]) - u * 0.4, "mouth": m, "high": _mouth(int(p["nth"])).z, "left": 0.0, "t": 0.0, "k": randi() % 3}
+			var m := on_floor(_mouth(clampi(int(p["nth"]), 0, 1)), side)
+			T.balls[key] = {"s": _sprite(true, Vector2.ZERO), "shade": _sprite(false, Vector2.ZERO), "side": side, "from": Vector2(p["x"], p["y"]) - u * 0.4, "mouth": m, "high": _mouth(clampi(int(p["nth"]), 0, 1)).z, "left": 0.0, "t": 0.0, "k": randi() % 3}
 		var b: Dictionary = T.balls[key]
 		b["t"] = float(b["t"]) + dt
 		var at := Vector2(p["x"], p["y"])
@@ -298,8 +464,9 @@ func fly(dt: float) -> void:
 		var on := at + beside * (1.0 - k)
 		var z: float = lerpf(float(b["high"]), 25.0, smoothstep(0.0, 1.0, clampf((gone_ - first_) / 3.0, 0.0, 1.0)))
 		var hot: bool = gone_ - first_ < 1.6
+		var nth_row := _row(0)
 		var L: Dictionary = fx_file.lists["ball_hot" if hot else "ball"]
-		wear(s, L, b["side"], mini(3, int((gone_ - first_) / 0.4)) if hot else int(float(b["t"]) * float(L["fps"])) % int(L["n"]))
+		wear(s, L, b["side"], mini(3, int((gone_ - first_) / 0.4)) if hot else int(float(b["t"]) * float(L["fps"])) % int(L["n"]), nth_row if hot else 0)
 		s.position = _at(on, z).round()
 		s.scale = Vector2.ONE * small
 		var sh: Sprite2D = b["shade"]
@@ -311,6 +478,31 @@ func fly(dt: float) -> void:
 			b["left"] = maxf(float(b["left"]) + APART, first_ - 0.2)
 			b["k"] = (int(b["k"]) + 1) % 3
 			play("wake%d" % b["k"], _at(on - u * (gone_ - float(b["left"]) + 0.25), z), b["side"], true, 0.0, null, small)
+	# (BROADSIDE'S: out of the mouth, up, and down on its ring, heavy and turning over)
+	for p in h.kit.balls if h.kit != null else []:
+		if float(p["t"]) < 0.0:
+			continue
+		var key: int = p.get_or_add("first_id", randi())
+		here[key] = true
+		var u: Vector2 = ((p["to"] as Vector2) - (p["from"] as Vector2)).normalized()
+		if not T.balls.has(key):
+			var side: int = Look.side_of(u)
+			T.balls[key] = {"s": _sprite(true, Vector2.ZERO), "shade": _sprite(false, Vector2.ZERO), "side": side, "from": (p["from"] as Vector2) + on_floor(_mouth(2), side), "high": _mouth(2).z, "left": 0.0, "k": 0}
+		var b: Dictionary = T.balls[key]
+		var q := clampf(float(p["t"]) / float(p["dur"]), 0.0, 1.0)
+		var on := (b["from"] as Vector2).lerp(p["to"], q)
+		var z: float = lerpf(float(b["high"]), 0.0, q) + sin(q * PI) * 120.0
+		var L: Dictionary = fx_file.lists["ball_big"]
+		wear(b["s"], L, b["side"], int(float(p["t"]) * float(L["fps"])) % int(L["n"]))
+		b["s"].position = _at(on, z).round()
+		wear(b["shade"], L, b["side"], 0)
+		b["shade"].self_modulate = Color(0.03, 0.02, 0.09, 0.42)
+		b["shade"].scale = Vector2(1.0, 0.45)
+		b["shade"].position = _at(on).round()
+		if q - float(b["left"]) > 0.07:
+			b["left"] = q
+			b["k"] = (int(b["k"]) + 1) % 3
+			play("wake%d" % b["k"], _at(on, z), b["side"], true, 0.0, null, 1.3)
 	for key in T.balls.keys():
 		if not here.has(key):
 			for w in ["s", "shade"]:
@@ -321,14 +513,13 @@ func fly(dt: float) -> void:
 
 # --- whom it meets ---
 
-## (answers.gd) The one the ball goes into takes all of it, the way it flew; those round him are pushed out from the middle.
+## (answers.gd) NOBODY IS MOVED BY A HIT: chips of what he is made of fly the way the ball flew, the picture holds for one with the greater. Out of a blast they fly from its middle.
 func how_met(m, _i: int, quiet: bool) -> Dictionary:
 	var kit = h.kit
-	var p: Dictionary = kit.striking if kit != null and "striking" in kit else {}
-	if not p.is_empty() and p.get("cannon", false):
-		var great: bool = int(p.get("nth", 0)) == 2
-		return {"way": Vector2(p["vx"], p["vy"]).normalized(), "hold": 2, "shove": 1.7 if great else 1.4, "chips": 1.6 if great else 1.25, "throw": 2.2 if great else 1.8, "high": 44.0 if great else 34.0, "cut": false, "quiet": false}
+	var p: Dictionary = kit._burst_of if kit != null and "_burst_of" in kit else {}
 	if h.burst_from.size() == 3:
 		var by: Vector2 = m.world - (h.burst_from[0] as Vector2)
-		return {"way": by.normalized() if by.length() > 0.1 else h.face, "hold": 0, "shove": 1.3, "chips": 0.9, "throw": 1.5, "high": 34.0, "cut": false, "quiet": quiet}
-	return {}
+		return {"way": by.normalized() if by.length() > 0.1 else h.face, "hold": 0, "shove": 0.0, "chips": 0.9, "throw": 1.5, "high": 34.0, "cut": false, "quiet": quiet}
+	var great: bool = int(p.get("nth", 0)) == 1
+	var out: Vector2 = Vector2(p["vx"], p["vy"]).normalized() if not p.is_empty() else (m.world - h.world).normalized()
+	return {"way": out, "hold": 0 if quiet else (2 if great else 1), "shove": 0.0, "chips": 1.5 if great else 1.1, "throw": 0.0, "high": 0.0, "cut": false, "quiet": quiet}

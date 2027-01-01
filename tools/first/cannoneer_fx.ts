@@ -13,8 +13,10 @@ import { encodePng } from '../png.mjs';
 
 type C3 = readonly [number, number, number];
 const hex = (h: string): C3 => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)) as unknown as C3;
-/** Fire, hottest first; smoke of black powder, lightest first; dust of the floor; broken stone. */
-export const FIRE = ['#fffbe6', '#ffe98a', '#ffc23a', '#ff8a1e', '#e84a14', '#96221a'].map(hex);
+/** HIS OWN POWER, hottest first: bare it is raw cyan light, the friend's (a word laid on the shot gives it that word's colours: godot/scripts/first/cannoneer.gd); smoke of black powder, lightest first; dust of
+ * the floor; broken stone. */
+export const POWER = ['#fdfffe', '#d9fffb', '#8bf4f3', '#3ddce9', '#1d86a5', '#105f7d'];
+export const FIRE = POWER.map(hex);
 export const SMOKE = ['#e6dcd6', '#b9adb6', '#83778f', '#544867', '#352b4a'].map(hex);
 export const DUST = ['#d8c8b4', '#a8968e', '#776878', '#4c415c'].map(hex);
 export const STONE = ['#d2ccd6', '#9a93a6', '#625b74', '#3a3350', '#221c38'].map(hex);
@@ -111,39 +113,39 @@ export function muzzle(side: CfSide, i: number, k: number, seed: number): Pic {
     }
   }
   // JETS out to every side at the mouth (the gun's lip throws them), six, no two alike
-  if (i < 4) for (let j = 0; j < 7; j++) { const q = j * 0.9 + 0.3 + r() * 0.35, len = (20 + 22 * r()) * [0.8, 1.15, 1.2, 1.1][i], from = [2, 5, 14, 22][i]; for (let m = 0; m < 7; m++) { const a = m / 6, d = from + (len - from) * a; if (d < 0) continue; put([(4 + d * 0.45) * k, Math.cos(q) * d * k, Math.sin(q) * d * k], ([7, 7, 5, 3.4][i] * (1 - a * 0.75) + 1.2) * k, [1.05, 0.9, 0.66, 0.45][i] * (1.05 - a * 0.45), [0, 0.1, 0.3, 0.5][i]); } }
-  // THE RING
-  if (i >= 1) {
-    const age = (i - 1) / 14, R = (13 + 33 * ease(age * 1.25, 2)) * k, out = (12 + 62 * ease(age * 1.1, 1.9)) * k, tube = (6.5 + 6 * ease(age * 1.6) - 11.5 * clamp((age - 0.42) / 0.58)) * k, hot = clamp(1.08 - age * 2.7, 0, 1.08), up = 10 * age * age * k;
+  if (i < 4) for (let j = 0; j < 7; j++) { const q = j * 0.9 + 0.3 + r() * 0.35, len = (20 + 22 * r()) * [0.8, 1.15, 1.2, 1.1][i], from = [2, 5, 14, 22][i]; for (let m = 0; m < 7; m++) { const a = m / 6, d = from + (len - from) * a; if (d < 0) continue; put([(4 + d * 0.7) * k, Math.cos(q) * d * k, Math.sin(q) * d * (Math.sin(q) > 0 ? 0.5 : 0.9) * k], ([7, 7, 5, 3.4][i] * (1 - a * 0.75) + 1.2) * k, [1.05, 0.9, 0.66, 0.45][i] * (1.05 - a * 0.45), [0, 0.1, 0.3, 0.5][i]); } }
+  // THE RING, whole from its first picture to its last: a smooth tube of smoke, its light going out in it; then it opens at three places and each piece draws in on itself. It never crumbles.
+  const O: Lump[] = [];
+  if (i >= 1 && i <= 11) {
+    const age = (i - 1) / 10, R = (12 + 23 * ease(age * 1.2, 2)) * k, out = (14 + 58 * ease(age * 1.1, 1.9)) * k, fat = (5.6 + 4.4 * ease(age * 2)) * k * (1 - 0.55 * clamp((age - 0.5) / 0.5)), hot = clamp(1.1 - age * 2.9, 0, 1.1), open = clamp((age - 0.45) / 0.55);
     // (seen from the very side a ring would stand on its edge, and with the tongue through it be a cross: there it comes a little round to the eye, as a ring of smoke does that wavers)
-    const N = 46, tilt = side === 'side' ? 0.62 : side === 'sideL' ? -0.62 : side === 'back' || side === 'backL' ? (side === 'back' ? 0.2 : -0.2) : 0;
+    const N = 72, tilt = side === 'side' ? 0.62 : side === 'sideL' ? -0.62 : side === 'back' || side === 'backL' ? (side === 'back' ? 0.2 : -0.2) : 0;
     for (let j = 0; j < N; j++) {
-      const q = (j / N) * Math.PI * 2, big = 0.62 + 0.75 * two(Math.cos(q) * 1.7 + 9, Math.sin(q) * 1.7 + 9, seed + 3), Rj = R * (0.9 + 0.24 * two(Math.cos(q) * 1.2 + 30, Math.sin(q) * 1.2 + 30, seed + 4)), ahead = (two(Math.cos(q) * 1.4 + 50, Math.sin(q) * 1.4 + 50, seed + 8) - 0.5) * 15 * k * (0.4 + age);
-      const y1 = Math.cos(q) * Rj;
-      put([out + ahead + y1 * Math.sin(tilt), y1 * Math.cos(tilt), Math.sin(q) * Rj * 0.96 + up], Math.max(1, tube * big), hot * (0.75 + 0.45 * big), clamp((age - 0.14) * 0.62) * (0.8 + 0.5 * (1 - big)));
+      const q = (j / N) * Math.PI * 2, piece = ((q + seed) / (Math.PI * 2 / 3)) % 1, half = Math.abs(piece - 0.5) * 2, lives = open <= 0 ? 1 : clamp((1 - open * 0.92 - half) / 0.28 + 0.35), y1 = Math.cos(q) * R;
+      const rad = fat * (0.86 + 0.24 * Math.sin(q * 2 + seed)) * Math.sqrt(lives);
+      if (rad > 1.4) { const [x, y, z] = cam([out + y1 * Math.sin(tilt), y1 * Math.cos(tilt), Math.sin(q) * R * 0.96 + 5 * age * k]); O.push({ x, y, z, r: rad, hot: hot * (0.85 + 0.2 * Math.sin(q * 3 + seed)), torn: 0 }); }
     }
   }
-  // what is left at the mouth: smoke that goes up out of the bore
-  // (straight away from the eye or toward it, it goes off to the side: in the middle of the ring it was a sign on a dial)
-  if (i >= 3) { const a = (i - 3) / 12, aside = side === 'away' || side === 'toward' ? 22 : 0; for (let j = 0; j < 9; j++) { const b = j / 8, s = (8 + 34 * b) * (0.4 + 0.9 * ease(a)) * k; put([(6 + s * 0.9) * (1 - a * 0.35), (r() - 0.5) * 12 * k + aside * (0.3 + 1.5 * a) * k, (2 + 26 * a * (0.4 + b)) * k + (r() - 0.3) * 8 * k], (5.5 + 6 * ease(a) * (0.6 + 0.6 * r()) - 7 * clamp((a - 0.6) / 0.4)) * k, clamp(0.45 - a * 2.4, 0, 1), clamp(0.05 + a * 0.5)); } }
-  puffs(P, L.filter((l) => l.r > 0.8), { seed, run: i * 0.16, least: i > 8 ? 22 : 9, cell: 9 * Math.sqrt(k), warp: 0.6 + 0.9 * t, by: i < 7 ? [ux * (40 + 40 * t) * k, uy * (40 + 40 * t) * k, 90 * k, 1.15 - i * 0.14] : undefined });
+  const ring = pic(P.w, P.h, P.ax, P.ay); puffs(ring, O, { seed: seed + 1, run: i * 0.1, least: 30, cell: 9 * Math.sqrt(k), warp: 0.22, by: i < 6 ? [ux * 20 * k, uy * 20 * k, 80 * k, 0.9 - i * 0.12] : undefined });
+  puffs(P, L.filter((l) => l.r > 0.8), { seed, run: i * 0.16, least: 12, cell: 9 * Math.sqrt(k), warp: 0.6 + 0.9 * t, by: i < 7 ? [ux * (40 + 40 * t) * k, uy * (40 + 40 * t) * k, 90 * k, 1.15 - i * 0.14] : undefined });
+  for (let q = 0; q < P.d.length; q += 4) if (!P.d[q + 3] && ring.d[q + 3]) P.d.set(ring.d.subarray(q, q + 4), q);
   return P;
 }
 
 // ---------------------------------------------------------------------------------------------
 /** THE BALL: iron, as large as his fist and a half, cast in two halves (the seam shows how it turns over); its back still red from the powder in the first pictures. */
-export function ball(side: CfSide, i: number, hot: number): Pic {
+export function ball(side: CfSide, i: number, hot: number, R = 9.5): Pic {
   const [fx, fy] = camOf(side)([1, 0, 0]), fl = Math.hypot(fx, fy) || 1, ux = fx / fl, uy = fy / fl;
-  const R = 9.5, P = pic(28, 28, 14, 14), T = [[214, 218, 226], [142, 150, 172], [88, 92, 122], [54, 54, 86], [32, 28, 56]] as C3[], a = (i / 8) * Math.PI * 2;
-  for (let y = 0; y < 28; y++) for (let x = 0; x < 28; x++) {
-    const dx = (x + 0.5 - 14) / R, dy = (y + 0.5 - 14) / R, q = dx * dx + dy * dy; if (q >= 1) continue;
+  const M = Math.ceil(R) + 4, D = M * 2, P = pic(D, D, M, M), T = [[214, 218, 226], [142, 150, 172], [88, 92, 122], [54, 54, 86], [32, 28, 56]] as C3[], a = (i / 8) * Math.PI * 2;
+  for (let y = 0; y < D; y++) for (let x = 0; x < D; x++) {
+    const dx = (x + 0.5 - M) / R, dy = (y + 0.5 - M) / R, q = dx * dx + dy * dy; if (q >= 1) continue;
     const nz = Math.sqrt(1 - q), l = -dx * 0.5 - dy * 0.68 + nz * 0.5;
     // (turning over a level axis: the seam and two casting scars go round with it)
     const al = dx * ux + dy * uy, ac = -dx * uy + dy * ux, v = al * Math.cos(a) + nz * Math.sin(a), w = -al * Math.sin(a) + nz * Math.cos(a), seam = Math.abs(v) < 0.1, scar = Math.hypot(ac * 0.9 - 0.3, v - 0.45) < 0.24 && w > 0 || Math.hypot(ac + 0.35, v + 0.5) < 0.2 && w > 0;
     let t = l > 0.8 ? 0 : l > 0.52 ? 1 : l > 0.16 ? 2 : l > -0.22 ? 3 : 4; if (seam || scar) t = Math.min(4, t + 1);
     let c = T[t]; const g = hot * (0.86 - nz * 0.5 - al * 0.85);
     if (g > 0.62) c = FIRE[1]; else if (g > 0.46) c = FIRE[3]; else if (g > 0.3) c = FIRE[4]; else if (g > 0.2) c = FIRE[5];
-    const j = (y * 28 + x) * 4; P.d[j] = c[0]; P.d[j + 1] = c[1]; P.d[j + 2] = c[2]; P.d[j + 3] = 255;
+    const j = (y * D + x) * 4; P.d[j] = c[0]; P.d[j + 1] = c[1]; P.d[j + 2] = c[2]; P.d[j + 3] = 255;
   }
   return P;
 }

@@ -1875,6 +1875,10 @@ func _draw_doll(box: Rect2, feet: Vector2) -> void:
 	var art = hero.art
 	if art == null:
 		return
+	# (THE HEROES FIRST, what he holds in his hands: first/first.gd)
+	var first = preload("res://scripts/first/first.gd").stands(hero.cls, hero.skin, not hero.in_town) if hero.arms() == "" else null
+	if first != null:
+		art = first
 	# (the Demon from in front to his right: straight at him his wings are wider than the box)
 	if hero.cls == "demon" and hero.kit != null and hero.kit.ANEW:
 		# (a size smaller, painted so: tools/demon_anew_bake.ts)
@@ -1901,6 +1905,9 @@ func _draw_doll(box: Rect2, feet: Vector2) -> void:
 	var h := float(p["h"])
 	# (a game pixel of the figure is four of the screen's here: two of the panel's game pixels)
 	var u := (3.0 if Slate.ON else 2.0) * K
+	# (one of the heroes first is drawn twice as fine, and holds his weapon over his head: a size smaller, so that hat and staff are in the box)
+	if first != null:
+		u = (2.0 if Slate.ON else 1.5) * K
 	# (THE DEMON, twice another hero's height, at half that, so that he is whole in the box: heroes/demon.gd)
 	if hero.cls == "demon":
 		u = 1.5 * K if Slate.ON else K

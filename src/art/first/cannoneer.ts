@@ -35,6 +35,11 @@ const HOOP = ramp7(LINE, '#20264a', '#303a60', '#475478', '#66768e', '#9aa8b4', 
 const BRONZE = ramp7(LINE, '#2d2538', '#483838', '#6b5238', '#92723a', '#be9a4a', '#f0d48a');
 const GREEN = ramp7(LINE, '#124248', '#1b6058', '#2c8068', '#4ba27c', '#80c69a', '#c0ecc4');
 const IRON = ramp7(LINE, '#1c2242', '#2a3454', '#3f4d6c', '#5c6f8a', '#90a4b4', '#e6f0f0');
+/** (HIS GUN'S OWN COLOURS, a hair off those of his buckle and his kegs, so that another gun is the same pictures with these colours changed: tools/first/cannoneer_lists.ts `looks`) */
+const nudged = (c: readonly string[]): string[] => c.map((h) => `#${(parseInt(h.slice(1), 16) ^ 0x000100).toString(16).padStart(6, '0')}`);
+const GB = ['#2d2538', '#483838', '#6b5238', '#92723a', '#be9a4a', '#f0d48a'], GG = ['#124248', '#1b6058', '#2c8068', '#4ba27c', '#80c69a', '#c0ecc4'], GI = ['#1c2242', '#2a3454', '#3f4d6c', '#5c6f8a', '#90a4b4', '#e6f0f0'];
+export const GUN_TONES = { body: nudged(GB), groove: nudged(GG), hoop: nudged(GI) };
+const gunRamp = (c: readonly string[]): ReturnType<typeof ramp7> => ramp7(LINE, c[0], c[1], c[2], c[3], c[4], c[5]);
 const ROPE = ramp7(LINE, '#46283e', '#6c4444', '#98694e', '#c29662', '#e4c288', '#fcecc0');
 const BORE = ramp7('#080614', '#080614', '#0a0818', '#0c0a1c', '#100e24', '#16142e', '#1e1c3a');
 const LIGHT7 = ramp7('#0a3450', '#0f5f7c', '#1c86a4', '#3cdce8', '#8af4f4', '#d8fffa', '#ffffff');
@@ -104,8 +109,8 @@ export function cfStuffs(b: Solid7, ember: number): Stuffs {
     bore: b.stuff({ ramp: BORE, takes: 0 }),
     teeth: b.stuff({ ramp: CREAM, gain: 0.8, lift: 0.24, steps: [3, 3, 4, 4, 5, 5, 5], takes: 0 }),
     match: b.stuff({ ramp: LIGHT7, takes: 0, glows: true, paint: (u, _v, t) => Math.round(clamp(u, 0, 6)) - t }),
-    // (the gun's inside after a shot: iron that is hot, a real fire's orange, going out into black)
-    hot: b.stuff({ ramp: ramp7('#080614', '#2a0a1c', '#5c1420', '#a02c1c', '#e0601c', '#ffa03c', '#ffe08c'), takes: 0, glows: true, paint: (u, _v, t) => Math.round(clamp(u, 0, 6)) - t }),
+    // (the gun's inside after a shot: his own light going out into black)
+    hot: b.stuff({ ramp: ramp7('#080614', '#0a1c34', '#0e3a56', '#105f7d', '#1d86a5', '#3ddce9', '#d9fffb'), takes: 0, glows: true, paint: (u, _v, t) => Math.round(clamp(u, 0, 6)) - t }),
     glow: b.stuff({ ramp: LIGHT7, takes: 0, glows: true, paint: (_u, _v, t) => (ember > 0.8 ? 6 : ember > 0.6 ? 4 : 2) - t }),
     spark: b.stuff({ ramp: LIGHT7, takes: 0, glows: true, paint: (_u, _v, t) => 5 - t }),
     eye: b.stuff({ ramp: ramp7('#180a20', '#22102a', '#3a2034', '#80607a', '#d8d0d4', '#f8f4ee', '#ffffff'), takes: 0 }),
@@ -114,7 +119,8 @@ export function cfStuffs(b: Solid7, ember: number): Stuffs {
 
 /** THE GUN: a ship's gun sawn short: a tiller bound in rope where its knob was; a round breech; bronze gone brown, two iron hoops shrunk on it, green standing in the grooves beside them and
  * run down from them; two trunnions sawn off short; a swelling mouth, black inside. */
-export function layCfGun(b: Solid7, m: Stuffs, g: Gun, ember = 0, nm = 'gun', hot = 0): void {
+export function layCfGun(b: Solid7, m0: Stuffs, g: Gun, ember = 0, nm = 'gun', hot = 0): void {
+  const own = (k: string, c: readonly string[]): number => b.stuff({ ...b.stuffs[m0[k]], ramp: gunRamp(c) }), m: Stuffs = { ...m0, bronze: own('bronze', GUN_TONES.body), brass: own('brass', GUN_TONES.body), iron: own('iron', GUN_TONES.hoop), green: own('green', GUN_TONES.groove) };
   const l = cross(g.up, g.u), N = 14, R = (x: number, r: number): V3[] => ring(gunAt(g, x), mul(g.up, r), mul(l, r), N, undefined, 12);
   // (the green: in the groove on either side of each hoop and ring, and wept down from there, the lower the farther)
   const groove = [11.4, 20.6, 25.2, 41.8], where = (p: V3): readonly [number, number] => { const d = sub(p, g.p); return [dot(d, g.u), Math.atan2(dot(d, l), dot(d, g.up))]; };
