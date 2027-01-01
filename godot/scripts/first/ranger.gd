@@ -3,7 +3,7 @@
 ## as they are of nothing but wood and air. Made of a word's stuff (fire, ice, venom) they are the word's: attack_kit.gd.
 ##   HIS PICTURES   LONGSHOT drawn to his cheek (`big_in`), deeper as the charge goes on (`big_deep`, laid over its whole length), shaking at its fullest (`big_shake`), let go and home
 ##                  (`big_end`); the SNARE and the RALLY a talent puts in place of a move, and the SNIPE, which is Longshot's own; a unique bow is laid over him (assets/first/ranger_<bow>)
-##   THE SHOT       rings of torn air thrown off across the arrow's way, a broad cyan band along the whole way it went, gone in five pictures; the third's larger
+##   THE SHOT       rings of torn air thrown off across the arrow's way, a broad cyan band along the whole way it went, bright while it flies, then gone in five pictures; the third's larger
 ##   VOLLEY         a dozen up off the bow; dozens come down, each where and when the rules land one, three more beside it; they stand in the floor till the last has come down
 ##   LONGSHOT       the light gathers on the arrow's point with each step; let go: the largest arrow, its band, the dust of his heels as he skids
 ##   IT GOES IN     the air torn open on the far side and chips of what the struck one is made of. NOBODY IS MOVED BY IT (the owner, 30 December 2026)
@@ -23,6 +23,8 @@ const STANDS := 1.3
 ## What hangs along its way is laid in pieces of so many tiles, each so many pictures.
 const PIECE := 1.12
 const AIR := 5
+## (so long at most does the way stand while the arrow is still on it, seconds)
+const WHOLE := 0.4
 ## The storm: how fast it goes up and comes down (dots a second), how many come down with each the rules land, how many may stand.
 const STORM := 1150.0
 const WITH_IT := 3
@@ -44,7 +46,7 @@ var _shade: Node2D = null
 var _flying: Array = []
 var _bursts: Array = []
 var _stuck: Array = []
-## what hangs along the ways they went: {at, z, way, t, of, kind}
+## what hangs along the ways they went: {at, z, way, t, of, kind, by (whose way), old}
 var _ways: Array = []
 ## the storm: going up {at (screen), v, t, n}; coming down {at, in, n}; standing {at, v, t, until}
 var _up: Array = []
@@ -85,7 +87,7 @@ func pic(a, side: int, list: int, i: int) -> Dictionary:
 	if str(h.skin) != _skin:
 		_skin = str(h.skin)
 		_bow = First_file("ranger_" + _skin.get_slice("-", 1)) if _skin.contains("-") else null
-	h.layer = {}
+	laid = {}
 	if str(now.get("name", "")) in HELD and nearest(name_of(a, list)) in AT_REST + ["run", "town_run"] and nearest(name_of(a, list)) != "run":
 		_t = LET_DOWN / FPS
 		return _shown("big_end", LET_DOWN, side)
@@ -142,7 +144,7 @@ func _shown(what: String, j: int, side: int) -> Dictionary:
 	if _bow != null and _bow.lists.has(what):
 		var g: Dictionary = _bow.frame(int(_bow.lists[what]["at"][side][int(now["i"])]))
 		if g["tex"].region.size.x > 1.0:
-			h.layer = g
+			laid = g
 	return f
 
 
@@ -172,7 +174,7 @@ func with(f: Dictionary, side: int, dt: float) -> void:
 
 func gone() -> void:
 	super()
-	h.layer = {}
+	laid = {}
 	for n in [_sky, _ground, _shade]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
@@ -249,7 +251,7 @@ func _loose_it(way: Vector2, kind: String) -> void:
 	if grip != null:
 		far = maxf(0.4, on_floor(Vector3(grip.x, grip.y, 0.0), int(now["side"])).dot(way))
 		z = float(grip.z)
-	_flying.append({"p": {}, "kind": kind, "z": z, "t": 0.0, "hit": 0, "way": way, "lead": far + 0.3, "from": h.world, "gone": far + 0.4})
+	_flying.append({"p": {}, "kind": kind, "z": z, "t": 0.0, "hit": 0, "way": way, "lead": far + {"arrow": 0.3, "great": 0.5, "heavy": 1.0}[kind], "from": h.world, "gone": far + 0.4})
 	_bursts.append({"name": "gust" if kind == "arrow" else "greatgust", "at": h.world + way * (far + (0.2 if kind == "arrow" else 0.5)), "z": z, "way": way, "t": 0.0})
 	_dust(way, {"arrow": 2, "great": 6, "heavy": 12}[kind])
 	if kind != "arrow" and Answers.of(h) != null:
@@ -303,7 +305,7 @@ func _follow(dt: float) -> void:
 		var short: float = {"arrow": 0.55, "great": 0.7, "heavy": 0.95}[q["kind"]]
 		while float(q["gone"]) + PIECE * 0.5 < gone_ - short:
 			q["gone"] = float(q["gone"]) + PIECE
-			_ways.append({"at": (q["from"] as Vector2).lerp(at, float(q["gone"]) / maxf(0.01, gone_)), "z": _high(q, clampf(float(q["gone"]) / 3.0, 0.0, 1.0) * SETTLES), "way": q["way"], "t": 0.0, "of": randi() % 2, "kind": q["kind"]})
+			_ways.append({"at": (q["from"] as Vector2).lerp(at, float(q["gone"]) / maxf(0.01, gone_)), "z": _high(q, clampf(float(q["gone"]) / 3.0, 0.0, 1.0) * SETTLES), "way": q["way"], "t": 0.0, "old": 0.0, "by": q, "of": randi() % 2, "kind": q["kind"]})
 		var struck: Array = p["hit"]
 		while int(q["hit"]) < struck.size():
 			_went_in(q, struck[int(q["hit"])])
@@ -314,9 +316,13 @@ func _follow(dt: float) -> void:
 			if struck.is_empty() or (bool(p["pierce"]) and not p.has("hits_left")):
 				_ends(q)
 	_flying = _flying.filter(func(q): return not q.has("over"))
-	for list in [_bursts, _stuck, _ways]:
+	for list in [_bursts, _stuck]:
 		for b in list:
 			b["t"] = float(b["t"]) + dt
+	# (the whole way stands bright behind it as long as it flies; then all of it is gone in a blink)
+	for b in _ways:
+		b["old"] = float(b["old"]) + dt
+		b["t"] = minf(float(b["t"]) + dt, 1.0 / FPS) if not b["by"].has("over") and float(b["old"]) < WHOLE else float(b["t"]) + dt
 	_bursts = _bursts.filter(func(b): return int(float(b["t"]) * FPS) < int(_at[b["name"]]["n"]))
 	_stuck = _stuck.filter(func(b): return float(b["t"]) < STANDS)
 	_ways = _ways.filter(func(b): return float(b["t"]) * FPS < AIR)
@@ -390,8 +396,11 @@ func volley(e: Dictionary) -> bool:
 			var to := Vector2(e["tx"], e["ty"]) - at
 			var aside := Iso.to_screen(to.x, to.y).limit_length(160.0) * 0.9
 			for i in (5 if bool(e.get("echo", false)) else 14):
-				_up.append({"at": _on(from, z), "v": Vector2(aside.x * 0.8 + randf_range(-95.0, 95.0), -STORM * randf_range(0.85, 1.1)), "t": -0.012 * float(i / 2), "n": i % 3})
-			_bursts.append({"name": "greatgust", "at": from, "z": z + 14.0, "way": h.face.normalized(), "t": 0.0})
+				_up.append({"at": _on(from, z), "from": _on(from, z).y, "v": Vector2(aside.x * 0.8 + randf_range(-95.0, 95.0), -STORM * randf_range(0.85, 1.1)), "t": -0.012 * float(i / 2), "n": i % 3})
+			# (rings of air stand round their way, one over the other)
+			for i in 4:
+				_bursts.append({"name": "pock", "at": from, "z": z + 6.0 + 24.0 * i, "way": Vector2.RIGHT, "t": -0.03 * i})
+			_dust(h.face.normalized(), 6)
 			if Answers.of(h) != null:
 				Answers.of(h).kick(Vector2(1, 1), 2.0)
 		"volleyDrop":
@@ -437,11 +446,15 @@ static func _way_of(what: String, way: Vector2) -> int:
 	return posmod(roundi(way.angle() / TAU * n), n)
 
 
-func _pic_of(c: CanvasItem, what: String, i: int, at: Vector2, way := Vector2.RIGHT) -> void:
+## (`below`: no more of it than so many dots under its middle)
+func _pic_of(c: CanvasItem, what: String, i: int, at: Vector2, way := Vector2.RIGHT, below := 9999.0) -> void:
 	var r: Array = _at[what]["at"][_way_of(what, way)][i]
 	if float(r[2]) <= 1.0:
 		return
-	c.draw_texture_rect_region(_tex, Rect2(at.round() - Vector2(r[4], r[5]), Vector2(r[2], r[3])), Rect2(r[0], r[1], r[2], r[3]))
+	var tall := minf(float(r[3]), roundf(float(r[5]) + below))
+	if tall < 1.0:
+		return
+	c.draw_texture_rect_region(_tex, Rect2(at.round() - Vector2(r[4], r[5]), Vector2(r[2], tall)), Rect2(r[0], r[1], r[2], tall))
 
 
 func _on(p: Vector2, z: float) -> Vector2:
@@ -464,7 +477,7 @@ func _draw_shade() -> void:
 
 func _draw_low() -> void:
 	for b in _bursts:
-		if b["name"] == "pock":
+		if b["name"] == "pock" and float(b["z"]) <= 0.0:
 			_pic_of(_ground, "pock", int(float(b["t"]) * FPS), _on(b["at"], 0.0))
 	_stand.sort_custom(func(a, b): return a["at"].x + a["at"].y < b["at"].x + b["at"].y)
 	for a in _stand:
@@ -504,10 +517,14 @@ func _draw_air() -> void:
 			_stands(_sky, b)
 	for a in _up:
 		if float(a["t"]) > 0.0:
-			_pic_of(_sky, "rise", int(a["n"]), a["at"])
+			# (no longer than its way: nothing of it lies over him)
+			_pic_of(_sky, "rise", int(a["n"]), a["at"], Vector2.RIGHT, float(a["from"]) - (a["at"] as Vector2).y + 16.0)
 	for a in _down:
 		if float(a["in"]) * STORM < 620.0:
 			_pic_of(_sky, "drop", int(a["n"]), _on(a["at"], 16.0 + float(a["in"]) * STORM))
+	for b in _bursts:
+		if b["name"] == "pock" and float(b["z"]) > 0.0 and float(b["t"]) >= 0.0:
+			_pic_of(_sky, "pock", int(float(b["t"]) * FPS), _on(b["at"], b["z"]))
 	_light_on_the_point()
 
 

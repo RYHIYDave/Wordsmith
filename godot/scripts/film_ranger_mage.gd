@@ -28,10 +28,10 @@ var _folk := 0
 var _great_ones := 0
 
 
-## (`--firstfilm=1`: the heroes drawn new, first/ranger_film.gd, by the same means)
+## (`--firstfilm=1`: the heroes drawn new, first/film_ranger.gd, by the same means)
 func run(main, hero, d: String) -> void:
 	if main._arg("firstfilm") == "1" and get_script().resource_path.ends_with("film_ranger_mage.gd"):
-		await load("res://scripts/first/ranger_film.gd").new().run(main, hero, d)
+		await load("res://scripts/first/film_ranger.gd").new().run(main, hero, d)
 		return
 	await super(main, hero, d)
 

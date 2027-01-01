@@ -1,5 +1,5 @@
 #!/bin/bash
-# THE RANGER, FIRST LOOK: today's, then the new one, the same hand, crowd and camera (godot/scripts/first/ranger_film.gd), with the game's own sound, bare, at -17 LUFS:
+# THE RANGER, FIRST LOOK: today's, then the new one, the same hand, crowd and camera (godot/scripts/first/film_ranger.gd), with the game's own sound, bare, at -17 LUFS:
 #   tools/first/ranger_film.sh <out.mp4> [more game flags]     (KEEP=<folder>: keep the runs; CUT_ONLY=<that folder>: only cut again; ONLY=0|1: one half; AT="--floor=.. --spot=..")
 OUT=$(realpath -m "$1"); shift; HERE=$(cd "$(dirname "$0")/../.." && pwd); G=$HERE/godot; RUN=${CUT_ONLY:-${KEEP:-$(mktemp -d)}}; mkdir -p "$RUN"; RUN=$(realpath "$RUN"); AT=${AT:---floor=floor4}
 HALVES=${ONLY:-0 1}

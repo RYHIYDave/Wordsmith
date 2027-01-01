@@ -63,6 +63,9 @@ func _the_ranger(tell: Callable) -> void:
 	h.loadout.take(1, "front", 0)
 	h.arm()
 	seed(4242)
+	if M._arg("pages") == "1":
+		await _pages()
+		return
 	if M._arg("whole") == "1":
 		await _the_whole(tell)
 		return
@@ -117,62 +120,171 @@ func _the_last_of_them() -> void:
 ## EVERYTHING HE DOES (`--whole=1`), in one fight that comes at him from both sides, a large one among them: his three shots on the move, Volley, the roll, Longshot; to the other side the same,
 ## and what his talents put in place of a move: Barrage, Rally, the Snare. He is never still for long.
 func _the_whole(tell: Callable) -> void:
-	_comes(0.3, 4.0, 14.0, 9, 0.17)
-	_comes(2.0, -16.0, 10.0, 6, 0.1)
-	_comes(3.3, -8.0, 12.0, 14, 0.05)
-	_comes(7.6, 5.0, 4.0, 18, 0.06, 1, 1.25)
-	_comes(11.4, 180.0, 14.0, 12, 0.12)
-	_comes(14.6, 176.0, 18.0, 22, 0.06)
-	_comes(20.5, 170.0, 10.0, 8, 0.12)
+	h.unhurt = true
+	M.get_tree().process_frame.connect(_no_bars)
+	# (one behind the other and not too fast, so that one sees the arrows fly)
+	_comes(0.0, 2.0, 12.0, 7, 0.34, 0, 0.75)
+	_comes(2.9, -12.0, 12.0, 13, 0.07, 0, 0.9)
+	_comes(6.6, 4.0, 8.0, 12, 0.11, 1, 0.95)
+	_comes(10.8, 180.0, 10.0, 6, 0.3, 0, 0.8)
+	_comes(14.0, 180.0, 14.0, 14, 0.1, 0, 0.9)
+	_comes(18.0, 176.0, 10.0, 6, 0.25, 0, 0.9)
 	_told(tell, "begin: he comes in")
-	_haste = 0.55
-	await _runs(1.1, [_pt(0.0, 0.4)])
-	zoom = NEAR
+	_haste = 0.8
+	await _runs(1.0, [_pt(-1.6, 0.4)])
+	zoom = 1.8
 	_haste = 1.0
-	await _runs(0.4, [_pt(0.0, 0.4)])
 	_told(tell, "his shots, on the move")
-	for q in [[-1.4, -0.8], [-2.6, 0.2], [-2.0, 1.2]]:
-		await _runs(1.0, [_pt(q[0], q[1])], true)
+	for q in [[-2.6, -0.8], [-3.6, 0.3], [-2.8, 1.2]]:
+		await _runs(0.95, [_pt(q[0], q[1])], true)
 	_told(tell, "Volley")
-	await _holds(0.6)
+	await _holds(0.75)
 	_told(tell, "the roll")
-	await _rolls_to(-5.0, 1.0)
+	await _rolls_to(-6.0, 0.8)
 	_told(tell, "his shots, standing")
-	await _runs(1.6, [], true)
+	await _runs(2.1, [], true)
 	_told(tell, "Longshot")
-	zoom = GREAT
+	zoom = 1.55
 	await _great_move(2.7, _to_thick, 1.1)
 	_told(tell, "his shots at the rest")
-	zoom = NEAR
-	await _runs(1.6, [_pt(-2.6, 0.6), _pt(0.0, 0.8)], true)
+	zoom = 1.8
+	await _runs(1.4, [_pt(-4.0, 0.4), _pt(-1.0, 0.8)], true)
 	_told(tell, "to the other side")
-	await _runs(1.7, [_pt(1.8, 0.4), _pt(2.8, -0.6)], true)
+	await _runs(2.1, [_pt(0.6, 0.2), _pt(2.4, -0.6)], true)
 	_told(tell, "the roll")
-	await _rolls_to(5.6, 0.6)
+	await _rolls_to(5.0, 0.4)
 	h.talents = ["bigbarrage", "rally"]
 	h.talents_changed()
 	h.swap()
 	h.arm()
 	_told(tell, "Barrage")
-	zoom = GREAT
+	zoom = 1.55
 	await _great_move(2.6, func(t: float) -> Vector2: return _way(180.0 + 12.0 * sin(t * 2.6)), 0.6)
 	_told(tell, "Rally")
-	zoom = NEAR
-	await _holds(0.6)
+	zoom = 1.8
+	await _holds(0.7)
 	h.talents = ["snare"]
 	h.talents_changed()
 	h.swap()
 	h.arm()
 	_told(tell, "the Snare")
-	await _runs(1.9, [_pt(4.6, 0.2)], true)
+	await _runs(1.6, [_pt(4.2, 0.2)], true)
 	h.talents = []
 	h.talents_changed()
 	h.swap()
 	h.arm()
 	_told(tell, "the last of them")
-	await _the_last(3.0, _pt(3.6, 0.6))
+	await _the_last(2.4, _pt(3.2, 0.5))
 	_told(tell, "he stands")
 	h.auto_attack = false
 	h.touch_aim = {}
 	h._turn(DOWN)
 	await _play(2.0)
+	M.get_tree().process_frame.disconnect(_no_bars)
+
+
+## (no bar over whoever a blow has not felled; and nobody strikes him)
+func _no_bars() -> void:
+	for m in foes_:
+		if is_instance_valid(m) and not m.dead:
+			m.max_life = maxf(0.01, m.life)
+			m._cd = 1e9
+
+
+## NO FILM BUT PICTURES OF THE REST (`--pages=1`): each of his unique bows drawn in the fight; struck from before and behind; how he falls and lies; the bag with his own longbow and with a unique
+## one; in town, standing and running. <shots>/page_<what>.png, each whole.
+func _pages() -> void:
+	h.unhurt = true
+	if M._arg("words") != "":
+		await _worded()
+		return
+	h.look_zoom = 2.2
+	zoom = 2.2
+	h.world = _mid
+	h._place()
+	for id in ["", "rainwalker", "fan", "poachersbow", "fledgling", "runnersbow", "longshot"]:
+		_bow_on(id)
+		h._turn(Vector2(1, 0))
+		h.aim_hold.clear()
+		_clear_waits()
+		await _play(0.4)
+		h.aim_hold.start(Vector2(1, 0), "test")
+		await _play(1.3)
+		await _page("bow_" + (id if id != "" else "own"))
+		h.aim_hold.let_go()
+		await _play(1.4)
+	_bow_on("")
+	for way in [Vector2(-1, 0), Vector2(1, 0)]:
+		h._turn(Vector2(1, 0))
+		await _play(0.5)
+		h.painted.struck(way)
+		await _play(0.1)
+		await _page("struck_" + ("front" if way.x < 0 else "behind"))
+		await _play(0.6)
+	M.get_tree().process_frame.disconnect(_still)
+	for id in ["", "poachersbow"]:
+		_bow_on(id)
+		M._inv.toggle()
+		M._inv.open_on(0)
+		M._inv._page = "gear"
+		await M._wait(0.5)
+		await _page("bag_" + (id if id != "" else "own"))
+		M._inv.toggle()
+		await M._wait(0.2)
+	M.get_tree().process_frame.connect(_still)
+	h.unhurt = false
+	h.life = 0.01
+	h.hurt(99999.0, true)
+	for k in 4:
+		await M._wait([0.5, 0.35, 0.3, 0.9][k])
+		await _page("fall_%d" % k)
+
+
+func _bow_on(id: String) -> void:
+	var L = M.loot
+	L.gear["mainhand"] = L.unique_piece(id) if id != "" else null
+	L.derive()
+	h._lay_arts(preload("res://scripts/skins.gd").worn("ranger", L.gear["mainhand"]))
+
+
+func _page(what: String) -> void:
+	await RenderingServer.frame_post_draw
+	M.get_viewport().get_texture().get_image().save_png("%s/page_%s.png" % [dir, what])
+
+
+## (`--pages=1 --words=fire,ice,...`: each word laid before his three moves, his shot, Volley and Longshot pictured as they go: a word made of something shows its own stuff)
+func _worded() -> void:
+	h.look_zoom = 1.6
+	zoom = 1.6
+	for w in M._arg("words").split(",", false):
+		for i in 3:
+			for j in h.loadout.slots(i, "front").size():
+				h.loadout.take(i, "front", j)
+			h.loadout.put(i, "front", w)
+		h.talents_changed()
+		h.arm()
+		h.world = _mid
+		h._place()
+		h._turn(Vector2(1, -1).normalized())
+		await _play(0.4)
+		var at: Vector2 = h.world + Vector2(1, -1).normalized() * 5.0
+		await _play(0.52, func(_t: float) -> void:
+			h.touch_aim = {0: at, 1: at}
+			h.auto_attack = true)
+		await _page("word_%s_shot" % w)
+		h.auto_attack = false
+		await _play(0.8)
+		var was: int = h.uses[1]
+		await _play(1.3, func(_t: float) -> void:
+			h.touch_aim = {0: at, 1: at}
+			h.auto_whirl = h.uses[1] == was)
+		h.auto_whirl = false
+		await _page("word_%s_volley" % w)
+		await _play(2.2)
+		h.aim_hold.start(Vector2(1, -1).normalized(), "test")
+		await _play(2.6)
+		h.aim_hold.let_go()
+		await _play(0.16)
+		await _page("word_%s_longshot" % w)
+		await _play(1.2)
+		_clear_waits()

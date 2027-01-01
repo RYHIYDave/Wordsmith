@@ -219,11 +219,11 @@ function moon(): Motion {
     was(TWO, NEXT),
     loose(1.4, [2, 10, 0.96], QUIVER, [4, 6, 34], { ...L(20, 3, 2.5, 0, 8, 10), ...F(-24, -4, 0, 20, -70, -54), px: -3, pz: -12, yaw: -56, twist: -20, pitch: 4, roll: 0, bend: 0, side: 0, ...ahead, faceUp: 4 }, AT_QUIVER),
     // (up on his toes, the bow to the sky, before he drops)
-    drawn(3.2, 34, 26, 0.5, { at: [8, -5, 57] }, { ...L(17, 1, 6, -10, 5, 5), ...F(-19, -2, 0, 30, -60, -46), px: -5, pz: -7, yaw: -60, twist: -14, pitch: -6, roll: 0, bend: -8, side: 0, ...ahead, faceUp: 12 }, { er: [-0.5, -0.8, 0.5] }),
-    drawn(6.2, 11, 27, 1.04, [-3.5, -5.2, -4.8], { ...knee, px: -11.5, pz: -24.2, pitch: -20, bend: -19 }),
-    drawn(9, 9, 25, 1.12, [-5, -5.4, -5.6], knee),
+    drawn(3.2, 34, 10, 0.5, { at: [8, -5, 57] }, { ...L(17, 1, 6, -10, 5, 5), ...F(-19, -2, 0, 30, -60, -46), px: -5, pz: -7, yaw: -60, twist: -14, pitch: -6, roll: 0, bend: -8, side: 0, ...ahead, faceUp: 12 }, { er: [-0.5, -0.8, 0.5] }),
+    drawn(6.2, 11, -4, 1.06, [-3.5, -5.2, -4.8], { ...knee, px: -11.5, pz: -24.2, pitch: -20, bend: -19 }),
+    drawn(9, 9, -9, 1.16, [-5, -5.4, -5.6], knee),
     // IT LEAVES, and takes him with it
-    loose(10, [0, 7, 1], [-101, -24, 1], [0, 6, 26], { ...spear, px: 7, pz: -19, pitch: 12, bend: 2 }, { er: [-0.5, -0.8, 0.5] }),
+    loose(10, [0, 7, 1], [-101, -24, 1], [0, 6, 6], { ...spear, px: 7, pz: -19, pitch: 12, bend: 2 }, { er: [-0.5, -0.8, 0.5] }),
     loose(12, [0, 9, 1], [-118, -10, 1], [0, 0, 38], spear, { er: [-0.2, -0.5, 1] }),
     loose(15.5, [0, 4, 1], [-132, -6, 0.98], [4, -8, 46], { ...spear, px: 18, pz: -22, pitch: 34 }, { er: [-0.2, -0.6, 0.9] }),
     loose(20.5, [3, -8, 0.97], [-166, -36, 0.88], [8, -22, 44], { ...spear, ...F(-32, -2, 0, 44, -40, -32), px: 8, pz: -17.5, yaw: -54, twist: -24, pitch: 22, bend: 6 }, { er: [-0.7, -0.7, 0] }),
@@ -247,7 +247,7 @@ export function going(m: Motion, way: number, f: number, from: number): Posed {
   // (round on one foot: from the first picture to the seventh)
   const spin = Math.abs(deg) > 0.5 && f < 7.2, k = spin ? Math.sin(Math.PI * Math.min(1, f / 7)) : 0, tuck = Math.min(1, k * 1.7);
   const put = (S: 'l' | 'r', sg: number, t: number): void => {
-    const g = runFoot(back ? -t : t), c = cosd(a), s = sind(a), x = back ? -g.x * 0.8 : g.x, o = sg * (B.stance - 1.2), run: V3 = [x * (back ? -1 : 1) * 1, 0, 0];
+    const g = runFoot(back ? -t : t), c = cosd(a), s = sind(a), x = back ? -g.x * 0.95 : g.x, o = sg * (B.stance + (back ? 1.6 : -0.6)), run: V3 = [x * (back ? -1 : 1) * 1, 0, 0];
     // (along the way he goes, each foot a little to its own side of it; what a leg may reach under hips that are turned)
     let X = (back ? -1 : 1) * run[0] * c - o * sind(foot), Y = (back ? -1 : 1) * run[0] * s + o * cosd(foot), Z = back ? g.z * 0.62 : g.z, P = back ? Math.max(0, g.p * 0.6) : g.p;
     // (the left under him, on its toes, the right close behind it, a hand over the floor, both going round with him)

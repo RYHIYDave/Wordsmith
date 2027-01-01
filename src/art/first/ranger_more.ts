@@ -51,12 +51,12 @@ export const LS_IN = 12, LS_DEEP = 36, LS_SHAKE = 8, LET_LONG = 25;
 const reached: P = { ...L(14, 1, 0, 0, 5, 5), ...F(-30, -4, 0, 0, -78, -60), px: -7, py: -0.5, pz: -7, yaw: -72, twist: -14, pitch: -13, roll: 2, bend: -10, side: 2, ...ahead, faceTilt: 3 };
 const deepest: P = { ...reached, ...L(14, 1, 0, -16, 5, 5), ...F(-36, -5, 0, 0, -80, -60), px: -19, pz: -9.5, yaw: -74, twist: -13, pitch: -27, roll: 3, bend: -17, side: 3, faceUp: 13, faceTilt: 4 };
 const mixP = (a: P, b: P, k: number): P => { const o: Record<string, number> = { ...(a as Record<string, number>) }; for (const q of Object.keys(b)) o[q] = (o[q] ?? 0) + ((b as Record<string, number>)[q] - (o[q] ?? 0)) * k; return o as P; };
-const deeper = (f: number, k: number): At => drawn(f, 3 + 3 * k, 30 + 5 * k, 0.95 + 0.42 * k, [-1.5 - 3.6 * k, -4.8 - 0.5 * k, -3.5 - 2.2 * k], mixP(reached, deepest, k));
+const deeper = (f: number, k: number): At => drawn(f, 8, -4 - 8 * k, 0.95 + 0.42 * k, [-1.5 - 3.6 * k, -4.8 - 0.5 * k, -3.5 - 2.2 * k], mixP(reached, deepest, k));
 export const LS_DRAW: Motion = flow([
   guard(0),
   // (the bow goes up before him, the back foot goes back, far)
-  drawn(3.6, 34, 30, 0.4, { at: [11, -5, 58] }, { ...L(21, 1, 7, -16, 5, 5), ...F(-15, -2, 0, 16, -60, -48), px: 4, pz: -2, yaw: -56, twist: -14, pitch: 0, bend: -6, side: 0, ...ahead, faceUp: 10 }, { er: [-0.5, -0.8, 0.5] }),
-  drawn(7.6, 9, 30, 0.86, [-1, -4.8, -3.6], { ...reached, px: -6, pz: -10.5, pitch: -12, bend: -10 }),
+  drawn(3.6, 34, 10, 0.4, { at: [11, -5, 58] }, { ...L(21, 1, 7, -16, 5, 5), ...F(-15, -2, 0, 16, -60, -48), px: 4, pz: -2, yaw: -56, twist: -14, pitch: 0, bend: -6, side: 0, ...ahead, faceUp: 10 }, { er: [-0.5, -0.8, 0.5] }),
+  drawn(7.6, 13, -3, 0.86, [-1, -4.8, -3.6], { ...reached, px: -6, pz: -10.5, pitch: -12, bend: -10 }),
   deeper(LS_IN - 1, 0.5),
   // (he is nearly all the way there at once; then hauls at it, deeper with each of the game's steps, and the bow gives him less each time)
   deeper(LS_IN + 2, 0.78), deeper(LS_IN + 10, 0.84), deeper(LS_IN + 21, 0.92), deeper(LS_IN + LS_DEEP - 1, 1),
@@ -71,8 +71,8 @@ export function shaking(i: number): Posed {
 export const LS_LET: Motion = ((): Motion => {
   const back = -20, slid = (k: number): P => ({ ...L(14 + back * k, 1, 0, -14 * (1 - k * 0.6), 5, 5), ...F(-36 + back * k, -5, 0, 0, -78, -60) });
   return flow([
-    loose(0, [0, 7, 1], [176, 6, 1], [0, 8, 18], { ...deepest, ...slid(0.3), px: -27, pz: -8.5, pitch: -29, bend: -14 }, { er: [-0.4, -0.4, 0.9] }),
-    loose(1.6, [0, 18, 1], [-170, -46, 1], [0, 22, 14], { ...reached, ...slid(0.8), px: -37, pz: -6.5, pitch: -27, bend: -12, twist: -30, faceUp: 0 }, { er: [-0.3, -0.5, 0.9] }),
+    loose(0, [0, 7, 1], [176, 6, 1], [0, 10, -6], { ...deepest, ...slid(0.3), px: -27, pz: -8.5, pitch: -29, bend: -14 }, { er: [-0.4, -0.4, 0.9] }),
+    loose(1.6, [0, 18, 1], [-170, -46, 1], [0, 22, 0], { ...reached, ...slid(0.8), px: -37, pz: -6.5, pitch: -27, bend: -12, twist: -30, faceUp: 0 }, { er: [-0.3, -0.5, 0.9] }),
     loose(5, [2, 12, 1], [-164, -42, 0.98], [2, 2, 18], { ...reached, ...slid(1), px: -33, pz: -9, pitch: -6, bend: -2, twist: -30 }, { er: [-0.3, -0.7, 0.7] }),
     // (thrown back, he goes down and forward against it)
     loose(8.5, [3, -6, 1], [-176, -22, 0.96], [4, -16, 26], { ...reached, ...slid(1), px: -24, pz: -17.5, yaw: -62, pitch: 16, bend: 8, twist: -30 }, { er: [-0.4, -0.7, 0.6] }),
