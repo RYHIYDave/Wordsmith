@@ -10,7 +10,7 @@ const LIES := 2.6
 const MANY := 5
 const APART := 0.36
 ## The pictures of a hold up to which the barrel is in his arms or at his knees (tools/first/cannoneer_lists.ts): from there the game draws it. HARD BOOT: till his boot is in it.
-const ARMS := {"hold": 24, "hold_boot": 19}
+const ARMS := {"hold": 24, "hold_boot": 16}
 ## Of Broadside's recoil: the picture of the shot, and the last in which he still slides; of its end as the last step has it, where it goes on in it.
 const SHOT := 3.0
 ## The sides of him (baked_hero.gd SIDES) from which the great shot's kick turns him to his left.
@@ -22,10 +22,9 @@ var things: Things
 ## (how much of his recoil goes by in a picture, and how far it had gone when the gun was his again)
 var _flows := 1.0
 var _since := 0.0
-## (since when he heaves at a barrel, and how much quicker than it is painted: with HARD BOOT he cannot wait)
+## (since when he heaves at a barrel)
 var _lifts := 0.0
 var was_of := ""
-const HEAVES := {"hold": 1.0, "hold_boot": 1.2}
 var _look := ""
 
 
@@ -102,7 +101,7 @@ func moment(a, side: int, list: int, i: int, what: String, L: Dictionary) -> int
 		if was_of != "hold" or int(now["i"]) > 20 and not kit.attack.is_empty() and float(kit.attack["age"]) < 0.05:
 			_lifts = kit._clock
 			was_of = "hold"
-		return int((kit._clock - _lifts) * float(L["fps"]) * HEAVES[what] + 0.001)
+		return int((kit._clock - _lifts) * float(L["fps"]) + 0.001)
 	if not L.has("hit") or kit == null or not what.begins_with("tap"):
 		return super(a, side, list, i, what, L)
 	var hit := float(L["hit"])
@@ -135,16 +134,16 @@ func set_down() -> Vector2:
 
 ## HARD BOOT: how long after the rules have the barrel down his boot is in it, seconds.
 func boots() -> float:
-	return maxf(0.1, _till("hold_boot", float(lists["hold_boot"]["blow"]["boot"])))
+	return maxf(0.1, _till(float(lists["hold_boot"]["blow"]["boot"])))
 
 
 ## How long till the barrel's thump, seconds (0: he has none in his arms).
 func thumps() -> float:
-	return _till(str(now["name"]), float(lists["hold"]["hit"])) if not now.is_empty() and str(now["name"]).begins_with("hold") else 0.0
+	return _till(float(now["L"]["hit"])) if not now.is_empty() and str(now["name"]).begins_with("hold") else 0.0
 
 
-func _till(what: String, pic_: float) -> float:
-	return maxf(0.0, pic_ / 30.0 / float(HEAVES[what]) - (h.kit._clock - _lifts))
+func _till(pic_: float) -> float:
+	return maxf(0.0, pic_ / 30.0 - (h.kit._clock - _lifts))
 
 
 ## Whether the barrel he has set down is still in his own picture.

@@ -46,18 +46,21 @@ const lists: Record<string, FirstList> = {};
 /** (THE GREAT SHOT TURNS HIM THE WAY HIS GUN IS SEEN: to his left from the front left, the left and the back left, to his right from the rest; each way is painted only from its own sides: first/cannoneer.gd) */
 const LEFT = ['frontL', 'sideL', 'backL'], RIGHT = ['front', 'back', 'toward', 'away', 'side'];
 const HALVED = ['stand2'];
+/** What the game gives less time than it is painted in: as many pictures as there is time for, evenly out of it (so none is skipped, and none shown twice). */
+const SHORT: Record<string, number> = { hold_boot: 1.2, big_in: 1.5, big_1: 4 / 3, big_2: 4 / 3 };
 for (const k of DRAFT ? [0] : [0, 1, 2, 3]) {
   const nm = (n: string): string => (k ? `${n}+${k}` : n);
-  lists[nm('stand')] = list(CF_MOVES.stand, 2, k);
+  lists[nm('stand')] = list(CF_MOVES.stand, 1, k);
   lists[nm('run')] = list(CF_MOVES.run, 1, k, { stride: (PACE * CF_MOVES.run.n) / 30 });
-  lists[nm('town_stand')] = list(CF_MOVES.town_stand, 2, k);
+  lists[nm('town_stand')] = list(CF_MOVES.town_stand, 1, k);
   lists[nm('town_run')] = list(CF_MOVES.town_walk, 1, k, { stride: (PACE * 0.62 * CF_MOVES.town_walk.n) / 30 });
   for (const [name, m] of Object.entries(CF_BLOWS)) {
     if (name === 'ready') continue;
-    const step = HALVED.includes(name) ? 2 : 1, more: Partial<FirstList> = name.startsWith('tap') ? { blow: { way: [1, 0], next: m.chain } } : name === 'hold_boot' ? { blow: { way: [1, 0], boot: BOOT_AT } } : {};
+    const step = HALVED.includes(name) ? 2 : SHORT[name] ?? 1, more: Partial<FirstList> = name.startsWith('tap') ? { blow: { way: [1, 0], next: m.chain } } : name === 'hold_boot' ? { blow: { way: [1, 0], boot: BOOT_AT / step } } : {};
     const L = list(m, step, k, more, name.endsWith('l') && name.startsWith('tap') ? LEFT : ['tap2', 'tap1b', 'tap2b'].includes(name) ? RIGHT : null);
     // (what has no blow of its own is stretched over as long as it takes in the game: first.gd moment)
     if (!/^(tap|hold|big_go)/.test(name)) delete L.hit;
+    if (SHORT[name]) L.fps = 30;
     lists[nm(name)] = L;
   }
 }

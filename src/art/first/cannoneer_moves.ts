@@ -120,7 +120,7 @@ const kicked1 = (f0 = 0): K[] => [
   at(f0 + 27, END1, { yaw: -48, ...G(-7, -19, -14, -6, 2, 0), pz: -12 }), at(f0 + 32, END1),
 ];
 const home = (f0: number): K[] => [at(f0 + 38, { ...L(8, 2.6, 0, 0, 22, 26), ...R(-14, -3, 3, 6, -42, -40), px: -6, pz: -6, yaw: -28, twist: -24, pitch: 2, bend: 7, ...G(-3, -17, -14, 4, 5, 0) }), ah(f0 + 44)];
-const TAP1: CfMove = { name: 'tap1', n: 44, hit: 10, chain: 32, keys: [
+const TAP1: CfMove = { name: 'tap1', n: 44, hit: 10, chain: 33, keys: [
   ah(0),
   at(2.8, { ...L(11, 2, 3, -6, 14, 18), ...R(-12, -3, 0, 0, -52, -44), px: -7, pz: -5, yaw: -40, twist: -26, pitch: -4, bend: 2, side: 3, ...G(-9, -17.5, -12, 6, 1, 0), em: 0.6 }),
   at(6.2, WIND1, { px: -13, pz: -8 }), at(9, WIND1, { ...L(16, 2, 7, -16, 10, 14), px: -18, pz: -10, yaw: -70, twist: -38 }),
@@ -163,14 +163,14 @@ const back2L: K[] = [
   at(39.5, { ...L(8, 0, 0, 0, 40, 40), ...R(-7, 0, 4, 4, -24, -20), px: -4, pz: -6, yaw: -8, twist: -10, pitch: 2, bend: 7, ...G(-3, -17, -14, 16, 4, 0), ...lh(12, 10, -10) }), ah(46),
 ];
 const INTO2 = (): K[] => [at(3.1, COIL2, { ...L(8, 7, 4, 0, 14, 20), ...R(-20, -9, 0, 0, -72, -60), px: -16, pz: -13, yaw: -66, twist: -33, bend: 10, ...G(-13, -16, -13, -80, -8, 0) }), at(5.8, COIL2, { ...R(-20, -5, 0, 0, -84, -66), px: -19, pz: -17, yaw: -82, twist: -41, ...G(-19, -12, -12, -120, -16, 0) }), at(7.8, COIL2, { ...R(-20, -5, 0, 0, -88, -70), px: -24, pz: -18.6 }), at(9, SWING2)];
-const TAP2: CfMove = { name: 'tap2', n: 45, hit: 10, chain: 32, keys: [at(0, END1), ...INTO2(), ...kicked2(), ...back2] };
+const TAP2: CfMove = { name: 'tap2', n: 45, hit: 10, chain: 33, keys: [at(0, END1), ...INTO2(), ...kicked2(), ...back2] };
 const TAP2L: CfMove = { ...TAP2, name: 'tap2l', n: 46, keys: [...TAP2.keys.filter((k) => k.f < 10), ...kicked2L(), ...back2L] };
 /** THE NEXT ONE OUT OF THAT TURN: the kick has wound him up like a spring; he sinks into it and lets it go: round to his front again, the gun at his hip, and bang. `1b` the first shot again, `2b` the greater
  * (FINISHER). He never swings through his own front to wind up on the other side. */
 const WOUND1: Pose = { ...L(13, 1, 4, 0, -6, 2), ...R(-18, 0, 0, 0, -96, -80), px: -17, py: -1, pz: -14, ...round(104, -6, -10, {}), gaz: -86, pitch: 4, bend: 9, faceTurn: -14, faceUp: 4, ou: 18, oa: 60, em: 0.9 };
 const WOUND1L: Pose = { ...L(9, -6, 5, 0, 76, 70), ...R(-8, 9, 0, 0, 14, 12), px: -9, py: 1, pz: -15, ...round(-84, -4, -12, {}), gaz: 92, pitch: 5, bend: 10, faceTurn: 24, faceUp: 4, ou: 18, oa: 70, em: 0.9 };
-const TAP1B: CfMove = { name: 'tap1b', n: 44, hit: 10, chain: 32, keys: [at(0, TURNED), at(4, WOUND1, { pz: -12 }), at(7.6, WOUND1), ...kicked1(), ...home(0)] };
-const TAP2B: CfMove = { name: 'tap2b', n: 45, hit: 10, chain: 32, keys: [at(0, TURNED), at(4, WOUND1, { pz: -15, ...round(112, -5, -12, {}), gaz: -104 }), at(7.6, COIL2, { px: -19, pz: -18.6 }), at(9, SWING2), ...kicked2(), ...back2] };
+const TAP1B: CfMove = { name: 'tap1b', n: 44, hit: 10, chain: 33, keys: [at(0, TURNED), at(4, WOUND1, { pz: -12 }), at(7.6, WOUND1), ...kicked1(), ...home(0)] };
+const TAP2B: CfMove = { name: 'tap2b', n: 45, hit: 10, chain: 33, keys: [at(0, TURNED), at(4, WOUND1, { pz: -15, ...round(112, -5, -12, {}), gaz: -104 }), at(7.6, COIL2, { px: -19, pz: -18.6 }), at(9, SWING2), ...kicked2(), ...back2] };
 const TAP1BL: CfMove = { ...TAP1B, name: 'tap1bl', keys: [at(0, TURNEDL), at(4, WOUND1L, { ...L(5, -11, 3, 0, 90, 84), ...R(-3, 14, 0, 0, 26, 22), pz: -13 }), at(7.6, WOUND1L), ...kicked1(), ...home(0)] };
 const TAP2BL: CfMove = { ...TAP2B, name: 'tap2bl', n: 46, keys: [at(0, TURNEDL), at(4, WOUND1L, { ...L(5, -11, 3, 0, 90, 84), ...R(-3, 14, 0, 0, 26, 22), pz: -15 }), at(7.6, WOUND1L, { pz: -19, bend: 15, ...round(-92, -5, -14, {}), gaz: 102 }), ...kicked2L(), ...back2L] };
 
@@ -278,11 +278,9 @@ const BIG_IN: CfMove = {
   name: 'big_in', n: 24, hit: 6, keys: [
     ah(0),
     at(3.4, { ...L(9, 4, 0, 12, 24, 28), ...R(-7, -4, 0, 12, -32, -32), px: -2, pz: 0, yaw: -10, twist: -8, pitch: -8, bend: -8, faceUp: 4, ...G(6, -14, 0, 20, 66, 0), ou: 18, em: 0.4 }),
-    at(7, { ...OVER_GUN, px: 0, pz: -11, pitch: 12, bend: 18, faceUp: -2, em: 0.4 }, { r: 'gun', l: 'gun', ru: 26, rv: -7.4, rw: 0 }),
-    at(9.2, { ...OVER_GUN, px: 0, pz: -6, yaw: -12, pitch: 2, bend: 6, faceUp: -6, ...rh(0, -21, -14) }),
-    at(13.6, { ...OVER_GUN, px: 0, pz: -3, pitch: 2, bend: 8, faceUp: -10, ...rh(20, -9, 9), b: 1, bd: 0 }),
-    at(14.6, { ...OVER_GUN, px: 0, pz: -4, pitch: 3, bend: 9, faceUp: -12, ...rh(20, -9, 7), b: 1, bd: 6 }),
-    at(16, { ...upOn(2), px: 2, pz: -2, pitch: 0, bend: 2, faceUp: 0, em: 0.45 }),
+    at(7, { ...OVER_GUN, px: 0, pz: -10, pitch: 11, bend: 16, faceUp: -2, em: 0.4 }, { r: 'gun', l: 'gun', ru: 26, rv: -7.4, rw: 0 }),
+    // (the ball has gone in with the stamp; both fists on the rammer, and up he goes on his toes behind it)
+    at(13.4, { ...upOn(3), px: 2, pz: -3, pitch: 2, bend: 5, faceUp: -2, em: 0.45 }),
     at(17.8, upOn(1, { em: 0.45 })), at(20.4, down(15, -7, { em: 0.5 })), at(21.4, down(15.5, -8, { em: 0.5 })), at(24, down(15, -6.5, { em: 0.45 })),
   ],
 };
