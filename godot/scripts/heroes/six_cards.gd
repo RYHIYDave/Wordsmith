@@ -42,7 +42,9 @@ static func _clips(C, c: String) -> Dictionary:
 	if not Art.is_here(c):
 		return (C.D[Six.OF[c]["body"][4]]["card"] as Dictionary).duplicate(true)
 	var a = Art.of(c, "card")
-	var s: Dictionary = a.lists.get("card", a.lists.get("stand", {"n": 1, "fps": 30.0}))
+	# (the pictures the card shows are his `stand`, list 0: its own count and pace; until 28 December his "card" list's were taken, and the Gladiator and the Necromancer stood still half the time, the
+	# Assassin breathed half his breath: check_doll_pace.gd)
+	var s: Dictionary = a.lists.get("stand", {"n": 1, "fps": 30.0})
 	var r: Dictionary = a.lists.get("run", s)
 	return {"idleFps": s["fps"], "walkFps": r["fps"], "idle": s["n"], "walk": r["n"], "stops": [], "idleA": null, "idleB": null, "ready": null}
 
@@ -77,7 +79,7 @@ static func draw(C, ci: CanvasItem, c: String, r: Rect2) -> void:
 	elif C._saved(c) and not C._unlocked.has(c):
 		C._saved_tag(ci, top, c)
 	else:
-		var s := "UNLOCKED" if C._unlocked.has(c) else ("FREE" if FREE.has(c) else ("YOURS" if C._shop() != null and bool(C._shop().get("on")) and not Six.OPEN else "OPEN"))
+		var s := "UNLOCKED" if C._unlocked.has(c) else ("FREE" if FREE.has(c) else ("UNLOCKED" if C._shop() != null and bool(C._shop().get("on")) and not Six.OPEN else "OPEN"))
 		var w: float = C._width(s, "small") + 7.0
 		C._box(ci, r.position.x + 3.0, r.position.y + 14.0, w, 11.0, C.T["ink"], C.T["accent"] if s != "FREE" else C.T["edgeHi"])
 		C._text(ci, s, r.position.x + 7.0, r.position.y + 17.0, C.T["accent"] if s != "FREE" else C.T["text"], {"font": "small"})

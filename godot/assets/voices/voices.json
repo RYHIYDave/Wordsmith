@@ -925,9 +925,6 @@
    "Full stop.": "hero/mage_198.ogg",
    "Period.": "hero/mage_199.ogg",
    "Give me some space.": "hero/mage_200.ogg",
-   "Underlined.": "hero/mage_201.ogg",
-   "Crossed out.": "hero/mage_202.ogg",
-   "Line of fire.": "hero/mage_203.ogg",
    "Teacher's pet.": "hero/mage_204.ogg",
    "Good help is hard to find.": "hero/mage_205.ogg",
    "Surprise.": "hero/mage_206.ogg",
@@ -1964,10 +1961,10 @@
     "Period.",
     "Give me some space."
    ],
-   "beam": [
-    "Underlined.",
-    "Crossed out.",
-    "Line of fire."
+   "nova": [
+    "Give me some space.",
+    "Period.",
+    "Full stop."
    ],
    "familiar": [
     "Teacher's pet.",

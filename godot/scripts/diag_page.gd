@@ -299,9 +299,9 @@ static func layout(ts) -> Dictionary:
 		# (in the menus' own look: two buttons at the foot, as the About page has its one)
 		var s0: Dictionary = ts._safe()
 		var x0: float = maxf(20.0, float(s0["l"]) + 5.0)
-		var fy: float = ts._H() - float(s0["b"]) - 5.0 - Slate.THUMB / 2.0
-		return {"top": 7.0 + float(s0["t"]), "foot": fy, "bh": Slate.THUMB / 2.0, "c0": x0, "back": Rect2(x0, fy, 80.0, Slate.THUMB / 2.0),
-			"bd": Rect2(ts._W() - maxf(20.0, float(s0["r"]) + 5.0) - 150.0, fy, 150.0, Slate.THUMB / 2.0)}
+		var fy: float = ts._H() - float(s0["b"]) - 5.0 - Slate.TALL / 2.0
+		return {"top": 7.0 + float(s0["t"]), "foot": fy, "bh": Slate.TALL / 2.0, "c0": x0, "back": Rect2(x0, fy, 80.0, Slate.TALL / 2.0),
+			"bd": Rect2(ts._W() - maxf(20.0, float(s0["r"]) + 5.0) - 150.0, fy, 150.0, Slate.TALL / 2.0)}
 	var W: float = ts._W()
 	var Hh: float = ts._H()
 	var S: Dictionary = ts._safe()
@@ -356,7 +356,7 @@ static func _draw_few(ts, ci: CanvasItem) -> void:
 	var x: float = float(L["c0"]) * 2.0
 	var y: float = float(L["top"]) * 2.0
 	Slate.text(ci, Vector2(x, y), "TESTING", Slate.CYAN, Slate.HEAD)
-	y += 64.0
+	y += 30.0 + 7.0 * Slate.HEAD
 	var st: Array = speed_stats()
 	var mi: Dictionary = OS.get_memory_info()
 	var mb := func(b: float) -> String: return "%d MB" % roundi(b / MIB)
@@ -373,8 +373,8 @@ static func _draw_few(ts, ci: CanvasItem) -> void:
 	rows.append(["THE PHONE HAS FREE", mb.call(float(mi.get("available", 0))) if float(mi.get("available", 0)) > 0.0 else "NOT TOLD"])
 	for r in rows:
 		Slate.text(ci, Vector2(x, y), r[0], Slate.DIM)
-		Slate.text(ci, Vector2(x + 330.0, y), r[1], Slate.TEXT)
-		y += 38.0
+		Slate.text(ci, Vector2(x + Slate.u(360.0), y), r[1], Slate.TEXT)
+		y += Slate.STEP + 9.0
 	var p: Vector2 = ci.get_local_mouse_position() / 2.0
 	var two := func(r: Rect2) -> Rect2: return Rect2(r.position * 2.0, r.size * 2.0)
 	Slate.button(ci, two.call(L["back"]), "BACK", false, "slate", (L["back"] as Rect2).has_point(p))

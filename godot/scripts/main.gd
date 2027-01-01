@@ -44,6 +44,7 @@ const CellRow := preload("res://scripts/cell_row.gd")
 const DiggersBreach := preload("res://scripts/diggers_breach.gd")
 const Furnace := preload("res://scripts/furnace.gd")
 ## (FLOOR 2'S WALL CLIMBERS, behind WALL_CLIMBERS: climbers.gd lays them)
+const WhoLives := preload("res://scripts/who_lives.gd")
 const Climbers := preload("res://scripts/climbers.gd")
 const ChainedRare := preload("res://scripts/chained_rare.gd")
 ## (THE RIFT, another place torn open on the floor: rift.gd its look and its switch, rift_play.gd)
@@ -126,11 +127,6 @@ var loot: Loot
 var sfx: Sfx
 ## THE HEROES FOR SALE (shop.gd: the Warlock, the Tinkerer and the Brawler, bought in the app; PAID_HEROES off until his yes)
 var shop: Node
-## THE WORDS THE PAID HEROES UNLOCK (class_words.gd): the heroes whose word this save has had, class -> true (the save's meta
-## `classWords`)
-var class_words_given := {}
-## (A BOUGHT HERO'S OWN WORD, EACH, class_words.gd own_word: this hero has had his own copy; kept in his run, save.gd `ownWord`)
-var own_word_given := false
 var music: Music
 var guide: Guide
 var town: Town
@@ -255,8 +251,8 @@ var steps := [1, 1]
 var one_told := false
 var risen_on := ""
 var fallen_run := {}
-const ENDLESS_OPENS := "Endless mode is open: the waypoint leads on, each level harder. Hardcore."
-const ENDLESS_OPENS_DELVE := "Endless mode is open: the waypoint leads on. For harder levels and better finds, delve deeper at the gate in the Shaft's Rim. Hardcore."
+const ENDLESS_OPENS := "Endless mode is open: the waypoint leads to endless floors, each floor harder than the last. Hardcore."
+const ENDLESS_OPENS_DELVE := "Endless mode is open: the waypoint leads to endless floors. Delve deeper at the gate in the Shaft's Rim for harder monsters, rarer gear and more magic find. Hardcore."
 var endless := 0
 var endless_floor := 0
 var in_endless := false
@@ -287,6 +283,10 @@ var best_delve := 1
 ## (each hero's deepest: class -> {"depth": the deepest depth he has delved to, "endless": the last endless level cleared at it}; the
 ## record stone's leaderboard)
 var delve_best_by := {}
+## THE RECORD STONE (record_page.gd): the deepest level beaten with each hero, {cls: level}, the player's for good: a hero who falls or is begun anew takes nothing of it away
+## (save.gd meta `deepest`). Counted as a level's boss falls, on a level of the portal's alone. `deepest_new`: whose is new since the stone's page was last open.
+var deepest := {}
+var deepest_new := {}
 ## (the gate's DELVE DEEPER pressed once, waiting for the second press that delves: seconds left, by the clock, for the game stands
 ## still while the gate's page is open)
 var _delve_ask_until := 0
@@ -313,7 +313,7 @@ func delve_deeper() -> String:
 	if delve_ask <= 0.0:
 		delve_ask = float(DELVE["confirm"])
 		# (PERCENT_WORDS: percent_words.gd)
-		var line := preload("res://scripts/percent_words.gd").say("Delve deeper, to Depth %d? Monsters a third stronger, better finds. It can't be undone. Press again to delve." % (delve + 1))
+		var line := preload("res://scripts/percent_words.gd").say("Delve to Depth %d? Monsters gain another 33%% life and damage, and gear drops as if %d floors deeper. You cannot return to a lower depth. Press again to delve." % [delve + 1, int(DELVE["power"]) * delve])
 		loot.say(line, Color("#7af8f0"))
 		sfx.play("click")
 		return line
@@ -321,7 +321,7 @@ func delve_deeper() -> String:
 	delve += 1
 	best_delve = maxi(best_delve, delve)
 	delve_note(0)
-	var said := "Depth %d. The levels below are harder now, and richer." % delve
+	var said := "Depth %d. The floors below are harder now, and richer." % delve
 	loot.say(said, Color("#7af8f0"))
 	sfx.play("power", linear_to_db(0.9))
 	if hero != null:
@@ -519,7 +519,7 @@ func endless_tough() -> float:
 static func endless_name(level: int) -> String:
 	# (ONE RUN: simply the next floor)
 	if OneRun.on():
-		return ("Level %d" if PortalRun.on() else "Floor %d") % (last_built() + maxi(1, level))
+		return "Floor %d" % (last_built() + maxi(1, level))
 	return "Endless %d" % maxi(1, level)
 
 
@@ -687,6 +687,20 @@ var rim_seen := 0
 var quarters := 0
 ## (the wordsmith has said how the Rim's gate works, the first time its page opened: inventory.gd _gate_help; the account's)
 var gate_taught := false
+## (THE POTION SHOWN, potion_lesson.gd: whether this player has drunk the one it asks for; the account's, as the gate's; and the lesson itself)
+var potion_told := false
+## (HIT THE BELL TO BREAK OUT, once: act2/crier_fight_fx.gd; the account's too)
+var bell_told := false
+var potion_lesson = null
+## (THE FIRST BURN SHOWN, burn_lesson.gd)
+var burn_lesson = null
+## (THE FIRST WORD AND THE FIRST MELD SHOWN, word_lesson.gd, meld_lesson.gd)
+var word_lesson = null
+var meld_lesson = null
+## (THE FIRST HAND OF ROYAL CARDS SHOWN, hand_lesson.gd)
+var hand_lesson = null
+## (THE FIRST ROYAL CARD, royal_lesson.gd)
+var royal_lesson = null
 const PLAN_MAX := 3
 ## (ENDLESS_KEY, game/endless_key.ts) The shards lying on the floor (shards.gd); the landing at the Rim open for this hero, the four
 ## set in the bench (game.ts hero.finalOpen: open until he goes through and wins below).
@@ -770,13 +784,13 @@ func quarters_held() -> Array:
 ## (game.ts planProblem) Why a word cannot be laid on the gate, or "".
 func plan_problem(w: String) -> String:
 	if int(loot.words.get(w, 0)) <= 0:
-		return "No spare word"
+		return "You have no spare word of this kind"
 	if plan.size() >= PLAN_MAX:
-		return "At most %d words" % PLAN_MAX
+		return "The gate takes %d runes at most" % PLAN_MAX
 	if plan.has(w):
-		return "Already burning"
-	var why: String = FoeWords.lay_problem(plan, w, "dungeon")
-	return "Already burning" if why == "Already on it" else why
+		return "The gate already holds the %s rune" % str(Words.word(w)["name"]).to_upper()
+	var why: String = FoeWords.lay_problem(plan, w, "level")
+	return "The gate already holds a rune with the same effect" if why == "A rune with the same effect is already burning" else why
 
 
 ## (game.ts planWord) Lay a spare word on the gate: used up when he steps in.
@@ -1470,6 +1484,9 @@ func _ready() -> void:
 		preload("res://scripts/hold_list.gd").ON = _arg("holdlist") == "1"
 	if _arg("deadanew") != "":
 		preload("res://scripts/act1/dead2.gd").DEAD_ANEW = _arg("deadanew") == "1"
+	# (THE KING'S KNIGHT'S LOW SWEEP, act3/kknight.gd KNIGHT_SWEEP: `--knightsweep=0` leaves him his cleave and his banner)
+	if _arg("knightsweep") != "":
+		preload("res://scripts/act3/kknight.gd").KNIGHT_SWEEP = _arg("knightsweep") == "1"
 	# (THE OSSUARY GOLEM'S SKELETON HURL, act1/golem_hurl.gd GOLEM_HURL, off: `--golemhurl=1` for a run, with `--deadanew=1`)
 	if _arg("golemhurl") != "":
 		preload("res://scripts/act1/golem_hurl.gd").GOLEM_HURL = _arg("golemhurl") == "1"
@@ -1641,7 +1658,7 @@ func _ready() -> void:
 		preload("res://scripts/fx_cloud.gd").ON = _arg("clouds2") == "1"
 	if _arg("defart") == "0":
 		preload("res://scripts/loot.gd").DEFENCE_ART = false
-	# (THE FIRST BURN, TAUGHT AT THE ARMOURER: `--burntut=1` on for a run, `=0` off: loot.gd BURN_TUT, off till his yes to the pictures)
+	# (THE FIRST BURN, SHOWN AT THE ARMOURER: `--burntut=0` off for a run: loot.gd BURN_TUT)
 	if _arg("burntut") != "":
 		Loot.BURN_TUT = _arg("burntut") == "1"
 	# (HIS CURSE THROWN, on at his yes to its pictures: `--curse=round` to run without it: heroes/warlock.gd CURSE_RANGED)
@@ -1653,13 +1670,10 @@ func _ready() -> void:
 	add_child(sfx)
 	shop = preload("res://scripts/shop.gd").new()
 	add_child(shop)
-	# (THE WORDS THE PAID HEROES UNLOCK: what is bought, kept by the words' rules; a hero bought in play, its word given at once)
+	# (THE WORDS THE PAID HEROES UNLOCK: what is bought, kept by the words' rules)
 	ClassWords.sync(shop)
 	shop.changed.connect(func() -> void: ClassWords.sync(shop))
-	shop.bought.connect(func(_c: String) -> void:
-		ClassWords.sync(shop)
-		if _title == null and hero != null:
-			settle_class_words())
+	shop.bought.connect(func(_c: String) -> void: ClassWords.sync(shop))
 	music = Music.new()
 	add_child(music)
 	# (THE AUDIO OPTIONS, audio_opts.gd: the sliders' levels read back from the device's settings, with its switch on; `--audio=1`
@@ -1708,9 +1722,6 @@ func _ready() -> void:
 	# (THE UNDO ASKS, on since the update of 20 Dec 2026: `--undoasks=0` sets it off for a run: talents_page.gd UNDO_ASKS)
 	if _arg("undoasks") != "":
 		preload("res://scripts/talents_page.gd").UNDO_ASKS = _arg("undoasks") == "1"
-	# (THE SHELF'S BUY BUTTON CLEAR OF THE FIRST MELD'S LINE, on since the update of 20 Dec 2026: `--buyclear=0` sets it off for a run: inventory.gd BUY_CLEAR_OF_LESSON)
-	if _arg("buyclear") != "":
-		preload("res://scripts/inventory.gd").BUY_CLEAR_OF_LESSON = _arg("buyclear") == "1"
 	# (MORE TOPS, on since the update of 20 Dec 2026: `--moretops=0` sets it off for a run: bars_by_figure.gd MORE_TOPS)
 	# (LITTLE RED BARS over whoever is hurt, on: monster.gd RED_BARS; `--redbars=0` as before)
 	if _arg("redbars") != "":
@@ -1970,6 +1981,8 @@ func _ready() -> void:
 	# their cult and their bosses: prison_whole.gd)
 	PrisonWhole.turn_on(self)
 	# (THE TROLLS' CITY, off: `--chiefjungle=1`: floor 9 is then the Troll Chieftain's hall in the jungle, and he alone in it: jungle/troll_city.gd)
+	if _arg("wholives") != "":
+		WhoLives.ON = _arg("wholives") == "1"
 	if _arg("chiefjungle") != "":
 		TrollCity.ON = _arg("chiefjungle") == "1"
 		# (and its card is dealt with the others: portal_run.gd CARDS)
@@ -2098,6 +2111,25 @@ func _ready() -> void:
 	layer.add_child(inv)
 	_inv = inv
 	mini.inv = inv
+	# (HURT, THE GAME STOPS AND SHOWS THE POTION, once: potion_lesson.gd)
+	potion_lesson = preload("res://scripts/potion_lesson.gd").new()
+	potion_lesson.main = self
+	layer.add_child(potion_lesson)
+	# (THE FIRST BURN, SHOWN AT THE ARMOURER: burn_lesson.gd)
+	burn_lesson = preload("res://scripts/burn_lesson.gd").new()
+	burn_lesson.main = self
+	layer.add_child(burn_lesson)
+	# (AND AT THE WORDSMITH: word_lesson.gd, meld_lesson.gd)
+	word_lesson = preload("res://scripts/word_lesson.gd").new()
+	meld_lesson = preload("res://scripts/meld_lesson.gd").new()
+	hand_lesson = preload("res://scripts/hand_lesson.gd").new()
+	for l in [word_lesson, meld_lesson, hand_lesson]:
+		l.main = self
+		layer.add_child(l)
+	# (THE FIRST ROYAL CARD CALLS ONE TO THE STRANGER: royal_lesson.gd)
+	royal_lesson = preload("res://scripts/royal_lesson.gd").new()
+	royal_lesson.main = self
+	layer.add_child(royal_lesson)
 	_curtain = ColorRect.new()
 	_curtain.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -2150,9 +2182,9 @@ func _ready() -> void:
 	if first == "" and _arg("only") == "breach":
 		first = "floor4"
 	if first == "":
-		first = "floor2" if _arg("only") in ["floor2", "cellrow", "climber", "climbers", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["testpage", "town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "titlealive", "saveeach_live", "brawlersave_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "lasthall", "allplaces", "lightdeep", "picked", "wsintro", "fanfare", "packs", "finalmusic", "memfloors", "bigpics", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "firstmeld", "burntut", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown", "citytown", "citystair", "citymore"] else "town"
+		first = "floor2" if _arg("only") in ["floor2", "cellrow", "climber", "climbers", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["testpage", "town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "titlealive", "saveeach_live", "brawlersave_live", "nowords", "meldfloor3", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "lasthall", "allplaces", "lightdeep", "picked", "wsintro", "fanfare", "packs", "finalmusic", "memfloors", "bigpics", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "smithlessons", "stonequest", "handlesson", "burntut", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown", "citytown", "citystair", "citymore"] else "town"
 	# (THE SAVED GAME: the Lexicon and the stash, and the run in progress, read back; he comes back in his town: game.ts restore)
-	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only").begins_with("daily") or _arg("only") in ["save_write", "save_read", "onefloor_read", "fall_live", "title_live", "saveeach_live", "brawlersave_live", "stairsrule", "death610", "bossretry_live", "onelife_live", "onerun", "portalsave", "onerunfilm", "runsaves", "saveover", "pageswalk", "threeweapons", "runfilm", "playjoin", "playfilm", "testpage"]
+	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only").begins_with("daily") or _arg("only") in ["save_write", "save_read", "onefloor_read", "fall_live", "title_live", "saveeach_live", "brawlersave_live", "nowords", "meldfloor3", "stairsrule", "death610", "bossretry_live", "onelife_live", "onerun", "portalsave", "onerunfilm", "runsaves", "saveover", "pageswalk", "threeweapons", "runfilm", "playjoin", "playfilm", "testpage", "recordstone_live"]
 	var fresh := new_hero.duplicate()
 	new_hero = {}
 	var carried := carry_on
@@ -2184,17 +2216,19 @@ func _ready() -> void:
 	hero.loadout.practice = practice
 	if trial > 0 or practice:
 		saving = false
-	if saving and _arg("only") != "save_write" and not (_arg("only") == "fall_live" and preload("res://scripts/check_fall.gd").stage == 0) \
-			and not (_arg("only") == "title_live" and preload("res://scripts/check_title.gd").stage == 0) \
-			and not (_arg("only") == "saveeach_live" and preload("res://scripts/check_save_each_live.gd").stage == 0) \
-			and not (_arg("only") == "brawlersave_live" and preload("res://scripts/check_brawler_save_live.gd").stage == 0) \
-			and not (_arg("only") == "stairsrule" and preload("res://scripts/check_stairs_rule.gd").stage == 0) \
-			and not (_arg("only") == "death610" and not preload("res://scripts/check_death_610.gd").started) \
-			and not (_arg("only") == "onelife_live" and preload("res://scripts/check_one_life.gd").stage == 0) \
-			and not (_arg("only") == "bossretry_live" and preload("res://scripts/check_boss_retry.gd").stage == 0):
+	if saving and _arg("only") != "save_write" and not (_arg("only") == "fall_live" and load("res://scripts/check_fall.gd").stage == 0) \
+			and not (_arg("only") == "title_live" and load("res://scripts/check_title.gd").stage == 0) \
+			and not (_arg("only") == "saveeach_live" and load("res://scripts/check_save_each_live.gd").stage == 0) \
+			and not (_arg("only") == "brawlersave_live" and load("res://scripts/check_brawler_save_live.gd").stage == 0) \
+			and not (_arg("only") == "stairsrule" and load("res://scripts/check_stairs_rule.gd").stage == 0) \
+			and not (_arg("only") == "death610" and not load("res://scripts/check_death_610.gd").started) \
+			and not (_arg("only") == "onelife_live" and load("res://scripts/check_one_life.gd").stage == 0) \
+			and not (_arg("only") == "bossretry_live" and load("res://scripts/check_boss_retry.gd").stage == 0):
 		var file := Save.read()
 		if file.get("meta") is Dictionary:
 			Save.restore_meta(self, file["meta"])
+		if not (file.get("meta") is Dictionary and file["meta"].get("deepest") is Dictionary):
+			Save.fill_deepest(self, [file.get("run")] + Save.others.values())
 		if file.get("run") is Dictionary and fresh.is_empty():
 			Save.restore_run(self, file["run"])
 			_restored = file["run"]
@@ -2218,10 +2252,10 @@ func _ready() -> void:
 			_restored = tf["run"]
 			first = open_at()[0]
 			arrive = open_at()[1]
-	elif _arg("only") == "death610" and not preload("res://scripts/check_death_610.gd").started:
+	elif _arg("only") == "death610" and not load("res://scripts/check_death_610.gd").started:
 		# (A NORMAL HERO FALLEN ON FLOORS 6 TO 10, as in play: check_death_610.gd; a hero made for the first floor of it, as the level
 		# select makes one, saved as he goes)
-		var D610 := preload("res://scripts/check_death_610.gd")
+		var D610 := load("res://scripts/check_death_610.gd")
 		D610.started = true
 		D610.cases = D610.make_cases(_arg("floors"), _arg("ways"))
 		_restored = trial_run(_arg("cls") if _arg("cls") != "" else "warrior", D610.first_floor())
@@ -2262,6 +2296,8 @@ func _ready() -> void:
 	var mended := false
 	if not _restored.is_empty():
 		restore_talents(_restored)
+		if trial <= 0 and not practice:
+			ClassWords.take_back(self)
 		# (THE BRAWLER'S COMBOS: a saved Brawler's talent points handed back once, his Charging made Finisher: heroes/brawler5.gd)
 		mended = preload("res://scripts/heroes/brawler5.gd").mend_save(self, _restored)
 		# (A TREE THAT HAS CHANGED since he was saved: the points of what is gone back, told once: tree_change.gd)
@@ -2300,9 +2336,6 @@ func _ready() -> void:
 		woke = true
 	# (THE SECOND SLOTS LATER, words.gd SLOTS_LATER: an old save's closed slot told once, as he comes in, in the word colour)
 	say_slot_note()
-	# (THE WORDS THE PAID HEROES UNLOCK: a new hero begun over a saved one, his heroes' words given now, class_words.gd)
-	if not fresh.is_empty():
-		settle_class_words()
 	# (THE START SCREEN, every time the game begins (title.gd): the game waiting behind it, a saved hero in his town, till CONTINUE
 	# or a new hero; not as a fallen hero wakes, nor as a new hero picked over a saved one begins, warping in)
 	if not fresh.is_empty():
@@ -2311,21 +2344,21 @@ func _ready() -> void:
 			Save.write(self)
 		if practice:
 			# (game.ts beginPractice: what he is told)
-			loot.say("Nothing here can kill you, and nothing is saved.", Color("#f0e8ff"))
-			loot.say("Practice room. Every word is yours: open the INVENTORY.", Color("#7af8f0"))
+			loot.say("No monster in the practice room can kill you, and nothing you do in the practice room is saved.", Color("#f0e8ff"))
+			loot.say("Practice room. You own every word: open the INVENTORY.", Color("#7af8f0"))
 			# (back from THE BOSS DOOR'S FIGHT: how it went)
 			if str(fresh.get("doorline", "")) != "":
 				var dl := str(fresh["doorline"])
 				loot.say(dl, Color("#ff6e80") if dl.begins_with("Fell") else (Color("#8af078") if dl.contains("beaten") else Color("#f0e8ff")))
 		if boss_fight != null:
-			loot.say("Boss door: %s. You can fall here. Nothing is saved." % boss_fight.name_of, Color("#7af8f0"))
+			loot.say("Boss door: %s. Your hero can die in the boss fight. The game saves nothing from the fight." % boss_fight.name_of, Color("#7af8f0"))
 		elif trial > 0 and daily == null:
 			# (game.ts readyFor: what he is told)
-			loot.say("Test hero, level %d. Not saved. Your words are in the INVENTORY." % loot.level if trial >= 2 else "Test hero. Not saved.", Color("#7af8f0"))
+			loot.say("Test hero, hero level %d. Not saved. Your words are in the INVENTORY." % loot.level if trial >= 2 else "Test hero. Not saved.", Color("#7af8f0"))
 	elif carried != "" and not _restored.is_empty():
 		# (A SAVE EACH: another hero carried on from his card: in his town as CONTINUE leaves him, the start screen not raised again)
 		_resume()
-	elif saving and _arg("cls") == "" and (_arg("only").begins_with("daily") or _arg("only") in ["", "title_live", "saveeach_live", "brawlersave_live", "onerun", "portalsave", "onerunfilm", "runsaves", "saveover", "pageswalk", "threeweapons", "runfilm", "playjoin", "playfilm", "testpage"] + (["onelife_live"] if preload("res://scripts/check_one_life.gd").stage > 0 else [])) and wake_note == "" and not woke:
+	elif saving and _arg("cls") == "" and (_arg("only").begins_with("daily") or _arg("only") in ["", "title_live", "saveeach_live", "brawlersave_live", "nowords", "meldfloor3", "onerun", "portalsave", "onerunfilm", "runsaves", "saveover", "pageswalk", "threeweapons", "runfilm", "playjoin", "playfilm", "testpage", "recordstone_live"] + (["onelife_live"] if load("res://scripts/check_one_life.gd").stage > 0 else [])) and wake_note == "" and not woke:
 		# (THE HANNAR MANOR GAMES SPLASH first, as the game begins for him: splash.gd; not in the checks' runs)
 		if OneLife.to_cards:
 			# (ONE LIFE: from a lost hero straight to the hero cards, for the next)
@@ -2395,6 +2428,8 @@ func title_up(first: String) -> Node:
 ## THE SKILL TREES: a saved hero's talents put back once his class is his (game.ts restore, cleanTalents), and the picks made on
 ## them (_ready, as a save is brought back; the checks of a save each).
 func restore_talents(r: Dictionary) -> void:
+	if hero.cls == "mage":
+		r = preload("res://scripts/heroes/mage.gd").beam_to_nova(r)
 	hero.talents = preload("res://scripts/talents.gd").clean(hero.cls, loot.level, preload("res://scripts/tree_change.gd").sift(hero.cls, r))
 	hero.picks = {}
 	if r.get("picks") is Dictionary:
@@ -2423,21 +2458,6 @@ func _title_carried(c: String) -> void:
 	carry_on = c
 	get_tree().paused = false
 	_begin_again()
-
-
-## THE WORDS THE PAID HEROES UNLOCK (class_words.gd settle): each hero bought whose word this save has not had, its word into his
-## words, once; the save written with it.
-func settle_class_words() -> Array:
-	if daily != null:
-		return []
-	# (A BOUGHT HERO'S OWN WORD, EACH, off: class_words.gd own_word, his own copy first; then the one copy, as it was)
-	var own := ClassWords.own_word(self, _restored.is_empty())
-	var got: Array = ClassWords.settle(self)
-	if own != "":
-		got.append(own)
-	if not got.is_empty() and saving:
-		Save.write(self)
-	return got
 
 
 func _title_down() -> void:
@@ -2471,7 +2491,6 @@ func _drop_held_clicks() -> void:
 ## CONTINUE (main.ts continueRun): the saved hero carries on from his town, told where the gate leads.
 func _resume() -> void:
 	_title_down()
-	settle_class_words()
 	loot.say(welcome_line(), _hud.T.get("text", Color.WHITE) if _hud != null and _hud.T is Dictionary else Color.WHITE)
 
 
@@ -2482,7 +2501,7 @@ func _resume() -> void:
 func welcome_line() -> String:
 	# (ONE FLOOR IS ONE RUN: a floor left halfway, picked up again)
 	if not kept_floor.is_empty() and not is_home(place):
-		return "Welcome back. You stand where you left off." if OneRun.on() else "Welcome back. The run goes on where you left it."
+		return "Welcome back. You stand where you left off." if OneRun.on() else "Welcome back. Your run goes on where you left the floor."
 	if not stairs_blocked_on() and not OneFloor.on():
 		return preload("res://scripts/phone_words.gd").f("Welcome back. The gate leads to dungeon %d.", [maxi(1, last_floor)])
 	# (THE PORTAL RUN: where he goes next, no more)
@@ -2538,7 +2557,6 @@ func _title_picked(c: String, m: String, first: String, floor := 0, room := fals
 		if town != null and is_instance_valid(town) and town.way_out != null:
 			town.way_out._place()
 		_warp_in()
-		settle_class_words()
 		if saving:
 			Save.write(self)
 		return
@@ -2557,9 +2575,25 @@ func trial_run(c: String, d: int) -> Dictionary:
 	# (WS_LEVEL, a check's: whichever floor he is made for, the hero of that level, the floor as strong as it: portal_run.gd as_level)
 	if PortalRun.as_level > 0 and d >= 1 and d <= 20:
 		d = mini(PortalRun.as_level, PortalRun.DEEPEST)
+	# (WS_REAL=1, a check's: no hero made for the floor but one who has played his way to its door: check_real_hero.gd, checks/real_heroes_check.json)
+	if preload("res://scripts/test_switches.gd").env("WS_REAL") == "1":
+		var real := _real_hero(c, d)
+		if not real.is_empty():
+			return real
 	var h: Dictionary = T.get(c, T.get(made_as(c), T["warrior"])).get(str(d), {})
 	return {"cls": c, "mode": "normal", "level": h.get("level", 1), "xp": 0, "points": 0, "attrs": h.get("attrs", {}), "gear": h.get("gear", {}),
 		"bag": [], "words": h.get("words", {}), "gold": 0, "depth": d, "cleared": d - 1, "way": d, "ring": true}
+
+
+## (WS_REAL) The hero `c` at the door of level `d`, as his own save has him; past the deepest that was played, the deepest.
+static func _real_hero(c: String, d: int) -> Dictionary:
+	const AT := "res://checks/real_heroes_check.json"
+	if not FileAccess.file_exists(AT):
+		return {}
+	var all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(AT)).get(c, {})
+	while d > 1 and not all.has(str(d)):
+		d -= 1
+	return (all.get(str(d), {}) as Dictionary).duplicate(true).merged({"real": true, "oneLife": true, "asked": true, "ring": true}, true) if all.has(str(d)) else {}
 
 
 ## Whose test hero one of the six new heroes is made like (trials.json has none of theirs yet): the hero whose body and weapon stood in for his.
@@ -2686,7 +2720,7 @@ func safe_insets() -> Dictionary:
 ## The HUD, the small map and the gear screen set within the safe part of the screen (safe_insets), as the screen is now.
 func place_safe() -> void:
 	var s := safe_insets()
-	for c in [_hud, _mini, _inv, _revive]:
+	for c in [_hud, _mini, _inv, _revive, potion_lesson, burn_lesson, word_lesson, meld_lesson, hand_lesson, royal_lesson]:
 		if c != null and is_instance_valid(c):
 			c.offset_left = s["l"] * 2.0
 			c.offset_top = s["t"] * 2.0
@@ -2898,8 +2932,6 @@ func set_class(c: String, fresh: bool) -> void:
 	SixHeroes.install()
 	if not Words.data()["classes"].has(c):
 		c = "warrior"
-	if fresh:
-		own_word_given = false
 	if hero.cls != c or fresh:
 		hero.talents = preload("res://scripts/talents.gd").starting(c)
 		hero.picks = {}
@@ -2996,6 +3028,9 @@ var lake = null
 
 
 func _build(where: String, arrive: String) -> void:
+	# (the first word still on its way out of the ring's light: his before the town goes)
+	if town != null and is_instance_valid(town):
+		town.word_now()
 	lake = null
 	load("res://scripts/act1/mistwolf_anew.gd").on_ice = WolfLake.WOLF_ICE and where == "wolf_lake"
 	# (THE BOSS FOUGHT AGAIN: a boss's fight is of the floor it was begun on; a new place, none begun)
@@ -3065,7 +3100,7 @@ func _build(where: String, arrive: String) -> void:
 	add_child(_place)
 	move_child(_place, 0)
 	var dir := dir_of(where)
-	PortalRun.most = PortalRun.MOST if PortalRun.active(self) else 0.0
+	PortalRun.most = float(PortalRun.MOST["boss"]) if PortalRun.active(self) else 0.0
 	# (the floor he is leaving: in town the game's depth is still that floor's, and the wordsmith's shelf is drawn from its words)
 	if map != null and int(map.depth) >= 1:
 		last_floor = int(map.depth)
@@ -3358,7 +3393,6 @@ func _build(where: String, arrive: String) -> void:
 		var as_n: int = PortalRun.other_level(self, map.depth) if where.begins_with("floor") else 0
 		if as_n > 0:
 			monsters.strength = PortalRun.strength(self, map.depth, as_n)
-		PortalRun.always(self, monsters)
 		# (FOE_WORDS: the words burned in at the gate, every monster's, a melded word its two words and itself: foe_melds.ts)
 		if not dungeon_words.is_empty():
 			if monsters.strength.is_empty():
@@ -3367,6 +3401,8 @@ func _build(where: String, arrive: String) -> void:
 			monsters.strength["laid"] = FoeWords.foe_words_of(dungeon_words.filter(func(w): return not loot.DOOR_WORDS.has(str(w))))
 		await Ahead.breath("shadows")
 		var mdata: Dictionary = await Ahead.ready("who " + dir, func(): return JSON.parse_string(preload("res://scripts/packed.gd").text(dir + "/monsters.json")))
+		# (NO ENEMY IS CALLED GUARDIAN: a treasure's keeper by his own name: foe_names.gd)
+		preload("res://scripts/foe_names.gd").read(mdata, files_of(where))
 		if where == "floor2":
 			preload("res://scripts/headsman_yard.gd").his_place(mdata, files_of(where))
 		# (THE PORTAL RUN: one level has one boss: portal_run.gd one_boss)
@@ -3412,17 +3448,8 @@ func _build(where: String, arrive: String) -> void:
 			# comes in (loot.gd enter_place), and till then loot.gd power() is the last place's depth: fix/visit-same)
 			if map != null:
 				loot.map = map
-			for d in mdata.get("monsters", []):
-				if d is Dictionary and not (d.get("carries", []) as Array).is_empty():
-					d["carries"] = (d["carries"] as Array).map(func(w): return loot.drop_ok(loot.tilt_word(str(w), vrng), vrng))
-					# (on an endless level, now and then one carries Plundering or Greed, and fights with it: loot.gd RARE_CARRY)
-					if in_endless and (vrng.randf() if vrng != null else randf()) < loot.RARE_CARRY:
-						var prize: String = ["plundering", "greed"][vrng.randi() % 2] if vrng != null else ["plundering", "greed"].pick_random()
-						d["carries"] = [prize]
-						var ws: Array = (d.get("words", []) as Array).duplicate()
-						if not ws.has(prize):
-							ws.append(prize)
-						d["words"] = ws
+			# (WHAT HIS NAME SAYS, WHAT HE FIGHTS WITH, WHAT HE CARRIES: one roll for all three, and for his pack: foe_runes.gd)
+			preload("res://scripts/foe_runes.gd").settle(self, mdata, vrng)
 		await Ahead.breath("what they carry")
 		# (THE FLOOR'S PAY HELD: a longer floor's laid monsters pay its factor of their file's pay, never on an endless level or the
 		# final arena: loot.gd PAY_HELD)
@@ -3438,6 +3465,11 @@ func _build(where: String, arrive: String) -> void:
 		# (A PLACE THAT SAYS ITSELF WHO WAITS IN IT, off with its switch: jungle/troll_city.gd folk)
 		if prison_anew != null and prison_anew.has_method("folk"):
 			prison_anew.folk(mdata)
+			# (the first five levels' foes named by the damage words alone, these too: foe_runes.gd)
+			if where != "final":
+				preload("res://scripts/foe_runes.gd").early(loot, mdata.get("monsters", []), vrng)
+		# (WHO LIVES ON WHICH FLOOR: whoever is not of this one's row gives his place to one who is: who_lives.gd)
+		WhoLives.settle(mdata, files_of(where), visit_seed)
 		await monsters.load_floor(dir + "/monsters.json", MONSTER_DIR, mdata, held)
 		await Ahead.breath("the monsters")
 		# (HORDES: the floor's crowds laid out along the way, their share taken from its packs: horde.gd)
@@ -3457,7 +3489,7 @@ func _build(where: String, arrive: String) -> void:
 			for m in monsters.list:
 				var pz: String = PrizeCarry.prize_of(m)
 				if pz != "":
-					loot.say("Something on this level carries %s." % PrizeCarry.NAME[pz], PrizeCarry.COL[pz][2])
+					loot.say("A monster on this floor carries %s." % PrizeCarry.NAME[pz], PrizeCarry.COL[pz][2])
 					break
 		# (ENDLESS ANY LEVEL: the Bells on an endless level of a floor that has none of its own, by the level's luck: bells_any.gd)
 		if in_endless and where != "final" and monsters.bells.is_empty() and BellsAny.ON:
@@ -3810,6 +3842,12 @@ func _build(where: String, arrive: String) -> void:
 		names.main = self
 		names.z_index = 46
 		_place.add_child(names)
+		# (GATE LEVERS NOBODY CAN MISS: over the dark too: lever_names.gd)
+		var levers_ := preload("res://scripts/lever_names.gd").new()
+		levers_.name = "LeverNames"
+		levers_.main = self
+		levers_.z_index = 52
+		_place.add_child(levers_)
 	# (floor 10: THE SWAMP COLOSSUS'S STONE, the landing that carries him across to it, the picture drawn back on it: act1/stone.gd)
 	await Ahead.breath("the way home")
 	stone = null
@@ -4267,7 +4305,7 @@ func _process(dt: float) -> void:
 	# (DELVE DEEPER: the record stone's ask, waiting for its second press)
 	# (THE UNIQUE WEAPON IN HIS HAND drawn as itself: hero.gd dress)
 	if hero != null and loot != null and not hero.arts.is_empty():
-		hero.dress(loot.gear["mainhand"])
+		hero.dress(loot.gear["mainhand"], loot.gear["offhand"])
 	if saving:
 		_save_t += dt
 		if _save_t > 5.0:
@@ -4418,8 +4456,22 @@ func way_down() -> int:
 	return n
 
 
+## (THE RECORD STONE) The level he is on is beaten: the deepest with this hero so far is kept, and told in one line.
+func deepest_beaten() -> void:
+	if not PortalRun.on() or not PortalRun._his(self) or boss_fight != null or hero == null or is_home(place):
+		return
+	var c := str(hero.cls)
+	var n: int = PortalRun.level(self)
+	if n <= int(deepest.get(c, 0)):
+		return
+	deepest[c] = n
+	deepest_new[c] = true
+	loot.say("NEW BEST: FLOOR %d WITH THE %s" % [n, str(Words.data()["classes"][c]["name"]).to_upper()], Color("#7af8f0"))
+
+
 ## (ONE FLOOR IS ONE RUN) The floor's boss fallen (home_way.gd): the floor is his, whatever comes after.
 func floor_won() -> void:
+	deepest_beaten()
 	if in_endless:
 		return
 	var n: int = PortalRun.level(self) if PortalRun.counts(self) else int(map.depth)
@@ -4454,6 +4506,7 @@ func go_home() -> void:
 	if PortalRun.on():
 		preload("res://scripts/town_talk.gd").won(self, n if not in_endless else last_built() + endless, str(PortalRun.of(self)["card"]))
 	if in_endless:
+		floor_won()
 		var was := endless
 		best_endless = maxi(best_endless, was)
 		delve_note(was)
@@ -4467,7 +4520,7 @@ func go_home() -> void:
 		_into_light()
 		return
 	floor_won()
-	var line: String = "Level %d cleared." % n if PortalRun.counts(self) else "%s cleared." % preload("res://scripts/phone_words.gd").place_of(map.title)
+	var line: String = "Floor %d cleared." % n if PortalRun.counts(self) else "%s cleared." % preload("res://scripts/phone_words.gd").place_of(map.title)
 	var opens := false
 	match n:
 		5:
@@ -4604,6 +4657,19 @@ func news_waits() -> bool:
 	return PortalRun.on() and is_home(place) and town != null and is_instance_valid(town) and (town_bare() or _speech != null and not _speech.talk_line.is_empty() or _greets())
 
 
+## Whether a lesson has the screen (potion_lesson.gd, lesson.gd): the game held, nothing but the one thing it shows answers.
+func lesson_up() -> bool:
+	return potion_lesson != null and potion_lesson.up() or lesson_now() != null or royal_lesson != null and royal_lesson.up()
+
+
+## The lesson of the menus that has the screen (lesson.gd: the first word's, the armourer's, the stranger's, the first meld's), or null.
+func lesson_now():
+	for l in [word_lesson, burn_lesson, hand_lesson, meld_lesson]:
+		if l != null and l.up():
+			return l
+	return null
+
+
 ## (THE TOWN'S TALK, town_talk.gd) Whether one of its people is being listened to, the talk one taps through.
 func talk_up() -> bool:
 	return talk != null and is_instance_valid(talk) and talk.visible
@@ -4657,7 +4723,7 @@ func say_way(kind: String, open: bool, held := false) -> void:
 		return
 	match kind:
 		"exit":
-			loot.say("The door behind his hall stands open. The way down.", gold)
+			loot.say("The door behind the boss's hall stands open. The stairs behind the door lead down.", gold)
 		"cave":
 			loot.say("A cave behind the wall. The way down.", gold)
 		"onward", "plain":
@@ -4961,7 +5027,7 @@ func _wu_reads(s: int) -> Array:
 ##   (none); a carrier struck dead on floor 3, its word lying and taken up (WORD FOUND); the boss's word; the Stoker's gear,
 ##   the crank, the furnace out (the quest told, the line that sends him back); floor 3's sealed door, which wants FLAME; a
 ##   word from an ordinary monster and from a chest (their chances made certain); the armourer's word, HEAVY, and his
-##   shelves again; HEAVY set where POWER was; at level 20, a second slot in front, "One damage word per side", and a word
+##   shelves again; HEAVY set where POWER was; at level 20, a second slot in front, "Each side of an attack holds one damage word at most", and a word
 ##   set into the exact slot pressed, the first of the two empty; the fallen wordsmith's satchel for a hero whose ring was
 ##   lit before he searched one, his first word laid by him, announced large and offered its place at the next quiet
 ##   moment; and the fallen wordsmith on floor 3 for a hero with neither the lit ring nor the stone who has searched none.
@@ -5012,7 +5078,7 @@ func _wordsui_shots(h: Hero, dir: String) -> void:
 	var said_tab: String = _inv._note
 	_inv._press("word", "power")
 	_inv._press("worn", "mainhand")
-	_wu(_inv._page == "attacks" and said_tab == "Your first word goes on an attack" and _inv._note == "Your first word goes on an attack" and _inv._pending.is_empty(), "his first word waiting: GEAR pressed, the page stays %s and it says: %s; the word pressed onto his weapon, it says: %s" % [_inv._page, said_tab, _inv._note])
+	_wu(_inv._page == "attacks" and said_tab == "Set your first word on an attack first" and _inv._note.begins_with("Set your first word on an attack ") and _inv._pending.is_empty(), "his first word waiting: GEAR pressed, the page stays %s and it says: %s; the word pressed onto his weapon, it says: %s" % [_inv._page, said_tab, _inv._note])
 	_inv._note_t = 0.0
 	await _wait(0.2)
 	await _snap(dir + "/w03_the_word_in_hand.png")
@@ -5042,7 +5108,7 @@ func _wordsui_shots(h: Hero, dir: String) -> void:
 	_inv._press("plate", 0)
 	await _wait(1.4)
 	await _snap(dir + "/w06_words_in_several_slots.png")
-	_wu(refused.is_empty() and names.call() == ["Power Strike of Venom", "Flame Whirlwind", "Frost Lunge of Swiftness"] and loot.held() == ["lightning"], "FLAME before the Whirlwind, POISON behind Strike, FROST before the Lunge and SWIFT behind it: they read %s; refused %s; he still holds %s" % [names.call(), refused, loot.held()])
+	_wu(refused.is_empty() and names.call() == ["Power Strike of Venom", "Flaming Whirlwind", "Frost Lunge of Swiftness"] and loot.held() == ["lightning"], "FLAME before the Whirlwind, POISON behind Strike, FROST before the Lunge and SWIFT behind it: they read %s; refused %s; he still holds %s" % [names.call(), refused, loot.held()])
 	_inv._press("plate", 1)
 	await _wait(0.2)
 	await _snap(dir + "/w07_the_whirlwinds_card.png")
@@ -5099,14 +5165,14 @@ func _wordsui_shots(h: Hero, dir: String) -> void:
 	_inv._press("slot", [0, "front", 0])
 	await _wait(0.2)
 	await _snap(dir + "/w09_a_slots_refusal.png")
-	_wu(_inv._note == "Already there" and L.front[0] == ["power"] and int(loot.words["power"]) == 1, "a second POWER pressed onto Strike's slot in front: it says '%s'; Strike still %s, POWER still held x%d" % [_inv._note, L.front[0], int(loot.words["power"])])
+	_wu(_inv._note == "The attack already has the word POWER on this side" and L.front[0] == ["power"] and int(loot.words["power"]) == 1, "a second POWER pressed onto Strike's slot in front: it says '%s'; Strike still %s, POWER still held x%d" % [_inv._note, L.front[0], int(loot.words["power"])])
 	_inv._note_t = 0.0
 	for c in _inv._slots:
 		if c["i"] == 0 and c["side"] == "front":
 			_inv._mouse = c["r"].get_center()
 	await _wait(0.2)
 	await _snap(dir + "/w10_the_refusal_on_its_card.png")
-	_wu(_inv._reading() == "over" and _inv.place_problem(0, "front", 0, "power") == "Already there" and _inv.place_problem(1, "front", 0, "power") == "" and _inv.place_problem(0, "behind", 0, "lightning") == "", "the word held over that slot: read (%s), refused '%s'; over the Whirlwind's (FLAME there) '%s', LIGHTNING over Strike's behind (VENOM there) '%s': each would take the place of the word there" % [_inv._reading(), _inv.place_problem(0, "front", 0, "power"), _inv.place_problem(1, "front", 0, "power"), _inv.place_problem(0, "behind", 0, "lightning")])
+	_wu(_inv._reading() == "over" and _inv.place_problem(0, "front", 0, "power") == "The attack already has the word POWER on this side" and _inv.place_problem(1, "front", 0, "power") == "" and _inv.place_problem(0, "behind", 0, "lightning") == "", "the word held over that slot: read (%s), refused '%s'; over the Whirlwind's (FLAME there) '%s', LIGHTNING over Strike's behind (VENOM there) '%s': each would take the place of the word there" % [_inv._reading(), _inv.place_problem(0, "front", 0, "power"), _inv.place_problem(1, "front", 0, "power"), _inv.place_problem(0, "behind", 0, "lightning")])
 	_inv._mouse = Vector2(-1000, -1000)
 	_inv.toggle()
 
@@ -5115,7 +5181,7 @@ func _wordsui_shots(h: Hero, dir: String) -> void:
 	await _wait(0.5)
 	await _snap(dir + "/w11_the_moves_at_the_bottom.png")
 	var lunge: Array = _hud._name_parts(2).map(func(p): return p[0])
-	_wu(_wu_reads(0) == ["POWER", "STRIKE", "of", "VENOM"] and _wu_reads(1) == ["FLAME", "WHIRLWIND", "[+]"] and lunge == ["FROST", "LUNGE", "of", "SWIFTNESS"] and loot.spare() == 2 and loot.first_spare() == "power", "the bottom of the screen: Strike reads %s, the Whirlwind %s (its empty slot glows %s), the Lunge over its button %s; beside INVENTORY the rune of %s and %d" % [_wu_reads(0), _wu_reads(1), _hud._phrase(1, 0)[2].get("glow"), lunge, loot.first_spare().to_upper(), loot.spare()])
+	_wu(_wu_reads(0) == ["POWER", "STRIKE", "of", "VENOM"] and _wu_reads(1) == ["FLAMING", "WHIRLWIND", "[+]"] and lunge == ["FROST", "LUNGE", "of", "SWIFTNESS"] and loot.spare() == 2 and loot.first_spare() == "power", "the bottom of the screen: Strike reads %s, the Whirlwind %s (its empty slot glows %s), the Lunge over its button %s; beside INVENTORY the rune of %s and %d" % [_wu_reads(0), _wu_reads(1), _hud._phrase(1, 0)[2].get("glow"), lunge, loot.first_spare().to_upper(), loot.spare()])
 	_hud.pointer = _hud._plates[0].get_center()
 	await _wait(0.2)
 	await _snap(dir + "/w12_a_moves_card_under_the_pointer.png")
@@ -5166,7 +5232,7 @@ func _wordsui_shots(h: Hero, dir: String) -> void:
 	var second_text: String = loot.burned.get("text", "")
 	prices.append(int(sword["value"]))
 	var third: String = loot.burn("lightning", "mainhand")
-	_wu(second == "" and second_text != "" and second_text != first_burn and third == "It already has what this word gives" and int(loot.words["lightning"]) == 1 and sword["imbues"].size() == 2 and int(sword["value"]) == prices[2], "a second LIGHTNING into it: %s (the other of the two); a third: '%s' (still held x%d)" % [second_text, third, int(loot.words["lightning"])])
+	_wu(second == "" and second_text != "" and second_text != first_burn and third.contains("already carries the modifier that LIGHTNING adds") and int(loot.words["lightning"]) == 1 and sword["imbues"].size() == 2 and int(sword["value"]) == prices[2], "a second LIGHTNING into it: %s (the other of the two); a third: '%s' (still held x%d)" % [second_text, third, int(loot.words["lightning"])])
 	# (POWER twice, handed him: the piece's four places full)
 	loot.words["power"] = 3
 	var p1: String = loot.burn("power", "mainhand")
@@ -5176,7 +5242,7 @@ func _wordsui_shots(h: Hero, dir: String) -> void:
 	var p2_text: String = loot.burned.get("text", "")
 	prices.append(int(sword["value"]))
 	var p3: String = loot.burn("power", "mainhand")
-	_wu(p1 == "" and p2 == "" and p3 == "That piece is full" and sword["imbues"].size() == 4 and int(sword["rarity"]) == 2 and loot.room(sword) == 0 and int(loot.words["power"]) == 1 and prices.slice(1) == sword["worth"].map(func(v): return int(v)) and int(sword["value"]) == prices[4], "POWER into it twice: %s; %s; a third: '%s'; it holds %d words, its colour %d (rare), room %d; its price with no word and with one, two, three and four: %s" % [p1_text, p2_text, p3, sword["imbues"].size(), int(sword["rarity"]), loot.room(sword), prices])
+	_wu(p1 == "" and p2 == "" and p3.contains("has no room for another modifier") and sword["imbues"].size() == 4 and int(sword["rarity"]) == 2 and loot.room(sword) == 0 and int(loot.words["power"]) == 1 and prices.slice(1) == sword["worth"].map(func(v): return int(v)) and int(sword["value"]) == prices[4], "POWER into it twice: %s; %s; a third: '%s'; it holds %d words, its colour %d (rare), room %d; its price with no word and with one, two, three and four: %s" % [p1_text, p2_text, p3, sword["imbues"].size(), int(sword["rarity"]), loot.room(sword), prices])
 	loot.burned = {}
 	_inv._word = ""
 	_inv._result = {}
@@ -5221,7 +5287,7 @@ func _wordsui_shots(h: Hero, dir: String) -> void:
 		_wu(false, "no piece of the game's pools was found with something a word gives")
 	if not unique.is_empty():
 		loot.bag.append(unique)
-		_wu(loot.burn_problem("power", loot.bag.size() - 1) == "A unique piece takes no word" and loot.room(unique) == 0, "%s, a unique piece, in his bag: POWER into it: '%s'" % [unique["name"], loot.burn_problem("power", loot.bag.size() - 1)])
+		_wu(loot.burn_problem("power", loot.bag.size() - 1) == "Unique gear cannot be imbued with a rune" and loot.room(unique) == 0, "%s, a unique piece, in his bag: POWER into it: '%s'" % [unique["name"], loot.burn_problem("power", loot.bag.size() - 1)])
 	_inv.toggle()
 
 	# --- the armourer's task: none yet, till the move his first word is on has been used (loot.gd word_tried, his word of 27 Nov
@@ -5384,7 +5450,7 @@ func _wordsui_shots(h: Hero, dir: String) -> void:
 		# (new_floor.gd) its own. Held to one of floors 1 to 5's words and to its name said in full)
 		var sw: String = str(wd.get("word", ""))
 		var sw_name: String = _doors._word_name(sw).to_upper()
-		_wu(sw in ["power", "poison", "frost", "fire", "lightning", "swift"] and wd.get("told", false) and _wu_said("A sealed door.") == "A sealed door. It wants %s." % sw_name, "floor 3's sealed door (its word '%s', on %s): %s" % [sw, files_of(place), _wu_said("A sealed door.")])
+		_wu(sw in ["power", "poison", "frost", "fire", "lightning", "swift"] and wd.get("told", false) and _wu_said("A sealed door.") == "A sealed door. Hit the door with an attack that carries the word %s to open the door." % sw_name, "floor 3's sealed door (its word '%s', on %s): %s" % [sw, files_of(place), _wu_said("A sealed door.")])
 		# (a hit carrying two words, neither its own: sealed still; one carrying another in front and its own behind: open)
 		var others: Array = ["power", "poison", "lightning", "fire", "frost"].filter(func(x): return x != sw)
 		_doors.unseal({"front": [others[0]], "behind": [others[1], null]}, mid, 0.9)
@@ -5490,11 +5556,11 @@ func _wordsui_shots(h: Hero, dir: String) -> void:
 	_inv._press("slot", [1, "front", 1])
 	await _wait(0.2)
 	await _snap(dir + "/w30_one_damage_word_per_side.png")
-	_wu(sizes.call(L.front) == [2, 2, 2] and sizes.call(L.behind) == [1, 1, 1] and names.call()[0] == "%s Power Strike of Venom" % rw_front and _inv._note == "One damage word per side" and L.front[1] == ["fire", null] and int(loot.words["frost"]) == frost_given, "level %d: slots in front %s, behind %s; POWER beside HEAVY: '%s'; FROST into the Whirlwind's second slot beside FLAME: it says '%s', the Whirlwind still %s, FROST still held x%d" % [second_front, sizes.call(L.front), sizes.call(L.behind), names.call()[0], _inv._note, L.front[1], int(loot.words["frost"])])
+	_wu(sizes.call(L.front) == [2, 2, 2] and sizes.call(L.behind) == [1, 1, 1] and names.call()[0] == "%s Power Strike of Venom" % rw_front and _inv._note == "Each side of an attack holds one damage word at most" and L.front[1] == ["fire", null] and int(loot.words["frost"]) == frost_given, "level %d: slots in front %s, behind %s; POWER beside HEAVY: '%s'; FROST into the Whirlwind's second slot beside FLAME: it says '%s', the Whirlwind still %s, FROST still held x%d" % [second_front, sizes.call(L.front), sizes.call(L.behind), names.call()[0], _inv._note, L.front[1], int(loot.words["frost"])])
 	_inv.toggle()
 	await _wait(0.3)
 	await _snap(dir + "/w31_two_slots_in_front_at_the_bottom.png")
-	_wu(_wu_reads(0) == [rw_front.to_upper(), "POWER", "STRIKE", "of", "VENOM"] and _wu_reads(1) == ["FLAME", "[+]", "WHIRLWIND", "[+]"], "the bottom of the screen: Strike reads %s, the Whirlwind %s" % [_wu_reads(0), _wu_reads(1)])
+	_wu(_wu_reads(0) == [rw_front.to_upper(), "POWER", "STRIKE", "of", "VENOM"] and _wu_reads(1) == ["FLAMING", "[+]", "WHIRLWIND", "[+]"], "the bottom of the screen: Strike reads %s, the Whirlwind %s" % [_wu_reads(0), _wu_reads(1)])
 	# (INTO THE EXACT SLOT PRESSED, game.ts placeWord: the Whirlwind's two slots in front both empty, a word pressed onto the
 	# second is in the second; another pressed onto it takes its place there, the first still empty; a second damage word
 	# pressed onto the empty first is refused; a word that is not one, taken from behind the Lunge, is in the first)
@@ -5521,7 +5587,7 @@ func _wordsui_shots(h: Hero, dir: String) -> void:
 	_inv._press("slot", [1, "front", 0])
 	await _wait(1.4)
 	await _snap(dir + "/w31b_into_the_exact_slot.png")
-	_wu(in_second == [null, "fire"] and in_second_reads == ["[+]", "FLAME", "WHIRLWIND", "[+]"] and swapped == [null, "lightning"] and fire_back == fire_held and beside == "One damage word per side" and kept == [null, "lightning"] and power_kept == power_held and L.front[1] == ["swift", "lightning"] and names.call()[1] == "Swift Lightning Whirlwind" and _wu_reads(1) == ["SWIFT", "LIGHTNING", "WHIRLWIND", "[+]"], "into the exact slot pressed: FLAME taken out of the Whirlwind, its two slots in front empty; FLAME pressed onto the second: %s, at the bottom of the screen %s; LIGHTNING pressed onto it: %s, FLAME back among his words (x%d of %d); POWER pressed onto the first: it says '%s', the Whirlwind still %s, POWER still held x%d; SWIFT, taken from behind the Lunge, pressed onto the first: %s, '%s', at the bottom of the screen %s" % [in_second, in_second_reads, swapped, fire_back, fire_held, beside, kept, power_kept, L.front[1], names.call()[1], _wu_reads(1)])
+	_wu(in_second == [null, "fire"] and in_second_reads == ["[+]", "FLAMING", "WHIRLWIND", "[+]"] and swapped == [null, "lightning"] and fire_back == fire_held and beside == "Each side of an attack holds one damage word at most" and kept == [null, "lightning"] and power_kept == power_held and L.front[1] == ["swift", "lightning"] and names.call()[1] == "Swift Lightning Whirlwind" and _wu_reads(1) == ["SWIFT", "LIGHTNING", "WHIRLWIND", "[+]"], "into the exact slot pressed: FLAME taken out of the Whirlwind, its two slots in front empty; FLAME pressed onto the second: %s, at the bottom of the screen %s; LIGHTNING pressed onto it: %s, FLAME back among his words (x%d of %d); POWER pressed onto the first: it says '%s', the Whirlwind still %s, POWER still held x%d; SWIFT, taken from behind the Lunge, pressed onto the first: %s, '%s', at the bottom of the screen %s" % [in_second, in_second_reads, swapped, fire_back, fire_held, beside, kept, power_kept, L.front[1], names.call()[1], _wu_reads(1)])
 	_inv.toggle()
 
 	# --- the fallen wordsmith's satchel for a hero whose ring was lit before he searched one, and who has no word yet (a hero
@@ -5937,7 +6003,7 @@ func _fw_line(name: String, line: String, ok: bool) -> void:
 	print("FOEWORDS %s: %s %s" % [name, line, "OK" if ok else "WRONG"])
 
 
-const ANEW_CHECKS := {"lightlook": "check_light", "groundattacks": "check_ground_attacks", "guardianswing": "check_guardian_swing", "nobodystuck": "check_nobody_stuck", "farsigns": "check_far_signs", "chiefanew": "check_chief_anew", "eyeanew": "check_eye_anew", "eyefeast": "check_eye_feast", "eyeedges": "check_eye_edges", "halls": "check_halls", "bosslife": "check_boss_life", "wsbossanew": "check_wsboss_anew", "cantorfights": "check_cantor_fight", "staganew": "check_stag_anew", "crierfight": "check_crier_fight", "cantoranew": "check_cantor_anew", "crieranew": "check_crier_anew", "ratkingfight": "check_ratking_fight",
+const ANEW_CHECKS := {"knightsweep": "check_knight_sweep", "lightlook": "check_light", "groundattacks": "check_ground_attacks", "guardianswing": "check_guardian_swing", "nobodystuck": "check_nobody_stuck", "farsigns": "check_far_signs", "chiefanew": "check_chief_anew", "eyeanew": "check_eye_anew", "eyefeast": "check_eye_feast", "eyeedges": "check_eye_edges", "halls": "check_halls", "bosslife": "check_boss_life", "wsbossanew": "check_wsboss_anew", "cantorfights": "check_cantor_fight", "staganew": "check_stag_anew", "crierfight": "check_crier_fight", "cantoranew": "check_cantor_anew", "crieranew": "check_crier_anew", "ratkingfight": "check_ratking_fight",
 	"ratkingdeadly": "check_ratking_deadly", "physiciananew": "check_physician_anew", "censoranew": "check_censor_anew", "censculp": "check_censor_sculptures", "censorlight": "check_censor_light", "physicianfight": "check_physician_fight",
 	"physiciandeadly": "check_physician_deadly", "princessfight": "check_princess_fight", "princessdeadly": "check_princess_deadly", "princessanew": "check_princess_anew", "princeanew": "check_prince_anew", "gqueenanew": "check_gqueen_anew", "windanew": "check_wind_anew", "queenanew": "check_queen_anew",
 	"stokeranew": "check_stoker_anew", "gqueenfight": "check_gqueen_fight", "gqueendeadly": "check_gqueen_deadly", "gkinganew": "check_gking_anew", "wolfanew": "check_wolf_anew", "wolfseen": "check_wolf_seen", "mothanew": "check_moth_anew", "arrivals": "check_arrivals", "citysmall": "check_city_small", "hushedfaces": "check_hushed",
@@ -5977,7 +6043,7 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	# (STRONGHOLDS ON ANY ENDLESS LEVEL, THE ALTAR ROOM: check_altar_rooms.gd)
 	if _arg("only") == "autorun":
-		await preload("res://scripts/check_autorun.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_autorun.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (NO BAR OVER THE DEAD, his words of 7 Dec 2026: check_dead_bars.gd)
@@ -5987,17 +6053,17 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	# (FLOOR 3'S FURNACE STEP BY STEP, its pictures for his yes: check_furnace_steps.gd)
 	if _arg("only") == "furnacesteps":
-		await preload("res://scripts/check_furnace_steps.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_furnace_steps.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE SWIPE IS THE SHEET THE BLADE SWEEPS, measured, pictured and filmed: check_swipe_true.gd, --only=swipetrue)
 	if _arg("only") == "swipetrue":
-		await preload("res://scripts/check_swipe_true.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_swipe_true.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE WARRIOR MOVES ANEW, checked and filmed in the running game: check_warrior_moves.gd, --only=warriormoves)
 	if _arg("only") == "warriormoves":
-		await preload("res://scripts/check_warrior_moves.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_warrior_moves.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE TINKERER PAINTED ANEW: check_tinkerer_anew.gd, --only=tinkereranew --cls=tinkerer)
@@ -6007,76 +6073,76 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	# (THE WARRIOR PAINTED ANEW beside today's, the same moment of the running game: check_warrior_anew.gd, --only=warrioranew --place=floor1)
 	if _arg("only") == "warrioranew":
-		await preload("res://scripts/check_warrior_anew.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_warrior_anew.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE BRAWLER PAINTED ANEW beside today's, wholly checked, filmed: check_brawler_anew.gd, --only=brawleranew --cls=brawler)
 	if _arg("only") == "brawleranew":
-		await preload("res://scripts/check_brawler_anew.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_brawler_anew.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE RANGER'S RUN, FILMED: check_ranger_run.gd, --only=rangerrun --cls=ranger [--bow=<unique>] [--shoot=1]; his words of 5 Dec 2026)
 	if _arg("only") == "rangerrun":
-		await preload("res://scripts/check_ranger_run.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_ranger_run.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (HIS SIX ANIMALS PAINTED ANEW, in the game as it runs: check_animals.gd, --only=animals --cls=ranger)
 	if _arg("only") == "animals":
-		await preload("res://scripts/check_animals.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_animals.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE RANGER PAINTED ANEW, beside today's, on a dark floor and a light one: check_ranger_anew.gd, --only=rangeranew --cls=ranger)
 	if _arg("only") == "rangeranew":
 		if _arg("film") == "1":
-			await preload("res://scripts/check_ranger_anew.gd").new().film(self, hero)
+			await load("res://scripts/check_ranger_anew.gd").new().film(self, hero)
 		else:
-			await preload("res://scripts/check_ranger_anew.gd").new().run(self, hero, dir)
+			await load("res://scripts/check_ranger_anew.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (QUEST TALK's pictures, for his yes: check_questtalk.gd)
 	if _arg("only") == "questtalk":
-		await preload("res://scripts/check_questtalk.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_questtalk.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "sweep":
-		await preload("res://scripts/check_sweep.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_sweep.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "movenames":
-		await preload("res://scripts/check_move_names.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_move_names.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "townup":
-		await preload("res://scripts/check_town_up.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_town_up.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "townpots":
-		await preload("res://scripts/check_town_pots.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_town_pots.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "pcfixes":
-		await preload("res://scripts/check_pc_fixes.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_pc_fixes.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "strongdoor":
-		await preload("res://scripts/check_strong_door.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_strong_door.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "holdfronts":
-		await preload("res://scripts/check_hold_fronts.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_hold_fronts.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "altarnames":
-		await preload("res://scripts/check_altar_names.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_altar_names.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "altarrooms":
-		await preload("res://scripts/check_altar_rooms.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_altar_rooms.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE RUNE BAG AND THE MELDING STONE: check_rune_bag.gd)
 	if _arg("only") == "runebag":
-		await preload("res://scripts/check_rune_bag.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_rune_bag.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (WORDMELDING: the wordsmith's meld page: check_melds.gd)
@@ -6086,12 +6152,12 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	# (THE WORDSMITH'S TRADE IN WORDS: his half's first page: check_trade.gd)
 	if _arg("only") == "trade":
-		await preload("res://scripts/check_trade.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_trade.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE START SCREEN: check_title.gd; and the real way of it, a saved hero, CONTINUE, and a new hero over him: title_live)
 	if _arg("only") == "title_live":
-		await preload("res://scripts/check_title.gd").new().live(self, hero, dir)
+		await load("res://scripts/check_title.gd").new().live(self, hero, dir)
 		return
 	# (THE LIVING START SCREEN, picture 1 of title_anew.gd: check_title_alive.gd; its film)
 	if _arg("only") == "titlealive":
@@ -6100,11 +6166,23 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	# (A SAVE EACH, AS IN PLAY: check_save_each_live.gd, the game begun again between its steps)
 	if _arg("only") == "saveeach_live":
-		await preload("res://scripts/check_save_each_live.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_save_each_live.gd").new().run(self, hero, dir)
+		return
+	# (NO WORD BEFORE LEVEL 1 IS DONE: check_no_words.gd, the game begun again between its heroes)
+	if _arg("only") == "nowords":
+		await load("res://scripts/check_no_words.gd").new().run(self, hero, dir)
+		return
+	# (THE FIRST MELD AFTER FLOOR 3: check_meld_floor3.gd, the game begun again between its steps)
+	if _arg("only") in ["meldfloor3", "meldstones"]:
+		await load("res://scripts/check_meld_floor3.gd").new().run(self, hero, dir)
+		return
+	# (THE MELDSTONE'S QUEST, guide.gd stone_step: check_stone_quest.gd)
+	if _arg("only") == "stonequest":
+		await load("res://scripts/check_stone_quest.gd").new().run(self, hero, dir)
 		return
 	# (THE BRAWLER'S COMBOS, A SAVE EACH, AS IN PLAY: --only=brawlersave_live --shop=fake --brawlercombos=1: check_brawler_save_live.gd)
 	if _arg("only") == "brawlersave_live":
-		await preload("res://scripts/check_brawler_save_live.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_brawler_save_live.gd").new().run(self, hero, dir)
 		return
 	# (THE AUDIO OPTIONS: the buses, the sliders on the start screen and the pause panel, kept with the device: check_audio_options.gd)
 	if _arg("only") == "audiooptions":
@@ -6120,7 +6198,7 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	if _arg("only") == "trial":
-		await preload("res://scripts/check_title.gd").new().trial_run(self, hero, dir)
+		await load("res://scripts/check_title.gd").new().trial_run(self, hero, dir)
 		return
 	# (A NEW WORD SLOT'S MOMENT, Art's, words.gd SLOT_MOMENT_LOOK: the pictures and the film for him: film_slot_moment.gd)
 	if _arg("only") == "slotmoment":
@@ -6133,83 +6211,83 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	if _arg("only") == "openings":
-		await preload("res://scripts/check_glows.gd").new().openings(self, hero, dir)
+		await load("res://scripts/check_glows.gd").new().openings(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "townnames":
-		await preload("res://scripts/check_glows.gd").new().town(self, hero, dir)
+		await load("res://scripts/check_glows.gd").new().town(self, hero, dir)
 		get_tree().quit()
 		return
 	# (SET BESIDE THE GAME: his facing as he comes in, the glass globe and its rim, the quest marker over the dark: check_glows.gd compare)
 	if _arg("only") == "compare":
-		await preload("res://scripts/check_glows.gd").new().compare(self, hero, dir)
+		await load("res://scripts/check_glows.gd").new().compare(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "menus":
-		await preload("res://scripts/check_glows.gd").new().menus(self, hero, dir)
+		await load("res://scripts/check_glows.gd").new().menus(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "fxleft":
-		await preload("res://scripts/check_glows.gd").new().fxleft(self, hero, dir)
+		await load("res://scripts/check_glows.gd").new().fxleft(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE THREE HERO LINES REPLACED, his pick of 15 Dec 2026: check_quips_three.gd)
 	if _arg("only") == "quipsthree":
-		await preload("res://scripts/check_quips_three.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_quips_three.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (ENDLESS MODE OPENS, AND THE FOREMAN'S SLAB, HEARD, sfx.gd ENDLESS_SPLASH_SOUND: check_endless_splash_sound.gd, --place=floor6)
 	if _arg("only") == "endlesssplashsound":
-		await preload("res://scripts/check_endless_splash_sound.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_endless_splash_sound.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "speech":
-		await preload("res://scripts/check_glows.gd").new().speech(self, hero, dir)
+		await load("res://scripts/check_glows.gd").new().speech(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE TOWN AFTER FLOOR 20, speech.gd TOWN_AFTER_20: check_town_after_20.gd, --place=town)
 	if _arg("only") == "townafter20":
-		await preload("res://scripts/check_town_after_20.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_town_after_20.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "uniques":
-		await preload("res://scripts/check_glows.gd").new().uniques(self, hero, dir)
+		await load("res://scripts/check_glows.gd").new().uniques(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "uniquesdo":
-		await preload("res://scripts/check_glows.gd").new().uniquesdo(self, hero, dir)
+		await load("res://scripts/check_glows.gd").new().uniquesdo(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "uniqueslook":
-		await preload("res://scripts/check_glows.gd").new().uniqueslook(self, hero, dir)
+		await load("res://scripts/check_glows.gd").new().uniqueslook(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "uniqueswar":
-		await preload("res://scripts/check_glows.gd").new().uniqueswar(self, hero, dir)
+		await load("res://scripts/check_glows.gd").new().uniqueswar(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "foemelds":
-		await preload("res://scripts/check_glows.gd").new().foewords(self, hero, dir)
+		await load("res://scripts/check_glows.gd").new().foewords(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "sounds14":
-		await preload("res://scripts/check_glows.gd").new().sounds14(self, hero, dir)
+		await load("res://scripts/check_glows.gd").new().sounds14(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "skins":
-		await preload("res://scripts/check_glows.gd").new().skins(self, hero, dir)
+		await load("res://scripts/check_glows.gd").new().skins(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "endless":
-		await preload("res://scripts/check_glows.gd").new().endless(self, hero, dir)
+		await load("res://scripts/check_glows.gd").new().endless(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "rim":
-		await preload("res://scripts/check_glows.gd").new().rim(self, hero, dir)
+		await load("res://scripts/check_glows.gd").new().rim(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "shards":
-		await preload("res://scripts/check_glows.gd").new().shards(self, hero, dir)
+		await load("res://scripts/check_glows.gd").new().shards(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE WARPED WORDSMITH'S ENTRANCE, checked and filmed: check_ws_intro.gd)
@@ -6219,90 +6297,90 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	if _arg("only") == "wsintro":
-		await preload("res://scripts/check_ws_intro.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_ws_intro.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "final":
-		await preload("res://scripts/check_glows.gd").new().final(self, hero, dir)
+		await load("res://scripts/check_glows.gd").new().final(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "phonewords":
-		await preload("res://scripts/check_phone_words.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_phone_words.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "storylines2":
-		await preload("res://scripts/check_story_lines.gd").new().run2(self, hero, dir)
+		await load("res://scripts/check_story_lines.gd").new().run2(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "storylines":
-		await preload("res://scripts/check_story_lines.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_story_lines.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "fanfare":
-		await preload("res://scripts/check_glows.gd").new().fanfare(self, hero, dir)
+		await load("res://scripts/check_glows.gd").new().fanfare(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "packs":
-		await preload("res://scripts/check_glows.gd").new().packs(self, hero, dir)
+		await load("res://scripts/check_glows.gd").new().packs(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "finalmusic":
-		await preload("res://scripts/check_glows.gd").new().finalmusic(self, hero, dir)
+		await load("res://scripts/check_glows.gd").new().finalmusic(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "talpage":
-		await preload("res://scripts/check_glows.gd").new().talpage(self, hero, dir)
+		await load("res://scripts/check_glows.gd").new().talpage(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "whirl1":
-		await preload("res://scripts/check_glows.gd").new().whirl1(self, hero, dir)
+		await load("res://scripts/check_glows.gd").new().whirl1(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "demonfilm":
-		await preload("res://scripts/check_glows.gd").new().demonfilm(self, hero, dir)
+		await load("res://scripts/check_glows.gd").new().demonfilm(self, hero, dir)
 		get_tree().quit()
 		return
 	# (HIS BARRIER'S LOOK, PICTURED: --only=barrierlook: check_barrierlook.gd; his words of 27 Nov 2026)
 	if _arg("only") == "barrierlook":
-		await preload("res://scripts/check_barrierlook.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_barrierlook.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (WHAT THE GAME HOLDS IN PICTURES, PLACE BY PLACE: --only=memheld; the engine's count held against the process's: memtruth; check_memory.gd)
 	if _arg("only") == "memheld":
-		await preload("res://scripts/check_memory.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_memory.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE FIGURES' PICTURES AT A BYTE A DOT, HELD AGAINST THEIR PNGS: check_ink.gd)
 	if _arg("only") == "inksame":
-		await preload("res://scripts/check_ink.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_ink.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "inkfigures":
-		await preload("res://scripts/check_ink.gd").new().figures(self, dir)
+		await load("res://scripts/check_ink.gd").new().figures(self, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "inkfights":
-		await preload("res://scripts/check_ink.gd").new().fights(self, hero, dir)
+		await load("res://scripts/check_ink.gd").new().fights(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "inkcost":
-		await preload("res://scripts/check_ink.gd").new().cost(self, hero, dir)
+		await load("res://scripts/check_ink.gd").new().cost(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "memleft":
-		await preload("res://scripts/check_memory.gd").new().left(self, hero, dir)
+		await load("res://scripts/check_memory.gd").new().left(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "memforms":
-		await preload("res://scripts/check_memory.gd").new().forms(self, hero, dir)
+		await load("res://scripts/check_memory.gd").new().forms(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "memtruth":
-		await preload("res://scripts/check_memory.gd").new().truth(self, dir)
+		await load("res://scripts/check_memory.gd").new().truth(self, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "memformats":
-		await preload("res://scripts/check_memory.gd").new().formats(self, dir)
+		await load("res://scripts/check_memory.gd").new().formats(self, dir)
 		get_tree().quit()
 		return
 	# (WHAT THE FRAME IS SPENT ON, a fight, a boss, a walk: --only=framecost, check_frame_cost.gd)
@@ -6317,66 +6395,66 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	if _arg("only") == "floorcost":
-		await preload("res://scripts/check_floor_cost.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_floor_cost.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (FAST_DOORS's proof: every ask of shut_in answered both ways across floors 3, 4, 5 and 16: --only=shutsame, check_floor_cost.gd)
 	if _arg("only") == "shutsame":
-		await preload("res://scripts/check_floor_cost.gd").new().shutsame(self, hero, dir)
+		await load("res://scripts/check_floor_cost.gd").new().shutsame(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "smooth":
-		await preload("res://scripts/check_glows.gd").new().smooth(self, hero, dir)
+		await load("res://scripts/check_glows.gd").new().smooth(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "defence":
-		await preload("res://scripts/check_defence.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_defence.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THREE RINGS THAT CHANGE THE HOLD: --only=holdrings, check_hold_rings.gd)
 	if _arg("only") == "holdrings":
-		await preload("res://scripts/check_hold_rings.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_hold_rings.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (BOSSES HIT HARDER, hero.gd BOSS_HIT_HARDER: --only=bosshit, the rule checked; bosshitfight, the test run; bosshitfilm, the film)
 	if _arg("only") == "bosshit":
-		await preload("res://scripts/check_boss_hit.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_boss_hit.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "bosshitfight":
-		await preload("res://scripts/check_boss_hit.gd").new().fight(self, hero, dir)
+		await load("res://scripts/check_boss_hit.gd").new().fight(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "bosshitmoves":
-		await preload("res://scripts/check_boss_hit.gd").new().moves(self, hero, dir)
+		await load("res://scripts/check_boss_hit.gd").new().moves(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "bosshitfilm":
-		await preload("res://scripts/check_boss_hit.gd").new().film(self, hero, dir)
+		await load("res://scripts/check_boss_hit.gd").new().film(self, hero, dir)
 		get_tree().quit()
 		return
 	# (BOSSES BY THEIR PROFILES, boss_fear.gd BOSS_FEAR: --only=bossprofile --boss=<kind>, the profile fight run; bossprofilefilm, the film)
 	# (THE CANTOR'S CHOIR, boss_shapes.gd: --only=shape_cantor; check_boss_shapes.gd)
 	if _arg("only").begins_with("shape_"):
-		await preload("res://scripts/check_boss_shapes.gd").new().run(self, hero, dir, _arg("only").substr(6))
+		await load("res://scripts/check_boss_shapes.gd").new().run(self, hero, dir, _arg("only").substr(6))
 		get_tree().quit()
 		return
 	if _arg("only") == "bossprofile":
-		await preload("res://scripts/check_boss_profile.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_boss_profile.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "bossprofilefilm":
-		await preload("res://scripts/check_boss_profile.gd").new().film(self, hero, dir)
+		await load("res://scripts/check_boss_profile.gd").new().film(self, hero, dir)
 		get_tree().quit()
 		return
 	# (the Chained One's life with BOSS_FEAR on, in the story, hardcore and endless: --only=bossfearlife, check_boss_fear_life.gd)
 	if _arg("only") == "bossfearlife":
-		await preload("res://scripts/check_boss_fear_life.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_boss_fear_life.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE NEW SWIPE+HOLD MOVES: --only=aimed, check_aimed.gd; --only=aimedfilm, its film)
 	if _arg("only") == "aimed":
-		await preload("res://scripts/check_aimed.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_aimed.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE ROLL IS FREE, and what a talent turns it into: --only=freeroll, check_free_roll.gd)
@@ -6385,35 +6463,35 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	if _arg("only") == "freeroll":
-		await preload("res://scripts/check_free_roll.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_free_roll.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "bigframe":
-		await preload("res://scripts/check_big.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_big.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "bigmoves":
-		await preload("res://scripts/check_big_moves.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_big_moves.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "salvo":
-		await preload("res://scripts/check_salvo.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_salvo.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "bigtalents":
-		await preload("res://scripts/check_big_talents.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_big_talents.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "biglook":
-		await preload("res://scripts/check_big.gd").new().look(self, hero, dir)
+		await load("res://scripts/check_big.gd").new().look(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "bigstrength":
-		await preload("res://scripts/check_big_strength.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_big_strength.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "bigfilm":
-		await preload("res://scripts/film_big.gd").new().run(self, hero, dir)
+		await load("res://scripts/film_big.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "thickcrowd":
@@ -6422,6 +6500,15 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "oldsix":
 		await load("res://scripts/film_six_of_today.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (ONE WEAPON IN EACH HAND: heroes/six_arms.gd)
+	if _arg("only") == "gatelevers":
+		await load("res://scripts/check_gate_levers.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "eachhand":
+		await load("res://scripts/check_one_in_each_hand.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "itemsanew":
@@ -6501,44 +6588,48 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	if _arg("only") == "aimedfilm":
-		await preload("res://scripts/check_aimed.gd").new().film(self, hero, dir)
+		await load("res://scripts/check_aimed.gd").new().film(self, hero, dir)
 		get_tree().quit()
 		return
 	# (SWIPE+HOLD AND THE PLAIN ROLL: --only=swipehold, check_swipehold.gd: the gesture told apart, the roll, its talents, the switch
 	# off; --only=swipeholdfilm, its pictures and films)
+	if _arg("only") == "bigthumb":
+		await load("res://scripts/check_big_thumb.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "swipehold":
-		await preload("res://scripts/check_swipehold.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_swipehold.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "swipeholdfilm":
-		await preload("res://scripts/check_swipehold.gd").new().film(self, hero, dir)
+		await load("res://scripts/check_swipehold.gd").new().film(self, hero, dir)
 		get_tree().quit()
 		return
 	# (HIS TRY SWITCH, TRY: SWIPE+HOLD in the pause panel: --only=swipetry, check_swipehold.gd try_switch; best with --phone=1266x585
 	# --touch=1, its pictures a phone's)
 	if _arg("only") == "swipetry":
-		await preload("res://scripts/check_swipehold.gd").new().try_switch(self, hero, dir)
+		await load("res://scripts/check_swipehold.gd").new().try_switch(self, hero, dir)
 		get_tree().quit()
 		return
 	# (DEFENCE IN EVERY TREE: --only=deftal --deftal=1, check_deftal.gd)
 	if _arg("only") == "deftal":
-		await preload("res://scripts/check_deftal.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_deftal.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (NIGHT IN THE TOWN AND ON FLOOR 1: --only=night, its pictures, check_night.gd)
 	if _arg("only") == "night":
-		await preload("res://scripts/check_night.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_night.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE TOWN'S STAIRS BLOCKED, town_stairs.gd, its pictures: --only=townstairs --place=town, check_town_stairs.gd)
 	if _arg("only") == "townstairs":
-		await preload("res://scripts/check_town_stairs.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_town_stairs.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE TOWN'S STAIRS BLOCKED, THE RULE: --only=stairsrule --cavein=1, check_stairs_rule.gd; the game begun again from its save
 	# between its steps, so it quits itself)
 	if _arg("only") == "stairsrule":
-		await preload("res://scripts/check_stairs_rule.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_stairs_rule.gd").new().run(self, hero, dir)
 		return
 	# (HER NEW TALENTS: --only=tinktalents, their rules; tinkflav, one flavour against another; tinkfilm4 --piece=<talent>, the film;
 	# tinkselect, the class cards: check_tinktalents.gd)
@@ -6563,7 +6654,7 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	# (THE TINKERER'S BUILDS: --only=tbuilds --tbuilds=1, check_tbuilds.gd)
 	if _arg("only") == "tbuilds":
-		await preload("res://scripts/check_tbuilds.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_tbuilds.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE SIX NEW HEROES: --only=heroes6 --heroes6=1 --cls=<id> --part=<...>, check_heroes6.gd)
@@ -6572,48 +6663,61 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (THE DEMON: --only=demonhero --demonhero=1, check_demon_hero.gd)
+	if _arg("only") == "demontwo":
+		await load("res://scripts/check_demon_two.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "demonhero":
 		await load("res://scripts/check_demon_hero.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE WARLOCK'S BUILDS: --only=wbuilds --wbuilds=1, check_wbuilds.gd)
 	if _arg("only") == "wbuilds":
-		await preload("res://scripts/check_wbuilds.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_wbuilds.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE BRAWLER'S BUILDS: --only=bbuilds --bbuilds=1, check_bbuilds.gd)
 	if _arg("only") == "bbuilds":
-		await preload("res://scripts/check_bbuilds.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_bbuilds.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (EVERY UNIQUE WEAPON ON ITS HERO, PICTURED: --only=skinsheet: check_skinsheet.gd)
 	if _arg("only") == "skinsheet":
-		await preload("res://scripts/check_skinsheet.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_skinsheet.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE UNIQUES' DEFENCES AND THE FIFTEEN OF THE THREE DEFENCES: --only=defuniques: check_defuniques.gd)
 	if _arg("only") == "defuniques":
-		await preload("res://scripts/check_defuniques.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_defuniques.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE DAMAGE WORDS REWORKED, the game as it is written out: check_damage_words_dump.gd)
-	if _arg("only") == "damagewordsdump": await preload("res://scripts/check_damage_words_dump.gd").new().run(self, hero, dir); get_tree().quit(); return
+	if _arg("only") == "damagewordsdump": await load("res://scripts/check_damage_words_dump.gd").new().run(self, hero, dir); get_tree().quit(); return
 	# (and its check, the switches on against off: check_damage_words.gd)
-	if _arg("only") == "damagewords": await preload("res://scripts/check_damage_words.gd").new().run(self, hero, dir); get_tree().quit(); return
+	if _arg("only") == "damagewords": await load("res://scripts/check_damage_words.gd").new().run(self, hero, dir); get_tree().quit(); return
 	# (THE CARDS TELL THE TRUTH: every number on a move's or a talent's card against the game's: check_cards_true.gd)
-	if _arg("only") == "talentstrue": await preload("res://scripts/check_talents_true.gd").new().run(self, hero, dir); get_tree().quit(); return
-	if _arg("only") == "cardstrue": await preload("res://scripts/check_cards_true.gd").new().run(self, hero, dir); get_tree().quit(); return
+	if _arg("only") == "talentstrue": await load("res://scripts/check_talents_true.gd").new().run(self, hero, dir); get_tree().quit(); return
+	if _arg("only") == "cardstrue": await load("res://scripts/check_cards_true.gd").new().run(self, hero, dir); get_tree().quit(); return
 	# (which words are damage words, words.gd is_damage: “Twin is not a damage word”, his words of 1 Dec 2026)
-	if _arg("only") == "damagewordkind": await preload("res://scripts/check_damage_words.gd").new().run_kind(self, hero, dir); get_tree().quit(); return
+	if _arg("only") == "markmelds": await load("res://scripts/check_mark_melds.gd").new().run(self, hero, dir); get_tree().quit(); return
+	if _arg("only") == "parteffects": await load("res://scripts/check_part_effects.gd").new().run(self, hero, dir); get_tree().quit(); return
+	if _arg("only") == "twogrounds": await load("res://scripts/check_two_grounds.gd").new().run(self, hero, dir); get_tree().quit(); return
+	if _arg("only") == "groundscost": await load("res://scripts/check_grounds_cost.gd").new().run(self, hero, dir); get_tree().quit(); return
+	if _arg("only") == "dollpace": await load("res://scripts/check_doll_pace.gd").new().run(self, hero, dir); get_tree().quit(); return
+	if _arg("only") == "bigshare": await load("res://scripts/check_big_share.gd").new().run(self, hero, dir); get_tree().quit(); return
+	if _arg("only") == "criernotes": await load("res://scripts/check_crier_notes.gd").new().run(self, hero, dir); get_tree().quit(); return
+	if _arg("only") == "floorwords": await load("res://scripts/check_floor_words.gd").new().run(self, hero, dir); get_tree().quit(); return
+	if _arg("only") == "meldkind": await load("res://scripts/check_meld_kind.gd").new().run(self, hero, dir); get_tree().quit(); return
+	if _arg("only") == "damagewordkind": await load("res://scripts/check_damage_words.gd").new().run_kind(self, hero, dir); get_tree().quit(); return
 	if _arg("only") == "crash":
-		await preload("res://scripts/check_crash.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_crash.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "eclipse":
-		await preload("res://scripts/check_eclipse.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_eclipse.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
-	if _arg("only") == "actionspeed": await preload("res://scripts/check_action_speed.gd").new().run(self, hero, dir); get_tree().quit(); return
+	if _arg("only") == "actionspeed": await load("res://scripts/check_action_speed.gd").new().run(self, hero, dir); get_tree().quit(); return
 	# (ONRUSH BEHIND A MOVE, HIS OWN, melds52.gd ONRUSH_QUICK: --only=onrushbehind, on the words check's pack: check_onrush_behind.gd)
 	if _arg("only") == "onrushbehind": await _words_shots(hero, dir); get_tree().quit(); return
 	# (ATTACK SPEED, AND FRENZY ON HIT, words.gd ATTACK_SPEED, FRENZY_ON_HIT: --only=attackspeed, and the film for him,
@@ -6632,7 +6736,7 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE WORDS THE PAID HEROES UNLOCK: the films for him, Smoking's and Charging's on the words check's pack, Hexing's on floor 1:
 	# film_class_words.gd)
 	if _arg("only") == "classwordsfilm" and _arg("part") == "hex":
-		await preload("res://scripts/film_class_words.gd").new().run_hex(self, hero, dir)
+		await load("res://scripts/film_class_words.gd").new().run_hex(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "classwordsfilm": await _words_shots(hero, dir); get_tree().quit(); return
@@ -6648,220 +6752,220 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE MELDS' THREE FAULTS: check_meld_faults.gd, on the words check's own pack; words.gd AVALANCHE_REACH, VAST_PART)
 	if _arg("only") == "meldfaults": await _words_shots(hero, dir); get_tree().quit(); return
 	if _arg("only") == "charge":
-		await preload("res://scripts/check_charge.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_charge.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "twin":
-		await preload("res://scripts/check_twin.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_twin.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "safe":
-		await preload("res://scripts/check_safe.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_safe.gd").new().run(self, hero, dir)
 		get_tree().quit()
 	if _arg("only") == "doorrunes":
-		await preload("res://scripts/check_door_runes.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_door_runes.gd").new().run(self, hero, dir)
 		get_tree().quit()
 	if _arg("only") == "endlessany":
-		await preload("res://scripts/check_endless_any.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_endless_any.gd").new().run(self, hero, dir)
 		get_tree().quit()
 	if _arg("only") == "doorwords":
-		await preload("res://scripts/check_door_words.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_door_words.gd").new().run(self, hero, dir)
 		get_tree().quit()
 	if _arg("only") == "bughunt":
-		await preload("res://scripts/check_bughunt.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_bughunt.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "noupright":
-		await preload("res://scripts/check_safe.gd").new().noupright(self, hero, dir)
+		await load("res://scripts/check_safe.gd").new().noupright(self, hero, dir)
 		get_tree().quit()
 		return
 	# (GEAR'S BUTTONS, a look behind its switch: EQUIP, COMPARE, DROP; its pictures, check_gear_buttons.gd)
 	if _arg("only") == "gearbuttons":
-		await preload("res://scripts/check_gear_buttons.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_gear_buttons.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (LEVEL UP ON THE GEAR PAGE, a look behind its switch: inventory.gd LEVELUP_GEAR; its checks and pictures, check_levelup_gear.gd)
 	if _arg("only") == "levelupgear":
-		await preload("res://scripts/check_levelup_gear.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_levelup_gear.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (A HAND NOT FREE, a look behind its switch: inventory.gd TWOHAND_NOTE; its checks and pictures, check_twohand_note.gd)
 	if _arg("only") == "twohandnote":
-		await preload("res://scripts/check_twohand_note.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_twohand_note.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (FLOOR 5'S TWO KEYBEARERS AT THE TEMPLE DOOR, FOUGHT TOGETHER: key_gate.gd; check_key_gate.gd)
 	if _arg("only") == "keygate":
-		await preload("res://scripts/check_key_gate.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_key_gate.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "keygatefilm":
-		await preload("res://scripts/check_key_gate.gd").new().film(self, hero, dir)
+		await load("res://scripts/check_key_gate.gd").new().film(self, hero, dir)
 		get_tree().quit()
 		return
 	# (A HERO LEVEL FOR EVERY FLOOR, AND EXPERIENCE BY THE GAP: kills' pay against the floor's band; check_xp_level.gd)
 	if _arg("only") == "xplevel":
-		await preload("res://scripts/check_xp_level.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_xp_level.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (GEAR'S DROP, the real thing: a full bag, a unique ring on the floor, a piece dropped, picked up again; check_gear_drop.gd)
 	if _arg("only") == "geardrop":
-		await preload("res://scripts/check_gear_drop.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_gear_drop.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "tappick":
-		await preload("res://scripts/check_safe.gd").new().tap_pick(self, hero, dir)
+		await load("res://scripts/check_safe.gd").new().tap_pick(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "tapbuttons":
-		await preload("res://scripts/check_safe.gd").new().tap_buttons(self, hero, dir)
+		await load("res://scripts/check_safe.gd").new().tap_buttons(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "safescreens":
-		await preload("res://scripts/check_safe.gd").new().screens(self, hero, dir)
+		await load("res://scripts/check_safe.gd").new().screens(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "exits":
-		await preload("res://scripts/check_exits.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_exits.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "chainsigns":
-		await preload("res://scripts/check_chained.gd").new().signs_check(self, hero, dir)
+		await load("res://scripts/check_chained.gd").new().signs_check(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "chained":
-		await preload("res://scripts/check_chained.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_chained.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE CHAINED ONE PAINTED ANEW, his states, his moves and his fight pictured: check_chained_anew.gd)
 	if _arg("only") == "chainedfight":
-		await preload("res://scripts/check_chained_fight.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_chained_fight.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "chainedshore":
-		await preload("res://scripts/shore/check_shore.gd").new().run(self, hero, dir)
+		await load("res://scripts/shore/check_shore.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (the four that live on that shore: shorefolk/)
 	if _arg("only") == "shorefolk":
-		await preload("res://scripts/shorefolk/check_shorefolk.gd").new().run(self, hero, dir)
+		await load("res://scripts/shorefolk/check_shorefolk.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "chainedanew":
-		await preload("res://scripts/check_chained_anew.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_chained_anew.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "chained_film":
-		await preload("res://scripts/check_chained.gd").new().film(self, hero, dir)
+		await load("res://scripts/check_chained.gd").new().film(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "split":
-		await preload("res://scripts/check_split.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_split.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "curse":
-		await preload("res://scripts/check_curse.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_curse.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE SMOKE STEP'S OWN LOOK, heroes/warlock.gd SHADOW_STEP_LOOK, off: its check and its film for him)
 	if _arg("only") == "smokestep":
-		await preload("res://scripts/check_smoke_step.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_smoke_step.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "smokestepfilm":
-		await preload("res://scripts/check_smoke_step.gd").new().film(self, hero, dir)
+		await load("res://scripts/check_smoke_step.gd").new().film(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "dmg":
-		await preload("res://scripts/check_dmg.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_dmg.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "compound":
-		await preload("res://scripts/check_glows.gd").new().compound(self, hero, dir)
+		await load("res://scripts/check_glows.gd").new().compound(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "memfloors":
-		await preload("res://scripts/check_glows.gd").new().memfloors(self, hero, dir)
+		await load("res://scripts/check_glows.gd").new().memfloors(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "bigpics":
-		await preload("res://scripts/check_glows.gd").new().bigpics(self, hero, dir)
+		await load("res://scripts/check_glows.gd").new().bigpics(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "pad":
-		await preload("res://scripts/check_glows.gd").new().pad(self, hero, dir)
+		await load("res://scripts/check_glows.gd").new().pad(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "upright":
-		await preload("res://scripts/check_glows.gd").new().upright(self, hero, dir)
+		await load("res://scripts/check_glows.gd").new().upright(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "lesson":
-		await preload("res://scripts/check_glows.gd").new().lesson(self, hero, dir)
+		await load("res://scripts/check_glows.gd").new().lesson(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "companions":
-		await preload("res://scripts/check_glows.gd").new().companions(self, hero, dir)
+		await load("res://scripts/check_glows.gd").new().companions(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "uniquescls":
-		await preload("res://scripts/check_glows.gd").new().uniquescls(self, hero, dir)
+		await load("res://scripts/check_glows.gd").new().uniquescls(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "touch":
-		await preload("res://scripts/check_glows.gd").new().touch(self, hero, dir)
+		await load("res://scripts/check_glows.gd").new().touch(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "behind":
-		await preload("res://scripts/check_glows.gd").new().behind(self, hero, dir)
+		await load("res://scripts/check_glows.gd").new().behind(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "wallsee":
-		await preload("res://scripts/check_glows.gd").new().wallsee(self, hero, dir)
+		await load("res://scripts/check_glows.gd").new().wallsee(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "voices":
-		await preload("res://scripts/check_glows.gd").new().voices(self, hero, dir)
+		await load("res://scripts/check_glows.gd").new().voices(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE SPEED AND TANK TEST: check_speed.gd, with WS_DMG_GEAR=<file>)
 	if _arg("only") == "speed":
-		await preload("res://scripts/check_speed.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_speed.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (STUNS MADE RARE, CHECKED: check_stuns.gd, monster.gd STUNS_RARE on for it alone)
 	if _arg("only") == "stuns":
-		await preload("res://scripts/check_stuns.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_stuns.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (QUICK HANDS AGAINST HEAVY HANDS, FOUGHT: check_heavy.gd, with WS_DMG_GEAR)
 	if _arg("only") == "heavy":
-		await preload("res://scripts/check_heavy.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_heavy.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE CRITICAL BRAWLER: check_crit.gd, with WS_DMG_GEAR)
 	if _arg("only") == "crit":
-		await preload("res://scripts/check_crit.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_crit.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE BRAWLER REMADE, PLAYED: check_brawler2.gd, its switch on for the check alone)
 	# (THE GLOBE COMBO, PLAYED: --only=globecombo --globecombo=1, check_globe_combo.gd; --only=globecombofilm, its films)
 	if _arg("only") == "globecombo" or _arg("only") == "globecombofilm":
-		await preload("res://scripts/check_globe_combo.gd").new().run(self, hero, dir, _arg("only") == "globecombofilm")
+		await load("res://scripts/check_globe_combo.gd").new().run(self, hero, dir, _arg("only") == "globecombofilm")
 		get_tree().quit()
 		return
 	if _arg("only") == "brawler2":
-		await preload("res://scripts/check_brawler2.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_brawler2.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE SIX ENEMIES MADE LIVELIER: check_enemies8.gd)
 	if _arg("only") == "enemies8":
-		await preload("res://scripts/check_enemies8.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_enemies8.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (EVERY WALL OF A FLOOR, the whole of it pictured a screen at a time: check_walls.gd, --floor=<N>)
 	if _arg("only") == "walls":
-		await preload("res://scripts/check_walls.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_walls.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE CORNER OF A FRONT WALL SEEN THROUGH WITH THE REST: check_front_corner.gd, stands.gd FRONT_CORNER)
@@ -6871,12 +6975,12 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	# (THE SPLASH SHARP: check_splash.gd)
 	if _arg("only") == "splash":
-		await preload("res://scripts/check_splash.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_splash.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (A FLOOR'S PACKS LAID ANEW EACH VISIT: check_shuffle_each_visit.gd)
 	if _arg("only") == "shuffle":
-		await preload("res://scripts/check_shuffle_each_visit.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_shuffle_each_visit.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (NEW KINDS AND NEW WORDS EACH VISIT: check_visit_words.gd)
@@ -6891,12 +6995,12 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	# (THE FLOOR'S PAY HELD: check_pay_held.gd)
 	if _arg("only") == "payheld":
-		await preload("res://scripts/check_pay_held.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_pay_held.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (FLOOR 2 LONGER WITH THE CELL ROW, on the floor itself: check_cell_row_floor.gd, with --longer=2)
 	if _arg("only") == "cellrowfloor":
-		await preload("res://scripts/check_cell_row_floor.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_cell_row_floor.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE STAIRWELL FILMS CUT, one sheet a film: check_stair_films.gd, one film a laying of floors 1 and 2)
@@ -6917,7 +7021,7 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	# (FLOOR 4 LONGER WITH THE DIGGERS' BREACH, on the floor itself: check_breach_floor.gd, with --longer=4)
 	if _arg("only") == "breachfloor":
-		await preload("res://scripts/check_breach_floor.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_breach_floor.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (A FLOOR LAID NEW ON EACH VISIT: check_new_floor.gd, its switch off and on; --shots=<dir> for its pictures)
@@ -6937,7 +7041,7 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	# (FLOORS 7, 8 AND 10 LONGER: check_longer.gd, with --longer=<N>)
 	if _arg("only") == "longer":
-		await preload("res://scripts/check_longer.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_longer.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (FLOOR 6 LONGER, THE BIGGER QUARRY: check_quarry_big.gd, with --longer=6 [--film=1])
@@ -6947,51 +7051,51 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	# (THE LEDGE ROAD'S LOOKOUTS' LOOK, its pictures and film: check_lookouts.gd, with --longer=7 --lookouts=1)
 	if _arg("only") == "lookouts":
-		await preload("res://scripts/check_lookouts.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_lookouts.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE FIVE WEAKEST FLOORS REMADE: check_levels2.gd, with --levels2=1 --floor=<N>)
 	if _arg("only") == "levels2":
-		await preload("res://scripts/check_levels2.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_levels2.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (DELVE DEEPER: check_delve.gd, with --delve=1)
 	if _arg("only") == "delve":
-		await preload("res://scripts/check_delve.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_delve.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE HEROES FOR SALE: check_paid.gd, the cards with the shop's stand-in)
 	if _arg("only") == "paid":
-		await preload("res://scripts/check_paid.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_paid.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE AD REVIVE: check_adrevive.gd, the ad a stand-in; with --adrevive=1 (or 0, the switch off) --ad=fake --shop=fake)
 	if _arg("only") == "adrevive":
-		await preload("res://scripts/check_adrevive.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_adrevive.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE IPHONE SHOP: check_iosshop.gd, Apple's side a stand-in; with --shop=fake --iosshop=1 for the cards' picture)
 	if _arg("only") == "iosshop":
-		await preload("res://scripts/check_iosshop.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_iosshop.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE STORE'S PICTURES: check_store.gd, one scene a run)
 	if _arg("only") == "store":
-		await preload("res://scripts/check_store.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_store.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "lairfetch":
-		await preload("res://scripts/check_glows.gd").new().lairfetch(self, hero, dir)
+		await load("res://scripts/check_glows.gd").new().lairfetch(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE TROLL CHIEFTAIN REDRAWN: check_chieftain.gd)
 	if _arg("only") == "chieftain":
-		await preload("res://scripts/check_chieftain.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_chieftain.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE QUARRY'S FOREMAN, his own fight: check_foreman.gd)
 	if _arg("only") == "foreman":
-		await preload("res://scripts/check_foreman.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_foreman.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE EYESPAWN REDRAWN, behind act1/spawn2.gd SPAWN_REDRAW: check_spawn2.gd)
@@ -7060,7 +7164,7 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	# (THE MONSTERS' TRUE FACINGS, four sides and eight: check_facings.gd, facings.gd FACINGS)
 	if _arg("only") == "facings":
-		await preload("res://scripts/check_facings.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_facings.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (LEFT AND RIGHT: where a blow is drawn, where it counts and where it is warned: check_left_right.gd, facings.gd TRUE_HAND)
@@ -7083,51 +7187,51 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	# (FLOOR 7'S CRAWLER REDRAWN AS A GIANT CENTIPEDE: check_centipede.gd)
 	if _arg("only") == "centipede":
-		await preload("res://scripts/check_centipede.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_centipede.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "chieftainfilm":
-		await preload("res://scripts/check_chieftain.gd").new().film(self, hero, dir)
+		await load("res://scripts/check_chieftain.gd").new().film(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "veil":
-		await preload("res://scripts/check_glows.gd").new().veil(self, hero, dir)
+		await load("res://scripts/check_glows.gd").new().veil(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "bossrage":
-		await preload("res://scripts/check_glows.gd").new().bossrage(self, hero, dir)
+		await load("res://scripts/check_glows.gd").new().bossrage(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "yardgate":
-		await preload("res://scripts/check_glows.gd").new().yardgate(self, hero, dir)
+		await load("res://scripts/check_glows.gd").new().yardgate(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "glows":
-		await preload("res://scripts/check_glows.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_glows.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "mana":
-		await preload("res://scripts/check_title.gd").new().mana_check(self, hero, dir)
+		await load("res://scripts/check_title.gd").new().mana_check(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "practice":
-		await preload("res://scripts/check_title.gd").new().practice_check(self, hero, dir)
+		await load("res://scripts/check_title.gd").new().practice_check(self, hero, dir)
 		return
 	# (THE BOSS DOOR FOR TESTERS ONLY: --only=bossdoortesters, check_boss_door_testers.gd; it begins the game again between its stages)
 	if _arg("only") == "bossdoortesters":
-		await preload("res://scripts/check_boss_door_testers.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_boss_door_testers.gd").new().run(self, hero, dir)
 		return
 	# (THE BOSS DOOR in the practice room: --only=bossdoor, the check; bossdoorfilm, its film: check_boss_door.gd)
 	if _arg("only") in ["bossdoor", "bossdoorfilm"]:
-		await preload("res://scripts/check_boss_door.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_boss_door.gd").new().run(self, hero, dir)
 		return
 	# (THE TITLE THEME LET GO OF FOR GOOD AS THE GAME BEGINS, by a tap, a key or a script: check_title_theme.gd)
 	if _arg("only") == "titletheme":
-		await preload("res://scripts/check_title_theme.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_title_theme.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "title":
-		await preload("res://scripts/check_title.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_title.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (the click that began the game not taken as a blow: _drop_held_clicks)
@@ -7174,7 +7278,7 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	# (ONE LIFE: check_one_life.gd; with --onelife=1 (or 0, the switch off) --ad=fake --shop=fake)
 	if _arg("only") == "onelife":
-		await preload("res://scripts/check_one_life.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_one_life.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE DAILY FLOOR: check_daily.gd: its proof, its chain, its pictures and film; tools/daily_check.sh)
@@ -7215,6 +7319,19 @@ func _shoot(hero: Hero, dir: String) -> void:
 	if _arg("only") == "tuskstair":
 		await load("res://scripts/check_tusk_stair.gd").new().go(self, hero, dir)
 		return
+	# (HOW HARD EVERYTHING HITS HIM: --only=hits, tools/hits.sh: check_hits.gd)
+	if _arg("only") == "wholives":
+		await load("res://scripts/check_who_lives.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "hits":
+		await load("res://scripts/check_hits.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (HOW STRONG A REAL HERO IS, level after level with the same one: --only=realhero, tools/real_hero.sh: check_real_hero.gd)
+	if _arg("only") in ["realhero", "realquick"]:
+		await load("res://scripts/check_real_%s.gd" % _arg("only").trim_prefix("real")).new().go(self, hero, dir)
+		return
 	if _arg("only") == "playfilm":
 		await load("res://scripts/%s.gd" % ("check_portal_play_film" if PortalRun.on() else "check_play_film")).new().go(self, hero, dir)
 		return
@@ -7239,8 +7356,8 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (THE PORTAL RUN: how hard each place is as a low level, check_portal_fair.gd; the deal, the saves, the whole way, check_portal_run.gd)
-	if _arg("only") in ["portalfair", "portalrun", "portalsave", "portalwords", "portalwait", "portalfall"]:
-		await load("res://scripts/check_portal_%s.gd" % {"portalfair": "fair", "portalwords": "words", "portalwait": "wait", "portalfall": "fall"}.get(_arg("only"), "run")).new().run(self, hero, dir)
+	if _arg("only") in ["portalfair", "portalrun", "portalsave", "portalwords", "portalwait", "portalfall", "portalafter", "portalfirsts"]:
+		await load("res://scripts/check_portal_%s.gd" % {"portalfair": "fair", "portalwords": "words", "portalwait": "wait", "portalfall": "fall", "portalafter": "after", "portalfirsts": "firsts"}.get(_arg("only"), "run")).new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (NOTHING OLD IS FETCHED: what each place takes in and never draws, check_nothing_old.gd, tools/nothing_old/run.sh)
@@ -7260,18 +7377,18 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_one_run.gd").new().film_run(self, hero, dir)
 		return
 	if _arg("only") == "onelife_live":
-		await preload("res://scripts/check_one_life.gd").new().live(self, hero, dir)
+		await load("res://scripts/check_one_life.gd").new().live(self, hero, dir)
 		return
 	# (A FALLEN HERO, Normal and Hardcore: check_fall.gd; and the real way of it, the game begun again from its save: fall_live)
 	if _arg("only") == "fall_live":
-		await preload("res://scripts/check_fall.gd").new().live(self, hero, dir)
+		await load("res://scripts/check_fall.gd").new().live(self, hero, dir)
 		return
 	# (A NORMAL HERO FALLEN ON FLOORS 6 TO 10, as in play, the game begun again from its save each time: check_death_610.gd)
 	if _arg("only") == "death610":
-		await preload("res://scripts/check_death_610.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_death_610.gd").new().run(self, hero, dir)
 		return
 	if _arg("only") == "fall":
-		await preload("res://scripts/check_fall.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_fall.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "amalgamking":
@@ -7287,17 +7404,12 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	if _arg("only") == "amalgamposes":
-		await preload("res://scripts/check_amalgam_poses.gd").new().run(self, hero, dir)
-		get_tree().quit()
-		return
-	# (THE SILENCE OF AN ENTRANCE: --only=silence --bosskind=crier --crierintro=1, check_silence.gd)
-	if _arg("only") == "silence":
-		await preload("res://scripts/check_silence.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_amalgam_poses.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (BOSS INTROS: --only=bossintro [--bosskind=unfinished], check_boss_intro.gd)
 	if _arg("only") == "bossintro":
-		await preload("res://scripts/check_boss_intro.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_boss_intro.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE PAIR'S ENTRANCE cut short, and their fight to its end: --only=pairintro, check_pair_intro.gd)
@@ -7307,12 +7419,7 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	# (NOBODY TOUCHES HIM IN AN ENTRANCE: --only=scenesafe [--bosskind=chained], check_scene_safe.gd)
 	if _arg("only") == "scenesafe":
-		await preload("res://scripts/check_scene_safe.gd").new().run(self, hero, dir)
-		get_tree().quit()
-		return
-	# (THE SILENCE OF AN ENTRANCE: --only=silence --bosskind=crier --crierintro=1, check_silence.gd)
-	if _arg("only") == "silence":
-		await preload("res://scripts/check_silence.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_scene_safe.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE PRINCE'S ENTRANCE CUT SHORT: --only=princecut --princeintro=1, check_prince_cut.gd)
@@ -7342,39 +7449,40 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	# (THE MOTH'S ENTRANCE CUT SHORT: --only=mothcut --mothintro=1, check_moth_cut.gd)
 	if _arg("only") == "mothcut":
-		await preload("res://scripts/check_moth_cut.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_moth_cut.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE BOSS FOUGHT AGAIN: --only=bossretry --bossretry=0|1, check_boss_retry.gd)
 	if _arg("only") == "bossretry":
-		await preload("res://scripts/check_boss_retry.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_boss_retry.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "bossretry_live":
-		await preload("res://scripts/check_boss_retry.gd").new().live(self, hero, dir)
+		await load("res://scripts/check_boss_retry.gd").new().live(self, hero, dir)
 		return
 	# (THE SAVED GAME, in two runs of the app: check_save.gd)
 	if _arg("only") == "save_write":
-		await preload("res://scripts/check_save.gd").new().write(self, hero, dir)
+		await load("res://scripts/check_save.gd").new().write(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "save_read":
-		await preload("res://scripts/check_save.gd").new().read(self, hero, dir)
+		await load("res://scripts/check_save.gd").new().read(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE TOWN'S OTHER SERVICES: the stranger's gamble, the stash, the Lexicon: check_services.gd)
+	if _arg("only") == "pageedges": await load("res://scripts/check_page_edges.gd").new().run(self, hero, dir); get_tree().quit(); return
 	if _arg("only") == "services":
-		await preload("res://scripts/check_services.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_services.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE STRANGER'S CARDS PAGE AND THE BRAWLER'S NAME, by touch: check_friday_mends.gd)
 	if _arg("only") == "fridaymends":
-		await preload("res://scripts/check_friday_mends.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_friday_mends.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE VENDORS' NEW STOCK, loot.gd VENDOR_REFRESH: check_vendors.gd)
 	if _arg("only") == "vendors":
-		await preload("res://scripts/check_vendors.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_vendors.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE CITY TOWN'S MOMENTS, CITY_MOMENTS_STAIR: the hill stair and the words flying home: check_city_stair.gd)
@@ -7424,42 +7532,42 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	# (THE CITY TOWN CLEARED, CITY_TOWN_CLEAR: check_city_town.gd)
 	if _arg("only") == "citytown":
-		await preload("res://scripts/check_city_town.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_city_town.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE CITY TOWN'S MOMENTS, the gatehouse's, city_gate.gd CITY_MOMENTS_GATE: check_city_gate.gd)
 	if _arg("only") == "citygate":
-		await preload("res://scripts/check_city_gate.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_city_gate.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE CAMP INSIDE VELLUM'S GATE, his town from floor 10 on: check_camp.gd)
 	if _arg("only") == "camp":
-		await preload("res://scripts/check_camp.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_camp.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE CITY'S FLOORS' MONSTERS, floors 11 to 15: check_city.gd)
 	if _arg("only") == "city":
-		await preload("res://scripts/check_city.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_city.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (CRAFTING EVERY MOD, his “Yes, build it as listed (Recommended)”, 3 Dec 2026: check_crafting_every_mod.gd)
 	if _arg("only") == "craftmods":
-		await preload("res://scripts/check_crafting_every_mod.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_crafting_every_mod.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (A QUIVER WITH A BOW, 5 Dec 2026: check_quiver.gd)
 	if _arg("only") == "quiver":
-		await preload("res://scripts/check_quiver.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_quiver.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE NEW CLASSES' OWN WEAPONS IN THE DROPS, his “Yes obviously”, 4 Dec 2026: check_class_weapons.gd)
 	if _arg("only") == "classweapons":
-		await preload("res://scripts/check_class_weapons.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_class_weapons.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (SPLITTING AND BINDING at the wordsmith's bench: check_itemwords.gd)
 	if _arg("only") == "itemwords":
-		await preload("res://scripts/check_itemwords.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_itemwords.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE BELLS, the city floors' event: check_bells.gd, `--floor=N`)
@@ -7479,31 +7587,31 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	if _arg("only") == "bells":
-		await preload("res://scripts/check_bells.gd").new().run(self, hero, dir, int(_arg("floor")) if _arg("floor") != "" else 11)
+		await load("res://scripts/check_bells.gd").new().run(self, hero, dir, int(_arg("floor")) if _arg("floor") != "" else 11)
 		get_tree().quit()
 		return
 	# (THE QUEST LINE OF FLOORS 11 TO 15: check_quest1115.gd)
 	if _arg("only") == "quests1115":
-		await preload("res://scripts/check_quest1115.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_quest1115.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE TOWN'S CAGE COMES UP THROUGH A TRAP DOOR, town.gd CAGE_RISES: check_town_cage.gd; its film, every frame kept)
 	if _arg("only") == "towncage":
-		await preload("res://scripts/check_town_cage.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_town_cage.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "towncage_film":
-		await preload("res://scripts/check_town_cage.gd").new().film(self, hero, dir)
+		await load("res://scripts/check_town_cage.gd").new().film(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE FLESHMANCER DROPS RUNEDUST, loot.gd FLESH_DUST: check_flesh_dust.gd)
 	if _arg("only") == "fleshdust":
-		await preload("res://scripts/check_flesh_dust.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_flesh_dust.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (QUEST ITEMS IN THEIR OWN GREEN, quest_look.gd QUEST_ITEM_LOOK: its pictures, today and new, and its proof: check_quest_items.gd)
 	if _arg("only") == "questitems":
-		await preload("res://scripts/check_quest_items.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_quest_items.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE MUSTER ROLL, the mystic's quest that teaches the stronghold, and the altar for every player: act1/quest610.gd
@@ -7512,157 +7620,177 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_muster_quest.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
-	# (THE FIRST BURN, TAUGHT AT THE ARMOURER, loot.gd BURN_TUT: check_burn_tut.gd)
-	if _arg("only") == "burntut":
-		await preload("res://scripts/check_burn_tut.gd").new().run(self, hero, dir)
+	# (HURT, THE GAME STOPS AND SHOWS THE POTION: check_potion_lesson.gd)
+	if _arg("only") == "potionlesson":
+		await load("res://scripts/check_potion_lesson.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
-	# (THE FIRST MELD TAUGHT AT THE WORDSMITH, loot.gd FIRST_MELD: check_first_meld.gd)
-	if _arg("only") == "firstmeld":
-		await preload("res://scripts/check_first_meld.gd").new().run(self, hero, dir)
+	# (THE FIRST ROYAL CARD, royal_lesson.gd: check_royal_lesson.gd)
+	# (THE FIRST HAND SHOWN AT THE STRANGER, hand_lesson.gd: check_hand_lesson.gd)
+	if _arg("only") == "handlesson":
+		await load("res://scripts/check_hand_lesson.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE RECORD STONE, record_page.gd: check_record_stone.gd)
+	if _arg("only") in ["recordstone", "recordstone_live"]:
+		await load("res://scripts/check_record_stone.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "royallesson":
+		await load("res://scripts/check_royal_lesson.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE FIRST BURN, SHOWN AT THE ARMOURER, burn_lesson.gd: check_burn_tut.gd)
+	if _arg("only") == "burntut":
+		await load("res://scripts/check_burn_tut.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE FIRST WORD AND THE FIRST MELD, SHOWN AT THE WORDSMITH, word_lesson.gd, meld_lesson.gd: check_smith_lessons.gd)
+	if _arg("only") == "smithlessons":
+		await load("res://scripts/check_smith_lessons.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE CULT'S OBELISKS IN THE SWAMP COLOSSUS'S FIGHT, and the way on after him: check_obelisks.gd)
 	if _arg("only") == "obelisks":
-		await preload("res://scripts/check_obelisks.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_obelisks.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (WHAT GOES FOR THE ENEMY ON ITS OWN GOES FOR THE DROWNED EYE'S TENTACLES: check_summon_targets.gd)
 	if _arg("only") == "summontargets":
-		await preload("res://scripts/check_summon_targets.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_summon_targets.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE FIRST RIDE UP INTO TOWN, the cage's wiring: check_cage_ride.gd; its film as the game plays it, for its sound)
 	if _arg("only") == "cageride":
-		await preload("res://scripts/check_cage_ride.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_cage_ride.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "cageride_film":
-		await preload("res://scripts/check_cage_ride.gd").new().film(self, hero, dir)
+		await load("res://scripts/check_cage_ride.gd").new().film(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE SAVE WRITTEN SAFELY: check_safe_save.gd, save.gd write and read)
 	# (LEVEL SELECT HIDDEN AT LAUNCH: check_level_select_hidden.gd)
 	if _arg("only") == "levelselecthidden":
-		await preload("res://scripts/check_level_select_hidden.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_level_select_hidden.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (A SAVE EACH: check_save_each.gd)
 	if _arg("only") == "saveeach":
-		await preload("res://scripts/check_save_each.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_save_each.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "safesave":
-		await preload("res://scripts/check_safe_save.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_safe_save.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE LEXICON'S OWN WORDS: check_lexicon_own_words.gd; class_words.gd LEXICON_OWN_WORDS, thrown in the check)
 	if _arg("only") == "lexiconownwords":
-		await preload("res://scripts/check_lexicon_own_words.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_lexicon_own_words.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE LEXICON IN THE STASH: check_lexicon_stash.gd)
 	if _arg("only") == "lexstash":
-		await preload("res://scripts/check_lexicon_stash.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_lexicon_stash.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (A FLOOR BROUGHT BACK IS THE SAME FLOOR, every floor and three endless levels: check_visit_same.gd)
 	if _arg("only") == "visitsame":
-		await preload("res://scripts/check_visit_same.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_visit_same.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE LEVEL SELECT'S TEST HEROES: each at the floor's own hero level, each with some Barrier: check_trial_heroes.gd)
 	if _arg("only") == "trialheroes":
-		await preload("res://scripts/check_trial_heroes.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_trial_heroes.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (HEXING THE WARLOCK'S ALONE: check_hexing_owners.gd; class_words.gd OWNERS_ONLY)
 	if _arg("only") == "hexowners":
-		await preload("res://scripts/check_hexing_owners.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_hexing_owners.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (GOLD SINKS: check_gold_sinks.gd; gold_sinks.gd, both switches thrown in the check)
 	if _arg("only") == "goldsinks":
-		await preload("res://scripts/check_gold_sinks.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_gold_sinks.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (SMOKE FAIR: check_smoke_fair.gd; class_words.gd SMOKE_FAIR, thrown in the check; `--measure=1` the before-and-after)
 	if _arg("only") == "smokefair":
-		await preload("res://scripts/check_smoke_fair.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_smoke_fair.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE RARE RUNES: check_rare_runes.gd)
 	if _arg("only") == "rarerunes":
-		await preload("res://scripts/check_rare_runes.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_rare_runes.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE CLASS MELDS: check_class_melds.gd; with --paid=1 --shop=fake --classwords=1 --classmelds=1, or 0 for the switch off)
 	if _arg("only") == "classmelds":
-		await preload("res://scripts/check_class_melds.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_class_melds.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE WORDS THE PAID HEROES UNLOCK: check_class_words.gd; with --paid=1 --shop=fake --classwords=1, or 0 for the switch off)
 	if _arg("only") == "classwords":
-		await preload("res://scripts/check_class_words.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_class_words.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE IPHONE COUNTS EVERY PAID HERO BOUGHT UNTIL ITS SHOP GOES ON: check_iphone_owners.gd, no `--shop=fake`; class_words.gd
 	# FREE_WITHOUT_SHOP)
 	# (THE CLASS MELDS ON EVERY SCREEN THAT DRAWS A WORD'S TILE: check_class_melds_gear.gd; --paid=1 --shop=fake --classmelds=1)
 	if _arg("only") == "classmeldsgear":
-		await preload("res://scripts/check_class_melds_gear.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_class_melds_gear.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "iphoneowners":
-		await preload("res://scripts/check_iphone_owners.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_iphone_owners.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE NEW SOUND BATCH: check_new_sounds.gd; with --newsounds=1, or 0 for the switch off, and --place=<floor>)
 	if _arg("only") == "unstoppablefilm":
-		await preload("res://scripts/film_unstoppable.gd").new().run(self, hero, dir)
+		await load("res://scripts/film_unstoppable.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "newsoundsfilm":
-		await preload("res://scripts/film_new_sounds.gd").new().run(self, hero, dir)
+		await load("res://scripts/film_new_sounds.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "newsounds":
-		await preload("res://scripts/check_new_sounds.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_new_sounds.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (FIX J, PHONE PLAYERS TOLD TO "CLICK": check_tap_words.gd)
 	if _arg("only") == "tapwords":
-		await preload("res://scripts/check_tap_words.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_tap_words.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (FIX L, SWIFT II'S CARD: check_swift2_card.gd)
 	if _arg("only") == "swift2card":
-		await preload("res://scripts/check_swift2_card.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_swift2_card.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (A NUMBER SHOWN UNROUNDED: check_float_numbers.gd)
 	if _arg("only") == "floatnumbers":
-		await preload("res://scripts/check_float_numbers.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_float_numbers.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE LAUNCH AUDIT'S FOUR LOOKS, 19 Dec 2026: check_audit_looks.gd, WS_AUDIT=corpse|shadow|names|screens)
 	if _arg("only") == "auditlooks":
-		await preload("res://scripts/check_audit_looks.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_audit_looks.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (RUNE NAMES THAT FIT THEIR TILE: check_rune_names.gd)
 	if _arg("only") == "runenames":
-		await preload("res://scripts/check_rune_names.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_rune_names.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE WORDSMITH'S SHELF BY THE FLOOR'S OWN LIST: check_shelf_words.gd)
 	if _arg("only") == "shelfwords":
-		await preload("res://scripts/check_shelf_words.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_shelf_words.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE CITY'S FIVE WORDS: check_citywords.gd)
 	if _arg("only") == "citywords":
-		await preload("res://scripts/check_citywords.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_citywords.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE FLOORS HER PAGE STANDS ON, the Necromancer as the queen: --only=queenplate, check_queen_plate.gd)
@@ -7672,24 +7800,24 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	# (THE MAGE PAINTED ANEW, today and new on one moment: --only=mageanew, check_mage_anew.gd)
 	if _arg("only") == "mageanewfilm":
-		await preload("res://scripts/film_mage_anew.gd").new().run(self, hero, dir)
+		await load("res://scripts/film_mage_anew.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "mageanewrest":
-		await preload("res://scripts/check_mage_anew.gd").new().rest(self, hero, dir)
+		await load("res://scripts/check_mage_anew.gd").new().rest(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "heroglow":
-		await preload("res://scripts/check_mage_anew.gd").new().glow(self, hero, dir)
+		await load("res://scripts/check_mage_anew.gd").new().glow(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "mageanew":
-		await preload("res://scripts/check_mage_anew.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_mage_anew.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE CRESTS THAT READ: --only=crests --crestfew=0..3, check_crests.gd)
 	if _arg("only") == "crests":
-		await preload("res://scripts/check_crests.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_crests.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (ONE FLOOR IS ONE RUN: --only=onefloorfilm, its films, --floor=N; --only=onefloor, its check: check_one_floor.gd)
@@ -7704,17 +7832,17 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	# (THE BOSSES' DEATHS SEEN WHOLE: --only=bossdeaths --bossdeaths=0|1|2, check_boss_deaths.gd)
 	if _arg("only") == "bossdeaths":
-		await preload("res://scripts/check_boss_deaths.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_boss_deaths.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE KNIGHT-CAPTAIN IN A FRIEND'S CYAN: --only=captaincyan --captaincyan=0|1, check_captain_cyan.gd)
 	if _arg("only") == "captaincyan":
-		await preload("res://scripts/check_captain_cyan.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_captain_cyan.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE ROYAL CARDS AND THE QUEST LINE OF FLOORS 16 TO 20: check_quest1620.gd)
 	if _arg("only") == "quests1620":
-		await preload("res://scripts/check_quest1620.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_quest1620.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE QUESTS, ONE FLOOR EACH, quests_one_floor.gd: check_quests_one_floor.gd)
@@ -7724,7 +7852,7 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	# (SHOTS OVER THE GAPS, floor_map.gd SHOOT_OVER: its proof, with the switch off and on, and its pictures: check_shoot_over.gd)
 	if _arg("only") == "shootover":
-		await preload("res://scripts/check_shoot_over.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_shoot_over.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE WAY STAYS OPEN: every floor, laying and kept state, to the boss and out again: --only=waysopen, check_ways_open.gd)
@@ -7734,12 +7862,12 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	# (WHAT A WORD DOOR SEALS: every layout's needs reached from its start without one; new_floor.gd HELD_BACK: check_seal_reach.gd)
 	if _arg("only") == "sealreach":
-		await preload("res://scripts/check_seal_reach.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_seal_reach.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE DARK MADE FASTER, THE SAME DOTS: look.gd dark1, dark2, grade_bytes against the old: check_dark_fast.gd)
 	if _arg("only") == "darkfast":
-		await preload("res://scripts/check_dark_fast.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_dark_fast.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE PRINCE'S NEW FIGHT: --only=princefight, check_prince_fight.gd)
@@ -7800,17 +7928,17 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	if _arg("only") == "cutaway":
-		await preload("res://scripts/check_cutaway.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_cutaway.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE TOWNS' EDGES: check_town_edge.gd, its pictures, with --townedge=0 or 1)
 	if _arg("only") == "townedge":
-		await preload("res://scripts/check_town_edge.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_town_edge.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (QUEST PIECES NOT LEFT BEHIND, its pictures and its proof: check_quest_guard.gd)
 	if _arg("only") == "questguard":
-		await preload("res://scripts/check_quest_guard.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_quest_guard.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE WAYPOINT HOME IS NEVER HELD, THE PROOF THAT NOTHING CAN BE MISSED: check_way_open.gd, with --wayhomeopen and --piecescome
@@ -7923,11 +8051,6 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_undo_asks.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
-	# (THE SHELF'S BUY BUTTON CLEAR OF THE FIRST MELD'S LINE, its proof and picture: check_buy_clear.gd)
-	if _arg("only") == "buyclear":
-		await load("res://scripts/check_buy_clear.gd").new().run(self, hero, dir)
-		get_tree().quit()
-		return
 	if _arg("only") == "plaincall":
 		await load("res://scripts/check_plain_call.gd").new().run(self, hero, dir)
 		get_tree().quit()
@@ -7939,7 +8062,7 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	# (THE SONGBIRD MADE PLAIN, its switch on for the check: check_songbird_signs.gd)
 	if _arg("only") == "songbirdsigns":
-		await preload("res://scripts/check_songbird_signs.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_songbird_signs.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "menusoff":
@@ -7956,8 +8079,50 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_runes_carved.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	if _arg("only") == "barrelfeet":
+		await load("res://scripts/check_barrel_feet.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "rangerings":
+		await load("res://scripts/check_range_rings.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "kinds":
+		await load("res://scripts/check_kinds.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "nova":
+		await load("res://scripts/check_nova.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "attacknames":
+		load("res://scripts/check_attack_names.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "meldsay":
+		load("res://scripts/check_meld_say.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "noit":
+		await load("res://scripts/check_no_it.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "textroom":
+		await load("res://scripts/check_text_room.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "attackspread":
 		await load("res://scripts/check_attacks_spread.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (A FOE CARRIES WHAT HIS NAME SAYS: --only=foerunes --portalrun=1: check_foe_runes.gd)
+	if _arg("only") == "foerunes":
+		await load("res://scripts/check_foe_runes.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE BAG STAYS ON THE ATTACKS PAGE: --only=attackspage: check_attacks_page.gd)
+	if _arg("only") == "attackspage":
+		await load("res://scripts/check_attacks_page.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE MENUS PAINTED ANEW, used by touch: --only=menusanew --menusanew=1: check_menus_anew.gd)
@@ -7967,7 +8132,7 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	# (THE SKILL TREES: --only=talents: check_talents.gd)
 	if _arg("only") == "talents":
-		await preload("res://scripts/check_talents.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_talents.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE UNIQUE ITEMS' TEXTS IN THE NEW STYLE, the Story chat's: --only=uniquetexts: check_unique_texts.gd)
@@ -7982,22 +8147,17 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	# (THE CLASS CARDS: --only=cards: check_cards.gd)
 	if _arg("only") == "cards":
-		await preload("res://scripts/check_cards.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_cards.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE GEAR SCREEN'S FIGURE STANDS AS IN THE WORLD: --only=gearrate [--unique=<id>]: check_gear_rate.gd)
 	if _arg("only") == "gearrate":
-		await preload("res://scripts/check_gear_rate.gd").new().run(self, hero, dir, _arg("unique"))
+		await load("res://scripts/check_gear_rate.gd").new().run(self, hero, dir, _arg("unique"))
 		get_tree().quit()
 		return
 	# (THE TWO WRENCHES AT THEIR OWN RATE, hero.gd WRENCH_OWN_RATE: --only=wrenchrate --wrenchownrate=1 [--film=1]: check_wrench_rate.gd)
 	if _arg("only") == "wrenchrate":
-		await preload("res://scripts/check_wrench_rate.gd").new().run(self, hero, dir, _arg("film") == "1")
-		get_tree().quit()
-		return
-	# (THE WARRIOR'S TOWN STANCE AT 10 A SECOND, hero.gd WARRIOR_TOWN_SLOW: --only=warriortown --warriortownslow=1 [--film=1]: check_warrior_town.gd)
-	if _arg("only") == "warriortown":
-		await preload("res://scripts/check_warrior_town.gd").new().run(self, hero, dir, _arg("film") == "1")
+		await load("res://scripts/check_wrench_rate.gd").new().run(self, hero, dir, _arg("film") == "1")
 		get_tree().quit()
 		return
 	# (THE BRAWLER'S COMBOS, heroes/brawler5.gd: check_brawler_combos.gd)
@@ -8012,16 +8172,16 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	# (THE OTHER HEROES: --only=heroes --cls=<class>: check_heroes.gd)
 	if _arg("only") == "heroes":
-		await preload("res://scripts/check_heroes.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_heroes.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE HIGH CITY'S SEVEN LAST WORDS: check_lastwords.gd)
 	if _arg("only") == "lastwords":
-		await preload("res://scripts/check_lastwords.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_lastwords.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "meldstone":
-		await preload("res://scripts/check_trade.gd").new().meldstone(self, hero, dir)
+		await load("res://scripts/check_trade.gd").new().meldstone(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "rmb":
@@ -8040,7 +8200,7 @@ func _shoot(hero: Hero, dir: String) -> void:
 		# (the Golem alive, filmed: check_golem_life.gd; --lively=1 its switch on: heroes/tinkerer_look.gd LIVELY)
 		if _arg("lively") == "1":
 			preload("res://scripts/heroes/tinkerer_look.gd").lively_now = true
-		await preload("res://scripts/check_golem_life.gd").new().run(self, hero)
+		await load("res://scripts/check_golem_life.gd").new().run(self, hero)
 		get_tree().quit()
 		return
 	if _arg("only") == "cavein_film":
@@ -8059,12 +8219,12 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	# (CROWDED FIGHTS CLIP AND CUT THEIR OWN SOUNDS OFF, MENDED: sfx.gd's guards; check_crowd_sound.gd, --part=check, mix or quiet)
 	if _arg("only") == "crowdsound":
-		await preload("res://scripts/check_crowd_sound.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_crowd_sound.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE MUSIC DIPPED UNDER A SPOKEN LINE, music.gd MUSIC_DIP: check_music_dip.gd; --part=film for his recording)
 	if _arg("only") == "musicdip":
-		await preload("res://scripts/check_music_dip.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_music_dip.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "music":
@@ -8081,32 +8241,32 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "breach":
 		# (floor 4's diggers' breach, its pieces and figures in a test room: scripts/diggers_breach.gd, behind BREACH_LOOK, off)
-		await preload("res://scripts/check_breach.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_breach.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "climber":
 		# (floor 2's wall climber, Art's films of it on one of the courtyards' walls, for his yes: check_climber.gd; not in the game yet)
-		await preload("res://scripts/check_climber.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_climber.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "attrtint":
 		# (tooltip numbers in their attribute's colour: check_attr_tint.gd)
-		await preload("res://scripts/check_attr_tint.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_attr_tint.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "miss":
 		# (a blow he dodges: MISS over the enemy's head, not DODGE over his: check_miss.gd)
-		await preload("res://scripts/check_miss.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_miss.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "climbers":
 		# (floor 2's wall climbers in the game, behind WALL_CLIMBERS (set on for it): check_climbers.gd)
-		await preload("res://scripts/check_climbers.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_climbers.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "cellrow":
 		# (floor 2's cell row, its pieces and figures in a test room: scripts/cell_row.gd, behind CELL_ROW_LOOK, off)
-		await preload("res://scripts/check_cell_row.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_cell_row.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "floor2":
@@ -8139,46 +8299,46 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	# (THE WARPED WORDSMITH'S EIGHT SIDES ALL MOVE, the launch audit's fix D: --only=wssides, check_ws_sides.gd)
 	if _arg("only") == "wssides":
-		await preload("res://scripts/check_ws_sides.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_ws_sides.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (NO LIST NAMED TWICE, the launch audit's fix E: --only=listnames, check_list_names.gd)
 	if _arg("only") == "listnames":
-		await preload("res://scripts/check_list_names.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_list_names.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE BARS BY THE FIGURE, the launch audit's fix F, behind BARS_BY_FIGURE: --only=barsbyfigure --barsbyfigure=1, check_bars_by_figure.gd)
 	if _arg("only") == "barsbyfigure":
-		await preload("res://scripts/check_bars_by_figure.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_bars_by_figure.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE RIM'S SHEET HELD ONLY WHERE IT IS SEEN, the memory way: --only=rimhold, check_rim_hold.gd)
 	if _arg("only") == "rimhold":
-		await preload("res://scripts/check_rim_hold.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_rim_hold.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE CARRION QUEEN HELD A MOVE AT A TIME, the launch audit's fix G: --only=queenmem, check_queen_mem.gd)
 	if _arg("only") == "queenmem":
-		await preload("res://scripts/check_queen_mem.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_queen_mem.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE KNIGHT ASLEEP IN THE KNIGHT-CAPTAIN: --only=captainknight, check_captain_knight.gd)
 	if _arg("only") == "captainknight":
-		await preload("res://scripts/check_captain_knight.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_captain_knight.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE SMALL FAULTS OF 23 DEC 2026, each made to happen: check_small_mends.gd; the machine that plays: check_soak.gd)
 	if _arg("only") == "smallmends":
-		await preload("res://scripts/check_small_mends.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_small_mends.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "soak":
-		await preload("res://scripts/check_soak.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_soak.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (PICTURES CUT OFF AT THEIR OWN EDGE, as the phone shows them: --only=cutpictures --bosskind=<kind>, check_cut_pictures.gd)
 	if _arg("only") == "cutpictures":
-		await preload("res://scripts/check_cut_pictures.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_cut_pictures.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE BOSSES PAINTED AGAIN and what came with them, each one's own check: anew.gd)
@@ -8199,11 +8359,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	# (THE FLESHMANCER PAINTED ANEW, his moves pictured and fought: check_flesh_anew.gd)
 	if _arg("only") == "fleshanew":
-		await preload("res://scripts/check_flesh_anew.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_flesh_anew.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "apprentice":
-		await preload("res://scripts/check_apprentice.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_apprentice.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE UNFINISHED'S NEW FIGHT: check_unfinished_fight.gd)
@@ -8218,7 +8378,7 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	# (THE HEADSMAN PAINTED ANEW, in the running game: check_headsman_anew.gd)
 	if _arg("only") == "headsmananew":
-		await preload("res://scripts/check_headsman_anew.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_headsman_anew.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "boss":
@@ -8227,22 +8387,22 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	# (THUMBS CLEAR, the flask and LEVEL UP out from where thumbs land: check_thumbs.gd, thumbs.gd)
 	if _arg("only") == "thumbs":
-		await preload("res://scripts/check_thumbs.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_thumbs.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THUMBS CLEAR AND THE FIRST LESSONS: check_thumbs_guide.gd)
 	if _arg("only") == "thumbsguide":
-		await preload("res://scripts/check_thumbs_guide.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_thumbs_guide.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (SWAP SIDES, which thumb moves him: check_swap_sides.gd, touch.gd SWAP_SIDES)
 	if _arg("only") == "swapsides":
-		await preload("res://scripts/check_swap_sides.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_swap_sides.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (ONE HAND WITH THE NEAR ONE: check_one_hand.gd)
 	if _arg("only") == "onehand":
-		await preload("res://scripts/check_one_hand.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_one_hand.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "waypoint":
@@ -8251,7 +8411,7 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	# (A FINGER'S TOUCH GROWN TO THE BUTTON NEAREST IT: check_touch_targets.gd)
 	if _arg("only") == "touchtargets":
-		await preload("res://scripts/check_touch_targets.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_touch_targets.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "heights":
@@ -8260,7 +8420,7 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	# (ANDROID'S SCREEN: check_android_screen.gd)
 	if _arg("only") == "androidscreen":
-		await preload("res://scripts/check_android_screen.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_android_screen.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "traps":
@@ -8269,42 +8429,42 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	# ("END RUN" ASKS FIRST: check_end_run_ask.gd)
 	if _arg("only") == "endrunask":
-		await preload("res://scripts/check_end_run_ask.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_end_run_ask.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE LINE AT THE TOP, NO FLICKER: check_quest_flicker.gd)
 	if _arg("only") == "questflicker":
-		await preload("res://scripts/check_quest_flicker.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_quest_flicker.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE TEST SWITCHES' GATE: check_test_switches.gd)
 	if _arg("only") == "testswitches":
-		await preload("res://scripts/check_test_switches.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_test_switches.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (ANDROID TABLETS AND FOLDING PHONES: check_android_tablet.gd)
 	if _arg("only") == "androidtablet":
-		await preload("res://scripts/check_android_tablet.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_android_tablet.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE FRAME CAP: check_frame_cap.gd)
 	if _arg("only") == "framecap":
-		await preload("res://scripts/check_frame_cap.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_frame_cap.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE ABOUT PAGE: check_about_page.gd)
 	if _arg("only") == "aboutpage":
-		await preload("res://scripts/check_about_page.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_about_page.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE HIDDEN DIAGNOSTICS PAGE: check_diag_page.gd)
 	if _arg("only") == "diagpage":
-		await preload("res://scripts/check_diag_page.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_diag_page.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (ANDROID'S BACK BUTTON: check_back_button.gd)
 	if _arg("only") == "backbutton":
-		await preload("res://scripts/check_back_button.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_back_button.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "kind":
@@ -8329,17 +8489,17 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	# (LASTING'S, FLEETING'S AND VAST'S LOOKS, each side at work at its beats: check_looks10.gd)
 	if _arg("only") == "looks10":
-		await preload("res://scripts/check_looks10.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_looks10.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE TEN MELDED WORDS' LOOKS, each at work in front and behind, pictured at its beats: check_looks_melds.gd)
 	if _arg("only") == "looks_melds":
-		await preload("res://scripts/check_looks_melds.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_looks_melds.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (VOLATILE'S FIVE MELDS AND THE EIGHT ACROSS THE GROUPS: their looks at work, pictured at their beats: check_looks_volatile.gd)
 	if _arg("only") == "looks_volatile":
-		await preload("res://scripts/check_looks_volatile.gd").new().run(self, hero, dir)
+		await load("res://scripts/check_looks_volatile.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (FLOORS 6 TO 10 BESIDES THEIR FIGHTS: the strongholds, the quest line, floor 9's side areas: act1/check610.gd)
@@ -8693,25 +8853,25 @@ func _words_shots(h: Hero, dir: String) -> void:
 		frames += get_process_delta_time()
 	_w_frame = frames / 30.0
 	if _arg("only") == "onrushbehind":
-		await preload("res://scripts/check_onrush_behind.gd").new().run(self, h, dir)
+		await load("res://scripts/check_onrush_behind.gd").new().run(self, h, dir)
 		return
 	if _arg("only") == "attackspeed":
-		await preload("res://scripts/check_attack_speed.gd").new().run(self, h, dir)
+		await load("res://scripts/check_attack_speed.gd").new().run(self, h, dir)
 		return
 	if _arg("only") == "attackspeedfilm":
-		await preload("res://scripts/film_attack_speed.gd").new().run(self, h, dir)
+		await load("res://scripts/film_attack_speed.gd").new().run(self, h, dir)
 		return
 	if _arg("only") == "frenzyart":
-		await preload("res://scripts/film_frenzy_art.gd").new().run(self, h, dir)
+		await load("res://scripts/film_frenzy_art.gd").new().run(self, h, dir)
 		return
 	if _arg("only") == "boneburst":
-		await preload("res://scripts/film_bone_burst.gd").new().run(self, h, dir)
+		await load("res://scripts/film_bone_burst.gd").new().run(self, h, dir)
 		return
 	if _arg("only") == "mirrorstands":
-		await preload("res://scripts/film_mirror_stands.gd").new().run(self, h, dir)
+		await load("res://scripts/film_mirror_stands.gd").new().run(self, h, dir)
 		return
 	if _arg("only") == "shapewordsdump":
-		await preload("res://scripts/check_shape_words_dump.gd").new().run(self, h, dir)
+		await load("res://scripts/check_shape_words_dump.gd").new().run(self, h, dir)
 		return
 	if _arg("only") == "shapewords":
 		await load("res://scripts/check_shape_words.gd").new().run(self, h, dir)
@@ -8745,26 +8905,26 @@ func _words_shots(h: Hero, dir: String) -> void:
 		return
 	# (THE 52 DESIGNED MELDS AND THE 11 LEVEL 2 RUNES: `--cases=m52`, or `--cases=m52:<id>,<id>`: check_melds52.gd)
 	if _arg("cases").begins_with("m52film"):
-		await preload("res://scripts/check_melds52.gd").new(self, h).film(_arg("cases").trim_prefix("m52film").trim_prefix(":"))
+		await load("res://scripts/check_melds52.gd").new(self, h).film(_arg("cases").trim_prefix("m52film").trim_prefix(":"))
 		return
 	if _arg("cases").begins_with("m52"):
-		await preload("res://scripts/check_melds52.gd").new(self, h).run(_arg("cases").trim_prefix("m52").trim_prefix(":"))
+		await load("res://scripts/check_melds52.gd").new(self, h).run(_arg("cases").trim_prefix("m52").trim_prefix(":"))
 		return
 	# (ALL MELDS: THE LEAST EXCITING REDONE: `--cases=redo`, `--cases=redo:<id>,<id>` or `--cases=redo:round=1`: check_redo.gd)
 	if _arg("cases").begins_with("redo"):
-		await preload("res://scripts/check_redo.gd").new(self, h).run(_arg("cases").trim_prefix("redo").trim_prefix(":"))
+		await load("res://scripts/check_redo.gd").new(self, h).run(_arg("cases").trim_prefix("redo").trim_prefix(":"))
 		return
 	# (THE HIGH CITY'S RUNES MELDED: `--cases=high`, or `--cases=high:<id>,<id>`: check_high.gd)
 	if _arg("cases").begins_with("high"):
-		await preload("res://scripts/check_high.gd").new(self, h).run(_arg("cases").trim_prefix("high").trim_prefix(":"))
+		await load("res://scripts/check_high.gd").new(self, h).run(_arg("cases").trim_prefix("high").trim_prefix(":"))
 		return
 	# (THE PRIZE CARRIERS: `--cases=prize`, check_prize.gd)
 	if _arg("cases").begins_with("prize"):
-		await preload("res://scripts/check_prize.gd").new(self, h).run()
+		await load("res://scripts/check_prize.gd").new(self, h).run()
 		return
 	# (REAPING WITH THE DAMAGE RUNES: `--cases=reap5`, check_reap5.gd)
 	if _arg("cases").begins_with("reap5"):
-		await preload("res://scripts/check_reap5.gd").new(self, h).run()
+		await load("res://scripts/check_reap5.gd").new(self, h).run()
 		return
 	# (the first seven's cases; floors 6 to 10's nine have their own, at the end: check_words610.gd. `--cases=610`: theirs alone;
 	# `--cases=610:<word>`, one word's)
@@ -11933,18 +12093,18 @@ func _descent_shots(h: Hero, dir: String) -> void:
 	# (the cage's ride up played out first, town_cage.gd: the hero held in it till then)
 	await _w_until(func(): return town.cage == null or town.cage.state != "rising", 12.0)
 	await _wait(0.3)
-	await _d_step(dir, "town_up_the_cage", place == "town" and town.barred and _wu_said("Prison Level 5 cleared") != "",
-		"up the cage to town: \"%s\"; the gate still barred (way depth %d)" % [_wu_said("Prison Level 5 cleared"), way_depth])
+	await _d_step(dir, "town_up_the_cage", place == "town" and town.barred and _wu_said("Prison Floor 5 cleared") != "",
+		"up the cage to town: \"%s\"; the gate still barred (way depth %d)" % [_wu_said("Prison Floor 5 cleared"), way_depth])
 	# --- the Meldstone given ---
 	h.world = _spot_near(Vector2(9.5, 14.5), 1.4, h.world)
 	await _wait(0.5)
 	var giving: String = "%s (%s)" % [town.prompt[0], town.prompt[1]]
-	# (the class's own pair, loot.gd meldstone_words: the Warrior's Power and Heavy)
+	# (the class's own pair, loot.gd meldstone_words: the Warrior's Power and Swift)
 	var pair: Array = loot.meldstone_words()
 	var had := [int(loot.words.get(pair[0], 0)), int(loot.words.get(pair[1], 0))]
 	await _key(KEY_E)
 	await _wait(0.4)
-	var said := [_wu_said(loot.MELD_TAKES), _wu_said("He gives you two words"), _wu_said(loot.MELD_LESSON[0]), _wu_said(loot.MELD_LESSON[1]), _wu_said("The gate is unbarred.")]
+	var said := [_wu_said(loot.MELD_TAKES), _wu_said("He gives you two words"), _wu_said("The gate is unbarred.")]
 	await _d_step(dir, "wordsmith_given", giving == "E: Wordsmith (meld)" and loot.meld == "open" and int(loot.words.get(pair[0], 0)) == had[0] + 1 and int(loot.words.get(pair[1], 0)) == had[1] + 1 and not said.has("") and way_depth == 6 and town.unbar == -1.0,
 		"\"%s\": %s %d -> %d, %s %d -> %d; said: %s" % [giving, str(pair[0]).to_upper(), had[0], int(loot.words.get(pair[0], 0)), str(pair[1]).to_upper(), had[1], int(loot.words.get(pair[1], 0)), " / ".join(said)])
 	# (the stone's flight to the slab takes nearly three seconds, town.gd GIVEN: waited for, four at the most)
@@ -11957,7 +12117,7 @@ func _descent_shots(h: Hero, dir: String) -> void:
 	h.world = gm + Vector2(0, 4.5)
 	h.face = Vector2(0, -1)
 	await _w_until(func(): return town.unbar != null and town.unbar >= 0.3, 2.0)
-	await _d_step(dir, "gate_unbarring", town.unbar != null and _wu_said("The gate is unbarred. Beyond it, the mountain road.") != "", "in sight of the gate: its bars begin to be struck off, the seal flaring: \"%s\"" % _wu_said("The gate is unbarred."))
+	await _d_step(dir, "gate_unbarring", town.unbar != null and _wu_said("The town gate is unbarred. The mountain road lies beyond the gate.") != "", "in sight of the gate: its bars begin to be struck off, the seal flaring: \"%s\"" % _wu_said("The gate is unbarred."))
 	await _w_until(func(): return town.unbar == null or town.unbar >= 0.62, 1.0)
 	await _d_step(dir, "gate_lock_bursts", town.barred, "the lock bursts, the beams fall (the gate still down)")
 	await _w_until(func(): return town.unbar == null or town.unbar >= 1.4, 1.5)
@@ -12029,7 +12189,7 @@ func _descent_shots(h: Hero, dir: String) -> void:
 	# --- home: the camp inside Vellum's gate, his town from now on (game/camp.ts; game.ts takeWay 'on' from the Fen) ---
 	if place == "camp":
 		await _wait(1.2)
-		var home: String = _wu_said("The Sunken Fen, Level 10 cleared. The siege is broken.")
+		var home: String = _wu_said("The Sunken Fen, Floor 10 cleared. The siege is broken.")
 		await _d_step(dir, "home", home != "" and way_depth >= 11 and home_place() == "camp" and h.world.distance_to(Vector2(13.6, 22.5)) < 0.3,
 			"home: in through the city gate into the camp inside Vellum's gate, at its mouth (%.1f, %.1f), his town from now on (way depth %d): \"%s\"" % [h.world.x, h.world.y, way_depth, home])
 	print("DESCENT: %d of %d steps as the game has them%s" % [_d_n - _d_bad.size(), _d_n, ("; not: " + ", ".join(_d_bad)) if not _d_bad.is_empty() else ""])
@@ -13192,12 +13352,12 @@ func death_info() -> Dictionary:
 	var fell: String = (("Fell on floor %d" % OneRun.number(self, fall_endless)) if OneRun.on() else "Fell in " + endless_name(fall_endless)) if fall_endless > 0 and not w else preload("res://scripts/phone_words.gd").f("Fell in dungeon %d", [fall_depth])
 	if PortalRun.active(self) and not w:
 		fell = "Fell on %s" % PortalRun.name_here(self)
-	var rows: Array = [("%s, hero level %d" if PortalRun.on() else "%s, level %d") % [str(Words.data()["classes"][hero.cls]["name"]), loot.level], fell]
+	var rows: Array = ["%s, hero level %d" % [str(Words.data()["classes"][hero.cls]["name"]), loot.level], fell]
 	var after := ""
 	if w:
 		after = wake_line(fall_lost, fall_depth)
 	else:
-		rows.append(("%d level%s cleared, %d monsters slain" if PortalRun.on() else "%d dungeon%s cleared, %d monsters slain") % [loot.cleared, "" if loot.cleared == 1 else "s", loot.kills])
+		rows.append(("%d floor%s cleared, %d monsters slain" if PortalRun.on() else "%d dungeon%s cleared, %d monsters slain") % [loot.cleared, "" if loot.cleared == 1 else "s", loot.kills])
 		var words := 0
 		for k in loot.lexicon:
 			words += int(loot.lexicon[k])

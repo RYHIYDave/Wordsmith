@@ -74,6 +74,9 @@ func _setup() -> bool:
 	for o in M._monsters.list:
 		if is_instance_valid(o) and not M._w_pack.has(o):
 			o.queue_free()
+	# (they may be the cell row's prisoners, shut in and out of his reach: let out)
+	for m in M._w_pack:
+		m.held_in = false
 	M._w_reset(h)
 	await M._wait(0.5)
 	_stats0 = h.stats.duplicate(true)
@@ -1206,6 +1209,8 @@ func _ground_states() -> void:
 	var beats: Array = []
 	var b0: int = M._monsters.shock_beats
 	for k in 100:
+		# (the sounds' own clock goes with the ticks, a hundred of them in one frame: else sfx.gd's gap between two of a sound holds all but the first)
+		M.sfx._clock += 0.1
 		_tick(0.1)
 		if M._monsters.shock_beats != b0:
 			b0 = M._monsters.shock_beats
@@ -1319,18 +1324,17 @@ func _ground_states() -> void:
 	good = sct["ground"] > 0.0 and a.chill_t > 2.0
 	ok = ok and good
 	said.append("Scald behind: its steam keeps its harm (%d in its first bite) and its slow is Chill (%.0f%% for %.1f s more)%s" % [int(sct["ground"]), a.chill * 100.0, a.chill_t, "" if good else " NOT"])
-	# Eruption in front: its molten pool is Burning Ground: one Burn, the hotter of the hit's and the pool's
-	var re := _put(0, ["eruption"], [])
+	# Eruption in front: no molten pool since its card says "Every 5th attack erupts" (words.gd ERUPTION_SWAP): A burns from the hit alone
+	_put(0, ["eruption"], [])
 	_alone()
 	h._strike(0, M._w_home, M._w_face, 1.0)
 	var hit_burn: float = a.burn_dps
-	var ez: Dictionary = _zone("burn").duplicate()
 	_trace_on()
 	_tick(1.0)
 	var et := _took()
-	good = not ez.is_empty() and et["ground"] == 0.0 and absf(a.burn_dps - maxf(hit_burn, float(ez["dmg"]))) < 0.01
+	good = Words.ERUPTION_SWAP and _zone("burn").is_empty() and et["ground"] == 0.0 and hit_burn > 0.0 and absf(a.burn_dps - hit_burn) < 0.01
 	ok = ok and good
-	said.append("Eruption in front: its molten pool is Burning Ground: A, burning from the hit (%.1f a second) and standing in the pool (%.1f), burns once, as hard as the hotter (%.1f), and takes nothing else from the pool%s" % [hit_burn, float(ez.get("dmg", 0.0)), a.burn_dps, "" if good else " NOT"])
+	said.append("Eruption in front: no pool on the ground; A burns from the hit (%.1f a second) and takes nothing else%s" % [hit_burn, "" if good else " NOT"])
 	Mon.tracing = false
 	_line(ok, "GROUND_STATES 10, the melds' fire, ice and storms are the named grounds, and the flagged ones' defaults: %s" % "; ".join(said))
 	await _kindling()
@@ -1657,8 +1661,8 @@ func run_kind(main, hero, _dir: String) -> void:
 	# --- the side's rule as the game asks it
 	for c in [[["fire", null], "twin2", ""], [["twin2", null], "fire", ""], [["power", null], "twin", ""], [["eruption", null], "twin2", ""],
 			[["fire", null], "swift2", ""], [["fire", null], "flurry", ""], [["flurry", null], "eruption", ""], [["twin2", null], "swift2", ""],
-			[["fire", null], "power2", "One damage word per side"], [["fire", null], "onslaught", "One damage word per side"],
-			[["power2", null], "fire2", "One damage word per side"], [["eruption", null], "frost", "One damage word per side"]]:
+			[["fire", null], "power2", "Each side of an attack holds one damage word at most"], [["fire", null], "onslaught", "Each side of an attack holds one damage word at most"],
+			[["power2", null], "fire2", "Each side of an attack holds one damage word at most"], [["eruption", null], "frost", "Each side of an attack holds one damage word at most"]]:
 		var why: String = Words.socket_problem(c[0], c[1])
 		_line(why == c[2], "%s beside %s: %s" % [str(Words.word(c[1])["name"]), str(Words.word(c[0][0])["name"]), "'" + why + "'" if why != "" else "goes in"])
 	_line(Words.socket_problem(["fire", null], "power2", 2) == "", "with two damage words a side (the Polyglot's Mantle): POWER II beside FLAME goes in")
@@ -1679,7 +1683,7 @@ func run_kind(main, hero, _dir: String) -> void:
 	var named: String = L.r(0)["name"]
 	_line(a == "" and b == "" and L.front[0] == ["fire", "twin2"], "his quick attack, FLAME pressed onto its first slot in front ('%s'), TWIN II onto its second: %s; it reads '%s'" % [a, "'" + b + "'" if b != "" else "it goes in", named])
 	var c2: String = M._inv.place(0, "front", 1, "power2")
-	_line(c2 == "One damage word per side" and L.front[0] == ["fire", "twin2"], "POWER II pressed onto TWIN II's slot beside FLAME: '%s', the side still %s" % [c2, str(L.front[0])])
+	_line(c2 == "Each side of an attack holds one damage word at most" and L.front[0] == ["fire", "twin2"], "POWER II pressed onto TWIN II's slot beside FLAME: '%s', the side still %s" % [c2, str(L.front[0])])
 	var d1: String = M._inv.place(0, "behind", 0, "flurry")
 	var d2: String = M._inv.place(0, "behind", 1, "eruption")
 	_line(d1 == "" and d2 == "" and L.behind[0] == ["flurry", "eruption"], "behind it, FLURRY then ERUPTION: '%s', '%s', the side %s, %s" % [d1, d2, str(L.behind[0]), L.r(0)["name"]])

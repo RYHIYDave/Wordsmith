@@ -237,12 +237,14 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if reach_rings != null and is_instance_valid(reach_rings):
+		reach_rings.queue_free()
 	for n in _con_nodes.values():
 		if is_instance_valid(n):
 			n.queue_free()
 	_con_nodes.clear()
 	for id in _tasks:
-		WorkerThreadPool.wait_for_task_completion(id)
+		preload("res://scripts/wait_beside.gd").done(id)
 	_tasks.clear()
 	for n in _golem_nodes.values():
 		if is_instance_valid(n):
@@ -448,8 +450,26 @@ func on_event(e: Dictionary, _fx) -> void:
 			thuds.append({"x": e["x"], "y": e["y"], "t": 0.0})
 
 
+## (how far each of her turrets shoots, on the ground: range_rings.gd; not one on her Golem, nor one bolted on another: the lowest shoots for its tower)
+const RangeRings := preload("res://scripts/range_rings.gd")
+var reach_rings = null
+
+
+func _reach() -> void:
+	if kit == null or not is_instance_valid(kit.h) or not TK.TINK_TURRETS:
+		return
+	if reach_rings == null or not is_instance_valid(reach_rings):
+		reach_rings = RangeRings.lay(self, kit)
+	var up: Array = []
+	for c in kit.contraptions:
+		if float(c["broke"]) < 0.0 and float(c["t"]) >= 14.0 / 30.0 and rl.Rigs.grounded(c):
+			up.append([c["id"], Vector2(c["x"], c["y"]), kit.turret_reach(c), float(c["t"]) - 14.0 / 30.0])
+	reach_rings.turrets(up)
+
+
 func _process(dt: float) -> void:
 	_t += dt
+	_reach()
 	if ro != null:
 		ro.step(dt)
 	if kit != null and lively():

@@ -91,7 +91,6 @@ const TOWARD := 0.9
 ##   `at_once` true: his scene begins the moment his fight does, not as his work comes round (`wait`)
 ##   `walks`   true: he himself walks in it, his place going on with his steps, or in the dark with nothing of him drawn (meta `cine_unseen` on
 ##             him) (for the check, which else asks that it change once at most)
-##   `no_sound` {from, to}: every sound in the game cut dead between those seconds, and given back whole, whatever becomes of the scene (Silence)
 ##   (`head_at`, a static function of his file, (this entrance) -> where the top of his head is drawn, if not over the place he stands on: the check's)
 ##   `pair`    true: two bosses in the one scene (doors.gd _partner): the other (`other`) held and posed with him from his wait on, both
 ##             names on the card, both let go as it ends. Without it a pair has its opening as today. `names`: what the card says instead
@@ -196,71 +195,6 @@ class Mark:
 	var dead := false
 
 
-## EVERY SOUND CUT DEAD (`no_sound`): the music, the effects and the voices, on their own buses, by a gain of its own laid on each and
-## taken off again: the player's own levels (audio_opts.gd: the buses' volumes and mutes) are never touched. Out in FALL; back over RISE, the
-## square's own sounds first and the music MUSIC_LATE after. IT ALWAYS COMES BACK: at once while the game is paused or the app is put away (and
-## out again as the scene goes on), as the scene is cut short, and with this node, whatever takes it (the floor left, the game closed).
-class Silence:
-	extends Node
-	const BUSES := ["Effects", "Voices", "Music"]
-	const FALL := 0.05
-	const RISE := 0.3
-	const MUSIC_LATE := 0.15
-	var c
-	var away := false
-	var _gain := {}
-	var _k := {"Effects": 0.0, "Voices": 0.0, "Music": 0.0}
-	var _since := 0.0
-
-	func _ready() -> void:
-		process_mode = Node.PROCESS_MODE_ALWAYS
-
-	func _process(dt: float) -> void:
-		if away or get_tree().paused:
-			_off()
-			return
-		var S: Dictionary = c.spec["no_sound"]
-		var on: bool = not c._out and not c.waiting and c.t >= float(S["from"]) and c.t < float(S["to"])
-		_since = 0.0 if on else _since + dt
-		for b in BUSES:
-			var was: float = _k[b]
-			if on:
-				_k[b] = move_toward(was, 1.0, dt / FALL)
-			elif b != "Music" or _since > MUSIC_LATE:
-				_k[b] = move_toward(was, 0.0, dt / RISE)
-			if _k[b] <= 0.0:
-				_drop(b)
-				continue
-			if not _gain.has(b):
-				_gain[b] = AudioEffectAmplify.new()
-				AudioServer.add_bus_effect(AudioServer.get_bus_index(b), _gain[b])
-			_gain[b].volume_db = maxf(-80.0, linear_to_db(maxf(0.0001, 1.0 - float(_k[b]))))
-
-	func _drop(b: String) -> void:
-		if not _gain.has(b):
-			return
-		var bus := AudioServer.get_bus_index(b)
-		for i in range(AudioServer.get_bus_effect_count(bus) - 1, -1, -1):
-			if AudioServer.get_bus_effect(bus, i) == _gain[b]:
-				AudioServer.remove_bus_effect(bus, i)
-		_gain.erase(b)
-
-	func _off() -> void:
-		for b in BUSES:
-			_k[b] = 0.0
-			_drop(b)
-
-	func _notification(what: int) -> void:
-		if what == NOTIFICATION_APPLICATION_PAUSED:
-			away = true
-			_off()
-		elif what == NOTIFICATION_APPLICATION_RESUMED:
-			away = false
-
-	func _exit_tree() -> void:
-		_off()
-
-
 static var SWEEP_LOG := false
 ## (for the check: the last sweep, {kinds, handed, before, after, t, long, why}; empty before any)
 static var last_sweep := {}
@@ -348,7 +282,6 @@ var _moved := false
 var _pool: Node2D
 ## (his own file, for `own` beats)
 var own = null
-var _silence: Silence = null
 ## (SAFE FRAMING: the box all his entrance's pictures take, round his feet, world units; where his line goes over him, game pixels
 ## from his feet, worked out once; the longest of his lines' widths)
 var _box := Rect2()
@@ -525,10 +458,6 @@ static func begin(boss, h, mn) -> float:
 
 
 func _ready() -> void:
-	if spec.has("no_sound") and _silence == null:
-		_silence = Silence.new()
-		_silence.c = self
-		add_child(_silence)
 	if main != null and main._hud != null:
 		_hud_was = [main._hud.visible, main._mini.visible if main._mini != null else true]
 

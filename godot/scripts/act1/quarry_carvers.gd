@@ -83,7 +83,7 @@ static func lay_foreman(mgr, m: Dictionary, bed: Array, held := 1.0) -> Variant:
 		if c.distance_to(at) > 0.3:
 			face = (c - at).normalized()
 	FM.RING_HOOK = ring
-	var f = FM.spawn(mgr, at, face, true, int(m.get("packId", 900)), {"carvers": "foreman", "carries": m.get("carries", []).duplicate()})
+	var f = FM.spawn(mgr, at, face, true, int(m.get("packId", 900)), {"carvers": "foreman", "carries": m.get("carries", []).duplicate()}, m.get("words", []))
 	if f != null:
 		f.id = int(m.get("id", f.id))
 		f.xp = float(m.get("xp", f.xp)) * held

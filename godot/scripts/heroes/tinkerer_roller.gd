@@ -33,14 +33,14 @@ const SHARE := {"roll": 0.38, "blow": 0.15, "third": 0.46, "sixth": 0.39, "throw
 const COIL := {"blow": 0.4, "beam": 0.1}
 
 const SKILL := {"golem": {"range": 9.0, "verb": "SEND THE GOLEM",
-	"desc": "Send your Golem at an enemy up to 9 tiles away. The Golem rolls through every enemy on the way for %d%% damage, then punches 6 times for %d%% damage. The 3rd punch deals %d%% and the 6th %d%%, and both throw enemies back toward your turrets. Then the Golem rolls on to the next enemy near. HOLD again to send the Golem at someone else at once."}}
+	"desc": "Send your Golem at an enemy up to 9m away. The Golem rolls through every enemy on the way for %d%% damage, then punches 6 times for %d%% damage. The 3rd punch deals %d%% and the 6th %d%%, and both throw enemies back toward your turrets. Then the Golem rolls on to the next enemy near. HOLD again to send the Golem at someone else at once."}}
 const TEXT := {
-	"gunarm": "The Golem's fists become Tesla Coils: every second a spark zaps the nearest enemy for 30% damage, and 2 more enemies near that one. The Golem's 6th punch becomes a beam that hits every enemy in line for 15% damage, and the other punches deal 60% less damage.",
-	"shrapnel": "The Golem's 3rd and 6th punches explode within 1.4 tiles for 60% of the punch's damage.",
+	"gunarm": "The Golem's fists become Tesla Coils: every second a spark zaps the nearest enemy for 30% damage, and 2 more enemies nearby. The Golem's 6th punch becomes a beam that hits every enemy in line for 15% damage, and the other punches deal 60% less damage.",
+	"shrapnel": "The Golem's 3rd and 6th punches explode within 1.4m for 60% of the punch's damage.",
 	"markii": "You can have 2 Golems at once.",
 	"overdrive": "Sending your Golem gives the Golem and your turrets 100% increased attack speed for 5 seconds.",
-	"lightningrod": "After the Golem's 6th punch, enemies within 4 tiles of the Golem attack the Golem instead of you for 3 seconds.",
-	"saddleguns": "A turret thrown onto your Golem rides on the Golem and shoots from there, up to 2. Turrets on the Golem deal 10% more damage, and blow up 30% wider.",
+	"lightningrod": "After the Golem's 6th punch, enemies within 4m of the Golem attack the Golem instead of you for 3 seconds.",
+	"saddleguns": "A turret thrown onto your Golem rides on the Golem and shoots from the Golem's back, up to 2 turrets. Turrets on the Golem deal 10% more damage, and blow up 30% wider.",
 }
 const DOES := {
 	"companyscrip": ["Sending your Golem and Blast Jump have no cooldown. Each use costs gold."],

@@ -55,9 +55,9 @@ static func slot_lines(L) -> Array:
 	var out: Array = []
 	var opens: Dictionary = Words.slot_opens()
 	if L.closed.has("front") and (opens["front"] as Array).size() > 1:
-		out.append("The second word slot IN FRONT now opens at level %d." % int(opens["front"][1]))
+		out.append("The second word slot IN FRONT of your attacks now opens at level %d." % int(opens["front"][1]))
 	if L.closed.has("behind") and (opens["behind"] as Array).size() > 1:
-		out.append("The second word slot BEHIND now opens at level %d." % int(opens["behind"][1]))
+		out.append("The second word slot BEHIND your attacks now opens at level %d." % int(opens["behind"][1]))
 	var order: Array = []
 	var count := {}
 	for w in L.came_back:
@@ -66,7 +66,7 @@ static func slot_lines(L) -> Array:
 		count[w] = int(count.get(w, 0)) + 1
 	if not order.is_empty():
 		var names: Array = order.map(func(w): return str(Words.word(w)["name"]).to_upper() + (" x%d" % int(count[w]) if int(count[w]) > 1 else ""))
-		out.append("Back with your words: %s." % ", ".join(PackedStringArray(names)))
+		out.append("Words given back to you: %s." % ", ".join(PackedStringArray(names)))
 	return out
 
 
@@ -86,10 +86,10 @@ static func run_of(main) -> Dictionary:
 		"gold": loot.gold, "kills": loot.kills,
 		# (how far through the first lessons he is: game.ts save `guide`, its `walked`)
 		"walked": h.walked,
-		# (and the fight's lesson: what it has seen done, game.ts save `guide` met, low, quick, slow, evade, flask)
-		"guide": {"met": main.guide.met, "low": main.guide.low, "quick": main.guide.quick, "slow": main.guide.slow, "evade": main.guide.evade, "flask": main.guide.flask},
+		# (and the fight's lesson: what it has seen done, game.ts save `guide` met, quick, slow, evade)
+		"guide": {"met": main.guide.met, "quick": main.guide.quick, "slow": main.guide.slow, "evade": main.guide.evade},
 		"depth": main.last_floor, "cleared": loot.cleared, "way": main.way_depth,
-		"body": loot.body_searched, "asked": loot.quest_given, "ring": loot.ring_lit, "quest": loot.quest, "caved": loot.stairs_caved, "morning": loot.morning,
+		"body": loot.body_searched, "asked": loot.quest_given, "ring": loot.ring_lit and not (main.town != null and is_instance_valid(main.town) and main.town.word_on_its_way()), "quest": loot.quest, "caved": loot.stairs_caved, "morning": loot.morning,
 		# (THE TOWN'S CAGE COMES UP THROUGH A TRAP DOOR: he has ridden it up from floor 5, and it stands in town)
 		"cageUp": loot.cage_up,
 		# (THE CITY TOWN'S MOMENTS, the gatehouse's: the gate dropped behind him; the Order's banner: city_gate.gd)
@@ -101,10 +101,10 @@ static func run_of(main) -> Dictionary:
 		# (THE CITY TOWN'S OTHER FOUR MOMENTS: the spout, the oven, the shutters, the carts: city_more.gd)
 		"cityWater": loot.city_water, "cityOven": loot.city_oven, "cityShutters": loot.city_shutters, "cityCarts": loot.city_carts,
 		"furnace": loot.furnace, "meld": loot.meld, "meldAsk": loot.meld_ask, "toldCarrier": loot.told_carrier,
-		# (THE FIRST MELD TAUGHT: a meld made, loot.gd FIRST_MELD)
-		"meldTaught": loot.meld_taught,
+		# (THE FIRST MELD TAUGHT: a meld made, loot.gd)
+		"meldTaught": loot.meld_taught, "meldGave": loot.meld_gave,
 		# (THE FIRST BURN, taught at the armourer's hand-in: "due" while it waits, "done" once seen or skipped: loot.gd BURN_TUT)
-		"burnTut": loot.burn_tut,
+		"burnTut": loot.burn_tut, "burnRune": loot.burn_rune,
 		"chainedBeaten": loot.chained_beaten.duplicate(),
 		"chainedTold": loot.chained_told,
 		# (FLOOR 6 LONGER, THE CARVERS' FLOOR: the master mason's mallet fallen for him: act1/quarry_carvers.gd)
@@ -191,10 +191,6 @@ static func run_of(main) -> Dictionary:
 	# (FLOOR 14: a word the Physician holds is written into the save where it would go back to, as if beaten out of him: game.ts
 	# save, inTheSave; the game itself goes on as it is)
 	load("res://scripts/act2/physician.gd").in_the_save(run)
-	# (A BOUGHT HERO'S OWN WORD, EACH, class_words.gd own_word: his own copy had, in his own run; left out till then, so that the file
-	# is as before for every hero who has not)
-	if main.own_word_given:
-		run["ownWord"] = true
 	# (THE STORY'S LINES said to him, story_lines.gd: written only once one has been said)
 	if not loot.story_said.is_empty():
 		run["storySaid"] = loot.story_said.keys()
@@ -216,21 +212,43 @@ static func run_of(main) -> Dictionary:
 		run["riftTold"] = true
 	# (THE PORTAL RUN, portal_run.gd: his level, its place and his deck: written only with its switch on)
 	main.PortalRun.save(main, run)
+	# (ONE WEAPON IN EACH HAND: that his off hand's plain fellow has been given, once: heroes/six_arms.gd both; in the run of those three heroes alone)
+	if load("res://scripts/heroes/six_arms.gd").OFF.has(h.cls):
+		run["bothHands"] = true
 	return run
 
 
 ## What outlasts the character (game/state.ts Meta): the Lexicon and the stash; whether he has been shown how to play.
 static func meta_of(main) -> Dictionary:
 	var meta := _meta_of(main)
-	# (THE WORDS THE PAID HEROES UNLOCK, its switch on: the heroes whose word this save has had, class_words.gd)
-	if preload("res://scripts/class_words.gd").on():
-		meta["classWords"] = main.class_words_given.keys()
 	# (THE PORTAL RUN: what of the town's lines he has heard: town_talk.gd; written only once there is some)
 	if Over.done:
 		meta[Over.DONE] = true
+	# (THE POTION SHOWN, once for every player: potion_lesson.gd)
+	if main.potion_told:
+		meta["potionTold"] = true
+	# (UNDER THE CRIER'S GREAT BELL, once for every player: that it can be struck: act2/crier_fight_fx.gd)
+	if main.bell_told:
+		meta["bellTold"] = true
 	if not main.talk_said.is_empty():
 		meta["townTalk"] = main.talk_said.duplicate(true)
 	return meta
+
+
+## (THE RECORD STONE) The deepest level the hero saved as `run` has beaten: 21, 22 ... past the twentieth.
+static func deepest_of(run: Dictionary) -> int:
+	var deep := int(_num(run.get("endless"), 0))
+	if deep > 0:
+		return 20 + deep - 1
+	var p = run.get("portal")
+	return maxi(clampi(int(_num(run.get("cleared"), 0)), 0, 20), int(_num(p.get("level"), 1)) - 1 if p is Dictionary else 0)
+
+
+## The first start with the stone's records: filled from the heroes that player has.
+static func fill_deepest(main, runs: Array) -> void:
+	for r in runs:
+		if r is Dictionary and str(r.get("cls", "")) != "" and deepest_of(r) > 0:
+			main.deepest[str(r["cls"])] = maxi(int(main.deepest.get(str(r["cls"]), 0)), deepest_of(r))
 
 
 static func _meta_of(main) -> Dictionary:
@@ -247,6 +265,8 @@ static func _meta_of(main) -> Dictionary:
 		"bestDelve": main.best_delve,
 		# (DELVE DEEPER: each hero's deepest, the record stone's leaderboard)
 		"bestDelveBy": main.delve_best_by.duplicate(true),
+		# (THE RECORD STONE: the deepest level beaten with each hero, whatever becomes of the hero; and whose is new since the stone's page was last open: record_page.gd)
+		"deepest": main.deepest.duplicate(), "deepestNew": main.deepest_new.keys(),
 		# (ENDLESS_KEY: the shards of the tablet held, the account's, kept with the stash: game.ts meta.quarters)
 		"quarters": main.quarters,
 		# (the Rim's gate explained, the first time its page opened: inventory.gd _gate_help)
@@ -435,6 +455,15 @@ static func restore_meta(main, m: Dictionary) -> void:
 		main.chalk = {"gone": maxi(0, int(_num(m["chalk"].get("gone"), 0))), "by": m["chalk"].get("by") if m["chalk"].get("by") is Dictionary else {}}
 	main.best_endless = maxi(0, int(_num(m.get("bestEndless"), 0)))
 	main.best_delve = maxi(1, int(_num(m.get("bestDelve"), 1)))
+	main.deepest = {}
+	if m.get("deepest") is Dictionary:
+		for c in m["deepest"]:
+			if int(_num(m["deepest"][c], 0)) > 0:
+				main.deepest[str(c)] = int(_num(m["deepest"][c], 0))
+	main.deepest_new = {}
+	if m.get("deepestNew") is Array:
+		for c in m["deepestNew"]:
+			main.deepest_new[str(c)] = true
 	main.delve_best_by = {}
 	var by = m.get("bestDelveBy", {})
 	if by is Dictionary:
@@ -443,16 +472,14 @@ static func restore_meta(main, m: Dictionary) -> void:
 				main.delve_best_by[str(c)] = {"depth": maxi(0, int(_num(by[c].get("depth"), 0))), "endless": maxi(0, int(_num(by[c].get("endless"), 0)))}
 	main.quarters = int(_num(m.get("quarters"), 0)) & 15
 	main.gate_taught = m.get("gateTaught", false) == true
-	main.class_words_given = {}
-	if m.get("classWords") is Array:
-		for c in m["classWords"]:
-			main.class_words_given[str(c)] = true
+	main.potion_told = m.get("potionTold", false) == true
+	main.bell_told = m.get("bellTold", false) == true
 	main.next_mode = "hardcore" if m.get("mode") == "hardcore" else "normal"
 	# (the mana option gone: always cooldowns, loot.gd set_limit)
 	loot.limit = "cooldown"
 
 
-## (FIRST_MELD, an old save) Has he a melded or ranked word: found (the meta's `known`, read first) or held (the run's words).
+## (An old save) Has he a melded or ranked word: found (the meta's `known`, read first) or held (the run's words).
 static func melded_before(loot, s: Dictionary) -> bool:
 	var W := preload("res://scripts/words.gd")
 	var ids: Array = []
@@ -473,13 +500,12 @@ static func melded_before(loot, s: Dictionary) -> bool:
 static func restore_run(main, s: Dictionary) -> void:
 	# (THE BRAWLER'S COMBOS: a Fourth Globe he holds named The Hat Trick, heroes/brawler5.gd)
 	preload("res://scripts/heroes/brawler5.gd").rename_pieces(s)
-	# (AN ARENA SWORD, a way of the Gladiator's that is gone, is a sword and shield: heroes/six_arms.gd)
-	load("res://scripts/heroes/six_arms.gd").mended(s)
 	var loot = main.loot
+	# (ONE WEAPON IN EACH HAND: a pair of before is the main hand's piece, and its plain fellow given once: heroes/six_arms.gd)
+	load("res://scripts/heroes/six_arms.gd").both(loot, s)
+	load("res://scripts/heroes/six_arms.gd").mended(s)
 	var h = main.hero
 	var q = main.quest610
-	# (A BOUGHT HERO'S OWN WORD, EACH: whether this hero has had his own copy, class_words.gd own_word)
-	main.own_word_given = s.get("ownWord", false) == true
 	# (NORMAL OR HARDCORE: a hero saved before there were modes, Normal: game/modes.ts MODE_BEFORE)
 	main.hero_mode = "hardcore" if s.get("mode") == "hardcore" else "normal"
 	# (ONE LIFE, one_life.gd: whether he has been told; the floor he last rose on; and, closed on the question, the fall it asks of)
@@ -506,7 +532,7 @@ static func restore_run(main, s: Dictionary) -> void:
 	h.walked = maxf(0.0, _num(s.get("walked"), 0.0))
 	var gq = s.get("guide")
 	if gq is Dictionary:
-		for k in ["met", "low", "quick", "slow", "evade", "flask"]:
+		for k in ["met", "quick", "slow", "evade"]:
 			main.guide.set(k, gq.get(k) == true)
 	loot.kills = maxi(0, int(_num(s.get("kills"), 0)))
 	main.last_floor = maxi(1, int(_num(s.get("depth"), 1)))
@@ -564,7 +590,7 @@ static func restore_run(main, s: Dictionary) -> void:
 	loot.furnace = str(s.get("furnace", "")) if s.get("furnace", "") in ["asked", "gear", "out", "done"] else ""
 	loot.meld = str(s.get("meld", "")) if s.get("meld", "") in ["stone", "open"] else ""
 	loot.meld_ask = s.get("meldAsk", false) == true
-	# (THE FIRST MELD TAUGHT, loot.gd FIRST_MELD; a save from before it, the Meldstone given: taught if a melded or ranked word is
+	# (THE FIRST MELD TAUGHT, loot.gd meld_taught; a save from before it, the Meldstone given: taught if a melded or ranked word is
 	# among the words he has found or holds, else it waits: docs/story/first_meld_tutorial.md section 3)
 	if s.has("meldTaught"):
 		loot.meld_taught = s["meldTaught"] == true
@@ -572,6 +598,9 @@ static func restore_run(main, s: Dictionary) -> void:
 		loot.meld_taught = loot.meld == "open" and melded_before(loot, s)
 	# (THE FIRST BURN, loot.gd BURN_TUT: a save from before it has not been shown it, and is not: its hand-in is behind it or not)
 	loot.burn_tut = str(s.get("burnTut", "")) if s.get("burnTut", "") in ["due", "done"] else ""
+	# (a save from before the lesson: his two words came with the stone)
+	loot.meld_gave = str(s["meldGave"]) if s.get("meldGave", "") in ["given", "old"] else ("old" if loot.meld == "open" else "")
+	loot.burn_rune = str(s.get("burnRune", "")) if loot.BurnLesson.DAMAGE.has(str(s.get("burnRune", ""))) else ""
 	loot.told_carrier = s.get("toldCarrier", false) == true
 	loot.chained_told = s.get("chainedTold", false) == true
 	loot.wheel_met = {}
@@ -661,6 +690,10 @@ static func restore_run(main, s: Dictionary) -> void:
 	# (THE PORTAL RUN, no quests: what of one is in his hand, paid: portal_gifts.gd)
 	if main.PortalRun.on() and main.PortalRun.quiet(main):
 		preload("res://scripts/portal_gifts.gd").paid(main)
+	# (a check's hero, WS_REAL: his talents with him, which a save's own way in puts back itself)
+	if s.get("real") == true:
+		main.restore_talents(s)
+		loot.derive()
 	# (back in his town, his life and his flasks full: game.ts restore)
 	h.life = h.max_life
 	loot.potions = loot.POTIONS

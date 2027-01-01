@@ -1,7 +1,7 @@
-## THE TRIAL STONE (daily.gd; the Day Stone, till his word of 26 Dec 2026: “Trial stone, and can it not be in the middle of the floor?”; the files and keys keep the old name): a standing
+## THE RECORD STONE (28 Dec 2026: “I want the weekly level stone thing to be a leaderboard.  Probably have to change the name.”; daily.gd; the Day Stone, then the Trial Stone at his word of 26 Dec 2026: “Trial stone, and can it not be in the middle of the floor?”; the files and keys keep the old name): a standing
 ## stone in an alcove of its own in the town's hall (town.gd IN_THE_ALCOVE), which its rift lights (town_anew.gd stone_light); in the camp where the Lexicon stood. While today's floor is open its rift is full of the friend's cyan, and the light lies on the
 ## floor before it; after the try it is dark. In the cups down its face the seals of the last ten days, today's the last: a bronze
-## stud, for a day without a fall a cut stone alight. Used, it opens the day's panel (daily_panel.gd).
+## stud, for a day without a fall a cut stone alight. Used, it opens the records' page (record_page.gd), and that the day's panel (daily_panel.gd).
 ## Its pictures: src/art/day_stone.ts, assets/daily (tools/godot_day_stone.ts). town.gd lays it as it lays itself (`lay`).
 extends Node2D
 

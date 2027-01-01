@@ -238,6 +238,15 @@ func _tap(b: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n: int
 				slow(m, 0.2, 4.0)
 
 
+## (THE LAST ONE pressed again and again: each is seen out before the next, as a stab after it waits for it (kit.gd). Cut short by the next, it came every 0.13 of a second, and
+## the 0.12 in which nothing touches him behind his enemy became always: he stood before a boss of level 2 unhurt, and felled him in 15 seconds.)
+func _use_skill(i: int, at: Vector2) -> void:
+	if i == 1 and windup.is_empty() and not attack.is_empty() and int(attack["skill"]) == 1 and float(attack["t"]) > 0.0:
+		queued = {"tx": at.x, "ty": at.y, "t": 0.4}
+		return
+	super(i, at)
+
+
 func _hold(from: Vector2, _way: Vector2, to: Vector2, frac: float, n: int, first: bool) -> void:
 	if n > 0 or not first:
 		# (Twin's and Echo's: once more at the one he stands behind)
@@ -264,7 +273,7 @@ func _hold(from: Vector2, _way: Vector2, to: Vector2, frac: float, n: int, first
 	if k > 0 and _needs(best, k) < k or k > 0 and best.rabble:
 		_chain(best, k, frac, to)
 		return
-	_behind(best)
+	_behind(best, k > 0)
 	var fr: float = k * float(N["each"]) if k > 0 else 1.0 / float(_def(1)["dmg"])
 	# (the move's own share is one mark's)
 	if k > 0:
@@ -304,15 +313,16 @@ func _pays(best, k: int, fr: float, frac: float, from: Vector2) -> void:
 	_say({"t": "asPaid", "x": at.x, "y": at.y, "n": k, "fx": from.x, "fy": from.y})
 
 
-## Behind `m`: beyond it from where he came, else at its side, else where he is.
-func _behind(m) -> void:
+## Behind `m`: beyond it from where he came, else at its side, else where he is. (`paid_for`: with marks to spend; only then does nothing touch him for that moment.)
+func _behind(m, paid_for := true) -> void:
 	var u: Vector2 = (m.world - h.world).normalized() if m.world.distance_to(h.world) > 0.01 else h.face
 	for a in [0.0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9]:
 		var p: Vector2 = m.world + u.rotated(a) * (m.r + 0.75)
 		if h._clear(p.x, p.y) and h.monsters.sees(m.world, p):
 			h.world = p
 			break
-	h._invuln = maxf(h._invuln, 0.12)
+	if paid_for:
+		h._invuln = maxf(h._invuln, 0.12)
 	_face(m.world)
 
 

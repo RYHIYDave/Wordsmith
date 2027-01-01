@@ -433,7 +433,7 @@ func _warlock() -> void:
 	await _run(0.15)
 	await _snap("warlock_damning")
 	_line(erupted and B.life < b1 - 40.0 and B.world.distance_to(b_was) > 0.5,
-		"Damning: under the cursed and burning one the ground erupts: struck, every burn paid out at once (%.0f to %.0f), and thrown (%.1f tiles)" % [b1, B.life, B.world.distance_to(b_was)])
+		"Damnation: under the cursed and burning one the ground erupts: struck, every burn paid out at once (%.0f to %.0f), and thrown (%.1f tiles)" % [b1, B.life, B.world.distance_to(b_was)])
 	# THE DEMON'S SMOKE STEP: bursts out where it stops
 	await _run(4.5, func(): return K.charges[2] >= 1, keep)
 	put.call(B, h.world + h.face * 2.0)

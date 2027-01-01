@@ -9,7 +9,7 @@
 ##   beside each, what E would do is "Set a ward-stone piece", and pressing it (E with keys; with fingers its button pressed as a
 ##   finger presses it, touch.gd: claimed by the HUD, then a click) sets a piece: the obelisk goes dark;
 ##   the last set, "THE SIEGE IS BROKEN.", and he can be hurt: struck dead, the way home opens in the middle of his stone ("The siege
-##   magic falters."), he walks onto its way in, and home: "The Sunken Fen, Level 10 cleared. The siege is broken.",
+##   magic falters."), he walks onto its way in, and home: "The Sunken Fen, Floor 10 cleared. The siege is broken.",
 ##   the way open to the eleventh, and the quest log no longer sending him to the obelisks;
 ##   and the quest's line on the screen as it goes ("Set them in the obelisks." while they burn; "Defeat the Drowned Eye." once out).
 ## With `--touch=1` the presses are a finger's; without, keys. `--part=unlit`: his phone as it was before the mend (the obelisks
@@ -232,7 +232,7 @@ func _kill_and_home(boss, f, S: Vector2, loot, touch: bool, unlit: bool) -> void
 	h.world = Vector2(i0 % wmap.w + 0.5, i0 / wmap.w + 0.5)
 	await M._w_until(func(): return M.place != "floor10" and not M._going, 4.0)
 	await _secs(1.2)
-	var home: String = M._said_or_heard("The Sunken Fen, Level 10 cleared. The siege is broken.")
+	var home: String = M._said_or_heard("The Sunken Fen, Floor 10 cleared. The siege is broken.")
 	await _line(M.place == "camp" and home != "" and int(M.way_depth) >= 11, "onto its way in: home to %s, \"%s\"; the way open to floor %d" % [M.place, home, int(M.way_depth)], "home")
 	await _line(not _banner().contains("THE WARD-STONE"), "home, the quest log no longer sends him to the obelisks: %s" % (_banner() if _banner() != "" else "(nothing)"))
 	print("OBELISKS: %d of %d as the game has them (%s%s)%s" % [n - bad.size(), n, "fingers" if touch else "keys", ", unlit" if unlit else "", "" if bad.is_empty() else " (wrong: %s)" % str(bad)])

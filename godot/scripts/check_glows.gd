@@ -1652,7 +1652,7 @@ func uniqueswar(main, hero, dir: String) -> void:
 	var n1: int = U.told.size()
 	K._use_evasive(other.world - (other.world - h.world).normalized() * 0.8, (other.world - h.world).normalized())
 	await M._wait(0.9)
-	_line(U.told.slice(n1).any(func(e): return e["id"] == "widowfall") and other.bleed_t > 0.0, "Widowfall: Leaping Chop lands with a Cleave all round him, and what it strikes bleeds")
+	_line(U.told.slice(n1).any(func(e): return e["id"] == "widowfall") and other.bleed_t > 0.0, "Widowfall: Axefall lands with a Cleave all round him, and what it strikes bleeds")
 	_bare()
 	# SET 1: THE WARHAMMER
 	h.talents = ["warhammer"]
@@ -1962,7 +1962,7 @@ func companions(main, hero, dir: String) -> void:
 			M._inv._pressed(b[0].get_center())
 	_line(C.picked_in("hunt") == "snake", "a press on SNAKE there: the snake picked (%s)" % C.picked_in("hunt"))
 	M._inv._press("close", null)
-	_line(C.pick("snake") == "" and C.pick("bat") == "Take its talent first", "in town the snake picked again; the bat (the wild list's) not till its talent is taken")
+	_line(C.pick("snake") == "" and C.pick("bat") == "Learn the companion's talent first", "in town the snake picked again; the bat (the wild list's) not till its talent is taken")
 	await M._wait(0.4)
 	h.talents.append("wildcompanion")
 	h.talents_changed()
@@ -1974,7 +1974,7 @@ func companions(main, hero, dir: String) -> void:
 	var choices: Array = C.collar_choices()
 	_line(choices == ["hawk", "wolf", "bat", "tortoise"] and C.collar_pick() == "wolf" and kinds.call().size() == 3 and kinds.call().has("wolf"),
 		"the Pack Collar worn: one more, of the others (%s), the next after her hunting pick until picked: %s; out %s" % [choices, C.collar_pick(), kinds.call()])
-	_line(C.pick_collar("tortoise") == "" and C.pick_collar("snake") == "Not that one", "on the collar the tortoise picked; the snake, at her side already, not")
+	_line(C.pick_collar("tortoise") == "" and C.pick_collar("snake") == "The Pack Collar cannot call that companion", "on the collar the tortoise picked; the snake, at her side already, not")
 	await M._wait(0.6)
 	_line(kinds.call().has("tortoise") and not kinds.call().has("wolf"), "out now: %s" % [kinds.call()])
 	# (the gear screen: the collar's row, the tortoise lit)
@@ -2118,23 +2118,13 @@ func lesson(main, hero, dir: String) -> void:
 	_line(G.gesture.get("kind", "") == "flick" and G.point == 2, "the slow one used: the swipe's ghost, the Lunge pointed at (%s, point %d)" % [G.gesture.get("kind", ""), G.point])
 	await M._wait(0.15)
 	await M._snap(dir + "/lesson_flick.png")
-	# HIS LIFE LOW, a flask in hand: its line, the flask pointed at
-	h.unhurt = false
-	h.life = h.max_life * 0.3
-	L.potions = maxi(1, L.potions)
-	await M._wait(0.2)
-	b = G.banner()
-	_line(G.low and ids.call(b).size() == 4 and ids.call(b)[3][0] == "flask" and str(ids.call(b)[3][1]) == "TAP THE FLASK" and G.point == 3, "his life low: %s; pointed at: the flask (%d)" % [ids.call(b)[3] if ids.call(b).size() > 3 else null, G.point])
-	await M._snap(dir + "/lesson_flask.png")
-	L.drink()
 	h.uses[2] = 1
-	h.unhurt = true
 	await M._wait(0.2)
 	b = G.banner()
-	_line(G.flask and not b.has("lines"), "the flask drunk and the Lunge made: the lesson's lines all done, gone (%s)" % b.get("text", "none"))
+	_line(not b.has("lines"), "the Lunge made: the lesson's lines all done, gone (%s)" % b.get("text", "none"))
 	# KEPT IN THE SAVE
 	var run: Dictionary = preload("res://scripts/save.gd").run_of(M)
-	_line(run.get("guide", {}) == {"met": true, "low": true, "quick": true, "slow": true, "evade": true, "flask": true}, "kept in the save: %s" % run.get("guide"))
+	_line(run.get("guide", {}) == {"met": true, "quick": true, "slow": true, "evade": true}, "kept in the save: %s" % run.get("guide"))
 	# WITH A MOUSE: the keys, and no ghost
 	G.quick = false
 	h.uses[0] = 0
@@ -2301,7 +2291,7 @@ func foewords(main, hero, dir: String) -> void:
 	var F = M._foe
 	await M._wait(0.6)
 	# THE ALTAR'S RULES (static, as the game's layProblem)
-	_line(FW.lay_problem(["swift"], "scald", "stronghold") == "" and FW.lay_problem(["swift", "scald"], "frost", "stronghold") == "Already on it"
+	_line(FW.lay_problem(["swift"], "scald", "stronghold") == "" and FW.lay_problem(["swift", "scald"], "frost", "stronghold") == "A rune with the same effect is already burning"
 		and FW.lay_problem(["swift", "scald"], "lightning", "stronghold") == "One element per stronghold" and FW.lay_problem(["swift", "scald"], "poison", "stronghold") == ""
 		and FW.words_weight(["swift", "scald"]) == 3
 		and FW.foe_words_of(["scald"]) == ["fire", "frost", "scald"] and FW.weight("fire2") == 2,
@@ -3481,11 +3471,11 @@ func demonfilm(main, hero, dir: String) -> void:
 	# (the rakes' own stop of a breath gives way to the game's, fx.gd hold, when that already holds the world: seen either way)
 	lines.append("the world held a breath as the rakes land (the rake's own stop, or the game's): %s" % ("seen" if bool(seen.get("rake:stop", false)) or bool(seen.get("rake2:stop", false)) else "not seen"))
 	say.call("DREAD slows the pack near the demon", bool(seen.get("rake:dread", false)))
-	say.call("Damning holds them a moment (stunned %d, staggered %d)" % [int(seen.get("damning:stun", 0)), int(seen.get("damning:stagger", 0))], int(seen.get("damning:stun", 0)) + int(seen.get("damning:stagger", 0)) > 0)
+	say.call("Damnation holds them a moment (stunned %d, staggered %d)" % [int(seen.get("damning:stun", 0)), int(seen.get("damning:stagger", 0))], int(seen.get("damning:stun", 0)) + int(seen.get("damning:stagger", 0)) > 0)
 	say.call("the Smoke Step lands stunning (%d)" % int(seen.get("step:stun", 0)), int(seen.get("step:stun", 0)) > 0)
 	say.call("the Smoke Step leaves the ground burning", bool(seen.get("step:patch", false)))
 	say.call("the demon takes less (%.2f of a blow)" % float(seen.get("guard", 1.0)), float(seen.get("guard", 1.0)) < 1.0)
-	say.call("the cards: Claw Rake %.1f tiles in an arc, Damning every %.1f s" % [float(S["rake"]["range"]), float(S["damning"]["cooldown"])], bool(S["rake"].get("arc", false)) and absf(float(S["damning"]["cooldown"]) - 4.5) < 0.01)
+	say.call("the cards: Claw Rake %.1f tiles in an arc, Damnation every %.1f s" % [float(S["rake"]["range"]), float(S["damning"]["cooldown"])], bool(S["rake"].get("arc", false)) and absf(float(S["damning"]["cooldown"]) - 4.5) < 0.01)
 	lines.append("his own colours: the pack's poison or chill kept off him on %d frames (%s)" % [int(seen.get("kept_off", 0)), ", ".join(seen.get("kept_what", {}).keys())])
 	lines.append("DEMONFILM switch %s: %d wrong" % ["on" if on else "off", wrong[0]])
 	var f := FileAccess.open(dir + "/demonfilm.txt", FileAccess.WRITE)

@@ -10,16 +10,16 @@
   "offerTaken": "The mystic takes the others back."
  },
  "top": {
-  "found": ["A cult STRONGHOLD.", "Its door opens only to a word given to its altar."],
-  "find": ["Find the cult's STRONGHOLD.", "It stands off the road, near the Quarry's far end."],
-  "guards": ["Defeat the GUARDS.", "One carries a word. Its rune bobs over his head."],
-  "take": ["Take the GUARD'S WORD.", "Walk over it."],
-  "spare": ["You need a spare word.", "The guards carry one."],
+  "found": ["A cult STRONGHOLD.", "The stronghold's door opens when you burn a rune on the altar."],
+  "find": ["Find the cult's STRONGHOLD.", "The stronghold stands off the road, near the Quarry's far end."],
+  "guards": ["Defeat the GUARDS.", "One guard carries a word. The word's rune bobs over the guard's head."],
+  "take": ["Take the GUARD'S WORD.", "Walk over the rune to pick up the word."],
+  "spare": ["You need a spare word.", "The guards carry a word."],
   "altar": ["Give the ALTAR a word.", ""],
   "door": ["The seal is broken.", "Go through the door."],
-  "waves": ["Defeat %d WAVES.", "Each one carries the words you burned."],
+  "waves": ["Defeat %d WAVES.", "Every monster carries the words you burned."],
   "page": ["The STRONGHOLD falls.", "Take the runedust and the muster roll page."],
-  "more": ["%d of %d PAGES.", "Every stronghold keeps one. Its seal comes back when you leave the floor."]
+  "more": ["%d of %d PAGES.", "Every stronghold keeps a page. A stronghold's seal comes back when you leave the floor."]
  },
  "altarSub": {
   "keys": "Go up to the altar and press E.",
@@ -27,11 +27,11 @@
   "touch": "Tap the altar."
  },
  "hollow": {
-  "keys": "Click one of your words, then here. Or drag it here.",
-  "touch": "Tap one of your words, then here. Or drag it here.",
-  "pad": "Press A on one of your words, then here."
+  "keys": "Click one of your runes, then this slot. Or drag a rune to this slot.",
+  "touch": "Tap one of your runes, then this slot. Or drag a rune to this slot.",
+  "pad": "Press A on one of your runes, then on this slot."
  },
- "teach": "ONE WORD OPENS IT. MORE MAKE IT HARDER, AND RICHER.",
+ "teach": "ONE RUNE OPENS THE DOOR. EACH EXTRA RUNE ADDS A WORD TO THE MONSTERS AND RUNEDUST TO THE REWARD.",
  "pick": {"slots": ["belt", "amulet", "ring"], "before": 1.8, "apart": 1.6, "most": 10, "low": 6, "high": 20},
  "show": 6.0,
  "meet": 10.0,

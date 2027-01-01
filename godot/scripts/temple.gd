@@ -31,8 +31,8 @@ var sfx
 ## (FLOOR 5'S TWO KEYBEARERS AT THE TEMPLE DOOR, their words on: main.gd KEY_HOLDERS_AT_GATE, KEY_HOLDERS_LINES; key_gate.gd) Both
 ## keepers of its keys stand before it: its first line with no key says so.
 var keepers := false
-const KEEPERS_LINE := "Two chains bar the temple's door. Its keepers hold the keys."
-const MINE_LINE := "Two chains bar the temple's door. Its keys are carried in the mine."
+const KEEPERS_LINE := "Two chains bar the temple's door. The temple's keepers carry the two keys."
+const MINE_LINE := "Two chains bar the temple's door. Two monsters in the mine carry the keys."
 
 var keys := 0
 var need := 2
@@ -88,11 +88,11 @@ func _process(dt: float) -> void:
 		var near: bool = hero.alive and hero.world.distance_to(mid) <= NEAR
 		if near and keys >= need:
 			began = 0.0
-			_say("The keys turn in their locks.", GOOD)
+			_say("Both keys turn, and the chains fall from the temple's door.", GOOD)
 			sfx.play("door", linear_to_db(0.9))
 		elif near and not told:
 			told = true
-			_say("Two chains bar the temple's door. You hold %d of its %d keys." % [keys, need] if keys > 0 else (KEEPERS_LINE if keepers else MINE_LINE), OMEN)
+			_say("Two chains bar the temple's door. You hold %d of the %d keys." % [keys, need] if keys > 0 else (KEEPERS_LINE if keepers else MINE_LINE), OMEN)
 		return
 	began += dt
 	var was := [_chain[0], _chain[1]]

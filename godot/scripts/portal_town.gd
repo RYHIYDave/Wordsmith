@@ -217,7 +217,7 @@ func _locked(pick: Dictionary) -> void:
 	if main._hud == null or far() > LEAVES:
 		return
 	# (every fifth: whose it is, who looks out of it already)
-	main._hud.floor_card = {"name": str(pick["boss"] if bool(pick["big"]) else pick["name"]), "level": "Level %d" % int(pick["level"]), "t": 0.0, "secs": 2.2, "at": 0.66, "size": 5}
+	main._hud.floor_card = {"name": str(pick["boss"] if bool(pick["big"]) else pick["name"]), "level": "Floor %d" % int(pick["level"]), "t": 0.0, "secs": 2.2, "at": 0.66, "size": 5}
 
 
 func _gone(_pick: Dictionary) -> void:
@@ -245,7 +245,7 @@ func home() -> void:
 		main._speech.quip = {}
 		main._speech._arrival = {}
 	if main.loot != null:
-		main.loot.msgs = main.loot.msgs.filter(func(m): return not str(m["text"]).begins_with("The level is won"))
+		main.loot.msgs = main.loot.msgs.filter(func(m): return not str(m["text"]).begins_with("The floor is won"))
 	_placed = true
 
 

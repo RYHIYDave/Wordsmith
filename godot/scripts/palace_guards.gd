@@ -223,22 +223,19 @@ static func stands(P, p: Dictionary) -> bool:
 				_put(P, p, "fx_g%d" % i, "splinter", _eight(f.rotated(deg_to_rad(float(QG.FAN["ways"][i])))), int(t * 24.0 + i) % 2, s, 40.0)
 			return true
 		"kknight:crack":
-			# THE FLOOR BROKEN: its edges thrown up on either side as the crack runs out, one after another; they lie askew, and sink
+			# THE FLOOR BROKEN: six slabs of it tipped up at the cleft's edge, one after another as it runs out; they lie askew, and sink back
 			var C: Dictionary = KN.CRACK
-			var f := Vector2(p["fx"], p["fy"])
-			for i in 14:
-				var u := (i + 0.5) / 14.0
+			for i in SLABS.size():
+				var u: float = SLABS[i][0]
 				var since := t - u * 0.16
 				var sink := clampf((t - float(C["hold"]) + 0.15 * u) / 0.5, 0.0, 1.0)
 				if since < 0.0 or sink >= 1.0:
 					_hide(p, "fx_g%d" % i)
 					continue
 				var h := absi(hash(int(p["x"] * 64.0) * 31 + i * 977))
-				var side := (1.0 if i % 2 == 1 else -1.0) * (0.42 + 0.03 * (h % 10))
-				var w := at + f * lerpf(float(C["from"]), float(C["reach"]), u) + Vector2(-f.y, f.x) * side
 				var k := 0 if since < 0.05 else (1 if since < 0.12 else 2)
 				var jump := 14.0 * sin(clampf(since / 0.16, 0.0, 1.0) * PI)
-				_put(P, p, "fx_g%d" % i, "slab", 0, (h / 10) % 6 + 6 * k, w, jump)
+				_put(P, p, "fx_g%d" % i, "slab", 0, (h / 10) % 6 + 6 * k, _slab_at(p, i), jump)
 				var S: Sprite2D = p["fx_g%d" % i]
 				# (sinking: less and less of it over the floor)
 				if sink > 0.0:
@@ -273,32 +270,11 @@ static func draw(P, p: Dictionary) -> bool:
 				_blot(P, at + Vector2(0.05, 0.03), 0.17, Color("#0d0b18"), 8)
 			return true
 		"kknight:crack":
-			var C: Dictionary = KN.CRACK
-			var f := Vector2(p["fx"], p["fy"])
-			var l := Vector2(-f.y, f.x)
-			var from: float = C["from"]
-			var out := lerpf(from, float(C["reach"]), clampf(t / 0.16, 0.0, 1.0))
-			var shut := 1.0 - clampf((t - float(C["hold"])) / 0.55, 0.0, 1.0)
-			if shut <= 0.0 or out <= from + 0.1:
-				return true
-			# A RIFT with an inside: its lip lit where the light comes, its wall, its dark; broad under the blade, crooked, ending in a point
-			var salt := int(p["x"] * 64.0)
-			for layer in [[1.5, Color("#6f7488")], [1.12, Color("#2b2d48")], [0.72, Color("#0a0916")]]:
-				var a := PackedVector2Array()
-				var b := PackedVector2Array()
-				var n := 16
-				for i in n + 1:
-					var u := float(i) / n
-					var d := from + (float(C["reach"]) - from) * u
-					if d > out:
-						break
-					var side := (float(absi(hash(salt + i * 91)) % 100) / 100.0 - 0.5) * 0.42 * minf(1.0, u * 5.0)
-					var w: float = (0.30 * (1.0 - u) + 0.05) * float(layer[0]) * shut * (0.7 + 0.6 * float(absi(hash(salt + i * 57)) % 100) / 100.0)
-					var c := at + f * d + l * side
-					a.append(Iso.to_screen(c.x + l.x * w, c.y + l.y * w))
-					b.append(Iso.to_screen(c.x - l.x * w, c.y - l.y * w))
-				for i in a.size() - 1:
-					P.draw_primitive(PackedVector2Array([a[i], a[i + 1], b[i + 1], b[i]]), PackedColorArray([layer[1]]), PackedVector2Array())
+			_cleft(P, p, t)
+			return true
+		"kknight:cut":
+			_cut(P, p, at, t)
+			_sparks(P, p, t, false)
 			return true
 		"xbow:show":
 			var m = p.get("src")
@@ -420,7 +396,183 @@ static func air(_P, c: CanvasItem, p: Dictionary) -> bool:
 				return true
 			_bolt(c, m, float(m.h2.act["t"]), float(m.h2.act.get("a", XB.LANE["tiles"])))
 			return true
+		"kknight:cut":
+			_sparks(c, p, float(p["t"]), true)
+			return true
 	return false
+
+
+## THE OVERHEAD BLOW'S CLEFT (kknight.gd CRACK), of one family with the sweep's scratch: how far along it its slabs stand, and on which side
+const SLABS := [[0.13, 1.0], [0.25, -1.0], [0.39, 1.0], [0.5, -1.0], [0.67, 1.0], [0.79, -1.0]]
+const CLEFT_FROM := -0.35
+
+
+## The cleft's middle `u` of the way along it (0 at the blade, 1 its end), and half its breadth there, tiles.
+static func _cleft_at(p: Dictionary, u: float) -> Array:
+	var C: Dictionary = KN.CRACK
+	var f := Vector2(p["fx"], p["fy"])
+	var salt := int(float(p["x"]) * 64.0)
+	var x := u * 15.0
+	var i := int(x)
+	var bend := func(n: int) -> float: return float(absi(hash(salt + n * 91)) % 100) / 100.0 - 0.5
+	var side: float = lerpf(bend.call(i), bend.call(i + 1), x - i) * 0.4 * smoothstep(0.0, 0.12, u)
+	var from: float = float(C["from"]) + CLEFT_FROM
+	# (a point at the blade, broadest a third of the way out, and out in a point)
+	var wide: float = 0.27 * pow(minf(1.0, u / 0.3), 0.75) * pow(clampf((1.0 - u) / 0.7, 0.0, 1.0), 0.8) * (0.72 + 0.56 * (0.5 + float(bend.call(i + 40))))
+	return [Vector2(p["x"], p["y"]) + f * lerpf(from, float(C["reach"]), u) + Vector2(-f.y, f.x) * side, wide]
+
+
+static func _slab_at(p: Dictionary, i: int) -> Vector2:
+	var q := _cleft_at(p, float(SLABS[i][0]))
+	return (q[0] as Vector2) + Vector2(-float(p["fy"]), float(p["fx"])) * float(SLABS[i][1]) * (float(q[1]) + 0.2)
+
+
+## THE CLEFT: deep indigo between two torn edges, its wall a shade lighter where one looks in, its upper lip pale; chips along it; a shade under each slab. It shuts again.
+static func _cleft(P, p: Dictionary, t: float) -> void:
+	var C: Dictionary = KN.CRACK
+	var out := clampf(t / 0.16, 0.0, 1.0)
+	var shut := 1.0 - clampf((t - float(C["hold"])) / 0.55, 0.0, 1.0)
+	if shut <= 0.0 or out <= 0.02:
+		return
+	var f := Vector2(p["fx"], p["fy"])
+	var l := Vector2(-f.y, f.x)
+	# (`l` to the side further from the eye: the upper lip)
+	if l.x + l.y > 0.0:
+		l = -l
+	var salt := int(float(p["x"]) * 64.0)
+	var n := 40
+	var up := PackedVector2Array()
+	var mid := PackedVector2Array()
+	var low := PackedVector2Array()
+	for i in n + 1:
+		var u := out * float(i) / n
+		var q := _cleft_at(p, u)
+		# (while it runs it ends in a point all the while)
+		var w: float = float(q[1]) * shut * minf(1.0, (out - u) * 7.0 + (1.0 if out >= 1.0 else 0.0))
+		var c: Vector2 = q[0]
+		var tear := 0.8 + 0.4 * float(absi(hash(salt + i * 57)) % 100) / 100.0
+		up.append(Iso.to_screen(c.x + l.x * w * tear, c.y + l.y * w * tear))
+		mid.append(Iso.to_screen(c.x + l.x * w * 0.25, c.y + l.y * w * 0.25))
+		low.append(Iso.to_screen(c.x - l.x * w * (1.9 - tear), c.y - l.y * w * (1.9 - tear)))
+	for i in SLABS.size():
+		var u: float = SLABS[i][0]
+		if out > u:
+			# (the shade each throws, to the lower right as all things here do)
+			var g := _slab_at(p, i)
+			var at := Iso.to_screen(g.x, g.y) + Vector2(5, 1)
+			P.draw_colored_polygon(PackedVector2Array([at + Vector2(-15, 0), at + Vector2(-5, -5), at + Vector2(12, -4), at + Vector2(23, 1), at + Vector2(12, 6), at + Vector2(-7, 5)]), Color(0.08, 0.08, 0.24, 0.42 * shut))
+	for i in n:
+		if up[i].distance_to(low[i]) + up[i + 1].distance_to(low[i + 1]) < 0.8:
+			continue
+		# (its wall, seen under the upper lip; and its depth)
+		_quad(P, up[i], up[i + 1], mid[i + 1], mid[i], Color("#33366a"))
+		_quad(P, mid[i], mid[i + 1], low[i + 1], low[i], Color("#1b1b48"))
+	for i in n:
+		var k := minf(1.0, up[i].distance_to(low[i]) / 5.0) * shut
+		if k > 0.12:
+			P.draw_line(up[i] - Vector2(0, 0.6), up[i + 1] - Vector2(0, 0.6), Color(0.72, 0.75, 0.86, 0.9 * k), 1.0 + k)
+			P.draw_line(low[i] + Vector2(0, 0.6), low[i + 1] + Vector2(0, 0.6), Color(0.42, 0.45, 0.62, 0.7 * k), 1.0)
+	for i in 16:
+		var h := float(absi(hash(salt + i * 311)) % 1000) / 1000.0
+		var e := float(absi(hash(salt + i * 173 + 5)) % 1000) / 1000.0
+		var u := 0.06 + 0.86 * (i + h) / 16.0
+		if u > out:
+			continue
+		var q := _cleft_at(p, u)
+		var c: Vector2 = (q[0] as Vector2) + l * (float(q[1]) + 0.12 + 0.4 * e) * (1.0 if i % 2 else -1.0)
+		var s := Iso.to_screen(c.x, c.y)
+		var b := 2.0 + 3.0 * h
+		P.draw_colored_polygon(PackedVector2Array([s, s + Vector2(b, -b * 0.5), s + Vector2(b * 1.5, b * 0.2), s + Vector2(b * 0.5, b * 0.6)]), Color(0.6, 0.63, 0.75, 0.95 * shut))
+		P.draw_line(s + Vector2(b * 0.2, b * 0.75), s + Vector2(b * 1.4, b * 0.5), Color(0.14, 0.14, 0.34, 0.6 * shut), 1.0)
+
+
+static func _quad(P, a: Vector2, b: Vector2, c: Vector2, d: Vector2, col: Color) -> void:
+	P.draw_primitive(PackedVector2Array([a, b, c, d]), PackedColorArray([col, col, col, col]), PackedVector2Array())
+
+
+## THE LOW SWEEP'S POINT ON THE STONE (kknight.gd SWEEP): where it is `deg` round him, `off` tiles nearer to him or further out.
+static func _kiss(p: Dictionary, deg: float, off := 0.0) -> Vector2:
+	var r: float = KN.blade_out(deg) - 0.08 + off
+	return KN.beside(Vector2(p["x"], p["y"]), Vector2(p["fx"], p["fy"]), int(p["hand"]), cos(deg_to_rad(deg)) * r, sin(deg_to_rad(deg)) * r)
+
+
+## How far round the point has cut, `t` seconds after it first touched.
+static func _cut_to(t: float) -> float:
+	return minf(float(KN.SWEEP["cut"][1]), KN.blade_at(t + float(KN.SWEEP["blade"][1][0])))
+
+
+## A SCRATCH IN THE PAVING, as the point goes over it: the stone laid open pale, under it a lip a tone darker than the floor; broadest where the blade was lowest,
+## broken where it skipped, a few chips beside it. Gone after three seconds.
+static func _cut(P, p: Dictionary, _at: Vector2, t: float) -> void:
+	var d0: float = KN.SWEEP["cut"][0]
+	var d1: float = KN.SWEEP["cut"][1]
+	var to := _cut_to(t)
+	var seen := 1.0 - clampf((t - float(KN.SWEEP["cut_long"]) + 0.9) / 0.9, 0.0, 1.0)
+	var salt := int(float(p["x"]) * 64.0)
+	var n := 40
+	var was := Vector2.INF
+	for i in n + 1:
+		var u := float(i) / n
+		var deg := lerpf(d0, d1, u)
+		if deg > to:
+			break
+		var h := float(absi(hash(salt + i * 91)) % 100) / 100.0
+		# (its line all but true: a little out and in, slowly)
+		var q := _kiss(p, deg, 0.035 * sin(u * 9.0 + salt % 7) + 0.012 * (h - 0.5))
+		var now := Iso.to_screen(q.x, q.y)
+		# (it skips where a slab stands lower)
+		if was != Vector2.INF and absf(u - 0.2) > 0.03 and absf(u - 0.62) > 0.02 and absf(u - 0.86) > 0.025:
+			var w := 1.0 + 1.6 * sin(PI * u) * (0.75 + 0.5 * h)
+			P.draw_line(was + Vector2(0, w * 0.5 + 0.7), now + Vector2(0, w * 0.5 + 0.7), Color(0.16, 0.17, 0.38, 0.5 * seen), 1.4)
+			P.draw_line(was, now, Color(0.66, 0.69, 0.8, (0.6 + 0.3 * h) * seen), w)
+		# (chips off its lip)
+		if h > 0.8 and i > 4 and i < n - 4:
+			var c := now + Vector2(24.0 * (h - 0.9), 4.0 + 14.0 * (h - 0.8))
+			P.draw_colored_polygon(PackedVector2Array([c, c + Vector2(3.0, -1.4), c + Vector2(4.6, 0.6), c + Vector2(1.4, 1.8)]), Color(0.6, 0.63, 0.75, 0.9 * seen))
+			P.draw_line(c + Vector2(0.4, 2.0), c + Vector2(4.2, 1.8), Color(0.16, 0.17, 0.38, 0.5 * seen), 1.0)
+		was = now
+
+
+## THE SPARKS OFF IT: steel on stone: short hot streaks thrown on the way the blade goes, up and down again, out within a third of a second.
+## They come off where it bites (KISSES, degrees round him), a fan of them each time. `near`: those nearer to the eye than he is, over the figures; else the rest,
+## under them (from behind they flew across his back).
+const KISSES := [[-44.0, 9], [-8.0, 17], [18.0, 11]]
+static func _sparks(c: CanvasItem, p: Dictionary, t: float, near: bool) -> void:
+	if t > 0.6:
+		return
+	var salt := int(float(p["y"]) * 64.0)
+	var i := -1
+	for z in KISSES.size() * 20:
+		var kiss: Array = KISSES[z / 20]
+		if z % 20 >= int(kiss[1]):
+			continue
+		i += 1
+		var h := float(absi(hash(salt + i * 71)) % 1000) / 1000.0
+		var g := float(absi(hash(salt + i * 131 + 7)) % 1000) / 1000.0
+		var e := float(absi(hash(salt + i * 211 + 3)) % 1000) / 1000.0
+		var deg: float = float(kiss[0]) + 7.0 * (h - 0.5)
+		var a := _kiss(p, deg)
+		if (a.x + a.y > float(p["x"]) + float(p["y"])) != near:
+			continue
+		# (when the point was there)
+		var born := 0.0
+		while born < 0.2 and _cut_to(born) < deg:
+			born += 0.005
+		born += 0.03 * g
+		var u := t - born
+		var life := 0.16 + 0.24 * g
+		if u < 0.0 or u > life:
+			continue
+		var b := _kiss(p, deg + 14.0, -0.35 + 1.5 * e)
+		var way := (Iso.to_screen(b.x, b.y) - Iso.to_screen(a.x, a.y)).normalized() * (90.0 + 420.0 * g * g)
+		var up := 40.0 + 260.0 * h * h
+		var at := func(s: float) -> Vector2: return Iso.to_screen(a.x, a.y) + way * s + Vector2(0, -up * s + 620.0 * s * s)
+		var head: Vector2 = at.call(u)
+		var tail: Vector2 = at.call(maxf(0.0, u - 0.012 - 0.03 * e))
+		var k := u / life
+		c.draw_line(tail, head, Color("#d85a1c") if k > 0.6 else Color("#fab448"), 2.0 if e < 0.6 else 3.0)
+		if k < 0.5:
+			c.draw_rect(Rect2(head - Vector2(1, 1), Vector2(2, 2)), Color("#fff2b8"))
 
 
 ## THE BOLT: half way down the lane as he looses it, at its end in the next moment; the air torn behind it, in rags.

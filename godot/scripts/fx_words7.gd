@@ -3631,7 +3631,7 @@ func read() -> void:
 				continue
 			var p: Vector2 = a["pos"]
 			shots.append({"key": a["node"].get_instance_id() if is_instance_valid(a["node"]) else 0, "x": p.x, "y": p.y, "dx": a["dir"].x, "dy": a["dir"].y,
-				"inWall": not map.open_at(floori(p.x), floori(p.y))})
+				"inWall": not map.sight_at(floori(p.x), floori(p.y))})
 	view = {"hero": hero, "monsters": monsters, "zones": zones, "spirits": spirits, "shots": shots}
 
 

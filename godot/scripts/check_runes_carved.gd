@@ -3,6 +3,7 @@
 ##   menus  the play bar, the bag, the RUNES panel, a rune's card, ATTACKS
 ##   town   the wordsmith's shelf, the meld bench and its flight, the daily floor's panel
 ##   floor  a rune on the ground, over a marked monster, a word found, a word door (a word struck out: check_censor_anew.gd --what=poses --pose=take)
+##   signs  the melds' signs where they flare over what is struck (fx_m52kit.gd _glyph), the words the Physician holds, the letters of a ring's circle (hold_rings.gd; --holdrings=1: the circle itself)
 ##   title  the lexicon, the cards of the heroes that bring a word of their own
 ## Everything is opened by a finger, as check_menus_anew.gd does it, or set down as the game sets it down.
 extends "res://scripts/check_menus_anew.gd"
@@ -34,6 +35,8 @@ func run(main, hero, d: String) -> void:
 			await _bench()
 		"floor":
 			await _floor()
+		"signs":
+			await _signs()
 		"title":
 			await _title()
 			await _cards()
@@ -237,3 +240,66 @@ func _cards() -> void:
 			await _wait(0.4)
 			await _shot("hero_" + str(cc.K["order"][i]))
 	_line(true, "the heroes with a word of their own: %s" % [cc.K["order"].filter(func(c): return preload("res://scripts/class_words.gd").T()["of"].has(c))])
+
+
+const FLARES := [["constellation", "star"], ["splinter", "jolt"], ["frostlock", "lock"], ["web", "wrap"], ["strangler", "vines"], ["anchor", "stun"], ["spore", "puff"], ["coven", "mark"],
+	["jinx", "mark"], ["reel", "hook"], ["doom", "thorn"], ["stagnation", "hold"]]
+
+
+func _signs() -> void:
+	await M.go_to("floor4", "down")
+	await M.get_tree().create_timer(3.0).timeout
+	M._hud.floor_card = {}
+	for q in M._monsters.list:
+		if is_instance_valid(q) and not q.boss:
+			q.visible = false
+			q.world += Vector2(400, 400)
+	var fx = M.fx
+	fx.holds = false
+	for i in FLARES.size():
+		var at: Vector2 = h.world + Vector2(1, -1) * (float(i % 6) - 2.5) * 1.9 + Vector2(1, 1) * (float(i / 6) * 3.4 - 0.6)
+		fx.m52fx.handle({"id": FLARES[i][0], "what": FLARES[i][1], "x": at.x, "y": at.y, "r": 1.0, "m": null})
+	await M.get_tree().create_timer(0.12).timeout
+	await _shot("signs_flare")
+	await M.get_tree().create_timer(1.5).timeout
+	# (the Powder Keg's mark, bare on the ground, half way through its fuse and nearly at its end: the looks from before the attacks' new kit, which a hero without one still has)
+	var Kit = preload("res://scripts/attack_kit.gd")
+	var kit_was: bool = Kit.ON
+	Kit.ON = false
+	await M.get_tree().create_timer(1.0).timeout
+	for q in [[0.55, "keg_half"], [1.2, "keg_hot"]]:
+		M.wakes.list = [{"kind": "rune", "x": h.world.x + 2.6, "y": h.world.y + 2.6, "r": 2.0, "t": q[0], "dur": 1.4, "element": "fire", "dmg": 0.0, "slow": 0.0, "tick": 99.0, "skill": 0, "meld": "powderkeg"}]
+		await M.get_tree().process_frame
+		await M.get_tree().process_frame
+		await _shot(q[1])
+	M.wakes.list = []
+	Kit.ON = kit_was
+	# (--holdrings=1, the rings' switch: a circle of theirs written on the floor round him)
+	if h.rings != null:
+		h.rings.circles.append({"x": h.world.x, "y": h.world.y, "r": 4.0, "t": 0.0, "dur": 1.0, "mode": "write", "col": Color("#ff9a3c"), "n": 14, "spin": 0.2})
+		await M.get_tree().create_timer(0.9).timeout
+		await _shot("signs_ring")
+		await M.get_tree().create_timer(0.6).timeout
+	# (the Physician's word, held over him, and the ring's circles: painted by their own hands on a layer of their own)
+	var c := Control.new()
+	var Ph = load("res://scripts/act2/ph_anew_marks.gd")
+	var Rings = load("res://scripts/hold_rings.gd")
+	var rg = Rings.new()
+	c.draw.connect(func():
+		c.draw_rect(Rect2(0, 0, 1300, 600), Color("#14121f"))
+		var ws := ["splitting", "blight", "contagion", "poison", "frost", "lightning", "guarding", "reaping", "eruption", "shatter", "leech", "culling"]
+		for i in ws.size():
+			Ph._held(c, 50.0 + (i % 6) * 100.0, 60.0 + (i / 6) * 60.0, ws[i], 1.0)
+		c.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
+		for i in Rings.GLYPHS.size():
+			rg._glyph(c, i, Vector2(60.0 + i * 70.0, 200.0), 1.0, Rings.CYAN[3])
+			rg._glyph(c, i, Vector2(60.0 + i * 70.0, 240.0), 2.0, Rings.CYAN[3]))
+	var layer := CanvasLayer.new()
+	layer.layer = 90
+	M.add_child(layer)
+	layer.add_child(c)
+	await _wait(0.4)
+	await _shot("signs_held")
+	layer.queue_free()
+	var none: Array = Carved.words().filter(func(w): return Carved.cells(w).size() != 16 or Carved.cells(w).any(func(r): return r.length() != 16) or "".join(Carved.cells(w)).count("X") + "".join(Carved.cells(w)).count("o") < 20)
+	_line(none.is_empty(), "%d signs of sixteen by sixteen cells; none or next to nothing in: %s" % [Carved.words().size(), none])

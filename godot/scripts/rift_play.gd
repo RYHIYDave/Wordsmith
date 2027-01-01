@@ -95,7 +95,7 @@ const FALLS := 1.5
 const PLACES := {
 	"mere": {
 		"on": [6, 7, 8, 10, 11, 12, 13, 14, 15],
-		"line": "The air tears open. It is cold in there.",
+		"line": "A rift tears open in the air. Cold pours out of the rift.",
 		"held": "In the ice: %s.",
 		"films": ["wolf", "deer", "brute", "skeleton"],
 		"kinds": [
@@ -112,7 +112,7 @@ const PLACES := {
 	# (the open dunes, torn into the dark and the green: its six, art/desert-monsters)
 	"dunes": {
 		"on": [1, 2, 3, 4, 5, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
-		"line": "The air tears open. Heat pours out.",
+		"line": "A rift tears open in the air. Heat pours out of the rift.",
 		"held": "Under the sand: %s.",
 		"films": ["devil"],
 		"kinds": [
@@ -1105,6 +1105,7 @@ func _snap() -> void:
 ## LOST: quick and hard. The light is gone out of it at a stroke, and every stone comes down together.
 func _snapping(dt: float) -> void:
 	look.shine(clampf(1.0 - t / 0.14, 0.0, 1.0))
+	look.calm(clampf(1.0 - t / 0.14, 0.0, 1.0))
 	look.R = maxf(1.0, look.R - dt * 11.0)
 	look.drop(clampf((t - 0.14) / 0.26, 0.0, 1.0))
 	look.rest(clampf((t - 0.14) / 0.3, 0.0, 1.0))

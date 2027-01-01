@@ -311,7 +311,7 @@ func _sections() -> Array:
 			out.append({"title": "MADE WITH " + with_name, "ids": with})
 		if not does.is_empty():
 			does.sort_custom(by_name)
-			out.append({"title": "WHAT THEY DO", "ids": does})
+			out.append({"title": "WHAT WORDS DO", "ids": does})
 		return out
 	if sort == "A-Z" or (sort == "GROUP" and group == "MELDS"):
 		ids.sort_custom(by_name)
@@ -389,9 +389,12 @@ func tile_at(w: String) -> Vector2:
 	return Vector2(-1, -1)
 
 
-## (THE FIRST MELD: the rune the wordsmith's step points at, inventory.gd fm_now; "" none) Its tile's edge pulses in cyan and the
-## guide's arrow bobs over it (guide.gd point_arrow, as on the flask).
-var fm_point := ""
+## A rune's whole tile, in the panel's lay; an empty rect while it is not wholly in view (meld_lesson.gd).
+func tile_rect(w: String) -> Rect2:
+	for it in _items:
+		if it.has("id") and it["id"] == w and tile_shown(w):
+			return Rect2(rect.position + Vector2(float(it["x"]), _top() + float(it["y"]) - scroll) * K, Vector2(_tile_w, TILE_H) * K)
+	return Rect2()
 
 
 ## Is a rune's tile wholly in view in the grid just now?
@@ -401,20 +404,6 @@ func tile_shown(w: String) -> bool:
 			var y: float = _top() + float(it["y"]) - scroll
 			return y >= _top() and y + TILE_H <= _bottom()
 	return false
-
-
-func _fm_pointer() -> void:
-	if fm_point == "" or card != "":
-		return
-	for it in _items:
-		if it.has("id") and it["id"] == fm_point:
-			var y: float = _top() + float(it["y"]) - scroll
-			if y < _top() - 2.0 or y + TILE_H > _bottom() + 2.0:
-				return
-			var x: float = float(it["x"])
-			Guide.point_edge(inv, Rect2(x + 1, y + 1, _tile_w - 2, TILE_H - 2), inv._t)
-			Guide.point_arrow(inv, roundf(x + _tile_w / 2.0), y + 1.0, inv._t)
-			return
 
 
 ## A rune just made: the bag shows it (its group or ALL, no search), scrolled to.
@@ -516,13 +505,18 @@ func _name_room(half: bool) -> float:
 	return 38.0 if half else 37.0
 
 
-func tile_name(nm: String) -> Array:
+## (two words written as one part where they meet)
+const MEETS := {"BLOODBURST": 5, "POWDERKEG": 6, "FROSTBITE": 5, "HAILSTORM": 4, "WILDFIRE": 4}
+## (`must`: in two though it would fit as this measures it)
+func tile_name(nm: String, must := false) -> Array:
 	var s := nm.to_upper()
-	if _w(s, "small") <= _name_room(false):
+	if not must and _w(s, "small") <= _name_room(false):
 		return [s]
 	var sp := s.find(" ")
 	if sp > 0 and (not RUNE_NAMES_FIT or (_w(s.substr(0, sp), "small") <= _name_room(true) and _w(s.substr(sp + 1), "small") <= _name_room(true))):
 		return [s.substr(0, sp), s.substr(sp + 1)]
+	if MEETS.has(s):
+		return [s.substr(0, MEETS[s]) + "-", s.substr(MEETS[s])]
 	var vow := "AEIOUY"
 	var best := int(ceil(s.length() / 2.0))
 	var score := -99.0
@@ -585,7 +579,7 @@ func draw(r: Rect2, smith: bool) -> void:
 	var bot := _bottom()
 	var vh := bot - top
 	if _items.is_empty():
-		_t("NO RUNE OF YOURS MATCHES" if q != "" else "NONE HELD", GRID_X + (_grid_r - GRID_X) / 2.0, top + 30, FAINT, "small", 1, "center")
+		_t("NO RUNE MATCHES" if q != "" else "NONE HELD", GRID_X + (_grid_r - GRID_X) / 2.0, top + 30, FAINT, "small", 1, "center")
 	var partner = null
 	if smith and inv._ms != null and inv._ms.anim.is_empty():
 		if inv.meld_in[0] != null and inv.meld_in[1] == null:
@@ -676,7 +670,7 @@ func draw(r: Rect2, smith: bool) -> void:
 		box_w = sr.size.x - 16.0
 	else:
 		if not typing_now:
-			_t("SEARCH A NAME, A RUNE IN IT, WHAT IT DOES", sr.position.x + 15, sr.position.y + 5, FAINT, "small")
+			_t("SEARCH BY NAME, BY WORD IN A MELD, BY EFFECT", sr.position.x + 15, sr.position.y + 5, FAINT, "small")
 		elif caret:
 			_rect(sr.position.x + 15, sr.position.y + 3, 1, 9, PICK)
 	_hit(Rect2(sr.position.x, sr.position.y, box_w, sr.size.y), "search")
@@ -774,7 +768,6 @@ func draw(r: Rect2, smith: bool) -> void:
 			_box(bx - 8 - bw, by, bw, 18, PICK_BG, PICK)
 			_rect(bx - 8, by + 7, 4, 4, PICK)
 			_t(title, bx - 8 - bw / 2.0, by + 5, TEXT, "normal", 1, "center")
-	_fm_pointer()
 	if card != "":
 		_card(W)
 	inv.draw_set_transform(inv._xf)
@@ -1003,6 +996,9 @@ func _card(W: float) -> void:
 # ---- the pointer ----------------------------------------------------------------------------------------------------------
 
 func _hit_at(at: Vector2) -> Array:
+	# (what is drawn is smaller than what a finger may hit: beside a button, the nearest: slate.gd near)
+	if nu != null:
+		at = nu.S.near(at, hits.filter(func(h): return not h[1] in ["card", "card_away", "card_body", "thumb", "tile"] or h[1] == "card_away" and h[0].size.x < rect.size.x - 1.0).map(func(h): return h[0]))
 	for i in range(hits.size() - 1, -1, -1):
 		if hits[i][0].has_point(at):
 			return hits[i]

@@ -7,6 +7,8 @@ in git (godot/assets/ink/).
   python3 tools/pack_pictures.py                 pack every sheet not packed yet, or whose PNG or list has changed; packs without a PNG go
   python3 tools/pack_pictures.py moth warrior    only the figures so named
   python3 tools/pack_pictures.py --check         every pack opened and held against its PNG, dot by dot; says which sheet has none
+  python3 tools/pack_pictures.py --names         seconds, nothing packed: every name the packer would take is a file it can read, and no list names one that is not there
+                                                 (1 if not). BEFORE EVERY UPDATE: a build goes on without its packs if this file stops, 150 MB bigger, and only its log says so
   (--build also packs the long lists beside the sheets: `lists`)
   python3 tools/pack_pictures.py --build         for the build machines (CI set): nothing while ink.gd's PICTURE_LISTS is off; else packs all,
                                                  and, last of all, takes the packed PNGs away, so that they are not in the app twice
@@ -51,9 +53,25 @@ HEAD = struct.Struct("<4sIIII16s16s")
 MARK = b"WSK3"
 
 
+# (names in the lists that are no file: said by --names)
+MISSING = []
+
+
+def a_file(rel, of):
+    """Whether `rel` (folder/file.png) is a picture there is. An empty name is an old sheet taken out, its place in the list kept so that the others keep theirs:
+    passed over. (26 Dec 2026: the bare folder was taken for a file, and no build was packed for a day.)"""
+    if not os.path.basename(rel):
+        return False
+    if rel.endswith(".png") and os.path.isfile(os.path.join(ASSETS, rel)):
+        return True
+    MISSING.append((rel, of))
+    return False
+
+
 def figures():
     """{a figure's .json: every sheet it names, folder/file.png}. (A sheet two of them name is the first's.)"""
     out, seen = {}, set()
+    MISSING.clear()
     for d in FOLDERS:
         for f in sorted(glob.glob(os.path.join(ASSETS, d, "*.json"))):
             with open(f, encoding="utf-8") as h:
@@ -67,7 +85,7 @@ def figures():
             if not isinstance(j, dict) or "frames" not in j or not isinstance(j.get("sheets"), list):
                 continue
             names = ["%s/%s" % (d, n) for n in list(j["sheets"]) + [p["sheet"] for p in j.get("packs", [])] if n.endswith(".png")]
-            names = [n for n in dict.fromkeys(names) if n not in seen]
+            names = [n for n in dict.fromkeys(names) if n not in seen and a_file(n, "%s/%s" % (d, os.path.basename(f)))]
             seen.update(names)
             if names:
                 out["%s/%s" % (d, os.path.basename(f)[:-5])] = names
@@ -82,9 +100,34 @@ def figures():
     # (the effects, perils.gd: each sheet a figure of its own, for most of a floor's lie on canvases they share)
     with open(os.path.join(ASSETS, "fx", "fx.json"), encoding="utf-8") as h:
         for n in json.load(h)["sheets"]:
-            if os.path.exists(os.path.join(ASSETS, "fx", n)):
+            if a_file("fx/" + n, "fx/fx.json"):
                 out["fx/" + n[:-4]] = ["fx/" + n]
     return out
+
+
+def readable(rel):
+    """"" or why the packer could not take this sheet: its head only, nothing unpacked."""
+    try:
+        with Image.open(os.path.join(ASSETS, rel)) as i:
+            return rel, "" if i.format == "PNG" and i.width > 0 and i.height > 0 else "no PNG: %s" % i.format
+    except (OSError, ValueError, SyntaxError) as e:
+        return rel, "cannot be read: %s" % e
+
+
+def only_names():
+    """What --names says."""
+    figs = figures()
+    todo = [r for v in figs.values() for r in v]
+    with Pool(os.cpu_count()) as pool:
+        bad = [q for q in pool.imap_unordered(readable, todo, chunksize=64) if q[1]]
+    bad += [(r, "named in %s, and no such file" % of) for r, of in MISSING]
+    # (the sets and the long lists are laid out from the same names: that this much of a build goes through)
+    set_jobs(figs, sets(figs))
+    groups = list_groups()
+    for r, why in sorted(bad)[:40]:
+        print("PICTURES: %s: %s" % (r, why))
+    print("PICTURES, THE NAMES: %d sheets of %d figures and %d long lists, %d wrong" % (len(todo), len(figs), sum(len(g[3]) for g in groups), len(bad)))
+    return 1 if bad else 0
 
 
 def whole(rel):
@@ -517,6 +560,8 @@ def main():
     args = sys.argv[1:]
     build, only_check = "--build" in args, "--check" in args
     names = [a for a in args if not a.startswith("--")]
+    if "--names" in args:
+        return only_names()
     if build:
         with open(os.path.join(GODOT, "scripts", "ink.gd"), encoding="utf-8") as f:
             if not re.search(r"^static var PICTURE_LISTS := true", f.read(), re.M):
