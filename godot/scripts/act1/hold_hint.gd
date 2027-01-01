@@ -12,9 +12,9 @@ const NEAR := 8.0
 const READ := 4.0
 const STEPS := ["shut", "altar", "open"]
 const LINES := {
-	"shut": "The cult sealed this door. Burn a rune on the altar and it opens.",
+	"shut": "The cult sealed this door. Burn a rune on the altar to open the door.",
 	"bare": "The cult sealed this door. Come back with a spare rune.",
-	"altar": "Every monster in there gets the runes you burn. Burn more, win more runedust.",
+	"altar": "Every monster behind the door carries the same words as the runes you burn. Each extra rune adds runedust to your reward.",
 	"bareAltar": "Come back with a spare rune.",
 	"open": "Walk in. Five waves, then the runedust is yours.",
 }

@@ -321,6 +321,53 @@ const cleaves = (w: Soldier): C => {
   ]);
   return clip(70, 30, 6, (f) => { const p = k(f), t = f > 20 && f < 30 ? (f % 4 < 2 ? 0.5 : -0.5) : 0; return { ...p, handR: at(p.handR, t, 0, 0), footL: fl(f), footR: fr(f), toeR: f > 31 && f < 56 ? 44 : 0, flick: mod(f / 20, 1), hush: 0 }; }, { hit: 34, sharp: [[32, 35]] });
 };
+/** THE LOW SWEEP (the owner's pick of 26 December: "Both hands low on the sword, he mows a wide half circle in front of him at knee height."), 76
+ *  frames, on 33. He sets his left foot wide and sinks; hips and shoulders go round until his back is seen, the blade low and flat behind him, its
+ *  point over the stones; all of it settles. The hips go first, the shoulders, the arms, the blade last: a half circle at a man's knee, its point
+ *  kissing the floor, so heavy that it drags his right foot round after it. It runs on past him; he catches it, steps, and straightens.
+ *  The sword is said by its way round him (`A`, degrees, to his left), its fall (`E`) and the lie of its flat (`T`): so it goes round him, never through. */
+type Mow = P & { A: number; E: number; T: number };
+const wayRound = (A: number, E: number): V3 => { const a = (A * Math.PI) / 180, e = (E * Math.PI) / 180; return [Math.cos(a) * Math.cos(e), Math.sin(a) * Math.cos(e), Math.sin(e)]; };
+const flatRound = (A: number, E: number, T: number): V3 => { const a = (A * Math.PI) / 180, e = (E * Math.PI) / 180, t = (T * Math.PI) / 180; return [-Math.sin(a) * Math.cos(t) - Math.cos(a) * Math.sin(e) * Math.sin(t), Math.cos(a) * Math.cos(t) - Math.sin(a) * Math.sin(e) * Math.sin(t), Math.cos(e) * Math.sin(t)]; };
+export const SWEEP_HIT = 33;
+const sweeps = (w: Soldier): C => {
+  const R = restOfSoldier(w);
+  const fl = planted(R.footL, [[2, 9, [18, 12, 2.4], 5], [62, 71, R.footL, 4]]);
+  // (dragged: it hardly leaves the floor)
+  const fr = planted(R.footR, [[7, 14, [-12, -11, 2.4], 3], [33, 39, [2, -15, 2.4], 1.2], [52, 60, R.footR, 4]]);
+  const k = keyed<Mow>({ ...R, A: -148, E: 62, T: 20 }, [
+    [0, { both: 0 }] as unknown as Key<Mow>,
+    [9, { hip: [3, 1, -6], hips: [6, 0, -18], chest: [14, 0, -28], head: [-8, 0, 36], handR: [8, -19, 27], both: 1, A: -140, E: 24, elbowR: [-0.7, -1, -0.1], elbowL: [0.3, 0.8, -0.8] }],
+    [21, { hip: [-2, -1, -10], hips: [8, 0, -46], chest: [20, -4, -60], head: [-14, 0, 76], handR: [-8, -22, 20], A: -146, E: -18, T: 6, eyes: 2 }, easeOut],
+    [24, { hip: [-2.6, -1, -11.2], chest: [23, -4, -62] }],
+    [28, { hip: [-3, -1, -11.4], hips: [8, 0, -48], chest: [23, -4, -64], handR: [-9, -22, 19], A: -150, E: -17.6 }],
+    // (THE HIPS FIRST)
+    [31, { hip: [6, 0, -11], hips: [10, 0, -8], chest: [20, -4, -52], head: [-22, 0, 44], handR: [2, -23, 18.4], A: -142, E: -17 }, easeIn],
+    [32, { hip: [10, 1, -11.4], hips: [14, 0, 6], chest: [24, -2, -18], head: [-28, 0, 10], handR: [22, -18, 17], A: -70, E: -18 }, linear],
+    [33, { hip: [13, 2, -12.2], hips: [18, 0, 18], chest: [27, 0, 12], head: [-34, 0, -10], handR: [35, 1, 16.4], A: 2, E: -18.6 }, linear],
+    [34, { hips: [18, 0, 26], chest: [26, 0, 26], head: [-34, 0, -8], handR: [31, 14, 17], A: 36, E: -18 }, linear],
+    [35, { hip: [12, 3, -12], hips: [17, 0, 34], chest: [24, 0, 36], handR: [24, 23, 18], A: 66, E: -16 }, linear],
+    [36, { hips: [16, 0, 40], chest: [22, 0, 44], head: [-30, 0, 0], handR: [17, 27, 19], A: 90, E: -13 }, linear],
+    [38, { hip: [8, 4, -10], hips: [13, 0, 46], chest: [19, 0, 52], head: [-24, 0, -6], handR: [8, 27, 21], A: 121, E: -8 }, linear],
+    [42, { hip: [4, 4, -8.8], hips: [10, 0, 48], chest: [16, 0, 56], head: [-18, 0, -24], handR: [1, 26, 23], A: 146, E: -4 }, easeOut],
+    // (he has it; and hauls it home before him)
+    [50, { hip: [3, 3, -8], hips: [10, 0, 40], chest: [16, 0, 46], head: [-14, 0, -40], A: 140, E: -6, eyes: 1 }],
+    [59, { hip: [2, 0, -5.4], hips: [8, 0, 10], chest: [18, 0, 8], head: [-14, 0, -8], handR: [22, 2, 24], A: 62, E: 26, T: 60 }],
+    [67, { hip: [0, 0, -3], hips: [5, 0, 0], chest: [13, 0, -4], head: [-10, 0, 2], handR: [18, -10, 28], A: -30, E: 70, T: 90, both: 0.5 }],
+    [75, { ...R, both: 0 }],
+  ]);
+  const from = k(67), t0 = wayRound(from.A, from.E), f0 = flatRound(from.A, from.E, from.T);
+  const rest = N(...(R.tool as [number, number, number]));
+  return clip(76, 30, 4, (f) => {
+    const p = k(f), a = clamp01(f / 9), z = clamp01((f - 67) / 8);
+    const s = { ...p, tool: wayRound(p.A, p.E), flat: flatRound(p.A, p.E, p.T) };
+    if (f < 9) { const q = smooth(a), t9 = wayRound(k(9).A, k(9).E), l9 = flatRound(k(9).A, k(9).E, k(9).T); s.tool = norm(lerp3(rest, t9, q)); s.flat = norm(lerp3(R.flat, l9, q)); }
+    if (f > 67) { s.tool = norm(lerp3(t0, rest, smooth(z))); s.flat = norm(lerp3(f0, R.flat, smooth(z))); }
+    // (he strains while it hangs there)
+    const t = f > 22 && f < 28 ? (f % 4 < 2 ? 0.4 : -0.4) : 0;
+    return { ...s, handR: at(s.handR, t), footL: fl(f), footR: fr(f), toeR: f > 28 && f < 54 ? 34 : 0, flick: mod(f / 20, 1), hush: 0 };
+  }, { hit: SWEEP_HIT, sharp: [[28, 40]] });
+};
 /** THE BANNER, 79 frames, in the floor on 41: his left hand goes back over his shoulder for it; up it goes, and opens; he leans back under it, and
  *  drives it down. */
 const FOOT: V3 = [(1.0799270656527187 * TILE3) / 1.97, (0.759948675829691 * TILE3) / 1.97, 0];
@@ -373,7 +420,7 @@ const LISTS: Record<Soldier, () => Record<string, C>> = (() => {
   });
   const knight = (w: Soldier): Record<string, C> => {
     const wk = walks(w, { frames: 36, fps: 30, step: 3, pace: 1.5, high: 5, sway: 2.2, lean: 6, twist: 3, bob: 1.5 });
-    return { idle: stands(w, 32, 11), walk: wk, attack: cleaves(w), die: bows(w), reel: struck(w), setOff: blend(10, restOfSoldier(w), wk.pose(0)), halt: blend(10, wk.pose(0), restOfSoldier(w)), ...(w === 'knight' ? { banner: plantsBanner() } : {}), ...shared(w), fly: lets(w, thrown(w), 1, 12, [-4, -32, 1.6], N(0.8, -0.6, 0), [0.6, 0.8, 0]) };
+    return { idle: stands(w, 32, 11), walk: wk, attack: cleaves(w), sweep: sweeps(w), die: bows(w), reel: struck(w), setOff: blend(10, restOfSoldier(w), wk.pose(0)), halt: blend(10, wk.pose(0), restOfSoldier(w)), ...(w === 'knight' ? { banner: plantsBanner() } : {}), ...shared(w), fly: lets(w, thrown(w), 1, 12, [-4, -32, 1.6], N(0.8, -0.6, 0), [0.6, 0.8, 0]) };
   };
   return {
     partisan: () => guard('partisan', { javelin: hurl('partisan', 69, 29) }), sworder: () => guard('sworder', { javelin: hurl('sworder', 78, 37) }),

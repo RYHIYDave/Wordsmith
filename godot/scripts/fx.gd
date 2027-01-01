@@ -1617,6 +1617,10 @@ func _strewn(x: float, y: float, dx: float, dy: float, reach: float, el: String,
 				bubbles(px, py, 0.3, 2)
 
 
+## The ring of the area struck now is its hero's own (heroes/mage.gd _ring_out: her Nova): no other ring is laid over it.
+var own_ring := false
+
+
 ## An area struck (fx.ts case 'burst').
 func _burst(e: Dictionary) -> void:
 	var x: float = e["x"]
@@ -1656,7 +1660,7 @@ func _burst(e: Dictionary) -> void:
 			wild.landing(x, y, r)
 		elif style == "warp":
 			wild_mage.warp(x, y)
-		elif style == "nova":
+		elif style == "nova" and not own_ring:
 			wild_mage.nova(x, y, r)
 		elif style == "blast":
 			wild_ranger.blast(x, y, r)
@@ -1754,6 +1758,10 @@ func _burst(e: Dictionary) -> void:
 	# the element's body
 	if turn and made != "":
 		kit.pile(made).ring(x, y, r, false)
+	elif own_ring and made.begins_with("page_"):
+		# (no word: her own light on the stones, out to where the ring runs)
+		kit.pile(made).glow_on(Vector2(x, y), r * 0.6, 0.16)
+		kit.pile(made).glow_on(Vector2(x, y), r * 1.0, 0.42, 0.06)
 	elif made != "":
 		kit.pile(made).blast(x, y, r, r > 1.7)
 	elif el == "fire":

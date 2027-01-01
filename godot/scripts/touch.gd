@@ -529,7 +529,8 @@ func _press(action: String) -> void:
 func _thumb_heard(h) -> bool:
 	if not on or h == null or not h.alive or main._title != null or main._cards != null:
 		return false
-	return (main._mini != null and (main._mini.open == "pause" or main._mini._resume_at >= 0)) or (main._inv != null and main._inv.visible) or h.scene_pace > 0.0
+	return (main._mini != null and (main._mini.open == "pause" or main._mini._resume_at >= 0)) or (main._inv != null and main._inv.visible) or h.scene_pace > 0.0 \
+		or (main.potion_lesson != null and main.potion_lesson.state == "thin")
 
 
 ## `keep`: a thumb still on the glass stays what it was (the pause, the bag or a film over the game: the stick pushed before is pushed
@@ -546,6 +547,23 @@ func _release_all(keep := false) -> void:
 		stick["active"] = false
 	aim["active"] = false
 	errand = {}
+
+
+## Every finger on the glass forgotten, and what it had begun (potion_lesson.gd: the game stops under them): one still lying there does nothing till it is put down anew.
+func drop_all() -> void:
+	_release_all()
+	stick["dx"] = 0.0
+	stick["dy"] = 0.0
+	aim["held"] = false
+	_tap = null
+	_poke = null
+	_flick = null
+	_swipehold = null
+	_last_flick = {}
+	_ui = {}
+	_grown = {}
+	_on_flask = {}
+	_on_slab = {}
 
 
 ## (the app put away: no thumb is on the glass when it comes back, whatever was heard of its lifting)

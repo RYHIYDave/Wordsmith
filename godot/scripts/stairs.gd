@@ -160,7 +160,7 @@ func _open(boss, where := -1) -> void:
 			_film = all[opened]
 	_make_pictures()
 	if not OneFloor.here(main):
-		loot.say("A stairwell opens in the floor. The way down.", Color("#8af078"))
+		loot.say("A stairwell opens in the ground. The way down.", Color("#8af078"))
 
 
 func _aside(st: Dictionary, p: Vector2) -> Vector2:

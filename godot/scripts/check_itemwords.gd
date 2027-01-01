@@ -77,7 +77,7 @@ func run(main, _hero, out: String) -> void:
 		loot.bag.append(boots.duplicate(true))
 	var r3: String = loot.split_problem(1)
 	loot.bag = keep
-	_line(r1 == "Nothing on it to share between two" and r2 == "A unique piece will not split" and r3 == "No room in your bag for the second piece", "it will not split: one property ('%s'), a unique ('%s'), with the bag full ('%s')" % [r1, r2, r3])
+	_line(r1 == "Gear needs at least two modifiers to split" and r2 == "Unique gear cannot be split" and r3.begins_with("Your bag is full: the second "), "it will not split: one property ('%s'), a unique ('%s'), with the bag full ('%s')" % [r1, r2, r3])
 	# --- BINDING
 	loot.bag = [helm.duplicate(true), helm2.duplicate(true), boots.duplicate(true)]
 	var b0: Array = _props(loot.bag[0])
@@ -95,7 +95,7 @@ func run(main, _hero, out: String) -> void:
 	var theirs := mp.filter(func(l): return b1.has(l) and not b0.has(l)).size()
 	_line(why == "" and loot.bag.size() == 2 and mp.size() <= 4 and not twice and own >= 1 and int(loot.words["binding"]) == 1,
 		"BINDING two rare helms: one left (bag %d), %d properties (%d its own, %d the other's), never two of a kind (%s): %s" % [loot.bag.size(), mp.size(), own, theirs, groups, ", ".join(mp)])
-	_line(r4 == "Only two pieces of the same kind bind" and r5 == "Bind it to another piece", "it will not bind a helm and boots ('%s'), nor a piece to itself ('%s')" % [r4, r5])
+	_line(r4 == "Only gear for the same slot can be bound together" and r5 == "Pick a second piece of gear to bind", "it will not bind a helm and boots ('%s'), nor a piece to itself ('%s')" % [r4, r5])
 	# --- ON THE GEAR SCREEN, as he would
 	loot.bag = [helm.duplicate(true), helm2.duplicate(true), boots.duplicate(true)]
 	loot.words["splitting"] = 1

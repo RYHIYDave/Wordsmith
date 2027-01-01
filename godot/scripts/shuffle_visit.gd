@@ -495,24 +495,20 @@ static func bosses_anew(data: Dictionary, seed: int, pool: Array, depth: int, ou
 		var was: Array = (m.get("words", []) as Array).duplicate()
 		if was.is_empty() or not boss_as_spawned(m, defs, depth):
 			continue
-		var ws := draw_words(pool, was.size(), rb)
+		# (a word of his for every rune he carries: foe_runes.gd)
+		var had: Array = m.get("carries", [])
+		var ws := draw_words(pool, maxi(was.size(), had.size()), rb)
 		var made := boss_made(m, ws, defs[str(m["kind"])], depth)
 		for k in made:
 			m[k] = made[k]
 		m["words"] = ws
 		m["half"] = []
-		# (what he carries: the first one of his words, as spawn has it; the rest spare drops, kept, one his new words took drawn again)
-		var had: Array = m.get("carries", [])
+		# (what he carries: as many as he did, each one of his words, none twice)
 		if not had.is_empty() and not ws.is_empty():
-			var c: Array = [ws[rb.randi_range(0, ws.size() - 1)]]
-			for i in range(1, had.size()):
-				var w := str(had[i])
-				if c.has(w) or ws.has(w):
-					var spare: Array = pool.filter(func(o): return not c.has(o) and not ws.has(o))
-					if spare.is_empty():
-						continue
-					w = str(spare[rb.randi_range(0, spare.size() - 1)])
-				c.append(w)
+			var left := ws.duplicate()
+			var c: Array = []
+			while c.size() < had.size() and not left.is_empty():
+				c.append(left.pop_at(rb.randi_range(0, left.size() - 1)))
 			m["carries"] = c
 		out["bosses"][int(m["id"])] = {"kind": str(m["kind"]), "was": was, "words": ws.duplicate()}
 

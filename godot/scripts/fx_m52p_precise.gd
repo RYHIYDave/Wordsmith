@@ -603,8 +603,9 @@ func paint_air_more() -> void:
 		var cx := _wx(o.world.x, o.world.y)
 		var cy := _wy(o.world.x, o.world.y)
 		# (the marks of his melds behind, over what they marked)
-		if o.mark_t > 0.0:
-			match str(o.m52.get("mark", "")):
+		var duel: bool = h.m52.duel_on(o)
+		if o.mark_t > 0.0 or duel:
+			match "duelist" if duel else str(o.m52.get("mark", "")):
 				"duelist":
 					var R := ramp("duelist")
 					_ga(1.0)

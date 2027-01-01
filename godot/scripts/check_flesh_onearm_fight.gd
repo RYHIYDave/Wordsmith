@@ -3,6 +3,8 @@
 ##                    `--hold=1` he stays in that act and nobody dies; ends with how often each move found him
 ##   `--what=deadly`  heroes one after another, `--n=2` fights each, `--hands=`: DEADLY lines (run it with --headless)
 ##   `--what=allsigns`  each of his moves that strikes the floor: how much of what it strikes lies under stones that stir, and a still at half its warning and at nine tenths of it
+##   `--what=close`   his loose split (rules: `_still_comes`) at a hero who stands close under him, from eight sides: how much of what it strikes a player sees when 60 of 100 of its warning are
+##                    still to come, a still of each; and one that gives way: how long its flags take to sink
 ##   `--what=acts`    pictures of what the acts are made of: `--pose=` which, a picture every `--every=` frames, nothing written over them
 ## Its hands see what a player sees: the stones that stand up out of the floor (flesh_onearm_fx.gd sign_), the rib in the air, the ring, the hand that walks.
 extends "res://scripts/check_flesh_fight.gd"
@@ -68,6 +70,12 @@ func run(main, _hero, d: String) -> void:
 		for q in shop._put if shop != null else []:
 			if q["what"] in ["candles", "table"]:
 				print("PLAN %s %s" % [q["what"], ((q["scr"] as Vector2) - c).round()])
+		return
+	if M._arg("what") == "close":
+		M.get_tree().process_frame.connect(func() -> void:
+			if is_instance_valid(boss):
+				boss.waits = false)
+		await _close_splits()
 		return
 	if M._arg("what") == "allsigns":
 		M.get_tree().process_frame.connect(func() -> void:
@@ -1344,3 +1352,182 @@ func _seen_at(ai, what: String, X: Dictionary) -> void:
 					beside += int(on and not would)
 			print("SIGN %s: warns %.2f s; strikes %.1f square tiles, %d of 100 of them under loose flags; %.1f square tiles of loose flags, %d of 100 of them beside it" % [what, hit - a, hits / 64.0, roundi(100.0 * told / maxf(1.0, hits)), all / 64.0, roundi(100.0 * beside / maxf(1.0, all))])
 		await _snap("sign_%s_%d" % [what, roundi(at * 10)])
+
+
+## THE SPLIT CLOSE UNDER HIM. Each half tile that is struck is painted over on the floor, once red and once green, under all that stands: what changes between the two pictures is seen.
+## A place counts as told where a loose flag lies on it or on the next one (half a tile), and a third of that flag's place is seen.
+func _close_splits() -> void:
+	load("res://scripts/shadows.gd").NO_RING = true
+	RenderingServer.frame_pre_draw.connect(_bare)
+	h.unhurt = true
+	h.bar_off = true
+	M._speech = null
+	if boss.state == "sleep":
+		boss.wake_up()
+	h.world = M._free_near(boss.world + Vector2(3.0, 2.0))
+	h._place()
+	for k in 30:
+		await _tick()
+	# (his first risen are shown from near, once: each split waits till the picture is the game's own again)
+	var own_view: float = M.get_viewport().get_canvas_transform().get_scale().y
+	var ai = boss.h2
+	ai.great = {"rib": 99.0, "takes": 99.0, "body": 99.0, "throw": 99.0, "ring": 99.0, "shakes": 999.0}
+	var worst := 1.0
+	var low := 1.0
+	var sums := [0.0, 0.0]
+	var n := 0
+	for d in [0.7, 1.1, 1.45]:
+		for s in 8:
+			boss._cd = 99.0
+			ai.bid = "wait"
+			while ai.act != null or not ai._loose.is_empty():
+				await _tick()
+			var f := Vector2.RIGHT.rotated(TAU * s / 8.0)
+			boss.world = M._free_near(ai.hall)
+			ai.gait = ""
+			ai.play(boss, "idle", 0.0, f)
+			h.world = boss.world + f * d
+			h._place()
+			h._turn(-f)
+			# (the two of them alone: those he has raised are sent away)
+			for o in boss.mgr.list.duplicate():
+				if is_instance_valid(o) and o != boss:
+					boss.mgr.list.erase(o)
+					o.queue_free()
+			for k in 6:
+				h.auto_dir = Vector2.ZERO
+				await _tick()
+			var back := 0
+			while back < 20:
+				h.auto_dir = Vector2.ZERO
+				h.world = boss.world + f * d
+				await _tick()
+				back = back + 1 if M.get_viewport().get_canvas_transform().get_scale().y <= own_view + 0.001 and ai.act == null and ai._loose.is_empty() else 0
+			h._place()
+			ai.fx.sign_off()
+			ai._came = -99.0
+			ai.in_act = maxf(ai.in_act, 3.0)
+			var t := 0
+			while ai._loose.is_empty() and t < 60:
+				h.auto_dir = Vector2.ZERO
+				await _tick()
+				t += 1
+			if ai._loose.is_empty():
+				_told_line(false, "none came at %.2f tiles, side %d" % [d, s])
+				continue
+			while not ai._loose.is_empty() and float(ai._loose["t"]) < 0.4 * ai.TOLD:
+				await _tick()
+			if ai._loose.is_empty() or M.get_viewport().get_canvas_transform().get_scale().y > own_view + 0.001:
+				_told_line(false, "%.2f tiles, side %d: not looked at (the picture was not the game's own, or it gave way)" % [d, s])
+				continue
+			var L: Dictionary = ai._loose
+			var wide: float = L.get("wide", 0.6)
+			var struck := {}
+			var o: Vector2 = L["from"]
+			for i in range(floori(o.x * 2.0) - 20, floori(o.x * 2.0) + 21):
+				for j in range(floori(o.y * 2.0) - 20, floori(o.y * 2.0) + 21):
+					var p := (Vector2(i + 0.5, j + 0.5) / 2.0) - o
+					if p.dot(L["f"]) > 0.0 and p.dot(L["f"]) < float(L["far"]) and absf(p.cross(L["f"])) < wide and ai._stands_there(p + o):
+						struck[Vector2i(i, j)] = true
+			var lit := {}
+			for q in ai.fx.sign_:
+				if ai.fx.sign_run > float(q[2]):
+					lit[Vector2i(q[0], q[1])] = true
+			var all := struck.duplicate()
+			all.merge(lit)
+			if s % 2 == 0 or d < 1.0:
+				await _snap("close_%d_%d" % [roundi(d * 100.0), s])
+			var seen: Dictionary = await _seen_of(ai, all)
+			var told := 0
+			var bare := 0.0
+			var hidden := 0
+			for c in struck:
+				bare += float(seen[c])
+				var ok := false
+				for a in [Vector2i.ZERO, Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+					ok = ok or lit.has(c + a) and float(seen[c + a]) >= 1.0 / 3.0
+				told += int(ok)
+				hidden += int(not ok and float(seen[c]) < 1.0 / 3.0)
+			var share := float(told) / maxf(1.0, struck.size())
+			bare /= maxf(1.0, struck.size())
+			worst = minf(worst, share)
+			low = minf(low, bare)
+			sums[0] += share
+			sums[1] += bare
+			n += 1
+			_told_line(share >= 0.9, "%.2f tiles, side %d: strikes %.1f square tiles, %d of 100 told with 60 of 100 of the warning to come (%d of 100 of its ground bare of bodies; of the untold %d behind bodies, %d without a flag)" % [d, s, struck.size() / 4.0, roundi(share * 100.0), roundi(bare * 100.0), hidden, struck.size() - told - hidden])
+	print("CLOSE: %d splits, told %d of 100 in the middle, %d at the worst; its ground bare %d in the middle, %d at the worst" % [n, roundi(100.0 * sums[0] / maxf(1.0, n)), roundi(100.0 * worst), roundi(100.0 * sums[1] / maxf(1.0, n)), roundi(100.0 * low)])
+	# --- one that gives way
+	while ai.act != null or not ai._loose.is_empty():
+		await _tick()
+	ai._came = -99.0
+	while ai._loose.is_empty():
+		await _tick()
+	while float(ai._loose["t"]) < 0.55:
+		await _tick()
+	ai._do(boss, "swing")
+	var t0: float = ai._clock
+	var gone := -1.0
+	var last := 0
+	for k in 40:
+		await _tick()
+		if ai._loose.is_empty() and gone < 0.0:
+			gone = ai._clock
+			t0 = gone
+		if gone >= 0.0 and ai._clock - gone < 0.4 and last < 8:
+			await _snap("gives_%d" % last)
+			last += 1
+		if gone >= 0.0 and "_sinking" in ai.fx and ai.fx._sinking.is_empty():
+			_told_line(ai._clock - t0 <= 0.3, "one that gives way: its flags are down %.2f s after" % (ai._clock - t0))
+			break
+	RenderingServer.frame_pre_draw.disconnect(_bare)
+	print("CLOSE done: %d wrong" % _told_wrong)
+
+
+var _told_wrong := 0
+func _told_line(ok: bool, s: String) -> void:
+	_told_wrong += int(not ok)
+	print("CLOSE %s: %s" % ["OK" if ok else "WRONG", s])
+
+
+## (of each half tile, how much of its place on the picture nobody stands before: 0 to 1)
+func _seen_of(ai, L: Dictionary) -> Dictionary:
+	var n := Node2D.new()
+	ai.fx.loose.add_child(n)
+	var c := [Color.RED]
+	n.draw.connect(func() -> void:
+		for q in L:
+			n.draw_colored_polygon(PackedVector2Array(ai.fx._corners(q, Vector2i.ONE)), c[0]))
+	M.get_tree().paused = true
+	var P: Array = []
+	var X := Transform2D()
+	for k in [Color.RED, Color.GREEN]:
+		c[0] = k
+		n.queue_redraw()
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		P.append(M.get_viewport().get_texture().get_image())
+		X = n.get_global_transform_with_canvas()
+	M.get_tree().paused = false
+	n.queue_free()
+	var out := {}
+	var k: Vector2 = Vector2(P[0].get_size()) / M.get_viewport().get_visible_rect().size
+	for q in L:
+		var S: Array = ai.fx._corners(q, Vector2i.ONE)
+		var mid: Vector2 = (S[0] + S[2]) / 2.0
+		var all := 0
+		var seen := 0
+		for x in range(-14, 15, 2):
+			for y in range(-7, 8, 1):
+				if absf(x) / 16.0 + absf(y) / 8.0 > 0.85:
+					continue
+				var at := Vector2i(((X * (mid + Vector2(x, y))) * k).floor())
+				all += 1
+				if at.x < 0 or at.y < 0 or at.x >= P[0].get_width() or at.y >= P[0].get_height():
+					continue
+				var a: Color = P[0].get_pixelv(at)
+				var b: Color = P[1].get_pixelv(at)
+				if a.r - b.r > 0.25 and b.g - a.g > 0.25:
+					seen += 1
+		out[q] = float(seen) / maxf(1.0, all)
+	return out

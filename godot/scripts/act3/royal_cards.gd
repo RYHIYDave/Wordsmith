@@ -73,12 +73,14 @@ static func hand_name(h: Dictionary, names: Dictionary) -> String:
 	return ""
 
 
-## What a hand pays, in words (paysName).
-static func pays_name(p: Dictionary) -> String:
+## What a hand pays, in words (paysName). `lv`: the level its pieces are made for (loot.gd hand_level), said in place of how many levels that is above the last one he played.
+static func pays_name(p: Dictionary, lv := 0) -> String:
 	var what := "rare" if int(p["rarity"]) == 2 else "magic"
 	var n: int = p["n"]
 	var words := ["", "One", "Two", "Three", "Four"]
 	var s := ("A %s piece" % what) if n == 1 else ("%s %s pieces" % [words[n] if n < words.size() else str(n), what])
+	if lv > 0:
+		return "%s, made for level %d" % [s, lv]
 	var plus: int = p["plus"]
 	return ("%s, %d level%s above you" % [s, plus, "" if plus == 1 else "s"]) if plus > 0 else s
 

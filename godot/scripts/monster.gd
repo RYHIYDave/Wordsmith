@@ -414,6 +414,9 @@ var own_seed := 0.0
 ##   stagger_t, stagger_cd            HEAVY behind's cracked ground: it reels; and how long before that ground can stagger it again
 var burn_t := 0.0
 var burn_dps := 0.0
+## (what kind of damage its burn and his hellfire on it do: an attack has none of its own, only what its words give: “No attack is damage specific without words”)
+var burn_el := "fire"
+var hell_el := "fire"
 ## (THE DEMON's Burn, told once a second: what it has burned and not yet been told, monsters.gd _dots)
 var burn_owed := 0.0
 ## (and over a crowd of them not told by each: what the last such bite came to)
@@ -564,6 +567,9 @@ var _say_kept := {}
 ## (FLOOR 6 LONGER, THE CARVERS' FLOOR: "loose" or "held" for a half-cut golem (held: stuck in the wall, no pace, till torn free),
 ## "foreman" for the foreman, "bed" for the rubblings at the cutting bed's foot: act1/quarry_carvers.gd; "" elsewhere)
 var carvers := ""
+## (who_lives.gd: the kind whose place he has, and that one's size: his own strength is that one's)
+var stood := ""
+var stood_size := ""
 
 
 func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
@@ -587,7 +593,10 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 	speed = m["speed"]
 	pack_id = int(m["packId"])
 	boss = m["boss"]
+	# (a treasure's keeper by his own name: foe_names.gd)
 	title = str(m.get("name", kind))
+	if title.ends_with("Guardian"):
+		title = preload("res://scripts/foe_names.gd").of(kind, title, mgr.main.files_of(mgr.main.place) if mgr != null and mgr.main != null else "", str(kind_def.get("name", "")))
 	altar_word = str(m.get("altarWord", ""))
 	champion = m.get("champion", false)
 	elite = m.get("elite", false)
@@ -596,6 +605,13 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 	_anim_t = m.get("animT", 0.0)
 	shield = float(m.get("shield", 0.0))
 	form = int(m.get("form", 0))
+	# (WHO LIVES ON WHICH FLOOR: whom he stands in for: who_lives.gd)
+	stood = str(m.get("stood", ""))
+	stood_size = str(m.get("stood_size", ""))
+	if m.has("stood_at"):
+		set_meta("stood_at", m["stood_at"])
+	if m.has("breach_keeper"):
+		set_meta("breach_keeper", true)
 	_moves = MM.moves_of(kind, champion)
 	own_seed = float(m.get("seed", randf()))
 	# (what its kind's rules keep about it as the game laid it: floor 14's patients lying in their beds)
@@ -608,9 +624,7 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 		var k: float = float(S["boss"] if boss else S["life"])
 		max_life = maxf(1.0, roundf(max_life * k))
 		life = maxf(1.0, roundf(life * k))
-		var kd: float = float(S.get("boss_dmg", S["dmg"]) if boss else S["dmg"])
-		# (THE PORTAL RUN: a kind too hard on a beginner: portal_run.gd SOFT)
-		kd *= float(S.get("soft", {}).get(kind, 1.0))
+		var kd: float = float(S["dmg"])
 		dmg_min *= kd
 		dmg_max *= kd
 		xp *= float(S["xp"])
@@ -705,6 +719,9 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 	# (THE NEW FIGHTS: his life by which hero comes, one table for all: who_comes.gd)
 	if Anew.new_fight(self, str(m.get("row", "")) == "turnkey"):
 		preload("res://scripts/who_comes.gd").lay_on(self, Anew.fight_name(self, str(m.get("row", "")) == "turnkey"))
+	# (THE PORTAL RUN: how hard he strikes, by his size and the level alone: portal_run.gd HOW HARD IT HITS)
+	if mgr != null and mgr.main != null:
+		preload("res://scripts/portal_run.gd").arm(mgr.main, self)
 	# (the Physician's patients painted anew with his new fight: physician_fight.gd)
 	if CitySmall.CITY_SMALL_ANEW or (kind == "patient" and preload("res://scripts/physician_fight.gd").on()):
 		CitySmall.dress(self)
@@ -1530,7 +1547,7 @@ func _for_spear(dt: float, dist: float) -> bool:
 		_set_list("pickUp", true)
 		mgr.used["pickup"] = mgr.used.get("pickup", 0) + 1
 		return true
-	var way: Vector2 = (at - world) / d if d < 2.5 and mgr.sees(world, at) else mgr.flow_dir(world, _spear["flow"])
+	var way: Vector2 = (at - world) / d if d < 2.5 and mgr.sees(world, at) and mgr.walks(world, at) else mgr.flow_dir(world, _spear["flow"])
 	if way == Vector2.ZERO:
 		return false
 	face = way
@@ -1680,7 +1697,7 @@ func _aim_end(f: Vector2) -> Vector2:
 ## A step toward him: straight when it sees him close, else down the flow field; a bat weaves as it flies.
 func _go(dt: float, to: Vector2, dist: float, sees: bool, given := false) -> bool:
 	# (`given`: the way is `to` itself, a unit step: SMOKE FAIR's way to where it last saw him, lost_way)
-	var way: Vector2 = to if given else (to / dist if sees and dist < 2.5 else mgr.flow_dir(world))
+	var way: Vector2 = to if given else (to / dist if sees and dist < 2.5 and (kind == "bat" or mgr.walks(world, world + to)) else mgr.flow_dir(world))
 	if way == Vector2.ZERO:
 		return false
 	if kind == "bat":
@@ -1732,7 +1749,7 @@ func lost_way() -> Vector2:
 	var d := cw_seen - world
 	if d.length() < 0.4:
 		return Vector2.ZERO
-	if mgr.sees(world, cw_seen):
+	if mgr.sees(world, cw_seen) and mgr.walks(world, cw_seen):
 		return d.normalized()
 	return mgr.flow_dir(world)
 
@@ -2366,16 +2383,18 @@ func _fly(dt: float) -> void:
 
 ## FLAME in front (game.ts hitMonster, `r.ignite`): it burns `dps` a second for 3 s (`secs`: LASTING longer, FLEETING shorter);
 ## burning already, it burns as hard as the harder of the two, and its time begins again.
-func set_alight(dps: float, secs := 3.0) -> void:
+func set_alight(dps: float, secs := 3.0, el := "fire") -> void:
 	# (whose Burn: a ground's says so itself after this, wakes.gd _ground_burn)
 	burn_ground = false
 	if burn_t <= 0.0:
 		_tell({"t": "ignite", "x": world.x, "y": world.y})
 		_burn_out()
 		burn_dps = dps
+		burn_el = el
 	elif dps > burn_base():
 		# (a fiercer fire on it: the melds' heat already on its burn on this one too)
 		burn_dps = dps * burn_k
+		burn_el = el
 	burn_t = secs
 
 
