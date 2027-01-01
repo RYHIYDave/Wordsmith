@@ -43,9 +43,12 @@ const ANSWER: Record<string, Record<string, unknown>> = {
 const SAID = (n: string): string => n.replace(/^orb/, 'hold');
 const lists: Record<string, FirstList> = {
   stand: list('stand', Math.round(STAND.long * 12.5), { fps: 12.5 }), run: list('run', Math.round(RUN.long * 30), { stride: stride(RUN) }), run_hold: list('run_hold', Math.round(RUN_HOLD.long * 30), { stride: stride(RUN_HOLD) }),
-  town_stand: list('town_stand', Math.round(STAND_TOWN.long * 6), { fps: 6 }), town_run: list('town_run', Math.round(RUN_TOWN.long * 30), { stride: stride(RUN_TOWN) }),
+  town_stand: list('town_stand', Math.round(STAND_TOWN.long * 10), { fps: 10 }), town_run: list('town_run', Math.round(RUN_TOWN.long * 30), { stride: stride(RUN_TOWN) }),
 };
 for (const [n, m] of Object.entries(MOVES)) {
+  // (where one cast follows hard on another: from its third picture to where the two are one, all the game takes of it)
+  if (n.includes('_next')) { lists[SAID(n)] = { ...list(n, n.startsWith('orb') ? 7 : n.startsWith('big') ? 5 : 4), shot: (side, i) => paintedMage(n, Math.max(2, i), side) }; continue; }
+  if (n === 'run_off') { lists[n] = list(n, Math.round(RUN.long * 30), { stride: stride(RUN) }); continue; }
   const pics = Math.round(m.long * 30) + (m.round ? 0 : 1), many = n === 'big_on' ? 45 : m.fps === 30 ? pics : Math.round(m.long * m.fps) + 1, a = ANSWER[n.replace(/_walk\d$/, '')];
   lists[SAID(n)] = list(n, many, { ...(m.fps === 30 ? {} : { fps: m.fps }), ...(m.hit === undefined ? {} : { hit: m.hit }), ...(a ? { blow: a, over: (side, i) => strokeFor(n, i, side), path: { at: [m.hit! - 1, m.hit! + 3], of: (f) => { const s = mageAt(m, f / m.fps).s; return { ...spanOf(m, f), mid: lerp3(s.ribs, s.neck, 0.5) }; } } } : {}) });
 }

@@ -16,7 +16,7 @@ import type { Shot } from './bake';
 export type Side = (typeof SIDES)[number];
 export const NAME: Record<Side, SideName> = { front: 'se', back: 'ne', toward: 's', frontL: 'sw', sideL: 'w', backL: 'nw', away: 'n', side: 'e' };
 export const CANVAS = { w: 380, h: 300, ax: 190, ay: 200 };
-const LOOPS: Record<string, [MageMove, number]> = { stand: [STAND, 12.5], run: [RUN, 30], run_hold: [RUN_HOLD, 30], town_stand: [STAND_TOWN, 6], town_run: [RUN_TOWN, 30] };
+const LOOPS: Record<string, [MageMove, number]> = { stand: [STAND, 12.5], run: [RUN, 30], run_hold: [RUN_HOLD, 30], town_stand: [STAND_TOWN, 10], town_run: [RUN_TOWN, 30] };
 
 /** `m` with all it goes on from before it, and how many pictures (30 a second) those take. */
 function chain(m: Move): { film: MageMove; before: number } {
@@ -33,7 +33,7 @@ export function filmFor(name: string): MageFrame[] {
   let f = FILMS.get(name);
   if (!f) {
     const m = MOVES[name];
-    if (m) { const { film, before } = chain(m), all = filmOf(film, 30, /walk/.test(name) ? RUN : STAND).slice(before), each = 30 / m.fps; f = each === 1 ? all : all.filter((_, i) => i % each === 0); }
+    if (m) { const { film, before } = chain(m), all = filmOf(film, 30, /walk|^run/.test(name) ? RUN : STAND).slice(before), each = 30 / m.fps; f = each === 1 ? all : all.filter((_, i) => i % each === 0); }
     else { const [l, fps] = LOOPS[name]; f = filmOf(l, fps); }
     FILMS.set(name, f);
   }

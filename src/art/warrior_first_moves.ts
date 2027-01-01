@@ -204,7 +204,8 @@ const struckB: WfMove = {
 
 // --- HIS FALL, 75 pictures, as the game tells it today: never on his knees and never on his face. The blow spins him right round to his own trailing blade; he hoists the hilt over his head and
 // drives it into the floor; he hangs on it, sinking; his right hand slips; he turns under the hilt, the left hand last to let go, and sits down against the flat of it, one knee up, his arm
-// on the knee. He looks up once more. The head sinks, the hand slides off the knee, and the light behind his slit goes out.
+// on the knee; he slides off the blade to his right and lies flat, and the light behind his slit goes out. He lies by picture 40 of the 75 (the game plays them over 1.55 s and stops the world
+// 1.03 s after the blow that killed him: godot/scripts/first/whole.gd --plan=falls).
 const DRIVEN: V3 = [-32, 0, 47.6];
 const fall: WfMove = (() => {
   const [gx, gy, gz] = DRIVEN, own = B0.stance;
@@ -214,35 +215,37 @@ const fall: WfMove = (() => {
   const hang: P = { ...feet([-15, -11, 0], [-5, 10, 0], -184, [8, 30]), px: -11.4, pz: -11, yaw: -180, twist: 0, pitch: -6, bend: -16, side: 0, hunch: 8, faceTurn: -180, faceUp: -30, ...grip() };
   const sat: P = { lfx: 3.5, lfy: 9 - own, lfz: 0, lfp: 0, lft: -352, lk: -356, lkUp: 74, rfx: 15.6, rfy: -9 + own, rfz: 0.6, rfp: -52, rft: -392, rk: -372, rkUp: 60, px: -18.2, pz: -28, yaw: -364, twist: 0, pitch: -14, bend: 4, side: 2, hunch: 6, shrug: 0, faceTurn: -360, faceTilt: 0, wAz: -180, wEl: -90, wRoll: 90 };
   const R1 = (x: number, y: number, z: number): P => ({ rhIn: 2, rhx: x, rhy: y, rhz: z });
+  const FLAT: P = { ...sat, px: -10, py: -17, pz: -29.6, roll: 86, yaw: -352, twist: -6, pitch: 4, bend: 4, side: -4, hunch: 3, faceTurn: -338, faceUp: -6, faceTilt: 6, lfx: 15, lfy: 15 - own, lfz: 3.4, lfp: -50, lft: -300, lk: -330, lkUp: 8, rfx: 22, rfy: 4 + own, rfz: 0.8, rfp: -56, rft: -318, rk: -350, rkUp: 4, ...R1(16, -50, 2) };
   const keys = letGo(flow([
     at(0, { wAz: -193 }),
     at(1, { px: -4, pz: -9.4, yaw: -48, twist: -34, pitch: 0, bend: -8, faceUp: -14, ...FORE(27, 7, 1.5, -8), ...REAR(-28.5, -3, 1.6, 14) }, hold(-4, -17, 30, -194, -20)),
     at(3, { px: -11, pz: -11, yaw: -66, twist: -46, pitch: -12, bend: -24, side: 2, faceUp: 38, faceTilt: 12, faceTurn: -20, ...FORE(18, 8, 7, -22), ...REAR(-28.5, -3, 0, 0) }, hold(-13, -17, 36, -194, -27)),
     // (it spins him: the left foot is carried across)
-    at(7, { px: -12, pz: -10, yaw: -108, twist: -38, pitch: -5, bend: -6, side: 5, faceTurn: -92, faceUp: 6, lfx: 6, lfy: 0, lfz: 5, lfp: 6, lft: -80, lk: -78, rfx: -20, rfy: 5, rfz: 2.2, rfp: 24, rft: -116, rk: -112 }, hold(-22, -15, 47, -189, -36), { wRoll: 30 }),
-    at(11, { ...feet([-15, -11.2, 0.6], [-7, 10.6, 1], -172, [0, 26]), px: -13, pz: -4.6, yaw: -164, twist: -12, pitch: 2, bend: 5, side: 0, faceTurn: -168, faceUp: 6 }, hold(-31, -1, 69, -182, -72), { wRoll: 76 }),
+    at(6, { px: -12, pz: -10, yaw: -108, twist: -38, pitch: -5, bend: -6, side: 5, faceTurn: -92, faceUp: 6, lfx: 6, lfy: 0, lfz: 5, lfp: 6, lft: -80, lk: -78, rfx: -20, rfy: 5, rfz: 2.2, rfp: 24, rft: -116, rk: -112 }, hold(-22, -15, 47, -189, -36), { wRoll: 30 }),
+    at(9, { ...feet([-15, -11.2, 0.6], [-7, 10.6, 1], -172, [0, 26]), px: -13, pz: -4.6, yaw: -164, twist: -12, pitch: 2, bend: 5, side: 0, faceTurn: -168, faceUp: 6 }, hold(-31, -1, 69, -182, -72), { wRoll: 76 }),
     // (over his head: a moment, all of him drawn up under it)
-    at(13.4, { ...feet([-15, -11, 0], [-5, 10, 0], -183, [0, 30]), px: -13, pz: -2.4, yaw: -179, twist: 0, pitch: 4, bend: 9, hunch: 0, faceTurn: -180, faceUp: 14 }, grip(76, -89)),
+    at(11, { ...feet([-15, -11, 0], [-5, 10, 0], -183, [0, 30]), px: -13, pz: -2.4, yaw: -179, twist: 0, pitch: 4, bend: 9, hunch: 0, faceTurn: -180, faceUp: 14 }, grip(76, -89)),
     // (DRIVEN IN, and he goes down on it)
-    at(15, hang, { pz: -9, pitch: -8, bend: -22, hunch: 14, faceUp: -36 }),
-    at(16.5, hang, { pz: -13, pitch: -9, bend: -24, hunch: 16, faceUp: -44 }),
-    at(20, hang, { pz: -11.4, faceUp: -26 }),
-    at(25, hang, { pz: -13, side: 4, bend: -15, faceUp: -10 }),
-    at(30, hang, { pz: -15.4, bend: -20, hunch: 12, faceUp: -38 }),
+    at(12.4, hang, { pz: -9, pitch: -8, bend: -22, hunch: 14, faceUp: -36 }),
+    at(13.6, hang, { pz: -13, pitch: -9, bend: -24, hunch: 16, faceUp: -44 }),
+    at(16, hang, { pz: -11.4, faceUp: -26 }),
+    at(18.5, hang, { pz: -13, side: 4, bend: -15, faceUp: -10 }),
+    at(21, hang, { pz: -15.4, bend: -20, hunch: 12, faceUp: -38 }),
     // (the right hand slips; he turns under the hilt, the left hand last)
-    at(34, hang, { pz: -18.5, bend: -12, side: -6, yaw: -200, faceTurn: -196, faceUp: -36, px: -11 }, R1(gx + 13, 15, 24)),
-    at(38, { ...feet([-10, -10, 1.6], [-4, 8.6, 0], -234, [10, 0]), lkUp: 48, rkUp: 40, px: -10.6, pz: -22.5, yaw: -246, twist: 14, pitch: -5, bend: -5, side: -4, faceTurn: -236, faceUp: -24, wAz: -180, wEl: -90, wRoll: 90 }, R1(1, 17, 17)),
-    at(42, { ...feet([0, -1, 3], [8, 2, 3], -304, [-10, -14]), px: -16.6, pz: -26.4, yaw: -312, twist: 6, pitch: -9, bend: 2, faceTurn: -304, faceUp: -12, lkUp: 60, rkUp: 50, wAz: -180, wEl: -90, wRoll: 90 }, R1(2, -16, 12)),
-    at(47, sat, { faceUp: 4, pz: -28.6, bend: 7 }, R1(-11, -20, 9)),
-    at(53, sat, { faceUp: 18, faceTurn: -352, bend: 1 }, R1(-11, -20, 8.4)),
-    at(64, sat, { bend: 9, hunch: 16, faceUp: -36, faceTilt: 9, faceTurn: -356 }, R1(-10, -20, 8.2)),
-    at(74, sat, { bend: 10, hunch: 18, faceUp: -44, faceTilt: 12, faceTurn: -358 }, R1(-10, -20, 8.2)),
-  ]), [[0, 0, [0, 0, 0]], [15, 0, [gx, 0, gz + 8.2]], [15.4, 1, [gx, 0, gz + 8.2]], [31, 1, [gx, 0, gz + 8.2]], [34, 1, [gx + 0.6, -0.4, gz + 6]], [38, 1, [gx + 3.4, -1.6, gz - 1]], [42, 1, [gx + 13, 12, 31]], [47, 1, [6, 10, 24.4]], [58, 1, [6, 10, 23.6]], [66, 1, [1, 18, 12]], [69, 1, [0, 20, 8]], [74, 1, [0, 20, 7.8]]]);
+    at(24, hang, { pz: -18.5, bend: -12, side: -6, yaw: -200, faceTurn: -196, faceUp: -36, px: -11 }, R1(gx + 13, 15, 24)),
+    at(27, { ...feet([-10, -10, 1.6], [-4, 8.6, 0], -234, [10, 0]), lkUp: 48, rkUp: 40, px: -10.6, pz: -22.5, yaw: -246, twist: 14, pitch: -5, bend: -5, side: -4, faceTurn: -236, faceUp: -24, wAz: -180, wEl: -90, wRoll: 90 }, R1(1, 17, 17)),
+    at(30, { ...feet([0, -1, 3], [8, 2, 3], -304, [-10, -14]), px: -16.6, pz: -26.4, yaw: -312, twist: 6, pitch: -9, bend: 2, faceTurn: -304, faceUp: -12, lkUp: 60, rkUp: 50, wAz: -180, wEl: -90, wRoll: 90 }, R1(2, -16, 12)),
+    at(32.5, sat, { faceUp: 4, pz: -28.6, bend: 7 }, R1(-11, -20, 9)),
+    // (the head sinks; he slides off the blade to his right, and lies)
+    at(35.5, sat, { roll: 24, py: -5, bend: 8, hunch: 12, faceUp: -28, faceTilt: 12, faceTurn: -356 }, R1(0, -28, 5)),
+    at(38.5, FLAT, { roll: 70, pz: -27.4 }),
+    at(40, FLAT), at(41.5, FLAT, { roll: 79, faceTilt: 4 }), at(43.5, FLAT), at(74, FLAT),
+  ]), [[0, 0, [0, 0, 0]], [12.4, 0, [gx, 0, gz + 8.2]], [12.8, 1, [gx, 0, gz + 8.2]], [21.7, 1, [gx, 0, gz + 8.2]], [24, 1, [gx + 0.6, -0.4, gz + 6]], [27, 1, [gx + 3.4, -1.6, gz - 1]], [30, 1, [gx + 13, 12, 31]], [32.5, 1, [6, 10, 24.4]], [35.5, 1, [6, 2, 20]], [38.5, 1, [16, -24, 9]], [40.5, 1, [17, -27, 2.6]], [74, 1, [17, -27, 2.6]]]);
   const free = (f: number, a: number, b: number): number => Math.max(0, Math.min(1, (f - a) / (b - a)));
   return { name: 'fall', n: 75, fps: 30, wind: [0, 0, 0], keys, more: (f) => ({
-    burn: 1 - free(f, 56, 70),
-    glow: 1 - free(f, 60, 74),
-    ...(f > 31 ? { stands: { guard: [gx, gy, gz - WF_SWORD.guard] as V3, point: [0, 0, -1] as V3, across: [0, 1, 0] as V3 }, limp: [free(f, 40, 46) * 0.8 + free(f, 58, 68) * 0.2, free(f, 31, 36) * 0.8 + 0.2 * free(f, 44, 50)] as const } : {}),
+    burn: 1 - free(f, 42, 58),
+    glow: 1 - free(f, 44, 62),
+    ...(f > 21.7 ? { stands: { guard: [gx, gy, gz - WF_SWORD.guard] as V3, point: [0, 0, -1] as V3, across: [0, 1, 0] as V3 }, limp: [free(f, 28, 33) * 0.8 + free(f, 36, 42) * 0.2, free(f, 21.7, 25) * 0.8 + 0.2 * free(f, 31, 36)] as const } : {}),
   }) };
 })();
 

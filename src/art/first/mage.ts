@@ -13,7 +13,7 @@ import { Solid7, along as rows, paint7, ramp7, ring, steady } from '../anew_soli
 import type { Drawn7, RGB } from '../anew_solid';
 import { about, add, along, cross, dot, len, lerp3, mul, norm, sub } from '../skeleton';
 import type { Skeleton, V3 } from '../skeleton';
-import { ARM, MAGE_BUILD, SIDES, staffOf } from './mage_bones';
+import { MAGE_BUILD, SIDES, staffOf } from './mage_bones';
 import type { SideName } from './mage_bones';
 import { LOCKS, MANTLE_COLS, TAILS, hatFrame } from './mage_loose';
 import type { MageFrame } from './mage_loose';
@@ -411,7 +411,7 @@ function staff(b: Solid7, M: Record<string, number>, s: Skeleton, W: ReturnType<
 function handLight(dr: Drawn7, st: Stage, f: MageFrame): void {
   const { s, more, t } = f, px = dr.px, L = more.light;
   if (L <= 0.05 || more.open < 0.3) return;
-  const r = L < 2 ? 2.3 + 1.3 * L : 4.9 + (L - 2) * 1.9, P = palmOf(more), fa = norm(sub(s.handL, s.elbowL)), c = add(add(s.handL, ARM === 'A' ? f.lit ?? [0, 0, 0] : [0, 0, 0]), add(mul(P, r + (ARM === 'A' ? 2.6 + 2.6 * clamp(2 - L) : 2.6)), mul(flatTo(add(mul(fa, 0.75), [0, 0, 0.75]), P), 2.4))), [cx, cy] = st.at(c), near = st.near(c);
+  const r = L < 2 ? 2.3 + 1.3 * L : 4.9 + (L - 2) * 1.9, P = palmOf(more), fa = norm(sub(s.handL, s.elbowL)), c = add(add(s.handL, f.lit ?? [0, 0, 0]), add(mul(P, r + 2.6 + 2.6 * clamp(2 - L)), mul(flatTo(add(mul(fa, 0.75), [0, 0, 0.75]), P), 2.4))), [cx, cy] = st.at(c), near = st.near(c);
   const put = (x: number, y: number, z: number, col: string): void => { const X = Math.round(x), Y = Math.round(y), k = (Y * px.w + X) * 4; if (X < 1 || Y < 1 || X >= px.w - 1 || Y >= px.h - 1 || dr.z[Y * px.w + X] > near + z + 3) return; const v = rgba(col); for (let i = 0; i < 4; i++) px.d[k + i] = i < 3 ? v[i] : 255; };
   const core = L < 2 ? 1.1 : r * 0.62, ball = Math.ceil(core);
   // (three threads round it, each a tilted ring that turns its own way; the far half first, then the light, then the near half)

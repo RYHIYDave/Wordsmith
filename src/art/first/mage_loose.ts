@@ -245,7 +245,9 @@ export function filmOf(m: MageMove, fps = 30, before: MageMove = STAND): MageFra
     for (; done < Math.round(f * every); done++) { const t = (done + 1) * dt, [s, more] = skel(m, t); sw.step(s, more, t, dt, m.pace ?? 0, m.loops ? (m.long < 1 ? m.long * 2 : m.long) : 2.4); trail(s.handL); }
     const [s, more] = skel(m, f / fps);
     was.unshift(staffOf(s, more.slide).crystal);
-    out.push({ lit: add(sub(lit, s.handL), back), t: f / fps, s, more, loose: sw.now(), was: was.slice(0, 8), air: [more.windX - (m.pace ?? 0), more.windY, more.windZ] });
+    // (it stays over her palm: never lower than it, never farther off than a hand's breadth)
+    const o = add(sub(lit, s.handL), back), far = Math.hypot(...o), near = mul(o, far > 4 ? 4 / far : 1);
+    out.push({ lit: [near[0], near[1], Math.max(-0.8, near[2])], t: f / fps, s, more, loose: sw.now(), was: was.slice(0, 8), air: [more.windX - (m.pace ?? 0), more.windY, more.windZ] });
   }
   return out;
 }

@@ -1,8 +1,8 @@
 // THE MAGE: WHAT SHE DOES BESIDES STANDING AND CASTING (art/first/mage_moves.ts): her casts and her Beam as she goes, ahead, aside and back; her roll; how she is struck and how she falls.
 import { about, sub } from '../skeleton';
 import type { V3 } from '../skeleton';
-import { MAGE_BUILD, PACE, onToes } from './mage_bones';
-import { CASTS, FR, NEXT, POSER } from './mage_moves';
+import { MAGE_BUILD, PACE, RUN, RUN_HOLD, onToes, poseAt as bonesAtRun } from './mage_bones';
+import { CASTS, FR, NEXT, POSER, orbNext } from './mage_moves';
 import type { K, Move, N, P } from './mage_moves';
 
 const { at, H, F, G, L, R, move, HOME, CALM, BRACE, STORM, HOSE } = POSER;
@@ -47,6 +47,17 @@ for (let way = 0; way < 4; way++) {
   for (const m of [one, two, three, ...(way % 2 ? [] : [asSheGoes(CASTS.orb, way, 20)])]) WALKS[m.name] = m;
 }
 for (const m of [asSheGoes(CASTS.ball, 0, NEXT), asSheGoes(CASTS.spear, 0, NEXT + 1)]) WALKS[m.name] = m;
+// (and where one follows hard on another, both hands on it already: their first pictures)
+for (const m of [...[0, 1, 2, 3].map((w) => asSheGoes(CASTS.tap1_next, w, 5)), asSheGoes(CASTS.ball_next, 0, 5), asSheGoes(CASTS.spear_next, 0, 5), ...[0, 2].map((w) => asSheGoes(orbNext([10, -7, -11]), w, 7))]) WALKS[m.name] = m;
+
+// SHE RUNS ON AND HER LEFT LETS GO OF THE STAFF: one turn of the run, from both hands on it (RUN_HOLD) to the light before her (RUN): the hand comes up and round in ten pictures, then the light kindles.
+const runN = (r: typeof RUN, t: number): N => { const { q, more } = bonesAtRun(r, t), p = { ...q, ...more, ...(q.lhIn === 3 ? { grip: q.lhx } : {}) } as P; return move('r', [at(0, p), at(1, p)]).pose(0); };
+export const run_off: Move = { name: 'run_off', long: RUN.long - FR, fps: 30, pose: (t) => {
+  const a = runN(RUN_HOLD, t), b = runN(RUN, t), u = clamp((t * 30) / 11), k = u * u * (3 - 2 * u), o = {} as N;
+  for (const f of Object.keys(b) as (keyof N)[]) o[f] = a[f] + (b[f] - a[f]) * k;
+  o.grip = a.grip; o.light = b.light * clamp((t * 30 - 9) / 5);
+  return o;
+} };
 
 // THE BEAM AS SHE WALKS: the game takes the picture by how far she has gone, backwards as she backs away (godot/scripts/heroes/big/mage.gd PAINTED: one turn of it is 2.576 tiles); `big_walk1` and `big_walk3`
 // are to her left and to her right.
@@ -92,12 +103,12 @@ export const struck_f = move('struck_f', [
   at(3, HOME, { px: -14, pz: -11, yaw: -30, twist: -48, pitch: -14, bend: -24, side: 2, faceUp: 32, faceTilt: 14, ...R(8, -1, 8, -22, -10, -8), mouth: 0.8, light: 0, windX: -700, windZ: 200 }, H(-10, -23, 44, -30, 20), F(4, 19, 42, 0)),
   at(5, HOME, { px: -13, pz: -12, yaw: -26, twist: -46, pitch: -9, bend: -14, side: 4, faceUp: 20, faceTilt: 8, ...R(9, -1, 5, -14, -10, -8), mouth: 0.4, light: 0 }, CALM, H(-6, -22, 42, -24, 12), F(4, 18, 39, 0)),
   at(7.5, HOME, { px: -3, pz: -13, pitch: 14, bend: 16, side: 2, faceUp: -6, light: 0 }, CALM, H(10, -15, 30, 0, -12), F(11, 12, 31, 0)),
-  at(10, HOME, { px: -4, pz: -10.5, pitch: 11, bend: 9 }),
+  at(10, HOME, { px: -4, pz: -10.5, pitch: 11, bend: 9, light: 0.3 }),
   at(12, HOME),
 ]);
 export const struck_b = move('struck_b', [
   at(0, HOME),
-  at(1.2, HOME, { px: 3, pz: -10, pitch: 2, bend: -18, faceUp: 26, ...L(-13, 2.5, 5, 40, 40, 26), windX: 300, windZ: 300 }, H(6, -20, 38, 10, 14), F(8, 16, 36, 0)),
+  at(1.2, HOME, { px: 3, pz: -10, pitch: 2, bend: -18, faceUp: 26, ...L(-13, 2.5, 5, 40, 40, 26), windX: 300, windZ: 300 }, H(6, -20, 38, 10, 14), F(18, 15.5, 36.5, 0)),
   at(3, HOME, { px: 9, pz: -14, yaw: 4, twist: -30, pitch: 10, bend: -24, faceUp: 44, faceTilt: -12, ...L(-4, 2, 8, 54, 30, 20), mouth: 0.8, light: 0, windX: -500, windZ: 200 }, H(12, -24, 46, 14, 34), F(15, 20, 38, 0)),
   at(5, HOME, { px: 6, pz: -19, pitch: 22, bend: 22, faceUp: -18, ...L(-6, 2, 5, 46, 34, 24), light: 0, windX: -700 }, H(20, -17, 28, 4, -14), F(21, 13, 27, 0)),
   at(8, HOME, { px: -1, pz: -14, pitch: 16, bend: 14, faceUp: -6, ...L(-13, 2.5, 4, 26, 42, 28), light: 0, windX: -500 }, H(13, -15, 31, 2, -10), F(14, 11, 29, 0)),
@@ -122,5 +133,5 @@ export const fall = move('fall', [
 ], { fps: 15 });
 
 /** All she does, by the names the game knows (tools/first/bake.ts says them; `nova`, `ball`, `spear` and `big_walk1`, `big_walk3` are her own: godot/scripts/first/mage.gd). */
-export const MOVES: Record<string, Move> = { ...CASTS, ...WALKS, roll, struck_f, struck_b, fall };
+export const MOVES: Record<string, Move> = { ...CASTS, ...WALKS, run_off, roll, struck_f, struck_b, fall };
 void sub; void G;

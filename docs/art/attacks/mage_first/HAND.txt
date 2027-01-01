@@ -1,25 +1,38 @@
-ok    the Wave, standing, four and then she stands: free hand at most 11.0 a picture, 0.16 of her height
-ok    two, and she stands: free hand at most 11.4 a picture, 0.17 of her height
-ok    three, and she stands: free hand at most 10.9 a picture, 0.16 of her height
-ok    the Wave as she goes, way 0: free hand at most 0.0 a picture, 0.00 of her height
-ok    the Wave as she goes, way 1: free hand at most 0.0 a picture, 0.00 of her height
-ok    the Wave as she goes, way 2: free hand at most 0.0 a picture, 0.00 of her height
-ok    the Wave as she goes, way 3: free hand at most 0.0 a picture, 0.00 of her height
-ok    ball, twice and then she stands: free hand at most 11.8 a picture, 0.18 of her height
-ok    spear, twice and then she stands: free hand at most 12.0 a picture, 0.18 of her height
-ok    orb: free hand at most 10.5 a picture, 0.16 of her height
-ok    nova: free hand at most 13.0 a picture, 0.20 of her height
+ok    the Wave, standing, four and then she stands: free hand at most 7.5 a picture, 0.11 of her height
+ok    two, and she stands: free hand at most 7.8 a picture, 0.12 of her height
+ok    three, and she stands: free hand at most 7.4 a picture, 0.11 of her height
+ok    she runs, and the Wave as she goes, way 0, four, and runs on: free hand at most 3.6 a picture, 0.05 of her height
+ok    she runs, and the Wave as she goes, way 1, four, and runs on: free hand at most 3.6 a picture, 0.05 of her height
+ok    she runs, and the Wave as she goes, way 2, four, and runs on: free hand at most 5.0 a picture, 0.08 of her height
+ok    she runs, and the Wave as she goes, way 3, four, and runs on: free hand at most 3.6 a picture, 0.05 of her height
+ok    she stops after Wave 1 as she goes: free hand at most 7.5 a picture, 0.11 of her height
+ok    she stops after Wave 2 as she goes: free hand at most 7.8 a picture, 0.12 of her height
+ok    she stops after Wave 3 as she goes: free hand at most 7.4 a picture, 0.11 of her height
+ok    ball, twice and then she stands: free hand at most 8.1 a picture, 0.12 of her height
+ok    ball as she goes, twice, and she runs on: free hand at most 3.5 a picture, 0.05 of her height
+ok    ball as she goes, and she stops: free hand at most 8.1 a picture, 0.12 of her height
+ok    spear, twice and then she stands: free hand at most 10.4 a picture, 0.16 of her height
+ok    spear as she goes, twice, and she runs on: free hand at most 3.5 a picture, 0.05 of her height
+ok    spear as she goes, and she stops: free hand at most 10.4 a picture, 0.16 of her height
+ok    orb: free hand at most 9.9 a picture, 0.15 of her height
+ok    nova: free hand at most 9.3 a picture, 0.14 of her height
 ok    the Orb as she goes: free hand at most 9.9 a picture, 0.15 of her height
-ok    the Ball as she goes: free hand at most 0.0 a picture, 0.00 of her height
-ok    the Spear as she goes: free hand at most 0.0 a picture, 0.00 of her height
-ok    the Beam: free hand at most 12.7 a picture, 0.19 of her height
+ok    the Orb as she goes, and she stops: free hand at most 9.9 a picture, 0.15 of her height
+ok    she runs with both hands on it, and stops: free hand at most 2.4 a picture, 0.04 of her height
+ok    the Beam: free hand at most 7.5 a picture, 0.11 of her height
 ok    the Beam as she goes: free hand at most 0.0 a picture, 0.00 of her height
-ok    she runs, and lets go: free hand at most 10.8 a picture, 0.16 of her height
-ok    she stands: free hand at most 0.2 a picture, 0.00 of her height
-ok    in town: free hand at most 0.0 a picture, 0.00 of her height
-ok    she runs in town: free hand at most 3.2 a picture, 0.05 of her height
-ok    her roll: free hand at most 5.0 a picture, 0.08 of her height
-ok    struck from before: free hand at most 10.4 a picture, 0.16 of her height
-ok    struck from behind: free hand at most 10.1 a picture, 0.15 of her height
-ok    she falls: free hand at most 10.8 a picture, 0.16 of her height
+ok    hard on Wave 1: the Orb, a Wave, the Nova: free hand at most 9.9 a picture, 0.15 of her height
+ok    hard on Wave 2: the Orb, a Wave, the Nova: free hand at most 9.9 a picture, 0.15 of her height
+ok    hard on Wave 3: the Orb, a Wave, the Nova: free hand at most 9.9 a picture, 0.15 of her height
+ok    hard on Wave 1: the Beam: free hand at most 0.0 a picture, 0.00 of her height
+ok    hard on Wave 2: the Beam: free hand at most 0.0 a picture, 0.00 of her height
+ok    hard on Wave 3: the Beam: free hand at most 0.0 a picture, 0.00 of her height
+ok    hard on each other as she goes: free hand at most 9.9 a picture, 0.15 of her height
+ok    from a run into the Beam: free hand at most 0.0 a picture, 0.00 of her height
+ok    she stands, runs, stands: free hand at most 3.1 a picture, 0.05 of her height
+ok    in town: free hand at most 2.7 a picture, 0.04 of her height
+ok    her roll: free hand at most 8.7 a picture, 0.13 of her height
+ok    struck from before: free hand at most 6.3 a picture, 0.09 of her height
+ok    struck from behind: free hand at most 5.7 a picture, 0.09 of her height
+ok    she falls: free hand at most 9.4 a picture, 0.14 of her height
 ALL RIGHT

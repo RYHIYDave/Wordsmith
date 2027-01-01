@@ -37,6 +37,7 @@ func pic(a, side: int, list: int, i: int) -> Dictionary:
 	var own := _own(a, side, list)
 	if own.is_empty():
 		return super(a, side, list, i)
+	_in_hand()
 	_clock = h._clock
 	_t = float(own[1]) / float(lists[own[0]]["fps"])
 	return _shown(own[0], own[1], own[2])
@@ -104,6 +105,10 @@ func _whirl_ends(side: int, dt := -1.0) -> Array:
 		_w = {}
 		return []
 	return ["hold_end", j, _w["to"]]
+
+
+func winds() -> bool:
+	return not _w.is_empty() and not _w.has("over") and (now.get("name", "") in ["hold_in", "hold_on"] or (now.get("name", "") == "hold" and int(now["i"]) > 2 and int(now["i"]) < 15))
 
 
 ## THE AXE, THE MAUL (heroes/warrior_arms.gd, first/thrower.gd)

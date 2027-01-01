@@ -1890,7 +1890,7 @@ func _draw_doll(box: Rect2, feet: Vector2) -> void:
 	if anew != null and anew.lists.has("doll"):
 		if _doll_first != anew.file:
 			_doll_first = anew.file
-			_doll_new = preload("res://scripts/first/card_art.gd").of(hero.cls, anew.arms, anew.skin, true)
+			_doll_new = preload("res://scripts/first/card_art.gd").of(hero.cls, anew.arms, anew.skin, "doll")
 		if _doll_new != null:
 			art = _doll_new
 			first = _doll_new
@@ -1933,6 +1933,9 @@ func _draw_doll(box: Rect2, feet: Vector2) -> void:
 	_doll_tails.step(_dt, p.get("tails", []), ax, ay, 1.0, 0.0, 0.0)
 	_doll_tails.refresh()
 	var at := feet
+	# (THE HEROES FIRST are drawn taller than those before them: all a little smaller here, at one size)
+	if art == _doll_new and art != null:
+		u = (2.5 if Slate.ON else 1.5) * K
 	# (his far claw reaches further out than his wing: a little to the left, so that all of him is in the box)
 	if hero.cls == "demon":
 		at += Vector2(-6.0 * K, -10.0 * K)
