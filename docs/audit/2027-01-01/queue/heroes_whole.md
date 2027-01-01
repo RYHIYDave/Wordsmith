@@ -20,6 +20,13 @@ B. THE POSES, BEFORE THE WORK. One landscape page, JPG, 2000 dots wide at most: 
 C. Then the eight sides, the effects, the game, the sounds already in the repo.
 D. ONE FILM, 25 to 40 seconds, 1266 x 584, 30 a second, with sound, under 13 MB: every move once or twice in a true fight on a rich floor, good light, real crowds and one big enemy, the hero always moving; no buttons, numbers, captions or banners. One still of each move. Report "<HERO>: WHOLE, FOR HIS YES": what was ticked off in hero_attacks.md, line by line; force cards; what is weak; what was not checked.
 
+### The film is about the HERO (the first one came back for this)
+- CLOSE. The hero's body is at least a quarter of the picture's height all the time: the ordinary floor's camera, and nearer still if needed (whole steps only, so that the dots stay square). Never a boss room's wide camera.
+- NOTHING HANGS OR STANDS BEFORE THE HERO: no chandelier, pillar or roof over the stage. An open, evenly lit floor whose ground is calm and unlike the hero's own colours. No arena with the background round it.
+- FIRST THE MOVES ALONE, about 12 seconds: two or three enemies, each hit of the combo and each big move clearly seen once, a breath between them, from at least three sides. THEN THE CROWD, 12 to 15 at a time, and one big enemy.
+- THE DEAD DO NOT PILE UP ROUND THE HERO: the fight moves on over the floor; enemies who leave little behind.
+- The strongest picture of each move is readable on a phone held at arm's length: who hits, with what, which way.
+
 ## Before you report: look yourself, eight times enlarged and at the phone's size
 Arms have bones and bend only where arms bend, hands are hands; the weapon points where he fights and is held as one really holds it; cloth, scarf and smoke stream behind one who runs; nothing passes through anything; no face, no horn, no tail where none should be; nothing between the legs; the same character as in the approved figure, the same colours; the thin dark line as approved.
 
