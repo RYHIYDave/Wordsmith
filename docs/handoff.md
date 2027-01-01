@@ -99,6 +99,16 @@ The Turnkey rests (art/turnkey-page 5e552d047). The finished bosses from range: 
 
 ## 6. What comes next
 
+- **1 JANUARY 2027, THE HEROES' NEW ATTACKS (order `docs/audit/2027-01-01/queue/heroes_whole.md`, his picks `docs/audit/2026-12-30/queue/hero_attacks.md`).** One film a hero, yes or no; a yes goes to join/new-heroes at once.
+  BRAWLER art/first-brawler-whole 4fd0b5acd: HIS YES (“Yes, that's him (Recommended)”), being joined and switched on alone: the next update (iPhone 116, Android 1.0.56, Windows 1.0.149).
+  MAGE art/first-mage-whole: film of fd27f7517 “Nope that looks worse”, “Just her off arm.  Looks really bad and unnatural”; of two arms side by side (30b2d24e5) HIS PICK is A, the light over her open hand; being finished with it.
+  SPELLSLINGER art/first-spellslinger-whole: “It’s good but I think his arms are a little too rigid.  And his wands are a little too close to guns”; the new wands 15e27fd78: HIS YES (“Yes, these (Recommended)”); being baked; he sees the film once more.
+  GLADIATOR: the old film refused (“He needs his own hook”): THE CROWD ARMS HIM, order `docs/audit/2027-01-01/queue/gladiator_crowd.md`, art/gladiator-crowd; swipe and hold open until he has seen the weapons. NOT to be joined: art/first-gladiator-whole.
+  WARRIOR art/first-warrior-whole b838be74b (sent back: a pale oval over his belly, the sword behind his neck when he lies), ASSASSIN art/first-assassin-whole 5b5bf662a (sent back: marks that stay when the enemy is gone, Dagger Storm stands still), RANGER art/first-ranger-blows, CANNONEER art/first-cannoneer-whole: none of them seen by him yet.
+  MEMORY: the Warrior's bake.ts and first/first.gd (small sheets, loaded when first shown, let go after 6 s) are the ones for every hero. Still to begin: Tinkerer, Cleric, Necromancer, the Demon last.
+- **THE SHOPS' VERSION (in main, switched off): SETTLED, 1 January.** His yes to its look; no signal = he rises for free; Reaping comes with the Necromancer. All three are how it is built. Left: the two stores' product lists, Google's and Apple's forms (docs/publishing/RELEASE.md on feat/release-build).
+- **THE SIX NEW WORDS** feat/hero-words 44873da09: built and working; four signs drawn better, then the list of 210 melds' names, then his look.
+
 - What he finds as he plays: that comes before everything else.
 - A scene never counts on where the hero stands (“A hero has a 99% to not be standing where you think they're going to be standing.”).
 - HIS LIST OF 26 DECEMBER. LIVE since the fourth and fifth update: the Cleric's walk, the Guardian's swing no larger than his club, the moonlight of level 1 that comes only through openings one can see, the plain map
