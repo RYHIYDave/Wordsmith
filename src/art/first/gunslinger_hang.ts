@@ -28,8 +28,8 @@ export function scarfRoot(s: Skeleton): V3[] {
   const [f, l, u] = s.upper;
   return [[-4.0, 6.6, 1.6], [-5.6, 4.6, 2.0], [-6.6, 2.4, 2.0], [-7.0, 0.0, 1.6]].map(([a, b, c]) => at3(s.neck, f, a, l, b, u, c));
 }
-/** What his cloth is given at a moment. `phase` (radians, a whole number of rounds in a loop): the wave that runs down the scarf and, weaker, down the tails; none if not given. */
-export function tailsNow(s: Skeleton, wind: V3, floor = 0.7, phase?: number): Now[] {
+/** What his cloth is given at a moment. `phase` (radians, a whole number of rounds in a loop): the wave that runs down the scarf and, weaker, down the tails; none if not given. `spread`: how hard a turn throws the two tails out to their sides. */
+export function tailsNow(s: Skeleton, wind: V3, floor = 0.7, phase?: number, spread = 0): Now[] {
   const wave = (k: number, n: number, off: number): Now['wave'] => (phase === undefined ? undefined : { k: k * Math.min(1, len(wind) / 74) ** 1.5, n, at: phase + off });
   const w = beltOf(s), legs: Rod[] = [
     { a: s.hipL, b: s.kneeL, ra: B.legR[0] + 1.6, rb: B.legR[1] + 2.2 }, { a: s.hipR, b: s.kneeR, ra: B.legR[0] + 1.6, rb: B.legR[1] + 2.2 },
@@ -42,7 +42,7 @@ export function tailsNow(s: Skeleton, wind: V3, floor = 0.7, phase?: number): No
   return [
     ...TAILS.map((t, n): Now => {
       const C = t.of.cols, deg = Array.from({ length: C }, (_, j) => t.a + ((t.b - t.a) * j) / (C - 1));
-      return { top: deg.map((a) => onBelt(w, a, 0.2, -1)), out: deg.map((a) => norm(sub(onBelt(w, a, 1), onBelt(w, a)))), rods: legs, wind: add(mul(wind, t.lee), mul(s.hips[1], (n ? -1 : 1) * t.open * (len(wind) < 85 ? len(wind) : Math.max(24, 170 - len(wind))))), floor, wave: wave(130, 0.8, n * 1.7) };
+      return { top: deg.map((a) => onBelt(w, a, 0.2, -1)), out: deg.map((a) => norm(sub(onBelt(w, a, 1), onBelt(w, a)))), rods: legs, wind: add(mul(wind, t.lee), mul(s.hips[1], (n ? -1 : 1) * t.open * (len(wind) < 85 ? len(wind) : Math.max(24, 170 - len(wind))) + (n ? -1 : 1) * spread)), floor, wave: wave(130, 0.8, n * 1.7) };
     }),
     { top: root, out: root.map(() => norm(add(mul(s.upper[0], -1), mul(s.upper[1], 0.35)))), rods: back, wind: add(add(mul(wind, len(wind) < 100 ? 2.6 : 1.9), mul(s.upper[1], len(wind) < 100 ? 0 : 200)), [0, 0, len(wind) < 100 ? Math.max(0, Math.min(62, 1.4 * (120 - len(wind)))) : -95]), floor, wave: wave(len(wind) < 100 ? 820 : 430, 1.2, 0) },
   ];

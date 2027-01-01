@@ -31,6 +31,8 @@ func frame(side: int, list: int, i: int) -> Dictionary:
 	if file_ == null:
 		return super(side, list, i)
 	last = [side, list, i]
+	# (straight at us: both wands before him, and all of him in the card's window)
+	side = SIDES.find("toward")
 	var L := _new_list(list)
 	var f: Dictionary = file_.frame(int(L["at"][side][clampi(i, 0, int(L["n"]) - 1)]))
 	last_scale = f["scale"]

@@ -21,11 +21,11 @@ function ball(deg: number): Bones {
     rhIn: 1, rhx: h[0], rhy: 5, rhz: h[1], lhIn: 1, lhx: h[0], lhy: -4, lhz: h[1], re: -20, le: -20, wAz: 20, wEl: e, wRoll: over(e), pAz: -20, pEl: e, draw: over(e) };
 }
 const UP = aimed({ ...STANCE, px: 3, pz: -18, pitch: 14, bend: 8, yaw: 8, twist: 4, rfx: 17, lfx: -16, lfp: 24, lft: 30, lk: 24 });
-export const ROLL: GfMove = { name: 'roll', n: 16, fps: 30, loop: false, calm: 6, quick: 10, late: 0.5, wind: () => [-90, 0, 0],
+export const ROLL: GfMove = { name: 'roll', n: 16, fps: 30, loop: false, calm: 6, quick: 10, late: 0.5, waves: 1, wind: () => [-90, 0, 0],
   pose: (t) => { const f = t * 30; if (f < 3) return mixed(aimed({ ...STANCE, px: 4, pz: -12, pitch: 26, bend: 12, yaw: 8 }), ball(20), ease(f / 3)); if (f < 11) return ball(20 + 340 * ((f - 3) / 8)); return mixed(ball(360), UP, ease((f - 11) / 3)); } };
 
 // --- STRUCK, from before and from behind: thrown off his line, the wands out, and back onto it
-const thrown = (name: string, keys: readonly Key[], gust: V3): GfMove => { const at = along(STANCE, keys); return { name, n: 20, fps: 30, loop: false, calm: 6, quick: 10, late: 0.5, pose: (t) => aimed(at(t * 30)), wind: (t) => add([-66, 14, 0], t < 0.2 ? gust : [0, 0, 0]) }; };
+const thrown = (name: string, keys: readonly Key[], gust: V3): GfMove => { const at = along(STANCE, keys); return { name, n: 20, fps: 30, loop: false, calm: 6, quick: 10, late: 0.5, waves: 1, pose: (t) => aimed(at(t * 30)), wind: (t) => add([-66, 14, 0], t < 0.2 ? gust : [0, 0, 0]) }; };
 const home: Key = { f: 19, e: 'soft', p: STANCE };
 export const STRUCK_F = thrown('struck_f', [{ f: 0, e: 'soft', p: { px: -6, pitch: -14 } }, { f: 2, e: 'snap', p: { px: -11, pz: -8, yaw: 30, pitch: -27, bend: -12, twist: 26, roll: 6, rAz: -38, rEl: 26, lAz: 46, lEl: -14, faceUp: 12, faceTilt: 9, rfx: 15, rfp: -16, lfx: -23, shrug: 0.5 } }, { f: 8, e: 'soft', p: { px: -9, pitch: -18, rEl: 4, lEl: -26 } }, home], [40, 0, 20]);
 export const STRUCK_B = thrown('struck_b', [{ f: 0, e: 'soft', p: { px: 4, pitch: 10 } }, { f: 2, e: 'snap', p: { px: 9, pz: -12, yaw: 4, pitch: 26, bend: -8, twist: -16, rAz: -24, rEl: 30, lAz: 30, lEl: -30, faceUp: 16, faceTilt: -8, rfx: 24, lfx: -17, lfp: 30, shrug: 0.5 } }, { f: 8, e: 'soft', p: { px: 7, pitch: 18, rEl: 2, lEl: -36 } }, home], [-60, 0, 20]);
@@ -36,7 +36,7 @@ const falls = along(STANCE, [{ f: 0, e: 'soft', p: {} }, { f: 4, e: 'snap', p: {
   { f: 15, e: 'soft', p: { px: -8, pz: -13, pitch: 4, bend: 14, hunch: 12, rAz: -34, rEl: -62, lAz: 34, lEl: -66, faceUp: -34, yaw: 6, twist: 0, rfx: 12, lfx: -16, lfp: 20 } },
   { f: 23, e: 'in', p: { px: -14, pz: -23, pitch: -18, bend: 4, hunch: 0, rAz: -60, rEl: -40, lAz: 60, lEl: -36, faceUp: 6, rfx: 14, lfx: 2, lfp: 0, lk: 20, rk: -14, lkUp: 20, rkUp: 20 } },
   { f: 30, e: 'in', p: FLAT }, { f: 32, e: 'snap', p: { pitch: -82, bend: 6, lkUp: 50 } }, { f: 36, e: 'soft', p: { pitch: -87, bend: -1 } }, { f: 60, e: 'soft', p: {} }]);
-export const FALL: GfMove = { name: 'fall', n: 44, fps: 24, loop: false, calm: 6, quick: 8, late: 0.5, pose: (t) => { const f = t * 24, q = aimed(falls(f)), k = ease((f - 24) / 6); return { ...q, wRoll: q.wRoll + 88 * k, draw: q.draw - 88 * k, wEl: q.wEl + 2 * k, pEl: q.pEl + 2 * k }; }, wind: (t) => (t < 0.9 ? [-70, 14, 0] : [-4, 0, -30]) };
+export const FALL: GfMove = { name: 'fall', n: 44, fps: 24, loop: false, calm: 6, quick: 8, late: 0.5, waves: 1, pose: (t) => { const f = t * 24, q = aimed(falls(f)), k = ease((f - 24) / 6); return { ...q, wRoll: q.wRoll + 88 * k, draw: q.draw - 88 * k, wEl: q.wEl + 2 * k, pEl: q.pEl + 2 * k }; }, wind: (t) => (t < 0.9 ? [-70, 14, 0] : [-4, 0, -30]) };
 
 // --- SLOWED, HE WALKS: both wands on the line, his heels first, unhurried
 export const WALK_LONG = 1, WALK_FAR = 40;

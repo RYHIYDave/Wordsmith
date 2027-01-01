@@ -37,9 +37,9 @@ export function along(from: Pose, keys: readonly Key[]): (f: number) => Pose {
 const AIR: V3 = [-50, 16, 0];
 /** The air of a move: a light wind, and gusts [from, to (pictures), which way and how hard]. */
 const gusts = (g: readonly (readonly [number, number, V3])[], base: V3 = AIR) => (t: number): V3 => { const f = t * 30; let w = base; for (const [a, b, v] of g) { const k = ease((f - a + 1) / 2) * ease((b + 7 - f) / 7); if (k > 0) w = add(w, [v[0] * k, v[1] * k, v[2] * k]); } return w; };
-interface Made { name: string; n: number; from?: Pose; keys: readonly Key[]; hit?: number; shots?: GfMove['shots']; gust?: readonly (readonly [number, number, V3])[]; air?: V3; loop?: boolean; spin?: GfMove['spin']; waves?: number }
+interface Made { name: string; n: number; from?: Pose; keys: readonly Key[]; hit?: number; shots?: GfMove['shots']; gust?: readonly (readonly [number, number, V3])[]; air?: V3; loop?: boolean; spin?: GfMove['spin']; spread?: number }
 const poses = new Map<string, (f: number) => Pose>();
-const move = (m: Made): GfMove => { const at = along(m.from ?? STANCE, m.keys); poses.set(m.name, at); return { name: m.name, n: m.n, fps: 30, loop: m.loop ?? false, calm: 6, quick: 10, late: 0.5, ...(m.waves ? { waves: m.waves } : {}), pose: (t): Bones => aimed(at(t * 30)), wind: gusts(m.gust ?? [], m.air), ...(m.hit === undefined ? {} : { hit: m.hit }), ...(m.shots ? { shots: m.shots } : {}), ...(m.spin ? { spin: m.spin } : {})  }; };
+const move = (m: Made): GfMove => { const at = along(m.from ?? STANCE, m.keys); poses.set(m.name, at); return { name: m.name, n: m.n, fps: 30, loop: m.loop ?? false, calm: 6, quick: 10, late: 0.5, waves: Math.max(1, Math.round(m.n / 16)), ...(m.spread ? { spread: m.spread } : {}), pose: (t): Bones => aimed(at(t * 30)), wind: gusts(m.gust ?? [], m.air), ...(m.hit === undefined ? {} : { hit: m.hit }), ...(m.shots ? { shots: m.shots } : {}), ...(m.spin ? { spin: m.spin } : {})  }; };
 export const poseIn = (name: string, f: number): Pose => (poses.get(name) as (f: number) => Pose)(f);
 
 // --- QUICKDRAW ------------------------------------------------------------------------------------------------------------------------------------
@@ -147,7 +147,7 @@ const danced: Key[] = []; { let r = BEATS[7].rAz, l = BEATS[7].lAz; const all = 
   all.forEach((b, i) => { void near; r = b.rAz; l = b.lAz; const q = { lfz: 0, lkUp: 0, rfp: 0, lfp: 0, bend: 0, side: 0, faceUp: 0, faceTilt: 0, rK: 0, lK: 0, roll: 0, py: 0, ...b, rAz: r, lAz: l };
     const f = (i - 1) * BEAT; danced.push(K(f, q, 'in'), K(f + 1.4, { rEl: (q.rEl ?? 0) + 9, lEl: (q.lEl ?? 0) + 9, rK: 10, lK: 10, pz: (q.pz ?? 0) + 1 }, 'snap'), K(f + 2.6, { rEl: q.rEl, lEl: q.lEl, rK: 0, lK: 0, pz: q.pz })); }); }
 /** (the first beat lands on picture 0; picture 48 is picture 0 again. Between two beats the coat is thrown out round him by the turn: `flare`) */
-export const BIG_ON = move({ name: 'big_on', n: 8 * BEAT, loop: true, keys: [...danced, K(8 * BEAT, { ...danced[3].p }, 'in')] });
+export const BIG_ON = move({ name: 'big_on', n: 8 * BEAT, loop: true, spread: 120, air: [-46, 10, -52], keys: [...danced, K(8 * BEAT, { ...danced[3].p }, 'in')] });
 export const BIG_IN = move({ name: 'big_in', n: 10, gust: [], keys: [K(0, STANCE), K(5, { px: -3, pz: -8, yaw: 20, twist: -10, pitch: 6, rAz: 30, rEl: -50, lAz: -30, lEl: -50, faceUp: -10, rfx: 9, lfx: -6 }), K(10, { ...danced[3].p }, 'in')] });
 export const BIG_END = move({ name: 'big_end', n: 34, from: { ...STANCE, ...danced[3].p } as Pose, gust: [], keys: [K(0, {}), K(7, { ...BEATS[2], rEl: 20, lEl: 20, bend: 0, lfp: 0, lkUp: 0 }, 'in'), K(13, { rAz: -50, lAz: 50, rEl: -50, lEl: -50, px: 0, pz: -3, pitch: -5, faceUp: -10 }, 'snap'), K(33, STANCE)], spin: (t) => { const a = 720 * ease((t * 30 - 10) / 18); return [a, a]; } });
 

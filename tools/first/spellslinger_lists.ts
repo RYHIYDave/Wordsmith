@@ -56,6 +56,6 @@ export const HERO: FirstHero = {
     big_in: list(A.big_in), big_on: list({ ...A.big_on, shots: BEATS.map((_, i) => ({ f: i * 6, hand: 'both' as const })) }), big_end: list(A.big_end), cyl6: drum(6), cyl7: drum(7),
   },
   // (his wands by the pair he carries: bleached bone, horn, a hunter's spine, and the rare ones pale as moonlight; what of them stands in the picture is found by these five tones)
-  more: { wand: WAND.map((c) => `${c}ff`), looks: [WAND, ['#1a1838', '#3a3a68', '#7478ac', '#bcc2e4', '#ffffff'], ['#3a2430', '#7a5040', '#b8875c', '#e8c48c', '#fff6dc'], ['#1a4a6a', '#3e8ea8', '#8cd4dc', '#d4faf6', '#ffffff']],
+  more: { wand: WAND.map((c) => `${c}ff`), looks: [WAND, ['#1a1838', '#3a3a68', '#6468a0', '#a4aedc', '#e0e6ff'], ['#3a2430', '#7a5040', '#a87248', '#dcae70', '#f8dca4'], ['#1a4a6a', '#3e8ea8', '#74ccd8', '#b4f4f0', '#eafffc']],
     beats: BEATS.map((b) => [b.rAz, b.lAz]) },
 };

@@ -98,6 +98,9 @@ func run(main, hero, d: String) -> void:
 		h.in_town = false
 		M.get_tree().process_frame.disconnect(_still)
 		return
+	if M._arg("places") == "1":
+		await _places()
+		return
 	if M._arg("look") == "1":
 		await _look()
 		return
@@ -172,6 +175,63 @@ func run(main, hero, d: String) -> void:
 	print("SOUNDS ", JSON.stringify(h.sfx.told))
 	h.sfx.told = null
 	M.get_tree().process_frame.disconnect(_still)
+
+
+## `--places=1` (THE HEROES FIRST): what no fight shows, a picture each: every pair of wands, a word's fire, walking slowed, struck, in town standing and running, his bag, and as he lies.
+func _places() -> void:
+	var hand: Dictionary = M.loot.gear["mainhand"].duplicate(true)
+	for q in [["bleached", "Bleached Wand", 0], ["horn", "Horn Wand", 1], ["hunting", "Hunting Wand", 1], ["rare", "Hunting Wand", 3]]:
+		M.loot.gear["mainhand"]["base"] = q[1]
+		M.loot.gear["mainhand"]["rarity"] = q[2]
+		await M._wait(0.3)
+		await _snap_("pair_" + str(q[0]))
+	M.loot.gear["mainhand"] = hand
+	_wave([[5.0, 0.0]], 0.01)
+	for w in ["fire", "frost", "power"]:
+		h.loadout.set_level(20, true)
+		h.loadout.put(0, "front", w)
+		h.arm()
+		await M._wait(0.6)
+		_to_near()
+		h.auto_attack = true
+		for i in 40:
+			await M.get_tree().process_frame
+			if str(h.first.now.get("name", "")).begins_with("tap") and int(h.first.now["i"]) == int(h.first.now["L"]["hit"]):
+				break
+		await _snap_("word_" + w)
+		h.auto_attack = false
+		h.loadout.take(0, "front", 0)
+	await M._wait(2.0)
+	for f in [false, true]:
+		h.kit.rocked(f)
+		await M._wait(0.1)
+		await _snap_("struck_%s" % ("behind" if f else "before"))
+		await M._wait(0.8)
+	h.in_town = true
+	await M._wait(0.6)
+	await _snap_("town")
+	h.auto_dir = Vector2(1, 0.2)
+	await M._wait(0.5)
+	await _snap_("town_run")
+	h.auto_dir = Vector2.ZERO
+	h.in_town = false
+	h.unhurt = false
+	h.alive = false
+	h._down_for = 0.0
+	for k in 4:
+		h._down_for = [0.25, 0.8, 1.2, 1.8][k]
+		await M.get_tree().process_frame
+		await _snap_("fall_%d" % k)
+	h.alive = true
+	M.get_tree().process_frame.disconnect(_still)
+	for n in M.get_children():
+		if n is CanvasLayer:
+			n.visible = true
+	M._inv.toggle()
+	M._inv.open_on(0)
+	M._inv._page = "gear"
+	await M._wait(0.6)
+	await _snap_("bag")
 
 
 func _snap_(w: String) -> void:
@@ -654,7 +714,20 @@ func _fight(tell: Callable) -> void:
 	for q in [[-5.4, -2.4], [-7.0, -1.2], [-6.4, 1.2], [-7.0, 3.0], [-5.0, 4.4], [-3.4, 5.6]]:
 		await _runs(0.33, [_pt(q[0], q[1])])
 		await _runs(0.43, [], true)
-	await _runs(1.4, [_pt(-1.0, 4.2), _pt(0.4, 1.0), _pt(-2.4, -1.4), _pt(-5.0, -1.6)])
+	if M._arg("heroesfirst") == "1":
+		# (THE HEROES FIRST: he stands for it, near, so that the cylinder over his head is seen to whirl and to fill, one chamber after the other; and comes away running)
+		tell.call("the reload, near")
+		h.auto_dir = Vector2.ZERO
+		h.touch_aim = {}
+		await _play(0.1, func(_t: float) -> void: h._turn(Vector2(1, 0)))
+		h._cam.zoom = Vector2.ONE * 2.0
+		leans = Vector2(0, -56)
+		await _play(1.55, func(_t: float) -> void: h._turn(Vector2(1, 0)))
+		leans = Vector2.ZERO
+		h._cam.zoom = Vector2.ONE
+		await _runs(0.5, [_pt(-2.4, 1.4)])
+	else:
+		await _runs(1.4, [_pt(-1.0, 4.2), _pt(0.4, 1.0), _pt(-2.4, -1.4), _pt(-5.0, -1.6)])
 	# THE FAN, at the great one
 	tell.call("the Fan")
 	await _runs(0.3, [_pt(-5.4, -0.4)])
@@ -671,6 +744,12 @@ func _fight(tell: Callable) -> void:
 	for q in [[0.8, -1.8], [-1.0, -2.6], [-2.8, -1.0], [-3.2, 1.0]]:
 		await _runs(0.3, [_pt(q[0], q[1])])
 		await _runs(0.43, [], true)
+	if M._arg("heroesfirst") == "1":
+		tell.call("and the reload on the run")
+		for q in [[-1.6, 2.2], [0.6, 2.0]]:
+			await _runs(0.3, [_pt(q[0], q[1])])
+			await _runs(0.43, [], true)
+		await _runs(1.3, [_pt(1.6, 0.0), _pt(-1.2, -1.6), _pt(-2.4, 0.6)])
 	# THE DANCE, two seconds
 	tell.call("the Dance, two seconds")
 	await _runs(0.25, [_pt(-2.0, 1.4)])

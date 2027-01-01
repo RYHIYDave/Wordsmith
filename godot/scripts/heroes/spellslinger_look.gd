@@ -290,7 +290,7 @@ func _whirl_shot(p: Dictionary) -> void:
 	var el := str(p["element"])
 	# (the line, and over it the flash, both the one way: they leave the wand as one thing)
 	if _drawn_new():
-		_rays.append({"a": tip, "b": to, "t": 0.0, "wide": 7.0, "el": el, "far": foe == null})
+		_rays.append({"a": tip, "b": to, "t": -0.05, "wide": 9.0, "el": el, "far": foe == null})
 		return
 	_put("dash", 3, tip, el, 24.0, {"far": foe == null, "to": to if to.distance_to(tip) > 12.0 else tip + u * 12.0})
 	_flash(tip, u, el)
@@ -303,7 +303,7 @@ func _air_shot(e: Dictionary) -> void:
 	var q: Vector2 = kit.tip2() if int(e["arm"]) == 1 else kit.tip()
 	if _drawn_new() and q != Vector2.INF:
 		var tip := foot_now() + q
-		_rays.append({"a": tip, "b": tip + scr(Vector2.from_angle(float(e["a"]))) * 120.0, "t": 0.0, "wide": 5.0, "el": _el(2), "far": true})
+		_rays.append({"a": tip, "b": tip + scr(Vector2.from_angle(float(e["a"]))) * 120.0, "t": -0.05, "wide": 6.0, "el": _el(2), "far": true})
 
 
 ## THE WAY OF A SHOT, seen for a blink: a broad ray of its light, white within, thin where it left the wand; whole, then a thread, then nothing. [{a, b, t, wide, el, far: it met nobody}]
@@ -381,7 +381,7 @@ func air_things(c: CanvasItem) -> void:
 	if not mine():
 		return
 	for q in _rays:
-		_ray(c, q["a"], q["b"], q["wide"], q["el"], float(q["t"]) / RAY, not q["far"])
+		_ray(c, q["a"], q["b"], q["wide"], q["el"], maxf(0.0, float(q["t"])) / RAY, not q["far"])
 	for b in brief:
 		if not b["floor"] and float(b["t"]) >= 0.0:
 			_one(c, b)
@@ -394,7 +394,7 @@ func shot(c: CanvasItem, p: Dictionary) -> void:
 	if int(p["skill"]) == 2 or not p.has("off"):
 		return
 	var u := scr(Vector2(p["vx"], p["vy"]))
-	var o := at(Vector2(p["x"], p["y"])) + (p["off"] as Vector2).lerp(Vector2(0, -HIGH), clampf(float(p["age"]) / 0.12, 0.0, 1.0))
+	var o := at(Vector2(p["x"], p["y"])) + (p["off"] as Vector2).lerp(Vector2(0, -50.0 if p.has("from") else -HIGH), clampf(float(p["age"]) / (0.3 if p.has("from") else 0.12), 0.0, 1.0))
 	if p.has("from"):
 		# (a bolt with a long bright way behind it; the last of the six is two that run into one, as broad again)
 		var big := bool(p.get("last", false))
@@ -464,7 +464,7 @@ func _turns(dt: float) -> void:
 	_c_side = move_toward(_c_side, 1.0 if _no_room(foot) else 0.0, dt * 5.0)
 	var over := _over_at().lerp(Vector2(BESIDE.x * _c_hand(foot), BESIDE.y), smoothstep(0.0, 1.0, _c_side))
 	var to := foot + over
-	_c_at = to if _c_at == Vector2.INF or _c_at.distance_to(to) > 160.0 else _c_at.lerp(to, 1.0 - exp(-dt * 16.0))
+	_c_at = to if _c_at == Vector2.INF or _c_at.distance_to(to) > 160.0 else _c_at.lerp(to, 1.0 - exp(-dt * (26.0 if _drawn_new() else 16.0)))
 
 
 func foot_now() -> Vector2:

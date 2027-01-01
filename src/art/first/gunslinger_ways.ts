@@ -11,14 +11,14 @@ import { add, lerp3, solve, standing, sub } from '../skeleton';
 import type { Bones, Posed, Skeleton, V3 } from '../skeleton';
 
 const D = Math.PI / 180, TAU = Math.PI * 2;
-export interface GfWay { /** how many waves run down his cloth in a round of it (a whole number; 0 or none: none) */ waves?: number; /** art/first/gunslinger_hang.ts hangTails */ calm?: number; flare?: number; /** how much of a picture's cloth is still the picture's before */ late?: number; /** in a fast move his cloth has so many times the time to follow him: it stays broad, and does not whip itself into strings */ quick?: number; name: string; /** how many pictures, how many a second */ n: number; fps: number; loop: boolean; /** at a moment (seconds) */ pose: (t: number) => Bones; wind: (t: number) => V3 }
+export interface GfWay { /** how many waves run down his cloth in a round of it (a whole number; 0 or none: none) */ waves?: number; /** art/first/gunslinger_hang.ts hangTails */ calm?: number; flare?: number; spread?: number; /** how much of a picture's cloth is still the picture's before */ late?: number; /** in a fast move his cloth has so many times the time to follow him: it stays broad, and does not whip itself into strings */ quick?: number; name: string; /** how many pictures, how many a second */ n: number; fps: number; loop: boolean; /** at a moment (seconds) */ pose: (t: number) => Bones; wind: (t: number) => V3 }
 export interface Shown { q: Bones; s: Skeleton; hang: V3[][][] }
 
 /** A move's every picture. A loop is gone round until its cloth goes round with it, and its last pictures are led over into the first. */
 export function play(w: GfWay): Shown[] {
   const fast = w.quick ?? 1, long = w.n / w.fps, STEPS = 240 * fast, per = Math.round(STEPS / w.fps), at = (t: number): Skeleton => solve(B, w.pose(t) as Posed);
   const hung = hangTails(at(0), w.wind(0), w.calm, w.flare), rounds = w.loop ? Math.max(2, Math.ceil(2.4 / long)) : 0, out: Shown[] = [], LEAD = w.loop ? Math.min(w.n >> 1, 14) : 0;
-  const go = (i: number): void => { const t = i / (per * w.fps), now = tailsNow(at(t), w.wind(t), 0.7, w.waves ? (t / long) * w.waves * TAU : undefined); hung.forEach((h, n) => h.step(now[n], fast / (per * w.fps))); };
+  const go = (i: number): void => { const t = i / (per * w.fps), now = tailsNow(at(t), w.wind(t), 0.7, w.waves ? (t / long) * w.waves * TAU : undefined, w.spread); hung.forEach((h, n) => h.step(now[n], fast / (per * w.fps))); };
   const before: V3[][][][] = [];
   if (!w.loop) for (let i = 0; i < 360; i++) go(0);
   for (let r = 0; r < rounds; r++) for (let i = 0; i < w.n * per; i++) { if (r === rounds - 1 && i % per === 0 && i / per >= w.n - LEAD) before.push(hung.map((h) => h.rows())); go(i); }
