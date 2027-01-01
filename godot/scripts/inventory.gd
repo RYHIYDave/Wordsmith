@@ -1886,7 +1886,7 @@ func _draw_doll(box: Rect2, feet: Vector2) -> void:
 	if anew != null and anew.lists.has("doll"):
 		if _doll_first != anew.file:
 			_doll_first = anew.file
-			_doll_new = preload("res://scripts/first/card_art.gd").of(hero.cls, anew.arms, anew.skin, true)
+			_doll_new = preload("res://scripts/first/card_art.gd").of(hero.cls, anew.arms, anew.skin, "doll")
 		if _doll_new != null:
 			art = _doll_new
 	# (THE NECROMANCER DESIGNED NEW from in front to her right too: straight at her the haft stands before her, and her blade is not seen; a size smaller, for the horns)
@@ -1925,6 +1925,10 @@ func _draw_doll(box: Rect2, feet: Vector2) -> void:
 	_doll_tails.step(_dt, p.get("tails", []), ax, ay, 1.0, 0.0, 0.0)
 	_doll_tails.refresh()
 	var at := feet
+	# (THE HEROES FIRST: in his guard, his weapon out behind him: a size smaller, so that all of him and of it is in the box)
+	if art == _doll_new and art != null:
+		u = 2.0 * K if Slate.ON else 1.5 * K
+		at += Vector2(9.0 * u, -6.0 * u)
 	# (his far claw reaches further out than his wing: a little to the left, so that all of him is in the box)
 	if hero.cls == "demon":
 		at += Vector2(-6.0 * K, -10.0 * K)

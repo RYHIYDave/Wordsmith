@@ -3,7 +3,7 @@
 //   npx tsx tools/first/bake.ts warrior              his plain great sword       -> godot/assets/first/warrior/warrior.json
 //   npx tsx tools/first/bake.ts warrior-axe          the battle axe; so -hammer, and every weapon with a name of its own (art/first/warrior_looks.ts LOOKS: warrior-gyre, warrior-millstone ...)
 import { SCARF_TONES, WF_CANVAS, inHand, onArm, paintFirst, swordOf } from '../../src/art/warrior_first';
-import type { ArmOf, Coat } from '../../src/art/warrior_first';
+import type { ArmOf, Coat, FirstFrame } from '../../src/art/warrior_first';
 import { scarfAt } from './warrior_scarf';
 import { ALL, FLY, flyPicture, inMove, lentMove, lentPicture, moreOf, morePicture, moreSkeleton } from '../../src/art/first/warrior_more';
 import type { ArmKind, More } from '../../src/art/first/warrior_more';
@@ -67,6 +67,24 @@ const lent = (name: string, arm: ArmOf | null, more: Partial<FirstList> = {}): F
 const scarf = ENDS.map((e, i) => ({ at: 'knot', off: [0, 0, i ? -0.8 : 0.6], long: e.long, n: e.n, w: e.w, beat: e.beat, seed: e.seed, heavy: e.heavy, aside: e.aside, tear: e.tear, tones: SCARF_TONES, shade: i ? -0.7 : -0.3, trunk: 9.5, head: 13 }));
 /** A move from one side with his scarf on him. */
 const still = (m: WfMove, side: 'front' | 'toward', arm: ArmOf | null): FirstList => ({ n: m.n, fps: m.fps, one: side, steady: m.name.endsWith('run') ? undefined : 3, shot: (_s, i) => { const { drawn } = paintFirst(skeletonAt(m, i, m.fps), side, { coat: coatOf(m)[Math.min(m.n - 1, i)], away: m.away, ends: scarfAt(m, i, side), ...(arm ? { arm } : {}) }); return shot(drawn.px.d, drawn); } });
+/** ON THE START SCREEN he stands before the wheel, seen from behind and from no higher than his own eyes, half as large again (tools/title_anew/README.md): the same him, every length of him `BIG` times as
+ *  long before he is laid into dots. `up`: how far he has looked up (0 to 1), as a game begins. */
+const BIG = 1.32, LOW = 10 * Math.PI / 180, ABOUT = 150;
+export const titled = (i: number, arm: ArmOf | null, up = 0): FirstFrame => {
+  const m = WF_MOVES.town, looks = (k: WfMove['keys'][number]): WfMove['keys'][number] => ({ ...k, pose: { ...k.pose, faceUp: ((k.pose as { faceUp?: number }).faceUp ?? 0) + 26 * up } as typeof k.pose });
+  const s: Skeleton = skeletonAt(up > 0 ? { ...m, keys: m.keys.map(looks) } : m, i, m.fps);
+  return paintFirst(s, 'away', {
+    coat: coatOf(m)[Math.min(m.n - 1, i)], away: m.away, ends: scarfAt(m, i, 'away', 2.5, true), ...(arm ? { arm } : {}),
+    with: (f, cam) => {
+      const a = (ABOUT * Math.PI) / 180, c = Math.cos(a), q = Math.sin(a), tow = [(c - q) * Math.SQRT1_2, (-q - c) * Math.SQRT1_2] as const;
+      Object.assign(cam, { right: [(c + q) * Math.SQRT1_2, (c - q) * Math.SQRT1_2, 0], eye: [tow[0] * Math.cos(LOW), tow[1] * Math.cos(LOW), Math.sin(LOW)], up: [-tow[0] * Math.sin(LOW), -tow[1] * Math.sin(LOW), Math.cos(LOW)] });
+      for (let k = 0; k < f.P.length; k++) f.P[k] *= BIG;
+      for (const k of f.marks) (k as { pts: readonly V3[] }).pts = k.pts.map((p) => [p[0] * BIG, p[1] * BIG, p[2] * BIG] as V3);
+      for (const l of f.lamps) Object.assign(l, { a: l.a.map((v) => v * BIG), b: l.b.map((v) => v * BIG), r: l.r * BIG });
+    },
+  });
+};
+const title = (arm: ArmOf | null, up = false): FirstList => ({ n: up ? 12 : 90, fps: 30, one: 'away', steady: up ? undefined : 3, shot: (_s, i) => { const { drawn } = up ? titled(0, arm, (i + 1) / 12) : titled(i, arm); return shot(drawn.px.d, drawn); } });
 const guardOf = (kind: ArmKind): WfMove => ({ ...WF_MOVES.stand, name: `stand ${kind}`, hung: undefined, keys: moreOf(kind, 'stand').keys });
 /** Him with a weapon: '' his plain great sword, else one of art/first/warrior_looks.ts LOOKS. */
 export function heroOf(look = ''): FirstHero {
@@ -81,7 +99,7 @@ export function heroOf(look = ''): FirstHero {
       // (the axe in the air is the same from every side)
       ...(kind === 'axe' ? { fly: { n: FLY, one: 'front' as const, shot: (_side: unknown, i: number) => shot(flyPicture(arm!, i)) } } : {}),
       // (ON HIS CARD, as he stands and runs in town, and IN THE BAG, in his guard: his scarf painted with him, for there the game does not hang it)
-      card_stand: still(WF_MOVES.town, 'front', arm), card_run: still(WF_MOVES.townrun, 'front', arm), doll: still(kind === 'sword' ? WF_MOVES.stand : guardOf(kind), 'toward', arm),
+      card_stand: still(WF_MOVES.town, 'front', arm), card_run: still(WF_MOVES.townrun, 'front', arm), title: title(arm), title_up: title(arm, true), doll: still(kind === 'sword' ? WF_MOVES.stand : guardOf(kind), 'front', arm),
     },
   };
 }

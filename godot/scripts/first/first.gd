@@ -309,6 +309,11 @@ func timed(a, list: int) -> Array:
 	return [fps, -1.0 if hit == null else float(hit) * fps]
 
 
+## (his own) Whether he spins, all of him: his loose cloth then winds itself round him (cloth.gd).
+func winds() -> bool:
+	return false
+
+
 ## Whether what he is shown in now is new.
 func shows() -> bool:
 	return not now.is_empty()
