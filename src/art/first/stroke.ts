@@ -20,6 +20,8 @@ export interface BrushOf {
   seed?: number;
   colours?: readonly RGB[];
   bristles?: number;
+  /** (two of them in one picture: a name of its own for the second) */
+  name?: string;
 }
 /** Laid into `f`: `path`, where the blade has been, the newest first. */
 export function layBrush(f: Form, path: readonly Span[], o: BrushOf = {}): void {
@@ -44,7 +46,7 @@ export function layBrush(f: Form, path: readonly Span[], o: BrushOf = {}): void 
     if (left < 1 && h2 > left + 0.3 * k) continue;
     const long = clamp((0.42 + 0.58 * Math.pow(k, 0.7)) * (0.74 + 0.36 * h), 0.14, 1), gone = left < 1 ? (1 - left) * 0.62 * (0.4 + 0.6 * h) : 0;
     if (long - gone < 0.08) continue;
-    f.begin(`sweep${i}`, s);
+    f.begin(`${o.name ?? 'sweep'}${i}`, s);
     const S = Math.max(6, Math.ceil(16 * long)), rows: V3[][] = [], u: number[] = [];
     for (let q = 0; q <= S; q++) {
       const e = q / S, a = gone + (long - gone) * e, w0 = from(a), r0 = w0 + (1.012 - w0) * k, half = ((1.012 - w0) / N) * 0.5 * (1.14 + 0.34 * h);
@@ -61,7 +63,7 @@ export function layBrush(f: Form, path: readonly Span[], o: BrushOf = {}): void 
   }
   // (its outer edge has a breadth, so that it is seen where the sheet itself is seen on its edge)
   if (left > 0.6) {
-    f.begin('sweepedge', s);
+    f.begin(`${o.name ?? 'sweep'}edge`, s);
     const S = 20;
     for (let q = 0; q < S; q++) {
       const a0 = (q / S) * 0.86, a1 = ((q + 1) / S) * 0.86, p = at(a0, 1.0), c = at(a1, 1.0), way = norm(sub(c, p), [1, 0, 0]), out = norm(sub(at(a0, 1), at(a0, 0)), [0, 0, 1]), n = norm(cross(way, out), [0, 0, 1]), w0 = 4.2 * Math.pow(1 - a0, 1.1), w1 = 4.2 * Math.pow(1 - a1, 1.1);

@@ -53,11 +53,11 @@ const sky = (d: Look): number => step(-0.35, 0.3, 2 * d.nz * d.w[2] - 0.5);
 /** A BLADE: the half of it that throws the sky back is white, the half that throws the floor back is cyan; no shadow puts it out.
  *  STEEL: lit planes nearly white, a narrow middle, a deep dark that still has its form; at the edge away from the light a breath of the floor thrown back. */
 const SKY = 0.9;
-const steelShade = (d: Look): number => {
+export const steelShade = (d: Look): number => {
   const lit = 0.5 + 3.2 * d.nl + 0.35 * step(0.86, 0.96, d.nl), dark = 0.62 + 0.92 * (0.62 * d.nz + 0.6 * d.ny) - 0.9 * clamp(d.nx - 0.3) + (d.nx > 0.2 ? 0.7 * step(0.5, 0.85, 1 - d.nz) : 0) + SKY * sky(d);
   return dark + (lit - dark) * step(0.3, 0.7, d.sun) - 0.7 * d.occ;
 };
-const clothShade = (d: Look): number => {
+export const clothShade = (d: Look): number => {
   const lit = 1.35 + 2.1 * d.nl, dark = 1.02 + 0.6 * clamp(d.ny) + 0.5 * clamp(-d.nx) + 0.2 * d.nz;
   return dark + (lit - dark) * step(0.3, 0.7, d.sun) - 0.8 * d.occ;
 };
@@ -70,21 +70,21 @@ const steel: Stuff = { tones: STEEL, shade: steelShade, rim: 0.9, under: 1.2, wh
 const legsteel: Stuff = { ...steel, shade: (d) => steelShade(d) + 0.35 * (1 - step(0.3, 0.7, d.sun)), least: 1 };
 /** The lames of a shoulder: each goes clearly dark just under the one that lies over it, so that they are plates in a row and never an egg. */
 const lamed: Stuff = { tones: STEEL, shade: (d) => steelShade(d) - 0.25 - 0.5 * step(0.55, 1, d.u) * (d.sun > 0.4 ? 1 : 0.4), rim: 1.1, under: 2.1, whole: 4 };
-const blade: Stuff = { tones: BLADE, shade: (d) => 2 + 2.2 * Math.max(step(0.32, 0.72, d.nl), sky(d)), rim: 0.8, under: 0, whole: 3, bold: 1.3, takes: 0 };
+export const blade: Stuff = { tones: BLADE, shade: (d) => 2 + 2.2 * Math.max(step(0.32, 0.72, d.nl), sky(d)), rim: 0.8, under: 0, whole: 3, bold: 1.3, takes: 0 };
 /** (dark only along its bottom: beside that the plane goes on, cyan) */
-const groove: Stuff = { ...blade, shade: (d) => (Math.abs(d.v - 0.5) < 0.24 ? 1 : 2 + 0.9 * sky(d)), rim: 0 };
+export const groove: Stuff = { ...blade, shade: (d) => (Math.abs(d.v - 0.5) < 0.24 ? 1 : 2 + 0.9 * sky(d)), rim: 0 };
 /** (its light going out, in four steps) */
 const DIMMED = [0, 1, 2, 3].map((i) => { const t = BLADE.map((c, k) => mixed(COLD[k], c, i / 4)); return [{ ...blade, tones: t }, { ...groove, tones: t }] as const; });
-const lit = (glow: number): readonly [Stuff, Stuff] => { const i = Math.round(Math.max(0, Math.min(1, glow)) * 4); return i > 3 ? [blade, groove] : DIMMED[i]; };
-const iron: Stuff = { tones: IRON, shade: steelShade, rim: 0.9, under: 0.7, whole: 3 };
+export const lit = (glow: number): readonly [Stuff, Stuff] => { const i = Math.round(Math.max(0, Math.min(1, glow)) * 4); return i > 3 ? [blade, groove] : DIMMED[i]; };
+export const iron: Stuff = { tones: IRON, shade: steelShade, rim: 0.9, under: 0.7, whole: 3 };
 const mail: Stuff = { tones: MAIL, shade: mailShade, rim: 0.4, under: 0.7, whole: 4, takes: 0.6 };
 const red: Stuff = { tones: RED, shade: clothShade, rim: 0.45, under: 0.8, whole: 4, takes: 0.25 };
 const lining: Stuff = { tones: LINING, shade: (d) => clothShade(d) - 0.4, rim: 0.2, under: 0.7, whole: 4, takes: 0.25 };
 const wine: Stuff = { tones: WINE, shade: clothShade, rim: 0.5, under: 0.8, whole: 4, takes: 0.4 };
 const plum: Stuff = { tones: PLUM, shade: clothShade, rim: 0.5, under: 0.7, whole: 3, takes: 0.5 };
 const hide: Stuff = { tones: HIDE, shade: clothShade, rim: 0.6, under: 1.2, whole: 3, takes: 0.4 };
-const glove: Stuff = { ...plum, tones: GLOVE };
-const finger: Stuff = { ...glove, shade: (d) => clothShade(d) + 0.35 * step(0.2, 0.7, d.ny), whole: 2, bold: 1.1 };
+export const glove: Stuff = { ...plum, tones: GLOVE };
+export const finger: Stuff = { ...glove, shade: (d) => clothShade(d) + 0.35 * step(0.2, 0.7, d.ny), whole: 2, bold: 1.1 };
 const gloom: Stuff = { tones: DARK, shade: () => 0.4, under: 0, whole: 2, takes: 0 };
 const burning: Stuff = { tones: CYAN, shade: (d) => 5 * d.u, glows: true, bold: 1.8 };
 
@@ -142,9 +142,20 @@ export interface FirstAround {
   ends?: readonly End[];
   /** IN TOWN the great sword is on his back and his hands are empty: his arms folded, or loose as he runs. */
   away?: 'folded' | 'loose';
+  /** ANOTHER WEAPON than his great sword, or the great sword with another look (art/first/warrior_arms.ts); `empty`: it is out of his hands, thrown; `second`: one more, where it is held by his left. */
+  arm?: ArmOf;
+  empty?: boolean;
+  second?: HeldAt;
   /** Laid with him before he is painted (the sweep of a blow). */
   with?: (f: Form, cam: Cam) => void;
 }
+/** Where a weapon is: the point of it his right hand holds, the way its head or its point is from there, and the way its edge looks. */
+export interface HeldAt { at: V3; point: V3; across: V3 }
+/** A weapon of his: laid into the form where it is; where it lies on his back in town; the ends of what strikes (from where his right hand holds it: along it, out toward its edge). */
+export interface ArmOf { name: string; lay: (f: Form, h: HeldAt, glow: number, tag?: string) => void; back: (s: Skeleton) => HeldAt; root: readonly [number, number]; tip: readonly [number, number]; /** the point the force card follows (docs/art/ATTACK_STANDARD.md 4.4) */ strikes: readonly [number, number] }
+/** A place of a weapon in his hands. */
+export const onArm = (a: ArmOf, h: HeldAt, p: readonly [number, number]): V3 => at3(h.at, h.point, p[0], h.across, p[1]);
+export const inHand = (s: Skeleton): HeldAt => ({ at: s.handR, point: s.point, across: s.across });
 export interface FirstFrame { drawn: Painted; cam: Cam; /** where his scarf's two ends are fixed: on the picture, in his own lengths, and whether they lie before him */ knot: { at: readonly [number, number]; p: V3; over: boolean }; sword: { guard: V3; tip: V3 }; form: Form }
 
 export function sideCam(side: WuSide): Cam { return camera(WU_SPIN[side].spin, WF_CANVAS.ax, WF_CANVAS.ay, WF_CANVAS.w, WF_CANVAS.h); }
@@ -156,7 +167,7 @@ export function groupOf(name: string): string {
   if (/^(wrap|knot|end)$/.test(q)) return 'scarf';
   if (/^(coat|flap)$/.test(q)) return 'coat';
   if (/^(belt|buckle|buckleglow|pouch|pouchlid|pouchstud|strap)$/.test(q)) return 'belt';
-  if (/^(edge|edgeA|edgeB|groove|spine)$/.test(q)) return 'blade';
+  if (/^(edge|edgeA|edgeB|groove|spine)$/.test(q)) return /2$/.test(name) ? 'blade2' : 'blade';
   if (/^(cross|block|grip|pommel)$/.test(q)) return 'hilt';
   if (/^lame\d/.test(name)) return `shoulder${S}`;
   if (/^(arm|brace)$/.test(q)) return `arm${S}`;
@@ -271,7 +282,7 @@ export function paintFirst(s: Skeleton, side: WuSide, around: FirstAround = {}, 
   }
 
   // --- THE ARMS ------------------------------------------------------------------------------------------------------------------------------
-  const [aS, aE, aW] = B.armR, lying = around.away ? onHisBack(s) : around.stands ? { ...around.stands, tip: at3(around.stands.guard, around.stands.point, WF_SWORD.blade) } : null, held = lying ? { ...s, point: lying.point, across: lying.across } : s, sw = lying ? { guard: lying.guard, tip: lying.tip } : swordOf(s);
+  const [aS, aE, aW] = B.armR, arm = around.arm, slung = arm && around.away ? arm.back(s) : null, lying = slung ? { guard: slung.at, tip: onArm(arm!, slung, arm!.tip), point: slung.point, across: slung.across } : around.away ? onHisBack(s) : around.stands ? { ...around.stands, tip: at3(around.stands.guard, around.stands.point, WF_SWORD.blade) } : null, held = lying ? { ...s, point: lying.point, across: lying.across } : s, sw = lying ? { guard: lying.guard, tip: lying.tip } : swordOf(s);
   for (const S of ['L', 'R'] as const) {
     const left = S === 'L', sh = left ? s.shoulderL : s.shoulderR, el = left ? s.elbowL : s.elbowR, hand = left ? s.handL : s.handR, out = mul(cl, left ? 1 : -1);
     const ud = norm(sub(el, sh), [0, 0, -1]), fd = norm(sub(hand, el), cf), dk = far(el);
@@ -297,7 +308,11 @@ export function paintFirst(s: Skeleton, side: WuSide, around: FirstAround = {}, 
     hands(f, { left, hand, fd, el, out, dk, grip, trunk: breast, aW, fore, limp });
     pauldron(f, { left, eye, sh, out, cu, cf, ud, dk: far(sh) * 1.7 });
   }
-  sword(f, held, sw, around.glow ?? 1);
+  if (!arm) { if (!around.empty) sword(f, held, sw, around.glow ?? 1); }
+  else {
+    if (!around.empty) arm.lay(f, slung ?? (around.stands ? { at: around.stands.guard, point: around.stands.point, across: around.stands.across } : inHand(s)), around.glow ?? 1);
+    if (around.second) arm.lay(f, around.second, around.glow ?? 1, '2');
+  }
 
   // --- THE SCARF wound round his neck, thick; its knot behind his left shoulder ------------------------------------------------------------------
   const nk = at3(s.neck, cu, 0.6, cf, 0.8);
