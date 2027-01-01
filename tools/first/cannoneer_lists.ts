@@ -40,6 +40,8 @@ function list(m: CfMove, step: number, kegs: number, more: Partial<FirstList> = 
 const PACE = 4.6;
 const lists: Record<string, FirstList> = {};
 /** (how many of his pictures a second: what is slow needs fewer) */
+/** (THE GREAT SHOT TURNS HIM THE WAY HIS GUN IS SEEN: to his left from the front left, the left and the back left, to his right from the rest; each way is painted only from its own sides: first/cannoneer.gd) */
+const LEFT = ['frontL', 'sideL', 'backL'], RIGHT = ['front', 'back', 'toward', 'away', 'side'];
 const HALVED = ['cannonball', 'big_in', 'big_1', 'big_2', 'big_3', 'big_end', 'big_walk', 'big_walk_2', 'big_walk_3', 'fall', 'stand2'];
 for (const k of DRAFT ? [0] : [0, 1, 2, 3]) {
   const nm = (n: string): string => (k ? `${n}+${k}` : n);
@@ -50,7 +52,7 @@ for (const k of DRAFT ? [0] : [0, 1, 2, 3]) {
   for (const [name, m] of Object.entries(CF_BLOWS)) {
     if (name === 'ready') continue;
     const step = HALVED.includes(name) ? 2 : 1, more: Partial<FirstList> = name.startsWith('tap') ? { blow: { way: [1, 0], next: m.chain } } : name === 'hold_boot' ? { blow: { way: [1, 0], boot: BOOT_AT } } : {};
-    const L = list(m, step, k, more);
+    const L = list(m, step, k, more, name.endsWith('l') && name.startsWith('tap') ? LEFT : ['tap2', 'tap1b', 'tap2b'].includes(name) ? RIGHT : null);
     // (what has no blow of its own is stretched over as long as it takes in the game: first.gd moment)
     if (!/^(tap|hold|big_go)/.test(name)) delete L.hit;
     lists[nm(name)] = L;

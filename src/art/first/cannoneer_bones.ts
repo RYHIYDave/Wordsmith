@@ -261,7 +261,9 @@ export function poseCf(m: CfMove, rest: Pose, f: number, blown = true): CfPosed 
   };
   let lag: V3 = [0, 0, 0];
   if (blown && (loop || f > 0)) { const was = poseCf(m, rest, loop ? f - 1.5 : Math.max(0, f - 1.5), false).s.head; const v = sub(was, s.head); lag = v.map((x) => Math.max(-9, Math.min(9, x * 1.3))) as unknown as V3; }
-  lag = [lag[0] - n.vx * 1.9, lag[1], lag[2]];
+  // (his headband's ends are soft cloth: they stream away from where he goes; that he goes down does not stand them on end)
+  if (blown && (loop || f > 2)) { const a1 = poseCf(m, rest, loop ? f - 2 : Math.max(0, f - 2), false).s.head, b1 = poseCf(m, rest, loop ? f - 4.5 : Math.max(0, f - 4.5), false).s.head; lag = [lag[0] * 0.5 + (b1[0] - a1[0]) * 0.5, lag[1] * 0.5 + (b1[1] - a1[1]) * 0.5, lag[2]]; }
+  lag = [lag[0] - n.vx * 1.9, lag[1], Math.max(-3, Math.min(1.2, lag[2] * 0.3))];
   let swing: V3 | undefined;
   if (blown && m.swings) { const c1 = chestC(poseCf(m, rest, loop ? f - 2.5 : Math.max(0, f - 2.5), false).s), c0 = chestC(s); swing = [0, 1, 2].map((i) => Math.max(-1.3, Math.min(1.3, (c1[i] - c0[i]) * 0.45))) as unknown as V3; }
   if (n.sx || n.sy || n.sz) swing = [0, 1, 2].map((i) => Math.max(-5, Math.min(5, (swing?.[i] ?? 0) + [n.sx, n.sy, n.sz][i]))) as unknown as V3;

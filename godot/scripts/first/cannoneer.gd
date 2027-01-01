@@ -13,6 +13,8 @@ const APART := 0.36
 const ARMS := {"hold": 20, "hold_boot": 16}
 ## Of Broadside's recoil: the picture of the shot, and the last in which he still slides; of its end as the last step has it, where it goes on in it.
 const SHOT := 3.0
+## The sides of him (baked_hero.gd SIDES) from which the great shot's kick turns him to his left.
+const LEFT := [3, 4, 5]
 const SLIDES := {"big_go": 13.0, "big_go_3": 14.0}
 
 var fx_file: File
@@ -33,14 +35,18 @@ func name_of(a, list: int) -> String:
 	var what := super(a, list)
 	var was: String = now.get("name", "")
 	match what:
-		"tap1", "tap2":
+		"tap1", "tap2", "tap3":
+			what = "tap1" if what == "tap1" else "tap2"
 			# (out of the turn the great shot's kick gave him: he unwinds into the next)
-			if was.trim_suffix("b") == what and not _fresh():
+			var on: bool = was.begins_with(what) and not _fresh()
+			if on:
 				return was
-			if was.begins_with("tap2") and int(now["i"]) >= 12 and int(now["i"]) <= 28 and lists.has(what + "b"):
-				return what + "b"
-		"tap3":
-			return "tap2"
+			if was.begins_with("tap2") and int(now["i"]) >= 12 and int(now["i"]) <= 28:
+				what += "b"
+			# (that kick turns him to the side on which one sees his gun)
+			if int(h._side) in LEFT and lists.has(what + "l"):
+				what += "l"
+			return what
 		"hold":
 			if h.has("cnboot") and lists.has("hold_boot"):
 				return "hold_boot"

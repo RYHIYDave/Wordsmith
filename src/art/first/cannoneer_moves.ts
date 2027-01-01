@@ -77,8 +77,18 @@ function held(p: Pose): Pose {
 }
 /** HIS LEGS ARE AS LONG AS THEY ARE: a foot put farther than a leg goes comes in toward him over the floor till his leg is just straight (it is never left hanging over its place). */
 const LEG = CF_BUILD.thigh + CF_BUILD.shank - 0.5;
+/** HE STANDS LIKE A GATE: both boots seen from each of the eight sides. They hide one another where the line from foot to foot lies along the eye's; the eye stands at every eighth of a turn, so that line
+ * is laid half-way between two of them (a lunge: 22 degrees off his way; a gate: 67), whichever is nearer, and the feet as far apart as `FEET_APART`. */
+const FEET_APART = 56;
+function gate(o: Record<string, number>): void {
+  if (o.lkUp || o.rkUp || o.lfz > 24 || o.rfz > 24) return;
+  const w = CF_BUILD.stance, dx = o.lfx - o.rfx, dy = o.lfy - o.rfy + 2 * w, mx = ((o.lfx + o.rfx) / 2) * 0.5 + (o.px + 1) * 0.5, my = ((o.lfy + o.rfy) / 2) * 0.6 + o.py * 0.4, far = Math.max(FEET_APART, Math.hypot(dx, dy)), a = (Math.atan2(dy, dx) * 180) / Math.PI, to = (a > 31 && a < 90 ? 67.5 : Math.round((a - 22.5) / 45) * 45 + 22.5) * (Math.PI / 180);
+  const hx = (Math.cos(to) * far) / 2, hy = (Math.sin(to) * far) / 2;
+  o.lfx = mx + hx; o.lfy = my + hy - w; o.rfx = mx - hx; o.rfy = my - hy + w;
+}
 export function stood(p: Pose): Pose {
-  const o = { ...p } as Record<string, number>, s = poseCf({ name: '', n: 1, keys: [{ f: 0, p }] }, CF_REST, 0, false).s;
+  const o = { ...p } as Record<string, number>; gate(o);
+  const s = poseCf({ name: '', n: 1, keys: [{ f: 0, p }] }, CF_REST, 0, false).s;
   for (const [k, e, hip] of [['l', 1, s.hipL], ['r', -1, s.hipR]] as const) {
     const x = o[`${k}fx`] - hip[0], y = e * CF_BUILD.stance + o[`${k}fy`] - hip[1], z = CF_BUILD.ankle + o[`${k}fz`] - hip[2], flat = Math.hypot(x, y), most = Math.sqrt(Math.max(1, LEG * LEG - z * z));
     if (flat > most) { o[`${k}fx`] = hip[0] + (x / flat) * most; o[`${k}fy`] = hip[1] + (y / flat) * most - e * CF_BUILD.stance; }
@@ -97,15 +107,15 @@ const HIP = (x = 0, y = 0, z = 0, az = 0, el = 0): Pose => ({ gx: H0.gx + x, gy:
 // CANNONBALL: TWO SHOTS, BOTH FROM THE HIP. The shot goes off in picture 10 of each.
 /** ONE. He rocks back onto his hind foot, the iron hauled back along his hip, the fore boot up; stamps, hips and belly first, and it goes off level at his hip. It SHOVES HIM BACK A STEP: the gun runs
  * back through his fists, his seat goes back over a heel that has to find new ground. */
-const END1: Pose = { ...L(6, 2, 0, 0, 18, 18), ...R(-27, -4, 0, 0, -56, -44), px: -13, pz: -10, yaw: -44, twist: -22, pitch: 4, bend: 8, faceTurn: 0, ...G(-6, -19, -14, 4, 2, 0), em: 0.5 };
+const END1: Pose = { ...L(0, 11, 0, 0, 26, 30), ...R(-20, -12, 0, 0, -56, -48), px: -13, pz: -10, yaw: -44, twist: -22, pitch: 4, bend: 8, faceTurn: 0, ...G(-6, -19, -14, 4, 2, 0), em: 0.5 };
 const WIND1: Pose = { ...L(13, 2, 8, -16, 10, 14), ...R(-16, -4, 0, 0, -62, -48), px: -16, pz: -9, yaw: -64, twist: -36, pitch: -12, bend: -6, side: 6, faceTurn: 0, ...G(-22, -18, -10, 8, -4, 0), em: 0.9 };
 const SHOT1: Pose = { ...L(25, 0, 0, 0, 10, 14), ...R(-19, 6, 0, 40, -26, -18), px: 8, pz: -12, yaw: -12, twist: 2, pitch: 14, bend: 2, faceTurn: 0, faceUp: 2, ...G(6, -19, -13, 2, 3, 0), em: 1 };
 const kicked1 = (f0 = 0): K[] => [
   at(f0 + 10, SHOT1),
   at(f0 + 11, SHOT1, { ...L(25, 2, 0, -12, 10, 14), ...R(-21, 4, 0, 16, -42, -30), px: -2, pz: -7, yaw: -34, twist: -20, pitch: -8, bend: -6, faceUp: 6, ...G(-5, -19, -13, 0, 9, 0), em: 0.8 }),
-  at(f0 + 12.6, { ...L(23, 2, 1, -24, 12, 16), ...R(-31, -1, 3, 0, -54, -40), px: -12, pz: -6, yaw: -50, twist: -32, pitch: -18, bend: -10, side: 5, faceTurn: 0, faceUp: 8, ...G(-13, -19, -13, 0, 15, 0), em: 0.6 }),
-  at(f0 + 14.6, { ...L(17, 2, 3, -22, 12, 16), ...R(-33, -1, 0, 0, -58, -44), px: -18, pz: -9, yaw: -54, twist: -32, pitch: -12, bend: -4, side: 5, faceTurn: 0, faceUp: 5, ...G(-13, -19, -14, 2, 13, 0) }),
-  at(f0 + 17, { ...L(8, 2, 1, -6, 16, 18), ...R(-32, -2, 0, 0, -58, -44), px: -18, pz: -12, yaw: -50, twist: -26, pitch: 2, bend: 7, faceTurn: 0, ...G(-8, -19, -14, 2, 4, 0) }),
+  at(f0 + 12.6, { ...L(8, 10, 1, -24, 20, 26), ...R(-22, -11, 3, 0, -54, -46), px: -12, pz: -6, yaw: -50, twist: -32, pitch: -18, bend: -10, side: 5, faceTurn: 0, faceUp: 8, ...G(-13, -19, -13, 0, 15, 0), em: 0.6 }),
+  at(f0 + 14.6, { ...L(4, 11, 2, -20, 22, 28), ...R(-26, -12, 0, 0, -58, -48), px: -18, pz: -9, yaw: -54, twist: -32, pitch: -12, bend: -4, side: 5, faceTurn: 0, faceUp: 5, ...G(-13, -19, -14, 2, 13, 0) }),
+  at(f0 + 17, { ...L(1, 11, 0, 0, 24, 30), ...R(-25, -12, 0, 0, -58, -48), px: -18, pz: -12, yaw: -50, twist: -26, pitch: 2, bend: 7, faceTurn: 0, ...G(-8, -19, -14, 2, 4, 0) }),
   at(f0 + 21, END1),
 ];
 const home = (f0: number): K[] => [at(f0 + 26, { ...L(8, 2.6, 0, 0, 22, 26), ...R(-14, -3, 3, 6, -42, -40), px: -6, pz: -6, yaw: -28, twist: -24, pitch: 2, bend: 7, ...G(-3, -17, -14, 4, 5, 0) }), ah(f0 + 31)];
@@ -122,31 +132,56 @@ const SWING2: Pose = { ...COIL2, ...L(26, 3, 5, -10, 10, 16), ...R(-22, -2, 0, 1
 const SHOT2: Pose = { ...L(30, 4, 0, 0, 14, 20), ...R(-23, 7, 0, 38, -28, -18), px: 9, pz: -17, yaw: -4, twist: 6, pitch: 12, bend: -6, faceTurn: 0, faceUp: 8, ...G(10, -19, -14, 2, 2, 0), re: -24, em: 1 };
 /** Turned round by it: `a` how far to his right. The gun at his hip goes round with him. */
 const round = (a: number, out: number, el: number, more: Pose): Pose => { const x = out, y = -19; return { yaw: -a * 0.74, twist: -a * 0.26, ...G(x * cos(a) + y * sin(a), -x * sin(a) + y * cos(a), -12, -a + 4, el, 0), ...more }; };
-const LAND2: Pose = { ...L(6, -10, 0, 0, -40, -34), ...R(-21, 4, 0, 0, -128, -108), px: -9, py: -3, pz: -8, ...round(114, 8, 16, {}), gaz: -72, pitch: 4, roll: -4, bend: -10, faceTurn: -36, faceUp: 20, ...lh(20, 4, -17), em: 0.4 };
+const LAND2: Pose = { ...L(6, -10, 0, 0, -40, -34), ...R(-21, 4, 0, 0, -128, -108), px: -9, py: -3, pz: -8, ...round(114, 8, -16, {}), gaz: -70, pitch: 4, roll: -4, bend: -10, faceTurn: -36, faceUp: 20, ...lh(20, 4, -17), em: 0.4 };
 const kicked2 = (): K[] => [
   at(10, SHOT2),
-  at(11, SHOT2, { ...L(30, 4, 1, -14, 12, 18), ...R(-24, 3, 0, 12, -54, -42), px: -2, pz: -10, pitch: -12, bend: -12, faceUp: 10, ...round(34, -8, 10, {}), em: 0.8 }),
-  at(12.4, { ...L(25, -1, 8, -20, -4, 0), ...R(-20, -4, 0, 6, -92, -76), px: -8, py: -1, pz: -7, ...round(80, -12, 12, {}), pitch: -12, roll: -6, bend: -12, faceTurn: -10, faceUp: 10, ...lh(27, 12, 4), em: 0.6 }),
-  at(14, { ...L(15, -8, 9, -12, -30, -24), ...R(-21, 2, 0, 4, -122, -102), px: -11, py: -3, pz: -6, ...round(116, 0, 12, {}), gaz: -92, pitch: -2, roll: -8, bend: -12, faceTurn: -30, faceUp: 12, ...lh(28, -2, 0), em: 0.5 }),
-  at(15.6, LAND2, { pz: -13, bend: 4, faceUp: 6, ...round(124, 4, 6, {}), gaz: -84 }),
-  at(17.6, LAND2), at(23, LAND2, { ...round(108, 8, 20, {}), gaz: -66, faceUp: 22 }),
+  at(11, SHOT2, { ...L(30, 4, 1, -14, 12, 18), ...R(-24, 3, 0, 12, -54, -42), px: -2, pz: -10, pitch: -12, bend: -12, faceUp: 10, ...round(34, -8, 2, {}), em: 0.8 }),
+  at(12.4, { ...L(25, -1, 8, -20, -4, 0), ...R(-20, -4, 0, 6, -92, -76), px: -8, py: -1, pz: -7, ...round(80, -6, -4, {}), gaz: -66, pitch: -12, roll: -6, bend: -12, faceTurn: -10, faceUp: 10, ...lh(27, 12, 4), em: 0.6 }),
+  at(14, { ...L(15, -8, 9, -12, -30, -24), ...R(-21, 2, 0, 4, -122, -102), px: -11, py: -3, pz: -6, ...round(116, 2, -10, {}), gaz: -84, pitch: -2, roll: -8, bend: -12, faceTurn: -30, faceUp: 12, ...lh(28, -2, 0), em: 0.5 }),
+  at(15.6, LAND2, { pz: -13, bend: 4, faceUp: 6, ...round(124, 4, -20, {}), gaz: -80 }),
+  at(17.6, LAND2), at(23, LAND2, { ...round(108, 8, -12, {}), gaz: -64, faceUp: 22 }),
 ];
 const back2: K[] = [
-  at(28, { ...L(10, -3, 5, 0, -10, 0), ...R(-16, 0, 0, 10, -94, -80), px: -7, py: -1, pz: -7, ...round(76, -3, 0, {}), pitch: 2, bend: 2, faceTurn: -14, faceUp: 6, ...lh(17, 2, -10) }),
+  at(28, { ...L(10, -3, 5, 0, -10, 0), ...R(-16, 0, 0, 10, -94, -80), px: -7, py: -1, pz: -7, ...round(76, -3, -6, {}), pitch: 2, bend: 2, faceTurn: -14, faceUp: 6, ...lh(17, 2, -10) }),
   at(33, { ...L(9, 2, 0, 0, 18, 22), ...R(-10, -2, 3, 6, -52, -44), px: -4, pz: -5, yaw: -28, twist: -26, pitch: 2, bend: 7, ...G(-3, -17, -14, 2, 5, 0) }), ah(38),
 ];
+/** THE SAME, TURNED THE OTHER WAY, to his left: painted from the three sides where his back would hide the gun (front left, left, back left); so that from every side one sees what he holds, low, its barrel
+ * out past his body, and his laugh. */
+const LAND2L: Pose = { ...L(-9, -30, 0, 0, 150, 140), ...R(9, 30, 0, 0, 70, 60), px: -1, py: 2, pz: -8, ...round(-114, 6, -14, {}), gaz: 128, pitch: 4, roll: 6, bend: -10, faceTurn: 40, faceUp: 20, ...lh(-19, 4, -17), em: 0.4 };
+const kicked2L = (): K[] => [
+  at(10, SHOT2),
+  at(11, SHOT2, { ...L(28, 4, 0, -10, 24, 28), ...R(-20, -4, 2, 12, -20, -16), px: 2, pz: -10, pitch: -12, bend: -12, faceUp: 10, ...round(-26, -6, 4, {}), em: 0.8 }),
+  at(12.4, { ...L(18, 4, 0, -6, 70, 66), ...R(-6, 6, 9, 0, 20, 20), px: -5, py: 1, pz: -7, ...round(-74, -3, -4, {}), gaz: 82, pitch: -8, roll: 6, bend: -12, faceTurn: 10, faceUp: 10, ...lh(-18, 22, 2), em: 0.6 }),
+  at(14, { ...L(2, -4, 0, 0, 120, 110), ...R(10, 14, 9, 0, 54, 46), px: -4, py: 2, pz: -6, ...round(-114, 2, -8, {}), gaz: 120, pitch: -2, roll: 8, bend: -12, faceTurn: 32, faceUp: 12, ...lh(-26, -4, 0), em: 0.5 }),
+  at(15.6, LAND2L, { pz: -13, bend: 4, faceUp: 6, ...round(-122, 4, -20, {}), gaz: 136 }),
+  at(17.6, LAND2L), at(23, LAND2L, { ...round(-108, 6, -12, {}), gaz: 122, faceUp: 22 }),
+];
+const back2L: K[] = [
+  at(28, { ...L(0, 0, 0, 0, 80, 74), ...R(2, 4, 6, 0, 10, 10), px: -5, py: 1, pz: -7, ...round(-60, -3, -4, {}), gaz: 60, pitch: 2, bend: 2, faceTurn: 16, faceUp: 6, ...lh(4, 18, -10) }),
+  at(33, { ...L(9, 2, 0, 0, 24, 26), ...R(-10, -2, 3, 6, -44, -38), px: -4, pz: -5, yaw: -16, twist: -18, pitch: 2, bend: 7, ...G(-3, -17, -14, 6, 5, 0) }), ah(38),
+];
 const TAP2: CfMove = { name: 'tap2', n: 38, hit: 10, chain: 23, keys: [
-  at(0, END1), at(3, { ...L(8, 3, 4, 0, 16, 20), ...R(-24, -5, 0, 0, -64, -52), px: -14, pz: -11, yaw: -56, twist: -28, pitch: 3, bend: 9, side: 4, ...G(-10, -18, -13, 4, -2, 0), em: 0.7 }),
+  at(0, END1), at(3, { ...L(4, 10, 4, 0, 20, 26), ...R(-20, -11, 0, 0, -64, -54), px: -14, pz: -11, yaw: -56, twist: -28, pitch: 3, bend: 9, side: 4, ...G(-10, -18, -13, 4, -2, 0), em: 0.7 }),
   at(5.6, COIL2, { ...R(-20, -5, 0, 0, -84, -66), px: -15, pz: -15, yaw: -76, twist: -38, ...G(-14, -14, -12, -84, -12, 0) }), at(8, COIL2, { ...R(-20, -5, 0, 0, -88, -70), px: -25, pz: -18.6 }), at(9, SWING2), ...kicked2(), ...back2,
 ] };
+const TAP2L: CfMove = { ...TAP2, name: 'tap2l', keys: [...TAP2.keys.filter((k) => k.f < 10), ...kicked2L(), ...back2L] };
 /** THE NEXT ONE OUT OF THAT TURN: the kick has wound him up like a spring; he lets it go: round to his left again, the gun at his hip, and bang. `1b` the first shot again, `2b` the greater (FINISHER). */
 const unwind = (...to: K[]): K[] => [
-  at(0, LAND2, { ...round(108, 8, 20, {}), gaz: -66, faceUp: 22 }),
-  at(4, { ...L(10, -6, 6, 4, -30, -20), ...R(-19, 0, 0, 8, -124, -104), px: -12, py: -2, pz: -11, ...round(98, -7, 0, {}), pitch: 4, bend: 6, faceTurn: -20, faceUp: 8, ...lh(16, 0, -10), em: 0.7 }),
+  at(0, LAND2, { ...round(108, 8, -12, {}), gaz: -64, faceUp: 22 }),
+  at(4, { ...L(10, -6, 6, 4, -30, -20), ...R(-19, 0, 0, 8, -124, -104), px: -12, py: -2, pz: -11, ...round(98, -7, -10, {}), pitch: 4, bend: 6, faceTurn: -20, faceUp: 8, ...lh(16, 0, -10), em: 0.7 }),
   ...to,
 ];
-const TAP1B: CfMove = { name: 'tap1b', n: 31, hit: 10, chain: 21, keys: [...unwind(at(7, WIND1, { ...R(-17, -3, 0, 0, -86, -70), yaw: -76, twist: -38 }), at(9, WIND1, { ...L(16, 2, 7, -16, 10, 14), px: -18, pz: -10, yaw: -70, twist: -38 })), ...kicked1(), ...home(0)] };
-const TAP2B: CfMove = { name: 'tap2b', n: 38, hit: 10, chain: 23, keys: [...unwind(at(6.4, COIL2, { px: -13, pz: -16 }), at(8, COIL2, { px: -25, pz: -18.6 }), at(9, SWING2)), ...kicked2(), ...back2] };
+/** (out of the turn to his left: straight back to his right, into the coil) */
+const unwindL = (...to: K[]): K[] => [
+  at(0, LAND2L, { ...round(-108, 6, -12, {}), gaz: 122, faceUp: 22 }),
+  at(3, { ...L(4, 0, 0, 0, 90, 84), ...R(2, 4, 8, 0, 20, 20), px: -6, py: 1, pz: -9, ...round(-52, -4, -4, {}), gaz: 56, pitch: 4, bend: 6, faceTurn: 14, faceUp: 8, ...lh(4, 18, -10), em: 0.7 }), ...to,
+];
+const OUT1 = (): K[] => [at(7, WIND1, { ...R(-17, -3, 0, 0, -86, -70), yaw: -76, twist: -38 }), at(9, WIND1, { ...L(16, 2, 7, -16, 10, 14), px: -18, pz: -10, yaw: -70, twist: -38 })];
+const OUT2 = (): K[] => [at(6.4, COIL2, { px: -13, pz: -16 }), at(8, COIL2, { px: -14, pz: -18.6 }), at(9, SWING2)];
+const TAP1B: CfMove = { name: 'tap1b', n: 31, hit: 10, chain: 21, keys: [...unwind(...OUT1()), ...kicked1(), ...home(0)] };
+const TAP2B: CfMove = { name: 'tap2b', n: 38, hit: 10, chain: 23, keys: [...unwind(...OUT2()), ...kicked2(), ...back2] };
+const TAP1BL: CfMove = { ...TAP1B, name: 'tap1bl', keys: [...unwindL(...OUT1()), ...kicked1(), ...home(0)] };
+const TAP2BL: CfMove = { ...TAP2B, name: 'tap2bl', keys: [...unwindL(...OUT2()), ...kicked2L(), ...back2L] };
 
 // ---------------------------------------------------------------------------------------------
 // THE BARREL. The gun stamped on its butt at his right side; a barrel as high as his belt in a BEAR HUG, he bent back under it like a bow, his cheek at the staves; and down it goes at his feet with a
@@ -275,7 +310,7 @@ const BIG_3: CfMove = { name: 'big_3', n: 16, loop: true, keys: [
 ] };
 /** THE RECOIL: the gun jumps, its butt past his hip; both boots stay down and plough, toes up, heels in, his seat thrown back behind them, all of him bent over the iron he will not let go of. The game
  * carries him back meanwhile. `k`: how hard. */
-const PLOUGH: Pose = { ...L(20, 5, 0, -18, 16, 24), ...R(2, -8, 0, -20, -34, -36), px: -14, pz: -15, yaw: -24, twist: -16, pitch: 20, bend: 22, faceTurn: 0, faceUp: 8, ...G(-11, -19, -12, -8, 16, 0), ou: 20, oa: 80, shut: 1, em: 0.6 };
+const PLOUGH: Pose = { ...L(9, 6, 0, -22, 16, 24), ...R(3, -9, 0, -22, -34, -36), px: -13, pz: -15, yaw: -24, twist: -16, pitch: 20, bend: 22, faceTurn: 0, faceUp: 8, ...G(-11, -19, -12, -8, 16, 0), ou: 20, oa: 80, shut: 1, em: 0.6 };
 const BIG_GO: CfMove = { name: 'big_go', n: 20, hit: 3, swings: true, keys: [
   at(0, DUG), at(2, DUG, { px: 7, pz: -19, pitch: 22, bend: 12 }), at(3, DUG, { px: 9, pz: -17, pitch: 14, ...G(4, -19, -12, 0, 14, 0) }),
   at(4, { ...L(27, 5, 0, -8, 18, 26), ...R(-14, -7, 0, -6, -44, -40), px: -5, pz: -14, yaw: -32, twist: -20, pitch: 2, bend: 6, faceTurn: 0, faceUp: 8, ...G(-9, -19, -11, -6, 24, 0), ou: 20, oa: 80, shut: 1, em: 0.8 }),
@@ -283,13 +318,13 @@ const BIG_GO: CfMove = { name: 'big_go', n: 20, hit: 3, swings: true, keys: [
   at(16, { ...L(20, 5, 0, 0, 20, 28), ...R(-8, -7, 2, 0, -46, -42), px: 0, pz: -13, yaw: -30, twist: -22, pitch: 6, bend: 12, faceTurn: 0, ...G(-5, -18, -12, 3, 12, 0) }),
   at(20, { ...L(15, 4, 0, 0, 22, 30), ...R(-15, -5, 0, 0, -48, -44), px: -4, pz: -10, yaw: -30, twist: -24, pitch: 0, bend: 6, faceTurn: 0, faceUp: 4, ...G(-5, -18, -13, 3, 8, 0) }),
 ] };
-/** THE LAST STEP'S: it almost takes him off his feet: the gun stands on end, he is bent back over nothing, the fore leg flung up, one heel ploughing, his left arm beating the air; then the boot comes down, WHAM, and he has
+/** THE LAST STEP'S: it almost takes him off his feet: the gun stands on end, both heels dug in ahead of him, he hangs far back against it, his left arm beating the air; then a boot comes down behind, WHAM, and he has
  * caught it. */
-const FLUNG: Pose = { ...L(18, 5, 15, -46, 14, 22), ...R(5, -7, 0, -24, -36, -38), px: -15, pz: -13, yaw: -34, twist: -20, pitch: -34, bend: -10, side: 8, faceTurn: 0, faceUp: 22, ...G(2, -21, -8, -52, 50, 0), ...lh(-10, 27, 4, [0, 0, 1]), em: 0.6 };
+const FLUNG: Pose = { ...L(13, 7, 0, -30, 18, 26), ...R(8, -9, 0, -28, -34, -38), px: -13, pz: -14, yaw: -30, twist: -20, pitch: -36, bend: -8, side: 8, faceTurn: 0, faceUp: 22, ...G(2, -21, -8, -52, 50, 0), ...lh(-10, 27, 4, [0, 0, 1]), em: 0.6 };
 const BIG_GO_3: CfMove = { name: 'big_go_3', n: 24, hit: 3, swings: true, keys: [
   at(0, DUG), at(2, DUG, { px: 7, pz: -20, pitch: 24, bend: 14 }), at(3, DUG, { px: 9, pz: -17, pitch: 12, ...G(4, -19, -12, 0, 16, 0) }),
   at(4, { ...L(29, 5, 2, -20, 18, 26), ...R(-12, -7, 0, -8, -44, -40), px: -7, pz: -11, yaw: -34, twist: -22, pitch: -14, bend: -2, faceTurn: 0, faceUp: 14, ...G(-6, -19, -10, -22, 30, 0), ou: 20, oa: 80, shut: 1, em: 0.8 }),
-  at(6.4, FLUNG, { pz: -11 }), at(10, FLUNG, { ...L(32, 5, 19, -50, 14, 22), pitch: -38, px: -17, ...lh(-16, 24, 9, [0, 0, 1]) }), at(13, FLUNG, { ...L(28, 5, 9, -24, 16, 24), pitch: -20, bend: 0, pz: -14, ...lh(0, 29, 4, [0, 0, -1]) }),
+  at(6.4, FLUNG, { pz: -11 }), at(10, FLUNG, { pitch: -42, pz: -16, px: -14, ...lh(-16, 24, 9, [0, 0, 1]) }), at(13, FLUNG, { ...L(14, 7, 5, -16, 18, 26), pitch: -20, bend: 0, pz: -14, ...lh(0, 29, 4, [0, 0, -1]) }),
   at(15, { ...L(22, 5, 0, 0, 20, 28), ...R(-4, -8, 0, 0, -44, -42), px: 4, pz: -17, yaw: -28, twist: -18, pitch: 14, bend: 22, faceTurn: 0, faceUp: 0, ...G(-4, -18, -11, 3, 12, 0), ...lh(16, 20, -10, [0, 0, -1]) }),
   at(19, { ...L(18, 5, 0, 0, 20, 28), ...R(-12, -7, 2, 0, -46, -42), px: 0, pz: -12, yaw: -30, twist: -22, pitch: 4, bend: 10, faceTurn: 0, ...G(-5, -18, -13, 3, 8, 0) }),
   at(24, { ...L(15, 4, 0, 0, 22, 30), ...R(-15, -5, 0, 0, -48, -44), px: -4, pz: -10, yaw: -30, twist: -24, pitch: 0, bend: 6, faceTurn: 0, faceUp: 4, ...G(-5, -18, -13, 3, 8, 0) }),
@@ -383,7 +418,7 @@ const TAKES = [lift('big_take', RAMS, BIG_WALK, 1, UP), lift('big_take_3', BRACE
 const SETS = [0, 12].flatMap((f0) => [stop(`big_set_${f0}`, BIG_WALK, f0, RAMS, [0, 0.2, 0.5, 0.78, 0.95]), stop(`big_set_3_${f0}`, BIG_WALK_3, f0, BRACED, [0, 0.2, 0.5, 0.78, 0.95])]);
 const PLANTS = [0, 12].map((f0) => stop(`big_plant_${f0}`, BIG_WALK_3, f0, BRACED, [0.12, 0.35, 0.62, 1], 15, 0.8));
 
-const ALL = [TAP1, TAP2, TAP1B, TAP2B, HOLD, HOLD_BOOT, ROLL, FLOP, BIG_IN, BIG_1, BIG_2, BIG_3, BIG_GO, BIG_GO_3, BIG_END, BIG_WALK, BIG_WALK_2, BIG_WALK_3, ...LIFTS, ...TAKES, ...SETS, ...PLANTS, STRUCK_F, STRUCK_B, FALL, HITCH, READY];
+const ALL = [TAP1, TAP2, TAP1B, TAP2B, TAP2L, TAP1BL, TAP2BL, HOLD, HOLD_BOOT, ROLL, FLOP, BIG_IN, BIG_1, BIG_2, BIG_3, BIG_GO, BIG_GO_3, BIG_END, BIG_WALK, BIG_WALK_2, BIG_WALK_3, ...LIFTS, ...TAKES, ...SETS, ...PLANTS, STRUCK_F, STRUCK_B, FALL, HITCH, READY];
 export const CF_BLOWS: Record<string, CfMove> = Object.fromEntries(ALL.map((m) => [m.name, m]));
 
 /** WHAT HANGS ON HIM GOES ON when he is stopped: his belly, his beard, his kegs on a spring of their own, driven by how his chest is thrown (dots, by picture). */
@@ -406,9 +441,9 @@ export function sprung(m: CfMove): V3[] {
 /** (straight lines from place to place) */
 const along = (f: number, ...k: readonly (readonly [number, number])[]): number => { if (f <= k[0][0]) return k[0][1]; for (let i = 1; i < k.length; i++) if (f <= k[i][0]) return k[i - 1][1] + ((k[i][1] - k[i - 1][1]) * (f - k[i - 1][0])) / (k[i][0] - k[i - 1][0]); return k[k.length - 1][1]; };
 /** HE LAUGHS: from where to where in a move, how loud. */
-const LAUGHS: Record<string, readonly [number, number, number]> = { tap1: [11, 17, 0.45], tap1b: [11, 17, 0.45], tap2: [12, 29, 1], tap2b: [12, 29, 1], hold: [13, 24, 0.5], hold_boot: [16, 27, 0.9], big_end: [3, 19, 1], big_go: [5, 14, 0.6], big_go_3: [5, 12, 0.8], ready: [17, 34, 1] };
+const LAUGHS: Record<string, readonly [number, number, number]> = { tap1: [11, 17, 0.45], tap1b: [11, 17, 0.45], tap2: [12, 29, 1], tap2b: [12, 29, 1], tap2l: [12, 29, 1], tap2bl: [12, 29, 1], tap1bl: [11, 17, 0.45], hold: [13, 24, 0.5], hold_boot: [16, 27, 0.9], big_end: [3, 19, 1], big_go: [5, 14, 0.6], big_go_3: [5, 12, 0.8], ready: [17, 34, 1] };
 /** The iron hot inside after its shot, and when that was. */
-const FIRES: Record<string, number> = { tap1: 10, tap1b: 10, tap2: 10, tap2b: 10, big_go: 3, big_go_3: 3 };
+const FIRES: Record<string, number> = { tap1: 10, tap1b: 10, tap2: 10, tap2b: 10, tap2l: 10, tap1bl: 10, tap2bl: 10, big_go: 3, big_go_3: 3 };
 /** HIM IN A PICTURE OF A MOVE, with all a shot does to him: what hangs on him thrown, his eyes shut as it goes off, his laugh after it, belly and beard shaking, the gun hot inside. */
 export function posed(m: CfMove, f: number): CfPosed {
   const p = poseCf(m, CF_REST, f), h = FIRES[m.name], ha = LAUGHS[m.name], o: CfPosed = { ...p };

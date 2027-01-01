@@ -297,12 +297,14 @@ export function buildCf(o: CfPosed, kegs = 3): Solid7 {
     b.ball('cloth', m.red, kn, mul(ff, 2.2), mul(fl, 2.5), mul(fu, 2.2), 3, 6);
     // (two long ends: they hang, are blown the way he does not go, and wave)
     for (const [i, L0, w0, y0] of [[0, 30, 3.3, -0.7], [1, 20, 2.8, 0.9]] as const) {
-      const n = 6, step = L0 / n, blow = add(mul(lag, 0.13), add(mul(ff, -0.5), mul(fl, -0.16 + i * 0.3))), flow = clamp(0.8 + len(lag) / 20);
-      let p = at3(kn, fl, y0 * 1.2, ff, -1), dn = norm(add(mul(ff, -0.9), [0, 0, 0.3 - i * 0.4]));
+      const n = 6, step = L0 / n, blow = add(mul(lag, 0.13), add(mul(ff, -0.5), mul(fl, -0.16 + i * 0.3))), flow = clamp(0.3 + len(lag) / 13);
+      let p = at3(kn, fl, y0 * 1.2, ff, -1), dn = norm(add(mul(ff, -0.9), [0, 0, (0.3 - i * 0.4) * flow - 0.35 * (1 - flow)]));
       const pts: V3[] = [p], ways: V3[] = [dn];
       for (let k = 1; k <= n; k++) {
         const g = 0.34 + 0.12 * k, wv = Math.sin(tau - k * 0.95 - i * 1.3) * (0.16 + 0.26 * flow) * (k / n);
         dn = norm(add(mul(dn, 1), add(mul([0, 0, -1], g * (1 - 0.78 * flow)), add(mul(blow, 0.42), add(mul(fl, wv * 0.7), [0, 0, wv])))));
+        // (never on end: out behind him and down in a bow, as cloth goes)
+        { const top = 0.14 - 0.1 * k; if (dn[2] > top) dn = norm([dn[0], dn[1], top]); }
         p = at3(p, dn, step); pts.push(p); ways.push(dn);
       }
       // (a strip folded once along its middle, so that one half is in the light and one is not; its end cut aslant)

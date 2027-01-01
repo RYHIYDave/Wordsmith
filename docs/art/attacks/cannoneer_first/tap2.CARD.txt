@@ -15,13 +15,13 @@ the beats the tool found: the wind-up begins at frame 1; TOP is frame 8 (the fra
   PASS                yes  yes      the weapon's fastest step of the whole move is inside the strike [standard]
   SETS THE BAR       0.65           THE BODY GOES WITH THE BLOW: the furthest the chest travels between READY and the hit, of its height
   SETS THE BAR          0           going through: frames the weapon is painted held on the target (the game makes the freeze, not the frames)
-  SETS THE BAR       1.87           going through: how far the weapon carries on after CONTACT before it first stops, of its height
-  SETS THE BAR       0.47           nothing after the hit is fast: the fastest step after CONTACT, as a share of the strike's fastest (no snap back, no one-frame heave)
+  SETS THE BAR       1.73           going through: how far the weapon carries on after CONTACT before it first stops, of its height
+  SETS THE BAR       0.46           nothing after the hit is fast: the fastest step after CONTACT, as a share of the strike's fastest (no snap back, no one-frame heave)
   PASS                 28  >= 8     the blow is given time: frames from CONTACT to the end of the move [standard]
   told, not judged: at TOP the weapon is 0.7 of its height behind his chest (away from the target); it is held at TOP 0 frames; in the strike the chest goes 0.65 toward the target; the wind-up is 7 frames
   FAIL            SMALLER THAN THE ATTACK IT REPLACES: holdShort: 1, it was 0
   FAIL            SMALLER THAN THE ATTACK IT REPLACES: contactReach: 3.21, it was 3.18
-  FAIL            SMALLER THAN THE ATTACK IT REPLACES: afterCalm: 0.47, it was 0.32
+  FAIL            SMALLER THAN THE ATTACK IT REPLACES: afterCalm: 0.46, it was 0.32
 FORCE CARD, THE BODY ALONE: the Cannoneer's tap2: NEW: FAIL (7 of 10); at the line: 0; exceptions: 0
 STOP. Do not draw an effect, do not touch the game's answer, do not mend anything else: make the body's motion bigger first.
 

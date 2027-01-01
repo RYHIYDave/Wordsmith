@@ -25,7 +25,7 @@ K, W = 3, 2000
 extra = {'big_2': [('big_walk', 4), ('big_walk_3', 12), ('big_3', 0)], 'big_go_3': [('big_end', 10)], 'cannonball': [('struck_f', 3), ('fall', 50)]}
 rows, f = [], ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 26)
 for title, mv, fs, behind, c in PAGES:
-    spec = [(mv, 'frontL', x) for x in fs] + [(m, 'frontL', x) for m, x in extra.get(mv, [])] + ([(mv, behind[1], behind[0])] if behind else [])
+    spec = [(mv + ('l' if mv == 'tap2' else ''), 'frontL', x) for x in fs] + [(m, 'frontL', x) for m, x in extra.get(mv, [])] + ([(mv, behind[1], behind[0])] if behind else [])
     said = subprocess.run(['npx', 'tsx', 'tools/first/cannoneer_cuts.ts', cuts] + [f'new:{m}:{s}:{x}' for m, s, x in spec], capture_output=True, text=True).stdout.splitlines()
     ims = [(Image.open(l.split()[0]).convert('RGBA'), int(l.split()[5])) for l in said if 'floor' in l]
     rows.append((title, card(c), ims))

@@ -9,6 +9,8 @@ for (const [n, m] of Object.entries(all)) {
   for (let f = 0; f <= m.n; f++) {
     const p = posed(m, f), q = p.q as unknown as Record<string, number>, o: string[] = [];
     for (const [S, k, e] of [['L', 'l', 1], ['R', 'r', -1]] as const) { const a = p.s[`ankle${S}`], d = Math.hypot(a[0] - q[`${k}fx`], a[1] - e * CF_BUILD.stance - q[`${k}fy`], a[2] - CF_BUILD.ankle - q[`${k}fz`]); if (d > 1 && !m.ground) o.push(`foot ${S} ${d.toFixed(0)}`); }
+    // (both boots seen from every side: how far apart they are across the eye's line, at the worst of the eight)
+    if (!m.ground && !/run|walk|town|big_lift|big_take|big_set|big_plant/.test(n)) { const a = p.s.ankleL, b = p.s.ankleR, x = a[0] - b[0], y = a[1] - b[1], w = Math.min(...[0, 45, 90, 135].map((d) => Math.abs(x * Math.sin((d * Math.PI) / 180) - y * Math.cos((d * Math.PI) / 180)))); if (w < 12 && a[2] < 14 && b[2] < 14) o.push(`boots ${w.toFixed(0)}`); }
     if (p.miss > 1.2) o.push(`hand ${p.miss.toFixed(1)}`);
     const g = gunIn(p); if (g.deep > 8) o.push(`iron ${g.deep.toFixed(0)} in ${['seat', 'belly', 'chest', 'head', 'thighL', 'thighR'][g.what]}`);
     const z = Math.min(gunAt(p.gun, CF_GUN.mouth)[2] - 9.6 * Math.hypot(p.gun.u[0], p.gun.u[1]), gunAt(p.gun, CF_GUN.butt)[2] - 2.6 * Math.hypot(p.gun.u[0], p.gun.u[1])); if (z < -0.6) o.push(`gun under the floor ${z.toFixed(0)}`);
