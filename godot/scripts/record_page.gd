@@ -320,6 +320,10 @@ func _draw_today(r: Rect2) -> void:
 
 ## Hero `c` as the hero cards have that hero standing (class_cards.gd): the pictures, and how many of them a second.
 static func figure(c: String) -> Dictionary:
+	# (THE HEROES FIRST: first/first.gd)
+	var first = preload("res://scripts/first/first.gd").stands(c)
+	if first != null:
+		return {"art": first, "fps": 30.0}
 	if Six.is_six(c):
 		var a = SixCards.art(c)
 		return {"art": a, "fps": float(a.lists.get("stand", {"fps": 30.0})["fps"]) if "lists" in a else 30.0}

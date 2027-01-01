@@ -3,7 +3,7 @@
 ##   HER WAVE: a wall of light peels off the crystal and runs over the floor as wide as it strikes, leaning the way the staff went; the third, out of her full turn, is the widest and highest (mage_comet.gdshader)
 ##   BALL and SPEAR, what two talents put in its place: a comet; a lance (the same file)
 ##   HER NOVA: out of the floor where the butt of the staff struck it, a round wall to the edge of its reach, two lower ones pulsing after it, the crack glowing (mage_nova.gdshader)
-##   HER ORB: torn off her hand by the staff and away to where it hangs (the orb itself: heroes/mage_look.gd)
+##   HER ORB: what she held between her fingers, hanging where she set it; its waves are small ones of the Nova's (mage_orb.gdshader)
 ##   HER BEAM: from the crystal to where it is stopped (mage_beam.gdshader)
 ##   WHERE ANY OF IT GOES THROUGH SOMEBODY it breaks open round him (mage_burst.gdshader); what he is made of flies. NOBODY IS MOVED BY A HIT (the owner, 30 December 2026: "HITS DO NOT MOVE ENEMIES").
 extends "res://scripts/first/first.gd"
@@ -11,6 +11,7 @@ extends "res://scripts/first/first.gd"
 const COMET := preload("res://scripts/first/mage_comet.gdshader")
 const NOVA := preload("res://scripts/first/mage_nova.gdshader")
 const BEAM := preload("res://scripts/first/mage_beam.gdshader")
+const ORB := preload("res://scripts/first/mage_orb.gdshader")
 const BURST := preload("res://scripts/first/mage_burst.gdshader")
 const Looks := preload("res://scripts/fx_looks.gd")
 ## Her own: deep blue, blue, cyan, pale cyan, white.
@@ -35,18 +36,21 @@ var _stood := Vector2.INF
 var _aside := 0
 ## (her first sweep follows hard on her third: the staff is behind her already, and its first two pictures are left out)
 var _on := false
+## (what she cast last)
+var _last := ""
 
 
 func name_of(a, list: int) -> String:
 	var n: String = MORE[list] if MORE.has(list) and not a.has_method("name_of") and a.get("_names") != null and not list in a._names.values() else super(a, list)
 	var tail := n.substr(n.find("_walk")) if n.contains("_walk") and not n.begins_with("big") else ""
-	if h.kit != null and (n.begins_with("tap") or n in ["ball", "spear"]):
-		# (which sweep it is the rules count, heroes/mage.gd; a talent's move in the Wave's place is itself)
-		var id: String = h.loadout.id(0)
-		n = id + tail if id in ["ball", "spear"] else ("tap%d" % (int(h.kit.sweep) + 1) + tail if h.kit.get("sweep") != null else n)
-	elif h.kit != null and n.begins_with("hold"):
-		var id: String = h.loadout.id(1)
-		n = (id if id in ["nova", "ball", "spear"] else "hold") + tail
+	if h.kit != null and not h.kit.attack.is_empty() and (n.begins_with("tap") or n.begins_with("hold") or n in ["ball", "spear"]):
+		# (what is in the place of the move, whichever place that is; which sweep of the Wave it is the rules count, heroes/mage.gd)
+		var id: String = h.loadout.id(int(h.kit.attack["skill"]))
+		n = ("tap%d" % (int(h.kit.sweep) + 1) if id == "wave" else "hold" if id == "orb" else id) + tail
+		_last = n
+	elif n.begins_with("tap") or n.begins_with("hold") or n in ["ball", "spear"]:
+		# (her way home out of it)
+		n = _last if _last != "" else n
 	elif n == "big_walk" and _aside != 0:
 		n += str(_aside)
 	return n
@@ -77,16 +81,11 @@ func _shown(what: String, j: int, side: int) -> Dictionary:
 	return super(what, j, side)
 
 
-var flight: Flight = null
-
-
-## Whether her Wave is shown so: heroes/mage_look.gd and fx_wild_mage.gd ask, and leave the old one out.
-static func flies(hero) -> bool:
-	return hero != null and is_instance_valid(hero) and str(hero.cls) == "mage" and hero.get("first") != null
-
-
 func with(f: Dictionary, side: int, dt: float) -> void:
 	super(f, side, dt)
+	# (light is not lit: the sweep keeps its own colours under a warm lamp)
+	if _stroke != null and _stroke.visible:
+		_stroke.modulate = Color(1.0, 1.0, 1.0, _stroke.modulate.a)
 	if h.fx != null and is_instance_valid(h.fx) and (flight == null or not is_instance_valid(flight) or flight.get_parent() != h.fx):
 		flight = Flight.new()
 		flight.name = "Comets"
@@ -164,7 +163,7 @@ class Flight extends Node2D:
 	var bursts: Array = []
 	var novas: Array = []
 	var beams := {}
-	var orbs: Array = []
+	var orbs := {}
 	var _n := 0
 	var _lit := {}
 
@@ -178,7 +177,7 @@ class Flight extends Node2D:
 			_drop(q["node"])
 		for q in beams.values():
 			_drop(q["node"])
-		for q in orbs:
+		for q in orbs.values():
 			_drop(q["node"])
 		comets.clear()
 		bursts.clear()
@@ -252,7 +251,7 @@ class Flight extends Node2D:
 			h.fx.glow(at.x + way.x * lead, at.y + way.y * lead, 120.0 if kind == 2 else 90.0, 0.2, 40)
 
 	## HER NOVA (heroes/mage_look.gd hands it on): `at` where the rules have its middle, `r` its reach, tiles; `n` the second of a Twin pair.
-	func nova(e: Dictionary) -> void:
+	func nova(e: Dictionary, small := false) -> void:
 		var at := Vector2(e["x"], e["y"])
 		var r := float(e["r"])
 		var second: bool = bool(e.get("echo", false)) or int(e.get("n", 0)) > 0
@@ -262,10 +261,11 @@ class Flight extends Node2D:
 		for part in 2:
 			var n := _quad(NOVA, size, foot, t, part == 0)
 			n.position = _seen(at) + Vector2(0, 0.25)
-			_tell(n, {&"part": part, &"reach": r, &"over": 0.6 if second else 1.0, &"t": 0.02})
+			_tell(n, {&"part": part, &"reach": r, &"over": 0.6 if second else 1.0, &"t": 0.02, &"small": 1 if small else 0})
 			novas.append({"node": n, "t": 0.02, "dur": 0.72 if part == 0 else 1.15})
 		h.fx.glow(at.x, at.y, 70.0 + 40.0 * r, 0.3, 40)
-		if not second:
+		if not second and not small:
+			h.sfx.play("slam", -5.0)
 			var a = me.Answers.of(h)
 			var butt = me.room("butt")
 			if a != null:
@@ -273,16 +273,33 @@ class Flight extends Node2D:
 				for w in 3:
 					a.chips(on, 4.0, Vector2.RIGHT.rotated(TAU * w / 3.0 + randf()), "stone", [Color("#cfc9d2"), Color("#8e8898"), Color("#4a4458")], 3, 0.8)
 
-	## HER ORB, whipped off her hand and away to where the rules set it: a short torn streak from where her hand held it; the orb comes in as it lands.
+	## HER ORB, whipped off her hand (heroes/mage_look.gd hands it on as it is set).
 	func orb(e: Dictionary) -> void:
-		var palm = me.room("palm")
-		if palm == null or not str(me.now.get("name", "")).begins_with("hold"):
-			return
-		var from: Vector2 = h.world + h.face * 0.45
-		var t: PackedColorArray = me.tones({"words": e.get("words", []), "element": e["el"], "n": 0})
-		var n := _quad(COMET, ROOM, FOOT, t, true)
-		orbs.append({"node": n, "from": from, "to": Vector2(e["x"], e["y"]), "t": 0.0, "dur": 0.1})
-		burst(h.world + me.on_floor(Vector3(30, -2, 0), int(me.now["side"])), 50.0, h.face, 2, 60.0, t, 0.2)
+		if str(me.now.get("name", "")).begins_with("hold"):
+			burst(h.world + me.on_floor(Vector3(62, -2, 0), int(me.now["side"])), 46.0, h.face, 2, 60.0, me.tones({"words": e.get("words", []), "element": e["el"], "n": 0}), 0.2)
+
+	## Her orbs as they hang (heroes/mage.gd orbs).
+	func _hang(dt: float) -> void:
+		var seen := {}
+		for o in h.kit.orbs:
+			if h.fx.kit.of_slot(int(o["skill"])) != "":
+				continue
+			var id: int = o["id"]
+			seen[id] = true
+			if not orbs.has(id):
+				orbs[id] = {"node": _quad(ORB, Vector2(90, 90), Vector2(45, 45), me.tones({"words": h.loadout.wfronts(int(o["skill"])), "element": o["element"], "n": 0}), true), "t": 0.0}
+			var q: Dictionary = orbs[id]
+			q["t"] = float(q["t"]) + dt
+			var at := Vector2(o["x"], o["y"])
+			var left := float(o["life"]) - float(o["t"])
+			var near := 1.0 - clampf(float(o["next"]) / float(h.kit.T["tune"]["orbEvery"]), 0.0, 1.0)
+			q["node"].position = _seen(at) + Vector2(0, 0.3)
+			q["node"].get_child(0).position = (Vector2(-45, -45) - Vector2(0, 30.0 + 3.0 * sin(float(q["t"]) * 2.6 + id))).round()
+			_tell(q["node"], {&"t": q["t"], &"gather": near, &"R": 17.0 * (0.4 + 0.6 * clampf(float(o["t"]) / 0.1, 0.0, 1.0)) * clampf(left / 0.3, 0.1, 1.0)})
+		for id in orbs.keys():
+			if not seen.has(id):
+				_drop(orbs[id]["node"])
+				orbs.erase(id)
 
 	## HER BEAM this frame (heroes/mage_look.gd `held`, in tiles): `k` which of them (Twin's two, Prism's four).
 	func beam(q: Dictionary, k: int) -> void:
@@ -323,8 +340,10 @@ class Flight extends Node2D:
 		var high := lerpf(26.0, c["high"], k * k)
 		var whole: float = [2.3, 2.3, 2.6, 2.2, 3.4][c["kind"]]
 		c["at"] = at
-		c["node"].position = _seen(at).round() + Vector2(0, 0.25)
-		c["pool"].position = _seen(at).round()
+		# (it peels off the crystal, and is where the rules have it three tiles on)
+		var off: Vector2 = c["way"] * lead * 0.75 if c["kind"] < 3 else Vector2.ZERO
+		c["node"].position = _seen(at + off).round() + Vector2(0, 0.25)
+		c["pool"].position = _seen(at + off).round()
 		for n in [c["node"], c["pool"]]:
 			_tell(n, {&"way": c["way"], &"kind": c["kind"], &"t": float(p["age"]) + 0.3, &"wide": float(p["r"]), &"born": clampf(0.25 + float(p["age"]) / 0.12, 0.0, 1.0),
 				&"left": clampf(float(p["dist"]) / 0.9, 0.0, 1.0), &"lead": lead, &"high": high, &"tail": minf(whole, 0.55 + flown + lead - float(c["lead"]))})
@@ -341,6 +360,7 @@ class Flight extends Node2D:
 					beam(q, k0)
 				k0 += 1
 		if kit != null and h.cls == "mage":
+			_hang(dt)
 			for p in kit.shots:
 				if not str(p.get("look", "")) in ["wave", "ball", "mspear"] or p.get("blade", false) or (h.fx != null and h.fx.kit.of_shot(p) != ""):
 					continue
@@ -385,16 +405,6 @@ class Flight extends Node2D:
 			if float(q["t"]) >= float(q["dur"]):
 				_drop(q["node"])
 		novas = novas.filter(func(q): return float(q["t"]) < float(q["dur"]))
-		for q in orbs:
-			q["t"] = float(q["t"]) + dt
-			var k := clampf(float(q["t"]) / float(q["dur"]), 0.0, 1.0)
-			var at: Vector2 = (q["from"] as Vector2).lerp(q["to"], k)
-			q["node"].position = _seen(at).round() + Vector2(0, 0.3)
-			var far: float = (q["to"] as Vector2).distance_to(q["from"])
-			_tell(q["node"], {&"way": ((q["to"] - q["from"]) as Vector2).normalized() if far > 0.05 else h.face, &"kind": 3, &"t": q["t"], &"high": lerpf(50.0, 26.0, k), &"tail": clampf(far * k, 0.3, 2.8), &"left": 1.0, &"born": 1.0, &"lead": 0.0})
-			if k >= 1.0:
-				_drop(q["node"])
-		orbs = orbs.filter(func(q): return float(q["t"]) < float(q["dur"]))
 		for k in beams.keys():
 			var q: Dictionary = beams[k]
 			q["t"] = float(q["t"]) + dt

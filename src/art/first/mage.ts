@@ -246,10 +246,10 @@ export function drawMage(f: MageFrame, side: SideName, size: Size, extra?: With)
   }
 
   // ================ THE STAFF
-  staff(b, M, s, way);
+  if (STAVE === 'plain') staff(b, M, s, way); else stave(b, M, s, way, f.t, pow);
   const lampAt = way.crystal;
   if (pow > 0.02) {
-    b.bulb = { at: lampAt, r: 5 + 8 * Math.min(3, pow) + 9 * clamp(pow - 1.6, 0, 1.4), k: 0.14 + 0.23 * Math.min(3, pow), ramp: LAMP, skip: /gem|prong|shaft/ };
+    b.bulb = { at: lampAt, r: 5 + 8 * Math.min(3, pow) + 9 * clamp(pow - 1.6, 0, 1.4), k: 0.14 + 0.23 * Math.min(3, pow), ramp: STAVE === 'rod' ? HEARTH : LAMP, skip: /gem|prong|shaft/ };
   }
   if (more.light > 0.05) b.glows.push({ a: add(s.handL, mul(palmOf(more), 3)), b: add(s.handL, mul(palmOf(more), 4)), r: 4 + 3 * more.light, k: 0.34 + 0.32 * Math.min(2, more.light) });
 
@@ -312,6 +312,76 @@ function fist(b: Solid7, skin: number, glove: number, g: V3, w: V3, wrist: V3, l
     tube(b, `grip${n}`, skin, ps, w, 5, 0, i % 2 ? -0.13 : 0.03);
   }
   tube(b, `grip${n}`, skin, [{ p: at(-turn * 0.5, 2.4, 1.6), x: 1, y: 1 }, { p: at(-turn * 1.4, 2.4, 2.4), x: 0.95, y: 0.95 }, { p: at(-turn * 2.5, 2.2, 2), x: 0.6, y: 0.6 }], w, 5);
+}
+
+// ---- THE SIX UNIQUE STAVES she may hold in place of her own (art/heroes.ts STAFF_OF_UNIQUE), each known by its head; what burns in each is the friend's light, but in the Kindling Rod, which is an honest fire.
+export type Stave = 'plain' | 'crook' | 'ebb' | 'resonance' | 'rod' | 'icicle' | 'walkingstick';
+let STAVE: Stave = 'plain';
+/** Which staff she is painted with from now on (tools/first/mage-<staff>_lists.ts). */
+export const holds = (s: Stave): void => { STAVE = s; };
+const BROWN = ramp7(INK, '#36201e', '#5a3626', '#7e4e30', '#a26c42', '#c8945e', '#ecc892');
+const DRIFT = ramp7(INK, '#3a3a52', '#5e6078', '#868a98', '#b0b4b8', '#d4d8d2', '#f6f6ea');
+const PLUMWOOD = ramp7(INK, '#2c1638', '#45224e', '#623468', '#824c84', '#a66ea2', '#d0a0c6');
+const CHAR = ramp7(INK, '#1c1620', '#2c2228', '#40323a', '#5a464c', '#7c6464', '#a88c84');
+const DEEP = ramp7(INK, '#14305a', '#1e4a7e', '#3070a4', '#5098c4', '#86c4de', '#d0f0f6');
+const TEAL = ramp7(INK, '#103c48', '#165a64', '#1f7e82', '#34a6a0', '#6accbe', '#b8f0e0');
+const ICE = ramp7('#1c5c94', '#2c88bc', '#54b4d8', '#8cdcec', '#c0f4f6', '#ecffff', '#ffffff');
+const FIRE = ramp7('#a8321c', '#d8501c', '#f27a20', '#ffac34', '#ffd868', '#fff4b4', '#ffffff');
+/** What a fire throws on her. */
+const HEARTH: readonly RGB[] = ramp7('#7a2c20', '#b04a24', '#e07a30', '#ffb454', '#ffe8a8', '#ffffff', '#ffffff');
+function stave(b: Solid7, M: Record<string, number>, s: Skeleton, W: ReturnType<typeof staffOf>, t: number, pow: number): void {
+  const w = W.way, x = norm(sub(s.across, mul(w, dot(s.across, w))), [0, 0, 1]), y = cross(w, x), at = (k: number, a = 0, c = 0): V3 => add(W.grip, add(mul(w, k + dot(sub(W.fork, W.grip), w) - 30), add(mul(x, a), mul(y, c))));
+  const wood = (r: readonly RGB[]): number => b.stuff({ ramp: r, seam: 1.2, whole: 5, gain: 1.15, bold: 1.5, takes: 0.7 }), lit = (r: readonly RGB[]): number => b.stuff({ ramp: pow > 0.02 ? r : DEAD, glows: true, takes: 0, bold: 1.5, paint: (u, v, q) => Math.max(1, Math.min(6, [3, 4, 2, 3, 5, 2][Math.min(5, Math.floor(v * 6))] + (u > 0.6 ? 1 : 0) + (pow > 2 ? 1 : 0))) - q });
+  const pole = (m: number, rows_: readonly (readonly [number, number, number, number])[]): void => b.loft('shaft', m, rows_.map(([k, r, a, c]) => ring(at(k, a, c), mul(x, r), mul(y, r), 6, undefined, 30)), { cap: [true, true] });
+  const band = (n: string, m: number, a: number, z: number, r: number): void => b.loft(n, m, [[a, r], [z, r]].map(([k, q]) => ring(at(k), mul(x, q), mul(y, q), 6, undefined, 30)), { cap: [true, true] });
+  const ball = (n: string, m: number, c: V3, r: number, N = 8): void => b.loft(n, m, [-0.92, -0.6, 0, 0.6, 0.92].map((h) => ring(add(c, mul(w, h * r)), mul(x, r * Math.sqrt(1 - h * h) + 0.15), mul(y, r * Math.sqrt(1 - h * h) + 0.15), N)), { cap: [true, true] });
+  const bow = (n: string, m: number, ps: readonly (readonly [number, number, number])[], c = 0): void => tube(b, n, m, ps.map(([k, a, r]) => ({ p: at(k, a, c), x: r, y: r })), y, 6);
+  const KNOTTED = [[-36, 1.1, 0.2, 0], [-26, 1.3, -0.5, 0.2], [-14, 1.35, 0.3, -0.3], [-4, 1.4, 0, 0], [5, 1.45, 0, 0], [13, 1.5, 0.5, 0.3], [20, 1.6, -0.3, -0.2], [27, 1.8, 0, 0]] as const;
+  if (STAVE === 'crook') {
+    const m = wood(BROWN);
+    pole(m, KNOTTED); band('wrap', M.leather, -6, 6.5, 1.95); band('cordA', wood(TEAL), 22, 24.5, 2.2);
+    // (the wood curls over into a hook, its end turned out a little; from the end a short chain and a cut stone)
+    bow('prongC', m, [[26, 0, 1.9], [33, -1, 2], [41, -0.4, 2], [47.5, 3.4, 1.9], [50, 9.4, 1.8], [47, 15, 1.6], [41, 16.8, 1.4], [36.6, 14.4, 1.1], [35, 11.6, 0.6]]);
+    const end = at(36, 13.4), stone = add(end, [0, 0, -8]);
+    tube(b, 'chain', M.steel, [{ p: end, x: 0.5, y: 0.5 }, { p: add(end, [0, 0, -4.4]), x: 0.5, y: 0.5 }], [1, 0, 0], 4);
+    const S: V3 = [0, 0, 1], g = (h: number, r: number): V3[] => ring(add(stone, mul(S, h)), [r, 0, 0], [0, r, 0], 6);
+    b.loft('gem', lit(GEM), [g(4, 0.4), g(1.6, 3.2), g(-2, 3.4), g(-7.4, 0.25)], { cap: [true, true] });
+  } else if (STAVE === 'ebb') {
+    const m = wood(DRIFT);
+    pole(m, KNOTTED); band('wrap', wood(TEAL), -6, 6.5, 1.95); band('cordA', wood(TEAL), 21, 25, 2.3);
+    // (two crests carved like waves breaking, the one curling forward and the other back, a pearl between them)
+    bow('prongA', m, [[26, 0, 2.2], [31, 6, 2.4], [38, 9.6, 2.3], [45, 9, 2], [50, 5, 1.6], [50.4, 0.6, 1.1], [47.6, -0.8, 0.4]]);
+    bow('prongB', m, [[26, 0, 2.2], [30, -6, 2.4], [35, -9.6, 2.2], [40.5, -11.4, 1.8], [45, -15, 1.3], [44, -18, 0.8], [41.4, -18, 0.3]]);
+    ball('gem', lit(GEM), at(40, 0), 5);
+  } else if (STAVE === 'resonance') {
+    const m = wood(PLUMWOOD);
+    pole(m, [[-36, 1.1, 0, 0], [-4, 1.3, 0, 0], [13, 1.4, 0, 0], [27, 1.8, 0, 0]]); band('wrap', M.leather, -6, 6.5, 1.9);
+    for (const k of [-24, -14, 14, 22]) band(`ring${k}`, M.steel, k, k + 1.8, 1.9);
+    // (a tuning fork of steel, its tines side by side from a rounded bend, an orb held between their tips)
+    bow('prongA', M.steel, [[25, 0, 2], [28.6, 4, 1.9], [33, 7, 1.7], [42, 7.2, 1.5], [53, 7.2, 1.3]]); bow('prongB', M.steel, [[25, 0, 2], [28.6, -4, 1.9], [33, -7, 1.7], [42, -7.2, 1.5], [53, -7.2, 1.3]]);
+    ball('gem', lit(GEM), at(44.5), 4.6);
+  } else if (STAVE === 'rod') {
+    const m = wood(CHAR), f = lit(FIRE);
+    pole(m, KNOTTED); band('wrap', M.leather, -6, 6.5, 1.95); for (const [k, a] of [[-22, 1], [-10, -1], [12, 1], [20, -1]]) tube(b, `gemcrack${k}`, f, [{ p: at(k - 2.4, a * 1.2, 1), x: 0.5, y: 0.5 }, { p: at(k + 2.4, a * 0.6, 1.5), x: 0.5, y: 0.5 }], y, 4);
+    // (an iron cresset, its ribs curving up round the coals, and a fire standing up out of it, up whichever way she holds it)
+    for (const a of [0, 72, 144, 216, 288]) { const q = add(mul(x, Math.cos(a * D)), mul(y, Math.sin(a * D))), p = (k: number, r: number): V3 => add(at(k), mul(q, r)); tube(b, `prong${a}`, M.horn, [{ p: p(26, 1), x: 1, y: 1 }, { p: p(29.5, 5), x: 1, y: 0.9 }, { p: p(34, 6.4), x: 0.9, y: 0.8 }, { p: p(38.6, 5.6), x: 0.5, y: 0.5 }], q, 5); }
+    ball('gemcoal', f, at(33), 4.4);
+    const step = Math.floor(t * 15), rnd = (n: number): number => { const v = Math.sin(n * 12.9898 + step * 78.233) * 43758.5453; return v - Math.floor(v); }, up = norm(add([0, 0, 1], mul(w, 0.35))), c = at(35), big = 0.8 + 0.22 * pow;
+    for (let i = 0; i < 4; i++) { const a = i * 1.7 + step, o = add(mul(x, Math.cos(a) * (i ? 2.6 : 0)), mul(y, Math.sin(a) * (i ? 2.6 : 0))), l = (i ? 8 + 5 * rnd(i) : 17 + 4 * rnd(9)) * big, sway = add(mul(x, (rnd(i + 20) - 0.5) * 5), mul(y, (rnd(i + 30) - 0.5) * 5)); tube(b, `gemfire${i}`, f, [{ p: add(c, o), x: 2.4, y: 2.4 }, { p: add(add(c, o), mul(up, l * 0.4)), x: i ? 2 : 3.2, y: i ? 2 : 3.2 }, { p: add(add(add(c, o), mul(up, l)), sway), x: 0.2, y: 0.2 }], [1, 0, 0], 5); }
+  } else if (STAVE === 'icicle') {
+    pole(wood(DEEP), KNOTTED); band('wrap', M.leather, -6, 6.5, 1.95);
+    const m = lit(ICE), spike = (n: string, k: number, a: number, c: number, l: number, r: number): void => b.loft(n, m, [[0, r * 0.7], [l * 0.16, r], [l * 0.55, r * 0.62], [l, 0.2]].map(([h, q]) => ring(add(at(k, a, c), mul(w, h)), mul(x, q), mul(y, q), 6)), { cap: [true, true] });
+    for (const a of [-1, 1]) bow(`prong${a}`, wood(DEEP), [[24, 0, 1.8], [28, a * 4, 1.5], [31, a * 5, 0.9]]);
+    spike('gem', 27, 0, 0, 30, 4.6); spike('gemB', 28, 6, 1, 13, 2.6); spike('gemC', 28, -6, -1, 10, 2.4);
+  } else {
+    const m = wood(BROWN);
+    pole(m, [[-36, 1.3, 0.2, 0], [-26, 1.5, -0.6, 0.2], [-14, 1.5, 0.4, -0.3], [-4, 1.5, 0, 0], [5, 1.6, 0, 0], [13, 1.7, 0.7, 0.3], [20, 1.8, -0.5, -0.2], [28, 2, 0.3, 0], [36, 2.2, 0, 0]]); band('wrap', M.leather, -6, 6.5, 2);
+    for (const [k, a] of [[17, 1.8], [-18, -1.6], [30, -1.8]]) ball(`knot${k}`, m, at(k, a), 1.5, 6);
+    // (a round knob worn smooth by a hand; what burns is hers, not the stick's: a light in the grain of it)
+    ball('knob', m, at(40), 5.4, 9);
+    if (pow > 1.2) ball('gem', lit(GEM), at(41.5, 0, 0), 5.6, 9);
+  }
+  if (STAVE !== 'rod' && STAVE !== 'icicle') band('ferrule', M.steel, -37.4, -32, 1.7);
 }
 
 /** THE STAFF: old dark wood, thicker toward its head, knotted; bound in leather where she holds it; a steel foot; three horns of steel closed round a long cut crystal that does not touch them. */

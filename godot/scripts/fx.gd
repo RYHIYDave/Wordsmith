@@ -1738,7 +1738,9 @@ func _burst(e: Dictionary) -> void:
 	var turn: bool = style == "slam" and Swipe.covers(hero()) and str(hero().cls) == "warrior" and str(hero().arms()) == ""
 	if turn and (echo or second):
 		hero().swipe.ghost(44, Vector2(x, y), hero().face, 1, second)
-	if area and not clean and not turn and made == "" and not (style == "land" and Swipe.covers(hero())):
+	# (THE HEROES FIRST: her Nova's and her Orb's waves are first/mage.gd's own)
+	var hers: bool = style == "nova" and wild_mage.First.flies(hero())
+	if area and not clean and not turn and not hers and made == "" and not (style == "land" and Swipe.covers(hero())):
 		ring(x, y, r, 0.14 if fast else (0.32 if style == "nova" else 0.26), colors, style != "warp" and not echo, {"heavy": power, "jag": el == "lightning", "double": second or echo})
 	if power:
 		# Power's own mark, on top of whatever the ability does

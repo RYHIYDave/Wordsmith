@@ -7295,7 +7295,9 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_door_walk.gd").new().run(self, hero, dir)
 	# (THE HEROES FIRST, one filmed as he is and as he is drawn new: --only=firstfilm, tools/first/film.sh: first/film_first.gd)
 	if _arg("only") == "firstfilm":
-		await load("res://scripts/first/film_first.gd").new().run(self, hero, dir)
+		# (one of a hero's own, if he has it: first/film_<hero>.gd)
+		var his := "res://scripts/first/film_%s.gd" % _arg("of")
+		await load(his if ResourceLoader.exists(his) else "res://scripts/first/film_first.gd").new().run(self, hero, dir)
 		return
 	# (and what must not change for him has not: --only=firstcheck: first/check_first.gd)
 	if _arg("only") == "firstcheck":

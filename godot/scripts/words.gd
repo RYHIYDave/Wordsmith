@@ -1329,6 +1329,9 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 	var single: bool = def["kind"] in ["melee", "projectile", "summon"]
 	# (THE CARDS TELL THE TRUTH, cards_true.gd, its switch off: the move's line with the numbers the game gives)
 	var lines: Array = [preload("res://scripts/cards_true.gd").move(id, str(def["desc"]))]
+	# (THE HEROES FIRST: what the Mage's casts do now, heroes/mage.gd THIRD)
+	if id in ["wave", "nova"] and load("res://scripts/first/first.gd").ON:
+		lines[0] = str(lines[0]) + " Every 3rd Wave is 40% wider." if id == "wave" else str(lines[0]).replace("A ring bursts out of you, hitting", "Slam your staff into the ground: a ring bursts out of you, hitting")
 	# (the damage's element: the element word in front decides; failing that, the one behind)
 	var element := "phys"
 	# (A MELD OF TWO KINDS OF DAMAGE DEALS BOTH, meld_second: the other half's kind, "" where the hit is all of one)

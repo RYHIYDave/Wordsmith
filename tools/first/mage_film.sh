@@ -1,14 +1,14 @@
 #!/bin/bash
-# The Mage in the running game, today's and new (godot/scripts/first/film_mage.gd), with its sound: tools/first/mage_film.sh <out.mp4> <floor> [more game flags]
-OUT=$(realpath -m "$1"); FLOOR=${2:-floor2}; shift; shift; RUN=${KEEP:-$(mktemp -d)}; mkdir -p "$RUN"
-cd "$(dirname "$0")/../../godot"
-[ -e override.cfg ] && { echo "override.cfg is there already"; exit 1; }
-trap 'rm -f override.cfg; [ -z "$KEEP" ] && rm -rf "$RUN"' EXIT
-printf '[display]\nwindow/size/viewport_width=1266\nwindow/size/viewport_height=584\n' > override.cfg
-timeout 900 xvfb-run -a godot --path . --rendering-driver opengl3 --resolution 1266x585 --fixed-fps 30 --write-movie "$RUN/f.avi" -- \
-  --only=mageanewfilm --firstfilm=1 "$@" --floor=$FLOOR --shots="$RUN" --phone=1266x585 --touch=1 > "${LOG:-$RUN/log}" 2>&1
-L="${LOG:-$RUN/log}"; grep -E "^FILM |^HOLDS|^ANSWERS|^SEEN|SCRIPT ERROR|SPOT" -A1 "$L" | cut -c1-300 | head -40
-LAST=$(grep -E "^FILM [0-9.]+ end" "$L" | awk '{print $2}'); ALL=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$RUN/f.avi")
-FROM=$(awk "BEGIN{print $ALL - $LAST}")
-ffmpeg -nostdin -v error -y -ss "$FROM" -t "$LAST" -i "$RUN/f.avi" -vf crop=1266:584:0:0 -c:v libx264 -preset slow -crf "${CRF:-23}" -maxrate 3000k -bufsize 6000k -pix_fmt yuv420p -c:a aac -b:a 128k -movflags +faststart "$OUT"
+# THE MAGE WHOLE, ONE FILM (godot/scripts/first/film_mage.gd):  tools/first/mage_film.sh <out.mp4> [flags: --floor= --spot= --kinds= --large=]      LAYING=floor4v4 FLOOR=floor4
+#   STILLS="2.1 7.3": these seconds of it as PNG beside it.   1266 x 584, thirty pictures a second, with the game's own sound.
+OUT=$(realpath -m "$1"); shift; ROOT=$(realpath "$(dirname "$0")/../.."); RUN=$(mktemp -d); G="$ROOT/godot"
+[ -e "$G/override.cfg" ] && { echo "override.cfg is there already"; exit 1; }
+trap 'rm -f "$G/override.cfg"; rm -rf "$RUN"' EXIT
+printf '[display]\nwindow/size/viewport_width=1266\nwindow/size/viewport_height=584\n' > "$G/override.cfg"
+MOVIE="$RUN/m.avi" "$ROOT/tools/first/game.sh" "$RUN/o" "${MOST:-560}" --only=firstfilm --of=mage --heroesfirst=1 --paintedmoves=1 --hordes=0 --plan=three --floor="${FLOOR:-floor4}" "$@"
+ALL=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$RUN/m.avi"); LAST=$(grep -oE "^FILM [0-9.]+ end$" "$RUN/o/log" | awk '{print $2}'); FROM=$(grep -oE "^FILM [0-9.]+ mage$" "$RUN/o/log" | awk '{print $2}')
+[ -z "$LAST" ] && { echo "not filmed to its end"; tail -5 "$RUN/o/log"; cp "$RUN/o/log" "$OUT.log"; exit 1; }
+AT=$(awk "BEGIN{print $ALL - 0.2 - ($LAST - $FROM) + 0.034}"); mkdir -p "$(dirname "$OUT")"; cp "$RUN/o/log" "$OUT.log"
+for s in $STILLS; do ffmpeg -nostdin -v error -y -ss "$(awk "BEGIN{print $AT + $s}")" -i "$RUN/m.avi" -frames:v 1 -vf crop=1266:584:0:0 "${OUT%.mp4}_$s.png"; done
+ffmpeg -nostdin -v error -y -ss "$AT" -t "$(awk "BEGIN{print $LAST - $FROM - 0.07}")" -i "$RUN/m.avi" -vf "crop=1266:584:0:0" -r 30 -c:v libx264 -preset slow -crf "${CRF:-19}" -pix_fmt yuv420p -c:a aac -b:a 160k -movflags +faststart "$OUT"
 ffprobe -v error -show_entries format=duration,size -of csv=p=0 "$OUT"

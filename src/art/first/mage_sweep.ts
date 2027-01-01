@@ -7,7 +7,7 @@ import { add, mul, norm, sub } from '../skeleton';
 import { mageAt } from './mage_moves';
 import type { Move } from './mage_moves';
 
-export const LIGHT = tones('#0f4f94', '#1c94cc', '#48dcee', '#b4fbfa', '#ffffff');
+export const LIGHT = tones('#1484b0', '#22b4d0', '#40e0ee', '#8cf8f6', '#ffffff');
 /** By picture after the blow: from when to when its stroke was laid (pictures from the blow), how much of it is left. */
 const CAST: Readonly<Record<number, readonly [number, number, number]>> = { 0: [0, -1.05, 1], 1: [1, -0.72, 0.8], 2: [1.4, -0.2, 0.34] };
 /** How far in from the crystal the stroke begins (dots along the staff), by move. */

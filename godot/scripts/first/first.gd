@@ -145,12 +145,14 @@ static func of(h):
 	if not ON:
 		return null
 	var arms: String = h.arms()
-	if h.first != null and h.first.cls == h.cls and h.first.arms == arms:
+	# (one of his own weapon's unique looks, hero.gd `skin`, is a file of its own too, <hero>-<look>.json, where it is there)
+	var look: String = str(h.skin) if str(h.skin) != "" and Ink.words_here("%s/%s/%s.json" % [DIR, h.cls, h.skin]) else ""
+	if h.first != null and h.first.cls == h.cls and h.first.arms == arms and h.first.look == look:
 		return h.first
 	if h.first == null and h.first_none == h.cls + arms:
 		return null
 	# (another weapon altogether is another file, <hero>-<weapon>.json; one of his own weapon's unique ones wears his plain pictures till it has its own)
-	var f = _file(str(h.cls) + ("-" + arms if arms != "" else ""))
+	var f = _file(look if look != "" else str(h.cls) + ("-" + arms if arms != "" else ""))
 	if f == null:
 		h.first_none = h.cls + arms
 		return null
@@ -159,6 +161,7 @@ static func of(h):
 	it.h = h
 	it.cls = h.cls
 	it.arms = arms
+	it.look = look
 	it.file = f
 	it.lists = f.lists
 	it.taller = float(f.d["tall"]) - WAS
@@ -168,11 +171,48 @@ static func of(h):
 	return it
 
 
+## HE AS THE PAGES SHOW HIM (the hero cards, the record, the bag): his new pictures where one of today's files is asked by its numbers; null where he has none, or the switch is off.
+static func stands(cls_: String, look_ := "", guard := false):
+	if not ON:
+		return null
+	var f = _file(look_) if look_ != "" and Ink.words_here("%s/%s/%s.json" % [DIR, cls_, look_]) else _file(cls_)
+	return Stands.new(f, guard) if f != null and f.lists.has("town_stand") else null
+
+
+class Stands extends RefCounted:
+	var f: File
+	var guard := false
+	var tail_looks := {}
+
+	func _init(file_: File, guard_: bool) -> void:
+		f = file_
+		guard = guard_
+
+	func sides() -> int:
+		return 8
+
+	func count(_side: int, _list: int) -> int:
+		return 100000
+
+	## He stands; he goes, on the card the pointer is over (any other number); 115: he is chosen, and shows what he can do, once. Each at its own pace.
+	func frame(side: int, list: int, i: int) -> Dictionary:
+		var n := "stand" if guard else "town_stand"
+		if list == 115:
+			n = "nova" if f.lists.has("nova") else "tap3"
+		elif list >= 2 and list <= 6 and f.lists.has("town_run"):
+			n = "town_run"
+		var L: Dictionary = f.lists[n]
+		var many := int(L["n"])
+		var j := mini(i, many - 1) if list == 115 else int(Time.get_ticks_msec() / 1000.0 * float(L["fps"])) % many
+		return f.frame(int(L["at"][side][j]))
+
+
 # --- one hero's ---
 
 var h
 var cls := ""
 var arms := ""
+var look := ""
 var file: File
 var lists := {}
 var taller := 0.0

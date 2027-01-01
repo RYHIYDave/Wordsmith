@@ -1875,6 +1875,10 @@ func _draw_doll(box: Rect2, feet: Vector2) -> void:
 	var art = hero.art
 	if art == null:
 		return
+	# (THE HEROES FIRST, what he holds in his hands: first/first.gd)
+	var first = preload("res://scripts/first/first.gd").stands(hero.cls, hero.skin, not hero.in_town) if hero.arms() == "" else null
+	if first != null:
+		art = first
 	# (the Demon from in front to his right: straight at him his wings are wider than the box)
 	if hero.cls == "demon" and hero.kit != null and hero.kit.ANEW:
 		# (a size smaller, painted so: tools/demon_anew_bake.ts)

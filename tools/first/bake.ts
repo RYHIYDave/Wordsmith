@@ -65,7 +65,12 @@ export interface FirstHero {
 
 interface Cut { w: number; h: number; ax: number; ay: number; d: Uint8Array; key: string; /** clear dots to the nearest edge of what he was painted on */ free?: number; /** none are left: something of him is cut off */ off?: boolean; /** the light on his head, from the floor point under him */ eye?: readonly [number, number] }
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '../..');
-const listsOf = async (hero: string): Promise<FirstHero> => ((await import(pathToFileURL(path.join(HERE, `${hero}_lists.ts`)).href)) as { HERO: FirstHero }).HERO;
+const listsOf = async (hero: string): Promise<FirstHero> => {
+  const own = path.join(HERE, `${hero}_lists.ts`), at = hero.indexOf('-');
+  if (fs.existsSync(own) || at < 0) return ((await import(pathToFileURL(own).href)) as { HERO: FirstHero }).HERO;
+  // (`mage-rod`: the same hero with another thing in her hands, a file of its own beside hers: her lists' `wearing` says which)
+  return ((await import(pathToFileURL(path.join(HERE, `${hero.slice(0, at)}_lists.ts`)).href)) as { wearing: (look: string) => FirstHero }).wearing(hero.slice(at + 1));
+};
 
 /** Cut to the box round him. */
 function cut(s: Shot): Cut {
@@ -202,7 +207,7 @@ async function main(): Promise<void> {
     frames.splice(i * 7, 7, sheets.length - 1, x, y, c.w, c.h, c.ax, c.ay);
     x += c.w + 1; row = Math.max(row, c.h); s.h = Math.max(s.h, y + c.h);
   }
-  const to = path.join(ROOT, 'godot/assets/first', hero);
+  const to = path.join(ROOT, 'godot/assets/first', hero.split('-')[0]);
   fs.mkdirSync(to, { recursive: true });
   for (const f of fs.readdirSync(to)) if (/^.*-\d+\.png$/.test(f) && f.startsWith(`${hero}-`) && Number(f.slice(hero.length + 1, -4)) >= sheets.length) for (const g of [f, `${f}.import`]) fs.rmSync(path.join(to, g), { force: true });
   let bytes = 0;

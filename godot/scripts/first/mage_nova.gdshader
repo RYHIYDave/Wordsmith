@@ -10,6 +10,8 @@ uniform float t = 0.1;
 uniform float reach = 3.0;
 uniform float seed = 0.0;
 uniform int part = 0;
+// (1: a wave of her Orb: one low wall, no crack, nothing straight up)
+uniform int small = 0;
 uniform vec4 tones[5] : source_color;
 uniform float over = 1.0;
 
@@ -33,7 +35,7 @@ void fragment() {
 		// (cracks out from where she struck: seven, each its own length, turning sharply)
 		float cell = floor((an + seed) / 0.898), mid = (cell + 0.5) * 0.898 - seed, far = (0.9 + 1.5 * hash(vec2(cell, seed))) * min(1.0, t / 0.08);
 		float off = (an - mid) * r - (noise(vec2(r * 3.4, cell + seed)) - 0.5) * 0.5 * smoothstep(0.0, 0.5, r), wide = 0.055 * (1.0 - r / max(far, 0.01)) * (1.0 - smoothstep(0.5, 1.15, t));
-		if (r < far && abs(off) < wide + 0.018) {
+		if (small == 0 && r < far && abs(off) < wide + 0.018) {
 			float hot = 1.0 - t / 0.6;
 			tone = hot > 0.7 ? 4.0 : (hot > 0.4 ? 3.0 : (hot > 0.1 ? 2.0 : 1.0));
 			clear = 1.0 - smoothstep(0.7, 1.15, t);
@@ -44,20 +46,20 @@ void fragment() {
 			else if (t < 0.34) { tone = 2.0; clear = (r > run - 0.9 ? 0.26 : 0.12) * (1.0 - t / 0.34); }
 		}
 	} else {
-		for (int w = 0; w < 3; w++) {
+		for (int w = 0; w < (small == 1 ? 1 : 3); w++) {
 			if (tone > -0.5) { break; }
-			float at = t - float(w) * 0.17, less = w == 0 ? 1.0 : (w == 1 ? 0.5 : 0.34), life = w == 0 ? 0.36 : 0.3;
+			float at = t - float(w) * 0.17, less = w == 0 ? 1.0 : (w == 1 ? 0.6 : 0.42), life = w == 0 ? 0.42 : 0.34;
 			if (at < 0.0 || at > life) { continue; }
-			float k = at / life, R = reach * (w == 0 ? 1.0 : 0.8) * (1.0 - pow(1.0 - clamp(k * 1.25, 0.0, 1.0), 2.2));
-			for (int q = 27; q >= 0; q--) {
+			float k = at / life, R = reach * (w == 0 ? 1.0 : 0.86) * (1.0 - pow(1.0 - clamp(k * 1.25, 0.0, 1.0), 2.2));
+			for (int q = 35; q >= 0; q--) {
 				float z = float(q) * 2.0 + 0.5;
 				vec2 f = on_floor(p + vec2(0.0, z));
 				float r = length(f), an = atan(f.y, f.x);
 				float lip = round_(an, 2.6, seed + float(w) * 7.0 + t * 2.0) * 0.75 + round_(an, 7.0, seed - t * 5.0) * 0.5;
-				float tall = (54.0 * (1.0 - k) + 7.0) * (0.42 + 0.66 * lip) * less * smoothstep(0.0, 0.12, k + 0.05);
+				float tall = (72.0 * (1.0 - 0.8 * k) + 4.0) * (0.34 + 0.74 * lip) * less * (small == 1 ? 0.5 : 1.0) * (w == 0 ? 1.0 : smoothstep(0.0, 0.12, k));
 				if (z > tall) { continue; }
-				float up = z / tall, thick = (0.16 + 0.22 * (1.0 - k)) * (1.0 - 0.5 * up);
-				float d = R + up * up * 0.34 - r;
+				float up = z / tall, thick = (0.24 + 0.30 * (1.0 - k)) * (1.0 - 0.55 * up);
+				float d = R + up * up * 0.16 - r;
 				if (d > 0.0 && d < thick) {
 					float s = noise(vec2(an * 12.0 + seed, z * 0.1 - t * 10.0));
 					tone = up > 0.84 ? 4.0 : (up > 0.58 ? (s > 0.45 ? 4.0 : 3.0) : (up > 0.28 ? (s > 0.55 ? 3.0 : 2.0) : (s > 0.6 ? 2.0 : 1.0)));
@@ -68,12 +70,12 @@ void fragment() {
 			}
 		}
 		// (light straight up out of the floor round the staff, in the first moment)
-		if (tone < -0.5 && t < 0.2) {
+		if (tone < -0.5 && t < 0.2 && small == 0) {
 			float tall = 96.0 * (1.0 - pow(1.0 - t / 0.2, 2.0)), wide = (9.0 + 5.0 * noise(vec2(p.y * 0.12 + t * 30.0, seed))) * (1.0 - t / 0.2);
 			if (p.y < 2.0 && p.y > -tall && abs(p.x) < wide * (1.0 + p.y / (tall * 1.3))) { tone = abs(p.x) < wide * 0.4 ? 4.0 : 3.0; }
 		}
 		// (splinters of light thrown up and out)
-		for (int i = 0; i < 16; i++) {
+		for (int i = 0; i < (small == 1 ? 5 : 16); i++) {
 			float n = float(i) + seed * 11.0, a = hash(vec2(n, 1.0)) * 6.2832, v = 0.5 + 0.6 * hash(vec2(n, 2.0)), life = t / (0.3 + 0.25 * hash(vec2(n, 3.0)));
 			if (life > 1.0) { continue; }
 			vec2 g = vec2(cos(a), sin(a)) * reach * v * (1.0 - pow(1.0 - life, 2.0));

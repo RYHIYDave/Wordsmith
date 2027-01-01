@@ -81,7 +81,7 @@ void fragment() {
 				break;
 			}
 			// (behind the wall the floor is swept: thin torn streams running back)
-			if (k == 0 && d >= thick && d < (1.5 + 0.8 * big) * mid + 0.2) {
+			if (k == 0 && d >= thick && d < min((1.5 + 0.8 * big) * mid + 0.2, max(0.0, tail - 0.75))) {
 				float run = noise(vec2(b * 13.0 + seed * 3.0, a * 2.2 + t * 11.0));
 				if (run > 0.56 + 0.26 * d) { tone = run > 0.78 ? 3.0 : (d > 0.8 ? 1.0 : 2.0); clear = 1.0; }
 			}

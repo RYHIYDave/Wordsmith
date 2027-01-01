@@ -5,6 +5,8 @@ import { MOVES } from '../../src/art/first/mage_more';
 import { filmFor, paintedMage, strokeFor } from './mage_paint';
 import { mageAt } from '../../src/art/first/mage_moves';
 import { spanOf } from '../../src/art/first/mage_sweep';
+import { holds } from '../../src/art/first/mage';
+import type { Stave } from '../../src/art/first/mage';
 import { lerp3 } from '../../src/art/skeleton';
 import type { V3 } from '../../src/art/skeleton';
 import type { FirstHero, FirstList, Room } from './bake';
@@ -38,3 +40,5 @@ for (const [n, m] of Object.entries(MOVES)) {
   lists[SAID(n)] = list(n, many, { ...(m.fps === 30 ? {} : { fps: m.fps }), ...(m.hit === undefined ? {} : { hit: m.hit }), ...(a ? { blow: a, over: (side, i) => strokeFor(n, i, side), path: { at: [m.hit! - 1, m.hit! + 3], of: (f) => { const s = mageAt(m, f / m.fps).s; return { ...spanOf(m, f), mid: lerp3(s.ribs, s.neck, 0.5) }; } } } : {}) });
 }
 export const HERO: FirstHero = { hero: 'mage', tall: 70, lists, more: { staff: STAFF } };
+/** She with one of the six unique staves in her hands (tools/first/bake.ts mage-rod and so on): a file of its own, the same lists; the game takes it by hero.gd `skin`. */
+export const wearing = (look: string): FirstHero => { holds(look as Stave); return HERO; };
