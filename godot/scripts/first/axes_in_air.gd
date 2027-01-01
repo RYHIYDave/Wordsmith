@@ -9,6 +9,7 @@ const CYAN := [Color("#8af4f4"), Color("#3cdce8"), Color("#0f7f9c")]
 
 var _pool: Array = []
 var _shade: Node2D
+var _cuts: Node2D
 
 
 class _Shade extends Node2D:
@@ -19,8 +20,20 @@ class _Shade extends Node2D:
 			look.draw_shade(self)
 
 
+## What an axe that stays cuts round itself: a stroke as his blades have it, white where it is now, cyan, then deep behind, out to just where it strikes; over those who stand in it.
+class _Cuts extends Node2D:
+	var look
+
+	func _draw() -> void:
+		if is_instance_valid(look):
+			look.draw_cuts(self)
+
+
 func _ready() -> void:
 	super()
+	_cuts = _Cuts.new()
+	_cuts.look = self
+	air.add_child(_cuts)
 	_shade = _Shade.new()
 	_shade.look = self
 	add_child(_shade)
@@ -46,6 +59,7 @@ func flying() -> Array:
 func _process(dt: float) -> void:
 	super(dt)
 	_shade.queue_redraw()
+	_cuts.queue_redraw()
 	var all := flying()
 	var file = kit.h.first.file if kit != null and is_instance_valid(kit.h) and kit.h.first != null else null
 	if file == null or not file.lists.has("fly"):
@@ -66,6 +80,34 @@ func _process(dt: float) -> void:
 		Ink.wear(s, f["tex"])
 		s.offset = f["offset"]
 		s.position = Iso.to_screen(all[i][0].x, all[i][0].y).round() - Vector2(0, UP)
+
+
+const STROKE := [Color("#fffcf0"), Color("#8af4f4"), Color("#3cdce8"), Color("#22d0e0"), Color("#0f7f9c"), Color("#0a4a66")]
+
+
+func draw_cuts(c: CanvasItem) -> void:
+	for a in flying():
+		if not a[2]:
+			continue
+		var mid: Vector2 = Iso.to_screen(a[0].x, a[0].y).round() - Vector2(0, UP - 4.0)
+		var r: float = 1.5 * 45.25 * float(kit.h.loadout.r(1)["size"])
+		# (two of them, half a turn apart, the second further in and thinner)
+		for two in 2:
+			var lead: float = -TAU * SPINS * 0.8 * float(a[1]) + PI * two
+			var far: float = r * (1.0 if two == 0 else 0.74)
+			var thick: float = 15.0 if two == 0 else 8.0
+			var long: float = 3.5 if two == 0 else 2.3
+			var was := PackedVector2Array()
+			for k in 25:
+				var t := k / 24.0
+				var at := lead + long * t
+				var w := thick * pow(1.0 - t, 0.85) * minf(1.0, 0.35 + t * 9.0)
+				var out := mid + Vector2(cos(at), sin(at) * 0.5) * far
+				var into := mid + Vector2(cos(at), sin(at) * 0.5) * (far - w)
+				if not was.is_empty() and w > 0.3:
+					var ink: Color = STROKE[mini(5, int(t * 6.5))]
+					c.draw_primitive(PackedVector2Array([was[0], out, into, was[1]]), PackedColorArray([ink, ink, ink, ink]), PackedVector2Array())
+				was = PackedVector2Array([out, into])
 
 
 func draw_shade(c: CanvasItem) -> void:

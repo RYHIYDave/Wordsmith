@@ -34,8 +34,11 @@ func _dress(w: String, more: Array, held := "") -> void:
 	M._touch.set_process(false)
 	h.unhurt = true
 	h.fx.film_step = 1.0 / 30.0
-	if held != "":
-		h.dress({"rarity": 3, "unique": held})
+	# (his named weapon, worn: what it does and how it looks)
+	var it = M.loot.unique_piece(held) if held != "" else null
+	M.loot.gear["mainhand"] = it
+	M.loot.derive()
+	h.dress(it)
 
 
 ## What he is shown in, picture by picture, while `secs` go by; `each` is called with the time gone.
@@ -132,11 +135,17 @@ func _check(room: Vector2) -> void:
 		if w == "greatsword":
 			await _dress(w, ["gswhirlwind"])
 			await _try("whirlwind", room, [Vector2(1.6, 0), Vector2(2.4, 0.2)], 3.6, func(t: float) -> void: h.auto_whirl = t < 1.6)
+			await _dress(w, ["sweepingcut", "bigskewer"])
+			await _try("skewer", room, [Vector2(1.6, 0.2), Vector2(3.4, 0.4)], 3.6, big.bind(1.0))
 		if w == "battleaxe":
 			await _dress(w, ["twinaxes"])
 			await _try("twin axes", room, [Vector2(1.6, 0), Vector2(3.5, 0.2), Vector2(5.2, 0.3)], 3.4, hold)
 			await _dress(w, [], "gyre")
-			await _try("gyre's hold", room, [Vector2(3.5, 0.2)], 3.0, hold)
+			await _try("gyre's hold", room, [Vector2(3.5, 0.2)], 9.0, func(t: float) -> void:
+				h.touch_aim = {1: room + side.rotated(0.6 if t > 3.0 else -0.3) * 3.5}
+				h.auto_whirl = (t > 0.0 and t < 0.1) or (t > 3.0 and t < 3.1))
+			await _dress(w, [], "widowfall")
+			await _try("widowfall's cyclone", room, [Vector2(1.6, 0.2), Vector2(3.4, 0.4), Vector2(-2.6, 0.5)], 4.2, big.bind(1.75))
 
 
 ## HIS OTHER PLACES (`--plan=places`): with each of his weapons in the bag, on his card, standing and running in town; and lying where he has fallen. A picture of each: <shots>/place_<weapon>_<where>.png
@@ -186,6 +195,74 @@ func _places(room: Vector2) -> void:
 		await _shot("place_%s_townrun" % w)
 		h.auto_dir = Vector2.ZERO
 		RenderingServer.render_loop_enabled = false
+
+
+## STRUCK, FALLING, LYING (`--plan=falls`), with each weapon, a picture of each: <shots>/fall_<weapon>_<what>.png
+func _falling(room: Vector2) -> void:
+	for w in ["greatsword", "warhammer", "battleaxe"] if M._arg("arms") == "" else Array(M._arg("arms").split(",")):
+		await _dress(w, [])
+		_clear()
+		h.world = room
+		h._place()
+		h._turn(side)
+		await _play(0.8)
+		if h._anew() and h.Moves.ON:
+			h.moves.struck(h, -side)
+		else:
+			h.painted.struck(-side)
+		await _play(0.16)
+		RenderingServer.render_loop_enabled = true
+		await _play(0.001)
+		await _shot("fall_%s_struck" % w)
+		RenderingServer.render_loop_enabled = false
+		await _play(0.6)
+		# (as a blow kills him in the game)
+		h.unhurt = false
+		M.get_tree().process_frame.disconnect(_still)
+		h.stays_down = true
+		h._fall()
+		var k := 0
+		for q in [0.35, 0.5, 0.5, 0.6, 0.8]:
+			await _play(q)
+			k += 1
+			RenderingServer.render_loop_enabled = true
+			await _play(0.001)
+			await _shot("fall_%s_%d" % [w, k])
+			RenderingServer.render_loop_enabled = false
+			print("FALL %s at %.2f: %s, held %s, alive %s" % [w, h._down_for, [h.first.now.get("name", ""), h.first.now.get("i", -1)] if h.first != null else [], M.get_tree().paused, h.alive])
+		return
+
+
+## HIS NAMED WEAPONS (`--plan=looks`): each on him as he stands and as his second blow lands. <shots>/look_<its name>_<stand|blow>.png; told is the file he wears.
+const NAMED := {"battleaxe": ["gyre", "redtithe", "widowfall", "rotaxe"], "warhammer": ["deathknell", "deadweight", "starbreaker", "tenderizer"], "greatsword": ["millstone", "windcutter", "undertow", "barndoor", "whettededge"]}
+
+
+func _looks(room: Vector2) -> void:
+	for w in NAMED if M._arg("arms") == "" else Array(M._arg("arms").split(",")):
+		for id in NAMED[w]:
+			await _dress(w, [], id)
+			_clear()
+			h.world = room
+			h._place()
+			h._turn(side)
+			await _play(0.8)
+			RenderingServer.render_loop_enabled = true
+			await _play(0.1)
+			await _shot("look_%s_stand" % id)
+			RenderingServer.render_loop_enabled = false
+			_crowd([[1.9, 0.0, 99.0, 0.0]], "fieldhand")
+			var did := {"is": false}
+			await _play_till(3.0, func(_t: float) -> bool:
+				h.touch_aim = {0: h.world + side * 2.0}
+				h.auto_attack = true
+				did["is"] = h.first.now.get("name", "") == "tap2" and int(h.first.now["i"]) >= int(h.first.now["L"]["hit"]) + 1
+				return did["is"])
+			RenderingServer.render_loop_enabled = true
+			await _play(0.001)
+			await _shot("look_%s_blow" % id)
+			RenderingServer.render_loop_enabled = false
+			h.auto_attack = false
+			print("LOOK %s %s: skin %s, file %s, %s %d, struck %s" % [w, id, h.skin, h.first.file.d["hero"] if h.first != null else "-", h.first.now.get("name", ""), int(h.first.now.get("i", 0)), did["is"]])
 
 
 ## EVERY WORD LAID BEFORE AND BEHIND HIS THREE MOVES (`--plan=words --side=front`, or behind; `--of=0,8`: the eight from the first on): three taps, his hold, his swipe and hold; told is how many were struck
@@ -250,6 +327,12 @@ func run(main, hero, d: String) -> void:
 	if M._arg("plan") == "words":
 		await _words(room)
 		print("CHECK every word laid on him")
+	elif M._arg("plan") == "falls":
+		await _falling(room)
+		print("CHECK he falls")
+	elif M._arg("plan") == "looks":
+		await _looks(room)
+		print("CHECK his named weapons pictured")
 	elif M._arg("plan") == "places":
 		await _places(room)
 		print("CHECK his other places pictured")

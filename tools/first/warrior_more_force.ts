@@ -17,11 +17,14 @@ const s0 = solve(WF_BODY, WF_REST), top = at([s0.head[0], s0.head[1], s0.head[2]
 const card = (args: string[]): string => { try { return execFileSync('node', ['tools/force_card.mjs', ...args], { encoding: 'utf8' }); } catch (e) { return `${(e as { stdout: string }).stdout}`; } };
 type Part = readonly [string, number, number];
 interface Card { id: string; arm: ArmKind; cls: string; parts: readonly Part[]; hit: number; tiles: number; ends: string; was?: string; more?: object; fly?: number }
+/** (agreed by the main chat, 1 January 2027: a whole turn is this one's strike. In its place: no picture of the turn is slower than the Whirlwind's blade, 1.05 tiles at its quickest, and the slowest here is
+ *  1.34; and the two axes leave his hands on the picture of the hit, his hands empty on the next) */
+const AGREED = 'agreed by the main chat, 1 Jan 2027: a whole turn is its strike; no picture of it slower than the Whirlwind, and the axes leave his hands on the hit';
 const LUNGE = 7 * D, CARDS: readonly Card[] = [
   { id: 'axe_tap1', arm: 'axe', cls: 'QUICK', parts: [['tap1', 0, 42]], hit: 10, tiles: 1.7, ends: 'through', was: 'axe1' }, { id: 'axe_tap2', arm: 'axe', cls: 'QUICK', parts: [['tap2', 0, 42]], hit: 10, tiles: 1.7, ends: 'through', was: 'axe2' },
   { id: 'axe_tap3', arm: 'axe', cls: 'NEW', parts: [['tap3', 0, 32]], hit: 10, tiles: 3, ends: 'through', fly: 19.7, more: { kind: 'throw (the axe leaves his hand: up to then; it flies on)', whose: 'hero' } },
   { id: 'axe_hold', arm: 'axe', cls: 'NEW', parts: [['hold', 0, 20]], hit: 11, tiles: 6, ends: 'through', was: 'throw', fly: 19.7, more: { kind: 'throw (the axe leaves his hands: up to then; it flies on)', whose: 'hero' } },
-  { id: 'axe_swipe', arm: 'axe', cls: 'NEW', parts: [['big_in', 0, 10], ['big_go', 1, 8], ['big_end', 1, 30]], hit: 18, tiles: 2, ends: 'through', more: { kind: 'throw of both axes out of one turn', whose: 'hero' } },
+  { id: 'axe_swipe', arm: 'axe', cls: 'NEW', parts: [['big_in', 0, 10], ['big_go', 1, 8], ['big_end', 1, 30]], hit: 18, tiles: 2, ends: 'through', more: { kind: 'throw of both axes out of one turn', whose: 'hero', exceptions: { windupToStrike: AGREED, strikeFrames: AGREED } } },
   { id: 'hammer_tap1', arm: 'hammer', cls: 'HEAVY', parts: [['tap1', 0, 42]], hit: 13, tiles: 1.6, ends: 'through', was: 'hammer1' }, { id: 'hammer_tap2', arm: 'hammer', cls: 'HEAVY', parts: [['tap2', 0, 47]], hit: 13, tiles: 1.6, ends: 'through', was: 'hammer2' },
   { id: 'hammer_tap3', arm: 'hammer', cls: 'HEAVY', parts: [['tap3', 0, 38]], hit: 13, tiles: 1.6, ends: 'through', was: 'hammer3' }, { id: 'hammer_hold', arm: 'hammer', cls: 'HEAVY', parts: [['hold', 0, 49]], hit: 19, tiles: 1.6, ends: 'buried', was: 'quake' },
   { id: 'sword_swipe', arm: 'sword', cls: 'NEW', parts: [['big_in', 0, 9], ['big_2', 0, 0], ['big_3', 0, 0], ['big_go', 0, 8], ['big_end', 1, 28]], hit: 14, tiles: 0, ends: 'buried', was: 'lunge', more: { kind: 'lunge (the game carries him seven tiles besides: left out)', whose: 'hero' } },
