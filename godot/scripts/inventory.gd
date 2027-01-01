@@ -1905,6 +1905,9 @@ func _draw_doll(box: Rect2, feet: Vector2) -> void:
 	var h := float(p["h"])
 	# (a game pixel of the figure is four of the screen's here: two of the panel's game pixels)
 	var u := (3.0 if Slate.ON else 2.0) * K
+	# (one of the heroes first is drawn twice as fine, and holds his weapon over his head: a size smaller, so that hat and staff are in the box)
+	if first != null:
+		u = (2.0 if Slate.ON else 1.5) * K
 	# (THE DEMON, twice another hero's height, at half that, so that he is whole in the box: heroes/demon.gd)
 	if hero.cls == "demon":
 		u = 1.5 * K if Slate.ON else K

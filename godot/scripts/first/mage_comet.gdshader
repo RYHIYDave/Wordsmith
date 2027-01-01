@@ -75,8 +75,9 @@ void fragment() {
 			if (d > 0.0 && d < thick) {
 				// (streaks run up it)
 				float run = noise(vec2(b * 19.0 + seed, z * 0.11 - t * 9.0));
-				tone = up > 0.84 ? 4.0 : (up > 0.60 ? (run > 0.5 ? 4.0 : 3.0) : (up > 0.30 ? (run > 0.56 ? 3.0 : 2.0) : (run > 0.6 ? 2.0 : 1.0)));
-				if (d < 0.05 && up < 0.8) { tone = min(4.0, tone + 1.0); }
+				tone = up > 0.88 ? 4.0 : (up > 0.66 ? (run > 0.62 ? 4.0 : 3.0) : (up > 0.34 ? (run > 0.6 ? 3.0 : 2.0) : (run > 0.58 ? 2.0 : 1.0)));
+				// (its face is streaked through, never one sheet)
+				if (run < 0.3 && up < 0.8) { tone = max(0.0, tone - 1.0); }
 				clear = 1.0;
 				break;
 			}

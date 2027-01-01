@@ -56,13 +56,14 @@ void fragment() {
 				vec2 f = on_floor(p + vec2(0.0, z));
 				float r = length(f), an = atan(f.y, f.x);
 				float lip = round_(an, 2.6, seed + float(w) * 7.0 + t * 2.0) * 0.75 + round_(an, 7.0, seed - t * 5.0) * 0.5;
-				float tall = (72.0 * (1.0 - 0.8 * k) + 4.0) * (0.34 + 0.74 * lip) * less * (small == 1 ? 0.5 : 1.0) * (w == 0 ? 1.0 : smoothstep(0.0, 0.12, k));
+				float tall = (72.0 * (1.0 - 0.8 * k) + 4.0) * (0.34 + 0.74 * lip) * less * (small == 1 ? 0.30 : 0.82) * (w == 0 ? 1.0 : smoothstep(0.0, 0.12, k));
 				if (z > tall) { continue; }
-				float up = z / tall, thick = (0.24 + 0.30 * (1.0 - k)) * (1.0 - 0.55 * up);
+				float up = z / tall, thick = (small == 1 ? 0.55 : 1.0) * (0.20 + 0.26 * (1.0 - k)) * (1.0 - 0.6 * up);
 				float d = R + up * up * 0.16 - r;
 				if (d > 0.0 && d < thick) {
 					float s = noise(vec2(an * 12.0 + seed, z * 0.1 - t * 10.0));
-					tone = up > 0.84 ? 4.0 : (up > 0.58 ? (s > 0.45 ? 4.0 : 3.0) : (up > 0.28 ? (s > 0.55 ? 3.0 : 2.0) : (s > 0.6 ? 2.0 : 1.0)));
+					tone = up > 0.90 ? 4.0 : (up > 0.70 ? (s > 0.64 ? 4.0 : 3.0) : (up > 0.36 ? (s > 0.6 ? 3.0 : 2.0) : (s > 0.56 ? 2.0 : 1.0)));
+					if (s < 0.32) { tone = max(0.0, tone - 1.0); }
 					// (it tears into flakes as it goes)
 					if (k > 0.62 && round_(an, 9.0, seed + z * 0.05) < (k - 0.62) * 2.3) { tone = -1.0; continue; }
 					break;

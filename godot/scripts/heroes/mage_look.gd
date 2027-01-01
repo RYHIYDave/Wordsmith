@@ -231,7 +231,7 @@ func _process(dt: float) -> void:
 		# (motes of its colours rising off each orb)
 		for o in kit.orbs:
 			if _slot_made(int(o["skill"])) == "" and randf() < 0.35 * dt * 60.0:
-				var cs: Array = _tones.get(str(o["element"]), _tones["phys"])
+				var cs: Array = Array(NewMage.OWN) if NewMage.flies(kit.h) and str(o["element"]) == "phys" else _tones.get(str(o["element"]), _tones["phys"])
 				fx.mote(float(o["x"]) + randf_range(-0.35, 0.35), float(o["y"]) + randf_range(-0.35, 0.35), PackedColorArray(cs.slice(1)))
 	_place_orbs()
 	_hold_beams(dt)

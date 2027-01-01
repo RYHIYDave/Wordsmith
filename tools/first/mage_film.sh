@@ -10,5 +10,7 @@ ALL=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$RUN/m.avi"); 
 [ -z "$LAST" ] && { echo "not filmed to its end"; tail -5 "$RUN/o/log"; cp "$RUN/o/log" "$OUT.log"; exit 1; }
 AT=$(awk "BEGIN{print $ALL - 0.2 - ($LAST - $FROM) + 0.034}"); mkdir -p "$(dirname "$OUT")"; cp "$RUN/o/log" "$OUT.log"
 for s in $STILLS; do ffmpeg -nostdin -v error -y -ss "$(awk "BEGIN{print $AT + $s}")" -i "$RUN/m.avi" -frames:v 1 -vf crop=1266:584:0:0 "${OUT%.mp4}_$s.png"; done
-ffmpeg -nostdin -v error -y -ss "$AT" -t "$(awk "BEGIN{print $LAST - $FROM - 0.07}")" -i "$RUN/m.avi" -vf "crop=1266:584:0:0" -r 30 -c:v libx264 -preset slow -crf "${CRF:-19}" -pix_fmt yuv420p -c:a aac -b:a 160k -movflags +faststart "$OUT"
+LONG=$(awk "BEGIN{print $LAST - $FROM - 0.07}"); RATE=$(awk "BEGIN{printf \"%dk\", ${MB:-12.4} * 8192 / $LONG - 170}")
+# (as good as it goes into 13 MB: twice over)
+for pass in 1 2; do ffmpeg -nostdin -v error -y -ss "$AT" -t "$LONG" -i "$RUN/m.avi" -vf "crop=1266:584:0:0" -r 30 -c:v libx264 -preset medium -b:v "$RATE" -pass $pass -passlogfile "$RUN/p" -pix_fmt yuv420p $([ $pass = 1 ] && echo "-an -f null /dev/null" || echo "-c:a aac -b:a 160k -movflags +faststart $OUT"); done
 ffprobe -v error -show_entries format=duration,size -of csv=p=0 "$OUT"

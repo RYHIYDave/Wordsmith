@@ -1134,6 +1134,9 @@ static func _num(v) -> String:
 ## An element's colours, dark to light (fx.ts ramp; a Mage's untyped damage in arcane purple is the Mage's, left out).
 ## (fx.ts magic) The Mage's colours for an element, brightest first: her arcane violet where there is none.
 func _magic(el: String) -> PackedColorArray:
+	# (THE HEROES FIRST: without a word the Mage's magic is her own cyan: first/mage.gd)
+	if el == "phys" and wild_mage != null and wild_mage.First.flies(hero()):
+		return PackedColorArray([wild_mage.First.OWN[1], wild_mage.First.OWN[2], wild_mage.First.OWN[3], Color.WHITE])
 	return L.turned(_ramp("arcane" if el == "phys" else el)) if L.EL.has("arcane" if el == "phys" else el) else _ramp(el)
 
 
