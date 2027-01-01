@@ -1515,6 +1515,9 @@ func _light_one(m, dt: float, seen: Dictionary) -> void:
 		s.flip_h = spr.flip_h
 		s.self_modulate = Color(0.5 + lift / 100.0, 1, 1)
 		s.transform = _laid(foot, i == 0, m.world) * home
+	# (THE HEROES FIRST: one who falls clear of where he stood: first/first.gd)
+	if m == hero and hero.first != null and hero.first.shows():
+		hero.first.fallen(_shades[id], _laid(Vector2.ZERO, false, m.world), foot, home)
 
 
 ## What else lights a figure in this place.

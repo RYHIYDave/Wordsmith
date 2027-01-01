@@ -732,6 +732,16 @@ func shades() -> Array:
 	if feet == null:
 		return [[Vector2.ZERO, 0.36 * (1.0 + taller / WAS), 0.7]]
 	var side: int = now["side"]
+	if now["name"] == "fall" and room("trunk") != null:
+		# (falling: under where he is, and lying under all the length of him; his weapon in a small dark of its own)
+		var l := lying()
+		var far := [[on_floor(_floor_under(), side), 0.34 * (1.0 + taller / WAS), 0.62 * (1.0 - 0.5 * l)]]
+		if l > 0.0:
+			for p in room("trunk") + [(feet[0] + feet[1]) / 2.0]:
+				far.append([on_floor(p, side), 0.42, 0.5 * l])
+		if int(now["i"]) >= PLANTED:
+			far.append([on_floor(_planted(), side), 0.24, 0.6])
+		return far
 	var a := on_floor(feet[0], side)
 	var b := on_floor(feet[1], side)
 	var mid := (a + b) / 2.0
@@ -741,3 +751,74 @@ func shades() -> Array:
 		if on > 0.05:
 			out.append([q[0], 0.2, 0.75 * on])
 	return out
+
+
+# --- his fall ---
+# He goes back before the blow and falls clear of his weapon, which stands where he drove it: what is laid on the floor from the point he stood on would lie beside him.
+
+## (a picture of the fall in which the weapon is in the floor and both his hands are still on it)
+const PLANTED := 16
+
+
+## A place of his room in his picture, dots from the floor point under him (src/art/warrior_first.ts sideCam).
+static func in_picture(p: Vector3, side: int) -> Vector2:
+	var q := turned(p, side)
+	return Vector2((q.x - q.y) * 0.70711, (q.x + q.y) * 0.35355 - q.z * 0.86603)
+
+
+## How far he lies, 0 (on his feet) to 1.
+func lying() -> float:
+	return smoothstep(0.0, 1.0, clampf((30.0 - room("trunk")[1].z) / 18.0, 0.0, 1.0))
+
+
+## The floor under him as he falls: between his feet, and lying under his hips.
+func _floor_under() -> Vector3:
+	var feet = room("feet")
+	var mid: Vector3 = (feet[0] + feet[1]) / 2.0
+	var on: Vector3 = (mid * smoothstep(0.0, 9.0, float(now["i"]))).lerp(room("trunk")[0], lying())
+	return Vector3(on.x, on.y, 0.0)
+
+
+func _planted() -> Vector3:
+	var r = now["L"]["room"]["root"][PLANTED]
+	return Vector3(r[0], r[1], 0.0)
+
+
+## His long shadow as he falls (solid_place.gd _light_one: `two`, what he throws in water and on the floor; `laid`, how height and breadth lie on the floor in this light; `home`, from his
+## picture's dots to the screen's from his foot): laid from where he is, and lying as broad as he is; his weapon's from its own foot.
+func fallen(two: Array, laid: Transform2D, foot: Vector2, home: Transform2D) -> void:
+	var he: Sprite2D = two[1]
+	if not he.visible or now.is_empty() or now["name"] != "fall" or room("trunk") == null:
+		for k in range(2, two.size()):
+			two[k].visible = false
+		return
+	while two.size() < 6:
+		two.append(Sprite2D.new())
+		he.add_sibling(two[-1])
+	var side: int = now["side"]
+	var l := lying()
+	var all := Rect2(he.offset - (he.texture.get_size() / 2.0 if he.centered else Vector2.ZERO), he.texture.get_size())
+	var nil := home.affine_inverse() * Vector2.ZERO
+	var him := home * (nil + in_picture(_floor_under(), side))
+	var its := nil + in_picture(_planted(), side)
+	var b := 14.0 if h.arms() == "" else 24.0
+	var low := its.y + (3.0 if h.arms() == "" else 9.0)
+	var stands: float = smoothstep(12.0, 17.0, float(now["i"]))
+	var parts := [Rect2(its.x - b, -4000, b * 2.0, 4000 + low), Rect2(-4000, -4000, 4000 + its.x - b, 8000), Rect2(its.x + b, -4000, 4000, 8000), Rect2(its.x - b, low, b * 2.0, 4000)]
+	for k in 4:
+		var s: Sprite2D = two[2 + k]
+		var r := all.intersection(parts[k])
+		s.visible = r.has_area()
+		if not s.visible:
+			continue
+		var from := him.lerp(home * its, stands) if k == 0 else him
+		var on := l if k > 0 else l * (1.0 - stands)
+		s.texture = he.texture
+		s.material = he.material
+		s.self_modulate = he.self_modulate
+		s.centered = false
+		s.region_enabled = true
+		s.region_rect = Rect2(r.position - all.position, r.size)
+		s.offset = r.position
+		s.transform = Transform2D(laid.x.lerp(Vector2(1, 0), on), laid.y.lerp(Vector2(0, 1), on), foot + from - laid.y * 7.0 * home.get_scale().y * on) * Transform2D(0.0, -from) * home
+	he.visible = false

@@ -202,50 +202,58 @@ const struckB: WfMove = {
   ]), [[0.6, 0, [30, 18, 34]], [2.4, 1, [36, 22, 42]], [4.6, 1, [33, 14, 22]], [6.4, 0.6, [20, 2, 24]], [8.2, 0, [10, -8, 26]]]),
 };
 
-// --- HIS FALL, 75 pictures, as the game tells it today: never on his knees and never on his face. The blow spins him right round to his own trailing blade; he hoists the hilt over his head and
-// drives it into the floor; he hangs on it, sinking; his right hand slips; he turns under the hilt, the left hand last to let go, and sits down against the flat of it, one knee up, his arm
-// on the knee; he slides off the blade to his right and lies flat, and the light behind his slit goes out. He lies by picture 40 of the 75 (the game plays them over 1.55 s and stops the world
-// 1.03 s after the blow that killed him: godot/scripts/first/whole.gd --plan=falls).
-const DRIVEN: V3 = [-32, 0, 47.6];
+// --- HIS FALL, 75 pictures: never on his knees and never on his face. The blow throws him back and spins him right round to his own trailing blade; he hoists the hilt over his head and drives it
+// into the floor; he hangs on it, sinking; his left hand slips, and he reels off it a step backwards, the right hand last to let go; he drops, and lies flat on his back, that arm still out towards
+// the sword; the light behind his slit goes out. He lies by picture 45 of the 75 (the game plays them over 1.55 s and stops the world 1.03 s after the blow that killed him:
+// godot/scripts/first/whole.gd --plan=falls). THE SWORD STANDS CLEAR OF HIM, grass between the two from every one of the eight sides: his feet, where he is slimmest, are towards it, a good step
+// off, and he lies between two of the ways he is looked at (24 degrees), never along one.
+const DRIVEN: V3 = [-46, 0, 47.6];
 const fall: WfMove = (() => {
   const [gx, gy, gz] = DRIVEN, own = B0.stance;
   const feet = (l: V3, r: V3, turn: number, tips: readonly [number, number] = [0, 0]): P => ({ lfx: l[0], lfy: l[1] - own, lfz: l[2] + (tips[0] > 0 ? onToes(tips[0]) : 0), lfp: tips[0], lft: turn + 12, lk: turn + 12, rfx: r[0], rfy: r[1] + own, rfz: r[2] + (tips[1] > 0 ? onToes(tips[1]) : 0), rfp: tips[1], rft: turn - 12, rk: turn - 12 });
-  const grip = (z = gz, el = -90): P => ({ ...hold(gx, gy, z, -180, el), wRoll: 90 });
+  // (the blade a little turned, so that its guard is not at its broadest where he lies nearest to it)
+  const TURN = 14;
+  const grip = (z = gz, el = -90): P => ({ ...hold(gx, gy, z, -180, el), wRoll: 90 - TURN });
   // (hung on it: from here his hips only go down)
-  const hang: P = { ...feet([-15, -11, 0], [-5, 10, 0], -184, [8, 30]), px: -11.4, pz: -11, yaw: -180, twist: 0, pitch: -6, bend: -16, side: 0, hunch: 8, faceTurn: -180, faceUp: -30, ...grip() };
-  const sat: P = { lfx: 3.5, lfy: 9 - own, lfz: 0, lfp: 0, lft: -352, lk: -356, lkUp: 74, rfx: 15.6, rfy: -9 + own, rfz: 0.6, rfp: -52, rft: -392, rk: -372, rkUp: 60, px: -18.2, pz: -28, yaw: -364, twist: 0, pitch: -14, bend: 4, side: 2, hunch: 6, shrug: 0, faceTurn: -360, faceTilt: 0, wAz: -180, wEl: -90, wRoll: 90 };
-  const R1 = (x: number, y: number, z: number): P => ({ rhIn: 2, rhx: x, rhy: y, rhz: z });
-  const FLAT: P = { ...sat, px: -10, py: -17, pz: -29.6, roll: 86, yaw: -352, twist: -6, pitch: 4, bend: 4, side: -4, hunch: 3, faceTurn: -338, faceUp: -6, faceTilt: 6, lfx: 15, lfy: 15 - own, lfz: 3.4, lfp: -50, lft: -300, lk: -330, lkUp: 8, rfx: 22, rfy: 4 + own, rfz: 0.8, rfp: -56, rft: -318, rk: -350, rkUp: 4, ...R1(16, -50, 2) };
+  const hang: P = { ...feet([gx + 17, -11, 0], [gx + 27, 10, 0], -184, [8, 30]), px: gx + 20.6, pz: -11, yaw: -180, twist: 0, pitch: -6, bend: -16, side: 0, hunch: 8, faceTurn: -180, faceUp: -30, ...grip() };
+  const R1 = (x: number, y: number, z: number): P => ({ rhIn: 2, rhx: x, rhy: y, rhz: z }), sword: P = { wAz: -180, wEl: -90, wRoll: 90 - TURN };
+  // (off it: so far from the sword along the line he falls on, and so far to the left of that line)
+  const LINE = 24 * D, off = (far: number, left = 0): readonly [number, number] => [gx + far * Math.cos(LINE) + left * Math.sin(LINE), gy + far * Math.sin(LINE) - left * Math.cos(LINE)];
+  const hips = (far: number, z: number, left = 0): P => { const [x, y] = off(far, left); return { px: x, py: y, pz: z }; };
+  const soles = (l: readonly [number, number, number, number], r: readonly [number, number, number, number], turn = -158): P => { const a = off(l[0], l[1]), b = off(r[0], r[1]); return { lfx: a[0], lfy: a[1] - own, lfz: l[2] + (l[3] > 0 ? onToes(l[3]) : 0), lfp: l[3], lft: turn + 10, lk: turn + 8, rfx: b[0], rfy: b[1] + own, rfz: r[2] + (r[3] > 0 ? onToes(r[3]) : 0), rfp: r[3], rft: turn - 14, rk: turn - 10 }; };
+  const hand = (far: number, left: number, z: number): P => { const [x, y] = off(far, left); return R1(x, y, z); }, palm = (far: number, left: number, z: number): V3 => { const [x, y] = off(far, left); return [x, y, z]; };
+  const FLAT: P = { ...sword, ...hips(99, -29.6), yaw: -158, pitch: 87, roll: 0, twist: 4, bend: 3, side: -2, le: -88, hunch: 2, shrug: 0, faceTurn: -112, faceUp: 42, faceTilt: 0, ...soles([67, 5, 1.5, -48], [69, -4, 1.5, -52]), lkUp: 60, rkUp: 70, ...hand(94, -16, 2.4) };
   const keys = letGo(flow([
     at(0, { wAz: -193 }),
     at(1, { px: -4, pz: -9.4, yaw: -48, twist: -34, pitch: 0, bend: -8, faceUp: -14, ...FORE(27, 7, 1.5, -8), ...REAR(-28.5, -3, 1.6, 14) }, hold(-4, -17, 30, -194, -20)),
-    at(3, { px: -11, pz: -11, yaw: -66, twist: -46, pitch: -12, bend: -24, side: 2, faceUp: 38, faceTilt: 12, faceTurn: -20, ...FORE(18, 8, 7, -22), ...REAR(-28.5, -3, 0, 0) }, hold(-13, -17, 36, -194, -27)),
-    // (it spins him: the left foot is carried across)
-    at(6, { px: -12, pz: -10, yaw: -108, twist: -38, pitch: -5, bend: -6, side: 5, faceTurn: -92, faceUp: 6, lfx: 6, lfy: 0, lfz: 5, lfp: 6, lft: -80, lk: -78, rfx: -20, rfy: 5, rfz: 2.2, rfp: 24, rft: -116, rk: -112 }, hold(-22, -15, 47, -189, -36), { wRoll: 30 }),
-    at(9, { ...feet([-15, -11.2, 0.6], [-7, 10.6, 1], -172, [0, 26]), px: -13, pz: -4.6, yaw: -164, twist: -12, pitch: 2, bend: 5, side: 0, faceTurn: -168, faceUp: 6 }, hold(-31, -1, 69, -182, -72), { wRoll: 76 }),
+    at(3, { px: -15, pz: -11, yaw: -66, twist: -46, pitch: -12, bend: -24, side: 2, faceUp: 38, faceTilt: 12, faceTurn: -20, ...FORE(17, 8, 8, -22), ...REAR(-28.5, -3, 0, 0) }, hold(-17, -17, 36, -194, -27)),
+    // (it spins him, and he goes back before it: the left foot is carried across)
+    at(6, { px: -23, pz: -10, yaw: -108, twist: -38, pitch: -5, bend: -6, side: 5, faceTurn: -92, faceUp: 6, lfx: -4, lfy: 0, lfz: 5, lfp: 6, lft: -80, lk: -78, rfx: -28, rfy: 4, rfz: 2.2, rfp: 24, rft: -116, rk: -112 }, hold(-33, -15, 47, -189, -36), { wRoll: 30 }),
+    at(9, { ...feet([gx + 17, -11.2, 0.6], [gx + 25, 10.6, 1], -172, [0, 26]), px: gx + 19, pz: -4.6, yaw: -164, twist: -12, pitch: 2, bend: 5, side: 0, faceTurn: -168, faceUp: 6 }, hold(gx + 1, -1, 69, -182, -72), { wRoll: 76 }),
     // (over his head: a moment, all of him drawn up under it)
-    at(11, { ...feet([-15, -11, 0], [-5, 10, 0], -183, [0, 30]), px: -13, pz: -2.4, yaw: -179, twist: 0, pitch: 4, bend: 9, hunch: 0, faceTurn: -180, faceUp: 14 }, grip(76, -89)),
+    at(11, { ...feet([gx + 17, -11, 0], [gx + 27, 10, 0], -183, [0, 30]), px: gx + 19, pz: -2.4, yaw: -179, twist: 0, pitch: 4, bend: 9, hunch: 0, faceTurn: -180, faceUp: 14 }, grip(76, -89)),
     // (DRIVEN IN, and he goes down on it)
     at(12.4, hang, { pz: -9, pitch: -8, bend: -22, hunch: 14, faceUp: -36 }),
     at(13.6, hang, { pz: -13, pitch: -9, bend: -24, hunch: 16, faceUp: -44 }),
     at(16, hang, { pz: -11.4, faceUp: -26 }),
-    at(18.5, hang, { pz: -13, side: 4, bend: -15, faceUp: -10 }),
-    at(21, hang, { pz: -15.4, bend: -20, hunch: 12, faceUp: -38 }),
-    // (the right hand slips; he turns under the hilt, the left hand last)
-    at(24, hang, { pz: -18.5, bend: -12, side: -6, yaw: -200, faceTurn: -196, faceUp: -36, px: -11 }, R1(gx + 13, 15, 24)),
-    at(27, { ...feet([-10, -10, 1.6], [-4, 8.6, 0], -234, [10, 0]), lkUp: 48, rkUp: 40, px: -10.6, pz: -22.5, yaw: -246, twist: 14, pitch: -5, bend: -5, side: -4, faceTurn: -236, faceUp: -24, wAz: -180, wEl: -90, wRoll: 90 }, R1(1, 17, 17)),
-    at(30, { ...feet([0, -1, 3], [8, 2, 3], -304, [-10, -14]), px: -16.6, pz: -26.4, yaw: -312, twist: 6, pitch: -9, bend: 2, faceTurn: -304, faceUp: -12, lkUp: 60, rkUp: 50, wAz: -180, wEl: -90, wRoll: 90 }, R1(2, -16, 12)),
-    at(32.5, sat, { faceUp: 4, pz: -28.6, bend: 7 }, R1(-11, -20, 9)),
-    // (the head sinks; he slides off the blade to his right, and lies)
-    at(35.5, sat, { roll: 24, py: -5, bend: 8, hunch: 12, faceUp: -28, faceTilt: 12, faceTurn: -356 }, R1(0, -28, 5)),
-    at(38.5, FLAT, { roll: 70, pz: -27.4 }),
-    at(40, FLAT), at(41.5, FLAT, { roll: 79, faceTilt: 4 }), at(43.5, FLAT), at(74, FLAT),
-  ]), [[0, 0, [0, 0, 0]], [12.4, 0, [gx, 0, gz + 8.2]], [12.8, 1, [gx, 0, gz + 8.2]], [21.7, 1, [gx, 0, gz + 8.2]], [24, 1, [gx + 0.6, -0.4, gz + 6]], [27, 1, [gx + 3.4, -1.6, gz - 1]], [30, 1, [gx + 13, 12, 31]], [32.5, 1, [6, 10, 24.4]], [35.5, 1, [6, 2, 20]], [38.5, 1, [16, -24, 9]], [40.5, 1, [17, -27, 2.6]], [74, 1, [17, -27, 2.6]]]);
+    at(18, hang, { pz: -13, side: -4, bend: -15, faceUp: -10 }),
+    at(20.5, hang, { pz: -15.4, bend: -20, hunch: 12, faceUp: -38 }),
+    // (the left hand slips, and he swings off it: a foot goes back to catch him, the right arm at its full length)
+    at(23.5, hang, hips(25, -15.4), { yaw: -168, pitch: 2, bend: -10, side: 4, hunch: 8, faceTurn: -176, faceUp: -6, lfx: gx + 30, lfy: -4 - own, lfz: 6, lfp: 18 }),
+    at(27, sword, hips(38, -14.6), { yaw: -156, twist: 8, pitch: 13, bend: -4, side: 4, hunch: 6, faceTurn: -170, faceUp: 8, faceTilt: 0 }, soles([51, 6, 1, 10], [29, -6, 2, 24], -160), R1(gx + 2, 0, gz + 2)),
+    // (it does not hold him: that knee goes, and he drops)
+    at(31.5, sword, hips(57, -19), { yaw: -156, twist: 8, pitch: 29, bend: -6, side: 2, hunch: 10, faceTurn: -166, faceUp: 2, faceTilt: -6 }, soles([57, 6, 0, 0], [37, -6, 5, 4], -158), { rkUp: 30, lkUp: 30 }, hand(28, -4, 44)),
+    at(36, sword, hips(80, -26.4), { yaw: -157, twist: 6, pitch: 52, bend: -14, side: 0, hunch: 12, faceTurn: -164, faceUp: 10, faceTilt: -4 }, soles([65, 6, 1, -16], [57, -5, 6, -24], -158), { rkUp: 60, lkUp: 60 }, hand(58, -8, 32)),
+    // (his back strikes, then the helm; his heels jump, and lie)
+    at(40, FLAT, hips(96, -29), { pitch: 80, bend: -4, hunch: 6, faceUp: 60, faceTurn: -150 }, soles([69, 5, 6, -40], [69, -4, 9, -44], -158), hand(89, -16, 12)),
+    at(41.8, FLAT, { pz: -28.4, pitch: 89, bend: 6, faceUp: 66, faceTurn: -134 }),
+    at(43.8, FLAT, { faceUp: 46, faceTurn: -118 }), at(45.5, FLAT), at(74, FLAT),
+  ]), [[0, 0, [0, 0, 0]], [20.5, 0, [gx, 0, gz + 8.2]], [23.5, 1, palm(28, 16, 30)], [27, 1, palm(44, 26, 30)], [31.5, 1, palm(71, 34, 34)], [36, 1, palm(99, 36, 30)], [40, 1, palm(131, 28, 9)], [43, 1, palm(130, 26, 2.4)], [74, 1, palm(130, 26, 2.4)]]);
   const free = (f: number, a: number, b: number): number => Math.max(0, Math.min(1, (f - a) / (b - a)));
   return { name: 'fall', n: 75, fps: 30, wind: [0, 0, 0], keys, more: (f) => ({
-    burn: 1 - free(f, 42, 58),
-    glow: 1 - free(f, 44, 62),
-    ...(f > 21.7 ? { stands: { guard: [gx, gy, gz - WF_SWORD.guard] as V3, point: [0, 0, -1] as V3, across: [0, 1, 0] as V3 }, limp: [free(f, 28, 33) * 0.8 + free(f, 36, 42) * 0.2, free(f, 21.7, 25) * 0.8 + 0.2 * free(f, 31, 36)] as const } : {}),
+    burn: 1 - free(f, 44, 60),
+    glow: 1 - free(f, 46, 64),
+    ...(f > 20.5 ? { stands: { guard: [gx, gy, gz - WF_SWORD.guard] as V3, point: [0, 0, -1] as V3, across: [-Math.sin(TURN * D), Math.cos(TURN * D), 0] as V3 }, limp: [free(f, 21, 25) * 0.8 + 0.2 * free(f, 37, 43), free(f, 27.4, 32) * 0.8 + free(f, 40, 45) * 0.2] as const } : {}),
   }) };
 })();
 

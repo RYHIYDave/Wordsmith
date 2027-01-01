@@ -256,7 +256,7 @@ func _still() -> void:
 		h.look_zoom_want = _times
 
 
-## STRUCK, FALLING, LYING (`--plan=falls`), with each weapon, a picture of each: <shots>/fall_<weapon>_<what>.png
+## STRUCK, FALLING, LYING (`--plan=falls`, `--way=-1,0` the way he faces), with each weapon, a picture of each: <shots>/fall_<weapon>_<what>.png
 func _falling(room: Vector2) -> void:
 	for w in ["greatsword", "warhammer", "battleaxe"] if M._arg("arms") == "" else Array(M._arg("arms").split(",")):
 		await _dress(w, [])
@@ -378,7 +378,7 @@ func run(main, hero, d: String) -> void:
 			big_[k] = M._monsters._defs[k].get("radius", 0)
 	print("LARGE ", big_)
 	who = "warrior"
-	side = Vector2(0.94, -0.34).normalized()
+	side = Vector2(0.94, -0.34).normalized() if M._arg("way") == "" else Vector2(float(M._arg("way").get_slice(",", 0)), float(M._arg("way").get_slice(",", 1))).normalized()
 	_clear()
 	var room := _place()
 	h.world = room

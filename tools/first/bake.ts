@@ -203,6 +203,12 @@ async function main(): Promise<void> {
     for (const m of more) { let b = 0; for (let i = 1; i < cols.length; i++) if (far(cols[i], m) < far(cols[b], m)) b = i; num.set(m, b + 1); }
     console.log(`(${more.length} rare colours went to their nearest)`);
   }
+  const to = path.join(ROOT, 'godot/assets/first', hero.split('-')[0]);
+  const hex = (c: number): string => `#${[0, 8, 16, 24].map((k) => ((c >>> k) & 255).toString(16).padStart(2, '0')).join('')}`;
+  const unhex = (h: string): number => [0, 1, 2, 3].reduce((s, k) => s + parseInt(h.slice(1 + k * 2, 3 + k * 2), 16) * 2 ** (8 * k), 0);
+  // (a colour keeps the number it had: baked again, only the sheets of what was painted anew are other files; a new colour takes the number of one that is gone)
+  const last = path.join(to, `${hero}.json`), inked = fs.existsSync(last) ? ((JSON.parse(fs.readFileSync(last, 'utf8')) as { inks?: string[] }).inks ?? []).slice(1) : [];
+  if (inked.length) { const here = new Set(cols.map(hex)), left = cols.filter((c) => !inked.includes(hex(c))); cols = [...inked.map((h) => (here.has(h) ? unhex(h) : (left.shift() ?? unhex(h)))), ...left]; }
   cols.forEach((c, i) => num.set(c, i + 1));
   // (a shelf after the other, the tallest first on each: the rows are as high as what stands in them; what is held always first, the menus' last; the same shelves in the same order for each of a hero's weapons, so
   // that tools/pack_pictures.py lays the sheets of one name together)
@@ -229,13 +235,11 @@ async function main(): Promise<void> {
       sheets.push({ d, w: W, h, on: name });
     });
   }
-  const to = path.join(ROOT, 'godot/assets/first', hero.split('-')[0]);
   fs.mkdirSync(to, { recursive: true });
   for (const f of fs.readdirSync(to)) if (/^.*-\d+\.png$/.test(f) && f.startsWith(`${hero}-`) && Number(f.slice(hero.length + 1, -4)) >= sheets.length) for (const g of [f, `${f}.import`]) fs.rmSync(path.join(to, g), { force: true });
   let bytes = 0;
   sheets.forEach((s, i) => { const png = greyPng(s.w, s.h, s.d); bytes += png.length; fs.writeFileSync(path.join(to, `${hero}-${i}.png`), png); });
   const light = (c: number): number => (c & 255) * 3 + ((c >>> 8) & 255) * 6 + ((c >>> 16) & 255);
-  const hex = (c: number): string => `#${[0, 8, 16, 24].map((k) => ((c >>> k) & 255).toString(16).padStart(2, '0')).join('')}`;
   const lists = Object.fromEntries(names.map((n) => {
     const { n: many, fps, hit, stride, blow, room, path: way } = H.lists[n], places = way ? Array.from({ length: (way.at[1] - way.at[0] + 1) * 8 + 1 }, (_, k) => way.of(way.at[0] - 1 + k / 8)).flatMap((q) => [...q.root, ...q.tip, ...q.mid]) : [], rooms = room ? Array.from({ length: many }, (_, i) => room(i)) : [], keys = [...new Set(rooms.flatMap((r) => Object.keys(r)))];
     return [n, { n: many, fps: fps ?? 30, ...(hit === undefined ? {} : { hit }), ...(stride === undefined ? {} : { stride }), ...(blow ? { blow } : {}), at: at[n], ...(over[n] ? { over: over[n] } : {}), ...(eyes[n] ? { eyes: eyes[n] } : {}), ...(way ? { path: { sub: 8, at: way.at, p: places.map(round) } } : {}), ...(keys.length ? { room: Object.fromEntries(keys.map((k) => [k, rooms.map((r) => round(r[k]))])) } : {}) }];
