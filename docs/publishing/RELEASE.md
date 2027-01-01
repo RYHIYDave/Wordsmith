@@ -259,6 +259,8 @@ The account, the two apps and the two ad units exist. This is what is left.
 - GitHub, **Android build** and **iPhone build**, started by hand. `release` on: the shops' version, Google's ads built in, TEST ads. `live_ads` on as well: the game's own ad
   units. `live_ads` without `release` stops at once. Both off: a testers' build, as always.
 - The switch in the game is `godot/scripts/release.gd`; the check is `--only=release --release=1` (`check_release.gd`).
+- In the shops' version the hidden test page, the floor select and the list of bosses cannot be opened, whatever a former tester's phone still holds.
+- A hero's word is one line in `godot/assets/words/class_words.json` (`of`). In the shops' version no find, no foe and no boss's name has the word until the hero is bought.
 - An iPhone build of `main` with `upload` on goes to TestFlight, and every tester with automatic updates gets it: nine heroes locked. Keep the testers on their own
   group, and do not add this build to it.
 - `live_ads` only for the file that goes public. Test the same commit first with `release` alone.

@@ -14,8 +14,12 @@ static var _on = null
 
 static func on() -> bool:
 	if _on == null:
-		var said: String = preload("res://scripts/test_switches.gd").arg("release")
-		_on = said == "1" if said != "" else ProjectSettings.get_setting(SETTING, false) == true
+		_on = ProjectSettings.get_setting(SETTING, false) == true
+		# (read straight from the command line: test_page.gd asks this while test_switches.gd is still gathering its own)
+		if preload("res://scripts/test_switches.gd").open():
+			for a in OS.get_cmdline_user_args():
+				if a.begins_with("--release="):
+					_on = a == "--release=1"
 	return bool(_on)
 
 

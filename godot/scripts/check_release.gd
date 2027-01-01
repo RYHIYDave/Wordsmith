@@ -2,6 +2,8 @@
 ##   `--only=release --release=1 --shop=fake --ad=fake --part=shop`   both stores with their stand-ins (fake_billing.gd, fake_storekit.gd): each of the nine and the pass
 ##             bought; broken off; not paid yet, and then paid; no net; bought before, on a new phone; restored; refunded
 ##   `... --part=words`    what falls, is carried, is sold, before a hero is bought and after, for every hero; the locked cards' lines
+##   `... --part=foes [--owned=necromancer]`   500 deep foes, the waves and those called up: no word of a hero not bought in their names, their blows or what they leave
+##   `... --part=shut`     the test page and the five taps, as an export has them: nothing opens
 ##   `... --part=saves`    a tester's save with a hero not bought: nothing lost, CONTINUE away, bought he goes on
 ##   `... --part=pass`     the one rise a floor with the pass: no ad asked for (the rest of the rise: `--only=onelife --release=1`)
 ##   `... --part=noad`     no ad to be had: none came, no net, no consent
@@ -210,6 +212,7 @@ static func _has(w: String, base: String) -> bool:
 func _given(many: int) -> Dictionary:
 	var out := {}
 	for f in [6, 10, 14, 20]:
+		M.PortalRun.as_level = f
 		for i in many:
 			var w: String = M.loot.tilt_word(str(M.loot.drops_at(f).pick_random()))
 			out[w] = int(out.get(w, 0)) + 1
@@ -233,22 +236,6 @@ func _p_words() -> void:
 	var sh = M.shop
 	_line(CW.bought.is_empty() and CW.word_of("necromancer") == "reaping" and CW.word_of("brawler") == "finisher" and CW.word_of("tinkerer") == "smoking" and CW.word_of("demon") == "",
 		"three heroes have a word of their own, and nothing is bought: %s" % [CW.table()])
-	for f in [6, 9, 14, 18]:
-		M.set_class("warrior", true)
-		M.PortalRun.as_level = f
-		await M.go_to("floor%d" % f, "down")
-		await _go(1.0)
-		# (what they carry is what they leave; a word one only fights with cannot be found of him)
-		var carried := {}
-		var fights := {}
-		for m in M._monsters.list:
-			for w in m.carries:
-				carried[str(w)] = true
-			for w in m.words:
-				fights[str(w)] = true
-		var wrong: Array = FOUR.filter(func(b): return carried.keys().any(func(w): return _has(str(w), b)))
-		_line(wrong.is_empty() and not carried.is_empty(), "floor %d, nothing bought: %d words carried, to be left behind: none of a hero for sale (%s); only fought with: %s" % [f, carried.size(), wrong,
-			FOUR.filter(func(b): return fights.keys().any(func(w): return _has(str(w), b)))])
 	var g := _given(1500)
 	var n0: Array = FOUR.map(func(b): return _count(g, b))
 	_line(n0 == [0, 0, 0, 0, 0], "nothing bought, 6000 finds and 48 shelves from floors 6 to 20: %s of %s" % [n0, FOUR])
@@ -270,7 +257,142 @@ func _p_words() -> void:
 	sh.changed.emit()
 	for c in NINE:
 		print("RELEASE card: %s" % CW.comes_with(c))
+	# (a word that is still to come: one line in `of`, and the word itself among `words`)
+	M.Words.data()["words"]["lurking"] = {"id": "lurking", "name": "Lurking", "front": "Lurking"}
+	CW.T()["of"]["assassin"] = "lurking"
+	_line(CW.comes_with("assassin") == "Buy the Assassin once, and all your heroes can find the word LURKING." and CW.withheld("lurking"), "a new word is one line in the table: \"%s\", and nobody finds it before" % CW.comes_with("assassin"))
+	sh.owned = {"assassin": true}
+	sh.changed.emit()
+	_line(not CW.withheld("lurking") and CW.owned_words() == ["lurking"], "the Assassin bought: it is in the pool")
+	sh.owned = {}
+	sh.changed.emit()
+	CW.T()["of"].erase("assassin")
 	_line(NINE.all(func(c): return CW.comes_with(c).contains(" word ") == (CW.word_of(c) != "")), "a hero without a word of his own says nothing of one")
+
+
+# --- the foes ---
+
+## Who is not owned: [hero, word] of the table.
+func _not_mine() -> Array:
+	return CW.table().keys().filter(func(c): return not CW.bought.has(c)).map(func(c): return str(CW.table()[c]))
+
+
+## `--owned=` none, one hero, or all nine: 500 foes of the deep floors, laid as in play, and the strongholds' waves, the packs called up: no word of a hero not bought in what they
+## fight with, in what they carry, in their names; and every boss carries all his words.
+func _p_foes() -> void:
+	var not_mine := _not_mine()
+	var fronts := not_mine.map(func(b): return str(M.Words.word(b)["front"]))
+	var n_foes := 0
+	var with_words := 0
+	var bosses := 0
+	var wrong: Array = []
+	var mine := {}
+	var round_ := 0
+	while n_foes < 500 and round_ < 3:
+		for f in [14, 16, 17, 19, 13, 18]:
+			M.PortalRun.as_level = f + round_ * 6
+			M.visit_seed = -1
+			await M.go_to("floor%d" % f, "down")
+			await _go(0.3)
+			for m in M._monsters.list:
+				if not is_instance_valid(m) or m.dead:
+					continue
+				n_foes += 1
+				with_words += int(not m.words.is_empty())
+				for w in (m.words as Array) + (m.half as Array) + (m.carries as Array):
+					if not_mine.any(func(b): return _has(str(w), b)):
+						wrong.append([f, m.title, w])
+					for c in CW.bought:
+						if CW.table().has(c) and _has(str(w), str(CW.table()[c])):
+							mine[w] = int(mine.get(w, 0)) + 1
+				if fronts.any(func(q): return (" " + str(m.title) + " ").contains(" " + q + " ")):
+					wrong.append([f, m.title])
+				if m.boss and not m.words.is_empty():
+					bosses += 1
+					if m.carries.size() != m.words.size():
+						wrong.append([f, m.title, m.words, m.carries])
+		round_ += 1
+	# (the strongholds' waves, and the bells' tough ones: called up as the game calls them)
+	var called := 0
+	for f in [13, 14, 15]:
+		var file: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/floor%d/monsters.json" % f))
+		var tough: Array = []
+		for L in file.get("bells", {}).get("tough", []):
+			tough.append_array(L if L is Array else [L])
+		for d in tough + (file["monsters"] as Array).filter(func(d): return (d.get("words", []) as Array).any(func(w): return not_mine.any(func(b): return _has(str(w), b)))):
+			if d.get("boss", false) or M._monsters._any.is_empty():
+				continue
+			# (the words of that one, on one of a kind this floor has)
+			var t: Dictionary = (M._monsters._any.values()[0] as Dictionary).duplicate(true)
+			for k in ["words", "half", "name", "rarity"]:
+				if d.has(k):
+					t[k] = d[k].duplicate() if d[k] is Array else d[k]
+			t["carries"] = []
+			var m = M._monsters.call_up_as(t, h.world + Vector2(2, 0), 9000 + called, Vector2(1, 0), true)
+			if m == null:
+				continue
+			called += 1
+			for w in (m.words as Array) + (m.half as Array):
+				if not_mine.any(func(b): return _has(str(w), b)):
+					wrong.append(["called up", m.title, w])
+	_line(n_foes >= 500 and bosses > 0 and (called > 0 or not_mine.size() < 3) and wrong.is_empty(), "%d bought: %d foes of the deep floors (%d with words, %d bosses who leave every word of their names), %d called up: %d with the word of a hero not bought %s; with a bought hero's word: %s" % [
+		CW.bought.size(), n_foes, with_words, bosses, called, wrong.size(), wrong.slice(0, 4), mine])
+
+
+# --- the test page, shut ---
+
+## As an export is: the test switches shut (they are open only where the editor or a debug build runs), and a former tester's file with everything on, and his mark, on the phone.
+func _p_shut() -> void:
+	var TS := preload("res://scripts/test_switches.gd")
+	DirAccess.make_dir_recursive_absolute(TP.FOLDER)
+	for q in [[TP.FILE, JSON.stringify({"rows": TP.ROWS.map(func(r): return r[0]), "starts": 0})], [TP.MARK, "1"]]:
+		var f := FileAccess.open(q[0], FileAccess.WRITE)
+		f.store_string(q[1])
+		f.close()
+	var all_on := func(release: bool) -> Array:
+		# (the same build, its setting as the workflow writes it)
+		ProjectSettings.set_setting(Shop.Release.SETTING, release)
+		TS._open = false
+		TS._args = null
+		TS._said = null
+		TP._gate = null
+		TP._on = null
+		TP.TEST_PAGE = true
+		Shop.Release._on = null
+		var given := TS.args()
+		return [TP.gate(), TP.on(), TP.tester(), DP.on(), TP.folder(), given.size(), TS.arg("shop"), TS.arg("run")]
+	var testers: Array = all_on.call(false)
+	var shops: Array = all_on.call(true)
+	_line(testers.slice(0, 4) == [true, true, true, true] and testers[4] == TP.FOLDER, "the check can tell: with the test page switched on in a testers' build the same file counts: %s" % [testers])
+	_line(shops.slice(0, 4) == [false, false, false, false] and shops[4] == TP.HOME and shops[6] == "" and shops[7] == "1", "the shops' version: no page, no row, no tester, no five taps; the real saves; no stand-in shop, and the game's own ways still on: %s" % [shops])
+	# (the taps themselves: on the word Paused, and on VERSION; in a testers' build they open the page, in the shops' version nothing)
+	for release in [false, true]:
+		all_on.call(release)
+		DP.taps = []
+		M._mini.show_panel("pause")
+		await _go(0.5)
+		for i in 5:
+			if DP.on() and DP.host == null:
+				DP.pause_tap(M._mini)
+			elif DP.host == null:
+				await _tap(Vector2(1266, 308) / 2.0 * 1.0)
+		var paused: bool = DP.host != null
+		if paused:
+			DP.host = null
+		M._mini.open = ""
+		M.get_tree().paused = false
+		DP.taps = []
+		var ts = M.title_up("town")
+		ts.page = "about"
+		await _go(0.5)
+		var v: Rect2 = ts._about_layout()["view"]
+		var at := Vector2(v.position.x + 20.0, v.position.y + (float(ts._ab_rows[0][2]) if not ts._ab_rows.is_empty() else 0.0) + 3.0)
+		for i in 5:
+			if ts.page == "about":
+				ts._about_press(at)
+		_line(paused == not release and (ts.page == "diag") == not release, "five taps on Paused and on VERSION, %s: %s" % ["the shops' version" if release else "a testers' build", "the hidden page opens both times" if not release else "nothing opens"])
+		M._title_down()
+		await _go(0.3)
 
 
 # --- a tester's saves ---

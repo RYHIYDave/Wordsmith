@@ -3,6 +3,7 @@
 ##   second in which nothing answers, half his life, once a floor) and without it (lost; the last screen); an ad that does not come;
 ##   endless; the save in a fight, on the question and after LET GO; a game closed on the question, asked again; a saved Normal hero
 ##   told once; the hero cards.
+##     `--part=town`: its second half alone: closed on the question, a saved hero told once, the cards.
 ##   `--only=onelife --onelife=0 --ad=fake --shop=fake`: THE SWITCH OFF: the fall, the boss fought again, the save, the cards as before.
 ##   `--only=onelife_live --onelife=1 --ad=fake --shop=fake`: as in play, through the game begun again: lost, "Next hero", the cards.
 extends RefCounted
@@ -110,7 +111,9 @@ func run(main, hero, d: String) -> void:
 			M.loot.stash[i] = {"slot": "ring", "name": "check", "rarity": 1}
 		M.loot.lexicon = {"fire": 6, "frost": 3}
 	M.entry = Save.run_of(M).duplicate(true)
-	if OneLife.on():
+	if OneLife.on() and M._arg("part") == "town":
+		await _on_town({})
+	elif OneLife.on():
 		await _on()
 	else:
 		await _off()
@@ -129,6 +132,14 @@ func _question(what: String, by: String) -> void:
 		"%s: the question up, the game held, nothing counted; \"%s\"; both buttons pressed at once answer nothing" % [what, said])
 
 
+## The line that says where he fell: with the portal on the floor he is on by its number (this check goes straight to the next place, so the portal is still on its first),
+## else the dungeon's.
+func _fell_where(depth: int) -> String:
+	if M.PortalRun.on():
+		return "Fell on Floor %d, " % M.PortalRun.level(M)
+	return str(preload("res://scripts/phone_words.gd").f("Fell in dungeon %d", [depth]))
+
+
 func _lost(what: String, depth: int) -> void:
 	var d0: int = M.deaths
 	var up: bool = await _until(func() -> bool: return M._mini.open == "death", 3.0)
@@ -136,7 +147,7 @@ func _lost(what: String, depth: int) -> void:
 	var held: bool = M._mini.open == "death"
 	await _run(1.2)
 	var i: Dictionary = M.death_info()
-	_line(up and held and i["title"] == "YOU DIED" and i["button"] == "Next hero" and ", ".join(i["rows"]).contains("Killed by") and ", ".join(i["rows"]).contains(str(preload("res://scripts/phone_words.gd").f("Fell in dungeon %d", [depth]))) and M.fall_lost.is_empty(),
+	_line(up and held and i["title"] == "YOU DIED" and i["button"] == "Next hero" and ", ".join(i["rows"]).contains("Killed by") and ", ".join(i["rows"]).contains(_fell_where(depth)) and M.fall_lost.is_empty(),
 		"%s: lost: %s; \"%s\"; its button \"%s\", dead for its first second; heroes lost %d" % [what, ", ".join(i["rows"]), i["after"], i["button"], maxi(d0, M.deaths)])
 
 
@@ -212,14 +223,21 @@ func _on() -> void:
 	await _up()
 	# NO AD TO BE HAD: none came, as asked for; and none to ask
 	await _floor(4)
-	h.trap_by = "a spike trap"
+	# (as _kill: nothing touches him while the floor's arrival holds him)
+	h.unhurt = true
+	await _until(func() -> bool: return not h.untouched(), 30.0)
 	h.unhurt = false
-	h._invuln = 0.0
 	h.struck_by = ""
-	h.hurt(h.max_life * 50.0, true)
+	h.trap_by = "a spike trap"
+	for i in 90:
+		if not h.alive:
+			break
+		h._invuln = 0.0
+		h.hurt(h.max_life * 50.0, true)
+		await M.get_tree().process_frame
 	h.trap_by = ""
 	await _until(func() -> bool: return R.state == "asking", 2.0)
-	_line(OneLife.killed_line(h) == "Killed by a spike trap", "a trap by its name: \"%s\"" % OneLife.killed_line(h))
+	_line(R.state == "asking" and OneLife.killed_line(h) == "Killed by a spike trap", "a trap by its name: \"%s\"" % OneLife.killed_line(h))
 	await _run(1.2)
 	_line(not R.for_nothing(), "an ad to be had: WATCH AND RISE")
 	R._ads.answer = "no_fill"
@@ -237,13 +255,30 @@ func _on() -> void:
 	# ENDLESS
 	M.in_endless = true
 	R.used_on = ""
-	_line(not R.can_offer() and not M.will_wake(), "on an endless level: no revive, lost, as before")
+	var spent: bool = R.can_offer()
+	M.risen_on = ""
+	# (ONE RUN: past the twentieth floor he may rise once a floor as anywhere, main.gd: "nothing to warn of"; without it never)
+	_line(not spent and R.can_offer() == M.OneRun.on() and not M.will_wake(), "on an endless level: %s; he does not wake in town" % ("one rise, as on every floor" if M.OneRun.on() else "no revive, lost, as before"))
 	M.in_endless = false
+	await _on_town(kept)
+
+
+## `run` put back as a save is. He has had the wordsmith's first talk, as whoever has been on a floor has: it opens by itself and would hold the game (town_talk.gd by_itself).
+func _put_back(run_: Dictionary) -> void:
+	Save.restore_run(M, run_)
+	load("res://scripts/town_talk.gd").told(M)["met"] = true
+
+
+## (`--part=town`: this half alone, on a run as the first half would leave it)
+func _on_town(kept: Dictionary) -> void:
+	if kept.is_empty():
+		kept = JSON.parse_string(JSON.stringify(Save.run_of(M)))
+		kept["fallen"] = {"place": "floor1", "depth": 1, "by": "a Bone Archer", "of": ""}
 	# A GAME CLOSED ON THE QUESTION, carried on in his town
 	await M.go_to("town", "start")
 	await _run(1.0)
 	kept["oneLife"] = true
-	Save.restore_run(M, JSON.parse_string(JSON.stringify(kept)))
+	_put_back(JSON.parse_string(JSON.stringify(kept)))
 	M._restored = kept
 	var asked: bool = await _until(func() -> bool: return R.state == "asking", 1.0)
 	await _run(1.2)
@@ -251,7 +286,7 @@ func _on() -> void:
 	await _until(func() -> bool: return h.alive, 6.0)
 	_line(asked and h.alive and R.used_on == str(kept["fallen"]["place"]) and M.fallen_run.is_empty(), "closed on the question and carried on: asked again, risen in his town, his one rise of %s spent" % R.used_on)
 	await _run(2.4)
-	Save.restore_run(M, JSON.parse_string(JSON.stringify(kept)))
+	_put_back(JSON.parse_string(JSON.stringify(kept)))
 	await _until(func() -> bool: return R.state == "asking", 1.0)
 	await _run(1.2)
 	R.press("no")
@@ -262,7 +297,7 @@ func _on() -> void:
 	for k in ["oneLife", "risenOn", "fallen"]:
 		old.erase(k)
 	old["mode"] = "normal"
-	Save.restore_run(M, old)
+	_put_back(old)
 	M._restored = old
 	var told: bool = await _until(func() -> bool: return M._mini.open == "onelife", 1.0)
 	M._mini._press("onelife")
@@ -274,7 +309,7 @@ func _on() -> void:
 	var after: Dictionary = Save.run_of(M)
 	var hard: Dictionary = old.duplicate(true)
 	hard["mode"] = "hardcore"
-	Save.restore_run(M, hard)
+	_put_back(hard)
 	M._restored = hard
 	var told_h: bool = await _until(func() -> bool: return M._mini.open == "onelife", 1.0)
 	await _run(1.2)
@@ -282,7 +317,7 @@ func _on() -> void:
 	await _run(0.5)
 	_line(told_h and str(OneLife.told("hardcore")).contains("always had one life"), "a saved Hardcore hero told once, in words of his own")
 	_line(told and held and h.alive and M._mini.open == "" and after.get("oneLife") == true and after["level"] == old["level"], "a saved Normal hero: alive as he was, told once in his town, and it is kept that he was")
-	Save.restore_run(M, after)
+	_put_back(after)
 	await _run(1.0)
 	_line(M._mini.open == "", "carried on again: not told again")
 	# THE HERO CARDS
@@ -306,7 +341,7 @@ func _on() -> void:
 	s.t = 2.6
 	s.queue_redraw()
 	await _run(0.2)
-	_line(s.hard() == "NO RISING AGAIN", "the endless splash strikes \"%s\"" % s.hard())
+	_line(s.hard() == "A HERO WHO FALLS CANNOT RISE AGAIN", "the endless splash strikes \"%s\"" % s.hard())
 	await M._snap(dir + "/7_endless.png")
 	layer.queue_free()
 

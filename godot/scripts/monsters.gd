@@ -1601,6 +1601,9 @@ func call_up_as(d: Dictionary, at: Vector2, pack: int, face: Vector2, as_is := f
 	if not as_is and kind != "bat":
 		at = FreePlace.set_down(self, at, float(d.get("r", _defs[kind].get("radius", 0.3))))
 	d = d.duplicate(true)
+	# (THE SHOPS' VERSION: nor has one called up the word of a hero not bought; what the player burned at an altar is his to burn: foe_runes.gd)
+	if str(d.get("altarWord", "")) == "" and main != null and preload("res://scripts/release.gd").on():
+		preload("res://scripts/foe_runes.gd").early(main.loot, [d])
 	_called += 1
 	d["id"] = 100000 + _called
 	d["x"] = at.x

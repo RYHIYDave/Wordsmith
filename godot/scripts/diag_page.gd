@@ -64,8 +64,9 @@ static func _static_init() -> void:
 			FEW = a == "--diagfew=1"
 
 
+## (never in the shops' version: no five taps, so no floor select, no list of bosses: release.gd)
 static func on() -> bool:
-	return DIAG_PAGE
+	return DIAG_PAGE and not preload("res://scripts/release.gd").on()
 
 
 # --- the floor changes (main.gd go_to: always kept, nothing drawn) ---

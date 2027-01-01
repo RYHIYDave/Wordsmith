@@ -9,13 +9,10 @@
   "brawler": "charging"
  },
  "release": {
-  "_note": "THE SHOPS' VERSION (release.gd) lays these over `of` and `ownersOnly`: one line a hero whose word is a word of the game's own, found only once the hero is bought.",
+  "_note": "THE SHOPS' VERSION (release.gd) lays these over `of` and `ownersOnly`: a line here for a hero whose word is everybody's in the testers' builds. In the shops' version every word of `of` and of this is found only once its hero is bought, and the hero's card says it: one line is all it takes.",
   "of": {
    "necromancer": "reaping"
-  },
-  "ownersOnly": [
-   "reaping"
-  ]
+  }
  },
  "words": {
   "smoking": {

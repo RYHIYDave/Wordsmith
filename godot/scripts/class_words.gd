@@ -72,7 +72,6 @@ static func T() -> Dictionary:
 				(_t[k] as Dictionary).erase("finisher")
 		if Release.on():
 			(_t["of"] as Dictionary).merge(_t["release"]["of"], true)
-			_t["ownersOnly"] = (_t["ownersOnly"] as Array) + _t["release"]["ownersOnly"]
 		_smoke_texts()
 	return _t
 
@@ -226,15 +225,29 @@ static func held_back() -> Array:
 	var only: Array = T().get("ownersOnly", [])
 	for c in table():
 		var w := str(table()[c])
-		if only.has(w) and not bought.has(c):
+		# (THE SHOPS' VERSION: every word of the table, one line a hero, whoever adds it)
+		if (only.has(w) or Release.on()) and not bought.has(c):
 			out.append(w)
 	return out
+
+
+static var _wh := {}
+static var _wh_of = null
 
 
 ## Is `w` (a word, its Rank II, or a meld with it) one of the words held back from this player?
 static func withheld(w) -> bool:
 	if not w is String:
 		return false
+	if Release.on():
+		# (asked of every word of every foe as a floor is laid: kept for as long as the same heroes are bought)
+		var who := str(bought.keys())
+		if _wh_of != who:
+			_wh_of = who
+			_wh = {}
+		if not _wh.has(w):
+			_wh[w] = held_back().any(func(b): return _made_with(str(w), str(b)))
+		return _wh[w]
 	var back := held_back()
 	if back.is_empty():
 		return false
