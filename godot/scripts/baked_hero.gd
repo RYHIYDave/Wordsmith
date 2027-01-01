@@ -90,7 +90,7 @@ func _init(dir: String, of: String, at_place := "dungeon", cls := "") -> void:
 		file = TinkAnew.group(group)
 	var data: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("%s/%s.json" % [dir, file if plain else Anew.group(file, cls)]))
 	# (THE HEROES FIRST: of a hero drawn new only the old lists are read, not one old picture: first/first.gd in_place_of)
-	_new = load("res://scripts/first/first.gd").in_place_of(group, cls)
+	_new = load("res://scripts/first/first.gd").in_place_of(dir, group, cls)
 	if _new == null:
 		for s in data["sheets"]:
 			sheets.append(load(Ink.path("%s/%s" % [dir, s])))

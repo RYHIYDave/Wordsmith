@@ -88,7 +88,8 @@ class File extends RefCounted:
 	func _init(at: String, name: String) -> void:
 		d = JSON.parse_string(Ink.words("%s/%s.json" % [at, name]))
 		lists = d["lists"]
-		_packed_order("%s/%s" % [at, d["sheets"][0]])
+		if not (d["sheets"] as Array).is_empty():
+			_packed_order("%s/%s" % [at, d["sheets"][0]])
 		var cols := PackedByteArray()
 		for c in d["inks"]:
 			var k := Color.html(str(c))
@@ -226,7 +227,7 @@ static func _file(name: String):
 static func of(h):
 	if not on(h.cls):
 		return null
-	var arms: String = h.arms()
+	var arms: String = h.kit.first_arms() if h.kit != null and h.kit.has_method("first_arms") else h.arms()
 	if h.first != null and h.first.cls == h.cls and h.first.arms == arms and h.first.skin == h.skin:
 		return h.first
 	if h.first == null and h.first_none == h.cls + arms + h.skin:
@@ -292,7 +293,10 @@ class Stands extends RefCounted:
 
 ## HIS OLD PICTURES ARE NOT TAKEN IN ANY MORE (baked_hero.gd _init asks): whoever asks one of his old files for a picture, the portal he is drawn into, his echo, the daily floor's page, is given the new
 ## one of that name and moment. The old lists themselves are still read: the rules go by how long each was. null: this file is nobody's who is in.
-static func in_place_of(group: String, cls_ := ""):
+static func in_place_of(dir: String, group: String, cls_ := ""):
+	# (one whose new pictures are laid out as the old were, in a folder of his own: the Gladiator, heroes/six_art.gd dir_of)
+	if dir.begins_with(DIR):
+		return null
 	var look := cls_ if group.ends_with("cards") or group.ends_with("-card") else group.trim_prefix("aimed-").replace("_anew", "").replace("_moves", "")
 	return InPlace.new(look.get_slice("-", 0).get_slice("_", 0), look) if on(look.get_slice("-", 0).get_slice("_", 0)) else null
 

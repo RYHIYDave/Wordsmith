@@ -903,7 +903,7 @@ func _rules_two_swords() -> void:
 	_arm("two")
 	await _fresh()
 	await _go(0.1)
-	_line(K.arms() == "two" and h.big.key == "gladiator_two" and Words.data()["skills"]["gldiscus"]["name"] == "Somersault" and str(h.art._group_of) == "gladiator_two_anew", "TWO SWORDS: his own pictures (%s), his big move %s" % [h.art._group_of, h.big.key])
+	_line(K.arms() == "two" and h.big.key == "gladiator_two" and Words.data()["skills"]["gldiscus"]["name"] == ("Encore" if K.anew() else "Somersault") and str(h.art._group_of) == "gladiator_two_anew", "TWO SWORDS: his own pictures (%s), his big move %s" % [h.art._group_of, h.big.key])
 	var c0: int = K.caught
 	for i in 200:
 		h._invuln = 0.0
@@ -960,7 +960,7 @@ func _rules_two_swords() -> void:
 				hurt = hurt or h.life < l0
 		await _go(0.5)
 		var got: Array = all.filter(func(m): return _hit(m) > 0.0)
-		_line(got.size() == [3, 5, 8][s] and _near(_share(got[0], 2), [1.2, 1.7, 2.4][s]) and _near(K.favour, 5.0) and up > 50.0 and not hurt and h.fling_lift == 0.0 and h._clear(h.world.x, h.world.y) and h.world.distance_to(home) < 0.3,
+		_line(got.size() == [3, 5, 8][s] and _near(_share(got[0], 2), [1.2, 1.7, 2.4][s]) and _near(K.favour, 5.0) and (up == 0.0 if K.anew() else up > 50.0 and h.world.distance_to(home) < 0.3) and not hurt and h.fling_lift == 0.0 and h._clear(h.world.x, h.world.y),
 			"BIG, step %d: %d struck, %.0f%% each, favour %d; %d dots up, hurt there %s; %.1f s in all, down %.1f tiles from where he began" % [s + 1, got.size(), _share(got[0], 2) * 100 if not got.is_empty() else 0.0, K.favour, up, hurt, tt - K.hold_for, h.world.distance_to(home)])
 	await _fresh()
 	var lone = _foe(Vector2(3.0, 0))
@@ -1976,9 +1976,9 @@ func _tal_gladiator() -> void:
 	_t("glduel", _near(one, 1.3) and _near(_hit(a) / _one(0) - one, 1.0), "alone %.0f%%, with another near %.0f%%" % [one * 100, (_hit(a) / _one(0) - one) * 100])
 	await _with("glthird")
 	a = _foe(Vector2(1.6, 0))
-	for i in 3:
+	for i in K.chain():
 		await _tap(a.world, 0.3)
-	_t("glthird", _near(_hit(a) / _one(0), 3.8), "three: %.0f%%" % (_hit(a) / _one(0) * 100))
+	_t("glthird", _near(_hit(a) / _one(0), 5.1 if K.anew() else 3.8), "%d: %.0f%%" % [K.chain(), _hit(a) / _one(0) * 100])
 	await _with("glthumb")
 	a = _foe(Vector2(1.3, 0))
 	a.life = a.max_life * 0.19
@@ -2007,7 +2007,7 @@ func _tal_gladiator() -> void:
 	_t("glapplause", _near(K.favour, 2.0), "%d for one hit" % K.favour)
 	await _with("glboth")
 	a = _foe(Vector2(-1.7, 0))
-	for i in 3:
+	for i in K.chain():
 		await _tap(home + Vector2(2, 0), 0.25)
 	_t("glboth", _near(_hit(a) / _one(0), float(K.N["two"][1])), "one behind him: %.0f%%" % (_hit(a) / _one(0) * 100))
 	await _with("glfeet")

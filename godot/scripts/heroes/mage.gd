@@ -28,12 +28,13 @@ var _sweep_till := -1.0
 func _begin(i: int, at: Vector2, wind: float) -> void:
 	if h.loadout.id(i) == "wave":
 		sweep = (sweep + 1) % 3 if _clock <= _sweep_till else 0
-		# (FINISHER on it counts its uses for itself, whatever the pause between them, class_words.gd cast: the third, which lands again, is the full turn)
-		var r: Dictionary = h.loadout.r(i)
-		if First.on("mage") and h.cw != null and (float(r.get("finisher", 0.0)) > 0.0 or float(r.get("finishing", 0.0)) > 0.0):
-			sweep = int(h.cw.fin_n.get(i, 0)) % 3
 		_sweep_till = _clock + maxf(wind + float(_def(i)["follow"]), swing_t) + SWEEP_PAUSE
 	super(i, at, wind)
+
+## (FINISHER, class_words.gd cast) Whether this cast is the last of her combo, the full turn; null: what is in the Wave's place has none.
+func combo_ends():
+	return sweep == 2 if h.loadout.id(0) == "wave" else null
+
 
 ## (her orbs: game.ts orbs, {id, x, y, t, life, next, waves, skill, frac, element})
 var orbs: Array = []

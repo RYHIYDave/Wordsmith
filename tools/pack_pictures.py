@@ -61,6 +61,8 @@ MARK = b"WSK3"
 MISSING = []
 # {a sheet of a hero drawn new: the list its dots are places in}
 INKS = {}
+# (sheets of theirs that stay as they are)
+LEFT = []
 
 
 def a_file(rel, of):
@@ -100,7 +102,11 @@ def figures():
         for f in sorted(glob.glob(os.path.join(ASSETS, d, "*.json"))):
             with open(f, encoding="utf-8") as h:
                 j = json.load(h)
-            names = [n for n in ("%s/%s" % (d, n) for n in j["sheets"]) if a_file(n, "%s/%s" % (d, os.path.basename(f)))]
+            names = [n for n in ("%s/%s" % (d, n) for n in j["sheets"] + [p["sheet"] for p in j.get("packs", [])]) if a_file(n, "%s/%s" % (d, os.path.basename(f)))]
+            if "keys" in j or not names:
+                # (laid out as the six of before, six_art.gd, which tells its sheets of their list itself: nothing to pack; `--names` looks at them)
+                LEFT.extend(names)
+                continue
             if len(set(j["inks"])) < len(j["inks"]):
                 print("PICTURES: %s: a colour twice in its list, left as it is" % os.path.basename(f))
                 continue
@@ -136,7 +142,7 @@ def readable(rel):
 def only_names():
     """What --names says."""
     figs = figures()
-    todo = [r for v in figs.values() for r in v]
+    todo = [r for v in figs.values() for r in v] + LEFT
     with Pool(os.cpu_count()) as pool:
         bad = [q for q in pool.imap_unordered(readable, todo, chunksize=64) if q[1]]
     bad += [(r, "named in %s, and no such file" % of) for r, of in MISSING]

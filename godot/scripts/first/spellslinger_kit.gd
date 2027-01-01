@@ -32,7 +32,7 @@ var shot_no := 1
 
 
 ## (class_words.gd, FINISHER) Whether this shot is the last of the six.
-func combo_ends() -> bool:
+func combo_ends():
 	return loaded <= 1
 
 

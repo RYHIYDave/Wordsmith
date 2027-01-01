@@ -206,6 +206,13 @@ const WAYS := {"gladiator": {"two": {
 		"desc": "Hold to charge, 3 steps. Let go: you leap from enemy to enemy, 3, 5 or 8 hits for 120%, 170% or 240% damage each, and land with 5 favour. Nothing can hurt you in the air."}}}}
 
 
+## THE HEROES FIRST (first/first.gd, its switch): what the new drawing changes of them.
+const FIRST := {"gladiator": {"two": {
+	"glfinish": {"desc": "Use your favour: turn 3 times with both swords out, then rip both swords up and throw every enemy near you into the air. In all 90% damage from 33% favour, 150% damage from 67%, 240% damage at full favour. With less, you salute, and your next hit is stylish."},
+	"gldiscus": {"name": "Encore", "icon": "encore", "verb": "DASH FROM ENEMY TO ENEMY",
+		"desc": "Hold to charge, 3 steps. Let go: you dash from enemy to enemy, 3, 5 or 8 hits for 120%, 170% or 240% damage each, and win 5 favour at the end. Nothing can hurt you until you stop."}}}}
+
+
 static func named_for(c: String, way_: String) -> void:
 	if not WAYS.has(c) or not Words.data()["skills"].has(moves(c)[0]):
 		return
@@ -215,6 +222,8 @@ static func named_for(c: String, way_: String) -> void:
 			for k in o.get(s["id"], {}):
 				d[k] = s.get(k, PLAIN.get(k))
 		d.merge(WAYS[c].get(way_, {}).get(s["id"], {}), true)
+		if load("res://scripts/first/first.gd").on(c):
+			d.merge(FIRST.get(c, {}).get(way_, {}).get(s["id"], {}), true)
 
 
 ## THE SHOP: three heroes are free, every other is bought once (shop.gd): with the switch on these six are for sale as the others are.

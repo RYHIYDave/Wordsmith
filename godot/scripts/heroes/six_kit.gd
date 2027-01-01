@@ -135,6 +135,17 @@ func roll_busy() -> bool:
 # =====================================================================================================================
 # THE TAP AND THE HOLD
 
+## How many blows his tap has before it begins again; the last is what the word FINISHER does again (class_words.gd cast).
+const Combos := preload("res://scripts/heroes/combos.gd")
+func chain() -> int:
+	return Combos.of(h.cls) if Combos.is_new(h.cls) else 3
+
+
+## (FINISHER) Whether the blow he strikes now is his combo's last.
+func combo_ends():
+	return blow == chain() - 1
+
+
 ## (his own) How much faster than his weapon he strikes.
 func tap_k() -> float:
 	return 1.0
@@ -147,7 +158,7 @@ func _use_basic(at: Vector2) -> void:
 		rate *= 1.0 - h.chill_k * 0.5
 	swing_t = 1.0 / rate
 	_face(at)
-	blow = (blow + 1) % 3
+	blow = (blow + 1) % chain()
 	_rest = 0.0
 	var wind: float = minf(float(_def(0)["windup"]) / h.tap_pace() / maxf(1.0, tap_k()), 0.4 / rate) * (float(h.m52.windup_k(0)) if h.m52 != null else 1.0)
 	if str(_def(0)["kind"]) == "melee":
@@ -418,9 +429,14 @@ func _say(e: Dictionary) -> void:
 		snd(own_, "", linear_to_db(0.8))
 
 
+## (his own) Which of his tap's sounds blow `b` has.
+func tap_sound(b: int) -> int:
+	return b % 3 + 1
+
+
 ## (his tap as it goes, each of the row its own: nc_tap1, nc_tap2, nc_tap3)
 func _release_sound(def: Dictionary) -> void:
-	snd("%s_tap%d" % [SOUND_OF[h.cls], maxi(0, blow) % 3 + 1], "swing" if str(def["kind"]) == "melee" else "shot", linear_to_db(0.8))
+	snd("%s_tap%d" % [SOUND_OF[h.cls], tap_sound(maxi(0, blow))], "swing" if str(def["kind"]) == "melee" else "shot", linear_to_db(0.8))
 
 
 ## (his own) His big move let go, before the blow has left him (six_big.gd lands).
