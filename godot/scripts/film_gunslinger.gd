@@ -113,6 +113,9 @@ func run(main, hero, d: String) -> void:
 	if M._arg("december") == "1":
 		await _december(tell)
 		return
+	if M._arg("near") == "1":
+		await _close(tell)
+		return
 	if M._arg("fight") == "1":
 		await _fight(tell)
 		return
@@ -174,6 +177,128 @@ func run(main, hero, d: String) -> void:
 	tell.call("end")
 	print("SOUNDS ", JSON.stringify(h.sfx.told))
 	h.sfx.told = null
+	M.get_tree().process_frame.disconnect(_still)
+
+
+## `--near=1`: THE FILM THAT IS ABOUT HIM: near all the time, on an open floor (WS_LAYING=floor9_n1 keeps the same laying): first each of his moves alone against three, from several sides, a breath between them; then the crowd, thirteen at
+## a time, on and on over the floor, and one big one.
+var _keeps := 0
+var _small: Array = []
+var _next_one := 0.0
+
+
+## Every picture: as one falls another comes in from outside the picture, now from here and now from there.
+func _stream() -> void:
+	# (nobody of the floor's own comes into the picture)
+	for m in M._monsters.list.duplicate():
+		if is_instance_valid(m) and not foes_.has(m):
+			M._monsters.list.erase(m)
+			m.queue_free()
+	_next_one -= M.get_process_delta_time()
+	if _next_one > 0.0 or foes_.filter(func(m): return is_instance_valid(m) and not m.dead).size() >= _keeps:
+		return
+	_next_one = 0.09
+	var at: Vector2 = h.world - _mid + Vector2.from_angle(fposmod(_n * 2.39996, TAU)) * 8.4
+	var m = _one_of(_small[_n % _small.size()], at.dot(RIGHT), at.dot(DOWN), 4.2, 2.1 + 0.5 * (_n % 4), 0.9, 2, false)
+	if m != null:
+		_halts[m] = [2.1 + 0.5 * (_n % 4), 4.6, 3.0, 0.0]
+
+
+## One shot at `m`, and a breath.
+func _one_shot(m, breath: float) -> void:
+	var was: int = h.uses[0]
+	var t := 0.0
+	while h.uses[0] == was and t < 1.0:
+		h._turn((m.world - h.world).normalized())
+		h.touch_aim = {0: m.world}
+		h.auto_attack = true
+		await _play(1.0 / 30.0)
+		t += 1.0 / 30.0
+	h.auto_attack = false
+	await _play(breath)
+	h.touch_aim = {}
+
+
+func _close(tell: Callable) -> void:
+	preload("res://scripts/hud.gd").FILM_CLEAR = true
+	_mid = h.world
+	_lies = 0.55
+	_small = Array(M._arg("kinds").split(",")) if M._arg("kinds") != "" else ["cultist", "dagger", "chanter"]
+	leans = Vector2(0, -52)
+	h._cam.zoom = Vector2.ONE * 2.0
+	M.get_tree().process_frame.connect(_crowd)
+	# (their pictures fetched before, far away)
+	for k in _small + ["brute"]:
+		_one_of(k, 0.0, -14.0, 0.0, 99.0, 1.0, 0, false)
+	await M._wait(1.0)
+	_free_all()
+	_halts = {}
+	var three := []
+	for q in [[3.6, 1.2], [3.2, -3.0], [-3.8, 1.0]]:
+		three.append(_one_of(_small[three.size() % _small.size()], q[0], q[1], 0.0, 1.5, 1000.0, 0, false))
+	h._turn(DOWN)
+	await M._wait(1.2)
+	# EACH MOVE ALONE
+	M.get_tree().process_frame.connect(_stream)
+	_clock = 0.0
+	tell.call("begin: he stands")
+	await _play(0.7)
+	tell.call("six shots, three ways")
+	for k in 6:
+		await _one_shot(three[k / 2], 0.34 if k < 5 else 0.42)
+	tell.call("the reload")
+	h._turn(Vector2(1, 0))
+	await _play(1.75, func(_t: float) -> void: h._turn(Vector2(1, 0)))
+	tell.call("scattershot")
+	await _fan_at(three[0])
+	await _play(0.35)
+	tell.call("the roll")
+	h.auto_roll = h.world - RIGHT * 2.3
+	await _play(0.95)
+	h.kit.full_again()
+	_clear_waits()
+	tell.call("the Dance")
+	await _dances(1.9, [], 0.75)
+	# THE CROWD, and the big one
+	for m in three:
+		m.life = 1.0
+		m.max_life = 1.0
+	_keeps = 13
+	_next_one = 0.0
+	tell.call("the crowd")
+	var w := [[-1.4, -1.2], [0.0, -2.2], [1.6, -1.6], [2.6, 0.0], [3.0, 1.6]]
+	for q in w.slice(0, 5):
+		await _runs(0.3, [_pt(q[0], q[1])])
+		await _runs(0.43, [], true)
+	tell.call("the Dance in the crowd")
+	_clear_waits()
+	await _dances(3.2, [_pt(3.4, 2.8), _pt(1.6, 3.4), _pt(-0.6, 2.4), _pt(-1.6, 0.4)], 0.45)
+	# (the big one comes, and the others keep out of his way)
+	_keeps = 9
+	var big := _one_of("brute", (h.world - _mid).dot(RIGHT) + 8.0, (h.world - _mid).dot(DOWN) - 2.0, 3.0, 2.4, 9.0, 0, false)
+	tell.call("the big one")
+	for k in 4:
+		await _runs(0.28, [h.world + RIGHT.rotated(k * 1.3) * 2.0])
+		_aims = big
+		_fires = true
+		await _play(0.43, _hand)
+		_fires = false
+	_clear_waits()
+	h.kit.full_again()
+	await _play(0.1)
+	await _fan_at(big)
+	await _play(0.5)
+	tell.call("the last Dance")
+	_clear_waits()
+	h.kit.reload_t = 0.0
+	await _dances(2.3, [_pt(-3.0, -1.0), _pt(-4.4, 0.6)], 0.7)
+	_keeps = 0
+	await _play(0.9)
+	tell.call("end")
+	print("SOUNDS ", JSON.stringify(h.sfx.told))
+	h.sfx.told = null
+	M.get_tree().process_frame.disconnect(_stream)
+	M.get_tree().process_frame.disconnect(_crowd)
 	M.get_tree().process_frame.disconnect(_still)
 
 
@@ -508,6 +633,8 @@ var _fires := false
 var _aims = null
 ## how near each of them comes, tiles, how fast far off and near, and when it sets out: there it stands, so that they never are one heap; how long each of the fallen has lain
 var _halts := {}
+## (how long the fallen lie before they go, seconds)
+var _lies := 1.1
 var _lain := {}
 ## who comes, in seconds of the film: [when he is called, when he sets out, kind, right, down, his pace further off than seven tiles, and nearer, how near he comes, how many shots he stands, of which (his tap 0,
 ## the Fan 1, the Dance 2)]; each is called OUT OF THE PICTURE, in one of the square's six ways in, and walks into it (IN THE PICTURE on the log: one who would stand up out of nothing);
@@ -598,9 +725,9 @@ func _crowd() -> void:
 					m.world = to
 			continue
 		_lain[m] = float(_lain.get(m, 0.0)) + dt
-		if float(_lain[m]) > 1.1:
-			m.modulate.a = clampf(1.0 - (float(_lain[m]) - 1.1) / 0.35, 0.0, 1.0)
-		if float(_lain[m]) > 1.5:
+		if float(_lain[m]) > _lies:
+			m.modulate.a = clampf(1.0 - (float(_lain[m]) - _lies) / 0.35, 0.0, 1.0)
+		if float(_lain[m]) > _lies + 0.4:
 			_halts.erase(m)
 			_lain.erase(m)
 			foes_.erase(m)
