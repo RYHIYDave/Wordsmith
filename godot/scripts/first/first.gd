@@ -85,6 +85,8 @@ static func swipe():
 class File extends RefCounted:
 	var d := {}
 	var sheets: Array[Texture2D] = []
+	## [by the number of its sheet] the pieces' sheets as numbers
+	var images := {}
 	var lists := {}
 	var _cut := {}
 
@@ -106,7 +108,16 @@ class File extends RefCounted:
 		var list := _list(cols)
 		_kept = list
 		for s in d["sheets"]:
-			sheets.append(Ink.told(_sheet("%s/%s" % [at, s]), list))
+			var tex := _sheet("%s/%s" % [at, s])
+			# (pieces he is laid together from, tools/first/bake.ts `apart`: their numbers alone are held, no picture)
+			if d.has("apart") and sheets.size() >= int(d["apart"]):
+				var img := tex.get_image()
+				if img.get_format() != Image.FORMAT_L8:
+					img.convert(Image.FORMAT_L8)
+				images[sheets.size()] = img
+				sheets.append(null)
+				continue
+			sheets.append(Ink.told(tex, list))
 
 	var _kept: Texture2D
 	## (the colours of the light alone; null: it is in his pictures)

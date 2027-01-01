@@ -68,7 +68,7 @@ export function footAt(q0: number, far = RUN_FAR, on = ON, high = 15, peel = 46)
   }
   const v = (q - on) / (1 - on), x0 = C - A, x1 = C + A, k = high / 15;
   // (left behind, flicked up, the heel under his hip as the knee comes by, then reached out low and long)
-  const x = x0 + overToes(peel) * (1 - ease(v / 0.3)) - 11 * k * Math.sin(Math.PI * Math.min(1, v / 0.42)) * (v < 0.42 ? 1 : 0) + (x1 - x0) * ease((v - 0.16) / 0.72) + 10 * k * Math.sin(Math.PI * Math.max(0, (v - 0.56) / 0.44));
+  const x = x0 + overToes(peel) * (1 - ease(v / 0.3)) - 8.5 * k * Math.sin(Math.PI * Math.min(1, v / 0.42)) * (v < 0.42 ? 1 : 0) + (x1 - x0) * ease((v - 0.16) / 0.72) + 7 * k * Math.sin(Math.PI * Math.max(0, (v - 0.56) / 0.44));
   const z = high * Math.pow(Math.sin(Math.PI * Math.pow(v, 0.72)), 1.25) + onToes(peel) * (1 - ease(v / 0.3));
   const p = v < 0.34 ? peel + 34 * k * ease(v / 0.34) : (peel + 34 * k) - (peel + 34 * k + 10) * ease((v - 0.34) / 0.6);
   return { x, z, p };
@@ -95,7 +95,7 @@ export const TOWN: GfWay = {
   name: 'town', n: 90, fps: 30, loop: true, waves: 1,
   pose: (t) => {
     const p = (t / 3) * TAU, br = Math.sin(2 * p), sw = Math.sin(p);
-    return { ...S0, stow: 1, px: -1.5, py: -2.2 + 0.4 * sw, pz: -1.4 - 0.25 * br, yaw: 14, pitch: -4, roll: 4, twist: -4 + 1.5 * sw, bend: 1 - 0.8 * br, side: -6, hunch: 3, shrug: 0.08 + 0.05 * br, faceTurn: 6 * Math.sin(p + 0.5), faceUp: 2 - br, faceTilt: 3,
+    return { ...S0, stow: 1, px: -1.5 + 0.8 * Math.cos(p), py: -2.2 + 1.3 * sw, pz: -1.4 - 0.5 * br, yaw: 14 + 3 * Math.cos(p), pitch: -4 + 1.5 * sw, roll: 4 + 1.5 * sw, twist: -4 + 4 * sw, bend: 1 - 1.8 * br, side: -6 - 2 * sw, hunch: 3, shrug: 0.1 + 0.09 * br, faceTurn: 11 * Math.sin(p + 0.5), faceUp: 2 - br, faceTilt: 3,
       rhIn: 2, rhx: 6.6, rhy: -8.4, rhz: 40.5 - 0.3 * br, re: -34, lhIn: 2, lhx: -7.5, lhy: 8.4, lhz: 43.6, le: -34,
       rfx: -3, rfy: -1, rft: -14, rk: -8, lfx: 8, lfy: 4.5, lft: 26, lk: 22 };
   },

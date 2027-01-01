@@ -31,10 +31,13 @@ export function flash(d: Uint8ClampedArray, him: Painted, cam: Cam, ws: readonly
   if (k >= 2) { const many = big ? 6 : 5; for (let n = 0; n < many; n++) { const r1 = Math.abs(Math.sin(n * 12.9898 + seed * 0.7) * 43758.5453) % 1, r2 = Math.abs(Math.sin(n * 78.233 + seed * 1.3) * 12543.123) % 1, g = ((n + 0.25 + 0.6 * r1) / many) * Math.PI * 2, far = (6 + 6 * r2) * (k === 2 ? 1 : 0.65) * (big ? 1.35 : 1), a0 = N * Math.cos(g) + (k - 2) * 4 * r1, b0 = R * Math.sin(g), lean = 0.32 * Math.sin(g);
     for (let s = 0; s <= far; s += 0.5) { const u = s / far, fat = Math.round((k === 2 ? 1.7 : 0.8) * Math.sin(Math.PI * Math.min(1, 0.15 + 0.85 * u)) * (0.7 + 0.5 * r2)); for (let q = -fat; q <= fat; q++) dot(a0 + s, b0 + s * lean + q, Math.abs(q) === fat && fat ? (u < 0.4 ? 3 : 2) : k === 2 ? (u < 0.3 ? 2 : u < 0.5 ? 1 : 0) : u < 0.5 ? 2 : 1); } } }
 }
-/** The bright round a wand draws that is whirled: an arc behind its mouth, thinning out. */
-export function whirl(d: Uint8ClampedArray, him: Painted, cam: Cam, mouths: readonly (readonly [number, number, number])[]): void {
-  void him; void cam;
-  const n = mouths.length;
-  for (let i = 0; i < n - 1; i++) { const a = mouths[i], b = mouths[i + 1], u = i / (n - 1), steps = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1])) + 1, r = 0.4 + 1.8 * (1 - u);
-    for (let s = 0; s <= steps; s++) { const x = a[0] + ((b[0] - a[0]) * s) / steps, y = a[1] + ((b[1] - a[1]) * s) / steps; for (let q = -Math.round(r); q <= Math.round(r); q++) { const px = Math.round(x), py = Math.round(y + q); if (px < 2 || py < 2 || px >= C.w - 2 || py >= C.h - 2) continue; const c = LIGHT[u < 0.25 && !q ? 1 : u < 0.55 ? 2 : 3], k = (py * C.w + px) * 4; if (him.px.d[k + 3] && him.z[k / 4] > a[2] + 2) continue; d.set([c[0], c[1], c[2], 255], k); } } }
+/** The bright round a wand draws that is whirled, `ways` from its point now back along where it came ([its point, a place a sixth down the wand] on the picture, and how near): a sweep with a body, white at the wand, then clear
+ * cyan, and deeper strokes running out behind it, each as long as it likes. */
+export function whirl(d: Uint8ClampedArray, him: Painted, ways: readonly { tip: readonly [number, number]; low: readonly [number, number]; near: number }[]): void {
+  const n = ways.length - 1, BANDS = 4, ends = [0.8, 1, 0.66, 0.9];
+  for (let i = n - 1; i >= 0; i--) { const a = ways[i], b = ways[i + 1], steps = Math.ceil(Math.hypot(b.tip[0] - a.tip[0], b.tip[1] - a.tip[1]) * 1.5) + 1;
+    for (let s = steps; s >= 0; s--) { const k = s / steps, u = (i + k) / n, mix = (p: number, q: number): number => p + (q - p) * k, tx = mix(a.tip[0], b.tip[0]), ty = mix(a.tip[1], b.tip[1]), lx = mix(a.low[0], b.low[0]), ly = mix(a.low[1], b.low[1]), long = Math.hypot(tx - lx, ty - ly), body = 0.35 + 0.65 * Math.sin(Math.PI * Math.min(1, 0.12 + u * 0.9)) ** 0.7;
+      for (let r = 0; r <= long * body; r += 0.5) { const v = r / Math.max(1, long), band = Math.min(BANDS - 1, Math.floor(v * BANDS)); if (u > ends[band]) continue;
+        const px = Math.round(tx + (lx - tx) * v), py = Math.round(ty + (ly - ty) * v); if (px < 2 || py < 2 || px >= C.w - 2 || py >= C.h - 2) continue; const at = py * C.w + px; if (him.px.d[at * 4 + 3] && him.z[at] > a.near + 2) continue;
+        const c = LIGHT[u < 0.07 ? (v < 0.5 ? 0 : 1) : u < 0.2 ? (v < 0.3 ? 1 : 2) : u < 0.5 ? (v < 0.55 ? 2 : 3) : u < 0.75 ? (v < 0.4 ? 3 : 4) : 4]; d.set([c[0], c[1], c[2], 255], at * 4); } } }
 }

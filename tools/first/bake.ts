@@ -47,6 +47,8 @@ export interface FirstList {
   /** The way of what he strikes with, from the picture `at[0] - 1` to `at[1]`, in his room: its root, its tip, the middle of his chest. A word laid on the blow (fire, ice) goes along it. */
   path?: { at: readonly [number, number]; of: (f: number) => { root: V3; tip: V3; mid: V3 } };
   steady?: number;
+  /** Pieces of him the game lays together itself before it shows him: on sheets of their own, held as plain numbers and never as a picture (first.gd File `images`). */
+  apart?: boolean;
   /** Seen from one side only, the same wherever he faces (on his card, in the bag; a thing in the air): painted once. */
   one?: WuSide;
   room?: (i: number) => Room;
@@ -195,11 +197,13 @@ async function main(): Promise<void> {
   }
   cols.forEach((c, i) => num.set(c, i + 1));
   // (the tallest first through all his lists, not list by list: the rows are as high as what stands in them, and a fifth less is held in memory; they are all in it at once anyway)
-  order.sort((a, b) => all[b].h - all[a].h);
+  const apart = new Set(names.filter((n) => H.lists[n].apart).flatMap((n) => at[n].flat())), from = (i: number): number => (apart.has(i) ? 1 : 0);
+  order.sort((a, b) => from(a) - from(b) || all[b].h - all[a].h);
   const W = 2048, H2 = 2048, sheets: { d: Uint8Array; h: number }[] = [], frames: number[] = new Array(all.length * 7).fill(0);
-  let x = W, y = H2, row = 0;
+  let x = W, y = H2, row = 0, whole = -1;
   for (const i of order) {
     const c = all[i];
+    if (from(i) && whole < 0) { whole = sheets.length; x = W; y = H2; row = 0; }
     if (x + c.w + 1 > W) { x = 0; y += row + 1; row = 0; }
     if (!sheets.length || y + c.h + 1 > H2) { sheets.push({ d: new Uint8Array(W * H2), h: 0 }); x = y = row = 0; }
     const s = sheets[sheets.length - 1], u = new Uint32Array(c.d.buffer, c.d.byteOffset, c.w * c.h);
@@ -218,7 +222,7 @@ async function main(): Promise<void> {
     const { n: many, fps, hit, stride, blow, room, path: way } = H.lists[n], places = way ? Array.from({ length: (way.at[1] - way.at[0] + 1) * 8 + 1 }, (_, k) => way.of(way.at[0] - 1 + k / 8)).flatMap((q) => [...q.root, ...q.tip, ...q.mid]) : [], rooms = room ? Array.from({ length: many }, (_, i) => room(i)) : [], keys = [...new Set(rooms.flatMap((r) => Object.keys(r)))];
     return [n, { n: many, fps: fps ?? 30, ...(hit === undefined ? {} : { hit }), ...(stride === undefined ? {} : { stride }), ...(blow ? { blow } : {}), at: at[n], ...(over[n] ? { over: over[n] } : {}), ...(eyes[n] ? { eyes: eyes[n] } : {}), ...(way ? { path: { sub: 8, at: way.at, p: places.map(round) } } : {}), ...(keys.length ? { room: Object.fromEntries(keys.map((k) => [k, rooms.map((r) => round(r[k]))])) } : {}) }];
   }));
-  const json = JSON.stringify({ hero: H.hero, tall: H.tall, ...(H.reach ? { reach: H.reach } : {}), sheets: sheets.map((_, i) => `${hero}-${i}.png`), inks: ['#00000000', ...cols.map(hex)], ...(shine.size ? { over_inks: [...shine].sort((a, b) => light(b) - light(a)).map((c) => num.get(c) ?? 0) } : {}), frames, lists, ...(H.cloth ? { cloth: H.cloth } : {}), ...(H.more ? { more: H.more } : {}) });
+  const json = JSON.stringify({ hero: H.hero, tall: H.tall, ...(H.reach ? { reach: H.reach } : {}), sheets: sheets.map((_, i) => `${hero}-${i}.png`), ...(whole >= 0 ? { apart: whole } : {}), inks: ['#00000000', ...cols.map(hex)], ...(shine.size ? { over_inks: [...shine].sort((a, b) => light(b) - light(a)).map((c) => num.get(c) ?? 0) } : {}), frames, lists, ...(H.cloth ? { cloth: H.cloth } : {}), ...(H.more ? { more: H.more } : {}) });
   fs.writeFileSync(path.join(to, `${hero}.json`), json);
   const dots = sheets.reduce((a, s) => a + W * Math.min(H2, (s.h + 3) & ~3), 0);
   console.log(`${hero}: ${names.map((n) => `${n} ${H.lists[n].n}`).join(', ')}; painted now ${todo.length ? todo.join(', ') : 'nothing'}`);

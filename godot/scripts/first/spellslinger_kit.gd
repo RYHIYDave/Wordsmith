@@ -46,6 +46,7 @@ func _goes_on(dt: float) -> void:
 		_seen_at = now
 	_hang(dt)
 	_feels(dt)
+	_shot_ago = 0.0 if not attack.is_empty() else _shot_ago + dt
 	_stood = 0.0 if h.world.distance_to(_was) > 0.01 else _stood + dt
 	if dt > 0.0:
 		_pace = lerpf(_pace, h.world.distance_to(_was) / dt, minf(1.0, dt * 8.0))
@@ -59,6 +60,15 @@ func _goes_on(dt: float) -> void:
 		if reload_t <= 0.0:
 			_reloaded = true
 			full_again()
+
+
+## (between two shots on the run he goes on looking at his mark, and does not turn round to where he runs and back again)
+var _shot_ago := 9.0
+const LOOKS_ON := 0.27
+
+
+func turns_to_walk() -> bool:
+	return super() and _shot_ago > LOOKS_ON
 
 
 func full_again() -> void:
@@ -241,7 +251,7 @@ func _first_tip(key: String) -> Vector2:
 
 func tip() -> Vector2:
 	var name_ := str(h.first.now.get("name", "")) if h.first != null else ""
-	var p := _first_tip("tip2" if name_ in ["tap2", "tap4"] else "tip")
+	var p := _first_tip("tip2" if name_.trim_suffix("_run") in ["tap2", "tap4"] else "tip")
 	return p if p != Vector2.INF else super()
 
 

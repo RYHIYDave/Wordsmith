@@ -98,6 +98,10 @@ func run(main, hero, d: String) -> void:
 		h.in_town = false
 		M.get_tree().process_frame.disconnect(_still)
 		return
+	if M._arg("whole") == "1":
+		await _whole()
+		M.get_tree().quit()
+		return
 	if M._arg("places") == "1":
 		await _places()
 		return
@@ -252,6 +256,30 @@ func _close(tell: Callable) -> void:
 	tell.call("scattershot")
 	await _fan_at(three[0])
 	await _play(0.35)
+	# (loaded again: shooting as he runs, backing away from one, then across before another; and struck)
+	h.kit.full_again()
+	tell.call("shots on the run")
+	_aims = three[0]
+	_fires = true
+	await _play(0.95, func(_t: float) -> void:
+		h.touch_aim = {0: three[0].world}
+		h.auto_attack = true
+		h.auto_dir = -RIGHT)
+	await _play(0.95, func(_t: float) -> void:
+		h.touch_aim = {0: three[1].world}
+		h.auto_attack = true
+		h.auto_dir = RIGHT)
+	_fires = false
+	h.auto_attack = false
+	h.auto_dir = Vector2.ZERO
+	h.touch_aim = {}
+	await _play(0.45)
+	tell.call("struck")
+	h._turn((three[0].world - h.world).normalized())
+	await _play(0.1)
+	h.kit.rocked(false)
+	h._flash = 0.15
+	await _play(0.75)
 	tell.call("the roll")
 	h.auto_roll = h.world - RIGHT * 2.3
 	await _play(0.95)
@@ -268,8 +296,7 @@ func _close(tell: Callable) -> void:
 	tell.call("the crowd")
 	var w := [[-1.4, -1.2], [0.0, -2.2], [1.6, -1.6], [2.6, 0.0], [3.0, 1.6]]
 	for q in w.slice(0, 5):
-		await _runs(0.3, [_pt(q[0], q[1])])
-		await _runs(0.43, [], true)
+		await _runs(0.72, [_pt(q[0], q[1])], true)
 	tell.call("the Dance in the crowd")
 	_clear_waits()
 	await _dances(3.2, [_pt(3.4, 2.8), _pt(1.6, 3.4), _pt(-0.6, 2.4), _pt(-1.6, 0.4)], 0.45)
@@ -300,6 +327,107 @@ func _close(tell: Callable) -> void:
 	M.get_tree().process_frame.disconnect(_stream)
 	M.get_tree().process_frame.disconnect(_crowd)
 	M.get_tree().process_frame.disconnect(_still)
+
+
+## `--whole=1` (THE HEROES FIRST): whether he is ever shown as he was. Each thing he does, standing and on the run every way, its pictures told in turn ("OLD": one of the figure of before); a picture of some.
+var _seen: Array = []
+var _olds := 0
+
+
+var _shoots := false
+
+
+func _sees() -> void:
+	if _shoots:
+		h.auto_attack = true
+	var n := str(h.first.now.get("name", "")) if h.first != null else ""
+	if n == "" or h.first == null or not h.first.shows():
+		n = "OLD"
+		_olds += 1
+	if _seen.is_empty() or _seen[-1][0] != n:
+		_seen.append([n, 0])
+	_seen[-1][1] += 1
+
+
+func _told(what: String) -> void:
+	print("WHOLE %-22s %s" % [what, " ".join(_seen.map(func(q): return "%s %d" % q))])
+	_seen.clear()
+
+
+func _whole() -> void:
+	h.unhurt = true
+	_wave([[5.0, 0.0]], 0.01)
+	_to_near()
+	var me: Vector2 = h.world
+	M.get_tree().process_frame.connect(_sees)
+	_shoots = true
+	await M._wait(6.0)
+	_shoots = false
+	_told("taps, standing")
+	var ways := {"ahead": 0.0, "left": -90.0, "back": 180.0, "right": 90.0}
+	for w in ways:
+		var to = near_one()
+		h.world = me
+		await M._wait(0.3)
+		_seen.clear()
+		var on: Vector2 = to.world - h.world if to != null else Vector2(1, 0)
+		var u := preload("res://scripts/iso.gd").to_screen(on.x, on.y).normalized()
+		h.auto_dir = u.rotated(deg_to_rad(ways[w]))
+		_shoots = true
+		for k in 4:
+			await M._wait(0.8)
+			await _snap_("run_%s_%d" % [w, k])
+		_shoots = false
+		await M._wait(0.9)
+		h.auto_dir = Vector2.ZERO
+		_told("taps, " + w)
+		await M._wait(1.6)
+		_seen.clear()
+	await M._wait(2.0)
+	for going in [false, true]:
+		h.world = me
+		h.auto_dir = Vector2(1, 0.3) if going else Vector2.ZERO
+		h.auto_roll = h.world + Vector2(2.5, 0)
+		await M._wait(1.6)
+		_told("a roll" + (", running on" if going else ""))
+		h.touch_aim = {1: near_one().world}
+		h.auto_whirl = true
+		await M._wait(0.15)
+		h.auto_whirl = false
+		await M._wait(0.3)
+		await _snap_("fan_%s" % going)
+		await M._wait(1.2)
+		h.touch_aim = {}
+		_told("Scattershot" + (", running" if going else ""))
+		await M._wait(1.6)
+		_seen.clear()
+	h.auto_dir = Vector2.ZERO
+	await M._wait(1.0)
+	h.unhurt = false
+	# (the film keeps him whole each picture, and nobody would see that he was struck)
+	if M.get_tree().process_frame.is_connected(_still):
+		M.get_tree().process_frame.disconnect(_still)
+	for going in [false, true]:
+		h.auto_dir = Vector2(-1, 0.1) if going else Vector2.ZERO
+		await M._wait(0.2)
+		_seen.clear()
+		h._invuln = 0.0
+		var life: float = h.life
+		h.hurt_by(h.max_life * 0.3, "phys", [], {}, near_one())
+		print("WHOLE he lost %.1f of %.0f" % [life - h.life, h.max_life])
+		await M._wait(0.9)
+		_told("struck" + (", running" if going else ""))
+	h.auto_dir = Vector2.ZERO
+	M.get_tree().process_frame.disconnect(_sees)
+	print("WHOLE DONE: %d pictures of the figure of before" % _olds)
+
+
+func near_one():
+	var best = null
+	for m in M._monsters.list:
+		if is_instance_valid(m) and not m.dead and (best == null or m.world.distance_to(h.world) < best.world.distance_to(h.world)):
+			best = m
+	return best
 
 
 ## `--places=1` (THE HEROES FIRST): what no fight shows, a picture each: every pair of wands, a word's fire, walking slowed, struck, in town standing and running, his bag, and as he lies.
@@ -784,7 +912,7 @@ func _fan_at(m) -> void:
 		h.auto_dir = Vector2.ZERO
 		if t < 0.1 and is_instance_valid(m):
 			h._turn((m.world - h.world).normalized())
-		h.auto_whirl = t > 0.05 and t < 0.2)
+		h.auto_whirl = t > 0.05 and t < 0.2 and h.kit.attack.is_empty())
 	h.auto_whirl = false
 	h.touch_aim = {}
 
