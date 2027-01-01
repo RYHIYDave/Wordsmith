@@ -119,10 +119,10 @@ export function things(f: Form, all: readonly Thing[], eye: V3 = [0, 0, 1]): voi
 
 // --- AS HE WEARS THEM
 const down: V3 = [0, 0, -1];
-/** Slung across his back, the tines beside his helm over the right shoulder. */
+/** Slung low across his back (the owner's helper on the first one, its tines up behind his head: “like horns or a crown”): over the right shoulder, the tines down and out behind his left hip. */
 export function tridentWorn(p: GfPosed): Thing & { what: 'trident' } {
-  const s = p.s, [cf, cl, cu] = s.upper, way = norm(add(mul(cu, 0.8), mul(cl, -0.6))), mid = at3(lerp3(s.ribs, s.neck, 0.45), cf, -B.ribDeep - 4.4, cl, 0.5);
-  return { what: 'trident', at: at3(mid, way, -7), way, flat: sq(cl, way), lit: true };
+  const s = p.s, [cf, cl, cu] = s.upper, over = at3(at3(lerp3(s.neck, s.shoulderR, 0.5), cu, 3.6), cf, -5.5), way = norm(add(add(mul(cu, -0.56), mul(cl, 0.7)), mul(cf, -0.44)));
+  return { what: 'trident', at: at3(over, way, 19), way, flat: sq(cu, way), lit: true };
 }
 /** Over his left shoulder: one end on his breast, the other down his back. */
 export function netWorn(p: GfPosed, lag: V3 = [0, 0, 0]): Thing & { what: 'fold' } {

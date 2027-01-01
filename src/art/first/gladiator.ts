@@ -12,6 +12,7 @@ import type { Edge, Rod } from './gladiator_cloth';
 import { GF_BODY, GF_CANVAS, GF_SHIELD, GF_SIDES, GF_SWORD } from './gladiator_bones';
 import type { GfPosed, GfSide } from './gladiator_bones';
 import { things } from './gladiator_arena';
+import { LOOP, onBelt as beltAt } from './gladiator_hip';
 import { Form, add, at3, bump, camera, clamp, cross, dot, len, lerp3, mean, mul, norm, paint, ring, sq, step, sub, tones } from './gladiator_paint';
 import type { Cam, Look, Painted, Stuff, V3 } from './gladiator_paint';
 import type { Skeleton } from '../skeleton';
@@ -184,7 +185,7 @@ export function paintGladiator(p: GfPosed, side: GfSide, around: GfAround = {}, 
   }
   if (!no.includes('shield')) shield(f, p);
   if (!no.includes('swords')) for (const w of p.swords) sword(f, w);
-  if (p.air && !no.includes('swords')) sword(f, { ...p.air, hand: 'U' as 'R' });
+  if (p.hip && !no.includes('swords')) sword(f, { ...p.hip, hand: 'U' as 'R' });
   if (p.arena && !no.includes('arena')) things(f, p.arena, cam.eye);
   around.with?.(f, cam);
   const drawn = paint(f, cam, { rim, group: groupOf, form: { c: lerp3(s.pelvis, s.neck, 0.6), r: 44, k: 0.3 }, depth: { c: s.pelvis, r: 18, k: 0.25 } });
@@ -194,7 +195,7 @@ export function paintGladiator(p: GfPosed, side: GfSide, around: GfAround = {}, 
 /** THE LINE of all heroes runs where one of these ends before another; what belongs together shares it. */
 const GROUPS: readonly (readonly [RegExp, string])[] = [
   [/^tri_(shaft|band|wrap|butt)/, 'trishaft'], [/^tri_(socket|mid|side|light)/, 'trihead'], [/^tri_tail/, 'tritail'], [/^(cord|netrim|netlead|netlight)/, 'net'], [/^linkA0/, 'chainA'], [/^linkB0/, 'chainB'], [/^linkA1/, 'chainC'], [/^linkB1/, 'chainD'], [/^chain(spike|light)/, 'chainspike'], [/^ball/, 'ball'], [/^edge.U$/, 'bladeU'], [/^(guard|grip|pommel)U$/, 'hiltU'],
-  [/^(lock|fall|comb)/, 'mane'], [/^(night|bowl|nape|cheek|chin|bars|brow|nose|eye)/, 'helm'], [/^(neck|trunk|hips)$/, 'trunk'], [/^(belt|plate)$/, 'belt'], [/^(strip|tip)/, 'strips'], [/^(tongue|hem)/, 'cloth'],
+  [/^(lock|fall|comb)/, 'mane'], [/^(night|bowl|nape|cheek|chin|bars|brow|nose|eye)/, 'helm'], [/^(neck|trunk|hips)$/, 'trunk'], [/^(belt|plate)$/, 'belt'], [/^hiploop$/, 'hiploop'], [/^(strip|tip)/, 'strips'], [/^(tongue|hem)/, 'cloth'],
   [/^(guard|guardlame|guardlip|collar)$/, 'guard'], [/^(armR|deltR|foreR|band)/, 'armR'], [/^(armL|deltL|foreL|cuff)/, 'armL'], [/^(palm|finger|thumb)L/, 'handL'], [/^(palm|finger|thumb)R/, 'handR'],
   [/^(inside|field|griffin|griffineye|rim)$/, 'shield'], [/^edge.R$/, 'bladeR'], [/^edge.L$/, 'bladeL'], [/^(guard|grip|pommel)R$/, 'hiltR'], [/^(guard|grip|pommel)L$/, 'hiltL'],
   [/^(thigh)L/, 'thighL'], [/^(thigh)R/, 'thighR'], [/^(calf|strap|greave|cop|foot|sole|lace)L/, 'legL'], [/^(calf|strap|greave|cop|foot|sole|lace)R/, 'legR'],
@@ -270,6 +271,9 @@ function trunk(f: Form, s: Skeleton): void {
   f.loft([ring(at3(w.c, w.u, -1), w.f, w.a - 0.3, w.l, w.b - 0.3, 20), ring(s.pelvis, w.f, B.pelvisDeep + 1.2, w.l, B.pelvisHalf + 1.0, 20), ring(at3(s.pelvis, w.u, -4.5), w.f, B.pelvisDeep + 0.6, w.l, B.pelvisHalf + 0.8, 20), ring(at3(s.pelvis, w.u, -6.5), w.f, 2.5, w.l, 4, 20)], { cap: [false, true] });
   f.begin('belt', gold);
   f.loft([[2.9, 0.2], [2.5, 1.1], [1.5, 1.2], [-1.7, 1.2], [-2.7, 1.1], [-3.1, 0.2]].map(([z, o]) => ring(at3(w.c, w.u, z), w.f, w.a + o, w.l, w.b + o, 32)), { ringed: true });
+  // (the loop at his left hip, his sword's place while his hand is busy)
+  f.begin('hiploop', leather, -0.15);
+  f.tube(Array.from({ length: 9 }, (_, i) => { const t = i / 8, g = Math.sin(t * Math.PI); return beltAt(s, LOOP.at + LOOP.wide * (t - 0.5) * (1 + 0.5 * g), 0.9 + LOOP.out * g, 0.6 - LOOP.low * g); }), Array.from({ length: 9 }, () => [0.8, 1.25] as const), w.u, 6);
   const c = onBelt(w, 0, 1.3, -0.1);
   f.begin('plate', gold, 0.3);
   f.loft([[0, 3.9], [0.9, 3.7], [1.2, 2.5], [1.0, 2.3], [1.7, 1.3], [1.8, 0.1]].map(([o, r]) => ring(at3(c, w.f, o), w.l, r, w.u, r, 16)), { cap: [true, false] });

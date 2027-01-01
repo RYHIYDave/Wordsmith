@@ -78,8 +78,8 @@ export interface GfPosed {
   shield: { c: V3; n: V3; up: V3; r: number; back: boolean } | null;
   /** The swords: the middle of the fist (or of the grip), the way each points, the line across it (its edge), its guard and its point. `back`: slung. */
   swords: readonly { hand: 'L' | 'R'; fist: V3; way: V3; edge: V3; guard: V3; tip: V3; back: boolean }[];
-  /** THE CROWD ARMS HIM (gladiator_arena.ts): what he has of theirs; the sword he has thrown up while he uses it; the hands that are open. */
-  arena?: readonly Thing[]; air?: GfPosed['swords'][number]; open?: 'L' | 'R' | 'LR';
+  /** THE CROWD ARMS HIM (gladiator_arena.ts): what he has of theirs; his sword in the loop at his hip while he uses it (gladiator_hip.ts); the hands that are open. */
+  arena?: readonly Thing[]; hip?: GfPosed['swords'][number]; open?: 'L' | 'R' | 'LR';
 }
 const POINTS = ['pelvis', 'waist', 'ribs', 'back', 'neck', 'skull', 'head', 'shoulderL', 'shoulderR', 'elbowL', 'elbowR', 'handL', 'handR', 'hipL', 'hipR', 'kneeL', 'kneeR', 'ankleL', 'ankleR', 'heelL', 'heelR', 'toeL', 'toeR'] as const;
 const ROTS = ['hips', 'belly', 'chest', 'upper', 'face'] as const;
