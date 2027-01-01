@@ -7,7 +7,7 @@
 // Lengths are the skeleton's: x the way he faces, y to his left, z up; an upright length of 1 is one dot.
 import { Form, add, at3, bump, camera, clamp, cross, dot, len, lerp3, mean, mul, norm, paint, rgb, ring, sq, step, sub, tones } from './gunslinger_paint';
 import type { Cam, Look, Painted, Stuff, V3 } from './gunslinger_paint';
-import { GF_BODY as B, GF_CANVAS, GF_SPIN, GF_WAND, wandsOf } from './gunslinger_bones';
+import { GF_BODY as B, GF_CANVAS, GF_SPIN, GF_WAND, wandAt, wandsOf } from './gunslinger_bones';
 import type { GfSide, Wand } from './gunslinger_bones';
 import { SCARF_AT, beltOf, hangTails, onBelt, tailsNow } from './gunslinger_hang';
 import { FRIEND_RIM } from '../hero3_knight';
@@ -63,8 +63,10 @@ const skin: Stuff = { tones: SKIN, shade: skinShade, rim: 0.4, under: 0.8, whole
 const chin: Stuff = { tones: SKIN, shade: skinShade, rim: 0.3, under: 0.2, whole: 4, least: 2, most: 3, takes: 0.4 };
 const white: Stuff = { tones: WHITE, shade: (d) => 1.0 + (d.sun > 0.4 ? 1.1 + 1.6 * d.nl : 0.9 * clamp(-d.nx) + 0.4) - 0.5 * d.occ, rim: 0.7, under: 0.7, whole: 3, bold: 1.3, takes: 0.4 };
 const bone: Stuff = { tones: BONE, shade: boneShade, rim: 0.8, under: 0.4, whole: 4, bold: 1.35, takes: 0.7 };
-const wandBone: Stuff = { ...bone, tones: tones(...WAND) };
+const wandBone: Stuff = { ...bone, tones: tones(...WAND), shade: (d) => boneShade(d) - 0.25 };
 const burning: Stuff = { tones: CYAN, shade: (d) => 2 + 3 * d.u, glows: true, bold: 1.6 };
+/** (the light in a wand's carved rings) */
+const ringLight: Stuff = { tones: CYAN, shade: (d) => 2.1 + 1.5 * d.nl, glows: true, bold: 1.2 };
 const gloom: Stuff = { tones: DARK, shade: () => 0.4, under: 0, whole: 2, takes: 0 };
 
 const D = Math.PI / 180;
@@ -84,8 +86,8 @@ export interface GfFrame { drawn: Painted; cam: Cam; wands: { r: Wand; l: Wand }
 const shares = (n: string): string => {
   if (/^(brim|brimUnder|crown|crease|band)$/.test(n)) return 'hat';
   if (/^(neck|face|chin|nose|brow|ear|stache|hair|lock)/.test(n)) return 'head';
-  if (/^(palm|finger|first|thumb|wrist|grip)[LR]/.test(n)) return `hand${(n.match(/[LR]/) as RegExpMatchArray)[0]}`;
-  if (/^(wand|claw|sight|guard|butt|light)[LR]$/.test(n)) return `wand${n.slice(-1)}`;
+  if (/^(palm|finger|first|thumb|wrist)[LR]/.test(n)) return `hand${(n.match(/[LR]/) as RegExpMatchArray)[0]}`;
+  if (/^(wand|claw|ring|light)[LR]$/.test(n)) return `wand${n.slice(-1)}`;
   if (/^(sleeve|cuff)/.test(n)) return `arm${n.slice(-1)}`;
   if (/^(heel|foot|boot)/.test(n)) return `boot${n.slice(-1)}`;
   if (/^(thigh|shin)/.test(n)) return `leg${n.slice(-1)}`;
@@ -201,8 +203,8 @@ function legs(f: Form, s: Skeleton): void {
 export function sheathOf(s: Skeleton): Record<'L' | 'R', Wand & { c: V3; side: V3 }> {
   const one = (left: boolean): Wand & { c: V3; side: V3 } => {
     const o = left ? 1 : -1, hip = left ? s.hipL : s.hipR, knee = left ? s.kneeL : s.kneeR, td = norm(sub(knee, hip)), side = sq(mul(s.hips[1], o), td), fw = cross(side, td), F2 = mul(fw, dot(fw, s.hips[0]) < 0 ? -1 : 1);
-    const c = at3(lerp3(hip, knee, 0.1), side, B.legR[0] + 2.1), over = at3(at3(c, td, -3.0, F2, 0.7), side, 0.4);
-    return { c, side, hand: at3(over, F2, -GF_WAND.over), way: td, up: F2, left: cross(F2, td), over, mouth: at3(over, td, GF_WAND.mouth) };
+    const c = at3(lerp3(hip, knee, 0.1), side, B.legR[0] + 2.1), over = at3(at3(c, td, 1.5, F2, 0.7), side, 0.4);
+    return { c, side, hand: over, way: td, up: F2, left: cross(F2, td), over, mouth: at3(over, td, GF_WAND.point) };
   };
   return { L: one(true), R: one(false) };
 }
@@ -215,14 +217,14 @@ function sling(f: Form, s: Skeleton, w: ReturnType<typeof beltOf>): void {
   for (const S of ['L', 'R'] as const) {
     const { c, side, way: td, up: F2 } = put[S];
     f.begin(`holster${S}`, leather, -0.5);
-    f.loft([[-0.4, 3.1, 2.4], [0.8, 3.7, 2.9], [4.5, 3.1, 2.5], [10, 2.6, 2.3], [15.4, 2.2, 2.0], [17.2, 1.4, 1.3], [17.8, 0.4, 0.4]].map(([d, a, b]) => ring(at3(c, td, d, F2, 0.7, side, 0.4), F2, a, side, b, 12)), { cap: [true, true] });
+    f.loft([[-0.4, 2.5, 2.3], [0.8, 2.8, 2.6], [5, 2.5, 2.3], [12, 2.1, 2.0], [18, 1.6, 1.5], [21, 1.0, 1.0], [22, 0.3, 0.3]].map(([d, a, b]) => ring(at3(c, td, d, F2, 0.7, side, 0.4), F2, a, side, b, 12)), { cap: [true, true] });
     // (tied to his thigh)
     f.begin(`tie${S}`, leather, -1.1);
     const hip = S === 'L' ? s.hipL : s.hipR, knee = S === 'L' ? s.kneeL : s.kneeR, on = lerp3(hip, knee, S === 'L' ? 0.8 : 0.56), r = B.legR[1] + 1.9;
     f.loft([[-0.9, r - 0.6], [-0.7, r + 0.2], [0.7, r + 0.2], [0.9, r - 0.6]].map(([d, q]) => ring(at3(on, td, d, side, 0.4), F2, q, side, q + 1.4, 16)), { ringed: true });
     // (its broad lip, turned over)
     f.begin(`lip${S}`, leather, 0.2);
-    f.loft([[-0.8, 3.5, 2.8], [-0.4, 4.1, 3.3], [2.8, 3.8, 3.1], [3.2, 3.2, 2.6]].map(([d, a, b]) => ring(at3(c, td, d, F2, 0.7, side, 0.4), F2, a, side, b, 12)), { ringed: true });
+    f.loft([[-0.8, 2.6, 2.4], [-0.4, 3.2, 2.9], [1.8, 3.1, 2.8], [2.2, 2.6, 2.4]].map(([d, a, b]) => ring(at3(c, td, d, F2, 0.7, side, 0.4), F2, a, side, b, 12)), { ringed: true });
   }
 }
 
@@ -364,53 +366,53 @@ function hat(f: Form, s: Skeleton): void {
   f.loft([cr(0.8, 5.8, 6.0, 5.3, 0), cr(1.0, 6.2, 6.4, 5.7, 0), cr(3.0, 6.0, 6.1, 5.4, 0.02), cr(3.2, 5.5, 5.7, 5.0, 0.02)], { ringed: true });
 }
 
-/** A wand whirled `deg` forward on his first finger, which goes through its guard. */
+/** A wand whirled `deg` forward round the middle of his fist. */
 export function whirled(w: Wand, deg: number): Wand {
   if (Math.abs(deg % 360) < 0.01) return w;
-  const a = (deg % 360) * D, pin = at3(w.over, w.way, 3.4, w.up, -3), c = Math.cos(a), n = Math.sin(a), way = at3(mul(w.way, c), w.up, -n), up = at3(mul(w.up, c), w.way, n), over = at3(pin, way, -3.4, up, 3);
-  return { hand: w.hand, way, up, left: w.left, over, mouth: at3(over, way, GF_WAND.mouth) };
+  const a = (deg % 360) * D, c = Math.cos(a), n = Math.sin(a), way = at3(mul(w.way, c), w.up, -n), up = at3(mul(w.up, c), w.way, n);
+  return { ...w, way, up, mouth: at3(at3(w.over, way, GF_WAND.point), up, wandAt(GF_WAND.point).z) };
 }
 
-/** A WAND: one long clean bone. A knuckle over the fist, the shaft, the two knobs of its far end with the light between them; a claw for a hammer; the grip wound in leather. */
+/** A WAND: one grown piece of bone. Its knobbed joint behind the fist, thickest just ahead of it, a little twisted, two knots where a twig of it once was, and from there without a step to a thin
+ * point that glows; three rings carved round it with light in them. Nothing of a pistol: no grip, no barrel, no mouth. */
 function wand(f: Form, S: 'L' | 'R', w: Wand, burn: number, away = false): void {
-  const { over, way, up, left } = w, P = (x: number, y: number, z: number): V3 => at3(over, way, x, left, y, up, z);
-  f.begin(`grip${S}`, leather, 0.1);
-  f.loft([[0.2, -0.6, 2.0, 1.5], [-2.6, -1.0, 1.8, 1.5], [-5.6, -2.0, 1.7, 1.4], [-8.4, -3.4, 2.1, 1.6]].map(([z, x, a, b]) => ring(P(x, 0, z), way, a, left, b, 10)), { cap: [true, true] });
-  f.begin(`butt${S}`, wandBone, -1.2);
-  f.ball(P(-3.9, 0, -9.3), mul(way, 2.3), mul(left, 1.8), mul(up, 1.5), 5, 9);
-  f.begin(`guard${S}`, wandBone, -0.5);
-  f.tube([P(5.0, 0, -1.6), P(5.2, 0, -3.8), P(3.4, 0, -4.7), P(1.6, 0, -4.2)], [0.6, 0.65, 0.65, 0.6], left, 6);
-  f.begin(`claw${S}`, wandBone, -0.2);
-  f.tube([P(-3.4, 0, 1.4), P(-4.8, 0, 3.2), P(-6.6, 0, 3.9)], [1.2, 0.95, 0.2], left, 6);
+  const { over, way, up, left } = w, D2 = Math.PI / 180;
+  const at = (x: number): { c: V3; t: V3; n: V3 } => { const { z, tilt } = wandAt(x), co = Math.cos(tilt * D2), si = Math.sin(tilt * D2); return { c: at3(at3(over, way, x, up, z + 0.75 * Math.sin(x * 0.36 - 1.9) * step(4, 10, x) * step(36, 28, x)), left, 0.95 * Math.sin(x * 0.27 + 0.6)), t: at3(mul(way, co), up, si), n: at3(mul(up, co), way, -si) }; };
+  const row = (x: number, r: number, knot = 0, turn = 0): V3[] => { const { c, n } = at(x); return ring(c, n, r, left, r * 0.92, 14, { f: (g) => 1 + 0.07 * Math.cos(((g + x * 13) * Math.PI * 3) / 180) + knot * bump(g, turn, 46) }); };
   f.begin(`wand${S}`, wandBone);
-  // (x along it, where its middle lies, half as high, half as wide; `k`: how knuckled its end is)
-  f.loft([[-4.6, 0.2, 1.3, 1.1, 0], [-3.8, 0.2, 2.5, 2.1, 0], [-1.4, 0.1, 3.0, 2.5, 0], [3.0, 0, 2.9, 2.4, 0], [5.0, 0.1, 2.3, 2.0, 0], [6.4, 0.3, 1.8, 1.7, 0], [12, 0.45, 1.6, 1.5, 0], [18, 0.4, 1.5, 1.5, 0], [21.4, 0.3, 1.65, 1.75, 0.12], [23.4, 0.2, 2.0, 2.2, 0.2], [GF_WAND.mouth, 0.2, 1.9, 2.1, 0.2]].filter(([x]) => !away || x < 8).map(([x, z, a, b, k]) => ring(P(x, 0, z), up, a, left, b, 14, { f: (g) => 1 + k * (Math.abs(Math.sin(g * D)) - 0.35) })), { cap: [true, true] });
+  const all: readonly (readonly [number, number, number?, number?])[] = [[-9.4, 2.0], [-7.6, 1.45], [-5, 1.3], [-2, 1.5], [0.5, 1.9], [3, 2.6], [5, 3.0], [7, 2.8], [8.8, 2.3], [10.4, 2.15, 0.3, 20], [11.6, 2.25, 0.75, 20], [12.8, 2.0, 0.3, 20], [15, 1.55], [17.4, 1.55, 0.3, 200], [18.6, 1.75, 0.8, 200], [19.8, 1.5, 0.3, 200], [22, 1.2], [26, 1.0], [30, 0.75], [33, 0.5], [GF_WAND.point, 0.15]];
+  f.loft(all.filter(([x]) => !away || x < 4).map(([x, r, k, t]) => row(x, r, k, t)), { cap: [true, true] });
+  // (the joint: two knuckles side by side, as at the end of any long bone)
+  for (const o of [1, -1]) { f.begin(`claw${S}`, wandBone, o > 0 ? -0.1 : -0.5); const { c, t, n } = at(-10.2); f.ball(at3(c, n, 2.0 * o, t, -0.3), mul(t, 2.2), mul(left, 2.1), mul(n, 1.9), 6, 10); }
   if (away) return;
-  // (a tooth for a sight; two slots cut in the knuckle, the light behind them)
-  f.begin(`sight${S}`, wandBone);
-  f.tube([P(21.2, 0, 1.4), P(22.2, 0, 3.4)], [0.9, 0.35], way, 5);
-  for (const L of [1, -1]) f.line(`wand${S}`, [P(-0.6, 2.4 * L, 0.4), P(2.6, 2.4 * L, 0.3)], { rgb: burn > 0 ? CYAN[3] : rgb(WAND[1]) }, 2.2);
+  for (const x of [7.4, 15, 23]) { const r = x < 8 ? 2.7 : x < 16 ? 1.55 : 1.16; f.begin(`ring${S}`, burn > 0 ? ringLight : wandBone, 0.2); f.loft([row(x - 0.6, r * 0.9), row(x - 0.4, r + 0.2), row(x + 0.4, r + 0.18), row(x + 0.6, r * 0.88)], { ringed: true }); }
   if (burn > 0) {
+    const { c } = at(GF_WAND.point - 0.4);
     f.begin(`light${S}`, burning);
-    f.tube([P(GF_WAND.mouth - 0.2, 0, 0.2), P(GF_WAND.mouth + 1.0, 0, 0.2), P(GF_WAND.mouth + 2.4 * burn, 0, 0.2)], [1.7, 1.75, 0.5], up, 8);
-    f.lamps.push({ a: P(GF_WAND.mouth + 0.6, 0, 0), b: P(GF_WAND.mouth + 1.2, 0, 0), r: 3.2, k: 0.85 * burn });
+    f.ball(c, mul(way, 1.9 * burn), mul(left, 1.25), mul(up, 1.25), 6, 8);
+    f.lamps.push({ a: c, b: at3(c, way, 1), r: 3.4, k: 0.9 * burn });
   }
 }
 
-/** A FIST round a wand's grip: the heel of the hand behind it, three fingers round its front, the first along the frame, the thumb over it. */
+/** A FIST round a wand: the heel of the hand behind, three fingers closed round it from below, the first laid along it, the thumb over it from the other side. */
 function fist(f: Form, S: 'L' | 'R', w: Wand, s: Skeleton): void {
-  const o = S === 'R' ? -1 : 1, P = (x: number, y: number, z: number): V3 => at3(w.over, w.way, x, w.left, y * o, w.up, z), wr = S === 'R' ? lerp3(s.elbowR, s.handR, 0.9) : lerp3(s.elbowL, s.handL, 0.9);
+  const o = S === 'R' ? -1 : 1, P = (x: number, y: number, z: number): V3 => at3(w.hand, w.way, x, w.left, y * o, w.up, z), wr = S === 'R' ? lerp3(s.elbowR, s.handR, 0.86) : lerp3(s.elbowL, s.handL, 0.86);
   f.begin(`palm${S}`, skin);
-  f.tube([wr, P(-2.6, 0.7, -3.3), P(-0.6, 1.6, -3.2)], [1.9, [2.5, 2.2], [2.2, 1.4]], w.up, 9);
+  f.tube([wr, P(-2.4, 0.9, 0.4), P(0.2, 2.0, 0.2), P(2.0, 2.2, 0.1)], [1.9, [2.4, 2.2], [2.5, 1.6], [1.6, 1.1]], w.up, 9);
   [0, 1, 2].forEach((i) => {
-    f.begin(`finger${S}${i}`, skin, [0.55, -0.35, 0.35][i]);
-    const z = -2.8 - 1.95 * i, x = -0.6 * i;
-    f.tube([P(x - 0.6, 2.6, z), P(x + 1.9, 2.4, z - 0.1), P(x + 3.0, 0.5, z - 0.15), P(x + 1.9, -2.1, z - 0.1), P(x - 0.6, -2.3, z)], [1.05, 1.2, 1.15, 1.05, 0.95], w.up, 7);
+    f.begin(`finger${S}${i}`, skin, [0.45, -0.3, 0.3][i]);
+    const x = 1.7 - 1.75 * i;
+    f.tube([P(x, 2.5, 0.9), P(x + 0.3, 2.6, -1.6), P(x + 0.4, 0.6, -2.9), P(x + 0.3, -1.9, -2.2), P(x, -2.5, -0.3)], [1.0, 1.15, 1.15, 1.05, 0.85], w.way, 7);
   });
   f.begin(`first${S}`, skin, 0.45);
-  f.tube([P(-0.6, 2.6, -1.0), P(2.6, 2.7, -1.2), P(5.0, 1.8, -2.0)], [1.15, 1.1, 0.9], w.up, 7);
-  f.begin(`thumb${S}`, skin, 0.4);
-  f.tube([P(-2.4, -0.6, -1.8), P(-0.2, -2.4, -1.2), P(2.6, -2.6, -0.8)], [1.25, 1.2, 0.95], w.up, 7);
+  f.tube([P(1.8, 2.5, 0.6), P(4.2, 2.6, 0.2), P(6.2, 2.2, 1.1)], [1.1, 1.0, 0.75], w.up, 7);
+  f.begin(`thumb${S}`, skin, 0.5);
+  f.tube([P(-2.0, 0.4, 2.2), P(0.6, -0.9, 2.7), P(3.6, -1.1, 3.0)], [1.2, 1.15, 0.85], w.up, 7);
+}
+/** A wand by itself in an unseen hand, seen from his side: for looking at it. */
+export function paintWand(burn = 1): Painted {
+  const f = new Form(), hand: V3 = [0, 0, 40]; wand(f, 'R', { hand, way: [1, 0, 0], up: [0, 0, 1], left: [0, 1, 0], over: hand, mouth: hand }, burn);
+  return paint(f, gfCam('side'), { rim: FRIEND_RIM, line: shares });
 }
 /** An empty hand, hanging or hooked in the belt. */
 function easy(f: Form, S: 'L' | 'R', s: Skeleton): void {
