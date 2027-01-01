@@ -1,6 +1,6 @@
 #!/bin/bash
 # THE GUNSLINGER FIGHTS, in his new paint (godot/scripts/film_gunslinger.gd --fight=1): about 23 seconds on floor 12 painted anew, with the game's own sound, bare, at -17 LUFS:
-#   tools/gunslinger_paint_film.sh <out.mp4> [more game flags]      (CUT_ONLY=<folder of an earlier run>: only cut again; KEEP=<folder>: keep the run there)
+#   tools/gunslinger_paint_film.sh <out.mp4> [more game flags]      (STAGE='--near=1 --floor=floor9 --spot=66,74': another film of his, elsewhere; CUT_ONLY=<folder of an earlier run>: only cut again; KEEP=<folder>: keep the run there)
 set -e
 OUT=$(realpath -m "$1"); shift; HERE=$(cd "$(dirname "$0")/.." && pwd); RUN=${CUT_ONLY:-${KEEP:-$(mktemp -d)}}; mkdir -p "$RUN"
 NEW="--placesanew=all --deadanew=1 --cultanew=1 --mountainsmall=1 --mountaintwo=1 --golemright=1 --dancersanew=1 --citysmall=1 --citytwo=1 --palacesmall=1 --palaceguards=1 --smalltrolls=1 --heroes6=1 --heroes6open=1 --swipeholdall=1 --paintedmoves=1 --heroglowbehind=1 --swipetrue=1 --fireanew=1 --cardstrue=1 --talentstrue=1 --heroedge=1 --crowdblows=1 --hudwordsedged=1"
@@ -10,7 +10,7 @@ if [ -z "$CUT_ONLY" ]; then
   trap 'rm -f "$HERE/godot/override.cfg"' EXIT
   printf '[display]\nwindow/size/viewport_width=1266\nwindow/size/viewport_height=584\n' > "$HERE/godot/override.cfg"
   XDG_DATA_HOME=$(mktemp -d) timeout ${SECS:-900} xvfb-run -a godot --path "$HERE/godot" --rendering-driver opengl3 --resolution 1266x585 --fixed-fps 30 --write-movie "$RUN/f.avi" -- \
-    --only=gunslingerfilm --fight=1 --floor=floor12 --spot=115.6,87.0 $NEW "$@" --shots="$RUN" --phone=1266x585 --touch=1 > "$RUN/log" 2>&1
+    --only=gunslingerfilm ${STAGE:---fight=1 --floor=floor12 --spot=115.6,87.0} $NEW "$@" --shots="$RUN" --phone=1266x585 --touch=1 > "$RUN/log" 2>&1
 fi
 grep -aE "^FILM |SCRIPT ERROR|NOT COME" "$RUN/log" | cut -c1-200
 LAST=$(grep -aE "^FILM [0-9.]+ end" "$RUN/log" | awk '{print $2}'); FIRST=$(grep -aE "^FILM [0-9.]+ begin" "$RUN/log" | awk '{print $2}')

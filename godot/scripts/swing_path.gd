@@ -51,7 +51,9 @@ static func of(group: String) -> Dictionary:
 	if _groups.has(group):
 		return _groups[group]
 	var out := {}
-	if preload("res://scripts/ink.gd").words_here(DIR % group):
+	if group.begins_with("first-"):
+		_first(group.trim_prefix("first-"), out)
+	elif preload("res://scripts/ink.gd").words_here(DIR % group):
 		var d: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words(DIR % group))
 		var cam := []
 		for r in d["cam"]:
@@ -95,6 +97,27 @@ static func _painted(group: String, out: Dictionary) -> void:
 			if not out.has(1000 + n):
 				out[1000 + n] = []
 			out[1000 + n].append(q)
+
+
+## THE HEROES FIRST (first/first.gd; the group is "first-" and his file): the ways of his blows are in his own lists (tools/first/bake.ts `path`); told by the numbers the old lists of that name have.
+const CAM := [Vector3(0.8165, 0.8165, 0.0), Vector3(0.40825, -0.40825, -1.0), Vector3(0.612, -0.612, 0.5)]
+
+
+static func _first(name: String, out: Dictionary) -> void:
+	var First = load("res://scripts/first/first.gd")
+	var file = First._file(name)
+	if file == null:
+		return
+	for what: String in First.numbered(file):
+		var L: Dictionary = file.lists.get(what, {})
+		if L.has("path"):
+			var c := {"n": L["n"], "sub": L["path"]["sub"], "at": L["path"]["at"], "hit": L["hit"], "p": L["path"]["p"], "m": First.move_in(file, what)}
+			# (one who strikes with his fists and feet says how broad a word lies along each: his file's `more.word`, tools/first/brawler_lists.ts)
+			var w: Array = file.d.get("more", {}).get("word", {}).get(what, [])
+			if not w.is_empty():
+				var far: float = float(file.d["more"]["rules"].get(what, {}).get("reach", 2.5))
+				c.merge({"kind": 1, "half": w[0], "force": {"shape": w[1], "reach": far * First.TILE, "deg": w[2], "dir": 0, "up": w[3]}})
+			out[First.number_of(file, what)] = [_clip(c, {"tile": First.TILE, "spin": First.SPIN}, CAM)]
 
 
 static func _clip(c: Dictionary, d: Dictionary, cam: Array) -> Clip:

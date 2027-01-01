@@ -565,7 +565,7 @@ static func color_of(w: String) -> Color:
 
 ## Smoking's and Charging's lines and numbers on a move: r.smoke (how often what it smokes misses), r.smoke_cloud (the cloud's
 ## seconds), r.charge (how much harder after a long lunge), r.unstoppable (its seconds).
-static func resolve(r: Dictionary, front: Array, behind: Array, lines: Array, has: Callable, grows_by: Callable) -> void:
+static func resolve(r: Dictionary, front: Array, behind: Array, lines: Array, has: Callable, grows_by: Callable, ends := "") -> void:
 	if not on():
 		return
 	var S: Dictionary = T()["smoke"]
@@ -583,10 +583,10 @@ static func resolve(r: Dictionary, front: Array, behind: Array, lines: Array, ha
 	if B5.on() and has.call(front, "finisher"):
 		var Fn: Dictionary = T()["finish"]
 		r["finisher"] = minf(float(Fn["againMost"]), float(Fn["again"]) + float(Fn["againGrow"]) * grows_by.call(front, "finisher"))
-		lines.append("Finisher: every third use lands again at once, for %s damage." % _p(r["finisher"]))
+		lines.append("Finisher: %s lands again at once, for %s damage." % [ends if ends != "" else "every third use", _p(r["finisher"])])
 	if B5.on() and has.call(behind, "finisher"):
 		r["finishing"] = float(T()["finish"]["more"])
-		lines.append("of Finishing: every third use deals %s more damage." % _p(r["finishing"]))
+		lines.append("of Finishing: %s deals %s more damage." % [ends if ends != "" else "every third use", _p(r["finishing"])])
 	if has.call(behind, "charging"):
 		r["unstoppable"] = float(C["unstoppable"])
 		lines.append("of the Unstoppable: each use makes you Unstoppable for %s s: you cannot be knocked back, slowed or stopped, and take %s less damage." % [_n(C["unstoppable"]), _p(C["less"])])
@@ -794,9 +794,26 @@ func cast(i: int) -> void:
 	var r: Dictionary = hero.loadout.r(i)
 	if hero.cls != "brawler" and (float(r.get("finisher", 0.0)) > 0.0 or float(r.get("finishing", 0.0)) > 0.0):
 		fin_n[i] = int(fin_n.get(i, 0)) + 1
-		fin_live[i] = int(fin_n[i]) % 3 == 0
+		# (THE HEROES FIRST: with a hero drawn new a tap's is the last hit of his combo, however long that is: heroes/combos.gd; every other use and hero, every third)
+		var ends = _ends_combo() if i == 0 and Combos.is_new(hero.cls) else null
+		fin_live[i] = bool(ends) if ends != null else int(fin_n[i]) % 3 == 0
 	else:
 		fin_live[i] = false
+
+
+## (FINISHER on the tap of a hero drawn new) Whether this tap is the last of his combo. His kit says it where it counts its blows itself (`combo_ends`: null, this move of his has no combo); else it is
+## counted here: a pause, and the next is the first again.
+const Combos := preload("res://scripts/heroes/combos.gd")
+var fin_row := {"n": 0, "t": -99.0}
+func _ends_combo():
+	if hero.kit != null and hero.kit.has_method("combo_ends"):
+		return hero.kit.combo_ends()
+	var long: int = Combos.of(hero.cls)
+	if clock - float(fin_row["t"]) > 1.0 / (maxf(0.3, float(hero.loadout.r(0)["rate"])) * hero.attack_pace()) + Combos.PAUSE or int(fin_n[0]) == 1:
+		fin_row["n"] = 0
+	fin_row["n"] = int(fin_row["n"]) % long + 1
+	fin_row["t"] = clock
+	return int(fin_row["n"]) == long
 
 
 ## (FINISHER) Whether a hit of move `i` now is a third's: as settled when it was made (fin_force), else its use's.

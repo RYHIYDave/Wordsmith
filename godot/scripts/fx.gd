@@ -1134,6 +1134,9 @@ static func _num(v) -> String:
 ## An element's colours, dark to light (fx.ts ramp; a Mage's untyped damage in arcane purple is the Mage's, left out).
 ## (fx.ts magic) The Mage's colours for an element, brightest first: her arcane violet where there is none.
 func _magic(el: String) -> PackedColorArray:
+	# (THE HEROES FIRST: without a word the Mage's magic is her own cyan: first/mage.gd)
+	if el == "phys" and wild_mage != null and wild_mage.First.flies(hero()):
+		return PackedColorArray([wild_mage.First.OWN[1], wild_mage.First.OWN[2], wild_mage.First.OWN[3], Color.WHITE])
 	return L.turned(_ramp("arcane" if el == "phys" else el)) if L.EL.has("arcane" if el == "phys" else el) else _ramp(el)
 
 
@@ -1482,7 +1485,8 @@ func _hit(e: Dictionary) -> void:
 	elif not on_hero and kit.clean():
 		# (a plain blow, the new paint on: the pages' own splinters: page_light.gd)
 		# (nor in the fire of a keg or of the Big One, whose own splinters fly: cyan tufts in it were grass: hero.gd burst_from)
-		if not e.get("dot", false) and float(e.get("amount", 0)) > 0.0 and hero().burst_from.is_empty():
+		# (nor for a hero drawn new: what the world answers him is first/answers.gd's)
+		if not e.get("dot", false) and float(e.get("amount", 0)) > 0.0 and hero().burst_from.is_empty() and not wild.drawn_new():
 			kit.pile("page_own").struck(x, y, wild.monster_at(x, y))
 	elif _has(w, "fire"):
 		flames(x, y, 0.25, 3)
@@ -1737,7 +1741,9 @@ func _burst(e: Dictionary) -> void:
 	var turn: bool = style == "slam" and Swipe.covers(hero()) and str(hero().cls) == "warrior" and str(hero().arms()) == ""
 	if turn and (echo or second):
 		hero().swipe.ghost(44, Vector2(x, y), hero().face, 1, second)
-	if area and not clean and not turn and made == "" and not (style == "land" and Swipe.covers(hero())):
+	# (THE HEROES FIRST: her Nova's and her Orb's waves are first/mage.gd's own)
+	var hers: bool = style == "nova" and wild_mage.First.flies(hero())
+	if area and not clean and not turn and not hers and made == "" and not (style == "land" and Swipe.covers(hero())):
 		ring(x, y, r, 0.14 if fast else (0.32 if style == "nova" else 0.26), colors, style != "warp" and not echo, {"heavy": power, "jag": el == "lightning", "double": second or echo})
 	if power:
 		# Power's own mark, on top of whatever the ability does

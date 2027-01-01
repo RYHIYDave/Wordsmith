@@ -89,8 +89,11 @@ func _init(dir: String, of: String, at_place := "dungeon", cls := "") -> void:
 		dir = TinkAnew.DIR
 		file = TinkAnew.group(group)
 	var data: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("%s/%s.json" % [dir, file if plain else Anew.group(file, cls)]))
-	for s in data["sheets"]:
-		sheets.append(load(Ink.path("%s/%s" % [dir, s])))
+	# (THE HEROES FIRST: of a hero drawn new only the old lists are read, not one old picture: first/first.gd in_place_of)
+	_new = load("res://scripts/first/first.gd").in_place_of(group, cls)
+	if _new == null:
+		for s in data["sheets"]:
+			sheets.append(load(Ink.path("%s/%s" % [dir, s])))
 	tail_looks = data.get("tails", {})
 	_names = data.get("names", {})
 	moves = str(data.get("group", "")).ends_with("-moves")
@@ -151,7 +154,10 @@ func named(what: String) -> int:
 
 ## The frame: its picture, and where to hang it from his anchor (Sprite2D offset and scale, in picture pixels at two
 ## to a game pixel).
+var _new = null
 func frame(side: int, list: int, i: int) -> Dictionary:
+	if _new != null:
+		return _new.frame(self, side, list, i)
 	var idx: int = _lists[side][list][i]
 	if idx < 0:
 		return _pack_frame(_packed[_key(side, list, i)])

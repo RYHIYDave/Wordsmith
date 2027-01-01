@@ -128,6 +128,8 @@ static func install() -> void:
 		for s in OF[c]["skills"]:
 			var d := PLAIN.duplicate()
 			d.merge(s.duplicate(true), true)
+			# (THE HEROES FIRST: a move that is another with the hero drawn new: first/texts.gd)
+			d.merge(load("res://scripts/first/texts.gd").skill(c, str(s["id"])), true)
 			D["skills"][d["id"]] = d
 
 
