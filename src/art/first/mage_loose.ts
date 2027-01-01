@@ -7,7 +7,7 @@ import { MAGE_BUILD, STAND, poseAt, staffOf } from './mage_bones';
 import type { MageMove, More } from './mage_bones';
 
 /** One picture of her, ready for the painter: her joints, what the pose says besides, and where every loose thing is. */
-export interface MageFrame { t: number; s: Skeleton; more: More; loose: Loose; /** The staff's crystal in the last few pictures, newest first (what a streak is made of). */ was: V3[]; /** The air that goes past her (lengths a second). */ air: V3 }
+export interface MageFrame { /** Where the light over her hand is (it trails the hand): from the hand. */ lit?: V3; t: number; s: Skeleton; more: More; loose: Loose; /** The staff's crystal in the last few pictures, newest first (what a streak is made of). */ was: V3[]; /** The air that goes past her (lengths a second). */ air: V3 }
 export interface Loose {
   /** Each lock of hair, root to end. */
   hair: V3[][];
@@ -235,12 +235,17 @@ export function filmOf(m: MageMove, fps = 30, before: MageMove = STAND): MageFra
   const pre = Math.max(2, Math.ceil(2.4 / first.long)) * Math.round(first.long * HZ);
   for (let i = 0; i < pre; i++) { const t = (i + 1) * dt, [s, more] = skel(first, t); sw.step(s, more, t, dt, first.pace ?? 0, first.long < 1 ? first.long * 2 : first.long); }
   const n = Math.round(m.long * fps), every = HZ / fps;
+  // (A LIGHT IS NOT FASTENED TO HER HAND: it comes after it, half the way in a twentieth of a second, and the air she runs into holds it back a little)
+  const LIT = 1 - Math.pow(0.5, dt / 0.05), back: V3 = [-(m.pace ?? 0) * 0.012, 0, 0];
+  let lit: V3 = skel(m.loops ? m : before, 0)[0].handL;
+  const trail = (h: V3): void => { lit = add(lit, mul(sub(h, lit), LIT)); };
+  if (m.loops) for (let i = 0; i < Math.round(m.long * HZ); i++) trail(skel(m, (i + 1) * dt)[0].handL);
   let done = 0;
   for (let f = 0; f <= n - (m.loops ? 1 : 0); f++) {
-    for (; done < Math.round(f * every); done++) { const t = (done + 1) * dt, [s, more] = skel(m, t); sw.step(s, more, t, dt, m.pace ?? 0, m.loops ? (m.long < 1 ? m.long * 2 : m.long) : 2.4); }
+    for (; done < Math.round(f * every); done++) { const t = (done + 1) * dt, [s, more] = skel(m, t); sw.step(s, more, t, dt, m.pace ?? 0, m.loops ? (m.long < 1 ? m.long * 2 : m.long) : 2.4); trail(s.handL); }
     const [s, more] = skel(m, f / fps);
     was.unshift(staffOf(s, more.slide).crystal);
-    out.push({ t: f / fps, s, more, loose: sw.now(), was: was.slice(0, 8), air: [more.windX - (m.pace ?? 0), more.windY, more.windZ] });
+    out.push({ lit: add(sub(lit, s.handL), back), t: f / fps, s, more, loose: sw.now(), was: was.slice(0, 8), air: [more.windX - (m.pace ?? 0), more.windY, more.windZ] });
   }
   return out;
 }

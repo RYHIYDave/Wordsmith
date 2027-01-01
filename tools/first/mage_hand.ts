@@ -9,7 +9,7 @@ import { MOVES } from '../../src/art/first/mage_more';
 import { SLOW } from './mage_lists';
 import { filmFor } from './mage_paint';
 
-const H = 66.82, MOST = H / 5, tell = process.argv.includes('--tell'), only = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+const H = 66.82, MOST = H / (process.env.MAGE_ARM ? 6 : 5), ARM = process.env.MAGE_ARM ?? '', tell = process.argv.includes('--tell'), only = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const row = (name: string, a: number, b: number): [string, number][] => Array.from({ length: b - a + 1 }, (_, i) => [name, a + i]);
 const last = (n: string): number => filmFor(n).length - 1, all = (n: string): [string, number][] => row(n, 0, last(n));
 const ROWS: Record<string, [string, number][]> = {
@@ -32,7 +32,7 @@ for (const [what, rows] of Object.entries(ROWS)) {
     void lf; void fwd;
     // (her chest's own axes: up her spine, and across from shoulder to shoulder)
     const ac = norm(sub(sub(s.shoulderL, s.shoulderR), mul(up, dot(sub(s.shoulderL, s.shoulderR), up)))), fo = cross(ac, up);
-    return { n, i, on: off < 2.5, off, p: [dot(h, fo), dot(h, ac), dot(h, up)] as V3, open: more.open, light: more.light, strike: hit !== undefined && i <= hit + 1, cast: base === 'orb' ? i <= 10 : base === 'nova' ? i >= 11 && i <= 20 : false, town: n.startsWith('town') };
+    return { n, i, on: off < 2.5, off, p: [dot(h, fo), dot(h, ac), dot(h, up)] as V3, open: more.open, light: more.light, strike: hit !== undefined && i <= hit + 1, cast: ARM === 'A' && (/^(stand|run|tap\d_home)$/.test(n) || base === 'orb' || base === 'tap1' && i < 3) ? true : base === 'orb' ? i <= 10 : base === 'nova' ? i >= 11 && i <= 20 : false, town: n.startsWith('town') };
   });
   const said: string[] = [];
   let most = 0;

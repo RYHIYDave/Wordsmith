@@ -85,6 +85,14 @@ export const jointsAt = (m: MageMove, t: number): Skeleton => solve(MAGE_BUILD, 
 export const SIDES = { s: 'toward', sw: 'turn-90', w: 'sideL', nw: 'turn180', n: 'away', ne: 'turn90', e: 'sideR', se: 'front' } as const;
 export type SideName = keyof typeof SIDES;
 
+/**
+ * HER LEFT ARM, TWO WAYS, for the owner to pick (MAGE_ARM=A or B; neither: as it was filmed last, which he turned down: "Looks really bad and unnatural").
+ *   A  the light in her hand, as in the figure he said yes to: the upper arm easy by her side, the elbow bent, the palm up and a little cupped, the light over it; on the run carried before her like a full glass.
+ *   B  both hands on the staff, slantwise before her, the left low, the right up.
+ */
+export const ARM: string = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.MAGE_ARM ?? '';
+const A = ARM === 'A', B = ARM === 'B';
+
 const flat: Bones = {
   px: 0, py: 0, pz: 0, yaw: 0, pitch: 0, roll: 0, twist: 0, bend: 0, side: 0, faceTurn: 0, faceUp: 0, faceTilt: 0,
   lhIn: 0, lhx: 1.4, lhy: 1.6, lhz: -25.8, rhIn: 0, rhx: 1.4, rhy: -1.6, rhz: -25.8, le: 0, re: 0,
@@ -104,6 +112,9 @@ export const GUARD: MagePose = {
   rhIn: 1, rhx: 10, rhy: -4.5, rhz: -18.5, re: 10, wAz: 2, wEl: -7,
   lhIn: 1, lhx: 5, lhy: 5.5, lhz: -14.5, le: -30,
   open: 0, palmAz: 20, palmEl: 62, light: 0, power: 1, windX: -80,
+  ...(A ? { lhIn: 2, lhx: 15, lhy: 15, lhz: 36.5, le: 8, open: 0.5, palmAz: -62, palmEl: 84, light: 1 } : {}),
+  // (shoulders nearer square to the foe; `slide`: she has it a little nearer its foot)
+  ...(B ? { twist: -20, yaw: -10, bend: 3, rhIn: 2, rhx: 14, rhy: -8, rhz: 43, re: 20, wAz: -91, wEl: 17, slide: 2, lhIn: 3, lhx: -21, lhy: 0, lhz: 0, le: 14 } : {}),
 };
 
 /** IN TOWN: at ease, her weight on her left leg and that hip out, the staff stood on the floor beside her and her hand high on it, the other hand on her hip. */
@@ -120,7 +131,7 @@ const FR = 1 / 30;
 /** Her guard, alive: two breaths, her weight going over and back; twice the power in the crystal swells and she holds it down. Two and four tenths of a second round. */
 export const STAND: MageMove = {
   name: 'stands in her guard', rest: GUARD, long: 2.4, loops: true,
-  keys: [
+  keys: A || B ? breathing() : [
     { at: 0, pose: {} },
     { at: 0.6, pose: { px: -3.8, pz: -9.1, bend: 6.4, lhz: -14, power: 1.5, windX: -130, windZ: 40, rise: 0.12 }, ease: 'io' },
     { at: 1.2, pose: { px: -3, py: 0.4, pz: -8.6, roll: 2, side: -3, lhx: 5.6, lhz: -14.3, wEl: -5 }, ease: 'io' },
@@ -128,6 +139,18 @@ export const STAND: MageMove = {
     { at: 2.4, pose: {}, ease: 'io' },
   ],
 };
+/** The same breaths, her arm after her body by two pictures, no two pictures alike: (A) the hand rides on her breath and gives a little under the light; (B) the staff rocks in her hands. */
+function breathing(): MageKey[] {
+  const n = 24, W = Math.PI * 2, LAG = (2 / 30) / 2.4;
+  return Array.from({ length: n + 1 }, (_, i) => {
+    const u = i / n, v = u - LAG, breath = (x: number): number => 0.5 - 0.5 * Math.cos(2 * W * x), sway = (x: number): number => 0.5 - 0.5 * Math.cos(W * x);
+    return { at: u * 2.4, ease: 'lin' as Ease, pose: {
+      px: GUARD.px + 1.5 * sway(u), py: 0.4 * sway(u), pz: GUARD.pz - 0.55 * breath(u), bend: GUARD.bend + 1.5 * breath(u), roll: GUARD.roll - sway(u), side: GUARD.side + sway(u), power: 1 + 0.6 * breath(u), windX: -80 - 60 * breath(u), windZ: 50 * breath(u), rise: 0.18 * breath(u),
+      ...(A ? { lhx: GUARD.lhx + 1.3 * sway(v), lhy: GUARD.lhy + 0.5 * Math.sin(W * v), lhz: GUARD.lhz - 0.9 * breath(v) + 0.7 * sway(v), light: 1 + 0.3 * breath(u) } : {}),
+      ...(B ? { rhx: GUARD.rhx + 1.3 * sway(v), rhy: GUARD.rhy + 0.3 * sway(v), rhz: GUARD.rhz - 0.9 * breath(v), wAz: GUARD.wAz + 1.6 * Math.sin(W * v), wEl: GUARD.wEl + 2.2 * breath(v) - 1.4 * sway(v) } : {}),
+    } };
+  });
+}
 export const STAND_TOWN: MageMove = {
   name: 'stands in town', rest: TOWN, long: 3.2, loops: true,
   keys: [
@@ -174,6 +197,10 @@ export const RUN: MageMove = runOf('runs', GUARD, {
     rhIn: 0, rhx: 1.5, rhy: -4.5, rhz: -19 + 0.9 * Math.cos(step * Math.PI * 2), re: 4, wAz: 4, wEl: 4 + swing * 2.5,
     lhIn: 0, lhx: 3.5 - 7.5 * swing, lhy: 3.2, lhz: -17.5 + 1.8 * swing * swing - 1.2 * swing, le: -6, open: 0, palmAz: 90, palmEl: 0,
     light: 0, power: 1.3, windX: 0, windY: 0, windZ: 20,
+    // (A: the hand keeps its height and its way while she goes up and down under it: the elbow takes the steps)
+    ...(A ? { lhIn: 2, lhx: 18 + 0.5 * swing, lhy: 12.5, lhz: 38 + 0.35 * Math.cos((step - 0.15) * Math.PI * 2), le: 10, open: 0.5, palmAz: -62, palmEl: 86, light: 1.15 } : {}),
+    // (B: held before her chest, rocking with her shoulders two pictures after them)
+    ...(B ? { rhIn: 2, rhx: 17 + 0.8 * swing, rhy: -7.5 + 0.8 * swing, rhz: 44 + 1.1 * Math.cos((step - 0.3) * Math.PI * 2), re: 22, wAz: -90 + 4 * swing, wEl: 17 + 2.5 * Math.cos((step - 0.25) * Math.PI * 2), slide: 2, lhIn: 3, lhx: -21, lhy: 0, lhz: 0, le: 16 } : {}),
   }),
 });
 /** THE SAME RUN WITH BOTH HANDS ON THE STAFF, low across her: between two casts she makes as she goes she never lets go of it (godot/scripts/first/mage.gd). */
