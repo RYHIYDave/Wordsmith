@@ -129,8 +129,14 @@ func how_met(m, i: int, quiet: bool) -> Dictionary:
 					how["kick"] = 3.0
 				# (her own times go on; whoever is struck stops for two pictures, white: monster.gd cut_still; not a boss, whose fight goes by its own clock)
 				if not quiet and not m.dead and not m.boss and Engine.get_process_frames() - int(_stopped.get(m.get_instance_id(), -99)) > 12:
+					if _stopped.size() > 200:
+						_stopped.clear()
 					_stopped[m.get_instance_id()] = Engine.get_process_frames()
 					m.cut_still = maxf(m.cut_still, 2.0 / 30.0)
+					if m.has_method("_show"):
+						m._show()
+					elif m.get("_sprite") != null:
+						m._sprite.self_modulate = Color(2.4, 2.4, 2.4)
 				break
 	return how
 
