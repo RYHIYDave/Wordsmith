@@ -9,6 +9,8 @@
 # its release's files pinned by their sha256. ONLY WITH THE `admob` SWITCH, started by hand: off (as on every push), the app is
 # built as before, with no ads library in it (the ads library adds Google's Advertising ID permission, which Play Console asks
 # to be declared first: docs/publishing/ADMOB.md). The game's own switch, AD_REVIVE, stays off in either.
+# THE SHOPS' VERSION (docs/publishing/RELEASE.md, godot/scripts/release.gd): ONLY WITH THE `release` SWITCH, started by hand: nine heroes for sale, the shop on,
+# AdMob built in with Google's test ads; `live_ads` beside it: the game's own ad units. Both off: a testers' build, every hero open, as before.
 # Runs when this file or .github/android_build.txt changes on the branch, or by hand.
 name: Android build
 

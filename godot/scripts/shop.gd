@@ -21,6 +21,8 @@
 ## ad, still once per floor. His pick, 10 Dec 2026: "$2.99 (Recommended)". Sold only with the ad revive switched on (ad_revive.gd
 ## AD_REVIVE, or `--adrevive=1`): off, Google Play and the App Store are never asked about it, and the shop is as before. On both
 ## stores; the iPhone's RESTORE brings it back too.
+##   THE SHOPS' VERSION (release.gd, the builds' input `release`): nine heroes for sale (RELEASE_FOR_SALE), each `hero_<id>`, the pass, both stores on; without it
+## every hero is open (ALL_HEROES_OPEN), as in the testers' builds. Its check: check_release.gd.
 extends Node
 
 const AdRevive := preload("res://scripts/ad_revive.gd")
@@ -213,7 +215,7 @@ func buy(cls: String) -> void:
 
 
 func _unreached() -> String:
-	return "The game cannot reach %s right now. Try again in a minute." % store_name
+	return "The game cannot reach %s right now. Try again in a minute." % store_name.replace("The App", "the App")
 
 
 ## Whether RESTORE is offered (the iPhone: Apple asks for it).
@@ -238,7 +240,7 @@ func restore() -> void:
 func _restored(ok: bool, back: Array) -> void:
 	restoring = false
 	if not ok:
-		why = "The game cannot reach %s right now, so no purchase was restored. Try again in a minute." % store_name
+		why = "The game cannot reach %s right now, so no purchase was restored. Try again in a minute." % store_name.replace("The App", "the App")
 	elif back.is_empty():
 		said = "Your purchases are restored. The store had no further purchase to bring back."
 	else:

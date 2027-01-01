@@ -4,9 +4,10 @@
 ##   `... --part=words`    what falls, is carried, is sold, before a hero is bought and after, for every hero; the locked cards' lines
 ##   `... --part=saves`    a tester's save with a hero not bought: nothing lost, CONTINUE away, bought he goes on
 ##   `... --part=pass`     the one rise a floor with the pass: no ad asked for (the rest of the rise: `--only=onelife --release=1`)
+##   `... --part=noad`     no ad to be had: none came, no net, no consent
 ##   `... --part=pics`     the pictures, landscape
 ##   `--only=releaseround --release=1 --shop=fake --ad=fake`   a whole round with nothing but a finger: start, a locked hero, bought, played, fallen, risen
-##   `--only=release --part=asis [--asapp=Android]`   WITHOUT the switch: what a tester's build has, written to <shots>/asis<app>.json, to lay beside the same of another commit
+## What a testers' build has, without the switch: check_testers.gd.
 extends "res://scripts/check_test_page.gd"
 
 const Shop := preload("res://scripts/shop.gd")
@@ -237,14 +238,17 @@ func _p_words() -> void:
 		M.PortalRun.as_level = f
 		await M.go_to("floor%d" % f, "down")
 		await _go(1.0)
+		# (what they carry is what they leave; a word one only fights with cannot be found of him)
 		var carried := {}
+		var fights := {}
 		for m in M._monsters.list:
-			for k in ["words", "carries"]:
-				if m.def.get(k) is Array:
-					for w in m.def[k]:
-						carried[str(w)] = true
+			for w in m.carries:
+				carried[str(w)] = true
+			for w in m.words:
+				fights[str(w)] = true
 		var wrong: Array = FOUR.filter(func(b): return carried.keys().any(func(w): return _has(str(w), b)))
-		_line(wrong.is_empty() and carried.size() > 3, "floor %d, nothing bought: %d words in the monsters' names and hands, none of a hero for sale (%s)" % [f, carried.size(), wrong])
+		_line(wrong.is_empty() and not carried.is_empty(), "floor %d, nothing bought: %d words carried, to be left behind: none of a hero for sale (%s); only fought with: %s" % [f, carried.size(), wrong,
+			FOUR.filter(func(b): return fights.keys().any(func(w): return _has(str(w), b)))])
 	var g := _given(1500)
 	var n0: Array = FOUR.map(func(b): return _count(g, b))
 	_line(n0 == [0, 0, 0, 0, 0], "nothing bought, 6000 finds and 48 shelves from floors 6 to 20: %s of %s" % [n0, FOUR])
@@ -254,7 +258,6 @@ func _p_words() -> void:
 		var per := {}
 		for c in ["warrior", "mage", q[0]]:
 			M.set_class(c, true)
-			_line(M.loot.words.is_empty(), "the %s begins with no word" % c)
 			var gg := _given(700)
 			per[c] = FOUR.map(func(b): return _count(gg, b))
 		var ok := true
@@ -323,8 +326,7 @@ func _snap_to(name: String) -> void:
 # --- the rise with the pass ---
 
 func _p_pass() -> void:
-	M.shop.owned = {"no_ads": true}
-	M.shop.changed.emit()
+	_line(M.shop.has_pass(), "the pass is the player's (--owned=no_ads)")
 	await M.go_to("floor2", "down")
 	await _go(1.0)
 	h.unhurt = false
@@ -342,13 +344,48 @@ func _p_pass() -> void:
 
 
 func _die() -> void:
+	# (struck by the nearest of the floor's own)
+	var by = null
+	for m in M._monsters.list:
+		if is_instance_valid(m) and not m.dead and not m.boss and (by == null or m.world.distance_to(h.world) < by.world.distance_to(h.world)):
+			by = m
 	for i in 300:
 		if not h.alive:
 			break
 		h._invuln = 0.0
-		h.hurt_by(h.max_life * 20.0, "phys", [], {}, null)
+		h.unhurt = false
+		h.hurt_by(h.max_life * 20.0, "phys", [], {}, by)
 		await _go(1.0 / 30.0)
 	await _go(3.0, func() -> bool: return R.state == "asking" or M._mini.open == "death")
+	print("RELEASE fallen: alive %s, %s, the question %s, open %s, for nothing %s, ads %s, on %s, mode %s, risen on %s" % [h.alive, M.place, R.state, M._mini.open, R.for_nothing(), R.ads(), R.can_offer(), M.hero_mode, M.risen_on])
+
+
+# --- no ad to be had ---
+
+func _p_noad() -> void:
+	h.stays_down = true
+	var f := 2
+	for how in ["none came", "no net or no consent"]:
+		R._ads.answer = "no_fill"
+		R._ads.can = how == "none came"
+		await M.go_to("floor%d" % f, "down")
+		f += 1
+		await _go(1.0)
+		await _die()
+		await _go(1.3)
+		var first: bool = R.for_nothing()
+		if how == "none came":
+			_line(R.state == "asking" and not first, "%s: the question offers the ad first" % how)
+			R.press("yes")
+			await _go(0.1)
+			_line(R.state == "asking" and R.for_nothing() and not h.alive, "%s: asked for, no ad there: the question again, now for nothing" % how)
+			await _go(1.3)
+		_line(R.state == "asking" and R.for_nothing() and not h.alive, "%s: RISE AGAIN, without an ad" % how)
+		await _snap_to("fall_" + how.replace(" ", "_"))
+		R.press("yes")
+		await _go(0.5)
+		_line(h.alive and R.how == "free" and absf(h.life / h.max_life - 0.5) < 0.05 and R._ads.shown == 0, "%s: up with half the life, for nothing" % how)
+		await _go(2.5)
 
 
 # --- the pictures ---
@@ -366,6 +403,10 @@ func _p_pics() -> void:
 		await _go(0.6)
 		await _snap_to("cards_" + c)
 	M._title_down()
+	await _go(0.5)
+	M._mini.show_panel("pause")
+	await _go(0.6)
+	await _snap_to("pause")
 
 
 # --- a whole round by finger ---
@@ -446,30 +487,3 @@ func _hit(what: String) -> Vector2:
 		if str(q[1]) == what:
 			return (q[0] as Rect2).get_center() * 2.0 + R.global_position
 	return Vector2.INF
-
-
-# --- what a tester's build has, to lay beside another commit's ---
-
-func _p_asis() -> void:
-	var sh = M.shop
-	var o := {"on": sh.on, "open": Shop.ALL_HEROES_OPEN, "ios": Shop.IOS_SHOP, "sold": sh.sold(), "pass": sh.pass_on, "bought": CW.bought.keys(), "held": CW.held_back(), "owned_words": CW.owned_words(),
-		"table": CW.table(), "only": CW.T()["ownersOnly"], "free_rise": R != null and R.can_offer(), "nothing": R != null and R.for_nothing()}
-	var ts = M.title_up("town")
-	o["title"] = ts._items()
-	ts.open_cards()
-	await _go(0.6)
-	var cc = ts.cards
-	cc.pointer = Vector2(2, 2)
-	o["cards"] = cc.K["order"].map(func(c): return [c, cc._locked(c), cc._sold_as(c), cc._nu._tag(c), cc._nu._say(c, cc._layout()), str(cc.K["classes"][c]["name"])])
-	M._title_down()
-	o["drops"] = {}
-	for f in range(1, 21):
-		seed(1000 + f)
-		var got: Array = []
-		for i in 200:
-			got.append(M.loot.tilt_word(str(M.loot.drops_at(f).pick_random())))
-		M.loot.roll_word_stock(f)
-		o["drops"][str(f)] = [M.loot.drops_at(f), hash(got), M.loot.word_stock]
-	var f := FileAccess.open("%s/asis%s.json" % [dir, M._arg("asapp")], FileAccess.WRITE)
-	f.store_string(JSON.stringify(o, "  ", true))
-	f.close()

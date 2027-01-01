@@ -534,8 +534,8 @@ static func comes_with(cls: String, line := "") -> String:
 		return "Your %s (%s) is safe. Buy the %s to play on." % [nm, line, nm]
 	var w := word_of(cls)
 	if w == "" or not Words.data()["words"].has(w):
-		return "Buy the %s once: yours for good." % nm
-	return "Buy the %s once: yours for good. The word %s comes with the %s, for all your heroes to find." % [nm, str(Words.word(w)["name"]).to_upper(), nm]
+		return "Buy the %s once, yours for good." % nm
+	return "Buy the %s once, and all your heroes can find the word %s." % [nm, str(Words.word(w)["name"]).to_upper()]
 
 
 ## The colour of a word, for the cards.

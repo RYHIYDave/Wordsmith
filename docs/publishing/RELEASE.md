@@ -123,7 +123,7 @@ The Warrior, the Ranger and the Mage are free. Nine more heroes can be bought fo
 7. **Price Schedule:** **Add Pricing**, **United States**, **$2.99**, **Next**, **Next**, **Confirm**.
 8. Leave **Family Sharing** off. Once on, it can never be turned off.
 9. **App Store Localization:** **+**, **English (U.S.)**, then the **Display Name** and the **Description** from the list.
-10. **Review Information**, **Screenshot:** the picture Claude sends you of this hero's card (for the pass: the pause page).
+10. **Review Information**, **Screenshot:** the picture of this product, `docs/publishing/release/review_<Product ID>.png`. Claude sends them to you in the chat.
 11. **Review Notes:** copy this:
 
 ```

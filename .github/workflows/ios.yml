@@ -15,6 +15,8 @@
 # from Google's own Swift packages at the versions the plugin names (Google Mobile Ads 13.9.0, UMP 3.1.0); Apple's "Allow
 # tracking?" line (NSUserTrackingUsageDescription) in the app's Info.plist, for UMP to ask. ONLY WITH THE `admob` SWITCH, started
 # by hand: off (as on every push), the app is built as before. The game's own switch, AD_REVIVE, stays off in either.
+# THE SHOPS' VERSION (docs/publishing/RELEASE.md, godot/scripts/release.gd): ONLY WITH THE `release` SWITCH, started by hand: nine heroes for sale, the shop on,
+# AdMob built in with Google's test ads; `live_ads` beside it: the game's own ad units. Both off: a testers' build, every hero open, as before.
 # Runs when this file or .github/ios_build.txt changes on the branch, or by hand.
 name: iPhone build
 
