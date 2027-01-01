@@ -15,7 +15,7 @@ Charging is left out: 28 words meld today with Charging, 27 without, and Chargin
 | Lurking + Frost | **Glazing** Strike | After 3 seconds of waiting, the hit Freezes the enemy at once. |
 | Lurking + Lightning | **Brewing** Strike | Each second waited, the hit Shocks 1 more enemy within 5m, up to 6. |
 | Lurking + Poison | **Festering** Strike | Each second waited adds 1 dose of Poison to the hit, up to 6. |
-| Lurking + Volatile | **Primed** Strike | An enemy killed after a full wait explodes within 4m. |
+| Lurking + Volatile | **Short-Wicked** Strike | An enemy killed after a full wait explodes within 4m. |
 | Lurking + Leeching | **Parched** Strike | Each second waited, the hit heals 1% of your life, up to 6%. |
 | Lurking + Twin | **Twofold** Strike | After a full wait, the attack hits 2 more times. |
 | Lurking + Precise | **Patient** Strike | After a full wait, the hit is critical. |
@@ -176,12 +176,12 @@ Charging is left out: 28 words meld today with Charging, 27 without, and Chargin
 | Unholy + Lightning | **Blasphemous** Strike | Enemies in the pool of blood are Shocked. |
 | Unholy + Poison | **Tainted** Strike | The pool of blood gives 1 dose of Poison every second. |
 | Unholy + Volatile | **Profane** Strike | An enemy that dies in the pool of blood explodes within 2.5m. |
-| Unholy + Leeching | **Communion** Strike | You heal 1% of your life every second while you stand in the pool of blood. |
+| Unholy + Leeching | **Sanguine** Strike | You heal 1% of your life every second while you stand in the pool of blood. |
 | Unholy + Twin | **Two-Horned** Strike | The attack leaves 2 pools of blood, 2m apart. |
 | Unholy + Precise | **Ritual** Strike | Hits on enemies in the pool of blood have 20% more critical chance. |
 | Unholy + Heavy | **Desecrating** Strike | An enemy stepping into the pool of blood is Staggered for 0.5 seconds. |
 | Unholy + Frenzied | **Possessed** Strike | Each use gives you 1 stack of Frenzy. |
-| Unholy + Guarding | **Pact-Bound** Strike | You receive Barrier for 2 times the life the attack costs. |
+| Unholy + Guarding | **Debt-Bound** Strike | You receive Barrier for 2 times the life the attack costs. |
 | Unholy + Pulling | **Quicksand** Strike | The pool of blood pulls enemies 1m to the middle every second. |
 | Unholy + Swift | **Wicked** Strike | You move 30% faster for 2 seconds after the attack costs you life. |
 | Unholy + Lasting | **Steeping** Strike | The pool of blood lasts 8 seconds in place of 4. |
@@ -209,7 +209,7 @@ Charging is left out: 28 words meld today with Charging, 27 without, and Chargin
 | Finisher + Poison | **Toxic** Strike | The last hit of your combo gives 3 doses of Poison. |
 | Finisher + Volatile | **Grand Finale** Strike | The last hit of your combo explodes within 2.5m for 60% damage. |
 | Finisher + Leeching | **Nourishing** Strike | The last hit of your combo heals 3% of your life. |
-| Finisher + Twin | **Encore** Strike | The last hit of your combo hits 2 more times, in place of 1. |
+| Finisher + Twin | **Ovation** Strike | The last hit of your combo hits 2 more times, in place of 1. |
 | Finisher + Precise | **Flawless** Strike | The last hit of your combo is critical. |
 | Finisher + Heavy | **Knockout** Strike | The last hit of your combo throws the enemy 2m and Staggers for 1 second. |
 | Finisher + Frenzied | **Crazed** Strike | Each finished combo adds 10% attack speed for 4 seconds, up to 30%. |
@@ -219,7 +219,7 @@ Charging is left out: 28 words meld today with Charging, 27 without, and Chargin
 | Finisher + Lasting | **Long-Winded** Strike | The last hit of your combo hits again after 1 second and after 2 seconds, each for 40%. |
 | Finisher + Fleeting | **Abrupt** Strike | Your combo is 1 hit shorter, but never under 2 hits. |
 | Finisher + Vast | **Grandiose** Strike | The last hit of your combo strikes every enemy within 3m. |
-| Finisher + Splitting | **Confetti** Strike | The last hit of your combo breaks into 6 copies. |
+| Finisher + Splitting | **Cascading** Strike | The last hit of your combo breaks into 6 copies. |
 | Finisher + Hexing | **Swansong** Strike | The last hit of your combo Hexes the enemy for 6 seconds. |
 | Finisher + Stilling | **Dramatic** Strike | The last hit of your combo Stills every enemy within 3m for 2 seconds. |
 | Finisher + Binding | **Checkmate** Strike | The last hit of your combo holds the enemy for 2 seconds. |
@@ -248,7 +248,7 @@ Charging is left out: 28 words meld today with Charging, 27 without, and Chargin
 | Dueling + Unholy | **Faustian** Strike | Against a boss or an enemy standing alone, the attack costs no life. |
 | Ruthless + Vengeful | **Vicious** Strike | Enemies that hit you are slowed by 40% for 2 seconds. |
 | Ruthless + Unholy | **Malevolent** Strike | An enemy leaving the pool of blood is held for 1 second. |
-| Vengeful + Unholy | **Martyr's** Strike | The life the attack costs is added to the damage given back, 5 times. |
+| Vengeful + Unholy | **Self-Scourging** Strike | The life the attack costs is added to the damage given back, 5 times. |
 | Finisher + Lurking | **Deliberate** Strike | After 2 seconds without attacking, your first hit counts as the last of your combo. |
 | Finisher + Defiant | **Crowd-Pleasing** Strike | With 5 enemies near you, the last hit of your combo strikes every enemy within 4m. |
 | Finisher + Dueling | **Deciding** Strike | On a boss or an enemy standing alone, the last hit of your combo hits 2 more times for 50%. |

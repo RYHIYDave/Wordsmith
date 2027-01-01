@@ -3,7 +3,7 @@ lurking	fire	Banked	Each second waited makes the Burn last 1 second longer, up t
 lurking	frost	Glazing	After 3 seconds of waiting, the hit Freezes the enemy at once.
 lurking	lightning	Brewing	Each second waited, the hit Shocks 1 more enemy within 5m, up to 6.
 lurking	poison	Festering	Each second waited adds 1 dose of Poison to the hit, up to 6.
-lurking	volatile	Primed	An enemy killed after a full wait explodes within 4m.
+lurking	volatile	Short-Wicked	An enemy killed after a full wait explodes within 4m.
 lurking	leech	Parched	Each second waited, the hit heals 1% of your life, up to 6%.
 lurking	twin	Twofold	After a full wait, the attack hits 2 more times.
 lurking	precise	Patient	After a full wait, the hit is critical.
@@ -139,12 +139,12 @@ unholy	frost	Black Ice	Enemies in the pool of blood are slowed by 40%.
 unholy	lightning	Blasphemous	Enemies in the pool of blood are Shocked.
 unholy	poison	Tainted	The pool of blood gives 1 dose of Poison every second.
 unholy	volatile	Profane	An enemy that dies in the pool of blood explodes within 2.5m.
-unholy	leech	Communion	You heal 1% of your life every second while you stand in the pool of blood.
+unholy	leech	Sanguine	You heal 1% of your life every second while you stand in the pool of blood.
 unholy	twin	Two-Horned	The attack leaves 2 pools of blood, 2m apart.
 unholy	precise	Ritual	Hits on enemies in the pool of blood have 20% more critical chance.
 unholy	heavy	Desecrating	An enemy stepping into the pool of blood is Staggered for 0.5 seconds.
 unholy	frenzied	Possessed	Each use gives you 1 stack of Frenzy.
-unholy	guarding	Pact-Bound	You receive Barrier for 2 times the life the attack costs.
+unholy	guarding	Debt-Bound	You receive Barrier for 2 times the life the attack costs.
 unholy	pulling	Quicksand	The pool of blood pulls enemies 1m to the middle every second.
 unholy	swift	Wicked	You move 30% faster for 2 seconds after the attack costs you life.
 unholy	lasting	Steeping	The pool of blood lasts 8 seconds in place of 4.
@@ -167,7 +167,7 @@ finisher	lightning	Thunderstruck	The last hit of your combo brings a bolt down o
 finisher	poison	Toxic	The last hit of your combo gives 3 doses of Poison.
 finisher	volatile	Grand Finale	The last hit of your combo explodes within 2.5m for 60% damage.
 finisher	leech	Nourishing	The last hit of your combo heals 3% of your life.
-finisher	twin	Encore	The last hit of your combo hits 2 more times, in place of 1.
+finisher	twin	Ovation	The last hit of your combo hits 2 more times, in place of 1.
 finisher	precise	Flawless	The last hit of your combo is critical.
 finisher	heavy	Knockout	The last hit of your combo throws the enemy 2m and Staggers for 1 second.
 finisher	frenzied	Crazed	Each finished combo adds 10% attack speed for 4 seconds, up to 30%.
@@ -177,7 +177,7 @@ finisher	swift	Nonstop	Your combo goes on after a pause of up to 3 seconds.
 finisher	lasting	Long-Winded	The last hit of your combo hits again after 1 second and after 2 seconds, each for 40%.
 finisher	fleeting	Abrupt	Your combo is 1 hit shorter, but never under 2 hits.
 finisher	vast	Grandiose	The last hit of your combo strikes every enemy within 3m.
-finisher	splitting	Confetti	The last hit of your combo breaks into 6 copies.
+finisher	splitting	Cascading	The last hit of your combo breaks into 6 copies.
 finisher	hexing	Swansong	The last hit of your combo Hexes the enemy for 6 seconds.
 finisher	stilling	Dramatic	The last hit of your combo Stills every enemy within 3m for 2 seconds.
 finisher	binding	Checkmate	The last hit of your combo holds the enemy for 2 seconds.
@@ -201,7 +201,7 @@ dueling	vengeful	Bad Blood	A boss or an enemy standing alone is given back 4 tim
 dueling	unholy	Faustian	Against a boss or an enemy standing alone, the attack costs no life.
 ruthless	vengeful	Vicious	Enemies that hit you are slowed by 40% for 2 seconds.
 ruthless	unholy	Malevolent	An enemy leaving the pool of blood is held for 1 second.
-vengeful	unholy	Martyr's	The life the attack costs is added to the damage given back, 5 times.
+vengeful	unholy	Self-Scourging	The life the attack costs is added to the damage given back, 5 times.
 finisher	lurking	Deliberate	After 2 seconds without attacking, your first hit counts as the last of your combo.
 finisher	defiant	Crowd-Pleasing	With 5 enemies near you, the last hit of your combo strikes every enemy within 4m.
 finisher	dueling	Deciding	On a boss or an enemy standing alone, the last hit of your combo hits 2 more times for 50%.
