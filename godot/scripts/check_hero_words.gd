@@ -39,6 +39,11 @@ func run(main, hero, d: String) -> void:
 		for c in str(M._arg("who")).split(",", false):
 			await _job(c, int(M._arg("floor")), 1, "floor with %s" % M._arg("words"))
 		return
+	if M._arg("part") == "rules":
+		var d2: Dictionary = W.data()["words"]["duelist"]
+		var right: bool = str(d2["name"]) == "Masterful" and str(d2["front"]) == "Masterful" and str(d2["behind"]) == "of Mastery"
+		_n_bad += 0 if right else 1
+		print("HEROWORDS %s the meld once called Duelist: %s, %s" % ["OK" if right else "WRONG", d2["front"], d2["behind"]])
 	for c in str(M._arg("who")).split(",", false):
 		_done_one = false
 		PR_.as_level = int(STRONG[lv])
