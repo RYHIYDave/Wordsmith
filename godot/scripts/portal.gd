@@ -1509,7 +1509,7 @@ func _begin_home() -> void:
 	_furrow = []
 	_lit = false
 	_home = HOMES.get(_whose(), HOMES["warrior"] if not _own.is_empty() else HOMES["ranger"])
-	if hero.cls == "warrior" and _own.is_empty():
+	if hero.cls == "warrior" and _own.is_empty() and _whose() != "warrior_new":
 		# (with another weapon in his hands: his own pictures of that one)
 		_home = HOMES["ranger"].slice(0, 4) + HOMES["warrior"].slice(1)
 	_lit = _home[0].get("lit", false)
