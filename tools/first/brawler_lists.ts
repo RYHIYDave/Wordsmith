@@ -120,6 +120,8 @@ const r2 = (v: number): number => Math.round(v * 1000) / 1000;
 const RED = ['#3a0826', '#7a102a', '#c01c28', '#f23c2c', '#ff7a4e'];
 export const HERO: FirstHero = {
   hero: 'brawler', tall: 72, lists,
+  // (his row of four and the ways into it lie at hand, as another's tap1 to tap3 do; each kick, his big moves, the fall by themselves)
+  hot: /^(stand|run|struck_[fb]|roll|(jab|cross|hook|elbow)(_from_\w+)?)$/,
   cloth: ENDS.map((e, i) => ({ at: 'knot', off: [0, 0, i ? -1.2 : 0.6], long: e.long, n: e.n, w: e.w, beat: e.beat, seed: e.seed, heavy: e.heavy, tear: e.tear, tones: RED, wave: i ? 3.2 : 4.6, shade: i ? -0.5 : 0, trunk: 13 })),
   more: {
     /** the numbers the game's words know his blows by, and whether each is a tap, a hold or his big move (godot/scripts/first/first.gd number_of) */

@@ -37,6 +37,7 @@ func pic(a, side: int, list: int, i: int) -> Dictionary:
 	var own := _own(a, side, list)
 	if own.is_empty():
 		return super(a, side, list, i)
+	_in_hand()
 	_clock = h._clock
 	_t = float(own[1]) / float(lists[own[0]]["fps"])
 	return _shown(own[0], own[1], own[2])
@@ -140,3 +141,7 @@ func _armed(side: int) -> Array:
 		var j := int(K.caught_t * 30.0)
 		return ["hold_end", mini(j, int(lists["hold_end"]["n"]) - 1), side]
 	return ["hold_on", int(K._anim_t * 30.0) % int(lists["hold_on"]["n"]), side]
+
+
+func plants() -> bool:
+	return true

@@ -291,7 +291,9 @@ func whirl_start(x: float, y: float) -> void:
 		var q := randf() * TAU
 		var v := L.rnd(1, 3)
 		_spark(x + cos(q) * 0.2, y + sin(q) * 0.2, 1.0, cos(q) * v, sin(q) * v, L.rnd(30, 90), L.rnd(0.3, 0.55), grey, 230.0)
-	fx.flash(x, y, 12.0, 0.7, 0.1, L.BLADE)
+	# (THE HEROES FIRST: never a disc of light over his belly)
+	if not drawn_new():
+		fx.flash(x, y, 12.0, 0.7, 0.1, L.BLADE)
 	fx.kick(1.8)
 
 

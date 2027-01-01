@@ -77,126 +77,156 @@ static func big_of(key: String) -> String:
 
 # --- his file, taken in once ---
 
+## HIS SHEETS LIE ON SHELVES (tools/first/bake.ts `shelf`), and what is held of them is what is looked at: those he needs at any moment of a fight (`hot`: he stands, runs, his taps, his roll) for as long as he is
+## worn on a floor; every other move by itself, each side apart, taken in as one of its pictures is first shown and let go KEEP after the last; the menus' (`menu`: his card, the bag, the start screen) the same.
+## A file without `hot` has them all in hand all the time, as it was. Packed for a phone (tools/pack_pictures.py) a sheet's dots are numbers in a list of the packer's: `cols` are his colours in the order the
+## sheets in hand have them.
 class File extends RefCounted:
+	## (a tester's: every sheet taken in: [its name, in the middle of a fight, how long it took in milliseconds, its megabytes]; null: nobody asks)
+	static var loads = null
+	const KEEP := 6000
+	const KEEP_HOT := 20000
+
 	var d := {}
-	## (each taken in when something on it is first shown: a page that only shows him standing holds no more of him than that; for a floor all of them at once, `whole`)
-	var sheets: Array[Texture2D] = []
-	var _at := ""
 	var lists := {}
+	var hot: Array = []
+	var menu: Array = []
+	var cols := PackedByteArray()
+	## (the colours of the light alone; null: it is in his pictures)
+	var rim: Texture2D = null
+	## (all of them, the light with them: what the menus show him in)
+	var all: Texture2D
+	## (when he was last seen on a floor; whether what he needs there is in hand)
+	var worn := -KEEP_HOT
+	var _warm := false
+	var _kept: Texture2D
+	var _dir := ""
+	var _hand := {}
+	var _used := {}
 	var _cut := {}
 
 	func _init(at: String, name: String) -> void:
+		_dir = at
 		d = JSON.parse_string(Ink.words("%s/%s.json" % [at, name]))
 		# (a look that is another's pictures in other colours: `as` whose, `swap` {this colour: that one})
 		var swap: Dictionary = d.get("swap", {})
 		if d.has("as"):
 			d = JSON.parse_string(Ink.words("%s/%s.json" % [at, d["as"]]))
-		_packed_order(at)
+		lists = d["lists"]
+		hot = (d["hot"] if d.has("hot") else range(d["sheets"].size())).map(func(k): return int(k))
+		menu = d.get("menu", []).map(func(k): return int(k))
+		# (packed, the list stands at the head of each of his sheets: ink.gd Loader)
+		var at_ := Ink.path("%s/%s" % [at, d["sheets"][0]])
+		if at_.ends_with(".ink"):
+			var b := FileAccess.open(at_, FileAccess.READ)
+			var many := b.get_buffer(52).decode_u32(16)
+			cols = b.get_buffer(many * 4)
+			cols.resize(1024)
+		else:
+			for c in d["inks"]:
+				var k := Color.html(str(c))
+				cols.append_array(PackedByteArray([k.r8, k.g8, k.b8, k.a8]))
+		for c in swap:
+			var this := Color.html(str(c)).to_abgr32()
+			for i in cols.size() / 4:
+				if cols.decode_u32(i * 4) == this:
+					cols.encode_u32(i * 4, Color.html(str(swap[c])).to_abgr32())
 		if not swap.is_empty():
 			d["inks"] = d["inks"].map(func(c): return swap.get(c, c))
-		lists = d["lists"]
-		var cols := PackedByteArray()
-		for c in d["inks"]:
-			var k := Color.html(str(c))
-			cols.append_array(PackedByteArray([k.r8, k.g8, k.b8, k.a8]))
+		all = _list(cols.duplicate())
+		_kept = all
 		# (with loose cloth of his own the one dot of light is laid round him and it together, under both: his pictures are shown without theirs)
 		if d.has("cloth"):
+			var body := cols.duplicate()
 			var light := cols.duplicate()
 			for i in cols.size() / 4:
 				var thin := cols[i * 4 + 3] < 255
 				light[i * 4 + 3] = cols[i * 4 + 3] if thin else 0
-				cols[i * 4 + 3] = 0 if thin else 255
-			rim = laid(light)
-		var list := laid(cols)
-		_kept = list
-		_at = at
-		sheets.resize((d["sheets"] as Array).size())
+				body[i * 4 + 3] = 0 if thin else 255
+			rim = _list(light)
+			_kept = _list(body)
 
+	## Sheet `k`, in hand or taken in now.
+	func sheet(k: int) -> Texture2D:
+		_used[k] = Time.get_ticks_msec()
+		if not _hand.has(k):
+			var t0 := Time.get_ticks_usec()
+			var s := _sheet("%s/%s" % [_dir, d["sheets"][k]])
+			s.set_meta(&"ink_list", all if menu.has(k) else _kept)
+			Ink.any = true
+			_hand[k] = s
+			if loads != null:
+				loads.append([str(d["sheets"][k]), _warm and not hot.has(k), (Time.get_ticks_usec() - t0) / 1000.0, s.get_width() * s.get_height() / 1048576.0])
+		return _hand[k]
 
-	## IN THE APP his sheets are packed (tools/pack_pictures.py), and a dot's byte is its colour's place in the PACK's list, not in `inks`: [place: which of `inks`]; empty: the PNGs themselves.
-	var _order := PackedInt32Array()
-
-	func _packed_order(at: String) -> void:
-		if (d["sheets"] as Array).is_empty():
-			return
-		var png := "%s/%s" % [at, d["sheets"][0]]
-		var p: String = png if _own_png(png) else Ink.path(png)
-		if not p.ends_with(".ink"):
-			return
-		var b := FileAccess.open(p, FileAccess.READ)
-		b.seek(16)
-		var n := b.get_32()
-		b.seek(52)
-		var by := {}
-		for i in (d["inks"] as Array).size():
-			by[Color.html(str(d["inks"][i])).to_abgr32()] = i
-		for i in n:
-			_order.append(int(by.get(b.get_32(), 0)))
-
-	## A list of colours, as `inks` has them in order, as his sheets want it.
-	func laid(cols: PackedByteArray) -> Texture2D:
-		if _order.is_empty():
-			return _list(cols)
-		var out := PackedByteArray()
-		for i in _order:
-			out.append_array(cols.slice(i * 4, i * 4 + 4))
-		return _list(out)
-
-	## Where number `i` of `inks` stands in that list (-1: no dot has it).
+	## Where colour number `i` of `inks` stands in the list his sheets in hand are read by (-1: no dot has it).
 	func place_of(i: int) -> int:
-		return i if _order.is_empty() else _order.find(i)
+		var this := Color.html(str(d["inks"][i])).to_abgr32()
+		for k in cols.size() / 4:
+			if cols.decode_u32(k * 4) == this:
+				return k
+		return -1
 
-	func sheet(n: int) -> Texture2D:
-		if sheets[n] == null:
-			sheets[n] = Ink.told(_sheet("%s/%s" % [_at, d["sheets"][n]]), _kept)
-			# (a packed one comes with the pack's own list)
-			sheets[n].set_meta(&"ink_list", _kept)
-		return sheets[n]
+	## On a floor: what he needs at any moment in hand before he needs it.
+	func wear() -> void:
+		worn = Time.get_ticks_msec()
+		if not _warm:
+			_warm = true
+			for k in hot:
+				sheet(k)
 
+	## What nobody has looked at for a while let go.
+	func tidy(now: int) -> void:
+		var fights := now - worn < KEEP_HOT
+		for k in _hand.keys():
+			if now - int(_used[k]) > KEEP and not (fights and hot.has(k)) and not (hot.size() == d["sheets"].size()):
+				_hand.erase(k)
+				_cut.erase(k)
+				if hot.has(k):
+					_warm = false
 
-	func whole() -> void:
-		for n in sheets.size():
-			sheet(n)
-
-	var _kept: Texture2D
-	## (the colours of the light alone; null: it is in his pictures)
-	var rim: Texture2D = null
+	## What is in hand now, megabytes.
+	func held() -> float:
+		var n := 0.0
+		for k in _hand:
+			n += _hand[k].get_width() * _hand[k].get_height()
+		return n / 1048576.0
 
 	## What lies over him in a blow (`over_inks`: its colours, the lightest first) in a word's colours: `to`, row `row` of swipe_true.gd TONES.
 	func tinted(row: int, to: Array) -> ShaderMaterial:
 		if _tints.has(row):
 			return _tints[row]
-		var cols := PackedByteArray()
-		for c in d["inks"]:
-			var k := Color.html(str(c))
-			cols.append_array(PackedByteArray([k.r8, k.g8, k.b8, k.a8]))
+		var where := {}
+		for i in cols.size() / 4:
+			where.get_or_add(cols.decode_u32(i * 4), i)
+		var mine := cols.duplicate()
 		var own: Array = d.get("over_inks", [])
 		for i in own.size():
 			var k := Color(str(to[roundi(6.0 * i / maxf(1.0, own.size() - 1.0))]))
-			var o := int(own[i]) * 4
-			cols[o] = k.r8
-			cols[o + 1] = k.g8
-			cols[o + 2] = k.b8
-			cols[o + 3] = 255
+			var was := Color.html(str(d["inks"][int(own[i])]))
+			var at: int = where.get(was.r8 | was.g8 << 8 | was.b8 << 16 | was.a8 << 24, -1)
+			if at < 0:
+				continue
+			mine[at * 4] = k.r8
+			mine[at * 4 + 1] = k.g8
+			mine[at * 4 + 2] = k.b8
+			mine[at * 4 + 3] = 255
 		var m := ShaderMaterial.new()
 		m.shader = Shader.new()
 		m.shader.code = Ink.PLAIN
-		m.set_shader_parameter(&"ink_list", laid(cols))
+		m.set_shader_parameter(&"ink_list", _list(mine))
 		m.set_meta(&"looks_up", true)
 		_tints[row] = m
 		return m
 
 	var _tints := {}
 
-	static func _list(cols: PackedByteArray) -> Texture2D:
-		return Ink.Loader.list_of("first " + cols.hex_encode().md5_text(), cols)
+	static func _list(of: PackedByteArray) -> Texture2D:
+		return Ink.Loader.list_of("first " + of.hex_encode().md5_text(), of)
 
 	## (as it was painted last, on a machine that has the picture itself: no import to wait for between two bakes; in the app, as every picture is)
-	static func _own_png(png: String) -> bool:
-		return OS.has_feature("editor") and FileAccess.file_exists(png)
-
 	static func _sheet(png: String) -> Texture2D:
-		if _own_png(png):
+		if OS.has_feature("editor") and FileAccess.file_exists(png) and not Ink.path(png).ends_with(".ink"):
 			var img := Image.new()
 			img.load_png_from_buffer(FileAccess.get_file_as_bytes(png))
 			return ImageTexture.create_from_image(img)
@@ -205,18 +235,36 @@ class File extends RefCounted:
 
 	## Picture number `n` of the file: what hero.gd hangs on him (baked_hero.gd frame).
 	func frame(n: int) -> Dictionary:
-		if _cut.has(n):
-			return _cut[n]
 		var f: Array = d["frames"]
 		var o := n * 7
+		var k := int(f[o])
+		var its: Dictionary = _cut.get_or_add(k, {})
+		if its.has(n):
+			_used[k] = Time.get_ticks_msec()
+			return its[n]
 		var tex := AtlasTexture.new()
-		tex.atlas = sheet(int(f[o]))
+		tex.atlas = sheet(k)
 		tex.region = Rect2(f[o + 1], f[o + 2], f[o + 3], f[o + 4])
 		# (`part`: the same numbers in the game's pixels, two dots each, as the bake's others have them)
 		var out := {"tex": tex, "offset": -Vector2(f[o + 5], f[o + 6]), "scale": 1.0, "first": true,
 			"part": {"w": float(f[o + 3]) / 2.0, "h": float(f[o + 4]) / 2.0, "ax": float(f[o + 5]) / 2.0, "ay": float(f[o + 6]) / 2.0, "density": 2, "tails": [], "aura": d.get("aura", {"x": float(f[o + 5]) / 2.0, "y": float(f[o + 6]) / 2.0 - 18.0, "r": 28, "color": "#28dcf0", "a": 0.2})}}
-		_cut[n] = out
+		its[n] = out
 		return out
+
+
+## Once a second, whoever shows one of these files: every hero's let go of what nobody looks at.
+static var _tidied := 0
+
+
+static func tidy() -> void:
+	var now := Time.get_ticks_msec()
+	if now - _tidied < 1000:
+		return
+	_tidied = now
+	for n in _files:
+		var f = _files[n].get_ref() if _files[n] != null else null
+		if f != null:
+			f.tidy(now)
 
 
 ## (each is kept by whoever shows it, and goes out of the memory with the last of them; null: there is none of that name)
@@ -250,7 +298,6 @@ static func of(h):
 		return null
 	var own := "res://scripts/first/%s.gd" % h.cls
 	var it = (load(own) if ResourceLoader.exists(own) else load("res://scripts/first/first.gd")).new()
-	f.whole()
 	it.h = h
 	it.cls = h.cls
 	it.arms = arms
@@ -289,6 +336,7 @@ class Stands extends RefCounted:
 
 	## He stands; he goes, on the card the pointer is over (any other number); 115: he is chosen, and shows what he can do, once. Each at its own pace.
 	func frame(side: int, list: int, i: int) -> Dictionary:
+		load("res://scripts/first/first.gd").tidy()
 		var n := "stand" if guard else "town_stand"
 		if list == 115:
 			n = "nova" if f.lists.has("nova") else "tap3"
@@ -395,6 +443,7 @@ func begun() -> void:
 
 ## The new picture for one of the old: list `list` of file `a`, picture `i`, from `side`; {} he has none for it.
 func pic(a, side: int, list: int, i: int) -> Dictionary:
+	_in_hand()
 	var dt := clampf(h._clock - _clock, 0.0, 0.1)
 	_clock = h._clock
 	var what := name_of(a, list)
@@ -426,6 +475,13 @@ func pic(a, side: int, list: int, i: int) -> Dictionary:
 		j = moment(a, side, list, i, what, L)
 		_t = j / float(L["fps"])
 	return _shown(what, j, side)
+
+
+## What of his file he needs here, in hand (File `wear`), and of all of them what is not.
+func _in_hand() -> void:
+	if not h.in_town:
+		file.wear()
+	tidy()
 
 
 ## (which blow of his this is, counted)
@@ -858,6 +914,16 @@ func shades() -> Array:
 	if feet == null:
 		return [[Vector2.ZERO, 0.36 * (1.0 + taller / WAS), 0.7]]
 	var side: int = now["side"]
+	if plants() and now["name"] == "fall" and room("trunk") != null:
+		# (falling: under where he is, and lying under all the length of him; his weapon in a small dark of its own)
+		var l := lying()
+		var far := [[on_floor(_floor_under(), side), 0.34 * (1.0 + taller / WAS), 0.62 * (1.0 - 0.5 * l)]]
+		if l > 0.0:
+			for p in room("trunk") + [(feet[0] + feet[1]) / 2.0]:
+				far.append([on_floor(p, side), 0.42, 0.5 * l])
+		if int(now["i"]) >= PLANTED:
+			far.append([on_floor(_planted(), side), 0.24, 0.6])
+		return far
 	var a := on_floor(feet[0], side)
 	var b := on_floor(feet[1], side)
 	var mid := (a + b) / 2.0
@@ -867,3 +933,79 @@ func shades() -> Array:
 		if on > 0.05:
 			out.append([q[0], 0.2, 0.75 * on])
 	return out
+
+
+# --- his fall ---
+# He goes back before the blow and falls clear of his weapon, which stands where he drove it: what is laid on the floor from the point he stood on would lie beside him.
+
+## (a picture of the fall in which the weapon is in the floor and both his hands are still on it)
+const PLANTED := 16
+
+
+## A place of his room in his picture, dots from the floor point under him (src/art/warrior_first.ts sideCam).
+static func in_picture(p: Vector3, side: int) -> Vector2:
+	var q := turned(p, side)
+	return Vector2((q.x - q.y) * 0.70711, (q.x + q.y) * 0.35355 - q.z * 0.86603)
+
+
+## (his own) Whether he falls so: his weapon left standing in the floor, and he beside it.
+func plants() -> bool:
+	return false
+
+
+## How far he lies, 0 (on his feet) to 1.
+func lying() -> float:
+	return smoothstep(0.0, 1.0, clampf((30.0 - room("trunk")[1].z) / 18.0, 0.0, 1.0))
+
+
+## The floor under him as he falls: between his feet, and lying under his hips.
+func _floor_under() -> Vector3:
+	var feet = room("feet")
+	var mid: Vector3 = (feet[0] + feet[1]) / 2.0
+	var on: Vector3 = (mid * smoothstep(0.0, 9.0, float(now["i"]))).lerp(room("trunk")[0], lying())
+	return Vector3(on.x, on.y, 0.0)
+
+
+func _planted() -> Vector3:
+	var r = now["L"]["room"]["root"][PLANTED]
+	return Vector3(r[0], r[1], 0.0)
+
+
+## His long shadow as he falls (solid_place.gd _light_one: `two`, what he throws in water and on the floor; `laid`, how height and breadth lie on the floor in this light; `home`, from his
+## picture's dots to the screen's from his foot): laid from where he is, and lying as broad as he is; his weapon's from its own foot.
+func fallen(two: Array, laid: Transform2D, foot: Vector2, home: Transform2D) -> void:
+	var he: Sprite2D = two[1]
+	if not plants() or not he.visible or now.is_empty() or now["name"] != "fall" or room("trunk") == null:
+		for k in range(2, two.size()):
+			two[k].visible = false
+		return
+	while two.size() < 6:
+		two.append(Sprite2D.new())
+		he.add_sibling(two[-1])
+	var side: int = now["side"]
+	var l := lying()
+	var all := Rect2(he.offset - (he.texture.get_size() / 2.0 if he.centered else Vector2.ZERO), he.texture.get_size())
+	var nil := home.affine_inverse() * Vector2.ZERO
+	var him := home * (nil + in_picture(_floor_under(), side))
+	var its := nil + in_picture(_planted(), side)
+	var b := 14.0 if h.arms() == "" else 24.0
+	var low := its.y + (3.0 if h.arms() == "" else 9.0)
+	var stands: float = smoothstep(12.0, 17.0, float(now["i"]))
+	var parts := [Rect2(its.x - b, -4000, b * 2.0, 4000 + low), Rect2(-4000, -4000, 4000 + its.x - b, 8000), Rect2(its.x + b, -4000, 4000, 8000), Rect2(its.x - b, low, b * 2.0, 4000)]
+	for k in 4:
+		var s: Sprite2D = two[2 + k]
+		var r := all.intersection(parts[k])
+		s.visible = r.has_area()
+		if not s.visible:
+			continue
+		var from := him.lerp(home * its, stands) if k == 0 else him
+		var on := l if k > 0 else l * (1.0 - stands)
+		s.texture = he.texture
+		s.material = he.material
+		s.self_modulate = he.self_modulate
+		s.centered = false
+		s.region_enabled = true
+		s.region_rect = Rect2(r.position - all.position, r.size)
+		s.offset = r.position
+		s.transform = Transform2D(laid.x.lerp(Vector2(1, 0), on), laid.y.lerp(Vector2(0, 1), on), foot + from - laid.y * 7.0 * home.get_scale().y * on) * Transform2D(0.0, -from) * home
+	he.visible = false

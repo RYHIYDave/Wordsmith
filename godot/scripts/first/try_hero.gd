@@ -4,6 +4,7 @@
 extends "res://scripts/first/whole.gd"
 
 const PICS := 6
+const File_ := preload("res://scripts/first/first.gd").File
 const CUT := Vector2i(300, 250)
 var _pages: Array = []
 
@@ -29,6 +30,8 @@ func _snap_him() -> Image:
 func _row(what_: String, secs: float, does: Callable, from := 0.05) -> void:
 	_told = {}
 	var pics: Array = []
+	var was: int = File_.loads.size()
+	var most := 0.0
 	var t := 0.0
 	while t < secs:
 		does.call(t)
@@ -36,11 +39,13 @@ func _row(what_: String, secs: float, does: Callable, from := 0.05) -> void:
 			pics.append(await _snap_him())
 		await _go(1.0 / 30.0)
 		t += 1.0 / 30.0
+		most = maxf(most, h.first.file.held() if h.first != null else 0.0)
 	h.auto_attack = false
 	h.auto_whirl = false
 	h.auto_dir = Vector2.ZERO
 	_pages.append(pics)
-	print("TRY %s: %s" % [what_, " > ".join(_told.get("lists", []))])
+	var came: Array = File_.loads.slice(was)
+	print("TRY %s: %s | %d sheets came, the slowest %.1f ms; of his %.1f MB held" % [what_, " > ".join(_told.get("lists", [])), came.size(), came.reduce(func(a, q): return maxf(a, q[2]), 0.0), most])
 
 
 func _rest_(secs := 1.0) -> void:
@@ -114,6 +119,7 @@ func _falls_() -> void:
 
 func run(main, hero, d: String) -> void:
 	seed(20270101)
+	File_.loads = []
 	await start(main, hero, d)
 	who = M._arg("of") if M._arg("of") != "" else "mage"
 	side = Vector2(0.94, -0.34).normalized()
@@ -174,6 +180,11 @@ func run(main, hero, d: String) -> void:
 			await _play(0.6)
 			P.come_out()
 			await _row("flies home", 1.7, func(_t: float) -> void: pass)
+	var hand: Array = File_.loads.filter(func(q): return not q[1]).slice(0, h.first.file.hot.size() if h.first != null else 0)
+	print("TRY LOADS as he comes onto a floor: %d sheets, %.1f MB, %.0f ms together" % [hand.size(), hand.reduce(func(s, q): return s + q[3], 0.0), hand.reduce(func(s, q): return s + q[2], 0.0)])
+	var mid: Array = File_.loads.filter(func(q): return q[1])
+	mid.sort_custom(func(a, b): return a[2] > b[2])
+	print("TRY LOADS in the middle of a fight: %d; the slowest: %s" % [mid.size(), ", ".join(mid.slice(0, 4).map(func(q): return "%s %.1f ms, %.2f MB" % [q[0], q[2], q[3]]))])
 	var sheet := Image.create(CUT.x * PICS, CUT.y * _pages.size(), false, Image.FORMAT_RGB8)
 	for y in _pages.size():
 		for x in _pages[y].size():
