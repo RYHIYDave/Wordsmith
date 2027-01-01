@@ -81,7 +81,8 @@ func _hop() -> void:
 		if p.distance_to(here) < 16.0:
 			break
 		tips.append(p)
-		ages.append(clampf(0.92 - 0.88 * u + 0.4 * old, 0.0, 1.0))
+		# (ENCORE, drawn new: bright along all of it, gone in a blink)
+		ages.append(clampf(0.5 - 0.48 * u + 0.5 * old, 0.0, 1.0) if kit.anew() else clampf(0.92 - 0.88 * u + 0.4 * old, 0.0, 1.0))
 	if tips.size() > 3:
 		# (straight up or down it would stand on his helmet like a quill: the steeper, the narrower)
 		var on := here - tips[0]

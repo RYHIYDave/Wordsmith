@@ -28,6 +28,7 @@ func first_arms() -> String:
 	return "two" if arms() == "two" else ""
 
 
+const REACH := {"shield": [2.1, 2.4, 1.7, 2.9], "two": [2.1, 2.2, 2.1, 2.7]}
 func chain() -> int:
 	return 4 if anew() else 3
 
@@ -41,8 +42,9 @@ static var N := {"full": 30.0, "hit": 1.0, "style": 3.0, "after": 1.0, "cost": 3
 	"leaps": [3, 5, 8], "dmg": [1.2, 1.7, 2.4], "again": 0.5, "speed": 17.0, "leap": 6.0, "first": 10.0, "back": 5.0, "catch": 0.3333, "two": [2.0, 0.7], "up": 0.6,
 	# (two swords: the Finish's blows, [seconds after its first, its share]; how far off the first he leaps at may be, how fast he goes over them, how long he stands on one)
 	"turns": [[0.0, 0.2], [0.23, 0.2], [0.46, 0.2]], "tear": [0.86, 0.4], "cuts": 0.4, "up_to": 6.0, "over": 15.0, "stand": 0.1,
-	# (ENCORE: tiles a second, the shortest and the longest one dash takes, how far past whom he has cut he stops, how far he goes with nobody there)
-	"dash": 24.0, "dash_secs": [0.2, 0.3], "past": 0.9, "alone": 4.0}
+	# (ENCORE: gone here and there in the same breath: tiles a second, the shortest and the longest way there takes; how long the cut is as he goes through; how far past whom he cuts he comes out, how much
+	# the way out turns off the way in, so that each cut is from another side; how far he goes with nobody there)
+	"dash": 46.0, "dash_secs": [0.067, 0.134], "cut": 0.15, "past": 0.9, "off": 0.75, "alone": 4.0}
 
 var favour := 0.0
 ## (his next hit stylish: a salute, a sidestep; and how much a stylish hit is then)
@@ -130,7 +132,8 @@ func cost() -> float:
 
 func _tap(_blow: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n: int, first: bool) -> void:
 	var a := arms()
-	var reach: float = float(_def(0)["range"])
+	# (drawn new each of the four reaches as far as its blade, or his shield, is drawn: tools/first/gladiator_reach.ts)
+	var reach: float = float(REACH[a][clampi(_blow, 0, 3)]) if anew() else float(_def(0)["range"])
 	var k: float = float(N["two"][1]) if a == "two" else 1.0
 	if h.has("glthird") and _blow == chain() - 1:
 		k *= 2.1 if anew() else 1.8
@@ -373,7 +376,9 @@ func on_the_way(q: Dictionary, s: float) -> Array:
 	var a: Vector2 = q["a"]
 	var b: Vector2 = q["b"]
 	if anew():
-		return [a.lerp(b, s), 0.0]
+		# (ENCORE: there at once; then out past whom he cut, as if it cost him nothing)
+		var w := float(q["when"])
+		return [a.lerp(q["c"], s / w) if s < w else (q["c"] as Vector2).lerp(b, 1.0 - (1.0 - (s - w) / (1.0 - w)) ** 2), 0.0]
 	return [a.lerp(b, s), lerpf(float(q["za"]), float(q["zb"]), s) + (26.0 + 5.0 * a.distance_to(b)) * 4.0 * s * (1.0 - s) * (0.7 if q["st"] == "up" else 1.0)]
 
 
@@ -480,8 +485,9 @@ func _dash_to(m) -> void:
 	var d: Vector2 = m.world - a
 	var u: Vector2 = d.normalized() if d.length() > 0.2 else (heads["dir"] as Vector2)
 	var b: Vector2 = a
-	for far in [m.r + float(N["past"]), m.r + 0.5, -(m.r + 0.45)]:
-		var p: Vector2 = m.world + u * float(far)
+	var turn := float(N["off"]) * (1.0 if int(heads.get("cuts", 0)) % 2 == 0 else -1.0)
+	for q in [[m.r + float(N["past"]), turn], [m.r + float(N["past"]), -turn], [m.r + float(N["past"]), 0.0], [m.r + 0.5, 0.0], [-(m.r + 0.45), 0.0]]:
+		var p: Vector2 = m.world + u.rotated(float(q[1])) * float(q[0])
 		if h._clear(p.x, p.y) and h.monsters.sees(m.world, p):
 			b = p
 			break
@@ -503,10 +509,11 @@ func _dash_on(way: Vector2, far: float) -> void:
 
 func _dash_off(a: Vector2, b: Vector2, m, u: Vector2) -> void:
 	var S: Array = N["dash_secs"]
-	# (`when`: how far along he is, of 1, as his blade meets whom he goes for)
-	var when := 0.5 if m == null else clampf(a.distance_to(m.world) / maxf(0.1, a.distance_to(b)), 0.35, 0.85)
-	heads.merge({"st": "on", "to": m, "t": 0.0, "a": a, "b": b, "way": u, "when": when, "done": false, "dur": clampf(a.distance_to(b) / float(N["dash"]), float(S[0]), float(S[1])),
-		"cuts": int(heads.get("cuts", 0)) + 1}, true)
+	var c: Vector2 = m.world if m != null else a.lerp(b, 0.6)
+	var there := clampf(a.distance_to(c) / float(N["dash"]), float(S[0]), float(S[1]))
+	var dur: float = there + float(N["cut"])
+	# (`c`: where he cuts; `when`: how far along he is, of 1, as he is there)
+	heads.merge({"st": "on", "to": m, "t": 0.0, "a": a, "b": b, "c": c, "way": u, "when": there / dur, "done": false, "dur": dur, "cuts": int(heads.get("cuts", 0)) + 1}, true)
 	h._turn(u)
 
 
@@ -514,12 +521,15 @@ func _dash(dt: float) -> void:
 	var q := heads
 	q["t"] = float(q["t"]) + dt
 	var u := clampf(float(q["t"]) / float(q["dur"]), 0.0, 1.0)
-	q["at"] = (q["a"] as Vector2).lerp(q["b"], u)
+	q["at"] = on_the_way(q, u)[0]
 	q["z"] = 0.0
 	h.world = q["at"]
 	h._place()
 	if not q["done"] and u >= float(q["when"]):
 		q["done"] = true
+		var out: Vector2 = (q["b"] as Vector2) - (q["c"] as Vector2)
+		if out.length() > 0.2 and out.dot(q["way"]) > 0.0:
+			h._turn(out.normalized())
 		_dash_cuts(q["to"])
 	if u < 1.0:
 		return

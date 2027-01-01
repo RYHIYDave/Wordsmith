@@ -17,7 +17,7 @@ export const GF_SWORD = { guard: 3.0, blade: 27, wide: 4.5, grip: 4.2 } as const
 /** HIS SHIELD, round: half across, how far its bowl stands out, how far from the forearm's middle line it is strapped. */
 export const GF_SHIELD = { r: 14, deep: 3.4, off: 3.6 } as const;
 /** The picture he is painted on, and the floor point under him on it. */
-export const GF_CANVAS = { w: 320, h: 264, ax: 160, ay: 184 } as const;
+export const GF_CANVAS = { w: 376, h: 288, ax: 188, ay: 184 } as const;
 /** His eight sides: how far he is turned to his left on the floor before he is looked at (as the game has them). */
 export const GF_SIDES = { front: 0, toward: -45, frontL: -90, sideL: -135, backL: 180, away: 135, back: 90, side: 45 } as const;
 export type GfSide = keyof typeof GF_SIDES;

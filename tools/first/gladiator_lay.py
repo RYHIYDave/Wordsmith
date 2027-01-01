@@ -21,7 +21,7 @@ LOOKS = {
 }
 LOOPS = {'stand', 'run', 'town_stand', 'town_walk', 'run_bare', 'stand_bare', 'hold_on', 'big_1', 'big_2', 'big_3', 'card'}
 # (seldom seen: each from one side on a sheet of its own, taken in when it is wanted)
-PACKS = {'fall', 'stand2', 'stand3', 'town_stand', 'town_walk'}
+PACKS = {'fall', 'stand2', 'stand3', 'town_stand', 'town_walk', 'hold_on', 'hold_end', 'stand_bare', 'run_bare', 'big_end', 'struck_f', 'struck_b'}
 
 
 def on_screen(p, side):
@@ -162,7 +162,7 @@ def lay(hero, group):
     doc = {'mark': 'anew', 'group': group, 'sheets': [f'{group}-{s}.png' for s in range(len(out))], 'frames': frames, 'parts': parts, 'names': {n: i for i, n in enumerate(names)},
            'keys': [{'cls': 'gladiator', 'place': p, 'vet': False, 'lens': lens[p], 'at': ats[p]} for p in KEYS], 'packs': packs, 'lists': info, 'worn': {'steps': 8, 'inks': worn}, 'looks': looks, 'things': things, 'inks': inks}
     json.dump(doc, open(f'{TO}/{group}.json', 'w'), separators=(',', ':'))
-    json.dump({'hero': hero, 'tall': J['tall'], 'sheets': [], 'inks': [], 'frames': [], 'more': J.get('more', {}), 'lists': {n: {k: v for k, v in L[n].items() if k in ('n', 'fps', 'hit', 'stride', 'blow', 'room')} for n in names if not n.startswith('air_')}},
+    json.dump({'hero': hero, 'tall': J['tall'], 'sheets': [], 'inks': ['#00000000'], 'frames': [], 'more': J.get('more', {}), 'lists': {n: {k: v for k, v in L[n].items() if k in ('n', 'fps', 'hit', 'stride', 'blow', 'room')} for n in names if not n.startswith('air_')}},
               open(f'{TO}/{hero}.json', 'w'), separators=(',', ':'))
     print(group, len(always), 'pictures always held,', len(out), 'sheets', sum(d.size for d in out) >> 20, 'MB;', len(packs), 'packs;', len(inks), 'colours;', sum(os.path.getsize(f'{TO}/{f}') for f in os.listdir(TO) if f.startswith(group) and not f.endswith('.import')) >> 10, 'KB on the disk')
 

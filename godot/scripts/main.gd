@@ -7302,6 +7302,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/first/film_gladiator.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (and where he is not fighting: --only=gladlook: first/check_gladiator.gd)
+	if _arg("only") == "gladlook":
+		await load("res://scripts/first/check_gladiator.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (and what must not change for him has not: --only=firstcheck: first/check_first.gd)
 	if _arg("only") == "firstcheck":
 		await load("res://scripts/first/check_first.gd").new().run(self, hero, dir)

@@ -4,9 +4,9 @@
 extends "res://scripts/film_gladiator_two.gd"
 
 ## [how far, how far round from the way they come (degrees), how near he comes at last, how many plain blows he stands]
-const COMING := [[4.2, -6.0, 1.3, 0.9], [5.0, 18.0, 1.4, 0.9], [5.4, -26.0, 1.4, 0.9], [6.0, 4.0, 1.45, 0.9], [6.6, 32.0, 1.45, 0.9], [7.0, -16.0, 1.5, 0.9], [7.6, 12.0, 1.5, 0.9], [8.2, -32.0, 1.5, 0.9]]
-const CLOSING := [[3.0, 4.0, 1.5, 1.9], [3.2, 48.0, 1.6, 1.9], [3.2, -42.0, 1.6, 1.9], [3.5, 98.0, 1.6, 1.9], [3.6, 146.0, 1.7, 1.9], [3.8, -128.0, 1.7, 1.9], [3.9, -88.0, 1.7, 1.9], [4.4, 24.0, 2.0, 1.9], [4.6, -20.0, 2.0, 1.9]]
-const APART := [[4.6, -46.0, 3.2, 0.9], [5.0, -18.0, 3.4, 0.9], [5.2, 10.0, 3.6, 0.9], [5.2, 38.0, 3.6, 0.9], [5.0, 66.0, 3.4, 0.9], [7.0, 48.0, 5.4, 0.9], [7.2, 22.0, 5.6, 0.9], [7.2, -6.0, 5.6, 0.9], [7.0, -32.0, 5.4, 0.9]]
+const COMING := [[4.0, -10.0, 1.75, 0.9], [4.9, 24.0, 1.8, 0.9], [5.6, -34.0, 1.85, 0.9], [6.3, 8.0, 1.85, 0.9], [7.0, 44.0, 1.9, 0.9], [7.6, -20.0, 1.9, 0.9], [8.3, 26.0, 1.9, 0.9], [9.0, -44.0, 1.95, 0.9]]
+const CLOSING := [[3.2, 14.0, 1.75, 1.9], [3.4, 60.0, 1.8, 1.9], [3.4, -52.0, 1.8, 1.9], [3.7, 108.0, 1.8, 1.9], [3.8, 156.0, 1.85, 1.9], [4.0, -140.0, 1.85, 1.9], [4.1, -96.0, 1.85, 1.9]]
+const APART := [[4.4, -52.0, 3.2, 0.9], [5.0, -24.0, 3.6, 0.9], [5.0, 4.0, 3.6, 0.9], [5.2, 34.0, 3.7, 0.9], [4.8, 64.0, 3.4, 0.9], [6.8, 50.0, 5.4, 0.9], [7.0, 20.0, 5.6, 0.9], [7.0, -10.0, 5.6, 0.9], [6.8, -38.0, 5.4, 0.9]]
 const STILLS := {"tap1": 5, "tap2": 8, "tap3": 5, "tap4": 8, "hold": 7, "big_3": 0, "big_go": 7, "big_end": 6, "roll": 4, "cut_a": 3, "cut_b": 3, "cut_c": 4}
 var _taken := {}
 var _way := "shield"
@@ -77,6 +77,9 @@ func run(main, hero, d: String) -> void:
 	if M._arg("spots") != "":
 		await _look_round(int(M._arg("spots")))
 		return
+	# (they come up at him from the front left: he is seen from there himself)
+	if M._arg("side") == "":
+		side = Vector2(-0.34, 0.94)
 	var room := _place()
 	var layer := CanvasLayer.new()
 	layer.layer = 120
@@ -115,14 +118,14 @@ func run(main, hero, d: String) -> void:
 		h.fx.clear()
 		_dress(way)
 		h.kit.favour = 0.0
-		one_by_one = false
+		one_by_one = true
 		h.world = room - side * 3.0
 		h._place()
 		h._turn(side)
 		await M._wait(0.6)
 		_comes(COMING, 2.2)
 		if way == "shield":
-			_comes([[6.6, -4.0, 1.8, 9.0]], 1.4, large)
+			_comes([[6.2, -58.0, 2.3, 7.0]], 1.3, large)
 		await M._wait(0.1)
 		black.visible = false
 		told.call("begins" if not _taken.has("film") else way)
@@ -131,8 +134,9 @@ func run(main, hero, d: String) -> void:
 		await _play(0.8, func(_t: float) -> void: h.auto_dir = _screen(side))
 		h.auto_dir = Vector2.ZERO
 		told.call(way + " taps")
-		await _strikes(4.9 if way == "shield" else 3.4, 99.0, Callable())
+		await _strikes(5.6 if way == "shield" else 3.3, 99.0, Callable())
 		_clear_waits()
+		one_by_one = false
 		# --- a roll through them, and they close in round him: SHOWSTOPPER
 		_comes(CLOSING, 2.8)
 		told.call(way + " roll")
@@ -148,7 +152,7 @@ func run(main, hero, d: String) -> void:
 		h.auto_dir = Vector2.ZERO
 		told.call(way + " big")
 		h.aim_hold.start(side, "test")
-		await _play(2.3, func(_t: float) -> void:
+		await _play(2.6, func(_t: float) -> void:
 			var mid := _middle()
 			if h.big.held() and mid.distance_to(h.world) > 0.3:
 				h.aim_hold.aim(mid - h.world, -1.0, mid.distance_to(h.world)))
@@ -159,9 +163,9 @@ func run(main, hero, d: String) -> void:
 			# (he walks off, as if it were nothing, and it comes home to his hand)
 			await _play(0.7, func(_t: float) -> void: h.auto_dir = _screen(side.orthogonal()))
 			h.auto_dir = Vector2.ZERO
-			await _play(2.4)
+			await _play(1.9)
 		else:
-			await _play(3.7)
+			await _play(3.5)
 		told.call(way + " over")
 	told.call("ends")
 	heard.write(dir + "/sounds.json")

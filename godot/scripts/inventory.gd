@@ -1906,6 +1906,9 @@ func _draw_doll(box: Rect2, feet: Vector2) -> void:
 		u = 1.5 * K if Slate.ON else K
 	if queen:
 		u = 2.0 * K if Slate.ON else 1.5 * K
+	# (THE GLADIATOR DRAWN NEW, a quarter larger and his mane above that: a step smaller, a dot of his two of the panel's)
+	if hero.cls == "gladiator" and hero.first != null:
+		u = 2.0 * K if Slate.ON else 1.5 * K
 	if _doll_tails == null:
 		_doll_tails = Tails.new(preload("res://scripts/baked_hero.gd").tails_of(JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/heroes/clips.json"))["tails"]))
 	# (THE WARRIOR PAINTED ANEW, warrior_anew.gd: the paint his pictures ask for)

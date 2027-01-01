@@ -70,7 +70,7 @@ func how_met(m, i: int, quiet: bool) -> Dictionary:
 	var out: Vector2 = m.world - h.world
 	# (ENCORE: whoever it kills stands, cut, till he has stopped and stands in his pose; then they all drop)
 	if i == 2 and m.dead and not h.kit.heads.is_empty() and m.has_method("flung_by"):
-		m.flung_by(h.face, 0.0, 0.0, 0.25 * maxi(0, int(h.kit.heads["left"]) - 1) + 0.3)
+		m.flung_by(h.face, 0.0, 0.0, 0.25 * maxi(0, int(h.kit.heads["left"]) - 1) + 0.34)
 	return {"way": out.normalized() if out.length() > 0.05 else h.face, "hold": 0 if quiet else 1, "shove": 0.0, "throw": 0.0, "high": 0.0, "chips": 1.0}
 
 
