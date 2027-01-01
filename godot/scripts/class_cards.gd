@@ -40,6 +40,7 @@ signal carried(cls: String)
 
 const PF := preload("res://scripts/pixel_font.gd")
 const BakedHero := preload("res://scripts/baked_hero.gd")
+const First := preload("res://scripts/first/first.gd")
 const Tails := preload("res://scripts/tails.gd")
 const Glow := preload("res://scripts/figure_glow.gd")
 const ClassWords := preload("res://scripts/class_words.gd")
@@ -131,6 +132,10 @@ func _ready() -> void:
 		_art[c] = SixCards.art(c) if Six.is_six(c) else BakedHero.new("res://assets/heroes", "demon-card" if c == "demon" else ("ranger_anew-card" if anew else "cards"), "card", c)
 		if c == "warrior" and saves.has(c):
 			_art[c] = _with_his_weapon(_art[c])
+		# (THE HEROES FIRST: first/first.gd)
+		var first = First.stands(c, str(main.hero.skin) if main != null and main.get("hero") != null and str(main.hero.cls) == c else "")
+		if first != null:
+			_art[c] = first
 		_fig[c] = _new_fig()
 		# (THE WARRIOR PAINTED ANEW, warrior_anew.gd: his scarf in the paint his pictures ask for)
 		_fig[c]["tails"].wear(_art[c].tail_looks)
@@ -647,7 +652,7 @@ func _process(dt: float) -> void:
 			F["gone"] = minf(1.0, (entering["t"] - long) / float(K["enterOut"])) if entering["t"] > long else 0.0
 		else:
 			var lf := _fig_frame(F, c, "walk" if (hot or talks) and not mine else "idle", t, fdt, entering.is_empty())
-			var art: BakedHero = _art[c]
+			var art = _art[c]
 			if art.count(0, lf[0]) == 0:
 				lf = [0, 0]
 			if c == "tinkerer" and int(lf[0]) == 0 and TK.TINK_TURRETS:
@@ -674,7 +679,8 @@ func _process(dt: float) -> void:
 		Ly["clip"].position = (r.position + Vector2(1, 1)) * 2.0
 		Ly["clip"].size = (r.size - Vector2(2, 2)) * 2.0
 		Ly["root"].position = (Vector2(fx, fy) - r.position - Vector2(1, 1)) * 2.0
-		Ly["root"].scale = Vector2(1, 1)
+		# (THE HEROES FIRST: a quarter larger, so three quarters of the size on his card, all of him in it)
+		Ly["root"].scale = Vector2(1, 1) if _art[c] is BakedHero or not _art[c] is First.Stands else Vector2(0.75, 0.75)
 		if _anew():
 			_nu.place(r, c, Ly)
 		for part_ in ["aura", "body", "lights"]:

@@ -1329,6 +1329,9 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 	var single: bool = def["kind"] in ["melee", "projectile", "summon"]
 	# (THE CARDS TELL THE TRUTH, cards_true.gd, its switch off: the move's line with the numbers the game gives)
 	var lines: Array = [preload("res://scripts/cards_true.gd").move(id, str(def["desc"]))]
+	# (THE HEROES FIRST: the Assassin's Deathblow goes through his shadow, first/assassin.gd)
+	if id == "aslast" and load("res://scripts/first/first.gd").ON:
+		lines[0] = str(lines[0]).replace("Step behind a marked enemy", "Slip through your shadow behind a marked enemy").replace("With no marks, step behind", "With no marks, slip behind")
 	# (the damage's element: the element word in front decides; failing that, the one behind)
 	var element := "phys"
 	# (A MELD OF TWO KINDS OF DAMAGE DEALS BOTH, meld_second: the other half's kind, "" where the hit is all of one)

@@ -40,6 +40,35 @@ var _vanish := 0.0
 var chains: Array = []
 
 
+## Whether he is seen drawn new now (first/assassin.gd).
+func large() -> bool:
+	return h.first != null and h.first.has_method("through")
+
+
+## STAB IS A COMBO OF FOUR, drawn new (his pick, 30 December 2026): three cuts in a blink, then both daggers in together and ripped apart; else three, as it was.
+func chain() -> int:
+	return 4 if large() else 3
+
+
+## How long each of the four takes, as a share of what one took: in all as long as four took. He strikes three times, and a fourth; then he is still.
+const TEMPO := [0.66, 0.66, 0.88, 1.8]
+func _use_basic_as(at: Vector2) -> void:
+	super._use_basic(at)
+	if not large():
+		return
+	swing_t *= float(TEMPO[clampi(blow, 0, 3)])
+	# (both arms go far back for the last of them)
+	if blow == 3 and not windup.is_empty():
+		var more: float = windup["t"]
+		windup["t"] = more * 2.0
+		attack["wind"] = float(attack["wind"]) + more
+		attack["t"] = float(attack["t"]) + more
+
+
+func tap_sound(b: int) -> int:
+	return [1, 2, 1, 3][b] if chain() == 4 else super(b)
+
+
 func marks_on(m) -> int:
 	return int(marks.get(m.get_instance_id(), {}).get("n", 0)) if m != null and is_instance_valid(m) else 0
 
@@ -213,7 +242,7 @@ func _use_basic(at: Vector2) -> void:
 		if marks_on(m) > most_ and d.length() <= float(_def(0)["range"]) + m.r and (to.length() < 0.1 or d.length() < 0.1 or d.normalized().dot(to.normalized()) > 0.3) and h.monsters.friend_sees(h.world, m):
 			most_ = marks_on(m)
 			best = m
-	super(best.world if best != null else at)
+	_use_basic_as(best.world if best != null else at)
 
 
 func _tap(b: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n: int, first: bool) -> void:
@@ -224,9 +253,10 @@ func _tap(b: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n: int
 		frac *= 1.4
 		_sharp -= 1 if first and n == 0 else 0
 	h._strike(0, from, way, frac, n, not first, float(_def(0)["range"]))
-	if b == 2 and h.has("asthrow"):
+	# (EVERY THIRD STAB throws one: of a combo of four it is counted for itself)
+	if h.has("asthrow") and (b == 2 if chain() == 3 else first and n == 0 and stabs % 3 == 2):
 		shoot(0, from, way, 6.0, 0.6 * frac, [], 0, false, {"r": 0.3, "vx": way.x * 18.0, "vy": way.y * 18.0})
-	stabs += 1
+	stabs += 1 if chain() == 3 or first and n == 0 else 0
 	_say({"t": "asStab", "x": from.x, "y": from.y, "dx": way.x, "dy": way.y, "hand": b})
 	if m != null and is_instance_valid(m) and (m.dead or m.life < life0):
 		mark(m, 3 if h.has("asfirst") and (blind_ if rolls_free() else since_roll <= 1.0) else 1)
@@ -273,6 +303,7 @@ func _hold(from: Vector2, _way: Vector2, to: Vector2, frac: float, n: int, first
 	if k > 0 and _needs(best, k) < k or k > 0 and best.rabble:
 		_chain(best, k, frac, to)
 		return
+	var left_: Vector2 = h.world
 	_behind(best, k > 0)
 	var fr: float = k * float(N["each"]) if k > 0 else 1.0 / float(_def(1)["dmg"])
 	# (the move's own share is one mark's)
@@ -281,6 +312,13 @@ func _hold(from: Vector2, _way: Vector2, to: Vector2, frac: float, n: int, first
 	paid = {"m": best, "n": k, "frac": fr}
 	# (with his own pictures the stab lands a moment after he is there: hold_end's blow)
 	var late: float = float(h.art.lists["hold_end"]["hit"]) if own() and h.art.lists.has("hold_end") else 0.0
+	if large():
+		# (THROUGH THE SHADOW: it darts along the floor first, and with marks to spend nothing touches him till the blade is in)
+		late = h.first.late()
+		h.first.through(left_, h.world, late)
+		h.glide_from(left_, h.world)
+		if k > 0:
+			h._invuln = maxf(h._invuln, late)
 	if late <= 0.0:
 		_pays(best, k, fr, frac, from)
 		return
@@ -317,7 +355,7 @@ func _pays(best, k: int, fr: float, frac: float, from: Vector2) -> void:
 func _behind(m, paid_for := true) -> void:
 	var u: Vector2 = (m.world - h.world).normalized() if m.world.distance_to(h.world) > 0.01 else h.face
 	for a in [0.0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9]:
-		var p: Vector2 = m.world + u.rotated(a) * (m.r + 0.75)
+		var p: Vector2 = m.world + u.rotated(a) * (m.r + (1.1 if large() else 0.75))
 		if h._clear(p.x, p.y) and h.monsters.sees(m.world, p):
 			h.world = p
 			break
@@ -458,6 +496,8 @@ func _step_on() -> void:
 	move["pic"] = STEPS[i % STEPS.size()]
 	move["way"] = way_
 	move["i"] = i + 1
+	if large():
+		h.first.dart(was, spot, float(N["step"]) * 0.6)
 	h.glide_from(was, spot)
 	h.world = spot
 	h._turn(way_)
@@ -624,6 +664,12 @@ func roll_look(mv: Dictionary, t: float) -> Array:
 	return pic_of("big_go", [6, 8, 12][b]) if b < 3 else pic_of("roll", 7 + b)
 
 
+func roll_begins(mv: Dictionary) -> void:
+	super(mv)
+	if mv["kind"] == "asthrough" and large():
+		h.first.dart(mv["from"], mv["to"], float(mv["dur"]))
+
+
 func roll_goes(mv: Dictionary, _dt: float) -> void:
 	if mv["kind"] != "asthrough":
 		return
@@ -683,6 +729,9 @@ func _unseen_inks() -> Dictionary:
 func own_picture(_moving: bool) -> Array:
 	if str(move.get("kind", "")) == "chain":
 		return named(move["pic"], float(move["t"]) / float(N["step"]) * 0.1)
+	# (his fourth has no pictures among today's: first/assassin.gd shows it)
+	if not attack.is_empty() and int(attack["skill"]) == 0 and int(attack.get("blow", 0)) > 2:
+		return named("tap3", float(attack["age"]), false, float(attack["wind"]))
 	if attack.is_empty() or int(attack["skill"]) != 1:
 		return []
 	var t: float = float(attack["age"]) - float(attack["wind"])

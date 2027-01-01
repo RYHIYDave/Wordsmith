@@ -3,7 +3,7 @@
 # LAYING=<files of the level> (floor4v4): the same laying of it each time, else the game deals one by chance.
 # Each script of godot/scripts/first is read through first; a script error while it loads, or QUIT in the log, ends the run at once. Its log: <out dir>/log. MOVIE=<file.avi>: filmed as well.
 OUT=$(realpath -m "$1"); MOST=$2; shift 2; mkdir -p "$OUT"; cd "$(dirname "$0")/../../godot" || exit 1
-for f in scripts/first/*.gd; do
+for f in ${SKIPREAD:+none} $([ -z "$SKIPREAD" ] && ls scripts/first/*.gd); do [ -e "$f" ] || continue
   B=$(XDG_DATA_HOME=$OUT/x godot --headless --path . --check-only --script "res://$f" 2>&1 | grep -E "Parse Error|Compile Error" | head -3)
   [ -n "$B" ] && { echo "$f: $B"; exit 1; }
 done

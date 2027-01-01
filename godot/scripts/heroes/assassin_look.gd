@@ -31,6 +31,16 @@ const BONE_OF := ["2a2440", "4c4660", "756f84", "a39ca4", "cfc8bf", "ece6d6"]
 var _shade_mat: ShaderMaterial = null
 
 
+## DRAWN NEW (first/assassin.gd): what flashes round his blows is cyan, one tone, and where he has just been his own shape stands in it a moment.
+func large() -> bool:
+	return kit.h.first != null and kit.h.first.has_method("through")
+
+
+const TO_CYAN := Color(0.55, 1.0, 1.35)
+func _tint(al := 1.0) -> Color:
+	return Color(TO_CYAN, al) if large() else Color(1, 1, 1, al)
+
+
 func _dark() -> ShaderMaterial:
 	if _shade_mat == null:
 		var c: PackedByteArray = kit.h.art._cols.duplicate()
@@ -60,6 +70,11 @@ static func lies(d: Vector2) -> int:
 
 ## HE IS GONE (unseen.gd): his shade stands a moment where they saw him last.
 func _gone_from() -> void:
+	if large():
+		var was: Dictionary = kit.h.first.shade_of()
+		if not was.is_empty():
+			_shades.append({"f": was["f"], "paint": was["paint"], "at": kit.h.world, "t": -0.22, "k": "shadeGone"})
+		return
 	var art = kit.h.art
 	var n: String = str(kit._shown[0])
 	if art.lists.has(n):
@@ -68,6 +83,9 @@ func _gone_from() -> void:
 
 func _step(e: Dictionary) -> void:
 	_slits.append({"at": Vector2(e["x"], e["y"]), "w": lies(Vector2(e["dx"], e["dy"])), "t": 0.0, "z": breast(e["m"])})
+	# (through his shadow: he leaves none of himself behind)
+	if large():
+		return
 	var art = kit.h.art
 	# (where he was: as he stood there a moment ago; the first of all standing)
 	var n: String = "stand" if int(e["i"]) == 0 else str(e["pic"])
@@ -98,7 +116,7 @@ func stands_now(_dt_: float) -> void:
 	for q in _shades:
 		stand(q["k"], q["f"], q["at"], 0.0, Color(1, 1, 1, 0.95 if float(q["t"]) < SHADE_FOR * 0.7 else 0.5))
 		if _stands.has(q["k"]):
-			_stands[q["k"]].material = _dark()
+			_stands[q["k"]].material = q["paint"] if q.has("paint") else _dark()
 	for i in kit.knives.size():
 		var q: Dictionary = kit.knives[i]
 		if q["st"] != "in" or q["m"] != null:
@@ -127,7 +145,7 @@ func floor_things() -> void:
 	for q in _paid:
 		var f: Array = kit.h.art.more["things"]["paid_behind"]["at"][_paid_pic(q["t"])]
 		# (in his own grain, as on his page: one dot of it as large as one of his)
-		thing(self, f, at(q["at"], 34.0), [f[4], f[5]], Color.WHITE, 1.0)
+		thing(self, f, at(q["at"], 34.0), [f[4], f[5]], _tint(), 1.0)
 
 
 ## THE FAN AS HIS PAGE SHOWS IT, one blade beside the other from the moment they leave him: how far aside of its own line a knife is seen (so many dots of the screen between blade and blade). By the rules it flies where it flew; as the lines part, it
@@ -172,7 +190,9 @@ func _painted(c: CanvasItem) -> void:
 		if q["st"] != "in":
 			var back: Vector2 = (Iso.to_screen(0, 0) - Iso.to_screen(u.x, u.y)).normalized()
 			var room := o.distance_to(at(q.get("from", kit.h.world) if q["st"] == "out" else kit.h.world, 36.0))
-			for i in [3, 2, 1]:
+			if large():
+				_tail_of(c, o, back, 62.0 if q["st"] == "home" else minf(62.0, room - 10.0))
+			for i in [] if large() else [3, 2, 1]:
 				if q["st"] == "home" or room > 9.0 * i + 24.0:
 					thing(c, f, o + back * 9.0 * i, [f[4], f[5]], Color(1, 1, 1, [0.5, 0.3, 0.15][i - 1]), 1.0)
 		thing(c, f, o, [f[4], f[5]], Color.WHITE, 1.0)
@@ -184,7 +204,7 @@ func _painted(c: CanvasItem) -> void:
 				thing(c, f, at(q["m"].world, breast(q["m"])), [f[4], f[5]], Color.WHITE, 1.0)
 		for q in _slits:
 			var f: Array = T["slit"]["at"][int(q["w"])][clampi(floori(float(q["t"]) * 30.0 + 0.01), 0, 4)]
-			thing(c, f, at(q["at"], q["z"]), [f[4], f[5]], Color.WHITE, 1.0)
+			thing(c, f, at(q["at"], q["z"]), [f[4], f[5]], _tint(), 1.0)
 	# (MARKS ON THEIR WAY from the fallen to the next: the whole count goes in a bow from head to head, three pictures of itself behind it)
 	for q in kit.leaps:
 		var f: Array = T["tally"]["at"][clampi(int(q["n"]), 1, 10) - 1] if T.has("tally") else T["marks"]["at"][clampi(int(q["n"]), 1, 8) - 1]
@@ -219,6 +239,15 @@ func _painted(c: CanvasItem) -> void:
 			continue
 		var f: Array = T["marks"]["at"][clampi(on, 1, 8) - 1]
 		thing(c, f, at(e["m"].world, 32.0), [f[4], f[5]], Color(1, 1, 1, al), 1.0)
+
+
+## The way of a knife in the air: one clean cyan, white at its heart, tapering to a point `far` dots behind it.
+func _tail_of(c: CanvasItem, o: Vector2, back: Vector2, far: float) -> void:
+	if far < 6.0:
+		return
+	var n := back.orthogonal()
+	c.draw_colored_polygon(PackedVector2Array([o + n * 4.0, o + back * far, o - n * 4.0]), Color("#40e0ee"))
+	c.draw_colored_polygon(PackedVector2Array([o + n * 1.5, o + back * far * 0.55, o - n * 1.5]), Color("#f0ffff"))
 
 
 ## {id: [how many were last seen on it, when that came]}

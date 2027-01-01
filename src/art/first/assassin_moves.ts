@@ -109,8 +109,8 @@ const K3: Key3[] = [
   at(0, last(K2)),
   at(3, L(-2, 5, 0, 0, 8, 16), R(-32, -6, 8, 30, -14, -14), T(-26, -33, 34, 22, 40, 28, 4, 16), face(0, 6, 0), rf(-23, -10, -9, -166, -4), lf(12, -14, -13, -70, -10)),
   at(4, R(43, -5, 0, 0, -4, -10), L(-6, 5, 0, 50, 22, 14), T(24, -15, 6, 10, 14, 2, 0, 0, 0), face(0, 4, 0), rf(27, 2, 8, 20, 14), lf(-12, 20, -14, 156, -16)),
-  at(5.5, R(43, -5, 0, 0, -4, -10), L(-6, 5, 0, 62, 20, 12), T(29, -9, 26, 22, 4, -8, -4, 0, 0), face(0, 10, 0), rf(17, 10, 24, 100, 46), lf(-18, 18, -12, 164, -12)),
-  at(10, R(43, -5, 0, 0, -4, -10), L(-6, 5, 0, 62, 20, 12), T(28, -9.6, 29, 23, 4, -8, -4, 0, 0), face(0, 9, 0), rf(14, 12, 25, 112, 46), lf(-19, 18, -11, 166, -10)),
+  at(5.5, R(43, -5, 0, 0, -4, -10), L(-6, 5, 0, 62, 20, 12), T(29, -9, 26, 22, 4, -8, -4, 0, 0), face(0, 10, 0), rf(17, -13, 22, 64, 46), lf(-18, 18, -12, 164, -12)),
+  at(10, R(43, -5, 0, 0, -4, -10), L(-6, 5, 0, 62, 20, 12), T(28, -9.6, 29, 23, 4, -8, -4, 0, 0), face(0, 9, 0), rf(11, -18, 22, 72, 46), lf(-19, 18, -11, 166, -10)),
 ];
 // FOUR: both arms far behind him like folded wings, all of him on the back foot; then one straight line from the back heel to the two points, in together; and ripped apart.
 const K4: Key3[] = [
@@ -220,7 +220,7 @@ const step3 = (k: number): number => { const c = Math.max(0, Math.min(1, k)); re
 export const MOVES: Record<string, AfMove> = {
   tap1: move('tap1', 27, thenHome(K1, 4), { hit: 6, home: true, fromStand: true, swept: [['r', 6, 7]] }),
   tap2: move('tap2', 25, thenHome(K2, 4), { hit: 4, home: true, swept: [['l', 4, 5]], after: { move: 'tap1', t: 12 * FR } }),
-  tap3: move('tap3', 25, thenHome(K3, 4), { hit: 4, home: true, swept: [['r', 4, 5]], after: { move: 'tap2', t: 10 * FR } }),
+  tap3: move('tap3', 25, thenHome(K3, 4), { hit: 4, home: true, swept: [['r', 4, 4], ['r', 5, 5]], after: { move: 'tap2', t: 10 * FR } }),
   tap4: move('tap4', 35, thenHome(K4, 6, 10), { hit: 7, home: true, swept: [['r', 7, 7], ['l', 7, 7], ['r', 9, 11], ['l', 9, 11]], after: { move: 'tap3', t: 10 * FR } }),
   hold: move('hold', 4, SINKS, { hit: 3, fromStand: true, sink: [0, 24, 52, 99], cape: (t) => ({ air: [-0.25, 0, 0.55 * over(t, 0, 2)], floats: 1.4 }) }),
   hold_end: move('hold_end', 31, BEHIND, { hit: 7, home: true, sink: [99, 99, 99, 99, 62, 42, 20], swept: [['r', 14, 15]], cape: (t) => ({ air: [-0.5, 0, over(t, 3, 5) * 0.2 - 0.5 * over(t, 7, 9)] }) }),
