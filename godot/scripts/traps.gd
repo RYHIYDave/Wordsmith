@@ -202,7 +202,7 @@ func _fly(dt: float) -> void:
 		d["pos"] += d["dir"] * step
 		d["left"] -= step
 		var p: Vector2 = d["pos"]
-		var gone: bool = d["left"] <= 0.0 or not map.open_at(floori(p.x), floori(p.y))
+		var gone: bool = d["left"] <= 0.0 or not map.sight_at(floori(p.x), floori(p.y))
 		if not gone and hero.alive and hero._act != "lunge" and p.distance_to(hero.world) <= DART["r"] + HERO_R:
 			hero.trap_by = "a dart trap"
 			hero.hurt(hero.max_life * DART["share"], true)

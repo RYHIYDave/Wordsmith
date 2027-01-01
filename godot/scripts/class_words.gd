@@ -12,15 +12,16 @@
 ##     from floor 1, its melds at the bench). What a save already holds is kept and works. Reaping, for a later Necromancer, is not
 ##     named there and stays in everyone's pool.
 ##   THE TABLE (assets/words/class_words.json `of`): a hero -> the word it unlocks. One line each (a Necromancer -> Reaping later).
-##   BUYING (shop.gd: a purchase, a restore, or the stand-in shop's `--shop=fake`): one copy of the word into his words, once per save
-##     (the save's meta `classWords`, main.gd class_words_given); a save that already owns the hero gets it the first time it loads.
-##   FROM FLOOR 1 (loot.gd tilt_word, roll_word_stock): for a player who owns the hero, the word is one more among the words a level
+##   A WORD IS NEVER HANDED OVER, ONLY ADDED TO THE POOL (the owner, 28 Dec 2026: “From now on, I don't want any characters to start with any words in their inventory. If you have a new
+##     character, there shouldn't be any words in your inventory. All it does is it takes that word and adds it to the pool.”): unlocking a hero, every hero of that player can find the word and
+##     buy it at the wordsmith's, from level 6 on (loot.gd DAMAGE_ONLY_TO). The first word a hero has is the wordsmith's, home from level 1. check_no_words.gd.
+##   FROM LEVEL 6 (loot.gd tilt_word, roll_word_stock): for a player who owns the hero, the word is one more among the words a level
 ##     gives (dropped, carried by monsters, on the wordsmith's shelf), wherever it is not among them already. A non-owner's game is
 ##     exactly as before: no roll is made for him that was not made before (save that Hexing is no longer among his words: OWNERS ALONE).
 ##   NO SHOP (a computer build, the checks without `--shop=fake`): nothing is locked, but nothing has been BOUGHT either, so no word
 ##     is given and none drops: the game is exactly as before. Only a store's purchase (or the stand-in's) unlocks a word. EXCEPT
 ##     on the iPhone and the Windows copy (an exported app, not the editor), where every paid hero counts bought until the iPhone
-##     shop goes on: his word, 13 Dec 2026 (FREE_WITHOUT_SHOP, below sync()). Android unchanged.
+##     shop goes on: his word, 13 Dec 2026 (FREE_WITHOUT_SHOP, below sync()); on Android as well while every hero is open.
 ##   SMOKING (Dexterity), the Tinkerer's. In front: what it hits is Smoked 3 s: it loses sight of him beyond 2 tiles and misses 40%
 ##     of its blows (a boss half as often, and it never loses him). Behind: a Smoke Cloud 4 s where the attack lands; while he
 ##     stands in it, enemies outside it cannot target him. On a monster: its blows blind him, a dark vignette 1.5 s.
@@ -81,7 +82,7 @@ static func _smoke_texts() -> void:
 		w["_frontText"] = str(w["frontText"])
 		w["_behindText"] = str(w["behindText"])
 	var on := smoke_card_boss_on()
-	w["frontText"] = str(w["_frontText"]) + (" A boss never loses sight of you and misses 20% of its attacks." if on else "")
+	w["frontText"] = str(w["_frontText"]) + (" A boss never loses sight of you and misses 20% of attacks." if on else "")
 	w["behindText"] = str(w["_behindText"]) + (" A boss can still target you." if on else "")
 
 
@@ -135,8 +136,8 @@ static func sync(shop) -> void:
 ## the Windows copy) every paid hero counts as bought until the iPhone shop goes on. ... Android is unchanged: there they still have
 ## to be bought."
 ##   So: in an EXPORTED app (not the editor: every check and film is as before) on iOS or Windows, with no shop open, every hero of
-## the table counts bought (its word given once, dropping from floor 1, its melds at the bench). Never on Android (the Play shop
-## decides there, and one that failed to start hands nothing out). With the iPhone shop switched on (shop.gd IOS_SHOP, `--iosshop=1`)
+## the table counts bought (its word dropping from level 6, its melds at the bench). On Android too while every hero is open (28 Dec 2026, all_free); the heroes sold, the Play shop
+## decides there, and one that failed to start hands nothing out. With the iPhone shop switched on (shop.gd IOS_SHOP, `--iosshop=1`)
 ## the shop decides again, as built, even if the App Store did not answer. `--shop=fake`: the stand-in shop is open, so as before.
 ##   For a check from the editor: `--asapp=iOS` (or Windows, Android) plays this run as an exported app on that system;
 ## `--freeowners=0` (or 1) for a run over the switch.
@@ -165,11 +166,13 @@ static func app_os() -> String:
 	return str(_as_app)
 
 
-## Whether every hero counts bought here: the switch on, an exported app on iOS or Windows, no shop open, and not the iPhone shop
-## switched on.
+## Whether every hero's word is in the pool here: an exported app while every hero is open (shop.gd ALL_HEROES_OPEN), on iOS, Android and Windows alike (28 Dec 2026). The heroes sold again: on iOS
+## and Windows as long as there is no shop there, on Android what is bought.
 static func all_free(shop) -> bool:
 	if not free_on() or not on():
 		return false
+	if load("res://scripts/shop.gd").ALL_HEROES_OPEN:
+		return app_os() in ["iOS", "Android", "Windows"]
 	if not app_os() in ["iOS", "Windows"]:
 		return false
 	if shop != null and (bool(shop.get("on")) or bool(shop.get("ios"))):
@@ -477,7 +480,8 @@ static func tilt(loot, w: String, rng: RandomNumberGenerator = null) -> String:
 	if not on() or bought.is_empty():
 		return w
 	var here: Array = loot.drops_at(loot.power())
-	var add := extra_here(loot, here)
+	# (none of them on the portal's levels 1 to 5: loot.gd early_level)
+	var add := [] if loot.early_level() else extra_here(loot, here)
 	if add.is_empty():
 		return w
 	var n := maxi(1, here.size())
@@ -496,98 +500,23 @@ static func stock_pool(loot, pool: Array) -> Array:
 	return pool
 
 
-# --- buying: the one copy ---
+# --- buying ---
 
-## THE ONE COPY (main.gd: as the game proper begins, a hero continued or a new one begun, and as a hero is bought): for each hero the
-## player owns whose word this save has not had, the word into his words, and the save told. Not for a test hero (the level select,
-## the practice room): theirs is not saved.
-static func settle(main) -> Array:
-	var given: Array = []
-	if not on() or main == null or main.loot == null:
-		return given
-	if bool(main.get("practice")) or int(main.get("trial")) > 0:
-		return given
-	for c in table():
-		if not bought.has(c) or main.class_words_given.has(c):
-			continue
-		var w := str(table()[c])
-		main.class_words_given[c] = true
-		main.loot.gain_word(w, false)
-		var nm := str(Words.word(w)["name"]).to_upper()
-		main.loot.say("The %s's word is yours: %s." % [str(Words.data()["classes"].get(c, {}).get("name", c.capitalize())), nm], main.loot.word_color(w))
-		# (its moment heard: the new sound batch, sfx.gd NEW_SOUNDS)
-		if main.get("sfx") != null:
-			main.sfx.play_new("word_gift", -2.0)
-		given.append(w)
-	return given
+## (main.gd _ready) A HERO SAVED BEFORE 28 DEC 2026, level 1 not done, with the words he was handed at his beginning: those in his pouch are taken back. One he has set in an attack or burned
+## stays his, and so does every one of a hero past level 1. Nothing else could have given him a word: the ring is dark.
+static func take_back(main) -> void:
+	var loot = main.loot
+	if on() and int(loot.cleared) <= 0 and not loot.ring_lit:
+		for c in table():
+			loot.words.erase(str(table()[c]))
 
 
-## A BOUGHT HERO'S OWN WORD, EACH (A SAVE EACH's find: the one copy is the save's, given to whoever is in play, so that with a save
-## each no other hero of that class has it): each NEW hero of a bought class begins with one copy of his class's own word (a new
-## Warlock with Hexing, a new Tinkerer with Smoking, a new Brawler with Charging), given once to that hero and marked in his own run
-## (save.gd `ownWord`), never in meta, whatever meta's classWords says. A hero of a bought class saved before it gets his copy once,
-## the first time he is brought back, unless he holds that word already: among his words, set in one of his moves, or burned on a
-## piece of his gear or his bag, alone or a part of a meld (words.gd parts_of). The one copy given at buying, to the hero in play,
-## is as it was (settle). ON since 15 Dec 2026: asked by pop-up whether every new Warlock, Tinkerer and Brawler should begin with
-## their own word, his pick: “Yes, their own word each (Recommended)”. `--ownwordeach=1` (or `0`) for a run, through main.gd
-## _arg. Checked in check_save_each.gd (`--only=saveeach`, part 8).
-static var OWN_WORD_EACH := true
-
-
-static func own_on(main) -> bool:
-	if main != null and main.has_method("_arg") and main._arg("ownwordeach") != "":
-		return main._arg("ownwordeach") == "1"
-	return OWN_WORD_EACH
-
-
-## (main.gd settle_class_words) The hero in play's own word, once: `fresh` a hero just begun (given), else one brought back (given
-## unless he holds it). Returns the word given, or "".
-static func own_word(main, fresh: bool) -> String:
-	if not own_on(main) or main == null or main.loot == null or main.hero == null:
-		return ""
-	if bool(main.get("practice")) or int(main.get("trial")) > 0 or main.own_word_given:
-		return ""
-	var c: String = main.hero.cls
-	var w := word_of(c)
-	if w == "" or not bought.has(c):
-		return ""
-	main.own_word_given = true
-	if not fresh and holds(main, w):
-		return ""
-	main.loot.gain_word(w, false)
-	main.loot.say("Your %s's own word: %s." % [str(Words.data()["classes"].get(c, {}).get("name", c.capitalize())), str(Words.word(w)["name"]).to_upper()], main.loot.word_color(w))
-	return w
-
-
-## Whether the hero in play holds a word: among his words, set in a move, burned on his gear or in his bag; alone or in a meld.
-static func holds(main, w: String) -> bool:
-	var has := func(x) -> bool: return x is String and (x == w or Words.parts_of(x).has(w))
-	for x in main.loot.words:
-		if int(main.loot.words[x]) > 0 and has.call(x):
-			return true
-	var L = main.hero.loadout
-	for side in [L.front, L.behind]:
-		for slot in side:
-			for x in (slot if slot is Array else [slot]):
-				if has.call(x):
-					return true
-	var pieces: Array = main.loot.bag.duplicate()
-	for k in main.loot.gear:
-		pieces.append(main.loot.gear[k])
-	for it in pieces:
-		if it is Dictionary:
-			for x in it.get("words", []):
-				if has.call(x):
-					return true
-	return false
-
-
-## The line on a paid hero's card (class_cards.gd): "+ the word Hexing"; "" for a hero with none, the switch off.
+## The line on a paid hero's card (class_cards.gd): "Adds HEXING to the words you can find"; "" for a hero with none, the switch off.
 static func card_line(cls: String) -> String:
 	var w := word_of(cls)
 	if w == "":
 		return ""
-	return "+ the word %s" % str(Words.word(w)["name"])
+	return "Adds %s to the words you can find" % str(Words.word(w)["name"]).to_upper()
 
 
 ## The colour of a word, for the cards.
@@ -611,13 +540,13 @@ static func resolve(r: Dictionary, front: Array, behind: Array, lines: Array, ha
 	var C: Dictionary = T()["charge"]
 	if has.call(front, "smoking"):
 		r["smoke"] = minf(float(S["missMost"]), float(S["miss"]) + 0.001 * grows_by.call(front, "smoking"))
-		lines.append("Smoking: what it hits is Smoked for %s s: it loses sight of you beyond %s tiles and misses %s of its attacks." % [_n(S["secs"]), _n(S["sight"]), _p(r["smoke"])])
+		lines.append("Smoking: every enemy hit is Smoked for %s s: a Smoked enemy loses sight of you beyond %sm and misses %s of attacks." % [_n(S["secs"]), _n(S["sight"]), _p(r["smoke"])])
 	if has.call(front, "charging"):
 		r["charge"] = minf(float(C["moreMost"]), float(C["more"]) + 0.001 * grows_by.call(front, "charging"))
-		lines.append("Charging: lunges you up to %s tiles at the enemy first; after a lunge of %s tiles or more it hits %s harder." % [_n(C["far"]), _n(C["min"]), _p(r["charge"])])
+		lines.append("Charging: lunges you up to %sm at the enemy first; after a lunge of %sm or more, the attack deals %s more damage." % [_n(C["far"]), _n(C["min"]), _p(r["charge"])])
 	if has.call(behind, "smoking"):
 		r["smoke_cloud"] = minf(float(S["cloudMost"]), float(S["cloud"]) + float(S["cloudGrow"]) * grows_by.call(behind, "smoking"))
-		lines.append("of Smoke: leaves a Smoke Cloud for %s s; while you stand in it, enemies outside cannot target you." % _n(snappedf(r["smoke_cloud"], 0.1)))
+		lines.append("of Smoke: leaves a Smoke Cloud for %s s; while you stand inside, enemies outside cannot target you." % _n(snappedf(r["smoke_cloud"], 0.1)))
 	# (FINISHER, with the Brawler's combos on: in front, every third use lands again; behind, every third use the harder)
 	if B5.on() and has.call(front, "finisher"):
 		var Fn: Dictionary = T()["finish"]

@@ -1,6 +1,6 @@
 ## NOTHING UNSEEN IN THE WAY IN TOWN (town_feet.gd), every step a finger's: `--only=townwalk --shots=<ABS dir> --phone=1266x585 --touch=1`
 ##   the ground   every spot of the hall's floor where he cannot stand has a thing beside it that is painted there, or a wall; every such thing is seen
-##   the rounds   round the Trial Stone, the wordsmith's ring, the mystic's stall, the smithy, before the portal: he stops nowhere but at what he sees
+##   the rounds   round the Record Stone, the wordsmith's ring, the mystic's stall, the smithy, before the portal: he stops nowhere but at what he sees
 ##   the ways     from the portal straight to every station: he slides round what stands between and gets there
 ##   the middle   where the stone and the pillar stood: he walks across it both ways, and nothing is left there
 ## A line a thing, OK or WRONG; then TOWNWALK: n lines, n WRONG. `--pictures=1`: the hall whole, with and without what is closed drawn over it.
@@ -58,7 +58,7 @@ func _why(p: Vector2, r := 0.3) -> String:
 			return str(q[4])
 	var s := _stone()
 	if s != Vector2.INF and absf(p.x - s.x) < 0.74 + r and absf(p.y - s.y) < 0.26 + r:
-		return "the Trial Stone"
+		return "the Record Stone"
 	var H := Rect2(Feet.HALL)
 	if not H.grow(-r - 0.02).has_point(p):
 		return "a wall"
@@ -119,7 +119,7 @@ func _oval(c: Vector2, rx: float, ry: float, k := 20) -> Array:
 
 func _rounds() -> void:
 	var s := _stone()
-	for q in [["the Trial Stone", _oval(s, 1.25, 1.0)], ["the wordsmith's ring", _oval(Vector2(9.5, 14.5), 3.0, 3.0)], ["within the ring", _oval(Vector2(9.5, 15.0), 1.15, 1.35)], ["the mystic's stall", _oval(Vector2(19.5, 12.3), 2.2, 2.3)],
+	for q in [["the Record Stone", _oval(s, 1.25, 1.0)], ["the wordsmith's ring", _oval(Vector2(9.5, 14.5), 3.0, 3.0)], ["within the ring", _oval(Vector2(9.5, 15.0), 1.15, 1.35)], ["the mystic's stall", _oval(Vector2(19.5, 12.3), 2.2, 2.3)],
 		["the smithy", _oval(Vector2(19.8, 7.9), 1.5, 1.4)], ["the portal's front", [Vector2(12.4, 8.8), Vector2(13.2, 8.2), Vector2(14.2, 8.0), Vector2(15.2, 8.4), Vector2(16.2, 9.2), Vector2(14.4, 9.4), Vector2(12.4, 8.8)]],
 		["the stash and the boards", [Vector2(11.4, 17.6), Vector2(13.4, 17.4), Vector2(17.6, 16.6), Vector2(17.6, 19.4), Vector2(14.0, 19.5), Vector2(15.5, 18.0), Vector2(13.4, 17.4)]], ["the corner by the hatch", _oval(Vector2(20.5, 18.5), 1.0, 1.0)]]:
 		h.world = M._free_near(q[1][0])

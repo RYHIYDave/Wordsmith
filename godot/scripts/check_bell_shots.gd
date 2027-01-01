@@ -71,7 +71,7 @@ func _hero(cls: String, tap: String, hold: String) -> void:
 	M.set_class(cls, true)
 	await _run(0.3)
 	if cls == "mage":
-		h.talents = ["ball", "spear", "beam"]
+		h.talents = ["ball", "spear"]
 		h.picks = {"@tap": tap, "@hold": hold}
 		h.talents_changed()
 		h.swap()
@@ -137,7 +137,6 @@ func run(main, hero, floor_n: int) -> void:
 		["mage", "wave", "orb", 0, "the Mage's wave"],
 		["mage", "ball", "orb", 0, "the Mage's ball"],
 		["mage", "spear", "orb", 0, "the Mage's spear"],
-		["mage", "wave", "beam", 1, "the Mage's beam"],
 		["ranger", "", "", 0, "the Ranger's shot"],
 		["warlock", "", "", 0, "the Warlock's hellbolt"],
 		["warrior", "", "", -1, "the Warrior's thrown axe"],

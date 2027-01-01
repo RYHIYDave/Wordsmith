@@ -39,6 +39,14 @@ const DEAD := 0.18
 const AT_HAND := ["melee", "vblow"]
 ## (game/lock.ts LOCK)
 const LOCK := {"take": 10.0, "keep": 12.5, "lostFor": 0.8, "switchBy": 1.5, "cone": 0.85, "ahead": 10.0}
+## (AN AWAKE BOSS, 26 Dec 2026, the owner's words of the Warden: “The auto aim on the warden didn’t work correctly”: taken from as far as he is seen, kept farther, and not left
+## for his small ones unless one of those is at the hero already. Ten tiles was less than the screen shows, and past it a tap went wherever the hero faced)
+const LOCK_BOSS := {"take": 18.0, "keep": 21.0}
+## (a shot is sent where he will be when it comes: no more than so many seconds and tiles ahead)
+static var LEAD := {"secs": 0.9, "far": 2.2}
+var _went := Vector2.ZERO
+var _went_of = null
+var _went_at := Vector2.ZERO
 ## (game/state.ts AIM_MODES, in the order the switch goes through them; ui/panels.ts aimLabel)
 const MODES := ["auto", "tap", "face", "one"]
 const LABEL := {"auto": "ATTACKS: AUTO AIM", "tap": "ATTACKS: WHERE YOU TAP", "face": "ATTACKS: THE WAY YOU FACE", "one": "ATTACKS: ONE HAND"}
@@ -521,7 +529,8 @@ func _press(action: String) -> void:
 func _thumb_heard(h) -> bool:
 	if not on or h == null or not h.alive or main._title != null or main._cards != null:
 		return false
-	return (main._mini != null and (main._mini.open == "pause" or main._mini._resume_at >= 0)) or (main._inv != null and main._inv.visible) or h.scene_pace > 0.0
+	return (main._mini != null and (main._mini.open == "pause" or main._mini._resume_at >= 0)) or (main._inv != null and main._inv.visible) or h.scene_pace > 0.0 \
+		or (main.potion_lesson != null and main.potion_lesson.state == "thin")
 
 
 ## `keep`: a thumb still on the glass stays what it was (the pause, the bag or a film over the game: the stick pushed before is pushed
@@ -538,6 +547,23 @@ func _release_all(keep := false) -> void:
 		stick["active"] = false
 	aim["active"] = false
 	errand = {}
+
+
+## Every finger on the glass forgotten, and what it had begun (potion_lesson.gd: the game stops under them): one still lying there does nothing till it is put down anew.
+func drop_all() -> void:
+	_release_all()
+	stick["dx"] = 0.0
+	stick["dy"] = 0.0
+	aim["held"] = false
+	_tap = null
+	_poke = null
+	_flick = null
+	_swipehold = null
+	_last_flick = {}
+	_ui = {}
+	_grown = {}
+	_on_flask = {}
+	_on_slab = {}
 
 
 ## (the app put away: no thumb is on the glass when it comes back, whatever was heard of its lifting)
@@ -626,18 +652,31 @@ func _lock_update(dt: float):
 		# (what goes for his enemies on its own sees them so too: monsters.gd friend_sees, the Drowned Eye's tentacles off his stone)
 		var in_sight: bool = cur.seen and main._monsters.friend_sees(h.world, cur)
 		_lost = 0.0 if in_sight else _lost + dt
-		if h.world.distance_to(cur.world) > LOCK["keep"] or _lost > LOCK["lostFor"] or cur.state == "sleep":
+		if h.world.distance_to(cur.world) > (LOCK_BOSS["keep"] if cur.boss else LOCK["keep"]) or _lost > LOCK["lostFor"] or cur.state == "sleep":
 			cur = null
 	var best = null
 	var bd := INF
+	var big = null
+	var bigd := INF
 	for m in main._monsters.list:
 		if not is_instance_valid(m) or m.dead or not m.seen or m.state == "sleep" or not main._monsters.friend_hurts(m):
 			continue
 		var d: float = h.world.distance_to(m.world)
-		if d > LOCK["take"] or d >= bd or not main._monsters.friend_sees(h.world, m):
+		if d > (LOCK_BOSS["take"] if m.boss else LOCK["take"]) or d >= (minf(bd, bigd) if not m.boss else bigd) or not main._monsters.friend_sees(h.world, m):
 			continue
-		bd = d
-		best = m
+		if m.boss:
+			big = m
+			bigd = d
+		else:
+			bd = d
+			best = m
+	# (the boss, unless one of the others is at the hero: LOCK_BOSS)
+	if big != null and (best == null or bd >= bigd or bd > float(best.def.get("range", 1.0)) + float(best.r) + REACH_MORE):
+		best = big
+		bd = bigd
+		if cur != big:
+			_lost = 0.0
+		cur = big
 	var at_him: bool = AIM_REACH and best != null and cur != null and bd < h.world.distance_to(cur.world) \
 		and bd <= float(best.def.get("range", 1.0)) + float(best.r) + REACH_MORE
 	if best != null and best != cur and (cur == null or at_him or bd < h.world.distance_to(cur.world) - LOCK["switchBy"]):
@@ -662,7 +701,26 @@ func _placed(m, i: int) -> Vector2:
 	var k := str(_skill(i)["kind"])
 	if h.kit != null and (k == "volley" or (k == "vialtoss" and not VIAL_AT_LOCK)):
 		return h.kit._aim(99.0, k, -2)
+	# (what flies is sent where he will be: LEAD)
+	if m == _went_of and _went != Vector2.ZERO:
+		var fast := float(h.loadout.r(i).get("proj_speed", 0.0))
+		if fast > 0.0:
+			var wind := float(h.kit._def(i).get("windup", 0.0)) if h.kit != null else 0.0
+			return m.world + (_went * minf(LEAD["secs"], wind + h.world.distance_to(m.world) / fast)).limit_length(LEAD["far"])
 	return m.world
+
+
+## Which way, and how fast, the one locked onto goes: tiles a second, a little evened out.
+func _watch(dt: float) -> void:
+	if lock == null or not is_instance_valid(lock) or dt <= 0.0:
+		_went_of = null
+		return
+	if _went_of != lock:
+		_went_of = lock
+		_went = Vector2.ZERO
+	else:
+		_went = _went.lerp(((lock.world - _went_at) / dt).limit_length(8.0), 1.0 - exp(-dt * 10.0))
+	_went_at = lock.world
 
 
 # --- each frame ---
@@ -682,6 +740,7 @@ func _process(dt: float) -> void:
 		# (AUTO AIM WITH A MOUSE: each blow at the one locked onto, as a phone's AUTO AIM; none, the mouse)
 		if auto:
 			var locked = _lock_update(dt)
+			_watch(dt)
 			h.touch_aim = {0: _placed(locked, 0), 1: _placed(locked, 1)} if locked != null else {}
 		queue_redraw()
 		return
@@ -719,6 +778,7 @@ func _process(dt: float) -> void:
 		errand = {}
 	if mode == "auto" or mode == "one":
 		var locked = _lock_update(dt)
+		_watch(dt)
 		# (ONE HAND WITH THE NEAR ONE, the launch audit of 13 Dec 2026: the Brawler's quick blow ("vblow") is a blow at hand as the
 		# Warrior's is, so the one in reach is taken first for it too; without it his blow kept to the one locked onto farther off,
 		# carrying him to it, and on ONE HAND all 16 attacks went past the one beside him: check_one_hand.gd)
@@ -751,6 +811,7 @@ func _process(dt: float) -> void:
 			asked = ["quick", aims.get(0, h.world + h.face)]
 	elif mode == "face":
 		var locked = _lock_update(dt)
+		_watch(dt)
 		if locked != null:
 			aims[0] = _placed(locked, 0)
 			aims[1] = _placed(locked, 1)

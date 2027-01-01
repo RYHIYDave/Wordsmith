@@ -351,9 +351,9 @@ func _turns(c: String, table: Dictionary = TURNS[c]) -> void:
 				h.kit._plant(1, h.world + Vector2(1.0, 0.6), 1.0)
 				await _run(1.4)
 		if name == "sidestep_two":
-			load("res://scripts/heroes/six_arms.gd")._as(M.loot.gear["mainhand"], "Twin Swords")
+			load("res://scripts/heroes/six_arms.gd").arm(M.loot, "two")
 			M.loot.derive()
-			h.dress(M.loot.gear["mainhand"])
+			h.dress(M.loot.gear["mainhand"], M.loot.gear["offhand"])
 			await _run(0.2)
 		h.unhurt = true
 		var spot: Vector2 = h.world

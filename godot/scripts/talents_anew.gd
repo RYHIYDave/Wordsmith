@@ -506,7 +506,7 @@ func draw(h, level: int, t: float, dt: float) -> void:
 			if shaped:
 				Shapes.weapon(I, n["drawn"], d["id"], took, P.sel == d["id"], _low())
 				continue
-			S.button(I, r, "YOURS" if took else "SWAP", took, "slate", P.sel == d["id"])
+			S.button(I, r, "SELECTED" if took else "SELECT", took, "slate", P.sel == d["id"])
 			if P.sel == d["id"] and not took:
 				I.draw_rect(r.grow(3.0), S.CYAN, false, 3.0)
 			continue
@@ -742,7 +742,7 @@ func draw_card(h, level: int, gold: int, in_town: bool, own: int) -> Array:
 			if live:
 				out.append([full, "tal_take", d["id"]])
 	elif took:
-		var word := "YOURS" if weapon else "TAKEN"
+		var word := "SELECTED" if weapon else "TAKEN"
 		P.foot = word
 		var no := Talents.unlearn_problem(h.cls, h.talents, d["id"])
 		var ww := S.width(word, n)
@@ -765,7 +765,7 @@ func draw_card(h, level: int, gold: int, in_town: bool, own: int) -> Array:
 				P.foot += " " + no.to_upper()
 				plain.call(no, S.DIM, r)
 	elif why == "":
-		_button(full, "SWAP TO IT (NO POINT)" if weapon else "TAKE (1 POINT)", false, "pink", full.has_point(I._mouse))
+		_button(full, "SELECT (FREE)" if weapon else "TAKE (1 POINT)", false, "pink", full.has_point(I._mouse))
 		out.append([full, "tal_take", d["id"]])
 	else:
 		P.foot = why.to_upper()
@@ -783,16 +783,23 @@ func draw_ask(h, gold: int, price_level: int) -> Array:
 		return []
 	var price := Talents.unlearn_price(price_level)
 	var short := gold < price
-	var said := "%d gold" % price + (". You have %d." % gold if short else "")
+	var said := "Undo costs %d gold" % price + (". You have %d gold." % gold if short else "")
 	P.ask_said = said
 	var u := _u()
 	var n := _low()
-	var w := minf(330.0 * u, I._hw() - 40.0)
+	var w := minf(420.0 * u, I._hw() - 40.0)
 	var ls: Array = S.wrap(said, w - 40.0, n)
 	var hh := 52.0 * u + ls.size() * _step() + S.THUMB + 10.0
 	var r := Rect2(roundf((I._hw() - w) / 2.0), roundf((I._vh() - hh) / 2.0), w, hh)
 	S.panel(I, r)
-	S.text(I, Vector2(r.get_center().x, r.position.y + 16.0 * u), "ARE YOU SURE?", Color.WHITE, n + 1, "c")
+	# (what he has, at the right of the title: his gold is not on the play screen; with too little of it the line under it says so)
+	if short:
+		S.text(I, Vector2(r.get_center().x, r.position.y + 16.0 * u), "ARE YOU SURE?", Color.WHITE, n + 1, "c")
+	else:
+		var has := "GOLD: %d" % gold
+		var tn := S.fit("ARE YOU SURE?", w - 46.0 - S.width(has, n), [n + 1, n])
+		S.text(I, Vector2(r.position.x + 16.0, r.position.y + 16.0 * u), "ARE YOU SURE?", Color.WHITE, tn)
+		S.text(I, Vector2(r.end.x - 16.0, r.position.y + 16.0 * u + 3.5 * (tn - n)), has, S.GOLD, n, "r")
 	for i in ls.size():
 		S.text(I, Vector2(r.get_center().x, r.position.y + 50.0 * u + i * _step()), ls[i], S.GOLD, n, "c")
 	var bw := floorf((w - 26.0) / 2.0)

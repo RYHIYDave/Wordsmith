@@ -440,10 +440,10 @@ func _pieces() -> void:
 	_line(c1 == [B5.CARDS["fourthglobe"]] and c2 == [B5.CARDS["lastround"]] and not (c1[0] + c2[0]).to_lower().contains("globe"),
 		"the cards: \"%s\" / \"%s\"" % [c1[0], c2[0]])
 	var made = M.loot.unique_piece("fourthglobe")
-	var held := {"bag": [{"unique": "fourthglobe", "name": B5.PIECE_OLD}], "gear": {"mainhand": {"unique": "fourthglobe", "name": B5.PIECE_OLD}}}
+	var held := {"bag": [{"unique": "fourthglobe", "name": B5.PIECE_OLD[1]}], "gear": {"mainhand": {"unique": "fourthglobe", "name": B5.PIECE_OLD[0]}}}
 	B5.rename_pieces(held)
-	_line(str(M.loot._uniques["defs"]["fourthglobe"]["name"]) == "The Hat Trick" and made != null and str(made["name"]) == "The Hat Trick"
-		and str(held["bag"][0]["name"]) == "The Hat Trick" and str(held["gear"]["mainhand"]["name"]) == "The Hat Trick",
+	_line(str(M.loot._uniques["defs"]["fourthglobe"]["name"]) == "Hat Trick" and made != null and str(made["name"]) == "Hat Trick"
+		and str(held["bag"][0]["name"]) == "Hat Trick" and str(held["gear"]["mainhand"]["name"]) == "Hat Trick",
 		"the piece's name: \"%s\" (its id fourthglobe), on a new one (\"%s\") and on one a save holds (\"%s\")" % [M.loot._uniques["defs"]["fourthglobe"]["name"], made["name"] if made != null else "", held["bag"][0]["name"]])
 	if made != null:
 		await _hat_pic(made)
@@ -503,23 +503,15 @@ func _hat_pic(it: Dictionary) -> void:
 	await _run(0.2)
 
 
-## TONIGHT'S GAME (release/15-dec): a new Brawler's own word (OWN_WORD_EACH) Finisher, one copy; the bench melds no new Charging,
+## THE BRAWLER'S WORD is Finisher, never handed over (check_no_words.gd); the bench melds no new Charging,
 ## and Finisher melds with nothing; Charging's card kept.
 func _words_tonight() -> void:
 	var Wd := preload("res://scripts/words.gd")
-	var was_b: Dictionary = CW.bought.duplicate()
-	CW.bought["brawler"] = true
-	var spare := int(M.loot.words.get("finisher", 0))
-	M.own_word_given = false
-	var got: String = CW.own_word(M, true)
-	var one: bool = int(M.loot.words.get("finisher", 0)) == spare + 1 and int(M.loot.words.get("charging", 0)) == 0
-	M.loot.words["finisher"] = spare
-	CW.bought = was_b
-	_line(got == "finisher" and one, "a new Brawler's own word: %s, one copy (%s), no Charging" % [got, one])
+	_line(CW.word_of("brawler") == "finisher", "the word the Brawler adds: %s" % CW.word_of("brawler"))
 	var p1: String = Wd.meld_problem("charging", "frost")
 	var p2: String = Wd.meld_problem("finisher", "frost")
 	var card: String = CW.card_line("brawler")
-	_line(card.contains("Finisher") and not card.contains("Charging"), "the Brawler's class card: \"%s\"" % card)
+	_line(card.contains("FINISHER") and not card.contains("CHARGING"), "the Brawler's class card: \"%s\"" % card)
 	_line(p1 == B5.BENCH and p2 == "Finisher does not meld", "the bench: Charging with Frost \"%s\"; Finisher with Frost \"%s\"" % [p1, p2])
 
 

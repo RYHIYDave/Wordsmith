@@ -412,7 +412,7 @@ func _pulls(who) -> bool:
 ## (every second time he shouts he stands his ground before the trumpet, and shoots into its mouth; and has only then to go)
 var _dares := {}
 func _dare(boss) -> bool:
-	if kind != "crier" or not far or boss.h2 == null or boss.h2.get("move") != "shout" or float(boss.h2.t) > float(boss.h2.SILENCE["breath"]) - 0.04 or boss.h2.K.has("dented") or boss.h2.bent >= 3 or h.world.distance_to(boss.world) < 4.6:
+	if kind != "crier" or not far or boss.h2 == null or boss.h2.get("move") != "shout" or float(boss.h2.t) > float(boss.h2.BLAST["breath"]) - 0.04 or boss.h2.K.has("dented") or boss.h2.bent >= 3 or h.world.distance_to(boss.world) < 4.6:
 		return false
 	var n: int = boss.h2.told["shout"][0]
 	if not _dares.has(n):

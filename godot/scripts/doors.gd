@@ -52,10 +52,10 @@ const LINES := {
 	"cantor": ["Hear the hymn.", "Your echo is mine now.", "Sing with me. Scream with me."],
 	"stag": ["HRRAAAWWNN!", "BRRRAAAWN!", "HAAARRRNN!"],
 	"eye": ["You are seen.", "Drown.", "The siege is my dream. Sleep in it."],
-	# (ACT 2, THE HUSH: the Crier has no voice, the Hush took it first; floor 12's Rat King, in a hundred stolen voices; floor 13's
+	# (ACT 2, THE HUSH: the Crier speaks by his horn; floor 12's Rat King, in a hundred stolen voices; floor 13's
 	# pair, the Scraper the one that greets; floor 14's Physician; floor 15's the Palimpsest, and the Censor, his mouth a bar of ink,
 	# saying nothing: a silence over him as his name comes up)
-	"crier": ["..."],
+	"crier": ["HROOOOOOOM!"],
 	"ratking": ["Hear ye! Hear ye! ...Squeak!", "Who's there? Who's there? Who's there?", "A hundred voices. Yours makes a hundred and one."],
 	"scraper": ["Klak. Klak. Skrrrrrrtch...", "Skrrrrrrrrtch.", "Klak-klak-klak..."],
 	"physician": ["Say ah.", "Hold still. This won't hurt.", "Your last words, please."],
@@ -144,13 +144,13 @@ func _process(dt: float) -> void:
 			if hero.world.distance_to(at) <= AGGRO and monsters.sees(hero.world, at + (hero.world - at).normalized() * 0.7):
 				d["told"] = true
 				if main.loot != null:
-					main.loot.say("A sealed door. It wants %s." % _word_name(d.get("word", "")).to_upper(), OMEN)
+					main.loot.say("A sealed door. Hit the door with an attack that carries the word %s to open the door." % _word_name(d.get("word", "")).to_upper(), OMEN)
 		# (THE MIX: a lever's gate, down: the first time it is seen from near, a line says what it is)
 		if kind == "gate" and int(d["want"]) == 0 and not d.get("told", false) and hero.alive:
 			var gat := Vector2(d["middle"]["x"], d["middle"]["y"])
 			if hero.world.distance_to(gat) <= AGGRO and _in_sight(d["tiles"]):
 				d["told"] = true
-				_say("A gate bars the way. Its lever is near.", OMEN)
+				_say("A gate bars the way. Find the GATE LEVER.", OMEN)
 		# (the boss's gate: down behind him once he is well inside with the boss alive; up once the boss is dead)
 		if kind == "bossgate" and not gateless:
 			# (BOSS INTROS, boss_cine.gd `gate_at`: a scene whose own the gate's fall is: it stays up till the scene is so far, or is over
@@ -324,6 +324,20 @@ func _in_sight(tiles: Array) -> bool:
 ## (THE MIX) THE HERO PULLS A LEVER by walking up to it: its gate rises, and stays up (game.ts pullLever: the lever knows its
 ## gate by the room the gate bars; one that knows none raises every lever's gate of the level). Not floor 3's forge crank, a
 ## lever by kind: that one is turned (furnace.gd).
+## The levers still to be pulled, whose gate is still down (not floor 3's crank: what it opens is no part of the way): lever_names.gd, plain_map.gd.
+static func levers_waiting(of) -> Array:
+	return of.props.filter(func(p): return p["kind"] == "lever" and int(p["state"]) == 0 and p.get("name", "") != "crank" and not gates_of(of, p).is_empty())
+
+
+## The gates lever `p` raises that are still down.
+static func gates_of(of, p: Dictionary) -> Array:
+	var room := -1
+	for l in of.levers:
+		if int(l["x"]) == int(p["tx"]) and int(l["y"]) == int(p["ty"]):
+			room = int(l["room"])
+	return of.doors.filter(func(d): return d["kind"] == "gate" and int(d["want"]) == 0 and (room < 0 or int(d["room"]) == room))
+
+
 func _levers() -> void:
 	if not hero.alive:
 		return
@@ -335,14 +349,8 @@ func _levers() -> void:
 		p["state"] = 1
 		if look != null:
 			look.prop_opened(int(p["i"]))
-		var room := -1
-		for l in map.levers:
-			if int(l["x"]) == int(p["tx"]) and int(l["y"]) == int(p["ty"]):
-				room = int(l["room"])
 		var raised := 0
-		for d in map.doors:
-			if d["kind"] != "gate" or int(d["want"]) != 0 or (room >= 0 and int(d["room"]) != room):
-				continue
+		for d in gates_of(map, p):
 			_raise(d)
 			raised += 1
 		# (its sparks, six: game.ts pullLever emits 'spark')

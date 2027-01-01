@@ -121,7 +121,7 @@
   "piecesWhole": "All three pieces of the WARD-STONE. Find the obelisks.",
   "pieceLabel": "Ward-stone piece",
   "pillarsLit": "Three obelisks blaze. While one burns, the Drowned Eye cannot be hurt.",
-  "pillarsLitNoPiece": "Three obelisks blaze. While one burns, the Drowned Eye cannot be hurt. Strike them down.",
+  "pillarsLitNoPiece": "Three obelisks blaze. While an obelisk burns, the Drowned Eye cannot be hurt. Strike the obelisks down.",
   "pillarPrompt": "Set a ward-stone piece",
   "siegeBroken": "THE SIEGE IS BROKEN. The Drowned Eye can be hurt.",
   "shielded": "Shielded",
@@ -194,9 +194,9 @@
  "marks": {
   "secs": 6,
   "where": {
-   "wordsmith": "He stands in the ring of stones.",
-   "armourer": "He works at his forge.",
-   "mystic": "She keeps the tent by the stash."
+   "wordsmith": "The wordsmith stands in the ring of stones.",
+   "armourer": "The armourer works at the forge.",
+   "mystic": "The mystic's tent is beside the stash."
   },
   "back": "Take the waypoint back to town.",
   "rune": [

@@ -20,11 +20,24 @@ static var _file: FileAccess
 static func _table() -> Dictionary:
 	if _L.is_empty():
 		_L = JSON.parse_string(FileAccess.get_file_as_string(DIR + "runes_carved.json"))
+		# (with it, so that no fight waits for the first sign that flares in it)
+		cells("")
 	return _L
 
 
 static func has(w: String) -> bool:
 	return _table()["at"].has(w)
+
+
+## The sign of `w` alone, in cells (sixteen rows of sixteen, "X", "o" its second light, "." nothing), for where it burns in the air and is no stone
+## (tools/runes_signs_cells.ts); [] for a word without a rune.
+static var _signs := {}
+
+
+static func cells(w: String) -> Array:
+	if _signs.is_empty():
+		_signs = JSON.parse_string(FileAccess.get_file_as_string(DIR + "signs.json"))
+	return Array(str(_signs[w]).split("/")) if _signs.has(w) else []
 
 
 static func words() -> Array:

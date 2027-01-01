@@ -627,8 +627,7 @@ const words = {
   made: MADE,
   // (the Warrior's first word, the fallen wordsmith's and the wordsmith's: defs.ts FIRST_WORD)
   first: FIRST_WORD.warrior.word,
-  // (and every class's: the word, and the move it is set in)
-  firstOf: FIRST_WORD,
+  // (each hero's own: godot/scripts/loot.gd FIRST_WORDS)
   // (the words that may be found on each floor, and how many times as likely a word is there: types.ts wordsAt, defs.ts wordGrowth)
   // (those the Godot version has: the High City's last words come with their port)
   at: Object.fromEntries(FLOORS.map((d) => [d, wordsAt(d).filter((w) => OURS.includes(w))])),

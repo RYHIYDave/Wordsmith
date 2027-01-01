@@ -27,8 +27,6 @@ const Tree20 := preload("res://scripts/heroes/demon_tree.gd")
 ## yet): each the owner's to say, each this one line.
 const MOVES := ["dmrake", "dmdamning", "dmstep"]
 const WORD := ""
-## The first word of all he is given (words.json firstOf, as each hero has one).
-const FIRST_WORD := {"word": "fire", "skill": 0}
 ## WHAT HE SAYS (speech.gd, over his head; no voice): as he comes onto a floor, now and then in a fight, and at the few moments every hero
 ## has a line for. Dry and proud, and never a rule of the game.
 const LINES := {
@@ -38,7 +36,7 @@ const LINES := {
 	"eyrie": "A whole town in a cage. I know the feeling.",
 	"holdFalls": "They kept a cold hall. I fixed that.",
 }
-const BLURB := "Big claws. Everything near him burns."
+const BLURB := "Big claws. Everything near this demon burns."
 ## His card's pictures (assets/heroes/demon-card.json, tools/godot_demon_more.ts), as clips.json has the others'.
 const CARD := {"idleFps": 15, "walkFps": 30, "idle": 48, "walk": 21, "stops": [], "idleA": {"fps": 30, "n": 51}, "idleB": null, "ready": {"fps": 30, "n": 37}}
 
@@ -126,19 +124,20 @@ static func warlock_waits() -> bool:
 static func install(loot = null) -> void:
 	var D: Dictionary = Words.data()
 	if not D["classes"].has("demon"):
-		D["classes"]["demon"] = {"name": "Demon", "blurb": BLURB, "primary": "str", "two": null,
-			"attrs": {"str": 14, "dex": 6, "int": 8}, "starts": "wraps", "moves": MOVES.duplicate()}
+		# (A HERO OF TWO, Strength and Intelligence in equal parts, 27 Dec 2026: “I need that int scaling to be in his kit”. All he does grows by their sum less 8 (words.gd
+		# resolve): 14 for a new one, and for one saved from before, 14 and 8, as it was; Flame, Frost and Lightning too: words.gd GROWS_WHOLE)
+		D["classes"]["demon"] = {"name": "Demon", "blurb": BLURB, "primary": "str", "two": ["str", "int"],
+			"attrs": {"str": 11, "dex": 6, "int": 11}, "starts": "wraps", "moves": MOVES.duplicate()}
 		var S: Dictionary = D["skills"]
 		S["dmrake"] = (S["rake"] as Dictionary).duplicate(true)
 		S["dmrake"].merge({"id": "dmrake", "dmg": 0.8, "range": 3.5, "arc": true, "arcCos": -0.1, "windup": 0.42, "follow": 0.5,
-			"desc": "Rake every enemy in front of you, up to 3.5 tiles, for 80% damage. Applies Burn. Burn: Take 40% of attack damage per second for 4 seconds. Enemies in your Blaze, the ring of fire around you, also Burn."}, true)
+			"desc": "Rake every enemy in front of you, up to 3.5m, for 80% damage. Applies Burn. Burn: Take 40% of attack damage per second for 4 seconds. Enemies in your Blaze, the ring of fire around you, also Burn."}, true)
 		S["dmdamning"] = (S["damning"] as Dictionary).duplicate(true)
 		S["dmdamning"].merge({"id": "dmdamning", "dmg": 0.8, "cooldown": 4.5, "mana": 16, "radius": 5.0, "windup": 0.7, "follow": 0.8,
-			"desc": "Every Burning enemy in your Blaze takes 80% damage and 150% of its remaining Burn at once. Knocks back and applies Stagger. Puts out their Burns and shrinks your Blaze."}, true)
+			"desc": "Every Burning enemy in your Blaze takes 80% damage and 150% of the remaining Burn at once. Knocks back and applies Stagger. Puts out every Burn in your Blaze and shrinks your Blaze."}, true)
 		S["dmstep"] = (S["demonstep"] as Dictionary).duplicate(true)
 		S["dmstep"].merge({"id": "dmstep", "dmg": 0.6, "cooldown": 4, "range": 6, "radius": 1.2,
-			"desc": "Turn to smoke and pass through enemies, up to 6 tiles, for 60% damage. Applies Burn. Where you land, hit enemies within 2.4 tiles for 60% damage and leave Burning Ground for 3 seconds."}, true)
-		D["firstOf"]["demon"] = FIRST_WORD
+			"desc": "Turn to smoke and pass through enemies, up to 6m, for 60% damage. Applies Burn. Where you land, hit enemies within 2.4m for 60% damage and leave Burning Ground for 3 seconds."}, true)
 		D["furnaceOf"]["demon"] = "poison"
 		if WORD != "":
 			preload("res://scripts/class_words.gd").table()["demon"] = WORD
@@ -291,6 +290,12 @@ func plain_burn() -> float:
 	return maxf(h.avg_hit(0, share, "fire"), h.avg_hit(0, share))
 
 
+## What kind of damage his Burn on `m` does: that of the word on the move that lit it, `i`; without one plain, and as it is where it burns already (his ring keeps them alight: -1).
+func _burn_kind(m, i: int) -> String:
+	var el := str(h.loadout.r(i)["element"]) if i >= 0 else "phys"
+	return el if el != "phys" else (m.burn_el if m.burn_t > 0.0 else "phys")
+
+
 ## His Burn now, a second: 40% of attack damage (his tap's average hit, less the tap's own share), of fire; what the ring adds white-hot
 ## and what so few burning adds, added together.
 func burn_dps(fan := 0.0) -> float:
@@ -335,9 +340,10 @@ func _as_hot_as_now(m) -> void:
 
 ## It burns with his fire, `extra` a second on top (Flame in front of the move that struck it). His own fire on it already is as hot
 ## as his fire is now, no hotter for having been lit when the ring was at its widest; a harder one, of a meld or a ground, is left.
-func _light(m, extra := 0.0, secs := -1.0, fan := 0.0) -> void:
+func _light(m, extra := 0.0, secs := -1.0, fan := 0.0, i := -1) -> void:
 	if m.dead or h.monsters.shut_in(m):
 		return
+	var kind := _burn_kind(m, i)
 	var id: int = m.get_instance_id()
 	var dur: float = secs if secs > 0.0 else float(N["burn"]["secs"])
 	var had: Dictionary = _mine.get(id, {})
@@ -354,10 +360,11 @@ func _light(m, extra := 0.0, secs := -1.0, fan := 0.0) -> void:
 	var dps: float = burn_dps(fan) + extra
 	if lit and not had.is_empty() and m.burn_base() <= float(had["dps"]) * 1.001:
 		m.burn_dps = dps * m.burn_k
+		m.burn_el = kind
 		m.burn_t = maxf(m.burn_t, dur)
 	else:
 		var left: float = m.burn_t
-		m.set_alight(dps, maxf(dur, left))
+		m.set_alight(dps, maxf(dur, left), kind)
 	m.burn_ground = false
 	if m.last_skill < 0:
 		m.last_skill = 0
@@ -378,7 +385,7 @@ func on_hit(m, i: int, dmg: float) -> void:
 	if m.dead or i == 1:
 		return
 	var was: bool = m.burn_t > 0.0
-	_light(m, _flame_of(i, dmg), float(N["burn"]["secs"]) * float(h.loadout.r(i)["last"]), float(Tree20.N["fan"]["each"]) if rake and was and h.has("dmfan") else 0.0)
+	_light(m, _flame_of(i, dmg), float(N["burn"]["secs"]) * float(h.loadout.r(i)["last"]), float(Tree20.N["fan"]["each"]) if rake and was and h.has("dmfan") else 0.0, i)
 	if rake:
 		_raked(m, dmg, was)
 
@@ -521,7 +528,7 @@ func _rip(at: Vector2, rad: float, frac: float, n: int, echo: bool, second := fa
 		hits += 1
 		var relit: float = _flame_of(1, h.avg_hit(1, frac))
 		if not m.dead and owed * float(D["pay"]) >= 1.0:
-			m.damage(h.side(m, roundf(owed * float(D["pay"])), 1), "fire", false, true, [], false, true, 1)
+			m.damage(h.side(m, roundf(owed * float(D["pay"])), 1), str(h.loadout.r(1)["element"]), false, true, [], false, true, 1)
 		if m.dead:
 			fallen.append(m.world)
 			continue
@@ -974,7 +981,7 @@ func _raked(m, dmg: float, was: bool) -> void:
 		if m.boss:
 			m.damage(maxf(1.0, roundf(dmg * float(D["boss"]))), str(h.loadout.r(0)["element"]), false, true, [], false, false, 0)
 		else:
-			m.damage(m.life + 1.0, "fire", false, true, [], false, false, 0)
+			m.damage(m.life + 1.0, str(h.loadout.r(0)["element"]), false, true, [], false, false, 0)
 			h.heal_flat(h.max_life * float(D["heal"]))
 			return
 	if m.dead or m.boss:
@@ -1149,7 +1156,7 @@ func _step_tree(dt: float) -> void:
 				continue
 			(w["hit"] as Array).append(m)
 			_hit_by("wave", m, float(W2["dmg"]) * float(w["frac"]), (w["hit"] as Array).size() > 3)
-		if float(w["left"]) <= 0.0 or not _open(at):
+		if float(w["left"]) <= 0.0 or not _flown(at):
 			hellwaves.remove_at(k)
 	# DAMNED SOULS: each to the one it flies at; that one gone, to the nearest left
 	var D: Dictionary = Tree20.N["souls"]

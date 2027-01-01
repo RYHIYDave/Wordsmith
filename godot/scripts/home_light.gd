@@ -240,7 +240,7 @@ func _step_in(dt: float) -> void:
 
 
 func _say() -> void:
-	main.loot.say("The level is won. The way home is open.", Color("#7af8f0"))
+	main.loot.say("The floor is won. The way home is open.", Color("#7af8f0"))
 
 
 func exit_labels() -> Array:

@@ -1104,7 +1104,7 @@ func _charged_shot(g: Dictionary, kind: String, power: float, frac: float, aim =
 		f = ((aim as Vector2) - at).normalized()
 	var len := 0.6
 	while len < float(C["beam"]):
-		if not _open(at + f * len):
+		if not _flown(at + f * len):
 			break
 		len += 0.1
 	var end := at + f * len
@@ -1188,14 +1188,14 @@ func _tesla_coil(g: Dictionary, gdt: float) -> void:
 		e["grown"] = true
 	_say(e)
 	_sfx("zap", 0.4)
-	# (a zap of lightning, her hit as the Golem's shots share it, and as her talents make it; not her words)
+	# (her hit as the Golem's shots share it, and as her talents make it; its kind what the words on her Golem give, none: a plain current)
 	var i: int = g["skill"]
 	var r: Dictionary = h.loadout.r(i)
 	var frac: float = _golem_frac(g) * golem_might(g) * (0.36 if TK.TINK_TURRETS else float(Z["share"]))
-	var base: Array = h.base_for("lightning")
+	var base: Array = h.base_for(str(r["element"]))
 	for m in hit:
-		var dmg: float = randf_range(base[0], base[1]) * float(r["dmg_mult"]) * frac * (1.0 + (float(h.stats["dmg_pct"]) + float(h.stats.get("light_pct", 0.0)) + h.might) / 100.0)
-		m.damage(h.side(m, dmg, i), "lightning", false, false, [], false, false, i)
+		var dmg: float = randf_range(base[0], base[1]) * float(r["dmg_mult"]) * frac * (1.0 + (float(h.stats["dmg_pct"]) + (float(h.stats.get("light_pct", 0.0)) if str(r["element"]) == "lightning" else 0.0) + h.might) / 100.0)
+		m.damage(h.side(m, dmg, i), str(r["element"]), false, false, [], false, false, i)
 
 ## (game.ts updateTinkerer) Her vials in the air, and her Golem.
 func _step_own(dt: float) -> void:
@@ -1992,6 +1992,12 @@ func _step_contraptions(dt: float) -> void:
 						_lob_vial(c, share, true))
 		var pace: float = (float(r["rate"]) if float(r["rate"]) > 0.0 else 1.0) * h.frenzy_pace() * float(r["pace"])
 		c["next"] = (float(C["boltEvery"] if energy else C["every"]) / pace) if shot else 0.2
+
+
+## How far Contraption `c` shoots, tiles: bombs, bolts and flames each their own, farther for each bolted on its tower. (No word makes it more: _lob_vial, _contraption_bolt, breathe.)
+func turret_reach(c: Dictionary) -> float:
+	var most: float = {"energy": float(_C()["boltReach"]), "flames": float(TK.FLAME["reach"])}.get(ammo(), float(_C()["reach"]))
+	return most + (rigs.far(c) if TK.TINK_TURRETS else 0.0)
 
 
 ## What is near Contraption `c` for it to fire at (awake, seen, not shut in, in its sight), nearest first, within `reach`.

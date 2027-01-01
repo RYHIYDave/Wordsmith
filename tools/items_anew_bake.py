@@ -2,7 +2,7 @@
 """THE THINGS PAINTED ANEW, INTO THE GAME (godot/scripts/items_anew.gd, --itemsanew=1). First: node --import tsx tools/items_anew_page.ts <raw>; then
   python3 tools/items_anew_bake.py <raw>
 Writes, beside today's files and in their shape:
-  assets/loot/icons_anew.png, .json    every picture of icons.png (what is not painted anew is taken over), the six heroes' arms (six:0..23) and the talons
+  assets/loot/icons_anew.png, .json    every picture of icons.png (what is not painted anew is taken over), the six heroes' arms (six:0..29) and the talons
   assets/hud/hud_anew.png              hud.png, dot for dot where it was
   assets/loot/items_large.png, .json   the new menus' size: 54 dots a thing in 56, 48 a button; baked from the solids, never scaled. Nothing loads it by itself.
 (The runes are not made here: tools/runes_carved_bake.py. Whatever of today's sheets is a word is left out.)"""
@@ -13,7 +13,7 @@ O = lambda p: Image.open(os.path.join(R, p)).convert("RGBA")
 ICONS = [p for p in json.load(open(R + "/loot/icons.json")) if not p["key"].startswith("word:")]; ICON = {p["key"]: p for p in ICONS}
 LOOT, SIX, TAL, HUD = O("loot/icons.png"), O("loot/six_arms.png"), O("loot/talons.png"), O("hud/hud.png")
 HP = json.load(open(R + "/hud/hud.json"))["pics"]
-SIXROW = ["scythe", "daggers", "gun", "swordshield", "arenasword", "twinswords", "flail", "wands"]
+SIXROW = ["scythe", "dagger", "gun", "roundshield", "gladius", "gladius2", "flail", "bonewand", "bonewand2", "dagger2"]
 TALONS = ["talons:0", "talons:1", "talons:2", "u:dmcollectors", "u:dmlongburn", "u:dmunsigned"]
 cut = lambda im, x, y, w, h: im.crop((int(x), int(y), int(x + w), int(y + h)))
 def raw(d, box, k):
@@ -25,7 +25,7 @@ def raw(d, box, k):
 def bake(d):
     old, small, large, kept = {}, {}, {}, []
     for k, p in ICON.items(): old[k] = (cut(LOOT, p["x"], p["y"], p["w"], p["h"]), p["ax"], p["ay"])
-    for i in range(24): old[f"six:{i}"] = (cut(SIX, i * 33, 0, 32, 32), 16, 16)
+    for i in range(3 * len(SIXROW)): old[f"six:{i}"] = (cut(SIX, i * 33, 0, 32, 32), 16, 16)
     for i, k in enumerate(TALONS): old[k] = (cut(TAL, i * 33, 0, 32, 32), 16, 16)
     def even(im, least=0):
         w, h = max(least, im.width + im.width % 2), max(least, im.height + im.height % 2); o = Image.new("RGBA", (w, h)); o.alpha_composite(im, ((w - im.width) // 2, (h - im.height) // 2)); return o

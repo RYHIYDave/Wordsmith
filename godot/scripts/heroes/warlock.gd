@@ -55,7 +55,7 @@ const CURSE_REACH := 9.0
 const CURSE_RAD := 3.5
 ## (its flight: a ball of his hellfire arcing from his claw to the spot, then the ring of where it lands, and the chains)
 const CURSE_FLY := 0.25
-const CURSE_CARD := "Throw chains of smoke up to 9 tiles. Every enemy within 3.5 tiles of where they land is Cursed. Curse: Take 40% of attack damage per second for 6 seconds. When a Cursed enemy dies, its burns spread to enemies nearby."
+const CURSE_CARD := "Throw chains of smoke up to 9m. Every enemy within 3.5m of the chains is Cursed. Curse: Take 40% of attack damage per second for 6 seconds. When a Cursed enemy dies, the enemy's burns spread to nearby enemies."
 const D2 := {
 	"rake": {"range": 2.6, "arcCos": -0.15, "dmg": 1.7},
 	"damning": {"cooldown": 4.5, "pay": 1.5, "throw": 2.4, "stun": 0.6},
@@ -71,10 +71,10 @@ const D2 := {
 	"texts": {
 		"hunger": "In Demon Form, each kill adds 3 seconds to Demon Form.",
 		"bloodlust": "In Demon Form, each kill gives Claw Rake 15% increased attack speed, up to 100%, until Demon Form ends.",
-		"hellwave": "Every 2nd Claw Rake sends a wave of hellfire 5 tiles ahead, through all enemies, for 120% damage.",
-		"damnedsouls": "In Demon Form, each kill raises a burning soul that flies at the nearest enemy within 6 tiles for 150% of Claw Rake's damage, and Curses and Burns that enemy.",
-		"hexchain": "A Hellfire Bolt that hits a Cursed enemy leaps to the next Cursed enemy within 4 tiles, up to 3 times, for 100% damage each, and Burns each.",
-		"pyre": "On death, Cursed enemies explode within 1.6 tiles for 100% damage.",
+		"hellwave": "Every 2nd Claw Rake sends a wave of hellfire 5m ahead, through all enemies, for 120% damage.",
+		"damnedsouls": "In Demon Form, each kill raises a burning soul that flies at the nearest enemy within 6m for 150% of Claw Rake's damage, and applies Curse and Burn.",
+		"hexchain": "A Hellfire Bolt that hits a Cursed enemy leaps to the next Cursed enemy within 4m, up to 3 times, for 100% damage each, and Burns each.",
+		"pyre": "On death, Cursed enemies explode within 1.6m for 100% damage.",
 		"soulDebt": "Each Cursed enemy that dies fills 16% of your Pact.",
 		"souldebt": "Each Cursed enemy that dies fills 16% of your Pact.",
 	},
@@ -152,10 +152,10 @@ static func _demon2_data() -> void:
 	S["rake"]["arc"] = true
 	S["rake"]["arcCos"] = R["arcCos"]
 	S["rake"]["dmg"] = R["dmg"]
-	S["rake"]["desc"] = "Sweep both claws through every enemy in a wide arc up to 2.6 tiles in front of you for 170% damage. Enemies hit are Cursed and take 50% of the rake's damage as fire damage per second for 4 seconds."
+	S["rake"]["desc"] = "Sweep both claws through every enemy in a wide arc up to 2.6m in front of you for 170% damage. Enemies hit are Cursed and take 50% of the rake's damage per second for 4 seconds."
 	S["damning"]["cooldown"] = D2["damning"]["cooldown"]
-	S["damning"]["desc"] = "Every enemy within 6 tiles takes 80% damage, is knocked back 2.4 tiles and Staggered. Every burn on a Cursed or Burning enemy deals 150% of its remaining damage at once."
-	S["demonstep"]["desc"] = "Tear along the floor as smoke up to 6 tiles. Enemies you pass through take 100% damage and are Cursed. Where you stop, burst within 2.4 tiles for 100% damage, stun enemies for 0.5 seconds and leave Burning Ground for 3 seconds."
+	S["damning"]["desc"] = "Every enemy within 6m takes 80% damage, is knocked back 2.4m and Staggered. Every burn on a Cursed or Burning enemy deals 150% of the burn's remaining damage at once."
+	S["demonstep"]["desc"] = "Tear along the ground as smoke up to 6m. Enemies you pass through take 100% damage and are Cursed. Where you stop, burst within 2.4m for 100% damage, stun enemies for 0.5 seconds and leave Burning Ground for 3 seconds."
 	# (his tree's numbers: what leads to the demon and what it does, harder and sooner)
 	var WT: Dictionary = Talents.D["warlockTalents"]
 	for k in D2["tree"]:
@@ -167,7 +167,7 @@ static func _demon2_data() -> void:
 		if t["id"] == "bounddemon":
 			t["text"] = "When Demon Form ends, the demon tears free and fights beside you for 8 more seconds."
 		elif t["id"] == "terribleroar":
-			t["text"] = "Demon Form's roar is 50% wider, Curses every enemy it hits, and makes them flee for 2 seconds. Bosses do not flee."
+			t["text"] = "Demon Form's roar is 50% wider, Curses every enemy hit, and makes cursed enemies flee for 2 seconds. Bosses do not flee."
 
 
 ## (the look the hero's pictures are taken from: render.ts, the demon's while he is it, his arm blazing while his pact is full)
@@ -345,7 +345,7 @@ func _damning_all(i: int, at: Vector2, rad: float, frac: float, n := 0, echo := 
 		var big := demon2()
 		var pay: float = float(D2["damning"]["pay"]) if big else float(D["pay"])
 		if not m.dead and owed * pay >= 1.0:
-			m.damage(h.side(m, roundf(owed * pay), i), "fire", false, false, [], false, true, i)
+			m.damage(h.side(m, roundf(owed * pay), i), str(h.loadout.r(i)["element"]), false, false, [], false, true, i)
 		if big and not m.dead:
 			_say({"t": "burst", "x": m.world.x, "y": m.world.y, "r": 0.9, "el": "fire", "style": "blast"})
 			if not m.boss:
@@ -368,7 +368,7 @@ func on_hit(m, i: int, dmg: float) -> void:
 	var bolt: bool = id == "hellbolt" and not _by in ["bound", "soul"]
 	var was_cursed: bool = m.curse_t > 0.0
 	if not m.dead and (bolt or _by in ["wave", "soul"] or (demon2() and id == "rake" and form == "demon")):
-		_hell_on(m, dmg)
+		_hell_on(m, dmg, i)
 	# (THE DEMON MADE TERRIBLE: a rake that lands shakes the screen and stops the world a breath, once a rake)
 	if demon2() and id == "rake" and form == "demon" and _by == "":
 		_rake_landed()
@@ -403,12 +403,14 @@ func on_hit(m, i: int, dmg: float) -> void:
 
 
 ## (game.ts hellOnIt) It burns in his hellfire: half the hit each second for 4 s, a stronger taking the place of a weaker.
-func _hell_on(m, dmg: float) -> void:
+func _hell_on(m, dmg: float, i := -1) -> void:
 	var dps := dmg * float(W["hell"]["share"])
 	if m.hell_t <= 0.0:
 		_say({"t": "hellOn", "id": m.id, "x": m.world.x, "y": m.world.y})
 	if m.hell_t <= 0.0 or dps > m.hell_dps:
 		m.hell_dps = dps
+		# (its kind the attack's, as its words make it; none, plain)
+		m.hell_el = Words.look_el(h.loadout.r(i)["element"]) if i >= 0 else "phys"
 	m.hell_t = W["hell"]["secs"]
 
 
@@ -569,7 +571,7 @@ func _demon_lands() -> void:
 					m.stun_for(float(S["stun"]), "", true)
 	# (THE DEMON MADE TERRIBLE: the ground burning where it lands)
 	if demon2() and h.wakes != null and is_instance_valid(h.wakes):
-		h.wakes.add_patch(2, "burn", h.world, float(S["burnR"]), float(S["burnSecs"]), h.avg_hit(2, float(S["burnShare"])), "fire")
+		h.wakes.add_patch(2, "burn", h.world, float(S["burnR"]), float(S["burnSecs"]), h.avg_hit(2, float(S["burnShare"])), str(h.loadout.r(2)["element"]))
 		_say({"t": "burst", "x": h.world.x, "y": h.world.y, "r": float(S["burst"]), "el": "fire", "style": "blast"})
 	# behind: left where it bursts out, as far as it throws them
 	h._wake(2, h.world, float(S["burst"]) * float(r["size"]) + 1.2, float(r["count_dmg"]))
@@ -772,7 +774,7 @@ func draw_over(c: CanvasItem, top: float, shown: float) -> void:
 		if mm != null and mm._pad != null and mm._pad.live():
 			hint = "RB: CHANGE"
 		elif mm != null and mm._touch != null and mm._touch.on:
-			hint = "TAP HIM"
+			hint = "TAP: CHANGE"
 		if CrowdWords.on():
 			CrowdWords.loud(h, hint, Vector2(0.0, top - 22.0), Color("#e8ffff") if hot else Color("#22d0e0"), ink)
 			return
@@ -1105,7 +1107,7 @@ func _step_tree(dt: float) -> void:
 				(w["hit"] as Array).append(m)
 				h.hit_monster(m, 0, float(w["frac"]), (w["hit"] as Array).size() > 3)
 		_by = ""
-		if float(w["left"]) <= 0.0 or not _open(at):
+		if float(w["left"]) <= 0.0 or not _flown(at):
 			hellwaves.remove_at(k)
 	# (DAMNED SOULS: each flies to the one it goes for; if that one is gone, to the nearest left; in, it curses it and sets it burning)
 	for k in range(souls.size() - 1, -1, -1):
@@ -1321,7 +1323,7 @@ func _soul_link(m, i: int, dmg: float) -> void:
 		_say({"t": "curse", "x": m.world.x, "y": m.world.y, "r": 0.0, "to": to, "n": 1, "echo": true})
 	for q in them:
 		if is_instance_valid(q) and not q.dead:
-			q.damage(dmg * float(L["share"]), "fire", false, false, [], false, false, i)
+			q.damage(dmg * float(L["share"]), str(h.loadout.r(i)["element"]), false, false, [], false, false, i)
 
 
 ## (Devour) The demon's rake on one below DEVOUR below of its life: it dies at once, he heals, the pact gets DEVOUR secs back; a boss

@@ -136,9 +136,9 @@ func run(main, hero, d: String) -> void:
 		h.kit._clear_own()
 		h.fx.kit.clear()
 		h.fx.clear()
-		Arms._as(M.loot.gear["mainhand"], "Sword and Shield" if way == "shield" else "Twin Swords")
+		Arms.arm(M.loot, way)
 		M.loot.derive()
-		h.dress(M.loot.gear["mainhand"])
+		h.dress(M.loot.gear["mainhand"], M.loot.gear["offhand"])
 		h.talents = []
 		h.talents_changed()
 		h.arm()

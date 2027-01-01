@@ -50,7 +50,7 @@ const FLAME := ["...X...", "..XX.X.", ".XXoXX.", ".XoooX.", "..XXX.."]
 const RING := ["..XXX..", ".X...X.", "X..o..X", ".X...X.", "..XXX.."]
 const MOVE_RUNE := {
 	"ball": ["..XXX..", ".XooXX.", ".XoXXX.", ".XXXXX.", "..XXX.."],
-	"beam": [".......", "X......", "XooXXXX", "X......", "......."],
+	"nova": ["X.XXX.X", ".X...X.", "X..o..X", ".X...X.", "X.XXX.X"],
 	"spear": [".......", ".....X.", "XXXXXoX", ".....X.", "......."],
 	"snare": ["..XXX..", ".X...X.", ".X...X.", "..X.X..", "...o..."],
 	"snipe": ["...X...", ".X.X.X.", "XXXoXXX", ".X.X.X.", "...X..."],
@@ -787,7 +787,7 @@ func draw_card(h, level: int, gold: int, in_town: bool, W: float, H: float, pric
 			_button(pr, str(C.D["info"][kinds[k]]["name"]).to_upper(), now == kinds[k], now == kinds[k])
 			buttons.append([_screen(pr), "tal_pet", kinds[k]])
 	if took:
-		var took_word := "YOURS" if Talents.is_weapon(h.cls, d["id"]) else "TAKEN"
+		var took_word := "SELECTED" if Talents.is_weapon(h.cls, d["id"]) else "TAKEN"
 		_text(cr.position.x + 5.0, by + floorf((bh - 8.0) / 2.0) + 1.0, took_word, T["good"])
 		var tw := _w(took_word) + 10.0
 		var no := Talents.unlearn_problem(h.cls, h.talents, d["id"])
@@ -816,7 +816,7 @@ func draw_card(h, level: int, gold: int, in_town: bool, W: float, H: float, pric
 				foot = took_word + " " + no.to_upper()
 	elif why == "":
 		var tr := Rect2(cr.position.x + 5.0, by, cr.size.x - 10.0, bh)
-		_button(tr, "SWAP TO IT  (NO POINT)" if Talents.is_weapon(h.cls, d["id"]) else "TAKE  (1 POINT)", false, true)
+		_button(tr, "SWAP TALENT  (NO POINT)" if Talents.is_weapon(h.cls, d["id"]) else "TAKE  (1 POINT)", false, true)
 		buttons.append([_screen(tr), "tal_take", d["id"]])
 	else:
 		_text(cr.position.x + 5.0, by + floorf((bh - 6.0) / 2.0) + 1.0, why.to_upper(), T["dim"], true)

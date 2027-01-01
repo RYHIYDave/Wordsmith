@@ -52,6 +52,7 @@ func run(main, h, dir: String) -> void:
 	_line(_log_names() == ["THE MASTER RUNE-STONE: Bring it to the wordsmith."], "carrying the stone: %s" % [_log_names()])
 
 	# --- the stone given: the ring lit, his word; then the armourer's task
+	main.talk_said["wordLesson"] = [1]
 	main.town._do("give")
 	var t := 0.0
 	while not main._inv.visible and t < 8.0:

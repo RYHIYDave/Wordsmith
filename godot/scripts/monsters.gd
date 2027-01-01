@@ -410,6 +410,7 @@ static func _who_and_what(data: Dictionary, path: String, foremen: Array, info: 
 
 ## (NO WAITING: the figures of a floor he has yet to come to, made ahead: portal_ahead.gd. `data`: its file, for this alone)
 static func draw_up(data: Dictionary, path: String, figures_dir: String) -> void:
+	preload("res://scripts/who_lives.gd").settle(data, path.get_base_dir().get_file(), 0)
 	var figures := {}
 	_who_and_what(data, path, [], JSON.parse_string(FileAccess.get_file_as_string(figures_dir + "/lists.json")), figures, figures_dir)
 	for f in figures:
@@ -431,12 +432,19 @@ func load_floor(path: String, figures_dir: String, given := {}, held := 1.0) -> 
 	var foremen: Array = []
 	# (first who they are and what they are drawn with, its long lists read; then themselves. NO WAITING, portal_ahead.gd: the first of it aside)
 	var who: Array = await Ahead.aside(_who_and_what.bind(data, path, foremen, _info, _figures, figures_dir))
+	# (WHO LIVES ON WHICH FLOOR: the plain ones the file laid, for what a boss calls up: who_lives.gd)
+	if data.has("was"):
+		_plain.merge(data["was"]["plain"])
+		_any.merge(data["was"]["any"])
+		if _measure.is_empty():
+			_measure = data["was"]["measure"]
 	for w in who:
 		var m: Dictionary = w[0]
 		var figure: String = m["figure"]
 		var drawn: String = w[1]
 		# (the first plain one of each kind, wordless, of no pack's rank: what a boss calls up of it is made as it is: call_up)
-		if not _plain.has(m["kind"]) and not m["boss"] and not m["elite"] and not m["champion"] and (m["words"] as Array).is_empty() and m.get("rarity") == null:
+		# (one who stands in for another has the other's numbers: nobody is made after him)
+		if not m.has("stood") and not _plain.has(m["kind"]) and not m["boss"] and not m["elite"] and not m["champion"] and (m["words"] as Array).is_empty() and m.get("rarity") == null:
 			# (a copy without a royal's crest or a carried rune: one a royal touched made every split, risen and called-up one of its kind
 			# a royal's too, each with its card: the bug hunt's second round, 25 Nov 2026)
 			var t: Dictionary = m.duplicate(true)
@@ -448,7 +456,7 @@ func load_floor(path: String, figures_dir: String, given := {}, held := 1.0) -> 
 				var D0: Dictionary = data["defs"][m["kind"]]
 				if float(D0.get("life", 0)) > 0.0 and float(D0.get("dmgMin", 0)) > 0.0:
 					_measure = {"life": float(m["maxLife"]) / float(D0["life"]), "dmg": float(m["dmgMin"]) / float(D0["dmgMin"])}
-		if not m["boss"] and not _any.has(m["kind"]):
+		if not m["boss"] and not m.has("stood") and not _any.has(m["kind"]):
 			_any[m["kind"]] = m.duplicate(true)
 		var mon := Monster.new()
 		mon.mgr = self
@@ -759,11 +767,11 @@ func _dots(dt: float) -> void:
 				m.burn_owed = 0.0
 				m.hush = crowd
 				m.hushed = 0.0
-				m.damage(owed, "fire", false, false, [], false, true)
+				m.damage(owed, m.burn_el, false, false, [], false, true)
 				m.hush = false
 				_burn_sum += m.hushed
 		elif m.burn_t > 0.0:
-			m.damage(maxf(1.0, roundf(m.burn_dps * 0.5)), "fire", false, false, [], false, true)
+			m.damage(maxf(1.0, roundf(m.burn_dps * 0.5)), m.burn_el, false, false, [], false, true)
 		if not m.dead and m.poison_t > 0.0 and m.poison_dps > 0.0:
 			var tick := maxf(1.0, roundf(m.poison_dps * 0.5))
 			m.damage(tick, "poison" if Words.POISON_KIND else "phys", false, false, [], true)
@@ -785,7 +793,7 @@ func _dots(dt: float) -> void:
 				m.damage(maxf(1.0, roundf(bite)), "phys", false, false, [], false, true, m.last_skill)
 		# (THE WARLOCK: his hellfire, and the curse's smoulder)
 		if not m.dead and m.hell_t > 0.0 and m.hell_dps > 0.0:
-			m.damage(maxf(1.0, roundf(m.hell_dps * 0.5)), "fire", false, false, [], false, true, m.last_skill)
+			m.damage(maxf(1.0, roundf(m.hell_dps * 0.5)), m.hell_el, false, false, [], false, true, m.last_skill)
 		if not m.dead and m.curse_t > 0.0 and m.curse_dps > 0.0:
 			m.damage(maxf(1.0, roundf(m.curse_dps * 0.5)), "phys", false, false, [], false, true, m.last_skill)
 	if _burn_sum > 0.0 and whole and (_dot_odd or not crowd):
@@ -1087,6 +1095,17 @@ func sees(a: Vector2, b: Vector2) -> bool:
 	for i in range(1, n):
 		var p := a + d * (float(i) / n)
 		if not map.sight_at(floori(p.x), floori(p.y)):
+			return false
+	return true
+
+
+## Whether whoever goes from `a` straight to `b` has ground under him all the way: sight goes over a grave and over water, feet do not.
+func walks(a: Vector2, b: Vector2) -> bool:
+	var d := b - a
+	var n := int(ceil(d.length() * 4.0))
+	for i in range(1, n):
+		var p := a + d * (float(i) / n)
+		if not map.passable(floori(p.x), floori(p.y)):
 			return false
 	return true
 
@@ -1695,8 +1714,8 @@ func _fly(dt: float) -> void:
 		FoeHigh.fly(self, a, p0, p)
 		var walls: bool = a.get("walls", false) and p.x >= 0.0 and p.y >= 0.0 and p.x < map.w and p.y < map.h
 		# (SHOTS OVER THE GAPS, floor_map.gd SHOOT_OVER: with it on, an arrow, a bolt or a great arrow flies on over open water and the
-		# drop, as his own do; a spear comes down at the water's edge, as before)
-		var flown: bool = map.open_at(floori(p.x), floori(p.y)) if a.has("spear") else map.sight_at(floori(p.x), floori(p.y))
+		# drop, and over what lies low, as his own do; a spear too, and it is laid where one can fetch it: _lay_spear)
+		var flown: bool = map.sight_at(floori(p.x), floori(p.y))
 		var gone: bool = a["left"] <= 0.0 or (not flown and not walls)
 		if not gone and not a["hit"] and hero.alive and p.distance_to(hero.world) <= a["r"] + HERO_R:
 			# (with its monster's words, from a second back along its flight: game.ts updateProjectiles, hurtHero's (ox, oy))
