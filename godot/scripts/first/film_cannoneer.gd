@@ -181,7 +181,7 @@ func _three(small: Array, large: String, room_: Vector2, _taps: int, black: Colo
 	await _runs(0.7, side)
 	said.call("two shots")
 	await _shoots(2, 2.6)
-	await _play(0.75)
+	await _play(1.05)
 	# --- from another side
 	var B := side.orthogonal()
 	_clear()
@@ -190,12 +190,12 @@ func _three(small: Array, large: String, room_: Vector2, _taps: int, black: Colo
 	await _runs(0.3, D)
 	said.call("two shots, the other side")
 	await _shoots(2, 2.6)
-	await _play(0.6)
+	await _play(0.95)
 	# --- the barrel: set down, he goes back from it, and a ball sets it off
 	said.call("the barrel")
 	_clear()
 	_crowd(small, 3, 4.0, 4.6, 1.2, 1.5, side, 0.12)
-	await _barrel(h.world + side * 4.0, 1.0)
+	await _barrel(h.world + side * 4.0, 1.25)
 	await _runs(0.75, -side)
 	h._turn(side)
 	await _play(0.15)
@@ -221,7 +221,7 @@ func _three(small: Array, large: String, room_: Vector2, _taps: int, black: Colo
 	await _shoots(4, 4.4, true)
 	said.call("hard boot")
 	var at: Vector2 = _near().world if _near() != null else h.world + side * 3.0
-	await _barrel(h.world + (at - h.world).limit_length(4.0), 1.0)
+	await _barrel(h.world + (at - h.world).limit_length(4.0), 1.2)
 	await _shoots(1, 1.0)
 	await _play(0.5)
 	said.call("roll")
