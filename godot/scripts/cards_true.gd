@@ -106,6 +106,7 @@ static func _static_init() -> void:
 const TK := preload("res://scripts/heroes/tinkerer_turrets.gd")
 const TURRET_RULE := 1.5
 const Six := preload("res://scripts/heroes/six.gd")
+const B6 := preload("res://scripts/heroes/brawler6.gd")
 static var _rx: RegEx = null
 
 
@@ -125,6 +126,9 @@ static func move(id: String, was: String) -> String:
 	# (THE HEROES FIRST: a move of theirs that is another now: first/texts.gd)
 	if load("res://scripts/first/texts.gd").move(id) != "":
 		return load("res://scripts/first/texts.gd").move(id)
+	# (MUAY THAI: the Brawler's with his new figure)
+	if B6.MOVES.has(id) and B6.on():
+		return str(B6.MOVES[id])
 	# (SWIPE AND HOLD FOR EVERY HERO: a big move's card is its own, true as it stands: aimed.gd install)
 	if Aimed.installed.has(id):
 		return was
@@ -144,6 +148,8 @@ static func move(id: String, was: String) -> String:
 static func talent(cls: String, id: String, was: String) -> String:
 	if load("res://scripts/first/texts.gd").talent(cls, id) != "":
 		return load("res://scripts/first/texts.gd").talent(cls, id)
+	if cls == "brawler" and B6.TEXT.has(id) and B6.on():
+		return str(B6.TEXT[id])
 	# (THE ROLL IS FREE: its cards are his words: free_roll_words.gd)
 	if preload("res://scripts/free_roll_words.gd").text(cls, id) != "":
 		return preload("res://scripts/free_roll_words.gd").text(cls, id)

@@ -70,9 +70,10 @@ func _moves_(where: String) -> void:
 		taps.call(t)
 		goes.call(t))
 	await _rest_(1.8)
-	await _row(where + "hold", 1.5, func(t: float) -> void:
+	await _play(1.5)
+	await _row(where + "hold", 2.4, func(t: float) -> void:
 		h.touch_aim = {0: h.world + side * 2.5, 1: h.world + side * 3.0}
-		h.auto_whirl = t < 0.5)
+		h.auto_whirl = t < 1.6)
 	await _rest_(1.8)
 	await _row(where + "roll", 0.7, func(t: float) -> void:
 		if t < 0.03:

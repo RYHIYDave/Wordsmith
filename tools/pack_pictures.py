@@ -102,6 +102,9 @@ def figures():
         for f in sorted(glob.glob(os.path.join(ASSETS, d, "*.json"))):
             with open(f, encoding="utf-8") as h:
                 j = json.load(h)
+            if "as" in j:
+                # (another's pictures in other colours: no sheet of its own)
+                continue
             names = [n for n in ("%s/%s" % (d, n) for n in j["sheets"] + [p["sheet"] for p in j.get("packs", [])]) if a_file(n, "%s/%s" % (d, os.path.basename(f)))]
             if "keys" in j or not names:
                 # (laid out as the six of before, six_art.gd, which tells its sheets of their list itself: nothing to pack; `--names` looks at them)

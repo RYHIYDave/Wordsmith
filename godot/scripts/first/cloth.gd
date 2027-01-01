@@ -240,6 +240,8 @@ func step(dt: float, side: int) -> void:
 		for i in ends.size():
 			ends[i].lay(roots[i], first.turned(Vector3(-1, 0.2, 0), side))
 			_root[i] = roots[i]
+	# (he lies dead: no wind holds it up any more, it sinks to the floor: first.gd air)
+	goal *= first.air()
 	_left += clampf(dt, 0.0, 0.1)
 	var steps := int(_left / STEP)
 	for j in steps:
@@ -304,6 +306,13 @@ func _lay(here: Vector3) -> void:
 				at[m] = e.p[i]
 			else:
 				at[m] = (9.0 * (e.p[i] + e.p[i + 1]) - e.p[maxi(0, i - 1)] - e.p[mini(n - 1, i + 2)]) / 16.0
+		# (`wave`, dots: however hard it is pulled, a wave runs down it: cloth is never a pole)
+		var sway := float(e.of.get("wave", 0.0))
+		if sway > 0.0 and first.air() > 0.0:
+			for m in range(1, M + 1):
+				var k := float(m) / M
+				var along := (e.p[n - 1] - e.p[0]).normalized()
+				at[m] += along.cross(EYE).normalized() * sway * sin(e.t * beat * TAU * 1.15 - k * 7.4 + seed_) * minf(1.0, k * 2.2)
 		var L := PackedVector3Array()
 		var C := PackedVector3Array()
 		var R := PackedVector3Array()

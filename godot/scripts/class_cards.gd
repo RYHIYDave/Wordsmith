@@ -132,6 +132,9 @@ func _ready() -> void:
 		_art[c] = SixCards.art(c) if Six.is_six(c) else BakedHero.new("res://assets/heroes", "demon-card" if c == "demon" else ("ranger_anew-card" if anew else "cards"), "card", c)
 		if c == "warrior" and (saves.has(c) or Firsts.on(c)):
 			_art[c] = _with_his_weapon(_art[c])
+		# (the Brawler, with the wraps he wears: first/card_art.gd)
+		if c == "brawler" and Firsts.on(c):
+			_art[c] = _with_his_wraps(_art[c])
 		# (THE HEROES FIRST: first/first.gd; one with lists painted for his card has them already, first/card_art.gd)
 		var first = null if _art[c] is First else Firsts.stands(c, str(main.hero.skin) if main != null and main.get("hero") != null and str(main.hero.cls) == c else "")
 		if first != null:
@@ -172,6 +175,18 @@ func _ready() -> void:
 ## THE SAVED WARRIOR ON HIS CARD WITH WHAT HE HOLDS: his axe, his hammer, or the unique weapon he wears, as he stands in town (his great sword plain: the card's own pictures). Their
 ## lists are the card's, picture for picture: his stand, his run, what he does standing.
 const First := preload("res://scripts/first/card_art.gd")
+
+
+func _with_his_wraps(plain):
+	var item = null
+	if main != null and main.hero.cls == "brawler":
+		item = main.loot.gear.get("mainhand")
+	else:
+		var run = preload("res://scripts/save.gd").others.get("brawler")
+		if run is Dictionary and run.get("gear") is Dictionary:
+			item = run["gear"].get("mainhand")
+	var anew = First.of("brawler", "", preload("res://scripts/skins.gd").worn("brawler", item, "").get("group", ""))
+	return anew if anew != null else plain
 
 
 func _with_his_weapon(plain):

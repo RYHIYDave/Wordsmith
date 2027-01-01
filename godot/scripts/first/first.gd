@@ -18,7 +18,7 @@ const Answers := preload("res://scripts/first/answers.gd")
 ## words); not in it: that hero exactly as he was, rules and all. After a change: `python3 tools/old_files.py` and `python3 tools/waiting_files.py` (the old pictures of who is in leave the app, the new
 ## ones of who is not stay out of it).
 ## FOR A TEST, on the command line: `--heroesfirst=mage,spellslinger` these too; `=1` every hero who has a file; `=0` nobody, the list or not.
-const IN: Array[String] = []
+const IN: Array[String] = ["brawler"]
 const DIR := "res://assets/first"
 ## How tall a hero was, sole to crown, and how many of his dots go to a tile of the floor.
 const WAS := 58.0
@@ -87,9 +87,14 @@ class File extends RefCounted:
 
 	func _init(at: String, name: String) -> void:
 		d = JSON.parse_string(Ink.words("%s/%s.json" % [at, name]))
+		# (a look that is another's pictures in other colours: `as` whose, `swap` {this colour: that one})
+		var swap: Dictionary = d.get("swap", {})
+		if d.has("as"):
+			d = JSON.parse_string(Ink.words("%s/%s.json" % [at, d["as"]]))
+		_packed_order(at)
+		if not swap.is_empty():
+			d["inks"] = d["inks"].map(func(c): return swap.get(c, c))
 		lists = d["lists"]
-		if not (d["sheets"] as Array).is_empty():
-			_packed_order("%s/%s" % [at, d["sheets"][0]])
 		var cols := PackedByteArray()
 		for c in d["inks"]:
 			var k := Color.html(str(c))
@@ -111,7 +116,10 @@ class File extends RefCounted:
 	## IN THE APP his sheets are packed (tools/pack_pictures.py), and a dot's byte is its colour's place in the PACK's list, not in `inks`: [place: which of `inks`]; empty: the PNGs themselves.
 	var _order := PackedInt32Array()
 
-	func _packed_order(png: String) -> void:
+	func _packed_order(at: String) -> void:
+		if (d["sheets"] as Array).is_empty():
+			return
+		var png := "%s/%s" % [at, d["sheets"][0]]
 		var p: String = png if _own_png(png) else Ink.path(png)
 		if not p.ends_with(".ink"):
 			return
@@ -192,7 +200,8 @@ class File extends RefCounted:
 			var img := Image.new()
 			img.load_png_from_buffer(FileAccess.get_file_as_bytes(png))
 			return ImageTexture.create_from_image(img)
-		return load(Ink.path(png))
+		# (each file its own: two looks of one hero, the one he wears and the one on his card, tell the same sheets of other colours)
+		return ResourceLoader.load(Ink.path(png), "", ResourceLoader.CACHE_MODE_IGNORE)
 
 	## Picture number `n` of the file: what hero.gd hangs on him (baked_hero.gd frame).
 	func frame(n: int) -> Dictionary:
@@ -587,6 +596,11 @@ func slap() -> float:
 	return float(s[2]) if int(now["i"]) < int(s[1]) else (-0.3 * float(s[2]) if int(now["i"]) < int(s[1]) + 8 else 0.0)
 
 
+## (cloth.gd) How much of the air round him still moves what hangs loose on him: 1, and 0 when he lies dead.
+func air() -> float:
+	return 0.0 if now.get("name", "") == "fall" and int(now["i"]) > int(now["L"]["n"]) / 3 else 1.0
+
+
 ## (his own; answers.gd) How `m` is struck by something of his that is no blade near its picture (a ball, an arrow): {way (on the floor), quiet, and what a list's `blow` may say}; {} as any blow.
 func how_met(_m, _i: int, _quiet: bool) -> Dictionary:
 	return {}
@@ -628,13 +642,13 @@ func _over_him(f: Dictionary) -> void:
 	if f.has("first") and h._sprite.visible and not now.is_empty():
 		var laid := false
 		# (a blow struck as he walks is the same blow)
-		var blow_: String = str(now["name"]).get_slice("_walk", 0)
-		var sw = swipe() if OLD.has(blow_) else null
+		var old := number_of(file, str(now["name"]).get_slice("_walk", 0))
+		var sw = swipe() if old >= 0 else null
 		if sw != null and sw.ON and str(cls) in sw.WHO:
 			var w := _words()
 			laid = bool(w[1]) and now["L"].has("path")
 			row = int(w[2])
-			sw.seen(h, OLD[blow_], int(now["side"]), int(now["i"]), not laid)
+			sw.seen(h, old, int(now["side"]), int(now["i"]), not laid)
 		if now["L"].has("over") and not laid:
 			n = int(now["L"]["over"][now["side"]][now["i"]])
 	if n < 0:
@@ -670,11 +684,26 @@ var _worded := [-1, false, 0]
 
 func _words() -> Array:
 	if int(_worded[0]) != _blow:
-		var m := move_of(now["name"])
+		var m := move_in(file, now["name"])
 		var made: String = swipe().Kit.made_of(h, m)
 		var plain := made == "" or made == "own" or made.begins_with("page_")
 		_worded = [_blow, not plain, swipe().of(h).row_of(m) if plain else 0]
 	return _worded
+
+
+## The number the rest of the game knows a list of his by, -1 none; a file may name its own (`more.old`: {name: [the number, which of his three moves]}).
+static func numbered(f) -> Dictionary:
+	return f.d.get("more", {}).get("old", OLD)
+
+
+static func number_of(f, what: String) -> int:
+	var v = numbered(f).get(what, -1)
+	return int(v[0] if v is Array else v)
+
+
+static func move_in(f, what: String) -> int:
+	var v = numbered(f).get(what)
+	return int(v[1]) if v is Array else move_of(what)
 
 
 ## Which of his three moves a list belongs to: his blow, his hold, his big one.
