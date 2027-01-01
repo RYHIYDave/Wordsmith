@@ -55,6 +55,11 @@ class File extends RefCounted:
 
 	func _init(at: String, name: String) -> void:
 		d = JSON.parse_string(Ink.words("%s/%s.json" % [at, name]))
+		# (a look that is another's pictures in other colours: `as` whose, `swap` {this colour: that one})
+		var swap: Dictionary = d.get("swap", {})
+		if d.has("as"):
+			d = JSON.parse_string(Ink.words("%s/%s.json" % [at, d["as"]]))
+			d["inks"] = d["inks"].map(func(c): return swap.get(c, c))
 		lists = d["lists"]
 		var cols := PackedByteArray()
 		for c in d["inks"]:
@@ -71,7 +76,12 @@ class File extends RefCounted:
 		var list := _list(cols)
 		_kept = list
 		for s in d["sheets"]:
-			sheets.append(Ink.told(_sheet("%s/%s" % [at, s]), list))
+			var sheet := _sheet("%s/%s" % [at, s])
+			# (the app gives out one and the same sheet: the other colours are told to a twin of it)
+			if sheet.has_meta(&"ink_list") or not swap.is_empty():
+				sheet = sheet.duplicate()
+				sheet.remove_meta(&"ink_list") if sheet.has_meta(&"ink_list") else null
+			sheets.append(Ink.told(sheet, list))
 
 	var _kept: Texture2D
 	## (the colours of the light alone; null: it is in his pictures)
@@ -145,20 +155,23 @@ static func of(h):
 	if not ON:
 		return null
 	var arms: String = h.arms()
-	if h.first != null and h.first.cls == h.cls and h.first.arms == arms:
+	if h.first != null and h.first.cls == h.cls and h.first.arms == arms and h.first.skin == h.skin:
 		return h.first
-	if h.first == null and h.first_none == h.cls + arms:
+	if h.first == null and h.first_none == h.cls + arms + h.skin:
 		return null
-	# (another weapon altogether is another file, <hero>-<weapon>.json; one of his own weapon's unique ones wears his plain pictures till it has its own)
-	var f = _file(str(h.cls) + ("-" + arms if arms != "" else ""))
+	# (a weapon with a name of its own is a file of its own, <hero>-<its look>.json (skins.gd); without one he wears his plain pictures; another weapon altogether is another file, <hero>-<weapon>.json)
+	var f = _file(h.skin) if h.skin != "" else null
 	if f == null:
-		h.first_none = h.cls + arms
+		f = _file(str(h.cls) + ("-" + arms if arms != "" else ""))
+	if f == null:
+		h.first_none = h.cls + arms + h.skin
 		return null
 	var own := "res://scripts/first/%s.gd" % h.cls
 	var it = (load(own) if ResourceLoader.exists(own) else load("res://scripts/first/first.gd")).new()
 	it.h = h
 	it.cls = h.cls
 	it.arms = arms
+	it.skin = h.skin
 	it.file = f
 	it.lists = f.lists
 	it.taller = float(f.d["tall"]) - WAS
@@ -173,6 +186,7 @@ static func of(h):
 var h
 var cls := ""
 var arms := ""
+var skin := ""
 var file: File
 var lists := {}
 var taller := 0.0
@@ -384,6 +398,15 @@ func slap() -> float:
 	if s.size() != 3 or int(now["i"]) < int(s[0]):
 		return 0.0
 	return float(s[2]) if int(now["i"]) < int(s[1]) else (-0.3 * float(s[2]) if int(now["i"]) < int(s[1]) + 8 else 0.0)
+
+
+## (his own) Whether he falls in pictures of his own though his old ones had none (hero.gd); and a blow struck him, which drove him `way` (on the floor; none: ZERO).
+func falls() -> bool:
+	return false
+
+
+func rocked(_way: Vector2) -> void:
+	pass
 
 
 ## (cloth.gd) How much of the air round him still moves what hangs loose on him: 1, and 0 when he lies dead.

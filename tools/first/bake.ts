@@ -47,6 +47,8 @@ export interface FirstList {
   /** The way of what he strikes with, from the picture `at[0] - 1` to `at[1]`, in his room: its root, its tip, the middle of his chest. A word laid on the blow (fire, ice) goes along it. */
   path?: { at: readonly [number, number]; of: (f: number) => { root: V3; tip: V3; mid: V3 } };
   steady?: number;
+  /** Seen from one side only, the same wherever he faces (on his card, in the bag; a thing in the air): painted once. */
+  one?: WuSide;
   room?: (i: number) => Room;
 }
 export interface FirstHero {
@@ -65,7 +67,8 @@ export interface FirstHero {
 
 interface Cut { w: number; h: number; ax: number; ay: number; d: Uint8Array; key: string; /** clear dots to the nearest edge of what he was painted on */ free?: number; /** none are left: something of him is cut off */ off?: boolean; /** the light on his head, from the floor point under him */ eye?: readonly [number, number] }
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '../..');
-const listsOf = async (hero: string): Promise<FirstHero> => ((await import(pathToFileURL(path.join(HERE, `${hero}_lists.ts`)).href)) as { HERO: FirstHero }).HERO;
+/** `<hero>`, or `<hero>-<look>`: him with another weapon (his lists' file has `heroOf(look)`), a file of its own beside his, godot/assets/first/<hero>/<hero>-<look>.json. */
+const listsOf = async (hero: string): Promise<FirstHero> => { const [who, look] = hero.split('-'), m = (await import(pathToFileURL(path.join(HERE, `${who}_lists.ts`)).href)) as { HERO: FirstHero; heroOf?: (look: string) => FirstHero }; return look ? m.heroOf!(look) : m.HERO; };
 
 /** Cut to the box round him. */
 function cut(s: Shot): Cut {
@@ -138,7 +141,7 @@ async function main(): Promise<void> {
   const fileOf = (n: string): string => path.join(kept, `${n}.json.gz`);
   const todo = names.filter((n) => !only.length || only.includes(n) || !fs.existsSync(fileOf(n)));
   // --- painted, as many at a time as this machine has hands
-  const work = todo.flatMap((n) => SIDES.map((s) => [n, s] as [string, WuSide])).sort((a, b) => H.lists[b[0]].n - H.lists[a[0]].n);
+  const work = todo.flatMap((n) => (H.lists[n].one ? [H.lists[n].one!] : SIDES).map((s) => [n, s] as [string, WuSide])).sort((a, b) => H.lists[b[0]].n - H.lists[a[0]].n);
   const got = new Map<string, Record<string, Cut[]>>(todo.map((n) => [n, {}]));
   if (work.length) await new Promise<void>((done, fail) => {
     let left = work.length;
@@ -157,7 +160,7 @@ async function main(): Promise<void> {
         w.postMessage(work.splice(work.findIndex(([n]) => n === mine), 1)[0]);
       };
       w.on('message', (m: 'ready' | { name: string; side: WuSide; out?: Cut[]; error?: string }) => {
-        if (m !== 'ready') { if (m.error) { fail(new Error(`${m.name} from ${m.side}: ${m.error}`)); return; } got.get(m.name)![m.side] = m.out!; if (--left === 0) done(); }
+        if (m !== 'ready') { if (m.error) { fail(new Error(`${m.name} from ${m.side}: ${m.error}`)); return; } for (const s of H.lists[m.name].one ? SIDES : [m.side]) got.get(m.name)![s] = m.out!; if (--left === 0) done(); }
         next();
       });
       w.on('error', fail);
@@ -202,7 +205,7 @@ async function main(): Promise<void> {
     frames.splice(i * 7, 7, sheets.length - 1, x, y, c.w, c.h, c.ax, c.ay);
     x += c.w + 1; row = Math.max(row, c.h); s.h = Math.max(s.h, y + c.h);
   }
-  const to = path.join(ROOT, 'godot/assets/first', hero);
+  const to = path.join(ROOT, 'godot/assets/first', hero.split('-')[0]);
   fs.mkdirSync(to, { recursive: true });
   for (const f of fs.readdirSync(to)) if (/^.*-\d+\.png$/.test(f) && f.startsWith(`${hero}-`) && Number(f.slice(hero.length + 1, -4)) >= sheets.length) for (const g of [f, `${f}.import`]) fs.rmSync(path.join(to, g), { force: true });
   let bytes = 0;

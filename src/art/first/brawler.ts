@@ -34,6 +34,10 @@ const fleshy = (lo: number, hi: number, dark: number) => (d: Look): number => {
   const lit = lo + hi * d.nl, dk = dark + 0.7 * clamp(d.ny) + 0.45 * clamp(-d.nx) + 0.25 * d.nz;
   return dk + (lit - dk) * step(0.3, 0.7, d.sun) - 0.7 * d.occ;
 };
+/** His wraps and his bracers: the same tones, told apart from every other linen and leather on him by a hair (one step of blue), so that the wraps he wears can be dyed in the game: what he holds is what one sees
+ *  (tools/first/brawler_lists.ts `LOOKS`). */
+const nudged = (c: string): string => `#${(parseInt(c.slice(1), 16) ^ 1).toString(16).padStart(6, '0')}`;
+export const HAND = ['#2c2650', '#57507e', '#9a90a8', '#d8cdc0', '#f8efdc', '#fffcf2'].map(nudged), CUFF = ['#120a20', '#24142c', '#40222e', '#623830', '#8a5638', '#b88250'].map(nudged);
 const skin: Stuff = { tones: SKIN, shade: fleshy(1.85, 3.0, 1.0), rim: 0.5, under: 1.0, whole: 5 };
 /** His breast, belly and feet, which lie in his own shade more often than not: there too the light that is thrown back models them, in two clear steps. */
 const shadeSkin = (d: Look): number => {
@@ -46,6 +50,7 @@ const digit: Stuff = { tones: SKIN, shade: (d) => fleshy(2.2, 2.2, 1.3)(d) - 1.5
 const thumby: Stuff = { tones: SKIN, shade: fleshy(2.3, 2.3, 1.4), rim: 0.3, under: 0.8, whole: 3 };
 const nosy: Stuff = { tones: SKIN, shade: fleshy(2.4, 2.8, 1.5), rim: 0.6, under: 0.8, whole: 2, bold: 1.3 };
 const linen: Stuff = { tones: LINEN, shade: fleshy(2.2, 2.9, 1.1), rim: 0.4, under: 0.8, whole: 5 };
+const hands: Stuff = { ...linen, tones: tones(...(HAND as [string, string, string, string, string, string])) };
 const leather: Stuff = { tones: LEATHER, shade: fleshy(1.35, 2.9, 1.0), rim: 0.9, under: 0.8, whole: 5 };
 const slate: Stuff = { tones: SLATE, shade: fleshy(1.75, 2.55, 2.05), rim: 0.4, under: 0.8, whole: 6 };
 const hair: Stuff = { tones: HAIR, shade: fleshy(1.3, 2.5, 0.8), rim: 0.4, under: 0.7, whole: 4 };
@@ -54,6 +59,7 @@ const tuft: Stuff = { ...hair, under: 0.5, least: 2, whole: 4 };
 const white: Stuff = { tones: HAIR, shade: fleshy(2.6, 2.6, 1.7), rim: 0.4, under: 0.6, whole: 2, bold: 1.2 };
 const red: Stuff = { tones: RED, shade: fleshy(1.5, 2.7, 0.9), rim: 0.4, under: 0.6, whole: 3, bold: 1.2 };
 const strap: Stuff = { tones: STRAP, shade: fleshy(1.2, 2.8, 0.5), rim: 0.6, under: 0.6, whole: 4 };
+const cuff: Stuff = { ...strap, tones: tones(...(CUFF as [string, string, string, string, string, string])) };
 const iron: Stuff = { tones: IRON, shade: fleshy(1.2, 3.6, 0.8), rim: 0.6, under: 0.4, whole: 2, bold: 1.3 };
 /** The inside of a trouser's leg. */
 const hollow: Stuff = { tones: SLATE, shade: () => 0.2, under: 0, whole: 1 };
@@ -203,7 +209,7 @@ function arm(F: Form, s: Skeleton, q: Partial<BrPose>, L: boolean): void {
   limb(F, `fore${n}`, skin, el, fi.wrist, fx, [
     { t: -0.16, f: 2.6, b: 3.2, s: 3.4 }, { t: 0, f: 4.2, b: 4.4, s: 4.6 }, { t: 0.2, f: 5.6, b: 4.8, s: 5.2 }, { t: 0.42, f: 5.6, b: 4.6, s: 5.0 }, { t: 0.7, f: 4.2 * g2, b: 4.0 * g2, s: 4.2 * g2 }, { t: 1, f: 3.2 * g, b: 3.2 * g, s: 3.4 * g }], 14);
   // (a bracer of leather round it)
-  limb(F, `bracer${n}`, strap, el, fi.wrist, fx, [{ t: 0.4, f: 5.7 * g2, b: 4.8 * g2, s: 5.1 * g2 }, { t: 0.44, f: 6.3 * g2, b: 5.2 * g2, s: 5.7 * g2 }, { t: 0.76, f: 4.9 * g, b: 4.7 * g, s: 4.9 * g }, { t: 0.8, f: 4.2 * g, b: 4.2 * g, s: 4.2 * g }], 12);
+  limb(F, `bracer${n}`, cuff, el, fi.wrist, fx, [{ t: 0.4, f: 5.7 * g2, b: 4.8 * g2, s: 5.1 * g2 }, { t: 0.44, f: 6.3 * g2, b: 5.2 * g2, s: 5.7 * g2 }, { t: 0.76, f: 4.9 * g, b: 4.7 * g, s: 4.9 * g }, { t: 0.8, f: 4.2 * g, b: 4.2 * g, s: 4.2 * g }], 12);
   fist(F, n, fi, L ? q.lOpen ?? 0 : q.rOpen ?? 0, el, big);
 }
 /** How much larger than a man's hand on that arm. */
@@ -212,7 +218,7 @@ const FIST_K = 1.1;
 export function fist(F: Form, n: string, h: FistAt, open: number, el: V3, big: number): void {
   const K = FIST_K * big, W = FIST_K * (1 + 0.45 * (big - 1)), { wrist } = h, c = at3(h.c, h.out, (big - 1) * 3.4), o = mul(h.out, K), t = mul(h.thumb, K), p = mul(h.palm, K), P = (a: number, b: number, d: number): V3 => at3(c, o, a, t, b, p, d);
   const fa = norm(sub(wrist, el));
-  F.begin(`wrap${n}`, linen);
+  F.begin(`wrap${n}`, hands);
   const rr = (at: V3, z: V3, th: number, bk: number, pm: number, k = K): V3[] => { const zz = norm(z), x = sq(h.palm, zz, h.palm), y = cross(zz, x); return row(at, x, y, { t: 0, f: pm * k, b: bk * k, s: th * k, q: 2.5 }, 16); };
   F.loft([rr(at3(wrist, fa, -2.8), fa, 3.7, 3.5, 3.5, W), rr(at3(wrist, fa, -2.2), fa, 4.1, 4.0, 3.9, W), rr(at3(wrist, fa, 0.6), norm(add(fa, o)), 4.2, 3.9, 3.8, (W + K) / 2), rr(P(-2.2 - 0.6 * open, 0, 0), o, 4.8 - 0.4 * open, 4.4 - 1.2 * open, 3.6 - 0.6 * open), rr(P(0.8 - 1.8 * open, 0, 0), o, 5.3 - 0.6 * open, 4.8 - 2.0 * open, 3.2 - 0.6 * open), rr(P(3.2 - 2.8 * open, 0, -0.2), o, 5.3 - 0.5 * open, 4.6 - 2.0 * open, 2.6 - 0.4 * open), rr(P(4.7 - 3.8 * open, 0, -0.9 + 0.7 * open), o, 4.8 - 0.2 * open, 3.4 - 1.0 * open, 1.8), rr(P(5.2 - 4.1 * open, 0, -1.2 + 1.0 * open), o, 3.6, 1.8 - 0.6 * open, 1.0)], { cap: [true, true] });
   // (fingers: from the knuckle over the front of the fist and back into the palm; an open hand's lie out ahead)

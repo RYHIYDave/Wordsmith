@@ -90,7 +90,15 @@ func _one() -> void:
 	else:
 		h._landed_on(2)
 		h.sfx.play("kick" if kicks() else "jab", -6.0)
-		h.kick(0.8)
+		_kick(0.8)
+
+
+## (THE HEROES FIRST: no blow of his shakes the picture: first/answers.gd)
+func _kick(dots: float) -> void:
+	if B6.on():
+		preload("res://scripts/hit_buzz.gd").thump(dots)
+	else:
+		h.kick(dots)
 
 
 func ended(broken: bool) -> void:
@@ -109,9 +117,10 @@ func last_blow() -> void:
 	on.sort_custom(func(a, b): return a.world.distance_to(h.world) < b.world.distance_to(h.world))
 	var k0: float = float(N["last"]) * (float(N["full"]) if _full else 1.0)
 	if kicks():
-		on = blast(h.world + h.face * 0.8, float(N["axe_r"]), k0, h.face, 3)
+		# (MUAY THAI: the heel stops in them: the floor is not broken)
+		on = strike_round(h.world + h.face * 0.8, float(N["axe_r"]), k0) if B6.on() else blast(h.world + h.face * 0.8, float(N["axe_r"]), k0, h.face, 3)
 		h.sfx.play("slam" if not B6.on() else "heavyKick", -4.0 if not B6.on() else 0.0)
-		h.kick(4.5)
+		_kick(4.5)
 	if on.is_empty():
 		_floor_goes()
 		return
@@ -124,7 +133,7 @@ func last_blow() -> void:
 	strike(m, k0)
 	h._landed_on(2)
 	h.sfx.play("hit", 0.0)
-	h.kick(4.0)
+	_kick(4.0)
 	_floor_goes()
 	if not B6.on():
 		stones(m.world, 5, h.face, 120.0, 7.0)

@@ -148,6 +148,100 @@ func run(main, hero, d: String) -> void:
 	M.get_tree().process_frame.connect(_still)
 	await _play(0.5)
 	_line_(First.ON and B6.on() and h.first != null and h.first.shows(), "his new figure is there and his rules with it")
+	# --- his wraps with a name of their own, on the floor and in the bag; his card (`--part=looks`: pictures in --shots)
+	if M._arg("part") == "looks":
+		RenderingServer.render_loop_enabled = true
+		const Skins := preload("res://scripts/skins.gd")
+		h.world = room
+		h._place()
+		h._turn(Vector2(1, 0))
+		for u in [""] + Skins.OF_UNIQUE["brawler"].keys():
+			# (held as the bag holds it: main.gd asks it every frame, hero.gd dress)
+			if u != "":
+				M.loot.gear["mainhand"] = {"slot": "mainhand", "rarity": 3, "unique": u, "icon": "", "name": u, "affixes": [], "level": 1}
+			else:
+				M.loot.gear["mainhand"] = null
+			var look: String = Skins.worn("brawler", M.loot.gear.get("mainhand"), "").get("group", "")
+			await _play(0.5)
+			_line_(h.first != null and h.first.shows() and h.first.skin == look, "%s: shown new, his wraps %s" % [u if u != "" else "plain", h.first.file.d["inks"].size()])
+			await RenderingServer.frame_post_draw
+			M.get_viewport().get_texture().get_image().save_png("%s/look_%s.png" % [dir, u if u != "" else "plain"])
+			if u == "" or look == "brawler-lastround":
+				M._inv.toggle()
+				await M._wait(0.6)
+				await RenderingServer.frame_post_draw
+				M.get_viewport().get_texture().get_image().save_png("%s/bag_%s.png" % [dir, u if u != "" else "plain"])
+				M._inv.toggle()
+				await M._wait(0.3)
+		# (the cards hold the game still: what waits here waits on the tree's own pictures)
+		M.process_mode = Node.PROCESS_MODE_ALWAYS
+		var cc = M.cards_up("floor1")
+		cc.process_mode = Node.PROCESS_MODE_ALWAYS
+		for i in 30:
+			await M.get_tree().process_frame
+		cc.chosen = "brawler"
+		for i in 40:
+			await M.get_tree().process_frame
+		print("CHECK his card's pictures are %s" % cc._art["brawler"])
+		await RenderingServer.frame_post_draw
+		M.get_viewport().get_texture().get_image().save_png("%s/cards.png" % dir)
+		M.get_tree().quit()
+		return
+	# --- him struck, fallen and lying, and his blows with a word before them (`--part=falls`: pictures in --shots)
+	if M._arg("part") == "falls":
+		RenderingServer.render_loop_enabled = true
+		h.world = room
+		h._place()
+		h._turn(Vector2(1, 0))
+		await _play(0.5)
+		h.loadout.set_level(20, true)
+		for i in 3:
+			h.loadout.put(i, "front", "fire")
+		h.talents_changed()
+		h.arm()
+		for id in ["jab", "elbow", "spinkick"]:
+			await _alone(id, [Vector2(1.6, 0)], room)
+			K.queue = [{"id": id, "globe": -1, "b5": true, "k": 3, "last": true, "tx": room.x + 2.0, "ty": room.y, "aimed": true}]
+			K._start()
+			var n := 0
+			var hit: int = int(K.R[id]["strike"]["at"])
+			while n < 90 and (K.mv.is_empty() or float(K.mv["f"]) < hit + 1.5):
+				await M.get_tree().process_frame
+				n += 1
+			print("CHECK the word before his blow: %s" % h.loadout.r(0)["element"])
+			await _shot("fire_%s" % id)
+			await _play(1.0)
+		for i in 3:
+			h.loadout.take(i, "front", 0)
+		h.arm()
+		_empty()
+		for k in 3:
+			var way: Vector2 = [Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0)][k]
+			h.world = room
+			h._place()
+			h._turn(way)
+			h.alive = true
+			await _play(0.8)
+			h.unhurt = false
+			h.life = h.max_life
+			h.scene_on = false
+			h.scene_after = 0.0
+			h.hurt(h.max_life * 0.2, true)
+			await _play(0.1)
+			await _shot("struck_%d" % k)
+			_line_(str(h.first.now.get("name", "")).begins_with("struck"), "struck he is shown in %s" % h.first.now.get("name", "his old pictures"))
+			await _play(1.0)
+			h._fall("check")
+			for j in 4:
+				await _play([0.3, 0.4, 0.8, 0.5][j])
+				await _shot("fall_%d_%d" % [k, j])
+				if j == 2:
+					_line_(not h.alive and h.first.now.get("name", "") == "fall" and h._sprite.modulate.a > 0.9, "fallen he lies there in %s" % h.first.now.get("name", "his old pictures"))
+			await _play(1.0)
+			if M._arg("one") != "":
+				break
+		M.get_tree().quit()
+		return
 	# --- the rows (`--part=rows`, or the rest)
 	var rows: bool = M._arg("part") != "rest"
 	var rest: bool = M._arg("part") != "rows"
@@ -155,6 +249,14 @@ func run(main, hero, d: String) -> void:
 			["httt", ["roundkick", "elbow", "hook", "elbow"]], ["hhtt", ["roundkick", "push", "elbow", "elbow"]], ["ttth", ["jab", "cross", "hook", "spinkick"]]]:
 		var r := await _rowed(q[0], 1.5, room)
 		_line_(r["ids"] == q[1] and r["off"].is_empty() and r["moved"] < 0.02, "%s: %s%s; the struck one moved %.2f tiles; shown in %s" % [q[0], r["ids"], "" if r["ids"] == q[1] else " (wanted %s)" % [q[1]], r["moved"], r["lists"] if r["off"].is_empty() else "WRONG PICTURES %s" % [r["off"].slice(0, 6)]])
+	# --- the talents' own last blows
+	for q in [] if not rows else [["tth", "vjumpknee", ["jab", "cross", "knee"]], ["hhh", "vjumpknee", ["roundkick", "push", "knee"]], ["hhh", "vleapkick", ["roundkick", "push", "spinkickClose"]], ["tttt", "vuppercut", ["jab", "cross", "hook", "uppercut"]]]:
+		h.talents = [q[1]]
+		h.talents_changed()
+		var r := await _rowed(q[0], 1.5, room)
+		_line_(r["ids"] == q[2] and r["off"].is_empty(), "%s with %s: %s%s; shown in %s" % [q[0], q[1], r["ids"], "" if r["ids"] == q[2] else " (wanted %s)" % [q[2]], r["lists"]])
+	h.talents = []
+	h.talents_changed()
 	# --- how far each reaches
 	var rules: Dictionary = h.first.file.d["more"]["rules"]
 	for id in rules if rest else {}:
@@ -222,3 +324,8 @@ func run(main, hero, d: String) -> void:
 	_line_(old.is_empty(), "no card of his speaks of a leap or of a third punch %s" % [old])
 	print("CHECK %d of %d right%s" % [_said - _wrong.size(), _said, "" if _wrong.is_empty() else ", WRONG: %s" % [_wrong]])
 	M.get_tree().quit()
+
+
+func _shot(name_: String) -> void:
+	await RenderingServer.frame_post_draw
+	M.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [dir, name_])

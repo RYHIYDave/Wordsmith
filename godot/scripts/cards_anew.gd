@@ -132,7 +132,15 @@ func place(r: Rect2, c: String, Ly: Dictionary) -> void:
 		# (designed new she is broad, her scythe out before her: a step smaller, so that all of her is in it, and stands as tall as the others)
 		k *= 2.0 / 3.0
 		Ly["root"].position.x -= roundf(44.0 * k)
+	if _new_drawn(c):
+		k *= 0.75
 	Ly["root"].scale = Vector2.ONE * k
+
+
+## (THE HEROES FIRST, first/card_art.gd: drawn new he is a hundred dots high where the old ones are seventy-five: three quarters of theirs, so that he stands as tall as they do and his hair is in the window)
+const First := preload("res://scripts/first/card_art.gd")
+func _new_drawn(c: String) -> bool:
+	return C._art.get(c) is First
 
 
 ## (the Necromancer designed new, a head taller than the others and twice as broad)
@@ -152,6 +160,8 @@ func step(L: Dictionary) -> void:
 		# (all of her under her name, her scythe and her horns too)
 		big["root"].position.x -= 34.0
 		big["root"].scale = Vector2.ONE * 1.3
+	elif _new_drawn(C.chosen):
+		big["root"].scale = Vector2.ONE * 1.5
 	for part in ["aura", "body", "lights"]:
 		big[part].queue_redraw()
 

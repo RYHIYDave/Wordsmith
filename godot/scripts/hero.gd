@@ -2151,6 +2151,10 @@ func _process(dt: float) -> void:
 		if Painted.ON and painted.falls():
 			_sprite.modulate.a = Painted.fall_alpha(_down_for, stays_down)
 			_show()
+		# (THE HEROES FIRST: one whose old pictures had no fall: first/first.gd falls)
+		elif first != null and first.falls():
+			_sprite.modulate.a = Moves.fall_alpha(_down_for, stays_down)
+			_show()
 		elif kit != null and kit.has_method("fall_alpha"):
 			_sprite.modulate.a = kit.fall_alpha(_down_for)
 			_show()
@@ -3344,6 +3348,8 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 		# (A BUZZ WHEN HE IS HIT: the phone's, harder for a harder blow: hit_buzz.gd)
 		preload("res://scripts/hit_buzz.gd").hit(dmg, max_life, alive)
 	_flash = 0.15
+	if first != null:
+		first.rocked(world - src.world if src != null and is_instance_valid(src) and "world" in src else Vector2.ZERO)
 	if Moves.ON and _anew() and src != null and is_instance_valid(src):
 		moves.struck(self, world - src.world)
 	elif Painted.ON:

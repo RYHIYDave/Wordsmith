@@ -76,7 +76,7 @@ function swept(F: Form, b: Blow, f: number, o: Sheet, home: V3): void {
     A = B;
   }
   // (what the turn flings off)
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < (b.id === 'kicks' ? 0 : 7); i++) {
     const c1 = chance(i + 2, b.hit), c2 = chance(i + 12, b.long), t = o.from + long * (0.3 + 0.7 * ((i + c1) / 7));
     if (t > T || f - t > 3.4) continue;
     const l = limbAt(b, t), e = limbAt(b, Math.min(o.to, t + 0.14)), w = norm(sub(e.out, l.out)), rad = norm(sub(l.out, l.in)), d = norm(add(mul(w, 1), mul(rad, 0.3 + 0.35 * c2))), k = (f - t) / 3.4, len1 = (16 + 26 * c2) * (1 - 0.4 * k), go = 34 * (1 - (1 - k) ** 2);

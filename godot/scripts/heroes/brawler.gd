@@ -201,6 +201,11 @@ func _sfx(name: String, vol: float) -> void:
 
 
 func _shake(amount: float) -> void:
+	# (THE HEROES FIRST: his blows never shake the picture; it holds, and the last of a row pushes it a little the way the blow went: first/answers.gd)
+	# The phone in the hand still feels it: hit_buzz.gd
+	if h.first != null and h.first.shows():
+		preload("res://scripts/hit_buzz.gd").thump(amount)
+		return
 	if h.fx != null and is_instance_valid(h.fx):
 		h.fx.kick(amount)
 

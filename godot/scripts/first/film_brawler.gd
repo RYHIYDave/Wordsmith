@@ -2,23 +2,36 @@
 ## twice, packs from every side and one big enemy, he never at rest; nothing on the glass. Told: FILM <second> <what>, STILL <second> <move> as each blow lands.
 extends "res://scripts/first/film_first.gd"
 
-const KINDS := ["skeleton", "cultist", "skeleton", "dagger", "skeleton", "cultist"]
+const KINDS := ["skeleton", "dagger", "skeleton", "cultist", "skeleton", "dagger"]
 var K
 var _f0 := 0
 var _told := {}
+var _seen_ := -1
+## (the big one: what he has left as the last kick begins is no more than that kick takes, so that it is the one he falls by)
+var _big_one = null
 
 
 func _now() -> float:
 	return (Engine.get_process_frames() - _f0) / 30.0
 
 
-## A pack before him, that way, so far off: it comes at him.
-func _pack(way: Vector2, far: float, many: int, life: float, pace := 1.5) -> void:
+## What comes at him from that way, in rows, one row to a blow: `rows` how many stand in each. They come up and wait their turn, each row a step behind the one before it, so that one sees every blow and whom it
+## fells (`life`, in hits: 0.4 falls at any of them).
+var _way := Vector2.RIGHT
+var _landed := 0
+
+
+func _lined(way: Vector2, rows: Array, far := 4.6, life := 0.35) -> void:
+	_way = way
+	_landed = 0
 	var across := way.orthogonal()
-	for i in many:
-		var m = _comes(KINDS[_n % KINDS.size()], h.world + way * (far + 0.55 * (i / 3)) + across * ([0.0, 0.8, -0.8][i % 3] + 0.25 * (i % 2)), life, pace + 0.1 * (i % 3))
-		if m != null:
-			m.state = "chase"
+	for k in rows.size():
+		for i in int(rows[k]):
+			var aside: float = (float(i) - (float(rows[k]) - 1.0) / 2.0) * 0.56 + [0.12, -0.15, 0.05][k % 3]
+			var m = _comes(KINDS[_n % KINDS.size()], h.world + way * (far + 0.95 * k + 0.16 * (i % 2)) + across * aside, life, 2.2)
+			if m != null:
+				m.set_meta("row", k)
+				m.set_meta("aside", aside)
 
 
 func _nearest_():
@@ -31,14 +44,25 @@ func _nearest_():
 
 ## (each picture) They stand up to him a pace off and do not run through him; each move of his is told as it lands.
 func _each() -> void:
+	if _big_one != null and is_instance_valid(_big_one) and K.mv.get("id", "") == "spinkick":
+		_big_one.life = minf(_big_one.life, h.avg_hit(0, 1.0))
 	for o in foes_:
 		if is_instance_valid(o) and not o.dead:
 			o._cd = 1e9
-			var off: float = o.world.distance_to(h.world)
-			if off < 0.9 + o.r:
+			var wait: float = 1.75 + o.r + 0.95 * maxi(0, int(o.get_meta("row", 0)) - _landed)
+			# (waiting his turn he only stands there; he never gets to strike: it is the hero's blows one is to see)
+			if o.world.distance_to(h.world) > wait:
+				o.speed = 2.4
+				if o.state == "recover":
+					o.state = "chase"
+			else:
 				o.speed = 0.0
-			elif o.speed == 0.0:
-				o.speed = 1.2
+				if o.state in ["chase", "windup", "wind", "attack"]:
+					o.state = "recover"
+					o._t = 1e9
+	if not K.mv.is_empty() and K.R[K.mv["id"]]["strike"] != null and float(K.mv["f"]) >= float(K.R[K.mv["id"]]["strike"]["at"]) + 4.0 and _seen_ != K._plays:
+		_seen_ = K._plays
+		_landed += 1
 	if h.first != null and h.first.shows():
 		var w: String = h.first.now["name"]
 		var L: Dictionary = h.first.now["L"]
@@ -60,8 +84,10 @@ func _for(secs: float) -> void:
 func _fight(row: String, talents: Array, longest := 9.0) -> void:
 	h.talents = talents.duplicate()
 	h.talents_changed()
+	h.mana = h.max_mana
 	K.r5_n = 0
 	K.r5_last = ""
+	var plays: int = K._plays
 	var i := 0
 	var t := 0.0
 	while t < longest:
@@ -69,27 +95,46 @@ func _fight(row: String, talents: Array, longest := 9.0) -> void:
 		var m = _nearest_()
 		var off: Vector2 = m.world - h.world if m != null else side
 		h.touch_aim = {0: m.world, 1: m.world} if m != null else {}
-		var near: bool = m != null and off.length() < 1.75
+		var near: bool = m != null and off.length() < 2.1 + m.r
 		if i == 0 and not near:
 			h.auto_dir = _on_screen(off)
 		else:
 			h.auto_dir = Vector2.ZERO
-			if i < row.length() and K.queue.size() + K._waiting.size() < 1 and (K.mv.is_empty() or float(K.mv["f"]) > 8.0):
+			if i < row.length() and not (h.auto_attack or h.auto_whirl) and K.queue.size() + K._waiting.size() < 1 and (K.mv.is_empty() or float(K.mv["f"]) > 8.0):
 				h.auto_attack = row[i] == "t"
 				h.auto_whirl = row[i] == "h"
 				i += 1
+		# (he takes the press himself and lets it go, brawler.gd; while the picture holds at a blow he takes none: it stays down till then, as a finger does)
 		await M.get_tree().process_frame
-		h.auto_attack = false
-		h.auto_whirl = false
 		t += M.get_process_delta_time()
+		if h.auto_attack or h.auto_whirl:
+			continue
 		if i >= row.length() and K.queue.is_empty() and K._waiting.is_empty() and K.mv.is_empty():
-			break
+			# (a press that came as he was still in a roll or a stop is not taken: given again)
+			if K._plays - plays >= row.length() or t > longest - 2.0:
+				break
+			print("AGAIN %.2f %s %d of %d" % [_now(), row, K._plays - plays, row.length()])
+			i = row.length() - 1
+	h.auto_attack = false
+	h.auto_whirl = false
 	h.touch_aim = {}
+	print("LEFT %.2f %d" % [_now(), foes_.filter(func(o): return is_instance_valid(o) and not o.dead).size()])
+
+
+## Whoever is still on his feet round him when a scene is over is struck down, a blow for each; nobody is left to stand about.
+func _mops(most := 2, far := 3.4) -> void:
+	for i in most:
+		var m = _nearest_()
+		if m == null or m.world.distance_to(h.world) > far:
+			return
+		_landed = 9
+		await _fight("t", [], 2.5)
 
 
 func _big(secs: float, talents: Array) -> void:
 	h.talents = talents.duplicate()
 	h.talents_changed()
+	h.mana = h.max_mana
 	_clear_waits()
 	var m = _nearest_()
 	h.aim_hold.start((m.world - h.world).normalized() if m != null else side, "test")
@@ -102,14 +147,22 @@ func _big(secs: float, talents: Array) -> void:
 		await M.get_tree().process_frame
 		t += M.get_process_delta_time()
 	h.aim_hold.let_go()
-	await _for(1.35)
+	await _for(1.45)
 	h.aim_hold.clear()
 
 
 func _roll(way: Vector2) -> void:
 	h.auto_roll = h.world + way * 3.0
 	h.auto_dir = _on_screen(way)
-	await _for(0.42)
+	await _for(0.5)
+	h.auto_dir = Vector2.ZERO
+
+
+## He runs on, that way.
+func _goes(way: Vector2, secs: float) -> void:
+	h.auto_dir = _on_screen(way)
+	await _for(secs)
+	h.auto_dir = Vector2.ZERO
 
 
 func run(main, hero, d: String) -> void:
@@ -157,6 +210,7 @@ func run(main, hero, d: String) -> void:
 	M.loot.points = 0
 	M._touch.set_process(false)
 	h.unhurt = true
+	h.stats["crit_chance"] = 0.0
 	foes_ = []
 	h.world = room
 	h._place()
@@ -171,50 +225,46 @@ func run(main, hero, d: String) -> void:
 	seed(20270101)
 	_f0 = Engine.get_process_frames()
 	var E := Vector2(1, 0)
-	var Sw := Vector2(0, 1)
-	_pack(E, 5.2, 5, 2.0)
+	var S := Vector2(0, 1)
+	_lined(E, [1, 2, 2, 3], 4.3)
 	await M._wait(0.1)
 	black.visible = false
 	var heard = load("res://scripts/sfx_log.gd").put_on(M, _now)
 	print("FILM %.2f brawler" % _now())
 	# --- the tap, all four
 	await _fight("tttt", [])
-	_pack(Sw, 5.0, 6, 2.2)
-	await _roll(Sw)
+	_lined(S, [2, 2, 4], 4.9)
+	await _roll(-S)
 	# --- the hold, all three
 	await _fight("hhh", [])
-	_pack(-E, 5.4, 6, 2.6)
-	_pack(-E + Sw * 0.6, 6.4, 3, 2.0)
-	h.auto_dir = _on_screen(-E)
-	await _for(0.7)
-	h.auto_dir = Vector2.ZERO
+	await _goes(-E, 0.45)
+	_lined(E, [3, 3, 1], 4.4, 0.9)
+	_landed = 2
+	await _goes(E, 0.5)
 	# --- the wall of fists
-	await _big(2.1, [])
-	_pack(-Sw, 5.0, 6, 2.4)
-	h.auto_dir = _on_screen(-Sw)
-	await _for(0.5)
-	# --- into them with the side kick; the knee
+	await _big(1.75, [])
+	_lined(S, [2, 2, 3, 2], 4.6)
+	await _goes(S, 0.3)
+	# --- into them with the side kick; then the knee
 	await _fight("hhh", ["vleapkick"])
-	_pack(E, 4.6, 5, 2.4)
+	await _mops(1, 5.0)
+	_lined(-S, [1, 2, 2], 4.6)
+	await _roll(-S)
 	await _fight("tth", ["vjumpknee"])
-	_pack(E, 4.8, 7, 2.2)
-	h.auto_dir = _on_screen(E)
-	await _for(0.5)
-	h.auto_dir = Vector2.ZERO
+	_lined(E, [3, 3, 2], 4.6, 0.8)
+	_landed = 2
+	await _goes(E, 0.5)
 	# --- one leg that never comes down
-	await _big(1.9, ["bigkicks"])
-	# --- the big one
-	for o in foes_:
-		if is_instance_valid(o) and not o.dead:
-			o.life = minf(o.life, h.avg_hit(0, 0.5))
-	var big_ = _comes("golem", h.world + Sw * 5.0, 5.2, 1.3)
-	_pack(Sw, 6.2, 3, 1.0)
-	h.auto_dir = _on_screen(Sw)
-	await _for(0.5)
+	await _big(1.5, ["bigkicks"])
+	# --- the big one, and who comes with it
+	_lined(S, [2], 4.0)
+	var big_ = _comes("golem", h.world + S * 4.9, 4.4, 2.0)
+	await _goes(S, 0.4)
 	await _fight("tttt", ["vuppercut"])
-	await _fight("htt", [], 6.0)
+	_big_one = big_
+	await _fight("hhh", [], 7.0)
 	h.auto_dir = Vector2.ZERO
-	await _for(1.6)
+	await _for(0.7)
 	print("FILM %.2f end" % _now())
 	if big_ != null and is_instance_valid(big_):
 		print("FILM big one: %.0f of %.0f left" % [big_.life, big_.max_life])
