@@ -9,7 +9,11 @@ var _pages: Array = []
 
 
 func _snap_him() -> Image:
-	await RenderingServer.frame_post_draw
+	# (only what is kept is drawn: it wants --fixed-fps)
+	RenderingServer.render_loop_enabled = true
+	for i in 2:
+		await RenderingServer.frame_post_draw
+	RenderingServer.render_loop_enabled = false
 	var all: Image = M.get_viewport().get_texture().get_image()
 	var at: Vector2 = M.get_viewport().get_canvas_transform() * (h.global_position - Vector2(0.0, 52.0))
 	at *= Vector2(all.get_size()) / M.get_viewport().get_visible_rect().size
@@ -112,16 +116,6 @@ func run(main, hero, d: String) -> void:
 	await start(main, hero, d)
 	who = M._arg("of") if M._arg("of") != "" else "mage"
 	side = Vector2(0.94, -0.34).normalized()
-	if M._arg("town") == "1":
-		M.set_class(who, true)
-		M.go_to("town", "start")
-		await M._wait(2.5)
-		_mem("town")
-		M._touch.set_process(false)
-		if M.sight != null:
-			M.sight.see_all()
-		await _row("in town, stands", 1.2, func(_t: float) -> void: pass)
-		await _row("in town, goes", 1.8, func(t: float) -> void: h.auto_dir = Vector2.from_angle(t * 2.6))
 	M.go_to(M._arg("floor") if M._arg("floor") != "" else "floor4", "start")
 	await M._wait(1.6)
 	if M.sight != null:
@@ -134,6 +128,7 @@ func run(main, hero, d: String) -> void:
 	M.loot.words = {}
 	M._touch.set_process(false)
 	h.in_town = false
+	RenderingServer.render_loop_enabled = false
 	_clear()
 	var room := _place()
 	h.world = room
@@ -149,7 +144,8 @@ func run(main, hero, d: String) -> void:
 		await _moves_(w + " " if w != "" else "")
 	await _falls_()
 	for look in Array(M._arg("held").split(",", false)):
-		h.dress({"rarity": 3, "unique": look})
+		M.loot.gear["mainhand"] = (M.loot.gear["mainhand"] as Dictionary).duplicate(true)
+		M.loot.gear["mainhand"].merge({"rarity": 3, "unique": look}, true)
 		await _play(0.5)
 		print("TRY HELD %s: %s, his pictures %s" % [look, h.skin, h.first.file.d["sheets"][0] if h.first != null else "-"])
 		await _row("taps with " + look, 2.0, func(t: float) -> void:
@@ -157,6 +153,17 @@ func run(main, hero, d: String) -> void:
 			h.auto_attack = t < 1.7)
 		await _rest_(1.0)
 	_mem("floor")
+	# (the town last: its first talk lets nobody out again)
+	if M._arg("town") == "1":
+		M.get_tree().process_frame.disconnect(_still)
+		h.lean = Vector2.ZERO
+		M.go_to("town", "start")
+		await M._wait(3.0)
+		_mem("town")
+		if M.sight != null:
+			M.sight.see_all()
+		await _row("in town, stands", 1.2, func(_t: float) -> void: pass)
+		await _row("in town, goes", 2.4, func(t: float) -> void: h.auto_dir = Vector2.from_angle(t * 2.6))
 	var sheet := Image.create(CUT.x * PICS, CUT.y * _pages.size(), false, Image.FORMAT_RGB8)
 	for y in _pages.size():
 		for x in _pages[y].size():

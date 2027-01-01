@@ -33,7 +33,7 @@ const SWORD := {0: "stand", 2: "run", 14: "tap1", 19: "tap2", 20: "tap3", 39: "l
 ## And back: by which number the swipe and what the words strew know a move of his (swing_path.gd, fx.gd).
 const OLD := {"tap1": 14, "tap2": 19, "tap3": 20, "leap": 39, "hold_on": 41, "hold_end": 43, "hold": 44, "leap_land": 45}
 ## One that is not there yet is its nearest, as far as that is no lie; everything else is his old pictures till it is painted.
-const NEAR := {"town_stand": "stand", "town_run": "run", "run1": "run", "run2": "run", "run3": "run", "stand2": "stand", "stand3": "stand", "rest1": "stand", "rest2": "stand", "rest3": "stand",
+const NEAR := {"town_stand": "stand", "town_run": "run", "run1": "run", "run2": "run", "run3": "run", "stand2": "stand", "stand3": "stand", "rest1": "stand", "rest2": "stand", "rest3": "stand", "hat": "stand",
 	"struck_f": "stand", "struck_b": "struck_f", "tap2": "tap1", "tap3": "tap2", "town_walk": "town_run"}
 ## What he falls back into when a move is over: a move with pictures left is played to its end there.
 const AT_REST := ["stand", "town_stand", "rest1", "rest2", "rest3"]
@@ -294,7 +294,7 @@ class Stands extends RefCounted:
 ## HIS OLD PICTURES ARE NOT TAKEN IN ANY MORE (baked_hero.gd _init asks): whoever asks one of his old files for a picture, the portal he is drawn into, his echo, the daily floor's page, is given the new
 ## one of that name and moment. The old lists themselves are still read: the rules go by how long each was. null: this file is nobody's who is in.
 static func in_place_of(group: String, cls_ := ""):
-	var look := cls_ if group.ends_with("cards") or group.ends_with("-card") else group.trim_prefix("aimed-").replace("_anew", "").replace("_moves", "")
+	var look := cls_ if group.ends_with("cards") or group.ends_with("-card") else group.trim_prefix("aimed-").replace("_anew", "").replace("-anew", "").replace("_moves", "").replace("-moves", "")
 	return InPlace.new(look.get_slice("-", 0).get_slice("_", 0), look) if on(look.get_slice("-", 0).get_slice("_", 0)) else null
 
 
@@ -307,12 +307,20 @@ class InPlace extends RefCounted:
 		who = who_
 		look = look_
 
+	func _held() -> void:
+		if f == null:
+			f = load("res://scripts/first/first.gd")._file(look)
+		if f == null:
+			f = load("res://scripts/first/first.gd")._file(who)
+
+	## His new list called `what`, asked as a file of one list (portal.gd _list_of); null: he has none of that name.
+	func list_named(what: String):
+		_held()
+		return OneList.new(f, what) if f.lists.has(what) else null
+
 	func frame(a, side: int, list: int, i: int) -> Dictionary:
 		var First = load("res://scripts/first/first.gd")
-		if f == null:
-			f = First._file(look)
-		if f == null:
-			f = First._file(who)
+		_held()
 		var what: String = First._name_of(a, list)
 		while what != "" and not f.lists.has(what):
 			what = what.get_slice("_walk", 0) if what.contains("_walk") and what != "town_walk" and what != "big_walk" else str(First.NEAR.get(what, ""))
@@ -322,6 +330,21 @@ class InPlace extends RefCounted:
 		var L: Dictionary = f.lists[what]
 		var n := int(L["n"])
 		return f.frame(int(L["at"][side][clampi(int((i + 0.5) * n / maxf(1.0, a.count(side, list))), 0, n - 1)]))
+
+
+class OneList extends RefCounted:
+	var f
+	var L: Dictionary
+
+	func _init(f_, what: String) -> void:
+		f = f_
+		L = f_.lists[what]
+
+	func count(_side: int, _list: int) -> int:
+		return int(L["n"])
+
+	func frame(side: int, _list: int, i: int) -> Dictionary:
+		return f.frame(int(L["at"][side][clampi(i, 0, int(L["n"]) - 1)]))
 
 
 ## (for whoever tries him out: a move he was asked for and has no picture of, said once; he stands in it)
