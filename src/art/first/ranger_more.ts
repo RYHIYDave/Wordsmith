@@ -23,8 +23,8 @@ function hatward(f: number, l: readonly [number, number, number], r: V3, bow: re
 // --- VOLLEY: it goes at picture 12; home at 32 ---------------------------------------------------------------------------------------------------------
 export const V_HIT = 12, V_LONG = 32, V_FETCH = [27.2, 30] as const, V_HANDFUL = [3, 8.2] as const, V_WALK = 25;
 export const VOLLEY: Motion = ((): Motion => {
-  const under: P = { ...L(20, 1, 0, -10, 6, 6), ...F(-26, -3, 0, 0, -66, -52), px: -12, py: -0.5, pz: -14.5, yaw: -66, twist: -14, pitch: -26, roll: 2, bend: -24, side: 2, faceTurn: 0, faceUp: 46, faceTilt: 2 };
-  const sent: P = { ...L(20, 1, 0, 0, 6, 6), ...F(-25, -3, 0, 42, -50, -38), px: 5, py: 0, pz: -5, yaw: -52, twist: -28, pitch: 2, roll: 0, bend: -16, side: 0, faceTurn: 0, faceUp: 50, faceTilt: 0 };
+  const under: P = { ...L(20, 1, 0, -10, 6, 6), ...F(-31, -4, 0, 0, -60, -44), px: -12, py: -0.5, pz: -14.5, yaw: -66, twist: -14, pitch: -26, roll: 2, bend: -24, side: 2, faceTurn: 0, faceUp: 46, faceTilt: 2 };
+  const sent: P = { ...L(20, 1, 0, 0, 6, 6), ...F(-29, -4, 0, 40, -44, -32), px: 5, py: 0, pz: -5, yaw: -52, twist: -28, pitch: 2, roll: 0, bend: -16, side: 0, faceTurn: 0, faceUp: 50, faceTilt: 0 };
   return flow([
     guard(0),
     // (down and round to the quiver, the bow swung out low before him)
@@ -34,8 +34,8 @@ export const VOLLEY: Motion = ((): Motion => {
     drawn(8.2, 46, 22, 0.42, { at: add(at0({ ...under, px: -5, pz: -9 }).head, [7, -6, 2]) }, { ...under, ...L(20, 1, 1, -12, 6, 6), px: -5, pz: -9, pitch: -14, bend: -14, faceUp: 36 }, { er: [-0.6, -0.8, 0.3] }),
     drawn(10, 66, 16, 1.06, EAR, { ...under, px: -11, pz: -14, pitch: -25, bend: -23 }),
     drawn(11, 67, 15, 1.1, add(EAR, [-0.6, -0.2, -0.4]), under),
-    loose(12, [0, 68, 1], [-142, 70, 1], [0, 66, 14], { ...sent, ...F(-26, -3, 0, 24, -56, -44), px: -3, pz: -9, pitch: -12, bend: -18 }, { er: [-0.2, -1, 0.1] }),
-    loose(14, [2, 72, 1], [-128, 52, 1], [4, 60, 16], sent, { er: [-0.2, -1, 0.1] }),
+    loose(12, [0, 68, 1], [-96, -58, 1], [0, 66, 14], { ...sent, ...F(-31, -4, 0, 24, -50, -38), px: -3, pz: -9, pitch: -12, bend: -18 }, { er: [-0.4, -1, -0.3] }),
+    loose(14, [2, 72, 1], [-100, -34, 1], [4, 60, 16], sent, { er: [-0.4, -1, -0.3] }),
     loose(17, [8, 56, 1], [-112, 6, 0.98], [14, 40, 30], { ...sent, px: 4, pz: -5.5, bend: -12 }, { er: [-0.3, -1, -0.2] }),
     // (the bow goes out and down in one wide sweep, and two fingers go to the brim)
     hatward(21, [62, 2, 1], [11.5, -7.5, 5.5], [76, 10, 62], { ...sent, ...F(-20, -4, 0, 24, -44, -32), px: 1, pz: -4.5, yaw: -42, twist: -4, pitch: -2, bend: -6, side: 3, faceUp: 30, faceTilt: -8 }, [0.1, -1, -0.5]),
@@ -48,10 +48,10 @@ export const VOLLEY: Motion = ((): Motion => {
 
 // --- LONGSHOT: twelve pictures down into it, then deeper and deeper (LS_DEEP pictures, laid over the charge), then shaking; let go, LET_LONG pictures ---------------
 export const LS_IN = 12, LS_DEEP = 36, LS_SHAKE = 8, LET_LONG = 25;
-const reached: P = { ...L(18, 1, 0, 0, 5, 5), ...F(-31, -2, 0, 0, -84, -72), px: -8, py: -0.5, pz: -11.5, yaw: -72, twist: -14, pitch: -13, roll: 2, bend: -10, side: 2, ...ahead, faceTilt: 3 };
-const deepest: P = { ...reached, ...L(18, 1, 0, -12, 5, 5), ...F(-36, -2, 0, 0, -86, -74), px: -17, pz: -17, yaw: -74, twist: -13, pitch: -27, roll: 3, bend: -23, side: 3, faceUp: 13, faceTilt: 4 };
+const reached: P = { ...L(14, 1, 0, 0, 5, 5), ...F(-30, -4, 0, 0, -78, -60), px: -7, py: -0.5, pz: -7, yaw: -72, twist: -14, pitch: -13, roll: 2, bend: -10, side: 2, ...ahead, faceTilt: 3 };
+const deepest: P = { ...reached, ...L(14, 1, 0, -16, 5, 5), ...F(-36, -5, 0, 0, -80, -60), px: -19, pz: -9.5, yaw: -74, twist: -13, pitch: -27, roll: 3, bend: -17, side: 3, faceUp: 13, faceTilt: 4 };
 const mixP = (a: P, b: P, k: number): P => { const o: Record<string, number> = { ...(a as Record<string, number>) }; for (const q of Object.keys(b)) o[q] = (o[q] ?? 0) + ((b as Record<string, number>)[q] - (o[q] ?? 0)) * k; return o as P; };
-const deeper = (f: number, k: number): At => drawn(f, 3 + 3 * k, 30 + 5 * k, 0.9 + 0.24 * k, [-1.5 - 3.6 * k, -4.8 - 0.5 * k, -3.5 - 2.2 * k], mixP(reached, deepest, k));
+const deeper = (f: number, k: number): At => drawn(f, 3 + 3 * k, 30 + 5 * k, 0.95 + 0.42 * k, [-1.5 - 3.6 * k, -4.8 - 0.5 * k, -3.5 - 2.2 * k], mixP(reached, deepest, k));
 export const LS_DRAW: Motion = flow([
   guard(0),
   // (the bow goes up before him, the back foot goes back, far)
@@ -69,14 +69,14 @@ export function shaking(i: number): Posed {
 }
 /** IT GOES, AND HE WITH IT: the first picture is the one it goes in; upright and back, both feet skidding, the back heel ploughing; then a step, and home. */
 export const LS_LET: Motion = ((): Motion => {
-  const back = -16, slid = (k: number): P => ({ ...L(18 + back * k, 1, 0, -14 * (1 - k * 0.6), 5, 5), ...F(-36 + back * k, -2, 0, 0, -82, -70) });
+  const back = -20, slid = (k: number): P => ({ ...L(14 + back * k, 1, 0, -14 * (1 - k * 0.6), 5, 5), ...F(-36 + back * k, -5, 0, 0, -78, -60) });
   return flow([
-    loose(0, [0, 7, 1], [178, 4, 1], [0, 8, 18], { ...deepest, ...slid(0.35), px: -26, pz: -14.5, pitch: -27, bend: -18 }, { er: [-0.4, -0.4, 0.9] }),
-    loose(1.4, [0, 18, 1], [-176, 46, 1], [0, 22, 14], { ...reached, ...slid(0.85), px: -34, pz: -11, pitch: -24, bend: -16, twist: -30, faceUp: 0 }, { er: [-0.3, -0.5, 0.9] }),
-    loose(5, [2, 12, 1], [-178, 20, 0.98], [2, 2, 18], { ...reached, ...slid(1), px: -29, pz: -13, pitch: -6, bend: -2, twist: -30 }, { er: [-0.3, -0.7, 0.7] }),
+    loose(0, [0, 7, 1], [176, 6, 1], [0, 8, 18], { ...deepest, ...slid(0.3), px: -27, pz: -8.5, pitch: -29, bend: -14 }, { er: [-0.4, -0.4, 0.9] }),
+    loose(1.6, [0, 18, 1], [-170, -46, 1], [0, 22, 14], { ...reached, ...slid(0.8), px: -37, pz: -6.5, pitch: -27, bend: -12, twist: -30, faceUp: 0 }, { er: [-0.3, -0.5, 0.9] }),
+    loose(5, [2, 12, 1], [-164, -42, 0.98], [2, 2, 18], { ...reached, ...slid(1), px: -33, pz: -9, pitch: -6, bend: -2, twist: -30 }, { er: [-0.3, -0.7, 0.7] }),
     // (thrown back, he goes down and forward against it)
-    loose(8.5, [3, -6, 1], [-176, -22, 0.96], [4, -16, 26], { ...reached, ...slid(1), px: -18, pz: -17.5, yaw: -62, pitch: 16, bend: 8, twist: -30 }, { er: [-0.4, -0.7, 0.6] }),
-    loose(12.5, [4, -10, 0.98], [-165, -34, 0.9], [6, -24, 30], { ...reached, ...slid(1), px: -14, pz: -15, yaw: -58, pitch: 14, bend: 6, twist: -24 }, { er: [-0.6, -0.8, 0.2] }),
+    loose(8.5, [3, -6, 1], [-176, -22, 0.96], [4, -16, 26], { ...reached, ...slid(1), px: -24, pz: -17.5, yaw: -62, pitch: 16, bend: 8, twist: -30 }, { er: [-0.4, -0.7, 0.6] }),
+    loose(12.5, [4, -10, 0.98], [-165, -34, 0.9], [6, -24, 30], { ...reached, ...slid(1), px: -18, pz: -15, yaw: -58, pitch: 14, bend: 6, twist: -24 }, { er: [-0.6, -0.8, 0.2] }),
     loose(LET_LONG - 5, [6, -14, 0.94], QUIVER, [16, -24, 56], { ...L(17, 2, 0, 0, 6, 6), ...F(-20, -4, 0, 20, -34, -26), px: 2, pz: -9, yaw: -42, twist: -16, pitch: 12, bend: 8, side: -1, ...ahead }, AT_QUIVER),
     drawn(LET_LONG - 2, -16, 32, 0.4, { at: add(at0({}).handR, [0, 0, 1]) }, { ...G, pz: -8 }),
     guard(LET_LONG),
@@ -144,13 +144,13 @@ export const SN_FETCH = [SN_LONG - 5, SN_LONG - 2.4] as const;
 /** RALLY (Volley's place): two fingers to his lips, a whistle, the bow thrown up to the sky and brought down the way they are to go. */
 export const RA_HIT = 11, RA_LONG = 30;
 export const RALLY: Motion = ((): Motion => {
-  const tall: P = { ...L(20, 3, 0, 0, 16, 16), ...F(-15, -3, 0, 8, -44, -34), px: -2, py: 0, pz: -3, yaw: -30, twist: 2, pitch: -6, roll: 0, bend: -14, side: -4, faceTurn: 14, faceUp: 14, faceTilt: -2 };
+  const tall: P = { ...L(20, 3, 0, 0, 16, 16), ...F(-22, -4, 0, 10, -40, -28), px: -3, py: 0, pz: -3, yaw: -30, twist: 2, pitch: -6, roll: 0, bend: -14, side: -4, faceTurn: 14, faceUp: 14, faceTilt: -2 };
   return flow([
     guard(0),
-    hatward(4, [46, -18, 0.95], [8.6, -2.6, -4.6], [44, -12, 30], { ...tall, pz: -8, pitch: 4, bend: 2, faceUp: 0 }, [0.1, -1, -0.5]),
-    hatward(8, [48, -10, 0.98], [8.6, -2.6, -4.6], [44, 0, 30], { ...tall, pz: -5, pitch: -6, bend: -12, faceUp: 10 }, [0.1, -1, -0.4]),
-    loose(RA_HIT, [30, 76, 1], [-76, -24, 0.94], [40, 52, 20], tall, { er: [-0.3, -0.8, -0.5] }),
-    loose(15, [28, 80, 1], [-82, -30, 0.92], [36, 60, 18], { ...tall, pz: -2.2, ...F(-15, -3, 0, 18, -44, -34), bend: -16 }, { er: [-0.3, -0.8, -0.5] }),
+    hatward(4, [54, -18, 0.95], [8.6, -2.6, -4.6], [44, -12, 56], { ...tall, pz: -8, pitch: 4, bend: 2, faceUp: 0 }, [0.1, -1, -0.5]),
+    hatward(8, [62, -14, 0.98], [8.6, -2.6, -4.6], [40, -4, 56], { ...tall, pz: -5, pitch: -6, bend: -12, faceUp: 10 }, [0.1, -1, -0.4]),
+    loose(RA_HIT, [82, 52, 1], [-70, -34, 0.94], [6, 6, -38], tall, { er: [-0.3, -0.8, -0.5] }),
+    loose(15, [80, 58, 1], [-78, -38, 0.92], [4, 10, -34], { ...tall, pz: -2.2, ...F(-22, -4, 0, 18, -40, -28), bend: -16 }, { er: [-0.3, -0.8, -0.5] }),
     loose(19.5, [6, 6, 1], [-120, -40, 0.9], [8, 2, 34], { ...tall, ...L(25, 2, 0, 0, 8, 8), px: 8, pz: -9, yaw: -46, twist: -22, pitch: 14, bend: 2, faceTurn: 0, faceUp: 0 }, { er: [-0.6, -0.8, 0] }),
     loose(RA_LONG - 5, [8, -14, 0.94], QUIVER, [16, -24, 56], { ...L(19, 2, 0, 0, 7, 7), ...F(-20, -4, 0, 20, -34, -26), px: 4, pz: -8.5, yaw: -40, twist: -16, pitch: 12, bend: 8, side: -1, ...ahead }, AT_QUIVER),
     drawn(RA_LONG - 2.4, -16, 32, 0.4, { at: add(at0({}).handR, [0, 0, 1]) }, { ...G, pz: -8 }),

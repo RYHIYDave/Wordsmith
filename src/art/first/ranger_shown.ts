@@ -2,8 +2,8 @@
 // stepped through what he does, 200 times a second, each shot out of the one before it, so that the cloth that flew in the whirl is still flying as he drops on
 // his knee; the string as it flashes; his fingers flung open; the next arrow out of the quiver. Everything a picture of him is asked for is here; tools/first/
 // ranger_bake.ts bakes it.
-import { Dress, arrow, paintRanger, quiverOf } from './ranger';
-import type { RfAround, RfFrame } from './ranger';
+import { Dress, Plume, arrow, hatOf, paintRanger, quiverOf } from './ranger';
+import type { Hat, RfAround, RfFrame } from './ranger';
 import { RF_BODY, bowOf } from './ranger_bones';
 import type { Bowed, Posed, RfSide, Skeleton, V3 } from './ranger_bones';
 import { FETCH, FR, HIT, LONG, NEXT, SHOTS, WALKED, going, posedAt, walkFrom } from './ranger_moves';
@@ -58,8 +58,9 @@ function ringing(f: Form, b: Bowed, far: number): void {
 /** The arrow out of the quiver and round to the string: its nock in his right hand all the way, its point swinging down past his shoulder and forward. */
 function fetched(s: Skeleton, q: Posed, f: number, [a, b]: readonly [number, number]): RfAround['held'] {
   if (f < a - 0.2 || f >= b - 0.01) return undefined;
-  const k = clamp((f - a) / (b - a)), qv = quiverOf(s), bow = bowOf(s, q), out = add(mul(qv.way, -1), [0, 0, 0]), side = norm(add(mul(s.upper[1], -1), [0, 0, -0.4]));
-  const way = k < 0.5 ? norm(lerp3(out, side, k * 2)) : norm(lerp3(side, bow.point, k * 2 - 1));
+  const k = clamp((f - a) / (b - a)), qv = quiverOf(s), bow = bowOf(s, q), out = mul(qv.way, -1), arm = norm(add(norm(sub(s.elbowR, s.handR)), mul(s.upper[1], -0.16)));
+  // (out of the quiver, then along his forearm, its point past his elbow, till the hand is before him; then round to the string)
+  const way = k < 0.3 ? norm(lerp3(out, arm, k / 0.3)) : k < 0.66 ? arm : norm(lerp3(lerp3(arm, mul(s.upper[1], -1), Math.min(1, (k - 0.66) * 3)), bow.point, clamp((k - 0.66) / 0.34)));
   return { nock: s.handR, way };
 }
 
@@ -92,7 +93,7 @@ export function shownShot(name: string): Shown[] {
     const own = name === 'tap1' ? undefined : FETCH[name as 'tap2' | 'tap3'], held = (own && f < HIT ? fetched(s, q, f, own) : undefined) ?? fetched(s, q, f, FETCH.home);
     const around: RfAround = {
       cloth: cloth.map((sh, i) => sh.map((r, j) => r.map((v, n) => mix(v, rest.cloth[i][j][n])))), plume: plume.map((v, i) => mix(v, rest.plume[i])), arrow: q.draw > 0,
-      open: f >= HIT && f < LONG - 7 ? clamp((LONG - 7 - f) / 5) : 0, arrows: f >= HIT && f < FETCH.home[0] ? 3 : 3, ...(held ? { held } : {}),
+      open: f >= HIT && f < LONG - 7 ? 0.45 * clamp((LONG - 7 - f) / 5) : 0, arrows: f >= HIT && f < FETCH.home[0] ? 3 : 3, ...(held ? { held } : {}),
       ...(f === HIT ? { with: (fm: Form) => flash(fm, bowOf(s, q), name === 'tap3' ? 13 : 9.5) } : f > HIT && f < HIT + 4 ? { with: (fm: Form) => ringing(fm, bowOf(s, q), 3.4 - (f - HIT)) } : {}),
     };
     return { s, q, around };
@@ -147,7 +148,7 @@ function shownGoing(n: number, way: number): Shown[] {
   const own = n === 1 ? undefined : FETCH[`tap${n}` as 'tap2' | 'tap3'], before = Array.from({ length: n - 1 }, (_, i) => walked(i + 1, way, NEXT * FR));
   return through([wasGoing(way), ...before, walked(n, way, (WALKED - 1) * FR)]).map(({ s, q, cloth, plume }, f): Shown => {
     const held = own && f < HIT ? fetched(s, q, f, own) : undefined;
-    return { s, q, around: { cloth, plume, arrow: q.draw > 0, open: f >= HIT ? 1 : 0, ...(held ? { held } : {}), ...(f === HIT ? { with: (fm: Form) => flash(fm, bowOf(s, q), n === 3 ? 13 : 9.5) } : f > HIT && f < HIT + 4 ? { with: (fm: Form) => ringing(fm, bowOf(s, q), 3.4 - (f - HIT)) } : {}) } };
+    return { s, q, around: { cloth, plume, arrow: q.draw > 0, open: f >= HIT ? 0.45 : 0, ...(held ? { held } : {}), ...(f === HIT ? { with: (fm: Form) => flash(fm, bowOf(s, q), n === 3 ? 13 : 9.5) } : f > HIT && f < HIT + 4 ? { with: (fm: Form) => ringing(fm, bowOf(s, q), 3.4 - (f - HIT)) } : {}) } };
   });
 }
 
@@ -182,7 +183,7 @@ const gusts = (k: (f: number) => V3) => (t: number): V3 => add(breeze(t), k(t / 
 const puff = (f: number, a: number, b: number, c: number): number => (f < a ? 0 : f < b ? 1 : Math.max(0, 1 - (f - b) / (c - b)));
 const SENT = gusts((f) => { const k = puff(f, M.V_HIT, M.V_HIT + 2, M.V_HIT + 8), d = clamp((f - 5) / 5) * (f < M.V_HIT ? 1 : 0); return [-60 * d - 120 * k, 170 * k, 30 * d - 60 * k]; });
 // (let go: the air it tore open comes back at him, and he goes back through it)
-const LET = gusts((f) => { const k = puff(f, 0, 4, 12); return [-420 * k, 120 * k, 70 * k]; });
+const LET = gusts((f) => { const k = puff(f, 0, 2.5, 4.5), on = clamp((f - 3.5) / 2) * clamp((13 - f) / 4); return [-440 * k + 420 * on, 120 * k + 150 * on, 70 * k + 60 * on]; });
 const DRAWN = gusts((f) => { const d = clamp((f - 3) / 7); return [40 * d, 10 * d, 30 * d]; });
 const ROLLED = (t: number): V3 => { const f = t / FR, k = clamp(f / 2) * clamp((14 - f) / 4); return [-60 - 210 * k, 0, 10 + 20 * k]; };
 const HURT = (way: number) => gusts((f) => { const k = puff(f, 0.5, 2, 7); return [-way * 260 * k, 60 * k, 50 * k]; });
@@ -200,20 +201,34 @@ const ACTS: Record<string, Act> = {
   struck_b: { m: of(M.STRUCK_B), n: M.STRUCK, before: () => [stand], w: HURT(-1), homes: true },
   fall: { m: of(M.FALLS), n: M.FALL, before: () => [stand], w: gusts((f) => { const k = puff(f, 0.5, 2, 9), g = clamp((f - 18) / 8) * clamp((31 - f) / 2), z = clamp((f - 24) / 8); return [-200 * k - 60 * z, 50 * k + 30 * z, 60 * k + 120 * g + 8 * z]; }) },
   snare: { m: of(M.SNARE), n: M.SN_LONG + 1, before: () => [stand], w: gusts((f) => { const k = puff(f, 8, 12, 19); return [90 * k, 120 * k, 20 * k]; }), fetch: M.SN_FETCH, homes: true, open: (f) => (f >= M.SN_HIT && f < 18 ? 1 : 0), with: (fm, s, _q, f) => { if (f >= M.SN_TAKE && f < M.SN_HIT) hoop(fm, s.handR, norm(sub(s.handR, s.elbowR)), norm(add(s.upper[0], [0, 0, 0.6]))); } },
-  rally: { m: of(M.RALLY), n: M.RA_LONG + 1, before: () => [stand], w: gusts((f) => { const k = puff(f, 9, 13, 22); return [-60 * k, 190 * k, 60 * k]; }), fetch: M.RA_FETCH, homes: true, open: (f) => (f >= 9 && f < 20 ? 1 : 0) },
+  rally: { m: of(M.RALLY), n: M.RA_LONG + 1, before: () => [stand], w: gusts((f) => { const k = puff(f, 9, 13, 22); return [-60 * k, 190 * k, 60 * k]; }), fetch: M.RA_FETCH, homes: true, open: (f) => (f >= 9 && f < 20 ? 0.7 : 0) },
 };
+/** HIS HAT, as he goes down: off his head at this picture, over once in the air, and down on its brim behind him; its feather with it, as it stands when nothing pulls at it. */
+const HAT_OFF = 23, HAT_DOWN = 35;
+function hatGone(f: number): { hat: Hat; plume: V3[] } {
+  const from = hatOf(solve(B, posedAt(M.FALLS, HAT_OFF))), k = clamp((f - HAT_OFF) / (HAT_DOWN - HAT_OFF)), to: V3 = [-50, -25, 1.4], a = -0.9 * (1 - k), e = 1 - (1 - k) ** 2;
+  // (it turns over backward and comes down flat; once more it rocks)
+  const rock = k >= 1 ? 7 * Math.exp(-(f - HAT_DOWN) / 3) * Math.cos((f - HAT_DOWN) * 1.1) : 0, tip = (1 - k) * -50 - 300 * k * (1 - k) * 0.5 + 9 + rock, c = add(lerp3(from.c, to, e), [0, 0, 26 * k * (1 - k) * 2]), cz = Math.cos(2.5 + a), sz = Math.sin(2.5 + a);
+  const turn = (v: V3): V3 => { const r = (tip * Math.PI) / 180, x = v[0] * Math.cos(r) + v[2] * Math.sin(r), z = v[2] * Math.cos(r) - v[0] * Math.sin(r); return [x * cz - v[1] * sz, x * sz + v[1] * cz, z]; };
+  const hat: Hat = { c, f: turn([1, 0, 0]), l: turn([0, 1, 0]), u: turn([0, 0, 1]) }, rest = solve(B, guardAt(0) as Posed), h0 = hatOf(rest), own = new Plume(rest).p;
+  const plume = own.map((p): V3 => { const d = sub(p, h0.c), q = add(c, add(mul(hat.f, dot(d, h0.f)), add(mul(hat.l, dot(d, h0.l)), mul(hat.u, dot(d, h0.u))))); return [q[0], q[1], Math.max(0.6, q[2])]; });
+  return { hat, plume };
+}
+const heavy = (n: string): boolean => n === 'big_in' || n === 'big_deep' || n === 'big_shake';
 function shownAct(name: string): Shown[] {
   const A = ACTS[name], rest = atRest();
   return through([...A.before(), { at: (t) => A.m(t / FR), secs: (A.n - 1) * FR, w: A.w }]).map(({ s, q, cloth, plume }, f): Shown => {
     const k = A.homes ? clamp((f - (A.n - 8)) / 7) : 0, e = k * k * (3 - 2 * k), mix = (a: V3, b: V3): V3 => (e ? lerp3(a, b, e) : a), b = bowOf(s, q), go = A.go ?? 99;
     const full = A.full && f >= A.full[0] - 0.2 && f < A.full[1] ? fetched(s, q, f, [A.full[0], A.full[1]]) : undefined, held = A.fetch ? fetched(s, q, f, A.fetch) : undefined, n = A.full?.[2] ?? 0;
+    if (name === 'fall' && f >= HAT_OFF) return { s, q, around: { cloth, ...hatGone(f), arrow: false } };
     return { s, q, around: {
-      cloth: cloth.map((sh, i) => sh.map((r, j) => r.map((v, c) => mix(v, rest.cloth[i][j][c])))), plume: plume.map((v, i) => mix(v, rest.plume[i])), arrow: q.draw > 0 && f !== go, ...(held ? { held } : {}),
-      open: A.open ? A.open(f) : f >= go && f < go + 9 ? clamp((go + 9 - f) / 4) : 0,
+      cloth: cloth.map((sh, i) => sh.map((r, j) => r.map((v, c) => mix(v, rest.cloth[i][j][c])))), plume: plume.map((v, i) => mix(v, rest.plume[i])), arrow: q.draw > 0 && f !== go && !heavy(name), ...(held ? { held } : {}),
+      open: A.open ? A.open(f) : f >= go && f < go + 9 ? 0.45 * clamp((go + 9 - f) / 4) : 0,
       with: (fm: Form) => {
         if (full && name === 'hold') { const w = spread(s, q, f); fan(fm, 'held', full.nock, w.way, w.up, n, w.deg); }
         else if (full) fan(fm, 'held', full.nock, full.way, norm(sub(b.point, mul(full.way, dot(b.point, full.way))), b.across), n, 7 * (n - 1));
         else if (A.full && f < go && f >= A.full[1] && q.draw > 0 && name === 'hold') fan(fm, 'arrow', b.nock, b.point, b.across, n, 5 * (n - 1), true);
+        if (heavy(name) && q.draw > 0) arrow(fm, 'arrow', b.nock, b.point, b.side, 34 + 9 * clamp((q.draw - 0.4) / 0.5));
         if (f === go) flash(fm, b, A.deep ?? 10); else if (f > go && f < go + 4) ringing(fm, b, 3.4 - (f - go));
         A.with?.(fm, s, q, f);
       } } };
@@ -229,7 +244,7 @@ function goingVolley(way: number): Shown[] {
   const n = M.V_WALK;
   return through([wasGoing(way), { at: (t) => going(M.VOLLEY, way, t / FR, 0), secs: (n - 1) * FR, w: (t) => add(gone(way)(t), mul(sub(SENT(t), breeze(t)), 0.6)) }]).map(({ s, q, cloth, plume }, f): Shown => {
     const b = bowOf(s, q), [a, z, c] = ACTS.hold.full ?? [0, 0, 0], full = f >= a - 0.2 && f < z ? fetched(s, q, f, [a, z]) : undefined;
-    return { s, q, around: { cloth, plume, arrow: q.draw > 0 && f < M.V_HIT, open: f >= M.V_HIT && f < 21 ? 1 : 0, with: (fm) => { if (full) { const w = spread(s, q, f); fan(fm, 'held', full.nock, w.way, w.up, c, w.deg); } else if (f >= z && f < M.V_HIT && q.draw > 0) fan(fm, 'arrow', b.nock, b.point, b.across, c, 20, true); if (f === M.V_HIT) flash(fm, b, 12); else if (f > M.V_HIT && f < M.V_HIT + 4) ringing(fm, b, 3.4 - (f - M.V_HIT)); } } };
+    return { s, q, around: { cloth, plume, arrow: q.draw > 0 && f < M.V_HIT, open: f >= M.V_HIT && f < 21 ? 0.45 : 0, with: (fm) => { if (full) { const w = spread(s, q, f); fan(fm, 'held', full.nock, w.way, w.up, c, w.deg); } else if (f >= z && f < M.V_HIT && q.draw > 0) fan(fm, 'arrow', b.nock, b.point, b.across, c, 20, true); if (f === M.V_HIT) flash(fm, b, 12); else if (f > M.V_HIT && f < M.V_HIT + 4) ringing(fm, b, 3.4 - (f - M.V_HIT)); } } };
   });
 }
 export function listShown(name: string): Shown[] {

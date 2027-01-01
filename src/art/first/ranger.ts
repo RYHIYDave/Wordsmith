@@ -146,6 +146,8 @@ export class Cloak {
     const edge = cloakEdge(s), rods: Rod[] = [
       { a: s.hipL, b: s.kneeL, ra: B.legR[0] + 2, rb: B.legR[1] + 2 }, { a: s.hipR, b: s.kneeR, ra: B.legR[0] + 2, rb: B.legR[1] + 2 }, { a: s.kneeL, b: s.ankleL, ra: B.legR[1] + 2.4, rb: B.legR[2] + 2 }, { a: s.kneeR, b: s.ankleR, ra: B.legR[1] + 2.4, rb: B.legR[2] + 2 },
       { a: s.pelvis, b: s.waist, ra: 7.2, rb: 6.6 }, { a: s.waist, b: at3(s.neck, s.upper[2], -6), ra: 5.6, rb: 5.2 },
+      // (and his right arm, when it flies back)
+      { a: s.elbowR, b: lerp3(s.elbowR, s.handR, 1.35), ra: 3.6, rb: 4.6 }, { a: s.shoulderR, b: s.elbowR, ra: 3, rb: 3.6 },
     ];
     // (the air that meets it: the wind, less how its edge moves)
     edge.forEach((e, j) => { const v = mul(sub(e, this.was[j]), 1 / dt), a = sub(wind, mul(v, 0.55)); this.air[j] = lerp3(this.air[j], a, Math.min(1, dt * 26)); });
@@ -218,6 +220,8 @@ export interface RfAround {
   out?: number;
   /** His right hand open (0 a fist or on the string, 1 the fingers flung open); */
   open?: number;
+  /** His hat off his head, where it lies or flies (its middle and its own ways); its feather is `plume`. */
+  hat?: Hat;
   /** Laid with him before he is painted (what a blow leaves in the air). */
   with?: (f: Form, cam: Cam) => void;
 }
@@ -265,7 +269,7 @@ export function dressed(s: Skeleton, q: Posed, around: RfAround, cam: Cam): { f:
   longbow(f, bow, stowed ? [at3(s.waist, cf, 5, cl, -7.4, cu, 1), at3(s.ribs, cf, 7.2, cl, -2, cu, 3), at3(s.shoulderL, cf, 5.2, cl, -4.4, cu, 0.4), at3(s.shoulderL, cf, 0.4, cl, -3.6, cu, 4.4)] : null);
   if (!stowed && around.arrow !== false) arrow(f, 'arrow', bow.nock, bow.point, bow.side);
   if (around.held) arrow(f, 'held', around.held.nock, around.held.way, sq(cl, around.held.way));
-  head(f, s, stowed ? 0 : step(0.72, 1, q.draw));
+  head(f, s, stowed ? 0 : step(0.72, 1, q.draw), around.hat);
   feather(f, around.plume ?? new Plume(s).p);
   const lamp = around.plume ?? null;
   if (lamp) f.lamps.push({ a: lamp[1], b: lamp[5], r: 5, k: 0.5 });
@@ -291,16 +295,18 @@ function leg(f: Form, s: Skeleton, S: 'L' | 'R', dk: number): void {
   const sh = (t: number, a: number, b: number, w: number): V3[] => ring(lerp3(knee, ankle, t), sf, a, ss, w, 14, { back: b });
   // (the knee itself goes down into the boot)
   f.loft([sh(-0.08, lK + 0.5 + 0.8 * bent, lK, lK + 0.1), sh(0.1, lK + 0.5, lK + 0.2, lK + 0.1), sh(0.26, lK, lK + 0.4, lK)], { cap: [true, true] });
-  f.begin(`boot${S}`, leather, dk);
+  // (the far boot a tone lighter than its leg, so that it is read as a leg of its own behind the near one)
+  const bt = dk < -0.05 ? dk + 1.05 : dk;
+  f.begin(`boot${S}`, leather, bt);
   f.loft([sh(0.22, lK + 0.9, lK + 1.5, lK + 1.0), sh(0.4, lK + 0.6, lK + 1.6, lK + 0.9), sh(0.6, lA + 0.9, lA + 1.5, lA + 0.8), sh(0.72, lA + 1.3, lA + 1.2, lA + 1.0), sh(0.8, lA + 0.5, lA + 0.6, lA + 0.5), sh(0.89, lA + 1.2, lA + 1.0, lA + 0.9), sh(1.0, lA + 0.8, lA + 0.6, lA + 0.7)], { cap: [true, true] });
   // its cuff: turned down, standing off, cut lower behind
-  f.begin(`cuff${S}`, leather, dk + 0.7);
+  f.begin(`cuff${S}`, leather, bt + 0.7);
   const cu = (t: number, r: number): V3[] => Array.from({ length: 16 }, (_, i) => { const a = i * 22.5, co = Math.cos(a * D), si = Math.sin(a * D); return at3(at3(lerp3(knee, ankle, t + 0.05 * -co), sf, co * (co > 0 ? r : r + 0.6), ss, si * r), sd, 0); });
   f.loft([cu(0.13, lK + 1.0), cu(0.12, lK + 1.9), cu(0.3, lK + 2.3), cu(0.31, lK + 1.4)], { ringed: true });
   // the foot
   const fu = sq([0, 0, 1], foot, [0, 0, 1]), fs = cross(fu, foot), L = len(sub(toe, heel)), sole = add(heel, mul(fu, -clamp(heel[2], 0, 1)));
   const row = (x: number, w: number, hi: number, lift = 0): V3[] => [[-1, 0], [-0.94, 0.4], [-0.6, 0.84], [0, 1.02], [0.6, 0.84], [0.94, 0.4], [1, 0]].map(([l, z]) => { const p = at3(sole, foot, x, fs, l * w, fu, lift + z * hi); return p[2] < 0.02 ? [p[0], p[1], 0.02] as V3 : p; });
-  f.begin(`foot${S}`, leather, dk + 0.1);
+  f.begin(`foot${S}`, leather, bt + 0.1);
   f.loft([row(-1.6, 1.5, 3.0), row(-0.6, 2.4, 4.8), row(L * 0.3, 2.8, 5.6), row(L * 0.52, 2.9, 4.2), row(L * 0.8, 3.3, 3.2), row(L + 0.8, 2.9, 2.6), row(L + 2.8, 1.7, 1.9, 0.2), row(L + 3.9, 0.4, 0.8, 0.5)], { cap: [true, true] });
   void hf0;
 }
@@ -465,8 +471,8 @@ function longbow(f: Form, b: Bowed, over: readonly V3[] | null): void {
   f.wires.push({ pts: ends, hue: ends.map((_, i) => (i === 0 || i === ends.length - 1 ? CYAN[2] : CYAN[4])), name: 'string' });
 }
 /** AN ARROW: a pale shaft, three vanes at its nock, a broad steel head. */
-export function arrow(f: Form, name: string, nock: V3, way: V3, side: V3): void {
-  const up = cross(side, way), L = RF_BOW.arrow, tip = at3(nock, way, L);
+export function arrow(f: Form, name: string, nock: V3, way: V3, side: V3, long: number = RF_BOW.arrow): void {
+  const up = cross(side, way), L = long, tip = at3(nock, way, L);
   f.begin(`${name}shaft`, shaft);
   f.tube([at3(nock, way, -0.8), at3(nock, way, L - 5)], [0.62, 0.62], up, 6);
   f.begin(`${name}vane`, vane);
@@ -478,14 +484,14 @@ export function arrow(f: Form, name: string, nock: V3, way: V3, side: V3): void 
 }
 
 // --- HIS HEAD: a lean face with a brow, a nose, cheekbones, a jaw; a broad brown moustache; brown hair; the hat pushed back off his brow --------------------
-interface Hat { c: V3; f: V3; l: V3; u: V3 }
+export interface Hat { c: V3; f: V3; l: V3; u: V3 }
 const HAT_BACK = 19, HAT_COCK = -6;
 export function hatOf(s: Skeleton): Hat {
   const [f, l, u] = s.face, a = (v: V3): V3 => about(about(v, l, -HAT_BACK), f, HAT_COCK);
   return { c: at3(s.head, u, B.headR[2] * 0.66, f, -0.7), f: a(f), l: a(l), u: a(u) };
 }
 /** `drawn`: the string at his cheek (0 to 1): it pushes the brim up on that side and before, so that he looks out from under it along the arrow. */
-function head(f: Form, s: Skeleton, drawn = 0): void {
+function head(f: Form, s: Skeleton, drawn = 0, off?: Hat): void {
   const [x, y, z] = s.face, c = s.head, at = (a: number, b: number, e: number): V3 => at3(c, x, a, y, b, z, e), [rx, ry, rz] = B.headR;
   f.begin('neck', skin, -0.6);
   f.tube([at3(s.neck, s.upper[2], -2), at3(s.skull, x, -0.5), at(-0.8, 0, -3)], [2.7, 2.5, 2.7], x, 10);
@@ -513,7 +519,9 @@ function head(f: Form, s: Skeleton, drawn = 0): void {
 
   // --- THE HAT: soft teal felt. Its brim is drawn out before into a long beak, turned up high behind and at his left, where the feather is stuck; the
   // crown is low and leans back to a blunt fold.
-  const h = hatOf(s), N = 40, H = (a: number, b: number, e: number): V3 => at3(h.c, h.f, a, h.l, b, h.u, e);
+  // (bareheaded: his hair closes over the crown)
+  if (off) { f.begin('hair', hair); f.loft([lock(0.42, 1.1, 50, 0.02), lock(0.85, 1.0, 28, 0.02), lock(1.1, 0.72, 0, 0.02), lock(1.24, 0.3, 0, 0), lock(1.27, 0.02, 0, 0)], { open: true }); }
+  const h = off ?? hatOf(s), N = 40, H = (a: number, b: number, e: number): V3 => at3(h.c, h.f, a, h.l, b, h.u, e);
   const brim = (k: number, th: number): V3[] => Array.from({ length: N }, (_, i) => {
     const a = (i / N) * 360, co = Math.cos(a * D), si = Math.sin(a * D), beak = bump(a, 0, 62), behind = bump(a, 180, 95), atL = bump(a, 96, 70), atR = bump(a, 268, 60);
     const wide = 3.6 + 6.0 * beak + 1.8 * behind + 0.8 * atR, lift = 0.2 * beak + 1.6 * behind + 4.0 * atL + 1.4 * atR - 0.4 + drawn * (5.6 * bump(a, 322, 74) + 2.6 * bump(a, 30, 60));
