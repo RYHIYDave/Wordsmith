@@ -33,6 +33,11 @@ func run(main, hero, d: String) -> void:
 	await M._wait(1.5)
 	print("TRY MEMORY the cards: pictures %.1f MB" % (Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0))
 	await _keep("cards")
+	# (and after him the three who stand beside him on the one stage)
+	for c in ["warrior", "ranger", "necromancer"]:
+		cc.chosen = c
+		await M._wait(0.35)
+		await _keep("card_stage_" + c)
 	cc.chosen = who
 	await M._wait(0.7)
 	await _keep("card_chosen")

@@ -426,8 +426,10 @@ static func among(node: CanvasItem, tex: Texture2D, kind := &"fx") -> void:
 	var own = node.material.get_meta(&"og_own", null) if node.material != null and node.material.has_meta(&"og") else node.material
 	if own != null and (own == S["plain"] or own == S["added"]):
 		return
-	if own == null:
-		node.material = S["plain"]
+	# (one of these of another kind: the node shows somebody else now: the large figure of the heroes' cards)
+	var other: String = own.get_meta(&"ink_among", "") if own != null else ""
+	if own == null or other != "":
+		node.material = S[other if other != "" else "plain"]
 	elif node.material is CanvasItemMaterial and (node.material as CanvasItemMaterial).blend_mode == CanvasItemMaterial.BLEND_MODE_ADD:
 		node.material = S["added"]
 	else:
@@ -456,6 +458,7 @@ static func _new_set(kind: StringName, was := {}) -> void:
 			m.shader.code = AMONG % ("render_mode blend_add;" if k == "added" else "")
 			m.set_shader_parameter(&"ink_lists", S["lists_tex"])
 			m.set_shader_parameter(&"ink_where", S["where_tex"])
+			m.set_meta(&"ink_among", k)
 			S[k] = m
 	else:
 		for k in ["lists_tex", "where_tex", "plain", "added"]:
