@@ -7,25 +7,30 @@ extends "res://scripts/film_gladiator_two.gd"
 const COMING := [[4.0, -10.0, 1.75, 0.9], [4.9, 24.0, 1.8, 0.9], [5.6, -34.0, 1.85, 0.9], [6.3, 8.0, 1.85, 0.9], [7.0, 44.0, 1.9, 0.9], [7.6, -20.0, 1.9, 0.9], [8.3, 26.0, 1.9, 0.9], [9.0, -44.0, 1.95, 0.9]]
 const CLOSING := [[3.2, 14.0, 1.75, 1.9], [3.4, 60.0, 1.8, 1.9], [3.4, -52.0, 1.8, 1.9], [3.7, 108.0, 1.8, 1.9], [3.8, 156.0, 1.85, 1.9], [4.0, -140.0, 1.85, 1.9], [4.1, -96.0, 1.85, 1.9]]
 const APART := [[4.4, -52.0, 3.2, 0.9], [5.0, -24.0, 3.6, 0.9], [5.0, 4.0, 3.6, 0.9], [5.2, 34.0, 3.7, 0.9], [4.8, 64.0, 3.4, 0.9], [6.8, 50.0, 5.4, 0.9], [7.0, 20.0, 5.6, 0.9], [7.0, -10.0, 5.6, 0.9], [6.8, -38.0, 5.4, 0.9]]
+## (two swords: eight all round him, so that he is now here, now there, each of his cuts from another side)
+const ROUND := [[3.9, 10.0, 3.1, 0.9], [4.3, 55.0, 3.5, 0.9], [4.0, 100.0, 3.2, 0.9], [4.4, 146.0, 3.6, 0.9], [4.0, -170.0, 3.2, 0.9], [4.3, -124.0, 3.5, 0.9], [3.9, -80.0, 3.1, 0.9], [4.4, -34.0, 3.6, 0.9]]
 const STILLS := {"tap1": 5, "tap2": 8, "tap3": 5, "tap4": 8, "hold": 7, "big_3": 0, "big_go": 7, "big_end": 6, "roll": 4, "cut_a": 3, "cut_b": 3, "cut_c": 4}
 var _taken := {}
 var _way := "shield"
 
 
-func _comes(how: Array, pace: float, kind := "") -> void:
+## (`up`: they come up out of the floor within so many seconds, as they do in the game, never out of nothing)
+func _comes(how: Array, pace: float, kind := "", up := 0.0, mid := Vector2.INF) -> void:
 	_pace = pace
 	for q in how:
 		var n := foes_.size()
 		var was := _kinds
 		if kind != "":
 			_kinds = [kind]
-		_call(h.world + side.rotated(deg_to_rad(float(q[1]))) * float(q[0]), pace)
+		_call((h.world if mid == Vector2.INF else mid) + side.rotated(deg_to_rad(float(q[1]))) * float(q[0]), pace)
 		_kinds = was
 		if foes_.size() > n:
 			var m = foes_[-1]
 			_ends[m] = float(q[2])
 			m.max_life = maxf(1.0, _one() * float(q[3]))
 			m.life = m.max_life
+			if up > 0.0:
+				m.arrive(0.03 * (foes_.size() % 5), up)
 
 
 func _screen(v: Vector2) -> Vector2:
@@ -119,7 +124,7 @@ func run(main, hero, d: String) -> void:
 		_dress(way)
 		h.kit.favour = 0.0
 		one_by_one = true
-		h.world = room - side * 3.0
+		h.world = room - side * 3.0 + (Vector2(1.6, -1.6) if way == "two" else Vector2.ZERO)
 		h._place()
 		h._turn(side)
 		await M._wait(0.6)
@@ -134,25 +139,39 @@ func run(main, hero, d: String) -> void:
 		await _play(0.8, func(_t: float) -> void: h.auto_dir = _screen(side))
 		h.auto_dir = Vector2.ZERO
 		told.call(way + " taps")
-		await _strikes(5.6 if way == "shield" else 3.3, 99.0, Callable())
+		# (and before the last of them he has the next come up, round the place he will roll to)
+		var on_to := [h.world]
+		await _strikes(5.6 if way == "shield" else 3.3, 4.7 if way == "shield" else 2.4, func() -> void:
+			on_to[0] = h.world + side.orthogonal() * 2.6
+			_comes(CLOSING, 2.8, "", 0.6, on_to[0]))
 		_clear_waits()
 		one_by_one = false
 		# --- a roll through them, and they close in round him: SHOWSTOPPER
-		_comes(CLOSING, 2.8)
 		told.call(way + " roll")
-		h.auto_roll = h.world + side.orthogonal() * 2.6
+		h.auto_roll = on_to[0]
 		await _play(0.75)
-		await _finish(told, way)
+		for m in foes_:
+			if is_instance_valid(m) and not m.dead:
+				m.life = minf(m.life, _one() * 1.9)
+		h.kit.favour = h.kit.full_at()
+		told.call(way + " finish")
+		# (while he still has his arms out the next ones come up)
+		var next := [false]
+		await _play(1.75, func(t: float) -> void:
+			if t < 0.05:
+				_to_near()
+			h.auto_whirl = t < 0.1
+			if t > 1.2 and not next[0]:
+				next[0] = true
+				_comes(APART if way == "shield" else ROUND, 1.2, "", 0.7))
+		h.auto_whirl = false
 		_clear_waits()
-		await _play(0.35)
 		# --- on again, and the great one
-		_only_dead()
-		_comes(APART, 1.2)
-		await _play(0.45, func(_t: float) -> void: h.auto_dir = _screen(side))
+		await _play(0.5, func(_t: float) -> void: h.auto_dir = _screen(side) * 0.8)
 		h.auto_dir = Vector2.ZERO
 		told.call(way + " big")
 		h.aim_hold.start(side, "test")
-		await _play(2.6, func(_t: float) -> void:
+		await _play(1.75 if way == "shield" else 2.6, func(_t: float) -> void:
 			var mid := _middle()
 			if h.big.held() and mid.distance_to(h.world) > 0.3:
 				h.aim_hold.aim(mid - h.world, -1.0, mid.distance_to(h.world)))
@@ -163,9 +182,12 @@ func run(main, hero, d: String) -> void:
 			# (he walks off, as if it were nothing, and it comes home to his hand)
 			await _play(0.7, func(_t: float) -> void: h.auto_dir = _screen(side.orthogonal()))
 			h.auto_dir = Vector2.ZERO
-			await _play(1.9)
+			await _play(0.25)
+			# (and on he goes, into those who are left)
+			await _strikes(2.3, 99.0, Callable())
 		else:
 			await _play(3.5)
+		print("HITS ", h.kit.last_big)
 		told.call(way + " over")
 	told.call("ends")
 	heard.write(dir + "/sounds.json")
