@@ -347,7 +347,7 @@ func air_things(c: CanvasItem) -> void:
 		_stab(c)
 		_thrown(c, T)
 		for q in kit.discs:
-			thing(c, T["disc"]["at"][int(_t * 30.0) % 12], at(Vector2(q["x"], q["y"]), 34.0), T["disc"]["middle"])
+			thing(c, T["disc"]["at"][int(_t * 30.0) % 12], at(Vector2(q["x"], q["y"]), 34.0), T["disc"]["middle"], Color.WHITE, float(T["disc"].get("big", 2.0)))
 		if k >= 0.999:
 			var p: Vector2 = kit.h.art.tip(kit._shown[0], kit.h._side, kit._shown[1], "crest")
 			if p != Vector2.INF:

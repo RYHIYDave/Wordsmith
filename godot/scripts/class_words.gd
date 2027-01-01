@@ -762,9 +762,16 @@ func cast(i: int) -> void:
 	var r: Dictionary = hero.loadout.r(i)
 	if hero.cls != "brawler" and (float(r.get("finisher", 0.0)) > 0.0 or float(r.get("finishing", 0.0)) > 0.0):
 		fin_n[i] = int(fin_n.get(i, 0)) + 1
-		fin_live[i] = int(fin_n[i]) % 3 == 0
+		# (COMBOS OF DIFFERENT LENGTHS: a tap of four blows, its last one: six_kit.gd chain)
+		var long := _chain(i)
+		fin_live[i] = int(hero.kit.blow) == long - 1 if long != 3 else int(fin_n[i]) % 3 == 0
 	else:
 		fin_live[i] = false
+
+
+## (FINISHER) How many blows move `i` has before its last: three, but for a tap with a row of its own length.
+func _chain(i: int) -> int:
+	return int(hero.kit.chain()) if i == 0 and hero.kit != null and hero.kit.has_method("chain") else 3
 
 
 ## (FINISHER) Whether a hit of move `i` now is a third's: as settled when it was made (fin_force), else its use's.

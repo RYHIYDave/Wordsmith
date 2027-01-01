@@ -7297,6 +7297,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	if _arg("only") == "firstfilm":
 		await load("res://scripts/first/film_first.gd").new().run(self, hero, dir)
 		return
+	# (the Gladiator, every move of his: --only=gladwhole, tools/first/gladiator_film.sh: first/film_gladiator.gd)
+	if _arg("only") == "gladwhole":
+		await load("res://scripts/first/film_gladiator.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (and what must not change for him has not: --only=firstcheck: first/check_first.gd)
 	if _arg("only") == "firstcheck":
 		await load("res://scripts/first/check_first.gd").new().run(self, hero, dir)

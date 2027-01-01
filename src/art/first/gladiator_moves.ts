@@ -41,7 +41,7 @@ const T2b: P = { ...T2, rfx: 20, px: 8 };
 const TAP3 = mv(16, [
   k(0, T2b),
   // (low, the shield drawn in to his left hip)
-  k(4, { px: -6, py: 2, pz: -15, yaw: 46, pitch: 10, roll: 0, twist: 42, bend: 16, side: 0, faceTurn: 0, faceUp: 8, lhx: -10, lhy: 8, lhz: -11, le: 40, sAz: 44, sEl: 20, rhx: 15, rhy: 5, rhz: -8, re: 20, wAz: 30, wEl: 30, rfx: 17, rfy: -7, rft: -4, lfx: -12, lfy: 8, lfz: 1, lfp: 14, lft: 46, lk: 36, rk: -4 }),
+  k(4, { px: -6, py: 2, pz: -15, yaw: 46, pitch: 10, roll: 0, twist: 42, bend: 16, side: 0, faceTurn: 0, faceUp: 8, lhx: -10, lhy: 11, lhz: -6, le: 40, sAz: 56, sEl: 14, rhx: 15, rhy: 5, rhz: -8, re: 20, wAz: 30, wEl: 30, rfx: 17, rfy: -7, rft: -4, lfx: -12, lfy: 8, lfz: 1, lfp: 14, lft: 46, lk: 36, rk: -4 }),
   // (up into the face: the forearm across behind it, the left shoulder behind that, one line down to the right heel; the sword far behind him)
   k(5, { px: 9, py: 0, pz: -10, yaw: -30, pitch: 18, roll: 0, twist: -34, bend: 0, side: 4, faceTurn: 0, faceUp: 0, lhx: 13.5, lhy: -11, lhz: 11, le: 84, sAz: 0, sEl: 4, rhx: -16, rhy: -11, rhz: 2, re: 0, wAz: -172, wEl: 12, rfx: 22, rfy: -6, rft: -4, lfx: -17, lfy: 4, lft: 40, lfp: 44, lfz: 4, rk: -4, lk: 14 }, true),
   k(7, { px: 10, py: 0, pz: -10.5, yaw: -36, pitch: 19, roll: 0, twist: -38, bend: 0, side: 4, faceTurn: 0, faceUp: 0, lhx: 13.5, lhy: -11, lhz: 11.6, le: 84, sAz: -4, sEl: 6, rhx: -16.5, rhy: -10.5, rhz: 4, re: 0, wAz: -176, wEl: 18, rfx: 22, rfy: -6, rft: -4, lfx: -17, lfy: 4, lft: 42, lfp: 46, lfz: 4.2, rk: -4, lk: 14 }),

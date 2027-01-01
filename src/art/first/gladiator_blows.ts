@@ -1,9 +1,9 @@
-// WHAT HIS THREE BLOWS LEAVE ON THE AIR, painted dot by dot from the way his blade and his shield really go (gladiator_moves.ts), a picture for each of his from the landing on. It lies over the foe; where he
-// himself is nearer to the eye it is not laid (`before`: how near he is, dot by dot, from his own painting).
-//   THE LINE    a lance of bright steel along the thrust, thin where it began, as thick as his arm behind the point, splinters off the point
-//   THE WALL    what the shield's whole face sweeps, as tall as the shield: a pale front, his red, wine dark where it is torn off; and before the face the clap of it, two broken bows
-//   THE WHEEL   what the blade sweeps over his head and down, as broad as his chest where it is fastest; the stamp of his foot under it
-// Crisp shapes in four or five tones, nothing see-through, all of it gone within five pictures. Steel and his own red: nothing here glows.
+// WHAT HIS BLOWS LEAVE ON THE AIR, painted dot by dot from the way his blades and his shield really go (gladiator_moves.ts): a wide cyan trail along the whole path, big and bright, gone in a blink. It lies over
+// the foe; where he himself is nearer to the eye it is not laid (`before`: how near he is, dot by dot, from his own painting), so that he is always seen. As long as the blade, no longer: what one sees is what hits.
+//   A THRUST    a lance of light along the blade, thin where it began, broad behind the point; splinters off the point
+//   A SWING     the sheet the blade sweeps, white at the edge that cuts, torn into bands at its tail
+//   THE BASH    what the shield's whole face sweeps, and before the face the clap of it, torn wedges
+// Crisp shapes in five tones, nothing see-through.
 import { Px } from '../../engine/px';
 import { hash } from '../kit';
 import { GF_CANVAS, GF_SHIELD, GF_SIDES } from './gladiator_bones';
@@ -14,12 +14,18 @@ import { MOVES, poseAt } from './gladiator_moves';
 import { add, lerp3, mul, norm, sub } from '../skeleton';
 import type { V3 } from '../skeleton';
 
-const STEEL = tones('#ffffff', '#e2effc', '#a9c6e6', '#6886bd', '#3c4a86');
-const WALL = tones('#fff0dc', '#f4582e', '#d02a30', '#8e1636', '#46123e'), CLAP = tones('#ffffff', '#f2e8e4', '#c4b8c8', '#857a9a');
-const DUST = tones('#d9cfd0', '#a297a6', '#675b78');
+/** A friend's light, the brightest first. */
+const LIGHT = tones('#ffffff', '#d2fffa', '#7af0f0', '#2ad0e2', '#1494b4');
 
-/** How many pictures each is seen, from the landing on. */
-export const SEEN: Readonly<Record<string, number>> = { tap1: 4, tap2: 5, tap3: 6 };
+/** Which pictures of a move have something on the air, and what. `kind`: a thrust (from picture `hit` on), a swing (`t0` to `t1`; each picture shows the last `life` pictures of it), the bash. */
+interface Kind { from: number; n: number; lance?: readonly (readonly [which: 0 | 1, long: number, broad: number])[]; swing?: readonly (readonly [which: 0 | 1, t0: number, t1: number, life: number])[]; bash?: boolean; disc?: readonly [number, number, number] }
+export const AIR: Readonly<Record<string, Kind>> = {
+  tap1: { from: 5, n: 3, lance: [[0, 52, 1]] }, tap2: { from: 7, n: 5, swing: [[0, 6.3, 10, 3]] }, tap3: { from: 5, n: 4, bash: true }, tap4: { from: 8, n: 4, lance: [[0, 92, 1.5]] },
+  hold: { from: 5, n: 10, swing: [[0, 4.2, 12, 2.6]] }, big_go: { from: 2, n: 7, disc: [0.6, 7.2, 2.4] },
+  two_tap1: { from: 5, n: 3, lance: [[0, 52, 1]] }, two_tap2: { from: 7, n: 5, swing: [[1, 6.3, 10, 3]] }, two_tap3: { from: 7, n: 5, swing: [[1, 6.3, 10, 3], [0, 6.3, 10, 3]] }, two_tap4: { from: 8, n: 4, lance: [[0, 92, 1.1], [1, 92, 1.1]] },
+  two_hold: { from: 7, n: 33, swing: [[0, 6.3, 28, 3.2], [1, 6.3, 28, 3.2], [0, 33.1, 37.5, 2.6], [1, 33.1, 37.5, 2.6]] },
+  two_cut_a: { from: 2, n: 5, swing: [[0, 1.9, 5.4, 2.8]] }, two_cut_b: { from: 2, n: 5, swing: [[1, 1.9, 5.4, 2.8]] }, two_cut_c: { from: 2, n: 5, swing: [[0, 1.9, 5.4, 2.8], [1, 1.9, 5.4, 2.8]] },
+};
 type Before = Float32Array | null;
 interface Air { px: Px; cam: Cam; before: Before }
 const dot2 = (o: Air, x: number, y: number, z: number, c: RGB): void => {
@@ -85,54 +91,56 @@ const torn = (T: readonly RGB[], bands: number, gone: number, seed: number, thin
   return T[Math.max(0, Math.min(T.length - 1, Math.floor(k)))];
 };
 
-const blade = (t: number): GfPosed['swords'][number] => poseAt(MOVES.tap3, t).swords[0];
-/** What there is on the air in picture `f` of a blow, seen from `side`. */
+/** The sheet of one blade between two moments. */
+const bladeSheet = (mv: string, which: 0 | 1) => (t: number): Sheet => { const p = poseAt(MOVES[mv], t), w = p.swords[Math.min(which, p.swords.length - 1)]; return { out: add(w.tip, mul(w.way, 1)), in: lerp3(w.tip, w.guard, 0.9) }; };
+/** A lance of light along a blade that was driven in. `k`: 0 as it lands, to 1 gone. */
+function lance(o: Air, mv: string, which: 0 | 1, long: number, broad: number, n: number, all: number): void {
+  const p = poseAt(MOVES[mv], MOVES[mv].hit as number), w = p.swords[which], cam = o.cam, k = n / all, seed = 5 + which * 7;
+  const A = cam.at(add(w.tip, mul(w.way, 1))), B = cam.at(add(w.tip, mul(w.way, -long))), L = Math.hypot(A[0] - B[0], A[1] - B[1]) || 1, u: [number, number] = [(A[0] - B[0]) / L, (A[1] - B[1]) / L], s: [number, number] = [-u[1], u[0]], z = cam.near(w.guard) + 1;
+  // (each streak its own length and its own place across; the longest in the middle)
+  for (let i = 0; i < 9; i++) {
+    const off = (i - 4) * 2.1 * broad * (1 + 0.5 * k), far = 1 - Math.abs(i - 4) / 5.2, from = 0.04 + 0.5 * hash(i, seed, 2) * (1 - far) + 0.5 * k, to = 0.74 + 0.26 * far - 0.16 * hash(i, seed, 8) * (1 - far) - 0.1 * k;
+    if (to - from < 0.1 || (n >= 2 && hash(i, seed, 13) < 0.25 * n)) continue;
+    const at = (q: number): [number, number] => [B[0] + u[0] * L * q + s[0] * off, B[1] + u[1] * L * q + s[1] * off];
+    shard(o, at(from), at(to), (2.4 + 4.4 * far) * broad * (1 - 0.6 * k), z, LIGHT[Math.min(4, Math.floor(Math.abs(i - 4) * 0.75 + n * 0.9 + 0.6))], Math.abs(i - 4) < 2 && n < 2 ? LIGHT[0] : undefined);
+  }
+  // (splinters off the point, thrown on and open)
+  [[-0.74, 11], [-0.3, 19], [0.14, 25], [0.58, 14]].forEach(([a, far], i) => {
+    const dx = u[0] * Math.cos(a) - u[1] * Math.sin(a), dy = u[0] * Math.sin(a) + u[1] * Math.cos(a), r0 = 1 + n * 7, r1 = r0 + far * broad * (1 - 0.3 * n);
+    if (n < 3) shard(o, [A[0] + dx * r1, A[1] + dy * r1], [A[0] + dx * r0, A[1] + dy * r0], [5.5, 3, 1.8][n], z + 40, LIGHT[Math.min(4, n + (i % 2))], undefined, true);
+  });
+}
+/** What there is on the air in picture `f` of a move, seen from `side`. */
 export function airOf(mv: string, f: number, side: GfSide, before: Before = null): Px {
-  const C = GF_CANVAS, cam = camera(GF_SIDES[side], C.ax, C.ay, C.w, C.h), o: Air = { px: new Px(C.w, C.h), cam, before }, hit = MOVES[mv].hit as number, n = f - hit;
-  if (n < 0 || n >= SEEN[mv]) return o.px;
-  const near = (p: V3): number => cam.near(p) + 2;
-  if (mv === 'tap1') {
-    const p = poseAt(MOVES.tap1, hit), w = p.swords[0], way = w.way, k = n / SEEN.tap1;
-    const A = cam.at(add(w.tip, mul(way, 2))), B = cam.at(add(w.tip, mul(way, -78))), L = Math.hypot(A[0] - B[0], A[1] - B[1]) || 1, u: [number, number] = [(A[0] - B[0]) / L, (A[1] - B[1]) / L], s: [number, number] = [-u[1], u[0]], z = near(w.guard) - 1;
-    // (each streak its own length and its own place across; the longest in the middle)
-    for (let i = 0; i < 9; i++) {
-      const off = (i - 4) * 2.3 * (1 + 0.5 * k), far = 1 - Math.abs(i - 4) / 5.2, from = 0.06 + 0.5 * hash(i, 5, 2) + 0.42 * k, to = 0.7 + 0.3 * far - 0.16 * hash(i, 5, 8) * (1 - far) - 0.1 * k;
-      if (to - from < 0.1 || (n >= 2 && hash(i, 5, 13) < 0.25 * n)) continue;
-      const at = (q: number): [number, number] => [B[0] + u[0] * L * q + s[0] * off, B[1] + u[1] * L * q + s[1] * off];
-      shard(o, at(from), at(to), (2.2 + 4.4 * far) * (1 - 0.6 * k), z, STEEL[Math.min(4, Math.floor(Math.abs(i - 4) * 0.75 + n * 0.8))], Math.abs(i - 4) < 2 && n < 2 ? STEEL[0] : undefined);
-    }
-    // (splinters off the point, thrown on and open)
-    [[-0.74, 13], [-0.3, 23], [0.14, 30], [0.58, 17]].forEach(([a, long], i) => {
-      const dx = u[0] * Math.cos(a) - u[1] * Math.sin(a), dy = u[0] * Math.sin(a) + u[1] * Math.cos(a), r0 = 1 + n * 8, r1 = r0 + long * (1 - 0.3 * n);
-      if (n < 3) shard(o, [A[0] + dx * r1, A[1] + dy * r1], [A[0] + dx * r0, A[1] + dy * r0], [6.5, 3, 1.8][n], z + 40, STEEL[Math.min(4, n + (i % 2))], undefined, true);
-    });
-  } else if (mv === 'tap2') {
-    const up: V3 = [0, 0, 1], wall = (t: number): Sheet => { const h = poseAt(MOVES.tap2, t).shield as NonNullable<GfPosed['shield']>, v = norm(sub(up, mul(h.n, h.n[2]))), c = add(h.c, mul(h.n, 2)); return { out: add(c, mul(v, h.r * 0.98)), in: add(c, mul(v, -h.r * 0.98)) }; };
-    const gone = n / SEEN.tap2;
+  const C = GF_CANVAS, cam = camera(GF_SIDES[side], C.ax, C.ay, C.w, C.h), o: Air = { px: new Px(C.w, C.h), cam, before }, K = AIR[mv];
+  if (!K || f < K.from || f >= K.from + K.n) return o.px;
+  const n = f - K.from;
+  for (const [which, long, broad] of K.lance ?? []) lance(o, mv, which, long, broad, n, K.n);
+  for (const [which, t0, t1, life] of K.swing ?? []) {
+    // (the last `life` pictures of the way; after the end of it the tail comes in and it tears)
+    const end = Math.min(f, t1), a = Math.max(t0, f - life), gone = Math.max(0, (f - t1) / 2.2);
+    if (f < t0 || end - a < 0.05 || gone >= 1) continue;
+    swept(o, bladeSheet(mv, which), a, end, torn(LIGHT, 9, gone, 77 + which * 5, 0.3), 2.6 * (1 - gone));
+  }
+  if (K.disc) {
+    const [t0, t1, life] = K.disc, end = Math.min(f, t1), a = Math.max(t0, f - life), gone = Math.max(0, (f - t1) / 2.2);
+    if (end - a > 0.05 && gone < 1) swept(o, (t) => { const p = poseAt(MOVES[mv], t), h = p.shield, c = h ? h.c : p.s.handL, out = h ? h.up : norm(sub(p.s.handL, p.s.elbowL)); return { out: add(c, mul(out, GF_SHIELD.r)), in: add(c, mul(out, -GF_SHIELD.r * 0.9)) }; }, a, end, torn(LIGHT, 9, gone, 31, 0.25), 2.2 * (1 - gone));
+  }
+  if (K.bash) {
+    const hit = MOVES[mv].hit as number, up: V3 = [0, 0, 1], gone = n / K.n, wall = (t: number): Sheet => { const h = poseAt(MOVES[mv], t).shield as NonNullable<GfPosed['shield']>, v = norm(sub(up, mul(h.n, h.n[2]))), c = add(h.c, mul(h.n, 2)); return { out: add(c, mul(v, h.r * 0.98)), in: add(c, mul(v, -h.r * 0.98)) }; };
     // (as tall as the shield at its front; behind it torn into long tongues, each with an end of its own; the light is at the front)
-    swept(o, wall, 4.05 + 0.35 * n, Math.min(8.2, f), (u, v) => {
-      const b = Math.min(10, Math.floor(v * 11)), mid = 1 - Math.abs(v - 0.5) * 2, tail = (0.44 + 0.3 * mid + 0.2 * (hash(b, 41, 3) - 0.5)) * (1 - 0.75 * gone);
+    swept(o, wall, 4.05 + 0.3 * n, Math.min(7, f), (u, v) => {
+      const b = Math.min(10, Math.floor(v * 11)), mid = 1 - Math.abs(v - 0.5) * 2, tail = (0.5 + 0.3 * mid + 0.2 * (hash(b, 41, 3) - 0.5)) * (1 - 0.75 * gone);
       if (u > tail || (u > 0.1 && hash(b, 41, 9) < gone * 0.9 - 0.12)) return null;
-      return WALL[Math.min(4, Math.floor((u / tail) * 3.4 + gone * 1.4 + (hash(b, 41, 21) - 0.5) * 0.7 + 0.7)) * (u < 0.045 && n < 2 ? 0 : 1)];
+      return LIGHT[Math.min(4, Math.floor((u / tail) * 3.4 + gone * 1.4 + (hash(b, 41, 21) - 0.5) * 0.7 + 0.7)) * (u < 0.045 && n < 2 ? 0 : 1)];
     });
     if (n < 3) {
       // (THE CLAP: the air struck flat before the face bursts out past its rim, the way he struck: broad torn wedges, no two alike, behind the shield at first, then on ahead)
-      const h = poseAt(MOVES.tap2, hit).shield as NonNullable<GfPosed['shield']>, A = cam.at(h.c), B = cam.at(add(h.c, mul(h.n, 30))), way = Math.atan2(B[1] - A[1], B[0] - A[0]), z = near(h.c) - 4;
-      [[-1.2, 20, 11], [-0.62, 36, 14], [-0.12, 24, 10], [0.36, 42, 15], [1.02, 26, 12]].forEach(([g, long, wide], i) => {
-        const x = Math.cos(way + g), y = Math.sin(way + g), r0 = GF_SHIELD.r * 0.55 + n * 15, r1 = r0 + long * (1 - 0.18 * n);
-        shard(o, [A[0] + x * r1, A[1] + y * r1 * 0.86], [A[0] + x * r0, A[1] + y * r0 * 0.86], [wide, 4, 2][n], z + n * 20, CLAP[Math.min(3, n + 1)], CLAP[n], true);
+      const h = poseAt(MOVES[mv], hit).shield as NonNullable<GfPosed['shield']>, A = cam.at(h.c), B = cam.at(add(h.c, mul(h.n, 30))), way = Math.atan2(B[1] - A[1], B[0] - A[0]), z = cam.near(h.c) - 2;
+      [[-1.2, 20, 11], [-0.62, 34, 13], [-0.12, 24, 10], [0.36, 38, 14], [1.02, 24, 11]].forEach(([g, long, wide], i) => {
+        const x = Math.cos(way + g), y = Math.sin(way + g), r0 = GF_SHIELD.r * 0.55 + n * 14, r1 = r0 + long * (1 - 0.18 * n);
+        shard(o, [A[0] + x * r1, A[1] + y * r1 * 0.86], [A[0] + x * r0, A[1] + y * r0 * 0.86], [wide, 4, 2][n], z + n * 20, LIGHT[Math.min(4, n + 1 + (i % 2))], LIGHT[n], true);
       });
-    }
-  } else {
-    const sweep = (t: number): Sheet => { const w = blade(t); return { out: add(w.tip, mul(w.way, 1.5)), in: lerp3(w.tip, w.guard, 0.92) }; };
-    const gone = Math.max(0, (n - 0.6) / (SEEN.tap3 - 1));
-    swept(o, sweep, Math.max(6.05, f - 2 - 0.12 * n), Math.min(f, 10.6), torn(STEEL, 11, gone, 77, 0.16), 3.2 * (1 - gone));
-    // (the stamp of his right foot: torn dust, low, thrown out to both sides)
-    const toe = poseAt(MOVES.tap3, hit).s.toeR, T = cam.at([toe[0], toe[1], 0]), k = n / 5;
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2 + 0.3 + hash(i, 3, 3) * 0.5, r0 = 6 + 15 * Math.sqrt(k) * (0.7 + 0.5 * hash(i, 3, 6)), r1 = r0 + (14 - 9 * k) * (0.6 + 0.6 * hash(i, 3, 9)), lift = (5 + 8 * hash(i, 3, 12)) * Math.sin(Math.min(1, k + 0.15) * Math.PI);
-      if (k > 0.5 && hash(i, 3, 15) < k - 0.3) continue;
-      shard(o, [T[0] + Math.cos(a) * (r1 + 4), T[1] + Math.sin(a) * r1 * 0.5 - lift], [T[0] + Math.cos(a) * r0, T[1] + Math.sin(a) * r0 * 0.5 + 1], 10 - 7 * k, near([toe[0], toe[1], 0]) - 4, DUST[Math.min(2, 1 + Math.floor(k * 1.6))], DUST[Math.min(2, Math.floor(k * 1.8))], true);
     }
   }
   return o.px;

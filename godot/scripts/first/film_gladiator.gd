@@ -1,25 +1,61 @@
-## THE GLADIATOR, TODAY AND DRAWN ANEW (`--only=gladfilm --first=1 --shots=<dir>`, with --write-movie; tools/first/gladiator_film.sh makes it of two runs, `--heroesfirst=0` and `=1`): the same hand, the
-## same crowd, the same place. He runs in, goes through them with nothing but his plain blows, skeletons from three sides and a large one among them, and stands two seconds when it is done.
-## FILM <second> <what> is told on the log; `--every=<n>`: pictures as well; `--stills=1`: a picture of each picture of the third blow, from the landing on.
+## THE GLADIATOR, WHOLE (`--only=gladwhole --heroesfirst=1 --shots=<dir>`, with --write-movie; tools/first/gladiator_film.sh): every move of his once or twice in a true fight, sword and shield first, then two
+## swords; he is never still but where he plays to the crowd. No buttons, no numbers, nothing written. FILM <second> <what> is told on the log.
+##   --floor=  --spot=x,y  --kinds=skeleton,..  --large=golem   --spots=<n>: no film, the n best free places pictured   --stills=1: besides, one picture of each move at its strongest, <shots>/<move>.png
 extends "res://scripts/film_gladiator_two.gd"
 
-## [kind, how far, how far round from the way they come (degrees), how near he comes at last, how many plain blows he stands]
-const CROWD := [["skeleton", 4.6, -6.0, 1.3, 1.0], ["skeleton", 5.4, 16.0, 1.4, 1.0], ["skeleton", 5.9, -26.0, 1.4, 1.6], ["skeleton", 6.8, 4.0, 1.45, 1.6], ["skeleton", 7.4, 30.0, 1.45, 1.6],
-	["skeleton", 7.9, -18.0, 1.5, 1.6], ["skeleton", 8.8, 12.0, 1.5, 1.6]]
-const LATE := [["skeleton", 7.0, -34.0, 1.4, 1.6], ["skeleton", 7.6, 26.0, 1.4, 1.6], ["skeleton", 8.2, 0.0, 1.5, 1.6]]
+## [how far, how far round from the way they come (degrees), how near he comes at last, how many plain blows he stands]
+const COMING := [[4.2, -6.0, 1.3, 0.9], [5.0, 18.0, 1.4, 0.9], [5.4, -26.0, 1.4, 0.9], [6.0, 4.0, 1.45, 0.9], [6.6, 32.0, 1.45, 0.9], [7.0, -16.0, 1.5, 0.9], [7.6, 12.0, 1.5, 0.9], [8.2, -32.0, 1.5, 0.9]]
+const CLOSING := [[3.0, 4.0, 1.5, 1.9], [3.2, 48.0, 1.6, 1.9], [3.2, -42.0, 1.6, 1.9], [3.5, 98.0, 1.6, 1.9], [3.6, 146.0, 1.7, 1.9], [3.8, -128.0, 1.7, 1.9], [3.9, -88.0, 1.7, 1.9], [4.4, 24.0, 2.0, 1.9], [4.6, -20.0, 2.0, 1.9]]
+const APART := [[4.6, -46.0, 3.2, 0.9], [5.0, -18.0, 3.4, 0.9], [5.2, 10.0, 3.6, 0.9], [5.2, 38.0, 3.6, 0.9], [5.0, 66.0, 3.4, 0.9], [7.0, 48.0, 5.4, 0.9], [7.2, 22.0, 5.6, 0.9], [7.2, -6.0, 5.6, 0.9], [7.0, -32.0, 5.4, 0.9]]
+const STILLS := {"tap1": 5, "tap2": 8, "tap3": 5, "tap4": 8, "hold": 7, "big_3": 0, "big_go": 7, "big_end": 6, "roll": 4, "cut_a": 3, "cut_b": 3, "cut_c": 4}
+var _taken := {}
+var _way := "shield"
 
 
-func _comes(how: Array, pace: float) -> void:
+func _comes(how: Array, pace: float, kind := "") -> void:
 	_pace = pace
 	for q in how:
 		var n := foes_.size()
-		_kinds = [q[0]]
-		_call(h.world + side.rotated(deg_to_rad(float(q[2]))) * float(q[1]), pace)
+		var was := _kinds
+		if kind != "":
+			_kinds = [kind]
+		_call(h.world + side.rotated(deg_to_rad(float(q[1]))) * float(q[0]), pace)
+		_kinds = was
 		if foes_.size() > n:
 			var m = foes_[-1]
-			_ends[m] = float(q[3])
-			m.max_life = maxf(1.0, _one() * float(q[4]))
+			_ends[m] = float(q[2])
+			m.max_life = maxf(1.0, _one() * float(q[3]))
 			m.life = m.max_life
+
+
+func _screen(v: Vector2) -> Vector2:
+	return Vector2(v.x - v.y, (v.x + v.y) * 0.5).normalized()
+
+
+func _dress(way: String) -> void:
+	_way = way
+	Arms.arm(M.loot, way)
+	M.loot.derive()
+	h.dress(M.loot.gear["mainhand"], M.loot.gear["offhand"])
+	h.talents = []
+	h.talents_changed()
+	h.arm()
+
+
+## (each picture) A still of each move as it is at its strongest, once for each of his ways; what he is shown in told when it changes.
+var _said := ""
+func _look() -> void:
+	if h.first == null or h.first.now.is_empty():
+		return
+	var n: String = h.first.now["name"]
+	if n != _said:
+		_said = n
+		print("SHOWN %s %s" % [_way, n])
+	var k := "%s_%s" % [_way, n]
+	if M._arg("stills") == "1" and STILLS.has(n) and int(h.first.now["i"]) >= int(STILLS[n]) and not _taken.has(k):
+		_taken[k] = true
+		await RenderingServer.frame_post_draw
+		M.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [dir, k])
 
 
 func run(main, hero, d: String) -> void:
@@ -34,6 +70,7 @@ func run(main, hero, d: String) -> void:
 	M.trial = 1
 	M._hud.lesson_t = -1.0
 	M.loot.words = {}
+	_kinds = Array(M._arg("kinds").split(",")) if M._arg("kinds") != "" else ["skeleton"]
 	_all_off()
 	if M._arg("side") != "":
 		side = Vector2.from_angle(deg_to_rad(float(M._arg("side"))))
@@ -54,46 +91,79 @@ func run(main, hero, d: String) -> void:
 		for s_ in ["front", "behind"]:
 			for j in h.loadout.slots(i, s_).size():
 				h.loadout.take(i, s_, j)
-	await M._wait(3.0)
+	await M._wait(2.0)
 	M.get_tree().process_frame.connect(_still)
 	if h.props != null:
 		h.props.set_process(false)
 	h.props = null
 	M.get_tree().process_frame.connect(_keep_apart)
-	Arms._as(M.loot.gear["mainhand"], "Sword and Shield")
-	M.loot.derive()
-	h.dress(M.loot.gear["mainhand"])
-	h.talents = []
-	h.talents_changed()
-	h.arm()
+	M.get_tree().process_frame.connect(_look)
 	M._touch.set_process(false)
 	h.unhurt = true
-	h.kit.favour = 0.0
+	h.fx.film_step = 1.0 / 30.0
 	seed(77)
-	# (he comes in running, from behind the place)
-	h.world = room - side * 3.4
-	h._place()
-	h._turn(side)
-	h.lean = Vector2.ZERO
-	one_by_one = false
-	_comes(CROWD, 2.0)
-	var big := "brute" if M._arg("big") == "" else M._arg("big")
-	_comes([[big, 7.0, -10.0, 1.7, 7.0]], 1.5)
-	await M._wait(0.15)
+	var large: String = M._arg("large") if M._arg("large") != "" else "golem"
 	var f0 := Engine.get_process_frames()
+	var heard = load("res://scripts/sfx_log.gd").put_on(M, func() -> float: return (Engine.get_process_frames() - f0) / 30.0)
 	var told := func(s: String) -> void: print("FILM %.2f %s" % [(Engine.get_process_frames() - f0) / 30.0, s])
-	h.sfx.told = []
-	black.visible = false
-	told.call("begins")
-	var to := Vector2(side.x - side.y, (side.x + side.y) * 0.5).normalized()
-	await _play(0.85, func(_t: float) -> void: h.auto_dir = to)
-	h.auto_dir = Vector2.ZERO
-	told.call("strikes")
-	await _strikes(float(M._arg("secs")) if M._arg("secs") != "" else 5.6, 1.6, func() -> void: _comes(LATE, 2.4))
-	told.call("rests")
-	await _play(2.1)
+	for way in (["shield", "two"] if M._arg("way") == "" else [M._arg("way")]):
+		black.visible = true
+		_all_off()
+		h.big.stop()
+		h.kit._clear_own()
+		h.fx.kit.clear()
+		h.fx.clear()
+		_dress(way)
+		h.kit.favour = 0.0
+		one_by_one = false
+		h.world = room - side * 3.0
+		h._place()
+		h._turn(side)
+		await M._wait(0.6)
+		_comes(COMING, 2.2)
+		if way == "shield":
+			_comes([[6.6, -4.0, 1.8, 9.0]], 1.4, large)
+		await M._wait(0.1)
+		black.visible = false
+		told.call("begins" if not _taken.has("film") else way)
+		_taken["film"] = true
+		# --- he runs in, and the chain
+		await _play(0.8, func(_t: float) -> void: h.auto_dir = _screen(side))
+		h.auto_dir = Vector2.ZERO
+		told.call(way + " taps")
+		await _strikes(4.9 if way == "shield" else 3.4, 99.0, Callable())
+		_clear_waits()
+		# --- a roll through them, and they close in round him: SHOWSTOPPER
+		_comes(CLOSING, 2.8)
+		told.call(way + " roll")
+		h.auto_roll = h.world + side.orthogonal() * 2.6
+		await _play(0.75)
+		await _finish(told, way)
+		_clear_waits()
+		await _play(0.35)
+		# --- on again, and the great one
+		_only_dead()
+		_comes(APART, 1.2)
+		await _play(0.45, func(_t: float) -> void: h.auto_dir = _screen(side))
+		h.auto_dir = Vector2.ZERO
+		told.call(way + " big")
+		h.aim_hold.start(side, "test")
+		await _play(2.3, func(_t: float) -> void:
+			var mid := _middle()
+			if h.big.held() and mid.distance_to(h.world) > 0.3:
+				h.aim_hold.aim(mid - h.world, -1.0, mid.distance_to(h.world)))
+		h.aim_hold.let_go()
+		told.call(way + " let go")
+		if way == "shield":
+			await _play(0.75)
+			# (he walks off, as if it were nothing, and it comes home to his hand)
+			await _play(0.7, func(_t: float) -> void: h.auto_dir = _screen(side.orthogonal()))
+			h.auto_dir = Vector2.ZERO
+			await _play(2.4)
+		else:
+			await _play(3.7)
+		told.call(way + " over")
 	told.call("ends")
-	print("FIRST ", h.first != null, "  answers ", h.first.answers.seen if h.first != null and h.first.answers != null else {}, "  stylish ", h.kit.stylish)
+	heard.write(dir + "/sounds.json")
 	black.visible = true
-	M.get_tree().process_frame.disconnect(_keep_apart)
-	M.get_tree().process_frame.disconnect(_still)
+	await M._wait(0.2)

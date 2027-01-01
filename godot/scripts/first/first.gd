@@ -144,7 +144,7 @@ static func _file(name: String):
 static func of(h):
 	if not ON:
 		return null
-	var arms: String = h.arms()
+	var arms: String = h.kit.first_arms() if h.kit != null and h.kit.has_method("first_arms") else h.arms()
 	if h.first != null and h.first.cls == h.cls and h.first.arms == arms:
 		return h.first
 	if h.first == null and h.first_none == h.cls + arms:
