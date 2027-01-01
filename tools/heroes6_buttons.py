@@ -245,15 +245,6 @@ def heads(p):
     return p.spark(5, 14.6, 3.6, W)
 
 
-def encore(p):
-    # (the blur from one to the next, a spark at each, and the blade at the head of it)
-    for a, b in (((1.6, 27.6), (13, 20.4)), ((12.2, 21), (9.6, 9.4))):
-        p.streak(a, b, 4.6, C4, .7).streak(a, b, 3.2, C3, .7).streak(a, b, 1.5, C1, .7)
-    p.streak((8.6, 10), (30, 17), 5.4, C4, .7).streak((8.6, 10), (29, 16.6), 3.8, C3, .7).streak((9, 10), (27, 16), 1.8, C1, .7)
-    gladius(p, 20.4, 23.4, -38, 1.05)
-    return p.spark(13, 21, 4.2, W).spark(9.2, 9.2, 4.8, W)
-
-
 # ---- the cleric
 def flail(p):
     p.sweep(15, 17, 15.6, 118, -30, 5, C3, .7).sweep(15, 17, 15.6, 100, -20, 2.6, C1, .7)
@@ -312,7 +303,7 @@ def nova(p):
 
 
 ALL = [["reap", reap], ["boneburst", boneburst], ["harvest", harvest], ["stab", stab], ["lastone", lastone], ["juggle", juggle], ["cshot", cshot], ["keg", keg], ["cbig", cbig],
-       ["thrust", thrust], ["finish", finish], ["discus", discus], ["flail", flail], ["ward", ward], ["judge", judge], ["wandshot", shot], ["wandfan", fan], ["dance", dance], ["twincut", twincut], ["twinfinish", twinfinish], ["heads", heads], ["nova", nova], ["encore", encore]]
+       ["thrust", thrust], ["finish", finish], ["discus", discus], ["flail", flail], ["ward", ward], ["judge", judge], ["wandshot", shot], ["wandfan", fan], ["dance", dance], ["twincut", twincut], ["twinfinish", twinfinish], ["heads", heads], ["nova", nova]]
 
 if __name__ == '__main__':
     here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

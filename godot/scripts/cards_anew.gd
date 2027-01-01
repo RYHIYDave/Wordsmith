@@ -137,10 +137,6 @@ func place(r: Rect2, c: String, Ly: Dictionary) -> void:
 		# (THE HEROES FIRST, first/first.gd: her hat and the crystal of her staff are a head over the others': a step smaller, so that all of her is in it)
 		k *= 0.75
 		Ly["root"].position.x += roundf(6.0 * k)
-	if c == "gladiator" and _grown():
-		# (drawn new he is a quarter larger, and his mane stands above that: a step smaller, so that all of him is in it)
-		k *= 0.75
-		Ly["root"].position.x += 4.0
 	Ly["root"].scale = Vector2.ONE * k
 
 
@@ -152,11 +148,6 @@ func _first(c: String) -> bool:
 ## (the Necromancer designed new, a head taller than the others and twice as broad)
 func _broad() -> bool:
 	return preload("res://scripts/heroes/six_art.gd").NECRO_NEW
-
-
-## (the Gladiator drawn new: first/first.gd)
-func _grown() -> bool:
-	return First.on("gladiator")
 
 
 func step(L: Dictionary) -> void:
@@ -171,7 +162,7 @@ func step(L: Dictionary) -> void:
 		# (all of her under her name, her scythe and her horns too)
 		big["root"].position.x -= 34.0
 		big["root"].scale = Vector2.ONE * 1.3
-	if (C.chosen == "mage" and _first("mage")) or (C.chosen == "gladiator" and _grown()):
+	if C.chosen == "mage" and _first("mage"):
 		big["root"].scale = Vector2.ONE * 1.5
 	for part in ["aura", "body", "lights"]:
 		big[part].queue_redraw()
