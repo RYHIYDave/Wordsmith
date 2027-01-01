@@ -528,9 +528,9 @@ func _draw_air() -> void:
 	_light_on_the_point()
 
 
-## LONGSHOT, DRAWN: the light gathers on its point, more with each of the game's three steps.
+## LONGSHOT, DRAWN (and Snipe, whatever it is made of: its old light hung where his old bow was): the light gathers on its point, more with each of the game's three steps.
 func _light_on_the_point() -> void:
-	if not str(now.get("name", "")) in ["big_deep", "big_shake"] or not _plain(2):
+	if not str(now.get("name", "")) in ["big_deep", "big_shake"] or not (_plain(2) or (h.kit != null and not h.kit.snipe_draw().is_empty())):
 		return
 	var tip = room("tip")
 	if tip == null:

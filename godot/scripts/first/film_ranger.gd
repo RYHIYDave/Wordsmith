@@ -6,6 +6,7 @@ extends "res://scripts/film_ranger_mage.gd"
 
 const CROWD := ["skeleton"]
 const LARGE := "brute"
+const HUGE := "qgolem"
 var _wanted: Array = []
 
 
@@ -16,8 +17,13 @@ func _hero() -> String:
 func _kinds_here() -> Array:
 	if not FOLK.has(M._arg("floor")):
 		return [["skeleton"], [LARGE]]
-	# (the whole of him wants one who is truly large)
-	return [super()[0], ["qgolem"]] if M._arg("whole") == "1" else super()
+	if M._arg("whole") != "1":
+		return super()
+	# (the whole of him wants one who is truly large: the quarry's golem, whom this floor does not know)
+	var D: Dictionary = M._monsters._defs
+	if not D.has(HUGE):
+		D[HUGE] = JSON.parse_string(FileAccess.get_file_as_string("res://assets/floor6/monsters.json"))["defs"][HUGE]
+	return [super()[0], [HUGE]]
 
 
 ## (as film_ranger_mage.gd has it, of this floor's own dead)
@@ -140,7 +146,8 @@ func _the_whole(tell: Callable) -> void:
 	zoom = 1.5
 	await _runs(0.45, [_pt(-3.4, 0.8)], true)
 	_told(tell, "Volley")
-	await _holds(1.05)
+	await _holds(0.55)
+	await _runs(1.15, [_pt(-2.8, 0.2)], true)
 	zoom = 1.8
 	_told(tell, "the roll")
 	await _rolls_to(-6.0, 0.8)
@@ -155,9 +162,9 @@ func _the_whole(tell: Callable) -> void:
 	_comes(_clock + 4.6, 180.0, 13.0, 13, 0.08, 0, 0.95)
 	await _till(1, 3.4, [[-5.0, 1.4], [-3.6, 0.2], [-2.0, 1.0], [-0.6, 0.0]])
 	_told(tell, "to the other side")
-	await _runs(1.9, [_pt(0.8, 0.6), _pt(2.0, -0.2)], true)
+	await _runs(1.6, [_pt(-0.9, 0.7), _pt(0.1, 0.0)], true)
 	_told(tell, "the roll")
-	await _rolls_to(3.4, 0.9)
+	await _rolls_to(1.9, 0.5)
 	h.talents = ["bigbarrage", "rally"]
 	h.talents_changed()
 	h.swap()
@@ -174,7 +181,7 @@ func _the_whole(tell: Callable) -> void:
 	h.swap()
 	h.arm()
 	_told(tell, "the Snare")
-	await _runs(1.3, [_pt(4.0, 0.2)], true)
+	await _runs(1.3, [_pt(1.2, 0.9)], true)
 	h.talents = []
 	h.talents_changed()
 	h.swap()
@@ -184,7 +191,7 @@ func _the_whole(tell: Callable) -> void:
 	await _holds(0.9)
 	_told(tell, "the last of them")
 	zoom = 1.8
-	await _till(0, 5.0, [[2.8, 1.2], [3.8, 0.2], [2.6, -0.4]])
+	await _till(0, 5.0, [[0.2, 1.3], [1.3, 0.5], [0.3, 0.2]])
 	await _play(0.35)
 	_told(tell, "he stands")
 	h.auto_attack = false
@@ -206,7 +213,7 @@ func _till(left: int, secs: float, by: Array) -> void:
 ## (Longshot goes at the large one, if he stands)
 func _to_great(t := 0.0) -> Vector2:
 	for m in _up(9.0):
-		if str(m.kind) == "qgolem":
+		if str(m.kind) == HUGE:
 			return (m.world - h.world).normalized()
 	return _to_thick(t)
 
@@ -249,6 +256,43 @@ func _pages() -> void:
 		await _play(0.1)
 		await _page("struck_" + ("front" if way.x < 0 else "behind"))
 		await _play(0.6)
+	# (Snipe, which a talent puts in Volley's place: drawn full, and let go)
+	h.talents = ["snipe"]
+	h.talents_changed()
+	h.swap()
+	h.arm()
+	h._turn(Vector2(1, 0))
+	await _play(0.4)
+	var at: Vector2 = h.world + Vector2(6, 0)
+	h.kit.hold_auto = true
+	h.auto_whirl = true
+	await _play(0.9, func(_t: float) -> void:
+		h.touch_aim = {0: at, 1: at})
+	await _page("snipe_half")
+	await _play(0.95, func(_t: float) -> void:
+		h.touch_aim = {0: at, 1: at})
+	await _page("snipe_drawn")
+	h.kit.hold_auto = false
+	await _play(0.14)
+	await _page("snipe_go")
+	await _play(1.2)
+	h.talents = []
+	h.talents_changed()
+	h.swap()
+	h.arm()
+	# (as he goes about in town)
+	h.in_town = true
+	h._turn(Vector2(1, 1).normalized())
+	await _play(1.0)
+	await _page("town_stands")
+	h.auto_dir = Vector2(1, 0)
+	await _play(0.5)
+	await _page("town_runs")
+	h.auto_dir = Vector2.ZERO
+	h.in_town = false
+	h.world = _mid
+	h._place()
+	await _play(0.6)
 	M.get_tree().process_frame.disconnect(_still)
 	for id in ["", "poachersbow"]:
 		_bow_on(id)

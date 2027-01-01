@@ -271,7 +271,8 @@ func draw_air(c: CanvasItem) -> void:
 	var A: Dictionary = kit.T["rangerArrow"]
 	# (HIS SNIPE DRAWN, over him: render/swap_fx.ts snipeAir)
 	var sn: Dictionary = kit.snipe_draw()
-	if not sn.is_empty():
+	# (THE HEROES FIRST: the light gathers on the new one's own arrow: first/ranger.gd)
+	if not sn.is_empty() and not (kit.h.first != null and kit.h.first.has_method("volley") and kit.h.first.shows()):
 		_sda.snipe_air(kit.h.world, sn, _t)
 	for p in kit.shots:
 		# (THE HEROES FIRST: his arrow painted as a lance: first/ranger.gd)
