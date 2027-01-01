@@ -20,8 +20,20 @@ const ClassWords := preload("res://scripts/class_words.gd")
 const IDS := ["lurking", "defiant", "dueling", "ruthless", "vengeful", "unholy"]
 
 
+## THE SWITCH of the six and of their melds: off till the owner has seen them; `--herowords=1` (or 0) for a run.
+static var HERO_WORDS := false
+static var _switch = null
+
+
+static func switched() -> bool:
+	if _switch == null:
+		var a: String = preload("res://scripts/test_switches.gd").arg("herowords")
+		_switch = a == "1" if a != "" else HERO_WORDS
+	return bool(_switch)
+
+
 static func on() -> bool:
-	return ClassWords.on()
+	return switched() and ClassWords.on()
 
 
 static func N() -> Dictionary:

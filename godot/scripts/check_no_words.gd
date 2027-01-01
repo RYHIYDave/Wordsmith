@@ -78,7 +78,7 @@ func run(main, hero, _d: String) -> void:
 	if at < 0:
 		at = 0
 		list = (M._arg("heroes").split(",") if M._arg("heroes") != "" else PackedStringArray(HEROES))
-		_line(CW.bought.size() == CW.table().size() and CW.bought.size() >= 9, "as in the build: the words of %s are in the pool" % [CW.bought.keys()])
+		_line(CW.bought.size() == CW.table().size(), "as in the build: the words of %s are in the pool" % [CW.bought.keys()])
 		M._title_picked(list[0], "normal", "town")
 		after = "begun"
 	match after:
@@ -219,7 +219,7 @@ func _kept(c: String) -> void:
 func _found(lv: int) -> Dictionary:
 	PR.as_level = lv
 	var out := {}
-	for w in CW.owned_words() + ["hexing", "smoking", "finisher"] + preload("res://scripts/hero_words.gd").IDS:
+	for w in CW.owned_words() + ["hexing", "smoking", "finisher"] + (preload("res://scripts/hero_words.gd").IDS if preload("res://scripts/hero_words.gd").switched() else []):
 		out[w] = [0, 0, 0]
 	for i in 4000:
 		var w: String = L._found()
@@ -246,7 +246,7 @@ func _pool() -> void:
 		CW.sync(M.shop)
 		var five := _found(5)
 		var six := _found(6)
-		_line(CW.bought.size() == CW.table().size() and five.values().all(func(q): return q == [0, 0, 0]) and six.size() == 9 and six.values().all(func(q): return q.min() > 0), "%s, every hero open: level 5 %s; level 6 (found, carried, in the shop) %s" % [os, five, six])
+		_line(CW.bought.size() == CW.table().size() and five.values().all(func(q): return q == [0, 0, 0]) and six.size() == CW.table().size() and six.values().all(func(q): return q.min() > 0), "%s, every hero open: level 5 %s; level 6 (found, carried, in the shop) %s" % [os, five, six])
 	CW._as_app = ""
 	CW.sync(M.shop)
 	var none: Array = [5, 6, 12].map(func(lv): return _found(lv))

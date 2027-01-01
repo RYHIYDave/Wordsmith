@@ -47,7 +47,7 @@ func _client_script():
 
 
 func _products() -> PackedStringArray:
-	var out := PackedStringArray((shop.FOR_SALE + shop.Six.for_sale()).map(func(c): return shop.product(c)))
+	var out := PackedStringArray(shop.heroes_for_sale().map(func(c): return shop.product(c)))
 	if shop.pass_on:
 		out.append(shop.PASS)
 	return out
@@ -120,7 +120,7 @@ func _on_bought(r: Dictionary) -> void:
 			shop._grant(c)
 			got = true
 	if not got:
-		shop.let_go()
+		shop.not_paid_yet(shop.busy)
 
 
 ## The heroes a purchase gives, once paid (acknowledged if it was not yet).
@@ -133,15 +133,26 @@ func _take(p: Dictionary) -> Array:
 	var ids = p.get("product_ids", p.get("products", [p.get("product_id", "")]))
 	for id in ids:
 		var c: String = shop.class_of(str(id))
-		if shop.FOR_SALE.has(c) or shop.Six.for_sale().has(c) or (c == shop.PASS and shop.pass_on):
+		if shop.heroes_for_sale().has(c) or (c == shop.PASS and shop.pass_on):
 			out.append(c)
 	return out
+
+
+## What the player owns asked again (the game looked at again: a payment that was pending may be through).
+func look_again() -> void:
+	if _ready:
+		client.query_purchases(_inapp())
+	else:
+		client.start_connection()
 
 
 ## Google Play's purchase sheet for a class; false if it cannot be brought up now.
 func buy(cls: String) -> bool:
 	var id: String = shop.product(cls)
 	if not _ready or not _details.has(id):
+		if not _ready and shop.Release.on():
+			# (the store was not reached, or was lost: asked for again, for the next press)
+			client.start_connection()
 		if _ready:
 			client.query_product_details(_products(), _inapp())
 		return false

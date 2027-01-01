@@ -98,8 +98,6 @@ func _packs(c: String, _f: int, _sd: int, _name: String) -> void:
 			await _foe_side()
 		"spare":
 			await _spare(c)
-		"finisher":
-			await _finisher(c)
 	_done_one = _kind != "" and not foes_.is_empty()
 
 
@@ -284,50 +282,6 @@ func _ready_(c: String) -> void:
 		"necromancer":
 			for k in 3:
 				h.kit.raise_at(h.world + Vector2(0.6, 0.0).rotated(k * 2.0))
-
-
-# --- FINISHER FOLLOWS THE COMBO (`--part=finisher`, heroes/combos.gd): which of his taps land again, today and with his new blows in ---
-
-func _finisher(c: String) -> void:
-	const Combos := preload("res://scripts/heroes/combos.gd")
-	await _scene("one")
-	_lay(0, "front", ["finisher"])
-	await _run_(0.3)
-	var X = h.cw
-	for new_in in [false, true]:
-		Combos.IN[c] = new_in
-		var N: int = Combos.of(c) if Combos.of(c) > 0 else 3
-		X.fin_n = {}
-		X.fin_row = {"n": 0, "t": -99.0}
-		var got: Array = []
-		for k in N * 2:
-			X.clock += 0.2
-			X.cast(0)
-			got.append(X._live(0, true))
-		var ok := range(N * 2).all(func(k): return got[k] == (k % N == N - 1))
-		# (one blow more, a rest, and the combo begins again: no last before N more)
-		X.cast(0)
-		X.clock += 9.0
-		var after: Array = []
-		for k in N:
-			X.clock += 0.2
-			X.cast(0)
-			after.append(X._live(0, true))
-		var again: bool = after.find(true) == N - 1 if Combos.of(c) > 0 else after.has(true)
-		# (the Brawler's row is his own: brawler5.gd, check_brawler_combos.gd)
-		if c == "brawler":
-			ok = not got.has(true)
-			again = true
-		_n_bad += 0 if ok and again else 1
-		print("HEROWORDS %s finisher, %s, %s: a combo of %d, lands again on %s; after a rest %s" % ["OK" if ok and again else "WRONG", c, "new blows" if new_in else "today", Combos.of(c), range(N * 2).filter(func(k): return got[k]).map(func(k): return k + 1), after.find(true) + 1])
-	Combos.IN.erase(c)
-	# (and in the fight itself: two seconds and a half of taps, something lands again)
-	if c != "brawler":
-		X.fin_landed = 0
-		await _use_(0, 4.0)
-		await _run_(0.6)
-		_n_bad += 0 if X.fin_landed > 0 else 1
-		print("HEROWORDS %s finisher, %s: in a fight, %d landed again" % ["OK" if X.fin_landed > 0 else "WRONG", c, X.fin_landed])
 
 
 # --- on a monster (`--part=foe`): its blow with each word, as it is and as the word wants it ---

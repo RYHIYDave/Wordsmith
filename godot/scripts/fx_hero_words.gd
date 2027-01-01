@@ -34,7 +34,7 @@ func alive() -> bool:
 	return not bits.is_empty() or (r != null and r.busy())
 
 
-const DUR := {"hwLurk": 0.3, "hwLurker": 0.36, "hwDefy": 0.32, "hwDuel": 0.22, "hwCalled": 0.5, "hwNoon": 0.6, "hwRuth": 0.4, "hwRuthHit": 0.22, "hwVenge": 0.42, "hwVengeance": 0.34, "hwUnholy": 0.34, "hwCost": 0.45, "hwOwed": 0.4, "hwArmed": 0.4}
+const DUR := {"hwLurk": 0.3, "hwLurker": 0.36, "hwDefy": 0.32, "hwDuel": 0.22, "hwCalled": 0.5, "hwNoon": 0.6, "hwRuth": 0.4, "hwRuthHit": 0.22, "hwVenge": 0.42, "hwVengeance": 0.25, "hwUnholy": 0.34, "hwCost": 0.45, "hwOwed": 0.4, "hwArmed": 0.4}
 
 
 func on_event(e: Dictionary) -> void:
@@ -390,20 +390,26 @@ func _bit(c: CanvasItem, b: Dictionary) -> void:
 			# (a crooked tongue of light: it jumps from him, its tail after it, and breaks on whoever hit him)
 			var head := clampf(k / 0.35, 0.0, 1.0)
 			var tail := clampf((k - 0.3) / 0.6, 0.0, 1.0)
-			var bend := 11.0 + 6.0 * _h(sd, 1, 1)
+			# (out to one side, a single sharp kink two thirds of the way, then straight at the enemy; thick at the hand, thin as a wire where it strikes)
 			var side := 1.0 if _h(sd, 2, 1) > 0.5 else -1.0
+			var out_ := (10.0 + 7.0 * _h(sd, 1, 1)) * side
 			for pass_ in 2:
-				for i in 61:
-					var u := i / 60.0
-					if u > head or u < tail or tail > 0.9:
+				var was := Vector2.INF
+				for i in 81:
+					var u := i / 80.0
+					if u > head or u < tail or tail > 0.95:
 						continue
-					# (bent like a whip, tighter toward its tip, with a kink or two in it)
-					var z := a + d * u + nn * side * sin(u * u * 5.4 + u * 1.6) * bend * (1.0 - 0.55 * u) * (0.0 if u > 0.98 else 1.0) + nn * 1.0 * sin(u * 23.0 + sd)
-					var w := roundf(1.0 + 2.6 * sin(clampf((u - tail) / maxf(0.05, head - tail), 0.0, 1.0) * PI) * (1.15 - 0.6 * u))
-					if pass_ == 0:
-						fx.rect(c, floorf(z.x - w * 0.5) - 1, floorf(z.y - w * 0.5) - 1, w + 2, w + 2, CYAN[2] if u > 0.2 else CYAN[3])
-					else:
-						fx.rect(c, floorf(z.x - w * 0.5), floorf(z.y - w * 0.5), w, w, CYAN[0])
+					var off := out_ * sin(u / 0.64 * PI * 0.5) if u < 0.64 else lerpf(-out_ * 0.45, 0.0, (u - 0.72) / 0.28) if u > 0.72 else lerpf(out_, -out_ * 0.45, (u - 0.64) / 0.08)
+					var z := a + d * u + nn * off
+					var w := 6.0 * pow(1.0 - u, 1.4)
+					if pass_ == 0 and w > 1.2:
+						fx.rect(c, floorf(z.x - w * 0.5) - 1, floorf(z.y - w * 0.5) - 1, roundf(w) + 2, roundf(w) + 2, CYAN[2])
+					elif pass_ == 1:
+						if w > 1.2:
+							fx.rect(c, floorf(z.x - w * 0.5), floorf(z.y - w * 0.5), roundf(w), roundf(w), CYAN[0])
+						elif was != Vector2.INF:
+							_line(c, was, z, CYAN[0])
+						was = z
 			if head >= 1.0:
 				# (broken: crooked pieces thrown on past him)
 				var g := (k - 0.35) / 0.65

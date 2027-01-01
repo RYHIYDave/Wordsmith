@@ -36,6 +36,8 @@
 extends RefCounted
 
 const Words := preload("res://scripts/words.gd")
+## (THE SHOPS' VERSION, release.gd: a hero's word is in the pool only for whoever bought the hero; class_words.json `release` lays over the table)
+const Release := preload("res://scripts/release.gd")
 const FILE := "res://assets/words/class_words.json"
 
 ## (ON at his yes to the cards and the three films, 11 Dec 2026: “Yes, in tomorrow's update (Recommended)”)
@@ -68,6 +70,16 @@ static func T() -> Dictionary:
 		else:
 			for k in ["words", "page", "imbueLike", "color", "ramp", "glyph", "hud", "quips"]:
 				(_t[k] as Dictionary).erase("finisher")
+		if Release.on():
+			(_t["of"] as Dictionary).merge(_t["release"]["of"], true)
+		# (THE SIX WORDS OF THE HEROES' OWN and all their melds, behind their own switch: hero_words.gd HERO_WORDS; off, they are nowhere in the game)
+		if not load("res://scripts/hero_words.gd").switched():
+			for c in (_t["of"] as Dictionary).keys():
+				if _t["six"].has(_t["of"][c]):
+					_t["of"].erase(c)
+			for k in ["words", "page", "imbueLike", "color", "ramp", "hud", "quips"]:
+				for w in _t["six"]:
+					(_t[k] as Dictionary).erase(w)
 		_smoke_texts()
 	return _t
 
@@ -123,7 +135,7 @@ static func sync(shop) -> void:
 		for c in table():
 			bought[str(c)] = true
 		return
-	if shop == null or not bool(shop.get("on")):
+	if shop == null or not (bool(shop.get("on")) or Release.on()):
 		return
 	for c in shop.owned:
 		bought[str(c)] = true
@@ -169,7 +181,7 @@ static func app_os() -> String:
 ## Whether every hero's word is in the pool here: an exported app while every hero is open (shop.gd ALL_HEROES_OPEN), on iOS, Android and Windows alike (28 Dec 2026). The heroes sold again: on iOS
 ## and Windows as long as there is no shop there, on Android what is bought.
 static func all_free(shop) -> bool:
-	if not free_on() or not on():
+	if not free_on() or not on() or Release.on():
 		return false
 	if load("res://scripts/shop.gd").ALL_HEROES_OPEN:
 		return app_os() in ["iOS", "Android", "Windows"]
@@ -221,15 +233,29 @@ static func held_back() -> Array:
 	var only: Array = T().get("ownersOnly", [])
 	for c in table():
 		var w := str(table()[c])
-		if only.has(w) and not bought.has(c):
+		# (THE SHOPS' VERSION: every word of the table, one line a hero, whoever adds it)
+		if (only.has(w) or Release.on()) and not bought.has(c):
 			out.append(w)
 	return out
+
+
+static var _wh := {}
+static var _wh_of = null
 
 
 ## Is `w` (a word, its Rank II, or a meld with it) one of the words held back from this player?
 static func withheld(w) -> bool:
 	if not w is String:
 		return false
+	if Release.on():
+		# (asked of every word of every foe as a floor is laid: kept for as long as the same heroes are bought)
+		var who := str(bought.keys())
+		if _wh_of != who:
+			_wh_of = who
+			_wh = {}
+		if not _wh.has(w):
+			_wh[w] = held_back().any(func(b): return _made_with(str(w), str(b)))
+		return _wh[w]
 	var back := held_back()
 	if back.is_empty():
 		return false
@@ -267,6 +293,8 @@ static func lays_refused(w: String) -> String:
 	for c in table():
 		var b := str(table()[c])
 		if held_back().has(b) and _made_with(w, b):
+			if Release.on() and not load("res://scripts/shop.gd").heroes_for_sale().has(str(c)):
+				return "%s does not meld" % str(Words.word(b)["name"])
 			return "Only an owner of the %s melds %s" % [str(Words.data()["classes"].get(c, {}).get("name", c.capitalize())), str(Words.word(b)["name"])]
 	return ""
 
@@ -519,6 +547,18 @@ static func card_line(cls: String) -> String:
 	return "Adds %s to the words you can find" % str(Words.word(w)["name"]).to_upper()
 
 
+## (THE SHOPS' VERSION) What comes with a locked hero, in one line with the names; a hero without a word of his own says nothing of one. `line`: a save of his
+## that waits for him ("Floor 7").
+static func comes_with(cls: String, line := "") -> String:
+	var nm: String = str(Words.data()["classes"].get(cls, {}).get("name", cls.capitalize()))
+	if line != "":
+		return "Your %s (%s) is safe. Buy the %s to play on." % [nm, line, nm]
+	var w := word_of(cls)
+	if w == "" or not Words.data()["words"].has(w):
+		return "Buy the %s once, yours for good." % nm
+	return "Buy the %s once, and all your heroes can find the word %s." % [nm, str(Words.word(w)["name"]).to_upper()]
+
+
 ## The colour of a word, for the cards.
 static func color_of(w: String) -> Color:
 	if T()["color"].has(w):
@@ -533,7 +573,7 @@ static func color_of(w: String) -> Color:
 
 ## Smoking's and Charging's lines and numbers on a move: r.smoke (how often what it smokes misses), r.smoke_cloud (the cloud's
 ## seconds), r.charge (how much harder after a long lunge), r.unstoppable (its seconds).
-static func resolve(r: Dictionary, front: Array, behind: Array, lines: Array, has: Callable, grows_by: Callable) -> void:
+static func resolve(r: Dictionary, front: Array, behind: Array, lines: Array, has: Callable, grows_by: Callable, ends := "") -> void:
 	if not on():
 		return
 	var S: Dictionary = T()["smoke"]
@@ -551,10 +591,10 @@ static func resolve(r: Dictionary, front: Array, behind: Array, lines: Array, ha
 	if B5.on() and has.call(front, "finisher"):
 		var Fn: Dictionary = T()["finish"]
 		r["finisher"] = minf(float(Fn["againMost"]), float(Fn["again"]) + float(Fn["againGrow"]) * grows_by.call(front, "finisher"))
-		lines.append("Finisher: the last hit of your combo hits again for %s damage. An attack without a combo hits again on every third use." % _p(r["finisher"]))
+		lines.append("Finisher: %s lands again at once, for %s damage." % [ends if ends != "" else "every third use", _p(r["finisher"])])
 	if B5.on() and has.call(behind, "finisher"):
 		r["finishing"] = float(T()["finish"]["more"])
-		lines.append("of Finishing: every third use deals %s more damage." % _p(r["finishing"]))
+		lines.append("of Finishing: %s deals %s more damage." % [ends if ends != "" else "every third use", _p(r["finishing"])])
 	if has.call(behind, "charging"):
 		r["unstoppable"] = float(C["unstoppable"])
 		lines.append("of the Unstoppable: each use makes you Unstoppable for %s s: you cannot be knocked back, slowed or stopped, and take %s less damage." % [_n(C["unstoppable"]), _p(C["less"])])
@@ -588,10 +628,6 @@ var charged := {}
 ## a monster's blows counted)
 var fin_n := {}
 var fin_live := {}
-## (FINISHER in front of a tap: the place in the combo, {n, t}; whether this use is its last: heroes/combos.gd)
-const Combos := preload("res://scripts/heroes/combos.gd")
-var fin_row := {"n": 0, "t": -99.0}
-var fin_last := {}
 ## (the repeats that have landed, all told: the checks')
 var fin_landed := 0
 ## (the use whose FINISHER was last told: told once a use, not once a monster)
@@ -691,7 +727,7 @@ func hit_k(i: int) -> float:
 
 ## (hero.gd hit_monster) FINISHER in front: a hit of a move's third use lands again a moment after, for its share (not itself again).
 func fin_again(m, i: int, frac: float, quiet: bool) -> void:
-	if _fin_busy or not _live(i, true):
+	if _fin_busy or not _live(i):
 		return
 	var again := float(hero.loadout.r(i).get("finisher", 0.0))
 	if again <= 0.0:
@@ -766,25 +802,31 @@ func cast(i: int) -> void:
 	var r: Dictionary = hero.loadout.r(i)
 	if hero.cls != "brawler" and (float(r.get("finisher", 0.0)) > 0.0 or float(r.get("finishing", 0.0)) > 0.0):
 		fin_n[i] = int(fin_n.get(i, 0)) + 1
-		fin_live[i] = int(fin_n[i]) % 3 == 0
-		fin_last[i] = _last_of_combo() if i == 0 and Combos.of(hero.cls) > 0 else fin_live[i]
+		# (THE HEROES FIRST: with a hero drawn new a tap's is the last hit of his combo, however long that is: heroes/combos.gd; every other use and hero, every third)
+		var ends = _ends_combo() if i == 0 and Combos.is_new(hero.cls) else null
+		fin_live[i] = bool(ends) if ends != null else int(fin_n[i]) % 3 == 0
 	else:
 		fin_live[i] = false
-		fin_last[i] = false
 
 
-## (FINISHER in front of a tap) Counts this tap's place in his combo; whether it is the last. A pause, and the next is the first again.
-func _last_of_combo() -> bool:
+## (FINISHER on the tap of a hero drawn new) Whether this tap is the last of his combo. His kit says it where it counts its blows itself (`combo_ends`: null, this move of his has no combo); else it is
+## counted here: a pause, and the next is the first again.
+const Combos := preload("res://scripts/heroes/combos.gd")
+var fin_row := {"n": 0, "t": -99.0}
+func _ends_combo():
+	if hero.kit != null and hero.kit.has_method("combo_ends"):
+		return hero.kit.combo_ends()
+	var long: int = Combos.of(hero.cls)
 	if clock - float(fin_row["t"]) > 1.0 / (maxf(0.3, float(hero.loadout.r(0)["rate"])) * hero.attack_pace()) + Combos.PAUSE or int(fin_n[0]) == 1:
 		fin_row["n"] = 0
-	fin_row["n"] = int(fin_row["n"]) % Combos.of(hero.cls) + 1
+	fin_row["n"] = int(fin_row["n"]) % long + 1
 	fin_row["t"] = clock
-	return int(fin_row["n"]) == Combos.of(hero.cls)
+	return int(fin_row["n"]) == long
 
 
 ## (FINISHER) Whether a hit of move `i` now is a third's: as settled when it was made (fin_force), else its use's.
-func _live(i: int, front := false) -> bool:
-	return bool(fin_force) if fin_force != null else bool((fin_last if front else fin_live).get(i, false))
+func _live(i: int) -> bool:
+	return bool(fin_force) if fin_force != null else bool(fin_live.get(i, false))
 
 
 ## (heroes/tinkerer.gd, heroes/ranger.gd) FINISHER on what strikes after the use that made it: the Golem's own blows, counted each as

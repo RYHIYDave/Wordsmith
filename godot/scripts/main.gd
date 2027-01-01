@@ -2179,9 +2179,9 @@ func _ready() -> void:
 	if first == "" and _arg("only") == "breach":
 		first = "floor4"
 	if first == "":
-		first = "floor2" if _arg("only") in ["floor2", "cellrow", "climber", "climbers", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["testpage", "town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "titlealive", "saveeach_live", "brawlersave_live", "nowords", "meldfloor3", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "lasthall", "allplaces", "lightdeep", "picked", "wsintro", "fanfare", "packs", "finalmusic", "memfloors", "bigpics", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "smithlessons", "stonequest", "handlesson", "burntut", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown", "citytown", "citystair", "citymore"] else "town"
+		first = "floor2" if _arg("only") in ["floor2", "cellrow", "climber", "climbers", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["testpage", "release", "releaseround", "testers", "town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "titlealive", "saveeach_live", "brawlersave_live", "nowords", "meldfloor3", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "lasthall", "allplaces", "lightdeep", "picked", "wsintro", "fanfare", "packs", "finalmusic", "memfloors", "bigpics", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "smithlessons", "stonequest", "handlesson", "burntut", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown", "citytown", "citystair", "citymore"] else "town"
 	# (THE SAVED GAME: the Lexicon and the stash, and the run in progress, read back; he comes back in his town: game.ts restore)
-	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only").begins_with("daily") or _arg("only") in ["save_write", "save_read", "onefloor_read", "fall_live", "title_live", "saveeach_live", "brawlersave_live", "nowords", "meldfloor3", "stairsrule", "death610", "bossretry_live", "onelife_live", "onerun", "portalsave", "onerunfilm", "runsaves", "saveover", "pageswalk", "threeweapons", "runfilm", "playjoin", "playfilm", "testpage", "recordstone_live"]
+	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only").begins_with("daily") or _arg("only") in ["save_write", "save_read", "onefloor_read", "fall_live", "title_live", "saveeach_live", "brawlersave_live", "nowords", "meldfloor3", "stairsrule", "death610", "bossretry_live", "onelife_live", "onerun", "portalsave", "onerunfilm", "runsaves", "saveover", "pageswalk", "threeweapons", "runfilm", "playjoin", "playfilm", "testpage", "releaseround", "recordstone_live"]
 	var fresh := new_hero.duplicate()
 	new_hero = {}
 	var carried := carry_on
@@ -2355,7 +2355,7 @@ func _ready() -> void:
 	elif carried != "" and not _restored.is_empty():
 		# (A SAVE EACH: another hero carried on from his card: in his town as CONTINUE leaves him, the start screen not raised again)
 		_resume()
-	elif saving and _arg("cls") == "" and (_arg("only").begins_with("daily") or _arg("only") in ["", "title_live", "saveeach_live", "brawlersave_live", "nowords", "meldfloor3", "onerun", "portalsave", "onerunfilm", "runsaves", "saveover", "pageswalk", "threeweapons", "runfilm", "playjoin", "playfilm", "testpage", "recordstone_live"] + (["onelife_live"] if load("res://scripts/check_one_life.gd").stage > 0 else [])) and wake_note == "" and not woke:
+	elif saving and _arg("cls") == "" and (_arg("only").begins_with("daily") or _arg("only") in ["", "title_live", "saveeach_live", "brawlersave_live", "nowords", "meldfloor3", "onerun", "portalsave", "onerunfilm", "runsaves", "saveover", "pageswalk", "threeweapons", "runfilm", "playjoin", "playfilm", "testpage", "releaseround", "recordstone_live"] + (["onelife_live"] if load("res://scripts/check_one_life.gd").stage > 0 else [])) and wake_note == "" and not woke:
 		# (THE HANNAR MANOR GAMES SPLASH first, as the game begins for him: splash.gd; not in the checks' runs)
 		if OneLife.to_cards:
 			# (ONE LIFE: from a lost hero straight to the hero cards, for the next)
@@ -2956,7 +2956,8 @@ func set_class(c: String, fresh: bool) -> void:
 	hero.loadout.form_moves = []
 	hero.weapon = "greatsword"
 	if c != "warrior" and ResourceLoader.exists("res://scripts/heroes/%s.gd" % c):
-		hero.kit = load("res://scripts/heroes/%s.gd" % c).new(hero)
+		# (THE HEROES FIRST: his rules, where they are others with him drawn new: first/first.gd kit_of)
+		hero.kit = load(hero.First.kit_of(c, "res://scripts/heroes/%s.gd" % c)).new(hero)
 	# (THE WARRIOR'S WEAPON: the battle axe's or the warhammer's moves and pictures, where his tree has picked one: hero.gd arm)
 	hero.on_armed = _armed
 	hero.arm()
@@ -7295,6 +7296,36 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (EVERY BOSS OF THE TESTERS' LIST: --only=doorwalk: check_door_walk.gd)
 	if _arg("only") == "doorwalk":
 		await load("res://scripts/check_door_walk.gd").new().run(self, hero, dir)
+	# (THE HEROES FIRST, one filmed as he is and as he is drawn new: --only=firstfilm, tools/first/film.sh: first/film_first.gd)
+	if _arg("only") == "firstfilm":
+		# (one of a hero's own, if he has it: first/film_<hero>.gd)
+		var his := "res://scripts/first/film_%s.gd" % _arg("of")
+		await load(his if ResourceLoader.exists(his) else "res://scripts/first/film_first.gd").new().run(self, hero, dir)
+		return
+	# (the Warrior whole, every move with each weapon, tried or filmed: --only=firstwhole: first/whole.gd)
+	if _arg("only") == "firstwhole":
+		await load("res://scripts/first/whole.gd").new().run(self, hero, dir)
+		return
+	# (any hero drawn new, every move of his once, seen: --only=firsttry: first/try_hero.gd)
+	if _arg("only") == "firsttry":
+		await load("res://scripts/first/try_hero.gd").new().run(self, hero, dir)
+		return
+	# (a hero's own check, what his new moves are held to: --only=firstown --of=<hero>: first/check_<hero>.gd)
+	if _arg("only") == "firstown":
+		await load("res://scripts/first/check_%s.gd" % _arg("of")).new().run(self, hero, dir)
+		return
+	# (and his whole film: --only=firstfilmown: first/film_<hero>.gd)
+	if _arg("only") == "firstfilmown":
+		await load("res://scripts/first/film_%s.gd" % _arg("of")).new().run(self, hero, dir)
+		return
+	# (and where he does not fight: --only=firstpages: first/try_pages.gd)
+	if _arg("only") == "firstpages":
+		await load("res://scripts/first/try_pages.gd").new().run(self, hero, dir)
+		return
+	# (and what must not change for him has not: --only=firstcheck: first/check_first.gd)
+	if _arg("only") == "firstcheck":
+		await load("res://scripts/first/check_first.gd").new().run(self, hero, dir)
+		return
 	# (and filmed: --only=threefilm, tools/three_weapons_film.sh: film_three_weapons.gd)
 	if _arg("only") == "threefilm":
 		await load("res://scripts/film_three_weapons.gd").new().run(self, hero, dir)
@@ -7328,6 +7359,13 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "playfilm":
 		await load("res://scripts/%s.gd" % ("check_portal_play_film" if PortalRun.on() else "check_play_film")).new().go(self, hero, dir)
+		return
+	# (THE SHOPS' VERSION, release.gd: check_release.gd, `--part=`; and a whole round by finger)
+	if _arg("only") == "testers":
+		await load("res://scripts/check_testers.gd").new().run(self, hero, dir)
+		return
+	if _arg("only") in ["release", "releaseround"]:
+		await load("res://scripts/check_release.gd").new().run(self, hero, dir)
 		return
 	if _arg("only") == "testpage":
 		await load("res://scripts/check_test_page.gd").new().run(self, hero, dir)

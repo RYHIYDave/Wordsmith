@@ -455,11 +455,15 @@ static var _w3 := []
 const B2 := preload("res://scripts/heroes/brawler2.gd")
 static var _b2_tree := {}
 static var _b2_b5 = null
+## (MUAY THAI, heroes/brawler6.gd: with his new figure his cards say what he does now)
+const B6 := preload("res://scripts/heroes/brawler6.gd")
+static var _b2_b6 = null
 static func _brawler2() -> Dictionary:
 	# (THE BRAWLER'S COMBOS: made again when its switch is thrown)
-	if not _b2_tree.is_empty() and _b2_b5 == B5.on():
+	if not _b2_tree.is_empty() and _b2_b5 == B5.on() and _b2_b6 == B6.on():
 		return _b2_tree
 	_b2_b5 = B5.on()
+	_b2_b6 = B6.on()
 	var t: Dictionary = (D["trees"]["brawler"] as Dictionary).duplicate(true)
 	var by := {}
 	for x in t["talents"]:
@@ -521,6 +525,7 @@ static func _brawler2() -> Dictionary:
 				x["text"] = B4.TEXT[x["id"]]
 	BigTalents.lay("brawler", t)
 	FreeWords.lay("brawler", t)
+	B6.lay(t)
 	_b2_tree = t
 	return t
 

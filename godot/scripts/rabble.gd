@@ -69,7 +69,7 @@ func _put(up: float) -> void:
 	var y := (world.x + world.y) * 16.0
 	var band := roundf(y / BAND) * BAND
 	position = Vector2((world.x - world.y) * 32.0, band)
-	_sprite.position = Vector2(0.0, y - band - up)
+	_sprite.position = Vector2(0.0, y - band - up) + shoved
 
 
 func _set_place() -> void:

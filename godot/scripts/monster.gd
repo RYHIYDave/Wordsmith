@@ -395,9 +395,10 @@ var rarity := ""
 var rally_t := 0.0
 ## THE CHAINED RARE (chained_rare.gd): 1 while his chains hold him (he stands, never wakes, nothing of the hero's reaches him:
 ## monsters.gd shut_in), 2 once they are broken (he fights, and his word falls wherever he dies: loot.gd on_kill), 0 for any
-## other. `tug`: how far his picture is pulled as he heaves at them, picture pixels.
+## other. `tug`: how far his picture is pulled as he heaves at them, picture pixels. (`shoved`: how far a blow has shoved it just now, seen only: first/answers.gd)
 var chained := 0
 var tug := Vector2.ZERO
+var shoved := Vector2.ZERO
 ## (its number among the floor's monsters, the game's `id`: what a telling of a stun or a stagger names it by. One made here,
 ## the Warden's dead or a boss's brood, has its own.)
 var id := -1
@@ -3347,7 +3348,7 @@ func _place() -> void:
 			var c := MM.frenzy_at(MM.move_age(state, _t, _moves[_move]["windup"], _moves[_move]["recover"]))
 			var ahead := MM.picture_ahead(face)
 			shift = Vector2(-roundf((ahead.x - ahead.y) * 16.0 * c), -roundf((ahead.x + ahead.y) * 8.0 * c)) * 2.0
-		_sprite.position = Vector2(shift.x, shift.y - _lift) + tug + _flung_off
+		_sprite.position = Vector2(shift.x, shift.y - _lift) + tug + _flung_off + shoved
 
 
 func _show() -> void:

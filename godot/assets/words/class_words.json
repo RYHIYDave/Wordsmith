@@ -14,6 +14,12 @@
   "cleric": "vengeful",
   "demon": "unholy"
  },
+ "release": {
+  "_note": "THE SHOPS' VERSION (release.gd) lays these over `of` and `ownersOnly`: a line here for a hero whose word is everybody's in the testers' builds. In the shops' version every word of `of` and of this is found only once its hero is bought, and the hero's card says it: one line is all it takes.",
+  "of": {
+   "necromancer": "reaping"
+  }
+ },
  "words": {
   "smoking": {
    "id": "smoking",
@@ -50,7 +56,7 @@
    "attr": "str",
    "element": null,
    "about": "The word of the last blow. What ends a combo is struck again.",
-   "frontText": "The last hit of your combo hits again for 70% damage. An attack without a combo hits again on every third use.",
+   "frontText": "Every third use of the attack lands again at once, for 70% damage.",
    "behindText": "Every third use of the attack deals 40% more damage.",
    "monsterText": "Every third blow that lands, lands again."
   },

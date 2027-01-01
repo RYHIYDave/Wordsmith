@@ -63,16 +63,25 @@ func _exit_tree() -> void:
 ## beam (an echo), a bite of the beam held: light where it leaves the wand as it begins, sparks where it ends)
 func on_event(e: Dictionary, fx) -> void:
 	match str(e.get("t", "")):
+		"orbSet":
+			if NewMage.flies(kit.h) and kit.h.first.get("flight") != null:
+				kit.h.first.flight.orb(e)
 		"burst":
 			if e.get("comet", false) and splashes.size() < 12:
 				splashes.append({"x": e["x"], "y": e["y"], "el": e["el"], "r": e["r"], "t": 0.0})
 		"mageNova":
+			if NewMage.flies(kit.h) and _slot_made(1) == "" and kit.h.first.get("flight") != null:
+				# (THE HEROES FIRST: first/mage.gd)
+				kit.h.first.flight.nova(e)
+				return
 			if novas.size() < 6:
 				novas.append({"at": Vector2(e["x"], e["y"]), "r": e["r"], "el": e["el"], "t": 0.0, "faint": bool(e.get("echo", false)) or int(e.get("n", 0)) > 0})
 		"beamBite":
 			if fx != null:
 				var w = e.get("words")
 				var colors: Array = RangerLook.beam_colors(str(e["el"]), w, int(e["n"]), false)
+				if NewMage.flies(kit.h) and str(e["el"]) == "phys" and (w == null or (w as Array).is_empty()):
+					colors = Array(NewMage.OWN)
 				var d := Vector2(float(e["x1"]) - float(e["x0"]), float(e["y1"]) - float(e["y0"]))
 				var u := d / d.length() if d.length() > 0.01 else Vector2(1, 0)
 				fx.spray(float(e["x1"]), float(e["y1"]), 3, PackedColorArray(colors), 2.2, 50.0, 10.0)
@@ -82,6 +91,8 @@ func on_event(e: Dictionary, fx) -> void:
 						fx.kick(1.4)
 
 
+## (THE HEROES FIRST: what comes out of her staff is drawn there, and left out here)
+const NewMage := preload("res://scripts/first/mage.gd")
 const RangerLook := preload("res://scripts/heroes/ranger_look.gd")
 const SwapDraw := preload("res://scripts/heroes/swap_draw.gd")
 ## (the comet's splashes, the beams held now: render/swap_fx.ts SPLASHES, render/fx.ts held)
@@ -161,12 +172,14 @@ func draw_air(c: CanvasItem) -> void:
 		elif look == "mspear":
 			_sda.spear(float(p["x"]), float(p["y"]), float(p["vx"]), float(p["vy"]), str(p["element"]), _t, float(p["flown"]))
 	for r in held:
-		if not _away(r) and str(r.get("made", "")) == "":
+		if not _away(r) and str(r.get("made", "")) == "" and not NewMage.flies(kit.h):
 			_sda.ray(r, _t)
 
 
 ## Whether a shot, or what a move of hers sends, is the kit's to draw (attack_kit.gd).
 func _made(p: Dictionary) -> bool:
+	if not p.get("blade", false) and str(p.get("look", "")) in ["wave", "ball", "mspear"] and NewMage.flies(kit.h):
+		return true
 	return kit.h.fx != null and is_instance_valid(kit.h.fx) and kit.h.fx.kit.of_shot(p) != ""
 
 
@@ -220,7 +233,7 @@ func _process(dt: float) -> void:
 		# (motes of its colours rising off each orb)
 		for o in kit.orbs:
 			if _slot_made(int(o["skill"])) == "" and randf() < 0.35 * dt * 60.0:
-				var cs: Array = _tones.get(str(o["element"]), _tones["phys"])
+				var cs: Array = Array(NewMage.OWN) if NewMage.flies(kit.h) and str(o["element"]) == "phys" else _tones.get(str(o["element"]), _tones["phys"])
 				fx.mote(float(o["x"]) + randf_range(-0.35, 0.35), float(o["y"]) + randf_range(-0.35, 0.35), PackedColorArray(cs.slice(1)))
 	_place_orbs()
 	_hold_beams(dt)
@@ -278,7 +291,7 @@ func _place_orbs() -> void:
 			s.position = at
 			s.offset = -Vector2(pic[4], pic[5])
 			s.scale = Vector2(scale, scale)
-		if _slot_made(int(o["skill"])) != "":
+		if _slot_made(int(o["skill"])) != "" or NewMage.flies(kit.h):
 			shown = false
 		n["ball"].visible = shown
 		var wt := _word_tint(int(o["skill"]))
@@ -345,7 +358,7 @@ func _draw() -> void:
 	for s in splashes:
 		_sd.splash(s, float(s["t"]))
 	for r in held:
-		if _away(r) and str(r.get("made", "")) == "":
+		if _away(r) and str(r.get("made", "")) == "" and not NewMage.flies(kit.h):
 			_sd.ray(r, _t)
 	var P: Dictionary = L.P
 	for p in kit.shots:

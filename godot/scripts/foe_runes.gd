@@ -9,6 +9,7 @@
 extends RefCounted
 
 const Words := preload("res://scripts/words.gd")
+const Release := preload("res://scripts/release.gd")
 const DoorWords := preload("res://scripts/door_words.gd")
 
 ## (true: he carries, and leaves, every word of his name; the bosses, and everybody else who carries)
@@ -27,7 +28,12 @@ static func can(w: String) -> bool:
 
 ## Whether word `w` may be in a carrier's name here.
 static func may_have(loot, w: String) -> bool:
-	return can(w) and (not loot.early_level() or loot.DAMAGE_WORDS.has(w))
+	return can(w) and (not loot.early_level() or loot.DAMAGE_WORDS.has(w)) and not _unowned(w)
+
+
+## (THE SHOPS' VERSION) The word of a hero the player has not bought: no foe has it, for a boss leaves every word of his name (release.gd).
+static func _unowned(w: String) -> bool:
+	return Release.on() and load("res://scripts/class_words.gd").withheld(w)
 
 
 ## Whether he may carry it here: also one that may drop.
@@ -36,9 +42,9 @@ static func may_carry(loot, w: String) -> bool:
 
 
 ## ON THE PORTAL'S LEVELS 1 TO 5 everybody's words are damage words, his who carries nothing too, and a stronghold's waves' (act1/holds.gd): whoever of `list`
-## has another is given one in its place, the same for all of his pack who had the same words.
+## has another is given one in its place, the same for all of his pack who had the same words. In THE SHOPS' VERSION on every level: no word of a hero not bought.
 static func early(loot, list: Array, rng: RandomNumberGenerator = null) -> void:
-	if not loot.early_level():
+	if not loot.early_level() and not Release.on():
 		return
 	var r := rng
 	if r == null:

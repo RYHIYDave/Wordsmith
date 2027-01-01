@@ -80,6 +80,9 @@ static func _is_here(r: Array) -> bool:
 
 
 static func gate() -> bool:
+	# (THE SHOPS' VERSION has no test page, whatever a former tester's phone still holds: release.gd)
+	if preload("res://scripts/release.gd").on():
+		return false
 	if _gate == null:
 		_gate = TEST_PAGE
 		if preload("res://scripts/test_switches.gd").open():

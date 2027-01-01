@@ -88,7 +88,7 @@ const OF := {
 			{"id": "cljudge", "name": "Judgement", "kind": "sixbig", "icon": "judge", "dmg": 1, "even": 1.6, "cooldown": 15, "mana": 14, "range": 6, "radius": 1.8, "verb": "BRING IT DOWN",
 				"desc": "Hold to charge, 3 steps: the flail circles 1.5m, 2.5m or 3.5m around you for 25% damage 4 times a second. Let go: the flail comes down 3m, 4.5m or 6m ahead for 200%, 320% or 500% damage, and a wave rolls on for 4m for 60% damage."}]},
 	"spellslinger": {
-		"class": {"name": "Gunslinger", "blurb": "Six spells, two wands, one dance.", "primary": "dex", "two": ["dex", "int"], "attrs": {"str": 6, "dex": 11, "int": 11}, "starts": "bow"},
+		"class": {"name": "Spellslinger", "blurb": "Six spells, two wands, one dance.", "primary": "dex", "two": ["dex", "int"], "attrs": {"str": 6, "dex": 11, "int": 11}, "starts": "bow"},
 		"body": ["ranger", "dungeon", "town", "ranger", "ranger"],
 		"lines": {"arrival": ["Evening, folks.", "Let us keep this short.", "Hold my hat. No, do not."],
 			"quips": ["Six.", "Easy now.", "You dance?", "Reloading."]},
@@ -128,6 +128,8 @@ static func install() -> void:
 		for s in OF[c]["skills"]:
 			var d := PLAIN.duplicate()
 			d.merge(s.duplicate(true), true)
+			# (THE HEROES FIRST: a move that is another with the hero drawn new: first/texts.gd)
+			d.merge(load("res://scripts/first/texts.gd").skill(c, str(s["id"])), true)
 			D["skills"][d["id"]] = d
 
 
