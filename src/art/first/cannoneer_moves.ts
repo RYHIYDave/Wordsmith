@@ -318,13 +318,13 @@ const BIG_GO: CfMove = { name: 'big_go', n: 20, hit: 3, swings: true, keys: [
   at(16, { ...L(20, 5, 0, 0, 20, 28), ...R(-8, -7, 2, 0, -46, -42), px: 0, pz: -13, yaw: -30, twist: -22, pitch: 6, bend: 12, faceTurn: 0, ...G(-5, -18, -12, 3, 12, 0) }),
   at(20, { ...L(15, 4, 0, 0, 22, 30), ...R(-15, -5, 0, 0, -48, -44), px: -4, pz: -10, yaw: -30, twist: -24, pitch: 0, bend: 6, faceTurn: 0, faceUp: 4, ...G(-5, -18, -13, 3, 8, 0) }),
 ] };
-/** THE LAST STEP'S: it almost takes him off his feet: the gun stands on end, both heels dug in ahead of him, he hangs far back against it, his left arm beating the air; then a boot comes down behind, WHAM, and he has
+/** THE LAST STEP'S: it almost takes him off his feet: the gun stands on end, both heels dug in ahead of him, he hangs far back against it, his left arm flung out low, clutching at the air; then a boot comes down behind, WHAM, and he has
  * caught it. */
-const FLUNG: Pose = { ...L(13, 7, 0, -30, 18, 26), ...R(8, -9, 0, -28, -34, -38), px: -13, pz: -14, yaw: -30, twist: -20, pitch: -36, bend: -8, side: 8, faceTurn: 0, faceUp: 22, ...G(2, -21, -8, -52, 50, 0), ...lh(-10, 27, 4, [0, 0, 1]), em: 0.6 };
+const FLUNG: Pose = { ...L(13, 7, 0, -30, 18, 26), ...R(8, -9, 0, -28, -34, -38), px: -13, pz: -14, yaw: -30, twist: -20, pitch: -36, bend: -8, side: 8, faceTurn: 0, faceUp: 22, ...G(2, -21, -8, -52, 50, 0), ...lh(-6, 25, -13, [0, 0, -1]), em: 0.6 };
 const BIG_GO_3: CfMove = { name: 'big_go_3', n: 24, hit: 3, swings: true, keys: [
   at(0, DUG), at(2, DUG, { px: 7, pz: -20, pitch: 24, bend: 14 }), at(3, DUG, { px: 9, pz: -17, pitch: 12, ...G(4, -19, -12, 0, 16, 0) }),
   at(4, { ...L(29, 5, 2, -20, 18, 26), ...R(-12, -7, 0, -8, -44, -40), px: -7, pz: -11, yaw: -34, twist: -22, pitch: -14, bend: -2, faceTurn: 0, faceUp: 14, ...G(-6, -19, -10, -22, 30, 0), ou: 20, oa: 80, shut: 1, em: 0.8 }),
-  at(6.4, FLUNG, { pz: -11 }), at(10, FLUNG, { pitch: -42, pz: -16, px: -14, ...lh(-16, 24, 9, [0, 0, 1]) }), at(13, FLUNG, { ...L(14, 7, 5, -16, 18, 26), pitch: -20, bend: 0, pz: -14, ...lh(0, 29, 4, [0, 0, -1]) }),
+  at(6.4, FLUNG, { pz: -11 }), at(10, FLUNG, { pitch: -42, pz: -16, px: -14, ...lh(-9, 25, -11, [0, 0, -1]) }), at(13, FLUNG, { ...L(14, 7, 5, -16, 18, 26), pitch: -20, bend: 0, pz: -14, ...lh(3, 26, -10, [0, 0, -1]) }),
   at(15, { ...L(22, 5, 0, 0, 20, 28), ...R(-4, -8, 0, 0, -44, -42), px: 4, pz: -17, yaw: -28, twist: -18, pitch: 14, bend: 22, faceTurn: 0, faceUp: 0, ...G(-4, -18, -11, 3, 12, 0), ...lh(16, 20, -10, [0, 0, -1]) }),
   at(19, { ...L(18, 5, 0, 0, 20, 28), ...R(-12, -7, 2, 0, -46, -42), px: 0, pz: -12, yaw: -30, twist: -22, pitch: 4, bend: 10, faceTurn: 0, ...G(-5, -18, -13, 3, 8, 0) }),
   at(24, { ...L(15, 4, 0, 0, 22, 30), ...R(-15, -5, 0, 0, -48, -44), px: -4, pz: -10, yaw: -30, twist: -24, pitch: 0, bend: 6, faceTurn: 0, faceUp: 4, ...G(-5, -18, -13, 3, 8, 0) }),

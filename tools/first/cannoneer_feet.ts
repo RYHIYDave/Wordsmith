@@ -14,6 +14,8 @@ for (const [n, m] of Object.entries(all)) {
     if (p.miss > 1.2) o.push(`hand ${p.miss.toFixed(1)}`);
     const g = gunIn(p); if (g.deep > 8) o.push(`iron ${g.deep.toFixed(0)} in ${['seat', 'belly', 'chest', 'head', 'thighL', 'thighR'][g.what]}`);
     const z = Math.min(gunAt(p.gun, CF_GUN.mouth)[2] - 9.6 * Math.hypot(p.gun.u[0], p.gun.u[1]), gunAt(p.gun, CF_GUN.butt)[2] - 2.6 * Math.hypot(p.gun.u[0], p.gun.u[1])); if (z < -0.6) o.push(`gun under the floor ${z.toFixed(0)}`);
+    // (no hand of his waves: one that holds nothing stays below the top of his head)
+    if (!m.ground) for (const S of ['L', 'R'] as const) { const up = p.s[`hand${S}`][2] - p.s.head[2] - 4; if (up > 0 && !p.rod && !p.keg) o.push(`hand ${S} over his head ${up.toFixed(0)}`); }
     if (o.length) say.push(`${f}: ${o.join(', ')}`);
   }
   console.log(`${n}${say.length ? `\n   ${say.join('\n   ')}` : ': good'}`);

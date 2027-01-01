@@ -160,6 +160,10 @@ func _three(small: Array, large: String, room_: Vector2, _taps: int, black: Colo
 		black.visible = false
 		await _tries()
 		return
+	if M._arg("pages") == "1":
+		black.visible = false
+		await _pages()
+		return
 	var said := func(what: String) -> void: print("FILM %.2f %s" % [(Engine.get_process_frames() - f0) / 30.0, what])
 	h.world = M._free_near(room - side * 3.6)
 	h._place()
@@ -320,6 +324,17 @@ func _tries() -> void:
 	await _try("struck", 1.0, func(t: float) -> void:
 		if t < 0.03:
 			h.painted.struck(-side), [])
+	await _try("struck behind", 1.0, func(t: float) -> void:
+		if t < 0.03:
+			h.painted.struck(side), [])
+	await _try("struck running", 1.0, func(t: float) -> void:
+		h.auto_dir = _on_screen(side)
+		if t > 0.3 and t < 0.34:
+			h.painted.struck(-side), [])
+	if M._arg("moves") == "fall":
+		await _try("fall", 1.6, func(_t: float) -> void:
+			h.alive = false
+			h._down_for = _t, [])
 	_knows(["cnboot", "cnkick", "cngrape", "cnland"])
 	await _try("hard boot", 4.0, hold, [Vector2(2.0, 0.0), Vector2(3.4, 0.0)])
 	await _try("belly flop", 1.8, func(t: float) -> void:
@@ -328,4 +343,61 @@ func _tries() -> void:
 	await _try("grapeshot", 5.2, taps, [Vector2(3.4, 0.0), Vector2(4.0, 1.2)])
 	await _try("heavy landing", 2.6, big.bind(0.7, false), [Vector2(-1.4, 0.4)])
 	print("CHECK the whole Cannoneer tried")
+	M.get_tree().quit()
+
+
+## `--pages=1`: his four guns standing and shooting, then the same man in the bag, on his card and by the Record Stone.
+func _pages() -> void:
+	var shot := func(name_: String) -> void:
+		await RenderingServer.frame_post_draw
+		M.get_viewport().get_texture().get_image().save_png("%s/page_%s.png" % [dir, name_])
+	h.world = room
+	h._place()
+	h._turn(side)
+	var was = M.loot.gear.get("mainhand")
+	for k in 4:
+		var it: Dictionary = (was as Dictionary).duplicate(true)
+		it["base"] = str(h.kit.Bodies[mini(k, 2)])
+		it["rarity"] = 3 if k == 3 else 0
+		M.loot.gear["mainhand"] = it
+		await _play(1.0)
+		await shot.call("gun%d" % k)
+		await _play(0.3, func(t: float) -> void:
+			h.touch_aim = {0: h.world + side * 4.0}
+			h.auto_attack = t < 0.1)
+		await shot.call("gun%d_shot" % k)
+	M.loot.gear["mainhand"] = was
+	h.auto_attack = false
+	await _play(1.2)
+	if M.get_tree().process_frame.is_connected(_still):
+		M.get_tree().process_frame.disconnect(_still)
+	for n in M.get_children():
+		if n is CanvasLayer and n.layer < 120:
+			n.visible = true
+	M._inv.toggle()
+	await M._wait(0.6)
+	await shot.call("bag")
+	M._inv.toggle()
+	await M._wait(0.2)
+	var cc = M.cards_up(M.place)
+	cc.pointer = Vector2(2, 2)
+	for i in 20:
+		await M.get_tree().process_frame
+	await shot.call("cards")
+	var at: int = cc.K["order"].find("cannoneer")
+	print("FILM 0 cards: %s" % [cc.K["order"]])
+	if at >= 0:
+		cc.press_at(cc._layout()["cards"][at].get_center())
+		for i in 20:
+			await M.get_tree().process_frame
+		await shot.call("card")
+	M._cards.queue_free()
+	M._cards = null
+	M.get_tree().paused = false
+	await M.get_tree().process_frame
+	load("res://scripts/record_page.gd").open(M)
+	for i in 10:
+		await M.get_tree().process_frame
+	await shot.call("record")
+	print("CHECK the pages shown")
 	M.get_tree().quit()

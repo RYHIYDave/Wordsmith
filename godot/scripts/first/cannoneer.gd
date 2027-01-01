@@ -53,7 +53,21 @@ func name_of(a, list: int) -> String:
 		"big_go", "big_end":
 			if int(h.kit.last_big.get("step", 1)) >= 3 and lists.has(what + "_3"):
 				return what + "_3"
+	# (rocked where he stands: `_rocked`)
+	if h.painted != null and h.painted._struck != "" and lists.has(h.painted._struck) and not h.in_town and nearest(what) == "stand":
+		return h.painted._struck
 	return what
+
+
+## A BLOW THAT ROCKS HIM where he stands (painted_moves.gd counts it for those who have pictures of that kind; him nobody had): anything else he does cuts it.
+func _rocked(dt: float) -> void:
+	var P = h.painted
+	if P == null or P._struck == "":
+		return
+	P._struck_t += dt
+	var L: Dictionary = lists.get(P._struck, {})
+	if L.is_empty() or not str(now.get("name", "stand")) in ["stand", "stand2", "ready", "struck_f", "struck_b"] or P._struck_t * float(L["fps"]) >= int(L["n"]):
+		P._struck = ""
 
 
 ## Whether a blow of his tap has only just begun.
@@ -66,6 +80,8 @@ func _fresh() -> bool:
 
 func moment(a, side: int, list: int, i: int, what: String, L: Dictionary) -> int:
 	var kit = h.kit
+	if what.begins_with("struck") and h.painted != null and h.alive:
+		return mini(int(h.painted._struck_t * float(L["fps"])), int(L["n"]) - 1)
 	if what.begins_with("big_go") and h.big != null:
 		# (so long as the game carries him back he ploughs; what is left is how he comes to stand)
 		var t: float = kit._clock - float(h.big._gone_at)
@@ -185,6 +201,7 @@ var _kegs: Array = []
 func with(f: Dictionary, side: int, dt: float) -> void:
 	super(f, side, dt)
 	_gun()
+	_rocked(dt)
 	_ploughs(dt)
 	while _kegs.size() < 3:
 		var s := Sprite2D.new()
@@ -234,20 +251,70 @@ class Things extends Node2D:
 	## what his heels have ploughed: {line: places on the screen, t}
 	var furrows: Array = []
 
-	## Two furrows torn by his heels: earth thrown up in clods along both lips, the dark of the trench between, wide where he dug in and running out.
+	## TWO FURROWS TORN BY HIS HEELS, in dots as fine as his own: a dark trench, its near wall lit, earth heaved up along both lips and clods flung off it. Each bit is laid as he comes to it
+	## (the deeper over the higher, so that no bit covers the trench of the last); the picture of it is made once and only fades.
+	const FURROW := Vector2i(240, 140)
+	const EARTH := [Color(0, 0, 0, 0), Color("3b2f3f"), Color("a58e7c"), Color("d3bfa2"), Color("6b5050"), Color("2b1f2e"), Color("17101d")]
+
+	func _dot(f: Dictionary, c: Vector2, half: Vector2, deep: int, rag := 0.0) -> void:
+		for y in range(floori(c.y - half.y), ceili(c.y + half.y) + 1):
+			for x in range(floori(c.x - half.x), ceili(c.x + half.x) + 1):
+				if x < 0 or y < 0 or x >= FURROW.x or y >= FURROW.y:
+					continue
+				var d := Vector2((x - c.x) / half.x, (y - c.y) / half.y).length_squared()
+				if d > 1.0 - rag * fposmod(sin(x * 12.99 + y * 78.23) * 43758.5, 1.0):
+					continue
+				var k: int = y * FURROW.x + x
+				if int(f["deep"][k]) < deep:
+					f["deep"][k] = deep
+					f["img"].set_pixel(x, y, EARTH[deep])
+
+	func _tear(f: Dictionary) -> void:
+		var line: PackedVector2Array = f["line"]
+		if not f.has("img"):
+			f["img"] = Image.create_empty(FURROW.x, FURROW.y, false, Image.FORMAT_RGBA8)
+			f["deep"] = PackedByteArray()
+			f["deep"].resize(FURROW.x * FURROW.y)
+			f["org"] = line[0].round() - Vector2(FURROW) / 2.0
+			f["far"] = 0.0
+			f["to"] = 1
+		while int(f["to"]) < line.size():
+			var a: Vector2 = (line[int(f["to"]) - 1] - f["org"])
+			var b: Vector2 = (line[int(f["to"])] - f["org"])
+			var n := maxi(1, ceili(a.distance_to(b)))
+			var out := (b - a).orthogonal().normalized()
+			for i in n:
+				var c := a.lerp(b, float(i) / n)
+				f["far"] = float(f["far"]) + 1.0
+				# (he digs in, and from there it is as wide as his heel)
+				var w: float = lerpf(1.6, 3.9, clampf(float(f["far"]) / 5.0, 0.0, 1.0))
+				var r := randf()
+				_dot(f, c + Vector2(0, 1.0), Vector2(w + 1.5, w * 0.6 + 1.2), 1, 0.5)
+				_dot(f, c, Vector2(w + 1.2 + r, w * 0.6 + 0.9 + r * 0.6), 2, 0.6)
+				_dot(f, c + Vector2(-0.4, -0.5), Vector2(w + 0.8, w * 0.6 + 0.7), 3, 0.7)
+				_dot(f, c, Vector2(w, w * 0.6), 4)
+				_dot(f, c + Vector2(0, -0.5), Vector2(w - 0.6, w * 0.6 - 0.6), 5)
+				_dot(f, c + Vector2(0, -0.8), Vector2(maxf(w - 1.6, 0.8), maxf(w * 0.6 - 1.2, 0.6)), 6)
+				if r < 0.2:
+					var q := c + out * (w + randf_range(2.0, 6.0)) * (1.0 if randf() < 0.5 else -1.0)
+					var big := randf_range(0.7, 1.5)
+					_dot(f, q + Vector2(0.3, 0.8), Vector2(big + 0.3, big * 0.8 + 0.2), 1)
+					_dot(f, q, Vector2(big, big * 0.8), 2)
+					_dot(f, q + Vector2(-0.3, -0.4), Vector2(big * 0.6, big * 0.5), 3)
+			f["to"] = int(f["to"]) + 1
+		if f.has("tex"):
+			f["tex"].update(f["img"])
+		else:
+			f["tex"] = ImageTexture.create_from_image(f["img"])
+
 	func _draw() -> void:
 		for f in furrows:
-			var line: PackedVector2Array = f["line"]
-			if line.size() < 2:
+			if f["line"].size() < 2:
 				continue
+			if int(f.get("to", 1)) < f["line"].size():
+				_tear(f)
 			var a: float = ceilf(clampf((LIES - float(f["t"])) / 0.6, 0.0, 1.0) * 4.0) / 4.0
-			for q in [[1.75, -2.0, Color(0.74, 0.66, 0.56)], [1.55, 1.0, Color(0.42, 0.33, 0.34)], [0.9, 0.0, Color(0.12, 0.08, 0.15)]]:
-				for i in range(1, line.size()):
-					var k := float(i) / line.size()
-					var w: float = (6.5 - 3.5 * k) * float(q[0]) * (0.7 + 0.6 * fposmod(sin(i * 12.9898 + line[0].x) * 43758.5, 1.0))
-					var c := (line[i] + Vector2(0, q[1])).round()
-					var half := Vector2(w, w * 0.5)
-					draw_rect(Rect2(((c - half) / 2.0).round() * 2.0, (half).round() * 2.0), Color(q[2], a))
+			draw_texture_rect(f["tex"], Rect2(f["org"], Vector2(FURROW)), false, Color(1, 1, 1, a))
 
 	func _ready() -> void:
 		name = "CannonThings"
@@ -576,7 +643,7 @@ func fly(dt: float) -> void:
 
 # --- whom it meets ---
 
-## (answers.gd) NOBODY IS MOVED BY A HIT: chips of what he is made of fly the way the ball flew, the picture holds for one with the greater. Out of a blast they fly from its middle.
+## (answers.gd) NOBODY IS MOVED BY A HIT: chips of what he is made of fly the way the ball flew, the picture holds with the greater only (so each lands when it did). Out of a blast they fly from its middle.
 func how_met(m, _i: int, quiet: bool) -> Dictionary:
 	var kit = h.kit
 	var p: Dictionary = kit._burst_of if kit != null and "_burst_of" in kit else {}
@@ -585,4 +652,4 @@ func how_met(m, _i: int, quiet: bool) -> Dictionary:
 		return {"way": by.normalized() if by.length() > 0.1 else h.face, "hold": 0, "shove": 0.0, "chips": 0.9, "throw": 1.5, "high": 34.0, "cut": false, "quiet": quiet}
 	var great: bool = int(p.get("nth", 0)) == 1
 	var out: Vector2 = Vector2(p["vx"], p["vy"]).normalized() if not p.is_empty() else (m.world - h.world).normalized()
-	return {"way": out, "hold": 0 if quiet else (2 if great else 1), "shove": 0.0, "chips": 1.5 if great else 1.1, "throw": 0.0, "high": 0.0, "cut": false, "quiet": quiet}
+	return {"way": out, "hold": 0 if quiet else (2 if great else 0), "shove": 0.0, "chips": 1.5 if great else 1.1, "throw": 0.0, "high": 0.0, "cut": false, "quiet": quiet}
