@@ -20,6 +20,8 @@ var _come := -1.0
 var _tap := {}
 ## (the blow that has just rocked him: [list, when])
 var _hurt: Array = []
+## (how far he had gone when he ran off out of a blow; -1: he did not)
+var _out := -1.0
 var _was_attack := {}
 var _dress := ""
 var _lists := {}
@@ -101,6 +103,8 @@ func _his(a, list: int) -> Array:
 		if j < int(lists["hold_end"]["n"]) and not (_moving() and j > 13):
 			return ["hold_end", j]
 		_come = -1.0
+		if _moving() and j < int(lists["hold_end"]["n"]) - 5 and not h.in_town:
+			_out = h.walked
 	# STAB: wound up as the rules have it, then on to its end, unless he goes
 	if not _tap.is_empty():
 		var L: Dictionary = lists[_tap["n"]]
@@ -109,6 +113,14 @@ func _his(a, list: int) -> Array:
 		if j < int(L["n"]) and (not at.is_empty() or not _moving()):
 			return [_tap["n"], j]
 		_tap = {}
+		if _moving() and j < int(L["n"]) - 5 and not h.in_town:
+			_out = h.walked
+	# HE RUNS OFF OUT OF A BLOW: the dagger that stood out ahead of his fist turns back along his arm in the first steps, and then he runs on in them
+	if _out >= 0.0:
+		if _moving() and name_of(a, list) == "run":
+			var j := int((h.walked - _out) / float(lists["run"]["stride"]) * 16.0)
+			return ["run_out", j] if j < int(lists["run_out"]["n"]) else ["run", posmod(j, 16)]
+		_out = -1.0
 	if not _hurt.is_empty():
 		var j := int((kit._clock - float(_hurt[1])) * 30.0 + 0.01)
 		if j < int(lists[_hurt[0]]["n"]) and not _moving() and at.is_empty():

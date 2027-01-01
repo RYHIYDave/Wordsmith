@@ -74,6 +74,9 @@ export interface AfMove {
   /** It ends as he stands; it begins as he stands. */
   home?: boolean;
   fromStand?: boolean;
+  /** HOW THE DAGGER TURNS IN HIS HAND, round the finger through the ring of the fist: [picture, the right one's angle to the forearm, the left one's], degrees: 0 back along the arm, as he holds it at rest (blade
+   *  down), 130 as far ahead of the fist as the wrist and a loosened grip let it. Between two it turns evenly; to which side it stands off the arm the keys say. (Measured: tools/first/assassin_grip.ts.) */
+  grip?: readonly (readonly [number, number, number])[];
   /** His blades lie along his forearms all the while, so many degrees off them (right, left): the keys say nothing of them. */
   flush?: readonly [number, number];
   /** How deep he is in his own shadow in each picture, dots: what is under the floor is not seen. 99: gone. */
@@ -99,7 +102,7 @@ const K1: Key3[] = [
 // TWO: the left foot passes, the left comes down slantwise from behind his ear across their ribs to his own right hip; he is folded over his knee. Low and round.
 const K2: Key3[] = [
   at(0, last(K1)),
-  at(3, R(0, -6, 0, 0, -8, -12), L(-34, 8, 9, 22, 12, 10), T(-24, -12, -58, -44, -2, -8, -8, 0, 0), face(0, 0, 0), rf(-6, -22, -12, -160, -20), lf(-20, 16, 8, 163, 20)),
+  at(3, R(0, -6, 0, 0, -8, -12), L(-34, 8, 9, 22, 12, 10), T(-24, -12, -58, -44, -2, -8, -8, 0, 0), face(0, 0, 0), rf(-6, -22, -12, -160, -20), lf(-21, 17, -2, 163, 14, -6)),
   at(4, L(46, 5, 0, 0, 4, 12), R(-4, -6, 0, 52, -14, -10), T(26, -25, 26, 22, 36, 18, 4, 8), face(0, 4, 0), lf(27, -2, -2, 20, -18), rf(-22, -14, -4, -152, 4)),
   at(5.5, L(46, 5, 0, 0, 4, 12), R(-4, -6, 0, 60, -12, -8), T(30, -31, 46, 34, 42, 26, 8, 14), face(0, 8, 0), lf(12, -21, -13, -96, -14), rf(-26, -12, 4, -164, 14)),
   at(10, L(46, 5, 0, 0, 4, 12), R(-4, -6, 0, 60, -12, -8), T(29, -31, 49, 35, 42, 27, 8, 14), face(0, 8, 0), lf(9, -22, -12, -102, -12), rf(-26, -12, 5, -166, 16)),
@@ -218,17 +221,17 @@ const RISES: Key3[] = [at(0, R(12, -6, 0, 0, -6, -10), L(-16, 7, 0, 20, 24, 20),
 
 const step3 = (k: number): number => { const c = Math.max(0, Math.min(1, k)); return c * c * (3 - 2 * c); }, over = (t: number, a: number, b: number): number => step3((t / FR - a) / (b - a));
 export const MOVES: Record<string, AfMove> = {
-  tap1: move('tap1', 27, thenHome(K1, 4), { hit: 6, home: true, fromStand: true, swept: [['r', 6, 7]] }),
-  tap2: move('tap2', 25, thenHome(K2, 4), { hit: 4, home: true, swept: [['l', 4, 5]], after: { move: 'tap1', t: 12 * FR } }),
-  tap3: move('tap3', 25, thenHome(K3, 4), { hit: 4, home: true, swept: [['r', 4, 4], ['r', 5, 5]], after: { move: 'tap2', t: 10 * FR } }),
-  tap4: move('tap4', 35, thenHome(K4, 6, 10), { hit: 7, home: true, swept: [['r', 7, 7], ['l', 7, 7], ['r', 9, 11], ['l', 9, 11]], after: { move: 'tap3', t: 10 * FR } }),
-  hold: move('hold', 4, SINKS, { hit: 3, fromStand: true, sink: [0, 24, 52, 99], cape: (t) => ({ air: [-0.25, 0, 0.55 * over(t, 0, 2)], floats: 1.4 }) }),
-  hold_end: move('hold_end', 31, BEHIND, { hit: 7, home: true, sink: [99, 99, 99, 99, 62, 42, 20], swept: [['r', 14, 15]], cape: (t) => ({ air: [-0.5, 0, over(t, 3, 5) * 0.2 - 0.5 * over(t, 7, 9)] }) }),
+  tap1: move('tap1', 27, thenHome(K1, 4), { grip: [[0, 10, 20], [5, 100, 108], [6, 118, 126], [16, 116, 130], [24, 10, 20], [26, 10, 20]], hit: 6, home: true, fromStand: true, swept: [['r', 6, 7]] }),
+  tap2: move('tap2', 25, thenHome(K2, 4), { grip: [[0, 116, 130], [3, 128, 126], [5, 130, 126], [7, 130, 114], [14, 130, 114], [22, 10, 20], [24, 10, 20]], hit: 4, home: true, swept: [['l', 4, 5]], after: { move: 'tap1', t: 12 * FR } }),
+  tap3: move('tap3', 25, thenHome(K3, 4), { grip: [[0, 130, 114], [3, 130, 126], [5, 130, 128], [8, 118, 128], [14, 118, 128], [22, 10, 20], [24, 10, 20]], hit: 4, home: true, swept: [['r', 4, 4], ['r', 5, 5]], after: { move: 'tap2', t: 10 * FR } }),
+  tap4: move('tap4', 35, thenHome(K4, 6, 10), { grip: [[0, 118, 128], [6, 130, 130], [22, 130, 130], [32, 10, 20], [34, 10, 20]], hit: 7, home: true, swept: [['r', 7, 7], ['l', 7, 7], ['r', 9, 11], ['l', 9, 11]], after: { move: 'tap3', t: 10 * FR } }),
+  hold: move('hold', 4, SINKS, { grip: [[0, 10, 20], [3, 14, 20]], hit: 3, fromStand: true, sink: [0, 24, 52, 99], cape: (t) => ({ air: [-0.25, 0, 0.55 * over(t, 0, 2)], floats: 1.4 }) }),
+  hold_end: move('hold_end', 31, BEHIND, { grip: [[0, 14, 20], [4, 14, 20], [5, 58, 62], [6, 102, 104], [7, 130, 130], [13, 130, 130], [15, 130, 104], [20, 130, 102], [28, 10, 20], [30, 10, 20]], hit: 7, home: true, sink: [99, 99, 99, 99, 50, 38, 20], swept: [['r', 14, 15]], cape: (t) => ({ air: [-0.5, 0, over(t, 3, 5) * 0.2 - 0.5 * over(t, 7, 9)] }) }),
   step_low: move('step_low', 3, cutOf(K1, 3), { hit: 1, sink: [26, 0, 30], swept: [['r', 1, 1]] }),
   step_over: move('step_over', 3, cutOf(K2, 3), { hit: 1, sink: [26, 0, 30], swept: [['l', 1, 1]] }),
   step_round: move('step_round', 3, cutOf(K3, 3), { hit: 1, sink: [30, 0, 36], swept: [['r', 1, 1]] }),
   step_up: move('step_up', 3, cutOf(K4, 4), { hit: 1, sink: [26, 0, 30], swept: [['r', 1, 1], ['l', 1, 1]] }),
-  flick: move('flick', 22, FLICK, { hit: 6, home: true, sink: [30, 12] }),
+  flick: move('flick', 22, FLICK, { grip: [[0, 128, 128], [1.5, 124, 124], [6, 14, 18], [20, 10, 20], [21, 10, 20]], hit: 6, home: true, sink: [30, 12] }),
   big_in: move('big_in', 24, [at(0, {}), at(5, SHUT(0.6)), at(7, SHUT(0.1)), at(15, SHUT(0)), at(23, SHUT(0))], { flush: [14, 14], fromStand: true, cape: (t) => ({ wrap: over(t, 1, 5), long: 1.12 - 0.1 * over(t, 2, 6), floats: 1 - 0.7 * over(t, 4, 9) }) }),
   big_1: move('big_1', 12, held3(0, 0), { loop: true, flush: [14, 14], cape: () => ({ wrap: 1, long: 1.02, floats: 0.3 }) }),
   big_2: move('big_2', 12, held3(0.45, 0), { loop: true, flush: [14, 14], cape: () => ({ wrap: 0.93, long: 1.0, floats: 1.2, lift: 0.3 }) }),
@@ -252,6 +255,8 @@ function held(w: V3, arm: V3): V3 {
   const off = norm(sub(w, mul(arm, c)), [0, 0, -1]);
   return add(mul(arm, most), mul(off, Math.sin(WRIST * D)));
 }
+/** A blade `deg` off the forearm that ends in the fist (`arm`: from elbow to fist), to the side it stands off it. */
+const turned = (w: V3, arm: V3, deg: number): V3 => { const off = norm(sub(w, mul(arm, dot(w, arm))), [0, 0, -1]); return add(mul(arm, -Math.cos(deg * D)), mul(off, Math.sin(deg * D))); };
 const told = (w: V3): [number, number] => [Math.atan2(w[1], w[0]) / D, Math.asin(Math.max(-1, Math.min(1, w[2]))) / D];
 const KEPT = new Map<string, { s: Skeleton; q: Posed }>();
 export function posed(m: AfMove, t: number): { s: Skeleton; q: Posed } {
@@ -262,6 +267,14 @@ export function posed(m: AfMove, t: number): { s: Skeleton; q: Posed } {
     if (m.flush) { const r = flush(q, false, m.flush[0]), l = flush(q, true, m.flush[1]); q.wAz = r.az; q.wEl = r.el; q.pAz = l.az; q.pEl = l.el; }
     else [q.wAz, q.wEl] = told(held(heading(q.wAz, q.wEl), norm(sub(s.handR, s.elbowR))));
     if (!m.flush) [q.pAz, q.pEl] = told(held(heading(q.pAz, q.pEl), norm(sub(s.handL, s.elbowL))));
+    if (m.grip) {
+      const G = m.grip, f = t * 30;
+      let i = 0;
+      while (i < G.length - 2 && f >= G[i + 1][0]) i++;
+      const u = Math.max(0, Math.min(1, (f - G[i][0]) / (G[i + 1][0] - G[i][0])));
+      [q.wAz, q.wEl] = told(turned(heading(q.wAz, q.wEl), norm(sub(s.handR, s.elbowR)), G[i][1] + (G[i + 1][1] - G[i][1]) * u));
+      [q.pAz, q.pEl] = told(turned(heading(q.pAz, q.pEl), norm(sub(s.handL, s.elbowL)), G[i][2] + (G[i + 1][2] - G[i][2]) * u));
+    }
     KEPT.set(key, (r = { q, s }));
   }
   return r;

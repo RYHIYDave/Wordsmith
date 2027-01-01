@@ -19,7 +19,7 @@ const gone = (m: AfMove, t: number): number => m.gone?.(t) ?? 0;
 const HUNG = new Map<string, { rows: Hang[] }>();
 const WAY = new Map<string, Hang[]>();
 /** The cloak of what is no blow: he stands, he runs (assassin_ways.ts). */
-function wayOf(name: string): Hang[] { let r = WAY.get(name); if (!r) { const w = WAYS.find((x) => x.name === name); if (!w) throw new Error(name); const lap = w.frames / w.fps, mod = (t: number): number => ((t % lap) + lap) % lap;
+function wayOf(name: string): Hang[] { if (name === 'run_out') return wayOf('run'); let r = WAY.get(name); if (!r) { const w = WAYS.find((x) => x.name === name); if (!w) throw new Error(name); const lap = w.frames / w.fps, mod = (t: number): number => ((t % lap) + lap) % lap;
     // (running it streams as in his blows, straight behind him)
     r = w.gone ? flowing(w.frames, w.fps, (t) => solve(AF_BODY, w.pose(mod(t)) as Posed), () => ({ air: [-0.5, 0, 0.1], floats: 1.3, long: 1.05 }), (t) => w.gone!(t), lap) : cloakThrough({ ...w, pose: (t) => w.pose(t) }); WAY.set(name, r); } return r; }
 const standing = (): Hang[] => wayOf('stand');
@@ -42,7 +42,7 @@ export function cloakOf(name: string): { rows: Hang[] } {
 
 /** His lists: how many pictures, how many a second, whether it goes round, the picture the blow lands in. */
 export const LISTS: Record<string, { frames: number; fps: number; loop: boolean; hit?: number }> = {
-  ...Object.fromEntries(['stand', 'run', 'town_stand', 'town_run'].map((n) => { const w = WAYS.find((x) => x.name === n) as (typeof WAYS)[number]; return [n, { frames: w.frames, fps: w.fps, loop: true }]; })),
+  ...Object.fromEntries(['stand', 'run', 'run_out', 'town_stand', 'town_run'].map((n) => { const w = WAYS.find((x) => x.name === n) as (typeof WAYS)[number]; return [n, { frames: w.frames, fps: w.fps, loop: true }]; })),
   ...Object.fromEntries(Object.values(MOVES).map((m) => [m.name, { frames: m.frames, fps: m.fps, loop: false, hit: m.hit }])),
 };
 /** Where the two points are and the two fists, at a picture: right, left. */
@@ -54,7 +54,7 @@ export function frame(name: string, i: number, side: AfSide, plain = false): { p
     return { px: f.drawn.px, z: f.drawn.z, s, ends: { tip: f.held.r.tip, tip2: f.held.l.tip, root: s.handR, root2: s.handL } };
   }
   const m = MOVES[name], { s, q } = posed(m, i / m.fps), cloak = cloakOf(name).rows[i], c = m.cape?.(i / m.fps) ?? {};
-  const f = paintAssassin(q, s, side, { cloak, lit: (c.open ?? 0) > 0.5, whole: c.open ? 1.6 + 3.4 * c.open : c.wrap ? 1.6 + 1.2 * c.wrap : 2 });
+  const f = paintAssassin(q, s, side, { cloak, lit: (c.open ?? 0) > 0.5, whole: c.open ? 1.6 + 3.4 * c.open : c.wrap ? 3 : 2 });
   // (for looking at: his trail laid over him, as the game lays it)
   const over = plain ? null : strokeOf(name, i, side, () => ({ z: f.drawn.z, d: f.drawn.px.d }));
   if (over) for (let k = 0; k < over.length; k += 4) if (over[k + 3]) for (let c = 0; c < 4; c++) f.drawn.px.d[k + c] = over[k + c];
@@ -71,6 +71,19 @@ function sunk(p: Px, d: number): Px {
     const a = ((y - d) * p.w + x) * 4, b = (y * p.w + x) * 4;
     for (let c = 0; c < 4; c++) q.d[b + c] = p.d[a + c];
   }
+  // (a blade whose hand is still under would hang in the air by itself: only what is one with him is seen)
+  const of = new Int32Array(p.w * p.h), big = [0, 0];
+  for (let n = 0, k = 1; n < of.length; n++) {
+    if (of[n] || !q.d[n * 4 + 3]) continue;
+    const go = [n]; let size = 0; of[n] = k;
+    while (go.length) {
+      const v = go.pop() as number; size++;
+      for (const o of [v - 1, v + 1, v - p.w, v + p.w]) if (o >= 0 && o < of.length && !of[o] && q.d[o * 4 + 3]) { of[o] = k; go.push(o); }
+    }
+    if (size > big[1]) { big[0] = k; big[1] = size; }
+    k++;
+  }
+  for (let n = 0; n < of.length; n++) if (of[n] && of[n] !== big[0]) q.d.fill(0, n * 4, n * 4 + 4);
   return q;
 }
 /** Places in his own room at a picture, dots: the middle of each foot; the point and the fist of the blade that strikes in it. */

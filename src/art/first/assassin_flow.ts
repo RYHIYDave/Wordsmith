@@ -18,15 +18,15 @@ const arm = (s: Skeleton, left: boolean, k: number): V3 => { const a = left ? s.
 function curtain(s: Skeleton, rods: readonly Rod[], t: number, c: Cape): V3[][] {
   const dots: [V3, number][] = rods.flatMap((r) => Array.from({ length: 7 }, (_, i) => [lerp3(r.a, r.b, i / 6), r.ra + ((r.rb - r.ra) * i) / 6] as [V3, number])), up0 = s.neck[2] - 1.5, rows: V3[][] = Array.from({ length: ROWS }, () => []), lift = c.lift ?? 0;
   for (let j = 0; j < COLS; j++) {
-    const sd = 1 - 2 * ALONG[j], a = (180 - sd * 174) * D, yaw = Math.atan2(s.chest[0][1], s.chest[0][0]), x = Math.cos(a + yaw), y = Math.sin(a + yaw), long = Math.max(0, Math.min(up0 - 1.2, (POINTS[Math.floor(j / LINES)].long + 14) * (c.long ?? 1)));
+    const sd = 1 - 2 * ALONG[j], a = (180 - sd * 174) * D, yaw = Math.atan2(s.chest[0][1], s.chest[0][0]), x = Math.cos(a + yaw), y = Math.sin(a + yaw), long = Math.max(8, (up0 - 1.2) * Math.min(1, ([0.84, 1, 0.8, 1, 0.86, 1, 0.78][Math.floor(j / LINES)]) * (c.long ?? 1)));
     let r = 0;
     for (let i = 0; i < ROWS; i++) {
       const k = i / (ROWS - 1), low = clamp((i - 3) / (ROWS - 4)), z = up0 - long * k + lift * 9 * low * low, m = clamp((up0 - z) / Math.max(1, up0 - s.pelvis[2])), cx = s.neck[0] + (s.pelvis[0] - s.neck[0]) * m * 0.7, cy = s.neck[1] + (s.pelvis[1] - s.neck[1]) * m * 0.7;
       let most = i === 0 ? 7 : 8;
       for (const [p, rad] of dots) { const dz = p[2] - z; if (dz < -rad - 2 || dz > 15 + rad) continue; const sideways = Math.abs(-(p[0] - cx) * y + (p[1] - cy) * x); if (sideways < rad + 5) most = Math.max(most, (p[0] - cx) * x + (p[1] - cy) * y + rad + 2); }
       r = i === 0 ? 7.5 : Math.min(r + 7.5, Math.max(r - 1.2, most));
-      const ply = ((j % LINES) - 1 === 0 ? 1.1 : -0.6) * low, go = r + ply + lift * 15 * low ** 2 + (c.floats ?? 1) * 1.1 * low * Math.sin(t * 2.6 - i * 0.5 + Math.floor(j / LINES) * 2.1);
-      rows[i].push([cx + x * go, cy + y * go, z]);
+      const ply = ((j % LINES) - 1 === 0 ? 1.1 : -0.6) * low, go = r + ply - 3.5 * low * low * (1 - lift) + lift * 9 * low ** 2 + (c.floats ?? 1) * 1.1 * low * Math.sin(t * 2.6 - i * 0.5 + Math.floor(j / LINES) * 2.1);
+      rows[i].push([cx + x * go - 5 * low * low, cy + y * go, z]);
     }
   }
   return rows;

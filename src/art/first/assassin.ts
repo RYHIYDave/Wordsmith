@@ -192,7 +192,7 @@ function legs(f: Form, s: Skeleton, far: (p: V3) => number): void {
     const up = sq([0, 0, 1], foot, [0, 0, 1]), sx = cross(up, foot), L = len(sub(toe, heel)), row = (x: number, w: number, hi: number, lo = 0): V3[] => [[-1, 0.05], [-0.8, 0.55], [-0.35, 0.95], [0.35, 0.95], [0.8, 0.55], [1, 0.05]].map(([l, z]) => { const p = at3(heel, foot, x, sx, l * w, up, lo + z * hi); return p[2] < 0.05 ? [p[0], p[1], 0.05] as V3 : p; });
     f.begin(`boot${S}`, boot, dk);
     limb(f, ankle, at3(heel, foot, 1.8, up, 0.6), foot, [[-0.6, 2.5, 2.4, 2.4], [0.2, 2.8, 2.5, 2.5], [1, 2.6, 2.4, 2.3]], 10);
-    f.loft([row(-0.9, 1.5, 2.2), row(0.6, 2.4, 4.4), row(L * 0.42, 2.5, 4.4), row(L * 0.68, 2.9, 3.0), row(L * 0.92, 3.1, 2.3), row(L + 1.6, 2.6, 1.8), row(L + 3.4, 1.4, 1.1)], { cap: [true, true] });
+    f.loft([row(-0.9, 1.5, 2.2), row(0.6, 2.4, 4.4), row(L * 0.24, 2.2, 3.4, 0.9), row(L * 0.44, 2.2, 3.0, 1.3), row(L * 0.68, 2.9, 3.0), row(L * 0.92, 3.1, 2.3), row(L + 1.6, 2.6, 1.8), row(L + 3.4, 1.4, 1.1)], { cap: [true, true] });
     f.line(`boot${S}`, [at3(heel, foot, L * 0.86, sx, left ? -0.8 : 0.8, up, 2.4), at3(heel, foot, L + 3, sx, left ? -0.9 : 0.9, up, 1.1)], { add: -1 }, 2);
   }
 }
@@ -397,7 +397,7 @@ function cloak(f: Form, rows: Hang, lining: Stuff, whole = 1.6): void {
   f.loft(ridged.slice(0, WHOLE + 1), { open: true, back: lining });
   POINTS.forEach((_, i) => {
     f.begin(`point${i}`, strips);
-    const strip = Array.from({ length: ROWS - WHOLE }, (_2, r) => { const row = ridged[WHOLE + r].slice(i * LINES, i * LINES + LINES), e = r / (ROWS - 1 - WHOLE), k = whole >= 3 ? 1 - Math.max(0, (e - 0.42) / 0.58) * 0.97 : 1 - e ** whole * 0.97; return row.map((p) => lerp3(row[M], p, k)); });
+    const strip = Array.from({ length: ROWS - WHOLE }, (_2, r) => { const row = ridged[WHOLE + r].slice(i * LINES, i * LINES + LINES), e = r / (ROWS - 1 - WHOLE), k = whole >= 3.5 ? 1 - Math.max(0, (e - 0.42) / 0.58) * 0.97 : whole >= 3 ? 1 - 0.97 * Math.min(1, e * 1.12) ** 0.8 : 1 - e ** whole * 0.97; return row.map((p) => lerp3(row[M], p, k)); });
     f.loft(strip, { open: true, back: lining });
   });
 }

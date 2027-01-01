@@ -2,7 +2,7 @@
 // Still, then sudden: standing, only his breath, the hem of the cloak and now and then a finger's breadth of the blade move; running, he lies along his own
 // speed, the mask level, the cloak a long black flame behind him. At the game's own pace, 4.6 tiles a second, no foot slides.
 import { AF_BODY, AF_REST, drawn, rested, tipped } from './assassin_bones';
-import { heading, norm, standing } from '../skeleton';
+import { heading, norm, solve, standing, sub } from '../skeleton';
 import type { Bones, V3 } from '../skeleton';
 
 /** A tile along the way he goes, in his own lengths. */
@@ -100,8 +100,16 @@ export const TOWN_RUN: AfMove = {
       lfx: l.x, lfy: -1, lfz: l.z, lfp: l.p, lft: 4, lk: 6, rfx: r.x, rfy: 1, rfz: r.z, rfp: r.p, rft: -4, rk: -6 };
   },
 };
+/** HE RUNS OFF OUT OF A BLOW: the first five pictures of his run, in which the right dagger turns back along his arm (the game goes on with the run itself from there). */
+export const RUN_OUT: AfMove = {
+  ...RUN, name: 'run_out', frames: 5,
+  pose: (t) => {
+    const q = RUN.pose(t), s = solve(AF_BODY, q), a = norm(sub(s.handR, s.elbowR)), w = heading(q.wAz, q.wEl), d = w[0] * a[0] + w[1] * a[1] + w[2] * a[2], o = norm([w[0] - a[0] * d, w[1] - a[1] * d, w[2] - a[2] * d], [0, 0, -1]), g = ((98 - 17 * t * 30) * Math.PI) / 180, c = -Math.cos(g), n = Math.sin(g);
+    return { ...q, wAz: (Math.atan2(a[1] * c + o[1] * n, a[0] * c + o[0] * n) * 180) / Math.PI, wEl: (Math.asin(Math.max(-1, Math.min(1, a[2] * c + o[2] * n))) * 180) / Math.PI };
+  },
+};
 /** THE CREEP of his feet while the cloak is shut round him (Dagger Storm held, as he walks): one round of it, `u` 0..1; `far` dots he goes in it. */
 export const creep = (u: number, far: number): Partial<Bones> => { const l = foot(u, 0.6, far, 1, 4, 1), r = foot(u + 0.5, 0.6, far, 1, 4, 1); return { lfx: l.x - 2, lfy: 5, lfz: l.z, lfp: l.p, rfx: r.x - 2, rfy: -5, rfz: r.z, rfp: r.p }; };
-export const WAYS: readonly AfMove[] = [STAND, RUN, TOWN_STAND, TOWN_RUN];
+export const WAYS: readonly AfMove[] = [STAND, RUN, RUN_OUT, TOWN_STAND, TOWN_RUN];
 /** What the painter is told of him in a way, besides his cloak. */
 export const wearing = (m: AfMove): { hush?: boolean; town?: boolean; empty?: readonly [boolean, boolean] } => ({ ...(m.hush ? { hush: true } : {}), ...(m.town ? { ...(m.loose ? {} : { town: true }), empty: [true, true] as const } : {}) });

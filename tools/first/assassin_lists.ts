@@ -29,7 +29,7 @@ const stride = (secs: number): number => Math.round(4.6 * secs * 1000) / 1000;
 export const HERO: FirstHero = {
   hero: 'assassin', tall: 72, more: { card_side: 3 },
   lists: {
-    stand: list('stand', { steady: 3 }), run: list('run', { stride: stride(16 / 30) }), town_stand: list('town_stand', { steady: 3 }), town_run: list('town_run', { stride: stride(0.6) }),
+    stand: list('stand', { steady: 3 }), run: list('run', { stride: stride(16 / 30) }), run_out: list('run_out'), town_stand: list('town_stand', { steady: 3 }), town_run: list('town_run', { stride: stride(0.6) }),
     // (one goes from his left to his right, two slantwise down to his right, three up, four straight in)
     tap1: list('tap1', { blow: { ...STAYS, way: [0.45, -0.9], hold: 1, chips: 0.7 } }), tap2: list('tap2', { blow: { ...STAYS, way: [0.5, -0.85], hold: 1, chips: 0.7 } }),
     tap3: list('tap3', { blow: { ...STAYS, way: [0.9, 0.4], hold: 1, chips: 0.9 } }), tap4: list('tap4', { blow: { ...STAYS, way: [1, 0], hold: 2, shove: 0.35, chips: 1.5, kick: 2 } }),
