@@ -1,5 +1,6 @@
-## THE LEXICON'S MELDS (lexicon_book.gd, lexicon_melds.gd): `--only=lexmelds --lexmelds=1 --touch=1 --phone=1266x585 --shots=<dir> --part=look,finger,keep,old,speed`
+## THE LEXICON'S MELDS (lexicon_book.gd, lexicon_melds.gd): `--only=lexmelds --lexmelds=1 --touch=1 --phone=1266x585 --shots=<dir> --part=look,every,finger,keep,old,speed`
 ##   look    the page with 0, 3, 14 and 200 melds, the WORDS page, where it opens from; no letters over others, over an edge or on a button's rim
+##   every   each meld there is, read: no letters over others, shrunk or off their panel
 ##   finger  by touches: out of the bag and the stash; a tap on a meld, on one of its words, back; a drag scrolls and picks nothing; both sorts; CLOSE, Esc; the bag as it was
 ##   keep    a meld made at the stone is in it, once; a hero lost takes none along; written and read; the shops' version leaves one made in it
 ##   old     a save from before the list, many heroes: filled from what it knows; a save without anything; one that is broken
@@ -92,7 +93,7 @@ static func all() -> Array:
 func _give(k: int) -> void:
 	var a := all()
 	L.melds_made = []
-	for i in k:
+	for i in mini(k, a.size()):
 		Made.add(L, a[(i * 89) % a.size()] if k < a.size() else a[i])
 	for w in L.melds_made:
 		for p in Words.parts_of(w):
@@ -108,6 +109,7 @@ func run(main, hero, d: String) -> void:
 	for part in M._arg("part").split(","):
 		match part:
 			"look": await _look()
+			"every": await _every()
 			"finger": await _finger()
 			"keep": await _keep()
 			"old": _old()
@@ -135,21 +137,29 @@ func _heard(p) -> Array:
 	var words: Array = []
 	for i in _said.size():
 		var q: Array = _said[i]
+		# (what is covered again is not seen)
 		if q[0] == "cover":
-			words = words.filter(func(w): return not (q[1] as Rect2).intersects(w[1]))
+			words = words.filter(func(w): return not (q[1] as Rect2).encloses((w[1] as Rect2).intersection(Rect2(Vector2.ZERO, p.size))))
 		if q[0] != "text" or q[2] == "":
 			continue
+		words.append(q + [i])
+		# (the head's count is drawn last of all: one drawing is enough)
+		if str(q[2]).contains(" FOUND: "):
+			break
+	for q in words:
+		for k in range(q[4] + 1, _said.size()):
+			if _said[k][0] == "slab" and (_said[k][1] as Rect2).intersects(q[1]) and k < words[-1][4]:
+				wrong.append("under a button: " + q[2])
 		if q[3] < S.LOW:
 			wrong.append("too small: " + q[2])
 		if not Rect2(Vector2.ZERO, p.size).encloses(q[1]):
 			wrong.append("off the glass: " + q[2])
 		# (the slab or panel it lies on, the last one drawn round its middle, holds it)
-		for k in range(i - 1, -1, -1):
+		for k in range(q[4] - 1, -1, -1):
 			if _said[k][0] in ["slab", "panel"] and (_said[k][1] as Rect2).has_point((q[1] as Rect2).get_center()):
 				if (q[1] as Rect2).position.x < (_said[k][1] as Rect2).position.x + 4.0 or (q[1] as Rect2).end.x > (_said[k][1] as Rect2).end.x - 4.0:
 					wrong.append("over its edge: " + q[2])
 				break
-		words.append(q)
 	for i in words.size():
 		for j in i:
 			if (words[i][1] as Rect2).grow(-1.0).intersects((words[j][1] as Rect2).grow(-1.0)):
@@ -175,6 +185,13 @@ func _look() -> void:
 			_line(w.is_empty(), "the WORDS page: every word has its room %s" % str(w.slice(0, 5)))
 		p.close()
 		await _frames(2)
+	await _from()
+
+
+func _every() -> void:
+	# (nothing need be seen: only the letters are listened to)
+	# (needs --fixed-fps)
+	RenderingServer.render_loop_enabled = false
 	# (every meld there is, read once: is any too long for its panel, any name too wide)
 	_give(100000)
 	var p = Book.open(M, "melds")
@@ -192,17 +209,21 @@ func _look() -> void:
 	long.sort()
 	long.reverse()
 	_line(wrong.is_empty(), "each of the %d melds read: %d without room %s" % [p._list.size(), wrong.size(), str(wrong.slice(0, 5))])
+	RenderingServer.render_loop_enabled = true
 	print("LEXMELDS longer than the panel, scrolled: %d %s" % [long.size(), str(long.slice(0, 4))])
 	if not long.is_empty():
 		p.open_ = long[0][1]
 		await _snap("longest")
 	p.close()
 	await _frames(2)
-	# where it opens from
+
+
+## Where it opens from.
+func _from() -> void:
 	_give(14)
 	L.ring_lit = true
 	L.taught = true
-	for w in ["power", "frost", "twin", "swift", "flame"]:
+	for w in ["power", "frost", "twin", "swift", "fire"]:
 		L.words[w] = 2
 	L.words[L.melds_made[0]] = 1
 	M._inv.toggle()
@@ -232,7 +253,7 @@ func _finger() -> void:
 	var at := Vector2(-1, -1)
 	for q in M._inv._rb.hits:
 		if q[1] == "lexicon":
-			at = M._inv._xf * (q[0] as Rect2).get_center() + M._inv.global_position
+			at = M._inv._to_screen((q[0] as Rect2).get_center()) + M._inv.global_position
 	_line(at.x > 0.0, "the RUNES panel has a LEXICON button")
 	await _tap(at)
 	var p = _page()
@@ -254,13 +275,15 @@ func _finger() -> void:
 	# a drag on the list
 	var v: Rect2 = p._view
 	await _drag(v.get_center() + Vector2(0, 100), v.get_center() - Vector2(0, 100))
-	_line(p._at > 150.0 and p.open_ == second, "a finger drawn up 200 dots: scrolled %d, nothing picked" % p._at)
+	_line(p._at > 150.0 and p._vel > 0.0 and p.open_ == second, "a finger drawn up 200 dots: scrolled %d, nothing picked" % p._at)
+	var let: float = p._at
 	await _frames(60)
+	_line(p._at > let and absf(p._vel) < 60.0, "let go, it runs on the same way and comes to rest: %d, %d" % [let, p._at])
 	for i in 60:
 		await _drag(v.get_center() + Vector2(0, 150), v.get_center() - Vector2(0, 150), 4)
 		if p._at >= p._most:
 			break
-	_line(p._at == p._most and p._hits.any(func(q): return q[1] == "meld:" + str(p._list[-1])), "drawn on to the end: the first meld ever made is there")
+	_line(p._at == p._most and p._hits.any(func(q): return q[1] == "meld:" + str(p._list[-1])), "drawn on to the end: the first meld ever made is there (%.1f of %.1f)" % [p._at, p._most])
 	await _drag(Vector2(v.end.x + 10.0, v.end.y - 10.0), Vector2(v.end.x + 10.0, v.position.y))
 	_line(p._at == 0.0, "the bar held and drawn up: at the top (%d)" % p._at)
 	await _press("sort:NAME")
@@ -291,13 +314,25 @@ func _finger() -> void:
 	at = Vector2(-1, -1)
 	for q in M._inv._hits:
 		if str(q[1]) == "lx_melds":
-			at = M._inv._xf * (q[0] as Rect2).get_center() + M._inv.global_position
+			at = M._inv._to_screen((q[0] as Rect2).get_center()) + M._inv.global_position
 	await _tap(at)
 	p = _page()
 	_line(p != null and p.page == "melds", "the stash's Lexicon: MELDS opens the melds")
 	if p != null:
 		p.close()
 	M._inv.toggle()
+	# from the start screen
+	var ts = M.title_up("town")
+	await _frames(20)
+	ts.open_lexicon()
+	await _frames(4)
+	p = _page()
+	_line(p != null and p.page == "words" and not ts.lex_open, "the start screen's LEXICON: the same book")
+	if p != null:
+		await _press("page:melds")
+		await _snap("title_melds")
+		await _press("close")
+		_line(_page() == null and M._title != null and M.get_tree().paused, "CLOSE: the start screen as it was")
 
 
 func _keep() -> void:
@@ -308,7 +343,7 @@ func _keep() -> void:
 	L.gold = 100000
 	M.quest610.dust = 1000
 	var done: Array = []
-	for q in [["power", "frost"], ["flame", "lightning"], ["power", "frost"], ["lurking", "power"], ["power", "power"]]:
+	for q in [["power", "frost"], ["fire", "lightning"], ["power", "frost"], ["lurking", "power"], ["power", "power"]]:
 		for w in q:
 			L.words[w] = int(L.words.get(w, 0)) + 1
 		var why: String = L.meld_words(q[0], q[1], true)

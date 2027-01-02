@@ -42,6 +42,9 @@ var _at := 0.0
 var _text_at := 0.0
 var _vel := 0.0
 var _ptr := {}
+## (where the list stood over the last tenth of a second, while a finger draws it: [when, how far])
+var _t := 0.0
+var _been: Array = []
 var _was_paused := false
 var _hidden: Array = []
 ## the two places that scroll, in dots, and how far each can
@@ -111,6 +114,11 @@ func _process(dt: float) -> void:
 		main.sfx.play("click")
 		close()
 		return
+	_t += dt
+	if _ptr.get("how", "") == "scroll":
+		_been.append([_t, _at])
+		while _t - float(_been[0][0]) > 0.1:
+			_been.pop_front()
 	# (let go while it moved: it runs on and comes to rest)
 	if _ptr.is_empty() and absf(_vel) > 20.0:
 		_at = clampf(_at + _vel * dt, 0.0, _most)
@@ -135,7 +143,9 @@ func _input(ev: InputEvent) -> void:
 				_at = clampf(_at + d, 0.0, _most)
 		get_viewport().set_input_as_handled()
 	elif ev is InputEventMouseMotion:
-		_move(ev.position)
+		# (under a finger the mouse is put where the finger is, and tells of it late: only the finger's own word counts)
+		if main._touch == null or not main._touch.on or ev.device == InputEvent.DEVICE_ID_EMULATION:
+			_move(ev.position)
 		get_viewport().set_input_as_handled()
 	elif ev is InputEventKey:
 		get_viewport().set_input_as_handled()
@@ -154,7 +164,8 @@ func _down(at: Vector2) -> void:
 	for h in _hits:
 		if h[0].has_point(p):
 			what = h[1]
-	_ptr = {"from": at, "what": what, "how": "tap", "side": "", "start": 0.0, "y": at.y, "t": Time.get_ticks_usec()}
+	_ptr = {"from": at, "what": what, "how": "tap", "side": "", "start": 0.0}
+	_been = []
 	if page == "melds":
 		if _most > 0.0 and Rect2(_view.end.x - 4.0, _view.position.y, 30.0, _view.size.y).has_point(at):
 			_ptr["how"] = "thumb"
@@ -180,23 +191,19 @@ func _move(at: Vector2) -> void:
 		return
 	if _ptr["side"] == "list":
 		_at = clampf(float(_ptr["start"]) - d, 0.0, _most)
-		var now := Time.get_ticks_usec()
-		var gone := maxf(0.008, (now - int(_ptr["t"])) / 1e6)
-		_vel = _vel * 0.6 - (at.y - float(_ptr["y"])) / gone * 0.4
-		_ptr["y"] = at.y
-		_ptr["t"] = now
 	elif _ptr["side"] == "text":
 		_text_at = clampf(float(_ptr["start"]) - d, 0.0, _read_most)
 
 
-func _up(_to: Vector2) -> void:
+func _up(to: Vector2) -> void:
+	_move(to)
 	var p := _ptr
 	_ptr = {}
 	if p.is_empty():
 		return
-	# (held still before it was let go: it stays where it is)
-	if p["how"] == "scroll" and Time.get_ticks_usec() - int(p["t"]) > 90000:
-		_vel = 0.0
+	# (let go as it moves: as fast as it went over the last tenth of a second; held still before: it stays where it is)
+	if p["how"] == "scroll" and p["side"] == "list" and not _been.is_empty() and _t - float(_been[0][0]) > 0.02:
+		_vel = clampf((_at - float(_been[0][1])) / (_t - float(_been[0][0])), -4000.0, 4000.0)
 	if p["how"] == "tap" and p["what"] != null:
 		do(str(p["what"]))
 
@@ -339,7 +346,7 @@ func _melds() -> void:
 		_none(Rect2(e[0], y, e[1] - e[0], e[2] - y))
 		_head("MELDS FOUND: 0", S.TEXT)
 		return
-	var lw := floorf((e[1] - e[0]) * 0.44)
+	var lw := floorf((e[1] - e[0]) * 0.46)
 	# the list: two beside each other where a name has its room
 	_view = Rect2(e[0], y + S.TALL + 10.0, lw - 16.0, e[2] - y - S.TALL - 10.0)
 	var cols := 2 if _view.size.x >= 460.0 else 1
@@ -375,10 +382,18 @@ func _tile(r: Rect2, w: String) -> void:
 	var d := S.slab(self, r, on_, "slate", _view.has_point(_pointer() * 2.0) and _hot(r))
 	var y := S.face(r, on_).get_center().y
 	S.stone(self, Vector2(r.position.x + 32.0, y), w, 48.0)
-	S.text(self, Vector2(r.position.x + 64.0, y - S.CAP / 2.0), str(Words.word(w)["name"]).to_upper(), S.CYAN if on_ else main.loot.word_color(w))
+	S.text(self, Vector2(r.position.x + 64.0, y - S.CAP / 2.0), str(Words.word(w)["name"]).to_upper(), S.CYAN if on_ else tone(w))
 	var seen := r.intersection(_view)
 	if seen.size.y > 12.0:
 		_hit(seen, "meld:" + w)
+
+
+## A word's own colour, made lighter where it would be too dark to read on a slab (Vast, Surging and the melds made with them).
+func tone(w: String) -> Color:
+	var c: Color = main.loot.word_color(w)
+	while c.get_luminance() < 0.42:
+		c = c.lerp(Color.WHITE, 0.08)
+	return c
 
 
 ## What a meld does: [[where, what], ...], in the card's own words (words.json and its fellows).
@@ -397,10 +412,10 @@ func _meld(r: Rect2, w: String) -> void:
 	var wd: Dictionary = Words.word(w)
 	var x := r.position.x + 16.0
 	var z := 96.0
-	S.stone(self, Vector2(x + z / 2.0, r.position.y + 12.0 + z / 2.0), w, z)
+	S.stone(self, Vector2(x + z / 2.0, r.position.y + 14.0 + z / 2.0), w, z)
 	var tx := x + z + 18.0
 	var name_ := str(wd["name"]).to_upper()
-	S.text(self, Vector2(tx, r.position.y + 16.0), name_, main.loot.word_color(w), S.fit(name_, r.end.x - 40.0 - tx, [S.HEAD, S.LINE]))
+	S.text(self, Vector2(tx, r.position.y + 14.0), name_, tone(w), S.fit(name_, r.end.x - 40.0 - tx, [S.HEAD, S.LINE]))
 	var grows: String = ATTR.get(str(wd.get("attr", "")), "")
 	var of: Array = Words.parts_of(w)
 	var names: Array = of.map(func(p): return str(Words.word(p)["name"]).to_upper())
@@ -408,8 +423,8 @@ func _meld(r: Rect2, w: String) -> void:
 	var all: float = float(ws[0]) + float(ws[1]) + 34.0
 	# (the two words beside the rune where they have their room there, else under it)
 	var beside: bool = tx + all <= r.end.x - 14.0
-	S.text(self, Vector2(tx, r.position.y + 16.0 + 7.0 * S.HEAD + 8.0), grows, S.DIM, S.LINE)
-	var y := r.position.y + (12.0 + z - TILE + 2.0 if beside else 12.0 + z + 8.0)
+	S.text(self, Vector2(tx, r.position.y + 14.0 + 7.0 * S.HEAD + 7.0), grows, S.DIM, S.LINE)
+	var y := r.position.y + (14.0 + 7.0 * S.HEAD + 7.0 + S.CAP + 9.0 if beside else 12.0 + z + 8.0)
 	var px := tx if beside else x
 	for i in 2:
 		if i == 1:
@@ -419,7 +434,7 @@ func _meld(r: Rect2, w: String) -> void:
 		S.slab(self, br, false, "slate", _hot(br))
 		var fy := S.face(br).get_center().y
 		S.stone(self, Vector2(px + 32.0, fy), of[i], 48.0)
-		S.text(self, Vector2(px + 62.0, fy - S.CAP / 2.0), names[i], main.loot.word_color(of[i]))
+		S.text(self, Vector2(px + 62.0, fy - S.CAP / 2.0), names[i], tone(of[i]))
 		_hit(br, "word:" + str(of[i]))
 		px += float(ws[i])
 	y += TILE + 16.0

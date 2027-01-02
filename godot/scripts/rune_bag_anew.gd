@@ -238,6 +238,9 @@ func _head(smith: bool) -> void:
 	var w := S.width("SORT GROUP") + 26.0
 	if x - w < x0 + S.u(130.0):
 		w = x - x0 - S.u(130.0)
+	# (no room for both words with air round them: how it is sorted alone)
+	if Book.on() and S.width(s) + 16.0 > w:
+		s = B.sort
 	var sr := Rect2(x - w, 10.0, w, z)
 	S.button(ci, sr, s)
 	_hit(sr, "sort")
