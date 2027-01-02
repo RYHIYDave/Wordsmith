@@ -8,12 +8,12 @@ R = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'godot', 'ass
 W = json.load(open(R + '/class_words.json', encoding='utf-8'))['words']; T = json.load(open(R + '/runes_carved.json')); BIN = open(R + '/runes_carved.bin', 'rb').read()
 # word, its hero, who is pictured, the front picture(s), the behind picture(s), what is seen in each
 LIST = [
- ('lurking', 'Assassin', 'assassin', ['lurking_front_before', 'lurking_front_03'], ['lurking_behind_before', 'lurking_behind_03'], 'Left: six lights at the feet, one for each second waited. Right: the blow.', 'Left: two seconds are over, blades of light turn at the feet. Right: the critical hit.'),
+ ('lurking', 'Assassin', 'assassin', ['lurking_front_before', 'lurking_front_05'], ['lurking_behind_before', 'lurking_behind_04'], 'Left: six lights at the feet, one for each second waited. Right: the blow.', 'Left: two seconds are over, blades of light turn at the feet. Right: the critical hit.'),
  ('defiant', 'Gladiator', 'gladiator', ['defiant_front_03'], ['defiant_behind_06'], 'One spike of light for each enemy near.', 'One plate of light for each enemy near.'),
- ('dueling', 'Spellslinger', 'spellslinger', ['dueling_front_04'], ['dueling_behind_04', 'dueling_behind_06'], 'Two bolts of light meet on an enemy standing alone.', 'Left: the sun hangs over the enemy called out. Right: that enemy is hit.'),
- ('ruthless', 'Cannoneer', 'cannoneer', ['ruthless_front_before', 'ruthless_front_04'], ['ruthless_behind_07'], 'Left: a blade hangs over every enemy that is slowed or held. Right: the hit, and the blade drops.', 'The blades hang there while the 4 seconds last.'),
- ('vengeful', 'Cleric', 'cleric', ['vengeful_front_06'], ['vengeful_behind_08'], 'The damage taken bursts out of every enemy hit.', 'The enemy that hit her is struck back.'),
- ('unholy', 'Demon', 'warrior', ['unholy_front_05'], ['unholy_behind_08'], 'A dark cut, and a dark ring closes for the life it costs. (Shown with the Warrior.)', 'The pool, and a drop over each enemy in the pool. (Shown with the Warrior.)'),
+ ('dueling', 'Spellslinger', 'spellslinger', ['dueling_front_05'], ['dueling_behind_01', 'dueling_behind_04'], 'Two bolts of light meet on an enemy standing alone.', 'Left: the sun hangs over the enemy called out. Right: that enemy is hit.'),
+ ('ruthless', 'Cannoneer', 'cannoneer', ['ruthless_front_before'], ['ruthless_behind_12'], 'A blade hangs over every enemy that is slowed or held. Your hit drops the blade.', 'The blades hang there while the 4 seconds last.'),
+ ('vengeful', 'Cleric', 'cleric', ['vengeful_front_06'], ['vengeful_behind_02'], 'The damage taken bursts out of every enemy hit.', 'The enemy that hit her is struck back.'),
+ ('unholy', 'Demon', 'warrior', ['unholy_front_06'], ['unholy_behind_11'], 'A dark cut, and a dark ring closes for the life it costs. (Shown with the Warrior.)', 'The pool, and a drop over each enemy in the pool. (Shown with the Warrior.)'),
 ]
 def uri(im, kind='PNG', **k):
     b = io.BytesIO(); im.save(b, kind, **k); return f"data:image/{kind.lower()};base64," + base64.b64encode(b.getvalue()).decode()

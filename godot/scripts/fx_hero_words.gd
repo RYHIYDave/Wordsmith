@@ -1,6 +1,6 @@
 ## THE SIX WORDS OF THE HEROES' OWN, THEIR LOOKS (hero_words.gd), painted in code, crisp, two picture pixels to a game pixel. All that glows is the friend's cyan: a mark on an
 ## enemy too. Told by hero_words.gd (hw...), the rest read from its state:
-##   LURKING      six pips at his feet, one lit for each second's worth waited; the blow: two crossed cuts, the longer the more it waited. Behind: waited out, two cyan crescents
+##   LURKING      six pips at his feet, one lit for each second's worth waited; the blow: two cuts side by side, the longer the more it waited. Behind: waited out, two cyan crescents
 ##                turn round his feet till he strikes.
 ##   DEFIANT      short spikes thrown out round him as he strikes, one for each enemy near. Behind: a ring of ten plates at his feet, as many lit as there are enemies near.
 ##   DUELING      two short bolts of light, from the left and from the right, clash on the one that stands alone. Behind, HIGH NOON: over the one called out a small burning sun, its thin rays turning slowly, a ring turning
@@ -193,7 +193,7 @@ func draw_floor(c: CanvasItem) -> void:
 		for s in 2:
 			for i in 30:
 				var a := t * 2.2 + PI * s + i * 0.075
-				_dot(c, at + Vector2(cos(a), sin(a) * 0.5) * 17.0, CYAN[0 if i > 23 else (1 if i > 14 else 2)], 3 if i > 20 else (2 if i > 9 else 1))
+				_dot(c, at + Vector2(cos(a), sin(a) * 0.5) * 24.0, CYAN[0 if i > 23 else (1 if i > 14 else 2)], 3 if i > 20 else (2 if i > 9 else 1))
 	# DEFIANCE: ten plates, as many lit as there are enemies near
 	if r.has.has("defiance"):
 		var n: int = mini(r.near(), 10)
@@ -328,16 +328,17 @@ func _bit(c: CanvasItem, b: Dictionary) -> void:
 	var fade := 1.0 - k * k
 	match str(b["t"]):
 		"hwLurk", "hwLurker":
-			# (two cuts crossed out of nothing, the second a breath after the first)
+			# (two cuts out of nothing, side by side, the second a breath after the first and a little further on: never crossed)
 			var far: float = 10.0 + 14.0 * clampf(float(b.get("k", 0.8)), 0.0, 1.0)
 			for s in 2:
 				var u := clampf((k - 0.16 * s) / 0.3, 0.0, 1.0)
 				if u <= 0.0:
 					continue
-				var d := Vector2(1.0, 0.62 if s == 0 else -0.62).normalized()
-				var a := body - d * far
-				var e := body + d * far * (2.0 * u - 1.0)
+				var d := Vector2(1.0, 0.62).normalized()
 				var n := Vector2(-d.y, d.x)
+				var mid := body + n * (4.5 if s == 0 else -4.5) + d * (-3.0 if s == 0 else 3.0)
+				var a := mid - d * far
+				var e := mid + d * far * (2.0 * u - 1.0)
 				for w in [-1.0, 0.0, 1.0]:
 					_line(c, a.lerp(e, 0.0 if w == 0.0 else 0.2) + n * w, a.lerp(e, 1.0 if w == 0.0 else 0.85) + n * w, Color(CYAN[0] if w == 0.0 else CYAN[2], fade))
 		"hwDefy":
