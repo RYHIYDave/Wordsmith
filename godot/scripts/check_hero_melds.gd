@@ -223,7 +223,9 @@ func _case(id: String, i: int, side: String, c: String) -> String:
 			await _tick()
 		h.auto_whirl = false
 		h.kit.hold_auto = false
-	await _use_(i, 2.6 if need.has("last") or need.has("nth") or HM.T()["of"][id].has("finisher") else 1.2)
+	# (--longer=2.5: so many times as long, for a hero whose combo is long: the Spellslinger drawn new has six shots)
+	var longer: float = float(M._arg("longer")) if M._arg("longer") != "" else 1.0
+	await _use_(i, longer * (2.6 if need.has("last") or need.has("nth") or HM.T()["of"][id].has("finisher") else 1.2))
 	if blows:
 		_struck_by(0)
 		_struck_by(1)
