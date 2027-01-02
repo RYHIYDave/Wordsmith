@@ -165,7 +165,7 @@ func _dress() -> void:
 
 func _snap() -> Array:
 	var X = h.hw
-	var out: Array = [h.life, h.barrier, h.shield, h.shield_t, h.frenzy, h.frenzy_t, X.owed.duplicate(), X.melds.buffs.duplicate(true), X.pools.size(), h.cw.clouds.size(), 0.0, h._whirl_cd, h._lunge_cd,
+	var out: Array = [h.life, h.barrier, h.shield, h.shield_t, h.frenzy, h.frenzy_t, X.owed.duplicate(), X.melds.buffs.duplicate(true), [X.pools.size(), X.pools.reduce(func(t, p): return t + float(p["dur"]), 0.0)], h.cw.clouds.size(), 0.0, h._whirl_cd, h._lunge_cd,
 		h.kit.cd.duplicate() if h.kit != null and h.kit.get("cd") is Array else [], h.last.spirits.size(), h.last._next_id, h.cw.smoked.size(), h.last.surges.size() if h.last.get("surges") is Array else 0, h._last_swing, h.kit.get("swing_t") if h.kit != null else 0.0]
 	for c in h.cw.clouds:
 		out[10] += float(c["dur"])
