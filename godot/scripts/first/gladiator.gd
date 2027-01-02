@@ -148,9 +148,9 @@ func _wears(f: Dictionary) -> void:
 		_worn.self_modulate.a *= clampf(1.0 - (int(now["i"]) - 2) / 4.0, 0.0, 1.0)
 
 
-## THE SMEAR OF A TAP GOES ON WHILE THE GAME HOLDS THE HIT: it has the clock on the wall, not the game's, which stands nearly still then: its one or two pictures, each a thirtieth of a second, and then it
-## fades in two more, though he is still in the picture of the blow. Gone once, it does not come back in the same blow.
-const FADES := [0.6, 0.3]
+## THE SMEAR OF A TAP GOES ON WHILE THE GAME HOLDS THE HIT: it has the clock on the wall, not the game's, which stands nearly still then. The great one of the hit itself is there whole for a
+## thirtieth of a second and fades in two more, though he is still in the picture of the blow; the small one after it, where a blow has one, comes with his next picture, the weaker the longer the hold was.
+const FADES := [[1.0, 0.6, 0.3], [1.0, 0.6, 0.6, 0.3]]
 var _smear := {"blow": -1, "t": 0.0}
 var _tick := 0
 
@@ -179,11 +179,12 @@ func _on_air(real: float) -> Dictionary:
 	if not of.begins_with("tap"):
 		return h.art.frame(int(now["side"]), h.art.named(n), i)
 	_smear = {"blow": _blow, "t": float(_smear["t"]) + real if int(_smear["blow"]) == _blow else 0.0}
-	var j := maxi(i, int(float(_smear["t"]) * 30.0 + 0.01))
-	if j >= many + FADES.size():
+	var k := maxi(0, int(float(_smear["t"]) * 30.0 + 0.01) - i)
+	var F: Array = FADES[mini(i, 1)]
+	if k >= F.size():
 		return {}
-	var q: Dictionary = h.art.frame(int(now["side"]), h.art.named(n), mini(j, many - 1)).duplicate()
-	q["a"] = 1.0 if j < many else float(FADES[j - many])
+	var q: Dictionary = h.art.frame(int(now["side"]), h.art.named(n), i).duplicate()
+	q["a"] = F[k]
 	return q
 
 
