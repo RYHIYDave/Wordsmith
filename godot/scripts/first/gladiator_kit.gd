@@ -287,7 +287,7 @@ func _struck(row: Dictionary, near: Array) -> void:
 	_finished(1.0, near)
 
 
-## (Curtain Call) Each Showstopper begins the favour for the next with a third of it.
+## (the talent Thrown Roses) Each Showstopper begins the favour for the next with a third of it.
 func _finished(share: float, near: Array) -> void:
 	super(0.0 if h.has("glencore") else share, near)
 	if h.has("glencore"):

@@ -110,6 +110,9 @@ static func problem(a: String, b: String) -> String:
 static func lays(w: String) -> String:
 	if not on() or not is_base(w):
 		return "-"
+	# (THE MELDS OF THE SIX WORDS AND FINISHER: Smoking goes in for anyone; with what, words.gd meld_problem says)
+	if w == "smoking" and load("res://scripts/hero_melds.gd").on():
+		return ""
 	if not ClassWords.bought.has(owner_of(w)):
 		return "Only an owner of the %s melds %s" % [owner_of(w).capitalize(), w.capitalize()]
 	return ""

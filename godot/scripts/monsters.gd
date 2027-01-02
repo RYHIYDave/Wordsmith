@@ -736,6 +736,9 @@ func _shock_beat(dt: float) -> void:
 		var at: Vector2 = o.world
 		_tell(_melded({"t": "arc", "x0": s["x"], "y0": s["y"], "x1": at.x, "y1": at.y, "shock": true, "from": m.id if is_instance_valid(m) else -1, "to": o.id}, str(s["meld"])))
 		o.damage(float(s["dmg"]), "lightning", false, false, [], false, false, int(s["skill"]))
+		# (THE MELDS OF THE SIX WORDS: Jarring, each bolt of his Shock Staggers: hero_melds_rules.gd)
+		if is_instance_valid(hero) and hero.hw != null and is_instance_valid(o) and not o.dead:
+			hero.hw.melds.run("bolt", int(s["skill"]) if int(s["skill"]) in [0, 1, 2] else -1, {"m": o, "at": o.world})
 		shock_bolts += 1
 		told["from"].append([s["x"], s["y"]])
 		told["to"].append([at.x, at.y])
