@@ -1312,7 +1312,7 @@ func _land_move(mv: Dictionary, hero, dist: float) -> void:
 			if hero.alive and hero.world.distance_to(rg) <= MM.RING["radius"] * mgr.perils.wide(self):
 				harm_hero(hero, _roll() * mv["dmg"] * MM.RAMPAGE["slam"])
 			mgr.perils.drop(self, ["warn"])
-			if SmallTrolls.gives(self):
+			if SmallTrolls.slams(self):
 				SmallTrolls.slam(mgr.perils, rg)
 			else:
 				mgr.perils.ring(rg.x, rg.y, MM.RING["radius"])

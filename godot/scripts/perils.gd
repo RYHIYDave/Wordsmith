@@ -1133,7 +1133,7 @@ func _process(dt: float) -> void:
 						# (game.ts updateZones: what comes down is the game's own burst, its `blast`, of the blow's element: fx.ts)
 						var by: Dictionary = p.get("by", {})
 						# (THE TROLLS ANEW, off: the paving gives where the club lands, no burst and no ring over it: small_trolls.gd)
-						if SmallTrolls.gives(p.get("src")):
+						if SmallTrolls.slams(p.get("src")):
 							SmallTrolls.slam(self, Vector2(p["x"], p["y"]))
 							keep.append(list.pop_back())
 						elif hero.fx != null and is_instance_valid(hero.fx):
@@ -1142,7 +1142,7 @@ func _process(dt: float) -> void:
 							keep.append({"kind": "blast", "x": p["x"], "y": p["y"], "r": p["r"], "t": 0.0})
 						# (FORCE: the red troll redrawn's slam leaves its ring and cracks on the floor a while, as the green troll's
 						# rampage does: MM.RING)
-						if _Brute2F.forceful(p.get("src")) and not SmallTrolls.gives(p.get("src")):
+						if _Brute2F.forceful(p.get("src")) and not SmallTrolls.slams(p.get("src")):
 							keep.append({"kind": "ring", "x": p["x"], "y": p["y"], "r": p["r"], "t": 0.0})
 					stays = false
 				elif p.get("mark", false) and (not is_instance_valid(p["src"]) or p["src"].dead):

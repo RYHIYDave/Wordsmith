@@ -188,6 +188,11 @@ static func gives(src) -> bool:
 	return SMALL_TROLLS_ANEW and src != null and is_instance_valid(src) and src.get("trolls") is Dictionary and str(src.trolls.get("key", "")) in ["troll_brute", "troll_guard", "troll_chief"]
 
 
+## Whether the ground gives under the SLAM of `src`: one of these trolls, and the red troll too, who keeps the figure the owner picked (hold_list.gd) but not the old ring of cracks.
+static func slams(src) -> bool:
+	return gives(src) or SMALL_TROLLS_ANEW and src != null and is_instance_valid(src) and str(src.get("kind")) == "brute"
+
+
 static func slam_lies(P, p: Dictionary) -> void:
 	var t: float = p["t"]
 	var i := 8
