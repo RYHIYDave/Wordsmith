@@ -135,10 +135,12 @@ func place(r: Rect2, c: String, Ly: Dictionary) -> void:
 		Ly["root"].position.x -= roundf(44.0 * k)
 	if _first(c):
 		# (THE HEROES FIRST, first/first.gd: drawn new one is a hundred dots high where the old ones are seventy-five: three quarters of theirs, so that all stand as tall, and hair, hat and staff are in the window)
-		# (the Raven Queen, on top of the step above: a hair smaller, and a step to the right, so that it is the end of her train that leaves the window and not the scythe)
+		# (the Raven Queen, on top of the step above: a hair smaller)
 		k *= 0.72 if c == "necromancer" else 0.75
 		if c == "necromancer":
-			Ly["root"].position.x += roundf(7.0 * k)
+			# (ALL OF HER IN THE WINDOW: as she stands she is 185 dots broad, 97 of them before her to the blade's back, 88 behind her to the end of her train)
+			k = minf(k, (w.size.x - 8.0) / 185.0)
+			Ly["root"].position.x = roundf(clampf(w.size.x / 2.0 + 4.0 * k, 4.0 + 97.0 * k, w.size.x - 4.0 - 88.0 * k))
 		if c == "mage":
 			Ly["root"].position.x += roundf(6.0 * k)
 		# (and the Cannoneer's gun over his shoulder: boots and mouth of it in the window)
