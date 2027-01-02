@@ -92,7 +92,7 @@ export function scytheStuffs(c: Clay, view: PaintView): { steel: number; shaft: 
   };
 }
 /** Her left arm hangs under the cloak and is not painted. */
-export const folded = (s: Sk): boolean => !s.q.over && s.q.lon < 0.02 && s.q.wl < 0.06 && armOut(s) < 0.02;
+export const folded = (s: Sk): boolean => !s.q.over && s.q.lon < 0.02 && s.q.wl < 0.2 && armOut(s) < 0.1;
 export function build(s: Sk, view: PaintView, around: Around = {}): Clay {
   const R = viewOf(view).rows, c = new Clay(), hang = around.hang ?? hangIn(s.q);
   gleam = norm(add(mul(R[0], -0.75), mul(R[1], -0.65))); eyeward = norm(R[2] as V3); soft = norm(add(gleam, mul(eyeward, 0.8)));
