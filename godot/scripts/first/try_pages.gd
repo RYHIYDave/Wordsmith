@@ -20,6 +20,11 @@ func run(main, hero, d: String) -> void:
 	M.trial = 1
 	M.loot.words = {}
 	await ready(who, [])
+	# (--card=<a named weapon>: with it on his card)
+	if M._arg("card") != "":
+		M.loot.gear["mainhand"] = M.loot.unique_piece(M._arg("card"))
+		M.loot.derive()
+		h.dress(M.loot.gear["mainhand"])
 	M._kit_look()
 	await M._wait(0.5)
 	# the cards

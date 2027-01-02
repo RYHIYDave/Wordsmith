@@ -21,7 +21,7 @@ What is packed: the sheets named by a figure's own .json in FOLDERS (its `sheets
 baked_hero.gd read, the Golem's, and the effects' (fx/fx.json), which only perils.gd _sheet reads. Any other picture stays as it is.
 
 The list is one for all the sheets of a figure where 256 colours are enough for it, else each sheet's own.
-The file: "WSK3", width, height, bytes a dot, colours (four bytes each, the least first), the PNG's md5, the list's md5, the colours
+The file: "WSK3", width, height, bytes a dot, colours (four bytes each, the least first; none: `numbered`), the PNG's md5, the list's md5, the colours
 (RGBA), the dots (zstd). A sheet kept `whole`: four bytes a dot, no colours, then a WebP.
 
 ONE BODY, SEVEN WEAPONS (`sets`): a hero with each of his weapons is a figure of its own, and nearly the same body over again. Such figures' lists
@@ -92,7 +92,7 @@ def figures():
             if os.path.exists(f[:-5] + "_ink.png") or os.path.exists(f[:-5] + "-inks.png"):
                 # (painted one byte a dot, its list beside it: nothing to pack; ink.gd list_beside, heroes/six_art.gd)
                 continue
-            if ("inks" in j and (d not in FIRST or "keys" in j)) or os.path.basename(f) in OWN_SHADER:
+            if ("inks" in j and d not in FIRST) or os.path.basename(f) in OWN_SHADER:
                 # (the Demon painted anew: his pictures are places in a list of his own already, demon_inks.gd)
                 continue
             if not isinstance(j, dict) or "frames" not in j or not isinstance(j.get("sheets"), list):
@@ -491,9 +491,27 @@ def ink_of(rel):
     return os.path.join(MADE, rel[:-4] + ".ink")
 
 
+def numbered(p):
+    """Whether a sheet of FIRST is packed with its dots' own numbers, which the game goes by, and not by their colours: two of them may be one colour now and two with another weapon (the Gladiator, laid out as
+    the game keeps its six, tools/first/gladiator_lay.py: his .json has `keys`). Its pack has no colours (0), and the game gives it his list, as it does the PNG: heroes/six_art.gd."""
+    d = os.path.relpath(os.path.dirname(os.path.join(ASSETS, p)), ASSETS).replace(os.sep, "/")
+    of = os.path.join(ASSETS, d, os.path.basename(p).split("-")[0] + ".json")
+    if d not in FIRST:
+        return False
+    if of not in NUMBERED:
+        NUMBERED[of] = False
+        if os.path.exists(of):
+            with open(of, encoding="utf-8") as f:
+                NUMBERED[of] = "keys" in json.load(f)
+    return NUMBERED[of]
+
+
+NUMBERED = {}
+
+
 def inks_of(p):
     """The colours of a sheet painted one byte a dot (FIRST), by their numbers; None for any other."""
-    if os.path.relpath(os.path.dirname(p), ASSETS).replace(os.sep, "/") not in FIRST:
+    if numbered(p) or os.path.relpath(os.path.dirname(p), ASSETS).replace(os.sep, "/") not in FIRST:
         return None
     of = re.sub(r"-\d+\.png$", ".json", p)
     if of not in INKS:
@@ -519,6 +537,8 @@ ROUND = sorted(((dy, dx) for dy in range(-4, 5) for dx in range(-4, 5)), key=lam
 
 def dots(p):
     """The dots as the game has them once imported, a colour to four bytes; every wholly clear dot the same (nothing of it is ever seen)."""
+    if numbered(p):
+        return np.asarray(Image.open(p))
     own = inks_of(p)
     if own is not None:
         return own[np.asarray(Image.open(p).convert("L"))]
@@ -560,7 +580,7 @@ def kept(rel):
 
 
 def colours(rel):
-    if whole(rel):
+    if whole(rel) or numbered(rel):
         return rel, np.zeros(0, "<u4")
     flat = dots(os.path.join(ASSETS, rel)).ravel()
     return rel, np.unique(flat[np.flatnonzero(np.concatenate(([True], flat[1:] != flat[:-1])))])
@@ -589,7 +609,7 @@ def pack(job):
     flat = a.ravel()
     at = np.flatnonzero(np.concatenate(([True], flat[1:] != flat[:-1])))
     two = len(cols) > 256
-    places = np.repeat(np.searchsorted(cols, flat[at]).astype("<u2" if two else "u1"), np.diff(np.append(at, flat.size)))
+    places = flat if numbered(rel) else np.repeat(np.searchsorted(cols, flat[at]).astype("<u2" if two else "u1"), np.diff(np.append(at, flat.size)))
     body = zstandard.ZstdCompressor(level=LEVEL).compress(places.tobytes())
     listed = cols.astype("<u4").tobytes()
     os.makedirs(os.path.dirname(dst), exist_ok=True)
@@ -624,7 +644,7 @@ def check(rel):
         return rel, "it cannot be opened"
     a = dots(src)
     p = np.frombuffer(raw, "<u2" if two == 2 else "u1")
-    if a.shape != (h, w) or p.size != a.size or not np.array_equal(cols[p].reshape(h, w), a):
+    if a.shape != (h, w) or p.size != a.size or not np.array_equal((p if numbered(rel) else cols[p]).reshape(h, w), a):
         return rel, "NOT THE SAME PICTURE"
     return rel, ""
 

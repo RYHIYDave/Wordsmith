@@ -143,6 +143,11 @@ func run(main, hero, d: String) -> void:
 	M.get_tree().process_frame.connect(_still)
 	for w in (Array(M._arg("arms").split(",")) if M._arg("arms") != "" else ["greatsword"]) if who == "warrior" else [""]:
 		await ready(who, [w] if w != "" else [])
+		# (--arms=two: the Gladiator with two swords)
+		if who == "gladiator" and M._arg("arms") != "":
+			preload("res://scripts/heroes/six_arms.gd").arm(M.loot, M._arg("arms"))
+			M.loot.derive()
+			h.dress(M.loot.gear["mainhand"], M.loot.gear["offhand"])
 		M._kit_look()
 		h.unhurt = true
 		h.world = room

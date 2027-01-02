@@ -10,7 +10,7 @@ const Skins := preload("res://scripts/skins.gd")
 const Ink := preload("res://scripts/ink.gd")
 ## {hero: [the side on his card, the side in the bag (baked_hero.gd SIDES), the list he makes ready in, how large on the card and in the bag (1: a dot of his as a dot of the others')]}. A hero
 ## who is not here is shown as he was, till his own helper has looked at him there.
-## With these in his hands he stands in the bag as he does in town: the Rainwalker's cloud hangs before his eyes as he stands ready, and in town it is over his shoulder.
+## With these in his hands he stands in the bag and on his card as he does in town: the Rainwalker's cloud hangs before his eyes as he stands ready, and in town it is over his shoulder.
 const AT_EASE := ["ranger-rainwalker"]
 const HOW := {"ranger": [0, 0, "rally", 0.75, 0.8]}
 
@@ -38,6 +38,8 @@ static func _of(cls: String, item, arms := ""):
 	var s: Dictionary = Skins.worn(cls, item, arms)
 	if not s.is_empty():
 		it.over = First._file(str(s["group"]).replace("-", "_"))
+		if str(s["group"]) in AT_EASE:
+			it.stands = "town_stand"
 	it.ready = str(HOW[cls][2])
 	return it
 
@@ -56,7 +58,7 @@ static func card(cls: String, main, ready_n: int):
 	var it = _of(cls, item)
 	if it != null:
 		it.side = int(HOW[cls][0])
-		it.large = float(HOW[cls][3])
+		it.large = float(HOW[cls][3]) * (0.9 if it.stands != "stand" else 1.0)
 		it._ready_n = ready_n
 	return it
 

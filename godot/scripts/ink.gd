@@ -195,6 +195,9 @@ class Loader extends ResourceFormatLoader:
 		if _bare:
 			return img_
 		var tex := ImageTexture.create_from_image(img_)
+		if n == 0:
+			# (its dots are numbers of its hero's own list, which whoever shows him gives it: pack_pictures.py `numbered`)
+			return tex
 		tex.set_meta(&"ink_list", list_of(b.slice(36, 52).hex_encode(), b.slice(52, at)))
 		return tex
 

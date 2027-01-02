@@ -120,6 +120,20 @@ def lay_arena(hero, group):
     told(group, 'nothing always held', len(files), len(J['inks']), [Image.open(f'{TO}/{f["sheet"]}').size for f in files])
 
 
+def once(group):
+    """A sheet that is another's byte for byte (his hold by its old name is the net's) is that one's file."""
+    J, had = json.load(open(f'{TO}/{group}.json')), {}
+    for p in J['packs']:
+        if os.path.exists(f'{TO}/{p["sheet"]}'):
+            one = had.setdefault(open(f'{TO}/{p["sheet"]}', 'rb').read(), p['sheet'])
+            if one != p['sheet']:
+                for q in (p['sheet'], p['sheet'] + '.import'):
+                    if os.path.exists(f'{TO}/{q}'):
+                        os.remove(f'{TO}/{q}')
+                p['sheet'] = one
+    json.dump(J, open(f'{TO}/{group}.json', 'w'), separators=(',', ':'))
+
+
 def told(group, first, packs, inks, sizes):
     big = sorted((w * h for w, h in sizes), reverse=True)
     print(group, first + ';', packs, 'packs, together', sum(big) >> 20, 'MB, the largest', round(big[0] / 1048576, 2), 'MB;', inks, 'colours;', round(sum(os.path.getsize(f'{TO}/{f}') for f in os.listdir(TO) if f.startswith(group) and not f.endswith('.import')) / 1048576, 1), 'MB on the disk')
@@ -235,3 +249,4 @@ def lay(hero, group):
 for who, name, how in [('gladiator', 'gladiator_anew', lay), ('gladiator-two', 'gladiator_two_anew', lay), ('gladiator-arena', 'gladiator_arena_anew', lay_arena), ('gladiator-arenatwo', 'gladiator_two_arena_anew', lay_arena)]:
     if len(sys.argv) < 2 or who in sys.argv[1:]:
         how(who, name)
+        once(name)

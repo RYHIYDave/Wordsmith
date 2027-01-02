@@ -1042,7 +1042,7 @@ func _draw_fig(cls: String, part: String, n: Node2D) -> void:
 			j += 1
 	else:
 		n.draw_texture_rect_region(tex.atlas, Rect2(-ax * u, -ay * u, w * u, h * u), tex.region, mod)
-	FirstShown.draw_over(n, f, Vector2.ZERO, u, &"cards", mod)
+	FirstShown.draw_over(n, f, Vector2.ZERO, u, StringName("cards " + cls), mod)
 	F["tails"].draw_on(n, 0.0, 0.0, true, u, mod)
 
 
