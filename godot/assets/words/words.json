@@ -52,7 +52,7 @@
    "attr": "dex",
    "element": null,
    "about": "The word of venom. A slow death.",
-   "frontText": "Converts attack damage to poison damage. 25% increased poison damage. On hit, apply Poison. Poison: Apply 20% of attack damage as poison damage over 4 seconds. Stacks up to 4 times.",
+   "frontText": "Converts attack damage to poison damage. 25% increased poison damage. On hit, apply Poison. Poison: Apply 20% of attack damage as poison damage over 4 seconds, up to 45% with Dexterity. Stacks up to 4 times.",
    "behindText": "Leaves a Poison Cloud for 5 seconds. Poison Cloud: Enemies within Poison Cloud take 25% of attack damage as poison damage per second, and for 2 seconds after leaving.",
    "monsterText": "On hit, take 60% of the monster's damage as poison damage over 4 seconds."
   },
@@ -510,7 +510,7 @@
    "element": "fire",
    "about": "Flame and Poison, melded.",
    "frontText": "Burning poisoned enemies give off a toxic cloud.",
-   "behindText": "Leaves Burning Ground (Burn: 22.5% of attack damage) and a Poison Cloud (19% of attack damage per second). When a Burning enemy enters the Poison Cloud, the Poison Cloud explodes for 100% of attack damage as fire damage.",
+   "behindText": "Leaves Burning Ground (Burn: 22.5% of attack damage) and a Poison Cloud (25% of attack damage per second). When a Burning enemy enters the Poison Cloud, the Poison Cloud explodes for 100% of attack damage as fire damage.",
    "monsterText": "Converts attack damage to fire damage, burns you, poisons you. On death, leaves a poison cloud within 1.6m for 6 seconds that deals 30% of attack damage per second. If a Burning enemy or a Burning hero enters the cloud, the cloud explodes within 2.2m for 200% of attack damage as fire damage."
   },
   "hailstorm": {
@@ -543,8 +543,8 @@
    "attr": "int",
    "element": "frost",
    "about": "Frost and Poison, melded.",
-   "frontText": "Converts 50% of attack damage to poison damage and 50% to frost damage. 19% increased poison and frost damage, applies Poison (15% of attack damage) and Chill (22.5% slower). Chilled enemies take 15% of attack damage as frost damage per second, or 30% while Frozen. When Chill ends, Chill spreads to nearby enemies.",
-   "behindText": "Leaves Frozen Ground (Slowed by 22.5%) and a Poison Cloud (19% of attack damage per second). Enemies within Frozen Ground are Poisoned. Frozen Ground creeps toward the nearest enemy.",
+   "frontText": "Converts 50% of attack damage to poison damage and 50% to frost damage. 19% increased poison and frost damage, applies Poison (10% to 30% of attack damage) and Chill (22.5% slower). Chilled enemies take 15% of attack damage as frost damage per second, or 30% while Frozen. When Chill ends, Chill spreads to nearby enemies.",
+   "behindText": "Leaves Frozen Ground (Slowed by 22.5%) and a Poison Cloud (20% of attack damage per second). Enemies within Frozen Ground are Poisoned. Frozen Ground creeps toward the nearest enemy.",
    "monsterText": "Poisons you for 60% of the monster's damage over 4 seconds, converts attack damage to frost damage, slows you by 30% for 2 seconds. While you are slowed, take 20% of the monster's damage per second. While you are slowed within 6m, every 1.5 seconds you cannot act for 0.5 seconds."
   },
   "contagion": {
@@ -560,8 +560,8 @@
    "attr": "int",
    "element": "lightning",
    "about": "Lightning and Poison, melded.",
-   "frontText": "Converts 50% of attack damage to poison damage and 50% to lightning damage. 19% increased poison and lightning damage, applies Poison (15% of attack damage) and Shock (30% of attack damage). Shock bolts apply Poison.",
-   "behindText": "Leaves Shocked Ground (Shock: 30% of attack damage) and a Poison Cloud (19% of attack damage per second). Every 0.5 seconds, lightning strikes an enemy within Poison Cloud for 50% of attack damage.",
+   "frontText": "Converts 50% of attack damage to poison damage and 50% to lightning damage. 19% increased poison and lightning damage, applies Poison (10% to 30% of attack damage) and Shock (30% of attack damage). Shock bolts apply Poison.",
+   "behindText": "Leaves Shocked Ground (Shock: 30% of attack damage) and a Poison Cloud (10% of attack damage per second). Every 0.5 seconds, lightning strikes an enemy within Poison Cloud for 50% of attack damage.",
    "monsterText": "Converts attack damage to lightning damage, makes you take 20% more damage for 3 seconds, poisons you for 60% of the monster's damage over 4 seconds. On death, leaves a cloud within 1.5m for 5 seconds that deals 12% of the monster's damage as lightning damage every 0.7 seconds."
   },
   "demolition": {
@@ -645,8 +645,8 @@
    "attr": "dex",
    "element": null,
    "about": "Poison and Volatile, melded.",
-   "frontText": "Converts attack damage to poison damage. 19% increased poison damage, applies Poison (15% of attack damage), enemies killed explode for 12% of the enemy's life. Poisoned enemies that die spread Poison to enemies within 2m.",
-   "behindText": "Leaves a Poison Cloud (19% of attack damage per second) and a Volatile Rune. Volatile Rune detonates after 1.3 seconds into a Poison Cloud.",
+   "frontText": "Converts attack damage to poison damage. 19% increased poison damage, applies Poison (10% to 30% of attack damage), enemies killed explode for 12% of the enemy's life. Poisoned enemies that die spread Poison to enemies within 2m.",
+   "behindText": "Leaves a Poison Cloud (20% of attack damage per second) and a Volatile Rune. Volatile Rune detonates after 1.3 seconds into a Poison Cloud.",
    "monsterText": "Poisons you for 60% of the monster's damage over 4 seconds, explodes on death for 150% of the monster's damage within 1.8m. On death, leaves a poison cloud within 2m for 5 seconds that deals 30% of the monster's damage per second."
   },
   "siphon": {
@@ -662,8 +662,8 @@
    "attr": "dex",
    "element": null,
    "about": "Leech and Poison, melded.",
-   "frontText": "Converts attack damage to poison damage. 19% increased poison damage, applies Poison (15% of attack damage), heals 1 life per enemy hit. Your Poison heals you for 30% of the Poison's damage.",
-   "behindText": "Leaves a Poison Cloud (19% of attack damage per second). Kills have a 35% chance to drop a Life Orb. Your Poison heals you for 15% of the Poison's damage. Enemies that die Poisoned heal you for 15% of attack damage.",
+   "frontText": "Converts attack damage to poison damage. 19% increased poison damage, applies Poison (15% to 45% of attack damage), heals 1 life per enemy hit. Your Poison heals you for 30% of the Poison's damage.",
+   "behindText": "Leaves a Poison Cloud (45% of attack damage per second). Kills have a 35% chance to drop a Life Orb. Your Poison heals you for 15% of the Poison's damage. Enemies that die Poisoned heal you for 15% of attack damage.",
    "monsterText": "Heals on hit for 100% of the damage dealt, poisons you for 60% of the monster's damage over 4 seconds. While you are poisoned, your healing is 50% less, and within 6m the monster drains 1 life from you every 0.8 seconds, healing 2."
   },
   "cauterize": {
@@ -846,7 +846,7 @@
    "attr": "dex",
    "element": null,
    "about": "Two Poison, melded: Poison, Rank II.",
-   "frontText": "Converts attack damage to poison damage. 37.5% increased poison damage. On hit, apply Poison. Poison: Apply 30% of attack damage as poison damage over 4 seconds. Stacks up to 4 times.",
+   "frontText": "Converts attack damage to poison damage. 37.5% increased poison damage. On hit, apply Poison. Poison: Apply 30% of attack damage as poison damage over 4 seconds, up to 45% with Dexterity. Stacks up to 4 times.",
    "behindText": "Leaves a Poison Cloud for 5 seconds. Poison Cloud: Enemies within Poison Cloud take 37.5% of attack damage as poison damage per second, and for 2 seconds after leaving.",
    "monsterText": "On hit, take 90% of the monster's damage as poison damage over 4 seconds."
   }
@@ -2043,7 +2043,7 @@
    "rupture": {
     "reach": 2,
     "share": 1,
-    "cloud": 0.25,
+    "cloud": 0.1,
     "wait": 1.3
    }
   },

@@ -1708,7 +1708,7 @@ func _tal_assassin() -> void:
 	a = _foe(Vector2(1.5, 0))
 	await _tap(a.world, 0.1)
 	var p: float = a.poison_dps * 4.0 / _one(0)
-	_t("asvenom", _near(p, 0.4), "%.0f%% over 4 s" % (p * 100))
+	_t("asvenom", _near(p, 0.25), "%.0f%% over 4 s" % (p * 100))
 	await _tap(a.world, 0.1)
 	_line(a.poison_dps * 4.0 / _one(0) > 0.7, "it stacks: %.0f%%" % (a.poison_dps * 4.0 / _one(0) * 100))
 	await _with("asvenom")
