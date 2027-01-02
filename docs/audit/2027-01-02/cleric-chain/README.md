@@ -1,30 +1,26 @@
-# The Cleric: her flail's chain is alive after a swing (bare, not baked)
+# The Cleric: her flail's chain is alive after a swing
 
 The owner, of her film: “The mace chain gets pretty stiff after the swings.  Besides that she’s good”.
 
-- `1_bare.mp4` (11.9 s): over, as it was; under, new. Left from the front right, right from behind left. The three taps and back to her stand; a run and a stop; Judgement brought down, heaved up, settled: at the
-  game's pace (7.9 s). Then at a third of it: the twenty pictures from the first hit on, and the heave out of the floor.
-- `2_bare_slow.mp4` (23.8 s): all of it at a third of the pace (it does not go into the twelve seconds).
-- `3_numbers.txt`: every list, before and now, and by each of the eight sides (`SIDES=1 npx tsx tools/first/cleric_chain.ts`).
+- `6_film.mp4` (17 s): the game itself: three taps and home, a run and a stop, Judgement, a small crowd.
+- `4_worst_1.png` to `_4.png`, `4_worst.txt`: NO CLIPPING: of every list the picture in which iron or chain comes nearest to her, from all eight sides, four times enlarged (a row a list, in the order of the text).
+- `5_clipping.txt`: every list measured (`npx tsx tools/first/cleric_clip.ts`). `3_numbers.txt`: how far the chain is from a rod (`tools/first/cleric_chain.ts`).
+- `1_bare.mp4`, `2_bare_slow.mp4`: the first look, bare, today's over the new; taken before the clipping was mended.
 
-How: `src/art/first/cleric_chain.ts` works the chain out: five links and an iron head, with weight, the speed the blow leaves them, the fist's pull, the floor, her body and the shield. In the hit and the three
-pictures before it the iron is where it was keyed (the third blow's hit is its whole turn, pictures 10 to 13: let go from 13 on). New is one list, `settle` (36 pictures of her stand as it is), in which the iron swings out after every way into standing.
+HOW: `src/art/first/cleric_chain.ts` works it out: five links and an iron head, with weight, the speed the blow leaves them, the fist's pull, the floor, her body, her cloth as it lies in each picture, the shield. In
+the hit and the three pictures before it the iron is where it was keyed (the third blow's hit is its whole turn, pictures 10 to 13). `settle`, 36 pictures, is new: as she comes to stand the iron swings out and hangs.
 
-How far the links lie off the straight line from haft to iron, dots, outside the hit and the three pictures before it (mean; and pictures under one dot):
+CLIPPING, against the surfaces the painter lays, all 1116 pictures: 0 through anything; iron 0.0 and spikes 0.0 deep, links 0.3 of a dot at the most (one picture of the roll). As it was keyed, measured the same way, 59
+clip (iron 5.8, spikes 11.1). Her three better heads: 0 pictures over half a dot.
 
-| list | was | now |
-|---|---|---|
-| tap1 | 0.0 (45 of 45) | 2.4 (8) |
-| tap2 | 0.0 (45 of 45) | 3.5 (4) |
-| tap3 | 0.0 (22 of 22) | 2.8 (2) |
-| Judgement down | 0.0 (14 of 14) | 9.5 (0) |
-| Judgement up | 0.0 (21 of 21) | 6.3 (0) |
-| ward let go | 0.0 (21 of 21) | 4.1 (1) |
-| run | 0.0 (16 of 16) | 2.2 (3) |
-| stand | 0.0 (60 of 60) | 2.1 (0) |
-| settle | (new) | 2.0 (1) |
+OFF THE STRAIGHT LINE, dots, mean (pictures under one dot), outside the hit and the three pictures before it; it was 0.0 in all of these:
+tap1 2.1 (8 of 45), tap2 3.5 (0 of 45), tap3 2.8 (2 of 22), Judgement down 9.5 (0 of 14) and up 7.1 (0 of 21), ward let go 4.5 (0 of 21), run 2.7 (2 of 16), stand 2.1 (0 of 60), settle 2.0 (1 of 36).
 
-Iron in her body, in the shield, between her knees: none, in any list. In the floor: 0.1 of a dot at the most (the ward on the march). Over her face: nowhere it was not before.
+FORCE CARDS: strikes to the second decimal as they were. Wind-up of tap1 1.42 (was 1.37), of tap3 1.51 (was 0.95). The four still say FAIL with the same counts as before.
 
-Force cards: the strikes are the same to the second decimal. All four say FAIL, before and now, with the same counts (tap1 16 of 20, tap2 9 of 11, tap3 13 of 20, Judgement 15 of 19): they are smaller than her old
-blows. One number moved: tap1's wind-up path, 1.37 to 1.18, because the fist now goes first and the iron comes after.
+IN THE GAME: `settle` gives way in the next picture to a tap, a hold, a roll, a step and Judgement (`--only=firstfilm --of=cleric --act=settle`).
+
+CHANGED BESIDE THE CHAIN, and nothing else of her: the haft is turned a little in her fist in the roll (its end was in her face) and in town (its end was inside her shoulder's steel).
+
+WEAK: as the bow goes over from one side to the other the chain is straight for a picture. In the roll the iron goes far in one picture (54 dots more or less than in the one before; 32 before). After the first blow, from the front
+right, three pictures (26 to 28) show less than a third of the iron. In town she hardly swings it.
