@@ -209,8 +209,8 @@ func on_event(e: Dictionary) -> bool:
 			if e["big"]:
 				_dust(e["x"], e["y"], 5 if e["sixth"] else 3, 1.0)
 				_stone(e["x"], e["y"], 5 if e["sixth"] else 2)
-			# (THE SIXTH, as on her machines' page: a burst of her cyan as high as they are, the floor lit by it; with coils for fists it is a beam)
-			if e["sixth"] and kit.arm_of() != "tesla" and kit.h.fx != null and is_instance_valid(kit.h.fx) and kit.h.fx.Kit.ON:
+			# (THE SIXTH, as on her machines' page: a burst of her cyan as high as they are, the floor lit by it)
+			if e["sixth"] and kit.h.fx != null and is_instance_valid(kit.h.fx) and kit.h.fx.Kit.ON:
 				kit.h.fx.kit.pile("hell").blast(float(e["x"]), float(e["y"]), 2.3, true)
 			return true
 		"rollerOver":

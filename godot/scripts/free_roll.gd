@@ -465,8 +465,8 @@ func _leaves(kind: String, from: Vector2, to: Vector2, dir: Vector2) -> void:
 	if wears("hollowcrown") and h.wakes != null and is_instance_valid(h.wakes) and ready_("snare"):
 		wait("snare")
 		h.wakes.add_snare(-1, from, _holds_for())
-	# TRAP ROLL, MINEFIELD: on any roll of his (THE HAIR TRIGGER lays the one trap too)
-	if h.cls == "ranger" and (h.has("lightstep") or wears("hairtrigger")) and ready_("trap"):
+	# TRAP ROLL, MINEFIELD: on any roll of his (THE HAIR TRIGGER lays the one trap too, and so does POISON TRAPS: without it that talent alone did nothing)
+	if h.cls == "ranger" and (h.has("lightstep") or h.has("poisontraps") or wears("hairtrigger")) and ready_("trap"):
 		wait("trap")
 		var k: float = 1.2 * float(h.loadout.r(2)["count_dmg"]) * BigTalents.Aimed.of_tap(h)
 		K._lay_trap(2, from, k)
