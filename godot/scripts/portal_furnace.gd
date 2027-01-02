@@ -109,7 +109,6 @@ static func cleared(map, id: int) -> bool:
 static func furnish(main) -> void:
 	var map = main.map
 	if Great.laid:
-		Great.furnish(main)
 		return
 	if side.is_empty() or main.look == null:
 		return

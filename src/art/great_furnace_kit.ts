@@ -5,6 +5,7 @@
 import * as A from './solid/world';
 import type { RGB, Stuff } from './solid/world';
 import type { F3 } from './solid/shapes';
+import { noise } from './solid/shapes';
 import { INK } from './coals';
 
 const mx = Math.max, mn = Math.min, ab = Math.abs;
@@ -24,7 +25,8 @@ export const STUFFS: Stuff[] = [
   ...[0, 1, 2, 3].map((): Stuff => ({ steady: true, tones: [[66, 16, 26], [104, 22, 26], [148, 32, 24], [194, 52, 22], [230, 86, 24], [248, 130, 36], [255, 178, 64], [255, 220, 124], [255, 246, 208]] })),
 ];
 /** The light on them: ember red to orange (the second row of a stuff), white-gold (the third). */
-export const EMBER: RGB[] = [[30, 10, 18], [54, 16, 22], [96, 26, 25], [156, 45, 26], [204, 76, 28], [230, 106, 38], [244, 142, 58], [250, 176, 88], [255, 214, 138]];
+/* (its low tones are brown: the light dies away into the floor, it does not end at a line) */
+export const EMBER: RGB[] = [[30, 12, 18], [50, 20, 24], [84, 40, 36], [126, 72, 56], [176, 74, 36], [218, 98, 36], [244, 142, 58], [250, 176, 88], [255, 214, 138]];
 export const GOLD: RGB[] = [[60, 20, 20], [96, 34, 24], [150, 56, 26], [206, 92, 30], [242, 134, 40], [252, 162, 56], [255, 204, 108], [255, 230, 160], [255, 248, 218]];
 export function colours(): void {
   A.colours(STUFFS, EMBER, (c) => c, { below: { ramp: GOLD, mix: [0, 0.82, 0.86] } });
@@ -40,38 +42,55 @@ export type Rim = { x0: number; y0: number; x1: number; y1: number; d: (x: numbe
 export type Wash = { face: 'x' | 'y'; p: number; c: number; /** (the mouth's middle along the wall) */ at: number; out: number; e: (u: number, z: number) => number; r: number; k: number };
 let washes: Wash[] = [], fans: Fan[] = [], rims: Rim[] = [], fcell = new Map<number, Fan[]>(), rcell = new Map<number, Rim[]>();
 export const wash = (q: Wash): void => { washes.push(q); };
-export const dark = (): void => { washes = []; fans = []; rims = []; fcell = new Map(); rcell = new Map(); holes = new Set(); };
+export const dark = (): void => { washes = []; fans = []; rims = []; fcell = new Map(); rcell = new Map(); holes = new Set(); specks = new Set(); };
 export const fanList = (): Fan[] => fans;
 export const rimList = (): Rim[] => rims;
 const over = <T>(m: Map<number, T[]>, q: T, x0: number, y0: number, x1: number, y1: number): void => { for (let j = Math.floor(y0); j <= y1; j++) for (let i = Math.floor(x0); i <= x1; i++) { const c = j * 4096 + i, l = m.get(c); if (l) l.push(q); else m.set(c, [q]); } };
 export function fan(q: Fan): void {
   fans.push(q);
-  const w = q.half + q.far * q.wide + 1;
-  if (q.face === 'y') over(fcell, q, q.c - w, q.p - 1, q.c + w, q.p + q.far + 1); else over(fcell, q, q.p - 1, q.c - w, q.p + q.far + 1, q.c + w);
+  const w = (q.half * 1.02 + q.far * q.wide) * 1.25 + 1, far = q.far * 1.1;
+  if (q.face === 'y') over(fcell, q, q.c - w, q.p - 1, q.c + w, q.p + far + 1); else over(fcell, q, q.p - 1, q.c - w, q.p + far + 1, q.c + w);
 }
-export function rim(q: Rim): void { rims.push(q); over(rcell, q, q.x0 - q.r, q.y0 - q.r, q.x1 + q.r, q.y1 + q.r); }
+export function rim(q: Rim): void { rims.push(q); over(rcell, q, q.x0 - q.r * 1.7, q.y0 - q.r * 1.7, q.x1 + q.r * 1.7, q.y1 + q.r * 1.7); }
 /** A round one. */
 export const glow = (x: number, y: number, z: number, own: number, r: number, k = 1): void => rim({ x0: x - own, y0: y - own, x1: x + own, y1: y + own, d: (a, b) => Math.hypot(a - x, b - y) - own, r, k, z });
 
-/** How far out of a fan's middle a place is: 0 at the sill, 1 at its edge. (One smooth line: a tongue, its sides running out from the mouth's own.) */
-export function fanAt(q: Fan, x: number, y: number): number {
+/** HOW STRONG A FAN IS at a place: 1 at the sill, 0 where the last of it is gone. NO STENCIL: the fire looks out between the coals heaped on its sill, so it goes out over the
+ *  floor in tongues, one long, its neighbour short, dark between two of them where a lump stands in its way; farther out it frays along its own rays and is gone in no line.
+ *  `torn`: as it lies on a floor; else its calm body (what stands in it, and what the game asks: furnace_anew.gd has the same sum). */
+export function fanAt(q: Fan, x: number, y: number, torn = true): number {
   const u = q.face === 'y' ? x - q.c : y - q.c, w = (q.face === 'y' ? y : x) - q.p;
-  if (w < -0.6 || w > q.far) return 9;
-  const t = mx(0, w) / q.far, side = (q.half + mx(0, w) * q.wide) * Math.sqrt(mx(0.0001, 1 - t * t * t));
-  const a = ab(u) / side;
-  return a > 1 ? 9 : 1 - (1 - t) * Math.sqrt(mx(0, 1 - a ** 5));
+  if (w < -0.6 || w > q.far * 1.1) return 0;
+  const t = mx(0, w) / q.far, a = u / (q.half * 1.02 + mx(0, w) * q.wide), side = ab(a);
+  if (side > 1.25) return 0;
+  const sd = q.c * 1.7 + q.p * 0.9, lobe = noise(a * 2.3 + 20, sd + 3, 61) * 0.62 + noise(a * 5.2 + 40, sd + 9, 62) * 0.38, calm = (1 - 0.3 * side * side) * (1 - mx(0, side - 0.62) / 0.63);
+  const reach = mx(0.12, (0.5 + 0.95 * (torn ? lobe : 0.5)) * calm);
+  let v = 1 - t / reach;
+  // (close to the sill it is whole from side to side)
+  v = mx(v, 1 - mx(0, w) / (q.half * 1.5) - mx(0, side - 0.9) * 4);
+  if (torn) {
+    // (along its rays, straight out from the mouth: near the sill hardly, out at the end to shreds)
+    const fray = mn(1, 0.12 + t * 1.5);
+    v += fray * ((noise(a * 9 + 60, w * 0.13 + sd, 63) - 0.5) * 0.34 + (noise(a * 21 + 60, w * 0.22 + sd, 64) - 0.5) * 0.12 + (noise(x * 0.5 + 9, y * 0.5 + 9, 65) - 0.5) * 0.16);
+    v -= mx(0, side - 0.7) * 0.9 * noise(w * 0.5 + 30, sd + (a < 0 ? 5 : 0), 66);
+    // (and under the tongues the whole of it, faint: the room's air is warm as far as the fire sees)
+    v = mx(v, 0.27 * (1 - t / 0.95) * (1 - side * side * 0.75) + (noise(x * 0.7 + 50, y * 0.7 + 50, 69) - 0.5) * 0.07 + (noise(a * 7 + 80, w * 0.2 + sd, 70) - 0.5) * 0.1 * fray);
+  }
+  return mx(0, mn(1, v));
 }
-/** The steps: how far out each ends. */
-export const STEPS = [0.2, 0.46, 0.74, 1];
-/** How strong the light is on a dot, 0 to 4: its steps. */
+/** Its steps (strength, light): white-gold, gold, orange, ember, deep ember, the last breath of it, brown. */
+export const STEPS: [number, number][] = [[0.8, 4], [0.62, 3.5], [0.44, 3], [0.28, 2], [0.14, 1], [0.03, 0.5]];
+const step = (v: number): number => { for (const [a, l] of STEPS) if (v > a) return l; return 0; };
+/** How strong the light is on a dot, 0 to 4, by halves. */
 type Free = (dx: number, dy: number, dz: number, far: number) => boolean;
 export function lightAt(x: number, y: number, z: number, nx: number, ny: number, nz: number, flat: boolean, free: Free, what = 0): number {
   let best = 0;
-  const c = Math.floor(y) * 4096 + Math.floor(x);
+  const c = Math.floor(y) * 4096 + Math.floor(x), stone = flat ? (FIELD.stone() - 0.5) : 0;
   for (const q of fcell.get(c) ?? []) {
-    const e = fanAt(q, x, y);
-    if (e > 1) continue;
-    let l = e < STEPS[0] ? 4 : e < STEPS[1] ? 3 : e < STEPS[2] ? 2 : 1;
+    const e = fanAt(q, x, y, flat);
+    // (stone by stone: one takes a little more of it than the next, most of all where there is little left)
+    let l = e <= 0 ? 0 : step(e + stone * (0.05 + 0.09 * (1 - e)));
+    if (l <= 0) continue;
     l = mn(l, q.k);
     // (toward the mouth's own fire: the nearest place of its sill, some way up)
     const u = q.face === 'y' ? x - q.c : y - q.c, w = mx(0.05, (q.face === 'y' ? y : x) - q.p), to = mx(-q.half * 0.55, mn(q.half * 0.55, u * 0.35)) - u, up = q.from + q.high * 0.45 - z;
@@ -89,11 +108,11 @@ export function lightAt(x: number, y: number, z: number, nx: number, ny: number,
   for (const q of rcell.get(c) ?? []) {
     if (q.floor && !flat) continue;
     const d = q.d(x, y);
-    if (d > q.r || (what === 3 && !flat && d < 0.02)) continue; // (nothing is lit by what it is part of)
+    if (d > q.r * 1.7 || (what === 3 && !flat && d < 0.02)) continue; // (nothing is lit by what it is part of)
     // (on a wall or a thing beside it: as round as on the floor, and only on the side that looks to it)
-    const e = flat ? d : Math.hypot(mx(0, d), mx(0, z - q.z));
+    const e = flat ? d + ((noise(x * 0.9 + 70, y * 0.9 + 70, 67) - 0.5) * 0.9 + stone * 0.55) * q.r * mn(1, mx(0, d) / (q.r * 0.3)) : Math.hypot(mx(0, d), mx(0, z - q.z));
     if (e > q.r) continue;
-    let l = (e < q.r * 0.42 ? 2 : 1) + q.k - 1;
+    const l = mx(0.5, (e < q.r * 0.16 ? 2 : e < q.r * 0.4 ? 1 : 0.5) + (e < q.r * 0.66 ? q.k - 1 : mx(0, q.k - 1.5)));
     if (!flat && what === 3) {
       const h = 0.05, gx = q.d(x + h, y) - q.d(x - h, y), gy = q.d(x, y + h) - q.d(x, y - h), g = Math.hypot(gx, gy) || 1, s = ((-gx * nx - gy * ny) / g) * 0.8 - nz * 0.3 * Math.sign(z - q.z) + 0.15;
       if (s < 0.05) continue;
@@ -111,7 +130,7 @@ export function lightAt(x: number, y: number, z: number, nx: number, ny: number,
   return best;
 }
 /** NO HOLES IN THE LIGHT: a scrap of floor no larger than a stride and a half, dark between two fires' lights, belongs to them (told by the eighth of a tile). */
-let holes = new Set<number>();
+let holes = new Set<number>(), specks = new Set<number>();
 export function close(floor: (x: number, y: number) => boolean): void {
   const N = 8, M = 32768, lit = new Map<number, number>(), any: Free = () => true;
   const of = (i: number, j: number): number => { const k = j * M + i, was = lit.get(k); if (was !== undefined) return was; const x = (i + 0.5) / N, y = (j + 0.5) / N, v = !floor(x, y) ? 2 : lightAt(x, y, 0.05, 0, 0, 1, true, any) > 0 ? 1 : 0; lit.set(k, v); return v; };
@@ -121,11 +140,21 @@ export function close(floor: (x: number, y: number) => boolean): void {
     if (seen.has(j0 * M + i0) || of(i0, j0) !== 0) continue;
     const Q = [j0 * M + i0], part = new Set(Q);
     let light = 0, wall = 0;
-    for (let n = 0; n < Q.length && Q.length <= 110; n++) { const i = Q[n] % M, j = Math.floor(Q[n] / M); for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const v = of(i + x, j + y), k = (j + y) * M + i + x; if (v === 1) light++; else if (v === 2) wall++; else if (!part.has(k)) { part.add(k); Q.push(k); } } }
+    for (let n = 0; n < Q.length && Q.length <= 150; n++) { const i = Q[n] % M, j = Math.floor(Q[n] / M); for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const v = of(i + x, j + y), k = (j + y) * M + i + x; if (v === 1) light++; else if (v === 2) wall++; else if (!part.has(k)) { part.add(k); Q.push(k); } } }
     for (const k of Q) seen.add(k);
-    if (Q.length <= 110 && light > wall * 6) for (const k of Q) holes.add(k);
+    if (Q.length <= 150 && light > wall * 6) for (const k of Q) holes.add(k);
+  }
+  // (and no loose scraps of it: what has torn off and is smaller than a stride is gone)
+  const done = new Set<number>();
+  for (const [k0, v0] of [...lit]) {
+    if (v0 !== 1 || done.has(k0)) continue;
+    const Q = [k0], part = new Set(Q);
+    for (let n = 0; n < Q.length && Q.length <= 210; n++) { const i = Q[n] % M, j = Math.floor(Q[n] / M); for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (j + y) * M + i + x; if (of(i + x, j + y) === 1 && !part.has(k)) { part.add(k); Q.push(k); } } }
+    for (const k of Q) done.add(k);
+    if (Q.length <= 210) for (const k of Q) specks.add(k);
   }
 }
+const inSpeck = (x: number, y: number): boolean => specks.size > 0 && specks.has(Math.floor(y * 8) * 32768 + Math.floor(x * 8));
 const inHole = (x: number, y: number): boolean => { if (!holes.size) return false; const i = Math.floor(x * 8), j = Math.floor(y * 8); for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (holes.has((j + b) * 32768 + i + a)) return true; return false; };
 export const holeCount = (): number => holes.size;
 /** (what the last dot got: `light` is asked before `takes`; `lit`: a thing that knows its own light says it as it is painted) */
@@ -134,19 +163,22 @@ export const lit = (l: number): void => { said = l; };
 /** (or no more than this: a coal stays a coal in the brightest light) */
 export const cap = (l: number): void => { most = l; };
 /** How the floor's own tone goes where no light falls: large calm fields, stone by stone (great_furnace.ts); in the light there are none: a pool is one piece. */
-export const FIELD = { f: (_x: number, _y: number): number => 0, up: (_x: number, _y: number): number => 0 };
-export const LIFT = [0, 0.8, 1.8, 1.8, 3.75], ROWOF = [0, 1, 1, 2, 2];
+export const FIELD = { f: (_x: number, _y: number): number => 0, up: (_x: number, _y: number): number => 0, stone: (): number => 0.5 };
+/** (by halves of a step: 0, 0.5, 1 ... 4) */
+export const LIFT = [0, 0, 0.8, 1.3, 1.8, 1.3, 1.8, 2.75, 3.75], ROWOF = [0, 1, 1, 1, 1, 2, 2, 2, 2];
 export function light(x: number, y: number, z: number, nx: number, ny: number, nz: number, flat: boolean, what: number, free: (dx: number, dy: number, dz: number, far: number, things?: boolean) => boolean): [number, number] {
   got = said >= 0 ? said : z < -0.2 ? 0 : lightAt(x, y, z, nx, ny, nz, flat, free, what);
   got = mn(got, most); said = -1; most = 4;
-  if (flat && got === 0 && z > -0.2 && inHole(x, y)) got = 1;
-  // (ash in a fire's light is one pale piece: its drifts are told apart only where none falls)
-  if (flat && got > 0 && A.S.m === ASH) A.S.v = 0;
+  got = mx(0, Math.round(got * 2) / 2);
+  if (flat && got > 0 && got <= 1 && inSpeck(x, y)) got = 0;
+  if (flat && got === 0 && z > -0.2 && inHole(x, y)) got = 0.5;
+  // (ash takes the light a step calmer than stone does)
+  if (flat && got > 0 && A.S.m === ASH) A.S.v = A.S.v * 0.7 - 0.25;
   // (what the night itself gives: from above most, a little from the left)
   const amb = 0.5 + 0.45 * mx(0, 1 - ab(nz) * 2) + 1.5 * mx(0, nz) + 0.95 * mx(0, ny) - 0.3 * mx(0, nx) + 0.2 * mx(0, -ny);
-  return [amb + (flat && got === 0 ? FIELD.f(x, y) : 0), LIFT[got] + (flat && got > 0 && got < 4 ? mn(1, FIELD.up(x, y)) : 0)];
+  return [amb + (flat && got === 0 ? FIELD.f(x, y) : 0), LIFT[got * 2] + (flat && got > 0 && got < 4 ? mn(1, FIELD.up(x, y)) : 0)];
 }
-export const takes = (): number => ROWOF[got];
+export const takes = (): number => ROWOF[got * 2];
 export const lastLight = (): number => got;
 
 // --- building at a wall ---

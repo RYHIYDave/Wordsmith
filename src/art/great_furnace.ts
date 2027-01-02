@@ -39,8 +39,8 @@ let prints = new Map<number, number[][]>();
 function trodden(x: number, y: number): number {
   let v = 0;
   for (const p of prints.get(Math.floor(y) * A.W + Math.floor(x)) ?? []) {
-    const a = x - p[0], b = y - p[1], u = a * p[2] + b * p[3], w = -a * p[3] + b * p[2], sole = mx(ab(w) - 0.21 + 0.06 * mx(0, -u), ab(u) - 0.5, (ab(u) + ab(w) - 0.6) * 0.7071), heel = u < -0.15 && u > -0.22;
-    if (sole < 0) v = mn(v, heel ? -0.5 : -1.5); else if (sole < 0.06 && v === 0) v = 0.8;
+    const a = x - p[0], b = y - p[1], u = a * p[2] + b * p[3], w = -a * p[3] + b * p[2], sole = (Math.hypot(u > -0.18 ? (u - 0.06) / 1.35 : (u + 0.3) / 0.85, w * (u > -0.18 ? 1.1 : 1.25)) - 0.27) * 0.9, heel = ab(u + 0.17) < 0.035;
+    if (sole < 0) v = mn(v, heel ? -0.35 : -0.95);
   }
   return v;
 }
@@ -71,8 +71,9 @@ function course(x: number, y: number, L: number, H: number, s: number): void {
   P.cx = x - P.fx + P.L / 2; P.cy = y - P.fy + H / 2;
 }
 /** The floor's fields where no light falls: three calm tones, in shapes as large as half a room, their rims stone by stone. */
-const field = (x: number, y: number): number => { const up = pale[Math.floor(y) * A.W + Math.floor(x)]; if (P.cx < 0) return 0.4; const a = noise(P.cx * 0.09 + 7, P.cy * 0.09 + 7, 2); return 0.75 + up + (a > 0.7 ? 0.95 : a < 0.33 && up < 1.2 ? -0.95 : 0); };
+const field = (x: number, y: number): number => { const up = pale[Math.floor(y) * A.W + Math.floor(x)]; if (P.cx < 0) return 0.4; const a = noise(P.cx * 0.09 + 7, P.cy * 0.09 + 7, 2); return 0.75 + up + (a > 0.7 && up < 1.2 ? 0.95 : a < 0.33 && up < 1.2 ? -0.95 : 0); };
 function floorSkin(x: number, y: number, i: number, j: number): void {
+  P.s = 0.5;
   const c = j * A.W + i;
   P.cx = -1;
   if (trap[c]) {
@@ -81,21 +82,27 @@ function floorSkin(x: number, y: number, i: number, j: number): void {
     S.v = e > 0.47 ? -1.4 : e > 0.42 ? 0.9 : trap[c] === 1 ? (q < 0.075 ? -2.2 : q < 0.105 ? 0.8 : 0.1) : e < 0.3 && e > 0.26 ? -0.9 : 0.3;
     return;
   }
-  // ASH, drifted against the walls and where nobody walks: one pale shape with a clean rim, its crest lighter
-  // (`much` over 1: a yard under ash from wall to wall, in calm tones, trodden darker where one goes; great footprints in it)
+  // ASH: blown against the walls' feet, thin, its rim frayed by the wind (`much` over 1: a yard under it from wall to wall: the flags show through where one goes, long low
+  // drifts where nobody does, his great footprints in it)
   const d = toWall(x, y), much = ashy[c];
-  if (much > 1) {
-    P.cx = -1;
-    const a = noise(x * 0.16 + 9, y * 0.16 + 9, 5), t = trodden(x, y), e = 0.14, sl = (noise((x - e) * 0.3 + 30, (y + e) * 0.3 + 30, 8) - noise((x + e) * 0.3 + 30, (y - e) * 0.3 + 30, 8)) * 9;
-    S.m = ASH; S.v = (a > 0.6 ? 0.55 : a < 0.36 ? -0.45 : 0) - 0.35 + (d < 0.9 + noise(x * 0.5, y * 0.5, 9) ? 0.75 : 0) + (sl > 0.5 ? 0.35 : 0) + t;
-    return;
-  }
-  const n = noise(x * 0.42 + 30, y * 0.42 + 30, 5) * 0.92 + noise(x * 1.3, y * 1.3, 6) * 0.08, drift = much > 0 ? n * (0.55 + 1.5 * much) - 0.36 - mn(3, d) * (0.42 - 0.34 * much) : -1;
-  if (drift > 0) {
-    const e = 0.12, sl = (noise((x - e) * 0.42 + 30, (y + e) * 0.42 + 30, 5) - noise((x + e) * 0.42 + 30, (y - e) * 0.42 + 30, 5)) * 6;
-    P.cx = -1;
-    S.m = ASH; S.v = (drift < 0.035 ? -0.9 : -0.35) + mn(0.6, drift * 1.5) + (sl > 0.32 ? 0.7 : sl < -0.36 ? -0.7 : 0);
-    return;
+  if (much > 0) {
+    // (the wind comes in from the upper left: a drift is long that way and short across)
+    const a = (x - y) * 0.7071 + 90, b = (x + y) * 0.7071, n = noise(a * 0.16 + 9, b * 0.5 + 9, 5) * 0.66 + noise(a * 0.7 + 30, b * 1.7 + 30, 6) * 0.2 + noise(x * 3.1 + 9, y * 3.1 + 9, 7) * 0.14;
+    const deep = much > 1 ? n + mx(0, 1.5 - d) * 0.24 - 0.44 : n * 0.9 + mx(0, 0.9 - d) * (0.3 + much * 0.35) - 0.62;
+    if (deep > 0) {
+      const e = 0.16, at = (p: number, q: number): number => { const a1 = (p - q) * 0.7071 + 90, b1 = (p + q) * 0.7071; return noise(a1 * 0.16 + 9, b1 * 0.5 + 9, 5) * 0.66 + noise(a1 * 0.7 + 30, b1 * 1.7 + 30, 6) * 0.2; }, sl = (at(x - e, y + e) - at(x + e, y - e)) * 9;
+      P.cx = -1;
+      S.m = ASH; S.v = -0.55 + mn(0.9, deep * 3.4) + (sl > 0.42 ? 0.6 : sl < -0.5 ? -0.55 : 0) + (much > 1 ? trodden(x, y) : 0);
+      return;
+    }
+    if (much > 1) {
+      // (thin, trodden: the flags under it, their joints full of it)
+      course(y, x, 1.8, 0.9, 61);
+      const { fx, fy, L, s } = P, ed = mn(fx, L - fx, fy, 0.9 - fy);
+      P.cx = -1;
+      S.m = ASH; S.v = -1.15 + (s < 0.3 ? -0.5 : s > 0.82 ? 0.45 : 0) + (ed < 0.03 ? 0.75 : 0) + trodden(x, y);
+      return;
+    }
   }
   if (ground[c] === 1) {
     // PLATES OF IRON, two tiles by one: a seam, a rivet in each corner, a raised rib across each second one
@@ -274,7 +281,7 @@ export function layFurnace(q: Input): { movers: Mover[]; more: Record<string, un
   const N = A.W * A.H;
   LW = L.w; L0 = L; shut = new Set(); opened = new Set();
   ground = new Uint8Array(N); wall = new Uint8Array(N); ashy = new Float32Array(N); pale = new Float32Array(N).fill(1); // (every floor is trodden bright: whoever fights on it is seen wherever he is)
-  trap = new Uint8Array(N); away = new Uint8Array(N); walls = new Float32Array(N); G.FIELD.f = field; G.FIELD.up = (x, y) => pale[Math.floor(y) * A.W + Math.floor(x)];
+  trap = new Uint8Array(N); away = new Uint8Array(N); walls = new Float32Array(N); G.FIELD.f = field; G.FIELD.stone = () => P.s; G.FIELD.up = (x, y) => pale[Math.floor(y) * A.W + Math.floor(x)];
   for (const h of L.hazards as any[]) for (let j = 0; j < h.h; j++) for (let i = 0; i < h.w; i++) trap[(h.y + j) * A.W + h.x + i] = h.kind === 'spikes' ? 1 : 2;
   const E = L.ways.exit, face: 'x' | 'y' = E.alongX ? 'y' : 'x';
   // (his hall: iron underfoot before the furnace and along the way from its mouth, stone round it; the wall of the furnace iron)
@@ -283,7 +290,7 @@ export function layFurnace(q: Input): { movers: Mover[]; more: Record<string, un
     const [u, w] = H.F.of(i + 0.5, j + 0.5), c = j * A.W + i;
     if (w < 0 && !A.isFloor(i, j)) wall[c] = 1;
     ground[c] = w < 6 || ab(u - H.centre) < 3 ? 1 : 0;
-    ashy[c] = u < 5 && w > 7 && w < 15 ? 0.42 : 0;
+    ashy[c] = 0;
     pale[c] = 1.25; // (his hall: a little lighter still, and nowhere the dark one of the three tones: his fight's dusk takes one from it)
   }
   hall(boss, face, movers);

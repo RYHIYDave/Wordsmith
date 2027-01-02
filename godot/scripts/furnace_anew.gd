@@ -289,8 +289,6 @@ var _gate := -1
 var _gate_at := Vector2.INF
 var _gate_x := true
 var _gate_shut := 0.0
-var _gate_low := 0.0
-var _fire_wall: Node2D
 
 
 func _find_gate() -> void:
@@ -302,27 +300,19 @@ func _find_gate() -> void:
 			_gate = i
 			_gate_at = Vector2(d["middle"]["x"], d["middle"]["y"])
 			_gate_x = bool(d["alongX"])
-	if _gate < 0:
-		return
-	_fire_wall = Node2D.new()
-	_fire_wall.position = Vector2(0, (_gate_at.x + _gate_at.y + 0.35) * Iso.HH)
-	_fire_wall.draw.connect(_draw_fire_wall)
-	stands.add_child(_fire_wall)
+	super.show_door(_gate, 1.0)
 
 
-func has_door(i: int) -> bool:
-	return i == _gate or super(i)
-
-
+## (doors.gd has no say over it: `_mind_door`)
 func show_door(i: int, open: float) -> void:
 	if i != _gate or i < 0:
 		super(i, open)
 
 
-## HIS DOOR, which nobody else minds (doors.gd leaves it alone: portal_run.gd gateless): open as the hero comes; once his fight or his entrance has begun and the hero is
-## well inside, the fire springs up behind him; it dies as he falls, and stands open again if the hero does.
-const SPRINGS := 0.22
-const SINKS := 0.9
+## HIS DOOR, which nobody else minds (doors.gd leaves it alone: portal_run.gd gateless): a grate of iron in the hall's near wall, up as the hero comes; once his fight or his
+## entrance has begun and the hero is well inside, it comes down behind him; it goes up as he falls, and stands open again if the hero does. (NO WALL OF FIRE: his word, 27 Dec 2026.)
+const SPRINGS := 0.3
+const SINKS := 1.2
 var barred := false
 func _mind_door(dt: float) -> void:
 	if _gate < 0 or main == null or main.map == null:
@@ -342,8 +332,11 @@ func _mind_door(dt: float) -> void:
 			if is_instance_valid(m) and not m.dead and m != _he and main.map.doors[_gate]["tiles"].has(floori(m.world.y) * main.map.w + floori(m.world.x)):
 				m.world = main._free_near(_gate_at + way.sign() * 1.4)
 		if main.sfx != null:
-			main.sfx.play("wsn_fire_up" if on else "gate_fire_out", -3.0)
+			main.sfx.play("gate_fall" if on else "gate_rise", linear_to_db(0.9))
+	var was := _gate_shut
 	_gate_shut = move_toward(_gate_shut, 1.0 if barred else 0.0, dt / (SPRINGS if barred else SINKS))
+	if was != _gate_shut:
+		super.show_door(_gate, 1.0 - _gate_shut)
 
 
 ## THE EYE STAYS IN HIS HALL while the fight is on: with the hero in a near corner half the picture would be the night outside, so it leans his hall's way, as far as he
@@ -364,33 +357,6 @@ func _eye_in(dt: float) -> void:
 		_eye = Vector2.ZERO
 	hero.lean = _eye.round()
 	hero.set_meta("boss_lean", hero.lean)
-
-
-## Torn sheets of flame from pier to pier, three deep, taller than a man: they leap up out of the sill, and sink back into it.
-func _draw_fire_wall() -> void:
-	var c := _fire_wall
-	var along := Iso.to_screen(1, 0) if _gate_x else Iso.to_screen(0, 1)
-	if along.x < 0.0:
-		along = -along
-	var o := Iso.to_screen(_gate_at.x, _gate_at.y) - c.position
-	var beat := int(_t * 10.0)
-	var k := _gate_shut
-	# (in a near wall it stands between the eye and the fight: once it has sprung up it burns low there, a knee high, and hides nobody)
-	if (_gate_at.x + _gate_at.y) > _hall.get_center().x + _hall.get_center().y and barred:
-		_gate_low = move_toward(_gate_low, 1.0, 0.02)
-	elif not barred and k <= 0.02:
-		_gate_low = 0.0
-	k *= lerpf(1.0, 0.36, _gate_low)
-	for deep in 4:
-		var col: Color = [Color("#a02c1c"), Color("#ee6420"), Color("#ffb044"), Color("#fff0c0")][deep]
-		var high: float = [104.0, 80.0, 54.0, 26.0][deep] * k * (1.0 + 0.55 * sin(PI * k)) * (1.0 + 0.12 * flare())
-		var many: int = [9, 9, 8, 7][deep]
-		for i in many:
-			var u := ((i + 0.5) / many * 2.0 - 1.0) * 1.36
-			# (each tongue its own time: it leaps, thins, and leaps again)
-			var n := i * 17 + deep * 71 + int((_t * 7.0 + _rand(i, deep) * 5.0)) * 5
-			var tall := high * (0.45 + 0.75 * _rand(n, 4)) * (1.0 - 0.16 * absf(u))
-			_tongue(c, (o + along * u + Vector2(0, 7 - deep * 2)).round(), 13.0 - 2.0 * deep, tall, (_rand(n, 6) - 0.5) * 22.0, n + beat, col)
 
 
 # --- each frame ---
@@ -420,10 +386,6 @@ func _process(dt: float) -> void:
 		_dusk_told = dusk
 		_breathe()
 		_table_tex.update(_table)
-	if _fire_wall != null:
-		_fire_wall.visible = _gate_shut > 0.02 and Iso.to_screen(_gate_at.x, _gate_at.y).distance_squared_to(_mid()) < 1.0e6
-		if _fire_wall.visible:
-			_fire_wall.queue_redraw()
 	_chimneys.queue_redraw()
 	for k in _fires_seen.keys():
 		if not _shades.has(k):
@@ -625,10 +587,10 @@ func fire_at(w: Vector2) -> Array:
 	for f in _fans:
 		var u: float = (w.x if f["x"] else w.y) - f["c"]
 		var d: float = (w.y if f["x"] else w.x) - f["p"]
-		if d < -0.6 or d > f["far"]:
+		if d < -0.6 or d > f["far"] * 1.1:
 			continue
 		var t: float = maxf(0.0, d) / f["far"]
-		var side: float = (f["half"] + maxf(0.0, d) * f["wide"]) * sqrt(maxf(0.0001, 1.0 - t * t * t))
+		var side: float = (f["half"] * 1.02 + maxf(0.0, d) * f["wide"]) * 1.25
 		if absf(u) > side:
 			continue
 		var k: float = f["k"] * (1.0 - t * 0.7)
