@@ -49,6 +49,12 @@ func _three(small: Array, large: String, room_: Vector2, _taps: int, black: Colo
 		await _tries(small[0])
 		M.get_tree().quit()
 		return
+	if M._arg("act") == "settle":
+		black.visible = false
+		RenderingServer.render_loop_enabled = false
+		await _gives_way()
+		M.get_tree().quit()
+		return
 	var said := func(what: String) -> void: print("FILM %.2f %s" % [(Engine.get_process_frames() - f0) / 30.0, what])
 	var s: String = small[0]
 	var right := _w(1, 0.1)
@@ -59,6 +65,14 @@ func _three(small: Array, large: String, room_: Vector2, _taps: int, black: Colo
 	var heard = load("res://scripts/sfx_log.gd").put_on(M, func() -> float: return (Engine.get_process_frames() - f0) / 30.0)
 	black.visible = false
 	said.call("cleric")
+	if M._arg("act") == "short":
+		await _short(s, said)
+		said.call("end")
+		heard.write(dir + "/sounds.json")
+		black.visible = true
+		await M._wait(0.2)
+		M.get_tree().quit()
+		return
 	# HER MOVES ALONE
 	await _go(0.35, left)
 	_mine(s, 2, left, 9.0)
@@ -135,6 +149,120 @@ func _kill() -> void:
 	for m in foes_:
 		if is_instance_valid(m) and not m.dead:
 			m.damage(m.life + 1.0, "", false, true, [], false, false, 0)
+
+
+## TWENTY SECONDS FOR HER CHAIN (`--act=short`): three taps and home, a run and a stop, Judgement, a small crowd.
+func _short(s: String, said: Callable) -> void:
+	var right := _w(1, 0.45)
+	var left := _w(-1, 0.45)
+	await _go(0.3, right)
+	_mine(s, 2, right, 9.0)
+	said.call("three")
+	await _stabs(3, right, 1.5)
+	_kill()
+	said.call("a run and a stop")
+	await _go(0.8, left)
+	await _go(1.3)
+	for i in 3:
+		_put(s, left.rotated((i - 1) * 0.4), 4.0 + 0.4 * (i % 2), 0.0, 9.0)
+	said.call("judgement")
+	await _storms(left, 2.0, 1.9)
+	_kill()
+	said.call("crowd")
+	_crowd(s, 8, 2.6, 4.6, 1.6, 2.0)
+	await _hunts(4.4)
+	_kill()
+	await _go(1.6)
+
+
+## HER IRON SWINGING OUT AS SHE STANDS GIVES WAY AT ONCE (`--act=settle`): she runs, stops, and a fifth of a second later taps, holds, rolls, goes on: GIVES <what>: after how many pictures she is in it. And what she
+## is shown in, run, stop and left alone, and home from a blow.
+func _gives_way() -> void:
+	var way := _w(1, 0.4)
+	var name_ := func() -> String: return str(h.first.now.get("name", "")) if h.first != null else ""
+	var bad := 0
+	for what in ["a tap", "a hold", "a roll", "a step", "Judgement", "nothing", "home from a tap", "out of a tap into a run"]:
+		await _cut(room)
+		h.kit.attack = {}
+		h.kit._rest = 9.0
+		h.kit.blow = -1
+		h.mana = h.max_mana
+		var seen := []
+		var note := func(_t: float) -> void:
+			var n: String = name_.call()
+			if seen.is_empty() or seen[-1][0] != n:
+				seen.append([n, int(h.first.now.get("i", 0)), int(h.first.now.get("i", 0)), 0])
+			seen[-1][2] = int(h.first.now.get("i", 0))
+			seen[-1][3] += 1
+		if what == "home from a tap":
+			h.touch_aim = {0: h.world + way * 1.6}
+			h.auto_attack = true
+			await _play(0.15, note)
+			h.auto_attack = false
+			h.touch_aim = {}
+		else:
+			h.auto_dir = _on_screen(way)
+			await _play(0.5)
+			h.auto_dir = Vector2.ZERO
+		if what == "out of a tap into a run":
+			# (the run begun in the blow, then the stop)
+			h.auto_dir = Vector2.ZERO
+			await _play(0.3)
+			h.touch_aim = {0: h.world + way * 1.6}
+			h.auto_attack = true
+			await _play(0.15)
+			h.auto_attack = false
+			h.touch_aim = {}
+			h.auto_dir = _on_screen(way)
+			await _play(1.6, note)
+			h.auto_dir = Vector2.ZERO
+		if what in ["nothing", "home from a tap", "out of a tap into a run"]:
+			await _play(4.0, note)
+			print("SHOWN %s: %s" % [what, ", ".join(seen.map(func(q): return "%s %d-%d (%d)" % q))])
+			bad += 0 if seen.any(func(q): return q[0] == "settle" and q[2] >= 34) and seen[-1][0] == "stand" else 1
+			continue
+		await _play(0.2)
+		var was: String = name_.call()
+		var got := [-1]
+		var f := [0]
+		await _play(0.6, func(t: float) -> void:
+			if t < 0.05:
+				match what:
+					"a tap":
+						h.touch_aim = {0: h.world + way * 1.6}
+						h.auto_attack = true
+					"a hold":
+						h.kit.cd[1] = 0.0
+						h.kit.charges[1] = h.kit.max_charges[1]
+						h.kit.hold_auto = true
+						h.touch_aim = {1: h.world + way * 2.0}
+						if h.kit.channel.is_empty():
+							h.kit._begin_channel(1, h.world + way * 2.0)
+					"a roll":
+						if f[0] == 0:
+							h.auto_roll = h.world + way * 3.0
+					"a step":
+						h.auto_dir = _on_screen(way)
+					"Judgement":
+						if f[0] == 0:
+							h.kit.cd[2] = 0.0
+							h.kit.charges[2] = 1
+							h.aim_hold.start(way, "test", 7.0)
+			if got[0] < 0 and not name_.call() in ["settle", "stand"]:
+				got[0] = f[0]
+				seen.append(name_.call())
+			f[0] += 1)
+		h.auto_attack = false
+		h.auto_dir = Vector2.ZERO
+		h.kit.hold_auto = false
+		h.touch_aim = {}
+		if h.aim_hold.held:
+			h.aim_hold.let_go()
+		await _go(2.0)
+		var ok: bool = was == "settle" and got[0] >= 0 and got[0] <= 2
+		bad += 0 if ok else 1
+		print("GIVES %s: she was in %s; after %d pictures in %s%s" % [what, was, got[0], ", ".join(seen), "" if ok else "   WRONG"])
+	print("CHECK settle: %d wrong" % bad)
 
 
 # --- what each move does ---
@@ -231,7 +359,7 @@ func _tries(s: String) -> void:
 	for q in [["Iron Flail", 0], ["Steel Flail", 0], ["War Flail", 1], ["Steel Flail", 3]]:
 		h.uniques.loot.gear["mainhand"] = {"base": q[0], "rarity": q[1]}
 		if h.alive:
-			h.first._carried()
+			h.first.as_worn()
 		print("TRIED head %s, rarity %d: %s" % [q[0], q[1], h.first.file.d["sheets"][0]])
 	h.uniques.loot.gear["mainhand"] = was
 
