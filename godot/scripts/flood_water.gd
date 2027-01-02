@@ -504,22 +504,21 @@ void fragment() {
 		if (abs(e - ring.z) < wide * 0.5 && texture(grain, w * 0.3).b < 0.25 + 0.75 * ring.w) { tone = 5.6 + 3.0 * ring.w; al = 0.95; }
 		else if (e < ring.z && e > ring.z - wide * 2.2) { tone = max(tone, 1.0 + 1.8 * n.g); al = max(al, 0.75 * ring.w); }
 	}
-	// THE ENEMY'S MARKS: where a blow will land: a pink ring in pieces, its ground filling as the blow comes (w)
-	vec4 told = vec4(0.0);
+	// WHERE A BLOW WILL LAND THE WATER SAYS IT, never a shape drawn on it: it sinks dark and torn there, and white foam boils up from the middle out as the blow comes (w)
 	for (int i = 0; i < 3; i++) if (mark[i].w > 0.0) {
-		vec2 d = w - mark[i].xy;
-		float dl = length(d);
-		float seg = fract(atan(d.y, d.x) / 6.2831853 * floor(mark[i].z * 5.0) + now * 0.25);
-		bool edge_ = abs(dl - mark[i].z) < 0.075 && seg < 0.72;
-		bool fill = dl < mark[i].z * mark[i].w && mark[i].z < 3.5 && mod(p.x + p.y * 2.0, 4.0) < 1.0;
-		if (edge_ || fill) told = vec4(mix(vec3(0.75, 0.125, 0.416), vec3(1.0, 0.5, 0.52), edge_ ? mark[i].w : 0.0), 0.95);
+		float g1 = texture(grain, w * 0.21 + vec2(now * 0.05, 0.0)).g, g2 = texture(grain, w * 0.55 - vec2(0.0, now * 0.35)).b;
+		float dl = distance(w, mark[i].xy) / max(0.1, mark[i].z) + 0.34 * (g1 - 0.5);
+		if (dl < 1.0) {
+			float boil = step(dl, 0.15 + 0.95 * mark[i].w) * step(0.62 - 0.34 * mark[i].w, g2);
+			tone = boil > 0.5 ? 7.0 + 2.0 * g1 : 0.6 + 1.2 * g2;
+			al = 0.95;
+		}
 	}
-	if (tone < 0.0 && told.a <= 0.0) discard;
+	if (tone < 0.0) discard;
 	float row = 0.0;
 	float warm = glow * exp(-dot(wm - vec2(0.2, 1.2), wm - vec2(0.2, 1.2)) / 9.0);
 	tone += warm * 1.4 + bolt * 2.4;
 	COLOR = vec4(texelFetch(ramps, ivec2(int(clamp(floor(tone + 0.5 + dith), 0.0, 9.0)), int(row)), 0).rgb, al);
-	if (told.a > 0.0) COLOR = told;
 }
 """
 
