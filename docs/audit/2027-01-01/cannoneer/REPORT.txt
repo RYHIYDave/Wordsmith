@@ -10,10 +10,15 @@ ONLY THE BLOW IS SUDDEN (src/art/first/cannoneer_bones.ts `flowed`; measured by 
   Hips first, belly and chest after, gun and free hand last. A hand passes from one thing to the next in six pictures or more, an elbow never snaps round. He breathes under every held pose.
   His recoil takes all the time there is till his next shot (23 pictures, it was 11), with a quick gun and a slow one. His pace of fire is the rules', as it was.
   At most a sixth of his height (12.7 dots) between two pictures outside the blow. Kept by the first shot, run, walks, loading, digging in, steps 1 and 2 of Broadside, both struck. Just over in a few pictures:
-  the great shot and its next ones 13 to 16, Barrel 14, Hard Boot 19, Broadside's last 19, Belly Flop 18, the fall 15.
+  the great shot and its next ones 13 to 16, Barrel and Hard Boot 15 (a fifth of his height is allowed them), Broadside's last 19, Belly Flop 18, the fall 15.
   Not kept: THE ROLL (up to 33: a man of his size right round in a third of a second; the game gives no more), and stopping or lifting the gun out of a walk, which the rules give 4 to 6 pictures (up to 19).
   The gun's mouth goes up to 26 a picture as he winds up for the great shot. Corners in the gun's path: one in the roll, one on his card.
   No picture is the one before again, in any of his lists. In the running game, picture by picture: no skip and no stop in both shots, Barrel, Hard Boot; single ones in Broadside's loading and recoil.
+THE BARREL, AFTER THE DISPATCHER'S RULING (barrel_alone.mp4, 2.93 s): what one sees and what counts are one moment. 0.30 s after he begins, in picture 9, it is down: thump, dust, ring, fuse, and a ball sets it
+  off from there. No pose is dropped. With Hard Boot it leaves 0.23 s later, as his boot is in it. The windup is 0.295 s with his new figure alone (heroes/cannoneer.gd `_def`), 0.24 s with the switch off.
+  The barrel's own check (--only=barrelfeet), switch on: feet, shots, stays, kick right; once in six runs the kick's line called a critical hit of 1.11 wrong (its window for one begins at 1.2; the dice give less): chance.
+  Switch off: feet and kick right. check_first 10 of 10.
+  cannoneer_whole.mp4 and its stills were taken before this: there the thump comes 0.13 s later, and the film's finger pressed twice, so that two barrels may stand in one place.
 FEET: the Brawler's true feet (his brawler_feet.ts on this one's measures): an ankle bends 70 to 140 degrees off the shin. 444 were wrong; 23 are left, in mid-kick, mid-air or falling.
 HEADBAND: over his shoulder and hanging; it stood up off his head when he came toward the eye.
 
@@ -48,8 +53,6 @@ SHARED FILES CHANGED, all of it asleep while the switch is off
 WEAK
   The Belly Flop is half hidden by those he lands among. In the film the first Broadside is fired close to a balustrade, and the last drives him to a pond's edge.
   The Cannonball is a ball and its blast: at the phone's size the blast covers the enemy it hits for a quarter of a second.
-  The Barrel's thump is 0.43 s after the button, heard and seen so; the rules have it down at 0.24 s, as today, and a ball can set it off from then on. With Hard Boot it leaves 0.29 s after that, it was 0.1 s:
-  in less time he could only jerk. To be ruled on.
   Memory: 71.8 MB held for him and 4.7 for his powder, 10.2 MB on the disk: half as much again as the Mage. Every slow move is painted thirty a second now, and he stands in sixty pictures. Standing in thirty
   would give back 5 MB.
   The Record Stone's small heads are a strip baked from the old figures: his is still the old one.

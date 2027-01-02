@@ -14,8 +14,8 @@ B = 'back'
 PAGES = {'1': [
     ('CANNONBALL 1: it shoves him back a step', 'tap1', [0, 9, 10, 12, 14], (10, B), 'tap1'),
     ('CANNONBALL 2: out of a swing at the hip; the kick turns him, he laughs', 'tap2', [3, 8, 10, 12, 15, 18], (10, B), 'tap2'),
-    ('BARREL: a bear hug, and down at his feet', 'hold', [4, 7, 10, 12, 14, 20], (10, B), ''),
-    ('HARD BOOT: and his boot in it', 'hold_boot', [12, 14, 16, 18, 22], (16, B), 'hold_boot')],
+    ('BARREL: a bear hug, and down at his feet', 'hold', [3, 5, 7, 9, 11, 16], (7, B), ''),
+    ('HARD BOOT: and his boot in it', 'hold_boot', [9, 11, 13, 15, 19], (15, B), 'hold_boot')],
  '2': [
     ('BROADSIDE, he loads and digs in', 'big_2', [0, 14, 18], None, ''),
     ('BROADSIDE, steps 1 and 2: it ploughs him back', 'big_go', [2, 4, 6, 10, 16], (6, B), 'big_go'),

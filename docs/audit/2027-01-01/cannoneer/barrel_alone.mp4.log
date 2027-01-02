@@ -1,0 +1,38 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 20.1.2, 256 bits)
+
+Movie Maker mode enabled, recording movie in 1266×584 @ 30 FPS...
+WARDENHALL: 10 cells, 1 of them behind something
+WARDENHALL: 12 cells, 0 of them behind something
+FIRST on=true shown=true taller=16.0
+FILM 0.13 cannoneer
+BARREL down by the rules 0.30 s after he began, in picture hold 9; ring and fuse from here, 3.00 s left
+FILM 3.13 end
+ERROR: Texture with GL ID of 46: leaked 2044 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:82)
+ERROR: Texture with GL ID of 47: leaked 2044 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:82)
+ERROR: Texture with GL ID of 48: leaked 5461271 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:82)
+ERROR: Texture with GL ID of 49: leaked 5417623 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:82)
+ERROR: Texture with GL ID of 50: leaked 5242871 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:82)
+ERROR: Texture with GL ID of 51: leaked 5395639 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:82)
+ERROR: Texture with GL ID of 52: leaked 1976775 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:82)
+WARNING: 138 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 26 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
+--------------------------------------------------------------------------------
+Done recording movie at path: /tmp/tmp.ZKosj7zpJM/m.avi
+101 frames at 30 FPS (movie length: 00:00:03:11), recorded in 00:00:44 (6% of real-time speed).
+CPU render time: 3.31 seconds (average: 32.75 ms/frame)
+GPU render time: 3.32 seconds (average: 32.90 ms/frame)
+Encoding time: 2.87 seconds (average: 28.42 ms/frame)
+--------------------------------------------------------------------------------
+ERROR: 7 RID allocations of type 'N5GLES37TextureE' were leaked at exit.

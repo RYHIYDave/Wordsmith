@@ -10,7 +10,7 @@ const LIES := 2.6
 const MANY := 5
 const APART := 0.36
 ## The pictures of a hold up to which the barrel is in his arms or at his knees (tools/first/cannoneer_lists.ts): from there the game draws it. HARD BOOT: till his boot is in it.
-const ARMS := {"hold": 24, "hold_boot": 16}
+const ARMS := {"hold": 20, "hold_boot": 15}
 ## Of Broadside's recoil: the picture of the shot, and the last in which he still slides; of its end as the last step has it, where it goes on in it.
 const SHOT := 3.0
 ## The sides of him (baked_hero.gd SIDES) from which the great shot's kick turns him to his left.
@@ -22,9 +22,8 @@ var things: Things
 ## (how much of his recoil goes by in a picture, and how far it had gone when the gun was his again)
 var _flows := 1.0
 var _since := 0.0
-## (since when he heaves at a barrel)
-var _lifts := 0.0
-var was_of := ""
+## (when the barrel was down)
+var _down_at := 0.0
 var _look := ""
 
 
@@ -97,11 +96,13 @@ func moment(a, side: int, list: int, i: int, what: String, L: Dictionary) -> int
 	if what.begins_with("big_end"):
 		return int(i / 30.0 * float(L["fps"]) + 0.001)
 	if what.begins_with("hold") and kit != null:
-		# (THE BARREL GOES BY ITS OWN CLOCK: the rules have it down before a man could have lifted it; he takes the time that flows, and its thump, its dust and his boot come with him)
-		if was_of != "hold" or int(now["i"]) > 20 and not kit.attack.is_empty() and float(kit.attack["age"]) < 0.05:
-			_lifts = kit._clock
-			was_of = "hold"
-		return int((kit._clock - _lifts) * float(L["fps"]) + 0.001)
+		# (THE BARREL: its thump in the very moment the rules have it down; from there he goes by his own clock)
+		var a_: Dictionary = kit.attack
+		# (the rules begin the blow's age again as it lands: till then there is a wind-up)
+		if not kit.windup.is_empty() and int(kit.windup["skill"]) == 1 and not a_.is_empty():
+			_down_at = kit._clock - float(a_["age"]) + float(a_["wind"])
+			return mini(int(float(a_["age"]) / float(a_["wind"]) * float(L["hit"]) + 0.001), int(L["hit"]) - 1)
+		return int(float(L["hit"]) + (kit._clock - _down_at) * float(L["fps"]) + 0.001)
 	if not L.has("hit") or kit == null or not what.begins_with("tap"):
 		return super(a, side, list, i, what, L)
 	var hit := float(L["hit"])
@@ -132,18 +133,9 @@ func set_down() -> Vector2:
 	return h.world + on_floor(Vector3(v[0], v[1], 0.0), h._side)
 
 
-## HARD BOOT: how long after the rules have the barrel down his boot is in it, seconds.
+## HARD BOOT: how long after the thump his boot is in it, seconds.
 func boots() -> float:
-	return maxf(0.1, _till(float(lists["hold_boot"]["blow"]["boot"])))
-
-
-## How long till the barrel's thump, seconds (0: he has none in his arms).
-func thumps() -> float:
-	return _till(float(now["L"]["hit"])) if not now.is_empty() and str(now["name"]).begins_with("hold") else 0.0
-
-
-func _till(pic_: float) -> float:
-	return maxf(0.0, pic_ / 30.0 - (h.kit._clock - _lifts))
+	return (float(lists["hold_boot"]["blow"]["boot"]) - float(lists["hold_boot"]["hit"])) / 30.0
 
 
 ## Whether the barrel he has set down is still in his own picture.
@@ -217,8 +209,6 @@ var _kegs: Array = []
 
 func with(f: Dictionary, side: int, dt: float) -> void:
 	super(f, side, dt)
-	if not str(now.get("name", "")).begins_with("hold"):
-		was_of = ""
 	_gun()
 	_rocked(dt)
 	_ploughs(dt)

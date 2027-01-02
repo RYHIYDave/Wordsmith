@@ -150,7 +150,8 @@ func _process(dt: float) -> void:
 		if kit.own():
 			if rings == null or not is_instance_valid(rings):
 				rings = RangeRings.lay(self, kit)
-			rings.barrels(dt, func(g): return not g.get("held", false) and seen_at(g).distance_to(Vector2(g["x"], g["y"])) < 0.02)
+			# (DRAWN NEW: from the thump on, his arms still round it: it counts from there)
+			rings.barrels(dt, func(g): return (kit.large() or not g.get("held", false)) and seen_at(g).distance_to(Vector2(g["x"], g["y"])) < 0.02)
 
 
 func _exit_tree() -> void:

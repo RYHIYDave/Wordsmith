@@ -187,36 +187,36 @@ const HUG: Pose = { ...BY_HIM, yaw: 0, twist: 0, faceTurn: 0, hunch: 8, less: 1 
 const DOWN: Pose = { ...HUG, ...L(12, 8, 0, 0, 42, 46), ...R(6, -9, 0, 0, -44, -48), px: -1, pz: -15, pitch: 16, bend: 24, faceUp: 6, ...KG(BARREL_AT[0], BARREL_AT[1], CF_BARREL.half), ...ARMS(98, 98, 3), kl: 0.01 };
 const fetch: K[] = [
   ah(0),
-  at(4.2, { ...BY_HIM, ...L(9, 5), ...R(-8, -4), px: -2, pz: -4, yaw: 10, twist: 8, pitch: 2, bend: 8, faceTurn: 12, r: 'gun', ru: 22, rv: 8, rw: 0, ...lh(0, 21, -10, [0, 0, -1]) }),
-  at(6.8, { ...HUG, ...L(7, 8, 0, 0, 52, 56), ...R(-9, -5, 0, 10, 0, -4), px: 0, py: 2, pz: -14, yaw: 42, twist: 30, pitch: 14, bend: 20, faceTurn: 30, ...KC(16, 14, -18, 60, 88), ...ARMS(92, 92, 1) }),
-  at(8.6, { ...HUG, ...L(12, 7, 0, 0, 34, 40), ...R(-9, -6, 0, 0, -40, -44), px: -6, pz: -8, yaw: 16, twist: 10, pitch: -14, bend: -8, faceTurn: 6, faceUp: 8, ...KC(25, 7, -14, 20, 102), ...ARMS(92, 92, 0) }),
-  at(10.4, { ...HUG, ...L(15, 7, 5, -14, 30, 36), ...R(-10, -7, 0, 0, -46, -50), px: -11, pz: -6, yaw: 2, twist: 2, pitch: -31, bend: -20, faceUp: 18, ...KC(26, 1, -11, 180, 70), ...ARMS(90, 90, 0) }),
+  at(3.2, { ...BY_HIM, ...L(9, 5), ...R(-8, -4), px: -2, pz: -4, yaw: 10, twist: 8, pitch: 2, bend: 8, faceTurn: 12, r: 'gun', ru: 22, rv: 8, rw: 0, ...lh(6, 20, -11, [0, 0, -1]) }),
+  at(4.8, { ...HUG, ...L(7, 8, 0, 0, 52, 56), ...R(-9, -5, 0, 10, 0, -4), px: 0, py: 2, pz: -14, yaw: 42, twist: 30, pitch: 14, bend: 20, faceTurn: 30, ...KC(16, 14, -18, 60, 88), ...ARMS(92, 92, 1) }),
+  at(6.1, { ...HUG, ...L(12, 7, 0, 0, 34, 40), ...R(-9, -6, 0, 0, -40, -44), px: -6, pz: -8, yaw: 16, twist: 10, pitch: -14, bend: -8, faceTurn: 6, faceUp: 8, ...KC(25, 7, -14, 20, 102), ...ARMS(92, 92, 0) }),
+  at(7.2, { ...HUG, ...L(15, 7, 5, -14, 30, 36), ...R(-10, -7, 0, 0, -46, -50), px: -11, pz: -6, yaw: 2, twist: 2, pitch: -31, bend: -20, faceUp: 18, ...KC(26, 1, -11, 180, 70), ...ARMS(90, 90, 0) }),
 ];
 const HOLD: CfMove = {
-  name: 'hold', n: 40, hit: 13, swings: true, keys: [
+  name: 'hold', n: 36, hit: 9, swings: true, keys: [
     ...fetch,
-    at(13, DOWN), at(14.6, DOWN, { pz: -18, bend: 30, faceUp: -4, ...ARMS(98, 98, 7) }), at(18, DOWN, { pz: -13.6, bend: 21, faceUp: 10 }),
+    at(9, DOWN), at(10.6, DOWN, { pz: -18, bend: 30, faceUp: -4, ...ARMS(98, 98, 7) }), at(14, DOWN, { pz: -13.6, bend: 21, faceUp: 10 }),
     // (he lets go of it, his fists on his knees, and up he comes, pleased)
-    at(24, DOWN, { k: 0, ...R(0, -7, 0, 0, -44, -48), pz: -9, px: -6, pitch: 4, bend: 8, faceUp: 4, ...lh(13, 15, -12), ...rh(13, -15, -12) }),
-    at(29.5, { ...BY_HIM, ...L(9, 4), ...R(-8, -4), px: -3, pz: -4, yaw: -6, twist: -4, pitch: -3, bend: 2, faceUp: 6, less: 1, r: 'gun', ru: 22, rv: 8, rw: 0, ...lh(12, 14, -9) }),
-    at(35, { ...L(8, 4), ...R(-7, -4), px: -2, pz: -4, yaw: -14, twist: -14, pitch: -2, bend: 2, less: 1, ...G(-1, -17, -11, 6, 20, 0), ...lh(15, 4, -7, [0, -0.7, -0.7]) }),
-    ah(40, { less: 1 }),
+    at(20, DOWN, { k: 0, ...R(0, -7, 0, 0, -44, -48), pz: -9, px: -6, pitch: 4, bend: 8, faceUp: 4, ...lh(13, 15, -12), ...rh(13, -15, -12) }),
+    at(25.5, { ...BY_HIM, ...L(9, 4), ...R(-8, -4), px: -3, pz: -4, yaw: -6, twist: -4, pitch: -3, bend: 2, faceUp: 6, less: 1, r: 'gun', ru: 22, rv: 8, rw: 0, ...lh(12, 14, -9) }),
+    at(31, { ...L(8, 4), ...R(-7, -4), px: -2, pz: -4, yaw: -14, twist: -14, pitch: -2, bend: 2, less: 1, ...G(-1, -17, -11, 6, 20, 0), ...lh(15, 4, -7, [0, -0.7, -0.7]) }),
+    ah(36, { less: 1 }),
   ],
 };
 /** HARD BOOT: no sooner down than his boot is in it: six pictures after the thump, a foot as long as a loaf, heel first, all his weight behind it. */
-export const BOOT_AT = 19;
+export const BOOT_AT = 15;
 const HOLD_BOOT: CfMove = {
-  name: 'hold_boot', n: 44, hit: 13, swings: true, keys: [
+  name: 'hold_boot', n: 40, hit: 9, swings: true, keys: [
     ...fetch,
-    at(13, DOWN, { ...R(-22, -5, 1, 50, -24, -22), pz: -13, px: -3, pitch: 12, bend: 18 }),
-    at(15.4, { ...BY_HIM, ...L(4, 4, 0, 0, 40, 40), ...R(-25, -3, 14, 66, -16, -14), px: -4, pz: -7, yaw: 10, twist: -14, pitch: -6, bend: 10, rkUp: -20, faceUp: -2, less: 1, ...KG(BARREL_AT[0], BARREL_AT[1], CF_BARREL.half), kl: 0.04, ...lh(18, 20, -2, [0.8, 0, -0.6]), ...rh(13, -22, -4, [0.8, 0, -0.6]) }),
-    at(16.8, { ...BY_HIM, ...L(4, 4, 0, 0, 40, 40), ...R(-26, -3, 15, 68, -16, -14), px: -4, pz: -7, yaw: 10, twist: -14, pitch: -6, bend: 10, rkUp: -20, faceUp: -2, less: 1, ...KG(BARREL_AT[0], BARREL_AT[1], CF_BARREL.half), kl: 0.04, ...lh(18, 20, -2, [0.8, 0, -0.6]), ...rh(13, -22, -4, [0.8, 0, -0.6]) }),
-    at(BOOT_AT, { ...BY_HIM, ...L(2, 4, 0, 0, 50, 46), ...R(18, 1, 14, -50, -6, -6), px: -10, pz: -5, yaw: 30, twist: -8, pitch: -24, bend: -6, rkUp: 20, faceUp: 10, less: 1, ...KG(BARREL_AT[0], BARREL_AT[1], CF_BARREL.half), k: 0, ...lh(8, 26, 2), ...rh(-4, -26, -2) }),
-    at(21.4, { ...BY_HIM, ...L(2, 4, 0, 0, 50, 46), ...R(31, 2, 22, -42, -6, -6), px: -7, pz: -4, yaw: 36, twist: -10, pitch: -29, bend: -10, rkUp: 20, faceUp: 14, less: 1, ...lh(5, 27, 5), ...rh(-8, -25, 0) }),
-    at(27.5, { ...BY_HIM, ...L(3, 4, 0, 0, 44, 42), ...R(20, -3, 6, -18, -14, -16), px: 2, pz: -8, yaw: 16, twist: -4, pitch: 2, bend: 6, faceUp: 2, less: 1, ...lh(15, 20, -8), ...rh(10, -20, -8) }),
-    at(33, { ...BY_HIM, ...L(6, 4), ...R(4, -5, 0, 0, -36, -38), px: 0, pz: -6, yaw: -4, twist: -4, pitch: 2, bend: 5, less: 1, r: 'gun', ru: 22, rv: 8, rw: 0, ...lh(13, 13, -9) }),
-    at(38.5, { ...L(8, 4), ...R(-4, -4, 2, 0), px: -1, pz: -4, yaw: -14, twist: -14, pitch: -2, bend: 2, less: 1, ...G(-1, -17, -11, 6, 20, 0), ...lh(15, 4, -7, [0, -0.7, -0.7]) }),
-    ah(44, { less: 1 }),
+    at(9, DOWN, { ...R(-22, -5, 1, 50, -24, -22), pz: -13, px: -3, pitch: 12, bend: 18 }),
+    at(11.4, { ...BY_HIM, ...L(4, 4, 0, 0, 40, 40), ...R(-25, -3, 14, 66, -16, -14), px: -4, pz: -7, yaw: 10, twist: -14, pitch: -6, bend: 10, rkUp: -20, faceUp: -2, less: 1, ...KG(BARREL_AT[0], BARREL_AT[1], CF_BARREL.half), kl: 0.04, ...lh(18, 20, -2, [0.8, 0, -0.6]), ...rh(13, -22, -4, [0.8, 0, -0.6]) }),
+    at(12.8, { ...BY_HIM, ...L(4, 4, 0, 0, 40, 40), ...R(-26, -3, 15, 68, -16, -14), px: -4, pz: -7, yaw: 10, twist: -14, pitch: -6, bend: 10, rkUp: -20, faceUp: -2, less: 1, ...KG(BARREL_AT[0], BARREL_AT[1], CF_BARREL.half), kl: 0.04, ...lh(18, 20, -2, [0.8, 0, -0.6]), ...rh(13, -22, -4, [0.8, 0, -0.6]) }),
+    at(BOOT_AT, { ...BY_HIM, ...L(2, 4, 0, 0, 50, 46), ...R(18, 1, 14, -50, -6, -6), px: -10, pz: -5, yaw: 30, twist: -8, pitch: -24, bend: -6, rkUp: 20, faceUp: 10, less: 1, ...KG(BARREL_AT[0], BARREL_AT[1], CF_BARREL.half), k: 0, ...lh(9, 25, -7), ...rh(-4, -26, -4) }),
+    at(17.4, { ...BY_HIM, ...L(2, 4, 0, 0, 50, 46), ...R(31, 2, 22, -42, -6, -6), px: -7, pz: -4, yaw: 36, twist: -10, pitch: -29, bend: -10, rkUp: 20, faceUp: 14, less: 1, ...lh(7, 25, -7), ...rh(-3, -25.5, -6) }),
+    at(23.5, { ...BY_HIM, ...L(3, 4, 0, 0, 44, 42), ...R(20, -3, 6, -18, -14, -16), px: 2, pz: -8, yaw: 16, twist: -4, pitch: 2, bend: 6, faceUp: 2, less: 1, ...lh(15, 20, -8), ...rh(7, -22, -10) }),
+    at(29, { ...BY_HIM, ...L(6, 4), ...R(4, -5, 0, 0, -36, -38), px: 0, pz: -6, yaw: -4, twist: -4, pitch: 2, bend: 5, less: 1, r: 'gun', ru: 22, rv: 8, rw: 0, ...lh(13, 13, -9) }),
+    at(34.5, { ...L(8, 4), ...R(-4, -4, 2, 0), px: -1, pz: -4, yaw: -14, twist: -14, pitch: -2, bend: 2, less: 1, ...G(-1, -17, -11, 6, 20, 0), ...lh(15, 4, -7, [0, -0.7, -0.7]) }),
+    ah(40, { less: 1 }),
   ],
 };
 
@@ -410,7 +410,7 @@ const PLANTS = [0, 12].map((f0) => stop(`big_plant_${f0}`, BIG_WALK_3, f0, BRACE
 const ALL = [TAP1, TAP2, TAP1B, TAP2B, TAP2L, TAP1BL, TAP2BL, HOLD, HOLD_BOOT, ROLL, FLOP, BIG_IN, BIG_1, BIG_2, BIG_3, BIG_GO, BIG_GO_3, BIG_END, BIG_WALK, BIG_WALK_2, BIG_WALK_3, ...LIFTS, ...TAKES, ...SETS, ...PLANTS, STRUCK_F, STRUCK_B, FALL, HITCH, READY];
 /** WHAT IS SUDDEN IN EACH, and only that: the shot and the two pictures it throws him in, the barrel's thump, the boot in it, what strikes him; all else flows (cannoneer_bones.ts `flowed`). */
 const SHOOTS = [[8, 12.4]] as const;
-export const SUDDEN: Record<string, readonly (readonly [number, number])[]> = { tap1: SHOOTS, tap1b: SHOOTS, tap1bl: SHOOTS, tap2: SHOOTS, tap2b: SHOOTS, tap2l: SHOOTS, tap2bl: SHOOTS, cannonball: [[22.4, 23.6]], hold: [[12.4, 13.4]], hold_boot: [[12.4, 13.4], [17.5, 19.5]], big_go: [[2, 4.5]], big_go_3: [[2, 4.5]], fall: [[34.5, 37]], struck_f: [[0.5, 2]], struck_b: [[0.5, 2]] };
+export const SUDDEN: Record<string, readonly (readonly [number, number])[]> = { tap1: SHOOTS, tap1b: SHOOTS, tap1bl: SHOOTS, tap2: SHOOTS, tap2b: SHOOTS, tap2l: SHOOTS, tap2bl: SHOOTS, cannonball: [[22.4, 23.6]], hold: [[8.4, 9.4]], hold_boot: [[8.4, 9.4], [13.5, 15.5]], big_go: [[2, 4.5]], big_go_3: [[2, 4.5]], fall: [[34.5, 37]], struck_f: [[0.5, 2]], struck_b: [[0.5, 2]] };
 export const CF_BLOWS: Record<string, CfMove> = Object.fromEntries(ALL.map((m) => [m.name, m.loop ? m : m.name === 'roll' ? { ...m, flow: { soft: 3.4, breath: 0 } } : { ...m, flow: { blow: SUDDEN[m.name], ...m.flow } }]));
 
 /** WHAT HANGS ON HIM GOES ON when he is stopped: his belly, his beard, his kegs on a spring of their own, driven by how his chest is thrown (dots, by picture). */
@@ -433,7 +433,7 @@ export function sprung(m: CfMove): V3[] {
 /** (straight lines from place to place) */
 const along = (f: number, ...k: readonly (readonly [number, number])[]): number => { if (f <= k[0][0]) return k[0][1]; for (let i = 1; i < k.length; i++) if (f <= k[i][0]) return k[i - 1][1] + ((k[i][1] - k[i - 1][1]) * (f - k[i - 1][0])) / (k[i][0] - k[i - 1][0]); return k[k.length - 1][1]; };
 /** HE LAUGHS: from where to where in a move, how loud. */
-const LAUGHS: Record<string, readonly [number, number, number]> = { tap1: [12, 24, 0.45], tap1b: [12, 24, 0.45], tap2: [13, 36, 1], tap2b: [13, 36, 1], tap2l: [13, 36, 1], tap2bl: [13, 36, 1], tap1bl: [12, 24, 0.45], hold: [15, 29, 0.5], hold_boot: [18, 32, 0.9], big_end: [3, 23, 1], big_go: [5, 14, 0.6], big_go_3: [5, 15, 0.8], ready: [19, 38, 1] };
+const LAUGHS: Record<string, readonly [number, number, number]> = { tap1: [12, 24, 0.45], tap1b: [12, 24, 0.45], tap2: [13, 36, 1], tap2b: [13, 36, 1], tap2l: [13, 36, 1], tap2bl: [13, 36, 1], tap1bl: [12, 24, 0.45], hold: [11, 25, 0.5], hold_boot: [14, 28, 0.9], big_end: [3, 23, 1], big_go: [5, 14, 0.6], big_go_3: [5, 15, 0.8], ready: [19, 38, 1] };
 /** The iron hot inside after its shot, and when that was. */
 const FIRES: Record<string, number> = { tap1: 10, tap1b: 10, tap2: 10, tap2b: 10, tap2l: 10, tap1bl: 10, tap2bl: 10, big_go: 3, big_go_3: 3 };
 /** HIM IN A PICTURE OF A MOVE, with all a shot does to him: what hangs on him thrown, his eyes shut as it goes off, his laugh after it, belly and beard shaking, the gun hot inside. */

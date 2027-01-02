@@ -60,14 +60,11 @@ tap2bl (46)
    7: fast ankleR 16
    15: fast kneeR 14
    16: fast ankleR 13
-hold (40)
-   4: fast handL 14
-   9: fast shoulderR 14
-hold_boot (44)
-   4: fast handL 14
-   9: fast shoulderR 14
-   15: fast kneeR 13
-   24: fast elbowR 19
+hold (36)
+   3: fast handL 15
+hold_boot (40)
+   3: fast handL 15
+   11: fast kneeR 14
 roll (13)
    1: fast mouth 31 head 27 shoulderL 22 elbowR 21 ankleL 21
    2: fast elbowR 24 ankleL 23 mouth 22 ankleR 21 kneeL 18
@@ -146,4 +143,4 @@ ready (46)
    17: corner mouth 82
    25: still 0.27
    28: still 0.28
-FLOW: 107 pictures wrong
+FLOW: 104 pictures wrong
