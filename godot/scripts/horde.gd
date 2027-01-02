@@ -1540,7 +1540,8 @@ func _breaks(s: Dictionary) -> void:
 			fx.ring(q.x, q.y, 0.75, 0.5, FOAM, false)
 			fx.spray(q.x, q.y, 9, FOAM, 1.7, 95.0, 0.0)
 		"wood", "hedge", "grass":
-			fx.spray(p.x, p.y, 5, LEAF, 1.5, 50.0, 14.0)
+			# (out of an autumn wood: old gold and red, as its leaves are)
+			fx.spray(p.x, p.y, 5, TURNED_LEAF if str(s["how"]) == "wood" and preload("res://scripts/places_anew.gd").AUTUMN_WOOD else LEAF, 1.5, 50.0, 14.0)
 		"corn":
 			fx.spray(q.x, q.y, 8, STRAW, 2.0, 75.0, 14.0)
 			fx.smoke(p.x, p.y, 0.3, 1)
@@ -1564,6 +1565,7 @@ const EARTH := [Color("#4a3a30"), Color("#6a5440"), Color("#2c2420")]
 const STONE := [Color("#8a8078"), Color("#5e564e"), Color("#b0a698")]
 const FOAM := [Color("#dff4f0"), Color("#8fc4c8"), Color("#4f8a94")]
 const LEAF := [Color("#2c4a34"), Color("#456a40"), Color("#6a4a30")]
+const TURNED_LEAF := [Color("#c0964a"), Color("#9c4644"), Color("#7a523c")]
 const STRAW := [Color("#d8b860"), Color("#a88a3c"), Color("#7a6a34")]
 const INKS := [Color("#0c0a14"), Color("#1c1830"), Color("#302a4a")]
 const GLASS := [Color("#e8f4ff"), Color("#a8c8e0"), Color("#ffffff")]

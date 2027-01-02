@@ -2,6 +2,8 @@
 ## without `--autumnwood=1`: the same spot as it is today). The run through the portal is at level 9; he walks, by his own feet, past the little bridge at the wood's
 ## edge; four of those who live on this floor are set down near him, and come. Bare: nothing on the glass. `--at=x,y` where he is seen, `--from=x,y` where he sets out.
 ##   --part=fight   THIRTY OF THE FLOOR'S OWN ROUND HIM, awake, and he strikes: a picture every fifth of a second, <tag>_fight_<n>.png; how well each kind stands out
+##   --part=film    its scenes one after another (`--scenes=walk,fight,clearing`), for --write-movie: what begins at which picture is printed (FILM <name> <picture>); he moves
+##                  and strikes by himself; `--from=x,y` where he walks from. --part=stills: bare stills at `--spots=x,y;x,y;...`, nobody there
 ##                  (`--crowd=wolf:20,deer:5,firepot:5`, `--cls=warrior`, `--lay=floor9_n1`, `--at=x,y`, `--take=14`)
 extends "res://scripts/check_all_places.gd"
 
@@ -28,6 +30,12 @@ func run(M, hero, dir: String) -> void:
 	print("AUTUMNWOOD %s: %s, level %s; %s" % [tag, M.look.place if M.look != null else "?", M.portal.get("level"), M.prison_anew.get_script().resource_path.get_file() if M.prison_anew != null else "today's look"])
 	if M._arg("part") == "fight":
 		await _fight(tag)
+		return
+	if M._arg("part") == "film":
+		await _film()
+		return
+	if M._arg("part") == "stills":
+		await _spots(tag)
 		return
 	var at := _xy("at", Vector2(64.2, 48.6))
 	var from := _xy("from", at + Vector2(-2.9, 2.9))
@@ -149,27 +157,7 @@ func _fight(tag: String) -> void:
 	_h.world = _m._free_near(at)
 	_h._place()
 	await _m._wait(1.0)
-	var told: String = _m._arg("crowd") if _m._arg("crowd") != "" else "wolf:20,deer:5,firepot:5"
-	var all: Array = []
-	var n := 0
-	for part in told.split(","):
-		var kind: String = part.get_slice(":", 0)
-		var got := 0
-		for i in 300:
-			if got >= int(part.get_slice(":", 1)):
-				break
-			var far := (5.4 if kind == "firepot" else 3.6 if kind == "deer" else 2.2) + 0.36 * sqrt(float(i * 3))
-			var p: Vector2 = _h.world + Vector2.from_angle((i + n * 7) * 2.39996) * far
-			if mgr.clear(p.x, p.y, 0.3):
-				var m = mgr.horde.one(kind, p, {"i": i})
-				if m != null:
-					m.life = 1e6
-					m.max_life = 1e6
-					m.state = "chase"
-					all.append(m)
-					got += 1
-		n += got
-		print("AUTUMNWOOD fight: %d of %s" % [got, kind])
+	var all := _crowd()
 	await _m._wait(1.2)
 	var took := int(_m._arg("take")) if _m._arg("take") != "" else 14
 	for k in took:
@@ -187,3 +175,117 @@ func _fight(tag: String) -> void:
 		some.append_array(all.filter(func(m): return is_instance_valid(m) and m.kind == kind).slice(0, 3))
 	await _stand_out(some)
 	print("AUTUMNWOOD DONE %s fight, %d pictures" % [tag, took])
+
+
+## The crowd of a fight, called up round him: who and how many by `--crowd=`.
+func _crowd(hard := true) -> Array:
+	var mgr = _m._monsters
+	var told: String = _m._arg("crowd") if _m._arg("crowd") != "" else "wolf:20,deer:5,firepot:5"
+	var all: Array = []
+	var n := 0
+	for part in told.split(","):
+		var kind: String = part.get_slice(":", 0)
+		var got := 0
+		for i in 300:
+			if got >= int(part.get_slice(":", 1)):
+				break
+			var far := (5.4 if kind == "firepot" else 3.6 if kind == "deer" else 2.2) + 0.36 * sqrt(float(i * 3))
+			var p: Vector2 = _h.world + Vector2.from_angle((i + n * 7) * 2.39996) * far
+			if mgr.clear(p.x, p.y, 0.3):
+				var m = mgr.horde.one(kind, p, {"i": i})
+				if m != null:
+					if hard:
+						m.life = 1e6
+						m.max_life = 1e6
+					m.state = "chase"
+					all.append(m)
+					got += 1
+		n += got
+		print("AUTUMNWOOD fight: %d of %s" % [got, kind])
+	return all
+
+
+func _alone() -> void:
+	for q in _m._monsters.horde.crowds:
+		q["state"] = "done"
+	for m in _m._monsters.list.duplicate():
+		if is_instance_valid(m) and not m.boss:
+			_m._monsters.take_off(m)
+
+
+func _set_down(at: Vector2) -> void:
+	_h.world = _m._free_near(at)
+	_h._place()
+	await _for(0.8)
+	_quiet()
+
+
+## BARE STILLS of places nobody is at.
+func _spots(tag: String) -> void:
+	_alone()
+	var n := 0
+	for q in str(_m._arg("spots")).split(";"):
+		await _set_down(Vector2(float(q.get_slice(",", 0)), float(q.get_slice(",", 1))))
+		_bare()
+		await RenderingServer.frame_post_draw
+		_m.get_viewport().get_texture().get_image().save_png("%s/%s_%s_%d.png" % [_dir, tag, _m.look.place if _m.look != null else "", n])
+		n += 1
+	print("AUTUMNWOOD DONE %s stills, %d pictures" % [tag, n])
+
+
+## He fights by himself for so long: at whoever is nearest, a few steps one way and the other, now and then the held blow.
+func _dance(secs: float, boss := false) -> void:
+	var t := 0.0
+	while t < secs:
+		t += await _frame()
+		var foe = null
+		var bd := 30.0
+		for m in _m._monsters.list:
+			if is_instance_valid(m) and not m.dead and m.boss == boss and m.world.distance_to(_h.world) < bd:
+				bd = m.world.distance_to(_h.world)
+				foe = m
+		if foe == null:
+			_go(Vector2.ZERO)
+			continue
+		var to: Vector2 = foe.world - _h.world
+		var beat := fposmod(t, 3.0)
+		_h.auto_attack = beat < 2.2
+		_h.auto_whirl = beat >= 2.2
+		_go(_screen(to) if bd > 1.7 else _screen(to.rotated(1.4)) if fposmod(t, 1.4) < 0.4 else Vector2.ZERO)
+	_h.auto_attack = false
+	_h.auto_whirl = false
+	_go(Vector2.ZERO)
+
+
+func _film() -> void:
+	var scenes: PackedStringArray = str(_m._arg("scenes") if _m._arg("scenes") != "" else "walk,fight,clearing").split(",")
+	if _m._arg("cls") != "":
+		_m.set_class(_m._arg("cls"), true)
+	_h.unhurt = true
+	if scenes.has("walk"):
+		_alone()
+		await _set_down(_xy("from", _m.map.start))
+		_mark("walk")
+		await _to(_xy("at", Vector2(62.0, 50.5)), false, 6.0)
+		_go(Vector2.ZERO)
+		_mark("walkend")
+	if scenes.has("fight"):
+		_alone()
+		await _set_down(_xy("at", Vector2(62.0, 50.5)))
+		for m in _crowd(false):
+			m.life *= 3.0
+			m.max_life *= 3.0
+		_mark("fight")
+		await _dance(9.0)
+		_mark("fightend")
+	if scenes.has("clearing"):
+		_alone()
+		var b := _boss_at()
+		await _set_down(b + Vector2(5.5, -5.5))
+		for m in _m._monsters.list:
+			if is_instance_valid(m) and m.boss:
+				_m._monsters.wake(m)
+		_mark("clearing")
+		await _dance(14.0, true)
+		_mark("clearingend")
+	print("AUTUMNWOOD DONE film")
