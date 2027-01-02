@@ -4,7 +4,7 @@ import gzip, io, json, os, struct, sys
 import numpy as np
 from PIL import Image
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'godot', 'assets') + '/'
-AX, AY = 130, 150            # his foot on his own canvas (axe_grinder.ts AG_CANVAS)
+AX, AY = 150, 165            # his foot on his own canvas (axe_grinder.ts AG_CANVAS)
 SX, SY = 0.5, 0.14           # a shadow's way for each dot of height
 SHADE = np.array([0.52, 0.54, 0.64])
 
@@ -58,7 +58,7 @@ if __name__ == '__main__':
     Y = yard(118.5, 97.5, 1266, 585); near = Y.copy()
     stand(Y, frame(HM, 0, 0, 0), 590, 300); him(Y, raw, 'frontL', 800, 300); him(Y, raw, 'back', 395, 375); stand(Y, war(int(os.environ.get('WAR', 3))), 640, 415)
     F = yard(118, 99, 318, 180)
-    him(F, raw, 'frontL', 98, 115); him(F, raw, 'back', 218, 124)
+    him(F, raw, 'frontL', 104, 118); him(F, raw, 'back', 205, 120)
     page = np.concatenate([big(F, 4)[:, 3:1269], np.full((8, 1266, 3), 12.0), Y]); Image.fromarray(page.clip(0, 255).astype(np.uint8)).save(out)
     if len(sys.argv) > 3:
         C = yard(118, 99, 420, 190); stand(C, frame(HM, 2, 0, 0), 75, 165); him(C, raw, 'frontL', 205, 150); stand(C, frame(ST, 2, 0, 0), 335, 160); Image.fromarray(big(C, 4).clip(0, 255).astype(np.uint8)).save(sys.argv[3])
