@@ -27,7 +27,7 @@ var beat_at := -9.0
 ## The beat's bolts in flight: {x0, y0, z0, x1, y1, z1, offs (jag across the line, a pixel each), fork, t, dur}.
 var bolts: Array = []
 ## In a crowd: how many Shocked make one, how many bolts it shows at once; the thin ones in flight: {a, b (the picture's dots), seed, t, dur}.
-const CROWD := 5
+static var CROWD := 5
 const CROWD_BOLTS := 3
 var thin: Array = []
 const THIN := [Color("#f2feff"), Color("#5fdcf0")]
@@ -122,16 +122,26 @@ func _beat(e: Dictionary) -> void:
 	for m in shocked:
 		if is_instance_valid(m):
 			zs[Vector2(m.world.x, m.world.y)] = mid(m)
-	# (A CROWD OF FIVE SHOCKED OR MORE: three thin torn bolts at once, the shortest jumps first, cyan with a white core; the others only spit a spark. Every one of them is as harmed as ever)
+	# (A CROWD OF FIVE SHOCKED OR MORE: three thin torn bolts at once, cyan with a white core; the others only spit a spark. Every one of them is as harmed as ever)
 	var many := mini(from.size(), to.size())
 	var crowd := shocked.size() >= CROWD or many >= CROWD
 	var shown := range(many)
 	if crowd:
-		var long := func(i: int) -> float: return Vector2(from[i][0], from[i][1]).distance_squared_to(Vector2(to[i][0], to[i][1]))
+		# (the ones best seen: as near as may be to two tiles long, each to and from others than the last)
+		var long := func(i: int) -> float: return absf(Vector2(from[i][0], from[i][1]).distance_to(Vector2(to[i][0], to[i][1])) - 2.0)
 		shown.sort_custom(func(p, q): return long.call(p) < long.call(q))
-		for i in shown.slice(CROWD_BOLTS):
-			fx._flies("lightning", to[i][0], to[i][1], _z_at(zs, Vector2(to[i][0], to[i][1])), 1.0)
-		shown = shown.slice(0, CROWD_BOLTS)
+		var used := {}
+		var few := []
+		for i: int in shown:
+			var ends := [Vector2(from[i][0], from[i][1]), Vector2(to[i][0], to[i][1])]
+			if few.size() < CROWD_BOLTS and not used.has(ends[0]) and not used.has(ends[1]):
+				few.append(i)
+				used[ends[0]] = true
+				used[ends[1]] = true
+			elif not used.has(ends[1]):
+				used[ends[1]] = true
+				fx._flies("lightning", to[i][0], to[i][1], _z_at(zs, ends[1]), 1.0)
+		shown = few
 	for i: int in shown:
 		var a := Vector2(from[i][0], from[i][1])
 		var b := Vector2(to[i][0], to[i][1])
