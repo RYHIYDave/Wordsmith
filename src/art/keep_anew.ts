@@ -13,7 +13,7 @@ import { knight } from './keep_vigil';
 import { aisleAt, hallFloor, layHall, loftFloor } from './keep_hall';
 import { airOver, noWindows, stained } from './keep_glass';
 import { isRoof, layRoofs, roofOver, slates } from './keep_roofs';
-import { GOES, chamberFloor, hourAt, ivy, layRooms, mirrors, mosaic, openSky, ownThing, roomFloor, starlight, sunCourt, wallFace, wallHead, WATCH } from './keep_rooms';
+import { GOES, chamberFloor, hourAt, ivy, layRooms, mirrors, mosaic, openSky, ownThing, roomFloor, sunCourt, wallFace, wallHead, WATCH } from './keep_rooms';
 
 const { S } = A;
 const mx = Math.max, mn = Math.min, ab = Math.abs;
@@ -74,7 +74,7 @@ export function runsNow(): Run[] {
 
 /** THE ROOMS WHOSE WALLS ARE WHOLE (2 Jan 2027, on his word: “Wall sections are missing and the floors have weird platforms”): no terrace. Their floor runs flat on to the two far walls, `dx` and
  *  `dy` tiles behind the map's own line; what stands there on the same floor fills it, so that one sees why nobody goes there; the walls are `h` high from corner to corner, and a roof of black slate lies on them. */
-export const WHOLE: Record<number, { dx: number; dy: number; h: number }> = { 10: { dx: 3, dy: 2, h: 4.2 }, 11: { dx: 2, dy: 2, h: 4.2 } };
+export const WHOLE: Record<number, { dx: number; dy: number; h: number; /** (its wall along x would hide the room behind it: it comes and goes, keep_rooms.ts GOES, and on the map's own stands a low one) */ goes?: boolean }> = { 5: { dx: 3, dy: 0, h: 4.2, goes: true }, 10: { dx: 3, dy: 2, h: 4.2 }, 11: { dx: 2, dy: 2, h: 4.2 } };
 /** How high a near wall is under its roof. */
 const EAVE = 0.8;
 let apron = new Uint8Array(0);
@@ -150,9 +150,11 @@ function plan(): Layout {
   for (const r of L0.rooms as Room[]) {
     const q = WHOLE[r.id]; if (!q) continue;
     const x0 = r.x - q.dx, y0 = r.y - q.dy;
-    for (let j = y0 - 2; j < r.y + r.h; j++) for (let i = x0 - 2; i < r.x + r.w; i++) { const c = at0(i, j); if (apron[c]) tiles[c] = 1; else if (i < x0 || j < y0) (tiles[c] = 2), (rise[c] = q.h), (merlon[c] = 0); }
+    for (let j = y0 - (q.goes ? 1 : 2); j < r.y + r.h; j++) for (let i = x0 - 2; i < r.x + r.w; i++) { const c = at0(i, j); if (isF(i, j) || (q.goes && i >= x0 && j < y0)) continue; if (apron[c]) tiles[c] = 1; else if (i < x0 || j < y0) (tiles[c] = 2), (rise[c] = q.h), (merlon[c] = 0); }
   }
-  const inHall = (i: number, j: number): boolean => i > 37 && i < 67 && j > 4 && j < 44;
+  // (between a room whose wall comes and goes and the one behind it: nothing higher than its eaves)
+  for (const r of L0.rooms as Room[]) if (WHOLE[r.id]?.goes) for (let j = r.y - 4; j < r.y; j++) for (let i = r.x - WHOLE[r.id].dx; i < r.x + r.w; i++) { const c = at0(i, j); if (tiles[c] === 2 && rise[c] > 1.5 && rise[c] !== 4.2) rise[c] = 1.5; }
+  const inHall = (i: number, j: number): boolean => (i > 38 && i < 67 && j > 4 && j < 41) || (i > 42 && i < 67 && j > 40 && j < 44);
   for (let c = 0; c < n; c++) if (tiles[c] === 2 && !ledge[c] && !merlon[c] && !inHall(c % w, Math.floor(c / w)) && rise[c] === 1.5) rise[c] = EAVE;
   layRoofs(w, h, (i, j) => { const c = at0(i, j); return tiles[c] !== 2 || ledge[c] ? 0 : merlon[c] || inHall(i, j) ? -rise[c] : rise[c]; });
   return { ...L0, tiles };
@@ -248,7 +250,7 @@ function stoneSkin(px: number, py: number, pz: number, u: number, _nx: number, n
 let plain = false;
 export const painted = (on: boolean): void => { plain = on; };
 const SKIN: Skin = {
-  water: MIST, mist: MIST, worked: [ASHLAR, FLAG], floor: floorSkin, stone: stoneSkin, gold: true, fineRim: true, crisp: true, kerb: true,
+  water: MIST, mist: MIST, worked: [ASHLAR, FLAG], floor: floorSkin, stone: stoneSkin, gold: true, fineRim: true, seamless: true, crisp: true, kerb: true,
   other: (m, x, y, z, nz) => {
     if (m === GLASS) S.glow = 5;
     else if (m === ROYAL) S.v = (noise((x + y) * 7, (x - y) * 7 + z * 0.8, 25) - 0.5) * 1.5 - 0.1;
@@ -259,7 +261,7 @@ const SKIN: Skin = {
     else if (m === IRON) (S.gloss = 0.3), (S.v = -0.1);
   },
   ripple: () => 0,
-  court: openSky, roofless: sunCourt, aim: hourAt, mirrors, thrown: starlight,
+  court: openSky, roofless: sunCourt, aim: hourAt, mirrors,
   // (its rock goes down into the evening's haze, and into the sea: no flat bands)
   foot: (k, x, y, _z, nx) => { const u = nx > 0.5 ? y : x, e = k + 0.05 * (noise(u * 1.6, 7, 35) - 0.5); return e > 0.655 ? -1 : e > 0.625 ? 5 : e > 0.6 ? 2 : 9; },
   stain: stained,
@@ -310,7 +312,7 @@ function hallDoor(p: number, c: number): void {
       m: (x, _y, z) => (bands(x, z) || swan(((x - u0) * -s) / 0.5, (z - 0.4) / 0.5) < 0 ? GOLD : ROYAL), stand: true, d: u0 + p + 0.25, box: B(u0 - 0.42, 0, 0, u0 + 0.42, 0.14, 2.62) });
   }
 }
-const MOUTHS: ['x' | 'y', number, number, boolean?][] = [['y', 123, 38.5, true], ['y', 107, 26.5], ['y', 84, 26.5], ['y', 61, 27.5], ['y', 45, 31.5], ['y', 44, 49.5, true], ['y', 20, 48.5], ['y', 54, 45.5], ['y', 55, 55.5], ['x', 36, 110.5], ['x', 42, 47.5], ['x', 65, 48.5], ['x', 24, 74.5], ['x', 42, 65.5]];
+const MOUTHS: ['x' | 'y', number, number, boolean?][] = [['y', 123, 38.5, true], ['y', 107, 26.5], ['y', 84, 26.5], ['y', 61, 27.5], ['y', 44, 49.5, true], ['y', 20, 48.5], ['y', 54, 45.5], ['y', 55, 55.5], ['x', 36, 110.5], ['x', 42, 47.5], ['x', 65, 48.5], ['x', 24, 74.5], ['x', 42, 65.5]];
 
 // --- the vigil ---
 export type Kneels = { x: number; y: number; hall: boolean; i: number };
@@ -323,7 +325,7 @@ function vigil(movers: Mover[]): Kneels[] {
   for (const [x, y, face] of WATCH) all.push([x, y, face, false]);
   all.forEach(([x, y, face, hall], i) => {
     const look = face * Math.PI / 2 + 0.3 * (h2(i, 7, 53) - 0.35), pose = [0, 1, 0, 2, 1, 0, 2][i % 7];
-    const steps = [0, 1, 2].map((n) => [knight(x, y, LEDGE, look, face ? -1 : 1, pose, n)]);
+    const steps = [0, 1, 2].map((n) => [knight(x, y, apron[at0(Math.floor(x), Math.floor(y))] ? 0 : LEDGE, look, face ? -1 : 1, pose, n)]);
     A.add({ ...steps[0][0], ghost: true, stand: true });
     movers.push({ kind: 'vigil', i, x, y, steps });
     out.push({ x, y, hall, i });

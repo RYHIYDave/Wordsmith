@@ -21,6 +21,7 @@ import type { F3 } from './solid/shapes';
 import { DEVICES, chair, course, farWall, flame, local, scaled } from './keep_hall';
 import type { Device, Local } from './keep_hall';
 import { lancet } from './keep_glass';
+import { roofOn } from './keep_roofs';
 import { AMBER, ASHLAR, FLAG, GLIM, GOLD, GREEN, HONEY, IRON, LINEN, MIST, MOSS, OAK, PALE, PLATE, ROYAL, RUSSET, SUN, swan } from './keep_things';
 
 const { S } = A;
@@ -118,7 +119,12 @@ export function roomFloor(px: number, py: number): void {
     if (g < 0.17) { S.m = FLAG; S.v = g > 0.13 ? 0.4 : -1.1 + (noise(px * 3, 4, 54) > 0.6 ? 0.9 : 0); S.gloss = 0.4; } else if (Math.hypot((px - 8.9) * 0.8, py - 73.1) + 0.5 * (noise(px * 2, py * 2, 55) - 0.5) < 0.95) { S.v = S.v * 0.35 - 0.85; S.gloss = 0.7; }
     return;
   }
-  if (id === 11) { const i = Math.floor(px), j = Math.floor(py); S.m = (i + j) & 1 ? GREEN : FLAG; S.v = v0 * 0.7 - 0.35 + ((i + j) & 1 ? 0.25 : 0); return; }
+  if (id === 11) {
+    // white and green, polished flat; a band of green with a gold thread before the gold
+    const i = Math.floor(px), j = Math.floor(py), edge = mx(28 - px, 34 - py), e = mn(px - i, py - j, i + 1 - px, j + 1 - py);
+    if (edge > -0.5 && edge < 0) { S.m = edge > -0.1 || edge < -0.42 ? GOLD : GREEN; S.v = S.m === GOLD ? 0.2 : -0.5 + big * 0.4; return; }
+    S.m = (i + j) & 1 ? GREEN : FLAG; S.v = ((i + j) & 1 ? -0.25 : -0.55) + big * 0.4 + (e < 0.022 ? -0.7 : 0); return;
+  }
   if (id === 12) {
     // small tiles, white and green; soot before the hearth, flour where the dough was, a trail of feet through it
     const c = 0.25, i = Math.floor(px / c), j = Math.floor(py / c), e = mn(px - i * c, py - j * c, i * c + c - px, j * c + c - py), k = (i & 1) + (j & 1); S.m = k === 2 ? GREEN : k === 1 ? ASHLAR : LINEN; S.v = (h2(i, j, 47) - 0.5) * 0.5 + big * 0.5 + (k === 2 ? 0.3 : k === 1 ? 0.1 : -0.75) - (e < 0.014 ? 0.8 : 0);
@@ -371,6 +377,9 @@ function cellar(): void {
   A.lamp(lx, ly, lz + 1.05, 9, 2.0, { dark: true, where: apart, fall: 4 });
 }
 function armoury(): void {
+  const STEP = 0;
+  // (the wall before the treasury, whole while he is on this side of it)
+  farWall('y', 45, 22, 39, 8, [], [{ c: 31.5, r: 1.5, top: 2.7 }], { top: 4.2, bare: true }); roofOn('y', 45, 22, 39, 4.2, 8);
   // THE KING'S OWN ARMOUR, from when he was young, and nobody in it: on a horse of wood that rears, his lance up
   const X = 23.35, Y = 50.4, k = 1.5, Z = STEP + 0.34, put = scaled(local(X, Y, Z, 0.35, X + Y + 0.5), k), c = Math.cos(0.52), s = Math.sin(0.52);
   scaled(local(X, Y, STEP, 0.35, X + Y), k)((u, w, z) => mn(mx(Math.hypot(mx(0, ab(u + 0.1) - 0.55), w) - 0.42, z - 0.17, -z), mx(Math.hypot(mx(0, ab(u + 0.1) - 0.55), w) - 0.36, z - 0.23, -z)), ASHLAR, [-1.1, -0.45, 0, 0.9, 0.45, 0.24], () => { S.v = 0.5; });
@@ -394,28 +403,23 @@ function armoury(): void {
   for (let r = 0; r < 2; r++) for (let i = 0; i < 9; i++) { const y = 46.0 + i * 1.13 + r * 0.56, n = i * 5 + r * 3; if (y > 55.4 || ab(y - 50.4) < 1.75) continue; const [f, ch] = F[(i * 3 + r * 4) % F.length]; shield('x', 22, y, 2.55 + r * 1.2, 0.44, D[n % D.length], f, ch, (i + r) % 3); }
   // (on the other wall the great swords, laid across one above another; the bills in their rack)
   const T = A.onFace('y', 45);
-  for (let i = 0; i < 4; i++) { const z0 = 1.5 + i * 0.62, c0 = 27.5 + (i & 1) * 0.12, t = 1; A.add({ f: T((u, w, z) => { const a = (u - c0) * t, h = z - z0 - 0.05 * Math.cos(a * 2); return mn(mx(ab(h) - 0.075 + mx(0, a - 0.4) * 0.05, ab(w - 0.1) - 0.02, a - 1.35, -0.55 - a), mx(ab(a + 0.58) - 0.05, ab(h) - 0.24, ab(w - 0.1) - 0.045), mx(ab(a + 0.85) - 0.24, ab(h) - 0.04, ab(w - 0.1) - 0.04), Math.hypot(a + 1.14, h, w - 0.1) - 0.075); }), m: (x) => { const a = x - c0; return a > -0.52 ? PLATE : a > -0.66 || a < -1.05 ? GOLD : OAK; }, stand: true, d: 72.6, box: A.faceBox('y', 45, c0 - 1.25, 0, z0 - 0.3, c0 + 1.4, 0.2, z0 + 0.3), paint: (_x, _y, z) => { S.v = S.m === PLATE ? (ab(z - z0) < 0.015 ? -0.3 : z > z0 ? 1.1 : 0.4) : 0.8; } }); }
+  for (let i = 0; i < 4; i++) { const z0 = 1.5 + i * 0.62, c0 = 27.5 + (i & 1) * 0.12, t = 1; A.add({ tag: 8, f: T((u, w, z) => { const a = (u - c0) * t, h = z - z0 - 0.05 * Math.cos(a * 2); return mn(mx(ab(h) - 0.075 + mx(0, a - 0.4) * 0.05, ab(w - 0.1) - 0.02, a - 1.35, -0.55 - a), mx(ab(a + 0.58) - 0.05, ab(h) - 0.24, ab(w - 0.1) - 0.045), mx(ab(a + 0.85) - 0.24, ab(h) - 0.04, ab(w - 0.1) - 0.04), Math.hypot(a + 1.14, h, w - 0.1) - 0.075); }), m: (x) => { const a = x - c0; return a > -0.52 ? PLATE : a > -0.66 || a < -1.05 ? GOLD : OAK; }, stand: true, d: 72.6, box: A.faceBox('y', 45, c0 - 1.25, 0, z0 - 0.3, c0 + 1.4, 0.2, z0 + 0.3), paint: (_x, _y, z) => { S.v = S.m === PLATE ? (ab(z - z0) < 0.015 ? -0.3 : z > z0 ? 1.1 : 0.4) : 0.8; } }); }
 }
 /** Gold in a heap, `r` wide and `h` high: coins lying one on another, a cup or two. */
 const heap = (u: number, w: number, z: number, r: number, h: number): number => { const q = Math.hypot(u, w) / r, e = z - h * mx(0, 1 - q * q) - 0.035 * (noise(u * 17, w * 17, 121) - 0.4); return mx(e * 0.7, (q - 1) * r, -z); };
-const coins: A.Paint = (x, y, z) => { const a = Math.floor(x * 15 + z * 6), b = Math.floor(y * 15 + z * 9), s = h2(a, b, 122); S.v = s > 0.8 ? 2.2 : s > 0.45 ? 0.9 : s > 0.18 ? 0.1 : -1.3; };
+const coins: A.Paint = (x, y, z) => { const j = Math.floor(((x + y) * 16 - z * A.ZPX) / 2), i = Math.floor(((x - y) * 32) / 4 + 0.5 * (j & 1)), s = h2(i, j, 122), g = noise(x * 2.1, y * 2.1 + z, 125); S.v = (s > 0.93 ? 1.5 : s > 0.74 ? 0.5 : s > 0.2 ? 0 : -0.7) + (g > 0.62 ? 0.5 : g < 0.38 ? -0.5 : 0); };
 /** A coffer, iron-bound; open and heaped, or shut. */
 function coffer(X: number, Y: number, Z: number, look: number, k: number, open: boolean): void {
   const put = scaled(local(X, Y, Z, look, X + Y), k);
   put((u, w, z) => mn(mx(ab(u) - 0.26, ab(w) - 0.42, z - 0.42, -z, open ? -mx(ab(u) - 0.21, ab(w) - 0.37, 0.2 - z) : -9), open ? mx(ab(Math.hypot(u + 0.42, z - 0.55) - 0.27) - 0.03, ab(w) - 0.42, (u + 0.42) * 0.5 + (z - 0.55) * -0.86) : mx(Math.hypot(u, (z - 0.42) * 1.25) - 0.26, 0.42 - z, ab(w) - 0.42)), (u, w, z) => (ab(ab(w) - 0.28) < 0.04 || ab(z - 0.4) < 0.025 || (u > 0.2 && ab(w) < 0.06 && ab(z - 0.36) < 0.08) ? IRON : OAK), [-0.72, -0.45, 0, 0.3, 0.45, 0.85], () => { S.v = S.m === IRON ? 0.9 : 0.5; });
   if (open) put((u, w, z) => mx(heap(u, w * 0.62, z - 0.36, 0.3, 0.2), ab(u) - 0.22, ab(w) - 0.38), GOLD, [-0.25, -0.42, 0.3, 0.25, 0.42, 0.62], coins);
 }
-const SCALES = { x: 31.9, y: 32.45, z: STEP + 3.95 };
-/** THE STARS OF THE TREASURY'S LAMP, over everything its light comes to (solid/world.ts `thrown`). */
-export function starlight(x: number, y: number, z: number, nx: number, ny: number, nz: number): number {
-  if (x < 24.6 || x > 36.4 || y < 30.6 || y > 41.4) return 0;
-  const a = SCALES.x - x, b = SCALES.y - y, c = SCALES.z - z, q = Math.hypot(a, b, c); if (q < 0.5 || a * nx + b * ny + c * nz <= 0) return 0;
-  const phi = Math.asin(c / q), j = Math.floor(phi / 0.23), f = (j + 0.5) * 0.23, n = mx(3, Math.round((6.2832 * Math.cos(f)) / 0.31)), t = (Math.atan2(b, a) / 6.2832) * n + 0.5 * (j & 1), u = (t - Math.floor(t) - 0.5) * ((6.2832 * Math.cos(f)) / n), w = phi - f;
-  if (star(u, w, 0.1) > 0) return 0;
-  return A.clearTo(x + nx * 0.03, y + ny * 0.03, z + nz * 0.03, SCALES.x, SCALES.y, SCALES.z, 0.42) ? 1.5 : 0;
-}
+const SCALES = { x: 32.2, y: 33.0, z: 3.95 };
 function treasury(): void {
-  // THE SCALES. In one pan all the gold there was room for; it hangs in the air. In the other a blue cushion with the mark of a cup's foot in it, and nothing on it; and that one is down
+  const cup = (u: number, w: number, z: number, k: number): number => { const r = Math.hypot(u, w), h = z / k; return mn(mx(r - 0.07 * k, z - 0.025), mx(r - 0.02, z - 0.13 * k), mx(ab(r - 0.02 - 0.075 * k * Math.sqrt(mx(0.01, mn(1, (h - 0.11) / 0.1)))) - 0.016, 0.1 * k - z, z - 0.25 * k)) * 0.8; };
+  // A STRONGROOM: iron bands over the stone, gold heaped along both walls as high as a man where they meet, and THE SCALES: in one pan all the gold there was room for; it hangs in the
+  // air. In the other a blue cushion with the mark of a cup's foot in it, and nothing on it; and that one is down. One floor (keep_anew.ts WHOLE: it ends at x 26, y 32)
+  const STEP = 0, LEFT = 26, BACK = 32, TOP = 4.2;
   const { x: X, y: Y } = SCALES, H = STEP + 3.3, put = local(X, Y, STEP, 0, X + Y + 0.3), d = 0.34, L = 1.78;
   put((u, w, z) => { const r = Math.hypot(u, w), t = z / 3.3; return mn(mx(r - 0.62, z - 0.12, -z), mx(r - 0.5, z - 0.22, -z), mx(r - 0.42 + mx(0, z - 0.22) * 0.9 - 0.02 * Math.sin(z * 26), z - 0.62, -z), mx(r - 0.1 + 0.03 * t - 0.012 * Math.cos(Math.atan2(w, u) * 6 + z * 5), z - 3.25, 0.5 - z), mx(Math.hypot(r, (z - 1.75) * 1.4) - 0.15), mx(Math.hypot(r, (z - 3.22) * 1.2) - 0.16)) * 0.85; }, (_u, _w, z) => (z < 0.22 ? GREEN : GOLD), [-0.65, -0.65, 0, 0.65, 0.65, 3.4], () => { S.v = S.m === GREEN ? 0.4 : 0.7; });
   // (its beam, a swan's head at each end; three chains to each pan)
@@ -428,16 +432,28 @@ function treasury(): void {
     if (s > 0) { on((u, w, z) => heap(u, w, z, 0.7, 0.62), GOLD, [-0.72, -0.72, 0, 0.72, 0.72, 0.68], coins); on((u, w, z) => { const r = Math.hypot(u - 0.05, w + 0.05), a = cell(Math.atan2(w + 0.05, u - 0.05), 6.2832 / 6); return mx(ab(r - 0.2) - 0.025, 0.56 - z, z - 0.72 - (a < 0.22 ? 0.12 : 0)) * 0.8; }, GOLD, [-0.3, -0.3, 0.5, 0.3, 0.3, 0.86], () => { S.v = 1.6; }); }
     else on((u, w, z) => { const q = mx(ab(u), ab(w)), r = Math.hypot(u, w); return mx(q - 0.4 - 0.05 * Math.sin(z * 14), z - 0.24 + 0.3 * mx(0, q - 0.22) + 0.12 * mx(0, 1 - r / 0.2) ** 0.5, -z) * 0.7; }, (u, w, z) => (z > 0.06 && z < 0.1 ? GOLD : ab(Math.hypot(u, w) - 0.13) < 0.02 ? GOLD : ROYAL), [-0.46, -0.46, 0, 0.46, 0.46, 0.27], () => { S.v = 0.9; });
   }
-  // (on its head the lamp, pierced with stars)
-  A.add({ f: (x, y, z) => { const u = x - X, w = y - Y, h = z - SCALES.z; return mn(Math.hypot(u, w, h) - 0.27, mx(Math.hypot(u, w) - 0.1, ab(h + 0.3) - 0.08), mx(Math.hypot(u, w) - 0.05 + (h - 0.4) * 0.3, ab(h - 0.36) - 0.12)); }, m: (x, y, z) => { const u = x - X, w = y - Y, h = z - SCALES.z; if (ab(h) > 0.24) return GOLD; const p = Math.asin(mx(-1, mn(1, h / 0.27))), j = Math.floor(p / 0.55 + 0.5), t = Math.atan2(w, u) / 0.785 + 0.5 * (j & 1); return star((t - Math.floor(t) - 0.5) * 0.785 * Math.cos(p), p - j * 0.55, 0.36) < 0 ? HONEY : GOLD; }, stand: true, clear: true, lampSafe: true, d: X + Y + 0.6, box: [X - 0.28, Y - 0.28, SCALES.z - 0.4, X + 0.28, Y + 0.28, SCALES.z + 0.5], paint: () => { if (S.m === HONEY) S.glow = 8; else S.v = 0.6; } });
-  A.lamp(X, Y + 0.1, SCALES.z, 9.5, 1.35, { dark: true, where: apart, fall: 7 });
+  // (on its head a swan, its wing raised)
+  A.add({ f: (x, y, z) => mx(swan((x - X) / 0.72, (z - 3.34) / 0.72) * 0.72, ab(y - Y) - 0.06) * 0.8, m: GOLD, stand: true, d: X + Y + 0.6, box: [X - 0.55, Y - 0.08, 3.3, X + 0.55, Y + 0.08, 4.12], paint: () => { S.v = 1.3; } });
+  // THE GOLD, one long heap in the corner and along the walls; what lies in it: a crown, cups, a shield, a chest gone under
+  const HEAPS: [number, number, number, number][] = [[26.75, 32.75, 2.5, 1.45], [28.9, 32.6, 1.6, 0.75], [26.6, 35.0, 1.6, 0.7], [30.4, 32.5, 1.2, 0.4], [33.9, 32.5, 1.2, 0.5], [35.5, 32.6, 1.4, 0.85], [26.6, 40.3, 1.3, 0.75], [26.6, 38.8, 1.1, 0.4]];
+  const lies = (x: number, y: number): number => { let h = 0; for (const [a, b, r, t] of HEAPS) { const q = Math.hypot(x - a, y - b) / r; if (q < 1) h = mx(h, t * (1 - q * q) ** 1.25); } return h > 0 ? h * mn(1, mx(0, mx(28.05 - x, 34.05 - y)) * 1.15) ** 0.8 + (noise(x * 2.3, y * 2.3, 124) - 0.5) * 0.22 * mn(1, h * 3) : 0; };
+  A.add({ f: (x, y, z) => { const h = lies(x, y); return h < 0.035 ? 0.05 + (0.035 - h) : (z - h - 0.03 * (noise(x * 17, y * 17, 121) - 0.4)) * 0.6; }, m: GOLD, stand: true, d: 59, slice: (x, y) => Math.floor((x + y - 59) * 2) / 2, box: [LEFT, BACK, 0, 36, 41, 1.9], paint: coins });
+  const atop = (x: number, y: number, dz = 0): number => lies(x, y) + dz;
+  // (a crown, on the lid of a chest that is shut)
+  local(27.4, 37.4, 0.72, 0.5, 65.2)((u, w, z) => { const r = Math.hypot(u, w), t = cell(Math.atan2(w, u), 6.2832 / 6); return mx(ab(r - 0.2) - 0.028, -z, z - 0.13 - (t < 0.24 ? 0.15 - t * 0.5 : 0)) * 0.8; }, GOLD, [-0.26, -0.26, 0, 0.26, 0.26, 0.3], () => { S.v = 1.9; });
+  for (const [x, y, k, t] of [[28.5, 33.3, 1.7, 0.2], [27.5, 34.9, 1.5, -0.3], [33.7, 33.15, 1.6, 0.3], [35.0, 33.5, 1.8, -0.2], [27.3, 40.1, 1.7, 0.15]]) local(x, y, atop(x, y, -0.05), 0.6, x + y + 0.3)((u, w, z) => cup(u - z * t, w, z, k), x === 27.5 || x === 35.0 ? PLATE : GOLD, [-0.3, -0.3, 0, 0.3, 0.3, 0.5], () => { S.v = 1.5; });
   // SHELVES of cups, every one of them of gold or silver, and none of them the one he drank from
-  const cup = (u: number, w: number, z: number, k: number): number => { const r = Math.hypot(u, w), h = z / k; return mn(mx(r - 0.07 * k, z - 0.025), mx(r - 0.02, z - 0.13 * k), mx(ab(r - 0.02 - 0.075 * k * Math.sqrt(mx(0.01, mn(1, (h - 0.11) / 0.1)))) - 0.016, 0.1 * k - z, z - 0.25 * k)) * 0.8; };
-  const C = 25.35;
+  const C = 26.3;
   A.add({ f: (x, y, z) => { const h = z - STEP, u = y - 37.5; return mn(mx(ab(x - C) - 0.2, ab(u) - 2.6, mn(ab(h - 0.55), ab(h - 1.12), ab(h - 1.7), ab(h - 0.05)) - 0.035), mx(ab(x - C) - 0.22, ab(((u / 1.3 + 40.5) % 1) - 0.5) * 1.3 - 0.04, ab(u) - 2.65, h - 2.05, -h), mx(ab(x - C) - 0.27, ab(u) - 2.7, ab(h - 2.05) - 0.06)); }, m: OAK, stand: true, d: C + 37.5, slice: (_x, y) => Math.floor(y - 34.8), box: [C - 0.28, 34.8, STEP, C + 0.28, 40.2, STEP + 2.12], paint: () => { S.v = 0.4; } });
   for (let r = 0; r < 3; r++) for (let i = 0; i < 10; i++) { const y = 35.1 + i * 0.53, s = h2(i, r, 77); if (s < 0.14) continue; const k = 1.1 + 0.5 * h2(i, r, 78), z0 = STEP + [0.085, 0.585, 1.155][r]; A.add({ f: (a, b, z) => cup(a - C - 0.04, b - y, z - z0, k), m: s < 0.7 ? GOLD : PLATE, stand: true, d: C + y + 0.15, box: [C - 0.12, y - 0.13, z0, C + 0.2, y + 0.13, z0 + 0.42], paint: () => { S.v = 1.1; } }); }
-  coffer(27.1, 35.0, STEP, 0.25, 1.05, true); coffer(27.2, 38.4, STEP, -0.15, 0.95, false); coffer(28.7, 32.7, STEP, 0.9, 1, true); coffer(35.2, 33.0, STEP, 1.3, 1.1, true);
-  local(27.15, 36.7, STEP, 0, 63.9)((u, w, z) => heap(u, w, z, 0.62, 0.4), GOLD, [-0.64, -0.64, 0, 0.64, 0.64, 0.45], coins);
+  coffer(27.35, 36.1, 0, 0.05, 1.05, true); coffer(27.4, 37.4, 0, -0.1, 0.95, false); coffer(27.35, 38.75, 0, 0.12, 1.05, true); coffer(30.3, 33.25, 0, 1.5, 1.0, true);
+  // THE WALLS: great blocks under a lattice of iron bands, a boss where two meet
+  const bars = (u: number, z: number): boolean => { const a = cell(u, 1.6) - 0.72, c = ab(z - (z < 1.5 ? 0.72 : z < 2.9 ? 2.16 : 3.6)), b = 0.08 - c; if (Math.hypot(0.8 - cell(u, 1.6), c) < 0.13) { S.m = GOLD; S.v = 0.9; return true; } if (a < 0 && b < 0) return a > -0.03 ? ((S.m = ASHLAR), (S.v = -1.5), true) : false; S.m = IRON; S.v = (b >= 0 ? z > (z < 1.5 ? 0.72 : z < 2.9 ? 2.16 : 3.6) + 0.045 : frac(u / 1.6) > 0.5 === false && a > 0.045) ? 1.1 : 0.15; return true; };
+  dress('y', BACK, LEFT, 36, 0, TOP, (u, z) => bars(u - LEFT, z)); dress('x', LEFT, BACK, 41, 0, TOP, (u, z) => bars(u - BACK - 0.3, z));
+  // THE FIRE: a bowl of iron on three legs, between the heap and the scales; its light lies on the gold and in one round on the floor
+  const fx = 29.45, fy = 33.55;
+  A.add({ f: (x, y, z) => { const u = x - fx, w = y - fy, r = Math.hypot(u, w), t = z / 0.95, a = cell(Math.atan2(w, u) + 0.4, 6.2832 / 3); return mn(mx(ab(Math.hypot(r, (z - 1.32) * 1.15) - 0.34) - 0.03, z - 1.3), mx(ab(r - 0.34) - 0.03, ab(z - 1.3) - 0.035), mx(ab(r - 0.3 + 0.18 * t) - 0.035, a * r - 0.04, z - 1.05, -z)) * 0.8; }, m: IRON, stand: true, clear: true, lampSafe: true, d: fx + fy + 0.2, box: [fx - 0.42, fy - 0.42, 0, fx + 0.42, fy + 0.42, 1.38], paint: () => { S.v = 0.5; } });
+  fire(fx, fy, 1.45, 8.6, 1.75, 3);
 }
 function kitchen(): void {
   // THE GREAT HEARTH, wide enough to roast a whole ox in: a hood like the roof of a house, a beam as thick as a man over its mouth, an iron plate behind the fire with his swan on it
@@ -605,7 +621,7 @@ export function ownThing(what: string, x: number, y: number, v: number): boolean
 }
 
 /** THE FAR WALLS THAT COME AND GO: each its mark (solid/world.ts `tag`), and where he stands when it is not there: in a room it would hide. */
-export const GOES: number[][] = [[3, 30, 0, 57, 19.4], [4, 20, 32, 39, 45], [6, 30, 41, 62, 54.6], [6, 30, 41, 50.4, 72], [7, 20, 41, 38.8, 63.6]];
+export const GOES: number[][] = [[3, 30, 0, 57, 19.4], [4, 20, 32, 39, 45], [6, 30, 41, 62, 54.6], [6, 30, 41, 50.4, 72], [7, 20, 41, 38.8, 63.6], [8, 20, 30, 39.5, 45]];
 /** THE ROOMS, all of them; called once the walls stand, before the place is sealed. */
 export function layRooms(all: Room[]): void {
   rooms = all; paints = [];

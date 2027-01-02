@@ -121,6 +121,8 @@ export type Skin = {
   deepMirror?: boolean;
   /** The warmth of a lamp ends in an even line; else its edge is torn. */
   fineRim?: boolean;
+  /** No pale line up a wall where one of its tiles meets the next. */
+  seamless?: boolean;
   /** What of a near wall is below the floor, and a near wall with no floor close enough behind it to hide anybody, lie in the ground's picture,
    *  so that what stands stays small. */
   footLies?: boolean;
@@ -829,6 +831,11 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
   const r3 = skin.fine ? 0.3 : 0.62;
   if (flat && skin.openGround) ao = 1; else if (flat && !skin.light) { touching = true; ao = mn(ao, 0.5 + 0.5 * mn(1, (near(px, py, pz + r3, ground) / r3) * 1.05)); touching = false; }
   let edge = flat ? 0 : mx(0, 1 + near(px - nx * 0.045, py - ny * 0.045, pz - nz * 0.045, ground) / 0.045 - 0.12);
+  // (where one tile of a wall meets the next there is no edge: the wall goes on to both sides)
+  if (skin.seamless && edge > 0.2 && ab(nz) < 0.3 && (what === 2 || (what === 3 && o!.tag > 1))) {
+    const qx = px - nx * 0.045, qy = py - ny * 0.045, qz = pz - nz * 0.045;
+    if (near(qx - ny * 0.07, qy + nx * 0.07, qz, ground) < -0.02 && near(qx + ny * 0.07, qy - nx * 0.07, qz, ground) < -0.02) edge = 0;
+  }
   if (unders.length) edge = mn(1, edge); // (a sliver thinner than that is no brighter than an edge)
   // what the night itself gives: from above and from the left most
   const amb = 0.68 + 1.35 * mx(0, nz) + 0.95 * mx(0, ny) - 0.35 * mx(0, nx) + 0.25 * mx(0, -ny);

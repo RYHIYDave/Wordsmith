@@ -22,23 +22,34 @@ function endsOf(i: number, j: number): Int16Array {
   for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) { const x = i + a, y = j + b, h = x < 0 || y < 0 || x >= W || y >= H ? 0 : high[y * W + x]; if (h === 0 || (h > 0 && h < h0 - 0.05)) out.push(x, y); }
   return (ends[c] = Int16Array.from(out));
 }
-const D = [9, 9, 9, 9];
+const D = [9, 9, 9, 9], R = [9, 9, 9, 9]; // (R: straight across only, for the ridge)
 /** How far it is to the eaves, on each of the four sides (a tile askew counts for the side it is farther off on). */
 function far(i: number, j: number, x: number, y: number): number {
-  const E = endsOf(i, j); D[0] = D[1] = D[2] = D[3] = 9;
-  for (let k = 0; k < E.length; k += 2) { const ax = mx(E[k] - x, x - E[k] - 1, 0), ay = mx(E[k + 1] - y, y - E[k + 1] - 1, 0), s = ax >= ay ? (E[k] < x ? 0 : 1) : E[k + 1] < y ? 2 : 3, d = mx(ax, ay); if (d < D[s]) D[s] = d; }
+  const E = endsOf(i, j); D[0] = D[1] = D[2] = D[3] = R[0] = R[1] = R[2] = R[3] = 9;
+  for (let k = 0; k < E.length; k += 2) { const ax = mx(E[k] - x, x - E[k] - 1, 0), ay = mx(E[k + 1] - y, y - E[k + 1] - 1, 0), s = ax >= ay ? (E[k] < x ? 0 : 1) : E[k + 1] < y ? 2 : 3, d = mx(ax, ay); if (d < D[s]) D[s] = d; if ((ax === 0 || ay === 0) && d < R[s]) R[s] = d; }
   return mn(D[0], D[1], D[2], D[3]);
 }
-const ridge = (d: number): boolean => (ab(D[0] - D[1]) < 0.13 && mn(D[0], D[1]) < d + 0.02) || (ab(D[2] - D[3]) < 0.13 && mn(D[2], D[3]) < d + 0.02);
+const ridge = (d: number): boolean => (ab(R[0] - R[1]) < 0.13 && mn(R[0], R[1]) < d + 0.02) || (ab(R[2] - R[3]) < 0.13 && mn(R[2], R[3]) < d + 0.02);
 /** How high the roof is over its eaves. */
 export function roofOver(i: number, j: number, x: number, y: number): number { const d = far(i, j, x, y); return mn(d, MOST) * STEEP + (d > 0.3 && ridge(d) ? 0.05 : 0); }
 /** Its slates, course over course, and the gilt along the ridge. */
 export function slates(x: number, y: number): void {
   const d = far(Math.floor(x), Math.floor(y), x, y);
   S.gloss = 0;
-  if (d > 0.3 && ridge(d)) { S.m = GOLD; S.v = ab(D[0] - D[1]) < 0.13 && mn(D[0], D[1]) < d + 0.02 ? (D[0] < D[1] ? 1.5 : 0.1) : D[2] < D[3] ? 1.3 : 0.2; return; }
-  const s = D[0] <= d + 1e-6 ? 0 : D[1] <= d + 1e-6 ? 1 : D[2] <= d + 1e-6 ? 2 : 3, along = s < 2 ? y : x, c = 0.17, n = Math.floor(d / c), f = d / c - n, q = along / 0.23 + 0.5 * (n & 1) + h2(n, s, 301) * 0.2, k = Math.floor(q), g = q - k, t = h2(k, n + s * 31, 302);
+  if (d > 0.3 && ridge(d)) { S.m = GOLD; S.v = ab(R[0] - R[1]) < 0.13 && mn(R[0], R[1]) < d + 0.02 ? (R[0] < R[1] ? 1.5 : 0.1) : R[2] < R[3] ? 1.3 : 0.2; return; }
+  const s = D[0] <= d + 1e-6 ? 0 : D[1] <= d + 1e-6 ? 1 : D[2] <= d + 1e-6 ? 2 : 3;
+  slate(d, s, s < 2 ? y : x, x, y);
+}
+/** One dot of slate: how far from the eaves, which side (0 left, 1 right, 2 behind, 3 before), where along it. */
+function slate(d: number, s: number, along: number, x: number, y: number): void {
+  const c = 0.17, n = Math.floor(d / c), f = d / c - n, q = along / 0.23 + 0.5 * (n & 1) + h2(n, s, 301) * 0.2, k = Math.floor(q), g = q - k, t = h2(k, n + s * 31, 302);
   // (the two far slopes have the evening on them; the two one sees are black)
   S.m = s === 0 || s === 2 ? ASHLAR : SLATE;
   S.v = [0.55, -1.25, -0.25, -0.8][s] + (t < 0.12 ? -0.8 : t > 0.9 ? 0.8 : (t - 0.5) * 0.35) + (noise(x * 0.5, y * 0.5, 303) - 0.5) * 0.7 + (f < 0.16 ? -0.9 : 0) + (g < 0.09 ? -0.55 : 0);
+}
+/** THE ROOF OF A WALL THAT COMES AND GOES (keep_hall.ts `farWall`, its mark `tag`), one tile thick, as the others are roofed. */
+export function roofOn(face: 'x' | 'y', p: number, a: number, b: number, h: number, tag: number): void {
+  const T = A.onFace(face, p), mid = -0.48, half = 0.58;
+  for (let u0 = a; u0 < b; u0++) A.add({ f: T((u, w, z) => { const e = half - ab(w - mid); return mx(u0 - u, u - u0 - 1, -e, h - 0.05 - z, (z - h - e * STEEP - (e > half - 0.1 ? 0.05 : 0)) * 0.88); }), m: SLATE, stand: true, tag, d: p + u0 - 0.05, box: A.faceBox(face, p, u0, mid - half, h - 0.05, u0 + 1, mid + half, h + 0.45),
+    paint: (x, y) => { const u = face === 'y' ? x : y, w = (face === 'y' ? y : x) - p - mid, e = half - ab(w); S.gloss = 0; if (e > half - 0.1) { S.m = GOLD; S.v = w < 0 ? 1.4 : 0.2; } else slate(e, (face === 'y' ? 2 : 0) + (w > 0 ? 1 : 0), u, x, y); } });
 }
