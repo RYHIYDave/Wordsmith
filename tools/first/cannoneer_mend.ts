@@ -1,5 +1,6 @@
 // THE CANNONEER'S MENDS, TO LOOK AT: him alone, painted, no effect but the flash at the gun's mouth in the picture it fires in, his shadow on the floor under him.
 //   npx tsx tools/first/cannoneer_mend.ts strip <out.png> <move>:<a-b/step> <side> [times] [in a row] [box] [floor under him]      picture by picture, numbered by their place
+//   npx tsx tools/first/cannoneer_mend.ts arms <out.mp4>      his two shots from the front right, the front left and behind, side by side: at the game's pace, then at a third of it (1368 x 498)
 //   npx tsx tools/first/cannoneer_mend.ts film <out.mp4> [shots]                                           the bare motion film (1248 x 664, thirty a second); `shots`: his two shots alone
 import fs from 'node:fs';
 import { spawn } from 'node:child_process';
@@ -53,6 +54,15 @@ if (how === 'strip') {
   for (const sd of side.split(',') as CfSide[]) for (const w of what.split(',')) { const [mv, r] = w.split(':'), [a, b, c] = r.split(/[-/]/).map(Number); for (let f = a; f <= (b ?? a); f += c || 1) { const p = floorOf(bw, bh, bw / 2, bh - Number(under)); him(p, mv, f, sd, bw / 2, bh - Number(under)); say(p, String(f), 3, 3); cells.push(p); } }
   const n = Number(row), o = canvas(bw * Math.min(n, cells.length), bh * Math.ceil(cells.length / n)); cells.forEach((c, i) => lay(o, c, (i % n) * bw, Math.floor(i / n) * bh));
   const k = bigger(o, Number(times)); fs.writeFileSync(out, encodePng(k.w, k.h, Buffer.from(k.d.buffer))); console.log(k.w, k.h);
+}
+if (how === 'arms') {
+  const W = 456, H = 166, K = 3, P = W / 3, ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${W}x${H}`, '-r', '30', '-i', '-', '-vf', `scale=${W * K}:${H * K}:flags=neighbor`, '-c:v', 'libx264', '-crf', '17', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out], { stdio: ['pipe', 'inherit', 'inherit'] });
+  let n = 0; const put = async (mv: string, f: number, times_ = 1): Promise<void> => {
+    const p = canvas(W, H); (['front', 'frontL', 'away'] as CfSide[]).forEach((sd, i) => { const q = floorOf(P, H, P / 2, 104), x = P / 2 + [14, 4, -6][i]; him(q, mv, f, sd, x, 104); for (let y = 0; y < H; y++) { p.d.set(q.d.subarray(y * P * 4, (y + 1) * P * 4), (y * W + i * P) * 4); if (i) dot(p, i * P, y, [44, 40, 60]); } });
+    for (let i = 0; i < times_; i++) { n++; if (!ff.stdin.write(Buffer.from(p.d.buffer))) await new Promise<void>((r) => { ff.stdin.once('drain', () => r()); }); }
+  };
+  for (const slow of [1, 3]) { for (let f = 0; f < 10; f++) await put('stand', f); for (let f = 0; f < 33; f++) await put('tap1', f, slow); for (let f = 0; f <= 38; f++) await put('tap2', f, slow); await put('stand', 0, 8); }
+  ff.stdin.end(); await new Promise((r) => { ff.on('close', r); }); console.log(n, 'pictures', (n / 30).toFixed(2), 's');
 }
 if (how === 'film') {
   const W = 312, H = 166, K = 4, CUT = 158, ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${W}x${H}`, '-r', '30', '-i', '-', '-vf', `scale=${W * K}:${H * K}:flags=neighbor`, '-c:v', 'libx264', '-crf', '17', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out], { stdio: ['pipe', 'inherit', 'inherit'] });

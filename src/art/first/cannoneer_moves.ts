@@ -171,7 +171,7 @@ const STILL: Pose = (() => { const g = poseCf({ name: '', n: 1, keys: [{ f: 0, p
 const back = (x: number, z = 0, el = 0): Pose => ({ ...STILL, gx: (STILL.gx as number) - x, gz: (STILL.gz as number) + z, gel: H0.gel + el });
 const FORE: Pose = BL(17.5, 23.5, 0, 0, 24), HIND: Pose = BR(-1, -19.5);
 const FEET_SET = (): K[] => [
-  ah(0, STILL), ah(1.5, back(0, -0.8), { ...BL(14, 23, 3.4, -8, 25), pz: -5.6 }), ah(3, back(0, -1.5), FORE, { pz: -7.2 }), ah(4, back(4, 0.6, 4), FORE, { pz: -8, em: 1 }),
+  ah(0, STILL), ah(1.5, back(0.2, -0.3), { ...BL(14, 23, 3.4, -8, 25), pz: -5.6 }), ah(3, back(0, -1.5), FORE, { pz: -7.2 }), ah(4, back(4, 0.6, 4), FORE, { pz: -8, em: 1 }),
 ];
 /** ONE: the gun is driven BACK past his hip (never up: its mouth stays under his breastbone, clear of his face, from every side: tools/first/cannoneer_horn.ts), the hip gives, the chest rocks back, the head last, the hind boot scrapes; then he rolls forward into his stand. */
 const TAP1: CfMove = { name: 'tap1', n: 37, hit: 4, chain: 33, flow: { elbow: 0.5, left: [[4.1, 6.2], [15, 25]] }, keys: [
@@ -204,11 +204,11 @@ const TAP2: CfMove = { name: 'tap2', n: 38, hit: 4, chain: 33, flow: { elbow: 0.
   dragged(13.4, [DRAGS(-178, 55, 36, -168, -6), FLINGS(7, 51, 33)], WRUNG),
   // (and he hauls it home: the hind boot back under him, then the fore one, his grin before both)
   dragged(16.6, [DRAGS(-184, 54, 31, -142, -8), FLINGS(4, 54, 31)], WRUNG, BR(-15, -18, 14, 8, -100), { px: 0, py: -18, pz: -11, ...TURN(-98, -142), pitch: 3, roll: -8, bend: 6, side: -2, hunch: 6, em: 0.3 }),
-  to(19.6, { ...BL(17, -25, 0, 0, -58), ...BR(-1, -19.5, 2, 0, -50), px: 2, py: -13, pz: -11, ...TURN(-76, -114), pitch: 6, roll: -2, bend: 9, faceTurn: 0, ...GP(-162, 24, -28, -94, -9), ou: 24, oa: 114, em: 0.3 }),
-  to(23, { ...BL(21, -3, 7, 0, -16), ...BR(-1, -19.5, 0, 0, -40), px: 0, py: -5, pz: -8, ...TURN(-48, -78), pitch: 5, bend: 9, faceTurn: 0, faceUp: 1, ...GP(-132, 19, -23, -36, -10), ou: 22, oa: 116 }),
-  to(24.8, { ...BL(20, 10, 5, 0, 2), ...BR(-1, -19.5, 0, 0, -36), px: 0, py: -2, pz: -8, ...TURN(-35, -62), pitch: 4, bend: 9, faceTurn: 0, faceUp: 0, ...GP(-110, 17, -22, -20, -8), ou: 21, oa: 112 }),
-  to(27.2, BL(15, 20, 0, 0, 18), BR(-1, -19.5, 0, 0, -32), { px: 0, py: 0.6, pz: -8, ...TURN(-24, -50), pitch: 3, bend: 8, ...HIP(0, 0, -2, -5, -6) }),
-  ah(31, BL(11, 22, 1, 0, 25), { pz: -6, bend: 7, ...HIP(0, 0, -0.4, 0, -1) }), ah(38),
+  dragged(19.6, [DRAGS(-198, 60, 31, -96, -9)], { ...BL(17, -25, 0, 0, -58), ...BR(-1, -19.5, 2, 0, -50), px: 2, py: -13, pz: -11, ...TURN(-76, -114), pitch: 6, roll: -2, bend: 9, faceTurn: 0, ou: 24, oa: 114, em: 0.3 }),
+  to(23, { ...BL(21, -3, 7, 0, -16), ...BR(-1, -19.5, 0, 0, -40), px: 0, py: -5, pz: -8, ...TURN(-48, -78), pitch: 5, bend: 9, faceTurn: 0, faceUp: 1, ...GP(-124, 20, -24, -38, -10), ou: 22, oa: 116 }),
+  to(24.8, { ...BL(20, 10, 5, 0, 2), ...BR(-1, -19.5, 0, 0, -36), px: 0, py: -2, pz: -8, ...TURN(-35, -62), pitch: 4, bend: 9, faceTurn: 0, faceUp: 0, ...GP(-112, 19, -20, -12, -8), ou: 26, oa: 116 }),
+  to(27.2, BL(15, 20, 0, 0, 18), BR(-1, -19.5, 0, 0, -32), { px: 0, py: 0.6, pz: -8, ...TURN(-24, -50), pitch: 3, bend: 8, ...HIP(0, 0, -2, -5, -6), ou: 26, oa: 117 }),
+  ah(31, BL(11, 22, 1, 0, 25), { pz: -6, bend: 7, ...HIP(0, 0, -0.4, 0, -1), ou: 26 }), ah(38),
 ] };
 
 // ---------------------------------------------------------------------------------------------

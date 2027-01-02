@@ -9,7 +9,7 @@ import { spawn } from 'node:child_process';
 import { CF_GUN, cfIron, elbowOn } from '../../src/art/first/cannoneer_bones';
 import type { CfMove, CfPosed } from '../../src/art/first/cannoneer_bones';
 import { buildCf } from '../../src/art/first/cannoneer';
-import { CF_BLOWS, gunIn, posed } from '../../src/art/first/cannoneer_moves';
+import { CF_BLOWS, SUDDEN, gunIn, posed } from '../../src/art/first/cannoneer_moves';
 import { CF_REST } from '../../src/art/first/cannoneer_stands';
 import { CF_EASED, CF_ELBOWS } from '../../src/art/first/cannoneer_elbows';
 import { add, cross, dot, len, lerp3, mul, norm, sub } from '../../src/art/skeleton';
@@ -88,11 +88,11 @@ function ease(m: CfMove, P: Pic[], el: V3[][]): number[][] {
   return E.map((e) => e.map((v) => Math.round(v * 100) / 100));
 }
 /** The cheapest way through them. `a`, `z`: the place at the first and the last picture, where that is known. */
-function way(R: Ring[], loop: boolean, a: number | null, z: number | null): number[] {
-  const go = (p: Ring, q: Ring, i: number, j: number): number => { const e = sub(q.el[j], p.el[i]), c = mul(add(sub(q.sh, p.sh), sub(q.ha, p.ha)), 0.5), d = len(sub(e, c)), far = len(e); return (d / 4.5) ** 2 + Math.max(0, far - 12) ** 2 * 0.5; };
+function way(R: Ring[], loop: boolean, a: number | null, z: number | null, blow: (f: number) => boolean): number[] {
+  const go = (p: Ring, q: Ring, i: number, j: number, free: boolean): number => { const e = sub(q.el[j], p.el[i]), c = mul(add(sub(q.sh, p.sh), sub(q.ha, p.ha)), 0.5), d = len(sub(e, c)), far = len(e); return free ? (d / 7) ** 2 : (d / 4.5) ** 2 + Math.max(0, far - 12) ** 2 * 0.5; };
   const run = (first: number | null, last: number | null): { path: number[]; c: number } => {
     let c = R[0].cost.map((x, i) => (first === null || first === i ? x : 1e9)); const from: number[][] = [];
-    for (let f = 1; f < R.length; f++) { const n: number[] = [], b: number[] = []; for (let j = 0; j < N; j++) { let best = 1e18, k = 0; for (let i = 0; i < N; i++) { if (c[i] >= 1e9) continue; const v = c[i] + go(R[f - 1], R[f], i, j); if (v < best) { best = v; k = i; } } n.push(best + R[f].cost[j]); b.push(k); } c = n; from.push(b); }
+    for (let f = 1; f < R.length; f++) { const n: number[] = [], b: number[] = []; for (let j = 0; j < N; j++) { let best = 1e18, k = 0; for (let i = 0; i < N; i++) { if (c[i] >= 1e9) continue; const v = c[i] + go(R[f - 1], R[f], i, j, blow(f)); if (v < best) { best = v; k = i; } } n.push(best + R[f].cost[j]); b.push(k); } c = n; from.push(b); }
     let e = last ?? c.indexOf(Math.min(...c)); const t = c[e], path = [e]; for (let f = from.length - 1; f >= 0; f--) { e = from[f][e]; path.unshift(e); }
     return { path, c: t };
   };
@@ -103,7 +103,9 @@ function way(R: Ring[], loop: boolean, a: number | null, z: number | null): numb
 /** (the same pose, wherever it is found, has the same elbows: a move ends as the next one begins) */
 const ENDS = new Map<string, number>(), sig = (r: Ring, left: boolean): string => `${left}${[...r.sh, ...r.ha].map((x) => Math.round(x)).join()}`;
 const ROUNDS = Number(process.env.ROUNDS ?? 4), only = process.argv.slice(2), out: Record<string, (readonly V3[])[]> = {}, t0 = Date.now();
-function write(o: object): void {
+function write(o: Record<string, readonly (readonly V3[])[]>): void {
+  // (the same feet, the same quiet before both shots: up to the flash the second has the first's arms)
+  const a = o.tap1, b = o.tap2; if (a && b) { o.tap2 = b.map((v, k) => v.map((q, f) => (f <= 4 ? a[k][f] : q))); if (eased.tap2) eased.tap2 = eased.tap2.map((e, f) => (f <= 4 ? eased.tap1?.[f] ?? NONE : e)); }
   const table = (q: object): string => Object.keys(CF_BLOWS).filter((k) => k in q).map((k) => `  ${k}: ${JSON.stringify((q as Record<string, unknown>)[k]).replace(']],[[', ']],\n    [[')},`).join('\n');
   fs.writeFileSync(FILE, `// WHICH WAY HIS ELBOWS STAND OUT, left and right, in every picture of every blow; and by how much his hands are eased there: written by tools/first/cannoneer_elbows.ts, not by hand.\nexport const CF_ELBOWS: Record<string, readonly (readonly (readonly [number, number, number])[])[]> = {\n${table(o)}\n};\nexport const CF_EASED: Record<string, readonly (readonly number[])[]> = {\n${table(eased)}\n};\n`);
 }
@@ -120,9 +122,9 @@ if (!PART && names.length > 1) {
 for (const k of Object.keys(CF_ELBOWS)) if (!only.length || only.includes(k)) { delete (CF_ELBOWS as Record<string, unknown>)[k]; delete (CF_EASED as Record<string, unknown>)[k]; }
 for (const [name, m] of Object.entries(CF_BLOWS)) {
   if (only.length && !only.includes(name)) { if (old[name]) out[name] = old[name].map((x) => [...x]); continue; }
-  const P = Array.from({ length: m.n + 1 }, (_, f) => pic(m, f)), path = (R: Ring[], left: boolean): number[] => { const end = (r: Ring): number | null => { const s = sig(r, left); if (!ENDS.has(s)) ENDS.set(s, r.cost.indexOf(Math.min(...r.cost))); return ENDS.get(s) as number; }; return way(R, !!m.loop, m.loop ? null : end(R[0]), m.loop ? null : end(R[R.length - 1])); };
+  const P = Array.from({ length: m.n + 1 }, (_, f) => pic(m, f)), path = (R: Ring[], left: boolean): number[] => { const end = (r: Ring): number | null => { const s = sig(r, left); if (!ENDS.has(s)) ENDS.set(s, r.cost.indexOf(Math.min(...r.cost))); return ENDS.get(s) as number; }; return way(R, !!m.loop, m.loop ? null : end(R[0]), m.loop ? null : end(R[R.length - 1]), (f) => (SUDDEN[name] ?? []).some(([a, z]) => f > a && f < z + 1)); };
   const all = (E: number[][]): { R: Ring[][]; w: number[][] } => { const r = P.map((p, f) => rings(p, E[f])), R = [r.map((x) => x[0]), r.map((x) => x[1])]; return { R, w: R.map((x, k) => path(x, k === 0)) }; };
-  const E0 = P.map(() => [...NONE]), told = (A: { R: Ring[][]; w: number[][] }): V3[][] => [0, 1].map((k) => { const a = A.w[k].map((i, f) => A.R[k][f].out[i]); return a.map((v, f) => (f === 0 || f === a.length - 1 ? v : norm(add(add(a[f - 1], mul(v, 2)), a[f + 1])))).map((v) => v.map((x) => Math.round(x * 100) / 100) as unknown as V3); });
+  const E0 = P.map(() => [...NONE]), told = (A: { R: Ring[][]; w: number[][] }): V3[][] => [0, 1].map((k) => { const a = A.w[k].map((i, f) => A.R[k][f].out[i]); return a.map((v, f) => (f === 0 || f === a.length - 1 || dot(a[f - 1], v) < 0.85 || dot(a[f + 1], v) < 0.85 ? v : norm(add(add(a[f - 1], mul(v, 2)), a[f + 1])))).map((v) => v.map((x) => Math.round(x * 100) / 100) as unknown as V3); });
   // (found, held against the check itself, and where that still says no pressed harder; the best of them is kept)
   let E = E0, best = 1e9, line = '';
   for (let round = 0; round < ROUNDS && best > 0; round++) {

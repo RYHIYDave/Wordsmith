@@ -13,7 +13,7 @@
 //             (as he stands and runs, which the owner has said yes to: 9 dots from shoulder to elbow with 15 of 100 of the forearm seen, 8 with 20, his right arm straight from the front; less of both is a ball)
 //   beard   an arm or a hand before his face
 //   hole    a free fist seen along the bar that is not in it
-//   heap    from behind him (the eye at his chest's back, whichever way he is turned): of an arm that is seen, more than half lies before his kegs; or, from straight behind, it does not stand out at least
+//   heap    from behind him (the eye at his chest's back, whichever way he is turned): of an arm that is seen, more than half lies before his kegs; or, from straight behind and most of it seen (not at work before him), it does not stand out at least
 //             3 dots past the kegs on its own side (left of them his left, right of them his right): kegs and arm are then one brown heap
 import { CF_GUN, cfIron, gunR } from '../../src/art/first/cannoneer_bones';
 import type { CfMove, CfPosed } from '../../src/art/first/cannoneer_bones';
@@ -99,7 +99,7 @@ export function wrong(m: CfMove, f: number, seen = true): { out: Said[]; n: Reco
       if (!p.keg && back > 0.5 && seenOf > 60) {
         const kg = alone[7]; let on = 0, kl = W, kr = -1, al = W, ar = -1; for (let i = 0; i < kg.length; i++) { const c = i % W; if (kg[i]) { kl = Math.min(kl, c); kr = Math.max(kr, c); } if (id[i] === u || id[i] === fo) { if (kg[i]) on++; al = Math.min(al, c); ar = Math.max(ar, c); } }
         const out_ = S === 'L' ? kl - al : ar - kr; n[`heap${key}`] = on / seenOf; n[`past${key}`] = out_;
-        if (on / seenOf > 0.5) say('heap', S, on / seenOf, side); else if (back > 0.8 && out_ < 3) say('heap past', S, out_, side);
+        if (on / seenOf > 0.5) say('heap', S, on / seenOf, side); else if (back > 0.8 && out_ < 3 && seenOf > 0.45 * (whole(u) + whole(fo))) say('heap past', S, out_, side);
       }
       n[`face${key}`] = over / Math.max(1, all); if (all > 40 && over / all > 0.45) say('beard', S, over / all, side);
     }
