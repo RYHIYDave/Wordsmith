@@ -1,6 +1,7 @@
 // WHAT HOLDS A BODY BACK BUT NO SHOT AND NO EYE, for every laying that is played (godot/scripts/floor_map.gd SHOOT_OVER, `low`): of each tile nobody can walk on, whether what is
 // painted there stands higher than a knee over its floor. Asked of the painted place itself (src/art/solid/world.ts topAt), not of a list: an open grave, a pit, a channel, water,
 // the drop, a low rim, rubble. What can be broken (the layout's own props) and doors are never of it: they stop a shot as they always did.
+//   (autumn: floor 9 in its other dress, behind `--autumnwood=1`: flat_autumn.json beside the other, till it is the only one)
 //   npx tsx tools/flat_ground.ts [place ...]      writes godot/assets/<laying>/flat.json: {w, h, runs: [first, how many, first, how many, ...]}, and prints what it found
 import fs from 'node:fs';
 import { PLACES, read } from './solid_places';
@@ -74,6 +75,6 @@ if (process.argv[1].includes('flat_ground')) for (const place of process.argv.sl
   if (/_row$|_busts$/.test(name)) continue;
   const t = Date.now(), q = flatOf(place, name), runs: number[] = [];
   for (let c = 0; c < q.low.length; c++) if (q.low[c]) { let e = c; while (q.low[e]) e++; runs.push(c, e - c); c = e; }
-  fs.writeFileSync(`godot/assets/${name}/flat.json`, JSON.stringify({ w: q.w, h: q.h, runs }));
+  fs.writeFileSync(`godot/assets/${name}/flat${place === 'autumn' ? '_autumn' : ''}.json`, JSON.stringify({ w: q.w, h: q.h, runs }));
   console.log(name, 'nobody walks on', q.blocked, 'low', JSON.stringify(q.why), 'the game stands there', JSON.stringify(q.held), `${((Date.now() - t) / 1000).toFixed(1)} s`);
 }

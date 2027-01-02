@@ -24,13 +24,13 @@ const glassy = (f: F3, m: Put['m'], box: number[], stand: boolean, d: number, v:
 export const LOOKING: { at: number[] | null } = { at: null };
 const away = (x: number, y: number): boolean => { const a = LOOKING.at; return !!a && (ab(x - y - a[0] + a[1]) > 27 || ab(x + y - a[0] - a[1]) > 34); };
 /** The stuffs that are new here, on the numbers of what this wood has not (needles, dead grass, the cult's cloth, the camp's light). */
-export const GREEN = 0, GOLD = 1, RUST = 2, REDC = 4, GOLDC = 5, FARC = 6, BARKF = 8, CAP = 17, WINE = 22, WINEC = 25;
+export const GREEN = 0, GOLD = 1, RUST = 2, REDC = 4, GOLDC = 5, FARC = 6, BARKF = 8, CAP = 17, WINE = 22, WINEC = 25, FARG = 26, FARW = 27;
 const hex = (s: string): RGB[] => s.split(' ').map((h) => [0, 2, 4].map((k) => parseInt(h.slice(k, k + 2), 16)) as RGB);
 /** Nine tones a stuff, dark to light: the shade is blue and green, the light warm. On the open ground the sun falls on tone 6. */
 const RAMPS: RGB[][] = [
   /* 0 thin grass, moss */ hex('141c2c 1c2836 283842 34484a 425a50 526c56 64805c 7c946a a8b08a'),
   /* 1 gold leaves */ hex('241c30 362838 4c363e 624642 785640 8e683e a67c40 c0964a e2c07c'),
-  /* 2 rust: brown leaves, last year's */ hex('1e1628 2e2030 442e38 5c3e3e 744e42 8c6046 a4744e bc8e60 d8b084'),
+  /* 2 rust: brown leaves, last year's */ hex('1e1628 2e2030 422c36 56383a 68443a 7a523c 8e6440 a87e4a cca86c'),
   /* 3 earth */ hex('181426 241c32 32283c 423444 52424a 625050 74605a 8e766a b0988a'),
   /* 4 red crown */ hex('180e2a 281234 3e163c 581c40 742440 902e40 aa3e40 c05546 dc865c'),
   /* 5 gold crown */ hex('1e1a30 30283a 48393e 644e3e 80623a 9c7838 b48c3e c8a04a deba6a'),
@@ -55,8 +55,11 @@ const RAMPS: RGB[][] = [
   /* 23 berry */ hex('14142e 1c1c3e 262650 323462 42464e 565c88 70789c 949cb6 c4cad4'),
   /* 24 a hollow trunk's inside */ hex('0c0a18 100d20 16122a 1e1832 28203a 362c40 4a3c48 645254 887266'),
   /* 25 wine crown */ hex('160c28 240e34 38123c 501840 6a2042 862c44 a03e44 bc5e4c dc8e68'),
+  /* 26, 27 the crowns far in that have turned: dull bronze, dull wine, both gone cool */
+  hex('181a30 222639 323644 464748 5b584b 726a4c 8a7c50 a4925c c2b07c'),
+  hex('1a1230 27183c 382144 4a2b49 5f364b 76434d 8e5452 a86c5e c48e78'),
 ];
-const STEADY = [FIRE, RUND, FARC, BARKF, BARK, WOOD, REDC, GOLDC, WINEC, HEART, PALE, CAP];
+const STEADY = [FIRE, RUND, FARC, FARG, FARW, BARKF, BARK, WOOD, REDC, GOLDC, WINEC, HEART, PALE, CAP];
 const mixed = (a: RGB, b: RGB, k: number): RGB => [0, 1, 2].map((q) => Math.round(mx(0, mn(255, a[q] + (b[q] - a[q]) * k)))) as RGB;
 /** Under the crowns: what was lit falls back into a cool shade, each stuff still its own. */
 const roofed = (m: number, t: number): RGB => {
@@ -79,6 +82,26 @@ const smooth = (a: number, b: number, v: number): number => { const t = mn(1, mx
 // --- the leaves ---
 /** What the leaves lie against: where, how far they reach round it, how thick, and of which colour they are (0 wine, 1 gold; NaN as the ground there has them). */
 let heaps: number[][] = [], hcells: number[][][] = [];
+/** HOW FAR IN THE OPEN a place is: tiles to the nearest shut ground that is not the river (soft between the tiles); on shut ground 0. */
+let OPEN = new Float32Array(0);
+const DEEPEST = 9;
+function opened(): void {
+  const { W, H } = A, shut = (i: number, j: number): boolean => i < 0 || j < 0 || i >= W || j >= H || (!isFloor(i, j) && P.riverNear(i + 0.5, j + 0.5)[0] > 1.5);
+  OPEN = new Float32Array(W * H);
+  // (only what has at least three more like it beside it is the wood's edge: a boulder or a stump out in the open is none)
+  const edge = new Uint8Array(W * H);
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) if (shut(i, j)) { let n = 0; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) if (shut(i + a, j + b)) n++; if (n > 9) edge[j * W + i] = 1; }
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    if (edge[j * W + i]) continue;
+    let d = DEEPEST;
+    for (let b = -DEEPEST; b <= DEEPEST; b++) for (let a = -DEEPEST; a <= DEEPEST; a++) { const p = i + a, q = j + b; if (p >= 0 && q >= 0 && p < W && q < H && edge[q * W + p]) { const e = hy(a, b); if (e < d) d = e; } }
+    OPEN[j * W + i] = d;
+  }
+}
+const openAt = (x: number, y: number): number => {
+  const a = mn(A.W - 1.001, mx(0, x - 0.5)), b = mn(A.H - 1.001, mx(0, y - 0.5)), i = Math.floor(a), j = Math.floor(b), u = a - i, v = b - j, q = (p: number, r: number): number => OPEN[r * A.W + p];
+  return (q(i, j) * (1 - u) + q(i + 1, j) * u) * (1 - v) + (q(i, j + 1) * (1 - u) + q(i + 1, j + 1) * u) * v;
+};
 const heap = (x: number, y: number, r: number, k: number, c = NaN): void => { heaps.push([x, y, r, k, c]); };
 /** Wine or gold: which trees' leaves lie here (over 0.5 the gold ones'). */
 const hue = (x: number, y: number): number => noise(x * 0.17 + 40.3, y * 0.17 + 0.6, 104) * 0.8 + 0.12;
@@ -88,22 +111,30 @@ function sorted(): void {
   hcells = [];
   for (const q of heaps) for (let j = Math.floor(q[1] - q[2] - 1); j <= q[1] + q[2] + 1; j++) for (let i = Math.floor(q[0] - q[2] - 1); i <= q[0] + q[2] + 1; i++) if (i >= 0 && j >= 0 && i < A.W) (hcells[j * A.W + i] ??= []).push(q);
 }
-const L = { h: 0, c: 0 };
+const L = { h: 0, c: 0, o: 0 };
+const n4 = (x: number, y: number): number => noise(x * 1.1 + 2, y * 1.1, 107);
 /** How thick the leaves lie at a place (over 0.5 they cover the ground), and their colour. */
 function leaves(x: number, y: number): void {
-  const n1 = noise(x * 0.15 + 5, y * 0.15, 101), n2 = noise(x * 0.4, y * 0.4 + 9, 102), n3 = noise(x * 1.2, y * 1.2, 103);
-  let h = n1 * 0.74 + n2 * 0.3 + (n3 - 0.5) * 0.09 + 0.02, c = hue(x, y) + (n2 - 0.5) * 0.2, w = 0;
+  // WHERE ONE FIGHTS IT IS CALM: out in the open the drifts are old gold, large and few; the wine red ones lie at the wood's edge, by its roots, and here and there
+  // along a bank. `o`: 0 at the edge to 1 well out in the open.
+  const n2 = noise(x * 0.4, y * 0.4 + 9, 102), n3 = noise(x * 1.2, y * 1.2, 103), far1 = openAt(x, y), f = far(x, y), o = smooth(1.6, 4.6, far1 + (n2 - 0.5) * 2.6);
+  const n1 = noise(x * 0.15 + 5, y * 0.15, 101) * (1 - o) + noise(x * 0.125 + 7.3, y * 0.125 + 2, 105) * o;
+  let h = n1 * 0.74 + n2 * (0.3 - 0.14 * o) + 0.135 * o + (n3 - 0.5) * 0.09 + 0.02, w = 0;
+  let c = hue(x, y) + (n2 - 0.5) * 0.2;
+  // (the trees' own leaves, thick under them: a band that winds, two to four tiles deep)
+  h += 0.34 * (1 - smooth(0.6, 3.4, far1 + (n2 - 0.5) * 2.0));
   // (thin where one walks; none in the water, a rim of them along its banks)
-  h -= 0.3 * (1 - smooth(0.5, 2.6, P.wayNear(x, y) + (n2 - 0.5) * 1.2));
-  const r = P.riverNear(x, y)[0] - RIVER;
-  if (r < 1.7) h += 0.2 * smooth(0.1, 0.55, r) * (1 - smooth(0.8, 1.7, r)) - 0.35 * (1 - smooth(0, 0.3, r));
+  h -= 0.12 * (1 - smooth(0.5, 2.6, P.wayNear(x, y) + (n2 - 0.5) * 1.2));
+  const r = P.riverNear(x, y)[0] - RIVER, bank = smooth(0.1, 0.55, r) * (1 - smooth(0.8, 1.7, r));
+  if (r < 1.7) h += 0.2 * bank - 0.35 * (1 - smooth(0, 0.3, r));
   // (the wood's own edge: thick)
-  const f = far(x, y); if (f > 0) h += mn(0.3, f * 0.16);
+  if (f > 0) h += mn(0.3, f * 0.16);
   for (const q of hcells[Math.floor(y) * A.W + Math.floor(x)] ?? []) {
     const a = x - q[0], b = y - q[1], l = (a - b * 0.4) * 0.93, d = hy(a, b) / (q[2] * (1 + LEE * (l > 0 ? 1 : -0.4) * mn(1, ab(l)))) + (n3 - 0.5) * 0.34;
     if (d < 1) { const k = q[3] * (1 - d * d); h += k; if (!Number.isNaN(q[4])) { const e = mn(1, (1 - d) * 1.6); w = mx(w, e); c = c * (1 - e * 0.7) + (q[4] ? 0.8 : 0.2) * e * 0.7; } }
   }
-  L.h = h; L.c = c;
+  // (out in the open every drift is gold)
+  L.h = h; L.c = c + (1 - c) * mx(0, o * 1.2 - 0.9 * bank * (hue(x + 31, y) < 0.5 ? 1 : 0)); L.o = o;
 }
 /** A leaf's shape on the ground: how far a dot (u, v), from its middle, is inside it, in dots; `t` which way it lies. */
 const leaf = (u: number, v: number, t: number, r: number): boolean => { const c = Math.cos(t), s = Math.sin(t), a = u * c + v * 1.8 * s, b = -u * s + v * 1.8 * c, q = 1 - (a / r) ** 2; return q > 0 && ab(b) < r * 0.62 * Math.sqrt(q) * (a > 0 ? 1.0 - 0.5 * (a / r) : 1); };
@@ -120,7 +151,8 @@ function running(d: number, w: number, s: number, px: number, py: number, edge: 
 /** A few blades of grass from one root, where moss is; few. */
 function tuft(X: number, Y: number, moss: number): void {
   const cx = Math.floor(X / 26), cy = Math.floor(Y / 17);
-  if (moss < 0.44 || h2(cx, cy, 35) < 0.72) return;
+  // (in families, never one beside the next all over)
+  if (moss < 0.44 || h2(cx, cy, 35) < (noise(cx * 0.34 + 3, cy * 0.5, 38) > 0.6 ? 0.5 : 0.95)) return;
   const u = X - cx * 26 - 8 - 9 * h2(cx, cy, 36), v = Y - cy * 17 - 13;
   for (let b = 0; b < 5; b++) { const e = u - (b - 2) * 2 - (b - 2) * -v * 0.36, tall = 5 + 5 * h2(cx + b, cy, 37); if (v <= 0 && v > -tall && ab(e) < 1.0) { S.m = MOSS; S.v = b < 2 ? 0.9 : b === 2 ? 0.2 : -1.0; return; } }
   if (v > -2 && v < 2 && u > -2 && u < 9) S.v -= 0.9;
@@ -147,25 +179,27 @@ function floorSkin(px: number, py: number, i: number, j: number): void {
     }
     const ax = (u / 32 + v / 16) / 2, ay = (v / 16 - u / 32) / 2;
     leaves(ax, ay);
-    const lh = L.h, lc = L.c;
+    const lh = L.h, lc = L.c, calm = L.o;
     if (lh > 0.5 - (turn > 0.95 ? 0.06 : 0)) {
       // (its own swell: lit where it rises to the light, darker where it falls away; one that lies alone or on the edge is the brighter for it)
       leaves(ax - 0.2, ay + 0.12);
       const up = (lh - L.h) * 5.0, m3 = noise(ax * 1.1, ay * 1.1 + 4, 48), big = noise(ax * 0.5 + 3, ay * 0.5, 47) * 0.8 + m3 * 0.2;
       S.m = (lc + (turn - 0.5) * 0.1 > 0.5) !== (turn > 0.975 && ab(lc - 0.5) < 0.2) ? GOLD : WINE;
-      S.v = (big > 0.6 ? 0.25 : big > 0.38 ? -0.55 : -1.35) + mx(-1.0, mn(0.8, up)) - deep - (S.m === WINE ? 0.55 : 0.12); // (deep enough that a pale wolf, a red mark and he himself stand out from it)
+      S.v = (big > 0.6 ? 0.25 : big > 0.38 - 0.06 * calm ? -0.55 : -1.35) + mx(-1.0, mn(0.8, up)) * (1 - 0.3 * calm) - 0.2 * calm - deep - (S.m === WINE ? 0.55 : 0.12); // (deep enough that a pale wolf, a red mark and he himself stand out from it)
+      // (among the gold, in large calm shapes, last year's brown ones; a few of each lie over the other's edge)
+      if (S.m === GOLD) { const old = noise(ax * 0.3 + 17, ay * 0.3 + 3, 106) * 0.8 + n4(ax, ay) * 0.2 + (turn - 0.5) * 0.07; if (old > 0.56) { S.m = RUST; S.v += 0.1; } }
       // (in groups here and there a leaf one can name: a tone from the rest)
-      if (mark > (m3 > 0.54 ? 0.74 : 0.955)) S.v += 0.95; else if (mark < (m3 < 0.44 ? 0.22 : 0.03)) S.v -= 0.9;
+      if (mark > (m3 > 0.54 + 0.16 * calm ? 0.74 : 0.955)) S.v += 0.95; else if (mark < (m3 < 0.44 - 0.16 * calm ? 0.22 : 0.03)) S.v -= 0.9;
       return;
     }
   }
   // WHERE NONE LIE: dark earth, and moss in large soft shapes over it; a drift throws its own small shade on what lies right of it
   leaves(px - 0.09, py + 0.03);
-  const lee = L.h > 0.52 ? -1.1 : 0, moss = n1 * 0.7 + n2 * 0.3 + (n3 - 0.5) * 0.1 - (P.wayNear(px, py) < 0.9 + n2 * 0.6 ? 0.22 : 0);
+  const lee = L.h > 0.52 ? -1.1 : 0, moss = n1 * 0.7 + n2 * 0.3 + (n3 - 0.5) * 0.1 - (P.wayNear(px, py) < 0.9 + n2 * 0.6 ? 0.22 : 0) - 0.035 * L.o;
   const big = noise(px * 0.8 + 11, py * 0.8, 34) + (n3 - 0.5) * 0.14;
   if (moss > 0.5) { S.m = moss > 0.62 ? MOSS : GREEN; S.v = (big > 0.6 ? -0.25 : big > 0.36 ? -0.8 : -1.35) - (moss > 0.62 ? 0.8 : 0.25) - deep + lee; }
   else { S.m = EARTH; S.v = (big > 0.6 ? -0.35 : big > 0.36 ? -0.8 : -1.35) - deep + lee + (moss > 0.475 ? -0.6 : 0); }
-  { const cx = Math.floor(X / 34), cy = Math.floor(Y / 22), u = X - cx * 34 - 8 - 18 * h2(cx, cy, 72), v = Y - cy * 22 - 6 - 10 * h2(cx, cy, 73), k = 3 + 3 * h2(cx, cy, 74); if (moss < 0.49 && h2(cx, cy, 71) > 0.72) { if (hy(u, v * 1.7) < k) { S.m = STONE; S.v = (v < -0.5 && u < 1.5 ? 0.2 : -1.1); return; } if (hy(u - 2, (v - 1.6) * 1.7) < k) S.v -= 1.2; } }
+  { const cx = Math.floor(X / 34), cy = Math.floor(Y / 22), u = X - cx * 34 - 8 - 18 * h2(cx, cy, 72), v = Y - cy * 22 - 6 - 10 * h2(cx, cy, 73), k = 3 + 3 * h2(cx, cy, 74); if (moss < 0.49 && h2(cx, cy, 71) > (noise(cx * 0.4, cy * 0.5 + 8, 75) > 0.62 ? 0.55 : 0.96)) { if (hy(u, v * 1.7) < k) { S.m = STONE; S.v = (v < -0.5 && u < 1.5 ? 0.2 : -1.1); return; } if (hy(u - 2, (v - 1.6) * 1.7) < k) S.v -= 1.2; } }
   tuft(X, Y, moss);
 }
 const SKIN: Skin = { water: RUN, mist: RUND, floor: floorSkin, stone: () => {}, worked: [EARTH, EARTH], other: () => {}, ripple: () => 0, sky: () => 4, crisp: true, fine: true };
@@ -241,13 +275,15 @@ export function oldTree(X: number, Y: number, r: number, h: number, s: number, o
     }
     return e;
   };
-  glassy((x, y, z) => { const e = spray(x, y, z); if (e > 0.6) return (e - 0.3) * 0.7; hanging(x, y, z); return (e + (0.5 - HANGS.b) * 0.5 + (0.4 - HANGS.h) * 0.12) * 0.7; }, cm, c, stand, d + 0.02, (x, y, z) => {
+  glassy((x, y, z) => { const e = spray(x, y, z); if (e > 0.6) return (e - 0.3) * 0.7; hanging(x, y, z); return (e + mx(-0.09, (0.5 - HANGS.b) * 0.5) + (0.4 - HANGS.h) * 0.1) * 0.7; }, cm, c, stand, d + 0.02, (x, y, z) => {
     spray(x, y, z); hanging(x, y, z); const q = Q[who];
     return q.v * 0.7 + (z - q.z) / q.b * 0.5 + (HANGS.b > 0.58 ? 0.6 : HANGS.b < 0.4 ? -0.8 : 0) + (HANGS.h > 0.82 ? 0.7 : HANGS.h < 0.18 ? -0.6 : 0) - 0.5 - dim;
   });
 }
+/** Of which colour a crown far in is: whole stands of them have turned, others are still cool green. */
+const turnedFar = (x: number, y: number, s: number): number => { const g = noise(x * 0.13 + 9, y * 0.13 + 4, 108) + (h2(s, 73) - 0.5) * 0.36; return g > 0.6 ? FARG : g < 0.42 ? FARW : FARC; };
 /** A tree far in: a trunk that goes up out of sight, a dark crown over it. */
-function farTree(X: number, Y: number, r: number, h: number, s: number, dim: number): void { oldTree(X, Y, r, h, s, { dim, bark: BARKF, crown: FARC, thin: 0.25, through: true }); }
+function farTree(X: number, Y: number, r: number, h: number, s: number, dim: number): void { oldTree(X, Y, r, h, s, { dim, bark: BARKF, crown: turnedFar(X, Y, s), thin: 0.25, through: true }); }
 
 // --- what lies and stands about ---
 /** Shelves of fungus on bark: flat half rounds, one over another. `n` the way out of the bark. */
@@ -308,9 +344,12 @@ export function mushrooms(X: number, Y: number, s: number, n = 6, k = 1): void {
 }
 /** Bracken: fronds that arch out of one root and hang at their tips. */
 export function bracken(X: number, Y: number, k: number, s: number, stand = false): void {
-  const n = 7;
-  put((x, y, z) => { const a = x - X, b = y - Y, q = hy(a, b) / k, an = Math.atan2(b, a) + s, w = ab(fr((an / 6.2832) * n) - 0.5) * 2, arch = 0.52 * Math.sin(mn(1, q / 0.66) * 2.5) + 0.04, half = (0.5 - q * 0.42) * (0.75 + 0.25 * ab(fr(q * 9) - 0.5) * 2); return mx((ab(z / k - arch) - 0.035), (1 - w - half) * q * 0.45, q - 0.7) * k * 0.6; }, (h2(s, 9) > 0.4 ? FERN : MOSS), [X - 0.72 * k, Y - 0.72 * k, 0, X + 0.72 * k, Y + 0.72 * k, 0.6 * k], stand, X + Y,
-    (x, y) => { const an = Math.atan2(y - Y, x - X) + s, w = ab(fr((an / 6.2832) * n) - 0.5) * 2; return w > 0.9 ? 0.8 : -0.1; });
+  const n = 9, LOW = 7;
+  // (two rounds of fronds, the lower ones broad and flat to the ground; each frond cut in leaflets that shorten to its tip)
+  const at = (x: number, y: number, up: boolean): number[] => { const a = x - X, b = y - Y, q = hy(a, b) / k, m = up ? LOW : n, w = (Math.atan2(b, a) + s * (up ? 1 : 1.7)) * (m / 6.2832) + 40, c = Math.floor(w), long = (up ? 0.5 : 0.66) * (0.78 + 0.3 * h2(c, s, 5)), side = ab(fr(w) - 0.5) * 2, t = q / long; return [q, side, t, c]; };
+  const frond = (x: number, y: number, z: number, up: boolean): number => { const [q, side, t] = at(x, y, up); if (t > 1.1) return mx(0.02, (q - 0.42) * 0.4) * k; const cut = 0.42 + 0.58 * ab(fr(t * (up ? 4.5 : 6.5) + side * 0.5) - 0.5) * 2, half = (0.92 - 0.72 * t) * cut, arch = up ? 0.2 + 0.42 * Math.sin(mn(1.2, t) * 1.75) : 0.05 + 0.2 * Math.sin(mn(1.1, t) * 2.1); return mx(ab(z / k - arch + side * 0.06) - 0.03, (side - half) * mx(0.08, q) * 0.42, (t - 1) * 0.5) * k * 0.62; };
+  put((x, y, z) => mn(frond(x, y, z, false), frond(x, y, z, true)), (h2(s, 9) > 0.55 ? FERN : MOSS), [X - 0.76 * k, Y - 0.76 * k, 0, X + 0.76 * k, Y + 0.76 * k, 0.72 * k], stand, X + Y,
+    (x, y, z) => { const up = z / k > 0.22, [, side, t, c] = at(x, y, up); return (up ? 0.1 : -0.9) + (side < 0.1 ? -0.8 : 0) + (t > 0.72 ? 0.5 : t < 0.25 ? -0.9 : 0) + (h2(c, s, 7) - 0.5) * 0.7; });
 }
 /** One great bough that came down in a storm: thick where it broke off, bowed, forked; leaves heaped against it. */
 export function brush(X: number, Y: number, s: number, stand = true): void {
@@ -400,7 +439,39 @@ export function coins(x: number, y: number): number {
 }
 
 const solidAt = new Set<string>();
-const LOGS = [[58.3, 51.1, -Math.PI / 2 - 0.55, 3.0, 0.62, 4], [73.2, 40.9, -0.35, 2.8, 0.52, 9]], SPLITS = [[61.6, 45.2, 0.5, 2.7, 3]];
+/** (the first laying's own, set by hand for the picture he said yes to) */
+const LOGS = [[58.3, 51.1, -Math.PI / 2 - 0.55, 3.0, 0.62, 4], [73.2, 40.9, -0.35, 2.8, 0.52, 9]], SPLITS = [[61.6, 45.2, 0.5, 2.7, 3]], OVER = [65.65, 43.95];
+type Great = { over: number[] | null; logs: number[][]; splits: number[][] };
+/** THE GREAT ONES THAT LIE AND STAND AT THE WOOD'S EDGE, for every laying: one trunk over the stream, hollow ones well apart, a few split ones; each only where it is
+ *  on shut ground whole, clear of the others, and hides no ground one walks on. */
+function greatOnes(layout: Layout, land: Land9, clear: (x: number, y: number, r: number) => boolean, wet: (x: number, y: number, r: number) => boolean): Great {
+  const first = layout.w === 187 && layout.h === 142, G: Great = { over: first ? OVER : null, logs: first ? [...LOGS] : [], splits: first ? [...SPLITS] : [] };
+  if (!first) {
+    let best = 9;
+    for (let q = 1; q < land.river.length; q++) for (let k = 0; k < 1; k += 0.1) {
+      const x = land.river[q - 1][0] + (land.river[q][0] - land.river[q - 1][0]) * k, y = land.river[q - 1][1] + (land.river[q][1] - land.river[q - 1][1]) * k, f = far(x, y);
+      if (f <= 0 || f >= best || [-1, -0.6, 0, 0.6, 1].some((e) => { const a = x + e * 1.95, b = y - e * 1.95; return isFloor(Math.floor(a), Math.floor(b)) || allowed(a, b, 0.5) < (e === -1 ? 2.9 : 2.0); })) continue;
+      best = f; G.over = [x, y];
+    }
+  }
+  const at: number[][] = [];
+  for (let j = 3; j < A.H - 3; j++) for (let i = 3; i < A.W - 3; i++) { const f = far(i + 0.5, j + 0.5); if (f > 0.2 && f < 1.7 && !isFloor(i, j) && A.kindAt(i, j)) at.push([h2(i, j, 191), i + 0.2 + 0.6 * h2(i, j, 192), j + 0.2 + 0.6 * h2(i, j, 193), i * 31 + j]); }
+  at.sort((a, b) => a[0] - b[0]);
+  const apart = (x: number, y: number, d: number): boolean => [...G.logs, ...G.splits, ...(G.over ? [G.over] : [])].every((q) => hy(q[0] - x, q[1] - y) > d);
+  for (const [, x, y, s] of at) {
+    if (G.logs.length >= 7) break;
+    const t = [-Math.PI / 2 - 0.55, -0.35, -Math.PI / 2 + 0.2, -Math.PI + 0.5][s % 4], l = 2.5 + 0.7 * h2(s, 194), r = 0.5 + 0.12 * h2(s, 195), c = Math.cos(t), n = Math.sin(t);
+    if (!apart(x, y, 11)) continue;
+    let ok = true;
+    for (let u = -0.2; u <= l + 0.2 && ok; u += 0.45) { const a = x + c * u, b = y + n * u; ok = !wet(a, b, r + 0.4) && clear(a, b, r + 0.1) && allowed(a, b, r) > r * 3.1 && [-1, 0, 1].every((w) => !isFloor(Math.floor(a - n * r * w), Math.floor(b + c * r * w))); }
+    if (ok) G.logs.push([x, y, t, l, r, s % 97]);
+  }
+  for (const [, x, y, s] of [...at].reverse()) {
+    if (G.splits.length >= 5) break;
+    if (apart(x, y, 9) && clear(x, y, 1.0) && !wet(x, y, 1.1) && allowed(x, y, 0.8) > 3.4) G.splits.push([x, y, 0.44 + 0.1 * h2(s, 196), 2.4 + 0.5 * h2(s, 197), s % 89]);
+  }
+  return G;
+}
 /** The wood, tree by tree: old ones along the open ground's far edge, the wood behind them; toward us only what hides nothing. */
 function wood(layout: Layout, T: { things: any[]; land: Land9 }): void {
   const { W, H } = A, W9 = layout as any, taken: number[][] = [], land = T.land;
@@ -408,11 +479,12 @@ function wood(layout: Layout, T: { things: any[]; land: Land9 }): void {
   taken.push([land.exit.x, land.exit.y, 2.0], [land.holds[0].gx, land.holds[0].gy - 1, 3.2]);
   for (const b of land.bridges) taken.push([b.x, b.y, 1.8]);
   for (const p of W9.props) taken.push([p.x, p.y, 0.7]);
+  const G = greatOnes(layout, land, clear, wet);
   // the great trunk over the stream, where the stream comes out of the wood
-  overStream(63.7, 45.9, 67.6, 42.0, 0.52, 8); for (let k = 0; k <= 5; k++) taken.push([63.7 + k * 0.78, 45.9 - k * 0.78, 1.0]);
+  if (G.over) { const [x, y] = G.over; overStream(x - 1.95, y + 1.95, x + 1.95, y - 1.95, 0.52, 8); for (let k = 0; k <= 5; k++) taken.push([x - 1.95 + k * 0.78, y + 1.95 - k * 0.78, 1.0]); }
   // HOLLOW TRUNKS, great ones: their mouths at the open ground's edge, the rest of them back in the wood, so that they shut no way
-  for (const [x, y, t, l, r, s] of LOGS) if (!away(x, y)) { hollowLog(x, y, t, l, r, s); for (let u = 0; u <= l; u += 0.6) taken.push([x + Math.cos(t) * u, y + Math.sin(t) * u, r + 0.25]); mushrooms(x + 0.2, y + 0.75, s, 5, 1.1); }
-  for (const [x, y, r, h, s] of SPLITS) if (!away(x, y)) { splitTrunk(x, y, r, h, s); taken.push([x, y, r + 0.7]); }
+  for (const [x, y, t, l, r, s] of G.logs) { for (let u = 0; u <= l; u += 0.6) taken.push([x + Math.cos(t) * u, y + Math.sin(t) * u, r + 0.25]); if (!away(x, y)) { hollowLog(x, y, t, l, r, s); mushrooms(x + 0.2, y + 0.75, s, 5, 1.1); } }
+  for (const [x, y, r, h, s] of G.splits) { taken.push([x, y, r + 0.7]); if (!away(x, y)) splitTrunk(x, y, r, h, s); }
   // each tile that is shut has a thing on it
   const shut: number[][] = [];
   for (let j = 0; j < layout.h; j++) for (let i = 0; i < layout.w; i++) if (layout.tiles[j * layout.w + i] === 1 && !layout.walk[j * layout.w + i] && A.kindAt(i, j) && !solidAt.has(`${i},${j}`) && !P.onBridge(i, j) && !wet(i + 0.5, j + 0.5, 0.35)) shut.push([i + 0.5, j + 0.5]);
@@ -431,9 +503,10 @@ function wood(layout: Layout, T: { things: any[]; land: Land9 }): void {
   const old: number[][] = [];
   for (const [, x, y] of rim) {
     if (away(x, y)) continue;
-    const s = Math.round(x * 71 + y * 1013), up = allowed(x, y, 1.0), r = 0.5 + 0.26 * h2(s, 64);
+    const s = Math.round(x * 71 + y * 1013), up = allowed(x, y, 1.0), lord = hy(x - P.HALL[0], y - P.HALL[1]) < 17, r = 0.5 + 0.26 * h2(s, 64) + (lord ? 0.1 : 0);
     if (wet(x, y, r + 0.5) || !clear(x, y, r + 0.25) || old.some((q) => hy(q[0] - x, q[1] - y) < 3.0 + 1.1 * h2(s, 65))) continue;
-    if (up > 5) { oldTree(x, y, r, 6.4 + 0.6 * h2(s, 66), s); heap(x + 0.3, y + 0.2, 2.6, 0.55); if (h2(s, 67) > 0.6) mushrooms(x + r * 1.5, y - r * 0.2, s, 6, 1.1); }
+    if (up > 5) { oldTree(x, y, r, 6.4 + 0.6 * h2(s, 66), s, lord && h2(s, 69) < 0.6 ? { crown: WINEC } : {}); // (round the Stag's clearing the oldest, most of them deep red)
+      heap(x + 0.3, y + 0.2, 2.6, 0.55); if (h2(s, 67) > 0.6) mushrooms(x + r * 1.5, y - r * 0.2, s, 6, 1.1); }
     else if (up > 1.7) splitTrunk(x, y, 0.4, mn(up * 0.8, 2.4), s, false);
     else if (up > 0.5) { if (h2(s, 68) < 0.5) stump(x, y, 0.4, s, false); else boulder(x, y, mn(1.3, up * 1.6), s, false); } else continue;
     old.push([x, y]); taken.push([x, y, r + 0.2]);
@@ -451,13 +524,13 @@ function wood(layout: Layout, T: { things: any[]; land: Land9 }): void {
 /** The floor laid. */
 export function layAutumn(layout: Layout, T: { things: any[]; land: Land9 }): Laid {
   P.ground(layout, T as any, { ramps: RAMPS, steady: STEADY, skin: SKIN, light: [SUN[0], SUN[1], 7.4, -0.6, 7.0] });
-  heaps = []; solidAt.clear();
+  heaps = []; solidAt.clear(); opened();
   const L9 = layout as any, land = T.land, E = land.exit, alongX = String(L9.ways.a1.dir).startsWith('y'), h = land.holds[0];
   for (const p of L9.props) solidAt.add(`${p.tx},${p.ty}`);
   for (const b of land.bridges) logBridge(b);
   wood(layout, T);
   const movers: Mover[] = [], M = (kind: string, i: number, x: number, y: number, steps: (Put[] | null)[]): void => { movers.push({ kind, i, x, y, steps }); };
-  for (const p of L9.props) { M('prop', p.i, p.x, p.y, p.kind === 'chest' ? [strongbox(p.x, p.y, false), strongbox(p.x, p.y, true)] : p.kind === 'urn' ? [basket(p.x, p.y, false), basket(p.x, p.y, true)] : [keg(p.x, p.y, false), keg(p.x, p.y, true)]); heap(p.x, p.y, 0.95, 0.25); }
+  for (const p of L9.props) { M('prop', p.i, p.x, p.y, p.kind === 'chest' ? [strongbox(p.x, p.y, false), strongbox(p.x, p.y, true)] : p.kind === 'urn' ? [basket(p.x, p.y, false), basket(p.x, p.y, true)] : [keg(p.x, p.y, false), keg(p.x, p.y, true)]); heap(p.x + 0.35, p.y + 0.05, 0.75, 0.2); }
   L9.hazards.forEach((q: any, i: number) => M('trap', i, q.x + q.w / 2, q.y + q.h / 2, Array.from({ length: 7 }, (_, k) => stakes(q, k))));
   M('hold0', 0, h.gx, h.gy, [gateLeaf(h.gx, h.gy, false), gateLeaf(h.gx, h.gy, true)]);
   M('onward', 0, E.x, E.y, Array.from({ length: 7 }, (_, k) => knot(E.x, E.y, alongX, k / 6)));

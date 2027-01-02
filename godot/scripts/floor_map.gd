@@ -167,7 +167,9 @@ func _init(path: String) -> void:
 	# (SHOTS OVER THE GAPS: the game's own open grid, for the water it opens to sight: water_open)
 	if data.get("open") is Array:
 		water_open = _bytes(data["open"])
-	_read_low(path.get_base_dir() + "/flat.json")
+	# (floor 9 as an old wood in autumn has other things lying on its shut ground: autumn_wood.gd)
+	var autumn: String = path.get_base_dir() + "/flat_autumn.json"
+	_read_low(autumn if preload("res://scripts/places_anew.gd").AUTUMN_WOOD and preload("res://scripts/packed.gd").has(autumn) else path.get_base_dir() + "/flat.json")
 	start = Vector2(data["start"]["x"], data["start"]["y"])
 	if data["start"].has("fx"):
 		start_face = Vector2(data["start"]["fx"], data["start"]["fy"])

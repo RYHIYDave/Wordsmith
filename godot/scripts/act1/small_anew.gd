@@ -50,6 +50,9 @@ static func dress(m) -> void:
 	var who: String = WHO[str(m.art.name)]
 	if str(m.kind) != who:
 		return
+	# (floor 9 as an old wood in autumn has its wolf painted anew: src/art/wood_wolf.ts)
+	if who == "wolf" and preload("res://scripts/places_anew.gd").AUTUMN_WOOD:
+		who = "woodwolf"
 	m.art = figure(m.mgr, m.art.get_script(), m.art.name, who)
 	m.set_meta("small", {"who": who, "look": absi(hash(m.id)) % LOOKS, "off": float(absi(hash(m.id * 7 + 3)) % 100) / 100.0, "slept": false, "woke": -1.0, "held": 0.0, "left": 0.0, "down": "", "clock": 0.0})
 

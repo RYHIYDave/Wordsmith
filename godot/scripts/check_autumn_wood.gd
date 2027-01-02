@@ -1,6 +1,8 @@
 ## THE HOLLOW WOOD IN AUTUMN, ITS PICTURE (`--only=autumnwood --autumnwood=1 --shots=<absolute dir> --phone=1266x585 --touch=1 --barefilm=1`; the same
 ## without `--autumnwood=1`: the same spot as it is today). The run through the portal is at level 9; he walks, by his own feet, past the little bridge at the wood's
 ## edge; four of those who live on this floor are set down near him, and come. Bare: nothing on the glass. `--at=x,y` where he is seen, `--from=x,y` where he sets out.
+##   --part=fight   THIRTY OF THE FLOOR'S OWN ROUND HIM, awake, and he strikes: a picture every fifth of a second, <tag>_fight_<n>.png; how well each kind stands out
+##                  (`--crowd=wolf:20,deer:5,firepot:5`, `--cls=warrior`, `--lay=floor9_n1`, `--at=x,y`, `--take=14`)
 extends "res://scripts/check_all_places.gd"
 
 
@@ -18,12 +20,15 @@ func run(M, hero, dir: String) -> void:
 	NewFloor.on = true
 	var tag := "wood" if Places.AUTUMN_WOOD else "today"
 	M.portal = {"level": 9, "card": "pinewood", "deck": [], "last": "pinewood"}
-	M.visit_keep = {"place": "floor9", "seed": 4242, "layout": "floor9"}
+	M.visit_keep = {"place": "floor9", "seed": 4242, "layout": M._arg("lay") if M._arg("lay") != "" else "floor9"}
 	await M.go_to("floor9", "down")
 	await M._wait(1.0)
 	if M.sight != null and M._arg("sight") != "1":
 		M.sight.see_all()
 	print("AUTUMNWOOD %s: %s, level %s; %s" % [tag, M.look.place if M.look != null else "?", M.portal.get("level"), M.prison_anew.get_script().resource_path.get_file() if M.prison_anew != null else "today's look"])
+	if M._arg("part") == "fight":
+		await _fight(tag)
+		return
 	var at := _xy("at", Vector2(64.2, 48.6))
 	var from := _xy("from", at + Vector2(-2.9, 2.9))
 	var kinds := {}
@@ -127,3 +132,58 @@ func _shot() -> Image:
 
 static func _light_of(c: Color) -> int:
 	return int((0.299 * c.r + 0.587 * c.g + 0.114 * c.b) * 255.0)
+
+
+## THIRTY OF THEM AT ONCE, as a player has them: called up round him by the crowds' own hand, they close in, and he strikes.
+func _fight(tag: String) -> void:
+	var at := _xy("at", Vector2(70.0, 62.0))
+	if _m._arg("cls") != "":
+		_m.set_class(_m._arg("cls"), true)
+	var mgr = _m._monsters
+	for q in mgr.horde.crowds:
+		q["state"] = "done"
+	for m in mgr.list.duplicate():
+		if is_instance_valid(m) and not m.boss:
+			mgr.take_off(m)
+	_h.unhurt = true
+	_h.world = _m._free_near(at)
+	_h._place()
+	await _m._wait(1.0)
+	var told: String = _m._arg("crowd") if _m._arg("crowd") != "" else "wolf:20,deer:5,firepot:5"
+	var all: Array = []
+	var n := 0
+	for part in told.split(","):
+		var kind: String = part.get_slice(":", 0)
+		var got := 0
+		for i in 300:
+			if got >= int(part.get_slice(":", 1)):
+				break
+			var far := (5.4 if kind == "firepot" else 3.6 if kind == "deer" else 2.2) + 0.36 * sqrt(float(i * 3))
+			var p: Vector2 = _h.world + Vector2.from_angle((i + n * 7) * 2.39996) * far
+			if mgr.clear(p.x, p.y, 0.3):
+				var m = mgr.horde.one(kind, p, {"i": i})
+				if m != null:
+					m.life = 1e6
+					m.max_life = 1e6
+					m.state = "chase"
+					all.append(m)
+					got += 1
+		n += got
+		print("AUTUMNWOOD fight: %d of %s" % [got, kind])
+	await _m._wait(1.2)
+	var took := int(_m._arg("take")) if _m._arg("take") != "" else 14
+	for k in took:
+		_h.auto_attack = k % 4 != 3
+		_h.auto_whirl = k % 4 == 3
+		await _m._wait(0.2)
+		_bare()
+		await RenderingServer.frame_post_draw
+		_m.get_viewport().get_texture().get_image().save_png("%s/%s_fight_%02d.png" % [_dir, tag, k])
+	_h.auto_attack = false
+	_h.auto_whirl = false
+	print("AUTUMNWOOD fight: %d standing, he is at %s, %d draws a frame; %s" % [all.filter(func(m): return is_instance_valid(m)).size(), _h.world, int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)), mgr.horde.crowds.size()])
+	var some: Array = []
+	for kind in ["wolf", "deer", "firepot"]:
+		some.append_array(all.filter(func(m): return is_instance_valid(m) and m.kind == kind).slice(0, 3))
+	await _stand_out(some)
+	print("AUTUMNWOOD DONE %s fight, %d pictures" % [tag, took])

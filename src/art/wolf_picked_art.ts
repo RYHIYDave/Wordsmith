@@ -9,6 +9,7 @@ import type { WfPose } from './wolf2_sculpt';
 import type { V3 } from './skeleton';
 import { LIST, bodyAt, paintWolf } from './wolf_picked';
 import type { Ghost } from './wolf_picked';
+import { WOOD_LIST, paintWoodWolf } from './wood_wolf';
 
 const START = poseAt(WF_CLIPS.idle, 0);
 /** How many times its fog comes round in a list: whole turns where it loops. */
@@ -61,10 +62,15 @@ export const WOLF_GHOSTS: Record<string, { frames: number; fps: number; of: (f: 
   wake: { frames: 21, fps: 30, of: (f) => ({ P: wakes(f), churn: f / 20 }) },
   down: { frames: 33, fps: 30, of: (f) => ({ P: downs(f), churn: f / 16, torn: tornDown(f) }), hold: () => 2 },
 };
-export const WOLF_PICKED: Record<string, Clip> = Object.fromEntries(Object.entries(WOLF_GHOSTS).map(([l, c]) => [l, {
+const clipsOf = (paint: typeof paintWolf): Record<string, Clip> => Object.fromEntries(Object.entries(WOLF_GHOSTS).map(([l, c]) => [l, {
   frames: c.frames, fps: c.fps, hold: c.hold, draw: () => new Body(),
-  pic: (f: number, s: number) => { const p = paintWolf(c.of(f), s); return { w: p.w, h: p.h, x: -p.ax, y: -p.ay, d: p.d, shines: p.eyes.map((e) => ({ x: Math.round(e.p[0] - p.ax), y: Math.round(e.p[1] - p.ay), r: 4.5, color: '#ff8a68', a: Math.min(0.5, 0.36 * e.k) })) }; },
+  pic: (f: number, s: number) => { const p = paint(c.of(f), s); return { w: p.w, h: p.h, x: -p.ax, y: -p.ay, d: p.d, shines: p.eyes.map((e) => ({ x: Math.round(e.p[0] - p.ax), y: Math.round(e.p[1] - p.ay), r: 4.5, color: '#ff8a68', a: Math.min(0.5, 0.36 * e.k) })) }; },
 }]));
+export const WOLF_PICKED = clipsOf(paintWolf);
+/** The same lists in the autumn wood's own paint (wood_wolf.ts). */
+export const WOOD_WOLF = clipsOf(paintWoodWolf);
 /** THREE OF THEM, for nothing: as it is; a darker, smokier one; one paler and warmer. */
-const turned = (k: number, to: readonly [number, number, number]): Entry[] => LIST.pal.map((c, i) => (i < 3 || ['flame', 'bone'].includes(LIST.names[Math.floor((i - 3) / 7)]) ? c : [...[0, 1, 2].map((q) => Math.round(Math.min(255, c[q] * to[q] * k))), c[3]]) as unknown as Entry);
+const turned = (k: number, to: readonly [number, number, number], of: Pick<typeof LIST, 'pal' | 'names'> = LIST): Entry[] => of.pal.map((c, i) => (i < 3 || (of === LIST ? ['flame', 'bone'] : ['flame', 'bone', 'ink', 'gum']).includes(of.names[Math.floor((i - 3) / 7)]) ? c : [...[0, 1, 2].map((q) => Math.round(Math.min(255, c[q] * to[q] * k))), c[3]]) as unknown as Entry);
 export const WOLF_PICKED_LOOKS: Entry[][] = [turned(1, [1, 1, 1]), turned(0.87, [1, 0.98, 1.02]), turned(0.98, [1.03, 1, 0.95])];
+/** (and of the autumn wood's: slate; a browner one; a greyer, paler one) */
+export const WOOD_WOLF_LOOKS: Entry[][] = [turned(1, [1, 1, 1], WOOD_LIST), turned(0.98, [1.16, 1.0, 0.86], WOOD_LIST), turned(1.14, [1, 1, 0.98], WOOD_LIST)];
