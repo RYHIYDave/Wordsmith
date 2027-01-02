@@ -39,6 +39,8 @@ func _of_favour() -> void:
 	K.last_with = -1
 	var a = _foe(Vector2(1.7, 0))
 	a.set_process(false)
+	# (no blow of its own begins between two taps: a hit on one about to strike is a stylish one)
+	a.h2 = null
 	await _tap(a.world)
 	print("HEROES6    after one: %s, last with %d, owed %s, since a roll %.1f, %s" % [K.favour, K.last_with, K.owed, K.since_roll, a.state])
 	await _tap(a.world)
@@ -48,6 +50,7 @@ func _of_favour() -> void:
 	var f: float = K.favour
 	var b = _foe(Vector2(0, 1.7))
 	b.set_process(false)
+	b.h2 = null
 	for m in M._monsters.list:
 		if m != b:
 			m.world = home + Vector2(-5, 0)
