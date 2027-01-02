@@ -9,5 +9,8 @@ FORCE CARDS, the body alone: hold_boot PASS 9 of 9. The two shots FAIL on the wi
    big_go: followPath 0.89, today's 1.07, strikeFrames 3, today's 1; big_go_3: strikeFrames 3, today's 1; both: the fastest step is the recoil, after the shot. Their motion was not changed now but for the left arm of big_go_3.
 Flow (cannoneer_flow.ts): 94 pictures, asked were 93.
 AFTER THE FIRST FILM: the ring out of the gun's mouth is a thin ragged hoop of the ball's own smoke, frayed away in six pictures (flash1..3, 7 pictures each, were 12); Broadside's blast painted new, a list a step (blast1..3, 13 pictures, 0.82 s):
-   burnt smoke in three tones (#8a7c98 #5d4f70 #3d3253), its fire out first; 2.5 MB at most, taken in when shown. cannoneer_fx 7.3 MB in all, none held. firstcheck again 10 of 10; 0 script errors. The packed tree was not run again with these.
-   NOT TOUCHED: the blast of his BARREL is still the old painting, with the same black strips.
+   burnt smoke in three tones (#8a7c98 #5d4f70 #3d3253), its fire out first.
+THEN HIS BARRELS TOO: keg1..3 (2.5, 3.5, 5 tiles, the staves flying out), his heavy landing (blast1), and blast4 (5 tiles) for a Broadside a word has widened. None of his blasts shows the old painting when he is drawn new.
+   The film is from before this; no barrel and no heavy landing is in it. cannoneer_fx 16.1 MB in all, none held, 3.9 at most for one blast while it is shown (the widest).
+   talents 24 of 24. Packed tree again: 10 moves, 0 missing; barrel, heavy landing and Broadside's third step tried in it; 0 script errors, nothing grey. (The .pck itself was not written.)
+   Seen in the running game: the barrel at 2.5 tiles and the heavy landing. The wider ones (keg2, keg3, blast4) are painted the same way and were not played.
