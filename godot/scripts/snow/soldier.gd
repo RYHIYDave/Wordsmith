@@ -19,7 +19,7 @@ const THAWS := 0.3
 const FROSTS := 0.55
 const WAKE := 14.0 / 30.0
 ## (how fast that waking goes)
-const WAKES := 1.35
+const WAKES := 1.8
 ## (all of him under it; none of it left)
 const ALL := 1.2
 const NONE := -0.2

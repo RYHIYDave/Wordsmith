@@ -31,7 +31,7 @@ static var alone := ""
 
 static func called(main, dealt: bool, laying: String) -> void:
 	asked = laying if dealt and LANDS.has(laying) else ""
-	if not dealt and LANDS.has(main._arg("wildland")):
+	if LANDS.has(main._arg("wildland")):
 		asked = main._arg("wildland")
 	# (THE BOSS DOOR and the list of the bosses: his own land: boss_door.gd)
 	for k in LANDS:

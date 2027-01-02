@@ -613,7 +613,7 @@ const SHARE := {"small": [0.03, 0.04], "middle": [0.07, 0.09], "large": [0.13, 0
 const FIGHT := {
 	"amalgam": {"life": 1.0}, "cantor": {"life": 1.0}, "queen": {"life": 0.65}, "stag": {"life": 0.57}, "warchief": {"life": 0.9}, "gking": {"life": 0.55}, "scraper": {"life": 0.8}, "quill": {"life": 0.8},
 	"prince": {"life": 0.5},
-	"drummer": {"plain": ["sweep", "stamp"], "chip": ["man thrown"], "unit": 1.0, "life": 1.0},
+	"drummer": {"plain": ["sweep", "stamp"], "chip": ["man thrown"], "unit": 1.0, "life": 1.9},
 	"headsman": {"plain": ["stroke", "claw"], "unit": 0.27, "life": 2.2},
 	"chained": {"plain": ["lash", "sweep", "snap", "chop", "home"], "unit": 0.3, "life": 1.0},
 	"stoker": {"plain": ["slam", "swipes"], "unit": 1.3, "life": 2.2},

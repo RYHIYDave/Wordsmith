@@ -26,7 +26,7 @@ const LAG_IN := 0.28
 const LAG_OUT := 0.9
 const BREADTH := 0.45
 ## THE KNOT: so many at a time come within reach of him; the others stand off this far, going round, till a place is free
-const REACH_HIM := 9
+const REACH_HIM := 12
 const STAND_OFF := 3.55
 const CLOSES := 3.0
 const HIST := 10

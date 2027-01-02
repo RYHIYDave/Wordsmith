@@ -8,13 +8,20 @@
 import json, math, random, sys
 
 DEPTH_LIFE, DEPTH_DMG, DEPTH_XP = 0.35, 0.22, 0.25
-LANDS = {'battle': {'floor': 7, 'men': 'snow_spear', 'figures': ['snow_a', 'snow_b', 'snow_c', 'snow_d'], 'more': 15, 'life': 0.5, 'xp': 0.34, 'apart': 1.12, 'near': 6.5, 'way': 1.5, 'least': 2, 'tall': ['cart', 'cart2', 'rearing', 'gallop']}}
+LANDS = {'battle': {'floor': 7, 'men': 'snow_spear', 'figures': ['snow_a', 'snow_b', 'snow_c', 'snow_d'], 'more': 26, 'life': 1.1, 'xp': 0.16, 'folk': [('half', 20), ('half', 34), ('xbow', 46), ('xbow', 56), ('half', 62), ('half', 68), ('wall', 74), ('xbow', 78), ('high', 88), ('half', 90)], 'apart': 1.08, 'near': 7.5, 'way': 0.0, 'between': 17, 'least': 2, 'tall': ['cart', 'cart2', 'rearing', 'gallop']}}
 
 
 def crowd(L, M, land, q):
     w, walk = M['w'], M['walk']
     way = [tuple(p) for p in land['way']]
     rng = random.Random(7)
+    # (more of the greater ones where the way has few: [which, by which point of the way])
+    land['folk'] = [f for f in land['folk'] if not f.get('more')]
+    for i, (k, j) in enumerate(q['folk']):
+        x, y = way[j]
+        dx, dy = way[j + 1][0] - x, way[j + 1][1] - y
+        s, r = (1 if i % 2 else -1), math.hypot(dx, dy)
+        land['folk'].append({'k': k, 'x': round(x - dy / r * 2.2 * s, 2), 'y': round(y + dx / r * 2.2 * s, 2), 'more': 1})
     men = L['monsters']
     like = next(m for m in men if m['kind'] == q['men'])
     at = [(m['x'], m['y']) for m in men] + [(f['x'], f['y']) for f in land.get('folk', [])] + [(p['x'], p['y']) for p in M['props']]
@@ -24,10 +31,12 @@ def crowd(L, M, land, q):
     for m in men:
         packs.setdefault(m['packId'], []).append(m)
     n = 1000
-    for p, V in sorted(packs.items()):
-        if p < q['least']:
-            continue
-        cx, cy = sum(m['x'] for m in V) / len(V), sum(m['y'] for m in V) / len(V)
+    mids = [(p, sum(m['x'] for m in V) / len(V), sum(m['y'] for m in V) / len(V)) for p, V in sorted(packs.items()) if p >= q['least']]
+    # (where the way goes long without a rank, one more)
+    for x, y in way[10:]:
+        if all(math.dist((x, y), z[1:]) > q['between'] / 2 + 1.5 for z in mids):
+            mids.append((500 + len(mids), x, y))
+    for p, cx, cy in mids:
         if math.dist((cx, cy), boss) < 19:
             continue
         k = 0
@@ -85,7 +94,7 @@ def fit(name):
         m['life'] = m['maxLife'] = round(life)
         m['xp'] = max(1, round(xp))
         m['dmgMin'], m['dmgMax'] = (D[k] * (1 + DEPTH_DMG * d) * (1.4 if lead else 1) for k in ('dmgMin', 'dmgMax'))
-    for f, o in (('layout.json', M), ('monsters.json', L)):
+    for f, o in (('layout.json', M), ('monsters.json', L)) + ((('land.json', land),) if 'men' in q else ()):
         json.dump(o, open(A + f, 'w'), separators=(',', ':'), ensure_ascii=False)
     if 'tall' in q:
         json.dump(flat(M, land, q['tall']), open(A + 'flat.json', 'w'), separators=(',', ':'))

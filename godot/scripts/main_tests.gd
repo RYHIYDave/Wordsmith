@@ -1961,6 +1961,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_chained_fight.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	if _arg("only") == "wildstill":
+		await load("res://scripts/check_wild_still.gd").new().go(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "chainedshore":
 		await load("res://scripts/shore/check_shore.gd").new().run(self, hero, dir)
 		get_tree().quit()
