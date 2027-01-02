@@ -66,16 +66,18 @@ const along = (l: readonly V3[], v: number): V3 => { const x = clamp(v) * (l.len
  * the row over it); the two at her cape's edges hang in one piece from her shoulders to the floor, beside her gown. */
 const ROWS = [[0.0, 0.36, 6, 8, 1], [0.05, 0.7, 7.5, 9.5, 0], [0.26, 1.0, 8, 11, 1]] as const;
 export function tilesOn(lines: readonly (readonly V3[])[], outs: readonly (readonly V3[])[], q: Pose): Plume[] {
+  // (how open each wing is: as she means it, or as it still hangs out in the air while it folds after her)
+  const spread = (c: number): number => { const l = lines[c], d = sub(l[0], l[l.length - 1]); return sm((0.6 - d[2] / Math.max(1, len(d))) / 0.5); }, wing = [Math.max(sm(q.wl), spread(2)), Math.max(sm(q.wr), spread(8))];
   const out: Plume[] = [];
   // (open, as many again between them, and in the lowest row twice as many, narrow and pointed: the long quills)
   ROWS.forEach(([a1, b0, least, most, off], r) => { for (let c = 0; c <= LINES - 1; c += 0.5) {
-    const main = (c - off) % 2 === 0, half = c % 1 !== 0, here = sm(c < LEFTS - 0.5 ? q.wl : q.wr), flown = q.stream * (1 - here), a0 = mixn(a1, [0, 0.1, 0.24][r], here);
-    if (!main && (here < 0.12 || (half && r < 2))) continue;
+    const main = (c - off) % 2 === 0, half = c % 1 !== 0, here = wing[c < LEFTS - 0.5 ? 0 : 1], flown = q.stream * (1 - here), a0 = mixn(a1, [0, 0.1, 0.24][r], here);
+    if (!main && (here < 0.3 || (half && r < 2))) continue;
     const i = Math.min(LINES - 2, Math.floor(c)), k = c - i, edge = main && (c === 0 || c === LINES - 1);
     // (between her two wings is nothing when they are open)
-    if (i === LEFTS - 1 && k > 0 && k < 1 && Math.max(q.wl, q.wr) > 0.3) continue;
+    if (i === LEFTS - 1 && k > 0 && k < 1 && Math.max(wing[0], wing[1]) > 0.3) continue;
     const at = (v: number): V3 => add(mul(along(lines[i], v), 1 - k), mul(along(lines[i + 1], v), k)), o = (v: number): V3 => norm(add(mul(along(outs[i], v), 1 - k), mul(along(outs[i + 1], v), k)), [0, 0, 1]), a = a0, b = clamp((edge ? mixn(0.97, b0, here) : b0) + 0.05 * (rnd(c * 2, r + 1) - 0.5) * (r < 2 ? 1 : 0) - (r === 2 ? 0.04 * (c % 3) + here * (main ? 0 : 0.1) + flown * (c % 4 === 1 ? 0.14 : 0) : 0)), mid = (a + b) / 2, gap = len(sub(along(lines[i], mid), along(lines[i + 1], mid))), lift = (2 - r) * 1.3 + 0.5;
-    out.push({ name: `wing${i < LEFTS - (k ? 1 : 0) ? 'L' : 'R'}${r}${Math.round(c * 2)}`, wing: true, open: here > 0.3, down: false, wide: main ? mixn(clamp(gap * 1.7, least, most) * (1 - flown * (edge ? 0.45 : r === 2 ? 0.25 : 0.1)), clamp(gap * 0.5, 3.4, 4.8), here) : 4.4 * Math.min(1, here * 1.6), up: o(mid), line: [0, 0.34, 0.68, 1].map((v) => { const z = mixn(a, b, v); return at3(at(z), o(z), lift * (1 - 0.35 * v) + (r < 2 ? 3.2 * v ** 4 * (1 - here) : 0)); }) });
+    out.push({ name: `wing${i < LEFTS - (k ? 1 : 0) ? 'L' : 'R'}${r}${Math.round(c * 2)}`, wing: true, open: here > 0.3, down: false, wide: main ? mixn(clamp(gap * 1.7, least, most) * (1 - flown * (edge ? 0.45 : r === 2 ? 0.25 : 0.1)), clamp(gap * 0.5, 3.4, 4.8), here) : 3 + 1.4 * Math.min(1, here * 1.4), up: o(mid), line: [0, 0.34, 0.68, 1].map((v) => { const z = mixn(a, b, v); return at3(at(z), o(z), lift * (1 - 0.35 * v) + (r < 2 ? 3.2 * v ** 4 * (1 - here) : 0)); }) });
   } });
   return out;
 }

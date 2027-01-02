@@ -162,8 +162,8 @@ MOVES.struck_b = move(11, K('struck_b', [{ f: 0, p: {} }, { f: 3, p: { px: 8, pz
 MOVES.fall = move(50, K('fall', [{ f: 0, p: {} }, { f: 4, p: { px: -6, lean: -4, bend: -12, arch: -28, hu: 30, ha: -52, hr: 28, hz: 50, se: 78, wl: 0.6, wr: 0.6, tx: 6 } },
   { f: 8, p: { px: -8, pz: -10, lean: 2, bend: 2, arch: -12, hu: 8, ron: 0.45, rx: 16, ry: -10, rz: -12, hz: 44, hr: 30, sa: -34, se: 56, sr: -140, lies: 1, wl: 0.5, wr: 0.45 }, lead: 0.2 },
   { f: 12, p: { ron: 0, pz: -18, over: -26, hz: 24, hr: 34, ha: -56, sa: -48, se: 24, sr: -112, hu: 0 } },
-  { f: 17, p: { px: -14, pz: -32, lean: 0, side: -8, bend: -2, arch: -6, over: -62, rx: 4, ry: -20, rz: -12, ra: -60, re: -30, rb: 0.35, hz: 1.8, hr: 40, ha: -60, sa: -54, se: 0, sr: -90, wl: 0.8, wr: 0.8, tx: 0 } },
-  { f: 21, p: { px: -18, pz: -40, lean: 0, side: -4, bend: 0, tilt: 2, arch: -4, nod: 2, over: -84, hu: 4, hy: 22, hz: 3.2, lx: 2, ly: 16, lz: -22, la: 40, le: -60, lr: 0, lb: 0.3, wl: 0.9, wr: 0.9, rz: -18 } },
+  { f: 17, p: { px: -14, pz: -32, lean: 0, side: -8, bend: -2, arch: -6, over: -62, rx: 4, ry: -20, rz: -12, ra: -60, re: -30, rb: 0.35, hz: 1.8, hr: 40, ha: -60, sa: -54, se: 0, sr: -90, wl: 0.8, wr: 0.8, wu: -48, tx: 0 } },
+  { f: 21, p: { px: -18, pz: -40, lean: 0, side: -4, bend: 0, tilt: 2, arch: -4, nod: 2, over: -84, hu: 4, hy: 22, hz: 3.2, lx: 2, ly: 16, lz: -22, la: 40, le: -60, lr: 0, lb: 0.3, wl: 0.9, wr: 0.9, wu: -72, rz: -18 } },
   { f: 25, p: { pz: -39, over: -82, hz: 1.6 } }, { f: 30, p: { pz: -40.5, over: -85, hy: 26 } }, { f: 49, p: { hy: 28, wl: 0.86, wr: 0.86 } }]));
 
 // --- HOME: she comes down out of the sky on both her wings; they close as her robe is on the floor (by how high she is: godot/scripts/first/necromancer.gd) ------------------------
