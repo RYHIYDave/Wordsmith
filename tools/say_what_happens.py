@@ -9,7 +9,7 @@ R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); G = R + '/godot
 RULES = [(n, re.compile(r, re.I)) for n, r in json.load(open(G + 'say_rules.json', encoding='utf-8'))['rules']]
 OKF = G + 'say_ok.json'; OK = set(json.load(open(OKF, encoding='utf-8'))) if os.path.exists(OKF) else set()
 S = re.compile(r'"((?:[^"\\]|\\.)*)"')
-SKIP = re.compile(r"(?:^|/)(?:check|film|diag)_|/check\d|_sounds\.gd")
+SKIP = re.compile(r"(?:^|/)(?:check|film|diag)_|/check\d|_sounds\.gd|/main_tests\.gd")
 TABLES = ['act1/quest610', 'act1/muster_quest', 'act2/quest1115', 'act2/quest1620', 'companions/companions', 'endless/splash', 'quests/one_floor']
 SENTENCE = re.compile(r"[A-Za-z]{2,} [A-Za-z%\"\\]|[A-Za-z]{2,}[.,!?:] |^[A-Z][A-Z ]{5,}$")
 CODE = re.compile(r'uniform |varying |void |res://|vec[234]|\bfloat\b|COLOR|=> |\\t|--')
