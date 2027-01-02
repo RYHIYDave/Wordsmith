@@ -190,3 +190,30 @@ func _part_sizes() -> void:
 					wrong += 1
 					print("SMALLFAULTS sizes WRONG: %s %s plate %s" % [s, page, r])
 	print("SMALLFAULTS sizes: %d tried, %d wrong" % [tried, wrong])
+
+
+## Thrown home by the wheel, a picture every second frame: the loose cloth's pieces counted.
+func _part_home() -> void:
+	M.loot.taught = true
+	M.loot.quest_given = true
+	M.loot.ring_lit = true
+	await M.go_to("town", "gate")
+	await _wait(1.0)
+	var P = M.town.portal
+	h.world = Vector2(P.at.x + 0.7, P.at.y + 2.7)
+	h._place()
+	await _wait(0.6)
+	print("SMALLFAULTS home: paused %s, portal runs %s" % [M.get_tree().paused, P.can_process()])
+	M.get_tree().paused = false
+	P.come_out()
+	var flown := 0
+	var hung := 0
+	for k in 90:
+		await M.get_tree().process_frame
+		if P._flyer != null and P._flyer.visible:
+			flown += 1
+			if P._hangs != null and not (P._hangs.cloth.pts[0].is_empty() and P._hangs.cloth.pts[1].is_empty()):
+				hung += 1
+			if flown % 4 == 1:
+				await _shot("fly_%03d" % k, Vector2(P.at.x + 0.2, P.at.y + 1.6), Vector2(150, 130))
+	print("SMALLFAULTS home: %d frames in the air and on his way, his cloth on him in %d; children of it %d" % [flown, hung, P._flyer.get_child_count() if P._flyer != null else 0])
