@@ -120,7 +120,15 @@ func _new(i: int, frac: float) -> Dictionary:
 	var by_ := Vector2(-h.face.y, h.face.x)
 	var far := -1.0 if by_.x + by_.y > 0.0 else 1.0
 	var p: Vector2 = kit._stand_near(h.world - h.face * 0.7 + by_ * (far if seat == 0 else -far))
-	return {"id": kit._next_golem, "x": p.x, "y": p.y, "fx": h.face.x, "fy": h.face.y, "act": "arrive", "act_t": 0.0, "did": false, "target": null, "ax": p.x, "ay": p.y,
+	# (THE HEROES FIRST: drawn new she whistles, and he comes rolling from off behind her, as far as the way to her is free: no fall out of the air)
+	var rolls: bool = h.first != null and h.first.has_method("knocked")
+	if rolls:
+		for d in [8.0, 6.0, 4.5, 3.0]:
+			var q: Vector2 = h.world - h.face * d * 0.8 + by_ * (far if seat == 0 else -far) * d * 0.6
+			if kit._stands(q) and h.monsters.sees(q, h.world):
+				p = q
+				break
+	return {"id": kit._next_golem, "x": p.x, "y": p.y, "fx": h.face.x, "fy": h.face.y, "act": "roll" if rolls else "arrive", "act_t": 0.0, "did": false, "target": null, "ax": p.x, "ay": p.y, "roll_t": 0.0, "arc": 0.0,
 		"cannon_cd": 0.0, "jump_cd": 0.0, "walked": 0.0, "skill": i, "seat": seat, "jx": p.x, "jy": p.y, "twin": 0, "echo": 0.0, "grow_t": 0.0, "over_t": 0.0,
 		"zap_t": 1.0, "held": -1.0, "ch_frac": frac, "skid": 0.0, "shot_age": 9.0, "over": {}, "foe": null, "swing": 0.0}
 
@@ -227,6 +235,13 @@ func step(g: Dictionary, dt: float, gdt: float) -> void:
 		"roll":
 			_roll(g, dt, gdt)
 		"open":
+			# (THE HEROES FIRST: he skids to his stop as he unfolds, the floor's dust before him)
+			if g.get("slides") != null and t < float(N["open"]):
+				var on: Vector2 = h.map.slide(at(g), 0.3, (g["slides"] as Vector2) * float(N["pace"]) * 0.45 * pow(1.0 - t / float(N["open"]), 1.5) * dt)
+				g["x"] = on.x
+				g["y"] = on.y
+				if h.fx != null and fposmod(t, 0.066) < dt:
+					h.fx.spray(on.x, on.y, 3, PackedColorArray([Color("#d8ccb0"), Color("#a89a84"), Color("#6e6258")]), 2.2, 60.0, 3.0)
 			if t >= float(N["open"]):
 				var m = g.get("foe")
 				if m != null and fights(m) and _before(g, m, 1.0):
@@ -336,6 +351,7 @@ func _roll(g: Dictionary, dt: float, gdt: float) -> void:
 		if m != null:
 			kit._turn_golem(g, to)
 		g["turned"] = way.dot(Vector2(g["fx"], g["fy"])) < -0.3
+		g["slides"] = (at(g) - was).normalized() if h.first != null and h.first.has_method("knocked") and at(g).distance_to(was) > 0.01 else null
 		g["show_a"] = rad_to_deg(atan2(float(g["fy"]), float(g["fx"])))
 		_act(g, "open")
 		kit._say({"t": "rollerOpen", "x": g["x"], "y": g["y"]})

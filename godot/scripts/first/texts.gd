@@ -16,6 +16,9 @@ const MOVES := {
 		"smash": "Swing the maul at the nearest enemy up to 2.2m in front of you for 188% damage. Applies Stagger. A second Smash soon after stuns.",
 		"quake": "Spin, then bring the maul down 1.7m ahead of you: enemies within 2m of the maul take 130% damage and are stunned for 0.6 seconds.",
 	},
+	"tinkerer": {
+		"blastjump": "Swipe and hold: you walk and sweep a laser. The laser locks onto each enemy on touch, up to 8 locks: 1 on a small enemy, up to 3 on a big enemy, all 8 on a boss. Let go: a clockwork dragon flies at each lock and blows up within 1.2m for 36% of your TAP's damage. The first dragon to bite an enemy deals 150% instead. Each dragon pushes you back 0.2m. Your Golem sends a small dragon at each lock too, for 50% of the blast. No locks: 1 dragon straight ahead.",
+	},
 }
 const TALENTS := {
 	"warrior": {

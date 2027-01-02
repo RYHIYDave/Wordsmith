@@ -6,8 +6,8 @@ OUT=$(realpath -m "$1"); shift; ROOT=$(realpath "$(dirname "$0")/../.."); RUN=$(
 trap 'rm -f "$G/override.cfg"; rm -rf "$RUN"' EXIT
 printf '[display]\nwindow/size/viewport_width=1266\nwindow/size/viewport_height=584\n' > "$G/override.cfg"
 export LAYING="${LAYING:-floor6v3}"
-MOVIE="$RUN/m.avi" "$ROOT/tools/first/game.sh" "$RUN/o" "${MOST:-560}" --only=firstfilm --of=assassin --heroesfirst=1 --paintedmoves=1 --hordes=0 --plan=three --floor="${FLOOR:-floor6}" --spot=59,107 --kinds=skeleton --large=qgolem "$@"
-ALL=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$RUN/m.avi"); LAST=$(grep -oE "^FILM [0-9.]+ end$" "$RUN/o/log" | awk '{print $2}'); FROM=$(grep -oE "^FILM [0-9.]+ assassin$" "$RUN/o/log" | awk '{print $2}')
+MOVIE="$RUN/m.avi" "$ROOT/tools/first/game.sh" "$RUN/o" "${MOST:-560}" --only=firstfilm --of=${WHO:-assassin} --heroesfirst=1 --paintedmoves=1 --hordes=0 --plan=three --floor="${FLOOR:-floor6}" --spot=${SPOT:-59,107} --kinds=skeleton --large=qgolem "$@"
+ALL=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$RUN/m.avi"); LAST=$(grep -oE "^FILM [0-9.]+ end$" "$RUN/o/log" | awk '{print $2}'); FROM=$(grep -oE "^FILM [0-9.]+ ${WHO:-assassin}$" "$RUN/o/log" | awk '{print $2}')
 [ -z "$LAST" ] && { echo "not filmed to its end"; tail -5 "$RUN/o/log"; cp "$RUN/o/log" "$OUT.log"; exit 1; }
 AT=$(awk "BEGIN{print $ALL - 0.2 - ($LAST - $FROM) + 0.034}"); mkdir -p "$(dirname "$OUT")"; cp "$RUN/o/log" "$OUT.log"
 [ -n "$KEEP" ] && { cp "$RUN/m.avi" "$KEEP"; echo "AT $AT" >> "$OUT.log"; }

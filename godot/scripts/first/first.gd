@@ -364,7 +364,8 @@ static func stands(cls_: String, look_ := "", guard := false):
 	if not on(cls_):
 		return null
 	var f = _file(look_) if look_ != "" and Ink.words_here("%s/%s/%s.json" % [DIR, cls_, look_]) else _file(cls_)
-	return Stands.new(f, guard) if f != null and f.lists.has("town_stand") else null
+	# (one who stands in town as she does everywhere: the Tinkerer, who says from which side she is seen here)
+	return Stands.new(f, guard) if f != null and (f.lists.has("town_stand") or f.d.get("more", {}).has("card_side")) else null
 
 
 ## The game's own seconds, for who is shown on a page and has no clock of his own (not the wall's: a run made faster than it is played goes as it would).
@@ -403,6 +404,10 @@ class Stands extends RefCounted:
 			n = "nova" if f.lists.has("nova") else ("card_ready" if f.lists.has("card_ready") else ("big_go" if f.lists.has("big_wait") else "tap3"))
 		elif list >= 2 and list <= 6 and f.lists.has("town_run"):
 			n = "town_run"
+		if not f.lists.has(n):
+			n = {"town_stand": "stand"}.get(n, n)
+		if list >= 2 and list <= 6 and n == "stand":
+			n = "run"
 		# (the Cannoneer's, his three kegs on his back: tools/first/cannoneer_lists.ts)
 		n = {"town_stand": "card_stand", "stand": "card_guard", "town_run": "card_run"}.get(n, n) if f.lists.has("card_guard") else n
 		# (the side he shows himself from there, where it is another than the others': the Assassin's mask is to be seen)
@@ -420,7 +425,7 @@ static func in_place_of(group: String, cls_ := ""):
 	# (what goes with him and is not he: the Cannoneer's kegs on the floor and his blasts)
 	if group.ends_with("-things"):
 		return null
-	var look := cls_ if group.ends_with("cards") or group.ends_with("-card") else group.trim_prefix("aimed-").replace("_anew", "").replace("-anew", "").replace("_moves", "").replace("-moves", "")
+	var look := cls_ if group.begins_with("cards-") or group.ends_with("cards") or group.ends_with("-card") else group.trim_prefix("aimed-").replace("_anew", "").replace("-anew", "").replace("_moves", "").replace("-moves", "")
 	return InPlace.new(look.get_slice("-", 0).get_slice("_", 0), look) if on(look.get_slice("-", 0).get_slice("_", 0)) else null
 
 
