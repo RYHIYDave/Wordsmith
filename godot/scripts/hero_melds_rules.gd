@@ -34,6 +34,9 @@ var met := {}
 var hurt_by := {}
 ## (told for the checks: [id, do] -> times)
 var did := {}
+## (the check's own eye on each thing done: called with the rule and the doing of it; null in play)
+var watch = null
+var _now := {}
 
 
 func _init(w) -> void:
@@ -205,7 +208,11 @@ func run(ev: String, i: int, c: Dictionary) -> void:
 				if n > 0.0 or q["do"] == "pool":
 					_did(q)
 					busy += 1
-					act(q, k, c, n)
+					_now = q
+					if watch != null:
+						watch.call(q, func() -> void: act(q, k, c, n))
+					else:
+						act(q, k, c, n)
 					busy -= 1
 
 
@@ -257,9 +264,13 @@ func strike(m, i: int, share: float) -> void:
 
 
 func later(t: float, fn: Callable) -> void:
+	var q := _now
 	hero._after(t, func() -> void:
 		busy += 1
-		fn.call()
+		if watch != null:
+			watch.call(q, fn)
+		else:
+			fn.call()
 		busy -= 1)
 
 
@@ -321,7 +332,7 @@ func act(q: Dictionary, i: int, c: Dictionary, n: float) -> void:
 		"cool":
 			if i == 0:
 				hw.sooner(n)
-			H().cool_move(i, n)
+			cool(i, n)
 		"owe":
 			hw.owed[i] = float(hw.owed[i]) + n * (hero.max_life if str(q.get("of", "life")) == "life" else float(c.get("dmg", 0.0)))
 		"healof": hero.heal_flat(maxf(1.0, roundf(float(c["dmg"]) * n)))
@@ -332,7 +343,8 @@ func act(q: Dictionary, i: int, c: Dictionary, n: float) -> void:
 				c["u"]["paid"] = 0.0
 		"souls":
 			for k in int(n):
-				hero.cool_by(maxf(0.1, float(r["reap"])) if float(r["reap"]) > 0.0 else 0.75)
+				for j in [1, 2]:
+					cool(j, float(r["reap"]) if float(r["reap"]) > 0.0 else 0.75)
 				hero._tell({"t": "reapSoul", "x": at.x, "y": at.y})
 				soul()
 		"spirits":
@@ -494,6 +506,14 @@ func act(q: Dictionary, i: int, c: Dictionary, n: float) -> void:
 			later(float(q.get("after", 0.15)), func() -> void:
 				if H().ok(m):
 					m.damage(maxf(1.0, roundf(d * n)), "phys", false, false, [], false, false, i))
+
+
+## Move `i` ready `secs` sooner (a hero with a kit keeps his waits there: heroes/kit.gd cd).
+func cool(i: int, secs: float) -> void:
+	if hero.kit == null:
+		H().cool_move(i, secs)
+	elif float(hero.kit.cd[i]) > 0.0:
+		hero.kit.cd[i] = maxf(0.01, float(hero.kit.cd[i]) - secs)
 
 
 func _bolt(m, i: int, share: float) -> void:

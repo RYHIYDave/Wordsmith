@@ -6658,7 +6658,7 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE SIX NEW HEROES: --only=heroes6 --heroes6=1 --cls=<id> --part=<...>, check_heroes6.gd)
 	# (THE SIX WORDS OF THE HEROES' OWN: check_hero_words.gd, film_hero_words.gd)
 	if _arg("only") == "herowords":
-		await load("res://scripts/film_hero_words.gd" if _arg("part") == "pics" else "res://scripts/check_hero_words.gd").new().run(self, hero, dir)
+		await load("res://scripts/film_hero_words.gd" if _arg("part") == "pics" else ("res://scripts/check_hero_melds.gd" if _arg("part").begins_with("meld") else "res://scripts/check_hero_words.gd")).new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "heroes6":

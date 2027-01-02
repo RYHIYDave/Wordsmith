@@ -215,10 +215,10 @@ func steps(i: int) -> float:
 
 ## (INDIGNANT on a tap, which has no wait of its own: the next one sooner)
 func sooner(secs: float) -> void:
-	for k in ["_strike_t", "_attack_t", "_cd"]:
-		if hero.get(k) is float:
-			hero.set(k, maxf(0.0, float(hero.get(k)) - secs))
-			return
+	if hero.kit != null and hero.kit.get("swing_t") is float:
+		hero.kit.swing_t = maxf(0.0, float(hero.kit.swing_t) - secs)
+	else:
+		hero._last_swing -= secs
 
 
 ## Whether move `i` is ready and not being made: then it lies in wait.

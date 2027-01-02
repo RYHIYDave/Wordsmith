@@ -1028,7 +1028,7 @@ func misses(src) -> bool:
 		cm.missed(src, s)
 	# (SULLEN: what missed him in Smoke is owed in part: hero_melds_rules.gd)
 	if miss and hero.hw != null:
-		hero.hw.melds.run("miss", -1, {"m": src, "at": src.world, "dmg": float(src.def.get("dmg", 0.0))})
+		hero.hw.melds.run("miss", -1, {"m": src, "at": src.world, "dmg": (float(src.dmg_min) + float(src.dmg_max)) / 2.0})
 	return miss
 
 
