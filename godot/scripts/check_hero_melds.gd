@@ -202,6 +202,8 @@ func _case(id: String, i: int, side: String, c: String) -> String:
 	# (the third use's Shockwave; one struck three times already)
 	if need.has("wave"):
 		h.uses[i] = 2
+	if need.has("uses"):
+		h.uses[i] = 1
 	if need.has("streak"):
 		R.streak = {"id": foes_[0].get_instance_id(), "n": 3, "t": X.clock + 1.0}
 	if i > 0 or c == "brawler" and false:

@@ -636,7 +636,7 @@ func cast(i: int, u: Dictionary) -> void:
 
 ## A hit of move `i` about to land: what it adds to the hit.
 func more(m, i: int, u: Dictionary) -> float:
-	var c := {"m": m, "u": u, "first": not m.has_meta("hm_met")}
+	var c := {"m": m, "u": u, "first": not m.has_meta("hm_met%d" % i)}
 	if busy > 0 or not has_ev("more"):
 		return 0.0
 	# (BLUDGEONING: so much in all on a Staggered one, Ruthless's own part taken off)
@@ -651,7 +651,7 @@ func more_all(m) -> float:
 func sure(m, i: int, u: Dictionary) -> bool:
 	if busy > 0 or not has_ev("crit") and not has_ev("critc"):
 		return false
-	var c := {"m": m, "u": u, "first": not m.has_meta("hm_met"), "nth": (int(m.get_meta("hm_row", 0)) if hw.clock - float(m.get_meta("hm_row_t", -9.0)) < 1.0 else 0) + 1}
+	var c := {"m": m, "u": u, "first": not m.has_meta("hm_met%d" % i), "nth": (int(m.get_meta("hm_row", 0)) if hw.clock - float(m.get_meta("hm_row_t", -9.0)) < 1.0 else 0) + 1}
 	for q in sets[i].get("crit", []):
 		if holds(q, i, c) and _may(q, i, c):
 			_did(q)
@@ -672,8 +672,8 @@ func struck(m, i: int, dmg: float, frac: float, quiet: bool, was_frozen: bool) -
 	# (MATCHED: how many blows have followed one on the other)
 	m.set_meta("hm_row", (int(m.get_meta("hm_row", 0)) if hw.clock - float(m.get_meta("hm_row_t", -9.0)) < 1.0 else 0) + 1)
 	m.set_meta("hm_row_t", hw.clock)
-	var first: bool = not m.has_meta("hm_met")
-	m.set_meta("hm_met", true)
+	var first: bool = not m.has_meta("hm_met%d" % i)
+	m.set_meta("hm_met%d" % i, true)
 	var nth: int = int(m.get_meta("hm_n", 0)) + 1
 	m.set_meta("hm_n", nth)
 	# (a killing blow too does what is for him, for the floor and for the others; what is for the one struck finds him dead: ON_IT, `whom`, `strike`)
