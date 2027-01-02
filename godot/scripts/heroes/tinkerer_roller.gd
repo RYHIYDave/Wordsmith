@@ -29,13 +29,12 @@ const N := {
 ## to all round it; `throw` how far back toward her turrets the third and the sixth send them; `r6` how wide the sixth is.
 const HITS := [3, 7, 11, 15, 19, 24]
 const SHARE := {"roll": 0.38, "blow": 0.15, "third": 0.46, "sixth": 0.39, "throw3": 1.4, "throw6": 3.4, "r6": 2.5, "twin": 0.07}
-## With Gun Arm: his fists are the coil's: a little less from each fist, the sixth a beam.
-const COIL := {"blow": 0.4, "beam": 0.1}
+## With Gun Arm: his fists stay as they are, and his coil throws sparks at whoever is out of their reach (tinkerer.gd _tesla_coil).
 
 const SKILL := {"golem": {"range": 9.0, "verb": "SEND THE GOLEM",
 	"desc": "Send your Golem at an enemy up to 9m away. The Golem rolls through every enemy on the way for %d%% damage, then punches 6 times for %d%% damage. The 3rd punch deals %d%% and the 6th %d%%, and both throw enemies back toward your turrets. Then the Golem rolls on to the next enemy near. HOLD again to send the Golem at someone else at once."}}
 const TEXT := {
-	"gunarm": "The Golem's fists become Tesla Coils: every second a spark zaps the nearest enemy for 30% damage, and 2 more enemies nearby. The Golem's 6th punch becomes a beam that hits every enemy in line for 15% damage, and the other punches deal 60% less damage.",
+	"gunarm": "The Golem throws a spark every second at the nearest enemy out of reach of the Golem's fists, for 30% damage, and at 2 more enemies nearby.",
 	"shrapnel": "The Golem's 3rd and 6th punches explode within 1.4m for 60% of the punch's damage.",
 	"markii": "You can have 2 Golems at once.",
 	"overdrive": "Sending your Golem gives the Golem and your turrets 100% increased attack speed for 5 seconds.",
@@ -461,8 +460,7 @@ func _blow(g: Dictionary, k: int) -> bool:
 		return false
 	var foe = g.get("foe")
 	hit.sort_custom(func(a, b): return (is_same(a, foe) and not is_same(b, foe)) or (not is_same(b, foe) and a.world.distance_to(at(g)) - a.r < b.world.distance_to(at(g)) - b.r))
-	var coil: bool = kit.arm_of() == "tesla"
-	var share: float = float(SHARE["sixth" if k == 5 else ("third" if k == 2 else "blow")]) * (float(COIL["blow"]) if coil else 1.0)
+	var share: float = float(SHARE["sixth" if k == 5 else ("third" if k == 2 else "blow")])
 	var frac: float = kit._golem_frac(g) * kit.golem_might(g) * share
 	var p: Vector2 = hit[0].world
 	told["blow"] += 1
@@ -477,10 +475,7 @@ func _blow(g: Dictionary, k: int) -> bool:
 		if not own_:
 			kit._sfx("slam", 0.7 if k == 5 else 0.45)
 		kit._thump(3.5 if k == 5 else 2.0, p)
-		if k == 5 and coil:
-			# (the beam is the sixth: along it, not all round)
-			_one(i, hit[0], frac * 0.5, third, false)
-		elif k == 5:
+		if k == 5:
 			_burst(g, i, p, frac, third, true)
 			for n in range(1, maxi(1, int(r["count"]))):
 				kit._after(float(SHARE["twin"]) * n, func() -> void: _burst(g, i, p, frac, third, false))
@@ -491,12 +486,7 @@ func _blow(g: Dictionary, k: int) -> bool:
 		if k == 5 and float(r["echo"]) > 0.0:
 			kit._after(0.2, func() -> void: _burst(g, i, p, frac * float(r["echo"]), third, false))
 		if k == 5:
-			if coil:
-				g["ax"] = p.x
-				g["ay"] = p.y
-				kit._charged_shot(g, "beam", 1.0, kit._golem_frac(g) * float(COIL["beam"]))
-			else:
-				kit._rod(g)
+			kit._rod(g)
 		_throw(g, hit, k)
 		return true
 	_one(i, hit[0], frac, third, false)
