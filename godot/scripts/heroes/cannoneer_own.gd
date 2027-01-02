@@ -186,16 +186,22 @@ func loads(frac: float) -> bool:
 ## His shot with a barrel in the gun: true, that is what it was.
 var _mouth_of := -99.0
 var _mouth_frac := 0.0
-func mouths(from: Vector2, way: Vector2, to: Vector2, frac: float, n: int, first: bool) -> bool:
+func mouths(from: Vector2, way: Vector2, _to: Vector2, frac: float, n: int, first: bool) -> bool:
 	if first and n == 0:
 		_mouth_of = k._clock if loaded > 0.0 else -99.0
 		_mouth_frac = loaded
-	if _mouth_of != k._clock:
+	# (Twin's second leaves a moment after: a barrel too; an echo is a ball again)
+	if not first or k._clock - _mouth_of > 0.13 * n + 0.1:
 		return false
 	if first and n == 0:
 		count["mouth"] += 1
-	var far := clampf(from.distance_to(to), 1.5, float(N["mouth_far"]))
 	var u := way.rotated(0.22 * n * (1 if n % 2 == 1 else -1))
+	# (as far as the first who stands in its way, or as it can)
+	var far := float(N["mouth_far"])
+	for m in k.foes():
+		var d: Vector2 = m.world - from
+		if d.dot(u) > 0.0 and absf(d.cross(u)) <= 0.7 + m.r and h.monsters.friend_hurts(m):
+			far = minf(far, maxf(0.8, d.dot(u)))
 	var at := from
 	while at.distance_to(from) < far and h.shot_clear(at.x + u.x * 0.25, at.y + u.y * 0.25):
 		at += u * 0.25

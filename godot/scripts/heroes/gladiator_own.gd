@@ -208,7 +208,8 @@ func _tied(dt: float) -> void:
 		tie = {}
 		k.snd("gl_got_chain", "chain_snap", linear_to_db(0.4))
 		return
-	var far: float = m.world.distance_to(h.world) - float(N["leash"])
+	# (a stride short of it: he goes on in this very step)
+	var far: float = m.world.distance_to(h.world) - float(N["leash"]) + 0.18
 	tie["taut"] = far > -0.25
 	if far > 0.0 and not m.boss and m.thrown.is_empty():
 		_to(m, m.world + (h.world - m.world).normalized() * far, far + 0.12)
@@ -224,7 +225,7 @@ func uproar(frac: float, own: bool) -> void:
 		k._say({"t": "glThrow", "x": h.world.x, "y": h.world.y})
 		k.finishes.append({"share": 1.0, "hits": 0, "r": 0.0, "at": k._clock, "what": "uproar"})
 		k._finished(1.0, k.foes().filter(func(m): return _reached(m)))
-	rains.append({"t": float(N["rain"]), "next": 0.0, "frac": frac})
+	rains.append({"t": float(N["rain"]) + 0.05, "next": 1.0 / float(N["a_second"]), "frac": frac})
 
 
 func _reached(m) -> bool:

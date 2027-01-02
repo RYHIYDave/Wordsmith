@@ -50,7 +50,7 @@ const ALL := {
 	"caswivel": ["Swivel Gun", "cannoneer", "mainhand", "windcutter", ["The recoil of your 2nd Cannonball spins you all the way round: the gun hits every enemy within 2.2m for 200% damage."]],
 	"caghost": ["Ghost Ship", "cannoneer", "mainhand", "windcutter", ["Broadside is fired by a ghost ship: 8 cannons in a row tear up a strip 12m long and 4m wide for 400% damage."]],
 	"canine": ["Ninepins", "cannoneer", "mainhand", "windcutter", ["Cannonballs roll 12m through every enemy instead of exploding, and deal 25% more damage for each enemy hit, up to 200%."]],
-	"camatch": ["Slow Match", "cannoneer", "ring", "queensglass", ["Your Barrels have no fuse and wait for 20 seconds. Your roll sets off every Barrel at once for 30% more damage."]],
+	"camatch": ["Slow Match", "cannoneer", "ring", "glaziersring", ["Your Barrels have no fuse and wait for 20 seconds. Your roll sets off every Barrel at once for 30% more damage."]],
 	"cacoat": ["Scorched Coat", "cannoneer", "chest", "anvilheart", ["Each of your own explosions within 3m of you gives you 8% of your maximum life as Barrier for 5 seconds."]],
 }
 

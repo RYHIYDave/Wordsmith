@@ -7,7 +7,7 @@ R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); out, hero = os.
 src = re.findall(r'^\t"(\w+)": \["([^"]+)", "(\w+)", "(\w+)"', open(R + '/godot/scripts/heroes/new_uniques.gd').read(), re.M)
 all_ = [(i, n, s) for i, n, h, s in src if h == hero]; want = sys.argv[3] if len(sys.argv) > 3 else 'all'
 of = [q for q in all_ if want == 'all' or q[0] in want.split(',')]; levels = (sys.argv[4] if len(sys.argv) > 4 else '30,50').split(','); seeds = int(sys.argv[5]) if len(sys.argv) > 5 else 1; only = sys.argv[6] if len(sys.argv) > 6 else ''
-WILD = {'ascloak', 'asmask', 'ssduster', 'ssbrim', 'clreck', 'clheads', 'clbrittle', 'clverdict'}  # (those that live of the blows that come at them: their crowd strikes, and so does the rare's they are held to)
+WILD = {'gllaurel', 'glsand', 'cacoat', 'ascloak', 'asmask', 'ssduster', 'ssbrim', 'clreck', 'clheads', 'clbrittle', 'clverdict'}  # (those that live of the blows that come at them: their crowd strikes, and so does the rare's they are held to)
 WARD = {'clreck', 'clbrittle', 'clverdict'}  # (those of her ward: she uses it whenever it is ready; the others' hand strikes on)
 OWN = WILD - {'clheads'}  # (measured against a rare's under the same blows)
 jobs = [(w, lv, sd) for sd in range(seeds) for lv in levels for w in ['rare:mainhand', 'rare:mainhand\t'] * any(i not in OWN for i, _, _ in of) + ['rare:mainhand ', 'rare:mainhand  '] * any(i in OWN for i, _, _ in of) + [i for i, _, _ in of]]

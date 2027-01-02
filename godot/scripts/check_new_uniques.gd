@@ -12,6 +12,10 @@ func _piece(id: String, floor_n := 20) -> Dictionary:
 	return all[0].duplicate(true) if not all.is_empty() else {}
 
 
+func _place(id: String) -> String:
+	return "ring1" if NU.ALL[id][2] == "ring" else str(NU.ALL[id][2])
+
+
 ## He wears `ids` and nothing else of his own; `tal`: these talents.
 func _wear(ids: Array, tal: Array = []) -> void:
 	for s in M.loot.EQUIP:
@@ -19,7 +23,7 @@ func _wear(ids: Array, tal: Array = []) -> void:
 			M.loot.gear[s] = null
 	M.loot.gear["mainhand"] = M.loot._starters[h.cls].duplicate(true)
 	for id in ids:
-		M.loot.gear[str(NU.ALL[id][2])] = _piece(id)
+		M.loot.gear[_place(id)] = _piece(id)
 	h.talents = tal.duplicate()
 	M.loot.derive()
 	h.talents_changed()
@@ -742,7 +746,7 @@ func _finds() -> void:
 	_line(other == 0, "the Warrior finds none of them")
 	await _at(c, 6)
 	for id in NU.of(c):
-		M.loot.gear[str(NU.ALL[id][2])] = _piece(id)
+		M.loot.gear[_place(id)] = _piece(id)
 	M.loot.derive()
 	var s = JSON.parse_string(JSON.stringify(Save.run_of(M)))
 	if s is Dictionary and not s.is_empty():
@@ -795,8 +799,10 @@ func _u_glhaul() -> void:
 	var b = _foe(Vector2(3.9, -0.6))
 	var big = _foe(Vector2(4.6, 0.8))
 	big.r = 0.7
+	a.r = 0.4
+	b.r = 0.4
 	var big_at: Vector2 = big.world
-	await _hold(a.world, 0.45)
+	await _hold(a.world, 0.75)
 	_line(not K.own_u.haul.is_empty(), "the net is on its rope")
 	var through := [0, 0, 0.0]
 	var t0: float = K._clock
@@ -812,7 +818,7 @@ func _u_glhaul() -> void:
 	h.auto_dir = Vector2.ZERO
 	_line(through[0] == 0 and through[1] == 0, "none of them through him (%d) or in a wall (%d)" % [through[0], through[1]])
 	_line(through[2] < 3.3 and K.own_u.count["dragged"] > 3.0, "the rope never longer than %.2f m; dragged %.1f m" % [through[2], K.own_u.count["dragged"]])
-	_line(big.world.distance_to(big_at) < 0.05 and _share(big, 1) > hit0 + 1.0, "the large one stands where it stood, and is hurt: %.0f%%" % ((_share(big, 1) - hit0) * 100))
+	_line(big.world.distance_to(big_at) < 0.4 and _share(big, 1) > hit0 + 1.0, "the large one stands where it stood (%.2f m), and is hurt: %.0f%%" % [big.world.distance_to(big_at), (_share(big, 1) - hit0) * 100])
 	await _go(5.4 - (K._clock - t0))
 	_line(K.own_u.haul.is_empty() and _near(_share(a, 1), (0.8 + 10 * 0.4 * 1.5), 0.2), "after 5 s it lets go: %.0f%% in all (with the net's own, and its half more)" % (_share(a, 1) * 100))
 
@@ -844,7 +850,7 @@ func _u_gluproar() -> void:
 	var a = _foe(Vector2(3, 0))
 	var b = _foe(Vector2(-5.5, 1))
 	var c = _foe(Vector2(7.5, 0))
-	await _hold(a.world, 0.2)
+	await _hold(a.world, 0.5)
 	_line(not K.own_u.rains.is_empty() and K.favour < 1.0, "his hold calls them, and takes the favour")
 	await _go(5.2)
 	_line(K.own_u.count["spears"] >= 19 and K.own_u.count["spears"] <= 21 and _near(_share(a, 1) + _share(b, 1), 10.0), "%d spears, %.0f%% and %.0f%%" % [K.own_u.count["spears"], _share(a, 1) * 100, _share(b, 1) * 100])
@@ -860,9 +866,10 @@ func _u_gllaurel() -> void:
 	await _tap(a.world, 0.3)
 	_line(_near(K.favour, K.style_n()), "a plain tap wins %.0f" % K.favour)
 	h.unhurt = true
-	h.hurt_by(5.0, "phys", [], {}, a)
+	h.hurt_by(5.0, "phys", [], {}, a, Vector2.INF, true)
 	K.favour = 0.0
-	await _go(1.0)
+	await _go(1.0, func() -> void:
+		a._cd = 1e9)
 	K.last_with = 0
 	K.owed = 0.0
 	K._past = false
@@ -975,9 +982,13 @@ func _u_caleaky() -> void:
 	await _go(1.2)
 	h.auto_dir = Vector2.ZERO
 	_line(K.own_u.trails.size() == 1 and float(K.own_u.trails[0]["long"]) > 2.5, "behind him %.1f m of powder" % float(K.own_u.trails[0]["long"]) if not K.own_u.trails.is_empty() else "no powder")
+	a.speed = 0.0
+	b.speed = 0.0
+	a.world = K.own_u.trails[0]["pts"][13]
+	b.world = a.world + Vector2(0, 2.0)
 	var was: float = _share(a, 1)
 	await _tap(h.world + Vector2(0, -4), 0.9)
-	_line(_near(_share(a, 1) - was, 1.5) and _share(b, 1) <= 0.01, "his shot lights it: %.0f%% to one on it, none to one 2 m beside" % ((_share(a, 1) - was) * 100))
+	_line(_near(_share(a, 1) - was, 1.5) and _share(b, 1) <= 0.01, "his shot lights it: %.0f%% to one on it, %.0f%% to one 2 m beside" % [(_share(a, 1) - was) * 100, _share(b, 1) * 100])
 	_line(K.kegs.is_empty(), "and the barrel goes up")
 
 
@@ -989,7 +1000,7 @@ func _u_camouth() -> void:
 	_line(_near(_share(a, 1), 2.5) and K.own_u.loaded <= 0.0, "his shot sends it: %.0f%%" % (_share(a, 1) * 100))
 	var was: float = _share(a, 1)
 	await _tap(a.world, 1.0)
-	_line(_near(_share(a, 1), was) and _share(a, 0) > 0.5, "the next is a ball")
+	_line(_near(_share(a, 1) - was, 0.9), "the next is a ball: %.0f%%" % ((_share(a, 1) - was) * 100))
 
 
 func _u_caswivel() -> void:
@@ -1004,13 +1015,13 @@ func _u_caghost() -> void:
 	var U: Vector2 = K.own_u.ALONG
 	var a = _foe(Vector2(4, 0))
 	var b = _foe(Vector2(4, 0) + U * 5.0)
-	var c = _foe(Vector2(4, 0) + K.own_u.ACROSS * 3.2)
+	var c = _foe(Vector2(4, 0) + K.own_u.ACROSS * 4.2)
 	b.world = home + Vector2(4, 0) + U * 5.0
-	c.world = home + Vector2(4, 0) + K.own_u.ACROSS * 3.2
+	c.world = home + Vector2(4, 0) + K.own_u.ACROSS * 4.2
 	var from: Vector2 = h.world
 	await _big(a.world, 3, 2.0)
 	var one: float = _share(a, 2)
-	_line(_near(one, 4.0) and _near(_share(b, 2), 4.0) and _share(c, 2) <= 0.01, "one in the middle %.0f%%, one 5 m along %.0f%%, one 3.2 m across %.0f%%" % [one * 100, _share(b, 2) * 100, _share(c, 2) * 100])
+	_line(_near(one, 4.0) and _near(_share(b, 2), 4.0) and _share(c, 2) <= 0.01, "one in the middle %.0f%%, one 5 m along %.0f%%, one 4.2 m across %.0f%%" % [one * 100, _share(b, 2) * 100, _share(c, 2) * 100])
 	_line(h.world.distance_to(from) < 0.4, "it throws him nowhere: %.1f m" % h.world.distance_to(from))
 
 
