@@ -24,3 +24,14 @@ The blows land at pictures 8, 38, 68 and 98 of 130, as with sword and shield.
 Only the sweep is carded as a swing (QUICK). The others are a kind without a bar yet (stab, whip, throw): their cards judge time and honesty, not size.
 
 What the tools say: `tools/first/gladiator_borrowed_check.ts` (through, hands, pointing, flowing), `gladiator_borrowed_force.ts` (cards), `gladiator_borrowed_arms.ts` (finds elbows, shield and small corrections), `gladiator_borrowed_film.sh` (the film), `gladiator_borrowed_see.ts` (sheets).
+
+## For the next session: the shield-side shoulder before his face (NOT mended yet)
+
+Measured with `tools/first/gladiator_borrowed_shoulder.ts`, 20 poses, lengths of the skeleton (an upright one is a dot; his shoulder is 13.0 from the middle):
+
+- The shoulder does not leave its socket: (0, 13.0, -0.9) in the chest's own space in every pose measured, the live stand and the live blows too. Nothing in the bones lets a reaching hand pull it. A limit on its travel passes already and changes nothing.
+- What puts it there is the chest turned side on while the face looks ahead. Trident's stand: chest 70 degrees to his right, the shoulder 10.8 before the head and 5.5 beside it. Wind-ups (7, 36, 96): 86 to 97 degrees, 10.8 to 12.4 before, 1.5 to 2.4 beside. Where the chest is 5 to 34 degrees aside (8, 38, 68, 98) it is at most 2.9 before and 11.6 or more beside. So the guard wants the chest turned LESS, not more.
+- His live taps have the same in their wind-ups: pictures 7, 36 and 96 of `chain`: 11.9 to 12.5 before, 1.4 to 2.0 beside.
+- The top of the painted ball is over his chin even in the live stand (3.2 left, 4.0 right): "never above the chin" cannot be met by the pose alone.
+- The ball is the `delt` part in `arms()` of `src/art/first/gladiator.ts` (radii 6.6, 6.0, 7.0); it is his own figure, shared with everything that is live.
+- Where to turn it: `T_STAND` (yaw -34, twist -36) and the trident keys in `gladiator_borrowed.ts`; then `npx tsx tools/first/gladiator_borrowed_arms.ts trident_stand trident_chain 3` finds elbows and shield anew. The chest was turned so far to let the left hand reach the shaft at his right hip (arm 28.5 long): with less turn the shaft must come nearer to his middle, or the hand lets go.
