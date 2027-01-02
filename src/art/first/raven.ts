@@ -48,7 +48,7 @@ const vaned = (up = 0) => (d: Dot): readonly [number] | number => {
 };
 /** How broad a feather is along its length: one of her train, one that hangs in her cloak (broadest low down, its end blunt), a short one. */
 const LEAF = [0.55, 0.78, 0.93, 1, 0.97, 0.84, 0.56, 0.04], HANGS = [0.6, 0.7, 0.8, 0.9, 0.98, 1, 0.9, 0.16], SHORT = [0.8, 0.95, 1, 1, 0.9, 0.7, 0.4, 0.04];
-function feather(c: Clay, name: string, m: number, line: readonly V3[], up0: V3, wide: number, o: { fold?: number; tag?: number; halves?: boolean; steps?: number; /** how much it is turned to the eye (0.5), and how much its lit edge is lifted (0.2) */ face?: number; shingle?: number; shape?: readonly number[]; short?: boolean; /** it lies under the end of another: dark there */ under?: boolean; /** one that lies in the shade between two others */ dim?: boolean } = {}): void {
+function feather(c: Clay, name: string, m: number, line: readonly V3[], up0: V3, wide: number, o: { fold?: number; tag?: number; halves?: boolean; steps?: number; /** how much it is turned to the eye (0.5), and how much its lit edge is lifted (0.2) */ face?: number; shingle?: number; shape?: readonly number[]; short?: boolean; /** it lies under the end of another: dark there */ under?: boolean; /** one that lies in the shade between two others */ dim?: boolean; /** never in the shade: the quills of an open wing */ lit?: boolean } = {}): void {
   const n = o.steps ?? 12, mid = even(line, n), z0 = norm(sub(mid[n], mid[0])), plain = o.tag !== undefined;
   // (every one is turned a little to who looks at her, and its edge toward the light lies over the next one's dark half, on whatever side of her: so each can be read)
   let up = plain ? up0 : norm(add(up0, mul(eyeward, o.face ?? 0.5)));
@@ -56,7 +56,7 @@ function feather(c: Clay, name: string, m: number, line: readonly V3[], up0: V3,
   const x0 = norm(sub(up, mul(z0, dot(up, z0))), U), f = o.fold ?? 0.14;
   let X = x0;
   const fr = mid.map((_, i): [V3, V3] => { const t = norm(sub(mid[Math.min(n, i + 1)], mid[Math.max(0, i - 1)])); X = norm(sub(X, mul(t, dot(X, t))), x0); return [X, cross(t, X)]; });
-  const shape = o.shape ?? (o.short ? SHORT : o.under ? HANGS : LEAF), W = (t: number): number => wide * read(shape, t), at = (i: number, s: number): V3 => at3(mid[i], fr[i][1], s * W(i / n), fr[i][0], -Math.abs(s) * W(i / n) * f), side = dot(fr[n >> 1][1], gleam), away = (o.dim || dot(norm(up0), soft) < 0.42 ? 100 : 0) + (o.short ? 200 : o.under ? 400 : 0);
+  const shape = o.shape ?? (o.short ? SHORT : o.under ? HANGS : LEAF), W = (t: number): number => wide * read(shape, t), at = (i: number, s: number): V3 => at3(mid[i], fr[i][1], s * W(i / n), fr[i][0], -Math.abs(s) * W(i / n) * f), side = dot(fr[n >> 1][1], gleam), away = (!o.lit && (o.dim || dot(norm(up0), soft) < 0.42) ? 100 : 0) + (o.short ? 200 : o.under ? 400 : 0);
   for (const s of [1, -1]) {
     const line2 = (k: number): V3[] => mid.map((_, i) => at(i, s * k)), lit = side * s > 0;
     c.folds(name, m, s > 0 ? [line2(0), line2(1)] : [line2(1), line2(0)], { steps: n, tag: o.tag !== undefined ? o.tag + (o.halves && !lit ? 1 : 0) : (lit ? 1 : 3) + (s > 0 ? 0 : 1) + 10 * clamp(Math.round(wide), 1, 9) + away });
@@ -120,7 +120,7 @@ export function build(s: Sk, view: PaintView, around: Around = {}): Clay {
   head(c, M, s, R as readonly V3[]);
   // (what of her train lies away behind her, seen from aside before her, is drawn in there: it would only stick out past her cloak)
   const E0 = norm([R[2][0], R[2][1], 0]);
-  for (const p0 of hang.plumes) { let p = p0; if (!p.wing && !s.q.over) { const v = sub(p.line[3], p.line[0]), far = -dot(norm([v[0], v[1], 0]), E0), k = 1 - 0.5 * sm((far - 0.45) / 0.45) * (1 - s.q.stream) * (1 - sm((dot(E0, norm([s.hips[0][0], s.hips[0][1], 0])) - 0.8) / 0.15)); if (k < 0.86) continue; if (k < 0.99) p = { ...p, line: p.line.map((q, i) => (i < 2 ? q : at3(p0.line[1], sub(q, p0.line[1]), k))) }; } if (around.shed && p.wing && ((Number(p.name.match(/\d+/)?.[0] ?? 0) * 7) % 10) / 10 < around.shed) continue; feather(c, p.name, p.near ? M.near : p.down ? M.down : M.vane, p.line, p.up, p.wide, { fold: 0.12, under: !!p.wing, dim: /^train\d*[13579]$/.test(p.name) }); }
+  for (const p0 of hang.plumes) { let p = p0; if (!p.wing && !s.q.over) { const v = sub(p.line[3], p.line[0]), far = -dot(norm([v[0], v[1], 0]), E0), k = 1 - 0.5 * sm((far - 0.45) / 0.45) * (1 - s.q.stream) * (1 - sm((dot(E0, norm([s.hips[0][0], s.hips[0][1], 0])) - 0.8) / 0.15)); if (k < 0.86) continue; if (k < 0.99) p = { ...p, line: p.line.map((q, i) => (i < 2 ? q : at3(p0.line[1], sub(q, p0.line[1]), k))) }; } if (around.shed && p.wing && ((Number(p.name.match(/\d+/)?.[0] ?? 0) * 7) % 10) / 10 < around.shed) continue; feather(c, p.name, p.near ? M.near : p.down ? M.down : M.vane, p.line, p.up, p.wide, { fold: 0.12, under: !!p.wing && !p.open, lit: p.open, dim: /^train\d*[13579]$/.test(p.name) }); }
   mantle(c, M, s);
   for (const S of ['L', 'R'] as const) {
     // (her left arm hangs under the cloak until it comes out: nothing of it is seen)

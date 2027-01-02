@@ -8,7 +8,7 @@ import { solve } from './raven_bones';
 import type { Pose, Sk } from './raven_bones';
 
 /** Each feather: its name, its line, half its breadth, the side of it one sees, which stuff (0 vane, 1 down). */
-export interface Plume { name: string; line: V3[]; wide: number; up: V3; down: boolean; wing?: boolean; /** One before her other side, by the gown: its edge lit. */ near?: boolean }
+export interface Plume { name: string; line: V3[]; wide: number; up: V3; down: boolean; wing?: boolean; /** this wing of hers is open: long pointed quills */ open?: boolean; /** One before her other side, by the gown: its edge lit. */ near?: boolean }
 export const RIBS = 18, ROUND = 8;
 export interface Hang { plumes: Plume[]; gown: V3[][]; /** the lines of her cape, for who measures (tools/first/raven_clip.ts) */ cape?: V3[][] }
 
@@ -51,7 +51,7 @@ export function capeAt(s: Sk): Lay {
   // (what lies on the floor stays where it lies as she turns on the spot: only a third of a turn goes into it)
   const tail: Plume[] = [], ty = s.q.yaw * 0.3 * D, tF: V3 = s.q.over ? hF : [Math.cos(ty), Math.sin(ty), 0], tL: V3 = s.q.over ? hL : [-tF[1], tF[0], 0];
   const end = (name: string, deg: number, long: number, z0: number, wide: number, k: readonly number[], off: number, down: boolean): void => {
-    long *= 1 - 0.8 * Math.max(sm(q.wl), sm(q.wr));
+    long *= 1 - 0.3 * Math.max(sm(q.wl), sm(q.wr));
     const a = (180 - mixn(0, deg * (1 - 0.22 * q.stream), q.fan)) * D, d = way(Math.cos(a), Math.sin(a), 0, tF, tL), o = at3(at3(s.hip, tF, -4.5), [0, 0, 1], (z0 - 41) * clamp(s.hip[2] / 41, 0.1, 1)), r = at3(o, d, off), z = Math.max(0.4, r[2]);
     const w = (v: number, p: number): [number, number] => [q.wv * 1.1 * v * Math.sin(q.wp * D - v * 4.6 + deg * 0.02), q.wv * 0.5 * v * (1 + Math.sin(q.wp * D - v * 4.6 + 1.9 + deg * 0.03)) - z * p], pt = (v: number, p: number): V3 => { const [a1, b1] = w(v, p); return at3(at3(r, d, long * v), tL, a1, [0, 0, 1], b1); };
     tail.push({ name, down, wide, up: norm(at3([0, 0, 1], d, 0.3)), line: [r, pt(0.24, k[0]), pt(0.58, k[1]), pt(1, k[2])] });
@@ -75,12 +75,12 @@ export function tilesOn(lines: readonly (readonly V3[])[], outs: readonly (reado
     // (between her two wings is nothing when they are open)
     if (i === LEFTS - 1 && k > 0 && k < 1 && Math.max(q.wl, q.wr) > 0.3) continue;
     const at = (v: number): V3 => add(mul(along(lines[i], v), 1 - k), mul(along(lines[i + 1], v), k)), o = (v: number): V3 => norm(add(mul(along(outs[i], v), 1 - k), mul(along(outs[i + 1], v), k)), [0, 0, 1]), a = a0, b = clamp((edge ? mixn(0.97, b0, here) : b0) + 0.05 * (rnd(c * 2, r + 1) - 0.5) * (r < 2 ? 1 : 0) - (r === 2 ? 0.04 * (c % 3) + here * (main ? 0 : 0.1) + flown * (c % 4 === 1 ? 0.14 : 0) : 0)), mid = (a + b) / 2, gap = len(sub(along(lines[i], mid), along(lines[i + 1], mid))), lift = (2 - r) * 1.3 + 0.5;
-    out.push({ name: `wing${i < LEFTS - (k ? 1 : 0) ? 'L' : 'R'}${r}${Math.round(c * 2)}`, wing: true, down: false, wide: main ? mixn(clamp(gap * 1.7, least, most) * (1 - flown * (edge ? 0.45 : r === 2 ? 0.25 : 0.1)), clamp(gap * 0.5, 3.4, 4.8), here) : 4.4 * Math.min(1, here * 1.6), up: o(mid), line: [0, 0.34, 0.68, 1].map((v) => { const z = mixn(a, b, v); return at3(at(z), o(z), lift * (1 - 0.35 * v) + (r < 2 ? 3.2 * v ** 4 * (1 - here) : 0)); }) });
+    out.push({ name: `wing${i < LEFTS - (k ? 1 : 0) ? 'L' : 'R'}${r}${Math.round(c * 2)}`, wing: true, open: here > 0.3, down: false, wide: main ? mixn(clamp(gap * 1.7, least, most) * (1 - flown * (edge ? 0.45 : r === 2 ? 0.25 : 0.1)), clamp(gap * 0.5, 3.4, 4.8), here) : 4.4 * Math.min(1, here * 1.6), up: o(mid), line: [0, 0.34, 0.68, 1].map((v) => { const z = mixn(a, b, v); return at3(at(z), o(z), lift * (1 - 0.35 * v) + (r < 2 ? 3.2 * v ** 4 * (1 - here) : 0)); }) });
   } });
   return out;
 }
-/** (her wings torn open her train is drawn in under her robe, and is not seen) */
-const trained = (q: Pose): boolean => Math.max(sm(q.wl), sm(q.wr)) < 0.72;
+/** (her train is always there, a little shorter while her wings are open) */
+const trained = (_q: Pose): boolean => true;
 export const plumesAt = (s: Sk): Plume[] => { const c = capeAt(s); return [...(trained(s.q) ? c.tail : []), ...tilesOn(c.lines, c.outs, s.q)]; };
 
 /** HER ROBE: nine rings from her hips to the floor, close at the hips, easy at the hem. The middle of each and how far it is turned, as it would lie; the ribs are laid on them (`robeOn`). */
