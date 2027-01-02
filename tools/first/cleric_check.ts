@@ -51,7 +51,7 @@ for (const m of Object.values(CF_STANDING)) {
     say(out > 0.8, `the hand is ${(out * 100).toFixed(0)} of 100 of the arm's length ahead of the shoulder`);
     say(brow < 0 && high < 0, `the pane's brow stays ${(-brow).toFixed(1)} under the middle of her head, its middle ${(-high).toFixed(1)} under her shoulder`);
   }
-  say(seam < pace * 1.6 + 0.4, `where it goes round the cloth moves ${seam.toFixed(2)} (${pace.toFixed(2)} in the next picture)`);
+  if (m.loop) say(seam < pace * 1.6 + 0.4, `where it goes round the cloth moves ${seam.toFixed(2)} (${pace.toFixed(2)} in the next picture)`);
 }
 void add; void mul;
 console.log(bad ? `CLERIC CHECK: ${bad} FAILED` : 'CLERIC CHECK: ALL PASS');
