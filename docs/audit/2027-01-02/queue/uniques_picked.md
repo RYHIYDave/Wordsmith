@@ -24,3 +24,15 @@ Weapons, his taps: “Bear Hug (our pick), Leaky Keg (our pick), Big Mouth, Swiv
 - NINEPINS (cannon): Cannonballs roll 12m through every enemy instead of exploding, and deal 25% more damage for each enemy hit, up to 200%.
 - SLOW MATCH (ring): Your Barrels have no fuse and wait for 20 seconds; your roll sets off every Barrel at once for 30% more damage.
 - SCORCHED COAT (armor): Each of your own explosions within 3m of you gives you 8% of your maximum life as Barrier for 5 seconds.
+
+## THE NECROMANCER (picked 2 January, afternoon)
+Weapons, his taps: “Rookery (our pick), Black Flock (our pick), Old Guard, One by One”; “Bonegrown (our pick), Carrion Call”. Gear: “Feather Mantle (our pick), Gravedigger's Boots (our pick), Magpie Ring”. Not tapped, never to be offered again: Palisade, Old Habits, Grasping Gloves.
+- ROOKERY (scythe): Kills raise ravens instead of skeletons: up to 12 ravens circle you, and each Reap sends the whole flock for 15% damage a raven.
+- BLACK FLOCK (scythe): Harvest turns you into a flock of ravens: you fly with the scythe up to 9m and back, and nothing can hurt you.
+- OLD GUARD (scythe): You have only 3 skeletons, but the 3 never fall apart, and each kill makes all 3 hit 5% harder, up to 200%.
+- ONE BY ONE (scythe): Boneburst has no cooldown and sends 1 skeleton at a time; each skeleton bursts for 180% damage within 1.6m.
+- BONEGROWN (scythe): Kills grow your scythe instead of raising skeletons: each kill adds 0.4m reach and 10% damage for 8 seconds, up to 5 times.
+- CARRION CALL (scythe): Every 3rd Reap sends a raven to the strongest enemy within 9m: for 6 seconds all your skeletons attack that enemy by themselves.
+- FEATHER MANTLE (armor): Every 12 seconds, a blow for more than 15% of your life scatters you into ravens instead: no damage, and you stand 4m away.
+- GRAVEDIGGER'S BOOTS (boots): Your roll leaves an open grave for 5 seconds; every enemy that dies within 3m of the grave rises as 2 skeletons.
+- MAGPIE RING (ring): When a skeleton falls apart or bursts, a raven flies out of the bones and brings you 2% of your maximum life.
