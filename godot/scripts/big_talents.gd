@@ -23,7 +23,7 @@ const TWIGS := {
 		"text": "Fist Flurry becomes Kick Flurry: 5 kicks per second for 16% damage each, in a wider arc, that knock enemies back. The last kick is a leaping axe kick for 150% damage within 1.5m."},
 }
 const DEMON_TWIG := ["The Maw", "damnation", [1.95, 2.85], ["dmfan"], false, TWIGS["warlock"]["text"]]
-const DEMON_RUNE := ["X.ooo.X", ".X.o.X.", "..X.X..", ".X.o.X.", "X.ooo.X"]
+const DEMON_RUNE := ["X.....X", "XX.o.XX", ".XXoXX.", "..XoX..", "...X..."]
 
 const NAMES := {
 	"mage": {"flamewarp": "Flame Trail", "stormwarp": "Storm Step", "frostwarp": "Frost Step", "wardingwarp": "Warding Step"},

@@ -1057,7 +1057,7 @@ func paint_air(b: Dictionary) -> void:
 ##   sanctuary   a ring of candles of its light, lit one after another, flickering
 ##   aegis       interlocking hex plates, a shimmer running round them
 ##   minefield   a fuse round it, a spark running along it, burnt behind
-##   riposte     crossed blades standing round it, glinting in turn
+##   riposte     pairs of blades standing side by side round it, glinting in turn
 ##   shieldwall  round shields standing rim to rim, each with its boss
 ##   carapace    overlapping shell plates, lit on their tops
 func _shell_edge(id: String, cx: float, cy: float, r: float, t: float, sd: int, a: float, R: PackedColorArray, rise := 1.0) -> void:
@@ -1180,18 +1180,19 @@ func _shell_edge(id: String, cx: float, cy: float, r: float, t: float, sd: int, 
 				var glint := fmod(t * 1.2 + float(i) / n, 1.0) < 0.1
 				_ga(a)
 				_fs(R[0])
-				_line(px - 4.0, py + 1.0, px + 4.0, py - hh + 1.0, 3)
-				_line(px + 4.0, py + 1.0, px - 4.0, py - hh + 1.0, 3)
+				# (a pair side by side, both leaning the one way: they never cross)
+				_line(px - 5.0, py + 1.0, px - 2.0, py - hh + 1.0, 3)
+				_line(px + 2.0, py + 1.0, px + 5.0, py - hh + 1.0, 3)
 				_fs(R[4])
-				_line(px - 4.0, py, px + 4.0, py - hh, 1)
-				_line(px + 4.0, py, px - 4.0, py - hh, 1)
-				# (their hilts in the floor, a cross-guard on each)
+				_line(px - 5.0, py, px - 2.0, py - hh, 1)
+				_line(px + 2.0, py, px + 5.0, py - hh, 1)
+				# (their hilts at the floor)
 				_fs(R[2])
-				_fill(_ri(px - 5.0), _ri(py - 2.0), 3, 1)
-				_fill(_ri(px + 3.0), _ri(py - 2.0), 3, 1)
+				_fill(_ri(px - 6.0), _ri(py), 3, 1)
+				_fill(_ri(px + 1.0), _ri(py), 3, 1)
 				_fs(Color.WHITE if glint else R[5])
-				_fill(_ri(px + 4.0), _ri(py - hh), 1, 1)
-				_fill(_ri(px - 4.0), _ri(py - hh), 1, 1)
+				_fill(_ri(px + 5.0), _ri(py - hh), 1, 1)
+				_fill(_ri(px - 2.0), _ri(py - hh), 1, 1)
 				if glint:
 					_glow(px, py - hh, 5.0, R[5], 0.8 * a)
 		"shieldwall":

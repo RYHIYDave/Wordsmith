@@ -3,7 +3,7 @@
 ## (fx_m52p_high.gd, fx_m52kit.gd). What each meld showed before stays drawn by its own painter; fx_melds52.gd hands this one only the
 ## moments these add (`knows`). Each is drawn as a look the melds already share where one fits (a burst's flash and spray, a stun's
 ## stars, a curse's eye, a cloud's haze, a drag's wisps: MOMENTS, its first) and, where the moment is a thing of its own, as that
-## thing (its second): Doom's falling hammer, Duelist's crossed blades, Eternity's clock, the Hourglass, Manacle's chain, Lamprey's
+## thing (its second): Doom's falling hammer, Duelist's two blades, Eternity's clock, the Hourglass, Manacle's chain, Lamprey's
 ## red tether, Fury's ring of flame. BY HIS ART RULEBOOK: every shape the thing it is; the heavy ones kick and hold; on his side
 ## never the enemy's pink and gold, and what a monster lays on him in them.
 extends "res://scripts/fx_m52p_high.gd"
@@ -349,18 +349,18 @@ func paint_air(b: Dictionary) -> void:
 				_line(cx + cos(ang) * r0, cy + sin(ang) * r0 * 0.5, cx + cos(ang) * (r0 + 7.0), cy + sin(ang) * (r0 + 7.0) * 0.5, 1)
 			_glow(cx, cy, 16.0, R[4], 0.4 * fade)
 		"blades":
-			# (Duelist: two swords crossing over it, flashing where they meet)
+			# (Duelist: two swords come together over it, upright, a hand apart, and flash)
 			var by := cy - 26.0 - u * 4.0
 			var a := minf(1.0, fade * 2.5)
 			var sw := minf(1.0, u / 0.2)
 			for s in [-1.0, 1.0]:
-				_sword(cx + 12.0 * s * (1.0 - sw), by, s, R, a)
+				_sword(cx + s * (8.0 + 14.0 * (1.0 - sw)), by, s, R, a)
 			if sw >= 1.0:
 				_glow(cx, by, 16.0, R[5], 0.7 * fade)
 				_fs(Color.WHITE)
 				_ga(fade)
-				_fill(_ri(cx) - 4, _ri(by), 9, 1)
-				_fill(_ri(cx), _ri(by) - 4, 1, 9)
+				_fill(_ri(cx) - 6, _ri(by) - 6, 13, 1)
+				_fill(_ri(cx) - 3, _ri(by) - 7, 7, 3)
 		"clock":
 			_clock(cx, cy - 28.0, 13.0, R, fade, u)
 		"eyelong":
@@ -741,24 +741,25 @@ func _weight(cx: float, cy: float, R: PackedColorArray, a: float, chained: bool)
 	_ga(1.0)
 
 
-## A sword at (cx, cy) across, slanting `s` (1 or -1): its blade with an edge of light, its guard, grip and pommel.
+## A sword standing upright at (cx, cy), its point up, leaning a hair to `s` (1 or -1): its blade with an edge of light, its guard, grip and pommel.
 func _sword(cx: float, cy: float, s: float, R: PackedColorArray, a: float) -> void:
-	var tip := Vector2(cx + 15.0 * s, cy - 15.0)
-	var hilt := Vector2(cx - 9.0 * s, cy + 9.0)
+	var tip := Vector2(cx + 2.0 * s, cy - 18.0)
+	var hilt := Vector2(cx, cy + 8.0)
 	_ga(a)
 	_fs(R[3])
-	_line(hilt.x, hilt.y + 1.0, tip.x, tip.y + 1.0, 2)
+	_line(hilt.x + 1.0, hilt.y, tip.x + 1.0, tip.y + 2.0, 2)
 	_fs(R[5])
 	_line(hilt.x, hilt.y, tip.x, tip.y, 1)
 	_fs(Color.WHITE)
-	_line(cx + 4.0 * s, cy - 4.0, tip.x, tip.y, 1)
-	# (its guard, across the blade)
+	_line(cx + s, cy - 6.0, tip.x, tip.y, 1)
+	# (its guard bent down at both ends, broad low wings of iron: no bar across it)
 	_fs(IRON[3])
-	_line(hilt.x - 4.0, hilt.y - 4.0 * s, hilt.x + 4.0, hilt.y + 4.0 * s, 2)
+	_line(hilt.x, hilt.y, hilt.x - 4.0, hilt.y + 2.0, 2)
+	_line(hilt.x, hilt.y, hilt.x + 4.0, hilt.y + 2.0, 2)
 	_fs(IRON[1])
-	_line(hilt.x, hilt.y, hilt.x - 5.0 * s, hilt.y + 5.0, 2)
+	_line(hilt.x, hilt.y, hilt.x, hilt.y + 6.0, 2)
 	_fs(R[5])
-	_fill(_ri(hilt.x - 6.0 * s), _ri(hilt.y + 5.0), 2, 2)
+	_fill(_ri(hilt.x), _ri(hilt.y + 6.0), 2, 2)
 	_ga(1.0)
 
 

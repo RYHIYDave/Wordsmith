@@ -690,7 +690,7 @@ func _guillotine(cx: float, cy: float, R: PackedColorArray, a: float, u: float) 
 	_ga(1.0)
 
 
-## A gravestone dropping onto it: its round top, the cross cut in it, and the dust it throws.
+## A gravestone dropping onto it: its round top, a crack of light down it, and the dust it throws.
 func _tomb(cx: float, cy: float, R: PackedColorArray, a: float, u: float) -> void:
 	var f := minf(1.0, u / 0.22)
 	# (bigger: the third check of the weakest melds, 27 Nov 2026, Animations 1)
@@ -706,12 +706,13 @@ func _tomb(cx: float, cy: float, R: PackedColorArray, a: float, u: float) -> voi
 		_fill(_ri(cx - half), _ri(base - H + row), maxi(1, _ri(half * 2.0)), 1)
 		_fs(STONE[4])
 		_fill(_ri(cx - half), _ri(base - H + row), 1, 1)
-	# (the cross cut in it, glowing its meld's colour)
+	# (a crack down it, glowing its meld's colour; no sign of any kind on it)
 	_fs(R[4])
-	_fill(_ri(cx), _ri(base - H) + 4, 2, 12)
-	_fill(_ri(cx) - 3, _ri(base - H) + 7, 8, 2)
+	for q in [[2, 2, 5], [1, 6, 4], [-1, 9, 4], [0, 12, 5], [-2, 16, 4]]:
+		_fill(_ri(cx) + q[0], _ri(base - H) + q[1], 2, q[2])
 	_fs(R[5])
-	_fill(_ri(cx), _ri(base - H) + 4, 1, 12)
+	for q in [[2, 2, 4], [1, 6, 3], [-1, 10, 3], [0, 13, 3]]:
+		_fill(_ri(cx) + q[0], _ri(base - H) + q[1], 1, q[2])
 	_glow(cx, base - H * 0.5, 14.0, R[4], a * 0.6)
 	if f >= 1.0:
 		# (where it lands: its shadow and the dust)

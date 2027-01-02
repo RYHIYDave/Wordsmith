@@ -2,7 +2,7 @@
 ## (fx_m52kit.gd), as the game paints its own melds. Precise's needle of white light and its sight, Frenzied's ring of five and
 ## the spark leaping from the fallen, stay as the game draws them (fx_words610.gd). Each meld's own moment, here:
 ##   DUELIST    one alone: a dueling circle drawn round it on the floor, its hit a white needle and a hot flash; its mark, a small
-##              crest of crossed blades over its head; on a monster, a circle round them both in the enemy's pink and gold.
+##              crest of two blades side by side over its head; on a monster, a circle round them both in the enemy's pink and gold.
 ##   NEEDLE     a critical driving three lime needles into it, three drops of venom falling; its mark spent, the poison swelling
 ##              and bubbling over.
 ##   BRAND      a critical burning a brand into it, its own symbol, glowing as long as it lasts.
@@ -193,7 +193,7 @@ func paint_floor(b: Dictionary) -> void:
 			var v := _ease(bt / 0.25)
 			_front(b["x"], b["y"], (0.4 + 0.9 * float(b["r"])) * v, PackedColorArray([R[1], R[2], R[3], R[4], R[5]]), int(b["seed"]), 0.9 * (1.0 - v), "shock")
 		"duelist:alone":
-			# (a dueling circle drawn round it: dashes going round, two crossed blades at its ends)
+			# (a dueling circle drawn round it: dashes going round, a blade standing upright at each of its ends)
 			var u := _ease(bt / 0.2)
 			var fade := _c01((0.9 - bt) / 0.35)
 			_ga(0.95 * fade)
@@ -209,8 +209,8 @@ func paint_floor(b: Dictionary) -> void:
 				var cy := _wy(x, y)
 				_ga(fade)
 				_fs(R[5])
-				_line(cx - 3, cy - 2, cx + 3, cy + 2, 1)
-				_line(cx - 3, cy + 2, cx + 3, cy - 2, 1)
+				_line(cx, cy + 1, cx, cy - 8, 1)
+				_line(cx + 1, cy + 1, cx + 1, cy - 6, 1)
 		"duelist:foe":
 			# (in the enemy's pink and gold: a circle round the two of them)
 			var mx := (float(b["x"]) + float(b["x1"])) * 0.5
@@ -315,7 +315,7 @@ func paint_floor(b: Dictionary) -> void:
 			_front(b["x"], b["y"], float(b["r"]) * 1.3 * u, [DUST[0], DUST[1], R[3], R[4], R[5]], sd, 0.95 * (1.0 - u), "shock")
 			_glow(cx, cy, 30.0 * float(b["r"]), R[4], 0.5 * fade * (1.0 - u))
 		"pressurepoint:mark":
-			# (where it marked the staggered one, the floor under it lit in a small cross of its colour)
+			# (where it marked the staggered one, the floor under it lit in its colour)
 			var fade := _c01((1.1 - bt) / 0.3)
 			var cx := _wx(b["x"], b["y"])
 			var cy := _wy(b["x"], b["y"])
@@ -610,8 +610,10 @@ func paint_air_more() -> void:
 					var R := ramp("duelist")
 					_ga(1.0)
 					_fs(R[4])
-					_line(cx - 3, cy - top - 9, cx + 3, cy - top - 3, 1)
-					_line(cx - 3, cy - top - 3, cx + 3, cy - top - 9, 1)
+					# (two blades upright side by side: never crossed)
+					for s in [-3, 3]:
+						_line(cx + s, cy - top - 11, cx + s, cy - top - 4, 1)
+						_fill(_ri(cx) + s - 1, _ri(cy - top) - 4, 3, 1)
 					_glow(cx, cy - top - 6, 8.0, R[4], 0.6)
 				"needle":
 					var R := ramp("needle")

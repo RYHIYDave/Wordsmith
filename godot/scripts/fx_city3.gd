@@ -28,8 +28,9 @@ const HEXING := [Color("#14101c"), Color("#2c2436"), Color("#5c566c"), Color("#b
 const STILLING := [Color("#0c3024"), Color("#1a5e46"), Color("#3ea27a"), Color("#86eaae"), Color("#d0fce4"), Color("#ffffff")]
 const BIND := [Color("#1e1810"), Color("#3e3424"), Color("#7a6a4e"), Color("#c8b48a"), Color("#f2e8cc"), Color("#ffffff")]
 const BIND_ENEMY := [Color("#0e050a"), Color("#2a0c1c"), Color("#5a1438"), Color("#c02860"), Color("#ff4f8a"), Color("#ffd27a")]
-const HEX_GLYPH := ["..XXX..", ".X...X.", "X..o..X", ".X...X.", "..XXX..", "...X...", "..X...."]
-const SIGNS := [["X.X", ".X.", "X.X"], ["XXX", "..X", ".X."], [".X.", "XXX", "X.."]]
+const HEX_GLYPH := [".......", "..XXX..", ".X...X.", "X..o..X", ".X...X.", "..XXX..", "......."]
+# (plain pebbles, a chevron, a dash: no crossed and no hooked sign, for they go round)
+const SIGNS := [[".X.", "X.X", ".X."], ["...", ".X.", "X.X"], ["...", "XXX", "..."]]
 const SCRIPT := [["X.X", "XXX"], ["XX.", ".XX"], ["X..", "XXX"], [".X.", "X.X"], ["XXX", "X.."], ["X.X", ".X."], ["XX.", "X.X"], [".XX", "XX."]]
 const SPLIT_REACH := 3.2
 const SPLIT_TIME := 0.36

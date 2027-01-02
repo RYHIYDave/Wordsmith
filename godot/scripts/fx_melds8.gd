@@ -941,12 +941,12 @@ func _shiver_air(b: Dictionary) -> void:
 		var u := f / 0.3
 		_glow(cx, cy, 48.0 * k, Color("#ffffff"), 0.9 * (1.0 - u))
 		_glow(cx, cy, 32.0 * k, R[4], 0.7 * (1.0 - u))
-		# (a cross of light, its long arms flat)
+		# (one flat streak of light, thin at its ends: no cross)
 		_ga(1.0 - u)
 		_fs(Color("#ffffff"))
 		var w := _ri(_lerp(40, 10, u) * k)
 		_fill(cx - w, cy - 1, w * 2 + 1, 3)
-		_fill(cx - 1, cy - _ri(w * 0.6), 3, _ri(w * 1.2) + 1)
+		_fill(cx - _ri(w * 0.5), cy - 2, _ri(w * 0.5) * 2 + 1, 5)
 	# (3: a shiver: short cold lines either side of it, trembling)
 	if f > 0.05 and f < 0.7:
 		var u := (f - 0.05) / 0.65

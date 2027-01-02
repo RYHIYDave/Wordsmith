@@ -83,7 +83,7 @@ const RUNES := {
 	"dmpounce": ["....X.X", "..X.X.X", ".X.XXXo", "X...XX.", "XX....."],
 	"dmdevour": ["XXXXXXX", "o.o.o.o", ".......", ".o.o.o.", "XXXXXXX"],
 	"dmfan": ["..X.X..", ".XX.XX.", ".XoXoX.", "XXoooXX", ".XXXXX."],
-	"dmdrag": ["X.....X", ".X...X.", "..ooo..", ".X...X.", "X.....X"],
+	"dmdrag": ["X..X..X", ".X.X.X.", "..ooo..", ".ooooo.", "..ooo.."],
 	"dmpyre": ["X..X..X", "...o...", ".XoooX.", "XXXXXXX", "X.X.X.X"],
 	"dmearth": ["...X...", "..XXo..", "..Xoo..", "XX...XX", "XXX.XXX"],
 	"dmtwice": ["..o.o..", ".Xo.oX.", ".Xo.oX.", "..o.o..", "XXXXXXX"],

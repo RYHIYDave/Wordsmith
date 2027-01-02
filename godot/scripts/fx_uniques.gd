@@ -662,7 +662,7 @@ func draw_ground(c: CanvasItem) -> void:
 		return
 	var at: Vector2 = p["at"]
 	_oval(c, at.x, at.y, maxf(0.3, float(p["r"]) * 0.95), 0.3 * minf(1.0, float(p["act_t"]) / float(RS["rise"])) if p["act"] == "rise" else 0.3)
-	# THE BRAND: stamped down white-hot as it rises, then turning under it, its ring burning away with its seconds (its last two
+	# THE BRAND: stamped down white-hot as it rises, then lying under it, its ring burning away with its seconds (its last two
 	# seconds, guttering)
 	var r: float = roundf(maxf(0.5, float(p["r"]) + 0.26) * 45.25 / 2.0) * 2.0
 	var BR: Dictionary = TU["BRAND"]
@@ -673,8 +673,8 @@ func draw_ground(c: CanvasItem) -> void:
 	_brand(c, roundf(_gx(at.x, at.y)) * 2.0, roundf(_gy(at.x, at.y)) * 2.0, r, turn, left, hot, a)
 
 
-## (art/unique_play_art.ts paintBrand) THE BRAND under it on the floor, the floor's own slant: a ring and a stroke through it, a bar
-## across each end, in the friend's cyan; the ring burnt away from its top round as its time runs out (a few dim embers left);
+## (art/unique_play_art.ts paintBrand) THE BRAND under it on the floor, the floor's own slant: a ring and five teeth
+## of light inward from it, in the friend's cyan; the ring burnt away from its top round as its time runs out (a few dim embers left);
 ## `hot`, white. Picture pixels, its middle at (sx, sy).
 func _brand(c: CanvasItem, sx: float, sy: float, r: float, turn: int, left: int, hot: bool, alpha: float) -> void:
 	var reach := r + 7.0
@@ -702,20 +702,18 @@ func _brand(c: CanvasItem, sx: float, sy: float, r: float, turn: int, left: int,
 			if not lit and not hot and (i % 7 > 1 or rr < r):
 				continue
 			put.call(cos(an) * rr, sin(an) * rr, pair[1])
-	var a := float(turn) / float(BR["turns"]) * PI
-	var ux := cos(a)
-	var uy := sin(a)
-	var R := r + 4.5
-	var tt := -R
-	while tt <= R:
-		put.call(ux * tt, uy * tt, white if hot else (light if absf(tt) < r * 0.5 else body))
-		put.call(ux * tt - uy * 0.9, uy * tt + ux * 0.9, white if hot else body)
-		tt += 0.4
-	for e in [-R, R]:
-		var q := -2.6
-		while q <= 2.6:
-			put.call(ux * e - uy * q, uy * e + ux * q, white if hot else light)
-			q += 0.4
+	# (teeth of light from the ring inward, five of them, standing still: nothing crossed, nothing that turns; they breathe)
+	for i in 5:
+		var an := PI / 2.0 + i * TAU / 5.0
+		var q := 0.0
+		while q <= 1.0:
+			var rr := r - 2.0 - q * (r * 0.3 + 1.0 * sin(float(turn) / float(BR["turns"]) * TAU))
+			var half := 2.4 * (1.0 - q)
+			var o := -half
+			while o <= half:
+				put.call(cos(an) * rr - sin(an) * o, sin(an) * rr + cos(an) * o, white if hot else (light if q < 0.5 else body))
+				o += 0.4
+			q += 0.08
 	for k in px:
 		var colr: Color = px[k]
 		colr.a = alpha
