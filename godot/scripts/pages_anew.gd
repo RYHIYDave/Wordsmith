@@ -485,7 +485,7 @@ static func floors(t, ci: CanvasItem) -> void:
 		S.button(ci, dots(f[1]), str(f[0]), false, "slate", (f[1] as Rect2).has_point(t._pointer()))
 
 
-# --- the start screen's Lexicon ---
+# --- the Lexicon's WORDS page (lexicon_book.gd draws the head over it) ---
 
 ## Which of a word's four texts is read there.
 static var lex_side := "front"
@@ -638,14 +638,7 @@ static func lex(t, ci: CanvasItem) -> void:
 	var L: Dictionary = t._lex_layout()
 	ci.draw_set_transform(Vector2.ZERO)
 	ci.draw_rect(Rect2(Vector2.ZERO, t.size), S.DEEP)
-	var e := _edges(t)
-	var CW := preload("res://scripts/class_words.gd")
-	var n_found: int = CW.lex_found_count(t._found) if CW.lexicon_own_on() else (L["found"] as Array).size()
-	var n_all: int = CW.lex_total(t._found) if CW.lexicon_own_on() else (L["ids"] as Array).size()
-	var hw := S.text(ci, Vector2(e[0], 18.0), "LEXICON", S.CYAN, S.HEAD)
-	S.text(ci, Vector2(e[0] + hw + 22.0, 18.0 + 7.0 * (S.HEAD - S.LINE)), "%d of %d words found" % [n_found, n_all], S.DIM)
 	var ptr: Vector2 = t._pointer()
-	S.button(ci, dots(L["close"]), "CLOSE", false, "slate", (L["close"] as Rect2).has_point(ptr))
 	var tabs: Array = range(L["tabs"].size())
 	var tn := S.LINE if tabs.all(func(i): return S.width(str(L["pages"][i]["name"]).to_upper()) <= (L["tabs"][i] as Rect2).size.x * 2.0 - 10.0) else S.LOW
 	for i in tabs:
@@ -686,15 +679,6 @@ static func lex(t, ci: CanvasItem) -> void:
 		_lex_of = open
 		lex_side = "front"
 	word_panel(ci, loot, str(t.H["words"].get(open, {}).get("grows", "")), pr, open, lex_side, ptr * 2.0)
-
-
-static func lex_press(t, p: Vector2) -> bool:
-	for q in t._lex_layout()["sides"]:
-		if (q[0] as Rect2).has_point(p):
-			t._click()
-			lex_side = q[1]
-			return true
-	return false
 
 
 # --- the test page (test_page_panel.gd) and the boss door's list (boss_list.gd) ---

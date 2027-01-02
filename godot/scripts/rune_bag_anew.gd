@@ -226,10 +226,19 @@ func _head(smith: bool) -> void:
 		S.runes(ci, r.get_center() - Vector2(0, 1), ["X.....X", ".X...X.", "..X.X..", "...X...", "..X.X..", ".X...X.", "X.....X"], S.TEXT, S.TEXT, 3.0 if z < 56.0 else 4.0)
 		_hit(r, "close")
 		x = r.position.x - 12.0
+		# (THE LEXICON, every word and every meld ever made: lexicon_book.gd)
+		var lw := S.width("LEXICON") + 26.0
+		var lr := Rect2(x - lw, 10.0, lw, z)
+		S.button(ci, lr, "LEXICON")
+		_hit(lr, "lexicon")
+		x = lr.position.x - 8.0
 	var s: String = "SORT " + B.sort
 	var w := S.width("SORT GROUP") + 26.0
 	if x - w < x0 + S.u(130.0):
 		w = x - x0 - S.u(130.0)
+	# (no room for both words with air round them: how it is sorted alone)
+	if S.width(s) + 16.0 > w:
+		s = B.sort
 	var sr := Rect2(x - w, 10.0, w, z)
 	S.button(ci, sr, s)
 	_hit(sr, "sort")

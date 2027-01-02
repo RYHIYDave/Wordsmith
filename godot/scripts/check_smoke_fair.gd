@@ -527,17 +527,18 @@ func _card_lines() -> void:
 		ts.pointer = Vector2(-50, -50)
 		for on in [false, true]:
 			CW.set_smoke_card_boss(on)
-			ts.open_lexicon()
-			var LT: Dictionary = ts._lex_layout()
+			if not M.has_node("DailyPanel"):
+				ts.open_lexicon()
+			var bk = M.get_node("DailyPanel").get_child(0)
+			var LT: Dictionary = bk._lex_layout()
 			for pi in (LT["pages"] as Array).size():
 				if (LT["pages"][pi]["words"] as Array).has("smoking"):
-					ts.lx_tab = pi
-			ts.lx_sel = "smoking"
+					bk.lx_tab = pi
+			bk.lx_sel = "smoking"
 			for k in 8:
-				ts._lex.queue_redraw()
 				await M.get_tree().process_frame
 			await M._snap("%s/word_lex_%s.png" % [dir, "on" if on else "off"])
-		ts.lex_open = false
+		M.get_node("DailyPanel").get_child(0).close()
 		if ts.get_parent() is CanvasLayer:
 			ts.get_parent().queue_free()
 		else:
