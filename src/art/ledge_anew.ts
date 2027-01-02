@@ -84,7 +84,7 @@ export const shelf = (n: number[], x: number, y: number, z: number): number => {
 };
 export const shelfSkin = (x: number, y: number, z: number, nz: number): void => { if (nz > 0.7) { S.m = SNOW; S.v = 0; return; } S.m = SLATE; const f = ((z * 5.2 + 90) % 1 + 1) % 1; S.v = (f < 0.14 ? -0.9 : 0) + (h2(Math.floor(z * 5.2 + 90), Math.floor((x - y) * 1.3), 641) - 0.5) * 0.8; };
 /** The mountain, with those shelves. */
-export const rock = (x: number, y: number, z: number): number => { let d = SL.near(x, y, z); if (z < -2) for (const n of deeps) { const e = shelf(n, x, y, z); if (e < d) d = e; } return d; };
+export const rock = (x: number, y: number, z: number): number => { let d = SL.near(x, y, z); if (z < -2) for (const n of deeps) if (ab(x - n[0]) < n[3] * 3.05 && ab(y - n[1]) < n[3] * 3.05) { const e = shelf(n, x, y, z); if (e < d) d = e; } return d; };
 /** Whether the middle of a plate lies in the mountain. */
 function inside(x: number, y: number, z: number, r: number): boolean {
   const D = G.fromFloor(x, y);
@@ -150,7 +150,7 @@ export function roadSkin(x: number, y: number): void {
 export function deepen(x: number, y: number, z: number): void { if (S.m !== SLATE) return; const [, , c, k] = SL.inBeds(x, y, z); if (-z + (h2(Math.floor(c / 0.2), k, 64) - 0.5) * 4 > 3.8) S.m = MIST; }
 export function stoneSkin(x: number, y: number, z: number, _u: number, nx: number, ny: number, nz: number, what: number): void {
   if (what !== 4 && what !== 1) { S.v = (noise(x * 2.4 + z, y * 2.4, 52) - 0.5) * 0.7; return; }
-  if (z < -2) for (const n of deeps) if (shelf(n, x, y, z) < 0.02) return shelfSkin(x, y, z, nz);
+  if (z < -2) for (const n of deeps) if (ab(x - n[0]) < n[3] * 3.05 && ab(y - n[1]) < n[3] * 3.05 && shelf(n, x, y, z) < 0.02) return shelfSkin(x, y, z, nz);
   if (z < -2) { slate(x, y, z, nx, ny, nz); return deepen(x, y, z); }
   slate(x, y, z, nx, ny, nz);
 }

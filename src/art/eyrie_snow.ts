@@ -125,7 +125,7 @@ type Nest = [number, number, number, number, number];
 let nests: Nest[] = [];
 const near: F3 = (x, y, z) => {
   let d = L.rock(x, y, z);
-  for (const n of nests) { const e = L.shelf(n, x, y, z); if (e < d) d = e; }
+  for (const n of nests) if (ab(x - n[0]) < n[3] * 3.05 && ab(y - n[1]) < n[3] * 3.05) { const e = L.shelf(n, x, y, z); if (e < d) d = e; }
   if (z < 1.9 && d > 0) { const h = snowAt(x, y); if (h > 0) d = mn(d, mx((z - h) * 0.55, -0.05 - z)); }
   return d;
 };
@@ -159,7 +159,7 @@ function stoneSkin(x: number, y: number, z: number, u: number, nx: number, ny: n
     }
     if (z > 0.05 || z < -0.05) {
       if (nz < 0.8 && streak(x, y, z)) { S.m = SNOW; S.v = 0.9; return; }
-      for (const n of nests) if (L.shelf(n, x, y, z) < 0.02) return L.shelfSkin(x, y, z, nz);
+      for (const n of nests) if (ab(x - n[0]) < n[3] * 3.05 && ab(y - n[1]) < n[3] * 3.05 && L.shelf(n, x, y, z) < 0.02) return L.shelfSkin(x, y, z, nz);
       // the backs of the beds: snow on all but the steepest and the smallest, thick at its upper side, its lower edge torn along the plate
       const up = nx * SL.UP[0] + ny * SL.UP[1] + nz * SL.UP[2];
       if (up > 0.8 && nz > 0.55) {

@@ -206,7 +206,7 @@ function rawNear(x: number, y: number, z: number): number {
   if (c < 0) return 9;
   const D = at(rawIn, x, y);
   if (D < -1.1) return mx(0.5, -D - 0.6);
-  if (z > rawTop[c]) return mn(0.9, z - rawTop[c] + 0.1);
+  if (z > rawTop[c]) return mn(1.4, z - rawTop[c] + 0.1);
   const O = seedsAt(Math.floor(x / GR[0]), Math.floor(y / GR[1]), Math.floor(z / GR[2]));
   let b = 0, bd = 1e9;
   for (let n = 0; n < O.length; n += 5) { const d = (x - O[n]) ** 2 + (y - O[n + 1]) ** 2 + (z - O[n + 2]) ** 2; if (d < bd) (bd = d), (b = n); }
@@ -300,7 +300,7 @@ function floorSkin(x: number, y: number): void {
   if (t < 0.62) { if (ab(t - 0.52) < 0.055) { S.m = SAWN; v = -2; } else if (t < 0.4 + 0.08 * chalky && noise(x * 0.9, y * 0.9, 415) > 0.24) { S.m = CHALK; v = -1; } }
   // and in the corners, swept there by the wind: banks of it against a wall's foot, one body with an edge
   const c = cell(x, y), D = c < 0 ? 9 : at(foot, x, y), bank = 0.15 + 1.2 * mx(0, noise(x * 0.42, y * 0.42, 405) - 0.3);
-  if (D < bank) { S.m = CHALK; v = D < bank - 0.1 ? -1 : 0; const k = h2(Math.floor(x * 10), Math.floor(y * 10), 406); if (k < 0.04) v -= 2; }
+  if (D < bank) { S.m = CHALK; v = D < bank - 0.1 ? -1 : 0; if (noise(x * 6.3, y * 5.1, 406) > 0.84) v -= 1.4; }
   const w = rowAt(x, y, 0);
   if (w) { S.m = SAWN; v = w === 2 ? -6 : -4; }
   for (const [X, Y, a, b] of puddles) { const d = Math.hypot((x - X) / a, (y - Y) / b) + (noise(x * 1.7, y * 1.7, 414) - 0.5) * 0.7; if (d < 1) { S.water = d > 0.93 ? 0.95 : 0.5; return; } if (d < 1.12) v = mn(v, -2); }
@@ -403,7 +403,7 @@ let drips: number[][] = [];
 /** (and what they do to the pictures in it) */
 const swell = (x: number, y: number): number => { let q = 0; for (const [X, Y] of drips) { const r = Math.hypot(x - X, y - Y); if (r < 2.6) q += Math.sin(r * 9.5) * (1 - r / 2.6) * 1.6; } return q; };
 const SKIN: Skin = {
-  water: Q.MILK, mist: Q.MIST, floor: floorSkin, stone: stoneSkin, worked: [LIME, LIME, HARD], other: Q.otherSkin, ripple: swell, sky: (x, y) => (noise((x - y) * 0.5, (x + y) * 1.6, 454) > 0.6 ? 3.8 : 3), land: near, landAt, whole: true, crisp: true, fine: true,
+  water: Q.MILK, mist: Q.MIST, floor: floorSkin, stone: stoneSkin, worked: [LIME, LIME, HARD], other: Q.otherSkin, ripple: swell, sky: (x, y) => (noise((x - y) * 0.5, (x + y) * 1.6, 454) > 0.6 ? 3.8 : 3), land: near, landAt, whole: true, crisp: true, fine: true, swift: true,
   sea: { z: SEA, dot: seaDot },
 };
 
@@ -550,8 +550,10 @@ export function layCut(q: Asked & { plan: Show }): Laid {
   const on = q.things.find((t) => /^way on/.test(t.what));
   if (on) movers.push({ kind: 'onward', i: 0, x: on.x, y: on.y, steps: [9, 7, 5, 3, 1].map((n) => Q.heap(on.x, on.y, on.what === 'way on' ? 'x' : 'y', n) as Put[]) });
   // (his wall whole: what fills the hole till he is out of it)
+  // (of the same rock to the eye as what stands round it)
+  const own = (x: number, y: number, z: number): [number, number] => { const was = { ...S }; rawNear(x, y, z); rawSkin(x, y, z, 0.3, false); const o: [number, number] = [S.m, S.v]; Object.assign(S, was); return o; };
   const solid: F3 = (x, y, z) => { holed = false; const d = near(x, y, z); holed = true; return d; };
-  movers.push({ kind: 'wall', i: 0, x: perch[0], y: perch[1], steps: [[{ f: (x, y, z) => mx(solid(x, y, z) + 0.01, Q.hole(x, y, z) - 0.06, 0.02 - z), m: HARD, stand: false, box: [perch[0] - 4.2, perch[1] - 4.2, 0, perch[0] + 4.2, perch[1] + 2, 8.3] }], []] });
+  movers.push({ kind: 'wall', i: 0, x: perch[0], y: perch[1], steps: [[{ f: (x, y, z) => mx(solid(x, y, z) + 0.01, Q.hole(x, y, z) - 0.06, 0.02 - z), m: (x, y, z) => own(x, y, z)[0], v: (x, y, z) => own(x, y, z)[1], stand: false, box: [perch[0] - 4.2, perch[1] - 4.2, 0, perch[0] + 4.2, perch[1] + 2, 8.3] }], []] });
   A.seal();
   return { movers, more: { marks: (q.layout as any).waypoint ? [[(q.layout as any).waypoint.x, (q.layout as any).waypoint.y]] : [], scree: [], perch, start: [(q.layout as any).start.x, (q.layout as any).start.y], drips: drips.map(([X, Y]) => [X, Y, ...Array.from({ length: 24 }, (_, k) => { const a = (k / 24) * 6.2832; let r = 0; while (r < 2.5 && near(X + Math.cos(a) * (r + 0.1), Y + Math.sin(a) * (r + 0.1), SEA) > 0.06) r += 0.1; return Math.round(r * 10) / 10; })]) } };
 }

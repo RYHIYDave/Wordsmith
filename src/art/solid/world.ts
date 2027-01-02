@@ -160,6 +160,8 @@ export type Skin = {
   ground?: { at: (x: number, y: number) => number; add: number; shade: number };
   /** How far the rock under the ground's edge stands out past it, so deep down (0 to 1.1 tiles; none in a place that does not say). */
   crag?: (x: number, y: number, z: number) => number;
+  /** (open country whose whole shape is `land`, no walls: where nothing stands for four tiles round, a line goes through the air in long steps; the picture is the same, sooner) */
+  swift?: boolean;
   /** Or a fire burns under the place: how much of it falls on that foot, `k` 0 at the floor to 1 (instead of going down into a mist). */
   footFire?: (k: number, x: number, y: number) => number;
   /** Where the air in the light is seen (a place whose light comes in by windows: only within its walls). */
@@ -371,6 +373,9 @@ let mask: Uint8Array, owner: Uint16Array | null = null, mw = 0, mh = 0; // (1 op
 let airs = false;
 let way = 1e9; // (how far off the opening is that the last place asked after gets its light by, where one says so)
 /** All stood and all openings known: the lists by tile, and the light's mask (32 to a tile). */
+/** (`swift`: how high the highest thing within four tiles of a tile is) */
+let over4 = new Float32Array(0);
+function roofs(o: { x0: number; y0: number; x1: number; y1: number; z1: number }): void { for (let j = mx(0, Math.floor(o.y0) - 4); j <= mn(H - 1, Math.floor(o.y1) + 4); j++) for (let i = mx(0, Math.floor(o.x0) - 4); i <= mn(W - 1, Math.floor(o.x1) + 4); i++) if (o.z1 > over4[j * W + i]) over4[j * W + i] = o.z1; }
 export function seal(): void {
   cells = Array.from({ length: W * H }, () => NONE); ccells = Array.from({ length: W * H }, () => NOC); lcells = Array.from({ length: W * H }, () => NOL); ucells = Array.from({ length: W * H }, () => NOU);
   for (const o of objs) over(o, 0.9, (c) => { if (cells[c] === NONE) cells[c] = []; cells[c].push(o); });
@@ -384,6 +389,7 @@ export function seal(): void {
   vcells = Array.from({ length: W * H }, () => NOV);
   for (const v of veins) over({ x0: mn(v.ax, v.bx) - v.r, y0: mn(v.ay, v.by) - v.r, x1: mx(v.ax, v.bx) + v.r, y1: mx(v.ay, v.by) + v.r }, 0, (c) => { if (vcells[c] === NOV) vcells[c] = []; vcells[c].push(v); });
   idle = null;
+  if (skin.swift) { over4 = new Float32Array(W * H).fill(0); for (const o of objs) roofs(o); }
   if (skin.terrain) {
     // (a wide place, most of it nothing: how many tiles off the nearest is that holds anything, so that a line goes over it in few steps)
     const q = new Uint8Array(W * H).fill(200);
@@ -420,7 +426,7 @@ const passes = (x: number, y: number, z: number): number => {
 };
 const within = (x: number, y: number): number => { const i = Math.floor(x * MG), j = Math.floor(y * MG); return i < 0 || j < 0 || i >= mw || j >= mh ? 0 : mask[j * mw + i] >> 1; };
 /** Things stood in the place for good after it has been sealed (one screen looked at: its doors, its chests). */
-export function stood(L: Parameters<typeof add>[0][]): void { for (const q of L) { const o = add(q); over(o, 0.9, (c) => { if (cells[c] === NONE) cells[c] = []; cells[c].push(o); }); } }
+export function stood(L: Parameters<typeof add>[0][]): void { for (const q of L) { const o = add(q); if (skin.swift) roofs(o); over(o, 0.9, (c) => { if (cells[c] === NONE) cells[c] = []; cells[c].push(o); }); } }
 /** The things `L` stood in the place only while `f` runs (a door's leaf at one of its steps); `only`: a dot that is none of theirs is nothing.
  *  `own`: nothing else of the place is asked, neither to hide them nor to shade them: two alike are then one picture, wherever they are. */
 export function withThings<T>(L: Parameters<typeof add>[0][], f: () => T, own = false): T {
@@ -492,6 +498,7 @@ function near(x: number, y: number, z: number, ground: boolean): number {
     return e;
   }
   if (idle && idle[here] > 2) return idle[here] - 1;
+  if (skin.swift && z > over4[here] + 0.3) { const e = skin.land!(x, y, z), u = mn(4, z - over4[here]); hitWhat = 4; hitTile = here; return e < u ? e : u; }
   let d = 0.9;
   const kh = skin.terrain ? 1 : kind[here] || cut[here] ? part(i, j, x, y, kind[here] !== 1) : 1;
   if (skin.terrain) {
