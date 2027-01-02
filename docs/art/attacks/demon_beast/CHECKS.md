@@ -32,7 +32,18 @@ In space, the same from every side, from TOP to the blow: first 4.99 of his heig
 - Third rake: judged by both claws together, without the reach row; a pull of three pictures, at least 15% over the second, without crossed claws.
 - Damnation: without the reach row, and its wind-up may be shorter than the old slam's; its strike at least the old one's 2.65 and 1.89, better 15% over. It is 2% and 7% over.
 
-## For whoever bakes this (nothing of it is done yet)
+## In the game (2 Jan 2027), asleep behind his own name: `--heroesfirst=demon`, or "demon" in `godot/scripts/first/first.gd` IN
+- FILM: `game/demon.mp4`, 24 s (`tools/first/demon_film.sh`).
+- FILES: `tools/first/demon_lists.ts`, `src/art/demon_beast_fx.ts` (trails, crack, blast, ripped fire), `godot/assets/first/demon/`, `godot/scripts/first/demon.gd` (which picture), `demon_kit.gd` (three rakes), `demon_look.gd` (effects), `demon_big.gd` (Hellgate), `portal.gd` HOMES `beast`.
+- NEW LISTS, not in the bare film: his roar; each rake on the run, ahead and backwards (the same blow, only the legs stride); a stop out of four places in his stride; the first rake out of the third.
+- THREE RAKES: 86%, 86%, 128% of one before. A minute on one that stands still, the same seed: 1194 harm in 62 rakes, before 1192 in 62. The third lands 0.13 s later than a rake did (wound up 0.6 s); the next begins when it always did.
+- CHECKS: firstcheck 10 of 11 (the one: the third lands later, meant so); thumb 4 of 4; his rules as before; his talents 19 of 20 (Hellhide fails now and then with the old Demon too). Force cards as they were: the motion is untouched.
+- CLIPPING of the new lists: ahead at most 3.9 of his 100; stepping backwards his tail is up to 4.4 in his thigh in five pictures.
+- MEMORY: 10 MB standing, 30 at most in the film's fight; no sheet over 2.9 MB. On the disk 26 MB before packing, 1.1 for the floor's things.
+- NOT SEEN: his ride home through the portal (the check `--only=portal --part=home` stands still for the Brawler too).
+- WHEN HE GOES IN: his name into IN, then `python3 tools/old_files.py` and `python3 tools/waiting_files.py`. Out of the build then, all in `assets/heroes` (34 MB): `demon-anew-*`, `demon_moves-*`, `demon_moves_big-*`, `demon_moves_walk-*`, `demon_moves_things-*`, `demon-card-*` (pictures only, the .json stay). `demon_fire`, `demon-shapes` and `attacks/demon_gate` stay in use.
+
+## For whoever bakes this (done: see above)
 - THE LISTS: `DEMON_BEAST` in `src/art/demon_beast.ts`: stand 96 pictures and run 20 (both go round), go 8 (into the run at its picture 17, `GO_INTO`), halt 14 (out of the run's picture 0), tap1 and tap2 35 (blow on 14, the next may begin at 21), tap3 43 (claws in at 12, blow on 20, next 34), hold 49 (fists in at 8, blow on 24), big_in, big_1, big_2 24 each, big_3 16 (goes round), big_go 16 (shut at 5, the blast at 8, out at 12), big_end 25, big_drop_1 and big_drop_2 3 (then big_go from its picture 2), roll 13, struck_f and struck_b 13, fall 52 at 20 a second; all others 30 a second.
 - NEW FOR THE GAME'S CODE: go and halt have no list today; tap3's blow is later than the other two (20, not 14); tap2 begins in tap1's picture 21, tap3 in tap2's, big_end in big_go's 15.
 - HIS PICTURE at a moment: `drawBeast(move, picture, turn)`, 480 by 440, his foot's point at 240, 296. The widest: both claws and both wings out, so the sheets need more room than the old ones.
