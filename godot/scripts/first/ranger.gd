@@ -35,7 +35,9 @@ const AT_CHEEK := 0.4
 const HELD := ["big_in", "big_deep", "big_shake", "bar_in", "bar_on"]
 const LET_DOWN := 17
 
-static var _tex: Texture2D = null
+## (his arrows' sheet, held by whoever shows him, and out of the memory with the last of them)
+static var _sheet_of: WeakRef = null
+var _tex: Texture2D = null
 static var _at := {}
 static var _inked: ShaderMaterial = null
 
@@ -60,8 +62,11 @@ var _skin := "?"
 
 
 func begun() -> void:
+	_tex = _sheet_of.get_ref() if _sheet_of != null else null
 	if _tex == null:
 		_tex = File._sheet(SHEET)
+		_sheet_of = weakref(_tex)
+	if _inked == null:
 		var d: Dictionary = JSON.parse_string(Ink.words("res://assets/first/ranger/fx.json"))
 		_at = d["of"]
 		var cols := PackedByteArray()
@@ -182,7 +187,6 @@ func held() -> float:
 func gone() -> void:
 	super()
 	laid = {}
-	_tex = null
 	for n in [_sky, _ground, _shade]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()

@@ -356,6 +356,19 @@ static func stands(cls_: String, look_ := "", guard := false):
 	return Stands.new(f, guard) if f != null and f.lists.has("town_stand") else null
 
 
+## The game's own seconds, for who is shown on a page and has no clock of his own (not the wall's: a run made faster than it is played goes as it would).
+static var _secs := 0.0
+static var _secs_at := 0
+
+
+static func clock() -> float:
+	var f := Engine.get_process_frames()
+	if f != _secs_at:
+		_secs += minf((Engine.get_main_loop() as SceneTree).root.get_process_delta_time() * (f - _secs_at), 1.0)
+		_secs_at = f
+	return _secs
+
+
 class Stands extends RefCounted:
 	var f: File
 	var guard := false
@@ -386,7 +399,7 @@ class Stands extends RefCounted:
 			side = int(f.d.get("more", {}).get("card_side", 0))
 		var L: Dictionary = f.lists[n]
 		var many := int(L["n"])
-		var j := mini(i, many - 1) if list == 115 else int(Time.get_ticks_msec() / 1000.0 * float(L["fps"])) % many
+		var j := mini(i, many - 1) if list == 115 else int(load("res://scripts/first/first.gd").clock() * float(L["fps"])) % many
 		return f.frame(int(L["at"][side][j]))
 
 

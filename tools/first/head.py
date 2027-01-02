@@ -7,6 +7,8 @@ import numpy as np
 from PIL import Image
 G = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "godot", "assets")
 who = sys.argv[1]
+# (looked at and found good: the middle of his head, the topmost row)
+AT = {"spellslinger": (20, 2), "warrior": (27, 3), "ranger": (47, 18), "cannoneer": (54, 13)}
 d = json.load(open("%s/first/%s/%s.json" % (G, who, who)))
 n = d["lists"][sys.argv[4] if len(sys.argv) > 4 else "town_stand"]["at"][0][0]
 s, x, y, w, h = d["frames"][n * 7:n * 7 + 5]
@@ -16,8 +18,8 @@ lut[:len(inks)] = np.frombuffer(b"".join(inks), "u1").reshape(-1, 4)
 him = lut[np.asarray(Image.open("%s/first/%s/%s" % (G, who, d["sheets"][s])))[y:y + h, x:x + w]]
 solid = him[..., 3] == 255
 top = int(np.argmax(solid.any(1)))
-mid = int(sys.argv[2]) if len(sys.argv) > 2 else int(round(np.nonzero(solid[top:top + h // 7])[1].mean()))
-at = int(sys.argv[3]) if len(sys.argv) > 3 else top - 3
+mid = int(sys.argv[2]) if len(sys.argv) > 2 else AT[who][0] if who in AT else int(round(np.nonzero(solid[top:top + h // 7])[1].mean()))
+at = int(sys.argv[3]) if len(sys.argv) > 3 else AT[who][1] if who in AT else top - 3
 head = Image.new("RGBA", (30, 28))
 head.paste(Image.fromarray(him, "RGBA"), (15 - mid, -at))
 H = json.load(open(G + "/menus/heads.json"))

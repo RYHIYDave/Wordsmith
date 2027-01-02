@@ -92,7 +92,7 @@ func frame(_side: int, list: int, i: int) -> Dictionary:
 		w = "stand"
 	var L: Dictionary = file.lists[w]
 	var n: int = L["n"]
-	var j := int(Time.get_ticks_msec() / 1000.0 * float(L["fps"])) % n if list != 115 else clampi(roundi(float(i) / maxf(1.0, _ready_n - 1.0) * (n - 1)), 0, n - 1)
+	var j := int(First.clock() * float(L["fps"])) % n if list != 115 else clampi(roundi(float(i) / maxf(1.0, _ready_n - 1.0) * (n - 1)), 0, n - 1)
 	var f := _sized(file.frame(int(L["at"][side][j])))
 	if over != null and over.lists.has(w):
 		f["over"] = _sized(over.frame(int(over.lists[w]["at"][side][j])))
