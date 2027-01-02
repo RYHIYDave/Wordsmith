@@ -791,14 +791,16 @@ static var EVADE_AT := 0
 const MELD_PART := 0.75
 const POISON_MOST := 4
 ## POISON IN LINE with the other kinds of damage (his words, 2 Jan 2027: “Poison should stack, so scale it back until it’s in line with
-## other damage types.  Balance it”): every dose and every cloud, in front and behind, this much of what they were; and a meld whose own
-## twist feeds its poison, or is hard without it, as much of that as its row says.
-static var POISON_K := 0.35
+## other damage types.  Balance it”): what it lays is as the cards say it, and stacks as it did; what Dexterity adds to it on top was
+## nearly all of its lead (the builds' machine: in line on a Warrior, near twice the others' on a Ranger), and is now this much a point
+## to a dose in front (0.4 before); to a cloud behind a quarter more (0.5 before).
+static var POISON_GROW := 0.05
+## (a meld whose own twist feeds its poison: as much of its dose as its row says)
 static var POISON_MELD := {}
 
 
 static func poison_part(meld) -> float:
-	return POISON_K * (float(POISON_MELD.get(str(meld), 1.0)) if meld != null else 1.0)
+	return float(POISON_MELD.get(str(meld), 1.0)) if meld != null else 1.0
 
 
 ## How many doses of poison add up on an enemy poisoned by `hero`.
@@ -1617,7 +1619,7 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 		lines.append("Leeching: heals %s life per enemy hit." % _fixed1(r["leech"]))
 	if has.call(front, "poison"):
 		# (a weaker hit, and the poison does the work: every hit adds a dose. BLIGHT: the hit is not weakened)
-		var dose: float = (20.0 * rk.call(front, "poison") + 0.4 * grows_by.call(front, "poison")) * poison_part(meld_with(front, "poison"))
+		var dose: float = (20.0 * rk.call(front, "poison") + POISON_GROW * grows_by.call(front, "poison")) * poison_part(meld_with(front, "poison"))
 		r["poison"] = dose / 100.0 / (float(D["poison"]["time"]) if POISON_SPREAD else 1.0)
 		if POISON_KIND:
 			# (POISON_KIND: the hit is poison damage and applies Poison; how hard it is, by POISON_HIT: harder with the other damage
@@ -1839,7 +1841,7 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 		r["orb_chance"] = chance / 100.0
 		lines.append("of Leeching: enemies killed drop a life orb %s of the time." % _pct(chance))
 	if has.call(behind, "poison"):
-		var dose: float = (25.0 * rk.call(behind, "poison") + 0.5 * grows_by.call(behind, "poison")) * poison_part(meld_with(behind, "poison"))
+		var dose: float = (25.0 * rk.call(behind, "poison") + 1.25 * POISON_GROW * grows_by.call(behind, "poison")) * poison_part(meld_with(behind, "poison"))
 		r["cloud"] = dose / 100.0
 		lines.append("of Venom%s: leaves a cloud that poisons for %s of the hit a second." % [rn.call(behind, "poison"), _pct(dose)])
 	if has.call(behind, "volatile"):
