@@ -276,6 +276,37 @@ static func pack_done(main, m) -> bool:
 	return not main._monsters.list.any(func(o): return is_instance_valid(o) and o != m and not o.dead and int(o.pack_id) == int(m.pack_id) and (o.elite or o.champion) and not o.boss)
 
 
+## On a floor of CHAINS, one of a pack's Chained Foes, held or freed: the pack has one name and one rune over it, its leader's.
+static func packed(m) -> bool:
+	return here == "chains" and not m.boss and (m.elite or m.champion) and int(m.pack_id) >= 0
+
+
+static var _led_at := -1
+static var _led := {}
+
+
+## Whether `m` is who leads its pack's Chained Foes, or is none of such a pack: the yellow leader, else the one with the most life to begin with; he fallen, the next.
+static func leads(m) -> bool:
+	if not packed(m):
+		return true
+	var f := Engine.get_process_frames()
+	if _led_at != f:
+		_led_at = f
+		_led = {}
+		for o in m.mgr.list:
+			if is_instance_valid(o) and not o.dead and packed(o):
+				var was = _led.get(o.pack_id)
+				if was == null or _before(o, was):
+					_led[o.pack_id] = o
+	return _led.get(m.pack_id) == m
+
+
+static func _before(a, b) -> bool:
+	if (a.rarity == "leader") != (b.rarity == "leader"):
+		return a.rarity == "leader"
+	return a.max_life > b.max_life or a.max_life == b.max_life and int(a.id) < int(b.id)
+
+
 ## (main.gd _build, who lives there settled, before the floor's foes stand)
 static func settled(main, mdata: Dictionary, files: String) -> void:
 	if here == "feud":

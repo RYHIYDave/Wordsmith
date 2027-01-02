@@ -196,6 +196,7 @@ static func rules_of(k: String):
 
 ## (floors 6 to 8's: the chanter's ward over the cult near it, the jostle of those up in the air or under the lip: act1.gd)
 const Act1 := preload("res://scripts/act1/act1.gd")
+const Warps := preload("res://scripts/warps.gd")
 
 const AGGRO := 9.0
 const WAKE_PACK := 14.0
@@ -3831,7 +3832,7 @@ func _draw_over(c: CanvasItem) -> void:
 		if bare_of:
 			c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 			return
-		if named() and (rarity != "blue" or mgr.speaks.get(pack_id) == self) and _writes():
+		if named() and _speaks() and _writes():
 			var hue := FR4
 			if rarity == "blue":
 				hue = BLUE_NAME
@@ -3852,10 +3853,11 @@ func _draw_over(c: CanvasItem) -> void:
 		PF.draw(c, title, 0.0, y - (8.0 if bar_up() else 4.0) - _alift, Looks.WORD.get(altar_word, FR4), {"align": "center", "font": "small", "shadow": INK})
 	# (THE CHAINED FOE MADE PLAIN: while his chains hold, a slip over all the rest, how he is freed (his pick of the words, 29 Nov 2026:
 	# “TAP TO FREE”; on keys or a pad, E or B): chained_rare.gd)
-	if chained == 1 and ChainedRare.signs():
-		var label := "TAP TO FREE" if mgr.main != null and mgr.main._touch != null and mgr.main._touch.on else ("B TO FREE" if mgr.main != null and mgr.main.pad_live else "E TO FREE")
+	# (over the one nearest to him alone, clear of every name and rune: chained_rare.gd labels)
+	if chained == 1 and ChainedRare.signs() and mgr.main != null and ChainedRare.labelled(mgr.main) == self:
+		var label: String = ChainedRare.label(mgr.main)
 		var lw := PF.width(label, "small")
-		var ly := roundf(-_head() - 15.0 - lift) - 13.0 - 11.0 if not carries.is_empty() else y - 19.0
+		var ly: float = ChainedRare.slip_y
 		c.draw_rect(Rect2(-floorf(lw / 2.0) - 3.0, ly - 2.0, lw + 6.0, 9.0), INK)
 		c.draw_rect(Rect2(-floorf(lw / 2.0) - 3.0, ly + 7.0, lw + 6.0, 1.0), CHAIN_EDGE)
 		PF.draw(c, label, 0.0, ly, CHAIN_TEXT, {"align": "center", "font": "small"})
@@ -3866,7 +3868,7 @@ func _draw_over(c: CanvasItem) -> void:
 		c.draw_rect(Rect2(-floorf(sw / 2.0) - 3.0, sy - 2.0, sw + 6.0, 9.0), INK)
 		c.draw_rect(Rect2(-floorf(sw / 2.0) - 3.0, sy + 7.0, sw + 6.0, 1.0), WARP_EDGE)
 		PF.draw(c, warped_by.slip, 0.0, sy, CHAIN_TEXT, {"align": "center", "font": "small"})
-	if (elite or boss) and not carries.is_empty() and mgr.loot != null and mgr.loot.sheet != null and not _badges_hidden():
+	if (elite or boss) and not carries.is_empty() and mgr.loot != null and mgr.loot.sheet != null and not _badges_hidden() and Warps.leads(self):
 		var top := roundf(-_head() - (6.0 if boss else 15.0) - lift) - _room_lift()
 		var bob := roundf(sin(Time.get_ticks_msec() / 1000.0 * 3.0 + id) * 1.5)
 		# (only the words that have their rune stones here, which are all that its death leaves here (loot.gd _word): a word of the
@@ -3993,7 +3995,19 @@ func name_shown() -> bool:
 
 ## (over a crowd: whether its name, lifted clear of the others, is written: not under what stands on the glass)
 func _writes() -> bool:
+	# (a pack of Chained Foes: the leader's name waits while what is said at the left, 4 seconds, lies where it would stand)
+	if Warps.packed(self) and mgr.main != null and mgr.main._hud != null:
+		var box := name_view_box().grow(4.0)
+		if mgr.main._hud.written.any(func(r): return box.intersects(r)):
+			return false
 	return not CrowdWords.on() or (CrowdWords.shows(self) and not CrowdWords.hidden(self, name_view_box()))
+
+
+## Whether the name its kind or rank has is written over it: of a blue pack's, over the first in sight; of a pack of Chained Foes (the warp CHAINS), over its leader alone.
+func _speaks() -> bool:
+	if Warps.packed(self):
+		return Warps.leads(self)
+	return rarity != "blue" or mgr.speaks.get(pack_id) == self
 
 
 ## Whether it has a name to be shown.
@@ -4002,7 +4016,7 @@ func has_name() -> bool:
 	if not elite and not boss and mgr != null and mgr.hero != null and is_instance_valid(mgr.hero) and mgr.hero.cls == "demon" and mgr.hero.kit != null \
 			and mgr.hero.kit.names_down():
 		return false
-	return _shows_over() and not boss and (named() and (rarity != "blue" or mgr.speaks.get(pack_id) == self) or altar_named())
+	return _shows_over() and not boss and (named() and _speaks() or altar_named())
 
 
 ## Its name's box (the letters and their shadow), game pixels from the floor point under it, `lift` higher than its place.
@@ -4080,7 +4094,7 @@ func _room_box(lift: float) -> Rect2:
 
 ## (NAMES_ROOM) The rune of the word it carries, game pixels from its floor point, `lift` over its place (_draw_over); none if none.
 func _rune_box(lift: float) -> Rect2:
-	if not (elite or boss) or carries.is_empty() or mgr.loot == null or mgr.loot.sheet == null:
+	if not (elite or boss) or carries.is_empty() or mgr.loot == null or mgr.loot.sheet == null or not Warps.leads(self):
 		return Rect2()
 	var n := carries.filter(func(w): return mgr.loot.pics.has("word:" + str(w))).size()
 	if n == 0:

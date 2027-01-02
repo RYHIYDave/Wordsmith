@@ -9,3 +9,4 @@ Since those pictures CHAINS gives one rune for a pack, up to 8 packs (the reward
 
 - `runaways.png`, `bounty.png`, `feud.png`: the three warps made last, in play: RUNAWAYS and BOUNTY write who an enemy is over his head, in the slip of the Chained Foes.
 - `warps_film.mp4`, 19.7 s with sound: the choice, the line on arrival, then SWARM, CHAINS and CHAMPIONS in play (the hand of the checks plays; the film is made by `--only=warps --what=film`).
+- `chains_before_after.png`: one pack of seven Chained Foes before and after the mend of 2 January 2027: one TAP TO FREE, one rune, two short lines. (The film was made before the mend: CHAINS in it shows the old labels.)

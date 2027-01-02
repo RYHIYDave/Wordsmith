@@ -3429,8 +3429,12 @@ func _partner_of(m):
 	return null
 
 
-func say(text: String, color := Color.WHITE) -> void:
-	msgs.append({"text": text, "t": 0.0, "color": color, "life": maxf(5.0, 2.5 + text.length() * 0.08)})
+## (`secs`: how long, 0: by its length)
+func say(text: String, color := Color.WHITE, secs := 0.0) -> void:
+	msgs.append({"text": text, "t": 0.0, "color": color, "life": secs if secs > 0.0 else maxf(5.0, 2.5 + text.length() * 0.08)})
+	# (one meant for a single line is given the room)
+	if secs > 0.0:
+		msgs[-1]["wide"] = true
 	if msgs.size() > 5:
 		msgs.pop_front()
 

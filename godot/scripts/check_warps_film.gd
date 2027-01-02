@@ -21,6 +21,13 @@ func _play(f: int, life_k: float) -> Dictionary:
 	# (the labels of a phone; the glass itself is not read: check_autorun.gd _play)
 	if M._touch != null:
 		M._touch.on = true
+	# (`--still=<name>`: one picture of it as he comes, and no more)
+	if M._arg("still") != "":
+		await M._wait(0.8)
+		await M._snap("%s/%s.png" % [M._arg("shots"), M._arg("still")])
+		print("WARPS still: label over %s, %d marks, messages %s" % [M.ChainedRare._near.title, M.ChainedRare.marks.size(), M.loot.msgs.map(func(q): return [q["text"], q["life"]])])
+		M.get_tree().quit()
+		await M._wait(5.0)
 	# (CHAINS: the pack's chains broken, one after another)
 	if M.Warps.here == "chains":
 		_free_them(best.pack_id)

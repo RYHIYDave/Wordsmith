@@ -785,7 +785,7 @@ func _said(y: float, W: float) -> void:
 		var a := clampf(float(m["life"]) - float(m["t"]), 0.0, 1.0)
 		if a <= 0.0:
 			continue
-		for ln in S.wrap(str(m["text"]) + ("  x%d" % many if many > 1 else ""), minf(S.u(480.0), H.size.x * 0.36), S.LINE):
+		for ln in S.wrap(str(m["text"]) + ("  x%d" % many if many > 1 else ""), minf(S.u(480.0), H.size.x * 0.36) * (1.4 if m.get("wide", false) else 1.0), S.LINE):
 			if y > room:
 				return
 			S.text(H._ci, Vector2(left(), y), ln, Color(m["color"], a), S.LINE, "l", true)
