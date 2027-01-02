@@ -942,7 +942,7 @@ func picture(side: int) -> Array:
 		var s: int = attack["skill"]
 		# (THE MAGE'S AND THE RANGER'S MOVES TO LEARN: a move with pictures of its own is those, standing or walking: figure.ts,
 		# clips.moves; the bake's 129 to 132)
-		var mine: int = {"snare": 129, "rally": 130, "ball": 131, "spear": 132}.get(h.loadout.id(s), -1)
+		var mine: int = {"snare": 129, "ball": 131, "spear": 132}.get(h.loadout.id(s), -1)
 		if mine > 0 and L.has(str(mine)):
 			return [mine, mini(int(L[str(mine)]["n"]) - 1, attack_frame(L[str(mine)], float(attack["age"]), float(attack["wind"]), pk))]
 		# (a combo's second swing: its own pictures, made walking too: figure.ts attackSkill 2, clips.attack2, attack2Walk)

@@ -30,7 +30,6 @@ const UNITS := {
 	"physicianscoat": ["1 potion"],
 	"fleshmancersbrand": ["Up to 1 at a time"],
 	"amalgamsheart": ["the 2 words"],
-	"packcollar": ["+1 companion"],
 	"tailwind": ["each 1%"],
 }
 
@@ -80,7 +79,6 @@ const TEXTS := {
 	"press": ["{press.each|%} more damage for each enemy within {press.near|d}m, up to {press.most|%}."],
 	"fan": ["Shot fires {fan.arrows|n} arrows in a fan."],
 	"poachersbow": ["Volley leaves a trap on landing."],
-	"packcollar": ["+1 companion, at full strength: a second pick from the same list."],
 	"hairtrigger": ["Your arrows set off traps on the way at once, for {trigger.mult|x%} more damage."],
 	"tide": ["Wave returns to you, passing through every enemy again for {tide.share|%} damage."],
 	"tuningstaff": ["A Wave passing through your Orb makes the Orb pulse at once, for {tuning.mult|x%} more damage."],
@@ -143,7 +141,7 @@ const GROUPS := [
 	["Gloves", ["freehand", "fleshmancersbrand", "halfcarvedhand", "press", "hairtrigger", "receipt", "theburr", "shatterglass", "feint"]],
 	["Boots", ["longecho", "brokenshackles", "queenstalons", "dancingshoes", "standingstone", "pivot", "shortway", "clovenboots", "sprungheels", "workhardened"]],
 	["Belt", ["bloodprice", "kingsknot", "wardenskeys", "miserspurse", "towline", "packstrap", "ballast", "decanter", "closecall"]],
-	["Amulet", ["thirdword", "drownedarm", "amalgamsheart", "clockworksongbird", "dogearedpage", "packcollar", "prism", "unsignedpact", "halo", "tailwind"]],
+	["Amulet", ["thirdword", "drownedarm", "amalgamsheart", "clockworksongbird", "dogearedpage", "prism", "unsignedpact", "halo", "tailwind"]],
 	["Ring", ["censorsseal", "quillsband", "cantorsecho", "queensglass", "ghostwriter", "alloyband", "companyscrip", "surething", "lastword", "glaziersring"]],
 ]
 

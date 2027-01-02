@@ -5147,8 +5147,8 @@ func swap_moves_for(slot: int) -> Array:
 		var holds: Array = []
 		if has("snipe"):
 			holds.append("snipe")
-		if has("rally"):
-			holds.append("rally")
+		if has("scattershot"):
+			holds.append("scattershot")
 		return holds if not holds.is_empty() else ["volley"]
 	return []
 
