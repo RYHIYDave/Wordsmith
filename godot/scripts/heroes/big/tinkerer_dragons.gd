@@ -13,12 +13,14 @@ const Buzz := preload("res://scripts/hit_buzz.gd")
 const MOVE_OWN := {
 	"name": "SALVO", "verb": "WAKE THE DRAGONS", "icon": "blastjump", "hit": 1.5, "kind": "charge", "steps": [99.0, 99.0, 99.0], "longest": 5.0, "mark": "", "reach": 10.0, "walk": 0.7, "turn": 1000.0,
 	"end_walks": true, "mana": 14.0, "cast": "melee", "onehand": 3, "pics": {}, "sound_in": ["", 0.0], "sound_go": ["", 0.0],
-	"text": "Swipe and hold: you walk and sweep a laser. The laser locks onto each enemy on touch, up to 8 locks: 1 on a small enemy, up to 3 on a big enemy, all 8 on a boss. Let go: a clockwork dragon flies at each lock and blows up within 1.2m for 36% of your TAP's damage. The first dragon to bite an enemy deals 150% instead. Your Golem sends a small dragon at each lock too, for 50% of the blast. No locks: 1 dragon straight ahead.",
+	"text": "Swipe and hold: you walk and sweep a laser. The laser locks onto each enemy on touch, up to 8 locks: 1 on a small enemy, up to 3 on a big enemy, all 8 on a boss. Let go: a clockwork dragon flies at each lock and blows up within 1.2m for 36% of your TAP's damage. The first dragon to bite an enemy deals 350% instead, or 150% to a boss. Your Golem sends a small dragon at each lock too, for 50% of the blast. No locks: 1 dragon straight ahead.",
 }
 const PAINTED_OWN := {}
-const S := {
+static var S := {
 	# (locks: how many; how long the laser is on one before he has his first, and between two; between two on one body; how long one it swept over is still remembered)
-	"most": 8, "touch": 0.02, "apart": 0.1, "again": 0.25, "memory": 0.9, "wide": 0.12, "dmg": 0.36, "bites": 1.5,
+	"most": 8, "touch": 0.02, "apart": 0.1, "again": 0.25, "memory": 0.9, "wide": 0.12, "dmg": 0.36,
+	# (the first bite of a salvo on each: into one who stands alone as hard as another hero's big blow, 386 of 100 of her tap with the second lock; a boss, who takes all eight, as before, 402)
+	"bites": 3.5, "bites_boss": 1.5,
 	# (let go: her feet down, then so long between two dragons; up out of the burrow, hanging, and the hunt: so long and so much more a tile, at most; its jaws shut on him)
 	"plant": 0.1, "gap": 0.066, "up": 0.17, "hang": 0.13, "fly": 0.34, "fly_tile": 0.05, "fly_most": 0.82, "bite": 0.07,
 	# (the fan: how long it takes to swing up, and to fold away)
@@ -429,14 +431,14 @@ func _goes_off(q: Dictionary) -> void:
 	var k := float(S["dmg"]) * float(q["k"])
 	# (WHOEVER FALLS IS THROWN OUT OF THE MIDDLE, to all sides, as by the Cannoneer's keg: hero.gd burst_from)
 	h.burst_from = [_middle(q), float(N["knot"]), float(N["throws"])]
-	# (THE FIRST OF A SALVO TO BITE AN ENEMY tears into him: 150% to that one, 36% to whoever else stands there; every later one on him 36%)
+	# (THE FIRST OF A SALVO TO BITE AN ENEMY tears into him: 350% to that one (a boss 150%), 36% to whoever else stands there; every later one on him 36%)
 	var m = q["m"]
 	var first: bool = m != null and is_instance_valid(m) and not small and not q.get("bit_of", false) and not (q["knot"] as Dictionary).get("bitten", {}).has(m.get_instance_id())
 	if first:
 		if not q["knot"].has("bitten"):
 			q["knot"]["bitten"] = {}
 		q["knot"]["bitten"][m.get_instance_id()] = true
-	_blows(at, r, k, m if first else null, float(S["bites"]) * float(q["k"]))
+	_blows(at, r, k, m if first else null, float(S["bites_boss" if first and room_on(m) >= 8 else "bites"]) * float(q["k"]))
 	h.burst_from = []
 	look.goes_off(q, at, small or q.get("bit_of", false))
 	if not q.get("bit_of", false):

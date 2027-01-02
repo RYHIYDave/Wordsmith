@@ -111,6 +111,21 @@ func run(main, hero, d: String) -> void:
 	M.map.doors.clear()
 	_clear_ground()
 	print("NOTE %s, a tap of hers %.1f" % ["NEW" if new_ else "OLD", taps])
+	if M._arg("bites") != "":
+		h.big.S["bites"] = float(M._arg("bites"))
+	# (ONE MEDIUM ENEMY, who has room for two locks: what one salvo takes of him, ten times over; `--part=one`: only that)
+	if new_:
+		_them([Vector2(4.0, 0.0)], 1e6)
+		foes_[0].r = 0.45
+		var took := 0.0
+		for i in 10:
+			var was: float = foes_[0].life
+			_ready_again()
+			await _whole(1.2, 2)
+			took += (was - foes_[0].life) / taps / 10.0
+		print("NOTE one medium enemy, first bite %.2f: %.0f%% of her tap a salvo" % [h.big.S["bites"], took * 100.0])
+		if M._arg("part") == "one":
+			return
 	var all_fell := 0
 	for life in (LIVES if M._arg("part") != "rules" else []):
 		var fell := 0
@@ -155,7 +170,7 @@ func run(main, hero, d: String) -> void:
 		print("SALVO DONE (the old one: only measured)")
 		return
 	# (what it is worth by its own number; measured it is more, by her critical blows, as the old one's 300 were 319)
-	var worth: float = float(h.big.S["bites"]) + 7.0 * float(h.big.S["dmg"])
+	var worth: float = float(h.big.S["bites_boss"]) + 7.0 * float(h.big.S["dmg"])
 	_say(marks == 8 and worth >= 4.0 and worth <= 4.5 and most > worth * 0.95 and most < worth * 1.3, "eight locks on a boss, worth %.0f%% of her tap (400 to 450), %.0f%% as struck" % [worth * 100.0, most * 100.0])
 	# --- how fast ---
 	_them([Vector2(4, -2.2), Vector2(4, -1.3), Vector2(4, -0.4), Vector2(4, 0.5), Vector2(4, 1.4), Vector2(4, 2.3)], 1e6)
