@@ -4,8 +4,8 @@
 ##   THE HEAD OF HER FLAIL is that of the one she carries: each a file of its own.
 extends "res://scripts/first/first.gd"
 
-## The picture of a blow the next takes over from; of a blow on the march, of a whole one.
-const NEXT := 19
+## The picture of a blow the next takes over from, or her run (src/art/first/cleric_blows.ts LEFT): the way there takes as long as the rules let her wait for the next.
+const NEXT := {"tap1": 35, "tap2": 35, "tap3": 19}
 const LOOKS := ["cleric", "cleric-star", "cleric-flanges", "cleric-bones"]
 
 var _was_attack := {}
@@ -48,8 +48,12 @@ func _carried() -> void:
 	lists = f.lists
 
 
+## (between two steps of the rules' clock she does not stand)
+var _went := -9.0
 func _moving() -> bool:
-	return h.kit._way_of() >= 0
+	if h.kit._way_of() >= 0:
+		_went = h._clock
+	return h._clock - _went < 0.08
 
 
 ## [list, picture] of her own moves by their own clock; [] as first.gd finds it.
@@ -110,18 +114,25 @@ func _hers(a, list: int, i: int) -> Array:
 		var L: Dictionary = lists[n]
 		var hit := int(L["hit"])
 		var t: float = kit._clock - float(_tap["at"]) - float(_tap["wind"])
-		var j := int((1.0 + t / maxf(0.01, float(_tap["wind"]))) * hit + 0.01) if t < 0.0 else hit + int(t * 30.0 * float(_tap["pace"]) + 0.01)
-		if j < NEXT or (j < int(L["n"]) and not _moving() and not n.contains("walk")):
+		var next: int = NEXT[n.get_slice("_", 0)]
+		var j := int((1.0 + t / maxf(0.01, float(_tap["wind"]))) * hit + 0.01)
+		if t >= 0.0:
+			# (as long as she waits for the next, and never faster home than she was painted)
+			var rest: float = float(_tap["rest"]) if next > 30 else (next - hit) / 30.0 / float(_tap["pace"])
+			j = hit + int(t / rest * (next - hit) + 0.01) if t < rest else next + int((t - rest) * 30.0 + 0.01)
+		# (the rules let her go, and she goes: out of the blow into her run)
+		var goes: bool = _moving() and at.is_empty() and (j >= next or j >= 15 and not n.contains("walk"))
+		if not goes and (j < next or j < int(L["n"])):
 			return [n, j]
 		_tap = {}
 		if _moving():
 			var o: String = {"tap1": "off1", "tap2": "off2", "tap3": "off3", "tap1_walk0": "off1w", "tap1_walk0b": "off1wb"}.get(n, "off2w")
 			_off = {"n": o, "at": kit._clock, "p": float(file.d["more"]["off"][o][1])}
 		elif n.contains("walk"):
-			_tap = {"n": n.get_slice("_", 0), "at": kit._clock - 9.0 / 30.0, "wind": 0.0, "pace": 1.0}
-			return [_tap["n"], NEXT]
+			_tap = {"n": n.get_slice("_", 0), "at": kit._clock - 1.0, "wind": 0.0, "pace": 1.0, "rest": 1.0}
+			return [_tap["n"], next]
 	if not _off.is_empty():
-		if not _moving() or what != "run":
+		if not _moving():
 			_off = {}
 			return []
 		if not _off.has("far"):
@@ -148,7 +159,8 @@ func _tap_of(at: Dictionary) -> Dictionary:
 	if b < 2 and h.kit._way_of() in [0, 1, 3]:
 		var late := was.ends_with("0b") if was.contains("walk") else (was == "run" and absi(int(now["i"]) - 8) < 4)
 		n += "_walk0b" if late else "_walk0"
-	return {"n": n, "at": h.kit._clock - float(at["age"]), "wind": float(at["wind"]), "pace": float(at.get("pace", 1.0))}
+	return {"n": n, "at": h.kit._clock - float(at["age"]), "wind": float(at["wind"]), "pace": float(at.get("pace", 1.0)),
+		"rest": clampf(float(h.kit.swing_t) + float(at["age"]) - float(at["wind"]), 0.2, 1.1)}
 
 
 ## NOBODY IS MOVED BY A HIT: nor by what is no blow near its picture.

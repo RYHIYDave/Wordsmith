@@ -95,7 +95,7 @@ export function nowOf(n: typeof HOME, gone = 0, wind: V3 = nothing): Now {
 }
 /** (the elbow's swing in some keys, found by tools/first/cleric_elbows.ts) */
 export const ELBOWS: Record<string, Record<number, number>> = {
-  tap1: {3:75,4:15,5:75,6:30,7:-35,9:-50,10:-70,11:75},
+  tap1: {3:75,4:15,5:75,6:30,7:-35,9:-50,10:-70,11:50},
   tap2: {2:-20,3:75,4:15},
   tap3: {2:75,3:75,4:0,8:15},
   big_go0: {2:-70,3:-50,4:15},
@@ -128,7 +128,12 @@ export function keyed(name: string, keys: readonly Key[], more: Partial<Move> = 
 
 // --- HER THREE ------------------------------------------------------------------------------------------------------------------------------------------
 /** The picture a blow lands in; the one the next takes over from; how far a blow carries her (the game's own step, a third of a tile), and in which pictures. */
-export const HIT = 10, NEXT = 19, END = 31, STEP = 13;
+export const HIT = 10, NEXT = 35, END = 31, STEP = 13;
+/** HER WEAPON IS SLOW: between a blow and the next lie some 25 pictures, and she does not stand up between them. What the keys of the first two say from picture 13 to 19 is drawn out over that: the iron
+ *  swings on, slower and slower, she gathers herself under it. After it, nothing following, home. */
+export const slowly = (keys: readonly Key[]): Key[] => keys.map((k) => ({ ...k, f: k.f <= 13 ? k.f : k.f <= 19 ? 13 + ((k.f - 13) * 22) / 6 : Math.round(35 + (k.f - 19) * 1.1) }));
+/** The picture each of them is left at for the next, or for her run. */
+export const LEFT: Record<string, number> = { tap1: NEXT, tap2: NEXT, tap3: 19 };
 /** (how far the game has carried her since a blow began) */
 const on = (f: number): number => STEP * soft((f - 6.6) / 4.4);
 const S = STEP;
@@ -306,8 +311,8 @@ const FALLS: Raw[] = [
 ];
 
 export const MOVES: Record<string, Move> = {
-  tap1: keyed('tap1', ONE, { hit: HIT, gone: on, cut: [9, 11], beats: 1.3 }),
-  tap2: keyed('tap2', TWO, { hit: HIT, gone: on, after: ['tap1', NEXT], beats: 1.3 }),
+  tap1: keyed('tap1', slowly(ONE), { hit: HIT, gone: on, cut: [9, 11], beats: 1.3 }),
+  tap2: keyed('tap2', slowly(TWO), { hit: HIT, gone: on, after: ['tap1', NEXT], beats: 1.3 }),
   tap3: keyed('tap3', THREE, { hit: HIT, gone: on, after: ['tap2', NEXT], cut: [9, 14], beats: 1.3 }),
   hold: keyed('hold', [{ ...HOME }, { f: 2, hip: [-1, -4, -8, -18, 2, 2], up: [6, 4, -2], face: [3, 6], l: [25, 12, 44], r: [-8, -25, 41], lf: [10, 11, 3, 0, 24, 26], rf: [-6, -6, 0, 0, -46, -38], h: [-96, 26], c: [-100, -60], hangs: 0.9, grown: 0.1, bright: 1 }, { ...BRACE, f: 4.5, hip: [6, -3, -14, -8, 15, 0], l: [32, 9, 41], grown: 0.42, bright: 1.3 }, { ...BRACE, f: 8 }], { hit: 4 }),
   hold_on: { name: 'hold_on', frames: 28, loop: 0, beats: 1, at: (f) => asNow(braced(f, 28)) },
@@ -350,12 +355,12 @@ function marched(m: Move, f: number, p: number): typeof HOME {
   return { ...n, hip: [x[0] + 0.3 * (h[0] - (m.gone?.(f) ?? 0)), 0.5 * h[1] + 0.5 * x[1], x[2] - 2.5, y + 0.4 * x[3], 0.6 * h[4] + 4, 0.7 * h[5]], up: [clamp(n.up[0] + h[3] - y, -62, 62), n.up[1], n.up[2], n.up[3], n.up[4]], lf: R.lf, rf: R.rf };
 }
 const phase = (from: number, over: number) => (f: number): number => from + (over * f) / NEXT;
-const steps: Record<string, [string, (f: number) => number, boolean]> = { tap1_walk0: ['tap1', phase(0, 19 / 16), true], tap1_walk0b: ['tap1', phase(0.5, 19 / 16), true], tap2_walk0: ['tap2', phase(3 / 16, 13 / 16), false], tap2_walk0b: ['tap2', phase(11 / 16, 21 / 16), false] };
+const steps: Record<string, [string, (f: number) => number, boolean]> = { tap1_walk0: ['tap1', phase(0, 35 / 16), true], tap1_walk0b: ['tap1', phase(0.5, 35 / 16), true], tap2_walk0: ['tap2', phase(3 / 16, 29 / 16), false], tap2_walk0b: ['tap2', phase(11 / 16, 37 / 16), false] };
 for (const [n, [of, p, fresh]] of Object.entries(steps)) MOVES[n] = { name: n, frames: NEXT + 1, hit: HIT, stride: 2.45, cut: MOVES[of].cut, beats: 1.3, after: fresh ? undefined : [n.replace('tap2', 'tap1'), NEXT], at: (f) => { const q = marched(MOVES[of], f, p(f)); return nowOf(fresh && f < 4 ? mixed(running(p(f)), q, soft(f / 4)) : q); } };
 /** (a whole turn taken off her feet, too) */
 const unwound = (q: typeof HOME): typeof HOME => (q.spin > 180 ? { ...q, lf: q.lf.map((v, i) => (i > 3 ? (v as number) - 360 : v)) as unknown as Foot, rf: q.rf.map((v, i) => (i > 3 ? (v as number) - 360 : v)) as unknown as Foot } as typeof HOME : q);
 /** OUT OF A BLOW SHE RUNS ON, in seven pictures: [the blow (or the blow on the march), where in the round of her run she then is as she begins]. The game runs on from there (godot/scripts/first/cleric.gd). */
 export const OFF: Record<string, [string, number]> = { off1: ['tap1', 0], off2: ['tap2', 0], off3: ['tap3', 0], off1w: ['tap1_walk0', 3 / 16], off1wb: ['tap1_walk0b', 11 / 16], off2w: ['tap2_walk0', 0] };
-for (const [n, [of, p0]] of Object.entries(OFF)) { const base = of.slice(0, 4), m = MOVES[base], last = m.frames - 1; MOVES[n] = { name: n, frames: 7, stride: 2.45, after: [of, NEXT], beats: 0.5, at: (f) => { const p = p0 + f / 16, g = Math.min(last, NEXT + f * 0.8), a = of.includes('walk') ? marched(m, g, p) : ((q) => ({ ...q, spin: q.spin > 180 ? q.spin - 360 : q.spin, hip: [(q.hip as number[])[0] - S, ...(q.hip as number[]).slice(1)], lf: [(q.lf as number[])[0] - S - 4 * f, ...(q.lf as number[]).slice(1)], rf: [(q.rf as number[])[0] - S, ...(q.rf as number[]).slice(1)] }) as unknown as typeof HOME)(unwound((m.nums as (f: number) => typeof HOME)(g))); return nowOf(mixed(a, running(p), soft((f + 1) / 7))); } }; }
+for (const [n, [of, p0]] of Object.entries(OFF)) { const base = of.slice(0, 4), m = MOVES[base], last = m.frames - 1; MOVES[n] = { name: n, frames: 7, stride: 2.45, after: [of, LEFT[base]], beats: 0.5, at: (f) => { const p = p0 + f / 16, g = Math.min(last, LEFT[base] + f * 0.8), a = of.includes('walk') ? marched(m, g, p) : ((q) => ({ ...q, spin: q.spin > 180 ? q.spin - 360 : q.spin, hip: [(q.hip as number[])[0] - S, ...(q.hip as number[]).slice(1)], lf: [(q.lf as number[])[0] - S - 4 * f, ...(q.lf as number[]).slice(1)], rf: [(q.rf as number[])[0] - S, ...(q.rf as number[]).slice(1)] }) as unknown as typeof HOME)(unwound((m.nums as (f: number) => typeof HOME)(g))); return nowOf(mixed(a, running(p), soft((f + 1) / 7))); } }; }
 export const poseOf = (m: Move, f: number): Now => m.at(m.loop === undefined ? clamp(f, 0, m.frames - 1) : ((f % m.frames) + m.frames) % m.frames);
 void (0 as unknown as Posed); void CF_LINE;

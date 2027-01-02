@@ -33,6 +33,8 @@ FIRST = {
     "mage": ["heroes_anew/mage-*.png", "ink/heroes_anew/mage-*.ink", "ink/heroes_anew/mage~*.ink", "heroes/mage*_moves-*.png", "ink/heroes/mage*_moves-*.ink", "heroes/aimed-mage-*.png", "ink/heroes/aimed-mage-*.ink"],
     "spellslinger": ["heroes/spellslinger_anew-*.png"],
     "brawler": ["brawler_anew/brawler-*.png", "ink/brawler_anew/brawler-*.ink", "ink/brawler_anew/brawler~*.ink", "heroes/brawler_moves-*.png", "ink/heroes/brawler_moves-*.ink"],
+    # (hers with all four heads of her flail, and her walk under the flying iron; her wave, her crater and its fires, cleric_anew_fx*, stay)
+    "cleric": ["heroes/cleric_anew-*.png", "heroes/cleric_anew_swold*.png"],
     "assassin": ["heroes/assassin_anew-?.png"] + ["heroes/assassin_anew-%s-*.png" % k for k in ("fall", "stand2", "stand3", "town_stand", "town_walk")],
     "warrior": ["%s/warrior*%s-*.%s" % (d, k, e) for d, e in (("heroes", "png"), ("ink/heroes", "ink")) for k in ("-anew", "-moves", "_moves")] + ["heroes/aimed-warrior-*.png", "ink/heroes/aimed-warrior-*.ink"],
 }

@@ -16,8 +16,7 @@ const LOOK: Record<string, Partial<FirstList>> = {
 function hero(iron?: Iron): FirstHero {
   const shot = (d: Uint8ClampedArray | Uint8Array): Shot => ({ w: C.w, h: C.h, d, ax: C.ax, ay: C.ay });
   const lists: Record<string, FirstList> = {};
-  for (const [n, m] of Object.entries(CF_STANDING)) { const k = n === 'run' ? 1 : 3, name = n === 'town' ? 'town_stand' : n; lists[name] = { n: m.frames / k, fps: 30 / k, ...(m.stride ? { stride: m.stride / T } : {}), room: (i) => roomOf(n, i * k), shot: (side, i) => shot(frame(n, i * k, side as CfSide, { iron }).px.d) }; }
-  lists.town_run = lists.run;
+  for (const [n, m] of Object.entries(CF_STANDING)) { const k = m.stride ? 1 : 3, name = n === 'town' ? 'town_stand' : n; lists[name] = { n: m.frames / k, fps: 30 / k, ...(m.stride ? { stride: m.stride / T } : {}), room: (i) => roomOf(n, i * k), shot: (side, i) => shot(frame(n, i * k, side as CfSide, { iron }).px.d) }; }
   for (const m of Object.values(MOVES)) {
     const n = m.name; lists[n] = {
       n: m.frames, fps: 30, ...(m.hit === undefined ? {} : { hit: m.hit }), ...(m.stride && m.loop !== undefined || n === 'big_walk_in' ? { stride: m.stride } : {}), ...(LOOK[n] ?? LOOK[n.slice(0, 4)] ?? (n.startsWith('big_go') ? LOOK.big : {})),
@@ -25,7 +24,7 @@ function hero(iron?: Iron): FirstHero {
       ...(m.cut || n === 'hold_end' || n.startsWith('big_') ? { over: (side, i) => { if (!flies(n, i)) return null; const d = airOf(n, i, side as CfSide, () => { const f = frame(n, i, side as CfSide, { iron }); return { z: f.drawn.z, d: f.px.d }; }); return d ? shot(d) : null; } } : {}),
     };
   }
-  return { hero: 'cleric', tall: 72, hot: /^(stand|run|tap\d)$/, more: { off: Object.fromEntries(Object.entries(OFF).map(([n, [of, p]]) => [n, [of, p]])) }, lists };
+  return { hero: 'cleric', tall: 72, hot: /^(stand|run|tap[12])$/, more: { off: Object.fromEntries(Object.entries(OFF).map(([n, [of, p]]) => [n, [of, p]])) }, lists };
 }
 export const HERO: FirstHero = hero();
 export const heroOf = (look: string): FirstHero => hero(look as Iron);

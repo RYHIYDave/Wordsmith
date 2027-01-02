@@ -73,7 +73,13 @@ export const TOWN: ClericMove = {
   wind: (f) => [-66 - 20 * Math.sin((f / 60) * TAU), -20, 0],
   around: { open: 0 },
 };
-export const CF_STANDING: Record<string, ClericMove> = { stand: STAND, run: RUN, town: TOWN };
+/** RUNNING IN TOWN: no shield, the flail over her shoulder; her free arm swings with her steps, its elbow bent. */
+export const TOWN_RUN: ClericMove = {
+  ...RUN, name: 'town_run',
+  bones: (f) => { const c = Math.cos((f / RUN_FRAMES) * TAU), up = Math.cos(2 * TAU * (f / RUN_FRAMES - 0.44)); return { ...RUN.bones(f), ...rightHand(11 + 1.5 * c, -24, 43 + 0.9 * up, 172, 44), re: 10, ...leftHand(7 - 9 * c, 17.5, 37 + 3 * Math.max(0, -c) + 0.8 * up), le: 8 } as Bones; },
+  head: (s, f) => hangs(s, -12 + 6 * Math.cos((f / RUN_FRAMES - 0.2) * TAU), -6), shield: () => null, around: { open: 0 },
+};
+export const CF_STANDING: Record<string, ClericMove> = { stand: STAND, run: RUN, town: TOWN, town_run: TOWN_RUN };
 
 // --- A PICTURE OF EACH ----------------------------------------------------------------------------------------------------------------------------------------
 const DRAPED = new Map<string, Cloth[]>();

@@ -1,219 +1,203 @@
-## THE CLERIC NOW AND NEW, IN THE RUNNING GAME (`--only=nunfilm --firstfilm=1 --shots=<dir>`, with --write-movie; tools/first/cleric_film.sh makes it): the same hand, the same crowd, the same
-## place, first with today's pictures, then drawn large. Skeletons from every side and one large one; she never stands but at the very end, two seconds, and breathes.
-## `--floor=floor2`; `--spot=x,y`; `--spots=<n>`: places to choose from; `--part=now|new`: only that; `--stills=1`: every picture of the blows as a PNG. FILM <second> <what> is told on the log.
-extends "res://scripts/film_nun.gd"
-
-const First := preload("res://scripts/first/first.gd")
-## Who comes, and when, in three waves: [second, kind, how far from where she is then, from which side (degrees from the lower right of the picture, to the left as she looks there; 135 is the
-## picture's left, -45 its right), how many blows of hers it lives, how fast]. The large one comes at her side, never between her and the eye.
-const CROWD := [[0.0, "skeleton", 2.7, -20.0, 0.8, 2.2], [0.0, "skeleton", 3.2, 14.0, 2.6, 2.2], [0.0, "skeleton", 3.6, -40.0, 2.6, 2.2],
-	[2.0, "skeleton", 4.6, 176.0, 0.8, 1.6], [2.0, "skeleton", 5.0, 194.0, 1.8, 1.6], [2.0, "skeleton", 5.4, 164.0, 1.8, 1.6],
-	[4.0, "brute", 5.6, -44.0, 3.4, 1.9], [4.0, "skeleton", 5.0, 4.0, 0.8, 1.9], [4.1, "skeleton", 5.6, -58.0, 0.8, 1.9], [4.4, "skeleton", 6.0, 22.0, 0.8, 1.9]]
-const FIGHT := 8.3
-const STANDS := 2.2
-var _came := 0
-var _part := "now"
-var _still_n := 0
+## THE CLERIC WHOLE (`--only=firstfilm --of=cleric --heroesfirst=cleric --plan=three`; tools/first/cleric_film.sh): first her moves alone, close to, on a calm floor, from three sides; then a crowd; then a
+## large one. Who has fallen is soon gone (the film's own doing).  `--act=check`: no film: each move tried once: TRIED <move>: which lists she was shown in, who was struck, whether anybody was moved.
+extends "res://scripts/first/film_assassin.gd"
 
 
-func _still() -> void:
-	super()
-	h.lean = Vector2.ZERO if not _near_her else Vector2(0.0, -26.0)
-	# (nor freezes her: frozen she goes blue)
-	h.frozen_t = 0.0
-	h.held = 0.0
-	# (none of them strikes her: struck she goes red, and it is her colours that are looked at)
+## The ward held toward `way` for `secs`, `hits` blows caught in it, and let go.
+func _ward(way: Vector2, secs: float, hits: int, after: float, goes := Vector2.ZERO) -> void:
+	h.mana = h.max_mana
+	h.kit.cd[1] = 0.0
+	h.kit.charges[1] = h.kit.max_charges[1]
+	h._turn(way)
+	h.kit.hold_auto = true
+	h.kit._begin_channel(1, h.world + way * 2.0)
+	var did := [0]
+	await _play(secs, func(t: float) -> void:
+		_clear()
+		h._turn(way)
+		h.touch_aim = {1: h.world + way * 2.0}
+		if did[0] < hits and t > 0.45 + did[0] * (secs - 0.6) / maxf(1.0, hits):
+			did[0] += 1
+			h.kit.catches(h.world + way * 1.4, h.max_life * 0.3 / hits)
+		h.auto_dir = _on_screen(goes) if goes != Vector2.ZERO and t > 0.35 else Vector2.ZERO)
+	h.auto_dir = Vector2.ZERO
+	h.kit.hold_auto = false
+	await _go(after)
+	h.touch_aim = {}
+
+
+func _mine(kind: String, n: int, way: Vector2, life: float) -> Array:
+	var o := []
+	for i in n:
+		o.append(_put(kind, way.rotated((i - (n - 1) / 2.0) * 0.75), 1.75 + 0.3 * (i % 2), 0.0, life))
+	return o
+
+
+func _three(small: Array, large: String, room_: Vector2, _taps: int, black: ColorRect, f0: int) -> void:
+	room = room_
+	near = float(M._arg("near")) if M._arg("near") != "" else 3.0
+	_begin()
+	h.world = M._free_near(room)
+	h._place()
+	h.kit._habit = {"t": h.kit._anim_t, "wait": 1e9, "n": ""}
+	if M._arg("act") == "check":
+		black.visible = false
+		# (nothing of it is looked at: it is not drawn, and is over sooner; it wants --fixed-fps)
+		RenderingServer.render_loop_enabled = false
+		await _tries(small[0])
+		M.get_tree().quit()
+		return
+	var said := func(what: String) -> void: print("FILM %.2f %s" % [(Engine.get_process_frames() - f0) / 30.0, what])
+	var s: String = small[0]
+	var right := _w(1, 0.1)
+	var left := _w(-1, 0.02)
+	var away := _w(1, -0.5)
+	h._turn(left)
+	await M._wait(0.15)
+	var heard = load("res://scripts/sfx_log.gd").put_on(M, func() -> float: return (Engine.get_process_frames() - f0) / 30.0)
+	black.visible = false
+	said.call("cleric")
+	# HER MOVES ALONE
+	await _go(0.35, left)
+	_mine(s, 2, left, 9.0)
+	said.call("three")
+	await _stabs(3, left, 0.55)
+	_kill()
+	await _go(0.5, right)
+	_mine(s, 3, right, 9.0)
+	said.call("three right")
+	await _stabs(3, right, 0.5)
+	said.call("ward")
+	await _ward(right, 1.5, 4, 0.75)
+	_kill()
+	await _go(0.45, away)
+	for i in 3:
+		_put(s, _w(0.75, 1).rotated((i - 1) * 0.35), 4.2 + 0.4 * (i % 2), 0.0, 9.0)
+	said.call("judgement")
+	await _storms(_w(0.75, 1), 2.1, 1.2, _w(0.75, 1))
+	_kill()
+	# THE CROWD
+	await _cut(room)
+	said.call("crowd")
+	_crowd(s, 14, 2.6, 6.0, 3.0, 2.2)
+	await _hunts(4.6)
+	said.call("ward in the crowd")
+	await _ward(_at_them(), 1.1, 5, 0.6, _at_them())
+	_crowd(s, 9, 3.4, 6.0, 2.2, 2.2)
+	said.call("judgement in the crowd")
+	await _storms(_at_them(), 2.4, 1.0, _at_them())
+	await _hunts(2.2)
+	_kill()
+	# A LARGE ONE
+	await _cut(room)
+	said.call("large")
+	var big_ = _put(large, _w(1, -0.1), 3.4, 0.0, 12.0, 1.2)
+	_crowd(s, 3, 3.5, 5.0, 1.0, 2.0)
+	await _hunts(3.6)
+	await _ward(_to(big_, left), 0.9, 3, 0.6)
+	if is_instance_valid(big_) and not big_.dead:
+		big_.life = minf(big_.life, h.avg_hit(0, 1.0) * 1.2)
+		await _storms(_to(big_, left), 1.3, 1.3)
+	await _go(0.5, left)
+	await _go(1.2)
+	said.call("end")
+	heard.write(dir + "/sounds.json")
+	black.visible = true
+	await M._wait(0.2)
+	M.get_tree().quit()
+
+
+func _to(m, or_: Vector2) -> Vector2:
+	return (m.world - h.world).normalized() if is_instance_valid(m) and m.world.distance_to(h.world) > 0.1 else or_
+
+
+## The way to where most of them are.
+func _at_them() -> Vector2:
+	var sum := Vector2.ZERO
+	for m in _up():
+		sum += (m.world - h.world).normalized() / maxf(1.0, _far(m))
+	return sum.normalized() if sum.length() > 0.05 else h.face
+
+
+func _kill() -> void:
+	for m in foes_:
+		if is_instance_valid(m) and not m.dead:
+			m.damage(m.life + 1.0, "", false, true, [], false, false, 0)
+
+
+# --- what each move does ---
+
+func _tries(s: String) -> void:
+	var way := _w(1, 0.4)
+	for what in ["one", "two", "three", "march", "ward", "judgement", "roll", "fall"]:
+		for m in foes_:
+			if is_instance_valid(m):
+				m.queue_free()
+		foes_.clear()
+		h.world = M._free_near(room)
+		h._place()
+		h.kit.attack = {}
+		h.kit._rest = 9.0
+		h.kit.blow = -1
+		h._turn(way)
+		await _go(0.9)
+		var at := {"ahead 2.3": way * 2.3, "ahead 1.5": way * 1.5, "behind 1.9": way * -1.9, "side 2.4": way.orthogonal() * 2.4, "ahead 3.6": way * 3.6}
+		var them := {}
+		if what != "roll" and what != "fall":
+			for k in at:
+				them[k] = _comes(s, h.world + at[k], 400.0, 0.0)
+		await _go(0.2)
+		var from: Dictionary = {}
+		for k in them:
+			from[k] = [them[k].life, them[k].world]
+		var h0: Vector2 = h.world
+		var lists_ := {}
+		var jumps := [0]
+		var watch := func(_t: float) -> void:
+			for k in them:
+				them[k].speed = 0.0
+			if h.first != null and not h.first.now.is_empty():
+				lists_[h.first.now["name"]] = int(lists_.get(h.first.now["name"], 0)) + 1
+		match what:
+			"one", "two", "three":
+				h.kit.blow = {"one": -1, "two": 0, "three": 1}[what]
+				h.kit._rest = 0.0
+				h.touch_aim = {0: h.world + way * 1.6}
+				h.auto_attack = true
+				await _play(1.3, watch)
+			"march":
+				await _play(1.6, func(t: float) -> void:
+					watch.call(t)
+					h.touch_aim = {0: h.world + way * 1.6}
+					h.auto_dir = _on_screen(way)
+					h.auto_attack = t < 0.9)
+			"ward":
+				await _ward(way, 1.0, 3, 0.7)
+			"judgement":
+				await _storms(way, 1.2, 1.2)
+			"roll":
+				h.auto_roll = h.world + way * 3.0
+				await _play(0.9, watch)
+			"fall":
+				h.life = 1.0
+				h._hurt_by(h.world + way, 99999.0) if h.has_method("_hurt_by") and h._hurt_by.get_argument_count() == 2 else null
+				await _play(0.3, watch)
+		h.auto_dir = Vector2.ZERO
+		h.touch_aim = {}
+		var struck := ""
+		for k in them:
+			var m = them[k]
+			struck += " %s: %.0f%%%s" % [k, (float(from[k][0]) - m.life) / h.avg_hit(0, 1.0) * 100.0, "" if m.world.distance_to(from[k][1]) < 0.05 else " MOVED %.2f" % m.world.distance_to(from[k][1])]
+		print("TRIED %s: lists %s; she went %.2f;%s" % [what, lists_, h.world.distance_to(h0), struck])
+	print("HELD %.1f MB" % h.first.file.held())
+
+
+func _cut(at: Vector2) -> void:
 	for m in foes_:
 		if is_instance_valid(m):
-			m._cd = 1.0e9
-
-
-func _comes(t: float) -> void:
-	while _came < CROWD.size() and t >= float(CROWD[_came][0]):
-		var q: Array = CROWD[_came]
-		_came += 1
-		var p: Vector2 = M._free_near(h.world + side.rotated(deg_to_rad(float(q[3]))) * float(q[2]))
-		var m = M._monsters.call_up(str(q[1]), p, 900 + _came, (h.world - p).normalized())
-		if m == null:
-			print("NOBODY CAME: ", q)
-			continue
-		m.seen = true
-		m.state = "chase"
-		m.max_life = maxf(1.0, h.avg_hit(0, 1.0) * float(q[4]))
-		m.life = m.max_life
-		m.speed = float(q[5])
-		foes_.append(m)
-
-
-var _room_at := Vector2.ZERO
-
-
-var _f0 := 0
-
-
-func _half(what_: String) -> void:
-	_part = what_
-	First.ON = what_ == "new"
-	h.first = null
-	h.first_none = ""
-	await ready("cleric", [])
-	M._kit_look()
-	for i in 3:
-		for s_ in ["front", "behind"]:
-			for j in h.loadout.slots(i, s_).size():
-				h.loadout.take(i, s_, j)
-	h.talents_changed()
-	h.arm()
-	h.unhurt = true
-	h.world = _room_at
+			M._monsters.list.erase(m)
+			m.queue_free()
+	foes_ = []
+	h.glide = Vector2.ZERO
+	h.world = M._free_near(at)
 	h._place()
-	h._turn(side)
-	_gone_all()
-	_falls.clear()
-	_came = 0
-	await _play(0.15)
-	_black.visible = false
-	if _f0 == 0:
-		_f0 = Engine.get_process_frames()
-	_told(what_, _f0)
-	await _play(FIGHT, func(t: float) -> void:
-		_comes(t)
-		var m = _nearest()
-		# (a thumb that presses again and again, and steps toward the next one between two chains)
-		if h._act == "":
-			_to_near()
-			h.auto_dir = (m.world - h.world).normalized() if m != null and m.world.distance_to(h.world) > 2.1 else Vector2.ZERO
-		h.auto_attack = m != null and m.world.distance_to(h.world) < 2.6 and fmod(t, 0.2) < 0.1
-		if M._arg("stills") == "1":
-			_cut_out())
-	h.auto_attack = false
-	h.auto_dir = Vector2.ZERO
-
-
-## (`--part=rules`: what check_first.gd cannot say of her, whose blows are her kit's) Her chain at one who stands there and cannot fall, today's pictures and the new: when each blow lands by the
-## GAME'S clock (which stands still while the picture is held) and by the picture; and sixty of her blows, twenty of each of the three, with the same throws both times: what each takes.
-func _rules() -> void:
-	RenderingServer.render_loop_enabled = false
-	var got: Array = []
-	for on in [false, true]:
-		First.ON = on
-		h.first = null
-		h.first_none = ""
-		await ready("cleric", [])
-		for i in 3:
-			for s_ in ["front", "behind"]:
-				for j in h.loadout.slots(i, s_).size():
-					h.loadout.take(i, s_, j)
-		h.talents_changed()
-		h.arm()
-		h.world = _room_at
-		h._place()
-		h._turn(Vector2(1, 0))
-		_gone_all()
-		h.auto_dir = Vector2.ZERO
-		seed(77)
-		var m = M._monsters.call_up("golem", _room_at + Vector2(1.9, 0.0), 900, Vector2(-1, 0))
-		m.max_life = 1.0e7
-		m.life = m.max_life
-		m.speed = 0.0
-		m.seen = true
-		foes_.append(m)
-		await _play(0.3)
-		h.fx.film_step = 1.0 / 30.0
-		var clock0: float = h._clock
-		var f0 := Engine.get_process_frames()
-		var lands: Array = []
-		var pics: Array = []
-		var was: float = m.life
-		while h._clock - clock0 < 3.2:
-			h.touch_aim = {0: m.world}
-			h.auto_attack = h._clock - clock0 < 2.4
-			await M.get_tree().process_frame
-			if m.life < was - 0.001:
-				lands.append(snappedf(h._clock - clock0, 0.001))
-				pics.append(Engine.get_process_frames() - f0)
-			was = m.life
-		h.auto_attack = false
-		await _play(1.0)
-		var took: Array = []
-		for n in 3:
-			for k in 20:
-				m.world = _room_at + Vector2(1.9, 0.0)
-				h.world = _room_at
-				was = m.life
-				seed(500 + k)
-				h.kit._tap(n, h.world, Vector2(1, 0), m.world, 1.0, 0, true)
-				took.append(snappedf(was - m.life, 0.01))
-		got.append([lands, pics, took, h.first != null and h.first.shows()])
-	for i in 2:
-		print("RULES ", ["today's", "new"][i], " shown new: ", got[i][3], " lands by the game's clock ", got[i][0], " by the picture ", got[i][1], " takes ", got[i][2])
-	var off := 0.0
-	for i in mini(got[0][0].size(), got[1][0].size()):
-		off = maxf(off, absf(float(got[0][0][i]) - float(got[1][0][i])))
-	print("RULES as many land: ", got[0][0].size() == got[1][0].size(), ", the furthest one lands from its moment by the game's clock: ", snappedf(off, 0.001), " s (a picture is 0.033), the same harm: ", got[0][2] == got[1][2], ", none of it nothing: ", got[1][2].min() > 0.0)
-
-
-func _cut_out() -> void:
-	_still_n += 1
-	var img: Image = M.get_viewport().get_texture().get_image()
-	var at: Vector2 = M.get_viewport().get_canvas_transform() * h.position
-	img.get_region(Rect2i(clampi(int(at.x) - 230, 0, maxi(0, img.get_width() - 460)), clampi(int(at.y) - 230, 0, maxi(0, img.get_height() - 340)), 460, 340)).save_png("%s/%s_%03d_%s_%02d.png" % [dir, _part, _still_n, h.kit._shown[0], h.kit._shown[1]])
-
-
-func run(main, hero, d: String) -> void:
-	await start(main, hero, d)
-	NewFloor.on = false
-	M.go_to(M._arg("floor") if M._arg("floor") != "" else "floor2", "start")
-	await M._wait(1.4)
-	if M.sight != null:
-		M.sight.see_all()
-	T.on = true
-	T.set_mode("auto")
-	M._hud._lesson_told = true
-	M.trial = 1
-	M._hud.lesson_t = -1.0
-	M.loot.words = {}
-	Hud_.filmed = true
-	print("KINDS ", M._monsters._defs.keys())
-	_gone_all()
-	var layer := CanvasLayer.new()
-	layer.layer = 120
-	M.add_child(layer)
-	_black = ColorRect.new()
-	_black.color = Color.BLACK
-	_black.size = Vector2(4000, 4000)
-	layer.add_child(_black)
-	who = "cleric"
-	_room_at = _place()
-	M._touch.set_process(false)
-	h.unhurt = true
-	if M._arg("spots") != "":
-		M.get_tree().process_frame.connect(_still)
-		_black.visible = false
-		await _look_round(int(M._arg("spots")))
-		return
-	if M._arg("part") == "rules":
-		M.get_tree().process_frame.connect(_still)
-		await _rules()
-		return
-	h.world = _room_at
-	h._place()
-	M.get_tree().process_frame.connect(_still)
-	await M._wait(3.0)
-	h.sfx.told = []
-	for p in ["now", "new"]:
-		if M._arg("part") == "" or M._arg("part") == p:
-			await _half(p)
-			_black.visible = p == "now"
-	_gone_all()
-	# (at the end she stands in the light, near: one sees her breathe, the head swing, the veil in the wind)
-	if M._arg("stands") != "":
-		h.world = Vector2(float(M._arg("stands").get_slice(",", 0)), float(M._arg("stands").get_slice(",", 1)))
-		h._place()
-	h._turn(Vector2(0.0, 1.0))
-	_near_her = true
-	_told("stands", _f0)
-	await _play(STANDS)
-	_told("end", _f0)
-	h.sfx.told = null
-	M.get_tree().process_frame.disconnect(_still)
