@@ -32,3 +32,17 @@ She is not in `IN` (`godot/scripts/first/first.gd`): see her with `--heroesfirst
 - The feathers' rush is chosen by its numbers, and nobody has listened to it. Her scythes she finds and the other words are not looked at.
 - A tap very late after the second sweep: the blade dips back for one picture.
 - The blade is hard to see in the white head of its own trail. The shaft's foot in sweep one, pictures 14 to 17, is as it was.
+
+## NOW: TWO MENDS, THEN TO JOIN (the dispatcher's order of 2 January 2027, 18:11 UTC; neither is begun, main is not merged in)
+1. THE SWEEPS' LIGHT: its round head with the blade inside it looks like a smiling whale (trail_1_sweeps.jpg). Only its shape is mended, not the motion. A crescent POINTED AT BOTH ENDS: its front runs out into the blade's own point; nothing of it ahead of
+   that point, nor more than 2 dots outside the blade's outer edge; the hollow inside the blade's curve stays empty. Widest about a third of the way behind the blade, thinning to the tail. The blade on top, all its steel readable, at most a one-dot white
+   edge on its outer side. The same for sweep three and the Harvest's throw and way home. All eight sides, four times enlarged, and asked of each: what animal or thing is this? None.
+   Where: `trail` in `src/art/first/raven_stroke.ts`. `W` is how broad it is (now broadest at the blade, closed by a round end), `at` lays a quarter of it outside the way of the point, `core` is the white. `strokeOf` cuts out only what of her stands nearer
+   than the light: the blade does not always. `flying` in `raven_air.ts` uses the same `trail` for the scythe in the air.
+   Look: `OVER=1 npx tsx tools/first/raven_strip.ts ...`, `ROWS=2 OVER=1 BOX=10,25,310,245 npx tsx tools/first/raven_eight.ts <out.png> 4 tap1:10 tap2:10` (then tap3:11 big_go:8). No Godot needed.
+   Bake again: `npx tsx tools/first/bake.ts necromancer tap1 tap2 tap3 tap1_walk0 tap1_walk2 tap2_walk0 tap2_walk2 tap3_walk0 tap3_walk2 big_go flying`.
+2. THE SMALL CARD of the hero choice cuts her blade off: blade and crown whole, a size smaller is fine. `godot/scripts/cards_anew.gd`: main has changed it (ac576246a, the Demon handled there), so merge main first.
+3. Main merged in, a new film the same way, firstcheck, one packed try of her sweeps, and TO JOIN with the sha to the dispatcher. She is not woken; the joiner does that.
+
+On a fresh machine: `npm install --no-package-lock`; `pip install zstandard` (without it packed.sh goes on and packs nothing); the import took some 40 minutes beside the bake; the whole bake 23 minutes (`.bake` is not in git, so the first bake paints all).
+Never start packed.sh while raven_film.sh runs: its godot/override.cfg would be copied along. Look at the context after every step: the session before this one went to 390k.
