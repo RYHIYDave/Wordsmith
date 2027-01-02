@@ -242,13 +242,10 @@ func _draw() -> void:
 			elif pic != null:
 				var rect: Rect2 = pic["rect"]
 				draw_texture_rect_region(loot.sheet, Rect2(c.round() * 2.0 - pic["anchor"], rect.size), rect)
-	# (HIS SNIPE DRAWN, on the floor under him; HIS RALLY's rings going out: render/swap_fx.ts drawSnipeDraw, drawRally)
+	# (HIS SNIPE DRAWN, on the floor under him: render/swap_fx.ts drawSnipeDraw, drawRally)
 	var sn: Dictionary = kit.snipe_draw()
 	if not sn.is_empty():
 		_sd.snipe_floor(kit.h.world, sn)
-	var ra: Dictionary = kit.rally_now()
-	if not ra.is_empty():
-		_sd.rally(kit.h.world, ra)
 
 
 ## (render.ts ringDots) A ring of dots on the floor `r` tiles round, every other one, `step` apart.

@@ -16,13 +16,16 @@ const CHANGES := {
 	"treeshapes": {"cls": "warrior", "was": ["shieldwall"], "now": [], "told": "The Warrior has a new talent tree."},
 	"tinkturrets": {"cls": "tinkerer", "was": ["contraptions", "cointoss", "fortune", "alchemy", "prospector", "smokescreen"],
 		"now": ["contraptions", "totem", "assemblyline", "crossfire", "saddleguns", "onthemarch"], "told": "The Tinkerer has new talents: Totem and four more."},
+	# (no switch: the Ranger's animals are gone for everybody)
+	"noanimals": {"cls": "ranger", "was": ["wildcompanion", "huntcompanion", "rally"], "now": [], "told": "The Ranger has new talents: Running Start, Point Blank and Poison Traps."},
 }
-## (THE RANGER's place, when there is a new one: a row here with what leaves his tree and what comes, and its switch in is_on.)
 const TOLD := "Your talents have changed."
 
 
 static func is_on(key: String) -> bool:
 	match key:
+		"noanimals":
+			return true
 		"tinkturrets":
 			return TK.TINK_TURRETS
 		"treeshapes":
@@ -69,3 +72,48 @@ static func mend_save(main, r: Dictionary) -> bool:
 			said = str(CHANGES[k].get("told", TOLD))
 	main.slot_note = (main.slot_note as Array) + [said, "%d talent point%s back. Spend %s on the TALENTS page." % [n, " is" if n == 1 else "s are", "it" if n == 1 else "them"]]
 	return true
+
+
+## THE PACK COLLAR called an animal, and there are none: whoever has one finds another of the Ranger's uniques of the same level in
+## its place, in the bag, in the stash, or worn. A worn one leaves his amulet's place empty: what he gets is gloves, worn if he has
+## none on, else in the first free place of his bag; with no place free it stays where the collar was, to be taken off there.
+const COLLAR := "packcollar"
+const FOR_COLLAR := "hairtrigger"
+
+
+static func in_collars_place(loot, it: Dictionary) -> Dictionary:
+	var best: Dictionary = {}
+	for q in loot.unique_pieces(FOR_COLLAR):
+		if best.is_empty() or absi(int(q["ilvl"]) - int(it.get("ilvl", 1))) < absi(int(best["ilvl"]) - int(it.get("ilvl", 1))):
+			best = q
+	return best.duplicate(true)
+
+
+static func no_collar(loot, list: Array) -> void:
+	for i in list.size():
+		if list[i] is Dictionary and list[i].get("unique") == COLLAR:
+			list[i] = in_collars_place(loot, list[i])
+
+
+static func no_collar_run(loot, s: Dictionary) -> void:
+	if s.get("bag") is Array:
+		no_collar(loot, s["bag"])
+	if not s.get("gear") is Dictionary:
+		return
+	var g: Dictionary = s["gear"]
+	for k in g:
+		if not (g[k] is Dictionary and g[k].get("unique") == COLLAR):
+			continue
+		var it := in_collars_place(loot, g[k])
+		if g.get("gloves") == null:
+			g["gloves"] = it
+			g[k] = null
+		elif s.get("bag") is Array and (s["bag"] as Array).has(null):
+			s["bag"][(s["bag"] as Array).find(null)] = it
+			g[k] = null
+		elif s.get("bag") is Array and s["bag"].size() < int(loot.BAG):
+			s["bag"].append(it)
+			g[k] = null
+		else:
+			g[k] = it
+		return

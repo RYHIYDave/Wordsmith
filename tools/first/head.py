@@ -8,9 +8,9 @@ from PIL import Image
 G = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "godot", "assets")
 who = sys.argv[1]
 # (looked at and found good: the middle of his head, the topmost row)
-AT = {"mage": (38, 7), "spellslinger": (20, 2), "warrior": (27, 3), "ranger": (47, 18), "cannoneer": (54, 13), "tinkerer": (29, 3), "gladiator": (29, 9), "necromancer": (54, 46)}
+AT = {"mage": (38, 7), "spellslinger": (20, 2), "warrior": (27, 3), "ranger": (47, 18), "cannoneer": (54, 13), "tinkerer": (29, 3), "gladiator": (29, 9), "necromancer": (54, 46), "demon": (104, 54)}
 # (who has no stance of their own for the town: the one they have everywhere, and the side of it that faces us)
-FROM = {"tinkerer": ("stand", 2), "gladiator": ("town_stand", 3)}
+FROM = {"tinkerer": ("stand", 2), "demon": ("stand", 0), "gladiator": ("town_stand", 3)}
 of, side = FROM.get(who, ("town_stand", 0))
 of = sys.argv[4] if len(sys.argv) > 4 else of
 six = "%s/first/%s/%s_anew.json" % (G, who, who)
@@ -33,8 +33,10 @@ solid = him[..., 3] == 255
 top = int(np.argmax(solid.any(1)))
 mid = int(sys.argv[2]) if len(sys.argv) > 2 else AT[who][0] if who in AT else int(round(np.nonzero(solid[top:top + h // 7])[1].mean()))
 at = int(sys.argv[3]) if len(sys.argv) > 3 else AT[who][1] if who in AT else top - 3
-head = Image.new("RGBA", (30, 28))
-head.paste(Image.fromarray(him, "RGBA"), (15 - mid, -at))
+# (the Demon's head is twice as large as anybody's: a dot of his is one of the strip's, not two; as his old one was)
+k = 1 if who == "demon" else 2
+head = Image.new("RGBA", (60 // k, 56 // k))
+head.paste(Image.fromarray(him, "RGBA"), (30 // k - mid, -at))
 H = json.load(open(G + "/menus/heads.json"))
 strip = Image.open(G + "/menus/heads.png").convert("RGBA")
 assert (H["w"], H["h"]) == (60, 56)

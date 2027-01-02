@@ -9,7 +9,7 @@ const NODES := {
 		["X......", "XX...X.", "XXXXXo.", "XX...X.", "X......"]],
 	"aslong": ["Long Memory", "root", [0.1, 3.9], [], false, "Marks last 3 seconds longer.",
 		["XXXXXXX", ".XoooX.", "..XoX..", ".XoooX.", "XXXXXXX"]],
-	"asvenom": ["Venom", "venom", [1.9, 0.9], ["asthrough"], false, "Stab poisons for 40% damage over 4 seconds. Stacks up to 8 times.",
+	"asvenom": ["Venom", "venom", [1.9, 0.9], ["asthrough"], false, "Stab poisons for 25% damage over 4 seconds. Stacks up to 4 times.",
 		["..XXX..", "...X...", "..X.X..", ".XoooX.", ".XXXXX."]],
 	"asnumb": ["Numb", "venom", [4.1, 0.7], ["asvenom"], false, "Enemies you poison with Stab are 20% slower for 4 seconds.",
 		["X..X..X", ".X.X.X.", "XXXoXXX", ".X.X.X.", "X..X..X"]],

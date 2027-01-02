@@ -196,7 +196,9 @@ func run(main, hero, d: String) -> void:
 	_line_(a["blows"].size() > 2 and _near(a["blows"], b["blows"]) if h.kit == null else a["life"].size() > 1, "his blows begin when they did, by the picture: %s, they were %s" % [b["blows"], a["blows"]])
 	_line_(a["world"] == b["world"], "his step carries him as far at each: %s" % [b["world"]])
 	var by: int = 0 if h.kit == null else 2
-	_line_(not a["life"].is_empty() and _near(a["life"].map(func(q): return q[by]), b["life"].map(func(q): return q[by])), "each lands when it did: %s, they were %s" % [b["life"].map(func(q): return q[by]), a["life"].map(func(q): return q[by])])
+	# (agreed for the Cannoneer, 2 Jan 2027: he sets his feet and fires, so his shot leaves 0.2 seconds sooner, six pictures; his pace is the same)
+	var sooner: int = roundi((0.33 - h.kit.FIRES) * 30.0) if h.kit != null and "FIRES" in h.kit else 0
+	_line_(not a["life"].is_empty() and _near(a["life"].map(func(q): return q[by] - sooner), b["life"].map(func(q): return q[by])), "each lands when it did: %s, they were %s" % [b["life"].map(func(q): return q[by]), a["life"].map(func(q): return q[by])])
 	_line_(a["harm"] == b["harm"], "and takes what it took, twenty blows with the same twenty throws: %s" % [b["harm"]])
 	_line_(a["free"] == b["free"], "he is free again when he was")
 	_line_(b["shake"] <= 0.001, "no blow of the chain shakes the picture (today's most: %.1f; new: %.1f); it is pushed %.1f dots by the last" % [a["shake"], b["shake"], b["nudge"]])

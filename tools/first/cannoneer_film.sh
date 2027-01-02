@@ -4,6 +4,7 @@
 OUT=$(realpath -m "$1"); shift; ROOT=$(realpath "$(dirname "$0")/../.."); RUN=$(mktemp -d); G="$ROOT/godot"
 [ -e "$G/override.cfg" ] && { echo "override.cfg is there already"; exit 1; }
 trap 'rm -f "$G/override.cfg"; rm -rf "$RUN"' EXIT
+export LAYING="${LAYING:-floor4v4}"
 printf '[display]\nwindow/size/viewport_width=1266\nwindow/size/viewport_height=584\n' > "$G/override.cfg"
 MOVIE="$RUN/m.avi" "$ROOT/tools/first/game.sh" "$RUN/o" "${MOST:-560}" --only=firstfilm --of=cannoneer --heroesfirst=1 --paintedmoves=1 --hordes=0 --plan=three --floor="${FLOOR:-floor16}" --spot="${SPOT:-63,37}" --borrow=floor4v4 --kinds=skeleton,archer --large=golem "$@"
 ALL=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$RUN/m.avi"); LAST=$(grep -oE "^FILM [0-9.]+ end$" "$RUN/o/log" | awk '{print $2}'); FROM=$(grep -oE "^FILM [0-9.]+ cannoneer$" "$RUN/o/log" | awk '{print $2}')
