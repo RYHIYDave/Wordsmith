@@ -181,7 +181,11 @@ export function drawMage(f: MageFrame, side: SideName, size: Size, extra?: With)
     shell(b, `sleeve${n}`, M.robe, M.lining, S);
     // (the glove in it)
     tube(b, `glove${n}`, M.boot, [{ p: lerp3(el, ha, 0.36), x: 2.1, y: 2.1 }, { p: wrist, x: 1.65, y: 1.65 }, { p: lerp3(el, ha, 0.95), x: 1.7, y: 1.7 }], ref, 6);
-    if (L && Math.hypot(...sub(ha, way.grip)) > 7) openHand(b, M.skin, M.boot, ha, fa, more, 0.88 + 0.26 * clamp(more.open));
+    const off = L ? Math.hypot(...sub(add(way.grip, mul(way.way, dot(sub(ha, way.grip), way.way))), ha)) : 0;
+    // (the fingers of an open hand lie together, a little cupped, until it is thrown wide)
+    // (off the staff and not open: loosely closed, its thumb ahead and up)
+    if (L && off > 2.5 && more.open < 0.15) fist(b, M.skin, M.boot, add(ha, mul(fa, 1.4)), flatTo([0.8, 0, 0.6], fa), sub(lerp3(el, ha, 0.7), ha), L);
+    else if (L && off > 2.5) openHand(b, M.skin, M.boot, ha, fa, more, 0.88 + 0.26 * clamp(more.open));
     else { const g = L ? add(way.grip, mul(way.way, dot(sub(ha, way.grip), way.way))) : way.grip; fist(b, M.skin, M.boot, g, way.way, sub(lerp3(el, ha, 0.7), g), L); }
   }
 
@@ -294,7 +298,7 @@ function openHand(b: Solid7, skin: number, glove: number, ha: V3, fa: V3, more: 
   const q = (u: number, w: number, th: number): V3[] => [at(u, w, th), at(u, w, -th), at(u, -w, -th), at(u, -w, th)];
   b.loft('palm', glove, [q(-1.6, 1.4, 1), q(0.6, 2.2, 1.1), q(2.9, 2.5, 0.9)], { cap: [true, true] });
   for (let i = 0; i < 4; i++) {
-    const t = 2 - i * 1.35, sp = (t / 2) * (0.12 + 0.62 * op), l = [5, 5.9, 5.5, 4.4][i] * 1.2, cur = 0.62 + (1 - op) * 1.2;
+    const t = 2 - i * 1.35, sp = (t / 2) * (0.08 + 1.2 * Math.max(0, op - 0.55)), l = [5, 5.9, 5.5, 4.4][i] * 1.2, cur = op > 0.5 ? 0.62 + (1 - op) * 0.5 : 0.87 + (0.5 - op) * 2;
     const d1 = norm(add(up, add(mul(T, sp), mul(P, cur * 0.4)))), d2 = norm(add(mul(up, 1 - cur * 0.45), add(mul(T, sp * 0.7), mul(P, cur)))), a = at(2.7, t, 0.1), m = add(a, mul(d1, l * 0.52 * k)), e = add(m, mul(d2, l * 0.5 * k));
     tube(b, 'fingers', skin, [{ p: a, x: 0.95 * k, y: 0.9 * k }, { p: m, x: 0.9 * k, y: 0.85 * k }, { p: e, x: 0.5 * k, y: 0.5 * k }], P, 5, 0, i % 2 ? -0.2 : 0.05);
   }
@@ -407,7 +411,7 @@ function staff(b: Solid7, M: Record<string, number>, s: Skeleton, W: ReturnType<
 function handLight(dr: Drawn7, st: Stage, f: MageFrame): void {
   const { s, more, t } = f, px = dr.px, L = more.light;
   if (L <= 0.05 || more.open < 0.3) return;
-  const r = L < 2 ? 2.3 + 1.3 * L : 4.9 + (L - 2) * 1.9, P = palmOf(more), fa = norm(sub(s.handL, s.elbowL)), c = add(s.handL, add(mul(P, r + 2.6), mul(flatTo(add(mul(fa, 0.75), [0, 0, 0.75]), P), 2.4))), [cx, cy] = st.at(c), near = st.near(c);
+  const r = L < 2 ? 2.3 + 1.3 * L : 4.9 + (L - 2) * 1.9, P = palmOf(more), fa = norm(sub(s.handL, s.elbowL)), c = add(add(s.handL, f.lit ?? [0, 0, 0]), add(mul(P, r + 2.6 + 2.6 * clamp(2 - L)), mul(flatTo(add(mul(fa, 0.75), [0, 0, 0.75]), P), 2.4))), [cx, cy] = st.at(c), near = st.near(c);
   const put = (x: number, y: number, z: number, col: string): void => { const X = Math.round(x), Y = Math.round(y), k = (Y * px.w + X) * 4; if (X < 1 || Y < 1 || X >= px.w - 1 || Y >= px.h - 1 || dr.z[Y * px.w + X] > near + z + 3) return; const v = rgba(col); for (let i = 0; i < 4; i++) px.d[k + i] = i < 3 ? v[i] : 255; };
   const core = L < 2 ? 1.1 : r * 0.62, ball = Math.ceil(core);
   // (three threads round it, each a tilted ring that turns its own way; the far half first, then the light, then the near half)

@@ -34,16 +34,38 @@ const MORE := {131: "ball", 132: "spear", 15: "tap1_walk0", 16: "tap1_walk1", 17
 ## (where she was a moment ago; which way she goes as her Beam pours: 0 ahead or back, 1 to her left, 3 to her right)
 var _stood := Vector2.INF
 var _aside := 0
-## (her first sweep follows hard on her third: the staff is behind her already, and its first two pictures are left out)
-var _on := false
+var _gone_by := Vector2.ZERO
+## (she wants to walk with her Beam and cannot; how long)
+var _pinned := false
+var _pin_t := 0.0
+## (which way her legs go as she casts on the run, and for how many pictures another has been asked)
+var _way := -1
+var _asked := 0
+## (this cast follows hard on another: 2 her left hand is on the staff already, 1 on its way, 0 it carries the light)
+var _on := 0
 ## (what she cast last)
 var _last := ""
+## (THE RULE OF HER LEFT HAND, 1 January 2027: on the staff all through her casts) since she last cast, seconds
+var _since := 99.0
+## (how far she has let go of the staff as she runs on)
+var _off := 0
 
 
 func name_of(a, list: int) -> String:
 	var n: String = MORE[list] if MORE.has(list) and not a.has_method("name_of") and a.get("_names") != null and not list in a._names.values() else super(a, list)
 	var tail := n.substr(n.find("_walk")) if n.contains("_walk") and not n.begins_with("big") else ""
 	if h.kit != null and not h.kit.attack.is_empty() and (n.begins_with("tap") or n.begins_with("hold") or n in ["ball", "spear"]):
+		# (she goes as she casts: today's file has no such picture of hers and never says so: her feet slid)
+		if tail == "" and h.kit._way_of() >= 0:
+			tail = "_walk%d" % h.kit._way_of()
+		# (and the way her legs go is kept till another has been asked for four pictures running)
+		if tail != "":
+			var asked := int(tail.right(1))
+			_asked = 0 if asked == _way or not str(now.get("name", "")).contains("_walk") else _asked + 1
+			if _way < 0 or _asked > 4 or not str(now.get("name", "")).contains("_walk"):
+				_way = asked
+				_asked = 0
+			tail = "_walk%d" % _way
 		# (what is in the place of the move, whichever place that is; which sweep of the Wave it is the rules count, heroes/mage.gd)
 		var id: String = h.loadout.id(int(h.kit.attack["skill"]))
 		n = ("tap%d" % (int(h.kit.sweep) + 1) if id == "wave" else "hold" if id == "orb" else id) + tail
@@ -53,32 +75,113 @@ func name_of(a, list: int) -> String:
 		n = _last if _last != "" else n
 	elif n == "big_walk" and _aside != 0:
 		n += str(_aside)
+	elif n == "run" and lists.has("run_hold"):
+		# (between two casts she makes as she goes both hands stay on it; then, as the next step begins, her left lets go and brings the light before her: one turn of the run, `run_off`, in step with both)
+		var was := str(now.get("name", ""))
+		if was in ["run_hold", "run_off"] or _both(was, int(now.get("i", 0))):
+			var k := int(now.get("i", 0))
+			n = "run_hold"
+			if was == "run_hold" and _since >= 0.7 and k <= 2 or was == "run_off" and not (k >= 14 or k < _off):
+				n = "run_off"
+			elif was == "run_off":
+				n = "run"
+			_off = k if n == "run_off" and was == n else 0
+			if was.begins_with("run") and was != n:
+				now["name"] = n
 	return n
+
+
+## Whether both her hands are on the staff in picture `i` of `n` (tools/first/mage_hand.ts says so of each).
+static func _both(n: String, i: int) -> bool:
+	if n.ends_with("_home"):
+		return i <= 6
+	if n.begins_with("hold"):
+		return i >= 11 and i <= 20
+	if n.begins_with("big"):
+		return (n != "big_in" or i >= 5) and (n != "big_end" or i <= 12)
+	if n.begins_with("tap") or n.begins_with("ball") or n.begins_with("spear"):
+		return i >= 4 or n.contains("_next") or n.begins_with("tap2") or n.begins_with("tap3")
+	return n == "run_hold"
+
+
+## Whether she carries no light in picture `i` of `n`: her hand is on the staff, or on its way.
+static func _dark(n: String, i: int) -> bool:
+	if n.ends_with("_home"):
+		return i <= 12
+	if n.begins_with("hold"):
+		return i >= 9 and i <= 26
+	if n.begins_with("big"):
+		return (n != "big_in" or i >= 3) and (n != "big_end" or i <= 19)
+	if n == "run_off":
+		return i <= 9
+	if n.begins_with("struck") or n == "roll":
+		return i >= 1 and i <= (9 if n != "roll" else 11)
+	return n.begins_with("nova") and i >= 2 and i <= 13 or _both(n, i)
 
 
 func nearest(what: String) -> String:
 	if not lists.has(what) and what.contains("_walk") and lists.has(what.get_slice("_walk", 0) + "_walk0"):
 		what = what.get_slice("_walk", 0) + "_walk0"
-	return super(what)
+	var near: String = super(what)
+	# (never the Mage of before: after a roll today's file has her set her hat right, and there she stood in her old pictures for twenty of them)
+	return near if near != "" else "stand"
 
 
 func pic(a, side: int, list: int, i: int) -> Dictionary:
-	if _stood != Vector2.INF and h.world.distance_to(_stood) > 0.004:
-		var go: Vector2 = (h.world - _stood).normalized()
-		var left: float = go.dot(Vector2(h.face.y, -h.face.x))
-		_aside = 0 if absf(left) < 0.72 else (1 if left > 0.0 else 3)
+	# (the way she has gone in the last quarter of a second: pushed about in a crowd it is another at every picture, and her legs with it)
+	if _stood != Vector2.INF:
+		_gone_by = _gone_by.lerp(h.world - _stood if h.world.distance_to(_stood) < 0.6 else Vector2.ZERO, 0.14)
+	if _gone_by.length() > 0.035:
+		var left: float = _gone_by.normalized().dot(Vector2(h.face.y, -h.face.x))
+		if absf(left) < (0.72 if _aside == 0 else 0.6):
+			_aside = 0
+		elif absf(left) > 0.78 or _aside != 0:
+			_aside = 1 if left > 0.0 else 3
 	_stood = h.world
 	return super(a, side, list, i)
 
 
 func _shown(what: String, j: int, side: int) -> Dictionary:
-	var was := str(now.get("name", ""))
-	if what.begins_with("tap1"):
-		if not was.begins_with("tap1"):
-			_on = was.begins_with("tap3")
-		if _on:
-			j = maxi(j, 2)
+	var was := str(now.get("name", "")).replace("_next", "")
+	# (one cast hard on another, whichever: her hand is on the staff already, so the picture or two in which it lets the light go and comes to it are left out; where it is not there yet, only the first)
+	var base := what.get_slice("_", 0)
+	if EARLY.has(base) and not what.ends_with("_home") or what == "big_in":
+		if was != what or j < int(now["i"]) - 4:
+			var k := int(now.get("i", 0))
+			_on = 0 if was == "" or not _dark(was, k) else (2 if _both(was, k) else 1)
+		if _on > 0:
+			j = maxi(j, 2 if base == "big" else int(EARLY[base]))
+			# (and with both hands on it from the start: tools/first/mage_lists.ts `_next`)
+			var next := "big_in_next" if base == "big" else base + "_next" + what.trim_prefix(base)
+			if _on == 2 and lists.has(next) and maxi(j, 2) < int(lists[next]["n"]):
+				_since = 0.0
+				return super(next, maxi(j, 2), side)
+	var dt: float = h.get_process_delta_time()
+	# (her Beam on and the way shut: she stands braced, and it shakes her; her feet do not hang in the middle of a step)
+	if what.begins_with("big_walk"):
+		_pinned = _gone_by.length() < (0.045 if _pinned else 0.02)
+		_pin_t = _pin_t + dt if _pinned else 0.0
+		if _pinned:
+			_since = 0.0
+			return super("big_on", 30 + int(_pin_t * 15.0) % 15, side)
+	_since = 0.0 if MOVES.any(func(m: String) -> bool: return what.begins_with(m)) else _since + dt
+	# (her way home: out of a sweep, standing or as she went; out of the Orb, and out of a run with both hands on the staff, the Orb's own end)
+	if what == "stand" and was != "stand" and not was.ends_with("_home"):
+		var home := was.get_slice("_", 0) + "_home"
+		var from := 0
+		if was.begins_with("hold_walk") or was == "run_hold":
+			home = "hold"
+			from = 20 if was != "run_hold" else 22
+		if lists.has(home):
+			# (first.gd plays it on from there)
+			_t = (from + 1) / 30.0
+			return super(home, from + 1, side)
 	return super(what, j, side)
+
+
+## (from which picture a cast begins then)
+const EARLY := {"tap1": 2, "ball": 2, "spear": 2, "nova": 2, "hold": 1}
+const MOVES := ["tap", "hold", "ball", "spear", "nova", "big"]
 
 
 func with(f: Dictionary, side: int, dt: float) -> void:
@@ -274,6 +377,10 @@ class Flight extends Node2D:
 		for part in 3:
 			var n := _quad(NOVA, size, foot, t, part != 1)
 			n.position = _seen(at) + Vector2(0, -0.25 if part == 2 else 0.25)
+			if part == 2:
+				# (well behind her: where she stands is not to the dot where the rules have its middle, and then it stood before her face)
+				n.position.y -= 4.0
+				n.get_child(0).position.y += 4.0
 			_tell(n, {&"part": part, &"reach": r, &"over": 0.6 if second else 1.0, &"t": 0.02, &"small": 1 if small else 0})
 			novas.append({"node": n, "t": 0.02, "dur": 1.15 if part == 1 else 0.72})
 		h.fx.glow(at.x, at.y, 70.0 + 40.0 * r, 0.3, 40)

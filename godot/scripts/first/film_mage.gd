@@ -106,6 +106,42 @@ func _staves() -> void:
 			M.get_viewport().get_texture().get_image().save_png("%s/wears_%s_%d.png" % [dir, u, k])
 		h.auto_dir = Vector2.ZERO
 		await _play(0.8)
+		print("FILM 0 held %.1f MB" % (h.first.file.held() if h.first != null else 0.0))
+	M.get_tree().quit()
+
+
+## `--part=places`: in the bag, on her card, standing and running in town (first/whole.gd has the Warrior's): <shots>/place_<where>.png
+func _places() -> void:
+	await M._wait(0.3)
+	if M.get_tree().process_frame.is_connected(_still):
+		M.get_tree().process_frame.disconnect(_still)
+	for n in M.get_children():
+		if n is CanvasLayer:
+			n.visible = true
+	M._inv.toggle()
+	M._inv.open_on(0)
+	M._inv._page = "gear"
+	await M._wait(0.5)
+	await _shot("place_bag")
+	M._inv.toggle()
+	await M._wait(0.1)
+	M.cards_up("floor1")
+	M._cards.get_child(0).pointer = Vector2(2, 2)
+	await M._wait(0.6)
+	await _shot("place_card")
+	M._cards.queue_free()
+	M._cards = null
+	M.get_tree().paused = false
+	M.go_to("town", "start")
+	await M._wait(1.6)
+	if M.talk_up():
+		M.talk.hide()
+	M.get_tree().paused = false
+	h = M.hero
+	await _play(0.3)
+	await _shot("place_town")
+	await _play(0.7, func(_t: float) -> void: h.auto_dir = Vector2(1.0, 0.25).normalized())
+	await _shot("place_townrun")
 	M.get_tree().quit()
 
 
@@ -214,6 +250,14 @@ func _three(small: Array, large: String, room_: Vector2, _taps: int, black: Colo
 	h.world = M._free_near(room - right * 1.6)
 	h._place()
 	h._turn(right)
+	if M._arg("part") == "tells":
+		black.visible = false
+		await _tells(front)
+		return
+	if M._arg("part") == "places":
+		black.visible = false
+		await _places()
+		return
 	if M._arg("part") == "finisher":
 		await _finisher(front)
 		return
@@ -394,4 +438,39 @@ func _finisher(front: Vector2) -> void:
 				print("FILM use %d: sweep %d, lands again %s" % [n, int(h.kit.sweep) + 1, h.cw.fin_live.get(0)])
 		h.auto_attack = false
 		await _go(1.5)
+	M.get_tree().quit()
+
+
+## (`--part=tells`: no film: which picture of which list is shown in each thirtieth of a second, on the log: her casts one after another, standing and going, and how she comes to rest)
+func _tells(front: Vector2) -> void:
+	for how in (Array(M._arg("lay").split(",")) if M._arg("lay") != "" else ["wave", "wave going", "wave once", "wave going on", "orb going", "mixed going", "ball", "spear", "orb", "nova", "roll"]):
+		var id: String = how.get_slice(" ", 0)
+		_tap_is(id if id in ["ball", "spear"] else "wave")
+		_hold_is(id if id in ["orb", "nova"] else "orb")
+		await _go(0.8)
+		var out := PackedStringArray()
+		var was := ""
+		for k in 150:
+			h.touch_aim = {0: h.world + front * 3.0, 1: h.world + front * 3.0}
+			h.auto_attack = id in ["wave", "ball", "spear"] and k < (88 if how != "wave once" else 3)
+			if id in ["orb", "nova"] and k < 4:
+				_casts_hold(h.world + front * 2.5)
+			# (a Wave, the Orb, a Wave, the Nova, hard on each other)
+			if id == "mixed":
+				h.auto_attack = k < 15 or k > 40 and k < 60
+				if k in [26, 80]:
+					_hold_is("orb" if k == 26 else "nova")
+					_casts_hold(h.world + front * 2.5)
+			if id == "roll" and k == 1:
+				h.auto_roll = h.world + front * 2.0
+			h.auto_dir = _on_screen(front.rotated(0.5)) if how.contains("going") and k < (120 if how != "wave going on" else 150) else Vector2.ZERO
+			await M.get_tree().process_frame
+			var n: String = str(h.first.now.get("name", "(today's list %d, %s)" % [h._list, h.first.name_of(h.art, h._list)])) if h.first != null else "-"
+			out.append(("%s:" % n if n != was else "") + str(h.first.now.get("i", -1)) + ("~%d/%d" % [h.kit._way_of(), h._list] if how.contains("going") else ""))
+			was = n
+			if id == "roll" and k in [17, 19, 24, 32, 39]:
+				await _shot("roll_%d" % k)
+		print("FILM 0 tells %s %s" % [how, " ".join(out)])
+		print("FILM 0 held %.1f MB" % h.first.file.held())
+		await _go(0.5)
 	M.get_tree().quit()
