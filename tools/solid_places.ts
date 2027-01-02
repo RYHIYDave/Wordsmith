@@ -150,7 +150,7 @@ export const PLACES: Record<string, Place> = {
   // (floor 3 again, the Stoker's: THE GREAT FURNACE, on the same four maps)
   furnace: {
     out: 'godot/assets/furnace_anew', layings: ['floor3v4', 'floor3v4_n1', 'floor3v4_n2', 'floor3v4_n3'], mist: GREAT.MIST, widest: 2048, deep: FURNACE_DEEP, deepMore: { mouths: MOUTHS }, rows: { glow: GREAT.GLOW, soot: GREAT.MIST },
-    lay: (name) => GREAT.layFurnace({ name, layout: read(`godot/assets/${name}/layout.json`), things: read('tools/iron_prison_things.json')[name].things }) as Laid,
+    lay: (name) => GREAT.layFurnace({ name, layout: read(`godot/assets/${name}/layout.json`) }) as Laid,
   },
   // (the coals of the Great Furnace alone, to look at)
   coals: { out: '', layings: ['heaps'], mist: 0, lay: () => layCoals() },

@@ -8,7 +8,7 @@ import { PLACES, read } from './solid_places';
 const out: Record<string, unknown> = {};
 let wrong = 0;
 for (const name of PLACES.furnace.layings) {
-  const L = read(`godot/assets/${name}/layout.json`), q = layFurnace({ name, layout: L, things: read('tools/iron_prison_things.json')[name].things }), m = q.more as any, W = m.ways as { open: number[]; shut: number[] };
+  const L = read(`godot/assets/${name}/layout.json`), q = layFurnace({ name, layout: L }), m = q.more as any, W = m.ways as { open: number[]; shut: number[] };
   out[String(L.seed)] = { name, face: m.face, plane: m.plane, centre: m.centre, open: W.open.sort((a, b) => a - b), shut: W.shut.sort((a, b) => a - b) };
   // (every door counted open: from the start to everything one must come to)
   const walk = Uint8Array.from(L.walk as number[]);
@@ -19,7 +19,7 @@ for (const name of PLACES.furnace.layings) {
   far[s] = 0;
   for (let i = 0; i < Q.length; i++) for (const o of [Q[i] - 1, Q[i] + 1, Q[i] - L.w, Q[i] + L.w]) if (o >= 0 && o < walk.length && walk[o] && far[o] < 0) (far[o] = far[Q[i]] + 1), Q.push(o);
   const say = (what: string, x: number, y: number, by = 1): void => { let ok = false; for (let j = -by; j <= by; j++) for (let i = -by; i <= by; i++) if (far[(Math.floor(y) + j) * L.w + Math.floor(x) + i] >= 0) ok = true; if (!ok) { wrong++; console.log(`WRONG ${name}: ${what} at ${x}, ${y} cannot be come to`); } };
-  for (const p of L.props) if (p.kind !== 'gone' && p.i !== L.furnace.crank) say(p.kind, p.x, p.y);
+  for (const p of L.props) if (p.kind !== 'gone' && p.i !== L.furnace?.crank) say(p.kind, p.x, p.y);
   const M = read(`godot/assets/${name}/monsters.json`).monsters as any[], under = M.filter((k) => !k.boss && k.kind !== 'stoker' && W.shut.includes(Math.floor(k.y) * L.w + Math.floor(k.x)));
   for (const k of under) console.log(`  ${name}: ${k.kind} at ${k.x}, ${k.y} stands in something new`);
   for (const r of L.rooms) say(`room ${r.id}`, r.x + r.w / 2, r.y + r.h / 2, 3);

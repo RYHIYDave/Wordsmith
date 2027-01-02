@@ -429,3 +429,5 @@ export function cell(q: Where): void {
   hot(q, 1, 1.1, 0.7, 0.75);
 }
 void box; void capsule; void SOOT; void BONE; void COAL; void S;
+/** Which room is which, by the name its map gives it (tools/great_furnace_maps.ts). */
+export const ROOM: Record<string, (q: Where) => void> = { ash: ashYard, store: coalStore, tubs: tubYard, mouths: rowOfMouths, bellows: bellowsRoom, cages, chutes, tools: toolRoom, tank: waterTank, clinker, mending, sleepers, den };
