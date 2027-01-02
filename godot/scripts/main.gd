@@ -1402,6 +1402,9 @@ func _ready() -> void:
 	if _arg("brawleranew") != "":
 		BakedHero.BRAWLER_ANEW = _arg("brawleranew") == "1"
 	# (HIS LIGHT BEHIND HIM, hero.gd HERO_GLOW_BEHIND, off: --heroglowbehind=1 on for a run)
+	# (SCALD'S STEAM DRAWN ANEW, fx_melds3.gd STEAM, 0 till he has picked its strength: --steam=1, 2 or 3)
+	if _arg("steam") != "":
+		preload("res://scripts/fx_melds3.gd").STEAM = clampi(int(_arg("steam")), 0, 3)
 	if _arg("heroglowbehind") != "":
 		preload("res://scripts/hero.gd").HERO_GLOW_BEHIND = _arg("heroglowbehind") == "1"
 	if _arg("crestfew") != "":

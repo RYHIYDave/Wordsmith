@@ -56,6 +56,15 @@ const TABLE := {
 }
 const CLOUDED := ["thunderhead", "hail", "greenstorm", "fumes", "rot", "coldmist", "crackle", "boil"]
 
+## SCALD'S STEAM DRAWN ANEW (tools/steam_paint.py): torn veils that rise and drift, in place of the round puffs. 0 the puffs; 1 thin, 2 middling, 3 thick (`--steam=1|2|3`)
+static var STEAM := 0
+const VEIL := Vector2(112, 100)
+const VEIL_FRAMES := 20
+const VEIL_KINDS := 3
+## (how many over a small patch and a large one, a tile's breadth of reach; how solid)
+const STEAMS := [[], [1, 2.0, 0.6], [2, 3.0, 0.85], [2, 4.5, 1.0]]
+static var _veils: Texture2D = null
+
 var fx
 ## THE RULES' STATE AS LAST READ (`read`), in the game's names:
 ##   hero: {x, y, meld: [3], meldBehind: [3], heat: [3], hits: [3]}
@@ -1700,6 +1709,34 @@ func _fog(c, z: Dictionary, t: float, cols: PackedColorArray, n: int, size: floa
 	_alpha(1.0)
 
 
+## Scald's steam anew: veils of it stand over the patch, the farthest first, each at a place of its own in its round; thin where he stands, so that the player never loses him.
+func _steam(c, z: Dictionary, t: float, small: bool, him: Vector2) -> void:
+	if c == null:
+		return
+	if _veils == null:
+		_veils = load("res://assets/fx/steam_wisps.png")
+	var how: Array = STEAMS[STEAM]
+	var seed: int = shape_of(z)["seed"]
+	var zr: float = z["r"]
+	var left: float = z["dur"] - z["t"]
+	var k := minf(1.0, float(z["t"]) / 0.5) * clampf(left / 0.9, 0.0, 1.0)
+	var n: int = how[0] if small else maxi(3, int(R(float(how[1]) * zr)))
+	var a0 := _h(seed, 31) * TAU
+	var on: Array = []
+	for i in n:
+		var a := a0 + i * 2.39996
+		var d := zr * 0.72 * sqrt((i + 0.35) / n)
+		on.append([R(_wx(z["x"] + cos(a) * d, z["y"] + sin(a) * d)), R(_wy(z["x"] + cos(a) * d, z["y"] + sin(a) * d)), i])
+	on.sort_custom(func(p, q): return p[1] < q[1])
+	for o: Array in on:
+		var i: int = o[2]
+		var f := int((t * (0.42 + 0.1 * _h(i, seed, 3)) + _h(i, seed, 4)) * VEIL_FRAMES) % VEIL_FRAMES
+		var near := Vector2((o[0] - him.x), (o[1] - him.y) * 1.6).length()
+		var al: float = k * float(how[2]) * lerpf(0.4, 1.0, smoothstep(18.0, 46.0, near))
+		var w := VEIL.x if (i + seed) % 2 == 0 else -VEIL.x
+		c.draw_texture_rect_region(_veils, Rect2(o[0] - VEIL.x * 0.5, o[1] - VEIL.y + 8.0, w, VEIL.y), Rect2(f * VEIL.x, ((i + seed) % VEIL_KINDS) * VEIL.y, VEIL.x, VEIL.y), Color(1, 1, 1, al))
+
+
 func draw_air(c) -> void:
 	if view.is_empty():
 		return
@@ -1790,6 +1827,9 @@ func draw_air(c) -> void:
 			_alpha(1.0)
 		elif look == "boil":
 			# steam rolling up thick off it, warm white and cold blue together
+			if STEAM > 0:
+				_steam(c, z, t, small, Vector2(hx, hy))
+				continue
 			var C: PackedColorArray = RAMP["scald"]
 			var fade := _fade_of(z)
 			var n := int(R((6.0 if small else 12.0) + zr * 5.0))
