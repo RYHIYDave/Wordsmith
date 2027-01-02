@@ -500,9 +500,11 @@ func _deliver(i: int, from: Vector2, to: Vector2, frac: float, primary: bool) ->
 ## whoever stands there: their fires are out already. Flame in front of it leaves them burning after, with Flame's own fire.
 ## (HIS TREE. `second`: Twice Damned's, on the same ground: it pays its share of the Burn left then and puts none
 ## out; the throw is its, not the first's.
-## Hell on Earth: no fire goes out, and the ring sinks by half its way only. Pyre: whoever it kills explodes.)
+## Hell on Earth: the whole of the Blaze burnt out at once, three times as hard. Pyre: whoever it kills explodes.)
 func _rip(at: Vector2, rad: float, frac: float, n: int, echo: bool, second := false) -> void:
-	var stays: bool = second or h.has("dmearth")
+	var stays: bool = second
+	if h.has("dmearth"):
+		frac *= float(Tree20.N["earth"])
 	var fallen: Array = []
 	var D: Dictionary = N["damning"]
 	var them: Array = []
@@ -523,7 +525,7 @@ func _rip(at: Vector2, rad: float, frac: float, n: int, echo: bool, second := fa
 	for m in them:
 		if not is_instance_valid(m) or m.dead:
 			continue
-		var owed: float = (m.burn_dps * (minf(m.burn_t, float(N["burn"]["secs"])) if m.burn_t > 100.0 else m.burn_t) if m.burn_t > 0.0 else 0.0) * (float(Tree20.N["twice"]["share"]) if second else 1.0)
+		var owed: float = (m.burn_dps * (minf(m.burn_t, float(N["burn"]["secs"])) if m.burn_t > 100.0 else m.burn_t) if m.burn_t > 0.0 else 0.0) * (float(Tree20.N["twice"]["share"]) if second else 1.0) * (float(Tree20.N["earth"]) if h.has("dmearth") else 1.0)
 		h.hit_monster(m, 1, frac, hits >= 3)
 		hits += 1
 		var relit: float = _flame_of(1, h.avg_hit(1, frac))
@@ -556,7 +558,7 @@ func _rip(at: Vector2, rad: float, frac: float, n: int, echo: bool, second := fa
 			h.city.pull_in(1, at, rad, false)
 	h._break_props(1, at, rad * 0.6)
 	if not again:
-		blaze = maxf(least(), blaze * (1.0 - float(Tree20.N["earth"]))) if h.has("dmearth") else least()
+		blaze = least()
 		hot = false
 		# (a moment before the ring lights them again: the fires are seen to be out)
 		_tick_t = maxf(_tick_t, 0.6)
