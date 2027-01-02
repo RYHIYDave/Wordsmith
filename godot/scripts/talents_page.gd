@@ -316,6 +316,9 @@ func _rune_of(tree: Dictionary, t: Dictionary) -> Dictionary:
 		return {"rows": MOVE_RUNE[t["id"]], "color": T["text"], "glow": WHITE}
 	if t["id"] == "runstart":
 		return {"rows": BOOT, "color": color, "glow": WHITE}
+	# (Poison Traps: the trap's jaws, in Poison's colour)
+	if t["id"] == "poisontraps":
+		return {"rows": JAWS, "color": _word_rune("poison")["color"], "glow": WHITE}
 	for f in tree["figures"]:
 		if f["kind"] == "globe" and f.get("fire") == t["id"]:
 			return {"rows": FLAME, "color": color, "glow": WHITE}

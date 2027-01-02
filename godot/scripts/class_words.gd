@@ -764,6 +764,9 @@ func struck(m, i: int, r: Dictionary) -> void:
 	if float(r.get("smoke", 0.0)) > 0.0:
 		var k: float = float(r["smoke"]) * (float(S()["boss"]) if smoke_boss(m) else 1.0)
 		var fresh: bool = not smoked.has(m.get_instance_id())
+		# (fresh in it, it lays about itself at once: turns)
+		if fresh and turns(m) < 0 and not smoke_boss(m):
+			m._cd = minf(m._cd, 0.1)
 		smoked[m.get_instance_id()] = {"m": m, "t": float(S()["secs"]) * float(r.get("last", 1.0)), "k": k, "i": i}
 		# (THE CLASS MELDS: which move Smoked it, and when, for their twists)
 		if cm != null:

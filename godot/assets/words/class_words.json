@@ -30,8 +30,8 @@
    "attr": "dex",
    "element": null,
    "about": "The word of the blast's black breath. What cannot see you cannot strike you.",
-   "frontText": "On hit, apply Smoke. Smoke: for 3 seconds, the enemy strikes the nearest enemy instead of you, for 100% of your attack damage. Smoked enemies lose sight of you beyond 2m and miss 40% of attacks.",
-   "behindText": "Leaves a Smoke Cloud for 4 seconds. Smoke Cloud: enemies inside strike the nearest enemy instead of you, for 100% of your attack damage. While you stand inside, enemies outside cannot target you.",
+   "frontText": "On hit, apply Smoke. Smoke: for 3 seconds, the enemy strikes the nearest enemy instead of you, for 200% of your attack damage. Smoked enemies lose sight of you beyond 2m and miss 40% of attacks.",
+   "behindText": "Leaves a Smoke Cloud for 4 seconds. Smoke Cloud: enemies inside strike the nearest enemy instead of you, for 200% of your attack damage. While you stand inside, enemies outside cannot target you.",
    "monsterText": "On hit, blinds you for 1.5 seconds."
   },
   "charging": {
@@ -437,7 +437,7 @@
   ]
  },
  "smoke": {
-  "turn": 1.0, "near": 2.5,
+  "turn": 2.0, "near": 2.5,
   "secs": 3,
   "sight": 2,
   "miss": 0.4,
