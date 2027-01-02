@@ -99,16 +99,23 @@ const WHISTLE: Key[] = [
 ];
 
 // --- DRAGONS -------------------------------------------------------------------------------------------------------------------------------------
-const STRAP = hand(8.6, -2.6, -6.4, 0.1, 1, -0.45), WIDE = { ...L(13, 9, 24), ...R(-15, -9, -42) };
-const BRACE: Partial<Num> = { ...T(-2, -10, 10, -8, 12, 8, 8), ...look(5, -4), ...WIDE, ...STRAP, lid: 1 };
-const SHAKEN: Partial<Num> = { ...T(-9, -8, 6, -4, -12, -10, 6), ...look(3, -6), ...L(15, 9, 24, -24), ...R(-14, -9, -42, -4), ...STRAP, lid: 1 };
-const OPEN: Key[] = [{ at: 0 }, { at: 4, ...T(-3, -5, 12, 2, 2, 0, 14), ...look(8, -10), ...L(6, 9, 28, 0, 4), ...R(-6, -6, -24), ...hand(8, 8, -11, 0.2, 1, -0.2), lid: 0.5, up: 3, says: { mouth: 1 } }, { at: 7, ...BRACE, pz: -11.5, up: -2 }, { at: 10, ...BRACE }];
-const aim = (k: number): Num => { const b = Math.sin(k * Math.PI * 2), c = Math.cos(k * Math.PI * 2); return { ...REST, ...BRACE, pz: -10 + 0.7 * b, twist: -8 + 1.6 * c, bend: 8 - 0.8 * b, up: 0.5 * b } as Num; };
-/** Eight dragons, one every two pictures from the third on: each throws her chest back and lifts her toes, now over the one side, now over the other, and she comes half back from it; the whole of her goes further back. */
-const KICKS: Key[] = [{ at: 0, ...BRACE }, { at: 2, ...BRACE, px: 2, pz: -11, pitch: 17, says: { mouth: 1 } }, ...Array.from({ length: 8 }, (_, i): Key[] => { const s = i % 2 ? 1 : -1, g = Math.min(1, i / 5); return [
-  { at: 3 + 2 * i, ...SHAKEN, px: -8 - 5 * g, pitch: -10 - 9 * g, bend: -9 - 7 * g, side: 6 + 6 * s, yaw: 6 + 5 * s, twist: -4 + 5 * s, up: -2.5, back: 1.5, says: { eyes: i % 3 === 1 ? 0 : 1, mouth: 3 } },
-  { at: 4 + 2 * i, ...SHAKEN, px: -4 - 4 * g, pitch: -1 - 10 * g, bend: -3 - 6 * g, side: 6 + 2 * s, yaw: 6 + 2 * s, up: 2.5, lfp: -13, lfz: toes(-13) }]; }).flat(), { at: 21, ...SHAKEN, pitch: -4, px: -6 }];
-const SHUT: Key[] = [{ at: 0, ...SHAKEN, pitch: -5, bend: -6, px: -6, says: { mouth: 1 } }, { at: 4, ...T(6, -7, 8, -2, 12, 6, 10), ...look(8, -10), ...L(12, 9, 26), ...R(-12, -8, -34, 20), ...hand(8, 2, -11, 0.2, 1, -0.2), lid: 0.6, up: 2, says: { mouth: 2 } }, { at: 7, ...T(3, -5, 8, -3, 5, 2, 16), ...L(4, 8.5, 30, 0, 3), ...R(-5, -6, -20), ...hand(6, 9, -14, 0, 1, 0), lid: 0, up: -1.5, says: { mouth: 1 } }, { at: 10 }];
+const STRAP = hand(8.6, -2.6, -6.4, 0.1, 1, -0.45);
+const SPREAD = { ...L(15, 12, 30), ...R(-17, -13, -52) };
+const BRACE: Partial<Num> = { ...T(-2, -13, 10, -8, 14, 9, 8), ...look(5, -4), ...SPREAD, ...STRAP, lid: 1 };
+const SHAKEN: Partial<Num> = { ...T(-5, -13, 6, -4, 0, 0, 6), ...look(3, -6), ...SPREAD, ...STRAP, lid: 1 };
+const OPEN: Key[] = [{ at: 0 }, { at: 4, ...T(-3, -5, 12, 2, 2, 0, 14), ...look(8, -10), ...L(6, 9, 28, 0, 4), ...R(-6, -6, -24), ...hand(8, 8, -11, 0.2, 1, -0.2), lid: 0.5, up: 3, says: { mouth: 1 } }, { at: 7, ...BRACE, pz: -15, up: -2 }, { at: 10, ...BRACE }];
+const aim = (k: number): Num => { const b = Math.sin(k * Math.PI * 2), c = Math.cos(k * Math.PI * 2); return { ...REST, ...BRACE, pz: -13 + 0.8 * b, twist: -8 + 1.6 * c, bend: 9 - 0.8 * b, up: 0.5 * b } as Num; };
+/** EIGHT DRAGONS, one every two pictures from the third on. Each whips her whole spine back, her heels plough, and she catches herself; no two alike: over the one side, over the other, straight back with a foot torn off the
+ *  floor; the last nearly sits her down, and she comes up grinning. [how far back, down, hips turned, chest turned, tipped back, bent back, to her right, her left toes up, her right foot: up off the floor, its toes] */
+const EIGHT: readonly (readonly [number, number, number, number, number, number, number, number, number, number])[] = [
+  [-7, -13, 14, 8, -13, -12, -18, -24, 0, 0], [-10, -15, 0, -10, -12, -14, 23, -12, 0, -14], [-13, -11, 6, 0, -25, -18, 8, -34, 0, 0], [-8, -18, 13, 7, -12, -10, -21, -20, 5, -16],
+  [-11, -14, -4, -10, -13, -14, 25, -36, 0, 0], [-14, -20, 2, 2, -24, -12, 2, -10, 0, -22], [-10, -13, 8, 4, -14, -14, -17, -38, 7, 10], [-17, -25, 4, -2, -25, -12, 10, -34, 0, 0]];
+const KICKS: Key[] = [{ at: 0, ...BRACE }, { at: 2, ...BRACE, px: 3, pz: -14, pitch: 20, says: { mouth: 1 } }, ...EIGHT.flatMap(([px, pz, yaw, twist, pitch, bend, side, l, up, r], i): Key[] => { const n = EIGHT[Math.min(7, i + 1)], m = (a: number, b: number, c: number): number => (a + b) * 0.25 + c * 0.5; return [
+  { at: 3 + 2 * i, ...SHAKEN, px, py: -side * 0.2, roll: side * 0.25, pz, yaw, twist, pitch, bend, side, ...L(17, 12, 30, l), ...R(-18, -13, -52, r, up), ...look(6 + (i % 3) * 5, side > 12 ? -14 : side < -12 ? 12 : 0), up: -3.5, back: 2, bounce: 4, says: { eyes: i % 3 === 1 ? 0 : 1, mouth: 3 } },
+  // (caught: forward over her feet again, a little lower each time)
+  ...(i < 7 ? [{ at: 4 + 2 * i, ...SHAKEN, px: m(px, n[0], -2), py: -(side + n[6]) * 0.08, roll: (side + n[6]) * 0.1, pz: m(pz, n[1], -16), yaw: m(yaw, n[2], 6), twist: m(twist, n[3], -4), pitch: m(pitch, n[4], 7), bend: m(bend, n[5], 4), side: (side + n[6]) * 0.45, ...L(15, 12, 30, l * 0.3), ...R(-17, -13, -52, r * 0.3, up * 0.4), up: 3, back: -0.5, bounce: -2 }] : [])]; }),
+  { at: 18.6, ...SHAKEN, px: -12, pz: -23, pitch: -10, bend: -4, up: 2, says: { eyes: 1, mouth: 1 } }, { at: 21, ...SHAKEN }];
+const SHUT: Key[] = [{ at: 0, ...SHAKEN, says: { mouth: 1 } }, { at: 4, ...T(6, -7, 8, -2, 12, 6, 10), ...look(8, -10), ...L(12, 9, 26), ...R(-12, -8, -34, 20), ...hand(8, 2, -11, 0.2, 1, -0.2), lid: 0.6, up: 2, says: { mouth: 2 } }, { at: 7, ...T(3, -5, 8, -3, 5, 2, 16), ...L(4, 8.5, 30, 0, 3), ...R(-5, -6, -20), ...hand(6, 9, -14, 0, 1, 0), lid: 0, up: -1.5, says: { mouth: 1 } }, { at: 10 }];
 
 // --- STRUCK, FALLEN, ROLLED ------------------------------------------------------------------------------------------------------------------------
 const STRUCK_F: Key[] = [{ at: 0 }, { at: 3.6, ...T(-9, -8, 8, 6, -14, -10, 12), ...look(-8, 6), ...L(-15, 9, 44), ...R(5, -6, -8, -14), ...hand(8, 12, -8, 0, 1, -0.3), up: -2, says: { left: 0.35, mouth: 3, eyes: 0 } }, { at: 6.5, ...T(-9, -9, 4, 2, 6, 10, 14), ...look(2, 2), ...L(-15, 9, 44), ...R(5, -6, -8), ...hand(8, 10, -13, -0.3, 1, -0.3), up: 1.5, says: { eyes: 1, left: 0 } }, { at: 12, says: { mouth: 1 } }];
@@ -165,14 +172,14 @@ export const DEEDS: Record<string, Deed> = {
   tap1: deed(37, TAP, { hit: 11, from: true, home: true, parts: [[0, 6.4], [11, 17], [17, 23], [26, 36]] }), tap2: deed(40, AGAIN, { hit: 14, home: true, parts: [[0, 9.4], [14, 20], [20, 26], [29, 39]] }), tap3: deed(38, ANEW, { hit: 12, home: true, parts: [[0, 7.4], [12, 18], [18, 24], [27, 37]] }),
   hold: deed(38, WHISTLE, { hit: 8, from: true, home: true, parts: [[14, 23.5], [27, 37]] }),
   sv_in: deed(11, OPEN, { from: true }), sv_aim: { n: 12, fps: 15, loop: true, nums: (i) => aim(i / 12), say: () => ({ left: 0, palm: [0.35, 0, 1], eyes: 1, mouth: 1 }) },
-  sv_kick: deed(22, KICKS), sv_out: deed(11, SHUT, { home: true }),
+  sv_kick: deed(22, KICKS, { fly: (i) => ({ gust: [170, 260 * (Math.floor((i - 3) / 2) % 2 ? 1 : -1), -60], low: 0.6, bow: 0 }) }), sv_out: deed(11, SHUT, { home: true }),
   ...Object.fromEntries(([['sv_go0', 0], ['sv_goL1', 45], ['sv_goL2', 90], ['sv_goR1', -45], ['sv_goR2', -90]] as const).map(([n, to]) => [n, aimWalk(to)])),
   ...Object.fromEntries([0, 1, 2, 3].map((k) => [`tap${k + 1}_walk0`, runFling(0, k / 4)])), ...Object.fromEntries([90, 180, -90].flatMap((to, w) => [[`tap1_walk${w + 1}`, runFling(to, 0)], [`tap3_walk${w + 1}`, runFling(to, 0.5)]])),
   run_in: into, ...Object.fromEntries([0, 1, 2, 3].map((k) => [`run_out${k}`, outOf(k / 4)])),
   struck_f: deed(13, STRUCK_F, { from: true, home: true }), struck_b: deed(13, STRUCK_B, { from: true, home: true }), fall: deed(51, FALLS, { from: true }), roll: deed(14, ROLLS, { home: true }),
 };
 /** The further she bends over, the more her tail is only heavy: it lies along her back and streams behind her, it does not stand up from the knot. */
-const heavy = (f: Flight, s: Skeleton): Flight => { const k = clamp((s.upper[0][2] + 0.12) / -0.5), g = f.gust ?? [-165, 30, 30]; return { ...f, low: (f.low ?? 0) + 1.1 * k, bow: (f.bow ?? 0) * (1 - k), gust: [g[0] - 90 * k, g[1] * (1 - 0.4 * k), g[2] * (1 - k) - 30 * k] }; };
+const heavy = (f: Flight, s: Skeleton): Flight => { const k = clamp((s.upper[0][2] + 0.12) / -0.5), g = f.gust ?? [-165, 30, 30]; return { ...f, under: 11, low: (f.low ?? 0) + 1.1 * k, bow: (f.bow ?? 0) * (1 - k), gust: [g[0] - 90 * k, g[1] * (1 - 0.4 * k), g[2] * (1 - k) - 30 * k] }; };
 /** One picture of hers: her bones, her hair, what the painter is told. */
 export interface Shown { q: Bones; s: Skeleton; n: Num; around: TfAround }
 const SHOWN = new Map<string, Shown[]>(), SLIDE = 3;
@@ -188,9 +195,9 @@ export function shown(name: string): Shown[] {
     const run = name === 'run', n = run ? 16 : 24, N = run ? RUNN : STANDN, secs = run ? RUN : 2, at = run ? HELD.run : HELD.stand, fly = run ? HELD.tailRun! : HELD.tail!, air = run ? HELD.blow : HELD.wind, per = Math.round((secs / n) * 240), m = new Mane(solve(B, at(0) as Posed)); out = [];
     for (let r = 0; r < 5; r++) for (let i = 0; i < n * per; i++) { const k = i / (n * per), q = at(k), s = solve(B, q as Posed); m.step(s, secs / (n * per), air(k), fly(k)); if (r === 4 && i % per === 0) out.push({ q, s, n: N[i / per], around: { ...easy(i / per, n), mane: m.locks(), slide: SLIDE, wheel: i / per / n } }); }
   } else {
-    const d = DEEDS[name], fps = d.fps ?? 30, sub2 = 8, dt = 1 / fps / sub2, last = d.n - 1, sk = (i: number): Skeleton => solve(B, bonesOf(d.nums(i)) as Posed), air = d.runs ? HELD.blow : HELD.wind, fly = d.runs ? HELD.tailRun! : HELD.tail!, rest = shown('stand')[0].around.mane as Lock[], sr = shown('stand')[0].s;
+    const d = DEEDS[name], fps = d.fps ?? 30, sub2 = 8, dt = 1 / fps / sub2, last = d.n - 1, sk = (i: number): Skeleton => solve(B, bonesOf(d.nums(i)) as Posed), air = d.runs ? HELD.blow : HELD.wind, fly = d.runs ? HELD.tailRun! : HELD.tail!, blown = d.fly, rest = shown('stand')[0].around.mane as Lock[], sr = shown('stand')[0].s;
     const s0 = sk(0), m = new Mane(s0), lap = (i: number): number => (d.loop ? ((i % d.n) + d.n) % d.n : clamp(i, 0, last)); out = [];
-    const on = (i: number): void => { for (let j = 0; j < sub2; j++) { const u = sk(lap(i + (j + 1) / sub2)), w = sub(Mane.tie(u).p, Mane.tie(sk(lap(i + j / sub2))).p); m.along([w[0] * 0.35, w[1] * 0.35, w[2]]); m.step(u, dt * QUICK, air((i / 30) % 1), heavy(fly((i / 30) % 1), sk(lap(i)))); } };
+    const on = (i: number): void => { for (let j = 0; j < sub2; j++) { const u = sk(lap(i + (j + 1) / sub2)), w = sub(Mane.tie(u).p, Mane.tie(sk(lap(i + j / sub2))).p); m.along([w[0] * (blown ? 0 : 0.35), w[1] * (blown ? 0 : 0.35), w[2]]); m.step(u, dt * QUICK, air((i / 30) % 1), blown && i > 3 ? { ...blown(i), under: 9 } : heavy(fly((i / 30) % 1), sk(lap(i)))); } };
     for (let i = d.loop ? -3 * d.n : -40; i < 0; i++) on(d.loop ? i : -1);
     for (let i = 0; i < d.n; i++) {
       const q = bonesOf(d.nums(i)), s = solve(B, q as Posed), v = d.nums(i); let mane = m.locks();

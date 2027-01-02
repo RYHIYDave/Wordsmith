@@ -42,7 +42,7 @@ const STRANDS: readonly { a: number; r: number; to: number; w: number; off: numb
 
 /** HOW THE TAIL FLIES: `gust`, its own air, where that is not the air of her short locks; `low`, how far it bows down as it leaves the knot (0: it springs up out of it; 0.6: straight back); `bow`, how much it is
  * borne up near the knot and drawn down at its end; `long`, so many times its length at rest (it streams out when she runs); `wave`, a wave that runs through it to its end: which way and how hard, how many at once, where in its beat. */
-export interface Flight { gust?: V3; low?: number; bow?: number; long?: number; wave?: { by: V3; many: number; at: number } }
+export interface Flight { gust?: V3; low?: number; bow?: number; long?: number; /** it never stands up over her head: from the knot its ceiling comes down to her shoulders within four joints (so many dots under the knot) */ under?: number; wave?: { by: V3; many: number; at: number } }
 
 export class Mane {
   private p: V3[][];
@@ -69,7 +69,7 @@ export class Mane {
   }
   /** `dt` on: her head where it now is, the air going by (lengths a second); `fly`: how the tail flies in it, where it is not left to the wind alone. */
   step(s: Skeleton, dt: number, wind: V3 = [0, 0, 0], fly: Flight = {}): void {
-    const { gust = wind, low = 0, bow = 0, long = 1, wave } = fly;
+    const { gust = wind, low = 0, bow = 0, long = 1, wave, under } = fly;
     this.s = s;
     SMALL.forEach((g, l) => {
       const want = Mane.rest(g, s), p = this.p[l], v = this.v[l], seg = g.long / (N - 1);
@@ -109,6 +109,7 @@ export class Mane {
         const b = sub(q[i], bc), x = dot(b, u0) / h[0], y = dot(b, u1) / h[1], z = dot(b, u2) / h[2], m = Math.pow(x ** 4 + y ** 4 + z ** 4, 0.25);
         // (out of the engine by the back or over its top, never forward through her)
         if (m < 1) { const e = Math.min(x, -0.05), g = Math.pow(e ** 4 + z ** 4, 0.25), f = Math.pow(Math.max(0, 1 - y ** 4), 0.25) / g; q[i] = at3(at3(at3(bc, u1, y * h[1]), u0, e * f * h[0]), u2, z * f * h[2]); }
+        if (under !== undefined) { const top = root[2] + 2 - under * Math.min(1, (i - 1) / 3); if (q[i][2] > top) q[i] = [q[i][0], q[i][1], top]; }
         if (q[i][2] < 3) q[i] = [q[i][0], q[i][1], 3];
       }
     }

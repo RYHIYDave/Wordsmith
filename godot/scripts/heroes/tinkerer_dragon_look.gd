@@ -17,6 +17,7 @@ const BACK := [0.0, -6.0, -6.0, 0.0, 0.0, -6.0, -6.0, 0.0]
 const BACKS := [SIDEWAYS, BEHIND, BACK, SIDEWAYS, SIDEWAYS, BEHIND, BACK, SIDEWAYS]
 const ON := [-1.0, 3.0, 0.0, 0.0, -2.0, 3.0, 0.0, -2.0]
 const FOOT := 15.5
+const APART := 9.0
 ## A tile's length in the painters' own measure, dots.
 const TILE := 39.19
 ## The places a dragon finds on a body: across it (a share of its width) and up it (of its height); by how many there is room for.
@@ -274,7 +275,8 @@ func _burrow(n: int, o: float) -> Array:
 	var B: Array = D["basis"][str(side)]
 	var a := deg_to_rad(float(FAN[n]) * o)
 	var x := -3.0 + float(BACKS[side][n]) * minf(1.0, o)
-	var y := sin(a) * FOOT
+	# (THE HEROES FIRST: drawn new, the rack opens over both her shoulders and leaves her head free)
+	var y := sin(a) * FOOT + (signf(float(FAN[n])) * APART * minf(1.0, o) if _hers() != null else 0.0)
 	var z := cos(a) * FOOT
 	var near := n
 	if o < 0.95:
