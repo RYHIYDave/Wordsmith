@@ -18,7 +18,7 @@ const Answers := preload("res://scripts/first/answers.gd")
 ## words); not in it: that hero exactly as he was, rules and all. After a change: `python3 tools/old_files.py` and `python3 tools/waiting_files.py` (the old pictures of who is in leave the app, the new
 ## ones of who is not stay out of it).
 ## FOR A TEST, on the command line: `--heroesfirst=mage,spellslinger` these too; `=1` every hero who has a file; `=0` nobody, the list or not.
-const IN: Array[String] = ["brawler", "assassin", "spellslinger", "warrior", "mage"]
+const IN: Array[String] = ["brawler", "assassin", "spellslinger", "warrior", "mage", "ranger"]
 const DIR := "res://assets/first"
 ## How tall a hero was, sole to crown, and how many of his dots go to a tile of the floor.
 const WAS := 58.0
