@@ -869,6 +869,11 @@ func _ball_burst(p: Dictionary, m) -> void:
 				lit.append(o)
 			h.hit_monster(o, i, float(p["dmg"]) * float(B["share"]), true)
 	h._break_props(i, m.world, rad)
+	# (a Wave goes on through them and lays its words' ground along its whole way; the comet stops here: what it has left of it lies round its burst)
+	if r["zone"] != null and h.wakes != null and is_instance_valid(h.wakes):
+		var u := Vector2(p["vx"], p["vy"]).normalized()
+		for a in [-1.1, 0.0, 1.1]:
+			h.wakes.add_ground(r["zone"], i, m.world + u.rotated(a) * rad * 0.65, 0.8, h.ground_hit(i, float(p["dmg"])), Melds.ground_of(r), Melds.ground_also(r))
 	# (and once more for every burning enemy it touched, where that one stands: one after another, each strikes all round it, and it)
 	for k in mini(lit.size(), int(B["most"])):
 		var at: Vector2 = lit[k].world
