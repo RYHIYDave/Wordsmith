@@ -1,0 +1,21 @@
+## THE WARPS, FILMED (`--only=warps --what=film --warp=chains --fair=12:canyon --cls=ranger --till=boss`, with Godot's own --write-movie, WS_AUTORUN_CAP the seconds): a warped
+## floor played by the hand of check_run_time.gd, from where there is something of the warp to see: in the thick of it; by a pack of Chained Foes.
+extends "res://scripts/check_portal_fair.gd"
+
+
+func _play(f: int, life_k: float) -> Dictionary:
+	var L: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and not m.boss and (M.Warps.here != "chains" or m.chained == 1))
+	var best = null
+	var most := -1
+	for a in L:
+		var n: int = L.filter(func(b): return a.world.distance_squared_to(b.world) < 36.0).size()
+		if n > most:
+			most = n
+			best = a
+	h.world = M._free_near(best.world + Vector2(6.5, 2.0))
+	h._place()
+	if M._hud != null:
+		M._hud.floor_card = {}
+	await M._wait(0.4)
+	print("WARPSFILM begins at frame %d: %d of them" % [Engine.get_process_frames(), most])
+	return await super(f, life_k)

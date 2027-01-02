@@ -2,12 +2,14 @@
 ##   roll    ten thousand floors dealt: none to floor 5, a third from 6 to 20, all past 20, none in the last hall, never the same twice running, none of a mechanic not met
 ##   kept    the offer and the choice written and read back; an old save
 ##   look    (with a screen; `--warp=chains --card=quarry --lv=7`) the portal touched with a real touch, the choice, a tap beside it, the warped floor taken, the line on arrival
+##   chest   the chest of BOUNTY, shut and opened, after the app is closed and the floor picked up again
 ##   count   (`--warp=... --cards=quarry,ward --lv=12`) each card laid plain and warped: who is on it, how many of each, how long it took, memory
 extends RefCounted
 
 const Save := preload("res://scripts/save.gd")
 const PR := preload("res://scripts/portal_run.gd")
 const W := preload("res://scripts/warps.gd")
+const FK := preload("res://scripts/floor_keep.gd")
 var M
 var h
 var n := 0
@@ -26,7 +28,7 @@ func run(main, hero, _dir: String) -> void:
 	M = main
 	h = hero
 	# (nobody looks between the pictures; it needs --fixed-fps, and goes should the game ever get GPU particles)
-	if DisplayServer.get_name() != "headless":
+	if DisplayServer.get_name() != "headless" and M._arg("film") != "1":
 		RenderingServer.render_loop_enabled = false
 	for w in (M._arg("what") if M._arg("what") != "" else "roll,kept").split(","):
 		await call("_" + w)
@@ -115,6 +117,60 @@ func _kept() -> void:
 	W.force = was
 
 
+## (check_warps_film.gd)
+func _film() -> void:
+	await load("res://scripts/check_warps_film.gd").new().run(M, h, M._arg("shots"))
+
+
+func _chest() -> void:
+
+	var was: String = W.force
+	W.force = "bounty"
+	_put(12, "quarry")
+	for step in 4:
+		if step == 0:
+			M.visit_next = 1234
+			M.go_warp("floor%d" % PR.floor_of(M))
+			await M._wait(0.5)
+		else:
+			# (the app gone, and begun again)
+			M._build(M.home_place(), "start")
+			await M._wait(0.3)
+			Save.restore_run(M, kept)
+			var k: Dictionary = FK.begin(M, kept)
+			if not _line(not k.is_empty(), "opened again on %s" % k.get("place", "nothing")):
+				return
+			M._build(str(k["place"]), "start")
+			FK.put_back(M, k)
+			await M._wait(0.3)
+		var B = W._bounty
+		var here: Array = M.map.props.filter(func(p): return p.get("bounty", false))
+		match step:
+			0:
+				_kill(B.marks[0]["m"])
+				await M._wait(0.3)
+			1:
+				_line(B.fell == 1 and here.is_empty(), "one fallen, closed and opened: %d fallen, no chest" % B.fell)
+				for q in B.marks:
+					if not q["dead"]:
+						_kill(q["m"])
+				await M._wait(0.3)
+			2:
+				_line(here.size() == 1 and int(here[0]["state"]) == 0 and not B.chest._shut.is_empty(), "all three fallen, closed and opened: the chest stands, shut, at %s" % B.at)
+				for c in M._place.get_children():
+					if c.get_script() != null and c.get_script().resource_path.ends_with("/props.gd"):
+						c._open(here[0])
+			3:
+				_line(here.size() == 1 and int(here[0]["state"]) == 1, "the chest opened, closed and opened: open, nothing to take twice")
+		var run: Dictionary = Save.run_of(M)
+		run["keep"] = FK.of(M)
+		kept = JSON.parse_string(JSON.stringify(run))
+	W.force = was
+
+
+var kept := {}
+
+
 func _shot(name: String) -> void:
 	if DisplayServer.get_name() != "headless":
 		# (drawn only for its pictures, see `run`)
@@ -122,7 +178,7 @@ func _shot(name: String) -> void:
 		for i in 6:
 			await M.get_tree().process_frame
 		await M._snap("%s/%s.png" % [M._arg("shots"), name])
-		RenderingServer.render_loop_enabled = false
+		RenderingServer.render_loop_enabled = M._arg("film") == "1"
 
 
 ## A finger on the glass at `p`, the window's dots.
@@ -172,7 +228,8 @@ func _look() -> void:
 	_line(M.talk == null and P.state == "still" and not M.get_tree().paused, "a touch beside it: closed, the wheel still")
 	await _tap(M.town.way_out.on_screen().get_center())
 	await _till(func(): return M.talk != null, 10.0)
-	await M._wait(0.5)
+	print("WARPSFILM the choice at frame %d" % Engine.get_process_frames())
+	await M._wait(4.0 if M._arg("film") == "1" else 0.5)
 	var which: String = "plain" if M._arg("take") == "plain" else "warped"
 	await _tap((M.talk.get(which) as Rect2).get_center() + M.talk.position)
 	_line(M.talk == null and M.portal["warp"]["took"] == (which == "warped"), "the button pressed: %s" % which)
