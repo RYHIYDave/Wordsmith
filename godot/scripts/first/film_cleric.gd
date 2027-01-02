@@ -141,7 +141,7 @@ func _kill() -> void:
 
 func _tries(s: String) -> void:
 	var way := _w(1, 0.4)
-	for what in ["one", "two", "three", "march", "ward", "judgement", "roll", "fall"]:
+	for what in ["air", "one", "two", "three", "march", "ward", "judgement", "roll", "fall"]:
 		for m in foes_:
 			if is_instance_valid(m):
 				m.queue_free()
@@ -155,7 +155,7 @@ func _tries(s: String) -> void:
 		await _go(0.9)
 		var at := {"ahead 2.3": way * 2.3, "ahead 1.5": way * 1.5, "behind 1.9": way * -1.9, "side 2.4": way.orthogonal() * 2.4, "ahead 3.6": way * 3.6}
 		var them := {}
-		if what != "roll" and what != "fall":
+		if not what in ["roll", "fall", "air"]:
 			for k in at:
 				them[k] = _comes(s, h.world + at[k], 400.0, 0.0)
 		await _go(0.2)
@@ -177,6 +177,16 @@ func _tries(s: String) -> void:
 				h.touch_aim = {0: h.world + way * 1.6}
 				h.auto_attack = true
 				await _play(1.3, watch)
+			# (three taps at nobody: she does not walk off)
+			"air":
+				_mark = h.kit.swing_t
+				_blows = 0
+				await _play_till(6.0, func(t: float) -> bool:
+					watch.call(t)
+					_count()
+					h.touch_aim = {0: h.world + way * 1.6}
+					h.auto_attack = _blows < 3
+					return _blows >= 3 and h.kit.attack.is_empty() and h.kit.swing_step.is_empty())
 			"march":
 				await _play(1.6, func(t: float) -> void:
 					watch.call(t)
