@@ -57,6 +57,8 @@ export function capeAt(s: Sk): Lay {
     tail.push({ name, down, wide, up: norm(at3([0, 0, 1], d, 0.3)), line: [r, pt(0.24, k[0]), pt(0.58, k[1]), pt(1, k[2])] });
   };
   TRAIN.forEach(([deg, long], i) => end(`train${i}`, deg, long, 42, 8, [0.55, 0.93, 0.93], 2, false));
+  // (and over them a shorter row, each between two)
+  TRAIN.slice(1).forEach(([deg, long], i) => end(`trainc${i}`, (deg + TRAIN[i][0]) / 2, (long + TRAIN[i][1]) * 0.31, 46, 7.5, [0.42, 0.8, 0.86], 2, false));
   return { lines, outs, tail };
 }
 const along = (l: readonly V3[], v: number): V3 => { const x = clamp(v) * (l.length - 1), i = Math.min(l.length - 2, Math.floor(x)); return add(mul(l[i], 1 - (x - i)), mul(l[i + 1], x - i)); };

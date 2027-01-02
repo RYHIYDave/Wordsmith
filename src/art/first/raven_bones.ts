@@ -18,7 +18,7 @@ export const REST = {
   /** The right one: on it (1), or free, told the same way. */
   ron: 1, rx: 14, ry: -4, rz: -14, ra: 0, re: 10, rr: 0, rb: 0.5,
   /** Her elbows: turned about the line from shoulder to hand. */
-  ele: -40, ere: -5,
+  ele: -40, ere: 15,
   /** HER ROBE, one long closed thing to the floor (nobody sees what carries her: no foot, no knee, no step): how far its hem lies before (-: behind) and to the left of her hips, how far it is wrung round her
    * (degrees), how wide it is at the floor (1); the slow wave that runs down it and through her feathers, how high and where in its round (degrees). */
   tx: -2, ty: 0, tw: 0, wide: 1, wv: 0, wp: 0,

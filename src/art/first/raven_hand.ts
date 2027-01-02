@@ -77,9 +77,9 @@ export function arm(c: Clay, S: 'L' | 'R', m: { skin: number; steel: number; dow
 }
 /** Her skin as a stuff: cold white, violet in the shade. */
 export const SKIN = ramp('#2a2048', '#4c4070', '#7d74a4', '#b0aaca', '#d8d4e4', '#f2f0f6', '#ffffff');
-export const skinOf = (c: Clay, gleam: V3 = [0, 0, 1]): number => c.stuff({ cold: 0, ramp: SKIN, whole: 4, part: 0, bold: 1.15, paint: (d) => { const g = dot(d.n, gleam); return [(g > 0.34 ? 6 : g > 0 ? 5 : g > -0.3 ? 4 : g > -0.62 ? 3 : 2) - (d.lit < 0.2 && g > 0 ? 1 : 0)]; } });
-/** Her hands: calm shapes of two tones, no light and dark dots side by side: the first and third finger pale, the second and fourth a step darker, the back of the hand between; in the shade all a tone down, never dark. */
-export const handOf = (c: Clay): number => c.stuff({ cold: 0, ramp: SKIN, whole: 4, least: 5, most: 5, part: 0, bold: 1.2, paint: (d) => (d.tag === 2 || d.tag === 4 ? -2 : d.tag === 5 ? -1 : 0) - (d.v < 0.2 ? 1 : 0) });
+export const skinOf = (c: Clay, gleam: V3 = [0, 0, 1]): number => c.stuff({ cold: 0, ramp: SKIN, whole: 4, part: 0, bold: 1.15, paint: (d) => { const g = dot(d.n, gleam); return [(g > 0.34 ? 6 : g > 0 ? 5 : g > -0.3 ? 4 : g > -0.62 ? 3 : 2) - (d.lit < 0.2 && g > 0 ? 1 : 0) - (d.u > 0.27 && d.u < 0.33 && g < 0.25 ? 1 : 0)]; } });
+/** Her hands: pale, a fine violet line between one finger and the next, the back of the hand and what is turned from the light a tone down, never dark. */
+export const handOf = (c: Clay, gleam: V3 = [0, 0, 1]): number => c.stuff({ cold: 0, ramp: SKIN, whole: 1, part: 0, bold: 1.2, paint: (d) => { const g = dot(d.n, gleam), t = g > 0.1 ? 6 : g > -0.4 ? 5 : 4; return [d.tag >= 1 && d.tag <= 3 && Math.abs(d.w - 0.5) < 0.23 ? 2 : d.tag === 6 && Math.abs(d.w - 0.5) < 0.16 ? 3 : d.tag === 5 ? t - 1 : t]; } });
 /** The bracer's grey steel. */
 export const cuffOf = (c: Clay): number => c.stuff({ cold: 0, ramp: ramp('#1a2440', '#324462', '#4a6280', '#6c88a4', '#8fabc2', '#cfe2ee'), gain: 0.95, lift: 0.05, whole: 3, least: 2 });
 void even; void mixn;
