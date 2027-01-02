@@ -990,6 +990,12 @@ func step(dt: float, hero) -> void:
 		return
 	if _decoy_swing and mgr.decoys.is_empty():
 		_decoy_swing = false
+	# (SMOKE TURNS THEM ON EACH OTHER: in his smoke, it strikes the enemy nearest to it in place of him: class_words.gd turns)
+	if (state == "chase" or _turn_on != null) and hero.cw != null and _turned(dt, reach, hero.cw):
+		_place()
+		_show()
+		_redraw()
+		return
 	match state:
 		"rise":
 			_t -= dt
@@ -4221,6 +4227,60 @@ func _drawn_to_decoy(dt: float, reach: float) -> bool:
 		return true
 	if dist > r2 * 0.8:
 		_go(dt, to, dist, true)
+	else:
+		_set_list("idle")
+	return true
+
+
+## (SMOKE TURNS THEM ON EACH OTHER) In his smoke and another enemy within its blow: it turns to the nearest and strikes that one with
+## its own swing, at its own pace; one that shoots bashes who stands by it. Whether it did (its step is then over). One already
+## winding up a blow at the hero goes on with it.
+var _turn_on = null
+
+
+func _turned(dt: float, reach: float, cw) -> bool:
+	var swinging: bool = _turn_on != null and state == "windup"
+	_turn_on = _turn_on if swinging and is_instance_valid(_turn_on) and not _turn_on.dead else null
+	if swinging and _turn_on == null:
+		state = "chase"
+		_set_list("idle")
+	var i: int = cw.turns(self)
+	if not swinging and (i < 0 or dead):
+		return false
+	var far: float = minf(1.2, reach) if def["ranged"] else reach
+	if _turn_on == null:
+		var best := INF
+		for o in mgr.list:
+			if o == self or not is_instance_valid(o) or o.dead:
+				continue
+			var d: float = o.world.distance_to(world) - o.r
+			if d <= far + 0.2 and d < best:
+				best = d
+				_turn_on = o
+		if _turn_on == null:
+			return false
+	var o2 = _turn_on
+	var to: Vector2 = o2.world - world
+	if to.length() > 0.01:
+		face = to.normalized()
+	if swinging:
+		_t -= dt * wind_chill()
+		if _t <= 0.0:
+			_turn_on = null
+			state = "recover"
+			_t = RECOVER
+			_cd = float(def["cooldown"]) * randf_range(0.9, 1.2)
+			mgr.sfx.play("swing", linear_to_db(0.4))
+			if to.length() - o2.r <= far + 0.6:
+				cw.turned_blow(self, o2, maxi(0, i))
+		return true
+	_turn_on = null
+	if _cd <= 0.0:
+		state = "windup"
+		_t = float(def["windup"])
+		_move = -1
+		_set_list("attack", true)
+		_turn_on = o2
 	else:
 		_set_list("idle")
 	return true
