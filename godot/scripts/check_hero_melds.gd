@@ -48,7 +48,7 @@ func _asks(rules: Array) -> Dictionary:
 	var q := {}
 	for r in rules:
 		q[r["on"]] = true
-		q["do " + str(r["do"])] = true
+		q["do " + str(r["do"])] = r.get("n", 1.0)
 		if r.has("per"):
 			q[r["per"]] = true
 		for f in r.get("if", []):
@@ -73,9 +73,12 @@ func _dress() -> void:
 	for m in foes_:
 		if not is_instance_valid(m) or m.dead:
 			continue
-		if need.has("hind") or need.has("slowed") or need.has("hindnear") or need.has("do slowlonger"):
+		if need.has("hind") or need.has("slowed") or need.has("hindnear") or need.has("do slowlonger") or need.has("do hind_wait"):
 			m.chill = 0.3
 			m.chill_t = maxf(m.chill_t, 0.5)
+		if need.has("still"):
+			m.still_k = 0.3
+			m.still_t = maxf(m.still_t, 0.5)
 		if need.has("frozen"):
 			m.frozen_t = maxf(m.frozen_t, 0.3)
 		if need.has("staggered") or need.has("stunheld"):
@@ -87,7 +90,7 @@ func _dress() -> void:
 		if need.has("smoked") or need.has("miss"):
 			h.cw.smoked[m.get_instance_id()] = {"m": m, "t": 1.0, "k": 1.0, "i": 0, "born": h.cw.clock}
 		if need.has("do cull"):
-			m.life = m.max_life * 0.17
+			m.life = m.max_life * float(need["do cull"]) * 0.97
 
 
 func _snap() -> Array:
@@ -209,8 +212,15 @@ func _case(id: String, i: int, side: String, c: String) -> String:
 		X.add_pool(i, at_[0], 1.6, 0.0)
 	if c == "brawler" and i < 2 and need.has("last"):
 		# (his row is four blows long)
-		for k in 4:
-			await _use_(i, 1.2)
+		for k in 130:
+			if i == 0:
+				h.auto_attack = true
+			else:
+				h.auto_whirl = true
+				h.kit.hold_auto = true
+			await _tick()
+		h.auto_whirl = false
+		h.kit.hold_auto = false
 	await _use_(i, 2.6 if need.has("last") or need.has("nth") or HM.T()["of"][id].has("finisher") else 1.2)
 	if blows:
 		_struck_by(0)
@@ -220,17 +230,17 @@ func _case(id: String, i: int, side: String, c: String) -> String:
 		await _use_(0, 1.2)
 	if need.has("wave") and side == "behind":
 		h.last.dodge_surge(h.world)
+	# (what the pool does, asked of one that somebody stands in: the enemies, or he)
+	if need.has("pool") or need.has("inpool") or need.has("enter") or need.has("leave"):
+		for p in X.pools:
+			p["x"] = h.world.x if R.has_ev("inpool") else at_[0].x
+			p["y"] = h.world.y if R.has_ev("inpool") else at_[0].y
+		await _run_(0.3)
 	if need.has("leave"):
 		var was := at_.duplicate()
 		at_ = at_.map(func(p): return p + Vector2(0, 3.5))
 		await _run_(0.2)
 		at_ = was
-	# (what the pool does, asked of one that somebody stands in: the enemies, or he)
-	if need.has("pool") or need.has("inpool") or need.has("enter"):
-		for p in X.pools:
-			p["x"] = h.world.x if R.has_ev("inpool") else at_[0].x
-			p["y"] = h.world.y if R.has_ev("inpool") else at_[0].y
-		await _run_(0.3)
 	if need.has("foes") and need.has("hexed"):
 		for z in h.wakes.list:
 			if str(z.get("kind", "")) == "hex":
@@ -244,6 +254,8 @@ func _case(id: String, i: int, side: String, c: String) -> String:
 		await _run_(2.3)
 	await _run_(0.5)
 	R.watch = null
+	if M._arg("tell") == "1":
+		print("TELL %s %d %s did %s wrought %s uses %s foes %s words did %s" % [id, i, side, R.did, wrought, h.uses, foes_.map(func(m): return [is_instance_valid(m) and not m.dead, snappedf(m.life, 1.0) if is_instance_valid(m) else 0]), X.did])
 	var miss: Array = []
 	for q in rules:
 		var k := "%s %s" % [id, q["do"]]
@@ -337,10 +349,11 @@ func _nums(c: String) -> void:
 		for side in ["front", "behind"]:
 			for s in _scenes():
 				var out := {"cls": c, "id": id, "side": side, "scene": s}
-				for i in [0, 1]:
+				# (on the tap; Lurking's, which the tap leaves no time to wait, on the hold; `--slot`: on that)
+				for i in ([int(M._arg("slot"))] if M._arg("slot") != "" else [1 if HM.T()["of"].get(id, []).has("lurking") else 0]):
 					var v: Array = await _worth2(i, s, [[side, id]])
 					var b: Array = base["%s%d" % [s, i]]
-					out["tap" if i == 0 else "hold"] = [snappedf(v[0] / maxf(1.0, b[0]), 0.01), snappedf(v[1] - b[1], 0.001), snappedf(v[2] - b[2], 0.001), snappedf(v[3] / maxf(0.001, b[3]), 0.01)]
+					out["k"] = [snappedf(v[0] / maxf(1.0, b[0]), 0.01), snappedf(v[1] - b[1], 0.001), snappedf(v[2] - b[2], 0.001), snappedf(v[3] / maxf(0.001, b[3]), 0.01)]
 				print("MELDNUM " + JSON.stringify(out))
 
 
@@ -368,8 +381,8 @@ func _worth2(i: int, s: String, ws: Array) -> Array:
 	hurt_by_them = 0.0
 	var t0: float = h._clock
 	if i == 0:
-		await _use_(0, 6.0)
-		await _run_(2.2)
+		await _use_(0, 4.0)
+		await _run_(1.5)
 	else:
 		await _use_(1)
 		await _run_(maxf(2.2, float(h.loadout.r(1)["cooldown"]) - (h._clock - t0)))

@@ -369,6 +369,9 @@ func _draw_shot(q: Dictionary) -> void:
 	for l in _lances:
 		if float(l["t"]) < 0.0 and (l["head"] as Vector2).distance_to(q["at"]) < 2.0:
 			return
+	# (his pictures without one: the Brawler's)
+	if not _pics.has("flight"):
+		return
 	_along("flight", int(clock * 30.0) % 3, q["at"], q["u"], q["big"], q["big"])
 
 

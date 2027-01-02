@@ -98,6 +98,7 @@ for l in open(R + '/tools/hero_melds/rows.txt', encoding='utf-8'):
         k, _, v = x.partition(': ')
         if k == 'b': q['b'] = rules(name, v)
         elif k in ('ft', 'bt'): q[k] = v
+        elif k == 't': q['ft'] = q['bt'] = v
         else: bad.append(f'{name}: what is "{k}"?')
     q['pool'] = any(x['do'] == 'pool' and x['on'] == 'hit' for x in q['f'])
     rows[name] = q

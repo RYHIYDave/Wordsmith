@@ -1710,6 +1710,8 @@ func _boons(i: int) -> void:
 ## stack more and the frenzy held longer (to three times its hold); VOLATILE in front, it explodes; LEECH behind, now and then
 ## a life orb. (monster.gd _die calls this as it falls.)
 func killed(m) -> void:
+	if _hw != null:
+		_hw.melds.falls(m)
 	# (UNIQUE ITEMS: what a kill does with them: uniques.gd killed)
 	if uniques != null:
 		uniques.killed(m)

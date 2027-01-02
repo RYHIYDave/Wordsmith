@@ -681,11 +681,14 @@ func struck(m, i: int, dmg: float, frac: float, quiet: bool, was_frozen: bool) -
 		run("hit", i, {"m": m, "u": u, "at": m.world, "dmg": dmg, "frac": frac, "first": first, "nth": nth, "frozen": was_frozen, "quiet": quiet})
 
 
-func killed(m, i: int) -> void:
+## (hero.gd killed) One falls, by whatever: what it had is over once it lies, and GRISLY asks a moment later.
+func falls(m) -> void:
 	killed_at = hw.clock
-	# (what it had is over once it lies: GRISLY asks a moment later)
 	if m.bleed_t > 0.0:
 		m.set_meta("hm_bled", true)
+
+
+func killed(m, i: int) -> void:
 	if i >= 0 and i <= 2:
 		run("kill", i, {"m": m, "u": hw._use(i), "at": m.world})
 
