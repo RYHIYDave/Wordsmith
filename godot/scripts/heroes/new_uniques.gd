@@ -85,9 +85,11 @@ static func pieces_of(L, id: String) -> Array:
 		# (an amulet of theirs gives as much as a good rare one too)
 		if U[2] == "amulet":
 			_plain(it)
-		# (and a pair of gloves, near so: a good rare pair is quick and sharp)
+		# (and a pair of gloves: a good rare pair is hard, quick and sharp)
 		if U[2] == "gloves":
-			_plain(it, 0.9)
+			_plain(it, 1.1)
+			_hard(it, 1.3)
+			_written(it)
 		if U[2] == "mainhand":
 			_plain(it)
 			var K: Array = L.SixArms.KINDS[L.SixArms.FROM[U[1]][1][0]][1]
@@ -104,8 +106,7 @@ static func pieces_of(L, id: String) -> Array:
 static func _plain(it: Dictionary, k := 1.0) -> void:
 	_harder(it)
 	if it["props"].any(func(p): return p["mods"][0][0] == "atkSpeed"):
-		var hard := 8 + roundi(0.6 * float(it["floor"]))
-		it["props"].append({"mods": [["dmgPct", hard]], "lines": ["+%d%% Damage" % hard]})
+		_hard(it)
 	else:
 		var quick := roundi(k * (5.0 + 0.45 * float(it["floor"])))
 		it["props"].append({"mods": [["atkSpeed", quick]], "lines": ["+%d%% Attack Speed" % quick]})
@@ -113,6 +114,11 @@ static func _plain(it: Dictionary, k := 1.0) -> void:
 		var sharp := roundi(k * (2.0 + 0.35 * float(it["floor"])))
 		it["props"].append({"mods": [["critChance", sharp]], "lines": ["+%d%% Critical Chance" % sharp]})
 	_written(it)
+
+
+static func _hard(it: Dictionary, k := 1.0) -> void:
+	var hard := roundi(k * (8.0 + 0.6 * float(it["floor"])))
+	it["props"].append({"mods": [["dmgPct", hard]], "lines": ["+%d%% Damage" % hard]})
 
 
 static func _harder(it: Dictionary) -> void:

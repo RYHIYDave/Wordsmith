@@ -60,7 +60,7 @@ func _three(small: Array, _large: String, room_: Vector2, _taps: int, black: Col
 			h.kit.reload_t = 0.0
 			h.kit.loaded = h.kit.most()
 		h._turn(_w(1, 0.4))
-		near = 2.2 if id == "ssbank" else 2.5
+		near = 2.2 if id == "ssbank" else 2.5 if h.cls == "spellslinger" else 2.9
 		h.look_zoom = near
 		h._cam.zoom = Vector2.ONE * near
 		if first_:
@@ -134,6 +134,64 @@ func _look_fan(s: String, _large_: String, black: ColorRect) -> void:
 		await _shot("fan_%d_stab" % i)
 		await _play(0.4)
 		h.touch_aim = {}
+
+
+## Places for BANK SHOT round the room: he and whom he shoots at on open floor, and every wall his shot goes to behind them, where its face is seen. [[score, he, it, walls], ...], the best first.
+func _bank_places(wide: float) -> Array:
+	var all: Array = []
+	for k in int(wide * wide * 1.6):
+		var at: Vector2 = room + Vector2.from_angle(k * 2.4) * 0.8 * sqrt(float(k))
+		if not h._clear(at.x, at.y) or not h.monsters.sees(at, at + Vector2(0.1, 0.1)):
+			continue
+		for a in 8:
+			var p: Vector2 = at + Vector2.from_angle(a * TAU / 8.0) * 3.6
+			if not h._clear(p.x, p.y) or not h.monsters.sees(at, p) or not h._clear(p.x + 0.6, p.y) or not h._clear(p.x, p.y + 0.6):
+				continue
+			h.kit.own_u.plan = []
+			var way: Vector2 = h.kit.own_u.best_way_to(at, p)
+			var n: int = h.kit.own_u._follow(at, way, {"world": p, "r": 0.3})
+			var turns: Array = h.kit.own_u._seen_turns.duplicate()
+			if n < 2 or turns.size() != n:
+				continue
+			var was := way
+			var good := true
+			var near_ := 9.0
+			for q in turns:
+				var now: Vector2 = q[1]
+				good = good and not (was.x > 0.0 and now.x < 0.0) and not (was.y > 0.0 and now.y < 0.0)
+				was = now
+				near_ = minf(near_, minf(q[0].distance_to(at), q[0].distance_to(p)))
+				good = good and q[0].distance_to(at.lerp(p, 0.5)) < 4.2
+			if good and near_ > 1.3:
+				all.append([n * 2.0 + near_, at, p, n])
+	all.sort_custom(func(a, b): return a[0] > b[0])
+	return all
+
+
+## Each such place as he sees it.
+func _look_bank(s: String, _large_: String, black: ColorRect) -> void:
+	_cut(room)
+	M.loot.gear["mainhand"] = M.loot.unique_piece("ssbank")
+	M.loot.derive()
+	h.talents_changed()
+	h.kit.wears("ssbank")
+	near = 2.2
+	h.look_zoom = near
+	black.visible = false
+	var shown: Array = []
+	for q in _bank_places(float(M._arg("wide")) if M._arg("wide") != "" else 24.0):
+		if shown.size() >= 9 or shown.any(func(o): return o.distance_to(q[1]) < 4.0):
+			continue
+		shown.append(q[1])
+		_cut(q[1])
+		h.world = q[1]
+		h._place()
+		h._turn((q[2] - q[1]).normalized())
+		_comes(s, q[2], 30.0, 0.0)
+		aside = (Iso.to_screen(q[2].x, q[2].y) - Iso.to_screen(q[1].x, q[1].y)) * 0.5
+		await _play(0.5)
+		print("FILM BANK %d %s" % [shown.size(), q])
+		await _shot("bank_%d" % shown.size())
 
 
 func _ring(s: String, n: int, off: float, life: float, pace := 0.0, from := 0.0, wide := TAU) -> Array:
@@ -268,36 +326,24 @@ func _f_sscarousel(s: String) -> void:
 	await _taps_(4, 2.4)
 
 
+const BANK_AT := Vector2(56.2, 111.8)
+
+
 func _f_ssbank(s: String) -> void:
 	h.kit.wears("ssbank")
-	# (to a wall not far off: the place of the most walls on the way)
-	var best := [0, room, _w(1, 0.0), 3.0]
-	for k in 220:
-		var at: Vector2 = room + Vector2.from_angle(k * 2.4) * 0.9 * sqrt(float(k))
-		if not h._clear(at.x, at.y):
-			continue
-		for a in 6:
-			var u := Vector2.from_angle(a * TAU / 6.0)
-			var p: Vector2 = M._free_near(at + u * 4.0)
-			if p.distance_to(at) < 3.0 or p.distance_to(at) > 5.0 or not h._clear(p.x, p.y) or not h.monsters.sees(at, p):
-				continue
-			h.kit.own_u.plan = []
-			var n: int = h.kit.own_u._follow(at, h.kit.own_u.best_way_to(at, p), {"world": p, "r": 0.3})
-			# (every wall of it in the picture)
-			if h.kit.own_u.plan.any(func(w): return w[0].distance_to(at.lerp(p, 0.5)) > 3.6):
-				continue
-			if n > int(best[0]):
-				best = [n, at, (p - at).normalized(), p.distance_to(at)]
-		if int(best[0]) >= 3:
-			break
-	h.world = best[1]
+	# (on the open sunlit floor, the walls it goes to behind them both, where their faces are seen: `--act=bank` shows such places)
+	var all := _bank_places(24.0)
+	all.sort_custom(func(a, b): return a[1].distance_to(BANK_AT) < b[1].distance_to(BANK_AT))
+	var q: Array = all[0]
+	_cut(q[1])
+	h.world = q[1]
 	h._place()
-	h._turn(best[2])
-	var m = _put(s, best[2], best[3], 0.0, 30.0)
+	h._turn((q[2] - q[1]).normalized())
+	var m = _comes(s, q[2], 30.0, 0.0)
 	await _play(0.6)
 	aside = (Iso.to_screen(m.world.x, m.world.y) - Iso.to_screen(h.world.x, h.world.y)) * 0.5
 	var goes: Vector2 = h.kit.own_u.best_way(h.world, (m.world - h.world).normalized())
-	print("BANK %s, he stands at %s, it at %s (%.2f), by %d walls" % [best, h.world, m.world, m.r, h.kit.own_u._follow(h.world, goes, m)])
+	print("BANK %s, he stands at %s, it at %s (%.2f), by %d walls" % [q, h.world, m.world, m.r, h.kit.own_u._follow(h.world, goes, m)])
 	await _taps_(3, 2.6, m)
 	await _play(0.9)
 
@@ -314,43 +360,49 @@ func _f_clreck(s: String) -> void:
 	var l := _ring(s, 5, 2.1, 4.4, 0.0, 0.0, 3.6)
 	var hit := [0]
 	h.kit.hold_auto = true
-	await _hold_(h.world + _w(1, 0.4) * 3.0, 2.1, func(t: float) -> void:
-		if t > 0.5 + 0.38 * hit[0] and hit[0] < 4:
+	await _hold_(h.world + _w(1, 0.4) * 3.0, 1.35, func(t: float) -> void:
+		if t > 0.3 + 0.24 * hit[0] and hit[0] < 4:
 			hit[0] += 1
 			_blow_(0.075))
 	h.kit.hold_auto = false
-	await _play(0.45)
-	await _taps_(3, 3.2, l[2])
+	await _play(0.3)
+	# (the second blow, and the third)
+	h.kit.blow = 0
+	h.kit._rest = 0.0
+	await _taps_(2, 2.0, l[2])
 	await _play(0.5)
 
 
 func _f_clcomet(s: String) -> void:
 	_ring(s, 7, 2.3, 4.6, 0.25)
-	await _taps_(3, 3.2)
+	# (at once the third blow)
+	h.kit.blow = 1
+	h.kit._rest = 0.0
+	await _taps_(1, 1.4)
 	var hit := [0]
 	h.kit.hold_auto = true
-	await _hold_(h.world + _w(1, 0.4) * 3.0, 2.4, func(t: float) -> void:
+	await _hold_(h.world + _w(1, 0.4) * 3.0, 2.0, func(t: float) -> void:
 		h.auto_dir = _on_screen(_w(1, 0.4)) if t > 0.4 else Vector2.ZERO
-		if t > 0.6 + 0.5 * hit[0] and hit[0] < 3:
+		if t > 0.5 + 0.45 * hit[0] and hit[0] < 3:
 			hit[0] += 1
 			_blow_(0.05))
 	h.kit.hold_auto = false
 	h.auto_dir = Vector2.ZERO
-	await _play(0.9)
+	await _play(0.5)
 
 
 func _f_clheads(s: String) -> void:
 	_ring(s, 6, 2.1, 5.0, 0.0, 0.0, 3.6)
 	for q in 4:
 		_blow_(0.03)
-		await _play(0.28)
-	await _taps_(3, 3.2)
-	await _play(0.6)
+		await _play(0.2)
+	await _taps_(3, 2.5)
+	await _play(0.5)
 
 
 func _f_clmarch(s: String) -> void:
 	for q in [[3.8, 0.0], [6.4, 2.2], [6.0, -2.0], [9.0, 0.4], [3.0, -3.4]]:
 		_put(s, _w(1, 0.4), q[0], q[1], 1.0)
 	await _play(0.3)
-	await _taps_(6, 4.6)
-	await _play(0.5)
+	await _taps_(5, 3.3)
+	await _play(0.4)
