@@ -99,6 +99,13 @@ func _moves_(where: String) -> void:
 			if t < 0.03:
 				if h.kit != null and h.kit.has_method("rocked"):
 					h.kit.rocked(behind)
+				elif h.kit != null and h.kit.get("_struck_list") != null:
+					# (who reads it off a blow that truly lands, and off who stands nearest: one laid on her, from before or behind)
+					var m = M._monsters.call_up(M._monsters.list[0].kind if not M._monsters.list.is_empty() else "skeleton", h.world + h.face * (-0.6 if behind else 0.9), 900, h.face)
+					h.unhurt = false
+					h.life = h.max_life
+					h.hurt_by(h.max_life * 0.3, "phys", [], {}, m, m.world if m != null else h.world + h.face)
+					h.unhurt = true
 				elif h._anew() and h.Moves.ON:
 					h.moves.struck(h, side if behind else -side)
 				else:

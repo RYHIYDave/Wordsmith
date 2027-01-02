@@ -15,6 +15,8 @@ static var ON := false
 
 ## The hold each hero's list `hold` was painted for: any other move learnt in its place keeps its own pictures.
 const HOLDS := ["volley", "orb", "golem", "dmdamning", "axethrow", "quake"]
+## (Scattershot, the Ranger's talent in Volley's place: straight ahead and not at the sky: his full draw, the third arrow's pictures)
+const FAN := "scattershot"
 ## After so long without a tap the first of the three comes again (seconds).
 const PAUSE := 0.4
 ## His fall is over before the card comes (main.gd FALL_SEEN).
@@ -258,10 +260,10 @@ func picture() -> Array:
 				_seen = K.attack
 				_tap = (_tap + 1) % 3 if _idle < PAUSE else 0
 			_idle = 0.0
-		elif s != 1 or not h.loadout.id(1) in HOLDS or h.has("twinaxes"):
+		elif s != 1 or not (h.loadout.id(1) in HOLDS or h.loadout.id(1) == FAN) or h.has("twinaxes"):
 			_tail = []
 			return []
-		var what: String = "tap%d" % (_tap + 1) if s == 0 else "hold"
+		var what: String = "tap%d" % (_tap + 1) if s == 0 else ("tap3" if h.loadout.id(1) == FAN else "hold")
 		var way: int = K._way_of()
 		if way >= 0:
 			what += "_walk%d" % way

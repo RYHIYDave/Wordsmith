@@ -9,7 +9,7 @@ const Save := preload("res://scripts/save.gd")
 const Six := preload("res://scripts/heroes/six.gd")
 const OF := {
 	"warrior": [["greatsword"], ["battleaxe"], ["warhammer"], ["gswhirlwind"]],
-	"ranger": [[], ["snare", "snipe"], ["rally"], ["quickdraw", "bigbarrage"]],
+	"ranger": [[], ["snare", "snipe"], ["runstart", "scattershot", "poisontraps"], ["quickdraw", "bigbarrage"]],
 	"mage": [[], ["ball", "nova"], ["spear"]],
 	"warlock": [[]], "demon": [[]],
 	"tinkerer": [[], ["teslafence"], ["gunarm"]],

@@ -3,6 +3,10 @@
 ##       every one of its rules run, and has the thing it does changed anything? A hero plays every twelfth meld (`--turn` shifts who plays which; --ids: these, all by him).
 ##       tools/hero_melds/play.sh plays them all, four heroes at a time.
 ##   --part=meldbench                                             each of the 210 made at the Meldstone, its texts, rune, colour and names there; none of it without the switch.
+##   --part=meldlook --who=warrior [--at=6]                       (with a screen; for the packed copy) a word and a meld of theirs in his tap on a floor, a fight; the bag and his attacks with
+##       them; the Meldstone, Dueling and Flame laid in and melded; the Lexicon. <dir>/l_*.png, and LOOK lines.
+##   --part=meldrunes --who=warrior [--at=8]                       (with a screen; for the packed copy) the melds' own pictures, new ones beside older: on the ground and over foes' heads, in the
+##       bag with one's card, on the Meldstone. <dir>/r_*.png
 ##   --part=meldcounts [--who=warrior]                            the melds that change a number of the shared rules: the number itself, beside what the line says.
 ##   --part=meldnums --ids=.. [--who=warrior]                     how much each adds to one enemy, a crowd and a boss (MELDNUM lines; tools/hero_melds/nums.py)
 extends "res://scripts/check_hero_words.gd"
@@ -15,7 +19,164 @@ var wrought := {}
 var need := {}
 
 
+func _look(c: String, f: int) -> void:
+	var L = M.loot
+	h.unhurt = true
+	for w in HWR.IDS + ["torchlit", "gallant", "scorching", "power", "fire", "frost"]:
+		L.words[w] = 1
+	h.loadout.take(0, "front", 0)
+	h.loadout.take(0, "behind", 0)
+	var laid: Array = [h.loadout.put(0, "front", "lurking"), h.loadout.put(0, "behind", "torchlit")]
+	h.loadout.refresh()
+	await M._wait(1.0)
+	# (the nearest who stand there, brought to him)
+	var near_: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and not m.boss)
+	near_.sort_custom(func(a, b): return a.world.distance_to(h.world) < b.world.distance_to(h.world))
+	for i in mini(6, near_.size()):
+		near_[i].world = M._free_near(h.world + Vector2.from_angle(i * 1.05) * 1.7)
+		near_[i].seen = true
+		near_[i].state = "chase"
+	for k in 180:
+		h.auto_attack = true
+		await M.get_tree().process_frame
+		if k in [20, 60, 120]:
+			await M._snap("%s/l_floor%d.png" % [dir, k])
+	h.auto_attack = false
+	print("LOOK %s on %s: laid %s, done %s %s" % [c, M.place, laid, h.hw.did, h.hw.melds.did])
+	M._inv.open_on(0)
+	await M._wait(0.5)
+	await M._snap(dir + "/l_attacks.png")
+	M._inv._page = "gear"
+	M._inv._word = "dueling"
+	await M._wait(0.5)
+	await M._snap(dir + "/l_bag.png")
+	M._inv._word = ""
+	M._inv.toggle()
+	M.get_tree().paused = false
+	await M.go_to("town", "start")
+	await M._wait(2.0)
+	if M.talk_up():
+		M.talk.chosen = Callable()
+		M.talk.close()
+	L.ring_lit = true
+	L.meld = "open"
+	L.gold = 100000
+	M.quest610.dust = 1000
+	L.words["sunstruck"] = 0
+	M._inv.open_wordsmith()
+	M._inv.wsmith = "meld"
+	await M._wait(0.5)
+	var no: Array = [M._inv._ws_lay("dueling"), M._inv._ws_lay("fire")]
+	await M._wait(0.6)
+	await M._snap(dir + "/l_stone1.png")
+	M._inv._ws_press("ws_meld", null)
+	await M._wait(1.0)
+	await M._snap(dir + "/l_stone2.png")
+	await M._wait(3.0)
+	await M._snap(dir + "/l_stone3.png")
+	print("LOOK the Meldstone: %s, Sunstruck in his pouch %d, Dueling left %d" % [no, int(L.words.get("sunstruck", 0)), int(L.words.get("dueling", 0))])
+	M._inv.open_service("lexicon")
+	M._inv.lx_sel = "ruthless"
+	M._inv.lx_tab = M._inv._lx_page_of("ruthless")
+	await M._wait(0.6)
+	await M._snap(dir + "/l_lexicon.png")
+	print("LOOK DONE")
+
+
+## (four new, two older)
+const SIX_OF := ["torchlit", "gallant", "curdling", "blackice", "bloodlust", "viper"]
+
+
+func _runes(_f: int) -> void:
+	var L = M.loot
+	var D = M._monsters
+	h.unhurt = true
+	h.world = M._free_near(_from if _from != Vector2.ZERO else h.world)
+	# (the widest room, its own folk away)
+	var best = null
+	for r in M.map.rooms:
+		if str(r["kind"]) != "boss" and (best == null or float(r["w"]) * float(r["h"]) > float(best["w"]) * float(best["h"])):
+			best = r
+	h.world = M._free_near(Vector2(float(best["x"]) + float(best["w"]) / 2.0, float(best["y"]) + float(best["h"]) / 2.0))
+	for m in D.list.duplicate():
+		if is_instance_valid(m):
+			D.take_off(m)
+	D.list.clear()
+	if M.sight != null:
+		M.sight.see_all()
+	await M._wait(3.5)
+	# (toward the upper edge of the screen: down both axes of the floor; along it: one up, one down)
+	var up := Vector2(-1, -1).normalized()
+	var along := Vector2(1, -1).normalized()
+	for i in 6:
+		L._word(h.world - up * (1.6 + 1.5 * (i % 2)) + along * (i - 2.5) * 2.0, SIX_OF[i], true)
+	for i in 4:
+		var t: Dictionary = (D._any.values()[0] as Dictionary).duplicate(true)
+		var w: String = ["scorching", "deathless", "hellbent", "bloodlust"][i]
+		t.merge({"words": [w], "carries": [w], "rarity": "champion", "elite": true, "name": str(W.word(w)["front"])}, true)
+		var m = D.call_up_as(t, h.world + up * 4.2 + along * (i - 1.5) * 2.8, 9100 + i, -up, true)
+		if m != null:
+			m.speed = 0.0
+			m._cd = 1e9
+			m.seen = true
+			m.state = "recover"
+			m._t = 1e9
+			print("LOOK over %s: %s" % [m.title, m.carries])
+	await M._wait(0.8)
+	await M._snap(dir + "/r_floor.png")
+	for w in HM.order().slice(0, 24) + SIX_OF + ["scald", "juggernaut", "fever", "conduit"]:
+		L.words[w] = 1
+	M._inv.open_on(0)
+	M._inv._lex = true
+	M._inv._page = "gear"
+	await M._wait(0.4)
+	M._inv._rb.group = "MELDS"
+	M._inv._rb.scroll = 0.0
+	M._inv._rb._lay()
+	M._inv.queue_redraw()
+	await M._wait(0.6)
+	await M._snap(dir + "/r_bag.png")
+	M._inv._rb.open_card("torchlit")
+	await M._wait(0.6)
+	await M._snap(dir + "/r_card.png")
+	M._inv._rb.card = ""
+	M._inv.toggle()
+	M.get_tree().paused = false
+	await M.go_to("town", "start")
+	await M._wait(2.0)
+	if M.talk_up():
+		M.talk.chosen = Callable()
+		M.talk.close()
+	L.ring_lit = true
+	L.meld = "open"
+	L.gold = 100000
+	M.quest610.dust = 1000
+	L.words["dueling"] = 1
+	L.words["fire"] = 1
+	L.words["sunstruck"] = 0
+	M._inv.open_wordsmith()
+	M._inv.wsmith = "meld"
+	await M._wait(0.5)
+	M._inv._ws_lay("dueling")
+	M._inv._ws_lay("fire")
+	await M._wait(0.5)
+	M._inv._ws_press("ws_meld", null)
+	await M._wait(4.0)
+	M._inv._rb.group = "MELDS"
+	await M._wait(0.4)
+	await M._snap(dir + "/r_stone.png")
+	print("LOOK DONE, Sunstruck %d" % int(L.words.get("sunstruck", 0)))
+
+
 func _packs(c: String, f: int, sd: int, name_: String) -> void:
+	if M._arg("part") == "meldrunes":
+		await _runes(f)
+		_done_one = true
+		return
+	if M._arg("part") == "meldlook":
+		await _look(c, f)
+		_done_one = true
+		return
 	if M._arg("part") == "meldbench":
 		_bench()
 		_done_one = true
@@ -95,7 +256,7 @@ func _dress() -> void:
 
 func _snap() -> Array:
 	var X = h.hw
-	var out: Array = [h.life, h.barrier, h.shield, h.shield_t, h.frenzy, h.frenzy_t, X.owed.duplicate(), X.melds.buffs.duplicate(true), X.pools.size(), h.cw.clouds.size(), 0.0, h._whirl_cd, h._lunge_cd,
+	var out: Array = [h.life, h.barrier, h.shield, h.shield_t, h.frenzy, h.frenzy_t, X.owed.duplicate(), X.melds.buffs.duplicate(true), [X.pools.size(), X.pools.reduce(func(t, p): return t + float(p["dur"]), 0.0)], h.cw.clouds.size(), 0.0, h._whirl_cd, h._lunge_cd,
 		h.kit.cd.duplicate() if h.kit != null and h.kit.get("cd") is Array else [], h.last.spirits.size(), h.last._next_id, h.cw.smoked.size(), h.last.surges.size() if h.last.get("surges") is Array else 0, h._last_swing, h.kit.get("swing_t") if h.kit != null else 0.0]
 	for c in h.cw.clouds:
 		out[10] += float(c["dur"])

@@ -117,6 +117,9 @@ for k in order:
          'about': ('Two %s, melded: %s at level 2.' % (W[a]['name'], W[a]['name'])) if rank else ('%s and %s, melded. %s' % (W[a]['name'] if a != 'fire' else 'Flame', W[b]['name'] if b != 'fire' else 'Flame', d['line'])).strip(),
          'frontText': front[0].upper() + front[1:], 'behindText': behind[0].upper() + behind[1:], 'monsterText': d['monster'][0].upper() + d['monster'][1:],
          'melds52': True}
+    # (called anew on 2 January 2027: Duelist read like Dueling, the Spellslinger's word)
+    if k == 'duelist':
+        e.update(name='Masterful', front='Masterful', behind='of Mastery')
     # (a damage word's element: the meld carries its damage word's, as the game's melds do)
     for w in (a, b):
         if W[w].get('element'):

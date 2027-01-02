@@ -42,7 +42,7 @@ const MAUL := ["....XXX", "....XXX", "XXXXXoX", "....XXX", "....XXX"]
 const JOIN_STAR := ["...X...", "..XXX..", "XXXoXXX", "..XXX..", "...X..."]
 const IMPACT := ["X..X..X", ".X.X.X.", "..XoX..", ".X.X.X.", "X..X..X"]
 const KNUCKLE := ["..X....", ".XX....", "XXXXXXo", ".XX...X", "..X..X."]
-const PAW := ["..X.X..", "X.....X", "..XXX..", ".XXoXX.", "..XXX.."]
+const BOOT := ["..XX...", "..XX...", "..XX...", "..XXXX.", ".XXXXXX"]
 const FIST := [".XXXXX.", "XoXoXoX", "XXXXXXX", "XXXXXX.", ".XXXX.."]
 const KICK := ["X......", ".X.....", "..X....", "..XXXXo", "..XXXX."]
 const LEAP := ["...X...", "..XoX..", ".X.X.X.", "...X...", "X.X.X.X"]
@@ -54,7 +54,7 @@ const MOVE_RUNE := {
 	"spear": [".......", ".....X.", "XXXXXoX", ".....X.", "......."],
 	"snare": ["..XXX..", ".X...X.", ".X...X.", "..X.X..", "...o..."],
 	"snipe": ["...X...", ".X.X.X.", "XXXoXXX", ".X.X.X.", "...X..."],
-	"rally": ["X......", "XX...X.", "XXXXXo.", "XX...X.", "X......"],
+	"scattershot": ["X..X..X", ".X.X.X.", "..XXX..", "...o...", "...X..."],
 }
 ## (each path's rune: a word's where a word is the thing, else its own, in the path's colour with white's glow)
 const PATH_WORD := {"fire": "fire", "lightning": "lightning", "frost": "frost", "wind": "swift", "eye": "precise", "iron": "guarding", "cross": "heavy"}
@@ -314,8 +314,11 @@ func _rune_of(tree: Dictionary, t: Dictionary) -> Dictionary:
 		return _word_rune(str(t["rune"]))
 	if MOVE_RUNE.has(t["id"]):
 		return {"rows": MOVE_RUNE[t["id"]], "color": T["text"], "glow": WHITE}
-	if t["id"] == "huntcompanion" or t["id"] == "wildcompanion":
-		return {"rows": PAW, "color": color, "glow": WHITE}
+	if t["id"] == "runstart":
+		return {"rows": BOOT, "color": color, "glow": WHITE}
+	# (Poison Traps: the trap's jaws, in Poison's colour)
+	if t["id"] == "poisontraps":
+		return {"rows": JAWS, "color": _word_rune("poison")["color"], "glow": WHITE}
 	for f in tree["figures"]:
 		if f["kind"] == "globe" and f.get("fire") == t["id"]:
 			return {"rows": FLAME, "color": color, "glow": WHITE}
@@ -717,7 +720,7 @@ func _pets():
 
 ## (companions.ts groupOfTalent) The group a companion talent brings, or "".
 func _pet_group(id: String) -> String:
-	return "hunt" if id == "huntcompanion" else ("wild" if id == "wildcompanion" else "")
+	return ""
 
 
 func _wrap(s: String, w: float) -> Array:
@@ -751,7 +754,7 @@ func draw_card(h, level: int, gold: int, in_town: bool, W: float, H: float, pric
 	var pet_group: String = _pet_group(d["id"]) if _pets() != null and took else ""
 	var pet_row := bh + 3.0 if pet_group != "" else 0.0
 	# (painted anew, companions.gd COMPANIONS_ANEW: each one's picture stands over its button)
-	var pet_pics := 27.0 if pet_group != "" and preload("res://scripts/companions.gd").COMPANIONS_ANEW else 0.0
+	var pet_pics := 27.0 if pet_group != "" else 0.0
 	pet_row += pet_pics
 	var ch := 5.0 + text_h + 3.0 + pet_row + pick_row + bh + 5.0
 	# (over the game's half: the panel is on the right, the card against its edge, level with the stone; laid out in the other

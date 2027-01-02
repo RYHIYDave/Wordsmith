@@ -12,7 +12,7 @@ const NAMES := {
 	SHORT: ["Strike", "Whirl", "Lunge", "Cleave", "Smash", "Shot", "Snipe", "Trap", "Snare", "Spear", "Ball", "Orb", "Nova", "Wave", "Beam", "Punch", "Kick", "Stab", "Thrust", "Dance", "Ward", "Fence",
 		"Turret", "Golem", "Warp", "Curse", "Jump", "Smoke Step", "Blast Jump", "Vial Toss", "Bomb Toss", "Coin Toss"],
 	LONG: ["Whirlwind", "Axe Throw", "Axefall", "Axewheel", "Earthquake", "Bull Rush", "Shoulder Charge", "Volley", "Barrage", "Longshot", "Fist Flurry", "Kick Flurry", "Dagger Storm", "Deathblow",
-		"Showstopper", "Somersault", "Encore", "Quickdraw", "Scattershot", "Broadside", "Reap", "Boneburst", "Harvest", "Judgement", "Twin Cut", "Rally", "Hellfire Bolt", "Claw Rake", "Damnation", "Hellgate", "Salvo"],
+		"Showstopper", "Somersault", "Encore", "Quickdraw", "Scattershot", "Point Blank", "Broadside", "Reap", "Boneburst", "Harvest", "Judgement", "Twin Cut", "Rally", "Hellfire Bolt", "Claw Rake", "Damnation", "Hellgate", "Salvo"],
 	THING: ["Cannonball", "Barrel", "Discus", "Flail", "Contraption"],
 }
 
@@ -111,9 +111,6 @@ static func front(w: String, name := "") -> String:
 	var own := str(W.word(w)["front"])
 	# (a word of rank II that says so in front goes on saying it)
 	var two := " II" if own.ends_with(" II") else ""
-	# (VENDETTA is Avenging only while the six words are on, one of which is called Vengeful: hero_words.gd)
-	if base == "vendetta" and not load("res://scripts/hero_words.gd").switched():
-		return "Vengeful" + two
 	if name != "":
 		var key := base + " " + name.capitalize()
 		if PAIRS.has(key):

@@ -20,8 +20,8 @@ const ClassWords := preload("res://scripts/class_words.gd")
 const IDS := ["lurking", "defiant", "dueling", "ruthless", "vengeful", "unholy"]
 
 
-## THE SWITCH of the six and of their melds: off till the owner has seen them; `--herowords=1` (or 0) for a run.
-static var HERO_WORDS := false
+## THE SWITCH of the six and of their melds: ON at the owner's yes, 2 January 2027, “Yes, put them in (Recommended)”. `--herowords=0` for a test without them.
+static var HERO_WORDS := true
 static var _switch = null
 
 
@@ -554,8 +554,10 @@ func add(m, i: int) -> float:
 	u["hit"][m.get_instance_id()] = true
 	var n: float = float(u["add"])
 	# (BAD BLOOD: so many times what he took, to a boss or one standing alone; REPRISAL: two blows of it; EXACTING: critical as his hits are)
-	if alone(m):
-		n *= maxf(1.0, melds.count("venge_alone", i, 0.0) / maxf(0.01, float(_r(i)["venge"])))
+	# (the word may have left the attack since this use began, another weapon in his hand: then only what it owes)
+	var times: float = float(_r(i).get("venge", 0.0))
+	if times > 0.0 and alone(m):
+		n *= maxf(1.0, melds.count("venge_alone", i, 0.0) / maxf(0.01, times))
 	n *= melds.count("back_part", i, 1.0)
 	if melds.count("back_crit", i, 0.0) > 0.0 and randf() * 100.0 < float(hero.stats["crit_chance"]):
 		n *= 1.0 + float(hero.stats["crit_mult"]) / 100.0
@@ -666,8 +668,9 @@ func took(src, n: float, soft := 0.0, soaked := 0.0) -> void:
 		return
 	_again[id] = clock + float(N()["vengeful"]["gap"])
 	# (the melds of Vengeance behind: FLINTY where the barrier took part, FLASHPOINT just after a use)
+	# (`has` is this frame's start: the word may have gone since, and then there is nothing to strike back with)
 	var of := _of_vengeance()
-	avenge(src, float(_r(of)["vengeance"]) * (1.0 + (melds.count("back_soft", of, 0.0) if soft > 0.0 else 0.0) + (melds.count("back_fresh", of, 0.0) if _since_use() <= 1.0 else 0.0)), of)
+	avenge(src, float(_r(of).get("vengeance", 0.0)) * (1.0 + (melds.count("back_soft", of, 0.0) if soft > 0.0 else 0.0) + (melds.count("back_fresh", of, 0.0) if _since_use() <= 1.0 else 0.0)), of)
 
 
 func _since_use() -> float:

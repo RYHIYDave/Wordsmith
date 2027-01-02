@@ -18,7 +18,7 @@ const Answers := preload("res://scripts/first/answers.gd")
 ## words); not in it: that hero exactly as he was, rules and all. After a change: `python3 tools/old_files.py` and `python3 tools/waiting_files.py` (the old pictures of who is in leave the app, the new
 ## ones of who is not stay out of it).
 ## FOR A TEST, on the command line: `--heroesfirst=mage,spellslinger` these too; `=1` every hero who has a file; `=0` nobody, the list or not.
-const IN: Array[String] = ["brawler", "assassin", "spellslinger", "warrior", "mage"]
+const IN: Array[String] = ["brawler", "assassin", "spellslinger", "warrior", "mage", "ranger", "tinkerer", "cleric", "gladiator", "cannoneer", "demon"]
 const DIR := "res://assets/first"
 ## How tall a hero was, sole to crown, and how many of his dots go to a tile of the floor.
 const WAS := 58.0
@@ -68,7 +68,7 @@ static func kit_of(c: String, was: String) -> String:
 
 
 ## And his big move's (aimed.gd), by its key there: [whose, the script]; "" it is the old one.
-const BIG := {"warrior_axe": ["warrior", "axe_cyclone"], "spellslinger": ["spellslinger", "spellslinger_big"]}
+const BIG := {"demon": ["demon", "demon_big"], "warrior_axe": ["warrior", "axe_cyclone"], "spellslinger": ["spellslinger", "spellslinger_big"]}
 
 
 static func big_of(key: String) -> String:
@@ -424,8 +424,8 @@ class Stands extends RefCounted:
 ## HIS OLD PICTURES ARE NOT TAKEN IN ANY MORE (baked_hero.gd _init asks): whoever asks one of his old files for a picture, the portal he is drawn into, his echo, the daily floor's page, is given the new
 ## one of that name and moment. The old lists themselves are still read: the rules go by how long each was. null: this file is nobody's who is in.
 static func in_place_of(group: String, cls_ := ""):
-	# (what goes with him and is not he: the Cannoneer's kegs on the floor and his blasts)
-	if group.ends_with("-things"):
+	# (what goes with him and is not he: the Cannoneer's kegs on the floor and his blasts; the head that bites in the Demon's Devour, the fire in his shape in Last Rites)
+	if group.ends_with("-things") or group.ends_with("-shapes"):
 		return null
 	# (the Necromancer's dead and her old wheel of bone are files of hers, and not she: they stay the game's own)
 	if group.begins_with("necromancer_anew_"):

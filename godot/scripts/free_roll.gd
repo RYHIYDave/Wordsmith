@@ -36,6 +36,8 @@ const SKEWER := [2, 4, 15, 18, 21, 25]
 const HOPS := {"glside": 9.0, "cnkick": 18.0}
 ## (the Cannonball: two running steps so long and so far, and then the leap)
 const RUN_UP := [0.2, 1.0]
+## THE CANNONEER DRAWN NEW (first/cannoneer.gd): his belly flop goes his own height up and is a tenth of a second longer: down when his belly is, off the floor when his boot is; the height is in his pictures.
+const FLOP := {"secs": 26.0 / 30.0, "up": 13.0 / 30.0, "run": [11.0 / 30.0, 1.0]}
 
 ## (each bigger move's wait: {id: [left, whole, how many are out]})
 var waits := {}
@@ -308,6 +310,8 @@ func _begin(at: Vector2, way: Vector2, air := -1.0) -> void:
 	rolls += 1
 	last_kind = kind
 	last_from = from
+	if kind == "cnkick" and h.first != null:
+		B = B.merged(FLOP, true)
 	var secs: float = float(B.get("secs", PLAIN["secs"]))
 	var safe: float = float(B.get("safe", PLAIN["safe"]))
 	mv = {"kind": kind, "from": from, "to": to, "t": 0.0, "dur": secs, "up": float(B.get("up", PLAIN["up"])), "safe": safe if safe >= 0.0 else secs + float(B.get("more", 0.0)),
@@ -402,9 +406,10 @@ func _advance_to(dt: float) -> void:
 	# (the plain roll, the lunge, the dash: quick at first, slowing to their end; what flies goes at one pace; the Warp is there already)
 	var e := k if BIG.get(kind, {}).get("free", false) else 1.0 - (1.0 - k) * (1.0 - k)
 	if kind == "cnkick" and mv["from"] != mv["to"]:
-		var part: float = float(RUN_UP[1]) / float(BIG["cnkick"]["far"])
+		var on: Array = FLOP["run"] if h.first != null else RUN_UP
+		var part: float = float(on[1]) / float(BIG["cnkick"]["far"])
 		var t: float = mv["t"]
-		e = part * t / float(RUN_UP[0]) if t < float(RUN_UP[0]) else lerpf(part, 1.0, clampf((t - float(RUN_UP[0])) / (float(mv["dur"]) - float(RUN_UP[0])), 0.0, 1.0))
+		e = part * t / float(on[0]) if t < float(on[0]) else lerpf(part, 1.0, clampf((t - float(on[0])) / (float(mv["dur"]) - float(on[0])), 0.0, 1.0))
 	# (she flies once the dragon has gone off)
 	if kind == "rocket":
 		var fuse: float = BIG["rocket"]["fuse"]
@@ -417,8 +422,8 @@ func _advance_to(dt: float) -> void:
 		h.fling_lift = 15.0 * minf(1.0, float(mv["t"]) / fuse) * (1.0 - clampf((float(mv["t"]) - fuse) / 0.2, 0.0, 1.0)) if _dragons() else 0.0
 	elif HOPS.has(kind):
 		var up: float = float(RUN_UP[0]) if kind == "cnkick" else 0.0
-		# (THE CANNONEER DRAWN NEW throws himself flat and low: no leap)
-		h.fling_lift = (4.0 if kind == "cnkick" and h.first != null else float(HOPS[kind])) * sin(PI * clampf((float(mv["t"]) - up) / (float(mv["dur"]) - up), 0.0, 1.0))
+		# (THE CANNONEER DRAWN NEW: how high he goes is in his pictures, and his shadow in first/cannoneer.gd)
+		h.fling_lift = (1.0 if kind == "cnkick" and h.first != null else float(HOPS[kind])) * sin(PI * clampf((float(mv["t"]) - up) / (float(mv["dur"]) - up), 0.0, 1.0))
 	if kind != "warp":
 		h.world = (mv["from"] as Vector2).lerp(mv["to"], e)
 	_ghost_in -= dt
@@ -465,8 +470,8 @@ func _leaves(kind: String, from: Vector2, to: Vector2, dir: Vector2) -> void:
 	if wears("hollowcrown") and h.wakes != null and is_instance_valid(h.wakes) and ready_("snare"):
 		wait("snare")
 		h.wakes.add_snare(-1, from, _holds_for())
-	# TRAP ROLL, MINEFIELD: on any roll of his (THE HAIR TRIGGER lays the one trap too)
-	if h.cls == "ranger" and (h.has("lightstep") or wears("hairtrigger")) and ready_("trap"):
+	# TRAP ROLL, MINEFIELD: on any roll of his (THE HAIR TRIGGER lays the one trap too, and so does POISON TRAPS: without it that talent alone did nothing)
+	if h.cls == "ranger" and (h.has("lightstep") or h.has("poisontraps") or wears("hairtrigger")) and ready_("trap"):
 		wait("trap")
 		var k: float = 1.2 * float(h.loadout.r(2)["count_dmg"]) * BigTalents.Aimed.of_tap(h)
 		K._lay_trap(2, from, k)
@@ -503,8 +508,12 @@ func _leaves(kind: String, from: Vector2, to: Vector2, dir: Vector2) -> void:
 			K._after(float(PLAIN["secs"]) - 0.01, func() -> void: K.snd_part("gl_sidestep", 0.0, 0.155))
 		"cnkick":
 			# (from its second step, so that he pushes off in it as he does; his shout with that)
-			K.snd_part("cn_leap", 0.0, 0.34 - float(RUN_UP[0]))
-			K._after(float(RUN_UP[0]) - 0.04, func() -> void: h.sfx.voice(h.cls, "attack"))
+			var off: float = float((FLOP["run"] if h.first != null else RUN_UP)[0])
+			if off > 0.34:
+				K._after(off - 0.34, func() -> void: K.snd_part("cn_leap", 0.0, 0.0))
+			else:
+				K.snd_part("cn_leap", 0.0, 0.34 - off)
+			K._after(off - 0.04, func() -> void: h.sfx.voice(h.cls, "attack"))
 		_:
 			if not BIG.has(kind):
 				var own_: String = K.rolls_with() if K != null and K.has_method("rolls_with") else ""
@@ -692,7 +701,10 @@ func _tumbles() -> bool:
 func saves(who) -> bool:
 	if not busy() or float(mv["t"]) >= float(mv["safe"]) or not h.move_safe():
 		return false
-	var key = who.get_instance_id() if who is Object else who
+	# (whoever laid it may be gone by now, his arrow or his mark still about: all such are one)
+	var key = who
+	if typeof(who) == TYPE_OBJECT:
+		key = who.get_instance_id() if is_instance_valid(who) else "gone"
 	if (mv["past"] as Dictionary).has(key):
 		return false
 	mv["past"][key] = true
