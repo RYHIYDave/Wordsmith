@@ -109,6 +109,12 @@ static func on() -> bool:
 
 ## A talent's card with the free roll, or "" for as it is.
 static func text(cls: String, id: String) -> String:
+	# (THE HEROES FIRST: the Assassin's dash goes through his shadow)
+	if cls == "assassin" and id == "asthrough" and on() and load("res://scripts/first/first.gd").on("assassin"):
+		return "Your roll becomes a dash through your shadow: 5m straight through your enemies, leaving a mark on every enemy on the way. 4 second cooldown."
+	# (THE HEROES FIRST: the Cannoneer's flop is a low dive, no leap)
+	if cls == "cannoneer" and id == "cnkick" and load("res://scripts/first/first.gd").on("cannoneer"):
+		return "Your roll becomes a Belly Flop: you dive 4m and land on your belly. Enemies within 1.6m take 80% damage and stagger. 5 second cooldown."
 	if not on():
 		return ""
 	return str(TEXT.get(cls, {}).get(id, MINE.get(cls, {}).get(id, "")))

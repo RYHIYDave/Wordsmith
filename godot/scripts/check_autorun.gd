@@ -35,6 +35,9 @@ func run(main, hero, d: String) -> void:
 	M = main
 	h = hero
 	dir = d
+	# (WS_AUTORUN_SEED=<n>: the same throws each time; with WS_LAYING and --fixed-fps the same minute for two trees)
+	if OS.has_environment("WS_AUTORUN_SEED"):
+		seed(int(OS.get_environment("WS_AUTORUN_SEED")))
 	var k := float(OS.get_environment("WS_AUTORUN_LIFE")) if OS.has_environment("WS_AUTORUN_LIFE") else 0.2
 	if OS.has_environment("WS_AUTORUN_PROBE"):
 		await _probe(OS.get_environment("WS_AUTORUN_PROBE"))
@@ -71,7 +74,7 @@ func run(main, hero, d: String) -> void:
 		return
 	var last := int(OS.get_environment("WS_AUTORUN_TO")) if OS.has_environment("WS_AUTORUN_TO") else 5
 	for f in range(int(OS.get_environment("WS_AUTORUN_FROM")) if OS.has_environment("WS_AUTORUN_FROM") else 1, last + 1):
-		if M.place != "floor%d" % f:
+		if M.place != "floor%d" % f or OS.has_environment("WS_AUTORUN_SEED"):
 			await M.go_to("floor%d" % f, "down" if f > 1 else "stairs")
 		await M._wait(2.0)
 		# (WS_ARMS=two: the Gladiator's other way in his hands)
@@ -85,6 +88,8 @@ func run(main, hero, d: String) -> void:
 		var ok: bool = r["boss"] and r["stalls"] <= 3 and r["dead"] * 10 >= r["all"] * 8
 		if not ok:
 			n_bad += 1
+		if OS.has_environment("WS_AUTORUN_SEED"):
+			print("AUTORUN MINUTE seed %s: %d felled; %d taps, %d holds; he struck for %.1f s of it and walked for the rest" % [OS.get_environment("WS_AUTORUN_SEED"), r["dead"], h.uses[0], h.uses[1], r["struck"]])
 		print("AUTORUN %s floor %d %s: %d of %d monsters, boss %s, %d stalls, %.0f s; the way on %s" % [h.cls, f, "OK" if ok else "LOOK", r["dead"], r["all"], "dead" if r["boss"] else "alive", r["stalls"], r["t"], r["way"]])
 	if real:
 		print("AUTORUN %s, his life his own: lost %.1f lives in all, lowest %.0f%%, %d flasks" % [h.cls, lost / h.max_life, lowest * 100.0, drunk])
@@ -227,6 +232,12 @@ func _play(f: int, life_k: float) -> Dictionary:
 		h.talents = Array(OS.get_environment("WS_AUTORUN_TALENTS").split(",", false))
 		h.talents_changed()
 	h.unhurt = not (real or hurts)
+	# (and a hold counted by the picture, not by the clock on the wall)
+	if OS.has_environment("WS_AUTORUN_SEED"):
+		h.fx.film_step = 1.0 / 30.0
+		# (nothing is looked at: not drawn, ten times as quick; it wants --fixed-fps)
+		RenderingServer.render_loop_enabled = false
+		seed(int(OS.get_environment("WS_AUTORUN_SEED")))
 	h.blow_log = []
 	# (WS_AUTORUN_TUNE=ring.less:0,feast:0: the Demon's numbers tried, for this run)
 	for q in OS.get_environment("WS_AUTORUN_TUNE").split(",", false):
@@ -272,6 +283,7 @@ func _play(f: int, life_k: float) -> Dictionary:
 	var stepping := float(OS.get_environment("WS_AUTORUN_STEP"))
 	var step_at := 0.0
 	var vains := {}
+	var struck := 0.0
 	while t < CAP:
 		await M.get_tree().process_frame
 		# (the gear screen opened on a word come by, as the game does for a hero with no word at work: DONE, as a player who
@@ -281,6 +293,8 @@ func _play(f: int, life_k: float) -> Dictionary:
 			offers += 1
 		var dt: float = M.get_process_delta_time()
 		t += dt
+		if h.auto_dir == Vector2.ZERO:
+			struck += dt
 		if hurts:
 			if _done():
 				break
@@ -528,7 +542,7 @@ func _play(f: int, life_k: float) -> Dictionary:
 		print("AUTORUN   chained rares on floor %d: %d, freed %d (E pressed %d times)" % [f, M.chained_rares.size(), freed, chains])
 	if offers > 0:
 		print("AUTORUN   the gear screen opened on its own %d times on floor %d (a word come by, none at work)" % [offers, f])
-	return {"t": t, "dead": dead, "all": all, "boss": boss, "stalls": stalls, "way": way}
+	return {"t": t, "dead": dead, "all": all, "boss": boss, "stalls": stalls, "way": way, "struck": struck}
 
 
 ## (whether he stands on the Swamp Colossus's stone itself, not its jetty)

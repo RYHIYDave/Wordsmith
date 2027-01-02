@@ -26,7 +26,7 @@ const WolfAnew := preload("res://scripts/act1/mistwolf_anew.gd")
 const Ground := preload("res://scripts/act1/wolf_ground.gd")
 const Looks := preload("res://scripts/act1/wolf_looks.gd")
 
-static var WOLF_FIGHT := false
+static var WOLF_FIGHT: bool = preload("res://scripts/late_flags.gd").of("act1/wolf_fight", "WOLF_FIGHT", false)
 
 
 ## Whether it is fought in the glade: where he has his frozen lake he is met there alone (snow/wolf_lake.gd WOLF_ICE).

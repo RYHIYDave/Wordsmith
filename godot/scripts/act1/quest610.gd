@@ -924,7 +924,7 @@ func _roll_given() -> void:
 	roll = "given"
 	var P: Dictionary = R["pick"]
 	var lv := clampi(maxi(maxi(1, int(main.last_floor)), mini(int(P["most"]), int(loot.cleared))), int(P["low"]), int(P["high"]))
-	var pool: Dictionary = loot._full_rares.get(str(lv), {})
+	var pool: Dictionary = loot.full_rares(lv)
 	roll_pick = []
 	for sl in P["slots"]:
 		var l: Array = pool.get(sl, [])

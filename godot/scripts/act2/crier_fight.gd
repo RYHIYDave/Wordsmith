@@ -14,7 +14,7 @@
 ## What is seen of all that is not himself: act2/crier_fight_fx.gd. His pictures: tools/crier_fight_bake.ts.
 extends "res://scripts/act2/crier.gd"
 
-static var CRIER_FIGHT := false
+static var CRIER_FIGHT: bool = preload("res://scripts/late_flags.gd").of("act2/crier_fight", "CRIER_FIGHT", false)
 
 const Fx := preload("res://scripts/act2/crier_fight_fx.gd")
 const At := preload("res://scripts/act2/crier_fight_at.gd")

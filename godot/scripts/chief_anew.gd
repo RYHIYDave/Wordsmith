@@ -6,7 +6,7 @@ extends RefCounted
 
 const All := preload("res://scripts/anew.gd")
 
-static var CHIEF_ANEW := false
+static var CHIEF_ANEW: bool = preload("res://scripts/late_flags.gd").of("chief_anew", "CHIEF_ANEW", false)
 ## HIS END: he lies down again and is a hill, in his own colours, and stays (act1/chief_anew_end.gd).
 ## (the hero's word on it waits so long, seconds from the last blow)
 const END_QUIET := 8.0

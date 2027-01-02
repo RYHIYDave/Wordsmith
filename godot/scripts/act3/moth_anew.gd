@@ -9,7 +9,7 @@ const All := preload("res://scripts/anew.gd")
 const Rig := preload("res://scripts/act3/moth_anew_rig.gd")
 const Mv := preload("res://scripts/act3/moth_anew_moves.gd")
 
-static var MOTH_ANEW := false
+static var MOTH_ANEW: bool = preload("res://scripts/late_flags.gd").of("act3/moth_anew", "MOTH_ANEW", false)
 
 const LISTS := "res://assets/monsters/moth_anew_lists.json"
 static var _lists = null

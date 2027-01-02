@@ -12,9 +12,9 @@ const ENTRANCE := "chained_anew_entrance"
 ## (and of the new fight: a fifth larger, its black iron, the block he drags, the pillars of his new hall: src/art/chained_fight_entrance.ts)
 const ENTRANCE_FIGHT := "chained_fight_entrance"
 
-static var CHAINED_ANEW := false
+static var CHAINED_ANEW: bool = preload("res://scripts/late_flags.gd").of("chained_anew", "CHAINED_ANEW", false)
 ## HIS NEW FIGHT (chained_fight.gd), off: `--chainedfight=1`, and CHAINED_ANEW with it. His pictures are then of files of their own, made a fifth larger.
-static var CHAINED_FIGHT := false
+static var CHAINED_FIGHT: bool = preload("res://scripts/late_flags.gd").of("chained_anew", "CHAINED_FIGHT", false)
 const FIGHT_NAMES := {"chained": "chained_fight0", "chained1": "chained_fight1", "chained2": "chained_fight2", "chained3": "chained_fight3"}
 const FIGHT_LISTS := "res://assets/monsters/chained_fight_lists.json"
 const FIGHT_INK := "res://assets/monsters/chained_fight_ink.png"

@@ -35,6 +35,10 @@ func _round(on: bool, room: Vector2) -> Dictionary:
 	h.talents_changed()
 	h.arm()
 	M._kit_look()
+	# (one who reloads begins each round loaded, else his reload falls into the second)
+	if h.kit != null and "loaded" in h.kit and h.kit.has_method("most"):
+		h.kit.reload_t = 0.0
+		h.kit.loaded = h.kit.most()
 	for m in M._monsters.list.duplicate():
 		if is_instance_valid(m):
 			M._monsters.list.erase(m)
@@ -98,6 +102,19 @@ func _round(on: bool, room: Vector2) -> Dictionary:
 			seed(500 + k)
 			was = m.life
 			h._strike(0, h.world, h.face, 1.0)
+			out["harm"].append(snappedf(was - m.life, 0.01))
+	else:
+		# (one who shoots: twenty of his tap's own shots, made by the rules and let into the foe one by one, each with a throw of its own)
+		h.kit.shots.clear()
+		for k in 20:
+			h.kit._deliver(0, h.world, m.world, 1.0, true)
+			if h.kit.shots.is_empty():
+				break
+			var p: Dictionary = h.kit.shots.pop_back()
+			h.kit.shots.clear()
+			seed(500 + k)
+			was = m.life
+			h.kit._shot_hit(p, m)
 			out["harm"].append(snappedf(was - m.life, 0.01))
 	# --- how far off he can strike one
 	var far := 1.2

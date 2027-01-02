@@ -14,7 +14,7 @@ extends RefCounted
 
 const Ink := preload("res://scripts/ink.gd")
 
-static var PRINCESS_INTRO := false
+static var PRINCESS_INTRO: bool = preload("res://scripts/late_flags.gd").of("boss_cines/princess", "PRINCESS_INTRO", false)
 
 const Iso := preload("res://scripts/iso.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")

@@ -21,13 +21,21 @@ What is packed: the sheets named by a figure's own .json in FOLDERS (its `sheets
 baked_hero.gd read, the Golem's, and the effects' (fx/fx.json), which only perils.gd _sheet reads. Any other picture stays as it is.
 
 The list is one for all the sheets of a figure where 256 colours are enough for it, else each sheet's own.
-The file: "WSK3", width, height, bytes a dot, colours (four bytes each, the least first), the PNG's md5, the list's md5, the colours
+The file: "WSK3", width, height, bytes a dot, colours (four bytes each, the least first; none: `numbered`), the PNG's md5, the list's md5, the colours
 (RGBA), the dots (zstd). A sheet kept `whole`: four bytes a dot, no colours, then a WebP.
 
 ONE BODY, SEVEN WEAPONS (`sets`): a hero with each of his weapons is a figure of its own, and nearly the same body over again. Such figures' lists
 are laid out so that a colour they share has the same place in each, and the sheets of the same name (warrior-axe-2, warrior-gyre-2 ...) are packed in one
 go, in a file of their own (`~`): there each says only how it differs from the one before it. A third to three quarters of their size, the same dots. The
-sheet's own .ink has 256 added to its bytes a dot, its list, and then where its dots are: the set's mark (16), how far in (8), of how much (8), the file."""
+sheet's own .ink has 256 added to its bytes a dot, its list, and then where its dots are: the set's mark (16), how far in (8), of how much (8), the file.
+
+THE HEROES DRAWN NEW, WITH EACH OF THEIR WEAPONS (`laid`: the sets of assets/first): there a sheet is taken in in the middle of a fight, alone, and no file may hold what it does not need. The set's first
+figure is packed by itself; every other weapon's sheet says only how it is made out of that one's: which of its pictures go where, and then the patches in which a dot is another. Its .ink has 512 added to its
+bytes a dot, its list, the set's mark (16), how long what follows is unpacked (4), and, zstd: six numbers of four bytes: how many sheets it is made from, the length of their names, how many pictures, how
+many patches, the width and height of the patches' own picture; the pictures, seven rows of numbers of four bytes: which sheet, x, y, w, h there, x, y here; the names, one a line, filled up to four; the
+patches, two bytes each: so many cells of 8 by 8 on from the end of the last, so many cells broad (255, 0: on by 255); and their picture, a byte a dot, one patch beside the other, 1024 broad: 0 the dot
+stays, else its place, a clear one the last place of the list (two bytes a dot where the list is full: its place and
+255, or 0 and 0). ink.gd Loader `_laid` puts it together; no dot is another for it, --check holds each against its PNG."""
 import collections, glob, hashlib, io, json, os, re, shutil, signal, struct, sys, time
 from multiprocessing import Pool
 import numpy as np
@@ -45,9 +53,10 @@ FOLDERS = ["monsters", "heroes", "heroes_anew", "brawler_anew", "companions", "f
 # (and the Demon's painted moves: places in demon-anew.json's own list, demon_inks.gd)
 OWN_SHADER = ["demon-shapes.json", "demon_moves.json", "demon_moves_big.json", "demon_moves_walk.json"]
 LIST_FOLDERS = ["monsters", "heroes", "heroes_anew", "brawler_anew"]
-# (THE HEROES DRAWN NEW, a folder each: their sheets are painted one byte a dot already, a place in the .json's `inks`: packed here by the colour itself, as any figure's, so that what two of a hero's
-# weapons share is the same in both; first.gd File lays its lists in the pack's order)
+# THE HEROES FIRST (tools/first/bake.ts, godot/scripts/first/first.gd), a folder a hero: their sheets are painted one byte a dot, each dot a number in the .json's `inks`. They are packed by their COLOURS, as any
+# other sheet, so that a hero's weapons lie together in sets; first.gd reads from a pack's head which number is which colour.
 FIRST = sorted("first/" + os.path.basename(d) for d in glob.glob(os.path.join(ASSETS, "first", "*")) if os.path.isdir(d))
+FOLDERS += FIRST
 LIST_FOLDERS += FIRST
 LIST_LEAST = 200000
 LIST_MOST = 12 << 20
@@ -59,10 +68,6 @@ MARK = b"WSK3"
 
 # (names in the lists that are no file: said by --names)
 MISSING = []
-# {a sheet of a hero drawn new: the list its dots are places in}
-INKS = {}
-# (sheets of theirs that stay as they are)
-LEFT = []
 
 
 def a_file(rel, of):
@@ -87,7 +92,7 @@ def figures():
             if os.path.exists(f[:-5] + "_ink.png") or os.path.exists(f[:-5] + "-inks.png"):
                 # (painted one byte a dot, its list beside it: nothing to pack; ink.gd list_beside, heroes/six_art.gd)
                 continue
-            if "inks" in j or os.path.basename(f) in OWN_SHADER:
+            if ("inks" in j and d not in FIRST) or os.path.basename(f) in OWN_SHADER:
                 # (the Demon painted anew: his pictures are places in a list of his own already, demon_inks.gd)
                 continue
             if not isinstance(j, dict) or "frames" not in j or not isinstance(j.get("sheets"), list):
@@ -97,24 +102,6 @@ def figures():
             seen.update(names)
             if names:
                 out["%s/%s" % (d, os.path.basename(f)[:-5])] = names
-    # (the heroes drawn new: godot/scripts/first/first.gd)
-    for d in FIRST:
-        for f in sorted(glob.glob(os.path.join(ASSETS, d, "*.json"))):
-            with open(f, encoding="utf-8") as h:
-                j = json.load(h)
-            if "as" in j:
-                # (another's pictures in other colours: no sheet of its own)
-                continue
-            names = [n for n in ("%s/%s" % (d, n) for n in j["sheets"] + [p["sheet"] for p in j.get("packs", [])]) if a_file(n, "%s/%s" % (d, os.path.basename(f)))]
-            if "keys" in j or not names:
-                # (laid out as the six of before, six_art.gd, which tells its sheets of their list itself: nothing to pack; `--names` looks at them)
-                LEFT.extend(names)
-                continue
-            if len(set(j["inks"])) < len(j["inks"]):
-                print("PICTURES: %s: a colour twice in its list, left as it is" % os.path.basename(f))
-                continue
-            INKS.update(dict.fromkeys(names, j["inks"]))
-            out["%s/%s" % (d, os.path.basename(f)[:-5])] = names
     # (the Tinkerer's Golem and her pieces: heroes/tinkerer_look.gd)
     for k in ["golem", "golem_wheel", "tinkerer_fx"]:
         out["heroes/" + k] = sorted("heroes/" + os.path.basename(p) for p in glob.glob(os.path.join(ASSETS, "heroes", k + "-[0-9]*.png")))
@@ -135,8 +122,6 @@ def readable(rel):
     """"" or why the packer could not take this sheet: its head only, nothing unpacked."""
     try:
         with Image.open(os.path.join(ASSETS, rel)) as i:
-            if rel.startswith("first/") and i.mode != "L":
-                return rel, "a hero drawn new, and not one byte a dot: %s" % i.mode
             return rel, "" if i.format == "PNG" and i.width > 0 and i.height > 0 else "no PNG: %s" % i.format
     except (OSError, ValueError, SyntaxError) as e:
         return rel, "cannot be read: %s" % e
@@ -145,7 +130,7 @@ def readable(rel):
 def only_names():
     """What --names says."""
     figs = figures()
-    todo = [r for v in figs.values() for r in v] + LEFT
+    todo = [r for v in figs.values() for r in v]
     with Pool(os.cpu_count()) as pool:
         bad = [q for q in pool.imap_unordered(readable, todo, chunksize=64) if q[1]]
     bad += [(r, "named in %s, and no such file" % of) for r, of in MISSING]
@@ -179,7 +164,7 @@ SET = struct.Struct("<16sQQ")
 def sets(figs):
     """{a set's name: its figures}, two or more of them each"""
     out = {}
-    for d in sorted({k.rsplit("/", 1)[0] for k in figs}):
+    for d in sorted({os.path.dirname(k) for k in figs}):
         for hero, arms in WEAPONS:
             for a, b in (("", ""), ("", "-anew"), ("", "-moves"), ("", "_moves"), ("_anew", "")):
                 of = ["%s/%s%s%s%s" % (d, hero, a, w, b) for w in arms]
@@ -266,10 +251,209 @@ def check_set(job):
     return out
 
 
+# --- laid out of the plain one's
+GRID, WIDE = 8, 1024
+
+
+def laid(name):
+    return name.startswith("first/")
+
+
+def figure_of(k):
+    with open(os.path.join(ASSETS, k + ".json"), encoding="utf-8") as h:
+        return json.load(h)
+
+
+def same_moments(a, b):
+    """{a picture of `b`: the one of `a` at the same moment of the same list, seen from the same side}"""
+    out = {}
+    for n, L in b["lists"].items():
+        K = a["lists"].get(n)
+        if K is None or K["n"] != L["n"]:
+            continue
+        for what in ("at", "over"):
+            for p, q in zip(K.get(what) or [], L.get(what) or []):
+                for i, j in zip(p, q):
+                    if i >= 0 and j >= 0:
+                        out.setdefault(j, i)
+    return out
+
+
+def places(rel, own):
+    a = dots(os.path.join(ASSETS, rel))
+    cols = np.array(sorted(own), "<u4")
+    return np.array([own[int(c)] for c in cols], "u1")[np.searchsorted(cols, a.ravel())].reshape(a.shape)
+
+
+def listed_of(own):
+    out = np.zeros(max(own.values()) + 1, "<u4")
+    for c, n in own.items():
+        out[n] = c
+    return out.tobytes()
+
+
+def write_ink(rel, shape, each, listed, body):
+    dst = ink_of(rel)
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    with open(dst + ".part", "wb") as f:
+        f.write(HEAD.pack(MARK, shape[1], shape[0], each, len(listed) // 4, md5(os.path.join(ASSETS, rel)), hashlib.md5(listed).digest()) + listed + body)
+    os.replace(dst + ".part", dst)
+    return os.path.getsize(dst)
+
+
+def pack_laid(job):
+    """All the sheets of one weapon out of the plain one's."""
+    mark, plain, k, rels, own_p, own = job
+    was = now = 0
+    if plain == k:
+        for r in rels:
+            a = places(r, own)
+            was += os.path.getsize(os.path.join(ASSETS, r))
+            now += write_ink(r, a.shape, 1, listed_of(own), zstandard.ZstdCompressor(level=LEVEL).compress(a.tobytes()))
+        return k, was, now, len(rels)
+    A, B = figure_of(plain), figure_of(k)
+    F, G, of = A["frames"], B["frames"], same_moments(A, B)
+    d = os.path.dirname(plain)
+    had = {}
+    on = collections.defaultdict(list)
+    for m in range(len(G) // 7):
+        on[G[m * 7]].append(m)
+    for s, name in enumerate(B["sheets"]):
+        r = "%s/%s" % (d, name)
+        Q = places(r, own)
+        P = np.zeros(Q.shape, "u1")
+        sheets, ops = [], []
+        for m in on[s]:
+            if m not in of:
+                continue
+            ps, px, py, pw, ph, pax, pay = F[of[m] * 7:of[m] * 7 + 7]
+            _, x, y, w, h, ax, ay = G[m * 7:m * 7 + 7]
+            # (foot on foot, and no more of it than the room of this one's own)
+            x0, y0 = max(0, ax - pax), max(0, ay - pay)
+            x1, y1 = min(w, ax - pax + pw), min(h, ay - pay + ph)
+            if x1 <= x0 or y1 <= y0:
+                continue
+            if A["sheets"][ps] not in sheets:
+                sheets.append(A["sheets"][ps])
+            if ps not in had:
+                had[ps] = places("%s/%s" % (d, A["sheets"][ps]), own_p)
+            sx, sy = px + x0 - ax + pax, py + y0 - ay + pay
+            P[y + y0:y + y1, x + x0:x + x1] = had[ps][sy:sy + y1 - y0, sx:sx + x1 - x0]
+            ops.append([sheets.index(A["sheets"][ps]), sx, sy, x1 - x0, y1 - y0, x + x0, y + y0])
+        h, w = Q.shape
+        D = np.zeros(((h + GRID - 1) // GRID, (w + GRID - 1) // GRID), bool)
+        yy, xx = np.nonzero(P != Q)
+        D[yy // GRID, xx // GRID] = True
+        gw, flat = D.shape[1], D.ravel()
+        # (a clear dot of its own is told by a place nothing else has, the last of its list)
+        hole = max(own.values()) + 1
+        assert w % GRID == 0 and w <= 2048, r
+        V = np.where(P != Q, np.where(Q == 0, min(hole, 255), Q), 0).astype("u1")
+        if hole > 255:
+            # (his list is full: two bytes a dot, its place and 255, or 0 and 0)
+            V = np.stack([np.where(P != Q, Q, 0), np.where(P != Q, 255, 0)], 2).astype("u1")
+        pairs, last, rx, rows, line = [], 0, 0, [], np.zeros((GRID, WIDE) + V.shape[2:], "u1")
+        for gy in range(D.shape[0]):
+            e = np.flatnonzero(np.diff(np.concatenate(([0], D[gy].astype("i1"), [0]))))
+            for a, b in zip(e[::2].tolist(), e[1::2].tolist()):
+                while a < b:
+                    n = min(b - a, WIDE // GRID)
+                    gap, last = gy * gw + a - last, gy * gw + a + n
+                    while gap > 254:
+                        pairs.append((255, 0))
+                        gap -= 255
+                    pairs.append((gap, n))
+                    if rx + n * GRID > WIDE:
+                        rows.append(line)
+                        rx, line = 0, np.zeros((GRID, WIDE) + V.shape[2:], "u1")
+                    q = V[gy * GRID:gy * GRID + GRID, a * GRID:(a + n) * GRID]
+                    line[:q.shape[0], rx:rx + n * GRID] = q
+                    rx, a = rx + n * GRID, a + n
+        T = np.concatenate(rows + [line])
+        names = "\n".join(sheets).encode()
+        names += b" " * (-len(names) % 4)
+        raw = np.array([len(sheets), len(names), len(ops), len(pairs), WIDE, T.shape[0]], "<i4").tobytes() + np.array(ops, "<i4").reshape(-1, 7).T.tobytes() + names + np.array(pairs, "u1").tobytes() + T.tobytes()
+        was += os.path.getsize(os.path.join(ASSETS, r))
+        now += write_ink(r, Q.shape, 513, listed_of(own) + (b"\0\0\0\0" if hole < 256 else b""), mark + struct.pack("<I", len(raw)) + zstandard.ZstdCompressor(level=LEVEL).compress(raw))
+    return k, was, now, len(rels)
+
+
+def check_laid(job):
+    """A weapon's sheets put together as ink.gd does and held against their PNGs."""
+    rels, had, out = job, {}, []
+    for rel in rels:
+        src = os.path.join(ASSETS, rel)
+        with open(ink_of(rel), "rb") as f:
+            b = f.read()
+        mark, w, h, _, n, sig, key = HEAD.unpack(b[:HEAD.size])
+        end = HEAD.size + 4 * n
+        cols = np.frombuffer(b, "<u4", n, HEAD.size)
+        if sig != md5(src) or mark != MARK or hashlib.md5(b[HEAD.size:end]).digest() != key:
+            out.append((rel, "its head is not right"))
+            continue
+        try:
+            raw = zstandard.ZstdDecompressor().decompress(b[end + 20:])
+            ns, nn, no, np_, tw, th = np.frombuffer(raw, "<i4", 6).tolist()
+            ops = np.frombuffer(raw, "<i4", no * 7, 24).reshape(7, -1).T
+            at = 24 + no * 28
+            names = raw[at:at + nn].decode().rstrip().split("\n")
+            pairs = np.frombuffer(raw, "u1", np_ * 2, at + nn).reshape(-1, 2).tolist()
+            T = np.frombuffer(raw, "u1", -1, at + nn + np_ * 2).reshape(th, tw, -1)
+            T = [T[..., 0], T[..., -1] > 0]
+            A = np.zeros((h, w), "u1")
+            for s, sx, sy, sw, sh, x, y in ops:
+                if names[s] not in had:
+                    with open(ink_of("%s/%s" % (os.path.dirname(rel), names[s])), "rb") as f:
+                        p = f.read()
+                    _, pw, ph, each, pn, _, _ = HEAD.unpack(p[:HEAD.size])
+                    had[names[s]] = np.frombuffer(zstandard.ZstdDecompressor().decompress(p[HEAD.size + 4 * pn:]), "u1").reshape(ph, pw) if each == 1 else None
+                A[y:y + sh, x:x + sw] = had[names[s]][sy:sy + sh, sx:sx + sw]
+            c = tx = ty = 0
+            for gap, n in pairs:
+                c += gap
+                if n == 0:
+                    continue
+                if tx + n * GRID > tw:
+                    tx, ty = 0, ty + GRID
+                x, y = c % (w // GRID) * GRID, c // (w // GRID) * GRID
+                to = A[y:y + GRID, x:x + n * GRID]
+                t, m = (q[ty:ty + to.shape[0], tx:tx + n * GRID] for q in T)
+                to[:] = np.where(m, t, to)
+                tx, c = tx + n * GRID, c + n
+            if len(raw) != struct.unpack("<I", b[end + 16:end + 20])[0] or not np.array_equal(cols[A], dots(src)):
+                out.append((rel, "NOT THE SAME PICTURE"))
+        except (OSError, zstandard.ZstdError, ValueError, IndexError, TypeError) as e:
+            out.append((rel, "it cannot be put together: %s" % e))
+    return out
+
+
+def is_laid(rels):
+    """Those of them that are laid out of another's."""
+    out = []
+    for r in rels:
+        try:
+            with open(ink_of(r), "rb") as f:
+                h = f.read(HEAD.size)
+        except FileNotFoundError:
+            continue
+        if len(h) == HEAD.size and h[:4] == MARK and HEAD.unpack(h)[3] == 513:
+            out.append(r)
+    return out
+
+
+def laid_mark(r):
+    with open(ink_of(r), "rb") as f:
+        b = f.read(HEAD.size + 4 * 256 + 16)
+    end = HEAD.size + 4 * HEAD.unpack(b[:HEAD.size])[4]
+    return b[end:end + 16]
+
+
 def set_jobs(figs, names):
     """[a set's name, the end of its sheets' names, its sheets] for each"""
     out = []
     for name, of in names.items():
+        if laid(name):
+            continue
         tails = {}
         for k in of:
             for r in figs[k]:
@@ -307,9 +491,42 @@ def ink_of(rel):
     return os.path.join(MADE, rel[:-4] + ".ink")
 
 
+def numbered(p):
+    """Whether a sheet of FIRST is packed with its dots' own numbers, which the game goes by, and not by their colours: two of them may be one colour now and two with another weapon (the Gladiator, laid out as
+    the game keeps its six, tools/first/gladiator_lay.py: his .json has `keys`). Its pack has no colours (0), and the game gives it his list, as it does the PNG: heroes/six_art.gd."""
+    d = os.path.relpath(os.path.dirname(os.path.join(ASSETS, p)), ASSETS).replace(os.sep, "/")
+    of = os.path.join(ASSETS, d, os.path.basename(p).split("-")[0] + ".json")
+    if d not in FIRST:
+        return False
+    if of not in NUMBERED:
+        NUMBERED[of] = False
+        if os.path.exists(of):
+            with open(of, encoding="utf-8") as f:
+                NUMBERED[of] = "keys" in json.load(f)
+    return NUMBERED[of]
+
+
+NUMBERED = {}
+
+
+def inks_of(p):
+    """The colours of a sheet painted one byte a dot (FIRST), by their numbers; None for any other."""
+    if numbered(p) or os.path.relpath(os.path.dirname(p), ASSETS).replace(os.sep, "/") not in FIRST:
+        return None
+    of = re.sub(r"-\d+\.png$", ".json", p)
+    if of not in INKS:
+        with open(of, encoding="utf-8") as f:
+            INKS[of] = np.array([int.from_bytes(bytes.fromhex(c[1:]), "little") for c in json.load(f)["inks"]] + [0] * 256, "<u4")[:256]
+    return INKS[of]
+
+
+INKS = {}
+
+
 def md5(p):
+    own = inks_of(p)
     with open(p, "rb") as f:
-        return hashlib.md5(f.read()).digest()
+        return hashlib.md5(f.read() + (b"" if own is None else own.tobytes())).digest()
 
 
 # (Godot's import, process/fix_alpha_border: core/io/image.cpp fix_alpha_edges: a dot fainter than 20 takes the colour of the nearest one
@@ -320,13 +537,11 @@ ROUND = sorted(((dy, dx) for dy in range(-4, 5) for dx in range(-4, 5)), key=lam
 
 def dots(p):
     """The dots as the game has them once imported, a colour to four bytes; every wholly clear dot the same (nothing of it is ever seen)."""
-    inks = INKS.get(os.path.relpath(p, ASSETS).replace(os.sep, "/"))
-    if inks:
-        # (shown from the PNG's own places, never through Godot's import: no dot of it is touched)
-        b = [bytes.fromhex(c.lstrip("#").ljust(8, "f")) for c in inks]
-        lut = np.zeros(256, "<u4")
-        lut[:len(b)] = np.frombuffer(b"".join(b), "<u4")
-        return lut[np.asarray(Image.open(p))]
+    if numbered(p):
+        return np.asarray(Image.open(p))
+    own = inks_of(p)
+    if own is not None:
+        return own[np.asarray(Image.open(p).convert("L"))]
     a = np.asarray(Image.open(p).convert("RGBA")).copy().view("<u4")[..., 0]
     al = a >> 24
     y, x = np.nonzero((al > 0) & (al < FAINT))
@@ -365,7 +580,7 @@ def kept(rel):
 
 
 def colours(rel):
-    if whole(rel):
+    if whole(rel) or numbered(rel):
         return rel, np.zeros(0, "<u4")
     flat = dots(os.path.join(ASSETS, rel)).ravel()
     return rel, np.unique(flat[np.flatnonzero(np.concatenate(([True], flat[1:] != flat[:-1])))])
@@ -394,7 +609,7 @@ def pack(job):
     flat = a.ravel()
     at = np.flatnonzero(np.concatenate(([True], flat[1:] != flat[:-1])))
     two = len(cols) > 256
-    places = np.repeat(np.searchsorted(cols, flat[at]).astype("<u2" if two else "u1"), np.diff(np.append(at, flat.size)))
+    places = flat if numbered(rel) else np.repeat(np.searchsorted(cols, flat[at]).astype("<u2" if two else "u1"), np.diff(np.append(at, flat.size)))
     body = zstandard.ZstdCompressor(level=LEVEL).compress(places.tobytes())
     listed = cols.astype("<u4").tobytes()
     os.makedirs(os.path.dirname(dst), exist_ok=True)
@@ -429,7 +644,7 @@ def check(rel):
         return rel, "it cannot be opened"
     a = dots(src)
     p = np.frombuffer(raw, "<u2" if two == 2 else "u1")
-    if a.shape != (h, w) or p.size != a.size or not np.array_equal(cols[p].reshape(h, w), a):
+    if a.shape != (h, w) or p.size != a.size or not np.array_equal((p if numbered(rel) else cols[p]).reshape(h, w), a):
         return rel, "NOT THE SAME PICTURE"
     return rel, ""
 
@@ -451,6 +666,17 @@ def make(pool, figs):
     S = sets(figs)
     for name, of in S.items():
         rels = [r for k in of for r in figs[k]]
+        if laid(name):
+            mark = hashlib.md5(b"laid 2" + b"".join(r.encode() + have[r][0] for r in rels)).digest()
+            own_set.update(dict.fromkeys(of, name))
+            rest = [r for k in of[1:] for r in figs[k]]
+            if len(is_laid(rest)) == len(rest) and all(laid_mark(r) == mark for r in rest) and all(have[r][1] for r in figs[of[0]]):
+                continue
+            seen = dict(pool.imap_unordered(colours, rels, chunksize=2))
+            own = dict(zip(of, alike([np.unique(np.concatenate([seen[r] for r in figs[k]])) for k in of])))
+            for _, a, b, n in pool.imap_unordered(pack_laid, [(mark, of[0], k, figs[k], own[of[0]], own[k]) for k in of]):
+                was, now, done = was + a, now + b, done + n
+            continue
         mark = hashlib.md5(b"1" + b"".join(r.encode() + have[r][0] for r in rels)).digest()
         there = in_sets(rels)
         if len(there) == len(rels) and all(m == mark and os.path.exists(os.path.join(MADE, os.path.dirname(r), f)) for r, (m, f) in set_marks(rels).items()):
@@ -498,6 +724,12 @@ def held_against(pool, todo, figs):
     there = in_sets(todo)
     S = [(n, t, None, [r for r in l if r in there]) for n, t, l in set_jobs(figs, sets(figs))]
     bad = [q for l in pool.imap_unordered(check_set, [j for j in S if j[3]]) for q in l]
+    own = is_laid(todo)
+    L = collections.defaultdict(list)
+    for r in own:
+        L[re.sub(r"-\d+\.png$", "", r)].append(r)
+    bad += [q for l in pool.imap_unordered(check_laid, list(L.values())) for q in l]
+    there = there | set(own)
     return bad + [(r, why) for r, why in pool.imap_unordered(check, [r for r in todo if r not in there], chunksize=4) if why]
 
 
@@ -608,8 +840,8 @@ def main():
     figs = figures()
     if names:
         # (one of a set with all of it)
-        names = set(names).union(k.rsplit("/", 1)[1] for of in sets(figs).values() if any(k.rsplit("/", 1)[1] in names for k in of) for k in of)
-        figs = {k: v for k, v in figs.items() if k.rsplit("/", 1)[1] in names}
+        names = set(names).union(os.path.basename(k) for of in sets(figs).values() if any(os.path.basename(k) in names for k in of) for k in of)
+        figs = {k: v for k, v in figs.items() if os.path.basename(k) in names}
     todo = [r for v in figs.values() for r in v]
     with Pool(os.cpu_count()) as pool:
         none = [] if only_check else make(pool, figs)
@@ -634,8 +866,8 @@ def main():
     if not names:
         # (a pack whose sheet is gone)
         keep = {os.path.abspath(ink_of(r)) for r in todo} | {os.path.abspath(os.path.join(MADE, f)) for f in set_files(todo)}
-        for f in glob.glob(os.path.join(MADE, "**", "*.ink"), recursive=True):
-            if os.path.abspath(f) not in keep:
+        for f in glob.glob(os.path.join(MADE, "**", "*"), recursive=True):
+            if os.path.isfile(f) and os.path.abspath(f) not in keep:
                 os.remove(f)
     bring_in([r for r in todo if os.path.exists(ink_of(r))], beside=bool(names))
     if build:

@@ -16,7 +16,7 @@
 ##   HIS END  he turns away, walks back to the hole he came out of and stands in it: a statue. (fx `_ending`)
 extends "res://scripts/act1/unfinished.gd"
 
-static var UNFINISHED_FIGHT := false
+static var UNFINISHED_FIGHT: bool = preload("res://scripts/late_flags.gd").of("act1/unfinished_fight", "UNFINISHED_FIGHT", false)
 
 const Fx := preload("res://scripts/act1/unfinished_fight_fx.gd")
 const DRAWN := "unfinished_fight"

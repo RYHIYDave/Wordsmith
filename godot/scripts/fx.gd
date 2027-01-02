@@ -1275,8 +1275,10 @@ func _handle(e: Dictionary) -> void:
 		"wave":
 			# (THE MAGE: the staff is swung: a breath of light leaves it the way the wave goes; big and wild, let go with a blast)
 			var cs := L.MIRROR if e.get("echo", false) else _magic(str(e["el"]))
-			flash(float(e["x"]) + float(e["dx"]) * 0.5, float(e["y"]) + float(e["dy"]) * 0.5, 12.0, 0.4, 0.09, cs)
-			streaks(float(e["x"]) + float(e["dx"]) * 0.4, float(e["y"]) + float(e["dy"]) * 0.4, 6, cs, 5.0, 6.0, {"dx": e["dx"], "dy": e["dy"], "spread": 0.9, "life": 0.18, "z": 10.0})
+			# (THE HEROES FIRST: the old breath of light would stand as a cross on her hip: what leaves her staff now is first/mage.gd's)
+			if e.get("echo", false) or not wild_mage.First.flies(hero()):
+				flash(float(e["x"]) + float(e["dx"]) * 0.5, float(e["y"]) + float(e["dy"]) * 0.5, 12.0, 0.4, 0.09, cs)
+				streaks(float(e["x"]) + float(e["dx"]) * 0.4, float(e["y"]) + float(e["dy"]) * 0.4, 6, cs, 5.0, 6.0, {"dx": e["dx"], "dy": e["dy"], "spread": 0.9, "life": 0.18, "z": 10.0})
 			wild_mage.cast(e["x"], e["y"], e["dx"], e["dy"], e.get("echo", false))
 		"orbSet":
 			# (the staff comes down: a pulse runs out round the caster, and the orb is there; big and wild, a great bolt to it)

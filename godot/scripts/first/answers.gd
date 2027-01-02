@@ -513,7 +513,23 @@ func _chip(ci: CanvasItem, c: Dictionary) -> void:
 		for i in range(0, q.size(), 2):
 			pts.append(o + x * float(q[i]) + y * float(q[i + 1]) * thin)
 		if absf(_area(pts)) > 0.6:
-			ci.draw_colored_polygon(pts, c["col"][f[1]])
+			var col := PackedColorArray()
+			col.resize(pts.size())
+			col.fill(c["col"][f[1]])
+			RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), _cut_of(q), pts, col)
+
+
+## a chip's shape in triangles, cut once and at a good size: turned, flattened and small, the same three corners still hold
+static var _shapes := {}
+
+
+static func _cut_of(q: Array) -> PackedInt32Array:
+	if not _shapes.has(q):
+		var big := PackedVector2Array()
+		for i in range(0, q.size(), 2):
+			big.append(Vector2(float(q[i]), float(q[i + 1])) * 100.0)
+		_shapes[q] = Geometry2D.triangulate_polygon(big)
+	return _shapes[q]
 
 
 static func _area(p: PackedVector2Array) -> float:

@@ -10,14 +10,32 @@
 //                                 with the next.
 //   gamble/<d>.json               THE STRANGER'S THROWS AT FLOOR d (`gamble.pieces`): read when he throws; `gamble.kinds` and
 //                                 `gamble.price` stay in items.json.
+//   rares/<n>.json                THE RARES WITH ALL THEIR MODS, AS LEVEL n HAS THEM (`fullRares`): read where one is given (loot.gd full_rares).
+//   unique/<id>.json              EACH UNIQUE AS THE GAME ROLLED IT ON EVERY FLOOR (`uniques.pieces`): read when one falls (loot.gd unique_pieces).
 //   node tools/godot_loot_split.mjs
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const DIR = 'godot/assets/loot';
 const data = JSON.parse(readFileSync(join(DIR, 'items.json'), 'utf8'));
+// (the rares and the uniques' pieces, out since 2 Jan 2027: 3.3 of the 3.6 MB of text that was left, some 50 MB in Godot)
+function pieces(folder, by) {
+  rmSync(join(DIR, folder), { recursive: true, force: true });
+  mkdirSync(join(DIR, folder), { recursive: true });
+  for (const [k, list] of Object.entries(by)) writeFileSync(join(DIR, folder, `${k}.json`), JSON.stringify(list));
+  return Object.keys(by).length;
+}
+if (data.fullRares) {
+  console.log(`${pieces('rares', data.fullRares)} levels' rares in files of their own`);
+  delete data.fullRares;
+}
+if (data.uniques?.pieces) {
+  console.log(`${pieces('unique', data.uniques.pieces)} uniques' pieces in files of their own`);
+  delete data.uniques.pieces;
+}
 if (!data.imbue && !data.byDepth) {
-  console.log('items.json is split already: run tools/godot_loot.ts first to write it whole');
+  writeFileSync(join(DIR, 'items.json'), JSON.stringify(data));
+  console.log('the rest of items.json is split already: run tools/godot_loot.ts first to write it whole');
   process.exit(0);
 }
 // IMBUE

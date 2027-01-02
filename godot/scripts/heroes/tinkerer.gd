@@ -1743,6 +1743,8 @@ func _throw_contraption(i: int, from: Vector2, to: Vector2, frac: float, there :
 	var c := {"id": _next_con, "x0": from.x, "y0": from.y, "x": p.x, "y": p.y, "t": 0.0, "next": float(C["first"]), "shot_age": 9.0,
 		"fx": h.face.x, "fy": h.face.y, "broke": -1.0, "echo": 0.0, "woke": TK.TINK_TURRETS, "skill": i, "frac": frac}
 	contraptions.append(c)
+	if h.first != null and h.first.has_method("flung"):
+		h.first.flung(c)
 	if not seat.is_empty():
 		rigs.sit(c, seat)
 	# (UNIQUE ITEMS: the Foreman's Wrench, HER TURRETS: each Golem throws a bomb where she throws one)

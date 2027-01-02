@@ -21,13 +21,15 @@ BEFORE = {"fleshmancer": ["monsters/flesh_fight-*"], "wolf": ["monsters/mistwolf
 NEVER = ["title_anew/2_*", "title_anew/3_*", "title_anew/4_*"]
 # (the Drowned Eye painted again on his OLD fight, `--eyeanew=1` alone: his body there. His new fight asks this folder for giant.json, belly.bin, room.bin, drowned.bin, eye.bin and teeth.bin)
 NEVER += ["eye_giant/%s.bin" % g for g in "end retch gape last heave stand droop rise split haul burst dive snap down".split()]
+# (the bone giant of floor 4 as he was: 32 MB of a table, 5.6 in the app, whose pictures are out already (old_files.py BOSSES); monsters.gd _figure_of gives the new one before it would be read)
+NEVER += ["monsters/amalgam.json", "ink/monsters/amalgam.json.zst"]
 # (the Necromancer as she was before she was designed new, six_art.gd NECRO_NEW: the row of the new heroes turns the new one on with them)
 NEVER += ["heroes/necromancer_anew*.png"]
 # A HERO WHOSE SEAT IS SHUT (heroes/six.gd SHUT): on no card and nowhere else, so all that is his alone stays out: pictures, lists, sounds. (nc_dead_burst stays: the quarry's golem bursts with it.)
 # The tree of his talents stays too: it is read with the others.
 HEROES = {"necromancer": ["necro_new/*", "heroes/necromancer_anew*", "sound/necromancer_*",
     *("sound/nc_%s*" % k for k in "big claw dead_climb dead_gone dead_rise dead_sent dead_strike dead_up falls giant rib roll scythe spear spine swap tap wheel".split())]}
-# THE HEROES DRAWN NEW WHO ARE NOT IN (godot/scripts/first/first.gd IN): all their new pictures and lists (the Warrior's, whose working state the others stand on, for one).
+# THE HEROES DRAWN NEW WHO ARE NOT IN (godot/scripts/first/first.gd IN): all their new pictures and lists, a hero's own folder and those of the weapons laid over him (ranger_poachers: the Ranger's).
 FIRST = sorted(d for d in os.listdir(os.path.join(ROOT, "assets", "first")) if os.path.isdir(os.path.join(ROOT, "assets", "first", d)))
 FROM, TO = "assets/waiting_from", "assets/waiting_to"
 
@@ -47,7 +49,7 @@ def main():
         print("WAITING: no files known here for the shut seat of", shut)
         return 1
     never = [q for q in NEVER if not any(q in HEROES[h] for h in shut)]
-    want = [FROM] + ["assets/%s" % s for s in [q for k in waits for q in SHEETS[k]] + [q for k in BEFORE if k not in waits for q in BEFORE[k]] + [q for h in shut for q in HEROES[h]] + never + [q for h in FIRST if h not in who_is_in() for q in ("first/%s/*" % h, "ink/first/%s/*" % h)]] + [TO]
+    want = [FROM] + ["assets/%s" % s for s in [q for k in waits for q in SHEETS[k]] + [q for k in BEFORE if k not in waits for q in BEFORE[k]] + [q for h in shut for q in HEROES[h]] + never + [q for h in FIRST if h.split("_")[0] not in who_is_in() for q in ("first/%s/*" % h, "ink/first/%s/*" % h)]] + [TO]
     p = os.path.join(ROOT, "export_presets.cfg")
     was = open(p, encoding="utf-8").read()
 

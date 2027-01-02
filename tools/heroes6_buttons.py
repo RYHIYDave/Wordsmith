@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""THE SIX'S BUTTONS: eighteen pictures, a move each, painted as flat pieces with one light (from up and left) and a dark rim, 32 by 32 dots
+"""THE SIX'S BUTTONS: pictures, a move each, painted as flat pieces with one light (from up and left) and a dark rim, 32 by 32 dots
 as the bar's own (hud.png). Writes godot/assets/hud/six.png: a row a hero, tap, hold, big move. `python3 tools/heroes6_buttons.py`"""
 import math, os
 from PIL import Image, ImageDraw
@@ -245,6 +245,39 @@ def heads(p):
     return p.spark(5, 14.6, 3.6, W)
 
 
+def encore(p):
+    # (the blur from one to the next, a spark at each, and the blade at the head of it)
+    for a, b in (((1.6, 27.6), (13, 20.4)), ((12.2, 21), (9.6, 9.4))):
+        p.streak(a, b, 4.6, C4, .7).streak(a, b, 3.2, C3, .7).streak(a, b, 1.5, C1, .7)
+    p.streak((8.6, 10), (30, 17), 5.4, C4, .7).streak((8.6, 10), (29, 16.6), 3.8, C3, .7).streak((9, 10), (27, 16), 1.8, C1, .7)
+    gladius(p, 20.4, 23.4, -38, 1.05)
+    return p.spark(13, 21, 4.2, W).spark(9.2, 9.2, 4.8, W)
+
+
+H1, H2, H3, H4 = '#f6c08e', '#dc9061', '#a85a44', '#6a3138'
+def caught(p):
+    # (the crowd arms him: a trident out of the stands, its stroke behind it, and his bracered hand shut round its shaft)
+    p.streak((0, 23), (17, 6), 3.2, C3, .5).streak((1.4, 21.4), (14.6, 8.2), 1.2, C1, .5).streak((6, 32), (20, 20), 3, C3, .4)
+    # (the arm, up from below on the right: gold to the wrist)
+    p.at(13.4, 18.6, 45, 1.0)
+    p.poly([(5, -3.6), (24, -6), (24, 6), (5, 3.6)], G3).poly([(5, -3.6), (24, -6), (24, 1.6), (5, 1)], G2).poly([(5, -3.6), (24, -6), (24, -2.6), (5, -1.5)], G1)
+    p.poly([(4.4, -4.6), (7.4, -4.9), (7.4, 4.9), (4.4, 4.6)], G3).poly([(4.4, -4.6), (7.4, -4.9), (7.4, .6), (4.4, .6)], F1)
+    # (the trident, up and to the right: the shaft, the bar, two bent tines and a long one)
+    p.at(13.4, 18.6, -45, 1.0)
+    p.poly([(-17, -1.6), (9, -1.6), (9, 1.6), (-17, 1.6)], R3).poly([(-17, -1.6), (9, -1.6), (9, 0), (-17, 0)], R1)
+    for v, c in ((-1, S1), (1, S2)):
+        p.poly([(8, 0), (8, v * 2), (9.6, v * 6.9), (17, v * 7.3), (21.6, v * 5), (17, v * 3.7), (11.6, v * 3.9), (11, 0)], c)
+    p.poly([(8, -1.3), (17, -1.2), (16.6, -2.9), (24.4, 0), (16.6, 2.9), (17, 1.2), (8, 1.3)], S2).poly([(8, -1.3), (17, -1.2), (16.6, -2.9), (24.4, 0), (8, 0)], W)
+    p.poly([(6.4, -2.4), (9.4, -2.4), (9.4, 2.4), (6.4, 2.4)], G2).poly([(6.4, -2.4), (9.4, -2.4), (9.4, 0), (6.4, 0)], G1)
+    # (the fist over it: three fingers and the fourth half hidden, side by side along the shaft, the thumb across them)
+    p.poly([(-6, -4), (-5, -5), (4.6, -5), (5.6, -4), (5.6, 4.6), (-6, 4.6)], H3)
+    for u, w in ((-5.8, 2.5), (-2.3, 2.5), (1.2, 2.5), (4.5, 1.1)):
+        p.poly([(u, -4.2), (u + w * .3, -5), (u + w * .7, -5), (u + w, -4.2), (u + w, 2.4), (u, 2.4)], H2).poly([(u, -4.2), (u + w * .3, -5), (u + w * .7, -5), (u + w, -4.2), (u + w, -1.6), (u, -1.6)], H1)
+    for u in (-2.8, .7, 4.2): p.poly([(u - .55, -4.6), (u + .55, -4.6), (u + .55, 2.6), (u - .55, 2.6)], H4)
+    p.poly([(-5.4, 2.6), (3.4, 2.4), (4.6, 3.6), (3.4, 5), (-5.4, 5)], H2).poly([(-5.4, 2.2), (3.4, 2), (3.4, 2.7), (-5.4, 2.9)], H4)
+    return p.at()
+
+
 # ---- the cleric
 def flail(p):
     p.sweep(15, 17, 15.6, 118, -30, 5, C3, .7).sweep(15, 17, 15.6, 100, -20, 2.6, C1, .7)
@@ -303,7 +336,7 @@ def nova(p):
 
 
 ALL = [["reap", reap], ["boneburst", boneburst], ["harvest", harvest], ["stab", stab], ["lastone", lastone], ["juggle", juggle], ["cshot", cshot], ["keg", keg], ["cbig", cbig],
-       ["thrust", thrust], ["finish", finish], ["discus", discus], ["flail", flail], ["ward", ward], ["judge", judge], ["wandshot", shot], ["wandfan", fan], ["dance", dance], ["twincut", twincut], ["twinfinish", twinfinish], ["heads", heads], ["nova", nova]]
+       ["thrust", thrust], ["finish", finish], ["discus", discus], ["flail", flail], ["ward", ward], ["judge", judge], ["wandshot", shot], ["wandfan", fan], ["dance", dance], ["twincut", twincut], ["twinfinish", twinfinish], ["heads", heads], ["nova", nova], ["encore", encore], ["caught", caught]]
 
 if __name__ == '__main__':
     here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

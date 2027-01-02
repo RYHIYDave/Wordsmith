@@ -4,7 +4,7 @@
 ## shoulders first, the mist running off it like water.
 extends RefCounted
 
-static var WOLF_ARRIVES := false
+static var WOLF_ARRIVES: bool = preload("res://scripts/late_flags.gd").of("boss_cines/mistwolf", "WOLF_ARRIVES", false)
 
 ## (painted anew, off: the same scene with it: act1/mistwolf_anew.gd; its pictures, `arrive`, are its fight's own figure's)
 const WolfAnew := preload("res://scripts/act1/mistwolf_anew.gd")

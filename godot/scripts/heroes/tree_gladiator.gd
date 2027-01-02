@@ -45,6 +45,13 @@ const NODES := {
 	"glblood": ["Blood Sport", "twin", [8.9, 0.65], ["glfeet"], true, "With two swords, each kill makes Twin Cut 5% faster for 4 seconds, up to 30%.",
 		["XXXXXXX", "o.o.o.o", ".......", ".o.o.o.", "XXXXXXX"]],
 }
+## DRAWN NEW (first/first.gd, its switch): his tap has four blows, and ENCORE is the name of a move (six.gd FIRST): what that changes here.
+const FIRST := {
+	"glthird": {"text": "The 4th hit of each Thrust or Twin Cut combo deals 110% more damage."},
+	"glencore": {"name": "Curtain Call", "text": "After you hit with a weapon from the crowd, you win 33% favour."},
+	"gltower": {"text": "With sword and shield, you take 25% less damage while you carry a weapon from the crowd."},
+	"glboth": {"text": "The 3rd hit of each Twin Cut combo hits every enemy around you."},
+}
 const PATHS := [
 	{"id": "root", "name": "", "color": "#ffffff", "label": {"node": "glside", "side": "below"}},
 	{"id": "shield", "name": "SWORD AND SHIELD", "color": "#d8a860", "label": {"node": "glspikes", "side": "below"}},

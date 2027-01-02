@@ -20,8 +20,19 @@ export interface BrushOf {
   seed?: number;
   colours?: readonly RGB[];
   bristles?: number;
+  /** Where he is seen from. A SHEET SEEN ON ITS EDGE HAS A BODY TOO (a blow straight at the eye or straight away from it): it is then opened to the eye, a broad short sweep, and not a thin line as long as its way. */
+  eye?: V3;
+  /** How much it is on its edge, if it is told for the whole blow (`onEdge` as it lands): else each picture's own. */
+  edge?: number;
   /** (two of them in one picture: a name of its own for the second) */
   name?: string;
+}
+/** How far a path's sheet stands on its edge for the eye: 0 where it is open to it, 1 quite on its edge. */
+export function onEdge(path: readonly Span[], eye: V3): number {
+  let n: V3 = [0, 0, 0], all = 0;
+  for (let i = 0; i + 1 < path.length; i++) { const c = cross(sub(path[i].tip, path[i + 1].tip), sub(path[i].tip, path[i].root)); n = add(n, c); all += len(c); }
+  const open = all > 0 ? Math.abs(dot(n, eye)) / all : 1, k = clamp((0.34 - open) / 0.2);
+  return k * k * (3 - 2 * k);
 }
 /** Laid into `f`: `path`, where the blade has been, the newest first. */
 export function layBrush(f: Form, path: readonly Span[], o: BrushOf = {}): void {
@@ -32,7 +43,15 @@ export function layBrush(f: Form, path: readonly Span[], o: BrushOf = {}): void 
   for (let i = 0; i < M; i++) far.push(far[i] + len(sub(path[i + 1].tip, path[i].tip)));
   const all = far[M];
   if (all < 8) return;
+  const edge = o.eye ? o.edge ?? onEdge(path, o.eye) : 0, short = 1 - 0.45 * edge;
+  // (on its edge: the same way as it were seen a little from the side, and shorter: what lies further from the eye goes out to his left)
+  const near = o.eye ? norm([o.eye[0], o.eye[1], 0]) : ([1, 0, 0] as V3), aside: V3 = [-near[1], near[0], 0], now = dot(path[0].tip, near);
   const at = (a: number, r: number): V3 => {
+    if (!edge) return on(a, r);
+    const q = on(clamp(a) * short, r);
+    return add(q, mul(aside, edge * 0.85 * (now - dot(q, near))));
+  };
+  const on = (a: number, r: number): V3 => {
     const want = clamp(a) * all;
     let i = 0;
     while (i < M - 1 && far[i + 1] < want) i++;

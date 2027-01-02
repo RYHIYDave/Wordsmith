@@ -9,7 +9,7 @@ const DRAWN := "mistwolf_anew"
 const LISTS := "res://assets/monsters/mistwolf_anew_lists.json"
 const INK := "res://assets/monsters/mistwolf_anew_ink.png"
 
-static var WOLF_ANEW := false
+static var WOLF_ANEW: bool = preload("res://scripts/late_flags.gd").of("act1/mistwolf_anew", "WOLF_ANEW", false)
 
 ## ON HIS FROZEN LAKE (snow/wolf_lake.gd; main.gd _build says when he is there) he is drawn by other pictures, as he fights another fight: src/art/mist_wolf_hunt.ts, act1/wolf_hunt.gd.
 const HUNT := "mistwolf_hunt"

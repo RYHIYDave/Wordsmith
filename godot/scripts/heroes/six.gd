@@ -176,6 +176,8 @@ static func whose(id: String) -> String:
 
 ## What a move strikes with, the least and the most of its own share (cards_true.gd span; the gear page's HIT).
 const SPAN := {"asjuggle": [0.6, 0.6], "ncharvest": [1.5, 4.0], "cnbig": [2.0, 5.2], "glfinish": [0.9, 2.4], "gldiscus": [1.2, 2.4], "clswing": [0.9, 1.7], "cljudge": [2.0, 5.0], "cnshot": [0.6, 1.0]}
+## (with the crowd's weapons: first/gladiator_kit.gd A, the net the least, the trident the most)
+const SPAN_NEW := {"gladiator": {"glfinish": [0.8, 4.0]}}
 
 
 ## His pictures, in a dungeon and in town: his own where they are baked, else his stand-in's (hero.gd arts).
@@ -206,15 +208,31 @@ const WAYS := {"gladiator": {"two": {
 		"desc": "Hold to charge, 3 steps. Let go: you leap from enemy to enemy, 3, 5 or 8 hits for 120%, 170% or 240% damage each, and land with 5 favour. Nothing can hurt you in the air."}}}}
 
 
+## THE HEROES FIRST (first/first.gd, its switch): what the new drawing changes of them.
+const CROWD_FAVOUR := "Each hit wins favour. Stylish hits win 3 times the favour: with an attack other than your last attack, right after a roll, on an enemy about to strike, on two or more enemies at once, or a kill. At full favour the crowd throws you a net, a trident or a spiked chain."
+## (THE CROWD ARMS HIM: first/gladiator_kit.gd A has the same numbers)
+const CROWD_HOLD := {"icon": "caught", "verb": "USE THE CROWD'S WEAPON", "windup": 0.42, "follow": 0.45, "range": 9,
+	"desc": "Use the weapon the crowd threw you.\nNet: 80% damage within 2.5m; enemies are held for 2.5 seconds and take 50% more damage.\nTrident: 400% damage to every enemy in line, up to 9m.\nSpiked chain: 200% damage within 5m in front of you, and pulls enemies to your feet.\nWithout a weapon, you salute the crowd: your next hit wins 33% favour."}
+const FIRST := {"gladiator": {"": {
+	"glthrust": {"desc": "Hit every enemy straight in front of you for 100% damage. " + CROWD_FAVOUR},
+	"glfinish": CROWD_HOLD}, "two": {
+	"glthrust": {"desc": "Cut every enemy straight in front of you for 70% damage, 100% faster than with sword and shield. " + CROWD_FAVOUR},
+	"glfinish": CROWD_HOLD,
+	"gldiscus": {"name": "Encore", "icon": "encore", "verb": "DASH FROM ENEMY TO ENEMY",
+		"desc": "Hold to charge, 3 steps. Let go: you dash from enemy to enemy, 3, 5 or 8 hits for 120%, 170% or 240% damage each, and win 5 favour at the end. Nothing can hurt you until you stop."}}}}
+
+
 static func named_for(c: String, way_: String) -> void:
 	if not WAYS.has(c) or not Words.data()["skills"].has(moves(c)[0]):
 		return
 	for s in OF[c]["skills"]:
 		var d: Dictionary = Words.data()["skills"][s["id"]]
-		for o in WAYS[c].values():
+		for o in WAYS[c].values() + FIRST.get(c, {}).values():
 			for k in o.get(s["id"], {}):
 				d[k] = s.get(k, PLAIN.get(k))
 		d.merge(WAYS[c].get(way_, {}).get(s["id"], {}), true)
+		if load("res://scripts/first/first.gd").on(c):
+			d.merge(FIRST.get(c, {}).get(way_, {}).get(s["id"], {}), true)
 
 
 ## THE SHOP: three heroes are free, every other is bought once (shop.gd): with the switch on these six are for sale as the others are.

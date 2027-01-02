@@ -4,6 +4,7 @@
 extends "res://scripts/first/whole.gd"
 
 const PICS := 6
+const File_ := preload("res://scripts/first/first.gd").File
 const CUT := Vector2i(300, 250)
 var _pages: Array = []
 
@@ -29,6 +30,8 @@ func _snap_him() -> Image:
 func _row(what_: String, secs: float, does: Callable, from := 0.05) -> void:
 	_told = {}
 	var pics: Array = []
+	var was: int = File_.loads.size()
+	var most := 0.0
 	var t := 0.0
 	while t < secs:
 		does.call(t)
@@ -36,11 +39,13 @@ func _row(what_: String, secs: float, does: Callable, from := 0.05) -> void:
 			pics.append(await _snap_him())
 		await _go(1.0 / 30.0)
 		t += 1.0 / 30.0
+		most = maxf(most, h.first.held() if h.first != null else 0.0)
 	h.auto_attack = false
 	h.auto_whirl = false
 	h.auto_dir = Vector2.ZERO
 	_pages.append(pics)
-	print("TRY %s: %s" % [what_, " > ".join(_told.get("lists", []))])
+	var came: Array = File_.loads.slice(was)
+	print("TRY %s: %s | %d sheets came, the slowest %.1f ms; of his %.1f MB held" % [what_, " > ".join(_told.get("lists", [])), came.size(), came.reduce(func(a, q): return maxf(a, q[2]), 0.0), most])
 
 
 func _rest_(secs := 1.0) -> void:
@@ -114,6 +119,7 @@ func _falls_() -> void:
 
 func run(main, hero, d: String) -> void:
 	seed(20270101)
+	File_.loads = []
 	await start(main, hero, d)
 	who = M._arg("of") if M._arg("of") != "" else "mage"
 	side = Vector2(0.94, -0.34).normalized()
@@ -137,16 +143,31 @@ func run(main, hero, d: String) -> void:
 	M.get_tree().process_frame.connect(_still)
 	for w in (Array(M._arg("arms").split(",")) if M._arg("arms") != "" else ["greatsword"]) if who == "warrior" else [""]:
 		await ready(who, [w] if w != "" else [])
+		# (--arms=two: the Gladiator with two swords)
+		if who == "gladiator" and M._arg("arms") != "":
+			preload("res://scripts/heroes/six_arms.gd").arm(M.loot, M._arg("arms"))
+			M.loot.derive()
+			h.dress(M.loot.gear["mainhand"], M.loot.gear["offhand"])
 		M._kit_look()
 		h.unhurt = true
 		h.world = room
 		h._place()
 		await _play(0.8)
-		await _moves_(w + " " if w != "" else "")
-	await _falls_()
+		# (--just=town: the town alone, with the way home; =held: what he holds alone)
+		if M._arg("just") == "":
+			await _moves_(w + " " if w != "" else "")
+	if M._arg("just") == "":
+		await _falls_()
 	for look in Array(M._arg("held").split(",", false)):
 		M.loot.gear["mainhand"] = (M.loot.gear["mainhand"] as Dictionary).duplicate(true)
-		M.loot.gear["mainhand"].merge({"rarity": 3, "unique": look}, true)
+		# (body0 to body3: one of the six's own weapons by its make, the last the rare ones')
+		if look.begins_with("body"):
+			var k := int(look.trim_prefix("body"))
+			M.loot.gear["mainhand"].merge({"base": str(h.kit.Bodies[mini(k, 2)]), "rarity": 3 if k > 2 else 0}, true)
+		else:
+			M.loot.gear["mainhand"] = M.loot.unique_piece(look)
+		M.loot.derive()
+		h.dress(M.loot.gear["mainhand"])
 		await _play(0.5)
 		print("TRY HELD %s: %s, his pictures %s" % [look, h.skin, h.first.file.d["sheets"][0] if h.first != null else "-"])
 		await _row("taps with " + look, 2.0, func(t: float) -> void:
@@ -165,6 +186,20 @@ func run(main, hero, d: String) -> void:
 			M.sight.see_all()
 		await _row("in town, stands", 1.2, func(_t: float) -> void: pass)
 		await _row("in town, goes", 2.4, func(t: float) -> void: h.auto_dir = Vector2.from_angle(t * 2.6))
+		# (out of the portal: thrown home, portal.gd HOMES)
+		var P = M.town.portal
+		if P != null:
+			h.auto_dir = Vector2.ZERO
+			h.world = Vector2(P.at.x + P.LANDS.x, P.at.y + P.LANDS.y)
+			h._place()
+			await _play(0.6)
+			P.come_out()
+			await _row("flies home", 2.3, func(_t: float) -> void: pass)
+	var hand: Array = File_.loads.filter(func(q): return not q[1]).slice(0, h.first.file.hot.size() if h.first != null else 0)
+	print("TRY LOADS as he comes onto a floor: %d sheets, %.1f MB, %.0f ms together" % [hand.size(), hand.reduce(func(s, q): return s + q[3], 0.0), hand.reduce(func(s, q): return s + q[2], 0.0)])
+	var mid: Array = File_.loads.filter(func(q): return q[1])
+	mid.sort_custom(func(a, b): return a[2] > b[2])
+	print("TRY LOADS in the middle of a fight: %d; the slowest: %s" % [mid.size(), ", ".join(mid.slice(0, 4).map(func(q): return "%s %.1f ms, %.2f MB" % [q[0], q[2], q[3]]))])
 	var sheet := Image.create(CUT.x * PICS, CUT.y * _pages.size(), false, Image.FORMAT_RGB8)
 	for y in _pages.size():
 		for x in _pages[y].size():

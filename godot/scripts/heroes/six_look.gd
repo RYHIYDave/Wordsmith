@@ -175,7 +175,7 @@ func thing(c: CanvasItem, r: Array, o: Vector2, mid: Array, tint := Color.WHITE,
 	# (the Gladiator's other way has things of its own)
 	if _things_pic == null or _things_of != str(kit.h.art.more["things"]["sheet"]):
 		_things_of = str(kit.h.art.more["things"]["sheet"])
-		_things_pic = load("res://assets/heroes/" + _things_of)
+		_things_pic = load(Ink.path("%s/%s" % [kit.h.art._dir, _things_of]))
 	c.draw_texture_rect_region(_things_pic, Rect2((o - Vector2(mid[0], mid[1]) * big).round(), Vector2(r[2], r[3]) * big), Rect2(r[0], r[1], r[2], r[3]), tint)
 
 

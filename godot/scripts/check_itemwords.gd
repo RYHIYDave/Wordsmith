@@ -39,7 +39,7 @@ func run(main, _hero, out: String) -> void:
 	loot.level = 20
 	loot.derive()
 	M.hero.walked = 50.0
-	var lv: Dictionary = loot._full_rares["12"]
+	var lv: Dictionary = loot.full_rares(12)
 	var helm: Dictionary = lv["helm"][0].duplicate(true)
 	var helm2: Dictionary = lv["helm"][1].duplicate(true)
 	var boots: Dictionary = lv["boots"][0].duplicate(true)

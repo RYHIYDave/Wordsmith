@@ -21,6 +21,34 @@ var laid := 0
 var blown := 0
 
 
+## Whether he is seen drawn new now (first/cannoneer.gd).
+func large() -> bool:
+	return h.first != null and h.first.has_method("told") and h.first.lists.has("tap1")
+
+
+## THE BARREL IS DOWN WHEN ONE SEES IT DOWN: drawn new he lifts it, hugs it and sets it at his feet, nine pictures (today's 0.24 seconds are a slap on its lid). Ring, fuse and balls go by the same moment.
+const SETS_DOWN := 0.295
+var _barrel_def := {}
+
+func _def(i: int) -> Dictionary:
+	var d := super(i)
+	if i != 1 or str(d.get("id", "")) != "cnkeg" or not large():
+		return d
+	if _barrel_def.get("of") == null or not is_same(_barrel_def["of"], d):
+		_barrel_def = {"of": d, "def": d.merged({"windup": SETS_DOWN}, true)}
+	return _barrel_def["def"]
+
+
+## CANNONBALL IS A COMBO OF TWO, drawn new (his pick, 30 December 2026), the second the greater; else three, as it was.
+func chain() -> int:
+	return 2 if large() else 3
+
+
+## (class_words.gd: FINISHER on his tap, drawn new) Whether the shot he is at is his last.
+func combo_ends():
+	return blow == chain() - 1
+
+
 ## (worn: the kegs on his back)
 func worn() -> Dictionary:
 	return {"k": charges[1] / float(maxi(1, max_charges[1])), "n": charges[1], "of": max_charges[1]}
@@ -65,19 +93,22 @@ func _tap(_blow: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n:
 	if h.has("cnbutt") and _butt(from, way, frac, n, first):
 		return
 	var far: float = float(_def(0)["range"]) + (3.0 if h.has("cnlong") else 0.0)
-	shoot(0, from, way.rotated(0.16 * n * (1 if n % 2 == 1 else -1)), far, frac, [], n, false, {"look": "ball", "cannon": true})
-	if h.has("cngrape") and _blow == 2 and n == 0:
+	shoot(0, from, way.rotated(0.16 * n * (1 if n % 2 == 1 else -1)), far, frac, [], n, false, {"look": "ball", "cannon": true, "nth": _blow})
+	# (GRAPESHOT, every third shot: of a combo of two it is counted for itself)
+	if h.has("cngrape") and n == 0 and (fired % 3 == 2 if chain() != 3 else _blow == 2):
 		for a in [-0.36, -0.18, 0.18, 0.36]:
-			shoot(0, from, way.rotated(a), far * 0.7, frac * 0.4 / float(_def(0)["dmg"]), [], 1, true, {"look": "ball", "cannon": true})
+			shoot(0, from, way.rotated(a), far * 0.7, frac * 0.4 / float(_def(0)["dmg"]), [], 1, true, {"look": "ball", "cannon": true, "nth": _blow})
 	fired += 1
 	if first and n == 0:
-		h.kick(1.2)
+		# (DRAWN NEW, first/cannoneer.gd: the kick is in him; the picture goes with the greater shot only)
+		if not large():
+			h.kick(1.2)
 		# (the kick of it: half a step back)
 		var was: Vector2 = h.world
 		h._slide(-way * 0.22)
 		for g in kegs:
 			g["back"] = (g.get("back", Vector2.ZERO) as Vector2) + h.world - was
-		_say({"t": "cnShot", "x": from.x, "y": from.y, "dx": way.x, "dy": way.y})
+		_say({"t": "cnShot", "x": from.x, "y": from.y, "dx": way.x, "dy": way.y, "n": _blow})
 
 
 ## The Butt: somebody right before him is struck with the gun itself.
@@ -126,7 +157,7 @@ func _hold(from: Vector2, way: Vector2, to: Vector2, frac: float, n: int, _first
 		g["held"] = _first and n == 0
 	if boot and stands.distance_to(from) > 0.3:
 		# (it leaves his arms a tenth of a second after it is down, as in his pictures)
-		g["boot"] = {"from": hand if hand != Vector2.INF else from, "t": -0.1, "had": [], "frac": frac * float(N["bootDmg"])}
+		g["boot"] = {"from": hand if hand != Vector2.INF else from, "t": -(h.first.boots() if large() else 0.1), "had": [], "frac": frac * float(N["bootDmg"])}
 
 
 ## How long a barrel kicked slides over so many tiles, seconds; and where it is `t` seconds after it was kicked.
@@ -166,6 +197,8 @@ func _leaves(p: Dictionary, g: Dictionary) -> bool:
 	return (p.get("by", []) as Array).any(func(q): return is_same(q, g))
 
 
+## (which ball it is that bursts: its picture is told by it)
+var _burst_of := {}
 ## (the last places a ball of his burst at, and how wide: for the checks)
 var _bursts: Array = []
 
@@ -185,7 +218,9 @@ func _burst_by(p: Dictionary, at: Vector2) -> void:
 
 func _ball_burst(p: Dictionary, m) -> void:
 	var at: Vector2 = m.world
+	_burst_of = p
 	super(p, m)
+	_burst_of = {}
 	_burst_by(p, at)
 
 
@@ -200,6 +235,8 @@ func copy_lands(i: int, at: Vector2, r: float) -> void:
 
 ## Where on the floor the barrel leaves his arms, as he is turned now (tiles); INF without his own pictures.
 func set_down() -> Vector2:
+	if large():
+		return h.first.set_down()
 	var at = h.art.lists.get("hold", {}).get("stands") if own() else null
 	if not at is Array:
 		return Vector2.INF
@@ -211,6 +248,11 @@ func lay(at: Vector2, frac: float) -> void:
 	while kegs.size() > int(more_charges()[1]) * int(h.loadout.r(1)["count"]):
 		_boom(kegs.pop_front())
 	laid += 1
+	snd("cn_keg_down", "trapSet", 0.0)
+	_say({"t": "cnKeg", "x": at.x, "y": at.y})
+
+
+func _thump(at: Vector2) -> void:
 	snd("cn_keg_down", "trapSet", 0.0)
 	_say({"t": "cnKeg", "x": at.x, "y": at.y})
 
@@ -301,7 +343,7 @@ func _go(step: int, from: Vector2, way: Vector2, spot: Vector2, frac: float, _fi
 		balls.append({"from": from, "to": spot, "t": 0.0, "dur": float(N["fly"]), "step": step, "frac": frac})
 	snd("cn_big_go", "explode", linear_to_db(0.9), "slam", linear_to_db(0.7))
 	h.kick(2.0 + step)
-	_say({"t": "cnShot", "x": from.x, "y": from.y, "dx": way.x, "dy": way.y, "big": true})
+	_say({"t": "cnShot", "x": from.x, "y": from.y, "dx": way.x, "dy": way.y, "big": true, "n": step})
 
 
 ## Thrown back by it (heroes/big/cannoneer.gd), he lands.
@@ -412,7 +454,7 @@ func on_back() -> int:
 func _say(e: Dictionary) -> void:
 	if own() and str(e["t"]) == "burst" and look != null and is_instance_valid(look):
 		snd("cn_ball_blow", "", linear_to_db(0.8))
-		look.on_event({"t": "cnBall", "x": e["x"], "y": e["y"]}, h.fx)
+		look.on_event({"t": "cnBall", "x": e["x"], "y": e["y"], "n": int(_burst_of.get("nth", 0)), "small": bool(_burst_of.get("volley", false))}, h.fx)
 		return
 	super(e)
 
@@ -421,5 +463,5 @@ func _end_shot(p: Dictionary) -> void:
 	_burst_by(p, Vector2(p["x"], p["y"]))
 	if own() and look != null and is_instance_valid(look):
 		snd("cn_ball_blow", "", linear_to_db(0.8))
-		look.on_event({"t": "cnBall", "x": p["x"], "y": p["y"]}, h.fx)
+		look.on_event({"t": "cnBall", "x": p["x"], "y": p["y"], "n": int(p.get("nth", 0)), "small": bool(p.get("volley", false))}, h.fx)
 	super(p)

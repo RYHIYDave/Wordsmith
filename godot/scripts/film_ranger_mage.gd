@@ -28,6 +28,14 @@ var _folk := 0
 var _great_ones := 0
 
 
+## (`--firstfilm=1`: the heroes drawn new, first/film_ranger.gd, by the same means)
+func run(main, hero, d: String) -> void:
+	if main._arg("firstfilm") == "1" and get_script().resource_path.ends_with("film_ranger_mage.gd"):
+		await load("res://scripts/first/film_ranger.gd").new().run(main, hero, d)
+		return
+	await super(main, hero, d)
+
+
 func _hero() -> String:
 	return M._arg("who") if M._arg("who") != "" else "ranger"
 
@@ -58,6 +66,10 @@ func _still() -> void:
 			q["node"].queue_free()
 	M.loot._drops.clear()
 	M.loot.offer = ""
+
+
+func _kinds_here() -> Array:
+	return FOLK[M._arg("floor")]
 
 
 func _up(reach := 99.0) -> Array:
@@ -119,7 +131,7 @@ func _pour() -> void:
 	# (the horde's own clock brings nobody: this does)
 	lot["births"] = [{"t": 1e9, "u": 0, "side": 0, "a": 0.0}]
 	var H = M._monsters.horde
-	var kinds: Array = FOLK[M._arg("floor")]
+	var kinds: Array = _kinds_here()
 	while not _late.is_empty() and float(_late[0]["t"]) <= _clock:
 		var q: Dictionary = _late.pop_front()
 		var p := _outside(float(q["way"]), q["great"])
@@ -290,7 +302,7 @@ func _the_last(secs: float, to: Vector2) -> void:
 	await _play(0.5)
 
 
-func _told(tell: Callable, what_: String) -> void:
+func _says_(tell: Callable, what_: String) -> void:
 	tell.call("%s (%d stand, %d fell)" % [what_, _up().size(), int(lot["fell"])])
 
 
@@ -318,7 +330,7 @@ func _fight(tell: Callable) -> void:
 	lot["size"] = 400
 	lot["shape"] = "waves"
 	# (each kind's pictures in hand before)
-	for row in FOLK[M._arg("floor")]:
+	for row in _kinds_here():
 		for k in row:
 			H._figure(k)
 			H._cut_ahead(k)
@@ -356,45 +368,45 @@ func _the_ranger(tell: Callable) -> void:
 	_comes(10.7, 180.0, 14.0, 12, 0.12)
 	_comes(13.5, 170.0, 12.0, 15, 0.05)
 	_comes(16.4, 182.0, 18.0, 24, 0.06, 1, 1.25)
-	_told(tell, "begin: he comes in")
+	_says_(tell, "begin: he comes in")
 	_haste = 0.55
 	await _runs(1.1, [_pt(0.0, 0.4)])
 	zoom = NEAR
 	_haste = 1.0
 	await _runs(0.4, [_pt(0.0, 0.4)])
-	_told(tell, "arrows on the move")
+	_says_(tell, "arrows on the move")
 	for q in [[-1.4, -0.8], [-2.6, 0.2], [-2.0, 1.2]]:
 		await _runs(1.0, [_pt(q[0], q[1])], true)
-	_told(tell, "the Volley")
+	_says_(tell, "the Volley")
 	await _holds(0.45)
-	_told(tell, "the roll")
+	_says_(tell, "the roll")
 	await _rolls_to(-5.0, 1.0)
-	_told(tell, "arrows")
+	_says_(tell, "arrows")
 	await _runs(1.4, [_pt(-5.4, -0.6)], true)
-	_told(tell, "Longshot")
+	_says_(tell, "Longshot")
 	zoom = GREAT
 	await _great_move(2.6, _to_thick, 1.0)
-	_told(tell, "arrows at the rest")
+	_says_(tell, "arrows at the rest")
 	zoom = NEAR
 	await _runs(1.8, [_pt(-2.6, 0.6), _pt(0.0, 0.8)], true)
-	_told(tell, "to the other side")
+	_says_(tell, "to the other side")
 	await _runs(2.0, [_pt(1.8, 0.4), _pt(2.8, -0.6)], true)
-	_told(tell, "the Volley")
+	_says_(tell, "the Volley")
 	await _holds(0.45)
-	_told(tell, "the roll")
+	_says_(tell, "the roll")
 	await _rolls_to(5.6, 0.6)
 	await _runs(1.0, [_pt(5.8, -0.4)], true)
 	# (his other great move, of his tree)
 	h.talents = ["bigbarrage"]
 	h.talents_changed()
 	h.arm()
-	_told(tell, "the Barrage")
+	_says_(tell, "the Barrage")
 	zoom = GREAT
 	await _great_move(2.8, func(t: float) -> Vector2: return _way(180.0 + 14.0 * sin(t * 2.6)), 0.7)
-	_told(tell, "the last of them")
+	_says_(tell, "the last of them")
 	zoom = 1.7
 	await _the_last(4.0, _pt(4.0, 0.4))
-	_told(tell, "quiet")
+	_says_(tell, "quiet")
 	zoom = 2.0
 	h._turn(DOWN)
 	await _play(2.6)
@@ -410,41 +422,41 @@ func _the_mage(tell: Callable) -> void:
 	_comes(11.0, 206.0, 10.0, 12, 0.1)
 	_comes(13.1, 172.0, 12.0, 16, 0.05)
 	_comes(15.7, 182.0, 22.0, 24, 0.05, 1, 1.3)
-	_told(tell, "begin: she comes in")
+	_says_(tell, "begin: she comes in")
 	_haste = 0.55
 	await _runs(1.1, [_pt(0.0, 0.4)])
 	zoom = NEAR
 	_haste = 1.0
 	await _runs(0.6, [_pt(0.0, 0.4)])
-	_told(tell, "her waves")
+	_says_(tell, "her waves")
 	for q in [[-1.4, -0.8], [-2.4, 0.2], [-1.8, 1.2]]:
 		await _runs(1.0, [_pt(q[0], q[1])], true)
-	_told(tell, "the orb")
+	_says_(tell, "the orb")
 	await _holds(0.6)
-	_told(tell, "the roll")
+	_says_(tell, "the roll")
 	await _rolls_to(-4.6, 1.0)
-	_told(tell, "waves")
+	_says_(tell, "waves")
 	await _runs(1.4, [_pt(-5.0, -0.6)], true)
-	_told(tell, "the Beam")
+	_says_(tell, "the Beam")
 	zoom = GREAT
 	await _great_move(2.7, func(t: float) -> Vector2: return _way(4.0 + 24.0 * sin(t * 2.4)), 0.7)
-	_told(tell, "waves at the rest")
+	_says_(tell, "waves at the rest")
 	zoom = NEAR
 	await _runs(1.8, [_pt(-2.4, 0.6), _pt(0.0, 0.8)], true)
-	_told(tell, "to the other side")
+	_says_(tell, "to the other side")
 	await _runs(2.0, [_pt(1.8, 0.4), _pt(2.6, -0.4)], true)
-	_told(tell, "the orb")
+	_says_(tell, "the orb")
 	await _holds(0.6)
-	_told(tell, "the roll")
+	_says_(tell, "the roll")
 	await _rolls_to(5.4, 0.6)
 	await _runs(0.9, [_pt(5.6, -0.4)], true)
-	_told(tell, "the Beam, walking")
+	_says_(tell, "the Beam, walking")
 	zoom = GREAT
 	await _great_move(3.2, func(t: float) -> Vector2: return _way(180.0 - 22.0 * sin(t * 2.1)), 0.7, [_pt(4.6, 0.6), _pt(3.6, -0.6)])
-	_told(tell, "the last of them")
+	_says_(tell, "the last of them")
 	zoom = 1.7
 	await _the_last(4.0, _pt(3.0, 0.4))
-	_told(tell, "quiet")
+	_says_(tell, "quiet")
 	zoom = 2.0
 	h._turn(DOWN)
 	await _play(2.6)

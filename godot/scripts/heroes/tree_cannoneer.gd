@@ -49,6 +49,8 @@ const NODES := {
 	"cnbring": ["Fresh Powder", "shot", [4.7, 5.95], ["cnchainshot"], true, "Each kill brings your next Barrel back 1 second sooner.",
 		["...o...", "..XXX..", ".X.X.X.", "...X...", "XXXXXXX"]],
 }
+## THE HEROES FIRST (first/first.gd, its switch; six_tree.gd): he slides back on his heels now, he does not fly.
+const FIRST := {"cnland": {"text": "Your Broadside throws you back: where you stop, you hit enemies within 2m for 150% damage."}}
 const PATHS := [
 	{"id": "root", "name": "", "color": "#ffffff", "label": {"node": "cnfour", "side": "below"}},
 	{"id": "powder", "name": "POWDER", "color": "#ff9a3c", "label": {"node": "cnnails", "side": "above"}},

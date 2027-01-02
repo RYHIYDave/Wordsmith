@@ -361,7 +361,8 @@ func run(main, hero, d: String) -> void:
 	U = h.uniques
 	inv = M._inv
 	defs = L._uniques["defs"]
-	pieces = L._uniques["pieces"]
+	for id in L._uniques["defs"]:
+		pieces[id] = L.unique_pieces(id)
 	h.unhurt = true
 	# THE PHONE'S SIZE: the window of the checks' --phone=1266x585, the view 1266 by 584
 	DisplayServer.window_set_size(Vector2i(1266, 585))

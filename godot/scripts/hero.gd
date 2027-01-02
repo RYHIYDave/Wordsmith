@@ -3808,6 +3808,11 @@ func cool_by(secs: float) -> void:
 		_whirl_cd = maxf(0.01, _whirl_cd - secs)
 	if _lunge_cd > 0.0:
 		_lunge_cd = maxf(0.01, _lunge_cd - secs)
+	# (every hero but the Warrior with his sword keeps his waits in his kit: heroes/kit.gd cd, a charge back as each runs out)
+	if kit != null:
+		for i in 3:
+			if kit.charges[i] < kit.max_charges[i] and kit.cd[i] > 0.0:
+				kit.cd[i] = maxf(0.01, kit.cd[i] - secs)
 
 
 ## (A BOSS FALLEN, the hero has won: what burns, poisons, bleeds or chills him is out: boss_fallen.gd)
@@ -4527,6 +4532,9 @@ var _edge = null
 
 
 func _with(f: Dictionary, side: int) -> void:
+	# (THE HEROES FIRST: what lies over his picture, a weapon of another look: first/first.gd `laid`)
+	if first != null and f.has("first"):
+		layer = first.laid
 	if HeroEdge.ON:
 		if _edge == null:
 			_edge = HeroEdge.new()

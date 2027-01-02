@@ -23,7 +23,7 @@ const Hall := preload("res://scripts/act1/warden2_hall.gd")
 const Iso := preload("res://scripts/iso.gd")
 const FreePlace := preload("res://scripts/free_place.gd")
 
-static var WARDEN_ANEW := false
+static var WARDEN_ANEW: bool = preload("res://scripts/late_flags.gd").of("act1/warden_anew", "WARDEN_ANEW", false)
 
 const DRAWN := "warden_anew"
 const KEEP_MS := 2500

@@ -204,6 +204,11 @@ func flail_again(c: Node2D) -> void:
 		c.draw_colored_polygon(on, Color.WHITE, uv, tex.atlas)
 
 
+## (drawn new, first/cleric.gd: her trail, the cracks and the shards are her own pictures')
+func drawn_new() -> bool:
+	return kit.h.first != null
+
+
 func mine() -> bool:
 	return kit.own() and not D.is_empty()
 
@@ -366,10 +371,10 @@ func told(e: Dictionary, fx) -> void:
 					"hit":
 						_hit = 1.0
 						_crack = e["k"]
-					"go", "broken":
+					"go", "broken" when not drawn_new():
 						_splinters = {"t": 0.0, "at": kit.h.world, "side": kit.h._side}
 			"clSwing":
-				if int(e["n"]) == 1:
+				if int(e["n"]) == 1 and not drawn_new():
 					_shove = {"t": 0.0, "at": Vector2(e["x"], e["y"]), "side": kit.h._side}
 			"clDown":
 				# (from where her iron came down the fire runs along the floor to where the ground breaks)
@@ -429,7 +434,8 @@ func floor_things() -> void:
 		for q in _embers:
 			var third := clampi(int(float(q["t"]) / 0.45), 0, 2)
 			put(self, nth("ember", 0, third * 4 + int((_t + float(q["off"])) * 15.0) % 4), at(q["at"]))
-		_ward_on(self, true)
+		if not drawn_new():
+			_ward_on(self, true)
 	for g in kit.ashes:
 		for i in 14:
 			var q := Vector2.from_angle(i * 2.4) * 1.8 * sqrt((i + 0.5) / 14.0)
@@ -450,8 +456,9 @@ func air_things(c: CanvasItem) -> void:
 	if mine():
 		for q in _bright:
 			put(c, q[0], q[1], q[2], Color(1.0, 1.0, 1.0, 0.62))
-		_torn()
-		_ward_on(c, false)
+		if not drawn_new():
+			_torn()
+			_ward_on(c, false)
 		return
 	var h = kit.h
 	var H := hue()

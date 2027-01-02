@@ -96,6 +96,11 @@ var over_gate := Callable()
 var _unlocked := {}
 
 
+## (THE HEROES FIRST: the pictures only the cards show go with them)
+func _exit_tree() -> void:
+	Firsts.menus_shut()
+
+
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -139,6 +144,10 @@ func _ready() -> void:
 		var first = null if _art[c] is First else Firsts.stands(c, str(main.hero.skin) if main != null and main.get("hero") != null and str(main.hero.cls) == c else "")
 		if first != null:
 			_art[c] = first
+		# (the Ranger with the bow he has laid over him: first/shown.gd)
+		var nu = FirstShown.card(c, main, int(D[c]["card"]["ready"]["n"]) if D[c]["card"]["ready"] != null else 0)
+		if nu != null:
+			_art[c] = nu
 		_fig[c] = _new_fig()
 		# (THE WARRIOR PAINTED ANEW, warrior_anew.gd: his scarf in the paint his pictures ask for)
 		_fig[c]["tails"].wear(_art[c].tail_looks)
@@ -217,6 +226,7 @@ func _with_his_weapon(plain):
 ## THE DEMON (heroes/demon.gd DEMON_HERO): his card where the Warlock's stood. The Warlock keeps his only for a player with a save of
 ## his, after the others, so that no save is out of reach. WHAT IS BOUGHT is as it was, the Warlock's product (shop.gd FOR_SALE, PRODUCTS,
 ## PRICE): the Demon's card asks the shop as the Warlock (SHOP_AS) till it is settled what a buyer gets.
+const FirstShown := preload("res://scripts/first/shown.gd")
 const DemonHero := preload("res://scripts/heroes/demon.gd")
 ## (THE SIX NEW HEROES: twelve cards, a layout and a drawing of their own: heroes/six_cards.gd)
 const Six := preload("res://scripts/heroes/six.gd")
@@ -1017,7 +1027,8 @@ func _draw_fig(cls: String, part: String, n: Node2D) -> void:
 	var w := float(p["w"])
 	var h := float(p["h"])
 	var mod := Color(1, 1, 1, clampf(1.0 - gone * gone, 0.0, 1.0))
-	Ink.among(n, tex, &"cards")
+	# (a table for each hero: two of them may have sheets of one size, and by its size a sheet is known there: ink.gd among)
+	Ink.among(n, tex, StringName("cards " + cls))
 	F["tails"].draw_on(n, 0.0, 0.0, false, u, mod)
 	if gone > 0.0:
 		var phase := 0.15 + gone * 0.85
@@ -1031,6 +1042,7 @@ func _draw_fig(cls: String, part: String, n: Node2D) -> void:
 			j += 1
 	else:
 		n.draw_texture_rect_region(tex.atlas, Rect2(-ax * u, -ay * u, w * u, h * u), tex.region, mod)
+	FirstShown.draw_over(n, f, Vector2.ZERO, u, StringName("cards " + cls), mod)
 	F["tails"].draw_on(n, 0.0, 0.0, true, u, mod)
 
 

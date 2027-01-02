@@ -34,8 +34,7 @@ export function bareSlinger(s: Skeleton, q: Bones, o: { tails?: readonly (readon
   const { l, r } = wandsOf(s, q);
   for (const [n, w] of [['L', l], ['R', r]] as const) {
     f.begin(`wand${n}`, BONE);
-    f.tube([at3(w.over, w.way, GF_WAND.back), w.over, at3(w.over, w.way, 12), at3(w.over, w.way, GF_WAND.mouth - 2), w.mouth], [1.5, 2.1, 1.7, 1.7, 2.2], w.up, 8);
-    f.tube([at3(w.over, w.way, -1.5), w.hand, at3(w.hand, w.up, GF_WAND.butt, w.way, -2)], [1.8, 1.7, 1.9], w.way, 7);
+    f.tube([at3(w.over, w.way, GF_WAND.back, w.up, -2), w.over, w.mouth], [1.8, 2.4, 0.4], w.up, 8);
     f.begin(`light${n}`, CY); f.ball(w.mouth, mul(w.way, 1.4), mul(w.up, 1.4), mul(w.left, 1.4), 4, 6);
   }
   void cross;
