@@ -338,7 +338,7 @@ function arms(f: Form, p: GfPosed, cam: Cam): void {
       band('bandf1', el, hand, vo, vs, 0.02, 0.34, aE + 1.5, aE + 2.1, 0.1); band('bandf2', el, hand, vo, vs, 0.32, 0.62, aE + 1.7, aE + 1.2, -0.15); band('bandf3', el, hand, vo, vs, 0.6, 0.88, aE + 0.9, aW + 1.5, 0.1);
     }
     const holds = left ? (p.shield && !p.shield.back ? { way: norm(cross(fd, p.shield.n)) } : null) : { way: s.point };
-    const own = p.swords.find((w) => w.hand === S && !w.back), grip = own ? own.way : holds && !p.swords.some((w) => w.back) ? holds.way : null;
+    const own = p.swords.find((w) => w.hand === S && !w.back), grip = p.grips?.[S] ?? (own ? own.way : holds && !p.swords.some((w) => w.back) ? holds.way : null);
     if (grip && !p.open?.includes(S)) fist(f, S, hand, fd, grip, breast, dk); else openHand(f, S, hand, fd, sq(cf, fd), out, dk);
   }
   // THE SHOULDER GUARD on the sword's side: a tall plate that stands up beside his helm, broad over the shoulder, a lip all round it, a lame under it

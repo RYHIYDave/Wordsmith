@@ -80,6 +80,7 @@ export interface GfPosed {
   swords: readonly { hand: 'L' | 'R'; fist: V3; way: V3; edge: V3; guard: V3; tip: V3; back: boolean }[];
   /** THE CROWD ARMS HIM (gladiator_arena.ts): what he has of theirs; his sword in the loop at his hip while he uses it (gladiator_hip.ts); the hands that are open. */
   arena?: readonly Thing[]; hip?: GfPosed['swords'][number]; open?: 'L' | 'R' | 'LR';
+  /** The way a thing of theirs lies through each fist, where it is said (gladiator_borrowed.ts). */ grips?: { L?: V3; R?: V3 };
 }
 const POINTS = ['pelvis', 'waist', 'ribs', 'back', 'neck', 'skull', 'head', 'shoulderL', 'shoulderR', 'elbowL', 'elbowR', 'handL', 'handR', 'hipL', 'hipR', 'kneeL', 'kneeR', 'ankleL', 'ankleR', 'heelL', 'heelR', 'toeL', 'toeR'] as const;
 const ROTS = ['hips', 'belly', 'chest', 'upper', 'face'] as const;
