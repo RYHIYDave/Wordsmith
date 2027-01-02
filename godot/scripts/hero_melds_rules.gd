@@ -3,7 +3,7 @@
 ##           (anyone's death), `blow` (an enemy has hit him), `back` (Vengeful's or Vengeance's damage given), `soul`, `cost` (life paid), `wave` (a Shockwave), `copy` (a copy or shard landed), `pool` (each
 ##           enemy in his pool, by `gap`), `inpool` (he himself), `enter`, `leave`, `end` (of a pool), `foes` (every enemy, 4 times a second), `dot` (a tick of Burn, Bleeding, Shock), `live` (the move's
 ##           own figures as it is made), `stat` (his own: haste, pace, less, unstop), `count` (a number of the shared rules)
-##   if      all of: full, wait n, near n, one, alone, boss, hind, slowed, stunheld, frozen, staggered, hexed, poisoned, bleeding, still, bound, smoked, first, last, nth n, owed k, big k, hurtme, inpool
+##   if      all of: full, wait n, near n, one, alone, boss, hind, slowed, stunheld, frozen, staggered, hexed, poisoned, bleeding, still, bound, smoked, first, last, nth n, uses n (every n-th use), owed k, big k, hurtme, inpool
 ##   per     wait, near, streak, hindnear: `n` is `each` for each of them, `cap` at most (a whole number where `whole`)
 ##   every   use (once a use), foe (once a use to each enemy), beat (once in 0.4 s), or seconds to each enemy
 ##   do      what (act, below), with its own figures
@@ -135,6 +135,7 @@ func holds(q: Dictionary, i: int, c: Dictionary) -> bool:
 			"last": ok = last(i) if not u.has("last") or hero.cls == "brawler" and i < 2 else bool(u["last"])
 			"nth": ok = int(c.get("nth", 0)) % maxi(1, int(a)) == 0 and int(c.get("nth", 0)) > 0
 			"owed": ok = float(u.get("owed", 0.0)) >= a
+			"uses": ok = int(hero.uses[i]) % maxi(1, int(a)) == 0
 			"big": ok = float(u.get("big", 0.0)) >= a
 			"hurtme": ok = m != null and (u.get("by", {}) as Dictionary).has(m.get_instance_id())
 			"inpool": ok = m != null and hw.pool_of(m) != null
@@ -347,7 +348,7 @@ func act(q: Dictionary, i: int, c: Dictionary, n: float) -> void:
 		"buff":
 			var b = buffs.get(q["what"], {"k": 0.0, "until": -1.0})
 			buffs[q["what"]] = {"k": minf(float(q.get("cap", n)), (float(b["k"]) if hw.clock < float(b["until"]) and q.has("cap") else 0.0) + n), "until": hw.clock + secs}
-		"wave": hero.last.high.surge.cast(i, at if q.get("here", false) else hero.world, _wave_share(i))
+		"wave": hero.last.high.surge.cast(i, at if q.get("here", false) else hero.world, float(q.get("share", _wave_share(i))))
 		"cloud": _cloud(at, secs)
 		"cool":
 			if i == 0:
@@ -656,7 +657,11 @@ func sure(m, i: int, u: Dictionary) -> bool:
 	if busy > 0 or not has_ev("crit") and not has_ev("critc"):
 		return false
 	var c := {"m": m, "u": u, "first": not m.has_meta("hm_met"), "nth": (int(m.get_meta("hm_row", 0)) if hw.clock - float(m.get_meta("hm_row_t", -9.0)) < 1.0 else 0) + 1}
-	return sum("crit", "crit", i, c) > 0.0 or randf() < sum("critc", "crit", i, c)
+	for q in sets[i].get("crit", []):
+		if holds(q, i, c) and _may(q, i, c):
+			_did(q)
+			return true
+	return randf() < sum("critc", "crit", i, c)
 
 
 ## It has landed (alive or dead).

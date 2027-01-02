@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The melds' worth out of nums.sh's logs: python3 tools/hero_melds/nums.py <logs..> [--all]. Of each: its harm (no word = 1) on one enemy, a crowd, a boss (on the tap; Lurking's on the hold); life healed and
-barrier given a second in hundredths of his life; what reaches him. Its worth: the three harms' mean, and with it a tenth for each hundredth of his life a second it heals or shields him."""
+barrier given a second in hundredths of his life; what reaches him of a crowd's blows (no word = 1). Its worth: the three harms' mean, and with it a tenth for each hundredth of his life a second it heals or shields him."""
 import collections, json, os, sys
 T = json.load(open(os.path.join(os.path.dirname(__file__), '../../godot/assets/words/hero_melds.json')))
 Q = collections.defaultdict(dict)
@@ -10,7 +10,7 @@ for f in sys.argv[1:]:
         if l.startswith('MELDNUM '):
             d = json.loads(l[8:]); Q[d['id'], d['side']].setdefault(d['scene'], []).append(d['k'])
 def row(k):
-    v = {s: [sum(x) / len(x) for x in zip(*q)] for s, q in Q[k].items()}; m = [sum(v[s][i] for s in v) / len(v) for i in range(4)]
+    v = {s: [sum(x) / len(x) for x in zip(*q)] for s, q in Q[k].items()}; m = [sum(v[s][i] for s in v) / len(v) for i in range(3)] + [v.get('crowd', [0, 0, 0, 0])[3]]
     return v, m, m[0] + 10 * (min(.05, m[1]) + .5 * min(.1, m[2]))
 R = {k: row(k) for k in Q}; old = {k for k in R if k[0] not in T['order']}
 for side in ('front', 'behind'):

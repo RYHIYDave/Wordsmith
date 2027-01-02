@@ -51,7 +51,7 @@ GEAR['vengeful'] = ('Damage or Intelligence', 'Barrier or Intelligence')
 # --- the rules
 EV = 'use hit crit critc more all kill die blow back soul cost wave copy pool inpool enter leave end foes dot live stat count count2 bolt boomed miss'.split()
 COND = 'full one alone notboss boss hind slowed stunheld frozen staggered hexed poisoned bleeding still bound smoked first last hurtme inpool copy'.split()
-CONDN = 'wait near nth owed big hindnear el'.split()
+CONDN = 'wait near nth owed big hindnear el uses'.split()
 PER = ('wait', 'near', 'streak')
 def num(s):
     try: f = float(s); return int(f) if f == int(f) else f

@@ -129,7 +129,7 @@ func _tick() -> float:
 			m.waits = false
 			foes_[i] = m
 	var was := harm
-	var hurt_was := hurt_by_them + maxf(0.0, h.max_life * 0.7 - h.life)
+	var hurt_was := hurt_by_them
 	_dress()
 	var dt: float = await super()
 	if need.get("dies", false):
@@ -139,7 +139,7 @@ func _tick() -> float:
 			if is_instance_valid(foes_[k]) and not foes_[k].dead and k % 2 == 0:
 				foes_[k].life = 1.0
 	if M._arg("part") == "meldnums":
-		hurt_by_them = hurt_was
+		hurt_by_them = hurt_was + maxf(0.0, hurt_by_them - hurt_was - h.max_life * 0.3 - h.max_barrier)
 		h.life = h.max_life * 0.7
 		h.barrier = 0.0
 		h.shield = 0.0
@@ -358,12 +358,13 @@ func _nums(c: String) -> void:
 
 
 func _worth2(i: int, s: String, ws: Array) -> Array:
-	need = {}
+	# (Ruthless's on enemies slowed, as a hero who carries it has them)
+	need = {"hind": true} if not ws.is_empty() and HM.T()["of"].get(ws[0][1], []).has("ruthless") else {}
 	h.frenzy = 0
 	await _scene(s)
 	_lay(i, "front", ws)
 	_even()
-	h.stats["crit_chance"] = 20.0
+	h.stats["crit_chance"] = 0.0
 	h.hw.melds.watch = func(q: Dictionary, fn: Callable) -> void:
 		var l: float = h.life
 		var b: float = h.barrier + maxf(0.0, h.shield)
@@ -388,6 +389,9 @@ func _worth2(i: int, s: String, ws: Array) -> Array:
 		await _run_(maxf(2.2, float(h.loadout.r(1)["cooldown"]) - (h._clock - t0)))
 	var t: float = h._clock - t0
 	h.hw.melds.watch = null
+	# (the wait counts: that long he has not struck)
+	if i == 1 and not ws.is_empty() and HM.T()["of"].get(ws[0][1], []).has("lurking"):
+		t += h.hw.steps(1) / (1.0 + h.hw.melds.sum("count2", "wait_rate", 1)) if ws[0][0] == "front" or _asks(HM.T()["rules"][ws[0][1]]["b"]).keys().any(func(x): return x in ["full", "wait"]) else 2.0
 	return [harm / t, heals / h.max_life / t, shields / h.max_life / t, hurt_by_them / t]
 
 
