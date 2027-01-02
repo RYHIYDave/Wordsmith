@@ -180,7 +180,9 @@ func _runstart_scene() -> void:
 			if not h.kit.shots.is_empty() and n == 0:
 				n = h.kit.shots.size()
 				h.auto_attack = false
-		_line(n == (3 if far > 5.0 else 1), "after %.1f m: %d arrows; %d hit one enemy" % [gone, n, spy.hits])
+		_line(n == (3 if far > 5.0 else 1), "after %.1f m: %d arrows; %d hit the one enemy 3.7 m off" % [gone, n, spy.hits])
+		if far > 5.0:
+			_line(spy.hits == 3, "all three strike one enemy alone")
 
 
 func _traps_scene() -> void:
@@ -470,7 +472,7 @@ func _pics_scene() -> void:
 			var them: Array = _crowd(near, [Vector2(2.4, 0.0), Vector2(3.0, 1.1), Vector2(3.2, -1.0), Vector2(4.0, 0.4)])
 			_aim_at(them[0])
 			h.auto_whirl = true
-			await _snaps("still_scattershot", 12, func(): return not h.kit.shots.is_empty() or (not h.kit.attack.is_empty() and h.kit.attack["age"] > h.kit.attack["wind"] * 0.8))
+			await _snaps("still_point_blank", 12, func(): return not h.kit.shots.is_empty() or (not h.kit.attack.is_empty() and h.kit.attack["age"] > h.kit.attack["wind"] * 0.8))
 			h.auto_whirl = false
 			_clear()
 			_give(["runstart"], ["scattershot"])
@@ -479,6 +481,13 @@ func _pics_scene() -> void:
 			_aim_at(them[0])
 			h.auto_attack = true
 			await _snaps("still_running_start", 10, func(): return not h.kit.shots.is_empty() or (not h.kit.attack.is_empty() and h.kit.attack["age"] > h.kit.attack["wind"] * 0.7))
+			h.auto_attack = false
+			_clear()
+			var lone = _stand(near[0], Vector2(4.6, 0.3))
+			h.kit.ran_m = 9.0
+			_aim_at(lone)
+			h.auto_attack = true
+			await _snaps("still_running_start_one", 12, func(): return not h.kit.shots.is_empty() or (not h.kit.attack.is_empty() and h.kit.attack["age"] > h.kit.attack["wind"] * 0.7))
 			h.auto_attack = false
 			_clear()
 			them = _crowd(near, [Vector2(0.9, 0.0), Vector2(1.4, 0.9), Vector2(1.5, -0.8)])

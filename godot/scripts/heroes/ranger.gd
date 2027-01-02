@@ -60,7 +60,45 @@ func snipe_draw() -> Dictionary:
 	return {"tx": channel["tx"], "ty": channel["ty"], "power": minf(1.0, float(channel["t"]) / full), "held": channel["t"], "since_full": float(channel["t"]) - full}
 
 
+## (Running Start) The one enemy the two arrows beside the first curve onto: the nearest to where he aims, when fewer than three stand
+## before him within the Shot's reach; null when there are more, or none.
+var one_mark = null
+
+
+func _few_before(from: Vector2, way: Vector2, to: Vector2) -> Variant:
+	var best = null
+	var n := 0
+	for m in h.monsters.list if h.monsters != null else []:
+		if not is_instance_valid(m) or m.dead or m.state == "rise" or not m.seen or h.monsters.shut_in(m):
+			continue
+		var d: Vector2 = m.world - from
+		if d.length() > float(_def(0)["range"]) or d.normalized().dot(way) < 0.5:
+			continue
+		n += 1
+		if best == null or m.world.distance_squared_to(to) < best.world.distance_squared_to(to):
+			best = m
+	return best if n < 3 else null
+
+
+## Those two on their way: each turns toward its mark, the harder the longer it has flown, till it has struck it.
+func _curves(dt: float) -> void:
+	for p in shots:
+		var m = p.get("onto")
+		if m == null:
+			continue
+		if not is_instance_valid(m) or m.dead or (p["hit"] as Array).has(m):
+			p.erase("onto")
+			continue
+		var v := Vector2(p["vx"], p["vy"])
+		var to: Vector2 = m.world - Vector2(p["x"], p["y"])
+		var turn := clampf(v.angle_to(to), -1.0, 1.0) * minf(1.0, dt * (6.0 + 60.0 * float(p["age"]) + 8.0 / maxf(0.4, to.length())))
+		v = v.rotated(turn)
+		p["vx"] = v.x
+		p["vy"] = v.y
+
+
 func _step_own(dt: float) -> void:
+	_curves(dt)
 	# (Running Start: how far he has run since his last Shot of it; a roll or a jump is no running)
 	if _was != Vector2.INF and move.is_empty():
 		ran_m = minf(99.0, ran_m + minf(0.5, h.world.distance_to(_was)))
@@ -124,7 +162,13 @@ func _deliver(i: int, from: Vector2, to: Vector2, frac: float, primary: bool) ->
 				fans = []
 				for q in int(T["swap"]["runstart"]["arrows"]):
 					fans.append((q - 1) * float(T["swap"]["runstart"]["spread"]))
+			# (fewer than three before him: the two beside it curve onto the one he aims at, _curves)
+			one_mark = _few_before(from, way, to)
+			if one_mark != null:
+				fans = [-1.0 * float(T["swap"]["runstart"]["wide"]), 0.0, float(T["swap"]["runstart"]["wide"])]
 		var loose := func(at: Vector2, hit: Array) -> void:
+			var mark = one_mark
+			one_mark = null
 			var n: int = r["count"]
 			for k in n:
 				for f in fans:
@@ -134,6 +178,8 @@ func _deliver(i: int, from: Vector2, to: Vector2, frac: float, primary: bool) ->
 						"r": minf(0.6, float(def["radius"]) * float(r["size"]) * (1.5 if float(r["splash"]) >= 1.5 else 1.0)), "dist": float(def["range"]),
 						"dmg": each * share, "element": Words.look_el(r["element"]), "pierce": bool(r["pierce"]) or steady, "hit": hit, "volley": n > 1 or fanned or ran, "skill": i, "trail": 0.0,
 						"words": words, "age": 0.0, "n": k, "flown": 0.0, "look": "arrow"})
+					if mark != null and float(f) != 0.0:
+						shots[-1].merge({"hit": [], "onto": mark, "dmg": each * share * float(T["swap"]["runstart"]["beside"])}, true)
 		# (the shots of one use keep one list of who they have hit between them: an enemy before the bow takes one of a Twin pair)
 		loose.call(from, [])
 		# (THE RANGER'S TREE REMADE: Quick Draw, every fifth arrow fires twice: the second a moment after, from where he is then)
@@ -173,7 +219,7 @@ func _deliver(i: int, from: Vector2, to: Vector2, frac: float, primary: bool) ->
 		if k >= 1.0:
 			h.sfx.play("power", linear_to_db(0.6))
 	elif def["kind"] == "scattershot":
-		# (SCATTERSHOT: a wide fan of arrows straight ahead, each with its own account of who it has hit, so that one large enemy
+		# (POINT BLANK, `scattershot` in the code, its name before the Spellslinger's was seen: a wide fan of arrows straight ahead, each with its own account of who it has hit, so that one large enemy
 		# close before the bow takes most of them)
 		var SC: Dictionary = T["swap"]["scattershot"]
 		var base := atan2(way.y, way.x)

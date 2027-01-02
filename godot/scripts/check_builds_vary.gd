@@ -45,8 +45,7 @@ func run(main, hero, d: String) -> void:
 				if W.is_rank(w) or preload("res://scripts/door_words.gd").is_door(w):
 					continue
 				list.append("+" + str(w))
-		if what != "named":
-			list.append("=")
+		list.append("=")
 		var was_t: Array = h.talents.duplicate()
 		var was_g: Dictionary = M.loot.gear.duplicate()
 		for i in list.size():

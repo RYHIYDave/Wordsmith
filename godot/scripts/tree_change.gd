@@ -17,7 +17,7 @@ const CHANGES := {
 	"tinkturrets": {"cls": "tinkerer", "was": ["contraptions", "cointoss", "fortune", "alchemy", "prospector", "smokescreen"],
 		"now": ["contraptions", "totem", "assemblyline", "crossfire", "saddleguns", "onthemarch"], "told": "The Tinkerer has new talents: Totem and four more."},
 	# (no switch: the Ranger's animals are gone for everybody)
-	"noanimals": {"cls": "ranger", "was": ["wildcompanion", "huntcompanion", "rally"], "now": [], "told": "The Ranger has new talents: Running Start, Scattershot and Poison Traps."},
+	"noanimals": {"cls": "ranger", "was": ["wildcompanion", "huntcompanion", "rally"], "now": [], "told": "The Ranger has new talents: Running Start, Point Blank and Poison Traps."},
 }
 const TOLD := "Your talents have changed."
 
