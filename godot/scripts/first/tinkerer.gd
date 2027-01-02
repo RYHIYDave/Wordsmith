@@ -149,13 +149,17 @@ func _his(a, list: int, dt: float) -> Array:
 
 ## (heroes/tinkerer.gd) A turret is thrown: it leaves her very hand.
 func flung(c: Dictionary) -> void:
-	var p = room("hand")
-	if p == null:
+	var L: Dictionary = now["L"] if now.has("L") else {}
+	if not L.has("hit") or not str(now["name"]).begins_with("tap"):
 		return
+	# (where her hand is as it opens, not where it was a picture ago)
+	var v: Array = L["room"]["hand"][int(L["hit"])]
+	var p := Vector3(v[0], v[1], v[2])
 	var at: Vector2 = h.world + on_floor(p, int(now["side"]))
 	c["x0"] = at.x
 	c["y0"] = at.y
 	c["h0"] = float(p.z)
+	c["arc"] = 0.45
 
 
 ## (big/tinkerer_dragons.gd) A dragon goes up out of the rack: half a step back, on her heels.
@@ -263,7 +267,7 @@ func _draw_steam() -> void:
 		for q in puffs:
 			var k: float = float(q["t"]) / float(q["life"])
 			var torn := clampf((k - 0.45) / 0.4, 0.0, 1.0)
-			var r: float = (1.5 + 2.8 * pow(minf(1.0, k * 1.9), 0.8)) * (1.0 + (float(q["big"]) - 1.0) * minf(1.0, k * 2.0) + (0.25 + 0.5 * torn) * float(q["jag"]) * minf(1.0, k * 4.0)) * (1.0 - 0.42 * torn) if q["run"] else 1.6 + 2.4 * float(q["t"])
+			var r: float = (1.5 + 2.8 * pow(minf(1.0, k * 1.9), 0.8)) * (1.0 + (float(q["big"]) - 1.0) * minf(1.0, k * 2.0) + (0.25 + 0.5 * torn) * float(q["jag"]) * minf(1.0, k * 4.0)) * (1.0 - 0.42 * torn) if q["run"] else 2.2 + 7.0 * float(q["t"])
 			var r2: float = r * float(s[2]) + float(s[3])
 			if r2 < 0.5:
 				continue

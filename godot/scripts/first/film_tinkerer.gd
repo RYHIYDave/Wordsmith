@@ -4,7 +4,6 @@
 extends "res://scripts/first/film_assassin.gd"
 
 var _lists_seen := {}
-var _shots := 0
 
 
 ## One fling at `at`; `goes`: she runs on that way.
@@ -65,9 +64,28 @@ func _dragons(who: Array, held_: float, after: float, goes := Vector2.ZERO) -> v
 		_note())
 
 
+## (pictures wanted of a list: every so many of its frames, `--act=check`)
+var _look := {}
+var _pictures := 0
+
+
 func _note() -> void:
+	if not _look.is_empty() and h.first != null and not h.first.now.is_empty() and int(h.first.now["i"]) % 4 == 2:
+		_seen_now()
 	if h.first != null and not h.first.now.is_empty():
 		_lists_seen[h.first.now["name"]] = int(_lists_seen.get(h.first.now["name"], 0)) + 1
+
+
+func _seen_now() -> void:
+	var key := "%s_%02d" % [h.first.now["name"], h.first.now["i"]]
+	if _look.has(key) or _pictures > 70 or str(h.first.now["name"]) in ["stand", "run"]:
+		return
+	_look[key] = true
+	_pictures += 1
+	RenderingServer.force_draw(false)
+	var img: Image = M.get_viewport().get_texture().get_image()
+	var at: Vector2 = h.get_global_transform_with_canvas().origin
+	img.get_region(Rect2i(Vector2i(at) - Vector2i(230, 260), Vector2i(460, 340))).save_png(str(M._arg("shots")) + "/" + key + ".png")
 
 
 func _begin() -> void:
@@ -82,6 +100,7 @@ func _three(small: Array, large: String, room_: Vector2, _taps: int, black: Colo
 	_still()
 	h.unhurt = true
 	if M._arg("act") == "check":
+		black.color.a = 0.0
 		await _check()
 		return
 	var k: String = small[0]
@@ -136,9 +155,13 @@ func _tell(what: String, more := "") -> void:
 	_lists_seen = {}
 
 
+## (only what is asked for is drawn: `--every`; it needs --fixed-fps)
 func _check() -> void:
+	RenderingServer.render_loop_enabled = false
 	var m = _put("skeleton", _w(-1, 0.55), 3.4, 0.0, 9000.0)
 	var n0: int = h.kit._next_con
+	for q in ["tap1", "hold", "sv_aim", "sv_kick"]:
+		_look[q] = []
 	await _fling(m.world, 1.6)
 	_tell("fling", "turrets thrown %d" % (h.kit._next_con - n0))
 	n0 = h.kit._next_con
@@ -147,14 +170,14 @@ func _check() -> void:
 	_tell("three flings", "turrets thrown %d" % (h.kit._next_con - n0))
 	n0 = h.kit._next_con
 	for w in [0.0, PI / 2, PI, -PI / 2]:
-		await _fling(h.world + h.face * 3.0, 1.0, h.face.rotated(w))
+		await _fling(h.world + h.face * 3.0, 1.5, h.face.rotated(w))
 	_tell("flings running", "turrets thrown %d" % (h.kit._next_con - n0))
 	await _whistle(m.world, 2.0)
 	_tell("whistle", "golems %d" % h.kit.golems.size())
 	var at: Vector2 = h.world
-	var life: float = m.hp
+	var life: float = m.life
 	await _dragons([m], 1.3, 2.5)
-	_tell("dragons", "she was thrown back %.2f tiles; harm %.1f" % [at.distance_to(h.world), life - m.hp])
+	_tell("dragons", "she was thrown back %.2f tiles; harm %.1f" % [at.distance_to(h.world), life - m.life])
 	await _roll(_w(1, 0.2))
 	await _play(0.8, func(_t: float) -> void: _note())
 	_tell("roll")

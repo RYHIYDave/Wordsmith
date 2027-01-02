@@ -152,7 +152,7 @@ func con_key(c: Dictionary) -> Array:
 		return ["%s:%s:broke:%d" % [kind, side, clampi(floori(float(c["broke"]) * 24.0), 0, 9)], 0.0]
 	if t < LAND:
 		var u := t / LAND
-		return ["%s:side:tumble:%d" % [kind, floori(t * 24.0) % 8], float(c.get("h0", 40.0)) * (1.0 - u) + 66.0 * 4.0 * u * (1.0 - u) * 0.6]
+		return ["%s:side:tumble:%d" % [kind, floori(t * 24.0) % 8], float(c.get("h0", 40.0)) * (1.0 - u) + 66.0 * 4.0 * u * (1.0 - u) * 0.6 * float(c.get("arc", 1.0))]
 	# (unfolding: 0.3 s, whatever the rules' own waiting is)
 	if t < LAND + UNFOLD:
 		return ["%s:%s:open:%d" % [kind, side, clampi(floori((t - LAND) / UNFOLD * 8.0), 0, 7)], 0.0]
