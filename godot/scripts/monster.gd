@@ -956,8 +956,9 @@ func step(dt: float, hero) -> void:
 		return
 	# (SMOKE FAIR: how long it has been lost to his smoke, the breather's clock: lost_way)
 	cw_lost_t = cw_lost_t + dt if cw_lost else 0.0
-	# (A WARP'S OWN, warps_folk.gd: one that runs, one that fights another enemy)
-	if warped_by != null and state != "sleep" and state != "rise" and hero != null and warped_by.step(self, dt, hero):
+	# (A WARP'S OWN, warps_folk.gd: one that runs, one that fights another enemy; what the hero does comes first: his smoke that turns it, his decoy)
+	if warped_by != null and state != "sleep" and state != "rise" and hero != null and (hero.cw == null or hero.cw.turns(self) < 0) \
+			and (mgr.decoys.is_empty() or mgr.decoy_for(self) == null) and warped_by.step(self, dt, hero):
 		_place()
 		_show()
 		_redraw()

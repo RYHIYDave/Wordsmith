@@ -238,7 +238,7 @@ const OneRun := preload("res://scripts/one_run.gd")
 ## (THE PORTAL RUN, behind its switch PORTAL_RUN, off: which place a level is, how strong: portal_run.gd; `portal` the hero's own of it)
 const PortalRun := preload("res://scripts/portal_run.gd")
 const Ahead := preload("res://scripts/portal_ahead.gd")
-## (WARPS, behind its switch, off: some floors get a rule of their own: warps.gd)
+## (WARPS: some floors get a rule of their own: warps.gd)
 const Warps := preload("res://scripts/warps.gd")
 var portal := {}
 ## (THE HORDE, the floor's crowds, behind its switch HORDES, off: horde.gd)

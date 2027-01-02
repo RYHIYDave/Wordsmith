@@ -1,4 +1,4 @@
-## WARPS: SOME FLOORS GET A RULE OF THEIR OWN (WARPS, off; `--warps=1`; `--warp=chains` forces one on every floor he goes to). A warp changes the FLOOR AND ITS
+## WARPS: SOME FLOORS GET A RULE OF THEIR OWN (`--warp=chains` forces one on every floor he goes to). A warp changes the FLOOR AND ITS
 ## ENEMIES, never the hero, his attacks or his potion; the floor's laying, its boss and the boss's fight stay.
 ##   WHEN: none on floors 1 to 5 (FROM); from there one floor in ONE_IN offers one; past floor 20 every floor. None in the last hall, nor on the Broken Tusk (UNFIT). A warp of a mechanic (`meet`)
 ##     is offered only to a player who has met that mechanic once (`met`, `knows`: kept with the player, main.gd talk_said), and never the same one twice running.
@@ -9,7 +9,6 @@
 ## TEXTS: each names the thing and says what happens to it, with its number.
 extends RefCounted
 
-static var WARPS := false
 static var force := ""
 static var here := ""
 ## (ONE WORD: which, while that warp is `here`)
@@ -47,7 +46,8 @@ const ALL := {
 		"does": "16 groups of enemies on the floor serve the royals and wear a royal crest.",
 		"gives": "The last enemy of each of the 16 groups leaves a royal card.",
 		"line": "16 groups of enemies carry a royal card"},
-	"tears": {"name": "BREACH", "meet": "tears", "not_on": ["tower", "gate", "mooring"],
+	# (not in the garden: with a rift open there a frame costs half as much again as on the fullest plain floor; check_warps.gd cost)
+	"tears": {"name": "BREACH", "meet": "tears", "not_on": ["tower", "gate", "mooring", "garden"],
 		"does": "Up to 5 rifts to another land open on the floor, one after another. The next rift opens 5 seconds after the last rift closes.",
 		"gives": "Each rift's guardian, once defeated, leaves a chest with 1 rare item.",
 		"line": "Up to 5 rifts open, one after another"},
@@ -81,20 +81,16 @@ const ALL := {
 
 ## (main.gd _ready)
 static func begin(main) -> void:
-	if main._arg("warps") != "":
-		WARPS = main._arg("warps") == "1"
 	force = str(main._arg("warp"))
 	if not ALL.has(force):
 		force = ""
-	if force != "":
-		WARPS = true
 
 
 # --- the roll ---
 
 ## (portal_run.gd deal) Floor `p["level"]` dealt: whether it offers a warp, and which.
 static func roll(main, p: Dictionary) -> void:
-	if not WARPS or main == null:
+	if main == null:
 		return
 	p.erase("warp")
 	var rng := dice
@@ -134,7 +130,7 @@ static func fits(w: String, card: String) -> bool:
 
 ## What the floor he goes to next offers, "" nothing.
 static func offered(main) -> String:
-	if not WARPS or not main.PortalRun._his(main):
+	if not main.PortalRun._his(main):
 		return ""
 	var p: Dictionary = main.PortalRun.of(main)
 	if force != "":
@@ -156,8 +152,6 @@ static func take(main, yes: bool) -> void:
 
 ## (portal_run.gd restore) What was saved of it, as far as it is good.
 static func restore(p: Dictionary, was: Dictionary) -> void:
-	if not WARPS:
-		return
 	if was.has("warped"):
 		p["warped"] = str(was["warped"])
 	var w = was.get("warp")
@@ -177,7 +171,7 @@ const KEY := "met %s"
 
 ## He has met mechanic `what` ("chained", "bells", "holds", "cards", "tears"): kept with the player.
 static func met(main, what: String) -> void:
-	if WARPS and main != null and not main.talk_said.has(KEY % what):
+	if main != null and not main.talk_said.has(KEY % what):
 		main.talk_said[KEY % what] = [1]
 
 
@@ -216,7 +210,7 @@ static func enter(main, where: String) -> void:
 	here = ""
 	kinds = []
 	_bounty = null
-	if not WARPS or not where.begins_with("floor") or not (main.PortalRun.active(main) or force != ""):
+	if not where.begins_with("floor") or not (main.PortalRun.active(main) or force != ""):
 		return
 	if force != "":
 		here = force

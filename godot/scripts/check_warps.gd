@@ -1,6 +1,6 @@
-## WARPS, THEIR CHECK (warps.gd): `--only=warps --warps=1 --what=<one of these> --shots=<dir>`; a line each, OK or WRONG.
+## WARPS, THEIR CHECK (warps.gd): `--only=warps --what=<one of these> --shots=<dir>`; a line each, OK or WRONG.
 ##   roll    ten thousand floors dealt: none to floor 5, a third from 6 to 20, all past 20, none in the last hall, never the same twice running, none of a mechanic not met
-##   kept    the offer and the choice written and read back; an old save; the switch off: nothing of it
+##   kept    the offer and the choice written and read back; an old save
 ##   look    (with a screen; `--warp=chains --card=quarry --lv=7`) the portal touched with a real touch, the choice, a tap beside it, the warped floor taken, the line on arrival
 ##   count   (`--warp=... --cards=quarry,ward --lv=12`) each card laid plain and warped: who is on it, how many of each, how long it took, memory
 extends RefCounted
@@ -112,13 +112,6 @@ func _kept() -> void:
 	s["portal"]["warp"] = {"id": "chains", "level": 6, "took": true}
 	Save.restore_run(M, s)
 	_line(a and not M.portal.has("warp"), "one nobody knows, one of another floor: none")
-	s["portal"]["warp"] = {"id": "chains", "level": 7, "took": true}
-	W.WARPS = false
-	Save.restore_run(M, s)
-	W.enter(M, "floor6")
-	PR.home(M, 7)
-	_line(W.here == "" and not M.portal.has("warp") and not Save.run_of(M)["portal"].has("warp") and W.offered(M) == "", "the switch off: nothing of it")
-	W.WARPS = true
 	W.force = was
 
 
