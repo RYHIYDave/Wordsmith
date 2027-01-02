@@ -28,6 +28,7 @@
 ## Its check: check_portal_run.gd. How hard the places are at levels 2 to 4: check_portal_fair.gd, tools/portal_fair.sh.
 extends RefCounted
 
+const WildLands := preload("res://scripts/wild_lands.gd")
 const Furnace := preload("res://scripts/portal_furnace.gd")
 
 static var PORTAL_RUN := false
@@ -109,6 +110,8 @@ static func begin(main) -> void:
 		QUESTS = main._arg("portalquests") == "1"
 	if main._arg("hometown") != "":
 		home_town = int(main._arg("hometown"))
+	if main._arg("lands") != "":
+		WildLands.DEALT = Array(main._arg("lands").split(",", false))
 	if PORTAL_RUN:
 		load("res://scripts/one_run.gd").RUN = true
 	_main = main
@@ -129,6 +132,9 @@ static func cards() -> Array:
 
 ## (one whose place has a switch of its own is dealt only with it)
 static func _is_open(c: String) -> bool:
+	# (a land beyond the twenty floors: once he has said yes to it: wild_lands.gd DEALT)
+	if str(CARDS[c]["laying"]) in WildLands.LANDS and not WildLands.dealt_now(str(CARDS[c]["laying"])):
+		return false
 	return not shut.has(c) and (not CARDS[c].get("off", false) or load("res://scripts/shore/ship_shore.gd").SHORE)
 
 

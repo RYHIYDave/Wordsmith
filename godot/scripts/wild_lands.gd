@@ -9,6 +9,20 @@ extends RefCounted
 const LANDS := {
 	"battle": {"floor": 7, "script": "res://scripts/snow/battle.gd", "boss": "drummer"},
 }
+## PICTURES FIRST: WHICH OF THEM ARE DEALT. One whose name does not stand here stays out of every hero's deck, out of the bosses' list and out of the
+## game, until the owner has said yes to it: then its name goes in here, and that is all. `--lands=battle,herd` for a run.
+static var DEALT: Array = []
+
+
+static func dealt_now(name: String) -> bool:
+	return DEALT.has(name)
+
+
+## Whether a boss is of a land that is not dealt: no list names him (boss_door.gd).
+static func hidden(boss: String) -> bool:
+	return LANDS.keys().any(func(k): return str(LANDS[k].get("boss", "")) == boss and not DEALT.has(k))
+
+
 ## (the land that is asked for now: "" none)
 static var asked := ""
 ## (whose fight alone is asked for: boss_door.gd lift)

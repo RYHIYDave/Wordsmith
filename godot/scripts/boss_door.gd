@@ -95,8 +95,10 @@ static func by_himself(kind: String) -> bool:
 ## first, then the others, who are as today; that on a tester's page alone (test_page.gd): else by the floors.
 static func rows() -> Array:
 	var out: Array = []
-	var fresh: Array = BOSSES.filter(func(b): return is_new(b[0]))
-	var groups: Array = [["NEW", fresh], ["STILL AS TODAY", BOSSES.filter(func(b): return not is_new(b[0]))]] if not fresh.is_empty() and preload("res://scripts/test_page.gd").gate() else [["BY FLOOR", BOSSES]]
+	# (not one whose land is not dealt yet: wild_lands.gd DEALT)
+	var those: Array = BOSSES.filter(func(b): return not preload("res://scripts/wild_lands.gd").hidden(str(b[0])))
+	var fresh: Array = those.filter(func(b): return is_new(b[0]))
+	var groups: Array = [["NEW", fresh], ["STILL AS TODAY", those.filter(func(b): return not is_new(b[0]))]] if not fresh.is_empty() and preload("res://scripts/test_page.gd").gate() else [["BY FLOOR", those]]
 	for g in groups:
 		var n: int = (g[1] as Array).size()
 		if n == 0:
