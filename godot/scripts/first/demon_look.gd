@@ -237,7 +237,7 @@ func draw_ring(c: CanvasItem) -> void:
 	super(c)
 	if _veins.is_empty() or not _lit():
 		return
-	var run := smoothstep(0.12, 0.9, _strain / maxf(0.01, _strain_for)) if _vein_gone < 0.0 else 1.0
+	var run := smoothstep(0.06, 0.62, _strain / maxf(0.01, _strain_for)) if _vein_gone < 0.0 else 1.0
 	var a := 1.0 if _vein_gone < 0.0 else 1.0 - smoothstep(0.1, 0.55, _vein_gone)
 	if run <= 0.0:
 		return
@@ -265,7 +265,7 @@ func _vein(c: CanvasItem, from: Vector2, to: Vector2, sd: int, run: float, a: fl
 		return
 	var strain := 1.0 if _vein_gone >= 0.0 else run
 	var beat := 0.5 + 0.5 * sin(_t * 23.0 + sd)
-	for lay in [[11.0, SCORCH, 0.9], [7.0, HELL[1], 0.95], [3.0, Color("#e8ffff"), 0.35 + 0.65 * strain * beat]]:
+	for lay in [[21.0, SCORCH, 0.95], [13.0, HELL[1], 1.0], [5.5, Color("#e8ffff"), 0.55 + 0.45 * strain * beat]]:
 		for k in range(1, pts.size()):
 			var w0: float = float(lay[0]) * (1.15 - 0.6 * (k - 1) / n) * (0.7 + 0.6 * _hash(sd + k * 3 - 3)) * (0.6 + 0.5 * strain)
 			var w1: float = float(lay[0]) * (1.15 - 0.6 * k / n) * (0.7 + 0.6 * _hash(sd + k * 3)) * (0.6 + 0.5 * strain)
