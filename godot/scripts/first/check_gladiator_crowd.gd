@@ -7,7 +7,7 @@ func _crowdarms() -> void:
 	_arm("two" if M._arg("arm") == "two" else "shield")
 	K = h.kit
 	_line(K.get("arena") != null and K.get_script().resource_path.ends_with("first/gladiator_kit.gd"), "his rules: %s" % K.get_script().resource_path)
-	for q in (str(M._arg("lines")) if M._arg("lines") != "" else "favour,throw,net,trident,chain,words").split(","):
+	for q in (str(M._arg("lines")) if M._arg("lines") != "" else "feel,favour,throw,net,trident,chain,words").split(","):
 		await call("_of_" + q)
 
 
@@ -67,6 +67,66 @@ func _of_favour() -> void:
 	await _hold(a.world, 0.7)
 	await _tap(a.world)
 	_line(_near(K.favour, f + 3.0), "a second salute before a weapon came: %d more" % (K.favour - f))
+
+
+## HIS TAP AS IT IS SEEN (`--lines=feel`): held down, then tapped twice a second. From the tap to the blow; the harm in the picture it lands in; the three pictures of each cut all shown, one after the other; nothing
+## between two blows goes back, is left out by more than it must be, or starts for home.
+func _of_feel() -> void:
+	for beat in [0.0, 0.5]:
+		await _fresh()
+		await _go(1.2)
+		h.unhurt = true
+		var a = _foe(Vector2(1.7, 0))
+		a.set_process(false)
+		h._turn(Vector2(1, 0))
+		var S := {"t": 0.0, "was": a.life, "first": -1.0, "at": [], "seen": [], "next": 0.0, "lands": []}
+		await _go(0.05)
+		await _go(5.0, func() -> void:
+			var dt: float = M.get_process_delta_time()
+			S["t"] += dt
+			var shown := "%s %d" % [h.first.now.get("name", "?"), int(h.first.now.get("i", -1))]
+			(S["seen"] as Array).append(shown)
+			if a.life < float(S["was"]) - 0.5:
+				S["was"] = a.life
+				if float(S["first"]) < 0.0:
+					S["first"] = float(S["t"])
+				(S["at"] as Array).append(shown)
+				(S["lands"] as Array).append((S["seen"] as Array).size() - 1)
+			if beat == 0.0 or float(S["t"]) >= float(S["next"]):
+				S["next"] = float(S["next"]) + beat
+				h.auto_attack = true)
+		h.auto_attack = false
+		var how := "held" if beat == 0.0 else "tapped each half second"
+		var seen: Array = S["seen"]
+		if M._arg("told") == "1":
+			print("SEEN %s %s" % [how, ",".join(seen)])
+		_line(float(S["first"]) > 0.0 and absf(float(S["first"]) - 0.2) <= 0.05, "%s: from the tap to the blow %.2f s" % [how, S["first"]])
+		_line((S["at"] as Array).all(func(q): return str(q).ends_with(" 8")) and (S["at"] as Array).size() >= 4, "%s: the harm is done in %s" % [how, S["at"]])
+		var cut := 0
+		for l in S["lands"]:
+			if l > 0 and l + 1 < seen.size() and str(seen[l - 1]).ends_with(" 7") and str(seen[l + 1]).ends_with(" 9"):
+				cut += 1
+		_line(cut >= (S["lands"] as Array).size() - 1, "%s: of %d blows %d with the picture before and the one after" % [how, (S["lands"] as Array).size(), cut])
+		# (along the round of four, in pictures: what he is in)
+		var place := func(q: String) -> float:
+			var b := int(q.get_slice(" ", 0).trim_prefix("tap").left(1)) - 1
+			var at_ := 0.0
+			for k in b:
+				at_ += K._long(k)
+			return at_ + int(q.get_slice(" ", 1))
+		var round_: float = K._long(0) + K._long(1) + K._long(2) + K._long(3)
+		var most := 0.0
+		var odd := []
+		for i in range(int((S["lands"] as Array)[0]) + 1, int((S["lands"] as Array)[-1]) + 1):
+			if not str(seen[i]).begins_with("tap") or "home" in str(seen[i]):
+				odd.append(seen[i])
+				continue
+			var d := fposmod(place.call(seen[i]) - place.call(seen[i - 1]), round_)
+			if d > round_ * 0.5:
+				odd.append("%s after %s" % [seen[i], seen[i - 1]])
+			else:
+				most = maxf(most, d)
+		_line(odd.is_empty(), "%s: from blow to blow he goes on, %.0f pictures at most in one; %s" % [how, most, "nothing back, nothing home" if odd.is_empty() else str(odd.slice(0, 6))])
 
 
 ## He stands, runs, strikes: what he is thrown, how long it takes, how he takes it; and that it takes nothing from him.

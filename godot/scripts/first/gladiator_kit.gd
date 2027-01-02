@@ -133,7 +133,7 @@ func _free(what: String, need: float) -> Array:
 			var c := (b + k) % 4
 			if S.has(c) and (k > 0 or float(_seq["pos"]) <= HIT + 0.5):
 				var lands: float = (float(_seq["land"]) - _clock) + k * _every
-				var t: float = lands + (int(S[c]) - HIT) * _every / _long(c)
+				var t: float = lands + SNAP + (int(S[c]) - HIT - 1) / _runs(c)
 				if t >= need:
 					return [t, "tap"]
 		return [maxf(need, 0.05), ""]
@@ -174,7 +174,7 @@ func _reaches(q: Dictionary) -> void:
 			var b := int(_seq.get("b", -1))
 			var S: Dictionary = SNATCH[arms()]
 			if S.has(b) and float(_seq["pos"]) >= HIT and float(_seq["pos"]) < HIT + 2.0:
-				var v := _long(b) / _every
+				var v := _runs(b)
 				if float(q["left"]) <= (int(S[b]) - float(_seq["pos"])) / v * 1.7 + 0.03:
 					catching = {"how": "tap", "what": what, "list": "tap%d_catch" % (b + 1), "b": b, "i": int(_seq["pos"]), "at": S[b], "n": int(h.art.lists["tap%d" % (b + 1)]["n"]), "t": 0.0, "fps": v, "got": false}
 
@@ -494,25 +494,42 @@ func _gone() -> void:
 var _seq := {}
 ## seconds from one of his blows to the next, as he strikes now
 var _every := 1.0
+## seconds from a tap of his to its landing, as he strikes now
+var _wind := 0.2
+## THE CUT IS NEVER HURRIED NOR SKIPPED, however fast he strikes: the picture before it lands, the one it lands in and the one after are a thirtieth of a second each; what lies between two blows (he runs out,
+## rests, pulls in, is drawn tight) has the rest of the time.
+const SNAP := 1.0 / 30.0
 var _fire_at := -99.0
+## (when the tap was last pressed down, and how long after the time before)
+var _pressed := -99.0
+var _gap := 99.0
 var _pace := 0.0
 var _walked := 0.0
 
 
 func _act(dt: float, way: Vector2, hooked: bool) -> bool:
-	if Input.is_action_pressed("attack") or h.auto_attack:
+	var down: bool = Input.is_action_pressed("attack") or h.auto_attack
+	if down:
+		if _clock - _fire_at > dt * 1.5:
+			_gap = _clock - _pressed
+			_pressed = _clock
 		_fire_at = _clock
 	return super(dt, way, hooked)
 
 
-## Whether he goes on striking: the tap held down, or tapped again a moment ago.
+## Whether he goes on striking: the tap held down, or tapped again a moment ago; tapped time after time, as long as the beat of it lasts, so that he does not start for home between two taps.
 func _firing() -> bool:
-	return _clock - _fire_at < 0.3
+	return _clock - _fire_at < (clampf(_gap * 1.25, 0.3, 0.7) if _gap < 0.7 else 0.3)
 
 
 ## How many pictures lie between the landing of blow `b` and of the one after it.
 func _long(b: int) -> float:
 	return float(h.art.lists.get("tap%d" % (b % 4 + 1), {"n": 30})["n"])
+
+
+## How many pictures a second go by after blow `b` has landed, all but the three of the cut.
+func _runs(b: int) -> float:
+	return (_long(b) - 2.0) / maxf(0.05, _every - 2.0 * SNAP)
 
 
 func _seq_goes(i: int, wind: float) -> void:
@@ -524,6 +541,7 @@ func _seq_goes(i: int, wind: float) -> void:
 	if not _seq.is_empty() and float(_seq["home"]) < 0.0 and (int(_seq["b"]) + 1) % 4 == b:
 		from = clampf(float(_seq["pos"]) - _long(int(_seq["b"])), 0.0, HIT - 1.0)
 	_every = maxf(0.15, swing_t)
+	_wind = wind
 	_seq = {"b": b, "pos": from, "land": _clock + wind, "home": -1.0}
 
 
@@ -532,7 +550,7 @@ func _seq_on(dt: float) -> void:
 		return
 	var left: float = float(_seq["land"]) - _clock
 	if left > 0.0:
-		_seq["pos"] = minf(HIT - 0.01, float(_seq["pos"]) + (HIT - float(_seq["pos"])) * minf(1.0, dt / (left + dt)))
+		_seq["pos"] = _nearer(float(_seq["pos"]), HIT, left, dt)
 		return
 	_seq["pos"] = maxf(HIT, float(_seq["pos"]))
 	var n := _long(int(_seq["b"]))
@@ -543,8 +561,13 @@ func _seq_on(dt: float) -> void:
 		return
 	if _firing():
 		# (to be in the picture the next one lands in when it lands)
-		var wind: float = float(attack.get("wind", 0.2)) if not attack.is_empty() else 0.15
-		_seq["pos"] = minf(n + HIT - 1.0, float(_seq["pos"]) + dt * (n + HIT - float(_seq["pos"])) / maxf(dt, swing_t + minf(wind, 0.4 * _every)))
+		if float(_seq["pos"]) < HIT + 1.0:
+			_seq["pos"] = float(_seq["pos"]) + dt / SNAP
+		else:
+			_seq["pos"] = _nearer(float(_seq["pos"]), n + HIT, swing_t + minf(_wind, 0.4 * _every), dt)
+			if swing_t <= 0.0 and attack.is_empty():
+				# (it waits for the next tap, drawn tight)
+				_seq["pos"] = minf(float(_seq["pos"]), n + HIT - 2.0)
 		return
 	# (he stops: with his weight on its way to the next blow already he sinks back the way he came, and from there goes home; the last of the four ends in his stand by itself)
 	var turns := n if int(_seq["b"]) == 3 else float(HOME)
@@ -557,6 +580,14 @@ func _seq_on(dt: float) -> void:
 			_seq = {}
 		else:
 			_seq["home"] = maxf(0.0, float(_seq["pos"]) - HOME)
+
+
+## On from picture `pos` by `dt`, so that the blow lands in picture `to` in `left` seconds: evenly to the last but one, and that one as long as a picture is.
+func _nearer(pos: float, to: float, left: float, dt: float) -> float:
+	var calm := left + dt - SNAP
+	if left <= SNAP + 0.001 or calm <= dt:
+		return clampf(pos, to - 1.0, to - 0.01)
+	return minf(to - 1.01, pos + maxf(0.0, to - 1.0 - pos) * dt / calm)
 
 
 func _home_long() -> float:

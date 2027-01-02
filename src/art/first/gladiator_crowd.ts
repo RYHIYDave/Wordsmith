@@ -97,7 +97,7 @@ const catchChain = armed(null, (p, f, at_) => {
   if (f < T) { const c = comes(p, f, T, lerp3(at_(T).s.elbowR, at_(T).s.handR, 0.4), [-130, 190, 0]), g = (T - f) * 46; return { arena: [{ what: 'chain', line: Array.from({ length: 30 }, (_, i): V3 => { const u = i / 29 - 0.35, a = ((g + 150 * u) * Math.PI) / 180, r = 78 * u; return [c[0] + Math.cos(a) * r * 0.75, c[1] - Math.cos(a) * r * 0.6, c[2] + Math.sin(a) * r * 0.9]; }) }] }; }
   // (so many turns are on his arm; what is not yet, flies round it)
   const u = (f - T) / 7, done = chainWorn(p, [0, 0, 0], Math.max(0.35, 3 * u)), on = done.line.slice(0, -4), e = on[on.length - 1], d = norm(sub(ha, el)), last = norm(sub(e, on[on.length - 2])), left = 64 * (1 - u) + 13, line = [...on];
-  for (let i = 1; i <= 16; i++) { const q = i / 16, w = norm(add(about(last, d, -58 * q * (1 - u)), mul(add(d, [0, 0, -1.1 - 2 * u]), 0.35 + q * u))); line.push(at3(line[line.length - 1], w, left / 16)); }
+  for (let i = 1; i <= 16; i++) { const q = i / 16, w = norm(add(about(last, d, -58 * q * (1 - u)), mul(add(d, [0, 0, -1.1 - 2 * u]), 0.35 + q * u))); const q3 = at3(line[line.length - 1], w, left / 16); line.push(q3[2] < 2.5 ? [q3[0], q3[1], 2.5] : q3); /* (on the floor, not in it) */ }
   return { arena: [{ what: 'chain', line, on: f > T + 3 ? lerp3(el, ha, 0.4) : undefined }] };
 });
 
@@ -240,6 +240,8 @@ const blowCatch = (of: Move, t: number, done: number, much: number): Partial<Mov
   // (shield and blade lie to his chest as in that snatch, whichever way the blow has turned him)
   const to = q.yaw + q.twist - c.yaw - c.twist, o = mixed(q, { ...c, sAz: c.sAz + to, lAz: c.lAz + to }, ARM_L, much * k0, true);
   return mixed(o, { ...q, faceTurn: -18, faceUp: 12 } as GBones, LOOK, k0); } });
+/** (the blow as it is, as a move of its own: a mere piece of his chain would be shown without what he has of the crowd's) */
+const plain = (of: Move): Partial<Move> => ({ arms: of.arms, n: of.n, hit: of.hit, bones: (f) => at(of, f) });
 /** What of the catch is seen at a picture that is so far along it. */
 const thingsOf = (has: NonNullable<Move['also']>, t: number, done: number): Move['also'] => (p, f, m) => has(p, later(f, t, done), { ...m, bones: (g) => at(m, g === HIT_C ? t : g), also: undefined } as Move);
 const caught = (name: string, body: Partial<Move>, which: readonly ArenaName[], t = HIT_C, done = 14): Record<string, Move> => Object.fromEntries(which.map((w) => [`${name}_${w}`, { keys: [], rest: REST, n: 0, ...body, also: thingsOf({ trident: catchTrident, net: catchNet, chain: catchChain }[w] as NonNullable<Move['also']>, t, done) } as Move]));
@@ -256,6 +258,6 @@ export const CROWD: Record<string, Move> = {
   ...both('catch_trident', 25, CATCH_L, { order: [HIT_C], also: catchTrident }), ...both('catch_net', 25, CATCH_L, { order: [HIT_C], also: catchNet }), ...both('catch_chain', 25, CATCH_R, { order: [HIT_C], also: catchChain }),
   ...both('hold_trident', TRI.n, K_TRI, { hit: TRI.hit, order: [TRI.hit], also: tridentGoes }), ...both('hold_net', NET.n, K_NET, { hit: NET.hit, order: [NET.hit], also: netGoes }), ...both('hold_chain', CH.n, K_CHAIN, { hit: CH.hit, order: [CH.hit], also: chainGoes }),
   ...caught('run_catch', runCatch('shield', false), ['trident', 'net']), ...caught('two_run_catch', runCatch('two', false), ['trident', 'net']), ...caught('run_catch', runCatch('shield', true), ['chain']), ...caught('two_run_catch', runCatch('two', true), ['chain']),
-  ...[['tap1', 18, 25, 1], ['tap3', 19, 26, 1], ['two_tap1', 12, 16, 0.76], ['two_tap3', 12, 16, 0.76]].reduce((o, [n, t, d, l]) => ({ ...o, ...caught(`${n as string}_catch`, blowCatch(TAPS[n as string], t as number, d as number, l as number), ['trident', 'net'], t as number, d as number), ...caught(`${n as string}_catch`, { ...TAPS[n as string] }, ['chain'], t as number, d as number) }), {}),
+  ...[['tap1', 18, 25, 1], ['tap3', 19, 26, 1], ['two_tap1', 12, 16, 0.76], ['two_tap3', 12, 16, 0.76]].reduce((o, [n, t, d, l]) => ({ ...o, ...caught(`${n as string}_catch`, blowCatch(TAPS[n as string], t as number, d as number, l as number), ['trident', 'net'], t as number, d as number), ...caught(`${n as string}_catch`, plain(TAPS[n as string]), ['chain'], t as number, d as number) }), {}),
   ...Object.fromEntries(([[8], [38, 5, { wAz: 0, rhx: 5, rhz: 5 }], [68]] as [number, number?, Partial<GBones>?][]).map((a, i) => [`tap${i + 1}_home`, homeOf(TAPS.chain, ...a)])), ...Object.fromEntries(([[8, 2, { lhy: 5 }], [24, 2, { lAz: 0, lhx: 6, lhz: 5, rhy: -3 }], [40, 2]] as [number, number?, Partial<GBones>?][]).map((a, i) => [`two_tap${i + 1}_home`, homeOf(TAPS.two_chain, ...a)])),
 };
