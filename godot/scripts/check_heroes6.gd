@@ -59,7 +59,7 @@ func run(main, hero, d: String) -> void:
 	if part == "crowdarms" and not has_method("_crowdarms"):
 		await load("res://scripts/first/check_gladiator_crowd.gd").new().run(main, hero, d)
 		return
-	if part == "minute" and not has_method("_minute"):
+	if part in ["minute", "smear"] and not has_method("_minute"):
 		await load("res://scripts/first/check_gladiator_minute.gd").new().run(main, hero, d)
 		return
 	# (one crowd of a floor's horde against one hero: check_six_crowd.gd)
@@ -786,6 +786,9 @@ func _rules_gladiator() -> void:
 	await _fresh()
 	var a = _foe(Vector2(1.7, 0))
 	var side = _foe(Vector2(0.2, 2.7))
+	# (no blows of their own: a hit on one about to strike is a stylish one, and one of theirs costs him favour)
+	a.h2 = null
+	side.h2 = null
 	await _tap(a.world)
 	_line(_near(_share(a, 0), 1.0) and _hit(side) == 0.0 and _near(K.favour, 1.0), "TAP: %.0f%%, nothing at his side; favour %d" % [_share(a, 0) * 100, K.favour])
 	# (THE ROLL IS FREE: only a roll that a hit went past him in)

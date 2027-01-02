@@ -5,6 +5,8 @@
 ##   --part=meldbench                                             each of the 210 made at the Meldstone, its texts, rune, colour and names there; none of it without the switch.
 ##   --part=meldlook --who=warrior [--at=6]                       (with a screen; for the packed copy) a word and a meld of theirs in his tap on a floor, a fight; the bag and his attacks with
 ##       them; the Meldstone, Dueling and Flame laid in and melded; the Lexicon. <dir>/l_*.png, and LOOK lines.
+##   --part=meldrunes --who=warrior [--at=8]                       (with a screen; for the packed copy) the melds' own pictures, new ones beside older: on the ground and over foes' heads, in the
+##       bag with one's card, on the Meldstone. <dir>/r_*.png
 ##   --part=meldcounts [--who=warrior]                            the melds that change a number of the shared rules: the number itself, beside what the line says.
 ##   --part=meldnums --ids=.. [--who=warrior]                     how much each adds to one enemy, a crowd and a boss (MELDNUM lines; tools/hero_melds/nums.py)
 extends "res://scripts/check_hero_words.gd"
@@ -81,7 +83,96 @@ func _look(c: String, f: int) -> void:
 	print("LOOK DONE")
 
 
+## (four new, two older)
+const SIX_OF := ["torchlit", "gallant", "curdling", "blackice", "bloodlust", "viper"]
+
+
+func _runes(_f: int) -> void:
+	var L = M.loot
+	var D = M._monsters
+	h.unhurt = true
+	h.world = M._free_near(_from if _from != Vector2.ZERO else h.world)
+	# (the widest room, its own folk away)
+	var best = null
+	for r in M.map.rooms:
+		if str(r["kind"]) != "boss" and (best == null or float(r["w"]) * float(r["h"]) > float(best["w"]) * float(best["h"])):
+			best = r
+	h.world = M._free_near(Vector2(float(best["x"]) + float(best["w"]) / 2.0, float(best["y"]) + float(best["h"]) / 2.0))
+	for m in D.list.duplicate():
+		if is_instance_valid(m):
+			D.take_off(m)
+	D.list.clear()
+	if M.sight != null:
+		M.sight.see_all()
+	await M._wait(3.5)
+	# (toward the upper edge of the screen: down both axes of the floor; along it: one up, one down)
+	var up := Vector2(-1, -1).normalized()
+	var along := Vector2(1, -1).normalized()
+	for i in 6:
+		L._word(h.world - up * (1.6 + 1.5 * (i % 2)) + along * (i - 2.5) * 2.0, SIX_OF[i], true)
+	for i in 4:
+		var t: Dictionary = (D._any.values()[0] as Dictionary).duplicate(true)
+		var w: String = ["scorching", "deathless", "hellbent", "bloodlust"][i]
+		t.merge({"words": [w], "carries": [w], "rarity": "champion", "elite": true, "name": str(W.word(w)["front"])}, true)
+		var m = D.call_up_as(t, h.world + up * 4.2 + along * (i - 1.5) * 2.8, 9100 + i, -up, true)
+		if m != null:
+			m.speed = 0.0
+			m._cd = 1e9
+			m.seen = true
+			m.state = "recover"
+			m._t = 1e9
+			print("LOOK over %s: %s" % [m.title, m.carries])
+	await M._wait(0.8)
+	await M._snap(dir + "/r_floor.png")
+	for w in HM.order().slice(0, 24) + SIX_OF + ["scald", "juggernaut", "fever", "conduit"]:
+		L.words[w] = 1
+	M._inv.open_on(0)
+	M._inv._lex = true
+	M._inv._page = "gear"
+	await M._wait(0.4)
+	M._inv._rb.group = "MELDS"
+	M._inv._rb.scroll = 0.0
+	M._inv._rb._lay()
+	M._inv.queue_redraw()
+	await M._wait(0.6)
+	await M._snap(dir + "/r_bag.png")
+	M._inv._rb.open_card("torchlit")
+	await M._wait(0.6)
+	await M._snap(dir + "/r_card.png")
+	M._inv._rb.card = ""
+	M._inv.toggle()
+	M.get_tree().paused = false
+	await M.go_to("town", "start")
+	await M._wait(2.0)
+	if M.talk_up():
+		M.talk.chosen = Callable()
+		M.talk.close()
+	L.ring_lit = true
+	L.meld = "open"
+	L.gold = 100000
+	M.quest610.dust = 1000
+	L.words["dueling"] = 1
+	L.words["fire"] = 1
+	L.words["sunstruck"] = 0
+	M._inv.open_wordsmith()
+	M._inv.wsmith = "meld"
+	await M._wait(0.5)
+	M._inv._ws_lay("dueling")
+	M._inv._ws_lay("fire")
+	await M._wait(0.5)
+	M._inv._ws_press("ws_meld", null)
+	await M._wait(4.0)
+	M._inv._rb.group = "MELDS"
+	await M._wait(0.4)
+	await M._snap(dir + "/r_stone.png")
+	print("LOOK DONE, Sunstruck %d" % int(L.words.get("sunstruck", 0)))
+
+
 func _packs(c: String, f: int, sd: int, name_: String) -> void:
+	if M._arg("part") == "meldrunes":
+		await _runes(f)
+		_done_one = true
+		return
 	if M._arg("part") == "meldlook":
 		await _look(c, f)
 		_done_one = true

@@ -84,7 +84,7 @@ func _come(all := false) -> void:
 func with(f: Dictionary, side: int, dt: float) -> void:
 	_through_floor()
 	_wears(f)
-	var q := _on_air() if f.has("first") and h._sprite.visible and h.alive else {}
+	var q := _on_air(_truly()) if f.has("first") and h._sprite.visible and h.alive else {}
 	if q.is_empty():
 		if _air != null:
 			_air.visible = false
@@ -101,6 +101,7 @@ func with(f: Dictionary, side: int, dt: float) -> void:
 	_air.offset = q["offset"]
 	_air.scale = Vector2.ONE * float(q["scale"])
 	_air.position = h._sprite.position
+	_air.modulate.a = float(q.get("a", 1.0))
 
 
 ## Millions of bytes of his pictures in hand: his own sheets, for the fight and for the town, and the crowd's things.
@@ -147,8 +148,24 @@ func _wears(f: Dictionary) -> void:
 		_worn.self_modulate.a *= clampf(1.0 - (int(now["i"]) - 2) / 4.0, 0.0, 1.0)
 
 
-## The picture of the air that belongs to the one he is shown in; {} none.
-func _on_air() -> Dictionary:
+## THE SMEAR OF A TAP GOES ON WHILE THE GAME HOLDS THE HIT: it has the clock on the wall, not the game's, which stands nearly still then. The great one of the hit itself is there whole for a
+## thirtieth of a second and fades in two more, though he is still in the picture of the blow; the small one after it, where a blow has one, comes with his next picture, the weaker the longer the hold was.
+const FADES := [[1.0, 0.6, 0.3], [1.0, 0.6, 0.6, 0.3]]
+var _smear := {"blow": -1, "t": 0.0}
+var _tick := 0
+
+
+## True seconds since he was last shown (as fx.gd `advance` reads them: off the clock on the wall; a film's pictures are a thirtieth each).
+func _truly() -> float:
+	var was := _tick
+	_tick = Time.get_ticks_usec()
+	if h.fx != null and h.fx.film_step > 0.0:
+		return h.fx.film_step
+	return 1.0 / 30.0 if OS.has_feature("movie") else minf(0.1, (_tick - was) / 1000000.0)
+
+
+## The picture of the air that belongs to the one he is shown in; {} none. `real`: true seconds since the last.
+func _on_air(real: float) -> Dictionary:
 	if now.is_empty():
 		return {}
 	var of := str(now["name"]).trim_suffix("_catch")
@@ -156,7 +173,19 @@ func _on_air() -> Dictionary:
 	if not h.art.lists.has(n):
 		return {}
 	var i := int(now["i"]) - int(file.d["more"]["air"][of])
-	return h.art.frame(int(now["side"]), h.art.named(n), i) if i >= 0 and i < int(h.art.lists[n]["n"]) else {}
+	var many := int(h.art.lists[n]["n"])
+	if i < 0 or i >= many:
+		return {}
+	if not of.begins_with("tap"):
+		return h.art.frame(int(now["side"]), h.art.named(n), i)
+	_smear = {"blow": _blow, "t": float(_smear["t"]) + real if int(_smear["blow"]) == _blow else 0.0}
+	var k := maxi(0, int(float(_smear["t"]) * 30.0 + 0.01) - i)
+	var F: Array = FADES[mini(i, 1)]
+	if k >= F.size():
+		return {}
+	var q: Dictionary = h.art.frame(int(now["side"]), h.art.named(n), i).duplicate()
+	q["a"] = F[k]
+	return q
 
 
 ## What is no blade near its picture (the shield as it flies, Twin's and Echo's second): it shoves and throws nobody either.

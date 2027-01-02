@@ -12,6 +12,7 @@ import type { GfLoop } from '../../src/art/first/gladiator_gait';
 import { GF_RUN_BARE, GF_RUN_TWO, GF_TOWN_WALK } from '../../src/art/first/gladiator_life';
 import { AIR, airOf } from '../../src/art/first/gladiator_blows';
 import { SWEEPS, sweepsOf } from '../../src/art/first/gladiator_air';
+import { SMEARED, smear } from '../../src/art/first/gladiator_smear';
 import { MOVES, poseAt } from '../../src/art/first/gladiator_moves';
 import type { Move } from '../../src/art/first/gladiator_moves';
 import { ARENA, CROWD, HOLDS, WORN } from '../../src/art/first/gladiator_crowd';
@@ -68,7 +69,17 @@ const upon = (q: From, has: (p: GfPosed, i: number) => GfPosed, from = 0, to = q
   for (let k = 0; k < c.w * c.h; k++) { const j = k * 4; if (d[j + 3] && d[j] === off.d[j] && d[j + 1] === off.d[j + 1] && d[j + 2] === off.d[j + 2] && off.d[j + 3]) d[j + 3] = 0; else if (d[j + 3] > 243) d[j + 3] = 255; }
   return { ...on, part: undefined };
 } });
+/** THE SMEAR OF A TAP, over the foe: every dot of his picture with it that is another than without it. */
+const smeared = (own: string): FirstList => {
+  const K = SMEARED[own], q = of(own), m = CROWD[K.chain];
+  return { n: K.n, fps: q.fps, shot: (side, i) => {
+    const f = K.from + i, o = { loose: q.loose(f), eyes: q.eyes(f) }, off = paintGladiator(q.p(f), side as GfSide, o).drawn.px.d, on = paintGladiator(q.p(f), side as GfSide, { ...o, with: (fm) => smear(fm, K.chain, m, K.begins + f) }).drawn.px.d, d = new Uint8ClampedArray(on);
+    for (let k = 0; k < d.length; k += 4) if (on[k + 3] === off[k + 3] && on[k] === off[k] && on[k + 1] === off[k + 1] && on[k + 2] === off[k + 2]) d[k + 3] = 0;
+    return { w: C.w, h: C.h, d, ax: C.ax, ay: C.ay };
+  } };
+};
 const air = (own: string): FirstList => {
+  if (SMEARED[own]) return smeared(own);
   const K = SWEEPS[own];
   if (!K) { const A = AIR[own], m = MOVES[own]; return { n: A.n, shot: (side, i) => { const z = paintGladiator(poseAt(m, A.from + i), side as GfSide, { loose: looseOf(own)[A.from + i] }).drawn.z, d = airOf(own, A.from + i, side as GfSide, z); return { w: C.w, h: C.h, d: d.d, ax: C.ax, ay: C.ay }; } }; }
   const c = own.endsWith('hold_chain') ? WIDE : C, q = of(own);
@@ -92,12 +103,12 @@ const GONE = /^(two_)?(tap\d|tap\d_home|hold|hold_on|hold_end)$/;
 const NEW: readonly (readonly [string, string])[] = [['tap1', 'tap1'], ['tap2', 'tap2'], ['tap3', 'tap3'], ['tap4', 'tap4'], ['tap1_home', 'tap1_home'], ['tap2_home', 'tap2_home'], ['tap3_home', 'tap3_home'], ['hold_net', 'hold_net'], ['hold_trident', 'hold_trident'], ['hold_chain', 'hold_chain'],
   ['catch', 'catch_trident'], ['catch_r', 'catch_chain'], ['run_catch', 'run_catch_trident'], ['run_catch_r', 'run_catch_chain'], ['tap1_catch', 'tap1_catch_trident'], ['tap3_catch', 'tap3_catch_trident']];
 const gaitsOf = (arms: GfArms): Record<string, From> => ({ stand: gait(GF_STAND, 'stand', arms, 3), run: gait(arms === 'two' ? GF_RUN_TWO : GF_RUN, 'run', arms, 1) });
-const AIRS = (two: boolean): string[] => [...Object.keys(AIR).filter((n) => !GONE.test(n)), ...Object.keys(SWEEPS)].filter((n) => n.startsWith('two_') === two);
+const AIRS = (two: boolean): string[] => [...Object.keys(AIR).filter((n) => !GONE.test(n)), ...Object.keys(SMEARED), ...Object.keys(SWEEPS)].filter((n) => n.startsWith('two_') === two);
 function bodyOf(arms: GfArms): FirstHero {
   const two = arms === 'two', w = two ? 'two_' : '', stride = (GF_PACE * GF_STRIDE) / 39.19, G = gaitsOf(arms);
   const old = Object.fromEntries(Object.keys(MOVES).filter((n) => n.startsWith('two_') === two && !GONE.test(n)).map((n) => { const k = n.replace('two_', ''); return [k, list(of(n, EVERY[k] ?? 1), BLOWS[n] ? { blow: BLOWS[n] } : {}, k === 'big_go')]; }));
   const crowd = Object.fromEntries(NEW.map(([n, from]) => [n, list(of(w + from), BLOWS[w + n.replace('_catch', '')] ? { blow: BLOWS[w + n.replace('_catch', '')] } : {}, /^tap3/.test(n))]));
-  const first = (n: string): number => (SWEEPS[n] ?? AIR[n]).from;
+  const first = (n: string): number => (SMEARED[n] ?? SWEEPS[n] ?? AIR[n]).from;
   return {
     hero: two ? 'gladiator-two' : 'gladiator', tall: 72, more: { air: Object.fromEntries(AIRS(two).map((n) => [n.replace('two_', ''), first(n)])) },
     lists: {
@@ -120,7 +131,7 @@ function arenaOf(arms: GfArms): FirstHero {
     put('fall', upon(of(w + 'fall', 2), on, 0, 7));
     const hold = of(`${w}hold_${a}`);
     put(`hold_${a}`, upon({ ...hold, canvas: a === 'chain' ? WIDE : C }, own, 0, a === 'chain' ? hold.n : HOLDS[a].hit + 1));
-    for (const [n, t] of [['catch', 8], ['run_catch', 8], ['tap1_catch', two ? 13 : 18], ['tap3_catch', two ? 13 : 19]] as const) put(n, upon({ ...of(`${w}${n}_${a}`), canvas: C }, own, t));
+    for (const [n, t] of [['catch', 8], ['run_catch', 8], ['tap1_catch', two ? 12 : 18], ['tap3_catch', two ? 12 : 19]] as const) put(n, upon({ ...of(`${w}${n}_${a}`), canvas: C }, own, t));
   }
   if (!two) Object.assign(lists, thrown());
   return { hero: two ? 'gladiator-arenatwo' : 'gladiator-arena', tall: 72, lists, more: { way: { ways: WAYS, wakes: WAKES.length, caught: CAUGHT, tugs: TUGS, falls: FALLS.all, high: [HIGH.trident, HIGH.net] } } };

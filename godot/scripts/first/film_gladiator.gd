@@ -377,8 +377,10 @@ func run(main, hero, d: String) -> void:
 		K.N["cost"] = 0.0
 		lean_ = {"net": -90.0, "trident": -130.0, "chain": -60.0}.get(part, 0.0)
 		match part:
-			"tap", "tap two":
+			"tap", "tap two", "caught":
 				_stand(LEFT.rotated(0.35), [[1.9, 0.0], [2.2, 30.0], [2.9, 8.0]], 9.0 if way == "shield" else 6.0)
+				if part == "caught":
+					K.favour = K.full_at() * 0.96
 			"net":
 				K.arena = "net"
 				_stand(LEFT, [[4.2, 0.0], [3.6, 20.0], [3.8, -22.0], [5.3, 13.0], [5.5, -12.0], [6.1, 2.0]], 4.0)
@@ -407,6 +409,9 @@ func run(main, hero, d: String) -> void:
 				await _play(0.1)
 				await _taps(1.85)
 				await _play(0.7)
+			"caught":
+				# (thrown him as he strikes, snatched out of the air between two blows, and used at once)
+				await _fights([M._arg("gives") if M._arg("gives") != "" else "trident"], 6.0, func(_t: float) -> void: pass)
 			"net":
 				await _play(0.35)
 				await _uses(h.world + LEFT * 4.4, 1.1)
@@ -424,7 +429,7 @@ func run(main, hero, d: String) -> void:
 				await _play(0.25)
 			"crowd":
 				var beat := [0]
-				await _fights(["trident", "chain", "net"], 15.0, func(t: float) -> void:
+				await _fights(Array(M._arg("order").split(",")) if M._arg("order") != "" else ["trident", "chain", "net"], float(M._arg("most")) if M._arg("most") != "" else 15.0, func(t: float) -> void:
 					# (new ones come as the others fall)
 					if t > 0.5 + 1.3 * beat[0] and _left() < 6:
 						beat[0] += 1
