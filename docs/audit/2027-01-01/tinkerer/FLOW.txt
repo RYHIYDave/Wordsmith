@@ -1,0 +1,55 @@
+tap1: 0.160 handL at 15; the blow 0.820 handL
+tap2: 0.171 handL at 7  TOO FAR; the blow 0.820 handL
+tap3: 0.171 handL at 3  TOO FAR; the blow 0.820 handL
+hold: 0.166 elbowL at 6; the blow 0.371 elbowL
+sv_in: 0.120 elbowL at 6
+sv_aim: 0.008 handR at 1
+1:0.09head 2:0.20head 3:0.15handR 4:0.22handR 5:0.13elbowL 6:0.14handR 7:0.10heelL 8:0.16elbowL 9:0.12toeR 10:0.24handR 11:0.14neck 12:0.19elbowL 13:0.12elbowR 14:0.12elbowR 15:0.13heelR 16:0.26elbowR 17:0.12head 18:0.18head 19:0.12head 20:0.09head 21:0.04head
+sv_kick: ; the blow 0.260 elbowR
+sv_out: 0.113 handR at 2
+sv_go0: 0.016 handL at 1
+sv_goL1: 0.016 handL at 1
+sv_goL2: 0.016 elbowL at 11
+sv_goR1: 0.016 handL at 1
+sv_goR2: 0.017 elbowL at 5
+tap1_walk0: 0.165 handL at 16; the blow 0.590 handL
+tap2_walk0: 0.158 handL at 17; the blow 0.591 handL
+tap3_walk0: 0.174 elbowL at 20  TOO FAR; the blow 0.596 handL
+tap4_walk0: 0.170 elbowL at 20  TOO FAR; the blow 0.594 handL
+tap1_walk1: 0.156 handL at 16; the blow 0.515 handL
+tap3_walk1: 0.168 handL at 16  TOO FAR; the blow 0.501 handL
+tap1_walk2: 0.165 handL at 17; the blow 0.592 handL
+tap3_walk2: 0.169 handL at 17  TOO FAR; the blow 0.587 handL
+tap1_walk3: 0.165 handL at 16; the blow 0.590 handL
+tap3_walk3: 0.176 elbowL at 5  TOO FAR; the blow 0.596 handL
+run_in: 0.065 handL at 3
+run_out0: 0.069 toeL at 1
+run_out1: 0.053 toeL at 4
+run_out2: 0.064 elbowL at 3
+run_out3: 0.066 toeR at 4
+struck_f: 0.151 elbowL at 2
+struck_b: 0.135 handL at 2
+fall: 0.140 elbowL at 3; alike 41,44,45,46,47,48,49,50; under the floor 30toeR-1,31toeR-1,32toeR-2,33toeR-2,34toeR-2,35toeL-1
+roll: ; the blow 0.622 toeR; under the floor 9toeL-1
+join stand 0 -> tap1 0: 0.000 pelvis
+join tap1 -1 -> stand 0: 0.000 pelvis
+join tap1 17 -> tap2 0: 0.008 head
+join stand 0 -> hold 0: 0.000 pelvis
+join hold -1 -> stand 0: 0.000 pelvis
+join stand 0 -> sv_in 0: 0.000 pelvis
+join sv_in -1 -> sv_aim 0: 0.007 elbowR
+join sv_aim 0 -> sv_kick 0: 0.007 elbowR
+join sv_kick -1 -> sv_out 0: 0.000 pelvis
+join sv_kick 8 -> sv_out 0: 0.192 elbowL  TOO FAR
+join sv_kick 6 -> sv_out 0: 0.252 head  TOO FAR
+join sv_out -1 -> stand 0: 0.000 pelvis
+join roll -1 -> stand 0: 0.037 elbowR
+join stand 0 -> run_in 0: 0.015 handL
+join run_in -1 -> run 5: 0.041 handL
+join run 4 -> run_out1 0: 0.020 handL
+join run_out1 -1 -> stand 0: 0.012 handL
+join run 0 -> tap1_walk0 0: 0.004 elbowR
+join run 8 -> tap3_walk0 0: 0.006 elbowR
+join tap1_walk0 -1 -> run 13: 0.017 handR
+join sv_aim 0 -> sv_go0 0: 0.160 handL
+taps again: 17>2:0 0.01  18>2:0 0.05  19>2:1 0.11  20>2:2 0.15  21>3:0 0.17  22>3:0 0.05  23>3:0 0.00  24>3:0 0.01  25>3:0 0.01  26>3:0 0.01  27>3:0 0.03  28>3:1 0.03  29>3:1 0.06  30>3:2 0.08  31>3:2 0.10  32>3:2 0.14  33>1:0 0.11  34>1:0 0.07  35>1:0 0.02  36>1:0 0.00

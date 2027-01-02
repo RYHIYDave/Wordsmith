@@ -32,6 +32,8 @@ var _breath := 1.0
 var _let := 0
 var _air: Node2D = null
 static var _round := {}
+## (throws of her steam's own: the fight's are not touched)
+var _dice := RandomNumberGenerator.new()
 
 
 # --- which picture ---
@@ -203,7 +205,7 @@ func _jet(n: int) -> void:
 	if room("pipe") == null:
 		return
 	for i in n:
-		_let_go(_pipe(int(now["side"])), false, 0.02 * i, Vector2(randf_range(-26, 26), randf_range(-70, -34)))
+		_let_go(_pipe(int(now["side"])), false, 0.02 * i, Vector2(_dice.randf_range(-26, 26), _dice.randf_range(-70, -34)))
 
 
 func _steam(side: int, dt: float, seen: bool) -> void:
