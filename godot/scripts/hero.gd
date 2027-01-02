@@ -3200,7 +3200,7 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 		last_blow = {"raw": raw, "el": el, "words": words, "blocked": true, "dmg": 0.0}
 		return
 	# (THE SIX NEW HEROES: the Gladiator's shield, the Cleric's ward: heroes/six_kit.gd)
-	if kit != null and not bare and kit.has_method("catches") and kit.catches(by, raw):
+	if kit != null and not bare and kit.has_method("catches") and kit.caught_from(src) and kit.catches(by, raw):
 		# (what the Cleric's ward could not hold comes through: heroes/cleric.gd)
 		var through: float = float(kit.get("through")) if kit.get("through") != null else 0.0
 		if through > 0.0:
