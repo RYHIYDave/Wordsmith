@@ -68,7 +68,7 @@ static func kit_of(c: String, was: String) -> String:
 
 
 ## And his big move's (aimed.gd), by its key there: [whose, the script]; "" it is the old one.
-const BIG := {"warrior_axe": ["warrior", "axe_cyclone"], "spellslinger": ["spellslinger", "spellslinger_big"]}
+const BIG := {"demon": ["demon", "demon_big"], "warrior_axe": ["warrior", "axe_cyclone"], "spellslinger": ["spellslinger", "spellslinger_big"]}
 
 
 static func big_of(key: String) -> String:

@@ -45,6 +45,8 @@ export interface Key {
   glow?: number;
 }
 export interface BeastMove extends ShadowMove {
+  /** What it was made of. */
+  src: readonly [readonly Key[], More];
   n: number;
   fps: number;
   lands?: number;
@@ -84,7 +86,7 @@ function sprung(want: (f: number) => number, n: number, fps: number, hz: number,
   for (let r = loops ? 3 : 0; r >= 0; r--) for (let i = 0; i <= N; i++) { if (r === 0) at.push(x); for (let j = 0; j < sub; j++) { const f = (i + j / sub) / 2; v += (w * w * (want(f) - x) - 2 * z * w * v) * dt; x += v * dt; } }
   return (f) => { const g = clamp(f * 2, 0, N), i = Math.floor(g), u = g - i; return at[i] * (1 - u) + (at[Math.min(N, i + 1)] ?? at[i]) * u; };
 }
-interface More { n: number; fps?: number; lands?: number; next?: number; loops?: boolean; paws?: (f: number) => boolean; tremble?: (f: number) => number; cut?: number; digs?: (f: number) => boolean; free?: boolean; after?: () => Snap; fire?: (f: number) => number; elbow?: (f: number, side: 1 | -1) => V3 | undefined }
+interface More { n: number; fps?: number; lands?: number; next?: number; loops?: boolean; paws?: (f: number) => boolean; tremble?: (f: number) => number; cut?: number; digs?: (f: number) => boolean; free?: boolean; after?: () => Snap; fire?: (f: number) => number; elbow?: (f: number, side: 1 | -1) => V3 | undefined; /** his legs by themselves: he strides on under the blow */ legs?: (f: number) => Body }
 const lerpTrack = (ks: readonly (readonly [number, number])[], f: number, holds: ReadonlySet<number>, v0?: number): number => {
   // (a move that goes on out of another sets off at the pace it came in at)
   if (v0 === undefined || ks.length < 2 || f >= ks[1][0] || f <= ks[0][0]) return track(ks, f, holds);
@@ -106,6 +108,7 @@ export function beastOf(name: string, keys0: readonly Key[], more: More): BeastM
     const bodyAt = (f: number): Bones => {
       const q = { ...S0 } as Bones & Record<string, number>, sh = more.tremble?.(f) ?? 0;
       for (const c of BODY) (q as Record<string, number>)[c] = part(c, f);
+      if (more.legs) Object.assign(q, more.legs(f));
       // (a shoulder stays in its place on his ribs, 5 of his 100 at most: the further back it is let, the more his upper back must stay round)
       q.shrug = clamp(q.shrug ?? 0, 0.28, 0.95); q.hunch = clamp(q.hunch ?? 0, track([[0.28, 45.5], [0.4, 40], [0.55, 34.5], [0.7, 30], [0.85, 28], [1, 28]], q.shrug), 57);
       q.px += 0.6 * sh; q.roll += 1.2 * sh; q.faceTilt += 0.8 * sh; q.hunch = (q.hunch ?? 0) + 1.5 * sh;
@@ -195,7 +198,7 @@ export function beastOf(name: string, keys0: readonly Key[], more: More): BeastM
     return { b, v, L, R, vL: [L[0] - L1[0], L[1] - L1[1], L[2] - L1[2]], vR: [R[0] - R1[0], R[1] - R1[1], R[2] - R1[2]], wings: [0, 1, 2].map((c) => m.wingAt(c as 0, f)) as unknown as V3, tail: m.tailAt(f), grip: [m.grip(f, 0), m.grip(f, 1)], pL: p.L, pR: p.R, jaw: m.num((k) => k.jaw, f) };
   };
   return {
-    name, n, fps, lands: more.lands, next: more.next, loops: more.loops ?? false, cut: more.cut ?? 0, snap: snapAt,
+    name, src: [keys0, more], n, fps, lands: more.lands, next: more.next, loops: more.loops ?? false, cut: more.cut ?? 0, snap: snapAt,
     motion: { get keys() { return (steps ??= Array.from({ length: last * 2 + 1 + (more.loops ? 2 : 0) }, (_, i) => ({ at: (i / 2) * fr, ease: 'lin', pose: made().poseAt(i / 2) }) as Key3)); }, ...(more.lands !== undefined ? { hit: more.lands * fr } : {}) },
     long: more.loops ? n * fr : last * fr, rest: S0, wings,
     palms: (t) => made().palms(F(t)), tail: (t) => made().tailAt(F(t)), grip: (t, side) => made().grip(F(t), side > 0 ? 0 : 1),
@@ -467,7 +470,31 @@ export function crackAt(list: string, f: number): { open: number; bulge: number;
   return { open: 0, bulge: 0, there: false };
 }
 
-export const DEMON_BEAST: Record<string, BeastMove> = { stand, run, go, halt, tap1: one, tap2: two, tap3: three, hold, big_in: bigIn, big_1: big1, big_2: big2, big_3: big3, big_go: bigGo, big_end: bigEnd, big_drop_1: drop('waist'), big_drop_2: drop('chest'), roll, struck_f: struckF, struck_b: struckB, fall };
+/** HE STOPS out of other pictures of the run than its first, so that wherever in his stride he is let go of he does not jump; and THE FIRST RAKE AFTER THE THIRD, begun where that one leaves him (pictures 0 to 13, then the first rake's own). */
+const haltFrom = (r: number): BeastMove => beastOf(`He stops, out of picture ${r} of his run`, halt.src[0], { ...halt.src[1], after: () => run.snap(r) });
+const oneOn = beastOf('Tap, the first again, out of the third', one.src[0].slice(1), { ...one.src[1], after: () => three.snap(34) });
+/** HE ROARS as he sets foot on a floor: coiled low, then up over his hind feet, all he has thrown open, and shaking with it; it goes out at picture 8 (heroes/demon.gd `roar`). */
+export const ROAR_HIT = 8;
+const roar = beastOf('He roars', [
+  { ...REST, f: 0 },
+  { f: 4.5, hold: true, b: { px: -12, pz: -30, pitch: 22, bend: 30, hunch: 54, faceUp: -6, lfx: 20, lfy: 11, rfx: -16, rfy: -12, lk: 52, rk: -52 }, L: { a: [44, -48, 0.8] }, R: { a: [-44, -48, 0.8] }, wings: [0.55, 0.6, 20], grip: [1.5, 1.5], jaw: 0.1 },
+  { f: ROAR_HIT, b: { px: -4, pz: -12, pitch: -8, bend: -14, hunch: 36, shrug: 0.55, faceUp: 24, lfx: 34, lfy: 17, rfx: -24, rfy: -16, lk: 40, rk: -46 }, L: { a: [84, -22, 0.9] }, R: { a: [-84, -26, 0.9] }, wings: [1.7, 2.0, 22], grip: [1.15, 1.15], pL: [0.2, -0.6, -0.7], pR: [0.2, 0.6, -0.7], jaw: 1, tail: 0 },
+  { f: 12, b: { px: -8, pz: -11, pitch: -11, bend: -18, hunch: 36, shrug: 0.55, faceUp: 28, faceTurn: 7, lfx: 34, lfy: 17, rfx: -24, rfy: -16, lk: 40, rk: -46 }, L: { a: [94, -20, 0.94] }, R: { a: [-92, -24, 0.93] }, wings: [1.8, 2.05, 20], grip: [1.1, 1.1], jaw: 1 },
+  { f: 22, b: { px: -6, pz: -13, pitch: -9, bend: -15, hunch: 37, shrug: 0.55, faceUp: 25, faceTurn: -8, lfx: 34, lfy: 17, rfx: -24, rfy: -16, lk: 42, rk: -47 }, L: { a: [88, -25, 0.9] }, R: { a: [-90, -27, 0.9] }, wings: [1.65, 1.9, 18], grip: [1.25, 1.25], jaw: 0.95 },
+  { f: 31, b: { px: 2, pz: -22, pitch: 8, bend: 10, hunch: 43, shrug: 0.7, faceUp: 8, lfx: 24, lfy: 11, rfx: -18, rfy: -11, lk: 36, rk: -40 }, L: { a: [62, -42, 0.78] }, R: { a: [-66, -44, 0.76] }, wings: [1.2, 1.4, 12], pL: IN_L, pR: IN_R, jaw: 0.4, tail: 0.3 },
+  { ...REST, f: 41, hold: true },
+], { n: 42, lands: ROAR_HIT, tremble: (f) => (f > 7 && f < 24 ? 0.8 * Math.sin(f * 2.6) * smooth((f - 7) / 2) * smooth((24 - f) / 4) : 0) });
+/** THE THREE RAKES ON THE RUN: the blow is the one he strikes standing, only his legs stride on under it, as fast as he runs (GOES a picture); `way` 1 ahead, -1 backwards. A round is 14 pictures, so that the next
+ *  rake, begun in this one's picture 21, goes on in the same step. */
+const STEP_N = 14;
+const striding = (m: BeastMove, off: number, way: 1 | -1): BeastMove => {
+  const xs = cyc([...Array.from({ length: 8 }, (_, i) => [i, 24 - GOES * i] as const), [9, -23], [11, -3], [13, 24]], STEP_N), zs = cyc([...Array.from({ length: 8 }, (_, i) => [i, 0] as const), [8.5, 10], [10.5, 17], [12.7, 8]], STEP_N), tip = cyc([[0, -8], [3, 0], [6, 20], [8, 44], [10, 34], [12.5, 2]], STEP_N);
+  const foot = (f: number, at: number): readonly [number, number, number] => { const g = ((way * (f + off) + at) % STEP_N + STEP_N * 9) % STEP_N; return way > 0 ? [xs(g), Math.max(0, zs(g)), tip(g)] : [xs(g) * 0.86 + 4, Math.max(0, zs(g)) * 0.6, tip(g) * 0.6]; };
+  // (his tail streams straight behind him, between his legs as they go)
+  const made = beastOf(`${m.name}, on the run`, m.src[0], { ...m.src[1], legs: (f) => { const a = foot(f, 0), b = foot(f, 7); /* (behind him a foot goes out round his tail) */ const wide = (x: number): number => 10 + 9 * smooth((6 - x) / 28); return { lfx: a[0] + 4, lfy: wide(a[0]), lfz: a[1], lfp: a[2], rfx: b[0] - 2, rfy: -wide(b[0]), rfz: b[1], rfp: b[2] }; } });
+  return { ...made, motion: made.motion, tail: (t) => 0.2 * (made.tail?.(t) ?? 0) };
+};
+export const DEMON_BEAST: Record<string, BeastMove> = { stand, run, go, halt, tap1: one, tap2: two, tap3: three, hold, big_in: bigIn, big_1: big1, big_2: big2, big_3: big3, big_go: bigGo, big_end: bigEnd, big_drop_1: drop('waist'), big_drop_2: drop('chest'), roll, struck_f: struckF, struck_b: struckB, fall, roar, tap1_on: oneOn, halt_5: haltFrom(5), halt_10: haltFrom(10), halt_15: haltFrom(15), ...Object.fromEntries(([1, -1] as const).flatMap((way) => [one, two, three].map((m, i) => [`tap${i + 1}_walk${way > 0 ? 0 : 2}`, striding(m, i * NEXT, way)]))) };
 
 /** HIM AT PICTURE `f` of a move, turned `turn`, on a canvas of 480 by 440 with his foot's point at 240, 296. */
 export const BEAST_CANVAS = { w: 480, h: 440, ax: 240, ay: 296 };
