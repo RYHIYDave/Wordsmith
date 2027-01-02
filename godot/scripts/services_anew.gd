@@ -767,8 +767,7 @@ func lexicon(_blink: bool) -> void:
 	y += 2.0
 	var names: Array = pages.map(func(p): return str(p["name"]).to_upper())
 	# (THE MELDS EVER MADE, a button beside the words' pages: lexicon_book.gd, over the whole screen)
-	if preload("res://scripts/lexicon_book.gd").on():
-		names.append("MELDS")
+	names.append("MELDS")
 	# (a low phone: its rows closer, so that the longest word can be read whole)
 	var low := H < 560.0
 	var row := S.row_of(names, x0, x1, y, S.TALL)
@@ -782,10 +781,9 @@ func lexicon(_blink: bool) -> void:
 		var r: Rect2 = row[i][0]
 		S.button(I, r, str(pages[i]["name"]).to_upper(), i == I.lx_tab, "slate", r.has_point(I._mouse), row[i][1])
 		I._hits.append([r, "lx_tab", i, null])
-	if names.size() > pages.size():
-		var r: Rect2 = row[-1][0]
-		S.button(I, r, "MELDS", false, "slate", r.has_point(I._mouse), row[-1][1])
-		I._hits.append([r, "lx_melds", null, null])
+	var mr: Rect2 = row[-1][0]
+	S.button(I, mr, "MELDS", false, "slate", mr.has_point(I._mouse), row[-1][1])
+	I._hits.append([mr, "lx_melds", null, null])
 	y += S.TALL + 10.0
 	var words: Array = pages[I.lx_tab]["words"]
 	var G := _grid(words.size(), 1 if words.size() <= 10 else 2)

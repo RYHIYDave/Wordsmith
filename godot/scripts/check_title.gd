@@ -159,18 +159,21 @@ func run(main, hero, d: String) -> void:
 	await _press(ts, "lexicon")
 	await _frames(2)
 	await _snap("lexicon")
-	var LL: Dictionary = ts._lex_layout()
-	_line(ts.lex_open and LL["open"] == "power" and (LL["chips"] as Array).size() == 1 and int(LL["at"]) == 0,
-		"LEXICON: over the menu, %d of %d words found; its %d tabs, the first page open at POWER, its page written; POWER kept, x2" % [(LL["found"] as Array).size(), (LL["ids"] as Array).size(), (LL["tabs"] as Array).size()])
-	ts.press_at((LL["tabs"][2] as Rect2).get_center())
+	var bk = M.get_node("DailyPanel").get_child(0)
+	var LL: Dictionary = bk._lex_layout()
+	_line(LL["open"] == "power" and int(LL["at"]) == 0,
+		"LEXICON: over the menu, %d of %d words found; its %d tabs, the first page open at POWER, its page written" % [(LL["found"] as Array).size(), (LL["ids"] as Array).size(), (LL["tabs"] as Array).size()])
+	bk.press_at((LL["tabs"][2] as Rect2).get_center())
 	await _frames(3)
 	await _snap("lexicon_page_3")
-	var L3: Dictionary = ts._lex_layout()
+	var L3: Dictionary = bk._lex_layout()
 	_line(int(L3["at"]) == 2, "a tab pressed: its page, %s (%s)" % [L3["pages"][2]["name"], ", ".join(L3["pages"][2]["words"])])
-	# (upright it fills the screen: its close button)
-	ts.press_at((ts._lex_layout()["close"] as Rect2).get_center() if ts._W() < 400.0 else Vector2(4, 4))
+	for q in bk._hits:
+		if q[1] == "close":
+			bk.press_at((q[0] as Rect2).get_center())
+			break
 	await _frames(3)
-	_line(not ts.lex_open, "a press outside it (upright, on its close button) closes it")
+	_line(not M.has_node("DailyPanel"), "CLOSE closes it")
 	loot.known = known0
 	loot.lexicon = lex0
 	# NEW GAME: the class cards, BACK

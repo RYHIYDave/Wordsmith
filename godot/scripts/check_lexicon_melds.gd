@@ -1,7 +1,8 @@
-## THE LEXICON'S MELDS (lexicon_book.gd, lexicon_melds.gd): `--only=lexmelds --lexmelds=1 --touch=1 --phone=1266x585 --shots=<dir> --part=look,every,finger,keep,old,speed`
+## THE LEXICON'S MELDS (lexicon_book.gd, lexicon_melds.gd): `--only=lexmelds --touch=1 --phone=1266x585 --shots=<dir> --part=look,every,finger,keep,old,speed`
 ##   look    the page with 0, 3, 14 and 200 melds, the WORDS page, where it opens from; no letters over others, over an edge or on a button's rim
 ##   every   each meld there is, read: no letters over others, shrunk or off their panel
 ##   finger  by touches: out of the bag and the stash; a tap on a meld, on one of its words, back; a drag scrolls and picks nothing; both sorts; CLOSE, Esc; the bag as it was
+##   doors   by touches alone: in from the start screen, the bag's RUNES panel and the stash, for a player with no meld, 14 and 200, to MELDS, to the last of them, out
 ##   keep    a meld made at the stone is in it, once; a hero lost takes none along; written and read; the shops' version leaves one made in it
 ##   old     a save from before the list, many heroes: filled from what it knows; a save without anything; one that is broken
 ##   speed   opened, drawn and scrolled through with every meld there is; the memory before and after
@@ -113,6 +114,7 @@ func run(main, hero, d: String) -> void:
 			"look": await _look()
 			"every": await _every()
 			"finger": await _finger()
+			"doors": await _doors()
 			"keep": await _keep()
 			"old": _old()
 			"speed": await _speed()
@@ -332,12 +334,77 @@ func _finger() -> void:
 	ts.open_lexicon()
 	await _frames(4)
 	p = _page()
-	_line(p != null and p.page == "words" and not ts.lex_open, "the start screen's LEXICON: the same book")
+	_line(p != null and p.page == "words", "the start screen's LEXICON: the same book")
 	if p != null:
 		await _press("page:melds")
 		await _snap("title_melds")
 		await _press("close")
 		_line(_page() == null and M._title != null and M.get_tree().paused, "CLOSE: the start screen as it was")
+
+
+func _doors() -> void:
+	L.ring_lit = true
+	L.taught = true
+	for k in [0, 14, 200]:
+		_give(k)
+		M._inv.toggle()
+		await M._wait(0.3)
+		await _tap_in_bag("lex", M._inv._hits)
+		await M._wait(0.6)
+		await _tap_in_bag("lexicon", M._inv._rb.hits)
+		await _inside("the bag's RUNES panel", k)
+		_line(M._inv.visible, "the bag still open")
+		M._inv.toggle()
+		await _frames(3)
+		M._inv.open_service("stash")
+		await M._wait(0.3)
+		await _tap_in_bag("svc_swap", M._inv._hits)
+		await _tap_in_bag("lx_melds", M._inv._hits)
+		await _inside("the stash's Lexicon", k)
+		M._inv.toggle()
+		await _frames(3)
+		var ts = M.title_up("town")
+		await M._wait(0.6)
+		var items: Array = ts._items()
+		for i in items.size():
+			if items[i][0] == "lexicon":
+				await _tap((ts.layout()["rects"][i] as Rect2).get_center() * 2.0 + ts.global_position)
+				break
+		await _inside("the start screen", k)
+		_line(M._title != null and M.get_tree().paused, "the start screen still up")
+		M._title_down()
+		await _frames(3)
+
+
+func _tap_in_bag(what: String, hits: Array) -> void:
+	for q in hits:
+		if str(q[1]) == what:
+			await _tap(M._inv._to_screen((q[0] as Rect2).get_center()) + M._inv.global_position)
+			return
+	_line(false, "no button %s" % what)
+
+
+## Open now: to MELDS, the last of them read, CLOSE.
+func _inside(from: String, k: int) -> void:
+	await _frames(3)
+	var p = _page()
+	if p == null:
+		_line(false, "%s, %d melds: the Lexicon opens" % [from, k])
+		return
+	if p.page != "melds":
+		await _press("page:melds")
+	var ok: bool = p.page == "melds" and p._list.size() == k
+	if k > 0:
+		var v: Rect2 = p._view
+		if p._most > 0.0:
+			await _drag(Vector2(v.end.x + 10.0, v.position.y + 10.0), Vector2(v.end.x + 10.0, v.end.y))
+		await _press("meld:" + str(p._list[-1]))
+		ok = ok and p.open_ == L.melds_made[0]
+		await _snap("doors_%s_%d" % [from.get_slice(" ", 1), k])
+	else:
+		ok = ok and p._hits.size() == 3
+	await _press("close")
+	_line(ok and _page() == null, "%s, %d melds: opened, the first ever made found and read, closed" % [from, k])
 
 
 func _keep() -> void:

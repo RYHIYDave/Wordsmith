@@ -24,7 +24,7 @@ static func pressed(main) -> String:
 		return "daily"
 	if main._title != null:
 		var ts = main._title.get_child(0) if main._title.get_child_count() > 0 else null
-		if ts != null and ts.get("cards") == null and not bool(ts.get("lex_open")) and str(ts.get("page")) == "menu":
+		if ts != null and ts.get("cards") == null and str(ts.get("page")) == "menu":
 			main.save_now()
 			if not dry:
 				main.get_tree().quit()

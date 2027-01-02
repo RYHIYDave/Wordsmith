@@ -1,4 +1,4 @@
-## THE LEXICON, TWO PAGES (2 January 2027; the switch ON waits for the owner's yes to its pictures, `--lexmelds=1` turns it on for a run): WORDS, the start screen's Lexicon as it was
+## THE LEXICON, TWO PAGES (2 January 2027, the owner's yes to its pictures, docs/audit/2027-01-02/lexicon-melds): WORDS, the start screen's Lexicon as it was
 ## (pages_anew.gd lex), and MELDS: every meld ever made (lexicon_melds.gd), each with its rune, its name, its two words and what it does in front of an attack, behind one and in gear,
 ## all three to be read at once. One count, MELDS FOUND; two ways to sort, NEWEST and NAME; no empty places. A tap on one of the two words opens that word on the WORDS page; MELDS goes
 ## back to the same meld. Opened from the start screen (title.gd), the RUNES panel of the bag (rune_bag_anew.gd) and the stash's Lexicon (services_anew.gd), over the whole screen.
@@ -12,8 +12,6 @@ const Pages := preload("res://scripts/pages_anew.gd")
 const Words := preload("res://scripts/words.gd")
 const Made := preload("res://scripts/lexicon_melds.gd")
 
-static var ON := false
-static var _switch = null
 const TABS := [["words", "WORDS"], ["melds", "MELDS"]]
 const SORTS := ["NEWEST", "NAME"]
 const ATTR := {"str": "GROWS WITH STRENGTH", "dex": "GROWS WITH DEXTERITY", "int": "GROWS WITH INTELLIGENCE"}
@@ -28,8 +26,6 @@ static var sort := "NEWEST"
 var main
 var page := "words"
 var at_end := false
-## (pages_anew.gd lex: the head is drawn here)
-var own_head := true
 var _hits: Array = []
 ## the start screen's own names, for pages_anew.gd
 var H := {}
@@ -52,13 +48,6 @@ var _view := Rect2()
 var _most := 0.0
 var _read := Rect2()
 var _read_most := 0.0
-
-
-static func on() -> bool:
-	if _switch == null:
-		var a: String = preload("res://scripts/test_switches.gd").arg("lexmelds")
-		_switch = a == "1" if a != "" else ON
-	return bool(_switch) and S.ON
 
 
 ## Opened over whatever is up. `first`: "words" or "melds".

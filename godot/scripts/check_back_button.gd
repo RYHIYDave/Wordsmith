@@ -86,9 +86,9 @@ func run(main, hero, dir: String) -> void:
 	_line(ts.page == "menu" and M._title != null, "the start screen's options: back to its menu (page '%s', still up %s)" % [ts.page, M._title != null])
 	ts.open_lexicon()
 	await _frames(3)
-	var lx: bool = ts.lex_open
+	var lx: bool = M.has_node("DailyPanel")
 	await _back()
-	_line(lx and not ts.lex_open and M._title != null, "the start screen's Lexicon: back closes it (open %s, now %s)" % [lx, ts.lex_open])
+	_line(lx and not M.has_node("DailyPanel") and M._title != null, "the start screen's Lexicon: back closes it (open %s, now %s)" % [lx, M.has_node("DailyPanel")])
 	ts.open_cards()
 	await _frames(4)
 	var cu: bool = ts.cards != null

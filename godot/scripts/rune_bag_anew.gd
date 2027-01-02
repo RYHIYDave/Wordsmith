@@ -5,7 +5,6 @@ extends RefCounted
 
 const S := preload("res://scripts/slate.gd")
 const Words := preload("res://scripts/words.gd")
-const Book := preload("res://scripts/lexicon_book.gd")
 const K := 2.0
 
 var B  # rune_bag.gd
@@ -228,18 +227,17 @@ func _head(smith: bool) -> void:
 		_hit(r, "close")
 		x = r.position.x - 12.0
 		# (THE LEXICON, every word and every meld ever made: lexicon_book.gd)
-		if Book.on():
-			var lw := S.width("LEXICON") + 26.0
-			var lr := Rect2(x - lw, 10.0, lw, z)
-			S.button(ci, lr, "LEXICON")
-			_hit(lr, "lexicon")
-			x = lr.position.x - 8.0
+		var lw := S.width("LEXICON") + 26.0
+		var lr := Rect2(x - lw, 10.0, lw, z)
+		S.button(ci, lr, "LEXICON")
+		_hit(lr, "lexicon")
+		x = lr.position.x - 8.0
 	var s: String = "SORT " + B.sort
 	var w := S.width("SORT GROUP") + 26.0
 	if x - w < x0 + S.u(130.0):
 		w = x - x0 - S.u(130.0)
 	# (no room for both words with air round them: how it is sorted alone)
-	if Book.on() and S.width(s) + 16.0 > w:
+	if S.width(s) + 16.0 > w:
 		s = B.sort
 	var sr := Rect2(x - w, 10.0, w, z)
 	S.button(ci, sr, s)

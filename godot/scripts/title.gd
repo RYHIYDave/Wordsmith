@@ -16,11 +16,7 @@
 ##   NEW GAME: the class cards (class_cards.gd) over the picture put back into the dark; their BACK, or Escape, back to the menu. A
 ## hero saved, CONFIRM first warns that the saved hero will be lost, and starts over only pressed again within 5 s (main.ts
 ## pickClass `confirm`).
-##   THE LEXICON (ui/lexicon.ts drawLexicon), over the menu, the screen darkened: LEXICON, "N of 28 words found", its x; its five
-## pages by what the words do, a tab each; the open page's words, each its rune stone, its name in its colour and four pips for
-## what is known of it (in front, behind, on gear, on a dungeon), or "? ? ?" not yet found; the open word's page (its name twice
-## the size, what it grows with, what it is, ON AN ATTACK, ON GEAR, ON A DUNGEON); and along the foot KEPT FOR YOUR NEXT CHARACTER,
-## the words kept in the book. A tab, a word, a kept word pressed opens it; x, a press outside it, or Escape closes it.
+##   THE LEXICON: lexicon_book.gd, over the whole screen.
 ##   THE TITLE THEME plays while it is up (music.gd title_music).
 ##   AUDIO (audio_opts.gd, its switch AUDIO_OPTIONS): in the options in place of SOUND: ON or OFF; its page over the picture put
 ## back into the dark, as the level select's: the name, "Audio", the four sliders (MASTER, MUSIC, EFFECTS, VOICES) one under the
@@ -109,9 +105,6 @@ var trial := 0
 var practice := false
 ## (ui/panels.ts FLOOR_ROWS: the floors' rows, each a part of the way down; as many floors as are built)
 const FLOOR_ROWS := [["THE PRISON", 1, 5], ["DOWN THE MOUNTAIN", 6, 10], ["THE CITY OF VELLUM", 11, 15], ["THE HIGH CITY", 16, 20]]
-var lex_open := false
-var lx_tab := -1
-var lx_sel := ""
 var t := 0.0
 var cards: Control = null
 ## THE AUDIO PAGE: the row the keys are on (lit once a key has been used); the row held by the pointer or a finger (-1: none)
@@ -131,7 +124,6 @@ var H := {}
 var _pic: Node2D
 var _flash: Control
 var _front: Control
-var _lex: Control
 var _press = null
 var _hits: Array = []
 ## (THE MENUS PAINTED ANEW, slate.gd ON: this screen and its pages: pages_anew.gd)
@@ -163,7 +155,7 @@ func _ready() -> void:
 	# (in its place from its first picture on)
 	if Anew.on():
 		_pic.place(get_viewport_rect().size)
-	for n in ["_flash", "_front", "_lex"]:
+	for n in ["_flash", "_front"]:
 		var c := Control.new()
 		c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -171,7 +163,6 @@ func _ready() -> void:
 		set(n, c)
 	_flash.draw.connect(_draw_flash)
 	_front.draw.connect(_draw_front)
-	_lex.draw.connect(_draw_lex)
 	# (the night round the picture, where the screen shows past it)
 	draw.connect(func() -> void: draw_rect(Rect2(Vector2.ZERO, size), Color(K["smithNight"])))
 
@@ -212,15 +203,15 @@ func press_at(p: Vector2) -> void:
 
 
 func _gui_input(e: InputEvent) -> void:
-	if page == "diag" and cards == null and not lex_open:
+	if page == "diag" and cards == null:
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 			DiagPage.press(self, e.position / 2.0)
 		accept_event()
 		return
-	if page == "about" and cards == null and not lex_open:
+	if page == "about" and cards == null:
 		_about_input(e)
 		return
-	if page == "audio" and cards == null and not lex_open:
+	if page == "audio" and cards == null:
 		# (the audio page: a slider taken hold of at once, followed while held, let go)
 		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 			if e.pressed:
@@ -243,12 +234,6 @@ func _unhandled_key_input(e: InputEvent) -> void:
 	if not (e is InputEventKey and e.pressed and not e.echo) or cards != null:
 		return
 	var k: int = e.keycode
-	if lex_open:
-		if k == KEY_ESCAPE:
-			lex_open = false
-			_click()
-			get_viewport().set_input_as_handled()
-		return
 	if page == "diag":
 		if k == KEY_ESCAPE:
 			_click()
@@ -413,9 +398,7 @@ func _process(dt: float) -> void:
 	var p = _press
 	_press = null
 	if p != null and cards == null:
-		if lex_open:
-			_lex_press(p)
-		elif page == "floors":
+		if page == "floors":
 			_floors_press(p)
 		elif page == "about":
 			_about_press(p)
@@ -435,7 +418,6 @@ func _process(dt: float) -> void:
 					break
 	_flash.queue_redraw()
 	_front.queue_redraw()
-	_lex.queue_redraw()
 
 
 ## THE WHEEL TURNS ON BEFORE THE GAME BEGINS (title_alive.gd): the buttons drop out of sight, and `then` is called once its light covers the
@@ -559,7 +541,6 @@ func open_cards(floor := 0, room := false) -> void:
 	if pointer != null:
 		cards.pointer = pointer
 	add_child(cards)
-	move_child(cards, _lex.get_index())
 	cards.back.connect(_cards_back)
 	cards.picked.connect(func(c: String, m: String) -> void:
 		mode = m
@@ -994,268 +975,7 @@ func _draw_floors() -> void:
 	_button(ci, L["back"], "BACK")
 
 
-# --- THE LEXICON (ui/lexicon.ts drawLexicon) --------------------------------------------------------------------------------
+# --- THE LEXICON, words and melds: lexicon_book.gd, over the whole screen ---
 
 func open_lexicon() -> void:
-	# (THE LEXICON, TWO PAGES, its switch on: lexicon_book.gd, over the start screen)
-	if Pages.wide(self) and preload("res://scripts/lexicon_book.gd").on():
-		preload("res://scripts/lexicon_book.gd").open(main)
-		return
-	lex_open = true
-	lx_tab = -1
-	lx_sel = ""
-
-
-func _found(w: String) -> bool:
-	return main != null and bool(main.loot._know(w)["found"])
-
-
-func _lex_layout() -> Dictionary:
-	if Pages.wide(self):
-		return Pages.lex_lay(self)
-	var W := _W()
-	var Hh := _H()
-	var D: Dictionary = preload("res://scripts/words.gd").data()
-	var ids: Array = D["ids"]
-	# (THE LEXICON'S OWN WORDS, class_words.gd lex_hidden: a paid hero's word he has neither bought nor found, not in it; as the town's)
-	var pages: Array = preload("res://scripts/class_words.gd").lex_pages(_found)
-	var narrow := W < 400.0
-	var found: Array = ids.filter(_found)
-	if lx_sel != "" and not _found(lx_sel):
-		lx_sel = ""
-	if lx_sel == "" and not found.is_empty():
-		lx_sel = found[0]
-	var kept: Array = ids.filter(func(w): return int(main.loot.lexicon.get(w, 0)) > 0)
-	var pw := minf(W - 6.0, 290.0 if narrow else 470.0)
-	var ph := minf(Hh - 6.0, 600.0 if narrow else 226.0)
-	var px := floorf((W - pw) / 2.0)
-	var py := maxf(3.0, floorf((Hh - ph) / 2.0))
-	var hdr := 18.0
-	var row_h := 17.0
-	var at := lx_tab if lx_tab >= 0 and lx_tab < pages.size() else (_page_of(lx_sel) if lx_sel != "" else 0)
-	var listed: Array = pages[at]["words"]
-	var tab_h := 15.0
-	var tab_w := minf(58.0, floorf((pw - 12.0 - (pages.size() - 1) * 2.0) / pages.size()))
-	var tabs: Array = []
-	for i in pages.size():
-		tabs.append(Rect2(px + 6.0 + i * (tab_w + 2.0), py + hdr + 2.0, tab_w, tab_h))
-	var head_h := hdr + 2.0 + tab_h + 3.0
-	var cols := 3 if narrow else (1 if head_h + listed.size() * row_h + 4.0 <= ph else 2)
-	var list_w := pw - 12.0 if narrow else 104.0 * cols
-	var cell_w := floorf(list_w / cols)
-	var list_x := px + 6.0
-	var list_y := py + head_h
-	var cells: Array = []
-	for i in listed.size():
-		cells.append([Rect2(list_x + (i % cols) * cell_w, list_y + floorf(float(i) / cols) * row_h, cell_w - 2.0, row_h - 2.0), listed[i]])
-	var list_h := ceilf(float(listed.size()) / cols) * row_h
-	var open := lx_sel if lx_sel != "" and listed.has(lx_sel) else ""
-	if open == "":
-		for w in listed:
-			if _found(w):
-				open = w
-				break
-	var chip_w := 30.0
-	var chip_h := 16.0
-	var page_x := px + 6.0 if narrow else list_x + list_w + 8.0
-	var page_w := px + pw - 6.0 - page_x
-	var per_row := maxi(1, floori((page_w + 3.0) / (chip_w + 3.0)))
-	var kept_h := maxf(1.0, ceilf(float(kept.size()) / per_row)) * (chip_h + 3.0) - 3.0
-	var strip_h := 9.0 + kept_h + 3.0 if not kept.is_empty() else 0.0
-	var strip_y := py + ph - strip_h - 4.0
-	var page_y := list_y + list_h + 6.0 if narrow else list_y
-	var chips: Array = []
-	for i in kept.size():
-		chips.append([Rect2(page_x + (i % per_row) * (chip_w + 3.0), strip_y + 9.0 + floorf(float(i) / per_row) * (chip_h + 3.0), chip_w, chip_h), kept[i]])
-	return {"px": px, "py": py, "pw": pw, "ph": ph, "narrow": narrow, "found": found, "ids": ids, "pages": pages, "at": at, "tabs": tabs,
-		"cells": cells, "open": open, "pageX": page_x, "pageY": page_y, "pageW": page_w, "pageH": strip_y - page_y - 2.0, "stripY": strip_y,
-		"stripH": strip_h, "chips": chips, "close": Rect2(px + pw - 15.0, py + 3.0, 12.0, 11.0)}
-
-
-func _page_of(w: String) -> int:
-	var pages: Array = preload("res://scripts/class_words.gd").lex_pages(_found)
-	for i in pages.size():
-		if (pages[i]["words"] as Array).has(w):
-			return i
-	return 0
-
-
-func _lex_press(p: Vector2) -> void:
-	if Pages.wide(self):
-		var La := _lex_layout()
-		p = Pages.near(p, [La["close"]] + La["tabs"] + La["cells"].map(func(c): return c[0]) + La["sides"].map(func(q): return q[0]))
-	if Pages.wide(self) and Pages.lex_press(self, p):
-		return
-	var L := _lex_layout()
-	if (L["close"] as Rect2).has_point(p):
-		lex_open = false
-		_click()
-		return
-	for i in (L["tabs"] as Array).size():
-		if (L["tabs"][i] as Rect2).has_point(p):
-			if i != int(L["at"]) and sfx != null:
-				sfx.play("click")
-			lx_tab = i
-			for w in L["pages"][i]["words"]:
-				if _found(w):
-					lx_sel = w
-					break
-			return
-	for c in L["cells"]:
-		if (c[0] as Rect2).has_point(p):
-			if _found(c[1]):
-				lx_sel = c[1]
-			return
-	for c in L["chips"]:
-		if (c[0] as Rect2).has_point(p):
-			if _found(c[1]):
-				lx_sel = c[1]
-				lx_tab = -1
-			return
-	if not Rect2(L["px"], L["py"], L["pw"], L["ph"]).has_point(p):
-		lex_open = false
-		_click()
-
-
-func _icon(ci: CanvasItem, w: String, x: float, y: float) -> void:
-	var pics: Dictionary = main.loot.pics
-	if not pics.has("word:" + w):
-		return
-	var src: Rect2 = pics["word:" + w]["rect"]
-	ci.draw_texture_rect_region(main.loot.sheet, Rect2(x, y, 12, 12), src)
-
-
-func _draw_lex() -> void:
-	if not lex_open or main == null:
-		return
-	var ci := _lex
-	if Pages.wide(self):
-		Pages.lex(self, ci)
-		return
-	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
-	var L := _lex_layout()
-	var px: float = L["px"]
-	var py: float = L["py"]
-	var pw: float = L["pw"]
-	var ph: float = L["ph"]
-	var hp := _pointer()
-	var loot = main.loot
-	# (ui.ts shade, panel)
-	_rect(ci, 0, 0, _W(), _H(), Color(P["black"], 0.75))
-	_block(ci, px + 2, py + 2, pw, ph, Color(P["black"], 0.55))
-	_box(ci, px, py, pw, ph, T["bg"], T["edge"])
-	_rect(ci, px + 2, py + 0.5, pw - 4, 0.5, T["accentLo"])
-	var hx := px + 7.0
-	hx += _text(ci, "LEXICON", hx, py + 5, T["accent"]) + 8.0
-	var CW := preload("res://scripts/class_words.gd")
-	# (LEXICON_OWN_WORDS: the town's count, class_words.gd)
-	var n_found: int = CW.lex_found_count(_found) if CW.lexicon_own_on() else (L["found"] as Array).size()
-	var n_all: int = CW.lex_total(_found) if CW.lexicon_own_on() else (L["ids"] as Array).size()
-	_text(ci, "%d of %d words found" % [n_found, n_all], hx, py + 7, T["dim"], {"font": "small"})
-	_button(ci, L["close"], "x")
-	# its tabs: each its page's name; the open one lit in the friend's cyan
-	var tabs: Array = L["tabs"]
-	for i in tabs.size():
-		var r: Rect2 = tabs[i]
-		var on: bool = i == int(L["at"])
-		_box(ci, r.position.x, r.position.y, r.size.x, r.size.y, T["accentBg"] if on else (T["hot"] if r.has_point(hp) else T["bg2"]), T["accent"] if on else T["edgeHi"])
-		var name: String = L["pages"][i]["name"]
-		_text(ci, name, r.position.x + floorf((r.size.x - PF.width(name, "small")) / 2.0), r.position.y + floorf((r.size.y - 5.0) / 2.0), T["accent"] if on else T["dim"], {"font": "small"})
-	# the open page's words: the ones not found yet only a line
-	for c in L["cells"]:
-		var r: Rect2 = c[0]
-		var w: String = c[1]
-		if not _found(w):
-			_box(ci, r.position.x, r.position.y, r.size.x, r.size.y, T["slot"], T["edge"])
-			_text(ci, "? ? ?", r.position.x + floorf(r.size.x / 2.0), r.position.y + floorf((r.size.y - 5.0) / 2.0), T["faint"], {"align": "center", "font": "small"})
-			continue
-		var on: bool = L["open"] == w
-		var wc: Color = loot.word_color(w)
-		_box(ci, r.position.x, r.position.y, r.size.x, r.size.y, T["hot"] if on or r.has_point(hp) else T["bg2"], T["accent"] if on else wc)
-		_icon(ci, w, r.position.x + 2.0, r.position.y + floorf((r.size.y - 12.0) / 2.0))
-		var nm: String = str(preload("res://scripts/words.gd").word(w)["name"]).to_upper()
-		var small := PF.width(nm) > r.size.x - 30.0
-		_text(ci, nm, r.position.x + 16.0, r.position.y + floorf((r.size.y - (5.0 if small else 8.0)) / 2.0) + (0.0 if small else 1.0), wc, {"font": "small" if small else "normal"})
-		# four pips: in front, behind, on gear, on a dungeon; lit when that use is known
-		var k: Dictionary = loot._know(w)
-		var kn := [k.get("front", false), k.get("behind", false), k.get("gear", false), k.get("dungeon", false)]
-		for j in 4:
-			_rect(ci, r.end.x - 4.0, r.position.y + 2.0 + j * 3.0, 2, 2, wc if kn[j] else T["faint"])
-	# the page of the word that is open
-	var open: String = L["open"]
-	if open != "":
-		_word_page(ci, open, L["pageX"], L["pageY"], L["pageW"], L["pageH"], not L["narrow"])
-	elif not (L["found"] as Array).is_empty():
-		_text(ci, "No word of this page found yet.", L["pageX"], L["pageY"] + 2.0, T["dim"])
-	else:
-		var y: float = L["pageY"] + 2.0
-		for row in PF.wrap(preload("res://scripts/phone_words.gd").f("No word found yet. The first lies in a satchel, half way through the first dungeon."), L["pageW"]):
-			_text(ci, row, L["pageX"], y, T["dim"])
-			y += 9.0
-	# the strip: words kept in the book between heroes
-	if float(L["stripH"]) > 0.0:
-		var sy: float = L["stripY"]
-		_rect(ci, L["pageX"], sy, L["pageW"], 1, T["edge"])
-		_text(ci, "KEPT FOR YOUR NEXT CHARACTER", L["pageX"], sy + 2.0, T["dim"], {"font": "small"})
-		for c in L["chips"]:
-			var r: Rect2 = c[0]
-			var w: String = c[1]
-			_box(ci, r.position.x, r.position.y, r.size.x, r.size.y, T["slot"], loot.word_color(w))
-			_icon(ci, w, r.position.x + 2.0, r.position.y + floorf((r.size.y - 12.0) / 2.0))
-			_text(ci, "x%d" % int(loot.lexicon[w]), r.position.x + 16.0, r.position.y + floorf((r.size.y - 5.0) / 2.0), T["text"], {"font": "small"})
-
-
-## A word's page (ui/lexicon.ts wordPage, drawWordPage), in a column `pw` wide from (x, y0), no further down than `ph` below it:
-## its name (twice the size, `big`) and what it grows with; what it is; ON AN ATTACK, in front and behind; ON GEAR, slot by slot
-## (and, a melded or ranked word, what it is there); ON A DUNGEON. Each part written whole or not at all.
-func _word_page(ci: CanvasItem, w: String, x: float, y0: float, pw: float, ph: float, big: bool) -> void:
-	var Words := preload("res://scripts/words.gd")
-	var wd: Dictionary = Words.word(w)
-	var k: Dictionary = main.loot._know(w)
-	var page: Dictionary = Words.data()["page"].get(w, {"gear": [], "note": ""})
-	var unknown := "Undiscovered."
-	var head := func(s: String) -> Array: return [s, T["accent"], true, 0.0]
-	var line := func(s: String, known: bool) -> Array: return [s, T["text"] if known else T["faint"], true, 4.0]
-	var meld := str(wd.get("kind", "")) in ["meld", "rank"]
-	var gear_rows: Array = [head.call("ON GEAR")]
-	if not k.get("gear", false):
-		gear_rows.append(line.call(unknown, false))
-	else:
-		for g in (page["gearMana"] if main.loot.limit == "mana" and page.has("gearMana") else page["gear"]):
-			gear_rows.append(line.call(str(g), true))
-		if meld and str(page.get("note", "")) != "":
-			gear_rows.append(line.call(str(page["note"]), true))
-	var dungeon: bool = k.get("dungeon", false)
-	var mt := str(wd.get("monsterText", ""))
-	# (EVERY WORD ON A DUNGEON: a melded or ranked word's too, what it does to every monster there: foe_words.gd page)
-	var ft := FoeWords.page(w) if meld else mt
-	var dun_text := ("Every monster in it: %s%s %s" % [ft.substr(0, 1).to_lower(), ft.substr(1), ("Counts as two words: " if meld else "") + preload("res://scripts/inventory.gd")._burn_reward(2 if meld else 1)]) if dungeon and (not meld or FoeWords.on()) else unknown
-	var parts: Array = [
-		[0.0, [[str(wd["about"]), P["white"], false, 0.0]]],
-		[4.0, [head.call("ON AN ATTACK"),
-			line.call("In front (%s ...): %s" % [preload("res://scripts/attack_names.gd").front(w).to_upper(), wd["frontText"]] if k.get("front", false) else "In front: " + unknown, k.get("front", false)),
-			line.call("Behind (... %s): %s" % [str(wd["behind"]).replace("of ", "OF ").to_upper(), wd["behindText"]] if k.get("behind", false) else "Behind: " + unknown, k.get("behind", false))]],
-		[2.0, gear_rows],
-		[2.0, [head.call("ON A DUNGEON"), line.call(dun_text, dungeon and (not meld or FoeWords.on()))]],
-	]
-	var end := y0 + ph
-	var y := y0
-	var wc: Color = main.loot.word_color(w)
-	var nw := _text(ci, str(wd["name"]).to_upper(), x, y, wc, {"shadow": P["ink"], "scale": 2 if big else 1})
-	var grows: String = str(H["words"].get(w, {}).get("grows", ""))
-	_text(ci, grows, x + nw + 8.0, y + (9.0 if big else 2.0), T["dim"], {"font": "small"})
-	y += 20.0 if big else 11.0
-	for part in parts:
-		var rows: Array = []
-		for r in part[1]:
-			for l in PF.wrap(r[0], pw - r[3], "small" if r[2] else "normal"):
-				rows.append([l, r[1], r[2], r[3]])
-		var h := 0.0
-		for r in rows:
-			h += 6.0 if r[2] else 9.0
-		if y + part[0] + h - 1.0 > end:
-			return
-		y += part[0]
-		for r in rows:
-			_text(ci, r[0], x + r[3], y, r[1], {"font": "small" if r[2] else "normal"})
-			y += 6.0 if r[2] else 9.0
+	preload("res://scripts/lexicon_book.gd").open(main)

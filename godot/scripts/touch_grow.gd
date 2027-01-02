@@ -63,7 +63,7 @@ static func targets(main) -> Array:
 		var cc = ts.get("cards")
 		if cc != null:
 			_cards(out, cc)
-		elif str(ts.get("page")) in ["menu", "options"] and not bool(ts.get("lex_open")):
+		elif str(ts.get("page")) in ["menu", "options"]:
 			var L: Dictionary = ts.layout()
 			var items: Array = ts._items()
 			var at: Vector2 = ts.global_position
