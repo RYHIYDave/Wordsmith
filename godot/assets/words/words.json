@@ -1362,7 +1362,7 @@
    "radius": 0.35,
    "speed": 10,
    "sockets": true,
-   "desc": "A comet that bursts on the first enemy hit for 90% damage, and for 54% damage to enemies within 1.6m.",
+   "desc": "A comet that bursts on the first enemy hit for 90% damage, and for 54% damage to enemies within 1.6m. It bursts once more for every Burning enemy it touches, up to 4 times.",
    "verb": "THROW A BALL",
    "windup": 0.18,
    "follow": 0.32

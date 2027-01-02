@@ -786,6 +786,7 @@ func _shot_hit(p: Dictionary, m) -> void:
 	# full second, Flurry's, Twin II's, and the second-blow twists): only the Strike and the Brawler's blows read it)
 	var bk: float = h.m52.blow(i, int(p.get("n", 0))) if h.m52 != null else 1.0
 	striking = p
+	p["lit"] = m.burn_t > 0.0
 	h.hit_monster(m, i, float(p["dmg"]) * bk, false, far)
 	striking = {}
 	# (THE LAST WORDS: PIERCING in front, its line on through the first a shot strikes, as a blow's (hero.gd _strike), its melds'
@@ -850,14 +851,28 @@ func _ball_burst(p: Dictionary, m) -> void:
 	var r: Dictionary = h.loadout.r(i)
 	var B: Dictionary = T["swap"]["ball"]
 	var rad: float = float(B["r"]) * float(r["size"])
+	# (the burning it touches, as they burn before it lands: what its own fire sets alight is for the next one)
+	var lit: Array = [m] if p.get("lit", false) else []
 	_say(h._vast_edge(r, rad, {"t": "burst", "x": m.world.x, "y": m.world.y, "r": rad, "el": r["element"], "style": "blast", "words": p["words"], "comet": true}))
 	h.sfx.play("frost" if r["element"] == "frost" else "explode", linear_to_db(0.55))
 	if h.monsters != null:
 		for o in h.monsters.list:
 			if not is_instance_valid(o) or o.dead or o == m or o.world.distance_to(m.world) > rad + o.r or h.monsters.shut_in(o):
 				continue
+			if o.burn_t > 0.0:
+				lit.append(o)
 			h.hit_monster(o, i, float(p["dmg"]) * float(B["share"]), true)
 	h._break_props(i, m.world, rad)
+	# (and once more for every burning enemy it touched, where that one stands: one after another, each strikes all round it, and it)
+	for k in mini(lit.size(), int(B["most"])):
+		var at: Vector2 = lit[k].world
+		_after(0.07 * (k + 1), func() -> void:
+			_say(h._vast_edge(r, rad, {"t": "burst", "x": at.x, "y": at.y, "r": rad, "el": r["element"], "style": "blast", "words": p["words"], "comet": true}))
+			h.sfx.play("frost" if r["element"] == "frost" else "explode", linear_to_db(0.35))
+			if h.monsters != null:
+				for o in h.monsters.list.duplicate():
+					if is_instance_valid(o) and not o.dead and o.world.distance_to(at) <= rad + o.r and not h.monsters.shut_in(o):
+						h.hit_monster(o, i, float(p["dmg"]) * float(B["again"]), true))
 
 
 func _end_shot(p: Dictionary) -> void:
