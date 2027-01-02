@@ -334,7 +334,7 @@ func _boom(g: Dictionary, k := 1.0) -> void:
 	blown += 1
 	snd("cn_keg_blow", "trapBoom", 0.0)
 	h.kick(2.0)
-	_say({"t": "cnBoom", "x": at.x, "y": at.y, "r": rad})
+	_say({"t": "cnBoom", "x": at.x, "y": at.y, "r": rad, "keg": true})
 	if g.get("set_off", false) and h.has("cnchain"):
 		k *= 1.4
 	h.burst_from = [at, rad, 1.5]

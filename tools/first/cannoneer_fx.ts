@@ -192,10 +192,18 @@ export function strike(i: number, seed: number, over: boolean): Pic {
   }
   return P;
 }
+/** A stave of his barrel thrown up: a short broad board, a little bent, its upper face lit, its edge dark. */
+const OAK = ['#d9a868', '#a87244', '#744a34', '#472e30'].map(hex);
+function stave(P: Pic, x: number, y: number, len: number, wide: number, turn: number, tip: number): void {
+  const c = Math.cos(turn), s = Math.sin(turn) * 0.8, w = wide * (0.45 + 0.55 * Math.abs(Math.cos(tip))), nx = -Math.sin(turn), ny = Math.cos(turn) * 0.8, bow = len * 0.1;
+  const face = (k: number, dy: number): [number, number][] => [[-1, -1], [0, -1], [1, -1], [1, 1], [0, 1], [-1, 1]].map(([a, b]) => [x + c * len * a * 0.5 + nx * (b * w * 0.5 * k + (a === 0 ? bow : 0)), y + s * len * a * 0.5 + ny * (b * w * 0.5 * k + (a === 0 ? bow : 0)) + dy]);
+  const up = Math.cos(tip) >= 0; poly(P, face(1, 2), OAK[3]); poly(P, face(1, 0), OAK[up ? 1 : 2]); poly(P, face(0.5, -0.6), OAK[up ? 0 : 1]);
+}
 /** BROADSIDE'S BLAST, `R` dots to where its harm ends: the powder's flower low and wide, white to cyan; out of it burnt smoke in rolling billows, lit from the upper left, the fire inside them going out first; they rise, tear at their edges
  * and thin to nothing. A ring of dust runs out over the floor, its slabs fly. */
 export const BLAST_T = [0.034, 0.034, 0.034, 0.04, 0.045, 0.05, 0.055, 0.06, 0.065, 0.07, 0.075, 0.08, 0.09];
-export function blast(i: number, R: number, seed: number): Pic {
+/** `keg`: one of his barrels': its staves fly out of it. */
+export function blast(i: number, R: number, seed: number, keg = false): Pic {
   const k = R / 102, W = Math.ceil(R * 1.28) + 16, U = Math.ceil(150 * Math.pow(k, 0.8) + 78), P = pic(W * 2, U + Math.ceil(R * 0.62) + 24, W, U), L: Lump[] = [], B: Lump[] = [], r = rnd(seed), N = BLAST_T.length, t = i / (N - 1), s = Math.pow(k, 0.8);
   // the flower
   const J = Math.round(17 * Math.sqrt(k)); for (let j = 0; j < J; j++) {
@@ -217,6 +225,7 @@ export function blast(i: number, R: number, seed: number): Pic {
   for (let q = 0; q < P.d.length; q += 4) if (F.d[q + 3]) P.d.set(F.d.subarray(q, q + 4), q);
   // the stones
   for (let j = 0; j < Math.round(15 * k); j++) { const q = r() * 6.283, far = (34 + 70 * r()) * k, hi = (34 + 50 * r()) * s, z = 4.6 + 8 * r() * r(), life = 0.42 + 0.3 * r(), spin = r() * 6, sp = (r() - 0.5) * 9, a = (i + 0.6) / N / life; if (a > 1) continue; slab(P, Math.cos(q) * far * (0.12 + 0.88 * ease(a, 1.5)), Math.sin(q) * far * 0.5 * (0.12 + 0.88 * ease(a, 1.5)) - hi * 4 * a * (1 - a) - 2, z, z * 0.6, spin + sp * a, 0.5 + a * 7 + spin, j); }
+  if (keg) for (let j = 0; j < 11; j++) { const q = (j / 11) * 6.283 + r() * 0.4, far = (40 + 62 * r()) * Math.pow(k, 0.8), hi = (40 + 46 * r()) * s, len = 13 + 8 * r(), life = 0.46 + 0.3 * r(), spin = r() * 6, sp = (r() - 0.5) * 11, a = (i + 0.6) / N / life; if (a > 1) continue; stave(P, Math.cos(q) * far * (0.1 + 0.9 * ease(a, 1.5)), Math.sin(q) * far * 0.5 * (0.1 + 0.9 * ease(a, 1.5)) - hi * 4 * a * (1 - a) - 4, len, 6.5, spin + sp * a, spin + a * 8); }
   return P;
 }
 /** THE FLOOR BROKEN THERE (`paving` false: only burnt, where it is no paving): soot; the paving broken along its own joints round a dark middle; short broad cracks that run out from between the stones and fork once. */
@@ -277,7 +286,7 @@ if (process.argv[1]?.endsWith('first/cannoneer_fx.ts') && process.argv[2] === 'l
   const [, , , out, what, times = '1'] = process.argv; const [n, s = '', kk = '1'] = what.split(':');
   let rows: Pic[][] = [];
   if (n === 'muzzle') rows = s.split('+').map((sd) => (process.env.PICS ?? '0,1,2,3,4,6,8,10,12,14').split(',').map(Number).map((i) => muzzle(sd as CfSide, i, Number(kk), 5)));
-  if (n === 'blast') rows = [[0, 1, 2, 3, 4], [5, 6, 7, 8, 9], [10, 11, 12]].map((q) => q.map((i) => blast(i, Number(s || 128), 21)));
+  if (n === 'blast') rows = [[0, 1, 2, 3, 4], [5, 6, 7, 8, 9], [10, 11, 12]].map((q) => q.map((i) => blast(i, Number(s || 128), 21, kk === 'keg')));
   if (n === 'strike') rows = [[0, 1, 2, 3, 4, 5, 6], [7, 8, 9, 10, 11, 12, 13]].map((q) => q.map((i) => strike(i, Number(s || 3), true)));
   if (n === 'ball') rows = [[0, 1, 2, 3, 4, 5, 6, 7].map((i) => ball((s || 'frontL') as CfSide, i, i < 3 ? 0.9 - i * 0.3 : 0)), ...[0, 1, 2].map((m) => [0, 1, 2, 3, 4, 5, 6, 7].map((i) => wake((s || 'frontL') as CfSide, m, i)))];
   if (n === 'heel') rows = s.split('+').map((sd) => [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => heel(sd as CfSide, i)));

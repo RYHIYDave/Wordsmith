@@ -28,6 +28,9 @@ const lists: Record<string, FirstList> = {
   strike1: once(9, 20, (i) => strike(i, 3, true)), strike2: once(9, 20, (i) => strike(i, 8, true)),
   // (Broadside's, a list for each of its three steps, as wide as its harm: heroes/cannoneer.gd `round`, 2, 3 and 4 tiles; the last one's stands a little inside its ring)
   blast1: once(BLAST_T.length, 20, (i) => blast(i, 120, 21)), blast2: once(BLAST_T.length, 20, (i) => blast(i, 176, 34)), blast3: once(BLAST_T.length, 20, (i) => blast(i, 230, 47)),
+  // (a word that widens it; and his barrels', 2.5, 3.5 and 5 tiles: first/cannoneer.gd WIDE)
+  blast4: once(BLAST_T.length, 20, (i) => blast(i, 300, 53)),
+  keg1: once(BLAST_T.length, 20, (i) => blast(i, 150, 61, true)), keg2: once(BLAST_T.length, 20, (i) => blast(i, 210, 67, true)), keg3: once(BLAST_T.length, 20, (i) => blast(i, 300, 73, true)),
   broken1: once(1, 1, () => broken(4, 0.72, 0.6)), broken2: once(1, 1, () => broken(5, 0.84, 0.7)),
   burnt1: once(1, 1, () => broken(4, 0.72, 1, false)), burnt2: once(1, 1, () => broken(5, 0.84, 1, false)),
   barrel: by(BARREL_N, 1, barrel),

@@ -11,6 +11,8 @@ const MANY := 5
 const APART := 0.36
 ## The pictures of a hold up to which the barrel is in his arms or at his knees (tools/first/cannoneer_lists.ts): from there the game draws it. HARD BOOT: till his boot is in it.
 const ARMS := {"hold": 20, "hold_boot": 15}
+## How many tiles wide each painted blast is (tools/first/cannoneer_fx_lists.ts).
+const WIDE := {"blast": {1: 2.0, 2: 3.0, 3: 4.0, 4: 5.2}, "keg": {1: 2.5, 2: 3.5, 3: 5.0}}
 ## Of Broadside's recoil: the picture of the shot, and the last in which he still slides; of its end as the last step has it, where it goes on in it.
 const SHOT := 3.0
 const SLIDES := {"big_go": 13.0, "big_go_3": 18.0}
@@ -539,13 +541,22 @@ func told(e: Dictionary, look) -> bool:
 				if a != null:
 					a.kick(way, 3.0)
 			return true
-		"cnBig":
-			# (BROADSIDE'S BLAST, as wide as its step: its smoke is burnt, never black)
+		"cnBig", "cnBoom":
+			# (BROADSIDE'S BLAST, HIS BARRELS' AND HIS HEAVY LANDING, painted for each width, none blown up: their smoke is burnt, never black)
 			if _things() == null:
 				return false
+			var keg: bool = e.get("keg", false)
+			if keg and look.rings != null and is_instance_valid(look.rings):
+				look.rings.went(Vector2(e["x"], e["y"]))
+			var row := _row(1 if str(e["t"]) == "cnBoom" else 2)
+			var n := 1
+			var of_: Dictionary = WIDE["keg" if keg else "blast"]
+			for k in of_:
+				if absf(log(of_[k] / float(e["r"]))) < absf(log(of_[n] / float(e["r"]))):
+					n = k
 			var p := Vector2(e["x"], e["y"])
-			_lit_floor(p, float(e["r"]) * 0.75, 0.6, _row(2))
-			play("blast%d" % clampi(int(e["n"]), 1, 3), _at(p), 0, _at(p).y > _at(h.world).y - 10.0, 0.0, fx_file.d["more"]["blast"], 1.0, _row(2))
+			_lit_floor(p, float(e["r"]) * 0.75, 0.6, row)
+			play(("keg%d" if keg else "blast%d") % n, _at(p), 0, _at(p).y > _at(h.world).y - 10.0, 0.0, fx_file.d["more"]["blast"], 1.0, row)
 			if whole_floor(p):
 				play("broken2" if paved(p) else "burnt2", _at(p), 0, false, LIES)
 			return true
