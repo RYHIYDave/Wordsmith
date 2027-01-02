@@ -12,10 +12,10 @@
 ## What of it is seen: heroes/spellslinger_own_look.gd.
 extends RefCounted
 
-const N := {"single": 2.3,
+const N := {"single": 2.0,
 	"beat": 0.25, "late": 0.45, "beat_shots": 6, "beat_more": 0.5,
 	"fist_r": 4.0, "fist_cos": 0.42, "fist": 0.8,
-	"ring_secs": 6.0, "ring_r": 2.0, "ring": 0.35, "ring_most": 12, "round": 2.5, "ring_wide": 0.35,
+	"ring_secs": 6.0, "ring_r": 2.0, "ring": 0.4, "ring_most": 12, "round": 2.5, "ring_wide": 0.35,
 	"banks": 3, "bank": 0.35, "bank_more": 9.0,
 	"coat": 6.0, "brim": 12, "again_most": 30}
 
