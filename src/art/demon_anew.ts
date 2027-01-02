@@ -17,6 +17,12 @@ import { HOT, LOW, burn, fourteen, ink, paintTwoLights } from './demon_solid';
 import type { Skin4 } from './demon_solid';
 
 export const DEMON_ANEW = { on: false };
+/** THE CLAWS HE HAS FOUND, each with ONE thing of its own besides its colours (2 January 2027; his body stays as it is): at his wrists and round his horns. '' his plain talons. Painted in the inks of his blades,
+ * plates and straps, so that the game gives them the colours of their kind with all the rest (KINDS).
+ *   debtcollectors  what he has collected: gold rings thick round wrist and horn, gold coins strung from the wrist
+ *   longburn        it never goes out: fire stands along the back of each bracer, two burning bands round each horn
+ *   unsignedpair    the pact nobody signed: its blank parchment in long torn strips from wrist and horn, a seal of wax on the bracer */
+export const DEMON_WORN: { claws: '' | 'debtcollectors' | 'longburn' | 'unsignedpair' } = { claws: '' };
 
 // ---- WHAT HE IS MADE OF
 const HIDE = ink('hide', tones('#0a0d1c', '#10152c', '#181e3e', '#242a52', '#353a68', '#4e5284', '#7476a8'), { dull: 0.05, cracks: true });
@@ -280,6 +286,19 @@ function build(k: Kit, prims: readonly Prim[], seen: (p: V3) => readonly [number
     const plate = (c: V3, w: number, far: number): V3[] => [at3(c, pq, -w, po, far * 0.62), at3(c, pq, -w * 0.45, po, far), at3(c, pq, w * 0.45, po, far), at3(c, pq, w, po, far * 0.62)];
     h.begin(M.plate, `guard${side}`);
     h.skin([plate(pb, 1.5, 9.6), plate(lerp3(pb, pe, 0.35), 5, 10.6), plate(pe, 5.6, 9.4)], { hard: true, tag: 9 });
+    const worn = DEMON_WORN.claws, band = (m: number, t: number, w: number, r: number): void => { const c = lerp3(el, ha, t); B.limb(m, `worn${side}`, c, add(c, mul(fa, w)), po, [{ t: 0, f: r - 1, b: r - 1, s: r - 1 }, { t: 0.2, f: r, b: r, s: r }, { t: 0.8, f: r, b: r, s: r }, { t: 1, f: r - 1, b: r - 1, s: r - 1 }], 12); };
+    if (worn === 'debtcollectors') {
+      band(M.iron, 0.56, 4.4, 11.4); band(M.iron, 0.84, 4.0, 10.8);
+      // (three strings of coins off the upper ring, each coin a hand's breadth, hanging as weights hang)
+      for (const [i, [q, n]] of ([[-7.5, 2], [0, 3], [7.5, 2]] as const).entries()) for (let j = 0; j < n; j++) { const c = at3(at3(lerp3(el, ha, 0.6), pq, q), po, 9.8 - Math.abs(q) * 0.25), z = Math.max(3.4, c[2] - 5.5 - j * 6.6); B.lump(M.iron, `coin${side}${(i + j) % 2}`, [c[0], c[1], z], pq, 3.9, U, 3.9, flat(po, U), 1.1, 10); }
+    } else if (worn === 'longburn') {
+      band(M.iron, 0.52, 3.4, 11.0);
+      for (const [i, [t, l]] of ([[0.5, 11], [0.58, 19], [0.68, 13], [0.78, 17], [0.9, 9]] as const).entries()) { const r = at3(lerp3(el, ha, t), po, 8.5), b = mul(fa, -1); B.blade(M.glow, `fire${side}${i % 2}`, [r, at3(at3(at3(r, po, l * 0.3), b, l * 0.05), U, l * 0.18), at3(at3(at3(r, po, l * 0.34 + (i % 2) * 2), b, l * 0.3), U, l * 0.55), at3(at3(at3(r, po, l * 0.5), b, l * 0.42), U, l * 1.05)], 1.5, 2.5, pq, 5); }
+    } else if (worn === 'unsignedpair') {
+      // (a strip, folded once along its middle; `at` where it is tied, torn aslant at its end)
+      for (const [i, [q, l, w]] of ([[-8.5, 22, 4.2], [0, 30, 4.8], [9, 20, 4.0]] as const).entries()) { const c = at3(at3(lerp3(el, ha, 0.6 + i * 0.07), pq, q), po, 9.6 - Math.abs(q) * 0.2), back0 = flat(mul(fa, -1), U), ac = i === 1 ? flat(fa, U) : pq, rows = Array.from({ length: 7 }, (_, j): V3[] => { const v = j / 6, m0 = at3(at3(c, back0, l * 0.34 * v * v), po, 1.8 * Math.sin(v * 5 + i * 2)), m: V3 = [m0[0], m0[1], Math.max(1.2, c[2] - l * v)]; return [at3(m, ac, w * (j === 6 ? 0.1 : 1)), at3(m, po, j % 2 ? 1.5 : 0.4), at3(m, ac, -w)]; }); h.begin(M.plate, `strip${side}${i}`); h.skin(rows, { hard: true, tag: 9 }); }
+      B.lump(M.strap, `seal${side}`, at3(lerp3(pb, pe, 0.5), po, 10.9), pq, 4.2, fa, 4.2, po, 1.6, 9);
+    }
   }
 
   // ---- HIS LEGS, lean and bent, on three talons of horn
@@ -418,6 +437,14 @@ function head(B: Body, by: (tag: string, piece?: string) => Prim[], top: V3): vo
       const z = norm(sub(fine[Math.min(L, i + 1)], fine[Math.max(0, i - 1)])), x = flat(F[0], z), y = cross(z, x), r = (4.0 * Math.pow(1 - i / L, 0.75) + 0.25) * K * (i % 2 && i < L ? 1.08 : 0.94);
       return row(p, x, r, r, y, r, 6, 0);
     }));
+    const worn = DEMON_WORN.claws, l = hs.indexOf(half[0]) ? 1 : 0, round = (m: number, k0: number, wide: number, out: number): void => { const i = Math.min(L - 1, Math.floor(k0 * L)), c = lerp3(fine[i], fine[i + 1], k0 * L - i), z = norm(sub(fine[Math.min(L, i + 2)], fine[Math.max(0, i - 1)])), r = (4.0 * Math.pow(1 - k0, 0.75) + 0.25) * K + out; B.limb(m, `hornband${l}`, at3(c, z, -wide / 2), at3(c, z, wide / 2), flat(F[0], z), [{ t: 0, f: r - 0.9, b: r - 0.9, s: r - 0.9 }, { t: 0.25, f: r, b: r, s: r }, { t: 0.75, f: r, b: r, s: r }, { t: 1, f: r - 0.9, b: r - 0.9, s: r - 0.9 }], 10); };
+    if (worn === 'debtcollectors') { round(M.iron, 0.3, 4.6, 1.5); round(M.iron, 0.46, 3.8, 1.4); round(M.iron, 0.6, 3.0, 1.3); }
+    else if (worn === 'longburn') { round(M.iron, 0.27, 7.0, 1.0); round(M.glow, 0.27, 3.0, 1.7); round(M.iron, 0.52, 5.6, 0.9); round(M.glow, 0.52, 2.4, 1.6); }
+    else if (worn === 'unsignedpair') {
+      for (const [k0, w0, o0] of [[0.16, 6.2, 1.0], [0.27, 6.0, 1.7], [0.38, 5.4, 1.0], [0.48, 4.8, 1.6], [0.57, 4.0, 1.0]] as const) round(M.plate, k0, w0, o0);
+      const i = Math.floor(0.5 * L), c = fine[i], out = flat([c[0] - fine[0][0], c[1] - fine[0][1], 0], U), r = 3.4 * K;
+      h.begin(M.plate, `hornstrip${l}`); h.skin(Array.from({ length: 6 }, (_, j): V3[] => { const v = j / 5, m = add(at3(c, out, r + 2 * Math.sin(v * 4)), [0, 0, -24 * v]); return [at3(m, F[0], 3.4 * (j === 5 ? 0.1 : 1)), at3(m, out, j % 2 ? 1.4 : 0.2), at3(m, F[0], -3.4)]; }), { hard: true, tag: 9 });
+    }
   }
 }
 

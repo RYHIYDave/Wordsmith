@@ -10,6 +10,8 @@ import { G_RIM } from '../heroes6/gladiator';
 import { Drape, Strand } from './gladiator_cloth';
 import type { Edge, Rod } from './gladiator_cloth';
 import { GF_BODY, GF_CANVAS, GF_SHIELD, GF_SIDES, GF_SWORD } from './gladiator_bones';
+import { skinSword } from './gladiator_skins';
+import type { GfSkin, Hangs } from './gladiator_skins';
 import type { GfPosed, GfSide } from './gladiator_bones';
 import { things } from './gladiator_arena';
 import { LOOP, onBelt as beltAt } from './gladiator_hip';
@@ -166,6 +168,8 @@ export interface GfAround {
   with?: (f: Form, cam: Cam) => void;
   /** A larger picture than his own, for what goes far from him. */
   canvas?: { w: number; h: number; ax: number; ay: number };
+  /** A unique sword in place of his own (gladiator_skins.ts), and how what hangs on it hangs. */
+  skin?: GfSkin; hangs?: Hangs;
   /** Leave these out: 'swords', 'shield', 'body', 'arena'. */
   no?: readonly string[];
 }
@@ -184,8 +188,8 @@ export function paintGladiator(p: GfPosed, side: GfSide, around: GfAround = {}, 
     crest(f, s, loose, around.fire ?? 0);
   }
   if (!no.includes('shield')) shield(f, p);
-  if (!no.includes('swords')) for (const w of p.swords) sword(f, w);
-  if (p.hip && !no.includes('swords')) sword(f, { ...p.hip, hand: 'U' as 'R' });
+  if (!no.includes('swords')) for (const w of p.swords) if (around.skin) skinSword(f, w, around.skin, around.hangs); else sword(f, w);
+  if (p.hip && !no.includes('swords')) { const w = { ...p.hip, hand: 'U' as 'R' }; if (around.skin) skinSword(f, w, around.skin, around.hangs); else sword(f, w); }
   if (p.arena && !no.includes('arena')) things(f, p.arena, cam.eye);
   around.with?.(f, cam);
   const drawn = paint(f, cam, { rim, group: groupOf, form: { c: lerp3(s.pelvis, s.neck, 0.6), r: 44, k: 0.3 }, depth: { c: s.pelvis, r: 18, k: 0.25 } });
@@ -197,7 +201,7 @@ const GROUPS: readonly (readonly [RegExp, string])[] = [
   [/^tri_(shaft|band|wrap|butt)/, 'trishaft'], [/^tri_(socket|mid|side|light)/, 'trihead'], [/^tri_tail/, 'tritail'], [/^(cord|netrim|netlead|netlight)/, 'net'], [/^linkA0/, 'chainA'], [/^linkB0/, 'chainB'], [/^linkA1/, 'chainC'], [/^linkB1/, 'chainD'], [/^chain(spike|light)/, 'chainspike'], [/^ball/, 'ball'], [/^edge.U$/, 'bladeU'], [/^(guard|grip|pommel)U$/, 'hiltU'],
   [/^(lock|fall|comb)/, 'mane'], [/^(night|bowl|nape|cheek|chin|bars|brow|nose|eye)/, 'helm'], [/^(neck|trunk|hips)$/, 'trunk'], [/^(belt|plate)$/, 'belt'], [/^hiploop$/, 'hiploop'], [/^(strip|tip)/, 'strips'], [/^(tongue|hem)/, 'cloth'],
   [/^(guard|guardlame|guardlip|collar)$/, 'guard'], [/^(armR|deltR|foreR|band)/, 'armR'], [/^(armL|deltL|foreL|cuff)/, 'armL'], [/^(palm|finger|thumb)L/, 'handL'], [/^(palm|finger|thumb)R/, 'handR'],
-  [/^(inside|field|griffin|griffineye|rim)$/, 'shield'], [/^edge.R$/, 'bladeR'], [/^edge.L$/, 'bladeL'], [/^(guard|grip|pommel)R$/, 'hiltR'], [/^(guard|grip|pommel)L$/, 'hiltL'],
+  [/^(inside|field|griffin|griffineye|rim)$/, 'shield'], [/^sk(blade|red|thorn|tine|barb|lug)[a-z0-9]*R/, 'bladeR'], [/^sk(blade|red|thorn|tine|barb|lug)[a-z0-9]*L/, 'bladeL'], [/^sk(blade|red|thorn|tine|barb|lug)[a-z0-9]*U/, 'bladeU'], [/^sk(net|lead)/, 'sknet'], [/^sk(chain|ball)/, 'skchain'], [/^skribbon/, 'skribbon'], [/^skknotR/, 'hiltR'], [/^skknotL/, 'hiltL'], [/^edge.R$/, 'bladeR'], [/^edge.L$/, 'bladeL'], [/^(guard|grip|pommel)R$/, 'hiltR'], [/^(guard|grip|pommel)L$/, 'hiltL'],
   [/^(thigh)L/, 'thighL'], [/^(thigh)R/, 'thighR'], [/^(calf|strap|greave|cop|foot|sole|lace)L/, 'legL'], [/^(calf|strap|greave|cop|foot|sole|lace)R/, 'legR'],
 ];
 export const groupOf = (n: string): string => GROUPS.find(([re]) => re.test(n))?.[1] ?? n;

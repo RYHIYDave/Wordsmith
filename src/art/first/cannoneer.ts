@@ -15,6 +15,8 @@ import { CF_BARREL, CF_BUILD, CF_GUN, CF_ROD, barrelR, cfIron, gunAt } from './c
 import type { CfPosed, Grip, Gun, Keg } from './cannoneer_bones';
 import { CF_CANVAS, CF_KEG, CF_SIDES, CF_SPIN, cfBackKegs, kegR } from './cannoneer_dummy';
 import type { CfSide } from './cannoneer_dummy';
+import { layCfSkin } from './cannoneer_skins';
+import type { CfWorn } from './cannoneer_skins';
 export { CF_CANVAS, CF_SIDES, CF_SPIN };
 export type { CfSide };
 
@@ -119,9 +121,10 @@ export function cfStuffs(b: Solid7, ember: number): Stuffs {
 
 /** THE GUN: a ship's gun sawn short: a tiller bound in rope where its knob was; a round breech; bronze gone brown, two iron hoops shrunk on it, green standing in the grooves beside them and
  * run down from them; two trunnions sawn off short; a swelling mouth, black inside. */
-export function layCfGun(b: Solid7, m0: Stuffs, g: Gun, ember = 0, nm = 'gun', hot = 0): void {
-  const own = (k: string, c: readonly string[]): number => b.stuff({ ...b.stuffs[m0[k]], ramp: gunRamp(c) }), m: Stuffs = { ...m0, bronze: own('bronze', GUN_TONES.body), brass: own('brass', GUN_TONES.body), iron: own('iron', GUN_TONES.hoop), green: own('green', GUN_TONES.groove) };
+export function layCfGun(b: Solid7, m0: Stuffs, g: Gun, ember = 0, nm = 'gun', hot = 0, worn?: CfWorn): void {
   const l = cross(g.up, g.u), N = 14, R = (x: number, r: number): V3[] => ring(gunAt(g, x), mul(g.up, r), mul(l, r), N, undefined, 12);
+  if (worn) layCfSkin(b, m0, g, worn, nm); else {
+  const own = (k: string, c: readonly string[]): number => b.stuff({ ...b.stuffs[m0[k]], ramp: gunRamp(c) }), m: Stuffs = { ...m0, bronze: own('bronze', GUN_TONES.body), brass: own('brass', GUN_TONES.body), iron: own('iron', GUN_TONES.hoop), green: own('green', GUN_TONES.groove) };
   // (the green: in the groove on either side of each hoop and ring, and wept down from there, the lower the farther)
   const groove = [11.4, 20.6, 25.2, 41.8], where = (p: V3): readonly [number, number] => { const d = sub(p, g.p); return [dot(d, g.u), Math.atan2(dot(d, l), dot(d, g.up))]; };
   const old = b.stuff({ ...b.stuffs[m.bronze], paint: (_u, _v, t, p) => {
@@ -141,6 +144,8 @@ export function layCfGun(b: Solid7, m0: Stuffs, g: Gun, ember = 0, nm = 'gun', h
   b.loft(nm, m.bore, [R(46.1, CF_GUN.bore + 0.05), R(38, CF_GUN.bore - 0.6)], { cap: [false, true] });
   // (the trunnions, sawn off flat)
   for (const s of [1, -1]) { const T = (y: number, r: number): V3[] => ring(gunAt(g, CF_GUN.trunnion, y * s, -1), mul(g.u, r), mul(g.up, r), 8, undefined, 22.5); b.loft(nm, m.bronze, [T(6.6, 3.2), T(10.4, 3.2)], { cap: [false, true] }); }
+  }
+  const m = m0;
   if (hot > 0.04) {
     // (deepest in it is hottest: three rings of it)
     for (const [x, x1, r, k] of [[45.2, 43.4, 0.1, 0.45], [43.4, 41.2, 0.5, 0.75], [41.2, 38.6, 0.8, 1]] as const) { const a = R(x, CF_GUN.bore - r), z = R(x1, CF_GUN.bore - r - 0.35), t = 6 * hot * k; for (let j = 0; j < N; j++) b.quad(nm, m.hot, a[j], z[j], z[(j + 1) % N], a[(j + 1) % N], 0, -1, [t, 0, t, 1]); }
@@ -198,7 +203,7 @@ function open(b: Solid7, m: number, nm: string, h: V3, n: V3, way: V3, side: num
 }
 
 /** ALL OF HIM as flat pieces. `kegs`: how many are on his back. */
-export function buildCf(o: CfPosed, kegs = 3): Solid7 {
+export function buildCf(o: CfPosed, kegs = 3, worn?: CfWorn): Solid7 {
   const { s, gun } = o, B = CF_BUILD, b = new Solid7(), ember = o.ember, m = cfStuffs(b, ember);
   b.sun = 0.56; 
   const [hf, hl, hu] = s.hips, [bf, bl, bu] = s.belly, [cf, cl, cu] = s.chest, [uf, ul, uu] = s.upper, [ff, fl, fu] = s.face, sw: V3 = o.swing ?? [0, 0, 0];
@@ -341,7 +346,7 @@ export function buildCf(o: CfPosed, kegs = 3): Solid7 {
   else for (const sd of [1, -1]) for (const y of [0.4, 0.62, 0.84]) b.dot(P(1.0, y * sd, 0.0), m.eye, 1, 'face', 0, 0, 4);
   b.ball('face', m.brass, P(-0.1, 1.3 * sideOf(s, fl), -0.5), mul(ff, 1.3), mul(fl, 0.8), mul(fu, 1.4), 3, 6);
 
-  layCfGun(b, m, gun, ember, 'gun', o.hot);
+  layCfGun(b, m, gun, ember, 'gun', o.hot, worn);
   if (o.keg) layCfBarrel(b, m, o.keg, 'kegheld');
   if (o.rod) { const u = norm(sub(o.rod.b, o.rod.a)), x = sq([1, 0, 0], u, [0, 1, 0]), y = cross(u, x), Q = (k: number, r: number): V3[] => ring(at3((o.rod as { a: V3 }).a, u, k), mul(x, r), mul(y, r), 6); b.loft('rod', m.oak, [Q(0, 1.3), Q(CF_ROD, 1.3)], { cap: [true, true] }); b.loft('rodhead', m.rope, [Q(-0.2, 2.2), Q(0.7, 3.6), Q(4.8, 3.6), Q(5.4, 2)], { cap: [true, true] }); }
   if (o.ball) b.ball('shot', m.iron, o.ball, [5.2, 0, 0], [0, 5.2, 0], [0, 0, 5.2], 6, 10);
@@ -356,8 +361,8 @@ export interface CfFrame { px: Px; drawn: Drawn7; ax: number; ay: number; muzzle
  * (tools: of 100 dots that stay, 2.5 blink; 3.0 without, 2.1 in today's). Not for a run or a blow. */
 export const breathOf = (pose: (f: number) => CfPosed, n: number, kegs = 3): Solid7[] => Array.from({ length: 10 }, (_, i) => buildCf(pose((i * n) / 10), kegs));
 /** HIM, from one of his eight sides. */
-export function paintCf(o: CfPosed, side: CfSide, kegs = 3, rim: string | null = WU_RIM, breath: readonly Solid7[] | null = null): CfFrame {
-  const C = CF_CANVAS, st = turnedStage(stage('front', C.ax, C.ay, C), CF_SPIN[side]), b = buildCf(o, kegs);
+export function paintCf(o: CfPosed, side: CfSide, kegs = 3, rim: string | null = WU_RIM, breath: readonly Solid7[] | null = null, worn?: CfWorn): CfFrame {
+  const C = CF_CANVAS, st = turnedStage(stage('front', C.ax, C.ay, C), CF_SPIN[side]), b = buildCf(o, kegs, worn);
   if (breath) b.amid = breath;
   const drawn = paint7(b, st, [], C.w, C.h, rim), m = gunAt(o.gun, CF_GUN.mouth), [mx, my] = st.at(m);
   return { px: drawn.px, drawn, ax: C.ax, ay: C.ay, muzzle: { x: mx, y: my }, over: st.near(m) > st.near(o.s.ribs), solid: b };

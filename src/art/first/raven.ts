@@ -1,6 +1,8 @@
 // THE RAVEN QUEEN AS ONE SOLID, for eight sides and every move (1 January 2027): the figure that was picked (art/heroes6/queen_raven.ts, much of it laid by hand for four pictures) built of pieces that turn and
 // move: feathers that each hang by themselves (raven_hang.ts), her gown over two legs, a raven's skull of steel over her brow, seven long bones behind her head, a scythe whose steel wing opens to strike.
 // Painted by heroes6/queen_solid.ts: one light from the upper left, her own cold one from below, THE THIN DARK LINE OF ALL HEROES, one dot of the friend's light round her.
+import { skinScythe } from './raven_skins';
+import type { RvSkin } from './raven_skins';
 import { Clay, D, add, at3, clamp, cross, dot, even, lerp3, mixn, mul, norm, paint, ramp, read, sm, sub, turn } from '../heroes6/queen_solid';
 import type { Dot, Painted, Stamp, V3 } from '../heroes6/queen_solid';
 import { FRIEND_RIM } from '../hero3_knight';
@@ -68,6 +70,8 @@ export interface Around {
   hang?: Hang;
   /** Her scythe is not with her (it flies). */
   bare?: boolean;
+  /** A unique scythe in place of her own (raven_skins.ts). */
+  skin?: RvSkin;
   /** Painted with her, on her own bones. */
   with?: (c: Clay, s: Sk) => void;
   /** Some of her feathers have gone as ravens (0 to 1: how many of her wings'). */
@@ -113,7 +117,7 @@ export function build(s: Sk, view: PaintView, around: Around = {}): Clay {
     dark: c.stuff({ ramp: ramp('#15162e', '#6c6a98'), bold: 3, whole: 1, part: 0, paint: (d) => [d.tag] }),
   };
   M.face = c.stuff({ cold: 0, ramp: ramp('#4a4476', '#807aa8', '#b9b4d0', '#e4e0ec', '#fcfafb'), gain: 1.15, lift: 0.14, whole: 3, least: 1, part: 0 });
-  c.kin = [[/^crest/, 'crest'], [/^handR/, 'handR'], [/^handL/, 'handL'], [/^tuft/, 'tuft'], [/^(train|cover|wing|cape|collar|face|nose|hair|eye|brow|plume|helm)/, 'plumage'], [/^(trunk|neck|gown)/, 'body'], [/^(shaft|steel|flat|edge|joint)/, 'scythe']];
+  c.kin = [[/^crest/, 'crest'], [/^handR/, 'handR'], [/^handL/, 'handL'], [/^tuft/, 'tuft'], [/^(train|cover|wing|cape|collar|face|nose|hair|eye|brow|plume|helm)/, 'plumage'], [/^(trunk|neck|gown)/, 'body'], [/^(shaft|steel|flat|edge|joint)/, 'scythe'], [/^skb/, 'skblade'], [/^sks/, 'skshaft'], [/^skt/, 'sktell'], [/^sku/, 'sktell2']];
   c.bare = /^(sweep|fx)/;
   gown(c, M, s, hang);
   trunk(c, M, s);
@@ -129,7 +133,7 @@ export function build(s: Sk, view: PaintView, around: Around = {}): Clay {
     arm(c, S, m, a.sh, a.el, a.w, (n, r, w, u, l, b) => feather(c, n, M.down, [r, at3(r, w, l * 0.5, u, 0.4), at3(r, w, l)], u, b, { steps: 6 }));
     if (a.grip && !around.bare) fist(c, `hand${S}`, M.hand, a.grip, 1.28); else palm(c, `hand${S}`, M.hand, a.w, a.z, a.palm, S === 'L' ? 1 : -1, [a.bend * 0.9, a.bend, a.bend * 1.08, a.bend * 1.2]);
   }
-  if (!around.bare) scythe(c, M, s.s);
+  if (!around.bare) { if (around.skin) skinScythe(c, s.s, around.skin, viewOf(view).rows as readonly V3[]); else scythe(c, M, s.s); }
   around.with?.(c, s);
   return c;
 }
