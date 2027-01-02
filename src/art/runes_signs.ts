@@ -113,9 +113,9 @@ const SIX: Record<string, Rune> = {
   // (a banner planted, its cloth out in the wind)
   defiant: { parts: [{ light: ['#1a1206', '#4a3410', '#a47420', '#e2ac3c', '#ffdc8c', '#fffbe6'], broad: true, top: 4, d: 'M17 8 C24 4.6 29 12 40.6 8.4 L36 17 L40.6 26 C29 29.6 24 22.2 17 25.6 Z' },
     { light: ['#161008', '#3c2c18', '#84683c', '#c8a870', '#f4e0b4', '#ffffff'], d: 'M11 5 L15.4 5 L15.4 35.4 L20.4 35.4 L24 41 L6 41 L8.6 35.4 L11 35.4 Z' }] },
-  // (two blades point to point, the sun at its height between them)
+  // (two darts of light point to point, thin towards their backs, the sun at its height between them; no guard and no grip: with them they were two crosses lying down)
   dueling: { parts: [{ light: ['#1a0e06', '#4c2a12', '#a8622a', '#eca052', '#ffd6a0', '#fff8ec'], broad: true, d: [disc(24, 15, 5.4), ...[180, 225, 270, 315, 0].map((a) => spoke(a, 7.4, a === 270 ? 11.4 : 12.6, 1.7, 0.5, [24, 15]))].join(' ') },
-    { light: ['#101420', '#3c4460', '#98a2c4', '#e4eaff', '#ffffff', '#ffffff'], d: ['M22.6 33 L17.6 36.2 L10 36.2 L10 40 L6.8 40 L6.8 36 L3.6 36 L3.6 30 L6.8 30 L6.8 26 L10 26 L10 29.8 L17.6 29.8 Z'].flatMap((d) => [d, mirror(d)]).join(' ') }] },
+    { light: ['#101420', '#3c4460', '#98a2c4', '#e4eaff', '#ffffff', '#ffffff'], d: ['M23.2 33 L17.8 36.5 L3 34.1 L3 31.9 L17.8 29.5 Z'].flatMap((d) => [d, mirror(d)]).join(' ') }] },
   // (the falling blade between its two posts)
   ruthless: { parts: [{ light: ['#100c0e', '#342a2e', '#6c5a60', '#a8929a', '#dccace', '#ffffff'], d: 'M8 6 L12.6 6 L12.6 41 L8 41 Z M35.4 6 L40 6 L40 41 L35.4 41 Z M12.6 6 L35.4 6 L35.4 10 L12.6 10 Z' },
     { light: ['#1c0a10', '#54202e', '#b04a58', '#f0949a', '#ffd6d6', '#ffffff'], broad: true, top: 4, d: 'M14.4 12.4 L33.6 12.4 L33.6 34.6 L14.4 23.4 Z', zones: [['M14.4 19.4 L33.6 30.4 L33.6 34.6 L14.4 23.4 Z', ['#1c0a10', '#54202e', '#ffd6d6', '#ffffff', '#ffffff', '#ffffff']]] }] },

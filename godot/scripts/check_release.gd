@@ -201,7 +201,9 @@ func _p_shop() -> void:
 
 # --- the words ---
 
-const FOUR := ["hexing", "reaping", "smoking", "finisher", "charging"]
+const FOUR := ["hexing", "reaping", "smoking", "finisher", "charging", "lurking", "defiant", "dueling", "ruthless", "vengeful", "unholy"]
+## (each of the nine, his word)
+const HIS := {"brawler": "finisher", "tinkerer": "smoking", "demon": "unholy", "necromancer": "reaping", "assassin": "lurking", "cannoneer": "ruthless", "gladiator": "defiant", "cleric": "vengeful", "spellslinger": "dueling"}
 
 
 static func _has(w: String, base: String) -> bool:
@@ -234,40 +236,47 @@ func _count(g: Dictionary, base: String) -> int:
 
 func _p_words() -> void:
 	var sh = M.shop
-	_line(CW.bought.is_empty() and CW.word_of("necromancer") == "reaping" and CW.word_of("brawler") == "finisher" and CW.word_of("tinkerer") == "smoking" and CW.word_of("demon") == "",
-		"three heroes have a word of their own, and nothing is bought: %s" % [CW.table()])
+	_line(CW.bought.is_empty() and NINE.all(func(c): return CW.word_of(c) == HIS[c]), "each of the nine has a word of his own, and nothing is bought: %s" % [CW.table()])
 	var g := _given(1500)
 	var n0: Array = FOUR.map(func(b): return _count(g, b))
-	_line(n0 == [0, 0, 0, 0, 0], "nothing bought, 6000 finds and 48 shelves from floors 6 to 20: %s of %s" % [n0, FOUR])
-	for q in [["tinkerer", "smoking"], ["brawler", "finisher"], ["necromancer", "reaping"], ["demon", ""]]:
-		sh.owned = {q[0]: true}
+	_line(n0.max() == 0, "nothing bought, 6000 finds and 48 shelves from floors 6 to 20: %s of %s" % [n0, FOUR])
+	# (and every meld made with his word is refused at the Meldstone, till he is bought)
+	var melds: Dictionary = M.Words.data()["melds"]["of"]
+	for c in NINE:
+		var mine: Array = melds.keys().filter(func(w): return (melds[w] as Array).has(HIS[c]))
+		var shut: bool = CW.withheld(HIS[c]) and mine.all(func(w): return CW.withheld(w)) and CW.meld_refused(HIS[c], "power") != ""
+		sh.owned = {c: true}
 		sh.changed.emit()
 		var per := {}
-		for c in ["warrior", "mage", q[0]]:
-			M.set_class(c, true)
-			var gg := _given(700)
-			per[c] = FOUR.map(func(b): return _count(gg, b))
+		for p in ["warrior", "mage", c]:
+			M.set_class(p, true)
+			var gg := _given(500)
+			per[p] = FOUR.map(func(b): return _count(gg, b))
 		var ok := true
-		for c in per:
+		for p in per:
 			for i in FOUR.size():
-				if (per[c][i] > 0) != (FOUR[i] == q[1]):
+				if (per[p][i] > 0) != (FOUR[i] == HIS[c]):
 					ok = false
-		_line(ok, "the %s bought: %s found by every hero, no other hero's word: %s" % [q[0], q[1] if q[1] != "" else "no word more", per])
-	sh.owned = {}
-	sh.changed.emit()
+		# (a meld of two heroes' words wants them both)
+		var open: bool = not CW.withheld(HIS[c]) and mine.all(func(w): return CW.withheld(w) == (melds[w] as Array).any(func(o): return o != HIS[c] and FOUR.has(o))) and CW.meld_refused(HIS[c], "power") == ""
+		_line(ok and shut and open, "the %s bought: %s found by every hero, no other hero's word: %s; its %d melds refused before (%s) and made after (%s)" % [c, HIS[c], per, mine.size(), shut, open])
+		sh.owned = {}
+		sh.changed.emit()
 	for c in NINE:
 		print("RELEASE card: %s" % CW.comes_with(c))
-	# (a word that is still to come: one line in `of`, and the word itself among `words`)
-	M.Words.data()["words"]["lurking"] = {"id": "lurking", "name": "Lurking", "front": "Lurking"}
-	CW.T()["of"]["assassin"] = "lurking"
-	_line(CW.comes_with("assassin") == "Buy the Assassin once, and all your heroes can find the word LURKING." and CW.withheld("lurking"), "a new word is one line in the table: \"%s\", and nobody finds it before" % CW.comes_with("assassin"))
-	sh.owned = {"assassin": true}
+	_line(NINE.all(func(c): return CW.comes_with(c).contains(" word %s." % str(M.Words.word(HIS[c])["name"]).to_upper())), "the locked card of each of the nine names his word")
+	# (THE LEXICON: none of them on its pages before the hero is bought or the word found)
+	var none := func(_w): return false
+	var on_pages := func() -> Array: return CW.lex_pages(none).reduce(func(o, p): return o + p["words"], [])
+	var before: Array = on_pages.call()
+	sh.owned = {"cleric": true}
 	sh.changed.emit()
-	_line(not CW.withheld("lurking") and CW.owned_words() == ["lurking"], "the Assassin bought: it is in the pool")
+	var after: Array = on_pages.call()
 	sh.owned = {}
 	sh.changed.emit()
-	CW.T()["of"].erase("assassin")
-	_line(NINE.all(func(c): return CW.comes_with(c).contains(" word ") == (CW.word_of(c) != "")), "a hero without a word of his own says nothing of one")
+	var found: Array = CW.lex_pages(func(w): return w == "lurking").reduce(func(o, p): return o + p["words"], [])
+	_line(not FOUR.any(func(w): return before.has(w)) and after.size() == before.size() + 1 and after.has("vengeful") and found.has("lurking") and found.size() == before.size() + 1,
+		"the Lexicon: no word of a hero not bought (%d words); the Cleric bought, Vengeful too; Lurking found in an old save, it is there" % before.size())
 
 
 # --- the foes ---

@@ -131,6 +131,8 @@ func _laid(cls: String) -> void:
 		var changed := 0
 		var old := 0
 		var boss := ""
+		# (the heroes' own words among what they carry: word -> [how often, one who has it])
+		var own := {}
 		for i in rolls:
 			M.map.packs = kept.duplicate(true)
 			var seed := hash("foerunes %s %d %d" % [cls, n, i]) & 0x7fffffff
@@ -161,6 +163,9 @@ func _laid(cls: String) -> void:
 				asked += 1
 				carriers += 1
 				runes += (d["carries"] as Array).size()
+				for w0 in d["carries"]:
+					if ClassWords.all_words().has(w0):
+						own[w0] = [int(own.get(w0, [0])[0]) + 1, str(d["name"])]
 				changed += 1 if had[int(d["id"])] != str(d["words"]) else 0
 				if bool(d["boss"]):
 					boss = "%s, over him %s" % [d["name"], d["carries"]]
@@ -172,6 +177,7 @@ func _laid(cls: String) -> void:
 				if w != "":
 					_wrong("level %d, %s, roll %d: %s %s carries %s: %s" % [n, c, i, d["name"], d["words"], d["carries"], w])
 		M.map.packs = kept
+		print("FOERUNES level %d, the heroes' own words carried in %d floors, %d runes: %s" % [n, rolls, runes, own])
 		print("FOERUNES %s level %d, %s: %d carriers met (chained %s, foreman %s); %d dealt (rolled the old way %d of them wrong), %d with another word than before the roll; runes a level %.2f, before %.2f; the last boss: %s" % ["OK" if bad == was_bad else "WRONG", n, c, real,
 			chained.map(func(m): return "%s %s" % [m.title, m.carries]), foreman.map(func(m): return "%s %s" % [m.title, m.carries]), carriers, old, changed, float(runes) / rolls, float(before) / rolls, boss])
 

@@ -72,7 +72,7 @@ static func T() -> Dictionary:
 				(_t[k] as Dictionary).erase("finisher")
 		if Release.on():
 			(_t["of"] as Dictionary).merge(_t["release"]["of"], true)
-		# (THE SIX WORDS OF THE HEROES' OWN and all their melds, behind their own switch: hero_words.gd HERO_WORDS; off, they are nowhere in the game)
+		# (THE SIX WORDS OF THE HEROES' OWN and all their melds, with their own switch: hero_words.gd HERO_WORDS; off, in a test alone, they are nowhere in the game)
 		if not load("res://scripts/hero_words.gd").switched():
 			for c in (_t["of"] as Dictionary).keys():
 				if _t["six"].has(_t["of"][c]):

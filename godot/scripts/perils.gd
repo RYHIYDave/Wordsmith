@@ -656,7 +656,7 @@ func _film_free(p: Dictionary) -> void:
 		if not (key is String and key.begins_with("fx_")):
 			continue
 		var s = p[key]
-		if s is Object:
+		if typeof(s) == TYPE_OBJECT:
 			if is_instance_valid(s):
 				s.queue_free()
 			p.erase(key)
