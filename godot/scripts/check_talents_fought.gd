@@ -247,7 +247,7 @@ func _hearth_scene() -> void:
 		_aim_at(m)
 		if inside:
 			await _go(0.9, 6, 4)
-	_line(got[true] >= got[false] * 1.5, "a burning enemy takes x%.2f from her fire outside her burning ground, x%.2f within it" % [got[false], got[true]])
+	_line(got[true] >= got[false] * 1.5, "her fire does %d%% more to a burning enemy outside her burning ground, %d%% within it" % [roundi(got[false] * 100.0), roundi(got[true] * 100.0)])
 
 
 func _ball_scene() -> void:
