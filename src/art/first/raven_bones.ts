@@ -12,13 +12,13 @@ import type { Grip } from './raven_hand';
 export const REST = {
   px: 0, py: 0, pz: 0, yaw: 0, lean: 12.5, side: -16, twist: 0, bend: 1, tilt: 5.5, arch: -21, nod: 12,
   hy: 15, hu: 13, ht: 0,
-  ha: -38, hr: 30, hz: 46, sa: -15, se: 70, sr: -176, fold: 0.4, rs: 36.5, ls: 62,
+  ha: -14, hr: 35, hz: 46.5, sa: -27, se: 73.5, sr: -177, fold: 0.45, rs: 36.5, ls: 62,
   /** Left hand on the shaft (1) or free (0): where it is then from her left shoulder, by the way her chest looks; the way its fingers go, how its palm is turned (0 up), how far they are bent. */
-  lon: 0, lx: -4, ly: -1, lz: -25, la: 5, le: -60, lr: -80, lb: 0.55,
+  lon: 0, lx: -14, ly: -3, lz: -25, la: 180, le: -66, lr: -80, lb: 0.4,
   /** The right one: on it (1), or free, told the same way. */
   ron: 1, rx: 14, ry: -4, rz: -14, ra: 0, re: 10, rr: 0, rb: 0.5,
   /** Her elbows: turned about the line from shoulder to hand. */
-  ele: 0, ere: -5,
+  ele: -40, ere: -5,
   /** HER ROBE, one long closed thing to the floor (nobody sees what carries her: no foot, no knee, no step): how far its hem lies before (-: behind) and to the left of her hips, how far it is wrung round her
    * (degrees), how wide it is at the floor (1); the slow wave that runs down it and through her feathers, how high and where in its round (degrees). */
   tx: -2, ty: 0, tw: 0, wide: 1, wv: 0, wp: 0,

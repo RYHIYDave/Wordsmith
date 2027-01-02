@@ -10,12 +10,13 @@ import type { Pose, Sk } from './raven_bones';
 /** Each feather: its name, its line, half its breadth, the side of it one sees, which stuff (0 vane, 1 down). */
 export interface Plume { name: string; line: V3[]; wide: number; up: V3; down: boolean; wing?: boolean; /** One before her other side, by the gown: its edge lit. */ near?: boolean }
 export const RIBS = 18, ROUND = 8;
-export interface Hang { plumes: Plume[]; gown: V3[][] }
+export interface Hang { plumes: Plume[]; gown: V3[][]; /** the lines of her cape, for who measures (tools/first/raven_clip.ts) */ cape?: V3[][] }
 
 const slerpish = (a: V3, b: V3, k: number): V3 => { const c = clamp(dot(a, b), -1, 1), w = Math.acos(c); return w < 0.02 || w > 3.1 ? norm(add(mul(a, 1 - k), mul(b, k)), b) : norm(add(mul(a, Math.sin((1 - k) * w) / Math.sin(w)), mul(b, Math.sin(k * w) / Math.sin(w)))); };
 /** HER CAPE: so many lines from her shoulders to the floor, from before her left arm round her back to her right side; on them lie her feathers in rows, like tiles. The first seven are her left wing, the rest her right. */
 export const LINES = 11, DEEP = 6, LEFTS = 6;
-const DEG = (c: number): number => 62 + (c * 252) / (LINES - 1);
+/** (round to her right only as far as behind that arm: it holds the scythe and is always out, and nothing of it may go through her feathers) */
+const DEG = (c: number): number => (c <= 5 ? 62 + c * 25.2 : 188 + (c - 5) * 17);
 /** How far the bell stands off at the floor, by the way round her (from before her left arm to her right side). */
 const BELL = [14, 21, 28, 34, 37, 36, 30, 22, 17, 18, 21];
 const level = (deg: number): V3 => [Math.cos(deg * D), Math.sin(deg * D), 0];
@@ -29,7 +30,7 @@ export function capeAt(s: Sk): Lay {
     const e = c < LEFTS ? 1 : -1, open = sm(e > 0 ? q.wl : q.wr), g = DEG(c) * D, co = Math.cos(g), si = Math.sin(g), mine = e > 0 ? c / (LEFTS - 1) : (LINES - 1 - c) / (LINES - LEFTS - 1);
     const round = way(co, si, 0), low = way(co, si, 0, hF, hL), root0 = at3(at3(s.neck, u, -1.6 - 1.2 * Math.abs(si)), f, co * 5.4 - 1.4, l, si * (e > 0 ? 9.6 : 8.4)), torn0 = at3(at3(s.neck, u, -3.4 - 3 * mine), f, -4.2, l, e * (7.4 - 4.4 * mine)), root = add(mul(root0, 1 - open), mul(torn0, open));
     // (folded: down over her like a bell, wide behind her to her left; its foot goes on with her hips)
-    const st = q.stream, bell = BELL[c] * (1 - 0.45 * st), foot: V3 = [s.hip[0] + low[0] * bell - (2 + 34 * st) * hF[0], s.hip[1] + low[1] * bell * (e > 0 ? 1 : 0.9) - 34 * st * hF[1], 0.8 + st * 2.5], drop = root0[2] - foot[2];
+    const st = q.stream, bell = BELL[c] * (1 - 0.12 * st), foot: V3 = [s.hip[0] + low[0] * bell - (2 + 34 * st) * hF[0], s.hip[1] + low[1] * bell * (e > 0 ? 1 : 0.9) - 34 * st * hF[1], 0.8 + st * 2.5], drop = root0[2] - foot[2];
     // (open: torn up and back; the near wing from her shoulder's height to behind her feet, the far one up over her head; as long as she is tall)
     const phi = ((e > 0 ? mixn(40, -58, mine) : mixn(84, -24, mine)) + q.wu) * D, side = norm(way(-0.22 - 0.35 * mine, e, 0)), torn = norm(at3(mul(side, Math.cos(phi)), [0, 0, 1], Math.sin(phi))), span = 70 - 24 * Math.abs(mine - 0.25) ** 1.2, bow = norm(at3(mul(torn, -0.1), [0, 0, 1], 1, side, 0.3));
     const line: V3[] = [root], out: V3[] = [norm(add(round, [0, 0, 0.5]))];
@@ -37,7 +38,7 @@ export function capeAt(s: Sk): Lay {
       const v = k / DEEP, r = mixn(0, 1, v ** 1.35), z = root0[2] - drop * (v < 0.15 ? v * 0.8 : 0.12 + (v - 0.15) * 1.035), bulge = 4.4 * Math.sin(Math.PI * Math.min(1, v * 1.15)) + 2.2 * Math.min(1, v * 5), shut: V3 = [mixn(root0[0], foot[0], st ? mixn(r, v, st) : r) + round[0] * bulge, mixn(root0[1], foot[1], r) + round[1] * bulge, Math.max(0.9, z)];
       const a = sub(shut, root0), b = at3(mul(torn, span * v), bow, 7 * Math.sin(Math.PI * v) - 7 * v * v), m = mul(slerpish(norm(a), norm(b), open), mixn(len(a), len(b), open));
       // (the slow wave that runs down it as she glides)
-      const sway = q.wv * 0.8 * v ** 1.4 * (1 - open) * Math.sin(q.wp * D - v * 4.2 + c * 0.22), heave = q.wv * 0.45 * v ** 1.6 * (1 - open) * (1 + Math.sin(q.wp * D - v * 4.2 + 1.9 + c * 0.3)), a1 = at3(add(root, m), hL, sway, [0, 0, 1], heave);
+      const sway = q.wv * 0.8 * v ** 1.4 * (1 - open) * Math.sin(q.wp * D - v * 4.2 + c * 0.22), heave = q.wv * 0.45 * v ** 1.6 * (1 - open) * (1 + Math.sin(q.wp * D - v * 4.2 + 1.9 + c * 0.3)), /* (and its two sides beat slowly out and in, so that one sees from before and behind too that she moves) */ beat = q.wv * 1.5 * v ** 1.2 * (1 - open) * st * Math.abs(si) ** 0.6 * Math.sign(si) * (0.75 + Math.sin(q.wp * D - v * 2.6 + (si > 0 ? 0 : 1.1))), a1 = at3(add(root, m), hL, sway + beat, [0, 0, 1], heave);
       line.push(a1); out.push(slerpish(norm(add(round, [0, 0, 0.25])), norm(way(0.72, -e * 0.55, 0.3)), open));
     }
     lines.push(line); outs.push(out);
@@ -47,7 +48,7 @@ export function capeAt(s: Sk): Lay {
   const tail: Plume[] = [], ty = s.q.yaw * 0.3 * D, tF: V3 = s.q.over ? hF : [Math.cos(ty), Math.sin(ty), 0], tL: V3 = s.q.over ? hL : [-tF[1], tF[0], 0];
   const end = (name: string, deg: number, long: number, z0: number, wide: number, k: readonly number[], off: number, down: boolean): void => {
     long *= 1 - 0.8 * Math.max(sm(q.wl), sm(q.wr));
-    const a = (180 - mixn(30 * (1 - q.stream), deg, q.fan)) * D, d = way(Math.cos(a), Math.sin(a), 0, tF, tL), o = at3(at3(s.hip, tF, -4.5), [0, 0, 1], (z0 - 41) * clamp(s.hip[2] / 41, 0.1, 1)), r = at3(o, d, off), z = Math.max(0.4, r[2]);
+    const a = (180 - mixn(30 * (1 - q.stream), deg - 34 * q.stream, q.fan)) * D, d = way(Math.cos(a), Math.sin(a), 0, tF, tL), o = at3(at3(s.hip, tF, -4.5), [0, 0, 1], (z0 - 41) * clamp(s.hip[2] / 41, 0.1, 1)), r = at3(o, d, off), z = Math.max(0.4, r[2]);
     const w = (v: number, p: number): [number, number] => [q.wv * 1.1 * v * Math.sin(q.wp * D - v * 4.6 + deg * 0.02), q.wv * 0.5 * v * (1 + Math.sin(q.wp * D - v * 4.6 + 1.9 + deg * 0.03)) - z * p], pt = (v: number, p: number): V3 => { const [a1, b1] = w(v, p); return at3(at3(r, d, long * v), tL, a1, [0, 0, 1], b1); };
     tail.push({ name, down, wide, up: norm(at3([0, 0, 1], d, 0.3)), line: [r, pt(0.24, k[0]), pt(0.58, k[1]), pt(1, k[2])] });
   };
@@ -68,7 +69,7 @@ export function tilesOn(lines: readonly (readonly V3[])[], outs: readonly (reado
     // (between her two wings is nothing when they are open)
     if (apart && open > 0.3) continue;
     const at = (v: number): V3 => add(mul(along(lines[i], v), 1 - k), mul(along(lines[i + 1], v), k)), o = (v: number): V3 => norm(add(mul(along(outs[i], v), 1 - k), mul(along(outs[i + 1], v), k)), [0, 0, 1]), jut = 0.05 * (rnd(c * 2, r + 1) - 0.5) * (r + 1), a = a0, b = Math.min(1, b0 + jut) - (r === 3 ? 0.05 * ((c * 7) % 3) + here * (spare ? 0.1 : 0) : 0), mid = (a + b) / 2, gap = len(sub(along(lines[i], mid), along(lines[i + 1], mid))), lift = (3 - r) * 0.9 + 0.5;
-    out.push({ name: `wing${i < LEFTS - (k ? 1 : 0) ? 'L' : 'R'}${r}${Math.round(c * 2)}`, wing: true, near: i >= LINES - 4 && here < 0.2, down: Math.round(c) % 2 === 0, wide: mixn(clamp(gap * 0.78, least, most), spare ? 4.2 * Math.min(1, here * 1.6) : clamp(gap * 0.44, 3.2, 4.4), here), up: o(mid), line: [0, 0.34, 0.68, 1].map((v) => { const z = mixn(a, b, v); return at3(at(z), o(z), lift * (1 - 0.35 * v)); }) });
+    out.push({ name: `wing${i < LEFTS - (k ? 1 : 0) ? 'L' : 'R'}${r}${Math.round(c * 2)}`, wing: true, near: i >= LINES - 2 && here < 0.2, down: Math.round(c) % 2 === 0, wide: mixn(clamp(gap * 0.78, least, most), spare ? 4.2 * Math.min(1, here * 1.6) : clamp(gap * 0.44, 3.2, 4.4), here), up: o(mid), line: [0, 0.34, 0.68, 1].map((v) => { const z = mixn(a, b, v); return at3(at(z), o(z), lift * (1 - 0.35 * v)); }) });
   } });
   return out;
 }
@@ -145,7 +146,7 @@ export function hangThrough(m: Through): Hang[] {
       GT[k] += ((r.turn - g.turn) * om * om * 0.7 - 2 * 0.6 * om * GT[k]) * dt;
       G[k] = { at: p, n: r.n, turn: g.turn + GT[k] * dt };
     });
-    if (i >= at0 && (i - at0) % SUB === 0) out.push({ plumes: [...(trained(w.s.q) ? cape.tail : []).map((f, n) => ({ ...f, line: P[LINES + n].map(home) })), ...tilesOn(P.slice(0, LINES).map((r) => r.map(home)), cape.outs, w.s.q)], gown: robeOn(G.map((r) => ({ ...r, at: home(r.at) })), w.s.q) });
+    if (i >= at0 && (i - at0) % SUB === 0) out.push({ plumes: [...(trained(w.s.q) ? cape.tail : []).map((f, n) => ({ ...f, line: P[LINES + n].map(home) })), ...tilesOn(P.slice(0, LINES).map((r) => r.map(home)), cape.outs, w.s.q)], gown: robeOn(G.map((r) => ({ ...r, at: home(r.at) })), w.s.q), cape: P.slice(0, LINES).map((r) => r.map(home)) });
   }
   return out;
 }
