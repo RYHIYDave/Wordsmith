@@ -15,10 +15,10 @@ interface Scene { move: string; side: keyof typeof EIGHT_VIEW; k: number; at: [n
 const SCENES: Record<string, Scene> = {
   stand: { move: 'stand', side: 'frontL', k: 5, at: [185, 152], from: 0, to: 71 },
   walk: { move: 'walk', side: 'frontL', k: 5, at: [250, 128], from: 0, to: 71, goes: WALK_STEP },
-  hew: { move: 'hew', side: 'frontL', k: 4, at: [262, 214], from: 0, to: 103 },
-  roll: { move: 'roll', side: 'sideL', k: 5, at: [308, 150], from: 0, to: 149 },
-  sparks: { move: 'sparks', side: 'frontL', k: 5, at: [235, 138], from: 0, to: 91 },
-  struck: { move: 'struck', side: 'frontL', k: 5, at: [185, 152], from: 0, to: 15, hold: 5 },
+  hew: { move: 'hew', side: 'frontL', k: 4, at: [262, 212], from: 0, to: 103 },
+  roll: { move: 'roll', side: 'sideL', k: 5, at: [292, 150], from: 0, to: 149 },
+  sparks: { move: 'sparks', side: 'frontL', k: 5, at: [245, 127], from: 0, to: 91 },
+  struck: { move: 'struck', side: 'frontL', k: 5, at: [185, 152], from: 0, to: 17, hold: 3 },
   fall: { move: 'fall', side: 'frontL', k: 5, at: [165, 140], from: 0, to: 66, hold: 8 },
 };
 const px = (p: V3, side: Scene['side']): [number, number, number] => project([p[0] * AG_SIZE, p[1] * AG_SIZE, p[2] * AG_SIZE], EIGHT_VIEW[side]) as [number, number, number];
@@ -43,7 +43,7 @@ export function picture(s: Scene, f: number): { d: Uint8Array; w: number; h: num
   else {
     const g = px([st.c[0], st.c[1], 0], s.side), x0 = fx + Math.round(g[0]) - STONE_CANVAS.ax, y0 = fy + Math.round(g[1]) - STONE_CANVAS.ay, own: NonNullable<AgPose['stone']> = { ...st, c: [0, 0, st.c[2]] }, near = px(st.c, s.side)[1] + st.c[2] * AG_SIZE > px(q.pelvis, s.side)[1] + q.pelvis[2] * AG_SIZE;
     shade(floorOf(own, view, SX, SY, STONE_CANVAS), STONE_CANVAS, x0, y0, seen);
-    const it = (): void => lay(paintStone(own, view).px.d as Uint8ClampedArray, STONE_CANVAS, x0, y0);
+    const it = (): void => lay(paintStone(own, view, STONE_CANVAS, { ...own, c: [0, 0, own.r], ax: [0, 1, 0] }).px.d as Uint8ClampedArray, STONE_CANVAS, x0, y0);
     if (near) { him(); it(); } else { it(); him(); }
   }
   return { d: out, w, h };

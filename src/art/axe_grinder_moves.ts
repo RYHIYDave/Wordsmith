@@ -24,17 +24,17 @@ const touch0 = ((): V3 => { const d = sub(contactOf(B), S0.c); return [dot(d, S0
 /** All there is to tell of him at a moment, and how it is in the picture. */
 const BASE = {
   /** His hips' middle; how far all of his trunk leans forward from there, how far his back bends besides; the same to his left; how far hips and chest are turned (to his left). */
-  p: B.pelvis as number[], lean: [0], bend: [0], side: [0, 0], yaw: [0, 0],
+  p: B.pelvis as readonly number[], lean: [0], bend: [0], side: [0, 0], yaw: [0, 0],
   /** His neck forward; where he looks (to his left, down, tilted). */
   nod: [0], look: [B.look.yaw, B.look.pitch, B.look.roll],
   /** His feet: where, how high, the way they point, heel up (+) or toes up (-). */
   fl: [B.ankL[0], B.ankL[1], 0, B.toeL, 0], fr: [B.ankR[0], B.ankR[1], 0, B.toeR, 0],
   /** His shoulders: forward and up of their place. */
-  sl: [0, 0], sr: [0, 0], el: B.elL as number[], er: B.elR as number[],
+  sl: [0, 0], sr: [0, 0], el: B.elL as readonly number[], er: B.elR as readonly number[],
   /** The stone: its middle, the way its face looks, how far it leans, how far it is turned. */
-  st: S0.c as number[], az: [AZ0], tip: [0], roll: [0],
+  st: S0.c as readonly number[], az: [AZ0], tip: [0], roll: [0],
   /** The axe: on the stone (1) and where, or in his right fist: where that is, how far down the haft. */
-  lay: [1], touch: touch0 as number[], at: [B.axe.at], rh: add(B.axe.eye, mul(B.axe.way, -B.axe.hold)) as number[], way: B.axe.way as number[], out: B.axe.out as number[], hold: [B.axe.hold],
+  lay: [1], touch: touch0 as readonly number[], at: [B.axe.at], rh: add(B.axe.eye, mul(B.axe.way, -B.axe.hold)) as readonly number[], way: B.axe.way as readonly number[], out: B.axe.out as readonly number[], hold: [B.axe.hold],
   /** His left hand: on the stone's grip, on the haft (`hh` down it), by itself (where, which way, how far open). */
   lw: [1, 0, 0], hh: [84], lh: [34, 46, 48], lbar: [0.8, -0.55, -0.1], open: [0],
   /** His right one, when it has let go; the axe then. */
@@ -49,7 +49,7 @@ export function keyed(keys: readonly (readonly [number, Ch])[]): (f: number) => 
     const ks = keys.filter(([, c]) => c[k as keyof Ch] !== undefined), at = ks.map(([t]) => t), v = ks.map(([, c]) => c[k as keyof Ch] as readonly number[]);
     return [k, at, v] as const;
   });
-  return (f) => Object.fromEntries(tracks.map(([k, at, v]) => [k, at.length ? (BASE[k as keyof Ch] as number[]).map((_, i) => along1(at, v.map((x) => x[i]), f)) : BASE[k as keyof Ch]])) as Full;
+  return (f) => Object.fromEntries(tracks.map(([k, at, v]) => [k, at.length ? (BASE[k as keyof Ch] as readonly number[]).map((_, i) => along1(at, v.map((x) => x[i]), f)) : BASE[k as keyof Ch]])) as unknown as Full;
 }
 
 const J0: readonly V3[] = [B.pelvis, B.waist, B.ribs, B.chest, B.yoke, B.neck, B.head];
@@ -170,7 +170,7 @@ const walking = (f: number): Full => {
   const k = f / WALK, s = (lag: number): number => Math.sin((k + lag) * 2 * Math.PI), c2 = (lag: number): number => Math.cos((k + lag) * 4 * Math.PI);
   // (his left foot comes down at k = 0, his right one at a half; at a quarter of the way he stands over his left)
   const up = -1.5 * c2(-0.045), sway = 3.2 * s(-0.03), load = -1.9 * c2(-0.13);
-  return { ...BASE, p: [-3, sway, 47.6 + up], lean: [5], bend: [3], side: [-1.5 * s(-0.02), 2.6 * s(-0.06)], yaw: [-6 * Math.cos(k * 2 * Math.PI), 4 * Math.cos((k - 0.05) * 2 * Math.PI)], nod: [-3], look: [6, 14, 0],
+  return { ...BASE, p: [-3, sway, 46.5 + up], lean: [5], bend: [3], side: [-1.5 * s(-0.02), 2.6 * s(-0.06)], yaw: [-6 * Math.cos(k * 2 * Math.PI), 4 * Math.cos((k - 0.05) * 2 * Math.PI)], nod: [-3], look: [6, 14, 0],
     fl: foot(k, 18, 10), fr: foot(k + 0.5, -19, -9), sl: [0, 1.2 * c2(-0.16)], sr: [0, 0.8 * c2(-0.14)],
     st: [S0.c[0] + 2 - 3.4 * Math.cos((k - 0.1) * 2 * Math.PI), S0.c[1] - 4 + 2.2 * s(-0.14), S0.c[2] - 1 + load], roll: [0], at: [B.axe.at] };
 };
@@ -183,32 +183,33 @@ const hewing = keyed([
   // (the axe comes off the rim, he goes down to his left with the stone)
   [3, { p: [-5, 2, 48.5], lay: [0.25], way: [0.05, 0.8, 0.55], out: [0.1, 0.35, -0.9], rh: [34, -13, 54] }],
   [6, { p: [-4, 6, 45], lay: [0], way: [0.42, 0.52, 0.66], out: [0.55, 0.25, -0.75], rh: [32, -20, 60], look: [34, 32, 2], side: [6, 9], lean: [10], bend: [8], yaw: [6, 12], az: [AZ0], st: [6, 82, 40] }],
-  [11, { p: [-3, 9, 41.5], st: DOWN as number[], lean: [15], bend: [11], side: [9, 13], yaw: [8, 16], look: [42, 40, 3], sl: [2, -4], lw: [1, 0, 0], open: [0], roll: [0], way: [0.6, 0.42, 0.66], rh: [31, -24, 62] }],
+  [11, { p: [-3, 9, 41.5], st: DOWN as readonly number[], lean: [15], bend: [11], side: [9, 13], yaw: [8, 16], look: [42, 40, 3], sl: [2, -4], lw: [1, 0, 0], open: [0], roll: [0], way: [0.6, 0.42, 0.66], rh: [31, -24, 62] }],
   [14, { p: [-3, 8.5, 42], hold: [104], lw: [1, 0, 0], roll: [0.07], open: [0.1], look: [38, 36, 3] }],
   // (lets it go, and gets up; left hand to the haft; his weight to the back)
-  [17, { st: DOWN as number[], roll: [-0.05], lw: [0.2, 0.15, 0.65], lh: [22, 42, 46], open: [0.8] }],
-  [20, { p: [-7, 3, 46.5], lean: [5], bend: [4], side: [3, 3], yaw: [-2, -2], look: [8, 16, 0], sl: [0, 0], lw: [0, 1, 0], hold: [115], hh: [94], open: [0], roll: [0.03], rh: [29, -11, 64], way: [0.84, 0.16, 0.52], out: [0.45, 0, -0.9] }],
+  [17, { st: DOWN as readonly number[], roll: [-0.05], lw: [0.2, 0.15, 0.65], lh: [22, 42, 46], open: [0.8] }],
+  [20, { p: [-7, 3, 46.5], lean: [5], bend: [4], side: [3, 3], yaw: [-2, -2], look: [8, 16, 0], sl: [0, 0], lw: [0, 1, 0], hold: [108], hh: [90], open: [0], roll: [0.03], rh: [29, -11, 64], way: [0.84, 0.16, 0.52], out: [0.45, 0, -0.9] }],
   [23, { p: [-10, 1, 47.5], roll: [0], lean: [-1], rh: [26, -7, 74], way: [0.8, 0.08, 0.6], out: [0.5, 0, -0.85], yaw: [-5, -6], look: [2, 12, 0], fr: [0, -25, 0, -6, 0] }],
   // (up, in front of him and over; hips go back, chest opens, both arms long)
-  [29, { p: [-14, 1, 49], lean: [-6], bend: [-5], rh: [13, -4, 125], way: [0.34, 0.02, 0.94], out: [0.95, 0, -0.3], sl: [1, 7], sr: [1, 4], look: [0, 4, 0], hh: [95], nod: [6], fr: [-3, -24, 0, -8, 0], el: [0.2, 0.7, 0.1], er: [0.2, -0.8, 0.1] }],
-  [33, { p: [-16, 1, 48.6], lean: [-9], bend: [-9], side: [0, 0], yaw: [-7, -9], rh: [-1, -3, 142], way: [-0.08, 0, 1], out: [1, 0, 0.1], sl: [0, 9], sr: [0, 6], look: [0, 2, 0], nod: [12] }],
+  [29, { p: [-14, 1, 49], lean: [-6], bend: [-5], rh: [13, -4, 125], way: [0.34, 0.02, 0.94], out: [0.95, 0, -0.3], sl: [1, 9], sr: [1, 8], look: [0, 6, 0], hh: [92], nod: [6], fr: [-3, -24, 0, -8, 0], el: [0.2, 0.7, 0.1], er: [0.2, -0.8, 0.1] }],
+  [33, { p: [-16, 1, 48.6], lean: [-9], bend: [-9], side: [0, 0], yaw: [-7, -9], rh: [0, -3, 147], way: [-0.08, 0, 1], out: [1, 0, 0.1], sl: [0, 14], sr: [0, 12], look: [0, 8, 0], nod: [12] }],
   // (the beat: he strains, and his hips and his right foot are on their way already)
-  [37, { p: [-13, 0, 48.4], lean: [-10], bend: [-13], yaw: [-4, -9], rh: [-5, -3, 142], way: [-0.17, 0, 0.98], out: [1, 0, 0.17], hh: [98], sl: [1, 10], sr: [-1, 7], fr: [4, -24, 6, -7, 14], fl: [-9, 20, 0, 20, 0], look: [0, 6, 0], nod: [14] }],
-  [38, { p: [-1, 0, 46.5], lean: [6], bend: [2], yaw: [5, 0], rh: [37, -4, 134], hh: [102], way: [0.72, 0.02, 0.69], out: [0.69, 0, -0.72], fr: [18, -23, 5, -6, -8], fl: [-9, 20, 0, 20, 10], look: [0, 16, 0], nod: [8], sl: [6, 4], sr: [6, 2] }],
-  [39, { p: [9, -1, 41.5], lean: [21], bend: [19], yaw: [7, 6], rh: [53, -7, 55], way: [0.945, 0.04, -0.32], out: [-0.32, 0, -0.95], fr: [25, -23, 0, -6, 0], fl: [-9, 20, 0, 20, 20], look: [0, 28, 0], nod: [0], sl: [7, -3], sr: [7, -4], hh: [94], el: [0.1, 0.9, 0.3], er: [-0.1, -0.9, 0.3] }],
+  [37, { p: [-13, 0, 48.4], lean: [-10], bend: [-13], yaw: [-4, -9], rh: [-3, -3, 148], way: [-0.17, 0, 0.98], out: [1, 0, 0.17], hh: [89], sl: [1, 15], sr: [0, 14], fr: [4, -24, 6, -7, 14], hold: [103], fl: [-9, 20, 0, 20, 0], look: [0, 12, 0], nod: [12] }],
+  [38, { p: [-1, 0, 46.5], lean: [6], bend: [2], yaw: [5, 0], rh: [41, -4, 137], hold: [113], hh: [100], way: [0.72, 0.02, 0.69], out: [0.69, 0, -0.72], fr: [18, -23, 5, -6, -8], fl: [-9, 20, 0, 20, 10], look: [0, 16, 0], nod: [8], sl: [6, 4], sr: [6, 2] }],
+  [39, { p: [7, -1, 40], lean: [17], bend: [13], yaw: [7, 6], rh: [45, -7, 55], way: [0.945, 0.04, -0.32], out: [-0.32, 0, -0.95], fr: [22, -23, 0, -6, 0], fl: [-9, 20, 0, 20, 20], look: [0, 28, 0], nod: [0], sl: [7, -3], sr: [7, -4], hold: [115], hh: [94], el: [0.1, 0.9, 0.3], er: [-0.1, -0.9, 0.3] }],
   // (his weight sinks onto it)
-  [43, { p: [13, -1, 38.4], lean: [26], bend: [24], rh: [55, -8, 48], way: [0.955, 0.04, -0.255], out: [-0.255, 0, -0.97], look: [0, 30, 0], sl: [7, -4], sr: [7, -5], fl: [-9, 20, 0, 20, 24] }],
-  [55, { p: [12, -1, 39], lean: [25], bend: [23.5], rh: [55, -8, 49], way: [0.955, 0.04, -0.26], look: [0, 26, 0] }],
+  [43, { p: [10, -1, 36.8], lean: [21], bend: [16], rh: [47, -8, 48], way: [0.955, 0.04, -0.255], out: [-0.255, 0, -0.97], look: [0, 30, 0], sl: [7, -4], sr: [7, -5], fl: [-9, 20, 0, 20, 24] }],
+  [49, { p: [10.2, -1, 37.6], lean: [20.5], bend: [14], sl: [7, -1], sr: [7, -2], look: [0, 25, 1.5] }],
+  [55, { sl: [7, -4], sr: [7, -5], p: [9, -1, 37.4], lean: [20], bend: [15.5], rh: [47, -8, 49], way: [0.955, 0.04, -0.26], look: [0, 26, 0] }],
   // (a wrench that does not do it, then the heave, out of his legs)
-  [58, { p: [7, -1, 40.6], lean: [21], bend: [20], rh: [52, -8, 55], way: [0.945, 0.04, -0.32], out: [-0.32, 0, -0.95], look: [0, 30, 1] }],
-  [61, { p: [12, -1, 39], lean: [25], bend: [24], rh: [55, -8, 49], way: [0.955, 0.04, -0.26], out: [-0.26, 0, -0.97], look: [0, 30, 0] }],
-  [67, { p: [3, 0, 44.5], lean: [10], bend: [9], rh: [46, -11, 64], way: [0.94, 0.06, 0.02], out: [0.02, 0, -1], look: [0, 22, 0], sl: [2, 0], sr: [2, 0], fl: [-9, 20, 0, 20, 8], fr: [25, -23, 0, -6, 0], nod: [0] }],
-  [72, { p: [-1, 2, 47], lean: [7], bend: [5], yaw: [2, 2], side: [0, 0], rh: [36, -15, 66], way: [0.84, 0.18, 0.44], out: [0.44, 0.05, -0.9], look: [10, 18, 0], fl: [-9, 20, 0, 20, 0], fr: [18, -24, 4.5, -6, 6], lw: [0, 1, 0], hold: [115], hh: [94], open: [0] }],
+  [58, { p: [7, -1, 39.4], lean: [15], bend: [13], rh: [45, -8, 55], way: [0.945, 0.04, -0.32], out: [-0.32, 0, -0.95], look: [0, 30, 1] }],
+  [61, { p: [9, -1, 37.4], lean: [20], bend: [16], rh: [47, -8, 49], way: [0.955, 0.04, -0.26], out: [-0.26, 0, -0.97], look: [0, 30, 0] }],
+  [67, { p: [3, 0, 44.5], lean: [10], bend: [9], rh: [46, -11, 64], way: [0.94, 0.06, 0.02], out: [0.02, 0, -1], look: [0, 22, 0], sl: [2, 0], sr: [2, 0], fl: [-9, 20, 0, 20, 8], fr: [22, -23, 0, -6, 0], nod: [0], hold: [115], hh: [94] }],
+  [72, { p: [-1, 2, 47], lean: [7], bend: [5], yaw: [2, 2], side: [0, 0], rh: [36, -15, 66], way: [0.84, 0.18, 0.44], out: [0.44, 0.05, -0.9], look: [10, 18, 0], fl: [-9, 20, 0, 20, 0], fr: [18, -24, 4.5, -6, 6], lw: [0, 1, 0], hold: [108], hh: [90], open: [0] }],
   [77, { p: [-4, 5, 46.5], fr: [2, -25, 3, -6, -6], lw: [0.3, 0.1, 0.7], lh: [22, 44, 46], lean: [9], bend: [7], side: [5, 7], yaw: [5, 9], look: [32, 30, 2], open: [0.9], way: [0.6, 0.42, 0.66], out: [0.55, 0.2, -0.8], rh: [31, -23, 62] }],
   [80, { hold: [104], hh: [84], fr: [0, -25, 0, -6, 0] }],
   // (down to it, his hand round the grip; up with it, out of his back)
-  [83, { p: [-3, 9, 42], lean: [15], bend: [11], side: [9, 13], yaw: [8, 16], look: [42, 38, 3], sl: [2, -4], lw: [1, 0, 0], open: [0], el: B.elL as number[], er: B.elR as number[], st: DOWN as number[] }],
-  [86, { p: [-4, 8, 43], st: DOWN as number[], way: [0.5, 0.5, 0.68], out: [0.5, 0.2, -0.8], rh: [32, -20, 62] }],
+  [83, { p: [-3, 9, 42], lean: [15], bend: [11], side: [9, 13], yaw: [8, 16], look: [42, 38, 3], sl: [2, -4], lw: [1, 0, 0], open: [0], el: B.elL as readonly number[], er: B.elR as readonly number[], st: DOWN as readonly number[] }],
+  [86, { p: [-4, 8, 43], st: DOWN as readonly number[], way: [0.5, 0.5, 0.68], out: [0.5, 0.2, -0.8], rh: [32, -20, 62] }],
   [94, { p: [-8, 0, 49.4], lean: [-2], bend: [-1], side: [-3, -3], yaw: [0, 2], look: [24, 26, 1], sl: [0, 2], st: [3, 85, 47.5], lay: [0], way: [0.1, 0.78, 0.55], out: [0, 0.35, -0.92], rh: [34, -13, 58] }],
   [98, { lay: [0.3], st: [2, 84, 43] }],
   [HEW, BASE],
@@ -233,51 +234,51 @@ const AWAY = Array.from({ length: CAUGHT - OFF + 1 }, (_, i) => {
   let az = 0, n = 0; for (let j = -7; j <= 7; j++) { const w = 8 - Math.abs(j); az += head(clamp(OFF + i + j, OFF + 1, CAUGHT - 1)) * w; n += w; }
   return az / n;
 });
-const flying = (f: number): { st: V3; az: number; tip: number } => { const i = clamp(f - OFF, 0, CAUGHT - OFF - 1e-6), j = Math.floor(i), az = mixn(AWAY[j], AWAY[j + 1], i - j) * ease(i / 5) * ease((CAUGHT - OFF - i) / 8), turning = mixn(AWAY[Math.min(j + 3, AWAY.length - 1)], AWAY[Math.max(0, j - 3)], 0) - AWAY[Math.max(0, j - 3)], tip = clamp(-turning * 0.9, -9, 9), p = wayOut(f); return { st: [p[0], p[1], S0.r * Math.cos(tip * D) + S0.half * Math.abs(Math.sin(tip * D))], az: 90 + az, tip }; };
-const WAITS: Ch = { p: [0, 2, 45.5], lean: [11], bend: [8], side: [0, 1], yaw: [2, 4], nod: [-2], sl: [1, 0], sr: [0, -1], fl: [-10, 21, 0, 22, 0], fr: [18, -23, 0, -8, 0], lw: [0, 0, 1], lh: [40, 46, 44], lbar: [0.75, -0.6, 0.2], open: [1], rh: [14, -58, 46], way: [0.95, -0.14, -0.04], out: [0, 0.05, -1], hold: [62] };
+const flying = (f: number): { st: V3; az: number; tip: number } => { const i = clamp(f - OFF, 0, CAUGHT - OFF - 1e-6), j = Math.floor(i), az = mixn(AWAY[j], AWAY[j + 1], i - j) * ease(i / 5) * ease((CAUGHT - OFF - i) / 8), turning = mixn(AWAY[Math.min(j + 3, AWAY.length - 1)], AWAY[Math.max(0, j - 3)], 0) - AWAY[Math.max(0, j - 3)], tip = clamp(-turning * 0.9, -9, 9), p = wayOut(f); return { st: [p[0], p[1], S0.r * Math.cos(tip * D) + S0.half * Math.abs(Math.sin(tip * D))], az: 91 + az, tip }; };
+const WAITS: Ch = { p: [2, 1, 46.4], lean: [7], bend: [6], side: [0, 1], yaw: [2, 5], nod: [-2], sl: [2, 0], sr: [0, -1], fl: [-10, 21, 0, 22, 0], fr: [18, -23, 0, -8, 0], lw: [0, 0, 1], lh: [60, 46, 60], lbar: [0.75, -0.6, 0.2], open: [1], rh: [10, -50, 40], way: [0.95, -0.14, -0.04], out: [0, 0.05, -1], hold: [62] };
 const rolling0 = keyed([
-  [0, { ...BASE, el: B.elL as number[] }],
+  [0, { ...BASE, el: B.elL as readonly number[] }],
   // (the axe off the stone and over to his right side, his fist sliding up to where it hangs level)
   [3, { lay: [0.2], way: [0.1, 0.8, 0.55], out: [0.1, 0.3, -0.92], rh: [35, -14, 55] }],
   [7, { p: [-6, 1, 48], lay: [0], way: [0.62, 0.5, 0.45], out: [0.35, 0.1, -0.9], rh: [36, -28, 60], hold: [98], st: [4, 78, 43], az: [68], lean: [5], bend: [5], yaw: [4, 6], side: [0, 1], look: [6, 16, 0] }],
-  [7.5, { er: B.elR as number[] }],
+  [7.5, { er: B.elR as readonly number[] }],
   [12, { way: [0.9, 0.05, 0.05], out: [0.05, 0.05, -1], rh: [22, -48, 52], hold: [66], er: [-0.4, -0.5, -0.8] }],
   // (back: hips, chest, arm, stone; his weight on his left foot)
   [15, { p: [-11, 5, 46], lean: [4], bend: [4], side: [2, 2], yaw: [14, 22], st: [-28, 66, 50], az: [88], look: [-4, 14, 0], fr: [0, -25, 0, -6, 0], sl: [0, 0] }],
   [18, { rh: [17, -50, 50], way: [0.94, -0.16, -0.06], out: [0, 0, -1], hold: [62] }],
-  [21, { p: [-15, 7, 43.5], lean: [8], bend: [5], side: [2, 2], yaw: [22, 36], st: [-60, 64, 69], az: [90], look: [-8, 14, 0], sl: [-5, 2], nod: [-4], fr: [3, -25, 0, -6, 0] }],
-  [26, { p: [-15, 7, 42.5], lean: [9], bend: [5], yaw: [23, 41], st: [-69, 63, 80], az: [90], look: [-10, 14, 0], sl: [-6, 3], fr: [6, -24.5, 2, -7, 4], fl: [-9, 20, 0, 20, 0] }],
+  [21, { p: [-15, 7, 43.5], lean: [8], bend: [5], side: [2, 2], yaw: [22, 36], st: [-60, 64, 69], az: [91], look: [-8, 14, 0], sl: [-5, 2], nod: [-4], fr: [3, -25, 0, -6, 0] }],
+  [26, { p: [-15, 7, 42.5], lean: [9], bend: [5], yaw: [23, 41], st: [-69, 63, 80], az: [91], look: [-10, 14, 0], sl: [-6, 3], fr: [6, -24.5, 2, -7, 4], fl: [-9, 20, 0, 20, 0] }],
   [28, { p: [-7, 5, 41.5], yaw: [12, 32], lean: [14], bend: [7], st: [-60, 63, 70], fr: [20, -24, 4, -8, -8] }],
   [29, { st: [-40, 62, 52], yaw: [6, 22] }],
-  [30, { p: [4, 3, 39], yaw: [-1, 9], lean: [22], bend: [11], st: [-10, 61, 35], fr: [28, -23, 0, -8, 0], sl: [0, -3], side: [2, 6], look: [0, 18, 0], nod: [-4] }],
+  [30, { p: [4, 3, 42], yaw: [-1, 9], lean: [12], bend: [6], st: [-10, 61, 35], fr: [28, -23, 0, -8, 0], sl: [0, -3], side: [2, 6], look: [0, 18, 0], nod: [-4] }],
   [31, { st: [22, 60, 30] }],
-  [OFF, { p: [13, 1, 37], yaw: [-9, -14], lean: [27], bend: [14], side: [2, 7], rh: [12, -72, 50], st: [50, 60, 30], az: [90], sl: [6, -5], fl: [-9, 20, 0, 20, 16], lw: [1, 0, 0], lh: [62, 40, 32], open: [0.2], lbar: [1, 0, 0.1], look: [2, 20, 0] }],
+  [OFF, { p: [13, 2, 40.5], yaw: [-9, -14], lean: [14], bend: [7], side: [3, 11], rh: [12, -72, 50], st: [50, 60, 30], az: [91], sl: [6, -5], fl: [-9, 20, 0, 20, 16], lw: [1, 0, 0], lh: [62, 40, 32], open: [0.2], lbar: [1, 0, 0.1], look: [2, 20, 0] }],
   // (after it with the arm, over his front foot; then he stands and waits)
   [33, { lw: [0.3, 0, 0.7], open: [0.8] }],
   [34, { lw: [0, 0, 1], lh: [80, 40, 44], open: [1] }],
-  [39, { p: [18, 0, 39.5], yaw: [-14, -24], lean: [27], bend: [13], lh: [92, 34, 74], lbar: [0.7, -0.6, 0.4], sl: [8, 0], side: [1, 2], fl: [-9, 20, 2, 20, 30], fr: [28, -23, 0, -8, 0], nod: [-10] }],
-  [47, { p: [12, 1, 43], yaw: [-7, -11], lean: [18], bend: [10], lh: [70, 40, 62], sl: [3, 1], fl: [-9, 20, 0, 20, 12], rh: [16, -62, 48], nod: [-6], lbar: [0.7, -0.65, 0.3] }],
+  [39, { p: [16, 0, 42.5], yaw: [-14, -24], lean: [15], bend: [8], lh: [92, 34, 74], lbar: [0.7, -0.6, 0.4], sl: [8, 0], side: [1, 2], fl: [-9, 20, 2, 20, 30], fr: [28, -23, 0, -8, 0], nod: [-10] }],
+  [47, { p: [12, 1, 43], yaw: [-7, -11], lean: [13], bend: [7], lh: [74, 42, 66], sl: [3, 1], fl: [-9, 20, 0, 20, 12], rh: [14, -62, 46], nod: [-6], lbar: [0.7, -0.65, 0.3] }],
   [60, { ...WAITS, fr: [28, -23, 0, -8, 0] }],
-  [76, { ...WAITS, p: [1, 2, 44.8], lh: [41, 46, 42.6], fr: [28, -23, 0, -8, 0], lean: [12] }],
+  [76, { ...WAITS, p: [3, 1, 45.7], lh: [61, 46, 58.2], fr: [28, -23, 0, -8, 0], lean: [8] }],
   [92, { ...WAITS, fr: [28, -23, 0, -8, 0] }],
   // (it comes: his hand goes out to it, he sets himself)
-  [104, { p: [8, 3, 42], lean: [20], bend: [11], yaw: [-4, -12], lh: [84, 41, 38], lbar: [1, 0, 0], open: [1], sl: [6, -2], lw: [0, 0, 1], fl: [-10, 21, 0, 22, 6], fr: [28, -23, 0, -8, 0], rh: [14, -64, 46], nod: [-6] }],
+  [104, { p: [9, 3, 43], lean: [12], bend: [7], yaw: [-4, -12], lh: [84, 41, 38], lbar: [1, 0, 0], open: [1], sl: [6, -2], lw: [0, 0, 1], fl: [-10, 21, 0, 22, 6], fr: [28, -23, 0, -8, 0], rh: [14, -58, 42], nod: [-6] }],
   [108, { lw: [0.15, 0, 0.85], lh: [78, 40, 32], open: [0.8] }],
-  [CAUGHT, { p: [11, 3, 40.5], lean: [24], bend: [13], yaw: [-5, -14], lw: [1, 0, 0], open: [0], sl: [7, -3], nod: [-4] }],
+  [CAUGHT, { p: [12, 3, 41.5], lean: [14], bend: [7], side: [3, 8], yaw: [-5, -14], lw: [1, 0, 0], open: [0], sl: [7, -3], nod: [-4] }],
   // (its weight goes into him, arm, shoulder, hips; he gives, and leans against it)
-  [115, { p: [1, 3, 41], lean: [18], bend: [14], yaw: [3, 10], sl: [-3, -1], side: [2, 4], look: [26, 30, 0], nod: [0], fl: [-16, 21, 0, 22, 0] }],
-  [121, { p: [7, 4, 39.5], lean: [27], bend: [15], yaw: [1, 2], sl: [4, -4], side: [3, 6], look: [30, 34, 0], fl: [-16, 21, 0, 22, 10], fr: [28, -23, 0, -8, 0] }],
-  [126, { p: [6, 4, 39.8], lean: [26], bend: [15], lay: [0], st: [39, 60, 30], az: [90], rh: [18, -62, 48], way: [0.94, -0.12, -0.03], out: [0, 0, -1], hold: [62], el: B.elL as number[], er: [-0.4, -0.5, -0.8] }],
+  [115, { p: [2, 3, 41.5], lean: [9], bend: [9], yaw: [3, 10], sl: [-3, -1], side: [2, 4], look: [26, 30, 0], nod: [0], fl: [-16, 21, 0, 22, 0] }],
+  [121, { p: [11, 4, 40.5], lean: [17], bend: [9], yaw: [1, 2], sl: [4, -4], side: [3, 8], look: [30, 34, 0], fl: [-16, 21, 0, 22, 10], fr: [28, -23, 0, -8, 0] }],
+  [126, { p: [10, 4, 40.8], lean: [16], bend: [9], lay: [0], st: [39, 60, 30], az: [91], rh: [18, -62, 48], way: [0.94, -0.12, -0.03], out: [0, 0, -1], hold: [62], el: B.elL as readonly number[], er: [-0.4, -0.5, -0.8] }],
   // (up with it, and the axe back on its rim)
   [133, { p: [-4, 2, 46], lean: [8], bend: [7], yaw: [4, 6], side: [0, 1], st: [26, 74, 42], az: [72], fl: [-9, 20, 0, 20, 0], fr: [16, -24, 4.5, -7, 6], rh: [34, -34, 58], way: [0.72, 0.38, 0.42], out: [0.3, 0.1, -0.9], hold: [90], sl: [0, 0], look: [20, 26, 0] }],
-  [140, { p: [-7, 0, 49], lean: [0], bend: [1], side: [-2, -2], st: [5, 84, 47], az: [AZ0], fr: [0, -25, 0, -6, 0], rh: [36, -14, 60], way: [0.16, 0.78, 0.55], out: [0, 0.3, -0.92], hold: [104], er: B.elR as number[] }],
+  [140, { p: [-7, 0, 49], lean: [0], bend: [1], side: [-2, -2], st: [5, 84, 47], az: [AZ0], fr: [0, -25, 0, -6, 0], rh: [36, -14, 60], way: [0.16, 0.78, 0.55], out: [0, 0.3, -0.92], hold: [104], er: B.elR as readonly number[] }],
   [144, { lay: [0.3] }],
-  [ROLL, { ...BASE, el: B.elL as number[] }],
+  [ROLL, { ...BASE, el: B.elL as readonly number[] }],
 ]);
 const rolling = (f: number): Full => {
   const c = rolling0(f);
   if (f > OFF && f < CAUGHT) { const s = flying(f), to = sub(s.st, [c.p[0] + 22, 0, 0]), k = ease((f - OFF - 2) / 8), yaw = clamp(Math.atan2(to[1], to[0]) / D, -40, 40), down = clamp(Math.atan2(72, Math.hypot(to[0], to[1])) / D, 8, 36); return { ...c, st: s.st, az: [s.az], tip: [s.tip], roll: [turned(f)], look: [mixn(c.look[0], yaw, k), mixn(c.look[1], down, k), 0] }; }
-  if (f >= CAUGHT && f < 126) { const k = clamp((f - CAUGHT) / 12); return { ...c, st: [39 + 29 * (1 - k) ** 2.4, mixn(58, 60, k), 30], az: [90], roll: [turned(f)] }; }
+  if (f >= CAUGHT && f < 126) { const k = clamp((f - CAUGHT) / 12); return { ...c, st: [39 + 29 * (1 - k) ** 2.4, mixn(58, 60, k), 30], az: [91], roll: [turned(f)] }; }
   return { ...c, roll: [turned(f)] };
 };
 /** From when to when the stone is a picture by itself. */
@@ -295,16 +296,16 @@ const sparking0 = keyed([
   // (the blade lifted high over the stone, which runs the faster; he leans away from it)
   [16, { p: [-9, -1, 48.8], st: [47, 52, 46], az: [90], lean: [-4], bend: [-4], side: [0, -2], yaw: [-2, -9], look: [14, 28, 0], rh: [30, -24, 130], way: [0.02, 0.84, 0.54], out: [0.1, 0.52, -0.85], sl: [5, 0], sr: [2, 6], touch: [0, 27.5, 12], at: [0], fl: [-9, 20, 0, 20, 0], nod: [5] }],
   [22, { p: [-10, -1, 49], lean: [-7], bend: [-6], rh: [27, -24, 138], way: [0, 0.84, 0.54], fl: [-3, 21, 4, 17, 2], st: [47, 52, 47], look: [14, 30, 0], sr: [1, 9], lay: [0] }],
-  [PRESS[0], { p: [1, 1, 45], lean: [13], bend: [12], side: [0, 3], yaw: [0, 2], lay: [1], way: [0.07, 0.87, 0.44], out: [0.02, 0.3, -0.95], sl: [3, 0], sr: [6, 2], look: [18, 36, 0], nod: [4], fr: [0, -25, 0, -6, 8], st: [55, 50, 45], fl: [12, 22, 0, 14, 0] }],
-  [32, { p: [6, 2, 43], lean: [17], bend: [15], side: [1, 4], st: [55, 50, 44], look: [18, 38, 0], fr: [0, -25, 0, -6, 14] }],
-  [PRESS[1], { p: [9, 2, 42], lean: [19], bend: [17], side: [1, 5], lay: [1], st: [56, 50, 43], look: [18, 40, 0], sl: [3, 0], sr: [7, 1], fr: [0, -25, 0, -6, 18] }],
+  [PRESS[0], { p: [5, 1, 43.5], lean: [9], bend: [8], side: [0, 3], yaw: [0, 2], lay: [1], way: [0.07, 0.87, 0.44], out: [0.02, 0.3, -0.95], sl: [3, 0], sr: [6, 2], look: [18, 36, 0], nod: [4], fr: [-12, -25, 0, -12, 8], st: [55, 50, 45], fl: [12, 22, 0, 14, 0] }],
+  [32, { p: [11, 2, 43], lean: [11], bend: [9], side: [1, 4], st: [55, 50, 44], look: [18, 36, 0], fr: [-12, -25, 0, -12, 16] }],
+  [PRESS[1], { p: [14, 2, 42], lean: [13], bend: [11], side: [1, 5], lay: [1], st: [56, 50, 43], look: [18, 37, 0], sl: [3, 0], sr: [7, 1], fr: [-12, -25, 0, -12, 21] }],
   [59, { lay: [0.5], rh: [54, -40, 56] }],
-  [63, { p: [1, 1, 44.4], lean: [11], bend: [13], lay: [0], rh: [48, -36, 58], way: [0.08, 0.8, 0.58], out: [0.05, 0.4, -0.9], fr: [0, -25, 0, -6, 4], st: [50, 52, 44], look: [14, 34, 0], sr: [2, -2], sl: [0, -2] }],
+  [63, { p: [3, 1, 44], lean: [8], bend: [10], lay: [0], rh: [48, -36, 58], way: [0.08, 0.8, 0.58], out: [0.05, 0.4, -0.9], fr: [-12, -25, 0, -12, 6], st: [50, 52, 44], look: [14, 34, 0], sr: [2, -2], sl: [0, -2] }],
   // (out of breath: his shoulders go up once, and down)
   [69, { p: [-5, 1, 47.4], lean: [6], bend: [5], st: [36, 62, 44], az: [82], sl: [0, 4], sr: [0, 4], look: [10, 22, 0], rh: [40, -30, 60], fl: [12, 22, 0, 14, 0], nod: [0], side: [0, 1] }],
-  [76, { p: [-4, 1, 46.4], lean: [8], bend: [9], st: [22, 72, 42.5], az: [70], sl: [0, -2], sr: [0, -2], look: [12, 30, 0], rh: [36, -24, 57], way: [0.06, 0.82, 0.56], out: [0, 0.35, -0.92], fl: [12, 22, 0, 14, 0], touch: [0, 27.5, 12], at: [0] }],
-  [81, { fl: [1, 21, 3, 17, 4], touch: touch0 as number[], at: [B.axe.at], lay: [0] }],
-  [85, { fl: [-9, 20, 0, 20, 0], st: [3, 84, 45], az: [AZ0], rh: [34, -13, 55], lay: [0.2] }],
+  [76, { p: [-4, 1, 46.4], lean: [8], bend: [9], st: [22, 72, 42.5], az: [70], sl: [0, -2], sr: [0, -2], look: [12, 30, 0], rh: [36, -24, 57], way: [0.06, 0.82, 0.56], out: [0, 0.35, -0.92], fl: [12, 22, 0, 14, 0], touch: [0, 27.5, 12], at: [0], fr: [-12, -25, 0, -12, 0] }],
+  [81, { fl: [1, 21, 3, 17, 4], fr: [-12, -25, 0, -12, 0], touch: touch0 as readonly number[], at: [B.axe.at], lay: [0] }],
+  [85, { fl: [-9, 20, 0, 20, 0], fr: [-8, -25, 3, -10, 6], st: [3, 84, 45], az: [AZ0], rh: [34, -13, 55], lay: [0.2] }],
   [SPARKS, BASE],
 ]);
 const sparking = (f: number): Full => { const c = sparking0(f), k = ease((f - PRESS[0]) / 4) * (1 - ease((f - PRESS[1] + 3) / 4)), t = 0.55 * k * Math.sin(f * 1.9); return { ...c, roll: [whirled(f)], p: [c.p[0] + 0.5 * t, c.p[1], c.p[2] + 0.4 * t], sr: [c.sr[0], c.sr[1] + t] }; };
@@ -317,11 +318,11 @@ const blast = (f: number): More => {
 };
 
 // ---- STRUCK: his head and chest go back, the stone swings on his arm, the blade jumps off it; he is back at once ----
-const STRUCK = 15;
+const STRUCK = 17;
 const struck = keyed([
   [0, BASE],
-  [2.5, { p: [-11, -2, 47.4], lean: [-7], bend: [-9], side: [-2, -6], yaw: [-5, -13], look: [-10, 4, -9], nod: [-10], st: [8, 86, 46], roll: [0.12], lay: [0], rh: [31, -17, 58], way: [-0.02, 0.8, 0.6], out: [-0.1, 0.4, -0.9], sl: [3, 3], sr: [-3, 3] }],
-  [7, { p: [-7, 1, 47.2], lean: [6], bend: [6], side: [1, 2], yaw: [2, 5], look: [20, 28, 3], nod: [5], st: [-2, 83, 42.5], roll: [-0.06], rh: [33, -13, 52], way: [-0.1, 0.85, 0.5], out: [-0.2, 0.4, -0.88], sl: [-1, -2], sr: [1, -2], lay: [0.3] }],
+  [2.5, { p: [-13, -3, 46.6], lean: [-9], bend: [-13], side: [-3, -8], yaw: [-7, -19], look: [-20, -4, -13], nod: [-14], st: [11, 84, 47], roll: [0.12], lay: [0], rh: [31, -17, 58], way: [-0.02, 0.8, 0.6], out: [-0.1, 0.4, -0.9], sl: [3, 3], sr: [-3, 3] }],
+  [8, { p: [-7, 1, 46.6], lean: [7], bend: [8], side: [1, 2], yaw: [2, 5], look: [20, 28, 3], nod: [5], st: [-2, 83, 42.5], roll: [-0.06], rh: [33, -13, 52], way: [-0.1, 0.85, 0.5], out: [-0.2, 0.4, -0.88], sl: [-1, -2], sr: [1, -2], lay: [0.3] }],
   [STRUCK, BASE],
 ]);
 
@@ -339,7 +340,9 @@ const falling0 = keyed([
   [27, { p: [-37, 0, 15.5], lean: [-88], bend: [0], lh: [-62, 86, 22], rf: [-76, -80, 22], nod: [-14], look: [3, -66, 6], ae: [87, -51, 4.2], fl: [8, 23, 11, 38, -62], fr: [13, -28, 12, -28, -58], sl: [-2, 2], sr: [-2, 2] }],
   [30, { p: [-38, 0, 16], lean: [-85], bend: [0], lh: [-70, 85, 7], rf: [-84, -79, 7], nod: [-10], look: [6, -62, 8], fl: [10, 23, 7, 40, -68], fr: [14, -28, 6, -30, -64] }],
   [35, { p: [-38, 0, 15], lean: [-88.5], bend: [0], lh: [-71, 84, 5.5], rf: [-85, -78, 5.5], nod: [-14], look: [14, -64, 16], fl: [12, 23, 0, 44, -70], fr: [15, -28, 0, -34, -66], side: [0, 0], yaw: [0, 0], open: [0.6], ropen: [0.5], hh: [84] }],
-  [FALL, { look: [18, -64, 20] }],
+  [44, { sl: [-2, 4.5], sr: [-2, 4.5], look: [16, -64, 17] }],
+  [54, { sl: [-2, 1], sr: [-2, 1], look: [19, -64, 20], lh: [-71, 84, 5.5], open: [0.6] }],
+  [FALL, { look: [27, -65, 25], open: [0.75] }],
 ]);
 /** His stone when he has let it go: down on its rim, a little way by itself in a bend, over on its back with a last ring. */
 const dropped = (f: number): { st: V3; az: number; tip: number; roll: number } => {

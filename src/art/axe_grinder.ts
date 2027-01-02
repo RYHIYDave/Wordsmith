@@ -60,8 +60,8 @@ function grip(b: Solid7, nm: string, m: number, g: V3, ax: V3, from: V3, r: numb
   const pal = (deg: number, wd: number): V3[] => [P(deg, r + 0.1, -wd), P(deg, r + 0.1, wd), P(deg, r + 2.6 * big, wd * 0.86), P(deg, r + 2.6 * big, -wd * 0.86)];
   b.loft(`${nm}palm`, m, [pal(-60, 2.2 * big), pal(0, 3.0 * big), pal(58, 3.0 * big)], { cap: [true, true], dk: () => 0.04 });
   for (let i = 0; i < 4; i++) {
-    const h = (i - 1.5) * 1.6 * big, pts = [40, 100, 156, [214, 230, 224, 204][i]].map((deg, j) => lerp3(P(deg, r + [2.1, 1.9, 1.5, 1.1][j] * (big * 0.8), h - j * 0.45), P([52, 96, 124, 142][j] + (i % 2) * 5, r + [2.3, 4.0, 6.6, 9.6][j] * (big * 0.8), h * (1 + j * 0.12)), open));
-    b.loft(`${nm}f${i}`, m, along(pts.map((p, j) => ({ p, x: (1.0 - j * 0.09) * big, y: (0.86 - j * 0.07) * big })), ax, 5, 36), { cap: [true, true], dk: (k) => (k === 0 ? 0.1 : 0) - (i % 2) * 0.05 });
+    const h = (i - 1.5) * 1.6 * big, pts = [40, 100, 156, [214, 230, 224, 204][i]].map((deg, j) => lerp3(P(deg, r + [2.1, 1.9, 1.5, 1.1][j] * (big * 0.8), h - j * 0.45), P([52, 96, 124, 142][j] + (i % 2) * 5, r + [2.2, 3.5, 5.5, 7.8][j] * (big * 0.8), h * (1 + j * 0.03)), open));
+    b.loft(`${nm}f${i}`, m, along(pts.map((p, j) => ({ p, x: (1.0 - j * 0.09 * (1 - open * 0.6)) * big * (1 + open * 0.12), y: (0.86 - j * 0.07 * (1 - open * 0.6)) * big * (1 + open * 0.14) })), ax, 5, 36), { cap: [true, true], dk: (k) => (k === 0 ? 0.1 : 0) - (i % 2) * 0.05 });
   }
   const th = [P(-48, r + 2.1 * big, 1.9 * big), P(-104, r + 1.6 * big, 3.4 * big), P(-160, r + 1.1 * big, 3.9 * big)].map((p, j) => lerp3(p, P([-50, -88, -112][j], r + [2.1, 2.6, 4.2][j] * big, [1.9, 3.9, 5.4][j] * big), open));
   b.loft(`${nm}th`, m, along(th.map((p, j) => ({ p, x: (1.2 - j * 0.22) * big, y: (1.1 - j * 0.2) * big })), ax, 5, 36), { cap: [true, true] });
@@ -362,8 +362,8 @@ function sparksOf(b: Solid7, m: number, q: AgPose): void {
     for (let n = Math.ceil((run - 1.1 - P0) / P0); n * P0 <= run + 1.1; n++) {
       const g = turns ? ((n % turns) + turns) % turns : n, H = (a: number, s0: number): number => (g ? hash(i * 7 + g * 31, a, s0 + 5) : hash(i, a, s0));
       const late = g <= 0 || g === turns - 1 ? 0 : H(12, 80) * 0.36;
-      const k = clamp(k0 + (g ? (H(9, 77) - 0.5) * 0.14 : 0)), up = big ? mixn(-10, 38, k ** 1.25) * D : mixn(-8, 30, k) * D, sw = big ? mixn(-0.34, 0.34, H(5, 73)) : mixn(-0.12, 0.12, H(5, 73));
-      const L = (big ? mixn(112, 168, H(6, 74)) * (1 - 0.25 * Math.abs(k - 0.5)) : (64 - 22 * Math.abs(k - 0.55) * 2) * mixn(0.86, 1.1, H(6, 74))) * q.sparks;
+      const k = clamp(k0 + (g ? (H(9, 77) - 0.5) * 0.14 : 0)), up = big ? mixn(-10, 38, k ** 1.25) * D : mixn(-8, 30, k) * D, sw = big ? mixn(-0.48, 0.48, H(5, 73)) : mixn(-0.12, 0.12, H(5, 73));
+      const L = (big ? mixn(84, 172, H(6, 74) ** 0.8) * (1 - 0.2 * Math.abs(k - 0.5)) : (64 - 22 * Math.abs(k - 0.55) * 2) * mixn(0.86, 1.1, H(6, 74))) * q.sparks;
       const w0 = norm(add(add(mul(f, Math.cos(up)), mul([0, 0, 1], Math.sin(up))), mul(l, sw)));
       const at = (r: number): V3 => { const p = at3(c, w0, r, [0, 0, -1], big ? (r / L) ** 2.2 * (58 + 40 * k) : (r / 50) ** 2 * 9); return !big || p[2] > floor ? p : [p[0], p[1], floor + Math.min(9, (floor - p[2]) * 0.4)]; }, e = norm(cross(w0, l));
       // (each: a long streak, then a shorter one, then a spark by itself)
@@ -394,8 +394,9 @@ export function paintAg(q: AgPose, view: PaintView, can = AG_CANVAS): { px: Px; 
 }
 /** The stone by itself, on its way or lying where it fell: a picture of its own, its own canvas round the place it stands on. */
 export const STONE_CANVAS = { w: 90, h: 84, ax: 45, ay: 60 };
-export function paintStone(s: NonNullable<AgPose['stone']>, view: PaintView, can = STONE_CANVAS): { px: Px; dr: Drawn7; b: Solid7 } {
-  const b = loose(s), dr = paint7(b, stage(view, can.ax, can.ay, can), [], can.w, can.h, null);
+export function paintStone(s: NonNullable<AgPose['stone']>, view: PaintView, can = STONE_CANVAS, lit?: NonNullable<AgPose['stone']>): { px: Px; dr: Drawn7; b: Solid7 } {
+  // (`lit`: the stone as the light is to see it, so that its stone stays one stone while it swings round)
+  const b = loose(s), dr = paint7(b, stage(view, can.ax, can.ay, can), [], can.w, can.h, null, lit ? loose(lit) : null);
   edge(dr.px, ENEMY_RIM);
   return { px: dr.px, dr, b };
 }
