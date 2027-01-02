@@ -9,12 +9,13 @@ const STEEL := ["#1c1a40ff", "#454a72ff", "#848cacff", "#c2ccdcff", "#f0f5f8ff"]
 const WRENCHES := {
 	"goldplatedwrench": ["#3a1626", "#8a4a1c", "#d4921e", "#ffd248", "#fff6b0"], "rustywrench": ["#241420", "#5a2c28", "#96502e", "#c8824a", "#ecc48a"], "stickywrench": ["#0e0a1e", "#26203a", "#4a4058", "#8a7c8c", "#d8ccc8"],
 	"foremanswrench": ["#100e2c", "#262a56", "#4a5688", "#8296c4", "#ccdcf4"], "borrowedspanner": ["#16202e", "#2c4a58", "#4c8088", "#8cc0b8", "#d8f4e0"], "secondwhistle": ["#3c1626", "#7a322e", "#ac5638", "#e2865a", "#ffdcb4"]}
-## Her steam's three tones, each spot of a puff [to the right, down, how big, so much less] (src/art/first/tinkerer.ts steam).
-const TONES := ["#8484b4", "#c0c0dc", "#f4f4fc"]
-const SPOTS := [[0.0, 0.0, 1.0, 0.0], [-0.1, -0.22, 0.84, -0.35], [-0.2, -0.4, 0.58, -0.45]]
-## How long a puff of her run lasts (so the trail is some 65 dots long), and how far apart they are let go, dots.
-const LIFE := 0.42
-const APART := 1.7
+## HER STEAM: soft puffs, each by itself, lilac grey in two tones. How long one of her run lasts, and how far apart they are let go (dots): five or six hang behind her, no longer a trail than she is tall.
+const TONES := ["#7c77a2", "#aeaacb"]
+const LIFE := 0.37
+const APART := 13.0
+## How big a puff is at each of its eight ages (dots to its edge), and how thick.
+const PUFF := [2.2, 3.3, 4.3, 5.2, 5.9, 6.4, 6.8, 7.0]
+const THICK := [0.97, 0.95, 0.9, 0.84, 0.74, 0.62, 0.46, 0.3]
 
 var _tap := {}
 var _was_attack := {}
@@ -28,6 +29,7 @@ var _dresses := {}
 ## {at: in the world's own dots, v, t, life, r, up, run}
 var puffs: Array = []
 var _last_pipe := Vector2.INF
+var _gone := 0.0
 var _breath := 1.0
 var _let := 0
 var _air: Node2D = null
@@ -194,11 +196,9 @@ func _pipe(side: int) -> Vector2:
 	return h.position + h._sprite.position + on_screen(room("pipe"), side)
 
 
-func _let_go(at: Vector2, run: bool, old := 0.0, v := Vector2(0, -18)) -> void:
+func _let_go(at: Vector2, run: bool, old := 0.0, v := Vector2(0, -15)) -> void:
 	_let += 1
-	var c := _let / 7
-	var big := 0.8 + 0.4 * fposmod(sin(c * 91.7 + 13.1) * 9341.7, 1.0)
-	puffs.append({"at": at, "v": v, "t": old, "life": LIFE * (0.72 + 0.28 * fposmod(sin(_let * 12.9) * 4375.5, 1.0)) if run else 0.5, "big": big, "jag": fposmod(sin(_let * 78.2) * 9341.7, 1.0) - 0.5, "run": run})
+	puffs.append({"at": at, "v": v, "t": old, "life": LIFE if run else (1.5 if v.y > -24.0 else 0.6), "kind": _let % 4, "run": run})
 
 
 func _jet(n: int) -> void:
@@ -220,19 +220,23 @@ func _steam(side: int, dt: float, seen: bool) -> void:
 	else:
 		var p := _pipe(side)
 		if what == "run" or what == "run_in" or what.contains("_walk"):
+			# (one every so many dots of her way, wherever between two pictures that is)
 			var from := _last_pipe if _last_pipe != Vector2.INF and _last_pipe.distance_to(p) < 24.0 else p
-			var n := ceili(from.distance_to(p) / APART)
-			for i in n:
-				var k := (i + 1.0) / n
-				_let_go(from.lerp(p, k), true, (1.0 - k) * dt)
+			var far := from.distance_to(p)
+			var k := APART - _gone
+			while k <= far and far > 0.0:
+				_let_go(from.lerp(p, k / far), true, (1.0 - k / far) * dt)
+				k += APART
+			_gone = fposmod(_gone + far, APART)
 			_last_pipe = p
 		else:
 			_last_pipe = Vector2.INF
 			_breath -= dt
-			if what == "hold" and int(now["i"]) in [8, 9, 10, 11]:
+			if what == "hold" and int(now["i"]) in [8, 11]:
 				_jet(2)
 			elif _breath <= 0.0:
-				_breath = 2.0
+				# (two lazy ones, and a while nothing)
+				_breath = 0.55 if _let % 3 != 0 else 1.5
 				_let_go(p, false)
 	if _air == null or not is_instance_valid(_air):
 		if puffs.is_empty() or h.get_parent() == null:
@@ -247,37 +251,39 @@ func _steam(side: int, dt: float, seen: bool) -> void:
 	_air.queue_redraw()
 
 
-static func _spot(r: float) -> ImageTexture:
-	var k := roundi(r * 2.0)
-	if not _round.has(k):
-		var s := k / 2.0
-		var w := ceili(s) * 2 + 1
+## A PUFF at age `a` (0 to 7), of four kinds: a few rounds grown together, lit from the upper left; from the fifth age on it is torn, bit by bit.
+static func _puff(kind: int, a: int) -> ImageTexture:
+	var key := kind * 8 + a
+	if not _round.has(key):
+		var r: float = PUFF[a]
+		var w := ceili(r * 1.4) * 2 + 3
+		var mid := Vector2(w / 2, w / 2)
+		var rounds := []
+		for i in 4:
+			var way := Vector2.from_angle(TAU * (i + 0.27 * kind) / 4.0 + 0.9 * sin(kind * 3.1 + i * 1.7))
+			rounds.append([mid + way * r * (0.36 + 0.1 * sin(kind * 2.3 + i)), r * (0.63 + 0.08 * sin(kind * 1.3 + i * 2.1))])
+		var torn := clampf((a - 3.5) / 4.0, 0.0, 1.0)
 		var img := Image.create(w, w, false, Image.FORMAT_RGBA8)
 		for y in w:
 			for x in w:
-				if Vector2(x - w / 2, y - w / 2).length() <= s:
-					img.set_pixel(x, y, Color.WHITE)
-		_round[k] = ImageTexture.create_from_image(img)
-	return _round[k]
+				var at := Vector2(x, y)
+				if not rounds.any(func(q): return at.distance_to(q[0]) <= float(q[1])):
+					continue
+				if torn > 0.0 and 0.5 + 0.5 * sin(x * 0.95 + kind * 2.0 + sin(y * 0.7 + kind) * 1.2) * cos(y * 0.85 - kind) < torn * 0.66:
+					continue
+				var lit: bool = rounds.any(func(q): return at.distance_to(q[0] - Vector2(0.3, 0.42) * r * 0.55) <= float(q[1]) * 0.72)
+				img.set_pixel(x, y, Color(TONES[1 if lit else 0], THICK[a]))
+		_round[key] = ImageTexture.create_from_image(img)
+	return _round[key]
 
 
-## All dark spots first, then the middle ones, then the bright ones: puffs that touch are one body (src/art/first/tinkerer.ts steam).
 func _draw_steam() -> void:
-	for tone in 3:
-		var s: Array = SPOTS[tone]
-		var col := Color(TONES[tone])
-		for q in puffs:
-			var k: float = float(q["t"]) / float(q["life"])
-			var torn := clampf((k - 0.45) / 0.4, 0.0, 1.0)
-			var r: float = (1.5 + 2.8 * pow(minf(1.0, k * 1.9), 0.8)) * (1.0 + (float(q["big"]) - 1.0) * minf(1.0, k * 2.0) + (0.25 + 0.5 * torn) * float(q["jag"]) * minf(1.0, k * 4.0)) * (1.0 - 0.42 * torn) if q["run"] else 2.2 + 7.0 * float(q["t"])
-			var r2: float = r * float(s[2]) + float(s[3])
-			if r2 < 0.5:
-				continue
-			var up := 7.0 * k + float(q["jag"]) * (1.6 * minf(1.0, k * 3.0) + 4.6 * torn) if q["run"] else 0.0
-			var at: Vector2 = (q["at"] as Vector2) - _air.position + Vector2(float(s[0]) * r, float(s[1]) * r - up)
-			var t := _spot(r2)
-			col.a = 1.0 if k < 0.45 else (0.8 if k < 0.66 else (0.57 if k < 0.84 else 0.33))
-			_air.draw_texture(t, (at - t.get_size() / 2.0).round(), col)
+	# (the oldest first: the small dense one at the pipe lies over the others)
+	for q in puffs:
+		var k: float = clampf(float(q["t"]) / float(q["life"]), 0.0, 0.999)
+		var t := _puff(int(q["kind"]), int(k * 8.0))
+		var up: float = 9.0 * k + [0.0, 1.6, -1.2, 0.8][int(q["kind"])] * k if q["run"] else 0.0
+		_air.draw_texture(t, ((q["at"] as Vector2) - _air.position - Vector2(0, up) - t.get_size() / 2.0).round())
 
 
 func gone() -> void:

@@ -9,6 +9,7 @@ var _lists_seen := {}
 ## One fling at `at`; `goes`: she runs on that way.
 func _fling(at: Vector2, secs: float, goes := Vector2.ZERO) -> void:
 	h.kit.cd[0] = 0.0
+	_fold(1)
 	if goes == Vector2.ZERO:
 		h._turn((at - h.world).normalized())
 	var done := false
@@ -96,9 +97,13 @@ func _begin() -> void:
 
 func _three(small: Array, large: String, room_: Vector2, _taps: int, black: ColorRect, f0: int) -> void:
 	room = room_
+	near = 3.0
 	_begin()
 	_still()
 	h.unhurt = true
+	if M._arg("act") == "open":
+		_most_open()
+		return
 	if M._arg("act") == "places":
 		await _places(black)
 		return
@@ -107,40 +112,39 @@ func _three(small: Array, large: String, room_: Vector2, _taps: int, black: Colo
 		await _check()
 		return
 	var k: String = small[0]
+	var home := room_
 	h._turn(_w(-1, 0.55))
 	await _go(0.4)
 	black.color.a = 0.0
 	print("FILM %.2f tinkerer" % ((Engine.get_process_frames() - f0) / 30.0))
 	# --- each alone
-	await _go(0.9)
-	var a = _put(k, _w(-1, 0.55), 3.4, 0.0, 60.0)
-	await _fling(h.world + _w(-1, 0.55) * 2.6, 1.5)
-	await _fling(h.world + _w(1, 0.55) * 2.8, 1.5)
-	await _fling(h.world + _w(1, -0.5) * 2.8, 0.62)
-	await _fling(h.world + _w(-1, -0.5) * 2.8, 1.3)
-	await _go(0.7, _w(1, -0.3))
-	await _fling(h.world + _w(1, -0.3) * 4.0, 0.9, _w(1, -0.3))
-	await _go(0.4, _w(1, 0.5))
-	await _whistle(h.world + _w(-1, 0.6) * 3.0, 2.3)
-	for i in 4:
-		_put(k, _w(-1, 0.45).rotated((i - 1.5) * 0.3), 4.6, 0.0, 200.0)
-	await _dragons(foes_.filter(func(m): return is_instance_valid(m) and not m.dead), 1.5, 2.0)
-	await _go(0.8, _w(1, -0.3))
+	await _go(1.3)
+	_put(k, _w(-1, 0.5), 3.6, 0.0, 14.0)
+	await _fling(h.world + _w(-1, 0.5) * 2.6, 1.5)
+	await _fling(h.world + _w(1, 0.0) * 2.8, 1.5)
+	await _go(0.55, _w(1, -0.35))
+	await _fling(h.world + _w(-1, 0.35) * 4.0, 0.8, _w(-1, 0.35))
+	await _go(0.25, (home - h.world).normalized())
+	await _whistle(h.world + _w(-1, 0.6) * 3.0, 2.2)
+	_gone_with(foes_.duplicate())
+	await _eight(k, _w(-1, 0.5))
+	await _go(0.35, (home - h.world).normalized())
+	await _eight(k, _w(1, 0.0))
 	# --- the crowd
 	print("FILM %.2f crowd" % ((Engine.get_process_frames() - f0) / 30.0))
-	_crowd(k, 13, 3.6, 6.4, 22.0, 1.5)
-	await _fling(h.world + _w(1, -0.3) * 3.0, 0.9, _w(1, -0.3))
-	await _fling(h.world + _w(1, 0.4) * 3.2, 0.9, _w(1, -0.3))
-	await _fling(h.world + _w(-1, 0.5) * 3.0, 0.9)
-	await _whistle(h.world + _w(1, 0.5) * 3.6, 1.4)
-	_roll(_w(1, -0.4))
-	await _go(0.9, _w(1, -0.4))
-	await _dragons(foes_.filter(func(m): return is_instance_valid(m) and not m.dead), 1.5, 1.6, _w(-0.6, -1))
+	_fold(0)
+	_crowd(k, 11, 3.8, 5.4, 16.0, 1.5)
+	await _fling(h.world + _w(-1, 0.4) * 2.8, 0.9, (home - h.world).normalized())
+	await _fling(h.world + _w(1, 0.4) * 2.8, 0.9)
+	await _whistle(h.world + _w(-1, 0.5) * 3.2, 1.3)
+	await _roll(_w(1, -0.4))
+	await _dragons(foes_.filter(func(m): return is_instance_valid(m) and not m.dead), 1.5, 1.7, (home - h.world).normalized())
 	# --- the large one (who is left of the crowd goes)
 	for m in foes_:
 		if is_instance_valid(m) and not m.dead:
 			h.hit_monster(m, 0, 60.0, true)
-	await _go(0.8, _w(-1, -0.25))
+	_fold(0)
+	await _go(0.6, (home - h.world).normalized())
 	print("FILM %.2f large" % ((Engine.get_process_frames() - f0) / 30.0))
 	var big = _put(large, _w(-1, 0.45), 3.9, 0.0, 9000.0, 0.5)
 	await _fling(h.world + _w(-1, 0.45) * 2.4, 0.9)
@@ -152,6 +156,45 @@ func _three(small: Array, large: String, room_: Vector2, _taps: int, black: Colo
 	black.color.a = 1.0
 	await M._wait(0.2)
 	M.get_tree().quit()
+
+
+## Eight stand ahead of her, and eight dragons go.
+func _eight(kind: String, way: Vector2) -> void:
+	_fold(0)
+	var now_ := []
+	for i in 8:
+		var m = _put(kind, way.rotated((i % 4 - 1.5) * 0.3), 3.4 + 0.8 * (i / 4), 0.0, 8.0)
+		m.speed = 0.0
+		_pace[m] = 0.0
+		now_.append(m)
+	h.kit.golems = []
+	h._turn(way)
+	await _dragons(now_, 1.45, 1.75)
+	_gone_with(now_)
+
+
+## Who still stands of them goes, with no more ado.
+func _gone_with(who: Array) -> void:
+	for m in who:
+		if is_instance_valid(m) and not m.dead:
+			M._monsters.list.erase(m)
+			foes_.erase(m)
+			m.queue_free()
+
+
+## (they keep further off her than the other heroes' crowds do: she is to be seen)
+func _clear() -> void:
+	super()
+	for m in foes_:
+		if is_instance_valid(m) and not m.dead and float(m.def.get("radius", 0.3)) <= 0.5 and m.world.distance_to(h.world) < 2.3:
+			m.speed = 0.0
+
+
+## No more than so many of her turrets stand, so that one sees her: the oldest fold up.
+func _fold(most: int) -> void:
+	var up: Array = h.kit.contraptions.filter(func(c): return float(c["broke"]) < 0.0)
+	while up.size() > most:
+		h.kit._break_contraption(up.pop_front())
 
 
 func _roll(way: Vector2) -> void:
@@ -271,5 +314,29 @@ func _places(black: ColorRect) -> void:
 		await M.get_tree().process_frame
 	print("PLACES and runs as in town: %s" % str(h.first.now.get("name", "")))
 	await shot.call("town_run")
+	print("CHECK END")
+	M.get_tree().quit()
+
+
+## `--act=open`: where on this floor there is most open ground, nothing of it in the picture but flags: the best places of it.
+func _most_open() -> void:
+	var best := []
+	for x in range(6, 200):
+		for y in range(6, 200):
+			if not h.map.fits(x, y, 0.5):
+				continue
+			var bad := 0
+			for dx in range(-10, 11, 2):
+				for dy in range(-10, 11, 2):
+					if not h.map.fits(x + dx, y + dy, 0.5):
+						bad += 1
+			for q in h.map.props:
+				if absf(float(q["x"]) - x) < 9.0 and absf(float(q["y"]) - y) < 9.0:
+					bad += 1
+			best.append([bad, x, y])
+	best.sort_custom(func(a, b): return a[0] < b[0])
+	print("OPEN a prop is %s" % str(h.map.props[0]).left(160))
+	for q in best.slice(0, 200, 14):
+		print("OPEN %d at %d,%d" % q)
 	print("CHECK END")
 	M.get_tree().quit()

@@ -404,7 +404,7 @@ function head(f: Form, s: Skeleton, cam: Cam, a: TfAround): void {
 /** Her pipe's way: out of the drum's left side, up between the drum and the wheel's front edge, out and back above her left shoulder: over the right one lies the wrench. */
 export function pipeWay(s: Skeleton, k: Thrown = {}): V3[] {
   const P = (x: number, y: number, z: number): V3 => onPack(s, [x, y, z], k), [cx, , cz] = TF_PACK.c, hy = TF_PACK.h[1];
-  return [P(cx + 1.4, hy - 1.2, cz - 1), P(cx + 2.6, hy + 1.6, cz + 0.6), P(cx + 2.9, hy + 1.9, cz + 5), P(cx + 2.8, hy + 2.6, cz + 9.4), P(cx + 1.8, hy + 4.2, cz + 12.8), P(cx + 0.2, hy + 6.6, cz + 14.8)];
+  return [P(cx + 1.4, hy - 1.2, cz - 1), P(cx + 2.6, hy + 1.6, cz + 0.6), P(cx + 2.9, hy + 1.9, cz + 5), P(cx + 2.8, hy + 2.6, cz + 9.4), P(cx + 1, hy + 6.2, cz + 12.8), P(cx - 1.4, hy + 11.2, cz + 15.6)];
 }
 /** Its mouth, and the way it looks. */
 export function pipeMouth(s: Skeleton, k: Thrown = {}): { p: V3; d: V3 } { const w = pipeWay(s, k), d = norm(sub(w[5], w[4])); return { p: at3(w[5], d, 3), d }; }
