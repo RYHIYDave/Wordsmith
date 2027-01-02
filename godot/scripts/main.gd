@@ -2212,6 +2212,9 @@ func _ready() -> void:
 			Save.restore_meta(self, file["meta"])
 		if not (file.get("meta") is Dictionary and file["meta"].get("deepest") is Dictionary):
 			Save.fill_deepest(self, [file.get("run")] + Save.others.values())
+		# (THE MELDS EVER MADE: a save from before the list, filled once: lexicon_melds.gd)
+		if not (file.get("meta") is Dictionary and file["meta"].get("meldsMade") is Array):
+			preload("res://scripts/lexicon_melds.gd").fill(loot, [file.get("run")] + Save.others.values())
 		if file.get("run") is Dictionary and fresh.is_empty():
 			Save.restore_run(self, file["run"])
 			_restored = file["run"]

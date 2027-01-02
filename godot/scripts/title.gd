@@ -997,6 +997,10 @@ func _draw_floors() -> void:
 # --- THE LEXICON (ui/lexicon.ts drawLexicon) --------------------------------------------------------------------------------
 
 func open_lexicon() -> void:
+	# (THE LEXICON, TWO PAGES, its switch on: lexicon_book.gd, over the start screen)
+	if Pages.wide(self) and preload("res://scripts/lexicon_book.gd").on():
+		preload("res://scripts/lexicon_book.gd").open(main)
+		return
 	lex_open = true
 	lx_tab = -1
 	lx_sel = ""

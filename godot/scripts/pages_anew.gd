@@ -640,10 +640,12 @@ static func lex(t, ci: CanvasItem) -> void:
 	var CW := preload("res://scripts/class_words.gd")
 	var n_found: int = CW.lex_found_count(t._found) if CW.lexicon_own_on() else (L["found"] as Array).size()
 	var n_all: int = CW.lex_total(t._found) if CW.lexicon_own_on() else (L["ids"] as Array).size()
-	var hw := S.text(ci, Vector2(e[0], 18.0), "LEXICON", S.CYAN, S.HEAD)
-	S.text(ci, Vector2(e[0] + hw + 22.0, 18.0 + 7.0 * (S.HEAD - S.LINE)), "%d of %d words found" % [n_found, n_all], S.DIM)
 	var ptr: Vector2 = t._pointer()
-	S.button(ci, dots(L["close"]), "CLOSE", false, "slate", (L["close"] as Rect2).has_point(ptr))
+	# (lexicon_book.gd draws a head of its own, with the MELDS page's button)
+	if not "own_head" in t:
+		var hw := S.text(ci, Vector2(e[0], 18.0), "LEXICON", S.CYAN, S.HEAD)
+		S.text(ci, Vector2(e[0] + hw + 22.0, 18.0 + 7.0 * (S.HEAD - S.LINE)), "%d of %d words found" % [n_found, n_all], S.DIM)
+		S.button(ci, dots(L["close"]), "CLOSE", false, "slate", (L["close"] as Rect2).has_point(ptr))
 	var tabs: Array = range(L["tabs"].size())
 	var tn := S.LINE if tabs.all(func(i): return S.width(str(L["pages"][i]["name"]).to_upper()) <= (L["tabs"][i] as Rect2).size.x * 2.0 - 10.0) else S.LOW
 	for i in tabs:

@@ -2837,6 +2837,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_lexicon_own_words.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE LEXICON'S MELDS, lexicon_book.gd: check_lexicon_melds.gd)
+	if _arg("only") == "lexmelds":
+		await load("res://scripts/check_lexicon_melds.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE LEXICON IN THE STASH: check_lexicon_stash.gd)
 	if _arg("only") == "lexstash":
 		await load("res://scripts/check_lexicon_stash.gd").new().run(self, hero, dir)

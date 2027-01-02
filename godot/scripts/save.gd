@@ -254,7 +254,7 @@ static func fill_deepest(main, runs: Array) -> void:
 static func _meta_of(main) -> Dictionary:
 	var loot = main.loot
 	# (and the heroes lost: game.ts die, `meta.deaths`, the Lexicon's count of the fallen)
-	return {"known": loot.known.duplicate(true), "lexicon": loot.lexicon.duplicate(), "stash": loot.stash.duplicate(true), "taught": loot.taught, "deaths": main.deaths,
+	return {"known": loot.known.duplicate(true), "meldsMade": loot.melds_made.duplicate(), "lexicon": loot.lexicon.duplicate(), "stash": loot.stash.duplicate(true), "taught": loot.taught, "deaths": main.deaths,
 		# (the mode the next hero is made in: the class cards remember it, main.ts meta.mode)
 		"mode": main.next_mode,
 		# (ABILITIES: COOLDOWNS or MANA: the device's choice, main.ts meta.limit)
@@ -435,6 +435,7 @@ static func restore_meta(main, m: Dictionary) -> void:
 	var loot = main.loot
 	if m.get("known") is Dictionary:
 		loot.known = m["known"]
+	preload("res://scripts/lexicon_melds.gd").read(loot, m.get("meldsMade"))
 	main.talk_said = m["townTalk"].duplicate(true) if m.get("townTalk") is Dictionary else {}
 	if m.get("lexicon") is Dictionary:
 		loot.lexicon = {}

@@ -2873,6 +2873,8 @@ static func _roll_of(rolls: Array) -> Array:
 var melded := {}
 ## What the hero knows of each word melding makes (the Lexicon's meta.known): {found, front, behind, gear}.
 var known := {}
+## (THE MELDS EVER MADE, by any hero of this player, the oldest first: lexicon_melds.gd)
+var melds_made: Array = []
 
 
 ## A made word's knowing (made when first wanted).
@@ -2951,6 +2953,7 @@ func meld_words(a: String, b: String, quiet := false) -> String:
 	k["found"] = true
 	k["front"] = true
 	k["behind"] = true
+	preload("res://scripts/lexicon_melds.gd").add(self, m)
 	melded = {"word": m, "first": first}
 	# (`quiet`: THE MELDING STONE plays the chime as the new rune forms, inventory.gd RUNE_BAG)
 	if not quiet:
