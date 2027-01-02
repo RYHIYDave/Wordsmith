@@ -34,12 +34,12 @@ big = lambda a, k: np.repeat(np.repeat(a, k, 0), k, 1)
 def _head(p):
     import gzip, struct
     b = open(p, 'rb').read(); n, _ = struct.unpack('<II', b[4:12]); return json.loads(gzip.decompress(b[12:12 + n])), 12 + n, b
-def ground(place, laying, tx, ty, W, H, tones='night', pieces=True):
+def ground(place, laying, tx, ty, W, H, tones='night', pieces=True, root=ROOT):
     """A floor as it is baked (godot/scripts/solid_place.gd), round the tile (tx, ty), W by H dots: its ground and what stands on it, in its own colours."""
     import io
     Image.MAX_IMAGE_PIXELS = None
     num = lambda b, base, at: np.array(Image.open(io.BytesIO(b[base + at[0]:base + at[0] + at[1]])).convert('RGB'))[:, :, 0]
-    sh, _, _ = _head(f'{ROOT}{place}/shared.solid'); h, base, b = _head(f'{ROOT}{place}/{laying}.solid')
+    sh, _, _ = _head(f'{root}{place}/shared.solid'); h, base, b = _head(f'{root}{place}/{laying}.solid')
     X0, Y0 = int((tx - ty) * 32) - W // 2, int((tx + ty) * 16) - H // 2; out = np.zeros((H, W), np.uint8)
     def lay(a, x, y):
         xa, ya, xb, yb = max(0, x - X0), max(0, y - Y0), min(W, x - X0 + a.shape[1]), min(H, y - Y0 + a.shape[0])
