@@ -638,7 +638,11 @@ func hurt_k() -> float:
 
 ## `n` of his life and barrier taken, by `src` (null: what burns or poisons him).
 ## (`soft`: how much of it his barrier took)
-func took(src, n: float, soft := 0.0) -> void:
+## (`soaked`: what Guarding's Barrier took besides, which counts with FLINTY alone)
+func took(src, n: float, soft := 0.0, soaked := 0.0) -> void:
+	if soaked > 0.0 and (melds.count("barrier_more", -1, 0.0) > 0.0 or melds.count("back_soft", -1, 0.0) > 0.0):
+		n += soaked
+		soft += soaked
 	if n <= 0.0:
 		return
 	for i in 3:

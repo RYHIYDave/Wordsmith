@@ -3374,7 +3374,7 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 		dmg = _through_barrier(dmg)
 	# (VENGEFUL, and VENGEANCE behind: what the blow took of his life and his barrier: hero_words.gd)
 	if _hw != null and not bare:
-		_hw.took(_blow_src(src), b_was - barrier + minf(dmg, maxf(0.0, life)), b_was - barrier)
+		_hw.took(_blow_src(src), b_was - barrier + minf(dmg, maxf(0.0, life)), b_was - barrier, soaked)
 	if dmg <= 0.0:
 		last_blow = {"raw": raw, "el": el, "words": words, "half": hw, "parts": each, "shocked": shocked, "dmg": 0.0, "knock": knocked, "soaked": soaked, "ward": ward, "barrier": b_was - barrier, "hard": hard, "own": own}
 		return
