@@ -11,8 +11,10 @@ import { VIEW } from '../../src/art/first/raven';
 import type { FirstHero, FirstList, Shot } from './bake';
 
 const shot = (d: Uint8ClampedArray | Uint8Array, c: { w: number; h: number; ax: number; ay: number } = CANVAS, part?: ArrayLike<number>): Shot => ({ w: c.w, h: c.h, d, ax: c.ax, ay: c.ay, ...(part ? { part } : {}) });
+/** (as she lies, her crown reaches farther down the picture than she does standing) */
+const DEEP = { ...CANVAS, h: 336 }, sheetOf = (name: string): typeof CANVAS => (name === 'fall' ? DEEP : CANVAS);
 const kept = new Map<string, Frame>();
-const frame = (name: string, i: number, side: string): Frame => { const k = `${name} ${i} ${side}`; let f = kept.get(k); if (!f) { if (kept.size > 64) kept.clear(); const { q, around } = shotOf(name, i); kept.set(k, (f = paintRaven(q, side, around))); } return f; };
+const frame = (name: string, i: number, side: string): Frame => { const k = `${name} ${i} ${side}`; let f = kept.get(k); if (!f) { if (kept.size > 64) kept.clear(); const { q, around } = shotOf(name, i); kept.set(k, (f = paintRaven(q, side, around, sheetOf(name)))); } return f; };
 /** WHERE SHE MOVES SLOWLY every second picture is painted and shown twice (it lies on the sheets once), so that what she holds in a fight stays small: from eight pictures after a blow on, in the loops of the Harvest, as she lies. */
 const SLOW: Readonly<Record<string, number>> = { tap1: 18, tap2: 18, tap3: 20, tap1_walk0: 16, tap2_walk0: 16, tap3_walk0: 17, tap1_walk2: 16, tap2_walk2: 16, tap3_walk2: 17, raise: 14, raise1: 14, raise2: 14, raise3: 14, hold: 12, big_1: 0, big_2: 0, big_3: 0, big_wait: 0, big_walk: 0, big_end: 10, fall: 26, glide: 99 };
 const slow = (name: string, i: number): number => { const from = SLOW[name] ?? 999; return i < from ? i : from + 2 * Math.floor((i - from) / 2); };
@@ -21,7 +23,7 @@ const list = (name: string, more: Partial<FirstList> = {}): FirstList => {
   return {
     n: m.frames, fps: m.fps, ...(m.hit === undefined ? {} : { hit: m.hit }), ...more,
     room: (i) => { const s = boneAt(name, i); return { feet: [s.legL.ankle, s.legR.ankle], head: s.head, trunk: [s.hip, s.neck], tip: s.s.tip, root: s.s.joint, hand: s.R.w, free: s.L.w }; },
-    shot: (side, i) => { const f = frame(name, slow(name, i), side); return shot(f.drawn.px.d, CANVAS, f.drawn.part); },
+    shot: (side, i) => { const f = frame(name, slow(name, i), side); return shot(f.drawn.px.d, sheetOf(name), f.drawn.part); },
     ...(cut ? { over: (side, i) => { if (i < cut[0] || i > cut[1] + HANGS) return null; const d = strokeOf(name, i, side, () => { const f = frame(name, i, side), r = viewOf(VIEW[side]).rows[2]; return { z: f.drawn.z, d: f.drawn.px.d, near: (p: V3) => dot(r, p) }; }); return d ? shot(d) : null; }, ...(name.startsWith('tap') ? { path: { at: [cut[0], cut[1]] as const, of: (f: number) => spanOf(name, f) } } : {}) } : {}),
   };
 };

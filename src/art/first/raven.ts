@@ -174,9 +174,9 @@ function head(c: Clay, M: Record<string, number>, s: Sk): void {
     feather(c, `plume${e > 0 ? 'L' : 'R'}${i}`, i % 2 ? M.vane : M.plume, [r, at3(r, d, long * 0.5, hu, 1.2), at3(r, d, long)], norm(at3(mul(hl, e), hu, 0.4)), 2.5, { steps: 8 });
     feather(c, `plume${e > 0 ? 'L' : 'R'}i${i}`, M.plume, [at3(r, hf, -1), at3(at3(r, hf, -1), d, long * 0.55), at3(at3(r, hf, -1), norm(add(d, mul(hl, -e * 0.3))), long * 1.1)], norm(at3(mul(hl, e), hf, -0.5)), 2.4, { steps: 8 });
   } });
-  // THE CREST
+  // THE CREST (the small one out over her beak fuller at its end, or nothing but its dark line is left where her head turns)
   const bones = crestAt(s);
-  CREST.forEach(([, , r], i) => c.tube(`crest${i}`, M.bone, bones[i], [r * 1.5, r * 1.2, r * 0.85, 0.1], { n: 7, steps: 20, bump: (t) => (Math.abs(t - 0.44) < 0.04 ? 0.5 : 0) }));
+  CREST.forEach(([, , r], i) => c.tube(`crest${i}`, M.bone, bones[i], i ? [r * 1.5, r * 1.2, r * 0.85, 0.1] : [r * 1.5, r * 1.35, r * 1.15, 0.6], { n: 7, steps: 20, bump: (t) => (Math.abs(t - 0.44) < 0.04 ? 0.5 : 0) }));
 }
 /** Her shoulders and breast: three rows of broad short feathers, each over the next, down to her waist before and behind; close round her neck a standing collar, dark behind the pale face. */
 function mantle(c: Clay, M: Record<string, number>, s: Sk): void {

@@ -36,6 +36,41 @@ func _counts() -> void:
 		print("HOLDS (kept %d)%s" % [file_keeps, line])
 
 
+## `--open=6`: where the widest clear ground is, so many places of it, a picture of each (no film).
+func _opens(black: ColorRect) -> void:
+	var all: Array = []
+	for x in range(-44, 45):
+		for y in range(-44, 45):
+			var c := room.round() + Vector2(x, y)
+			if not h._clear(c.x, c.y):
+				continue
+			var wide := 0.0
+			for r in range(1, 12):
+				var ok := true
+				for i in 8 + r * 4:
+					var q := c + Vector2.from_angle(TAU * i / (8.0 + r * 4.0)) * r
+					if not h._clear(q.x, q.y):
+						ok = false
+						break
+				if not ok:
+					break
+				wide = r
+			all.append([wide, c])
+	all.sort_custom(func(a, b): return a[0] > b[0])
+	var had: Array = []
+	for o in all:
+		if had.size() < int(M._arg("open")) and had.all(func(k): return k[1].distance_to(o[1]) > 5.0):
+			had.append(o)
+	black.visible = false
+	for k in had:
+		print("SPOT open %d at %s" % [int(k[0]), k[1]])
+		h.world = k[1]
+		h._place()
+		await M._wait(0.6)
+		await _shot("open_%d_%d" % [int(k[1].x), int(k[1].y)])
+	M.get_tree().quit()
+
+
 func _cut(at: Vector2) -> void:
 	for m in foes_:
 		if is_instance_valid(m):
@@ -74,6 +109,9 @@ func _three(small: Array, large: String, room_: Vector2, _taps: int, black: Colo
 	if M._arg("steel") != "":
 		var which := int(M._arg("steel"))
 		M.loot.gear["mainhand"] = {"base": h.kit.Bodies[mini(which, 2)], "rarity": 3 if which == 3 else 1, "slot": "mainhand", "name": "", "stats": {}}
+	if M._arg("open") != "":
+		await _opens(black)
+		return
 	h.kit._habit = {"t": h.kit._anim_t, "wait": 1e9, "n": ""}
 	var said := func(what: String) -> void: print("FILM %.2f %s" % [(Engine.get_process_frames() - f0) / 30.0, what])
 	M.get_tree().process_frame.connect(_counts)
@@ -124,24 +162,24 @@ func _three(small: Array, large: String, room_: Vector2, _taps: int, black: Colo
 			_put(s, left, 3.4 + 0.3 * absf(a), a * 1.1, 0.9, 0.2)
 		await _storms(left, 1.9, 1.9)
 	# --- THE CROWD
-	near = 2.0
+	# (as near as before: she is half the picture's height to the end)
 	_cut(room)
-	h.look_zoom = near
-	h._cam.zoom = Vector2.ONE * near
+	h._turn(right)
 	said.call("crowd")
 	for k in 4:
 		h.kit.raise_at(h.world + Vector2.from_angle(k * 1.6) * 1.4)
-	_crowd(s, 14, 2.8, 5.0, 0.9, 1.4)
+	_crowd(s, 14, 2.3, 4.4, 0.9, 1.4)
 	await _hunts(2.6)
-	_crowd(s, 12, 3.2, 5.4, 0.9, 1.5)
+	_crowd(s, 12, 2.6, 4.6, 0.9, 1.5)
 	await _hunts(3.6)
 	await _sends(h.world + left * 3.5, 1.1)
 	said.call("large")
-	_cut(room + _w(-1, -0.3) * 0.8)
+	_cut(room)
+	h._turn(right)
 	for k in 5:
 		h.kit.raise_at(h.world + Vector2.from_angle(k * 1.3) * 1.4)
-	var big_ = _comes(large, h.world + _w(1, 0.2) * 5.0, 14.0, 0.9)
-	_crowd(s, 8, 2.8, 4.8, 0.8, 1.4)
+	var big_ = _comes(large, h.world + _w(1, -0.12) * 4.2, 14.0, 0.9)
+	_crowd(s, 7, 2.4, 4.4, 0.8, 1.4)
 	await _hunts(4.0)
 	said.call("harvest in it")
 	if is_instance_valid(big_) and not big_.dead:
