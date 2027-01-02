@@ -1767,6 +1767,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/film_hero_words.gd" if _arg("part") == "pics" else ("res://scripts/check_hero_melds.gd" if _arg("part").begins_with("meld") else "res://scripts/check_hero_words.gd")).new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (FOUR BUILDS OF EACH HERO: --only=builds, check_builds.gd)
+	if _arg("only") == "builds":
+		await load("res://scripts/check_builds.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "heroes6":
 		await load("res://scripts/check_heroes6.gd").new().run(self, hero, dir)
 		get_tree().quit()
