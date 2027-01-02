@@ -91,3 +91,4 @@ Second run: on a Mac with Xcode 26 (Godot 4.7.2's iPhone template needs it).
 2 Jan 2027, second: the new Ranger and Tinkerer.
 2 Jan 2027, third: six new words and their 210 melds.
 2 Jan 2027, fourth: the Cleric drawn new.
+2 Jan 2027, fifth: the Gladiator drawn new, and a picture for each of the 210 melds.
