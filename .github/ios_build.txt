@@ -88,3 +88,4 @@ Second run: on a Mac with Xcode 26 (Godot 4.7.2's iPhone template needs it).
 1 Jan 2027: the Gunslinger is now called the Spellslinger.
 1 Jan 2027, second: the new Brawler.
 2 Jan 2027: the new Assassin, Spellslinger, Warrior and Mage; less memory.
+2 Jan 2027, second: the new Ranger and Tinkerer.
