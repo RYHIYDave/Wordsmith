@@ -437,3 +437,126 @@ func _kinds_scene() -> void:
 	print("  left out: ", ", ".join(left))
 	_line(bad.is_empty(), "%d kinds tried two by two in smoke (%s); not one blow from: %s" % [n, ", ".join(tried), bad])
 	h.unhurt = false
+
+
+# --- THE STILLS (`--part=pics`): each new thing at the moment it happens ---
+
+## Pictured from now on, a picture a step, `n` of them, as soon as `when` says so.
+func _snaps(name: String, n: int, when: Callable, most := 6.0, every := 1) -> void:
+	scene = name
+	shots_n = 0
+	var t := 0.0
+	# (the pictures of the floor and of whoever stands on it are drawn a few times before the first is kept)
+	RenderingServer.render_loop_enabled = true
+	while t < most and not when.call():
+		await M.get_tree().process_frame
+		t += 1.0 / 30.0
+	await _go(n * every / 30.0 + 0.2, n, every)
+	print("  %s: %d pictures after %.1f s" % [name, shots_n, t])
+
+
+func _crowd(kinds: Array, at: Array, still := true) -> Array:
+	var out: Array = []
+	for i in at.size():
+		out.append(_stand(kinds[i % kinds.size()], at[i], still))
+	return out
+
+
+func _pics_scene() -> void:
+	var near: Array = K_["near"]
+	match str(M._arg("cls")):
+		"ranger":
+			_give(["scattershot", "poisontraps"], ["minefield"])
+			var them: Array = _crowd(near, [Vector2(2.4, 0.0), Vector2(3.0, 1.1), Vector2(3.2, -1.0), Vector2(4.0, 0.4)])
+			_aim_at(them[0])
+			h.auto_whirl = true
+			await _snaps("still_scattershot", 12, func(): return not h.kit.shots.is_empty() or (not h.kit.attack.is_empty() and h.kit.attack["age"] > h.kit.attack["wind"] * 0.8))
+			h.auto_whirl = false
+			_clear()
+			_give(["runstart"], ["scattershot"])
+			them = _crowd(near, [Vector2(3.4, 0.0), Vector2(3.6, 0.9), Vector2(3.6, -0.9)])
+			h.kit.ran_m = 9.0
+			_aim_at(them[0])
+			h.auto_attack = true
+			await _snaps("still_running_start", 10, func(): return not h.kit.shots.is_empty() or (not h.kit.attack.is_empty() and h.kit.attack["age"] > h.kit.attack["wind"] * 0.7))
+			h.auto_attack = false
+			_clear()
+			them = _crowd(near, [Vector2(0.9, 0.0), Vector2(1.4, 0.9), Vector2(1.5, -0.8)])
+			h.auto_roll = h.world + Vector2(-3.0, 0.5)
+			await _snaps("still_poison_traps", 12, func(): return h.wakes.list.any(func(z): return z["kind"] == "venom"), 6.0, 3)
+		"mage":
+			_give(["fuel"], ["kindling", "aura", "ball"])
+			_lay_words(50)
+			h.loadout.put(0, "behind", "fire")
+			h.loadout.put(0, "front", "fire")
+			h.loadout.refresh()
+			var them: Array = _crowd(near, [Vector2(1.6, 0.3), Vector2(2.2, -0.7), Vector2(2.2, 1.0)])
+			h._wake(0, h.world + Vector2(0.35, 0.2), 1.6, 1.0)
+			_aim_at(them[0])
+			await _go(0.5)
+			h.auto_attack = true
+			await _snaps("still_hearth", 12, func(): return not h.kit.attack.is_empty(), 6.0, 2)
+			h.auto_attack = false
+			_clear()
+			h.picks["@tap"] = "ball"
+			_give(["ball"], ["fuel"])
+			them = _crowd(near, [Vector2(3.2, 0.0), Vector2(3.9, 0.8), Vector2(3.9, -0.8), Vector2(4.4, 0.1)])
+			for m in them:
+				m.set_alight(0.001, 30.0)
+			_aim_at(them[0])
+			h.auto_attack = true
+			await _snaps("still_ball", 16, func(): return not h.kit.shots.is_empty())
+			h.auto_attack = false
+		"tinkerer":
+			_give(["gunarm"], ["markii"])
+			h.auto_whirl = true
+			await _go(0.4)
+			h.auto_whirl = false
+			await _go(2.2)
+			var g: Dictionary = h.kit.golems[0]
+			var from: Vector2 = Vector2(g["x"], g["y"]) - h.world
+			var n0 = _stand(K_["one"], from + Vector2(0.9, 0.0))
+			var far = _stand(near[0], from + Vector2(3.6, 0.6))
+			_stand(near[1], from + Vector2(4.3, 1.5))
+			h.kit.charges[1] = 1
+			h.kit.cd[1] = 0.0
+			_aim_at(n0)
+			h.auto_whirl = true
+			await _snaps("still_gun_arm", 10, func(): return _lost(far) > 0.0)
+			h.auto_whirl = false
+		"demon":
+			_give(["dmearth"], ["dmtwice", "dmrites", "dmdrag"])
+			var them: Array = _crowd(near, [Vector2(1.5, 0.3), Vector2(1.2, -1.2), Vector2(-1.5, 0.6), Vector2(2.2, 1.2)])
+			for m in them:
+				m.set_alight(0.001, 30.0)
+			h.kit.blaze = 1.0
+			await _go(0.5)
+			h.kit.blaze = 1.0
+			_aim_at(them[0])
+			h.auto_whirl = true
+			await _snaps("still_hell_on_earth", 14, func(): return not h.kit.attack.is_empty(), 6.0, 2)
+			h.auto_whirl = false
+		"cleric":
+			_give(["clanswer"], ["clthree"])
+			var b = _stand(near[0], Vector2(2.4, 0.6))
+			_aim_at(b)
+			h.auto_whirl = true
+			h.kit.hold_auto = true
+			await _go(0.8)
+			RenderingServer.render_loop_enabled = true
+			await M._wait(0.2)
+			h.hurt_by(10.0, "phys", [], {}, b, b.world)
+			await _snaps("still_answer", 10, func(): return true)
+			h.kit.hold_auto = false
+			h.auto_whirl = false
+		"warrior":
+			_lay_words(50)
+			h.loadout.put(0, "front", "smoking")
+			h.loadout.refresh()
+			h.unhurt = true
+			var them: Array = _crowd([near[0], near[1]], [Vector2(1.6, -0.6), Vector2(1.9, 0.6), Vector2(2.9, 0.0)], false)
+			for m in them:
+				h.cw.struck(m, 0, h.loadout.r(0))
+				h.cw.smoked[m.get_instance_id()]["t"] = 30.0
+			await _snaps("still_smoke", 16, func(): return them.any(func(m): return _lost(m) > 1.0 or (m.h2 != null and m.h2._smoke_blow != null)), 8.0, 2)
+			h.unhurt = false

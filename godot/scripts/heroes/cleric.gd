@@ -211,7 +211,7 @@ func _answer() -> void:
 	if m == null or not is_instance_valid(m) or not m.has_method("slow") or m.dead or _clock - _answer_at < float(N["answerWait"]):
 		return
 	_answer_at = _clock
-	_say({"t": "sixBolt", "x": h.world.x, "y": h.world.y, "tx": m.world.x, "ty": m.world.y})
+	_say({"t": "clAnswer", "x": m.world.x, "y": m.world.y})
 	h.hit_monster(m, 0, float(N["swings"][2][0]), true)
 
 

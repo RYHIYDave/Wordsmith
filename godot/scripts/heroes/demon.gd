@@ -503,9 +503,9 @@ func _deliver(i: int, from: Vector2, to: Vector2, frac: float, primary: bool) ->
 ## Hell on Earth: the whole of the Blaze burnt out at once, up to three times as hard, the larger it is. Pyre: whoever it kills explodes.)
 func _rip(at: Vector2, rad: float, frac: float, n: int, echo: bool, second := false) -> void:
 	var stays: bool = second
-	# (only the blow that burns it out, by how large it stands; what comes after it, Twice Damned's, Twin's, an echo's, finds it small)
+	# (only the blow that burns it out, by how large it stands, the most at its fullest (by its square: a half-grown one is worth little); what comes after it, Twice Damned's, Twin's, an echo's, finds it small)
 	var plain := frac
-	var earth: float = lerpf(1.0, float(Tree20.N["earth"]), blaze) if h.has("dmearth") and n == 0 and not echo and not second else 1.0
+	var earth: float = lerpf(1.0, float(Tree20.N["earth"]), blaze * blaze) if h.has("dmearth") and n == 0 and not echo and not second else 1.0
 	frac *= earth
 	var fallen: Array = []
 	var D: Dictionary = N["damning"]
