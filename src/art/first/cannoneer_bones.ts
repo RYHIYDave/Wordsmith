@@ -90,8 +90,8 @@ export interface CfMove {
   fps?: number;
   /** His kegs and his shirt swing after him. */
   swings?: boolean;
-  /** HE FLOWS (`flowed`): only what lies between these two pictures is sudden. `soft`: how many pictures a change takes at the least, about; `breath`: how deep he breathes in it. */
-  flow?: { blow?: readonly (readonly [number, number])[]; soft?: number; breath?: number };
+  /** HE FLOWS (`flowed`): only what lies between these two pictures is sudden. `soft`: how many pictures a change takes at the least, about; `breath`: how deep he breathes in it. `left`: when his left hand goes from one thing to the next, where the blow itself tears it off. */
+  flow?: { blow?: readonly (readonly [number, number])[]; soft?: number; breath?: number; left?: readonly (readonly [number, number])[] };
 }
 const LEN_ROD = CF_ROD;
 
@@ -325,7 +325,7 @@ export function poseCf(m: CfMove, rest: Pose, f: number, blown = true, probe = f
     const sh = left ? s0.shoulderL : s0.shoulderR, arm = B.upperArm + B.foreArm, bent = (t: V3): V3 => { const d = sub(t, sh), k = Math.hypot(d[0], d[1], d[2]) / arm; if (k < 0.86) { const q = Math.pow(k ** 6 + 0.4 ** 6, 1 / 6) / Math.max(0.05, k); return add(sh, [d[0] * q, d[1] * q, d[2] * q]); } const q = (0.86 + 0.11 * (1 - Math.exp(-(k - 0.86) / 0.11))) / k; return add(sh, [d[0] * q, d[1] * q, d[2] * q]); };
     let p = place(runs[0]), way = on(ks[0]) === 'free' ? 1 : 0;
     for (let q = 1; q < runs.length; q++) {
-      const x0 = xs[runs[q - 1][1]], x1 = xs[runs[q][0]], mid = (x0 + x1) / 2, half = Math.max(4.2, (x1 - x0) / 2), bl = m.flow?.blow ?? [], lo = Math.max(0, mid - half, ...bl.filter((b) => b[1] <= x1 + 0.6).map((b) => b[1] - 1.5)), hi = Math.min(m.n, Math.max(mid + half, lo + 7.5), ...bl.filter((b) => b[0] >= x1).map((b) => b[0])), u = Math.max(0, Math.min(1, (f - lo) / (hi - lo))), e = u * u * (3 - 2 * u) * 0.75 + u * 0.25;
+      const x0 = xs[runs[q - 1][1]], x1 = xs[runs[q][0]], mid = (x0 + x1) / 2, half = Math.max(4.2, (x1 - x0) / 2), bl = m.flow?.blow ?? [], lo = Math.max(0, mid - half, ...bl.filter((b) => b[1] <= x1 + 0.6).map((b) => b[1] - 1.5)), hi = Math.min(m.n, Math.max(mid + half, lo + 7.5), ...bl.filter((b) => b[0] >= x1).map((b) => b[0])), own = left ? m.flow?.left?.[q - 1] : undefined, u = Math.max(0, Math.min(1, own ? (f - own[0]) / (own[1] - own[0]) : (f - lo) / (hi - lo))), e = u * u * (3 - 2 * u) * 0.75 + u * 0.25;
       if (e > 0) { p = e >= 1 ? place(runs[q]) : lerp3(p, place(runs[q]), e); const arc = 4 * e * (1 - e) * 10, [fw] = s0.chest; if (on(ks[runs[q][0]]) === 'free' || on(ks[runs[q - 1][0]]) === 'free') p = add(p, [fw[0] * arc, fw[1] * arc, fw[2] * arc - arc * 0.3]); const to = on(ks[runs[q][0]]) === 'free' ? 1 : 0; way = Math.max(way + (to - way) * e, 4 * e * (1 - e)); }
     }
     return way > 0 ? lerp3(p, bent(p), Math.min(1, way)) : p;

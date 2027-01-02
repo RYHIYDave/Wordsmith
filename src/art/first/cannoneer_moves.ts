@@ -104,75 +104,61 @@ const H0 = CF_REST as Required<Pose>;
 const HIP = (x = 0, y = 0, z = 0, az = 0, el = 0): Pose => ({ gx: H0.gx + x, gy: H0.gy + y, gz: H0.gz + z, gaz: H0.gaz + az, gel: H0.gel + el, grl: 0, gf: 0, gl: 0 });
 
 // ---------------------------------------------------------------------------------------------
-// CANNONBALL: TWO SHOTS, BOTH FROM THE HIP. The shot goes off in picture 10 of each.
-/** ONE. He rocks back onto his hind foot, the iron hauled back along his hip, the fore boot up; stamps, hips and belly first, and it goes off level at his hip. It SHOVES HIM BACK A STEP: the gun runs
- * back through his fists, his seat goes back over a heel that has to find new ground. */
-/** (and while the next is on its way into the gun he has begun to wind himself up behind it) */
-const END1: Pose = { ...L(0, 11, 0, 0, 26, 30), ...R(-20, -12, 0, 0, -60, -52), px: -14, pz: -11, yaw: -52, twist: -26, pitch: 4, bend: 9, faceTurn: 0, ...G(-9, -18, -14, -28, -2, 0), em: 0.5 };
-const WIND1: Pose = { ...L(13, 2, 8, -16, 10, 14), ...R(-16, -4, 0, 0, -62, -48), px: -16, pz: -9, yaw: -64, twist: -36, pitch: -12, bend: -6, side: 6, faceTurn: 0, ...G(-22, -18, -10, 8, -4, 0), em: 0.9 };
-const SHOT1: Pose = { ...L(25, 0, 0, 0, 10, 14), ...R(-19, 6, 0, 40, -26, -18), px: 8, pz: -12, yaw: -12, twist: 2, pitch: 14, bend: 2, faceTurn: 0, faceUp: 2, ...G(6, -19, -13, 2, 3, 0), em: 1 };
-const kicked1 = (f0 = 0): K[] => [
-  at(f0 + 10, SHOT1),
-  at(f0 + 11, SHOT1, { ...L(25, 2, 0, -12, 10, 14), ...R(-21, 4, 0, 16, -42, -30), px: -2, pz: -7, yaw: -34, twist: -20, pitch: -8, bend: -6, faceUp: 6, ...G(-5, -19, -13, 0, 9, 0), em: 0.8 }),
-  at(f0 + 12.6, { ...L(8, 10, 1, -24, 20, 26), ...R(-22, -11, 3, 0, -54, -46), px: -12, pz: -6, yaw: -50, twist: -32, pitch: -18, bend: -10, side: 5, faceTurn: 0, faceUp: 8, ...G(-17, -19, -12, 0, 20, 0), em: 0.6 }),
-  at(f0 + 16, { ...L(4, 11, 2, -20, 22, 28), ...R(-26, -12, 0, 0, -58, -48), px: -18, pz: -9, yaw: -54, twist: -32, pitch: -12, bend: -4, side: 5, faceTurn: 0, faceUp: 5, ...G(-13, -19, -14, 2, 13, 0) }),
-  at(f0 + 21, { ...L(1, 11, 0, 0, 24, 30), ...R(-25, -12, 0, 0, -58, -48), px: -18, pz: -12, yaw: -50, twist: -26, pitch: 2, bend: 7, faceTurn: 0, ...G(-8, -19, -14, 2, 4, 0) }),
-  at(f0 + 27, END1, { yaw: -48, ...G(-7, -19, -14, -6, 2, 0), pz: -12 }), at(f0 + 32, END1),
+// CANNONBALL: TWO SHOTS, BOTH FROM THE HIP (the owner, 2 Jan 2027: “All he should do is just set his feet and fire, then the recoil happens.”). NOTHING OF HIM MOVES BEFORE THE FLASH BUT HIS FEET: the gun is on
+// his foe as he stands, the fore boot sets, the knees take the weight; picture 4 is the flash, and all that is loud comes after it, out of the gun. (told in dots, as he stands)
+/** His boots where they stand on the floor (the middle of the ankle), heel up by `up`, off the floor by `z`; the way the toes look. */
+const BL = (x: number, y: number, z = 0, up = 0, turn = 26, knee = turn + 8): Pose => ({ lfx: x, lfy: y - CF_BUILD.stance, lfz: z + (up > 0 ? toes(up) : 0), lfp: up, lft: turn, lk: knee });
+const BR = (x: number, y: number, z = 0, up = 0, turn = -30, knee = turn - 6): Pose => ({ rfx: x, rfy: y + CF_BUILD.stance, rfz: z + (up > 0 ? toes(up) : 0), rfp: up, rft: turn, rk: knee });
+/** His right boot by its ball, which stays on its stone as he turns on it. */
+const BALL = (x: number, y: number, z: number, up: number, turn: number, knee = turn): Pose => { const d = CF_BUILD.ball * cos(up) - CF_BUILD.ankle * sin(up); return BR(x - cos(turn) * d, y - sin(turn) * d, z, up, turn, knee); };
+/** The gun's tiller round the middle of his chest: which way on the floor's own circle, how far out, how high; its mouth's way and how high that looks. */
+const GP = (way: number, out: number, z: number, az: number, el: number): Pose => ({ gx: cos(way) * out, gy: sin(way) * out, gz: z, gaz: az, gel: el, grl: 0, gf: 0, gl: 0 });
+/** His hips this way, his chest that way (round to his left). */
+const TURN = (hips: number, chest: number): Pose => ({ yaw: hips, twist: chest - hips });
+/** A free left hand: round the middle of his chest. */
+const LP = (way: number, out: number, z: number, lp: Pose['lp'] = null): Pose => ({ l: 'free', lx: cos(way) * out, ly: sin(way) * out, lz: z, lp });
+const to = (f: number, ...p: Pose[]): K => ({ f, p: held(Object.assign({}, CF_REST, ...p) as Pose) });
+/** (the gun as it hangs in the room while he stands: it stays there as his knees give) */
+const STILL: Pose = (() => { const g = poseCf({ name: '', n: 1, keys: [{ f: 0, p: {} }] }, CF_REST, 0, false).gun; return { gx: g.p[0], gy: g.p[1], gz: g.p[2], gaz: H0.gaz, gel: H0.gel, grl: 0, gf: 1, gl: 0 }; })();
+const back = (x: number, z = 0, el = 0): Pose => ({ ...STILL, gx: (STILL.gx as number) - x, gz: (STILL.gz as number) + z, gel: H0.gel + el });
+const FORE: Pose = BL(17.5, 23.5, 0, 0, 24), HIND: Pose = BR(-1, -19.5);
+const FEET_SET = (): K[] => [
+  ah(0, STILL), ah(1.5, STILL, { ...BL(14, 23, 3.4, -8, 25), pz: -5.6 }), ah(3, STILL, FORE, { pz: -8.6 }), ah(4, back(4, 0.6, 4), FORE, { pz: -9.6, em: 1 }),
 ];
-const home = (f0: number): K[] => [at(f0 + 38, { ...L(8, 2.6, 0, 0, 22, 26), ...R(-14, -3, 3, 6, -42, -40), px: -6, pz: -6, yaw: -28, twist: -24, pitch: 2, bend: 7, ...G(-3, -17, -14, 4, 5, 0) }), ah(f0 + 44)];
-const TAP1: CfMove = { name: 'tap1', n: 44, hit: 10, chain: 33, keys: [
-  ah(0),
-  at(2.8, { ...L(11, 2, 3, -6, 14, 18), ...R(-12, -3, 0, 0, -52, -44), px: -7, pz: -5, yaw: -40, twist: -26, pitch: -4, bend: 2, side: 3, ...G(-9, -17.5, -12, 6, 1, 0), em: 0.6 }),
-  at(6.2, WIND1, { px: -13, pz: -8 }), at(9, WIND1, { ...L(16, 2, 7, -16, 10, 14), px: -18, pz: -10, yaw: -70, twist: -38 }),
-  ...kicked1(), ...home(0),
+/** ONE: the gun leaps up and back against his hip, the hip gives, the chest rocks back, the head last, the hind boot scrapes; then he rolls forward into his stand. */
+const TAP1: CfMove = { name: 'tap1', n: 37, hit: 4, chain: 33, keys: [
+  ...FEET_SET(),
+  to(5, BL(16, 24, 0, -4, 24), BR(-4, -20, 0, 0, -34), { px: -9, pz: -8, ...TURN(-40, -50), pitch: -6, bend: -3, faceUp: -2, ...GP(-140, 32, -13, -12, 25), em: 0.8 }),
+  to(6, BL(11, 23.5, 0, -12, 24), BR(-13, -20.5, 0, 0, -40), { px: -18, pz: -8, ...TURN(-54, -67), pitch: -15, bend: -9, faceUp: 0, ...GP(-147, 32, -13, -22, 28), em: 0.7 }),
+  to(7.2, BL(5, 23, 0, -14, 24), BR(-22, -21, 0, 0, -44), { px: -24, pz: -9, ...TURN(-58, -74), pitch: -22, bend: -14, side: 4, faceUp: 6, ...GP(-148, 30, -15, -26, 23), em: 0.5 }),
+  to(9.4, BL(-2, 22.5, 0, -16, 24), BR(-32, -22, 0, 0, -48), { px: -29, pz: -11, ...TURN(-58, -74), pitch: -25, bend: -17, side: 5, faceUp: 18, ...GP(-140, 26, -17, -20, 15), em: 0.4 }),
+  to(13.5, BL(-2, 22.5, 0, -4, 24), BR(-33, -22, 0, 0, -48), { px: -24, pz: -13, ...TURN(-44, -62), pitch: -9, bend: -2, side: 3, faceUp: 6, ...GP(-116, 20, -18, -4, 4) }),
+  to(19, BL(-2, 22.5, 0, 0, 25), BR(-27, -21, 0, 26, -38), { px: -6, pz: -11, ...TURN(-20, -42), pitch: 7, bend: 11, faceUp: -2, ...GP(-94, 18, -18, 4, 1) }),
+  to(24.6, BL(0, 22.5, 0, 0, 26), BR(-9, -20, 4, 8, -32), { px: -3, pz: -8, pitch: 3, bend: 9, ...HIP(0, 0, -1, 0, -3) }),
+  ah(28.4, BL(6, 22.5, 3, 4, 26), { px: -2, pz: -5.6, bend: 7, ...HIP(0, 0, -0.5, 0, -2) }), ah(32.6, { pz: -6.2, bend: 7.4, ...HIP(0, 0, -0.6, 0, -1.6) }), ah(37),
 ] };
-/** TWO, THE GREATER. Down on his hams, all of him coiled to his right behind the iron, his left shoulder at the foe and his grin over it; he comes up and out of it, as wide as a door, and the kick takes
- * the gun and him with it HALFWAY ROUND to his right on his hind heel, the fore leg flying round after; he lands it with his head thrown back, LAUGHING. */
-const COIL2: Pose = { ...L(17, 2, 0, 6, 0, 8), ...R(-16, -5, 0, 0, -88, -70), px: -17, pz: -17, yaw: -88, twist: -44, pitch: 2, bend: 12, side: 6, faceTurn: -4, faceUp: 2, ...G(-22, -10, -12, -146, -20, 0), ou: 20, em: 1 };
-const SWING2: Pose = { ...COIL2, ...L(26, 3, 5, -10, 10, 16), ...R(-22, -2, 0, 10, -66, -50), px: -3, pz: -16, yaw: -46, twist: -28, ...G(-4, -22, -14, -66, -9, 0) };
-const SHOT2: Pose = { ...L(30, 4, 0, 0, 14, 20), ...R(-23, 7, 0, 38, -28, -18), px: 9, pz: -17, yaw: -4, twist: 6, pitch: 12, bend: -6, faceTurn: 0, faceUp: 8, ...G(10, -19, -14, 2, 2, 0), re: -24, em: 1 };
-/** Turned round by it: `a` how far to his right. The gun at his hip goes round with him. */
-const round = (a: number, out: number, el: number, more: Pose): Pose => { const x = out, y = -19; return { yaw: -a * 0.74, twist: -a * 0.26, ...G(x * cos(a) + y * sin(a), -x * sin(a) + y * cos(a), -12, -a + 4, el, 0), ...more }; };
-const LAND2: Pose = { ...L(6, -10, 0, 0, -40, -34), ...R(-21, 4, 0, 0, -128, -108), px: -9, py: -3, pz: -8, ...round(114, 8, -16, {}), gaz: -70, pitch: 4, roll: -4, bend: -10, faceTurn: -36, faceUp: 20, ...lh(20, 4, -17), em: 0.4 };
-/** (still laughing he is on his way round again: out of this he goes home, or into the next shot) */
-const TURNED: Pose = { ...L(9, -5, 0, 0, -26, -18), ...R(-18, 1, 0, 0, -108, -92), px: -9, py: -2, pz: -10, ...round(92, 0, -10, {}), gaz: -72, pitch: 2, bend: -2, faceTurn: -22, faceUp: 12, l: 'over', ou: 18, oa: 60, em: 0.5 };
-const kicked2 = (): K[] => [
-  at(10, SHOT2),
-  at(11, SHOT2, { ...L(30, 4, 1, -14, 12, 18), ...R(-24, 3, 0, 12, -54, -42), px: -2, pz: -10, pitch: -12, bend: -12, faceUp: 10, ...round(26, -8, 2, {}), em: 0.8 }),
-  at(13, { ...L(25, -1, 8, -20, -4, 0), ...R(-20, -4, 0, 6, -92, -76), px: -8, py: -1, pz: -7, ...round(60, -6, -4, {}), gaz: -52, pitch: -12, roll: -6, bend: -12, faceTurn: -10, faceUp: 10, ...lh(27, 12, 4), em: 0.6 }),
-  at(15.8, { ...L(15, -8, 9, -12, -30, -24), ...R(-21, 2, 0, 4, -122, -102), px: -11, py: -3, pz: -6, ...round(98, 0, -9, {}), gaz: -76, pitch: -2, roll: -8, bend: -12, faceTurn: -30, faceUp: 12, ...lh(28, -2, 0), em: 0.5 }),
-  at(18.6, LAND2, { pz: -13, bend: 4, faceUp: 6, ...round(124, 4, -20, {}), gaz: -80 }),
-  at(21.5, LAND2), at(26.5, LAND2, { ...round(108, 8, -12, {}), gaz: -66, faceUp: 22 }), at(32, TURNED),
-];
-const back2: K[] = [
-  at(39, { ...L(9, 2, 0, 0, 18, 22), ...R(-10, -2, 3, 6, -52, -44), px: -4, pz: -5, yaw: -28, twist: -26, pitch: 2, bend: 7, ...G(-3, -17, -14, 2, 5, 0) }), ah(45),
-];
-/** THE SAME, TURNED THE OTHER WAY, to his left: painted from the three sides where his back would hide the gun (front left, left, back left); so that from every side one sees what he holds, low, its barrel
- * out past his body, and his laugh. */
-const LAND2L: Pose = { ...L(-9, -30, 0, 0, 150, 140), ...R(9, 30, 0, 0, 70, 60), px: -1, py: 2, pz: -8, ...round(-114, 6, -14, {}), gaz: 128, pitch: 4, roll: 6, bend: -10, faceTurn: 40, faceUp: 20, ...lh(-20, 5, -15), em: 0.4 };
-const TURNEDL: Pose = { ...L(1, -16, 0, 0, 104, 96), ...R(2, 18, 0, 0, 38, 32), px: -4, py: 1, pz: -10, ...round(-84, -2, -8, {}), gaz: 90, pitch: 3, bend: -1, faceTurn: 26, faceUp: 12, l: 'over', ou: 18, oa: 70, em: 0.5 };
-const kicked2L = (): K[] => [
-  at(10, SHOT2),
-  at(11, SHOT2, { ...L(28, 4, 0, -10, 24, 28), ...R(-20, -4, 2, 12, -20, -16), px: 2, pz: -10, pitch: -12, bend: -12, faceUp: 10, ...round(-26, -6, 4, {}), em: 0.8 }),
-  at(13.6, { ...L(18, 4, 0, -6, 70, 66), ...R(-9, 4, 8, 0, 14, 14), px: -5, py: 1, pz: -7, ...round(-58, -3, -4, {}), gaz: 62, pitch: -8, roll: 6, bend: -12, faceTurn: 10, faceUp: 10, ...lh(-16, 20, 2), em: 0.6 }),
-  at(17, { ...L(2, -4, 0, 0, 120, 110), ...R(2, 16, 8, 0, 42, 36), px: -4, py: 2, pz: -6, ...round(-92, 1, -8, {}), gaz: 98, pitch: -2, roll: 8, bend: -12, faceTurn: 32, faceUp: 12, ...lh(-24, 6, -2), em: 0.5 }),
-  at(20.4, LAND2L, { pz: -13, bend: 4, faceUp: 6, ...round(-122, 4, -20, {}), gaz: 136 }),
-  at(23, LAND2L), at(26.5, LAND2L, { ...round(-108, 6, -12, {}), gaz: 120, faceUp: 22 }), at(32.6, TURNEDL),
-];
-const back2L: K[] = [
-  at(39.5, { ...L(8, 0, 0, 0, 40, 40), ...R(-7, 0, 4, 4, -24, -20), px: -4, pz: -6, yaw: -8, twist: -10, pitch: 2, bend: 7, ...G(-3, -17, -14, 16, 4, 0), ...lh(12, 10, -10) }), ah(46),
-];
-const INTO2 = (): K[] => [at(3.1, COIL2, { ...L(8, 7, 4, 0, 14, 20), ...R(-20, -9, 0, 0, -72, -60), px: -16, pz: -13, yaw: -66, twist: -33, bend: 10, ...G(-13, -16, -13, -80, -8, 0) }), at(5.8, COIL2, { ...R(-20, -5, 0, 0, -84, -66), px: -19, pz: -17, yaw: -82, twist: -41, ...G(-19, -12, -12, -120, -16, 0) }), at(7.8, COIL2, { ...R(-20, -5, 0, 0, -88, -70), px: -24, pz: -18.6 }), at(9, SWING2)];
-const TAP2: CfMove = { name: 'tap2', n: 45, hit: 10, chain: 33, keys: [at(0, END1), ...INTO2(), ...kicked2(), ...back2] };
-const TAP2L: CfMove = { ...TAP2, name: 'tap2l', n: 46, keys: [...TAP2.keys.filter((k) => k.f < 10), ...kicked2L(), ...back2L] };
-/** THE NEXT ONE OUT OF THAT TURN: the kick has wound him up like a spring; he sinks into it and lets it go: round to his front again, the gun at his hip, and bang. `1b` the first shot again, `2b` the greater
- * (FINISHER). He never swings through his own front to wind up on the other side. */
-const WOUND1: Pose = { ...L(13, 1, 4, 0, -6, 2), ...R(-18, 0, 0, 0, -96, -80), px: -17, py: -1, pz: -14, ...round(104, -6, -10, {}), gaz: -86, pitch: 4, bend: 9, faceTurn: -14, faceUp: 4, ou: 18, oa: 60, em: 0.9 };
-const WOUND1L: Pose = { ...L(9, -6, 5, 0, 76, 70), ...R(-8, 9, 0, 0, 14, 12), px: -9, py: 1, pz: -15, ...round(-84, -4, -12, {}), gaz: 92, pitch: 5, bend: 10, faceTurn: 24, faceUp: 4, ou: 18, oa: 70, em: 0.9 };
-const TAP1B: CfMove = { name: 'tap1b', n: 44, hit: 10, chain: 33, keys: [at(0, TURNED), at(4, WOUND1, { pz: -12 }), at(7.6, WOUND1), ...kicked1(), ...home(0)] };
-const TAP2B: CfMove = { name: 'tap2b', n: 45, hit: 10, chain: 33, keys: [at(0, TURNED), at(4, WOUND1, { pz: -15, ...round(112, -5, -12, {}), gaz: -104 }), at(7.6, COIL2, { px: -19, pz: -18.6 }), at(9, SWING2), ...kicked2(), ...back2] };
-const TAP1BL: CfMove = { ...TAP1B, name: 'tap1bl', keys: [at(0, TURNEDL), at(4, WOUND1L, { ...L(5, -11, 3, 0, 90, 84), ...R(-3, 14, 0, 0, 26, 22), pz: -13 }), at(7.6, WOUND1L), ...kicked1(), ...home(0)] };
-const TAP2BL: CfMove = { ...TAP2B, name: 'tap2bl', n: 46, keys: [at(0, TURNEDL), at(4, WOUND1L, { ...L(5, -11, 3, 0, 90, 84), ...R(-3, 14, 0, 0, 26, 22), pz: -15 }), at(7.6, WOUND1L, { pz: -19, bend: 15, ...round(-92, -5, -14, {}), gaz: 102 }), ...kicked2L(), ...back2L] };
+/** TWO, THE GREATER: the same feet, the same quiet; and the gun is torn back past his right hip and drags him HALFWAY ROUND after it: gun, right hand, right hip, right shoulder, chest, and his head last, his
+ * eyes still on his foe. His left hand is torn off the iron, his fore boot off the floor; it swings round after him and comes down, WHAM, his fist on that knee, and he hangs bent over the gun, its mouth smoking on the floor, his back to his foe. */
+const PALM: V3 = [0, 0, -1];
+const SPUN: Pose = { ...BL(-27, -41, 0, 0, -146, -156), ...BALL(-6.6, -1.4, 0, 38, -190, -186), px: -19, py: -19, pz: -4.5, ...TURN(-173, -200), pitch: 34, bend: 24, roll: -2, faceTurn: -172, faceUp: -22, ...GP(-256, 25, -25, -158, -8), ...LP(-146, 30, -17), em: 0.2 };
+const TAP2: CfMove = { name: 'tap2', n: 38, hit: 4, chain: 33, flow: { left: [[4.1, 6.2], [18.6, 25.5]] }, keys: [
+  ...FEET_SET(),
+  to(5, BL(20, 21, 2, 12, 10), BALL(5, -25, 0, 0, -44), { px: -7, py: 0, pz: -8, ...TURN(-60, -60), pitch: -3, roll: 7, bend: 1, side: 2, ...GP(-154, 30, -14, -26, 16), ...LP(14, 38, -5, PALM), em: 0.8 }),
+  to(6, BL(23, 11, 9, 18, -8), BALL(1, -23, 0, 4, -86), { px: -12, py: -3, pz: -7, ...TURN(-98, -88), pitch: 2, roll: 14, bend: 0, side: 5, ...GP(-181, 33, -15, -66, 11), ...LP(16, 44, 0, PALM), em: 0.7 }),
+  to(7, BL(23, -7, 14, 22, -38), BALL(-3, -19, 0, 10, -118), { px: -15, py: -6, pz: -7, ...TURN(-126, -114), pitch: 8, roll: 16, bend: 2, side: 6, ...GP(-202, 33, -16, -102, 6), ...LP(4, 48, 3, PALM), em: 0.6 }),
+  to(8, BL(14, -28, 17, 22, -78), BALL(-5.4, -13, 0, 16, -148), { px: -18, py: -10, pz: -7, ...TURN(-142, -133), pitch: 15, roll: 13, bend: 4, side: 5, faceTurn: -30, ...GP(-214, 32, -17, -128, 0), ...LP(-20, 48, 3, PALM), em: 0.5 }),
+  to(9, BL(-4, -41, 16, 14, -112), BALL(-6.4, -7, 0, 34, -168), { px: -20, py: -13, pz: -8, ...TURN(-153, -150), pitch: 21, roll: 8, bend: 7, side: 3, faceTurn: -64, ...GP(-225, 30, -18, -152, -6), ...LP(-42, 46, 1, PALM), em: 0.4 }),
+  to(10, BL(-20, -43, 9, 0, -134), BALL(-6.6, -3.4, 0, 44, -182), { px: -21, py: -16, pz: -9, ...TURN(-161, -166), pitch: 26, roll: 3, bend: 11, faceTurn: -96, faceUp: -2, ...GP(-234, 30, -20, -158, -9), ...LP(-68, 42, -3, PALM), em: 0.3 }),
+  to(11.3, SPUN, { ...BALL(-6.6, -1.8, 0, 44, -190), pz: -6, ...TURN(-168, -182), pitch: 30, bend: 17, faceTurn: -128, faceUp: -8, ...GP(-246, 27, -23, -158, -10), ...LP(-118, 34, -12, PALM) }),
+  to(13.2, SPUN, { px: -22, py: -20, pz: -9, pitch: 42, bend: 29, faceTurn: -158, faceUp: -30, ...GP(-256, 25, -21, -159, -6), ...LP(-147, 31, -14) }),
+  to(16.5, SPUN, { faceTurn: -150, faceUp: -12 }),
+  // (he looks round for his foe, and round he comes after his own grin: the left boot first, the right one after)
+  to(20, { ...BL(-15, -44, 7, 10, -116), ...BALL(-6.6, -2, 0, 48, -160), px: -13, py: -10, pz: -10, ...TURN(-138, -165), pitch: 17, bend: 16, faceTurn: -80, faceUp: 0, ...GP(-218, 22, -20, -126, -9), ...LP(-132, 27, -15), em: 0.3 }),
+  to(23, { ...BL(11, -25, 8, 0, -56), ...BALL(-6.4, -4, 0, 34, -104), px: -6, py: -5, pz: -8, ...TURN(-86, -112), pitch: 7, bend: 10, faceTurn: -26, faceUp: 2, ...GP(-166, 18, -18, -70, -4), ou: 25, oa: 114, em: 0.3 }),
+  to(26, { ...BL(16, 12, 1, 0, 6), ...BALL(-2, -14, 3.4, 20, -60), px: 1, py: 2, pz: -8, ...TURN(-42, -68), pitch: 4, bend: 9, faceTurn: 0, faceUp: 2, ...GP(-122, 18, -18, -26, 1), ou: 27, oa: 116 }),
+  to(29.5, BL(14, 21, 0, 0, 22), BALL(6, -23, 1, 4, -36), { px: 1, pz: -8, ...TURN(-19, -44), pitch: 2, bend: 8, ...HIP(0, 0, -1, -4, -3) }),
+  ah(33, BL(12, 22, 0, 0, 25), { pz: -6, bend: 7, ...HIP(0, 0, -0.4, 0, -1) }), ah(38),
+] };
 
 // ---------------------------------------------------------------------------------------------
 // THE BARREL. The gun stamped on its butt at his right side; a barrel as high as his belt in a BEAR HUG, he bent back under it like a bow, his cheek at the staves; and down it goes at his feet with a
@@ -240,30 +226,46 @@ const ROLL: CfMove = {
     ah(13, { pitch: 360, faceUp: -360, lkUp: -360, rkUp: -360, lfp: 360, rfp: 360 }),
   ],
 };
-/** THE BELLY FLOP (Kickback turns his roll into it): two running steps, and he throws himself flat out, LOW over the floor, arms before him like a boy on ice, and comes down on his belly, three men heavy, and
- * slides. No leap: his belly is never higher than his knee was. */
+/** FLAT ON HIS FACE: his feet laid out behind him, whatever way he is tipped. */
 function sprawl(f: number, o: { x: number; high: number; a: number; back: number; under: number; wide: number; legs?: number }, ...more: Pose[]): K {
   const u: V2 = [-sin(o.a), -cos(o.a)], w: V2 = [cos(o.a), -sin(o.a)], ax = o.x + u[0] * o.back + w[0] * o.under, az = o.high + u[1] * o.back + w[1] * o.under, d = o.legs ?? 0;
   return at(f, { px: o.x, py: 0, pz: o.high - 27.2, pitch: o.a, bend: 0, yaw: 0, twist: 0, roll: 0, side: 0, faceTurn: 0, faceUp: 0, shrug: 0,
     lfx: ax * S, lfy: o.wide - 2, lfz: (az - 2.8 + d) * S, lfp: o.a * 1.1, lft: 12, lk: 12, lkUp: -o.a, rfx: ax * S, rfy: -o.wide + 2, rfz: (az - 2.8 - d) * S, rfp: o.a * 1.1, rft: -14, rk: -12, rkUp: -o.a }, ...more);
 }
-const BESIDE = (x: number, y: number, z: number, az = 0, el = 0, rl = 0): Pose => ({ ...G(x, y, z, az, el, rl), r: 'gun' });
+/** THE BELLY FLOP (Kickback turns his roll into it; the owner, 2 Jan 2027: “I’d like more lift on the belly flop”): a step, down on his hams, and up he goes off one boot, the lowest of him his own height over
+ * the floor; there he lies flat on the air, arms and legs flung wide, as a boy does over a lake; and he drops like a stone: his belly first, then his arms, his legs last.
+ * `high`: the middle of his seat over the floor; `a`: how far he is tipped over; his feet from there, so far back, up, out to the side. */
+function fly(f: number, high: number, a: number, legs: readonly [back: number, up: number, out: number, more?: number], ...more: Pose[]): K {
+  const [bk, up, out, d = 0] = legs;
+  return to(f, { px: 0, py: 0, pz: high - 34.2, pitch: a, bend: 0, ...TURN(0, 0), roll: 0, side: 0, hunch: 4, faceTurn: 0, faceUp: 0,
+    lfx: -bk, lfy: out - CF_BUILD.stance, lfz: high + up + d - 3.6, lfp: a * 1.1, lft: 14, lk: 16, lkUp: -a, rfx: -bk, rfy: CF_BUILD.stance - out, rfz: high + up - d - 3.6, rfp: a * 1.1, rft: -16, rk: -16, rkUp: -a }, ...more);
+}
+/** (his gun out at the end of his right arm) */
+const OUT = (x: number, y: number, z: number, az = 0, el = 0): Pose => ({ gx: x, gy: y, gz: z, gaz: az, gel: el, grl: 0, gf: 0, gl: 0, r: 'gun' });
+const LH = (lx: number, ly: number, lz: number, lp: Pose['lp'] = null): Pose => ({ l: 'free', lx, ly, lz, lp });
 const FLOP: CfMove = {
-  name: 'cannonball', n: 35, hit: 23, ground: 'up', swings: true, flow: { soft: 8.5 }, keys: [
+  name: 'cannonball', n: 39, hit: 26, ground: 'up', swings: true, flow: { soft: 4.2, breath: 0.5 }, keys: [
     ah(0),
-    at(3, { ...L(20, 2, 5, -10, 10, 12), ...R(-15, -2, 0, 34, -14, -12), px: 2, pz: -6, yaw: -18, twist: -12, pitch: 16, bend: 10, faceUp: 4, ...BESIDE(-3, -19, -12, 6, 2), ...lh(13, 14, -8) }),
-    at(6.5, { ...L(13, 2, 0, 0, 10, 12), ...R(-18, -2, 9, 56, -10, -8), px: 3, pz: -10, yaw: -10, twist: -10, pitch: 24, bend: 14, faceUp: 8, ...BESIDE(-5, -19, -11, 6, 8), ...lh(-4, 19, -10) }),
-    at(10, { ...L(-16, 2, 6, 60, 8, 8), ...R(15, -2, 0, 0, -12, -14), px: 4, pz: -14, yaw: -6, twist: -4, pitch: 34, bend: 20, faceUp: 20, ...BESIDE(-8, -19, -8, 4, 10), ...lh(-6, 19, -4) }),
-    at(12, { ...L(-19, 2.5, 10, 66, 8, 8), ...R(4, -2, 0, 24, -12, -12), px: 6.5, pz: -12.6, yaw: -3, twist: -2, pitch: 46, bend: 12, faceUp: 20, ...BESIDE(-8.5, -19, -4, 3, 8), ...lh(9, 20, -14) }),
-    at(15, { ...L(-20, 3, 14, 70, 8, 8), ...R(-12, -2, 0, 58, -12, -12), px: 9, pz: -11, yaw: 0, twist: 0, pitch: 58, bend: 4, faceUp: 20, ...BESIDE(-9, -19, 0, 2, 6), ...lh(20, 15, 14, [0, 0, -1]) }),
-    sprawl(18, { x: 1, high: 24, a: 80, back: 25, under: -3, wide: 9 }, { bend: -14, faceUp: -6 }, BESIDE(-9, -19, 4, 0, 4), lh(10, 17, 20, [0, 0, -1])),
-    sprawl(21, { x: -1, high: 20, a: 86, back: 25, under: -5, wide: 11 }, { bend: -18, faceUp: -4 }, BESIDE(-11, -19, 4, -2, 4), lh(8, 20, 18, [0, 0, -1])),
-    sprawl(23, { x: -2, high: 11, a: 90, back: 25, under: 1, wide: 12 }, { bend: 2, faceUp: -30, shut: 1 }, BESIDE(-12, -20, -2, -3, 0), lh(6, 24, 10, [0, 0, -1])),
-    sprawl(24.4, { x: -2, high: 10, a: 90, back: 25, under: 1, wide: 13 }, { bend: 3, faceUp: -34, shut: 1 }, BESIDE(-12, -20, -3, -3, 0), lh(6, 25, 8, [0, 0, -1])),
-    sprawl(27, { x: -1, high: 12, a: 84, back: 22, under: 6, wide: 10 }, { bend: -6, faceUp: -8 }, BESIDE(-11, -20, -3, 0, -2), { l: 'floor', lx: 26, ly: 20, lz: 3, lp: [0, 0, -1] }),
-    at(30, { ...L(6, 3, 0, 20, 16, 18), ...R(-11, -3, 0, 40, -24, -22), px: -6, pz: -15, yaw: -10, twist: -8, pitch: 46, bend: 16, faceUp: 6, ...BESIDE(-6, -20, -8, 4, 2), l: 'floor', lx: 27, ly: 16, lz: 4, lp: [0, 0, -1] }),
-    at(32.6, { ...L(9, 3, 0, 0, 18, 22), ...R(-9, -3, 0, 12, -32, -30), px: -4, pz: -10, yaw: -22, twist: -18, pitch: 18, bend: 12, faceUp: 0, ...BESIDE(-3, -18, -12, 6, 0), ...lh(16, 8, -10) }),
-    ah(35),
+    to(2, BL(0, 22, 0, 26, 20), BR(10, -18, 7, 0, -20), { px: 1, pz: -7, ...TURN(-14, -28), pitch: 9, bend: 8, ...HIP(0, 0, -1, 0, -3) }),
+    to(4, BL(-8, 21, 4, 48, 16), BR(21, -17, 0, -8, -16), { px: 2, pz: -10, ...TURN(-8, -20), pitch: 15, bend: 12, faceUp: 2, ...OUT(-5, -21, -17, 3, 2), ...LH(12, 21, -14) }),
+    to(6.4, BL(-2, 19, 9, 34, 12), BR(12, -17, 0, 0, -14), { px: 1, pz: -16, ...TURN(-4, -14), pitch: 24, bend: 20, faceUp: 8, ...OUT(-10, -23, -14, 2, -4), ...LH(-10, 26, -12) }),
+    to(8.6, BL(10, 18, 13, 10, 10), BR(2, -17, 0, 6, -12), { px: 2, pz: -17, ...TURN(0, -8), pitch: 27, bend: 21, faceUp: 20, ...OUT(-13, -24, -13, 0, -4), ...LH(-15, 27, -8) }),
+    to(10.4, BL(13, 18, 20, 20, 8), BR(-7, -17, 0, 34, -10), { px: 4, pz: -5, ...TURN(4, 0), pitch: 28, bend: 4, faceUp: 24, ...OUT(-5, -25, -10, 0, 6), ...LH(8, 29, 0) }),
+    to(11.6, BL(8, 18, 32, 34, 8), BR(-13, -17, 1, 56, -10), { px: 4, pz: 6, ...TURN(4, 4), pitch: 33, bend: -4, faceUp: 24, ...OUT(2, -27, -6, 0, 12), ...LH(18, 27, 12) }),
+    fly(13.4, 62, 50, [20, -24, 18, 6], { bend: -8, faceUp: 16, ...OUT(6, -32, -3, -4, 10), ...LH(20, 31, 14, PALM) }),
+    fly(15.6, 84, 72, [25, -13, 23, 3], { bend: -14, faceUp: 6, ...OUT(8, -38, 1, -10, 6), ...LH(18, 40, 12, PALM) }),
+    fly(18, 95, 85, [23, 2, 30], { bend: -18, faceUp: 0, ...OUT(9, -42, 3, -16, 3), ...LH(16, 47, 9, PALM) }),
+    fly(20.9, 96, 89, [22, 5, 32], { bend: -20, faceUp: -4, ...OUT(8, -43, 4, -18, 1), ...LH(13, 49, 9, PALM) }),
+    fly(22.6, 86, 90, [22, 9, 31], { bend: -20, faceUp: -10, ...OUT(8, -41, 7, -17, 3), ...LH(12, 46, 15, PALM) }),
+    fly(24, 61, 90, [21, 13, 29], { bend: -20, faceUp: -14, ...OUT(8, -39, 10, -15, 6), ...LH(11, 43, 20, PALM) }),
+    fly(25, 37, 90, [21, 15, 28], { bend: -18, faceUp: -12, ...OUT(8, -38, 11, -14, 8), ...LH(11, 42, 21, PALM) }),
+    fly(26, 13, 91, [21, 15, 27], { bend: -8, faceUp: -6, shut: 1, ...OUT(7, -37, 8, -13, 8), ...LH(11, 42, 16, PALM) }),
+    fly(27, 11, 91, [24, 7, 26], { bend: 4, faceUp: -26, shut: 1, ...OUT(5, -36, -2, -12, 0), ...LH(10, 43, -3, PALM) }),
+    fly(28.2, 15, 89, [28, -11, 25], { bend: 0, faceUp: -18, shut: 1, ...OUT(4, -35, -6, -11, -2), ...LH(10, 41, -6, PALM) }),
+    fly(30, 12.4, 88, [29, -8, 24], { bend: 2, faceUp: -12, ...OUT(3, -33, -4, -9, 0), l: 'floor', lx: 28, ly: 32, lz: 4, lp: PALM }),
+    to(33.4, BL(6, 20, 0, 24, 18), BR(-14, -18, 0, 44, -22), { px: -5, pz: -17, ...TURN(-8, -14), pitch: 48, bend: 18, faceUp: 2, ...OUT(-4, -24, -10, 0, 0), l: 'floor', lx: 30, ly: 22, lz: 4, lp: PALM }),
+    to(36.4, BL(9, 22, 0, 0, 24), BR(-5, -19, 0, 10, -28), { px: -2, pz: -10, ...TURN(-13, -30), pitch: 15, bend: 11, ...HIP(0, 0, -2, 0, -5), ...LH(20, 12, -12) }),
+    ah(39),
   ],
 };
 
@@ -318,11 +320,11 @@ const BIG_GO_3: CfMove = { name: 'big_go_3', n: 30, hit: 3, swings: true, keys: 
   at(24.5, { ...L(18, 5, 0, 0, 20, 28), ...R(-12, -7, 2, 0, -46, -42), px: 0, pz: -12, yaw: -30, twist: -22, pitch: 4, bend: 10, faceTurn: 0, ...G(-5, -18, -13, 3, 8, 0) }),
   at(30, { ...L(15, 4, 0, 0, 22, 30), ...R(-15, -5, 0, 0, -48, -44), px: -4, pz: -10, yaw: -30, twist: -24, pitch: 0, bend: 6, faceTurn: 0, faceUp: 4, ...G(-5, -18, -13, 3, 8, 0) }),
 ] };
-/** And after it he laughs, where he stopped. */
-const MIRTH: Pose = { ...L(13, 4, 0, 0, 24, 32), ...R(-12, -5, 0, 0, -46, -42), px: -5, pz: -6, yaw: -28, twist: -24, pitch: -8, bend: -8, faceTurn: 0, faceUp: 20, ...G(4, -22, -15, -50, 46, 0), ...lh(1, 20, -19), em: 0.35 };
-const BIG_END: CfMove = { name: 'big_end', n: 32, swings: true, keys: [
+/** AND AFTER IT (the owner, 2 Jan 2027: “cut the laughing at the end of broadside”) he comes to rest, heaves the iron home on his hip, and stands. */
+const BIG_END: CfMove = { name: 'big_end', n: 20, swings: true, keys: [
   at(0, { ...L(15, 4, 0, 0, 22, 30), ...R(-15, -5, 0, 0, -48, -44), px: -4, pz: -10, yaw: -30, twist: -24, pitch: 0, bend: 6, faceTurn: 0, faceUp: 4, ...G(-5, -18, -13, 3, 8, 0) }),
-  at(7, MIRTH), at(17, MIRTH, { faceUp: 18 }), at(27, { ...L(10, 3, 0, 0, 24, 30), ...R(-8, -4, 2, 0, -40, -38), px: -3, pz: -5, yaw: -22, twist: -24, pitch: 0, bend: 5, ...G(-2, -16, -13, 4, 7, 0) }), ah(32),
+  to(5.5, BL(17, 23, 0, 0, 26), BR(-9, -20, 3, 6, -38), { px: -2, pz: -10, ...TURN(-20, -44), pitch: 3, bend: 10, faceUp: -3, ...HIP(-1, 0, -2, 0, -5) }),
+  ah(10, BL(13, 22.5, 2.4, -4, 26), { pz: -3.4, pitch: -1, bend: 3, faceUp: 1, ...HIP(0, -0.6, 3, 0, 5) }), ah(14, { pz: -7, bend: 9, faceUp: -3, ...HIP(0.4, 0, -1.4, 0, -3) }), ah(20),
 ] };
 
 /** LOADED AS HE WALKS: two thirds of his pace. The gun upright against his right shoulder in the crook of that arm, its mouth at nobody; his left hand drives the rammer home once every second step, as
@@ -372,6 +374,8 @@ const HITCH: CfMove = { name: 'stand2', n: 36, swings: true, keys: [
   ah(0), ah(8, { pz: H0.pz - 3.6, bend: 11, faceUp: -6, ...HIP(0.4, -0.2, -2, 0, -5) }), ah(12, { pz: H0.pz - 5, bend: 13, faceUp: -10, ...HIP(0.4, -0.4, -2.4, 0, -6) }), ah(15, { pz: H0.pz + 2.6, bend: 0, pitch: -3, faceUp: 4, ...HIP(-0.6, -1, 5, -2, 13) }),
   ah(19, { pz: H0.pz - 3.4, bend: 9, ...HIP(0, -0.2, -1, 0, -2) }), ah(25, { pz: H0.pz - 0.4, side: 3, faceTilt: 8 }), ah(36),
 ] };
+/** He laughs, the gun swung out (on his card). */
+const MIRTH: Pose = { ...L(13, 4, 0, 0, 24, 32), ...R(-12, -5, 0, 0, -46, -42), px: -5, pz: -6, yaw: -28, twist: -24, pitch: -8, bend: -8, faceTurn: 0, faceUp: 20, ...G(4, -22, -15, -50, 46, 0), ...lh(1, 20, -19), em: 0.35 };
 /** PICKED, on his card: the gun tossed up at his hip, caught, his boot stamped behind it; and he laughs. */
 const READY: CfMove = { name: 'ready', n: 46, swings: true, keys: [
   ah(0), ah(5, { pz: H0.pz - 4, bend: 12, faceUp: -4, ...HIP(0.4, -0.2, -2, 0, -5) }), at(10, { ...L(9, 5, 0, 10, 26, 30), ...R(-6, -4, 7, -6, -34, -36), px: -3, pz: 0, yaw: -16, twist: -18, pitch: -8, bend: -8, faceUp: 8, ...G(-2, -17, -7, 4, 34, 0) }),
@@ -407,10 +411,9 @@ const TAKES = [lift('big_take', RAMS, BIG_WALK, 1, UP), lift('big_take_3', BRACE
 const SETS = [0, 12].flatMap((f0) => [stop(`big_set_${f0}`, BIG_WALK, f0, RAMS, [0, 0.2, 0.5, 0.78, 0.95]), stop(`big_set_3_${f0}`, BIG_WALK_3, f0, BRACED, [0, 0.2, 0.5, 0.78, 0.95])]);
 const PLANTS = [0, 12].map((f0) => stop(`big_plant_${f0}`, BIG_WALK_3, f0, BRACED, [0.12, 0.35, 0.62, 1], 15, 0.8));
 
-const ALL = [TAP1, TAP2, TAP1B, TAP2B, TAP2L, TAP1BL, TAP2BL, HOLD, HOLD_BOOT, ROLL, FLOP, BIG_IN, BIG_1, BIG_2, BIG_3, BIG_GO, BIG_GO_3, BIG_END, BIG_WALK, BIG_WALK_2, BIG_WALK_3, ...LIFTS, ...TAKES, ...SETS, ...PLANTS, STRUCK_F, STRUCK_B, FALL, HITCH, READY];
+const ALL = [TAP1, TAP2, HOLD, HOLD_BOOT, ROLL, FLOP, BIG_IN, BIG_1, BIG_2, BIG_3, BIG_GO, BIG_GO_3, BIG_END, BIG_WALK, BIG_WALK_2, BIG_WALK_3, ...LIFTS, ...TAKES, ...SETS, ...PLANTS, STRUCK_F, STRUCK_B, FALL, HITCH, READY];
 /** WHAT IS SUDDEN IN EACH, and only that: the shot and the two pictures it throws him in, the barrel's thump, the boot in it, what strikes him; all else flows (cannoneer_bones.ts `flowed`). */
-const SHOOTS = [[8, 12.4]] as const;
-export const SUDDEN: Record<string, readonly (readonly [number, number])[]> = { tap1: SHOOTS, tap1b: SHOOTS, tap1bl: SHOOTS, tap2: SHOOTS, tap2b: SHOOTS, tap2l: SHOOTS, tap2bl: SHOOTS, cannonball: [[22.4, 23.6]], hold: [[8.4, 9.4]], hold_boot: [[8.4, 9.4], [13.5, 15.5]], big_go: [[2, 4.5]], big_go_3: [[2, 4.5]], fall: [[34.5, 37]], struck_f: [[0.5, 2]], struck_b: [[0.5, 2]] };
+export const SUDDEN: Record<string, readonly (readonly [number, number])[]> = { tap1: [[2.8, 8]], tap2: [[2.8, 11.6]], cannonball: [[20.6, 28.3]], hold: [[8.4, 9.4]], hold_boot: [[8.4, 9.4], [13.5, 15.5]], big_go: [[2, 4.5]], big_go_3: [[2, 4.5]], fall: [[34.5, 37]], struck_f: [[0.5, 2]], struck_b: [[0.5, 2]] };
 export const CF_BLOWS: Record<string, CfMove> = Object.fromEntries(ALL.map((m) => [m.name, m.loop ? m : m.name === 'roll' ? { ...m, flow: { soft: 3.4, breath: 0 } } : { ...m, flow: { blow: SUDDEN[m.name], ...m.flow } }]));
 
 /** WHAT HANGS ON HIM GOES ON when he is stopped: his belly, his beard, his kegs on a spring of their own, driven by how his chest is thrown (dots, by picture). */
@@ -433,9 +436,9 @@ export function sprung(m: CfMove): V3[] {
 /** (straight lines from place to place) */
 const along = (f: number, ...k: readonly (readonly [number, number])[]): number => { if (f <= k[0][0]) return k[0][1]; for (let i = 1; i < k.length; i++) if (f <= k[i][0]) return k[i - 1][1] + ((k[i][1] - k[i - 1][1]) * (f - k[i - 1][0])) / (k[i][0] - k[i - 1][0]); return k[k.length - 1][1]; };
 /** HE LAUGHS: from where to where in a move, how loud. */
-const LAUGHS: Record<string, readonly [number, number, number]> = { tap1: [12, 24, 0.45], tap1b: [12, 24, 0.45], tap2: [13, 36, 1], tap2b: [13, 36, 1], tap2l: [13, 36, 1], tap2bl: [13, 36, 1], tap1bl: [12, 24, 0.45], hold: [11, 25, 0.5], hold_boot: [14, 28, 0.9], big_end: [3, 23, 1], big_go: [5, 14, 0.6], big_go_3: [5, 15, 0.8], ready: [19, 38, 1] };
+const LAUGHS: Record<string, readonly [number, number, number]> = { tap1: [14, 30, 0.3], tap2: [21, 37, 0.45], hold: [11, 25, 0.5], hold_boot: [14, 28, 0.9], big_go: [5, 14, 0.6], big_go_3: [5, 15, 0.8], ready: [19, 38, 1] };
 /** The iron hot inside after its shot, and when that was. */
-const FIRES: Record<string, number> = { tap1: 10, tap1b: 10, tap2: 10, tap2b: 10, tap2l: 10, tap1bl: 10, tap2bl: 10, big_go: 3, big_go_3: 3 };
+const FIRES: Record<string, number> = { tap1: 4, tap2: 4, big_go: 3, big_go_3: 3 };
 /** HIM IN A PICTURE OF A MOVE, with all a shot does to him: what hangs on him thrown, his eyes shut as it goes off, his laugh after it, belly and beard shaking, the gun hot inside. */
 export function posed(m: CfMove, f: number): CfPosed {
   const p = poseCf(m, CF_REST, f), h = FIRES[m.name], ha = LAUGHS[m.name], o: CfPosed = { ...p };
