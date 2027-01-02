@@ -1419,7 +1419,7 @@
    "windup": 0.333,
    "follow": 0.32
   },
-  "scattershot": {"id": "scattershot", "name": "Scattershot", "kind": "scattershot", "icon": "shot", "dmg": 0.45, "cooldown": 4, "mana": 12, "range": 5, "radius": 0.25, "speed": 22, "sockets": true, "desc": "9 arrows in a wide fan straight ahead, up to 5m, for 45% damage each.", "verb": "SCATTERSHOT", "windup": 0.4, "follow": 0.36},
+  "scattershot": {"id": "scattershot", "name": "Scattershot", "kind": "scattershot", "icon": "shot", "dmg": 0.6, "cooldown": 4, "mana": 12, "range": 5, "radius": 0.25, "speed": 22, "sockets": true, "desc": "9 arrows in a wide fan straight ahead, up to 5m, for 60% damage each.", "verb": "SCATTERSHOT", "windup": 0.4, "follow": 0.36},
   "contraption": {
    "id": "contraption",
    "name": "Contraption",

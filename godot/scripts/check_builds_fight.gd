@@ -560,6 +560,14 @@ func _hand(near, dt: float, t: float) -> void:
 		if (h.world + _step_way * 2.5).distance_to(home) > 5.0:
 			_step_way = ((home - h.world).normalized() + _step_way.rotated(1.2)).normalized()
 		return
+	# (`runs`: he shoots as he runs, to and fro across)
+	if B.get("runs", false) and d <= reach + 2.0:
+		var side: Vector2 = to.normalized().orthogonal() * (1.0 if fmod(t, 2.4) < 1.2 else -1.0)
+		_go_way(side if d > 2.0 else (side - to.normalized() * 0.6).normalized())
+		h.touch_aim = {0: near.world, 1: near.world}
+		h.auto_whirl = _hold_now()
+		h.auto_attack = true
+		return
 	if d <= reach + float(near.r) * 0.5 and (reach < 3.0 or M._monsters.sees(h.world, near.world)):
 		h._turn(to.normalized())
 		h.touch_aim = {0: near.world, 1: near.world} if h.cls in Six.IDS else h.touch_aim

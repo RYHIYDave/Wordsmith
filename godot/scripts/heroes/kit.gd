@@ -878,7 +878,9 @@ func _ball_burst(p: Dictionary, m) -> void:
 			if h.monsters != null:
 				for o in h.monsters.list.duplicate():
 					if is_instance_valid(o) and not o.dead and o.world.distance_to(at) <= rad + o.r and not h.monsters.shut_in(o):
-						h.hit_monster(o, i, float(p["dmg"]) * float(B["again"]), true))
+						h.hit_monster(o, i, float(p["dmg"]) * float(B["again"]), true)
+			# (what the words behind it leave, where it bursts: the first's own ground lies there already, so this one's lies a little on)
+			h._wake(i, at + Vector2(p["vx"], p["vy"]).normalized() * (0.9 if k == 0 else 0.0), 1.0, float(p["dmg"]) * float(B["again"])))
 
 
 func _end_shot(p: Dictionary) -> void:
