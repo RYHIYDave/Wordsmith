@@ -6,7 +6,13 @@ extends "res://scripts/first/first.gd"
 
 ## The five tones of a blade as painted (src/art/first/assassin.ts BLADE), darkest first; the same five of each pair of daggers (heroes/assassin.gd colours).
 const BLADE := ["#1f1e50ff", "#40568cff", "#86a8c2ff", "#dcebeeff", "#fffef8ff"]
-const PAIRS := {"plain": [], "black_glass": ["#07061a", "#131236", "#2c2450", "#5e5294", "#c8f4fa"], "bone": ["#3a2c40", "#7a6258", "#b48e68", "#e6c68c", "#fbf0cc"], "copper": ["#3c1626", "#7a322e", "#ac5638", "#e2865a", "#ffdcb4"]}
+const PAIRS := {"plain": [], "black_glass": ["#07061a", "#131236", "#2c2450", "#5e5294", "#c8f4fa"], "bone": ["#3a2c40", "#7a6258", "#b48e68", "#e6c68c", "#fbf0cc"], "copper": ["#3c1626", "#7a322e", "#ac5638", "#e2865a", "#ffdcb4"],
+	# (his own unique daggers, heroes/new_uniques.gd: black glass with a cyan vein; pale and thin; bronze gone red at the edge; bright steel; blued steel)
+	"aspatience": ["#05040f", "#0e0c2a", "#1a173f", "#22b4d6", "#9df6f2"], "ascloak": ["#101a38", "#23425e", "#62909c", "#a8ccd0", "#f0fffa"],
+	"asslow": ["#26102e", "#5c0c26", "#94142e", "#8c8cc0", "#f2f0f4"], "assheaths": ["#2a1230", "#54262c", "#bc8424", "#fbe084", "#fffbe0"],
+	"asshears": ["#1a1640", "#34306a", "#8c8cc0", "#e6eafa", "#ffffff"]}
+## The mask, and the eyes in it, tones of its own in his pictures: of his empty cloak they are night.
+const EMPTY := ["#322a4aff", "#665e7cff", "#8a8398ff", "#a49ca4ff", "#beb6b2ff", "#dcd2c4ff", "#f0e8d6ff", "#fbf3e0ff", "#fffcf0ff", "#a4f8c0ff"]
 ## The five tones of his trail (src/art/first/assassin_stroke.ts AIR), and which of a word's own row (swipe_true.gd TONES) each is then.
 const TRAIL := {"#167fb4ff": 5, "#22b4d6ff": 4, "#3fd9e8ff": 3, "#9df6f2ff": 2, "#ffffffff": 0}
 ## How broad his shadow is on the floor as he goes into it and comes up (dots), and as it darts.
@@ -235,6 +241,10 @@ func _list_for(look_: String) -> Texture2D:
 			if look_ == "unseen":
 				var l := k.get_luminance()
 				k = Color(["#0a1220", "#101c2e", "#1a2c42"][0 if l < 0.12 else (1 if l < 0.45 else 2)], k.a * 0.8) if k.a > 0.95 else Color("#6cf4f0", k.a)
+			elif look_ == "cloak":
+				# (THE EMPTY CLOAK, heroes/assassin_own.gd: the cloth as it is, and nobody in it: the mask and its eyes are night)
+				if c in EMPTY:
+					k = Color(["#0a0f1e", "#0e1526", "#141d30"][clampi(int(k.get_luminance() * 3.0), 0, 2)], k.a)
 			elif look_ == "shade":
 				k = Color("#3fdff0", 0.55 if k.a > 0.95 else 0.0)
 			elif look_.begins_with("word "):
@@ -251,7 +261,7 @@ func as_worn() -> void:
 	# (in the bag the game stands still: which pair it is now is asked there)
 	if h.get_tree().paused:
 		h.kit.colours()
-	var to: String = "unseen" if h.unseen != null and h.unseen.on() else str(h.kit.look_name)
+	var to: String = "unseen" if h.unseen != null and h.unseen.on() else str(h.kit.held_look())
 	if to == _dress:
 		return
 	_dress = to

@@ -606,6 +606,8 @@ func _ready() -> void:
 	HeroMelds.add_loot(_words)
 	# (THREE RINGS THAT CHANGE THE HOLD, hold_rings.gd: the rings among the uniques and their pictures on the sheet, with its switch on)
 	preload("res://scripts/hold_rings.gd").install(self)
+	# (THE UNIQUES OF THE ASSASSIN, THE SPELLSLINGER AND THE CLERIC, with their switch on)
+	NewUniques.install(self)
 	for s in EQUIP:
 		gear[s] = null
 	gear["mainhand"] = data["starter"].duplicate(true)
@@ -1498,6 +1500,8 @@ func full_rares(lv) -> Dictionary:
 
 ## Every piece of unique `id` the game rolled, on all its floors (unique/<id>.json: 30 MB and more in hand, all of them, before 2 Jan 2027).
 func unique_pieces(id: String) -> Array:
+	if NewUniques.has(id):
+		return NewUniques.pieces_of(self, id)
 	if cls == "demon" and DemonHero.Talons.UNIQUES.has(id):
 		return DemonHero.Talons.pieces_of(self, id)
 	var file := DIR + "/unique/" + id + ".json"
@@ -1563,6 +1567,7 @@ static var OWN_WEAPON_LEAN := 0.625
 ## His class's own kind of weapon, by its name ("Greatsword", "Bow", ...), or "".
 const DemonHero := preload("res://scripts/heroes/demon.gd")
 const SixArms := preload("res://scripts/heroes/six_arms.gd")
+const NewUniques := preload("res://scripts/heroes/new_uniques.gd")
 func own_kind() -> String:
 	if SixArms.Six.is_six(cls):
 		return SixArms.own(cls)

@@ -80,6 +80,12 @@ func _hers(a, list: int, i: int) -> Array:
 				_quarter = posmod(roundi(rad_to_deg(atan2(t.y, t.x)) / 90.0), 4)
 			return ["big_go%d" % _quarter, i]
 		return []
+	# (THE COMET CHAIN, heroes/cleric_own.gd: her iron goes round her as it does in Judgement's second circle, whether she stands or walks)
+	if kit.own_u != null and kit.own_u.comet > 0.0 and not kit.warding() and kit.attack.is_empty():
+		_forget()
+		if _moving():
+			return ["big_walk_2", 12 + int(kit.own_u.comet_t * 30.0) % 24]
+		return ["big_2", 12 + int(kit.own_u.comet_t * 30.0) % 12]
 	# THE WARD
 	if kit.warding():
 		var t: float = kit.channel["t"]

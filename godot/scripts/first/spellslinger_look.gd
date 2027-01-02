@@ -166,6 +166,8 @@ static func scr(v: Vector2) -> Vector2:
 
 
 func told(e: Dictionary, fx) -> void:
+	if own_l != null and own_l.told(e):
+		return
 	if mine():
 		var o := at(Vector2(e.get("x", 0.0), e.get("y", 0.0)))
 		match str(e["t"]):
@@ -218,8 +220,16 @@ func _tip() -> Vector2:
 	return p if p != Vector2.INF else Vector2(0, -HIGH)
 
 
+## (what of his own uniques is seen: heroes/spellslinger_own_look.gd; null while he has worn none)
+var own_l = null
+
+
 func _process(dt: float) -> void:
 	super(dt)
+	if kit != null and kit.own_u != null:
+		if own_l == null:
+			own_l = preload("res://scripts/heroes/spellslinger_own_look.gd").new(self)
+		own_l.step(dt)
 	for b in brief:
 		b["t"] = float(b["t"]) + dt
 	brief = brief.filter(func(b): return float(b["t"]) * float(b["fps"]) < int(b["of"]))
@@ -361,6 +371,8 @@ func _struck_by(way: Vector2):
 func floor_things() -> void:
 	if not mine():
 		return
+	if own_l != null:
+		own_l.floor_(self)
 	for b in brief:
 		if b["floor"]:
 			_one(self, b)
@@ -397,6 +409,8 @@ func _one(c: CanvasItem, b: Dictionary) -> void:
 func air_things(c: CanvasItem) -> void:
 	if not mine():
 		return
+	if own_l != null:
+		own_l.air_(c)
 	for q in _rays:
 		_ray(c, q["a"], q["b"], q["wide"], q["el"], maxf(0.0, float(q["t"])) / RAY, not q["far"])
 	for b in brief:
@@ -513,8 +527,10 @@ func draw_cylinder(c: CanvasItem) -> void:
 	if not mine() or not kit.h.alive or kit.h.in_town or not kit.h.visible or _c_at == Vector2.INF:
 		return
 	var most: int = kit.most()
+	if own_l != null and own_l.wheel(c, _c_at + Vector2(0, 2.0 * _c_jolt), most, lit):
+		return
 	if _drawn_new() and kit.h.first.has_method("drum"):
-		kit.h.first.drum(cyl, _c_at + Vector2(0, 2.0 * _c_jolt), most, lit, _c_turn - (_c_from if _was_loading else ceilf(_c_want)))
+		kit.h.first.drum(cyl, _c_at + Vector2(0, 2.0 * _c_jolt), most, mini(lit, most), _c_turn - (_c_from if _was_loading else ceilf(_c_want)))
 		return
 	# (ten pictures from one chamber to the next, and the lights go by the same tenths)
 	var tenths := roundi(_c_turn * 10.0)

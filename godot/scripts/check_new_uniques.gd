@@ -1,0 +1,687 @@
+## THE UNIQUES OF THE ASSASSIN, THE SPELLSLINGER AND THE CLERIC, HELD TO WHAT THEIR CARDS SAY (heroes/new_uniques.gd):
+##   --only=newuniques --newuniques=1 --cls=<assassin|spellslinger|cleric> --part=urules     each piece's rule, each number on its card, by itself
+##   --part=finds        they drop for him and for nobody else, their pictures are there, a save with one worn opens again
+##   --part=ustrength --levels=30,50 [--worn=<id,...>]   a minute at one and a minute in a crowd, against a good rare of the same level
+extends "res://scripts/check_heroes6.gd"
+
+const NU := preload("res://scripts/heroes/new_uniques.gd")
+
+
+func _piece(id: String, floor_n := 20) -> Dictionary:
+	var all: Array = M.loot.unique_pieces(id).filter(func(it): return int(it["floor"]) == floor_n)
+	return all[0].duplicate(true) if not all.is_empty() else {}
+
+
+## He wears `ids` and nothing else of his own; `tal`: these talents.
+func _wear(ids: Array, tal: Array = []) -> void:
+	for s in M.loot.EQUIP:
+		if s != "mainhand":
+			M.loot.gear[s] = null
+	M.loot.gear["mainhand"] = M.loot._starters[h.cls].duplicate(true)
+	for id in ids:
+		M.loot.gear[str(NU.ALL[id][2])] = _piece(id)
+	h.talents = tal.duplicate()
+	M.loot.derive()
+	h.talents_changed()
+	K = h.kit
+	await _fresh()
+	h.unhurt = true
+	await _go(0.1)
+
+
+func _urules() -> void:
+	await _at(M._arg("cls"), 12)
+	for id in NU.of(h.cls):
+		await _wear([id])
+		_line(h.uniques.wears(id), "%s is worn and works" % NU.ALL[id][0])
+		await call("_u_" + id)
+
+
+# =====================================================================================================================
+# THE ASSASSIN
+
+func _u_aspatience() -> void:
+	var a = _foe(Vector2(1.5, 0))
+	await _go(0.8)
+	_line(h.unseen == null or not h.unseen.on(), "after 0.8 s he is seen yet")
+	await _go(0.4)
+	_line(h.unseen != null and h.unseen.lost(a) and K.own_u.ready_, "after 1.2 s nobody sees him")
+	await _go(2.0)
+	_line(h.unseen.lost(a), "standing 2 s more, still not")
+	h.auto_dir = Vector2(-1, 0)
+	await _go(1.5)
+	_line(h.unseen.lost(a), "1.5 s on his feet, still not")
+	await _go(0.9)
+	_line(not h.unseen.lost(a) and K.own_u.ready_, "2.4 s on his feet he is seen; the stab is ready yet")
+	h.auto_dir = Vector2.ZERO
+	h.world = a.world - Vector2(1.5, 0)
+	await _tap(a.world, 0.15)
+	_line(_near(_share(a, 0), 3.0) and K.marks_on(a) == 8, "the stab: %.0f%%, %d marks" % [_share(a, 0) * 100, K.marks_on(a)])
+	var was: float = _share(a, 0)
+	await _tap(a.world, 0.15)
+	_line(_near(_share(a, 0) - was, 1.0), "the next: %.0f%%" % ((_share(a, 0) - was) * 100))
+
+
+func _u_ascloak() -> void:
+	var a = _foe(Vector2(2, 0))
+	var b = M._monsters.call_up(kind, M._free_near(home + Vector2(-2, 1.5)), 900, Vector2(1, 0))
+	b.max_life = 1e7
+	b.life = 1e7
+	b.state = "chase"
+	var from: Vector2 = h.world
+	await _hold(a.world, 0.3)
+	_line(not K.own_u.cloak.is_empty() and (K.own_u.cloak["at"] as Vector2).distance_to(from) < 0.1, "the cloak stands where he stood")
+	_line(K.own_u.takes(b) and not K.own_u.takes(a), "one he has not struck goes for the cloak, the one he struck for him")
+	await _go(2.4)
+	_line(K.marks_on(b) >= 3, "it struck the cloak: %d marks on it" % K.marks_on(b))
+	await _go(0.6)
+	_line(K.own_u.cloak.is_empty(), "after 3.3 s the cloak is gone")
+
+
+func _u_asslow() -> void:
+	var a = _foe(Vector2(1.5, 0))
+	K.mark(a, 4)
+	await _go(5.05)
+	_line(_near(_share(a, 0), 2.0, 0.12), "four marks for 5 s: %.0f%%" % (_share(a, 0) * 100))
+	await _go(6.5)
+	_line(K.marks_on(a) == 4, "after 11.5 s they are on it yet")
+	await _go(1.0)
+	_line(K.marks_on(a) == 0, "after 12.5 s they are not")
+
+
+func _u_assheaths() -> void:
+	var a = _foe(Vector2(4, 0))
+	await _big(a.world, 1, 0.5)
+	_line(K.bigs == 0 or K.knives.is_empty(), "with none loaded no knife flies")
+	_clear()
+	for q in 3:
+		var b = _foe(Vector2(1.5, 0), 5.0)
+		K.mark(b, 1)
+		await _hold(b.world, 0.7)
+	_line(K.own_u.loaded == 3, "three killed by Deathblow: %d loaded" % K.own_u.loaded)
+	_clear()
+	await _go(0.2)
+	a = _foe(Vector2(4, 0))
+	var n0: int = K.own_u.loaded
+	K.hold_for = 0.3
+	await _press(2, a.world)
+	var most_ := [0]
+	await _go(0.9, func() -> void: most_[0] = maxi(most_[0], K.knives.size()))
+	_line(n0 == 3 and most_[0] == 3 and K.own_u.loaded == 0, "let go after 0.3 s: %d knives" % most_[0])
+	await _go(1.5)
+	_line(K.charges[2] == 1, "and no wait after it")
+	K.own_u.loaded = 20
+	K.own_u.loaded = mini(K.own_u.loaded, K.own_u.most_knives())
+	_line(K.own_u.loaded == 9, "nine at most")
+
+
+func _u_asshears() -> void:
+	var a = _foe(Vector2(1.5, 0))
+	var b = _foe(Vector2(0, 2.4))
+	var c = _foe(Vector2(-4.6, 0))
+	K.mark(b, 5)
+	K.mark(c, 5)
+	for q in 3:
+		await _tap(a.world, 0.05)
+	_line(_hit(b) <= 0.0, "three stabs pay nothing")
+	await _tap(a.world, 0.3)
+	_line(_near(_hit(b) / _one(1), 3.0) and K.marks_on(b) == 0, "the 4th: five marks on one 2.4 m off: %.0f%%" % (_hit(b) / _one(1) * 100))
+	_line(_hit(c) <= 0.0 and K.marks_on(c) == 5, "one 4.6 m off keeps its own")
+	_line(_near(_share(a, 0), 4.0 + 4 * 0.6), "and the one he stabs: %.0f%%" % (_share(a, 0) * 100))
+
+
+func _u_asbreath() -> void:
+	var a = _foe(Vector2(1.5, 0))
+	await _go(1.6)
+	await _tap(a.world, 0.2)
+	_line(_near(_share(a, 0), 4.0) and K.marks_on(a) == 4, "after 1.6 s: %.0f%%, %d marks" % [_share(a, 0) * 100, K.marks_on(a)])
+	var was: float = _share(a, 0)
+	await _tap(a.world, 0.2)
+	_line(_near(_share(a, 0) - was, 1.0), "the next at once: %.0f%%" % ((_share(a, 0) - was) * 100))
+
+
+func _u_asmask() -> void:
+	var a = _foe(Vector2(3.5, 0))
+	a.state = "chase"
+	K.mark(a, 4)
+	_line(not K.own_u.takes(a), "four marks: it sees him")
+	K.mark(a, 1)
+	_line(K.own_u.takes(a), "five, 3.5 m off: it does not")
+	h.world = a.world - Vector2(1.5, 0)
+	_line(not K.own_u.takes(a), "1.5 m off: it does")
+
+
+func _u_asink() -> void:
+	var a = _foe(Vector2(1.5, 0.3))
+	await _roll(home + Vector2(3, 0), 0.5)
+	_line(K.own_u.strips.size() == 1, "his roll leaves a strip %.1f m long" % (K.own_u.strips[0]["a"] as Vector2).distance_to(K.own_u.strips[0]["b"]) if not K.own_u.strips.is_empty() else "no strip")
+	h.world = home + Vector2(5, 0)
+	await _go(2.8)
+	_line(K.marks_on(a) == 3, "3.3 s in it: %d marks" % K.marks_on(a))
+	await _go(2.0)
+	_line(K.own_u.strips.is_empty(), "after 5.3 s it is gone")
+
+
+# =====================================================================================================================
+# THE SPELLSLINGER
+
+## Shots of Quickdraw at `a` till `n` have gone.
+func _shots(a, n_: int) -> void:
+	for q in n_:
+		await _tap(a.world, 0.25)
+
+
+func _u_sssingle() -> void:
+	var a = _foe(Vector2(4, 0))
+	_line(K.most() == 1 and K.loaded == 1, "one shot in his wands")
+	await _shots(a, 1)
+	_line(_near(_share(a, 0), K.own_u.N["single"]) and K.reload_t > 0.5, "it deals %.0f%%, and he reloads" % (_share(a, 0) * 100))
+	await _go(1.6)
+	_line(K.loaded == 1, "and has it again")
+	await _wear(["sssingle"], ["ssload", "ssseven"])
+	_line(K.most() == 2, "Seventh Shot: two")
+
+
+func _u_ssbeat() -> void:
+	var a = _foe(Vector2(4, 0))
+	await _shots(a, 6)
+	while K.reload_t > 0.15:
+		await M.get_tree().process_frame
+	await _press(0, a.world)
+	h.auto_attack = false
+	await _go(0.05)
+	_line(K.reload_t <= 0.0 and K.own_u.count["beats"] == 1 and K.own_u.hot >= 5, "a TAP 0.15 s before its end: the reload is over, %d shots harder" % K.own_u.hot)
+	await _go(0.5)
+	a = _foe(Vector2(4, 0.0))
+	var got := 0.0
+	K.own_u.hot = 6
+	K.loaded = 6
+	K.reload_t = 0.0
+	await _shots(a, 6)
+	got = _share(a, 0)
+	_line(_near(got, 6.0 * (1.0 + K.own_u.N["beat_more"])), "the six of them: %.0f%% (without it 600%%)" % (got * 100))
+	# too early
+	while K.reload_t > 0.8:
+		await M.get_tree().process_frame
+	await _press(0, a.world)
+	h.auto_attack = false
+	while K.reload_t > 0.12:
+		await M.get_tree().process_frame
+	await _press(0, a.world)
+	h.auto_attack = false
+	_line(K.own_u.count["missed"] == 1 and K.own_u.count["beats"] == 1, "a TAP too early: it runs on, and a second TAP does not mend it")
+
+
+func _u_ssfist() -> void:
+	var a = _foe(Vector2(2, 0))
+	var b = _foe(Vector2(3, 1.5))
+	var c = _foe(Vector2(5.5, 0))
+	var d = _foe(Vector2(-2, 0))
+	await _hold(a.world, 0.6)
+	_line(_near(_share(a, 0), 5.4) and _near(_share(b, 0), 5.4), "six shots in one: %.0f%% and %.0f%% to those before him" % [_share(a, 0) * 100, _share(b, 0) * 100])
+	_line(_hit(c) <= 0.0 and _hit(d) <= 0.0, "nothing to one 5.5 m off, nor behind him")
+	_line(K.reload_t > 0.0, "then he reloads")
+
+
+func _u_sscarousel() -> void:
+	var a = _foe(Vector2(2, 0))
+	await _hold(a.world, 0.4)
+	_line(K.own_u.lights.size() == 6, "%d lights go round him" % K.own_u.lights.size())
+	await _go(6.2)
+	var each: float = float(K.own_u.N["ring_secs"]) / float(K.own_u.N["round"]) * 6.0 * float(K.own_u.N["ring"])
+	_line(K.own_u.lights.is_empty() and _near(_share(a, 0), each, 0.25), "one standing in their way all the while: %.0f%% (%d touches)" % [_share(a, 0) * 100, K.own_u.count["ring"]])
+
+
+func _u_ssbank() -> void:
+	# (up to the nearest wall)
+	var best := Vector2.ZERO
+	var bd := 99.0
+	for k in 32:
+		var u := Vector2.from_angle(k * TAU / 32.0)
+		var d := 0.0
+		while d < 14.0 and h.shot_clear(home.x + u.x * d, home.y + u.y * d):
+			d += 0.25
+		if d < bd:
+			bd = d
+			best = u
+	h.world = home + best * maxf(0.0, bd - 2.0)
+	var spot: Vector2 = M._free_near(h.world - best * 1.0 + best.orthogonal() * 3.0)
+	var a = M._monsters.call_up(kind, spot, 900, h.world - spot)
+	a.max_life = 1e7
+	a.life = 1e7
+	a.speed = 0.0
+	a.state = "recover"
+	a._t = 1e9
+	a._cd = 1e9
+	a.def = a.def.duplicate()
+	for k in ["armor", "resist"]:
+		if a.def.has(k):
+			a.def[k] = 0 if not a.def[k] is Dictionary else {}
+	var t0 := Time.get_ticks_usec()
+	var u: Vector2 = K.own_u.best_way(h.world, (a.world - h.world).normalized())
+	var took := (Time.get_ticks_usec() - t0) / 1000.0
+	var n_: int = K.own_u._follow(h.world, u, a)
+	_line(n_ >= 1, "by a wall he finds a way off %d walls (found in %.1f ms)" % [n_, took])
+	await _tap(a.world, 1.2)
+	_line(_near(_share(a, 0), 0.8 * pow(1.0 + K.own_u.N["bank"], n_), 0.2), "the shot: %.0f%%" % (_share(a, 0) * 100))
+
+
+func _u_ssband() -> void:
+	var l: Array = []
+	for q in 3:
+		l.append(_foe(Vector2(3 + q * 0.9, 0), 2.0))
+	var z = _foe(Vector2(6.5, 0))
+	await _hold(l[0].world, 2.0)
+	_line(K.own_u.count["again"] == 3 and l.all(func(m): return not is_instance_valid(m) or m.dead), "three killed by it, %d shots more" % K.own_u.count["again"])
+	_line(_near(_share(z, 0), 6 * 0.7, 0.2), "the one behind them has six of the nine: %.0f%%" % (_share(z, 0) * 100))
+
+
+func _u_ssduster() -> void:
+	var A: Array = M._monsters._arrows
+	K.hold_for = 1.5
+	await _press(2, home + Vector2(4, 0))
+	await _go(0.8)
+	var near := {"pos": h.world + Vector2(5, 0), "dir": Vector2(-1, 0), "speed": 1.0, "left": 9.0, "r": 0.2, "hit": false, "dmg": 5.0, "by": {"el": "phys", "words": [], "half": {}}}
+	var far := near.duplicate()
+	far["pos"] = h.world + Vector2(7.5, 0)
+	K.own_u._shoots_down()
+	A.append(near)
+	A.append(far)
+	K.own_u._shoots_down()
+	_line(near["hit"] and not far["hit"], "an arrow 5 m off is shot down, one 7.5 m off is not yet")
+	A.erase(near)
+	A.erase(far)
+	await _go(1.2)
+
+
+func _u_ssbrim() -> void:
+	for q in 3:
+		h.uniques.dodged()
+	_line(K.loaded == 9, "three hits dodged: %d shots" % K.loaded)
+	for q in 9:
+		h.uniques.dodged()
+	_line(K.loaded == 12, "twelve at most")
+	K.loaded = 1
+	K._empty()
+	h.uniques.dodged()
+	await _go(1.6)
+	_line(K.loaded == 7, "dodged while he reloads: %d after it" % K.loaded)
+
+
+# =====================================================================================================================
+# THE CLERIC
+
+func _blow_at_her(dmg: float, from: Vector2) -> void:
+	h.hurt_by(dmg, "phys", [], {}, null, from)
+
+
+func _wards(on: bool) -> void:
+	K.hold_auto = on
+	if on:
+		await _press(1, h.world + Vector2(3, 0))
+		h.auto_whirl = false
+
+
+func _u_clreck() -> void:
+	h.unhurt = false
+	var a = _foe(Vector2(1.7, 0))
+	await _wards(true)
+	await _go(0.4)
+	var d: float = h.max_life * 0.1
+	_blow_at_her(d, h.world + Vector2(2, 0))
+	_blow_at_her(d, h.world + Vector2(2, 0))
+	_line(_near(K.own_u.ball, d * 2.0, 0.1), "two blows stopped: %.0f in the ball" % K.own_u.ball)
+	await _wards(false)
+	await _go(0.9)
+	_line(_near(_share(a, 0), 0.6), "the ward's burst: %.0f%% and no more" % (_share(a, 0) * 100))
+	h.unhurt = true
+	var was := _hit(a)
+	for q in 2:
+		await _tap(a.world, 0.1)
+	_line(_near((_hit(a) - was) / _one(0), 2.0), "the first two blows as ever: %.0f%%" % ((_hit(a) - was) / _one(0) * 100))
+	was = _hit(a)
+	await _tap(a.world, 0.5)
+	_line(_near(_hit(a) - was, 1.7 * _one(0) + K.own_u.N["reck"] * d * 2.0, 0.1) and K.own_u.ball == 0.0, "the third: %.0f besides its 170%%" % (_hit(a) - was - 1.7 * _one(0)))
+
+
+func _u_clcomet() -> void:
+	var a = _foe(Vector2(2.0, 0))
+	var b = _foe(Vector2(-2.4, 0))
+	for q in 3:
+		await _tap(a.world, 0.05)
+	while not K.attack.is_empty():
+		await M.get_tree().process_frame
+	_line(K.own_u.comet > 3.0, "after the third the ball is out")
+	var was := _hit(b)
+	var left: float = K.own_u.comet
+	await _wards(true)
+	await _go(left + 0.3)
+	await _wards(false)
+	var turns: float = left / float(K.own_u.N["turn"])
+	_line(_near((_hit(b) - was) / _one(0), turns * 0.5, 0.2), "%.1f s on one behind her, her ward up: %.0f%%" % [left, (_hit(b) - was) / _one(0) * 100])
+	_line(K.own_u.comet <= 0.0, "then it is back")
+
+
+func _u_clheads() -> void:
+	h.unhurt = false
+	for q in 5:
+		_blow_at_her(1.0, h.world + Vector2(2, 0))
+	_line(K.own_u.heads.size() == 4, "five blows taken: %d balls more" % K.own_u.heads.size())
+	h.unhurt = true
+	var a = _foe(Vector2(1.7, 0))
+	await _tap(a.world, 0.6)
+	_line(_near(_share(a, 0), 1.1 * (1.0 + 4 * K.own_u.N["head"])), "the first blow: %.0f%%" % (_share(a, 0) * 100))
+	await _go(8.0)
+	_line(K.own_u.heads.is_empty(), "after 8 s they are gone")
+
+
+func _u_clmarch() -> void:
+	var a = _foe(Vector2(4.6, 0))
+	var from: Vector2 = h.world
+	await _tap(a.world, 0.3)
+	_line(h.world.distance_to(from) > 2.5 and _hit(a) > 0.0, "one blow carries her %.1f m to one 4.6 m off, and hits" % h.world.distance_to(from))
+	for q in 6:
+		await _tap(a.world, 0.02)
+	_line(_near(K.own_u.pace_k(), 1.0 + K.own_u.N["most"], 0.02), "in a row: %.0f%% faster" % ((K.own_u.pace_k() - 1.0) * 100))
+	await _go(2.3)
+	_line(K.own_u.pace_k() == 1.0, "2.3 s without a hit: as ever")
+
+
+func _u_clbrittle() -> void:
+	h.unhurt = false
+	var a = _foe(Vector2(-5, 0))
+	await _wards(true)
+	await _go(0.4)
+	var all: float = K.holds_most()
+	_blow_at_her(all * 0.6, h.world + Vector2(2, 0))
+	_blow_at_her(all * 0.6, h.world + Vector2(2, 0))
+	await _go(0.6)
+	await _wards(false)
+	_line(_near(_hit(a), all, 0.1), "the ward broken: %.0f to one 5 m behind her (it had stopped %.0f)" % [_hit(a), all])
+	h.unhurt = true
+
+
+func _u_clverdict() -> void:
+	h.unhurt = false
+	K.charges[2] = 0
+	K.cd[2] = 10.0
+	K.full[2] = 15.0
+	await _wards(true)
+	await _go(0.4)
+	var was: float = K.cd[2]
+	for q in 3:
+		_blow_at_her(1.0, h.world + Vector2(2, 0))
+	_line(_near(was - K.cd[2], 3.0, 0.02), "three blows stopped: %.1f s sooner" % (was - K.cd[2]))
+	await _wards(false)
+	h.unhurt = true
+
+
+# =====================================================================================================================
+# HOW STRONG (one enemy, and a crowd, a minute each)
+
+const SECS := 60.0
+var _done := 0.0
+var _blows := 0
+
+
+## A good rare of floor 20 for slot `s`: of ten of his kind the third best by what it gives to his blow.
+func _rare(s: String) -> Dictionary:
+	var R: Dictionary = M.loot.full_rares(20)
+	var key := s
+	if s == "mainhand":
+		for q in R:
+			if str(q).begins_with("mainhand:") and (R[q] as Array).any(func(it): return str(it.get("kind", "")) == M.loot.own_kind()):
+				key = q
+	var all: Array = (R.get(key, []) as Array).duplicate()
+	var worth := func(it) -> float:
+		var v := 1.0
+		for m in it.get("mods", []):
+			match str(m[0]):
+				"dmgPct": v *= 1.0 + float(m[1]) / 100.0
+				"atkSpeed": v *= 1.0 + float(m[1]) / 100.0
+				"critChance": v *= 1.0 + float(m[1]) / 200.0
+				"dex", "str", "int": v *= 1.0 + float(m[1]) / 200.0
+		return v
+	all.sort_custom(func(a, b): return worth.call(a) > worth.call(b))
+	return (all[int(all.size() * 0.3)] as Dictionary).duplicate(true) if not all.is_empty() else {}
+
+
+func _ustrength() -> void:
+	var c := str(M._arg("cls"))
+	await _at(c, 20)
+	var which: Array = Array(str(M._arg("worn")).split(",", false)) if M._arg("worn") != "" else NU.of(c)
+	for lv in (str(M._arg("levels")) if M._arg("levels") != "" else "30,50").split(","):
+		var base := {}
+		for id in [""] + which:
+			var slot: String = str(NU.ALL[id][2]) if id != "" else ""
+			var got := []
+			for many in [1, 10]:
+				if id != "" and not base.has(slot + str(many)):
+					base[slot + str(many)] = await _minute_of(c, int(lv), {slot: _rare(slot)}, many, "rare " + slot)
+				if id != "":
+					var r: Array = await _minute_of(c, int(lv), {slot: _piece(id)}, many, id)
+					var b: Array = base[slot + str(many)]
+					got.append("%s %.2f (%d a second; blows at him %d, with the rare %d)" % ["one:" if many == 1 else "crowd:", r[0] / maxf(1.0, b[0]), roundi(r[0]), r[1], b[1]])
+			if id != "":
+				print("USTRENGTH level %s %-14s %s" % [lv, NU.ALL[id][0], "  ".join(got)])
+
+
+## A minute of hero `c` at level `lv` with `gear` and rares else: [harm a second, blows that came at him].
+func _minute_of(c: String, lv: int, gear: Dictionary, many: int, _name: String) -> Array:
+	seed(77)
+	for s in M.loot.EQUIP:
+		var of: String = str(s).trim_suffix("1").trim_suffix("2")
+		M.loot.gear[s] = null if s == "offhand" else _rare(of)
+		if M.loot.gear[s] is Dictionary and (M.loot.gear[s] as Dictionary).is_empty():
+			M.loot.gear[s] = null
+	for s in gear:
+		M.loot.gear[s] = gear[s]
+	M.loot.level = lv
+	h.talents = []
+	for p in 20:
+		for t in Talents.tree(c)["talents"]:
+			if Talents.take_problem(c, lv, h.talents, t["id"]) == "":
+				h.talents.append(t["id"])
+	M.loot.derive()
+	h.talents_changed()
+	h.loadout.set_level(lv, true)
+	K = h.kit
+	_clear()
+	await M.get_tree().process_frame
+	h.unhurt = true
+	h.blow_log = []
+	_done = 0.0
+	_blows = 0
+	var life: float = h.avg_hit(0, 1.0) * (1e6 if many == 1 else 7.0)
+	var t := 0.0
+	var mine: Array = []
+	var was := {}
+	while t < SECS:
+		var dt: float = M.get_process_delta_time()
+		t += dt
+		for m in mine.duplicate():
+			if not is_instance_valid(m) or m.dead or m.life <= 0.0:
+				_done += float(was.get(m.get_instance_id() if is_instance_valid(m) else 0, 0.0))
+				if is_instance_valid(m):
+					was.erase(m.get_instance_id())
+				mine.erase(m)
+			else:
+				_done += maxf(0.0, float(was[m.get_instance_id()]) - m.life)
+				was[m.get_instance_id()] = m.life
+		while mine.size() < many:
+			var a := randf() * TAU
+			var m = M._monsters.call_up(kind, M._free_near(h.world + Vector2.from_angle(a) * (randf_range(3.0, 6.0) if many > 1 else 2.0)), 900, Vector2(1, 0))
+			m.xp = 0
+			m.max_life = life
+			m.life = life
+			m.state = "chase"
+			mine.append(m)
+			was[m.get_instance_id()] = life
+		if h.world.distance_to(home) > 9.0:
+			h.world = home
+		h.mana = h.max_mana
+		call("_plays_" + c, mine, dt, many, t)
+		await M.get_tree().process_frame
+	h.auto_attack = false
+	h.auto_whirl = false
+	h.auto_dir = Vector2.ZERO
+	return [_done / SECS, h.blow_log.size() if h.blow_log is Array else 0]
+
+
+func _nearest(mine: Array):
+	var best = null
+	for m in mine:
+		if is_instance_valid(m) and not m.dead and (best == null or m.world.distance_to(h.world) < best.world.distance_to(h.world)):
+			best = m
+	return best
+
+
+func _w(id: String) -> bool:
+	return h.uniques.wears(id)
+
+
+## The hand that plays the Assassin: stabs the nearest; Deathblow at full marks (at once where his piece asks for it); his big move as it is ready; with PATIENCE and HELD BREATH he waits for them.
+func _plays_assassin(mine: Array, _dt: float, many: int, _t_: float) -> void:
+	var m = _nearest(mine)
+	h.auto_attack = false
+	h.auto_whirl = false
+	h.auto_dir = Vector2.ZERO
+	if m == null or K.roll_busy() or h.roll != null and h.roll.busy():
+		return
+	var most_marks := 0
+	var of = m
+	for o in mine:
+		if is_instance_valid(o) and K.marks_on(o) > most_marks and o.world.distance_to(h.world) < 5.0:
+			most_marks = K.marks_on(o)
+			of = o
+	var free: bool = K.attack.is_empty() and K.windup.is_empty() and K.move.is_empty()
+	if not free or K.holding():
+		return
+	var big_ok: bool = K.charges[2] > 0 and m.world.distance_to(h.world) < 5.0
+	if _w("assheaths"):
+		big_ok = K.own_u.loaded >= (6 if many > 1 else 1)
+	if big_ok:
+		K.hold_for = 0.15 if _w("assheaths") else 2.45
+		h.auto_lunge = m.world
+		return
+	# (so many marks that they are worth a Deathblow: full, or enough to fell it)
+	var want := 8 if many == 1 else 3
+	if _w("asslow"):
+		want = 99 if many == 1 else 8
+	if _w("asshears"):
+		want = 99
+	if most_marks >= want or most_marks > 0 and _w("ascloak") and K.own_u.cloak.is_empty() and many > 1:
+		h.touch_aim = {1: of.world}
+		h.auto_whirl = true
+		return
+	if _w("aspatience") and not K.own_u.ready_ and most_marks == 0 and K.own_u.stood > 0.0 or _w("aspatience") and not K.own_u.ready_ and most_marks == 0 and many == 1:
+		return
+	if m.world.distance_to(h.world) > 2.3 + m.r:
+		h.auto_dir = (m.world - h.world).normalized()
+		return
+	h.touch_aim = {0: m.world}
+	h.auto_attack = true
+
+
+## The Spellslinger's: shoots the nearest, steps back from who is close, Scattershot at many (or whenever his piece lives of it), the Dance among three; ON THE BEAT he hits two beats of three.
+var _beat_luck := 0
+func _plays_spellslinger(mine: Array, _dt: float, many: int, _t_: float) -> void:
+	var m = _nearest(mine)
+	h.auto_attack = false
+	h.auto_whirl = false
+	h.auto_dir = Vector2.ZERO
+	if m == null or K.roll_busy() or K.holding():
+		return
+	var d: float = m.world.distance_to(h.world)
+	var lives: bool = _w("ssfist") or _w("sscarousel") or _w("ssband")
+	if K.reload_t > 0.0:
+		if _w("ssbeat") and K.reload_t < 0.14 and not K.own_u._tapped and _beat_luck % 3 < 2:
+			h.auto_attack = true
+		elif _w("ssbeat") and K.own_u._tapped or K.reload_t < 0.03:
+			pass
+		if d < 1.6:
+			h.auto_dir = (h.world - m.world).normalized()
+		return
+	if K.loaded == K.most() and K.since_full < 0.05:
+		_beat_luck += 1
+	if not K.attack.is_empty():
+		return
+	if K.charges[2] > 0 and d < 4.0:
+		K.hold_for = 3.2
+		h.auto_lunge = m.world
+		return
+	if K.charges[1] > 0 and (K.loaded >= K.most() - 1 and (lives or many > 1) or _w("sssingle") and false) and d < (3.4 if _w("ssfist") else 7.0):
+		h.touch_aim = {1: m.world}
+		h.auto_whirl = true
+		return
+	h.touch_aim = {0: m.world}
+	h.auto_attack = true
+
+
+## The Cleric's: three blows and again; her ward when somebody is about to strike her and she has done her third (RECKONING, IRON VERDICT, BRITTLE LIGHT: as often as it is ready); Judgement as it is ready.
+var _ward_for := 0.0
+func _plays_cleric(mine: Array, dt: float, _many: int, _t_: float) -> void:
+	var m = _nearest(mine)
+	h.auto_attack = false
+	h.auto_whirl = false
+	h.auto_dir = Vector2.ZERO
+	if m == null or K.roll_busy() or K.holding():
+		return
+	var d: float = m.world.distance_to(h.world) - m.r
+	if K.warding():
+		_ward_for -= dt
+		h.touch_aim = {1: m.world}
+		K.hold_auto = _ward_for > 0.0
+		return
+	K.hold_auto = false
+	if not K.attack.is_empty():
+		return
+	if d > 2.0 and not (_w("clmarch") and d < 4.5):
+		h.auto_dir = (m.world - h.world).normalized()
+		return
+	if K.charges[2] > 0 and (K.own_u == null or K.own_u.comet <= 0.0):
+		K.hold_for = 1.65
+		h.auto_lunge = m.world
+		return
+	if K.charges[1] > 0 and (K.blow == 1 if _w("clreck") else K.blow == 2 or K.own_u != null and K.own_u.comet > 0.0) and not _w("clheads") and not _w("clmarch"):
+		_ward_for = 2.4
+		K.hold_auto = true
+		h.touch_aim = {1: m.world}
+		h.auto_whirl = true
+		return
+	h.touch_aim = {0: m.world}
+	h.auto_attack = true
+
+
+# =====================================================================================================================
+# THEY ARE FOUND, AND KEPT
+
+func _finds() -> void:
+	var c := str(M._arg("cls"))
+	await _at(c, 12)
+	var L = M.loot
+	var got := {}
+	for q in 3000:
+		var it = L.make_pool_unique()
+		if it != null:
+			got[str(it["unique"])] = int(got.get(str(it["unique"]), 0)) + 1
+	_line(NU.of(c).all(func(id): return got.has(id)), "all of his turn up in the pool: %s" % str(NU.of(c).map(func(id): return got.get(id, 0))))
+	_line(NU.ALL.keys().all(func(id): return NU.of(c).has(id) or not got.has(id)), "and none of another hero's")
+	for id in NU.of(c):
+		var it: Dictionary = _piece(id)
+		_line(L.pics.has(it["icon"]) and int(it["rarity"]) == 3 and it["does"].size() > 0 and not preload("res://scripts/items_anew.gd").large(it["icon"]).is_empty(), "%s: %s, %s, %s" % [it["name"], it["base"], it["implicit"], it["lines"]])
+	M.set_class("warrior", false)
+	var other := 0
+	for q in 2000:
+		var it = L.make_pool_unique()
+		if it != null and NU.ALL.has(str(it["unique"])):
+			other += 1
+	_line(other == 0, "the Warrior finds none of them")
+	await _at(c, 12)
+	for id in NU.of(c):
+		M.loot.gear[str(NU.ALL[id][2])] = _piece(id)
+	M.loot.derive()
+	var s = JSON.parse_string(JSON.stringify(Save.run_of(M) if Save.has_method("run_of") else {}))
+	if s is Dictionary and not s.is_empty():
+		Save.restore_run(M, s)
+		_line(NU.of(c).any(func(id): return h.uniques.wears(id)), "a save with them worn opens with them worn")

@@ -389,6 +389,9 @@ func cap_blow(dmg: float) -> float:
 ## A blow struck him (not dodged, not blocked), whatever took it: THE BURR, the monster whose blow it is takes a share of his
 ## armour; WORKHARDENED, his armour more for a while.
 func struck(src) -> void:
+	# (MANY HEADS: heroes/cleric_own.gd)
+	if hero.kit != null and hero.kit.get("own_u") != null and hero.kit.own_u.has_method("struck") and hero.cls == "cleric":
+		hero.kit.own_u.struck()
 	if wears("workhardened"):
 		uq["temper"] = mini(int(ut["temper"]["most"]), int(uq["temper"]) + 1)
 		uq["temper_t"] = float(ut["temper"]["secs"])
@@ -402,6 +405,9 @@ func struck(src) -> void:
 
 ## A blow missed him altogether: FEINT, harder for a while; AFTERIMAGE, faster for a while (Swift's haste); CLOSE CALL, healed.
 func dodged() -> void:
+	# (WIDE BRIM: heroes/spellslinger_own.gd)
+	if hero.kit != null and hero.kit.get("own_u") != null and hero.kit.own_u.has_method("dodged"):
+		hero.kit.own_u.dodged()
 	if wears("feint"):
 		uq["feint_t"] = float(ut["feint"]["secs"])
 		_say({"id": "feint", "what": "edge"})

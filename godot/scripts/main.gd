@@ -1620,6 +1620,8 @@ func _ready() -> void:
 	if _arg("defence") == "0":
 		preload("res://scripts/loot.gd").DEFENCE_LAYERS = false
 	# (THREE RINGS THAT CHANGE THE HOLD, OFF until his yes to the pictures: `--holdrings=1` turns them on for a run: hold_rings.gd)
+	if _arg("newuniques") != "":
+		preload("res://scripts/heroes/new_uniques.gd").ON = _arg("newuniques") == "1"
 	if _arg("holdrings") != "":
 		preload("res://scripts/hold_rings.gd").ON = _arg("holdrings") == "1"
 	# (THE FIFTEEN OF THE THREE DEFENCES, on at his yes: `--defuniques=0` to run without them dropping: loot.gd DEFENCE_UNIQUES)

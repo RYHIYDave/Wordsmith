@@ -475,6 +475,8 @@ var auto_roll := Vector2.INF
 var roll = null
 ## ENEMIES CANNOT SEE HIM (the Assassin's Gone and Vanish: unseen.gd; heroes/assassin.gd makes it); null for anybody else.
 var unseen = null
+## WHOM HIS UNIQUES FOOL (heroes/assassin_own.gd: the Empty Cloak, the Jade Mask): null for anybody else.
+var lure = null
 var _space := SwipeHold.Press.new()
 ## (TOUCH, touch.gd) Where the touch's aim puts each move: 0 the quick, 1 the slow (floor tiles); empty with a mouse or keys.
 var touch_aim := {}
@@ -1290,6 +1292,8 @@ func hit_monster(m, i: int, frac: float, quiet: bool, sure := false) -> void:
 	# (HE COULD NOT BE SEEN: whom he strikes knows him again, nobody else: unseen.gd)
 	if unseen != null:
 		unseen.struck(m)
+	if lure != null:
+		lure.struck(m)
 	var r: Dictionary = loadout.r(i)
 	var el: String = r["element"]
 	var base := base_for(el)
@@ -3004,6 +3008,9 @@ func _miss_over(src, by: Vector2) -> void:
 
 
 func hurt_by(raw: float, el := "phys", words: Array = [], half := {}, src = null, from := Vector2.INF, bare := false) -> void:
+	# (THE EMPTY CLOAK: the blow is the cloak's)
+	if lure != null and lure.takes_blow(src):
+		return
 	if untouched():
 		return
 	# (a check's: a hand that gets out of so many of the blows that would have struck him: check_hits.gd)

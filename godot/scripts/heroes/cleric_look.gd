@@ -362,6 +362,8 @@ func hue() -> Array:
 
 
 func told(e: Dictionary, fx) -> void:
+	if own_l != null and own_l.told(e):
+		return
 	if mine():
 		match str(e["t"]):
 			"clWard":
@@ -406,8 +408,16 @@ func told(e: Dictionary, fx) -> void:
 			burst(fx, e, 20)
 
 
+## (what of her own uniques is seen: heroes/cleric_own_look.gd; null while she has worn none)
+var own_l = null
+
+
 func _process(dt: float) -> void:
 	super(dt)
+	if kit != null and kit.own_u != null:
+		if own_l == null:
+			own_l = preload("res://scripts/heroes/cleric_own_look.gd").new(self)
+		own_l.step(dt)
 	_hit = maxf(0.0, _hit - dt * 5.0)
 	for s in swings:
 		s["t"] = float(s["t"]) + dt
@@ -430,6 +440,8 @@ func _far_side(side: int) -> bool:
 
 
 func floor_things() -> void:
+	if own_l != null:
+		own_l.floor_(self)
 	if mine():
 		for q in _embers:
 			var third := clampi(int(float(q["t"]) / 0.45), 0, 2)
@@ -453,6 +465,8 @@ func _flail(c: CanvasItem, from: Vector2, o: Vector2) -> void:
 
 
 func air_things(c: CanvasItem) -> void:
+	if own_l != null:
+		own_l.air_(c)
 	if mine():
 		for q in _bright:
 			put(c, q[0], q[1], q[2], Color(1.0, 1.0, 1.0, 0.62))

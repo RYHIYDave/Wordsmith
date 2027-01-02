@@ -31,6 +31,16 @@ func worn() -> Dictionary:
 	return {"k": heat, "n": roundi(heat * 5.0), "of": 5, "el": str(h.loadout.r(0)["element"])}
 
 
+## HER OWN UNIQUES (heroes/new_uniques.gd; off, there is none of them to wear): heroes/cleric_own.gd; null as long as she has worn none.
+var own_u = null
+func wears(id: String) -> bool:
+	if h.uniques == null or h.uniques.worn.is_empty() or not h.uniques.wears(id):
+		return false
+	if own_u == null:
+		own_u = preload("res://scripts/heroes/cleric_own.gd").new(self)
+	return true
+
+
 func warding() -> bool:
 	return not channel.is_empty()
 
@@ -57,11 +67,13 @@ func firm() -> bool:
 
 
 func tap_k() -> float:
-	return 0.9 * (1.12 if h.has("clquick") else 1.0)
+	return 0.9 * (1.12 if h.has("clquick") else 1.0) * (own_u.pace_k() if own_u != null else 1.0)
 
 
 func on_hit(m, i: int, _dmg: float) -> void:
 	heat = minf(1.0, heat + float(N["heat"][0]))
+	if i == 0:
+		_hit_by = true
 	if i == 0:
 		if h.has("clember"):
 			alight(m, 0.3)
@@ -70,6 +82,7 @@ func on_hit(m, i: int, _dmg: float) -> void:
 
 
 var _swung := -1
+var _hit_by := false
 
 
 func _tap(b: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n: int, first: bool) -> void:
@@ -80,8 +93,19 @@ func _tap(b: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n: int
 		for m in foes():
 			before[m] = m.life
 	_swung = b
-	swing(0, from, way, frac * float(S[0]), n, not first, float(S[1]) + (0.5 if h.has("clchain") else 0.0), float(S[2]))
+	_hit_by = false
+	# (RECKONING: what her ward has stopped, in the third blow)
+	var more: float = own_u.reckons(b, first and n == 0) if own_u != null else 0.0
+	swing(0, from, way, frac * (float(S[0]) + more), n, not first, float(S[1]) + (0.5 if h.has("clchain") else 0.0), float(S[2]))
 	_swung = -1
+	if own_u != null:
+		if not own_u.heads.is_empty():
+			own_u.strikes_again(from, way, frac * float(S[0]), n, float(S[1]) + (0.5 if h.has("clchain") else 0.0), float(S[2]))
+		if first and n == 0:
+			if _hit_by:
+				own_u.hit_something()
+			if b == 2:
+				own_u.goes_out()
 	if b == 2 and h.has("clstatic") and first and n == 0:
 		bolts(from, 3, 5.0, 0.4, 0)
 	if b == 1:
@@ -190,6 +214,8 @@ func catches(by: Vector2, raw: float) -> bool:
 	raw = minf(raw, room)
 	stored += raw
 	taken += raw
+	if own_u != null:
+		own_u.stopped(raw)
 	if h.has("clanswer"):
 		bolts(h.world, 1, 6.0, 0.5, 1)
 	_caught = _clock
@@ -203,6 +229,8 @@ func catches(by: Vector2, raw: float) -> bool:
 
 func _ward_goes(broken := false) -> void:
 	channel = {}
+	if broken and wears("clbrittle"):
+		own_u.shards(taken)
 	var r: Dictionary = h.loadout.r(1)
 	charges[1] = maxi(0, charges[1] - 1)
 	cd[1] = float(r["cooldown"])
@@ -250,7 +278,8 @@ func _release_ward(from: Vector2, way: Vector2, frac: float, _echo: bool) -> voi
 
 
 func back_share() -> float:
-	return float(N["store"])
+	# (RECKONING: it has gone into the ball)
+	return 0.0 if wears("clreck") else float(N["store"])
 
 
 func walk_slow() -> float:
@@ -260,6 +289,12 @@ func walk_slow() -> float:
 # --- JUDGEMENT ---
 
 func _goes_on(dt: float) -> void:
+	if own_u != null:
+		own_u.step(dt)
+	elif h.uniques != null and not h.uniques.worn.is_empty():
+		for id in h.uniques.worn:
+			if preload("res://scripts/heroes/new_uniques.gd").ALL.has(id):
+				wears(id)
 	heat = maxf(0.0, heat - dt / float(N["heat"][1]) * (0.25 if near_to(h.world, 6.0) != null else 1.0))
 	_ashes_go(dt)
 	for k in range(falls.size() - 1, -1, -1):
@@ -382,6 +417,8 @@ func roll_goes(mv: Dictionary, _dt: float) -> void:
 
 
 func _gone() -> void:
+	if own_u != null:
+		own_u.clear()
 	waves.clear()
 	falls.clear()
 	ashes.clear()

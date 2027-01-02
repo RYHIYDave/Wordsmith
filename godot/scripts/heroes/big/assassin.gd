@@ -7,6 +7,23 @@ const MOVE := {"name": "DAGGER STORM", "verb": "THROW THE KNIVES", "icon": "jugg
 
 func shaped() -> void:
 	D["reach"] = float(h.kit.N["far"])
+	# (NINE SHEATHS, heroes/assassin_own.gd: no wait and no charge; he opens his cloak as wide as he has knives)
+	if h.kit.wears("assheaths"):
+		var n: int = h.kit.own_u.loaded
+		D["cooldown"] = 0.05
+		D["steps"] = [0.0, 0.0 if n > 3 else 9e9, 0.0 if n > 6 else 9e9]
+
+
+## (NINE SHEATHS: with none loaded there is nothing to throw)
+func _can(hooked: bool) -> bool:
+	if h.kit.wears("assheaths"):
+		if h.kit.own_u.loaded <= 0:
+			h.kit.tell("No knives loaded")
+			return false
+		if h.kit.charges[2] < 1 and float(h.kit.cd[2]) > 0.0 and not h.kit.roll_busy():
+			h.kit.charges[2] = 1
+			h.kit.cd[2] = 0.0
+	return super(hooked)
 
 
 func go_list() -> String:

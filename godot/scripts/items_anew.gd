@@ -27,6 +27,9 @@ static func fit(src: Vector2, box: Vector2) -> float:
 
 ## [the sheet, its place on it] of a thing or a button ("ability:strike") in the new menus' size; [] if there is none.
 static func large(key: String) -> Array:
+	var own := preload("res://scripts/heroes/new_uniques.gd").large(key)
+	if not own.is_empty():
+		return own
 	if _large == null:
 		_large = load("res://assets/loot/items_large.png")
 		_large_at = JSON.parse_string(FileAccess.get_file_as_string("res://assets/loot/items_large.json"))

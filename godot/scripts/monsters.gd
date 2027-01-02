@@ -516,7 +516,12 @@ func _process(dt: float) -> void:
 			if horde != null and m.state == "sleep" and horde.lets_lie(m):
 				standing.append(m)
 				continue
-			# (HE CANNOT BE SEEN: unseen.gd)
+			# (HE CANNOT BE SEEN: unseen.gd; or his own uniques fool it: heroes/assassin_own.gd)
+			if hero != null and hero.lure != null and hero.lure.takes(m):
+				hero.lure.of(m, dt)
+				standing.append(m)
+				m.cut_lights(dark)
+				continue
 			if hero != null and hero.unseen != null and hero.unseen.lost(m):
 				hero.unseen.of(m, dt)
 			else:

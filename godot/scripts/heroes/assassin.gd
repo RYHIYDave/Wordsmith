@@ -40,6 +40,21 @@ var _vanish := 0.0
 var chains: Array = []
 
 
+## HIS OWN UNIQUES (new_uniques.gd; off, there is none of them to wear): assassin_own.gd; null as long as he has worn none.
+var own_u = null
+func wears(id: String) -> bool:
+	if h.uniques == null or h.uniques.worn.is_empty() or not h.uniques.wears(id):
+		return false
+	if own_u == null:
+		own_u = preload("res://scripts/heroes/assassin_own.gd").new(self)
+	return true
+
+
+## How much longer a word makes what move `i` of his leaves (Lasting, Fleeting).
+func long_k(i: int) -> float:
+	return float(h.loadout.r(i)["last"])
+
+
 ## Whether he is seen drawn new now (first/assassin.gd).
 func large() -> bool:
 	return h.first != null and h.first.has_method("through")
@@ -152,7 +167,7 @@ func told_chains() -> Array:
 
 
 func last_for() -> float:
-	return float(N["last"]) + (3.0 if h.has("aslong") else 0.0)
+	return (float(own_u.N["last"]) if wears("asslow") else float(N["last"])) + (3.0 if h.has("aslong") else 0.0)
 
 
 func tap_k() -> float:
@@ -191,7 +206,7 @@ func rolled_through(_src) -> void:
 
 ## Whether `m` cannot see him: he is gone, or it has not noticed him yet.
 func blind(m) -> bool:
-	return m != null and (m.state == "sleep" or h.unseen != null and h.unseen.lost(m))
+	return m != null and (m.state == "sleep" or h.unseen != null and h.unseen.lost(m) or own_u != null and own_u.takes(m))
 
 
 func rolled() -> void:
@@ -201,6 +216,8 @@ func rolled() -> void:
 
 
 func on_kill(m) -> void:
+	if m.last_skill == 1 and wears("assheaths"):
+		own_u.load_knife()
 	if h.has("asspread") and m.poison_t > 0.0:
 		for o in foes():
 			if o != m and o.world.distance_to(m.world) <= 2.5 + o.r:
@@ -216,6 +233,8 @@ func on_kill(m) -> void:
 
 
 func _goes_on(dt: float) -> void:
+	if h.uniques != null and not h.uniques.worn.is_empty() or own_u != null:
+		_own_goes_on(dt)
 	_vanish = maxf(0.0, _vanish - dt)
 	for id in marks.keys():
 		# (a leap in this very loop may have taken it)
@@ -246,8 +265,23 @@ func _goes_on(dt: float) -> void:
 	_knives_go(dt)
 
 
+## (his own uniques, each step; and whom they fool: hero.gd `lure`, monsters.gd)
+func _own_goes_on(dt: float) -> void:
+	if own_u == null:
+		for id in h.uniques.worn:
+			if preload("res://scripts/heroes/new_uniques.gd").ALL.has(id):
+				wears(id)
+	if own_u != null:
+		h.lure = own_u
+		own_u.step(dt)
+
+
 ## HIS STAB GOES FOR THE ONE THAT IS MARKED, where it is within his reach and not aside of where he points: so the count climbs, and does not begin anew beside it.
 func _use_basic(at: Vector2) -> void:
+	# (HELD BREATH: all four at once are made as the last of them)
+	if own_u != null and own_u.all_four():
+		_four = true
+		blow = chain() - 2
 	var to: Vector2 = at - h.world
 	var best = null
 	var most_ := 0
@@ -259,7 +293,28 @@ func _use_basic(at: Vector2) -> void:
 	_use_basic_as(best.world if best != null else at)
 
 
-func _tap(b: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n: int, first: bool) -> void:
+var _four := false
+func _tap(b: int, from: Vector2, way: Vector2, to: Vector2, frac: float, n: int, first: bool) -> void:
+	var p: Array = [1.0, 0]
+	if own_u != null and first and n == 0:
+		p = own_u.first_stab()
+		if _four:
+			_four = false
+			own_u.count["four"] += 1
+			_say({"t": "asFour", "x": from.x, "y": from.y, "dx": way.x, "dy": way.y})
+			for q in chain() - 1:
+				_stabs(q, from, way, to, frac * float(p[0]), n, first, int(p[1]))
+				p = [1.0, 0]
+	if int(p[1]) > 0:
+		var at: Vector2 = from + way * 1.5
+		_say({"t": "asFirst", "x": at.x, "y": at.y})
+	_stabs(b, from, way, to, frac * float(p[0]), n, first, int(p[1]))
+	# (SHEARS: the last of them, and FINISHER's again of it, pays the marks round him)
+	if b == chain() - 1 and wears("asshears"):
+		own_u.shears(frac)
+
+
+func _stabs(b: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n: int, first: bool, more_marks: int) -> void:
 	var m = h.monsters.strike_target(from, way, float(_def(0)["range"]) * float(h.loadout.r(0)["size"])) if h.monsters != null else null
 	var life0: float = m.life if m != null else 0.0
 	var blind_: bool = rolls_free() and blind(m)
@@ -273,7 +328,7 @@ func _tap(b: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n: int
 	stabs += 1 if chain() == 3 or first and n == 0 else 0
 	_say({"t": "asStab", "x": from.x, "y": from.y, "dx": way.x, "dy": way.y, "hand": b})
 	if m != null and is_instance_valid(m) and (m.dead or m.life < life0):
-		mark(m, 3 if h.has("asfirst") and (blind_ if rolls_free() else since_roll <= 1.0) else 1)
+		mark(m, maxi(more_marks, 3 if h.has("asfirst") and (blind_ if rolls_free() else since_roll <= 1.0) else 1))
 		if h.has("asfirst") and not rolls_free():
 			since_roll = 99.0
 		if h.has("asvenom") and not m.dead:
@@ -312,6 +367,8 @@ func _hold(from: Vector2, _way: Vector2, to: Vector2, frac: float, n: int, first
 	if best == null:
 		tell("Nobody near")
 		return
+	if wears("ascloak"):
+		own_u.leaves(from)
 	var k := marks_on(best)
 	marks.erase(best.get_instance_id())
 	if k > 0 and _needs(best, k) < k or k > 0 and best.rabble:
@@ -595,7 +652,13 @@ func _whispers() -> void:
 
 func _go(step: int, from: Vector2, way: Vector2, _spot: Vector2, frac: float, _first: bool) -> void:
 	var i := clampi(step, 1, 3) - 1
+	# (NINE SHEATHS: what he has loaded, all of it; a word's second throw as many again)
+	if wears("assheaths") and _first:
+		own_u.thrown = own_u.loaded
+		own_u.loaded = 0
 	var n := many(i)
+	if n <= 0:
+		return
 	var fan := deg_to_rad(float(N["fan"][i]))
 	for k in n:
 		var a: float = way.angle() + ((k / float(maxi(1, n - 1)) - 0.5) * fan if not h.has("asround") else k * TAU / n)
@@ -608,6 +671,8 @@ func _go(step: int, from: Vector2, way: Vector2, _spot: Vector2, frac: float, _f
 
 
 func many(i: int) -> int:
+	if wears("assheaths"):
+		return (own_u.loaded if holding() else own_u.thrown) * (2 if h.has("asround") else 1)
 	return (int(N["knives"][i]) + (2 if h.has("assleeves") else 0)) * (2 if h.has("asround") else 1)
 
 
@@ -678,8 +743,16 @@ func roll_look(mv: Dictionary, t: float) -> Array:
 	return pic_of("big_go", [6, 8, 12][b]) if b < 3 else pic_of("roll", 7 + b)
 
 
+func roll_ends(mv: Dictionary) -> void:
+	super(mv)
+	if own_u != null:
+		own_u.roll_over()
+
+
 func roll_begins(mv: Dictionary) -> void:
 	super(mv)
+	if own_u != null:
+		own_u.roll_begins(mv)
 	if mv["kind"] == "asthrough" and large():
 		h.first.dart(mv["from"], mv["to"], float(mv["dur"]))
 
@@ -694,6 +767,8 @@ func roll_goes(mv: Dictionary, _dt: float) -> void:
 
 
 func _gone() -> void:
+	if own_u != null:
+		own_u.clear()
 	for q in cut_ones:
 		if is_instance_valid(q["m"]):
 			q["m"].cut_still = 0.0
@@ -716,6 +791,13 @@ func colours() -> void:
 		h.art.relit("unseen", _unseen_inks())
 		return
 	looks_and_worn(["plain", "black_glass", "bone", "copper"])
+
+
+## What his daggers are coloured as, drawn new: a unique pair its own (first/assassin.gd PAIRS).
+func held_look() -> String:
+	var it = h.uniques.loot.gear.get("mainhand") if h.uniques != null and h.uniques.loot != null else null
+	var u := str(it.get("unique", "")) if it is Dictionary else ""
+	return u if preload("res://scripts/heroes/new_uniques.gd").has(u) else str(look_name)
 
 
 ## ENEMIES CANNOT SEE HIM: his own dark shape, a little to be seen through, the thin cyan edge round him, and the eyes of his mask (the colour nothing else of him has).

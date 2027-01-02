@@ -15,7 +15,19 @@ const LASTS := 0.13
 
 func _use_basic(at: Vector2) -> void:
 	N["swings"] = DRAWN
+	# (her own uniques: the Comet Chain's ball is not back yet; the Forced March goes to the nearest)
+	if own_u != null and own_u.comet > 0.0:
+		return
+	var who = own_u.marches_at() if own_u != null else null
+	if who != null:
+		at = who.world
 	super(at)
+	if who != null:
+		var goes: Dictionary = own_u.marches(who, maxf(0.1, float(attack["wind"])))
+		if not goes.is_empty():
+			attack["near"] = false
+			swing_step = goes
+			return
 	# (the foot comes down before the blow does: the step goes with the strike, not with the wind-up)
 	swing_step = {}
 	var far := _march(int(attack["blow"]))

@@ -26,8 +26,18 @@ func worn() -> Dictionary:
 	return {"k": n / float(most()), "n": n, "of": most()}
 
 
+## HIS OWN UNIQUES (heroes/new_uniques.gd; off, there is none of them to wear): heroes/spellslinger_own.gd; null as long as he has worn none.
+var own_u = null
+func wears(id: String) -> bool:
+	if h.uniques == null or h.uniques.worn.is_empty() or not h.uniques.wears(id):
+		return false
+	if own_u == null:
+		own_u = preload("res://scripts/heroes/spellslinger_own.gd").new(self)
+	return true
+
+
 func most() -> int:
-	return int(N["shots"]) + (1 if h.has("ssseven") else 0)
+	return (1 if wears("sssingle") else int(N["shots"])) + (1 if h.has("ssseven") else 0)
 
 
 func reload_secs() -> float:
@@ -35,6 +45,12 @@ func reload_secs() -> float:
 
 
 func _goes_on(dt: float) -> void:
+	if own_u != null:
+		own_u.step(dt)
+	elif h.uniques != null and not h.uniques.worn.is_empty():
+		for id in h.uniques.worn:
+			if preload("res://scripts/heroes/new_uniques.gd").ALL.has(id):
+				wears(id)
 	# (how fast each near him goes, a little evened out)
 	if h.monsters != null and dt > 0.0:
 		var now := {}
@@ -75,6 +91,8 @@ func full_again() -> void:
 	reload_t = 0.0
 	since_full = 0.0
 	loaded = most()
+	if own_u != null:
+		own_u.filled()
 	reloads += 1
 	_nova()
 
@@ -104,7 +122,9 @@ func more_to(m) -> float:
 	return 1.0 + 0.04 * int(hexed[m][0]) if h.has("sscurse") and hexed.has(m) else 1.0
 
 
-func on_kill(_m) -> void:
+func on_kill(m) -> void:
+	if own_u != null and m.last_skill == 1:
+		own_u.again()
 	if h.has("sscold") and striking.get("last", false):
 		reload_t = 0.0001
 
@@ -187,7 +207,13 @@ func led(from: Vector2, way: Vector2, i: int) -> Vector2:
 
 func _tap(_b: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n: int, first: bool) -> void:
 	way = led(from, way, 0)
-	var of := most() - loaded
+	var of := maxi(0, most() - loaded)
+	if own_u != null:
+		if wears("ssbank"):
+			way = own_u.best_way(from, way)
+		if first and n == 0:
+			_hot_now = own_u.hot_k()
+		frac *= _hot_now
 	if first and n == 0:
 		_last_now = loaded == 1
 	var last := _last_now
@@ -197,12 +223,16 @@ func _tap(_b: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n: in
 	# (300% in place of 200%: a round with the talent is worth 700%, what it was while the last was doubled from 100%)
 	if last and h.has("sssixth"):
 		frac *= 1.5
-	shoot(0, from, way.rotated(0.12 * n), float(_def(0)["range"]), frac, [], n, false, {"of": of, "last": last, "bounce": h.has("sswall"),
+	shoot(0, from, way.rotated(0.12 * n), float(_def(0)["range"]), frac, [], n, false, {"of": of, "last": last, "bounce": h.has("sswall") or own_u != null and own_u.banks() > 0, "banks": own_u.banks() if own_u != null else 0,
 		"leaps": (2 if h.has("sstwice") else 1) if h.has("ssjump") else 0, "pierce": last and h.has("ssheart") or bool(h.loadout.r(0)["pierce"])})
 	if first and n == 0:
 		loaded -= 1
 		if loaded <= 0:
 			_empty()
+
+
+## (ON THE BEAT: how much harder this shot is, its twin and its echo too)
+var _hot_now := 1.0
 
 
 func bullet(i: int, from: Vector2, u: Vector2, reach: float, frac: float, k: int, volley: bool) -> void:
@@ -220,6 +250,15 @@ func _hold(from: Vector2, way: Vector2, _to: Vector2, frac: float, n: int, first
 	last_fan = many
 	if h.has("ssboth"):
 		many += 2
+	# (his own uniques make another thing of it: heroes/spellslinger_own.gd)
+	if own_u != null:
+		frac *= own_u.hot_k(many)
+		if own_u.scatters(from, way, frac, many, first and n == 0):
+			fan_n = 2
+			_say({"t": "ssFan", "x": from.x, "y": from.y, "way": way})
+			if first and n == 0:
+				_empty()
+			return
 	# (a shot on every beat: one wand drums on the other)
 	for k in many:
 		var u := way.rotated((k - (many - 1) / 2.0) * float(N["fan"]))
@@ -365,6 +404,8 @@ func combo_ends() -> bool:
 
 ## What each of his shots is worth of the 100% one was: the last twice as much, the others so much less that a whole round stays what it was (five of 80% and one of 200%).
 func share_of(last: bool) -> float:
+	if wears("sssingle"):
+		return float(own_u.N["single"])
 	return 2.0 if last else (most() - 2.0) / (most() - 1.0)
 
 
@@ -383,7 +424,7 @@ func _use_basic(at: Vector2) -> void:
 		return
 	_row = 0 if blow < 0 else _row + 1
 	var of := most() - loaded
-	shot_no = 6 if loaded <= 1 else 2 if of >= 5 else of + 1
+	shot_no = 6 if loaded <= 1 or wears("sssingle") else 2 if of >= 5 else of + 1 if of >= 0 else 2 - posmod(loaded, 2)
 	super(at)
 	if not attack.is_empty() and int(attack["skill"]) == 0:
 		attack["blow"] = 0 if _row == 0 else 2 - _row % 2
@@ -600,6 +641,8 @@ func roll_ends(mv: Dictionary) -> void:
 
 
 func _gone() -> void:
+	if own_u != null:
+		own_u.clear()
 	hexed.clear()
 	reload_t = 0.0
 	loaded = most()

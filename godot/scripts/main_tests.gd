@@ -1761,6 +1761,14 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_tbuilds.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE UNIQUES OF THE ASSASSIN, THE SPELLSLINGER AND THE CLERIC: --only=newuniques --newuniques=1 --cls=<id> --part=<rules, strength, cards, film>, check_new_uniques.gd)
+	if _arg("only") == "newuniques":
+		if _arg("part") == "film":
+			await load("res://scripts/first/film_newuniques.gd").new().run(self, hero, dir)
+			return
+		await load("res://scripts/check_new_uniques.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE SIX NEW HEROES: --only=heroes6 --heroes6=1 --cls=<id> --part=<...>, check_heroes6.gd)
 	# (THE SIX WORDS OF THE HEROES' OWN: check_hero_words.gd, film_hero_words.gd)
 	if _arg("only") == "herowords":

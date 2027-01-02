@@ -1,0 +1,270 @@
+## THE NEW UNIQUE WEAPONS, ONE SHORT FILM A HERO (heroes/new_uniques.gd; tools/first/newuniques_film.sh): each weapon's change, one after the other, close to, on a calm pale floor, no buttons.
+## `--of=<assassin|spellslinger|cleric>`, `--worn=<ids>`: only these. FILM <second> <id> on the log as each begins: its name is written under the picture by the tool.
+extends "res://scripts/first/film_assassin.gd"
+
+const NU := preload("res://scripts/heroes/new_uniques.gd")
+## (those who may strike in this scene)
+var strikers: Array = []
+
+
+func _still() -> void:
+	super()
+	for m in strikers:
+		if is_instance_valid(m) and m._cd > 1e6:
+			m._cd = 0.1
+
+
+func _three(small: Array, _large: String, room_: Vector2, _taps: int, black: ColorRect, f0: int) -> void:
+	room = room_
+	near = 2.0 if h.cls == "spellslinger" else 2.5
+	_begin()
+	h.kit._habit = {"t": h.kit._anim_t, "wait": 1e9, "n": ""}
+	var said := func(what: String) -> void: print("FILM %.2f %s" % [(Engine.get_process_frames() - f0) / 30.0, what])
+	var ids: Array = Array(M._arg("worn").split(",")) if M._arg("worn") != "" else NU.of(h.cls).filter(func(id): return NU.ALL[id][2] == "mainhand")
+	var heard = load("res://scripts/sfx_log.gd").put_on(M, func() -> float: return (Engine.get_process_frames() - f0) / 30.0)
+	var first_ := true
+	for id in ids:
+		strikers = []
+		_cut(room)
+		M.loot.gear[str(NU.ALL[id][2])] = M.loot.unique_piece(id)
+		M.loot.derive()
+		h.dress(M.loot.gear["mainhand"], M.loot.gear["offhand"])
+		h.talents_changed()
+		for i in 3:
+			h.kit.charges[i] = h.kit.max_charges[i]
+			h.kit.cd[i] = 0.0
+		if h.kit.own_u != null:
+			h.kit.own_u.clear()
+		if h.cls == "spellslinger":
+			h.kit.reload_t = 0.0
+			h.kit.loaded = h.kit.most()
+		h._turn(_w(1, 0.4))
+		h.look_zoom = near
+		h._cam.zoom = Vector2.ONE * near
+		if first_:
+			await M._wait(0.15)
+			black.visible = false
+			said.call(h.cls)
+			first_ = false
+		said.call("ID " + id)
+		await call("_f_" + id, str(small[0]))
+		h.auto_attack = false
+		h.touch_aim = {}
+		h.auto_dir = Vector2.ZERO
+		h.kit.hold_auto = false
+	said.call("end")
+	heard.write(dir + "/sounds.json")
+	black.visible = true
+	await M._wait(0.2)
+	M.get_tree().quit()
+
+
+func _ring(s: String, n: int, off: float, life: float, pace := 0.0, from := 0.0, wide := TAU) -> Array:
+	var out: Array = []
+	for i in n:
+		out.append(_put(s, _w(1, 0.4).rotated(from + (i / float(n) if wide >= TAU else (i + 0.5) / float(n) - 0.5) * wide), off, 0.0, life, pace))
+	return out
+
+
+## `n` taps at whoever is nearest (or `at`), at most `secs`.
+func _taps_(n: int, secs: float, at = null) -> void:
+	_mark = h.kit.swing_t
+	_blows = 0
+	await _play_till(secs, func(_t: float) -> bool:
+		_count()
+		var m = at
+		if m == null:
+			for o in _up():
+				if m == null or o.world.distance_to(h.world) < m.world.distance_to(h.world):
+					m = o
+		if m != null and is_instance_valid(m):
+			h.touch_aim = {0: m.world}
+		h.auto_attack = _blows < n
+		return _blows >= n and h.kit.attack.is_empty())
+	h.auto_attack = false
+
+
+func _hold_(at: Vector2, secs: float, each := Callable()) -> void:
+	h.kit.charges[1] = h.kit.max_charges[1]
+	h.kit.cd[1] = 0.0
+	await _play(secs, func(t: float) -> void:
+		h.touch_aim = {1: at}
+		h.auto_whirl = t < 0.04
+		if each.is_valid():
+			each.call(t))
+
+
+# --- the Assassin ---
+
+func _f_aspatience(s: String) -> void:
+	var m = _put(s, _w(1, 0.4), 1.9, 0.0, 9.0)
+	await _play(0.2)
+	h.kit.own_u.stood = 0.5
+	await _play(1.7)
+	await _taps_(1, 1.0, m)
+	await _play(1.0)
+
+
+func _f_ascloak(s: String) -> void:
+	var l := _ring(s, 4, 2.3, 30.0, 0.9, PI, 2.6)
+	var m = _put(s, _w(1, 0.4), 4.2, 0.0, 30.0)
+	h.kit.mark(m, 3)
+	await _play(0.3)
+	strikers = l
+	await _deathblow(m.world, 3.7)
+
+
+func _f_asslow(s: String) -> void:
+	var l := _ring(s, 4, 1.8, 3.4, 0.0, 0.0, 2.8)
+	for m in l:
+		h.kit.mark(m, 6)
+	await _taps_(2, 1.2)
+	await _go(2.6, _w(-1, 0.3))
+
+
+func _f_assheaths(s: String) -> void:
+	h.kit.wears("assheaths")
+	h.kit.own_u.loaded = 7
+	for q in 2:
+		var m = _put(s, _w(1, 0.4), 2.4 + q * 1.6, q * 0.5, 0.3)
+		h.kit.mark(m, 1)
+	await _play(0.2)
+	for q in 2:
+		var u := _up()
+		if not u.is_empty():
+			await _deathblow(u[0].world, 0.75)
+	for i in 6:
+		_put(s, _w(-1, 0.3).rotated(lerpf(-0.6, 0.6, i / 5.0)), 3.2 + (i % 2) * 0.8, 0.0, 0.9, 0.0)
+	await _storms(_w(-1, 0.3), 0.4, 1.9)
+
+
+func _f_asshears(s: String) -> void:
+	for m in _ring(s, 6, 2.1, 2.9):
+		h.kit.mark(m, 5)
+	await _play(0.3)
+	await _taps_(4, 2.2)
+	await _play(1.1)
+
+
+# --- the Spellslinger ---
+
+func _f_sssingle(s: String) -> void:
+	for q in 3:
+		_put(s, _w(1, 0.4), 3.6 + q * 1.3, [-0.5, 0.5, 0.0][q], 3.0)
+	await _taps_(1, 1.0)
+	await _play(1.6)
+	await _taps_(1, 1.0)
+	await _play(1.0)
+
+
+func _f_ssbeat(s: String) -> void:
+	for q in 4:
+		_put(s, _w(1, 0.4), 3.6 + q * 0.8, [-0.5, 0.5, 0.0, -0.3][q], 3.0)
+	h.kit.wears("ssbeat")
+	h.kit.loaded = 2
+	await _taps_(2, 1.4)
+	await _play_till(1.6, func(_t: float) -> bool: return h.kit.reload_t <= 0.15)
+	h.auto_attack = true
+	await _play(0.05)
+	h.auto_attack = false
+	await _play(0.15)
+	await _taps_(4, 2.4)
+	await _play(0.3)
+
+
+func _f_ssfist(s: String) -> void:
+	for i in 7:
+		_put(s, _w(1, 0.4).rotated(lerpf(-0.8, 0.8, i / 6.0)), 2.2 + (i % 3) * 0.6, 0.0, 3.0, 0.3)
+	await _play(0.6)
+	await _hold_(h.world + _w(1, 0.4) * 3.0, 2.4)
+
+
+func _f_sscarousel(s: String) -> void:
+	var l := _ring(s, 7, 2.1, 1.3, 0.0)
+	await _play(0.3)
+	await _hold_(h.world + _w(1, 0.4) * 3.0, 2.0)
+	for q in 2:
+		_put(s, _w(1, 0.4), 4.0 + q, 0.0, 2.0)
+	await _taps_(4, 2.4)
+
+
+func _f_ssbank(s: String) -> void:
+	h.kit.wears("ssbank")
+	# (to a wall not far off: the place of the most walls on the way)
+	var best := [0, room, _w(1, 0.0), 3.0]
+	for k in 220:
+		var at: Vector2 = room + Vector2.from_angle(k * 2.4) * 0.9 * sqrt(float(k))
+		if not h._clear(at.x, at.y):
+			continue
+		for a in 6:
+			var u := Vector2.from_angle(a * TAU / 6.0)
+			var p := at + u * 4.0
+			if not h._clear(p.x, p.y) or not h.monsters.sees(at, p):
+				continue
+			var n: int = h.kit.own_u._follow(at, h.kit.own_u.best_way_to(at, p), {"world": p, "r": 0.35})
+			if n > int(best[0]):
+				best = [n, at, u, 4.0]
+		if int(best[0]) >= 3:
+			break
+	h.world = best[1]
+	h._place()
+	h._turn(best[2])
+	var m = _put(s, best[2], best[3], 0.0, 30.0)
+	print("FILM bank %s" % [best])
+	await _play(0.6)
+	await _taps_(3, 2.6, m)
+	await _play(0.9)
+
+
+# --- the Cleric ---
+
+func _blow_(k: float) -> void:
+	h.unhurt = false
+	h.hurt_by(h.max_life * k, "phys", [], {}, null, h.world + h.face * 2.0)
+	h.unhurt = true
+
+
+func _f_clreck(s: String) -> void:
+	var l := _ring(s, 5, 2.1, 4.4, 0.0, 0.0, 3.6)
+	var hit := [0]
+	h.kit.hold_auto = true
+	await _hold_(h.world + _w(1, 0.4) * 3.0, 2.1, func(t: float) -> void:
+		if t > 0.5 + 0.38 * hit[0] and hit[0] < 4:
+			hit[0] += 1
+			_blow_(0.075))
+	h.kit.hold_auto = false
+	await _play(0.45)
+	await _taps_(3, 3.2, l[2])
+	await _play(0.5)
+
+
+func _f_clcomet(s: String) -> void:
+	_ring(s, 7, 2.3, 4.6, 0.25)
+	await _taps_(3, 3.2)
+	var hit := [0]
+	h.kit.hold_auto = true
+	await _hold_(h.world + _w(1, 0.4) * 3.0, 2.4, func(t: float) -> void:
+		h.auto_dir = _on_screen(_w(1, 0.4)) if t > 0.4 else Vector2.ZERO
+		if t > 0.6 + 0.5 * hit[0] and hit[0] < 3:
+			hit[0] += 1
+			_blow_(0.05))
+	h.kit.hold_auto = false
+	h.auto_dir = Vector2.ZERO
+	await _play(0.9)
+
+
+func _f_clheads(s: String) -> void:
+	_ring(s, 6, 2.1, 5.0, 0.0, 0.0, 3.6)
+	for q in 4:
+		_blow_(0.03)
+		await _play(0.28)
+	await _taps_(3, 3.2)
+	await _play(0.6)
+
+
+func _f_clmarch(s: String) -> void:
+	for q in [[3.8, 0.0], [6.4, 2.2], [6.0, -2.0], [9.0, 0.4], [3.0, -3.4]]:
+		_put(s, _w(1, 0.4), q[0], q[1], 1.0)
+	await _play(0.3)
+	await _taps_(6, 4.6)
+	await _play(0.5)

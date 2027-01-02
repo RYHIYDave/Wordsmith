@@ -5,6 +5,8 @@ extends "res://scripts/heroes/six_look.gd"
 ## the eight cuts as they are paid, all of them behind both. The torn strokes of his stabs, the knives he juggles and his belt are in his
 ## own pictures.
 var _paid: Array = []
+## (what of his own uniques is seen: assassin_own_look.gd; null while he wears none)
+var own_l = null
 ## (seven pictures, thirty a second: they open at once, and in a quarter of a second they are torn and gone. All of it lies behind the two of them: seen are he, his hand on that shoulder, and
 ## the light bursting out past them)
 const PAID_FOR := 7.0 / 30.0
@@ -113,6 +115,10 @@ func _process(dt: float) -> void:
 func stands_now(_dt_: float) -> void:
 	if not mine():
 		return
+	if kit.own_u != null:
+		if own_l == null:
+			own_l = preload("res://scripts/heroes/assassin_own_look.gd").new(self)
+		own_l.stands(_dt_)
 	for q in _shades:
 		stand(q["k"], q["f"], q["at"], 0.0, Color(1, 1, 1, 0.95 if float(q["t"]) < SHADE_FOR * 0.7 else 0.5))
 		if _stands.has(q["k"]):
@@ -138,6 +144,8 @@ func stands_now(_dt_: float) -> void:
 func floor_things() -> void:
 	if not mine():
 		return
+	if own_l != null:
+		own_l.floor_()
 	for q in kit.knives:
 		if q["st"] == "in" and q["m"] == null:
 			var o := at(Vector2(q["x"], q["y"]))
@@ -180,6 +188,8 @@ func _into_cloth(q: Dictionary) -> Vector2:
 
 
 func _painted(c: CanvasItem) -> void:
+	if own_l != null:
+		own_l.air_(c)
 	var T: Dictionary = kit.h.art.more["things"]
 	for q in kit.knives:
 		if q["st"] == "out" and float(q["t"]) < 0.05 or q["st"] == "in" and q["m"] == null:
@@ -285,7 +295,10 @@ const LIGHT := ["#167fb4", "#22b4d6", "#3fd9e8", "#9df6f2", "#ffffff"]
 ## (its lanes, as the trails of his blades have them: where each lies across it, how light it is, how far back it runs)
 const LANES := [[0.0, 0.16, 0.2, 0.8], [0.16, 0.36, 0.8, 1.0], [0.36, 0.62, 1.5, 1.0], [0.62, 0.72, 0.1, 0.84], [0.72, 0.88, 0.5, 0.92], [0.88, 1.0, -0.7, 0.66]]
 func _cut_across(o: Vector2, t: float) -> void:
-	var way := Vector2(1.0, -0.42).normalized()
+	_cut_on(self, o, t, Vector2(1.0, -0.42).normalized(), 1.0)
+
+
+func _cut_on(c: CanvasItem, o: Vector2, t: float, way: Vector2, big: float) -> void:
 	var n := way.orthogonal()
 	var open := clampf(t * 4.0 + 0.6, 0.0, 1.0)
 	var gone := clampf((t - 0.3) / 0.7, 0.0, 1.0)
@@ -293,7 +306,7 @@ func _cut_across(o: Vector2, t: float) -> void:
 		# (broadest past its middle, run out to a point at both its ends, a little bent; in whole dots)
 		var u := clampf((v - gone * 0.9) / (1.0 - gone * 0.9), 0.0, 1.0)
 		var w := 27.0 * pow(sin(PI * pow(u, 1.5)), 0.75) * (1.0 - 0.6 * gone)
-		return (o + way * (v - 0.5) * 96.0 * open + n * (-7.0 * sin(PI * v) + (across - 0.5) * w)).round()
+		return (o + way * (v - 0.5) * 96.0 * big * open + n * (-7.0 * sin(PI * v) + (across - 0.5) * w) * big).round()
 	for i in 16:
 		var a := i / 16.0
 		var b := (i + 1) / 16.0
@@ -305,15 +318,15 @@ func _cut_across(o: Vector2, t: float) -> void:
 			var tone := clampi(roundi(1.0 + 2.2 * pow(a, 1.1) + float(l[2]) - 1.6 * gone), 0, 4)
 			var q := PackedVector2Array([spot.call(a, l[0]), spot.call(b, l[0]), spot.call(b, l[1]), spot.call(a, l[1])])
 			if absf((q[1] - q[0]).cross(q[3] - q[0])) + absf((q[2] - q[1]).cross(q[3] - q[1])) > 1.0:
-				draw_primitive(PackedVector2Array([q[0], q[1], q[2]]), PackedColorArray([Color(LIGHT[tone]), Color(LIGHT[tone]), Color(LIGHT[tone])]), PackedVector2Array())
-				draw_primitive(PackedVector2Array([q[0], q[2], q[3]]), PackedColorArray([Color(LIGHT[tone]), Color(LIGHT[tone]), Color(LIGHT[tone])]), PackedVector2Array())
+				c.draw_primitive(PackedVector2Array([q[0], q[1], q[2]]), PackedColorArray([Color(LIGHT[tone]), Color(LIGHT[tone]), Color(LIGHT[tone])]), PackedVector2Array())
+				c.draw_primitive(PackedVector2Array([q[0], q[2], q[3]]), PackedColorArray([Color(LIGHT[tone]), Color(LIGHT[tone]), Color(LIGHT[tone])]), PackedVector2Array())
 	# (a few splinters the way it went)
 	for i in 3:
 		var a := way.rotated([-0.42, 0.05, 0.4][i])
 		var far: float = [40.0, 54.0, 42.0][i] * (0.8 + 0.5 * t)
 		var long: float = [8.0, 11.0, 7.0][i] * (1.0 - gone)
 		if long > 2.0:
-			draw_colored_polygon(PackedVector2Array([o + a * far + a.orthogonal() * 1.6, o + a * (far + long), o + a * far - a.orthogonal() * 1.6, o + a * (far - long * 0.5)]), Color(LIGHT[3]))
+			c.draw_colored_polygon(PackedVector2Array([o + a * far + a.orthogonal() * 1.6, o + a * (far + long), o + a * far - a.orthogonal() * 1.6, o + a * (far - long * 0.5)]), Color(LIGHT[3]))
 
 
 ## The way of a knife in the air: one clean cyan, white at its heart, tapering to a point `far` dots behind it.
@@ -338,6 +351,8 @@ func over_head(m) -> float:
 
 func told(e: Dictionary, fx) -> void:
 	if mine():
+		if own_l != null and own_l.told(e):
+			return
 		if str(e["t"]) == "asStep":
 			_step(e)
 			return
