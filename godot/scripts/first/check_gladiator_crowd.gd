@@ -176,6 +176,8 @@ func _of_trident() -> void:
 	var line: Array = [_foe(u * 2.0), _foe(u * 5.0 + v * 0.2), _foe(u * 8.3)]
 	var side = _foe(u * 4.0 + v * 1.8)
 	var far = _foe(u * 11.2)
+	# (put where it is meant to stand: _foe sets everybody on the middle of a free tile, up to a tile and more nearer, where the tip still reaches its body)
+	far.world = home + u * 10.9
 	K.arena = "trident"
 	print("HEROES6    they stand %s off the line, %s along it" % [line.map(func(m): return snappedf((m.world - home).dot(v), 0.1)), line.map(func(m): return snappedf((m.world - home).dot(u), 0.1))])
 	await _hold(home + u * 3.0, 0.75)

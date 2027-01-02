@@ -538,12 +538,17 @@ func _seq_on(dt: float) -> void:
 		var wind: float = float(attack.get("wind", 0.2)) if not attack.is_empty() else 0.15
 		_seq["pos"] = minf(n + HIT - 1.0, float(_seq["pos"]) + dt * (n + HIT - float(_seq["pos"])) / maxf(dt, swing_t + minf(wind, 0.4 * _every)))
 		return
+	# (he stops: with his weight on its way to the next blow already he sinks back the way he came, and from there goes home; the last of the four ends in his stand by itself)
+	var turns := n if int(_seq["b"]) == 3 else float(HOME)
+	if float(_seq["pos"]) > turns + 1.5:
+		_seq["pos"] = maxf(turns, float(_seq["pos"]) - dt * 50.0)
+		return
 	_seq["pos"] = float(_seq["pos"]) + dt * 30.0
-	if int(_seq["b"]) == 3:
-		if float(_seq["pos"]) >= n:
+	if float(_seq["pos"]) >= turns:
+		if int(_seq["b"]) == 3:
 			_seq = {}
-	elif float(_seq["pos"]) >= HOME:
-		_seq["home"] = maxf(0.0, float(_seq["pos"]) - HOME)
+		else:
+			_seq["home"] = maxf(0.0, float(_seq["pos"]) - HOME)
 
 
 func _home_long() -> float:
