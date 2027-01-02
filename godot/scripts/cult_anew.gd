@@ -105,7 +105,9 @@ static func shown(m, list: String, art) -> Array:
 	if m.dead:
 		if list == "die":
 			var by_fire: bool = lot(m, 100, 3) < int(BURNT.get(m.art.name, 0))
-			list = "burnt" if by_fire else "die"
+			# (three ways to fall, each his own by his number: on his back, on his face, on his side: cult_moves.ts)
+			var falls: String = ["die", "die2", "die3"][lot(m, 3, 11)]
+			list = "burnt" if by_fire else (falls if art.has(falls) else "die")
 	elif m.frozen_t > 0.0:
 		return ["idle", 0]
 	elif (m.stun_t > 0.0 or m.stagger_t > 0.0) and not art.has("knee"):

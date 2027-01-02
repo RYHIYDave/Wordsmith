@@ -162,6 +162,35 @@ const flung = (who: Who, frames: number): CultClip => {
   ]);
   return clip(frames, 30, 2, (f) => ({ ...k(f), cowl: f >= 2 ? 1 : 0, dead: 1, heap: 1, flick: 0, outR: -40, outL: 40, staff: st && f < 8 ? k(f).staff : null }));
 };
+/** ON HIS FACE: his knees go under him, he hangs there a moment, and pitches forward flat, one arm under him, one thrown ahead. */
+const pitched = (who: Who, frames: number): CultClip => {
+  const R = REST_OF[who];
+  const st = who === 'priest';
+  const k = keyed<CuPose>(R, [
+    [0, { hip: [-2, 0, -2], hips: [4, 0, 8], chest: [30, 0, 14], head: [20, 0, 6], handL: [9, 6, 32], handR: [8, -8, 30], palmL: 1, palmR: 1, fire: 0, eyes: 0, blade: norm([0.5, -0.6, -0.4]) }] as K,
+    [5, { hip: [0, 0, -13], hips: [8, 0, 4], chest: [26, 0, 8], head: [30, 0, 4], footR: [-12, -5, 2.4], footL: [-10, 5, 2.4], handL: [9, 9, 18], handR: [6, -12, 16], cowl: 0 }, easeIn],
+    [9, { hip: [3, 0, -15], hips: [20, 0, 2], chest: [30, 0, 4], head: [24, 0, 10], handL: [17, 10, 18], handR: [8, -14, 12] }, linear],
+    [14, { hip: [12, 0, -21], hips: [84, 0, 4], chest: [6, 0, 4], head: [-4, 0, 24], footR: [-14, -7, 3], footL: [-13, 6, 2.4], handL: [44, 15, 5], handR: [24, -19, 4], elbowL: [0, 1, 0.3], elbowR: [-0.3, -1, 0.3], kneeR: [0, -0.4, -1], kneeL: [0, 0.4, -1] }, easeIn],
+    [17, { hip: [12, 0, -20], hips: [80, 0, 4], chest: [4, 0, 4], handL: [45, 15, 7] }, easeOut],
+    [21, { hip: [12, 0, -21.5], hips: [86, 0, 4], chest: [3, 0, 4], head: [-16, 0, 38], handL: [46, 16, 2.4], handR: [22, -20, 2.4], palmL: 0.4, palmR: 0.4, blade: norm([0.5, -0.85, 0.02]) }, easeIn],
+    [frames - 1, {}],
+  ]);
+  return clip(frames, 30, 2, (f) => ({ ...k(f), cowl: f >= 14 ? 1 : 0, dead: 1, heap: 1, flick: 0, toeR: f > 2 ? 60 : 0, toeL: f > 2 ? 60 : 0, staff: st && f < 4 ? R.staff : null }));
+};
+/** ON HIS SIDE: the blow spins him half round, his legs cross, and he comes down on his left shoulder and lies with his knees drawn up. */
+const spun = (who: Who, frames: number): CultClip => {
+  const R = REST_OF[who];
+  const st = who === 'priest';
+  const k = keyed<CuPose>(R, [
+    [0, { hip: [-2, 1, -1], hips: [-4, 4, 20], chest: [-6, 8, 34], head: [-10, 10, 24], handL: [-2, 18, 44], handR: [14, -6, 46], palmL: 1, palmR: 1, fire: 0, eyes: 0, blade: norm([0.7, 0.4, 0.5]) }] as K,
+    [5, { hip: [-2, 5, -5], hips: [0, 24, 46], chest: [4, 16, 30], head: [6, 16, 10], footR: [6, -4, 4], footL: [-6, 4, 2.4], handL: [-6, 24, 30], handR: [10, 10, 50], cowl: 1 }, easeOut],
+    [11, { hip: [0, 12, -20], hips: [4, 76, 16], chest: [10, 8, 10], head: [10, 6, 0], footR: [14, -8, 8], footL: [8, -7, 3], handL: [6, 40, 6], handR: [18, 26, 16], kneeR: [1, 0, 0.2], kneeL: [1, 0, 0] }, easeIn],
+    [14, { hip: [0, 13, -19], hips: [4, 78, 10], head: [14, 0, 0], footR: [14, -8, 6], handR: [20, 26, 12] }, easeOut],
+    [19, { hip: [0, 13, -21], hips: [4, 86, 8], chest: [14, 4, 10], head: [16, 4, 0], footR: [14, -9, 4], footL: [8, -8, 2.4], handL: [14, 42, 2.4], handR: [22, 22, 3], palmL: 0.4, palmR: 0.4, blade: norm([0.9, 0.4, 0.02]) }, easeIn],
+    [frames - 1, {}],
+  ]);
+  return clip(frames, 30, 2, (f) => ({ ...k(f), cowl: f >= 2 ? 1 : 0, dead: 1, heap: 1, flick: 0, staff: st && f < 6 ? R.staff : null }));
+};
 /** HIS OWN FLAME TAKES HIM: it runs up his sleeve and over him; he beats at it, turns, his knees go, and there is nobody in the robe when it
  *  comes down. */
 const burnt = (who: Who, frames: number): CultClip => {
@@ -452,9 +481,9 @@ const fDie = clip(40, 30, 2, (() => {
 })());
 
 const LISTS: Record<Who, Record<string, CultClip>> = {
-  cultist: { idle: cIdle, walk: cWalk, attack: cPull, die: flung('cultist', 30), reel: reel('cultist'), knee: knee('cultist'), burnt: burnt('cultist', 36) },
-  dagger: { idle: kIdle, walk: kRun, attack: kFrenzy, die: flung('dagger', 40), reel: reel('dagger'), knee: knee('dagger'), burnt: burnt('dagger', 36) },
-  priest: { idle: pIdle, walk: pWalk, attack: pBolt, die: flung('priest', 46), censer: pCenser, reel: reel('priest'), knee: knee('priest'), burnt: burnt('priest', 42) },
+  cultist: { idle: cIdle, walk: cWalk, attack: cPull, die: flung('cultist', 30), die2: pitched('cultist', 30), die3: spun('cultist', 30), reel: reel('cultist'), knee: knee('cultist'), burnt: burnt('cultist', 36) },
+  dagger: { idle: kIdle, walk: kRun, attack: kFrenzy, die: flung('dagger', 40), die2: pitched('dagger', 40), die3: spun('dagger', 40), reel: reel('dagger'), knee: knee('dagger'), burnt: burnt('dagger', 36) },
+  priest: { idle: pIdle, walk: pWalk, attack: pBolt, die: flung('priest', 46), die2: pitched('priest', 46), die3: spun('priest', 46), censer: pCenser, reel: reel('priest'), knee: knee('priest'), burnt: burnt('priest', 42) },
   keyblade: { idle: bIdle, walk: bRun, attack: bStab, die: flung('keyblade', 40), reel: quick(reel('keyblade'), 10, { key: B0.key }), leap: bLeap, throw: bThrow },
   keyflame: { idle: fIdle, walk: fWalk, attack: fSigil, die: fDie, reel: quick(reel('keyflame'), 10, {}), fan: fFan, ring: fRing },
 };
