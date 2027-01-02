@@ -92,19 +92,25 @@ func _of_feel() -> void:
 					S["first"] = float(S["t"])
 				(S["at"] as Array).append(shown)
 				(S["lands"] as Array).append((S["seen"] as Array).size() - 1)
+			# (a thumb is down for a tenth of a second)
 			if beat == 0.0 or float(S["t"]) >= float(S["next"]):
-				S["next"] = float(S["next"]) + beat
-				h.auto_attack = true)
+				h.auto_attack = true
+				if beat > 0.0 and float(S["t"]) >= float(S["next"]) + 0.1:
+					S["next"] = float(S["next"]) + beat)
 		h.auto_attack = false
 		var how := "held" if beat == 0.0 else "tapped each half second"
 		var seen: Array = S["seen"]
 		if M._arg("told") == "1":
 			print("SEEN %s %s" % [how, ",".join(seen)])
-		_line(float(S["first"]) > 0.0 and absf(float(S["first"]) - 0.2) <= 0.05, "%s: from the tap to the blow %.2f s" % [how, S["first"]])
+		_line(float(S["first"]) > 0.0 and float(S["first"]) <= 0.21, "%s: from the tap to the blow %.2f s" % [how, S["first"]])
 		_line((S["at"] as Array).all(func(q): return str(q).ends_with(" 8")) and (S["at"] as Array).size() >= 4, "%s: the harm is done in %s" % [how, S["at"]])
 		var cut := 0
 		for l in S["lands"]:
-			if l > 0 and l + 1 < seen.size() and str(seen[l - 1]).ends_with(" 7") and str(seen[l + 1]).ends_with(" 9"):
+			# (the game holds the picture of the blow for a moment)
+			var on: int = l
+			while on < seen.size() and seen[on] == seen[l]:
+				on += 1
+			if l > 0 and on < seen.size() and str(seen[l - 1]).ends_with(" 7") and str(seen[on]).ends_with(" 9"):
 				cut += 1
 		_line(cut >= (S["lands"] as Array).size() - 1, "%s: of %d blows %d with the picture before and the one after" % [how, (S["lands"] as Array).size(), cut])
 		# (along the round of four, in pictures: what he is in)
@@ -286,7 +292,12 @@ func _of_chain() -> void:
 	await _fresh()
 	var boss = _foe(Vector2(4.0, 0))
 	boss.boss = true
-	boss.waits = false
+	# (awake, and kept so: one that waits for him to come near is harmed by nobody, not by the hand either)
+	var awake := func() -> void:
+		if is_instance_valid(boss):
+			boss.waits = false
+	M.get_tree().process_frame.connect(awake)
+	awake.call()
 	K.arena = "chain"
 	await _hold(boss.world, 0.5)
 	print("HEROES6    lashes %s, using %s, he faces %s" % [K.lashes.map(func(q): return [q["way"], q["t"], q["had"].size()]), K.using, h.face])
@@ -295,6 +306,7 @@ func _of_chain() -> void:
 	print("HEROES6    waits %s, hit by hand %.0f" % [boss.waits, _hit(boss)])
 	print("HEROES6    the boss: %.1f tiles off, r %.1f, seen %s, glances %s" % [boss.world.distance_to(h.world), boss.r, h.monsters.friend_sees(h.world, boss), boss.glances(h.world)])
 	_line(_hit(boss) > 0.0 and boss.world.distance_to(home) > 3.8, "a boss is struck, %.0f%%, and stays where he is: %.1f tiles" % [_share(boss, 1) * 100, boss.world.distance_to(home)])
+	M.get_tree().process_frame.disconnect(awake)
 	# (a roll in the wind-up: nothing is lost)
 	await _fresh()
 	K.arena = "chain"

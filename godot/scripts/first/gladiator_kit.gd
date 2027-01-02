@@ -517,9 +517,11 @@ func _act(dt: float, way: Vector2, hooked: bool) -> bool:
 	return super(dt, way, hooked)
 
 
-## Whether he goes on striking: the tap held down, or tapped again a moment ago; tapped time after time, as long as the beat of it lasts, so that he does not start for home between two taps.
+## Whether he goes on striking: the tap held down, or tapped again a moment ago; a mere tap counts as long as the beat he is tapped in lasts (half a second and a little, when it is the first), so that he does not
+## start for home between two taps.
 func _firing() -> bool:
-	return _clock - _fire_at < (clampf(_gap * 1.25, 0.3, 0.7) if _gap < 0.7 else 0.3)
+	var tapped := _fire_at - _pressed < 0.25
+	return _clock - _fire_at < (clampf(_gap * 1.25, 0.3, 0.7) if tapped and _gap < 0.7 else 0.55 if tapped else 0.3)
 
 
 ## How many pictures lie between the landing of blow `b` and of the one after it.
@@ -549,10 +551,13 @@ func _seq_on(dt: float) -> void:
 	if _seq.is_empty():
 		return
 	var left: float = float(_seq["land"]) - _clock
-	if left > 0.0:
+	if left > 0.002:
 		_seq["pos"] = _nearer(float(_seq["pos"]), HIT, left, dt)
 		return
-	_seq["pos"] = maxf(HIT, float(_seq["pos"]))
+	if float(_seq["pos"]) < HIT:
+		# (the picture of the blow itself, in which the harm is done: never passed over)
+		_seq["pos"] = float(HIT)
+		return
 	var n := _long(int(_seq["b"]))
 	if float(_seq["home"]) >= 0.0:
 		_seq["home"] = float(_seq["home"]) + dt * 30.0
