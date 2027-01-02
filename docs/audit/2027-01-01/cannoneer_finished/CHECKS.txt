@@ -1,0 +1,16 @@
+cannoneer.mp4   22.6 s, 12.4 MB. 0:00 shot 1, then at a third of its pace; 0:04 shot 2, the same; 0:08 the belly flop, then at half pace; 0:12 Broadside (its second step, so that all of its blast is in the picture), its end without the laugh; 0:16 a crowd.
+   made by: LAYING=floor6v3 FLOOR=floor6 SPOT=60,77 tools/first/cannoneer_film.sh <out> --mended=1 --heroesfirst=cannoneer
+firstcheck 10 of 10 (his shot lands 6 pictures sooner than today, agreed; pace, harm, reach, steps the same)      heroes6: talents 24 of 24, rules 16 of 16, hands 6 of 6      freeroll 3 of 3
+heroes6 hits: 3 of 5 lines wrong: Broadside's two are so without the new figure too; "tap3" is a third shot he no longer has (it is his first again). The check reads the old picture's number.
+FINISHER: ends his combo at his second; the second is struck again.
+Memory: 6.8 MB held while he is worn (13.7), 12.9 in a fight of shots, 19.0 at most after every move in a row; 195 sheets, 0.93 MB at most; the slowest came in 5.8 ms, packed.
+Packed tree, every move: 0 missing, 0 script errors, nothing grey. (The tree the app is made from, run as it is; the .pck itself was not written.)
+FORCE CARDS, the body alone: hold_boot PASS 9 of 9. The two shots FAIL on the wind-up and strike rows (agreed: nothing moves before the flash), and shot 1 also on followPath 1.09, today's 1.51.
+   big_go: followPath 0.89, today's 1.07, strikeFrames 3, today's 1; big_go_3: strikeFrames 3, today's 1; both: the fastest step is the recoil, after the shot. Their motion was not changed now but for the left arm of big_go_3.
+Flow (cannoneer_flow.ts): 94 pictures, asked were 93.
+AFTER THE FIRST FILM: the ring out of the gun's mouth is a thin ragged hoop of the ball's own smoke, frayed away in six pictures (flash1..3, 7 pictures each, were 12); Broadside's blast painted new, a list a step (blast1..3, 13 pictures, 0.82 s):
+   burnt smoke in three tones (#8a7c98 #5d4f70 #3d3253), its fire out first.
+THEN HIS BARRELS TOO: keg1..3 (2.5, 3.5, 5 tiles, the staves flying out), his heavy landing (blast1), and blast4 (5 tiles) for a Broadside a word has widened. None of his blasts shows the old painting when he is drawn new.
+   The film is from before this; no barrel and no heavy landing is in it. cannoneer_fx 16.1 MB in all, none held, 3.9 at most for one blast while it is shown (the widest).
+   talents 24 of 24. Packed tree again: 10 moves, 0 missing; barrel, heavy landing and Broadside's third step tried in it; 0 script errors, nothing grey. (The .pck itself was not written.)
+   Seen in the running game: the barrel at 2.5 tiles and the heavy landing. The wider ones (keg2, keg3, blast4) are painted the same way and were not played.

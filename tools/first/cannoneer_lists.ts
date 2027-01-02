@@ -27,7 +27,7 @@ function list(m: CfMove, step: number, kegs: number, more: Partial<FirstList> = 
   const last = new Map<string, Shot>();
   return {
     n, fps: 30 / step, ...(m.hit === undefined ? {} : { hit: m.hit / step }), ...more,
-    ...(kegs ? {} : { room: (i: number) => { const { s, gun } = posed(m, i * step); return { feet: [lerp3(s.heelL, s.toeL, 0.5), lerp3(s.heelR, s.toeR, 0.5)] as readonly V3[], root: gunAt(gun, CF_GUN.breech), tip: gunAt(gun, CF_GUN.mouth), ...(m.name.startsWith('hold') ? { keg: [BARREL_AT[0], BARREL_AT[1], 0] as V3 } : {}) }; } }),
+    ...(kegs ? {} : { room: (i: number) => { const { s, gun } = posed(m, i * step); return { feet: [lerp3(s.heelL, s.toeL, 0.5), lerp3(s.heelR, s.toeR, 0.5)] as readonly V3[], root: gunAt(gun, CF_GUN.breech), tip: gunAt(gun, CF_GUN.mouth), ...(m.name === 'cannonball' ? { trunk: [s.pelvis, s.neck] as readonly V3[] } : {}), ...(m.name.startsWith('hold') ? { keg: [BARREL_AT[0], BARREL_AT[1], 0] as V3 } : {}) }; } }),
     shot: (side, i): Shot => {
       const from = (only && !only.includes(side) ? only[0] : side) as CfSide, key = `${from} ${i}`, had = only ? last.get(key) : undefined;
       if (had) return had;
@@ -43,8 +43,6 @@ function list(m: CfMove, step: number, kegs: number, more: Partial<FirstList> = 
 const PACE = 4.6;
 const lists: Record<string, FirstList> = {};
 /** (how many of his pictures a second: what is slow needs fewer) */
-/** (THE GREAT SHOT TURNS HIM THE WAY HIS GUN IS SEEN: to his left from the front left, the left and the back left, to his right from the rest; each way is painted only from its own sides: first/cannoneer.gd) */
-const LEFT = ['frontL', 'sideL', 'backL'], RIGHT = ['front', 'back', 'toward', 'away', 'side'];
 const HALVED = ['stand2'];
 /** What the game gives less time than it is painted in: as many pictures as there is time for, evenly out of it (so none is skipped, and none shown twice). */
 const SHORT: Record<string, number> = { big_in: 1.5, big_1: 4 / 3, big_2: 4 / 3 };
@@ -57,14 +55,14 @@ for (const k of DRAFT ? [0] : [0, 1, 2, 3]) {
   for (const [name, m] of Object.entries(CF_BLOWS)) {
     if (name === 'ready') continue;
     const step = HALVED.includes(name) ? 2 : SHORT[name] ?? 1, more: Partial<FirstList> = name.startsWith('tap') ? { blow: { way: [1, 0], next: m.chain } } : name === 'hold_boot' ? { blow: { way: [1, 0], boot: BOOT_AT / step } } : {};
-    const L = list(m, step, k, more, name.endsWith('l') && name.startsWith('tap') ? LEFT : ['tap2', 'tap1b', 'tap2b'].includes(name) ? RIGHT : null);
+    const L = list(m, step, k, more);
     // (what has no blow of its own is stretched over as long as it takes in the game: first.gd moment)
-    if (!/^(tap|hold|big_go)/.test(name)) delete L.hit;
+    if (!/^(tap|hold|big_go|cannonball)/.test(name)) delete L.hit;
     if (SHORT[name]) L.fps = 30;
     lists[nm(name)] = L;
   }
 }
-/** THE END OF BROADSIDE, each out of its own recoil: what of that is left as he stops, then he laughs (the game goes over to it when the recoil has had its time). */
+/** THE END OF BROADSIDE, each out of its own recoil: what of that is left as he stops, then he sets the gun and stands (the game goes over to it when the recoil has had its time). */
 function end(go: CfMove, from: number, k: number): FirstList {
   const back = list(go, 1, k), mirth = list(CF_BLOWS.big_end, 1, k), pics: [FirstList, number][] = [];
   for (let f = from; f < go.n; f++) pics.push([back, f]);
@@ -87,7 +85,7 @@ const OTHER: Record<string, { body: string[]; groove: string[]; hoop: string[] }
 };
 const looks = Object.fromEntries(Object.entries(OTHER).map(([n, o]) => [n, Object.fromEntries((['body', 'groove', 'hoop'] as const).flatMap((k) => GUN_TONES[k].map((c, i) => [`${c}ff`, `${o[k][i]}ff`])))]));
 export const HERO: FirstHero = { hero: 'cannoneer', tall: 74,
-  // (held: he stands, runs, his first shot, his roll, struck, each with its kegs; his other shots lie a side together, and come as he turns; Broadside in three: on the walk, its steps, the shot with its end)
-  hot: /^(stand|run|tap1|roll|struck_[fb])(\+\d)?$/,
-  cold: (n) => { const m = n.replace(/\+\d$/, ''); return /^big_(go|end)/.test(m) ? 'recoil' : /^big_(walk|lift|plant)/.test(m) ? 'loads' : m.replace(/[_\d].*$/, ''); },
+  // (held: he stands and runs, each with its kegs; all else small sheets, one for a move and a side, read when it is first shown and let go six seconds after it was last: first.gd File.tidy)
+  hot: /^(stand|run)(\+\d)?$/,
+  cold: (n) => { const m = n.replace(/\+\d$/, ''); return /^big_(set|plant)/.test(m) ? 'sets' : /^big_(lift|take)/.test(m) ? 'lifts' : m; },
   lists, more: { looks } };

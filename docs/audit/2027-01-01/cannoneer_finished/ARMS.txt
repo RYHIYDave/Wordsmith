@@ -1,0 +1,20 @@
+THE CANNONEER'S ARMS, ALL HIS MOVES. npx tsx tools/first/cannoneer_arms.ts: both shots 0 of 77 pictures wrong. Broadside's drives (big_1), its last step, its end, the fall, standing, running: 0. No limit was loosened.
+The sheets beside this: every move's furthest picture from all eight sides, four times enlarged (1_ .. 6_).
+
+MENDED NOW
+  Broadside's loading   the barrel stood upright close before him, and his forearms lay over his face as he drove the rammer home. It leans away from him now (57 degrees), its butt between his boots; he works
+                        the rammer before his breast. Arms over his face: none from any side but at the very bottom of the wildest drive (big_2, 2 pictures, half of it, from the front left).
+  Broadside's last step his left arm was 70 degrees behind him, its hand not to be seen; it is flung out at his own side.   4 of 31 wrong -> 0
+  The fall              his left hand held the iron and did not reach it (3.9 dots off); it lets go of it as his knees go, and hangs.   13 of 61 wrong -> 0
+  Taking up, setting down the gun   shorter ways, since the barrel leans already: big_take 4 -> 3, big_set 5 -> 3 of 6.
+
+LEFT AS THEY ARE, EACH LOOKED AT ENLARGED (the check complains, the picture is right)
+  town_stand 15, town_walk 7   `ball` right, from behind left: the gun lies on that shoulder, and the arm is truly behind his neck and head.
+  hold 4, hold_boot 5          his arms are round the barrel before him: from behind one sees shoulder and upper arm, the rest is hidden by his own back. 27 and 52 degrees where 25 and 50 are allowed, one picture each.
+  roll 8 of 14                 he is a ball, the gun hugged: the right elbow is shut (148 where 138), arms before his face. Meant so; it reads as a tucked roll from every side.
+  cannonball 3 of 40           elbow 140 (138 allowed) in two pictures as he leaps; one shoulder 50.6 (50).
+  big_go 7 of 21               bent over the iron: the left arm 31 degrees over his breast (25) as it presses the barrel down; the right one behind his beard and the gun from the front left.
+  big_walk, big_walk_2 6 each  from straight behind the left arm is at the rammer before him and does not stand out past the kegs; it is seen from the other seven sides. Forearm 5.0 to 5.8 in the gun's rim (4.6).
+  big_take 3, big_set_* 3, big_lift_12 3   a tenth of a second each: the right forearm goes past the barrel as it swings from the floor to his shoulder, 7 dots where 4.6 are allowed; one picture with a hand 3.8 from the rammer.
+  big_in 2 of 25               both hands on the barrel as he stamps it down: one wrist 25 degrees (27), one hand 2.3 dots off (2).
+  struck_f 1, ready 2          the left arm behind his own trunk for one picture.
