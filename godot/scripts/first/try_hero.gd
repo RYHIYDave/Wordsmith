@@ -148,14 +148,19 @@ func run(main, hero, d: String) -> void:
 		h.world = room
 		h._place()
 		await _play(0.8)
-		# (--just=town: the town alone, with the way home)
+		# (--just=town: the town alone, with the way home; =held: what he holds alone)
 		if M._arg("just") == "":
 			await _moves_(w + " " if w != "" else "")
 	if M._arg("just") == "":
 		await _falls_()
 	for look in Array(M._arg("held").split(",", false)):
 		M.loot.gear["mainhand"] = (M.loot.gear["mainhand"] as Dictionary).duplicate(true)
-		M.loot.gear["mainhand"].merge({"rarity": 3, "unique": look}, true)
+		# (body0 to body3: one of the six's own weapons by its make, the last the rare ones')
+		if look.begins_with("body"):
+			var k := int(look.trim_prefix("body"))
+			M.loot.gear["mainhand"].merge({"base": str(h.kit.Bodies[mini(k, 2)]), "rarity": 3 if k > 2 else 0}, true)
+		else:
+			M.loot.gear["mainhand"].merge({"rarity": 3, "unique": look}, true)
 		await _play(0.5)
 		print("TRY HELD %s: %s, his pictures %s" % [look, h.skin, h.first.file.d["sheets"][0] if h.first != null else "-"])
 		await _row("taps with " + look, 2.0, func(t: float) -> void:
