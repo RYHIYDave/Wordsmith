@@ -10,6 +10,8 @@ const Skins := preload("res://scripts/skins.gd")
 const Ink := preload("res://scripts/ink.gd")
 ## {hero: [the side on his card, the side in the bag (baked_hero.gd SIDES), the list he makes ready in, how large on the card and in the bag (1: a dot of his as a dot of the others')]}. A hero
 ## who is not here is shown as he was, till his own helper has looked at him there.
+## With these in his hands he stands in the bag as he does in town: the Rainwalker's cloud hangs before his eyes as he stands ready, and in town it is over his shoulder.
+const AT_EASE := ["ranger-rainwalker"]
 const HOW := {"ranger": [0, 0, "rally", 0.75, 0.8]}
 
 var file
@@ -17,6 +19,8 @@ var over = null
 var side := 0
 var large := 1.0
 var ready := "stand"
+## (how he stands there)
+var stands := "stand"
 ## (what a picture of the old kind is asked for besides)
 var tail_looks := {}
 ## (how many pictures the card thinks his making ready has)
@@ -66,8 +70,10 @@ static func doll(hero):
 		return null
 	if str(hero.skin) != "":
 		it.over = First._file(str(hero.skin).replace("-", "_"))
+		if str(hero.skin) in AT_EASE:
+			it.stands = "town_stand"
 	it.side = int(HOW[hero.cls][1])
-	it.large = float(HOW[hero.cls][4])
+	it.large = float(HOW[hero.cls][4]) * (0.9 if it.stands != "stand" else 1.0)
 	return it
 
 
@@ -76,7 +82,7 @@ func sides() -> int:
 
 
 func _list(list: int) -> String:
-	var w: String = {0: "stand", 2: "run", 115: ready}.get(list, "")
+	var w: String = {0: stands, 2: "run", 115: ready}.get(list, "")
 	return w if file.lists.has(w) else ""
 
 

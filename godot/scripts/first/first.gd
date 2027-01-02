@@ -298,10 +298,21 @@ static func tidy() -> void:
 	if now - _tidied < 1000:
 		return
 	_tidied = now
+	Ink.Loader.rest()
 	for n in _files:
 		var f = _files[n].get_ref() if _files[n] != null else null
 		if f != null:
 			f.tidy(now)
+
+
+## The heroes' cards are shut (class_cards.gd): what only the menus show is let go at once.
+static func menus_shut() -> void:
+	for n in _files:
+		var f = _files[n].get_ref() if _files[n] != null else null
+		if f != null:
+			for k in f.menu:
+				f._hand.erase(k)
+				f._cut.erase(k)
 
 
 ## (each is kept by whoever shows it, and goes out of the memory with the last of them; null: there is none of that name)

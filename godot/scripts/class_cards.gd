@@ -96,6 +96,11 @@ var over_gate := Callable()
 var _unlocked := {}
 
 
+## (THE HEROES FIRST: the pictures only the cards show go with them)
+func _exit_tree() -> void:
+	Firsts.menus_shut()
+
+
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
