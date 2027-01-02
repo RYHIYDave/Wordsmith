@@ -1,6 +1,6 @@
 // THE CANNONEER'S MENDS, TO LOOK AT: him alone, painted, no effect but the flash at the gun's mouth in the picture it fires in, his shadow on the floor under him.
-//   npx tsx tools/first/cannoneer_mend.ts strip <out.png> <move>:<a-b/step> <side> [times] [in a row]      picture by picture, numbered by their place
-//   npx tsx tools/first/cannoneer_mend.ts film <out.mp4>                                                   the bare motion film (1360 x 760, thirty a second)
+//   npx tsx tools/first/cannoneer_mend.ts strip <out.png> <move>:<a-b/step> <side> [times] [in a row] [box] [floor under him]      picture by picture, numbered by their place
+//   npx tsx tools/first/cannoneer_mend.ts film <out.mp4> [shots]                                           the bare motion film (1248 x 664, thirty a second); `shots`: his two shots alone
 import fs from 'node:fs';
 import { spawn } from 'node:child_process';
 import { CF_CANVAS, paintCf } from '../../src/art/first/cannoneer';
@@ -47,24 +47,26 @@ const NUM: Record<string, string[]> = { '0': ['111', '101', '101', '101', '111']
 const say = (p: Px, t: string, x: number, y: number, k = 1): void => { [...t].forEach((c, n) => NUM[c]?.forEach((r, j) => [...r].forEach((b, i) => { if (b === '1') for (let a = 0; a < k; a++) for (let e = 0; e < k; e++) dot(p, x + (n * 4 + i) * k + a, y + j * k + e, [255, 236, 150]); }))); };
 const bigger = (p: Px, k: number): Px => { const o = canvas(p.w * k, p.h * k); for (let y = 0; y < o.h; y++) for (let x = 0; x < o.w; x++) { const i = (((y / k) | 0) * p.w + ((x / k) | 0)) * 4, j = (y * o.w + x) * 4; o.d[j] = p.d[i]; o.d[j + 1] = p.d[i + 1]; o.d[j + 2] = p.d[i + 2]; o.d[j + 3] = 255; } return o; };
 const lay = (o: Px, p: Px, x: number, y: number): void => { for (let j = 0; j < p.h; j++) o.d.set(p.d.subarray(j * p.w * 4, (j + 1) * p.w * 4), ((y + j) * o.w + x) * 4); };
-const [how, out, what = '', side = 'front', times = '2', row = '8', box = '150x130'] = process.argv.slice(2);
+const [how, out, what = '', side = 'front', times = '2', row = '8', box = '150x130', under = '32'] = process.argv.slice(2);
 if (how === 'strip') {
   const [bw, bh] = box.split('x').map(Number), cells: Px[] = [];
-  for (const sd of side.split(',') as CfSide[]) for (const w of what.split(',')) { const [mv, r] = w.split(':'), [a, b, c] = r.split(/[-/]/).map(Number); for (let f = a; f <= (b ?? a); f += c || 1) { const p = floorOf(bw, bh, bw / 2, bh - 32); him(p, mv, f, sd, bw / 2, bh - 32); say(p, String(f), 3, 3); cells.push(p); } }
+  for (const sd of side.split(',') as CfSide[]) for (const w of what.split(',')) { const [mv, r] = w.split(':'), [a, b, c] = r.split(/[-/]/).map(Number); for (let f = a; f <= (b ?? a); f += c || 1) { const p = floorOf(bw, bh, bw / 2, bh - Number(under)); him(p, mv, f, sd, bw / 2, bh - Number(under)); say(p, String(f), 3, 3); cells.push(p); } }
   const n = Number(row), o = canvas(bw * Math.min(n, cells.length), bh * Math.ceil(cells.length / n)); cells.forEach((c, i) => lay(o, c, (i % n) * bw, Math.floor(i / n) * bh));
   const k = bigger(o, Number(times)); fs.writeFileSync(out, encodePng(k.w, k.h, Buffer.from(k.d.buffer))); console.log(k.w, k.h);
 }
 if (how === 'film') {
-  const W = 272, H = 152, K = 5, CUT = 142, ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${W}x${H}`, '-r', '30', '-i', '-', '-vf', `scale=${W * K}:${H * K}:flags=neighbor`, '-c:v', 'libx264', '-crf', '17', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out], { stdio: ['pipe', 'inherit', 'inherit'] });
+  const W = 312, H = 166, K = 4, CUT = 158, ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${W}x${H}`, '-r', '30', '-i', '-', '-vf', `scale=${W * K}:${H * K}:flags=neighbor`, '-c:v', 'libx264', '-crf', '17', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out], { stdio: ['pipe', 'inherit', 'inherit'] });
   let n = 0; const put = async (p: Px, times_ = 1): Promise<void> => { for (let i = 0; i < times_; i++) { n++; if (!ff.stdin.write(Buffer.from(p.d.buffer))) await new Promise<void>((r) => { ff.stdin.once('drain', () => r()); }); } };
-  const two = (mv: string, f: number): Px => { const p = floorOf(W, H, 86, 114); him(p, mv, f, 'front', 86, 114); const q = floorOf(W, H, 204, 114); him(q, mv, f, 'frontL', 204, 114); for (let y = 0; y < H; y++) for (let x = CUT; x < W; x++) { const i = (y * W + x) * 4; p.d.set(q.d.subarray(i, i + 4), i); } for (let y = 0; y < H; y++) dot(p, CUT, y, [44, 40, 60]); return p; };
+  const two = (mv: string, f: number): Px => { const p = floorOf(W, H, 98, 122); him(p, mv, f, 'front', 98, 122); const q = floorOf(W, H, 220, 122); him(q, mv, f, 'frontL', 220, 122); for (let y = 0; y < H; y++) for (let x = CUT; x < W; x++) { const i = (y * W + x) * 4; p.d.set(q.d.subarray(i, i + 4), i); } for (let y = 0; y < H; y++) dot(p, CUT, y, [44, 40, 60]); return p; };
   // (both shots at the game's own pace, from the front right and the front left side by side; then at a third of it)
   for (let f = 0; f < 8; f++) await put(two('stand', f));
   for (let f = 0; f < 33; f++) await put(two('tap1', f)); for (let f = 0; f <= 38; f++) await put(two('tap2', f)); await put(two('stand', 0), 5);
-  for (let f = 0; f < 22; f++) await put(two('tap1', f), 3); for (let f = 0; f < 34; f++) await put(two('tap2', f), 3);
+  for (let f = 0; f < 24; f++) await put(two('tap1', f), 3); for (let f = 0; f <= 38; f++) await put(two('tap2', f), 3);
+  if (what !== 'shots') {
   // (the flop from the side, over the floor as the game carries him: a metre in his run-up, three in the air)
   const F = CF_BLOWS.cannonball, hit = F.hit as number, M = (32 / (2 / Math.sqrt(3))) * 1, gone = (f: number): number => (f < 6 ? f / 6 : Math.min(4, 1 + ((f - 6) / (hit - 6)) * 3)) * M;
-  for (let f = -5; f <= F.n + 6; f++) { const p = floorOf(W, H, 0, 130); him(p, f < 0 || f > F.n ? 'stand' : 'cannonball', f < 0 ? 30 + f : f > F.n ? f - F.n : f, 'side', 50 + gone(Math.max(0, f)), 137); await put(p); }
-  for (const [mv, a, b] of [['big_go_3', 1, 18], ['big_end', 0, CF_BLOWS.big_end.n], ['stand', 0, 8]] as const) for (let f = a; f <= b; f++) { const p = floorOf(W, H, 128, 108); him(p, mv, f, 'front', 128, 108); await put(p); }
+  for (let f = -5; f <= F.n + 6; f++) { const p = floorOf(W, H, 0, 140); him(p, f < 0 || f > F.n ? 'stand' : 'cannonball', f < 0 ? 30 + f : f > F.n ? f - F.n : f, 'side', 70 + gone(Math.max(0, f)), 148); await put(p); }
+  for (const [mv, a, b] of [['big_go_3', 1, 18], ['big_end', 0, CF_BLOWS.big_end.n], ['stand', 0, 8]] as const) for (let f = a; f <= b; f++) { const p = floorOf(W, H, 156, 120); him(p, mv, f, 'front', 156, 120); await put(p); }
+  }
   ff.stdin.end(); await new Promise((r) => { ff.on('close', r); }); console.log(n, 'pictures', (n / 30).toFixed(2), 's');
 }

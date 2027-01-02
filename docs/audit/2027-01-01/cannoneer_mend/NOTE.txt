@@ -1,15 +1,17 @@
-THE CANNONEER, FOUR MENDS: THE BARE MOTION, for a look (nothing is baked, nothing in the game has changed yet)
+THE CANNONEER, FOUR MENDS: THE BARE MOTION (nothing is baked, nothing in the game has changed yet). Every film: thirty pictures a second, no effect but the flash at the gun's mouth.
 
-bare_motion.mp4, 11.73 s, thirty pictures a second, no effect but the flash at the gun's mouth:
+SECOND LOOK, his two shots again:   shots_2.mp4, 9.13 s     shot2_furthest_eight_sides.png (picture 12, 0.27 s after the flash)
   0.3 to 2.8   shot 1 and shot 2 at the game's own pace; on the left from the front right, on the right from the front left
-  2.8 to 8.4   the same at a third of it (shot 1 twenty-two pictures of it, shot 2 thirty-four)
-  8.4 to 10.1  the flop, from the side, over the floor as the game carries him
-  10.1 to 11.7 Broadside's last recoil and its new end
+  2.8 to 9.1   the same at a third of it
+The flop and Broadside's new end are as they were in the first look (commit b091bedbe, bare_motion.mp4).
 
-MEASURED (tools/first/cannoneer_recoil.ts, in shares of his height, seen from his side; was -> is)
-  shot 1   the flash 10 pictures after the press -> 4. Before it: gun's mouth 0.82 -> 0.04, chest 0.43 -> 0.05, hips turned 55 degrees -> 0.
-           After it: gun's mouth in the first 3 pictures 0.95 -> 0.93, its fastest step 0.38 (in the 2nd) -> 0.51 (in the 1st), chest 0.66 -> 0.61.
-  shot 2   the flash 10 -> 4. Before it: gun's mouth 3.13 -> 0.04, chest 0.49 -> 0.05.
-           After it: gun's mouth in the first 3 pictures 1.05 -> 1.42, its fastest step 0.53 -> 0.53 (in the 1st). Turned: hips 85 -> 157 degrees, gun 81 -> 164; always to the side of the gun.
-           Half of the turn: hips 2 pictures after the flash, gun 3, chest 4, head 6.
-  the flop the lowest of him at the top 18 dots over the floor -> 85 (he is 77 high); lands in picture 26, was 23 (0.1 s later); falls the last 80 dots in 5 pictures.
+SHOT 1   the kick goes back, not up. The top of the gun's mouth against his breastbone, at its highest after the flash, in dots of the picture (tools/first/cannoneer_horn.ts):
+           front right 13 under it, straight ahead 12 under, right 6 under, front left 4 under; in these four its rim never comes nearer to his face than 25 dots.
+           left: 7 over it in the first picture after the flash (3 as he stands), 16 from his face, and under it from the third on.
+           from behind, what he holds before him lies higher in the picture however low it is: back left 14 over (16 as he stands), straight behind 13 (19), back right 5 (10).
+SHOT 2   at its furthest, from the way to his foe: hips 116 degrees, chest 166, gun 169 (from where each stood: 101, 127, 173). His trunk at most 24 degrees off upright. His head on his foe as far as his neck
+           goes, 88 degrees from his chest. Held: pictures 11 to 13. His right boot stays in one place till picture 8, is in the air 9 and 10, stands 11 to 13, is in the air 14 to 20, stands.
+MEASURED (tools/first/cannoneer_recoil.ts, shares of his height, seen from his side; the one in the game's branch now -> this one)
+  shot 1   flash 10 pictures after the press -> 4; before it the gun's mouth 0.82 -> 0.04, chest 0.43 -> 0.05. After it: mouth in 3 pictures 0.95 -> 0.76, fastest step 0.38 -> 0.45 (the very next picture), chest 0.66 -> 0.61
+  shot 2   flash 10 -> 4; before it the mouth 3.13 -> 0.05, chest 0.49 -> 0.05. After it: mouth in 3 pictures 1.05 -> 1.80, fastest step 0.53 -> 0.65 (the very next picture), chest 0.51 -> 0.28
+  the flop the lowest of him at the top 18 dots over the floor -> 85 (he is 77 high); lands in picture 26, was 23.
