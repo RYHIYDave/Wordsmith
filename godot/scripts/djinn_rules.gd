@@ -24,8 +24,8 @@ func hittable(_m) -> bool:
 	return fight != null and is_instance_valid(fight) and not fight.over
 
 ## burnt low, he is struck for double
-func takes(_m) -> float:
-	return 2.0 if fight != null and fight.st == "low" else 1.0
+func takes(_m, dmg: float, _skill := -1, _dot := false) -> float:
+	return dmg * float(2.0 if fight != null and fight.st == "low" else 1.0)
 
 func life_floor(_m) -> float:
 	return 0.0 if fight == null or fight.gone else 1.0

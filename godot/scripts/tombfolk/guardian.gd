@@ -37,10 +37,10 @@ func spawned(_m) -> void:
 ## HOW MUCH OF A BLOW HE FEELS: he is stone. Walking, waiting, winding up, a little; on his knees next to nothing; WHOLE only while what he struck with is still
 ## down: from each great blow till he has drawn himself up again. Then the fire stands bright in his joints, and he is not grey (shown).
 const FEELS := {"stone": 0.2, "knees": 0.06, "open": 1.0}
-func takes(_m) -> float:
+func takes(_m, dmg: float, _skill := -1, _dot := false) -> float:
 	if float(a1["down"]) >= 0.0:
-		return FEELS["knees"]
-	return FEELS["open"] if open_now() else FEELS["stone"]
+		return dmg * float(FEELS["knees"])
+	return dmg * float(FEELS["open"] if open_now() else FEELS["stone"])
 
 
 func open_now() -> bool:

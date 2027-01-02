@@ -6,7 +6,14 @@
 extends "res://scripts/check_portal_play_film.gd"
 
 
+## (what he was struck for, in whole lives; he is whole again at once)
+var _lost := 0.0
+
+
 func _shot(name: String) -> void:
+	# (nobody looking, --headless: the numbers alone, many times faster)
+	if DisplayServer.get_name() == "headless":
+		return
 	await RenderingServer.frame_post_draw
 	M.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [dir_(), name])
 
@@ -26,6 +33,7 @@ func _play_whole(_cls: String, n: int, _w: String) -> void:
 	RenderingServer.render_loop_enabled = true
 	M.get_tree().process_frame.connect(func() -> void:
 		if h.alive:
+			_lost += (h.max_life - h.life) / h.max_life
 			h.life = h.max_life)
 	if M._arg("nohud") == "1":
 		M._hud.visible = false
@@ -46,6 +54,7 @@ func _play_whole(_cls: String, n: int, _w: String) -> void:
 			for m in M._monsters.list:
 				if is_instance_valid(m) and not m.boss and m.world.distance_to(b.world) < 16.0:
 					m.visible = false
+			_lost = 0.0
 			h.world = M._free_near(b.world + Vector2(-8.4, 2.0))
 			var secs := float(M._arg("boss"))
 			var each := float(M._arg("each")) if M._arg("each") != "" else 2.0
@@ -58,7 +67,9 @@ func _play_whole(_cls: String, n: int, _w: String) -> void:
 				t += each
 				i += 1
 				await _shot("%s_boss_%02d" % [card, i])
-			print("DESERT boss after %.0f s: life %.2f of him" % [t, (b.life / b.max_life) if is_instance_valid(b) else 0.0])
+				if is_instance_valid(b) and not b.dead and i % 5 == 0:
+					print("DESERT  %3.0f s: %.2f of him" % [t, b.life / b.max_life])
+			print("DESERT boss after %.0f s: life %.2f of him; the hero would have lost %.2f lives" % [t, (maxf(0.0, b.life) / b.max_life) if is_instance_valid(b) and not b.dead else 0.0, _lost])
 	print("DESERT DONE")
 	M.get_tree().quit()
 

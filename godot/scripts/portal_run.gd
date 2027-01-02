@@ -623,6 +623,8 @@ const FIGHT := {
 	"eye": {"plain": ["arm", "wreck", "surge", "sweep"], "life": 0.81},
 	"moth": {"plain": ["stab", "legs", "out"], "chip": ["river", "fire"], "unit": 0.36, "life": 0.75}, "wsboss": {"plain": ["stomp", "flame", "frost", "lightning", "poison"], "unit": 1.2, "k": 0.9, "life": 0.3},
 	"censor": {"plain": ["stroke", "light", "dusk"], "unit": 1.45, "k": 1.3, "life": 0.95},
+	# (the desert's five: tools/desert_boss.sh, real heroes at level 12)
+	"sandking": {"life": 0.24}, "flood": {"life": 0.65}, "djinn": {"life": 0.55}, "pharaoh2": {"life": 0.55}, "saltworm": {"life": 1.0},
 	"fleshmancer": {"plain": ["arm", "swims", "crack"], "unit": 0.62, "k": 1.25, "life": 1.7},
 }
 const SIZES := {"tiny": "small", "small": "small", "medium": "middle", "large": "large", "boss": "large"}

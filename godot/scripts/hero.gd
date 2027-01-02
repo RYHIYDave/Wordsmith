@@ -1831,6 +1831,12 @@ func _echo_of(i: int, kind: String, at: Vector2, way: Vector2, again: Callable) 
 		again.call())
 
 
+## (THE PYRAMID: a blow at a mirror turns it: pyramid_floor.gd struck)
+func _turn_mirrors(at: Vector2, rad: float) -> void:
+	if monsters != null and is_instance_valid(monsters) and monsters.main != null and monsters.main.pyramid != null:
+		monsters.main.pyramid.struck(at, rad)
+
+
 ## What a blow of move `i` reaches of the things on the floor, within `rad` of `at` (game.ts breakProps): the barrels and urns
 ## are broken; a sealed door there opens if the move carries its word, in front or behind (unseal).
 func _break_props(i: int, at: Vector2, rad: float) -> void:
@@ -1841,6 +1847,7 @@ func _break_props(i: int, at: Vector2, rad: float) -> void:
 		WolfGround.live.struck(i, at, rad)
 	if props != null and is_instance_valid(props):
 		props.strike(at, rad)
+	_turn_mirrors(at, rad)
 	if pillars != null and is_instance_valid(pillars):
 		pillars.struck(at, rad)
 	# (ACT 2, THE BELLS: a hit at a bell rings it; at the Muffled Bell, it starts the Hush)
@@ -1872,6 +1879,7 @@ func bells_at_wall(at: Vector2, rad: float) -> void:
 	# by a blow at least PILLAR_WALL wide (0.6 + their own 0.8 reaches 1.4). No switch: a bug mended; nothing looks new)
 	if pillars != null and is_instance_valid(pillars):
 		pillars.struck(at, maxf(rad, PILLAR_WALL))
+	_turn_mirrors(at, maxf(rad, PILLAR_WALL))
 const PILLAR_WALL := 0.6
 
 

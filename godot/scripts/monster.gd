@@ -1866,6 +1866,11 @@ func blow() -> Dictionary:
 
 ## A blow of its own lands on the hero, `dmg` before what he withstands (game.ts hurtHero(roll, monsterElement(m), m.words, m)).
 func harm_hero(hero, dmg: float) -> void:
+	# (THE OASIS TOWN'S PACKS: no two of their blows at once, none too big: townfolk/deal.gd; asked only there)
+	if mgr.main != null and mgr.main.desert != null and preload("res://scripts/desert.gd").card == "oasis_town":
+		dmg = load("res://scripts/townfolk/deal.gd").gated(self, hero, dmg)
+		if dmg <= 0.0:
+			return
 	hero.hurt_by(dmg, element(), words, half_of(), self)
 
 
@@ -2037,6 +2042,15 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 			var back_el: String = {"fire": "fire", "frost": "frost", "lightning": "light", "poison": "poison"}.get(el, "phys")
 			mgr.hero.hurt_by(back, back_el, [], {}, null, world)
 	# (THE FLESHMANCER'S NEW FIGHT, off: how much of a blow reaches him through the flesh he has borrowed, and what it does to his things)
+	# (THE DESERT'S: how deep a blow bites the scorpion king, by who wards him, `harm_k`; the pharaoh, in the sun or out of it, `bitten`; a town guard whose shield is before
+	# him, `softens`)
+	if h2 != null:
+		if h2.has_method("harm_k"):
+			dmg = maxf(1.0, roundf(dmg * h2.harm_k(self)))
+		if h2.has_method("bitten"):
+			dmg = maxf(1.0, roundf(dmg * h2.bitten(self)))
+		if h2.has_method("softens"):
+			dmg = h2.softens(self, dmg, dot or poison)
 	if h2 != null and h2.has_method("takes"):
 		dmg = h2.takes(self, dmg, skill, dot or poison)
 		if dmg <= 0.0:
@@ -2384,6 +2398,10 @@ func _fly(dt: float) -> void:
 	var fly := kind == "bat"
 	var sx := float(thrown["vx"]) * k
 	var sy := float(thrown["vy"]) * k
+	# (THE PYRAMID'S PIT: thrown over its edge it is gone: pyramid_floor.gd over_edge)
+	var pyr = mgr.main.pyramid if not fly and mgr.main != null else null
+	if pyr != null and pyr.over_edge(self, Vector2(sx, sy)):
+		return
 	if mgr.clear(world.x + sx, world.y, rr, fly):
 		world.x += sx
 	if mgr.clear(world.x, world.y + sy, rr, fly):
@@ -3202,7 +3220,7 @@ func _die() -> void:
 			h2.holds_loot(self, drops0)
 		elif boss and BOSS_DEATHS > 0 and not kind in BOSS_DEATHS_NOT:
 			# (floor 13's pair painted anew: all of it, its gold too, waits until the body has fallen: 1. `death_secs`: whose end is longer than his fall)
-			mgr.loot.boss_drops(drops0, world, h2.death_secs() if h2 != null and h2.has_method("death_secs") else h2.end_secs() if h2 != null and h2.has_method("end_secs") else h2.fall_secs() if h2 != null and h2.has_method("fall_secs") else h2.dies_for() if h2 != null and h2.has_method("dies_for") else (art.length("die") if art != null and art.has("die") else 0.0), 1 if ((kind == "scraper" or kind == "quill") and Anew.on(kind)) or (h2 != null and h2.has_method("fall_secs")) else BOSS_DEATHS)
+			mgr.loot.boss_drops(drops0, world, h2.death_secs() if h2 != null and h2.has_method("death_secs") else h2.end_secs() if h2 != null and h2.has_method("end_secs") else h2.fall_secs() if h2 != null and h2.has_method("fall_secs") else h2.dies_for() if h2 != null and h2.has_method("dies_for") else h2.death_long() if h2 != null and h2.has_method("death_long") else (art.length("die") if art != null and art.has("die") else 0.0), 1 if ((kind == "scraper" or kind == "quill") and Anew.on(kind)) or (h2 != null and h2.has_method("fall_secs")) else BOSS_DEATHS)
 			# (THE CARRION QUEEN PAINTED ANEW, her switch: all of it, her gold too, waits till she is gone over the edge)
 			if kind == "queen" and Anew.on(kind):
 				mgr.loot.wait_all(drops0, Anew.script_of(kind).DROPS_WAIT)
