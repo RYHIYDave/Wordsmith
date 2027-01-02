@@ -8,7 +8,7 @@ import { Clay, ramp, add, at3, clamp, cross, dot, even, len, lerp3, mixn, mul, n
 import type { Dot, V3 } from '../heroes6/queen_solid';
 
 /** Her arm: upper arm, forearm to the wrist; from the wrist to the middle of a shaft in her fist. */
-export const ARM = { upper: 16.5, fore: 15, hand: 4.4, shaft: 1.35 } as const;
+export const ARM = { upper: 16.5, fore: 15, hand: 5.6, shaft: 1.35 } as const;
 const perp = (v: V3, n: V3, or: V3): V3 => norm(sub(v, mul(n, dot(v, n))), or);
 /** Two bones from `a` to `b`, the joint toward `pole`. */
 export function bent(a: V3, b: V3, la: number, lb: number, pole: V3): V3 {
@@ -43,7 +43,7 @@ export function fist(c: Clay, n: string, m: number, g: Grip, k = 1): void {
   const thick = [0.98, 1.02, 0.98, 0.86], out = [1.5, 1.75, 1.55, 1.1];
   for (let i = 0; i < 4; i++) {
     const s = 3.1 - i * 2.08, o = out[i] - 1.5, a = -0.12 * i;
-    c.tube(`${n}f${i}`, m, [P(1.1, r + 1.0, s), P(r + 1.55 + o, r + 0.35, s + a), P(r + 1.5 + o, -r * 0.55, s + a), P(r * 0.35, -r - 1.0, s + a), P(-r * 0.75, -r - 0.75, s + a)], [thick[i] * k, thick[i] * k, thick[i] * 0.95 * k, thick[i] * 0.9 * k, thick[i] * 0.7 * k], { n: 8, steps: 12, ref: g.s, tag: i + 1 });
+    c.tube(`${n}f${i}`, m, [P(-0.9, r + 1.45, s), P(1.3, r + 1.55, s), P(r + 1.55 + o, r + 0.35, s + a), P(r + 1.5 + o, -r * 0.55, s + a), P(r * 0.35, -r - 1.0, s + a), P(-r * 0.75, -r - 0.75, s + a)], [thick[i] * 0.75 * k, thick[i] * 1.1 * k, thick[i] * k, thick[i] * 0.95 * k, thick[i] * 0.9 * k, thick[i] * 0.7 * k], { n: 8, steps: 14, ref: g.s, tag: i + 1 });
   }
   // (the thumb, from the heel over the shaft's other side, its end on the first two fingers)
   c.tube(`${n}t`, m, [P(-1.9, -0.9, 3.0), P(-0.4, -r - 1.5, 4.3), P(1.6, -r - 1.9, 3.9), P(3.2, -r - 1.0, 2.9)], [1.15 * k, 1.1 * k, 1.0 * k, 0.72 * k], { n: 8, steps: 9, ref: g.s, tag: 6 });
@@ -71,13 +71,15 @@ export function arm(c: Clay, S: 'L' | 'R', m: { skin: number; steel: number; dow
   // (the round of the shoulder, the long muscle before and behind, the elbow's corner, the forearm fullest a hand under it)
   c.skin(n, m.skin, [ring(at(-0.1), u, out, 2.0, 2.2, 2.2), ring(at(0.02), u, out, 3.0, 2.9, 2.9), ring(at(0.16), u, out, 3.1, 2.9, 2.9), ring(at(0.34), u, out, 2.7, 2.7, 2.5), ring(at(0.55), u, out, 2.6, 2.8, 2.5), ring(at(0.8), u, out, 2.3, 2.3, 2.3), ring(el, mid, out, 2.5, 2.0, 2.3), ring(on(0.16), f, out, 2.5, 2.4, 2.5), ring(on(0.36), f, out, 2.4, 2.4, 2.4), ring(on(0.72), f, out, 1.8, 1.8, 1.8), ring(on(1.03), f, out, 1.5, 1.5, 1.6)], { closed: true });
   // (the bracer: grey steel, wider where it opens under the elbow)
-  c.skin(`cuff${S}`, m.steel, [ring(on(0.3), f, out, 2.3, 2.3, 2.3), ring(on(0.3), f, out, 3.2, 3.1, 3.1), ring(on(0.42), f, out, 3.0, 3.0, 3.0), ring(on(0.68), f, out, 2.5, 2.5, 2.5), ring(on(0.9), f, out, 2.3, 2.3, 2.3), ring(on(0.9), f, out, 1.5, 1.5, 1.5)], { closed: true });
+  c.skin(`cuff${S}`, m.steel, [ring(on(0.22), f, out, 2.3, 2.3, 2.3), ring(on(0.22), f, out, 3.2, 3.1, 3.1), ring(on(0.34), f, out, 3.0, 3.0, 3.0), ring(on(0.5), f, out, 2.6, 2.6, 2.6), ring(on(0.66), f, out, 2.3, 2.3, 2.3), ring(on(0.66), f, out, 1.5, 1.5, 1.5)], { closed: true });
   const y = mul(norm(cross(f, out)), S === 'L' ? 1 : -1), fan = norm(at3(y, out, 0.75));
   [-1.25, -0.42, 0.34].forEach((k, i) => { plume(`tuft${S}${i}`, at3(on(0.3), fan, 1.9, f, i * 1.5 - 1.4), norm(at3(fan, f, k)), norm(at3(out, y, -0.75)), [8.4, 9.4, 7][i], 1.25); });
 }
 /** Her skin as a stuff: cold white, violet in the shade. */
 export const SKIN = ramp('#2a2048', '#4c4070', '#7d74a4', '#b0aaca', '#d8d4e4', '#f2f0f6', '#ffffff');
 export const skinOf = (c: Clay): number => c.stuff({ cold: 0, ramp: SKIN, gain: 0.98, lift: 0.14, whole: 1, least: 3, part: 0, bold: 1.15, paint: fingered });
+/** Her hands: calm shapes of two tones, no light and dark dots side by side: the first and third finger pale, the second and fourth a step darker, the back of the hand between; in the shade all a tone down, never dark. */
+export const handOf = (c: Clay): number => c.stuff({ cold: 0, ramp: SKIN, whole: 4, least: 5, most: 5, part: 0, bold: 1.2, paint: (d) => (d.tag === 2 || d.tag === 4 ? -2 : d.tag === 5 ? -1 : 0) - (d.v < 0.2 ? 1 : 0) });
 /** The bracer's grey steel. */
 export const cuffOf = (c: Clay): number => c.stuff({ cold: 0, ramp: ramp('#1a2440', '#324462', '#4a6280', '#6c88a4', '#8fabc2', '#cfe2ee'), gain: 0.95, lift: 0.05, whole: 3, least: 2 });
 void even; void mixn;

@@ -1,4 +1,4 @@
-// LOOKING AT HER: npx tsx tools/first/raven_look.ts <folder> <pose or move:picture>,... [sides] [--k=3] [--wide=4]: one sheet, `look.png`, a row for each pose, the sides across.
+// LOOKING AT HER: npx tsx tools/first/raven_look.ts <folder> <pose or move:picture>,... [sides] [--k=3] [--set=ere:30]: one sheet, `look.png`, a row for each pose, the sides across.
 import { mkdirSync } from 'node:fs';
 import { png } from '../queen_png';
 import { CANVAS, SIDES, paintRaven } from '../../src/art/first/raven';
@@ -14,7 +14,7 @@ const all = sides === 'all' ? SIDES : sides.split(','), rows = what.split(','), 
 for (let i = 0; i < D.length; i += 4) { D[i] = bg[0]; D[i + 1] = bg[1]; D[i + 2] = bg[2]; D[i + 3] = 255; }
 const t0 = Date.now();
 rows.forEach((r, j) => all.forEach((side, i) => {
-  const [m, n] = r.split(':'), { q, around } = n === undefined || !moves ? { q: REST, around: {} } : moves.shotOf(m, Number(n)), f = paintRaven(q, side as string, around), d = f.drawn.px.d;
+  const [m, n] = r.split(':'), { q, around } = n === undefined || !moves ? { q: REST, around: {} } : moves.shotOf(m, Number(n)), f = paintRaven({ ...q, ...Object.fromEntries(opt('set', '').split(',').filter(Boolean).map((s) => { const [a, b] = s.split(':'); return [a, Number(b)]; })) }, side as string, around), d = f.drawn.px.d;
   if (i === 0 && f.s.miss > 0.3) console.log(`${r}: a hand is ${f.s.miss.toFixed(1)} from where it ought to be`);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const s = ((y0 + Math.floor(y / k)) * CANVAS.w + x0 + Math.floor(x / k)) * 4, o = ((j * H + y) * W * all.length + i * W + x) * 4; if (d[s + 3] > 0) { const a = d[s + 3] / 255; for (let c = 0; c < 3; c++) D[o + c] = black ? 12 : D[o + c] * (1 - a) + d[s + c] * a; } }
 }));

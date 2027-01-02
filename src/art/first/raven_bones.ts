@@ -17,7 +17,7 @@ export const REST = {
   /** The right one: on it (1), or free, told the same way. */
   ron: 1, rx: 14, ry: -4, rz: -14, ra: 0, re: 10, rr: 0, rb: 0.5,
   /** Her elbows: turned about the line from shoulder to hand. */
-  ele: 0, ere: 0,
+  ele: 0, ere: -36,
   lfx: 5, lfy: 5, lfz: 0, lft: 12, lfp: 0, rfx: 1, rfy: -4.5, rfz: 0, rft: -16, rfp: 0,
   /** Her wings: folded 0, torn open 1; how far up they are thrown (degrees). */
   wl: 0, wr: 0, wu: 0,

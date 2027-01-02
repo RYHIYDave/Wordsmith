@@ -42,7 +42,7 @@ const breath = (q: Pose, t: number, k = 1): Pose => { const a = Math.sin(t * 2.2
 const move = (frames: number, keys: readonly Key[], o: Partial<Move> = {}, from: Pose = REST): Move => { const at = through(keys, 30, !!o.loop, from); return { frames, fps: 30, pose: (t) => breath(at(t), t, 0.5), ...o }; };
 
 // --- REAP ------------------------------------------------------------------------------------------------------------------------------------------
-const TWO: Bit = { lon: 1, ls: 55 };
+const TWO: Bit = { lon: 1, ls: 55, ere: 0 };
 const COIL1: Bit = { ...TWO, px: -9, py: -2, pz: -7, yaw: -34, twist: -40, lean: 16, side: 4, bend: 8, tilt: -2, arch: -14, nod: 0, hy: 6, hu: 4, ha: -98, hr: 14, hz: 37, sa: -228, se: 2, sr: -92, fold: 0.12, lfx: -12, lfy: 12, lft: 50, rfx: 9, rfy: -7, rft: -20, rfp: 20, wl: 0.12, wr: 0.1 };
 const HIT1: Bit = { px: 13, py: 0, pz: -11, yaw: 14, twist: 20, lean: 24, side: -4, bend: 12, tilt: 0, arch: -26, hy: 0, hu: 8, ha: -14, hr: 31, hz: 30, sa: -50, se: -17, sr: -92, fold: 0.5, rfx: 27, rfy: -8, rfp: 0, lfx: -25, lfy: 17, lft: 62, lfp: 30, wl: 0.5, wr: 0.42 };
 const OVER1: Bit = { px: 15, pz: -11, yaw: 30, twist: 40, lean: 20, bend: 8, ha: 52, hr: 25, hz: 33, sa: 50, se: -10, sr: -94, fold: 0.85, wl: 0.45, wr: 0.5 };
@@ -85,7 +85,7 @@ const runs = (n: number, pace: number, q0: Bit, o: { far: number; high: number; 
     return { ...q, lfx: q.px - 3 + l.x, lfz: l.z, lfp: l.p, lfy: 4, lft: 4, rfx: q.px - 3 + r.x, rfz: r.z, rfp: r.p, rfy: -4, rft: -4, pz: q.pz + o.bob * cos(c * 2 + 0.6), yaw: q.yaw - 9 * cos(c), twist: q.twist + 12 * cos(c), side: q.side + 2 * sin(c), ha: q.ha + 3 * cos(c), hz: q.hz + o.bob * 0.6 * cos(c * 2), sa: q.sa + 3 * cos(c - 0.5), se: q.se + 1.6 * cos(c * 2 - 0.7), lx: q.lx - 4 * cos(c), hy: q.hy - 1.5 * cos(c) };
   },
 });
-const RUN: Bit = { px: 5, py: -2, pz: -7, lean: 20, side: -3, bend: 4, tilt: 1, arch: -18, nod: 3, hy: 4, hu: 7, ha: -44, hr: 24, hz: 31, sa: -4, se: -29, lx: 4, ly: 4, lz: -20, hem: 4, slit: 0.85, fan: 0.65, stream: 0.85 };
+const RUN: Bit = { ere: -30, px: 5, py: -2, pz: -7, lean: 20, side: -3, bend: 4, tilt: 1, arch: -18, nod: 3, hy: 4, hu: 7, ha: -44, hr: 24, hz: 31, sa: -4, se: -29, lx: 4, ly: 4, lz: -20, hem: 4, slit: 0.85, fan: 0.65, stream: 0.85 };
 MOVES.stand = stands(32, 12); MOVES.town_stand = stands(32, 12);
 MOVES.run = runs(16, PACE * TILE, RUN, { far: PACE * TILE * (16 / 30) * 0.46, high: 13, down: 0.42, bob: 1.5 });
 MOVES.town_run = runs(24, PACE * 0.55 * TILE, { ...RUN, px: 1, pz: -3, lean: 13, bend: 2, hz: 34, se: -36, hem: 5, slit: 0.7, stream: 0.35 }, { far: PACE * 0.55 * TILE * 0.8 * 0.56, high: 5, down: 0.56, bob: 0.9 });
@@ -95,7 +95,7 @@ const LOW: Bit = { lx: 12, ly: 9, lz: -19, la: 4, le: -6, lr: 6, lb: 0.28, ele: 
 MOVES.raise = move(30, [{ f: 0, p: {} }, { f: 4, p: { ...LOW, pz: -3, lean: 17, wl: 0.16, hu: 2 } }, { f: 11, p: { ...DRAWN, pz: 1, px: -2, lean: 7, bend: -3, side: -13, hu: 17, hy: 8, wl: 0.3, wr: 0.16 } }, { f: 16, p: { ...DRAWN, lz: -1, lb: 0.66, pz: 1.4, px: -2.4, lean: 6, hu: 18, wl: 0.28, wr: 0.14 } }, { f: 29, p: HOME }], { hit: 9 });
 // --- BONEBURST: levelled at the spot ------------------------------------------------------------------------------------------------------------------
 const DRAW: Bit = { px: -6, py: 2, pz: -4, yaw: -26, twist: -24, lean: 8, side: -6, bend: 0, arch: -12, hy: 6, hu: 10, ha: -70, hr: 15, hz: 52, sa: -14, se: 20, sr: 10, fold: 0, lx: 10, ly: 6, lz: -14, la: 20, le: -20, lr: -40, lb: 0.6, lfx: -12, lft: 34, rfx: 7, rfp: 14, wl: 0.25, wr: 0.15 };
-const LEVEL: Bit = { px: 9, py: 2, pz: -6, yaw: -38, twist: -34, lean: 12, side: -2, bend: 2, tilt: 2, arch: -16, nod: 4, hy: 0, hu: 8, ha: -14, hr: 36, hz: 56, sa: 0, se: -3, sr: 0, fold: 0, lx: -12, ly: 13, lz: -19, la: 150, le: -34, lr: 60, lb: 0.5, ele: 10, lfx: -18, lfy: 8, lft: 44, rfx: 27, rfy: -5, rft: 0, rfp: 0, wl: 0.85, wr: 0.15, wu: -10 };
+const LEVEL: Bit = { ere: 0, px: 9, py: 2, pz: -6, yaw: -38, twist: -34, lean: 12, side: -2, bend: 2, tilt: 2, arch: -16, nod: 4, hy: 0, hu: 8, ha: -14, hr: 36, hz: 56, sa: 0, se: -3, sr: 0, fold: 0, lx: -12, ly: 13, lz: -19, la: 150, le: -34, lr: 60, lb: 0.5, ele: 10, lfx: -18, lfy: 8, lft: 44, rfx: 27, rfy: -5, rft: 0, rfp: 0, wl: 0.85, wr: 0.15, wu: -10 };
 MOVES.hold = move(30, [{ f: 0, p: {} }, { f: 4, p: DRAW }, { f: 6, p: LEVEL }, { f: 8, p: { ...LEVEL, px: 11, hr: 37, se: -5, hz: 55 } }, { f: 15, p: { ...LEVEL, px: 9, se: -4, wl: 0.7 } }, { f: 29, p: HOME }], { hit: 6 });
 // --- THE HARVEST ---------------------------------------------------------------------------------------------------------------------------------------
 /** Wound up low behind her, deeper with each step; both hands. */

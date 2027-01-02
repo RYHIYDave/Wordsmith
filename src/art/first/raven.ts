@@ -8,7 +8,7 @@ import type { PaintView } from '../skin';
 import { viewOf } from '../skin';
 import { frame, heading, solve } from './raven_bones';
 import type { Leg, Pose, Scythe, Sk } from './raven_bones';
-import { arm, cuffOf, fist, palm, skinOf } from './raven_hand';
+import { arm, cuffOf, fist, handOf, palm, skinOf } from './raven_hand';
 import { RIBS, hangIn } from './raven_hang';
 import type { Hang } from './raven_hang';
 
@@ -74,7 +74,7 @@ export function build(s: Sk, view: PaintView, around: Around = {}): Clay {
     helm: c.stuff({ cold: 0, airy: true, ramp: HELM, gain: 0.66, lift: 0.08, whole: 4, least: 2, most: 5, rim: 1, paint: (d) => (d.tag === 9 ? [0] : 0) }),
     shaft: c.stuff({ cold: 0, ramp: SHAFT, whole: 3, bold: 1.5, part: 0, airy: true, paint: (d) => [dot(d.n, over) > -0.3 ? 6 : 4] }),
     hair: c.stuff({ cold: 0.2, ramp: SATIN, gain: 0.5, lift: -0.06, whole: 5, most: 1 }),
-    face: 0, skin: skinOf(c), cuff: cuffOf(c),
+    face: 0, skin: skinOf(c), hand: handOf(c), cuff: cuffOf(c),
     eye: c.stuff({ ramp: ramp('#4ad4e8', '#e2ffff'), glows: true, bold: 4, whole: 1, part: 0, paint: (d) => [d.tag] }),
     dark: c.stuff({ ramp: ramp('#15162e', '#6c6a98'), bold: 3, whole: 1, part: 0, paint: (d) => [d.tag] }),
   };
@@ -90,7 +90,7 @@ export function build(s: Sk, view: PaintView, around: Around = {}): Clay {
   for (const S of ['L', 'R'] as const) {
     const a = s[S], m = { skin: M.skin, steel: M.cuff, down: M.down };
     arm(c, S, m, a.sh, a.el, a.w, (n, r, w, u, l, b) => feather(c, n, M.down, [r, at3(r, w, l * 0.5, u, 0.4), at3(r, w, l)], u, b, { steps: 6 }));
-    if (a.grip && !around.bare) fist(c, `hand${S}`, M.skin, a.grip); else palm(c, `hand${S}`, M.skin, a.w, a.z, a.palm, S === 'L' ? 1 : -1, [a.bend * 0.9, a.bend, a.bend * 1.08, a.bend * 1.2]);
+    if (a.grip && !around.bare) fist(c, `hand${S}`, M.hand, a.grip); else palm(c, `hand${S}`, M.hand, a.w, a.z, a.palm, S === 'L' ? 1 : -1, [a.bend * 0.9, a.bend, a.bend * 1.08, a.bend * 1.2]);
   }
   if (!around.bare) scythe(c, M, s.s);
   around.with?.(c, s);
