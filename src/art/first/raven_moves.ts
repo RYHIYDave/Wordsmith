@@ -105,21 +105,21 @@ const TAU = Math.PI * 2, sin = Math.sin, cos = Math.cos;
 const BREATH = 1.5;
 /** She stands and breathes, upright, the scythe beside her; her head goes a little, slowly, and the long ends of her feathers. `n` pictures a breath, without an end. */
 const stands = (n: number): Move => ({ frames: n, fps: n / BREATH, loop: true, air: (t) => [-12 - 5 * sin((t / BREATH) * TAU), 5 * sin((t / BREATH) * TAU + 1), 1], pose: (t) => { const a = (t / BREATH) * TAU, q: Pose = REST; return aimed({ ...q, pz: q.pz + 0.7 * sin(a), bend: q.bend - 0.9 * sin(a), hz: q.hz + 0.8 * sin(a - 0.4), se: q.se + 0.5 * sin(a - 0.9), hu: q.hu + 1 * sin(a - 0.4), lz: q.lz + 0.5 * sin(a), wv: 1.6, wp: (a * 180) / Math.PI, wl: 0.02 + 0.02 * sin(a), wr: 0.02 + 0.02 * sin(a) }); } });
-/** UNDER WAY: crown and breast leaning into it, scythe upright, its head a little more forward; the robe and every feather drawn out straight behind her in long slow waves. */
-const RUN: Bit = { lx: REST.lx, ly: REST.ly, lz: REST.lz, la: REST.la, le: REST.le, lr: REST.lr, lb: REST.lb, ele: REST.ele, ere: -10, px: 5, py: 0, pz: -0.5, lean: 19, side: -5, bend: 4, tilt: 2, arch: -19, nod: 5, hy: 0, hu: 9, ha: -17, hr: 37, hz: 46.5, sa: -20, se: 71.5, sr: -160, fan: 0.62, stream: 0.85, tx: -4 };
-const AMBLE: Bit = { ...RUN, px: 2, lean: 15, bend: 2, arch: -19, hr: 36, se: 72.5, sa: -24, sr: -157, stream: 0.35, tx: -3, fan: 0.8 };
+/** UNDER WAY: crown and breast leaning a little into it, scythe upright; nothing of her goes up and down. The cloak is the one she stands in, drawn out behind her by the way itself (hangThrough), its ends parted, in long slow waves. */
+const RUN: Bit = { lx: REST.lx, ly: REST.ly, lz: REST.lz, la: REST.la, le: REST.le, lr: REST.lr, lb: REST.lb, ele: REST.ele, ere: -10, px: 5, py: 0, pz: -0.5, lean: 19, side: -5, bend: 4, tilt: 2, arch: -19, nod: 5, hy: 0, hu: 9, ha: -17, hr: 37, hz: 46.5, sa: -20, se: 71.5, sr: -160, fan: 1.2, stream: 0.08, tx: -4 };
+const AMBLE: Bit = { ...RUN, px: 2, lean: 15, bend: 2, arch: -19, hr: 36, se: 72.5, sa: -24, sr: -157, stream: 0, tx: -3, fan: 1.1 };
 /** (`held`: as she holds it, the point the way she goes; not where she goes wound up for a throw) */
 const glides = (n: number, pace: number, q0: Bit, wv: number, held = true): Move => ({
-  frames: n, fps: n / BREATH, loop: true, gone: (t) => pace * t, pose: (t) => { const a = (t / BREATH) * TAU, q: Pose = { ...REST, ...q0 }; return (held ? aimed : (p: Pose) => p)({ ...q, pz: q.pz + 0.9 * sin(a), side: q.side + 1.2 * sin(a + 1), bend: q.bend + 0.8 * sin(a - 0.5), hz: q.hz + 0.9 * sin(a - 0.4), se: q.se + 1 * sin(a - 0.9), hu: q.hu + 0.8 * sin(a), lx: q.lx - 1 * sin(a), wv, wp: (a * 180) / Math.PI }); },
+  frames: n, fps: n / BREATH, loop: true, gone: (t) => pace * t, pose: (t) => { const a = (t / BREATH) * TAU, q: Pose = { ...REST, ...q0 }; return (held ? aimed : (p: Pose) => p)({ ...q, pz: q.pz + 0.35 * sin(a), side: q.side + 0.8 * sin(a + 1), bend: q.bend + 0.5 * sin(a - 0.5), hz: q.hz + 0.35 * sin(a - 0.4), se: q.se + 0.6 * sin(a - 0.9), hu: q.hu + 0.5 * sin(a), lx: q.lx - 1 * sin(a), wv, wp: (a * 180) / Math.PI }); },
 });
 const V = PACE * TILE;
 MOVES.stand = stands(24); MOVES.town_stand = stands(24);
 MOVES.run = glides(24, V, RUN, 6.5); MOVES.town_run = glides(24, V * 0.55, AMBLE, 4);
 /** SHE SETS OFF: crown and breast first, the robe stays where it was and comes after. SHE STOPS: floats on a hand's breadth, rises upright; robe and feathers go past her and settle. */
-MOVES.go = { ...move(12, [{ f: 0, p: {} }, { f: 3, p: { lean: 25, bend: 7, arch: -25, hu: 7, side: -9, px: 6, se: 72, sa: -24, sr: -157, hr: 36, tx: -4, stream: 0.1, wv: 1.5 } }, { f: 7, p: { ...RUN, lean: 23, bend: 6, px: 7, stream: 0.5, tx: -4, wv: 4 } }, { f: 11, p: { ...RUN, wv: 6.5 } }]), gone: (t) => V * Math.max(0, t) };
+MOVES.go = { ...move(12, [{ f: 0, p: {} }, { f: 3, p: { lean: 25, bend: 7, arch: -25, hu: 7, side: -9, px: 6, se: 72, sa: -24, sr: -157, hr: 36, tx: -4, stream: 0, wv: 1.5 } }, { f: 7, p: { ...RUN, lean: 23, bend: 6, px: 7, stream: 0.05, tx: -4, wv: 4 } }, { f: 11, p: { ...RUN, wv: 6.5 } }]), gone: (t) => V * Math.max(0, t) };
 { const at = MOVES.go.pose; MOVES.go.pose = (t) => aimed(at(t)); }
 const going = (M: Move, t: number): Pose => M.pose(((t % BREATH) + BREATH) % BREATH);
-MOVES.halt = (() => { const at = through([{ f: 0, p: { ...RUN, wv: 6.5 } }, { f: 4, p: { ...RUN, px: 11, lean: 8, bend: 0, arch: -16, hu: 11, se: 74, sa: -25, sr: -156, hr: 35, stream: 0.3, tx: 2, wv: 5 } }, { f: 9, p: { ...REST, px: 10, lean: 7.5, bend: -2, side: -14, arch: -17, hu: 14, se: 75, stream: 0, tx: 5, wv: 3.5 } }, { f: 16, p: { ...REST, px: 5, lean: 13.5, tx: 0, wv: 2.5 } }, { f: 27, p: { ...REST, wv: 1.6 } }]); return { frames: 28, fps: 30, since: 1.5, gone: (t) => V * Math.min(0, t), pose: (t) => (t < 0 ? going(MOVES.run, t) : aimed(breath(at(t), t, 0.5))) } as Move; })();
+MOVES.halt = (() => { const at = through([{ f: 0, p: { ...RUN, wv: 6.5 } }, { f: 4, p: { ...RUN, px: 11, lean: 8, bend: 0, arch: -16, hu: 11, se: 74, sa: -25, sr: -156, hr: 35, stream: 0.03, tx: 2, wv: 5 } }, { f: 9, p: { ...REST, px: 10, lean: 7.5, bend: -2, side: -14, arch: -17, hu: 14, se: 75, stream: 0, tx: 5, wv: 3.5 } }, { f: 16, p: { ...REST, px: 5, lean: 13.5, tx: 0, wv: 2.5 } }, { f: 27, p: { ...REST, wv: 1.6 } }]); return { frames: 28, fps: 30, since: 1.5, gone: (t) => V * Math.min(0, t), pose: (t) => (t < 0 ? going(MOVES.run, t) : aimed(breath(at(t), t, 0.5))) } as Move; })();
 /** SHE TURNS, an eighth of the whole round, `e` 1 to her left: head, breast, hips, and the robe round after her. Told as she faces when it is done. Hand, shaft and blade go round with her hips, the head less than a hand's breadth before them. */
 const turns = (e: 1 | -1): Move => { const at = through([{ f: 0, p: { ...RUN, wv: 6.5, yaw: -40 * e, twist: 6 * e, hy: -31 * e, ty: 0 } }, { f: 4, p: { ...RUN, wv: 6, yaw: -9 * e, twist: 9 * e, hy: 0, side: -5 + 9 * e, tw: -14 * e, ty: 3 * e } }, { f: 11, p: { ...RUN, wv: 6.5 } }]), was = (t: number): Pose => { const q = going(MOVES.run, t); return { ...q, yaw: q.yaw - 45 * e, hy: q.hy - 45 * e, ha: q.ha - 45 * e, sa: q.sa - 45 * e }; }; const c = cos(-45 * e * Math.PI / 180), s = sin(-45 * e * Math.PI / 180); return { frames: 12, fps: 30, since: 1.5, went: (t) => (t < 0 ? [V * t * c, V * t * s, 0] : [V * t, 0, 0]), pose: (t) => { if (t < 0) return was(t); const q = at(t); return aimed({ ...q, ha: q.ha + q.yaw, sa: q.sa + q.yaw }); } }; };
 MOVES.turn_l = turns(1); MOVES.turn_r = turns(-1);
@@ -143,7 +143,7 @@ const shiver = (n: number, k: number): Move => ({ frames: n, fps: 30, loop: true
 MOVES.big_in = move(14, K('big_in', [{ f: 0, p: {} }, { f: 3, p: { ...TIP, lon: 0.5 } }, { f: 7, p: { ...TWO, lon: 0.9, px: -4, yaw: -28, twist: -24, ha: -90, hr: 20, hz: 40, sa: -112, se: 22, sr: -90, fold: 0.34, tx: 3 } }, { f: 13, p: WOUND(0) }]));
 for (const k of [1, 2, 3]) MOVES[`big_${k}`] = shiver(16, k - 1);
 const CREEP = 0.4 * V;
-MOVES.big_walk = glides(24, CREEP, { ...WOUND(0), pz: -4, tx: -2, stream: 0.15 }, 3, false);
+MOVES.big_walk = glides(24, CREEP, { ...WOUND(0), pz: -4, tx: -2, stream: 0.05 }, 3, false);
 const FLUNG: Bit = P('FLUNG', { px: 9, py: 4, pz: -7, yaw: 24, twist: 34, lean: 25, side: 0, bend: 6, arch: -22, hy: 0, hu: 8, ha: 2, hr: 37, hz: 38, sa: -20, se: -4, sr: -92, fold: 0.8, lon: 0.3, tx: -22, ty: -8, tw: -40, wide: 1.35, fan: 0.4, wl: 1, wr: 1, wu: -6, ron: 1, rx: 24, ry: 9, rz: -8, ra: 12, re: 6, rr: 40, rb: 0.25, lx: 4, ly: 20, lz: -15, la: 70, le: -14, lr: 30, lb: 0.4 });
 /** (her hand out after it, palm up, fingers bent: what flies is hers) */
 const CALL: Bit = P('CALL', { px: 8, py: 2, pz: -2, yaw: -10, twist: -12, lean: 12, side: -4, bend: 0, arch: -14, hy: 0, hu: 12, lon: 0, ron: 0, rx: 19, ry: 3, rz: -11, ra: 4, re: 12, rr: 10, rb: 0.42, ere: 0, lx: 2, ly: 9, lz: -24, la: 10, le: -60, lr: -60, lb: 0.5, tx: -5, ty: 0, tw: 0, wide: 1.05, wl: 0.7, wr: 0.62, wu: -14, ha: 2, hr: 36, sa: 10 });
@@ -173,7 +173,7 @@ for (const m of ['tap1', 'tap2', 'tap3']) for (const d of [0, 2]) {
   MOVES[`${m}_walk${d}`] = { frames: T.hit! + 11, fps: 30, hit: T.hit, since: 1.5, gone: (t) => e * V * (t < 0 ? (d ? 0 : 1) : d ? 0.4 : 0.7) * t, pose: (t) => {
     if (t < 0 && m === 'tap1' && !d) return going(MOVES.run, t);
     const q = T.pose(t);
-    return { ...q, tx: q.tx * 0.5 - (d ? -2 : 9), ty: q.ty * 0.6, tw: q.tw * 0.7, stream: 0.3 * (1 - Math.max(q.wl, q.wr)) * (d ? 0 : 1), fan: q.fan * 0.7, wv: 2.5, wp: t * 240 };
+    return { ...q, tx: q.tx * 0.5 - (d ? -2 : 9), ty: q.ty * 0.6, tw: q.tw * 0.7, stream: 0.08 * (1 - Math.max(q.wl, q.wr)) * (d ? 0 : 1), fan: q.fan * 0.7, wv: 2.5, wp: t * 240 };
   } };
 }
 

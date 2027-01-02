@@ -34,7 +34,7 @@ export function capeAt(s: Sk): Lay {
     const e = c < LEFTS ? 1 : -1, open = sm(e > 0 ? q.wl : q.wr), g = DEG(c, arms) * D, co = Math.cos(g), si = Math.sin(g), mine = e > 0 ? c / (LEFTS - 1) : (LINES - 1 - c) / (LINES - LEFTS - 1);
     const round = way(co, si, 0), low = way(co, si, 0, hF, hL), root0 = at3(at3(s.neck, u, -1.6 - 1.2 * Math.abs(si)), f, co * 5.4 - 1.4, l, si * (e > 0 ? 9.6 : 8.4)), torn0 = at3(at3(s.neck, u, -3.4 - 3 * mine), f, -4.2, l, e * (7.4 - 4.4 * mine)), root = add(mul(root0, 1 - open), mul(torn0, open));
     // (folded: down over her like a bell, wide behind her to her left; its foot goes on with her hips)
-    const st = q.stream, bell = BELL[c] * (1 - 0.12 * st), foot: V3 = [s.hip[0] + low[0] * bell - (2 + 34 * st) * hF[0], s.hip[1] + low[1] * bell * (e > 0 ? 1 : 0.9) - 34 * st * hF[1], 0.8 + st * 2.5], drop = root0[2] - foot[2];
+    const st = q.stream, bell = BELL[c] * (1 + 0.3 * st * Math.abs(si)), foot: V3 = [s.hip[0] + low[0] * bell - (2 + 20 * st) * hF[0], s.hip[1] + low[1] * bell * (e > 0 ? 1 : 0.9) - 20 * st * hF[1], 0.8 + st * (2 + 9 * Math.abs(si))], drop = root0[2] - foot[2];
     // (open: torn up and back; the near wing from her shoulder's height to behind her feet, the far one up over her head; as long as she is tall)
     const phi = ((e > 0 ? mixn(40, -58, mine) : mixn(84, -24, mine)) + q.wu) * D, side = norm(way(-0.22 - 0.35 * mine, e, 0)), torn = norm(at3(mul(side, Math.cos(phi)), [0, 0, 1], Math.sin(phi))), span = 70 - 24 * Math.abs(mine - 0.25) ** 1.2, bow = norm(at3(mul(torn, -0.1), [0, 0, 1], 1, side, 0.3));
     const line: V3[] = [root], out: V3[] = [norm(add(round, [0, 0, 0.5]))];
@@ -52,7 +52,7 @@ export function capeAt(s: Sk): Lay {
   const tail: Plume[] = [], ty = s.q.yaw * 0.3 * D, tF: V3 = s.q.over ? hF : [Math.cos(ty), Math.sin(ty), 0], tL: V3 = s.q.over ? hL : [-tF[1], tF[0], 0];
   const end = (name: string, deg: number, long: number, z0: number, wide: number, k: readonly number[], off: number, down: boolean): void => {
     long *= 1 - 0.8 * Math.max(sm(q.wl), sm(q.wr));
-    const a = (180 - mixn(0, deg * (1 - 0.35 * q.stream), q.fan)) * D, d = way(Math.cos(a), Math.sin(a), 0, tF, tL), o = at3(at3(s.hip, tF, -4.5), [0, 0, 1], (z0 - 41) * clamp(s.hip[2] / 41, 0.1, 1)), r = at3(o, d, off), z = Math.max(0.4, r[2]);
+    const a = (180 - mixn(0, deg * (1 - 0.22 * q.stream), q.fan)) * D, d = way(Math.cos(a), Math.sin(a), 0, tF, tL), o = at3(at3(s.hip, tF, -4.5), [0, 0, 1], (z0 - 41) * clamp(s.hip[2] / 41, 0.1, 1)), r = at3(o, d, off), z = Math.max(0.4, r[2]);
     const w = (v: number, p: number): [number, number] => [q.wv * 1.1 * v * Math.sin(q.wp * D - v * 4.6 + deg * 0.02), q.wv * 0.5 * v * (1 + Math.sin(q.wp * D - v * 4.6 + 1.9 + deg * 0.03)) - z * p], pt = (v: number, p: number): V3 => { const [a1, b1] = w(v, p); return at3(at3(r, d, long * v), tL, a1, [0, 0, 1], b1); };
     tail.push({ name, down, wide, up: norm(at3([0, 0, 1], d, 0.3)), line: [r, pt(0.24, k[0]), pt(0.58, k[1]), pt(1, k[2])] });
   };
@@ -69,13 +69,13 @@ export function tilesOn(lines: readonly (readonly V3[])[], outs: readonly (reado
   const out: Plume[] = [];
   // (open, as many again between them, and in the lowest row twice as many, narrow and pointed: the long quills)
   ROWS.forEach(([a1, b0, least, most, off], r) => { for (let c = 0; c <= LINES - 1; c += 0.5) {
-    const main = (c - off) % 2 === 0, half = c % 1 !== 0, here = sm(c < LEFTS - 0.5 ? q.wl : q.wr), a0 = mixn(a1, [0, 0.1, 0.24][r], here);
+    const main = (c - off) % 2 === 0, half = c % 1 !== 0, here = sm(c < LEFTS - 0.5 ? q.wl : q.wr), flown = q.stream * (1 - here), a0 = mixn(a1, [0, 0.1, 0.24][r], here);
     if (!main && (here < 0.12 || (half && r < 2))) continue;
     const i = Math.min(LINES - 2, Math.floor(c)), k = c - i, edge = main && (c === 0 || c === LINES - 1);
     // (between her two wings is nothing when they are open)
     if (i === LEFTS - 1 && k > 0 && k < 1 && Math.max(q.wl, q.wr) > 0.3) continue;
-    const at = (v: number): V3 => add(mul(along(lines[i], v), 1 - k), mul(along(lines[i + 1], v), k)), o = (v: number): V3 => norm(add(mul(along(outs[i], v), 1 - k), mul(along(outs[i + 1], v), k)), [0, 0, 1]), a = a0, b = clamp((edge ? mixn(0.97, b0, here) : b0) + 0.05 * (rnd(c * 2, r + 1) - 0.5) * (r < 2 ? 1 : 0) - (r === 2 ? 0.04 * (c % 3) + here * (main ? 0 : 0.1) : 0)), mid = (a + b) / 2, gap = len(sub(along(lines[i], mid), along(lines[i + 1], mid))), lift = (2 - r) * 1.3 + 0.5;
-    out.push({ name: `wing${i < LEFTS - (k ? 1 : 0) ? 'L' : 'R'}${r}${Math.round(c * 2)}`, wing: true, down: false, wide: main ? mixn(clamp(gap * 1.7, least, most), clamp(gap * 0.5, 3.4, 4.8), here) : 4.4 * Math.min(1, here * 1.6), up: o(mid), line: [0, 0.34, 0.68, 1].map((v) => { const z = mixn(a, b, v); return at3(at(z), o(z), lift * (1 - 0.35 * v) + (r < 2 ? 3.2 * v ** 4 * (1 - here) : 0)); }) });
+    const at = (v: number): V3 => add(mul(along(lines[i], v), 1 - k), mul(along(lines[i + 1], v), k)), o = (v: number): V3 => norm(add(mul(along(outs[i], v), 1 - k), mul(along(outs[i + 1], v), k)), [0, 0, 1]), a = a0, b = clamp((edge ? mixn(0.97, b0, here) : b0) + 0.05 * (rnd(c * 2, r + 1) - 0.5) * (r < 2 ? 1 : 0) - (r === 2 ? 0.04 * (c % 3) + here * (main ? 0 : 0.1) + flown * (c % 4 === 1 ? 0.14 : 0) : 0)), mid = (a + b) / 2, gap = len(sub(along(lines[i], mid), along(lines[i + 1], mid))), lift = (2 - r) * 1.3 + 0.5;
+    out.push({ name: `wing${i < LEFTS - (k ? 1 : 0) ? 'L' : 'R'}${r}${Math.round(c * 2)}`, wing: true, down: false, wide: main ? mixn(clamp(gap * 1.7, least, most) * (1 - flown * (edge ? 0.45 : r === 2 ? 0.25 : 0.1)), clamp(gap * 0.5, 3.4, 4.8), here) : 4.4 * Math.min(1, here * 1.6), up: o(mid), line: [0, 0.34, 0.68, 1].map((v) => { const z = mixn(a, b, v); return at3(at(z), o(z), lift * (1 - 0.35 * v) + (r < 2 ? 3.2 * v ** 4 * (1 - here) : 0)); }) });
   } });
   return out;
 }

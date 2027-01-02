@@ -118,9 +118,9 @@ export function build(s: Sk, view: PaintView, around: Around = {}): Clay {
   gown(c, M, s, hang);
   trunk(c, M, s);
   head(c, M, s, R as readonly V3[]);
-  // (what of her train lies away behind her, seen from before her, is drawn in there: it would only stick out past her cloak)
+  // (what of her train lies away behind her, seen from aside before her, is drawn in there: it would only stick out past her cloak)
   const E0 = norm([R[2][0], R[2][1], 0]);
-  for (const p0 of hang.plumes) { let p = p0; if (!p.wing && !s.q.over) { const v = sub(p.line[3], p.line[0]), far = -dot(norm([v[0], v[1], 0]), E0), k = 1 - 0.5 * sm((far - 0.45) / 0.45); if (k < 0.86) continue; if (k < 0.99) p = { ...p, line: p.line.map((q, i) => (i < 2 ? q : at3(p0.line[1], sub(q, p0.line[1]), k))) }; } if (around.shed && p.wing && ((Number(p.name.match(/\d+/)?.[0] ?? 0) * 7) % 10) / 10 < around.shed) continue; feather(c, p.name, p.near ? M.near : p.down ? M.down : M.vane, p.line, p.up, p.wide, { fold: 0.12, under: !!p.wing, dim: /^train\d*[13579]$/.test(p.name) }); }
+  for (const p0 of hang.plumes) { let p = p0; if (!p.wing && !s.q.over) { const v = sub(p.line[3], p.line[0]), far = -dot(norm([v[0], v[1], 0]), E0), k = 1 - 0.5 * sm((far - 0.45) / 0.45) * (1 - s.q.stream) * (1 - sm((dot(E0, norm([s.hips[0][0], s.hips[0][1], 0])) - 0.8) / 0.15)); if (k < 0.86) continue; if (k < 0.99) p = { ...p, line: p.line.map((q, i) => (i < 2 ? q : at3(p0.line[1], sub(q, p0.line[1]), k))) }; } if (around.shed && p.wing && ((Number(p.name.match(/\d+/)?.[0] ?? 0) * 7) % 10) / 10 < around.shed) continue; feather(c, p.name, p.near ? M.near : p.down ? M.down : M.vane, p.line, p.up, p.wide, { fold: 0.12, under: !!p.wing, dim: /^train\d*[13579]$/.test(p.name) }); }
   mantle(c, M, s);
   for (const S of ['L', 'R'] as const) {
     // (her left arm hangs under the cloak until it comes out: nothing of it is seen)
@@ -169,14 +169,14 @@ function trunk(c: Clay, M: Record<string, number>, s: Sk): void {
   c.tube('neck', M.night, [at3(s.neck, u, -2), lerp3(s.neck, s.head, 0.35), lerp3(s.neck, s.head, 0.7)], [2.5, 2.1, 2.3], { n: 10, steps: 5, ref: f });
 }
 /** HER HEAD: a pale still face, black round the eyes, two thin cold lights; black hair; over her brow a raven's skull of steel; black feathers swept up and back off it; seven long thin bones. */
-/** HER CREST, one fan of seven bones out of the back of the skull (found so that from every side they stand apart, a dozen degrees and more): how far each leans to her left (degrees from straight up), how far back, how long, how thick. No two alike; the long one a little left of the middle. Since they stand back
+/** HER CREST, one fan of seven bones out of the back of the skull (found so that from every side they stand apart: tools/first/raven_crown.ts): how far each leans to her left (degrees from straight up), how far back, how long, how thick. No two alike; the long one a little left of the middle. Since they stand back
  * by turns one sees a fan from the side too, and none crosses her cheek. */
-const CREST: readonly (readonly [number, number, number, number])[] = [[-59, 1, 32, 0.9], [-45, 26, 49, 1.1], [-3, 4, 38, 0.9], [-14, 37, 63, 1.25], [22, 12, 43, 0.95], [42, 17, 54, 1.15], [11, 46, 34, 0.9]];
+const CREST: readonly (readonly [number, number, number, number])[] = [[-56, 18, 32, 0.9], [-43, 36, 49, 1.1], [-2, 0, 38, 0.9], [-14, 48, 63, 1.25], [28, 16, 43, 0.95], [47, 35, 54, 1.15], [17, 48, 34, 0.9]];
 /** Her crest as it stands: four points of each bone, from its root in the skull. Each bows a little outward and up again. */
 export function crestAt(s: Sk): V3[][] {
-  const [hf, hl, hu] = s.face, root = (x: number): V3 => at3(s.head, hf, -3.6, hl, x, hu, 5.4 - Math.abs(x) * 0.5);
+  const [hf, hl, hu] = s.face, root = (x: number, back: number): V3 => at3(s.head, hf, -1.6 - back * 0.075, hl, x, hu, 6.4 - Math.abs(x) * 0.5 - back * 0.04);
   return CREST.map(([side, back, l]) => {
-    const way = (a: number, b: number): V3 => norm(at3(mul(hf, -Math.sin(b * D) * Math.cos(a * D)), hl, Math.sin(a * D), hu, Math.cos(b * D) * Math.cos(a * D))), o = root(side * 0.055), e = Math.sign(side) || 1;
+    const way = (a: number, b: number): V3 => norm(at3(mul(hf, -Math.sin(b * D) * Math.cos(a * D)), hl, Math.sin(a * D), hu, Math.cos(b * D) * Math.cos(a * D))), o = root(side * 0.055, back), e = Math.sign(side) || 1;
     return [at3(o, way(side, back), l * 0.05), at3(o, way(side + e * 6, back + 4), l * 0.36), at3(o, way(side + e * 4, back + 2), l * 0.7), at3(o, way(side, back), l)];
   });
 }
