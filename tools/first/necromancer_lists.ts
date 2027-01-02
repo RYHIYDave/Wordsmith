@@ -3,12 +3,9 @@ import { CANVAS, paintRaven } from '../../src/art/first/raven';
 import type { Frame } from '../../src/art/first/raven';
 import { BEATS, BIRD, FLY, ROUND, flying, raven } from '../../src/art/first/raven_air';
 import { MOVES, PACE, boneAt, shotOf } from '../../src/art/first/raven_moves';
-import { CUTS, HANGS, spanOf, strokeOf } from '../../src/art/first/raven_stroke';
+import { CUTS, HANGS, hersOf, spanOf, strokeOf } from '../../src/art/first/raven_stroke';
 import { BURST, burst } from '../../src/art/first/raven_light';
-import { viewOf } from '../../src/art/skin';
-import { dot } from '../../src/art/heroes6/queen_solid';
 import type { V3 } from '../../src/art/heroes6/queen_solid';
-import { VIEW } from '../../src/art/first/raven';
 import type { FirstHero, FirstList, Shot } from './bake';
 
 const shot = (d: Uint8ClampedArray | Uint8Array, c: { w: number; h: number; ax: number; ay: number } = CANVAS, part?: ArrayLike<number>): Shot => ({ w: c.w, h: c.h, d, ax: c.ax, ay: c.ay, ...(part ? { part } : {}) });
@@ -25,7 +22,7 @@ const list = (name: string, more: Partial<FirstList> = {}): FirstList => {
     n: m.frames, fps: m.fps, ...(m.hit === undefined ? {} : { hit: m.hit }), ...more,
     room: (i) => { const s = boneAt(name, i); /* (she has no feet one sees: two places beside each other in the middle of her hem, where her shade lies) */ const g = shotOf(name, i).around.hang.gown, hem = g.reduce((o, l): V3 => [o[0] + l[l.length - 1][0] / g.length, o[1] + l[l.length - 1][1] / g.length, 0.5], [0, 0, 0.5] as V3), at = (e: number): V3 => [hem[0] - s.hips[0][1] * 4 * e, hem[1] + s.hips[0][0] * 4 * e, 0.5]; return { feet: [at(1), at(-1)], head: s.head, trunk: [s.hip, s.neck], tip: s.s.tip, root: s.s.joint, hand: s.R.w, free: s.L.w }; },
     shot: (side, i) => { const f = frame(name, slow(name, i), side); return shot(f.drawn.px.d, sheetOf(name), f.drawn.part); },
-    ...(cut ? { over: (side, i) => { if (i < cut[0] || i > cut[1] + HANGS) return null; const d = strokeOf(name, i, side, () => { const f = frame(name, i, side), r = viewOf(VIEW[side]).rows[2]; return { z: f.drawn.z, d: f.drawn.px.d, near: (p: V3) => dot(r, p) }; }); return d ? shot(d) : null; }, ...(name.startsWith('tap') ? { path: { at: [cut[0], cut[1]] as const, of: (f: number) => spanOf(name, f) } } : {}) } : {}),
+    ...(cut ? { over: (side, i) => { if (i < cut[0] || i > cut[1] + HANGS) return null; const d = strokeOf(name, i, side, () => hersOf(frame(name, i, side), side)); return d ? shot(d) : null; }, ...(name.startsWith('tap') ? { path: { at: [cut[0], cut[1]] as const, of: (f: number) => spanOf(name, f) } } : {}) } : {}),
   };
 };
 /** NOBODY IS MOVED BY A HIT (the owner, 30 December 2026). */

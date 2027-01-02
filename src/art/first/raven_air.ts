@@ -17,7 +17,7 @@ export function flying(i: number): Uint8ClampedArray {
   // (the painter wants one thing that throws a shadow: a crumb nobody sees)
   c.tri('crumb', c.stuff({ ramp: ramp('#07070f') }), [0, 0, 5], [0.2, 0, 5], [0, 0.2, 5], { ghost: true });
   const d = new Uint8ClampedArray(paint(c, { view: 'front' as PaintView, ...FLY }, [], cold, FRIEND_RIM).px.d), f = new Form(), cam = camera(0, FLY.ax, FLY.ay, FLY.w, FLY.h);
-  trail(f, (v) => { const s = at(v); return { root: s.joint, tip: s.tip }; }, i - 3.6, i, i, cam, 0, 26);
+  trail(f, at, i - 6, i, i, i, cam, 0, 26);
   const p = brush(f, cam, { rim: null }).px.d;
   for (let k = 0; k < FLY.w * FLY.h; k++) if (p[k * 4 + 3] && d[k * 4 + 3] !== 255) d.set(p.subarray(k * 4, k * 4 + 4), k * 4);
   return d;

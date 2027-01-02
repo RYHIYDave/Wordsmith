@@ -244,4 +244,10 @@ export function scythe(c: Clay, M: Record<string, number>, s: Scythe): void {
   c.tube('joint', M.steel, [at3(s.joint, s.way, -3.4), at3(s.joint, s.way, 1.6)], [2.0, 2.7], { n: 8, steps: 4, tag: 30 });
   c.lump('joint', M.steel, at3(s.joint, s.way, 1.2), s.way, 2.6, norm(cross(n, s.way)), 2.7, n, 2.0, { n: 8, up: 5, tag: 30 });
 }
+/** The two edges of her blade from its root to its point: its back (the outer one) and the ground edge (the hollow's), for what it leaves in the air (raven_stroke.ts). */
+export function bladeEdges(s: Scythe, S = 24): { out: V3[]; hollow: V3[] } {
+  const arc = even(s.blade, S), broad = [1.5, 3.4, 4.6, 4.9, 4.2, 3.0, 1.6, 0.05], inner = at3(at3(s.joint, s.way, mixn(14, -40, s.fold)), s.side, mixn(62, 26, s.fold)), out: V3[] = [], hollow: V3[] = [];
+  arc.forEach((p, i) => { const g = norm(sub(arc[Math.min(S, i + 1)], arc[Math.max(0, i - 1)])); let o = norm(cross(s.flat, g)); if (dot(o, sub(p, inner)) < 0) o = mul(o, -1); const w = read(broad, i / S); out.push(at3(p, o, w)); hollow.push(at3(p, o, -w)); });
+  return { out, hollow };
+}
 void heading;
