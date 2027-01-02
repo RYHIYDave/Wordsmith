@@ -13,7 +13,6 @@
 extends Node2D
 
 const Iso := preload("res://scripts/iso.gd")
-const Companions := preload("res://scripts/companions.gd")
 const Ahead := preload("res://scripts/portal_ahead.gd")
 const NumberedArt := preload("res://scripts/numbered.gd")
 const InkArt := preload("res://scripts/ink.gd")
@@ -1381,8 +1380,8 @@ func _process(dt: float) -> void:
 		for m in monsters.list:
 			if is_instance_valid(m) and not m.dead and m.seen and m.is_visible_in_tree() and m.world.distance_squared_to(hero.world) < 500.0:
 				_light_one(m, dt, seen)
-	# (the Ranger's animals, painted anew, stand in the place's light and throw their shades as he does: companions.gd COMPANIONS_ANEW)
-	if Companions.COMPANIONS_ANEW and main != null and main.get("_companions") != null:
+	# (the six animals, companions.gd, whoever has them: they stand in the place's light and throw their shades)
+	if main != null and main.get("_companions") != null:
 		for p in main._companions.pets:
 			if p["sprite"] != null and is_instance_valid(p["sprite"]) and p["sprite"].get_parent() != null:
 				_light_one(p["sprite"], dt, seen)

@@ -184,6 +184,9 @@ func step(m, dt: float, hero) -> void:
 		_step_act(m, A, dt, hero)
 		return
 	m.state = "chase"
+	# (SMOKE TURNS THEM ON EACH OTHER: in his smoke, it strikes the enemy nearest to it in place of him: class_words.gd turns)
+	if hero.cw != null and _smoke_turned(m, A, dt, hero.cw, rage):
+		return
 	var los: bool = hero.alive and dist < 16.0 and m.sees_hero(hero)
 	var f := forced(m)
 	var want := f if f >= 0 else (_pick(m, A, dist, los) if m._cd <= 0.0 and hero.alive else -1)
@@ -233,6 +236,60 @@ func step(m, dt: float, hero) -> void:
 	elif gt >= float(G["halt"]):
 		_to("stand")
 	_show(m)
+
+
+## (SMOKE TURNS THEM ON EACH OTHER) In his smoke and another enemy near: it walks up to that one and strikes it with its basic blow, in
+## that blow's own pictures and at its own pace; one that shoots bashes who stands by it. What the blow does is his: class_words.gd turned_blow.
+## {on, t, i: which of his moves' smoke}, or null. Whether it did (its step is then over).
+var _smoke_blow = null
+
+
+func _smoke_turned(m, A: Array, dt: float, cw, rage: float) -> bool:
+	if A.is_empty() or A[0].get("forced", false):
+		return false
+	var a: Dictionary = A[0]
+	var blow_far := clampf(float(a["far"]) - HERO_R, 0.6, 1.4)
+	if _smoke_blow != null:
+		var t0: float = _smoke_blow["t"]
+		_smoke_blow["t"] = t0 + dt * (m.wind_chill() if t0 < float(a["hit"]) else 1.0)
+		m._anim_t = act_clock(a, _smoke_blow["t"])
+		var o = _smoke_blow["on"]
+		if crossed(t0, _smoke_blow["t"], float(a["hit"])) and is_instance_valid(o) and not o.dead and o.world.distance_to(m.world) - o.r <= blow_far + 0.6:
+			cw.turned_blow(m, o, int(_smoke_blow["i"]))
+		if float(_smoke_blow["t"]) >= float(a["long"]):
+			_smoke_blow = null
+			m._cd = float(a["after"]) * randf_range(0.9, 1.15)
+			cds[0] = maxf(cds[0], float(a.get("cooldown", 0.0)))
+			_to("stand")
+			m._set_list("idle", true)
+		return true
+	var i: int = cw.turns(m)
+	if i < 0 or aloft(m) or m.carvers == "held" or forced(m) >= 0:
+		return false
+	var by = cw.beside(m, blow_far)
+	if by == null:
+		return false
+	var to: Vector2 = by[0].world - m.world
+	if to.length() > 0.01:
+		m.face = to.normalized()
+	if float(by[1]) > blow_far + 0.2:
+		if mode != "walk":
+			_to("walk")
+		var sp: float = m.speed * m.slow() * rage * m.nettle_k
+		slide(m, m.face * sp * dt)
+		gt += dt * sp / float(gait()["pace"])
+		_show(m)
+		return true
+	if m._cd <= 0.0 and cds[0] <= 0.0:
+		_smoke_blow = {"on": by[0], "t": 0.0, "i": i}
+		_to("stand")
+		m._set_list(a["clip"], true)
+		return true
+	if mode != "stand":
+		_to("stand")
+	gt += dt
+	_show(m)
+	return true
 
 
 ## (put to sleep in the middle of an act, as the hero fell, or stopped in it, and woken again: it is broken off)

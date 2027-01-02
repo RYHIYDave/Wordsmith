@@ -1396,15 +1396,19 @@ func _learn() -> void:
 	await _run(0.5)
 	_line(h.loadout.id(1) == "snipe" and not mid.is_empty() and float(mid["power"]) > 0.5 and float(mid["power"]) < 1.0 and not full.is_empty() and float(full["power"]) == 1.0 and k == 1.0 and m.life < life0 and m.world.distance_to(h.world) > was.distance_to(h.world) + 0.3,
 		"Snipe: his Volley's place; drawn %.0f%% at 1.2 s, full at 2 s; let go, the arrow at its fullest (%.1f) struck and knocked back (%.1f tiles to %.1f)" % [float(mid.get("power", 0.0)) * 100.0, k, was.distance_to(h.world), m.world.distance_to(h.world)])
-	# RALLY: with Snipe too, his Volley's place is his pick of the two; his call lasts five seconds
-	_take(["splitshot", "snipe", "windrunner", "rally"])
+	# SCATTERSHOT: with Snipe too, his Volley's place is his pick of the two; nine arrows at once
+	_take(["splitshot", "snipe", "windrunner", "runstart", "scattershot"])
 	var holds: Array = h.move_choices(1)
 	h.change_move(1)
 	kit.charges[1] = 1
 	kit._use_skill(1, h.world + h.face)
-	await _run(0.45)
-	await _snap("ranger_rally")
-	_line(holds == ["snipe", "rally"] and h.loadout.id(1) == "rally" and not kit.rally_now().is_empty(), "Rally: with Snipe, his pick of the two (%s); called, it lasts %.1f s more" % [holds, float(kit.rally_now().get("left", 0.0))])
+	var sent := 0
+	for k2 in 24:
+		await _run(0.03)
+		sent = maxi(sent, kit.shots.size())
+		if kit.shots.size() > 0 and k2 % 2 == 0:
+			await _snap("ranger_scattershot")
+	_line(holds == ["snipe", "scattershot"] and h.loadout.id(1) == "scattershot" and sent == 9, "Scattershot: with Snipe, his pick of the two (%s); %d arrows" % [holds, sent])
 	# VENOM: a poisoned enemy that dies bursts in a cloud of its poison
 	_take(["keeneye", "venom"])
 	m = _foes([[2.0, 0.0]])[0]

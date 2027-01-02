@@ -94,8 +94,8 @@ static func _smoke_texts() -> void:
 		w["_frontText"] = str(w["frontText"])
 		w["_behindText"] = str(w["behindText"])
 	var on := smoke_card_boss_on()
-	w["frontText"] = str(w["_frontText"]) + (" A boss never loses sight of you and misses 20% of attacks." if on else "")
-	w["behindText"] = str(w["_behindText"]) + (" A boss can still target you." if on else "")
+	w["frontText"] = str(w["_frontText"]) + (" A boss always strikes you, and misses 20% of attacks." if on else "")
+	w["behindText"] = str(w["_behindText"]) + (" A boss always strikes you." if on else "")
 
 
 ## (THE BRAWLER'S COMBOS: Finisher's switch)
@@ -580,13 +580,13 @@ static func resolve(r: Dictionary, front: Array, behind: Array, lines: Array, ha
 	var C: Dictionary = T()["charge"]
 	if has.call(front, "smoking"):
 		r["smoke"] = minf(float(S["missMost"]), float(S["miss"]) + 0.001 * grows_by.call(front, "smoking"))
-		lines.append("Smoking: every enemy hit is Smoked for %s s: a Smoked enemy loses sight of you beyond %sm and misses %s of attacks." % [_n(S["secs"]), _n(S["sight"]), _p(r["smoke"])])
+		lines.append("Smoking: every enemy hit is Smoked for %s s: a Smoked enemy strikes the nearest enemy instead of you, for %s of the hit, loses sight of you beyond %sm and misses %s of attacks." % [_n(S["secs"]), _p(S["turn"]), _n(S["sight"]), _p(r["smoke"])])
 	if has.call(front, "charging"):
 		r["charge"] = minf(float(C["moreMost"]), float(C["more"]) + 0.001 * grows_by.call(front, "charging"))
 		lines.append("Charging: lunges you up to %sm at the enemy first; after a lunge of %sm or more, the attack deals %s more damage." % [_n(C["far"]), _n(C["min"]), _p(r["charge"])])
 	if has.call(behind, "smoking"):
 		r["smoke_cloud"] = minf(float(S["cloudMost"]), float(S["cloud"]) + float(S["cloudGrow"]) * grows_by.call(behind, "smoking"))
-		lines.append("of Smoke: leaves a Smoke Cloud for %s s; while you stand inside, enemies outside cannot target you." % _n(snappedf(r["smoke_cloud"], 0.1)))
+		lines.append("of Smoke: leaves a Smoke Cloud for %s s: enemies inside strike the nearest enemy instead of you, for %s of the hit. While you stand inside, enemies outside cannot target you." % [_n(snappedf(r["smoke_cloud"], 0.1)), _p(S["turn"])])
 	# (FINISHER, with the Brawler's combos on: in front, every third use lands again; behind, every third use the harder)
 	if B5.on() and has.call(front, "finisher"):
 		var Fn: Dictionary = T()["finish"]
@@ -764,10 +764,12 @@ func struck(m, i: int, r: Dictionary) -> void:
 	if float(r.get("smoke", 0.0)) > 0.0:
 		var k: float = float(r["smoke"]) * (float(S()["boss"]) if smoke_boss(m) else 1.0)
 		var fresh: bool = not smoked.has(m.get_instance_id())
-		smoked[m.get_instance_id()] = {"m": m, "t": float(S()["secs"]) * float(r.get("last", 1.0)), "k": k}
+		# (fresh in it, it lays about itself at once: turns)
+		if fresh and turns(m) < 0 and not smoke_boss(m):
+			m._cd = minf(m._cd, 0.1)
+		smoked[m.get_instance_id()] = {"m": m, "t": float(S()["secs"]) * float(r.get("last", 1.0)), "k": k, "i": i}
 		# (THE CLASS MELDS: which move Smoked it, and when, for their twists)
 		if cm != null:
-			smoked[m.get_instance_id()]["i"] = i
 			smoked[m.get_instance_id()]["born"] = cm.clock
 		hero._tell({"t": "cwSmoke", "m": m, "x": m.world.x, "y": m.world.y, "fresh": fresh})
 		# (THE NEW SOUND BATCH, sfx.gd NEW_SOUNDS: its puff, as it is first smoked)
@@ -787,10 +789,11 @@ func wake(i: int, at: Vector2, rad: float) -> void:
 		if Vector2(c["x"], c["y"]).distance_to(at) < 0.6:
 			c["t"] = 0.0
 			c["dur"] = float(r["smoke_cloud"]) * float(r.get("last", 1.0))
+			c["i"] = i
 			if cm != null:
 				cm.laid(i, c, false)
 			return
-	clouds.append({"x": at.x, "y": at.y, "r": R, "t": 0.0, "dur": float(r["smoke_cloud"]) * float(r.get("last", 1.0))})
+	clouds.append({"x": at.x, "y": at.y, "r": R, "t": 0.0, "dur": float(r["smoke_cloud"]) * float(r.get("last", 1.0)), "i": i})
 	if cm != null:
 		cm.laid(i, clouds[-1], true)
 	hero._tell({"t": "cwCloud", "x": at.x, "y": at.y, "r": R})
@@ -1015,6 +1018,41 @@ func hidden_from(m) -> bool:
 		if hero.world.distance_to(mid) <= float(c["r"]) and m.world.distance_to(mid) > float(c["r"]):
 			return true
 	return false
+
+
+## SMOKE TURNS THEM ON EACH OTHER: which of his moves' smoke `m` stands in (Smoked by it, or inside a Smoke Cloud of his), or -1:
+## in it, it strikes the enemy nearest to it, if its blow reaches one, in place of him (monster.gd _turned). A boss never, nor the
+## named fights of SMOKE_BOSSES.
+func turns(m) -> int:
+	if (smoked.is_empty() and clouds.is_empty()) or smoke_boss(m):
+		return -1
+	if smoked.has(m.get_instance_id()):
+		return int(smoked[m.get_instance_id()].get("i", 0))
+	for c in clouds:
+		if m.world.distance_to(Vector2(c["x"], c["y"])) <= float(c["r"]):
+			return int(c.get("i", 0))
+	return -1
+
+
+## Whom it turns on: the enemy nearest to `m`, and how far that one's edge is, if no farther than `near` (it walks up to it), else null.
+func beside(m, blow: float) -> Variant:
+	var best = null
+	var d := maxf(blow + 0.2, float(S()["near"]))
+	for o in m.mgr.list:
+		if o == m or not is_instance_valid(o) or o.dead or o.state == "rise" or o.waits or m.mgr.shut_in(o):
+			continue
+		var far: float = o.world.distance_to(m.world) - o.r
+		if far < d:
+			d = far
+			best = o
+	return null if best == null else [best, d]
+
+
+## What one of its blows does to another: `turn` of HIS hit with the move the smoke is of, not its own blow's (that is made for a
+## hero's life, and would be nothing to a monster's). It is his harm: his kill, his drops.
+func turned_blow(m, o, i: int) -> void:
+	o.damage(hero.side(o, hero.avg_hit(i, 1.0) * float(S()["turn"]), i), "phys", false, false, [], false, true, i)
+	hero._tell({"t": "smokeTurned", "x": o.world.x, "y": o.world.y, "by": m})
 
 
 ## (hero.gd _hurt_by) A blow of `src`, Smoked: whether it misses (its share of the time). No roll for a blow of one not smoked.
