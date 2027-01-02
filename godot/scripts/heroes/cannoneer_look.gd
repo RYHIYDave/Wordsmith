@@ -143,8 +143,18 @@ func _ready() -> void:
 	process_priority = 50
 
 
+## (what of his own uniques is seen: cannoneer_own_look.gd; null while he wears none)
+var own_l = null
+func _own() -> bool:
+	if kit.own_u != null and own_l == null:
+		own_l = preload("res://scripts/heroes/cannoneer_own_look.gd").new(self)
+	return own_l != null
+
+
 func _process(dt: float) -> void:
 	super(dt)
+	if kit != null and is_instance_valid(kit.h) and _own():
+		own_l.step(dt)
 	if kit != null and is_instance_valid(kit.h):
 		_over_him()
 		if kit.own():
@@ -165,6 +175,8 @@ func _exit_tree() -> void:
 
 
 func told(e: Dictionary, fx) -> void:
+	if _own() and own_l.told(e, fx):
+		return
 	# (DRAWN NEW: his shots' fire, his ball and where it strikes are first/cannoneer.gd's)
 	if kit.large() and kit.h.first.told(e, self):
 		return
@@ -241,6 +253,8 @@ func _keg(c: CanvasItem, o: Vector2, big := 1.0) -> void:
 
 
 func floor_things() -> void:
+	if _own():
+		own_l.floor_(self)
 	if things() != null:
 		# (each barrel's own shadow, away from the light)
 		for g in kit.kegs:
@@ -291,6 +305,8 @@ func shot(c: CanvasItem, p: Dictionary) -> void:
 
 
 func air_things(c: CanvasItem) -> void:
+	if _own():
+		own_l.air(c)
 	if kit.large():
 		return
 	for b in kit.balls:

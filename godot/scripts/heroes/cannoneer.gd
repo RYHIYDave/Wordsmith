@@ -16,6 +16,10 @@ static var N := {"fuse": 3.0, "kegs": 3, "touch": 0.55, "round": [2.0, 3.0, 4.0]
 var kegs: Array = []
 ## the big ball in the air: {from, to, t, dur, step, frac}
 var balls: Array = []
+## HIS OWN UNIQUES (new_uniques.gd; off, there is none of them to wear): cannoneer_own.gd; null as long as he has worn none.
+var own_u = null
+func wears(id: String) -> bool:
+	return own_u != null and own_u.wears(id)
 var fired := 0
 var laid := 0
 var blown := 0
@@ -112,6 +116,12 @@ func _release_sound(_def_: Dictionary) -> void:
 
 
 func _tap(_blow: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n: int, first: bool) -> void:
+	if own_u != null:
+		if first and n == 0:
+			own_u.lights()
+		if own_u.mouths(from, way, _to, frac, n, first) or own_u.rolls_it(from, way, frac, n, first):
+			_kicks(_blow, from, way, n, first)
+			return
 	if h.has("cnbutt") and _butt(from, way, frac, n, first):
 		return
 	var far: float = float(_def(0)["range"]) + (3.0 if h.has("cnlong") else 0.0)
@@ -120,7 +130,16 @@ func _tap(_blow: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n:
 	if h.has("cngrape") and n == 0 and (fired % 3 == 2 if chain() != 3 else _blow == 2):
 		for a in [-0.36, -0.18, 0.18, 0.36]:
 			shoot(0, from, way.rotated(a), far * 0.7, frac * 0.4 / float(_def(0)["dmg"]), [], 1, true, {"look": "ball", "cannon": true, "nth": _blow})
+	_kicks(_blow, from, way, n, first)
+
+
+## The shot is out: the kick of it, in him and in what stands at his feet.
+func _kicks(_blow: int, from: Vector2, way: Vector2, n: int, first: bool) -> void:
+	if own_u != null and first and n == 0:
+		own_u.loaded = 0.0
 	fired += 1
+	if own_u != null and n == 0 and _blow == chain() - 1:
+		own_u.swivels(1.0 if first else 0.5, way)
 	if first and n == 0:
 		# (DRAWN NEW, first/cannoneer.gd: the kick is in him; the picture goes with the greater shot only)
 		if not large():
@@ -156,6 +175,8 @@ func _butt(from: Vector2, way: Vector2, frac: float, n: int, first: bool) -> boo
 
 
 func _hold(from: Vector2, way: Vector2, to: Vector2, frac: float, n: int, _first: bool) -> void:
+	if own_u != null and (own_u.keeps(frac, _first and n == 0) or own_u.loads(frac)):
+		return
 	# (THE BARREL, his own pictures: it stands where his arms set it down; HARD BOOT: from there it skids over the floor to where he aims: cannoneer_look.gd)
 	var boot: bool = h.has("cnboot")
 	var at := _reach_point(to, float(N["boot"])) if boot else from
@@ -231,6 +252,8 @@ func _burst_by(p: Dictionary, at: Vector2) -> void:
 		return
 	var rad: float = float(T["swap"]["ball"]["r"]) * float(h.loadout.r(int(p["skill"]))["size"])
 	_bursts.append([at, rad])
+	if own_u != null:
+		own_u.blast_at(at)
 	if _bursts.size() > 20:
 		_bursts.pop_front()
 	for g in kegs:
@@ -267,7 +290,11 @@ func set_down() -> Vector2:
 
 func lay(at: Vector2, frac: float) -> void:
 	kegs.append({"x": at.x, "y": at.y, "t": 1.5 if h.has("cnshort") else float(N["fuse"]), "frac": frac, "age": 0.0})
-	while kegs.size() > int(more_charges()[1]) * int(h.loadout.r(1)["count"]):
+	if wears("camatch"):
+		kegs[-1]["t"] = float(own_u.N["wait"])
+	if own_u != null:
+		own_u.laid(kegs[-1])
+	while kegs.size() > maxi(int(more_charges()[1]) * int(h.loadout.r(1)["count"]), int(own_u.N["lie"]) if wears("camatch") else 0):
 		_boom(kegs.pop_front())
 	laid += 1
 	snd("cn_keg_down", "trapSet", 0.0)
@@ -294,6 +321,10 @@ func skids(secs: float) -> void:
 
 
 func _goes_on(dt: float) -> void:
+	if own_u == null and h.uniques != null and h.uniques.worn.any(func(id): return preload("res://scripts/heroes/new_uniques.gd").ALL.has(id)):
+		own_u = preload("res://scripts/heroes/cannoneer_own.gd").new(self)
+	if own_u != null:
+		own_u.step(dt)
 	for k in range(kegs.size() - 1, -1, -1):
 		if k >= kegs.size():
 			continue
@@ -328,10 +359,14 @@ func _goes_on(dt: float) -> void:
 
 
 ## (a keg blown sets off those its burst reaches, a moment after)
-func _boom(g: Dictionary, k := 1.0) -> void:
+func _boom(g: Dictionary, k := 1.0, wide := 0.0) -> void:
 	var at := Vector2(g["x"], g["y"])
-	var rad: float = keg_r() * float(h.loadout.r(1)["size"])
+	var rad: float = (wide if wide > 0.0 else keg_r()) * float(h.loadout.r(1)["size"])
 	blown += 1
+	if g.get("match", false):
+		k *= float(own_u.N["match"])
+	if own_u != null:
+		own_u.blast_at(at)
 	snd("cn_keg_blow", "trapBoom", 0.0)
 	h.kick(2.0)
 	_say({"t": "cnBoom", "x": at.x, "y": at.y, "r": rad, "keg": true})
@@ -357,6 +392,8 @@ func ring_r(step: int) -> float:
 
 
 func _go(step: int, from: Vector2, way: Vector2, spot: Vector2, frac: float, _first: bool) -> void:
+	if own_u != null and own_u.sails(step, spot, frac, _first):
+		return
 	if h.has("cnbroad"):
 		for k in 3:
 			var at: Vector2 = _reach_point(spot + way * 1.8 * (k - 1), 3.0, spot)
@@ -384,6 +421,8 @@ func _lands(b: Dictionary) -> void:
 	var rad := ring_r(step)
 	snd("cn_big_blow", "trapBoom", 0.0, "explode", linear_to_db(1.0))
 	h.kick(3.0 + step)
+	if own_u != null:
+		own_u.blast_at(at)
 	_say({"t": "cnBig", "x": at.x, "y": at.y, "r": rad, "n": step})
 	h.burst_from = [at, rad, 2.1]
 	last_big["hits"] = int(last_big.get("hits", 0)) + h._blast(2, at, rad, float(b["frac"]) * float(N["dmg"][step - 1]), "blast", true, -2.0)
@@ -400,6 +439,8 @@ func roll_kind() -> String:
 
 
 func roll_begins(mv: Dictionary) -> void:
+	if own_u != null:
+		own_u.strikes()
 	var free: bool = Aimed.FreeWords.on()
 	if h.has("cnleave") and (not free or charges[1] > 0):
 		# (THE ROLL IS FREE: it is one of his three)
@@ -436,6 +477,8 @@ func roll_goes(mv: Dictionary, _dt: float) -> void:
 
 
 func _gone() -> void:
+	if own_u != null:
+		own_u.clear()
 	kegs.clear()
 	balls.clear()
 
@@ -449,8 +492,28 @@ func colours() -> void:
 		h.art.relit(n, h.art.more["looks"][n])
 
 
+## (BEAR HUG: his arms are full; BIG MOUTH: there is room for one barrel in the gun)
+func _use_basic(at: Vector2) -> void:
+	if own_u == null or own_u.hug.is_empty():
+		super(at)
+
+
+func _use_skill(i: int, at: Vector2) -> void:
+	if own_u != null and (not own_u.hug.is_empty() or i == 1 and own_u.loaded > 0.0):
+		if own_u.hug.is_empty():
+			tell("Loaded")
+		return
+	super(i, at)
+
+
+## The picture of his hold in which he has the barrel up against his chest.
+const HUGS := 5
 ## (the barrel down, he takes his gun up again: seen out to its end where he stands)
 func own_picture(_moving: bool) -> Array:
+	# (BEAR HUG: the barrel against his chest, both arms round it)
+	if own_u != null and not own_u.hug.is_empty():
+		_shown = ["hold", HUGS]
+		return [Art.number("hold"), HUGS]
 	if not attack.is_empty() and int(attack["skill"]) == 1:
 		_tail = {"n": "hold", "at": _clock - float(attack["age"]) + float(attack["wind"])}
 	return []

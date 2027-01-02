@@ -107,7 +107,8 @@ func ended(broken: bool) -> void:
 func go(n: int, at: Vector2) -> void:
 	super(n, at)
 	_back = -h.face
-	_all = float(h.kit.N["back"][maxi(0, n - 1)])
+	# (GHOST SHIP: it is not his gun that speaks)
+	_all = 0.0 if h.kit.wears("caghost") else float(h.kit.N["back"][maxi(0, n - 1)])
 	_left = _all
 
 
