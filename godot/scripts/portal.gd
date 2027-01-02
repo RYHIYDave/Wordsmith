@@ -1528,6 +1528,9 @@ func _begin_home() -> void:
 		_sides[i] = hero._side
 	hero._turn(Vector2(0, 1))
 	hero._side = _sides[0]
+	if _hangs != null:
+		_hangs.done()
+		_hangs = null
 	if _flyer == null:
 		_flyer = Sprite2D.new()
 		_flyer.centered = false
@@ -1607,6 +1610,59 @@ func _list_of(side: int, name: String) -> Array:
 	return []
 
 
+## WHAT HANGS LOOSE ON HIM (the Brawler's headband, the Warrior's scarf; first/cloth.gd) flies home with him: in no picture of his, it is hung on this one as it is on him.
+class _Hangs extends RefCounted:
+	class Spot extends RefCounted:
+		var world := Vector2.ZERO
+	var him
+	var cloth
+	var back := Node2D.new()
+	var over := Node2D.new()
+	var at := Vector2.ZERO
+	func _init(first, on: Sprite2D) -> void:
+		him = load("res://scripts/first/first.gd").new()
+		him.h = Spot.new()
+		him.file = first.file
+		him.lists = first.lists
+		cloth = load("res://scripts/first/cloth.gd").new(him, first.file.d["cloth"])
+		back.show_behind_parent = true
+		back.draw.connect(func(): cloth.draw_on(back, at, 0, true); cloth.draw_on(back, at, 0))
+		over.draw.connect(func(): cloth.draw_on(over, at, 1))
+		on.add_child(back)
+		on.add_child(over)
+	func move(L: Dictionary, name: String, i: int, side: int, w: Vector2, big: float, at_: Vector2, dt: float, white: Color) -> void:
+		him.h.world = w
+		him.now = {"name": name, "i": i, "side": side, "L": L}
+		cloth.step(dt, side)
+		at = at_
+		for n in [back, over]:
+			n.scale = Vector2.ONE / big
+			n.self_modulate = white
+			n.queue_redraw()
+	func done() -> void:
+		# (the two hold each other)
+		cloth.first = null
+		cloth = null
+		for n in [back, over]:
+			if is_instance_valid(n):
+				n.queue_free()
+
+
+var _hangs: _Hangs = null
+
+
+func _hang(L, name: String, i: int, side: int, big: float, at_: Vector2) -> void:
+	var first = hero.first
+	if first == null or not first.file.d.has("cloth") or L.get("L") == null or not (L.L as Dictionary).has("room"):
+		if _hangs != null:
+			_hangs.done()
+			_hangs = null
+		return
+	if _hangs == null:
+		_hangs = _Hangs.new(first, _flyer)
+	_hangs.move(L.L, name, i, side, _flyer_at, big, at_, get_process_delta_time(), _flyer.self_modulate)
+
+
 func _fly_as(q: Dictionary, u: float) -> void:
 	var gone: bool = q.get("gone", false)
 	_flyer.visible = not gone
@@ -1634,7 +1690,8 @@ func _fly_as(q: Dictionary, u: float) -> void:
 		_flyer.visible = false
 		return
 	var n: int = L[0].count(side, L[1])
-	var g: Dictionary = L[0].frame(side, L[1], clampi(int(lerpf(q["a"], q["b"], u) * n), 0, n - 1))
+	var i_ := clampi(int(lerpf(q["a"], q["b"], u) * n), 0, n - 1)
+	var g: Dictionary = L[0].frame(side, L[1], i_)
 	preload("res://scripts/ink.gd").wear(_flyer, g["tex"])
 	var big: float = absf(float(g["scale"]))
 	# (turned in steps, as a drawn thing is; about his middle)
@@ -1651,6 +1708,7 @@ func _fly_as(q: Dictionary, u: float) -> void:
 	# (white as he leaves the light)
 	var glare := clampf(1.0 - _thrown / 0.14, 0.0, 1.0)
 	_flyer.self_modulate = Color.WHITE.lerp(Color(2.6, 3.0, 3.0), glare)
+	_hang(L[0], str(q["l"]), i_, side, big, -c + up.rotated(-_flyer.rotation))
 	if _lit:
 		# (the place's light as it lies on him where he lands, and the wheel's as it lies here, never as hard as the floor has it: it comes from behind; and his stand begins with its first
 		#  picture: the last of these)
