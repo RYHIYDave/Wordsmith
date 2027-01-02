@@ -295,3 +295,67 @@ func _f_clmarch(s: String) -> void:
 	await _play(0.3)
 	await _taps_(6, 4.6)
 	await _play(0.5)
+
+
+# --- the Gladiator ---
+
+func _carries(what: String) -> void:
+	h.kit.coming = {}
+	h.kit.catching = {}
+	h.kit.spears.clear()
+	h.kit.nets.clear()
+	h.kit.favour = 0.0
+	h.kit.arena = what
+
+
+func _f_glold(s: String) -> void:
+	_carries("trident")
+	var l := _ring(s, 3, 4.4, 30.0, 0.0, 0.0, 0.5)
+	await _play(0.3)
+	await _hold_(l[1].world, 1.3)
+	_put(s, _w(-1, 0.3), 4.2, 0.0, 3.0)
+	_put(s, _w(-1, 0.05), 4.6, 0.3, 3.0)
+	await _play_till(1.6, func(_t: float) -> bool:
+		if h.kit.arena != "" or h.kit.spears.is_empty():
+			return true
+		h.auto_dir = ((h.kit.spears[0]["at"] as Vector2) - h.world).normalized()
+		return false)
+	h.auto_dir = Vector2.ZERO
+	await _play(0.35)
+	await _hold_(h.world + _w(-1, 0.2) * 7.0, 1.6)
+
+
+func _f_glhaul(s: String) -> void:
+	_carries("net")
+	var l := _ring(s, 5, 3.3, 30.0, 0.0, 0.0, 0.9)
+	await _play(0.3)
+	await _hold_(l[2].world, 1.0)
+	await _go(1.3, _w(-1, 0.3))
+	await _go(0.8, _w(-0.2, -1))
+	h.kit.coming = {}
+	await _play(1.5)
+
+
+func _f_gldeath(s: String) -> void:
+	_carries("chain")
+	var l := _ring(s, 4, 3.0, 2.0, 0.0, 0.0, 1.4)
+	var m = l[1]
+	m.max_life *= 40.0
+	m.life = m.max_life
+	await _play(0.3)
+	await _hold_(m.world, 1.2)
+	await _go(0.9, _w(-1, 0.3))
+	await _play(0.3)
+	h._turn((m.world - h.world).normalized())
+	await _go(0.3, (m.world - h.world).normalized())
+	await _taps_(3, 1.8, m)
+
+
+func _f_gluproar(s: String) -> void:
+	_carries("")
+	h.kit.favour = h.kit.full_at()
+	_ring(s, 9, 3.4, 1.6, 0.0)
+	_ring(s, 5, 4.9, 1.4, 0.0, 0.3)
+	await _play(0.3)
+	await _hold_(h.world + _w(1, 0.4) * 2.0, 1.1)
+	await _play(3.6)
