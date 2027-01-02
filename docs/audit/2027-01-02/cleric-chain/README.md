@@ -8,7 +8,7 @@ The owner, of her film: “The mace chain gets pretty stiff after the swings.  B
 - `3_numbers.txt`: every list, before and now, and by each of the eight sides (`SIDES=1 npx tsx tools/first/cleric_chain.ts`).
 
 How: `src/art/first/cleric_chain.ts` works the chain out: five links and an iron head, with weight, the speed the blow leaves them, the fist's pull, the floor, her body and the shield. In the hit and the three
-pictures before it the iron is where it was keyed. New is one list, `settle` (36 pictures of her stand as it is), in which the iron swings out after every way into standing.
+pictures before it the iron is where it was keyed (the third blow's hit is its whole turn, pictures 10 to 13: let go from 13 on). New is one list, `settle` (36 pictures of her stand as it is), in which the iron swings out after every way into standing.
 
 How far the links lie off the straight line from haft to iron, dots, outside the hit and the three pictures before it (mean; and pictures under one dot):
 

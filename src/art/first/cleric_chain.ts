@@ -13,7 +13,7 @@ export interface Moment { s: Skeleton; tip: V3; iron: V3; out: number; shield: S
 /** The chain from the cap to the ring, then the head's middle; and how fast each goes. Her room. */
 export interface Hung { p: V3[]; v: V3[] }
 /** So many links, always; what she lets out besides is so much longer a chain with more of them (`cleric.ts` lays them along it). */
-export const LINKS = CF_FLAIL.links;
+export const LINKS: number = CF_FLAIL.links;
 const SUB = 20, HZ = 30 * SUB, DT = 1 / HZ, ROUNDS = 12;
 /** lengths a second each second: heavier than the world's, for a blow's rest is under a second long and the iron has to fall, swing back and be caught in it */
 const G = 1050;
