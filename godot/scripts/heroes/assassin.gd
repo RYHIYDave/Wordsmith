@@ -306,6 +306,7 @@ func _tap(b: int, from: Vector2, way: Vector2, to: Vector2, frac: float, n: int,
 		if _four:
 			_four = false
 			own_u.count["four"] += 1
+			frac *= float(own_u.N["four"])
 			_say({"t": "asFour", "x": from.x, "y": from.y, "dx": way.x, "dy": way.y})
 			for q in chain() - 1:
 				_stabs(q, from, way, to, frac * float(p[0]), n, first, int(p[1]))

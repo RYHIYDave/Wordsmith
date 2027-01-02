@@ -152,7 +152,7 @@ func _u_asbreath() -> void:
 	var a = _foe(Vector2(1.5, 0))
 	await _go(1.1)
 	await _tap(a.world, 0.2)
-	_line(_near(_share(a, 0), 4.0) and K.marks_on(a) == 4, "after 1.1 s: %.0f%%, %d marks" % [_share(a, 0) * 100, K.marks_on(a)])
+	_line(_near(_share(a, 0), 4.0 * K.own_u.N["four"]) and K.marks_on(a) == 4, "after 1.1 s: %.0f%%, %d marks" % [_share(a, 0) * 100, K.marks_on(a)])
 	var was: float = _share(a, 0)
 	await _tap(a.world, 0.2)
 	_line(_near(_share(a, 0) - was, 1.0), "the next at once: %.0f%%" % ((_share(a, 0) - was) * 100))

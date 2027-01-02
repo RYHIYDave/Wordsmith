@@ -35,6 +35,10 @@ func _three(small: Array, _large: String, room_: Vector2, _taps: int, black: Col
 	near = 2.5
 	_begin()
 	h.kit._habit = {"t": h.kit._anim_t, "wait": 1e9, "n": ""}
+	if M._arg("act") != "":
+		await call("_look_" + M._arg("act"), str(small[0]), _large, black)
+		M.get_tree().quit()
+		return
 	var said := func(what: String) -> void: print("FILM %.2f %s" % [(Engine.get_process_frames() - f0) / 30.0, what])
 	var ids: Array = Array(M._arg("worn").split(",")) if M._arg("worn") != "" else NU.of(h.cls).filter(func(id): return NU.ALL[id][2] == "mainhand")
 	var heard = load("res://scripts/sfx_log.gd").put_on(M, func() -> float: return (Engine.get_process_frames() - f0) / 30.0)
@@ -75,6 +79,58 @@ func _three(small: Array, _large: String, room_: Vector2, _taps: int, black: Col
 	black.visible = true
 	await M._wait(0.2)
 	M.get_tree().quit()
+
+
+# --- to look at, no film (`--act=marks`, `--act=fan`): pictures in the run's folder ---
+
+## THE ASSASSIN'S MARKS in the game's own size on thirty small ones and two large ones, one to ten of them, and close to.
+func _look_marks(s: String, large: String, black: ColorRect) -> void:
+	_cut(room)
+	for i in 30:
+		var a := i * 2.4
+		var m = _comes(s, h.world + Vector2.from_angle(a) * (1.3 + 0.62 * sqrt(float(i)) + (i % 3) * 0.3), 30.0, 0.0)
+		if m != null:
+			h.kit.mark(m, 1 + i % 10)
+	for i in 2:
+		h.kit.mark(_put(large, _w([1, -1][i], 0.5), 3.4, 0.0, 30.0), [10, 5][i])
+	black.visible = false
+	for z in [1.0, 2.5]:
+		near = z
+		h.look_zoom = z
+		h._cam.zoom = Vector2.ONE * z
+		await _play(0.7)
+		await _shot("marks_%d" % roundi(z * 10))
+
+
+## NINE SHEATHS from his eight sides, as he stands, walks and stabs, with five knives of nine, and nine.
+func _look_fan(s: String, _large_: String, black: ColorRect) -> void:
+	_cut(room)
+	M.loot.gear["mainhand"] = M.loot.unique_piece("assheaths")
+	M.loot.derive()
+	h.dress(M.loot.gear["mainhand"], M.loot.gear["offhand"])
+	h.talents_changed()
+	near = 2.5
+	h.look_zoom = near
+	h._cam.zoom = Vector2.ONE * near
+	black.visible = false
+	for i in 8:
+		var way := Vector2.from_angle(i * PI / 4.0)
+		h.kit.own_u.loaded = 9 if i % 2 else 5
+		h._turn(way)
+		await _play(0.5)
+		await _shot("fan_%d_stand" % i)
+		h.world = room
+		h._place()
+		await _play(0.4, func(_t: float) -> void: h.auto_dir = _on_screen(way))
+		await _shot("fan_%d_walk" % i)
+		h.auto_dir = Vector2.ZERO
+		h.touch_aim = {0: h.world + way * 1.6}
+		h.auto_attack = true
+		await _play(0.1)
+		h.auto_attack = false
+		await _shot("fan_%d_stab" % i)
+		await _play(0.4)
+		h.touch_aim = {}
 
 
 func _ring(s: String, n: int, off: float, life: float, pace := 0.0, from := 0.0, wide := TAU) -> Array:

@@ -7,7 +7,7 @@
 ##   SLOW KNIFE    his marks last and bleed (`_bleeds`).
 ##   NINE SHEATHS  his Deathblows, and his kills with Deathblow, are his knives (`loaded`); heroes/big/assassin.gd asks here whether and how many.
 ##   SHEARS        the last stab pays every mark within reach, as Deathblow pays one's (`shears`).
-##   HELD BREATH   his stab after a pause is all four of them.
+##   HELD BREATH   his stab after a pause is all four of them, each a little harder.
 ##   JADE MASK     an enemy with so many marks that stands further off looks about for him (`blind`).
 ##   INKFOOT       the way of his roll stays dark a while, and marks who stands in it (`strips`).
 ## What of it is seen: heroes/assassin_own_look.gd.
@@ -18,7 +18,7 @@ const N := {"still": 1.0, "walks": 2.0, "first": 5.0, "first_marks": 8,
 	"last": 12.0, "bleed": 0.1, "every": 0.5,
 	"sheaths": 9, "a_kill": 2, "knife": 1.2,
 	"shears_r": 3.0, "shears": 0.8,
-	"pause": 1.0,
+	"pause": 1.0, "four": 1.3,
 	"mask_marks": 3, "mask_far": 1.0,
 	"ink": 5.0, "ink_wide": 1.5, "ink_every": 1.0}
 

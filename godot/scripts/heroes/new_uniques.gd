@@ -20,7 +20,7 @@ const ALL := {
 	"asslow": ["Slow Knife", "assassin", "mainhand", "burningverse", ["Your marks last 12 seconds and bleed: each mark on an enemy deals 10% damage every second."]],
 	"assheaths": ["Nine Sheaths", "assassin", "mainhand", "burningverse", ["Dagger Storm has no cooldown and no charge, and throws the knives loaded in your cloak. Each Deathblow loads 1 knife and each enemy Deathblow kills loads 2 more, up to 9. Loaded knives deal 120% damage instead of 60%."]],
 	"asshears": ["Shears", "assassin", "mainhand", "burningverse", ["The 4th Stab of your combo also spends the marks on every enemy within 3m, for 80% damage each mark."]],
-	"asbreath": ["Held Breath", "assassin", "amulet", "prism", ["After 1 second without attacking, your next Stab lands all 4 blows of the combo at once."]],
+	"asbreath": ["Held Breath", "assassin", "amulet", "prism", ["After 1 second without attacking, your next Stab lands all 4 blows of the combo at once, for 30% more damage."]],
 	"asmask": ["Jade Mask", "assassin", "helm", "afterimage", ["Enemies with 3 or more marks cannot see you from farther than 1m. Bosses can."]],
 	"asink": ["Inkfoot", "assassin", "boots", "sprungheels", ["Your roll leaves a strip of shadow 1.5m wide for 5 seconds. Enemies standing in the shadow take 1 mark every second."]],
 	"sssingle": ["Single Chamber", "spellslinger", "mainhand", "poachersbow", ["Your wands hold 1 shot. Every Quickdraw fires both wands for 200% damage, and you reload after every shot."]],
