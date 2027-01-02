@@ -48,7 +48,7 @@ const NODES := {
 ## DRAWN NEW (first/first.gd, its switch): his tap has four blows, and ENCORE is the name of a move (six.gd FIRST): what that changes here.
 const FIRST := {
 	"glthird": {"text": "The 4th hit of each Thrust or Twin Cut combo deals 110% more damage."},
-	"glencore": {"name": "Curtain Call", "text": "After you hit with a weapon from the crowd, you win 33% favour."},
+	"glencore": {"name": "Thrown Roses", "text": "After you hit with a weapon from the crowd, you win 33% favour."},
 	"gltower": {"text": "With sword and shield, you take 25% less damage while you carry a weapon from the crowd."},
 	"glboth": {"text": "The 3rd hit of each Twin Cut combo hits every enemy around you."},
 }

@@ -30,7 +30,7 @@ Lethal | of Lethality | hit full: cull .35 | t: After a full wait, the hit kills
 Floodgate | of the Floodgate | use full: wave
 Skulking | of Skulking | hit full every=use: cloud secs=4 | b: hit full every=use: cloud secs=8 | bt: After a full wait, the Smoke Cloud lasts 8 seconds.
 Colossal | of the Colossal | live: size near=.05,.5
-Bonfire | of the Bonfire | live: burn_k near=.1,1 | b: live: zone_dps near=.1,1 | bt: Each enemy near you makes the Burning Ground deal 10% more damage, up to 100%.
+Torchlit | of Torchlight | live: burn_k near=.1,1 | b: live: zone_dps near=.1,1 | bt: Each enemy near you makes the Burning Ground deal 10% more damage, up to 100%.
 Snowbound | of the Snowbound | hit near=5 every=beat: chill .3 secs=2.5 to=me r=5
 Crackling | of Crackling | hit every=use: shock near=.5,5 whole r=5
 Verminous | of Vermin | hit near=5 every=use: dose 1 to=round r=2
@@ -102,7 +102,7 @@ Heartless | of the Heartless | more slowed: more 1 ; hit slowed: slowend
 Sprawling | of Sprawling | hit: slow .3 secs=2
 Preying | of Preying | count: copies_hind=1 ; more copy hind: more .5 | b: more copy hind: more .5 | bt: Shards deal 50% more damage to slowed or held enemies.
 Accursed | of the Accursed | foes hexed: slow .25 secs=.6 | bt: An enemy in the Hex Circle is also slowed by 25%.
-Numbing | of Numbness | critc still: crit .2
+Unfeeling | of the Unfeeling | critc still: crit .2
 Pillory | of the Pillory | all bound: more .25
 Soulless | of the Soulless | kill hind: souls 1 | b: kill hind: spirits 1 | bt: A slowed or held enemy killed raises 2 Spirits.
 Nailing | of Nailing | hit every=foe: bind .5 | bt: Each enemy hit is held for 0.5 seconds.
@@ -190,7 +190,7 @@ Follow-Through | of the Follow-Through | hit last every=use: line share=.6 len=4
 Carving | of Carving | hit last every=foe: bleedall
 Curtain Call | of the Curtain Call | hit last: cull .35 | t: The last hit of your combo kills an enemy under 35% life outright. Not bosses.
 Thumping | of Thumping | hit last every=use: wave share=.4 | t: The last hit of your combo releases a Shockwave for 40% of attack damage.
-Vanishing | of Vanishing | hit last every=use: cloud secs=3 | b: hit last every=use: cloud secs=7 | bt: The Smoke Cloud of the last hit of your combo lasts 7 seconds.
+Disappearing | of Disappearance | hit last every=use: cloud secs=3 | b: hit last every=use: cloud secs=7 | bt: The Smoke Cloud of the last hit of your combo lasts 7 seconds.
 Cornered | of the Cornered | count2: wait_rate near=.1,1
 Premeditated | of Premeditation | crit full alone: crit
 Opportunist | of the Opportunist | count: hind_wait=3 | b: critc hind: crit .2 | bt: Hits on a slowed or held enemy have 20% more critical chance.

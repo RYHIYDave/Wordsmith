@@ -43,7 +43,7 @@ Charging is left out: 28 words meld today with Charging, 27 without, and Chargin
 | Words | Name | What happens |
 |---|---|---|
 | Defiant + Power | **Colossal** Strike | Each enemy near you makes the area 5% larger, up to 50%. |
-| Defiant + Flame | **Bonfire** Strike | Each enemy near you makes the Burn 10% stronger, up to 100%. |
+| Defiant + Flame | **Torchlit** Strike | Each enemy near you makes the Burn 10% stronger, up to 100%. |
 | Defiant + Frost | **Snowbound** Strike | With 5 enemies near you, the hit Chills every enemy within 5m. |
 | Defiant + Lightning | **Crackling** Strike | For every 2 enemies near you, 1 more enemy is Shocked, up to 5. |
 | Defiant + Poison | **Verminous** Strike | With 5 enemies near you, the hit Poisons every enemy within 2m of the blow. |
@@ -125,7 +125,7 @@ Charging is left out: 28 words meld today with Charging, 27 without, and Chargin
 | Ruthless + Vast | **Sprawling** Strike | Every enemy hit is slowed by 30% for 2 seconds. |
 | Ruthless + Splitting | **Preying** Strike | Copies fly to slowed or held enemies first and deal 50% more damage. |
 | Ruthless + Hexing | **Accursed** Strike | A Hexed enemy is also slowed by 25%. |
-| Ruthless + Stilling | **Numbing** Strike | Hits on a Stilled enemy have 20% more critical chance. |
+| Ruthless + Stilling | **Unfeeling** Strike | Hits on a Stilled enemy have 20% more critical chance. |
 | Ruthless + Binding | **Pillory** Strike | A held enemy takes 25% more damage from all your attacks. |
 | Ruthless + Reaping | **Soulless** Strike | A slowed or held enemy killed leaves 2 souls. |
 | Ruthless + Piercing | **Nailing** Strike | Each enemy the hit goes through is held for 0.5 seconds. |
@@ -228,7 +228,7 @@ Charging is left out: 28 words meld today with Charging, 27 without, and Chargin
 | Finisher + Bleeding | **Carving** Strike | The last hit of your combo deals all of the Bleeding left on the enemy at once. |
 | Finisher + Culling | **Curtain Call** Strike | The last hit of your combo kills an enemy under 25% life outright. Not bosses. |
 | Finisher + Surging | **Thumping** Strike | The last hit of your combo releases a Shockwave. |
-| Finisher + Smoking | **Vanishing** Strike | The last hit of your combo leaves a Smoke Cloud for 3 seconds. |
+| Finisher + Smoking | **Disappearing** Strike | The last hit of your combo leaves a Smoke Cloud for 3 seconds. |
 
 ## The six and Finisher with each other (21)
 

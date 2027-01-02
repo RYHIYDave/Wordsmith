@@ -26,7 +26,7 @@ lurking	culling	Lethal	After a full wait, the hit kills an enemy under 30% life 
 lurking	surging	Floodgate	After a full wait, the attack releases a Shockwave.
 lurking	smoking	Skulking	After a full wait, the hit leaves a Smoke Cloud for 4 seconds.
 defiant	power	Colossal	Each enemy near you makes the area 5% larger, up to 50%.
-defiant	fire	Bonfire	Each enemy near you makes the Burn 10% stronger, up to 100%.
+defiant	fire	Torchlit	Each enemy near you makes the Burn 10% stronger, up to 100%.
 defiant	frost	Snowbound	With 5 enemies near you, the hit Chills every enemy within 5m.
 defiant	lightning	Crackling	For every 2 enemies near you, 1 more enemy is Shocked, up to 5.
 defiant	poison	Verminous	With 5 enemies near you, the hit Poisons every enemy within 2m of the blow.
@@ -98,7 +98,7 @@ ruthless	fleeting	Heartless	The hit ends the slow on the enemy and deals 100% mo
 ruthless	vast	Sprawling	Every enemy hit is slowed by 30% for 2 seconds.
 ruthless	splitting	Preying	Copies fly to slowed or held enemies first and deal 50% more damage.
 ruthless	hexing	Accursed	A Hexed enemy is also slowed by 25%.
-ruthless	stilling	Numbing	Hits on a Stilled enemy have 20% more critical chance.
+ruthless	stilling	Unfeeling	Hits on a Stilled enemy have 20% more critical chance.
 ruthless	binding	Pillory	A held enemy takes 25% more damage from all your attacks.
 ruthless	reaping	Soulless	A slowed or held enemy killed leaves 2 souls.
 ruthless	piercing	Nailing	Each enemy the hit goes through is held for 0.5 seconds.
@@ -186,7 +186,7 @@ finisher	piercing	Follow-Through	The last hit of your combo goes on through ever
 finisher	bleeding	Carving	The last hit of your combo deals all of the Bleeding left on the enemy at once.
 finisher	culling	Curtain Call	The last hit of your combo kills an enemy under 25% life outright. Not bosses.
 finisher	surging	Thumping	The last hit of your combo releases a Shockwave.
-finisher	smoking	Vanishing	The last hit of your combo leaves a Smoke Cloud for 3 seconds.
+finisher	smoking	Disappearing	The last hit of your combo leaves a Smoke Cloud for 3 seconds.
 lurking	defiant	Cornered	Each enemy near you makes the wait grow 10% faster, up to 100%.
 lurking	dueling	Premeditated	After a full wait, a hit on a boss or an enemy standing alone is critical.
 lurking	ruthless	Opportunist	On a slowed or held enemy, the hit counts as 3 seconds of waiting at least.

@@ -24,6 +24,10 @@ for f in glob.glob(G + '**/*.gd', recursive=True):
     what = 'boss' if 'boss' in f else 'talent or attack' if 'heroes' in f or 'talent' in f else 'item' if 'unique' in f else ''
     if what or re.search(r'loot|items|free_roll|hold_rings|monster|roll', f):
         for n in re.findall(r'"(?:name|title)": "([^"]+)"', open(f, encoding='utf-8').read()): add(n.title() if n.isupper() else n, what or 'item or monster')
+    # (the trees of the six and the Demon are lists: "clnumb": ["Numbing", ...; a path of theirs, THE BONFIRE, without its THE)
+    if 'tree' in f:
+        x = open(f, encoding='utf-8').read()
+        for n in re.findall(r'"\w+": \["([^"]+)"', x) + [q.title().removeprefix('The ') for q in re.findall(r'"name": "([^"]+)"', x)]: add(n, 'talent')
 for f in glob.glob(A + '**/*.json', recursive=True):
     if re.search(r'unique|boss|monsters', f) and 'figures' not in f:
         try: walk(json.load(open(f, encoding='utf-8')), 'unique or monster')
