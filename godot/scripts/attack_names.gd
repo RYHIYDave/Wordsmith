@@ -32,7 +32,7 @@ const FRONT := {
 	"flurry": ["Flurrying"], "bloodlust": ["Bloodthirsty"], "conduit": ["Conducting"], "marrow": ["Marrow-Deep"], "quickfuse": ["Quick-Fused"], "needle": ["Needling"],
 	"fortress": ["Fortified"], "cinderward": ["Cinder-Warded"], "blink": ["Blinking"], "cataclysm": ["Cataclysmic"], "miasma": ["Miasmic"],
 	"inferno": ["Infernal"], "icebreaker": ["Icebreaking"], "redoubt": ["Redoubtable"], "bloodbloom": ["Bloodblooming"], "lancet": ["Lancing"],
-	"carapace": ["Carapaced"], "riposte": ["Riposting"], "vendetta": ["Vengeful"], "sanctuary": ["Sanctified"], "whipcrack": ["Whipcracking"],
+	"carapace": ["Carapaced"], "riposte": ["Riposting"], "vendetta": ["Avenging"], "sanctuary": ["Sanctified"], "whipcrack": ["Whipcracking"],
 	"maw": ["Devouring"], "sump": ["Swamping"], "doom": ["Doom", "Dooming", "Doomed"], "timeslip": ["Timeslipping"], "firetrap": ["Fire-Trapping"], "coven": ["Witching"],
 	"constellation": ["Star-Linked"], "witchknot": ["Witch-Knotted"], "gullet": ["Gulping"], "harpoon": ["Harpooning"], "haven": ["Sheltering"], "refrain": ["Echoing"],
 	"evileye": ["Evil-Eyed"], "talisman": ["Talismanic"], "pall": ["Darkening"], "slowfuse": ["Slow-Fused"], "doldrums": ["Becalming"], "thrall": ["Enthralling"],
@@ -111,6 +111,9 @@ static func front(w: String, name := "") -> String:
 	var own := str(W.word(w)["front"])
 	# (a word of rank II that says so in front goes on saying it)
 	var two := " II" if own.ends_with(" II") else ""
+	# (VENDETTA is Avenging only while the six words are on, one of which is called Vengeful: hero_words.gd)
+	if base == "vendetta" and not load("res://scripts/hero_words.gd").switched():
+		return "Vengeful" + two
 	if name != "":
 		var key := base + " " + name.capitalize()
 		if PAIRS.has(key):

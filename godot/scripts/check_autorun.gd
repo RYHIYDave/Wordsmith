@@ -82,6 +82,18 @@ func run(main, hero, d: String) -> void:
 			load("res://scripts/heroes/six_arms.gd").arm(M.loot, OS.get_environment("WS_ARMS"))
 			M.loot.derive()
 			h.dress(M.loot.gear["mainhand"], M.loot.gear["offhand"])
+		# (WS_AUTORUN_WORDS=<move 0 to 2>:<in front>:<behind>, more with commas: these on his moves, all his slots open)
+		if OS.has_environment("WS_AUTORUN_WORDS"):
+			M.loot.level = 30
+			M.loot.ring_lit = true
+			M.loot.derive()
+			h.loadout.set_level(30, true)
+			for q in OS.get_environment("WS_AUTORUN_WORDS").split(",", false):
+				var w: PackedStringArray = q.split(":")
+				print("AUTORUN WORDS on move %s: %s in front '%s', %s behind '%s'" % [w[0], w[1], h.loadout.put(int(w[0]), "front", w[1]), w[2], h.loadout.put(int(w[0]), "behind", w[2])])
+			h.loadout.refresh()
+			h.talents_changed()
+			print("AUTORUN WORDS his move reads: %s" % [h.loadout.r(int(OS.get_environment("WS_AUTORUN_WORDS")[0])).get("lines", [])])
 		var r := await _play(f, k)
 		if OS.has_environment("WS_ARMS"):
 			print("AUTORUN in his hands: %s, his way %s" % [M.loot.gear["mainhand"].get("kind", "?"), h.kit.arms()])
@@ -471,6 +483,7 @@ func _play(f: int, life_k: float) -> Dictionary:
 					print("AUTORUN   (as he strikes in vain: the ground under him walkable %s, room for him %s, a shot's way there %s, held %.1f, rooted %.1f, life %.0f)" % [M.map.walkable(floori(h.world.x), floori(h.world.y)), M.map.fits(h.world.x, h.world.y, h.RADIUS), h.shot_clear(h.world.x, h.world.y), h.held, h.root_t, h.life])
 					if vain <= 3:
 						M._snap(dir + "/vain_%s_f%d_%d.png" % [h.cls, f, vain])
+					print("AUTORUN   (and the one he strikes at: the ground under it walkable %s, a shot's way there %s, %.2f off, it can be struck %s)" % [M.map.walkable(floori(target.world.x), floori(target.world.y)), h.shot_clear(target.world.x, target.world.y), h.world.distance_to(target.world), M._monsters.strike_target(h.world, h.face, 2.0) != null])
 					print("AUTORUN   struck in vain on floor %d at %s at %s at %s (%.1f of %.1f), %s%s%s" % [f, h.world, target.def.get("name", "?") if target.get("def") is Dictionary else "?", target.world, target.life, target.max_life,
 						target.state, ", he waits" if target.waits else "", ", shut in" if M._monsters.shut_in(target) else ""])
 					# (twice in vain at the same one: let be for good)

@@ -13,6 +13,22 @@ static var _pair := {}
 static func data() -> Dictionary:
 	if _d.is_empty():
 		_d = JSON.parse_string(FileAccess.get_file_as_string(FILE))
+		# (THE MELDS OF THE SIX WORDS AND FINISHER, hero_melds.gd: of both their words' materials, done both their ways; only with the six words' switch on)
+		var HM := load("res://scripts/hero_melds.gd")
+		for k in HM.order():
+			var of: Array = HM.T()["of"][k].duplicate()
+			of.sort()
+			var mats: Array = []
+			var ways: Array = []
+			for w in of:
+				for x in _d["words"].get(w, [[], []])[0]:
+					if not mats.has(x):
+						mats.append(x)
+				for x in _d["words"].get(w, [[], []])[1]:
+					if not ways.has(x):
+						ways.append(x)
+			mats.sort()
+			_d["melds"][k] = [mats, ways.slice(0, 2), of, []]
 		for k in _d["melds"]:
 			_pair["+".join(_d["melds"][k][2])] = k
 	return _d

@@ -1973,6 +1973,10 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 	# (THE CITY'S WORDS: HEXING, cursed, it takes more from everything)
 	if hex_t > 0.0 and hex_more > 0.0:
 		dmg = maxf(1.0, roundf(dmg * (1.0 + hex_more)))
+	# (UNHOLY behind: in his pool of blood, more from everything: hero_words.gd)
+	var pooled: float = preload("res://scripts/hero_words.gd").more_on(self, dot or poison, el)
+	if pooled > 1.0:
+		dmg = maxf(1.0, roundf(dmg * pooled))
 	# (BURNING'S OWN, words.gd BURN_MORE: a burning enemy takes more from every fire hit; not from the burning itself. The Mage's
 	# with Hearth and the Warlock's alone, his on what burns in his hellfire too: words.gd BURN_HEARTH)
 	var bm: float = Words.burn_more(mgr.hero if mgr != null else null)

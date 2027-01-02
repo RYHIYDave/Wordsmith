@@ -177,7 +177,9 @@ func _step_in(id: String, a: Vector2) -> float:
 		var d: Vector2 = o.world - h.world
 		if d.dot(a) > 0.0 and absf(d.cross(a)) <= o.r + 0.35:
 			near = minf(near, d.dot(a) - o.r)
-	return clampf((near + 0.15 - (float(R[id]["force"]["reach"]) + B6.BREADTH - goes)) / goes, 0.0, 1.0)
+	# (a word that makes his blows smaller, Precise, shortens this one too, `_strike`: he steps in for what it has lost, or it would end before one who stands close)
+	var size: float = minf(1.0, maxf(0.1, float(h.loadout.r(0 if is_punch(id) else 1).get("size", 1.0))))
+	return clampf((near + 0.15 - (float(R[id]["force"]["reach"]) * size + B6.BREADTH - goes)) / goes, 0.0, 1.0)
 
 
 ## (THE BRAWLER'S COMBOS) Whether the blow being played is its row's last.
