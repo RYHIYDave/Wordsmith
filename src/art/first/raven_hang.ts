@@ -24,8 +24,8 @@ const BELL = [15, 19, 24, 28, 31, 32, 31, 28, 24, 19, 15];
 const level = (deg: number): V3 => [Math.cos(deg * D), Math.sin(deg * D), 0];
 /** The way her breast looks over the floor. Turned over (the roll, the fall) it is the way she goes: tipped past the level her breast looks back, and all that hangs on her would change sides in one picture. */
 const ahead = (s: Sk): V3 => { const f = s.trunk[0]; return s.q.over ? level(s.q.yaw + s.q.twist) : norm([f[0], f[1], 0], [1, 0, 0]); };
-/** HER TRAIN: which way each great end lies (degrees from straight behind her, to her left more) and how long it is: a whole fan behind her, the same from both sides. */
-const TRAIN = [[86, 48], [60, 62], [37, 70], [14, 72], [-9, 69], [-33, 64], [-58, 56], [-82, 45]] as const;
+/** HER TRAIN: which way each great end lies (degrees from straight behind her, to her left more) and how long it is: a whole fan behind her from side to side, long and less long by turns. */
+const TRAIN = [[88, 46], [70, 57], [53, 66], [36, 62], [19, 73], [2, 64], [-15, 70], [-32, 61], [-50, 63], [-67, 54], [-84, 44]] as const;
 export interface Lay { lines: V3[][]; outs: V3[][]; tail: Plume[] }
 export function capeAt(s: Sk): Lay {
   const q = s.q, [f, l, u] = s.trunk, F = ahead(s), L: V3 = [-F[1], F[0], 0], hf = s.hips[0], hF = q.over ? level(q.yaw) : norm([hf[0], hf[1], 0], [1, 0, 0]), hL: V3 = [-hF[1], hF[0], 0], lines: V3[][] = [], outs: V3[][] = [], arms = armOut(s);
@@ -39,7 +39,7 @@ export function capeAt(s: Sk): Lay {
     const phi = ((e > 0 ? mixn(40, -58, mine) : mixn(84, -24, mine)) + q.wu) * D, side = norm(way(-0.22 - 0.35 * mine, e, 0)), torn = norm(at3(mul(side, Math.cos(phi)), [0, 0, 1], Math.sin(phi))), span = 70 - 24 * Math.abs(mine - 0.25) ** 1.2, bow = norm(at3(mul(torn, -0.1), [0, 0, 1], 1, side, 0.3));
     const line: V3[] = [root], out: V3[] = [norm(add(round, [0, 0, 0.5]))];
     for (let k = 1; k <= DEEP; k++) {
-      const v = k / DEEP, r = mixn(0, 1, v ** 1.35), z = root0[2] - drop * (v < 0.15 ? v * 0.8 : 0.12 + (v - 0.15) * 1.035), bulge = 4.4 * Math.sin(Math.PI * Math.min(1, v * 1.15)) + 2.2 * Math.min(1, v * 5), shut: V3 = [mixn(root0[0], foot[0], st ? mixn(r, v, st) : r) + round[0] * bulge, mixn(root0[1], foot[1], r) + round[1] * bulge, Math.max(0.9, z)];
+      const v = k / DEEP, r = mixn(0, 1, v ** 1.15), z = root0[2] - drop * (v < 0.15 ? v * 0.8 : 0.12 + (v - 0.15) * 1.035), bulge = 1.6 * Math.sin(Math.PI * Math.min(1, v * 1.15)) + 2.0 * Math.min(1, v * 5), shut: V3 = [mixn(root0[0], foot[0], st ? mixn(r, v, st) : r) + round[0] * bulge, mixn(root0[1], foot[1], r) + round[1] * bulge, Math.max(0.9, z)];
       const a = sub(shut, root0), b = at3(mul(torn, span * v), bow, 7 * Math.sin(Math.PI * v) - 7 * v * v), m = mul(slerpish(norm(a), norm(b), open), mixn(len(a), len(b), open));
       // (the slow wave that runs down it as she glides)
       const sway = q.wv * 0.8 * v ** 1.4 * (1 - open) * Math.sin(q.wp * D - v * 4.2 + c * 0.22), heave = q.wv * 0.45 * v ** 1.6 * (1 - open) * (1 + Math.sin(q.wp * D - v * 4.2 + 1.9 + c * 0.3)), /* (and its two sides beat slowly out and in, so that one sees from before and behind too that she moves) */ beat = q.wv * 1.5 * v ** 1.2 * (1 - open) * st * Math.abs(si) ** 0.6 * Math.sign(si) * (0.75 + Math.sin(q.wp * D - v * 2.6 + (si > 0 ? 0 : 1.1))), a1 = at3(add(root, m), hL, sway + beat, [0, 0, 1], heave);
@@ -47,7 +47,7 @@ export function capeAt(s: Sk): Lay {
     }
     lines.push(line); outs.push(out);
   }
-  // HER TRAIN: eight great ends wide over the floor behind her
+  // HER TRAIN: eleven great ends wide over the floor behind her
   // (what lies on the floor stays where it lies as she turns on the spot: only a third of a turn goes into it)
   const tail: Plume[] = [], ty = s.q.yaw * 0.3 * D, tF: V3 = s.q.over ? hF : [Math.cos(ty), Math.sin(ty), 0], tL: V3 = s.q.over ? hL : [-tF[1], tF[0], 0];
   const end = (name: string, deg: number, long: number, z0: number, wide: number, k: readonly number[], off: number, down: boolean): void => {
@@ -56,9 +56,9 @@ export function capeAt(s: Sk): Lay {
     const w = (v: number, p: number): [number, number] => [q.wv * 1.1 * v * Math.sin(q.wp * D - v * 4.6 + deg * 0.02), q.wv * 0.5 * v * (1 + Math.sin(q.wp * D - v * 4.6 + 1.9 + deg * 0.03)) - z * p], pt = (v: number, p: number): V3 => { const [a1, b1] = w(v, p); return at3(at3(r, d, long * v), tL, a1, [0, 0, 1], b1); };
     tail.push({ name, down, wide, up: norm(at3([0, 0, 1], d, 0.3)), line: [r, pt(0.24, k[0]), pt(0.58, k[1]), pt(1, k[2])] });
   };
-  TRAIN.forEach(([deg, long], i) => end(`train${i}`, deg, long, 42, 8, [0.55, 0.93, 0.93], 2, false));
+  TRAIN.forEach(([deg, long], i) => end(`train${i}`, deg, long, 44, 7.5, [0.42, 0.84, 0.95], 2, false));
   // (and over them a shorter row, each between two)
-  TRAIN.slice(1).forEach(([deg, long], i) => end(`trainc${i}`, (deg + TRAIN[i][0]) / 2, (long + TRAIN[i][1]) * 0.31, 46, 7.5, [0.42, 0.8, 0.86], 2, false));
+  TRAIN.slice(1).forEach(([deg, long], i) => end(`trainc${i}`, (deg + TRAIN[i][0]) / 2, (long + TRAIN[i][1]) * 0.31, 48, 7.5, [0.3, 0.66, 0.84], 2, false));
   return { lines, outs, tail };
 }
 const along = (l: readonly V3[], v: number): V3 => { const x = clamp(v) * (l.length - 1), i = Math.min(l.length - 2, Math.floor(x)); return add(mul(l[i], 1 - (x - i)), mul(l[i + 1], x - i)); };
@@ -75,7 +75,7 @@ export function tilesOn(lines: readonly (readonly V3[])[], outs: readonly (reado
     // (between her two wings is nothing when they are open)
     if (i === LEFTS - 1 && k > 0 && k < 1 && Math.max(q.wl, q.wr) > 0.3) continue;
     const at = (v: number): V3 => add(mul(along(lines[i], v), 1 - k), mul(along(lines[i + 1], v), k)), o = (v: number): V3 => norm(add(mul(along(outs[i], v), 1 - k), mul(along(outs[i + 1], v), k)), [0, 0, 1]), a = a0, b = clamp((edge ? mixn(0.97, b0, here) : b0) + 0.05 * (rnd(c * 2, r + 1) - 0.5) * (r < 2 ? 1 : 0) - (r === 2 ? 0.04 * (c % 3) + here * (main ? 0 : 0.1) : 0)), mid = (a + b) / 2, gap = len(sub(along(lines[i], mid), along(lines[i + 1], mid))), lift = (2 - r) * 1.3 + 0.5;
-    out.push({ name: `wing${i < LEFTS - (k ? 1 : 0) ? 'L' : 'R'}${r}${Math.round(c * 2)}`, wing: true, down: false, wide: main ? mixn(clamp(gap * 1.7, least, most), clamp(gap * 0.5, 3.4, 4.8), here) : 4.4 * Math.min(1, here * 1.6), up: o(mid), line: [0, 0.34, 0.68, 1].map((v) => { const z = mixn(a, b, v); return at3(at(z), o(z), lift * (1 - 0.35 * v) + (r < 2 ? 1.8 * v ** 3 * (1 - here) : 0)); }) });
+    out.push({ name: `wing${i < LEFTS - (k ? 1 : 0) ? 'L' : 'R'}${r}${Math.round(c * 2)}`, wing: true, down: false, wide: main ? mixn(clamp(gap * 1.7, least, most), clamp(gap * 0.5, 3.4, 4.8), here) : 4.4 * Math.min(1, here * 1.6), up: o(mid), line: [0, 0.34, 0.68, 1].map((v) => { const z = mixn(a, b, v); return at3(at(z), o(z), lift * (1 - 0.35 * v) + (r < 2 ? 3.2 * v ** 4 * (1 - here) : 0)); }) });
   } });
   return out;
 }
