@@ -23,6 +23,9 @@ func _still() -> void:
 		M.prison_anew.cloudy = 1.01
 		M.prison_anew.gloom_every = 0.0
 		M.prison_anew.gloom = 0.0
+	if M._arg("mended") == "1":
+		_stands_off = _stands_off.lerp(_looks_to, 0.12)
+		h.lean = _stands_off
 	# (slowed for the eye: kept so after a blow has held the game still, fx.gd)
 	if _pace < 1.0 and Engine.time_scale > _pace:
 		Engine.time_scale = _pace
@@ -296,6 +299,9 @@ func _three(small: Array, large: String, room_: Vector2, _taps: int, black: Colo
 ## without the laugh; then the crowd.
 const SLOW := 0.34
 var _pace := 1.0
+## (how far the picture stands off him, toward where his shots strike)
+var _looks_to := Vector2.ZERO
+var _stands_off := Vector2.ZERO
 func _once(nth: int, at: Vector2, secs: float) -> void:
 	h.kit.blow = (nth + h.kit.chain() - 1) % h.kit.chain()
 	h.kit.swing_t = 0.0
@@ -310,10 +316,12 @@ func _mended(small: Array, black: ColorRect, f0: int) -> void:
 	var said := func(what: String) -> void: print("FILM %.2f %s" % [(Engine.get_process_frames() - f0) / 30.0, what])
 	# (his moves alone nearer than the crowd)
 	_how_near = 3.0
+	_looks_to = Vector2(52, 20)
+	_stands_off = _looks_to
 	h.world = M._free_near(room)
 	h._place()
 	h._turn(side)
-	_comes(_small, h.world + side * 4.2, 400.0, 0.0)
+	_comes(_small, h.world + side * 2.9, 400.0, 0.0)
 	await M._wait(0.1)
 	black.visible = false
 	var heard = load("res://scripts/sfx_log.gd").put_on(M, func() -> float: return (Engine.get_process_frames() - f0) / 30.0)
@@ -329,14 +337,17 @@ func _mended(small: Array, black: ColorRect, f0: int) -> void:
 	await _play(0.35)
 	for nth in 2:
 		for slow in [false, true]:
-			var at: Vector2 = h.world + side * 4.0
+			var at: Vector2 = h.world + side * 2.8
 			said.call("shot %d%s" % [nth + 1, ", slow" if slow else ""])
 			_pace = SLOW if slow else 1.0
+			# (he has gone a step back with each: the picture goes on with his foe)
+			_looks_to = Vector2(52.0 + 12.0 * nth + 4.0 * float(slow), 22.0)
 			await _once(nth, at, 0.95 if slow else 1.3)
 	_pace = 1.0
 	_clear()
 	_knows(["cnkick"])
 	# (all of his leap in the picture)
+	_looks_to = Vector2.ZERO
 	_how_near = 2.0
 	for slow in [false, true]:
 		said.call("belly flop%s" % (", slow" if slow else ""))
@@ -347,18 +358,21 @@ func _mended(small: Array, black: ColorRect, f0: int) -> void:
 	_pace = 1.0
 	_how_near = 2.0
 	said.call("broadside")
-	_crowd(small, 4, 4.8, 5.6, 0.8, 0.3, side, 0.1)
+	# (the picture stands a little toward where it strikes: all of each blast is in it)
+	_looks_to = Vector2(84, 20)
+	_crowd(small, 4, 3.0, 3.8, 0.8, 0.2, side, 0.14)
 	h._turn(side)
 	await _play(0.15)
-	await _broadside(h.world + side * 4.6, 1.95, Vector2.ZERO, 2.3)
+	await _broadside(h.world + side * 3.5, 1.35, Vector2.ZERO, 2.3)
 	said.call("the crowd")
 	_clear()
-	_crowd(small, 12, 5.0, 7.6, 0.8, 1.1, side, 0.24)
+	_looks_to = Vector2(60, 16)
+	_crowd(small, 12, 4.4, 6.4, 0.8, 1.0, side, 0.22)
 	h._turn(side)
 	await _play(0.25)
 	await _shoots(5, 5.0, true)
 	h.roll.waits.clear()
-	h.auto_roll = h.world + side * 4.0
+	h.auto_roll = h.world + side * 3.6
 	await _play(1.3)
 	h.auto_dir = Vector2.ZERO
 	said.call("end")

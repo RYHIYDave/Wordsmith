@@ -1,4 +1,4 @@
-cannoneer.mp4   23.2 s, 12.5 MB. 0:00 shot 1, then at a third of its pace; 0:04 shot 2, the same; 0:08 the belly flop, then at half pace; 0:12 Broadside, its end without the laugh; 0:17 a crowd.
+cannoneer.mp4   22.6 s, 12.4 MB. 0:00 shot 1, then at a third of its pace; 0:04 shot 2, the same; 0:08 the belly flop, then at half pace; 0:12 Broadside (its second step, so that all of its blast is in the picture), its end without the laugh; 0:16 a crowd.
    made by: LAYING=floor6v3 FLOOR=floor6 SPOT=60,77 tools/first/cannoneer_film.sh <out> --mended=1 --heroesfirst=cannoneer
 firstcheck 10 of 10 (his shot lands 6 pictures sooner than today, agreed; pace, harm, reach, steps the same)      heroes6: talents 24 of 24, rules 16 of 16, hands 6 of 6      freeroll 3 of 3
 heroes6 hits: 3 of 5 lines wrong: Broadside's two are so without the new figure too; "tap3" is a third shot he no longer has (it is his first again). The check reads the old picture's number.
@@ -8,3 +8,6 @@ Packed tree, every move: 0 missing, 0 script errors, nothing grey. (The tree the
 FORCE CARDS, the body alone: hold_boot PASS 9 of 9. The two shots FAIL on the wind-up and strike rows (agreed: nothing moves before the flash), and shot 1 also on followPath 1.09, today's 1.51.
    big_go: followPath 0.89, today's 1.07, strikeFrames 3, today's 1; big_go_3: strikeFrames 3, today's 1; both: the fastest step is the recoil, after the shot. Their motion was not changed now but for the left arm of big_go_3.
 Flow (cannoneer_flow.ts): 94 pictures, asked were 93.
+AFTER THE FIRST FILM: the ring out of the gun's mouth is a thin ragged hoop of the ball's own smoke, frayed away in six pictures (flash1..3, 7 pictures each, were 12); Broadside's blast painted new, a list a step (blast1..3, 13 pictures, 0.82 s):
+   burnt smoke in three tones (#8a7c98 #5d4f70 #3d3253), its fire out first; 2.5 MB at most, taken in when shown. cannoneer_fx 7.3 MB in all, none held. firstcheck again 10 of 10; 0 script errors. The packed tree was not run again with these.
+   NOT TOUCHED: the blast of his BARREL is still the old painting, with the same black strips.

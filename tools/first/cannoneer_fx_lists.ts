@@ -1,5 +1,5 @@
 // WHAT THE CANNONEER'S POWDER DOES, AS LISTS FOR THE GAME (tools/first/bake.ts cannoneer_fx; painted by tools/first/cannoneer_fx.ts; laid by godot/scripts/first/cannoneer.gd).
-import { POWER, STRIKE_T, ball, broken, heel, muzzle, strike, wake } from './cannoneer_fx';
+import { BLAST_T, POWER, STRIKE_T, ball, blast, broken, heel, muzzle, strike, wake } from './cannoneer_fx';
 import type { Pic } from './cannoneer_fx';
 import { CF_SPIN, cfStuffs, layCfBarrel } from '../../src/art/first/cannoneer';
 import type { CfSide } from '../../src/art/first/cannoneer';
@@ -22,12 +22,14 @@ function barrel(side: CfSide, i: number): Pic {
   return { w: W, h: H, ax, ay, d: px.d as unknown as Uint8ClampedArray };
 }
 const lists: Record<string, FirstList> = {
-  flash1: by(12, 30, (s, i) => muzzle(s, i, 1, 5)), flash2: by(12, 30, (s, i) => muzzle(s, i, 1.3, 11)), flash3: by(12, 30, (s, i) => muzzle(s, i, 1.6, 17)),
+  flash1: by(7, 30, (s, i) => muzzle(s, i, 1, 5)), flash2: by(7, 30, (s, i) => muzzle(s, i, 1.3, 11)), flash3: by(7, 30, (s, i) => muzzle(s, i, 1.6, 17)),
   ball_hot: by(4, 30, (s, i) => ball(s, i, 0.9 - i * 0.24)), ball: by(8, 24, (s, i) => ball(s, i, 0)), ball_big: by(8, 24, (s, i) => ball(s, i, 0, 15)),
   wake0: by(8, 20, (s, i) => wake(s, 0, i)), wake1: by(8, 20, (s, i) => wake(s, 1, i)), wake2: by(8, 20, (s, i) => wake(s, 2, i)), heel: by(10, 24, heel),
   strike1: once(9, 20, (i) => strike(i, 3, true)), strike2: once(9, 20, (i) => strike(i, 8, true)),
+  // (Broadside's, a list for each of its three steps, as wide as its harm: heroes/cannoneer.gd `round`, 2, 3 and 4 tiles; the last one's stands a little inside its ring)
+  blast1: once(BLAST_T.length, 20, (i) => blast(i, 120, 21)), blast2: once(BLAST_T.length, 20, (i) => blast(i, 176, 34)), blast3: once(BLAST_T.length, 20, (i) => blast(i, 230, 47)),
   broken1: once(1, 1, () => broken(4, 0.72, 0.6)), broken2: once(1, 1, () => broken(5, 0.84, 0.7)),
   burnt1: once(1, 1, () => broken(4, 0.72, 1, false)), burnt2: once(1, 1, () => broken(5, 0.84, 1, false)),
   barrel: by(BARREL_N, 1, barrel),
 };
-export const HERO: FirstHero = { hero: 'cannoneer_fx', tall: 0, lists, more: { strike: STRIKE_T.slice(0, 9), power: POWER.map((c) => `${c}ff`) } };
+export const HERO: FirstHero = { hero: 'cannoneer_fx', tall: 0, lists, more: { strike: STRIKE_T.slice(0, 9), blast: BLAST_T, power: POWER.map((c) => `${c}ff`) } };

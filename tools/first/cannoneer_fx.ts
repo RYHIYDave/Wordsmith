@@ -18,6 +18,8 @@ const hex = (h: string): C3 => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 
 export const POWER = ['#fdfffe', '#d9fffb', '#8bf4f3', '#3ddce9', '#1d86a5', '#105f7d'];
 export const FIRE = POWER.map(hex);
 export const SMOKE = ['#e6dcd6', '#b9adb6', '#83778f', '#544867', '#352b4a'].map(hex);
+/** The smoke of Broadside's blast, burnt: three clear tones of grey violet, the lightest where the light falls on it; never black. */
+export const BURNT = ['#8a7c98', '#5d4f70', '#3d3253'].map(hex);
 export const DUST = ['#d8c8b4', '#a8968e', '#776878', '#4c415c'].map(hex);
 export const STONE = ['#d2ccd6', '#9a93a6', '#625b74', '#3a3350', '#221c38'].map(hex);
 
@@ -39,7 +41,7 @@ export type Cam = (p: V3) => V3;
 export function camOf(side: CfSide): Cam { const st = turnedStage(stage('front', 0, 0), CF_SPIN[side]); return (p) => { const [x, y] = st.at(p); return [x, y, st.near(p)]; }; }
 
 /** One lump: where on the picture (from the anchor) and how near, how large, how hot (1 white to 0 cold), how torn (0 whole to 1 gone); `flat`: drawn low over the floor. */
-export interface Lump { x: number; y: number; z: number; r: number; hot: number; torn: number; flat?: number; dust?: boolean; /** drawn out along a way of the picture */ ux?: number; uy?: number; long?: number }
+export interface Lump { x: number; y: number; z: number; r: number; hot: number; torn: number; flat?: number; dust?: boolean; burnt?: boolean; /** drawn out along a way of the picture */ ux?: number; uy?: number; long?: number }
 export interface Air { /** no scrap smaller than so many dots */ least?: number; cell?: number; seed: number; /** how far the tearing has crept */ run: number; warp?: number; /** the light of a fire near by: where, how far, how strong */ by?: readonly [number, number, number, number] }
 /** THE FIELD OF LUMPS, painted. */
 export function puffs(P: Pic, L: readonly Lump[], o: Air): void {
@@ -56,7 +58,7 @@ export function puffs(P: Pic, L: readonly Lump[], o: Air): void {
       const k = 1 - q;
       if (l.torn > 0 && tear[i] < l.torn * (1.25 - 0.55 * k)) continue;
       const z = l.z + Math.sqrt(k) * l.r;
-      if (z > H[i]) { H[i] = z; IN[i] = k; K[i] = l.dust ? 1 : 0; }
+      if (z > H[i]) { H[i] = z; IN[i] = k; K[i] = l.burnt ? 2 : l.dust ? 1 : 0; }
       // (fire adds up: the hottest of what lies there)
       HOT[i] = Math.max(HOT[i], l.hot * (0.3 + 0.8 * Math.pow(k, 0.7)) * (0.78 + 0.44 * tear[i]));
     }
@@ -76,13 +78,14 @@ export function puffs(P: Pic, L: readonly Lump[], o: Air): void {
     // (the fire near by lights what faces it)
     if (o.by) { const bx = o.by[0] - (x - ax), bY = o.by[1] - (y - ay), l = Math.hypot(bx, bY) || 1, f = (1 - l / o.by[2]) * o.by[3] * clamp((nx * bx + ny * bY) / l + 0.35); if (f > 0.42) { T[i] = f > 0.75 ? 3 : 4; continue; } if (f > 0.2) { T[i] = 5; continue; } }
     lit += (tear[i] - 0.5) * 0.1;
+    if (K[i] === 2) { T[i] = 30 + (lit > 0.56 ? 0 : lit > 0.06 ? 1 : 2); continue; }
     const t = lit > 0.7 ? 0 : lit > 0.42 ? 1 : lit > 0.06 ? 2 : lit > -0.34 ? 3 : 4;
     T[i] = (K[i] ? 20 : 10) + (K[i] ? Math.min(3, t) : t);
   }
   // (crumbs: a scrap of one tone smaller than five dots takes what is beside it; twice)
   for (let r = 0; r < 2; r++) for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x, a = [T[i - 1], T[i + 1], T[i - w], T[i + w]], same = a.filter((v) => v === T[i]).length; if (same === 0) T[i] = a[0] === a[1] ? a[0] : a[2] === a[3] ? a[2] : a[0]; }
   whole(T, w, h, o.least ?? 7);
-  for (let i = 0; i < w * h; i++) { const t = T[i]; if (t < 0) continue; const c = t >= 20 ? DUST[t - 20] : t >= 10 ? SMOKE[t - 10] : FIRE[t]; d[i * 4] = c[0]; d[i * 4 + 1] = c[1]; d[i * 4 + 2] = c[2]; d[i * 4 + 3] = 255; }
+  for (let i = 0; i < w * h; i++) { const t = T[i]; if (t < 0) continue; const c = t >= 30 ? BURNT[t - 30] : t >= 20 ? DUST[t - 20] : t >= 10 ? SMOKE[t - 10] : FIRE[t]; d[i * 4] = c[0]; d[i * 4 + 1] = c[1]; d[i * 4 + 2] = c[2]; d[i * 4 + 3] = 255; }
 }
 /** No island of what is painted smaller than so many dots. */
 export function whole(T: Int8Array, w: number, h: number, least: number): void {
@@ -114,19 +117,21 @@ export function muzzle(side: CfSide, i: number, k: number, seed: number): Pic {
   }
   // JETS out to every side at the mouth (the gun's lip throws them), six, no two alike
   if (i < 4) for (let j = 0; j < 7; j++) { const q = j * 0.9 + 0.3 + r() * 0.35, len = (20 + 22 * r()) * [0.8, 1.15, 1.2, 1.1][i], from = [2, 5, 14, 22][i]; for (let m = 0; m < 7; m++) { const a = m / 6, d = from + (len - from) * a; if (d < 0) continue; put([(4 + d * 0.7) * k, Math.cos(q) * d * k, Math.sin(q) * d * (Math.sin(q) > 0 ? 0.5 : 0.9) * k], ([7, 7, 5, 3.4][i] * (1 - a * 0.75) + 1.2) * k, [1.05, 0.9, 0.66, 0.45][i] * (1.05 - a * 0.45), [0, 0.1, 0.3, 0.5][i]); } }
-  // THE RING, whole from its first picture to its last: a smooth tube of smoke, its light going out in it; then it opens at three places and each piece draws in on itself. It never crumbles.
+  // THE RING: a thin ragged hoop of the smoke the ball trails, square across the line of fire: it widens fast, tears, and has frayed away by its sixth picture. Scraps drawn out along the hoop, no two as thick, gaps between them.
   const O: Lump[] = [];
-  if (i >= 1 && i <= 11) {
-    const age = (i - 1) / 10, R = (12 + 23 * ease(age * 1.2, 2)) * k, out = (14 + 58 * ease(age * 1.1, 1.9)) * k, fat = (5.6 + 4.4 * ease(age * 2)) * k * (1 - 0.55 * clamp((age - 0.5) / 0.5)), hot = clamp(1.1 - age * 2.9, 0, 1.1), open = clamp((age - 0.45) / 0.55);
-    // (seen from the very side a ring would stand on its edge, and with the tongue through it be a cross: there it comes a little round to the eye, as a ring of smoke does that wavers)
-    const N = 72, tilt = side === 'side' ? 0.62 : side === 'sideL' ? -0.62 : side === 'back' || side === 'backL' ? (side === 'back' ? 0.2 : -0.2) : 0;
+  if (i >= 1 && i <= 6) {
+    const age = (i - 1) / 5, R = (13 + 33 * ease(age, 1.7)) * k, out = (13 + 42 * ease(age, 1.8)) * k, N = 64;
+    // (from the very side it would be a line: there it leans a little to the eye)
+    const tilt = side === 'side' ? 0.34 : side === 'sideL' ? -0.34 : 0;
     for (let j = 0; j < N; j++) {
-      const q = (j / N) * Math.PI * 2, piece = ((q + seed) / (Math.PI * 2 / 3)) % 1, half = Math.abs(piece - 0.5) * 2, lives = open <= 0 ? 1 : clamp((1 - open * 0.92 - half) / 0.28 + 0.35), y1 = Math.cos(q) * R;
-      const rad = fat * (0.86 + 0.24 * Math.sin(q * 2 + seed)) * Math.sqrt(lives);
-      if (rad > 1.4) { const [x, y, z] = cam([out + y1 * Math.sin(tilt), y1 * Math.cos(tilt), Math.sin(q) * R * 0.96 + 5 * age * k]); O.push({ x, y, z, r: rad, hot: hot * (0.85 + 0.2 * Math.sin(q * 3 + seed)), torn: 0 }); }
+      const q = (j / N) * Math.PI * 2, n1 = two(Math.cos(q) * 2.2 + 11, Math.sin(q) * 2.2 + 11, seed + 21), n2 = two(Math.cos(q) * 4 + 31, Math.sin(q) * 4 + 31, seed + 23), at = (e: number): V3 => { const rr = R * (0.93 + 0.16 * n1 + 0.05 * age * Math.sin(q * 5 + seed)), a = Math.cos(q + e) * rr; return [out + a * Math.sin(tilt) + (n2 - 0.5) * 9 * age * k, a * Math.cos(tilt), Math.sin(q + e) * rr * 0.96 + 4 * age * k]; };
+      const rad = ((3.1 + 3.4 * n2) * (1 - 0.18 * age) - 7.5 * clamp(n1 * 1.3 - 1 + age * 0.8)) * Math.sqrt(k);
+      if (rad < 1.2) continue;
+      const [x, y, z] = cam(at(0)), [x2, y2] = cam(at(0.1)), l = Math.hypot(x2 - x, y2 - y) || 1;
+      O.push({ x, y, z, r: rad, hot: i === 1 ? 0.72 : i === 2 ? 0.34 * n2 : 0, torn: clamp(0.04 + age * 0.3), ux: (x2 - x) / l, uy: (y2 - y) / l, long: 1.7 });
     }
   }
-  const ring = pic(P.w, P.h, P.ax, P.ay); puffs(ring, O, { seed: seed + 1, run: i * 0.1, least: 30, cell: 9 * Math.sqrt(k), warp: 0.22, by: i < 6 ? [ux * 20 * k, uy * 20 * k, 80 * k, 0.9 - i * 0.12] : undefined });
+  const ring = pic(P.w, P.h, P.ax, P.ay); puffs(ring, O, { seed: seed + 1, run: i * 0.22, least: 8, cell: 7, warp: 0.55 + 0.35 * i / 6 });
   puffs(P, L.filter((l) => l.r > 0.8), { seed, run: i * 0.16, least: 12, cell: 9 * Math.sqrt(k), warp: 0.6 + 0.9 * t, by: i < 7 ? [ux * (40 + 40 * t) * k, uy * (40 + 40 * t) * k, 90 * k, 1.15 - i * 0.14] : undefined });
   for (let q = 0; q < P.d.length; q += 4) if (!P.d[q + 3] && ring.d[q + 3]) P.d.set(ring.d.subarray(q, q + 4), q);
   return P;
@@ -187,6 +192,33 @@ export function strike(i: number, seed: number, over: boolean): Pic {
   }
   return P;
 }
+/** BROADSIDE'S BLAST, `R` dots to where its harm ends: the powder's flower low and wide, white to cyan; out of it burnt smoke in rolling billows, lit from the upper left, the fire inside them going out first; they rise, tear at their edges
+ * and thin to nothing. A ring of dust runs out over the floor, its slabs fly. */
+export const BLAST_T = [0.034, 0.034, 0.034, 0.04, 0.045, 0.05, 0.055, 0.06, 0.065, 0.07, 0.075, 0.08, 0.09];
+export function blast(i: number, R: number, seed: number): Pic {
+  const k = R / 102, W = Math.ceil(R * 1.28) + 16, U = Math.ceil(150 * Math.pow(k, 0.8) + 78), P = pic(W * 2, U + Math.ceil(R * 0.62) + 24, W, U), L: Lump[] = [], B: Lump[] = [], r = rnd(seed), N = BLAST_T.length, t = i / (N - 1), s = Math.pow(k, 0.8);
+  // the flower
+  const J = Math.round(17 * Math.sqrt(k)); for (let j = 0; j < J; j++) {
+    const q = (j / J) * 6.283 + r() * 0.3, rise = 0.2 + 0.7 * r(), ln = r(), ft = r(); if (i > 6) continue;
+    const len = (46 + 42 * ln) * k * [0.46, 0.9, 1.1, 1.18, 1.2, 1.22, 1.24][i], foot = [0, 5, 18, 36, 54, 66, 78][i] * k, fat = [13, 15, 13, 11, 8.5, 6, 3.6][i] * (0.7 + 0.6 * ft) * s;
+    for (let m = 0; m < 9; m++) { const a = m / 8, d = foot + (len - foot) * a; if (len < foot) continue; L.push({ x: Math.cos(q) * d, y: Math.sin(q) * d * 0.5 - d * rise * (0.9 - 0.35 * a) - 4, z: Math.sin(q) * 40 * k + (1 - a) * 12, r: fat * (1.15 - a * 0.85) + 1.6, hot: [1.25, 1.15, 0.98, 0.8, 0.6, 0.42, 0.24][i] * (1.04 - a * 0.36), torn: [0, 0.04, 0.12, 0.24, 0.36, 0.46, 0.56][i] + a * 0.1 }); }
+  }
+  // the billows: round heaps, the great ones low, smaller ones carried up off them; each goes in its own time
+  const M = Math.round(34 * k); for (let j = 0; j < M; j++) {
+    const q = j * 2.39996 + r() * 0.5, far = Math.sqrt((j + 0.5) / M), up = clamp(1.05 - far + (r() - 0.5) * 0.7), big = 0.45 * r() + 0.55 * (1 - far), late = 0.75 * (1 - far) + 0.25 * r(); if (i < 2) continue;
+    const a = (i - 2) / (N - 3), d = far * 62 * k * (0.5 + 0.6 * ease(a, 2.6)), hh = (8 + 52 * up) * s * (0.45 + 0.7 * ease(a, 2)) + 66 * s * a * a, die = clamp((a - 0.3 - 0.34 * late) / 0.5);
+    B.push({ x: Math.cos(q) * d + 5 * a * s, y: Math.sin(q) * d * 0.46 - hh, z: Math.sin(q) * 46 * k + (r() - 0.5) * 22 * s, r: (9 + 11 * big) * s * (0.62 + 0.55 * ease(a, 2.4)) * (1 - 0.8 * die), hot: clamp(0.62 - a * 2.9) * (up < 0.6 ? 1 : 0.6), torn: clamp(0.03 + a * 0.24 + die * 0.55), burnt: true });
+  }
+  // the ring over the floor
+  { const a = i / (N - 2), D = R * (0.3 + 0.7 * ease(a * 1.3, 2.1)), n = Math.round(54 * k), tube = (9 + 3 * ease(a * 2) - 13 * clamp((a - 0.3) / 0.5)) * Math.sqrt(k); for (let j = 0; j < n; j++) { const q = (j / n) * 6.283, b = 0.45 + two(Math.cos(q) * 2.6 + 9, Math.sin(q) * 2.6 + 9, seed + 3), o = D * (0.93 + 0.12 * two(Math.cos(q) * 2 + 20, Math.sin(q) * 2 + 20, seed + 5)); if (tube * b < 1.8) continue; (Math.sin(q) < 0 ? B : L).push({ x: Math.cos(q) * o, y: Math.sin(q) * o * 0.5 - tube * b * 0.55, z: Math.sin(q) * o * 0.8, r: tube * b, hot: clamp(0.92 - a * 4.8) * b, torn: clamp((a - 0.06) * 0.95), dust: true }); } }
+  // (the smoke by itself, in rounder heaps than the fire is torn in; what burns and the near side of the ring before it)
+  puffs(P, B.filter((l) => l.r > 1.4), { seed, run: i * 0.1, least: 40, cell: 13 * Math.pow(k, 0.35), warp: 0.42 + 0.3 * t, by: i < 6 ? [0, -10 * k, 84 * k, 1 - i * 0.16] : undefined });
+  const F = pic(P.w, P.h, P.ax, P.ay); puffs(F, L.filter((l) => l.r > 1), { seed: seed + 2, run: i * 0.15, least: 14, cell: 10 * Math.pow(k, 0.35), warp: 0.8 + 0.5 * t, by: i < 6 ? [0, -14 * k, 92 * k, 1.1 - i * 0.14] : undefined });
+  for (let q = 0; q < P.d.length; q += 4) if (F.d[q + 3]) P.d.set(F.d.subarray(q, q + 4), q);
+  // the stones
+  for (let j = 0; j < Math.round(15 * k); j++) { const q = r() * 6.283, far = (34 + 70 * r()) * k, hi = (34 + 50 * r()) * s, z = 4.6 + 8 * r() * r(), life = 0.42 + 0.3 * r(), spin = r() * 6, sp = (r() - 0.5) * 9, a = (i + 0.6) / N / life; if (a > 1) continue; slab(P, Math.cos(q) * far * (0.12 + 0.88 * ease(a, 1.5)), Math.sin(q) * far * 0.5 * (0.12 + 0.88 * ease(a, 1.5)) - hi * 4 * a * (1 - a) - 2, z, z * 0.6, spin + sp * a, 0.5 + a * 7 + spin, j); }
+  return P;
+}
 /** THE FLOOR BROKEN THERE (`paving` false: only burnt, where it is no paving): soot; the paving broken along its own joints round a dark middle; short broad cracks that run out from between the stones and fork once. */
 export function broken(seed: number, big = 1, high = 1, paving = true): Pic {
   const P = pic(240, 130, 120, 64), r = rnd(seed), D: C3 = [18, 13, 32], S2: C3 = [36, 28, 48], put = (j: number, c: C3, a: number): void => { P.d[j] = c[0]; P.d[j + 1] = c[1]; P.d[j + 2] = c[2]; P.d[j + 3] = a; };
@@ -245,6 +277,7 @@ if (process.argv[1]?.endsWith('first/cannoneer_fx.ts') && process.argv[2] === 'l
   const [, , , out, what, times = '1'] = process.argv; const [n, s = '', kk = '1'] = what.split(':');
   let rows: Pic[][] = [];
   if (n === 'muzzle') rows = s.split('+').map((sd) => (process.env.PICS ?? '0,1,2,3,4,6,8,10,12,14').split(',').map(Number).map((i) => muzzle(sd as CfSide, i, Number(kk), 5)));
+  if (n === 'blast') rows = [[0, 1, 2, 3, 4], [5, 6, 7, 8, 9], [10, 11, 12]].map((q) => q.map((i) => blast(i, Number(s || 128), 21)));
   if (n === 'strike') rows = [[0, 1, 2, 3, 4, 5, 6], [7, 8, 9, 10, 11, 12, 13]].map((q) => q.map((i) => strike(i, Number(s || 3), true)));
   if (n === 'ball') rows = [[0, 1, 2, 3, 4, 5, 6, 7].map((i) => ball((s || 'frontL') as CfSide, i, i < 3 ? 0.9 - i * 0.3 : 0)), ...[0, 1, 2].map((m) => [0, 1, 2, 3, 4, 5, 6, 7].map((i) => wake((s || 'frontL') as CfSide, m, i)))];
   if (n === 'heel') rows = s.split('+').map((sd) => [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => heel(sd as CfSide, i)));

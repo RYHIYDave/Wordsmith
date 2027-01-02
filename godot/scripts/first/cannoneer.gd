@@ -539,6 +539,16 @@ func told(e: Dictionary, look) -> bool:
 				if a != null:
 					a.kick(way, 3.0)
 			return true
+		"cnBig":
+			# (BROADSIDE'S BLAST, as wide as its step: its smoke is burnt, never black)
+			if _things() == null:
+				return false
+			var p := Vector2(e["x"], e["y"])
+			_lit_floor(p, float(e["r"]) * 0.75, 0.6, _row(2))
+			play("blast%d" % clampi(int(e["n"]), 1, 3), _at(p), 0, _at(p).y > _at(h.world).y - 10.0, 0.0, fx_file.d["more"]["blast"], 1.0, _row(2))
+			if whole_floor(p):
+				play("broken2" if paved(p) else "burnt2", _at(p), 0, false, LIES)
+			return true
 		"cnBall":
 			if _things() == null:
 				return false
