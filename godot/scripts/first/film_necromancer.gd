@@ -110,7 +110,8 @@ func _three(small: Array, _large: String, room_: Vector2, _taps: int, black: Col
 		var which := int(M._arg("steel"))
 		M.loot.gear["mainhand"] = {"base": h.kit.Bodies[mini(which, 2)], "rarity": 3 if which == 3 else 1, "slot": "mainhand", "name": "", "stats": {}}
 	if M._arg("hold") != "":
-		h.loadout.put(1, "front", M._arg("hold"))
+		h.loadout.set_level(20, true)
+		print("WORD on the hold, %s: %s" % [M._arg("hold"), h.loadout.put(1, "front", M._arg("hold"))])
 		h.talents_changed()
 		h.arm()
 	if M._arg("open") != "":
