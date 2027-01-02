@@ -28,6 +28,8 @@ var row_stone := 0.0
 
 var fx
 var clock := 0.0
+## (Hearth) Where she stands in burning ground of her own, or null (heroes/mage.gd).
+static var hearth = null
 var onces: Array = []
 var stands: Array = []
 var embers: Array = []
@@ -285,12 +287,17 @@ func _draw_ground(q: Dictionary) -> void:
 	var f := clampi(int((1.0 - smoothstep(0.0, 0.8, left)) * 4.0), 0, 3)
 	if str(T["shot"]) != "drop" or fx.kit.bare():
 		_pic("ground", f, p, R / (float(_pics["ground"]["w"]) * 0.5 - 2.0) * k, 0.0, id % 2 == 0)
+	# (Hearth, heroes/mage.gd: while she stands in burning ground of hers its flames lean toward her feet)
+	var in_it: bool = hearth != null and (q["at"] as Vector2).distance_to(hearth) <= r
+	var feet: Vector2 = screen(hearth.x, hearth.y) if in_it else p
+	var lean := func(from: Vector2) -> float: return clampf((feet.x - from.x) / 40.0, -1.0, 1.0) * 0.5
 	match str(T["shot"]):
 		"flame":
 			for i in (3 if small else mini(11, 4 + int(r * 3.4))):
 				var tall := (0.26 + 0.2 * _hash(i, id + 2)) * (0.7 + 0.3 * sin(clock * 2.2 + i * 2.7)) * smoothstep(0.0, 0.4, left)
 				if tall > 0.09:
-					_pic("flame" + str((i + id) % 5), (int(clock * 15.0) + i * 5) % 12, spot.call(i, sqrt((i + 0.6) / (3.0 if small else mini(11, 4 + int(r * 3.4)))) * 0.9), tall, 0.08 * sin(i * 2.0), i % 2 == 0)
+					var at_: Vector2 = spot.call(i, sqrt((i + 0.6) / (3.0 if small else mini(11, 4 + int(r * 3.4)))) * 0.9)
+					_pic("flame" + str((i + id) % 5), (int(clock * 15.0) + i * 5) % 12, at_, tall, lean.call(at_) if in_it else 0.08 * sin(i * 2.0), i % 2 == 0)
 		"shard":
 			for i in (2 if small else 6):
 				var a: Vector2 = spot.call(i * 2 + 1, 0.9)

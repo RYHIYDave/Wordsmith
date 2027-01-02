@@ -406,14 +406,14 @@ export function paint(f: Form, cam: Cam, o: PaintOpts = {}): Painted {
     zOut[i] = z1[k]; partOut[i] = part[k]; toneOut[i] = tone[k];
     d8[i * 4] = c[0]; d8[i * 4 + 1] = c[1]; d8[i * 4 + 2] = c[2]; d8[i * 4 + 3] = 255;
   }
-  // (a hole of a few dots between his fingers or two strips is no window: it takes the dark of what is behind it)
+  // (a hole of a few dots between his fingers or two strips is no window: it takes the dark of what is behind it; the floor round him is gone through to its end, or what is left of it is taken for holes: thin lines off his toes)
   const seen0 = new Uint8Array(N);
   for (let y = oy; y < oy + h; y++) for (let x = ox; x < ox + w; x++) {
     const k0 = y * W + x;
     if (seen0[k0] || partOut[k0] >= 0) continue;
     const g = [k0];
     seen0[k0] = 1;
-    for (let i = 0; i < g.length && g.length < 4000; i++) for (const j of [g[i] - 1, g[i] + 1, g[i] - W, g[i] + W]) if (j >= 0 && j < N && !seen0[j] && partOut[j] < 0) { seen0[j] = 1; g.push(j); }
+    for (let i = 0; i < g.length; i++) for (const j of [g[i] - 1, g[i] + 1, g[i] - W, g[i] + W]) if (j >= 0 && j < N && !seen0[j] && partOut[j] < 0) { seen0[j] = 1; g.push(j); }
     if (g.length > 7) continue;
     for (const k of g) {
       let to = -1;

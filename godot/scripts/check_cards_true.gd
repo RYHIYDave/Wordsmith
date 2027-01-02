@@ -783,10 +783,10 @@ func _tree_ranger() -> void:
 		_row("snipe", "to (\\d+)% damage" if full else "Deals (\\d+)%", _pc(_nth(0)), "%", "drawn whole" if full else "let go at once")
 		if full:
 			_row("t:snipe", "knocks back (\\d[\\d.]*) tiles", seen[0]["far"], "tiles", "back, drawn whole")
-	await _lay([], ["wildcompanion", "rally"])
-	await _hold_it(_at(3.0))
-	await _run(0.6)
-	_row("rally", "for (\\d+) seconds", K.rally_t + clock - 0.3, "s", "how long")
+	await _lay([], ["runstart", "scattershot"])
+	K._deliver(1, h.world, _at(3.0), 1.0, true)
+	_row("scattershot", "^(\\d+) arrows", float(K.shots.size()), "s", "how many")
+	K.shots.clear()
 	# her own
 	for id in ["evasive"]:
 		await _lay([], [id])

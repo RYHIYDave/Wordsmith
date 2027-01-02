@@ -4,6 +4,7 @@
 ##     and forty chests opened, home from it: none; after the wordsmith: exactly the hero's first word. The Tinkerer and the Brawler home from level 5, the game closed and opened: no more.
 ##   `--old=1` A HERO OF BEFORE with three words and level 1 not done loses them; one past level 1 keeps them. THE POOL, on the iPhone, Android and Windows with every hero open: Smoking, Finisher
 ##     and Hexing fall and stand in the wordsmith's shop on level 6, never on level 5; for a player who owns none of their heroes, never.
+##   `--part=share`  how many of 4000 finds and 4000 runes carried are a hero's own word, levels 5 to 20, asked on a floor, with every hero open and with one bought alone
 ## Last line: "NOWORDS: N checks, M wrong".
 extends RefCounted
 
@@ -75,6 +76,10 @@ func run(main, hero, _d: String) -> void:
 		M._touch.on = false
 	hero.unhurt = true
 	await M.get_tree().process_frame
+	if M._arg("part") == "share":
+		await _share()
+		_end()
+		return
 	if at < 0:
 		at = 0
 		list = (M._arg("heroes").split(",") if M._arg("heroes") != "" else PackedStringArray(HEROES))
@@ -215,6 +220,7 @@ func _kept(c: String) -> void:
 	_next()
 
 
+## (ASKED IN TOWN: whether a word falls is right here, HOW OFTEN is not, the town deals from a shorter list: `--part=share` asks that on a floor)
 ## What falls, what a monster carries and what the wordsmith sells on level `lv`: how often each of the three words, of 4000, 2000 and 200 shelves.
 func _found(lv: int) -> Dictionary:
 	PR.as_level = lv
@@ -237,6 +243,40 @@ func _found(lv: int) -> Dictionary:
 				out[w][2] += 1
 	PR.as_level = 0
 	return out
+
+
+func _share() -> void:
+	L.ring_lit = true
+	# (on a floor, not in town: what falls goes by the level he stands on, loot.gd power)
+	M._title_picked("warrior", "normal", "town")
+	await M._wait(0.5)
+	_quiet()
+	L.ring_lit = true
+	M._build("floor2", "down")
+	M._arrived()
+	await M._wait(0.5)
+	for who in [CW.table().keys(), ["cleric"]]:
+		CW.bought = {}
+		for c in who:
+			CW.bought[c] = true
+		var own: Array = CW.all_words()
+		for lv in [5, 6, 7, 8, 9, 10, 11, 12, 15, 20]:
+			PR.as_level = lv
+			seed(4000 + lv)
+			var here: Array = L.drops_at(L.power())
+			var n_ := [0, 0]
+			var other := {}
+			for i in 4000:
+				for k in 2:
+					var w: String = L._found() if k == 0 else L.drop_ok(L.tilt_word(str(L.words_found_at(lv).pick_random())))
+					n_[k] += int(own.has(w))
+					if k == 0:
+						other[w] = int(other.get(w, 0)) + 1
+			var mine: Array = own.filter(func(w): return other.has(w)).map(func(w): return other[w])
+			var rest: Array = here.filter(func(w): return not own.has(w)).map(func(w): return int(other.get(w, 0)))
+			print("SHARE %s level %d (the game reckons %d): of 4000 found %d a hero's own (%.0f%%), of 4000 carried %d (%.0f%%); %d other words here; each own word %s to %s times, each other %s to %s" % ["all heroes" if who.size() > 1 else "the Cleric alone",
+				lv, L.power(), n_[0], n_[0] / 40.0, n_[1], n_[1] / 40.0, rest.size(), mine.min() if not mine.is_empty() else 0, mine.max() if not mine.is_empty() else 0, rest.min(), rest.max()])
+	PR.as_level = 0
 
 
 func _pool() -> void:

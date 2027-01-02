@@ -471,6 +471,8 @@ func _step_tree(dt: float) -> void:
 				# (its own fire, without the melds' heat on the burning one's: passed on with it, it doubled again on each)
 				o.set_alight(b.burn_base(), 3.0)
 				o.last_skill = b.last_skill
+	# (Hearth: in burning ground of hers her fire does double to what burns, words.gd burn_more; its flames lean toward her feet)
+	preload("res://scripts/attack_pile.gd").hearth = h.world if h.has("fuel") and Words.on_own_fire(h) else null
 	# (Hearth: standing in fire she made, nothing burns her; her mana's part is the mana mode's, which this port has not)
 	if h.has("fuel") and h.wakes != null and h.burn_t > 0.0:
 		for z in h.wakes.list:

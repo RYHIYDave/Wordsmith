@@ -1780,6 +1780,16 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_demon_hero.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (FIVE TALENTS, SMOKE AND THE RANGER WITHOUT ANIMALS, each done once: --only=talentsfought, check_talents_fought.gd)
+	if _arg("only") == "talentsfought":
+		await load("res://scripts/check_talents_fought.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (FOUR BUILDS OF EACH HERO: --only=builds, check_builds.gd)
+	if _arg("only") == "builds":
+		await load("res://scripts/check_builds.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE WARLOCK'S BUILDS: --only=wbuilds --wbuilds=1, check_wbuilds.gd)
 	if _arg("only") == "wbuilds":
 		await load("res://scripts/check_wbuilds.gd").new().run(self, hero, dir)

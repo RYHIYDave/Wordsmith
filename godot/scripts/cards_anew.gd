@@ -146,6 +146,9 @@ func place(r: Rect2, c: String, Ly: Dictionary) -> void:
 			Ly["root"].position.x += roundf(8.0 * k)
 		if c == "gladiator":
 			Ly["root"].position.x += 4.0
+		# (the Demon drawn new looks the other way, his claws and his wings as broad as the window: his foot a little right of the middle)
+		if c == "demon":
+			Ly["root"].position.x += 16.0 + roundf(10.0 * k)
 	Ly["root"].scale = Vector2.ONE * k
 
 

@@ -1943,7 +1943,7 @@ func _draw_doll(box: Rect2, feet: Vector2) -> void:
 		u = 2.0 * K if Slate.ON else 1.5 * K
 	# (the Raven Queen a size smaller yet: her crown and her blade both in the box)
 	if fresh != null:
-		u = (1.5 if hero.cls == "necromancer" else 2.0) * K
+		u = (1.5 if hero.cls in ["necromancer", "demon"] else 2.0) * K
 	# (THE GLADIATOR DRAWN NEW, a quarter larger and his mane above that: a step smaller, a dot of his two of the panel's)
 	if hero.cls == "gladiator" and preload("res://scripts/first/first.gd").on("gladiator"):
 		u = 2.0 * K if Slate.ON else 1.5 * K
@@ -1980,8 +1980,8 @@ func _draw_doll(box: Rect2, feet: Vector2) -> void:
 			_clip_blit(t.tex[over], Rect2(at.x + (tr.position.x - t.HW) / 2.0 * u, at.y + (tr.position.y - t.UP) / 2.0 * u, tr.size.x / 2.0 * u, tr.size.y / 2.0 * u), Rect2(tr.position, tr.size), box)
 		if not over:
 			var tex: AtlasTexture = f["tex"]
-			# (THE DEMON PAINTED ANEW: his dots coloured in a glass of its own, then drawn as any picture)
-			var glass = _doll_glass(f) if hero.cls == "demon" and hero.kit != null and hero.kit.ANEW else null
+			# (THE DEMON PAINTED ANEW: his dots coloured in a glass of its own, then drawn as any picture; drawn new his colours are his file's own)
+			var glass = _doll_glass(f) if hero.cls == "demon" and hero.kit != null and hero.kit.ANEW and hero.first == null else null
 			if glass != null:
 				_clip_blit(glass, Rect2(at.x - ax * u, at.y - ay * u, w * u, h * u), Rect2(Vector2.ZERO, tex.region.size), box)
 			else:

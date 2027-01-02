@@ -1487,6 +1487,8 @@ const HOMES := {
 	# (designed new, six_art.gd NECRO_NEW: a list painted for it, thirty pictures a second, with the way she goes in it: src/art/necro_new_moves.ts HOME, HOME_AT. `drags`: from which of them to
 	#  which her scythe's butt is on the flags: _drag; `lit`: the wheel's light lies on her and throws her shade all the way, as it does the moment after)
 	# (drawn new, the Raven Queen: down on both her wings, and they close as her feet are on the floor)
+	# (the Demon drawn new: out of it with his wings and his claws flung open, down on all fours, his claws dug in till he stands)
+	"beast": [{"d": 0.7, "l": "tap3", "a": 0.47, "b": 0.62, "p": [0.0, 0.82], "z": [56, 0]}, {"d": 0.46, "l": "halt", "a": 0.0, "b": 0.99, "p": [0.82, 1.0]}, {"d": 0.4, "l": "stand", "a": 0.0, "b": 0.14}],
 	"raven": [{"d": 0.95, "l": "glide", "a": 0.0, "b": 0.68, "p": [0.0, 1.0], "z": [56, 0], "smooth": true}, {"d": 0.3, "l": "glide", "a": 0.7, "b": 0.99}, {"d": 0.4, "l": "town_stand", "a": 0.0, "b": 0.14}],
 	"necromancer_new": [{"lit": true, "d": 8 / 30.0, "l": "home", "a": 0.0, "b": 8 / 58.0, "p": [0.0, 1.0], "z": [30, 0], "up": 6.0}, {"d": 18 / 30.0, "l": "home", "a": 8.01 / 58.0, "b": 26 / 58.0, "slide": true, "do": "scrapes", "drags": [9, 25]},
 		{"d": 5 / 30.0, "l": "home", "a": 26.01 / 58.0, "b": 31 / 58.0}, {"d": 5 / 30.0, "l": "home", "a": 31.01 / 58.0, "b": 36 / 58.0, "do": "plants"}, {"d": 7 / 30.0, "l": "home", "a": 36.01 / 58.0, "b": 43 / 58.0, "do": "rises"},
@@ -1507,6 +1509,8 @@ func _whose() -> String:
 		return hero.cls + "_new"
 	if hero.cls == "necromancer" and hero.First.on(hero.cls):
 		return "raven"
+	if hero.cls == "demon" and hero.First.on(hero.cls):
+		return "beast"
 	return "necromancer_new" if hero.cls == "necromancer" and hero.art.named("home") >= 0 else hero.cls
 
 
@@ -1546,7 +1550,7 @@ func _exit_tree() -> void:
 
 ## ON HIS FEET HE IS HIS OWN MAN: from that part of his way home on (`FEET`: which of its parts is the first he does standing) he may be steered. What he does there he does to its end only if he
 ## is let: a step, a blow, and he is himself at once.
-const FEET := {"warrior": 0, "ranger": 4, "mage": 4, "warlock": 3, "brawler": 3, "tinkerer": 4, "assassin": 2, "cannoneer": 3, "cleric": 3, "gladiator": 2, "necromancer": 1, "raven": 1, "necromancer_new": 5, "spellslinger": 2}
+const FEET := {"warrior": 0, "ranger": 4, "mage": 4, "warlock": 3, "brawler": 3, "tinkerer": 4, "assassin": 2, "cannoneer": 3, "cleric": 3, "gladiator": 2, "necromancer": 1, "raven": 1, "beast": 1, "necromancer_new": 5, "spellslinger": 2}
 var _stood := Vector2.INF
 func _stands(first: float) -> bool:
 	var n: int = FEET.get(_whose(), 99) if not (_whose() == "warrior" and _own.is_empty()) else 4

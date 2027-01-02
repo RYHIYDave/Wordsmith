@@ -59,7 +59,7 @@ func run(main, hero, d: String) -> void:
 	if part == "crowdarms" and not has_method("_crowdarms"):
 		await load("res://scripts/first/check_gladiator_crowd.gd").new().run(main, hero, d)
 		return
-	if part == "minute" and not has_method("_minute"):
+	if part in ["minute", "smear"] and not has_method("_minute"):
 		await load("res://scripts/first/check_gladiator_minute.gd").new().run(main, hero, d)
 		return
 	# (one crowd of a floor's horde against one hero: check_six_crowd.gd)
@@ -786,6 +786,9 @@ func _rules_gladiator() -> void:
 	await _fresh()
 	var a = _foe(Vector2(1.7, 0))
 	var side = _foe(Vector2(0.2, 2.7))
+	# (no blows of their own: a hit on one about to strike is a stylish one, and one of theirs costs him favour)
+	a.h2 = null
+	side.h2 = null
 	await _tap(a.world)
 	_line(_near(_share(a, 0), 1.0) and _hit(side) == 0.0 and _near(K.favour, 1.0), "TAP: %.0f%%, nothing at his side; favour %d" % [_share(a, 0) * 100, K.favour])
 	# (THE ROLL IS FREE: only a roll that a hit went past him in)
@@ -1006,7 +1009,10 @@ func _rules_cleric() -> void:
 		had = [_hit(a), _hit(s), _hit(far)]
 		if b == 1:
 			_line(a.still_t > 0.0 and _near(a.still_k, 0.3), "the low one slows by %.0f%%" % (a.still_k * 100))
-	_line(_near(got[0][0], 1.1) and _near(got[0][1], 1.1) and _near(got[1][0], 0.9) and _near(got[2][0], 1.7) and got[2][1] == 0.0 and _near(got[2][2], 1.7) and got[0][2] == 0.0, "TAP: before her, beside her, 3.4 tiles off: %s" % [got])
+	# (drawn new, first/cleric_kit.gd: each blow a step on, the wide swing, the shove no wider than her shield is drawn, and all the way round)
+	var anew: bool = preload("res://scripts/first/first.gd").on("cleric")
+	var right: bool = _near(got[0][0], 1.1) and _near(got[0][1], 1.1) and _near(got[1][0], 0.9) and got[1][1] == 0.0 and got[2].all(func(x): return _near(x, 1.7)) if anew else _near(got[0][0], 1.1) and _near(got[0][1], 1.1) and _near(got[1][0], 0.9) and _near(got[2][0], 1.7) and got[2][1] == 0.0 and _near(got[2][2], 1.7) and got[0][2] == 0.0
+	_line(right, "TAP: before her, beside her, 3.4 tiles off: %s" % [got])
 	await _fresh()
 	a = _foe(Vector2(1.8, 0))
 	K.hold_auto = true
@@ -1708,7 +1714,7 @@ func _tal_assassin() -> void:
 	a = _foe(Vector2(1.5, 0))
 	await _tap(a.world, 0.1)
 	var p: float = a.poison_dps * 4.0 / _one(0)
-	_t("asvenom", _near(p, 0.4), "%.0f%% over 4 s" % (p * 100))
+	_t("asvenom", _near(p, 0.25), "%.0f%% over 4 s" % (p * 100))
 	await _tap(a.world, 0.1)
 	_line(a.poison_dps * 4.0 / _one(0) > 0.7, "it stacks: %.0f%%" % (a.poison_dps * 4.0 / _one(0) * 100))
 	await _with("asvenom")

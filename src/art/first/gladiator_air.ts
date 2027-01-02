@@ -22,16 +22,9 @@ const blade = (which: number) => (p: GfPosed): { out: V3; in: V3 } => { const w 
 const face = (p: GfPosed): { out: V3; in: V3 } => { const h = p.shield as NonNullable<GfPosed['shield']>; return { out: add(h.c, mul(h.n, 3)), in: h.c }; };
 const tail = (p: GfPosed): { out: V3; in: V3 } => { const n = p.arena?.[0]; if (n?.what !== 'net') throw new Error('no net'); const c = Array.from({ length: 8 }, (_, i) => n.of(0.92, (i * Math.PI) / 4)).reduce((a, q) => add(a, mul(q, 1 / 8)), [0, 0, 0] as V3); return { out: c, in: n.of(0, 0) }; };
 const ball = (p: GfPosed): { out: V3; in: V3 } => { const n = p.arena?.[0]; if (n?.what !== 'chain') throw new Error('no chain'); return { out: n.line[n.line.length - 1], in: n.line[Math.floor(n.line.length * 0.5)] }; };
+/** HIS TAPS leave no such stroke: what is seen of them is the blade itself, smeared (gladiator_smear.ts SMEARED), steel and not light. */
 /** Move by move, its first picture with anything on the air and how many. */
 export const SWEEPS: Record<string, { from: number; n: number; all: readonly Stroke[] }> = {
-  tap1: { from: 7, n: 6, all: [{ from: 6.9, to: 8.6, life: 4.2, broad: 17, mid: 0.5, longest: 84, of: blade(0) }] },
-  tap2: { from: 6, n: 8, all: [{ from: 5.2, to: 10, life: 4, broad: 27, of: blade(0) }] },
-  tap3: { from: 6, n: 7, all: [{ from: 5.2, to: 8.4, life: 4.2, broad: 32, mid: 0.5, of: face }] },
-  tap4: { from: 6, n: 8, all: [{ from: 5.2, to: 9, life: 4.6, broad: 21, mid: 0.5, of: blade(0) }] },
-  two_tap1: { from: 7, n: 5, all: [{ from: 6.9, to: 8.6, life: 3.6, broad: 17, mid: 0.5, longest: 84, of: blade(0) }] },
-  two_tap2: { from: 6, n: 7, all: [{ from: 5.2, to: 9.6, life: 3.6, broad: 25, of: blade(1), seed: 3 }] },
-  two_tap3: { from: 6, n: 7, all: [{ from: 5.2, to: 9.8, life: 3.4, broad: 22, of: blade(1), seed: 3 }, { from: 5.2, to: 9.8, life: 3.4, broad: 22, of: blade(0) }] },
-  two_tap4: { from: 6, n: 8, all: [{ from: 5.2, to: 9, life: 4.6, broad: 17, mid: 0.5, of: blade(0) }, { from: 5.2, to: 9, life: 4.6, broad: 17, mid: 0.5, of: blade(1), seed: 3 }] },
   ...Object.fromEntries(['', 'two_'].flatMap((w) => [
     [`${w}hold_net`, { from: 12, n: 10, all: [{ from: 10.5, to: 18, life: 3, broad: 24, longest: 150, behind: 0.9, of: tail }] }],
     [`${w}hold_chain`, { from: 16, n: 10, all: [{ from: 15.6, to: 21.4, life: 4, broad: 34, longest: 620, round: 250, of: ball }] }],
