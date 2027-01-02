@@ -4,7 +4,8 @@
 //                      shoulder back: the lunge. His hips go left, left, right, left.
 //   TWO SWORDS         twice as quick. The right one in; the left one from behind him through to his right; both together back the other way, side by side; both points driven in. No turn on his heel any more.
 // A blow itself is sudden (one or two pictures). Everything else is slow in, slow out, no joint further than a sixth of his height from one picture to the next (tools/first/gladiator_flow.ts measures it).
-import { k, mv, piece } from './gladiator_keys';
+import { at, k, mv, piece } from './gladiator_keys';
+import { betweenBlows, freed } from './gladiator_face';
 import type { GBones, Key, Move } from './gladiator_keys';
 
 // (how the keys are said: the body; each hand from its shoulder, `f`: along his own axes, `c`: along his chest's, as a folded arm lies; where a blade or the shield looks; the feet)
@@ -63,7 +64,8 @@ const S_KEYS: Key[] = [
   k(122.5, { ...B(3, -1.6, -4.2, 12, -4, -22, -10, -4), ...L(3.4, 15, -14, -14), ...SH(56, 7), ...fR(4, -14, -15, -4), ...W(-16, 296), ...RF(8, -8.8, 0.8, -4, -14), ...LF(-4, 9, 40), rk: -14, lk: 32 }, true),
   k(130, { wEl: 340 }, true),
 ];
-export const CHAIN_S: Move = mv(130, S_KEYS, { order: S_HITS });
+/** (wound up, his chest is turned no further than keeps the shoulder out of his face: gladiator_face.ts) */
+export const CHAIN_S: Move = freed(mv(130, S_KEYS, { order: S_HITS }), at, betweenBlows(S_HITS));
 
 // --- TWO SWORDS: 8, 24, 40, 56
 const T_HITS = [8, 24, 40, 56] as const;
@@ -111,7 +113,7 @@ const T_KEYS: Key[] = [
   k(79.5, { ...B(1.4, -1.6, -4.2, 14, -4, -20, -9, -6), ...L(3, 14.6, -15, -12), ...lW(64, 296), ...fR(5, -14, -15, -8), ...W(-16, 296), ...RF(6, -9, 0.4, -2, -15), ...LF(-4.4, 9.4, 39), faceUp: 9, rk: -15, lk: 32 }, true),
   k(85, { wEl: 340, lEl: 344 }),
 ];
-export const CHAIN_T: Move = mv(85, T_KEYS, { order: T_HITS, arms: 'two' });
+export const CHAIN_T: Move = freed(mv(85, T_KEYS, { order: T_HITS, arms: 'two' }), at, betweenBlows(T_HITS));
 
 /** THE FOUR LISTS OF EACH, as the game plays them: the wind-up's last eight pictures, the blow, and on into the next one's wind-up. */
 const cut = (m: Move, hits: readonly number[], name: string): Record<string, Move> => Object.fromEntries(hits.map((h, i) => [`${name}${i + 1}`, piece(m, h - 8, i + 1 < hits.length ? hits[i + 1] - 8 : m.n, h)]));
