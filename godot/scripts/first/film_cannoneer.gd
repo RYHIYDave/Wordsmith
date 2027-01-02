@@ -106,7 +106,18 @@ func _barrel(at: Vector2, secs: float) -> void:
 	h.auto_dir = Vector2.ZERO
 	h._turn((at - h.world).normalized())
 	h.touch_aim = {0: at, 1: at}
-	await _play(secs, func(t: float) -> void: h.auto_whirl = t < 0.1 and h.kit.windup.is_empty() and h.kit.attack.is_empty())
+	_pressed = false
+	await _play(secs, _press)
+
+	print("FILM 0 barrels laid so far: %d" % h.kit.laid)
+
+
+## ONE PRESS FOR ONE BARREL: the finger is off as soon as he has begun on it, and waits for it if he is still busy with a shot.
+var _pressed := false
+
+func _press(t: float) -> void:
+	_pressed = _pressed or (not h.kit.windup.is_empty() and int(h.kit.windup["skill"]) == 1)
+	h.auto_whirl = t < 0.8 and not _pressed
 
 
 ## Broadside at `at`, held for `held` seconds, walking the way `walk` meanwhile.
@@ -288,6 +299,7 @@ func _try(what: String, secs: float, does: Callable, foes_at: Array = [Vector2(3
 	var at: Vector2 = h.world
 	_seen = []
 	_pics = []
+	_pressed = false
 	await _play(secs, does)
 	h.auto_attack = false
 	h.auto_whirl = false
@@ -306,7 +318,7 @@ func _tries() -> void:
 		h.auto_attack = t < 3.4
 	var hold := func(t: float) -> void:
 		h.touch_aim = {0: on, 1: on}
-		h.auto_whirl = t < 0.1 and h.kit.windup.is_empty() and h.kit.attack.is_empty()
+		_press(t)
 	var big := func(t: float, until: float, walk: bool) -> void:
 		if t < 0.03:
 			h.aim_hold.start(side, "test", 4.5)
@@ -373,7 +385,7 @@ func _barrel_alone(black: ColorRect, f0: int) -> void:
 	var told := {}
 	h.touch_aim = {0: h.world + side * 4.0, 1: h.world + side * 4.0}
 	await _play(2.7, func(t: float) -> void:
-		h.auto_whirl = t < 0.1 and h.kit.windup.is_empty() and h.kit.attack.is_empty()
+		_press(t)
 		var n: String = str(h.first.now.get("name", ""))
 		if n.begins_with("hold") and not told.has("begins"):
 			told["begins"] = Engine.get_process_frames() - from

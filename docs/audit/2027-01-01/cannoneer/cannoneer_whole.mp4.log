@@ -11,9 +11,11 @@ FILM 0.13 cannoneer
 FILM 0.83 two shots
 FILM 3.70 two shots, the other side
 FILM 6.17 the barrel
+FILM 0 barrels laid so far: 1
 FILM 9.87 broadside
 FILM 12.50 the crowd
 FILM 17.10 hard boot
+FILM 0 barrels laid so far: 2
 FILM 19.23 roll
 FILM 19.83 the large one
 FILM 23.90 belly flop
@@ -38,10 +40,10 @@ WARNING: 141 ObjectDB instances were leaked at exit (run with `--verbose` for de
 ERROR: 27 resources still in use at exit (run with --verbose for details).
    at: clear (core/io/resource.cpp:822)
 --------------------------------------------------------------------------------
-Done recording movie at path: /tmp/tmp.avsLU3WFMj/m.avi
-940 frames at 30 FPS (movie length: 00:00:31:10), recorded in 00:02:01 (25% of real-time speed).
-CPU render time: 17.82 seconds (average: 18.96 ms/frame)
-GPU render time: 46.96 seconds (average: 49.95 ms/frame)
-Encoding time: 13.32 seconds (average: 14.17 ms/frame)
+Done recording movie at path: /tmp/tmp.fl9MxELKvL/m.avi
+940 frames at 30 FPS (movie length: 00:00:31:10), recorded in 00:01:50 (28% of real-time speed).
+CPU render time: 16.52 seconds (average: 17.58 ms/frame)
+GPU render time: 42.40 seconds (average: 45.10 ms/frame)
+Encoding time: 12.59 seconds (average: 13.39 ms/frame)
 --------------------------------------------------------------------------------
 ERROR: 7 RID allocations of type 'N5GLES37TextureE' were leaked at exit.

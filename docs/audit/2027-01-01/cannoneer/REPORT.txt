@@ -18,7 +18,7 @@ THE BARREL, AFTER THE DISPATCHER'S RULING (barrel_alone.mp4, 2.93 s): what one s
   off from there. No pose is dropped. With Hard Boot it leaves 0.23 s later, as his boot is in it. The windup is 0.295 s with his new figure alone (heroes/cannoneer.gd `_def`), 0.24 s with the switch off.
   The barrel's own check (--only=barrelfeet), switch on: feet, shots, stays, kick right; once in six runs the kick's line called a critical hit of 1.11 wrong (its window for one begins at 1.2; the dice give less): chance.
   Switch off: feet and kick right. check_first 10 of 10.
-  cannoneer_whole.mp4 and its stills were taken before this: there the thump comes 0.13 s later, and the film's finger pressed twice, so that two barrels may stand in one place.
+  cannoneer_whole.mp4 and its stills were taken again with it: one press for one barrel, two laid in all.
 FEET: the Brawler's true feet (his brawler_feet.ts on this one's measures): an ankle bends 70 to 140 degrees off the shin. 444 were wrong; 23 are left, in mid-kick, mid-air or falling.
 HEADBAND: over his shoulder and hanging; it stood up off his head when he came toward the eye.
 
