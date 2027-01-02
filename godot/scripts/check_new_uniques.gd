@@ -778,7 +778,7 @@ func _u_glold() -> void:
 	_given("trident")
 	var a = _foe(Vector2(5, 0))
 	await _hold(a.world, 0.8)
-	_line(K.spears.size() == 1 and K.spears[0]["st"] == "stuck" and K.arena == "" and _near(_share(a, 1), 4.0), "thrown, it stands in him: %.0f%%" % (_share(a, 1) * 100))
+	_line(K.spears.size() == 1 and K.spears[0]["st"] == "stuck" and K.arena == "" and _near(_share(a, 1), 3.0), "thrown, it stands in him: %.0f%%" % (_share(a, 1) * 100))
 	await _go(6.2)
 	_line(K.spears.size() == 1, "7 s after yet")
 	h.world = a.world - Vector2(1.9 + a.r, 0)
@@ -830,7 +830,7 @@ func _u_gldeath() -> void:
 	b.max_life = 3e7
 	b.life = 3e7
 	await _hold(a.world, 0.8)
-	_line(not K.own_u.tie.is_empty() and is_same(K.own_u.tie["m"], b) and _near(K.more_to(b), 1.5) and _near(K.more_to(a), 1.0), "the stronger is on the chain, and takes %.0f%%" % (K.more_to(b) * 100))
+	_line(not K.own_u.tie.is_empty() and is_same(K.own_u.tie["m"], b) and _near(K.more_to(b), 1.75, 0.02) and _near(K.more_to(a), 1.0), "the stronger is on the chain, and takes %.0f%%" % (K.more_to(b) * 100))
 	b.speed = 0.0
 	var far := [0.0]
 	h.auto_dir = Vector2(-0.5, 1).normalized()
@@ -839,8 +839,8 @@ func _u_gldeath() -> void:
 			far[0] = maxf(far[0], b.world.distance_to(h.world)))
 	h.auto_dir = Vector2.ZERO
 	_line(far[0] > 3.0 and far[0] < 4.25, "he goes: it is never farther than %.2f m" % far[0])
-	await _go(4.0)
-	_line(K.own_u.tie.is_empty(), "after 6 s it is loose")
+	await _go(6.0)
+	_line(K.own_u.tie.is_empty(), "after 8 s it is loose")
 
 
 func _u_gluproar() -> void:
@@ -853,7 +853,7 @@ func _u_gluproar() -> void:
 	await _hold(a.world, 0.5)
 	_line(not K.own_u.rains.is_empty() and K.favour < 1.0, "his hold calls them, and takes the favour")
 	await _go(5.2)
-	_line(K.own_u.count["spears"] >= 19 and K.own_u.count["spears"] <= 21 and _near(_share(a, 1) + _share(b, 1), 10.0), "%d spears, %.0f%% and %.0f%%" % [K.own_u.count["spears"], _share(a, 1) * 100, _share(b, 1) * 100])
+	_line(K.own_u.count["spears"] >= 19 and K.own_u.count["spears"] <= 21 and _near(_share(a, 1) + _share(b, 1), 16.0), "%d spears, %.0f%% and %.0f%%" % [K.own_u.count["spears"], _share(a, 1) * 100, _share(b, 1) * 100])
 	_line(_hit(c) <= 0.0, "none at one 7.5 m off")
 
 

@@ -11,10 +11,10 @@
 ## What of it is seen: heroes/gladiator_own_look.gd.
 extends RefCounted
 
-const N := {"stuck": 8.0, "fetch": 1.5, "lies": 0.45,
+const N := {"stuck": 8.0, "fetch": 1.5, "trident": 3.0, "lies": 0.45,
 	"haul": 5.0, "rope": 3.0, "tick": 0.5, "drag": 0.4, "large": 0.55, "bundle": 1.05, "quick": 15.0,
-	"tie": 6.0, "leash": 4.0, "tied": 0.5, "snaps": 7.0,
-	"rain": 4.0, "a_second": 5.0, "spear": 0.5, "rain_r": 6.0, "falls": 0.42, "stands": 1.1,
+	"tie": 8.0, "leash": 4.0, "tied": 0.75, "snaps": 7.0,
+	"rain": 4.0, "a_second": 5.0, "spear": 0.8, "rain_r": 6.0, "falls": 0.42, "stands": 1.1,
 	"calm": 5.0,
 	"sand_r": 2.5, "sand": 2.0, "miss": 0.5, "miss_boss": 0.25,
 	"saved": 0.3}

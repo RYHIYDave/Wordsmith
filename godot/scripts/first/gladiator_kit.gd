@@ -82,6 +82,10 @@ func _salute(from: Vector2) -> void:
 func _throw() -> void:
 	favour = 0.0
 	var from: Array = ARENA.filter(func(w): return w != had_last) if not wears("glold") else ["trident"]
+	# (HEAVY HAUL, TO THE DEATH: every second time it is the one he lives by)
+	for q in [["glhaul", "net"], ["gldeath", "chain"]]:
+		if from.has(q[1]) and wears(q[0]):
+			from = [q[1]]
 	coming = {"what": from.pick_random(), "left": float(A["fly"]), "st": "wait", "t": 0.0, "side": -1 if randf() < 0.5 else 1, "was": _clock}
 	snd("gl_favour_full", "power", linear_to_db(0.8))
 	_say({"t": "glThrow", "x": h.world.x, "y": h.world.y})
@@ -259,7 +263,7 @@ func _hold(from: Vector2, way: Vector2, to: Vector2, frac: float, n: int, first:
 		"net":
 			_cast_net(from, way, to, frac, n, own)
 		"trident":
-			spears.append({"at": from, "from": from, "dir": way, "left": float(A["trident"]["reach"]) * maxf(1.0, float(h.loadout.r(1)["size"])), "had": [], "frac": frac * float(A["trident"]["dmg"]), "own": own, "st": "fly", "t": 0.0, "last": null})
+			spears.append({"at": from, "from": from, "dir": way, "left": float(A["trident"]["reach"]) * maxf(1.0, float(h.loadout.r(1)["size"])), "had": [], "frac": frac * (float(own_u.N["trident"]) if wears("glold") else float(A["trident"]["dmg"])), "own": own, "st": "fly", "t": 0.0, "last": null})
 			snd("gl_trident_go", "atkSpear", linear_to_db(0.9))
 			if own:
 				h.kick(3.0)
