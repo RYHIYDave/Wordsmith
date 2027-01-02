@@ -36,12 +36,44 @@ func _kinds(n: Node, by: Dictionary) -> void:
 func _town(label: String) -> void:
 	await _wait(3.0)
 	var ms: Array = []
+	RenderingServer.render_loop_enabled = true
 	for i in 60:
 		await M.get_tree().process_frame
 		ms.append(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0)
+	RenderingServer.render_loop_enabled = false
 	ms.sort()
+	# (what is fetched ahead for the next level is put away first: it is another level's each time)
+	if M.ahead != null:
+		M.ahead.set_process(false)
+		M.ahead._jobs = []
+		while M.ahead._task >= 0 or M.ahead._asked != "":
+			M.ahead._work()
+			await M.get_tree().process_frame
+		M.ahead.forget()
+		M.ahead._stood = 0.0
+	# (what was let go of a moment ago is not gone yet: the engine clears up behind itself)
+	await _wait(2.0)
+	for k in h.arts:
+		var A = h.arts[k]
+		if A != null and A.get("_cache") != null:
+			print("LEAKS his figure '%s': %d pictures cut of %d, %d of its sheets in hand, %.1f MB" % [k, A._cache.size(), A._frames.size(), A.sheets.filter(func(t): return t != null).size(),
+				A.sheets.reduce(func(n, t): return n + (t.get_width() * t.get_height() / 1048576.0 if t != null else 0.0), 0.0)])
 	await _mem("TOWN %s (frame %.1f ms)" % [label, ms[30]])
+	for id in Node.get_orphan_node_ids():
+		var o = instance_from_id(id)
+		if o != null and o.get_parent() == null:
+			print("LEAKS    in no tree: %s '%s' %s, %d under it, its texture %s" % [o.get_class(), o.name, o.get_script().resource_path if o.get_script() != null else "", o.find_children("*", "", true, false).size(),
+				o.texture.resource_path if o.get("texture") != null else "-"])
+			if o.get_script() != null:
+				print("LEAKS       a class inside another: its own are %s" % ", ".join(PackedStringArray(o.get_property_list().filter(func(p): return int(p["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE).map(func(p): return "%s %s" % [p["name"], str(o.get(p["name"])).left(50)]))))
+			for sg in o.get_signal_list():
+				for c in o.get_signal_connection_list(sg["name"]):
+					var to = c["callable"].get_object()
+					print("LEAKS       its %s goes to %s of %s %s" % [sg["name"], c["callable"].get_method(), to, to.get_script().resource_path if to != null and to.get_script() != null else ""])
+			print("LEAKS       z %d, at %s, seen %s, its light %s, marks %s" % [o.get("z_index") if o.get("z_index") != null else 0, o.get("position"), o.get("visible"), o.get("material"), o.get_meta_list()])
 	_held(label)
+	if OS.get_environment("WS_LEAKS_FILES") == "1":
+		_files_held()
 	if OS.get_environment("WS_LEAKS_KINDS") == "1":
 		var by := {}
 		_kinds(M.get_tree().root, by)
@@ -49,10 +81,18 @@ func _town(label: String) -> void:
 			if int(by[k]) > int(tally.get(k, 0)) and not tally.is_empty():
 				print("LEAKS    more %s: %d, it was %d" % [k, by[k], tally.get(k, 0)])
 		tally = by
+	if M.ahead != null:
+		M.ahead.set_process(true)
 
 
 ## WHAT THE SCRIPTS' OWN SHARED LISTS HOLD (WS_LEAKS_HELD=<a json of {script: [its static vars]}>): each one's weight, about, MB; those that grew since the last time, and the heaviest.
 static var held_was := {}
+## (and every thing that is no node, found from there and from the nodes' own variables, counted by its kind)
+static var things_was := {}
+var _things := {}
+var _of := ""
+## (WS_LEAKS_WHO: a piece of a picture's path: whoever holds such a one is named)
+var _who := OS.get_environment("WS_LEAKS_WHO")
 var _seen := {}
 
 
@@ -82,6 +122,17 @@ func _weigh(v, deep_: int) -> float:
 			if not is_instance_valid(v) or v is Node or v is Script or _seen.has(v.get_instance_id()):
 				return 0.0
 			_seen[v.get_instance_id()] = true
+			var sort: String = v.get_class() + (" " + str(v.get_script().resource_path).get_file() if v.get_script() != null else "")
+			_things[sort] = int(_things.get(sort, 0)) + 1
+			if v is AtlasTexture or v is ImageTexture:
+				_things[sort + " in " + _of] = int(_things.get(sort + " in " + _of, 0)) + 1
+			if _who != "" and v is Texture2D and ((v.resource_path + (v.atlas.resource_path if v is AtlasTexture and v.atlas != null else "")).contains(_who)):
+				print("LEAKS WHO %s: in %s" % [v.resource_path + (v.atlas.resource_path if v is AtlasTexture and v.atlas != null else ""), _of])
+			if v is ShaderMaterial and v.shader != null:
+				for u in v.shader.get_shader_uniform_list():
+					var q = v.get_shader_parameter(u["name"])
+					if q is Object:
+						_weigh(q, deep_ + 1)
 			if v is Image:
 				return 200.0 + v.get_data_size()
 			if v is Texture2D:
@@ -95,6 +146,20 @@ func _weigh(v, deep_: int) -> float:
 	return 0.0
 
 
+func _nodes_hold(n: Node) -> void:
+	for q in ["texture", "material"]:
+		if n.get(q) is Object:
+			_of = "%s '%s' under %s, its %s" % [n.get_class(), n.name, n.get_parent().name if n.get_parent() != null else "", q]
+			_weigh(n.get(q), 0)
+	if n.get_script() != null:
+		for p in n.get_property_list():
+			if int(p["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE and int(p["type"]) in [TYPE_NIL, TYPE_OBJECT, TYPE_ARRAY, TYPE_DICTIONARY]:
+				_of = "%s %s" % [str(n.get_script().resource_path).get_file(), p["name"]]
+				_weigh(n.get(p["name"]), 0)
+	for c in n.get_children(true):
+		_nodes_hold(c)
+
+
 func _held(label: String) -> void:
 	if not OS.has_environment("WS_LEAKS_HELD"):
 		return
@@ -102,11 +167,13 @@ func _held(label: String) -> void:
 	var now := {}
 	var sum := 0.0
 	_seen = {}
+	_things = {}
 	for f in all:
 		if not ResourceLoader.has_cached(f):
 			continue
 		var s = load(f)
 		for v in all[f]:
+			_of = "%s %s" % [str(f).get_file(), v]
 			var w := _weigh(s.get(v), 0) / 1048576.0
 			if w > 0.02:
 				now["%s %s" % [str(f).trim_prefix("res://scripts/"), v]] = w
@@ -119,6 +186,59 @@ func _held(label: String) -> void:
 	if not held_was.is_empty():
 		print("LEAKS HELD    grew: %s" % ", ".join(PackedStringArray(up.map(func(k): return "%s %.2f (%.2f)" % [k, now[k], held_was.get(k, 0.0)]))))
 	held_was = now
+	_nodes_hold(M.get_tree().root)
+	if not things_was.is_empty():
+		var more: Array = _things.keys().filter(func(k): return _things[k] > int(things_was.get(k, 0)) + 2)
+		more.sort_custom(func(a, b): return _things[a] - int(things_was.get(a, 0)) > _things[b] - int(things_was.get(b, 0)))
+		print("LEAKS HELD    things, %d found, more of: %s" % [_seen.size(), ", ".join(PackedStringArray(more.slice(0, 14).map(func(k): return "%s %d (%d)" % [k, _things[k], things_was.get(k, 0)])))])
+	things_was = _things
+
+
+## THE ENGINE'S OWN LIST OF EVERY PICTURE IT HOLDS (RenderingServer.debug_texture_usage has none for a script): told by file, those read through the loader.
+static var files_was := {}
+
+
+func _files_held() -> void:
+	var C = load("res://scripts/check_memory.gd").new()
+	C.M = M
+	C._list("res://assets")
+	var by: Dictionary = C.held()
+	var fam := {}
+	for f in by:
+		var k: String = C.family(f)
+		fam[k] = float(fam.get(k, 0.0)) + by[f] / 1048576.0
+	if not files_was.is_empty():
+		var up: Array = fam.keys().filter(func(k): return fam[k] > float(files_was.get(k, 0.0)) + 0.3)
+		print("LEAKS FILES %.1f MB in hand by name; more of: %s" % [C.sum(by), ", ".join(PackedStringArray(up.map(func(k): return "%s %.1f (%.1f)" % [k, fam[k], files_was.get(k, 0.0)])))])
+	files_was = fam
+
+
+## WHICH SCRIPTS WERE READ FROM THE DISK SINCE THE LAST TIME IT WAS ASKED (WS_LEAKS_LATE=1): a fight should read none that is long; each with how long the reading of its file is.
+var _all_gd: Array = []
+var _had_gd := {}
+
+
+func _gd(at: String) -> void:
+	for f in DirAccess.get_files_at(at):
+		var n := f.trim_suffix(".remap").replace(".gdc", ".gd")
+		if n.ends_with(".gd") and not n.begins_with("check_") and not n.begins_with("film_"):
+			_all_gd.append(at + "/" + n)
+	for d in DirAccess.get_directories_at(at):
+		_gd(at + "/" + d)
+
+
+func _late(when: String) -> void:
+	if OS.get_environment("WS_LEAKS_LATE") != "1":
+		return
+	if _all_gd.is_empty():
+		_gd("res://scripts")
+	var new: Array = []
+	for f in _all_gd:
+		if not _had_gd.has(f) and ResourceLoader.has_cached(f):
+			_had_gd[f] = true
+			new.append("%s %dk" % [str(f).trim_prefix("res://scripts/"), FileAccess.get_file_as_bytes(f).size() / 1000])
+	if when != "":
+		print("LEAKS LATE %s: %d scripts read: %s" % [when, new.size(), ", ".join(PackedStringArray(new))])
 
 
 func _pages() -> void:
@@ -168,9 +288,11 @@ func _level(lv: int, card: String, fall: bool) -> void:
 	await _wait(0.5)
 	h.unhurt = true
 	await _mem("%s come to (flight %.1f s)" % [card, flew])
+	_late("")
 	_at("walks and fights")
 	await _play(float(OS.get_environment("WS_LEAKS_PLAY")) if OS.has_environment("WS_LEAKS_PLAY") else 12.0, _to_foe)
 	await _mem("%s, its crowd" % card)
+	_late("in the crowd of " + card)
 	var b = _boss()
 	if b != null:
 		h.world = M._spot_near(b.world, 5.0, h.world)
@@ -178,6 +300,7 @@ func _level(lv: int, card: String, fall: bool) -> void:
 		_at("his boss")
 		await _play(float(OS.get_environment("WS_LEAKS_BOSS")) if OS.has_environment("WS_LEAKS_BOSS") else 25.0, _to_boss)
 	await _mem("%s, its boss" % card)
+	_late("with the boss of " + card)
 	if fall:
 		return
 	for i in 12:
@@ -209,6 +332,8 @@ func _level(lv: int, card: String, fall: bool) -> void:
 
 func run(main, hero, _dir: String) -> void:
 	M = main
+	# (nobody looks at it: nothing drawn but while a frame is timed in town; it needs --fixed-fps, and goes out if the game gets GPU particles)
+	RenderingServer.render_loop_enabled = false
 	h = hero
 	secs = 90.0
 	var list := (OS.get_environment("WS_LEAKS") if OS.has_environment("WS_LEAKS") else ROUND).split(" ", false)
@@ -243,6 +368,10 @@ func run(main, hero, _dir: String) -> void:
 			continue
 		if w == "fall":
 			continue
+		# (`again`: the game begun again from where he is, as from the title, and nothing else)
+		if w == "again":
+			M._begin_again()
+			await never
 		var falls: bool = step < list.size() and list[step] == "fall"
 		await _level(int(w.get_slice(":", 0)), w.get_slice(":", 1), falls)
 		if falls:
