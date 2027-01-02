@@ -258,9 +258,9 @@ func _state_tint(q: Array, m: Object) -> Color:
 			return Color(L.P["bu4"], 0.16)
 		return Color(L.P["bu4"], 0.34)
 	if q[3]:
-		# on fire: it flickers orange under the flames
-		# (THE DEMON's fire is cyan: heroes/demon.gd)
-		return Color(Color("#22d0e0") if fx.demon_fire() else L.P["fr4"], 0.16 + 0.14 * absf(sin(t * 17.0 + id)))
+		# on fire: a low light on him, which with the small flames of burn_marks.gd says it (calm: a whole crowd of them flickers at once)
+		# (the Demon's and the Warlock's fire is cyan)
+		return Color(Color("#22d0e0") if fx.Kit._damned(fx.hero()) else L.P["fr4"], 0.16 + 0.06 * absf(sin(t * 7.0 + id)))
 	if q[4]:
 		# poisoned: it goes a sick green, the sicker the more doses it carries
 		# (the kit's: threads of it hang from him, and his own colours are still seen)
