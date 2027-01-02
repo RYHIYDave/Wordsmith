@@ -27,9 +27,11 @@ export function clothOf(name: string): Cloth[] {
   }
   const out = drape(at, m.frames, { wind: (f) => air(m, f), beats: m.beats ?? 1, loop: m.loop !== undefined, ...(from ? { from } : {}) });
   // (what ends as she stands ends with her cloth as it hangs there)
-  if (/^(tap\d$|big_end|hold_end|struck|roll)/.test(name)) { const rest = frameOf(CF_STANDING.stand, 0).around.cloth as Cloth, N = 7; for (let i = m.frames - N; i < m.frames; i++) { const u = (i - (m.frames - N) + 1) / N, e = u * u * (3 - 2 * u); out[i] = out[i].map((s, a) => s.map((r, b) => r.map((p, c) => lerp3(p, rest[a][b][c], e)))); } }
+  if (/^(tap\d(_near)?$|big_end|hold_end|struck|roll)/.test(name)) { const rest = frameOf(CF_STANDING.stand, 0).around.cloth as Cloth, N = 7; for (let i = m.frames - N; i < m.frames; i++) { const u = (i - (m.frames - N) + 1) / N, e = u * u * (3 - 2 * u); out[i] = out[i].map((s, a) => s.map((r, b) => r.map((p, c) => lerp3(p, rest[a][b][c], e)))); } }
   HUNG.set(name, out); return out;
 }
+/** (her light in few clear steps: every shade of it between is a colour more, and the picture has room for 255) */
+const steps = (v: number, n: number): number => Math.round(v * n) / n;
 /** So many degrees the head has turned on its chain. */
 const turning = (m: Move, i: number): number => (/^(tap|big)/.test(m.name) ? 17 * i : 6 * Math.sin((i / m.frames) * Math.PI * 2));
 export function nowAt(name: string, i: number): Now { return poseOf(MOVES[name], i); }
@@ -37,7 +39,7 @@ export function frame(name: string, i: number, side: CfSide, o: { iron?: Iron; n
   const w = CF_STANDING[name];
   if (w) { const { s, around } = frameOf(w, i); return paintCleric(s, side, { ...around, ...o }); }
   const m = MOVES[name], p = poseOf(m, i);
-  return paintCleric(p.s, side, { cloth: clothOf(name)[i], head: p.iron, out: p.out, turn: turning(m, i), shield: p.there > 0.5 ? p.shield : null, bright: p.bright, there: p.there, grown: 1 + p.grown, open: p.there > 0.02 ? 1 : 0.9, ...o });
+  return paintCleric(p.s, side, { cloth: clothOf(name)[i], head: p.iron, out: p.out, turn: turning(m, i), shield: p.there > 0.5 ? p.shield : null, bright: steps(p.bright, 2), there: steps(p.there, 4), grown: 1 + p.grown, open: p.there > 0.02 ? 1 : 0.9, ...o });
 }
 /** (for looking at) With what lies over her laid on. */
 export function seen(name: string, i: number, side: CfSide, o: { iron?: Iron } = {}): Uint8ClampedArray {

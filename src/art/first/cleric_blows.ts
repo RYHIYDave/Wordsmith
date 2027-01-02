@@ -93,18 +93,8 @@ export function nowOf(n: typeof HOME, gone = 0, wind: V3 = nothing): Now {
   if (iron[2] < CF_FLAIL.iron) { const fl = Math.hypot(iron[0] - tip[0], iron[1] - tip[1]) || 1, can = Math.sqrt(Math.max(0, long * long - (tip[2] - CF_FLAIL.iron) ** 2)), k = Math.min(can / fl, 1.6); iron = [tip[0] + (iron[0] - tip[0]) * k, tip[1] + (iron[1] - tip[1]) * k, CF_FLAIL.iron]; }
   return { s, q, tip, iron, h, c, out: n.out, shield: shieldAt(s, n.spin, 0), there: clamp(n.s), grown: n.grown, bright: n.bright, wind };
 }
-/** (the elbow's swing in some keys, found by tools/first/cleric_elbows.ts) */
-export const ELBOWS: Record<string, Record<number, number>> = {
-  tap1: {3:75,4:15,5:75,6:15,7:-50,9:-70,10:-50,11:75},
-  tap2: {},
-  tap3: {2:75,3:50},
-  big_go0: {2:-70,3:-35},
-  big_go1: {0:-70,1:50,2:-70,3:-35},
-  big_go2: {2:-70,3:-35},
-  big_go3: {2:-70,3:-35},
-};
 export function keyed(name: string, keys: readonly Key[], more: Partial<Move> = {}): Move {
-  const K = whole(keys), T = K.map((k) => k.f), _ = Object.entries(ELBOWS[name] ?? {}).forEach(([i, v]) => { K[Number(i)] = { ...K[Number(i)], re: v }; }), C = new Map<string, ((f: number) => number)[]>();
+  const K = whole(keys), T = K.map((k) => k.f), C = new Map<string, ((f: number) => number)[]>();
   for (const [n, m] of PARTS) C.set(n, Array.from({ length: m }, (_, i) => curve(T, K.map((k) => (k[n] as readonly number[])[i]))));
   const O = new Map(ONES.map((n) => [n, curve(T, K.map((k) => k[n] as number))])), W = [0, 1, 2].map((i) => curve(T, keys.map((k) => (k.wind ?? nothing)[i])));
   const nums = (f: number): typeof HOME => {
@@ -130,7 +120,7 @@ export function keyed(name: string, keys: readonly Key[], more: Partial<Move> = 
 /** The picture a blow lands in; the one the next takes over from; how far a blow carries her (the game's own step, a third of a tile), and in which pictures. */
 export const HIT = 10, NEXT = 35, END = 31;
 /** SHE MARCHES INTO THEM: how far each of the three carries her, dots: her right foot goes with the flail; the left is drawn up and the right shoots out again under the shove (the longest); then once round, left foot, right foot. The foot comes down before the blow does. */
-export const STEPS: Record<string, number> = { tap1: 20, tap2: 34, tap3: 34 };
+export const STEPS: Record<string, number> = { tap1: 20, tap2: 38, tap3: 30 };
 /** HER WEAPON IS SLOW: between a blow and the next lie some 25 pictures, and she does not stand up between them. What the keys of the first two say from picture 13 to 19 is drawn out over that: the iron
  *  swings on, slower and slower, she gathers herself under it. After it, nothing following, home. */
 export const slowly = (keys: readonly Key[]): Key[] => keys.map((k) => ({ ...k, f: k.f <= 13 ? k.f : k.f <= 19 ? 13 + ((k.f - 13) * 22) / 6 : Math.round(35 + (k.f - 19) * 1.1) }));
@@ -164,22 +154,22 @@ export const TWO: Key[] = [
   { f: 0, hip: [30 - S1, -3, -11, 60, 3, 7], up: [34, 5, 5], face: [-14, 5], l: [21, 16, 39], r: [-4, 18, 60], lf: [22 - S1, 9, 0, 30, 32, 28], rf: [48 - S1, -9, 0, 0, 4, 2], h: [150, 36], c: [164, 32], hangs: 0 },
   // (the shield is drawn in to her breast, the shoulder goes down behind it; the head goes on round behind her to her right)
   { f: 2.6, hip: [16, -3, -13, 34, 3, 3], up: [18, 9, 2], face: [-6, 6], l: [20, 13, 41], r: [-10, 0, 54], lf: [14, 9, 4, 12, 24, 22], rf: [28, -9, 0, 0, -4, -6], h: [166, 14], c: [172, 10], grown: 0.04 },
-  { f: 5, hip: [20, -3, -18, 6, 2, 0], up: [-6, 15, 0, 8, 0.4], face: [4, 10], l: [18, 10, 40], r: [-17, -16, 45], lf: [25, 9, 0, 0, 22, 20], rf: [28, -9, 0, 6, -8, -10], h: [178, -8], c: [180, -14], grown: 0.08, bright: 1 },
+  { f: 5, hip: [18, -3, -18, 30, 2, 0], up: [20, 14, 0, 8, 0.4], face: [-10, 10], l: [18, 10, 40], r: [-17, -16, 45], lf: [25, 9, 0, 0, 22, 20], rf: [28, -9, 0, 6, -8, -10], h: [178, -8], c: [180, -14], grown: 0.08, bright: 1 },
   // TOP: as small as she can make herself behind it, all her weight on the back leg
-  { f: 7.6, hip: [18, -3, -21, -6, 2, 0], up: [-16, 22, 0, 12, 0.6], face: [10, 14], l: [12, 9, 38], r: [-20, -20, 39], lf: [26, 9, 0, 0, 26, 22], rf: [52, -8, 9, -8, -10, -10], h: [182, -14], c: [184, -18], grown: 0.1, bright: 1 },
-  { f: 9, hip: [27, -2, -19, 4, 18, 0], up: [0, 14, 0, 6, 0.5], face: [2, 12], l: [17, 8, 41], r: [-22, -20, 39], lf: [26, 9, 0, 42, 24, 18], rf: [77, -8, 1, -10, -8, -10], h: [178, -14], c: [182, -18], grown: 0.16, bright: 1 },
+  { f: 7.6, hip: [14, -3, -21, 36, 0, 0], up: [26, 18, 0, 10, 0.5], face: [-16, 14], l: [13, 12, 38], r: [-20, -20, 39], lf: [26, 9, 0, 0, 26, 22], rf: [52, -8, 9, -8, -10, -10], h: [182, -14], c: [184, -18], grown: 0.1, bright: 1 },
+  { f: 9, hip: [22, -2, -19, 26, 16, 0], up: [16, 14, 0, 6, 0.5], face: [-8, 12], l: [16, 11, 41], r: [-22, -20, 39], lf: [26, 9, 0, 42, 24, 18], rf: [80, -8, 0, -6, -8, -10], h: [178, -14], c: [182, -18], grown: 0.16, bright: 1 },
   // THE SHOVE: heel, hip, back, shoulder, arm, shield: one line; haft and chain straight out behind her
-  { f: 10, hip: [56, -2, -19, 18, 31, 0], up: [14, 12, 0, 0, 0.7], face: [-6, 12], l: [49, 7, 42], r: [-17, -22, 41], lf: [26, 10, 0, 60, 20, 14], rf: [80, -8, 0, 0, -6, -8], h: [174, -12], c: [176, -10], grown: 0.28, bright: 1.25 },
-  { f: 11.6, hip: [58, -2, -20, 20, 32, 0], up: [15, 13, 0, 0, 0.7], face: [-6, 12], l: [49.5, 7, 41], r: [-16, -22, 41.5], lf: [27, 10, 0, 62, 20, 14], rf: [80, -8, 0, 0, -6, -8], h: [175, -9], c: [175, -5], grown: 0.24, bright: 1 },
-  { f: 14, hip: [57, -2, -17, 12, 22, 0], up: [10, 10, 0, 0, 0.3], face: [-4, 10], l: [39, 9, 42], r: [-17, -24, 42], lf: [32, 10, 0, 58, 22, 16], rf: [80, -8, 0, 0, -8, -10], h: [184, -6], c: [186, -6], grown: 0.1, bright: 1 },
-  { f: 19, hip: [60, -3, -13, -8, 8, 0], up: [-4, 6, -1, 0, 0], face: [4, 7], l: [30, 13, 42], r: [-17, -25, 45], lf: [56, 10, 0, 24, 28, 26], rf: [80, -8, 0, 0, -14, -14], h: [205, 4], c: [208, 0], grown: 0, bright: 1 },
-  { f: 23.5, hip: [47, -4, -8, -16, 2, 2], up: [6, 3, -3], face: [4, 5], l: [27, 14, 44], r: [-10, -25, 44], lf: [52, 12, 0, 6, 32, 32], rf: [66, -8, 2, 0, -30, -26], h: [240, 12], c: [232, -28], hangs: 0.3 },
-  { f: 27.5, hip: [35, -4.5, -4.8, -20, 0, 3], up: [12, 1, -4], face: [3, 4], l: [26.5, 14, 45], r: [-4, -25, 40], lf: [40, 13, 0, 0, 34, 34], rf: [36, -6, 0, 0, -44, -38], h: [280, 26], c: [276, -56], hangs: 0.8 },
+  { f: 10, hip: [60, -2, -19, 8, 31, 0], up: [-40, 12, 0, 0, 0.7], face: [10, 12], l: [50, 5, 42], r: [-18, -23, 42], lf: [28, 10, 0, 60, 20, 14], rf: [84, -8, 0, 0, -6, -8], h: [174, -12], c: [176, -10], grown: 0.28, bright: 1.25 },
+  { f: 11.6, hip: [62, -2, -20, 8, 32, 0], up: [-42, 13, 0, 0, 0.7], face: [12, 12], l: [50.5, 5, 41], r: [-18, -23, 42.5], lf: [30, 10, 0, 62, 20, 14], rf: [84, -8, 0, 0, -6, -8], h: [175, -9], c: [175, -5], grown: 0.24, bright: 1 },
+  { f: 14, hip: [61, -2, -17, 4, 22, 0], up: [-32, 10, 0, 0, 0.3], face: [8, 10], l: [39, 9, 42], r: [-17, -24, 42], lf: [36, 10, 0, 58, 22, 16], rf: [84, -8, 0, 0, -8, -10], h: [184, -6], c: [186, -6], grown: 0.1, bright: 1 },
+  { f: 19, hip: [64, -3, -13, -8, 8, 0], up: [-4, 6, -1, 0, 0], face: [4, 7], l: [30, 13, 42], r: [-17, -25, 45], lf: [60, 10, 0, 24, 28, 26], rf: [84, -8, 0, 0, -14, -14], h: [205, 4], c: [208, 0], grown: 0, bright: 1 },
+  { f: 23.5, hip: [51, -4, -8, -16, 2, 2], up: [6, 3, -3], face: [4, 5], l: [27, 14, 44], r: [-10, -25, 44], lf: [56, 12, 0, 6, 32, 32], rf: [70, -8, 2, 0, -30, -26], h: [240, 12], c: [232, -28], hangs: 0.3 },
+  { f: 27.5, hip: [38, -4.5, -4.8, -20, 0, 3], up: [12, 1, -4], face: [3, 4], l: [26.5, 14, 45], r: [-4, -25, 40], lf: [44, 13, 0, 0, 34, 34], rf: [47, -6, 1, 0, -42, -36], h: [280, 26], c: [276, -56], hangs: 0.8 },
   { ...home(END, S2), h: [294, 34], c: [290, -60] },
 ];
 const deg = 360;
 export const THREE: Key[] = [
-  { f: 0, hip: [60 - S2, -3, -13, -8, 8, 0], up: [-4, 6, -1, 0, 0], face: [4, 7], l: [30, 13, 42], r: [-17, -25, 45], lf: [56 - S2, 10, 0, 24, 28, 26], rf: [80 - S2, -8, 0, 0, -14, -14], h: [-155, 4], c: [-152, 0], hangs: 0, bright: 1 },
+  { f: 0, hip: [64 - S2, -3, -13, -8, 8, 0], up: [-4, 6, -1, 0, 0], face: [4, 7], l: [30, 13, 42], r: [-17, -25, 45], lf: [60 - S2, 10, 0, 24, 28, 26], rf: [84 - S2, -8, 0, 0, -14, -14], h: [-155, 4], c: [-152, 0], hangs: 0, bright: 1 },
   // (coiled to her right, both knees deep, the chain already level behind her)
   { f: 3.2, spin: -18, hip: [28, -4, -13, -22, 2, -2], up: [-20, 4, -4], face: [34, 7], l: [25, 13, 42], r: [-20, -22, 51], lf: [23, 10, 0, 16, 18, 16], rf: [46, -8, 0, 0, -20, -18], h: [-150, 7], c: [-146, 4] },
   { f: 6.2, spin: -30, hip: [26, -4, -15, -30, -2, -4], up: [-30, 2, -7], face: [44, 8], l: [24, 13, 42], r: [-22, -21, 54], lf: [23, 10, 0, 22, 10, 10], rf: [46, -8, 0, 0, -22, -20], h: [-136, 5], c: [-138, 4] },
@@ -200,9 +190,9 @@ export const THREE: Key[] = [
 /** As a move leaves it, its head where it has got to. */
 // --- THE WARD -----------------------------------------------------------------------------------------------------------------------------------------------
 /** Low behind it, as she holds it: the front knee deep, the back leg a strut, the head of the flail hanging behind her. */
-const BRACE: Key = { ...HOME, f: 0, hip: [3, -3, -13, -10, 12, 0], up: [4, 10, 0, 6, 0.5], face: [2, 8], l: [30, 9, 41], r: [-9, -28, 41], lf: [-20, 4, 0, 26, 30, 24], rf: [22, -8, 0, 0, -14, -14], h: [-98, 8], c: [-110, -70], hangs: 0.7, grown: 0.36, bright: 1 };
+const BRACE: Key = { ...HOME, f: 0, hip: [3, -3, -13, -10, 12, 0], up: [4, 10, 0, 6, 0.5], face: [2, 8], l: [30, 9, 41], r: [-14, -33, 41], lf: [-20, 4, 0, 26, 30, 24], rf: [22, -8, 0, 0, -14, -14], h: [-102, -4], c: [-128, -48], hangs: 0, grown: 0.36, bright: 1 };
 const wave = (f: number, n: number, late = 0): number => Math.sin((f / n) * 2 * Math.PI - late);
-const braced = (f: number, n: number): Key => ({ ...BRACE, hip: [3 + 0.5 * wave(f, n), -3, -13 - 0.8 * (0.5 - 0.5 * Math.cos((f / n) * 2 * Math.PI)), -10, 12 + 0.8 * wave(f, n, 0.5), 0], l: [30 + 0.5 * wave(f, n, 0.8), 9, 41 + 0.7 * wave(f, n, 0.6)], h: [-98 + 2 * wave(f, n, 0.6), 8 + 2 * wave(f, n, 0.3)], c: [-110, -70 + 9 * wave(f, n, 1)], grown: 0.36 + 0.03 * wave(f, n, 0.4), bright: 1 + 0.12 * wave(f, n, 0.4) });
+const braced = (f: number, n: number): Key => ({ ...BRACE, hip: [3 + 0.5 * wave(f, n), -3, -13 - 0.8 * (0.5 - 0.5 * Math.cos((f / n) * 2 * Math.PI)), -10, 12 + 0.8 * wave(f, n, 0.5), 0], l: [30 + 0.5 * wave(f, n, 0.8), 9, 41 + 0.7 * wave(f, n, 0.6)], h: [-102 + 3 * wave(f, n, 0.6), -4 + 3 * wave(f, n, 0.3)], c: [-128, -48 + 12 * wave(f, n, 1)], grown: 0.36 + 0.03 * wave(f, n, 0.4), bright: 1 });
 const asNow = (k: Key, gone = 0): Now => nowOf(whole([k])[0], gone, k.wind ?? nothing);
 
 // --- JUDGEMENT ------------------------------------------------------------------------------------------------------------------------------------------------
@@ -316,13 +306,13 @@ export const MOVES: Record<string, Move> = {
   tap1: keyed('tap1', slowly(ONE), { hit: HIT, gone: on('tap1'), cut: [9, 11], beats: 1.3 }),
   tap2: keyed('tap2', slowly(TWO), { hit: HIT, gone: on('tap2'), after: ['tap1', NEXT], beats: 1.3 }),
   tap3: keyed('tap3', THREE, { hit: HIT, gone: on('tap3'), after: ['tap2', NEXT], cut: [9, 14], beats: 1.3 }),
-  hold: keyed('hold', [{ ...HOME }, { f: 2, hip: [-1, -4, -8, -18, 2, 2], up: [6, 4, -2], face: [3, 6], l: [25, 12, 44], r: [-8, -25, 41], lf: [-7, 10, 0, 10, 32, 28], rf: [10, -8, 4, 0, -30, -26], h: [-96, 26], c: [-100, -60], hangs: 0.9, grown: 0.1, bright: 1 }, { ...BRACE, f: 4.5, hip: [6, -3, -14, -8, 15, 0], l: [32, 9, 41], grown: 0.42, bright: 1.3 }, { ...BRACE, f: 8 }], { hit: 4 }),
+  hold: keyed('hold', [{ ...HOME }, { f: 2, hip: [-1, -4, -8, -18, 2, 2], up: [6, 4, -2], face: [3, 6], l: [25, 12, 44], r: [-8, -25, 41], lf: [-7, 10, 0, 10, 32, 28], rf: [7, -8, 4, 0, -34, -28], h: [-112, 26], c: [-120, -60], hangs: 0.5, grown: 0.1, bright: 1 }, { ...BRACE, f: 4.5, hip: [6, -3, -14, -8, 15, 0], l: [32, 9, 41], grown: 0.42, bright: 1.3 }, { ...BRACE, f: 8 }], { hit: 4 }),
   hold_on: { name: 'hold_on', frames: 28, loop: 0, beats: 1, at: (f) => asNow(braced(f, 28)) },
   // (a blow caught: she is driven into it, and leans in again)
-  hold_hit: keyed('hold_hit', [{ ...BRACE }, { f: 1.4, hip: [-3, -3, -15, -12, 7, 0], up: [2, 8, 0, 6, 0.8], face: [2, 6], l: [24, 9, 41], r: [-9, -28, 40], h: [-100, 6], c: [-90, -60], grown: 0.3, bright: 1.7 }, { f: 4, hip: [-1, -3, -14, -11, 9, 0], up: [3, 9, 0, 6, 0.6], face: [2, 7], l: [27, 9, 41], h: [-99, 7], c: [-120, -62], grown: 0.33, bright: 1.25 }, { ...BRACE, f: 8 }]),
+  hold_hit: keyed('hold_hit', [{ ...BRACE }, { f: 1.4, hip: [-3, -3, -15, -12, 7, 0], up: [2, 8, 0, 6, 0.8], face: [2, 6], l: [24, 9, 41], r: [-16, -32, 41], h: [-105, -7], c: [-126, -36], grown: 0.3, bright: 1.7 }, { f: 4, hip: [-1, -3, -14, -11, 9, 0], up: [3, 9, 0, 6, 0.6], face: [2, 7], l: [27, 9, 41], h: [-103, -5], c: [-129, -58], grown: 0.33, bright: 1.25 }, { ...BRACE, f: 8 }]),
   hold_walk: { name: 'hold_walk', frames: 16, loop: 0, stride: 1.4, beats: 1, at: (f) => { const p = f / 16, m = march(p, 1.4, 12), b = braced(f, 16); return asNow({ ...b, ...m, hip: [2, (m.hip as number[])[1] - 1, (m.hip as number[])[2], -6 + 0.5 * (m.hip as number[])[3], 12, 0] }); } },
   // LET GO: the whole of her behind it. It is out of her hand in the third picture, and comes again as she stands up
-  hold_end: keyed('hold_end', [{ ...BRACE }, { f: 1, hip: [10, -2, -18, 4, 22, 0], up: [8, 11, 0, 2, 0.8], face: [-2, 11], l: [34, 8, 41], r: [10, -18, 40], lf: [-16, 4, 0, 44, 26, 18], rf: [40, -6, 2, -6, -8, -10], h: [-112, 4], c: [-120, -26], hangs: 0.1, grown: 0.44, bright: 1.7 },
+  hold_end: keyed('hold_end', [{ ...BRACE }, { f: 1, hip: [10, -2, -18, 4, 22, 0], up: [8, 11, 0, 2, 0.8], face: [-2, 11], l: [34, 8, 41], r: [6, -22, 42], lf: [-16, 4, 0, 44, 26, 18], rf: [40, -6, 2, -6, -8, -10], h: [-108, 0], c: [-128, -34], hangs: 0.1, grown: 0.44, bright: 1.7 },
     { f: 2.2, hip: [20, -1, -20, 2, 33, 0], up: [0, 15, 0, 4, 1], face: [0, 14], l: [42, 7, 36], r: [38, -7, 33], lf: [-12, 4, 0, 60, 20, 12], rf: [46, -6, 0, 0, -6, -8], h: [-126, 8], c: [-146, -4], hangs: 0, grown: 0.5, bright: 2 },
     { f: 3.1, s: 0, grown: 0.5, hip: [22, -1, -20.5, 2, 34, 0], up: [0, 15, 0, 4, 1], l: [43, 7, 36], r: [39, -7, 33], h: [-130, 10], c: [-152, 2] }, { f: 6.4, hip: [21, -1, -19, 0, 29, 0], up: [0, 13, 0, 3, 0.8], l: [41, 10, 37], r: [34, -12, 34], h: [-134, 8], c: [-158, 0], s: 0, grown: 0 },
     { f: 11, hip: [12, -3, -12, -6, 9, 0], up: [2, 6, -1, 0, 0.2], face: [2, 8], l: [33, 11, 44], r: [6, -25, 42], lf: [2, 9, 0, 26, 26, 24], rf: [40, -7, 0, 0, -20, -18], h: [-130, 8], c: [-146, -30], hangs: 0.2, s: 0.25, bright: 1 }, { f: 15, hip: [3, -4, -7, -18, 2, 2], up: [8, 2, -3], face: [3, 5], l: [27.5, 13.5, 44.5], r: [-5, -25, 41], lf: [5, 12, 0, 0, 32, 33], rf: [16, -7, 1, 0, -36, -32], h: [-90, 28], c: [-90, -56], hangs: 0.7, s: 1, bright: 1 }, { ...HOME, f: 20 }], { hit: 0 }),
@@ -361,8 +351,42 @@ const steps: Record<string, [string, (f: number) => number, boolean]> = { tap1_w
 for (const [n, [of, p, fresh]] of Object.entries(steps)) MOVES[n] = { name: n, frames: NEXT + 1, hit: HIT, stride: 2.45, cut: MOVES[of].cut, beats: 1.3, after: fresh ? undefined : [n.replace('tap2', 'tap1'), NEXT], at: (f) => { const q = marched(MOVES[of], f, p(f)); return nowOf(fresh && f < 4 ? mixed(running(p(f)), q, soft(f / 4)) : q); } };
 /** (a whole turn taken off her feet, too) */
 const unwound = (q: typeof HOME): typeof HOME => (q.spin > 180 ? { ...q, lf: q.lf.map((v, i) => (i > 3 ? (v as number) - 360 : v)) as unknown as Foot, rf: q.rf.map((v, i) => (i > 3 ? (v as number) - 360 : v)) as unknown as Foot } as typeof HOME : q);
-/** OUT OF A BLOW SHE RUNS ON, in seven pictures: [the blow (or the blow on the march), where in the round of her run she then is as she begins]. The game runs on from there (godot/scripts/first/cleric.gd). */
+/** OUT OF A BLOW SHE RUNS ON, in ten pictures: [the blow (or the blow on the march), where in the round of her run she then is as she begins]. The game runs on from there (godot/scripts/first/cleric.gd). */
 export const OFF: Record<string, [string, number]> = { off1: ['tap1', 0], off2: ['tap2', 0], off3: ['tap3', 0], off1w: ['tap1_walk0', 3 / 16], off1wb: ['tap1_walk0b', 11 / 16], off2w: ['tap2_walk0', 0] };
-for (const [n, [of, p0]] of Object.entries(OFF)) { const base = of.slice(0, 4), m = MOVES[base], last = m.frames - 1; MOVES[n] = { name: n, frames: 7, stride: 2.45, after: [of, LEFT[base]], beats: 0.5, at: (f) => { const p = p0 + f / 16, g = Math.min(last, LEFT[base] + f * 0.8), a = of.includes('walk') ? marched(m, g, p) : ((q) => ({ ...q, spin: q.spin > 180 ? q.spin - 360 : q.spin, hip: [(q.hip as number[])[0] - STEPS[base], ...(q.hip as number[]).slice(1)], lf: [(q.lf as number[])[0] - STEPS[base] - 3 * f, ...(q.lf as number[]).slice(1)], rf: [(q.rf as number[])[0] - STEPS[base] - 3 * f, ...(q.rf as number[]).slice(1)] }) as unknown as typeof HOME)(unwound((m.nums as (f: number) => typeof HOME)(g))); return nowOf(mixed(a, running(p), soft((f + 1) / 7))); } }; }
+for (const [n, [of, p0]] of Object.entries(OFF)) { const base = of.slice(0, 4), m = MOVES[base], last = m.frames - 1; MOVES[n] = { name: n, frames: 10, stride: 2.45, after: [of, LEFT[base]], beats: 0.5, at: (f) => { const p = p0 + f / 16, g = Math.min(last, LEFT[base] + f * 0.8), a = of.includes('walk') ? marched(m, g, p) : ((q) => ({ ...q, spin: q.spin > 180 ? q.spin - 360 : q.spin, hip: [(q.hip as number[])[0] - STEPS[base], ...(q.hip as number[]).slice(1)], lf: [(q.lf as number[])[0] - STEPS[base] - 3 * f, ...(q.lf as number[]).slice(1)], rf: [(q.rf as number[])[0] - STEPS[base] - 3 * f, ...(q.rf as number[]).slice(1)] }) as unknown as typeof HOME)(unwound((m.nums as (f: number) => typeof HOME)(g))); return nowOf(mixed(a, running(p), soft((f + 1) / 10))); } }; }
+// --- HER STEP CUT SHORT: nobody ahead to march on, or somebody close before her: the same three, each carrying her a third of a metre, her stride as much shorter, so that her feet stay where they are set ---
+export const SHORT = 13;
+/** The keys with so much less way in them: a foot that is down stays where it was set until it next moves. */
+function shortened(keys: readonly Key[], n: string): Key[] {
+  const less = STEPS[n] - SHORT, K = whole(keys), had = { lf: 0, rf: 0 }, first = { lf: 0, rf: 0 };
+  return keys.map((k, i) => {
+    const w = K[i], o = { ...k }, D = less * soft((w.f - 5.8) / 4.4), hp = w.hip as readonly number[]; o.hip = [hp[0] - D, ...hp.slice(1)] as unknown as Key['hip'];
+    for (const s of ['lf', 'rf'] as const) { const a = w[s] as readonly number[], b = (i ? K[i - 1][s] : a) as readonly number[]; if (i && Math.hypot(a[0] - b[0], a[1] - b[1]) > 2 && w.f > 6) had[s] = Math.max(had[s], D); o[s] = [a[0] - had[s], ...a.slice(1)] as unknown as Foot; }
+    void first; return o;
+  });
+}
+for (const [n, keys] of [['tap1', slowly(ONE)], ['tap2', slowly(TWO)], ['tap3', THREE]] as const) {
+  // (the blow before it was as likely a whole one: they begin alike, in the same place)
+  const m = keyed(n, shortened(keys, n), { hit: HIT, gone: (f) => SHORT * soft((f - 5.8) / 4.4), ...(MOVES[n].after ? { after: MOVES[n].after } : {}), ...(MOVES[n].cut ? { cut: MOVES[n].cut } : {}), beats: 1.3 });
+  MOVES[`${n}_near`] = { ...m, name: `${n}_near` };
+}
+// --- HER RIGHT ELBOW NEVER LEAPS: for every picture of a move the elbow's own swing is chosen, out of all it may be, so that it goes the calmest way through them; the hand, the iron and all else stay as they are ---
+const SWINGS = Array.from({ length: 23 }, (_, i) => -110 + i * 10);
+for (const m of Object.values(MOVES)) {
+  const was = m.at, N = m.frames; let plan: ((f: number) => number) | null = null;
+  const chosen = (): ((f: number) => number) => {
+    const E = Array.from({ length: N }, (_, i) => { const p = was(i), own = (p.q as unknown as { re: number }).re; return { own, e: SWINGS.map((v) => solve(B, { ...p.q, re: v } as Posed).elbowR), g: m.gone?.(i) ?? 0 }; });
+    let cost = SWINGS.map((v) => ((v - E[0].own) / 6) ** 2 * (m.loop === undefined ? 1 : 0.02)); const from: number[][] = [];
+    for (let i = 1; i < N; i++) {
+      const pick: number[] = [], next = SWINGS.map((v, b) => { let best = 1e9, k = 0; for (let a = 0; a < SWINGS.length; a++) { const d = Math.hypot(E[i].e[b][0] + E[i].g - E[i - 1].e[a][0] - E[i - 1].g, E[i].e[b][1] - E[i - 1].e[a][1], E[i].e[b][2] - E[i - 1].e[a][2]), c = cost[a] + d * d + Math.max(0, d - 9) ** 2 * 6; if (c < best) { best = c; k = a; } } pick.push(k); return best + ((v - E[i].own) / 30) ** 2; });
+      from.push(pick); cost = next;
+    }
+    if (m.loop === undefined) cost = cost.map((c, b) => c + ((SWINGS[b] - E[N - 1].own) / 6) ** 2);
+    let b = cost.indexOf(Math.min(...cost)); const way = [SWINGS[b]]; for (let i = N - 2; i >= 0; i--) { b = from[i][b]; way.unshift(SWINGS[b]); }
+    const at = way.map((v, i) => (m.loop === undefined && (i === 0 || i === N - 1) ? E[i].own : v)), ease = at.map((v, i) => (i === 0 || i === N - 1 ? v : (at[i - 1] + 2 * v + at[i + 1]) / 4));
+    return curve(ease.map((_, i) => i), ease);
+  };
+  m.at = (f) => { const p = was(f); plan ??= chosen(); const q = { ...p.q, re: plan(Math.max(0, Math.min(N - 1, f))) } as Bones; return { ...p, q, s: solve(B, q as Posed) }; };
+}
 export const poseOf = (m: Move, f: number): Now => m.at(m.loop === undefined ? clamp(f, 0, m.frames - 1) : ((f % m.frames) + m.frames) % m.frames);
 void (0 as unknown as Posed); void CF_LINE;

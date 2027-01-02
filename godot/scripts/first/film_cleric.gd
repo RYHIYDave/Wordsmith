@@ -70,13 +70,17 @@ func _three(small: Array, large: String, room_: Vector2, _taps: int, black: Colo
 	said.call("three right")
 	await _stabs(3, right, 0.5)
 	_kill()
-	# (the ward toward the eye, and who strikes at it a little off: the cracks are to be seen)
-	var fore := _w(-1, 0.9)
+	# (the ward toward the eye, once to the left and once to the right; who strikes at it stands a little off: the cracks are to be seen, and the floor lies open before the pieces)
+	var fore := _w(-1, 0.75)
 	await _go(0.35, _w(1, -0.3))
-	for q in [fore * 2.5 + _w(1, 0) * 0.5, fore * 2.6 - _w(1, 0) * 0.8]:
-		_comes(s, h.world + q, 9.0, 0.0)
+	_comes(s, h.world + fore * 3.3 + _w(1, 0) * 1.1, 9.0, 0.0)
 	said.call("ward")
-	await _ward(fore, 1.5, 4, 0.75)
+	await _ward(fore, 1.75, 4, 1.0)
+	_kill()
+	fore = _w(1, 0.75)
+	_comes(s, h.world + fore * 3.3 - _w(1, 0) * 1.1, 9.0, 0.0)
+	said.call("ward right")
+	await _ward(fore, 1.35, 3, 0.9)
 	_kill()
 	await _go(0.45, away)
 	for i in 3:
@@ -217,3 +221,12 @@ func _cut(at: Vector2) -> void:
 	h.glide = Vector2.ZERO
 	h.world = M._free_near(at)
 	h._place()
+
+
+## (the quarry throws up its dust after every very hard blow, a brown shade over its whole floor for some seconds, quarry_anew.gd: not in the film, nothing lies over the picture)
+func _clear() -> void:
+	super()
+	var place = M.look.anew if M.get("look") != null else null
+	if place != null and place.get("_thrown") is float:
+		place._thrown = 0.0
+		place.gloom = 0.0

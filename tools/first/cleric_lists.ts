@@ -24,7 +24,7 @@ function hero(iron?: Iron): FirstHero {
       ...(m.cut || n === 'hold_end' || n.startsWith('big_') ? { over: (side, i) => { if (!flies(n, i)) return null; const d = airOf(n, i, side as CfSide, () => { const f = frame(n, i, side as CfSide, { iron }); return { z: f.drawn.z, d: f.px.d }; }); return d ? shot(d) : null; } } : {}),
     };
   }
-  return { hero: 'cleric', tall: 72, hot: /^(stand|run|tap[12])$/, more: { off: Object.fromEntries(Object.entries(OFF).map(([n, [of, p]]) => [n, [of, p]])) }, lists };
+  return { hero: 'cleric', tall: 72, hot: /^(stand|run|tap1)$/, more: { off: Object.fromEntries(Object.entries(OFF).map(([n, [of, p]]) => [n, [of, p]])) }, lists };
 }
 export const HERO: FirstHero = hero();
 export const heroOf = (look: string): FirstHero => hero(look as Iron);

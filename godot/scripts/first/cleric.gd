@@ -126,7 +126,7 @@ func _hers(a, list: int, i: int) -> Array:
 			return [n, j]
 		_tap = {}
 		if _moving():
-			var o: String = {"tap1": "off1", "tap2": "off2", "tap3": "off3", "tap1_walk0": "off1w", "tap1_walk0b": "off1wb"}.get(n, "off2w")
+			var o: String = {"tap1": "off1", "tap2": "off2", "tap3": "off3", "tap1_walk0": "off1w", "tap1_walk0b": "off1wb"}.get(n.trim_suffix("_near"), "off2w")
 			_off = {"n": o, "at": kit._clock, "p": float(file.d["more"]["off"][o][1])}
 		elif n.contains("walk"):
 			_tap = {"n": n.get_slice("_", 0), "at": kit._clock - 1.0, "wind": 0.0, "pace": 1.0, "rest": 1.0}
@@ -137,9 +137,9 @@ func _hers(a, list: int, i: int) -> Array:
 			return []
 		if not _off.has("far"):
 			var j := int((kit._clock - float(_off["at"])) * 30.0 + 0.01)
-			if j < 7:
+			if j < int(lists[_off["n"]]["n"]):
 				return [_off["n"], j]
-			_off["far"] = h.walked - (float(_off["p"]) + 7.0 / 16.0) * float(lists["run"]["stride"])
+			_off["far"] = h.walked - (float(_off["p"]) + float(lists[_off["n"]]["n"]) / 16.0) * float(lists["run"]["stride"])
 		return ["run", posmod(int((h.walked - float(_off["far"])) / float(lists["run"]["stride"]) * 16.0), 16)]
 	return []
 
@@ -159,6 +159,8 @@ func _tap_of(at: Dictionary) -> Dictionary:
 	if b < 2 and h.kit._way_of() in [0, 1, 3]:
 		var late := was.ends_with("0b") if was.contains("walk") else (was == "run" and absi(int(now["i"]) - 8) < 4)
 		n += "_walk0b" if late else "_walk0"
+	elif bool(at.get("near", false)):
+		n += "_near"
 	return {"n": n, "at": h.kit._clock - float(at["age"]), "wind": float(at["wind"]), "pace": float(at.get("pace", 1.0)),
 		"rest": clampf(float(h.kit.swing_t) + float(at["age"]) - float(at["wind"]), 0.2, 1.1)}
 
@@ -172,25 +174,41 @@ func how_met(m, i: int, quiet: bool) -> Dictionary:
 
 
 # --- the cracks in her ward ---
+# Large and glowing, branching out from where each blow landed; each new one makes them all brighter.
 
-## [[points on the pane: across (to her left), up, dots of it at its plain size], when]
+## [[lines, each a row of points on the pane (across to her left, up; dots of it at its plain size)], when]
 var cracks: Array = []
 var _blocked := 0
 var _web: Node2D = null
+var _tex: ImageTexture = null
+var _drawn := []
+const WEB := Vector2i(112, 128)
 
 
 func _crack() -> void:
-	var o := Vector2(randf_range(-8.0, 8.0), randf_range(-12.0, 11.0))
+	var from: Array = h.kit.struck_from if h.kit.get("struck_from") != null else []
+	var o := Vector2(randf_range(-7.0, 7.0), randf_range(-9.0, 9.0))
+	if not from.is_empty():
+		var to: Vector2 = (from.pop_back() - h.world).normalized()
+		o.x = clampf(Vector2(h.face.y, -h.face.x).dot(to) * 16.0 + randf_range(-6.0, 6.0), -9.0, 9.0)
 	var turn := randf() * TAU
 	var lines: Array = []
-	for k in 4:
+	for k in 5:
 		var p := o
-		var way := turn + k * TAU / 4.0 + randf_range(-0.4, 0.4)
+		var way := turn + k * TAU / 5.0 + randf_range(-0.3, 0.3)
 		var line := PackedVector2Array([p])
-		for j in 3 if k % 2 == 0 else 2:
-			p += Vector2.from_angle(way + randf_range(-0.55, 0.55)) * randf_range(3.5, 6.5)
+		for j in 4:
+			p += Vector2.from_angle(way + randf_range(-0.6, 0.6)) * randf_range(4.0, 7.5)
+			if absf(p.x) > 12.6 or p.y > 15.5 or p.y < -23.0 + absf(p.x) * 1.35:
+				break
 			line.append(p)
-		lines.append(line)
+			# (and it forks)
+			if j > 0 and randf() < 0.65:
+				var q := p + Vector2.from_angle(way + (0.9 if randf() < 0.5 else -0.9)) * randf_range(3.0, 6.0)
+				if absf(q.x) < 12.6 and q.y < 15.5 and q.y > -23.0 + absf(q.x) * 1.35:
+					lines.append(PackedVector2Array([p, q]))
+		if line.size() > 1:
+			lines.append(line)
 	cracks.append([lines, h._clock])
 
 
@@ -210,53 +228,92 @@ func with(f: Dictionary, side: int, dt: float) -> void:
 		_web = Node2D.new()
 		_web.name = "ClericCracks"
 		_web.z_index = 54
+		_web.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		_web.draw.connect(_draw_cracks)
 		h.add_child(_web)
 	if _web != null:
 		_web.visible = not cracks.is_empty() and h._sprite.visible and now.get("L", {}).get("room", {}).has("pane")
-		_web.queue_redraw()
+		if _web.visible:
+			_web.queue_redraw()
 
 
 func _draw_cracks() -> void:
-	if now.is_empty() or not now["L"]["room"].has("pane"):
+	if now.is_empty() or not now["L"]["room"].has("pane") or cracks.is_empty():
 		return
 	var c: Vector3 = room("pane")
 	var size: Vector3 = room("size")
 	if size.y < 0.5:
 		return
 	var side: int = now["side"]
+	var young: float = h._clock - float(cracks[-1][1])
+	var as_ := [side, cracks.size(), int(size.x * 24.0), mini(int(young * 30.0), 5)]
+	if as_ != _drawn:
+		_drawn = as_
+		_lay(side, size.x)
 	var feet = room("feet")
-	# (from behind, what is behind her is not seen through her)
+	# (from behind, what is behind her is not seen through her: her own breadth is left out)
 	var back := turned(Vector3(1, 0, 0), side)
-	var away := back.x + back.y < -0.3
-	var him := in_picture(room("root") if feet == null else (feet[0] + feet[1]) / 2.0, side).x
+	var mid := in_picture(c, side).round() - Vector2(WEB) / 2.0
 	_web.draw_set_transform(h._sprite.position, 0.0, h._sprite.scale)
-	var seen := {}
+	if back.x + back.y < -0.3 and feet != null:
+		var him := roundf(in_picture((feet[0] + feet[1]) / 2.0, side).x)
+		var a := clampf(him - 12.0 - mid.x, 0.0, WEB.x)
+		var b := clampf(him + 12.0 - mid.x, 0.0, WEB.x)
+		_web.draw_texture_rect_region(_tex, Rect2(mid, Vector2(a, WEB.y)), Rect2(0, 0, a, WEB.y))
+		_web.draw_texture_rect_region(_tex, Rect2(mid + Vector2(b, 0), Vector2(WEB.x - b, WEB.y)), Rect2(b, 0, WEB.x - b, WEB.y))
+	else:
+		_web.draw_texture(_tex, mid)
+
+
+## The web as it is now, dot by dot: a white heart two dots broad near where the blow landed, bright cyan round it, and a glow.
+func _lay(side: int, size: float) -> void:
+	var img := Image.create_empty(WEB.x, WEB.y, false, Image.FORMAT_RGBA8)
+	var heart := {}
 	for q in cracks:
 		var age: float = h._clock - float(q[1])
+		var grown := clampf((age + 0.034) / 0.12, 0.0, 1.0)
 		for line in q[0]:
-			var left := 60.0 * clampf(age / 0.1, 0.0, 1.0)
+			var left: float = 90.0 * grown
 			for k in line.size() - 1:
-				var a := _on_pane(line[k], c, size.x, side)
-				var b := _on_pane(line[k + 1], c, size.x, side)
+				var a := _on_pane(line[k], size, side)
+				var b := _on_pane(line[k + 1], size, side)
 				var n := maxi(1, int(maxf(absf(b.x - a.x), absf(b.y - a.y))))
 				for s in n + 1:
 					left -= 1.0
 					if left < 0.0:
 						break
 					var p := Vector2i(a.lerp(b, s / float(n)).round())
-					if not away or absf(p.x - him) > 11.0:
-						seen[p] = maxf(float(seen.get(p, 0.0)), 1.0 if age < 0.12 or k == 0 else 0.6)
-	for p in seen:
-		for o in [Vector2i(1, 0), Vector2i(0, 1)]:
-			if not seen.has(p + o):
-				_web.draw_rect(Rect2(Vector2(p + o), Vector2.ONE), Color("#2fe0ee", 0.75))
-	for p in seen:
-		_web.draw_rect(Rect2(Vector2(p), Vector2.ONE), Color("#ffffff") if seen[p] > 0.8 else Color("#c8fffa"))
+					heart[p] = true
+					if k == 0 and line.size() > 2:
+						heart[p + Vector2i(1, 0)] = true
+		# (it has just landed: a star of light there)
+		if age < 0.1:
+			var o := Vector2i(_on_pane(q[0][0][0], size, side).round())
+			for x in range(-7, 8):
+				for y in range(-7, 8):
+					if absi(x) * absi(y) < 5 and absi(x) + absi(y) < 8:
+						heart[o + Vector2i(x, y)] = true
+	var bright := clampf(0.55 + 0.13 * cracks.size(), 0.0, 1.0)
+	var all := Rect2i(Vector2i.ZERO, WEB)
+	for ring in [[3, Color("#22d0e0", 0.34 * bright)], [2, Color("#3fe4ee", 0.6 * bright)], [1, Color("#a8fbf8", 0.95 * bright)]]:
+		var w: int = ring[0]
+		for p in heart:
+			for x in range(-w, w + 1):
+				for y in range(-w, w + 1):
+					var at: Vector2i = p + Vector2i(x, y)
+					if absi(x) + absi(y) <= w and all.has_point(at):
+						img.set_pixelv(at, ring[1])
+	for p in heart:
+		if all.has_point(p):
+			img.set_pixelv(p, Color.WHITE)
+	if _tex == null:
+		_tex = ImageTexture.create_from_image(img)
+	else:
+		_tex.update(img)
 
 
-func _on_pane(p: Vector2, c: Vector3, k: float, side: int) -> Vector2:
-	return in_picture(c + Vector3(0.5, p.x * k, p.y * k), side)
+func _on_pane(p: Vector2, k: float, side: int) -> Vector2:
+	return Vector2(WEB) / 2.0 + in_picture(Vector3(0.5, p.x * k, p.y * k), side)
 
 
 func gone() -> void:
