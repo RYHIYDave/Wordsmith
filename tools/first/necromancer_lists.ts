@@ -22,25 +22,28 @@ const list = (name: string, more: Partial<FirstList> = {}): FirstList => {
   const m = MOVES[name], cut = CUTS[name];
   return {
     n: m.frames, fps: m.fps, ...(m.hit === undefined ? {} : { hit: m.hit }), ...more,
-    room: (i) => { const s = boneAt(name, i); return { feet: [s.legL.ankle, s.legR.ankle], head: s.head, trunk: [s.hip, s.neck], tip: s.s.tip, root: s.s.joint, hand: s.R.w, free: s.L.w }; },
+    room: (i) => { const s = boneAt(name, i); /* (she has no feet one sees: two places beside each other in the middle of her hem, where her shade lies) */ const g = shotOf(name, i).around.hang.gown, hem = g.reduce((o, l): V3 => [o[0] + l[l.length - 1][0] / g.length, o[1] + l[l.length - 1][1] / g.length, 0.5], [0, 0, 0.5] as V3), at = (e: number): V3 => [hem[0] - s.hips[0][1] * 4 * e, hem[1] + s.hips[0][0] * 4 * e, 0.5]; return { feet: [at(1), at(-1)], head: s.head, trunk: [s.hip, s.neck], tip: s.s.tip, root: s.s.joint, hand: s.R.w, free: s.L.w }; },
     shot: (side, i) => { const f = frame(name, slow(name, i), side); return shot(f.drawn.px.d, sheetOf(name), f.drawn.part); },
     ...(cut ? { over: (side, i) => { if (i < cut[0] || i > cut[1] + HANGS) return null; const d = strokeOf(name, i, side, () => { const f = frame(name, i, side), r = viewOf(VIEW[side]).rows[2]; return { z: f.drawn.z, d: f.drawn.px.d, near: (p: V3) => dot(r, p) }; }); return d ? shot(d) : null; }, ...(name.startsWith('tap') ? { path: { at: [cut[0], cut[1]] as const, of: (f: number) => spanOf(name, f) } } : {}) } : {}),
   };
 };
 /** NOBODY IS MOVED BY A HIT (the owner, 30 December 2026). */
 const STAYS = { shove: 0, throw: 0, high: 0 };
+/** One round of her glide, one slow breath: seconds (src/art/first/raven_moves.ts BREATH). */
+const GLIDE = MOVES.run.frames / MOVES.run.fps;
 const stride = (secs: number, k = 1): number => Math.round(PACE * k * secs * 1000) / 1000;
 export const HERO: FirstHero = {
   // (only her run is held for all eight sides at once, so that she turns on it freely; what is not shown together does not lie together: stepping back as she sweeps, each sweep, and each way the dead are drawn up; and it is let go three seconds after it was shown, not six. In a crowd she held 28.6 MB before)
   hero: 'necromancer', tall: 80, more: { card_side: 3, reap: 2.6, keep: 3000 }, hot: /^run$/, cold: (n) => (/^tap\d_walk2$/.test(n) ? 'back' : /^(raise|tap)\d$|^big_(2|3|walk)$/.test(n) ? n : /^big_(go|wait|end)$/.test(n) ? 'big_go' : undefined),
   lists: {
-    stand: list('stand', { steady: 1 }), run: list('run', { stride: stride(16 / 30) }), town_stand: list('town_stand', { steady: 1 }), town_run: list('town_run', { stride: stride(24 / 30, 0.55) }),
+    stand: list('stand', { steady: 1 }), run: list('run', { stride: stride(GLIDE) }), town_stand: list('town_stand', { steady: 1 }), town_run: list('town_run', { stride: stride(GLIDE, 0.55) }),
     // (one goes from her right to her left, two back again, three nearly all the way round)
     tap1: list('tap1', { blow: { ...STAYS, way: [0.3, 0.95], hold: 1, chips: 0.9 } }), tap2: list('tap2', { blow: { ...STAYS, way: [0.3, -0.95], hold: 1, chips: 0.9 } }), tap3: list('tap3', { blow: { ...STAYS, way: [0.25, 0.97], hold: 2, chips: 1.4, kick: 2 } }),
     ...Object.fromEntries([['tap1', 0.3, 0.95], ['tap2', 0.3, -0.95], ['tap3', 0.25, 0.97]].flatMap(([m, x, y]) => [0, 2].map((d) => [`${m}_walk${d}`, list(`${m}_walk${d}`, { blow: { ...STAYS, way: [x as number, y as number], hold: 1, chips: 1 } })]))),
+    go: list('go'), halt: list('halt'), turn_l: list('turn_l'), turn_r: list('turn_r'),
     in1: list('in1'), in2: list('in2'), in3: list('in3'),
     raise: list('raise'), raise1: list('raise1'), raise2: list('raise2'), raise3: list('raise3'), hold: list('hold'),
-    big_in: list('big_in'), big_1: list('big_1'), big_2: list('big_2'), big_3: list('big_3'), big_walk: list('big_walk', { stride: stride(24 / 30, 0.4) }), big_go: list('big_go'), big_wait: list('big_wait'), big_end: list('big_end'),
+    big_in: list('big_in'), big_1: list('big_1'), big_2: list('big_2'), big_3: list('big_3'), big_walk: list('big_walk', { stride: stride(GLIDE, 0.4) }), big_go: list('big_go'), big_wait: list('big_wait'), big_end: list('big_end'),
     roll: list('roll'), struck_f: list('struck_f'), struck_b: list('struck_b'), fall: list('fall'), glide: list('glide'),
     // (chosen on her card she shows the third sweep, once)
     card_ready: { n: MOVES.tap3.frames, fps: 30, one: 'frontL', shot: (side, i) => { const f = frame('tap3', slow('tap3', i), side); return shot(f.drawn.px.d, CANVAS, f.drawn.part); } },

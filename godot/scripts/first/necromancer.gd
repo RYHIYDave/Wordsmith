@@ -5,7 +5,9 @@
 extends "res://scripts/first/first.gd"
 
 ## The picture of each sweep from which the next may be wound up straight out of it, and the last one (src/art/first/raven_moves.ts).
-const FLOWS := [[17, 42], [17, 42], [19, 46]]
+const FLOWS := [[20, 38], [18, 32], [22, 29]]
+## Later than that, on her way home, through pictures she has (made by tools/first/raven_late.ts).
+const LATE := preload("res://scripts/first/necromancer_late.gd")
 ## How many ravens, by the step of the charge.
 const FLOCK := [7, 9, 12]
 ## How high they fly and the scythe lies, dots.
@@ -58,6 +60,15 @@ func _wound(b: int) -> String:
 	return "tap%d" % (b + 1) if out else "in%d" % (b + 1)
 
 
+## Her pictures into sweep `b` where she is still on her way home from the one before it; [] she is not.
+func _late(b: int) -> Array:
+	var was := (b + 2) % 3
+	if now.get("name", "") != "tap%d" % (was + 1) or int(now["i"]) <= int(FLOWS[was][1]):
+		return []
+	var ways: Array = LATE.WAYS[was]["ways"]
+	return ways[clampi(int(now["i"]) - int(LATE.WAYS[was]["from"]), 0, ways.size() - 1)]
+
+
 ## Picture of a move whose blow lands at `wind` seconds, `t` seconds after it began: its pictures before the blow take as long as the wind-up does.
 func _by(what: String, t: float, wind: float, pace := 1.0) -> int:
 	var hit := float(lists[what]["hit"])
@@ -86,7 +97,7 @@ func _hers(a, list: int) -> Array:
 		var began: float = kit._clock - float(at["age"])
 		if int(at["skill"]) == 0:
 			var b := clampi(int(at.get("blow", 0)), 0, 2)
-			_tap = {"n": "tap%d" % (b + 1), "in": _wound(b), "at": began, "wind": float(at["wind"]), "pace": clampf(float(at.get("pace", 1.0)), 0.8, 2.0)}
+			_tap = {"n": "tap%d" % (b + 1), "in": _wound(b), "late": _late(b), "at": began, "wind": float(at["wind"]), "pace": clampf(float(at.get("pace", 1.0)), 0.8, 2.0)}
 		elif int(at["skill"]) == 1:
 			# (with none of hers up the hold draws one out of the ground beside her)
 			_tap = {"n": "hold" if kit.up() > 0 else "raise", "in": "", "at": began, "wind": float(at["wind"]), "pace": 1.0}
@@ -109,6 +120,10 @@ func _hers(a, list: int) -> Array:
 			var w := "%s_walk%d" % [_tap["n"], 2 if kit._way_of() == 2 else 0]
 			if j < int(lists[w]["n"]) and not at.is_empty():
 				return [w, j]
+		elif not _tap.get("late", []).is_empty() and j < int(L["hit"]):
+			var w: int = _tap["late"][clampi(j, 0, _tap["late"].size() - 1)]
+			var b := int(str(_tap["n"]).right(1)) - 1
+			return [["tap%d" % ((b + 2) % 3 + 1), _tap["n"], "in%d" % (b + 1)][w / 100], w % 100]
 		elif str(_tap["in"]).begins_with("in") and j < int(lists[_tap["in"]]["n"]) and j < int(L["hit"]):
 			return [_tap["in"], j]
 		# (one of hers got up of it, and she strikes no more: her left hand lets go of the shaft and draws him up)
