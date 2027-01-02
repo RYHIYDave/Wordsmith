@@ -350,6 +350,26 @@ static func panel(ci: CanvasItem, r: Rect2, rivet := true, fill := NIGHT) -> voi
 
 
 ## WHAT ONE PRESSES. `down`: chosen, sunk; `kind` "slate", "pink" (the one that goes on) or "dead". Returns how far what lies on it moves down.
+static var _words := {}
+
+
+## A WORD'S NAME IN ITS OWN COLOUR, to be read on a slab: the colour as it is where it stands out from the slab five to one; a darker one made lighter, its hue kept, till it does.
+static func named(c: Color) -> Color:
+	if not _words.has(c):
+		var o := c
+		for k in 20:
+			if (_lum(o) + 0.05) / (_lum(FACE) + 0.05) >= 5.0:
+				break
+			o = c.lerp(Color(1, 1, 1, c.a), (k + 1) / 20.0)
+		_words[c] = o
+	return _words[c]
+
+
+static func _lum(c: Color) -> float:
+	var q := c.srgb_to_linear()
+	return 0.2126 * q.r + 0.7152 * q.g + 0.0722 * q.b
+
+
 static func slab(ci: CanvasItem, r: Rect2, down := false, kind := "slate", hot := false) -> float:
 	r = Rect2(r.position.round(), r.size.round())
 	tell("slab", ci, r, "", 1 if down and kind != "pink" else 0)

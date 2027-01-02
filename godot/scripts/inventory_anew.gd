@@ -251,7 +251,8 @@ func _lay_attacks(page: String) -> void:
 	var head := 0.0
 	if over:
 		head = 7.0 * S.LOW + 6.0
-		h = minf(floorf((free - (rows - 1) * 8.0) / rows), S.THUMB + 8.0 + head)
+		# (never lower than its name and a small slab under it: with the coach's three lines and a ring's row there was less than no height left)
+		h = maxf(head + 14.0, minf(floorf((free - (rows - 1) * 8.0) / rows), S.THUMB + 8.0 + head))
 		step = floorf((free - h) / (rows - 1))
 		var long: float = wide.call(called, S.LINE) + 16.0 + wide.call(how, S.LINE)
 		name_n = S.LINE if step > 90.0 and long <= x1 - x0 else S.LOW
@@ -264,7 +265,7 @@ func _lay_attacks(page: String) -> void:
 	# (the sockets stand in the columns of the bag under them, where there is the room; the slab as wide as its words want: the hits stand by themselves at the end)
 	var sq := clampf(floorf((x1 - x0 - nums - plate_w) / (mf + mb)), 46.0, col)
 	plate_w = clampf(x1 - x0 - nums - (mf + mb) * sq, 66.0 if over else 120.0, INF if over else maxf(plate_w + 30.0, (3.0 if mb > 0 else 4.0) * col))
-	var z := minf(sq - 6.0, minf(cell, h - head))
+	var z := maxf(8.0, minf(sq - 6.0, minf(cell, h - head)))
 	var px := x0 + mf * sq
 	for s in 3:
 		var y: float = I._page_y + top + s * step + head
@@ -287,7 +288,7 @@ func _lay_attacks(page: String) -> void:
 	if rg != null:
 		var y4: float = I._page_y + top + 3.0 * step + head
 		var bx := px + plate_w
-		var bw := floorf((x1 - bx - 8.0) / 3.0)
+		var bw := maxf(8.0, floorf((x1 - bx - 8.0) / 3.0))
 		var bts: Array = []
 		for b in [["ring_one", "+1"], ["ring_all", "ALL"], ["ring_empty", "EMPTY"]]:
 			bts.append([Rect2(bx, y4, bw, h - head), b[0], b[1]])
@@ -322,6 +323,8 @@ func ground(gl: float, gt: float, gr: float, gb: float) -> void:
 
 ## A thing in its slot: as large as its picture goes in whole dots.
 func thing(key: String, r: Rect2, alpha := 1.0) -> void:
+	if r.size.x < 8.0 or r.size.y < 8.0:
+		return
 	# (the things painted anew, in these slots' own size: items_anew.gd)
 	var big: Array = S.Items.large(key)
 	if not big.is_empty() and minf(r.size.x, r.size.y) >= 54.0:
@@ -704,7 +707,7 @@ func _ring_rows(inner: float) -> Array:
 	var rr: Dictionary = got[0]
 	var hits: Array = got[1]
 	var parts: Array = [{"text": str(mv["verb"]), "color": S.CYAN, "small": false}, {"text": "of", "color": S.DIM, "small": true},
-		{"text": I._form(hw, "behind"), "color": I.loot.word_color(hw), "small": false}]
+		{"text": I._form(hw, "behind"), "color": S.named(I.loot.word_color(hw)), "small": false}]
 	for ln in I._name_lines(parts, inner, I.NORMAL):
 		rows.append({"parts": ln, "px": I.NORMAL})
 	rows.append({"gap": 6.0})
@@ -803,7 +806,7 @@ func stats() -> void:
 	for k in 4:
 		var x := x0 + cw * k
 		stone(res[k][0], Vector2(x + (18.0 if S.LINE == 2 else 28.0), ry + 26.0), 36.0 if S.LINE == 2 else 48.0)
-		S.text(I, Vector2(x + (44.0 if S.LINE == 2 else 58.0), ry + 26.0 - 3.5 * rn), "%d%%" % roundi(s.get(res[k][1], 0.0)), I.loot.word_color(res[k][0]), rn)
+		S.text(I, Vector2(x + (44.0 if S.LINE == 2 else 58.0), ry + 26.0 - 3.5 * rn), "%d%%" % roundi(s.get(res[k][1], 0.0)), S.named(I.loot.word_color(res[k][0])), rn)
 
 
 # --- over the game's half ---

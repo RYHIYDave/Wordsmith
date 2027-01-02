@@ -168,7 +168,7 @@ static func _word_room() -> float:
 func _tile(w: String, r: Rect2, partner) -> void:
 	var n: int = B.count(w)
 	var sel: bool = B.inv._word == w and not B.at_smith
-	var c: Color = B.inv.loot.word_color(w)
+	var c: Color = S.named(B.inv.loot.word_color(w))
 	var on_move: bool = n <= 0 and B.set_count(w) > 0
 	var none := false
 	var ask := false
@@ -370,7 +370,7 @@ func _card() -> void:
 			if texts[k] != "":
 				side = k
 				break
-	var c: Color = B.inv.loot.word_color(w)
+	var c: Color = S.named(B.inv.loot.word_color(w))
 	var r := Rect2(x0 - 2.0, 8.0, x1 - x0 + 4.0, H - 18.0)
 	S.panel(ci, r)
 	_hit(r, "card")
@@ -420,7 +420,7 @@ func _card() -> void:
 			S.slab(ci, pr)
 			var py := S.face(pr).get_center().y
 			_stone(ps[j], Vector2(x + 24.0, py), 36.0)
-			S.text(ci, Vector2(x + 47.0, py - 3.5 * n), pn, B.inv.loot.word_color(ps[j]), n)
+			S.text(ci, Vector2(x + 47.0, py - 3.5 * n), pn, S.named(B.inv.loot.word_color(ps[j])), n)
 			_hit(pr, "part", ps[j])
 			x = pr.end.x + 10.0
 		y += S.TALL + 14.0

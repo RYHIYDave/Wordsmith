@@ -588,7 +588,7 @@ static func word_panel(ci: CanvasItem, loot, grows: String, pr: Rect2, w: String
 	var low := pr.size.y < 330.0
 	S.stone(ci, pr.position + (Vector2(42, 34) if low else Vector2(46, 44)), w, 48.0 if low else 60.0)
 	var name_ := str(Words.word(w)["name"]).to_upper()
-	S.text(ci, pr.position + (Vector2(76, 33.0 - 3.5 * S.HEAD) if low else Vector2(88, 20)), name_, loot.word_color(w), S.fit(name_, pr.size.x - 130.0, [S.HEAD, S.LINE]))
+	S.text(ci, pr.position + (Vector2(76, 33.0 - 3.5 * S.HEAD) if low else Vector2(88, 20)), name_, S.named(loot.word_color(w)), S.fit(name_, pr.size.x - 130.0, [S.HEAD, S.LINE]))
 	if grows != "" and not low:
 		var g := grows.to_upper()
 		if S.width(g, S.LOW) > pr.size.x - 100.0:
@@ -665,7 +665,7 @@ static func lex(t, ci: CanvasItem) -> void:
 		var z := 48.0 if r.size.y >= 56.0 else 36.0
 		if named:
 			var nm := str(Words.word(w)["name"]).to_upper()
-			S.snug_left(ci, Vector2(r.position.x + z + 14.0, r.get_center().y - 3.5 * cn + d), nm, S.CYAN if on else loot.word_color(w), cn, r.size.x - z - 20.0)
+			S.snug_left(ci, Vector2(r.position.x + z + 14.0, r.get_center().y - 3.5 * cn + d), nm, S.CYAN if on else S.named(loot.word_color(w)), cn, r.size.x - z - 20.0)
 		S.stone(ci, (Vector2(r.position.x + z / 2.0 + 8.0, r.get_center().y) if named else r.get_center()) + Vector2(0, d), w, z)
 		# (the words kept in it for the next hero, how many)
 		var kept := int(loot.lexicon.get(w, 0))

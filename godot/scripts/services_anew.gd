@@ -220,7 +220,7 @@ func _word_slab(r: Rect2, w: String, on: bool, n := 0, dim := false, f := 0) -> 
 	var nm := str(Words.word(w)["name"]).to_upper()
 	if f == 0:
 		f = S.fit(nm, r.size.x - z - 24.0 - (S.width("x99") if n > 0 else 0.0), [S.LINE, S.LOW])
-	S.text(I, Vector2(r.position.x + z + 15.0, r.get_center().y - 3.5 * f + d), nm, S.CYAN if on else (S.FAINT if dim else I.loot.word_color(w)), f)
+	S.text(I, Vector2(r.position.x + z + 15.0, r.get_center().y - 3.5 * f + d), nm, S.CYAN if on else (S.FAINT if dim else S.named(I.loot.word_color(w))), f)
 	if n > 0:
 		S.text(I, Vector2(r.end.x - 10.0, r.get_center().y - S.CAP / 2.0 + d), "x%d" % n, S.TEXT, S.LINE, "r")
 
@@ -336,7 +336,7 @@ func meld_words(m, hits: Array, mid: float, foot_y: float, t: float) -> void:
 	var said: Array = []
 	if made != "":
 		var head_: String = "A NEW RUNE, FOUND!" if m.anim["first"] else ("RANKED UP" if Words.is_rank(made) or made.ends_with("2") else "MELDED")
-		said = [[head_, S.CYAN if m.anim["first"] else S.DIM, S.LINE], [str(Words.word(made)["name"]).to_upper(), loot.word_color(made), S.HEAD]]
+		said = [[head_, S.CYAN if m.anim["first"] else S.DIM, S.LINE], [str(Words.word(made)["name"]).to_upper(), S.named(loot.word_color(made)), S.HEAD]]
 		if t - m.M_NAME > 0.45:
 			said.append(["TAP TO TAKE THE NEW RUNE" if I._fingers() else "PRESS TO TAKE THE NEW RUNE", S.CYAN if int(m._now * 2.0) % 2 == 1 else S.DIM, S.LINE])
 	elif m.anim.is_empty():
@@ -403,7 +403,7 @@ func _places(y: float, laid: Array, put: String, take: String, says: Callable, o
 			var w: String = laid[i]
 			S.slot(I, r, I.loot.word_color(w), Color("#1a1c4c") if row.has_point(I._mouse) else S.INK)
 			N.stone(w, r.get_center(), 48.0 if S.TALL >= 54.0 else 36.0)
-			S.text(I, Vector2(tx, y + 1.0), str(Words.word(w)["name"]).to_upper(), I.loot.word_color(w))
+			S.text(I, Vector2(tx, y + 1.0), str(Words.word(w)["name"]).to_upper(), S.named(I.loot.word_color(w)))
 			var ty := y + S.CAP + 7.0
 			for l in _short(says.call(w), tw):
 				S.text(I, Vector2(tx, ty), l, S.TEXT, S.LOW)
