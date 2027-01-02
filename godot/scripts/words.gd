@@ -282,7 +282,7 @@ const TEN_TEXT := {
 		"behindText": "On hit, gain Might (4.5% increased damage). Leaves Burning Ground (Burn: 22.5% of attack damage). Burn from this Burning Ground deals 100% increased damage."}},
 	"THUNDER_SWAP": {"thunder": {"frontText": "Converts 50% of attack damage to physical damage and 50% to lightning damage. 19% increased damage, 15% increased AOE, applies Shock (30% of attack damage). Every 4th attack releases a Thunderclap around you for 80% of attack damage.",
 		"behindText": "On hit, gain Might (4.5% increased damage). Leaves Shocked Ground (Shock: 30% of attack damage). Shock bolts apply Stagger."}},
-	"BLIGHT_NO_CLOUD": {"blight": {"frontText": "Converts 50% of attack damage to physical damage and 50% to poison damage. 19% increased damage, 15% increased AOE, applies Poison (15% of attack damage). Poison deals up to 100% increased damage based on the enemy's missing life.",
+	"BLIGHT_NO_CLOUD": {"blight": {"frontText": "Converts 50% of attack damage to physical damage and 50% to poison damage. 19% increased damage, 15% increased AOE, applies Poison (10% to 30% of attack damage). Poison deals up to 100% increased damage based on the enemy's missing life.",
 		"behindText": "On hit, gain Might (4.5% increased damage). Leaves a Poison Cloud (19% of attack damage per second). Poisoned enemies take 20% more damage. Hitting a Poisoned enemy spreads Poison to up to 3 enemies within 1.3m."}},
 	"DEMOLITION_RUNES": {"demolition": {"behindText": "On hit, gain Might (4.5% increased damage). Leaves a Volatile Rune. Volatile Rune has 50% increased AOE and damage."}},
 	"BLOODLUST_NO_SPRAY": {"bloodlust": {"frontText": "19% increased physical damage, 15% increased AOE, heals 1 life per enemy hit. At full life, deal 100% increased damage."}},
@@ -290,7 +290,7 @@ const TEN_TEXT := {
 		"behindText": "On hit, gain Might (4.5% increased damage) and Frenzy. On kill, gain Might and Frenzy. Stacks from kills can exceed the maximum by 2."}},
 	"CHARNEL_NEW": {"charnel": {"frontText": "19% increased physical damage, 15% increased AOE, kills reduce all cooldowns by 1 second. Enemies killed burst into bone, hitting enemies within 1.5m for 50% of attack damage and knocking nearby enemies back."}},
 	"UPHEAVAL_AT_MOST": {"upheaval": {"behindText": "On hit, gain Might (4.5% increased damage). At maximum Might, consume all Might to release a Surge around you for 20% of attack damage per stack consumed."}},
-	"FUMES_FEED": {"fumes": {"frontText": "Converts 50% of attack damage to poison damage and 50% to fire damage. 19% increased poison and fire damage, applies Poison (15% of attack damage) and Burn (22.5% of attack damage). Burning enemies take 25% increased poison damage. Poisoned enemies take 25% increased fire damage."}},
+	"FUMES_FEED": {"fumes": {"frontText": "Converts 50% of attack damage to poison damage and 50% to fire damage. 19% increased poison and fire damage, applies Poison (6% to 18% of attack damage) and Burn (22.5% of attack damage). Burning enemies take 10% increased poison damage. Poisoned enemies take 10% increased fire damage."}},
 	"HEAVY_STAGGER": {
 		"bedrock": {"frontText": "50% increased damage, 25% reduced action speed, applies Stagger, effects last 50% longer. Stagger lasts 50% longer. Hitting a Staggered or Stunned enemy knocks back enemies within 1.3m.",
 			"behindText": "Leaves Cracked Ground. Effects last 50% longer. Cracked Ground lasts 60 seconds. Every 1.5 seconds, a stone Staggers an enemy within Cracked Ground and deals 30% of attack damage."},
@@ -307,9 +307,9 @@ const TEN_TEXT := {
 		"mangle": {"frontText": "50% increased damage, 25% reduced action speed, applies Stagger and Bleed. When Stagger ends, Bleed deals 200% increased damage for the enemy's first steps.",
 			"behindText": "Leaves Cracked Ground and Thorns. Staggered enemies within Thorns take 30% of attack damage."}},
 	"FRONTS_LEAVE_NOTHING": {
-		"stinger": {"frontText": "Converts attack damage to poison damage. 19% increased poison damage, applies Poison (15% of attack damage), pierces enemies. Each enemy pierced gains 1 more stack of Poison than the enemy before. After 0.8 seconds, the last enemy pierced bursts, applying Poison to nearby enemies.",
+		"stinger": {"frontText": "Converts attack damage to poison damage. 19% increased poison damage, applies Poison (15% to 45% of attack damage), pierces enemies. Each enemy pierced gains 1 more stack of Poison than the enemy before. After 0.8 seconds, the last enemy pierced bursts, applying Poison to nearby enemies.",
 			"behindText": "Leaves a Poison Cloud (19% of attack damage per second). A Lance strikes along the attack's path for 80% of attack damage. The Lance leaves a Poison Cloud along the path for 4 seconds."},
-		"gangrene": {"frontText": "Converts attack damage to poison damage. 19% increased poison damage, applies Poison (15% of attack damage) and Bleed. Bleed deals 15% more damage per stack of Poison. Enemies that die Poisoned and Bleeding spread Bleed to nearby enemies.",
+		"gangrene": {"frontText": "Converts attack damage to poison damage. 19% increased poison damage, applies Poison (15% to 45% of attack damage) and Bleed. Bleed deals 15% more damage per stack of Poison. Enemies that die Poisoned and Bleeding spread Bleed to nearby enemies.",
 			"behindText": "Leaves a Poison Cloud (19% of attack damage per second) and Thorns. Thorns leave a Poison Cloud."},
 		"smoulder": {"frontText": "Converts attack damage to fire damage. 19% increased fire damage, applies Burn (22.5% of attack damage), effects last 50% longer. Burn lasts 100% longer.",
 			"behindText": "Leaves Burning Ground (Burn: 22.5% of attack damage). Effects last 50% longer. Burning Ground lasts 200% longer."},
@@ -795,12 +795,12 @@ const POISON_MOST := 4
 ## was Dexterity's (the builds' machine: about in line on a Warrior, near twice the others' on a Ranger). A dose in front comes to at
 ## most POISON_TOP of the hit, a cloud behind to at most CLOUD_TOP a second; the hit's own growth is 0.4 a point (0.6).
 static var POISON_TOP := 45.0
-static var CLOUD_TOP := 32.0
+static var CLOUD_TOP := 25.0
 static var POISON_HIT_GROW := 0.4
 ## (a meld whose own twist feeds its poison: as much of its dose as its row says)
 static var POISON_MELD := {"fumes": 0.4, "blight": 0.667, "frostbite": 0.667, "contagion": 0.667, "snakebit": 0.667, "hornet": 0.667, "rupture": 0.667}
 ## (the same of a cloud behind)
-static var POISON_BACK := {"contagion": 0.6}
+static var POISON_BACK := {"contagion": 0.4, "blight": 0.8, "frostbite": 0.8, "rupture": 0.8, "viper": 1.3, "needle": 1.3, "stinger": 1.3, "hornet": 1.8, "snakebit": 1.8, "mire": 1.8, "virulent": 1.8, "siphon": 1.8}
 
 
 static func poison_part(meld) -> float:

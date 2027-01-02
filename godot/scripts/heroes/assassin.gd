@@ -282,7 +282,7 @@ func _tap(b: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n: int
 		if h.has("asfirst") and not rolls_free():
 			since_roll = 99.0
 		if h.has("asvenom") and not m.dead:
-			m.dose(of_attack(0.4) / 4.0, 4.0)
+			m.dose(of_attack(0.25) / 4.0, 4.0)
 			if h.has("asnumb"):
 				slow(m, 0.2, 4.0)
 
