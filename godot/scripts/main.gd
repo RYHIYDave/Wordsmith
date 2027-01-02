@@ -238,6 +238,8 @@ const OneRun := preload("res://scripts/one_run.gd")
 ## (THE PORTAL RUN, behind its switch PORTAL_RUN, off: which place a level is, how strong: portal_run.gd; `portal` the hero's own of it)
 const PortalRun := preload("res://scripts/portal_run.gd")
 const Ahead := preload("res://scripts/portal_ahead.gd")
+## (WARPS, behind its switch, off: some floors get a rule of their own: warps.gd)
+const Warps := preload("res://scripts/warps.gd")
 var portal := {}
 ## (THE HORDE, the floor's crowds, behind its switch HORDES, off: horde.gd)
 const Horde := preload("res://scripts/horde.gd")
@@ -1420,6 +1422,7 @@ func _ready() -> void:
 	# (THE BOSS FOUGHT AGAIN, BOSS_RETRY: `--bossretry=1` for its check and film, `=0` off)
 	# (THE PORTAL RUN: `--portalrun=1` turns it on, and RUN with it: portal_run.gd)
 	PortalRun.begin(self)
+	Warps.begin(self)
 	# (its portal is the painted wheel, and that stands only in the towns painted anew: both on with it; `--townanew=0`, `--portal=0` without)
 	if PortalRun.on():
 		TownAnew.TOWN_ANEW = true
@@ -3000,6 +3003,7 @@ var lake = null
 
 
 func _build(where: String, arrive: String) -> void:
+	Warps.enter(self, where)
 	# (the first word still on its way out of the ring's light: his before the town goes)
 	if town != null and is_instance_valid(town):
 		town.word_now()
@@ -3412,6 +3416,7 @@ func _build(where: String, arrive: String) -> void:
 		if in_endless and where != "final":
 			royal_packs(mdata)
 		await Ahead.breath("the packs grown")
+		Warps.dealt(self, mdata)
 		# (THE RIM'S DOOR: what each monster carries tilted toward the runes burned in, as every rune that drops there is: loot.gd
 		# tilt_word)
 		# (THE RARE RUNES: what may not drop here carried by none, another in its place: loot.gd drop_ok)
@@ -3422,6 +3427,8 @@ func _build(where: String, arrive: String) -> void:
 				loot.map = map
 			# (WHAT HIS NAME SAYS, WHAT HE FIGHTS WITH, WHAT HE CARRIES: one roll for all three, and for his pack: foe_runes.gd)
 			preload("res://scripts/foe_runes.gd").settle(self, mdata, vrng)
+			if Warps.here == "oneword":
+				Warps.Lay.one_word(self, mdata, Warps.word)
 		await Ahead.breath("what they carry")
 		# (THE FLOOR'S PAY HELD: a longer floor's laid monsters pay its factor of their file's pay, never on an endless level or the
 		# final arena: loot.gd PAY_HELD)
@@ -3446,7 +3453,7 @@ func _build(where: String, arrive: String) -> void:
 		await Ahead.breath("the monsters")
 		# (HORDES: the floor's crowds laid out along the way, their share taken from its packs: horde.gd)
 		loot.thin = 1.0
-		if Horde.HORDES and where.begins_with("floor"):
+		if Horde.HORDES and where.begins_with("floor") and Warps.here != "champions":
 			await Horde.lay(self, monsters, map, visit_seed)
 		_chained_mdata = mdata
 		floor_mdata = mdata
@@ -3475,6 +3482,11 @@ func _build(where: String, arrive: String) -> void:
 			# (THE DOOR WORDS: Toll burned in, the Bells for sure: door_words.gd)
 			if bells_seed >= 0 or DoorWords.burned(self, "toll") > 0 or br.randi_range(1, BellsAny.LEVEL) == 1:
 				monsters.bells = BellsAny.make(self, mdata, br, DoorWords.burned(self, "toll") > 0)
+		if Warps.here == "toll":
+			var TD: Dictionary = Warps.Lay.toll(self, monsters, mdata)
+			if not TD.is_empty():
+				monsters.bells = TD
+		await Ahead.breath("the warp's bells")
 		# (THE BOTTOM OF THE SHAFT: its arena's rules, its round, its way back up: final_arena.gd)
 		arena = null
 		if where == "final":
@@ -3767,10 +3779,18 @@ func _build(where: String, arrive: String) -> void:
 			else:
 				cr.queue_free()
 		chained_rare = chained_rares[0] if not chained_rares.is_empty() else null
+	# (THE WARP CHAINS: the floor's own rares and champions: warps.gd)
+	if Warps.here == "chains":
+		Warps.chain_all(self)
 	# (THE RIFT, behind rift.gd RIFT, off: one visit in three from floor 2 on, after the other encounters, clear of them: rift_play.gd)
 	await Ahead.breath("the chained")
 	rift = null
-	if not is_home(where) and Rift.RIFT and RiftPlay.wanted(self, where, visit_seed):
+	if Warps.here == "tears":
+		var ts := Warps.Lay.Tears.new()
+		ts.main = self
+		_place.add_child(ts)
+		await ts.lay(_chained_mdata)
+	elif not is_home(where) and Rift.RIFT and RiftPlay.wanted(self, where, visit_seed):
 		var rp := RiftPlay.new()
 		rp.main = self
 		rp.map = map

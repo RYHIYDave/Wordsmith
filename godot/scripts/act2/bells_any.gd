@@ -181,8 +181,11 @@ static func stand(main, D: Dictionary) -> Dictionary:
 		var M = main.map
 		var i: int = floori(at.y) * M.w + floori(at.x)
 		M.walk[i] = 0
-	put.call("muffled", "muffled", Vector2(D["plan"]["muffled"]["x"], D["plan"]["muffled"]["y"]))
-	for i in D["plan"]["bells"].size():
+	# (THE WARP TOLL on a floor with Bells of its own: those stand in its look already)
+	var drawn := int(D.get("drawn", 0))
+	if drawn == 0:
+		put.call("muffled", "muffled", Vector2(D["plan"]["muffled"]["x"], D["plan"]["muffled"]["y"]))
+	for i in range(drawn, D["plan"]["bells"].size()):
 		var b: Dictionary = D["plan"]["bells"][i]
 		put.call("bell%d" % i, "shrine", Vector2(b["x"], b["y"]))
 	return out

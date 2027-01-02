@@ -173,6 +173,8 @@ static func pause(m) -> Array:
 	# (THE PORTAL RUN: which level he is on)
 	if main.PortalRun.active(main) and not main.is_home(main.place):
 		d["lines"] = [[main.PortalRun.name_here(main), S.TEXT, S.LINE]]
+		if main.Warps.here != "":
+			d["lines"].append([main.Warps.line(), S.CYAN, S.LINE])
 		if main.can_exit():
 			d["lines"].append(["You can exit at any time. The floor stays just as you leave the floor.", S.DIM, S.LOW])
 	if m.end_armed:

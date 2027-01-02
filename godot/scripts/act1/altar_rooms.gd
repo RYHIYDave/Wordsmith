@@ -67,12 +67,16 @@ var _glow: Node2D
 
 ## Is there to be a gate here: on, an endless level, a floor that has no strongholds of its own.
 static func wanted(main, where: String) -> bool:
-	return ON and bool(main.in_endless) and where.begins_with("floor") and not FileAccess.file_exists(file_of(int(main.map.depth)))
+	return ON and (bool(main.in_endless) or main.Warps.here == "siege") and where.begins_with("floor") and not FileAccess.file_exists(file_of(int(main.map.depth)))
 
 
 ## How many of the cult's gates this level has: on a floor with no strongholds of its own N (Siege burned in, twice as many); on one
 ## of floors 6 to 10, Siege burned in, SIEGE_OWN beside its own; else none (door_words.gd).
 static func gates_for(main, where: String) -> int:
+	# (THE WARP SIEGE: HOLDS of them in all, the floor's own among them: warps.gd)
+	if ON and main.Warps.here == "siege" and where.begins_with("floor") and main.map != null:
+		var f := file_of(int(main.map.depth))
+		return maxi(0, main.Warps.HOLDS - (JSON.parse_string(FileAccess.get_file_as_string(f))["holds"].size() if FileAccess.file_exists(f) else 0))
 	if not ON or not bool(main.in_endless) or not where.begins_with("floor") or main.map == null:
 		return 0
 	var siege := DoorWords.burned(main, "siege") > 0

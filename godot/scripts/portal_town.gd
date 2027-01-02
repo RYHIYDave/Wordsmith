@@ -196,7 +196,12 @@ func _process(dt: float) -> void:
 				# (nothing said stands over it)
 				if main._speech != null and not main._speech.talk_line.is_empty():
 					main._speech.talk_line["long"] = minf(float(main._speech.talk_line["long"]), float(main._speech.talk_line["t"]) + 0.2)
-				wheel.begin(PortalRun.next(main))
+				# (THE NEXT FLOOR OFFERED WARPED, warps.gd: he chooses first, and the wheel turns on his word)
+				var offer: String = main.Warps.offered(main)
+				if offer != "":
+					preload("res://scripts/warp_choice.gd").open(main, offer, int(PortalRun.next(main)["level"]), func() -> void: wheel.begin(PortalRun.next(main)))
+				else:
+					wheel.begin(PortalRun.next(main))
 		"open":
 			# (it has him if he stands there; who has gone is let go)
 			wheel.holds = d > TAKES or not _free()

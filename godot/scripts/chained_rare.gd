@@ -32,6 +32,7 @@ const Iso := preload("res://scripts/iso.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
 const Words := preload("res://scripts/words.gd")
 const FoeRunes := preload("res://scripts/foe_runes.gd")
+const Warps := preload("res://scripts/warps.gd")
 
 ## (the first five levels: floors 2 to 5 of the story; on an endless level, 1 to 5)
 const STORY_FROM := 2
@@ -196,6 +197,11 @@ func lay(mdata: Dictionary, seed := -1) -> bool:
 	monsters.list.append(mon)
 	m = mon
 	phase = "held"
+	_chains()
+	return true
+
+
+func _chains() -> void:
 	# (his chains: those to the stakes behind him drawn behind his picture, the rest and his band in front of it)
 	_back = _Chains.new()
 	_back.k = self
@@ -212,7 +218,53 @@ func lay(mdata: Dictionary, seed := -1) -> bool:
 		n.position = Iso.to_screen(s.x, s.y)
 		monsters.stands.add_child(n)
 		_stake_nodes.append(n)
-	return true
+
+
+## THE WARP CHAINS (warps.gd): `mon`, one of the floor's own rares or champions, put in chains where he stands. Whether there is ground for his stakes.
+var taken := false
+func take(mon, seed: int) -> bool:
+	_rng.seed = seed
+	taken = true
+	for p in _about(mon.world):
+		if not map.fits(p.x, p.y, mon.radius + 0.05):
+			continue
+		for k in 6:
+			var ring: Array[Vector2] = []
+			for j in 3:
+				var s: Vector2 = p + Vector2.from_angle(k * TAU / 18.0 + j * TAU / 3.0) * STAKE_R
+				if _holds_stake(s, p):
+					ring.append(s)
+			if ring.size() == 3:
+				stakes = ring
+				mon.world = p
+				mon.home = p
+				_bind(mon)
+				return true
+	return false
+
+
+func _about(c: Vector2) -> Array:
+	var out: Array = [c]
+	for r in range(1, 5):
+		for a in 8:
+			out.append(c + Vector2.from_angle(a * TAU / 8.0) * r * 0.75)
+	return out
+
+
+func _holds_stake(s: Vector2, p: Vector2) -> bool:
+	if not map.walkable(floori(s.x), floori(s.y)) or map.tile(floori(s.x), floori(s.y)) != FloorMap.FLOOR or map.in_wall(s.x, s.y) or absf(map.lift_at(s.x, s.y) - map.lift_at(p.x, p.y)) >= 1.0:
+		return false
+	return not map.props.any(func(o): return Vector2(float(o["x"]), float(o["y"])).distance_to(s) < 0.9)
+
+
+func _bind(mon) -> void:
+	mon.chained = 1
+	mon.state = "sleep"
+	bonus = str(mon.carries[0]) if not mon.carries.is_empty() else ""
+	m = mon
+	phase = "held"
+	_chains()
+	m._place()
 
 
 ## `n` different words of `pool`, `first` among them, never two of Flame, Frost and Lightning (game.ts drawWords).
@@ -400,11 +452,16 @@ func _process(dt: float) -> void:
 	elif phase == "free" and m.dead:
 		# (ONCE PER FLOOR: beaten on a floor of the story, kept with the hero; an endless level is a new one each time)
 		phase = "beaten"
-		if not main.in_endless and not loot.chained_beaten.has(int(map.depth)):
+		if not taken and not main.in_endless and not loot.chained_beaten.has(int(map.depth)):
 			loot.chained_beaten.append(int(map.depth))
-	if _back != null:
+	if _back != null and not (taken and far()):
 		_back.queue_redraw()
 		_front.queue_redraw()
+
+
+## (a floor full of them, warps.gd: who is not in the picture is not drawn anew)
+func far() -> bool:
+	return m == null or not is_instance_valid(m) or hero == null or not is_instance_valid(hero) or hero.world.distance_to(m.world) > 18.0
 
 
 func _held(dt: float) -> void:
@@ -416,6 +473,10 @@ func _held(dt: float) -> void:
 	var sees: bool = d <= SEE and monsters.sees(m.world, hero.world)
 	if sees and not told:
 		told = true
+		Warps.met(main, "chained")
+		# (a whole floor of them: the first alone is spoken of)
+		if taken and main.chained_rares.any(func(o): return o != self and is_instance_valid(o) and o.told):
+			return
 		# (THE CHAINED FOE MADE PLAIN: the first one a hero meets, on a floor of the story, the banner)
 		if signs() and not main.in_endless and not loot.chained_told and main.guide != null:
 			loot.chained_told = true
@@ -624,6 +685,8 @@ class _Stake extends Node2D:
 	func _process(_dt: float) -> void:
 		if k == null or not is_instance_valid(k):
 			queue_free()
+			return
+		if k.taken and k.far():
 			return
 		queue_redraw()
 

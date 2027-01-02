@@ -98,7 +98,7 @@ func enter(where: String) -> void:
 		return
 	D = main._monsters.bells
 	U = D["tune"]
-	known = false
+	known = D.get("whole", false)
 	_way_off = -1.0
 	var plan: Dictionary = D["plan"]
 	var M = main.map
@@ -110,12 +110,18 @@ func enter(where: String) -> void:
 	var hr: float = plan["hush"]["r"]
 	var r := ceili(hr) + 1
 	for ty in range(maxi(0, floori(hy - r)), mini(M.h - 1, floori(hy + r)) + 1):
+		if D.get("whole", false):
+			break
 		for tx in range(maxi(0, floori(hx - r)), mini(M.w - 1, floori(hx + r)) + 1):
 			var i: int = ty * M.w + tx
 			if M.tiles[i] != FloorMap.FLOOR or Vector2(tx + 0.5 - hx, ty + 0.5 - hy).length() > hr:
 				continue
 			mask[i] = 1
 			first += 1
+	# (THE WARP TOLL: the whole floor: warps_lay.gd)
+	if D.get("whole", false):
+		mask = preload("res://scripts/warps_lay.gd").ground(M)
+		first = mask.count(1)
 	left = first
 	version = 0
 	phase = "asleep"
@@ -140,7 +146,12 @@ func enter(where: String) -> void:
 	_fog.z_index = 47
 	_fog.visible = false
 	var o := Iso.to_screen(0.0, 0.0)
-	_fog.transform = Transform2D(Vector2(Iso.HW / SC, Iso.HH / SC), Vector2(-Iso.HW / SC, Iso.HH / SC), o)
+	if D.get("whole", false):
+		_fog.material = ShaderMaterial.new()
+		_fog.material.shader = Shader.new()
+		_fog.material.shader.code = preload("res://scripts/warps_lay.gd").MIST
+	var sc: float = 1.0 if D.get("whole", false) else float(SC)
+	_fog.transform = Transform2D(Vector2(Iso.HW / sc, Iso.HH / sc), Vector2(-Iso.HW / sc, Iso.HH / sc), o)
 	main._place.add_child(_fog)
 	_arrows = _Arrows.new()
 	_arrows.b = self
@@ -210,6 +221,7 @@ func start() -> void:
 	if phase != "asleep":
 		return
 	phase = "on"
+	main.Warps.met(main, "bells")
 	t = 0.0
 	next = 1.5
 	muffled = 1
@@ -451,6 +463,8 @@ func _step(dt: float) -> void:
 		return
 	if t < next:
 		return
+	if D.get("whole", false) and preload("res://scripts/warps_lay.gd").boss_up(main):
+		return
 	next = t + maxf(float(U["gapMin"]), float(U["gap0"]) - float(U["gapFall"]) * t)
 	ids = ids.filter(func(m): return is_instance_valid(m) and not m.dead)
 	var room := int(U["most"]) - ids.size()
@@ -577,6 +591,8 @@ func _show_fog() -> void:
 
 func _picture() -> ImageTexture:
 	var M = main.map
+	if D.get("whole", false):
+		return ImageTexture.create_from_image(Image.create_from_data(M.w, M.h, false, Image.FORMAT_R8, mask))
 	var w: int = M.w * SC
 	var h: int = M.h * SC
 	var a := PackedFloat32Array()

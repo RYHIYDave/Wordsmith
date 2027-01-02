@@ -1034,6 +1034,16 @@ func on_kill(m) -> void:
 		# (THE PORTAL RUN: as much from the boss of a level from 6 on that has no stronghold: portal_run.gd leaves_dust)
 		if FLESH_DUST and main != null and main.quest610 != null and (str(m.kind) == "fleshmancer" or main.PortalRun.leaves_dust(main)):
 			main.quest610.drop_dust(at, int(Words.data()["melds"]["tune"]["fleshmancerDust"]), DUST_WAIT if m.h2 == null or not m.h2.has_method("end_secs") else m.h2.end_secs() + 0.4)
+	elif m.champion and m.rarity == "warped":
+		# (THE WARP CHAMPIONS, warps_lay.gd: one of a whole floor of them)
+		if randf() < 0.5:
+			_gold(at, randi_range(3, 8) * p)
+		if randf() < main.Warps.Lay.GEAR:
+			_item(at, 2)
+		if randf() < 0.12:
+			_orb(at)
+		if randf() < float(_tune["dropWord"]) * 4.0 * _growth() and words_fall():
+			_word(at, _found())
 	elif m.champion:
 		potions = POTIONS
 		_gold(at, randi_range(15, 25) * p)
@@ -1056,8 +1066,9 @@ func on_kill(m) -> void:
 		if randf() < 0.06 * thin:
 			_orb(at)
 		# (an ordinary monster holds a word very rarely: TUNE.dropWord, the likelier the deeper)
-		if randf() < float(_tune["dropWord"]) * bonus * _growth() * thin and words_fall():
-			_word(at, _found())
+		var one: bool = main != null and main.Warps.here == "oneword"
+		if randf() < float(_tune["dropWord"]) * bonus * _growth() * thin * (main.Warps.Lay.ONE_WORD if one else 1.0) and words_fall():
+			_word(at, main.Warps.word if one else _found())
 
 
 ## THE MASTER MASON'S MALLET (act1/quarry_carvers.gd), where the foreman fell: a plain piece of loot, once for each hero.
@@ -4087,7 +4098,7 @@ func royal_floor() -> bool:
 	if map == null or main == null or main.is_home(main.place):
 		return false
 	# (ENDLESS ANY LEVEL: an endless level of any floor may have royals' packs: main.gd royal_packs)
-	return (int(map.depth) >= 16 and int(map.depth) <= 20) or bool(main.get("in_endless"))
+	return (int(map.depth) >= 16 and int(map.depth) <= 20) or bool(main.get("in_endless")) or main.Warps.here == "crown"
 
 
 ## A royal's card lying face up where a touched one died (render.ts: the card, popping up as it lands; named in its royal's colour,

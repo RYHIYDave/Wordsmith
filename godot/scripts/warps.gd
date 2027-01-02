@@ -1,0 +1,254 @@
+## WARPS: SOME FLOORS GET A RULE OF THEIR OWN (WARPS, off; `--warps=1`; `--warp=chains` forces one on every floor he goes to). A warp changes the FLOOR AND ITS
+## ENEMIES, never the hero, his attacks or his potion; the floor's laying, its boss and the boss's fight stay.
+##   WHEN: none on floors 1 to 5 (FROM); from there one floor in ONE_IN offers one; past floor 20 every floor. None in the last hall. A warp of a mechanic (`meet`)
+##     is offered only to a player who has met that mechanic once (`met`, `knows`: kept with the player, main.gd talk_said), and never the same one twice running.
+##   ROLLED AS HE COMES HOME, with the card itself (portal_run.gd deal), and kept with it: main.portal["warp"] = {id, level, took}: closing the app deals nothing new.
+##   CHOSEN AT THE PORTAL, each time he goes through to that floor (warp_choice.gd): `took` true, the warped floor; false, the plain one.
+##   ON THE FLOOR: `here`, its id, "" on every other; set as the floor is laid (main.gd _build: `enter`), so that a floor brought back is the same floor.
+##   Its name on arrival (portal_run.gd arrive) and the map page say the warp again, in its one line (`line`).
+## TEXTS: each names the thing and says what happens to it, with its number.
+extends RefCounted
+
+static var WARPS := false
+static var force := ""
+static var here := ""
+## (ONE WORD: which, while that warp is `here`)
+static var word := ""
+## (the checks: a dice of their own)
+static var dice: RandomNumberGenerator = null
+const Lay := preload("res://scripts/warps_lay.gd")
+const FROM := 6
+## (SIEGE: strongholds on the floor, its own among them)
+const HOLDS := 3
+const ONE_IN := 3
+const ALWAYS_PAST := 20
+
+## `meet`: the mechanic he must have met; `does`, `gives`: the choice at the portal; `line`: under the floor's name; `not_on`: cards it cannot be laid on.
+const ALL := {
+	"chains": {"name": "CHAINS", "meet": "chained",
+		"does": "Every rare and champion enemy on the floor is a Chained Foe. A Chained Foe has 100% more life and stands still until you break the chains.",
+		"gives": "Every Chained Foe you free and defeat leaves 1 rune.",
+		"line": "Every rare and champion enemy is a Chained Foe"},
+	"toll": {"name": "TOLL", "meet": "bells",
+		"does": "The Muffled Bell stands near your arrival and 8 bells stand beside the way to the boss. Strike the Muffled Bell, then strike all 8 bells in time. Enemies rise out of the grey mist until then.",
+		"gives": "The last bell leaves 8 pieces of gear and 9 runedust.",
+		"line": "Strike the Muffled Bell, then all 8 bells in time"},
+	"siege": {"name": "SIEGE", "meet": "holds",
+		"does": "The floor holds 3 strongholds. Burn 1 to 3 runes on a stronghold's altar to open the door, then defeat 5 waves of enemies.",
+		"gives": "Each stronghold leaves 3 runedust for 1 rune burned, 6 for 2 runes, 9 for 3 runes.",
+		"line": "The floor holds 3 strongholds"},
+	"crown": {"name": "CROWN", "meet": "cards",
+		"does": "16 groups of enemies on the floor serve the royals and wear a royal crest.",
+		"gives": "The last enemy of each of the 16 groups leaves a royal card.",
+		"line": "16 groups of enemies carry a royal card"},
+	"tears": {"name": "BREACH", "meet": "tears",
+		"does": "Up to 5 rifts to another land open on the floor, one after another. The next rift opens 5 seconds after the last rift closes.",
+		"gives": "Each rift's guardian, once defeated, leaves a chest with 1 rare item.",
+		"line": "Up to 5 rifts open, one after another"},
+	"champions": {"name": "CHAMPIONS",
+		"does": "The floor has 50% fewer enemies and no crowds. Every enemy is a champion with 150% more life and the powers of 1 to 3 runes.",
+		"gives": "A champion leaves gear 4 times as often as a plain enemy.",
+		"line": "50% fewer enemies, and every enemy is a champion with 150% more life"},
+	"swarm": {"name": "SWARM",
+		"does": "The floor has 2 times as many ordinary enemies. Each ordinary enemy has 50% less life and deals 30% less damage.",
+		"gives": "Each ordinary enemy drops gold, gear and runes as often as on the plain floor, so the floor drops 2 times as much.",
+		"line": "2 times as many ordinary enemies, each with 50% less life"},
+	"oneword": {"name": "ONE WORD",
+		"does": "Every enemy on the floor but the boss fights with the power of the %s rune.",
+		"gives": "An ordinary enemy leaves a rune 6 times as often, and every rune is %s.",
+		"line": "Every enemy but the boss fights with the power of %s"},
+}
+
+
+## (main.gd _ready)
+static func begin(main) -> void:
+	if main._arg("warps") != "":
+		WARPS = main._arg("warps") == "1"
+	force = str(main._arg("warp"))
+	if not ALL.has(force):
+		force = ""
+	if force != "":
+		WARPS = true
+
+
+# --- the roll ---
+
+## (portal_run.gd deal) Floor `p["level"]` dealt: whether it offers a warp, and which.
+static func roll(main, p: Dictionary) -> void:
+	if not WARPS or main == null:
+		return
+	p.erase("warp")
+	var rng := dice
+	if rng == null:
+		rng = RandomNumberGenerator.new()
+		rng.randomize()
+	var n := int(p["level"])
+	if n < FROM or str(p["card"]) == "last" or (n <= ALWAYS_PAST and rng.randi_range(1, ONE_IN) != 1):
+		return
+	var can: Array = ALL.keys().filter(func(w): return fits(w, str(p["card"])) and knows(main, w))
+	if can.size() > 1:
+		can.erase(str(p.get("warped", "")))
+	if can.is_empty():
+		return
+	var id: String = can[rng.randi_range(0, can.size() - 1)]
+	p["warp"] = {"id": id, "level": n, "took": false}
+	if id == "oneword":
+		p["warp"]["word"] = draw_word(main, rng)
+	p["warped"] = id
+
+
+## (ONE WORD) A word a foe can fight with that may drop on his next floor.
+static func draw_word(main, rng: RandomNumberGenerator) -> String:
+	var L: Array = preload("res://scripts/foe_runes.gd").pool(main.loot)
+	return str(L[rng.randi_range(0, L.size() - 1)])
+
+
+## A line of warp `id`'s, its word in it.
+static func text(id: String, key: String, w := "") -> String:
+	var s := str(ALL[id][key])
+	return s % str(preload("res://scripts/words.gd").word(w)["name"]).to_upper() if s.contains("%s") else s
+
+
+static func fits(w: String, card: String) -> bool:
+	return not (ALL[w].get("not_on", []) as Array).has(card)
+
+
+## What the floor he goes to next offers, "" nothing.
+static func offered(main) -> String:
+	if not WARPS or not main.PortalRun._his(main):
+		return ""
+	var p: Dictionary = main.PortalRun.of(main)
+	if force != "":
+		p["warp"] = {"id": force, "level": int(p["level"]), "took": false, "word": main._arg("warpword") if main._arg("warpword") != "" else "fire"}
+	return _of(p)
+
+
+static func _of(p: Dictionary) -> String:
+	var w = p.get("warp")
+	return str(w["id"]) if w is Dictionary and ALL.has(str(w.get("id", ""))) and int(w.get("level", -1)) == int(p.get("level", 0)) else ""
+
+
+## (warp_choice.gd) He has chosen.
+static func take(main, yes: bool) -> void:
+	var w = main.portal.get("warp")
+	if w is Dictionary:
+		w["took"] = yes
+
+
+## (portal_run.gd restore) What was saved of it, as far as it is good.
+static func restore(p: Dictionary, was: Dictionary) -> void:
+	if not WARPS:
+		return
+	if was.has("warped"):
+		p["warped"] = str(was["warped"])
+	var w = was.get("warp")
+	if w is Dictionary and _of(was) != "" and int(was["level"]) == int(p["level"]):
+		p["warp"] = {"id": str(w["id"]), "level": int(w["level"]), "took": w.get("took", false) == true}
+		if w["id"] == "oneword":
+			if not preload("res://scripts/words.gd").data()["words"].has(str(w.get("word", ""))):
+				p.erase("warp")
+			else:
+				p["warp"]["word"] = str(w["word"])
+
+
+# --- what he has met ---
+
+const KEY := "met %s"
+
+
+## He has met mechanic `what` ("chained", "bells", "holds", "cards", "tears"): kept with the player.
+static func met(main, what: String) -> void:
+	if WARPS and main != null and not main.talk_said.has(KEY % what):
+		main.talk_said[KEY % what] = [1]
+
+
+static func knows(main, w: String) -> bool:
+	var what := str(ALL[w].get("meet", ""))
+	if what == "" or main.talk_said.has(KEY % what):
+		return true
+	# (met before there were warps)
+	match what:
+		"chained":
+			return main.loot.chained_told or not main.loot.chained_beaten.is_empty()
+		"cards":
+			return main.talk_said.has(preload("res://scripts/royal_lesson.gd").CARD)
+		"tears":
+			return main.loot.rift_told
+		"bells":
+			return main.quest1115 != null and str(main.quest1115.clapper) != ""
+		"holds":
+			return main.quest610 != null and (int(main.quest610.roll_pages) > 0 or main.quest610.roll_taught)
+	return false
+
+
+# --- on the floor ---
+
+## (main.gd _build, before anything of the floor is laid) Which warp this place is under.
+static func enter(main, where: String) -> void:
+	here = ""
+	if not WARPS or not where.begins_with("floor") or not (main.PortalRun.active(main) or force != ""):
+		return
+	if force != "":
+		here = force
+		word = main._arg("warpword") if main._arg("warpword") != "" else "fire"
+		return
+	var w = main.portal.get("warp")
+	if _of(main.portal) != "" and w.get("took", false) == true:
+		here = str(w["id"])
+		word = str(w.get("word", ""))
+
+
+static func line() -> String:
+	return "%s: %s" % [ALL[here]["name"], text(here, "line", word)] if here != "" else ""
+
+
+## (main.gd _build) The floor's foes dealt and grown, nobody carrying yet what falls here (foe_runes.gd settle comes next).
+static func dealt(main, mdata: Dictionary) -> void:
+	match here:
+		"swarm":
+			Lay.swarm(main, mdata)
+		"crown":
+			Lay.crown(main, mdata)
+		"champions":
+			Lay.champions(main, mdata)
+		"chains":
+			for m in mdata["monsters"]:
+				if not _rare(m):
+					continue
+				# (TWICE THE LIFE, as the chained rare has; and a rune for everyone who carried none: his first word)
+				for k in ["life", "maxLife"]:
+					m[k] = roundf(float(m[k]) * CHAINED_LIFE)
+				if (m.get("carries", []) as Array).is_empty() and not (m.get("words", []) as Array).is_empty():
+					m["carries"] = [m["words"][0]]
+
+
+const CHAINED_LIFE := 2.0
+
+
+## One of a floor's rares or champions (never its boss).
+static func _rare(m: Dictionary) -> bool:
+	return not bool(m.get("boss", false)) and (bool(m.get("elite", false)) or bool(m.get("champion", false)))
+
+
+## (main.gd _build, the other encounters laid) Each of them in chains where he stands (chained_rare.gd take).
+static func chain_all(main) -> void:
+	var CR = load("res://scripts/chained_rare.gd")
+	var n := 0
+	for m in main._monsters.list.duplicate():
+		if not is_instance_valid(m) or m.dead or m.boss or m.chained != 0 or not (m.elite or m.champion):
+			continue
+		var cr = CR.new()
+		cr.main = main
+		cr.monsters = main._monsters
+		cr.map = main.map
+		cr.hero = main.hero
+		cr.loot = main.loot
+		cr.sfx = main.sfx
+		main._place.add_child(cr)
+		n += 1
+		if cr.take(m, hash("chains %d %d" % [main.visit_seed, n])):
+			main.chained_rares.append(cr)
+		else:
+			cr.queue_free()
+	if main.chained_rare == null and not main.chained_rares.is_empty():
+		main.chained_rare = main.chained_rares[0]
