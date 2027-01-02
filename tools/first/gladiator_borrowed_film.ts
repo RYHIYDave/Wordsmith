@@ -1,4 +1,4 @@
-// THE BORROWED ARMS, BARE: one panel of their film, 308 by 195 dots, he alone on a calm floor, no light, no trail, nobody struck.
+// THE BORROWED ARMS, BARE: one panel of their film, 308 by 218 dots, he alone on a calm floor, no light, no trail, nobody struck.
 //   npx tsx tools/first/gladiator_borrowed_film.ts <folder> <trident|chain|net> <side> <slow: 0|1>     (tools/first/gladiator_borrowed_film.sh lays the panels side by side, three times as large)
 // Every panel is 150 pictures (5 s). `slow` 0: he stands a moment, the four blows at the game's own pace, he stands. 1: a third of it: each blow from four pictures before it to eight after.
 import fs from 'node:fs';
@@ -7,7 +7,7 @@ import type { GfSide } from '../../src/art/first/gladiator_bones';
 import { borrowed } from './gladiator_borrowed_him';
 // @ts-expect-error (plain JavaScript)
 import { encodePng } from '../png.mjs';
-const W = 308, H = 195, [dir, what, side, slow] = process.argv.slice(2), AT: Record<string, Record<string, readonly [number, number]>> = { trident: { front: [106, 116], backL: [204, 168] }, chain: { front: [148, 118], backL: [160, 156] }, net: { front: [126, 118], backL: [180, 166] } }, [ax, ay] = AT[what][side];
+const W = 308, H = 218, [dir, what, side, slow] = process.argv.slice(2), AT: Record<string, Record<string, readonly [number, number]>> = { trident: { front: [106, 128], backL: [204, 178] }, chain: { front: [140, 130], backL: [166, 156] }, net: { front: [126, 130], backL: [180, 172] } }, [ax, ay] = AT[what][side];
 /** Everything of `f` down on the floor, a little aside from the light. */
 function shade(d: Uint8Array, f: Form, cam: Cam): void {
   const m = new Uint8Array(W * H), P = f.P, n = f.part.length;
