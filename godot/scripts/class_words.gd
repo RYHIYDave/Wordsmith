@@ -1024,10 +1024,10 @@ func turns(m) -> int:
 	if (smoked.is_empty() and clouds.is_empty()) or smoke_boss(m):
 		return -1
 	if smoked.has(m.get_instance_id()):
-		return int(smoked[m.get_instance_id()]["i"])
+		return int(smoked[m.get_instance_id()].get("i", 0))
 	for c in clouds:
 		if m.world.distance_to(Vector2(c["x"], c["y"])) <= float(c["r"]):
-			return int(c["i"])
+			return int(c.get("i", 0))
 	return -1
 
 
