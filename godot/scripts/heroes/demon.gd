@@ -930,11 +930,6 @@ func rate_k() -> float:
 	return 1.0 + minf(float(Tree20.N["lust"]["most"]), float(Tree20.N["lust"]["each"]) * n)
 
 
-## (demon_look.gd) How much hotter than plain this one burns, for its flames' height.
-func heat_of(m) -> float:
-	return float((_mine.get(m.get_instance_id(), {}) as Dictionary).get("fan", 0.0))
-
-
 func pounce_ready() -> bool:
 	return h.has("dmpounce") and ran >= float(Tree20.N["pounce"]["run"])
 
