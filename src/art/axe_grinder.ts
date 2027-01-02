@@ -1,7 +1,7 @@
 // THE AXE GRINDER: the large enemy of the Headsman's Yard (floor 2), as a solid of flat pieces under one light from the upper left (art/anew_solid.ts). Pictures first: nothing of the game shows him.
-// WHO HE IS: he grinds the Headsman's axes: a giant who stands over his stone with both arms out and bears the blade down on it. WHERE: in the yard, beside the block.
-// WHAT OF: pale flesh, a plain dark leather apron tied at his neck and his waist, a strip of the Headsman's red bound over his eyes against the sparks; across his back a heavy belt with three worn-out axe
-// heads on it; a buff grindstone upright in an iron fork whose bar he leans on, so that it goes before him where he walks; a long headsman's axe, its edge alone bright.
+// WHO HE IS: he grinds the Headsman's axes: a giant who carries his grindstone in his left fist as another carries a shield, and lays the axe to its rim. WHERE: in the yard, beside the block.
+// WHAT OF: pale scarred flesh, a black beard singed at its ends, a narrow iron band over his eyes with one slit against the sparks; a plain dark leather apron, a broad sash of the Headsman's red, and over it
+// a heavy belt with three worn-out axe heads behind; a thick buff stone, gouged and worn hollow, on an iron grip through its middle; a great long-hafted headsman's axe, its edge alone bright.
 // His places: s forward, l to his left, u up, in dots (a hero is 58 high).
 import { Px } from '../engine/px';
 import { Solid7, along, paint7, ramp7, ring } from './anew_solid';
@@ -38,13 +38,16 @@ const WETHIDE = ramp7('#0c0618', '#180c20', '#281626', '#3e242c', '#583630', '#7
 const RED = ramp7('#1c0828', '#3a0c2e', '#620f30', '#921a32', '#c23038', '#e65a48', '#ff9a74');
 const TROUSER = ramp7('#08061c', '#100d2a', '#1b183c', '#2a274e', '#3e3c64', '#5a5a80', '#8a8eac');
 const BOOT = ramp7('#0a0618', '#140c22', '#22162e', '#34243a', '#4a3648', '#6a5058', '#9a7e74');
-const STONE = ramp7('#2a1e38', '#4a3a4e', '#74605e', '#a0886e', '#c8ae86', '#e6d2a6', '#faf0d0');
+const STONE = ramp7('#262136', '#423d52', '#67626f', '#8f8989', '#b6afa2', '#d8d0ba', '#f5eed8');
 const WETSTONE = ramp7('#1e1830', '#362c44', '#564854', '#7a6a66', '#a0907e', '#c4b69a', '#eae0c4');
 const RUST = ramp7('#1c0a1a', '#3c1620', '#642a22', '#8e4626', '#b86a32', '#dc9a54', '#f6cc90');
 const IRON = ramp7('#0e0c28', '#1e1c42', '#363a5c', '#56607e', '#8290a6', '#b4c2ca', '#eef4ee');
 const STEEL = ramp7('#12122e', '#222648', '#384068', '#546084', '#7686a2', '#a6b6c4', '#e2ecec');
 const GROUND = ramp7('#8088ac', '#98a4c0', '#b4c2d2', '#d2dee0', '#eaf2ea', '#fafcf2', '#fffff8');
 const WOOD = ramp7('#140a26', '#2a1634', '#4a2a40', '#744a48', '#a27256', '#cea070', '#f2d2a0');
+/** His beard; a healed cut. */
+const BEARD = ramp7('#08040f', '#130a19', '#211524', '#33222e', '#4b343a', '#6b4e4c', '#988070');
+const SCAR = ramp7('#3c1830', '#5e2a3c', '#874650', '#b06a68', '#d2928a', '#ecbcb0', '#fae2d6');
 const BLACK = ramp7('#0a0518', '#0a0518', '#0e081c', '#120a22', '#160e28', '#1c122e', '#221834');
 const SPARK = ramp7('#8c1058', '#d0206a', '#ff4f8a', '#ff8a5a', '#ffb83c', '#ffe27a', '#fffbe0');
 
@@ -65,6 +68,7 @@ function grip(b: Solid7, nm: string, m: number, g: V3, ax: V3, from: V3, r: numb
 
 /** The axe's blade: how deep, how far its edge runs to its upper horn and to its lower one, how round it is. */
 const DEEP = 22, HORN_UP = 18, HORN_DN = 23, ROUND = 7.5;
+const hornAt = (y: number): number => (y > 0 ? HORN_UP : HORN_DN);
 const edgeOut = (y: number): number => DEEP + 3.4 - ROUND * y * y;
 /** How he stands: his joints, his stone in its fork, his axe. */
 export interface AgPose {
@@ -72,20 +76,20 @@ export interface AgPose {
   hipL: V3; kneeL: V3; ankL: V3; hipR: V3; kneeR: V3; ankR: V3; toeL: number; toeR: number;
   /** His shoulders; which way each elbow stands out; how long his upper arm and his forearm are. */
   shL: V3; elL: V3; shR: V3; elR: V3; arm: readonly [number, number];
-  /** The stone: its middle, its axle's way, how big, how thick, how far it has rolled; the bar of its fork: its middle. */
-  stone: { c: V3; ax: V3; r: number; half: number; roll: number; bar: V3 } | null;
-  /** The axe: where the haft meets its head, the way the haft runs (foot to head), the way its edge looks, how long; where his two fists are on it, from the head back; where along its edge it touches the stone. */
-  axe: { eye: V3; way: V3; out: V3; foot: number; left: number; right: number; at: number };
+  /** The stone: its middle, the way its face looks (his fist is on the other side of it), how big, how thick, how far it has spun, which way it spins (1: its top goes outward). */
+  stone: { c: V3; ax: V3; r: number; half: number; roll: number; spin: number } | null;
+  /** The axe: where the haft meets its head, the way the haft runs (foot to head), the way its edge looks, how long; how far down it his right fist is; where along its edge it touches the stone. */
+  axe: { eye: V3; way: V3; out: V3; foot: number; hold: number; at: number };
   sparks: number; t: number;
 }
 /** The axe laid on the stone: where its edge touches, the haft's way, the edge's, and how far along the edge toward its upper horn that place is (0 its middle, 1 the horn). */
-const laid = (touch: V3, way0: V3, out0: V3, along1: number): Pick<AgPose['axe'], 'eye' | 'way' | 'out' | 'at'> => { const way = norm(way0), out = sq(out0, way); return { way, out, at: along1, eye: at3(touch, out, -edgeOut(along1), way, -along1 * HORN_UP) }; };
+const laid = (touch: V3, way0: V3, out0: V3, along1: number): Pick<AgPose['axe'], 'eye' | 'way' | 'out' | 'at'> => { const way = norm(way0), out = sq(out0, way); return { way, out, at: along1, eye: at3(touch, out, -edgeOut(along1), way, -along1 * hornAt(along1)) }; };
 export const WORKING: AgPose = {
-  pelvis: [-9, 1, 50], waist: [-8, 1, 62], ribs: [-4, 1, 76], chest: [-1, 0, 89], yoke: [1, 0, 98], neck: [5, 0, 109], head: [13, 1, 124], turn: -8, look: { yaw: 8, pitch: 20, roll: 0 },
-  hipL: [-12, 12, 49], kneeL: [-9, 23, 27], ankL: [-18, 28, 4], hipR: [-9, -10, 49], kneeR: [0, -20, 27], ankR: [-7, -22, 4], toeL: 22, toeR: 6,
-  shL: [7, 32, 96], elL: [0.1, 0.8, -0.6], shR: [0, -35, 95], elR: [-0.4, 0.2, -1], arm: [37, 37],
-  stone: { c: [57, -27, 26], ax: norm([0.3, 1, 0]), r: 26, half: 11, roll: 0, bar: [9, 1, 56] },
-  axe: { ...laid([56, -30, 52], [0.1, -0.84, -0.56], [0.2, 0, -1], 0.72), foot: 60, left: 50, right: 20 },
+  pelvis: [-5, 0, 50], waist: [-5, 0, 62], ribs: [-3, 0, 76], chest: [-1, 0, 89], yoke: [0, 0, 98], neck: [3, 0, 109], head: [9, 1, 123], turn: 0, look: { yaw: 16, pitch: 22, roll: 0 },
+  hipL: [-7, 10, 49], kneeL: [-2, 18, 27], ankL: [-9, 20, 4], hipR: [-4, -11, 49], kneeR: [6, -21, 27], ankR: [0, -25, 4], toeL: 20, toeR: -6,
+  shL: [3, 33, 94], elL: [-0.5, 0.2, 0.2], shR: [1, -34, 97], elR: [-0.6, -0.8, 0], arm: [35, 36],
+  stone: { c: [2, 84, 44], ax: norm([0.62, 0.78, 0]), r: 30, half: 11, roll: 0, spin: 1 },
+  axe: { ...laid([8, 79, 73.5], [-0.2, 0.87, 0.47], [-0.25, 0.1, -1], -0.5), foot: 126, hold: 104, at: -0.5 },
   sparks: 1, t: 0,
 };
 
@@ -93,17 +97,20 @@ export function buildAg(q: AgPose): Solid7 {
   const b = new Solid7();
   b.fire = SPARK; b.deepSeams = true; b.parted = true;
   const M: Mats = {};
-  M.skin = b.stuff({ ramp: SKIN, gain: 1.5, lift: -0.08, edge: true, whole: 12, least: 1 });
+  M.skin = b.stuff({ ramp: SKIN, gain: 1.6, lift: -0.1, edge: true, whole: 10, least: 2 });
   M.face = b.stuff({ ramp: SKIN, gain: 1.4, lift: 0.02, whole: 2, least: 2 });
   M.nose = b.stuff({ ramp: SKIN, gain: 1.2, lift: 0.16, whole: 1, least: 2 });
   M.jaw = b.stuff({ ramp: SKIN, gain: 1.35, lift: -0.06, whole: 5, least: 1 });
   M.wrap = b.stuff({ ramp: WRAP, gain: 1.4, lift: -0.04, edge: true, whole: 3 });
   M.hand = b.stuff({ ramp: SKIN, gain: 1.35, lift: 0.0, bold: 1.4, least: 1 });
-  M.apron = b.stuff({ ramp: APRON, gain: 1.4, lift: -0.13, edge: true, whole: 8 });
+  M.apron = b.stuff({ ramp: APRON, gain: 1.25, lift: -0.08, edge: true, whole: 22, least: 1 });
   M.old = b.stuff({ ramp: IRON, gain: 1.05, lift: -0.1, whole: 3 });
   M.worn = b.stuff({ ramp: IRON, gain: 0.9, lift: 0.02, least: 2, whole: 6 });
-  M.belt = b.stuff({ ramp: HIDE, gain: 1.35, lift: 0.07, edge: true, whole: 4 });
-  M.ends = b.stuff({ ramp: RED, gain: 1.2, lift: -0.2, whole: 4 });
+  M.belt = b.stuff({ ramp: HIDE, gain: 1.35, lift: -0.04, edge: true, whole: 4 });
+  M.visor = b.stuff({ ramp: IRON, gain: 1.15, lift: -0.06, whole: 3 });
+  M.beard = b.stuff({ ramp: BEARD, gain: 1.3, lift: -0.12, edge: true, whole: 6, takes: 0.3 });
+  M.singed = b.stuff({ ramp: RUST, gain: 1.2, lift: -0.04, whole: 2 });
+  M.scar = b.stuff({ ramp: SCAR, gain: 1.0, lift: 0.02, bold: 1.6, takes: 0 });
   M.wet = b.stuff({ ramp: WETHIDE, gain: 1.35, lift: -0.04, edge: true, whole: 4 });
   M.hide = b.stuff({ ramp: HIDE, gain: 1.5, lift: -0.1, edge: true, whole: 5 });
   M.red = b.stuff({ ramp: RED, gain: 1.15, lift: -0.17, whole: 4, takes: 0 });
@@ -112,7 +119,7 @@ export function buildAg(q: AgPose): Solid7 {
   M.rust = b.stuff({ ramp: RUST, gain: 1.3, lift: -0.04 });
   M.wetstone = b.stuff({ ramp: WETSTONE, gain: 1.3, lift: -0.05 });
   M.iron = b.stuff({ ramp: IRON, gain: 1.4, lift: -0.06, edge: true, bold: 1.2 });
-  M.steel = b.stuff({ ramp: STEEL, gain: 1.3, lift: -0.1, gloss: 0.97, shine: 1, whole: 5, least: 2 });
+  M.steel = b.stuff({ ramp: STEEL, gain: 1.3, lift: -0.1, gloss: 0.97, shine: 1, whole: 5, least: 3 });
   M.ground = b.stuff({ ramp: GROUND, gain: 1.1, lift: 0.25, bold: 2.2, least: 3, takes: 0 });
   M.wood = b.stuff({ ramp: WOOD, gain: 1.3, lift: -0.05, bold: 1.5 });
   M.black = b.stuff({ ramp: BLACK, takes: 0 });
@@ -143,15 +150,10 @@ export function buildAg(q: AgPose): Solid7 {
     b.loft('apronedge', M.hide, [wider(top, at3(mid(3), Z, -1.4), 1.065, 0).map((p) => at3(p, Z, -1.4)), wider(top, mid(3), 1.085, 0), wider(top, mid(3), 1.03, 0).map((p) => at3(p, Z, 0.8))], { dk: () => -0.12 });
     // (its skirt: to his shins before, to his knees behind)
     const K = 24, skirt = (c: V3, rx: number, ry: number, fold: number, hem: boolean): V3[] => Array.from({ length: K }, (_, j) => { const g = ((j + 0.5) / K) * 2 * Math.PI, f = 1 + fold * [1, 0.1, -1, -0.1][j % 4], cs = Math.cos(g); return at3(c, CX, cs * rx * f, CY, Math.sin(g) * ry * f, Z, hem ? (cs > 0.35 ? 0 : cs < -0.2 ? 1 : 4) + [0, 1.2, -0.6, 0.4, -1, 0.8][j % 6] : 0); });
-    b.loft('skirt', M.apron, [skirt(at3(q.waist, Z, -3), 15.6, 21, 0.01, false), skirt(at3(q.pelvis, Z, 1), 18, 24, 0.03, false), skirt(at3(q.pelvis, Z, -10, X, 1), 19.5, 26, 0.05, false), skirt(at3(q.pelvis, Z, -20, X, 1), 20.5, 27.5, 0.07, true)], { back: M.black, dk: (i, j) => [0.07, -0.02, -0.11, 0.02][j % 4] * (0.5 + i * 0.3) });
-    // (tied: a thong round the waist and one round the neck, each with its knot and two ends behind)
-    const tie = (c: V3, rx: number, ry: number, w: number, nm: string): void => {
-      b.loft(`thong${nm}`, M.hide, [[w, 1.0], [0, 1.05], [-w, 1.0]].map(([z, k]) => ring(at3(c, Z, z), mul(CX, rx * k), mul(CY, ry * k), 18)), { dk: (i) => (i ? -0.12 : 0.04) });
-      const k = at3(c, CX, -rx - 1);
-      b.ball(`knot${nm}`, M.hide, k, mul(CX, 1.8), mul(CY, 2.8), mul(Z, 2.1), 3, 6);
-      for (const g of [1, -1]) b.loft(`end${nm}${g}`, M.hide, [[0, 0.9], [5, 1.3], [9 + g, 1.3]].map(([d, v]) => { const p = at3(k, Z, -d, CY, g * d * 0.5, CX, -0.8); return [at3(p, CY, -v), at3(p, CY, v)]; }), { open: true, back: M.hide, dk: (i) => (i ? 0.03 : -0.08) });
-    };
-    tie(at3(q.waist, Z, -3), 17, 22.4, 1.9, 'W');
+    b.loft('skirt', M.apron, [skirt(at3(q.waist, Z, -3), 15.6, 21, 0.01, false), skirt(at3(q.pelvis, Z, 1), 18, 24, 0.03, false), skirt(at3(q.pelvis, Z, -10, X, 1), 19.5, 26, 0.05, false), skirt(at3(q.pelvis, Z, -20, X, 1), 20.5, 27.5, 0.07, true)], { back: M.black, dk: (i, j) => [0.05, 0.01, -0.07, 0.01][j % 4] * (0.5 + i * 0.25) });
+    // (and under the belt a broad sash of the Headsman's red, wound twice, its end tucked down at his right hip)
+    b.loft('sash', M.red, [[6.5, 1.0], [5.6, 1.07], [1, 1.09], [0.4, 1.05], [-0.4, 1.1], [-5, 1.12], [-6, 1.03]].map(([z, k]) => ring(at3(q.waist, Z, z - 4), mul(CX, 16.4 * k), mul(CY, 22 * k), 18, undefined, 10)), { dk: (i, j) => [0.08, 0.02, -0.18, -0.06, 0.02, -0.1][i] + [0.03, -0.05, 0, 0.04, -0.03, 0][j % 6] });
+    b.loft('sashend', M.red, [[0, 5, 0], [8, 5.6, 1.2], [17, 6.4, 2.6], [22, 5, 3]].map(([d, w, o]) => { const p = at3(q.waist, Z, -7 - d, CY, -19 - o, CX, 11 + o * 0.6), e = norm(add(CX, mul(CY, 0.9))); return [at3(p, e, -w), at3(p, CY, -1.5), at3(p, e, w)]; }), { open: true, back: M.red, dk: (i, j) => (j ? -0.1 : 0.03) + i * -0.02 });
   }
 
   // --- THE BELT ACROSS HIM, from his left shoulder to his right hip, and on it the axe heads that are worn out: what he has to show behind ---
@@ -188,7 +190,7 @@ export function buildAg(q: AgPose): Solid7 {
   // --- HIS ARMS: out before him, bare; a round shoulder, the elbow a corner, the forearm bound in linen, a great fist ---
   const A = q.axe, n = norm(cross(A.way, A.out));
   for (const S of ['L', 'R'] as const) {
-    const sg = S === 'L' ? 1 : -1, sh = S === 'L' ? q.shL : q.shR, ha = at3(A.eye, A.way, -(S === 'L' ? A.left : A.right)), [a1, a2] = q.arm, line = sub(ha, sh), D0 = Math.min(len(line), a1 + a2 - 0.5), w0 = norm(line);
+    const sg = S === 'L' ? 1 : -1, sh = S === 'L' ? q.shL : q.shR, ha = S === 'L' && q.stone ? gripOf(q.stone) : at3(A.eye, A.way, -A.hold), bar = S === 'L' && q.stone ? cross(q.stone.ax, Z) : A.way, [a1, a2] = q.arm, line = sub(ha, sh), D0 = Math.min(len(line), a1 + a2 - 0.5), w0 = norm(line);
     const near0 = (a1 * a1 - a2 * a2 + D0 * D0) / (2 * D0), el = at3(sh, w0, near0, sq(S === 'L' ? q.elL : q.elR, w0), Math.sqrt(Math.max(0, a1 * a1 - near0 * near0)));
     const ud = norm(sub(el, sh)), fd = norm(sub(ha, el)), out = sq(mul(CY, sg), ud), ref = norm(sub(el, lerp3(sh, ha, 0.5)));
     b.loft(`delt${S}`, M.skin, along([{ p: at3(sh, ud, -9), x: 4, y: 5 }, { p: at3(sh, ud, -4), x: 10.5, y: 11.5 }, { p: at3(sh, ud, 4), x: 12, y: 12.5 }, { p: at3(sh, ud, 12), x: 9.4, y: 9.8 }, { p: at3(sh, ud, 17), x: 6, y: 6 }], out, 10, 10), { cap: [true, true], dk: () => 0.03 });
@@ -197,10 +199,10 @@ export function buildAg(q: AgPose): Solid7 {
     const fa = (k: number): V3 => lerp3(el, ha, k), wr = (k: number): number => mixn(6.8, 9, sm(clamp(k / 0.3))) - 4 * sm(clamp((k - 0.3) / 0.6));
     b.loft(`upper${S}`, M.skin, along([{ p: at3(el, fd, -1), x: 6.6, y: 6.6 }, { p: fa(0.16), x: 8, y: 7.6 }, { p: fa(0.34), x: 8.6, y: 8 }], ref, 9, 20), { cap: [true, true] });
     b.loft(`fore${S}`, M.wrap, along([0.28, 0.38, 0.48, 0.58, 0.68, 0.78, 0.9].map((k, i) => ({ p: fa(k), x: wr(k) + (i % 2) * 0.8, y: (wr(k) + (i % 2) * 0.8) * 0.94 })), ref, 9, 20), { cap: [true, true], dk: (i) => (i % 2 ? -0.08 : 0.06) });
-    grip(b, `hand${S}`, M.hand, ha, A.way, sub(el, ha), 2.3, 1.95);
+    grip(b, `hand${S}`, M.hand, ha, bar, sub(el, ha), 2.3, 1.95);
   }
 
-  // --- HIS HEAD: low before the hump; bald, a jaw like a drawer, big ears; the red cloth over his eyes, tied behind, its two ends hanging ---
+  // --- HIS HEAD: bare and scarred; big ears; a narrow iron band over his eyes with one slit in it; a thick black beard, singed at its ends ---
   {
     const L0 = q.look, yawed = turn(X, Z, L0.yaw), l0 = cross(Z, yawed), ff = turn(yawed, l0, -L0.pitch), fl = turn(l0, ff, L0.roll), fu = cross(ff, fl);
     const c = q.head, HK = 1.3, h = (f: number, l: number, u: number): V3 => at3(c, ff, f * HK, fl, l * HK, fu, u * HK);
@@ -211,15 +213,25 @@ export function buildAg(q: AgPose): Solid7 {
     // (the mouth: a shut line, drawn down; the lower lip stands out over the chin)
     b.loft('mouth', M.black, [[5, -6.4, 10.3], [2.6, -5.5, 11.6], [-2.6, -5.5, 11.6], [-5, -6.4, 10.3]].map(([l, u, f]) => [h(f, l, u + 0.55), h(f + 0.5, l, u - 0.55)]), { open: true, back: M.black });
     b.loft('jaw', M.jaw, along([{ p: h(10.6, 4, -7.6), x: 0.7, y: 0.9 }, { p: h(11.9, 0, -7.2), x: 1.3, y: 1.3 }, { p: h(10.6, -4, -7.6), x: 0.7, y: 0.9 }], fu, 5), { cap: [true, true], dk: () => -0.1 });
-    b.loft('nose', M.nose, [[h(8.6, 1.5, 3), h(8.6, -1.5, 3), h(9.6, 0, 3.4)], [h(8.4, 2.6, -1), h(8.4, -2.6, -1), h(13.6, 0, 0)], [h(8.6, 3.4, -3.2), h(8.6, -3.4, -3.2), h(14.6, 0, -2.6)], [h(8.6, 1.4, -4), h(8.6, -1.4, -4), h(10.4, 0, -4)]], { cap: [true, true], dk: (_i, j) => (j === 0 ? -0.06 : 0.05) });
+    b.loft('nose', M.nose, [[h(8.6, 1.5, 3), h(8.6, -1.5, 3), h(9.6, 0, 3.4)], [h(8.4, 2.6, -1), h(8.4, -2.6, -1), h(14.4, 0, 0)], [h(9.6, 3.6, -3.4), h(9.6, -3.6, -3.4), h(16.6, 0, -3.0)], [h(9.6, 2.0, -5), h(9.6, -2.0, -5), h(13.6, 0, -4)]], { cap: [true, true], dk: (_i, j) => (j === 0 ? -0.06 : 0.05) });
     for (const S of [1, -1]) b.loft(`ear${S}`, M.face, [[-3.4, 1.4, 2.6], [-1.2, 3.4, 4.6], [1.6, 3.0, 5.0], [3.0, 1.0, 3.2]].map(([u, o, w]) => [h(0.5 + w * 0.3, S * 8, u - 1), h(-1 - w * 0.5, S * (8 + o), u), h(-1.5 - w * 0.6, S * 8, u - 1)]), { cap: [true, true] });
-    // (the cloth: broad over the brow and the eyes, a fold across it)
-    const band = (u: number, o: number, tilt: number): V3[] => egg(u, -9.2 - o, 8.6 + o, 8.3 + o).map((p) => at3(p, fu, tilt * dot(sub(p, c), fl)));
-    b.loft('cloth', M.red, [band(-1.4, 0.4, 0.04), band(-0.6, 1.5, 0.04), band(1.8, 1.2, 0.05), band(2.4, 1.8, 0.06), band(5.0, 1.3, 0.07), band(5.6, 0.2, 0.07)], { dk: (i, j) => [-0.06, -0.04, -0.14, 0.05, 0.08][i] + (j % 3 === 1 ? -0.03 : 0.01) });
-    b.ball('knot', M.red, h(-11.4, 1, 3), mul(ff, 2.2), mul(fl, 2.6), mul(fu, 2.4), 3, 6);
-    for (const [i, s] of [1, -1].entries()) {
-      const p0 = h(-12.6, 1 + s * 1.6, 2.4), pts = [0, 6, 13, i ? 17 : 22].map((d, j) => at3(p0, Y, d * 0.8, X, -d * 0.5, Z, (i ? -0.55 : -0.18) * d + Math.sin(j * 1.9 + i) * 1.3));
-      b.loft(`tail${i}`, M.ends, pts.map((p, j) => { const w = [2.2, 2.8, 3.2, 2.4][j]; return [at3(p, Z, -w), at3(p, X, -0.9), at3(p, Z, w)]; }), { open: true, back: M.ends, dk: (j) => (j % 2 ? -0.08 : 0.04) });
+    // (the iron: a strip a hand's breadth narrower than a visor, bent round from ear to ear, riveted at the temples; one slit, black)
+    const iron = (u: number, o: number, n0: number): V3[] => Array.from({ length: n0 }, (_, j) => { const g = mixn(-104, 104, j / (n0 - 1)) * D, C = Math.cos(g), v = Math.sin(g), r = (Math.abs(C) ** 2.4 + Math.abs(v) ** 2.4) ** (-1 / 2.4); return h(-0.5 + C * r * (9.3 + o), v * r * (8.6 + o), u); });
+    b.loft('visor', M.visor, [iron(-0.9, 0.3, 13), iron(-0.7, 1.7, 13), iron(4.3, 1.5, 13), iron(4.7, 0.2, 13)], { open: true, back: M.visor, dk: (i) => [-0.14, 0, 0.14][i] });
+    b.loft('slit', M.black, [iron(0.9, 2.1, 13).slice(3, 10), iron(2.5, 2.0, 13).slice(3, 10)], { open: true, back: M.black });
+    b.loft('strapback', M.wet, Array.from({ length: 7 }, (_, j) => { const g = mixn(100, 260, j / 6) * D; return [0.6, 3.4].map((u) => h(-0.6 + Math.cos(g) * 9.6, Math.sin(g) * 8.9, u)); }), { open: true, back: M.wet });
+    // (scars: one over the crown, one down from the brow on his right)
+    const scar = (nm: string, pts: V3[], up3: V3, w: number): void => b.loft(nm, M.scar, pts.map((p, i) => { const t = norm(sub(pts[Math.min(pts.length - 1, i + 1)], pts[Math.max(0, i - 1)])), e = norm(cross(t, up3)); return [at3(p, e, -w), at3(p, up3, 0.5), at3(p, e, w)]; }), { open: true, back: M.scar });
+    scar('scar0', [h(5.6, 4.6, 8.3), h(3.4, 3.2, 10.0), h(-0.6, 1.6, 11.1), h(-4.2, -1, 10.3)], fu, 0.9);
+    scar('scar1', [h(7.6, -3.4, 6.2), h(5.4, -4.6, 8.6), h(2.6, -5.4, 9.2)], norm(add(fu, mul(ff, 0.5))), 0.8);
+    // (the beard: from ear to ear, over the jaw and down on his chest, in few thick locks of different lengths)
+    const bd = (u: number, f0: number, f1: number, w: number): V3[] => egg(u, f0, f1, w, 2.4);
+    b.loft('beard', M.beard, [bd(-3.6, -3, 9.4, 8.6), bd(-5.6, -2, 11.8, 9.4), bd(-8.6, 0, 12.8, 9.0), bd(-12, 2.4, 12.4, 7.4), bd(-14, 4.4, 10.6, 5)], { cap: [true, true], dk: (i, j) => [0.02, -0.04, 0.03, -0.02][j % 4] });
+    b.loft('tash', M.beard, along([{ p: h(9.4, 7, -6.4), x: 1.4, y: 1.6 }, { p: h(12.4, 3.4, -4.2), x: 2.1, y: 2.2 }, { p: h(13.4, 0, -3.4), x: 1.7, y: 1.7 }, { p: h(12.4, -3.4, -4.2), x: 2.1, y: 2.2 }, { p: h(9.4, -7, -6.4), x: 1.4, y: 1.6 }], fu, 6), { cap: [true, true], dk: () => 0.08 });
+    for (const [i, [l, f, L, r]] of ([[7.0, 5.0, 8, 2.8], [3.8, 9.6, 14, 3.5], [-0.2, 11.4, 19, 4.0], [-4.2, 9.6, 13, 3.5], [-7.0, 5.0, 8, 2.8]] as const).entries()) {
+      const p0 = h(f, l, -8.6), fall = norm(add(mul(Z, -1), add(mul(ff, 0.34), mul(fl, -l * 0.03)))), at = (k: number): V3 => at3(p0, fall, L * k * 1.15, fl, Math.sin(k * 3 + i * 1.7) * 1.1);
+      b.loft(`lock${i}`, M.beard, along([0, 0.35, 0.72].map((k, j) => ({ p: at(k), x: r * [1, 1.06, 0.8][j], y: r * [1, 1, 0.75][j] })), ff, 6, 30), { cap: [true, true], dk: (_i, j) => [0.05, -0.05, 0.02][j % 3] });
+      b.loft(`singed${i}`, M.singed, along([0.66, 0.84, 1].map((k, j) => ({ p: at(k), x: r * [0.86, 0.6, 0.12][j], y: r * [0.8, 0.55, 0.12][j] })), ff, 6, 30), { cap: [true, true] });
     }
   }
 
@@ -242,13 +254,20 @@ export function buildAg(q: AgPose): Solid7 {
   return b;
 }
 
-/** THE GRINDSTONE, upright in its iron fork: its rim worn hollow in the middle and chipped; the fork's two arms from the axle to a bridge behind the rim, one stem from there to the bar he leans on. */
+/** THE GRINDSTONE, held as a round shield is: thick, gouged, its rim worn hollow in the middle and chipped; an iron axle through it, a boss before, behind it the grip. */
+/** What the years have cut into its face: from, to, how broad. */
+const GOUGE: readonly (readonly [number, number, number, number, number])[] = [[-20, 7, -13, 14, 2.3], [12, -19, 20, -11, 2.2]];
+/** Where his fist is on the stone's grip. */
+const gripOf = (s: NonNullable<AgPose['stone']>): V3 => at3(s.c, s.ax, -(s.half + 7));
 function stoneOf(b: Solid7, M: Mats, s: NonNullable<AgPose['stone']>): void {
   const a = s.ax, u0 = sq([0, 0, 1], a), v0 = cross(a, u0), NR = 32, R = s.r, H = s.half;
-  const chip = (j: number): number => ({ 4: 1.4, 5: 2.2, 13: 1.1, 21: 1.7, 22: 1.0, 27: 1.3 } as Record<number, number>)[j] ?? 0;
+  const chip = (j: number): number => ({ 2: 1.6, 3: 3.0, 4: 1.2, 10: 2.2, 11: 3.4, 12: 2.6, 18: 1.4, 19: 2.4, 25: 3.2, 26: 1.8, 29: 1.2 } as Record<number, number>)[j] ?? 0;
   const P = (j: number, r: number, h: number): V3 => { const g = (j / NR) * 2 * Math.PI + s.roll; return at3(s.c, u0, Math.cos(g) * r, v0, Math.sin(g) * r, a, h); };
-  const face = b.stuff({ ramp: STONE, gain: 1.35, lift: 0.0, edge: true, least: 2, whole: 6, paint: (_u, _v, _t, p) => {
+  const face = b.stuff({ ramp: STONE, gain: 1.35, lift: 0.1, edge: true, least: 2, whole: 6, paint: (_u, _v, _t, p) => {
     const d = sub(p, s.c), x = dot(d, v0), y = dot(d, u0), q = (y * 0.75 - x * 0.35) / R + (noise(x / 11 + 3, y / 11, 43) - 0.5) * 0.45;
+    for (const [x0, y0, x1, y1, w] of GOUGE) { const e = clamp(((x - x0) * (x1 - x0) + (y - y0) * (y1 - y0)) / ((x1 - x0) ** 2 + (y1 - y0) ** 2)), px = x - x0 - (x1 - x0) * e, py = y - y0 - (y1 - y0) * e, dd = Math.hypot(px, py), ww = w * (1 - 0.6 * Math.abs(e - 0.4)); if (dd < ww) return py > ww * 0.1 ? -2 : -1; if (dd < ww + 0.9 && py < 0) return 1; }
+    const r = Math.hypot(x, y), g = Math.atan2(y, x);
+    if ((Math.abs(r - 22.6) < 0.75 && Math.sin(g * 2 + 0.6) > -0.45) || (Math.abs(r - 16) < 0.7 && Math.sin(g * 3 + 2) > 0.1)) return -1;
     return q > 0.4 ? 1 : q < -0.55 ? -1 : 0;
   } });
   const rim = b.stuff({ ramp: STONE, gain: 1.35, lift: 0.0, edge: true, whole: 4, paint: (u, v) => (noise(v * 15, u * 1.5, 45) > 0.68 ? -1 : 0) });
@@ -256,29 +275,26 @@ function stoneOf(b: Solid7, M: Mats, s: NonNullable<AgPose['stone']>): void {
     const rows = [5, 14, 22, R - 1.8].map((r) => Array.from({ length: NR }, (_, j) => P(g > 0 ? j : NR - j, r - (r > 25 ? chip(g > 0 ? j % NR : (NR - j) % NR) : 0), g * H)));
     b.loft(`stoneface${g}`, face, rows.slice().reverse(), {});
   }
-  const prof: [number, number][] = [[-H, R - 1.8], [-H + 1.8, R], [-3.2, R], [-2, R - 1.8], [2, R - 1.8], [3.2, R], [H - 1.8, R], [H, R - 1.8]];
+  const prof: [number, number][] = [[-H, R - 1.8], [-H + 1.8, R], [-4.4, R], [-2.4, R - 2.6], [2.4, R - 2.6], [4.4, R], [H - 1.8, R], [H, R - 1.8]];
   b.loft('stonerim', rim, prof.map(([h, r]) => Array.from({ length: NR }, (_, j) => P(j, r - chip(j) * (Math.abs(h) > 4 ? 1 : 0.2), h))), { dk: (i) => [0.1, 0, -0.12, -0.05, 0.08, 0, 0.1][i] });
-  // (the fork: an arm each side from the axle, joined by a bridge close behind the rim, and on to a half hoop that lies round his waist: he leans into it and the stone goes before him)
-  const out = H + 3.2, hoop = 21, E = (g: number): V3 => at3(s.bar, [0.1, 1, 0], g * hoop);
-  const flatbar = (nm: string, from: V3, to: V3, wide: V3, thick: V3, k0: number, k1: number, t: number): void => b.loft(nm, M.old, [[from, k0], [to, k1]].map(([c, k]) => ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(([x, y]) => at3(c as V3, wide, x * (k as number), thick, y * t))), { cap: [true, true] });
-  for (const g of [1, -1]) {
-    const c = at3(s.c, a, g * out), way = norm(sub(E(g), c)), w = sq(u0, way);
-    flatbar(`arm${g}`, c, at3(E(g), way, 1), w, a, 3.6, 2.9, 1.7);
-    b.loft(`axle${g}`, M.old, [ring(at3(s.c, a, g * H), mul(u0, 7), mul(v0, 7), 8, undefined, 22), ring(at3(s.c, a, g * (out - 1.6)), mul(u0, 6), mul(v0, 6), 8, undefined, 22)], { cap: [false, true], dk: () => -0.1 });
-    b.loft(`nut${g}`, M.old, [ring(at3(c, a, g * 1.2), mul(u0, 4.8), mul(v0, 4.8), 8, undefined, 22), ring(at3(c, a, g * 3.6), mul(u0, 3.4), mul(v0, 3.4), 8, undefined, 22)], { cap: [true, true], dk: () => 0.1 });
-  }
-  const H2 = Array.from({ length: 9 }, (_, i) => { const g = mixn(88, -88, i / 8) * D; return at3(s.bar, [1, 0, 0], Math.cos(g) * 13, [0.1, 1, 0], Math.sin(g) * hoop); });
-  b.loft('hoop', M.old, along(H2.map((p) => ({ p, x: 3.2, y: 1.8 })), [0, 0, 1], 4, 45), { cap: [true, true] });
+  // (the axle: a plate and a boss before; behind, a plate, two legs and the bar his fist is round)
+  const h0 = cross(a, [0, 0, 1]), disc = (d: number, r: number): V3[] => ring(at3(s.c, a, d), mul(u0, r), mul(v0, r), 4, undefined, 33);
+  b.loft('plate', M.old, [disc(H - 0.5, 10), disc(H + 1.4, 10), disc(H + 1.6, 8.6)], { cap: [false, true], dk: (i) => (i ? 0.04 : -0.1) });
+  b.loft('boss', M.old, [disc(H + 1.4, 4.6), disc(H + 4.4, 4.4), disc(H + 4.6, 3.2)], { cap: [false, true], dk: (i) => (i ? 0.2 : -0.08) });
+  b.loft('plateb', M.old, [disc(-H + 0.5, 9.4), disc(-H - 1.4, 9.4)], { cap: [false, true], dk: () => -0.04 });
+  const g0 = gripOf(s);
+  for (const g of [1, -1]) b.loft(`leg${g}b`, M.old, along([{ p: at3(at3(s.c, a, -H), h0, g * 7), x: 1.9, y: 1.9 }, { p: at3(g0, h0, g * 9.4), x: 1.9, y: 1.9 }], [0, 0, 1], 5), { cap: [true, true] });
+  b.loft('gripbar', M.old, along([{ p: at3(g0, h0, 11), x: 2.1, y: 2.1 }, { p: at3(g0, h0, -11), x: 2.1, y: 2.1 }], [0, 0, 1], 6), { cap: [true, true] });
 }
 
 /** Where the axe's edge lies on the stone. */
-export function contactOf(q: AgPose): V3 { return at3(q.axe.eye, q.axe.out, edgeOut(q.axe.at), q.axe.way, q.axe.at * HORN_UP); }
+export function contactOf(q: AgPose): V3 { return at3(q.axe.eye, q.axe.out, edgeOut(q.axe.at), q.axe.way, q.axe.at * hornAt(q.axe.at)); }
 /** The sparks: one long fan off the edge, the way the stone turns under it: white where they leave the steel, gold on their way, the last of each pink. */
 function sparksOf(b: Solid7, m: number, q: AgPose): void {
   if (!q.sparks || !q.stone) return;
-  const c = contactOf(q), f = norm(cross(q.stone.ax, [0, 0, 1])), l: V3 = cross([0, 0, 1], f), RAYS = 10;
+  const c = contactOf(q), f = mul(norm(cross(q.stone.ax, [0, 0, 1])), -q.stone.spin), l: V3 = cross([0, 0, 1], f), RAYS = 10;
   for (let i = 0; i < RAYS; i++) {
-    const k = i / (RAYS - 1), up = mixn(-12, 26, k) * D, sw = mixn(-0.12, 0.12, hash(i, 5, 73)), L = (64 - 22 * Math.abs(k - 0.55) * 2) * mixn(0.86, 1.1, hash(i, 6, 74)) * q.sparks;
+    const k = i / (RAYS - 1), up = mixn(-8, 30, k) * D, sw = mixn(-0.12, 0.12, hash(i, 5, 73)), L = (64 - 22 * Math.abs(k - 0.55) * 2) * mixn(0.86, 1.1, hash(i, 6, 74)) * q.sparks;
     const way = norm(add(add(mul(f, Math.cos(up)), mul([0, 0, 1], Math.sin(up))), mul(l, sw))), at = (r: number): V3 => at3(c, way, r, [0, 0, -1], (r / 50) ** 2 * 9), e = norm(cross(way, l));
     // (each: a long streak, then a shorter one, then a spark by itself)
     const cut = mixn(0.5, 0.66, hash(i, 7, 75)), parts: [number, number, number][] = [[0, cut, 1], [cut + 0.07, cut + 0.24, 0.85], ...(i % 2 ? [[cut + 0.33, cut + 0.42, 0.75] as [number, number, number]] : [])];

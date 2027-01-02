@@ -56,9 +56,9 @@ if __name__ == '__main__':
     HM = sheet('monsters/headsman_fight'); ST = sheet('monsters/stoker_anew')
     # (the yard at the game's size: the middle of his yard)
     Y = yard(118.5, 97.5, 1266, 585); near = Y.copy()
-    stand(Y, frame(HM, 0, 0, 0), 590, 300); him(Y, raw, 'frontL', 800, 300); him(Y, raw, 'back', 395, 375); stand(Y, war(int(os.environ.get('WAR', 3))), 640, 415)
+    stand(Y, frame(HM, 0, 0, 0), 590, 300); him(Y, raw, 'frontL', 790, 310); him(Y, raw, 'back', 420, 385); stand(Y, war(int(os.environ.get('WAR', 3))), 640, 415)
     F = yard(118, 99, 318, 180)
-    him(F, raw, 'frontL', 104, 118); him(F, raw, 'back', 205, 120)
+    him(F, raw, 'frontL', 57, 130); him(F, raw, 'back', 262, 137)
     page = np.concatenate([big(F, 4)[:, 3:1269], np.full((8, 1266, 3), 12.0), Y]); Image.fromarray(page.clip(0, 255).astype(np.uint8)).save(out)
     if len(sys.argv) > 3:
         C = yard(118, 99, 420, 190); stand(C, frame(HM, 2, 0, 0), 75, 165); him(C, raw, 'frontL', 205, 150); stand(C, frame(ST, 2, 0, 0), 335, 160); Image.fromarray(big(C, 4).clip(0, 255).astype(np.uint8)).save(sys.argv[3])
