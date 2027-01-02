@@ -1169,6 +1169,9 @@ static func files_of(where: String) -> String:
 
 ## The name a place's files go by as the floors are laid today (files_of, the laying of this visit aside).
 static func _files_today(where: String) -> String:
+	# (THE LANDS BEYOND THE TWENTY FLOORS, each laid in a floor's place by its card: wild_lands.gd)
+	if WildLands.files(where) != "":
+		return WildLands.files(where)
 	if where == "floor3" and ChainedShore.on():
 		return ChainedShore.files()
 	# (THE TROLLS' CITY, the Troll Chieftain's hall in the jungle, off: jungle/troll_city.gd)
@@ -2990,6 +2993,9 @@ func _leave_nothing() -> void:
 ## THE MIST WOLF'S FROZEN LAKE (snow/wolf_lake.gd WOLF_ICE, off; `--wolfice=1 --place=wolf_lake` for a run), while he is on it; null anywhere else.
 const WolfLake := preload("res://scripts/snow/wolf_lake.gd")
 var lake = null
+## THE LANDS BEYOND THE TWENTY FLOORS (wild_lands.gd): which one a card lays; `wild`, the land itself while he is on it; null anywhere else.
+const WildLands := preload("res://scripts/wild_lands.gd")
+var wild = null
 
 
 func _build(where: String, arrive: String) -> void:
@@ -3029,6 +3035,7 @@ func _build(where: String, arrive: String) -> void:
 	# read; a game brought back onto this floor lays the one it was on: new_floor.gd)
 	_visit_early = -1
 	ChainedShore.called(PortalRun.active(self), PortalRun.laying(self))
+	WildLands.called(self, PortalRun.active(self), PortalRun.laying(self))
 	NewFloor.pick = {}
 	if NewFloor.on and where.begins_with("floor"):
 		_visit_early = _visit_seed_for(where)
@@ -3111,7 +3118,9 @@ func _build(where: String, arrive: String) -> void:
 	var floor_layer: Node2D
 	if WolfLake.WOLF_ICE and where == "wolf_lake":
 		lake = WolfLake.new()
-	if looked or lake != null:
+	# (A LAND BEYOND THE TWENTY FLOORS lays itself the same way: wild_lands.gd)
+	wild = WildLands.make(where)
+	if looked or lake != null or wild != null:
 		floor_layer = Node2D.new()
 	else:
 		var fl := FloorLayer.new()
@@ -3139,7 +3148,7 @@ func _build(where: String, arrive: String) -> void:
 	perils.stands = stands
 	stands.map = map
 	stands.art = ground
-	stands.build_walls = not looked and lake == null
+	stands.build_walls = not looked and lake == null and wild == null
 	# (every wall stands and fades round him on floors 1 to 5; the town's hall leaves its near walls out)
 	stands.fade = not is_home(where)
 	_place.add_child(stands)
@@ -3232,6 +3241,8 @@ func _build(where: String, arrive: String) -> void:
 		lake.main = self
 		lake.lay(floor_layer, map)
 		_place.add_child(lake)
+	if wild != null:
+		WildLands.lay(self, floor_layer, flats, stands)
 	await Ahead.breath("the look's own")
 	hero.map = map
 	# (what of the look stands behind raised ground, cut off by it: look.gd clip_behind)
@@ -3840,6 +3851,8 @@ func _build(where: String, arrive: String) -> void:
 		# (and who may be behind a wall, and see it through: stands.gd)
 		stands.foes = monsters
 		sight.all = _arg("seeall") != "" or not (looked and look._fogged)
+		if wild != null:
+			WildLands.sight(wild, sight)
 		_place.add_child(sight)
 		if looked:
 			look.sight = sight
@@ -3908,6 +3921,8 @@ func _build(where: String, arrive: String) -> void:
 		_veil.material.set_shader_parameter("veil_a", float(day.get("dark", 0.0)))
 		if lake != null:
 			_veil.material.set_shader_parameter("deep", 0.22)
+		if wild != null:
+			WildLands.begin(self, monsters)
 	if is_home(where):
 		_veil.material.set_shader_parameter("veil_a", 0.0)
 	await Ahead.breath("the town")
@@ -5396,7 +5411,11 @@ func _retry_wake() -> void:
 			stag = stag or (m.boss and m.kind == "stag")
 			_monsters.take_off(m)
 	for rec in _monsters.boss_recs:
-		_monsters.remake(rec)
+		# (one who lays himself: the Drummer, his ice and his army with him: snow/battle.gd again)
+		if not rec.get("own", false):
+			_monsters.remake(rec)
+	if wild != null and is_instance_valid(wild) and wild.has_method("again"):
+		wild.again()
 	# (BOSS INTROS ON A RETRY, boss_cine.gd BOSS_INTROS_ON_RETRY: the kinds of this fight noted, for the short opening when it is off)
 	for rec in _monsters.boss_recs:
 		preload("res://scripts/boss_cine.gd").again[str(rec["m"]["kind"])] = true

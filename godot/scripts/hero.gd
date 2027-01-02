@@ -1851,6 +1851,9 @@ func _break_props(i: int, at: Vector2, rad: float) -> void:
 	# (THE HIGH CITY, FLOOR 18: a blow near a tall mirror cracks it, or bursts one cracked: act3/gallery.gd)
 	if monsters != null and is_instance_valid(monsters) and monsters.main != null and monsters.main.gallery != null and monsters.main.gallery.on():
 		monsters.main.gallery.strike(at, rad)
+	# (THE LANDS BEYOND THE TWENTY FLOORS, wild_lands.gd: in the battle that stopped a blow at a frozen shout breaks it: snow/battle.gd)
+	if monsters != null and is_instance_valid(monsters) and monsters.main != null and monsters.main.get("wild") != null and monsters.main.wild.has_method("struck"):
+		monsters.main.wild.struck(at, rad)
 	# (what a kind of its own has lying on the floor there takes his blow too: the Princess's snare, game.ts floorBlow)
 	if monsters != null and is_instance_valid(monsters) and monsters.perils != null:
 		monsters.perils.floor_blow(at, rad)

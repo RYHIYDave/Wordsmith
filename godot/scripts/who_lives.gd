@@ -68,9 +68,12 @@ const ROWS := {
 		"small": [["jungle_finback", 1]], "shoot": [["jungle_monkey", 1]], "middle": [["jungle_hunter", 1]], "large": [["jungle_hunter", 1]]},
 	"mooring": {"own": ["shore_eel", "shore_gull", "shore_figurehead", "shore_hulkback"], "guest": "drowned", "crowd": "shore_eel", "spare": {"drowned": "shore_eel"},
 		"small": [["shore_eel", 1]], "shoot": [["shore_gull", 1]], "middle": [["shore_figurehead", 1]], "large": [["shore_hulkback", 1]]},
+	# (it borrows nobody; its ranks are its crowd, and its greater ones are laid by itself: snow/battle.gd)
+	"battle": {"own": ["snow_spear", "snow_officer", "snow_half", "snow_xbow", "snow_wall", "snow_high", "snow_engine"], "guest": "", "crowd": "",
+		"small": [["snow_spear", 1]], "shoot": [["snow_xbow", 1]], "middle": [["snow_half", 1]], "large": [["snow_high", 1]]},
 }
 ## (the cards whose place is not their floor's own: portal_run.gd CARDS)
-const PLACES := {"tusk": "trollcity", "mooring": "mooring"}
+const PLACES := {"tusk": "trollcity", "mooring": "mooring", "battle": "battle"}
 
 static var _kinds := {}
 
@@ -91,7 +94,7 @@ static func row(files: String) -> Dictionary:
 
 ## Everybody of a row.
 static func all(R: Dictionary) -> Array:
-	return [] if R.is_empty() else (R["own"] as Array) + [R["guest"]]
+	return [] if R.is_empty() else (R["own"] as Array) + ([R["guest"]] if str(R["guest"]) != "" else [])
 
 
 ## Its crowd's kind; "" where the place says it itself, or has no row.

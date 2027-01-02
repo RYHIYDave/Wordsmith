@@ -181,6 +181,9 @@ const BOSS_AI := {
 	# (THE BROKEN TUSK'S, behind the trolls' jungle's switch, off: junglefolk/folk.gd; its finbacks are a crowd's: horde.gd one)
 	"jungle_monkey": "res://scripts/junglefolk/monkey.gd", "jungle_hunter": "res://scripts/junglefolk/hunter.gd", "jungle_turtle": "res://scripts/junglefolk/turtle.gd",
 	# (THE LAST MOORING'S FOUR, behind the shore's switch, off: shorefolk/folk.gd)
+	# (THE BATTLE THAT STOPPED: the frozen army, its greater ones, its Drummer: snow/)
+	"snow_spear": "res://scripts/snow/soldier.gd", "snow_officer": "res://scripts/snow/soldier.gd", "snow_half": "res://scripts/snow/folk.gd", "snow_xbow": "res://scripts/snow/folk.gd",
+	"snow_wall": "res://scripts/snow/folk.gd", "snow_high": "res://scripts/snow/folk.gd", "snow_engine": "res://scripts/snow/folk.gd", "drummer": "res://scripts/snow/drummer_boss.gd",
 	"shore_eel": "res://scripts/shorefolk/eel.gd", "shore_gull": "res://scripts/shorefolk/gull.gd",
 	"shore_figurehead": "res://scripts/shorefolk/figurehead.gd", "shore_hulkback": "res://scripts/shorefolk/hulkback.gd",
 }
@@ -241,6 +244,7 @@ const VOICE := {
 	"brute": "troll", "bat": "bat", "shade": "spirit",
 	"vulture": "vulture", "crawler": "bug", "scorpion": "bug", "rubbling": "stone", "qgolem": "stone", "foreman": "stone", "devil": "devil",
 	# (floors 9 and 10's, and floor 9's side bosses)
+	"snow_spear": "watch", "snow_officer": "watch", "snow_half": "watch", "snow_xbow": "watch", "snow_wall": "watch", "snow_high": "troll", "snow_engine": "stone",
 	"wolf": "wolf", "mistwolf": "wolf", "winterwolf": "wolf", "deer": "deer", "leech": "leech", "spawn": "leech", "drowned": "spirit", "warchief": "troll",
 	# (the city's: sound_families.ts VOICE, its third batch the silent ones)
 	"rat": "rat", "inkling": "ink", "bookwarden": "book", "hound": "hound", "hushed": "hushed", "fieldhand": "hushed", "patient": "hushed", "watch": "watch",
@@ -898,6 +902,12 @@ func step(dt: float, hero) -> void:
 		_place()
 		_show()
 		_redraw()
+		return
+	# (THE FROZEN ARMY: a man in his ice stands as he froze, and is drawn anew only while it comes over him: snow/soldier.gd)
+	if state == "sleep" and h2 != null and h2.has_method("iced"):
+		if not h2.iced(self, dt):
+			_place()
+			_show()
 		return
 	# (THE CHAINED RARE: held by his chains he stands where he is and turns to the hero in his sight; nothing wakes him but his
 	# chains broken: chained_rare.gd)

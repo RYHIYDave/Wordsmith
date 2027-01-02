@@ -43,6 +43,8 @@ const QuarryCarvers := preload("res://scripts/act1/quarry_carvers.gd")
 const Dunefolk := preload("res://scripts/dunefolk/folk.gd")
 const Junglefolk := preload("res://scripts/junglefolk/folk.gd")
 const Shorefolk := preload("res://scripts/shorefolk/folk.gd")
+const SnowSoldier := preload("res://scripts/snow/soldier.gd")
+const SnowFolk := preload("res://scripts/snow/folk.gd")
 const Monster := preload("res://scripts/monster.gd")
 const Sfx := preload("res://scripts/sfx.gd")
 const Arrow := preload("res://scripts/arrow.gd")
@@ -355,6 +357,11 @@ static func _figure_of(figure: String, drawn: String, info: Dictionary, figures_
 		return Junglefolk.figure(figure)
 	if Shorefolk.is_one(figure):
 		return BakedFigure.new(Shorefolk.DIR, figure, Shorefolk.info(), false, true)
+	# (the frozen army: snow/soldier.gd, snow/folk.gd)
+	if SnowSoldier.is_one(figure):
+		return BakedFigure.new(SnowSoldier.DIR, figure, SnowSoldier.info(), false, true)
+	if SnowFolk.is_folk(figure):
+		return BakedFigure.new(SnowFolk.DIR, figure, SnowFolk.lists(), false, true)
 	if drawn == Crawler.DRAWN:
 		return Crawler.its_figure()
 	# (floor 4's boss as the giant it arrives as, behind its switch: amalgam.gd AMALGAM_GIANT; its old pictures' lists, 32 MB of them, are not read for it)
@@ -1631,6 +1638,8 @@ func call_up_as(d: Dictionary, at: Vector2, pack: int, face: Vector2, as_is := f
 	var figure: String = d["figure"]
 	if not _figures.has(figure) and Shorefolk.is_one(figure):
 		_figures[figure] = BakedFigure.new(Shorefolk.DIR, figure, Shorefolk.info(), false, true)
+	if not _figures.has(figure) and (SnowSoldier.is_one(figure) or SnowFolk.is_folk(figure)):
+		_figures[figure] = _figure_of(figure, figure, _info, _figures_dir)
 	if not _figures.has(figure):
 		# (one called up of a kind the floor laid none of, drawn as the floor would have drawn it: the brute redrawn, act1/brute2.gd)
 		var drawn: String = redrawn(figure)

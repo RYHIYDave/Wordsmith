@@ -41,7 +41,7 @@ func begin() -> void:
 				break
 	# (the rest of the floor sent away: his fight alone)
 	for m in mons.list.duplicate():
-		if is_instance_valid(m) and not targets.has(m):
+		if is_instance_valid(m) and not targets.has(m) and not (main.wild != null and main.wild.has_method("his") and main.wild.his(m)):
 			mons.list.erase(m)
 			m.queue_free()
 	if targets.is_empty():
@@ -66,6 +66,9 @@ func where_to_stand() -> Vector2:
 	if main.place == "final" or main.lake != null:
 		# (on the Mist Wolf's lake: where one comes down onto the ice)
 		return hero.world
+	# (on a land beyond the twenty floors: where the way comes onto his field: wild_lands.gd)
+	if main.wild != null and main.wild.has_method("at_his_door"):
+		return main._free_near(main.wild.at_his_door())
 	if Door.by_himself(kind):
 		# (in the Chieftain's jungle: on the street that leads to him, the way behind him)
 		return main._free_near(preload("res://scripts/jungle/troll_city.gd").STREET)

@@ -36,7 +36,7 @@ const USE := 1.7
 ## THE LIST: every boss by his floor: [kind, floor, name]. Floor 3's Stoker and two of floor 9's are side bosses; floor 13's pair is one fight (the Scraper the floor's boss,
 ## the Quill with him). How it is laid out: `rows`.
 const BOSSES := [["warden", 1, "The Warden"], ["headsman", 2, "The Headsman"], ["stoker", 3, "The Stoker"], ["chained", 3, "The Chained One"], ["amalgam", 4, "The Ossuary Amalgamation"],
-	["fleshmancer", 5, "The Fleshmancer"], ["unfinished", 6, "The Unfinished"], ["queen", 7, "The Carrion Queen"], ["cantor", 8, "The Cantor"], ["stag", 9, "The Hollow Stag"],
+	["fleshmancer", 5, "The Fleshmancer"], ["unfinished", 6, "The Unfinished"], ["queen", 7, "The Carrion Queen"], ["drummer", 7, "The Drummer"], ["cantor", 8, "The Cantor"], ["stag", 9, "The Hollow Stag"],
 	["warchief", 9, "The Troll Chieftain"], ["mistwolf", 9, "The Mist Wolf"], ["eye", 10, "The Drowned Eye"], ["crier", 11, "The Crier"], ["ratking", 12, "The Rat King"],
 	["scraper", 13, "The Scraper and the Quill"], ["physician", 14, "The Physician"], ["censor", 15, "The Censor"], ["princess", 16, "The Princess"], ["prince", 17, "The Prince"],
 	["gqueen", 18, "The Queen"], ["gking", 19, "The King"], ["moth", 20, "The Moth"]]
@@ -187,6 +187,7 @@ static func _halls(kind: String) -> void:
 
 ## (THE FIGHT) His tuned version for this fight: each kind of it whose switch is off and who has an entry, his switch turned on.
 static func lift(kind: String) -> void:
+	preload("res://scripts/wild_lands.gd").alone = kind
 	_halls(kind)
 	# (and the one whose new hall is no floor yet: it and he, for this fight)
 	preload("res://scripts/anew.gd").by_the_list("", false)
@@ -201,6 +202,7 @@ static func lift(kind: String) -> void:
 
 ## Every switch the door turned on, put back off.
 static func put_back() -> void:
+	preload("res://scripts/wild_lands.gd").alone = ""
 	_halls("")
 	preload("res://scripts/anew.gd").by_the_list("", false)
 	for k in lifted:

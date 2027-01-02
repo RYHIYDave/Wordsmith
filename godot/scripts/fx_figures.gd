@@ -18,6 +18,7 @@
 ## Left out: the drained grey of the cursed and the slowed (Hexing, Stilling), Twin's and an echo's phantoms.
 extends RefCounted
 
+const SnowInk := preload("res://scripts/snow/ink.gd")
 const Anew := preload("res://scripts/anew.gd")
 const Ink := preload("res://scripts/ink.gd")
 
@@ -342,7 +343,13 @@ func follow() -> void:
 		if colours != null and sp.texture != null and sp.texture.has_meta("inked"):
 			over.visible = sp.visible
 			tint.a *= 0.5 * (m.h2.tint_k() if m.h2 != null and m.h2.has_method("tint_k") else 1.0)
-		if listed or colours != null:
+		if sp.material != null and sp.material.has_meta("snow_ink"):
+			# (THE FROZEN ARMY: one byte a dot, with no clear dots of its own: snow/ink.gd)
+			over.material = SnowInk.flat()
+			over.texture = sp.texture
+			over.region_enabled = sp.region_enabled
+			over.region_rect = sp.region_rect
+		elif listed or colours != null:
 			over.material = Anew.flat(sp) if listed else Numbered.flat(colours)
 			over.texture = sp.texture
 		else:
