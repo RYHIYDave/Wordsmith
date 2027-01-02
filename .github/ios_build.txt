@@ -93,3 +93,4 @@ Second run: on a Mac with Xcode 26 (Godot 4.7.2's iPhone template needs it).
 2 Jan 2027, fourth: the Cleric drawn new.
 2 Jan 2027, fifth: the Gladiator drawn new, and a picture for each of the 210 melds.
 2 Jan 2027, sixth: Smoke turns enemies on each other, Poison in line, five talents changed, the Ranger without animals.
+2 Jan 2027, seventh: the Cannoneer and the Demon drawn new.
