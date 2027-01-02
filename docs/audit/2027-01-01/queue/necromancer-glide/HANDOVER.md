@@ -18,7 +18,7 @@ She is not in `IN` (`godot/scripts/first/first.gd`): see her with `--heroesfirst
 - THE TRAIL (`src/art/first/raven_stroke.ts`): one painted body, white at the blade and its outer edge, cyan, the inner edge torn. All eight sides: trail_1_sweeps.jpg, trail_2_third_harvest.jpg.
 - THE GLIDE (`_floats` in `godot/scripts/first/necromancer.gd`): go, halt, turn_l, turn_r, an eighth at a time; one soft shade and none under feet; the breath along her hem, a quarter of a second.
 - NO STEPS: `hem_for` in `heroes/necromancer.gd` plays `pair_wings`, 11 dB down, every 0.66 s, on every ground.
-- BONEBURST: her dead fall to pieces in raw cyan light (`src/art/first/raven_light.ts`, lists burst1 and burst2; `goes_off`), in a word's colours where one is on the hold; the old painted spikes are not shown for her.
+- BONEBURST: her dead fall to pieces in raw cyan light (`src/art/first/raven_light.ts`, lists burst1 and burst2; `goes_off`), in the colours of a word on the hold (seen with fire: `raven_film.sh <out> --hold=fire`); the old painted spikes are not shown for her.
 - RAISING and HARVEST: the hand that draws them up, the scythe and the ravens out and back, as picked.
 
 ## Checked
@@ -29,4 +29,3 @@ She is not in `IN` (`godot/scripts/first/first.gd`): see her with `--heroesfirst
 ## Weak, or not looked at
 - A tap very late after the second sweep: the blade dips back for one picture.
 - The blade is hard to see in the white head of its own trail. The shaft's foot in sweep one, pictures 14 to 17, is as it was.
-- A word on the hold (the light in its colours) has not been looked at.
