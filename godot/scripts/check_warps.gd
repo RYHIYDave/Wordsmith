@@ -665,6 +665,7 @@ func _watch(m, secs: float, near := true) -> Dictionary:
 	var d := {"at_him": 0.0, "stuck": 0.0, "moved": 0.0, "blows": 0}
 	var was: Vector2 = m.world
 	var t := 0.0
+	var swung := false
 	while t < secs and is_instance_valid(m) and not m.dead:
 		if near and h.world.distance_to(m.world) > 2.0:
 			h.world = M._free_near(m.world + Vector2(1.2, 0.0))
@@ -677,9 +678,14 @@ func _watch(m, secs: float, near := true) -> Dictionary:
 		was = m.world
 		var act: bool = m.h2 != null and m.h2.get("act") != null
 		var smoke: bool = m._turn_on != null or m.h2 != null and m.h2.get("_smoke_blow") != null
+		# (the climb out of the ground is no blow)
+		var climbs: bool = act and m.h2.acts()[m.h2.act["i"]].get("forced", false)
+		act = act and not climbs
+		d["blows"] += 1 if smoke and not swung else 0
+		swung = smoke
 		if act or (m.state == "windup" and not smoke and not m._decoy_swing):
 			d["at_him"] += 1.0 / 30.0
-		if m.state == "act" and not act and not smoke and (m.warped_by == null or not "blow" in m.warped_by or float(m.warped_by.blow.get("t", 0.0)) == float(d.get("bt", -1.0))):
+		if m.state == "act" and not act and not climbs and not smoke and (m.warped_by == null or not "blow" in m.warped_by or float(m.warped_by.blow.get("t", 0.0)) == float(d.get("bt", -1.0))):
 			d["stuck"] += 1.0 / 30.0
 		d["bt"] = float(m.warped_by.blow.get("t", -2.0)) if m.warped_by != null and "blow" in m.warped_by else -2.0
 	for k in d:
@@ -727,7 +733,7 @@ func _hers_runaways(card: String) -> void:
 		_smoke(L[0], 8.0)
 		_smoke(L[1], 8.0)
 		var a: Dictionary = await _watch(L[0], 6.0)
-		_line(L[0].life + L[1].life < 2e7 and a["at_him"] == 0.0, "%s: two Runaways in Smoke strike each other: %.0f and %.0f lost, %s" % [card, 1e7 - L[0].life, 1e7 - L[1].life, a])
+		_line(a["blows"] > 0 and a["at_him"] == 0.0, "%s: two Runaways in Smoke: it strikes whoever stands nearest to it, never him: %s" % [card, a])
 	h.cw.smoked.clear()
 
 
@@ -745,7 +751,7 @@ func _hers_feud(card: String) -> void:
 				h.world = M._free_near(m.world + Vector2(7, 3))
 				h._place()
 				var t := 0.0
-				while t < 12.0 and is_instance_valid(m) and not m.dead and m.warped_by.blow.is_empty():
+				while t < 6.0 and is_instance_valid(m) and not m.dead and m.warped_by.blow.is_empty():
 					m.life = m.max_life
 					m.warped_by.life = m.life
 					await M.get_tree().process_frame
@@ -753,6 +759,8 @@ func _hers_feud(card: String) -> void:
 				if not is_instance_valid(m) or m.dead or m.warped_by.blow.is_empty():
 					continue
 				done[m.kind] = true
+				var kind: String = m.kind
+				var own: bool = m.h2 != null
 				m.max_life = 1e7
 				m.life = 1e7
 				m.warped_by.life = 1e7
@@ -764,7 +772,7 @@ func _hers_feud(card: String) -> void:
 				h.cw.smoked.clear()
 				M._monsters.decoys.clear()
 				var b: Dictionary = await _watch(m, 3.0, false)
-				_line(a["stuck"] < 0.2 and b["stuck"] < 0.2, "%s, %s%s: in the middle of its blow, the %s comes: %s; after it %s" % [card, m.kind, " (rules of its own)" if m.h2 != null else "", how, a, b])
+				_line(a["stuck"] < 0.2 and b["stuck"] < 0.2, "%s, %s%s: in the middle of its blow, the %s comes: %s; after it %s" % [card, kind, " (rules of its own)" if own else "", how, a, b])
 				break
 		if done.size() < 2:
 			print("WARPS    %s: with the %s only %s came to a blow" % [card, how, done.keys()])

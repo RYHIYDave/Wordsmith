@@ -34,6 +34,34 @@ static func _plain(m) -> bool:
 		and m.get("rabble") != true and m.carvers == "" and m.royal == "" and m.warped_by == null
 
 
+## (monster.gd step) Whether what the hero does to `m` comes before what the warp has it do: his decoy, for one that goes after decoys (one with rules of its own never
+## does, act1.gd); his Smoke, where another enemy is near enough to be turned on. Else it would go for him, as on any floor: a Runaway never does. A blow it was in the middle
+## of at another enemy is broken off.
+static func his_first(m, hero) -> bool:
+	if not _his(m, hero):
+		return false
+	if "blow" in m.warped_by and not m.warped_by.blow.is_empty():
+		m.warped_by.blow = {}
+		if m.state == "act":
+			m.state = "chase"
+			m._set_list("idle", true)
+	return true
+
+
+static func _his(m, hero) -> bool:
+	if m.h2 == null and not m.mgr.decoys.is_empty() and m.mgr.decoy_for(m) != null:
+		return true
+	if hero.cw == null or hero.cw.turns(m) < 0:
+		return false
+	# (one whom Smoke turns on nobody: act1.gd _smoke_turned)
+	if m.h2 is Act1:
+		var A: Array = m.h2.acts()
+		if A.is_empty() or A[0].get("forced", false):
+			return false
+	# (a swing at another already begun goes on)
+	return m._turn_on != null and m.state == "windup" or m.h2 != null and m.h2.get("_smoke_blow") != null or hero.cw.beside(m, 1.4) != null
+
+
 # --- RUNAWAYS ---
 
 const SACKS := 8
