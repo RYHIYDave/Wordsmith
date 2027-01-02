@@ -88,7 +88,7 @@ OUR PICK: Arsenal, Old Favourite, To the Death; Laurel Wreath, Heckler's Ring.
 - Near: nothing.
 
 ### C. Sand Sandals (boots)
-**Your roll kicks sand at enemies within 2.5m: for 2 seconds, blinded enemies miss 50% of attacks and every hit on blinded enemies is stylish.**
+**Your roll kicks sand at enemies within 2.5m: for 2 seconds, blinded enemies miss 50% of attacks and your hits on the blinded are stylish.**
 - Changes: the roll, at its start. Bosses miss half as often.
 - One sees: a fan of sand off his heel, and enemies clawing at their eyes.
 - Strong with: Sidestep, Showman, Open Challenge. Weak in: enemies who shoot from afar.
