@@ -69,15 +69,15 @@ export function arm(c: Clay, S: 'L' | 'R', m: { skin: number; steel: number; dow
   const ring = (p: V3, z: V3, x0: V3, fr: number, bk: number, sd: number): V3[] => { const x = perp(x0, z, [0, 0, 1]), y = cross(x, z); return Array.from({ length: 12 }, (_, j) => { const q = (j / 12) * Math.PI * 2, co = Math.cos(q); return at3(p, x, co * (co > 0 ? fr : bk), y, Math.sin(q) * sd); }); };
   const at = (k: number): V3 => lerp3(sh, el, k), on = (k: number): V3 => lerp3(el, w, k), mid = norm(add(u, f));
   // (the round of the shoulder, the long muscle before and behind, the elbow's corner, the forearm fullest a hand under it)
-  c.skin(n, m.skin, [ring(at(-0.1), u, out, 2.0, 2.2, 2.2), ring(at(0.02), u, out, 3.0, 2.9, 2.9), ring(at(0.16), u, out, 3.1, 2.9, 2.9), ring(at(0.34), u, out, 2.7, 2.7, 2.5), ring(at(0.55), u, out, 2.6, 2.8, 2.5), ring(at(0.8), u, out, 2.3, 2.3, 2.3), ring(el, mid, out, 2.5, 2.0, 2.3), ring(on(0.16), f, out, 2.5, 2.4, 2.5), ring(on(0.36), f, out, 2.4, 2.4, 2.4), ring(on(0.72), f, out, 1.8, 1.8, 1.8), ring(on(1.03), f, out, 1.5, 1.5, 1.6)], { closed: true });
+  c.skin(n, m.skin, [ring(at(-0.1), u, out, 2.4, 2.6, 2.6), ring(at(0.02), u, out, 3.5, 3.3, 3.4), ring(at(0.16), u, out, 3.7, 3.4, 3.5), ring(at(0.34), u, out, 3.2, 3.2, 3.0), ring(at(0.55), u, out, 3.0, 3.3, 2.9), ring(at(0.8), u, out, 2.6, 2.6, 2.6), ring(el, mid, out, 2.8, 2.2, 2.6), ring(on(0.16), f, out, 2.9, 2.7, 2.8), ring(on(0.36), f, out, 2.7, 2.7, 2.7), ring(on(0.72), f, out, 1.8, 1.8, 1.8), ring(on(1.03), f, out, 1.5, 1.5, 1.6)], { closed: true });
   // (the bracer: grey steel, wider where it opens under the elbow)
-  c.skin(`cuff${S}`, m.steel, [ring(on(0.22), f, out, 2.3, 2.3, 2.3), ring(on(0.22), f, out, 3.2, 3.1, 3.1), ring(on(0.34), f, out, 3.0, 3.0, 3.0), ring(on(0.5), f, out, 2.6, 2.6, 2.6), ring(on(0.66), f, out, 2.3, 2.3, 2.3), ring(on(0.66), f, out, 1.5, 1.5, 1.5)], { closed: true });
+  c.skin(`cuff${S}`, m.steel, [ring(on(0.3), f, out, 2.3, 2.3, 2.3), ring(on(0.3), f, out, 3.9, 3.8, 3.8), ring(on(0.44), f, out, 3.5, 3.5, 3.5), ring(on(0.66), f, out, 3.0, 3.0, 3.0), ring(on(0.92), f, out, 2.6, 2.6, 2.6), ring(on(0.92), f, out, 1.5, 1.5, 1.5)], { closed: true });
   const y = mul(norm(cross(f, out)), S === 'L' ? 1 : -1), fan = norm(at3(y, out, 0.75));
   [-1.25, -0.42, 0.34].forEach((k, i) => { plume(`tuft${S}${i}`, at3(on(0.3), fan, 1.9, f, i * 1.5 - 1.4), norm(at3(fan, f, k)), norm(at3(out, y, -0.75)), [8.4, 9.4, 7][i], 1.25); });
 }
 /** Her skin as a stuff: cold white, violet in the shade. */
 export const SKIN = ramp('#2a2048', '#4c4070', '#7d74a4', '#b0aaca', '#d8d4e4', '#f2f0f6', '#ffffff');
-export const skinOf = (c: Clay): number => c.stuff({ cold: 0, ramp: SKIN, gain: 0.98, lift: 0.14, whole: 1, least: 3, part: 0, bold: 1.15, paint: fingered });
+export const skinOf = (c: Clay, gleam: V3 = [0, 0, 1]): number => c.stuff({ cold: 0, ramp: SKIN, whole: 4, part: 0, bold: 1.15, paint: (d) => { const g = dot(d.n, gleam); return [(g > 0.34 ? 6 : g > 0 ? 5 : g > -0.3 ? 4 : g > -0.62 ? 3 : 2) - (d.lit < 0.2 && g > 0 ? 1 : 0)]; } });
 /** Her hands: calm shapes of two tones, no light and dark dots side by side: the first and third finger pale, the second and fourth a step darker, the back of the hand between; in the shade all a tone down, never dark. */
 export const handOf = (c: Clay): number => c.stuff({ cold: 0, ramp: SKIN, whole: 4, least: 5, most: 5, part: 0, bold: 1.2, paint: (d) => (d.tag === 2 || d.tag === 4 ? -2 : d.tag === 5 ? -1 : 0) - (d.v < 0.2 ? 1 : 0) });
 /** The bracer's grey steel. */

@@ -29,21 +29,23 @@ const HELM = ramp('#07070f', '#1e2a44', '#364a68', '#587490', '#8fabc2', '#cfe2e
 /** The five tones of her steel that another scythe has in its own colours (godot/scripts/first/necromancer.gd). */
 export const STEELS = ['#1a2441', '#324463', '#587491', '#8fabc3', '#cfe2ef'] as const;
 
-let gleam: V3 = [1, 0, 1], eyeward: V3 = [1, 0, 0];
+let gleam: V3 = [1, 0, 1], eyeward: V3 = [1, 0, 0], soft: V3 = [1, 0, 0];
 /** A GREAT FEATHER AS IT WAS LAID BY HAND for the picture that was picked: across it from the edge toward the light one dot of teal, blue, night blue to the rib, a fine lighter line along the rib, and the far half going down to black.
  * Its tones are its own, and it is one of two: turned to the light, or away from it (tag + 100). A SHORT ONE (+ 200: bodice, mantle) is dark at its root and only its end is light, so that the rows lie like tiles. */
-const TO_LIGHT = [5, 4, 2, 3, 2, 1, 0], FROM_LIGHT = [4, 2, 1, 2, 1, 1, 0];
+const TO_LIGHT = [5, 4, 2, 2, 2, 1, 0], FROM_LIGHT = [4, 4, 2, 1, 1, 1, 0];
 const vaned = (up = 0) => (d: Dot): readonly [number] | number => {
-  const half = d.tag % 10, W = Math.floor((d.tag % 100) / 10), off = Math.floor(d.tag / 100) % 2 === 1, short = d.tag >= 200;
+  const half = d.tag % 10, W = Math.floor((d.tag % 100) / 10) * read(d.tag % 400 >= 200 ? SHORT : d.tag >= 400 ? HANGS : LEAF, d.u), kind = Math.floor(d.tag / 100), off = kind % 2 === 1, short = kind === 2 || kind === 3, under = kind >= 4;
   if (!half) return 0;
-  const e = half % 2 ? d.w : 1 - d.w, k = e * W, T = off ? FROM_LIGHT : TO_LIGHT, lit = half < 3;
-  let t = lit ? (k > W - 1.25 ? T[0] : e > 0.46 ? T[1] : T[2]) : k < 1.05 ? T[3] : e < 0.4 ? T[4] : e < 0.86 ? T[5] : T[6];
-  if (short) t = d.u < 0.42 ? (lit && d.u > 0.25 ? 1 : 0) : lit ? (k > W - 1.25 || d.u > 0.9 ? T[0] : d.u > 0.66 ? T[1] : T[2]) : d.u > 0.86 ? T[1] : e < 0.5 ? T[4] : T[5];
+  const e = half % 2 ? d.w : 1 - d.w, k = e * W, T = off || (under && d.u > 0.47 && d.u < 0.58) ? FROM_LIGHT : TO_LIGHT, lit = half < 3;
+  let t = lit ? (k > W - 1.3 ? T[0] : off ? (k > W - 3.2 ? T[1] : T[2]) : e > 0.44 ? T[1] : T[2]) : k < 1.05 ? T[3] : e < 0.4 ? T[4] : e < 0.86 ? T[5] : T[6];
+  if (short) t = d.u < 0.4 ? (lit && d.u > 0.2 ? 1 : 0) : lit ? (k > W - 1.3 ? T[0] : d.u > 0.7 ? T[0] - 1 : T[2]) : d.u > 0.84 ? T[1] : e < 0.5 ? T[4] : T[5];
   // (its last bit, both halves together, a step lighter: the end shows against what it lies on)
-  else if (d.u > 0.93 && !lit) t = Math.max(t, T[2]);
-  return [clamp(t + up - (t > 1 && d.sky < 0.22 ? 1 : 0), 0, 6)];
+  else if (d.u > 0.9 && !lit) t = Math.max(t, k > W - 1.3 ? T[1] : T[2]);
+  return [clamp(t + up, 0, 6)];
 };
-function feather(c: Clay, name: string, m: number, line: readonly V3[], up0: V3, wide: number, o: { fold?: number; tag?: number; halves?: boolean; steps?: number; /** how much it is turned to the eye (0.5), and how much its lit edge is lifted (0.2) */ face?: number; shingle?: number; shape?: readonly number[]; short?: boolean } = {}): void {
+/** How broad a feather is along its length: one of her train, one that hangs in her cloak (broadest low down, its end blunt), a short one. */
+const LEAF = [0.55, 0.78, 0.93, 1, 0.97, 0.84, 0.56, 0.04], HANGS = [0.6, 0.7, 0.8, 0.9, 0.98, 1, 0.9, 0.16], SHORT = [0.8, 0.95, 1, 1, 0.9, 0.7, 0.4, 0.04];
+function feather(c: Clay, name: string, m: number, line: readonly V3[], up0: V3, wide: number, o: { fold?: number; tag?: number; halves?: boolean; steps?: number; /** how much it is turned to the eye (0.5), and how much its lit edge is lifted (0.2) */ face?: number; shingle?: number; shape?: readonly number[]; short?: boolean; /** it lies under the end of another: dark there */ under?: boolean } = {}): void {
   const n = o.steps ?? 12, mid = even(line, n), z0 = norm(sub(mid[n], mid[0])), plain = o.tag !== undefined;
   // (every one is turned a little to who looks at her, and its edge toward the light lies over the next one's dark half, on whatever side of her: so each can be read)
   let up = plain ? up0 : norm(add(up0, mul(eyeward, o.face ?? 0.5)));
@@ -51,7 +53,7 @@ function feather(c: Clay, name: string, m: number, line: readonly V3[], up0: V3,
   const x0 = norm(sub(up, mul(z0, dot(up, z0))), U), f = o.fold ?? 0.14;
   let X = x0;
   const fr = mid.map((_, i): [V3, V3] => { const t = norm(sub(mid[Math.min(n, i + 1)], mid[Math.max(0, i - 1)])); X = norm(sub(X, mul(t, dot(X, t))), x0); return [X, cross(t, X)]; });
-  const shape = o.shape ?? [0.55, 0.78, 0.93, 1, 0.97, 0.84, 0.56, 0.04], W = (t: number): number => wide * read(shape, t), at = (i: number, s: number): V3 => at3(mid[i], fr[i][1], s * W(i / n), fr[i][0], -Math.abs(s) * W(i / n) * f), side = dot(fr[n >> 1][1], gleam), away = (dot(norm(up0), gleam) < 0.16 ? 100 : 0) + (o.short ? 200 : 0);
+  const shape = o.shape ?? (o.short ? SHORT : o.under ? HANGS : LEAF), W = (t: number): number => wide * read(shape, t), at = (i: number, s: number): V3 => at3(mid[i], fr[i][1], s * W(i / n), fr[i][0], -Math.abs(s) * W(i / n) * f), side = dot(fr[n >> 1][1], gleam), away = (dot(norm(up0), soft) < 0.42 ? 100 : 0) + (o.short ? 200 : o.under ? 400 : 0);
   for (const s of [1, -1]) {
     const line2 = (k: number): V3[] => mid.map((_, i) => at(i, s * k)), lit = side * s > 0;
     c.folds(name, m, s > 0 ? [line2(0), line2(1)] : [line2(1), line2(0)], { steps: n, tag: o.tag !== undefined ? o.tag + (o.halves && !lit ? 1 : 0) : (lit ? 1 : 3) + (s > 0 ? 0 : 1) + 10 * clamp(Math.round(wide), 1, 9) + away });
@@ -74,25 +76,31 @@ export function scytheStuffs(c: Clay, view: PaintView): { steel: number; shaft: 
   const R = viewOf(view).rows, over = norm(add(mul(R[0], -0.15), mul(R[1], -1)));
   gleam = norm(add(mul(R[0], -0.75), mul(R[1], -0.65)));
   return {
-    steel: c.stuff({ cold: 0, ramp: STEEL, whole: 4, part: 0, airy: true, paint: (d) => { const by = d.tag === 30 ? 5 : d.tag === 3 ? (d.w > 0.62 ? 6 : 5) : d.tag === 2 ? 4 : d.u > 0.88 ? 5 : d.u > 0.7 ? (d.tag % 2 ? 3 : 4) : d.tag % 2 ? 2 : 3, lean = d.v > 0.62 ? 1 : d.v < 0.2 ? -1 : 0; return [clamp(by + (d.tag === 3 ? Math.min(0, lean) : lean), 1, 6)]; } }),
-    shaft: c.stuff({ cold: 0, ramp: SHAFT, whole: 3, bold: 1.5, part: 0, airy: true, paint: (d) => [dot(d.n, over) > -0.3 ? 6 : 4] }),
+    // (a tone by its place, so that the wing is the same wing however it lies: the back's feathers from dark to a pale tip before each notch, the flat in the middle, the ground edge bright; the face turned from the light a step down)
+    steel: c.stuff({ cold: 0, ramp: STEEL, whole: 4, part: 0, airy: true, paint: (d) => {
+      const other = d.tag >= 22 && d.tag < 34 && d.tag !== 30, tag = other ? d.tag - 20 : d.tag, w = other ? 1 - d.w : d.w;
+      if (tag === 30) { const g = dot(d.n, gleam); return [g > 0.35 ? 5 : g > -0.25 ? 3 : 2]; }
+      if (tag === 10) { const x = ((d.u - 0.05) / 0.79) * 5, v = x - Math.floor(x), out = 1 - w; if (d.u < 0.05 || d.u > 0.84) return [d.u > 0.9 ? 4 : 3]; return [v > 0.72 && out > 0.66 ? 5 : v < 0.1 ? 1 : out > 0.5 && v > 0.35 ? 3 : 2]; }
+      return [tag === 3 ? (w > 0.45 || d.u > 0.86 ? 6 : 5) : d.u < 0.06 ? 3 : 4];
+    } }),
+    shaft: c.stuff({ cold: 0, ramp: SHAFT, whole: 3, bold: 1.5, part: 0, airy: true, paint: (d) => { const wrap = d.u > 0.38 && d.u < 0.7, lit = dot(d.n, gleam) > 0.05; return [wrap ? (Math.floor(d.u * 75 / 2.6) % 2 ? (lit ? 3 : 2) : lit ? 4 : 2) : lit ? 6 : 4]; } }),
   };
 }
 export function build(s: Sk, view: PaintView, around: Around = {}): Clay {
   const R = viewOf(view).rows, c = new Clay(), hang = around.hang ?? hangIn(s.q);
-  gleam = norm(add(mul(R[0], -0.75), mul(R[1], -0.65))); eyeward = R[2] as V3;
+  gleam = norm(add(mul(R[0], -0.75), mul(R[1], -0.65))); eyeward = norm(R[2] as V3); soft = norm(add(gleam, mul(eyeward, 0.8)));
   const M = {
     vane: c.stuff({ cold: 0, ramp: FEATHER, whole: 5, paint: vaned() }),
     down: c.stuff({ cold: 0, ramp: FEATHER, whole: 5, paint: vaned() }),
     near: c.stuff({ cold: 0, ramp: FEATHER, whole: 5, paint: vaned() }),
     plume: c.stuff({ cold: 0, ramp: FEATHER, whole: 3, paint: vaned() }),
     collar: c.stuff({ cold: 0.3, ramp: DOWN, gain: 0.7, lift: -0.1, whole: 5, most: 2 }),
-    satin: c.stuff({ cold: 0.4, reach: 9, ramp: SATIN, gain: 1.18, lift: -0.06, whole: 8, most: 5, paint: (d) => { if (d.tag !== 8 && d.tag !== 9) return 0; const g = dot(d.n, gleam); if (d.tag === 9) return [d.n[2] > 0.3 ? (g > 0.05 ? 5 : 4) : g > 0.35 ? 4 : g > -0.1 ? 3 : g > -0.5 ? 2 : 1]; const lit = g > 0.12 || (g > -0.35 && Math.floor(d.w * RIBS) % 2 === 0); return [clamp((lit ? 4 : 2) + (d.v > 0.5 && lit ? 1 : 0) - (d.lit < 0.3 ? 1 : 0) - (d.u < 0.12 ? 1 : 0), 1, 5)]; } }),
+    satin: c.stuff({ cold: 0.4, reach: 9, ramp: SATIN, gain: 1.18, lift: -0.06, whole: 8, most: 5, paint: (d) => { if (d.tag !== 8 && d.tag !== 9) return 0; const g = dot(d.n, soft) - 0.25; if (d.tag === 9) return [d.n[2] > 0.3 ? (g > 0.05 ? 5 : 4) : g > 0.35 ? 4 : g > -0.1 ? 3 : g > -0.5 ? 2 : 1]; const lit = g > 0.12 || (g > -0.35 && Math.floor(d.w * RIBS) % 2 === 0); return [clamp((lit ? 4 : 2) + (d.v > 0.5 && lit ? 1 : 0) - (d.lit < 0.3 ? 1 : 0) - (d.u < 0.12 ? 1 : 0), 1, 5)]; } }),
     bone: c.stuff({ cold: 0, ramp: BONE, gain: 1.1, lift: 0.05, whole: 3, bold: 1.7, part: 0, airy: true, paint: (d) => (d.u < 0.16 ? [0, 1] : [clamp((d.u < 0.24 ? 3 : d.u < 0.36 ? 4 : 5) + (d.v > 0.6 ? 1 : d.v < 0.3 ? -2 : 0), 1, 6)]) }),
     helm: c.stuff({ cold: 0, airy: true, ramp: HELM, gain: 0.66, lift: 0.08, whole: 4, least: 2, most: 5, rim: 1, paint: (d) => (d.tag === 9 ? [0] : 0) }),
     ...scytheStuffs(c, view),
     hair: c.stuff({ cold: 0.2, ramp: SATIN, gain: 0.5, lift: -0.06, whole: 5, most: 1 }),
-    face: 0, skin: skinOf(c), hand: handOf(c), cuff: cuffOf(c),
+    face: 0, skin: skinOf(c, gleam), hand: handOf(c), cuff: cuffOf(c),
     eye: c.stuff({ ramp: ramp('#4ad4e8', '#e2ffff'), glows: true, bold: 4, whole: 1, part: 0, paint: (d) => [d.tag] }),
     dark: c.stuff({ ramp: ramp('#15162e', '#6c6a98'), bold: 3, whole: 1, part: 0, paint: (d) => [d.tag] }),
   };
@@ -102,12 +110,14 @@ export function build(s: Sk, view: PaintView, around: Around = {}): Clay {
   gown(c, M, s, hang);
   trunk(c, M, s);
   head(c, M, s, R as readonly V3[]);
-  for (const p of hang.plumes) { if (around.shed && p.wing && ((Number(p.name.match(/\d+/)?.[0] ?? 0) * 7) % 10) / 10 < around.shed) continue; feather(c, p.name, p.near ? M.near : p.down ? M.down : M.vane, p.line, p.up, p.wide, { fold: 0.12 }); }
+  // (what of her train would only stick out from behind her gown on the far side is not seen)
+  const E0 = norm([R[2][0], R[2][1], 0]), F0 = norm([s.hips[0][0], s.hips[0][1], 0]);
+  for (const p of hang.plumes) { if (!p.wing && !s.q.over) { const d = norm([p.line[3][0] - p.line[0][0], p.line[3][1] - p.line[0][1], 0]); if (dot(d, F0) > -0.66 && dot(d, E0) < -0.5) continue; } if (around.shed && p.wing && ((Number(p.name.match(/\d+/)?.[0] ?? 0) * 7) % 10) / 10 < around.shed) continue; feather(c, p.name, p.near ? M.near : p.down ? M.down : M.vane, p.line, p.up, p.wide, { fold: 0.12, under: !!p.wing }); }
   mantle(c, M, s);
   for (const S of ['L', 'R'] as const) {
     const a = s[S], m = { skin: M.skin, steel: M.cuff, down: M.down };
     arm(c, S, m, a.sh, a.el, a.w, (n, r, w, u, l, b) => feather(c, n, M.down, [r, at3(r, w, l * 0.5, u, 0.4), at3(r, w, l)], u, b, { steps: 6 }));
-    if (a.grip && !around.bare) fist(c, `hand${S}`, M.hand, a.grip); else palm(c, `hand${S}`, M.hand, a.w, a.z, a.palm, S === 'L' ? 1 : -1, [a.bend * 0.9, a.bend, a.bend * 1.08, a.bend * 1.2]);
+    if (a.grip && !around.bare) fist(c, `hand${S}`, M.hand, a.grip, 1.2); else palm(c, `hand${S}`, M.hand, a.w, a.z, a.palm, S === 'L' ? 1 : -1, [a.bend * 0.9, a.bend, a.bend * 1.08, a.bend * 1.2]);
   }
   if (!around.bare) scythe(c, M, s.s);
   around.with?.(c, s);
@@ -149,9 +159,9 @@ function trunk(c: Clay, M: Record<string, number>, s: Sk): void {
   c.tube('neck', M.collar, [at3(s.neck, u, -2), lerp3(s.neck, s.head, 0.35), lerp3(s.neck, s.head, 0.7)], [2.5, 2.1, 2.3], { n: 10, steps: 5, ref: f });
 }
 /** HER HEAD: a pale still face, black round the eyes, two thin cold lights; black hair; over her brow a raven's skull of steel; black feathers swept up and back off it; seven long thin bones. */
-/** HER CREST, one fan of seven bones out of the back of the skull: how far each leans to her left (degrees from straight up), how far back, how long, how thick. No two alike; the long one a little left of the middle. Since they stand back
+/** HER CREST, one fan of seven bones out of the back of the skull (found so that from every side they stand apart, a dozen degrees and more): how far each leans to her left (degrees from straight up), how far back, how long, how thick. No two alike; the long one a little left of the middle. Since they stand back
  * by turns one sees a fan from the side too, and none crosses her cheek. */
-const CREST: readonly (readonly [number, number, number, number])[] = [[-52, 12, 33, 0.95], [-33, 24, 50, 1.2], [-17, 8, 38, 1.0], [2, 20, 64, 1.35], [17, 40, 45, 1.05], [34, 20, 55, 1.25], [54, 38, 35, 1.0]];
+const CREST: readonly (readonly [number, number, number, number])[] = [[-56, 2, 33, 0.95], [-29, 38, 50, 1.2], [-26, 0, 38, 1.0], [8, 1, 64, 1.35], [-1, 47, 45, 1.05], [39, 3, 55, 1.25], [58, 2, 35, 1.0]];
 /** Her crest as it stands: four points of each bone, from its root in the skull. Each bows a little outward and up again. */
 export function crestAt(s: Sk): V3[][] {
   const [hf, hl, hu] = s.face, root = (x: number): V3 => at3(s.head, hf, -3.6, hl, x, hu, 5.4 - Math.abs(x) * 0.5);
@@ -188,32 +198,34 @@ function head(c: Clay, M: Record<string, number>, s: Sk, R: readonly V3[]): void
 /** HER BODICE AND MANTLE: three short rows of feathers close round her, each over the next, from her collar to a point under her waist; her shoulders are free of it, the arms come bare out of it. Round her neck a standing collar, black
  * behind the pale face and closed under the chin. */
 function mantle(c: Clay, M: Record<string, number>, s: Sk): void {
-  const [f, l, u] = s.trunk, rows = [[7, 53.4, 5.0, 5.6, 10.5, 3.8, 0.02], [7, 58.2, 5.7, 6.8, 11, 4.1, 0.05], [7, 63.2, 5.2, 7.8, 10.5, 4.3, 0.2]] as const;
+  const [f, l, u] = s.trunk, rows = [[6, 53.4, 5.0, 5.6, 10.5, 4.2, 0.02], [6, 58.2, 5.7, 6.8, 11, 4.6, 0.05], [6, 63.2, 5.2, 7.8, 10.5, 4.8, 0.2]] as const;
   rows.forEach(([n, z, a, w, long0, wide, out], r) => { for (let i = 0; i < n; i++) {
     const g = ((i + (r % 2) * 0.5) / n) * 2 * Math.PI, co = Math.cos(g), si = Math.sin(g), up = z - 64.4, c0 = at3(up < -7 ? lerp3(s.chest, s.waist, clamp((-7 - up) / 7.8)) : at3(s.neck, u, up), f, co * a, l, si * w), d = norm(at3(mul(f, co), l, si)), way = norm(at3(at3(mul(u, -1), d, out), l, -si * 0.12)), long = long0 * (r === 2 ? 1 - 0.45 * Math.abs(si) ** 3 : 1) * (r ? 1 : 0.8 + 0.35 * Math.max(0, co));
-    feather(c, `cape${r}${i}`, M.vane, [at3(c0, d, 0.4), at3(at3(c0, d, 1.2), way, long * 0.5), at3(at3(c0, d, 0.9), way, long)], d, wide, { steps: 6, fold: 0.16, face: 0.3, short: true, shape: [0.8, 0.95, 1, 1, 0.9, 0.7, 0.4, 0.04] });
+    feather(c, `cape${r}${i}`, M.vane, [at3(c0, d, 0.4), at3(at3(c0, d, 1.2), way, long * 0.5), at3(at3(c0, d, 0.9), way, long)], d, wide, { steps: 6, fold: 0.16, face: 0.3, short: true });
   } });
   // (over her left shoulder, whose arm hangs under the cloak, three more; where that arm is out they lie back on her)
-  const out = armOut(s); for (let i = 0; i < 4; i++) { const g = (38 + i * 34 + 46 * out) * D, d = norm(at3(mul(f, Math.cos(g)), l, Math.sin(g))), o = at3(at3(at3(s.neck, u, -0.6), d, 3.5), l, 1.2), way = norm(at3(mul(d, 0.75 * (1 - 0.4 * out)), u, -0.62)); feather(c, `cape3${i}`, M.vane, [o, at3(at3(o, way, 6), u, 0.9), at3(at3(o, way, 13), u, -2.6)], norm(add(d, u)), 4.4, { steps: 6, fold: 0.16, face: 0.3, short: true, shape: [0.7, 0.95, 1, 1, 0.9, 0.7, 0.4, 0.04] }); }
+  const out = armOut(s); for (let i = 0; i < 4; i++) { const g = (26 + i * 38 + 50 * out) * D, d = norm(at3(mul(f, Math.cos(g)), l, Math.sin(g))), o = at3(at3(at3(s.neck, u, 0.4), d, 3.5), l, 1.2), far = 1 - 0.45 * out; feather(c, `cape3${i}`, M.vane, [o, at3(at3(o, d, 6.4 * far), u, -1.2), at3(at3(o, d, 9 * far), u, -10.5)], norm(add(d, u)), 4.4, { steps: 6, fold: 0.16, face: 0.3, short: true }); }
   for (let i = 0; i < 15; i++) {
     const k = (i - 7) / 7, g = (180 + k * 168) * D, d = at3(mul(f, Math.cos(g)), l, Math.sin(g) * 1.25), o = at3(at3(s.neck, d, 3.6), u, -2.5), long = 13 - Math.abs(k) ** 1.5 * 8.5;
     feather(c, `collar${i}`, M.collar, [o, at3(at3(o, u, long * 0.5), d, 2.0), at3(at3(o, u, long), d, 3.0 + Math.abs(k) * 1.5)], mul(d, -1), 3.1, { steps: 6, face: 0, shingle: 0 });
   }
 }
 export function scythe(c: Clay, M: Record<string, number>, s: Scythe): void {
-  c.tube('shaft', M.shaft, [s.butt, lerp3(s.butt, s.joint, 0.5), s.joint], [0.95, 1.25, 1.4], { n: 6, steps: 30, bump: (t) => (Math.abs(t - 0.93) < 0.02 ? 0.5 : 0) });
-  const S = 40, arc = even(s.blade, S), n = s.flat, F = 8, broad = [2.1, 3.5, 4.5, 4.9, 4.4, 3.3, 1.9, 0.08], inner = at3(at3(s.joint, s.way, mixn(14, -40, s.fold)), s.side, mixn(62, 26, s.fold));
-  const at = (t: number): { p: V3; t: V3; o: V3; w: number } => { const x = clamp(t, 0, 0.9999) * S, i = Math.floor(x), p = lerp3(arc[i], arc[i + 1], x - i), g = norm(sub(arc[Math.min(S, i + 2)], arc[Math.max(0, i - 1)])); let o = norm(cross(n, g)); if (dot(o, sub(p, inner)) < 0) o = mul(o, -1); return { p, t: g, o, w: read(broad, t) }; };
-  for (const e of [1, -1]) for (let i = 0; i < F; i++) {
-    const t0 = -0.04 + (0.8 * i) / F, t1 = t0 + 0.31, tip = at(t1), line: V3[] = [];
-    for (let k = 0; k <= 6; k++) { const v = k / 6, a = at(mixn(t0, t1, v)); line.push(at3(a.p, a.o, a.w * mixn(0.1, 0.62, v) + (v > 0.45 ? (v - 0.45) * 1.8 * (5.0 - i * 0.4) * 0.9 : 0), n, e * (0.9 + (F - i) * 0.1))); }
-    feather(c, `steel${i}${e > 0 ? 'a' : 'b'}`, M.steel, line, turn(mul(n, e), tip.t, 24 * e), Math.max(1.6, tip.w * 0.56), { fold: 0.2, tag: 10 + i * 2, halves: true, steps: 8 });
-  }
-  const rows = arc.map((_, i) => at(i / S)), line = (k: number, h: number): V3[] => rows.map((r) => at3(r.p, r.o, k * r.w, n, h));
+  // THE SHAFT: a little bowed, a steel foot, a wrap of dark leather where her hands go
+  const bow = at3(lerp3(s.butt, s.joint, 0.5), s.side, -1.1), on = (t: number): V3 => at3(lerp3(s.butt, s.joint, t), s.side, -1.1 * 4 * t * (1 - t));
+  c.tube('shaft', M.shaft, [s.butt, bow, s.joint], [1.05, 1.3, 1.45], { n: 8, steps: 30 });
+  c.lump('joint', M.steel, at3(s.butt, s.way, -0.4), s.way, 2.3, s.side, 1.7, s.flat, 1.7, { n: 8, up: 5, tag: 30 });
+  for (const t of [0.86, 0.9]) c.tube('joint', M.steel, [on(t - 0.008), on(t + 0.008)], [1.95, 1.95], { n: 8, steps: 2, tag: 2 });
+  // THE WING: a slim crescent, from a narrow root over its broadest third out to a needle's point. Its inner side is the ground edge, one clean bright line; then the flat; its back is five great feathers of steel, darker, each ending in a notch with a pale tip
+  const S = 48, arc = even(s.blade, S), n = s.flat, F = 5, broad = [1.5, 3.4, 4.6, 4.9, 4.2, 3.0, 1.6, 0.05], inner = at3(at3(s.joint, s.way, mixn(14, -40, s.fold)), s.side, mixn(62, 26, s.fold));
+  const rows = arc.map((p, i) => { const t = i / S, g = norm(sub(arc[Math.min(S, i + 2)], arc[Math.max(0, i - 1)])); let o = norm(cross(n, g)); if (dot(o, sub(p, inner)) < 0) o = mul(o, -1); const x = clamp((t - 0.05) / 0.79) * F, v = x - Math.floor(x), last = t >= 0.84 || t < 0.05; return { p, o, w: read(broad, t), tooth: last ? 0 : 0.36 * v ** 1.4 * (1 - 0.1 * Math.floor(x)) }; });
+  const line = (k: number, h: number, teeth = 0): V3[] => rows.map((r) => at3(r.p, r.o, (k + teeth * r.tooth) * r.w, n, h));
   for (const e of [1, -1]) {
-    const back = [line(0.6, 0.2 * e), line(0.12, 0.7 * e)], edge = [line(0.16, 0.7 * e), line(-0.62, 0.55 * e), line(-1, 0)];
-    c.folds('flat', M.steel, e > 0 ? back : back.reverse(), { steps: S, tag: 2 }); c.folds('edge', M.steel, e > 0 ? edge : edge.reverse(), { steps: S, tag: 3 });
+    const back = [line(1, 0, 1), line(0.3, 0.6 * e)], flat = [line(0.3, 0.6 * e), line(-0.45, 0.75 * e)], edge = [line(-0.45, 0.75 * e), line(-1, 0)];
+    for (const [name, l, tag] of [['steel', back, 10], ['flat', flat, 2], ['edge', edge, 3]] as const) c.folds(name, M.steel, e > 0 ? l : [...l].reverse(), { steps: S, tag: tag + (e > 0 ? 0 : 20) });
   }
-  c.lump('joint', M.steel, s.joint, s.way, 3.0, norm(cross(n, s.way)), 2.5, n, 1.9, { n: 8, up: 5, tag: 30 });
+  // (a real neck: the blade's root let into a collar on the shaft)
+  c.tube('joint', M.steel, [at3(s.joint, s.way, -3.4), at3(s.joint, s.way, 1.6)], [2.0, 2.7], { n: 8, steps: 4, tag: 30 });
+  c.lump('joint', M.steel, at3(s.joint, s.way, 1.2), s.way, 2.6, norm(cross(n, s.way)), 2.7, n, 2.0, { n: 8, up: 5, tag: 30 });
 }
 void heading;
