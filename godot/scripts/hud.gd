@@ -153,6 +153,7 @@ func _ready() -> void:
 	# (THE WORDS THE PAID HEROES UNLOCK, class_words.gd, and THE CLASS MELDS, class_melds.gd, their switches on: their colours and names)
 	preload("res://scripts/class_words.gd").add_hud(_data)
 	preload("res://scripts/class_melds.gd").add_hud(_data)
+	preload("res://scripts/hero_melds.gd").add_hud(_data)
 	# (and every rune, carved: runes_carved.gd)
 	_tex = Carved.stones(_tex, func(id, r): _data["pics"]["word:" + id] = [r.position.x, r.position.y, r.size.x, r.size.y, Carved.FOOT.x, Carved.FOOT.y])
 	for k in _data["theme"]:

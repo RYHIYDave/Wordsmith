@@ -146,6 +146,9 @@ static func rank_of_element(words: Array, el: String) -> float:
 
 ## (foeText) A melded or ranked word's page ON A DUNGEON.
 static func page(w: String) -> String:
+	# (THE MELDS OF THE SIX WORDS AND FINISHER: both their words' lines)
+	if Words.word(w).has("heroMeld"):
+		return str(Words.word(w)["monsterText"])
 	return str(D().get("page", {}).get(w, ""))
 
 

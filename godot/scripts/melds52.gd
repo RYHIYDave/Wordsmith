@@ -91,6 +91,12 @@ static func T() -> Dictionary:
 		if preload("res://scripts/one_run.gd").on():
 			text = text.replace("on endless levels", load("res://scripts/portal_run.gd").named_level("past floor 20"))
 		_t = preload("res://scripts/percent_words.gd").all(JSON.parse_string(text))
+		# (THE SIX WORDS OF THE HEROES' OWN on, hero_words.gd: a meld whose name reads like one of theirs is named anew: class_words.json `renamed`)
+		if load("res://scripts/hero_words.gd").on():
+			var anew: Dictionary = load("res://scripts/class_words.gd").T()["renamed"]
+			for id in anew:
+				if _t["words"].has(id):
+					(_t["words"][id] as Dictionary).merge(anew[id], true)
 		# (THE DOOR WORDS where the Rim's door is out of reach: no text speaks of it)
 		if not DoorWords.reach():
 			for id in DoorWords.IDS:

@@ -181,6 +181,14 @@ var cw:
 		if _cw == null and ClassWords.on():
 			_cw = ClassWords.new(self)
 		return _cw
+## (SIX WORDS OF THE HEROES' OWN in his moves, Lurking to Unholy: hero_words.gd; with the class words' switch)
+const HeroWords := preload("res://scripts/hero_words.gd")
+var _hw = null
+var hw:
+	get:
+		if _hw == null and HeroWords.on():
+			_hw = HeroWords.new(self)
+		return _hw
 ## (THE HIGH CITY'S SEVEN LAST WORDS in his moves: last_words.gd)
 var _last = null
 var last:
@@ -740,6 +748,8 @@ func dodge_chance() -> float:
 	if d > 0.0:
 		c += DODGE_K * d / (d + 40.0 + 20.0 * maxf(1.0, _power_depth()))
 	# (DEFENCE IN EVERY TREE: Evasive after a roll, Smoke Screen in her smoke: one blow in two at least)
+	if _hw != null:
+		c += _hw.melds.buff("dodge")
 	return maxf(c, dodge_floor())
 
 
@@ -879,7 +889,7 @@ func walk_pace() -> float:
 	# (BINDING, on a monster: rooted, he walks nowhere; his evade still takes him away)
 	if root_t > 0.0 and not unstop:
 		return 0.0
-	var sp: float = SPEED * (1.0 + stats["move_speed"] / 100.0) * (1.0 + haste / 100.0) * m52.pace()
+	var sp: float = SPEED * (1.0 + stats["move_speed"] / 100.0) * (1.0 + haste / 100.0) * m52.pace() * (_hw.pace_k("walk") if _hw != null else 1.0)
 	if unstop:
 		if uniques != null:
 			sp *= maxf(1.0, uniques.feet_pace())
@@ -900,7 +910,7 @@ func walk_pace() -> float:
 ## CHARGING behind, OF THE UNSTOPPABLE (class_words.gd, its switch on), while it lasts: nothing knocks him back, drags him, slows
 ## him, roots, holds or freezes him, and every blow reaches him 20% less.
 func unstoppable() -> bool:
-	return _cw != null and _cw.unstoppable()
+	return _cw != null and _cw.unstoppable() or _hw != null and _hw.melds.sum("stat", "unstop", -1) > 0.0
 
 
 ## (what would have moved, slowed or stopped him, shrugged off while he is Unstoppable: shown; whether it was)
@@ -930,7 +940,8 @@ func _hammer_stun(m, secs: float) -> void:
 ## How much faster his attacks are played (game.ts frenzyPace x handPace): the frenzy's, and the Half-Carved Hand's below half life.
 func attack_pace() -> float:
 	# (ONRUSH behind, his own: each stack of his Might in a Speed Burst, 3% off the time between his attacks, after all else)
-	return frenzy_pace() * (uniques.hand_pace() if uniques != null else 1.0) * melds.fervor_pace() * m52.rate_k() / m52.onrush_k()
+	# (THE MELDS OF THE SIX WORDS: Rabid, Hotheaded, Crazed: hero_melds_rules.gd)
+	return frenzy_pace() * (uniques.hand_pace() if uniques != null else 1.0) * melds.fervor_pace() * m52.rate_k() / m52.onrush_k() * (_hw.pace_k("haste") if _hw != null else 1.0)
 
 
 ## ATTACK SPEED (words.gd ATTACK_SPEED; his words, 29 Nov 2026: “if i increase my attack speed, you better believe i want my attacks to
@@ -1300,7 +1311,12 @@ func hit_monster(m, i: int, frac: float, quiet: bool, sure := false) -> void:
 		cw.fin_again(m, i, frac, quiet)
 		# (THE CLASS MELDS: their twists' harder blows: class_melds_rules.gd)
 		dmg *= cw.hit_m(m, i)
-	var crit: bool = randf() * 100.0 < stats["crit_chance"] or sure
+	# (THE SIX WORDS: Lurking, Defiant, Dueling, Ruthless and Unholy in front; the Lurker's and High Noon's certain critical: hero_words.gd)
+	var noon := 0
+	if hw != null:
+		dmg *= hw.hit_k(m, i, quiet)
+		noon = hw.crit(m, i)
+	var crit: bool = randf() * 100.0 < stats["crit_chance"] or sure or noon > 0
 	# (THE CLASS MELDS: Veilshot's, Lancer's, Ambuscade's certain critical: class_melds_rules.gd)
 	if not crit and cw != null and cw.sure(m, i):
 		crit = true
@@ -1346,7 +1362,7 @@ func hit_monster(m, i: int, frac: float, quiet: bool, sure := false) -> void:
 		# (THE SKILL TREES: Hunter's Mark, Precise's mark makes a triple critical)
 		# (THE BRAWLER REMADE, Heavy Hands: what his attack speed would have quickened, his critical blows' instead: heroes/brawler.gd)
 		var more_cm: float = kit.more_crit(i) if kit != null and kit.has_method("more_crit") else 0.0
-		dmg *= 1.0 + (stats["crit_mult"] + more_cm) / 100.0 * (float(Talents.D["tune"]["huntersMark"]) if spent and has("huntersmark") else 1.0)
+		dmg *= 1.0 + (stats["crit_mult"] + more_cm) / 100.0 * (float(Talents.D["tune"]["huntersMark"]) if spent and has("huntersmark") else 1.0) * (2.0 if noon == 2 else 1.0)
 	# (UNIQUE ITEMS: The Physician's Coat counts the hits on elites and bosses: uniques.gd landed)
 	if uniques != null:
 		uniques.landed(m, crit, quiet)
@@ -1375,6 +1391,10 @@ func hit_monster(m, i: int, frac: float, quiet: bool, sure := false) -> void:
 		half_a = clampf(roundf(half_a), 1.0, dmg - 1.0)
 		half_b = dmg - half_a
 	dmg = maxf(1.0, roundf(dmg))
+	# (VENGEFUL in front: the damage he took since the last use, on top, once to each a use strikes: hero_words.gd)
+	var owed: float = hw.add(m, i) if hw != null else 0.0
+	dmg += owed
+	half_a += owed
 	var at: Vector2 = m.world
 	# (WORDMELDING: what it was before this hit, for Scald's crack and Cauterize)
 	var was_burning: bool = m.burn_t > 0.0
@@ -1606,6 +1626,9 @@ func hit_monster(m, i: int, frac: float, quiet: bool, sure := false) -> void:
 			var chance: float = minf(float(heavy["stunCap"]), stats.get("stun_chance", 0.0))
 			if chance > 0.0 and randf() * 100.0 < chance:
 				m.stun_for(float(heavy["stun"]))
+	# (THE MELDS OF THE SIX WORDS AND FINISHER: what each one's line does on a hit: hero_melds_rules.gd)
+	if _hw != null:
+		_hw.melds.struck(m, i, dmg, frac, quiet, was_frozen_t > 0.0)
 	# LEECH in front: life back for every enemy it hits (LEECH.cap: none, a second, in the game as it starts)
 	if r["leech"] > 0.0:
 		heal_flat(r["leech"] * m52.heal_k(m, i))
@@ -1687,6 +1710,8 @@ func _boons(i: int) -> void:
 ## stack more and the frenzy held longer (to three times its hold); VOLATILE in front, it explodes; LEECH behind, now and then
 ## a life orb. (monster.gd _die calls this as it falls.)
 func killed(m) -> void:
+	if _hw != null:
+		_hw.melds.falls(m)
 	# (UNIQUE ITEMS: what a kill does with them: uniques.gd killed)
 	if uniques != null:
 		uniques.killed(m)
@@ -1772,6 +1797,9 @@ func _cast(i: int, kind: String, at: Vector2, way: Vector2, echo := false) -> vo
 		# (FINISHER: the use counted before its hits land: class_words.gd cast; a Whirlwind's turns counted each, _bite)
 		if cw != null and kind != "whirl":
 			cw.cast(i)
+		# (THE SIX WORDS: a use begun, what it waited and what he took laid in it, what it costs: hero_words.gd)
+		if hw != null:
+			hw.cast(i)
 	var front: Array = loadout.wfronts(i)
 	var behind: Array = loadout.wbehinds(i)
 	if front.is_empty() and behind.is_empty() and not echo:
@@ -1892,6 +1920,9 @@ func _wake(i: int, at: Vector2, rad: float, frac: float, ground := true) -> void
 	# (SMOKING behind: a Smoke Cloud: class_words.gd)
 	if cw != null:
 		cw.wake(i, at, rad)
+	# (UNHOLY behind: a pool of blood: hero_words.gd)
+	if hw != null:
+		hw.wake(i, at, rad)
 
 
 ## ONE MELEE HIT of move `i` from `from` the way `way` (game.ts strike): the best one before him, nearest and most in front,
@@ -2118,6 +2149,8 @@ func _process(dt: float) -> void:
 	last.step(dt)
 	if cw != null:
 		cw.step(dt)
+	if hw != null:
+		hw.step(dt)
 	# (a boss far bigger than the picture draws the eye up toward him while he is fought: act3/moth_anew.gd asks for it each frame; asked no more, it goes back)
 	look_up = look_up.lerp(look_want, 1.0 - exp(-dt * (look_pace if look_pace > 0.0 else 8.0 + minf(10.0, look_up.distance_to(look_want) * 0.12)))) if look_want != Vector2.ZERO or look_up.length() > 0.5 else Vector2.ZERO
 	if look_want != Vector2.ZERO or look_up == Vector2.ZERO:
@@ -3266,6 +3299,9 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 		dmg *= _cw.hurt_k()
 		# (THE CLASS MELDS on a monster: its twists' harder blows: class_melds_rules.gd)
 		dmg *= _cw.foe_k(k, src)
+	# (DEFIANT behind; the six words on a monster: hero_words.gd)
+	if _hw != null:
+		dmg *= _hw.hurt_k() * _hw.foe_k(k, src)
 	# (EVERY WORD ON A DUNGEON: Avalanche on him chilled, Blight's poison on him, Scald's crack, Shiver, Sunder, Fervor: foe_words.gd)
 	var foe = _foe()
 	if foe != null:
@@ -3338,6 +3374,9 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 		kit.hit_taken()
 	if not unhurt:
 		dmg = _through_barrier(dmg)
+	# (VENGEFUL, and VENGEANCE behind: what the blow took of his life and his barrier: hero_words.gd)
+	if _hw != null and not bare:
+		_hw.took(_blow_src(src), b_was - barrier + minf(dmg, maxf(0.0, life)), b_was - barrier, soaked)
 	if dmg <= 0.0:
 		last_blow = {"raw": raw, "el": el, "words": words, "half": hw, "parts": each, "shocked": shocked, "dmg": 0.0, "knock": knocked, "soaked": soaked, "ward": ward, "barrier": b_was - barrier, "hard": hard, "own": own}
 		return
@@ -3855,6 +3894,8 @@ func fresh_place() -> void:
 	last.fresh_place()
 	if cw != null:
 		cw.fresh_place()
+	if hw != null:
+		hw.fresh_place()
 	# (THE MELDS' and THE UNIQUES' what they leave and what they have yet to do, the floor left: a blow a moment from now, a patch of
 	# ground, an axe spinning where it fell, all of the place he left; they went on on the next floor at the same spot, and some
 	# struck at a floor no longer there (a script error): the bug hunt's third round, 25 Nov 2026)

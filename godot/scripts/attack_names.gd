@@ -32,7 +32,7 @@ const FRONT := {
 	"flurry": ["Flurrying"], "bloodlust": ["Bloodthirsty"], "conduit": ["Conducting"], "marrow": ["Marrow-Deep"], "quickfuse": ["Quick-Fused"], "needle": ["Needling"],
 	"fortress": ["Fortified"], "cinderward": ["Cinder-Warded"], "blink": ["Blinking"], "cataclysm": ["Cataclysmic"], "miasma": ["Miasmic"],
 	"inferno": ["Infernal"], "icebreaker": ["Icebreaking"], "redoubt": ["Redoubtable"], "bloodbloom": ["Bloodblooming"], "lancet": ["Lancing"],
-	"carapace": ["Carapaced"], "riposte": ["Riposting"], "vendetta": ["Vengeful"], "sanctuary": ["Sanctified"], "whipcrack": ["Whipcracking"],
+	"carapace": ["Carapaced"], "riposte": ["Riposting"], "vendetta": ["Avenging"], "sanctuary": ["Sanctified"], "whipcrack": ["Whipcracking"],
 	"maw": ["Devouring"], "sump": ["Swamping"], "doom": ["Doom", "Dooming", "Doomed"], "timeslip": ["Timeslipping"], "firetrap": ["Fire-Trapping"], "coven": ["Witching"],
 	"constellation": ["Star-Linked"], "witchknot": ["Witch-Knotted"], "gullet": ["Gulping"], "harpoon": ["Harpooning"], "haven": ["Sheltering"], "refrain": ["Echoing"],
 	"evileye": ["Evil-Eyed"], "talisman": ["Talismanic"], "pall": ["Darkening"], "slowfuse": ["Slow-Fused"], "doldrums": ["Becalming"], "thrall": ["Enthralling"],
