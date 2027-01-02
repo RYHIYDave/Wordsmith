@@ -275,16 +275,23 @@ func _w_chains(card: String) -> void:
 		h._place()
 		await M._wait(1.2)
 		await _shot("chained_%s" % card)
+	# (pack by pack: nothing till the last of it has fallen)
+	var packs := {}
 	for cr in held:
-		var m = cr.m
-		cr.unchain()
-		await M._wait(0.8)
-		fine += 1 if m.chained == 2 and m.state != "sleep" else 0
-		var was := _lying("word")
-		_kill(m)
-		await M._wait(0.1)
-		ok += 1 if _lying("word") > was else 0
-	_line(ok == held.size() and fine == held.size() and ok > 0, "%s: %d chained, %d freed and awake, %d left a rune" % [card, held.size(), fine, ok])
+		packs.get_or_add(cr.m.pack_id if cr.m.pack_id >= 0 else -100 - packs.size(), []).append(cr)
+	var early := 0
+	for k in packs:
+		var w0 := _lying("word")
+		for cr in packs[k]:
+			var m = cr.m
+			cr.unchain()
+			await M._wait(0.8)
+			fine += 1 if m.chained == 2 and m.state != "sleep" else 0
+			early += _lying("word") - w0
+			_kill(m)
+			await M._wait(0.1)
+		ok += 1 if _lying("word") == w0 + 1 else 0
+	_line(ok == packs.size() and fine == held.size() and early == 0 and ok > 0, "%s: %d chained in %d packs, %d freed and awake; %d packs left one rune each, %d runes before a pack was done" % [card, held.size(), packs.size(), fine, ok, early])
 
 
 func _w_toll(card: String) -> void:
@@ -379,7 +386,7 @@ func _w_champions(card: String) -> void:
 	var was := [_lying("gear"), _lying("word")]
 	for m in small:
 		_kill(m)
-	_line(L.all(func(m): return m.champion) and words.min() >= 1, "%s: %d enemies, %d not champions, %d to %d words each; the %d ordinary ones left %d pieces of gear, %d runes" % [card, L.size(), L.filter(func(m): return not m.champion).size(),
+	_line(L.all(func(m): return m.champion) and words.min() >= 1, "%s: %d more along the way; %d enemies, %d not champions, %d to %d words each; the %d ordinary ones left %d pieces of gear, %d runes" % [card, L.filter(func(m): return m.pack_id >= 8800 and m.pack_id < 8900).size(), L.size(), L.filter(func(m): return not m.champion).size(),
 		words.min(), words.max(), small.size(), _lying("gear") - was[0], _lying("word") - was[1]])
 
 
@@ -403,6 +410,154 @@ func _w_oneword(card: String) -> void:
 	var H = M._monsters.horde
 	_line(H != null and H.crowds.size() >= 3 and not H._plain(str(H.crowds[0]["kind"])).is_empty(), "%s: %d crowds can come" % [card, H.crowds.size() if H != null else 0])
 	_line(odd.is_empty() and runes.all(func(w): return w == W.word), "%s: %d enemies, %d with other words %s; runes left: %s" % [card, L.size(), odd.size(), odd.slice(0, 3).map(func(m): return [m.kind, m.words]), runes])
+
+
+## He walks up to each Runaway: how long till he has caught it, and what its sack held; it never struck him.
+func _w_runaways(card: String) -> void:
+	var L: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and m.warped_by is W.Folk.Runaway)
+	var took: Array = []
+	var ran: Array = []
+	var left: Array = []
+	for m in L:
+		h.world = M._free_near(m.world + Vector2(4, 0))
+		h._place()
+		M._monsters._flow_in = 0.0
+		M._monsters.wake(m)
+		var from: Vector2 = m.world
+		var t := 0.0
+		if took.size() == 1:
+			await M._wait(1.0)
+			await _shot("runaways_%s" % card)
+			t = 1.0
+		# (on foot, at a hero's own pace, by the way to it)
+		while t < 40.0 and h.world.distance_to(m.world) > 1.3:
+			await M.get_tree().process_frame
+			t += 1.0 / 30.0
+			var f: PackedInt32Array = M._monsters.flow_to(m.world) if Engine.get_process_frames() % 6 == 0 or took_f.is_empty() else took_f
+			took_f = f
+			h.world += _down(f, h.world) * 4.6 / 30.0
+			h._place()
+		took.append(snappedf(t, 0.1))
+		ran.append(snappedf(from.distance_to(m.world), 0.1))
+		took_f = PackedInt32Array()
+		var was := _lying("gear")
+		_kill(m)
+		await M._wait(0.1)
+		left.append(_lying("gear") - was)
+	_line(L.size() == W.Folk.SACKS and took.max() < 40.0 and left.all(func(q): return q == W.Folk.SACK_GEAR), "%s: %d runaways (%s), caught after %s s, %s m from where they stood; gear each %s" % [card, L.size(), L.map(func(m): return m.kind if is_instance_valid(m) else "?"), took, ran, left])
+
+
+var took_f := PackedInt32Array()
+func _down(f: PackedInt32Array, p: Vector2) -> Vector2:
+	var w: int = M.map.w
+	var x := floori(p.x)
+	var y := floori(p.y)
+	var best: int = f[y * w + x]
+	var to := p
+	for dy in range(-1, 2):
+		for dx in range(-1, 2):
+			var o: int = f[(y + dy) * w + x + dx]
+			if o >= 0 and (o < best or best < 0) and (dx == 0 or dy == 0 or f[y * w + x + dx] >= 0 and f[(y + dy) * w + x] >= 0):
+				best = o
+				to = Vector2(x + dx + 0.5, y + dy + 0.5)
+	return (to - p).normalized() if to != p else Vector2.ZERO
+
+
+func _w_bounty(card: String) -> void:
+	var B = W._bounty
+	var who: Array = B.marks.map(func(q): return "%s%s life %d" % [q["m"].kind, " (rare)" if q["m"].elite else " (champion)" if q["m"].champion else " (plain)", q["m"].max_life])
+	var way: Array = W.Lay.road(M._monsters, M.map)
+	var at: Array = B.marks.map(func(q): return way.map(func(p): return p.distance_to(q["m"].world)).min())
+	h.world = M._free_near(B.marks[0]["m"].world + Vector2(2.4, 2.4))
+	h._place()
+	await M._wait(1.2)
+	await _shot("bounty_%s" % card)
+	for q in B.marks.duplicate():
+		_kill(q["m"])
+		await M._wait(0.3)
+	var ok: bool = B.chest != null and not B.chest.p.is_empty()
+	var was := _lying("gear")
+	if ok:
+		h.world = M._free_near(B.at + Vector2(1.6, 1.6))
+		h._place()
+		await M._wait(0.3)
+		await _shot("bounty_chest_%s" % card)
+		for c in M._place.get_children():
+			if c.has_method("_open") and c.get("loot") != null and c.get("sfx") != null and c.get("look") != null and c.get_script().resource_path.ends_with("props.gd"):
+				c._open(B.chest.p)
+	await M._wait(0.3)
+	_line(ok and B.marks.size() == 3 and _lying("gear") - was == W.Folk.CHEST_RARES and not B.chest._shut.is_empty() and not B.chest._open.is_empty(), "%s: %s, %s m from the way; the chest %s, %d pieces of gear in it, drawn %s" % [card, who, at.map(func(d): return snappedf(d, 0.1)),
+		"stands" if ok else "MISSING", _lying("gear") - was, [B.chest._shut.size(), B.chest._open.size()] if ok else []])
+
+
+## He stands by and looks on: how many of each side fell in 25 seconds at each of five places; then he strikes one.
+func _w_feud(card: String) -> void:
+	var F = null
+	for c in M._place.get_children():
+		if c is W.Folk.Feud:
+			F = c
+	var n0: Array = F.all.map(func(L): return L.size())
+	var spots: Array = []
+	for m in F.all[0]:
+		if spots.size() < 5 and not spots.any(func(p): return p.distance_to(m.world) < 20.0) and F.all[1].any(func(o): return o.world.distance_to(m.world) < 7.0):
+			spots.append(m.world)
+	var shot := false
+	for p in spots:
+		h.world = M._free_near(p + Vector2(5, 5))
+		h._place()
+		await M._wait(5.0)
+		if not shot:
+			shot = true
+			await _shot("feud_%s" % card)
+		await M._wait(20.0)
+	var fell: Array = F.all.map(func(L): return L.filter(func(m): return not is_instance_valid(m) or m.by_foe).size())
+	_line(W.kinds.size() == 2 and fell[0] > 0 and fell[1] > 0 and spots.size() >= 3, "%s: %s; %s of them, %d places, %s fell to the other side" % [card, W.line(), n0, spots.size(), fell])
+
+
+func _frames(n_: int) -> Array:
+	var ms: Array = []
+	var t0 := Time.get_ticks_usec()
+	for i in n_:
+		await M.get_tree().process_frame
+		var t1 := Time.get_ticks_usec()
+		ms.append((t1 - t0) / 1000.0)
+		t0 = t1
+	ms.sort()
+	return ms
+
+
+func _up() -> int:
+	return M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and m.state != "sleep" and m.world.distance_to(h.world) < 14.0).size()
+
+
+## (`cost`) In a stronghold's waves, and by an open rift: what they add on their floor.
+func _cost_more(card: String) -> void:
+	if W.here == "siege":
+		var q = M.quest610
+		for H in [q.holds, q.rooms]:
+			if H == null or H.data["holds"].is_empty():
+				continue
+			H.st[0]["words"] = ["fire", "frost", "lightning"]
+			H.open_door(0)
+			await H.through(0, true)
+			await M._wait(4.0)
+			H.wave(0, 5)
+			await M._wait(3.0)
+			var ms: Array = await _frames(150)
+			print("WARPS    %s siege, in the hall, two waves at once: %d awake; %.1f ms a frame, %.1f at the 95th" % [card, _up(), ms[75], ms[142]])
+			return
+	elif W.here == "tears" and M.rift != null:
+		var r = M.rift
+		h.world = M._free_near(r.at)
+		h._place()
+		var t := 0.0
+		while r.phase != "open" and t < 20.0:
+			await M._wait(0.5)
+			t += 0.5
+		for k in 3:
+			await M._wait(6.0)
+			var ms: Array = await _frames(150)
+			print("WARPS    %s breach, the rift %s: %d awake; %.1f ms a frame, %.1f at the 95th" % [card, r.phase, _up(), ms[75], ms[142]])
 
 
 ## `cost`: `--warp=swarm --cards=garden,pinewood --lv=18`: the floor plain and warped, the hero in the thickest of it, all within 14m awake: milliseconds of script a
@@ -431,13 +586,8 @@ func _cost() -> void:
 				if m.world.distance_to(h.world) < 14.0:
 					M._monsters.wake(m)
 			await M._wait(1.0)
-			var ms: Array = []
-			var t0 := Time.get_ticks_usec()
-			for i in 150:
-				await M.get_tree().process_frame
-				var t1 := Time.get_ticks_usec()
-				ms.append((t1 - t0) / 1000.0)
-				t0 = t1
-			ms.sort()
+			var ms: Array = await _frames(150)
 			print("WARPS    %s %s: %d enemies, %d within 14m; %.1f ms a frame, %.1f at the 95th; %d MB" % [card, w if w != "" else "plain", L.size(), most, ms[75], ms[142], OS.get_static_memory_usage() / 1048576])
+			if M._arg("more") == "1":
+				await _cost_more(card)
 	W.force = id

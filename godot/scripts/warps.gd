@@ -17,6 +17,10 @@ static var word := ""
 ## (the checks: a dice of their own)
 static var dice: RandomNumberGenerator = null
 const Lay := preload("res://scripts/warps_lay.gd")
+const Folk := preload("res://scripts/warps_folk.gd")
+## (FEUD: the two kinds, while that warp is `here`; BOUNTY: its marked ones)
+static var kinds: Array = []
+static var _bounty = null
 const FROM := 6
 ## (SIEGE: strongholds on the floor, its own among them)
 const HOLDS := 3
@@ -29,7 +33,7 @@ const UNFIT := ["tusk"]
 const ALL := {
 	"chains": {"name": "CHAINS", "meet": "chained", "not_on": ["mooring"],
 		"does": "Every rare and champion enemy on the floor is a Chained Foe. A Chained Foe has 100% more life and stands still until you break the chains.",
-		"gives": "Every Chained Foe you free and defeat leaves 1 rune.",
+		"gives": "A pack leaves 1 rune once you free and defeat every Chained Foe in the pack.",
 		"line": "Every rare and champion enemy is a Chained Foe"},
 	"toll": {"name": "TOLL", "meet": "bells",
 		"does": "The Muffled Bell stands near your arrival and 8 bells stand beside the way to the boss. Strike the Muffled Bell, then strike all 8 bells in time. Enemies rise out of the grey mist until then.",
@@ -60,6 +64,18 @@ const ALL := {
 		"does": "Every enemy on the floor fights with the power of the %s rune. Only the boss and the crowds do not.",
 		"gives": "An ordinary enemy leaves a rune 6 times as often, and every rune is %s.",
 		"line": "Every enemy but the boss and the crowds fights with the power of %s"},
+	"runaways": {"name": "RUNAWAYS",
+		"does": "8 enemies on the floor are Runaways. A Runaway carries a sack of loot and never attacks. A Runaway runs from you for 4 seconds, then stands still for 2 seconds. A Runaway has 200% more life.",
+		"gives": "Each Runaway you defeat leaves 2 pieces of gear and some gold.",
+		"line": "8 Runaways carry sacks of loot and run from you"},
+	"bounty": {"name": "BOUNTY",
+		"does": "3 enemies beside the way to the boss have a bounty. Each enemy with a bounty has 100% more life.",
+		"gives": "Defeat all 3 enemies with a bounty and a chest appears. The chest holds 3 rare items and 9 runedust.",
+		"line": "3 enemies beside the way to the boss have a bounty"},
+	"feud": {"name": "FEUD",
+		"does": "Two kinds of enemies on the floor fight each other. An enemy you hit fights you for 5 seconds. Each enemy of the two kinds has 50% more life. The crowds fight only you.",
+		"gives": "Each enemy of the two kinds leaves gear 3 times as often, even when another enemy defeats that enemy.",
+		"line": "Two kinds of enemies fight each other"},
 }
 
 
@@ -189,6 +205,8 @@ static func knows(main, w: String) -> bool:
 ## (main.gd _build, before anything of the floor is laid) Which warp this place is under.
 static func enter(main, where: String) -> void:
 	here = ""
+	kinds = []
+	_bounty = null
 	if not WARPS or not where.begins_with("floor") or not (main.PortalRun.active(main) or force != ""):
 		return
 	if force != "":
@@ -202,6 +220,8 @@ static func enter(main, where: String) -> void:
 
 
 static func line() -> String:
+	if here == "feud" and kinds.size() == 2:
+		return "FEUD: Every %s and every %s fight each other" % kinds.map(func(k): return str(preload("res://scripts/who_lives.gd").kinds().get(k, {}).get("def", {}).get("name", k)).trim_prefix("The ").trim_prefix("Your "))
 	return "%s: %s" % [ALL[here]["name"], text(here, "line", word)] if here != "" else ""
 
 
@@ -215,17 +235,64 @@ static func dealt(main, mdata: Dictionary) -> void:
 		"champions":
 			Lay.champions(main, mdata)
 		"chains":
+			var runes := {}
 			for m in mdata["monsters"]:
 				if not _rare(m):
 					continue
-				# (TWICE THE LIFE, as the chained rare has; and a rune for everyone who carried none: his first word)
+				# (TWICE THE LIFE, as the chained rare has)
 				for k in ["life", "maxLife"]:
 					m[k] = roundf(float(m[k]) * CHAINED_LIFE)
+				# (one rune a pack, shown over each of its Chained Foes: pack_done)
 				if (m.get("carries", []) as Array).is_empty() and not (m.get("words", []) as Array).is_empty():
 					m["carries"] = [m["words"][0]]
+				var pack := int(m.get("packId", -1))
+				if pack >= 0 and runes.has(pack):
+					m["carries"] = [runes[pack]]
+				elif not (m["carries"] as Array).is_empty():
+					m["carries"] = [m["carries"][0]]
+					runes[pack] = m["carries"][0]
 
 
 const CHAINED_LIFE := 2.0
+
+
+## (loot.gd on_kill) Whether `m` leaves what it carries: on a floor of CHAINS a Chained Foe only as the last of its pack's.
+static func pack_done(main, m) -> bool:
+	if here != "chains" or m.boss or not (m.elite or m.champion) or int(m.pack_id) < 0:
+		return true
+	return not main._monsters.list.any(func(o): return is_instance_valid(o) and o != m and not o.dead and int(o.pack_id) == int(m.pack_id) and (o.elite or o.champion) and not o.boss)
+
+
+## (main.gd _build, who lives there settled, before the floor's foes stand)
+static func settled(main, mdata: Dictionary, files: String) -> void:
+	if here == "feud":
+		kinds = Folk.feud(main, mdata, files)
+
+
+## (main.gd _build, the packs and the crowds laid)
+static func laid(main, mdata: Dictionary) -> void:
+	match here:
+		"champions":
+			Lay.more_champions(main, mdata)
+		"runaways":
+			Folk.runaways(main, main._monsters)
+		"bounty":
+			_bounty = Folk.bounty(main, main._monsters)
+			main._place.add_child(_bounty)
+		"feud":
+			main._place.add_child(Folk.sides(main, main._monsters, kinds))
+
+
+## (floor_keep.gd) Where the chest of BOUNTY stands, INF: nowhere yet; and the chest put back.
+static func bounty_at(_main) -> Vector2:
+	return _bounty.at if here == "bounty" and _bounty != null and is_instance_valid(_bounty) else Vector2.INF
+
+
+static func bounty_back(at) -> void:
+	if here == "bounty" and _bounty != null and is_instance_valid(_bounty):
+		_bounty.count()
+		if at is Array:
+			_bounty.lay_chest(Vector2(float(at[0]), float(at[1])))
 
 
 ## One of a floor's rares or champions (never its boss).

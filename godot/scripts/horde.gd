@@ -217,6 +217,9 @@ static func lay(main_, monsters, map_, seed: int) -> void:
 		var xp: float = h._turn_packs(rng)
 		await Ahead.breath("the packs turned")
 		await Ahead.aside(h._plan.bind(kind, rng))
+		# (THE WARP CHAMPIONS: no crowds; where they would have come, champions: warps_lay.gd)
+		if main_.Warps.here == "champions":
+			h.crowds = []
 		h._purses(xp)
 		h._make_seats(kind)
 

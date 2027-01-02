@@ -939,7 +939,8 @@ func on_kill(m) -> void:
 	# (whatever else it leaves, a monster that carried a word gives it up: the boss's too. None before the ring is lit. THE CHAINED
 	# RARE's always, freed and killed: on an endless level's floor 1 too, where nothing else gives one up: chained_rare.gd)
 	if words_fall() or m.get("chained") == 2:
-		for w in m.carries:
+		# (THE WARP CHAINS: one rune a pack, as its last Chained Foe falls: warps.gd pack_done)
+		for w in (m.carries if main == null or main.Warps.pack_done(main, m) else []):
 			_word(at, drop_ok(str(w)))
 		# (GREED on it: it carried better loot, an extra item of a hoard's luck)
 		if m.has_method("word_share") and m.word_share("greed") > 0.0:
@@ -1034,6 +1035,8 @@ func on_kill(m) -> void:
 		# (THE PORTAL RUN: as much from the boss of a level from 6 on that has no stronghold: portal_run.gd leaves_dust)
 		if FLESH_DUST and main != null and main.quest610 != null and (str(m.kind) == "fleshmancer" or main.PortalRun.leaves_dust(main)):
 			main.quest610.drop_dust(at, int(Words.data()["melds"]["tune"]["fleshmancerDust"]), DUST_WAIT if m.h2 == null or not m.h2.has_method("end_secs") else m.h2.end_secs() + 0.4)
+	elif m.rarity == "runaway":
+		main.Warps.Folk.sack(self, at)
 	elif m.champion and m.rarity == "warped":
 		# (THE WARP CHAMPIONS, warps_lay.gd: one of a whole floor of them)
 		if randf() < 0.5:
@@ -1061,7 +1064,7 @@ func on_kill(m) -> void:
 			_gold(at, randi_range(3, 8) * p)
 		# (the words burned into the dungeon at the Rim's gate: 30% likelier items and words for each, game.ts dropLoot `bonus`)
 		var bonus: float = 1.0 + 0.3 * (main.burned_weight() if main != null else 0.0)
-		if randf() < 0.04 * bonus * thin:
+		if randf() < 0.04 * bonus * thin * (main.Warps.Folk.FEUD_GEAR if m.get("warped_by") is Object and main.Warps.here == "feud" else 1.0):
 			_item(at, 0)
 		if randf() < 0.06 * thin:
 			_orb(at)

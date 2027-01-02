@@ -244,6 +244,42 @@ static func champions(main, mdata: Dictionary) -> void:
 	mdata["monsters"] = (mdata["monsters"] as Array).filter(func(m): return not gone.has(int(m["id"])))
 
 
+## MORE OF THEM ALONG THE WAY TO THE BOSS, for the crowds that do not come: PACKS packs of PACK, one after another, each one like a champion the floor has.
+const PACKS := 14
+const PACK := 5
+
+
+static func more_champions(main, mdata: Dictionary) -> int:
+	var monsters = main._monsters
+	var way := road(monsters, main.map)
+	var like: Array = (mdata["monsters"] as Array).filter(func(m): return str(m.get("rarity", "")) == WARPED and int(m.get("packId", -1)) >= 0 and m.get("row") == null \
+		and not (m.get("a1") is Dictionary and (int(m["a1"].get("bed", 0)) != 0 or m["a1"].get("partner") != null)))
+	if way.size() < 40 or like.is_empty():
+		return 0
+	var rng := _dice(main, "more champions")
+	var taken := {}
+	for m in monsters.list:
+		taken[Vector2i((m.world / CELL).floor())] = m.world
+	var boss := _boss_at(main)
+	var n := 0
+	for k in PACKS:
+		var c: Vector2 = way[int(lerpf(18.0, way.size() - 14.0, (k + 0.5) / PACKS))]
+		if c.distance_to(boss) < 15.0:
+			continue
+		for i in PACK:
+			var d: Dictionary = (like[rng.randi_range(0, like.size() - 1)] as Dictionary).duplicate(true)
+			var at = _room_by(main.map, c, float(d["r"]), taken, rng)
+			if at == null:
+				continue
+			taken[Vector2i((at / CELL).floor())] = at
+			d["carries"] = []
+			var m = monsters.call_up_as(d, at, 8800 + k, Vector2.from_angle(rng.randf() * TAU), true)
+			if m != null:
+				m.state = "sleep"
+				n += 1
+	return n
+
+
 const WARPED := "warped"
 ## (loot.gd on_kill) What one of them leaves: gear so often, against a plain enemy's 4 in 100.
 const GEAR := 0.16

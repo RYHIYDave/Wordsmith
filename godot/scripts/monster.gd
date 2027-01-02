@@ -85,6 +85,7 @@ const ChainAnew := preload("res://scripts/chained_anew.gd")
 ## (THE CHAINED FOE MADE PLAIN: his slip's lettering, and the iron line under it)
 const CHAIN_TEXT := Color("#f2eee6")
 const CHAIN_EDGE := Color("#9a98a8")
+const WARP_EDGE := Color("#ffd24a")
 const Stoker := preload("res://scripts/stoker.gd")
 const StokerAnew := preload("res://scripts/stoker_anew.gd")
 const Fleshmancer := preload("res://scripts/fleshmancer.gd")
@@ -573,6 +574,9 @@ var say_beside := 44.0
 var _say_kept := {}
 ## (FLOOR 6 LONGER, THE CARVERS' FLOOR: "loose" or "held" for a half-cut golem (held: stuck in the wall, no pace, till torn free),
 ## "foreman" for the foreman, "bed" for the rubblings at the cutting bed's foot: act1/quarry_carvers.gd; "" elsewhere)
+## (WARPS: how it goes about on a floor of RUNAWAYS, BOUNTY or FEUD, warps_folk.gd; another enemy gave it its last blow)
+var warped_by = null
+var by_foe := false
 var carvers := ""
 ## (who_lives.gd: the kind whose place he has, and that one's size: his own strength is that one's)
 var stood := ""
@@ -952,6 +956,12 @@ func step(dt: float, hero) -> void:
 		return
 	# (SMOKE FAIR: how long it has been lost to his smoke, the breather's clock: lost_way)
 	cw_lost_t = cw_lost_t + dt if cw_lost else 0.0
+	# (A WARP'S OWN, warps_folk.gd: one that runs, one that fights another enemy)
+	if warped_by != null and state != "sleep" and state != "rise" and hero != null and warped_by.step(self, dt, hero):
+		_place()
+		_show()
+		_redraw()
+		return
 	# (the Headsman, awake: his own prowl and acts)
 	if h2 != null and state != "sleep" and state != "rise":
 		h2.step(self, dt, hero)
@@ -3127,7 +3137,7 @@ func _die() -> void:
 		mgr.boss_at = world
 	# (FLOORS 6 TO 10'S WORDS, game.ts kill: what the words of the move that killed it add, the hero's; and VOLATILE, on it, it
 	# goes off after a short warning, of its element and none of its words (a minion, of its leader's Volatile, at half))
-	if mgr.hero != null and is_instance_valid(mgr.hero) and mgr.hero.has_method("killed"):
+	if mgr.hero != null and is_instance_valid(mgr.hero) and mgr.hero.has_method("killed") and not by_foe:
 		mgr.hero.killed(self)
 		# (and his word on a big kill: game.ts quip, speech.gd)
 		if mgr.main != null and mgr.main._speech != null:
@@ -3767,7 +3777,7 @@ func _shows_over() -> bool:
 	# (nothing of one hidden, as an inkling going about as a pool of ink is, not its bar nor its name: render.ts `hidden`)
 	if dead or not seen or not _sprite.visible or boss and carries.is_empty() or state == "rise":
 		return false
-	return bar_up() or named() or altar_named() or ((elite or boss) and not carries.is_empty()) or _crest()
+	return bar_up() or named() or altar_named() or (warped_by != null and warped_by.slip != "") or ((elite or boss) and not carries.is_empty()) or _crest()
 
 
 ## THE CRESTS THAT READ (the places helper's find, floors 17 to 19, 14 Dec 2026): every one of a touched pack wore its royal's
@@ -3842,6 +3852,13 @@ func _draw_over(c: CanvasItem) -> void:
 		c.draw_rect(Rect2(-floorf(lw / 2.0) - 3.0, ly - 2.0, lw + 6.0, 9.0), INK)
 		c.draw_rect(Rect2(-floorf(lw / 2.0) - 3.0, ly + 7.0, lw + 6.0, 1.0), CHAIN_EDGE)
 		PF.draw(c, label, 0.0, ly, CHAIN_TEXT, {"align": "center", "font": "small"})
+	# (THE WARPS RUNAWAYS AND BOUNTY: a slip of the same kind, who it is: warps_folk.gd)
+	if warped_by != null and warped_by.slip != "":
+		var sw := PF.width(warped_by.slip, "small")
+		var sy := roundf(-_head() - 15.0 - lift) - 24.0 if (elite or boss) and not carries.is_empty() else y - (19.0 if named() else 11.0)
+		c.draw_rect(Rect2(-floorf(sw / 2.0) - 3.0, sy - 2.0, sw + 6.0, 9.0), INK)
+		c.draw_rect(Rect2(-floorf(sw / 2.0) - 3.0, sy + 7.0, sw + 6.0, 1.0), WARP_EDGE)
+		PF.draw(c, warped_by.slip, 0.0, sy, CHAIN_TEXT, {"align": "center", "font": "small"})
 	if (elite or boss) and not carries.is_empty() and mgr.loot != null and mgr.loot.sheet != null and not _badges_hidden():
 		var top := roundf(-_head() - (6.0 if boss else 15.0) - lift) - _room_lift()
 		var bob := roundf(sin(Time.get_ticks_msec() / 1000.0 * 3.0 + id) * 1.5)

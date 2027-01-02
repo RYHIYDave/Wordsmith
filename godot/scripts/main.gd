@@ -3449,14 +3449,16 @@ func _build(where: String, arrive: String) -> void:
 		WhoLives.settle(mdata, files_of(where), visit_seed)
 		if Warps.here == "oneword":
 			Warps.Lay.one_word(self, mdata, Warps.word)
+		Warps.settled(self, mdata, files_of(where))
 		await monsters.load_floor(dir + "/monsters.json", MONSTER_DIR, mdata, held)
 		if Warps.here == "oneword":
 			Warps.Lay.plain_one(monsters, mdata)
 		await Ahead.breath("the monsters")
 		# (HORDES: the floor's crowds laid out along the way, their share taken from its packs: horde.gd)
 		loot.thin = 1.0
-		if Horde.HORDES and where.begins_with("floor") and Warps.here != "champions":
+		if Horde.HORDES and where.begins_with("floor"):
 			await Horde.lay(self, monsters, map, visit_seed)
+		Warps.laid(self, mdata)
 		_chained_mdata = mdata
 		floor_mdata = mdata
 		await Ahead.breath("the crowds")

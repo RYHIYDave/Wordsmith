@@ -483,6 +483,9 @@ func _held(dt: float) -> void:
 		if main.daily != null:
 			loot.say("%s is held in chains. Break the chains to fight, or walk on." % m.title, MSG_WORD)
 			return
+		if taken:
+			loot.say("%s is a Chained Foe. Free and defeat every Chained Foe in the pack of %s, and the pack leaves the %s rune." % [m.title, m.title, str(Words.word(bonus)["name"]).to_upper()], MSG_WORD)
+			return
 		loot.say("%s is held in chains and carries the word %s. Break the chains and kill %s to take the word, or walk on." % [m.title, str(Words.word(bonus)["name"]).to_upper(), m.title], MSG_WORD)
 	# HIS HEAVE: now and then, while he sees the hero, he throws himself at his chains toward him
 	if _heave > 0.0:

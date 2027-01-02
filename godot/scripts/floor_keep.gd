@@ -76,6 +76,9 @@ static func of(main) -> Dictionary:
 		foes.append([q[0], 1, snappedf(m.world.x, 0.01), snappedf(m.world.y, 0.01), snappedf(float(m.life) / maxf(1.0, float(m.max_life)), 0.001), 0 if m.state == "sleep" else 1])
 	k["foes"] = foes
 	# (HORDES: the crowds he has put down)
+	# (THE WARP BOUNTY: where its chest stands)
+	if main.Warps.bounty_at(main) != Vector2.INF:
+		k["bounty"] = [main.Warps.bounty_at(main).x, main.Warps.bounty_at(main).y]
 	if main._monsters.horde != null:
 		k["hordes"] = main._monsters.horde.done()
 	if not boss_up and main._monsters.boss_fell:
@@ -242,6 +245,7 @@ static func put_back(main, k: Dictionary) -> void:
 	if lost > 0:
 		push_warning("A FLOOR PICKED UP: %d of its foes not found again on %s" % [lost, main.place])
 	main.set_meta("keep_lost", lost)
+	main.Warps.bounty_back(k.get("bounty"))
 	# --- what is open and what is broken
 	for i in k.get("props", []):
 		if int(i) >= map.props.size():
