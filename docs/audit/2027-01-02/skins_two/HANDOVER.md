@@ -8,12 +8,16 @@ Branch art/skins-two, on art/necromancer-two-mends 4914f1cca (main ac576246a is 
 - HANDS, BLOWS, REACH are as they were. Where his hands lie on gun and scythe through every move: `tools/first/skins_two_hands.ts` (the scythe: never nearer than 30 to the blade; the gun: 16 to 36 along it, mostly 28).
 - THE DEMON: his three named pairs were told only by colour on the new figure. Now each has a thing of its own at wrists and horns, in the inks of his blades, plates and straps, so the game's own colours of their kind (`more.kinds`) go on it too.
 
+- THE GLADIATOR'S AND THE CANNONEER'S TEN ARE DRAWN AFTER THE BAG'S PICTURES (the dispatcher's word of 19:06 UTC; uniques_built/sheet_gladiator_cannoneer.png on feat/uniques-last-three, looked at as of f8cd36d5d), with the three
+  changes ordered there taken in: Bear Hug an iron bear's head, Swivel Gun on an iron fork with a grooved ring, Ninepins one plain black ball. My own first ten are in 3991bd089. The Necromancer's six go first, the bag follows them.
+
 ## Weak
-- BEAR HUG from the side can be taken for a fist in a leather glove; from before it is two paws round the mouth. A bear's head on it was tried: it looked like a toy, so it went.
-- LEAKY KEG: the falling powder can be taken for a thin chain in a still.
-- OLD GUARD: the skulls are about nine dots each; small on a phone.
-- UPROAR's spearhead reaches 7 dots farther than his plain sword (34 against 27); what it hits is as before.
-- What hangs (net, ribbons, chain, powder, rags) is worked out from one picture to the next; not yet seen moving.
+- BEAR HUG: from the side the head is small and its laid-back ears can be taken for hair; from before it is a fanged head.
+- SWIVEL GUN: the ring under the fork is seen edge on; it can be taken for a foot or a handle. UPROAR: at the game's size the lion is a spiky lump of gold; its eyes and fangs are two or three dots.
+- BIG MOUTH has no barrel lid in its mouth as the bag's picture has: it would lie before the light of each shot. TO THE DEATH's shackle has three spikes on its outer side, not a ring of them (that was a cog).
+- NINEPINS and GHOST SHIP stand 16 to 19 dots over the gun: the likeliest to touch his chest, beard or arm in some move.
+- LEAKY KEG: the falling powder can be taken for a thin chain in a still. OLD GUARD: the skulls are about nine dots each.
+- What hangs (net, shackle, cloth, powder, rags) is worked out from one picture to the next; not yet seen moving.
 - NOT LOOKED AT: whether any of it goes through body or floor in every move and from all eight sides. To be measured before the bake.
 
 ## Next, after the word
