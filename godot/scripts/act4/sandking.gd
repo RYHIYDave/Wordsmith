@@ -65,9 +65,10 @@ static var _acts: Array = []
 static var _art = null
 
 
-## (the king with an army about him is another day's: art/desert-king-army 0a0984577)
+## THE KING WITH HIS ARMY (act4/sandking_army.gd), its switch on (`--kingarmy=1`); null, off: the king as he is here.
 static func army():
-	return null
+	var A = load("res://scripts/act4/sandking_army.gd")
+	return A if SANDKING_ON and A.KING_ARMY else null
 
 
 ## (for the checks: the times a move was ready to begin and waited for its pictures, and the longest, seconds)

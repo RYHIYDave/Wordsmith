@@ -62,6 +62,11 @@ static func files(where: String) -> String:
 
 
 static func open(which: String, dir: String):
+	# (the king of the dunes with an army about him, off till the owner has seen it: `--kingarmy=1`)
+	if "--kingarmy=1" in OS.get_cmdline_user_args():
+		var KA = load("res://scripts/act4/sandking_army.gd")
+		KA.KING_ARMY = true
+		_held.append(KA)
 	for h in HANGS[which]:
 		var F = load("res://scripts/" + h[0])
 		F.set(h[1], true)

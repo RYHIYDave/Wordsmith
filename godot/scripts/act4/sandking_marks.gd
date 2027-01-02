@@ -8,10 +8,9 @@
 extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
-const DEEP := Color("#7a1058")
-const PINK := Color("#c0206a")
-const HOT := Color("#ff4f8a")
-const GOLD := Color("#ffd27a")
+const DARK := Color("#5c3a4a")
+const SHADE := Color("#a8764e")
+const LIGHT := Color("#ffe9b0")
 
 
 static func gone(_P, _p: Dictionary) -> void:
@@ -56,52 +55,32 @@ static func draw(P, p: Dictionary) -> void:
 	var k := clampf(float(p["t"]) / maxf(0.05, float(p.get("lead", 1.0))), 0.0, 1.0)
 	var c := Vector2(p["x"], p["y"])
 	var f := Vector2(p["fx"], p["fy"])
-	var pulse := 0.5 + 0.5 * sin(float(p["t"]) * (10.0 + 14.0 * k))
 	match str(p["a1"]):
 		"sandking:disc":
 			var r := float(p["r"])
-			_fill(P, _round(P, c, r), 0.2 + 0.24 * k)
-			if k > 0.03:
-				_fill(P, _round(P, c, r * k), 0.3)
-			_edge(P, _round(P, c, r), k, pulse)
-			_edge(P, _round(P, c, r * 0.32), k, pulse)
+			_boil(P, p, c - Vector2(r, r), c + Vector2(r, r), 0.44, func(w: Vector2) -> float: return minf(1.0, k * 1.5) if w.distance_to(c) < r else 0.0)
 		"sandking:lane":
-			var side := Vector2(-f.y, f.x) * float(p["half"])
-			var a := c + f * float(p["from"])
-			var b := c + f * float(p["to"])
-			_fill(P, _strip(P, a, b, side), 0.2 + 0.24 * k)
-			if k > 0.03:
-				_fill(P, _strip(P, a, a.lerp(b, k), side), 0.3)
-			_edge(P, _strip(P, a, b, side), k, pulse)
-			# (barbs along it, the way it goes)
-			var n := int(a.distance_to(b) / 1.1)
-			for i in n:
-				var q := a + f * (0.7 + i * 1.1)
-				var col := GOLD if float(i) / n < k else HOT
-				for s in [-0.5, 0.5]:
-					P.draw_line(on(P, q + side * s), on(P, q + f * 0.42), Color(col, 0.95), 4.0)
+			# (it runs from him to where the blow ends)
+			var side := Vector2(-f.y, f.x)
+			var from := float(p["from"])
+			var to := float(p["to"])
+			var half := float(p["half"])
+			var a := c + f * from
+			var b := c + f * to
+			var out := Vector2(half, half)
+			_boil(P, p, a.min(b) - out, a.max(b) + out, 0.46, func(w: Vector2) -> float:
+				var v := w - c
+				var along := v.dot(f)
+				if absf(v.dot(side)) > half or along < from or along > to:
+					return 0.0
+				return clampf((k * 1.5 - (along - from) / (to - from)) * 3.0, 0.12, 1.0))
 		"sandking:ring":
+			# (close in is safe: there the sand lies still)
 			var r0 := float(p["from"])
 			var r1 := float(p["to"])
-			var outer := _round(P, c, r1, 64)
-			var inner := _round(P, c, r0, 64)
-			var n := outer.size()
-			for i in n:
-				var j := (i + 1) % n
-				var lit := float(i) / n < k
-				var quad := PackedVector2Array([outer[i], outer[j], inner[j], inner[i]])
-				if not Geometry2D.triangulate_polygon(quad).is_empty():
-					P.draw_colored_polygon(quad, Color(PINK if lit else DEEP, 0.36 if lit else 0.2))
-			_edge(P, outer, k, pulse)
-			_edge(P, inner, k, pulse)
-			# (close in is safe: arrows inward, on the hero's side)
-			if P.hero != null:
-				var d: Vector2 = (P.hero.world - c).normalized()
-				for i in 3:
-					var q := c + d * (r0 + 1.6 - 0.55 * i - 0.3 * fmod(float(p["t"]) * 2.0, 1.0))
-					var s2 := Vector2(-d.y, d.x) * 0.36
-					P.draw_line(on(P, q + s2 + d * 0.3), on(P, q), Color(GOLD, 0.95), 4.0)
-					P.draw_line(on(P, q - s2 + d * 0.3), on(P, q), Color(GOLD, 0.95), 4.0)
+			_boil(P, p, c - Vector2(r1, r1), c + Vector2(r1, r1), 0.85, func(w: Vector2) -> float:
+				var d := w.distance_to(c)
+				return 0.0 if d < r0 or d > r1 else clampf(k * 1.6, 0.15, 1.0))
 		"sandking:pit":
 			var fade := minf(1.0, float(p["t"]) / 0.4) * minf(1.0, maxf(0.0, float(p["dur"]) - float(p["t"])) / 0.4)
 			var reach := float(p["r"])
@@ -127,27 +106,34 @@ static func _round(P, c: Vector2, r: float, n := 40, wob := 0.0, seed := 0.0) ->
 	return out
 
 
-static func _strip(P, a: Vector2, b: Vector2, side: Vector2) -> PackedVector2Array:
-	var n := maxi(1, int(a.distance_to(b)))
-	var out := PackedVector2Array()
-	for i in n + 1:
-		out.append(on(P, a.lerp(b, float(i) / n) + side))
-	for i in n + 1:
-		out.append(on(P, b.lerp(a, float(i) / n) - side))
-	return out
-
-
-static func _fill(P, pts: PackedVector2Array, a: float) -> void:
-	if not Geometry2D.triangulate_polygon(pts).is_empty():
-		P.draw_colored_polygon(pts, Color(PINK, a))
-
-
-## The edge: a dark line, and on it a bright broken one, going from pink to gold.
-static func _edge(P, pts: PackedVector2Array, k: float, pulse: float) -> void:
-	var line := pts.duplicate()
-	line.append(pts[0])
-	P.draw_polyline(line, Color(DEEP, 0.85), 6.0)
-	var col := HOT.lerp(GOLD, k * k * (0.6 + 0.4 * pulse))
-	for i in line.size() - 1:
-		if i % 3 != 2:
-			P.draw_line(line[i], line[i + 1], col, 3.0)
+## THE SAND ITSELF SAYS WHERE HE STRIKES, never a shape drawn on it (the owner's rule for every boss's fight): it sinks dark in torn patches and hops up in
+## clods, higher and quicker till the blow is there. `how`: how much of it at a place of the ground, 0 none; `step`, tiles from one clod to the next.
+static func _boil(P, p: Dictionary, lo: Vector2, hi: Vector2, step: float, how: Callable) -> void:
+	var t := float(p["t"])
+	var near: Vector2 = P.hero.world if P.hero != null else (lo + hi) / 2.0
+	var big := clampf(step / 0.46, 1.0, 1.6)
+	var hops: Array = []
+	for iy in range(floori(lo.y / step), ceili(hi.y / step) + 1):
+		for ix in range(floori(lo.x / step), ceili(hi.x / step) + 1):
+			var h := absi(hash(Vector2i(ix, iy)))
+			var w := Vector2(ix + 0.5 + (h % 97) / 97.0 * 0.8 - 0.4, iy + 0.5 + (h / 97 % 89) / 89.0 * 0.8 - 0.4) * step
+			if absf(w.x - near.x) + absf(w.y - near.y) > 30.0:
+				continue
+			var k: float = how.call(w)
+			if k <= 0.0:
+				continue
+			var q := (on(P, w) / 2.0).round() * 2.0
+			var wide := roundf((9.0 + h % 9) * big * (0.5 + 0.5 * k)) * 2.0
+			P.draw_rect(Rect2(q.x - wide / 2.0, q.y - 4.0, wide, 8.0), Color(DARK, 0.5 * k))
+			P.draw_rect(Rect2(q.x - wide / 2.0 + 6.0, q.y - 8.0, wide - 12.0, 16.0), Color(DARK, 0.5 * k))
+			if h % 5 < 3:
+				hops.append([q, k, h])
+	for o in hops:
+		var h: int = o[2]
+		var k: float = o[1]
+		var q: Vector2 = o[0]
+		var up := absf(sin(t * (7.0 + 7.0 * k) + h % 63)) * k * (10.0 + h % 17) * big
+		var s := (2.0 + h % 3) * 2.0 * (1.0 if big < 1.3 else 1.5)
+		q.y = roundf((q.y - up) / 2.0) * 2.0
+		P.draw_rect(Rect2(q.x - s, q.y - s, s * 2.0, s * 1.5), SHADE)
+		P.draw_rect(Rect2(q.x - s, q.y - s - 2.0, s * 1.5, s), LIGHT)
