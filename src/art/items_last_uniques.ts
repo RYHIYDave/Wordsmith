@@ -106,9 +106,9 @@ function laurelwreath(s: Smith): void {
   s.plate(f, red, [[-2.9, 2.6], [2.9, 2.6], [3.2, -2], [-3.2, -2]], 1, 7.6, 4);
 }
 
-/** SAND SANDALS: a soldier's sandal seen from the side, open at the toe, its thongs to the ankle, sand flying off its heel. */
+/** SAND SANDALS: a soldier's sandal seen from the side, open at the toe, its thongs to the ankle. */
 function sandsandals(s: Smith): void {
-  const f = frame(8, 4, -3), hide = s.mat(LEATHER, { gain: 1.8 }), sole = s.mat(OAK, { gain: 1.7 }), brass = s.metal(BRASS), sand = s.told(GOLD), skin = s.told(DARKHIDE);
+  const f = frame(8, 4, -3), hide = s.mat(LEATHER, { gain: 1.8 }), sole = s.mat(OAK, { gain: 1.7 }), brass = s.metal(BRASS), skin = s.told(DARKHIDE);
   s.tone(f, skin, [[-9, 13], [1.4, 13], [2.6, 3], [9, -3.4], [13, -8.6], [-10, -8.6], [-10, 0]], 0, 0.4, 'in');
   // the sole: thick, nailed, turned up a little before
   s.plate(f, sole, [[-12, -7.6], [6, -8], [17, -6.6], [18.4, -8.6], [15, -12.4], [-10.4, -12.4], [-12.6, -10.6]], 1.1, 4, 0);
@@ -119,9 +119,6 @@ function sandsandals(s: Smith): void {
   // across: three round the ankle, three down the foot
   thong(-10, 12.4, 1.4, 12.8, 1.3, 5.4); thong(-10.2, 7, 1.8, 7.8, 1.1, 5.4); thong(-10.4, 1.4, 2.2, 3, 1.1, 5.4); thong(-3.4, -7.4, 4.6, 1, 1.1, 5); thong(3, -7.6, 8.6, -2.6, 1.1, 5); thong(8.4, -7.6, 11.8, -5.4, 1, 5);
   s.plate(f, brass, poly(6, 2, 2, 1.4, 12.8), 0.6, 7, 5.4);
-  // the sand: torn off the heel, thick low down and thin above, single grains out of it
-  for (const [a, L, w, t] of [[172, 11, 3, 3], [156, 8, 2.6, 4]] as const) s.tone(frame(a, -7.4, -16), sand, [[0, 0.6], [L * 0.5, w * 0.5], [L, 0.2], [L * 0.6, -w * 0.4], [0, -0.8]], t, 1 + t * 0.1, 'sand');
-  const g = frame(0, -11, -14); for (const [x, y, r, t] of [[-1, 4, 1.3, 5], [-4.4, 2.6, 1.5, 4], [-7.4, 5.4, 1.2, 5], [-3, 8, 1.1, 5], [-8.6, 1.4, 1.3, 3], [-6, 10.4, 1, 4], [-10.4, 8.4, 1, 5], [-1, 11.6, 0.9, 4]] as const) s.tone(g, sand, poly(4, r, r, x, y), t, 2, 'grain');
 }
 
 /** LUCKY SASH: a red sash tied in a broad knot, its ends hanging, a worn coin of the arena on it. */
@@ -158,19 +155,23 @@ function muzzle(s: Smith, x: number, y: number, deg: number, rx: number, ry: num
   return f;
 }
 
-/** BEAR HUG: a cannon with the head of a bear: its jaws are the muzzle, its two paws hold it from below. */
+/** BEAR HUG: a cannon whose muzzle is an iron bear's head, forged on: ears laid back, a heavy brow, long fangs round the bore; two iron paws clasp the barrel. */
 function bearhug(s: Smith): void {
-  const f = frame(40, -3.4, -4.4), iron = s.metal(GUN, { gain: 1.7, lift: -0.27 }), brass = s.metal(BRASS), fur = s.mat(FUR, { gain: 1.8 }), tan = s.mat(CORD, { gain: 1.7 }), claw = s.told(BONE), dark = s.told(INK);
+  const f = frame(40, -3.4, -4.4), dark = ramp7('#0a0a1c', '#181a34', '#2a2d50', '#434868', '#666c8a', '#9aa2b8', '#e6ecf2'), iron = s.metal(GUN, { gain: 1.7, lift: -0.27 }), black = s.metal(dark, { gain: 1.8, lift: -0.12 }), brass = s.metal(BRASS), claw = s.told(BONE), ink = s.told(INK), lit = s.told(LIGHT, true);
   turnedOn(s, f, s.mat(CORD), [[-22, 1.8], [-21, 2.6], [-16, 2.6]]); turnedOn(s, f, iron, [[-17, 4], [-15.4, 7.8], [-11, 9], [2, 8.6], [10, 8]], 12); for (const q of [-12.6, 3]) turnedOn(s, f, brass, [[q - 1.3, 8.4], [q - 1.2, 10], [q + 1.2, 10], [q + 1.3, 8.4]], 12);
-  // the head, looking this way: ears, brow, the broad ring of its jaws
-  const h = frame(-6, 8, 7.4, 0, 0.84);
-  for (const g of [1, -1]) { s.plate(h, fur, mirror(poly(9, 4.4, 4.4, 9, 9.4), g), 1.2, 8, 4); s.plate(h, tan, mirror(poly(7, 2.3, 2.3, 8.8, 9), g), 0.5, 8.8, 7.6, -0.08); }
-  s.plate(h, fur, [[-13, 1], [-11, 7.6], [-5, 11.8], [5, 11.8], [11, 7.6], [13, 1], [12, -6], [7, -11.4], [-7, -11.4], [-12, -6]], 2.8, 10, 4);
-  s.plate(h, brass, poly(14, 8.4, 7.6, 0, -3), 1.1, 13, 9); s.tone(h, dark, poly(14, 6.6, 5.9, 0, -3), 0, 13.3, 'bore'); s.tone(h, s.told(GUN), [[-4.6, -4.8], [0, -3.4], [4.6, -4.8], [3, -7.4], [-3, -7.4]], 1, 13.4, 'deep');
-  for (const g of [1, -1]) { s.tone(h, claw, mirror([[2.4, 2.8], [4.9, 1.2], [3.2, -1.6]], g), 6, 13.8, 'fang'); s.tone(h, claw, mirror([[2, -8.8], [4.4, -7.4], [2.9, -5.2]], g), 5, 13.8, 'fang'); s.tone(h, dark, mirror([[3.6, 7.6], [7.4, 6.8], [6.6, 4.8], [4, 5.2]], g), 0, 10.4, 'eye'); s.tone(h, s.told(GOLD), mirror([[4.6, 6.8], [6.4, 6.4], [5.8, 5.4], [4.7, 5.6]], g), 5, 10.7, 'eye'); }
-  s.plate(h, s.mat(DARKHIDE), [[-3, 8], [3, 8], [2.2, 4.8], [-2.2, 4.8]], 0.9, 14, 10.4);
-  // the paws, one from above and one from below, clasped over the iron
-  for (const [u, g] of [[-6.6, 1], [-2, -1]] as const) { const p = frame(40, -3.4, -4.4); s.plate(p, fur, flip([[u - 3.4, 12.4], [u - 4, 6], [u - 3.8, 1], [u - 2, -1.4], [u + 2.4, -1.4], [u + 4.2, 1], [u + 4.2, 6], [u + 3.6, 12.4], [u, 14]], g), 1.6, 15.4, 11, g > 0 ? 0.05 : -0.04); for (const v of [-2.9, -0.9, 1.1, 3.1]) s.tone(p, claw, flip([[u + v - 0.95, -0.6], [u + v + 0.95, -0.6], [u + v + 0.2, -5.4]], g), g > 0 ? 6 : 5, 15.8, 'claw'); }
+  const h = frame(-8, 8, 7, 0, 0.86);
+  // (the skull: broad and flat above, cheeks hacked out in plates, the jaw square)
+  for (const g of [1, -1]) s.plate(h, black, mirror([[5.4, 9], [9.4, 13.4], [14.8, 12.4], [13.4, 7.6], [10, 5.4]], g), 1.1, 6, 2, -0.08);
+  s.plate(h, black, [[-13.4, 3], [-10.4, 9], [-4, 11], [4, 11], [10.4, 9], [13.4, 3], [14, -3], [10.4, -9.4], [5.4, -13], [-5.4, -13], [-10.4, -9.4], [-14, -3]], 2.4, 10, 4);
+  for (const g of [1, -1]) s.plate(h, black, mirror([[8.4, 2], [14.6, -1], [12.6, -7.4], [8.4, -5]], g), 1, 11.6, 8, 0.04);
+  // (the bore, long fangs above and below)
+  s.plate(h, brass, poly(12, 8.6, 7.8, 0, -4), 1.1, 13, 9); s.tone(h, ink, poly(12, 6.9, 6.2, 0, -4), 0, 13.3, 'bore');
+  for (const g of [1, -1]) { s.tone(h, claw, mirror([[2.4, 2.8], [5.8, 0.8], [3.5, -5]], g), 6, 13.8, 'fang'); s.tone(h, claw, mirror([[2.2, -11], [5, -9], [3.4, -5.4]], g), 5, 13.8, 'fang'); }
+  // (the brow: one heavy bar bent down in the middle, the eyes cold slits under it; the muzzle's ridge)
+  s.plate(h, black, [[-3, 9], [3, 9], [3.6, 3.2], [0, 1.4], [-3.6, 3.2]], 1.1, 14, 10, 0.06);
+  for (const g of [1, -1]) { s.tone(h, ink, mirror([[3, 5], [10.4, 7], [9, 2.4], [4.4, 2.2]], g), 0, 12, 'socket'); s.tone(h, lit, mirror([[4.6, 4.2], [8.8, 5.2], [7.8, 3.6], [5, 3.2]], g), 3, 12.4, 'eye'); s.plate(h, black, mirror([[1.4, 7], [11.8, 11], [12.4, 7.8], [3, 4.4]], g), 0.9, 15, 11, 0.08); }
+  // (the paws: iron, three plates each, claws over the barrel)
+  for (const [u, g] of [[-6.6, 1], [-2, -1]] as const) { s.plate(f, black, flip([[u - 3.4, 12.4], [u - 4, 6], [u - 3.8, 1], [u - 2, -1.4], [u + 2.4, -1.4], [u + 4.2, 1], [u + 4.2, 6], [u + 3.6, 12.4]], g), 1.5, 15.4, 11, g > 0 ? 0.03 : -0.06); for (const v of [8.6, 4.6]) s.tone(f, s.told(dark), flip([[u - 3.4, v], [u + 3.6, v], [u + 3.6, v - 0.8], [u - 3.4, v - 0.8]], g), 1, 15.6, 'plate'); for (const v of [-2.9, -0.9, 1.1, 3.1]) s.tone(f, claw, flip([[u + v - 0.95, -0.6], [u + v + 0.95, -0.6], [u + v + 0.2, -5.6]], g), g > 0 ? 6 : 5, 15.8, 'claw'); }
 }
 
 /** LEAKY KEG: a cannon whose breech is a powder keg with a stave stove in; black powder runs out of it and away along the floor, lit at its end. */
@@ -206,20 +207,20 @@ function bigmouth(s: Smith): void {
   for (let i = 0; i < 14; i++) { const a = (i / 14) * 2 * Math.PI + 0.2, p = (r: number, t: number): P2 => [Math.cos(t) * 8.8 * r, Math.sin(t) * 13.4 * r]; s.plate(m, teeth, [p(1.04, a - 0.17), p(1.04, a + 0.17), p(0.72, a)], 0.3, 18, 16.6); }
 }
 
-/** SWIVEL GUN: a stout iron gun in an iron fork, and round its foot the turn it takes, marked in light. */
+/** SWIVEL GUN: a stout iron gun standing twisted on its iron fork; the ring under it worn in grooves by its turning. */
 function swivelgun(s: Smith): void {
-  const f = frame(22, 0.6, 6), iron = s.metal(GUN, { gain: 1.7, lift: -0.27 }), brass = s.metal(BRASS), post = s.metal(IRON, { gain: 2.1 }), lit = s.told(LIGHT, true);
+  const f = frame(34, 1, 6.6), iron = s.metal(GUN, { gain: 1.7, lift: -0.27 }), brass = s.metal(BRASS), post = s.metal(IRON, { gain: 2.1 }), worn = s.told(SILVER), ink = s.told(INK), g = frame(0, 0.6, 0);
   cannon(s, f, iron, brass, { k: 1.04, lip: 9, hoops: [-8.6, 7.4] });
-  muzzle(s, 16.4, 12.4, 22, 3.6, 8.8, brass, 10, false);
-  // the fork: its two horns, the near one before the gun, the pin through it
-  const g = frame(0, 0.6, 0);
-  s.plate(g, post, [[-9, 10], [-6.4, 10.6], [-5.4, 2], [-2, -3.4], [-5, -5.4], [-8.6, -0.6]], 0.8, 3, 0, -0.08);
-  s.plate(g, post, [[1.4, 8.4], [6, 7.6], [6.6, 0], [3.6, -6.6], [-3.4, -7], [-2, -3.6], [1.4, 0]], 1, 12, 8); s.plate(g, brass, poly(8, 2.6, 2.6, 3.8, 5.2, 22), 1, 14, 11);
-  s.plate(g, post, [[-3.4, -5.4], [3.6, -5.4], [3, -12], [-3, -12]], 0.9, 8, 3); s.plate(g, brass, [[-4.6, -6], [4.8, -6], [4.8, -8.4], [-4.6, -8.4]], 0.8, 13, 9);
-  s.plate(g, post, [[-5, -11], [5, -11], [8.4, -15.4], [-8.4, -15.4]], 1, 9, 4);
-  const P = (a: number, r: number): P2 => [Math.cos(a) * 17 * r, -13.4 + Math.sin(a) * 5 * r], A = (i: number): number => ((130 + i * 13.4) * Math.PI) / 180;
-  for (let i = 0; i < 20; i++) { const a = A(i), b = A(i + 1), w = 0.05 + i * 0.006; s.tone(g, lit, [P(a, 1 + w), P(b, 1 + w), P(b, 1 - w), P(a, 1 - w)], i > 12 ? 5 : i > 6 ? 4 : 3, Math.sin(a) < 0 ? 10 : 0, 'turn'); }
-  const e = P(A(20), 1); s.tone(g, lit, [[e[0] + 3.4, e[1] - 2], [e[0] - 4, e[1] - 0.6], [e[0] - 0.6, e[1] + 5]], 6, 1.4, 'head');
+  muzzle(s, 15, 16.2, 34, 3.8, 8.8, brass, 10, false);
+  // the ring it turns on: a broad iron plate seen from above, three grooves ground bright into it, each worn deepest on another side
+  const P = (a: number, r: number, y = 0): P2 => [Math.cos(a) * 17.4 * r, -12.6 + y + Math.sin(a) * 6.2 * r], all = (r: number, y = 0): P2[] => Array.from({ length: 24 }, (_, i) => P((i / 24) * 2 * Math.PI, r, y));
+  s.tone(g, s.told(IRON), all(1, -3), 1, -3, 'rim'); s.tone(g, s.told(IRON), [P(Math.PI, 1), P(Math.PI, 1, -3), P(0, 1, -3), P(0, 1)], 1, -3, 'rim'); s.tone(g, s.told(IRON), all(1), 3, -2.6, 'plate'); s.tone(g, s.told(IRON), all(0.94), 2, -2.4, 'plate');
+  for (const [r, a0, n, t] of [[0.84, 200, 15, 5], [0.68, 300, 13, 4], [0.52, 160, 14, 5]] as const) for (let i = 0; i < n; i++) { const a = ((a0 + i * 12) * Math.PI) / 180, b = a + 0.22, w = 0.015 + 0.035 * Math.sin(((i + 0.5) / n) * Math.PI); s.tone(g, ink, [P(a, r + w + 0.03), P(b, r + w + 0.03), P(b, r - w - 0.03), P(a, r - w - 0.03)], 0, -2.2, 'groove'); s.tone(g, worn, [P(a, r + w), P(b, r + w), P(b, r - w), P(a, r - w)], t, -2, 'groove'); }
+  // the fork, its foot one way and its horns another: the post between them wrung like a cloth
+  s.plate(g, post, [[-7.4, -10], [5.4, -10.6], [6.6, -14.4], [-8.6, -13.6]], 0.9, 4, 0); s.plate(g, post, [[-3.4, -4], [4, -4.6], [2.6, -11], [-4.6, -10.6]], 0.9, 8, 3);
+  for (const y of [-5, -7, -9]) s.tone(g, ink, [[-4.2, y - 1.6], [3.6, y], [3.5, y - 0.7], [-4.2, y - 2.3]], 0, 8.3, 'wrung');
+  s.plate(g, post, [[-9.4, 8.4], [-6.4, 9.6], [-5.6, 2], [-2, -2.6], [-5, -5], [-8.8, 0]], 0.8, 3, 0, -0.08);
+  s.plate(g, post, [[2, 7.6], [6.8, 6.4], [7, 0], [4, -5.6], [-3.4, -6], [-2, -2.8], [2, 0]], 1, 12, 8); s.plate(g, brass, poly(8, 2.6, 2.6, 4.6, 4.4, 22), 1, 14, 11);
 }
 
 /** GHOST SHIP: a cannon of pale drowned planks, three lit ports in its side, a mast on it with a torn sail. */
@@ -240,18 +241,16 @@ function ghostship(s: Smith): void {
   s.plate(g, trim, [[-11.4, 21], [10.4, 22.4], [10.4, 20.6], [-11.4, 19.2]], 0.4, 3.4, 2.4);
 }
 
-/** NINEPINS: a low cannon, and come out of its mouth one great iron ball, scarred, the floor scored behind it. */
+/** NINEPINS: a low cannon, its muzzle whole, and on the floor before its foot one plain ball of black iron. */
 function ninepins(s: Smith): void {
-  const f = frame(26, -6, 5), iron = s.metal(GUN, { gain: 1.7, lift: -0.27 }), brass = s.metal(BRASS), ball = s.metal(ramp7('#0a0a1c', '#1c1d38', '#343654', '#555876', '#8084a0', '#b6bccc', '#f4f8fa'), { gain: 1.9, lift: -0.16 }), lit = s.told(LIGHT, true);
-  cannon(s, f, iron, brass, { k: 0.96, lip: 9, hoops: [-7, 4] });
-  muzzle(s, 9, 12.4, 26, 3.6, 8.6, brass, 9, false);
-  const c: P2 = [8, -7.4], g = frame(0, c[0], c[1]), r = 11.6;
-  s.plate(g, ball, poly(18, r, r, 0, 0, 10), 2, 13, 9); s.plate(g, ball, poly(18, r * 0.84, r * 0.84, 0, 0, 10), 2.4, 15.8, 13); s.plate(g, ball, poly(12, r * 0.62, r * 0.62, 0, 0, 15), 3, 17.4, 15.8);
-  // (the seam it was cast with, and one long scar)
-  const S = Array.from({ length: 9 }, (_, i): P2 => { const a = ((-64 + i * 16) * Math.PI) / 180; return [Math.sin(a) * r * 0.96, -2.4 - Math.cos(a) * 4.4]; });
-  for (let i = 0; i + 1 < S.length; i++) s.tone(g, s.told(IRON), [[S[i][0], S[i][1] + 0.6], [S[i + 1][0], S[i + 1][1] + 0.6], [S[i + 1][0], S[i + 1][1] - 0.6], [S[i][0], S[i][1] - 0.6]], 1, 18, 'seam');
-  s.tone(g, s.told(SILVER), [[-6.6, 3.4], [-3.4, 7.2], [-1.4, 6.8], [-5, 2.8]], 6, 18.2, 'shine'); s.tone(g, s.told(IRON), [[2, 6.4], [6.4, 1.6], [5.6, 1.4], [1.4, 5.8]], 1, 18.2, 'scar');
-  for (const [y, x0, t] of [[-7.4, -20, 4], [-10.4, -25, 5], [-4.4, -15, 3]] as const) s.tone(g, lit, [[x0, y], [-8, y + 0.9], [-7.4, y - 0.9]], t, 8, 'score');
+  const f = frame(30, -2, 4.4), iron = s.metal(GUN, { gain: 1.7, lift: -0.27 }), brass = s.metal(BRASS), ball = s.told(ramp7('#08081a', '#11122a', '#1b1d3a', '#2a2e50', '#454b70', '#8c98b4', '#e8f2f6'));
+  cannon(s, f, iron, brass, { k: 1.06, lip: 9.4, hoops: [-7, 4] });
+  muzzle(s, 13, 13.2, 30, 3.9, 9.4, brass, 9, false);
+  // (the ball: a dark round, a little lighter where the one cold light falls, and that light)
+  const g = frame(0, 7.4, -10.6), r = 9;
+  s.tone(g, ball, poly(24, r, r), 1, 13, 'ball'); s.tone(g, ball, poly(22, r * 0.84, r * 0.84, -0.9, 0.9), 2, 13.2, 'ball'); s.tone(g, ball, poly(18, r * 0.55, r * 0.52, -2.2, 2.4), 3, 13.4, 'ball');
+  s.tone(g, ball, poly(8, 1.9, 1.5, -3.4, 4, 20), 6, 13.8, 'light');
+  s.tone(g, ball, Array.from({ length: 14 }, (_, i): P2 => { const a = ((-70 + (i < 7 ? i : 13 - i) * 13) * Math.PI) / 180, k = i < 7 ? 0.93 : 0.85; return [Math.cos(a) * r * k, Math.sin(a) * r * k]; }), 4, 13.5, 'back');
 }
 
 /** SLOW MATCH: a ring of cord wound round and round, its end standing up and glowing. */
@@ -279,8 +278,6 @@ function scorchedcoat(s: Smith): void {
   s.plate(f, cloth, [[-8.4, 13.4], [8.4, 13.4], [9.4, 4], [8, -1], [12, -12], [10.4, -16], [7.4, -13], [4.6, -18.6], [1.6, -14.4], [-2, -19], [-5, -14], [-8.4, -17.4], [-12, -12.6], [-8, -1], [-9.4, 4]], 2.2, 6.4, 0);
   s.tone(f, char, [[12, -12], [10.4, -16], [7.4, -13], [4.6, -18.6], [1.6, -14.4], [-2, -19], [-5, -14], [-8.4, -17.4], [-12, -12.6], [-9, -10.6], [-6, -12.4], [-3, -9.8], [0, -12.4], [3.4, -10], [6.4, -12], [9, -9.6]], 0, 6.7, 'char');
   for (const [x, y, r] of [[-9, -11.8, 1], [-3, -10.8, 1.2], [3.4, -11, 1.1], [8.8, -10.8, 1], [-6, -13.6, 0.8], [0.4, -13.8, 0.9]]) s.tone(f, lit, poly(5, r, r, x, y), 4, 7, 'spark');
-  // (two holes burnt in it)
-  for (const [x, y] of [[-5.4, -4.4], [6, 1.2]]) { s.tone(f, lit, poly(7, 2.3, 2.1, x, y), 2, 7, 'hole'); s.tone(f, char, poly(7, 1.6, 1.4, x, y), 0, 7.3, 'hole'); }
   // the collar, the front closed over with two rows of buttons, the belt
   s.plate(f, red, [[-7, 12], [-5, 18], [0, 15.6], [5, 18], [7, 12], [2.4, 9.4], [0, 11.4], [-2.4, 9.4]], 1, 9, 5);
   s.tone(f, char, [[-3, 15.4], [0, 14.6], [3, 15.4], [0, 11.8]], 0, 9.3, 'neck');
