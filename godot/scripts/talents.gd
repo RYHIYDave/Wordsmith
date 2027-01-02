@@ -396,7 +396,7 @@ const OWN_WORDS := {
 	},
 	# (Hearth: burning's own hers alone, words.gd BURN_HEARTH; in place of her mana back the faster, which this port has not)
 	"mage": {
-		"fuel": "You are not Burned while standing in your own Burning Ground. Burning enemies take 100% more damage from your fire hits.",
+		"fuel": "While you stand in your own Burning Ground, Burning enemies take 100% more damage from your fire hits, and you are not Burned.",
 	},
 	"tinkerer": {
 		# (his words, 29 Nov 2026: “the description for gun arm is awful.  change it to "Her Golem's cannon becomes a tesla coil, zapping

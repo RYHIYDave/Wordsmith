@@ -813,7 +813,17 @@ static func burn_more(hero) -> float:
 		return BURN_MORE
 	if hero == null or not is_instance_valid(hero):
 		return BURN_MORE_ALL
-	return BURN_MORE if hero.cls == "mage" and hero.has("fuel") else BURN_MORE_ALL
+	return BURN_MORE if hero.cls == "mage" and hero.has("fuel") and on_own_fire(hero) else BURN_MORE_ALL
+
+
+## (Hearth) Whether `hero` stands in burning ground of their own.
+static func on_own_fire(hero) -> bool:
+	if hero.wakes == null or not is_instance_valid(hero.wakes):
+		return false
+	for z in hero.wakes.list:
+		if z["kind"] == "burn" and hero.world.distance_to(Vector2(z["x"], z["y"])) <= float(z["r"]):
+			return true
+	return false
 ## (what Flame and Frost in front of a one-enemy move splash round what it hits, a share of the hit: the game's 1, all of it;
 ## WS_ELEMENT_SPLASH for a run of the damage check)
 static var ELEMENT_SPLASH := 1.0
