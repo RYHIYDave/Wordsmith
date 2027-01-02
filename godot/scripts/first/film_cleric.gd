@@ -196,7 +196,21 @@ func _tries(s: String) -> void:
 			"ward":
 				await _ward(way, 1.0, 3, 0.7)
 			"judgement":
-				await _storms(way, 1.2, 1.2)
+				var dust := [0.0, 0.0]
+				var see := func() -> void:
+					dust[0] = maxf(dust[0], float(h._kick))
+					dust[1] = maxf(dust[1], float(M.look.anew._thrown) if M.look.anew.get("_thrown") is float else 0.0)
+				M.get_tree().process_frame.connect(see)
+				_dusty = true
+				await _storms(way, 2.6, 1.2)
+				M.get_tree().process_frame.disconnect(see)
+				print("TRIED dust: the hardest kick %.1f, dust thrown up %.1f s" % dust)
+				# (and the floor's own great blow still does it)
+				await _go(0.5)
+				h.kick(6.5)
+				await _go(0.2)
+				print("TRIED dust: another great blow, dust thrown up %.1f s" % M.look.anew._thrown)
+				_dusty = false
 			"roll":
 				h.auto_roll = h.world + way * 3.0
 				await _play(0.9, watch)
@@ -234,9 +248,10 @@ func _cut(at: Vector2) -> void:
 
 
 ## (the quarry throws up its dust after every very hard blow, a brown shade over its whole floor for some seconds, quarry_anew.gd: not in the film, nothing lies over the picture)
+var _dusty := false
 func _clear() -> void:
 	super()
 	var place = M.look.anew if M.get("look") != null else null
-	if place != null and place.get("_thrown") is float:
+	if not _dusty and place != null and place.get("_thrown") is float:
 		place._thrown = 0.0
 		place.gloom = 0.0

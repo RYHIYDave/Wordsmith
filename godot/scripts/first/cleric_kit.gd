@@ -50,3 +50,12 @@ func catches(by: Vector2, raw: float) -> bool:
 	if had:
 		struck_from.append(by)
 	return had
+
+
+## Till when (her clock) the kick of the picture is her Judgement's: the quarry does not throw up its dust for it (quarry_anew.gd); it keeps that for its own great blows.
+var quiet_till := -1.0
+
+
+func _comes_down(f: Dictionary) -> void:
+	quiet_till = h._clock + 0.5
+	super(f)
