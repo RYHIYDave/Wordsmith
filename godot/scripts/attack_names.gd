@@ -111,9 +111,6 @@ static func front(w: String, name := "") -> String:
 	var own := str(W.word(w)["front"])
 	# (a word of rank II that says so in front goes on saying it)
 	var two := " II" if own.ends_with(" II") else ""
-	# (VENDETTA is Avenging only while the six words are on, one of which is called Vengeful: hero_words.gd)
-	if base == "vendetta" and not load("res://scripts/hero_words.gd").switched():
-		return "Vengeful" + two
 	if name != "":
 		var key := base + " " + name.capitalize()
 		if PAIRS.has(key):

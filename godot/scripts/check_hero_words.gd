@@ -3,6 +3,8 @@
 ##       each word on tap, hold and swipe and hold, in front and behind: has it done its work? A line a hero, HEROWORDS.
 ##   ... --part=front --who=warrior --lv=20 [--slot=0] [--words=power,fire]   what a word in front adds to ONE attack: one enemy, a crowd of eight, a boss
 ##   ... --part=behind --who=warrior --lv=20                                  what a word behind the tap adds to a whole fight, and what it spares
+##   ... --part=save --herowords=0 --file=<f>, then --part=save --file=<f>     AN OLD SAVE: every word and meld of the game without the six in the pouch, on gear and in the attacks of each of
+##       the twelve, written by the game without them and opened by the game with them: none lost, none named otherwise
 ##       Real heroes of the level (the level select's; 50: floor 20's with the points of level 50), live enemies who strike him and cannot die. Ratios to the same hero
 ##       with no word. JSON lines, HWFRONT and HWBEHIND; tools/hero_words_table.py makes the table.
 extends "res://scripts/check_heroes6_strength.gd"
@@ -39,6 +41,9 @@ func run(main, hero, d: String) -> void:
 		for c in str(M._arg("who")).split(",", false):
 			await _job(c, int(M._arg("floor")), 1, "floor with %s" % M._arg("words"))
 		return
+	if M._arg("part") == "save":
+		_save()
+		return
 	if M._arg("part") == "rules":
 		var d2: Dictionary = W.data()["words"]["duelist"]
 		var right: bool = str(d2["name"]) == "Masterful" and str(d2["front"]) == "Masterful" and str(d2["behind"]) == "of Mastery"
@@ -51,6 +56,65 @@ func run(main, hero, d: String) -> void:
 		if not _done_one:
 			_n_bad += 1
 			print("HEROWORDS WRONG %s: broken off" % c)
+	print("HEROWORDS DONE %d wrong" % _n_bad)
+
+
+const ALL_ := ["warrior", "ranger", "mage", "brawler", "tinkerer", "demon", "necromancer", "assassin", "cannoneer", "gladiator", "cleric", "spellslinger"]
+
+
+## What the hero in play has, as the save writes it and as he reads it: {pouch, slots, gear}, and every word's name.
+func _has_() -> Dictionary:
+	var slots_: Array = []
+	for i in 3:
+		slots_.append([h.loadout.front[i], h.loadout.behind[i]])
+	return JSON.parse_string(JSON.stringify({"pouch": M.loot.words, "slots": slots_, "gear": M.loot.gear.values().map(func(g): return [g.get("words", []), g.get("imbues", [])] if g is Dictionary else null)}))
+
+
+func _save() -> void:
+	var at: String = M._arg("file")
+	var W_: Dictionary = W.data()["words"]
+	if not HWR.switched():
+		var out := {"names": {}, "heroes": {}}
+		for w in W_:
+			out["names"][w] = [W_[w]["name"], W_[w].get("front", ""), W_[w].get("behind", "")]
+		for c in ALL_:
+			SaveT.restore_run(M, made(c, 15))
+			M.set_class(c, true)
+			for w in W_:
+				M.loot.words[w] = 2
+			# (and a word, a meld and the meld that is called anew in his attacks and on his weapon)
+			for i in 3:
+				for s in ["front", "behind"]:
+					for k in h.loadout.slots(i, s).size():
+						h.loadout.slots(i, s)[k] = ["duelist", "vendetta", "power", "scald"][(i + k + int(s == "front")) % 4]
+			M.loot.gear["mainhand"]["words"] = ["duelist"]
+			# (as the game without them opens it: what it puts right in a save it puts right with them too)
+			var run_ = JSON.parse_string(JSON.stringify(SaveT.run_of(M)))
+			SaveT.restore_run(M, run_)
+			M.set_class(c, true)
+			out["heroes"][c] = {"run": run_, "has": _has_()}
+		var f := FileAccess.open(at, FileAccess.WRITE)
+		f.store_string(JSON.stringify(out))
+		f.close()
+		print("HEROWORDS SAVE written: %d heroes, %d words and melds each" % [ALL_.size(), W_.size()])
+		return
+	var old: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(at))
+	var anew: Array = old["names"].keys().filter(func(w): return not W_.has(w) or str([W_[w]["name"], W_[w].get("front", ""), W_[w].get("behind", "")]) != str(old["names"][w]))
+	_n_bad += 0 if old["names"].keys().all(func(w): return W_.has(w)) and anew.is_empty() else 1
+	print("HEROWORDS %s %d words and melds of before, named otherwise or gone: %s; %d more now" % ["OK" if anew.is_empty() else "WRONG", old["names"].size(), anew, W_.size() - old["names"].size()])
+	for c in ALL_:
+		SaveT.restore_run(M, old["heroes"][c]["run"])
+		M.set_class(c, true)
+		var now := _has_()
+		var ok: bool = str(now) == str(old["heroes"][c]["has"])
+		for i in 3:
+			ok = ok and not h.loadout.r(i).is_empty()
+		if not ok:
+			for k in now:
+				if str(now[k]) != str(old["heroes"][c]["has"][k]):
+					print("SAVE %s %s was %s is %s" % [c, k, str(old["heroes"][c]["has"][k]).left(400), str(now[k]).left(400)])
+		_n_bad += 0 if ok else 1
+		print("HEROWORDS %s %s: %d kinds in the pouch, his attacks and gear as they were" % ["OK" if ok else "WRONG", c, now["pouch"].size()])
 	print("HEROWORDS DONE %d wrong" % _n_bad)
 
 

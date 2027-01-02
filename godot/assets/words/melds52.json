@@ -889,9 +889,9 @@
   "duelist": {
    "id": "duelist",
    "kind": "meld",
-   "name": "Duelist",
-   "front": "Duelist's",
-   "behind": "of the Duelist",
+   "name": "Masterful",
+   "front": "Masterful",
+   "behind": "of Mastery",
    "attr": "dex",
    "element": null,
    "about": "Precise and Power, melded. Deadly against a single enemy.",

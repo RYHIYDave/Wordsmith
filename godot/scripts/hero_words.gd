@@ -20,8 +20,8 @@ const ClassWords := preload("res://scripts/class_words.gd")
 const IDS := ["lurking", "defiant", "dueling", "ruthless", "vengeful", "unholy"]
 
 
-## THE SWITCH of the six and of their melds: off till the owner has seen them; `--herowords=1` (or 0) for a run.
-static var HERO_WORDS := false
+## THE SWITCH of the six and of their melds: ON at the owner's yes, 2 January 2027, “Yes, put them in (Recommended)”. `--herowords=0` for a test without them.
+static var HERO_WORDS := true
 static var _switch = null
 
 
