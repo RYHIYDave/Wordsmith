@@ -1,4 +1,4 @@
-## THE CANNONEER WHOLE (`--only=firstfilm --of=cannoneer --plan=three`, with --write-movie; tools/first/cannoneer_film.sh makes the film): a true fight in the running game, nothing on the glass.
+## THE CANNONEER WHOLE (`--only=firstfilm --of=cannoneer --plan=three`, with --write-movie; tools/first/cannoneer_film.sh makes the film; `--mended=1` his mended moves): a true fight in the running game, nothing on the glass.
 ## First his moves alone, a breath between them: his two shots, twice, from two sides; the barrel, and a shot that sets it off; Broadside loaded on the walk, its recoil; then the crowd, a large one, Hard Boot,
 ## the Belly Flop, and Broadside's last step that almost takes him off his feet.
 ##   --try=1: no film: each move by itself, and what came of it: TRY <what>: <the lists he was shown in> | <hits, and how far who was hit has moved>.   --every=<n>: each n-th picture into <shots>
@@ -18,6 +18,10 @@ var _pics: Array = []
 
 func _still() -> void:
 	super()
+	# (a calm floor: the canyon's sand does not come over him)
+	if M._arg("mended") == "1" and M.prison_anew != null and M.prison_anew.get("_front") != null:
+		M.prison_anew._toll = 9.0
+		M.prison_anew._front = -1.0
 	# (slowed for the eye: kept so after a blow has held the game still, fx.gd)
 	if _pace < 1.0 and Engine.time_scale > _pace:
 		Engine.time_scale = _pace
@@ -303,24 +307,36 @@ func _once(nth: int, at: Vector2, secs: float) -> void:
 
 func _mended(small: Array, black: ColorRect, f0: int) -> void:
 	var said := func(what: String) -> void: print("FILM %.2f %s" % [(Engine.get_process_frames() - f0) / 30.0, what])
+	# (his moves alone nearer than the crowd)
+	_how_near = 3.0
 	h.world = M._free_near(room)
 	h._place()
 	h._turn(side)
-	_comes(_small, h.world + side * 5.4, 400.0, 0.0)
+	_comes(_small, h.world + side * 4.2, 400.0, 0.0)
 	await M._wait(0.1)
 	black.visible = false
 	var heard = load("res://scripts/sfx_log.gd").put_on(M, func() -> float: return (Engine.get_process_frames() - f0) / 30.0)
 	said.call("cannoneer")
+	# (`--look=1`: the place alone)
+	if M._arg("look") == "1":
+		_how_near = 2.0
+		await _play(0.3)
+		await RenderingServer.frame_post_draw
+		M.get_viewport().get_texture().get_image().save_png(dir + "/place.png")
+		M.get_tree().quit()
+		return
 	await _play(0.35)
 	for nth in 2:
 		for slow in [false, true]:
-			var at: Vector2 = h.world + side * 5.2
+			var at: Vector2 = h.world + side * 4.0
 			said.call("shot %d%s" % [nth + 1, ", slow" if slow else ""])
 			_pace = SLOW if slow else 1.0
 			await _once(nth, at, 0.95 if slow else 1.3)
 	_pace = 1.0
 	_clear()
 	_knows(["cnkick"])
+	# (all of his leap in the picture)
+	_how_near = 2.0
 	for slow in [false, true]:
 		said.call("belly flop%s" % (", slow" if slow else ""))
 		_pace = 0.5 if slow else 1.0
@@ -328,6 +344,7 @@ func _mended(small: Array, black: ColorRect, f0: int) -> void:
 		h.auto_roll = h.world + (-side if slow else side) * 4.0
 		await _play(1.25 if slow else 1.45)
 	_pace = 1.0
+	_how_near = 2.0
 	said.call("broadside")
 	_crowd(small, 4, 4.8, 5.6, 0.8, 0.3, side, 0.1)
 	h._turn(side)

@@ -46,6 +46,21 @@ func _def(i: int) -> Dictionary:
 	return _barrel_def["def"]
 
 
+## (six_kit.gd swing tells the strike its arc on the move's own definition, which the strike reads: not on the quicker one made of it above)
+func swing(i: int, from: Vector2, way: Vector2, frac: float, n: int, echo: bool, reach: float, cos_: float) -> void:
+	_def(i)
+	if i != 0 or not large() or _shot_def.is_empty():
+		super(i, from, way, frac, n, echo, reach, cos_)
+		return
+	var d: Dictionary = _shot_def["of"]
+	var was := [d.get("arc", false), d.get("arcCos")]
+	d["arc"] = true
+	d["arcCos"] = cos_
+	super(i, from, way, frac, n, echo, reach, cos_)
+	d["arc"] = was[0]
+	d["arcCos"] = was[1]
+
+
 ## CANNONBALL IS A COMBO OF TWO, drawn new (his pick, 30 December 2026), the second the greater; else three, as it was.
 func chain() -> int:
 	return 2 if large() else 3
