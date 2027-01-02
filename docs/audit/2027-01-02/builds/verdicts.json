@@ -1,0 +1,30 @@
+{
+ "word": {
+  "warrior": "REAL CHOICES",
+  "brawler": "TWO THAT MATTER",
+  "ranger": "REAL CHOICES",
+  "tinkerer": "REAL CHOICES",
+  "mage": "ONE WAY ONLY",
+  "demon": "REAL CHOICES",
+  "cannoneer": "REAL CHOICES",
+  "gladiator": "TWO THAT MATTER",
+  "assassin": "ONE WAY ONLY",
+  "spellslinger": "REAL CHOICES",
+  "necromancer": "ONE WAY ONLY",
+  "cleric": "TWO THAT MATTER"
+ },
+ "why": {
+  "warrior": "Four Warriors, four fights. Eruption and Blight hit hardest. The hammer and the Wall hit softer and live longer.",
+  "brawler": "Four ways to fight, but the poison one hits twice as hard. Only the kicks beat it, in a crowd.",
+  "ranger": "One arrow, traps or poison: all good. The animals hardly bite, so the pack is the weak one.",
+  "tinkerer": "Turrets, golems, a cold fence, rockets: four different fights. Turrets are ahead.",
+  "mage": "Four ways to play, but fire hits hardest everywhere. Frost, Nova and the Beam come to less than half.",
+  "demon": "Claws, shadow or the fire round him. Blowing the fire out plays the same as standing in it.",
+  "cannoneer": "The best of the twelve: barrels, long shots and the gun's butt are each best at something.",
+  "gladiator": "Two swords or the shield. Two swords hit harder and live longer too.",
+  "assassin": "Poison hits four times as hard as anything else the Assassin has.",
+  "spellslinger": "Four different fights. The one last shot is far ahead against one enemy and a boss.",
+  "necromancer": "Three of the four are one build: hit, raise, hit. The army is best at everything.",
+  "cleric": "Fire or the big blow from above. The ward build hits almost nothing, and in a crowd it dies first."
+ }
+}

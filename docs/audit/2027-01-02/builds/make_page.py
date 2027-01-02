@@ -13,8 +13,8 @@ for c, h in N["heroes"].items():
     pic = base64.b64encode(open(f"{D}/fig/{c}.png", "rb").read()).decode()
     cards = []
     for i, e in enumerate(h["builds"]):
-        other = h["plays"][i]
-        mark = '<b class="m d">PLAYS DIFFERENTLY</b>' if other else '<b class="m s">ONLY HITS HARDER</b>'
+        like = h["like"][i]
+        mark = '<b class="m d">PLAYS DIFFERENTLY</b>' if like is None else f'<b class="m s">SAME PLAY AS {h["builds"][like]["name"].upper()}, ONLY SOFTER</b>'
         bars = "".join(f'<i>{t}</i><u style="' + "".join(f"--w{l}:{max(1.5, 100 * e['levels'][l][v]['harm'] / top[l, v]):.1f}%;" for l in LV) + '"></u>' for v, t in MEET)
         cards.append(f'<article><h3>{e["name"]}</h3><p>{B[c][i]["line"]}</p><div class="b">{bars}</div>{mark}</article>')
     pages.append(f'<section id="{c}" style="--c:{NAME[c]}"><aside><img alt="" src="data:image/png;base64,{pic}"><h2>{c.upper()}</h2><em>{V["word"][c]}</em><small>{V["why"][c]}</small></aside><div class="g">{"".join(cards)}</div></section>')
