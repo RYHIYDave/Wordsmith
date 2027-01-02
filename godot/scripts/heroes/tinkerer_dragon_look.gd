@@ -179,6 +179,10 @@ func frame(dt: float) -> void:
 		s[0] += s[2] * dt
 		s[2] *= 1.0 - 2.2 * dt
 	smoke = smoke.filter(func(s): return s[1] < SMOKE_LIFE)
+	# (THE HEROES FIRST: each kick of hers is to be seen: no smoke hangs before her)
+	if _hers() != null:
+		var me: Vector2 = mv.h.position + mv.h._sprite.position + Vector2(0, -34)
+		smoke = smoke.filter(func(s): return ((s[0] - me) / Vector2(40.0, 54.0)).length() > 1.0)
 	for b in bits:
 		_falls(b, dt)
 	bits = bits.filter(func(b): return float(b["lies"]) < 1.25)
@@ -606,6 +610,13 @@ func _place_ones() -> void:
 			ones[id] = n
 		n.position = Iso.to_screen((q["p"] as Vector2).x, (q["p"] as Vector2).y) + Vector2(0, 6.0 if str(q["st"]) == "bite" else 0.4)
 		n.z_index = 42 if float(q["up"]) > 60.0 else 0
+		# (THE HEROES FIRST: as they go up out of the rack they pass behind her, not before her)
+		q["lower"] = 0.0
+		var off: Vector2 = n.position - Vector2(0, float(q["up"])) - (mv.h.position + Vector2(0, -36))
+		if _hers() != null and not q["small"] and str(q["st"]) != "bite" and absf(off.x) < 62.0 and absf(off.y) < 74.0:
+			n.z_index = 0
+			q["lower"] = maxf(0.0, n.position.y - (mv.h.position.y - 9.0))
+			n.position.y -= float(q["lower"])
 		n.queue_redraw()
 	for id in ones.keys():
 		if not seen.has(id):
@@ -616,7 +627,7 @@ func _place_ones() -> void:
 
 func draw_one(c: Node2D, q: Dictionary) -> void:
 	Ink.among(c, _tex[0], &"golem")
-	var at := Vector2(0, -float(q["up"]) - (5.6 if str(q["st"]) == "bite" else 0.0))
+	var at := Vector2(0, float(q.get("lower", 0.0)) - float(q["up"]) - (5.6 if str(q["st"]) == "bite" else 0.0))
 	var k: Array = D["marks"].get(q["pic"], [0, 0, 0, 0, 0, 0])
 	var out := Vector2(k[2], k[3])
 	var burns: bool = q["burns"]

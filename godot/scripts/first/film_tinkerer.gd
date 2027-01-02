@@ -99,6 +99,9 @@ func _three(small: Array, large: String, room_: Vector2, _taps: int, black: Colo
 	_begin()
 	_still()
 	h.unhurt = true
+	if M._arg("act") == "places":
+		await _places(black)
+		return
 	if M._arg("act") == "check":
 		black.color.a = 0.0
 		await _check()
@@ -115,32 +118,40 @@ func _three(small: Array, large: String, room_: Vector2, _taps: int, black: Colo
 	await _fling(h.world + _w(1, 0.55) * 2.8, 1.5)
 	await _fling(h.world + _w(1, -0.5) * 2.8, 0.62)
 	await _fling(h.world + _w(-1, -0.5) * 2.8, 1.3)
-	await _go(0.9, _w(-1, 0.3))
-	await _fling(h.world + _w(-1, 0.3) * 4.0, 0.9, _w(-1, 0.3))
-	await _go(0.5, _w(0.2, 1))
+	await _go(0.7, _w(1, -0.3))
+	await _fling(h.world + _w(1, -0.3) * 4.0, 0.9, _w(1, -0.3))
+	await _go(0.4, _w(1, 0.5))
 	await _whistle(h.world + _w(-1, 0.6) * 3.0, 2.3)
 	for i in 4:
 		_put(k, _w(-1, 0.45).rotated((i - 1.5) * 0.3), 4.6, 0.0, 200.0)
 	await _dragons(foes_.filter(func(m): return is_instance_valid(m) and not m.dead), 1.5, 2.0)
-	await _go(0.5, _w(1, 0.3))
+	await _go(0.8, _w(1, -0.3))
 	# --- the crowd
 	print("FILM %.2f crowd" % ((Engine.get_process_frames() - f0) / 30.0))
-	_crowd(k, 13, 4.0, 7.0, 90.0, 1.5)
-	await _fling(h.world + _w(1, 0.4) * 3.0, 0.7, _w(1, 0.4))
-	await _fling(h.world + _w(1, 0.5) * 3.2, 0.7, _w(1, 0.5))
+	_crowd(k, 13, 3.6, 6.4, 22.0, 1.5)
+	await _fling(h.world + _w(1, -0.3) * 3.0, 0.9, _w(1, -0.3))
+	await _fling(h.world + _w(1, 0.4) * 3.2, 0.9, _w(1, -0.3))
 	await _fling(h.world + _w(-1, 0.5) * 3.0, 0.9)
 	await _whistle(h.world + _w(1, 0.5) * 3.6, 1.4)
 	_roll(_w(1, -0.4))
 	await _go(0.9, _w(1, -0.4))
-	await _dragons(foes_.filter(func(m): return is_instance_valid(m) and not m.dead), 1.5, 1.6, _w(0.3, -1))
-	# --- the large one
+	await _dragons(foes_.filter(func(m): return is_instance_valid(m) and not m.dead), 1.5, 1.6, _w(-0.6, -1))
+	# --- the large one (who is left of the crowd goes)
+	for m in foes_:
+		if is_instance_valid(m) and not m.dead:
+			h.hit_monster(m, 0, 60.0, true)
+	await _go(0.8, _w(-1, -0.25))
 	print("FILM %.2f large" % ((Engine.get_process_frames() - f0) / 30.0))
-	var big = _put(large, _w(-1, 0.5), 6.0, 0.0, 900.0, 0.8)
-	await _fling(h.world + _w(-1, 0.5) * 3.2, 0.7, _w(1, 0.2))
+	var big = _put(large, _w(-1, 0.45), 3.9, 0.0, 9000.0, 0.5)
+	await _fling(h.world + _w(-1, 0.45) * 2.4, 0.9)
 	await _whistle(big.world, 1.2)
 	await _dragons([big], 2.1, 2.6)
 	await _go(0.9)
 	print("FILM %.2f end" % ((Engine.get_process_frames() - f0) / 30.0))
+	black.visible = true
+	black.color.a = 1.0
+	await M._wait(0.2)
+	M.get_tree().quit()
 
 
 func _roll(way: Vector2) -> void:
@@ -185,3 +196,80 @@ func _check() -> void:
 	await _play(0.5, func(_t: float) -> void: _note())
 	_tell("struck")
 	print("CHECK END")
+	M.get_tree().quit()
+
+
+## `--act=places`: each wrench she may carry, her fall, the bag and the town: a picture of each.
+func _places(black: ColorRect) -> void:
+	black.color.a = 0.0
+	RenderingServer.render_loop_enabled = false
+	var shot := func(n: String) -> void:
+		RenderingServer.render_loop_enabled = true
+		await M.get_tree().process_frame
+		await _shot(n)
+		RenderingServer.render_loop_enabled = false
+	h._turn(_w(-1, 0.55))
+	for w in h.first.WRENCHES:
+		var it = M.loot.unique_piece(w)
+		if it == null:
+			print("PLACES no %s" % w)
+			continue
+		M.loot.gear["mainhand"] = it
+		M.loot.derive()
+		h.dress(it)
+		await _play(0.3, func(_t: float) -> void: pass)
+		print("PLACES %s worn %s, dressed %s" % [w, h.uniques != null and h.uniques.wears(w), h.first._dress])
+		await shot.call("wrench_" + w)
+	h.alive = false
+	for s in [0.5, 1.0, 1.9]:
+		h._down_for = s
+		await M.get_tree().process_frame
+		h._down_for = s
+		await shot.call("fall_%.1f" % s)
+	print("PLACES falls in %s %d" % [h.first.now["name"], h.first.now["i"]])
+	h.alive = true
+	h._down_for = 0.0
+	await _play(0.3, func(_t: float) -> void: pass)
+	for n in M.get_children():
+		if n is CanvasLayer:
+			n.visible = true
+	RenderingServer.render_loop_enabled = true
+	M.get_tree().process_frame.disconnect(_still)
+	M._inv.visible = true
+	M._inv.toggle()
+	M._inv.open_on(0)
+	M._inv._page = "gear"
+	await M._wait(0.5)
+	await shot.call("bag")
+	M._inv.toggle()
+	# --- his card, and he chosen
+	var layer := CanvasLayer.new()
+	layer.layer = 130
+	var cc = load("res://scripts/class_cards.gd").new()
+	cc.main = M
+	cc.sfx = M.sfx
+	cc.one_life = true
+	cc.no_mode = true
+	layer.add_child(cc)
+	M.add_child(layer)
+	await M._wait(0.5)
+	cc.chosen = "tinkerer"
+	await M._wait(1.2)
+	await shot.call("card")
+	layer.queue_free()
+	# --- in town
+	await M.go_to("town", "start")
+	await M._wait(0.6)
+	h.look_zoom_want = 2.0
+	h._turn(_w(-1, 0.4))
+	await M._wait(0.4)
+	print("PLACES in town he stands as in town: %s" % str(h.first.now.get("name", "")))
+	await shot.call("town_stand")
+	h.auto_dir = _on_screen(_w(-1, 0.4))
+	for k in 12:
+		h.auto_dir = _on_screen(_w(-1, 0.4))
+		await M.get_tree().process_frame
+	print("PLACES and runs as in town: %s" % str(h.first.now.get("name", "")))
+	await shot.call("town_run")
+	print("CHECK END")
+	M.get_tree().quit()
