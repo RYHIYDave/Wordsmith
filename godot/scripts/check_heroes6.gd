@@ -59,7 +59,7 @@ func run(main, hero, d: String) -> void:
 	if part == "crowdarms" and not has_method("_crowdarms"):
 		await load("res://scripts/first/check_gladiator_crowd.gd").new().run(main, hero, d)
 		return
-	if part == "minute" and not has_method("_minute"):
+	if part in ["minute", "smear"] and not has_method("_minute"):
 		await load("res://scripts/first/check_gladiator_minute.gd").new().run(main, hero, d)
 		return
 	# (one crowd of a floor's horde against one hero: check_six_crowd.gd)

@@ -9,6 +9,47 @@ var _by := [0.0, 0.0, 0.0]
 var _used := {}
 
 
+## `--part=smear [--arm=two]`, with a screen: four blows at one who stands there, and for each picture DRAWN from a blow's landing on: the picture of him, whether the game holds, how strong the smear
+## is (SMEAR lines); <dir>/smear_<blow>_<n>.png. It must fade on while the game holds still.
+func _smear() -> void:
+	await _at("gladiator")
+	K = h.kit
+	Arms.arm(M.loot, "two" if M._arg("arm") == "two" else "shield")
+	h.dress(M.loot.gear["mainhand"], M.loot.gear["offhand"])
+	await _fresh()
+	h.unhurt = true
+	var m = _foe(Vector2(1.5, 0.0))
+	m.def["range"] = 0.0
+	h.fx.film_step = 1.0 / 30.0
+	var said := {}
+	var wrong := 0
+	for k in 300:
+		h.world = home
+		h.touch_aim = {0: m.world}
+		h.auto_attack = true
+		m.world = home + Vector2(1.5, 0.0)
+		await RenderingServer.frame_post_draw
+		var now: Dictionary = h.first.now
+		var of := str(now.get("name", ""))
+		if not of.begins_with("tap") or said.size() > 3 and not said.has(of):
+			continue
+		var i := int(now["i"])
+		if i < 8 or i > 11 or (said.get(of, []) as Array).size() >= 7 or said.has(of) and i < int(said[of][-1][0]):
+			continue
+		var a = h.first._air
+		var on: float = a.modulate.a if a != null and a.visible else 0.0
+		said.get_or_add(of, []).append([i, h.fx.freeze > 0.0, snappedf(on, 0.01), [a.texture, a.offset] if on > 0.0 else null])
+		# (taken where it stands: no picture drawn meanwhile)
+		M.get_viewport().get_texture().get_image().save_png("%s/smear_%s_%d.png" % [dir, of, said[of].size()])
+	for of in said:
+		var held: Array = said[of].filter(func(q): return q[1])
+		# (weaker, or its next picture)
+		var ok: bool = held.size() < 2 or float(held[-1][2]) < 1.0 or held[-1][3] != held[0][3]
+		wrong += 0 if ok else 1
+		print("SMEAR %s %s: %s" % ["OK" if ok else "WRONG", of, ", ".join(said[of].map(func(q): return "%d%s %.1f%s" % [q[0], " held" if q[1] else "", q[2], "" if q[3] == null or q[3] == said[of][0][3] else " (2nd)"]))])
+	print("SMEAR DONE %d wrong" % wrong)
+
+
 func _minute() -> void:
 	seed(int(M._arg("seed")) if M._arg("seed") != "" else 1)
 	await _at("gladiator")
