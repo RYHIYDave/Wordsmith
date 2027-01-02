@@ -317,6 +317,12 @@ static func _rare(m: Dictionary) -> bool:
 static func chain_all(main) -> void:
 	var CR = load("res://scripts/chained_rare.gd")
 	var n := 0
+	# (one rune a pack: what each carries has been settled for itself since it was dealt, foe_runes.gd settle)
+	var rune := {}
+	for m in main._monsters.list:
+		if is_instance_valid(m) and not m.boss and m.pack_id >= 0 and m.chained == 0 and (m.elite or m.champion) and not m.carries.is_empty():
+			rune.get_or_add(m.pack_id, m.carries.slice(0, 1))
+			m.carries = rune[m.pack_id].duplicate()
 	for m in main._monsters.list.duplicate():
 		if not is_instance_valid(m) or m.dead or m.boss or m.chained != 0 or not (m.elite or m.champion):
 			continue

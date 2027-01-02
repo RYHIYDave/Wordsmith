@@ -29,7 +29,9 @@ func _play(f: int, life_k: float) -> Dictionary:
 
 func _free_them(pack: int) -> void:
 	await M._wait(1.2)
+	var n := 0
 	for cr in M.chained_rares.duplicate():
-		if is_instance_valid(cr) and cr.held() and cr.m.pack_id == pack:
+		if n < 3 and is_instance_valid(cr) and cr.held() and cr.m.pack_id == pack:
 			cr.unchain()
+			n += 1
 			await M._wait(0.5)

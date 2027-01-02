@@ -336,7 +336,9 @@ func _w_chains(card: String) -> void:
 	for cr in held:
 		packs.get_or_add(cr.m.pack_id if cr.m.pack_id >= 0 else -100 - packs.size(), []).append(cr)
 	var early := 0
+	var two := 0
 	for k in packs:
+		two += 1 if packs[k].any(func(cr): return cr.m.carries != packs[k][0].m.carries or cr.bonus != packs[k][0].bonus) else 0
 		var w0 := _lying("word")
 		for cr in packs[k]:
 			var m = cr.m
@@ -347,7 +349,7 @@ func _w_chains(card: String) -> void:
 			_kill(m)
 			await M._wait(0.1)
 		ok += 1 if _lying("word") == w0 + 1 else 0
-	_line(ok == mini(packs.size(), W.RUNE_PACKS) and fine == held.size() and early == 0 and ok > 0, "%s: %d chained in %d packs, %d freed and awake; %d packs left one rune each, %d runes before a pack was done" % [card, held.size(), packs.size(), fine, ok, early])
+	_line(ok == mini(packs.size(), W.RUNE_PACKS) and fine == held.size() and early == 0 and two == 0 and ok > 0, "%s: %d chained in %d packs (%d with two runes), %d freed and awake; %d packs left one rune each, %d runes before a pack was done" % [card, held.size(), packs.size(), two, fine, ok, early])
 
 
 func _w_toll(card: String) -> void:
