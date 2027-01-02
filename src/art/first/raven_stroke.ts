@@ -65,27 +65,31 @@ export function trail(f: Form, m: (f: number) => Scythe, a: number, b: number, i
   const rim = pts.map((p, k): P2 => { const o = -1.1 * clamp(k / 4); return [p[0] + nor[k][0] * sign * o, p[1] + nor[k][1] * sign * o]; });
   let heel = pts.map((p, k): P2 => { const o = W(k) - 1.1 * clamp(k / 4); return [p[0] + nor[k][0] * sign * o, p[1] + nor[k][1] * sign * o]; });
   for (let t = 0; t < 90; t++) heel = heel.map((p, k): P2 => (k === 0 || k >= gone - 1 || k === N - 1 ? p : [(heel[k - 1][0] + 2 * p[0] + heel[k + 1][0]) / 4, (heel[k - 1][1] + 2 * p[1] + heel[k + 1][1]) / 4]));
-  const at = (k: number, v: number): P3 => [rim[k][0] + (heel[k][0] - rim[k][0]) * v, rim[k][1] + (heel[k][1] - rim[k][1]) * v, pts[k][2] - 9], solid = (p: P3): V3 => add(add(mul(right, p[0]), mul(up, p[1])), mul(eye, p[2]));
+  // (the farther in, the more it is pulled back along the way: so its torn ends are points that lie along the stroke)
+  const at = (k: number, v: number): P3 => { const q = Math.min(N - 1, k + 9 * v * v * ease((k - root) / 24)), j = Math.min(N - 2, Math.floor(q)), x = q - j, on = (c: 0 | 1): number => { const o = rim[j][c] + (rim[j + 1][c] - rim[j][c]) * x, n = heel[j][c] + (heel[j + 1][c] - heel[j][c]) * x; return o + (n - o) * v; }; return [on(0), on(1), pts[k][2] - 9]; }, solid = (p: P3): V3 => add(add(mul(right, p[0]), mul(up, p[1])), mul(eye, p[2]));
   const hole = [seen(lerp3(S.joint, S.butt, 0.6)), ...(flip >= 0 ? edges.hollow : edges.out).map(seen)].map((p): P2 => [p[0], p[1]]), inside = (p: P2): boolean => { let c = false; for (let j = 0, l = hole.length - 1; j < hole.length; l = j++) { const u = hole[j], w = hole[l]; if (u[1] > p[1] !== w[1] > p[1] && p[0] < ((w[0] - u[0]) * (p[1] - u[1])) / (w[1] - u[1]) + u[0]) c = !c; } return c; };
-  // ONE BODY, no lanes in it: white along its outer edge, clear cyan, deeper toward its inner edge; behind, that edge is torn in a few tongues that lean back from the blade as feathers do.
-  const tears: number[] = [0];
-  for (let j = 0; tears[tears.length - 1] < N; j++) tears.push(tears[tears.length - 1] + 9 + 17 * chance(j, no + broad));
-  const tongue = (q: number): number => { const k = N - 1 - q; let j = 0; while (tears[j + 1] <= k) j++; const x = (k - tears[j]) / (tears[j + 1] - tears[j]), far = clamp((q - top) / Math.max(1, N - 1 - top)); return (0.1 + 0.3 * far + 0.25 * late) * clamp((q - root) / 20) * (0.3 + 0.7 * chance(j, no + 7)) * (1 - x) ** 1.5 * Math.min(1, x * 7); };
+  // ONE BODY: white along its outer edge, clear cyan, deeper toward its inner edge; a few lighter strokes along the way, most of them near the white; its inner edge and its tail torn out in a handful of uneven points, as feathers pulled along the way.
+  const long = Math.max(1, gone - root), part = (k: number): number => (k - root) / long, tips = [0.2, 0.41, 0.6, 0.76, 0.9].map((t, j) => t + 0.07 * (chance(j, no + broad) - 0.5));
+  // (toward the tail the edge comes out slowly to a point, and there falls back)
+  const tongue = (k: number): number => { const t = part(k), j = tips.findIndex((v) => v > t); if (t <= 0.06 || j === 0) return 0; const o = tips[j < 0 ? tips.length - 1 : j - 1], e = j < 0 ? 1.04 : tips[j], x = (t - o) / (e - o); return (0.26 + 0.3 * o) * (0.7 + 0.5 * chance(j + 3, no + broad)) * (1 - x) ** 0.8; };
+  const strokes = [[0.05, 0.5, 0.25, 1.9], [0.42, 0.8, 0.36, 1.6], [0.14, 0.34, 0.52, 1.5]].map(([f0, f1, v, w], j) => [f0 + 0.05 * (chance(j, broad) - 0.5), f1 + 0.08 * (chance(j + 5, broad) - 0.5), v, w]);
+  const lighter = (k: number, v: number, wide0: number): boolean => strokes.some(([f0, f1, c, w]) => { const x = (part(k) - f0) / (f1 - f0); return x > 0 && x < 1 && wide0 > 7 && Math.abs(v - c - 0.03 * Math.sin(x * 5)) * wide0 < w * Math.min(1, x * 9, (1 - x) * 3); });
   const soft = (k: number, s: number): number => { const q = k / s, j = Math.floor(q), x = q - j, g = x * x * (3 - 2 * x); return chance(j, no + s) * (1 - g) + chance(j + 1, no + s) * g; };
   f.begin(`air${no}`, AIR);
-  const Z: V3 = eye, ROWS = 14, quad = (p: V3, q: V3, r: V3, s: V3, l: number): void => { f.tri(p, q, r, Z, Z, Z, [l, 0], [l, 0], [l, 0]); f.tri(p, r, s, Z, Z, Z, [l, 0], [l, 0], [l, 0]); };
+  const Z: V3 = eye, ROWS = 32, quad = (p: V3, q: V3, r: V3, s: V3, l: number): void => { f.tri(p, q, r, Z, Z, Z, [l, 0], [l, 0], [l, 0]); f.tri(p, r, s, Z, Z, Z, [l, 0], [l, 0], [l, 0]); };
   for (let k = 0; k < N - 1; k++) {
     const u = 1 - (k + 0.5) / gone;
     if (u <= 0.01) break;
     // (`core`: how many dots in from its outer edge it is white, a little uneven as a brush is)
-    const ends = 1 - tongue(k), ends2 = 1 - tongue(k + 1), broadHere = (W(k) + W(k + 1)) / 2, core = (1.2 + 0.2 * broadHere * u) * (1 - 0.5 * late) * (0.75 + 0.5 * soft(k, 9));
+    const ends = 1 - tongue(k), broadHere = (W(k) + W(k + 1)) / 2, core = (1.2 + 0.2 * broadHere * u) * (1 - 0.5 * late) * (0.75 + 0.5 * soft(k, 9));
     for (let j = 0; j < ROWS; j++) {
-      const v0 = j / ROWS, v1 = (j + 1) / ROWS, m0 = (v0 + v1) / 2, c = at(k, m0 * ends);
-      if (inside([c[0], c[1]])) continue;
-      // (a light streak along under the white that runs out to a point; where it grows deeper toward the tail the two tones meet on a long slant, as two strokes of a brush do)
-      const x = m0 * ends, deep = clamp((x - 0.62) / 0.38), far = 1 - u + 0.5 * (x - 0.5), streak = x < 0.34 * ease((u - 0.45) / 0.4) * (0.6 + 0.8 * soft(k, 13)) ? 0.75 : 0;
-      const l = x * broadHere < core ? 4 : 2.4 + streak - 1.7 * deep ** 1.3 * (1.3 - 0.6 * u) - 0.9 * late - 1.1 * clamp(far) ** 2;
-      quad(solid(at(k, v0 * ends)), solid(at(k + 1, v0 * ends2)), solid(at(k + 1, v1 * ends2)), solid(at(k, v1 * ends)), clamp(l, 0, 4));
+      const v0 = j / ROWS, v1 = (j + 1) / ROWS, m0 = (v0 + v1) / 2, c = at(k, m0);
+      // (every cell in the same place beside the one before it: a torn end takes cells away and moves none)
+      if (m0 > ends || inside([c[0], c[1]])) continue;
+      // (where it grows deeper toward the tail the two tones meet on a long slant, as two strokes of a brush do)
+      const x = m0, deep = clamp((x / ends - 0.62) / 0.38), far = 1 - u + 0.5 * (x - 0.5);
+      const l = x * broadHere < core ? 4 : lighter(k, x, broadHere) ? 3 - 0.9 * late : 2.4 - 1.7 * deep ** 1.3 * (1.3 - 0.6 * u) - 0.9 * late - 1.1 * clamp(far) ** 2;
+      quad(solid(at(k, v0)), solid(at(k + 1, v0)), solid(at(k + 1, v1)), solid(at(k, v1)), clamp(l, 0, 4));
     }
   }
 }
