@@ -15,6 +15,8 @@ import type { CfSide } from './cleric_bare';
 import { CF_BODY, CF_FLAIL, CF_SHIELD, chainOf, haftOf, shieldAt } from './cleric_bones';
 import { relaid } from './cleric_chain';
 import type { ShieldAt } from './cleric_bones';
+import { FLAILS, namedFlail } from './cleric_named';
+import type { FlailName } from './cleric_named';
 import { add, cross, dot, len, lerp3, mul, norm, sub } from '../skeleton';
 import type { Skeleton, V3 } from '../skeleton';
 
@@ -65,7 +67,7 @@ const mail: Stuff = { tones: MAIL, shade: cloth(0.6, 1.9, 0.5), rim: 0.4, under:
 
 // --- WHAT A PICTURE OF HER IS ASKED FOR AND GIVES -----------------------------------------------------------------------------------------------------
 /** The four heads her flail may have: Iron, Steel, War, and that of a rare one. */
-export type Iron = 'plain' | 'star' | 'flanges' | 'bones';
+export type Iron = 'plain' | 'star' | 'flanges' | 'bones' | FlailName;
 export interface ClericAround {
   cloth?: Cloth;
   /** Where the head of the flail is (hanging, if not told), and how far it is turned on its chain. */
@@ -78,6 +80,8 @@ export interface ClericAround {
   shield?: ShieldAt | null; bright?: number; grown?: number; there?: number;
   /** Her left hand: 1 thrown open (as she holds the shield), 0 a fist. */
   open?: number;
+  /** Where the head was from the haft's cap a few pictures ago, newest first (Many Heads). */
+  before?: readonly V3[];
   /** Both her hands are on the haft. */
   both?: boolean;
   /** Seen by another camera than her own canvas's (`sideCam`): the bake's. */
@@ -111,7 +115,7 @@ const GROUPS: readonly (readonly [RegExp, string])[] = [
   [/^(face|band|wimple|collar)$/, 'head'], [/^(palm|finger|thumb|fore|bracer|roll|sleeve)L/, 'armL'], [/^(palm|finger|thumb|fore|bracer|roll|sleeve)R/, 'armR'], [/^lame\dL/, 'shoulderL'], [/^lame\dR/, 'shoulderR'],
   [/^(thigh|cuisse|greave|cop|shoe|toe)L/, 'legL'], [/^(thigh|cuisse|greave|cop|shoe|toe)R/, 'legR'], [/^(link|ring|cap)/, 'chain'], [/^(ball|spike)/, 'iron'], [/^(haft|pommel)/, 'haft'], [/^(gown|hips|belt|clasp)$/, 'gown'], [/^(breast|backplate)$/, 'plate'],
 ];
-export const groupOf = (part: string): string => { for (const [r, g] of GROUPS) if (r.test(part)) return g; return part.startsWith('fx') ? '' : part; };
+export const groupOf = (part: string): string => { if (part.startsWith('own')) return part.split('_')[0]; for (const [r, g] of GROUPS) if (r.test(part)) return g; return part.startsWith('fx') ? '' : part; };
 /** SHE, at a pose, from one of her eight sides. */
 export function paintCleric(s: Skeleton, side: CfSide, o: ClericAround = {}, rim: string | null = FRIEND_RIM): ClericFrame {
   const cam = o.cam ?? sideCam(side), f = new Form(), eye = cam.eye, cl0 = o.cloth ?? lies(s, BREEZE);
@@ -125,7 +129,7 @@ export function paintCleric(s: Skeleton, side: CfSide, o: ClericAround = {}, rim
   arms(f, s, far, o);
   headOf(f, s, cl0[cl0.length - 1]);
   const { butt, tip } = haftOf(s), head = o.head ?? add(tip, [0, 0, -(CF_FLAIL.chain + CF_FLAIL.neck)]);
-  if (!o.noFlail) flail(f, butt, tip, head, o.turn ?? 0, o.out ?? 1, o.iron, o.links);
+  if (!o.noFlail) flail(f, butt, tip, head, o.turn ?? 0, o.out ?? 1, o.iron, o.links, o.before);
   const sh = o.shield === undefined ? shieldAt(s, 0) : o.shield, bright = o.bright ?? 1, there = o.there ?? 1;
   if (sh && there > 0.02) f.lamps.push(lampOf(sh, bright * there));
   o.with?.(f, cam);
@@ -329,7 +333,11 @@ function face(p: Painted, cam: Cam, s: Skeleton): void {
 }
 
 // --- THE FLAIL ------------------------------------------------------------------------------------------------------------------------------------------
-export function flail(f: Form, butt: V3, tip: V3, head: V3, turn: number, out = 1, look: Iron = 'plain', links?: readonly V3[]): void {
+export function flail(f: Form, butt: V3, tip: V3, head: V3, turn: number, out = 1, look: Iron = 'plain', links?: readonly V3[], before?: readonly V3[]): void {
+  if (FLAILS.includes(look as FlailName)) {
+    const n = Math.max(4, Math.round(CF_FLAIL.links * out)), l = links ? relaid([...links, head], n).slice(0, -1) : null, c = l ? { pts: l, ring: l[n], up: norm(sub(l[n], head)) } : chainOf(tip, head, n, CF_FLAIL.chain * out);
+    namedFlail(f, look as FlailName, butt, tip, head, turn, c.pts, c.ring, c.up, before); return;
+  }
   const w = norm(sub(tip, butt)), x = sq([0.2, 0.1, 1], w, [1, 0, 0]);
   f.begin('haft', wood);
   f.tube([butt, lerp3(butt, tip, 0.3), lerp3(butt, tip, 0.94)], [1.7, 1.5, 1.8], x, 8);

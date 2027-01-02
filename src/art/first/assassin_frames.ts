@@ -7,6 +7,8 @@ import type { AfSide } from './assassin_bones';
 import { cloakThrough, paintAssassin } from './assassin';
 import { flowing } from './assassin_flow';
 import type { Cape } from './assassin_flow';
+import { falls } from './assassin_named';
+import type { Dagger } from './assassin_named';
 import { WAYS, wearing } from './assassin_ways';
 import type { Hang } from './assassin_cloth';
 import { FR, MOVES, posed } from './assassin_moves';
@@ -47,14 +49,21 @@ export const LISTS: Record<string, { frames: number; fps: number; loop: boolean;
 };
 /** Where the two points are and the two fists, at a picture: right, left. */
 export interface Ends { tip: V3; tip2: V3; root: V3; root2: V3 }
-export function frame(name: string, i: number, side: AfSide, plain = false): { px: Px; z: Float32Array; s: Skeleton; ends: Ends } {
+/** How loose cloth on his two hands hangs at picture `i`: by how they came there. */
+function hangsAt(name: string, i: number): readonly [V3, V3] {
+  const way = MOVES[name] ? undefined : WAYS.find((x) => x.name === name), m = MOVES[name], fps = way?.fps ?? m.fps, n = way?.frames ?? m.frames, loop = way ? true : !!m.loop;
+  const at = (k: number): { s: Skeleton; far: number } => { const lap = Math.floor(k / n), j = loop ? k - lap * n : Math.max(0, k), t = j / fps; return way ? { s: solve(AF_BODY, way.pose(t) as Posed), far: (way.gone?.(t) ?? 0) + lap * (way.gone?.(n / fps) ?? 0) } : { s: posed(m, t).s, far: gone(m, t) }; };
+  const a = at(i), b = at(i - 2), v = (p: V3, q: V3): V3 => mul(add(p, [a.far - b.far - q[0], -q[1], -q[2]]), fps / 2);
+  return [falls(v(a.s.handR, b.s.handR)), falls(v(a.s.handL, b.s.handL))];
+}
+export function frame(name: string, i: number, side: AfSide, plain = false, arm?: Dagger): { px: Px; z: Float32Array; s: Skeleton; ends: Ends } {
   const way = WAYS.find((x) => x.name === name);
   if (way && !MOVES[name]) {
-    const q = way.pose(i / way.fps) as Posed, s = solve(AF_BODY, q), f = paintAssassin(q, s, side, { cloak: wayOf(name)[i], ...wearing(way) });
+    const q = way.pose(i / way.fps) as Posed, s = solve(AF_BODY, q), f = paintAssassin(q, s, side, { cloak: wayOf(name)[i], ...wearing(way), ...(arm ? { arm, hangs: hangsAt(name, i) } : {}) });
     return { px: f.drawn.px, z: f.drawn.z, s, ends: { tip: f.held.r.tip, tip2: f.held.l.tip, root: s.handR, root2: s.handL } };
   }
   const m = MOVES[name], { s, q } = posed(m, i / m.fps), cloak = cloakOf(name).rows[i], c = m.cape?.(i / m.fps) ?? {};
-  const f = paintAssassin(q, s, side, { cloak, lit: (c.open ?? 0) > 0.5, whole: c.open ? 1.6 + 3.4 * c.open : c.wrap ? 3 : 2 });
+  const f = paintAssassin(q, s, side, { cloak, lit: (c.open ?? 0) > 0.5, whole: c.open ? 1.6 + 3.4 * c.open : c.wrap ? 3 : 2, ...(arm ? { arm, hangs: hangsAt(name, i) } : {}) });
   // (for looking at: his trail laid over him, as the game lays it)
   const over = plain ? null : strokeOf(name, i, side, () => ({ z: f.drawn.z, d: f.drawn.px.d }));
   if (over) for (let k = 0; k < over.length; k += 4) if (over[k + 3]) for (let c = 0; c < 4; c++) f.drawn.px.d[k + c] = over[k + c];

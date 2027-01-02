@@ -11,6 +11,8 @@ import { ALONG, Cloak, LINES, POINTS, ROWS, WHOLE } from './assassin_cloth';
 import type { Hang, Now, Rod } from './assassin_cloth';
 import { Form, add, at3, bump, camera, clamp, cross, dot, len, lerp3, mul, norm, paint, ring, sq, step, sub, tones } from './assassin_paint';
 import type { Cam, Look, Painted, Stuff, V3 } from './assassin_paint';
+import { namedDagger } from './assassin_named';
+import type { Dagger } from './assassin_named';
 import { FRIEND_RIM } from '../hero3_knight';
 import { solve } from '../skeleton';
 import type { Posed, Skeleton } from '../skeleton';
@@ -127,6 +129,8 @@ export interface AfAround {
   town?: boolean;
   /** How many of the nine knives are in his belt (nine). */
   knives?: number;
+  /** The unique daggers he holds (assassin_named.ts; none: his plain ones), and the way loose cloth on them hangs (right, left). */
+  arm?: Dagger; hangs?: readonly [V3, V3];
   /** Laid with him before he is painted (the cut of a blow). */
   with?: (f: Form, cam: Cam) => void;
 }
@@ -134,6 +138,8 @@ export interface AfFrame { drawn: Painted; cam: Cam; held: { r: Held; l: Held };
 
 /** Which of his parts share one line: a fist with the grip in it, a blade's two planes, the belt and its knives, a trouser leg, the mask and its eyes, the mantle and its folds, the cloak and those of its points that lie in it. */
 const lined = (n: string): string => {
+  // (a part of a unique dagger: one line round all of its group, the word before its first _)
+  if (n.startsWith('own')) return n.split('_')[0];
   const S = /R\d?$/.test(n) ? 'R' : 'L';
   if (/^(palm|finger|thumb|grip|cap|guard)/.test(n)) return `fist${S}`;
   if (/^(flat|bevel)/.test(n)) return `blade${S}`;
@@ -152,9 +158,10 @@ export function paintAssassin(q: Posed, s: Skeleton, side: AfSide, around: AfAro
   legs(f, s, far);
   trunk(f, s, around.knives ?? 9);
   arms(f, s, held, around.empty ?? [false, false], far, around.town ? ['R'] : ['L', 'R']);
-  if (!around.empty?.[1]) dagger(f, 'R', held.r);
-  if (!around.empty?.[0]) dagger(f, 'L', held.l);
-  (['L', 'R'] as const).forEach((S, i) => { if (around.empty?.[i] && !(around.town && S === 'L')) sheathed(f, s, S); });
+  const one = around.arm, hang = around.hangs;
+  if (!around.empty?.[1]) { if (one) namedDagger(f, 'R', held.r, one, hang?.[0]); else dagger(f, 'R', held.r); }
+  if (!around.empty?.[0]) { if (one) namedDagger(f, 'L', held.l, one, hang?.[1]); else dagger(f, 'L', held.l); }
+  (['L', 'R'] as const).forEach((S, i) => { if (around.empty?.[i] && !(around.town && S === 'L')) { sheathed(f, s, S); if (one) namedDagger(f, `${S}s`, sheathAt(s, S === 'L'), one, hang?.[1 - i], true); } });
   mantle(f, s);
   hood(f, s);
   cloak(f, around.cloak ?? settled(s), around.hush ? jadeDim : around.lit ? jadeLit : jade, around.whole);

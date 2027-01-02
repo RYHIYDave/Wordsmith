@@ -10,6 +10,8 @@ import type { Cam, Look, Painted, Stuff, V3 } from './gunslinger_paint';
 import { GF_BODY as B, GF_CANVAS, GF_SPIN, GF_WAND, wandAt, wandsOf } from './gunslinger_bones';
 import type { GfSide, Wand } from './gunslinger_bones';
 import { SCARF_AT, beltOf, hangTails, onBelt, tailsNow } from './gunslinger_hang';
+import { namedWand } from './gunslinger_named';
+import type { WandName } from './gunslinger_named';
 import { FRIEND_RIM } from '../hero3_knight';
 import type { Bones, Skeleton } from '../skeleton';
 
@@ -78,12 +80,16 @@ export interface GfAround {
   burn?: readonly [number, number];
   /** How far each wand (right, left) is whirled on his finger, degrees: the fist stays as it is. */
   spin?: readonly [number, number];
+  /** The unique wands he holds (gunslinger_named.ts; none: his plain ones), and how far what runs round on them has gone. */
+  arm?: WandName; round?: number;
   /** Laid with him before he is painted (what flies off him, a sweep). */
   with?: (f: Form, cam: Cam) => void;
 }
 export interface GfFrame { drawn: Painted; cam: Cam; wands: { r: Wand; l: Wand }; /** where the cylinder floats: the middle of it, in his own lengths */ over: V3; form: Form }
 /** WHAT SHARES ONE LINE (the one-dot dark line of all heroes: gunslinger_paint.ts `line`): a hat, a head with its mustache and hair, a hand, a wand, a sleeve with its cuff, a boot. */
 const shares = (n: string): string => {
+  // (a part of a unique wand: one line round all of its group, the word before its first _)
+  if (n.startsWith('own')) return n.split('_')[0];
   if (/^(brim|brimUnder|crown|crease|band)$/.test(n)) return 'hat';
   if (/^(neck|face|chin|nose|brow|ear|stache|hair|lock)/.test(n)) return 'head';
   if (/^(palm|finger|first|thumb|wrist)[LR]/.test(n)) return `hand${(n.match(/[LR]/) as RegExpMatchArray)[0]}`;
@@ -160,13 +166,14 @@ export function buildGunslinger(s: Skeleton, q: Bones, cam: Cam, around: GfAroun
   f.begin('buckle', bone, -1.3);
   { const c = onBelt(w, 0, 1.3), x = hl, y = hu; f.loft([[1.0, 0], [0.8, 0.7]].map(([k, o]) => [[-2.2, -1.8], [2.2, -1.8], [2.2, 1.8], [-2.2, 1.8]].map(([a, b]) => at3(c, x, a * k, y, b * k, hf, o))), { cap: [false, true], hard: true }); }
   sling(f, s, w);
-  if (q.stow) { const put = sheathOf(s); wand(f, 'L', put.L, 0, true); wand(f, 'R', put.R, 0, true); }
+  const hold = (S: 'L' | 'R', w: Wand, burn: number, away = false): void => { if (around.arm) namedWand(f, S, w, around.arm, burn, around.round, away); else wand(f, S, w, burn, away); };
+  if (q.stow) { const put = sheathOf(s); hold('L', put.L, 0, true); hold('R', put.R, 0, true); }
   // --- the tails
   hang.slice(0, SCARF_AT).forEach((sheet, n) => tail(f, sheet, n));
   arms(f, s);
   scarf(f, s, hang[SCARF_AT]);
   head(f, s);
-  if (!q.stow) { const { l, r } = wandsOf(s, q); wand(f, 'R', whirled(r, around.spin?.[0] ?? 0), around.burn?.[0] ?? 1); wand(f, 'L', whirled(l, around.spin?.[1] ?? 0), around.burn?.[1] ?? 1); fist(f, 'R', r, s); fist(f, 'L', l, s); } else for (const S of ['L', 'R'] as const) easy(f, S, s);
+  if (!q.stow) { const { l, r } = wandsOf(s, q); hold('R', whirled(r, around.spin?.[0] ?? 0), around.burn?.[0] ?? 1); hold('L', whirled(l, around.spin?.[1] ?? 0), around.burn?.[1] ?? 1); fist(f, 'R', r, s); fist(f, 'L', l, s); } else for (const S of ['L', 'R'] as const) easy(f, S, s);
   void mean; void len; void cam; void rgb; void clamp;
   around.with?.(f, cam);
   return f;
