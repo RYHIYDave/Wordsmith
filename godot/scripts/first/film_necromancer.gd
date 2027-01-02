@@ -1,5 +1,5 @@
-## THE RAVEN QUEEN WHOLE (`--only=firstfilm --of=necromancer --heroesfirst=necromancer`, tools/first/raven_film.sh): first each of her moves alone, close to the eye, a breath between them, from three sides and more;
-## then a crowd with her dead about her; then one large enemy, and the Harvest.
+## THE RAVEN QUEEN WHOLE (`--only=firstfilm --of=necromancer --heroesfirst=necromancer`, tools/first/raven_film.sh): 25 seconds at most: first each of her moves alone, close to the eye;
+## then a crowd with her dead about her, and the Harvest in it.
 ##   `--just=reap`: no more than the three sweeps. `--steel=1`, 2, 3: with a scythe she finds. `--words=fire`: with that word on her blow.
 ##   `--act=look`: no film: a picture of every moment of each move (`--every=3`).
 extends "res://scripts/first/film_assassin.gd"
@@ -99,7 +99,7 @@ func _sends(at: Vector2, secs: float) -> void:
 	h.touch_aim = {}
 
 
-func _three(small: Array, large: String, room_: Vector2, _taps: int, black: ColorRect, f0: int) -> void:
+func _three(small: Array, _large: String, room_: Vector2, _taps: int, black: ColorRect, f0: int) -> void:
 	room = room_
 	near = 3.0
 	if M._arg("near") != "":
@@ -128,70 +128,59 @@ func _three(small: Array, large: String, room_: Vector2, _taps: int, black: Colo
 	said.call("necromancer")
 	# (her crown stands high over her: the eye looks a little higher)
 	h.look_rise = 22.0
-	# --- EACH MOVE ALONE
+	# --- EACH MOVE ALONE (25 seconds in all; `--just=reap`: the sweeps and no more)
 	if M._arg("part") != "crowd":
+		said.call("glides, turns, stops")
+		h.world = M._free_near(room + right * 3.2)
+		h._place()
+		await _go(0.75, left)
+		await _go(0.45, front)
+		await _go(0.45, left)
+		await _go(0.55)
+		_cut(room)
+		said.call("reap")
 		_put(s, left, 2.0, -0.5, 30.0)
 		_put(s, left, 2.1, 0.6, 30.0)
-		await _go(0.8)
-		said.call("reap, toward the left")
-		await _stabs(3, left, 0.9)
-		_cut(room)
+		h._turn(left)
+		await _go(0.15)
+		await _stabs(3, left, 0.45)
 		if M._arg("just") == "reap":
 			said.call("end")
 			M.get_tree().quit()
 			return
-		said.call("reap, toward the right")
-		for a in [-0.8, 0.0, 0.8]:
-			_put(s, right, 2.0, a, 2.3)
-		h._turn(right)
-		await _go(0.25)
-		await _stabs(3, right, 0.3)
+		_cut(room)
 		said.call("they get up")
-		await _go(1.5)
+		for a in [-0.7, 0.5]:
+			_put(s, right, 2.0, a, 0.6)
+		h._turn(right)
+		await _go(0.15)
+		await _stabs(1, right, 0.1)
+		await _go(1.2)
 		said.call("boneburst")
-		for a in [-0.7, 0.3, 1.0]:
-			_put(s, left, 3.7, a, 0.9)
-		await _sends(h.world + left * 3.7, 1.5)
-		said.call("roll")
-		h.auto_roll = h.world + left * 2.0
-		await _play(0.55, func(_t: float) -> void: _clear())
-		await _go(0.5, left)
-		_cut(room + right * 1.2)
+		for a in [-0.6, 0.5]:
+			_put(s, right, 3.0, a, 0.9)
+		await _sends(h.world + right * 3.0, 1.35)
+		_cut(room)
 		said.call("harvest")
 		for a in [-1.0, 0.0, 1.0]:
-			_put(s, left, 3.4 + 0.3 * absf(a), a * 1.1, 0.9, 0.2)
-		await _storms(left, 1.9, 1.9)
+			_put(s, left, 2.9 + 0.3 * absf(a), a * 1.0, 0.9, 0.2)
+		h._turn(left)
+		await _storms(left, 1.5, 1.7)
 	# --- THE CROWD
-	# (as near as before: she is half the picture's height to the end)
 	_cut(room)
 	h._turn(right)
 	said.call("crowd")
 	for k in 4:
 		h.kit.raise_at(h.world + Vector2.from_angle(k * 1.6) * 1.4)
-	_crowd(s, 14, 2.3, 4.4, 0.9, 1.4)
-	await _hunts(2.6)
-	_crowd(s, 12, 2.6, 4.6, 0.9, 1.5)
-	await _hunts(3.6)
-	await _sends(h.world + left * 3.5, 1.1)
-	said.call("large")
-	_cut(room)
-	h._turn(right)
-	for k in 5:
-		h.kit.raise_at(h.world + Vector2.from_angle(k * 1.3) * 1.4)
-	var big_ = _comes(large, h.world + _w(1, -0.12) * 4.2, 14.0, 0.9)
-	_crowd(s, 7, 2.4, 4.4, 0.8, 1.4)
-	await _hunts(4.0)
+	_crowd(s, 14, 2.3, 4.0, 0.9, 1.4)
+	await _hunts(2.8)
+	_crowd(s, 10, 2.4, 4.0, 0.9, 1.5)
+	await _sends(h.world + left * 2.8, 1.1)
+	await _hunts(1.6)
 	said.call("harvest in it")
-	if is_instance_valid(big_) and not big_.dead:
-		var to: Vector2 = (big_.world - h.world).normalized()
-		await _storms(to, 2.3, 2.0)
-	await _hunts(1.5)
-	if is_instance_valid(big_) and not big_.dead:
-		big_.life = minf(big_.life, h.avg_hit(0, 1.0))
-		await _hunts(1.2)
-	await _go(0.6)
+	await _storms(right, 1.1, 1.5)
 	await _go(0.5, left)
-	await _go(1.2)
+	await _go(0.9)
 	said.call("end")
 	heard.write(dir + "/sounds.json")
 	black.visible = true
