@@ -117,6 +117,25 @@ func _kept() -> void:
 	s["portal"]["warp"] = {"id": "chains", "level": 6, "took": true}
 	Save.restore_run(M, s)
 	_line(a and not M.portal.has("warp"), "one nobody knows, one of another floor: none")
+	# (the daily floor, a trial, the town: never under a warp, whatever his own next floor is offered as, and that is left as it was)
+	_put(7, "quarry")
+	M.portal["warp"] = {"id": "chains", "level": 7, "took": true}
+	var got := []
+	W.enter(M, "floor6")
+	got.append(W.here)
+	var was_d = M.daily
+	M.daily = {"day": 1}
+	W.enter(M, "floor6")
+	got.append_array([W.here, W.offered(M)])
+	M.daily = was_d
+	var was_t: int = int(M.trial)
+	M.trial = 6
+	W.enter(M, "floor6")
+	got.append_array([W.here, W.offered(M)])
+	M.trial = was_t
+	W.enter(M, "town")
+	got.append(W.here)
+	_line(got == ["chains", "", "", "", "", ""] and M.portal["warp"] == {"id": "chains", "level": 7, "took": true}, "his floor, the daily one (on it, offered), a trial's, the town: %s" % [got])
 	W.force = was
 
 
