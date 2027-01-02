@@ -28,17 +28,21 @@ func _stand(spots: Array, at: Vector2) -> void:
 
 
 var pack: Array = []
+var troll = null
 var home := Vector2.ZERO
 var face := Vector2(1, 0)
 
 
 ## A place of the floor with nothing in it for five tiles, and eight skeletons who stand there.
 func _ground() -> void:
-	M.go_to(M._arg("floor") if M._arg("floor") != "" else "floor2", "down")
+	M.go_to(M._arg("place") if M._arg("place") != "" else "floor2", "down")
 	await M._wait(1.2)
 	if M.sight != null:
 		M.sight.see_all()
 	for o in M._monsters.list.duplicate():
+		if troll == null and M._arg("part") == "slam" and o.kind == "brute":
+			troll = o
+			continue
 		M._monsters.list.erase(o)
 		o.queue_free()
 	var best := INF
@@ -153,7 +157,14 @@ func _part_marks() -> void:
 func _part_slam() -> void:
 	var at: Vector2 = home + face * 2.4
 	_stand([], at)
-	var m = M._monsters.call_up("brute", at, 901, Vector2(-1, 0))
+	var m = troll
+	if m == null:
+		print("SMALLFAULTS WRONG: no troll on this floor")
+		return
+	m.seen = true
+	m.held_in = false
+	m.world = at
+	m._place()
 	await _wait(0.3)
 	m.speed = 0.0
 	m._cd = 1e9
@@ -162,6 +173,18 @@ func _part_slam() -> void:
 	for k in 6:
 		await _wait([0.3, 0.27, 0.08, 0.15, 0.3, 0.9][k])
 		await _shot("slam_%d" % k, to, Vector2(170, 120))
+	# (and the same blow in the light and out of it)
+	for k in 2:
+		var spot := to
+		for y in range(-6, 7):
+			for x in range(-6, 7):
+				var w := to + Vector2(x, y)
+				if h._clear(w.x, w.y) and M.prison_anew != null and M.prison_anew.has_method("at_floor") and (M.prison_anew.at_floor(w).r > 0.7) == (k == 0):
+					spot = w
+		load("res://scripts/small_trolls.gd").slam(M._monsters.perils, spot)
+		print("SMALLFAULTS slam stone: ", M._monsters.perils.list.back().get("slab"))
+		await _wait(0.12)
+		await _shot("stone_%d" % k, spot, Vector2(130, 90))
 	print("SMALLFAULTS slam: the ground gives %s, rings left %d" % [load("res://scripts/small_trolls.gd").slams(m), M._monsters.perils.list.filter(func(p): return p["kind"] == "ring" and not p.has("slab")).size()])
 
 

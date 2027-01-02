@@ -162,7 +162,7 @@ static func _strip(f: Sprite2D, file: String, pal: String, size: Vector2, foot: 
 ## WHERE A GREAT CLUB LANDS (tiles): the ground gives: slabs of paving tip up toward the blow and drop back, two cracks go off along the joints; or, where it is no paving, clods of it; a
 ## torn skirt of dust runs out; it lies a second and fades. `stone`: which floor's ("f1" to "f10", "city"); none said, this one's. `paved`: slabs or clods; none said, by the floor.
 ## (The trolls' only while the switch is on, `gives`; whoever else calls it has it at once.)
-const PAVED := ["f1", "f1n", "f2", "f3", "f3n", "f4", "f4n", "f5t", "f6", "city"]
+const PAVED := ["f1", "f1n", "f2", "f3", "f3n", "f3d", "f4", "f4n", "f5t", "f6", "city"]
 static func slam(P, at: Vector2, stone := "", paved = null) -> void:
 	var s: String = stone if stone != "" else stone_here(P, at)
 	var slabs: bool = s in PAVED if paved == null else bool(paved)
@@ -179,6 +179,9 @@ static func stone_here(P, at := Vector2.ZERO) -> String:
 				return "f5t"
 	if n in [1, 3, 4] and M != null and M.prison_anew != null:
 		# (painted anew, its paving is another colour)
+		# (floor 3 is brown in the furnace's light and violet out of it)
+		if n == 3 and M.prison_anew.has_method("at_floor") and M.prison_anew.at_floor(at).r < 0.35:
+			return "f3d"
 		return "f%dn" % n
 	return "city" if n > 10 else "f%d" % maxi(1, n)
 
