@@ -140,6 +140,7 @@ const SHEET := "res://assets/loot/new_uniques.png"
 ## (the sheet: a row of 40, and under it a row of 56)
 const SMALL := 40
 const LARGE := 56
+static var _large: Texture2D = null
 
 
 static func _pictures(L) -> void:
@@ -163,4 +164,7 @@ static func large(key: String) -> Array:
 	var i: int = ALL.keys().find(key.trim_prefix("u:"))
 	if not ON or i < 0 or not ResourceLoader.exists(SHEET):
 		return []
-	return [load(SHEET), Rect2(i * LARGE, SMALL, LARGE, LARGE)]
+	# (kept in hand: let go of as soon as it is asked for, it would be drawn as a white square)
+	if _large == null:
+		_large = load(SHEET)
+	return [_large, Rect2(i * LARGE, SMALL, LARGE, LARGE)]
