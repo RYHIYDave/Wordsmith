@@ -75,7 +75,7 @@ func _roll() -> void:
 					if lv < W.FROM or p["card"] == "last" or not W.knows(M, id) or (id == last and W.ALL.size() > 1 and part == 1) or not W.fits(id, p["card"]):
 						wrong.append([lv, p["card"], id])
 					last = id
-				elif lv > 20 and p["card"] != "last" and part == 1:
+				elif lv > 20 and p["card"] != "last" and not W.UNFIT.has(p["card"]) and part == 1:
 					wrong.append([lv, p["card"], "none"])
 				if part == 1 and lv >= W.FROM and lv <= 20:
 					of[0] += 1
@@ -209,6 +209,11 @@ func _who() -> Dictionary:
 		if is_instance_valid(m) and not m.dead and not m.boss:
 			at[str(m.world.snapped(Vector2(0.1, 0.1)))] = true
 	d["stacked"] = d["all"] - at.size()
+	# (the thickest spot: how many within 14m of one of them)
+	var L: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and not m.boss).map(func(m): return m.world)
+	d["near"] = 0
+	for a in L:
+		d["near"] = maxi(d["near"], L.filter(func(b): return a.distance_squared_to(b) < 196.0).size())
 	d["bells"] = M._monsters.bells.get("plan", {}).get("bells", []).size()
 	var q = M.quest610
 	d["holds"] = (q.holds.data["holds"].size() if q.holds != null else 0) + (q.rooms.data["holds"].size() if q.rooms != null else 0)
@@ -389,19 +394,23 @@ func _w_swarm(card: String) -> void:
 
 func _w_oneword(card: String) -> void:
 	var L: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and not m.boss)
-	var odd: Array = L.filter(func(m): return m.words != [W.word])
+	# (not the floor's own chained rare, nor the few a floor lays later than its packs: the garden's swans)
+	L = L.filter(func(m): return m.chained == 0)
+	var odd: Array = L.filter(func(m): return m.words != [W.word] and m.kind != "pswan")
 	for m in L:
 		_kill(m)
 	var runes: Array = M.loot._drops.filter(func(d): return d["kind"] == "word").map(func(d): return str(d.get("word", d.get("w", "?"))))
+	var H = M._monsters.horde
+	_line(H != null and H.crowds.size() >= 3 and not H._plain(str(H.crowds[0]["kind"])).is_empty(), "%s: %d crowds can come" % [card, H.crowds.size() if H != null else 0])
 	_line(odd.is_empty() and runes.all(func(w): return w == W.word), "%s: %d enemies, %d with other words %s; runes left: %s" % [card, L.size(), odd.size(), odd.slice(0, 3).map(func(m): return [m.kind, m.words]), runes])
 
 
 ## `cost`: `--warp=swarm --cards=garden,pinewood --lv=18`: the floor plain and warped, the hero in the thickest of it, all within 14m awake: milliseconds of script a
-## frame (nothing drawn: no graphics chip in it), the middle one and the 95th of a hundred, over ten seconds; memory. Alone on the machine, without a screen.
+## frame (nothing drawn: no graphics chip in it), the middle one and the 95th of a hundred, over 150 frames; memory. `--plain=0`: the warped one alone. Alone on the machine, without a screen.
 func _cost() -> void:
 	var id: String = W.force
 	for card in M._arg("cards").split(","):
-		for w in ["", id]:
+		for w in ([id] if M._arg("plain") == "0" else ["", id]):
 			W.force = w
 			_put(int(M._arg("lv")) if M._arg("lv") != "" else 18, card)
 			seed(77)
@@ -424,11 +433,11 @@ func _cost() -> void:
 			await M._wait(1.0)
 			var ms: Array = []
 			var t0 := Time.get_ticks_usec()
-			for i in 300:
+			for i in 150:
 				await M.get_tree().process_frame
 				var t1 := Time.get_ticks_usec()
 				ms.append((t1 - t0) / 1000.0)
 				t0 = t1
 			ms.sort()
-			print("WARPS    %s %s: %d enemies, %d within 14m; %.1f ms a frame, %.1f at the 95th; %d MB" % [card, w if w != "" else "plain", L.size(), most, ms[150], ms[285], OS.get_static_memory_usage() / 1048576])
+			print("WARPS    %s %s: %d enemies, %d within 14m; %.1f ms a frame, %.1f at the 95th; %d MB" % [card, w if w != "" else "plain", L.size(), most, ms[75], ms[142], OS.get_static_memory_usage() / 1048576])
 	W.force = id

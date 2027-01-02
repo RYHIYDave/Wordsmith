@@ -3427,8 +3427,6 @@ func _build(where: String, arrive: String) -> void:
 				loot.map = map
 			# (WHAT HIS NAME SAYS, WHAT HE FIGHTS WITH, WHAT HE CARRIES: one roll for all three, and for his pack: foe_runes.gd)
 			preload("res://scripts/foe_runes.gd").settle(self, mdata, vrng)
-			if Warps.here == "oneword":
-				Warps.Lay.one_word(self, mdata, Warps.word)
 		await Ahead.breath("what they carry")
 		# (THE FLOOR'S PAY HELD: a longer floor's laid monsters pay its factor of their file's pay, never on an endless level or the
 		# final arena: loot.gd PAY_HELD)
@@ -3449,7 +3447,11 @@ func _build(where: String, arrive: String) -> void:
 				preload("res://scripts/foe_runes.gd").early(loot, mdata.get("monsters", []), vrng)
 		# (WHO LIVES ON WHICH FLOOR: whoever is not of this one's row gives his place to one who is: who_lives.gd)
 		WhoLives.settle(mdata, files_of(where), visit_seed)
+		if Warps.here == "oneword":
+			Warps.Lay.one_word(self, mdata, Warps.word)
 		await monsters.load_floor(dir + "/monsters.json", MONSTER_DIR, mdata, held)
+		if Warps.here == "oneword":
+			Warps.Lay.plain_one(monsters, mdata)
 		await Ahead.breath("the monsters")
 		# (HORDES: the floor's crowds laid out along the way, their share taken from its packs: horde.gd)
 		loot.thin = 1.0

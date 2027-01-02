@@ -1,6 +1,6 @@
 ## WARPS: SOME FLOORS GET A RULE OF THEIR OWN (WARPS, off; `--warps=1`; `--warp=chains` forces one on every floor he goes to). A warp changes the FLOOR AND ITS
 ## ENEMIES, never the hero, his attacks or his potion; the floor's laying, its boss and the boss's fight stay.
-##   WHEN: none on floors 1 to 5 (FROM); from there one floor in ONE_IN offers one; past floor 20 every floor. None in the last hall. A warp of a mechanic (`meet`)
+##   WHEN: none on floors 1 to 5 (FROM); from there one floor in ONE_IN offers one; past floor 20 every floor. None in the last hall, nor on the Broken Tusk (UNFIT). A warp of a mechanic (`meet`)
 ##     is offered only to a player who has met that mechanic once (`met`, `knows`: kept with the player, main.gd talk_said), and never the same one twice running.
 ##   ROLLED AS HE COMES HOME, with the card itself (portal_run.gd deal), and kept with it: main.portal["warp"] = {id, level, took}: closing the app deals nothing new.
 ##   CHOSEN AT THE PORTAL, each time he goes through to that floor (warp_choice.gd): `took` true, the warped floor; false, the plain one.
@@ -24,8 +24,10 @@ const ONE_IN := 3
 const ALWAYS_PAST := 20
 
 ## `meet`: the mechanic he must have met; `does`, `gives`: the choice at the portal; `line`: under the floor's name; `not_on`: cards it cannot be laid on.
+## (the Broken Tusk fills itself with folk of its own once a floor is laid, and is one stair: no warp finds what it changes there)
+const UNFIT := ["tusk"]
 const ALL := {
-	"chains": {"name": "CHAINS", "meet": "chained",
+	"chains": {"name": "CHAINS", "meet": "chained", "not_on": ["mooring"],
 		"does": "Every rare and champion enemy on the floor is a Chained Foe. A Chained Foe has 100% more life and stands still until you break the chains.",
 		"gives": "Every Chained Foe you free and defeat leaves 1 rune.",
 		"line": "Every rare and champion enemy is a Chained Foe"},
@@ -33,15 +35,15 @@ const ALL := {
 		"does": "The Muffled Bell stands near your arrival and 8 bells stand beside the way to the boss. Strike the Muffled Bell, then strike all 8 bells in time. Enemies rise out of the grey mist until then.",
 		"gives": "The last bell leaves 8 pieces of gear and 9 runedust.",
 		"line": "Strike the Muffled Bell, then all 8 bells in time"},
-	"siege": {"name": "SIEGE", "meet": "holds",
+	"siege": {"name": "SIEGE", "meet": "holds", "not_on": ["millrace"],
 		"does": "The floor holds 3 strongholds. Burn 1 to 3 runes on a stronghold's altar to open the door, then defeat 5 waves of enemies.",
 		"gives": "Each stronghold leaves 3 runedust for 1 rune burned, 6 for 2 runes, 9 for 3 runes.",
 		"line": "The floor holds 3 strongholds"},
-	"crown": {"name": "CROWN", "meet": "cards",
+	"crown": {"name": "CROWN", "meet": "cards", "not_on": ["tower"],
 		"does": "16 groups of enemies on the floor serve the royals and wear a royal crest.",
 		"gives": "The last enemy of each of the 16 groups leaves a royal card.",
 		"line": "16 groups of enemies carry a royal card"},
-	"tears": {"name": "BREACH", "meet": "tears",
+	"tears": {"name": "BREACH", "meet": "tears", "not_on": ["tower", "gate", "mooring"],
 		"does": "Up to 5 rifts to another land open on the floor, one after another. The next rift opens 5 seconds after the last rift closes.",
 		"gives": "Each rift's guardian, once defeated, leaves a chest with 1 rare item.",
 		"line": "Up to 5 rifts open, one after another"},
@@ -49,14 +51,15 @@ const ALL := {
 		"does": "The floor has 50% fewer enemies and no crowds. Every enemy is a champion with 150% more life and the powers of 1 to 3 runes.",
 		"gives": "A champion leaves gear 4 times as often as a plain enemy.",
 		"line": "50% fewer enemies, and every enemy is a champion with 150% more life"},
-	"swarm": {"name": "SWARM",
+	# (not where twice as many would stand thicker than on the fullest plain floor, the garden, 102 within 14m: there 125 to 200; check_warps.gd count, `near`)
+	"swarm": {"name": "SWARM", "not_on": ["garden", "millrace", "pinewood", "quarry", "ledge", "keep"],
 		"does": "The floor has 2 times as many ordinary enemies. Each ordinary enemy has 50% less life and deals 30% less damage.",
 		"gives": "Each ordinary enemy drops gold, gear and runes as often as on the plain floor, so the floor drops 2 times as much.",
 		"line": "2 times as many ordinary enemies, each with 50% less life"},
 	"oneword": {"name": "ONE WORD",
-		"does": "Every enemy on the floor but the boss fights with the power of the %s rune.",
+		"does": "Every enemy on the floor fights with the power of the %s rune. Only the boss and the crowds do not.",
 		"gives": "An ordinary enemy leaves a rune 6 times as often, and every rune is %s.",
-		"line": "Every enemy but the boss fights with the power of %s"},
+		"line": "Every enemy but the boss and the crowds fights with the power of %s"},
 }
 
 
@@ -110,7 +113,7 @@ static func text(id: String, key: String, w := "") -> String:
 
 
 static func fits(w: String, card: String) -> bool:
-	return not (ALL[w].get("not_on", []) as Array).has(card)
+	return not UNFIT.has(card) and not (ALL[w].get("not_on", []) as Array).has(card)
 
 
 ## What the floor he goes to next offers, "" nothing.

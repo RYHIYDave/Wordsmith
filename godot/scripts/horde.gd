@@ -265,6 +265,9 @@ func _turn_packs(rng: RandomNumberGenerator) -> float:
 		if not packs.has(m.pack_id):
 			packs[m.pack_id] = [[], true]
 		packs[m.pack_id][0].append(m)
+		# (THE WARP CROWN: a pack that serves a royal stays, with its card: warps_lay.gd)
+		if ok and main.Warps.here == "crown" and str(m.get("royal")) not in ["", "<null>"]:
+			ok = false
 		packs[m.pack_id][1] = packs[m.pack_id][1] and ok
 		plain += 1 if ok else 0
 	var ids: Array = packs.keys().filter(func(id): return packs[id][1])

@@ -123,7 +123,7 @@ static func _plain_room(map, s: Vector2) -> bool:
 
 
 ## (bells.gd enter) The ground of a whole floor's Hush: every tile of it but the boss's hall, and the halls past its edge.
-static func ground(map) -> PackedByteArray:
+static func ground(map, boss: Vector2) -> PackedByteArray:
 	var mask := PackedByteArray()
 	mask.resize(map.w * map.h)
 	var last: int = map.w * (map.grown_from if map.grown_from >= 0 else map.h)
@@ -135,6 +135,10 @@ static func ground(map) -> PackedByteArray:
 			for y in range(maxi(0, int(q["y"]) - 3), mini(map.h, int(q["y"]) + int(q["h"]) + 3)):
 				for x in range(maxi(0, int(q["x"]) - 3), mini(map.w, int(q["x"]) + int(q["w"]) + 3)):
 					mask[y * map.w + x] = 0
+	# (and round him, where his hall is not marked as one: the Great Furnace)
+	for y in range(maxi(0, floori(boss.y) - 11), mini(map.h, floori(boss.y) + 12)):
+		for x in range(maxi(0, floori(boss.x) - 11), mini(map.w, floori(boss.x) + 12)):
+			mask[y * map.w + x] = 0
 	return mask
 
 
@@ -307,6 +311,25 @@ static func swarm(main, mdata: Dictionary) -> void:
 
 ## (how many times as often an ordinary enemy leaves a rune)
 const ONE_WORD := 6.0
+
+
+## (the floor's crowds are made from an enemy without a word, horde.gd: where there is none, one of them with his word taken off)
+static func plain_one(monsters, mdata: Dictionary) -> void:
+	if not monsters._plain.is_empty():
+		return
+	for m in mdata["monsters"]:
+		if not bool(m["boss"]) and not bool(m.get("elite", false)) and not bool(m.get("champion", false)):
+			var k := str(m["kind"])
+			monsters._any[k] = m
+			var D0: Dictionary = monsters._defs[k]
+			if monsters._measure.is_empty():
+				# (the floor's strength, his word's share of it taken off)
+				monsters._measure = {"life": float(m["maxLife"]) / float(D0["life"]) / (1.0 + SV.POWER_LIFE * SV.share(m, "power")),
+					"dmg": float(m["dmgMin"]) / float(D0["dmgMin"]) / (1.0 + SV.POWER_DMG * SV.share(m, "power"))}
+			var fresh: Dictionary = monsters.fresh_plain(k)
+			if not fresh.is_empty():
+				monsters._plain[k] = fresh
+				return
 
 
 ## Every enemy but the boss fights with word `w` alone; who carries a rune carries that one.

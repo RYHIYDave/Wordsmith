@@ -120,7 +120,8 @@ func enter(where: String) -> void:
 			first += 1
 	# (THE WARP TOLL: the whole floor: warps_lay.gd)
 	if D.get("whole", false):
-		mask = preload("res://scripts/warps_lay.gd").ground(M)
+		var Lay := preload("res://scripts/warps_lay.gd")
+		mask = Lay.ground(M, Lay._boss_at(main))
 		first = mask.count(1)
 	left = first
 	version = 0

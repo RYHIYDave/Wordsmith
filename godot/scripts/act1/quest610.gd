@@ -768,7 +768,7 @@ func _hold_step(n: int) -> String:
 
 ## (a stronghold's guards alive)
 func _guards_of(q: Dictionary) -> Array:
-	var ids: Array = q["guardIds"].map(func(x): return int(x))
+	var ids: Array = q.get("guardIds", []).map(func(x): return int(x))
 	var out: Array = []
 	for m in main._monsters.list:
 		if is_instance_valid(m) and not m.dead and ids.has(int(m.pack_id)):
