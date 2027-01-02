@@ -29,6 +29,17 @@ func _wear(ids: Array, tal: Array = []) -> void:
 	await _go(0.1)
 
 
+## (the floor's own, who come by themselves, are sent away: only who is set here stands here)
+func _go(secs: float, each := Callable()) -> void:
+	await super(secs, func() -> void:
+		for m in M._monsters.list.duplicate():
+			if is_instance_valid(m) and not m.dead and m.speed > 0.0 and not m.has_meta("mine"):
+				M._monsters.list.erase(m)
+				m.queue_free()
+		if each.is_valid():
+			each.call())
+
+
 func _urules() -> void:
 	await _at(M._arg("cls"), 6)
 	for id in NU.of(h.cls):
@@ -68,10 +79,11 @@ func _u_ascloak() -> void:
 	b.max_life = 1e7
 	b.life = 1e7
 	b.state = "chase"
+	b.set_meta("mine", true)
 	var from: Vector2 = h.world
 	await _hold(a.world, 0.3)
 	_line(not K.own_u.cloak.is_empty() and (K.own_u.cloak["at"] as Vector2).distance_to(from) < 0.1, "the cloak stands where he stood")
-	_line(K.own_u.takes(b) and _near(K.more_to(b), 1.5), "one near goes for the cloak, and takes %.0f%% of his blows" % (K.more_to(b) * 100))
+	_line(K.own_u.takes(b) and _near(K.more_to(b), 1.0 + K.own_u.N["fooled"]), "one near goes for the cloak, and takes %.0f%% of his blows" % (K.more_to(b) * 100))
 	await _go(2.4)
 	_line(K.marks_on(b) >= 3, "it struck the cloak: %d marks on it" % K.marks_on(b))
 	await _go(0.6)
@@ -122,16 +134,17 @@ func _u_assheaths() -> void:
 
 func _u_asshears() -> void:
 	var a = _foe(Vector2(1.5, 0))
-	var b = _foe(Vector2(0, 2.4))
-	var c = _foe(Vector2(-4.6, 0))
+	var b = _foe(Vector2(-2.6, 0.6))
+	var c = _foe(Vector2(-4.9, -0.6))
+	b.world = home + Vector2(-2.6, 0.6)
 	K.mark(b, 5)
 	K.mark(c, 5)
 	for q in 3:
 		await _tap(a.world, 0.05)
 	_line(_hit(b) <= 0.0, "three stabs pay nothing")
 	await _tap(a.world, 0.3)
-	_line(_near(_share(b, 1), 5.0 * K.own_u.N["shears"]) and K.marks_on(b) == 0, "the 4th: five marks on one 2.4 m off: %.0f%%" % (_hit(b) / _one(1) * 100))
-	_line(_hit(c) <= 0.0 and K.marks_on(c) == 5, "one 4.6 m off keeps its own")
+	_line(_near(_share(b, 0), 5.0 * K.own_u.N["shears"]) and K.marks_on(b) == 0, "the 4th: five marks on one %.1f m off: %.0f%%" % [b.world.distance_to(h.world), _share(b, 0) * 100])
+	_line(_hit(c) <= 0.0 and K.marks_on(c) == 5, "one 4.9 m off keeps its own")
 	_line(_near(_share(a, 0), 4.0 + 4 * K.own_u.N["shears"]), "and the one he stabs: %.0f%%" % (_share(a, 0) * 100))
 
 
@@ -222,7 +235,7 @@ func _u_ssfist() -> void:
 	var c = _foe(Vector2(5.5, 0))
 	var d = _foe(Vector2(-2, 0))
 	await _hold(a.world, 0.6)
-	_line(_near(_share(a, 0), 5.4) and _near(_share(b, 0), 5.4), "six shots in one: %.0f%% and %.0f%% to those before him" % [_share(a, 0) * 100, _share(b, 0) * 100])
+	_line(_near(_share(a, 0), 6.0 * K.own_u.N["fist"]) and _near(_share(b, 0), 6.0 * K.own_u.N["fist"]), "six shots in one: %.0f%% and %.0f%% to those before him" % [_share(a, 0) * 100, _share(b, 0) * 100])
 	_line(_hit(c) <= 0.0 and _hit(d) <= 0.0, "nothing to one 5.5 m off, nor behind him")
 	_line(K.reload_t > 0.0, "then he reloads")
 
@@ -249,7 +262,15 @@ func _u_ssbank() -> void:
 			bd = d
 			best = u
 	h.world = home + best * maxf(0.0, bd - 2.0)
+	# (somebody three or four metres off whom a wall can show him)
 	var spot: Vector2 = M._free_near(h.world - best * 1.0 + best.orthogonal() * 3.0)
+	var most_w := 0
+	for k in 90:
+		var p: Vector2 = M._free_near(h.world + Vector2.from_angle(k * 2.4) * (2.5 + (k % 5) * 0.8))
+		var w: int = K.own_u._follow(h.world, K.own_u.best_way_to(h.world, p), {"world": p, "r": 0.3}) if p.distance_to(h.world) > 2.0 and M._monsters.sees(h.world, p) else 0
+		if w > most_w:
+			most_w = w
+			spot = p
 	var a = M._monsters.call_up(kind, spot, 900, h.world - spot)
 	a.max_life = 1e7
 	a.life = 1e7
@@ -266,7 +287,12 @@ func _u_ssbank() -> void:
 	var took := (Time.get_ticks_usec() - t0) / 1000.0
 	var n_: int = K.own_u._follow(h.world, u, a)
 	_line(n_ >= 1, "by a wall he finds a way off %d walls (found in %.1f ms)" % [n_, took])
-	await _tap(a.world, 1.2)
+	var way_ := []
+	await _tap(a.world, 0.0)
+	await _go(2.2, func() -> void:
+		for p in K.shots:
+			way_.append("%.2f,%.2f>%.2f,%.2f b%s" % [p["x"], p["y"], p["vx"] / 22.0, p["vy"] / 22.0, p.get("flats", 0)]))
+	print("WAY from %s goes %s to %s: %s" % [h.world, u, a.world, way_.slice(0, 30)])
 	_line(_near(_share(a, 0), 0.8 * pow(1.0 + K.own_u.N["bank"], n_), 0.2), "the shot: %.0f%%" % (_share(a, 0) * 100))
 
 
@@ -336,7 +362,7 @@ func _u_clreck() -> void:
 	_line(_near(K.own_u.ball, d * 2.0, 0.1), "two blows stopped: %.0f in the ball" % K.own_u.ball)
 	await _wards(false)
 	await _go(0.9)
-	_line(_near(_share(a, 0), 0.6), "the ward's burst: %.0f%% and no more" % (_share(a, 0) * 100))
+	_line(_near(_hit(a), 0.6 * _one(0) + d, 0.1), "the ward's burst as ever: %.0f%%" % (_share(a, 0) * 100))
 	h.unhurt = true
 	var was := _hit(a)
 	for q in 2:
@@ -374,6 +400,7 @@ func _u_clheads() -> void:
 	var a = _foe(Vector2(1.7, 0))
 	await _tap(a.world, 0.6)
 	_line(_near(_share(a, 0), 1.1 * (1.0 + 4 * K.own_u.N["head"])), "the first blow: %.0f%%" % (_share(a, 0) * 100))
+	M._monsters.take_off(a)
 	await _go(8.0)
 	_line(K.own_u.heads.is_empty(), "after 8 s they are gone (%s, blows %d)" % [K.own_u.heads, K.own_u.count["heads"]])
 
@@ -400,7 +427,7 @@ func _u_clbrittle() -> void:
 	_blow_at_her(all * 0.6, h.world + Vector2(2, 0))
 	await _go(0.6)
 	await _wards(false)
-	_line(_near(_hit(a), all, 0.1), "the ward broken: %.0f to one 5 m behind her (it had stopped %.0f)" % [_hit(a), all])
+	_line(_near(_hit(a), all * K.own_u.N["shard"], 0.1), "the ward broken: %.0f to one 5 m behind her (it had stopped %.0f)" % [_hit(a), all])
 	h.unhurt = true
 
 
@@ -430,12 +457,12 @@ var _blows := 0
 ## A good rare of floor 20 for slot `s`: of ten of his kind the third best by what it gives to his blow.
 func _rare(s: String) -> Dictionary:
 	var R: Dictionary = M.loot.full_rares(20)
-	var key := s
+	# (of his own kind, out of whichever list it lies in)
+	var all: Array = (R.get(s, []) as Array).duplicate()
 	if s == "mainhand":
 		for q in R:
-			if str(q).begins_with("mainhand:") and (R[q] as Array).any(func(it): return str(it.get("kind", "")) == M.loot.own_kind()):
-				key = q
-	var all: Array = (R.get(key, []) as Array).duplicate()
+			if str(q).begins_with("mainhand:"):
+				all.append_array((R[q] as Array).filter(func(it): return str(it.get("kind", "")) == M.loot.own_kind()))
 	var worth := func(it) -> float:
 		var v := 1.0
 		for m in it.get("mods", []):
@@ -454,6 +481,21 @@ func _rare(s: String) -> Dictionary:
 func _ustrength() -> void:
 	var c := str(M._arg("cls"))
 	await _at(c, 4)
+	# (`--corner=1`: not on the most open ground but two or three tiles from two walls, where BANK SHOT has them)
+	if M._arg("corner") == "1":
+		for k in 900:
+			var p: Vector2 = home + Vector2.from_angle(k * 2.4) * 0.5 * sqrt(float(k))
+			var d := []
+			for a in 4:
+				var u := Vector2.from_angle(a * PI / 2.0)
+				var f := 0.0
+				while f < 9.0 and h.shot_clear(p.x + u.x * f, p.y + u.y * f):
+					f += 0.25
+				d.append(f)
+			if h._clear(p.x, p.y) and minf(d[0], d[2]) > 1.9 and minf(d[0], d[2]) < 3.1 and minf(d[1], d[3]) > 1.9 and minf(d[1], d[3]) < 3.1:
+				home = p
+				print("CORNER %s, walls %s" % [p, d])
+				break
 	# (each asked for alone: a piece by its id, or the good rare of a slot, `rare:<slot>`; the table is made of the MINUTE lines: tools/new_uniques_strength.py)
 	for lv in (str(M._arg("levels")) if M._arg("levels") != "" else "30").split(","):
 		for id in str(M._arg("worn")).split(","):
@@ -474,6 +516,7 @@ func _minute_of(c: String, lv: int, gear: Dictionary, many: int, _name: String) 
 	for s in gear:
 		M.loot.gear[s] = gear[s]
 	M.loot.level = lv
+	print("IN HAND ", M.loot.gear["mainhand"]["name"] if M.loot.gear["mainhand"] != null else "-", " ", M.loot.gear["mainhand"].get("kind") if M.loot.gear["mainhand"] != null else "", " ", M.loot.gear["mainhand"].get("mods") if M.loot.gear["mainhand"] != null else "")
 	h.talents = []
 	for p in 20:
 		for t in Talents.tree(c)["talents"]:
@@ -514,6 +557,10 @@ func _minute_of(c: String, lv: int, gear: Dictionary, many: int, _name: String) 
 			m.max_life = life
 			m.life = life
 			m.state = "chase"
+			if not calm:
+				# (a blow as on a floor of the hero's own level: 7% of his life)
+				m.dmg_min = h.max_life * 0.07
+				m.dmg_max = m.dmg_min
 			if calm:
 				m._cd = 1e9
 				if many == 1:
@@ -658,8 +705,9 @@ func _plays_cleric(mine: Array, dt: float, _many: int, _t_: float) -> void:
 		K.hold_for = 1.65
 		h.auto_lunge = m.world
 		return
-	if K.charges[1] > 0 and (K.blow == 1 if _w("clreck") else K.blow == 2 or K.own_u != null and K.own_u.comet > 0.0) and not _w("clheads") and not _w("clmarch"):
-		_ward_for = 2.4
+	# (RECKONING: her ward before the third blow; after it else. COMET CHAIN: while the ball is out)
+	if K.charges[1] > 0 and (M._arg("ward") == "1" and (K.blow == 1 if _w("clreck") else K.blow == 2) or K.own_u != null and K.own_u.comet > 0.0):
+		_ward_for = 4.2 if _w("clbrittle") else 2.4
 		K.hold_auto = true
 		h.touch_aim = {1: m.world}
 		h.auto_whirl = true

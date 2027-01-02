@@ -19,7 +19,7 @@ func _still() -> void:
 
 func _three(small: Array, _large: String, room_: Vector2, _taps: int, black: ColorRect, f0: int) -> void:
 	room = room_
-	near = 2.0 if h.cls == "spellslinger" else 2.5
+	near = 2.3 if h.cls == "spellslinger" else 2.5
 	_begin()
 	h.kit._habit = {"t": h.kit._anim_t, "wait": 1e9, "n": ""}
 	var said := func(what: String) -> void: print("FILM %.2f %s" % [(Engine.get_process_frames() - f0) / 30.0, what])
@@ -205,20 +205,21 @@ func _f_ssbank(s: String) -> void:
 			continue
 		for a in 6:
 			var u := Vector2.from_angle(a * TAU / 6.0)
-			var p := at + u * 4.0
-			if not h._clear(p.x, p.y) or not h.monsters.sees(at, p):
+			var p: Vector2 = M._free_near(at + u * 4.0)
+			if p.distance_to(at) < 3.0 or p.distance_to(at) > 5.0 or not h._clear(p.x, p.y) or not h.monsters.sees(at, p):
 				continue
 			var n: int = h.kit.own_u._follow(at, h.kit.own_u.best_way_to(at, p), {"world": p, "r": 0.35})
 			if n > int(best[0]):
-				best = [n, at, u, 4.0]
+				best = [n, at, (p - at).normalized(), p.distance_to(at)]
 		if int(best[0]) >= 3:
 			break
 	h.world = best[1]
 	h._place()
 	h._turn(best[2])
 	var m = _put(s, best[2], best[3], 0.0, 30.0)
-	print("FILM bank %s" % [best])
 	await _play(0.6)
+	var goes: Vector2 = h.kit.own_u.best_way(h.world, (m.world - h.world).normalized())
+	print("BANK %s, he stands at %s, it at %s (%.2f), by %d walls" % [best, h.world, m.world, m.r, h.kit.own_u._follow(h.world, goes, m)])
 	await _taps_(3, 2.6, m)
 	await _play(0.9)
 

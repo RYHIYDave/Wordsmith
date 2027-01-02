@@ -223,8 +223,10 @@ func _tap(_b: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n: in
 	# (300% in place of 200%: a round with the talent is worth 700%, what it was while the last was doubled from 100%)
 	if last and h.has("sssixth"):
 		frac *= 1.5
-	shoot(0, from, way.rotated(0.12 * n), float(_def(0)["range"]), frac, [], n, false, {"of": of, "last": last, "bounce": h.has("sswall") or own_u != null and own_u.banks() > 0, "banks": own_u.banks() if own_u != null else 0,
+	var q_ := shoot(0, from, way.rotated(0.12 * n), float(_def(0)["range"]), frac, [], n, false, {"of": of, "last": last, "bounce": h.has("sswall") or own_u != null and own_u.banks() > 0, "banks": own_u.banks() if own_u != null else 0,
 		"leaps": (2 if h.has("sstwice") else 1) if h.has("ssjump") else 0, "pierce": last and h.has("ssheart") or bool(h.loadout.r(0)["pierce"])})
+	if n == 0 and own_u != null and not own_u.plan.is_empty():
+		q_.merge({"plan": own_u.plan, "for": own_u.aimed_at})
 	if first and n == 0:
 		loaded -= 1
 		if loaded <= 0:

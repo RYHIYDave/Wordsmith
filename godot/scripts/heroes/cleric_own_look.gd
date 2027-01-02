@@ -58,16 +58,27 @@ func iron(c: CanvasItem, o: Vector2, r: float, lit: float) -> void:
 		c.draw_colored_polygon(PackedVector2Array([o + d * r * 0.8 + s, o + d * r * 1.42, o + d * r * 0.8 - s]), Color(str(IRON[4 if d.y < 0.0 else 2])))
 	c.draw_circle(o, r + 1.5, Color(str(IRON[0])))
 	c.draw_circle(o, r, Color(str(IRON[2])))
-	c.draw_circle(o - Vector2(r, r) * 0.22, r * 0.66, Color(str(IRON[3])))
+	c.draw_circle(o - Vector2(r, r) * 0.2, r * 0.7, Color(str(IRON[3])))
 	c.draw_circle(o - Vector2(r, r) * 0.34, r * 0.3, Color(str(IRON[5])))
-	if lit > 0.03:
-		for i in 5:
-			var d := Vector2.from_angle(i * 1.3 + 0.5)
-			var a := o + d * r * 0.16
-			var b := o + d.rotated(0.35) * r * 0.55
-			var e := o + d.rotated(-0.1) * r * 0.95
-			c.draw_polyline(PackedVector2Array([a, b, e]), H[2], maxf(2.0, r * 0.2 * lit))
-			c.draw_polyline(PackedVector2Array([a, b, e]), H[0], maxf(1.0, r * 0.09 * lit))
+	if lit <= 0.03:
+		return
+	if r < 12.0:
+		# (a small one: one glint of light through it)
+		c.draw_line(o + Vector2(-r * 0.5, r * 0.25), o + Vector2(r * 0.45, -r * 0.05), H[2], 3.0)
+		c.draw_line(o + Vector2(-r * 0.25, r * 0.15), o + Vector2(r * 0.25, 0.0), H[0], 1.5)
+		return
+	# (the cracks: jagged, no two alike, out of one place a little aside of its middle)
+	var from := o + Vector2(r * 0.12, r * 0.08)
+	for q: Array in CRACKS:
+		var pts := PackedVector2Array([from])
+		for p: Array in q:
+			pts.append((o + Vector2(p[0], p[1]) * r).round())
+		c.draw_polyline(pts, H[2], maxf(2.0, r * 0.17 * lit))
+		c.draw_polyline(pts.slice(0, 3), H[1], maxf(1.5, r * 0.1 * lit))
+		c.draw_polyline(pts.slice(0, 2), H[0], maxf(1.0, r * 0.08 * lit))
+
+
+const CRACKS := [[[-0.2, -0.12], [-0.3, -0.5], [-0.62, -0.62]], [[0.38, -0.2], [0.42, -0.58], [0.7, -0.66]], [[0.5, 0.2], [0.86, 0.08]], [[0.1, 0.45], [0.34, 0.66], [0.22, 0.92]], [[-0.38, 0.3], [-0.44, 0.62], [-0.72, 0.58]], [[-0.3, -0.5], [-0.1, -0.84]]]
 
 
 # --- under everybody ---

@@ -720,6 +720,9 @@ func _step_shots(dt: float) -> void:
 						p["vx"] = -float(p["vx"])
 					if by or corner:
 						p["vy"] = -float(p["vy"])
+					# (BANK SHOT: on to the next place of the way he has seen)
+					if p.has("plan"):
+						get("own_u").on_plan(p)
 					v = Vector2(p["vx"], p["vy"])
 					h._tell({"t": "spark", "x": p["x"], "y": p["y"], "el": p["element"], "n": 4})
 					continue

@@ -12,11 +12,11 @@
 ## What of it is seen: heroes/spellslinger_own_look.gd.
 extends RefCounted
 
-const N := {"single": 4.0,
+const N := {"single": 2.5,
 	"beat": 0.25, "late": 0.45, "beat_shots": 6, "beat_more": 0.5,
 	"fist_r": 4.0, "fist_cos": 0.42, "fist": 0.9,
-	"ring_secs": 6.0, "ring_r": 2.0, "ring": 0.5, "ring_most": 12, "round": 2.5, "ring_wide": 0.35,
-	"banks": 3, "bank": 0.5, "bank_more": 9.0,
+	"ring_secs": 6.0, "ring_r": 2.0, "ring": 0.4, "ring_most": 12, "round": 2.5, "ring_wide": 0.35,
+	"banks": 3, "bank": 0.35, "bank_more": 9.0,
 	"coat": 6.0, "brim": 12, "again_most": 30}
 
 var k   # first/spellslinger_kit.gd
@@ -189,9 +189,35 @@ func banked(p: Dictionary) -> void:
 	k._say({"t": "ssBank", "x": p["x"], "y": p["y"], "n": p["flats"]})
 
 
+## The places a shot of his turns at, and whom it is for: each time it has come off a wall it goes for the next of them, so that a wall of steps and corners does not lead it astray.
+var plan: Array = []
+var aimed_at = null
+var _seen_turns: Array = []
+
+
+func on_plan(p: Dictionary) -> void:
+	var i: int = p["flats"]
+	var all: Array = p["plan"]
+	if i > all.size():
+		return
+	var to: Vector2 = all[i] if i < all.size() else Vector2.INF
+	var m = p.get("for")
+	if to == Vector2.INF:
+		if m == null or not is_instance_valid(m) or m.dead:
+			return
+		to = m.world
+	var d := to - Vector2(p["x"], p["y"])
+	if d.length() > 0.3:
+		var sp := Vector2(p["vx"], p["vy"]).length()
+		p["vx"] = d.normalized().x * sp
+		p["vy"] = d.normalized().y * sp
+
+
 ## The way from `from` on which a shot is worth the most at whoever it meets first: straight at him, or off one, two or three walls. He looks at the walls about him and about
 ## whom he aims at, and sees the other as a mirror would show him; then follows that way as the shot will fly.
 func best_way(from: Vector2, way: Vector2) -> Vector2:
+	plan = []
+	aimed_at = null
 	var to = null
 	var c0 := 0.9
 	for m in k.foes():
@@ -201,6 +227,7 @@ func best_way(from: Vector2, way: Vector2) -> Vector2:
 		if d.normalized().dot(way) > c0:
 			c0 = d.normalized().dot(way)
 			to = m
+	aimed_at = to
 	return best_way_to(from, to.world, to) if to != null else way
 
 
@@ -240,15 +267,27 @@ func best_way_to(from: Vector2, there: Vector2, to = null) -> Vector2:
 	all.sort_custom(func(a, b): return a[1] > b[1] or a[1] == b[1] and (a[0] as Vector2).distance_squared_to(from) < (b[0] as Vector2).distance_squared_to(from))
 	var best := way
 	var worth := 0
-	for q in all.slice(0, 14):
+	# (the nearest few of each: off three walls, off two, off one)
+	var tried := {1: 0, 2: 0, 3: 0}
+	for q in all:
 		if int(q[1]) <= worth:
 			break
+		if int(tried[q[1]]) >= TRIES:
+			continue
+		tried[q[1]] += 1
+		# (a shot turns a little before the wall it turns at: a hair to either side too)
 		var u: Vector2 = ((q[0] as Vector2) - from).normalized()
-		var n := _follow(from, u, to)
-		if n > worth:
-			worth = n
-			best = u
+		for a: float in [0.0, 0.04, -0.04]:
+			var n := _follow(from, u.rotated(a), to)
+			if n > worth:
+				worth = n
+				best = u.rotated(a)
+				plan = _seen_turns.duplicate()
+				break
 	return best
+
+
+const TRIES := 5
 
 
 static func _mx(p: Vector2, x: float) -> Vector2:
@@ -272,6 +311,9 @@ func _wall(o: Vector2, u: Vector2) -> float:
 
 ## A shot from `p` the way `u`, as kit.gd lets it fly: off how many walls it has come when it meets `to`; -1 it does not.
 func _follow(p: Vector2, u: Vector2, to) -> int:
+	# (it begins at the wand: six_kit.gd shoot)
+	p += u * 0.4
+	_seen_turns = []
 	var left := 11.0
 	var n := 0
 	while left > 0.0:
@@ -287,11 +329,14 @@ func _follow(p: Vector2, u: Vector2, to) -> int:
 			if by or not bx:
 				u.y = -u.y
 			n += 1
+			_seen_turns.append(p)
 			left = maxf(left, float(N["bank_more"]))
 			continue
 		p = q
 		if to.world.distance_to(p) <= 0.25 + to.r:
-			return n
+			# (straight at the middle of it: the shot's own steps are not quite these, and off each wall it is a little further aside)
+			var past: float = absf((to.world - p).cross(u))
+			return n if past <= (0.25 + to.r) * (1.0 - 0.22 * n) else -1
 	return -1
 
 

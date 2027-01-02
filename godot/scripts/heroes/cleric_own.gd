@@ -1,19 +1,19 @@
 ## THE CLERIC'S OWN UNIQUES (heroes/new_uniques.gd: what each is and says): four flails, gloves, a helmet. Made by her kit (heroes/cleric.gd `own_u`); it does
 ## nothing while none of them is worn. Every number of theirs stands in N.
-##   RECKONING      what her ward stops goes into the ball (`ball`), not into the ward's burst; her next third blow gives it out, to everybody it strikes, and it is spent.
+##   RECKONING      what her ward stops goes into the ball (`ball`) as well as into the ward's burst; her next third blow gives it out, to everybody it strikes, and it is spent.
 ##   COMET CHAIN    after the third blow the ball goes on round her (`comet`, seconds left), over her ward too; Flail waits till it is back. Judgement takes it back.
 ##   MANY HEADS     a blow she takes is a ball more on the chain (`heads`: seconds left of each); each strikes right behind the first (`strikes_again`).
 ##   FORCED MARCH   each blow carries her to the nearest one (`marches`), and each in a row is quicker (`row`).
-##   BRITTLE LIGHT  her ward broken: everybody near has all it had stopped (`shards`).
+##   BRITTLE LIGHT  her ward broken: everybody near has three times what it had stopped (`shards`).
 ##   IRON VERDICT   a blow her ward stops, and Judgement is a second nearer.
 ## What of it is seen: heroes/cleric_own_look.gd.
 extends RefCounted
 
-const N := {"reck": 2.0,
+const N := {"reck": 4.0,
 	"comet": 4.0, "turn": 0.4, "comet_r": 2.7, "comet_dmg": 0.5,
-	"heads_secs": 8.0, "heads": 4, "head": 0.3, "head_after": 0.06,
+	"heads_secs": 8.0, "heads": 4, "head": 0.08, "head_after": 0.06,
 	"march": 4.0, "each": 0.08, "most": 0.4, "row": 2.0,
-	"shard_r": 6.0, "sooner": 1.0}
+	"shard_r": 6.0, "shard": 3.0, "sooner": 1.0}
 
 var k   # heroes/cleric.gd (first/cleric_kit.gd)
 var h
@@ -130,7 +130,10 @@ func strikes_again(from: Vector2, way: Vector2, frac: float, n: int, reach: floa
 	for j in heads.size():
 		k._after(float(N["head_after"]) * (j + 1), func() -> void:
 			if h.alive:
+				# (a ball more strikes; what a blow of hers does besides, the first one has done)
+				k.light_ball = true
 				k.swing(0, from, way, frac * float(N["head"]), n + 1, true, reach, cos_)
+				k.light_ball = false
 				k._say({"t": "clHead", "x": from.x, "y": from.y, "dx": way.x, "dy": way.y, "j": j, "r": reach}))
 
 
@@ -167,7 +170,7 @@ func marches(m, secs: float) -> Dictionary:
 func shards(stored: float) -> void:
 	if not wears("clbrittle") or stored <= 0.0:
 		return
-	var frac: float = stored / maxf(1.0, h.avg_hit(1, 1.0))
+	var frac: float = float(N["shard"]) * stored / maxf(1.0, h.avg_hit(1, 1.0))
 	var n := 0
 	for m in k.foes():
 		var d: float = m.world.distance_to(h.world)

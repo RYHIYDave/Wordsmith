@@ -14,7 +14,7 @@
 extends RefCounted
 
 const N := {"still": 1.0, "walks": 2.0, "first": 5.0, "first_marks": 8,
-	"cloak": 3.0, "cloak_wait": 6.0, "cloak_far": 8.0, "cloak_marks": 3, "cloak_r": 0.5, "fooled": 0.5,
+	"cloak": 3.0, "cloak_wait": 6.0, "cloak_far": 8.0, "cloak_marks": 3, "cloak_r": 0.5, "fooled": 1.0,
 	"last": 12.0, "bleed": 0.1, "every": 0.5,
 	"sheaths": 9, "knife": 1.2,
 	"shears_r": 3.0, "shears": 1.0,

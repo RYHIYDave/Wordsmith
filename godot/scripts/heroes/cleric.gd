@@ -70,7 +70,13 @@ func tap_k() -> float:
 	return 0.9 * (1.12 if h.has("clquick") else 1.0) * (own_u.pace_k() if own_u != null else 1.0)
 
 
+## (MANY HEADS: this blow is one of the balls more)
+var light_ball := false
+
+
 func on_hit(m, i: int, _dmg: float) -> void:
+	if light_ball:
+		return
 	heat = minf(1.0, heat + float(N["heat"][0]))
 	if i == 0:
 		_hit_by = true
@@ -278,8 +284,7 @@ func _release_ward(from: Vector2, way: Vector2, frac: float, _echo: bool) -> voi
 
 
 func back_share() -> float:
-	# (RECKONING: it has gone into the ball)
-	return 0.0 if wears("clreck") else float(N["store"])
+	return float(N["store"])
 
 
 func walk_slow() -> float:
