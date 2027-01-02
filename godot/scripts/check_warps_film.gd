@@ -18,4 +18,18 @@ func _play(f: int, life_k: float) -> Dictionary:
 		M._hud.floor_card = {}
 	await M._wait(0.4)
 	print("WARPSFILM begins at frame %d: %d of them" % [Engine.get_process_frames(), most])
+	# (the labels of a phone; the glass itself is not read: check_autorun.gd _play)
+	if M._touch != null:
+		M._touch.on = true
+	# (CHAINS: the pack's chains broken, one after another)
+	if M.Warps.here == "chains":
+		_free_them(best.pack_id)
 	return await super(f, life_k)
+
+
+func _free_them(pack: int) -> void:
+	await M._wait(1.2)
+	for cr in M.chained_rares.duplicate():
+		if is_instance_valid(cr) and cr.held() and cr.m.pack_id == pack:
+			cr.unchain()
+			await M._wait(0.5)

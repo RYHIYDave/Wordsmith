@@ -183,6 +183,10 @@ func _shot(name: String) -> void:
 
 ## A finger on the glass at `p`, the window's dots.
 func _tap(p: Vector2) -> void:
+	# (nothing drawn while the finger is down, a film's frames too: a touch is measured by the clock on the wall, and a slow one is a hold)
+	var drew: bool = RenderingServer.render_loop_enabled
+	if DisplayServer.get_name() != "headless":
+		RenderingServer.render_loop_enabled = false
 	for down in [true, false]:
 		var e := InputEventScreenTouch.new()
 		e.index = 0
@@ -191,6 +195,7 @@ func _tap(p: Vector2) -> void:
 		Input.parse_input_event(e)
 		for i in 4:
 			await M.get_tree().process_frame
+	RenderingServer.render_loop_enabled = drew
 
 
 func _till(what: Callable, secs: float) -> bool:
