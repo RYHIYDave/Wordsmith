@@ -16,7 +16,9 @@ const slerpish = (a: V3, b: V3, k: number): V3 => { const c = clamp(dot(a, b), -
 /** HER CAPE: so many lines from her shoulders to the floor, from before her left arm round her back to her right side; on them lie her feathers in rows, like tiles. The first seven are her left wing, the rest her right. */
 export const LINES = 11, DEEP = 6, LEFTS = 6;
 /** (round to her right only as far as behind that arm: it holds the scythe and is always out, and nothing of it may go through her feathers) */
-const DEG = (c: number): number => (c <= 5 ? 62 + c * 25.2 : 188 + (c - 5) * 17);
+/** (and where her left arm is out before her it lies behind that arm too: `out` 0 to 1) */
+const DEG = (c: number, out = 0): number => (c <= 5 ? 62 + 46 * out + (c * (126 - 46 * out)) / 5 : 188 + (c - 5) * 17);
+const armOut = (s: Sk): number => { const d = sub(s.L.w, s.L.sh), f = norm([s.trunk[0][0], s.trunk[0][1], 0]), l: V3 = [-f[1], f[0], 0]; return sm((dot(d, f) + 0.5 * Math.max(0, dot(d, l)) - 1) / 10); };
 /** How far the bell stands off at the floor, by the way round her (from before her left arm to her right side). */
 const BELL = [14, 21, 28, 34, 37, 36, 30, 22, 17, 18, 21];
 const level = (deg: number): V3 => [Math.cos(deg * D), Math.sin(deg * D), 0];
@@ -24,10 +26,10 @@ const level = (deg: number): V3 => [Math.cos(deg * D), Math.sin(deg * D), 0];
 const ahead = (s: Sk): V3 => { const f = s.trunk[0]; return s.q.over ? level(s.q.yaw + s.q.twist) : norm([f[0], f[1], 0], [1, 0, 0]); };
 export interface Lay { lines: V3[][]; outs: V3[][]; tail: Plume[] }
 export function capeAt(s: Sk): Lay {
-  const q = s.q, [f, l, u] = s.trunk, F = ahead(s), L: V3 = [-F[1], F[0], 0], hf = s.hips[0], hF = q.over ? level(q.yaw) : norm([hf[0], hf[1], 0], [1, 0, 0]), hL: V3 = [-hF[1], hF[0], 0], lines: V3[][] = [], outs: V3[][] = [];
+  const q = s.q, [f, l, u] = s.trunk, F = ahead(s), L: V3 = [-F[1], F[0], 0], hf = s.hips[0], hF = q.over ? level(q.yaw) : norm([hf[0], hf[1], 0], [1, 0, 0]), hL: V3 = [-hF[1], hF[0], 0], lines: V3[][] = [], outs: V3[][] = [], arms = armOut(s);
   const way = (x: number, y: number, z: number, A = F, B = L): V3 => at3(mul(A, x), B, y, [0, 0, 1], z);
   for (let c = 0; c < LINES; c++) {
-    const e = c < LEFTS ? 1 : -1, open = sm(e > 0 ? q.wl : q.wr), g = DEG(c) * D, co = Math.cos(g), si = Math.sin(g), mine = e > 0 ? c / (LEFTS - 1) : (LINES - 1 - c) / (LINES - LEFTS - 1);
+    const e = c < LEFTS ? 1 : -1, open = sm(e > 0 ? q.wl : q.wr), g = DEG(c, arms) * D, co = Math.cos(g), si = Math.sin(g), mine = e > 0 ? c / (LEFTS - 1) : (LINES - 1 - c) / (LINES - LEFTS - 1);
     const round = way(co, si, 0), low = way(co, si, 0, hF, hL), root0 = at3(at3(s.neck, u, -1.6 - 1.2 * Math.abs(si)), f, co * 5.4 - 1.4, l, si * (e > 0 ? 9.6 : 8.4)), torn0 = at3(at3(s.neck, u, -3.4 - 3 * mine), f, -4.2, l, e * (7.4 - 4.4 * mine)), root = add(mul(root0, 1 - open), mul(torn0, open));
     // (folded: down over her like a bell, wide behind her to her left; its foot goes on with her hips)
     const st = q.stream, bell = BELL[c] * (1 - 0.12 * st), foot: V3 = [s.hip[0] + low[0] * bell - (2 + 34 * st) * hF[0], s.hip[1] + low[1] * bell * (e > 0 ? 1 : 0.9) - 34 * st * hF[1], 0.8 + st * 2.5], drop = root0[2] - foot[2];
@@ -118,6 +120,10 @@ export function hangThrough(m: Through): Hang[] {
     const t = -back + i * dt; w = now(t);
     const cape = capeAt(w.s), all = [...cape.lines, ...cape.tail.map((p) => p.line)], gw = robeAt(w.s), air = m.air?.(Math.max(0, t)) ?? [0, 0, 0], tf = ahead(w.s), tl: V3 = [-tf[1], tf[0], 0], mid: V3 = room([mixn(w.s.hip[0], w.s.neck[0], 0.6), mixn(w.s.hip[1], w.s.neck[1], 0.6), 0], w.far), gust = 1 + 0.5 * Math.sin(t * 5.2);
     // (her wings are limbs: most of a turn of hers they go with her, the rest they are late)
+    // (what goes round behind her lies on her cape and presses it to her: shaft and blade never go through it)
+    // (and an arm that is out lies before it, or under it where it reaches back: her cape gives way to it too)
+    const sc = w.s.s, round: V3[] = [...(w.s.q.ron > 0.5 && !w.s.q.lies ? [...Array.from({ length: 26 }, (_, k) => at3(sc.butt, sub(sc.joint, sc.butt), k / 25)), ...sc.blade.flatMap((p, k, l) => (k ? [0, 0.33, 0.67].map((u) => at3(l[k - 1], sub(p, l[k - 1]), u)) : []))] : []), ...([['L', armOut(w.s) > 0.4], ['R', true]] as const).flatMap(([S, out]) => (out ? [0.5, 0.75, 1].map((u) => at3(w.s[S].sh, sub(w.s[S].el, w.s[S].sh), u)).concat([0.25, 0.5, 0.75, 1].map((u) => at3(w.s[S].el, sub(w.s[S].w, w.s[S].el), u))) : []))];
+    const steel = w.s.q.ron > 0.5 && !w.s.q.lies ? round.length - (armOut(w.s) > 0.4 ? 14 : 7) : 0, held = round.map((p, k) => { const z = p[2], u = (z - w.s.hip[2]) / Math.max(1, w.s.neck[2] - w.s.hip[2]), c: V3 = u > 0 ? at3(w.s.hip, sub(w.s.neck, w.s.hip), Math.min(1, u)) : w.s.hip, d: V3 = [p[0] - c[0], p[1] - c[1], 0], r = Math.hypot(d[0], d[1]); return { z, c: room(c, w.far), d: mul(d, 1 / Math.max(0.01, r)), r, arm: k >= steel }; }).filter((h) => h.r > 5 && dot(h.d, tf) < 0.75);
     const spun = (w.s.q.yaw + w.s.q.twist - was) * 0.8; was += spun / 0.8;
     all.forEach((line, n) => {
       const wing = n < LINES, open = wing ? Math.min(1, 2 * (n < LEFTS ? w.s.q.wl : w.s.q.wr)) : 0, a = P[n], v = V[n], o0 = a[0], last = line.length - 1;
@@ -135,6 +141,12 @@ export function hangThrough(m: Through): Hang[] {
         if (p[2] > 26 && ahead > most) p = at3(p, tf, most - ahead);
         if (p[2] < 0.7) { p = [p[0], p[1], 0.7]; v[k] = [v[k][0] * 0.96, v[k][1] * 0.96, 0]; }
         a[k] = p;
+      }
+      if (wing && open < 0.5) for (let turns = 0; turns < 2; turns++) for (const h of held) for (let k = 1; k <= last; k++) {
+        const u = a[k - 1], o = a[k]; if (u[2] < h.z || o[2] > h.z || (h.arm && open > 0.25)) continue;
+        const f = (u[2] - h.z) / Math.max(0.01, u[2] - o[2]), x = mixn(u[0], o[0], f) - h.c[0], y = mixn(u[1], o[1], f) - h.c[1], r = Math.hypot(x, y); if (r < 3 || (x * h.d[0] + y * h.d[1]) / r < 0.94) continue;
+        const most = Math.max(4, h.r - 2.6); if (r <= most || r > h.r + 24) continue;
+        const less = (r - most) / r, by = (p: V3, m: number): V3 => [p[0] - x * less * m, p[1] - y * less * m, p[2]]; a[k] = by(o, 1); if (k > 1) a[k - 1] = by(u, 1); if (k < last) a[k + 1] = by(a[k + 1], 0.55);
       }
     });
     // (her robe: each ring is drawn to where it would lie, the lower the later, no farther off than it is long; and comes round after her)

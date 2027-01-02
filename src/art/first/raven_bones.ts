@@ -70,6 +70,36 @@ function turned(k: Sk, deg: number): Sk {
   const arm = (a: Arm): Arm => ({ ...a, sh: at(a.sh), el: at(a.el), w: at(a.w), z: v(a.z), palm: v(a.palm), grip: a.grip && { at: at(a.grip.at), s: v(a.grip.s), f: v(a.grip.f), b: v(a.grip.b), w: at(a.grip.w) } }), s = k.s;
   return { ...k, hip: at(k.hip), waist: at(k.waist), chest: at(k.chest), neck: at(k.neck), head: at(k.head), hips: fr(k.hips), trunk: fr(k.trunk), face: fr(k.face), yokeL: at(k.yokeL), yokeR: at(k.yokeR), L: arm(k.L), R: arm(k.R), hem: at(k.hem), s: k.q.lies > 0.5 ? s : { at: at(s.at), way: v(s.way), side: v(s.side), flat: v(s.flat), butt: at(s.butt), joint: at(s.joint), blade: s.blade.map(at), tip: at(s.tip), fold: s.fold } };
 }
+/** HER BODY AS IT IS PAINTED (raven.ts trunk): rings from under her hips to her neck: the middle, its front, its left, how far to the front, to the back, to a side. */
+/** (sliced close: middle, along it, its front, its left, to the front, to the back, to a side) */
+export type Slice = readonly [number, number, number, number, number, number, number, number, number, number, number, number, number, number, number];
+export function bodyOf(s: Pick<Sk, 'hip' | 'hips' | 'waist' | 'chest' | 'neck' | 'trunk'>): Slice[] {
+  const [f, l, u] = s.trunk, hf = s.hips[0], hl = s.hips[1], R: [V3, V3, V3, number, number, number][] = [[at3(s.hip, s.hips[2], -2), hf, hl, 6.2, 6.8, 7.2], [at3(s.hip, s.hips[2], 3), hf, hl, 5.6, 6.0, 6.9], [s.waist, norm(add(f, hf)), norm(add(l, hl)), 4.4, 4.4, 5.0], [lerp3(s.waist, s.chest, 0.55), f, l, 5.0, 4.8, 5.8], [s.chest, f, l, 5.6, 5.2, 7.0], [at3(s.chest, u, 4), f, l, 4.6, 4.8, 7.4], [at3(s.neck, u, -1), f, l, 2.8, 3.2, 4.2]], o: Slice[] = [];
+  for (let i = 0; i < R.length - 1; i++) { const a = R[i], b = R[i + 1], ax = norm(sub(b[0], a[0])); for (let k = 0; k <= 3; k++) { const t = k / 3, c = lerp3(a[0], b[0], t); o.push([...c, ...ax, ...a[1], ...a[2], mixn(a[3], b[3], t), mixn(a[4], b[4], t), mixn(a[5], b[5], t)] as unknown as Slice); } }
+  return o;
+}
+/** How deep a ball lies in her body (less than 0: so far off it). */
+export function inBody(R: readonly Slice[], p: V3, r: number): number {
+  let d = -99;
+  for (const s of R) {
+    const qx = p[0] - s[0], qy = p[1] - s[1], qz = p[2] - s[2], h = qx * s[3] + qy * s[4] + qz * s[5];
+    if (h > 2 || h < -2) continue;
+    const x = qx * s[6] + qy * s[7] + qz * s[8], y = qx * s[9] + qy * s[10] + qz * s[11], l = Math.sqrt(x * x + y * y), fx = x / (x > 0 ? s[12] : s[13]), fy = y / s[14], e = Math.sqrt(fx * fx + fy * fy), v = (e < 1e-6 ? s[14] : l / e - l) + r;
+    if (v > d) d = v;
+  }
+  return d;
+}
+/** AN ELBOW KEEPS CLEAR OF HER BODY: turned about the line from shoulder to wrist as little as will do. */
+function clearOf(R: readonly Slice[], sh: V3, w: V3, pole: V3, la: number, lb: number): V3 {
+  const ax = norm(sub(w, sh)), deep = (a: number): number => { const el = bent(sh, w, la, lb, turn(pole, ax, a)); let d = 0; for (const k of [0.55, 0.78, 1]) d = Math.max(d, inBody(R, lerp3(sh, el, k), 2.2)); for (const k of [0.3, 0.6, 0.9]) d = Math.max(d, inBody(R, lerp3(el, w, k), 2)); return d; };
+  const none = deep(0);
+  if (none <= 0) return pole;
+  let best = 0, least = none;
+  for (let a = 10; a <= 150; a += 10) for (const e of [1, -1]) { const d = deep(a * e) + a * 0.012; if (d < least - 0.02) { least = d; best = a * e; } }
+  // (to where it is just free: smooth from picture to picture)
+  const e = Math.sign(best); for (let k = 0, lo = Math.max(0, Math.abs(best) - 10), hi = Math.abs(best); k < 5; k++) { const m = (lo + hi) / 2; if (deep(m * e) <= Math.max(0, deep(best)) + 0.02) { hi = m; best = m * e; } else lo = m; }
+  return turn(pole, ax, best);
+}
 function bones(q: Pose): Sk {
   const S = SPAN.spine, hip: V3 = [-1.6 + q.px, 3.2 + q.py, SPAN.hip + q.pz];
   const lo = frame(q.yaw, q.lean, q.side), mid = frame(q.yaw + q.twist * 0.6, q.lean + q.bend, q.side + q.tilt), top = frame(q.yaw + q.twist, q.lean + q.bend + q.arch, q.side + q.tilt + q.nod), trunk = frame(q.yaw + q.twist, q.lean + q.bend + q.arch * 0.5, q.side + q.tilt + q.nod * 0.5);
@@ -87,7 +117,7 @@ function bones(q: Pose): Sk {
     if (l > FAR) at = at3(at, mul(g, 1 / l), (FAR - l) * sm(held));
   }
   s = scytheOf(q, at);
-  let miss = 0;
+  let miss = 0; const body = bodyOf({ hip, hips, waist, chest, neck, trunk });
   const arm = (e: 1 | -1): Arm => {
     const L = e > 0, held = L ? q.lon : q.ron, sh0 = shoulder(e), el0 = (L ? q.ele : q.ere) * D;
     const free = at3(at3(sh0, trunk[0], L ? q.lx : q.rx, trunk[1], L ? q.ly : q.ry), trunk[2], L ? q.lz : q.rz), on = at3(s.joint, s.way, -(L ? q.ls : q.rs)), want = lerp3(free, on, sm(held));
@@ -96,12 +126,13 @@ function bones(q: Pose): Sk {
     const ax = norm(sub(want, sh)), h0 = sm(held), p0 = norm(add(mul(trunk[1], e * mixn(0.15, 0.6, h0)), add(mul(trunk[0], mixn(-0.8, -0.25, h0)), [0, 0, mixn(-0.6, -0.8, h0)]))), p1 = norm(sub(p0, mul(ax, dot(p0, ax))), trunk[1]), pole = turn(p1, ax, el0 / D);
     if (held > 0.5) {
       let el = bent(sh, want, ARM.upper, ARM.fore + 2, pole), g = gripOn(want, s.way, el, e, [trunk[0][0] * 1.2, trunk[0][1] * 1.2, -2.2]);
-      for (let i = 0; i < 6; i++) { el = bent(sh, g.w, ARM.upper, ARM.fore, pole); g = gripOn(want, s.way, el, e, [trunk[0][0] * 1.2, trunk[0][1] * 1.2, -2.2]); }
+      const clear = clearOf(body, sh, g.w, pole, ARM.upper, ARM.fore);
+      for (let i = 0; i < 6; i++) { el = bent(sh, g.w, ARM.upper, ARM.fore, clear); g = gripOn(want, s.way, el, e, [trunk[0][0] * 1.2, trunk[0][1] * 1.2, -2.2]); }
       miss = Math.max(miss, len(sub(g.w, sh)) - ARM.upper - ARM.fore);
       return { sh, el, w: g.w, grip: g, z: g.f, palm: g.b, bend: 1 };
     }
     const z = heading((L ? q.la : q.ra) + q.yaw + q.twist, L ? q.le : q.re), flat = norm(sub([0, 0, 1], mul(z, z[2])), mul(trunk[0], -1)), palm = turn(flat, z, L ? q.lr : q.rr), l = Math.min(len(sub(want, sh)), ARM.upper + ARM.fore - 0.1), w = at3(sh, ax, l);
-    return { sh, el: bent(sh, w, ARM.upper, ARM.fore, pole), w, grip: null, z, palm, bend: L ? q.lb : q.rb };
+    return { sh, el: bent(sh, w, ARM.upper, ARM.fore, clearOf(body, sh, w, pole, ARM.upper, ARM.fore)), w, grip: null, z, palm, bend: L ? q.lb : q.rb };
   };
   const hy = q.yaw * D, hem: V3 = [hip[0] + Math.cos(hy) * q.tx - Math.sin(hy) * q.ty, hip[1] + Math.sin(hy) * q.tx + Math.cos(hy) * q.ty, 0];
   const R = arm(-1), La = arm(1);
