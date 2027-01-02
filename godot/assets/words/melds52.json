@@ -1706,7 +1706,7 @@
    "element": null,
    "about": "Heavy and Poison, melded. The broken ground turns to poison mud.",
    "frontText": "Converts attack damage to poison damage. 19% increased poison damage, applies Poison (15% to 45% of attack damage), 50% increased damage, 25% reduced action speed, applies Stagger. Poison deals damage 100% faster on Staggered and Stunned enemies.",
-   "behindText": "Leaves a Poison Cloud (45% of attack damage per second) and Cracked Ground. Enemies Staggered by Cracked Ground are Poisoned.",
+   "behindText": "Leaves a Poison Cloud (75% of attack damage per second) and Cracked Ground. Enemies Staggered by Cracked Ground are Poisoned.",
    "monsterText": "Knocks you back 0.6m, poisons you for 60% of the monster's damage over 4 seconds. A hit while you are knocked back or slowed by a hold makes the poison deal 30% more damage.",
    "melds52": true,
    "of": [
@@ -12202,7 +12202,7 @@
    "monsterText": "Ignores 50% of your armour, has a Barrier of 20% of maximum life. Hitting the Barrier makes the next hit a critical hit, and strikes you back at once for 40% of the monster's damage, at most every 0.8 seconds."
   },
   "siphon": {
-   "frontText": "Converts attack damage to poison damage. 19% increased poison damage, applies Poison (15% to 45% of attack damage), heals 1 life per enemy hit. Your Poison heals you for 30% of the Poison's damage.",
+   "frontText": "Converts attack damage to poison damage. 59% increased poison damage, applies Poison (15% to 45% of attack damage), heals 1 life per enemy hit. Your Poison heals you for 30% of the Poison's damage.",
    "behindText": "Leaves a Poison Cloud (25% of attack damage per second). Kills have a 35% chance to drop a Life Orb. Your Poison heals you for 15% of the Poison's damage. Enemies that die Poisoned heal you for 15% of attack damage.",
    "monsterText": "Heals on hit for 100% of the damage dealt, poisons you for 60% of the monster's damage over 4 seconds. While you are poisoned, your healing is 50% less, and within 6m the monster drains 1 life from you every 0.8 seconds, healing 2."
   },
