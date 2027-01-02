@@ -2,7 +2,7 @@
 // has a long gable, a broad block between two rooms a hipped roof, and no head of a wall looks like a floor one could walk on. The low sun comes over them from the upper left.
 import * as A from './solid/world';
 import { h2, noise } from './solid/shapes';
-import { ASHLAR, GOLD, SLATE } from './keep_things';
+import { GOLD, SLATE } from './keep_things';
 
 const { S } = A;
 const mx = Math.max, mn = Math.min, ab = Math.abs;
@@ -43,9 +43,10 @@ export function slates(x: number, y: number): void {
 /** One dot of slate: how far from the eaves, which side (0 left, 1 right, 2 behind, 3 before), where along it. */
 function slate(d: number, s: number, along: number, x: number, y: number): void {
   const c = 0.17, n = Math.floor(d / c), f = d / c - n, q = along / 0.23 + 0.5 * (n & 1) + h2(n, s, 301) * 0.2, k = Math.floor(q), g = q - k, t = h2(k, n + s * 31, 302);
-  // (the two far slopes have the evening on them; the two one sees are black)
-  S.m = s === 0 || s === 2 ? ASHLAR : SLATE;
-  S.v = [0.55, -1.25, -0.25, -0.8][s] + (t < 0.12 ? -0.8 : t > 0.9 ? 0.8 : (t - 0.5) * 0.35) + (noise(x * 0.5, y * 0.5, 303) - 0.5) * 0.7 + (f < 0.16 ? -0.9 : 0) + (g < 0.09 ? -0.55 : 0);
+  // (the two far slopes have the evening's light on them and are seen so flat that single slates would only flicker; the two one sees are black)
+  const lit = s === 0 || s === 2;
+  S.m = SLATE;
+  S.v = [1.0, -1.25, 0.8, -0.8][s] + (lit ? (t < 0.1 ? -0.5 : t > 0.9 ? 0.5 : 0) + (f < 0.16 ? -0.5 : 0) : (t < 0.12 ? -0.8 : t > 0.9 ? 0.8 : (t - 0.5) * 0.35) + (f < 0.16 ? -0.9 : 0) + (g < 0.09 ? -0.55 : 0)) + (noise(x * 0.5, y * 0.5, 303) - 0.5) * (lit ? 0.2 : 0.7);
 }
 /** THE ROOF OF A WALL THAT COMES AND GOES (keep_hall.ts `farWall`, its mark `tag`), one tile thick, as the others are roofed. */
 export function roofOn(face: 'x' | 'y', p: number, a: number, b: number, h: number, tag: number): void {

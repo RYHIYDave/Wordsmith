@@ -271,7 +271,29 @@ func _screen(d: Vector2) -> Vector2:
 
 
 ## A FIGHT OF TWENTY in a room, as the phone shows it: the hero as he comes to this floor, its own people round him, the buttons on. One picture every fifth of a second.
-const TWENTY := [["order", 9], ["dancer", 4], ["xbow", 3], ["pguard", 2], ["kknight", 2]]
+const TWENTY := [["order", 12], ["xbow", 4], ["pguard", 3], ["kknight", 1]]
+const Talents := preload("res://scripts/talents.gd")
+## (a player that far on: his lessons done, his talent points spent: check_foreman.gd)
+func _seasoned() -> void:
+	_h.walked = 1000.0
+	_m.loot.taught = true
+	_m.loot.meld_taught = true
+	_m.loot.points = 0
+	for n in 40:
+		var took := false
+		if Talents.spent(_h.cls, _h.talents) >= Talents.points(_m.loot.talent_level()):
+			break
+		for tl in Talents.tree(_h.cls)["talents"]:
+			var id: String = tl["id"]
+			if Talents.ported(_h.cls, id) and not _h.talents.has(id) and Talents.take_problem(_h.cls, _m.loot.talent_level(), _h.talents, id) == "":
+				_h.talents.append(id)
+				took = true
+				break
+		if not took:
+			break
+	_h.talents_changed()
+
+
 func _twenty() -> void:
 	var cls: String = _m._arg("cls") if _m._arg("cls") != "" else "warrior"
 	_m.set_class(cls, true)
@@ -282,6 +304,7 @@ func _twenty() -> void:
 	await _m.go_to("floor19", "down")
 	await _m._wait(1.0)
 	_h.unhurt = false
+	_seasoned()
 	for id in _m._arg("rooms").split(","):
 		var r: Dictionary = {}
 		for q in _m.map.rooms:
@@ -304,7 +327,9 @@ func _twenty() -> void:
 		var who: Array = []
 		for w in TWENTY:
 			for i in int(w[1]):
-				who.append(w[0])
+				# (the small room has no space for the commander's horse)
+				who.append(w[0] if box.size.x > 9.0 or w[0] != "kknight" else "order")
+		var mine: Array = []
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 19 + int(id)
 		var taken: Array = [at]
@@ -319,6 +344,7 @@ func _twenty() -> void:
 				if m == null:
 					break
 				taken.append(p)
+				mine.append(m)
 				m.world = p
 				m.state = "chase"
 				m._place()
@@ -326,9 +352,15 @@ func _twenty() -> void:
 		print("KEEP TWENTY room %s: %d of %d stand" % [id, taken.size() - 1, who.size()])
 		var t := 0.0
 		var shot := 0
-		while t < 5.0:
+		while t < 3.6:
 			var foe = null
 			var bd := 9.0
+			# (twenty and no more: the level's own crowds stay where they are)
+			for m in _m._monsters.list:
+				if is_instance_valid(m) and not m.boss and not mine.has(m) and m.world.distance_to(at) < 30.0:
+					m.state = "sleep"
+					m.world = Vector2(38.5, 131.0)
+					m._place()
 			for m in _m._monsters.list:
 				if is_instance_valid(m) and not m.dead and m.state != "sleep" and m.world.distance_to(_h.world) < bd:
 					bd = m.world.distance_to(_h.world)
@@ -339,7 +371,7 @@ func _twenty() -> void:
 			_h.life = maxf(_h.life, _h.max_life * 0.6)
 			await _m.get_tree().process_frame
 			t += _m.get_process_delta_time()
-			if t > 0.4 + shot * 0.2:
+			if t > 0.15 + shot * 0.13:
 				_quiet()
 				await _shot("twenty_%s_%02d" % [id, shot])
 				shot += 1

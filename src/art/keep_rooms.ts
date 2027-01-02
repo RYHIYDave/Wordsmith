@@ -447,8 +447,15 @@ function treasury(): void {
   A.add({ f: (x, y, z) => { const h = z - STEP, u = y - 37.5; return mn(mx(ab(x - C) - 0.2, ab(u) - 2.6, mn(ab(h - 0.55), ab(h - 1.12), ab(h - 1.7), ab(h - 0.05)) - 0.035), mx(ab(x - C) - 0.22, ab(((u / 1.3 + 40.5) % 1) - 0.5) * 1.3 - 0.04, ab(u) - 2.65, h - 2.05, -h), mx(ab(x - C) - 0.27, ab(u) - 2.7, ab(h - 2.05) - 0.06)); }, m: OAK, stand: true, d: C + 37.5, slice: (_x, y) => Math.floor(y - 34.8), box: [C - 0.28, 34.8, STEP, C + 0.28, 40.2, STEP + 2.12], paint: () => { S.v = 0.4; } });
   for (let r = 0; r < 3; r++) for (let i = 0; i < 10; i++) { const y = 35.1 + i * 0.53, s = h2(i, r, 77); if (s < 0.14) continue; const k = 1.1 + 0.5 * h2(i, r, 78), z0 = STEP + [0.085, 0.585, 1.155][r]; A.add({ f: (a, b, z) => cup(a - C - 0.04, b - y, z - z0, k), m: s < 0.7 ? GOLD : PLATE, stand: true, d: C + y + 0.15, box: [C - 0.12, y - 0.13, z0, C + 0.2, y + 0.13, z0 + 0.42], paint: () => { S.v = 1.1; } }); }
   coffer(27.35, 36.1, 0, 0.05, 1.05, true); coffer(27.4, 37.4, 0, -0.1, 0.95, false); coffer(27.35, 38.75, 0, 0.12, 1.05, true); coffer(30.3, 33.25, 0, 1.5, 1.0, true);
-  // THE WALLS: great blocks under a lattice of iron bands, a boss where two meet
-  const bars = (u: number, z: number): boolean => { const a = cell(u, 1.6) - 0.72, c = ab(z - (z < 1.5 ? 0.72 : z < 2.9 ? 2.16 : 3.6)), b = 0.08 - c; if (Math.hypot(0.8 - cell(u, 1.6), c) < 0.13) { S.m = GOLD; S.v = 0.9; return true; } if (a < 0 && b < 0) return a > -0.03 ? ((S.m = ASHLAR), (S.v = -1.5), true) : false; S.m = IRON; S.v = (b >= 0 ? z > (z < 1.5 ? 0.72 : z < 2.9 ? 2.16 : 3.6) + 0.045 : frac(u / 1.6) > 0.5 === false && a > 0.045) ? 1.1 : 0.15; return true; };
+  // THE WALLS: great blocks held by upright ribs of iron, a boss at three heights on each, a rail along the foot and one under the eaves (nothing crosses)
+  const bars = (u: number, z: number): boolean => {
+    const a = 0.8 - cell(u, 1.6), side = frac(u / 1.6) < 0.5 ? a : -a, rail = z < 0.34 || (z > 3.62 && z < 3.84);
+    for (const h of [0.98, 1.98, 2.98]) if (!rail && Math.hypot(a, z - h) < 0.14) { S.m = GOLD; S.v = z - h + side * 0.5 > 0.02 ? 1.3 : 0.5; return true; }
+    if (rail) { S.m = IRON; S.v = (z < 1 ? z > 0.28 : z > 3.79) ? 1.1 : (z > 1 && z < 3.655) ? -0.9 : 0.2; return true; }
+    if (a < 0.085 && z < 3.62) { S.m = IRON; S.v = side > 0.045 ? 1.1 : side < -0.05 ? -0.7 : 0.25; return true; }
+    if (a < 0.115 || (z > 3.57 && z < 3.62)) { S.m = ASHLAR; S.v = -1.4; return true; }
+    return false;
+  };
   dress('y', BACK, LEFT, 36, 0, TOP, (u, z) => bars(u - LEFT, z)); dress('x', LEFT, BACK, 41, 0, TOP, (u, z) => bars(u - BACK - 0.3, z));
   // THE FIRE: a bowl of iron on three legs, between the heap and the scales; its light lies on the gold and in one round on the floor
   const fx = 29.45, fy = 33.55;
