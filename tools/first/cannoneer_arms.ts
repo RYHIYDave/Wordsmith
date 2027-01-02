@@ -5,13 +5,16 @@
 //   across  an upper arm swung over his own breast: how far past straight ahead, degrees, as far as it is level at all; a man as broad as he is does not get past ACROSS
 //   behind  an upper arm swung back past BEHIND degrees from hanging down: no shoulder does
 //   rod     an elbow nearer than 12 degrees to straight
+//   fold    an elbow shut past FOLD degrees: on arms as thick as his forearm and upper arm are then one lump
 //   sunk    how deep the flesh of his arm is in something else, dots: the upper arm (from a third down) and the forearm in his trunk, his head and beard, his kegs, the gun. Flesh gives: SINK, a third of his forearm's thickness, is allowed (as he stands: 3.5)
 //   grip    the hand from what it holds; and the forearm along the bar and not across it: nearer than 27 degrees to its line his wrist would have to break, and the gun's rear stands in his forearm
 // SEEN from each of the eight sides, by what of him stands before what:
-//   ball    the shoulder stands on the chest with no arm to it: its middle well inside the trunk's outline, and less than a fifth of the arm below it to be seen
+//   ball    a shoulder with no arm to it, on his chest or at the edge of him: his upper arm points at the eye or away from it, and hardly anything of it below the elbow is to be seen
+//             (as he stands and runs, which the owner has said yes to: 9 dots from shoulder to elbow with 15 of 100 of the forearm seen, 8 with 20, his right arm straight from the front; less of both is a ball)
 //   beard   an arm or a hand before his face
 //   hole    a free fist seen along the bar that is not in it
-//   heap    from behind (away, back, backL): an arm with less than 3 dots between it and the kegs on that side
+//   heap    from behind him (the eye at his chest's back, whichever way he is turned): of an arm that is seen, more than half lies before his kegs; or, from straight behind, it does not stand out at least
+//             3 dots past the kegs on its own side (left of them his left, right of them his right): kegs and arm are then one brown heap
 import { CF_GUN, cfIron, gunR } from '../../src/art/first/cannoneer_bones';
 import type { CfMove, CfPosed } from '../../src/art/first/cannoneer_bones';
 import { CF_CANVAS, CF_SIDES, buildCf } from '../../src/art/first/cannoneer';
@@ -24,27 +27,27 @@ import { stage } from '../../src/art/skin';
 import { turnedStage } from '../../src/art/warrior_up';
 import { paintWithoutCanvas } from '../../tests/helpers';
 paintWithoutCanvas();
-export const ACROSS = 25, BEHIND = 50, SINK = 4.6, OFF = 5;
+export const ACROSS = 25, BEHIND = 50, SINK = 4.6, OFF = 5, FOLD = 138, BALL = [9.5, 0.12] as const;
 const DEG = 180 / Math.PI, ALL: Record<string, CfMove> = { ...CF_MOVES, ...CF_BLOWS };
-type Tri = readonly [V3, V3, V3];
+export type Tri = readonly [V3, V3, V3];
 type R3 = readonly [V3, V3, V3];
 const into = (r: R3, v: V3): V3 => [dot(r[0], v), dot(r[1], v), dot(r[2], v)];
 /** How far a point is from a skin: less than nothing outside it (the winding of the skin round it says which). */
-function inside(p: V3, T: readonly Tri[], far = 12): number {
+export function inside(p: V3, T: readonly Tri[], far = 12): number {
   let w = 0, d2 = far * far;
-  for (const [a0, b0, c0] of T) {
-    const a = sub(a0, p), b = sub(b0, p), c = sub(c0, p), la = len(a), lb = len(b), lc = len(c);
-    w += 2 * Math.atan2(dot(a, cross(b, c)), la * lb * lc + dot(a, b) * lc + dot(b, c) * la + dot(c, a) * lb);
-    // (the nearest place of the piece)
-    const e0 = sub(b, a), e1 = sub(c, a), d = dot(e0, e0), e = dot(e0, e1), f = dot(e1, e1), g = -dot(e0, a), h = -dot(e1, a), det = d * f - e * e; let u = 0, v = 0;
-    if (det > 1e-9) { u = (f * g - e * h) / det; v = (d * h - e * g) / det; }
-    if (!(u >= 0 && v >= 0 && u + v <= 1) || det <= 1e-9) { let best = 1e9; for (const [x, y] of [[a, b], [b, c], [c, a]] as const) { const q = sub(y, x), k = Math.max(0, Math.min(1, -dot(x, q) / (dot(q, q) || 1))), n = add(x, mul(q, k)), m = dot(n, n); if (m < best) best = m; } if (best < d2) d2 = best; }
-    else { const n = add(a, add(mul(e0, u), mul(e1, v))), m = dot(n, n); if (m < d2) d2 = m; }
-  }
+  for (const [a, b, c] of T) { const g = piece(p, a, b, c); w += g[0]; if (g[1] < d2) d2 = g[1]; }
   return Math.abs(w) > 2 * Math.PI ? Math.sqrt(d2) : -Math.sqrt(d2);
 }
+/** One piece of a skin: how much of all round him it fills for that point, and how far it is (squared). */
+export function piece(p: V3, a0: V3, b0: V3, c0: V3): [number, number] {
+  const a = sub(a0, p), b = sub(b0, p), c = sub(c0, p), la = len(a), lb = len(b), lc = len(c), w = 2 * Math.atan2(dot(a, cross(b, c)), la * lb * lc + dot(a, b) * lc + dot(b, c) * la + dot(c, a) * lb);
+  const e0 = sub(b, a), e1 = sub(c, a), d = dot(e0, e0), e = dot(e0, e1), f = dot(e1, e1), g = -dot(e0, a), h = -dot(e1, a), det = d * f - e * e; let u = 0, v = 0;
+  if (det > 1e-9) { u = (f * g - e * h) / det; v = (d * h - e * g) / det; if (u >= 0 && v >= 0 && u + v <= 1) { const n = add(a, add(mul(e0, u), mul(e1, v))); return [w, dot(n, n)]; } }
+  let best = 1e9; for (const [x, y] of [[a, b], [b, c], [c, a]] as const) { const q = sub(y, x), k = Math.max(0, Math.min(1, -dot(x, q) / (dot(q, q) || 1))), n = add(x, mul(q, k)), m = dot(n, n); if (m < best) best = m; }
+  return [w, best];
+}
 const PLACE: Record<'L' | 'R', V3> = (() => { const s = posed(CF_MOVES.stand, 0).s; return { L: into(s.chest, sub(s.shoulderL, s.ribs)), R: into(s.chest, sub(s.shoulderR, s.ribs)) }; })();
-const placeOf = (s: CfPosed['s'], S: 'L' | 'R'): V3 => add(s.ribs, add(mul(s.chest[0], PLACE[S][0]), add(mul(s.chest[1], PLACE[S][1]), mul(s.chest[2], PLACE[S][2]))));
+export const placeOf = (s: CfPosed['s'], S: 'L' | 'R'): V3 => add(s.ribs, add(mul(s.chest[0], PLACE[S][0]), add(mul(s.chest[1], PLACE[S][1]), mul(s.chest[2], PLACE[S][2]))));
 export interface Said { f: number; what: string; who: string; by: number; side?: string }
 /** All that is wrong with his arms in a picture of a move. */
 export function wrong(m: CfMove, f: number, seen = true): { out: Said[]; n: Record<string, number> } {
@@ -58,7 +61,7 @@ export function wrong(m: CfMove, f: number, seen = true): { out: Said[]; n: Reco
     const off = len(sub(sh, placeOf(s, S))); n[`off${S}`] = off; if (off > OFF) say('off', S, off);
     const level = Math.hypot(c[0], c[1]), across = level > 0.45 ? -Math.atan2(c[1] * sd, c[0]) * DEG : -90; n[`across${S}`] = level > 0.45 ? across : NaN; if (across > ACROSS && across < 120) say('across', S, across);
     const behind = Math.asin(Math.max(-1, Math.min(1, -c[0]))) * DEG; n[`behind${S}`] = behind; if (behind > BEHIND) say('behind', S, behind);
-    const bend = Math.acos(Math.max(-1, Math.min(1, dot(u, w)))) * DEG; n[`bend${S}`] = bend; if (bend < 12) say('rod', S, bend);
+    const bend = Math.acos(Math.max(-1, Math.min(1, dot(u, w)))) * DEG; n[`bend${S}`] = bend; if (bend < 12) say('rod', S, bend); if (bend > FOLD) say('fold', S, bend);
     // (the bones of it, as thick as he is painted there)
     const at: [V3, number, string][] = [[lerp3(sh, el, 0.45), 7.4, 'upper'], [lerp3(sh, el, 0.72), 6.8, 'upper'], [el, 5.6, 'elbow'], [lerp3(el, ha, 0.22), 7.4, 'fore'], [lerp3(el, ha, 0.45), 7.0, 'fore'], [lerp3(el, ha, 0.7), 5.8, 'fore']];
     let worst = -99, where = '';
@@ -86,11 +89,18 @@ export function wrong(m: CfMove, f: number, seen = true): { out: Said[]; n: Reco
       const sh = S === 'L' ? s.shoulderL : s.shoulderR, el = S === 'L' ? s.elbowL : s.elbowR, [u, fo] = S === 'L' ? [1, 2] : [3, 4], [x, y] = st.at(sh), [ex, ey] = st.at(el), X = Math.round(x), Y = Math.round(y);
       // (the trunk's outline alone, at the shoulder's own height: how far in the shoulder stands)
       let l = W, r = -1; for (let i = 0; i < W; i++) if (Y >= 0 && Y < H && alone[5][Y * W + i]) { l = Math.min(l, i); r = Math.max(r, i); }
-      const deep = r < 0 ? -9 : Math.min(X - l, r - X), mine = st.near(sh) > st.near(s.ribs), low = count(fo, id) / Math.max(1, whole(fo)), reach = Math.hypot(ex - x, ey - y);
+      const deep = r < 0 ? -9 : Math.min(X - l, r - X), low = count(fo, id) / Math.max(1, whole(fo)), reach = Math.hypot(ex - x, ey - y);
       const key = `${S}:${side}`; n[`low${key}`] = low; n[`deep${key}`] = deep; n[`reach${key}`] = reach;
-      if (mine && deep > 5 && low < 0.2 && reach < 13) say('ball', S, deep, side);
+      const up = count(u, id), shown = up / Math.max(1, whole(u)); n[`shown${key}`] = shown; if (shown > 0.35 && low < BALL[1] && reach < BALL[0]) say('ball', S, reach, side);
       // (an arm before his face: of the face that would be seen without it)
       let over = 0, all = 0; const fa = alone[6]; for (let i = 0; i < fa.length; i++) if (fa[i]) { all++; if (id[i] === u || id[i] === fo) over++; }
+      // (from behind: his arms beside his kegs, not on them)
+      const back = -dot(s.chest[0], norm(st.eye)), seenOf = low * whole(fo) + up;
+      if (!p.keg && back > 0.5 && seenOf > 60) {
+        const kg = alone[7]; let on = 0, kl = W, kr = -1, al = W, ar = -1; for (let i = 0; i < kg.length; i++) { const c = i % W; if (kg[i]) { kl = Math.min(kl, c); kr = Math.max(kr, c); } if (id[i] === u || id[i] === fo) { if (kg[i]) on++; al = Math.min(al, c); ar = Math.max(ar, c); } }
+        const out_ = S === 'L' ? kl - al : ar - kr; n[`heap${key}`] = on / seenOf; n[`past${key}`] = out_;
+        if (on / seenOf > 0.5) say('heap', S, on / seenOf, side); else if (back > 0.8 && out_ < 3) say('heap past', S, out_, side);
+      }
       n[`face${key}`] = over / Math.max(1, all); if (all > 40 && over / all > 0.45) say('beard', S, over / all, side);
     }
   }
@@ -103,7 +113,7 @@ if (process.argv[1]?.endsWith('cannoneer_arms.ts')) {
     const last = m.loop ? m.n - 1 : m.n, kinds = new Map<string, { n: number; worst: number; at: string; fs: Set<number> }>(); let wrongPics = 0;
     for (let f = 0; f <= last; f++) {
       const w = wrong(m, f); all++; if (w.out.length) { bad++; wrongPics++; }
-      for (const o of w.out) { const k = `${o.what.replace(/ (upper|elbow|fore) in/, ' in')} ${o.who}`.trim(), q = kinds.get(k) ?? { n: 0, worst: 0, at: '', fs: new Set<number>() }; q.fs.add(f); if (!q.n || (o.what === 'rod' || o.what.startsWith('grip along') ? o.by < q.worst : o.by > q.worst)) { q.worst = o.by; q.at = `${f}${o.side ? ` ${o.side}` : ''}`; } q.n++; kinds.set(k, q); }
+      for (const o of w.out) { const k = `${o.what.replace(/ (upper|elbow|fore) in/, ' in')} ${o.who}`.trim(), q = kinds.get(k) ?? { n: 0, worst: 0, at: '', fs: new Set<number>() }; q.fs.add(f); if (!q.n || (['rod', 'ball'].includes(o.what) || o.what.startsWith('grip along') ? o.by < q.worst : o.by > q.worst)) { q.worst = o.by; q.at = `${f}${o.side ? ` ${o.side}` : ''}`; } q.n++; kinds.set(k, q); }
       if (v) console.log(`${name} ${f}: ${['L', 'R'].map((S) => `${S} off ${w.n[`off${S}`].toFixed(1)} across ${Number.isNaN(w.n[`across${S}`]) ? '-' : w.n[`across${S}`].toFixed(0)} bend ${w.n[`bend${S}`].toFixed(0)} sunk ${w.n[`sunk${S}`].toFixed(1)}${w.n[`wrist${S}`] !== undefined ? ` wrist ${w.n[`wrist${S}`].toFixed(0)}` : ''}`).join(' | ')}  ${w.out.map((o) => `${o.what} ${o.who} ${o.by.toFixed(1)}${o.side ? ` ${o.side}` : ''}`).join('; ')}`);
     }
     sum.push(`${name.padEnd(12)} ${String(wrongPics).padStart(3)} of ${String(last + 1).padStart(3)}  ${[...kinds].sort((x, y) => y[1].fs.size - x[1].fs.size).map(([k, q]) => `${k} ${q.fs.size} (${q.worst.toFixed(1)} at ${q.at})`).join(', ')}`);
