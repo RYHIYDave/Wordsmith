@@ -1820,6 +1820,7 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (which words are damage words, words.gd is_damage: “Twin is not a damage word”, his words of 1 Dec 2026)
 	if _arg("only") == "markmelds": await load("res://scripts/check_mark_melds.gd").new().run(self, hero, dir); get_tree().quit(); return
 	if _arg("only") == "parteffects": await load("res://scripts/check_part_effects.gd").new().run(self, hero, dir); get_tree().quit(); return
+	if _arg("only") == "smallfaults": await load("res://scripts/check_small_faults.gd").new().run(self, hero, dir); get_tree().quit(); return
 	if _arg("only") == "twogrounds": await load("res://scripts/check_two_grounds.gd").new().run(self, hero, dir); get_tree().quit(); return
 	if _arg("only") == "groundscost": await load("res://scripts/check_grounds_cost.gd").new().run(self, hero, dir); get_tree().quit(); return
 	if _arg("only") == "dollpace": await load("res://scripts/check_doll_pace.gd").new().run(self, hero, dir); get_tree().quit(); return
