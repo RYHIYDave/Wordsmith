@@ -3,6 +3,7 @@
 ## at the end of the fight it climbs up out of the deep to its hero's feet again.
 extends Node2D
 
+const InkArt := preload("res://scripts/ink.gd")
 const Iso := preload("res://scripts/iso.gd")
 const BakedHero := preload("res://scripts/baked_hero.gd")
 const Tails := preload("res://scripts/tails.gd")
@@ -21,6 +22,8 @@ var _tails: Tails
 var _f := {}
 var _flip := false
 var _light: Node2D
+var _body: Node2D
+var _salt = null
 
 
 func begin(h) -> void:
@@ -33,6 +36,9 @@ func begin(h) -> void:
 	_light.show_behind_parent = true
 	_light.draw.connect(func(): _light.draw_texture_rect(Glow.tex(), Rect2(-120, -60, 240, 120), false, Color(0.16, 0.86, 0.94, 0.34 * clear)))
 	add_child(_light)
+	_body = Node2D.new()
+	_body.draw.connect(_draw_body)
+	add_child(_body)
 
 
 func step(dt: float) -> void:
@@ -61,6 +67,11 @@ func step(dt: float) -> void:
 	_tails.refresh()
 	position = (s + Vector2(0, deep)).round()
 	_light.queue_redraw()
+	if _body.material == null and material != null and hero.monsters != null:
+		_salt = hero.monsters.main.salt
+		_body.material = _salt._made((material as ShaderMaterial).shader.code)
+	InkArt.dress(_body, _f["tex"])
+	_body.queue_redraw()
 	queue_redraw()
 
 
@@ -73,8 +84,19 @@ func _draw() -> void:
 	var over := Transform2D(Vector2(1, 0), Vector2(0, -1), Vector2.ZERO)
 	draw_set_transform_matrix(over)
 	_tails.draw_on(self, 0.0, 0.0, false, 2.0, c)
-	var k: float = _f["scale"]
-	draw_set_transform_matrix(over * Transform2D(Vector2(-k if _flip else k, 0), Vector2(0, k), Vector2.ZERO))
-	draw_texture(_f["tex"], _f["offset"], c)
 	draw_set_transform_matrix(over)
 	_tails.draw_on(self, 0.0, 0.0, true, 2.0, c)
+
+
+## (his body by a node of its own: his sheets are numbers, read through their list of colours: ink.gd)
+func _draw_body() -> void:
+	if _f.is_empty() or clear <= 0.01:
+		return
+	var k: float = _f["scale"]
+	_body.draw_set_transform_matrix(Transform2D(Vector2(1, 0), Vector2(0, -1), Vector2.ZERO) * Transform2D(Vector2(-k if _flip else k, 0), Vector2(0, k), Vector2.ZERO))
+	_body.draw_texture(_f["tex"], _f["offset"], Color(0, 1, 1, clear))
+
+
+func _exit_tree() -> void:
+	if _salt != null and is_instance_valid(_salt) and _body != null:
+		_salt._mats.erase(_body.material)

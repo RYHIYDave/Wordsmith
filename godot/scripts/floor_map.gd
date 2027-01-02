@@ -12,8 +12,6 @@ const WALL := 2
 const PIT := 3
 ## THE OPEN DUNES' own height field while he is on them (desert.gd), or null: every other floor's heights are its tiles'
 var dunes = null
-## (the dunes' great banks, a tile each: 1, too steep for any way to lead over; empty on every other floor)
-var steep := PackedByteArray()
 ## (where its boss waits: desert.gd begun)
 var end := Vector2.ZERO
 

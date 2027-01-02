@@ -42,7 +42,7 @@ static func mirrored(kind: String, S, dir := DIR) -> ShaderMaterial:
 	var key := "%s:%d" % [kind, S.get_instance_id()]
 	if not _wet.has(key):
 		var code: String = S.MIRROR.replace("uniform float now = 0.0;", "uniform float now = 0.0;\nuniform sampler2D pal : filter_nearest;")
-		code = code.replace("vec4 c = textureLod(TEXTURE, uv, 0.0);", "vec4 t = textureLod(TEXTURE, uv, 0.0);\n\tvec4 c = texelFetch(pal, ivec2(int(t.r * 255.0 + 0.5), 0), 0);\n\tc.a *= t.a;")
+		code = code.replace("vec4 c = texture(TEXTURE, uv);", "vec4 t = textureLod(TEXTURE, uv, 0.0);\n\tvec4 c = texelFetch(pal, ivec2(int(t.r * 255.0 + 0.5), 0), 0);\n\tc.a *= t.a;")
 		var M: ShaderMaterial = S._made(code)
 		M.set_shader_parameter("pal", load("%s/%s-pal.png" % [dir, kind]))
 		_wet[key] = M

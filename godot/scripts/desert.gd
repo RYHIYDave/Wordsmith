@@ -83,10 +83,11 @@ static func put(main, ground: Node2D, parts: Dictionary) -> void:
 	# (out in the open, no gate: its boss is met as he comes near: doors.gd _open_ground)
 	main.map.ways = {"a1": {}}
 	D.lay(ground, main.map)
+	# (no way leads over the great banks, whose sand carries whoever is on it back down)
 	if card == "dunes":
-		main.map.steep.resize(main.map.w * main.map.h)
-		for i in main.map.steep.size():
-			main.map.steep[i] = 1 if D._edge[i] > 0.5 else 0
+		main.map.nav.resize(main.map.w * main.map.h)
+		for i in main.map.nav.size():
+			main.map.nav[i] = 0 if D._edge[i] > 0.5 else 1
 	main._place.add_child(D)
 
 
@@ -95,6 +96,9 @@ static func before(main, monsters, data: Dictionary) -> void:
 	var Folk = load("res://scripts/dunefolk/folk.gd")
 	var path: String = main.desert.DIR + "monsters.json"
 	data["monsters"] = Folk.dealt(monsters, data, path).filter(func(m): return not m["boss"]).map(func(m): return Folk.dress(m, path, data["defs"]))
+	# (each is who he is from here on: read again as the floor is made, he is not dealt a second time: dunefolk/folk.gd dress)
+	for m in data["monsters"]:
+		m.erase("place")
 	var K := how_strong(data["monsters"], int(PLACES[card]["floor"]), str(PLACES[card].get("plain", "")))
 	for m in data["monsters"]:
 		for k in ["life", "maxLife", "dmgMin", "dmgMax", "xp"]:

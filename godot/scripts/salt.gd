@@ -19,6 +19,7 @@ static var FIGHT := false
 
 const Iso := preload("res://scripts/iso.gd")
 const Ink := preload("res://scripts/salt_ink.gd")
+const InkArt := preload("res://scripts/ink.gd")
 const Worm := preload("res://scripts/salt_worm.gd")
 const Deep := preload("res://scripts/salt_deep.gd")
 const Glow := preload("res://scripts/figure_glow.gd")
@@ -69,6 +70,7 @@ var _t := 40.0
 var _mats: Array = []
 var _sky: Node2D
 var _mirror: Node2D
+var _him: Node2D
 var _marks: Node2D
 var _wake_n: Node2D
 var _rings: MultiMesh
@@ -163,7 +165,7 @@ void fragment() {
 	px += how.r * 34.0 * (r1(row * 0.5 + floor(now * 9.0)) - 0.5) * step(0.25, r1(row + 3.0));
 	vec2 uv = UV + vec2(floor(px + 0.5) * TEXTURE_PIXEL_SIZE.x, 0.0);
 	if (uv.x < REGION_RECT.x || uv.x > REGION_RECT.x + REGION_RECT.z) discard;
-	vec4 c = textureLod(TEXTURE, uv, 0.0);
+	vec4 c = texture(TEXTURE, uv);
 	if (c.a < 0.1) discard;
 	COLOR = vec4(mix(c.rgb, vec3(0.42, 0.30, 0.46), 0.26) * vec3(0.86, 0.8, 0.9), c.a * how.a * (1.0 - 0.35 * how.r));
 }
@@ -401,6 +403,12 @@ func lay(ground: Node2D, _map = null) -> void:
 	_mirror.material = _made(MIRROR)
 	_mirror.draw.connect(_draw_mirror)
 	ground.add_child(_mirror)
+	_him = Node2D.new()
+	_him.material = _made(MIRROR)
+	_him.draw.connect(func() -> void:
+		if hero != null and is_instance_valid(hero) and hero.is_visible_in_tree() and not alone and hero._sprite != null and hero._sprite.visible:
+			_turned(hero, hero._sprite, _him))
+	ground.add_child(_him)
 	# (the hero's own cyan light lying on the water round him)
 	_glow = Node2D.new()
 	_glow.material = Glow.added()
@@ -535,6 +543,7 @@ func _mirror_of(kind: String) -> Node2D:
 
 
 func _draw_mirror() -> void:
+	_him.queue_redraw()
 	var see := _seen()
 	_shown_in.clear()
 	if monsters != null:
@@ -552,13 +561,17 @@ func _draw_mirror() -> void:
 	for k in _mirrors:
 		_mirrors[k].queue_redraw()
 	_glow.visible = not alone
+	if hero != null and is_instance_valid(hero) and hero._sprite != null and hero._sprite.texture != null:
+		InkArt.dress(_him, hero._sprite.texture)
 	if hero != null and is_instance_valid(hero) and hero.is_visible_in_tree() and not alone:
 		var p: Vector2 = hero.position
 		_glow.position = p
 		_mirror.draw_set_transform_matrix(Transform2D(Vector2(1, 0), Vector2(0, -1), p))
 		var how := Color(shiver(hero.world), 1, 1, 0.8)
 		hero.tails.draw_on(_mirror, 0.0, -hero._lift, false, 2.0, how)
-		_turned(hero, hero._sprite)
+		# (his body by a node of its own: his sheets are numbers, read through their list of colours: ink.gd)
+		if hero._sprite.texture != null:
+			_him.queue_redraw()
 		_mirror.draw_set_transform_matrix(Transform2D(Vector2(1, 0), Vector2(0, -1), p))
 		hero.tails.draw_on(_mirror, 0.0, -hero._lift, true, 2.0, how)
 	_mirror.draw_set_transform_matrix(Transform2D.IDENTITY)
