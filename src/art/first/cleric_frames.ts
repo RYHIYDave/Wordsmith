@@ -2,7 +2,7 @@
 import { paintCleric } from './cleric';
 import type { ClericFrame, Iron } from './cleric';
 import type { CfSide } from './cleric_bare';
-import { FR, MOVES, nothing, poseOf } from './cleric_blows';
+import { FR, HIT, KEYED, MOVES, nothing, poseOf } from './cleric_blows';
 import type { Move, Now } from './cleric_blows';
 import { Follows, drape } from './cleric_habit';
 import type { Cloth } from './cleric_habit';
@@ -33,13 +33,14 @@ export function clothOf(name: string): Cloth[] {
 /** (her light in few clear steps: every shade of it between is a colour more, and the picture has room for 255) */
 const steps = (v: number, n: number): number => Math.round(v * n) / n;
 /** So many degrees the head has turned on its chain. */
-const turning = (m: Move, i: number): number => (/^(tap|big)/.test(m.name) ? 17 * i : 6 * Math.sin((i / m.frames) * Math.PI * 2));
+const turning = (m: Move, i: number): number => (/^tap/.test(m.name) && i > HIT ? 170 + 118 * (1 - Math.exp(-(i - HIT) / 6)) : m.name.startsWith('big_go') && i > 9 ? 153 : m.name === 'big_end' ? 153 + 63 * Math.min(1, i / 16) : /^(tap|big)/.test(m.name) ? 17 * i : 6 * Math.sin((i / m.frames) * Math.PI * 2));
 export function nowAt(name: string, i: number): Now { return poseOf(MOVES[name], i); }
-export function frame(name: string, i: number, side: CfSide, o: { iron?: Iron; noFlail?: boolean } = {}): ClericFrame {
+export function frame(name: string, i: number, side: CfSide, o: { iron?: Iron; noFlail?: boolean; /** (for looking at) her chain as it was keyed */ keyed?: boolean } = {}): ClericFrame {
   const w = CF_STANDING[name];
+  if (w && o.keyed) { const { s, around } = frameOf(w, i); return paintCleric(s, side, { ...around, head: w.head(s, i), links: undefined }); }
   if (w) { const { s, around } = frameOf(w, i); return paintCleric(s, side, { ...around, ...o }); }
-  const m = MOVES[name], p = poseOf(m, i);
-  return paintCleric(p.s, side, { cloth: clothOf(name)[i], head: p.iron, out: p.out, turn: turning(m, i), shield: p.there > 0.5 ? p.shield : null, bright: steps(p.bright, 2), there: steps(p.there, 4), grown: 1 + p.grown, open: p.there > 0.02 ? 1 : 0.9, ...o });
+  const m = MOVES[name], p = o.keyed ? KEYED[name](i) : poseOf(m, i);
+  return paintCleric(p.s, side, { cloth: clothOf(name)[i], head: p.iron, links: p.links, out: p.out, turn: turning(m, i), shield: p.there > 0.5 ? p.shield : null, bright: steps(p.bright, 2), there: steps(p.there, 4), grown: 1 + p.grown, open: p.there > 0.02 ? 1 : 0.9, ...o });
 }
 /** (for looking at) With what lies over her laid on. */
 export function seen(name: string, i: number, side: CfSide, o: { iron?: Iron } = {}): Uint8ClampedArray {

@@ -12,7 +12,9 @@ import { heading, solve, standing } from '../skeleton';
 import type { Bones, Posed, Skeleton, V3 } from '../skeleton';
 import { CF_BODY as B, CF_FLAIL, CF_LINE, CF_REST as REST, shieldAt } from './cleric_bones';
 import type { ShieldAt } from './cleric_bones';
-import { RUN, footOf } from './cleric_stand';
+import { PACE, RUN, chainOfStanding, footOf, swungBack } from './cleric_stand';
+import { bowed, hang, hungAt, taut } from './cleric_chain';
+import type { Hung, Moment, Told, Way as Hangs } from './cleric_chain';
 import { add, mul } from '../skeleton';
 
 export const FR = 1 / 30, D = Math.PI / 180;
@@ -30,7 +32,7 @@ export interface Key {
   out?: number; hangs?: number; s?: number; grown?: number; bright?: number; wind?: V3; roll?: number;
 }
 export interface Move { name: string; frames: number; hit?: number; loop?: number; stride?: number; /** the move it comes out of and the picture of it */ after?: readonly [string, number]; gone?: (f: number) => number; at: (f: number) => Now; nums?: (f: number) => typeof HOME; beats?: number; /** from, to: the pictures the head cuts */ cut?: readonly [number, number] }
-export interface Now { s: Skeleton; q: Bones; tip: V3; iron: V3; h: V3; c: V3; out: number; shield: ShieldAt; there: number; grown: number; bright: number; wind: V3 }
+export interface Now { s: Skeleton; q: Bones; tip: V3; iron: V3; h: V3; c: V3; out: number; shield: ShieldAt; there: number; grown: number; bright: number; wind: V3; /** the chain's links, from the cap to the ring (cleric_chain.ts) */ links?: V3[] }
 
 /** One smooth curve through each number of the keys: it never overshoots a key, and what holds still holds still. */
 export function curve(T: readonly number[], y: readonly number[]): (t: number) => number {
@@ -387,6 +389,50 @@ for (const m of Object.values(MOVES)) {
     return curve(ease.map((_, i) => i), ease);
   };
   m.at = (f) => { const p = was(f); plan ??= chosen(); const q = { ...p.q, re: plan(Math.max(0, Math.min(N - 1, f))) } as Bones; return { ...p, q, s: solve(B, q as Posed) }; };
+}
+// --- HER CHAIN: after the blow, and out of what went before it, worked out and not keyed (cleric_chain.ts). The keys' own `c`, `hangs` say where it is in the blow and in the three pictures before it ------------
+/** As it was keyed, before the chain was worked out (for setting the two side by side, and for what the chain is told). */
+export const KEYED: Record<string, (f: number) => Now> = Object.fromEntries(Object.values(MOVES).map((m) => [m.name, m.at]));
+const CHAINS = new Map<string, Hangs>(), stands = (f = 0): Hung => hungAt(chainOfStanding('stand'), f), runs = (f: number): Hung => hungAt(chainOfStanding('run'), f);
+export const wayOf = (name: string): Hangs | null => { const had = CHAINS.get(name); if (had) return had; const t = told(name); if (!t) return null; const w = hang(t); CHAINS.set(name, w); return w; };
+const left = (name: string, f: number): Hung => hungAt(wayOf(name) as Hangs, f);
+/** She sets off as she leaves a blow: the iron, which was going her blow's way, is left behind by so much. */
+const torn = (h: Hung, by: number): Hung => ({ p: h.p, v: h.v.map((v): V3 => [v[0] - by, v[1], v[2]]) });
+const SLACK = 1.7;
+function told(name: string): Told | null {
+  const m = MOVES[name], key = KEYED[name], speed = m.stride ? (name.startsWith('big') ? (m.stride * 39.19 * 30) / 24 : name === 'hold_walk' ? (m.stride * 39.19 * 30) / 16 : PACE) : 0;
+  const at = (f: number): Moment => { const p = key(m.loop !== undefined ? f % m.frames : f); return { s: p.s, tip: p.tip, iron: p.iron, out: p.out, shield: p.there > 0.5 ? p.shield : null, grown: p.grown, gone: m.gone?.(f) ?? 0, on: speed }; };
+  const wind = speed > 100 ? (): readonly [V3, V3] => [[-460, -40, 0], [-170, -40, 0]] : (): readonly [V3, V3] => [[-260, -20, 0], [0, 0, 0]], base = { frames: m.frames, at, wind, drag: 0.7 }, ends = (over: number, as: Hung = swungBack()): Pick<Told, 'ends'> => ({ ends: { over, as } });
+  const of = name.replace('_near', ''), home = !/walk/.test(name);
+  if (/^tap1/.test(of)) return { ...base, from: home ? stands() : runs(name.endsWith('b') ? 8 : 0), into: 0.5, held: [[7, HIT]], ...(home ? ends(8) : {}) };
+  if (/^tap2/.test(of)) return { ...base, from: left(home ? 'tap1' : name.replace('tap2', 'tap1'), NEXT), into: 1, held: [[7, HIT]], ...(home ? ends(8) : {}) };
+  if (of === 'tap3') return { ...base, from: left('tap2', NEXT), into: 1, held: [[7, 13]], ...ends(7) };
+  if (name in OFF) { const [b, p0] = OFF[name]; return { ...base, from: torn(left(b, LEFT[b.slice(0, 4)]), 90), ...ends(6, runs(p0 * 16 + 9)) }; }
+  if (name === 'hold') return { ...base, from: stands(), ...ends(4, left('hold_on', 0)) };
+  if (name === 'hold_on' || name === 'hold_walk') return { ...base, loop: true };
+  if (name === 'hold_hit') return { ...base, from: left('hold_on', 0), ...ends(4, left('hold_on', 0)) };
+  // (thrown forward with her fist it goes by on her right, not before her face)
+  if (name === 'hold_end') return { ...base, wind: (f) => [[-260, -20, 0], [0, f < 6 ? -1500 : 0, 0]], drag: 2.2, from: left('hold_on', 0), ...ends(8) };
+  if (name.startsWith('struck')) return { ...base, from: stands(), ...ends(6) };
+  if (name === 'fall') return { ...base, from: stands() };
+  if (name === 'roll') return { ...base, from: runs(0), led: true, ...ends(4) };
+  if (name === 'big_in' || name === 'big_walk_in') return { ...base, from: name === 'big_in' ? stands() : runs(0), into: 0.5, held: [[10, 23]] };
+  // (down in the floor it lies fast, and what she had let out falls slack after it; heaved up she takes it in again, hand over hand, and the iron comes last)
+  if (name.startsWith('big_go')) return { ...base, n: 9, held: [[0, 9]], stuck: [9, 99], out: (f) => (f < 9 ? key(f).out : 1.25 + (SLACK - 1.25) * soft((f - 9) / 2.5)) };
+  if (name === 'big_end') return { ...base, n: 9, from: left('big_go2', 17), stuck: [0, 2.5], out: (f) => 1 + (SLACK - 1) * (1 - soft((f - 1) / 9)), ...ends(7) };
+  return null;
+}
+const WHIRLS = /^big_(1|2|3|walk|walk_2|walk_3|in|walk_in|go\d)$/;
+for (const m of Object.values(MOVES)) {
+  const key = KEYED[m.name], name = m.name, go = name.startsWith('big_go');
+  m.at = (f) => {
+    const p = key(f), w = wayOf(name);
+    // (round over her head, and up to three pictures before it comes down: the iron where it is keyed, the chain after it in a bow)
+    if (WHIRLS.test(name) && !(go && f > 9) && !(name.endsWith('in') && f < 10)) { const q = key(Math.max(0, f - 0.5)), z = key(f + 0.5 > m.frames - 1 && m.loop === undefined ? f : f + 0.5), d: V3 = [z.iron[0] - q.iron[0] - z.tip[0] + q.tip[0], z.iron[1] - q.iron[1] - z.tip[1] + q.tip[1], z.iron[2] - q.iron[2] - z.tip[2] + q.tip[2]]; return { ...p, links: bowed(p.tip, p.iron, d, 0.085 * (go ? 1 - soft((f - 4) / 3) : name.endsWith('in') ? soft((f - 9) / 4) : 1), 9).slice(0, -1) }; }
+    if (!w) return { ...p, links: taut(p.tip, p.iron).slice(0, -1) };
+    const h = hungAt(w, f).p, t = told(name) as Told, held = (t.held ?? []).some(([a, b]) => f >= a && f <= b), iron = held ? p.iron : h[h.length - 1], d = Math.hypot(iron[0] - p.tip[0], iron[1] - p.tip[1], iron[2] - p.tip[2]) || 1;
+    return { ...p, iron, out: t.out ? t.out(f) : p.out, c: [(iron[0] - p.tip[0]) / d, (iron[1] - p.tip[1]) / d, (iron[2] - p.tip[2]) / d], links: [p.tip, ...h.slice(1, -1)] };
+  };
 }
 export const poseOf = (m: Move, f: number): Now => m.at(m.loop === undefined ? clamp(f, 0, m.frames - 1) : ((f % m.frames) + m.frames) % m.frames);
 void (0 as unknown as Posed); void CF_LINE;
