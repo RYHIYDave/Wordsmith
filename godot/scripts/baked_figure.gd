@@ -81,10 +81,11 @@ func _init(dir: String, figure: String, lists_info: Dictionary, defer := false, 
 		var path := Ink.path("%s/%s" % [dir, s])
 		_paths.append(path)
 		sheets.append(null if lazy or deferred or near else _own(load(path)))
+	# (every figure has them: one whole at first may be let go of later and asked for again, `_sheet`, and then counted)
+	_used.resize(_paths.size())
+	_used.fill(0)
 	if lazy or deferred or near:
 		_groups = data.get("groups", {})
-		_used.resize(_paths.size())
-		_used.fill(0)
 	_frames = data["frames"]
 	_parts = data["parts"]
 	var lens: Array = data["lens"]
