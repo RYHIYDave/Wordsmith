@@ -160,7 +160,9 @@ func run(main, hero, d: String) -> void:
 			var k := int(look.trim_prefix("body"))
 			M.loot.gear["mainhand"].merge({"base": str(h.kit.Bodies[mini(k, 2)]), "rarity": 3 if k > 2 else 0}, true)
 		else:
-			M.loot.gear["mainhand"].merge({"rarity": 3, "unique": look}, true)
+			M.loot.gear["mainhand"] = M.loot.unique_piece(look)
+		M.loot.derive()
+		h.dress(M.loot.gear["mainhand"])
 		await _play(0.5)
 		print("TRY HELD %s: %s, his pictures %s" % [look, h.skin, h.first.file.d["sheets"][0] if h.first != null else "-"])
 		await _row("taps with " + look, 2.0, func(t: float) -> void:

@@ -53,15 +53,18 @@ func run(main, hero, d: String) -> void:
 	await _keep("talents")
 	for look in [""] + Array(M._arg("held").split(",", false)):
 		if look != "":
-			M.loot.gear["mainhand"] = (M.loot.gear["mainhand"] as Dictionary).duplicate(true)
-			M.loot.gear["mainhand"].merge({"rarity": 3, "unique": look}, true)
-			M.loot.changed.emit() if M.loot.has_signal("changed") else null
-			M._inv.toggle()
-			await M._wait(0.4)
-			M._inv.open_on(0)
+			# (the bag stays open and the game stands still, as when he takes it there himself)
+			# (base:War_Daggers: a weapon by its make; base3:War_Daggers a rare one)
+			if look.begins_with("base"):
+				M.loot.gear["mainhand"] = (M.loot.gear["mainhand"] as Dictionary).duplicate(true)
+				M.loot.gear["mainhand"].merge({"base": look.get_slice(":", 1).replace("_", " "), "rarity": 3 if look.begins_with("base3") else 0}, true)
+			else:
+				M.loot.gear["mainhand"] = M.loot.unique_piece(look)
+			M.loot.derive()
+			h.dress(M.loot.gear["mainhand"])
 		M._inv._page = "gear"
 		await M._wait(0.5)
-		await _keep("bag_" + (look if look != "" else "plain"))
+		await _keep("bag_" + (look.replace(":", "_") if look != "" else "plain"))
 		print("TRY HELD %s: %s" % [look, h.skin])
 	M._inv.toggle()
 	await M._wait(0.3)

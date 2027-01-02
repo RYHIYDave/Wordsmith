@@ -35,7 +35,7 @@ func begun() -> void:
 
 ## (his gun's colours before the picture, so that none is shown in the last one's)
 func pic(a, side: int, list: int, i: int) -> Dictionary:
-	_gun()
+	as_worn()
 	return super(a, side, list, i)
 
 
@@ -158,7 +158,7 @@ func barrel(left: float) -> Dictionary:
 
 
 ## His gun is the one he wears: the same pictures, its own colours changed (the lists' `looks`).
-func _gun() -> void:
+func as_worn() -> void:
 	var n: String = ["dockside", "drowned", "stormbell", "redmaw"][h.kit.weapon_look(h.kit.Bodies)]
 	if n == _look:
 		return

@@ -8,9 +8,12 @@ from PIL import Image
 G = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "godot", "assets")
 who = sys.argv[1]
 # (looked at and found good: the middle of his head, the topmost row)
-AT = {"mage": (38, 7), "spellslinger": (20, 2), "warrior": (27, 3), "ranger": (47, 18), "cannoneer": (54, 13)}
+AT = {"mage": (38, 7), "spellslinger": (20, 2), "warrior": (27, 3), "ranger": (47, 18), "cannoneer": (54, 13), "tinkerer": (29, 3)}
+# (who has no stance of their own for the town: the one they have everywhere, and the side of it that faces us)
+FROM = {"tinkerer": ("stand", 2)}
 d = json.load(open("%s/first/%s/%s.json" % (G, who, who)))
-n = d["lists"][sys.argv[4] if len(sys.argv) > 4 else "town_stand"]["at"][0][0]
+of, side = FROM.get(who, ("town_stand", 0))
+n = d["lists"][sys.argv[4] if len(sys.argv) > 4 else of]["at"][side][0]
 s, x, y, w, h = d["frames"][n * 7:n * 7 + 5]
 inks = [bytes.fromhex(c[1:].ljust(8, "f")) for c in d["inks"]]
 lut = np.zeros((256, 4), "u1")

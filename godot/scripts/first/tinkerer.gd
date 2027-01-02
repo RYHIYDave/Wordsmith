@@ -2,7 +2,7 @@
 ##   WHICH PICTURE: her fling by the clock of the throw itself, out of her stand, out of the fling before (`more.enters` says at which picture), or out of her run with her legs going on (`_his`); into her run and out of it;
 ##     her dragons picture for picture, as the old ones are counted.
 ##   HER STEAM is not in her pictures: puffs let go at the pipe's mouth hang in the world where she left them, so that they lie straight behind her; standing, one small one every two seconds (`_steam`).
-##   HER WRENCH has the colours of the one she carries (`_dressed`).  THE TURRET leaves her very hand (`flung`).  EACH DRAGON throws her back half a step (`knocked`).
+##   HER WRENCH has the colours of the one she carries (`as_worn`).  THE TURRET leaves her very hand (`flung`).  EACH DRAGON throws her back half a step (`knocked`).
 extends "res://scripts/first/first.gd"
 
 const STEEL := ["#1c1a40ff", "#454a72ff", "#848cacff", "#c2ccdcff", "#f0f5f8ff"]
@@ -41,7 +41,7 @@ var _dice := RandomNumberGenerator.new()
 # --- which picture ---
 
 func pic(a, side: int, list: int, i: int) -> Dictionary:
-	_dressed()
+	as_worn()
 	var dt := clampf(h._clock - _clock, 0.0, 0.1)
 	var q := _his(a, list, dt)
 	if q.is_empty():
@@ -295,7 +295,7 @@ func gone() -> void:
 
 # --- her wrench ---
 
-func _dressed() -> void:
+func as_worn() -> void:
 	var to := ""
 	if h.uniques != null:
 		for w in WRENCHES:

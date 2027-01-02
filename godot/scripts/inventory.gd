@@ -1875,7 +1875,9 @@ func _draw_doll(box: Rect2, feet: Vector2) -> void:
 	var art = hero.art
 	if art == null:
 		return
-	# (THE HEROES FIRST, what he holds in his hands: first/first.gd)
+	# (THE HEROES FIRST, what he holds in his hands: first/first.gd; the weapon just taken: the game stands still while the bag is open)
+	if hero.first != null:
+		hero.first.as_worn()
 	var first = preload("res://scripts/first/first.gd").stands(hero.cls, hero.skin, not hero.in_town) if hero.arms() == "" else null
 	if first != null:
 		art = first

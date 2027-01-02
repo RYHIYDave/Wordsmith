@@ -519,6 +519,11 @@ var _walked := 0.0
 var _names := {}
 
 
+## What he holds, where that is his own sheets in other colours: put on them now. Called as he is drawn in play, and by the bag, which stands the game still (inventory.gd).
+func as_worn() -> void:
+	pass
+
+
 ## (his own) He is dressed in it.
 func begun() -> void:
 	pass

@@ -37,7 +37,7 @@ func large() -> bool:
 # --- which picture ---
 
 func pic(a, side: int, list: int, i: int) -> Dictionary:
-	_dressed()
+	as_worn()
 	var q := _his(a, list)
 	if q.is_empty():
 		return super(a, side, list, i)
@@ -247,7 +247,10 @@ func _list_for(look_: String) -> Texture2D:
 
 
 ## The pair he carries, or the dark of one nobody sees: laid on all his sheets at once.
-func _dressed() -> void:
+func as_worn() -> void:
+	# (in the bag the game stands still: which pair it is now is asked there)
+	if h.get_tree().paused:
+		h.kit.colours()
 	var to: String = "unseen" if h.unseen != null and h.unseen.on() else str(h.kit.look_name)
 	if to == _dress:
 		return
