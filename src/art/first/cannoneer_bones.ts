@@ -91,7 +91,7 @@ export interface CfMove {
   /** His kegs and his shirt swing after him. */
   swings?: boolean;
   /** HE FLOWS (`flowed`): only what lies between these two pictures is sudden. `soft`: how many pictures a change takes at the least, about; `breath`: how deep he breathes in it. `left`: when his left hand goes from one thing to the next, where the blow itself tears it off. */
-  flow?: { blow?: readonly (readonly [number, number])[]; soft?: number; breath?: number; left?: readonly (readonly [number, number])[] };
+  flow?: { blow?: readonly (readonly [number, number])[]; soft?: number; breath?: number; /** how slowly an elbow finds its place (1.6) */ elbow?: number; left?: readonly (readonly [number, number])[] };
 }
 const LEN_ROD = CF_ROD;
 
@@ -158,7 +158,7 @@ function flowed(m: CfMove, xs: number[], places: () => number[], f: number, what
   let o = done.get(what);
   if (!o) {
     const ys = places();
-    const foot = /^[lr](f[xyzpt]|k|kUp)$/.test(what), soft = (m.flow?.soft ?? 7) * (foot ? 0.95 : what.startsWith('elbow') ? 1.6 : 1), late = LATE[what] ?? (/^(gaz|gel|grl|gun[xyz])$/.test(what) ? LATE.gun : /^hand/.test(what) ? LATE.hand : 0), N = m.n * FINE + 1, first = m.flow?.blow?.[0]?.[0] ?? 0;
+    const foot = /^[lr](f[xyzpt]|k|kUp)$/.test(what), soft = (m.flow?.soft ?? 7) * (foot ? 0.95 : what.startsWith('elbow') ? m.flow?.elbow ?? 1.6 : 1), late = LATE[what] ?? (/^(gaz|gel|grl|gun[xyz])$/.test(what) ? LATE.gun : /^hand/.test(what) ? LATE.hand : 0), N = m.n * FINE + 1, first = m.flow?.blow?.[0]?.[0] ?? 0;
     let all = WIRES.get(m); if (!all) WIRES.set(m, (all = new Map()));
     const even = what.startsWith('elbow'); let W = all.get(`${soft}${even}`); if (!W) all.set(`${soft}${even}`, (W = wire(m, soft, even)));
     const y = Float64Array.from({ length: N }, (_, i) => curve(xs, ys, i / FINE - late * loose(m, i / FINE) * (i / FINE < first ? 0.3 : 1), false)), same = y.every((v) => Math.abs(v - y[0]) < 1e-9);
@@ -232,6 +232,23 @@ function knownOf(m: CfMove, rest: Pose): Known[] {
 export function gunR(g: Gun, p: V3): number {
   const d = sub(p, g.p), u = d[0] * g.u[0] + d[1] * g.u[1] + d[2] * g.u[2], c = Math.max(CF_GUN.breech, Math.min(CF_GUN.mouth, u)), a = gunAt(g, c);
   return cfIron(c) - Math.hypot(p[0] - a[0], p[1] - a[1], p[2] - a[2]);
+}
+/** WHAT OF AN ARM IS IN HIM: how deep, all its places together, it is in his trunk, his head and beard and the kegs on his back; and how far an upper arm is swung over his breast or back behind him past what a shoulder gives (a dot for
+ * every four degrees). */
+export function armIn(s: Skeleton, left: boolean, sh: V3, el: V3, ha: V3, gun?: Gun): number {
+  let t = 0;
+  // (a hand on the gun: his forearm comes across it, not along it, or the gun's rear would stand in it)
+  if (gun) { const d = sub(ha, gun.p), x = dot3(d, gun.u); if (x > -8 && x < CF_GUN.mouth - 4 && Math.hypot(d[0] - gun.u[0] * x, d[1] - gun.u[1] * x, d[2] - gun.u[2] * x) < 12) t += Math.max(0, 41 - Math.acos(Math.min(1, Math.abs(dot3(norm(sub(ha, el)), gun.u)))) * deg) / 4; }
+  const at: [V3, number][] = [[lerp3(sh, el, 0.72), 5], [el, 4], [lerp3(el, ha, 0.25), 5], [lerp3(el, ha, 0.5), 4.6], [lerp3(el, ha, 0.75), 3.6]], egg = (p: V3, c: V3, r: readonly V3[], h: readonly number[], f: number): number => { const d = sub(p, c), k = Math.hypot(dot3(d, r[0]) / (h[0] + f), dot3(d, r[1]) / (h[1] + f), dot3(d, r[2]) / (h[2] + f)); return Math.max(0, (1 - k) * (Math.min(h[0], h[1], h[2]) + f)); };
+  const [cf, cl, cu] = s.upper, back = add(s.neck, [0, 1, 2].map((i) => cu[i] * -15 - cf[i] * (B.ribDeep + 5.4)) as unknown as V3);
+  for (const [p, f] of at) {
+    for (const q of trunkOf(B, s)) t += egg(p, q.c, q.r, q.h, f);
+    t += egg(p, s.head, s.face, [7, 7, 10], f * 0.7);
+    for (const y of [-13, 13, 0]) t += egg(p, add(back, [0, 1, 2].map((i) => cl[i] * y + cu[i] * (y ? -1.6 : 3.6)) as unknown as V3), s.upper, [7, 7, 11], f * 0.7);
+  }
+  const u = norm(sub(el, sh)), x = dot3(u, s.chest[0]), y = dot3(u, s.chest[1]) * (left ? 1 : -1);
+  if (Math.hypot(x, y) > 0.4 && x > -0.2) t += Math.max(0, -Math.atan2(y, x) * deg - 12) / 4;
+  return t + Math.max(0, Math.asin(Math.max(-1, Math.min(1, -x))) * deg - 42) / 4;
 }
 const lifted = (p: V3, z: number): V3 => [p[0], p[1], p[2] + z];
 export interface CfPosed {
@@ -330,25 +347,30 @@ export function poseCf(m: CfMove, rest: Pose, f: number, blown = true, probe = f
     }
     return way > 0 ? lerp3(p, bent(p), Math.min(1, way)) : p;
   };
+  // (HIS LEFT PALM SLIDES BACK ALONG THE BARREL where the arm would have to go straight to keep its place on it)
+  if (flow && ((a.key.l ?? 'under') === 'over' || (z.key.l ?? 'under') === 'over')) for (let u = n.ou; u > 13; u -= 0.5) { const o = overAt(gun, n.oa), q = overR(u), h = add(gunAt(gun, u), [o[0] * q, o[1] * q, o[2] * q]), d = sub(h, s0.shoulderL); n.ou = u; if (Math.hypot(d[0], d[1], d[2]) < 35.4) break; }
   const L = flow ? passes(true) : hold(true), R = flow ? passes(false) : hold(false), hands = { lhx: L[0], lhy: L[1], lhz: L[2], rhx: R[0], rhy: R[1], rhz: R[2] };
   // (EACH ELBOW KEEPS CLEAR OF THE GUN: of the ways it can hang between shoulder and hand, the clear ones weigh most, those near its own place more)
-  const swung = (): [number, number] => {
-    const SW = [-70, -56, -42, -28, -14, 0, 14, 28, 42, 56, 70], sum = [[0, 0], [0, 0]];
+  // (`from`: looked for from there, and no farther than 48 degrees from it)
+  const swung = (from?: readonly [number, number]): [number, number] => {
+    const SW = from ? [-48, -36, -24, -12, 0, 12, 24, 36, 48] : [-70, -56, -42, -28, -14, 0, 14, 28, 42, 56, 70], sum = [[0, 0], [0, 0]], wide = from ? 42 : 60;
     for (const w of SW) {
-      const t = solve(B, bonesOf({ ...n, ...hands, le: n.le + w, re: n.re + w }));
+      const t = solve(B, bonesOf({ ...n, ...hands, le: n.le + (from?.[0] ?? 0) + w, re: n.re + (from?.[1] ?? 0) + w }));
       [[t.shoulderL, t.elbowL, t.handL], [t.shoulderR, t.elbowR, t.handR]].forEach(([a0, e0, h0], i) => {
         let into = 0;
         for (const [p, r] of [[lerp3(a0, e0, 0.6), 4.2], [e0, 4.2], [lerp3(e0, h0, 0.35), 4.6], [lerp3(e0, h0, 0.7), 3.6]] as [V3, number][]) into += Math.max(0, gunR(gun, p) + r + 0.4);
-        const k = Math.exp(-(into * into * 0.5 + (w / 60) ** 2 * 1.4));
+        into += armIn(t, i === 0, a0, e0, h0, gun) * 0.6;
+        const k = Math.exp(-(into * into * 0.5 + (w / wide) ** 2 * 1.4));
         sum[i][0] += k * w; sum[i][1] += k;
       });
     }
-    return [sum[0][0] / sum[0][1], sum[1][0] / sum[1][1]];
+    return [(from?.[0] ?? 0) + sum[0][0] / sum[0][1], (from?.[1] ?? 0) + sum[1][0] / sum[1][1]];
   };
   const posedAt = (l: number, r: number): Skeleton => solve(B, bonesOf({ ...n, ...hands, le: n.le + l, re: n.re + r }));
   if (probe) { const w = swung(), t = posedAt(w[0], w[1]); return { way: [outward(t, true), outward(t, false)], line: [along3(t, true), along3(t, false)] } as unknown as CfPosed; }
   // (FLOWING, an elbow that finds itself another way round goes there in its own time)
-  const [wl, wr] = flow ? elbowsOf(m, rest, f, posedAt) : swung();
+  // (and what of it is still in him there is moved out by as little as does it)
+  const [wl, wr] = flow ? swung(elbowsOf(m, rest, f, posedAt)) : swung();
   const q = bonesOf({ ...n, ...hands, le: n.le + wl, re: n.re + wr }), s1 = solve(B, q), s = blown ? feetOf(m, rest, f, s1) : s1;
   const grip = (left: boolean): Grip => {
     const on = (left ? a.key.l : a.key.r) ?? 'gun', oz = (left ? z.key.l : z.key.r) ?? 'gun', palm = left ? a.key.lp : a.key.rp, pz = left ? z.key.lp : z.key.rp;

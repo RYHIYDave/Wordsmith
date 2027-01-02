@@ -2,10 +2,10 @@
 // WHO MOVES HERE: a huge laughing pirate to whom half a ton of iron is a toy, who enjoys every bang and plants his feet like a wall. BOTH SHOTS OF HIS COMBO COME FROM THE HIP, so that his face is free:
 // the gun is never higher than his breast. What the iron does to him is told by the BODY: it shoves him a step; it turns him halfway round; it ploughs him backwards through the dust.
 // x is the way he faces, y to his left. Told in hands' breadths of a man of 62 dots; `S` makes his of it.
-import { CF_BARREL, CF_BUILD, cfIron, gunAt, poseCf, toes, toldByGun } from './cannoneer_bones';
+import { CF_BARREL, CF_BUILD, armIn, cfIron, gunAt, poseCf, toes, toldByGun } from './cannoneer_bones';
 import type { CfMove, CfPosed, K, Pose } from './cannoneer_bones';
 import { CF_MOVES, CF_REST, GOES, going } from './cannoneer_stands';
-import { add, cross, dot, len, lerp3, mul, norm, sub } from '../skeleton';
+import { add, cross, dot, len, lerp3, mul, norm, sub, trunkOf } from '../skeleton';
 import type { Skeleton, V3 } from '../skeleton';
 
 const S = 1.25;
@@ -118,23 +118,68 @@ const GP = (way: number, out: number, z: number, az: number, el: number): Pose =
 const TURN = (hips: number, chest: number): Pose => ({ yaw: hips, twist: chest - hips });
 /** A free left hand: round the middle of his chest. */
 const LP = (way: number, out: number, z: number, lp: Pose['lp'] = null): Pose => ({ l: 'free', lx: cos(way) * out, ly: sin(way) * out, lz: z, lp });
-const to = (f: number, ...p: Pose[]): K => ({ f, p: held(Object.assign({}, CF_REST, ...p) as Pose) });
+const still1 = (p: Pose): CfPosed => poseCf({ name: '', n: 1, keys: [{ f: 0, p }] }, CF_REST, 0, false);
+const DG = 180 / Math.PI;
+/** How his arms are in a pose: how far his left upper arm is swung over his breast, how far each elbow is from straight (degrees). (tools/first/cannoneer_arms.ts measures the same of every picture.) */
+function armsOf(a: CfPosed): { across: number; bendL: number; bendR: number } {
+  const s = a.s, u = norm(sub(s.elbowL, s.shoulderL)), x = dot(u, s.chest[0]), y = dot(u, s.chest[1]), bend = (sh: V3, e: V3, h: V3): number => Math.acos(Math.max(-1, Math.min(1, dot(norm(sub(e, sh)), norm(sub(h, e)))))) * DG;
+  return { across: Math.hypot(x, y) > 0.4 && x > -0.2 ? -Math.atan2(y, x) * DG : -90, bendL: bend(s.shoulderL, s.elbowL, s.handL), bendR: bend(s.shoulderR, s.elbowR, s.handR) };
+}
+/** WHAT HIS ARMS DO NOT REACH FROM WHERE HIS SHOULDERS SIT THEY DO NOT REACH: the gun comes nearer to him, to the place nearest to where it is wanted at which neither arm lies over his breast, in his belly or along the iron, and
+ * neither is a rod (sought step by step, from there and from where it is at his hip as he stands, carried round with his chest). */
+const NEARED = new Map<string, Pose>();
+function near(p: Pose): Pose {
+  if (!(p.l === 'over' || p.l === 'gun') || p.gf || p.gl) return held(p);
+  const name = JSON.stringify(p), had = NEARED.get(name); if (had) return had;
+  const V = ['gx', 'gy', 'gz', 'gaz', 'gel', 'ou'] as const, want = p as unknown as Record<string, number>, d = want.yaw + want.twist - ((H0.yaw as number) + (H0.twist as number));
+  const bad = (q: Pose): number => {
+    const a = still1(q), s = a.s, m = armsOf(a), w = q as unknown as Record<string, number>, g = gunIn(a), bone = lerp3(s.ribs, s.neck, 0.5)[2], mouth = gunAt(a.gun, 46)[2];
+    return 3 * (armIn(s, true, s.shoulderL, s.elbowL, s.handL, a.gun) + armIn(s, false, s.shoulderR, s.elbowR, s.handR, a.gun)) + Math.max(0, m.across - 14) * 0.6 + (Math.max(0, 26 - m.bendL) + Math.max(0, 26 - m.bendR)) * 0.5 + a.miss * 6 + Math.max(0, g.deep - SOFT) * 2 + Math.max(0, mouth - bone + 7)
+      + 0.16 * Math.hypot(w.gx - want.gx, w.gy - want.gy, w.gz - want.gz) + 0.04 * Math.abs(w.gaz - want.gaz) + 0.06 * Math.abs(w.gel - want.gel) + 0.02 * Math.abs(w.ou - (want.ou ?? 28));
+  };
+  const own: Pose = { ...p, gx: H0.gx * cos(d) - H0.gy * sin(d), gy: H0.gx * sin(d) + H0.gy * cos(d), gz: H0.gz, gaz: H0.gaz + d, gel: 0 };
+  let best = p, least = 1e9;
+  for (const from of [p, own]) {
+    let q: Pose = { ...from, ou: from.ou ?? 28 }, c = bad(q);
+    for (let step = 6; step > 0.7; step /= 2) for (let again = 0; again < 4; again++) {
+      let moved = false;
+      for (const v of V) for (const e of [step, -step]) { const k = (v === 'gaz' || v === 'gel' ? 1.6 : 1) * e, n = { ...q, [v]: Math.max(v === 'ou' ? 14 : -999, Math.min(v === 'ou' ? 34 : 999, (q as unknown as Record<string, number>)[v] + k)) } as Pose, b = bad(n); if (b < c - 1e-6) { q = n; c = b; moved = true; } }
+      if (!moved) break;
+    }
+    if (c < least) { least = c; best = q; }
+  }
+  NEARED.set(name, best);
+  return best;
+}
+const to = (f: number, ...p: Pose[]): K => ({ f, p: near(Object.assign({}, CF_REST, ...p) as Pose) });
+/** HIS ARMS FROM HIS OWN SHOULDERS, wherever those are in that pose. The right one: its fist so far from the shoulder, that way (on the floor's circle, and down), the gun from there its own way. The left one: out to his own side,
+ * `back` degrees behind it, so far down. */
+const DRAGS = (way: number, down: number, far: number, az: number, el: number) => (p: Pose): Pose => {
+  const s = still1({ ...p, ...GP(0, 20, -16, az, el) }).s, c = trunkOf(CF_BUILD, s)[0].c, u: V3 = [cos(el) * cos(az), cos(el) * sin(az), sin(el)], h = add(s.shoulderR, mul([cos(down) * cos(way), cos(down) * sin(way), -sin(down)], far)), g = sub(add(h, mul(u, 1.8)), c);
+  return { gx: g[0], gy: g[1], gz: g[2], gaz: az, gel: el, grl: 0, gf: 0, gl: 0, r: 'gun' };
+};
+const FLINGS = (behind: number, down: number, far: number) => (p: Pose): Pose => {
+  const s = still1({ ...p, l: 'free', lx: 20, ly: 20, lz: -10 }).s, c = trunkOf(CF_BUILD, s)[0].c, w = (p.yaw as number) + (p.twist as number) + 90 + behind, h = sub(add(s.shoulderL, mul([cos(down) * cos(w), cos(down) * sin(w), -sin(down)], far)), c);
+  return { l: 'free', lx: h[0], ly: h[1], lz: h[2], lp: null };
+};
+/** A key with those arms. */
+const dragged = (f: number, arms: readonly ((p: Pose) => Pose)[], ...p: Pose[]): K => { let q = Object.assign({}, CF_REST, ...p) as Pose; for (const a of arms) q = { ...q, ...a(q) }; return { f, p: q }; };
 /** (the gun as it hangs in the room while he stands: it stays there as his knees give) */
 const STILL: Pose = (() => { const g = poseCf({ name: '', n: 1, keys: [{ f: 0, p: {} }] }, CF_REST, 0, false).gun; return { gx: g.p[0], gy: g.p[1], gz: g.p[2], gaz: H0.gaz, gel: H0.gel, grl: 0, gf: 1, gl: 0 }; })();
 const back = (x: number, z = 0, el = 0): Pose => ({ ...STILL, gx: (STILL.gx as number) - x, gz: (STILL.gz as number) + z, gel: H0.gel + el });
 const FORE: Pose = BL(17.5, 23.5, 0, 0, 24), HIND: Pose = BR(-1, -19.5);
 const FEET_SET = (): K[] => [
-  ah(0, STILL), ah(1.5, STILL, { ...BL(14, 23, 3.4, -8, 25), pz: -5.6 }), ah(3, STILL, FORE, { pz: -8.6 }), ah(4, back(4, 0.6, 4), FORE, { pz: -9.6, em: 1 }),
+  ah(0, STILL), ah(1.5, STILL, { ...BL(14, 23, 3.4, -8, 25), pz: -5.6 }), ah(3, STILL, FORE, { pz: -7.2 }), ah(4, back(4, 0.6, 4), FORE, { pz: -8, em: 1 }),
 ];
 /** ONE: the gun is driven BACK past his hip (never up: its mouth stays under his breastbone, clear of his face, from every side: tools/first/cannoneer_horn.ts), the hip gives, the chest rocks back, the head last, the hind boot scrapes; then he rolls forward into his stand. */
-const TAP1: CfMove = { name: 'tap1', n: 37, hit: 4, chain: 33, keys: [
+const TAP1: CfMove = { name: 'tap1', n: 37, hit: 4, chain: 33, flow: { elbow: 0.5 }, keys: [
   ...FEET_SET(),
-  to(5, BL(13, 23.5, 0, -6, 24), BR(-8, -20, 0, 0, -36), { px: -14, pz: -10.5, ...TURN(-44, -54), pitch: -9, bend: -5, side: -2, hunch: 3, shrug: 0, faceUp: 0, ...GP(-148, 35, -21, 11, -5), em: 0.8 }),
-  to(6, BL(6, 23, 0, -12, 24), BR(-17, -20.5, 0, 0, -40), { px: -22, pz: -12, ...TURN(-47, -58), pitch: -16, bend: -9, side: -3, hunch: 1, shrug: 0, faceUp: 4, ...GP(-145, 37, -21, 9, -4), em: 0.7 }),
-  to(7.2, BL(1, 22.5, 0, -14, 24), BR(-24, -21, 0, 0, -44), { px: -26, pz: -14.5, ...TURN(-48, -60), pitch: -22, bend: -13, side: -4, hunch: 0, shrug: 0, faceUp: 8, ...GP(-150, 33, -22, 14, -5), em: 0.5 }),
-  to(9.4, BL(-3, 22.5, 0, -14, 24), BR(-33, -22, 0, 0, -48), { px: -29, pz: -14.5, ...TURN(-48, -61), pitch: -25, bend: -15, side: -4, hunch: 0, shrug: 0, faceUp: 16, ...GP(-144, 29, -22, 12, -5), em: 0.4 }),
-  to(11.5, BL(-3, 22.5, 0, -8, 24), BR(-33, -22, 0, 0, -48), { px: -27, pz: -14, ...TURN(-43, -58), pitch: -18, bend: -9, side: -2, hunch: 2, shrug: 0, faceUp: 12, ...GP(-132, 24, -20, 9, -3), ou: 20 }),
-  to(13.5, BL(-3, 22.5, 0, -4, 24), BR(-33, -22, 0, 0, -48), { px: -24, pz: -13, ...TURN(-38, -54), pitch: -9, bend: -2, side: 3, faceUp: 6, ...GP(-122, 21, -20, 8, -3), ou: 18 }),
+  to(5, BL(13, 23.5, 0, -6, 24), BR(-8, -20, 0, 0, -36), { px: -14, pz: -10.5, ...TURN(-44, -54), pitch: -9, bend: -5, side: -2, hunch: 3, shrug: 0, faceUp: 0, ...GP(-132, 26, -19, -4, 0), em: 0.8 }),
+  to(6, BL(6, 23, 0, -12, 24), BR(-17, -20.5, 0, 0, -40), { px: -22, pz: -12, ...TURN(-47, -58), pitch: -16, bend: -9, side: -3, hunch: 1, shrug: 0, faceUp: 4, ...GP(-136, 27, -19, -8, 0), em: 0.7 }),
+  to(7.2, BL(1, 22.5, 0, -14, 24), BR(-24, -21, 0, 0, -44), { px: -26, pz: -14.5, ...TURN(-48, -60), pitch: -20, bend: -11, side: -3, hunch: 0, shrug: 0, faceUp: 8, ...GP(-138, 27, -20, -10, -1), em: 0.5 }),
+  to(9.4, BL(-3, 22.5, 0, -14, 24), BR(-33, -22, 0, 0, -48), { px: -29, pz: -14.5, ...TURN(-48, -61), pitch: -22, bend: -11, side: -3, hunch: 0, shrug: 0, faceUp: 16, ...GP(-136, 25, -21, -10, -3), em: 0.4 }),
+  to(11.5, BL(-3, 22.5, 0, -8, 24), BR(-33, -22, 0, 0, -48), { px: -27, pz: -14, ...TURN(-43, -58), pitch: -18, bend: -9, side: -2, hunch: 2, shrug: 0, faceUp: 12, ...GP(-128, 23, -21, -8, -3) }),
+  to(13.5, BL(-3, 22.5, 0, -4, 24), BR(-33, -22, 0, 0, -48), { px: -24, pz: -13, ...TURN(-38, -54), pitch: -9, bend: -2, side: 3, faceUp: 6, ...GP(-118, 21, -20, -2, -3) }),
   to(19, BL(-3, 22.5, 0, 0, 25), BR(-27, -21, 0, 26, -38), { px: -6, pz: -11, ...TURN(-20, -42), pitch: 7, bend: 11, faceUp: -2, ...GP(-94, 18, -18, 4, 1) }),
   to(24.6, BL(-2, 22.5, 0, 0, 26), BR(-9, -20, 4, 8, -32), { px: -3, pz: -8, pitch: 3, bend: 9, ...HIP(0, 0, -1, 0, -3) }),
   ah(28.4, BL(6, 22.5, 3, 4, 26), { px: -2, pz: -5.6, bend: 7, ...HIP(0, 0, -0.5, 0, -2) }), ah(32.6, { pz: -6.2, bend: 7.4, ...HIP(0, 0, -0.6, 0, -1.6) }), ah(37),
@@ -143,23 +188,24 @@ const TAP1: CfMove = { name: 'tap1', n: 37, hit: 4, chain: 33, keys: [
  * it, hips and boots are swung round a quarter of a turn and more, his chest is wrung on past them, his left hand is off the iron and flung out; AND HIS FACE STAYS ON HIS FOE, over his left shoulder. His fore
  * boot is swept round and stamps down, the hind one is snatched off the floor and stamps down behind, and there he hangs for three pictures, upright, knees deep, leaning back against the pull as against a big
  * dog that has run off with the leash. Then he hauls gun and hips round under him again. A boot is down or it is in the air; none slides. */
-const WRUNG: Pose = { ...BL(17, -26, 0, 0, -70, -62), ...BR(-31, -11, 0, 0, -142, -134), px: -7, py: -17, pz: -10, ...TURN(-112, -162), pitch: -5, roll: -13, bend: 1, side: -5, hunch: 2, faceTurn: 0, faceUp: 0, le: 8, ...GP(-191, 40, -22, -166, -12), ...LP(-30, 49, -6), em: 0.2 };
-const TAP2: CfMove = { name: 'tap2', n: 38, hit: 4, chain: 33, flow: { left: [[4.1, 6.2], [16.2, 25]] }, keys: [
+const WRUNG: Pose = { ...BL(17, -26, 0, 0, -70, -62), ...BR(-31, -11, 0, 0, -142, -134), px: -7, py: -17, pz: -10, ...TURN(-112, -162), pitch: -5, roll: -13, bend: 1, side: -5, hunch: 2, faceTurn: 0, faceUp: 0, le: 0, em: 0.2 };
+const TAP2: CfMove = { name: 'tap2', n: 38, hit: 4, chain: 33, flow: { elbow: 0.5, left: [[4.1, 6.2], [16.6, 26.5]] }, keys: [
   ...FEET_SET(),
-  to(5, BL(20, 18, 3, 12, 6), BALL(6.4, -24, 0, 0, -38), { px: -7, py: -2, pz: -8, ...TURN(-50, -60), pitch: -4, roll: 4, bend: 1, side: 2, le: 34, ...GP(-157, 34, -18, -24, 0), ...LP(6, 36, -6), em: 0.8 }),
-  to(6, BL(23, 3, 9, 16, -22), BALL(6.4, -24, 0, 4, -56), { px: -12, py: -7, pz: -8, ...TURN(-82, -97), pitch: -3, roll: 4, bend: 1, side: 1, le: 22, ...GP(-181, 42, -19, -68, -3), ...LP(-2, 46, -2), em: 0.7 }),
-  to(7, BL(23, -13, 10, 10, -48), BALL(6.4, -24, 0, 12, -72), { px: -15, py: -11, pz: -8, ...TURN(-98, -124), pitch: -4, roll: 1, bend: 1, side: -1, le: 14, ...GP(-193, 45, -20, -106, -6), ...LP(-10, 49, 2), em: 0.6 }),
-  to(8, BL(19, -24, 4, 0, -64), BALL(6, -23, 1, 24, -84), { px: -16, py: -14, pz: -8, ...TURN(-106, -141), pitch: -4, roll: -4, bend: 1, side: -3, le: 10, ...GP(-196, 45, -20, -134, -9), ...LP(-16, 50, 1), em: 0.5 }),
-  to(9, WRUNG, BR(-10, -18, 9, 26, -108), { px: -16, py: -16, pz: -8, ...TURN(-110, -151), pitch: -4, roll: -8, ...GP(-195, 44, -21, -150, -10), ...LP(-20, 50, 0), em: 0.4 }),
-  to(10, WRUNG, BR(-23, -14, 8, 8, -130), { px: -14, py: -17, pz: -9, ...TURN(-112, -158), roll: -11, ...GP(-193, 43, -22, -159, -11), ...LP(-25, 50, -2), em: 0.3 }),
-  to(11, WRUNG, { px: -10, pz: -10.5, roll: -14, ...TURN(-113, -162), ...GP(-192, 42, -22, -164, -12), ...LP(-28, 50, -4) }),
-  to(12.2, WRUNG, { px: -6, pz: -12.5, roll: -18, pitch: -8, ...TURN(-113, -165), ...GP(-191, 42, -22, -168, -11) }),
-  to(13.4, WRUNG),
+  dragged(5, [DRAGS(-168, 50, 30, -24, 0), FLINGS(-50, 40, 33)], BL(20, 18, 3, 12, 6), BALL(6.4, -24, 0, 0, -38), { px: -7, py: -2, pz: -8, ...TURN(-50, -60), pitch: -4, roll: 4, bend: 1, side: 2, le: 20, em: 0.8 }),
+  dragged(6, [DRAGS(-176, 46, 33, -68, -3), FLINGS(-10, 38, 33)], BL(23, 3, 9, 16, -22), BALL(6.4, -24, 0, 4, -56), { px: -12, py: -7, pz: -8, ...TURN(-82, -97), pitch: -3, roll: 4, bend: 1, side: 1, le: 10, em: 0.7 }),
+  dragged(7, [DRAGS(-178, 46, 35, -106, -5), FLINGS(12, 38, 33)], BL(23, -13, 10, 10, -48), BALL(6.4, -24, 0, 12, -72), { px: -15, py: -11, pz: -8, ...TURN(-98, -124), pitch: -4, roll: 1, bend: 1, side: -1, le: 0, em: 0.6 }),
+  dragged(8, [DRAGS(-178, 47, 36, -134, -6), FLINGS(16, 39, 33)], BL(19, -24, 4, 0, -64), BALL(6, -23, 1, 24, -84), { px: -16, py: -14, pz: -8, ...TURN(-106, -141), pitch: -4, roll: -4, bend: 1, side: -3, le: 0, em: 0.5 }),
+  dragged(9, [DRAGS(-178, 52, 36, -150, -6), FLINGS(18, 40, 33)], WRUNG, BR(-10, -18, 9, 26, -108), { px: -16, py: -16, pz: -8, ...TURN(-110, -151), pitch: -4, roll: -8, em: 0.4 }),
+  dragged(10, [DRAGS(-178, 54, 36, -160, -6), FLINGS(18, 41, 33)], WRUNG, BR(-23, -14, 8, 8, -130), { px: -14, py: -17, pz: -9, ...TURN(-112, -158), roll: -11, em: 0.3 }),
+  dragged(11, [DRAGS(-178, 55, 36, -166, -6), FLINGS(18, 42, 33)], WRUNG, { px: -10, pz: -10.5, roll: -14, ...TURN(-113, -162) }),
+  dragged(12.2, [DRAGS(-178, 55, 36.4, -171, -6), FLINGS(18, 41, 33.5)], WRUNG, { px: -6, pz: -12.5, roll: -18, pitch: -8, ...TURN(-113, -165) }),
+  dragged(13.4, [DRAGS(-178, 55, 36, -168, -6), FLINGS(18, 43, 33)], WRUNG),
   // (and he hauls it home: the hind boot back under him, then the fore one, his grin before both)
-  to(16.6, WRUNG, BR(-15, -18, 14, 8, -100), { px: 0, py: -18, pz: -11, ...TURN(-98, -142), pitch: 3, roll: -8, bend: 6, side: -2, hunch: 6, ...GP(-192, 33, -20, -142, -12), ...LP(-34, 36, -9), em: 0.3 }),
+  dragged(16.6, [DRAGS(-184, 54, 31, -142, -8), FLINGS(4, 54, 31)], WRUNG, BR(-15, -18, 14, 8, -100), { px: 0, py: -18, pz: -11, ...TURN(-98, -142), pitch: 3, roll: -8, bend: 6, side: -2, hunch: 6, em: 0.3 }),
   to(19.6, { ...BL(17, -25, 0, 0, -58), ...BR(-1, -19.5, 2, 0, -50), px: 2, py: -13, pz: -11, ...TURN(-76, -114), pitch: 6, roll: -2, bend: 9, faceTurn: 0, ...GP(-174, 22, -22, -92, -14), ou: 24, oa: 114, em: 0.3 }),
   to(23, { ...BL(21, -3, 7, 0, -16), ...BR(-1, -19.5, 0, 0, -40), px: 0, py: -5, pz: -8, ...TURN(-48, -78), pitch: 5, bend: 9, faceTurn: 0, faceUp: 1, ...GP(-132, 18, -21, -36, -11), ou: 26, oa: 116 }),
-  to(26.6, BL(15, 20, 0, 0, 18), BR(-1, -19.5, 0, 0, -32), { px: 0, py: 0.6, pz: -8, ...TURN(-24, -50), pitch: 3, bend: 8, ...HIP(0, 0, -2, -5, -6) }),
+  to(24.8, { ...BL(20, 10, 5, 0, 2), ...BR(-1, -19.5, 0, 0, -36), px: 0, py: -2, pz: -8, ...TURN(-35, -62), pitch: 4, bend: 9, faceTurn: 0, faceUp: 0, ...GP(-112, 18, -19, -20, -9), ou: 27, oa: 117 }),
+  to(27.2, BL(15, 20, 0, 0, 18), BR(-1, -19.5, 0, 0, -32), { px: 0, py: 0.6, pz: -8, ...TURN(-24, -50), pitch: 3, bend: 8, ...HIP(0, 0, -2, -5, -6) }),
   ah(31, BL(11, 22, 1, 0, 25), { pz: -6, bend: 7, ...HIP(0, 0, -0.4, 0, -1) }), ah(38),
 ] };
 
@@ -274,11 +320,11 @@ const FLOP: CfMove = {
 
 // ---------------------------------------------------------------------------------------------
 // BROADSIDE. He loads: the butt stamped down, a ball in, and all of him on the rammer. Then the iron at his hip, his legs wide, HE DIGS IN and leans on it; and it ploughs him backwards.
-const POST: Pose = { ...GF(21, -7, 9.2, 0, 87, 0), gs: 1 };
+const POST: Pose = { ...GF(21, -1.5, 9.2, 0, 87, 0), gs: 1 };
 const OVER_GUN: Pose = { ...POST, l: 'gun', lu: 30, lv: 7.4, ...L(10, 5, 0, 0, 30, 34), ...R(-5, -5, 0, 0, -36, -38), yaw: 0, twist: 0, faceTurn: 0 };
 /** On the rammer: how deep its head is, and he with it. */
-const down = (dd: number, pz: number, more: Pose = {}): Pose => ({ ...OVER_GUN, px: -1, pz, pitch: 12, bend: 20, faceUp: -8, d: 1, dd, l: 'rod', r: 'rod', rh: 23, ...more });
-const upOn = (dd: number, more: Pose = {}): Pose => ({ ...OVER_GUN, ...L(10, 4, 0, 22, 26, 32), ...R(-5, -4, 0, 26, -32, -34), px: 4, pz: -1, pitch: 0, bend: -2, faceUp: 8, d: 1, dd, l: 'rod', r: 'rod', rh: 17, ...more });
+const down = (dd: number, pz: number, more: Pose = {}): Pose => ({ ...OVER_GUN, px: -1, pz, pitch: 12, bend: 20, faceUp: -8, d: 1, dd, l: 'rod', r: 'rod', rh: 19, ...more });
+const upOn = (dd: number, more: Pose = {}): Pose => ({ ...OVER_GUN, ...L(10, 4, 0, 22, 26, 32), ...R(-5, -4, 0, 26, -32, -34), px: 4, pz: -1, pitch: 0, bend: -2, faceUp: 8, d: 1, dd, l: 'rod', r: 'rod', rh: 13, ...more });
 const BIG_IN: CfMove = {
   name: 'big_in', n: 24, hit: 6, keys: [
     ah(0),

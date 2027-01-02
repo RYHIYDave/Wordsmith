@@ -1,0 +1,60 @@
+THE CANNONEER'S ARMS: NOT DONE. Where it stands, for whoever goes on (the owner turned shot 2 down for its arms: “No there’s so much clipping and the second shot sends like shoulder into his chest”; of the movement: “It’s fine”, “Just fix it”).
+shots_2.mp4, shot2_furthest_eight_sides.png and NOTE.txt beside this are of BEFORE the arms were mended: turned down, kept only to compare with.
+
+WHY IT WAS SO (measured)
+  shot 1  the gun went back farther than his left arm reaches: the arm lay 83 degrees across his breast, straight as a rod, its forearm 14 dots deep in his trunk. Seen from the front left all that was left of it was the shoulder.
+  shot 2  the right forearm lay along the gun's grip (1 to 7 degrees off its line) and not across it, so the gun's rear stood in it; the left arm was thrown out level and back behind him.
+  fist    a hand with nothing in it was painted closed round a bar that is not there: end-on one looked through it. That was the dark square hole.
+  The shoulders themselves never left the rib cage by more than 1.5 dots: what one saw was a shoulder turned to the eye with no arm to it.
+THE CHECK  npx tsx tools/first/cannoneer_arms.ts [-v] [move ...]      every picture, both arms, all eight sides; what it asks is told at its head
+  Its limits are mine: across the breast 25 degrees, back 50, flesh in flesh 4.6 dots (as he stands he has 3.5), forearm to the bar 27 degrees (as he stands 36), elbow 12 from straight.
+  `heap` (kegs, arms and headscarf told apart from behind) is named at its head and NOT written yet.
+MENDED SO FAR
+  cannoneer_moves.ts  near(): the gun comes to the nearest place both arms hold it from; DRAGS, FLINGS: each arm told from its own shoulder (shot 2). Twist, boots, timing and head are as they were.
+  cannoneer_bones.ts  elbows keep clear of trunk, head, kegs and gun and off the breast, in every move; the left palm slides back along the barrel rather than let the arm go straight.
+  cannoneer.ts        a fist with nothing in it is shut.
+  Broadside's loading: the gun stands 7 dots nearer to his middle and his hands are lower on the rammer.
+LEFT TO DO
+  1. 168 of 840 pictures still fail, below. Nearly all of shot 1's and 2's are two things: the right forearm too much along the grip as the gun comes home
+     (pictures 19 to 29), the left forearm a little in the belly in shot 1's pictures 5, 6 and 10 to 13. By pose: hold_boot 20 to 30 (right hand behind a keg), the flop 11 to 25 (right arm back), big_go_3 8 to 12, the fall, ready (left hand on a keg).
+  2. Write `heap`. 3. The two sheets (the picture after the flash, the furthest, half way home; eight sides, four times enlarged, both shots) and the film: NOT made since the arms were mended.
+  4. Run again: cannoneer_horn.ts tap1 (the gun's mouth and his face), cannoneer_flow.ts, cannoneer_feet.ts. 5. Nothing is baked; the game's code is not touched (the shot 0.13 s after the press, the flop's 26 pictures, his shadow in it, the lists that are gone: tap1b, tap2b, tap2l, tap1bl, tap2bl).
+
+  6. WORSE THAN BEFORE: the elbows now go to their place more suddenly. cannoneer_flow.ts (a joint more than a sixth of his height in a picture, outside the blow): 93 pictures before the arms were mended, 112 now (tap1 1 -> 3, hold 1 -> 2, hold_boot 2 -> 4, cannonball 10 -> 12, big_in 1 -> 5, big_1 0 -> 1, big_2 0 -> 1, big_go_3 4 -> 5, big_lift_0 0 -> 1, big_lift_12 2 -> 3, big_take 0 -> 1, big_set_0 2 -> 3, big_set_12 2 -> 3).
+
+EVERY MOVE (pictures wrong, of how many; what, in how many, the worst and where)
+stand          0 of  60  
+run            0 of  20  
+town_stand     0 of  60  
+town_walk      0 of  24  
+tap1          14 of  38  sunk in gun R 7 (6.0 at 26), sunk in trunk L 6 (6.3 at 6), grip along the bar R 4 (18.6 at 26), ball L 3 (7.0 at 6 sideL), behind R 3 (53.0 at 13)
+tap2           6 of  39  sunk in gun R 5 (6.0 at 28), grip along the bar R 3 (18.7 at 28), sunk in trunk L 1 (4.7 at 22)
+hold           1 of  37  sunk in gun R 1 (5.0 at 29)
+hold_boot      6 of  41  behind R 3 (60.2 at 30), sunk in keg0 R 3 (8.2 at 21), sunk in gun R 1 (4.9 at 32)
+roll           9 of  14  beard R 4 (0.9 at 4 front), sunk in gun R 3 (5.6 at 1), beard L 3 (0.9 at 7 toward), across L 2 (45.6 at 5), grip along the bar R 1 (22.4 at 1), sunk in trunk L 1 (4.8 at 2), sunk in gun L 1 (7.9 at 5)
+cannonball    11 of  40  behind R 9 (56.6 at 18), sunk in gun R 2 (5.3 at 26), grip along the bar R 1 (24.6 at 26)
+big_in        13 of  25  grip along the bar L 5 (11.1 at 8), sunk in gun L 5 (8.7 at 21), beard R 5 (0.7 at 22 front), sunk in gun R 3 (6.8 at 4), grip along the bar R 1 (4.0 at 4)
+big_1         15 of  24  sunk in gun L 15 (8.7 at 2), beard R 11 (0.8 at 20 front)
+big_2         13 of  24  sunk in gun L 13 (8.7 at 2), beard R 11 (0.9 at 21 front)
+big_3          0 of  16  
+big_go         1 of  21  sunk in trunk L 1 (7.3 at 4)
+big_go_3       7 of  31  behind L 4 (84.8 at 12), sunk in keg1 L 3 (7.6 at 9), grip off 2 (6.6 at 8), sunk in gun R 2 (7.1 at 12), grip along the bar R 1 (8.8 at 12)
+big_end        4 of  21  sunk in gun R 4 (6.1 at 8), grip along the bar R 2 (18.1 at 8)
+struck_f       1 of  13  sunk in trunk L 1 (5.0 at 3)
+struck_b       0 of  13  
+fall          18 of  61  sunk in trunk L 12 (8.5 at 26), across L 10 (33.2 at 19), ball L 8 (11.0 at 20 sideL), sunk in gun R 4 (6.3 at 14), grip along the bar R 2 (16.0 at 14)
+stand2         1 of  37  sunk in trunk L 1 (4.7 at 15)
+ready         11 of  47  sunk in keg1 L 10 (6.4 at 27), sunk in gun R 1 (4.7 at 10)
+big_walk       7 of  24  sunk in gun L 7 (8.0 at 16)
+big_walk_2     7 of  24  sunk in gun L 7 (8.6 at 17)
+big_walk_3     0 of  24  
+big_lift_0     1 of   7  sunk in gun L 1 (5.7 at 3)
+big_lift_12    3 of   7  sunk in gun L 2 (7.7 at 5), across L 1 (44.7 at 2), sunk in trunk L 1 (6.5 at 2)
+big_take       5 of   7  sunk in gun L 4 (7.9 at 0), sunk in gun R 4 (7.0 at 4), beard R 1 (0.6 at 0 front), rod L 1 (2.6 at 4)
+big_take_3     3 of   7  grip along the bar L 2 (23.4 at 3), sunk in trunk L 1 (5.1 at 6)
+big_set_0      5 of   6  sunk in gun R 4 (8.2 at 4), sunk in gun L 4 (8.4 at 5), across L 1 (30.5 at 3), beard R 1 (0.7 at 5 side)
+big_set_3_0    1 of   6  sunk in trunk L 1 (4.7 at 0)
+big_set_12     5 of   6  sunk in gun L 5 (8.4 at 5), sunk in gun R 4 (8.2 at 4), across L 1 (34.7 at 3), beard R 1 (0.7 at 5 side)
+big_set_3_12   0 of   6  
+big_plant_0    0 of   5  
+big_plant_12   0 of   5  
