@@ -29,9 +29,16 @@ func large() -> bool:
 ## THE BARREL IS DOWN WHEN ONE SEES IT DOWN: drawn new he lifts it, hugs it and sets it at his feet, nine pictures (today's 0.24 seconds are a slap on its lid). Ring, fuse and balls go by the same moment.
 const SETS_DOWN := 0.295
 var _barrel_def := {}
+## HIS SHOT LEAVES IN THE PICTURE OF THE FLASH, drawn new: he sets his feet and fires, four pictures after the press (0.33 seconds till then). What it is quicker to the flash it is longer after it: his pace is today's.
+const FIRES := 4.0 / 30.0
+var _shot_def := {}
 
 func _def(i: int) -> Dictionary:
 	var d := super(i)
+	if i == 0 and str(d.get("id", "")) == "cnshot" and large():
+		if _shot_def.get("of") == null or not is_same(_shot_def["of"], d):
+			_shot_def = {"of": d, "def": d.merged({"windup": FIRES, "follow": float(d["follow"]) + float(d["windup"]) - FIRES}, true)}
+		return _shot_def["def"]
 	if i != 1 or str(d.get("id", "")) != "cnkeg" or not large():
 		return d
 	if _barrel_def.get("of") == null or not is_same(_barrel_def["of"], d):

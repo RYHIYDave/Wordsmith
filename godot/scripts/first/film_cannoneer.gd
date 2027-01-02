@@ -18,6 +18,11 @@ var _pics: Array = []
 
 func _still() -> void:
 	super()
+	# (slowed for the eye: kept so after a blow has held the game still, fx.gd)
+	if _pace < 1.0 and Engine.time_scale > _pace:
+		Engine.time_scale = _pace
+	elif _pace == 1.0 and Engine.time_scale > 0.3 and Engine.time_scale < 1.0:
+		Engine.time_scale = 1.0
 	h.look_zoom_want = _how_near
 	h.look_zoom = _how_near
 	if h.first != null and h.first.shows():
@@ -182,6 +187,9 @@ func _three(small: Array, large: String, room_: Vector2, _taps: int, black: Colo
 		black.visible = false
 		await _pages()
 		return
+	if M._arg("mended") == "1":
+		await _mended(small, black, f0)
+		return
 	var said := func(what: String) -> void: print("FILM %.2f %s" % [(Engine.get_process_frames() - f0) / 30.0, what])
 	h.world = M._free_near(room - side * 3.6)
 	h._place()
@@ -270,6 +278,71 @@ func _three(small: Array, large: String, room_: Vector2, _taps: int, black: Colo
 	await _broadside(h.world + V * 4.3, 2.1, V.orthogonal(), 2.4)
 	h.auto_dir = Vector2.ZERO
 	await _play(0.5)
+	said.call("end")
+	heard.write(dir + "/sounds.json")
+	black.visible = true
+	await M._wait(0.2)
+	M.get_tree().quit()
+
+
+# --- his mended moves ---
+
+## `--mended=1`: THE OWNER'S LOOK AT THE MENDED MOVES, 25 seconds at most: each shot alone, at the game's own pace and then at a third of it; the belly flop, so that his lift is seen; Broadside, its end
+## without the laugh; then the crowd.
+const SLOW := 0.34
+var _pace := 1.0
+func _once(nth: int, at: Vector2, secs: float) -> void:
+	h.kit.blow = (nth + h.kit.chain() - 1) % h.kit.chain()
+	h.kit.swing_t = 0.0
+	h._turn((at - h.world).normalized())
+	await _play(secs, func(t: float) -> void:
+		h.touch_aim = {0: at, 1: at}
+		h.auto_attack = t < 0.06)
+	h.auto_attack = false
+
+
+func _mended(small: Array, black: ColorRect, f0: int) -> void:
+	var said := func(what: String) -> void: print("FILM %.2f %s" % [(Engine.get_process_frames() - f0) / 30.0, what])
+	h.world = M._free_near(room)
+	h._place()
+	h._turn(side)
+	_comes(_small, h.world + side * 5.4, 400.0, 0.0)
+	await M._wait(0.1)
+	black.visible = false
+	var heard = load("res://scripts/sfx_log.gd").put_on(M, func() -> float: return (Engine.get_process_frames() - f0) / 30.0)
+	said.call("cannoneer")
+	await _play(0.35)
+	for nth in 2:
+		for slow in [false, true]:
+			var at: Vector2 = h.world + side * 5.2
+			said.call("shot %d%s" % [nth + 1, ", slow" if slow else ""])
+			_pace = SLOW if slow else 1.0
+			await _once(nth, at, 0.95 if slow else 1.3)
+	_pace = 1.0
+	_clear()
+	_knows(["cnkick"])
+	for slow in [false, true]:
+		said.call("belly flop%s" % (", slow" if slow else ""))
+		_pace = 0.5 if slow else 1.0
+		h.roll.waits.clear()
+		h.auto_roll = h.world + (-side if slow else side) * 4.0
+		await _play(1.25 if slow else 1.45)
+	_pace = 1.0
+	said.call("broadside")
+	_crowd(small, 4, 4.8, 5.6, 0.8, 0.3, side, 0.1)
+	h._turn(side)
+	await _play(0.15)
+	await _broadside(h.world + side * 4.6, 1.95, Vector2.ZERO, 2.3)
+	said.call("the crowd")
+	_clear()
+	_crowd(small, 12, 5.0, 7.6, 0.8, 1.1, side, 0.24)
+	h._turn(side)
+	await _play(0.25)
+	await _shoots(5, 5.0, true)
+	h.roll.waits.clear()
+	h.auto_roll = h.world + side * 4.0
+	await _play(1.3)
+	h.auto_dir = Vector2.ZERO
 	said.call("end")
 	heard.write(dir + "/sounds.json")
 	black.visible = true

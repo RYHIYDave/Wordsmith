@@ -13,8 +13,6 @@ const APART := 0.36
 const ARMS := {"hold": 20, "hold_boot": 15}
 ## Of Broadside's recoil: the picture of the shot, and the last in which he still slides; of its end as the last step has it, where it goes on in it.
 const SHOT := 3.0
-## The sides of him (baked_hero.gd SIDES) from which the great shot's kick turns him to his left.
-const LEFT := [3, 4, 5]
 const SLIDES := {"big_go": 13.0, "big_go_3": 18.0}
 
 var fx_file: File
@@ -41,20 +39,9 @@ func pic(a, side: int, list: int, i: int) -> Dictionary:
 
 func name_of(a, list: int) -> String:
 	var what := super(a, list)
-	var was: String = now.get("name", "")
 	match what:
 		"tap1", "tap2", "tap3":
-			what = "tap1" if what == "tap1" else "tap2"
-			# (out of the turn the great shot's kick gave him: he unwinds into the next)
-			var on: bool = was.begins_with(what) and not _fresh()
-			if on:
-				return was
-			if was.begins_with("tap2") and int(now["i"]) >= 13 and int(now["i"]) <= 36:
-				what += "b"
-			# (that kick turns him to the side on which one sees his gun)
-			if int(h._side) in LEFT and lists.has(what + "l"):
-				what += "l"
-			return what
+			return "tap1" if what == "tap1" else "tap2"
 		"hold":
 			if h.has("cnboot") and lists.has("hold_boot"):
 				return "hold_boot"
@@ -78,12 +65,6 @@ func _rocked(dt: float) -> void:
 		P._struck = ""
 
 
-## Whether a blow of his tap has only just begun.
-func _fresh() -> bool:
-	var at: Dictionary = h.kit.attack
-	return not at.is_empty() and int(at["skill"]) == 0 and float(at["age"]) < 0.02
-
-
 # --- his moves, by their own clock ---
 
 func moment(a, side: int, list: int, i: int, what: String, L: Dictionary) -> int:
@@ -99,6 +80,12 @@ func moment(a, side: int, list: int, i: int, what: String, L: Dictionary) -> int
 			return int(t / lands * SHOT + 0.001)
 		var to: float = SLIDES[what]
 		return int(SHOT + (t - lands) / (go - lands) * (to - SHOT) + 0.001) if t < go else int(to + (t - go) * float(L["fps"]) + 0.001)
+	if what == "cannonball" and h.roll != null and not h.roll.mv.is_empty():
+		# (THE BELLY FLOP: down in the picture the rules have him down in)
+		var m: Dictionary = h.roll.mv
+		var hit_: float = L["hit"]
+		var t: float = m["t"]
+		return int((t / float(m["dur"]) * hit_ if t < float(m["dur"]) else hit_ + (t - float(m["dur"])) / float(m["up"]) * (int(L["n"]) - hit_)) + 0.001)
 	if what.begins_with("big_end"):
 		return int(i / 30.0 * float(L["fps"]) + 0.001)
 	if what.begins_with("hold") and kit != null:
@@ -165,6 +152,24 @@ func as_worn() -> void:
 	_look = n
 	var turn: Dictionary = file.d["more"]["looks"].get(n, {})
 	file.dress(file.inks_as(turn) if not turn.is_empty() else null)
+
+
+# --- his shadow as he flies ---
+
+## THE BELLY FLOP: his shadow stays on the floor under him, as long as he lies on the air; smaller and fainter the higher he is, whole and dark as he comes down on it.
+const HIGH := 96.0
+func shades() -> Array:
+	var on = room("trunk") if now.get("name", "") == "cannonball" else null
+	if on == null:
+		return super()
+	var feet: Array = room("feet")
+	var side: int = now["side"]
+	var k := clampf((on[0].z - 34.0) / (HIGH - 34.0), 0.0, 1.0)
+	var flat := clampf(1.0 - (on[1].z - on[0].z) / 26.0, 0.0, 1.0)
+	var out := [[on_floor(on[0], side), lerpf(0.34 * (1.0 + taller / WAS) + 0.1, 0.42, k), lerpf(0.62, 0.42, k)]]
+	for p in [on[1], (feet[0] + feet[1]) / 2.0]:
+		out.append([on_floor((on[0] as Vector3).lerp(p, lerpf(1.0, 0.62, k)), side), lerpf(0.4, 0.28, k), lerpf(0.45, 0.3, k) * flat])
+	return out
 
 
 # --- his heels in the floor ---
