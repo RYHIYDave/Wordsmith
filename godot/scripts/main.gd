@@ -1649,7 +1649,7 @@ func _ready() -> void:
 		Loot.BURN_TUT = _arg("burntut") == "1"
 	# (HIS CURSE THROWN, on at his yes to its pictures: `--curse=round` to run without it: heroes/warlock.gd CURSE_RANGED)
 	if _arg("curse") == "round":
-		preload("res://scripts/heroes/warlock.gd").CURSE_RANGED = false
+		load("res://scripts/heroes/warlock.gd").CURSE_RANGED = false
 	_screen_start()
 	_inputs()
 	sfx = Sfx.new()
@@ -2012,7 +2012,7 @@ func _ready() -> void:
 		preload("res://scripts/portal.gd").PORTAL = _arg("portal") == "1"
 		preload("res://scripts/portal.gd").HUM = _arg("portalhum") == "1"
 	hero = Hero.new()
-	hero.art = BakedHero.new(HERO_DIR, "warrior")
+	# (his pictures come with who he is: set_class, below. The Warrior's were read here first for every hero, and thrown away)
 	hero.sfx = sfx
 	# (what he carries, wears and knows, from place to place: loot.gd)
 	loot = Loot.new()
@@ -2269,7 +2269,7 @@ func _ready() -> void:
 	var cls := _arg("cls")
 	# (a check of the Tinkerer's Golem in its new look, its switch left off: --look=wheel, heroes/tinkerer_look.gd WHEEL_LOOK)
 	if _arg("look") == "wheel":
-		preload("res://scripts/heroes/tinkerer_look.gd").wheel_look_now = true
+		load("res://scripts/heroes/tinkerer_look.gd").wheel_look_now = true
 	if cls == "":
 		cls = str(_restored.get("cls", fresh.get("cls", "warrior")))
 	if not fresh.is_empty():
@@ -2987,6 +2987,9 @@ func _leave_nothing() -> void:
 	preload("res://scripts/headsman_anew.gd").drop()
 	Late.tell("act1/unfinished_marks", "forget")
 	Late.tell("act3/ws_paint", "forget")
+	# (from a floor only: what is fetched ahead for the next one while he is in town lies in the same places)
+	if place != "" and not is_home(place):
+		Late.leave()
 
 
 ## Lay a place out, and set him down in it: `arrive` says where (the town's start, the foot of floor 1's gate, the top of

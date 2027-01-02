@@ -71,6 +71,24 @@ static func tails_of(tails: Dictionary) -> Dictionary:
 	return tails
 
 
+## ONE FILE READ ONCE, for however many show it at a time (memory, 2 Jan 2027: a hero in the dungeon and the same hero in town read and held it each for himself). Nobody writes in it;
+## it goes with the last who holds it.
+class Lists extends RefCounted:
+	static var _all := {}
+	var data: Dictionary
+
+	static func of(path: String) -> Lists:
+		var had = _all[path].get_ref() if _all.has(path) else null
+		if had == null:
+			had = Lists.new()
+			had.data = JSON.parse_string(preload("res://scripts/ink.gd").words(path))
+			_all[path] = weakref(had)
+		return had
+
+
+var _from: Lists
+
+
 ## `cls`: of a group that holds several heroes (the class cards, `cards`), which. The Brawler is baked only as the veteran
 ## (game/veteran.ts VETERAN, on): a place with no other key takes its veteran's.
 func _init(dir: String, of: String, at_place := "dungeon", cls := "") -> void:
@@ -89,7 +107,8 @@ func _init(dir: String, of: String, at_place := "dungeon", cls := "") -> void:
 	elif TinkAnew.hers(group, cls):
 		dir = TinkAnew.DIR
 		file = TinkAnew.group(group)
-	var data: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("%s/%s.json" % [dir, file if plain else Anew.group(file, cls)]))
+	_from = Lists.of("%s/%s.json" % [dir, file if plain else Anew.group(file, cls)])
+	var data: Dictionary = _from.data
 	# (THE HEROES FIRST: of a hero drawn new only the old lists are read, not one old picture: first/first.gd in_place_of)
 	_new = load("res://scripts/first/first.gd").in_place_of(group, cls)
 	if _new == null:

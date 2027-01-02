@@ -166,6 +166,10 @@ static func take_in(kind: String) -> void:
 		load("res://scripts/%s.gd" % w[1])
 	if ROWS.has(kind):
 		load("res://scripts/%s.gd" % ROWS[kind]["of"])
+	# (and what the fight itself read from the disk in its midst: the risen giant, the Stoker's hall)
+	for p in {"amalgam": ["amalgam_giant", "amalgam_crumbs"], "stoker": ["stoker_anew_hall", "stoker_signs"], "queen": ["act1/queen_signs"],
+			"censor": ["censor_anew_hall", "censor_anew_strokes"], "moth": ["act3/moth_fight_fx"]}.get(kind, []):
+		load("res://scripts/%s.gd" % p)
 
 
 static var _listed := ""

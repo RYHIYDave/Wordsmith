@@ -35,3 +35,25 @@ static func said(path: String, what: String) -> bool:
 static func tell(path: String, what: String) -> void:
 	if ResourceLoader.has_cached(_at(path)):
 		load(_at(path)).call(what)
+
+
+## WHAT ONLY ONE FLOOR NEEDS, LET GO AS HE LEAVES IT (main.gd _leave_nothing): the pictures and long tables a fight reads at its first need and keeps in a shared place of its script. Each was kept for as long as
+## the app ran: some 25 MB after eight floors. Only such as are read again by themselves when they are not there.
+const LEFT := {
+	"cult_anew": {"_arts": {}, "_want": {}}, "headsman_fight": {"_points": null}, "stoker_anew_fx": {"_tex": null}, "amalgam_ink": {"_data": {}},
+	"flesh_onearm": {"_moves": null}, "flesh_workshop": {"_data": null, "_tex": null, "_own": null, "_own_tex": null},
+	"act1/mountain_two": {"_marks": {}}, "act1/unfinished_floor": {"_beam": null, "_beam_of": null}, "act1/unfinished_fight_fx": {"_tex": null, "_tex_shade": null},
+	"act1/cantor_fight_fx": {"_tex": null}, "act2/ratking_heap": {"_j": {}, "_tex": null}, "act2/crier_fight_fx": {"_hush_tex": null},
+	# (11 MB in hand after the Censor: each stroke still wet on the floor holds his whole figure)
+	"act2/censor_anew_marks": {"_wet": []}, "shore/shore_fight": {"_air": null},
+}
+
+
+static func leave() -> void:
+	for path in LEFT:
+		if not ResourceLoader.has_cached(_at(path)):
+			continue
+		var s = load(_at(path))
+		for v in LEFT[path]:
+			# (an empty list of its own each time: a const's cannot be written in)
+			s.set(v, {} if LEFT[path][v] is Dictionary else [] if LEFT[path][v] is Array else null)
