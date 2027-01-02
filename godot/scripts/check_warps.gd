@@ -204,6 +204,11 @@ func _who() -> Dictionary:
 		d["chained"] += 1 if m.chained == 1 else 0
 		d["runes"] += m.carries.size()
 		d["royal"] += 1 if str(m.get("royal")) not in ["", "<null>"] else 0
+	var at := {}
+	for m in M._monsters.list:
+		if is_instance_valid(m) and not m.dead and not m.boss:
+			at[str(m.world.snapped(Vector2(0.1, 0.1)))] = true
+	d["stacked"] = d["all"] - at.size()
 	d["bells"] = M._monsters.bells.get("plan", {}).get("bells", []).size()
 	var q = M.quest610
 	d["holds"] = (q.holds.data["holds"].size() if q.holds != null else 0) + (q.rooms.data["holds"].size() if q.rooms != null else 0)
@@ -225,4 +230,205 @@ func _count() -> void:
 			M.go_warp("floor%d" % PR.floor_of(M))
 			await M._wait(0.5)
 			print("WARPS    %s %s: %s, laid in %d ms, %d MB" % [card, w if w != "" else "plain", str(_who()).replace('"', ""), Time.get_ticks_msec() - t0, OS.get_static_memory_usage() / 1048576])
+	W.force = id
+
+
+func _lying(kind: String) -> int:
+	return M.loot._drops.filter(func(d): return d["kind"] == kind).size()
+
+
+func _kill(m) -> void:
+	m.chained = 0 if m.chained == 1 else m.chained
+	m.max_life = 1.0
+	m.life = 0.0
+	m.shield = 0.0
+	m._die()
+
+
+## `works`: `--warp=toll --cards=quarry,ward --lv=12`: what the warp promises, done: the chains broken, the bells rung, the doors opened, ...
+func _works() -> void:
+	for card in M._arg("cards").split(","):
+		var id: String = W.force
+		_put(int(M._arg("lv")) if M._arg("lv") != "" else 12, card)
+		seed(77)
+		M.visit_next = int(M._arg("visit")) if M._arg("visit") != "" else 1234
+		M.go_warp("floor%d" % PR.floor_of(M))
+		await M._wait(0.8)
+		if W.here != id:
+			_line(false, "%s: the floor is under '%s'" % [card, W.here])
+			continue
+		if has_method("_w_" + id):
+			await call("_w_" + id, card)
+
+
+func _w_chains(card: String) -> void:
+	var held: Array = M.chained_rares.filter(func(c): return c.held() and c.taken)
+	var ok := 0
+	var fine := 0
+	if not held.is_empty() and DisplayServer.get_name() != "headless":
+		h.world = M._free_near(held[held.size() / 2].m.world + Vector2(2.4, 2.4))
+		h._place()
+		await M._wait(1.2)
+		await _shot("chained_%s" % card)
+	for cr in held:
+		var m = cr.m
+		cr.unchain()
+		await M._wait(0.8)
+		fine += 1 if m.chained == 2 and m.state != "sleep" else 0
+		var was := _lying("word")
+		_kill(m)
+		await M._wait(0.1)
+		ok += 1 if _lying("word") > was else 0
+	_line(ok == held.size() and fine == held.size() and ok > 0, "%s: %d chained, %d freed and awake, %d left a rune" % [card, held.size(), fine, ok])
+
+
+func _w_toll(card: String) -> void:
+	var b = M.bells
+	var D: Dictionary = b.D
+	var map = M.map
+	var far: PackedInt32Array = M._monsters.horde._far
+	var off: Array = (D["plan"]["bells"] + [D["plan"]["muffled"]]).filter(func(q): return [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)].all(func(d): return far[floori(q["y"] + d.y) * map.w + floori(q["x"] + d.x)] < 0))
+	var road: int = M._monsters.horde.road.size()
+	b.start()
+	h.world = M._free_near(Vector2(D["plan"]["bells"][0]["x"], D["plan"]["bells"][0]["y"]) + Vector2(3, 0))
+	await M._wait(9.0)
+	var boss: Vector2 = Vector2.ZERO
+	for m in M._monsters.list:
+		if is_instance_valid(m) and m.boss:
+			boss = m.world
+	_line(off.is_empty() and b.risen > 0 and not b.in_hush(boss.x, boss.y) and b.in_hush(h.world.x, h.world.y), "%s: %d bells, %d out of reach, the way %d long, %d seconds; %d risen in 9 s; the boss's hall outside" % [card, b.bells_n(), off.size(), road, b.limit, b.risen])
+	await _shot("toll_%s" % card)
+	var was := _lying("gear")
+	var worst := 0
+	for i in b.bells_n():
+		var t0 := Time.get_ticks_usec()
+		b.ring(i)
+		b._show_fog()
+		worst = maxi(worst, Time.get_ticks_usec() - t0)
+		await M._wait(0.3)
+	_line(b.phase == "won" and _lying("gear") - was >= 8, "%s: all rung: %s, %d pieces of gear; a bell rung costs %.1f ms at most" % [card, b.phase, _lying("gear") - was, worst / 1000.0])
+
+
+func _w_siege(card: String) -> void:
+	var q = M.quest610
+	var n_open := 0
+	var said: Array = []
+	for H in [q.holds, q.rooms]:
+		if H == null:
+			continue
+		for k in H.data["holds"].size():
+			H.st[k]["words"] = ["fire"]
+			var d: bool = H.open_door(k)
+			await H.through(k, true)
+			await M._wait(3.0)
+			var up: int = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and H.st[k]["packs"].has(m.pack_id)).size()
+			if d and H.inside == k and up > 0:
+				n_open += 1
+			said.append("%s, %d in the first wave" % ["open" if d else "shut", up])
+			await H.through(k, false)
+			await M._wait(0.5)
+	_line(n_open == W.HOLDS, "%s: %d strongholds open and fight: %s" % [card, n_open, said])
+
+
+func _w_crown(card: String) -> void:
+	var packs := {}
+	for m in M._monsters.list:
+		if is_instance_valid(m) and not m.dead and str(m.get("royal")) not in ["", "<null>"]:
+			packs.get_or_add(m.pack_id, []).append(m)
+	for k in packs:
+		for m in packs[k]:
+			_kill(m)
+		await M.get_tree().process_frame
+	_line(_lying("card") == packs.size() and packs.size() >= 12, "%s: %d packs serve a royal, %d cards" % [card, packs.size(), _lying("card")])
+
+
+func _w_tears(card: String) -> void:
+	var T = null
+	for c in M._place.get_children():
+		if c is W.Lay.Tears:
+			T = c
+	var n0 := 0
+	var at: Array = []
+	while M.rift != null and n0 < 8:
+		n0 += 1
+		at.append(M.rift.at)
+		var r = M.rift
+		if r.rip != null:
+			r.rip.queue_free()
+			r.rip = null
+		r._to("done")
+		await M._wait(W.Lay.Tears.NEXT + 1.0)
+		if M.rift == r:
+			break
+	var near := INF
+	for i in at.size():
+		for j in i:
+			near = minf(near, at[i].distance_to(at[j]))
+	_line(T != null and n0 >= 3 and near >= W.Lay.Tears.APART, "%s: %d came one after another, %.0f apart at the least" % [card, n0, near])
+
+
+func _w_champions(card: String) -> void:
+	var L: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and not m.boss)
+	var small: Array = L.filter(func(m): return m.rarity == "warped")
+	var words: Array = small.map(func(m): return m.words.size())
+	var was := [_lying("gear"), _lying("word")]
+	for m in small:
+		_kill(m)
+	_line(L.all(func(m): return m.champion) and words.min() >= 1, "%s: %d enemies, %d not champions, %d to %d words each; the %d ordinary ones left %d pieces of gear, %d runes" % [card, L.size(), L.filter(func(m): return not m.champion).size(),
+		words.min(), words.max(), small.size(), _lying("gear") - was[0], _lying("word") - was[1]])
+
+
+func _w_swarm(card: String) -> void:
+	var L: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and not m.boss)
+	var off: Array = L.filter(func(m): return not M.map.fits(m.world.x, m.world.y, 0.2))
+	var at := {}
+	for m in L:
+		at[str(m.world.snapped(Vector2(0.1, 0.1)))] = true
+	_line(off.size() <= 30 and L.size() - at.size() <= 40, "%s: %d enemies, %d of them not on open floor %s, %d in a place of its own" % [card, L.size(), off.size(), off.slice(0, 4).map(func(m): return m.kind), at.size()])
+
+
+func _w_oneword(card: String) -> void:
+	var L: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and not m.boss)
+	var odd: Array = L.filter(func(m): return m.words != [W.word])
+	for m in L:
+		_kill(m)
+	var runes: Array = M.loot._drops.filter(func(d): return d["kind"] == "word").map(func(d): return str(d.get("word", d.get("w", "?"))))
+	_line(odd.is_empty() and runes.all(func(w): return w == W.word), "%s: %d enemies, %d with other words %s; runes left: %s" % [card, L.size(), odd.size(), odd.slice(0, 3).map(func(m): return [m.kind, m.words]), runes])
+
+
+## `cost`: `--warp=swarm --cards=garden,pinewood --lv=18`: the floor plain and warped, the hero in the thickest of it, all within 14m awake: milliseconds of script a
+## frame (nothing drawn: no graphics chip in it), the middle one and the 95th of a hundred, over ten seconds; memory. Alone on the machine, without a screen.
+func _cost() -> void:
+	var id: String = W.force
+	for card in M._arg("cards").split(","):
+		for w in ["", id]:
+			W.force = w
+			_put(int(M._arg("lv")) if M._arg("lv") != "" else 18, card)
+			seed(77)
+			M.visit_next = 1234
+			M.go_warp("floor%d" % PR.floor_of(M))
+			await M._wait(0.6)
+			var L: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and not m.boss)
+			var best = null
+			var most := -1
+			for a in L:
+				var k: int = L.filter(func(b): return a.world.distance_squared_to(b.world) < 196.0).size()
+				if k > most:
+					most = k
+					best = a
+			h.world = M._free_near(best.world)
+			h._place()
+			for m in L:
+				if m.world.distance_to(h.world) < 14.0:
+					M._monsters.wake(m)
+			await M._wait(1.0)
+			var ms: Array = []
+			var t0 := Time.get_ticks_usec()
+			for i in 300:
+				await M.get_tree().process_frame
+				var t1 := Time.get_ticks_usec()
+				ms.append((t1 - t0) / 1000.0)
+				t0 = t1
+			ms.sort()
+			print("WARPS    %s %s: %d enemies, %d within 14m; %.1f ms a frame, %.1f at the 95th; %d MB" % [card, w if w != "" else "plain", L.size(), most, ms[150], ms[285], OS.get_static_memory_usage() / 1048576])
 	W.force = id

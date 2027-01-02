@@ -250,6 +250,27 @@ const GEAR := 0.16
 const SWARM := {"life": 0.5, "dmg": 0.7, "xp": 0.5}
 
 
+const CELL := 0.8
+
+
+## Open floor near `p` where nobody stands (`taken`, by cells of CELL), or null.
+static func _room_by(map, p: Vector2, r: float, taken: Dictionary, rng: RandomNumberGenerator):
+	for k in 40:
+		var q := p + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(0.7, 1.4 + 0.07 * k)
+		if not map.fits(q.x, q.y, minf(r, 0.5)) or absf(map.lift_at(q.x, q.y) - map.lift_at(p.x, p.y)) > 1.0:
+			continue
+		var c := Vector2i((q / CELL).floor())
+		var ok := true
+		for j in range(-1, 2):
+			for i in range(-1, 2):
+				var o = taken.get(c + Vector2i(i, j))
+				if o != null and (o as Vector2).distance_to(q) < 0.62:
+					ok = false
+		if ok:
+			return q
+	return null
+
+
 ## One more beside every ordinary enemy, and half the life to each: leaders, champions and who stands in a place of his own (a bed, a dance) stay as they are and as many.
 static func swarm(main, mdata: Dictionary) -> void:
 	var rng := _dice(main, "swarm")
@@ -257,15 +278,24 @@ static func swarm(main, mdata: Dictionary) -> void:
 	for m in mdata["monsters"]:
 		top = maxi(top, int(m["id"]))
 	var more: Array = []
+	var taken := {}
 	for m in mdata["monsters"]:
-		if bool(m["boss"]) or bool(m.get("elite", false)) or bool(m.get("champion", false)) or int(m.get("packId", -1)) < 0 or not (m.get("carries", []) as Array).is_empty() or m.get("a1") is Dictionary:
+		var p := Vector2(float(m["x"]), float(m["y"]))
+		taken[Vector2i((p / CELL).floor())] = p
+	for m in mdata["monsters"]:
+		var a1 = m.get("a1")
+		if bool(m["boss"]) or bool(m.get("elite", false)) or bool(m.get("champion", false)) or int(m.get("packId", -1)) < 0 or not (m.get("carries", []) as Array).is_empty() \
+				or a1 is Dictionary and (int(a1.get("bed", 0)) != 0 or a1.get("partner") != null and int(a1["partner"]) >= 0):
 			continue
 		for q in [["life", "life"], ["maxLife", "life"], ["dmgMin", "dmg"], ["dmgMax", "dmg"], ["xp", "xp"]]:
 			m[q[0]] = float(m[q[0]]) * float(SWARM[q[1]])
 		var d: Dictionary = m.duplicate(true)
 		top += 1
 		d["id"] = top
-		var at: Vector2 = main._free_near(Vector2(float(m["x"]), float(m["y"])) + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(0.8, 1.6))
+		var at = _room_by(main.map, Vector2(float(m["x"]), float(m["y"])), float(m.get("r", 0.4)), taken, rng)
+		if at == null:
+			continue
+		taken[Vector2i((at / CELL).floor())] = at
 		d["x"] = at.x
 		d["y"] = at.y
 		d["seed"] = rng.randf()
