@@ -122,25 +122,55 @@ func _draw_ink(n: Node2D, s: Dictionary) -> void:
 # --- under everybody ---
 
 func floor_() -> void:
-	# (NINE SHEATHS: the blades in his cloak, a fan of them behind his shoulders, one more for each)
-	var n: int = k.own_u.loaded
-	if n > 0 and not h.in_town and h.alive and not (l.large() and h.first.sunk()):
-		var o: Vector2 = l.at(h.world, h._lift + 44.0)
-		for i in n:
-			var a: float = -PI / 2.0 + (i - (n - 1) / 2.0) * 0.27
-			var u := Vector2.from_angle(a) * Vector2(1.0, 0.92)
-			var new_: float = clampf((l._t - _new_knife) / 0.15, 0.0, 1.0) if i == n - 1 else 1.0
-			_blade(l, o + u * lerpf(52.0, 27.0, new_), u, new_ < 1.0)
+	if k.wears("assheaths") or k.own_u.loaded > 0:
+		_fan()
 	if not closing.is_empty():
 		_shears_close()
 
 
-## A dagger standing out of his cloak, its point the way `u`.
-func _blade(c: CanvasItem, o: Vector2, u: Vector2, lit: bool) -> void:
-	var v := u.orthogonal()
-	c.draw_colored_polygon(PackedVector2Array([o - u * 8.0 + v * 4.0, o + u * 9.0 + v * 3.2, o + u * 19.0, o + u * 9.0 - v * 3.2, o - u * 8.0 - v * 4.0]), Color("#0c1a30"))
-	c.draw_colored_polygon(PackedVector2Array([o - u * 7.0 + v * 2.4, o + u * 8.0 + v * 2.0, o + u * 16.5, o + u * 8.0 - v * 2.0, o - u * 7.0 - v * 2.4]), Color(CYAN[4] if lit else "#9df6f2"))
-	c.draw_colored_polygon(PackedVector2Array([o - u * 7.0, o + u * 16.5, o + u * 8.0 - v * 2.0, o - u * 7.0 - v * 2.4]), Color(CYAN[2] if lit else "#40568c"))
+## NINE SHEATHS: nine places for a knife low behind his shoulder blades, spread to both sides like a folded wing, points out and down, never as high as his hood. He stands over their roots. A place
+## without a knife is a thin dim sheath; a knife in it catches light. They come after him a little late, as what hangs on a cloak does.
+const FAN_UP := 52.0
+var _back := Vector2.ZERO
+var _lags := Vector2.ZERO
+func _fan() -> void:
+	if h.in_town or not h.alive or l.large() and h.first.sunk():
+		_back = Vector2.ZERO
+		return
+	var dt: float = clampf(l._t - _fan_t, 0.0, 0.1)
+	_fan_t = l._t
+	var back: Vector2 = -h.face.normalized()
+	if _back == Vector2.ZERO:
+		_back = back
+		_lags = h.world
+	_back = Vector2.from_angle(lerp_angle(_back.angle(), back.angle(), 1.0 - exp(-11.0 * dt)))
+	_lags = _lags.lerp(h.world, 1.0 - exp(-16.0 * dt))
+	_lags = h.world + (_lags - h.world).limit_length(0.22)
+	var o: Vector2 = l.at(_lags + _back * 0.12, h._lift + FAN_UP)
+	var side := _back.orthogonal()
+	# (the lowest first, each higher one over it)
+	for row in [4, 3, 2, 1, 0]:
+		for s: float in [-1.0, 1.0]:
+			var i: int = row * 2 + (0 if s < 0.0 else 1)
+			if i >= int(k.own_u.N["sheaths"]):
+				continue
+			var down: float = deg_to_rad(6.0 + 17.0 * row)
+			var d: Vector2 = (side * s * cos(down) + _back * 0.45) / 1.1
+			var u: Vector2 = (Iso.to_screen(d.x, d.y) - Iso.to_screen(0, 0)) / PX + Vector2(0, sin(down) / 1.1)
+			var full: bool = i < k.own_u.loaded
+			var new_: float = clampf((l._t - _new_knife) / 0.15, 0.0, 1.0) if full and i == k.own_u.loaded - 1 else 1.0
+			_blade(l, o + u * lerpf(34.0, 12.0, new_), u, full, new_ < 1.0)
+var _fan_t := 0.0
+
+
+## One place of the fan from its root at `o`, its point the way `u` (shorter where it goes away from us): the sheath, or the knife in it.
+func _blade(c: CanvasItem, o: Vector2, u: Vector2, full: bool, lit: bool) -> void:
+	var v := u.orthogonal().normalized()
+	if not full:
+		l.piece(c, o, [v * 1.6, u * 24.0 + v * 1.3, u * 27.0, u * 24.0 - v * 1.3, -v * 1.6], Color("#2b3d63"))
+		return
+	l.piece(c, o, [v * 2.6, u * 24.0 + v * 2.8, u * 37.0, u * 24.0 - v * 2.8, -v * 2.6], Color("#3c6a9a"))
+	l.piece(c, o, [v * 2.6, u * 24.0 + v * 2.8, u * 37.0, u * 24.0, Vector2.ZERO], Color(CYAN[4] if lit else CYAN[3]))
 
 
 ## Both his blades close from behind him to before him along the circle they reach, and meet.
