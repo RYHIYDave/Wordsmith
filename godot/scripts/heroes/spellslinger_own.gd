@@ -12,10 +12,10 @@
 ## What of it is seen: heroes/spellslinger_own_look.gd.
 extends RefCounted
 
-const N := {"single": 2.5,
+const N := {"single": 2.3,
 	"beat": 0.25, "late": 0.45, "beat_shots": 6, "beat_more": 0.5,
-	"fist_r": 4.0, "fist_cos": 0.42, "fist": 0.9,
-	"ring_secs": 6.0, "ring_r": 2.0, "ring": 0.4, "ring_most": 12, "round": 2.5, "ring_wide": 0.35,
+	"fist_r": 4.0, "fist_cos": 0.42, "fist": 0.8,
+	"ring_secs": 6.0, "ring_r": 2.0, "ring": 0.35, "ring_most": 12, "round": 2.5, "ring_wide": 0.35,
 	"banks": 3, "bank": 0.35, "bank_more": 9.0,
 	"coat": 6.0, "brim": 12, "again_most": 30}
 
@@ -190,7 +190,8 @@ func banked(p: Dictionary) -> void:
 	k._say({"t": "ssBank", "x": p["x"], "y": p["y"], "n": p["flats"]})
 
 
-## The places a shot of his turns at, and whom it is for: each time it has come off a wall it goes for the next of them, so that a wall of steps and corners does not lead it astray.
+## The places a shot of his turns at and the way it goes on from each, [place, way], and whom it is for: each time it has come off a wall it is where he saw it and goes the way he saw it go, so that
+## a wall of steps and corners does not lead it astray.
 var plan: Array = []
 var aimed_at = null
 ## (for the eye: the way each such shot has gone, from wall to wall, {p: the shot, pts, t: how long it is over})
@@ -198,22 +199,30 @@ var traces: Array = []
 var _seen_turns: Array = []
 
 
+## Whether a shot flies from `a` to `b` with nothing in its way.
+func _clear_way(a: Vector2, b: Vector2) -> bool:
+	var n := ceili(a.distance_to(b) / 0.2)
+	for i in range(1, n):
+		var p := a.lerp(b, float(i) / n)
+		if not h.shot_clear(p.x, p.y):
+			return false
+	return true
+
+
 func on_plan(p: Dictionary) -> void:
-	var i: int = p["flats"]
+	var i: int = int(p["flats"]) - 1
 	var all: Array = p["plan"]
-	if i > all.size():
+	if i >= all.size() or Vector2(p["x"], p["y"]).distance_to(all[i][0]) > 0.8:
+		p.erase("plan")
 		return
-	var to: Vector2 = all[i] if i < all.size() else Vector2.INF
+	var at: Vector2 = all[i][0]
+	var d: Vector2 = all[i][1]
+	# (the last stretch goes for where the other is now)
 	var m = p.get("for")
-	if to == Vector2.INF:
-		if m == null or not is_instance_valid(m) or m.dead:
-			return
-		to = m.world
-	var d := to - Vector2(p["x"], p["y"])
-	if d.length() > 0.3:
-		var sp := Vector2(p["vx"], p["vy"]).length()
-		p["vx"] = d.normalized().x * sp
-		p["vy"] = d.normalized().y * sp
+	if i == all.size() - 1 and m != null and is_instance_valid(m) and not m.dead and _clear_way(at, m.world):
+		d = (m.world - at).normalized()
+	var sp := Vector2(p["vx"], p["vy"]).length()
+	p.merge({"x": at.x, "y": at.y, "vx": d.x * sp, "vy": d.y * sp}, true)
 
 
 ## The way from `from` on which a shot is worth the most at whoever it meets first: straight at him, or off one, two or three walls. He looks at the walls about him and about
@@ -332,7 +341,7 @@ func _follow(p: Vector2, u: Vector2, to) -> int:
 			if by or not bx:
 				u.y = -u.y
 			n += 1
-			_seen_turns.append(p)
+			_seen_turns.append([p, u])
 			left = maxf(left, float(N["bank_more"]))
 			continue
 		p = q

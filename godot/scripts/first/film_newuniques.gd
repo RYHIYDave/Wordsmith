@@ -225,7 +225,7 @@ func _f_ssbank(s: String) -> void:
 			h.kit.own_u.plan = []
 			var n: int = h.kit.own_u._follow(at, h.kit.own_u.best_way_to(at, p), {"world": p, "r": 0.3})
 			# (every wall of it in the picture)
-			if h.kit.own_u.plan.any(func(w): return w.distance_to(at.lerp(p, 0.5)) > 3.6):
+			if h.kit.own_u.plan.any(func(w): return w[0].distance_to(at.lerp(p, 0.5)) > 3.6):
 				continue
 			if n > int(best[0]):
 				best = [n, at, (p - at).normalized(), p.distance_to(at)]

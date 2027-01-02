@@ -580,7 +580,7 @@ func _minute_of(c: String, lv: int, gear: Dictionary, many: int, _name: String) 
 		h.mana = h.max_mana
 		call("_plays_" + c, mine, dt, many, t)
 		if M._arg("trace") == "1" and int(t * 30.0) % 30 == 0:
-			print("TRACE %.1f att %s move %s stood %.1f hid %s marks %s near %.1f kills %d bigs %d loaded %s big %s" % [t, K.attack.get("skill", "-"), K.move.get("kind", "-"), K.own_u.stood if K.own_u != null and "stood" in K.own_u else -1.0, h.unseen != null and h.unseen.on(), K.marks.size(), _nearest(mine).world.distance_to(h.world), K.chains.size() if "chains" in K else 0, K.bigs, K.own_u.get("loaded") if K.own_u != null else 0, h.big.st if h.big != null else ""])
+			print("TRACE %.1f att %s move %s stood %.1f hid %s marks %s near %.1f kills %d bigs %d loaded %s big %s" % [t, K.attack.get("skill", "-"), K.move.get("kind", "-"), K.own_u.stood if K.own_u != null and "stood" in K.own_u else -1.0, h.unseen != null and h.unseen.on(), K.marks.size() if "marks" in K else 0, _nearest(mine).world.distance_to(h.world), K.chains.size() if "chains" in K else 0, K.bigs, K.own_u.get("loaded") if K.own_u != null else 0, h.big.st if h.big != null else ""])
 		await M.get_tree().process_frame
 	h.auto_attack = false
 	h.auto_whirl = false
