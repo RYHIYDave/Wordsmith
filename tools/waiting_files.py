@@ -21,6 +21,8 @@ BEFORE = {"fleshmancer": ["monsters/flesh_fight-*"], "wolf": ["monsters/mistwolf
 NEVER = ["title_anew/2_*", "title_anew/3_*", "title_anew/4_*"]
 # (the Drowned Eye painted again on his OLD fight, `--eyeanew=1` alone: his body there. His new fight asks this folder for giant.json, belly.bin, room.bin, drowned.bin, eye.bin and teeth.bin)
 NEVER += ["eye_giant/%s.bin" % g for g in "end retch gape last heave stand droop rise split haul burst dive snap down".split()]
+# (the bone giant of floor 4 as he was: 32 MB of a table, 5.6 in the app, whose pictures are out already (old_files.py BOSSES); monsters.gd _figure_of gives the new one before it would be read)
+NEVER += ["monsters/amalgam.json", "ink/monsters/amalgam.json.zst"]
 # (the Necromancer as she was before she was designed new, six_art.gd NECRO_NEW: the row of the new heroes turns the new one on with them)
 NEVER += ["heroes/necromancer_anew*.png"]
 # A HERO WHOSE SEAT IS SHUT (heroes/six.gd SHUT): on no card and nowhere else, so all that is his alone stays out: pictures, lists, sounds. (nc_dead_burst stays: the quarry's golem bursts with it.)

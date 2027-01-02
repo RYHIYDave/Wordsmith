@@ -37,10 +37,7 @@ const SC := preload("res://scripts/act1/scorpion.gd")
 const VU := preload("res://scripts/act1/vulture.gd")
 const CR := preload("res://scripts/act1/crawler.gd")
 ## (floors 9 and 10's, and floor 9's two side bosses': their own marks, act1/marks9.gd, each by its name)
-const M9 := preload("res://scripts/act1/marks9.gd")
 ## (floor 10's boss, the Swamp Colossus: his whole fight drawn from one mark, "eye:fight": act1/colossus_draw.gd; its step colossus.gd)
-const C10 := preload("res://scripts/act1/colossus_draw.gd")
-const C10R := preload("res://scripts/act1/colossus.gd")
 
 ## (the enemy's pinks of the boulder's lane; the lightning's white heart, its pale violet, violet, deep violet, and the
 ## enemy's pink and rose about it: art/action_f6_fx.ts BOLT)
@@ -50,51 +47,95 @@ const BOLT := {"white": Color("#fff6ff"), "pale": Color("#e6c8ff"), "violet": Co
 
 ## (THE BOSSES OF FLOORS 6 TO 9: their marks are stepped and drawn by scripts of their own, by the first word of the mark's
 ## name: act1/unfinished_marks.gd, queen_marks.gd, cantor_marks.gd, stag_marks.gd)
-const OWN := {"shore": preload("res://scripts/shorefolk/shore_marks.gd"), "golem": preload("res://scripts/act1/golem_hurl.gd"), "unfinished": preload("res://scripts/act1/unfinished_marks.gd"), "queen": preload("res://scripts/act1/queen_marks.gd"),
-	"cantor": preload("res://scripts/act1/cantor_marks.gd"), "cantorf": preload("res://scripts/act1/cantor_fight_fx.gd"), "stag": preload("res://scripts/act1/stag_marks.gd"),
+## THEIR PATHS (memory, 2 Jan 2027: 1.2 MB of scripts, all of them in hand from the start till then): each taken in as the first monster of its kind is laid (`want`, from monster.gd rules_of).
+const OWN := {"shore": "res://scripts/shorefolk/shore_marks.gd", "golem": "res://scripts/act1/golem_hurl.gd", "unfinished": "res://scripts/act1/unfinished_marks.gd", "queen": "res://scripts/act1/queen_marks.gd",
+	"cantor": "res://scripts/act1/cantor_marks.gd", "cantorf": "res://scripts/act1/cantor_fight_fx.gd", "stag": "res://scripts/act1/stag_marks.gd",
 	# (the Quarry's Foreman's, the carvers' floor's champion: act1/foreman_marks.gd)
-	"foreman": preload("res://scripts/act1/foreman_marks.gd"),
+	"foreman": "res://scripts/act1/foreman_marks.gd",
 	# (THE CITY'S, floors 11 to 15: act2/marks11.gd and on)
-	"scribe": preload("res://scripts/act2/marks11.gd"), "watch": preload("res://scripts/act2/marks11.gd"),
-	"crier": preload("res://scripts/act2/crier_marks.gd"), "dredger": preload("res://scripts/act2/marks12.gd"),
-	"ratking": preload("res://scripts/act2/rk_marks.gd"), "fieldhand": preload("res://scripts/act2/marks13.gd"),
-	"carter": preload("res://scripts/act2/marks13.gd"), "scraper": preload("res://scripts/act2/pair_marks.gd"),
-	"quill": preload("res://scripts/act2/pair_marks.gd"), "patient": preload("res://scripts/act2/marks14.gd"),
-	"orderly": preload("res://scripts/act2/marks14.gd"), "physician": preload("res://scripts/act2/ph_marks.gd"),
-	"inkling": preload("res://scripts/act2/marks15.gd"), "bookwarden": preload("res://scripts/act2/marks15.gd"),
-	"censor": preload("res://scripts/act2/censor_marks.gd"),
+	"scribe": "res://scripts/act2/marks11.gd", "watch": "res://scripts/act2/marks11.gd",
+	"crier": "res://scripts/act2/crier_marks.gd", "dredger": "res://scripts/act2/marks12.gd",
+	"ratking": "res://scripts/act2/rk_marks.gd", "fieldhand": "res://scripts/act2/marks13.gd",
+	"carter": "res://scripts/act2/marks13.gd", "scraper": "res://scripts/act2/pair_marks.gd",
+	"quill": "res://scripts/act2/pair_marks.gd", "patient": "res://scripts/act2/marks14.gd",
+	"orderly": "res://scripts/act2/marks14.gd", "physician": "res://scripts/act2/ph_marks.gd",
+	"inkling": "res://scripts/act2/marks15.gd", "bookwarden": "res://scripts/act2/marks15.gd",
+	"censor": "res://scripts/act2/censor_marks.gd",
 	# (his own fight, painted anew, off: act2/censor_fight.gd)
-	"cens": preload("res://scripts/act2/censor_fight_marks.gd"),
+	"cens": "res://scripts/act2/censor_fight_marks.gd",
 	# (his fight with the sculptures, off: act2/censor_sculptures.gd)
-	"sculp": preload("res://scripts/act2/censor_sculpture_marks.gd"),
+	"sculp": "res://scripts/act2/censor_sculpture_marks.gd",
 	# (THE HIGH CITY'S, floors 16 to 20: act3/marks16.gd and on)
-	"swan": preload("res://scripts/act3/marks16.gd"), "gardener": preload("res://scripts/act3/marks16.gd"),
-	"groom": preload("res://scripts/act3/marks16.gd"), "pguard": preload("res://scripts/act3/marks16.gd"),
-	"princess": preload("res://scripts/act3/pr_marks.gd"),
-	"dancer": preload("res://scripts/act3/marks17.gd"), "footman": preload("res://scripts/act3/marks17.gd"),
-	"order": preload("res://scripts/act3/marks17.gd"), "prince": preload("res://scripts/act3/marks17.gd"),
-	"lady": preload("res://scripts/act3/marks18.gd"), "qguard": preload("res://scripts/act3/marks18.gd"),
-	"reflection": preload("res://scripts/act3/marks18.gd"), "gqueen": preload("res://scripts/act3/marks18.gd"),
-	"xbow": preload("res://scripts/act3/marks19.gd"), "kknight": preload("res://scripts/act3/marks19.gd"),
-	"gking": preload("res://scripts/act3/gk_marks.gd"), "hshape": preload("res://scripts/act3/marks20.gd"),
-	"rshadow": preload("res://scripts/act3/marks20.gd"), "rshade": preload("res://scripts/act3/marks20.gd"),
-	"moth": preload("res://scripts/act3/moth_marks.gd"),
+	"swan": "res://scripts/act3/marks16.gd", "gardener": "res://scripts/act3/marks16.gd",
+	"groom": "res://scripts/act3/marks16.gd", "pguard": "res://scripts/act3/marks16.gd",
+	"princess": "res://scripts/act3/pr_marks.gd",
+	"dancer": "res://scripts/act3/marks17.gd", "footman": "res://scripts/act3/marks17.gd",
+	"order": "res://scripts/act3/marks17.gd", "prince": "res://scripts/act3/marks17.gd",
+	"lady": "res://scripts/act3/marks18.gd", "qguard": "res://scripts/act3/marks18.gd",
+	"reflection": "res://scripts/act3/marks18.gd", "gqueen": "res://scripts/act3/marks18.gd",
+	"xbow": "res://scripts/act3/marks19.gd", "kknight": "res://scripts/act3/marks19.gd",
+	"gking": "res://scripts/act3/gk_marks.gd", "hshape": "res://scripts/act3/marks20.gd",
+	"rshadow": "res://scripts/act3/marks20.gd", "rshade": "res://scripts/act3/marks20.gd",
+	"moth": "res://scripts/act3/moth_marks.gd",
 	# (endless mode's final boss: act3/ws_marks.gd, drawn by act3/ws_paint.gd)
-	"wsboss": preload("res://scripts/act3/ws_marks.gd"),
+	"wsboss": "res://scripts/act3/ws_marks.gd",
 	# (floor 2's wall climbers: the pink mark where one will land, its landing's dust: climber_marks.gd)
-	"climber": preload("res://scripts/climber_marks.gd"),
+	"climber": "res://scripts/climber_marks.gd",
 	# (the open dunes' six: dunefolk/dune_marks.gd)
-	"dune": preload("res://scripts/dunefolk/dune_marks.gd"),
+	"dune": "res://scripts/dunefolk/dune_marks.gd",
 	# (the slot canyon's: canyonfolk/canyon_marks.gd)
-	"canyon": preload("res://scripts/canyonfolk/canyon_marks.gd"),
+	"canyon": "res://scripts/canyonfolk/canyon_marks.gd",
 	# (the Broken Tusk's: junglefolk/jungle_marks.gd)
-	"jungle": preload("res://scripts/junglefolk/jungle_marks.gd")}
+	"jungle": "res://scripts/junglefolk/jungle_marks.gd"}
 
 
 static func _own(p: Dictionary):
 	var n := str(p["a1"])
 	var k := n.find(":")
-	return OWN.get(n.substr(0, k)) if k > 0 else null
+	return own(n.substr(0, k)) if k > 0 else null
+
+
+static var _got := {}
+## (and the two that are asked first: see `_is_eye`, `_is_nine`)
+const LATE := {"eye": "res://scripts/act1/colossus_draw.gd", "colossus": "res://scripts/act1/colossus.gd", "nine": "res://scripts/act1/marks9.gd"}
+const LATE_OF := {"eye": ["eye", "colossus"], "deer": ["nine"], "drowned": ["nine"], "warchief": ["nine"], "mistwolf": ["nine"]}
+
+
+static func late(key: String):
+	if not _got.has("late " + key):
+		_got["late " + key] = load(LATE[key])
+	return _got["late " + key]
+
+
+static func _is_eye(p: Dictionary) -> bool:
+	return str(p.get("a1", "")) == "eye:fight"
+
+
+static func _is_nine(p: Dictionary) -> bool:
+	var n := str(p.get("a1", ""))
+	return n.begins_with("deer:") or n.begins_with("drowned:") or n.begins_with("warchief:") or n.begins_with("mistwolf:")
+
+
+## The script of the marks whose names begin with `key`; null: none has any.
+static func own(key: String):
+	if not _got.has(key):
+		_got[key] = load(OWN[key]) if OWN.has(key) else null
+	return _got[key]
+
+
+## Whose marks are called otherwise than he: those of a whole place by its first word, and a boss's with several.
+const AS := {"cantor": ["cantor", "cantorf"], "censor": ["censor", "cens", "sculp"], "canyon": ["canyon", "dune"]}
+
+
+## One of kind `kind` is being laid: what he will lay on the floor is taken in now, not at his first blow.
+static func want(kind: String) -> void:
+	var k := kind if OWN.has(kind) else kind.get_slice("_", 0)
+	# (read only, and not put down in `_got`: this may be another thread; the engine keeps every script it has read)
+	for q in AS.get(k, [k]):
+		if OWN.has(q):
+			load(OWN[q])
+	for q in LATE_OF.get(kind, []):
+		load(LATE[q])
 
 
 ## One taken away before its time (the hero fallen and come back: perils.gd clear): what it did to the floor undone (a hurled
@@ -106,10 +147,10 @@ static func gone(P, p: Dictionary) -> void:
 
 ## A step of one (its clock has run on already); false: it is gone.
 static func step(P, p: Dictionary, _dt: float) -> bool:
-	if C10.mine(p):
-		return C10R.step_mark(P, p, _dt)
-	if M9.mine(p):
-		return M9.step(P, p, _dt)
+	if _is_eye(p):
+		return late("colossus").step_mark(P, p, _dt)
+	if _is_nine(p):
+		return late("nine").step(P, p, _dt)
 	var own = _own(p)
 	if own != null:
 		return own.step(P, p, _dt)
@@ -217,12 +258,12 @@ static func step(P, p: Dictionary, _dt: float) -> bool:
 
 ## What of one stands among the figures (in its own depth), each frame it is there.
 static func stands(P, p: Dictionary) -> void:
-	if C10.mine(p):
+	if _is_eye(p):
 		return
 	if MountainTwo.MOUNTAIN_TWO_ANEW and MountainTwo.stands(P, p):
 		return
-	if M9.mine(p):
-		M9.stands(P, p)
+	if _is_nine(p):
+		late("nine").stands(P, p)
 		return
 	var own = _own(p)
 	if own != null:
@@ -300,13 +341,13 @@ static func _hide(p: Dictionary, key: String) -> void:
 # --- on the floor (in perils.gd _draw) ---
 
 static func draw(P, p: Dictionary) -> void:
-	if C10.mine(p):
-		C10.draw(P, p)
+	if _is_eye(p):
+		late("eye").draw(P, p)
 		return
 	if MountainTwo.MOUNTAIN_TWO_ANEW and MountainTwo.instead(p):
 		return
-	if M9.mine(p):
-		M9.draw(P, p)
+	if _is_nine(p):
+		late("nine").draw(P, p)
 		return
 	var own = _own(p)
 	if own != null:
@@ -402,11 +443,11 @@ static func _first_ward(m, o) -> bool:
 # --- over what stands (in perils.gd _draw_air) ---
 
 static func air(P, c: CanvasItem, p: Dictionary) -> void:
-	if C10.mine(p):
-		C10.air(P, c, p)
+	if _is_eye(p):
+		late("eye").air(P, c, p)
 		return
-	if M9.mine(p):
-		M9.air(P, c, p)
+	if _is_nine(p):
+		late("nine").air(P, c, p)
 		return
 	if _own(p) != null:
 		_own(p).air(P, c, p)
@@ -437,8 +478,8 @@ static func air(P, c: CanvasItem, p: Dictionary) -> void:
 # --- over the dark (perils.gd _draw_glow): floors 9 and 10's, and the city's own (the Physician's beam and his operation) ---
 
 static func glow(P, c: CanvasItem, p: Dictionary) -> void:
-	if M9.mine(p):
-		M9.glow(P, c, p)
+	if _is_nine(p):
+		late("nine").glow(P, c, p)
 	elif _own(p) != null and _glows(_own(p)):
 		_own(p).glow(P, c, p)
 
@@ -458,11 +499,11 @@ static func _glows(s) -> bool:
 # --- their lights in the dark (the game's c.spot; perils.gd _spots_of) ---
 
 static func spots(P, p: Dictionary) -> void:
-	if C10.mine(p):
-		C10.spots(P, p)
+	if _is_eye(p):
+		late("eye").spots(P, p)
 		return
-	if M9.mine(p):
-		M9.spots(P, p)
+	if _is_nine(p):
+		late("nine").spots(P, p)
 		return
 	if _own(p) != null:
 		_own(p).spots(P, p)

@@ -9,7 +9,7 @@
 ## the group `looms` alone. The fight's object is there from the first second, in a mode of its own ("comes"), and is begun at the end: no seam.
 extends RefCounted
 
-static var EYE_ANEW_INTRO := false
+static var EYE_ANEW_INTRO: bool = preload("res://scripts/late_flags.gd").of("boss_cines/eye_anew", "EYE_ANEW_INTRO", false)
 
 const F := preload("res://scripts/act1/colossus_fight.gd")
 const Feast := preload("res://scripts/act1/eye_feast.gd")

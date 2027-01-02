@@ -21,7 +21,7 @@ const Marks := preload("res://scripts/act2/censor_anew_marks.gd")
 const DIR := "res://assets/fx/"
 const ZPX := 39.2
 
-static var BUSTS := false
+static var BUSTS: bool = preload("res://scripts/late_flags.gd").of("act2/censor_busts", "BUSTS", false)
 static var live = null
 ## (the checks: how many were broken, and by whom)
 static var broken := {}

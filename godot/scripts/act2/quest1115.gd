@@ -229,7 +229,7 @@ func hand_in(due: String, at: Vector2) -> void:
 	# the game rolls them at, max(1, power, min(15, floors cleared)): the game's own, for each of the levels the city may give)
 	clapper = "given"
 	var lv := clampi(maxi(maxi(1, int(main.last_floor)), mini(15, int(loot.cleared))), 10, 15)
-	var R: Dictionary = loot._full_rares.get(str(lv), {})
+	var R: Dictionary = loot.full_rares(lv)
 	laid_out = []
 	for sl in Q["clapper"]["slots"]:
 		var pool: Array = R.get(sl, [])

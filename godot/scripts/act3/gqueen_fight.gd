@@ -28,7 +28,7 @@ const Glass := preload("res://scripts/gqueen_anew.gd")
 const Train := preload("res://scripts/act3/gqueen_train.gd")
 const DATA := "res://assets/monsters/gqueen_fight.json"
 
-static var GQUEEN_FIGHT := false
+static var GQUEEN_FIGHT: bool = preload("res://scripts/late_flags.gd").of("act3/gqueen_fight", "GQUEEN_FIGHT", false)
 static var _hems := {}
 
 const RK := {"long": 1.2, "go": 0.67, "hit": 0.74, "reach": 2.6, "half": 0.7, "lunge": 1.15, "over": 0.16, "at": 1.0, "more": 3.4}

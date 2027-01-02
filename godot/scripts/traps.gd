@@ -50,10 +50,10 @@ func _ready() -> void:
 			z["slot_at"] = Vector2(float(q["x"]) + 0.5 + float(q["dx"]), float(q["y"]) + 0.5 + float(q["dy"]))
 		_traps.append(z)
 	# (the holes and the plates lie flat on the floor, drawn with what lies there)
-	_flat = _Flat.new()
-	_flat.traps = self
-	# (a place made solid draws them itself: solid_place.gd show_trap)
+	# (a place made solid draws them itself: solid_place.gd show_trap; none is made there: it was in no tree, and stayed for good, one a floor)
 	if not _by_place():
+		_flat = _Flat.new()
+		_flat.traps = self
 		look.flat_layer.add_child(_flat)
 
 
@@ -122,7 +122,8 @@ func _process(dt: float) -> void:
 			var b := _beat(s) if s["kind"] == "spikes" else ["", 0.0]
 			look.anew.show_trap(i, b[0], _height(s) if b[0] == "up" else b[1], z["pressed"] > 0.0)
 	_fly(dt)
-	_flat.queue_redraw()
+	if _flat != null:
+		_flat.queue_redraw()
 
 
 func _spikes(z: Dictionary, s: Dictionary, T: Dictionary) -> void:

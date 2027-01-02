@@ -11,7 +11,7 @@ const Heap := preload("res://scripts/act2/ratking_heap.gd")
 const Fight := preload("res://scripts/act2/ratking_fight.gd")
 const LINE := "Hear ye! Hear ye! ...Squeak!"
 
-static var RATKING_INTRO := false
+static var RATKING_INTRO: bool = preload("res://scripts/late_flags.gd").of("boss_cines/ratking", "RATKING_INTRO", false)
 ## (only with the fight it leads into)
 static var PLAYS: bool:
 	get:

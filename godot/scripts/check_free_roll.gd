@@ -578,7 +578,8 @@ func _itemcards(c: String) -> void:
 	U.h = h
 	U.L = M.loot
 	U.inv = M._inv
-	U.pieces = M.loot._uniques["pieces"]
+	for id in M.loot._uniques["defs"]:
+		U.pieces[id] = M.loot.unique_pieces(id)
 	if not M._inv.visible:
 		M._inv.toggle()
 	await M._wait(0.4)

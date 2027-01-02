@@ -11,7 +11,7 @@
 ##   The Knight, seen from eight sides, is taken in a move at a time (baked_figure.gd `lazy`).
 extends RefCounted
 
-static var PALACE_GUARDS_ANEW := false
+static var PALACE_GUARDS_ANEW: bool = preload("res://scripts/late_flags.gd").of("palace_guards", "PALACE_GUARDS_ANEW", false)
 const Ink := preload("res://scripts/dunefolk/ink.gd")
 const Iso := preload("res://scripts/iso.gd")
 const DIR := "res://assets/palace_guards"
@@ -110,7 +110,6 @@ static func ink(S: Sprite2D, colours: String) -> void:
 
 
 # ---------------------------------------------------------------------------------------------------------------- WHAT FLIES LOOSE
-const FT := preload("res://scripts/act3/footman.gd")
 const QG := preload("res://scripts/act3/qguard.gd")
 const KN := preload("res://scripts/act3/kknight.gd")
 const XB := preload("res://scripts/act3/xbow.gd")
@@ -205,11 +204,11 @@ static func stands(P, p: Dictionary) -> bool:
 				return true
 			var T: float = src.h2.act["t"]
 			var id := str(src.h2.acts()[src.h2.act["i"]]["id"])
-			if id == "footman:tray" and T >= float(FT.THROW["hit"]) and T < float(FT.THROW["catch"]):
-				var w: Vector2 = FT.tray_at(src, T - float(FT.THROW["hit"]), P._fx["tables"].get("ft_tray", []))
+			if id == "footman:tray" and T >= float(load("res://scripts/act3/footman.gd").THROW["hit"]) and T < float(load("res://scripts/act3/footman.gd").THROW["catch"]):
+				var w: Vector2 = load("res://scripts/act3/footman.gd").tray_at(src, T - float(load("res://scripts/act3/footman.gd").THROW["hit"]), P._fx["tables"].get("ft_tray", []))
 				_put(P, p, "fx_g", "tray_fly", 0, int(T * 30.0) % 4, w, 46.0)
-			elif id == "footman:fire" and T >= float(FT.SWING["hit"]):
-				var i := int((T - float(FT.SWING["hit"])) * 15.0)
+			elif id == "footman:fire" and T >= float(load("res://scripts/act3/footman.gd").SWING["hit"]):
+				var i := int((T - float(load("res://scripts/act3/footman.gd").SWING["hit"])) * 15.0)
 				if i < 14:
 					_put(P, p, "fx_g", "fire", _four(src.face), i, src.world, 0.0, 0.05)
 			return true
