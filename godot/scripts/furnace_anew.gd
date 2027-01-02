@@ -131,8 +131,6 @@ func look_data() -> Dictionary:
 	if main != null and main.map != null and main.map.waypoint != null:
 		d["waypoint"] = {"wx": float(main.map.waypoint["x"]), "wy": float(main.map.waypoint["y"])}
 		_way_at = Vector2(d["waypoint"]["wx"], d["waypoint"]["wy"])
-	if main != null and main.look != null:
-		d["traps"] = _trap_pics(main.look)
 	return d
 
 
@@ -475,52 +473,6 @@ func _draw_column() -> void:
 			var x := (i - 4) * 7.0
 			var h := (150.0 + 90.0 * _rand(i, int(_t * 20.0))) * k
 			_column.draw_rect(Rect2((o + Vector2(x - 2, 10 - absf(x) * 0.1 - h)).round(), Vector2(3 + (i % 3) * 2, h)), Color(CYAN[3 if i % 3 == 1 else 2 if i % 2 == 0 else 1], 0.85))
-
-
-# --- a trap's pieces, for traps.gd: its spikes step by step, the glint in its holes, a plate trodden down ---
-
-var _pieces: Image
-func _trap_pics(look) -> Dictionary:
-	var I := Image.create(256, 128, false, Image.FORMAT_RGBA8)
-	var pics := {}
-	var dark := Color("#241c22")
-	var mid := Color("#6a5a5c")
-	var lit := Color("#d8ccc0")
-	# (the holes are in the floor itself: at rest nothing; before they rise a glint of ember in each)
-	pics["h0"] = {"rect": Rect2(0, 0, 1, 1), "anchor": Vector2.ZERO}
-	for a in 3:
-		for b in 3:
-			var q := Iso.to_screen((a - 1) / 3.0, (b - 1) / 3.0) + Vector2(32, 16)
-			I.fill_rect(Rect2i(int(q.x) - 2, int(q.y) - 1, 5, 3), Color("#e0561e"))
-			I.fill_rect(Rect2i(int(q.x) - 1, int(q.y), 3, 1), Color("#ffd98a"))
-	pics["h1"] = {"rect": Rect2(0, 0, 64, 32), "anchor": Vector2(32, 16)}
-	for k in 7:
-		var h := 4 + k * 4
-		var x := 70 + k * 10
-		for y in h:
-			var w := 1 if y < h * 0.3 else 2 if y < h * 0.65 else 3
-			I.fill_rect(Rect2i(x + 4 - w, 34 - h + y, w, 1), lit)
-			I.fill_rect(Rect2i(x + 4, 34 - h + y, w, 1), mid)
-			I.fill_rect(Rect2i(x + 4 + w, 34 - h + y, 1, 1), dark)
-		pics["s%d" % k] = {"rect": Rect2(x, 0, 9, 35), "anchor": Vector2(4, 34)}
-	# (a dart's plate: raised, and trodden flush)
-	for k in 2:
-		var o := Vector2i(150 + k * 50, 0)
-		for y in 24:
-			var half := (y + 1) * 2 if y < 12 else (24 - y) * 2
-			I.fill_rect(Rect2i(o.x + 24 - half, o.y + y + (3 if k else 0), half * 2, 1), Color("#6e4038") if k == 0 else Color("#2a181c"))
-			I.fill_rect(Rect2i(o.x + 24 - half, o.y + y + (3 if k else 0), 2, 1), Color("#dca888") if k == 0 else Color("#54302e"))
-			if y >= 12 and k == 0:
-				I.fill_rect(Rect2i(o.x + 24 - half, o.y + y + 1, half * 2, 3), Color("#3a1e20"))
-		pics["p%d" % k] = {"rect": Rect2(o.x, 0, 48, 30), "anchor": Vector2(24, 15 if k == 0 else 12)}
-	pics["none"] = {"rect": Rect2(250, 120, 1, 1), "anchor": Vector2.ZERO}
-	look._sheet = ImageTexture.create_from_image(I)
-	look._pics = pics
-	var spots: Array = []
-	for a in 3:
-		for b in 3:
-			spots.append([(a - 1) / 3.0, (b - 1) / 3.0])
-	return {"holes": ["h0", "h1"], "spikes": ["s0", "s1", "s2", "s3", "s4", "s5", "s6"], "plate": ["p0", "p1"], "slot": {"x": "none", "y": "none"}, "spots": spots, "steps": 7}
 
 
 # --- whoever moves in this light ---

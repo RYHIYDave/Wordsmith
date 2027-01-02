@@ -13,8 +13,6 @@ import { layRow } from '../src/art/row_anew';
 import { rowTones, seenAt } from '../src/art/yard_anew';
 import * as TC from '../src/art/torn_clouds';
 import * as YB from '../src/art/yard_below';
-import { DEEP, HOT, layIron } from '../src/art/iron_prison';
-import { DOORS, IRON_DEEP, TURNS, WHEEL, turned } from '../src/art/iron_prison_deep';
 import { layCoals } from '../src/art/coals_look';
 import * as GREAT from '../src/art/great_furnace';
 import { FURNACE_DEEP, MOUTHS } from '../src/art/great_furnace_deep';
@@ -154,11 +152,6 @@ export const PLACES: Record<string, Place> = {
   },
   // (the coals of the Great Furnace alone, to look at)
   coals: { out: '', layings: ['heaps'], mist: 0, lay: () => layCoals() },
-  iron: {
-    out: 'godot/assets/iron_anew', layings: ['floor3v4', 'floor3v4_n1', 'floor3v4_n2', 'floor3v4_n3'], deep: IRON_DEEP, mist: DEEP, rows: { hot: HOT, deep: DEEP }, wheel: { steps: TURNS, box: WHEEL, at: turned }, deepMore: { doors: DOORS },
-    // (its look has pictures without names: what stands where is written down by tools/iron_prison_things.ts)
-    lay: (name) => layIron({ name, layout: read(`godot/assets/${name}/layout.json`), things: read('tools/iron_prison_things.json')[name].things, was: read('tools/iron_prison_things.json')[name].was }) as Laid,
-  },
   chapel: {
     out: 'godot/assets/chapel_anew', layings: ['floor4v4', 'floor4v4_n1', 'floor4v4_n2', 'floor4v4_n3'], deep: CHAPEL_DEEP, mist: CHAPEL_MIST, heights: true,
     film: { name: 'chandelier', n: 32, at: [20.5, 20.5, 2.5], lay: () => layFilm(20.5, 20.5, 2.5), things: (n) => chandelierThings(20.5, 20.5, 2.5, n, 32), shade: chandelierShade, wide: 6 },

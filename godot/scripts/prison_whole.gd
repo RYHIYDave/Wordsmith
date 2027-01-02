@@ -9,14 +9,13 @@
 extends Object
 
 const Places := preload("res://scripts/places_anew.gd")
-const Great := preload("res://scripts/great_furnace.gd")
 static var PRISON_ANEW := false
 
 ## Each floor's place: its script, whose HERE is its files' folder. One more place is one more line here.
 const PLACES := {
 	"floor1": preload("res://scripts/prison_anew.gd"),
 	"floor2": preload("res://scripts/yard_anew.gd"),
-	"floor3": preload("res://scripts/iron_anew.gd"),
+	"floor3": preload("res://scripts/furnace_anew.gd"),
 	"floor4": preload("res://scripts/chapel_anew.gd"),
 	"floor5": preload("res://scripts/lair_anew.gd"),
 }
@@ -72,11 +71,6 @@ static func take_in(where: String) -> void:
 
 ## The solid place that stands in for laying `name` of floor `where`, or null: today's look.
 static func place(where: String, name: String):
-	# (THE GREAT FURNACE, off: great_furnace.gd)
-	if where == "floor3" and Great.laid:
-		var F = load("res://scripts/furnace_anew.gd")
-		if F.made(F.HERE, name):
-			return F.new()
 	if not PLACES.has(where):
 		return Places.place(where, name)
 	if not (Places.ON.has(Places.number(where)) or _fights.has(where)) or _kept.has(where) or not PLACES[where].made(PLACES[where].HERE, name):

@@ -1960,9 +1960,6 @@ func _ready() -> void:
 	# (EVERY PLACE PAINTED ANEW, off till his yes: places_anew.gd, `--placesanew=all`, or a list of floors, for a run; floors 1 to 5 with their dead,
 	# their cult and their bosses: prison_whole.gd)
 	PrisonWhole.turn_on(self)
-	# (THE GREAT FURNACE, off: `--greatfurnace=1`: floor 3 as the Stoker's works, its great hall his: great_furnace.gd)
-	if _arg("greatfurnace") != "":
-		PrisonWhole.Great.GREAT_FURNACE = _arg("greatfurnace") == "1"
 	# (THE TROLLS' CITY, off: `--chiefjungle=1`: floor 9 is then the Troll Chieftain's hall in the jungle, and he alone in it: jungle/troll_city.gd)
 	if _arg("wholives") != "":
 		WhoLives.ON = _arg("wholives") == "1"

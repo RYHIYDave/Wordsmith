@@ -2,11 +2,13 @@
 //   HOW A ROOM IS COME INTO: always by one of its two near walls, never through a far one. A way from behind runs past the room's outer corner and turns in at its near wall's upper end.
 //     So both far walls of every room stand whole, of one height, from corner to corner (`WALL`; his hall's, the furnace, higher), and nobody ever walks behind one.
 //   Each step of a laying: from which room, which way ('-y' up to the right, '-x' up to the left, 'x' down to the right, 'y' down to the left), how far along that room's wall, how long the way.
-//   npx tsx tools/great_furnace_maps.ts [--show]     writes layout.json(.gz) and monsters.json(.gz) of the four; then tools/great_furnace_ways.ts, tools/godot_solid.ts furnace, tools/flat_ground.ts furnace
+//   npx tsx tools/great_furnace_maps.ts [--show]     writes layout.json(.gz) and monsters.json(.gz) of the four, what stands in the rooms (src/art/great_furnace.ts) shut to the feet, and
+//     proves that everything can be come to; then tools/godot_solid.ts furnace, tools/flat_ground.ts furnace
 // WHO IS THERE: packs of the floor's old files (docs in git: 9f51fe8c5), each whole with its words and its leader, set down anew; the floor's sum of experience stays what it was.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import { gunzipSync, gzipSync } from 'node:zlib';
+import { layFurnace } from '../src/art/great_furnace';
 import { h2 } from '../src/art/solid/shapes';
 
 type Step = { name: string; w: number; h: number; from?: number; dir?: 'x' | 'y' | '-x' | '-y'; at?: number; gap?: number; side?: boolean };
@@ -110,8 +112,27 @@ for (const [name, l] of Object.entries(LAYINGS)) {
     // (the left far wall's near end, the right far wall's; not where one comes in)
     for (const [x, y, u, v] of [[r.x, r.y + r.h - 1, 0, -1], [r.x + r.w - 1, r.y, -1, 0], [r.x + r.w - 2, r.y + r.h - 2, -1, 0]]) { const m = 2 + Math.floor(h2(seed, k * 7 + x, 3) * 2); for (let i = 0; i < m; i++) put(h2(seed, x + i, y) < 0.55 ? 'barrel' : 'urn', x + u * i, y + v * i); if (m > 2) put('urn', x + (u ? -1 : 1), y + (v ? -1 : 1)); }
   });
+  const M0 = old(name, 'monsters.json'), L0 = old(name, 'layout.json'), all = M0.monsters as any[], stand = face === 'y' ? { x: centre, y: plane + 5.6 } : { x: plane + 5.6, y: centre };
+  const gt = gate.gate.map(([i, j]) => j * W + i), G0 = gate.gate[1], step = open.map((v, c) => (v ? (open[c + 1] ? 1 : 0) | (open[c - 1] ? 2 : 0) | (open[c + W] ? 4 : 0) | (open[c - W] ? 8 : 0) : 0));
+  const door = { kind: 'bossgate', room: rooms.find((r) => r.kind === 'boss')!.id, alongX: gate.alongX, near: true, a: gate.alongX ? G0[0] - 1 : G0[1] - 1, plane: gate.alongX ? hall.y + hall.h : hall.x + hall.w, out: 1, tiles: gt, way: gt, piers: [], middle: { x: G0[0] + 0.5, y: G0[1] + 0.5 }, open: 1, want: 1 };
+  const cc = Math.floor(centre), line = plane - 1, E = { alongX: face === 'y', a: cc - 1, line, state: 'shut', t: 0, tiles: [cc - 1, cc].map((q) => (face === 'y' ? line * W + q : q * W + line)), secs: 3 };
+  const way = { x: S0.x - 1.5, y: S0.y - 1.5 };
+  const L = { ...L0, seed, w: W, h: H, tiles, variant: tiles.map((t, c) => (t === 1 ? 255 : t ? Math.floor(h2(c, 3, 5) * 250) : 0)), cut: flat(0), height: flat(0), walk, low: flat(0), stair: flat(0), step, open,
+    title: { name: 'The Great Furnace', level: L0.title.level }, ways: { ...L0.ways, way: { ...L0.ways.way, ...way }, exit: E }, body: null, start: { ...S0, ...d }, boss: { x: hall.x + hall.w / 2, y: hall.y + hall.h / 2 },
+    rooms, props, levers: [], packs: [] as number[], furnace: null, channels: [], doors: [door], stairs: [], waypoint: way, hazards: [],
+    arena: { room: { x: hall.x, y: hall.y, w: hall.w, h: hall.h }, keeper: stand, furnace: { alongX: face === 'y', a: centre - 2, plane, x: face === 'y' ? centre - 2 : plane, y: face === 'y' ? plane : centre - 2, w: face === 'y' ? 4 : 1, h: face === 'y' ? 1 : 4 } } };
+  // WHAT STANDS IN THE ROOMS shuts its tiles; and everything there is to come to can be come to, his door counted open
+  for (const c of (layFurnace({ name, layout: L as any }).more as any).shut as number[]) walk[c] = 0;
+  // (a cask behind a cask is come to once that is broken)
+  const soft = new Set(props.map((q) => q.ty * W + q.tx)), far = new Int32Array(n).fill(-1), Q = [Math.floor(S0.y) * W + Math.floor(S0.x)];
+  far[Q[0]] = 0;
+  for (let i = 0; i < Q.length; i++) for (const o of [Q[i] - 1, Q[i] + 1, Q[i] - W, Q[i] + W]) if ((walk[o] || soft.has(o)) && far[o] < 0) (far[o] = far[Q[i]] + 1), Q.push(o);
+  for (const q of props) if (![1, -1, W, -W].some((o) => far[q.ty * W + q.tx + o] >= 0)) { wrong++; console.log(`WRONG ${name}: the ${q.kind} at ${q.x}, ${q.y} cannot be come to`); }
+  walk.forEach((v, c) => { if (v && far[c] < 0) walk[c] = 0; });
+  const steps0 = far[Math.floor(stand.y + (face === 'y' ? 4 : 0)) * W + Math.floor(stand.x + (face === 'y' ? 0 : 4))];
+  if (steps0 < 0) { wrong++; console.log(`WRONG ${name}: no way to him`); }
   // --- who is there ---
-  const M0 = old(name, 'monsters.json'), L0 = old(name, 'layout.json'), all = M0.monsters as any[], packs = new Map<number, any[]>();
+  const packs = new Map<number, any[]>();
   for (const m of all) if (m.packId >= 0) { if (!packs.has(m.packId)) packs.set(m.packId, []); packs.get(m.packId)!.push(m); }
   const pathOf = (id: number): number => L0.rooms.find((r: any) => r.id === L0.packs[id])?.path ?? -1, on = [...packs].sort((a, b) => pathOf(a[0]) - pathOf(b[0]));
   const led = (p: any[]): boolean => p.some((m) => m.elite || m.champion || m.words.length || m.carries.length), strong = on.filter(([, p]) => led(p)), plain = on.filter(([, p]) => !led(p));
@@ -133,17 +154,11 @@ for (const [name, l] of Object.entries(LAYINGS)) {
   // (as much experience in all as before, each a little more)
   const sum = (l: any[]): number => l.reduce((a, m) => a + (m.boss || m.kind === 'stoker' ? 0 : m.xp), 0), more = sum(all) / sum(monsters);
   for (const m of monsters) m.xp = Math.round(m.xp * more);
-  const stand = face === 'y' ? { x: centre, y: plane + 5.6 } : { x: plane + 5.6, y: centre };
   for (const m of all) if (m.boss || m.kind === 'stoker') monsters.push({ ...m, id: monsters.length + 1, x: stand.x + (m.boss ? 2 : 0), y: stand.y + (m.boss ? 2 : 0), fx: face === 'y' ? 0 : -1, fy: face === 'y' ? -1 : 0 });
-  const gt = gate.gate.map(([i, j]) => j * W + i), G0 = gate.gate[1], step = open.map((v, c) => (v ? (open[c + 1] ? 1 : 0) | (open[c - 1] ? 2 : 0) | (open[c + W] ? 4 : 0) | (open[c - W] ? 8 : 0) : 0));
-  const door = { kind: 'bossgate', room: rooms.find((r) => r.kind === 'boss')!.id, alongX: gate.alongX, near: true, a: gate.alongX ? G0[0] - 1 : G0[1] - 1, plane: gate.alongX ? hall.y + hall.h : hall.x + hall.w, out: 1, tiles: gt, way: gt, piers: [], middle: { x: G0[0] + 0.5, y: G0[1] + 0.5 }, open: 1, want: 1 };
-  const cc = Math.floor(centre), line = plane - 1, E = { alongX: face === 'y', a: cc - 1, line, state: 'shut', t: 0, tiles: [cc - 1, cc].map((q) => (face === 'y' ? line * W + q : q * W + line)), secs: 3 };
-  const way = { x: S0.x - 1.5, y: S0.y - 1.5 };
-  const L = { ...L0, seed, w: W, h: H, tiles, variant: tiles.map((t, c) => (t === 1 ? 255 : t ? Math.floor(h2(c, 3, 5) * 250) : 0)), cut: flat(0), height: flat(0), walk, low: flat(0), stair: flat(0), step, open,
-    title: { name: 'The Great Furnace', level: L0.title.level }, ways: { ...L0.ways, way: { ...L0.ways.way, ...way }, exit: E }, body: null, start: { ...S0, ...d }, boss: { x: hall.x + hall.w / 2, y: hall.y + hall.h / 2 },
-    rooms, props, levers: [], packs: packRooms, furnace: null, channels: [], doors: [door], stairs: [], waypoint: way, hazards: [],
-    arena: { room: { x: hall.x, y: hall.y, w: hall.w, h: hall.h }, keeper: stand, furnace: { alongX: face === 'y', a: centre - 2, plane, x: face === 'y' ? centre - 2 : plane, y: face === 'y' ? plane : centre - 2, w: face === 'y' ? 4 : 1, h: face === 'y' ? 1 : 4 } } };
+  L.packs = packRooms;
+  // (its recorded look: none, the painter's place stands in for it)
+  fs.writeFileSync(`godot/assets/looks/${name}.json`, JSON.stringify({ ...JSON.parse(fs.readFileSync('godot/assets/looks/shore.json', 'utf8')), place: name, seed, w: W, h: H, clear: '#07050a' }));
   write(name, 'layout.json', L); write(name, 'monsters.json', { ...M0, hero: { ...M0.hero, x: S0.x, y: S0.y, ...d }, monsters });
-  console.log(`${name}: ${W} by ${H}, ${R.length} rooms, ${open.reduce((a, b) => a + b, 0)} tiles of floor, ${monsters.length} who live there in ${packRooms.length} packs (experience each times ${more.toFixed(2)}), ${props.length} things to break or open${wrong ? `, WRONG ${wrong}` : ''}`);
+  console.log(`${name}: ${W} by ${H}, ${R.length} rooms, ${open.reduce((a, b) => a + b, 0)} tiles of floor, ${monsters.length} who live there in ${packRooms.length} packs (experience each times ${more.toFixed(2)}), ${props.length} things to break or open, ${steps0} steps to him, his hall ${walk.reduce((a, v, c) => a + (v && owner[c] === R.indexOf(hall) ? 1 : 0), 0)} of ${hall.w * hall.h} tiles free${wrong ? `, WRONG ${wrong}` : ''}`);
   if (process.argv.includes('--show')) for (let j = 0; j < H; j += 4) console.log(Array.from({ length: Math.floor(W / 2) }, (_, i2) => i2 * 2).map((i) => (owner[j * W + i] >= 100 ? '+' : owner[j * W + i] >= 0 ? R[owner[j * W + i]].name[0] : tiles[j * W + i] ? '#' : ' ')).join(''));
 }

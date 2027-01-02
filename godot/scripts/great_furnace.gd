@@ -1,13 +1,8 @@
 ## THE GREAT FURNACE (floor 3; 26 Dec 2026, anew 2 Jan 2027): the Stoker's works, painted from nothing on four maps of its own (tools/great_furnace_maps.ts), its great hall his. Its
 ## picture: furnace_anew.gd (src/art/great_furnace.ts). What it does to the map, here, as the map is read (portal_furnace.gd `lay`):
 ##   HE STANDS BEFORE THE GREAT FURNACE: what counts on his room (map.arena: his fight, its light, his entrance) is the hall at the way's end. Its door is his (furnace_anew.gd).
-##   WHAT STANDS WHERE is the picture's: ways.json has the tiles it shuts.
 extends RefCounted
 
-const Packed := preload("res://scripts/packed.gd")
-const WAYS := "res://assets/furnace_anew/ways.json"
-
-static var GREAT_FURNACE := true
 ## Whether the floor he is on is it; where he stands, and which way he looks.
 static var laid := false
 ## (furnace_anew.gd, while it stands)
@@ -18,18 +13,10 @@ static var faces := Vector2(0, -1)
 
 static func lay(map) -> bool:
 	laid = false
-	if not GREAT_FURNACE or not (map.arena is Dictionary):
+	if not (map.arena is Dictionary) or not map.arena.has("keeper"):
 		return false
-	var all = JSON.parse_string(Packed.text(WAYS))
-	var W = all.get(str(map.map_seed)) if all is Dictionary else null
-	if W == null:
-		return false
-	for t in W["open"]:
-		map.walk[int(t)] = 1
-	for t in W["shut"]:
-		map.walk[int(t)] = 0
 	stand = Vector2(map.arena["keeper"]["x"], map.arena["keeper"]["y"])
-	faces = Vector2(0, -1) if int(W["face"]) == 1 else Vector2(-1, 0)
+	faces = Vector2(0, -1) if map.arena["furnace"]["alongX"] else Vector2(-1, 0)
 	laid = true
 	return true
 

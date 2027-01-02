@@ -3,6 +3,7 @@
 ##   `--what=blow --him=u,w --to=a,b --pose=spin --t=1.6`   him in his hall (u from the furnace's middle along it, w out from it) in the middle of a blow, the hero (a, b) from him
 ##   `--what=walk`                 on foot from the level's start to his hall, nobody else about: how long, whether he sticks anywhere; `--peek=` pictures on the way;
 ##                                 `--legs=x,y>x,y;...` only these stretches, `--secs` long each, the floor's own monsters there: for a film
+##   `--what=crowd --at=x,y --n=20 --t=2,4,6`  a fight with so many of the floor's own round him there, as the phone shows it (`--bare=1`: no letters, no buttons)
 ##   `--what=end`                  his life at its last: he falls; a picture every `--peek` seconds
 ##   anything else: check_stoker_anew.gd's own (`fight`, `poses`), in this hall
 extends "res://scripts/check_stoker_anew.gd"
@@ -14,7 +15,7 @@ func run(main, hero, d: String) -> void:
 	M = main
 	h = hero
 	dir = d
-	if not M._arg("what") in ["places", "blow", "end", "walk"]:
+	if not M._arg("what") in ["places", "blow", "end", "walk", "crowd"]:
 		# (a fight only counted: nothing is drawn, for it needs only --fixed-fps)
 		if M._arg("what") == "fight" and M._arg("peek") == "" and M._arg("film") == "":
 			RenderingServer.render_loop_enabled = false
@@ -36,7 +37,7 @@ func run(main, hero, d: String) -> void:
 	for m in M._monsters.list.duplicate():
 		if is_instance_valid(m) and m.kind == "stoker":
 			boss = m
-		elif is_instance_valid(m) and M._arg("legs") == "":
+		elif is_instance_valid(m) and M._arg("legs") == "" and M._arg("what") != "crowd":
 			M._monsters.list.erase(m)
 			m.queue_free()
 	if M._touch != null:
@@ -53,6 +54,8 @@ func run(main, hero, d: String) -> void:
 		await _end()
 	elif M._arg("what") == "walk":
 		await _walk()
+	elif M._arg("what") == "crowd":
+		await _crowd()
 	else:
 		await _blow()
 
@@ -216,6 +219,38 @@ func _places() -> void:
 		most = maxi(most, int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)))
 	took.sort()
 	print("GREATFURNACE PLACES %d, most draw calls %d, a frame %.1f ms (the middle one), %s" % [took.size(), most, took[took.size() / 2] if not took.is_empty() else 0.0, M.prison_anew.held() if M.prison_anew != null else ""])
+
+
+## So many of the floor's own, awake, round the hero in a ring of two deep; he fights. A picture at each of `--t`'s seconds.
+func _crowd() -> void:
+	var n := int(M._arg("n")) if M._arg("n") != "" else 20
+	for q in M._arg("at").split(";", false):
+		var at: Vector2 = M._free_near(Vector2(float(q.get_slice(",", 0)), float(q.get_slice(",", 1))))
+		h.world = at
+		h._place()
+		if boss != null:
+			boss.waits = true
+		await M._wait(1.2)
+		var i := 0
+		for m in M._monsters.list:
+			if not is_instance_valid(m) or m.dead or m == boss or i >= n:
+				continue
+			var a := i * TAU * 0.382 + 0.4
+			m.world = M._free_near(at + Vector2(cos(a), sin(a)) * (3.2 + 3.6 * float(i) / n))
+			M._monsters.wake(m)
+			i += 1
+		print("GREATFURNACE CROWD %d round him at %s: %s" % [i, at, M._monsters.list.filter(func(m): return is_instance_valid(m) and m.world.distance_to(at) < 8.0).map(func(m): return m.kind)])
+		var t := 0.0
+		h.auto_attack = true
+		for T in (M._arg("t") if M._arg("t") != "" else "2").split(","):
+			while t < float(T):
+				h.life = h.max_life
+				await M.get_tree().process_frame
+				t += M.get_process_delta_time()
+			if M._arg("bare") == "1":
+				_bare()
+			await _snap("crowd_%s_%d" % [q.replace(",", "_"), roundi(float(T) * 10)])
+		h.auto_attack = false
 
 
 func _pair(name: String, or_else: Vector2) -> Vector2:

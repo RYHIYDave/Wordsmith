@@ -16,7 +16,7 @@ const TALL = /bell|brazier|lantern|\bpost\b|pole|\burn\b|obelisk|palisade|barric
 /** (floor 7's altar of the words is no longer set there: bare paving) */
 const GONE = 'the altar of the words';
 /** The file of a laying's map, where its painter's name for it is another; the layings nobody plays by themselves. */
-const FLOORS = ['tomb', 'yard', 'iron', 'chapel', 'lair', 'quarry', 'ledge', 'canyon', 'pinewood', 'fen', 'ward', 'undercity', 'millrace', 'house', 'faces', 'garden', 'masque', 'gallery', 'keep', 'quiet'];
+const FLOORS = ['tomb', 'yard', 'furnace', 'chapel', 'lair', 'quarry', 'ledge', 'canyon', 'pinewood', 'fen', 'ward', 'undercity', 'millrace', 'house', 'faces', 'garden', 'masque', 'gallery', 'keep', 'quiet'];
 
 export function flatOf(place: string, name: string): { w: number; h: number; low: Uint8Array; blocked: number; why: Record<string, number>; held: Record<string, number> } {
   PLACES[place].lay(name);
