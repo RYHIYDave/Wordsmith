@@ -6,7 +6,10 @@
 ##   DAILY FLOOR  today's floor and the hero it is played with; not beaten yet: PLAY TODAY'S FLOOR, which opens the day's panel (daily/daily_panel.gd); done: when the next
 ##                one comes. Beside it the player's own results: today's time, the best time, the last ten days as the stone wears them.
 ## `place` draws one line of a list from what it is told: name, hero's head, a number and what it is of, a rank if there is one: other players' lines as well. At
-## the right of the line under the tabs a place is left free, on both tabs, for the switch between whose records are shown (`switch_room`).
+## the right of the line under the tabs stands, on both tabs, the switch between whose records are shown (`switch_room`): MINE, FRIENDS, WORLD. OFF with
+## records/world_list.gd ON, which has the lists and says what is missing: then the player's own are shown, and one line says it.
+##   FRIENDS  a friend to a line, deepest first: the hero's head, the friend's name, the hero, the whole names of the hero's three attacks, the floor; the daily floor: times
+##   WORLD    the deepest six, and beside them the six round the player's own place, with how many there are; the daily floor: the fastest three and the three round the player
 ## The page stands in the tree under the daily panel's own name, `DailyPanel`, and answers as that does (`_hits` in game pixels, `press_at`, `close`, `at_end`): the back
 ## button, the finger's places, the map and the lessons know it by that.
 extends Control
@@ -20,6 +23,8 @@ const Ink := preload("res://scripts/ink.gd")
 const Words := preload("res://scripts/words.gd")
 const Six := preload("res://scripts/heroes/six.gd")
 const SixCards := preload("res://scripts/heroes/six_cards.gd")
+const WorldList := preload("res://scripts/records/world_list.gd")
+const AttackNames := preload("res://scripts/attack_names.gd")
 ## (the twelve as the hero cards have them, side by side: check_record_stone.gd bakes the strip)
 const HEADS := "res://assets/menus/heads"
 const TABS := [["heroes", "MY HEROES"], ["daily", "DAILY FLOOR"]]
@@ -32,6 +37,12 @@ static var _strip: Texture2D
 
 var main
 var tab := "heroes"
+## whose records: mine, friends, world; and the friend at the top of the friends' list, how many are under it
+var whose := "mine"
+var from := 0
+var _under := 0
+var _drag := Vector2.INF
+var _drag_from := 0
 var at_end := false
 var _hits: Array = []
 var _t := 0.0
@@ -107,9 +118,13 @@ func _process(dt: float) -> void:
 
 func _input(ev: InputEvent) -> void:
 	if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT:
+		_drag = ev.position if ev.pressed and _under > 0 else Vector2.INF
+		_drag_from = from
 		if ev.pressed:
 			press_at((ev.position - position) / 2.0)
 		get_viewport().set_input_as_handled()
+	elif ev is InputEventMouseMotion and _drag != Vector2.INF:
+		from = clampi(_drag_from + roundi((_drag.y - ev.position.y) / 80.0), 0, _under)
 	elif ev is InputEventKey:
 		get_viewport().set_input_as_handled()
 
@@ -131,8 +146,18 @@ func do(what: String) -> void:
 			var m = main
 			close()
 			DailyPanel.open(m, Daily.shown())
+		"mine", "friends", "world":
+			whose = what
+			from = 0
+			if what != "mine":
+				WorldList.ask(tab, what)
+		"connect":
+			WorldList.connect_up(tab, whose)
 		_:
 			tab = what
+			from = 0
+			if whose != "mine":
+				WorldList.ask(tab, whose)
 
 
 # --- what is shown ---
@@ -207,13 +232,54 @@ func _draw() -> void:
 		x += w + 8.0
 	var cw := maxf(S.u(160.0), S.width("CLOSE") + 30.0)
 	_btn(Rect2(float(L["x1"]) - cw, 10.0, cw, S.TALL), "CLOSE", "close", false, "slate", S.LINE)
-	if tab == "heroes":
-		_heading(L, "DEEPEST FLOOR BEATEN")
-		_draw_heroes(L)
+	_under = 0
+	# (whose list is shown: the one asked for once it is there, else the player's own, and a line that says why)
+	var got: Dictionary = WorldList.list(tab, whose) if WorldList.ON and whose != "mine" else {}
+	var there: bool = got.get("state", "") == "there"
+	if WorldList.ON:
+		_switch(L, whose if there else "mine")
+	if got.get("state", "") not in ["", "there"]:
+		_missing(L, got)
+	elif tab == "heroes":
+		_heading(L, {"mine": "DEEPEST FLOOR BEATEN", "friends": "FRIENDS: DEEPEST FLOOR", "world": "WORLD: DEEPEST FLOOR"}[whose])
 	else:
-		_heading(L, "TODAY'S DAILY FLOOR")
+		_heading(L, {"mine": "TODAY'S DAILY FLOOR", "friends": "FRIENDS: TODAY'S FLOOR", "world": "WORLD: TODAY'S FLOOR"}[whose])
+	if tab == "heroes":
+		match whose if there else "mine":
+			"friends": _draw_friends(L, got)
+			"world": _draw_world(L, got)
+			_: _draw_heroes(L)
+	else:
 		_draw_today(L["left"])
-		_draw_results(L["right"])
+		if there:
+			_draw_times(L["right"], got)
+		else:
+			_draw_results(L["right"])
+
+
+## MINE, FRIENDS, WORLD.
+func _switch(L: Dictionary, on: String) -> void:
+	var r := switch_room(L)
+	var w := floorf((r.size.x - 16.0) / 3.0)
+	for i in 3:
+		var q: String = ["mine", "friends", "world"][i]
+		_btn(Rect2(r.end.x - (3 - i) * w - (2 - i) * 8.0, r.position.y, w, r.size.y), q.to_upper(), q, on == q, "slate", S.LINE)
+
+
+## The list asked for is not there: what is missing, in one line, and the button that mends it if one can.
+func _missing(L: Dictionary, got: Dictionary) -> void:
+	var x: float = L["x0"]
+	var room := switch_room(L).position.x - x - 12.0
+	if got.get("button", "") != "":
+		var w := S.width(got["button"]) + S.u(56.0)
+		_btn(Rect2(x, L["head"], w, S.TALL), got["button"], "connect", false, "pink", S.LINE)
+		x += w + 12.0
+		room -= w + 12.0
+	var ls := S.wrap_even(got["says"], room, S.LINE)
+	var y := float(L["head"]) + roundf((S.TALL - ls.size() * S.STEP + S.STEP - S.CAP) / 2.0)
+	for l in ls:
+		S.text(self, Vector2(x, y), l, S.TEXT, S.LINE)
+		y += S.STEP
 
 
 func _heading(L: Dictionary, s: String) -> void:
@@ -234,8 +300,89 @@ func _draw_heroes(L: Dictionary) -> void:
 			"tag": "NEW BEST" if is_new else "", "none": e["n"] <= 0})
 
 
-## ONE LINE OF A LIST of records: {name, cls: whose head; value, unit: the number and what is counted, at the right; rank: in the list, 0 none; lit; tag: a word under the name;
-## none: nothing reached yet}.
+## The friends, five to the page, the player among them; more of them, and the list is drawn up and down by a finger.
+func _draw_friends(L: Dictionary, got: Dictionary) -> void:
+	var list: Array = got["rows"]
+	var rows := 5
+	var h := minf(floorf((float(L["end"]) - float(L["top"]) + 6.0) / rows) - 6.0, 96.0)
+	_under = maxi(0, list.size() - rows)
+	from = mini(from, _under)
+	var w := float(L["x1"]) - float(L["x0"])
+	if _under > 0:
+		w -= 14.0
+		var bar := Rect2(float(L["x1"]) - 6.0, L["top"], 6.0, rows * (h + 6.0) - 6.0)
+		draw_rect(bar, S.INK)
+		var long := roundf(bar.size.y * rows / list.size())
+		draw_rect(Rect2(bar.position.x, bar.position.y + roundf((bar.size.y - long) * from / _under), 6.0, long), S.LIT2)
+	for i in mini(rows, list.size()):
+		var e: Dictionary = list[from + i]
+		place(Rect2(L["x0"], float(L["top"]) + i * (h + 6.0), w, h), _line_of(e, "00"))
+
+
+## The six deepest in the world; beside them those round the player's own place.
+func _draw_world(L: Dictionary, got: Dictionary) -> void:
+	_column(L["left"], "DEEPEST IN THE WORLD", got["top"], 6)
+	_column(L["right"], "YOUR PLACE: %s OF %s" % [count(got["me"]), count(got["all"])] if int(got["me"]) > 0 else "BEAT A FLOOR TO HAVE A PLACE HERE", got["near"], 6)
+
+
+## Today's times: the friends', or the fastest three in the world and the three round the player's own place.
+func _draw_times(r: Rect2, got: Dictionary) -> void:
+	if whose == "friends":
+		_column(r, "FASTEST FRIENDS TODAY", got["rows"], 6)
+		return
+	var half := floorf((r.size.y - 12.0) / 2.0)
+	_column(Rect2(r.position, Vector2(r.size.x, half)), "FASTEST IN THE WORLD TODAY", got["top"], 3)
+	_column(Rect2(r.position.x, r.end.y - half, r.size.x, half), "YOUR PLACE: %s OF %s" % [count(got["me"]), count(got["all"])] if int(got["me"]) > 0 else "BEAT TODAY'S FLOOR TO HAVE A PLACE HERE", got["near"], 3)
+
+
+## A column of `rows` lines under its name.
+func _column(r: Rect2, called: String, list: Array, rows: int) -> void:
+	S.text(self, r.position + Vector2(2.0, 2.0), called, S.DIM, S.LINE)
+	var y := r.position.y + S.CAP + 10.0
+	var h := minf(floorf((r.end.y - y + 6.0) / rows) - 6.0, 96.0)
+	var most := ""
+	for e in list:
+		most = count(e["rank"]) if count(e["rank"]).length() > most.length() else most
+	for i in mini(rows, list.size()):
+		place(Rect2(r.position.x, y + i * (h + 6.0), r.size.x, h), _line_of(list[i], most))
+
+
+## What `place` is told of another player's record `e` (records/world_list.gd): its place no wider than `widest` is.
+func _line_of(e: Dictionary, widest: String) -> Dictionary:
+	var out := {"name": e["name"], "cls": e["cls"], "rank": e["rank"], "widest": widest, "lit": e.get("me", false), "under": str(Words.data()["classes"][e["cls"]]["name"]).to_upper(), "attacks": e.get("attacks", [])}
+	if e.has("ms"):
+		out.merge({"value": time_of(float(e["ms"])), "unit": "", "size": S.HEAD, "under": ""}, true)
+	else:
+		out.merge({"value": str(int(e["floor"])), "unit": "FLOOR"})
+	return out
+
+
+## A number with its thousands apart: 51,870.
+static func count(n: int) -> String:
+	var s := str(n)
+	for i in range(s.length() - 3, 0, -3):
+		s = s.insert(i, ",")
+	return s
+
+
+## The whole name of an attack with its words, each in its colour, as the bar writes it: [name, words in front, words behind].
+func title(a: Array) -> Array:
+	var out: Array = []
+	var colors: Dictionary = main._hud._data["word_color"]
+	for w in AttackNames.in_order(a[1]):
+		out.append([AttackNames.front(w, a[0]).to_upper(), Color(colors.get(w, S.TEXT))])
+	out.append([str(a[0]).to_upper(), S.TEXT])
+	var of := "OF"
+	for w in a[2]:
+		if w != null:
+			out.append([of, S.DIM])
+			out.append([str(Words.word(w)["behind"]).trim_prefix("of ").to_upper(), Color(colors.get(w, S.TEXT))])
+			of = "AND"
+	return out
+
+
+## ONE LINE OF A LIST of records: {name, cls: whose head; value, unit: the number and what is counted, at the right, `size` its letters; rank: in the list, 0 none, `widest` the widest
+## in the list; lit; tag: a word under the name; under: the same, quiet; attacks: the three, as `title` takes them; none: nothing reached yet}.
 func place(r: Rect2, e: Dictionary) -> void:
 	var lit: bool = e.get("lit", false)
 	S.cut(self, r, S.CYAN if lit else S.EDGE, 6.0)
@@ -243,8 +390,8 @@ func place(r: Rect2, e: Dictionary) -> void:
 	S.tell("panel", self, r)
 	var x := r.position.x + 6.0
 	if int(e.get("rank", 0)) > 0:
-		var rw := S.width("0000")
-		S.text(self, Vector2(x + rw, r.get_center().y - S.CAP / 2.0), str(e["rank"]), S.CYAN if lit else S.DIM, S.LINE, "r")
+		var rw := S.width(e.get("widest", "0000"))
+		S.text(self, Vector2(x + rw, r.get_center().y - S.CAP / 2.0), count(e["rank"]), S.CYAN if lit else S.DIM, S.LINE, "r")
 		x += rw + 12.0
 	var tile := Vector2(_heads["w"], _heads["h"])
 	var win := Rect2(x, r.position.y + 4.0, tile.x, r.size.y - 8.0)
@@ -257,10 +404,17 @@ func place(r: Rect2, e: Dictionary) -> void:
 	if tag != "":
 		y -= S.CAP / 2.0 + 4.0
 		S.text(self, Vector2(x, y + S.CAP + 8.0), tag, S.GOLD, S.LINE)
+	elif e.get("under", "") != "":
+		y -= S.CAP / 2.0 + 4.0
+		S.text(self, Vector2(x, y + S.CAP + 8.0), e["under"], S.DIM, S.LINE)
 	S.text(self, Vector2(x, y), e["name"], c, S.LINE)
+	var three: Array = e.get("attacks", [])
+	for i in three.size():
+		S.pieces(self, Vector2(x + S.width("M") * 15.0, r.get_center().y + (i - three.size() / 2.0) * S.STEP + (S.STEP - S.CAP) / 2.0), title(three[i]), S.LINE)
 	var x1 := r.end.x - 18.0
-	var big: float = 7.0 * S.BIG
-	x1 -= S.text(self, Vector2(x1, r.get_center().y - big / 2.0), e["value"], c if lit or e.get("none", false) else Color.WHITE, S.BIG, "r")
+	var size_: int = e.get("size", S.BIG)
+	var big: float = 7.0 * size_
+	x1 -= S.text(self, Vector2(x1, r.get_center().y - big / 2.0), e["value"], c if lit or e.get("none", false) else Color.WHITE, size_, "r")
 	if str(e.get("unit", "")) != "":
 		S.text(self, Vector2(x1 - 12.0, r.get_center().y + big / 2.0 - S.CAP), e["unit"], S.CYAN if lit else S.DIM, S.LINE, "r")
 

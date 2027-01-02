@@ -4,6 +4,7 @@
 ##   page   by touches: the stone used; the twelve in their order, none, one and all beaten; the tabs; the daily level not played, half played, beaten, beaten after rising, not
 ##          beaten; its button; CLOSE; no letters on others, over an edge or shortened
 ##   shots  the pictures; bake: the heads' strip (assets/menus/heads.png, .json) made anew
+##   world  the pictures of MINE, FRIENDS and WORLD (records/world_list.gd), the other players made up; and of what is said when there is no list
 ##   old    writes a save as it was before the stone's records, five heroes in it (then the game started for real on it: `--only=recordstone_live`)
 ## `--only=recordstone_live --part=first`, then `--part=back` on the same files: filled from the heroes there; a boss beaten; closed and opened; the hero dead, the best still there.
 ## Last line: "RECORDSTONE DONE: N checks, WRONG: [...]".
@@ -96,6 +97,7 @@ func run(main, hero, d: String) -> void:
 			"count": await _count()
 			"page": await _pages()
 			"shots": await _shots()
+			"world": await _world()
 			"old": _old()
 			"first": await _first()
 			"back": await _back()
@@ -393,6 +395,66 @@ func _shots() -> void:
 	await _snap("daily_open")
 	_day("beaten")
 	await _snap("daily_done")
+
+
+# --- the world's list and friends: other players made up ---
+
+const WorldList := preload("res://scripts/records/world_list.gd")
+## [name, hero, floor, the day's time in seconds, [[attack, in front, behind], three]]
+const FRIENDS := [
+	["Harrow", "ranger", 31, 388, [["Shot", ["precise", "poison"], ["swift"]], ["Volley", ["fire"], ["vast", "lightning"]], ["Trap", ["frost"], ["stilling"]]]],
+	["Quillon", "cannoneer", 26, 0, [["Cannonball", ["fire", "heavy"], ["volatile"]], ["Barrel", ["power"], ["vast", "bleeding"]], ["Broadside", ["twin"], ["surging"]]]],
+	["YOU", "ranger", 23, 451, [["Shot", ["poison", "swift"], ["leech"]], ["Volley", ["lightning"], ["twin"]], ["Trap", ["volatile"], ["vast"]]]],
+	["Old Bramble", "necromancer", 19, 702, [["Reap", ["frost", "reaping"], ["leech", "power"]], ["Boneburst", ["poison"], ["volatile"]], ["Harvest", ["vast"], ["culling"]]]],
+	["Tansy", "mage", 14, 533, [["Wave", ["thunder"], ["swift"]], ["Orb", ["frost", "piercing"], ["splitting"]], ["Warp", ["lightning"], ["guarding"]]]],
+	["Pewter", "gladiator", 11, 0, [["Spear", ["power"], ["bleeding"]], ["Discus", ["fire"], []], ["Rally", ["guarding"], ["lasting"]]]],
+	["Marrowby", "cleric", 8, 915, [["Flail", ["frost"], ["leech"]], ["Judgement", ["lightning"], []], ["Ward", ["lasting"], []]]],
+	["Inkwell", "demon", 4, 0, [["Claw Rake", ["fire"], []], ["Damnation", ["power"], []], ["Hellgate", [], []]]],
+]
+const TOP := [["Vesper Ashdown", "warrior", 88, 241], ["Nightjar", "assassin", 83, 249], ["Kestrel Vane", "ranger", 79, 252], ["Dunmore", "cannoneer", 76, 0], ["Sable", "necromancer", 74, 0], ["Hollis", "demon", 71, 0]]
+const NEAR := [["Fennimore", "tinkerer", 23, 449], ["Brindle", "brawler", 23, 0], ["YOU", "ranger", 23, 451], ["Ottoline", "spellslinger", 23, 452], ["Wick", "mage", 22, 0], ["Corbin", "warrior", 22, 0]]
+
+
+func _made_up() -> void:
+	WorldList.ON = true
+	var day: String = M.Daily.entry(M.Daily.today())["cls"]
+	var deep: Array = []
+	var fast: Array = []
+	for q in FRIENDS:
+		deep.append({"name": q[0], "cls": q[1], "floor": q[2], "attacks": q[4], "me": q[0] == "YOU", "rank": deep.size() + 1})
+		if q[3] > 0:
+			fast.append({"name": q[0], "cls": day, "ms": q[3] * 1000, "me": q[0] == "YOU"})
+	fast.sort_custom(func(a, b): return a["ms"] < b["ms"])
+	for i in fast.size():
+		fast[i]["rank"] = i + 1
+	var of := func(list: Array, first: int, timed: bool) -> Array:
+		return list.filter(func(q): return not timed or q[3] > 0).map(func(q): return {"name": q[0], "cls": day if timed else q[1], "me": q[0] == "YOU", "rank": first + list.filter(func(x): return not timed or x[3] > 0).find(q)}.merged({"ms": q[3] * 1000} if timed else {"floor": q[2]}))
+	WorldList.told = {
+		"heroes friends": {"state": "there", "rows": deep}, "daily friends": {"state": "there", "rows": fast},
+		"heroes world": {"state": "there", "top": of.call(TOP, 1, false), "near": of.call(NEAR, 4310, false), "me": 4312, "all": 51870},
+		"daily world": {"state": "there", "top": of.call(TOP, 1, true), "near": of.call(NEAR, 611, true), "me": 612, "all": 3204}}
+
+
+func _world() -> void:
+	await _town()
+	M.deepest = SPREAD.duplicate()
+	M.deepest_new = {}
+	_day("beaten")
+	_made_up()
+	M.town._do("daystone")
+	await _frames(4)
+	for t in ["heroes", "daily"]:
+		_page().do(t)
+		for w in ["mine", "friends", "world"]:
+			_page().do(w)
+			await _read("%s, %s" % [t, w])
+			await _snap("world_%s_%s" % [t, w])
+	_page().do("heroes")
+	_page().do("world")
+	WorldList.told = {"heroes world": {"state": "missing", "says": "GAME CENTER IS NOT CONNECTED. THESE ARE YOUR OWN RECORDS.", "button": "CONNECT"}}
+	await _read("heroes, not connected")
+	await _snap("world_missing")
+	WorldList.ON = false
 
 
 # --- the game started for real ---
