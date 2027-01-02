@@ -17,13 +17,15 @@ const slerpish = (a: V3, b: V3, k: number): V3 => { const c = clamp(dot(a, b), -
 export const LINES = 11, DEEP = 6, LEFTS = 6;
 /** (round to her right only as far as behind that arm: it holds the scythe and is always out, and nothing of it may go through her feathers) */
 /** (and where her left arm is out before her it lies behind that arm too: `out` 0 to 1) */
-const DEG = (c: number, out = 0): number => (c <= 5 ? 62 + 46 * out + (c * (126 - 46 * out)) / 5 : 188 + (c - 5) * 17);
-const armOut = (s: Sk): number => { const d = sub(s.L.w, s.L.sh), f = norm([s.trunk[0][0], s.trunk[0][1], 0]), l: V3 = [-f[1], f[0], 0]; return sm((dot(d, f) + 0.5 * Math.max(0, dot(d, l)) - 1) / 10); };
+const DEG = (c: number, out = 0): number => (c <= 5 ? 92 + 22 * out + (c * (88 - 22 * out)) / 5 : 180 + (c - 5) * 16.5);
+export const armOut = (s: Sk): number => { const d = sub(s.L.w, s.L.sh), f = norm([s.trunk[0][0], s.trunk[0][1], 0]), l: V3 = [-f[1], f[0], 0]; return sm((dot(d, f) + 0.5 * Math.max(0, dot(d, l)) - 1) / 10); };
 /** How far the bell stands off at the floor, by the way round her (from before her left arm to her right side). */
-const BELL = [14, 21, 28, 34, 37, 36, 30, 22, 17, 18, 21];
+const BELL = [15, 19, 24, 28, 31, 32, 31, 28, 24, 19, 15];
 const level = (deg: number): V3 => [Math.cos(deg * D), Math.sin(deg * D), 0];
 /** The way her breast looks over the floor. Turned over (the roll, the fall) it is the way she goes: tipped past the level her breast looks back, and all that hangs on her would change sides in one picture. */
 const ahead = (s: Sk): V3 => { const f = s.trunk[0]; return s.q.over ? level(s.q.yaw + s.q.twist) : norm([f[0], f[1], 0], [1, 0, 0]); };
+/** HER TRAIN: which way each great end lies (degrees from straight behind her, to her left more) and how long it is: a whole fan behind her, the same from both sides. */
+const TRAIN = [[86, 48], [60, 62], [37, 70], [14, 72], [-9, 69], [-33, 64], [-58, 56], [-82, 45]] as const;
 export interface Lay { lines: V3[][]; outs: V3[][]; tail: Plume[] }
 export function capeAt(s: Sk): Lay {
   const q = s.q, [f, l, u] = s.trunk, F = ahead(s), L: V3 = [-F[1], F[0], 0], hf = s.hips[0], hF = q.over ? level(q.yaw) : norm([hf[0], hf[1], 0], [1, 0, 0]), hL: V3 = [-hF[1], hF[0], 0], lines: V3[][] = [], outs: V3[][] = [], arms = armOut(s);
@@ -45,33 +47,33 @@ export function capeAt(s: Sk): Lay {
     }
     lines.push(line); outs.push(out);
   }
-  // HER TRAIN: seven or eight great ends wide over the floor behind her, more to her left
+  // HER TRAIN: eight great ends wide over the floor behind her
   // (what lies on the floor stays where it lies as she turns on the spot: only a third of a turn goes into it)
   const tail: Plume[] = [], ty = s.q.yaw * 0.3 * D, tF: V3 = s.q.over ? hF : [Math.cos(ty), Math.sin(ty), 0], tL: V3 = s.q.over ? hL : [-tF[1], tF[0], 0];
   const end = (name: string, deg: number, long: number, z0: number, wide: number, k: readonly number[], off: number, down: boolean): void => {
     long *= 1 - 0.8 * Math.max(sm(q.wl), sm(q.wr));
-    const a = (180 - mixn(30 * (1 - q.stream), deg - 34 * q.stream, q.fan)) * D, d = way(Math.cos(a), Math.sin(a), 0, tF, tL), o = at3(at3(s.hip, tF, -4.5), [0, 0, 1], (z0 - 41) * clamp(s.hip[2] / 41, 0.1, 1)), r = at3(o, d, off), z = Math.max(0.4, r[2]);
+    const a = (180 - mixn(0, deg * (1 - 0.35 * q.stream), q.fan)) * D, d = way(Math.cos(a), Math.sin(a), 0, tF, tL), o = at3(at3(s.hip, tF, -4.5), [0, 0, 1], (z0 - 41) * clamp(s.hip[2] / 41, 0.1, 1)), r = at3(o, d, off), z = Math.max(0.4, r[2]);
     const w = (v: number, p: number): [number, number] => [q.wv * 1.1 * v * Math.sin(q.wp * D - v * 4.6 + deg * 0.02), q.wv * 0.5 * v * (1 + Math.sin(q.wp * D - v * 4.6 + 1.9 + deg * 0.03)) - z * p], pt = (v: number, p: number): V3 => { const [a1, b1] = w(v, p); return at3(at3(r, d, long * v), tL, a1, [0, 0, 1], b1); };
     tail.push({ name, down, wide, up: norm(at3([0, 0, 1], d, 0.3)), line: [r, pt(0.24, k[0]), pt(0.58, k[1]), pt(1, k[2])] });
   };
-  ([[90, 52], [73, 62], [57, 69], [42, 72], [27, 70], [12, 62], [-4, 52], [-22, 42]] as const).forEach(([deg, long], i) => end(`train${i}`, deg, long, 42, 8.2, [0.55, 0.9, 0.985], 2, i % 2 === 1));
+  TRAIN.forEach(([deg, long], i) => end(`train${i}`, deg, long, 42, 8, [0.55, 0.93, 0.93], 2, i % 2 === 1));
   return { lines, outs, tail };
 }
 const along = (l: readonly V3[], v: number): V3 => { const x = clamp(v) * (l.length - 1), i = Math.min(l.length - 2, Math.floor(x)); return add(mul(l[i], 1 - (x - i)), mul(l[i + 1], x - i)); };
-/** HER FEATHERS, LARGE, in rows over each other like tiles, laid on the lines of her cape: from where to where on them, how broad at least and at most (half), how many lines one of them takes. */
-const ROWS = [[0.0, 0.27, 4.4, 6.0], [0.14, 0.5, 5.4, 7.8], [0.34, 0.76, 6.2, 9.0], [0.56, 1.0, 6.6, 9.8]] as const;
+/** HER FEATHERS, FEW AND BROAD, in three rows over each other, laid on the lines of her cape: from where to where on them, half their breadth at least and at most, on which lines (every second one, each row between those of
+ * the row over it); the two at her cape's edges hang in one piece from her shoulders to the floor, beside her gown. */
+const ROWS = [[0.0, 0.4, 5.5, 7.5, 1], [0.05, 0.7, 6.5, 8.5, 0], [0.26, 1.0, 7.0, 9.5, 1]] as const;
 export function tilesOn(lines: readonly (readonly V3[])[], outs: readonly (readonly V3[])[], q: Pose): Plume[] {
   const out: Plume[] = [];
-  // (open, each of the two lower rows has as many again between them, narrow and pointed: the long quills)
-  const opened = Math.max(sm(q.wl), sm(q.wr));
-  ROWS.forEach(([a1, b0, least, most], r) => { for (let c = r % 2 ? 0 : 0.5; c <= LINES - 1; c += r > 1 && opened > 0.12 ? 0.5 : 1) {
-    const spare = (r % 2 ? c : c - 0.5) % 1 !== 0, here = sm(c < LEFTS - 0.5 ? q.wl : q.wr), a0 = mixn(a1, [0, 0.1, 0.18, 0.3][r], here);
-    if (spare && here < 0.12) continue;
-    const i = Math.min(LINES - 2, Math.floor(c)), k = c - i, apart = i === LEFTS - 1 && k > 0 && k < 1, open = Math.max(q.wl, q.wr);
+  // (open, as many again between them, and in the lowest row twice as many, narrow and pointed: the long quills)
+  ROWS.forEach(([a1, b0, least, most, off], r) => { for (let c = 0; c <= LINES - 1; c += 0.5) {
+    const main = (c - off) % 2 === 0, half = c % 1 !== 0, here = sm(c < LEFTS - 0.5 ? q.wl : q.wr), a0 = mixn(a1, [0, 0.1, 0.24][r], here);
+    if (!main && (here < 0.12 || (half && r < 2))) continue;
+    const i = Math.min(LINES - 2, Math.floor(c)), k = c - i, edge = main && (c === 0 || c === LINES - 1);
     // (between her two wings is nothing when they are open)
-    if (apart && open > 0.3) continue;
-    const at = (v: number): V3 => add(mul(along(lines[i], v), 1 - k), mul(along(lines[i + 1], v), k)), o = (v: number): V3 => norm(add(mul(along(outs[i], v), 1 - k), mul(along(outs[i + 1], v), k)), [0, 0, 1]), jut = 0.05 * (rnd(c * 2, r + 1) - 0.5) * (r + 1), a = a0, b = Math.min(1, b0 + jut) - (r === 3 ? 0.05 * ((c * 7) % 3) + here * (spare ? 0.1 : 0) : 0), mid = (a + b) / 2, gap = len(sub(along(lines[i], mid), along(lines[i + 1], mid))), lift = (3 - r) * 0.9 + 0.5;
-    out.push({ name: `wing${i < LEFTS - (k ? 1 : 0) ? 'L' : 'R'}${r}${Math.round(c * 2)}`, wing: true, near: i >= LINES - 2 && here < 0.2, down: Math.round(c) % 2 === 0, wide: mixn(clamp(gap * 0.78, least, most), spare ? 4.2 * Math.min(1, here * 1.6) : clamp(gap * 0.44, 3.2, 4.4), here), up: o(mid), line: [0, 0.34, 0.68, 1].map((v) => { const z = mixn(a, b, v); return at3(at(z), o(z), lift * (1 - 0.35 * v)); }) });
+    if (i === LEFTS - 1 && k > 0 && k < 1 && Math.max(q.wl, q.wr) > 0.3) continue;
+    const at = (v: number): V3 => add(mul(along(lines[i], v), 1 - k), mul(along(lines[i + 1], v), k)), o = (v: number): V3 => norm(add(mul(along(outs[i], v), 1 - k), mul(along(outs[i + 1], v), k)), [0, 0, 1]), a = a0, b = clamp((edge ? mixn(0.97, b0, here) : b0) + 0.05 * (rnd(c * 2, r + 1) - 0.5) * (r < 2 ? 1 : 0) - (r === 2 ? 0.04 * (c % 3) + here * (main ? 0 : 0.1) : 0)), mid = (a + b) / 2, gap = len(sub(along(lines[i], mid), along(lines[i + 1], mid))), lift = (2 - r) * 1.3 + 0.5;
+    out.push({ name: `wing${i < LEFTS - (k ? 1 : 0) ? 'L' : 'R'}${r}${Math.round(c * 2)}`, wing: true, down: false, wide: main ? mixn(clamp(gap * 1.5, least, most), clamp(gap * 0.5, 3.4, 4.8), here) : 4.4 * Math.min(1, here * 1.6), up: o(mid), line: [0, 0.34, 0.68, 1].map((v) => { const z = mixn(a, b, v); return at3(at(z), o(z), lift * (1 - 0.35 * v)); }) });
   } });
   return out;
 }

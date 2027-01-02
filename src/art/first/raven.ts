@@ -1,15 +1,15 @@
 // THE RAVEN QUEEN AS ONE SOLID, for eight sides and every move (1 January 2027): the figure that was picked (art/heroes6/queen_raven.ts, much of it laid by hand for four pictures) built of pieces that turn and
 // move: feathers that each hang by themselves (raven_hang.ts), her gown over two legs, a raven's skull of steel over her brow, seven long bones behind her head, a scythe whose steel wing opens to strike.
 // Painted by heroes6/queen_solid.ts: one light from the upper left, her own cold one from below, THE THIN DARK LINE OF ALL HEROES, one dot of the friend's light round her.
-import { Clay, D, add, at3, clamp, cross, dot, even, lerp3, mixn, mul, norm, paint, ramp, read, sub, turn } from '../heroes6/queen_solid';
-import type { Dot, Painted, V3 } from '../heroes6/queen_solid';
+import { Clay, D, add, at3, clamp, cross, dot, even, lerp3, mixn, mul, norm, paint, ramp, read, sm, sub, turn } from '../heroes6/queen_solid';
+import type { Dot, Painted, Stamp, V3 } from '../heroes6/queen_solid';
 import { FRIEND_RIM } from '../hero3_knight';
 import type { PaintView } from '../skin';
 import { viewOf } from '../skin';
 import { frame, heading, solve } from './raven_bones';
 import type { Pose, Scythe, Sk } from './raven_bones';
 import { arm, cuffOf, fist, handOf, palm, skinOf } from './raven_hand';
-import { RIBS, hangIn } from './raven_hang';
+import { RIBS, armOut, hangIn } from './raven_hang';
 import type { Hang } from './raven_hang';
 
 const U: V3 = [0, 0, 1];
@@ -29,22 +29,32 @@ const HELM = ramp('#07070f', '#1e2a44', '#364a68', '#587490', '#8fabc2', '#cfe2e
 /** The five tones of her steel that another scythe has in its own colours (godot/scripts/first/necromancer.gd). */
 export const STEELS = ['#1a2441', '#324463', '#587491', '#8fabc3', '#cfe2ef'] as const;
 
-let gleam: V3 = [1, 0, 1];
-/** A GREAT FEATHER as it was laid by hand: dark blue black inside, along the edge toward the light a band of teal, its end lighter; the half away from the light nearly black. */
-const vaned = (_tip: number, up = 0) => (d: Dot): readonly [number] | number => {
-  if (!d.tag || d.tag > 4) return 0;
-  const e = d.tag % 2 ? d.w : 1 - d.w, lit = d.tag < 3, on = d.lit > 0.4 ? (d.v > 0.5 ? 1 : 0) : d.v < 0.2 ? -1 : 0;
-  const t = lit ? (e > 0.66 ? (d.u > 0.84 ? 5 : 4) : e > 0.36 ? 3 : 2) : e > 0.7 ? 0 : 1;
-  return [clamp(t + up + (lit ? (e > 0.66 || on < 0 ? on : 0) : on < 0 ? -1 : 0), 0, 6)];
+let gleam: V3 = [1, 0, 1], eyeward: V3 = [1, 0, 0];
+/** A GREAT FEATHER AS IT WAS LAID BY HAND for the picture that was picked: across it from the edge toward the light one dot of teal, blue, night blue to the rib, a fine lighter line along the rib, and the far half going down to black.
+ * Its tones are its own, and it is one of two: turned to the light, or away from it (tag + 100). A SHORT ONE (+ 200: bodice, mantle) is dark at its root and only its end is light, so that the rows lie like tiles. */
+const TO_LIGHT = [5, 4, 2, 3, 2, 1, 0], FROM_LIGHT = [4, 2, 1, 2, 1, 1, 0];
+const vaned = (up = 0) => (d: Dot): readonly [number] | number => {
+  const half = d.tag % 10, W = Math.floor((d.tag % 100) / 10), off = Math.floor(d.tag / 100) % 2 === 1, short = d.tag >= 200;
+  if (!half) return 0;
+  const e = half % 2 ? d.w : 1 - d.w, k = e * W, T = off ? FROM_LIGHT : TO_LIGHT, lit = half < 3;
+  let t = lit ? (k > W - 1.25 ? T[0] : e > 0.46 ? T[1] : T[2]) : k < 1.05 ? T[3] : e < 0.4 ? T[4] : e < 0.86 ? T[5] : T[6];
+  if (short) t = d.u < 0.42 ? (lit && d.u > 0.25 ? 1 : 0) : lit ? (k > W - 1.25 || d.u > 0.9 ? T[0] : d.u > 0.66 ? T[1] : T[2]) : d.u > 0.86 ? T[1] : e < 0.5 ? T[4] : T[5];
+  // (its last bit, both halves together, a step lighter: the end shows against what it lies on)
+  else if (d.u > 0.93 && !lit) t = Math.max(t, T[2]);
+  return [clamp(t + up - (t > 1 && d.sky < 0.22 ? 1 : 0), 0, 6)];
 };
-function feather(c: Clay, name: string, m: number, line: readonly V3[], up: V3, wide: number, o: { fold?: number; tag?: number; halves?: boolean; steps?: number } = {}): void {
-  const n = o.steps ?? 12, mid = even(line, n), x0 = norm(sub(up, mul(norm(sub(mid[n], mid[0])), dot(up, norm(sub(mid[n], mid[0]))))), U), f = o.fold ?? 0.14;
+function feather(c: Clay, name: string, m: number, line: readonly V3[], up0: V3, wide: number, o: { fold?: number; tag?: number; halves?: boolean; steps?: number; /** how much it is turned to the eye (0.5), and how much its lit edge is lifted (0.2) */ face?: number; shingle?: number; shape?: readonly number[]; short?: boolean } = {}): void {
+  const n = o.steps ?? 12, mid = even(line, n), z0 = norm(sub(mid[n], mid[0])), plain = o.tag !== undefined;
+  // (every one is turned a little to who looks at her, and its edge toward the light lies over the next one's dark half, on whatever side of her: so each can be read)
+  let up = plain ? up0 : norm(add(up0, mul(eyeward, o.face ?? 0.5)));
+  if (!plain) { const y0 = cross(z0, norm(sub(up, mul(z0, dot(up, z0))))), g = dot(y0, gleam); up = norm(add(up, mul(y0, -Math.sign(g || 1) * (o.shingle ?? 0.2)))); }
+  const x0 = norm(sub(up, mul(z0, dot(up, z0))), U), f = o.fold ?? 0.14;
   let X = x0;
   const fr = mid.map((_, i): [V3, V3] => { const t = norm(sub(mid[Math.min(n, i + 1)], mid[Math.max(0, i - 1)])); X = norm(sub(X, mul(t, dot(X, t))), x0); return [X, cross(t, X)]; });
-  const W = (t: number): number => wide * read([0.55, 0.78, 0.92, 1, 1, 0.92, 0.66, 0.06], t), at = (i: number, s: number): V3 => at3(mid[i], fr[i][1], s * W(i / n), fr[i][0], -Math.abs(s) * W(i / n) * f);
+  const shape = o.shape ?? [0.55, 0.78, 0.93, 1, 0.97, 0.84, 0.56, 0.04], W = (t: number): number => wide * read(shape, t), at = (i: number, s: number): V3 => at3(mid[i], fr[i][1], s * W(i / n), fr[i][0], -Math.abs(s) * W(i / n) * f), side = dot(fr[n >> 1][1], gleam), away = (dot(norm(up0), gleam) < 0.16 ? 100 : 0) + (o.short ? 200 : 0);
   for (const s of [1, -1]) {
-    const line2 = (k: number): V3[] => mid.map((_, i) => at(i, s * k)), y = fr[n >> 1][1], lit = dot(y, gleam) * s > 0;
-    c.folds(name, m, s > 0 ? [line2(0), line2(1)] : [line2(1), line2(0)], { steps: n, tag: o.tag !== undefined ? o.tag + (o.halves && !lit ? 1 : 0) : (lit ? 1 : 3) + (s > 0 ? 0 : 1) });
+    const line2 = (k: number): V3[] => mid.map((_, i) => at(i, s * k)), lit = side * s > 0;
+    c.folds(name, m, s > 0 ? [line2(0), line2(1)] : [line2(1), line2(0)], { steps: n, tag: o.tag !== undefined ? o.tag + (o.halves && !lit ? 1 : 0) : (lit ? 1 : 3) + (s > 0 ? 0 : 1) + 10 * clamp(Math.round(wide), 1, 9) + away });
   }
 }
 const ring = (p: V3, x: V3, a: number, b: number, y: V3, s: number, n = 14): V3[] => Array.from({ length: n }, (_, j) => { const t = (j / n) * Math.PI * 2, co = Math.cos(t); return at3(p, x, co * (co > 0 ? a : b), y, Math.sin(t) * s); });
@@ -70,12 +80,12 @@ export function scytheStuffs(c: Clay, view: PaintView): { steel: number; shaft: 
 }
 export function build(s: Sk, view: PaintView, around: Around = {}): Clay {
   const R = viewOf(view).rows, c = new Clay(), hang = around.hang ?? hangIn(s.q);
-  gleam = norm(add(mul(R[0], -0.75), mul(R[1], -0.65)));
+  gleam = norm(add(mul(R[0], -0.75), mul(R[1], -0.65))); eyeward = R[2] as V3;
   const M = {
-    vane: c.stuff({ cold: 0.34, ramp: FEATHER, gain: 1.0, lift: -0.03, whole: 5, paint: vaned(1) }),
-    down: c.stuff({ cold: 0.34, ramp: DOWN, gain: 1.0, lift: -0.03, whole: 5, paint: vaned(0) }),
-    near: c.stuff({ cold: 0.34, ramp: FEATHER, whole: 5, paint: vaned(1, 1) }),
-    plume: c.stuff({ cold: 0.4, ramp: FEATHER, gain: 1.0, lift: -0.04, whole: 3, paint: vaned(1) }),
+    vane: c.stuff({ cold: 0, ramp: FEATHER, whole: 5, paint: vaned() }),
+    down: c.stuff({ cold: 0, ramp: FEATHER, whole: 5, paint: vaned() }),
+    near: c.stuff({ cold: 0, ramp: FEATHER, whole: 5, paint: vaned() }),
+    plume: c.stuff({ cold: 0, ramp: FEATHER, whole: 3, paint: vaned() }),
     collar: c.stuff({ cold: 0.3, ramp: DOWN, gain: 0.7, lift: -0.1, whole: 5, most: 2 }),
     satin: c.stuff({ cold: 0.4, reach: 9, ramp: SATIN, gain: 1.18, lift: -0.06, whole: 8, most: 5, paint: (d) => { if (d.tag !== 8 && d.tag !== 9) return 0; const g = dot(d.n, gleam); if (d.tag === 9) return [d.n[2] > 0.3 ? (g > 0.05 ? 5 : 4) : g > 0.35 ? 4 : g > -0.1 ? 3 : g > -0.5 ? 2 : 1]; const lit = g > 0.12 || (g > -0.35 && Math.floor(d.w * RIBS) % 2 === 0); return [clamp((lit ? 4 : 2) + (d.v > 0.5 && lit ? 1 : 0) - (d.lit < 0.3 ? 1 : 0) - (d.u < 0.12 ? 1 : 0), 1, 5)]; } }),
     bone: c.stuff({ cold: 0, ramp: BONE, gain: 1.1, lift: 0.05, whole: 3, bold: 1.7, part: 0, airy: true, paint: (d) => (d.u < 0.16 ? [0, 1] : [clamp((d.u < 0.24 ? 3 : d.u < 0.36 ? 4 : 5) + (d.v > 0.6 ? 1 : d.v < 0.3 ? -2 : 0), 1, 6)]) }),
@@ -91,8 +101,8 @@ export function build(s: Sk, view: PaintView, around: Around = {}): Clay {
   c.bare = /^(sweep|fx)/;
   gown(c, M, s, hang);
   trunk(c, M, s);
-  head(c, M, s);
-  for (const p of hang.plumes) { if (around.shed && p.wing && ((Number(p.name.match(/\d+/)?.[0] ?? 0) * 7) % 10) / 10 < around.shed) continue; feather(c, p.name, p.near ? M.near : p.down ? M.down : M.vane, p.line, p.up, p.wide, { fold: 0.2 }); }
+  head(c, M, s, R as readonly V3[]);
+  for (const p of hang.plumes) { if (around.shed && p.wing && ((Number(p.name.match(/\d+/)?.[0] ?? 0) * 7) % 10) / 10 < around.shed) continue; feather(c, p.name, p.near ? M.near : p.down ? M.down : M.vane, p.line, p.up, p.wide, { fold: 0.12 }); }
   mantle(c, M, s);
   for (const S of ['L', 'R'] as const) {
     const a = s[S], m = { skin: M.skin, steel: M.cuff, down: M.down };
@@ -105,7 +115,24 @@ export function build(s: Sk, view: PaintView, around: Around = {}): Clay {
 }
 export function paintRaven(q: Pose, side: string, around: Around = {}, size = CANVAS, rim: string | null = FRIEND_RIM): Frame {
   const s = solve(q), view = VIEW[side], c = build(s, view, around);
-  return { s, drawn: paint(c, { view, ...size }, [], { cold: { from: norm([0.5, 0.58, -0.64]), k: 1, tall: 96 } }, rim) };
+  return { s, drawn: paint(c, { view, ...size }, faced(s, viewOf(view).rows as readonly V3[]), { cold: { from: norm([0.5, 0.58, -0.64]), k: 1, tall: 96 } }, rim) };
+}
+
+/** HER FACE, dot by dot, as it was laid for the picture that was picked: black round the eyes, drawn out to the temples, two thin cold lights, a white cheek that goes to violet away from the light. One for each way she looks: into the eye, a little
+ * aside and straight aside, to either hand (`x`, `y`: the letter on the middle of her head). */
+const FACE = { w: '#fcfafb', a: '#e4e0ec', b: '#b9b4d0', c: '#807aa8', d: '#4a4476', k: '#15162e', h: '#0c0e1c', E: '#e2ffff', F: '#4ad4e8', m: '#6c6a98' };
+const FACES: readonly (readonly [number, number, string])[] = [
+  [6, 4, 'dcchhhhcchhh/cbbbhhbbcchh/baaabhabbckh/baaaabaabkkh/kkaakkkkkbch/kEkwkEEFkcch/bkawakkkbcdh/awwwbaabccdh/wwwwbaabccdh/wwbkaabbcddh/.waaaabccdh./.wmmmbbcddh./.awabbccdh../..wabccddh../..bbcdd.....'],
+  [8, 7, '...hhhhhhhh/....bhhhhhh/...babhhhhh/..baabbchhh/..akkkkkchh/..wkEEFkkkh/.wwakkkbcdh/wwwwabbccdh/wwwwwabbcdh/.kwwaabccdh/.mmmabbcddh/.waaabccdhh/.wwabbcddh./..aabccdh../...bccdd...'],
+  [5, 4, 'hhhhhhhhhhh/hcbhhhhhbch/hbaabhbabbh/hbaaabaabbh/hkkkkakkkkh/hkEEkakEEkh/hakkkwkkkbh/hawwawabbch/hawwawwabch/.bawwkkabc./.baammmbbc./..baaabbc../..cbaabbc../...cbbcc...'],
+  [5, 4, 'hhhcchhhhccd/hhccabhhbbcc/hkbaaahbabbc/hkbaaaaaabbc/hcakkkkkabkk/hcakFEEkakEk/hbaakkkawbkc/hbaawwaawabb/hbaawwaaabab/hcaawwaakbbc/.cbawwaaabb./.dcbaaammmc./..dcbaaabbc./...dcbaaab../.....ccbb...'],
+  [2, 7, 'hhhhhhhh.../hhhhhhb..../hhhhhbab.../hhhcbaaab../hhckkkkka../hkkkFEEkb../hcbakkkaab./hcbaawwaabb/hcbaawwaaab/hdbaawwabk./hdcbaaammm./hhdcbaaab../.hdcbaaaab./..hdcbaab../...ddccb...'],
+];
+function faced(s: Sk, R: readonly V3[]): Stamp[] {
+  const r = looks(s, R), up = dot(R[1], s.face[2]);
+  if (Math.abs(r) > 100 || up > -0.55) return [];
+  const [x, y, rows] = FACES[r > 52 ? 1 : r > 14 ? 0 : r > -14 ? 2 : r > -52 ? 3 : 4];
+  return [{ on: s.head, x, y, rows: rows.split('/'), ink: FACE, over: /^(face|nose|hair)$/, kin: 'plumage' }];
 }
 
 /** HER ROBE: ridge and valley by turns, deeper toward the hem; closed below by the dark inside of it. */
@@ -119,61 +146,58 @@ function trunk(c: Clay, M: Record<string, number>, s: Sk): void {
   const [f, l, u] = s.trunk, hf = s.hips[0], hl = s.hips[1], rows: [V3, V3, V3, number, number, number][] = [
     [at3(s.hip, s.hips[2], -2), hf, hl, 6.2, 6.8, 7.2], [at3(s.hip, s.hips[2], 3), hf, hl, 5.6, 6.0, 6.9], [s.waist, norm(add(f, hf)), norm(add(l, hl)), 4.4, 4.4, 5.0], [lerp3(s.waist, s.chest, 0.55), f, l, 5.0, 4.8, 5.8], [s.chest, f, l, 5.6, 5.2, 7.0], [at3(s.chest, u, 4), f, l, 4.6, 4.8, 7.4], [at3(s.neck, u, -1), f, l, 2.8, 3.2, 4.2]];
   c.skin('trunk', M.satin, rows.map(([p, x, y, a, b, w]) => ring(p, x, a, b, y, w, 16)), { closed: true, tag: 7 });
-  c.tube('neck', M.skin, [at3(s.neck, u, -2), lerp3(s.neck, s.head, 0.35), lerp3(s.neck, s.head, 0.7)], [2.5, 2.1, 2.3], { n: 10, steps: 5, ref: f });
+  c.tube('neck', M.collar, [at3(s.neck, u, -2), lerp3(s.neck, s.head, 0.35), lerp3(s.neck, s.head, 0.7)], [2.5, 2.1, 2.3], { n: 10, steps: 5, ref: f });
 }
 /** HER HEAD: a pale still face, black round the eyes, two thin cold lights; black hair; over her brow a raven's skull of steel; black feathers swept up and back off it; seven long thin bones. */
-const CREST: readonly (readonly [number, number, number])[] = [[127, 31, 0.95], [109, 54, 1.2], [94, 41, 1.0], [78, 70, 1.35], [62, 49, 1.05], [46, 61, 1.25], [29, 38, 1.0]];
-/** HOW FAR EACH BONE LEANS TO THE EYE OF THE FRONT LEFT (+) or from it, a dot of its length: that eye sees them as they were picked, whatever stands here; every other side sees them round her head in a half ring, some out over the beak, some back (tools/first/raven_crown.ts counts and finds). */
-export const LEANS: readonly number[] = [0.8, -0.59, -0.1, -0.29, 0.06, -0.56, 0.21];
-/** The crest as from in front it was picked (which way, how long, how thick), fixed to her head: four points of each bone. */
-export function crestAt(s: Sk, leans: readonly number[] = LEANS): V3[][] {
-  const [hf, hl, hu] = s.face, base = frame(15, -13, 0), o0 = at3([0, 0, 0], [1, 0, 0], -3.4, U, 1);
-  return CREST.map(([deg, l], i) => {
-    const put = (a: number, r: number): V3 => { const w = (Math.cos(a * D) * r) / 0.8165, root = l * 0.06, near = -3 - 0.3 * root + leans[i] * (r - root), d = near / 0.8165, p: V3 = [o0[0] + (d - w) / 2, o0[1] + (d + w) / 2, o0[2] + Math.sin(a * D) * r + near * 0.5]; return at3(at3(at3(s.head, hf, dot(p, base[0])), hl, dot(p, base[1])), hu, dot(p, base[2]) - 2); };
-    const e = deg > 90 ? 0.55 : -0.8; return [put(deg + e * 22, l * 0.06), put(deg + e * 15, l * 0.36), put(deg + e * 7, l * 0.7), put(deg, l)];
+/** HER CREST, one fan of seven bones out of the back of the skull: how far each leans to her left (degrees from straight up), how far back, how long, how thick. No two alike; the long one a little left of the middle. Since they stand back
+ * by turns one sees a fan from the side too, and none crosses her cheek. */
+const CREST: readonly (readonly [number, number, number, number])[] = [[-52, 12, 33, 0.95], [-33, 24, 50, 1.2], [-17, 8, 38, 1.0], [2, 20, 64, 1.35], [17, 40, 45, 1.05], [34, 20, 55, 1.25], [54, 38, 35, 1.0]];
+/** Her crest as it stands: four points of each bone, from its root in the skull. Each bows a little outward and up again. */
+export function crestAt(s: Sk): V3[][] {
+  const [hf, hl, hu] = s.face, root = (x: number): V3 => at3(s.head, hf, -3.6, hl, x, hu, 5.4 - Math.abs(x) * 0.5);
+  return CREST.map(([side, back, l]) => {
+    const way = (a: number, b: number): V3 => norm(at3(mul(hf, -Math.sin(b * D) * Math.cos(a * D)), hl, Math.sin(a * D), hu, Math.cos(b * D) * Math.cos(a * D))), o = root(side * 0.055), e = Math.sign(side) || 1;
+    return [at3(o, way(side, back), l * 0.05), at3(o, way(side + e * 9, back + 6), l * 0.36), at3(o, way(side + e * 5, back + 3), l * 0.7), at3(o, way(side, back), l)];
   });
 }
-function head(c: Clay, M: Record<string, number>, s: Sk): void {
-  const [hf, hl, hu] = s.face, K = 1.12, H = (f: number, l: number, u: number): V3 => at3(s.head, hf, f * K, hl, l * K, hu, u * K);
-  const row = (u: number, a: number, b: number, w: number, o: number, n = 16): V3[] => Array.from({ length: n }, (_, j) => { const t = (j / n) * Math.PI * 2, co = Math.cos(t); return H(o + co * (co > 0 ? a : b), Math.sin(t) * w, u); });
-  // (her face: small and fine, close under the brow of the skull; short nose, mouth, chin, seen in profile too)
-  const KF = 0.9, E = (f: number, l: number, v: number): V3 => at3(s.head, hf, f * KF + 0.9, hl, l * KF, hu, v * KF - 0.1), face = (v: number, a: number, b: number, w: number, o: number): V3[] => Array.from({ length: 16 }, (_, j) => { const t = (j / 16) * Math.PI * 2, co = Math.cos(t); return E(o + co * (co > 0 ? a : b), Math.sin(t) * w, v); });
-  c.skin('face', M.face, [face(-7.0, 1.3, 0.4, 1.1, 2.6), face(-6.0, 2.4, -0.8, 1.9, 2.0), face(-4.6, 2.9, -2.6, 2.7, 1.5), face(-2.6, 4.0, -3.6, 3.4, 0.7), face(-0.6, 4.3, -4.2, 3.8, 0.4), face(1.8, 4.1, -5, 4.0, 0.2), face(4.8, 3.9, -4.8, 3.8, -0.2), face(6.6, 2, -3, 2, -0.6)], { closed: true });
-  c.tube('nose', M.face, [E(4.3, 0, 1.5), E(5.6, 0, -0.4), E(6.6, 0, -1.6)], [0.5, 0.7, 0.75], { n: 6, steps: 4 });
-  for (const e of [1, -1]) {
-    c.folds('brow', M.dark, [[E(4.7, e * 0.6, 3.7), E(4.1, e * 2.3, 3.9), E(2.4, e * 4.0, 3.7)], [E(4.8, e * 0.7, 2.5), E(4.3, e * 2.3, 2.4), E(2.6, e * 4.1, 3.0)]], { steps: 4, tag: 0 });
-    const eye = (x0: number, x1: number, tag: number): void => c.quad('eye', M.eye, E(5.0 - x0 * 0.28, e * x0, 1.3), E(5.0 - x1 * 0.36, e * x1, 1.4), E(5.0 - x1 * 0.36, e * x1, 2.5), E(5.0 - x0 * 0.28, e * x0, 2.5), { tag });
-    eye(0.9, 2.3, 1); eye(2.3, 3.3, 0);
-    c.quad('brow', M.dark, E(5.0, 0, -4.2), E(4.6, e * 1.15, -4.1), E(4.7, e * 1.15, -3.3), E(5.2, 0, -3.4), { tag: 1 });
-  }
-  c.skin('hair', M.hair, ([[-8.4, 3.2, 2, 2.6, -5.4], [-5, 4.7, 2.2, 3.6, -3.8], [-1.6, 5.2, 2.5, 4.4, -2.6], [1.8, 5.4, 3.0, 5.2, -1.6], [4.4, 5.1, 4.4, 5.6, -0.8], [7, 4, 4.4, 4.8, -0.6], [8.7, 1.4, 1.8, 1.8, -1]] as const).map(([u, w, a, b, f]) => Array.from({ length: 18 }, (_, j) => { const t = (j / 18) * Math.PI * 2, co = Math.cos(t); return H(f + co * (co > 0 ? a : b), Math.sin(t) * w, u); })), { closed: true });
-  // THE SKULL OF THE RAVEN: a round brow from ear to ear, its beak hooked down before her face, an eye hole on each side
-  const dome = ([[-5.6, 4.0, 2.4, 2.4], [-4.4, 6.8, 4.5, 4.0], [-1.2, 8.5, 5.4, 4.9], [2.4, 9.0, 5.4, 4.9], [5.6, 8.4, 4.5, 4.2], [8.2, 7.0, 3.2, 3.5], [10.2, 5.0, 2.2, 2.7], [11.5, 2.6, 1.4, 1.9], [12.0, 0.4, 0.8, 1.1], [11.8, -1.5, 0.15, 0.2]] as const).map(([f, v, w, h], i, all) => {
-    const a = all[Math.max(0, i - 1)], b = all[Math.min(all.length - 1, i + 1)], t = norm([b[0] - a[0], 0, b[1] - a[1]]), nx = -t[2], nz = t[0];
-    return Array.from({ length: 18 }, (_, j) => { const q = (j / 18) * Math.PI * 2, top = Math.cos(q) * (i > 0 && i < 5 && Math.cos(q) < 0 ? 0.45 : 1); return H(f + nx * top * h, Math.sin(q) * w, v + nz * top * h); });
+/** How far she looks away from the eye in a side (degrees; 0 into the eye, + to the left of the picture), and THE SKULL'S OWN TURN: it sits on her brow so that its beak is seen beside her face, never down over it. */
+const looks = (s: Sk, R: readonly V3[]): number => Math.atan2(-dot(norm(R[0]), s.face[0]), dot(norm([R[2][0], R[2][1], 0]), s.face[0])) / D;
+const beside = (r: number): number => (Math.abs(r) >= 90 ? 0 : Math.sign(r) * (90 * (1 - (1 - Math.abs(r) / 90) ** 2) - Math.abs(r)));
+function head(c: Clay, M: Record<string, number>, s: Sk, R: readonly V3[]): void {
+  const [hf, hl, hu] = s.face, H = (f: number, l: number, u: number): V3 => at3(s.head, hf, f, hl, l, hu, u);
+  const E = (f: number, l: number, v: number): V3 => at3(s.head, hf, f + 0.4, hl, l, hu, v), face = (v: number, a: number, b: number, w: number, o: number): V3[] => Array.from({ length: 16 }, (_, j) => { const t = (j / 16) * Math.PI * 2, co = Math.cos(t); return E(o + co * (co > 0 ? a : b), Math.sin(t) * w, v); });
+  c.skin('face', M.face, [face(-7.6, 1.5, 0.6, 1.5, 2.4), face(-6.4, 2.6, 0.8, 2.6, 1.9), face(-4.6, 3.3, 2.6, 3.7, 1.3), face(-2.4, 4.2, 3.6, 4.6, 0.7), face(-0.4, 4.6, 4.2, 5.0, 0.4), face(2.0, 4.5, 5, 5.1, 0.2), face(4.8, 4.1, 4.8, 4.4, -0.2), face(6.6, 2, 3, 2.4, -0.6)], { closed: true });
+  c.tube('nose', M.face, [E(4.5, 0, 1.3), E(5.8, 0, -0.8), E(6.5, 0, -2.2)], [0.5, 0.7, 0.8], { n: 6, steps: 4 });
+  c.skin('hair', M.hair, ([[-9, 4.2, 1.2, 3.6, -4.6], [-5, 5.3, 1.8, 3.8, -3.6], [-1.6, 5.9, 2.2, 4.4, -2.6], [1.8, 6.0, 2.8, 5.2, -1.6], [4.4, 5.6, 4.2, 5.6, -0.8], [7, 4, 4.0, 4.8, -0.6], [8.4, 1.4, 1.8, 1.8, -1]] as const).map(([u, w, a, b, f]) => Array.from({ length: 18 }, (_, j) => { const t = (j / 18) * Math.PI * 2, co = Math.cos(t); return H(f + co * (co > 0 ? a : b), Math.sin(t) * w, u); })), { closed: true });
+  // THE SKULL OF THE RAVEN: low and broad over her brow, its beak long and hooked down beside her face, an eye hole on each side
+  const r = looks(s, R), t0 = beside(r), bf = turn(hf, hu, -t0), bl = turn(hl, hu, -t0), B = (f: number, l: number, u: number): V3 => at3(s.head, bf, f, bl, l, hu, u), k = sm((Math.abs(r) - 4) / 26), low = (x: number): number => mixn(0.35, 1, k) * x;
+  const dome = ([[-6.6, 4.6, 2.6, 2.2], [-5.2, 7.0, 4.7, 3.6], [-1.6, 8.6, 5.7, 4.5], [2.4, 9.0, 5.6, 4.5], [5.8, 8.3, 4.6, 4.1], [8.6, 6.7, 3.3, 3.5], [10.7, 4.3, 2.3, 2.8], [12.0, 1.4, 1.5, 2.0], [12.5, -1.4, 0.8, 1.1], [12.3, -3.2, 0.15, 0.2]] as const).map(([f, v0, w, h], i, all) => {
+    const a = all[Math.max(0, i - 1)], b = all[Math.min(all.length - 1, i + 1)], t = norm([b[0] - a[0], 0, b[1] - a[1]]), nx = -t[2], nz = t[0], v = i > 4 ? 8.3 - low(8.3 - v0) : v0;
+    return Array.from({ length: 18 }, (_, j) => { const q = (j / 18) * Math.PI * 2, top = Math.cos(q) * (i > 0 && i < 5 && Math.cos(q) < 0 ? 0.4 : 1); return B(f + nx * top * h, Math.sin(q) * w, v + nz * top * h); });
   });
   c.skin('helm', M.helm, dome, { closed: true });
-  for (const e of [1, -1]) c.lump('helm', M.helm, H(4.4, e * 4.5, 10.4), hf, 1.9, hu, 1.5, mul(hl, e), 1.5, { n: 8, up: 4, tag: 9 });
-  // the feathers swept back off it, from her brow's sides up and round behind
-  ([[58, 0.14, 13], [38, 0.45, 19], [18, 0.6, 22], [-6, 0.7, 21], [-28, 0.7, 15], [-50, 0.6, 9]] as const).forEach(([up, out, long], i) => { for (const e of [1, -1]) {
-    const d = norm(at3(mul(hf, -Math.cos(up * D)), hl, e * out * 1.25, hu, Math.sin(up * D))), r = H(-1.4 - 0.5 * i, e * (1.6 + 2.6 * Math.sin(((i + 1) / 7) * Math.PI)), 8.6 - i * 2.5);
-    feather(c, `plume${e > 0 ? 'L' : 'R'}${i}`, i % 2 ? M.vane : M.plume, [r, at3(r, d, long * 0.5, hu, 1.2), at3(r, d, long)], norm(at3(mul(hl, e), hu, 0.4)), 2.5, { steps: 8 });
-    feather(c, `plume${e > 0 ? 'L' : 'R'}i${i}`, M.plume, [at3(r, hf, -1), at3(at3(r, hf, -1), d, long * 0.55), at3(at3(r, hf, -1), norm(add(d, mul(hl, -e * 0.3))), long * 1.1)], norm(at3(mul(hl, e), hf, -0.5)), 2.4, { steps: 8 });
+  for (const e of [1, -1]) c.lump('helm', M.helm, B(3.4, e * 4.7, 10.4), bf, 1.7, hu, 1.4, mul(bl, e), 1.5, { n: 8, up: 4, tag: 9 });
+  // the feathers swept back off it, from her brow's sides up and round behind: two rows, the inner ones shorter
+  ([[74, 0.3, 13], [50, 0.5, 17], [26, 0.62, 19], [2, 0.7, 19], [-22, 0.72, 15], [-46, 0.6, 11]] as const).forEach(([up, out, long], i) => { for (const e of [1, -1]) {
+    const d = norm(at3(mul(hf, -Math.cos(up * D)), hl, e * out, hu, Math.sin(up * D))), r0 = H(-1.6 - 0.5 * i, e * (1.8 + 2.8 * Math.sin(((i + 1) / 7) * Math.PI)), 8.0 - i * 2.3);
+    feather(c, `plume${e > 0 ? 'L' : 'R'}${i}`, M.plume, [r0, at3(r0, d, long * 0.5, hu, 1.0), at3(r0, d, long)], norm(at3(mul(hl, e), hu, 0.4)), 3.0, { steps: 8, face: 0.9 });
   } });
-  // THE CREST (the small one out over her beak fuller at its end, or nothing but its dark line is left where her head turns)
   const bones = crestAt(s);
-  CREST.forEach(([, , r], i) => c.tube(`crest${i}`, M.bone, bones[i], i ? [r * 1.5, r * 1.2, r * 0.85, 0.1] : [r * 1.5, r * 1.35, r * 1.15, 0.6], { n: 7, steps: 20, bump: (t) => (Math.abs(t - 0.44) < 0.04 ? 0.5 : 0) }));
+  CREST.forEach(([, , , r1], i) => c.tube(`crest${i}`, M.bone, bones[i], [r1 * 1.35, r1 * 1.15, r1 * 0.85, 0.1], { n: 7, steps: 20, bump: (t) => (Math.abs(t - 0.44) < 0.04 ? 0.5 : 0) }));
 }
-/** Her shoulders and breast: three rows of broad short feathers, each over the next, down to her waist before and behind; close round her neck a standing collar, dark behind the pale face. */
+/** HER BODICE AND MANTLE: three short rows of feathers close round her, each over the next, from her collar to a point under her waist; her shoulders are free of it, the arms come bare out of it. Round her neck a standing collar, black
+ * behind the pale face and closed under the chin. */
 function mantle(c: Clay, M: Record<string, number>, s: Sk): void {
-  const [f, l, u] = s.trunk, rows = [[11, 53, 5.4, 6.4, 11, 4.0, 0.1], [11, 58, 5.8, 7.6, 10.5, 4.0, 0.2], [12, 62.6, 8.2, 13.0, 10.5, 4.3, 0.42], [10, 65.4, 4.6, 8.4, 8.5, 3.8, 0.8]] as const;
-  rows.forEach(([n, z, a, w, long, wide, out], r) => { for (let i = 0; i < n; i++) {
-    const g = ((i + (r % 2) * 0.5) / n) * 2 * Math.PI, co = Math.cos(g), si = Math.sin(g), up = z - 64.4, c0 = at3(up < -7 ? lerp3(s.chest, s.waist, clamp((-7 - up) / 7.8)) : at3(s.neck, u, up), f, co * a, l, si * w), d = norm(at3(mul(f, co), l, si)), way = norm(at3(mul(u, -1), d, out + 0.25 * (r === 2 ? Math.abs(si) : 0)));
-    feather(c, `cape${r}${i}`, r > 1 || (i + r) % 2 ? M.vane : M.down, [at3(c0, d, 0.5), at3(at3(c0, d, 1.6), way, long * 0.5), at3(at3(c0, d, 1.2), way, long)], d, wide, { steps: 6, fold: 0.2 });
+  const [f, l, u] = s.trunk, rows = [[7, 53.4, 5.0, 5.6, 10.5, 3.8, 0.02], [7, 58.2, 5.7, 6.8, 11, 4.1, 0.05], [7, 63.2, 5.2, 7.8, 10.5, 4.3, 0.2]] as const;
+  rows.forEach(([n, z, a, w, long0, wide, out], r) => { for (let i = 0; i < n; i++) {
+    const g = ((i + (r % 2) * 0.5) / n) * 2 * Math.PI, co = Math.cos(g), si = Math.sin(g), up = z - 64.4, c0 = at3(up < -7 ? lerp3(s.chest, s.waist, clamp((-7 - up) / 7.8)) : at3(s.neck, u, up), f, co * a, l, si * w), d = norm(at3(mul(f, co), l, si)), way = norm(at3(at3(mul(u, -1), d, out), l, -si * 0.12)), long = long0 * (r === 2 ? 1 - 0.45 * Math.abs(si) ** 3 : 1) * (r ? 1 : 0.8 + 0.35 * Math.max(0, co));
+    feather(c, `cape${r}${i}`, M.vane, [at3(c0, d, 0.4), at3(at3(c0, d, 1.2), way, long * 0.5), at3(at3(c0, d, 0.9), way, long)], d, wide, { steps: 6, fold: 0.16, face: 0.3, short: true, shape: [0.8, 0.95, 1, 1, 0.9, 0.7, 0.4, 0.04] });
   } });
+  // (over her left shoulder, whose arm hangs under the cloak, three more; where that arm is out they lie back on her)
+  const out = armOut(s); for (let i = 0; i < 4; i++) { const g = (38 + i * 34 + 46 * out) * D, d = norm(at3(mul(f, Math.cos(g)), l, Math.sin(g))), o = at3(at3(at3(s.neck, u, -0.6), d, 3.5), l, 1.2), way = norm(at3(mul(d, 0.75 * (1 - 0.4 * out)), u, -0.62)); feather(c, `cape3${i}`, M.vane, [o, at3(at3(o, way, 6), u, 0.9), at3(at3(o, way, 13), u, -2.6)], norm(add(d, u)), 4.4, { steps: 6, fold: 0.16, face: 0.3, short: true, shape: [0.7, 0.95, 1, 1, 0.9, 0.7, 0.4, 0.04] }); }
   for (let i = 0; i < 15; i++) {
-    const k = (i - 7) / 7, g = (180 + k * 138) * D, d = at3(mul(f, Math.cos(g)), l, Math.sin(g) * 1.25), o = at3(at3(s.neck, d, 3.4), u, -2.5), long = 13.5 - Math.abs(k) ** 1.6 * 8.5;
-    feather(c, `collar${i}`, M.collar, [o, at3(at3(o, u, long * 0.5), d, 2.4), at3(at3(o, u, long), d, 3.6 + Math.abs(k) * 1.5)], mul(d, -1), 2.9, { steps: 6 });
+    const k = (i - 7) / 7, g = (180 + k * 168) * D, d = at3(mul(f, Math.cos(g)), l, Math.sin(g) * 1.25), o = at3(at3(s.neck, d, 3.6), u, -2.5), long = 13 - Math.abs(k) ** 1.5 * 8.5;
+    feather(c, `collar${i}`, M.collar, [o, at3(at3(o, u, long * 0.5), d, 2.0), at3(at3(o, u, long), d, 3.0 + Math.abs(k) * 1.5)], mul(d, -1), 3.1, { steps: 6, face: 0, shingle: 0 });
   }
 }
 export function scythe(c: Clay, M: Record<string, number>, s: Scythe): void {
