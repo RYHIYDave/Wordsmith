@@ -1,0 +1,13 @@
+# Uniques for the six new heroes: the ideas (lane: design; text only, no code, no pictures, no import)
+
+THE OWNER'S WORDS: “Oh Friday we need uniques for the new heroes”. None of today's unique items is made for the Necromancer, the Assassin, the Cannoneer, the Gladiator, the Cleric or the Spellslinger.
+WANTED IN THE END for each of the six: three unique weapons and two pieces of gear only that hero can wear. First the owner taps what he likes, one hero at a time.
+
+YOUR JOB: for EACH hero EIGHT weapons and FOUR pieces of gear to choose from, in docs/audit/2027-01-02/uniques/<hero>.md, each:
+- a name (one to three words; they do not all begin with "The", not two alike in the whole game: compare with godot/assets/loot/unique/*.json and uniques.gd);
+- ONE sentence of at most 24 words that says what happens, by name and with its number, in metres and seconds;
+- under it, for the builder only: which of the hero's own moves it changes, what one SEES, which talents and words it makes strong, what it is weak in, and how near it stands to an existing unique or talent.
+RULES: a weapon keeps its weapon's own moves and changes ONE of them in a way one can see at a glance. It should make a player want to build a hero round it: a new way to play, not "25% more damage". No two of a hero's eight for the same build. At least two of the eight for a hero's hook: Necromancer: her dead and her ravens; Assassin: waiting still, then sudden, out of the shadow; Cannoneer: recoil, barrel, belly flop; Gladiator: the crowd's favor and the weapons it throws; Cleric: flail, ward and the payback for blows taken; Spellslinger: six shots, the last one bigger, the reload, gunkata.
+NEVER: anything that throws enemies about for no reason (hits do not move enemies unless the item says so), new ground slams or leaps, knockback on the hero, burning words on a weapon, crosses or religious signs, a thing of modern times, clever wordplay instead of a clear sentence, "it" or "these" without a name. The Ranger's animals are gone: nothing with pets but the Necromancer's dead and ravens.
+READ: the heroes as they are NOW on main (godot/scripts/heroes/, heroes/big/, first/*_kit.gd, godot/assets/talents.json) and docs/audit/2026-12-30/queue/hero_attacks.md on claude/happy-shannon-jfjx0w; gladiator_kit.gd; uniques.gd and unique_texts.gd for how the other heroes' uniques read and how strong they are.
+Check each idea yourself against three questions before it stays: does it fit the hero? would it look very cool? does it change how one plays? Throw out what fails one. Push all six files, message. Then STOP: no building before the owner has tapped.
