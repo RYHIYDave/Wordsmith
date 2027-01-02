@@ -135,8 +135,9 @@ func _hers(a, list: int, i: int) -> Array:
 			return [_tap["n"], next]
 	if not _off.is_empty():
 		if not _moving():
+			# (she ran on out of a blow and stops: her iron swings out as after any run)
 			_off = {}
-			return []
+			return _settles(what)
 		if not _off.has("far"):
 			var j := int((kit._clock - float(_off["at"])) * 30.0 + 0.01)
 			if j < int(lists[_off["n"]]["n"]):

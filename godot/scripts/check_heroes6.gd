@@ -1006,7 +1006,10 @@ func _rules_cleric() -> void:
 		had = [_hit(a), _hit(s), _hit(far)]
 		if b == 1:
 			_line(a.still_t > 0.0 and _near(a.still_k, 0.3), "the low one slows by %.0f%%" % (a.still_k * 100))
-	_line(_near(got[0][0], 1.1) and _near(got[0][1], 1.1) and _near(got[1][0], 0.9) and _near(got[2][0], 1.7) and got[2][1] == 0.0 and _near(got[2][2], 1.7) and got[0][2] == 0.0, "TAP: before her, beside her, 3.4 tiles off: %s" % [got])
+	# (drawn new, first/cleric_kit.gd: each blow a step on, the wide swing, the shove no wider than her shield is drawn, and all the way round)
+	var anew: bool = preload("res://scripts/first/first.gd").on("cleric")
+	var right: bool = _near(got[0][0], 1.1) and _near(got[0][1], 1.1) and _near(got[1][0], 0.9) and got[1][1] == 0.0 and got[2].all(func(x): return _near(x, 1.7)) if anew else _near(got[0][0], 1.1) and _near(got[0][1], 1.1) and _near(got[1][0], 0.9) and _near(got[2][0], 1.7) and got[2][1] == 0.0 and _near(got[2][2], 1.7) and got[0][2] == 0.0
+	_line(right, "TAP: before her, beside her, 3.4 tiles off: %s" % [got])
 	await _fresh()
 	a = _foe(Vector2(1.8, 0))
 	K.hold_auto = true

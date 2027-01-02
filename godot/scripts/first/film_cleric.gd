@@ -181,7 +181,7 @@ func _gives_way() -> void:
 	var way := _w(1, 0.4)
 	var name_ := func() -> String: return str(h.first.now.get("name", "")) if h.first != null else ""
 	var bad := 0
-	for what in ["a tap", "a hold", "a roll", "a step", "Judgement", "nothing", "home from a tap"]:
+	for what in ["a tap", "a hold", "a roll", "a step", "Judgement", "nothing", "home from a tap", "out of a tap into a run"]:
 		await _cut(room)
 		h.kit.attack = {}
 		h.kit._rest = 9.0
@@ -204,7 +204,19 @@ func _gives_way() -> void:
 			h.auto_dir = _on_screen(way)
 			await _play(0.5)
 			h.auto_dir = Vector2.ZERO
-		if what in ["nothing", "home from a tap"]:
+		if what == "out of a tap into a run":
+			# (the run begun in the blow, then the stop)
+			h.auto_dir = Vector2.ZERO
+			await _play(0.3)
+			h.touch_aim = {0: h.world + way * 1.6}
+			h.auto_attack = true
+			await _play(0.15)
+			h.auto_attack = false
+			h.touch_aim = {}
+			h.auto_dir = _on_screen(way)
+			await _play(1.6, note)
+			h.auto_dir = Vector2.ZERO
+		if what in ["nothing", "home from a tap", "out of a tap into a run"]:
 			await _play(4.0, note)
 			print("SHOWN %s: %s" % [what, ", ".join(seen.map(func(q): return "%s %d-%d (%d)" % q))])
 			bad += 0 if seen.any(func(q): return q[0] == "settle" and q[2] >= 34) and seen[-1][0] == "stand" else 1
