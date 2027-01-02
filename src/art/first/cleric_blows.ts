@@ -95,13 +95,13 @@ export function nowOf(n: typeof HOME, gone = 0, wind: V3 = nothing): Now {
 }
 /** (the elbow's swing in some keys, found by tools/first/cleric_elbows.ts) */
 export const ELBOWS: Record<string, Record<number, number>> = {
-  tap1: {3:75,4:15,5:75,6:30,7:-35,9:-50,10:-70,11:50},
-  tap2: {2:-20,3:75,4:15},
-  tap3: {2:75,3:75,4:0,8:15},
-  big_go0: {2:-70,3:-50,4:15},
-  big_go1: {0:-70,1:30,2:-70,3:-50,4:15},
-  big_go2: {2:-70,3:-50,4:15},
-  big_go3: {2:-70,3:-50,4:15},
+  tap1: {3:75,4:15,5:75,6:15,7:-50,9:-70,10:-50,11:75},
+  tap2: {},
+  tap3: {2:75,3:50},
+  big_go0: {2:-70,3:-35},
+  big_go1: {0:-70,1:50,2:-70,3:-35},
+  big_go2: {2:-70,3:-35},
+  big_go3: {2:-70,3:-35},
 };
 export function keyed(name: string, keys: readonly Key[], more: Partial<Move> = {}): Move {
   const K = whole(keys), T = K.map((k) => k.f), _ = Object.entries(ELBOWS[name] ?? {}).forEach(([i, v]) => { K[Number(i)] = { ...K[Number(i)], re: v }; }), C = new Map<string, ((f: number) => number)[]>();
@@ -128,77 +128,79 @@ export function keyed(name: string, keys: readonly Key[], more: Partial<Move> = 
 
 // --- HER THREE ------------------------------------------------------------------------------------------------------------------------------------------
 /** The picture a blow lands in; the one the next takes over from; how far a blow carries her (the game's own step, a third of a tile), and in which pictures. */
-export const HIT = 10, NEXT = 35, END = 31, STEP = 13;
+export const HIT = 10, NEXT = 35, END = 31;
+/** SHE MARCHES INTO THEM: how far each of the three carries her, dots: her right foot goes with the flail; the left is drawn up and the right shoots out again under the shove (the longest); then once round, left foot, right foot. The foot comes down before the blow does. */
+export const STEPS: Record<string, number> = { tap1: 20, tap2: 34, tap3: 34 };
 /** HER WEAPON IS SLOW: between a blow and the next lie some 25 pictures, and she does not stand up between them. What the keys of the first two say from picture 13 to 19 is drawn out over that: the iron
  *  swings on, slower and slower, she gathers herself under it. After it, nothing following, home. */
 export const slowly = (keys: readonly Key[]): Key[] => keys.map((k) => ({ ...k, f: k.f <= 13 ? k.f : k.f <= 19 ? 13 + ((k.f - 13) * 22) / 6 : Math.round(35 + (k.f - 19) * 1.1) }));
 /** The picture each of them is left at for the next, or for her run. */
 export const LEFT: Record<string, number> = { tap1: NEXT, tap2: NEXT, tap3: 19 };
 /** (how far the game has carried her since a blow began) */
-const on = (f: number): number => STEP * soft((f - 6.6) / 4.4);
-const S = STEP;
+const on = (n: string) => (f: number): number => STEPS[n] * soft((f - 5.8) / 4.4);
+const S1 = STEPS.tap1, S2 = STEPS.tap2, S3 = STEPS.tap3;
 /** She stands again, `x` farther on. */
 const home = (f: number, x: number, turns = 0): Key => ({ ...HOME, f, spin: turns, hip: [HOME.hip[0] + x, HOME.hip[1], HOME.hip[2], HOME.hip[3], 0, HOME.hip[5]], lf: [5 + x, 13, 0, 0, 34 + turns, 34 + turns], rf: [-3 + x, -6, 0, 0, -46 + turns, -40 + turns] });
 export const ONE: Key[] = [
   { ...HOME },
-  { f: 2.2, hip: [-4, -5, -5, -32, -1, 2], up: [-4, 0, 0], face: [10, 3], l: [27, 14, 43], r: [-10, -25, 42], lf: [6, 11, 0, 8, 22, 24], rf: [-5, -7, 0, 0, -54, -44], h: [-112, 4], c: [-92, -46], hangs: 0.2 },
+  { f: 2.2, hip: [-1, -2, -6, -34, 0, 1], up: [-4, 0, 0], face: [10, 3], l: [27, 14, 43], r: [-10, -25, 42], lf: [5, 12, 0, 0, 26, 26], rf: [0, -6, 2, 6, -46, -38], h: [-112, 4], c: [-92, -46], hangs: 0.2 },
   // (hips first, then the chest; the head of the flail swings out behind her and up)
-  { f: 4.4, hip: [-9, -6, -8, -50, -4, 0], up: [-24, -3, -3], face: [26, 5], l: [27, 13, 40], r: [-20, -21, 47], lf: [12, 9, 2, 0, 14, 16], rf: [-7, -7, 0, 0, -66, -50], h: [-142, -8], c: [-134, -26], hangs: 0 },
+  { f: 4.4, hip: [0, 1, -10, -52, -2, 0], up: [-24, -3, -3], face: [26, 5], l: [27, 13, 40], r: [-20, -21, 47], lf: [5, 11, 0, 0, 22, 22], rf: [10, -8, 6, 8, -30, -22], h: [-142, -8], c: [-134, -26], hangs: 0 },
   // TOP: wound the other way, her weight on the back leg, the head at the whole length of its chain behind her
-  { f: 7.6, hip: [-18, -6, -12, -64, -10, -3], up: [-40, -6, -6], face: [42, 8], l: [27, 11, 37], r: [-24, -17, 43], lf: [20, 7, 5, -8, 8, 12], rf: [-8, -7, 0, 0, -72, -54], h: [-166, -12], c: [-168, -16] },
-  { f: 9, hip: [-1, -3, -12, -20, 4, -1], up: [-38, 2, 2], face: [24, 6], l: [25, 12, 33], r: [-10, -29, 47], lf: [36, 7, 2, -8, 8, 12], rf: [-8, -6, 0, 26, -52, -36], h: [-98, -6], c: [-148, -12] },
+  { f: 7.6, hip: [2, 1, -14, -64, -6, -2], up: [-40, -6, -6], face: [42, 8], l: [27, 11, 37], r: [-24, -17, 43], lf: [5, 10, 0, 6, 20, 20], rf: [32, -9, 7, -8, -16, -10], h: [-166, -12], c: [-168, -16] },
+  { f: 9, hip: [16, 0, -15, -22, 6, -1], up: [-38, 2, 2], face: [24, 6], l: [25, 12, 33], r: [-10, -29, 47], lf: [4, 9, 0, 34, 22, 20], rf: [47, -9, 0, -6, -12, -12], h: [-98, -6], c: [-148, -12] },
   // THE HIT: fist, haft, chain, head, one line, dead ahead, at the height of her shoulders; the hips are past it already
-  { f: 10, hip: [19, 1, -14, 40, 17, -4], up: [34, 8, -4], face: [-12, 6], l: [19, 18, 31], r: [27, -9, 52], lf: [40, 8, 0, 0, 14, 14], rf: [-8, -5, 0, 50, -22, -14], h: [-2, 3], c: [-8, 1] },
-  { f: 11.3, hip: [21, -1, -14, 58, 14, 1], up: [42, 8, 2], face: [-22, 6], l: [18, 19, 31], r: [24, 13, 49], lf: [40, 8, 0, 0, 22, 20], rf: [-7, -4, 0, 54, -8, -4], h: [46, 4], c: [58, 2] },
-  { f: 13, hip: [20, -4, -13, 68, 9, 7], up: [44, 7, 6], face: [-24, 6], l: [18, 18, 33], r: [12, 24, 49], lf: [40, 8, 0, 0, 28, 24], rf: [-4, -3, 0, 52, 4, 4], h: [92, 16], c: [108, 20] },
-  { f: 15.5, hip: [16, -5, -12, 72, 4, 9], up: [42, 5, 7], face: [-20, 5], l: [19, 17, 36], r: [1, 24, 53], lf: [40, 8, 0, 0, 32, 28], rf: [-1, -2, 0, 46, 6, 6], h: [124, 30], c: [140, 32] },
-  { f: 19, hip: [14, -5, -11, 62, 2, 8], up: [34, 5, 5], face: [-14, 5], l: [21, 16, 39], r: [-4, 18, 60], lf: [40, 8, 0, 0, 32, 28], rf: [2, -2, 0, 36, 0, 0], h: [150, 36], c: [164, 32] },
+  { f: 10, hip: [26, 1, -16, 40, 18, -3], up: [34, 8, -4], face: [-12, 6], l: [19, 18, 31], r: [27, -9, 52], lf: [4, 8, 0, 54, 24, 22], rf: [48, -9, 0, 0, -10, -12], h: [-2, 3], c: [-8, 1] },
+  { f: 11.3, hip: [29, -1, -16, 58, 15, 2], up: [42, 8, 2], face: [-22, 6], l: [18, 19, 31], r: [24, 13, 49], lf: [5, 8, 0, 58, 24, 20], rf: [48, -9, 0, 0, -6, -8], h: [46, 4], c: [58, 2] },
+  { f: 13, hip: [29, -3, -15, 68, 9, 7], up: [44, 7, 6], face: [-24, 6], l: [18, 18, 33], r: [12, 24, 49], lf: [8, 8, 0, 56, 26, 22], rf: [48, -9, 0, 0, -2, -4], h: [92, 16], c: [108, 20] },
+  { f: 15.5, hip: [29, -3, -13, 70, 5, 8], up: [42, 5, 7], face: [-20, 5], l: [19, 17, 36], r: [1, 24, 53], lf: [16, 8, 0, 44, 30, 26], rf: [48, -9, 0, 0, 2, 0], h: [124, 30], c: [140, 32] },
+  { f: 19, hip: [30, -3, -11, 60, 3, 7], up: [34, 5, 5], face: [-14, 5], l: [21, 16, 39], r: [-4, 18, 60], lf: [22, 9, 0, 30, 32, 28], rf: [48, -9, 0, 0, 4, 2], h: [150, 36], c: [164, 32] },
   // (nothing follows: it swings on over her shoulder and down at her right side, and she steps up over her feet)
-  { f: 23, hip: [13, -4, -7, 30, 1, 3], up: [22, 3, 1], face: [-4, 4], l: [24, 15, 42], r: [2, -4, 64], lf: [26, 11, 0, 0, 32, 30], rf: [4, -4, 0, 12, -24, -20], h: [214, 44], c: [214, 20], hangs: 0 },
-  { f: 27, hip: [12.6, -4, -4.6, -4, 0, 3], up: [16, 1, -3], face: [2, 4], l: [26, 14, 44.5], r: [0, -22, 50], lf: [18, 13, 0, 0, 34, 34], rf: [10, -6, 0, 0, -42, -36], h: [272, 48], c: [262, -30], hangs: 0.6 },
-  { ...home(END, S), h: [294, 34], c: [290, -60] },
+  { f: 23, hip: [25, -4, -7, 30, 1, 3], up: [22, 3, 1], face: [-4, 4], l: [24, 15, 42], r: [2, -4, 64], lf: [26, 12, 0, 8, 32, 30], rf: [42, -8, 2, 0, -16, -14], h: [214, 44], c: [214, 20], hangs: 0 },
+  { f: 27, hip: [20, -4, -4.6, -4, 0, 3], up: [16, 1, -3], face: [2, 4], l: [26, 14, 44.5], r: [0, -22, 50], lf: [25, 13, 0, 0, 34, 34], rf: [22, -6, 0, 0, -42, -36], h: [272, 48], c: [262, -30], hangs: 0.6 },
+  { ...home(END, S1), h: [294, 34], c: [290, -60] },
 ];
 export const TWO: Key[] = [
-  { f: 0, hip: [14 - S, -5, -11, 62, 2, 8], up: [34, 5, 5], face: [-14, 5], l: [21, 16, 39], r: [-4, 18, 60], lf: [40 - S, 8, 0, 0, 32, 28], rf: [2 - S, -2, 0, 36, 0, 0], h: [150, 36], c: [164, 32], hangs: 0 },
+  { f: 0, hip: [30 - S1, -3, -11, 60, 3, 7], up: [34, 5, 5], face: [-14, 5], l: [21, 16, 39], r: [-4, 18, 60], lf: [22 - S1, 9, 0, 30, 32, 28], rf: [48 - S1, -9, 0, 0, 4, 2], h: [150, 36], c: [164, 32], hangs: 0 },
   // (the shield is drawn in to her breast, the shoulder goes down behind it; the head goes on round behind her to her right)
-  { f: 2.6, hip: [-4, -4, -12, 34, 2, 3], up: [18, 9, 2], face: [-6, 6], l: [20, 13, 41], r: [-10, 0, 54], lf: [25, 9, 0, 0, 24, 22], rf: [-10, -4, 0, 12, -18, -16], h: [166, 14], c: [172, 10], grown: 0.04 },
-  { f: 5, hip: [-10, -3, -15, 6, 2, 0], up: [-6, 15, 0, 8, 0.4], face: [4, 10], l: [18, 10, 40], r: [-17, -16, 45], lf: [22, 9, 2, 0, 12, 14], rf: [-14, -6, 0, 0, -44, -34], h: [178, -8], c: [180, -14], grown: 0.08, bright: 1 },
+  { f: 2.6, hip: [16, -3, -13, 34, 3, 3], up: [18, 9, 2], face: [-6, 6], l: [20, 13, 41], r: [-10, 0, 54], lf: [14, 9, 4, 12, 24, 22], rf: [28, -9, 0, 0, -4, -6], h: [166, 14], c: [172, 10], grown: 0.04 },
+  { f: 5, hip: [20, -3, -18, 6, 2, 0], up: [-6, 15, 0, 8, 0.4], face: [4, 10], l: [18, 10, 40], r: [-17, -16, 45], lf: [25, 9, 0, 0, 22, 20], rf: [28, -9, 0, 6, -8, -10], h: [178, -8], c: [180, -14], grown: 0.08, bright: 1 },
   // TOP: as small as she can make herself behind it, all her weight on the back leg
-  { f: 7.6, hip: [-19, -3, -18.5, -6, 0, 0], up: [-16, 22, 0, 12, 0.6], face: [10, 14], l: [15, 9, 38], r: [-20, -20, 39], lf: [22, 8, 5, -6, 8, 12], rf: [-16, -7, 0, 0, -52, -38], h: [182, -14], c: [184, -18], grown: 0.1, bright: 1 },
-  { f: 9, hip: [0, -2, -15, 4, 14, 0], up: [0, 14, 0, 6, 0.5], face: [2, 12], l: [24, 8, 41], r: [-22, -20, 39], lf: [44, 7, 3, -8, 6, 10], rf: [-16, -6, 0, 40, -24, -16], h: [178, -14], c: [182, -18], grown: 0.16, bright: 1 },
+  { f: 7.6, hip: [18, -3, -21, -6, 2, 0], up: [-16, 22, 0, 12, 0.6], face: [10, 14], l: [12, 9, 38], r: [-20, -20, 39], lf: [26, 9, 0, 0, 26, 22], rf: [52, -8, 9, -8, -10, -10], h: [182, -14], c: [184, -18], grown: 0.1, bright: 1 },
+  { f: 9, hip: [27, -2, -19, 4, 18, 0], up: [0, 14, 0, 6, 0.5], face: [2, 12], l: [17, 8, 41], r: [-22, -20, 39], lf: [26, 9, 0, 42, 24, 18], rf: [77, -8, 1, -10, -8, -10], h: [178, -14], c: [182, -18], grown: 0.16, bright: 1 },
   // THE SHOVE: heel, hip, back, shoulder, arm, shield: one line; haft and chain straight out behind her
-  { f: 10, hip: [27, -2, -15, 18, 27, 0], up: [14, 12, 0, 0, 0.7], face: [-6, 12], l: [45, 7, 43], r: [-17, -22, 41], lf: [50, 7, 0, 0, 6, 10], rf: [-15, -5, 0, 60, -12, -8], h: [174, -12], c: [176, -10], grown: 0.28, bright: 1.25 },
-  { f: 11.6, hip: [29, -2, -16, 20, 28, 0], up: [15, 13, 0, 0, 0.7], face: [-6, 12], l: [45.5, 7, 42], r: [-16, -22, 41.5], lf: [50, 7, 0, 0, 6, 10], rf: [-13, -5, 0, 62, -10, -6], h: [175, -9], c: [175, -5], grown: 0.24, bright: 1 },
-  { f: 14, hip: [24, -2, -15, 12, 20, 0], up: [10, 10, 0, 0, 0.3], face: [-4, 10], l: [39, 9, 42], r: [-17, -24, 42], lf: [50, 7, 0, 0, 10, 12], rf: [-8, -5, 0, 54, -14, -10], h: [184, -6], c: [186, -6], grown: 0.1, bright: 1 },
-  { f: 19, hip: [18, -3, -13, -8, 8, 0], up: [-4, 6, -1, 0, 0], face: [4, 7], l: [30, 13, 42], r: [-17, -25, 45], lf: [46, 8, 0, 0, 16, 18], rf: [4, -6, 0, 26, -36, -28], h: [205, 4], c: [208, 0], grown: 0, bright: 1 },
-  { f: 23.5, hip: [14, -4, -8, -16, 2, 2], up: [6, 3, -3], face: [4, 5], l: [27, 14, 44], r: [-10, -25, 44], lf: [30, 11, 0, 0, 26, 28], rf: [8, -6, 0, 6, -44, -36], h: [240, 12], c: [232, -28], hangs: 0.3 },
-  { f: 27.5, hip: [12.3, -4.5, -4.8, -20, 0, 3], up: [12, 1, -4], face: [3, 4], l: [26.5, 14, 45], r: [-4, -25, 40], lf: [19, 13, 0, 0, 34, 34], rf: [10, -6, 0, 0, -46, -40], h: [280, 26], c: [276, -56], hangs: 0.8 },
-  { ...home(END, S), h: [294, 34], c: [290, -60] },
+  { f: 10, hip: [56, -2, -19, 18, 31, 0], up: [14, 12, 0, 0, 0.7], face: [-6, 12], l: [49, 7, 42], r: [-17, -22, 41], lf: [26, 10, 0, 60, 20, 14], rf: [80, -8, 0, 0, -6, -8], h: [174, -12], c: [176, -10], grown: 0.28, bright: 1.25 },
+  { f: 11.6, hip: [58, -2, -20, 20, 32, 0], up: [15, 13, 0, 0, 0.7], face: [-6, 12], l: [49.5, 7, 41], r: [-16, -22, 41.5], lf: [27, 10, 0, 62, 20, 14], rf: [80, -8, 0, 0, -6, -8], h: [175, -9], c: [175, -5], grown: 0.24, bright: 1 },
+  { f: 14, hip: [57, -2, -17, 12, 22, 0], up: [10, 10, 0, 0, 0.3], face: [-4, 10], l: [39, 9, 42], r: [-17, -24, 42], lf: [32, 10, 0, 58, 22, 16], rf: [80, -8, 0, 0, -8, -10], h: [184, -6], c: [186, -6], grown: 0.1, bright: 1 },
+  { f: 19, hip: [60, -3, -13, -8, 8, 0], up: [-4, 6, -1, 0, 0], face: [4, 7], l: [30, 13, 42], r: [-17, -25, 45], lf: [56, 10, 0, 24, 28, 26], rf: [80, -8, 0, 0, -14, -14], h: [205, 4], c: [208, 0], grown: 0, bright: 1 },
+  { f: 23.5, hip: [47, -4, -8, -16, 2, 2], up: [6, 3, -3], face: [4, 5], l: [27, 14, 44], r: [-10, -25, 44], lf: [52, 12, 0, 6, 32, 32], rf: [66, -8, 2, 0, -30, -26], h: [240, 12], c: [232, -28], hangs: 0.3 },
+  { f: 27.5, hip: [35, -4.5, -4.8, -20, 0, 3], up: [12, 1, -4], face: [3, 4], l: [26.5, 14, 45], r: [-4, -25, 40], lf: [40, 13, 0, 0, 34, 34], rf: [36, -6, 0, 0, -44, -38], h: [280, 26], c: [276, -56], hangs: 0.8 },
+  { ...home(END, S2), h: [294, 34], c: [290, -60] },
 ];
 const deg = 360;
 export const THREE: Key[] = [
-  { f: 0, hip: [18 - S, -3, -13, -8, 8, 0], up: [-4, 6, -1, 0, 0], face: [4, 7], l: [30, 13, 42], r: [-17, -25, 45], lf: [46 - S, 8, 0, 0, 16, 18], rf: [4 - S, -6, 0, 26, -36, -28], h: [-155, 4], c: [-152, 0], hangs: 0, bright: 1 },
+  { f: 0, hip: [60 - S2, -3, -13, -8, 8, 0], up: [-4, 6, -1, 0, 0], face: [4, 7], l: [30, 13, 42], r: [-17, -25, 45], lf: [56 - S2, 10, 0, 24, 28, 26], rf: [80 - S2, -8, 0, 0, -14, -14], h: [-155, 4], c: [-152, 0], hangs: 0, bright: 1 },
   // (coiled to her right, both knees deep, the chain already level behind her)
-  { f: 3.2, spin: -18, hip: [-3, -4, -13, -22, 2, -2], up: [-20, 4, -4], face: [34, 7], l: [25, 13, 42], r: [-20, -22, 51], lf: [26, 7, 0, 10, 0, 4], rf: [-10, -6, 0, 0, -62, -48], h: [-150, 7], c: [-146, 4] },
-  { f: 6.2, spin: -30, hip: [-7, -4, -15, -30, -2, -4], up: [-30, 2, -7], face: [44, 8], l: [24, 13, 42], r: [-22, -21, 54], lf: [22, 7, 3, 0, 14, 16], rf: [-10, -7, 0, 0, -76, -58], h: [-136, 5], c: [-138, 4] },
+  { f: 3.2, spin: -18, hip: [28, -4, -13, -22, 2, -2], up: [-20, 4, -4], face: [34, 7], l: [25, 13, 42], r: [-20, -22, 51], lf: [23, 10, 0, 16, 18, 16], rf: [46, -8, 0, 0, -20, -18], h: [-150, 7], c: [-146, 4] },
+  { f: 6.2, spin: -30, hip: [26, -4, -15, -30, -2, -4], up: [-30, 2, -7], face: [44, 8], l: [24, 13, 42], r: [-22, -21, 54], lf: [23, 10, 0, 22, 10, 10], rf: [46, -8, 0, 0, -22, -20], h: [-136, 5], c: [-138, 4] },
   // (the hips tear her round; then the chest; then the arm; the head is still behind)
-  { f: 7.8, spin: -24, hip: [-4, -2, -14, -22, 0, -5], up: [-30, 2, -8], face: [22, 6], l: [26, 12, 43], r: [-2, -30, 54], lf: [30, 7, 0, 10, 50, 40], rf: [-10, -7, 2, 40, -40, -20], h: [-124, 4], c: [-134, 3] },
-  { f: 9, spin: 8, hip: [10, 4, -12, -4, 4, -8], up: [-20, 2, -9], face: [6, 6], l: [25, 12, 43], r: [2, -30, 55], lf: [30, 7, 0, 20, 60, 56], rf: [0, -5, 5, 30, -10, 0], h: [-104, 3], c: [-122, 2] },
+  { f: 7.8, spin: -24, hip: [31, -2, -14, -22, 0, -5], up: [-30, 2, -8], face: [22, 6], l: [26, 12, 43], r: [-2, -30, 54], lf: [24, 9, 1, 40, 24, 20], rf: [46, -8, 0, 10, 4, 2], h: [-124, 4], c: [-134, 3] },
+  { f: 9, spin: 8, hip: [40, 4, -16, -4, 4, -12], up: [-20, 2, -9], face: [6, 6], l: [25, 12, 43], r: [2, -30, 55], lf: [36, -12, 6, 24, 60, 56], rf: [46, -8, 0, 24, 50, 44], h: [-112, 3], c: [-133, 2] },
   // THE HIT: dead ahead as it goes by; she leans out against it, the chain one level line
-  { f: 10, spin: 72, hip: [20, 8, -11, 0, 4, -11], up: [-6, 2, -11], face: [-20, 5], l: [25, 12, 44], r: [9, -28, 55], lf: [30, 7, 0, 34, 100, 96], rf: [20, 4, 6, 20, 40, 50], h: [-66, 3], c: [-76, 1] },
-  { f: 11, spin: 156, hip: [25, 7, -10, 0, 3, -12], up: [0, 2, -12], face: [-24, 5], l: [25, 12, 44], r: [10, -28, 55], lf: [30, 7, 0, 44, 176, 178], rf: [40, 12, 2, 0, 136, 144], h: [-56, 3], c: [-63, 1] },
-  { f: 12, spin: 226, hip: [28, 2, -10, 0, 3, -12], up: [2, 2, -12], face: [-20, 5], l: [25, 12, 44], r: [10, -28, 55], lf: [36, -2, 6, 26, 236, 236], rf: [41, 11, 0, 14, 196, 200], h: [-54, 4], c: [-58, 2] },
-  { f: 13, spin: 274, hip: [30, -2, -10, 0, 3, -11], up: [3, 2, -11], face: [-14, 5], l: [25, 12, 44], r: [10, -28, 55], lf: [47, -12, 6, 10, 290, 290], rf: [41, 11, 0, 26, 232, 242], h: [-58, 5], c: [-62, 3] },
-  { f: 14.4, spin: 314, hip: [31, -4, -11, 0, 4, -8], up: [2, 3, -8], face: [-4, 5], l: [26, 12, 44], r: [8, -28, 54], lf: [56, 4, 2, 0, 336, 340], rf: [41, 9, 0, 34, 266, 278], h: [-64, 6], c: [-69, 2] },
-  { f: 16.4, spin: 342, hip: [30, -4, -12, -2, 5, -4], up: [0, 4, -5], face: [0, 5], l: [27, 13, 43], r: [4, -28, 50], lf: [58, 7, 0, 0, 372, 374], rf: [38, 2, 0, 30, 296, 306], h: [-73, 6], c: [-80, -3] },
-  { f: 19, spin: 356, hip: [25, -4, -11, -10, 4, 0], up: [4, 4, -4], face: [2, 5], l: [27, 14, 43], r: [-3, -28, 45], lf: [54, 8, 0, 0, 382, 384], rf: [22, -6, 0, 12, 318, 322], h: [-86, 8], c: [-96, -18], hangs: 0.05 },
-  { f: 23, spin: deg, hip: [18, -4.3, -7, -17, 1, 2], up: [10, 2, -4], face: [3, 4], l: [26.5, 14, 44], r: [-4, -26, 41], lf: [34, 12, 0, 0, 392, 392], rf: [14, -6, 0, 0, 314, 320], h: [-82, 20], c: [-84, -48], hangs: 0.5 },
-  { ...home(28, S, deg) },
+  { f: 10, spin: 72, hip: [47, 8, -15, 0, 4, -15], up: [-6, 2, -11], face: [-20, 5], l: [25, 12, 44], r: [9, -28, 55], lf: [54, -18, 3, 0, 116, 112], rf: [46, -8, 0, 36, 100, 92], h: [-66, 3], c: [-76, 1] },
+  { f: 11, spin: 156, hip: [51, 7, -14, 0, 3, -16], up: [0, 2, -12], face: [-24, 5], l: [25, 12, 44], r: [10, -28, 55], lf: [57, -14, 0, 10, 182, 180], rf: [46, -8, 2, 30, 156, 150], h: [-56, 3], c: [-63, 1] },
+  { f: 12, spin: 226, hip: [53, 2, -14, 0, 3, -16], up: [2, 2, -12], face: [-20, 5], l: [25, 12, 44], r: [10, -28, 55], lf: [57, -14, 0, 30, 236, 232], rf: [56, -26, 6, 14, 220, 216], h: [-54, 4], c: [-58, 2] },
+  { f: 13, spin: 274, hip: [55, -2, -14, 0, 3, -15], up: [3, 2, -11], face: [-14, 5], l: [25, 12, 44], r: [10, -28, 55], lf: [57, -14, 0, 36, 280, 276], rf: [68, -22, 4, 0, 276, 272], h: [-58, 5], c: [-62, 3] },
+  { f: 14.4, spin: 314, hip: [56, -4, -15, 0, 4, -12], up: [2, 3, -8], face: [-4, 5], l: [26, 12, 44], r: [8, -28, 54], lf: [57, -12, 0, 34, 318, 316], rf: [72, -14, 0, 0, 316, 314], h: [-64, 6], c: [-69, 2] },
+  { f: 16.4, spin: 342, hip: [55, -4, -12, -2, 5, -4], up: [0, 4, -5], face: [0, 5], l: [27, 13, 43], r: [4, -28, 50], lf: [56, -6, 0, 34, 352, 350], rf: [72, -12, 0, 0, 342, 340], h: [-73, 6], c: [-80, -3] },
+  { f: 19, spin: 356, hip: [50, -4, -11, -10, 4, 0], up: [4, 4, -4], face: [2, 5], l: [27, 14, 43], r: [-3, -28, 45], lf: [54, 4, 0, 24, 376, 376], rf: [70, -11, 0, 0, 338, 336], h: [-86, 8], c: [-96, -18], hangs: 0.05 },
+  { f: 23, spin: deg, hip: [38, -4.3, -7, -17, 1, 2], up: [10, 2, -4], face: [3, 4], l: [26.5, 14, 44], r: [-4, -26, 41], lf: [44, 12, 0, 6, 392, 392], rf: [46, -7, 1, 0, 320, 324], h: [-82, 20], c: [-84, -48], hangs: 0.5 },
+  { ...home(28, S3, deg) },
 ];
 /** As a move leaves it, its head where it has got to. */
 // --- THE WARD -----------------------------------------------------------------------------------------------------------------------------------------------
 /** Low behind it, as she holds it: the front knee deep, the back leg a strut, the head of the flail hanging behind her. */
-const BRACE: Key = { ...HOME, f: 0, hip: [3, -3, -13, -10, 12, 0], up: [4, 10, 0, 6, 0.5], face: [2, 8], l: [30, 9, 41], r: [-9, -28, 41], lf: [22, 8, 0, 0, 12, 14], rf: [-20, -7, 0, 24, -44, -32], h: [-98, 8], c: [-110, -70], hangs: 0.7, grown: 0.36, bright: 1 };
+const BRACE: Key = { ...HOME, f: 0, hip: [3, -3, -13, -10, 12, 0], up: [4, 10, 0, 6, 0.5], face: [2, 8], l: [30, 9, 41], r: [-9, -28, 41], lf: [-20, 4, 0, 26, 30, 24], rf: [22, -8, 0, 0, -14, -14], h: [-98, 8], c: [-110, -70], hangs: 0.7, grown: 0.36, bright: 1 };
 const wave = (f: number, n: number, late = 0): number => Math.sin((f / n) * 2 * Math.PI - late);
 const braced = (f: number, n: number): Key => ({ ...BRACE, hip: [3 + 0.5 * wave(f, n), -3, -13 - 0.8 * (0.5 - 0.5 * Math.cos((f / n) * 2 * Math.PI)), -10, 12 + 0.8 * wave(f, n, 0.5), 0], l: [30 + 0.5 * wave(f, n, 0.8), 9, 41 + 0.7 * wave(f, n, 0.6)], h: [-98 + 2 * wave(f, n, 0.6), 8 + 2 * wave(f, n, 0.3)], c: [-110, -70 + 9 * wave(f, n, 1)], grown: 0.36 + 0.03 * wave(f, n, 0.4), bright: 1 + 0.12 * wave(f, n, 0.4) });
 const asNow = (k: Key, gone = 0): Now => nowOf(whole([k])[0], gone, k.wind ?? nothing);
@@ -236,22 +238,22 @@ export function down(q: number, w: number): Key[] {
   const z = (v: number): number => v + turnsTo - 190;
   return [
     { ...P0, f: 0 },
-    { f: 2.5, hip: [-4, -3, -10, -18, -4, 0], up: [-8, -8, -3], face: [12, 9], l: [27, 12, 42], r: [-4, -12, 73], re: 12, lf: [14, 9, 1, 0, 18, 20], rf: [-12, -8, 0, 0, -52, -42], h: [st(0.5), 38], c: [st(0.44), 16], out: mix(W, 1.1, 0.5), hangs: 0, bright: 1 },
+    { f: 2.5, hip: [-4, -3, -10, -18, -4, 0], up: [-8, -8, -3], face: [12, 9], l: [27, 12, 42], r: [-4, -12, 73], re: 12, lf: [13, 12, 0, 0, 24, 24], rf: [-8, -8, 1, 6, -44, -36], h: [st(0.5), 38], c: [st(0.44), 16], out: mix(W, 1.1, 0.5), hangs: 0, bright: 1 },
     // TOP: bent back like a bow, the front foot off the floor, the head hanging far behind her
-    { f: 6, hip: [-13, -3, -11, -30, -14, 0], up: [-18, -16, -4], face: [26, 14], l: [27, 12, 44], r: [-16, -13, 69], re: 8, lf: [20, 7, 10, -14, 8, 12], rf: [-12, -8, 0, 0, -62, -48], h: [z(186), 30], c: [z(190), 2], out: 1, bright: 1 },
-    { f: 7.6, hip: [2, -2, -6, -14, 4, 0], up: [-10, -4, 0], face: [12, 10], l: [27, 11, 40], r: [0, -14, 74], re: 4, lf: [40, 7, 6, -10, 6, 10], rf: [-12, -7, 0, 40, -36, -26], h: [z(184), 78], c: [z(188), 44], out: 1.05 },
+    { f: 6, hip: [-4, 0, -12, -30, -14, 0], up: [-18, -16, -4], face: [26, 14], l: [27, 12, 44], r: [-16, -13, 69], re: 8, lf: [12, 13, 0, 0, 26, 24], rf: [16, -8, 11, -12, -20, -14], h: [z(186), 30], c: [z(190), 2], out: 1, bright: 1 },
+    { f: 7.6, hip: [14, -1, -8, -14, 4, 0], up: [-10, -4, 0], face: [12, 10], l: [27, 11, 40], r: [0, -14, 74], re: 4, lf: [12, 13, 0, 24, 24, 20], rf: [42, -8, 6, -10, -12, -10], h: [z(184), 78], c: [z(188), 44], out: 1.05 },
     // THE SLAM: one knee nearly on the floor, all her weight after it, haft and chain one line from fist to floor
-    { f: 9, hip: [22, -1, -18.5, 14, 27, 0], up: [8, 18, 0], face: [-4, 18], l: [24, 15, 27], r: [25, -12, 32], re: 0, lf: [46, 8, 0, 0, 8, 12], rf: [-12, -6, 0, 62, -14, -10], h: [z(190), 180 + 16], c: [z(188), 180 + 25], out: 1.25, bright: 1.2 },
-    { f: 11, hip: [25, -1, -20.5, 16, 29, 0], up: [9, 21, 0], face: [-4, 20], l: [24, 15, 25], r: [25, -12, 29], lf: [46, 8, 0, 0, 8, 12], rf: [-12, -6, 0, 62, -12, -8], h: [z(190), 180 + 12], c: [z(188), 180 + 22], out: 1.25, bright: 1 },
-    { f: 17, hip: [24.5, -1, -19.5, 15, 27, 0], up: [8, 19, 0], face: [-4, 18], l: [24.5, 15, 26.5], r: [25, -12, 30], lf: [46, 8, 0, 0, 8, 12], rf: [-12, -6, 0, 62, -12, -8], h: [z(190), 180 + 13], c: [z(188), 180 + 23], out: 1.25, bright: 1 },
+    { f: 9, hip: [28, 0, -18.5, 14, 27, 0], up: [8, 18, 0], face: [-4, 18], l: [24, 15, 27], r: [25, -12, 32], re: 0, lf: [8, 14, 0, 62, 20, 14], rf: [54, -6, 0, 0, -8, -8], h: [z(190), 180 + 16], c: [z(188), 180 + 25], out: 1.25, bright: 1.2 },
+    { f: 11, hip: [30, 0, -20.5, 16, 29, 0], up: [9, 21, 0], face: [-4, 20], l: [24, 15, 25], r: [25, -12, 29], lf: [8, 14, 0, 62, 20, 14], rf: [54, -6, 0, 0, -8, -8], h: [z(190), 180 + 12], c: [z(188), 180 + 22], out: 1.25, bright: 1 },
+    { f: 17, hip: [29.5, 0, -19.5, 15, 27, 0], up: [8, 19, 0], face: [-4, 18], l: [24.5, 15, 26.5], r: [25, -12, 30], lf: [8, 14, 0, 62, 20, 14], rf: [54, -6, 0, 0, -8, -8], h: [z(190), 180 + 13], c: [z(188), 180 + 23], out: 1.25, bright: 1 },
   ];
 }
 /** And up again: leaned back against it, it is heaved out of the floor, swings by her and hangs. */
 const HEAVE: Key[] = [
   { ...down(2, 1)[6], f: 0, h: [10, -13], c: [8, -23] },
-  { f: 4, hip: [14, -2, -17, 4, 12, 0], up: [2, 10, 0], face: [0, 12], l: [26, 14, 33], r: [22, -16, 36], lf: [45, 8, 0, 0, 12, 14], rf: [-6, -6, 0, 46, -24, -18], h: [2, 4], c: [6, -26], out: 1.15 },
-  { f: 8, hip: [5, -4, -12, -16, 0, 0], up: [-6, 2, -3], face: [6, 8], l: [27, 14, 39], r: [8, -25, 42], lf: [32, 10, 0, 0, 22, 24], rf: [-4, -6, 0, 20, -38, -30], h: [-30, 22], c: [-14, -38], out: 1.02, hangs: 0.1 },
-  { f: 13, hip: [0, -4.5, -6.5, -24, -1, 2], up: [6, 1, -5], face: [4, 5], l: [26.5, 14, 43.5], r: [-3, -25, 41], lf: [14, 12, 0, 0, 30, 32], rf: [-3, -6, 0, 4, -46, -40], h: [-70, 30], c: [-84, -62], out: 1, hangs: 0.5 },
+  { f: 4, hip: [22, -1, -17, 4, 12, 0], up: [2, 10, 0], face: [0, 12], l: [26, 14, 33], r: [22, -16, 36], lf: [9, 14, 0, 46, 24, 20], rf: [54, -6, 0, 0, -14, -14], h: [2, 4], c: [6, -26], out: 1.15 },
+  { f: 8, hip: [14, -3, -12, -16, 0, 0], up: [-6, 2, -3], face: [6, 8], l: [27, 14, 39], r: [8, -25, 42], lf: [8, 13, 0, 14, 28, 28], rf: [44, -6, 0, 0, -26, -24], h: [-30, 22], c: [-14, -38], out: 1.02, hangs: 0.1 },
+  { f: 13, hip: [3, -4.5, -6.5, -24, -1, 2], up: [6, 1, -5], face: [4, 5], l: [26.5, 14, 43.5], r: [-3, -25, 41], lf: [6, 13, 0, 0, 32, 33], rf: [10, -6, 1, 0, -40, -36], h: [-70, 30], c: [-84, -62], out: 1, hangs: 0.5 },
   { ...HOME, f: 20 },
 ];
 
@@ -311,19 +313,19 @@ const FALLS: Raw[] = [
 ];
 
 export const MOVES: Record<string, Move> = {
-  tap1: keyed('tap1', slowly(ONE), { hit: HIT, gone: on, cut: [9, 11], beats: 1.3 }),
-  tap2: keyed('tap2', slowly(TWO), { hit: HIT, gone: on, after: ['tap1', NEXT], beats: 1.3 }),
-  tap3: keyed('tap3', THREE, { hit: HIT, gone: on, after: ['tap2', NEXT], cut: [9, 14], beats: 1.3 }),
-  hold: keyed('hold', [{ ...HOME }, { f: 2, hip: [-1, -4, -8, -18, 2, 2], up: [6, 4, -2], face: [3, 6], l: [25, 12, 44], r: [-8, -25, 41], lf: [10, 11, 3, 0, 24, 26], rf: [-6, -6, 0, 0, -46, -38], h: [-96, 26], c: [-100, -60], hangs: 0.9, grown: 0.1, bright: 1 }, { ...BRACE, f: 4.5, hip: [6, -3, -14, -8, 15, 0], l: [32, 9, 41], grown: 0.42, bright: 1.3 }, { ...BRACE, f: 8 }], { hit: 4 }),
+  tap1: keyed('tap1', slowly(ONE), { hit: HIT, gone: on('tap1'), cut: [9, 11], beats: 1.3 }),
+  tap2: keyed('tap2', slowly(TWO), { hit: HIT, gone: on('tap2'), after: ['tap1', NEXT], beats: 1.3 }),
+  tap3: keyed('tap3', THREE, { hit: HIT, gone: on('tap3'), after: ['tap2', NEXT], cut: [9, 14], beats: 1.3 }),
+  hold: keyed('hold', [{ ...HOME }, { f: 2, hip: [-1, -4, -8, -18, 2, 2], up: [6, 4, -2], face: [3, 6], l: [25, 12, 44], r: [-8, -25, 41], lf: [-7, 10, 0, 10, 32, 28], rf: [10, -8, 4, 0, -30, -26], h: [-96, 26], c: [-100, -60], hangs: 0.9, grown: 0.1, bright: 1 }, { ...BRACE, f: 4.5, hip: [6, -3, -14, -8, 15, 0], l: [32, 9, 41], grown: 0.42, bright: 1.3 }, { ...BRACE, f: 8 }], { hit: 4 }),
   hold_on: { name: 'hold_on', frames: 28, loop: 0, beats: 1, at: (f) => asNow(braced(f, 28)) },
   // (a blow caught: she is driven into it, and leans in again)
   hold_hit: keyed('hold_hit', [{ ...BRACE }, { f: 1.4, hip: [-3, -3, -15, -12, 7, 0], up: [2, 8, 0, 6, 0.8], face: [2, 6], l: [24, 9, 41], r: [-9, -28, 40], h: [-100, 6], c: [-90, -60], grown: 0.3, bright: 1.7 }, { f: 4, hip: [-1, -3, -14, -11, 9, 0], up: [3, 9, 0, 6, 0.6], face: [2, 7], l: [27, 9, 41], h: [-99, 7], c: [-120, -62], grown: 0.33, bright: 1.25 }, { ...BRACE, f: 8 }]),
   hold_walk: { name: 'hold_walk', frames: 16, loop: 0, stride: 1.4, beats: 1, at: (f) => { const p = f / 16, m = march(p, 1.4, 12), b = braced(f, 16); return asNow({ ...b, ...m, hip: [2, (m.hip as number[])[1] - 1, (m.hip as number[])[2], -6 + 0.5 * (m.hip as number[])[3], 12, 0] }); } },
   // LET GO: the whole of her behind it. It is out of her hand in the third picture, and comes again as she stands up
-  hold_end: keyed('hold_end', [{ ...BRACE }, { f: 1, hip: [9, -2, -14, 4, 20, 0], up: [8, 11, 0, 2, 0.8], face: [-2, 11], l: [34, 8, 41], r: [-15, -25, 41], lf: [26, 8, 0, 0, 10, 12], rf: [-20, -7, 0, 42, -30, -20], h: [-140, -4], c: [-136, -26], hangs: 0.1, grown: 0.44, bright: 1.7 },
-    { f: 2.2, hip: [20, -2, -15, 16, 27, 0], up: [14, 12, 0, 0, 0.9], face: [-6, 12], l: [45, 7, 41], r: [-18, -22, 41], lf: [34, 8, 0, 0, 8, 10], rf: [-20, -6, 0, 58, -16, -10], h: [-176, -12], c: [-172, -14], hangs: 0, grown: 0.5, bright: 2 },
-    { f: 3.1, s: 0, grown: 0.5, hip: [22, -2, -15.5, 18, 28, 0], up: [15, 13, 0, 0, 0.9], l: [45.5, 7, 41], h: [-184, -10], c: [-182, -8] }, { f: 6, hip: [21, -2, -15, 14, 24, 0], up: [12, 12, 0, 0, 0.6], l: [43, 8, 42], h: [-182, -8], c: [-182, -6], s: 0, grown: 0 },
-    { f: 11, hip: [12, -3, -12, -6, 9, 0], up: [2, 6, -1, 0, 0.2], face: [2, 8], l: [33, 11, 44], r: [-14, -23, 45], lf: [30, 9, 0, 0, 18, 20], rf: [-8, -6, 0, 30, -34, -26], h: [-146, 6], c: [-146, -30], hangs: 0.2, s: 0.25, bright: 1 }, { f: 15, hip: [3, -4, -7, -18, 2, 2], up: [8, 2, -3], face: [3, 5], l: [27.5, 13.5, 44.5], r: [-5, -25, 41], lf: [14, 12, 0, 0, 30, 32], rf: [-4, -6, 0, 4, -44, -38], h: [-90, 28], c: [-90, -56], hangs: 0.7, s: 1, bright: 1 }, { ...HOME, f: 20 }], { hit: 0 }),
+  hold_end: keyed('hold_end', [{ ...BRACE }, { f: 1, hip: [10, -2, -18, 4, 22, 0], up: [8, 11, 0, 2, 0.8], face: [-2, 11], l: [34, 8, 41], r: [10, -18, 40], lf: [-16, 4, 0, 44, 26, 18], rf: [40, -6, 2, -6, -8, -10], h: [-112, 4], c: [-120, -26], hangs: 0.1, grown: 0.44, bright: 1.7 },
+    { f: 2.2, hip: [20, -1, -20, 2, 33, 0], up: [0, 15, 0, 4, 1], face: [0, 14], l: [42, 7, 36], r: [38, -7, 33], lf: [-12, 4, 0, 60, 20, 12], rf: [46, -6, 0, 0, -6, -8], h: [-126, 8], c: [-146, -4], hangs: 0, grown: 0.5, bright: 2 },
+    { f: 3.1, s: 0, grown: 0.5, hip: [22, -1, -20.5, 2, 34, 0], up: [0, 15, 0, 4, 1], l: [43, 7, 36], r: [39, -7, 33], h: [-130, 10], c: [-152, 2] }, { f: 6.4, hip: [21, -1, -19, 0, 29, 0], up: [0, 13, 0, 3, 0.8], l: [41, 10, 37], r: [34, -12, 34], h: [-134, 8], c: [-158, 0], s: 0, grown: 0 },
+    { f: 11, hip: [12, -3, -12, -6, 9, 0], up: [2, 6, -1, 0, 0.2], face: [2, 8], l: [33, 11, 44], r: [6, -25, 42], lf: [2, 9, 0, 26, 26, 24], rf: [40, -7, 0, 0, -20, -18], h: [-130, 8], c: [-146, -30], hangs: 0.2, s: 0.25, bright: 1 }, { f: 15, hip: [3, -4, -7, -18, 2, 2], up: [8, 2, -3], face: [3, 5], l: [27.5, 13.5, 44.5], r: [-5, -25, 41], lf: [5, 12, 0, 0, 32, 33], rf: [16, -7, 1, 0, -36, -32], h: [-90, 28], c: [-90, -56], hangs: 0.7, s: 1, bright: 1 }, { ...HOME, f: 20 }], { hit: 0 }),
   big_in: { name: 'big_in', frames: 24, beats: 1, at: (f) => asNow(rising(f, { hip: PLANT.hip, lf: [mix(5, 14, soft((f - 2) / 5)), mix(13, 10, soft((f - 2) / 5)), 3 * Math.sin(Math.PI * clamp((f - 2) / 5)), 0, 28, 28], rf: [mix(-3, -11, soft((f - 7) / 5)), mix(-6, -8, soft((f - 7) / 5)), 3 * Math.sin(Math.PI * clamp((f - 7) / 5)), 0, -45, -38] })) },
   big_1: { name: 'big_1', frames: ROUND, loop: 0, beats: 1, at: (f) => asNow(under(turned(f, 0), 0, PLANT)) },
   big_2: { name: 'big_2', frames: ROUND * 2, loop: ROUND, beats: 2, at: (f) => asNow(under(turned(f, 1), between(f, 0), PLANT)) },
@@ -361,6 +363,6 @@ for (const [n, [of, p, fresh]] of Object.entries(steps)) MOVES[n] = { name: n, f
 const unwound = (q: typeof HOME): typeof HOME => (q.spin > 180 ? { ...q, lf: q.lf.map((v, i) => (i > 3 ? (v as number) - 360 : v)) as unknown as Foot, rf: q.rf.map((v, i) => (i > 3 ? (v as number) - 360 : v)) as unknown as Foot } as typeof HOME : q);
 /** OUT OF A BLOW SHE RUNS ON, in seven pictures: [the blow (or the blow on the march), where in the round of her run she then is as she begins]. The game runs on from there (godot/scripts/first/cleric.gd). */
 export const OFF: Record<string, [string, number]> = { off1: ['tap1', 0], off2: ['tap2', 0], off3: ['tap3', 0], off1w: ['tap1_walk0', 3 / 16], off1wb: ['tap1_walk0b', 11 / 16], off2w: ['tap2_walk0', 0] };
-for (const [n, [of, p0]] of Object.entries(OFF)) { const base = of.slice(0, 4), m = MOVES[base], last = m.frames - 1; MOVES[n] = { name: n, frames: 7, stride: 2.45, after: [of, LEFT[base]], beats: 0.5, at: (f) => { const p = p0 + f / 16, g = Math.min(last, LEFT[base] + f * 0.8), a = of.includes('walk') ? marched(m, g, p) : ((q) => ({ ...q, spin: q.spin > 180 ? q.spin - 360 : q.spin, hip: [(q.hip as number[])[0] - S, ...(q.hip as number[]).slice(1)], lf: [(q.lf as number[])[0] - S - 4 * f, ...(q.lf as number[]).slice(1)], rf: [(q.rf as number[])[0] - S, ...(q.rf as number[]).slice(1)] }) as unknown as typeof HOME)(unwound((m.nums as (f: number) => typeof HOME)(g))); return nowOf(mixed(a, running(p), soft((f + 1) / 7))); } }; }
+for (const [n, [of, p0]] of Object.entries(OFF)) { const base = of.slice(0, 4), m = MOVES[base], last = m.frames - 1; MOVES[n] = { name: n, frames: 7, stride: 2.45, after: [of, LEFT[base]], beats: 0.5, at: (f) => { const p = p0 + f / 16, g = Math.min(last, LEFT[base] + f * 0.8), a = of.includes('walk') ? marched(m, g, p) : ((q) => ({ ...q, spin: q.spin > 180 ? q.spin - 360 : q.spin, hip: [(q.hip as number[])[0] - STEPS[base], ...(q.hip as number[]).slice(1)], lf: [(q.lf as number[])[0] - STEPS[base] - 3 * f, ...(q.lf as number[]).slice(1)], rf: [(q.rf as number[])[0] - STEPS[base] - 3 * f, ...(q.rf as number[]).slice(1)] }) as unknown as typeof HOME)(unwound((m.nums as (f: number) => typeof HOME)(g))); return nowOf(mixed(a, running(p), soft((f + 1) / 7))); } }; }
 export const poseOf = (m: Move, f: number): Now => m.at(m.loop === undefined ? clamp(f, 0, m.frames - 1) : ((f % m.frames) + m.frames) % m.frames);
 void (0 as unknown as Posed); void CF_LINE;

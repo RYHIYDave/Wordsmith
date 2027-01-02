@@ -26,10 +26,12 @@ func _ward(way: Vector2, secs: float, hits: int, after: float, goes := Vector2.Z
 	h.touch_aim = {}
 
 
+## `n` of them in her way, a march off, none between her and the eye.
 func _mine(kind: String, n: int, way: Vector2, life: float) -> Array:
+	var up := _w(0, -1)
 	var o := []
-	for i in n:
-		o.append(_put(kind, way.rotated((i - (n - 1) / 2.0) * 0.75), 1.75 + 0.3 * (i % 2), 0.0, life))
+	for q in [way * 2.55 + up * 0.15, way * 2.9 + up * 1.05, way * 3.6 + up * 0.3].slice(0, n):
+		o.append(_comes(kind, h.world + q, life, 0.0))
 	return o
 
 
@@ -67,8 +69,14 @@ func _three(small: Array, large: String, room_: Vector2, _taps: int, black: Colo
 	_mine(s, 3, right, 9.0)
 	said.call("three right")
 	await _stabs(3, right, 0.5)
+	_kill()
+	# (the ward toward the eye, and who strikes at it a little off: the cracks are to be seen)
+	var fore := _w(-1, 0.9)
+	await _go(0.35, _w(1, -0.3))
+	for q in [fore * 2.5 + _w(1, 0) * 0.5, fore * 2.6 - _w(1, 0) * 0.8]:
+		_comes(s, h.world + q, 9.0, 0.0)
 	said.call("ward")
-	await _ward(right, 1.5, 4, 0.75)
+	await _ward(fore, 1.5, 4, 0.75)
 	_kill()
 	await _go(0.45, away)
 	for i in 3:
