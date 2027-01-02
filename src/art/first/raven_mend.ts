@@ -25,7 +25,7 @@ export const MEND: Readonly<Record<string, Bit>> = {
   'ROUND4': { ha: 132.5, hr: 18.6, hz: 48, sa: 220.4, se: 30.1, sr: -89.4 },
   'tap1 36': { ha: 86.6, hr: 28.9, hz: 43.2 },
   'UP_L': { ha: 61.5, hr: 29.6, hz: 52.6, sa: 227.6, se: 60.5, sr: -80.4, ls: 44, fold: 0.2 },
-  'OVER_L': { ha: 17.6, hr: 24.5, hz: 38.5, sa: 232.2, se: 82, sr: -131.9, fold: 0.4 },
+  'OVER_L': { ha: 17.6, hr: 24.5, hz: 38.5, sa: 252, se: 82, sr: -121, fold: 0.4 },
   'tap2 28': { ha: -91.9, hr: 18.9, hz: 51.2 },
   'BACK_A': { ha: -28.3, hr: 36.2, hz: 44.6, sa: -106.4, se: -4, sr: -276.7, ele: -4.3, ere: 0.6, ls: 53.8 },
   'BACK_B': { ha: -3.8, hr: 34.1, hz: 47.5, sa: 21.1, se: -4.9, sr: -277.4, ele: -20.1, ere: -7.2, ls: 48.4 },

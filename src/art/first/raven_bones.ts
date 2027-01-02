@@ -11,8 +11,8 @@ import type { Grip } from './raven_hand';
 /** How she stands. Every move is told as what differs from this. */
 export const REST = {
   px: 0, py: 0, pz: 0, yaw: 0, lean: 12.5, side: -16, twist: 0, bend: 1, tilt: 5.5, arch: -21, nod: 12,
-  hy: 15, hu: 13, ht: 0,
-  ha: -14, hr: 35, hz: 46.5, sa: -27, se: 73.5, sr: -177, fold: 0.45, rs: 36.5, ls: 62,
+  hy: 0, hu: 13, ht: 0,
+  ha: -20, hr: 35.5, hz: 46.5, sa: -27, se: 73.5, sr: -157.7, fold: 0.45, rs: 36.5, ls: 62,
   /** Left hand on the shaft (1) or free (0): where it is then from her left shoulder, by the way her chest looks; the way its fingers go, how its palm is turned (0 up), how far they are bent. */
   lon: 0, lx: -14, ly: -3, lz: -25, la: 180, le: -66, lr: -80, lb: 0.4,
   /** The right one: on it (1), or free, told the same way. */
@@ -53,6 +53,16 @@ export function scytheOf(q: Pose, at0?: V3): Scythe {
   const side = norm(turn(up0, way, q.sr)), flat = cross(way, side), joint = at3(at, way, q.rs), butt = at3(joint, way, -SPAN.shaft);
   const k = clamp(q.fold), blade = LAIN.map(([a0, b0], i) => { const [a1, b1] = OPEN[i], r0 = Math.hypot(a0, b0), r1 = Math.hypot(a1, b1), t0 = Math.atan2(b0, a0); let t1 = Math.atan2(b1, a1); if (i < 2) return at3(joint, way, mixn(a0, a1, k), side, mixn(b0, b1, k)); if (t1 < t0) t1 += 2 * Math.PI; const t = mixn(t0, t1, k), r = mixn(r0, r1, k); return at3(joint, way, Math.cos(t) * r, side, Math.sin(t) * r); });
   return { at, way, side, flat, butt, joint, blade, tip: blade[6], fold: k };
+}
+
+/** WHERE HER BLADE LOOKS, seen from above: from its root on the shaft to its point, degrees (0 the way she faces when she is not turned, to her left +). */
+export const points = (s: Scythe): number => Math.atan2(s.tip[1] - s.joint[1], s.tip[0] - s.joint[0]) / D;
+/** THE POINT OF THE SCYTHE FACES THE WAY SHE FACES (his rule for every hero): the same pose, shaft and hand as they are, the scythe rolled about its own shaft until its blade lies in the plane of her facing. For every picture in which she does not strike. (A hair outward, `OUT`, so that from straight before her the blade stands clear of its own shaft.) */
+export const OUT = -3.5;
+export function aimed(q: Pose): Pose {
+  let sr = q.sr;
+  for (let i = 0; i < 8; i++) { const off = ((points(scytheOf({ ...q, sr })) - q.yaw - OUT + 540) % 360) - 180; if (Math.abs(off) < 0.05) break; sr -= off * 0.96; }
+  return { ...q, sr };
 }
 
 export interface Arm { sh: V3; el: V3; w: V3; grip: Grip | null; /** of a free hand: the way its fingers go, the way its palm looks, how far they are bent */ z: V3; palm: V3; bend: number }

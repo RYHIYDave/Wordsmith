@@ -77,10 +77,12 @@ export interface Frame { drawn: Painted; s: Sk }
 
 export function scytheStuffs(c: Clay, view: PaintView): { steel: number; shaft: number } {
   const R = viewOf(view).rows, over = norm(add(mul(R[0], -0.15), mul(R[1], -1)));
-  gleam = norm(add(mul(R[0], -0.75), mul(R[1], -0.65)));
+  gleam = norm(add(mul(R[0], -0.75), mul(R[1], -0.65))); eyeward = norm(R[2] as V3);
   return {
     // (a tone by its place, so that the wing is the same wing however it lies: the back's feathers from dark to a pale tip before each notch, the flat in the middle, the ground edge bright; the face turned from the light a step down)
     steel: c.stuff({ cold: 0, ramp: STEEL, whole: 4, part: 0, airy: true, paint: (d) => {
+      // (one looks along it: a bright cheek and a dark one, nothing else)
+      if (d.tag > 50) { const g = dot(d.n, gleam); return [d.tag % 10 === 3 && g > -0.2 ? 6 : g > 0.12 ? 5 : g > -0.3 ? 3 : 2]; }
       const other = d.tag >= 22 && d.tag < 34 && d.tag !== 30, tag = other ? d.tag - 20 : d.tag, w = other ? 1 - d.w : d.w;
       if (tag === 30) { const g = dot(d.n, gleam); return [g > 0.35 ? 5 : g > -0.25 ? 3 : 2]; }
       if (tag === 10) { const x = ((d.u - 0.05) / 0.79) * 5, v = x - Math.floor(x), out = 1 - w; if (d.u < 0.05 || d.u > 0.84) return [d.u > 0.9 ? 4 : 3]; return [v > 0.72 && out > 0.66 ? 5 : v < 0.1 ? 1 : out > 0.5 && v > 0.35 ? 3 : 2]; }
@@ -89,6 +91,8 @@ export function scytheStuffs(c: Clay, view: PaintView): { steel: number; shaft: 
     shaft: c.stuff({ cold: 0, ramp: SHAFT, whole: 3, bold: 1.5, part: 0, airy: true, paint: (d) => { const wrap = d.u > 0.38 && d.u < 0.7, lit = dot(d.n, gleam) > 0.05; return [wrap ? (Math.floor(d.u * 75 / 2.6) % 2 ? (lit ? 3 : 2) : lit ? 4 : 2) : lit ? 6 : 4]; } }),
   };
 }
+/** Her left arm hangs under the cloak and is not painted. */
+export const folded = (s: Sk): boolean => !s.q.over && s.q.lon < 0.02 && s.q.wl < 0.06 && armOut(s) < 0.02;
 export function build(s: Sk, view: PaintView, around: Around = {}): Clay {
   const R = viewOf(view).rows, c = new Clay(), hang = around.hang ?? hangIn(s.q);
   gleam = norm(add(mul(R[0], -0.75), mul(R[1], -0.65))); eyeward = norm(R[2] as V3); soft = norm(add(gleam, mul(eyeward, 0.8)));
@@ -102,6 +106,7 @@ export function build(s: Sk, view: PaintView, around: Around = {}): Clay {
     bone: c.stuff({ cold: 0, ramp: BONE, gain: 1.1, lift: 0.05, whole: 3, bold: 1.7, part: 0, airy: true, paint: (d) => (d.u < 0.16 ? [0, 1] : [clamp((d.u < 0.24 ? 3 : d.u < 0.36 ? 4 : 5) + (d.v > 0.6 ? 1 : d.v < 0.3 ? -2 : 0), 1, 6)]) }),
     helm: c.stuff({ cold: 0, airy: true, ramp: HELM, gain: 0.66, lift: 0.08, whole: 4, least: 2, most: 5, rim: 1, paint: (d) => (d.tag === 9 ? [0] : 0) }),
     ...scytheStuffs(c, view),
+    night: c.stuff({ cold: 0, ramp: FEATHER, whole: 1, part: 0, paint: () => [0] }),
     hair: c.stuff({ cold: 0.2, ramp: SATIN, gain: 0.5, lift: -0.06, whole: 5, most: 1 }),
     face: 0, skin: skinOf(c, gleam), hand: handOf(c, gleam), cuff: cuffOf(c),
     eye: c.stuff({ ramp: ramp('#4ad4e8', '#e2ffff'), glows: true, bold: 4, whole: 1, part: 0, paint: (d) => [d.tag] }),
@@ -119,7 +124,7 @@ export function build(s: Sk, view: PaintView, around: Around = {}): Clay {
   mantle(c, M, s);
   for (const S of ['L', 'R'] as const) {
     // (her left arm hangs under the cloak until it comes out: nothing of it is seen)
-    if (S === 'L' && !s.q.over && s.q.lon < 0.02 && s.q.wl < 0.06 && armOut(s) < 0.02) continue;
+    if (S === 'L' && folded(s)) continue;
     const a = s[S], m = { skin: M.skin, steel: M.cuff, down: M.down };
     arm(c, S, m, a.sh, a.el, a.w, (n, r, w, u, l, b) => feather(c, n, M.down, [r, at3(r, w, l * 0.5, u, 0.4), at3(r, w, l)], u, b, { steps: 6 }));
     if (a.grip && !around.bare) fist(c, `hand${S}`, M.hand, a.grip, 1.28); else palm(c, `hand${S}`, M.hand, a.w, a.z, a.palm, S === 'L' ? 1 : -1, [a.bend * 0.9, a.bend, a.bend * 1.08, a.bend * 1.2]);
@@ -147,7 +152,7 @@ function faced(s: Sk, R: readonly V3[]): Stamp[] {
   const r = looks(s, R), up = dot(R[1], s.face[2]);
   if (Math.abs(r) > 100 || up > -0.55) return [];
   const [x, y, rows] = FACES[r > 52 ? 1 : r > 14 ? 0 : r > -14 ? 2 : r > -52 ? 3 : 4];
-  return [{ on: s.head, x, y, rows: rows.split('/'), ink: FACE, over: /^(face|nose|hair)$/, kin: 'plumage' }];
+  return [{ on: s.head, x, y, rows: rows.split('/'), ink: FACE, over: /^(face|nose|hair|neck)$/, kin: 'plumage' }];
 }
 
 /** HER ROBE: ridge and valley by turns, deeper toward the hem; closed below by the dark inside of it. */
@@ -161,12 +166,12 @@ function trunk(c: Clay, M: Record<string, number>, s: Sk): void {
   const [f, l, u] = s.trunk, hf = s.hips[0], hl = s.hips[1], rows: [V3, V3, V3, number, number, number][] = [
     [at3(s.hip, s.hips[2], -2), hf, hl, 6.2, 6.8, 7.2], [at3(s.hip, s.hips[2], 3), hf, hl, 5.6, 6.0, 6.9], [s.waist, norm(add(f, hf)), norm(add(l, hl)), 4.4, 4.4, 5.0], [lerp3(s.waist, s.chest, 0.55), f, l, 5.0, 4.8, 5.8], [s.chest, f, l, 5.6, 5.2, 7.0], [at3(s.chest, u, 4), f, l, 4.6, 4.8, 7.4], [at3(s.neck, u, -1), f, l, 2.8, 3.2, 4.2]];
   c.skin('trunk', M.satin, rows.map(([p, x, y, a, b, w]) => ring(p, x, a, b, y, w, 16)), { closed: true, tag: 7 });
-  c.tube('neck', M.collar, [at3(s.neck, u, -2), lerp3(s.neck, s.head, 0.35), lerp3(s.neck, s.head, 0.7)], [2.5, 2.1, 2.3], { n: 10, steps: 5, ref: f });
+  c.tube('neck', M.night, [at3(s.neck, u, -2), lerp3(s.neck, s.head, 0.35), lerp3(s.neck, s.head, 0.7)], [2.5, 2.1, 2.3], { n: 10, steps: 5, ref: f });
 }
 /** HER HEAD: a pale still face, black round the eyes, two thin cold lights; black hair; over her brow a raven's skull of steel; black feathers swept up and back off it; seven long thin bones. */
 /** HER CREST, one fan of seven bones out of the back of the skull (found so that from every side they stand apart, a dozen degrees and more): how far each leans to her left (degrees from straight up), how far back, how long, how thick. No two alike; the long one a little left of the middle. Since they stand back
  * by turns one sees a fan from the side too, and none crosses her cheek. */
-const CREST: readonly (readonly [number, number, number, number])[] = [[-57, 6, 32, 0.9], [-39, 6, 50, 1.1], [-13, 6, 37, 0.9], [7, 40, 63, 1.25], [11, 6, 43, 0.95], [34, 7, 54, 1.15], [55, 10, 34, 0.9]];
+const CREST: readonly (readonly [number, number, number, number])[] = [[-59, 1, 32, 0.9], [-45, 26, 49, 1.1], [-3, 4, 38, 0.9], [-14, 37, 63, 1.25], [22, 12, 43, 0.95], [42, 17, 54, 1.15], [11, 46, 34, 0.9]];
 /** Her crest as it stands: four points of each bone, from its root in the skull. Each bows a little outward and up again. */
 export function crestAt(s: Sk): V3[][] {
   const [hf, hl, hu] = s.face, root = (x: number): V3 => at3(s.head, hf, -3.6, hl, x, hu, 5.4 - Math.abs(x) * 0.5);
@@ -182,7 +187,7 @@ function head(c: Clay, M: Record<string, number>, s: Sk, R: readonly V3[]): void
   const [hf, hl, hu] = s.face, H = (f: number, l: number, u: number): V3 => at3(s.head, hf, f, hl, l, hu, u);
   const E = (f: number, l: number, v: number): V3 => at3(s.head, hf, f + 0.4, hl, l, hu, v), face = (v: number, a: number, b: number, w: number, o: number): V3[] => Array.from({ length: 16 }, (_, j) => { const t = (j / 16) * Math.PI * 2, co = Math.cos(t); return E(o + co * (co > 0 ? a : b), Math.sin(t) * w, v); });
   // (where her face is laid by hand the head under it is only the dark round it)
-  const skin = faced(s, R).length ? M.hair : M.face;
+  const skin = faced(s, R).length ? M.night : M.face;
   c.skin('face', skin, [face(-7.6, 1.5, 0.6, 1.5, 2.4), face(-6.4, 2.6, 0.8, 2.6, 1.9), face(-4.6, 3.3, 2.6, 3.7, 1.3), face(-2.4, 4.2, 3.6, 4.6, 0.7), face(-0.4, 4.6, 4.2, 5.0, 0.4), face(2.0, 4.5, 5, 5.1, 0.2), face(4.8, 4.1, 4.8, 4.4, -0.2), face(6.6, 2, 3, 2.4, -0.6)], { closed: true });
   c.tube('nose', skin, [E(4.5, 0, 1.3), E(5.8, 0, -0.8), E(6.5, 0, -2.2)], [0.5, 0.7, 0.8], { n: 6, steps: 4 });
   c.skin('hair', M.hair, ([[-9, 4.2, 1.2, 3.6, -4.6], [-5, 5.3, 1.8, 3.8, -3.6], [-1.6, 5.9, 2.2, 4.4, -2.6], [1.8, 6.0, 2.8, 5.2, -1.6], [4.4, 5.6, 4.2, 5.6, -0.8], [7, 4, 4.0, 4.8, -0.6], [8.4, 1.4, 1.8, 1.8, -1]] as const).map(([u, w, a, b, f]) => Array.from({ length: 18 }, (_, j) => { const t = (j / 18) * Math.PI * 2, co = Math.cos(t); return H(f + co * (co > 0 ? a : b), Math.sin(t) * w, u); })), { closed: true });
@@ -213,7 +218,7 @@ function mantle(c: Clay, M: Record<string, number>, s: Sk): void {
   // (over her left shoulder, whose arm hangs under the cloak, three more; where that arm is out they lie back on her)
   const out = armOut(s); for (let i = 0; i < 4; i++) { const g = (14 + i * 40 + 58 * out) * D, d = norm(at3(mul(f, Math.cos(g)), l, Math.sin(g))), o = at3(at3(at3(s.neck, u, 0.4), d, 3.5), l, 1.2), far = 1 - 0.45 * out; feather(c, `cape3${i}`, M.vane, [o, at3(at3(o, d, 5.8 * far), u, -1.6), at3(at3(o, d, 9.5 * far), u, i ? -10 : -13)], norm(add(d, u)), 4.4, { steps: 6, fold: 0.16, face: 0.3, short: true }); }
   for (let i = 0; i < 15; i++) {
-    const k = (i - 7) / 7, g = (180 + k * 168) * D, d = at3(mul(f, Math.cos(g)), l, Math.sin(g) * 1.25), o = at3(at3(s.neck, d, 3.6), u, -2.5), long = 13 - Math.abs(k) ** 1.5 * 8.5;
+    const k = (i - 7) / 7, g = (180 + k * 168) * D, d = at3(mul(f, Math.cos(g)), l, Math.sin(g) * 1.25), low = sm((Math.abs(k) - 0.55) / 0.35), o = at3(at3(s.neck, d, 3.6 + 1.2 * low), u, -2.5 - 3.2 * low), long = 13 - Math.abs(k) ** 1.5 * 8.5;
     feather(c, `collar${i}`, M.collar, [o, at3(at3(o, u, long * 0.5), d, 2.0), at3(at3(o, u, long), d, 3.0 + Math.abs(k) * 1.5)], mul(d, -1), 3.1, { steps: 6, face: 0, shingle: 0 });
   }
 }
@@ -226,10 +231,12 @@ export function scythe(c: Clay, M: Record<string, number>, s: Scythe): void {
   // THE WING: a slim crescent, from a narrow root over its broadest third out to a needle's point. Its inner side is the ground edge, one clean bright line; then the flat; its back is five great feathers of steel, darker, each ending in a notch with a pale tip
   const S = 48, arc = even(s.blade, S), n = s.flat, F = 5, broad = [1.5, 3.4, 4.6, 4.9, 4.2, 3.0, 1.6, 0.05], inner = at3(at3(s.joint, s.way, mixn(14, -40, s.fold)), s.side, mixn(62, 26, s.fold));
   const rows = arc.map((p, i) => { const t = i / S, g = norm(sub(arc[Math.min(S, i + 2)], arc[Math.max(0, i - 1)])); let o = norm(cross(n, g)); if (dot(o, sub(p, inner)) < 0) o = mul(o, -1); const x = clamp((t - 0.05) / 0.79) * F, v = x - Math.floor(x), last = t >= 0.84 || t < 0.05; return { p, o, w: read(broad, t), tooth: last ? 0 : 0.36 * v ** 1.4 * (1 - 0.1 * Math.floor(x)) }; });
-  const line = (k: number, h: number, teeth = 0): V3[] => rows.map((r) => at3(r.p, r.o, (k + teeth * r.tooth) * r.w, n, h));
+  // (its back is thick at the root and thins to nothing at the point: seen from straight before her, where one looks along it, it is still a blade that comes at one, not a stick)
+  const along = 1 - clamp(Math.abs(dot(n, eyeward)) / 0.4), thick = (t: number): number => mixn(1.25 * (1 - t) ** 0.7 + 0.1, 1.65 * (1 - t) ** 1.1 + 0.15, along);
+  const line = (k: number, h: number, teeth = 0): V3[] => rows.map((r, i) => at3(r.p, r.o, (k + teeth * r.tooth) * r.w, n, h * thick(i / S)));
   for (const e of [1, -1]) {
-    const back = [line(1, 0, 1), line(0.3, 0.6 * e)], flat = [line(0.3, 0.6 * e), line(-0.45, 0.75 * e)], edge = [line(-0.45, 0.75 * e), line(-1, 0)];
-    for (const [name, l, tag] of [['steel', back, 10], ['flat', flat, 2], ['edge', edge, 3]] as const) c.folds(name, M.steel, e > 0 ? l : [...l].reverse(), { steps: S, tag: tag + (e > 0 ? 0 : 20) });
+    const back = [line(1, 0, 1), line(0.9, 1.1 * e, 0.6), line(0.3, 1.6 * e)], flat = [line(0.3, 1.6 * e), line(-0.45, 1.1 * e)], edge = [line(-0.45, 1.1 * e), line(-1, 0)];
+    for (const [name, l, tag] of [['steel', back, 10], ['flat', flat, 2], ['edge', edge, 3]] as const) c.folds(name, M.steel, e > 0 ? l : [...l].reverse(), { steps: S, tag: tag + (e > 0 ? 0 : 20) + (along > 0.45 ? 50 : 0) });
   }
   // (a real neck: the blade's root let into a collar on the shaft)
   c.tube('joint', M.steel, [at3(s.joint, s.way, -3.4), at3(s.joint, s.way, 1.6)], [2.0, 2.7], { n: 8, steps: 4, tag: 30 });

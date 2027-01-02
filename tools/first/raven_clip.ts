@@ -1,7 +1,7 @@
 // NO CLIPPING: every picture of every move measured in the bones, all eight sides at once (what goes through her here goes through her from everywhere). npx tsx tools/first/raven_clip.ts [move ...]
 //   Of each picture: how deep shaft and blade go into trunk, neck, head, crown and robe, how deep an arm goes into trunk, head or crown (dots; nothing may be over 0.5), where shaft or blade goes through her cape, whether both
 //   hands are on the shaft (`miss`), how far a shoulder is from its place on her, what is under the floor.
-import { crestAt } from '../../src/art/first/raven';
+import { crestAt, folded } from '../../src/art/first/raven';
 import { MOVES, boneAt, shotOf } from '../../src/art/first/raven_moves';
 import { bodyOf, inBody } from '../../src/art/first/raven_bones';
 import type { Sk } from '../../src/art/first/raven_bones';
@@ -29,7 +29,7 @@ export function rigid(s: Sk, gown: V3[][], bare = false, rough = 1): Record<stri
 export function clip(m: string, i: number): { deep: Record<string, number>; cape: string } {
   const s = boneAt(m, i), { around } = shotOf(m, i), M = MOVES[m], bare = !!M.thrown && i >= M.thrown[0] && i < M.thrown[1], deep = rigid(s, around.hang.gown, bare); let cape = ''; const c = around.hang.cape;
   if (!bare && c) { const blade = even(s.s.blade, 30), a = pierced(c, s.s.butt, s.s.joint), b = blade.slice(1).reduce((x, p, k) => x + pierced(c, blade[k], p), 0); if (a) cape += ` shaft ${a}`; if (b) cape += ` blade ${b}`; }
-  if (c) for (const S of ['L', 'R'] as const) { const A = s[S], n = pierced(c, lerp3(A.sh, A.el, 0.35), A.el) + pierced(c, A.el, A.w) + pierced(c, A.w, A.grip ? A.grip.at : at3(A.w, A.z, 8)); if (n) cape += ` arm${S} ${n}`; }
+  if (c) for (const S of folded(s) ? (['R'] as const) : (['L', 'R'] as const)) { const A = s[S], n = pierced(c, lerp3(A.sh, A.el, 0.35), A.el) + pierced(c, A.el, A.w) + pierced(c, A.w, A.grip ? A.grip.at : at3(A.w, A.z, 8)); if (n) cape += ` arm${S} ${n}`; }
   return { deep, cape };
 }
 if (process.argv[1].endsWith('raven_clip.ts')) {
