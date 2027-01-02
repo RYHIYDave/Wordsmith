@@ -68,9 +68,18 @@ const ROWS := {
 		"small": [["jungle_finback", 1]], "shoot": [["jungle_monkey", 1]], "middle": [["jungle_hunter", 1]], "large": [["jungle_hunter", 1]]},
 	"mooring": {"own": ["shore_eel", "shore_gull", "shore_figurehead", "shore_hulkback"], "guest": "drowned", "crowd": "shore_eel", "spare": {"drowned": "shore_eel"},
 		"small": [["shore_eel", 1]], "shoot": [["shore_gull", 1]], "middle": [["shore_figurehead", 1]], "large": [["shore_hulkback", 1]]},
+	# (THE DESERT, desert.gd: nobody borrowed in the dunes)
+	"dunes": {"own": ["dune_jackal", "dune_grub", "dune_raider", "dune_devil", "dune_archer", "dune_giant"], "guest": "", "crowd": "",
+		"small": [["dune_jackal", 1]], "shoot": [["dune_archer", 1]], "middle": [["dune_devil", 1]], "large": [["dune_giant", 1]]},
+	"canyon": {"own": ["canyon_bat", "canyon_vulture", "canyon_snake", "canyon_golem"], "guest": "dune_archer", "crowd": "",
+		"small": [["canyon_snake", 1], ["canyon_bat", 1]], "shoot": [["dune_archer", 1], ["canyon_vulture", 1]], "middle": [["canyon_golem", 1]], "large": [["canyon_golem", 1]]},
+	"oasis_town": {"own": ["town_imp", "town_lizard", "town_guard", "town_camel", "town_rider"], "guest": "canyon_snake", "crowd": "",
+		"small": [["town_imp", 1]], "shoot": [["town_imp", 1]], "middle": [["town_guard", 1]], "large": [["town_guard", 1]]},
+	"salt": {"own": ["salt_worm", "salt_crab", "salt_cultist"], "guest": "dune_giant", "crowd": "",
+		"small": [["salt_crab", 1]], "shoot": [["salt_cultist", 1]], "middle": [["salt_cultist", 1]], "large": [["dune_giant", 1]]},
 }
 ## (the cards whose place is not their floor's own: portal_run.gd CARDS)
-const PLACES := {"tusk": "trollcity", "mooring": "mooring"}
+const PLACES := {"tusk": "trollcity", "mooring": "mooring", "dunes": "dunes", "slot_canyon": "canyon", "oasis": "oasis_town", "salt": "salt"}
 
 static var _kinds := {}
 
@@ -85,13 +94,13 @@ static func kinds() -> Dictionary:
 static func row(files: String) -> Dictionary:
 	if not ON:
 		return {}
-	var key := files.substr(5).get_slice("_", 0).get_slice("v", 0) if files.begins_with("floor") else files
+	var key := files.substr(5).get_slice("_", 0).get_slice("v", 0) if files.begins_with("floor") else files.get_slice("_n", 0)
 	return ROWS.get(key, {})
 
 
 ## Everybody of a row.
 static func all(R: Dictionary) -> Array:
-	return [] if R.is_empty() else (R["own"] as Array) + [R["guest"]]
+	return [] if R.is_empty() else (R["own"] as Array) + ([R["guest"]] if str(R["guest"]) != "" else [])
 
 
 ## Its crowd's kind; "" where the place says it itself, or has no row.

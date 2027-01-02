@@ -13,7 +13,15 @@ const STANDS_IN := {"hound": "dune_jackal", "devil": "dune_devil", "rubbling": "
 ## THE SLOT CANYON'S KINDS (the desert's second floor), by its own stand-ins (assets/canyon*/monsters.json, tools/godot_canyon.ts KINDS): the
 ## jackals, raiders and archers of the dunes, and four of its own: canyonfolk/bat.gd, vulture.gd, snake.gd, golem.gd.
 const IN_CANYON := {"hound": "dune_jackal", "dagger": "dune_raider", "archer": "dune_archer", "bat": "canyon_bat", "vulture": "canyon_vulture", "leech": "canyon_snake", "qgolem": "canyon_golem"}
+## THE PYRAMID'S FIVE (the desert's fourth floor): tombfolk/kinds.gd, their figures from their own sheets.
+const Tomb := preload("res://scripts/tombfolk/kinds.gd")
 const CANYON_DIR := "res://assets/canyonfolk"
+## THE SALT FLAT'S (the desert's last floor), by its own stand-ins (tools/godot_salt_packs.ts): its own three, saltfolk/young.gd, crab.gd and
+## cultist.gd; the dunes' giant; and, where its file says `place`, the pyramid's scarabs and jackal priests (tombfolk/kinds.gd salted).
+const IN_SALT := {"leech": "salt_worm", "scorpion": "salt_crab", "cultist": "salt_cultist", "qgolem": "dune_giant"}
+const SALT_DIR := "res://assets/saltfolk"
+## (while the salt flat is laid, salt.gd: what the dunes' own throw up there is water, and the water takes their dead)
+static var on_water := false
 ## (what of its kind is its own, not the stand-in's: its body's half across, tiles; its pace, tiles a second)
 const OWN := {
 	"dune_jackal": {"name": "Jackal", "radius": 0.3, "speed": 4.6, "size": "small"},
@@ -25,6 +33,9 @@ const OWN := {
 	"canyon_bat": {"name": "Brown Bat", "radius": 0.26, "speed": 5.4, "size": "small"},
 	"canyon_vulture": {"name": "Dust Vulture", "radius": 0.3, "speed": 3.4, "size": "small"},
 	"canyon_snake": {"name": "Sand Snake", "radius": 0.28, "speed": 2.4, "size": "small"},
+	"salt_worm": {"name": "Salt Worm's Young", "radius": 0.42, "speed": 3.9, "size": "small", "element": "phys"},
+	"salt_crab": {"name": "Salt Crab", "radius": 0.56, "speed": 3.5, "size": "small", "element": "phys"},
+	"salt_cultist": {"name": "Worm Cultist", "radius": 0.32, "speed": 1.9, "size": "small", "element": "phys"},
 	"canyon_golem": {"name": "Sandstone Golem", "radius": 0.8, "speed": 0.8, "size": "large"},
 }
 ## (a figure's own lengths to a tile: src/art/desert_kit.ts TILE3)
@@ -33,8 +44,18 @@ const FPS := 30.0
 static var _info = null
 
 
+## THE OASIS TOWN'S KINDS (the desert's third floor): townfolk/deal.gd deals them out, town.gd is what they share.
+const Town := preload("res://scripts/townfolk/deal.gd")
+
+
 static func is_one(kind: String) -> bool:
-	return OWN.has(kind)
+	return OWN.has(kind) or Town.is_one(kind)
+
+
+## A floor's monsters as they are laid: the town's dealt anew (`path` its file), any other's as they stand in it.
+static func dealt(mgr, data: Dictionary, path: String) -> Array:
+	Town.here = ON and Town.is_town(path)
+	return Town.dealt(mgr, data, as_one) if Town.here else data["monsters"]
 
 
 ## The figures' lists as baked: {dune_jackal: {sides, lists}, ...}.
@@ -42,12 +63,14 @@ static func info() -> Dictionary:
 	if _info == null:
 		_info = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/lists.json"))
 		_info.merge(JSON.parse_string(FileAccess.get_file_as_string(CANYON_DIR + "/lists.json")))
+		_info.merge(JSON.parse_string(FileAccess.get_file_as_string(Town.DIR + "/lists.json")))
+		_info.merge(JSON.parse_string(FileAccess.get_file_as_string(SALT_DIR + "/lists.json")))
 	return _info
 
 
 ## The folder its pictures are in.
 static func dir_of(kind: String) -> String:
-	return CANYON_DIR if kind.begins_with("canyon_") else DIR
+	return CANYON_DIR if kind.begins_with("canyon_") else (SALT_DIR if kind.begins_with("salt_") else (Town.DIR if Town.is_one(kind) else DIR))
 
 
 ## A monster of a floor's file (`path`) as this floor has it: one of the six in its stand-in's place, on the dunes only.
@@ -55,17 +78,24 @@ static func dir_of(kind: String) -> String:
 static func dress(m: Dictionary, path: String, defs: Dictionary) -> Dictionary:
 	if not ON:
 		return m
-	var here: Dictionary = STANDS_IN if path.contains("/assets/dunes") else (IN_CANYON if path.contains("/assets/canyon") else {})
+	if path.contains("/assets/pyramid_floor"):
+		return as_one(m, "town_guard", defs) if m["kind"] == "boneward" else Tomb.dress(m, defs)
+	if m.has("place") and path.contains("/assets/salt/"):
+		return Tomb.salted(m, defs)
+	var here: Dictionary = STANDS_IN if path.contains("/assets/dunes") else (IN_CANYON if path.contains("/assets/canyon") else (IN_SALT if path.contains("/assets/salt/") else {}))
 	return as_one(m, here[m["kind"]], defs) if here.has(m["kind"]) else m
 
 
 static func as_one(m: Dictionary, kind: String, defs: Dictionary) -> Dictionary:
-	var W: Dictionary = OWN[kind]
+	var W: Dictionary = OWN[kind] if OWN.has(kind) else Town.OWN[kind]
 	if not defs.has(kind):
 		var D: Dictionary = (defs[m["kind"]] as Dictionary).duplicate(true)
 		D["kind"] = kind
 		for k in ["name", "radius", "speed", "size"]:
 			D[k] = W[k]
+		# (its blows its own, not its stand-in's fire)
+		if W.has("element"):
+			D["element"] = W["element"]
 		defs[kind] = D
 	var o := m.duplicate(true)
 	o["kind"] = kind
@@ -126,6 +156,7 @@ static func others_on(m, hero) -> int:
 # --- its pictures ---
 
 const Ink := preload("res://scripts/dunefolk/ink.gd")
+const Waiting := preload("res://scripts/dunefolk/waiting.gd")
 
 func shown(m) -> Dictionary:
 	return dyed(m, a1)
@@ -137,6 +168,9 @@ static func dyed(m, a1) -> Dictionary:
 	# (coming up through the sand, cut off at it: that cut is kept till it is up)
 	if not (m.held_in and m._sprite.material != null and m._sprite.material.has_meta("cut")):
 		m._sprite.material = Ink.ink(dir_of(m.kind), m.kind)
+	# (sitting, lying, at his blade, before he has noticed the hero: waiting.gd)
+	if a1 is Dictionary and a1.has("wait") and not m.dead:
+		return Waiting.shown(m, a1)
 	return {}
 
 
@@ -149,6 +183,8 @@ func died(m) -> void:
 
 ## `lies` seconds as he fell, and then the sand; `wide` the mound, picture pixels half across.
 static func laid(m, a1: Dictionary, lies: float, wide: float) -> void:
+	if on_water:
+		wide = 0.0
 	a1["taken"] = 0.0
 	var falls: float = m.art.length("die") + lies
 	m.mgr.perils.list.append({"kind": "a1", "a1": "dune:sink", "x": m.world.x, "y": m.world.y, "fx": m.face.x, "fy": m.face.y, "t": 0.0, "hit": falls, "dur": falls + 4.4 + wide * 0.012, "dmg": 0.0,
@@ -198,11 +234,27 @@ static func left_of(f: Vector2) -> Vector2:
 
 ## Sand thrown up where something lands or bursts (dune_marks.gd): `size` its reach, picture pixels.
 func puff(m, at: Vector2, size: float) -> void:
+	if on_water:
+		load("res://scripts/saltfolk/kin.gd").wet(m, "splash", at, size)
+		return
 	peril(m, "dune:puff", at, {"dur": 0.9, "a": size, "b": randf() * 100.0})
 
 
+## (on the salt flat: never two blows of one pack's on him within PACK_APART seconds: the second does him nothing)
+const PACK_APART := 0.4
+static var _fell := {}
+static func fair(m) -> bool:
+	var key := "%d:%d" % [m.mgr.get_instance_id(), m.pack_id]
+	var now := float(m.mgr.perils._clock)
+	var last: Array = _fell.get(key, [-9.0, 0])
+	if now >= float(last[0]) and now - float(last[0]) < PACK_APART and int(last[1]) != m.get_instance_id():
+		return false
+	_fell[key] = [now, m.get_instance_id()]
+	return true
+
+
 func hit_hero(m, hero, a: Dictionary, way: Vector2, far: float, shake: float) -> void:
-	if not finds(hero):
+	if not finds(hero) or (on_water and not fair(m)):
 		return
 	blow(m, hero, float(a["dmg"]))
 	if way != Vector2.ZERO:

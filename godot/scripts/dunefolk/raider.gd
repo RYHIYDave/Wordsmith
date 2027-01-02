@@ -65,7 +65,7 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 			return true
 		if int(a1["in"]) == 1 and (dist > 5.0 or m.world.distance_to(hero.world) > 3.7 and _others_in(m) >= 2):
 			a1["in"] = 0
-		var way: Vector2 = f if los and dist < 6.0 else m.mgr.flow_dir(m.world)
+		var way: Vector2 = f if los and (dist < 2.5 or int(a1["in"]) == 1) else Lanes.way(m, hero)
 		if way == Vector2.ZERO:
 			return false
 		gone_by(m, way, m.speed * k, dt, RUN_PACE, "run")

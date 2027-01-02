@@ -26,6 +26,7 @@ const CWF := preload("res://scripts/class_words.gd")
 const Iso := preload("res://scripts/iso.gd")
 const Facings := preload("res://scripts/facings.gd")
 const Chained := preload("res://scripts/chained.gd")
+const Lanes := preload("res://scripts/lanes.gd")
 const Stags0 := preload("res://scripts/stag_anew.gd")
 ## (defs.ts TUNE.heroRadius; HEAVY.knock: tiles a heavy blow's step knocks him; TUNE.poisonTime)
 const HERO_R := 0.3
@@ -213,7 +214,7 @@ func step(m, dt: float, hero) -> void:
 	var sp: float = m.speed * m.slow() * rage * m.nettle_k * float(Fear.val(str(m.kind), "pace", 1.0))
 	var v := Vector2.ZERO
 	if dist > 0.01:
-		v = to / dist if dist < 2.5 and los else m.mgr.flow_dir(m.world)
+		v = to / dist if dist < 2.5 and los else Lanes.way(m, hero)
 		# (SMOKE FAIR, class_words.gd: lost to his smoke, it goes to where it last saw him, and waits there: monster.gd lost_way)
 		if not los and m.cw_lost:
 			v = m.lost_way()

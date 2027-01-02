@@ -621,7 +621,7 @@ func setup_body() -> void:
 		return
 	var n := Sprite2D.new()
 	n.centered = false
-	n.position = Iso.to_screen(_body["at"].x, _body["at"].y)
+	n.position = Iso.on_land(_body["at"].x, _body["at"].y)
 	stands.add_child(n)
 	_body["node"] = n
 	_show_body()
@@ -1278,7 +1278,7 @@ func boss_drops(from: int, at: Vector2, wait: float, how: int) -> void:
 				break
 		if put != null:
 			d["at"] = put
-			d["node"].position = Iso.to_screen(put.x, put.y)
+			d["node"].position = Iso.on_land(put.x, put.y)
 
 
 ## (game.ts addDrop, PITS) Where a thing dropped at `p` (fallen at `at`) lies: where it is, on a floor with no pits or ledges;
@@ -1811,7 +1811,7 @@ func _word(at: Vector2, w: String, just_there := false) -> void:
 	n.color = word_color(w)
 	n.title = str(Words.word(w)["name"]).to_upper()
 	n.phase = p.x
-	n.position = Iso.to_screen(p.x, p.y)
+	n.position = Iso.on_land(p.x, p.y)
 	stands.add_child(n)
 	_drops.append({"kind": "word", "at": p, "node": n, "age": 0.0, "word": w})
 	sfx.play("rare", linear_to_db(0.8))
@@ -1859,7 +1859,7 @@ func _drop(kind: String, at: Vector2, pic: String, extra: Dictionary) -> void:
 		tag.color = RARITY_COLOR[int(it["rarity"])]
 		tag.z_index = 60
 		n.add_child(tag)
-	n.position = Iso.to_screen(at.x, at.y)
+	n.position = Iso.on_land(at.x, at.y)
 	stands.add_child(n)
 	# (`pic`: its picture, for a floor picked up again: floor_keep.gd)
 	var d := {"kind": kind, "at": at, "node": n, "age": 0.0, "pic": pic}
@@ -1873,7 +1873,7 @@ func pull_orbs(dt: float, speed: float) -> bool:
 	for d in _drops:
 		if d["kind"] == "orb" and float(d["age"]) >= WAIT and hero != null:
 			d["at"] = (d["at"] as Vector2).move_toward(hero.world, speed * dt)
-			d["node"].position = Iso.to_screen(d["at"].x, d["at"].y)
+			d["node"].position = Iso.on_land(d["at"].x, d["at"].y)
 			any = true
 	return any
 
@@ -1923,7 +1923,7 @@ func _process(dt: float) -> void:
 		if d["kind"] == "word" and not d.has("held"):
 			# (a word on the floor lights the room round it: render.ts, the dark's own spot; not while it is held back, BOSS_DEATHS)
 			if main != null and main.look != null:
-				main.look.spot(Iso.to_screen(d["at"].x, d["at"].y) / 2.0 + Vector2(0, -10), 40.0, 0.85)
+				main.look.spot(Iso.on_land(d["at"].x, d["at"].y) / 2.0 + Vector2(0, -10), 40.0, 0.85)
 		if d["kind"] == "stone":
 			_show_stone(d)
 		# (a word stands in its light for a moment before it can be taken: it is an event, not a coin; the Meldstone, while it
@@ -1941,7 +1941,7 @@ func _process(dt: float) -> void:
 				# (PLUNDER_PULL: gold marked to fly comes from however far)
 				if dist <= PULL or d.get("fly", false):
 					d["at"] = d["at"].move_toward(hero.world, FLY * dt)
-					d["node"].position = Iso.to_screen(d["at"].x, d["at"].y)
+					d["node"].position = Iso.on_land(d["at"].x, d["at"].y)
 				if d["at"].distance_to(hero.world) <= TAKE:
 					take = true
 					if d["kind"] == "stone":
@@ -3235,11 +3235,11 @@ func _show_stone(d: Dictionary) -> void:
 			for t in main.quest610._things if main.quest610 != null else []:
 				if t["what"] == "dust" and float(t["age"]) < 0.0:
 					t["at"] = _scatter(d["at"])
-					t["node"].position = Iso.to_screen(t["at"].x, t["at"].y)
+					t["node"].position = Iso.on_land(t["at"].x, t["at"].y)
 		d["of"] = null
 	var R := rise_of(d["age"], _clock)
 	var at: Vector2 = d["at"]
-	var scr := Iso.to_screen(at.x, at.y)
+	var scr := Iso.on_land(at.x, at.y)
 	var dd := at.x + at.y
 	var pics: Array = d["pics"]
 	var c = R["crack"]
@@ -3293,7 +3293,7 @@ func _show_taken(dt: float) -> void:
 				q.queue_free()
 		_taken = {}
 		return
-	var scr := Iso.to_screen(T["x"], T["y"])
+	var scr := Iso.on_land(T["x"], T["y"])
 	var hd := hero.world.x + hero.world.y
 	var z: float = T["z"]
 	pics[0].put(_stone_film(T), _stone_frame(T), scr, hd + 0.05, z * 2.0, T["scale"])

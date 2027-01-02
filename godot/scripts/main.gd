@@ -1169,6 +1169,9 @@ static func files_of(where: String) -> String:
 
 ## The name a place's files go by as the floors are laid today (files_of, the laying of this visit aside).
 static func _files_today(where: String) -> String:
+	# (THE DESERT'S FIVE FLOORS, laid by their cards: desert.gd)
+	if Desert.files(where) != "":
+		return Desert.files(where)
 	if where == "floor3" and ChainedShore.on():
 		return ChainedShore.files()
 	# (THE TROLLS' CITY, the Troll Chieftain's hall in the jungle, off: jungle/troll_city.gd)
@@ -2988,6 +2991,13 @@ func _leave_nothing() -> void:
 ## Lay a place out, and set him down in it: `arrive` says where (the town's start, the foot of floor 1's gate, the top of
 ## the town's stairs).
 ## THE MIST WOLF'S FROZEN LAKE (snow/wolf_lake.gd WOLF_ICE, off; `--wolfice=1 --place=wolf_lake` for a run), while he is on it; null anywhere else.
+## THE DESERT'S FIVE FLOORS (desert.gd), whichever of them he is on; null anywhere else.
+const Desert := preload("res://scripts/desert.gd")
+var desert = null
+var pyramid:
+	get: return desert if desert != null and Desert.card == "pyramid_floor" else null
+var salt:
+	get: return desert if desert != null and Desert.card == "salt" else null
 const WolfLake := preload("res://scripts/snow/wolf_lake.gd")
 var lake = null
 
@@ -2997,6 +3007,7 @@ func _build(where: String, arrive: String) -> void:
 	if town != null and is_instance_valid(town):
 		town.word_now()
 	lake = null
+	desert = null
 	load("res://scripts/act1/mistwolf_anew.gd").on_ice = WolfLake.WOLF_ICE and where == "wolf_lake"
 	# (THE BOSS FOUGHT AGAIN: a boss's fight is of the floor it was begun on; a new place, none begun)
 	retry = {}
@@ -3029,11 +3040,12 @@ func _build(where: String, arrive: String) -> void:
 	# read; a game brought back onto this floor lays the one it was on: new_floor.gd)
 	_visit_early = -1
 	ChainedShore.called(PortalRun.active(self), PortalRun.laying(self))
+	Desert.called(self)
 	NewFloor.pick = {}
 	if NewFloor.on and where.begins_with("floor"):
 		_visit_early = _visit_seed_for(where)
 		var kept := str(_visit_kept.get("layout", "")) if str(_visit_kept.get("place", "")) == where else ""
-		if kept == "" and PortalRun.laying(self) != "":
+		if kept == "" and PortalRun.laying(self) != "" and Desert.files(where) == "":
 			kept = PortalRun.laying(self)
 		NewFloor.enter(where, _files_today(where), _visit_early, kept)
 	# (ONE FLOOR IS ONE RUN: everything random as this floor is laid goes by its visit's number, so that one left halfway is laid the
@@ -3111,7 +3123,9 @@ func _build(where: String, arrive: String) -> void:
 	var floor_layer: Node2D
 	if WolfLake.WOLF_ICE and where == "wolf_lake":
 		lake = WolfLake.new()
-	if looked or lake != null:
+	if Desert.files(where) != "":
+		desert = Desert.open(Desert.card, dir)
+	if looked or lake != null or desert != null:
 		floor_layer = Node2D.new()
 	else:
 		var fl := FloorLayer.new()
@@ -3139,7 +3153,7 @@ func _build(where: String, arrive: String) -> void:
 	perils.stands = stands
 	stands.map = map
 	stands.art = ground
-	stands.build_walls = not looked and lake == null
+	stands.build_walls = not looked and lake == null and desert == null
 	# (every wall stands and fades round him on floors 1 to 5; the town's hall leaves its near walls out)
 	stands.fade = not is_home(where)
 	_place.add_child(stands)
@@ -3232,6 +3246,8 @@ func _build(where: String, arrive: String) -> void:
 		lake.main = self
 		lake.lay(floor_layer, map)
 		_place.add_child(lake)
+	if desert != null:
+		Desert.put(self, floor_layer, {"flats": flats, "stands": stands, "hero": hero, "main": self, "sfx": sfx})
 	await Ahead.breath("the look's own")
 	hero.map = map
 	# (what of the look stands behind raised ground, cut off by it: look.gd clip_behind)
@@ -3370,6 +3386,8 @@ func _build(where: String, arrive: String) -> void:
 		preload("res://scripts/foe_names.gd").read(mdata, files_of(where))
 		if where == "floor2":
 			preload("res://scripts/headsman_yard.gd").his_place(mdata, files_of(where))
+		if desert != null:
+			Desert.before(self, monsters, mdata)
 		# (THE PORTAL RUN: one level has one boss: portal_run.gd one_boss)
 		if where.begins_with("floor") and PortalRun.active(self):
 			PortalRun.one_boss(self, mdata, map)
@@ -3388,7 +3406,9 @@ func _build(where: String, arrive: String) -> void:
 			var roll := {}
 			if visit_roll:
 				roll = {"pool": loot.words_found_at(endless_power() if in_endless else (as_n if as_n > 0 else int(map.depth))), "depth": int(map.depth), "kinds": true, "bosses": BOSS_WORDS_EACH_VISIT, "royals": QuestsOneFloor.on() and not in_endless}
-			visit_lay = await Ahead.aside(ShuffleVisit.lay.bind(mdata, map, visit_seed, roll))
+			# (the desert's packs wait each in a place of its own: dunefolk/waiting.gd)
+			if desert == null:
+				visit_lay = await Ahead.aside(ShuffleVisit.lay.bind(mdata, map, visit_seed, roll))
 			visit_mdata = mdata
 		await Ahead.breath("the packs dealt")
 		# (A FLOOR BROUGHT BACK IS THE SAME FLOOR: on a floor's visit with its number, the dice of what is laid after the deal by the
@@ -3399,7 +3419,7 @@ func _build(where: String, arrive: String) -> void:
 		if where.begins_with("floor") and visit_seed >= 0:
 			vrng = RandomNumberGenerator.new()
 			vrng.seed = hash("laid after %d %s" % [visit_seed, where])
-		if where != "final":
+		if where != "final" and desert == null:
 			grow_packs(mdata, endless_power() if in_endless else (as_n if as_n > 0 else int(map.depth)), vrng)
 		# (ENDLESS ANY LEVEL: the royals' packs on an endless level of any floor, by the level's luck: royal_packs)
 		if in_endless and where != "final":
@@ -3439,7 +3459,7 @@ func _build(where: String, arrive: String) -> void:
 		await Ahead.breath("the monsters")
 		# (HORDES: the floor's crowds laid out along the way, their share taken from its packs: horde.gd)
 		loot.thin = 1.0
-		if Horde.HORDES and where.begins_with("floor"):
+		if Horde.HORDES and where.begins_with("floor") and desert == null:
 			await Horde.lay(self, monsters, map, visit_seed)
 		_chained_mdata = mdata
 		floor_mdata = mdata
@@ -3840,6 +3860,8 @@ func _build(where: String, arrive: String) -> void:
 		# (and who may be behind a wall, and see it through: stands.gd)
 		stands.foes = monsters
 		sight.all = _arg("seeall") != "" or not (looked and look._fogged)
+		if desert != null:
+			Desert.seen(sight, _arg("seeall") != "")
 		_place.add_child(sight)
 		if looked:
 			look.sight = sight
@@ -3908,37 +3930,41 @@ func _build(where: String, arrive: String) -> void:
 		_veil.material.set_shader_parameter("veil_a", float(day.get("dark", 0.0)))
 		if lake != null:
 			_veil.material.set_shader_parameter("deep", 0.22)
+		if desert != null:
+			Desert.begun(self, monsters, _veil.material)
 	if is_home(where):
 		_veil.material.set_shader_parameter("veil_a", 0.0)
 	await Ahead.breath("the town")
 	# (FLOORS 6 TO 10 BESIDES THEIR FIGHTS: the floor's strongholds, its part of the quest line, the quest marks: act1/quest610.gd)
+	# (the desert's floors are laid as another's number: nothing of that one's own is there)
+	var own := where if desert == null else "town"
 	if quest610 != null:
-		quest610.enter(where)
+		quest610.enter(own)
 	await Ahead.breath("strongholds")
 	floor_mdata = {}
 	# (ENDLESS MODE, NO STORY: the city's and the High City's quest pieces and people not on an endless level: story_here)
 	if quest1115 != null:
-		quest1115.enter(where if story_here() else "town")
+		quest1115.enter(own if story_here() else "town")
 	# (after the city's: floor 12's second jar is these quests')
 	if quest1620 != null:
-		quest1620.enter(where if story_here() else "town")
+		quest1620.enter(own if story_here() else "town")
 	await Ahead.breath("quests")
 	if quest_guard != null:
 		quest_guard.enter()
 	if shards != null:
 		shards.enter()
 	if bells != null:
-		bells.enter(where)
+		bells.enter(own)
 	if garden != null:
-		garden.enter(where)
+		garden.enter(own)
 	if masque != null:
-		masque.enter(where)
+		masque.enter(own)
 	if gallery != null:
-		gallery.enter(where)
+		gallery.enter(own)
 	if keep != null:
-		keep.enter(where)
+		keep.enter(own)
 	if tower != null:
-		tower.enter(where)
+		tower.enter(own)
 	# (NORMAL MODE: the hero as he came into this floor, for a fall here to go back to: game.ts enterLevel `entry`)
 	await Ahead.breath("the floors' own")
 	entry = {} if is_home(where) else Save.run_of(self).duplicate(true)

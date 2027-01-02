@@ -84,7 +84,7 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 			m.face = to.normalized()
 		return true
 	var to_spot: Vector2 = spot - m.world
-	var way: Vector2 = to_spot.normalized() if los and dist < 7.0 else m.mgr.flow_dir(m.world)
+	var way: Vector2 = to_spot.normalized() if los and dist < 7.0 else Lanes.way(m, hero)
 	if to_spot.length() < 0.35 and los:
 		# (there before him: it waits under the sand)
 		way = Vector2.ZERO

@@ -55,7 +55,31 @@ func _process(dt: float) -> void:
 	_show_monsters()
 
 
+## OPEN COUNTRY (the open dunes, desert.gd): nothing stops the eye but distance: a round of `open_to` tiles seen at once, and whoever
+## walks within `far` of him; 0 on every other floor.
+var open_to := 0
+var far := 26.0
+
+
+func _look_round() -> void:
+	for i in _list:
+		visible_now[i] = 0
+	_list.clear()
+	var hx := floori(hero.world.x)
+	var hy := floori(hero.world.y)
+	for ty in range(maxi(0, hy - open_to), mini(map.h - 1, hy + open_to) + 1):
+		var half := int(sqrt(float(open_to * open_to - (ty - hy) * (ty - hy))))
+		for tx in range(maxi(0, hx - half), mini(map.w - 1, hx + half) + 1):
+			var i := ty * map.w + tx
+			visible_now[i] = 1
+			explored[i] = 1
+			_list.append(i)
+
+
 func _look() -> void:
+	if open_to > 0:
+		_look_round()
+		return
 	for i in _list:
 		visible_now[i] = 0
 	_list.clear()
@@ -103,6 +127,8 @@ func _show_monsters() -> void:
 			var ty := floori(at.y)
 			if tx >= 0 and ty >= 0 and tx < mw and ty < mh:
 				seen = visible_now[ty * mw + tx] == 1 or (m.dead and explored[ty * mw + tx] == 1)
+			if open_to > 0:
+				seen = hero == null or m.world.distance_squared_to(hero.world) < far * far
 			# (A BOSS WHOSE FIGHT HAS BEGUN IS ALWAYS THERE, however far off he or the hero goes: the picture reaches farther than RADIUS, and he went out in the midst of
 			# it at 11 tiles. 28 Dec 2026: “He disappears if you get too far away from him.” One with a rule of his own below keeps it)
 			if m.boss and not m.waits and m.state != "sleep":

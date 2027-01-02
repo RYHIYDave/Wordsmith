@@ -63,6 +63,8 @@ const FLOW_EVERY := 0.25
 const ARROW_R := 0.2
 const HERO_R := 0.3
 
+## (THE OPEN DUNES: its packs come broad, not one behind another: lanes.gd)
+var lanes := false
 var map: FloorMap:
 	set(v):
 		map = v
@@ -1758,7 +1760,7 @@ func _fly(dt: float) -> void:
 				_lay_spear(a)
 			a["node"].queue_free()
 		else:
-			a["node"].position = Iso.to_screen(p.x, p.y)
+			a["node"].position = Iso.on_land(p.x, p.y)
 			if a.has("way"):
 				# (a spear's height: from the hand's down to the floor where it comes down, a little arc over the way:
 				# render/mob_world.ts spearHeight, z0 21, its arc 7)

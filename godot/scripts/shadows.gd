@@ -87,6 +87,9 @@ func _draw() -> void:
 				continue
 			if m._sprite == null or not m._sprite.visible:
 				continue
+			# (one with a body and a light of its own, no shadow and no ring laid under it: the Fire Djinn; one gone into its own flood: flood_fight.gd)
+			if m.has_meta("no_shadow") or (m.h2 != null and m.h2.has_method("gone_under") and m.h2.gone_under()):
+				continue
 			# (none under one up on a wall or behind it: floor 2's wall climbers, climber.gd shadowless)
 			if m.h2 != null and m.h2.has_method("shadowless") and m.h2.shadowless(m):
 				continue

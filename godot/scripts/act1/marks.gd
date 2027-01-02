@@ -85,6 +85,8 @@ const OWN := {"shore": "res://scripts/shorefolk/shore_marks.gd", "golem": "res:/
 	"dune": "res://scripts/dunefolk/dune_marks.gd",
 	# (the slot canyon's: canyonfolk/canyon_marks.gd)
 	"canyon": "res://scripts/canyonfolk/canyon_marks.gd",
+	# (the desert's other floors', its king's: townfolk/, tombfolk/, act4/)
+	"town": "res://scripts/townfolk/town_marks.gd", "tomb": "res://scripts/tombfolk/tomb_marks.gd", "sandking": "res://scripts/act4/sandking_marks.gd",
 	# (the Broken Tusk's: junglefolk/jungle_marks.gd)
 	"jungle": "res://scripts/junglefolk/jungle_marks.gd"}
 

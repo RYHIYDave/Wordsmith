@@ -178,6 +178,14 @@ const BOSS_AI := {
 	# (the slot canyon's four: canyonfolk/)
 	"canyon_bat": "res://scripts/canyonfolk/bat.gd", "canyon_vulture": "res://scripts/canyonfolk/vulture.gd",
 	"canyon_snake": "res://scripts/canyonfolk/snake.gd", "canyon_golem": "res://scripts/canyonfolk/golem.gd",
+	# (the desert's other floors', and its bosses: desert.gd)
+	"town_imp": "res://scripts/townfolk/imp.gd", "town_lizard": "res://scripts/townfolk/lizard.gd", "town_guard": "res://scripts/townfolk/guard.gd",
+	"town_camel": "res://scripts/townfolk/camel.gd", "town_rider": "res://scripts/townfolk/rider.gd",
+	"salt_worm": "res://scripts/saltfolk/young.gd", "salt_crab": "res://scripts/saltfolk/crab.gd", "salt_cultist": "res://scripts/saltfolk/cultist.gd",
+	"tomb_mummy": "res://scripts/tombfolk/mummy.gd", "tomb_scarab": "res://scripts/tombfolk/scarab.gd", "tomb_cobra": "res://scripts/tombfolk/cobra.gd",
+	"tomb_priest": "res://scripts/tombfolk/priest.gd", "tomb_guardian": "res://scripts/tombfolk/guardian.gd",
+	"sandking": "res://scripts/act4/sandking.gd", "flood": "res://scripts/flood_fight.gd", "saltworm": "res://scripts/salt_boss.gd",
+	"djinn": "res://scripts/djinn_rules.gd", "djinnsmoke": "res://scripts/djinn_smoke.gd",
 	# (THE BROKEN TUSK'S, behind the trolls' jungle's switch, off: junglefolk/folk.gd; its finbacks are a crowd's: horde.gd one)
 	"jungle_monkey": "res://scripts/junglefolk/monkey.gd", "jungle_hunter": "res://scripts/junglefolk/hunter.gd", "jungle_turtle": "res://scripts/junglefolk/turtle.gd",
 	# (THE LAST MOORING'S FOUR, behind the shore's switch, off: shorefolk/folk.gd)
@@ -577,6 +585,12 @@ var carvers := ""
 ## (who_lives.gd: the kind whose place he has, and that one's size: his own strength is that one's)
 var stood := ""
 var stood_size := ""
+
+
+## (THE OPEN DUNES: its lane in its pack, and whether that is clear: lanes.gd)
+var lane := INF
+var lane_look := 0.0
+var lane_open := false
 
 
 func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:

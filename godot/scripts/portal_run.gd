@@ -55,6 +55,11 @@ const CARDS := {
 	"gallery": {"floor": 18, "laying": "", "boss": "gqueen", "name": ""},
 	"keep": {"floor": 19, "laying": "", "boss": "gking", "name": ""},
 	# (a graveyard of ships at low tide, the Chained One in the last of it: shore/ship_shore.gd; `off`: not dealt while its own switch is off, `--chainedshore=1`)
+	# (THE DESERT, each with files of its own laid as that floor: desert.gd PLACES)
+	"dunes": {"floor": 12, "laying": "dunes", "boss": "sandking", "name": "The Open Dunes", "late": true},
+	"slot_canyon": {"floor": 13, "laying": "canyon", "boss": "flood", "name": "The Slot Canyon", "late": true},
+	"oasis": {"floor": 11, "laying": "oasis_town", "boss": "djinn", "name": "The Oasis Town", "late": true},
+	"salt": {"floor": 16, "laying": "salt", "boss": "saltworm", "name": "The Salt Flat", "late": true},
 	"mooring": {"floor": 3, "laying": "mooring", "boss": "chained", "name": "The Last Mooring", "late": true, "off": true},
 }
 ## EVERY FIFTH LEVEL, in turn. (LAST_HALL: the last hall is no floor of the twenty: assets/final, main.gd go_final)

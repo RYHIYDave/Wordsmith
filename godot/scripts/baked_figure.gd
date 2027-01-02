@@ -161,6 +161,8 @@ const TRUE_ALREADY := [
 	"dune_jackal", "dune_devil", "dune_grub", "dune_raider", "dune_archer", "dune_giant",
 	# (the slot canyon's four: canyonfolk/)
 	"canyon_bat", "canyon_vulture", "canyon_snake", "canyon_golem",
+	# (the oasis town's, the salt flat's: townfolk/, saltfolk/)
+	"town_imp", "town_lizard", "town_guard", "town_camel", "town_rider", "salt_worm", "salt_crab", "salt_cultist",
 	# (the Broken Tusk's four, and the turtle's back: junglefolk/)
 	"jungle_finback", "jungle_monkey", "jungle_hunter", "jungle_turtle", "jungle_turtle_top", "jungle_centipede",
 	# (the Last Mooring's: shorefolk/)
