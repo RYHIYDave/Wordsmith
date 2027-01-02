@@ -8401,107 +8401,89 @@ null
 "hero": "tinkerer",
 "id": "overdrive",
 "name": "Overdrive",
-"harm": 1.47,
-"took": -0.15,
+"harm": 1.45,
+"took": -0.11,
 "held": 0.01,
-"tries": 2
+"tries": 4
 },
 {
 "hero": "assassin",
 "id": "asagain",
 "name": "Once More",
-"harm": 1.44,
-"took": 0.0,
+"harm": 1.42,
+"took": -0.03,
 "held": 0.0,
-"tries": 4
-},
-{
-"hero": "warrior",
-"id": "gswhirlwind",
-"name": "Whirlwind",
-"harm": 1.31,
-"took": 0.11,
-"held": -0.0,
-"tries": 2
-},
-{
-"hero": "mage",
-"id": "fuel",
-"name": "Hearth",
-"harm": 1.29,
-"took": 0.02,
-"held": -0.01,
-"tries": 2
-},
-{
-"hero": "necromancer",
-"id": "ncopen",
-"name": "Open Graves",
-"harm": 1.27,
-"took": 0.03,
-"held": 0.0,
-"tries": 4
+"tries": 8
 },
 {
 "hero": "mage",
 "id": "shatter",
 "name": "Shatter",
-"harm": 1.27,
-"took": 0.06,
-"held": -0.01,
-"tries": 2
-},
-{
-"hero": "tinkerer",
-"id": "growthserum",
-"name": "Growth Serum",
-"harm": 1.23,
-"took": -0.34,
+"harm": 1.4,
+"took": -0.1,
 "held": -0.01,
 "tries": 4
 },
 {
-"hero": "tinkerer",
-"id": "clustervials",
-"name": "Cluster Bombs",
-"harm": 1.2,
-"took": -0.25,
-"held": 0.0,
-"tries": 6
+"hero": "mage",
+"id": "fuel",
+"name": "Hearth",
+"harm": 1.34,
+"took": -0.16,
+"held": -0.02,
+"tries": 4
 },
 {
-"hero": "cannoneer",
-"id": "cnbroad",
-"name": "Three in a Row",
-"harm": 1.2,
-"took": 0.01,
+"hero": "assassin",
+"id": "asblack",
+"name": "Black Vial",
+"harm": 1.26,
+"took": -0.01,
 "held": 0.0,
 "tries": 4
 },
 {
 "hero": "cleric",
-"id": "clmartyr",
-"name": "Martyr",
-"harm": 1.19,
-"took": -0.08,
-"held": 0.03,
-"tries": 2
+"id": "clwarm",
+"name": "Warm Hands",
+"harm": 1.24,
+"took": -0.06,
+"held": -0.0,
+"tries": 4
 },
 {
 "hero": "warrior",
 "id": "twinaxes",
 "name": "Twin Axes",
-"harm": 1.18,
+"harm": 1.23,
 "took": 0.01,
 "held": -0.0,
-"tries": 2
+"tries": 4
 },
 {
-"hero": "demon",
-"id": "dmearth",
-"name": "Hell on Earth",
-"harm": 1.18,
-"took": -0.13,
+"hero": "necromancer",
+"id": "ncopen",
+"name": "Open Graves",
+"harm": 1.22,
+"took": -0.01,
+"held": 0.0,
+"tries": 8
+},
+{
+"hero": "tinkerer",
+"id": "growthserum",
+"name": "Growth Serum",
+"harm": 1.22,
+"took": -0.26,
+"held": -0.0,
+"tries": 8
+},
+{
+"hero": "assassin",
+"id": "asspread",
+"name": "Catching",
+"harm": 1.19,
+"took": -0.01,
 "held": 0.0,
 "tries": 4
 },
@@ -8509,476 +8491,89 @@ null
 "hero": "warrior",
 "id": "honededge",
 "name": "Honed Edge",
-"harm": 1.17,
+"harm": 1.18,
 "took": 0.02,
 "held": 0.0,
-"tries": 6
-},
-{
-"hero": "demon",
-"id": "dmunquench",
-"name": "Unquenchable",
-"harm": 1.17,
-"took": 0.0,
-"held": -0.02,
-"tries": 2
-},
-{
-"hero": "ranger",
-"id": "splitshot",
-"name": "Split Shot",
-"harm": 1.17,
-"took": -0.13,
-"held": 0.0,
-"tries": 2
-},
-{
-"hero": "spellslinger",
-"id": "sscurse",
-"name": "Curse of Six",
-"harm": 1.16,
-"took": 0.0,
-"held": -0.0,
-"tries": 2
-},
-{
-"hero": "ranger",
-"id": "huntersmark",
-"name": "Hunter's Mark",
-"harm": 1.16,
-"took": 0.03,
-"held": 0.01,
-"tries": 4
-},
-{
-"hero": "brawler",
-"id": "vstoke",
-"name": "Stoke",
-"harm": 1.15,
-"took": -0.48,
-"held": 0.01,
-"tries": 4
-},
-{
-"hero": "cleric",
-"id": "clwalk",
-"name": "Walk On",
-"harm": 1.13,
-"took": 0.0,
-"held": 0.05,
-"tries": 2
-},
-{
-"hero": "cleric",
-"id": "clthree",
-"name": "Three Strokes",
-"harm": 1.13,
-"took": -0.2,
-"held": 0.01,
-"tries": 4
-},
-{
-"hero": "warrior",
-"id": "headlong",
-"name": "Headlong",
-"harm": 1.12,
-"took": 0.05,
-"held": 0.01,
-"tries": 2
-},
-{
-"hero": "warrior",
-"id": "bulwark",
-"name": "Bulwark",
-"harm": 1.12,
-"took": 0.03,
-"held": 0.0,
-"tries": 2
-},
-{
-"hero": "mage",
-"id": "nova",
-"name": "Nova",
-"harm": 1.12,
-"took": 0.0,
-"held": 0.0,
-"tries": 2
-},
-{
-"hero": "ranger",
-"id": "venom",
-"name": "Venom",
-"harm": 1.12,
-"took": -0.07,
-"held": 0.0,
-"tries": 4
-},
-{
-"hero": "warrior",
-"id": "mastertop",
-"name": "Master Stroke",
-"harm": 1.11,
-"took": -0.05,
-"held": 0.0,
-"tries": 8
-},
-{
-"hero": "spellslinger",
-"id": "ssfast",
-"name": "Quick Fingers",
-"harm": 1.11,
-"took": 0.0,
-"held": 0.0,
-"tries": 6
-},
-{
-"hero": "tinkerer",
-"id": "assemblyline",
-"name": "Assembly Line",
-"harm": 1.11,
-"took": -0.11,
-"held": -0.02,
-"tries": 6
-},
-{
-"hero": "gladiator",
-"id": "glduel",
-"name": "Duel",
-"harm": 1.11,
-"took": -0.09,
-"held": -0.01,
-"tries": 8
-},
-{
-"hero": "demon",
-"id": "dmtwice",
-"name": "Twice Damned",
-"harm": 1.11,
-"took": -0.07,
-"held": 0.05,
-"tries": 6
-},
-{
-"hero": "demon",
-"id": "dmpounce",
-"name": "Pounce",
-"harm": 1.11,
-"took": -0.0,
-"held": -0.0,
-"tries": 2
-},
-{
-"hero": "necromancer",
-"id": "ncshards",
-"name": "Splinters",
-"harm": 1.1,
-"took": 0.16,
-"held": 0.0,
-"tries": 4
-},
-{
-"hero": "brawler",
-"id": "vlonglegs",
-"name": "Long Legs",
-"harm": 1.1,
-"took": 0.01,
-"held": 0.01,
-"tries": 2
-},
-{
-"hero": "cannoneer",
-"id": "cngrape",
-"name": "Grapeshot",
-"harm": 1.1,
-"took": -0.02,
-"held": -0.0,
-"tries": 4
-},
-{
-"hero": "assassin",
-"id": "asquick",
-"name": "Quick Hands",
-"harm": 1.09,
-"took": -0.03,
-"held": 0.0,
-"tries": 4
-},
-{
-"hero": "warrior",
-"id": "tremors",
-"name": "Tremors",
-"harm": 1.09,
-"took": -0.03,
-"held": -0.03,
-"tries": 2
-},
-{
-"hero": "necromancer",
-"id": "nckeen",
-"name": "Sharp Bones",
-"harm": 1.09,
-"took": 0.03,
-"held": 0.0,
-"tries": 8
-},
-{
-"hero": "gladiator",
-"id": "glquick",
-"name": "Quick Wrists",
-"harm": 1.09,
-"took": -0.09,
-"held": -0.02,
-"tries": 4
-},
-{
-"hero": "cannoneer",
-"id": "cnfirm",
-"name": "Rooted",
-"harm": 1.09,
-"took": 0.03,
-"held": -0.01,
-"tries": 2
-},
-{
-"hero": "ranger",
-"id": "widetraps",
-"name": "Wide Traps",
-"harm": 1.09,
-"took": 0.16,
-"held": -0.04,
-"tries": 2
-},
-{
-"hero": "mage",
-"id": "kindling",
-"name": "Kindling",
-"harm": 1.08,
-"took": -0.15,
-"held": 0.01,
-"tries": 4
-},
-{
-"hero": "spellslinger",
-"id": "sscold",
-"name": "Cold Blood",
-"harm": 1.08,
-"took": -0.07,
-"held": 0.0,
-"tries": 2
-},
-{
-"hero": "cleric",
-"id": "clember",
-"name": "Embers",
-"harm": 1.08,
-"took": -0.04,
-"held": 0.01,
-"tries": 4
-},
-{
-"hero": "cleric",
-"id": "clwarm",
-"name": "Warm Hands",
-"harm": 1.08,
-"took": 0.04,
-"held": -0.02,
-"tries": 2
+"tries": 12
 },
 {
 "hero": "assassin",
 "id": "assleeves",
 "name": "Full Sleeves",
-"harm": 1.08,
+"harm": 1.17,
+"took": -0.07,
+"held": 0.0,
+"tries": 4
+},
+{
+"hero": "demon",
+"id": "dmearth",
+"name": "Hell on Earth",
+"harm": 1.17,
+"took": -0.08,
+"held": 0.0,
+"tries": 8
+},
+{
+"hero": "ranger",
+"id": "widetraps",
+"name": "Wide Traps",
+"harm": 1.16,
 "took": 0.05,
-"held": 0.0,
-"tries": 2
-},
-{
-"hero": "brawler",
-"id": "vlauncher",
-"name": "Launcher",
-"harm": 1.08,
-"took": 0.07,
-"held": 0.0,
-"tries": 4
-},
-{
-"hero": "mage",
-"id": "charged",
-"name": "Charged",
-"harm": 1.07,
-"took": -0.18,
-"held": 0.0,
-"tries": 4
-},
-{
-"hero": "mage",
-"id": "overload",
-"name": "Overload",
-"harm": 1.07,
-"took": 0.11,
-"held": 0.0,
-"tries": 4
-},
-{
-"hero": "mage",
-"id": "stormcaller",
-"name": "Stormcaller",
-"harm": 1.07,
-"took": 0.04,
-"held": 0.0,
-"tries": 4
-},
-{
-"hero": "warrior",
-"id": "giantslayer",
-"name": "Giant Slayer",
-"harm": 1.07,
-"took": -0.09,
-"held": -0.01,
-"tries": 6
-},
-{
-"hero": "assassin",
-"id": "asvanish",
-"name": "Vanish",
-"harm": 1.07,
-"took": 0.01,
-"held": 0.0,
-"tries": 2
-},
-{
-"hero": "cleric",
-"id": "clhot",
-"name": "White Hot",
-"harm": 1.07,
-"took": -0.04,
 "held": -0.02,
 "tries": 4
 },
 {
-"hero": "tinkerer",
-"id": "markii",
-"name": "Mark II",
-"harm": 1.07,
-"took": 0.21,
-"held": 0.0,
-"tries": 4
-},
-{
-"hero": "gladiator",
-"id": "glthird",
-"name": "Third Time",
-"harm": 1.07,
-"took": -0.17,
-"held": -0.0,
-"tries": 6
-},
-{
-"hero": "brawler",
-"id": "vfullset",
-"name": "The Full Set",
-"harm": 1.07,
-"took": -0.01,
-"held": -0.0,
-"tries": 6
-},
-{
-"hero": "brawler",
-"id": "vviperjab",
-"name": "Viper Jab",
-"harm": 1.07,
-"took": -0.07,
-"held": -0.0,
-"tries": 4
-},
-{
-"hero": "spellslinger",
-"id": "sswide",
-"name": "Wide Ring",
-"harm": 1.06,
-"took": -0.06,
-"held": 0.0,
-"tries": 4
-},
-{
-"hero": "spellslinger",
-"id": "ssboth",
-"name": "Both Hands",
-"harm": 1.06,
-"took": 0.03,
-"held": 0.0,
-"tries": 2
-},
-{
-"hero": "cleric",
-"id": "cldeep",
-"name": "Deep Cold",
-"harm": 1.06,
-"took": -0.06,
-"held": -0.0,
-"tries": 2
-},
-{
-"hero": "brawler",
-"id": "vhangtime",
-"name": "Hang Time",
-"harm": 1.06,
-"took": -0.01,
-"held": 0.0,
-"tries": 4
-},
-{
-"hero": "cannoneer",
-"id": "cnbutt",
-"name": "Gun Butt",
-"harm": 1.06,
-"took": 0.13,
-"held": 0.0,
-"tries": 6
-},
-{
-"hero": "assassin",
-"id": "asvenom",
+"hero": "ranger",
+"id": "venom",
 "name": "Venom",
-"harm": 1.05,
-"took": -0.11,
-"held": 0.0,
-"tries": 6
-},
-{
-"hero": "cleric",
-"id": "clnumb",
-"name": "Numbing",
-"harm": 1.05,
+"harm": 1.16,
 "took": -0.0,
 "held": 0.0,
-"tries": 4
-},
-{
-"hero": "gladiator",
-"id": "glcuts",
-"name": "Many Cuts",
-"harm": 1.05,
-"took": -0.05,
-"held": 0.01,
-"tries": 4
-},
-{
-"hero": "brawler",
-"id": "vquickhands",
-"name": "Quick Hands",
-"harm": 1.05,
-"took": 0.28,
-"held": -0.01,
-"tries": 2
+"tries": 8
 },
 {
 "hero": "mage",
-"id": "forking",
-"name": "Forking",
-"harm": 1.04,
-"took": 0.09,
+"id": "nova",
+"name": "Nova",
+"harm": 1.15,
+"took": -0.05,
+"held": 0.0,
+"tries": 4
+},
+{
+"hero": "ranger",
+"id": "huntersmark",
+"name": "Hunter's Mark",
+"harm": 1.15,
+"took": 0.07,
+"held": 0.0,
+"tries": 8
+},
+{
+"hero": "warrior",
+"id": "mastertop",
+"name": "Master Stroke",
+"harm": 1.14,
+"took": -0.04,
+"held": 0.0,
+"tries": 16
+},
+{
+"hero": "tinkerer",
+"id": "clustervials",
+"name": "Cluster Bombs",
+"harm": 1.14,
+"took": -0.11,
+"held": 0.01,
+"tries": 12
+},
+{
+"hero": "ranger",
+"id": "splitshot",
+"name": "Split Shot",
+"harm": 1.14,
+"took": -0.06,
 "held": 0.0,
 "tries": 4
 },
@@ -8986,190 +8581,568 @@ null
 "hero": "warrior",
 "id": "wideswing",
 "name": "Wide Swing",
-"harm": 1.04,
-"took": 0.02,
-"held": -0.03,
-"tries": 2
-},
-{
-"hero": "warrior",
-"id": "thickskin",
-"name": "Thick Skin",
-"harm": 1.04,
-"took": 0.02,
-"held": -0.03,
-"tries": 2
+"harm": 1.13,
+"took": 0.04,
+"held": -0.04,
+"tries": 4
 },
 {
 "hero": "spellslinger",
-"id": "ssjump",
-"name": "Ricochet",
-"harm": 1.04,
-"took": 0.02,
-"held": 0.0,
-"tries": 6
+"id": "sscurse",
+"name": "Curse of Six",
+"harm": 1.13,
+"took": -0.0,
+"held": -0.0,
+"tries": 4
 },
 {
-"hero": "spellslinger",
-"id": "ssfull",
-"name": "Full Cylinder",
-"harm": 1.04,
-"took": 0.03,
-"held": 0.0,
+"hero": "tinkerer",
+"id": "markii",
+"name": "Mark II",
+"harm": 1.13,
+"took": 0.14,
+"held": 0.01,
+"tries": 8
+},
+{
+"hero": "demon",
+"id": "dmunquench",
+"name": "Unquenchable",
+"harm": 1.13,
+"took": 0.0,
+"held": -0.01,
 "tries": 4
 },
 {
 "hero": "cleric",
-"id": "clchain",
-"name": "Longer Chain",
-"harm": 1.04,
-"took": -0.01,
-"held": 0.0,
+"id": "clthree",
+"name": "Three Strokes",
+"harm": 1.12,
+"took": -0.16,
+"held": 0.01,
 "tries": 8
+},
+{
+"hero": "warrior",
+"id": "gswhirlwind",
+"name": "Whirlwind",
+"harm": 1.11,
+"took": 0.14,
+"held": -0.0,
+"tries": 4
+},
+{
+"hero": "tinkerer",
+"id": "bigcluster",
+"name": "Cluster Dragons",
+"harm": 1.11,
+"took": -0.05,
+"held": 0.0,
+"tries": 4
+},
+{
+"hero": "tinkerer",
+"id": "assemblyline",
+"name": "Assembly Line",
+"harm": 1.1,
+"took": -0.01,
+"held": -0.01,
+"tries": 12
+},
+{
+"hero": "warrior",
+"id": "tremors",
+"name": "Tremors",
+"harm": 1.09,
+"took": -0.01,
+"held": -0.02,
+"tries": 4
 },
 {
 "hero": "cleric",
 "id": "clanswer",
 "name": "Answer From Above",
-"harm": 1.04,
+"harm": 1.09,
+"took": -0.0,
+"held": 0.01,
+"tries": 12
+},
+{
+"hero": "demon",
+"id": "dmtwice",
+"name": "Twice Damned",
+"harm": 1.09,
 "took": -0.04,
-"held": 0.0,
-"tries": 6
+"held": 0.05,
+"tries": 12
 },
 {
-"hero": "necromancer",
-"id": "nclast",
-"name": "Last Breath",
-"harm": 1.04,
-"took": -0.01,
-"held": 0.0,
-"tries": 2
-},
-{
-"hero": "necromancer",
-"id": "nchook",
-"name": "Hook",
-"harm": 1.04,
+"hero": "spellslinger",
+"id": "ssfast",
+"name": "Quick Fingers",
+"harm": 1.08,
 "took": 0.03,
 "held": 0.0,
-"tries": 2
+"tries": 12
+},
+{
+"hero": "cleric",
+"id": "clhot",
+"name": "White Hot",
+"harm": 1.08,
+"took": -0.05,
+"held": -0.01,
+"tries": 8
 },
 {
 "hero": "tinkerer",
 "id": "crossfire",
 "name": "Crossfire",
-"harm": 1.04,
-"took": 0.28,
-"held": -0.05,
-"tries": 4
-},
-{
-"hero": "tinkerer",
-"id": "thebigone",
-"name": "The Big One",
-"harm": 1.04,
-"took": 0.07,
-"held": 0.1,
-"tries": 4
-},
-{
-"hero": "cannoneer",
-"id": "cnchain",
-"name": "Chain",
-"harm": 1.04,
-"took": 0.07,
-"held": 0.0,
-"tries": 4
-},
-{
-"hero": "demon",
-"id": "dmroar",
-"name": "Terrible Roar",
-"harm": 1.04,
-"took": 0.0,
-"held": 0.01,
-"tries": 2
-},
-{
-"hero": "ranger",
-"id": "minefield",
-"name": "Minefield",
-"harm": 1.04,
-"took": 0.02,
-"held": 0.0,
-"tries": 2
-},
-{
-"hero": "mage",
-"id": "aura",
-"name": "Aura",
-"harm": 1.03,
-"took": -0.08,
-"held": -0.01,
+"harm": 1.08,
+"took": 0.14,
+"held": -0.03,
 "tries": 8
 },
 {
-"hero": "assassin",
-"id": "aslong",
-"name": "Long Memory",
-"harm": 1.03,
-"took": -0.13,
+"hero": "brawler",
+"id": "vfullset",
+"name": "The Full Set",
+"harm": 1.08,
+"took": 0.02,
 "held": 0.0,
-"tries": 6
+"tries": 12
+},
+{
+"hero": "assassin",
+"id": "asthick",
+"name": "Open Wounds",
+"harm": 1.07,
+"took": 0.0,
+"held": 0.0,
+"tries": 4
+},
+{
+"hero": "mage",
+"id": "inferno",
+"name": "Inferno",
+"harm": 1.07,
+"took": -0.33,
+"held": -0.01,
+"tries": 4
+},
+{
+"hero": "warrior",
+"id": "thickskin",
+"name": "Thick Skin",
+"harm": 1.07,
+"took": 0.0,
+"held": -0.02,
+"tries": 4
+},
+{
+"hero": "spellslinger",
+"id": "ssboth",
+"name": "Both Hands",
+"harm": 1.07,
+"took": 0.07,
+"held": 0.0,
+"tries": 4
+},
+{
+"hero": "necromancer",
+"id": "nckeen",
+"name": "Sharp Bones",
+"harm": 1.07,
+"took": 0.0,
+"held": -0.0,
+"tries": 16
+},
+{
+"hero": "gladiator",
+"id": "glduel",
+"name": "Duel",
+"harm": 1.07,
+"took": -0.06,
+"held": -0.0,
+"tries": 16
+},
+{
+"hero": "cannoneer",
+"id": "cngrape",
+"name": "Grapeshot",
+"harm": 1.07,
+"took": -0.04,
+"held": -0.0,
+"tries": 8
+},
+{
+"hero": "cannoneer",
+"id": "cnbroad",
+"name": "Three in a Row",
+"harm": 1.07,
+"took": -0.02,
+"held": -0.0,
+"tries": 8
+},
+{
+"hero": "mage",
+"id": "stormcaller",
+"name": "Stormcaller",
+"harm": 1.06,
+"took": 0.05,
+"held": 0.0,
+"tries": 8
+},
+{
+"hero": "warrior",
+"id": "sweepingcut",
+"name": "Sweeping Cut",
+"harm": 1.06,
+"took": -0.03,
+"held": -0.0,
+"tries": 8
 },
 {
 "hero": "warrior",
 "id": "executioner",
 "name": "Executioner",
-"harm": 1.03,
+"harm": 1.06,
 "took": 0.01,
 "held": -0.01,
-"tries": 8
+"tries": 16
 },
 {
-"hero": "gladiator",
-"id": "glwall",
-"name": "Big Shield",
-"harm": 1.03,
-"took": -0.02,
-"held": -0.0,
+"hero": "warrior",
+"id": "headlong",
+"name": "Headlong",
+"harm": 1.06,
+"took": 0.03,
+"held": 0.01,
+"tries": 4
+},
+{
+"hero": "necromancer",
+"id": "nchook",
+"name": "Hook",
+"harm": 1.06,
+"took": -0.04,
+"held": 0.0,
 "tries": 4
 },
 {
 "hero": "brawler",
-"id": "vlightningstance",
-"name": "Lightning Stance",
-"harm": 1.03,
-"took": 0.05,
-"held": 0.0,
-"tries": 2
+"id": "vquickhands",
+"name": "Quick Hands",
+"harm": 1.06,
+"took": 0.14,
+"held": -0.01,
+"tries": 4
 },
 {
 "hero": "cannoneer",
 "id": "cnboot",
 "name": "Hard Boot",
-"harm": 1.03,
-"took": -0.13,
+"harm": 1.06,
+"took": -0.03,
 "held": 0.0,
-"tries": 2
+"tries": 4
+},
+{
+"hero": "cannoneer",
+"id": "cnfirm",
+"name": "Rooted",
+"harm": 1.06,
+"took": 0.12,
+"held": -0.01,
+"tries": 4
+},
+{
+"hero": "demon",
+"id": "dmpounce",
+"name": "Pounce",
+"harm": 1.06,
+"took": -0.03,
+"held": -0.0,
+"tries": 4
+},
+{
+"hero": "mage",
+"id": "bittercold",
+"name": "Bitter Cold",
+"harm": 1.06,
+"took": -0.03,
+"held": 0.0,
+"tries": 4
+},
+{
+"hero": "mage",
+"id": "forking",
+"name": "Forking",
+"harm": 1.05,
+"took": -0.04,
+"held": 0.0,
+"tries": 8
+},
+{
+"hero": "mage",
+"id": "overload",
+"name": "Overload",
+"harm": 1.05,
+"took": 0.05,
+"held": 0.0,
+"tries": 8
+},
+{
+"hero": "assassin",
+"id": "asbehind",
+"name": "Behind You",
+"harm": 1.05,
+"took": 0.09,
+"held": 0.0,
+"tries": 8
+},
+{
+"hero": "warrior",
+"id": "giantslayer",
+"name": "Giant Slayer",
+"harm": 1.05,
+"took": -0.05,
+"held": -0.01,
+"tries": 12
+},
+{
+"hero": "assassin",
+"id": "asvanish",
+"name": "Vanish",
+"harm": 1.05,
+"took": 0.08,
+"held": 0.0,
+"tries": 4
+},
+{
+"hero": "gladiator",
+"id": "glquick",
+"name": "Quick Wrists",
+"harm": 1.05,
+"took": -0.05,
+"held": -0.02,
+"tries": 8
+},
+{
+"hero": "gladiator",
+"id": "glthird",
+"name": "Third Time",
+"harm": 1.05,
+"took": -0.07,
+"held": -0.0,
+"tries": 12
+},
+{
+"hero": "brawler",
+"id": "vstoke",
+"name": "Stoke",
+"harm": 1.05,
+"took": -0.31,
+"held": 0.01,
+"tries": 8
+},
+{
+"hero": "cannoneer",
+"id": "cnchain",
+"name": "Chain",
+"harm": 1.05,
+"took": 0.09,
+"held": 0.0,
+"tries": 8
 },
 {
 "hero": "ranger",
-"id": "steadyaim",
-"name": "Steady Aim",
-"harm": 1.03,
-"took": -0.03,
+"id": "minefield",
+"name": "Minefield",
+"harm": 1.05,
+"took": -0.01,
 "held": -0.01,
-"tries": 6
+"tries": 4
+},
+{
+"hero": "mage",
+"id": "kindling",
+"name": "Kindling",
+"harm": 1.04,
+"took": -0.06,
+"held": 0.0,
+"tries": 8
+},
+{
+"hero": "spellslinger",
+"id": "sscold",
+"name": "Cold Blood",
+"harm": 1.04,
+"took": -0.02,
+"held": 0.0,
+"tries": 4
+},
+{
+"hero": "cleric",
+"id": "clwalk",
+"name": "Walk On",
+"harm": 1.04,
+"took": -0.04,
+"held": 0.02,
+"tries": 4
+},
+{
+"hero": "cleric",
+"id": "cldeep",
+"name": "Deep Cold",
+"harm": 1.04,
+"took": -0.03,
+"held": 0.0,
+"tries": 4
+},
+{
+"hero": "gladiator",
+"id": "glencore",
+"name": "Thrown Roses",
+"harm": 1.04,
+"took": 0.03,
+"held": -0.0,
+"tries": 12
+},
+{
+"hero": "assassin",
+"id": "asround",
+"name": "All Around",
+"harm": 1.04,
+"took": -0.12,
+"held": 0.0,
+"tries": 4
+},
+{
+"hero": "cannoneer",
+"id": "cnbutt",
+"name": "Gun Butt",
+"harm": 1.04,
+"took": 0.05,
+"held": 0.0,
+"tries": 12
 },
 {
 "hero": "ranger",
 "id": "rolltumble",
 "name": "Tumble Shot",
-"harm": 1.03,
+"harm": 1.04,
 "took": -0.05,
 "held": 0.0,
+"tries": 8
+},
+{
+"hero": "assassin",
+"id": "asvenom",
+"name": "Venom",
+"harm": 1.03,
+"took": -0.03,
+"held": 0.0,
+"tries": 14
+},
+{
+"hero": "assassin",
+"id": "asfirst",
+"name": "First Cut",
+"harm": 1.03,
+"took": -0.3,
+"held": 0.0,
 "tries": 4
+},
+{
+"hero": "spellslinger",
+"id": "sswide",
+"name": "Wide Ring",
+"harm": 1.03,
+"took": -0.03,
+"held": 0.0,
+"tries": 8
+},
+{
+"hero": "cleric",
+"id": "clmartyr",
+"name": "Martyr",
+"harm": 1.03,
+"took": -0.01,
+"held": 0.01,
+"tries": 4
+},
+{
+"hero": "necromancer",
+"id": "ncsoul",
+"name": "Soul Edge",
+"harm": 1.03,
+"took": -0.01,
+"held": 0.0,
+"tries": 8
+},
+{
+"hero": "tinkerer",
+"id": "bodyguard",
+"name": "Bodyguard",
+"harm": 1.03,
+"took": -0.21,
+"held": 0.01,
+"tries": 4
+},
+{
+"hero": "brawler",
+"id": "vhangtime",
+"name": "Hang Time",
+"harm": 1.03,
+"took": -0.01,
+"held": 0.0,
+"tries": 8
+},
+{
+"hero": "brawler",
+"id": "vlonglegs",
+"name": "Long Legs",
+"harm": 1.03,
+"took": 0.05,
+"held": 0.0,
+"tries": 4
+},
+{
+"hero": "demon",
+"id": "dmdread",
+"name": "Dread",
+"harm": 1.03,
+"took": 0.0,
+"held": -0.01,
+"tries": 4
+},
+{
+"hero": "brawler",
+"id": "vfirestance",
+"name": "Fire Stance",
+"harm": 1.03,
+"took": 0.11,
+"held": -0.0,
+"tries": 4
+},
+{
+"hero": "mage",
+"id": "searing",
+"name": "Searing",
+"harm": 1.02,
+"took": -0.15,
+"held": 0.01,
+"tries": 8
+},
+{
+"hero": "assassin",
+"id": "asquick",
+"name": "Quick Hands",
+"harm": 1.02,
+"took": -0.03,
+"held": 0.0,
+"tries": 12
 },
 {
 "hero": "assassin",
@@ -9178,88 +9151,52 @@ null
 "harm": 1.02,
 "took": 0.0,
 "held": 0.0,
-"tries": 6
-},
-{
-"hero": "mage",
-"id": "inferno",
-"name": "Inferno",
-"harm": 1.02,
-"took": -0.23,
-"held": -0.02,
-"tries": 2
+"tries": 12
 },
 {
 "hero": "warrior",
-"id": "sweepingcut",
-"name": "Sweeping Cut",
-"harm": 1.02,
-"took": 0.01,
-"held": 0.0,
-"tries": 4
-},
-{
-"hero": "cleric",
-"id": "clstatic",
-"name": "Static",
+"id": "drilledleap",
+"name": "Drilled Lunge",
 "harm": 1.02,
 "took": 0.0,
-"held": -0.0,
+"held": 0.0,
 "tries": 8
+},
+{
+"hero": "spellslinger",
+"id": "ssjump",
+"name": "Ricochet",
+"harm": 1.02,
+"took": 0.03,
+"held": 0.0,
+"tries": 12
 },
 {
 "hero": "necromancer",
 "id": "ncdouble",
 "name": "Second Harvest",
 "harm": 1.02,
-"took": 0.2,
+"took": 0.04,
 "held": 0.0,
-"tries": 2
-},
-{
-"hero": "necromancer",
-"id": "nclonger",
-"name": "Stay a While",
-"harm": 1.02,
-"took": -0.01,
-"held": 0.0,
-"tries": 8
-},
-{
-"hero": "necromancer",
-"id": "ncsoul",
-"name": "Soul Edge",
-"harm": 1.02,
-"took": 0.01,
-"held": 0.0,
-"tries": 4
-},
-{
-"hero": "gladiator",
-"id": "glheal",
-"name": "For You",
-"harm": 1.02,
-"took": 0.0,
-"held": -0.01,
 "tries": 4
 },
 {
 "hero": "brawler",
-"id": "vcannonkick",
-"name": "Cannon Kick",
+"id": "vuppercut",
+"name": "Uppercut",
 "harm": 1.02,
-"took": 0.15,
-"held": -0.01,
-"tries": 2
+"took": -0.21,
+"held": 0.0,
+"tries": 4
 },
 {
-"hero": "cannoneer",
-"id": "cnleave",
-"name": "Leave One",
+"hero": "brawler",
+"id": "vviperjab",
+"name": "Viper Jab",
 "harm": 1.02,
-"took": 0.03,
-"held": 0.0,
-"tries": 2
+"took": -0.03,
+"held": -0.0,
+"tries": 8
 },
 {
 "hero": "demon",
@@ -9268,644 +9205,284 @@ null
 "harm": 1.02,
 "took": 0.0,
 "held": -0.02,
-"tries": 2
+"tries": 4
+},
+{
+"hero": "demon",
+"id": "dmdrag",
+"name": "Drag to Hell",
+"harm": 1.02,
+"took": -0.03,
+"held": -0.0,
+"tries": 12
 },
 {
 "hero": "demon",
 "id": "dmwave",
 "name": "Hellwave",
 "harm": 1.02,
-"took": -0.03,
-"held": -0.02,
-"tries": 2
+"took": 0.0,
+"held": -0.01,
+"tries": 4
+},
+{
+"hero": "mage",
+"id": "deepfreeze",
+"name": "Deep Freeze",
+"harm": 1.02,
+"took": -0.18,
+"held": 0.02,
+"tries": 4
 },
 {
 "hero": "ranger",
-"id": "windrunner",
-"name": "Windrunner",
+"id": "steadyaim",
+"name": "Steady Aim",
 "harm": 1.02,
-"took": -0.09,
+"took": -0.05,
 "held": -0.01,
-"tries": 6
+"tries": 12
 },
 {
-"hero": "mage",
-"id": "searing",
-"name": "Searing",
-"harm": 1.01,
-"took": -0.13,
+"hero": "ranger",
+"id": "quickdraw",
+"name": "Quick Draw",
+"harm": 1.02,
+"took": -0.02,
+"held": 0.0,
+"tries": 12
+},
+{
+"hero": "ranger",
+"id": "countershot",
+"name": "Counter Shot",
+"harm": 1.02,
+"took": -0.02,
 "held": 0.0,
 "tries": 4
 },
 {
-"hero": "assassin",
-"id": "asbehind",
-"name": "Behind You",
+"hero": "spellslinger",
+"id": "ssload",
+"name": "Load on the Roll",
 "harm": 1.01,
-"took": 0.1,
-"held": 0.0,
-"tries": 4
-},
-{
-"hero": "mage",
-"id": "iceshell",
-"name": "Ice Shell",
-"harm": 1.01,
-"took": 0.14,
-"held": 0.0,
-"tries": 4
-},
-{
-"hero": "assassin",
-"id": "asnumb",
-"name": "Numb",
-"harm": 1.01,
-"took": -0.31,
-"held": 0.0,
-"tries": 2
+"took": 0.01,
+"held": -0.0,
+"tries": 16
 },
 {
 "hero": "spellslinger",
 "id": "ssaim",
 "name": "Take Aim",
 "harm": 1.01,
-"took": 0.04,
+"took": 0.02,
+"held": -0.0,
+"tries": 16
+},
+{
+"hero": "spellslinger",
+"id": "ssfull",
+"name": "Full Cylinder",
+"harm": 1.01,
+"took": 0.03,
 "held": -0.0,
 "tries": 8
 },
 {
 "hero": "cleric",
-"id": "clcold",
-"name": "Cold Iron",
+"id": "clchain",
+"name": "Longer Chain",
 "harm": 1.01,
-"took": -0.04,
-"held": 0.13,
-"tries": 6
+"took": -0.02,
+"held": -0.0,
+"tries": 16
 },
 {
-"hero": "tinkerer",
-"id": "onthemarch",
-"name": "On the March",
-"harm": 1.01,
-"took": -0.06,
-"held": -0.02,
-"tries": 4
-},
-{
-"hero": "tinkerer",
-"id": "bigcluster",
-"name": "Cluster Dragons",
-"harm": 1.01,
-"took": 0.03,
-"held": 0.0,
-"tries": 2
-},
-{
-"hero": "gladiator",
-"id": "glencore",
-"name": "Thrown Roses",
-"harm": 1.01,
-"took": 0.04,
-"held": -0.01,
-"tries": 6
-},
-{
-"hero": "brawler",
-"id": "vuppercut",
-"name": "Uppercut",
-"harm": 1.01,
-"took": -0.17,
-"held": 0.01,
-"tries": 2
-},
-{
-"hero": "cannoneer",
-"id": "cnshort",
-"name": "Short Fuse",
-"harm": 1.01,
-"took": -0.06,
-"held": 0.0,
-"tries": 4
-},
-{
-"hero": "demon",
-"id": "dmfeast",
-"name": "Feast",
+"hero": "cleric",
+"id": "clnumb",
+"name": "Numbing",
 "harm": 1.01,
 "took": 0.02,
-"held": 0.01,
+"held": 0.0,
 "tries": 8
 },
 {
-"hero": "demon",
-"id": "dmdrag",
-"name": "Drag to Hell",
+"hero": "cleric",
+"id": "clcircle",
+"name": "Long Circle",
+"harm": 1.01,
+"took": -0.01,
+"held": -0.01,
+"tries": 8
+},
+{
+"hero": "necromancer",
+"id": "nclong",
+"name": "Long Blade",
+"harm": 1.01,
+"took": -0.01,
+"held": 0.0,
+"tries": 8
+},
+{
+"hero": "tinkerer",
+"id": "thebigone",
+"name": "The Big One",
+"harm": 1.01,
+"took": 0.01,
+"held": 0.1,
+"tries": 8
+},
+{
+"hero": "gladiator",
+"id": "glheal",
+"name": "For You",
 "harm": 1.01,
 "took": 0.01,
 "held": -0.0,
-"tries": 6
+"tries": 8
+},
+{
+"hero": "brawler",
+"id": "vlightningstance",
+"name": "Lightning Stance",
+"harm": 1.01,
+"took": 0.07,
+"held": -0.01,
+"tries": 4
+},
+{
+"hero": "brawler",
+"id": "vwallslam",
+"name": "Wall Slam",
+"harm": 1.01,
+"took": 0.06,
+"held": -0.01,
+"tries": 4
+},
+{
+"hero": "brawler",
+"id": "vcannonkick",
+"name": "Cannon Kick",
+"harm": 1.01,
+"took": 0.02,
+"held": -0.0,
+"tries": 4
+},
+{
+"hero": "cannoneer",
+"id": "cnnails",
+"name": "Nails",
+"harm": 1.01,
+"took": -0.01,
+"held": 0.0,
+"tries": 4
+},
+{
+"hero": "demon",
+"id": "dmfan",
+"name": "Fan the Flames",
+"harm": 1.01,
+"took": -0.01,
+"held": -0.0,
+"tries": 16
 },
 {
 "hero": "demon",
 "id": "dmlust",
 "name": "Bloodlust",
 "harm": 1.01,
-"took": 0.04,
-"held": -0.01,
-"tries": 6
-},
-{
-"hero": "mage",
-"id": "bittercold",
-"name": "Bitter Cold",
-"harm": 1.01,
-"took": -0.14,
-"held": 0.0,
-"tries": 2
+"took": 0.03,
+"held": -0.0,
+"tries": 12
 },
 {
 "hero": "ranger",
-"id": "quickdraw",
-"name": "Quick Draw",
+"id": "evasive",
+"name": "Evasive",
 "harm": 1.01,
-"took": -0.01,
+"took": 0.08,
 "held": 0.01,
-"tries": 6
+"tries": 8
 },
 {
 "hero": "ranger",
-"id": "bigbarrage",
-"name": "Barrage",
+"id": "wildcompanion",
+"name": "Wild Companion",
 "harm": 1.01,
 "took": 0.07,
-"held": 0.0,
-"tries": 2
-},
-{
-"hero": "warrior",
-"id": "drilledleap",
-"name": "Drilled Lunge",
-"harm": 1.0,
-"took": 0.01,
 "held": 0.0,
 "tries": 4
 },
 {
-"hero": "spellslinger",
-"id": "sssixth",
-"name": "Save the Last",
+"hero": "mage",
+"id": "charged",
+"name": "Charged",
 "harm": 1.0,
-"took": -0.18,
+"took": -0.1,
 "held": 0.0,
-"tries": 2
+"tries": 8
+},
+{
+"hero": "mage",
+"id": "aura",
+"name": "Aura",
+"harm": 1.0,
+"took": -0.04,
+"held": -0.01,
+"tries": 16
+},
+{
+"hero": "mage",
+"id": "iceshell",
+"name": "Ice Shell",
+"harm": 1.0,
+"took": 0.15,
+"held": 0.01,
+"tries": 8
+},
+{
+"hero": "spellslinger",
+"id": "ssseven",
+"name": "Seventh Shot",
+"harm": 1.0,
+"took": 0.02,
+"held": 0.0,
+"tries": 16
 },
 {
 "hero": "spellslinger",
 "id": "ssstorm",
 "name": "Bullet Storm",
 "harm": 1.0,
-"took": 0.04,
+"took": 0.0,
 "held": 0.0,
-"tries": 4
+"tries": 8
 },
 {
-"hero": "tinkerer",
-"id": "bodyguard",
-"name": "Bodyguard",
-"harm": 1.0,
-"took": -0.27,
-"held": 0.01,
-"tries": 2
-},
-{
-"hero": "tinkerer",
-"id": "teslafence",
-"name": "Fence",
-"harm": 1.0,
-"took": -0.06,
-"held": 0.03,
-"tries": 2
-},
-{
-"hero": "gladiator",
-"id": "glborn",
-"name": "Born for It",
-"harm": 1.0,
-"took": 0.02,
-"held": 0.0,
-"tries": 6
-},
-{
-"hero": "cannoneer",
-"id": "cnfour",
-"name": "Strong Back",
+"hero": "cleric",
+"id": "clstatic",
+"name": "Static",
 "harm": 1.0,
 "took": -0.0,
-"held": 0.0,
-"tries": 8
-},
-{
-"hero": "cannoneer",
-"id": "cnchainshot",
-"name": "Chain Shot",
-"harm": 1.0,
-"took": 0.1,
-"held": 0.0,
-"tries": 2
-},
-{
-"hero": "mage",
-"id": "deepfreeze",
-"name": "Deep Freeze",
-"harm": 1.0,
-"took": 0.01,
-"held": 0.01,
-"tries": 2
-},
-{
-"hero": "mage",
-"id": "rime",
-"name": "Rime",
-"harm": 1.0,
-"took": -0.28,
-"held": -0.02,
-"tries": 2
-},
-{
-"hero": "ranger",
-"id": "countershot",
-"name": "Counter Shot",
-"harm": 1.0,
-"took": -0.3,
-"held": 0.0,
-"tries": 2
-},
-{
-"hero": "spellslinger",
-"id": "ssload",
-"name": "Load on the Roll",
-"harm": 0.99,
-"took": -0.04,
-"held": -0.0,
-"tries": 8
-},
-{
-"hero": "spellslinger",
-"id": "ssflame",
-"name": "Flame Hex",
-"harm": 0.99,
-"took": -0.01,
-"held": -0.0,
-"tries": 4
-},
-{
-"hero": "necromancer",
-"id": "nclong",
-"name": "Long Blade",
-"harm": 0.99,
-"took": -0.02,
-"held": 0.0,
-"tries": 4
-},
-{
-"hero": "assassin",
-"id": "asround",
-"name": "All Around",
-"harm": 0.99,
-"took": -0.13,
-"held": 0.0,
-"tries": 2
-},
-{
-"hero": "brawler",
-"id": "vthunderknee",
-"name": "Thunder Knee",
-"harm": 0.99,
-"took": 0.03,
 "held": -0.01,
-"tries": 2
-},
-{
-"hero": "cannoneer",
-"id": "cnwide",
-"name": "Wide Swing",
-"harm": 0.99,
-"took": 0.13,
-"held": 0.01,
-"tries": 4
-},
-{
-"hero": "demon",
-"id": "dmdread",
-"name": "Dread",
-"harm": 0.99,
-"took": 0.0,
-"held": -0.0,
-"tries": 2
-},
-{
-"hero": "demon",
-"id": "dmfan",
-"name": "Fan the Flames",
-"harm": 0.99,
-"took": 0.03,
-"held": -0.0,
-"tries": 8
-},
-{
-"hero": "demon",
-"id": "dmfours",
-"name": "On All Fours",
-"harm": 0.99,
-"took": -0.0,
-"held": -0.0,
-"tries": 6
-},
-{
-"hero": "brawler",
-"id": "vmomentum",
-"name": "Momentum",
-"harm": 0.99,
-"took": 0.12,
-"held": 0.0,
-"tries": 2
-},
-{
-"hero": "ranger",
-"id": "huntcompanion",
-"name": "Hunting Companion",
-"harm": 0.99,
-"took": -0.15,
-"held": 0.0,
-"tries": 4
-},
-{
-"hero": "mage",
-"id": "stormwarp",
-"name": "Storm Warp",
-"harm": 0.98,
-"took": -0.15,
-"held": 0.0,
-"tries": 4
-},
-{
-"hero": "assassin",
-"id": "asten",
-"name": "Ten",
-"harm": 0.98,
-"took": 0.01,
-"held": 0.0,
-"tries": 4
-},
-{
-"hero": "mage",
-"id": "frostwarp",
-"name": "Frost Warp",
-"harm": 0.98,
-"took": 0.12,
-"held": -0.0,
-"tries": 4
-},
-{
-"hero": "spellslinger",
-"id": "ssheart",
-"name": "Heartshot",
-"harm": 0.98,
-"took": 0.12,
-"held": 0.0,
-"tries": 2
-},
-{
-"hero": "spellslinger",
-"id": "ssseven",
-"name": "Seventh Shot",
-"harm": 0.98,
-"took": -0.02,
-"held": 0.0,
-"tries": 8
-},
-{
-"hero": "spellslinger",
-"id": "sstwice",
-"name": "Twice",
-"harm": 0.98,
-"took": 0.01,
-"held": 0.0,
-"tries": 6
-},
-{
-"hero": "spellslinger",
-"id": "sswall",
-"name": "Off the Wall",
-"harm": 0.98,
-"took": -0.02,
-"held": 0.0,
-"tries": 4
+"tries": 16
 },
 {
 "hero": "necromancer",
-"id": "ncwall",
-"name": "Bone Wall",
-"harm": 0.98,
-"took": -0.07,
-"held": -0.0,
-"tries": 6
-},
-{
-"hero": "tinkerer",
-"id": "saddleguns",
-"name": "Saddle Guns",
-"harm": 0.98,
-"took": 0.0,
+"id": "nclast",
+"name": "Last Breath",
+"harm": 1.0,
+"took": 0.03,
 "held": 0.0,
-"tries": 2
+"tries": 4
 },
 {
 "hero": "tinkerer",
 "id": "contraptions",
 "name": "Energy Turrets",
-"harm": 0.98,
-"took": 0.35,
-"held": 0.0,
-"tries": 4
-},
-{
-"hero": "cannoneer",
-"id": "cnbigger",
-"name": "Double Filled",
-"harm": 0.98,
-"took": 0.09,
-"held": -0.0,
-"tries": 6
-},
-{
-"hero": "cannoneer",
-"id": "cnnails",
-"name": "Nails",
-"harm": 0.98,
-"took": -0.04,
-"held": 0.0,
-"tries": 2
-},
-{
-"hero": "cannoneer",
-"id": "cnbell",
-"name": "Bell Ringer",
-"harm": 0.98,
-"took": -0.02,
-"held": -0.0,
-"tries": 2
-},
-{
-"hero": "demon",
-"id": "dmsouls",
-"name": "Damned Souls",
-"harm": 0.98,
-"took": 0.0,
-"held": 0.0,
-"tries": 2
-},
-{
-"hero": "ranger",
-"id": "evasive",
-"name": "Evasive",
-"harm": 0.98,
-"took": 0.1,
-"held": 0.02,
-"tries": 4
-},
-{
-"hero": "ranger",
-"id": "wildcompanion",
-"name": "Wild Companion",
-"harm": 0.98,
-"took": 0.15,
-"held": 0.0,
-"tries": 2
-},
-{
-"hero": "assassin",
-"id": "asfirst",
-"name": "First Cut",
-"harm": 0.97,
-"took": -0.32,
-"held": 0.0,
-"tries": 2
-},
-{
-"hero": "cleric",
-"id": "clquick",
-"name": "Strong Wrists",
-"harm": 0.97,
-"took": -0.02,
-"held": 0.01,
-"tries": 6
-},
-{
-"hero": "cleric",
-"id": "clcircle",
-"name": "Long Circle",
-"harm": 0.97,
-"took": 0.02,
-"held": -0.0,
-"tries": 4
-},
-{
-"hero": "tinkerer",
-"id": "totem",
-"name": "Totem",
-"harm": 0.97,
-"took": 0.0,
-"held": 0.02,
-"tries": 4
-},
-{
-"hero": "tinkerer",
-"id": "shrapnel",
-"name": "Shrapnel",
-"harm": 0.97,
-"took": -0.02,
-"held": -0.0,
-"tries": 4
-},
-{
-"hero": "cannoneer",
-"id": "cnlong",
-"name": "Long Barrel",
-"harm": 0.97,
-"took": -0.03,
-"held": -0.0,
-"tries": 4
-},
-{
-"hero": "demon",
-"id": "dmrites",
-"name": "Last Rites",
-"harm": 0.97,
-"took": -0.01,
-"held": -0.0,
-"tries": 4
-},
-{
-"hero": "brawler",
-"id": "vfirestance",
-"name": "Fire Stance",
-"harm": 0.97,
-"took": 0.18,
-"held": 0.0,
-"tries": 2
-},
-{
-"hero": "ranger",
-"id": "keeneye",
-"name": "Keen Eye",
-"harm": 0.97,
-"took": 0.01,
-"held": 0.0,
-"tries": 6
-},
-{
-"hero": "assassin",
-"id": "asthrow",
-"name": "Thrown Dagger",
-"harm": 0.96,
-"took": 0.06,
-"held": 0.0,
-"tries": 4
-},
-{
-"hero": "spellslinger",
-"id": "ssfrost",
-"name": "Frost Hex",
-"harm": 0.96,
-"took": -0.01,
-"held": 0.0,
-"tries": 2
-},
-{
-"hero": "spellslinger",
-"id": "ssbolt",
-"name": "Storm Hex",
-"harm": 0.96,
-"took": -0.04,
-"held": -0.0,
-"tries": 2
-},
-{
-"hero": "cleric",
-"id": "clashes",
-"name": "Ashes",
-"harm": 0.96,
-"took": 0.07,
-"held": -0.01,
-"tries": 2
-},
-{
-"hero": "necromancer",
-"id": "ncswap",
-"name": "Change Places",
-"harm": 0.96,
-"took": 0.06,
+"harm": 1.0,
+"took": 0.16,
 "held": 0.0,
 "tries": 8
 },
@@ -9913,36 +9490,603 @@ null
 "hero": "gladiator",
 "id": "glblood",
 "name": "Blood Sport",
-"harm": 0.96,
+"harm": 1.0,
 "took": 0.01,
-"held": 0.01,
-"tries": 2
+"held": -0.0,
+"tries": 4
+},
+{
+"hero": "brawler",
+"id": "vleapkick",
+"name": "Side Kick",
+"harm": 1.0,
+"took": -0.23,
+"held": -0.02,
+"tries": 4
+},
+{
+"hero": "brawler",
+"id": "vaftershock",
+"name": "Aftershock",
+"harm": 1.0,
+"took": -0.14,
+"held": 0.0,
+"tries": 4
 },
 {
 "hero": "cannoneer",
-"id": "cnbelly",
-"name": "Iron Belly",
-"harm": 0.96,
-"took": -0.09,
+"id": "cnfour",
+"name": "Strong Back",
+"harm": 1.0,
+"took": 0.07,
+"held": -0.0,
+"tries": 16
+},
+{
+"hero": "cannoneer",
+"id": "cnbigger",
+"name": "Double Filled",
+"harm": 1.0,
+"took": 0.07,
+"held": -0.0,
+"tries": 12
+},
+{
+"hero": "cannoneer",
+"id": "cnwide",
+"name": "Wide Swing",
+"harm": 1.0,
+"took": 0.06,
+"held": 0.0,
+"tries": 8
+},
+{
+"hero": "demon",
+"id": "dmroar",
+"name": "Terrible Roar",
+"harm": 1.0,
+"took": 0.0,
+"held": 0.01,
+"tries": 4
+},
+{
+"hero": "ranger",
+"id": "keeneye",
+"name": "Keen Eye",
+"harm": 1.0,
+"took": 0.06,
+"held": 0.0,
+"tries": 12
+},
+{
+"hero": "assassin",
+"id": "asten",
+"name": "Ten",
+"harm": 0.99,
+"took": -0.0,
+"held": 0.0,
+"tries": 8
+},
+{
+"hero": "assassin",
+"id": "asnumb",
+"name": "Numb",
+"harm": 0.99,
+"took": -0.07,
+"held": 0.0,
+"tries": 8
+},
+{
+"hero": "spellslinger",
+"id": "sssixth",
+"name": "Save the Last",
+"harm": 0.99,
+"took": -0.11,
+"held": 0.0,
+"tries": 4
+},
+{
+"hero": "spellslinger",
+"id": "sstwice",
+"name": "Twice",
+"harm": 0.99,
+"took": 0.03,
+"held": 0.0,
+"tries": 12
+},
+{
+"hero": "cleric",
+"id": "clquick",
+"name": "Strong Wrists",
+"harm": 0.99,
+"took": -0.03,
+"held": 0.01,
+"tries": 12
+},
+{
+"hero": "necromancer",
+"id": "ncmore",
+"name": "Full Grave",
+"harm": 0.99,
+"took": 0.0,
+"held": -0.0,
+"tries": 16
+},
+{
+"hero": "tinkerer",
+"id": "shrapnel",
+"name": "Shrapnel",
+"harm": 0.99,
+"took": 0.04,
+"held": 0.0,
+"tries": 8
+},
+{
+"hero": "gladiator",
+"id": "glapplause",
+"name": "Applause",
+"harm": 0.99,
+"took": -0.11,
+"held": -0.0,
+"tries": 8
+},
+{
+"hero": "brawler",
+"id": "vthunderknee",
+"name": "Thunder Knee",
+"harm": 0.99,
+"took": -0.02,
+"held": -0.0,
+"tries": 4
+},
+{
+"hero": "brawler",
+"id": "vflurry",
+"name": "Flurry",
+"harm": 0.99,
+"took": 0.0,
+"held": 0.0,
+"tries": 4
+},
+{
+"hero": "cannoneer",
+"id": "cntrip",
+"name": "Trip Wire",
+"harm": 0.99,
+"took": -0.1,
 "held": 0.0,
 "tries": 4
 },
 {
 "hero": "demon",
+"id": "dmrites",
+"name": "Last Rites",
+"harm": 0.99,
+"took": -0.0,
+"held": 0.01,
+"tries": 8
+},
+{
+"hero": "ranger",
+"id": "piercing",
+"name": "Ricochet",
+"harm": 0.99,
+"took": -0.16,
+"held": 0.0,
+"tries": 4
+},
+{
+"hero": "ranger",
+"id": "windrunner",
+"name": "Windrunner",
+"harm": 0.99,
+"took": -0.11,
+"held": -0.01,
+"tries": 12
+},
+{
+"hero": "ranger",
+"id": "huntcompanion",
+"name": "Hunting Companion",
+"harm": 0.99,
+"took": 0.02,
+"held": 0.0,
+"tries": 8
+},
+{
+"hero": "mage",
+"id": "stormwarp",
+"name": "Storm Warp",
+"harm": 0.98,
+"took": -0.09,
+"held": 0.0,
+"tries": 8
+},
+{
+"hero": "mage",
+"id": "lasting",
+"name": "Lasting Aura",
+"harm": 0.98,
+"took": 0.1,
+"held": 0.01,
+"tries": 16
+},
+{
+"hero": "warrior",
+"id": "bulwark",
+"name": "Bulwark",
+"harm": 0.98,
+"took": 0.02,
+"held": 0.0,
+"tries": 4
+},
+{
+"hero": "warrior",
+"id": "resolute",
+"name": "Resolute",
+"harm": 0.98,
+"took": -0.02,
+"held": 0.01,
+"tries": 12
+},
+{
+"hero": "spellslinger",
+"id": "ssflame",
+"name": "Flame Hex",
+"harm": 0.98,
+"took": -0.02,
+"held": -0.0,
+"tries": 8
+},
+{
+"hero": "cleric",
+"id": "clember",
+"name": "Embers",
+"harm": 0.98,
+"took": 0.01,
+"held": 0.0,
+"tries": 8
+},
+{
+"hero": "necromancer",
+"id": "nctake",
+"name": "Cold Flesh",
+"harm": 0.98,
+"took": 0.0,
+"held": 0.0,
+"tries": 4
+},
+{
+"hero": "necromancer",
+"id": "ncstun",
+"name": "Buried",
+"harm": 0.98,
+"took": 0.01,
+"held": 0.0,
+"tries": 8
+},
+{
+"hero": "tinkerer",
+"id": "onthemarch",
+"name": "On the March",
+"harm": 0.98,
+"took": -0.22,
+"held": -0.03,
+"tries": 8
+},
+{
+"hero": "gladiator",
+"id": "glwall",
+"name": "Big Shield",
+"harm": 0.98,
+"took": -0.03,
+"held": -0.0,
+"tries": 8
+},
+{
+"hero": "brawler",
+"id": "vknockdown",
+"name": "Staggering Blow",
+"harm": 0.98,
+"took": 0.07,
+"held": -0.0,
+"tries": 8
+},
+{
+"hero": "cannoneer",
+"id": "cnshort",
+"name": "Short Fuse",
+"harm": 0.98,
+"took": 0.01,
+"held": 0.0,
+"tries": 8
+},
+{
+"hero": "cannoneer",
+"id": "cnlong",
+"name": "Long Barrel",
+"harm": 0.98,
+"took": -0.01,
+"held": -0.0,
+"tries": 8
+},
+{
+"hero": "demon",
+"id": "dmfeast",
+"name": "Feast",
+"harm": 0.98,
+"took": 0.02,
+"held": 0.0,
+"tries": 16
+},
+{
+"hero": "demon",
+"id": "dmfours",
+"name": "On All Fours",
+"harm": 0.98,
+"took": 0.0,
+"held": -0.0,
+"tries": 12
+},
+{
+"hero": "demon",
+"id": "dmsouls",
+"name": "Damned Souls",
+"harm": 0.98,
+"took": 0.01,
+"held": 0.0,
+"tries": 4
+},
+{
+"hero": "ranger",
+"id": "longshot",
+"name": "Long Shot",
+"harm": 0.98,
+"took": 0.06,
+"held": 0.0,
+"tries": 12
+},
+{
+"hero": "assassin",
+"id": "aslong",
+"name": "Long Memory",
+"harm": 0.97,
+"took": -0.12,
+"held": 0.0,
+"tries": 16
+},
+{
+"hero": "assassin",
+"id": "asthrow",
+"name": "Thrown Dagger",
+"harm": 0.97,
+"took": 0.03,
+"held": 0.0,
+"tries": 12
+},
+{
+"hero": "assassin",
+"id": "asburst",
+"name": "Parting Cut",
+"harm": 0.97,
+"took": 0.01,
+"held": 0.0,
+"tries": 4
+},
+{
+"hero": "spellslinger",
+"id": "sswall",
+"name": "Off the Wall",
+"harm": 0.97,
+"took": -0.01,
+"held": 0.0,
+"tries": 8
+},
+{
+"hero": "spellslinger",
+"id": "ssbolt",
+"name": "Storm Hex",
+"harm": 0.97,
+"took": -0.02,
+"held": 0.0,
+"tries": 4
+},
+{
+"hero": "cleric",
+"id": "clshatter",
+"name": "Shatter",
+"harm": 0.97,
+"took": 0.02,
+"held": -0.0,
+"tries": 4
+},
+{
+"hero": "cleric",
+"id": "clwaves",
+"name": "Three Waves",
+"harm": 0.97,
+"took": 0.04,
+"held": -0.01,
+"tries": 8
+},
+{
+"hero": "necromancer",
+"id": "ncheavy",
+"name": "Heavy Hand",
+"harm": 0.97,
+"took": 0.0,
+"held": -0.01,
+"tries": 4
+},
+{
+"hero": "tinkerer",
+"id": "saddleguns",
+"name": "Saddle Guns",
+"harm": 0.97,
+"took": 0.07,
+"held": -0.0,
+"tries": 4
+},
+{
+"hero": "gladiator",
+"id": "glshow",
+"name": "Showman",
+"harm": 0.97,
+"took": 0.0,
+"held": -0.01,
+"tries": 16
+},
+{
+"hero": "brawler",
+"id": "vguardup",
+"name": "Guard Up",
+"harm": 0.97,
+"took": 0.05,
+"held": 0.0,
+"tries": 8
+},
+{
+"hero": "cannoneer",
+"id": "cnleave",
+"name": "Leave One",
+"harm": 0.97,
+"took": -0.04,
+"held": 0.0,
+"tries": 4
+},
+{
+"hero": "cannoneer",
+"id": "cnbelly",
+"name": "Iron Belly",
+"harm": 0.97,
+"took": -0.19,
+"held": 0.0,
+"tries": 8
+},
+{
+"hero": "demon",
 "id": "dmhide",
 "name": "Hellhide",
-"harm": 0.96,
+"harm": 0.97,
 "took": 0.0,
 "held": 0.01,
-"tries": 2
+"tries": 4
+},
+{
+"hero": "mage",
+"id": "rime",
+"name": "Rime",
+"harm": 0.97,
+"took": -0.15,
+"held": -0.01,
+"tries": 4
+},
+{
+"hero": "warrior",
+"id": "bulldozer",
+"name": "Bulldozer",
+"harm": 0.96,
+"took": 0.03,
+"held": 0.02,
+"tries": 4
+},
+{
+"hero": "spellslinger",
+"id": "ssfar",
+"name": "Far and Fine",
+"harm": 0.96,
+"took": -0.07,
+"held": 0.0,
+"tries": 4
+},
+{
+"hero": "cleric",
+"id": "clashes",
+"name": "Ashes",
+"harm": 0.96,
+"took": 0.03,
+"held": -0.01,
+"tries": 4
+},
+{
+"hero": "necromancer",
+"id": "nclonger",
+"name": "Stay a While",
+"harm": 0.96,
+"took": 0.02,
+"held": -0.0,
+"tries": 16
+},
+{
+"hero": "gladiator",
+"id": "glanswer",
+"name": "Answer",
+"harm": 0.96,
+"took": 0.0,
+"held": -0.0,
+"tries": 8
+},
+{
+"hero": "cannoneer",
+"id": "cnkick",
+"name": "Cannonball",
+"harm": 0.96,
+"took": 0.01,
+"held": -0.0,
+"tries": 16
+},
+{
+"hero": "cannoneer",
+"id": "cnhot",
+"name": "Hot Shot",
+"harm": 0.96,
+"took": -0.01,
+"held": -0.0,
+"tries": 8
+},
+{
+"hero": "cannoneer",
+"id": "cnbell",
+"name": "Bell Ringer",
+"harm": 0.96,
+"took": -0.04,
+"held": 0.0,
+"tries": 4
+},
+{
+"hero": "cannoneer",
+"id": "cnland",
+"name": "Heavy Landing",
+"harm": 0.96,
+"took": -0.02,
+"held": -0.01,
+"tries": 8
 },
 {
 "hero": "demon",
 "id": "dmpyre",
 "name": "Pyre",
 "harm": 0.96,
-"took": -0.03,
+"took": -0.01,
 "held": -0.01,
+"tries": 8
+},
+{
+"hero": "demon",
+"id": "dmdevour",
+"name": "Devour",
+"harm": 0.96,
+"took": -0.02,
+"held": 0.0,
+"tries": 4
+},
+{
+"hero": "brawler",
+"id": "vmomentum",
+"name": "Momentum",
+"harm": 0.96,
+"took": 0.01,
+"held": 0.01,
 "tries": 4
 },
 {
@@ -9950,27 +10094,63 @@ null
 "id": "fleet",
 "name": "Fleet",
 "harm": 0.96,
-"took": -0.08,
-"held": -0.01,
-"tries": 6
-},
-{
-"hero": "necromancer",
-"id": "ncgiant",
-"name": "Stitched Together",
-"harm": 0.95,
-"took": -0.09,
+"took": -0.02,
 "held": -0.0,
-"tries": 4
+"tries": 12
+},
+{
+"hero": "mage",
+"id": "bigprism",
+"name": "Prism",
+"harm": 0.95,
+"took": -0.11,
+"held": 0.0,
+"tries": 8
+},
+{
+"hero": "assassin",
+"id": "asslip",
+"name": "Slippery",
+"harm": 0.95,
+"took": -0.05,
+"held": 0.0,
+"tries": 12
+},
+{
+"hero": "cleric",
+"id": "clpush",
+"name": "Push Through",
+"harm": 0.95,
+"took": 0.02,
+"held": 0.01,
+"tries": 8
 },
 {
 "hero": "necromancer",
-"id": "nctake",
-"name": "Cold Flesh",
+"id": "ncswap",
+"name": "Change Places",
 "harm": 0.95,
-"took": 0.0,
+"took": 0.02,
+"held": -0.0,
+"tries": 16
+},
+{
+"hero": "necromancer",
+"id": "ncshards",
+"name": "Splinters",
+"harm": 0.95,
+"took": 0.11,
 "held": 0.0,
-"tries": 2
+"tries": 8
+},
+{
+"hero": "necromancer",
+"id": "ncwall",
+"name": "Bone Wall",
+"harm": 0.95,
+"took": -0.01,
+"held": -0.0,
+"tries": 12
 },
 {
 "hero": "necromancer",
@@ -9979,59 +10159,167 @@ null
 "harm": 0.95,
 "took": 0.0,
 "held": 0.0,
-"tries": 2
+"tries": 4
 },
 {
-"hero": "brawler",
-"id": "vknockdown",
-"name": "Staggering Blow",
+"hero": "necromancer",
+"id": "ncdrain",
+"name": "Drain",
 "harm": 0.95,
-"took": 0.09,
-"held": -0.0,
+"took": 0.11,
+"held": 0.0,
+"tries": 4
+},
+{
+"hero": "gladiator",
+"id": "glcuts",
+"name": "Many Cuts",
+"harm": 0.95,
+"took": -0.14,
+"held": 0.0,
+"tries": 8
+},
+{
+"hero": "gladiator",
+"id": "glfeet",
+"name": "Light Feet",
+"harm": 0.95,
+"took": 0.02,
+"held": -0.01,
+"tries": 8
+},
+{
+"hero": "gladiator",
+"id": "glthumb",
+"name": "Thumbs Down",
+"harm": 0.95,
+"took": 0.03,
+"held": -0.02,
+"tries": 4
+},
+{
+"hero": "assassin",
+"id": "ashome",
+"name": "Homeward",
+"harm": 0.95,
+"took": 0.0,
+"held": 0.0,
 "tries": 4
 },
 {
 "hero": "brawler",
-"id": "vleapkick",
-"name": "Side Kick",
+"id": "vlauncher",
+"name": "Launcher",
 "harm": 0.95,
-"took": -0.29,
-"held": -0.02,
-"tries": 2
-},
-{
-"hero": "cannoneer",
-"id": "cntrip",
-"name": "Trip Wire",
-"harm": 0.95,
-"took": -0.15,
+"took": 0.11,
 "held": 0.0,
-"tries": 2
+"tries": 8
 },
 {
 "hero": "cannoneer",
-"id": "cnkick",
-"name": "Cannonball",
+"id": "cnchainshot",
+"name": "Chain Shot",
 "harm": 0.95,
-"took": 0.04,
+"took": 0.02,
+"held": 0.0,
+"tries": 4
+},
+{
+"hero": "mage",
+"id": "wardingwarp",
+"name": "Warding Warp",
+"harm": 0.95,
+"took": -0.03,
+"held": 0.01,
+"tries": 4
+},
+{
+"hero": "ranger",
+"id": "lightstep",
+"name": "Trap Roll",
+"harm": 0.95,
+"took": -0.06,
 "held": -0.0,
 "tries": 8
 },
 {
-"hero": "demon",
-"id": "dmdevour",
-"name": "Devour",
-"harm": 0.95,
-"took": -0.07,
+"hero": "spellslinger",
+"id": "ssheart",
+"name": "Heartshot",
+"harm": 0.94,
+"took": 0.18,
 "held": 0.0,
-"tries": 2
+"tries": 4
+},
+{
+"hero": "spellslinger",
+"id": "ssring",
+"name": "Dance of Rings",
+"harm": 0.94,
+"took": 0.02,
+"held": 0.0,
+"tries": 4
+},
+{
+"hero": "necromancer",
+"id": "ncgiant",
+"name": "Stitched Together",
+"harm": 0.94,
+"took": -0.04,
+"held": -0.0,
+"tries": 8
+},
+{
+"hero": "tinkerer",
+"id": "tar",
+"name": "Tar",
+"harm": 0.94,
+"took": 0.04,
+"held": -0.0,
+"tries": 12
+},
+{
+"hero": "tinkerer",
+"id": "teslafence",
+"name": "Fence",
+"harm": 0.94,
+"took": 0.12,
+"held": 0.01,
+"tries": 4
+},
+{
+"hero": "gladiator",
+"id": "glside",
+"name": "Sidestep",
+"harm": 0.94,
+"took": -0.0,
+"held": -0.03,
+"tries": 8
+},
+{
+"hero": "gladiator",
+"id": "glborn",
+"name": "Born for It",
+"harm": 0.94,
+"took": -0.01,
+"held": -0.01,
+"tries": 12
+},
+{
+"hero": "demon",
+"id": "dmward",
+"name": "Soul Ward",
+"harm": 0.94,
+"took": -0.01,
+"held": 0.0,
+"tries": 4
 },
 {
 "hero": "mage",
-"id": "lasting",
-"name": "Lasting Aura",
-"harm": 0.94,
-"took": 0.14,
+"id": "frostwarp",
+"name": "Frost Warp",
+"harm": 0.93,
+"took": 0.06,
 "held": 0.0,
 "tries": 8
 },
@@ -10039,118 +10327,37 @@ null
 "hero": "warrior",
 "id": "footwork",
 "name": "Footwork",
-"harm": 0.94,
-"took": 0.08,
+"harm": 0.93,
+"took": 0.1,
 "held": -0.0,
-"tries": 4
-},
-{
-"hero": "warrior",
-"id": "bulldozer",
-"name": "Bulldozer",
-"harm": 0.94,
-"took": -0.01,
-"held": 0.02,
-"tries": 2
+"tries": 8
 },
 {
 "hero": "cleric",
-"id": "clshatter",
-"name": "Shatter",
-"harm": 0.94,
-"took": 0.05,
-"held": -0.0,
-"tries": 2
+"id": "clcold",
+"name": "Cold Iron",
+"harm": 0.93,
+"took": 0.01,
+"held": 0.11,
+"tries": 12
+},
+{
+"hero": "necromancer",
+"id": "nccorpse",
+"name": "Corpse Bomb",
+"harm": 0.93,
+"took": 0.08,
+"held": 0.0,
+"tries": 4
 },
 {
 "hero": "tinkerer",
 "id": "bombsaway",
 "name": "Drop In",
-"harm": 0.94,
-"took": 0.12,
-"held": -0.01,
-"tries": 8
-},
-{
-"hero": "brawler",
-"id": "vguardup",
-"name": "Guard Up",
-"harm": 0.94,
-"took": 0.12,
-"held": 0.0,
-"tries": 4
-},
-{
-"hero": "brawler",
-"id": "vaftershock",
-"name": "Aftershock",
-"harm": 0.94,
-"took": -0.02,
-"held": -0.0,
-"tries": 2
-},
-{
-"hero": "cannoneer",
-"id": "cnhot",
-"name": "Hot Shot",
-"harm": 0.94,
-"took": -0.04,
-"held": -0.0,
-"tries": 4
-},
-{
-"hero": "mage",
-"id": "spear",
-"name": "Spear",
-"harm": 0.94,
-"took": -0.07,
-"held": -0.0,
-"tries": 2
-},
-{
-"hero": "ranger",
-"id": "lightstep",
-"name": "Trap Roll",
-"harm": 0.94,
-"took": -0.28,
-"held": -0.01,
-"tries": 4
-},
-{
-"hero": "ranger",
-"id": "piercing",
-"name": "Ricochet",
-"harm": 0.94,
-"took": -0.1,
-"held": 0.0,
-"tries": 2
-},
-{
-"hero": "cleric",
-"id": "clpush",
-"name": "Push Through",
 "harm": 0.93,
 "took": 0.02,
 "held": -0.01,
-"tries": 4
-},
-{
-"hero": "necromancer",
-"id": "ncmore",
-"name": "Full Grave",
-"harm": 0.93,
-"took": 0.04,
-"held": -0.0,
-"tries": 8
-},
-{
-"hero": "necromancer",
-"id": "ncstun",
-"name": "Buried",
-"harm": 0.93,
-"took": 0.0,
-"held": 0.01,
-"tries": 4
+"tries": 16
 },
 {
 "hero": "gladiator",
@@ -10158,366 +10365,204 @@ null
 "name": "Spikes",
 "harm": 0.93,
 "took": -0.01,
-"held": 0.0,
-"tries": 4
-},
-{
-"hero": "demon",
-"id": "dmward",
-"name": "Soul Ward",
-"harm": 0.93,
-"took": -0.01,
-"held": 0.0,
-"tries": 2
-},
-{
-"hero": "mage",
-"id": "wardingwarp",
-"name": "Warding Warp",
-"harm": 0.93,
-"took": 0.03,
-"held": 0.03,
-"tries": 2
-},
-{
-"hero": "warrior",
-"id": "resolute",
-"name": "Resolute",
-"harm": 0.92,
-"took": -0.02,
-"held": 0.0,
-"tries": 6
-},
-{
-"hero": "warrior",
-"id": "unbreakable",
-"name": "Unbreakable",
-"harm": 0.92,
-"took": -0.01,
-"held": 0.0,
-"tries": 6
-},
-{
-"hero": "warrior",
-"id": "heavyhead",
-"name": "Heavy Head",
-"harm": 0.92,
-"took": -0.01,
-"held": 0.02,
-"tries": 2
-},
-{
-"hero": "cleric",
-"id": "clthick",
-"name": "Thick Ice",
-"harm": 0.92,
-"took": 0.09,
-"held": -0.0,
-"tries": 4
-},
-{
-"hero": "cleric",
-"id": "clwaves",
-"name": "Three Waves",
-"harm": 0.92,
-"took": 0.03,
-"held": -0.02,
-"tries": 4
-},
-{
-"hero": "necromancer",
-"id": "nccorpse",
-"name": "Corpse Bomb",
-"harm": 0.92,
-"took": 0.05,
-"held": 0.0,
-"tries": 2
-},
-{
-"hero": "tinkerer",
-"id": "tar",
-"name": "Tar",
-"harm": 0.92,
-"took": 0.13,
-"held": -0.0,
-"tries": 6
-},
-{
-"hero": "gladiator",
-"id": "glside",
-"name": "Sidestep",
-"harm": 0.92,
-"took": -0.02,
 "held": -0.01,
-"tries": 4
+"tries": 8
 },
 {
 "hero": "gladiator",
-"id": "glanswer",
-"name": "Answer",
-"harm": 0.92,
+"id": "gltower",
+"name": "Unmoved",
+"harm": 0.93,
 "took": 0.0,
-"held": -0.0,
+"held": 0.0,
 "tries": 4
 },
 {
 "hero": "brawler",
 "id": "vswitchkick",
 "name": "Switch Kick",
-"harm": 0.92,
-"took": -0.04,
+"harm": 0.93,
+"took": 0.01,
 "held": 0.0,
-"tries": 2
+"tries": 4
+},
+{
+"hero": "brawler",
+"id": "bigkicks",
+"name": "Kick Flurry",
+"harm": 0.93,
+"took": -0.06,
+"held": 0.0,
+"tries": 4
 },
 {
 "hero": "cannoneer",
-"id": "cnland",
-"name": "Heavy Landing",
-"harm": 0.92,
+"id": "cnbring",
+"name": "Fresh Powder",
+"harm": 0.93,
 "took": -0.02,
 "held": -0.0,
 "tries": 4
 },
 {
-"hero": "ranger",
-"id": "longshot",
-"name": "Long Shot",
-"harm": 0.92,
-"took": 0.07,
-"held": 0.01,
-"tries": 6
-},
-{
-"hero": "ranger",
-"id": "farsight",
-"name": "Far Sight",
-"harm": 0.92,
-"took": -0.05,
-"held": 0.0,
-"tries": 2
-},
-{
 "hero": "mage",
-"id": "bigprism",
-"name": "Prism",
-"harm": 0.91,
-"took": -0.19,
-"held": 0.0,
+"id": "spear",
+"name": "Spear",
+"harm": 0.93,
+"took": -0.02,
+"held": -0.0,
 "tries": 4
 },
 {
 "hero": "assassin",
 "id": "asthrough",
 "name": "Straight Through",
-"harm": 0.91,
-"took": 0.08,
+"harm": 0.92,
+"took": 0.03,
 "held": 0.0,
-"tries": 8
+"tries": 18
 },
 {
-"hero": "spellslinger",
-"id": "ssfar",
-"name": "Far and Fine",
-"harm": 0.91,
-"took": -0.06,
-"held": 0.0,
-"tries": 2
-},
-{
-"hero": "spellslinger",
-"id": "ssring",
-"name": "Dance of Rings",
-"harm": 0.91,
-"took": 0.07,
-"held": 0.0,
-"tries": 2
-},
-{
-"hero": "gladiator",
-"id": "glshow",
-"name": "Showman",
-"harm": 0.91,
-"took": 0.04,
+"hero": "warrior",
+"id": "rend",
+"name": "Rend",
+"harm": 0.92,
+"took": -0.02,
 "held": -0.0,
+"tries": 4
+},
+{
+"hero": "spellslinger",
+"id": "ssfrost",
+"name": "Frost Hex",
+"harm": 0.92,
+"took": 0.01,
+"held": -0.0,
+"tries": 4
+},
+{
+"hero": "cleric",
+"id": "clthick",
+"name": "Thick Ice",
+"harm": 0.92,
+"took": 0.05,
+"held": -0.01,
 "tries": 8
 },
 {
-"hero": "assassin",
-"id": "ashome",
-"name": "Homeward",
-"harm": 0.91,
-"took": -0.01,
-"held": 0.0,
-"tries": 2
+"hero": "tinkerer",
+"id": "totem",
+"name": "Totem",
+"harm": 0.92,
+"took": 0.04,
+"held": 0.01,
+"tries": 8
+},
+{
+"hero": "demon",
+"id": "dmpursuit",
+"name": "Shadow Step",
+"harm": 0.92,
+"took": -0.02,
+"held": -0.0,
+"tries": 12
 },
 {
 "hero": "brawler",
-"id": "bigkicks",
-"name": "Kick Flurry",
-"harm": 0.91,
-"took": -0.15,
-"held": 0.0,
-"tries": 2
+"id": "vfirestarter",
+"name": "Fire Starter",
+"harm": 0.92,
+"took": -0.13,
+"held": -0.0,
+"tries": 4
 },
 {
 "hero": "brawler",
 "id": "rollshoulder",
 "name": "Shoulder Roll",
-"harm": 0.91,
-"took": 0.01,
+"harm": 0.92,
+"took": 0.03,
 "held": 0.01,
-"tries": 2
+"tries": 4
 },
 {
-"hero": "assassin",
-"id": "asslip",
-"name": "Slippery",
-"harm": 0.9,
-"took": 0.01,
+"hero": "ranger",
+"id": "farsight",
+"name": "Far Sight",
+"harm": 0.92,
+"took": -0.06,
 "held": 0.0,
-"tries": 6
+"tries": 4
 },
 {
-"hero": "necromancer",
-"id": "ncdrain",
-"name": "Drain",
-"harm": 0.9,
-"took": 0.23,
+"hero": "warrior",
+"id": "bigskewer",
+"name": "Skewer",
+"harm": 0.91,
+"took": 0.02,
 "held": 0.0,
-"tries": 2
+"tries": 4
+},
+{
+"hero": "warrior",
+"id": "secondwind",
+"name": "Second Wind",
+"harm": 0.9,
+"took": -0.06,
+"held": 0.0,
+"tries": 8
+},
+{
+"hero": "warrior",
+"id": "unbreakable",
+"name": "Unbreakable",
+"harm": 0.9,
+"took": -0.01,
+"held": 0.0,
+"tries": 12
 },
 {
 "hero": "tinkerer",
 "id": "madmixture",
 "name": "Mad Mixture",
 "harm": 0.9,
-"took": 0.07,
-"held": 0.13,
-"tries": 4
+"took": 0.11,
+"held": 0.14,
+"tries": 8
 },
 {
-"hero": "gladiator",
-"id": "glfeet",
-"name": "Light Feet",
-"harm": 0.9,
-"took": 0.02,
-"held": -0.01,
-"tries": 4
-},
-{
-"hero": "brawler",
-"id": "vwallslam",
-"name": "Wall Slam",
-"harm": 0.9,
-"took": 0.07,
-"held": 0.0,
-"tries": 2
-},
-{
-"hero": "cannoneer",
-"id": "cnbring",
-"name": "Fresh Powder",
+"hero": "warrior",
+"id": "heavyhead",
+"name": "Heavy Head",
 "harm": 0.89,
-"took": -0.07,
-"held": -0.01,
-"tries": 2
+"took": -0.0,
+"held": 0.02,
+"tries": 4
 },
 {
 "hero": "cleric",
 "id": "clblaze",
 "name": "Burning Ward",
-"harm": 0.88,
-"took": -0.02,
-"held": 0.0,
-"tries": 2
-},
-{
-"hero": "necromancer",
-"id": "ncheavy",
-"name": "Heavy Hand",
-"harm": 0.88,
-"took": 0.0,
-"held": -0.01,
-"tries": 2
-},
-{
-"hero": "gladiator",
-"id": "glapplause",
-"name": "Applause",
-"harm": 0.87,
-"took": -0.03,
-"held": -0.01,
+"harm": 0.89,
+"took": -0.01,
+"held": -0.0,
 "tries": 4
 },
 {
 "hero": "gladiator",
 "id": "glboth",
 "name": "Both Hands",
-"harm": 0.87,
-"took": -0.02,
-"held": 0.0,
-"tries": 2
-},
-{
-"hero": "brawler",
-"id": "vheavyhands",
-"name": "Heavy Hands",
-"harm": 0.87,
-"took": 0.16,
-"held": -0.0,
-"tries": 2
-},
-{
-"hero": "demon",
-"id": "dmpursuit",
-"name": "Shadow Step",
-"harm": 0.87,
+"harm": 0.89,
 "took": -0.0,
-"held": -0.0,
-"tries": 6
-},
-{
-"hero": "brawler",
-"id": "vlightfeet",
-"name": "Light Feet",
-"harm": 0.87,
-"took": 0.07,
-"held": -0.02,
-"tries": 2
-},
-{
-"hero": "mage",
-"id": "rollblink",
-"name": "Blink",
-"harm": 0.86,
-"took": 0.02,
 "held": 0.0,
-"tries": 2
+"tries": 4
 },
 {
-"hero": "brawler",
-"id": "vflurry",
-"name": "Flurry",
-"harm": 0.86,
-"took": 0.0,
-"held": 0.0,
-"tries": 2
-},
-{
-"hero": "brawler",
-"id": "vfirestarter",
-"name": "Fire Starter",
-"harm": 0.86,
-"took": -0.02,
-"held": -0.0,
-"tries": 2
-},
-{
-"hero": "warrior",
-"id": "secondwind",
-"name": "Second Wind",
-"harm": 0.85,
-"took": -0.03,
+"hero": "necromancer",
+"id": "nccool",
+"name": "Never Empty",
+"harm": 0.88,
+"took": -0.05,
 "held": 0.0,
 "tries": 4
 },
@@ -10525,136 +10570,127 @@ null
 "hero": "tinkerer",
 "id": "rollbomb",
 "name": "Rocket Jump",
-"harm": 0.85,
-"took": 0.52,
+"harm": 0.88,
+"took": 0.31,
 "held": 0.0,
-"tries": 2
-},
-{
-"hero": "gladiator",
-"id": "gltower",
-"name": "Unmoved",
-"harm": 0.85,
-"took": 0.0,
-"held": 0.0,
-"tries": 2
-},
-{
-"hero": "warrior",
-"id": "rend",
-"name": "Rend",
-"harm": 0.83,
-"took": 0.01,
-"held": -0.0,
-"tries": 2
-},
-{
-"hero": "tinkerer",
-"id": "lightningrod",
-"name": "Lightning Rod",
-"harm": 0.83,
-"took": 0.16,
-"held": -0.01,
 "tries": 4
-},
-{
-"hero": "warrior",
-"id": "bigskewer",
-"name": "Skewer",
-"harm": 0.82,
-"took": 0.01,
-"held": 0.0,
-"tries": 2
-},
-{
-"hero": "necromancer",
-"id": "nccool",
-"name": "Never Empty",
-"harm": 0.82,
-"took": 0.03,
-"held": 0.0,
-"tries": 2
-},
-{
-"hero": "gladiator",
-"id": "glthumb",
-"name": "Thumbs Down",
-"harm": 0.81,
-"took": 0.14,
-"held": -0.03,
-"tries": 2
 },
 {
 "hero": "brawler",
 "id": "vpoisonstance",
 "name": "Poison Stance",
-"harm": 0.81,
-"took": 0.1,
-"held": -0.0,
-"tries": 2
-},
-{
-"hero": "gladiator",
-"id": "glring",
-"name": "Ring of Bronze",
-"harm": 0.8,
-"took": -0.01,
-"held": 0.02,
-"tries": 2
-},
-{
-"hero": "demon",
-"id": "bigmaw",
-"name": "The Maw",
-"harm": 0.8,
-"took": 0.01,
-"held": -0.01,
-"tries": 2
-},
-{
-"hero": "warrior",
-"id": "redmist",
-"name": "Red Mist",
-"harm": 0.79,
-"took": 0.03,
+"harm": 0.88,
+"took": 0.05,
 "held": 0.0,
-"tries": 2
+"tries": 4
+},
+{
+"hero": "mage",
+"id": "rollblink",
+"name": "Blink",
+"harm": 0.87,
+"took": 0.07,
+"held": 0.0,
+"tries": 4
+},
+{
+"hero": "tinkerer",
+"id": "lightningrod",
+"name": "Lightning Rod",
+"harm": 0.86,
+"took": 0.02,
+"held": -0.01,
+"tries": 8
+},
+{
+"hero": "mage",
+"id": "flamewarp",
+"name": "Flame Warp",
+"harm": 0.83,
+"took": -0.05,
+"held": 0.01,
+"tries": 4
 },
 {
 "hero": "brawler",
 "id": "vstiffjab",
 "name": "Stiff Jab",
-"harm": 0.79,
-"took": 0.08,
+"harm": 0.83,
+"took": 0.0,
 "held": -0.0,
+"tries": 8
+},
+{
+"hero": "warrior",
+"id": "redmist",
+"name": "Red Mist",
+"harm": 0.82,
+"took": 0.02,
+"held": 0.0,
+"tries": 4
+},
+{
+"hero": "brawler",
+"id": "vheavyhands",
+"name": "Heavy Hands",
+"harm": 0.81,
+"took": 0.14,
+"held": -0.01,
 "tries": 4
 },
 {
 "hero": "ranger",
 "id": "snipe",
 "name": "Snipe",
-"harm": 0.74,
+"harm": 0.8,
 "took": 0.14,
 "held": 0.0,
-"tries": 2
+"tries": 4
 },
 {
-"hero": "mage",
-"id": "flamewarp",
-"name": "Flame Warp",
-"harm": 0.68,
-"took": -0.04,
+"hero": "demon",
+"id": "bigmaw",
+"name": "The Maw",
+"harm": 0.79,
+"took": 0.09,
+"held": -0.0,
+"tries": 4
+},
+{
+"hero": "gladiator",
+"id": "glring",
+"name": "Ring of Bronze",
+"harm": 0.78,
+"took": -0.03,
 "held": 0.02,
-"tries": 2
+"tries": 4
+},
+{
+"hero": "brawler",
+"id": "vlightfeet",
+"name": "Light Feet",
+"harm": 0.73,
+"took": -0.02,
+"held": -0.02,
+"tries": 4
+},
+{
+"hero": "ranger",
+"id": "bigbarrage",
+"name": "Barrage",
+"harm": 0.71,
+"took": -0.03,
+"held": 0.0,
+"tries": 4
 },
 {
 "hero": "ranger",
 "id": "rally",
 "name": "Rally",
 "harm": 0.62,
-"took": 0.24,
+"took": 0.32,
 "held": 0.0,
-"tries": 2
+"tries": 4
 },
 {
 "hero": "tinkerer",
@@ -10662,17 +10698,17 @@ null
 "name": "Gun Arm",
 "harm": 0.55,
 "took": 0.37,
-"held": -0.04,
-"tries": 2
+"held": -0.05,
+"tries": 4
 },
 {
 "hero": "mage",
 "id": "ball",
 "name": "Ball",
-"harm": 0.4,
-"took": -0.0,
-"held": 0.02,
-"tries": 2
+"harm": 0.42,
+"took": -0.15,
+"held": -0.01,
+"tries": 4
 }
 ],
 "words_front": [
@@ -28223,9 +28259,9 @@ null
 }
 ],
 "chance": {
-"front": 1.0,
-"talents": 1.06,
 "behind": 1.0,
-"uniques": 1.01
+"front": 1.0,
+"uniques": 1.01,
+"talents": 1.06
 }
 }

@@ -23,14 +23,14 @@ html = """<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewp
 header{position:fixed;z-index:2;right:max(14px,env(safe-area-inset-right));top:8px;display:flex;gap:6px;align-items:center;font-size:12px;color:#a9a6e4}
 header button{font:inherit;color:#c9caf0;background:#1c1f55;border:0;border-top:2px solid #4a55b4;padding:0 12px;height:32px;min-width:44px;border-radius:3px}header button[aria-pressed=true]{background:#e3287f;border-color:#ff86b8;color:#fff}
 section{min-height:100vh;min-height:100svh;scroll-snap-align:start;display:flex;gap:14px;padding:48px max(14px,env(safe-area-inset-right)) 12px max(14px,env(safe-area-inset-left));max-width:1100px;margin:auto}
-aside{width:150px;flex:none;display:flex;flex-direction:column}aside img{width:100%;max-height:46vh;object-fit:contain;object-position:left bottom;image-rendering:pixelated}h2{font-size:19px;letter-spacing:.5px;color:var(--c);margin-top:6px}
+aside{width:150px;flex:none;display:flex;flex-direction:column}aside img{width:100%;max-height:46vh;object-fit:contain;object-position:left bottom;image-rendering:pixelated}h2{font-size:17.5px;letter-spacing:.2px;color:var(--c);margin-top:6px}
 em{font-style:normal;font-weight:700;color:#7af8f0;font-size:13px;margin-top:2px}small{font-size:12px;color:#b9baea;margin-top:3px}
 .g{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:10px;min-width:0}article{background:#14153f;border-top:2px solid #4a55b4;border-radius:4px;padding:9px 11px;display:flex;flex-direction:column;min-width:0}
 h3{font-size:16px;color:#fff}article p{color:#c9caf0;font-size:13px;margin:1px 0 6px}.b{display:grid;grid-template-columns:48px 1fr;gap:5px 6px;align-items:center;margin-top:auto}
 .b i{font-style:normal;font-size:10.5px;color:#a9a6e4;letter-spacing:.3px}u{display:block;height:9px;background:#25285f;border-radius:2px;overflow:hidden;text-decoration:none}u:before{content:"";display:block;height:100%;width:var(--w50);background:var(--c);transition:width .25s}
 .l10 u:before{width:var(--w10)}.l20 u:before{width:var(--w20)}.m{font-size:11px;letter-spacing:.4px;margin-top:7px}.d{color:#7af8f0}.s{color:#8f8dc4}
 @media(max-width:560px){section{flex-direction:column}aside{width:auto}.g{grid-template-columns:1fr}aside img{max-height:24vh}}
-@media(max-height:360px){section{padding-top:44px;padding-bottom:6px;gap:10px}article{padding:6px 10px}article p{margin-bottom:3px;font-size:12px}.b{gap:3px 6px}.m{margin-top:4px}.g{gap:7px}aside{width:132px}aside img{max-height:38vh}small{font-size:11px}}
+@media(max-height:380px){section{padding-top:44px;padding-bottom:6px;gap:10px}article{padding:6px 10px}article p{margin-bottom:3px;font-size:12px}.b{gap:3px 6px}.m{margin-top:4px}.g{gap:7px}aside{width:132px}aside img{max-height:38vh}small{font-size:11px}}
 @media(prefers-reduced-motion:reduce){u:before{transition:none}}
 </style><header>Hero level <button data-l="10" aria-pressed="false">10</button><button data-l="20" aria-pressed="false">20</button><button data-l="50" aria-pressed="true">50</button></header><main>""" + "".join(pages) + """</main><script>
 document.querySelector("header").onclick=function(e){var l=e.target.dataset.l;if(!l)return;document.body.className="l"+l;document.querySelectorAll("header button").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.l==l)})}
