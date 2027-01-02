@@ -17,7 +17,7 @@ const POTS := [
 ]
 ## His four, by their numbers in the picture (1 the first above): the two in the middle, the mystic's, the wordsmith's.
 const GONE := [2, 3, 5, 7]
-## (the bay tree before the wagon's niche, gone since the Trial Stone stands in it, 27 Dec 2026)
+## (the bay tree before the wagon's niche, gone since the Record Stone stands in it, 27 Dec 2026)
 const SINCE := [9]
 const NAMES := ["potted herbs", "potted flowers", "a bay tree in a pot", "a fern in a pot"]
 

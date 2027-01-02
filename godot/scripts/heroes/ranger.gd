@@ -46,13 +46,8 @@ var quick_n := 0
 var _was := Vector2.INF
 
 
-## (THE RALLY: its seconds left)
-var rally_t := 0.0
-
-
-## (THE RALLY, game.ts rallyNow) While it lasts: its seconds left, and since he called; {} after.
-func rally_now() -> Dictionary:
-	return {"left": rally_t, "since": float(T["swap"]["rally"]["secs"]) - rally_t} if rally_t > 0.0 else {}
+## (Running Start) How far he has run since the last Shot of three.
+var ran_m := 0.0
 
 
 ## (THE SNIPE, game.ts snipeDraw) While he draws it: where he aims, how full the draw (0 to 1), how long he has held it, and how
@@ -65,9 +60,48 @@ func snipe_draw() -> Dictionary:
 	return {"tx": channel["tx"], "ty": channel["ty"], "power": minf(1.0, float(channel["t"]) / full), "held": channel["t"], "since_full": float(channel["t"]) - full}
 
 
+## (Running Start) The one enemy the two arrows beside the first curve onto: the nearest to where he aims, when fewer than three stand
+## before him within the Shot's reach; null when there are more, or none.
+var one_mark = null
+
+
+func _few_before(from: Vector2, way: Vector2, to: Vector2) -> Variant:
+	var best = null
+	var n := 0
+	for m in h.monsters.list if h.monsters != null else []:
+		if not is_instance_valid(m) or m.dead or m.state == "rise" or not m.seen or h.monsters.shut_in(m):
+			continue
+		var d: Vector2 = m.world - from
+		if d.length() > float(_def(0)["range"]) or d.normalized().dot(way) < 0.5:
+			continue
+		n += 1
+		if best == null or m.world.distance_squared_to(to) < best.world.distance_squared_to(to):
+			best = m
+	return best if n < 3 else null
+
+
+## Those two on their way: each turns toward its mark, the harder the longer it has flown, till it has struck it.
+func _curves(dt: float) -> void:
+	for p in shots:
+		var m = p.get("onto")
+		if m == null:
+			continue
+		if not is_instance_valid(m) or m.dead or (p["hit"] as Array).has(m):
+			p.erase("onto")
+			continue
+		var v := Vector2(p["vx"], p["vy"])
+		var to: Vector2 = m.world - Vector2(p["x"], p["y"])
+		var turn := clampf(v.angle_to(to), -1.0, 1.0) * minf(1.0, dt * (6.0 + 60.0 * float(p["age"]) + 8.0 / maxf(0.4, to.length())))
+		v = v.rotated(turn)
+		p["vx"] = v.x
+		p["vy"] = v.y
+
+
 func _step_own(dt: float) -> void:
-	if rally_t > 0.0 and not h.scene_on:
-		rally_t = maxf(0.0, rally_t - dt)
+	_curves(dt)
+	# (Running Start: how far he has run since his last Shot of it; a roll or a jump is no running)
+	if _was != Vector2.INF and move.is_empty():
+		ran_m = minf(99.0, ran_m + minf(0.5, h.world.distance_to(_was)))
 	# (Steady Aim: how long he has stood still, not moving nor rolling: game.ts stillT)
 	still_t = 0.0 if (_was != Vector2.INF and h.world.distance_to(_was) > 0.001) or not move.is_empty() else still_t + dt
 	_was = h.world
@@ -120,7 +154,21 @@ func _deliver(i: int, from: Vector2, to: Vector2, frac: float, primary: bool) ->
 			for q in int(F["arrows"]):
 				fans.append((q - (int(F["arrows"]) - 1) / 2.0) * float(F["spread"]))
 			share = float(F["share"])
+		# (RUNNING START: run so far on his own feet since the last, and this Shot is three arrows)
+		var ran: bool = primary and h.loadout.id(i) == "shot" and h.has("runstart") and ran_m >= float(T["swap"]["runstart"]["far"])
+		if ran:
+			ran_m = 0.0
+			if fans.size() == 1:
+				fans = []
+				for q in int(T["swap"]["runstart"]["arrows"]):
+					fans.append((q - 1) * float(T["swap"]["runstart"]["spread"]))
+			# (fewer than three before him: the two beside it curve onto the one he aims at, _curves)
+			one_mark = _few_before(from, way, to)
+			if one_mark != null:
+				fans = [-1.0 * float(T["swap"]["runstart"]["wide"]), 0.0, float(T["swap"]["runstart"]["wide"])]
 		var loose := func(at: Vector2, hit: Array) -> void:
+			var mark = one_mark
+			one_mark = null
 			var n: int = r["count"]
 			for k in n:
 				for f in fans:
@@ -128,8 +176,10 @@ func _deliver(i: int, from: Vector2, to: Vector2, frac: float, primary: bool) ->
 					var u := Vector2(cos(a), sin(a))
 					shots.append({"x": at.x + u.x * 0.4, "y": at.y + u.y * 0.4, "vx": u.x * float(r["proj_speed"]), "vy": u.y * float(r["proj_speed"]),
 						"r": minf(0.6, float(def["radius"]) * float(r["size"]) * (1.5 if float(r["splash"]) >= 1.5 else 1.0)), "dist": float(def["range"]),
-						"dmg": each * share, "element": Words.look_el(r["element"]), "pierce": bool(r["pierce"]) or steady, "hit": hit, "volley": n > 1 or fanned, "skill": i, "trail": 0.0,
+						"dmg": each * share, "element": Words.look_el(r["element"]), "pierce": bool(r["pierce"]) or steady, "hit": hit, "volley": n > 1 or fanned or ran, "skill": i, "trail": 0.0,
 						"words": words, "age": 0.0, "n": k, "flown": 0.0, "look": "arrow"})
+					if mark != null and float(f) != 0.0:
+						shots[-1].merge({"hit": [], "onto": mark, "dmg": each * share * float(T["swap"]["runstart"]["beside"])}, true)
 		# (the shots of one use keep one list of who they have hit between them: an enemy before the bow takes one of a Twin pair)
 		loose.call(from, [])
 		# (THE RANGER'S TREE REMADE: Quick Draw, every fifth arrow fires twice: the second a moment after, from where he is then)
@@ -168,12 +218,19 @@ func _deliver(i: int, from: Vector2, to: Vector2, frac: float, primary: bool) ->
 		h.sfx.play("shot", linear_to_db(0.9))
 		if k >= 1.0:
 			h.sfx.play("power", linear_to_db(0.6))
-	elif def["kind"] == "rally":
-		# (THE RALLY: his companions near him attack faster and harder for a few seconds)
-		if primary:
-			rally_t = float(T["swap"]["rally"]["secs"])
-			h.sfx.play("equip", linear_to_db(0.9))
-			h._tell({"t": "spark", "x": h.world.x, "y": h.world.y, "el": "phys", "n": 12})
+	elif def["kind"] == "scattershot":
+		# (POINT BLANK, `scattershot` in the code, its name before the Spellslinger's was seen: a wide fan of arrows straight ahead, each with its own account of who it has hit, so that one large enemy
+		# close before the bow takes most of them)
+		var SC: Dictionary = T["swap"]["scattershot"]
+		var base := atan2(way.y, way.x)
+		var one := {"whole": float(SC["whole"])}
+		h.sfx.play("volley", linear_to_db(0.5 if echo else 0.9))
+		for n in int(r["count"]):
+			for q in int(SC["arrows"]):
+				var u := Vector2.from_angle(base + (float(q) / (int(SC["arrows"]) - 1) - 0.5) * float(SC["fan"]) + 0.03 * n)
+				shots.append({"x": from.x + u.x * 0.3, "y": from.y + u.y * 0.3, "vx": u.x * float(def["speed"]), "vy": u.y * float(def["speed"]),
+					"r": minf(0.5, float(def["radius"]) * float(r["size"])), "dist": float(def["range"]) * clampf(float(r["size"]), 1.0, 1.4), "dmg": each, "element": Words.look_el(r["element"]),
+					"pierce": bool(r["pierce"]), "hit": [], "volley": true, "skill": i, "trail": 0.0, "words": words, "age": 0.0, "n": n, "of": q, "one": one, "flown": 0.0, "look": "arrow"})
 	elif def["kind"] == "volley":
 		# (up from the bow, and a moment later coming down round where it was aimed: as near there as he can see, within reach)
 		# (UNIQUE ITEMS: Rainwalker, Volley rains round him and goes with him)
@@ -307,6 +364,14 @@ func _fin_blast(third: bool, sk: int, at: Vector2, rad: float, fr: float) -> voi
 		h.cw.fin_force = null
 
 
+## A trap of his bursts; with Poison Traps it leaves a cloud of Poison where it burst.
+func _trap_bursts(third: bool, sk: int, at: Vector2, rad: float, fr: float) -> void:
+	_fin_blast(third, sk, at, rad, fr)
+	if h.has("poisontraps") and h.wakes != null and is_instance_valid(h.wakes):
+		var PT: Dictionary = T["swap"]["poisontraps"]
+		h.wakes.add_venom(sk, at, rad, float(PT["secs"]), h.avg_hit(sk, fr) * float(PT["share"]))
+
+
 func _lay_trap(i: int, at: Vector2, frac: float) -> void:
 	var r: Dictionary = h.loadout.r(i)
 	traps.append({"x": at.x, "y": at.y, "arm": float(T["tune"]["trapArm"]), "life": float(T["tune"]["trapLife"]), "skill": i, "frac": frac, "element": Words.look_el(r["element"])})
@@ -362,7 +427,7 @@ func _step_traps(dt: float) -> void:
 			var third: bool = h.cw.blow(sk, "trap") if h.cw != null else false
 			_after(float(S["hold"]), func() -> void:
 				h.sfx.play("trapBoom")
-				_fin_blast(third, sk, sat, rad, fr))
+				_trap_bursts(third, sk, sat, rad, fr))
 		elif go:
 			traps.remove_at(i)
 			h.sfx.play("trapBoom")
@@ -382,10 +447,10 @@ func _step_traps(dt: float) -> void:
 				var sk: int = t["skill"]
 				var fr: float = float(t["frac"]) * float(t.get("shot", 1.0))
 				var third: bool = h.cw.blow(sk, "trap") if h.cw != null else false
-				_after(float(W["secs"]), func() -> void: _fin_blast(third, sk, tat, rad, fr))
+				_after(float(W["secs"]), func() -> void: _trap_bursts(third, sk, tat, rad, fr))
 			else:
 				var third: bool = h.cw.blow(int(t["skill"]), "trap") if h.cw != null else false
-				_fin_blast(third, int(t["skill"]), tat, rad, float(t["frac"]) * float(t.get("shot", 1.0)))
+				_trap_bursts(third, int(t["skill"]), tat, rad, float(t["frac"]) * float(t.get("shot", 1.0)))
 		elif float(t["life"]) <= 0.0:
 			traps.remove_at(i)
 
@@ -493,4 +558,4 @@ func _own_picture(side: int) -> Array:
 func _clear_own() -> void:
 	volleys.clear()
 	traps.clear()
-	rally_t = 0.0
+	ran_m = 0.0

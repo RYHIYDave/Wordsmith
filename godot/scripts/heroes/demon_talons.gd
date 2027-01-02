@@ -27,7 +27,7 @@ static func install(L, his: bool) -> void:
 	if his:
 		_pictures(L)
 		_uniques(L)
-	for t in [L._pools, L._full_rares, L._vendors, L.shops, L._gamble]:
+	for t in [L._pools, L._vendors, L.shops, L._gamble]:
 		turn(t, his)
 	L._by_rarity.clear()
 
@@ -84,15 +84,19 @@ static func _pictures(L) -> void:
 
 static func _uniques(L) -> void:
 	var defs: Dictionary = L._uniques.get("defs", {})
-	var pieces: Dictionary = L._uniques.get("pieces", {})
 	for id in UNIQUES:
 		var U: Array = UNIQUES[id]
 		if defs.has(id) or not defs.has(U[1]):
 			continue
 		defs[id] = (defs[U[1]] as Dictionary).duplicate(true)
 		defs[id].merge({"name": U[0], "cls": "demon", "weapon": "talons", "rolled": []}, true)
-		var all: Array = (pieces[U[1]] as Array).duplicate(true)
-		for it in all:
-			_one(it, true)
-			it.merge({"name": U[0], "icon": "u:" + id, "unique": id, "ucls": "demon", "uroll": {}, "does": [U[3]]}, true)
-		pieces[id] = all
+
+
+## The pieces of his own unique `id`: those of the one it is made from, made his (loot.gd unique_pieces).
+static func pieces_of(L, id: String) -> Array:
+	var U: Array = UNIQUES[id]
+	var all: Array = L.unique_pieces(U[1])
+	for it in all:
+		_one(it, true)
+		it.merge({"name": U[0], "icon": "u:" + id, "unique": id, "ucls": "demon", "uroll": {}, "does": [U[3]]}, true)
+	return all

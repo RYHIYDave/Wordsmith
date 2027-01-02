@@ -7,7 +7,7 @@ const All := preload("res://scripts/anew.gd")
 const Iso := preload("res://scripts/iso.gd")
 const Facings := preload("res://scripts/facings.gd")
 
-static var PAIR_ANEW := false
+static var PAIR_ANEW: bool = preload("res://scripts/late_flags.gd").of("pair_anew", "PAIR_ANEW", false)
 
 const FIGURES := {"scraper": "lobster", "quill": "crane"}
 const LISTS := "res://assets/monsters/pair_lists.json"

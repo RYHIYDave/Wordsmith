@@ -1,18 +1,18 @@
-## THE CRIER'S ENTRANCE (floor 11), for boss_cine.gd: THE SHOUT YOU CANNOT HEAR (its art: src/art/crier_scene.ts and crier_square.ts, baked by
+## THE CRIER'S ENTRANCE (floor 11), for boss_cine.gd: HIS HORN (its art: src/art/crier_scene.ts and crier_square.ts, baked by
 ## tools/bake_crier_entrance.ts). CRIER_INTRO, on: `--crierintro=0` for a run without.
 ## HE STANDS FAR OFF IN HIS SQUARE as you come in by the lane (`wait`), the herald's banners and his lanterns out along the house fronts.
 ## No gate: it begins as the hero comes within `meet` tiles. HE MARCHES OUT, heels ringing; halts, CRACK; looks you down and up; clears his
 ## throat. He lifts the great trumpet in both hands and BREATHES IN, and in: everything leans to him, the hero dragged a step; at the fullest a
-## button goes off his coat, up, down, "tink": the last sound there is. Then none (`no_sound`), and THE SHOUT, which is seen only by what it
-## does: a storm in a cone out of the brass, down the square and along the house front, each thing torn off as it comes to it and all of it blown
-## the one way, the hero pushed back in the midst of it. His line, "...", over it. The last slate drops: that is heard, and all sound is back.
+## button goes off his coat, up, down, "tink", and THE BLAST (28 Dec 2026: “So he needs a big horn blast sound”; no sound is taken away for it):
+## a storm in a cone out of the brass, down the square and along the house front, each thing torn off as it comes to it and all of it blown
+## the one way, the hero pushed back in the midst of it. His line over it, the horn's own word. The last slate drops as its echo goes.
 ## IT HARMS NOBODY. What the storm took from the fronts stays gone (they are his scene's own things; nothing of them stands on the floor); the
 ## market stall, blown inside out, is as it was before the fight begins.
 extends RefCounted
 
 const Ink := preload("res://scripts/ink.gd")
 
-static var CRIER_INTRO := true
+static var CRIER_INTRO: bool = preload("res://scripts/late_flags.gd").of("boss_cines/crier", "CRIER_INTRO", true)
 
 const Iso := preload("res://scripts/iso.gd")
 const Glow := preload("res://scripts/figure_glow.gd")
@@ -29,7 +29,7 @@ static func fights() -> bool:
 	return Anew.CRIER_ANEW and Anew.fights()
 
 const DIR := "res://assets/monsters"
-const LINE := "..."
+const LINE := "HROOOOOOOM!"
 ## (his own lengths to a tile)
 const TILE := 39.19
 ## (the way from the hero to him: src/art/crier_scene.ts SCENE_WAY, turned about)
@@ -50,7 +50,6 @@ const ENTRANCE := {
 	"meet": 11.9,
 	"walk": {"to": "mark", "until": 1.3},
 	"cam": "cam",
-	"no_sound": {"from": T.HUSH, "to": T.CLINK},
 	"long": T.LONG,
 	"breath": 1.4,
 	"no_ring": true,
@@ -71,6 +70,8 @@ const ENTRANCE := {
 		{"t": T.LIPS + 0.03, "do": "own", "fn": "draught", "pitch": 0.72, "db": -4.0},
 		{"t": T.LIPS + 0.37, "do": "own", "fn": "draught", "pitch": 0.62, "db": -1.0},
 		{"t": T.LIPS + 0.73, "do": "own", "fn": "draught", "pitch": 0.5, "db": 2.0},
+		{"t": T.SHOUT - 0.8, "do": "sound", "name": "cf_swell", "db": 0.0},
+		{"t": T.SHOUT, "do": "own", "fn": "blast"},
 		{"t": T.POP, "do": "sound", "name": "click", "db": 2.0},
 		{"t": T.TINK, "do": "sound", "name": "coin", "db": 0.0},
 		{"t": T.SHOUT, "do": "kick", "n": 8.0},
@@ -103,7 +104,7 @@ static func heel(c, _b) -> void:
 		_at_pitch(c, "bell_muffled", -13.0, 0.62)
 
 
-## THE SOUND IS BACK, and the great bell, that swung all through the shout unheard, hums itself out.
+## The great bell, that swung all through the blast, hums itself out.
 static func hum(c, _b) -> void:
 	if fights():
 		_at_pitch(c, "bell_ring", -7.0, 0.34)
@@ -122,7 +123,20 @@ static func draught(c, b) -> void:
 	_at_pitch(c, "gust", float(b["db"]), float(b["pitch"]))
 
 
-## His line, "...": said as large as any, and there is nothing to hear.
+## THE BLAST: the one of his fight (act2/crier_fight.gd), let go as his breath is out; its echo runs on.
+static func blast(c, _b) -> void:
+	var takes: Array = c.m.mgr.sfx._takes_of("cf_horn")
+	if takes.is_empty():
+		return
+	var p := AudioStreamPlayer.new()
+	p.bus = &"Effects"
+	p.stream = takes[0]
+	c.add_child(p)
+	p.finished.connect(p.queue_free)
+	p.play()
+
+
+## His line, the horn's own word, as large as any.
 static func his_line(c, b) -> void:
 	c.m.say(LINE, float(b["secs"]))
 

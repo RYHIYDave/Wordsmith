@@ -1438,7 +1438,8 @@ const LANDS := Vector2(-0.4, 2.9)  # (how far before the wheel he stands at last
 const DOWN := Vector2(-0.05, 1.55)
 var _own := {}                      # (the Warrior's own pictures of it: {tex, w, h, off, row}; empty: HOMES)
 func _own_flight() -> Dictionary:
-	if hero.cls != "warrior" or hero.arms() != "" or not ResourceLoader.exists(HOME + "flight_warrior.png"):
+	# (THE HEROES FIRST: drawn new he flies as the others do, in his own new pictures: HOMES "warrior_new")
+	if hero.cls != "warrior" or hero.First.on("warrior") or hero.arms() != "" or not ResourceLoader.exists(HOME + "flight_warrior.png"):
 		return {}
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(HOME + "flight_warrior.json"))
 	d["tex"] = load(HOME + "flight_warrior.png")
@@ -1462,6 +1463,7 @@ func _own_now(s: float) -> Array:
 const OUT := Vector2(0.0, 0.3)
 const HOMES := {
 	"warrior": [{"d": 0.12, "l": "struck_b", "a": 0.95, "b": 1.0}, {"d": 0.5, "l": "struck_b", "a": 0.45, "b": 0.7, "wheel": true, "do": "draws"}],
+	"warrior_new": [{"d": 0.52, "l": "roll", "a": 0.12, "b": 0.5, "r": [-30, -330], "c": 22, "p": [0.0, 1.0], "fly": true}, {"d": 0.40, "l": "roll", "a": 0.5, "b": 0.99, "do": "down"}, {"d": 0.5, "l": "struck_b", "a": 0.45, "b": 0.7, "wheel": true, "do": "draws"}],
 	"ranger": [{"d": 0.30, "l": "struck_b", "a": 0.4, "b": 0.5, "r": [-60, -250], "p": [0.0, 0.62], "fly": true}, {"d": 0.22, "l": "roll", "a": 0.0, "b": 0.2, "r": [-250, -360], "c": 16, "p": [0.62, 1.0], "fly": true},
 		{"d": 0.42, "l": "roll", "a": 0.0, "b": 0.3, "r": [0, -360], "c": 13, "slide": true, "do": "down"}, {"d": 0.40, "l": "roll", "a": 0.4, "b": 1.0}, {"d": 0.34, "l": "stand", "a": 0.0, "b": 0.1}, {"d": 0.42, "l": "struck_b", "a": 0.1, "b": 1.0}],
 	"mage": [{"d": 0.46, "l": "struck_b", "a": 0.3, "b": 0.6, "r": [-20, -180], "c": 34, "p": [0.0, 1.0], "z": [50, 40], "up": 30.0}, {"d": 0.42, "l": "struck_b", "a": 0.6, "b": 0.6, "r": [-180, -180], "c": 34, "z": [40, 38], "do": "stops"},
@@ -1472,6 +1474,8 @@ const HOMES := {
 		{"d": 0.7, "l": "struck_f", "a": 0.2, "b": 0.42, "wheel": true, "do": "shout"}],
 	"tinkerer": [{"d": 0.52, "l": "struck_f", "a": 0.25, "b": 0.5, "r": [30, 385], "p": [0.0, 1.0], "fly": true}, {"d": 0.50, "l": "fall", "a": 0.27, "b": 0.34, "do": "down"}, {"d": 0.42, "l": "fall", "a": 0.56, "b": 0.62}, {"d": 0.34, "l": "fall", "a": 0.26, "b": 0.0}],
 	"assassin": [{"d": 0.36, "l": "roll", "a": 0.12, "b": 0.5, "r": [-40, -300], "c": 18, "p": [0.0, 0.66], "fly": true}, {"d": 0.62, "gone": true, "l": "stand", "a": 0.0, "b": 0.0, "do": "smoke"}, {"d": 1.05, "l": "stand2", "a": 0.12, "b": 0.72, "do": "there"}],
+	# (drawn new: out of the smoke he flicks his blades clean, and stands as he does in town)
+	"assassin_new": [{"d": 0.36, "l": "roll", "a": 0.12, "b": 0.5, "r": [-40, -300], "c": 18, "p": [0.0, 0.66], "fly": true}, {"d": 0.62, "gone": true, "l": "stand", "a": 0.0, "b": 0.0, "do": "smoke"}, {"d": 0.73, "l": "flick", "a": 0.0, "b": 0.99, "do": "there"}, {"d": 0.32, "l": "town_stand", "a": 0.0, "b": 0.13}],
 	"cannoneer": [{"d": 0.52, "l": "roll", "a": 0.22, "b": 0.5, "r": [-20, -330], "c": 26, "p": [0.0, 1.0], "fly": true}, {"d": 0.36, "l": "fall", "a": 0.20, "b": 0.3, "do": "down"}, {"d": 0.30, "l": "fall", "a": 0.42, "b": 0.36, "do": "goes_off", "p": [1.0, 0.82]},
 		{"d": 0.46, "l": "struck_b", "a": 0.45, "b": 1.0, "p": [0.82, 0.82]}],
 	"cleric": [{"d": 0.52, "l": "roll", "a": 0.15, "b": 0.6, "r": [-30, -300], "c": 18, "p": [0.0, 1.0], "fly": true}, {"d": 0.44, "l": "roll", "a": 0.62, "b": 0.86, "do": "down"}, {"d": 0.24, "l": "roll", "a": 0.86, "b": 0.99}, {"d": 0.36, "l": "struck_f", "a": 0.12, "b": 0.6, "do": "ping"},
@@ -1482,6 +1486,10 @@ const HOMES := {
 	"spellslinger": [{"d": 0.52, "l": "roll", "a": 0.1, "b": 0.45, "r": [-30, -330], "c": 18, "p": [0.0, 1.0], "fly": true}, {"d": 0.40, "l": "roll", "a": 0.5, "b": 0.99, "do": "down"}, {"d": 0.9, "l": "reload", "a": 0.05, "b": 0.72, "do": "twirls"}],
 	# (designed new, six_art.gd NECRO_NEW: a list painted for it, thirty pictures a second, with the way she goes in it: src/art/necro_new_moves.ts HOME, HOME_AT. `drags`: from which of them to
 	#  which her scythe's butt is on the flags: _drag; `lit`: the wheel's light lies on her and throws her shade all the way, as it does the moment after)
+	# (drawn new, the Raven Queen: down on both her wings, and they close as her feet are on the floor)
+	# (the Demon drawn new: out of it with his wings and his claws flung open, down on all fours, his claws dug in till he stands)
+	"beast": [{"d": 0.7, "l": "tap3", "a": 0.47, "b": 0.62, "p": [0.0, 0.82], "z": [56, 0]}, {"d": 0.46, "l": "halt", "a": 0.0, "b": 0.99, "p": [0.82, 1.0]}, {"d": 0.4, "l": "stand", "a": 0.0, "b": 0.14}],
+	"raven": [{"d": 0.95, "l": "glide", "a": 0.0, "b": 0.68, "p": [0.0, 1.0], "z": [56, 0], "smooth": true}, {"d": 0.3, "l": "glide", "a": 0.7, "b": 0.99}, {"d": 0.4, "l": "town_stand", "a": 0.0, "b": 0.14}],
 	"necromancer_new": [{"lit": true, "d": 8 / 30.0, "l": "home", "a": 0.0, "b": 8 / 58.0, "p": [0.0, 1.0], "z": [30, 0], "up": 6.0}, {"d": 18 / 30.0, "l": "home", "a": 8.01 / 58.0, "b": 26 / 58.0, "slide": true, "do": "scrapes", "drags": [9, 25]},
 		{"d": 5 / 30.0, "l": "home", "a": 26.01 / 58.0, "b": 31 / 58.0}, {"d": 5 / 30.0, "l": "home", "a": 31.01 / 58.0, "b": 36 / 58.0, "do": "plants"}, {"d": 7 / 30.0, "l": "home", "a": 36.01 / 58.0, "b": 43 / 58.0, "do": "rises"},
 		{"d": 15 / 30.0, "l": "home", "a": 43.01 / 58.0, "b": 1.0}],
@@ -1497,6 +1505,12 @@ var _flyer_z := 0.0
 
 ## Whose way home it is: his own; the Necromancer's designed new, where her pictures of it are.
 func _whose() -> String:
+	if hero.cls in ["warrior", "assassin"] and hero.First.on(hero.cls):
+		return hero.cls + "_new"
+	if hero.cls == "necromancer" and hero.First.on(hero.cls):
+		return "raven"
+	if hero.cls == "demon" and hero.First.on(hero.cls):
+		return "beast"
 	return "necromancer_new" if hero.cls == "necromancer" and hero.art.named("home") >= 0 else hero.cls
 
 
@@ -1505,7 +1519,7 @@ func _begin_home() -> void:
 	_furrow = []
 	_lit = false
 	_home = HOMES.get(_whose(), HOMES["warrior"] if not _own.is_empty() else HOMES["ranger"])
-	if hero.cls == "warrior" and _own.is_empty():
+	if hero.cls == "warrior" and _own.is_empty() and _whose() != "warrior_new":
 		# (with another weapon in his hands: his own pictures of that one)
 		_home = HOMES["ranger"].slice(0, 4) + HOMES["warrior"].slice(1)
 	_lit = _home[0].get("lit", false)
@@ -1536,10 +1550,10 @@ func _exit_tree() -> void:
 
 ## ON HIS FEET HE IS HIS OWN MAN: from that part of his way home on (`FEET`: which of its parts is the first he does standing) he may be steered. What he does there he does to its end only if he
 ## is let: a step, a blow, and he is himself at once.
-const FEET := {"warrior": 0, "ranger": 4, "mage": 4, "warlock": 3, "brawler": 3, "tinkerer": 4, "assassin": 2, "cannoneer": 3, "cleric": 3, "gladiator": 2, "necromancer": 1, "necromancer_new": 5, "spellslinger": 2}
+const FEET := {"warrior": 0, "ranger": 4, "mage": 4, "warlock": 3, "brawler": 3, "tinkerer": 4, "assassin": 2, "cannoneer": 3, "cleric": 3, "gladiator": 2, "necromancer": 1, "raven": 1, "beast": 1, "necromancer_new": 5, "spellslinger": 2}
 var _stood := Vector2.INF
 func _stands(first: float) -> bool:
-	var n: int = FEET.get(_whose(), 99) if not (hero.cls == "warrior" and _own.is_empty()) else 4
+	var n: int = FEET.get(_whose(), 99) if not (_whose() == "warrior" and _own.is_empty()) else 4
 	var t0 := first
 	for i in mini(n, _home.size()):
 		t0 += float(_home[i]["d"])
@@ -1581,6 +1595,11 @@ func _home_step(before: float) -> void:
 func _list_of(side: int, name: String) -> Array:
 	for n in [name, {"struck_b": "struck_f", "light": "stand", "reload": "stand2", "stand2": "stand", "town_stand": "stand"}.get(name, "struck_f"), "stand"]:
 		var arts: Array = [hero.art] + ([hero.arts["dungeon"]] if hero.arts.has("dungeon") else [])
+		if hero.art.get("_new") != null:
+			var new_ = hero.art._new.list_named(n)
+			if new_ != null:
+				return [new_, 0]
+			continue
 		for a in arts:
 			var l: int = a.named(n) if not a._names.is_empty() else int(HOME_LISTS.get(n, -1))
 			if l >= 0 and side < a.sides() and a.count(side, l) > 0:

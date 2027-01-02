@@ -1104,7 +1104,7 @@ func _charged_shot(g: Dictionary, kind: String, power: float, frac: float, aim =
 		f = ((aim as Vector2) - at).normalized()
 	var len := 0.6
 	while len < float(C["beam"]):
-		if not _open(at + f * len):
+		if not _flown(at + f * len):
 			break
 		len += 0.1
 	var end := at + f * len
@@ -1170,6 +1170,9 @@ func _tesla_coil(g: Dictionary, gdt: float) -> void:
 			if not is_instance_valid(m) or m.dead or not m.seen or m.state == "sleep" or m.state == "rise" or h.monsters.shut_in(m) or hit.has(m) or not h.monsters.friend_hurts(m):
 				continue
 			var d: float = m.world.distance_to(from)
+			# (Gun Arm on the Roller: his fists' are theirs, his sparks for who is out of their reach)
+			if Roller.now() and Vector2(g["x"], g["y"]).distance_to(m.world) - m.r <= float(Roller.N["reach"]) * sqrt(roller.size(g)):
+				continue
 			if d <= bd and h.monsters.friend_sees(from, m):
 				bd = d
 				best = m
@@ -1188,14 +1191,14 @@ func _tesla_coil(g: Dictionary, gdt: float) -> void:
 		e["grown"] = true
 	_say(e)
 	_sfx("zap", 0.4)
-	# (a zap of lightning, her hit as the Golem's shots share it, and as her talents make it; not her words)
+	# (her hit as the Golem's shots share it, and as her talents make it; its kind what the words on her Golem give, none: a plain current)
 	var i: int = g["skill"]
 	var r: Dictionary = h.loadout.r(i)
 	var frac: float = _golem_frac(g) * golem_might(g) * (0.36 if TK.TINK_TURRETS else float(Z["share"]))
-	var base: Array = h.base_for("lightning")
+	var base: Array = h.base_for(str(r["element"]))
 	for m in hit:
-		var dmg: float = randf_range(base[0], base[1]) * float(r["dmg_mult"]) * frac * (1.0 + (float(h.stats["dmg_pct"]) + float(h.stats.get("light_pct", 0.0)) + h.might) / 100.0)
-		m.damage(h.side(m, dmg, i), "lightning", false, false, [], false, false, i)
+		var dmg: float = randf_range(base[0], base[1]) * float(r["dmg_mult"]) * frac * (1.0 + (float(h.stats["dmg_pct"]) + (float(h.stats.get("light_pct", 0.0)) if str(r["element"]) == "lightning" else 0.0) + h.might) / 100.0)
+		m.damage(h.side(m, dmg, i), str(r["element"]), false, false, [], false, false, i)
 
 ## (game.ts updateTinkerer) Her vials in the air, and her Golem.
 func _step_own(dt: float) -> void:
@@ -1743,6 +1746,8 @@ func _throw_contraption(i: int, from: Vector2, to: Vector2, frac: float, there :
 	var c := {"id": _next_con, "x0": from.x, "y0": from.y, "x": p.x, "y": p.y, "t": 0.0, "next": float(C["first"]), "shot_age": 9.0,
 		"fx": h.face.x, "fy": h.face.y, "broke": -1.0, "echo": 0.0, "woke": TK.TINK_TURRETS, "skill": i, "frac": frac}
 	contraptions.append(c)
+	if h.first != null and h.first.has_method("flung"):
+		h.first.flung(c)
 	if not seat.is_empty():
 		rigs.sit(c, seat)
 	# (UNIQUE ITEMS: the Foreman's Wrench, HER TURRETS: each Golem throws a bomb where she throws one)
@@ -1992,6 +1997,12 @@ func _step_contraptions(dt: float) -> void:
 						_lob_vial(c, share, true))
 		var pace: float = (float(r["rate"]) if float(r["rate"]) > 0.0 else 1.0) * h.frenzy_pace() * float(r["pace"])
 		c["next"] = (float(C["boltEvery"] if energy else C["every"]) / pace) if shot else 0.2
+
+
+## How far Contraption `c` shoots, tiles: bombs, bolts and flames each their own, farther for each bolted on its tower. (No word makes it more: _lob_vial, _contraption_bolt, breathe.)
+func turret_reach(c: Dictionary) -> float:
+	var most: float = {"energy": float(_C()["boltReach"]), "flames": float(TK.FLAME["reach"])}.get(ammo(), float(_C()["reach"]))
+	return most + (rigs.far(c) if TK.TINK_TURRETS else 0.0)
 
 
 ## What is near Contraption `c` for it to fire at (awake, seen, not shut in, in its sight), nearest first, within `reach`.

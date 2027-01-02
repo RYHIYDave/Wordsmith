@@ -52,6 +52,8 @@ const B3 := preload("res://scripts/heroes/brawler3.gd")
 const B4 := preload("res://scripts/heroes/brawler4.gd")
 ## (THE BRAWLER'S COMBOS, his idea of 15 Dec 2026: heroes/brawler5.gd, its switch; on, the globe combo gives way to it)
 const B5 := preload("res://scripts/heroes/brawler5.gd")
+## (MUAY THAI, his picks of 30 Dec 2026: heroes/brawler6.gd: with his new figure the tap is four, no blow leaps, none pushes, each reaches as far as it is drawn)
+const B6 := preload("res://scripts/heroes/brawler6.gd")
 const Loot := preload("res://scripts/loot.gd")
 ## (the bake's lists: his moves after every other hero's, art/heroes3.ts HERO_PICKS)
 const VET_LIST0 := 58
@@ -132,6 +134,59 @@ func _init(hero) -> void:
 	B2.alias(V)
 
 
+## (MUAY THAI) His numbers as he fights now: his new figure's or his old ones; asked as each move begins.
+var _b6 := false
+var _ways := []
+
+
+func _fights() -> void:
+	if _ways.is_empty():
+		_ways = [V, null]
+	if B6.on() == _b6:
+		return
+	_b6 = B6.on()
+	if _b6 and _ways[1] == null:
+		_ways[1] = B6.made_of(_ways[0])
+	V = _ways[1 if _b6 else 0]
+	R = V["rules"]
+	MOVES = V["moves"]
+
+
+## (MUAY THAI: nobody is moved by a blow unless a talent's text says so) How far this blow drives who it strikes, tiles; 0 not at all.
+func _drives(rc: Dictionary, kicked: bool) -> float:
+	if rc.has("back"):
+		return float(rc["back"])
+	if (kicked and _has("vwallslam")) or (_has("vviperjab") and stance() == "poison"):
+		return minf(1.0, float(rc.get("drive", 0.0)))
+	return 0.0
+
+
+## (MUAY THAI) What share of its own step a blow takes, struck that way: all of it into the open, none at one who stands close; the nearest before him counts.
+func _step_in(id: String, a: Vector2) -> float:
+	var S = R[id]["strike"]
+	# (the side kick storms on through them)
+	if S == null or h.monsters == null or id == "spinkickClose":
+		return 1.0
+	var goes: float = _carry_at(id, float(S["at"])).x
+	if goes < 0.05:
+		return 1.0
+	var near := INF
+	for o in h.monsters.list:
+		if not is_instance_valid(o) or o.dead or o.state == "rise" or h.monsters.shut_in(o):
+			continue
+		var d: Vector2 = o.world - h.world
+		if d.dot(a) > 0.0 and absf(d.cross(a)) <= o.r + 0.35:
+			near = minf(near, d.dot(a) - o.r)
+	# (a word that makes his blows smaller, Precise, shortens this one too, `_strike`: he steps in for what it has lost, or it would end before one who stands close)
+	var size: float = minf(1.0, maxf(0.1, float(h.loadout.r(0 if is_punch(id) else 1).get("size", 1.0))))
+	return clampf((near + 0.15 - (float(R[id]["force"]["reach"]) * size + B6.BREADTH - goes)) / goes, 0.0, 1.0)
+
+
+## (THE BRAWLER'S COMBOS) Whether the blow being played is its row's last.
+func _row_ends() -> bool:
+	return bool(mv.get("last", int(mv.get("nth", 0)) >= B5.ROW))
+
+
 ## How high off the floor his lowest foot is now, game pixels (veteran_fx.ts liftOf: vetLiftAt of the frame he is in; 0 out of
 ## a move): the shadow under him shrinks and fades by it (shadows.gd).
 func lift_now() -> float:
@@ -148,6 +203,11 @@ func _sfx(name: String, vol: float) -> void:
 
 
 func _shake(amount: float) -> void:
+	# (THE HEROES FIRST: his blows never shake the picture; it holds, and the last of a row pushes it a little the way the blow went: first/answers.gd)
+	# The phone in the hand still feels it: hit_buzz.gd
+	if h.first != null and h.first.shows():
+		preload("res://scripts/hit_buzz.gd").thump(amount)
+		return
 	if h.fx != null and is_instance_valid(h.fx):
 		h.fx.kick(amount)
 
@@ -620,11 +680,14 @@ func _fill(kind: String) -> bool:
 func _row5(kind: String) -> bool:
 	if queue.size() >= B5.WAITING:
 		return false
-	var n: int = B5.ROW
+	var tap := kind == "tap"
+	# (MUAY THAI: a tap's row is four long, a hold's three)
+	var six: bool = B6.on()
+	var ids: Array = (B6.TAP if tap else B6.HOLD) if six else (B5.PUNCH if tap else B5.KICK)
+	var n: int = ids.size() if six else B5.ROW
 	var place := n if r5_primed else r5_n + 1
 	r5_primed = false
-	var tap := kind == "tap"
-	var id: String = (B5.PUNCH if tap else B5.KICK)[clampi(place - 1, 0, B5.PUNCH.size() - 1)]
+	var id: String = ids[clampi(place - 1, 0, ids.size() - 1)]
 	# (his pick, 15 Dec 2026: a punch straight after a kick stays the spinning elbow, unless it is the row's last)
 	if tap and r5_last == "kick" and place < n:
 		id = "elbow"
@@ -637,7 +700,7 @@ func _row5(kind: String) -> bool:
 	r5_n = 0 if place >= n else place
 	r5_done = place >= n
 	idle = 0.0
-	var q := {"id": id, "globe": -1, "b5": true, "k": place}
+	var q := {"id": id, "globe": -1, "b5": true, "k": place, "last": place >= n}
 	q.merge(_aim_of(kind))
 	if place < n:
 		queue.append(q)
@@ -651,6 +714,7 @@ func _row5(kind: String) -> bool:
 			fq["id"] = ["jab", "cross", "hook"][k]
 			fq["flurry"] = true
 			fq["k"] = place if k == 2 else 0
+			fq["last"] = k == 2
 			last.append(fq)
 	# (FINISHER behind: the last hit the harder; in front: it all thrown again, for `again` of its share)
 	var fr: Dictionary = h.loadout.r(0 if tap else 1)
@@ -746,6 +810,7 @@ func _aim_at(q: Dictionary) -> Vector2:
 
 ## (game.ts vetStart) The next move of his combo begins: turned to what he aims at (the dodge: springing away the way he swiped).
 func _start() -> void:
+	_fights()
 	var q: Dictionary = queue.pop_front()
 	var f: Vector2 = h.face
 	var id: String = q["id"]
@@ -807,6 +872,7 @@ func _start() -> void:
 		elif q.get("b5", false):
 			mv["b5"] = true
 			mv["nth"] = int(q.get("k", 0))
+			mv["last"] = bool(q.get("last", false))
 		elif is_punch(id):
 			# (its place in the string: the third, Knockdown's, and the one that lights a punch globe as it lands (Quick Hands: each))
 			var k := int(q.get("k", 0))
@@ -820,6 +886,9 @@ func _start() -> void:
 				if is_instance_valid(o) and not o.dead and o.world.distance_to(at) < 0.05:
 					mv["tid"] = o
 					break
+		# (MUAY THAI: nobody gives way to his blows any more, so he steps in only as far as brings this one to whom it is meant for)
+		if _b6:
+			mv["step"] = _step_in(id, a)
 		# (the attack's words: what a use gives him, Swiftness, the frenzy, a shield; and a use of it as every hero's (hero.gd _cast):
 		# Flurry, Tailwind, Quickdraw, the High City's and the city's melds that answer a use, the words' flash; his never were)
 		var skill := 0 if is_punch(id) else 1
@@ -937,7 +1006,7 @@ func _play(dt: float, way: Vector2) -> void:
 				mv["ax"] = d.x / d.length()
 				mv["ay"] = d.y / d.length()
 	# (carried: the art's step, slid along the floor; walls stop him)
-	var c := _carry_at(id, minf(f, float(m["long"])))
+	var c := _carry_at(id, minf(f, float(m["long"]))) * float(mv.get("step", 1.0))
 	var dc: Vector2 = c - (mv["carried"] as Vector2)
 	mv["carried"] = c
 	if dc != Vector2.ZERO:
@@ -958,6 +1027,8 @@ func _play(dt: float, way: Vector2) -> void:
 	# (his dodging jump: nothing touches him while he is off the floor)
 	# (THE VETERAN'S TREE: Hang Time, nor through any move of his in the air)
 	# (UNIQUE ITEMS: Broken Shackles, he can be hit during his dodge: hero.gd move_safe)
+	if m.has("safe") and _has("vhangtime") and f >= float(m["safe"][0]) and f <= float(m["safe"][1]):
+		h._invuln = maxf(h._invuln, 0.06)
 	if m["air"] != null and (h.move_safe() if id == "dodge" else _has("vhangtime")) and f >= float(m["air"][0]) and f <= float(m["air"][1]):
 		h._invuln = maxf(h._invuln, 0.06)
 	if S != null and f >= float(S["at"]):
@@ -1078,6 +1149,8 @@ func _strike(m: Dictionary) -> void:
 	# (Vast's and Power's size widen his blows' reach, as their cards say; they did not: the bug hunt's fifth round)
 	var size: float = maxf(0.1, float(h.loadout.r(skill).get("size", 1.0)))
 	more = (float(F["reach"]) + more) * size - float(F["reach"])
+	# (a shorter step, a shorter reach)
+	more -= _carry_at(mv["id"], float(S["at"])).x * (1.0 - float(mv.get("step", 1.0)))
 	if not mv["props"] and f >= from:
 		mv["props"] = true
 		var reach: float = float(F["reach"]) + more
@@ -1174,7 +1247,7 @@ func _hit(o, m: Dictionary, n: int) -> void:
 	if first and fire and _has("vstoke") and charges[2] < 1:
 		cd[2] = maxf(0.01, cd[2] - float(T["stoke"]["secs"]))
 	# (SWIPE AND HOLD, aimed.gd ON, big_talents.gd: Stoke and Fire Stance are the third hit's)
-	var third_on: bool = Aimed.ON and first and mv.get("b5", false) and int(mv.get("nth", 0)) >= B5.ROW
+	var third_on: bool = Aimed.ON and first and mv.get("b5", false) and _row_ends()
 	if third_on and _has("vstoke"):
 		Aimed.sooner(h, 1.0)
 	if third_on and stance() == "fire" and not mv.get("burned", false):
@@ -1188,7 +1261,7 @@ func _hit(o, m: Dictionary, n: int) -> void:
 	# (Thunder Knee: his flying knee and spinning jump kicks crack with lightning, on to three more near each one they hit)
 	# (THE GLOBE COMBO: not a hold's spinning kick or knee on the ground, his card his flying knee's)
 	if (id in ["knee", "spinkick", "spinkickClose", "flyknee"] and _has("vthunderknee") and not mv.get("b4", false) and not mv.get("b5", false)) \
-			or (Aimed.ON and kicked and _has("vthunderknee") and mv.get("b5", false) and int(mv.get("nth", 0)) >= B5.ROW):
+			or (Aimed.ON and kicked and _has("vthunderknee") and mv.get("b5", false) and _row_ends()):
 		_thunder(o, m)
 	# (THE BRAWLER'S BUILDS: Lightning Stance, every kick that lands arcs on to the two nearest)
 	if kicked and first and stance() == "lightning":
@@ -1237,16 +1310,17 @@ func _hit(o, m: Dictionary, n: int) -> void:
 	if id == "push" and first and _b3("vcannonkick") and not o.boss and not finisher:
 		_cannon(o, share)
 		return
-	if rc.has("back") and not finisher:
+	var far := _drives(rc, kicked)
+	if far > 0.0 and not finisher:
 		# (Wall Slam: one his kick drives into a wall or into another enemy is stunned)
-		if kicked and _has("vwallslam") and _slams(o, from, float(rc["back"])) and not o.boss:
+		if kicked and _has("vwallslam") and _slams(o, from, far) and not o.boss:
 			o.stun_for(float(T["wallSlam"]["stun"]))
 		# (THE BRAWLER'S BUILDS: Viper Jab in Poison Stance, a poisoned one driven into another passes its poison on)
 		if stance() == "poison" and _has("vviperjab") and o.poison_t > 0.0:
-			var into = _driven_into(o, from, float(rc["back"]))
+			var into = _driven_into(o, from, far)
 			if into != null:
 				_spread_poison(o, into)
-		o.throw_from(from, float(rc["back"]), float(TUNE["driveSecs"]))
+		o.throw_from(from, far, float(TUNE["driveSecs"]))
 	# (no boss is staggered nor stunned by his blows, as by no one's (monster.gd stun_for, stagger_from): every punch held one, and the
 	# Warped Wordsmith stood held half his fight: the bug hunt's third round, 25 Nov 2026)
 	if rc.has("stagger") and not o.boss:
@@ -1256,7 +1330,7 @@ func _hit(o, m: Dictionary, n: int) -> void:
 		o.stun_for(float(rc["stun"]), "", true)
 	# (Knockdown: the third punch of a combo knocks it off its feet; THE GLOBE COMBO, the third globe's punch the jumping uppercut,
 	# throwing up what it hits as it always did (above): the third globe's kick, the leaping spinning kick, knocks down)
-	var third: bool = int(mv.get("nth", 0)) > 0 and int(mv.get("nth", 0)) % 3 == 0 if B2.on else int(mv["globe"]) == 2
+	var third: bool = (_row_ends() if B6.on() and mv.get("b5", false) else int(mv.get("nth", 0)) > 0 and int(mv.get("nth", 0)) % 3 == 0) if B2.on else int(mv["globe"]) == 2
 	# (THE BRAWLER'S COMBOS: the third punch of a combo STAGGERS, the game's ordinary stagger (monster.gd rare_stagger: not again for
 	# a while), no full stun: his rule of 26 Nov 2026, “Only the biggest and strongest hits should stun.  Stagger is something that
 	# can be more common.”; and his “How does it knock an enemy down?  No enemies have knock down animations”, 15 Dec 2026. Flurry's

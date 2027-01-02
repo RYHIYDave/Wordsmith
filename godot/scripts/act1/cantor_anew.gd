@@ -7,9 +7,9 @@ extends RefCounted
 const All := preload("res://scripts/anew.gd")
 
 ## ITS SWITCH, off: `--cantoranew=1` (main.gd).
-static var CANTOR_ANEW := false
+static var CANTOR_ANEW: bool = preload("res://scripts/late_flags.gd").of("act1/cantor_anew", "CANTOR_ANEW", false)
 ## HIS FIGHT DONE OVER (act1/cantor_fight.gd), off: `--cantorfight=1`; only with him painted again.
-static var CANTOR_FIGHT := false
+static var CANTOR_FIGHT: bool = preload("res://scripts/late_flags.gd").of("act1/cantor_anew", "CANTOR_FIGHT", false)
 const FIGHTER := "cantor_fight"
 ## (his pipes and his bell stand higher; how long his sheets are held after they were last shown or asked for, ms)
 const KEEP_MS := 700

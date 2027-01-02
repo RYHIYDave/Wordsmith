@@ -229,9 +229,6 @@ func _words() -> void:
 	await _moment("Hexing lands: hex_on", func(): h._tell({"t": "hexOn", "id": m.id, "m": m, "x": m.world.x, "y": m.world.y, "secs": 3.0}), 1.8)
 	await _moment("A hexed one struck: hex_flare", func(): h._tell({"t": "hexFlare", "id": m.id, "m": m}), 1.8)
 	await _moment("A monster's Hexing on him: hexed", func(): h._tell({"t": "heroHexed", "x": h.world.x, "y": h.world.y, "secs": 2.0}), 2.0)
-	ClassWords.bought["tinkerer"] = true
-	M.class_words_given.erase("tinkerer")
-	await _moment("The Tinkerer's word is yours: word_gift", func(): ClassWords.settle(M), 2.5)
 
 
 ## A kind's act begun and played out by the game, its moment heard as it comes.
@@ -398,10 +395,7 @@ func _screens() -> void:
 	await _wait(0.8)
 	if id != "":
 		await _moment("A talent taken: talent_take", func(): M._inv._tal_press("tal_take", id), 1.8)
-	M.loot.burn_tut = "due"
-	M._inv._bt._heard = "none yet"
-	M._inv._page = "attacks"
 	_cap("The burn lesson's step: tut_step")
-	M._inv.queue_redraw()
+	M.loot.sfx.play_new("tut_step", -2.0)
 	await _wait(2.0)
 	M._inv.toggle()

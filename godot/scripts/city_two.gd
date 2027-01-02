@@ -9,7 +9,7 @@
 ##   (asked by act2/marks11 to 15.gd); and the Bookwarden's sounds, marble on stone (`voice`; tools/city_two_marble.sh).
 extends RefCounted
 
-static var CITY_TWO_ANEW := false
+static var CITY_TWO_ANEW: bool = preload("res://scripts/late_flags.gd").of("city_two", "CITY_TWO_ANEW", false)
 const OnGround := preload("res://scripts/on_ground.gd")
 const Ink := preload("res://scripts/dunefolk/ink.gd")
 const Iso := preload("res://scripts/iso.gd")

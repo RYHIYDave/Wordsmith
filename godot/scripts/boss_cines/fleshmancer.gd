@@ -62,7 +62,7 @@ const STEPS := 0.37
 const CALM := 1.3
 
 ## THE SWITCH, on (`--fleshintro=0` for a run without: main.gd): off, he opens as he did before.
-static var FLESH_INTRO := true
+static var FLESH_INTRO: bool = preload("res://scripts/late_flags.gd").of("boss_cines/fleshmancer", "FLESH_INTRO", true)
 
 const ENTRANCE := {
 	"switch": "FLESH_INTRO",

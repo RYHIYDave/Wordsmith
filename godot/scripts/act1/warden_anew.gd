@@ -23,7 +23,7 @@ const Hall := preload("res://scripts/act1/warden2_hall.gd")
 const Iso := preload("res://scripts/iso.gd")
 const FreePlace := preload("res://scripts/free_place.gd")
 
-static var WARDEN_ANEW := false
+static var WARDEN_ANEW: bool = preload("res://scripts/late_flags.gd").of("act1/warden_anew", "WARDEN_ANEW", false)
 
 const DRAWN := "warden_anew"
 const KEEP_MS := 2500
@@ -586,8 +586,21 @@ func _slam(m, hero, g) -> void:
 		if under_slam(m, q.world, way):
 			q._take(q.max_life * 10.0, "phys", false, false, [], false, false)
 	# (his own stone on the block he chained them to)
-	if chain != null and is_instance_valid(chain) and chain.bound() and (under_slam(m, chain.block, way) or at.distance_to(chain.block) < 1.7):
+	if _on_block(m, way, at):
 		chain.broken("by his own hammer")
+	elif chain != null and is_instance_valid(chain) and chain.bound():
+		_tell("a blow past the block, %.1f from it" % at.distance_to(chain.block))
+
+
+## Whether his stone, down at `at`, takes the block with it. THE BLOCK IS A STONE AS BROAD AS THE HERO IS TALL, and is seen struck from farther off than its middle: whatever of a blow
+## of his comes near it breaks it. 26 Dec 2026, the owner's words: “I was chained to the stone, but his attacks didn’t break the stone and free me.”
+const BLOCK_R := 0.9
+func _on_block(m, way: Vector2, at: Vector2) -> bool:
+	if chain == null or not is_instance_valid(chain) or not chain.bound():
+		return false
+	var to: Vector2 = chain.block - m.world
+	var on := to.dot(way)
+	return at.distance_to(chain.block) < 1.7 + BLOCK_R or on >= SLAM["from"] - BLOCK_R and on <= SLAM["to"] + BLOCK_R and absf(to.cross(way)) <= SLAM["half"] + BLOCK_R
 
 
 ## THE FLAT ONE: whoever the stone passes over between `t0` and `t`, as its picture carries it: from behind his right shoulder round to his left.
@@ -616,6 +629,12 @@ func _sweep(m, hero, t0: float, t: float) -> void:
 	for q in dead:
 		if is_instance_valid(q) and not q.dead and on.call(q.world):
 			q._take(q.max_life * 10.0, "phys", false, false, [], false, false)
+	# (and the block he chained them to)
+	if chain != null and is_instance_valid(chain) and chain.bound():
+		var to: Vector2 = chain.block - m.world
+		var near := to.limit_length(maxf(0.1, to.length() - BLOCK_R))
+		if on.call(m.world + near) or to.length() < 1.2:
+			chain.broken("by his own hammer")
 
 
 ## THE CELLS SPRING OPEN: four of those that are really there, the nearest.

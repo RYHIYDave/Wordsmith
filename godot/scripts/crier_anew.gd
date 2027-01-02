@@ -11,7 +11,7 @@ const NEXT := "crier_anew_entrance"
 const NEXT_FIGHT := "crier_fight_entrance"
 const LISTS := "res://assets/monsters/crier_anew_lists.json"
 
-static var CRIER_ANEW := false
+static var CRIER_ANEW: bool = preload("res://scripts/late_flags.gd").of("crier_anew", "CRIER_ANEW", false)
 
 ## The top of him as he stands, game pixels from the floor (the crown of his hat): over it go his bar, his runes, the word he holds.
 const TOP := 62.0

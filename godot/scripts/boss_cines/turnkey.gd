@@ -6,7 +6,7 @@
 ## THE LOCK STAYS on the gate, and falls off it as the gate goes up (cell_row.gd raise_gate).
 extends RefCounted
 
-static var TURNKEY_COMES := false
+static var TURNKEY_COMES: bool = preload("res://scripts/late_flags.gd").of("boss_cines/turnkey", "TURNKEY_COMES", false)
 
 const Arrival := preload("res://scripts/arrival.gd")
 const New := preload("res://scripts/turnkey_anew.gd")

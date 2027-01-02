@@ -8,7 +8,7 @@
 ## NOBODY IS TOUCHED. The camera never cuts. What is left of the tub lies four seconds into the fight and is gone; the line keeps the place of the sheet that was none.
 extends RefCounted
 
-static var PAIR_ANEW_INTRO := false
+static var PAIR_ANEW_INTRO: bool = preload("res://scripts/late_flags.gd").of("boss_cines/scraper_anew", "PAIR_ANEW_INTRO", false)
 
 const Iso := preload("res://scripts/iso.gd")
 const Burst := preload("res://scripts/act2/pair/burst.gd")

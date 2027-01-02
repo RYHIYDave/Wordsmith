@@ -22,6 +22,10 @@ boot_splash/image="res://assets/splash/boot.png"
 boot_splash/stretch_mode=1
 boot_splash/use_filter=true
 
+[autoload]
+
+ReadInGroups="*res://scripts/read_in_groups.gd"
+
 [display]
 
 window/size/viewport_width=960

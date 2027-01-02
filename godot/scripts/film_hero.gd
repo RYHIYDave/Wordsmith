@@ -378,6 +378,56 @@ func _crowd_at(back := 0.0) -> Vector2:
 	return c / on.size() + way * back
 
 
+## `--scene=swold`: HER BIG MOVE ON HER WAY (his words, 26 Dec 2026: “I should be able to move during the swipe+hold on the cleric”). She stands; swings the iron up and walks a curve
+## through the crowd under it, all three steps; looks away from her mark as she lets go, and swings round to it. NOTE says how far she walked and what her feet did on the floor.
+func _cleric_swold() -> void:
+	zoom = 1.6
+	lean_ = Vector2(60.0, -20.0)
+	_lean = lean_
+	h._turn(way)
+	_told("stands")
+	_send([[7.0, -20.0, 0.9], [7.4, 16.0, 0.9], [8.0, -4.0, 0.9], [9.0, 30.0, 0.9], [9.6, -34.0, 0.9], [10.0, 6.0, 0.9]], 2.4, 5.0)
+	await _play(1.0)
+	_told("swings it up, and walks")
+	var from: Vector2 = h.world
+	var seen := {}
+	var gone := {"far": 0.0, "was": h.world, "slid": 0.0, "went": 0.0, "last": [], "at": 0.0}
+	h.aim_hold.start(way, "test")
+	await _play(3.1, func(t: float) -> void:
+		h.auto_dir = Vector2.RIGHT.rotated(lerpf(-0.9, 2.9, clampf(t / 3.1, 0.0, 1.0)))
+		if h.big.held():
+			h.aim_hold.aim(way, -1.0, 6.0)
+		gone["far"] += h.world.distance_to(gone["was"])
+		gone["was"] = h.world
+		var on: Array = h.kit._shown
+		seen[on[0]] = int(seen.get(on[0], 0)) + 1
+		# (her feet: how far the floor went, against how far her steps say)
+		if str(on[0]).begins_with("big_walk") and not (gone["last"] as Array).is_empty() and gone["last"][0] == on[0]:
+			gone["went"] += h.world.distance_to(gone["at"])
+			gone["slid"] += float(posmod(int(on[1]) - int(gone["last"][1]), 24)) / 24.0 * 1.84
+		gone["last"] = on.duplicate()
+		gone["at"] = h.world)
+	print("NOTE walked %.2f tiles in 3.1 s, %.2f from where she began; shown %s; floor %.2f, steps %.2f" % [gone["far"], from.distance_to(h.world), seen, gone["went"], gone["slid"]])
+	h.aim_hold.let_go()
+	h.auto_dir = Vector2.ZERO
+	_told("let go")
+	lean_ = Vector2(200.0, -20.0)
+	await _play(2.0)
+	_told("again, and stops on the way")
+	_clear_waits()
+	_no_habit()
+	_send([[7.0, -10.0, 0.9], [7.4, 12.0, 0.9], [8.4, 0.0, 0.9]], 2.6, 5.0)
+	h.aim_hold.start(way, "test")
+	await _play(2.8, func(t: float) -> void:
+		h.auto_dir = Vector2.ZERO if t < 0.5 or (t > 1.4 and t < 2.0) else way.rotated(2.2 if t < 1.4 else -1.2)
+		if h.big.held():
+			h.aim_hold.aim(way, -1.0, 6.0))
+	h.aim_hold.let_go()
+	h.auto_dir = Vector2.ZERO
+	_told("let go again")
+	await _play(1.6)
+
+
 func _cannoneer_walks() -> void:
 	zoom = 1.6
 	lean_ = Vector2(120.0, 0.0)

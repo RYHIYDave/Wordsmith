@@ -175,7 +175,7 @@ func run(main, hero, d: String) -> void:
 
 	# ================= THE FIFTEEN: THE POOL =================
 	var fifteen: Array = defs.keys().filter(func(id): return defs[id].get("set") == "defence")
-	_line(fifteen.size() == 15 and fifteen.all(func(id): return defs[id]["from"] == "pool" and defs[id]["cls"] == null and not (L._uniques["pieces"][id] as Array).is_empty()),
+	_line(fifteen.size() == 15 and fifteen.all(func(id): return defs[id]["from"] == "pool" and defs[id]["cls"] == null and not L.unique_pieces(id).is_empty()),
 		"the fifteen: %d of them, the pool's, anyone's, pieces made for each" % fifteen.size())
 	_hero("warrior")
 	var was_on: bool = L.DEFENCE_UNIQUES

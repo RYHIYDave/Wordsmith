@@ -4,7 +4,7 @@
 ## stays seen while he is on the floor.
 ##   - The place's look shows each of its things once the tile it waits on has been seen (look.gd `reveal`: the tile is the
 ##     renderer's own, read off it by tools/godot_record.mjs).
-##   - A monster is drawn while its tile is in sight now (game.ts Monster.seen).
+##   - A monster is drawn while its tile is in sight now (game.ts Monster.seen); a boss, from the moment his fight begins, always.
 ## The town is seen whole. `see_all()`: the whole floor seen (shot modes that picture a floor).
 extends Node
 
@@ -103,6 +103,10 @@ func _show_monsters() -> void:
 			var ty := floori(at.y)
 			if tx >= 0 and ty >= 0 and tx < mw and ty < mh:
 				seen = visible_now[ty * mw + tx] == 1 or (m.dead and explored[ty * mw + tx] == 1)
+			# (A BOSS WHOSE FIGHT HAS BEGUN IS ALWAYS THERE, however far off he or the hero goes: the picture reaches farther than RADIUS, and he went out in the midst of
+			# it at 11 tiles. 28 Dec 2026: “He disappears if you get too far away from him.” One with a rule of his own below keeps it)
+			if m.boss and not m.waits and m.state != "sleep":
+				seen = true
 		# (one with rules of its own that say when it is seen: the Swamp Colossus and his tentacles, always: game.ts r1.seenBy)
 		if m.h2 != null and m.h2.has_method("seen_by"):
 			seen = m.h2.seen_by(m)

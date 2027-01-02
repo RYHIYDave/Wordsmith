@@ -850,7 +850,7 @@ func _go(m, dt: float, hero) -> void:
 	var sp: float = float(PACE[form]) * (1.2 if form == 2 and stone == 0 else 1.0) * m.slow() * m.rage()
 	var v := Vector2.ZERO
 	if hero.alive and dist > STOP + (0.5 if mode == "stand" else 0.0) and dist < 18.0:
-		v = to / dist if m.mgr.sees(m.world, hero.world) else m.mgr.flow_dir(m.world)
+		v = to / dist if m.mgr.sees(m.world, hero.world) and m.mgr.walks(m.world, hero.world) else m.mgr.flow_dir(m.world)
 		if form < 2:
 			# (at the end of his chain he goes round along it, not on)
 			var d: Vector2 = m.world - post

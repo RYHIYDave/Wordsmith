@@ -91,6 +91,14 @@ func on_event(e: Dictionary, fx) -> void:
 		return
 	if str(e.get("t", "")) == "sixBolt":
 		flick(Vector2(e["x"], e["y"]), Vector2(e["tx"], e["ty"]), 0.2, 30.0, 4.0)
+	elif str(e.get("t", "")) == "clAnswer":
+		# (the Cleric's Answer From Above: down out of the sky on the one who struck her, a jagged fork in her cyan, and a second beside it)
+		var to := at(Vector2(e["x"], e["y"]))
+		var P = fx.kit.pile("hell")
+		P.bolt(to + Vector2(-46.0, -330.0), to + Vector2(0.0, -6.0), 1.5, 0.27)
+		P.bolt(to + Vector2(30.0, -210.0), to + Vector2(4.0, -30.0), 0.7, 0.2)
+		P.glow_on(Vector2(e["x"], e["y"]), 1.0, 0.25)
+		fx.kick(2.0)
 	elif str(e.get("t", "")) == "sixBig":
 		match str(e["what"]):
 			"step":
@@ -175,7 +183,7 @@ func thing(c: CanvasItem, r: Array, o: Vector2, mid: Array, tint := Color.WHITE,
 	# (the Gladiator's other way has things of its own)
 	if _things_pic == null or _things_of != str(kit.h.art.more["things"]["sheet"]):
 		_things_of = str(kit.h.art.more["things"]["sheet"])
-		_things_pic = load("res://assets/heroes/" + _things_of)
+		_things_pic = load(Ink.path("%s/%s" % [kit.h.art._dir, _things_of]))
 	c.draw_texture_rect_region(_things_pic, Rect2((o - Vector2(mid[0], mid[1]) * big).round(), Vector2(r[2], r[3]) * big), Rect2(r[0], r[1], r[2], r[3]), tint)
 
 

@@ -41,19 +41,28 @@ const Pages := preload("res://scripts/pages_anew.gd")
 func _pause_r(W: float) -> Rect2:
 	if not Slate.ON:
 		return Rect2(W - 14 - 4, MH + 7, 14, 12)
-	return Rect2(W - maxf(4.0, 20.0 - (get_viewport_rect().size.x - position.x - size.x) / 2.0) - Slate.THUMB / 2.0, 6, Slate.THUMB / 2.0, Slate.THUMB / 2.0)
+	return Rect2(W - maxf(4.0, 20.0 - (get_viewport_rect().size.x - position.x - size.x) / 2.0) - Slate.TALL / 2.0, 6, Slate.TALL / 2.0, Slate.TALL / 2.0)
+
+
+## (the place that hears the finger, larger than what is drawn: slate.gd)
+func _pause_spot(W: float) -> Rect2:
+	var r := _pause_r(W)
+	if not Slate.ON:
+		return r
+	var d: Rect2 = Slate.spot(Rect2(r.position * 2.0, r.size * 2.0))
+	return Rect2(d.position / 2.0, d.size / 2.0)
 
 
 func _map_r(W: float) -> Rect2:
 	return Rect2(_pause_r(W).position.x - 3.0 - PlainMap.W, 5, PlainMap.W, PlainMap.H)
 
 ## (what the port's keys do: panels.ts drawPause's table, for the keys this version has)
-const HELP := [["MOVE", "WASD"], ["ATTACK", "left button"], ["SLOW ATTACK", "right button"], ["EVADE", "Space"], ["FLASK", "Q"], ["INTERACT", "E"], ["INVENTORY", "Tab"], ["MAP", "M"]]
+const HELP := [["MOVE", "WASD"], ["ATTACK", "left button"], ["SLOW ATTACK", "right button"], ["EVADE", "Space"], ["POTION", "Q"], ["INTERACT", "E"], ["INVENTORY", "Tab"], ["MAP", "M"]]
 ## (with a finger: ui/panels.ts drawPause, its table for a phone)
 ## (with a controller being played with: its buttons)
-const HELP_PAD := [["MOVE", "left stick"], ["AIM", "right stick"], ["ATTACK", "RT"], ["SLOW ATTACK", "LT"], ["EVADE", "A"], ["FLASK", "X"],
+const HELP_PAD := [["MOVE", "left stick"], ["AIM", "right stick"], ["ATTACK", "RT"], ["SLOW ATTACK", "LT"], ["EVADE", "A"], ["POTION", "X"],
 	["INTERACT", "B"], ["INVENTORY", "Y"], ["LEVEL UP", "D-pad up"], ["MAP", "BACK"]]
-const HELP_TOUCH := [["MOVE", "left thumb"], ["ATTACK", "tap"], ["SLOW ATTACK", "hold"], ["EVADE", "swipe"], ["FLASK", "tap it"], ["INVENTORY", "tap an attack"]]
+const HELP_TOUCH := [["MOVE", "left thumb"], ["ATTACK", "tap"], ["SLOW ATTACK", "hold"], ["EVADE", "swipe"], ["POTION", "tap the potion"], ["INVENTORY", "tap an attack"]]
 
 var main  # main.gd
 var hud  # hud.gd: its colours
@@ -108,6 +117,9 @@ func _process(dt: float) -> void:
 		return
 	# (THE DAILY FLOOR's panel up, or a talk one taps through (talk_panel.gd): its own keys)
 	if main.has_node("DailyPanel") or main.has_node("TalkPanel"):
+		return
+	# (A LESSON UP: nothing but the thing it shows answers: potion_lesson.gd, burn_lesson.gd)
+	if main.lesson_up():
 		return
 	# (the hidden diagnostics page up over the pause panel: its own keys and presses, the panel held under it)
 	if DiagPage.host != null:
@@ -197,7 +209,7 @@ func claims(p: Vector2) -> bool:
 	var W := floorf(size.x / 2.0)
 	if main != null and not main.is_home(main.place) and _map_r(W).has_point(p):
 		return true
-	return _pause_r(W).has_point(p)
+	return _pause_spot(W).has_point(p)
 
 
 func _input(e: InputEvent) -> void:
@@ -254,7 +266,7 @@ func _input(e: InputEvent) -> void:
 	if not main.is_home(main.place) and _map_r(W).has_point(p):
 		toggle_map()
 		get_viewport().set_input_as_handled()
-	elif _pause_r(W).has_point(p):
+	elif _pause_spot(W).has_point(p):
 		show_panel("pause")
 		get_viewport().set_input_as_handled()
 
@@ -348,7 +360,7 @@ func _pass_button(r: Rect2) -> void:
 	var label := "NO-ADS PASS: %s" % sh.price(sh.PASS)
 	var col: Color = T["accent"]
 	if sh.has_pass():
-		label = "NO-ADS PASS: YOURS"
+		label = "NO-ADS PASS: BOUGHT"
 		col = T["dim"]
 		_box(x, y, w, h, T["bg"], T["edge"])
 	elif sh.busy == sh.PASS:
@@ -433,7 +445,7 @@ func _draw() -> void:
 		var pd := Rect2(pr.position * 2.0, pr.size * 2.0)
 		Slate.slab(self, pd)
 		for k in 2:
-			draw_rect(Rect2(pd.get_center() + Vector2(-12 + k * 16, -17), Vector2(8, 28)), Slate.TEXT)
+			draw_rect(Rect2(pd.get_center() + Vector2(-8 + k * 10, -11), Vector2(6, 20)), Slate.TEXT)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 	else:
 		_button(pr.position.x, pr.position.y, pr.size.x, pr.size.y, "II", true)
@@ -665,6 +677,7 @@ func _pause_audio(W: float, H: float) -> void:
 ## A press on the audio options (game pixels): a slider's track takes hold of it there; Back, the pause panel again.
 func audio_press(p: Vector2) -> void:
 	var L := _audio_layout(floorf(size.x / 2.0), floorf(size.y / 2.0))
+	p = Pages.near(p, [L["back"]])
 	if (L["back"] as Rect2).has_point(p):
 		_click()
 		_audio_back()

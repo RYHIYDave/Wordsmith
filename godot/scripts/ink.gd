@@ -78,6 +78,85 @@ class Loader extends ResourceFormatLoader:
 	func _exists(p: String) -> bool:
 		return FileAccess.file_exists(p)
 
+	## A WEAPON'S SHEET OUT OF THE PLAIN ONE'S (tools/pack_pictures.py `laid` says how it is written): that one's pictures put where they go here, and the patches laid over them in which a dot is another.
+	static func _laid(b: PackedByteArray, at: int, dir: String, w: int, h: int) -> Image:
+		var raw := b.slice(at + 20).decompress(b.decode_u32(at + 16), FileAccess.COMPRESSION_ZSTD)
+		if raw.size() != b.decode_u32(at + 16):
+			return null
+		var head := raw.slice(0, 24).to_int32_array()
+		var many := head[2]
+		var o := 24 + many * 28
+		var ops := raw.slice(24, o).to_int32_array()
+		var from: Array[Image] = []
+		for n in raw.slice(o, o + head[1]).get_string_from_utf8().strip_edges().split("\n", false):
+			from.append(_plain_one(dir.path_join(n.get_basename() + ".ink")))
+			if from[-1] == null:
+				return null
+		o += head[1]
+		var out := Image.create_empty(w, h, false, Image.FORMAT_L8)
+		for i in many:
+			out.blit_rect(from[ops[i]], Rect2i(ops[i + many], ops[i + many * 2], ops[i + many * 3], ops[i + many * 4]), Vector2i(ops[i + many * 5], ops[i + many * 6]))
+		var tw := head[4]
+		var dots := raw.slice(o + head[3] * 2)
+		var t: Image
+		var m: Image
+		if dots.size() == tw * head[5]:
+			# (the mask: each byte twice, so that what is 0 is clear)
+			t = Image.create_from_data(tw, head[5], false, Image.FORMAT_L8, dots)
+			m = t.duplicate()
+			m.resize(tw * 2, head[5], Image.INTERPOLATE_NEAREST)
+			m = Image.create_from_data(tw, head[5], false, Image.FORMAT_LA8, m.get_data())
+		else:
+			m = Image.create_from_data(tw, head[5], false, Image.FORMAT_LA8, dots)
+			t = m.duplicate()
+			t.convert(Image.FORMAT_L8)
+		var broad := w / 8
+		var c := 0
+		var x := 0
+		var y := 0
+		for i in range(o, o + head[3] * 2, 2):
+			c += raw[i]
+			var n := raw[i + 1]
+			if n == 0:
+				continue
+			if x + n * 8 > tw:
+				x = 0
+				y += 8
+			out.blit_rect_mask(t, m, Rect2i(x, y, n * 8, 8), Vector2i(c % broad * 8, c / broad * 8))
+			x += n * 8
+			c += n
+		return out
+
+
+	## (the plain sheets last read for that, for the next one is often made of the same; `rest` lets go of them)
+	static var _read := {}
+
+	static func _plain_one(p: String) -> Image:
+		_lock.lock()
+		var had = _read.get(p)
+		_lock.unlock()
+		if had == null:
+			had = numbers(p)
+			_lock.lock()
+			_read[p] = had
+			_lock.unlock()
+		return had
+
+
+	static func rest() -> void:
+		_lock.lock()
+		_read.clear()
+		_lock.unlock()
+
+	## The sheet `p` as its dots' numbers alone, no picture of it made (first/first.gd File `image`); null: there is none.
+	static func numbers(p: String) -> Image:
+		var it := Loader.new()
+		it._bare = true
+		var got = it._load(p, p, false, 0)
+		return got if got is Image else null
+
+	var _bare := false
+
 	func _load(p: String, _original: String, _sub: bool, _cache: int) -> Variant:
 		var b := FileAccess.get_file_as_bytes(p)
 		if b.size() < 52 or b.slice(0, 4).get_string_from_ascii() != "WSK3":
@@ -94,6 +173,15 @@ class Loader extends ResourceFormatLoader:
 				return ERR_FILE_CORRUPT
 			return ImageTexture.create_from_image(img)
 		var dots: PackedByteArray
+		if each == 513:
+			var made := _laid(b, at, p.get_base_dir(), w, h)
+			if made == null:
+				return ERR_FILE_CORRUPT
+			if _bare:
+				return made
+			var t := ImageTexture.create_from_image(made)
+			t.set_meta(&"ink_list", list_of(b.slice(36, 52).hex_encode(), b.slice(52, at)))
+			return t
 		if each > 256:
 			# (ONE BODY, SEVEN WEAPONS: its dots lie in a file with those of the other weapons' sheets of its name: pack_pictures.py `sets`)
 			each -= 256
@@ -103,7 +191,13 @@ class Loader extends ResourceFormatLoader:
 			dots = b.slice(at).decompress(w * h * each, FileAccess.COMPRESSION_ZSTD)
 		if dots.size() != w * h * each:
 			return ERR_FILE_CORRUPT
-		var tex := ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_LA8 if each == 2 else Image.FORMAT_L8, dots))
+		var img_ := Image.create_from_data(w, h, false, Image.FORMAT_LA8 if each == 2 else Image.FORMAT_L8, dots)
+		if _bare:
+			return img_
+		var tex := ImageTexture.create_from_image(img_)
+		if n == 0:
+			# (its dots are numbers of its hero's own list, which whoever shows him gives it: pack_pictures.py `numbered`)
+			return tex
 		tex.set_meta(&"ink_list", list_of(b.slice(36, 52).hex_encode(), b.slice(52, at)))
 		return tex
 
@@ -422,8 +516,14 @@ static func among(node: CanvasItem, tex: Texture2D, kind := &"fx") -> void:
 		S["where_tex"].update(S["where"])
 	if node.material == S["plain"] or node.material == S["added"]:
 		return
-	if node.material == null:
-		node.material = S["plain"]
+	# (THE CUT OF WHAT LIES FLAT, on_ground.gd, worn over one of these: the same look-up under it. Worn over none: this one now, and the cut over it from the next frame on)
+	var own = node.material.get_meta(&"og_own", null) if node.material != null and node.material.has_meta(&"og") else node.material
+	if own != null and (own == S["plain"] or own == S["added"]):
+		return
+	# (one of these of another kind: the node shows somebody else now: the large figure of the heroes' cards)
+	var other: String = own.get_meta(&"ink_among", "") if own != null else ""
+	if own == null or other != "":
+		node.material = S[other if other != "" else "plain"]
 	elif node.material is CanvasItemMaterial and (node.material as CanvasItemMaterial).blend_mode == CanvasItemMaterial.BLEND_MODE_ADD:
 		node.material = S["added"]
 	else:
@@ -452,11 +552,21 @@ static func _new_set(kind: StringName, was := {}) -> void:
 			m.shader.code = AMONG % ("render_mode blend_add;" if k == "added" else "")
 			m.set_shader_parameter(&"ink_lists", S["lists_tex"])
 			m.set_shader_parameter(&"ink_where", S["where_tex"])
+			m.set_meta(&"ink_among", k)
 			S[k] = m
 	else:
 		for k in ["lists_tex", "where_tex", "plain", "added"]:
 			S[k] = was[k]
 	_sets[kind] = S
+
+
+## The material `among` gives a node that has none, for whoever lays something over it before it draws (perils.gd _only_ground); null where no sheet is packed.
+static func among_plain(kind := &"fx") -> ShaderMaterial:
+	if not any:
+		return null
+	if not _sets.has(kind):
+		_new_set(kind)
+	return _sets[kind]["plain"]
 
 
 ## A material worn by many at once, its numbers never changed: said once, as it is made.

@@ -2,6 +2,7 @@
 ## WRONG). The parts:
 ##   plain   every hero on a long bare floor: ten rolls in a row, and ten times a roll and a run on at once, against one who only runs as long; the same hasted and chilled; how
 ##           long from roll to roll, how much of it untouched, a swipe made early in a roll kept, and a blow rolled through counted as one dodged, once.
+##   gone    a blow rolled through whose maker is gone already, his arrow still in the air: no script error, counted once
 ##   sheet   where he was, a picture a frame, as he ran, rolled, and rolled and ran on: <dir>/<hero>_way.json, for tools/free_roll_sheet.py; and his pictures along the way
 ##   words   Guarding, Binding and Surging behind the third move: what his big move leaves of them
 ##   items   the uniques that spoke of the old swipe move, each worn: its card, and what it does (free_roll_words.gd ITEMS); `itemcards`: their cards as the bag has them
@@ -35,6 +36,27 @@ func run(main, hero, d: String) -> void:
 	for c in heroes():
 		await call("_" + part, c)
 	print("FREEROLL DONE %d of %d OK%s" % [n - bad.size(), n, "" if bad.is_empty() else ", wrong: %s" % str(bad)])
+
+
+func _gone(c: String) -> void:
+	await _hero(c)
+	var ears = preload("res://scripts/check_small_mends.gd").Ears.new()
+	OS.add_logger(ears)
+	var a = _foe_at(h.world + Vector2(1.4, 1.2))
+	M._monsters.take_off(a)
+	if is_instance_valid(a):
+		a.free()
+	var k0: int = h.roll.through
+	h.auto_roll = h.world + EAST * 3.0
+	await _tick()
+	await _tick()
+	var life0: float = h.life
+	for k in 2:
+		h.blow_by = a
+		h.hurt_by(20.0, "phys", [], {}, null, h.world + EAST)
+		h.blow_by = null
+	OS.remove_logger(ears)
+	_line(ears.n == 0 and h.roll.through == k0 + 1 and is_equal_approx(h.life, life0), "%s: two blows of one already gone, in one roll: %d rolled through, %d script errors" % [c, h.roll.through - k0, ears.n])
 
 
 ## A long bare floor through the middle of the place: the tiles of nine rows all plain floor, nothing standing on them.
@@ -351,9 +373,9 @@ func _turns(c: String, table: Dictionary = TURNS[c]) -> void:
 				h.kit._plant(1, h.world + Vector2(1.0, 0.6), 1.0)
 				await _run(1.4)
 		if name == "sidestep_two":
-			load("res://scripts/heroes/six_arms.gd")._as(M.loot.gear["mainhand"], "Twin Swords")
+			load("res://scripts/heroes/six_arms.gd").arm(M.loot, "two")
 			M.loot.derive()
-			h.dress(M.loot.gear["mainhand"])
+			h.dress(M.loot.gear["mainhand"], M.loot.gear["offhand"])
 			await _run(0.2)
 		h.unhurt = true
 		var spot: Vector2 = h.world
@@ -578,7 +600,8 @@ func _itemcards(c: String) -> void:
 	U.h = h
 	U.L = M.loot
 	U.inv = M._inv
-	U.pieces = M.loot._uniques["pieces"]
+	for id in M.loot._uniques["defs"]:
+		U.pieces[id] = M.loot.unique_pieces(id)
 	if not M._inv.visible:
 		M._inv.toggle()
 	await M._wait(0.4)

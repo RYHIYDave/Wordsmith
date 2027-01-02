@@ -82,6 +82,9 @@ var city3: City3
 ## (THE WORDS THE PAID HEROES UNLOCK, their looks: Smoking's and Charging's, fx_class_words.gd; told only with its switch on)
 const ClassWordsFx := preload("res://scripts/fx_class_words.gd")
 var cwfx: ClassWordsFx
+## (SIX WORDS OF THE HEROES' OWN, their looks: fx_hero_words.gd)
+## (null while they are off: nothing of it is read then)
+var hwfx = null
 ## (THE CLASS MELDS, their looks: fx_class_melds.gd; told only with their switch on)
 const ClassMeldsFx := preload("res://scripts/fx_class_melds.gd")
 var cmfx: ClassMeldsFx
@@ -200,6 +203,8 @@ var freeze := 0.0
 var _since_hold := 1.0
 var _held := false
 var _held_tick := 0
+## (the checks that film: how long one of their pictures is; a hold lasts so many of them, however long the machine draws at one. 0, the game: the clock's own time)
+var film_step := 0.0
 
 var wild: Wild
 ## (big and wild, the Mage's: her crystal's crackle, the Wave, the Orb, the Warp: fx_wild_mage.gd)
@@ -281,6 +286,9 @@ func _init() -> void:
 	city3.fx = self
 	cwfx = ClassWordsFx.new()
 	cwfx.fx = self
+	if preload("res://scripts/hero_words.gd").on():
+		hwfx = load("res://scripts/fx_hero_words.gd").new()
+		hwfx.fx = self
 	cmfx = ClassMeldsFx.new()
 	cmfx.fx = self
 	w610 = Words610.new()
@@ -338,6 +346,8 @@ func _exit_tree() -> void:
 	m52fx.clear()
 	city3.clear()
 	cwfx.clear()
+	if hwfx != null:
+		hwfx.clear()
 	cmfx.clear()
 	w10.clear()
 	w7.clear()
@@ -375,6 +385,10 @@ func event(e: Dictionary) -> void:
 	# (THE WORDS THE PAID HEROES UNLOCK: their own tellings, their looks' alone: fx_class_words.gd)
 	if t.begins_with("cw"):
 		cwfx.on_event(e)
+		return
+	if t.begins_with("hw"):
+		if hwfx != null:
+			hwfx.on_event(e)
 		return
 	# (THE CLASS MELDS: their own tellings: fx_class_melds.gd)
 	if t == "cm":
@@ -440,9 +454,9 @@ func advance(dt: float, lights := true) -> void:
 	var real := dt
 	if _held:
 		var now := Time.get_ticks_usec()
-		real = minf(0.1, (now - _held_tick) / 1000000.0)
+		real = minf(0.1, (now - _held_tick) / 1000000.0) if film_step <= 0.0 else film_step
 		# (a film is written slower than it is seen: there a hold is as long as so many of its pictures)
-		if OS.has_feature("movie"):
+		if OS.has_feature("movie") and film_step <= 0.0:
 			real = dt / maxf(0.01, Engine.time_scale)
 		_held_tick = now
 	if freeze > 0.0:
@@ -625,6 +639,8 @@ func clear() -> void:
 	m52fx.clear()
 	city3.clear()
 	cwfx.clear()
+	if hwfx != null:
+		hwfx.clear()
 	cmfx.clear()
 	w10.clear()
 	w7.clear()
@@ -804,6 +820,9 @@ func float_text(x: float, y: float, text: String, color: Color, big := false, z 
 	for f: Dictionary in floaters:
 		if f["t"] < 0.3 and absf(f["x"] - x) < 0.45 and absf(f["y"] - y) < 0.45:
 			lift += 10.0 if f["big"] else 7.0
+	# (a film without numbers: check_censor_anew.gd _bare)
+	if has_meta("bare"):
+		return
 	floaters.append({"x": x, "y": y, "z": z + minf(lift, 42.0), "text": text, "color": color, "t": 0.0, "big": big,
 		"drift": L.rnd(-3, 3) if lift > 0.0 else L.rnd(-6, 6)})
 	if over_him:
@@ -1129,6 +1148,9 @@ static func _num(v) -> String:
 ## An element's colours, dark to light (fx.ts ramp; a Mage's untyped damage in arcane purple is the Mage's, left out).
 ## (fx.ts magic) The Mage's colours for an element, brightest first: her arcane violet where there is none.
 func _magic(el: String) -> PackedColorArray:
+	# (THE HEROES FIRST: without a word the Mage's magic is her own cyan: first/mage.gd)
+	if el == "phys" and wild_mage != null and wild_mage.First.flies(hero()):
+		return PackedColorArray([wild_mage.First.OWN[1], wild_mage.First.OWN[2], wild_mage.First.OWN[3], Color.WHITE])
 	return L.turned(_ramp("arcane" if el == "phys" else el)) if L.EL.has("arcane" if el == "phys" else el) else _ramp(el)
 
 
@@ -1267,8 +1289,10 @@ func _handle(e: Dictionary) -> void:
 		"wave":
 			# (THE MAGE: the staff is swung: a breath of light leaves it the way the wave goes; big and wild, let go with a blast)
 			var cs := L.MIRROR if e.get("echo", false) else _magic(str(e["el"]))
-			flash(float(e["x"]) + float(e["dx"]) * 0.5, float(e["y"]) + float(e["dy"]) * 0.5, 12.0, 0.4, 0.09, cs)
-			streaks(float(e["x"]) + float(e["dx"]) * 0.4, float(e["y"]) + float(e["dy"]) * 0.4, 6, cs, 5.0, 6.0, {"dx": e["dx"], "dy": e["dy"], "spread": 0.9, "life": 0.18, "z": 10.0})
+			# (THE HEROES FIRST: the old breath of light would stand as a cross on her hip: what leaves her staff now is first/mage.gd's)
+			if e.get("echo", false) or not wild_mage.First.flies(hero()):
+				flash(float(e["x"]) + float(e["dx"]) * 0.5, float(e["y"]) + float(e["dy"]) * 0.5, 12.0, 0.4, 0.09, cs)
+				streaks(float(e["x"]) + float(e["dx"]) * 0.4, float(e["y"]) + float(e["dy"]) * 0.4, 6, cs, 5.0, 6.0, {"dx": e["dx"], "dy": e["dy"], "spread": 0.9, "life": 0.18, "z": 10.0})
 			wild_mage.cast(e["x"], e["y"], e["dx"], e["dy"], e.get("echo", false))
 		"orbSet":
 			# (the staff comes down: a pulse runs out round the caster, and the orb is there; big and wild, a great bolt to it)
@@ -1477,7 +1501,8 @@ func _hit(e: Dictionary) -> void:
 	elif not on_hero and kit.clean():
 		# (a plain blow, the new paint on: the pages' own splinters: page_light.gd)
 		# (nor in the fire of a keg or of the Big One, whose own splinters fly: cyan tufts in it were grass: hero.gd burst_from)
-		if not e.get("dot", false) and float(e.get("amount", 0)) > 0.0 and hero().burst_from.is_empty():
+		# (nor for a hero drawn new: what the world answers him is first/answers.gd's)
+		if not e.get("dot", false) and float(e.get("amount", 0)) > 0.0 and hero().burst_from.is_empty() and not wild.drawn_new():
 			kit.pile("page_own").struck(x, y, wild.monster_at(x, y))
 	elif _has(w, "fire"):
 		flames(x, y, 0.25, 3)
@@ -1611,6 +1636,10 @@ func _strewn(x: float, y: float, dx: float, dy: float, reach: float, el: String,
 				bubbles(px, py, 0.3, 2)
 
 
+## The ring of the area struck now is its hero's own (heroes/mage.gd _ring_out: her Nova): no other ring is laid over it.
+var own_ring := false
+
+
 ## An area struck (fx.ts case 'burst').
 func _burst(e: Dictionary) -> void:
 	var x: float = e["x"]
@@ -1650,7 +1679,7 @@ func _burst(e: Dictionary) -> void:
 			wild.landing(x, y, r)
 		elif style == "warp":
 			wild_mage.warp(x, y)
-		elif style == "nova":
+		elif style == "nova" and not own_ring:
 			wild_mage.nova(x, y, r)
 		elif style == "blast":
 			wild_ranger.blast(x, y, r)
@@ -1728,7 +1757,9 @@ func _burst(e: Dictionary) -> void:
 	var turn: bool = style == "slam" and Swipe.covers(hero()) and str(hero().cls) == "warrior" and str(hero().arms()) == ""
 	if turn and (echo or second):
 		hero().swipe.ghost(44, Vector2(x, y), hero().face, 1, second)
-	if area and not clean and not turn and made == "" and not (style == "land" and Swipe.covers(hero())):
+	# (THE HEROES FIRST: her Nova's and her Orb's waves are first/mage.gd's own)
+	var hers: bool = style == "nova" and wild_mage.First.flies(hero())
+	if area and not clean and not turn and not hers and made == "" and not (style == "land" and Swipe.covers(hero())):
 		ring(x, y, r, 0.14 if fast else (0.32 if style == "nova" else 0.26), colors, style != "warp" and not echo, {"heavy": power, "jag": el == "lightning", "double": second or echo})
 	if power:
 		# Power's own mark, on top of whatever the ability does
@@ -1748,6 +1779,10 @@ func _burst(e: Dictionary) -> void:
 	# the element's body
 	if turn and made != "":
 		kit.pile(made).ring(x, y, r, false)
+	elif own_ring and made.begins_with("page_"):
+		# (no word: her own light on the stones, out to where the ring runs)
+		kit.pile(made).glow_on(Vector2(x, y), r * 0.6, 0.16)
+		kit.pile(made).glow_on(Vector2(x, y), r * 1.0, 0.42, 0.06)
 	elif made != "":
 		kit.pile(made).blast(x, y, r, r > 1.7)
 	elif el == "fire":
@@ -2063,6 +2098,8 @@ func update(dt: float, real: float) -> void:
 	words3.tick(dt)
 	city3.tick(dt)
 	cwfx.tick(dt)
+	if hwfx != null:
+		hwfx.tick(dt)
 	cmfx.tick(dt)
 	figures.tick(dt)
 	shock.tick(dt)
@@ -2217,7 +2254,7 @@ static func pline(c: CanvasItem, x0f: float, y0f: float, x1f: float, y1f: float,
 
 ## Whether anything is alive to be drawn; the layers are drawn again while there is, and once more after.
 func _alive() -> bool:
-	return pn > 0 or not rifts.is_empty() or not (floaters.is_empty() and rings.is_empty() and slashes.is_empty() and whirls.is_empty() and cracks.is_empty() and decals.is_empty() and spikes.is_empty() and flashes.is_empty() and bolts.is_empty() and sky_bolts.is_empty()) or might_stacks > 0 or wild.alive() or wild_mage.alive() or wild_ranger.alive() or words3.alive() or ground.alive() or figures.alive() or shock.alive() or w610.alive() or m52fx.alive() or city3.alive() or cwfx.alive() or cmfx.alive() or w10.alive() or w7.alive() or m3.alive() or v3.alive() or m8.alive() or (WordsRules.CHARNEL_BONE_LOOK and bburst.alive())
+	return pn > 0 or not rifts.is_empty() or not (floaters.is_empty() and rings.is_empty() and slashes.is_empty() and whirls.is_empty() and cracks.is_empty() and decals.is_empty() and spikes.is_empty() and flashes.is_empty() and bolts.is_empty() and sky_bolts.is_empty()) or might_stacks > 0 or wild.alive() or wild_mage.alive() or wild_ranger.alive() or words3.alive() or ground.alive() or figures.alive() or shock.alive() or w610.alive() or m52fx.alive() or city3.alive() or cwfx.alive() or (hwfx != null and hwfx.alive()) or cmfx.alive() or w10.alive() or w7.alive() or m3.alive() or v3.alive() or m8.alive() or (WordsRules.CHARNEL_BONE_LOOK and bburst.alive())
 
 
 func _redraw() -> void:
@@ -2344,6 +2381,8 @@ func _paint_ground(c: CanvasItem) -> void:
 	words3.draw_floor(c)
 	city3.draw_floor(c)
 	cwfx.draw_floor(c)
+	if hwfx != null:
+		hwfx.draw_floor(c)
 	cmfx.draw_floor(c)
 	# (m3: the melded words' patches, scars, Blight's brand and Eruption's heat, with the floor: render.ts floorM3)
 	m3.paint(c, 0)
@@ -2553,6 +2592,8 @@ func _paint_air(c: CanvasItem) -> void:
 	m52fx.draw_air(c)
 	city3.draw_air(c, wakes.list if wakes != null and is_instance_valid(wakes) else [])
 	cwfx.draw_air(c)
+	if hwfx != null:
+		hwfx.draw_air(c)
 	cmfx.draw_air(c)
 	for f: Dictionary in flashes:
 		# a burst of light: a bright core with four rays

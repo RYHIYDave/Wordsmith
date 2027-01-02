@@ -16,7 +16,7 @@ extends RefCounted
 
 const Ink := preload("res://scripts/ink.gd")
 
-static var GKING_INTRO := false
+static var GKING_INTRO: bool = preload("res://scripts/late_flags.gd").of("boss_cines/gking", "GKING_INTRO", false)
 
 const Iso := preload("res://scripts/iso.gd")
 const T := preload("res://scripts/king_entrance_times.gd")

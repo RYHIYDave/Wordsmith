@@ -783,10 +783,10 @@ func _tree_ranger() -> void:
 		_row("snipe", "to (\\d+)% damage" if full else "Deals (\\d+)%", _pc(_nth(0)), "%", "drawn whole" if full else "let go at once")
 		if full:
 			_row("t:snipe", "knocks back (\\d[\\d.]*) tiles", seen[0]["far"], "tiles", "back, drawn whole")
-	await _lay([], ["wildcompanion", "rally"])
-	await _hold_it(_at(3.0))
-	await _run(0.6)
-	_row("rally", "for (\\d+) seconds", K.rally_t + clock - 0.3, "s", "how long")
+	await _lay([], ["runstart", "scattershot"])
+	K._deliver(1, h.world, _at(3.0), 1.0, true)
+	_row("scattershot", "^(\\d+) arrows", float(K.shots.size()), "s", "how many")
+	K.shots.clear()
 	# her own
 	for id in ["evasive"]:
 		await _lay([], [id])
@@ -918,14 +918,12 @@ func _tree_mage() -> void:
 	await _run(1.0)
 	for id in ["spear", "t:spear"]:
 		_row(id, "(\\d+)% damage", _pc(_nth(1)), "%", "the second in its line")
-	await _learned(["beam"], 1, "beam", [[4.0, 0.0]])
-	await _hold_it(_at(5.0), 3.0)
-	await _run(0.5)
-	var ts := ev.filter(func(e): return e[1] == 0 and not e[3]).map(func(e): return e[0])
-	for id in ["beam", "t:beam"]:
+	var ts: Array = []
+	await _learned(["nova"], 1, "nova", [[2.0, 0.0]])
+	await _hold_it(_at(2.0))
+	await _run(0.6)
+	for id in ["nova", "t:nova"]:
 		_row(id, "(\\d+)% damage", _pc(_nth(0)), "%", "a hit")
-		_row(id, "every (\\d[\\d.]*) seconds", (float(ts.back()) - float(ts[0])) / maxf(1.0, ts.size() - 1.0), "s", "between hits")
-		_row(id, "for (\\d[\\d.]*) seconds", float(ts.back()) - float(ts[0]), "ticks", "in all")
 	h.picks = {}
 	# a ground that burns: what one in it loses a second
 	for g in [["kindling", 0.3], ["flamewarp", 0.4]]:

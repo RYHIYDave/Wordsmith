@@ -153,3 +153,26 @@ export function paintRune(k: string, side: number): Px {
   if (side <= 36) small.forEach(([d, l]) => { const [x0, x1] = [d.match(/^M([\d.]+)/)!, d.match(/L([\d.]+)/)!].map((q) => Math.round(Number(q[1]) * z)); for (let x = x0; x < x1; x++) { put(x, low, l[0]); put(x, low + 1, R.of ? l[3] : l[4]); put(x, low + 2, l[x < x0 + 1 ? 3 : 4]); } });
   return p;
 }
+
+/** (too fine for cells: drawn in them) */
+const BY_HAND: Record<string, string[]> = {
+  web: ['XXXXXXXXXXXXXXX.', 'XX....X....X..X.', 'X.X...X....X.X..', 'X..X..X...X..X..', 'X...XX...X..X...', 'X...XX..X...X...', 'XXXX..XX...X....', 'X....X.X..X.....', 'X...X...XX......', 'XXXX...X.XX.....', 'X....XX....o....', 'X...X.....ooo...', 'XXXX.....o.o.o..', 'X.........ooo...', 'X........o...o..', '................'],
+};
+/** THE SIGN ALONE, IN CELLS, for where it burns in the air and is no stone (godot/assets/words/signs.json): `n` rows of `n`; 'X' the sign, 'o' its second light, '.' nothing.
+ *  As large as it goes, and a stroke never thinner than a cell. */
+export function signCells(k: string, n = 16): string[] {
+  if (BY_HAND[k] && n === 16) return BY_HAND[k];
+  const R = RUNES[k], side = 48, F = 384, u = F / side, holes = new Shape(F, side, (R.holes ?? []).join(' ') || null);
+  const night = (i: number): string => R.parts.filter((q, j) => q.dark && j > i).map((q) => q.d).join(' ');
+  const parts = R.parts.map((q, i) => { const no = new Shape(F, side, [...(q.out ?? []), night(i)].join(' ').trim() || null), s = new Shape(F, side, q.dark ? null : q.d); return s.with((o, x, y) => o && !holes.at(x, y) && !no.at(x, y)); });
+  const second = R.parts.map((q, i) => (q.two ?? i > 0 ? parts[i] : q.two === false ? new Shape(F, side, null) : new Shape(F, side, (q.zones ?? []).map((z) => z[0]).join(' ') || null)));
+  let [x0, y0, x1, y1] = [F, F, 0, 0]; const any = new Shape(F, side, null).with((_, x, y) => parts.some((s) => s.at(x, y)));
+  for (let y = 0; y < F; y++) for (let x = 0; x < F; x++) if (any.at(x, y)) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + 1); y1 = Math.max(y1, y + 1); }
+  const c = Math.max(x1 - x0, y1 - y0, 24 * u) / n, fx = (x0 + x1 - c * n) / 2, fy = (y0 + y1 - c * n) / 2, out: string[] = [];
+  for (let j = 0; j < n; j++) { let row = ''; for (let i = 0; i < n; i++) {
+    let on = 0, two = 0; for (let b = 0; b < 8; b++) for (let a = 0; a < 8; a++) { const x = Math.floor(fx + (i + (a + 0.5) / 8) * c), y = Math.floor(fy + (j + (b + 0.5) / 8) * c); if (!any.at(x, y)) continue; on++; if (parts.some((s, q) => s.at(x, y) && (R.parts[q].two ?? (q > 0 || second[0].at(x, y))))) two++; }
+    row += on < 27 ? '.' : two * 2 > on ? 'o' : 'X'; } out.push(row); }
+  // (a part laid over another: a dark cell round it, as its cut has its lip)
+  const over = (i: number, j: number): boolean => { if (out[j]?.[i] !== 'o') return false; const x = Math.floor(fx + (i + 0.5) * c), y = Math.floor(fy + (j + 0.5) * c); return R.parts.some((_, q) => q > 0 && parts[q].at(x, y) && parts.slice(0, q).some((s) => s.at(x, y))); };
+  return out.map((row, j) => [...row].map((ch, i) => (ch === 'X' && (over(i - 1, j) || over(i + 1, j) || over(i, j - 1) || over(i, j + 1)) ? '.' : ch)).join(''));
+}

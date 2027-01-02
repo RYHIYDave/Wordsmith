@@ -417,7 +417,7 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	for id in [_beside, _task]:
 		if id >= 0:
-			WorkerThreadPool.wait_for_task_completion(id)
+			preload("res://scripts/wait_beside.gd").done(id)
 	_beside = -1
 	_task = -1
 	cut = false

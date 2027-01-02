@@ -2,13 +2,13 @@
 ##   TAP, FLAIL    three blows: the flail in a wide arc at 2.6 tiles, 110%; her shield shoved into them, 90% and slowed; the flail straight out to 3.4
 ##                        tiles, 170%. Slow to begin; nothing knocks her out of one.
 ##   HOLD, THE WARD       a pane before her (120 degrees) for as long as it is held, 4 s at most: what comes from there is stopped and stored. Let go:
-##                        out over them, 3 tiles, 60% and half of what it stored. It breaks when it has taken a third of her life.
+##                        out over them, 3 tiles, 60% and half of what it stored. It breaks when it has taken a third of her life, and what is more than that comes through.
 ##   BIG, JUDGEMENT       a charge: the flail round over her head, 1.5, 2.5, 3.5 tiles, 25% four times a second to all under it. Let go: down along the
 ##                        aim, 3, 4.5, 6 tiles off, 200, 320, 500% within 1.8 tiles, and a wave of her element walks on 4 tiles, 60%.
 ##   THE ROLL TURNED      (clpush) behind her ward and through them: thrown aside, 60%.
 extends "res://scripts/heroes/six_kit.gd"
 
-static var N := {"swings": [[1.1, 2.6, -0.2], [0.9, 2.6, 0.0], [1.7, 3.4, 0.93]], "slow": 0.3, "slowSecs": 2.0,
+static var N := {"swings": [[1.1, 2.6, -0.2], [0.9, 2.6, 0.0], [1.7, 3.4, 0.93]], "answerWait": 1.0, "slow": 0.3, "slowSecs": 2.0,
 	"width": 0.5, "store": 0.5, "holds": 0.3333, "walk": 0.5,
 	"round": [1.5, 2.5, 3.5], "singe": 0.25, "every": 0.25, "far": [3.0, 4.5, 6.0], "dmg": [2.0, 3.2, 5.0], "r": 1.8, "wave": [4.0, 0.6, 9.0, 1.2],
 	"heat": [0.04, 6.0], "push": [1.2, 0.6]}
@@ -17,6 +17,7 @@ static var N := {"swings": [[1.1, 2.6, -0.2], [0.9, 2.6, 0.0], [1.7, 3.4, 0.93]]
 var heat := 0.0
 var stored := 0.0
 var taken := 0.0
+var through := 0.0
 var _singe_t := 0.0
 ## the waves walking: {x, y, dir, left, frac, had}
 var waves: Array = []
@@ -183,10 +184,14 @@ func catches(by: Vector2, raw: float) -> bool:
 	if channel.is_empty() or (by - h.world).normalized().dot(h.face) < 0.5:
 		return false
 	blocked += 1
+	# (it holds what it holds: the blow that breaks it comes through with the rest. His words, 26 Dec 2026, of a Cleric nothing could hurt behind it: “I should not be able to do this”)
+	var room := maxf(0.0, holds_most() - taken)
+	through = maxf(0.0, raw - room)
+	raw = minf(raw, room)
 	stored += raw
 	taken += raw
 	if h.has("clanswer"):
-		bolts(h.world, 1, 6.0, 0.5, 1)
+		_answer()
 	_caught = _clock
 	_say({"t": "clWard", "what": "hit", "k": clampf(taken / holds_most(), 0.0, 1.0)})
 	if taken >= holds_most():
@@ -194,6 +199,20 @@ func catches(by: Vector2, raw: float) -> bool:
 			if not channel.is_empty():
 				_ward_goes(true))
 	return true
+
+
+## (Answer From Above) Lightning on the one who struck her, as hard as her best swing, the third; then not again for `answerWait`
+## seconds, so that a crowd at her ward does not set it off without end.
+var _answer_at := -9.0
+
+
+func _answer() -> void:
+	var m = caught_by
+	if m == null or not is_instance_valid(m) or not m.has_method("slow") or m.dead or _clock - _answer_at < float(N["answerWait"]):
+		return
+	_answer_at = _clock
+	_say({"t": "clAnswer", "x": m.world.x, "y": m.world.y})
+	h.hit_monster(m, 0, float(N["swings"][2][0]), true)
 
 
 func _ward_goes(broken := false) -> void:
@@ -392,6 +411,9 @@ const FIRES := {"fire": "ember", "frost": "frost", "lightning": "storm"}
 func colours() -> void:
 	var what: String = ["", "star", "flanges", "bones"][weapon_look(Bodies)]
 	h.art.hold_weapon(what)
+	# (her walk under the flying iron is in a file beside hers, big/cleric.gd: made once, with her first picture on a floor, its sheets only as she goes in it)
+	if not h.in_town and not h.arts.has("swold") and Art.is_here("cleric") and h.art.group_of() == "cleric_anew" and preload("res://scripts/ink.gd").words_here("%s/cleric_anew_swold.json" % Art.dir_of("cleric")):
+		h.arts["swold"] = Art.new(Art.dir_of("cleric"), "cleric_anew_swold")
 	if h.art.more.has("inks_of"):
 		var el := fire_of()
 		var i := 1 if heat >= 0.95 else 0
@@ -408,6 +430,18 @@ func colours() -> void:
 			if a != null and a.has_method("down"):
 				a.hold_weapon(what)
 				a.down(a.over != null)
+		var walks = h.arts.get("swold")
+		if walks != null:
+			var hers = walks.over
+			walks.over = null
+			walks.relit(key, walks.more["inks_of"][el][i])
+			walks.over = hers
+			if hers != null:
+				hers.relit(key, hers.more["inks_of"][el][i])
+
+
+func art_shown():
+	return h.arts["swold"] if str(_shown[0]).begins_with("big_walk") and h.arts.has("swold") else h.art
 
 
 func fire_of() -> String:

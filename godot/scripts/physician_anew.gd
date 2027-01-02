@@ -13,7 +13,7 @@ const LISTS := "res://assets/monsters/physician_anew_lists.json"
 const Fight := preload("res://scripts/physician_fight.gd")
 const Lens := preload("res://scripts/physician_anew_lens.gd")
 
-static var PHYSICIAN_ANEW := false
+static var PHYSICIAN_ANEW: bool = preload("res://scripts/late_flags.gd").of("physician_anew", "PHYSICIAN_ANEW", false)
 
 ## The top of him as he stands, game pixels from the floor (the crown of his hat): over it go his bar, his runes, the word he holds.
 const TOP := 50.0

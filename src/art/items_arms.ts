@@ -88,20 +88,19 @@ function arena(s: Smith, q: number): Record<string, number> {
   return { ...m, bronze: s.metal([IRON, STEEL, BRASS][q], { lift: -0.06, takes: 0 }), red: s.mat([OAK, BLUE, RED][q]), bone: s.metal([IRON, STEEL, BRASS][q], { lift: -0.04 }), leather: s.mat(q === 1 ? BLUE : q ? RED : LEATHER, { takes: 0 }) };
 }
 type Arm = Parameters<typeof gladius>[2];
-export function swordshield(s: Smith, q: number): void {
-  const m = arena(s, q), f = frame(45, -15.6, -11.2, -4), t = turned(-22, 12), o = t(0, 0, 0), way = (a: number, b: number, c: number): V3 => { const p = t(a, b, c); return [p[0] - o[0], p[1] - o[1], p[2] - o[2]]; };
-  gladius(s.b, { hilt: f.P(4.6, 0), way: f.u, edge: f.v, long: 35, hand: 'R' }, m as unknown as Arm);
-  shieldOn(s.b, { c: V(6, -6.6, 7), n: way(0, 0, 1), up: way(0, 1, 0), r: 12 }, m as unknown as Arm);
+/** HIS ROUND SHIELD, turned a little to the right as his figure carries it. */
+export function roundshield(s: Smith, q: number): void {
+  const t = turned(-22, 12), o = t(0, 0, 0), way = (a: number, b: number, c: number): V3 => { const p = t(a, b, c); return [p[0] - o[0], p[1] - o[1], p[2] - o[2]]; };
+  shieldOn(s.b, { c: V(0, 0, 0), n: way(0, 0, 1), up: way(0, 1, 0), r: 12 }, arena(s, q) as unknown as Arm);
 }
-export function arenasword(s: Smith, q: number): void {
-  const f = frame(45, -11, -11);
-  s.b.named('x');
-  gladius(s.b, { hilt: f.P(0, 0), way: f.u, edge: f.v, long: 24, hand: 'R' }, arena(s, q) as unknown as Arm);
-  s.plate(f, s.metal(TRIM[q]), q ? [[1.4, 5.6], [2.4, 8], [5, 7], [4.6, 0], [5, -7], [2.4, -8], [1.4, -5.6]] : [[1.6, 6.2], [4.4, 6.2], [4.4, -6.2], [1.6, -6.2]], 1, 4, 1.4);
-}
-export function twinswords(s: Smith, q: number): void {
-  const m = arena(s, q) as unknown as Arm;
-  for (const [deg, x, z, h] of [[122, 5.4, -4, 'L'], [58, -5.4, 4, 'R']] as const) { const f = frame(deg, x, -8.6, z); gladius(s.b, { hilt: f.P(0, 0), way: f.u, edge: f.v, long: 21, hand: h }, m); }
+/** ONE OF HIS SWORDS: the main hand's leans to the right, the off hand's (`left`) to the left. */
+export function onegladius(s: Smith, q: number, left = false): void {
+  const f = frame(left ? 133 : 47, left ? 9 : -9, -9);
+  gladius(s.b, { hilt: f.P(0, 0), way: f.u, edge: f.v, long: 21, hand: left ? 'L' : 'R' }, arena(s, q) as unknown as Arm);
+  // (its cross and its pommel of the quality's own metal)
+  const trim = s.metal(TRIM[q]);
+  s.plate(f, trim, q ? [[2.2, 5], [2, 7], [4.8, 6.4], [5.2, 0], [4.8, -6.4], [2, -7], [2.2, -5]] : [[2, 5.6], [4.8, 5.6], [4.8, -5.6], [2, -5.6]], 1, 4, 1.4);
+  s.plate(f, trim, poly(8, 2.4, 2.4, -5.4, 0, 22), 1.2, 3.4, 0);
 }
 /** THE FLAIL: a round ball of dull steel, spiked all over, on three links of chain from a short stout haft. */
 export function flail(s: Smith, q: number): void {
@@ -123,14 +122,14 @@ export function flail(s: Smith, q: number): void {
   for (let i = 0; i < 8; i++) { const g = frame(i * 45 + 22, c[0], c[1], 0); s.plate(g, spike, [[r - 1.6, 3.2], [r + 6, 0], [r - 1.6, -3.2]], 1.2, 3, 0); }
   s.plate(b, ball, poly(12, r, r, 0, 0, 15), 4.2, 8, 3.2);
 }
-/** TWO WANDS OF BONE: bleached, horn, fork: the Gunslinger's own four looks, three of them. */
-export function wands(s: Smith, q: number): void {
+/** ONE WAND OF BONE: bleached, horn, fork: the Gunslinger's own four looks, three of them. The main hand's leans to the right, the off hand's (`left`) to the left. */
+export function onewand(s: Smith, q: number, left = false): void {
   const L = [WANDS[0], WANDS[1], WANDS[3]][q], bone = s.b.stuff({ ramp: L.skin, gain: 1.4, lift: 0.02, steps: [1, 2, 3, 4, 5, 5, 6], least: 2, bold: 1.3, takes: 0, seam: 0.5 }), glow = s.told(LIGHT, true);
-  for (const [deg, x, z, n] of [[66, -10, -3.4, 'a'], [66, 3.6, 3.4, 'b']] as const) {
-    const y0 = n === 'a' ? -5.4 : -10.6, f = frame(deg, x, y0, z);
-    boneWand(s.b, bone, glow, f.P(0, 0), f.u, f.v, L.kind, 0, 1, n);
-    const c = frame(deg, f.P(15.6, 0)[0], y0 + 15.6 * Math.sin(deg * D), z + 4);
-    s.gem(c, glow, poly(6, 2.9, 2.3), 0.9, 0.8);
-    for (const g of [1, -1]) s.plate(c, bone, flip(q === 0 ? [[-5, 0.8], [-2.6, 3.6], [2.4, 4], [6, 1.6], [2.6, 2.4], [-1.4, 2.1], [-3.4, 0.2]] : q === 1 ? [[-5, 0.8], [-3, 4.4], [1, 6.6], [7.6, 6.2], [2.4, 4.2], [-1.4, 2.2], [-3.4, 0.2]] : [[-5, 0.8], [-3, 3.8], [7.4, 4.8], [7.6, 2.6], [0, 2.4], [-3.4, 0.2]], g), 0.5, 1.4, -0.6);
-  }
+  const deg = left ? 128 : 52, x0 = left ? 5 : -5, f = frame(deg, x0, -7);
+  boneWand(s.b, bone, glow, f.P(0, 0), f.u, f.v, L.kind, 0, 1, 'a');
+  // (alone in its slot it is stouter than two abreast: the bone as thick again between its knuckles, the drop and what holds it a third larger)
+  s.stack(bone, (a, h, z) => f.P(h, a, z), [[-6, 1.5, 1.4], [-4.6, 2.7, 2.4], [-2.4, 2.2, 2], [-0.6, 1.6, 1.6], [6, 1.6, 1.6], [9.6, 2.1, 1.9], [11.4, 2.7, 2.2]], 6);
+  const K = 1.35, c = frame(deg, x0 + 15.8 * Math.cos(deg * D), -7 + 15.8 * Math.sin(deg * D), 4, K);
+  s.gem(c, glow, poly(6, 2.9, 2.3), 0.9, 0.8);
+  for (const g of [1, -1]) s.plate(c, bone, flip(q === 0 ? [[-5, 0.8], [-2.6, 3.6], [2.4, 4], [6, 1.6], [2.6, 2.4], [-1.4, 2.1], [-3.4, 0.2]] : q === 1 ? [[-5, 0.8], [-3, 4.4], [1, 6.6], [7.6, 6.2], [2.4, 4.2], [-1.4, 2.2], [-3.4, 0.2]] : [[-5, 0.8], [-3, 3.8], [7.4, 4.8], [7.6, 2.6], [0, 2.4], [-3.4, 0.2]], g), 0.5, 1.4, -0.6);
 }

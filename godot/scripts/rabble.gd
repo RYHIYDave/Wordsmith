@@ -69,7 +69,7 @@ func _put(up: float) -> void:
 	var y := (world.x + world.y) * 16.0
 	var band := roundf(y / BAND) * BAND
 	position = Vector2((world.x - world.y) * 32.0, band)
-	_sprite.position = Vector2(0.0, y - band - up)
+	_sprite.position = Vector2(0.0, y - band - up) + shoved
 
 
 func _set_place() -> void:
@@ -258,7 +258,7 @@ func _may(x: float, y: float) -> bool:
 	var w: int = map.w
 	var i := int(y) * w + int(x)
 	if map.walk[i] == 0 or map.shut[i] != 0:
-		return flies and map.over_at(int(x), int(y))
+		return flies and map.drop_at(int(x), int(y))
 	if map.step.is_empty():
 		return true
 	var o := int(world.y) * w + int(world.x)
@@ -629,7 +629,7 @@ func _fall(dt: float) -> void:
 		var k := 1.0 if t < dur else 0.35
 		var p := world + v * dt * k
 		var map = mgr.map
-		var open: bool = map.passable(floori(p.x), floori(p.y)) or map.over_at(floori(p.x), floori(p.y))
+		var open: bool = map.passable(floori(p.x), floori(p.y)) or map.drop_at(floori(p.x), floori(p.y))
 		if open:
 			world = p
 		else:
@@ -638,7 +638,7 @@ func _fall(dt: float) -> void:
 			if t < dur * 0.8:
 				flung["t"] = dur * 0.8
 				horde.thud(world)
-		if not map.height.is_empty() and open and not map.over_at(floori(world.x), floori(world.y)):
+		if not map.height.is_empty() and open and not map.drop_at(floori(world.x), floori(world.y)):
 			_lift = map.lift_at(world.x, world.y)
 		_put(_lift + 2.0 * float(flung["high"]) * 4.0 * air * (1.0 - air) + float(flung["from"]) * (1.0 - air))
 		_sprite.rotation = float(flung["turn"]) * sin(PI * air) * minf(1.0, v.length() / 6.0)
@@ -651,7 +651,7 @@ func _fall(dt: float) -> void:
 		_down = true
 		_sprite.rotation = 0.0
 		_put(_lift)
-		if not mgr.map.passable(floori(world.x), floori(world.y)) and mgr.map.over_at(floori(world.x), floori(world.y)):
+		if not mgr.map.passable(floori(world.x), floori(world.y)) and mgr.map.drop_at(floori(world.x), floori(world.y)):
 			# (over the edge: it goes down past it)
 			flung["over"] = true
 	if flung.has("over"):

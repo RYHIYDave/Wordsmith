@@ -4,7 +4,7 @@
 ##   THE BEAM: 3 tiles at once, out to 8 by 0.4 s, half a tile wide, through everything on it, stopped by the first wall (mage.gd _beam_end). The thumb sweeps it,
 ##     but it turns heavily, half a turn a second at most. She walks while it pours, at 70%, facing her aim.
 ##   ITS BITES: 8 a second, each 14% of her tap; an enemy kept in it takes a fifth more for every half second it stays, up to double.
-##   HER ELEMENT, by her deepest path in her tree (her staff's while she has none): FIRE leaves the floor it crosses burning 2 s; LIGHTNING arcs each bite on to
+##   ITS ELEMENT, by the word before it alone (none: plain): FIRE leaves the floor it crosses burning 2 s; LIGHTNING arcs each bite on to
 ##     one enemy nearby; FROST chills what it touches, and one held in it a second is frozen.
 ##   TWIN: two beams in a narrow V; OF ECHOES it fires once more as it ends, half a second, at its share.
 ##   Her pictures, the group aimed-mage: 1, 2, 3 her own beam poses in the beam's wind (art/mage_up.ts MU_WIND; his words: “The old animation was awesome, it blew he hair
@@ -14,11 +14,12 @@ extends "res://scripts/aimed_move.gd"
 
 const Talents := preload("res://scripts/talents.gd")
 const Words := preload("res://scripts/words.gd")
+const NewMage := preload("res://scripts/first/mage.gd")
 const RangerLook := preload("res://scripts/heroes/ranger_look.gd")
 
 const MOVE := {
 	"name": "BEAM", "verb": "FIRE A BEAM", "icon": "beam", "hit": 0.14,
-	"text": "Swipe and hold: a beam pours from your staff for up to 3 seconds, 8 tiles far, through every enemy. It hits 8 times per second for 14% of your TAP's damage, and 20% harder for each half second an enemy stays in it, up to 100% harder. Sweep it as you hold. You walk while it pours.",
+	"text": "Swipe and hold: a beam pours from your staff for up to 3 seconds, 8m far, through every enemy. The beam hits 8 times per second for 14% of your TAP's damage, and 20% harder for each 0.5 seconds an enemy stays in the beam, up to 100% harder. Sweep the beam as you hold. You walk while the beam pours.",
 	"kind": "channel", "longest": 3.0, "mark": "line", "reach": 8.0, "walk": 0.7, "turn": PI, "mana_sec": 6.0, "cast": "beam",
 	"group": "aimed-mage", "stride": 4.6 * 0.7 * 23.0 / 60.0,
 	"pics": {"big_walk": {"list": 0}, "big_in": {"list": 1}, "big_on": {"list": 2}, "big_end": {"list": 3}},
@@ -75,29 +76,13 @@ func ended(broken: bool) -> void:
 		echo_way = h.face
 
 
-## THE WORD WINS: of the word before the move, where it is one of a kind of damage; else her deepest path in her tree (fire, lightning or frost), her staff's element while
-## she has none of them.
+## Its kind of damage: the word's before the Beam itself, or that of a meld that holds one; none, plain. Not her path in her tree, not her staff, not the word on another attack
+## (his rule, 27 Dec 2026: “No attack is damage specific without words”; till then her deepest path gave it one).
 func element() -> String:
 	for w in h.loadout.wfronts(2):
 		if w in ["fire", "frost", "lightning", "poison"]:
 			return w
-	var n := {"fire": 0, "lightning": 0, "frost": 0}
-	var path_of := {}
-	for d in Talents.tree("mage")["talents"]:
-		path_of[str(d["id"])] = str(d.get("path", ""))
-	for id in h.talents:
-		var p: String = str(path_of.get(str(id), ""))
-		if n.has(p):
-			n[p] = int(n[p]) + 1
-	var best := ""
-	var most := 0
-	for p in ["fire", "lightning", "frost"]:
-		if int(n[p]) > most:
-			most = int(n[p])
-			best = p
-	if best != "":
-		return best
-	return str(h.loadout.r(0)["element"])
+	return "phys"
 
 
 ## (the Beam says itself where it goes: no thin line beside it once it is out)
@@ -232,6 +217,10 @@ func _echo(dt: float) -> void:
 ## Her beams this frame, handed to her look to be drawn as her beams are (mage_look.gd held, `fresh`).
 ## Where her staff's stone is in the picture she is seen in (painted: the file says it), the screen's dots; INF: not known.
 func _stone() -> Vector2:
+	# (THE HEROES FIRST: her new pictures say it themselves: first/mage.gd)
+	if NewMage.flies(h):
+		var on = h.first.room("tip") if str(h.first.now.get("name", "")).begins_with("big") else null
+		return h.position - Vector2(0.0, h._lift) + h.first.on_screen(on, int(h.first.now["side"])) if on != null else Vector2.INF
 	if not h.Painted.ON:
 		return Vector2.INF
 	var p := picture(h._side)
@@ -272,13 +261,13 @@ func _feed_look() -> void:
 		q["jag"] = el == "lightning"
 		q["flicker"] = w.has("volatile")
 		q["faint"] = false
-		# (the attack kit on: her path's own stuff, or her words': attack_kit.gd; nothing of either, the beam as it was)
+		# (the attack kit on: her words' own stuff: attack_kit.gd; without one her own light)
 		var kit = h.fx.kit
 		q["made"] = ""
 		var tip := _stone() if k == 0 else Vector2.INF
 		if kit.ON:
 			var mat := preload("res://scripts/attack_materials.gd")
-			# (what its words or their meld are made of; none of theirs, her path's)
+			# (what its words or their meld are made of)
 			var of: String = kit.of_slot(2)
 			if of in ["", "own"]:
 				of = mat.OF.get(el, "")

@@ -114,7 +114,7 @@ static func _level(main) -> int:
 
 
 static func feather_piece(main):
-	var pool: Dictionary = main.loot._full_rares.get(str(_level(main)), {})
+	var pool: Dictionary = main.loot.full_rares(_level(main))
 	var l: Array = pool.get(["belt", "amulet", "ring"].pick_random(), [])
 	return l.pick_random().duplicate(true) if not l.is_empty() else null
 

@@ -10,7 +10,7 @@
 ##   THE FALLEN: come to rest, a tone darker and colder, then two.
 extends RefCounted
 
-static var DANCERS_ANEW := false
+static var DANCERS_ANEW: bool = preload("res://scripts/late_flags.gd").of("dancers_anew", "DANCERS_ANEW", false)
 const Ink := preload("res://scripts/dunefolk/ink.gd")
 const Iso := preload("res://scripts/iso.gd")
 const DIR := "res://assets/dancers_small"

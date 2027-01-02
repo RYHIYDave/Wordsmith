@@ -35,6 +35,9 @@ func things():
 
 ## THE LIGHT HIS POWDER THROWS OVER THE FLOOR, as on his page: warm, torn, gone as the fire goes. `r`: tiles.
 func _lights(p: Vector2, r: float, dur: float) -> void:
+	if kit.large():
+		kit.h.first._lit_floor(p, r, dur, kit.h.first._row(1))
+		return
 	var fx = kit.h.fx
 	if fx.Kit.ON:
 		var P = fx.kit.pile("fire")
@@ -44,6 +47,7 @@ func _lights(p: Vector2, r: float, dur: float) -> void:
 			P.glows[-1]["fierce"] = true
 
 
+const BLASTS := {1: 2.5, 2: 3.5, 3: 5.0}
 func _blast(n_: String, p: Vector2, big := 1.0) -> void:
 	play(things(), n_ + "_floor", p, 0, {"floor": true, "big": big, "up": ground(p)})
 	play(things(), n_, p, 0, {"big": big, "up": ground(p)})
@@ -58,21 +62,30 @@ func stands_now(_dt_: float) -> void:
 	var T = things()
 	if T == null:
 		return
-	T.relit(kit.h.art._key_now, kit.h.art.more.get("looks", {}).get(kit.h.art._key_now, {}))
+	if kit.large():
+		kit.h.first.powder(T)
+	else:
+		T.relit(kit.h.art._key_now, kit.h.art.more.get("looks", {}).get(kit.h.art._key_now, {}))
 	for i in kit.kegs.size():
 		var g: Dictionary = kit.kegs[i]
 		if g.get("held", false):
 			# (in his arms: in his own picture, to the one before he lets go)
-			if str(kit._shown[0]) == "hold" and int(kit._shown[1]) < IN_ARMS and int(kit._shown[1]) >= IN_ARMS - 5 and float(g["age"]) < 0.4:
+			if kit.large():
+				if kit.h.first.in_arms() and float(g["age"]) < 0.75:
+					continue
+			elif str(kit._shown[0]) == "hold" and int(kit._shown[1]) < IN_ARMS and int(kit._shown[1]) >= IN_ARMS - 5 and float(g["age"]) < 0.4:
 				continue
 			g["held"] = false
 			var off := (g["hand"] as Vector2).distance_to(Vector2(g["x"], g["y"]))
 			if off > 0.4:
-				kit.skids(slides(off))
+				kit.skids(Kit.slides(off))
 		g["slid"] = float(g.get("slid", 0.0)) + _dt_
-		stand("keg%d" % i, T.pic("keg_lit", clampf(3.0 - float(g["t"]), 0.0, 2.99)), seen_at(g), ground(seen_at(g)))
+		stand("keg%d" % i, kit.h.first.barrel(float(g["t"])) if kit.large() else T.pic("keg_lit", clampf(3.0 - float(g["t"]), 0.0, 2.99)), seen_at(g), ground(seen_at(g)), RangeRings.blink(float(g["t"])))
+		if rings != null and is_instance_valid(rings) and _stands.get("keg%d" % i) != null:
+			rings.edge(_stands["keg%d" % i], Vector2(g["x"], g["y"]), float(g["t"]))
 
 
+const Kit := preload("res://scripts/heroes/cannoneer.gd")
 ## The first picture of his hold that has no barrel in it (tools/heroes6_cannoneer_bake.ts).
 const IN_ARMS := 13
 
@@ -85,13 +98,7 @@ func seen_at(g: Dictionary) -> Vector2:
 	var from: Vector2 = g["hand"]
 	if g.get("held", false):
 		return from
-	var k := clampf(float(g.get("slid", 0.0)) / slides(from.distance_to(to)), 0.0, 1.0)
-	return from.lerp(to, 1.0 - (1.0 - k) * (1.0 - k))
-
-
-## How long a barrel slides over so many tiles, seconds.
-func slides(off: float) -> float:
-	return 0.1 + 0.07 * off
+	return Kit.slid(from, to, float(g.get("slid", 0.0)))
 
 
 ## (after his own picture is chosen: the kegs on his back over it)
@@ -106,7 +113,7 @@ func _over_him() -> void:
 	for i in 3:
 		var s: Sprite2D = _backs[i]
 		var K = Sets.get_set("cannoneer_anew-keg%d" % (i + 1))
-		s.visible = kit.own() and K != null and i < kit.on_back() and kit.h._sprite.visible
+		s.visible = kit.own() and K != null and i < kit.on_back() and kit.h._sprite.visible and not (kit.h.first != null and kit.h.first.shows())
 		if not s.visible:
 			continue
 		var n_: String = kit.Art.name_of(int(a.last[1]))
@@ -126,6 +133,11 @@ func _over_him() -> void:
 		s.self_modulate = kit.h._sprite.self_modulate
 
 
+## (how far each barrel's blast goes, and its fuse, on the ground)
+const RangeRings := preload("res://scripts/range_rings.gd")
+var rings = null
+
+
 func _ready() -> void:
 	super()
 	process_priority = 50
@@ -135,10 +147,17 @@ func _process(dt: float) -> void:
 	super(dt)
 	if kit != null and is_instance_valid(kit.h):
 		_over_him()
+		if kit.own():
+			if rings == null or not is_instance_valid(rings):
+				rings = RangeRings.lay(self, kit)
+			# (DRAWN NEW: from the thump on, his arms still round it: it counts from there)
+			rings.barrels(dt, func(g): return (kit.large() or not g.get("held", false)) and seen_at(g).distance_to(Vector2(g["x"], g["y"])) < 0.02)
 
 
 func _exit_tree() -> void:
 	super()
+	if rings != null and is_instance_valid(rings):
+		rings.queue_free()
 	for s in _backs:
 		if is_instance_valid(s):
 			s.queue_free()
@@ -146,6 +165,9 @@ func _exit_tree() -> void:
 
 
 func told(e: Dictionary, fx) -> void:
+	# (DRAWN NEW: his shots' fire, his ball and where it strikes are first/cannoneer.gd's)
+	if kit.large() and kit.h.first.told(e, self):
+		return
 	if things() != null:
 		var p := Vector2(e.get("x", 0.0), e.get("y", 0.0))
 		match str(e["t"]):
@@ -173,8 +195,15 @@ func told(e: Dictionary, fx) -> void:
 				_lights(p, 1.2, 0.32)
 				_blast("burst", p)
 			"cnBoom":
+				if rings != null and is_instance_valid(rings):
+					rings.went(p)
 				_lights(p, float(e["r"]) * 0.95, 0.45)
-				_blast("burst_keg", p, float(e["r"]) / 1.6)
+				# (painted for each size, its fire out to the ring, never one blown up: tools/heroes6_cannoneer_barrel_blasts.py)
+				var best := 1
+				for k in BLASTS:
+					if absf(log(BLASTS[k] / float(e["r"]))) < absf(log(BLASTS[best] / float(e["r"]))):
+						best = k
+				_blast("burst_barrel_%d" % best, p)
 			"cnBig":
 				_lights(p, float(e["r"]) * 0.75, 0.7)
 				_blast("burst_big_%d" % int(e["n"]), p, float(e["r"]) / [2.0, 3.0, 4.0][int(e["n"]) - 1])
@@ -243,6 +272,8 @@ func _ball(c: CanvasItem, o: Vector2, r: float) -> void:
 
 
 func shot(c: CanvasItem, p: Dictionary) -> void:
+	if kit.large() and p.get("cannon", false):
+		return
 	if things() != null:
 		# (still in the fire at the mouth: a dark dot in the middle of it was an eye)
 		if int(p["skill"]) == 0 and float(p["age"]) < 0.09:
@@ -260,6 +291,8 @@ func shot(c: CanvasItem, p: Dictionary) -> void:
 
 
 func air_things(c: CanvasItem) -> void:
+	if kit.large():
+		return
 	for b in kit.balls:
 		if float(b["t"]) < 0.0:
 			continue

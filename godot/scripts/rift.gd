@@ -12,6 +12,9 @@
 ##   THE RIM IS NEVER STILL: it is flung outward where life is taken near it (`surge`), its stones sink as it draws in (`closing`), and
 ##     shudder when it is nearly shut (`shudder`).
 ##   SHUT (`rest`): the light goes last; the stones lie where they fell, crooked, and a drift of the other place stays with them.
+##     THEY LIE STILL. His words, 28 Dec 2026, of level 11: “The groundswell that cracks the pavement and a bunch of raiders run in is very cool but it left some jiggle rocks at the
+##     end that looked very weird.” The rim's shudder as it is nearly shut was never put out where it shut by itself, and the fallen stones went on shivering with it for good. It goes
+##     out with the light now, before the first of them falls (`calm`); and none lies, nor any of the drift, where this floor has no ground under it (`has_ground`).
 ##   WHAT THE FLOOR STANDS THERE is hidden while the circle is over it, and shown again as it draws back past it.
 ## WHAT IT COSTS: one picture of the floor (1088 x 544) and one of the light (192 x 192, a byte a dot); two quads on the floor, each two to
 ## ten looks into pictures a dot; one mesh of stones in 14 pieces (so that they sort with who stands among them), one of light, one of
@@ -59,6 +62,14 @@ uniform float shake = 0.0;
 uniform vec4 surges[5];
 // (where its guardian breaks through: the way it lies, how far)
 uniform vec3 breach = vec3(1.0, 0.0, 0.0);
+// (where this floor has ground, a bit a tile, 16 rows of 16 round it; and where in them its middle is)
+uniform int has_ground[16];
+uniform vec2 ground_from = vec2(8.0);
+float ground_at(vec2 w) {
+	ivec2 t = ivec2(floor(w + ground_from));
+	if (t.x < 0 || t.y < 0 || t.x > 15 || t.y > 15) return 0.0;
+	return float((has_ground[t.y] >> t.x) & 1);
+}
 float broken(vec2 u) { return breach.z * smoothstep(0.80, 0.97, dot(u, breach.xy)); }
 float rim(float a) {
 	vec2 u = vec2(cos(a), sin(a));
@@ -138,7 +149,7 @@ void fragment() {
 			c = vec4(sand_at(w, clamp(over * 0.10, 0.0, 0.22) - 0.10 + 0.16 * step(0.0, dot(w, vec2(-0.7, -0.7)))), 1.0);
 			if (over < 0.07) c.rgb = g2 * 0.72;
 		} else if (over > -0.9 && texture(grain, w * 2.3).r > 0.60 - over * 0.16) c = vec4(g1, 1.0);
-		c.a *= left;
+		c.a *= left * ground_at(w);
 	}
 	if (left < 1.0) {
 		// (the slabs of this floor: where the seams between them run, and which slab this is)
@@ -259,7 +270,12 @@ void vertex() {
 	vec3 m = face == 1.0 ? vec3(0.0, 0.0, 1.0) : (face == 0.0 ? vec3(0.0, 0.0, -1.0) : vec3(cos((face - 2.0) * 6.2831853), sin((face - 2.0) * 6.2831853), 0.0));
 	n = turned(m, ax, tip);
 	if (dot(n, vec3(0.612, 0.612, 0.5)) <= 0.0) v = vec3(0.0);
-	vec2 w = dir * mix(home * (0.10 + 0.45 * r2), rim(a) + off * mix(0.9, 1.0, inner), went) + v.xy;
+	vec2 mid = dir * mix(home * (0.10 + 0.45 * r2), rim(a) + off * mix(0.9, 1.0, inner), went);
+	// (one that comes down where there is no ground goes on down, and is gone)
+	float lost = mine * mine * (1.0 - ground_at(mid));
+	high -= 1.6 * lost;
+	vec2 w = mid + v.xy * (1.0 - lost);
+	v.z *= 1.0 - lost;
 	VERTEX = floor(vec2((w.x - w.y) * 32.0, (w.x + w.y) * 16.0 - (high + v.z) * 39.0) - stood + 0.5);
 	k = vec3(face, UV.x, r1);
 	way = dir;
@@ -627,8 +643,18 @@ func tear(M, at: Vector2, r: float) -> void:
 	# (their points are the shaders' to place: always drawn while the circle may be seen)
 	for n in [_shafts, _snow]:
 		RenderingServer.canvas_item_set_custom_rect(n.get_canvas_item(), true, Rect2(-half * 1.5, half * 3.0))
+	var under := PackedInt32Array()
+	under.resize(16)
+	var from := Vector2i(floori(world.x) - 8, floori(world.y) - 8)
+	for y in 16:
+		for x in 16:
+			var q := from + Vector2i(x, y)
+			if q.x >= 0 and q.y >= 0 and q.x < main.map.w and q.y < main.map.h and main.map.tiles[q.y * int(main.map.w) + q.x] == 1:
+				under[y] |= 1 << x
 	for m in _mats:
 		m.set_shader_parameter("tear_seed", seed_n)
+		m.set_shader_parameter("has_ground", under)
+		m.set_shader_parameter("ground_from", world - Vector2(from))
 	_stand_things()
 	_find_faces()
 	R = r
@@ -760,6 +786,13 @@ func give_way(dt: float, hero, list: Array) -> void:
 			s.material.set_shader_parameter("clear", now)
 
 
+## Its shudder goes out (`k` 1: as strong as it was; 0: none of it, for good).
+var _shook := 0.0
+func calm(k: float) -> void:
+	for m in _mats:
+		m.set_shader_parameter("shake", _shook * k)
+
+
 ## THE STONES FALL (0 to 1), each in its own time.
 func drop(k: float) -> void:
 	_tell_stones("fall", k)
@@ -769,6 +802,7 @@ func drop(k: float) -> void:
 func rest(k: float) -> void:
 	_ground.material.set_shader_parameter("left", k)
 	if k >= 1.0:
+		calm(0.0)
 		_tell_stones("clear", 0.0)
 		for n in [_lit, _shafts, _snow]:
 			if n != null:
@@ -841,6 +875,7 @@ func surge(a: float, by: float) -> void:
 
 ## How hard it is drawing shut (0 to 1: its stones sinking), and how it shudders (0 to 1).
 func strain(closing: float, shudder: float) -> void:
+	_shook = shudder
 	for s in _stones:
 		if is_instance_valid(s):
 			s.material.set_shader_parameter("closing", closing)

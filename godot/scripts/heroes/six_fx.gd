@@ -5,7 +5,7 @@ extends RefCounted
 
 const Ink := preload("res://scripts/ink.gd")
 ## the hue the cyan is turned to, and how much of its colour is kept
-const HUES := {"fire": [0.06, 1.15], "frost": [0.57, 0.7], "lightning": [0.72, 0.75], "poison": [0.24, 1.1]}
+const HUES := {"fire": [0.06, 1.15], "frost": [0.57, 0.7], "lightning": [0.72, 0.75], "poison": [0.24, 1.1], "volt": [0.145, 0.8]}
 
 var at := {}
 var _tex := {}

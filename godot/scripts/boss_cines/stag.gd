@@ -10,7 +10,7 @@
 extends RefCounted
 
 ## THE SWITCH, off till the owner has seen his film: `--stagintro=1` (main.gd; boss_cine.gd `switch`)
-static var ON := false
+static var ON: bool = preload("res://scripts/late_flags.gd").of("boss_cines/stag", "ON", false)
 ## THE WHOLE SCENE IN THE PAINTING OF HIS REAR, off: `--stagrear=1` (its art: src/art/stag_rear.ts, stag_rear_move.ts, baked by tools/bake_stag_rear.ts;
 ## class Painted below): one animal from the first branch to his fight's own picture, an old lantern in his ribs and no eye. The scene's times as they were.
 static var REAR := false

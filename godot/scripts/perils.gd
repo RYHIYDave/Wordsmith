@@ -10,6 +10,7 @@
 ##         of a row is struck, a cell is safe; then the bars stand 1.5 s as a cage the hero cannot walk through.
 extends Node2D
 
+const PortalRun := preload("res://scripts/portal_run.gd")
 const Anew := preload("res://scripts/anew.gd")
 const Ink := preload("res://scripts/ink.gd")
 const CultAnew := preload("res://scripts/cult_anew.gd")
@@ -98,7 +99,9 @@ func _hurt(p: Dictionary, dmg: float, at := Vector2.INF, el := "", tick := false
 		fm.fear_move = str(p["fear_move"])
 	if p.has("of"):
 		hero.peril_by = {"of": p["of"], "roll_k": float(p.get("roll_k", 1.0)), "mark": str(p["kind"])}
+	hero.peril_move = str(p.get("_mv", ""))
 	hero.hurt_by(dmg, e, by.get("words", []), by.get("half", {}), null, from)
+	hero.peril_move = ""
 	hero.peril_by = {}
 	if fm != null and is_instance_valid(fm):
 		fm.fear_move = ""
@@ -307,11 +310,11 @@ func floor_blow(at: Vector2, rad: float) -> void:
 		co_fight.h.floor_blow(co_fight.m, at, rad)
 	for p in list:
 		if p["kind"] == "a1" and str(p.get("a1", "")).begins_with("princess:"):
-			PRM.floor_blow(self, p, at, rad)
+			A1M.own("princess").floor_blow(self, p, at, rad)
 		elif p["kind"] == "a1" and (str(p.get("a1", "")) == "gqueen:ring" or str(p.get("a1", "")).begins_with("gqueen:f_")):
-			M18.floor_blow(self, p, at, rad)
+			A1M.own("gqueen").floor_blow(self, p, at, rad)
 		elif p["kind"] == "a1" and str(p.get("a1", "")) == "kknight:banner":
-			M19.floor_blow(self, p, at, rad)
+			A1M.own("kknight").floor_blow(self, p, at, rad)
 
 
 func drop(src: Object, kinds := ["warn", "lane", "aim"]) -> void:
@@ -487,6 +490,9 @@ func _only_ground() -> void:
 		if (src != null and is_instance_valid(src) and src.get("boss") == true) or BOSS_MARKS.any(func(b): return str(p["kind"]).begins_with(b)):
 			on = false
 			break
+	# (packed sheets drawn here are read through the look-up; the cut is laid over it: ink.gd among)
+	if material == null:
+		material = Ink.among_plain()
 	OnGround.lay(self, map, on)
 
 
@@ -650,7 +656,7 @@ func _film_free(p: Dictionary) -> void:
 		if not (key is String and key.begins_with("fx_")):
 			continue
 		var s = p[key]
-		if s is Object:
+		if typeof(s) == TYPE_OBJECT:
 			if is_instance_valid(s):
 				s.queue_free()
 			p.erase(key)
@@ -1093,6 +1099,10 @@ func _process(dt: float) -> void:
 	_only_ground()
 	var keep: Array = []
 	for p in list:
+		# (THE PORTAL RUN: the move of a boss's that laid it, asked as it is new: portal_run.gd HOW HARD IT HITS)
+		if not p.has("_mv"):
+			var of = p.get("src") if p.get("src") != null else p.get("of")
+			p["_mv"] = PortalRun.move_now(of) if of is Node and is_instance_valid(of) and of.get("boss") == true else ("circle" if str(p["kind"]) == "sigil" else "")
 		if p.has("fade"):
 			p["fade"] = float(p["fade"]) - dt
 			if float(p["fade"]) > 0.0:
@@ -1530,7 +1540,7 @@ func _fm_claim(all: bool) -> void:
 	var still: Array = []
 	for id: int in _fm_tasks:
 		if all or WorkerThreadPool.is_task_completed(id):
-			WorkerThreadPool.wait_for_task_completion(id)
+			preload("res://scripts/wait_beside.gd").done(id)
 		else:
 			still.append(id)
 	_fm_tasks = still
@@ -2660,7 +2670,7 @@ func _kb_step(p: Dictionary, dt: float) -> bool:
 
 ## game.ts isOpen: whether what flies passes a place: open ground, and not the wall half of a tile cut corner to corner.
 func _kb_open(at: Vector2) -> bool:
-	return map.open_at(floori(at.x), floori(at.y)) and not map.in_wall(at.x, at.y)
+	return map.sight_at(floori(at.x), floori(at.y)) and (map.over_at(floori(at.x), floori(at.y)) or not map.in_wall(at.x, at.y))
 
 
 func _draw_kb(p: Dictionary) -> void:
@@ -3495,9 +3505,6 @@ func _spots_of(p: Dictionary) -> void:
 # scripts/act1/marks.gd.
 
 const A1M := preload("res://scripts/act1/marks.gd")
-const PRM := preload("res://scripts/act3/pr_marks.gd")
-const M18 := preload("res://scripts/act3/marks18.gd")
-const M19 := preload("res://scripts/act3/marks19.gd")
 
 
 ## The picture of a film's layer that is a set of stills (its `fps` 0: one picked by the mark's own clock), by its number.

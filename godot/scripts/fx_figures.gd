@@ -146,6 +146,11 @@ func headroom() -> float:
 		var art = h.get("art") if h != null else null
 		if art == null:
 			return 32.0
+		# (the Demon's roar is a file of its own, with no stand in it: he is measured by the pictures he walks the floor in)
+		if art.count(BakedHero.SIDES.find("front"), BakedHero.IDLE) == 0:
+			art = h.arts.get("dungeon")
+			if art == null or art.count(BakedHero.SIDES.find("front"), BakedHero.IDLE) == 0:
+				return 32.0
 		var f: Dictionary = art.frame(BakedHero.SIDES.find("front"), BakedHero.IDLE, 0)
 		_headroom = -float(f["offset"].y) * float(f["scale"]) / 2.0
 	return _headroom
@@ -372,7 +377,8 @@ func _hero_tint() -> void:
 		# (THE SAME LOOK WHATEVER THE SOURCE, with the switch on: frozen, he is a block of pale ice as a frozen monster is)
 		if L.same() and float(h.get("frozen_t")) > 0.0:
 			tint = Color(L.P["bu5"], 0.78)
-		elif float(h.get("chill_t")) > 0.0:
+		elif float(h.get("chill_t")) > 0.0 and Time.get_ticks_msec() - int(h.get_meta("in_ink_at", -9999)) > 700:
+			# (not in the Censor's ink: he stands in it to the ankles: act2/censor_boots.gd)
 			tint = Color(L.P["bu4"], 0.3)
 		elif float(h.get("poison_t")) > 0.0:
 			tint = Color(L.P["vn4"], 0.3)

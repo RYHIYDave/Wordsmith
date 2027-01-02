@@ -61,6 +61,8 @@ func run(main, hero, d: String) -> void:
 
 
 func _bring(run: Dictionary) -> void:
+	# (told of his one life already: its panel stands before everything and stops the game)
+	run["oneLife"] = true
 	Save.restore_run(M, run)
 	M._restored = run
 	M.set_class(str(run.get("cls", "warrior")), false)
@@ -328,8 +330,12 @@ func _frames300() -> void:
 			if drawn:
 				var img: Image = M.get_viewport().get_texture().get_image()
 				img.convert(Image.FORMAT_RGB8)
+				# (and all its dots, told by one sum: whether two are the same; `--keep=55,138`: those pictures kept whole, to see what is another)
+				var sum := img.get_data().hex_encode().md5_text() if M._arg("keep") != "" else ""
+				if str(q) in M._arg("keep").split(","):
+					img.save_png("%s/frame_%s_%d.png" % [dir, h.cls, q])
 				img.resize(48, 27, Image.INTERPOLATE_BILINEAR)
-				pic = img.get_data().hex_encode()
+				pic = img.get_data().hex_encode() + (" " + sum if sum != "" else "")
 			out.append("floor %d frame %d game %s picture %s" % [fl, q, "|".join(s).md5_text(), pic])
 			h.auto_dir = Vector2.RIGHT.rotated(q * 0.02)
 			h.auto_attack = q % 60 < 30
@@ -541,6 +547,8 @@ func _lineup() -> void:
 			out = img.duplicate()
 		var at: Vector2 = h._sprite.get_global_transform_with_canvas().origin
 		print("ALLHEROES lineup: %s at %s of %s" % [who[i], at, img.get_size()])
+		# (and each by himself, for a line laid out after)
+		img.get_region(Rect2i(roundi(at.x) - 80, roundi(at.y) - 110, 160, 140)).save_png("%s/one_%s.png" % [dir, who[i]])
 		if not big:
 			var left := 38 if i <= 1 else 25
 			var mine := Rect2i(roundi(at.x) - left, roundi(at.y) - 86, left + 25, 104)

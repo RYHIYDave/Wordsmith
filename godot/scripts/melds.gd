@@ -367,7 +367,7 @@ func hit(m, i: int, dmg: float, at: Vector2, quiet: bool, was_burning: bool, was
 		# already, not shoved)
 		var def: Dictionary = Words.data()["skills"].get(str(r["id"]), {})
 		if Words.fault_on("avalanche") and str(def.get("kind", "")) == "melee":
-			var reach: float = float(def.get("range", hero.STRIKE["reach"])) * float(r["size"])
+			var reach: float = float(def.get("range", hero.strike_reach())) * float(r["size"])
 			shove = clampf(reach - m.world.distance_to(hero.world), 0.0, shove)
 		_slide(m, way * shove, 6)
 		var went: float = m.world.distance_to(x0)
@@ -524,7 +524,7 @@ func arc(o, from, i: int, arc_dmg: float, struck: Array) -> void:
 func explode(m, r: Dictionary, i: int, share := 1.0) -> void:
 	var TT := T()
 	var at: Vector2 = m.world
-	var rad := 1.8
+	var rad: float = hero.hw.melds.boom_r(m, i, 1.8) if hero.hw != null else 1.8
 	var boom: float = float(m.max_life) * float(r["volatile"]) * share
 	if Words.has_meld(r, "demolition"):
 		rad *= float(TT["demolition"]["bigger"])
@@ -552,6 +552,8 @@ func explode(m, r: Dictionary, i: int, share := 1.0) -> void:
 			if is_instance_valid(o) and not o.dead and o != m and o.world.distance_to(at) <= rad + o.r:
 				o.damage(hurt, el, false, false, [], false, false, i)
 				struck.append(o)
+		if hero.hw != null:
+			hero.hw.melds.boomed(struck, i)
 		if keg:
 			for o in struck:
 				if o.dead:

@@ -74,6 +74,9 @@ func _look_up() -> void:
 	var there: bool = h != null and is_instance_valid(h) and h.get("loadout") != null
 	for i in 3:
 		_made[i] = made_of(h, i) if there else ""
+		# (THE HEROES FIRST: without a word the Mage's moves are her own light, and that is first/mage.gd's)
+		if _made[i] in [Words.OWN, "page_mage"] and load("res://scripts/first/mage.gd").flies(h):
+			_made[i] = ""
 
 
 ## The pile of what the move is made of that carries this word (its meld's, if it has one); his blade's own light where it brings nothing.
@@ -196,7 +199,10 @@ func of_shot(p: Dictionary) -> String:
 		return of_slot(int(p.get("skill", 0)))
 	if not Materials.has(el):
 		var page := page_of(fx.hero())
-		return page if page in ["page_mage", "page_ranger"] else ""
+		# (what her page has no picture of, her Ball and her Spear, is drawn as it was: told to the page they were not seen at all)
+		if page == "page_mage" and str(p.get("look", "")) != "wave":
+			return ""
+		return page if page in ["page_mage", "page_ranger"] and not load("res://scripts/first/mage.gd").flies(fx.hero()) else ""
 	# (their own fire is their own picture; the word makes it more)
 	if el == "fire" and _damned(fx.hero()) and not (w is Array and (w as Array).has("fire")):
 		return ""
@@ -226,7 +232,8 @@ func _his_shots() -> void:
 	var now := []
 	for p in K.shots:
 		var made := of_shot(p)
-		if made == "":
+		# (THE HEROES FIRST: his plain arrow painted new: first/ranger.gd)
+		if made == "" or fx.WildRanger.newly(h, p):
 			continue
 		var P := pile(made)
 		var look := str(p.get("look", ""))

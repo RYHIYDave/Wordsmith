@@ -322,6 +322,7 @@ func _carve(H: Dictionary, sh: Vector2i, lay: bool) -> void:
 	var bh := int(B["h"])
 	var x0 := int(B["x"]) + sh.x
 	var y0 := int(B["y"]) + sh.y
+	map.carved(x0, y0, bw, bh)
 	for j in bh:
 		for i in bw:
 			var t: int = (y0 + j) * map.w + x0 + i
@@ -453,6 +454,7 @@ func _show(s: Sprite2D, key: String, k: int) -> void:
 
 func _block(x: int, y: int) -> void:
 	map.walk[y * map.w + x] = 0
+	map.stands(Vector2(x + 0.5, y + 0.5))
 
 
 ## Gate `q` stood up: the gatehouse, its court's flagstones, the altar, its braziers and its banners, their tiles not walked through.

@@ -28,7 +28,7 @@ signal broken
 const Iso := preload("res://scripts/iso.gd")
 const Glow := preload("res://scripts/figure_glow.gd")
 const DIR := "res://assets/hill_stair/"
-const LINE := "The hill stair is chained. The Order's seal holds it."
+const LINE := "The hill stair is chained. The Order's seal holds the chains shut."
 const LINE_COLOR := Color("#f0e8ff")
 ## How near (tiles, from the archway's middle on the front) he comes before the line is said.
 const TOLD_NEAR := 3.2
