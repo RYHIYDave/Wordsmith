@@ -75,11 +75,13 @@ const ROWS := {
 		"small": [["canyon_snake", 1], ["canyon_bat", 1]], "shoot": [["dune_archer", 1], ["canyon_vulture", 1]], "middle": [["canyon_golem", 1]], "large": [["canyon_golem", 1]]},
 	"oasis_town": {"own": ["town_imp", "town_lizard", "town_guard", "town_camel", "town_rider"], "guest": "canyon_snake", "crowd": "",
 		"small": [["town_imp", 1]], "shoot": [["town_imp", 1]], "middle": [["town_guard", 1]], "large": [["town_guard", 1]]},
+	"pyramid_floor": {"own": ["tomb_mummy", "tomb_scarab", "tomb_cobra", "tomb_priest", "tomb_guardian"], "guest": "town_guard", "crowd": "",
+		"small": [["tomb_scarab", 1]], "shoot": [["tomb_priest", 1]], "middle": [["tomb_mummy", 1]], "large": [["tomb_guardian", 1]]},
 	"salt": {"own": ["salt_worm", "salt_crab", "salt_cultist"], "guest": "dune_giant", "crowd": "",
 		"small": [["salt_crab", 1]], "shoot": [["salt_cultist", 1]], "middle": [["salt_cultist", 1]], "large": [["dune_giant", 1]]},
 }
 ## (the cards whose place is not their floor's own: portal_run.gd CARDS)
-const PLACES := {"tusk": "trollcity", "mooring": "mooring", "dunes": "dunes", "slot_canyon": "canyon", "oasis": "oasis_town", "salt": "salt"}
+const PLACES := {"tusk": "trollcity", "mooring": "mooring", "dunes": "dunes", "slot_canyon": "canyon", "oasis": "oasis_town", "salt": "salt", "pyramid": "pyramid_floor"}
 
 static var _kinds := {}
 

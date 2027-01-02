@@ -29,6 +29,7 @@ const PLACES := {
 	"canyon": {"floor": 13, "script": "canyon.gd", "boss": "flood", "corners": 0.42},
 	"oasis_town": {"floor": 11, "script": "oasis_town.gd", "plain": "canyon_snake", "boss": "djinn", "corners": 0.3, "veil": 0.0},
 	"salt": {"floor": 16, "script": "salt.gd", "boss": "saltworm", "corners": 0.3},
+	"pyramid_floor": {"floor": 14, "script": "pyramid_floor.gd", "boss": "pharaoh2", "corners": 0.25, "veil": 0.0},
 }
 ## Its bosses, and what of theirs hangs on a switch of its own: [script, its switch].
 const HANGS := {
@@ -36,6 +37,7 @@ const HANGS := {
 	"canyon": [["dunefolk/folk.gd", "ON"], ["flood_spirit.gd", "FLOOD"], ["boss_cines/flood.gd", "FLOOD_INTRO"]],
 	"oasis_town": [["dunefolk/folk.gd", "ON"], ["oasis_town.gd", "OASIS"], ["djinn.gd", "DJINN"], ["boss_cines/djinn.gd", "DJINN_INTRO"]],
 	"salt": [["dunefolk/folk.gd", "ON"], ["salt.gd", "DESERT"], ["salt.gd", "FIGHT"], ["boss_cines/saltworm.gd", "SALT_INTRO"]],
+	"pyramid_floor": [["dunefolk/folk.gd", "ON"], ["pharaoh2.gd", "PHARAOH_2"], ["boss_cines/pharaoh2.gd", "PHARAOH2_INTRO"]],
 }
 ## HOW STRONG THEY ARE, one rule for all: a place's plain monster is set at floor 20's plain one (LAST: the middle one's life and blow, assets/floor20), carried
 ## down the game's own line (life 0.35 a floor, blows 0.22) to the floor it is laid as; and, there being three times as many of them, at HORDE of that. Each
@@ -62,11 +64,6 @@ static func files(where: String) -> String:
 
 
 static func open(which: String, dir: String):
-	# (the king of the dunes with an army about him, off till the owner has seen it: `--kingarmy=1`)
-	if "--kingarmy=1" in OS.get_cmdline_user_args():
-		var KA = load("res://scripts/act4/sandking_army.gd")
-		KA.KING_ARMY = true
-		_held.append(KA)
 	for h in HANGS[which]:
 		var F = load("res://scripts/" + h[0])
 		F.set(h[1], true)

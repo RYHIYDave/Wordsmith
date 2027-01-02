@@ -1,4 +1,4 @@
-## THE KING OF THE OPEN DUNES WITH HIS ARMY. Behind KING_ARMY (`--kingarmy=1`), OFF, and only while SANDKING_ON is on; off, sandking.gd fights as
+## THE KING OF THE OPEN DUNES WITH HIS ARMY. On since the owner's yes (2 Jan 2027: “Yes, put him in (Recommended)”). Without KING_ARMY sandking.gd fights as
 ## it did and nothing of this is read. All he does there he does here, none of it smaller; this is what is new, and the order of it.
 ## THE IDEA: UNDER EVERY OLD HELMET IN THAT SAND SITS A SMALL SCORPION, AND HE IS THEIR KING. Five parts, by his life (STOPS: at each he is held
 ## till what comes there has come):
@@ -15,7 +15,7 @@
 ## HIS PICTURES: assets/kingarmy/ (tools/kingarmy_bake.ts): three moves more, clap, drum, over; the rest are his own, read where they lie.
 extends "res://scripts/act4/sandking.gd"
 
-static var KING_ARMY := false
+static var KING_ARMY := true
 
 const Host := preload("res://scripts/act4/king_host.gd")
 const Heap := preload("res://scripts/act4/king_heap.gd")

@@ -184,7 +184,7 @@ const BOSS_AI := {
 	"salt_worm": "res://scripts/saltfolk/young.gd", "salt_crab": "res://scripts/saltfolk/crab.gd", "salt_cultist": "res://scripts/saltfolk/cultist.gd",
 	"tomb_mummy": "res://scripts/tombfolk/mummy.gd", "tomb_scarab": "res://scripts/tombfolk/scarab.gd", "tomb_cobra": "res://scripts/tombfolk/cobra.gd",
 	"tomb_priest": "res://scripts/tombfolk/priest.gd", "tomb_guardian": "res://scripts/tombfolk/guardian.gd",
-	"sandking": "res://scripts/act4/sandking.gd", "king_soldier": "res://scripts/act4/king_people.gd", "king_heap": "res://scripts/act4/king_heap.gd", "flood": "res://scripts/flood_fight.gd", "saltworm": "res://scripts/salt_boss.gd",
+	"sandking": "res://scripts/act4/sandking_army.gd", "pharaoh2": "res://scripts/pharaoh2_boss.gd", "king_soldier": "res://scripts/act4/king_people.gd", "king_heap": "res://scripts/act4/king_heap.gd", "flood": "res://scripts/flood_fight.gd", "saltworm": "res://scripts/salt_boss.gd",
 	"djinn": "res://scripts/djinn_rules.gd", "djinnsmoke": "res://scripts/djinn_smoke.gd",
 	# (THE BROKEN TUSK'S, behind the trolls' jungle's switch, off: junglefolk/folk.gd; its finbacks are a crowd's: horde.gd one)
 	"jungle_monkey": "res://scripts/junglefolk/monkey.gd", "jungle_hunter": "res://scripts/junglefolk/hunter.gd", "jungle_turtle": "res://scripts/junglefolk/turtle.gd",
