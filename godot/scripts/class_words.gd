@@ -1031,6 +1031,20 @@ func turns(m) -> int:
 	return -1
 
 
+## Whom it turns on: the enemy nearest to `m`, and how far that one's edge is, if no farther than `near` (it walks up to it), else null.
+func beside(m, blow: float) -> Variant:
+	var best = null
+	var d := maxf(blow + 0.2, float(S()["near"]))
+	for o in m.mgr.list:
+		if o == m or not is_instance_valid(o) or o.dead or o.state == "rise" or o.waits or m.mgr.shut_in(o):
+			continue
+		var far: float = o.world.distance_to(m.world) - o.r
+		if far < d:
+			d = far
+			best = o
+	return null if best == null else [best, d]
+
+
 ## What one of its blows does to another: `turn` of HIS hit with the move the smoke is of, not its own blow's (that is made for a
 ## hero's life, and would be nothing to a monster's). It is his harm: his kill, his drops.
 func turned_blow(m, o, i: int) -> void:

@@ -4232,7 +4232,7 @@ func _drawn_to_decoy(dt: float, reach: float) -> bool:
 	return true
 
 
-## (SMOKE TURNS THEM ON EACH OTHER) In his smoke and another enemy within its blow: it turns to the nearest and strikes that one with
+## (SMOKE TURNS THEM ON EACH OTHER) In his smoke and another enemy within its blow, or `near` enough to walk up to: it turns to the nearest and strikes that one with
 ## its own swing, at its own pace; one that shoots bashes who stands by it. Whether it did (its step is then over). One already
 ## winding up a blow at the hero goes on with it.
 var _turn_on = null
@@ -4249,16 +4249,15 @@ func _turned(dt: float, reach: float, cw) -> bool:
 		return false
 	var far: float = minf(1.2, reach) if def["ranged"] else reach
 	if _turn_on == null:
-		var best := INF
-		for o in mgr.list:
-			if o == self or not is_instance_valid(o) or o.dead:
-				continue
-			var d: float = o.world.distance_to(world) - o.r
-			if d <= far + 0.2 and d < best:
-				best = d
-				_turn_on = o
-		if _turn_on == null:
+		var by = cw.beside(self, far)
+		if by == null:
 			return false
+		# (out of reach of its blow, but near: it walks up to it)
+		if float(by[1]) > far + 0.2:
+			var on: Vector2 = by[0].world - world
+			_set_list("walk" if _go(dt, on.normalized(), on.length(), true, true) else "idle")
+			return true
+		_turn_on = by[0]
 	var o2 = _turn_on
 	var to: Vector2 = o2.world - world
 	if to.length() > 0.01:

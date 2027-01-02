@@ -2,7 +2,7 @@
 ## On a screen (xvfb-run) each scene is also pictured as it happens: <shots>/<scene>_<nn>.png.
 extends "res://scripts/check_builds_fight.gd"
 
-const SCENES := {"ranger": ["scatter", "runstart", "traps", "save"], "mage": ["hearth", "ball"], "tinkerer": ["gunarm"], "demon": ["earth"], "cleric": ["answer"], "warrior": ["smoke"]}
+const SCENES := {"ranger": ["scatter", "runstart", "traps", "save"], "mage": ["hearth", "ball"], "tinkerer": ["gunarm"], "demon": ["earth"], "cleric": ["answer"], "warrior": ["smoke", "kinds"]}
 const BUILD_OF := {"ranger": 2, "mage": 0, "tinkerer": 1, "demon": 1, "cleric": 0, "warrior": 0}
 var shots_n := 0
 var scene := ""
@@ -73,6 +73,8 @@ func _clear() -> void:
 
 func _stand(kind: String, off: Vector2, still := true):
 	var m = M._monsters.call_up(kind, h.world + off, 900, -off.normalized())
+	if m == null:
+		return null
 	m.world = h.world + off
 	m.max_life = 1.0e7
 	m.life = 1.0e7
@@ -90,6 +92,8 @@ func _stand(kind: String, off: Vector2, still := true):
 func _go(secs: float, pics := 0, every := 1) -> void:
 	var t := 0.0
 	var k := 0
+	# (drawn only from the first picture wanted on: it needs --fixed-fps; whoever gives the game GPU particles takes this out)
+	RenderingServer.render_loop_enabled = seen_ and shots_n < pics
 	while t < secs:
 		await M.get_tree().process_frame
 		if M.get_tree().paused:
@@ -187,6 +191,8 @@ func _traps_scene() -> void:
 	var burst := -1.0
 	for k in 200:
 		await _go(0.001)
+		if k % 15 == 0 and M._arg("say") == "1":
+			print("  traps ", h.kit.traps.map(func(q): return [snappedf(q["arm"], 0.1), snappedf(Vector2(q["x"], q["y"]).distance_to(m.world), 0.1)]), " has ", h.has("poisontraps"), " zones ", h.wakes.list.map(func(z): return z["kind"]), " lost ", _lost(m), " to ", h.world.distance_to(m.world))
 		var v: Array = h.wakes.list.filter(func(z): return z["kind"] == "venom")
 		if not v.is_empty() and zones == 0:
 			zones = v.size()
@@ -210,6 +216,7 @@ func _save_scene() -> void:
 	SaveT.restore_run(M, run)
 	if M.has_method("restore_talents"):
 		M.restore_talents(run)
+	TC.mend_save(M, run)
 	print("  ", h.talents, " ", M.slot_note)
 	_line(not h.talents.any(func(x): return x in ["wildcompanion", "rally", "huntcompanion"]) and h.talents.has("venom"), "the three are gone, the rest kept")
 	_line((M.slot_note as Array).any(func(x): return "3 talent points are back" in str(x)), "told once: %s" % [M.slot_note])
@@ -278,7 +285,12 @@ var got_ := {}
 
 func _gunarm_scene() -> void:
 	_give(["gunarm"], ["markii"])
-	await _go(1.0)
+	h.auto_whirl = true
+	await _go(0.4)
+	h.auto_whirl = false
+	await _go(2.0)
+	h.kit.charges[1] = h.kit.max_charges[1]
+	h.kit.cd[1] = 0.0
 	_line(h.kit.golems.size() > 0, "%d golem(s)" % h.kit.golems.size())
 	var g: Dictionary = h.kit.golems[0]
 	var near = _stand(K_["one"], Vector2(g["x"], g["y"]) - h.world + Vector2(0.9, 0.0))
@@ -315,18 +327,20 @@ func _earth_scene() -> void:
 			_give([], ["dmearth", "dmtwice", "dmrites", "dmdrag"])
 		_clear()
 		await _go(0.3)
-		h.kit.blaze = 3.0
+		h.kit.blaze = 1.0
 		var m = _stand(K_["one"], Vector2(1.6, 0.3))
 		_aim_at(m)
+		m.set_alight(0.001, 30.0)
 		h.auto_whirl = true
-		await _go(0.2)
-		h.auto_whirl = false
-		var was: float = _lost(m)
 		var most := 0.0
 		for k in 50:
 			var a: float = _lost(m)
 			await _go(0.001, 14 if with_ else 0, 2)
 			most = maxf(most, _lost(m) - a)
+			if h.kit.blaze < 0.5:
+				h.auto_whirl = false
+				break
+		await _go(0.25, 14 if with_ else 0)
 		got[with_] = [most / h.avg_hit(1, 1.0), h.kit.blaze, h.kit.least()]
 	_line(got[true][0] > got[false][0] * 2.2, "Damnation %.2f of his hit without it, %.2f with" % [got[false][0], got[true][0]])
 	_line(absf(got[true][1] - got[true][2]) < 0.35, "after it the Blaze is %.2f, its smallest %.2f" % [got[true][1], got[true][2]])
@@ -360,12 +374,16 @@ func _smoke_scene() -> void:
 	print("  ", h.loadout.put(0, "front", "smoking"))
 	h.loadout.refresh()
 	h.unhurt = true
-	var a = _stand(K_["near"][0], Vector2(1.4, 0.0), false)
+	var a = _stand(K_["near"][0], Vector2(1.3, -0.5), false)
 	var b = _stand(K_["near"][1], Vector2(1.9, 0.9), false)
 	h.cw.smoked[a.get_instance_id()] = {"m": a, "t": 30.0, "k": 0.4, "i": 0, "born": 0.0}
 	h.cw.smoked[b.get_instance_id()] = {"m": b, "t": 30.0, "k": 0.4, "i": 0, "born": 0.0}
 	h._tell({"t": "cwSmoke", "m": a, "x": a.world.x, "y": a.world.y, "fresh": true})
 	h._tell({"t": "cwSmoke", "m": b, "x": b.world.x, "y": b.world.y, "fresh": true})
+	if M._arg("say") == "1":
+		for k in 10:
+			await _go(0.2)
+			print("  ", a.state, " ", b.state, " turns ", h.cw.turns(a), h.cw.turns(b), " apart ", a.world.distance_to(b.world), " reach ", a._reach(), " ", b._reach(), " seen ", a.seen, " cd ", a._cd, " ", a._turn_on, " ", h.cw.smoked.size())
 	await _go(3.0, 30, 3)
 	_line(_lost(a) > 0.0 and _lost(b) > 0.0, "two in smoke strike each other: %.1f and %.1f of his hit in 3 seconds" % [_lost(a) / h.avg_hit(0, 1.0), _lost(b) / h.avg_hit(0, 1.0)])
 	_clear()
@@ -382,4 +400,40 @@ func _smoke_scene() -> void:
 	h.cw.smoked[w.get_instance_id()] = {"m": w, "t": 30.0, "k": 0.4, "i": 0, "born": 0.0}
 	await _go(3.0)
 	_line(v.dead, "one killed by another is dead by his hand (last move %d)" % v.last_skill)
+	h.unhurt = false
+
+
+## Two of every common kind in smoke beside each other: each must strike the other.
+func _kinds_scene() -> void:
+	h.unhurt = true
+	var bad: Array = []
+	var left: Array = []
+	var tried: Array = []
+	var n := 0
+	for f in (str(M._arg("floors")).split(",") if M._arg("floors") != "" else ["6", "15"]):
+		await M.go_to("floor" + f, "down")
+		await M._wait(0.5)
+		_ground()
+		h.unhurt = true
+		for k in M._monsters._plain.keys():
+			_clear()
+			var a = _stand(k, Vector2(2.2, -0.5), false)
+			if a == null:
+				left.append(k + " not called")
+				continue
+			var b = _stand(k, Vector2(2.2, 0.9), false)
+			if a.boss or a.waits or a.h2 != null and not a.h2.has_method("_smoke_turned") or b == null:
+				left.append("%s%s" % [k, " boss" if a.boss else ""])
+				continue
+			for m in [a, b]:
+				h.cw.smoked[m.get_instance_id()] = {"m": m, "t": 30.0, "k": 0.4, "i": 0, "born": 0.0}
+			await _go(12.0 if k in ["crawler", "drowned"] else 5.0)
+			if M._arg("say") == "1" and _lost(a) + _lost(b) <= 0.0:
+				print("  ", k, " ", a.state, " ", a.h2.mode if a.h2 != null else "", " a1 ", a.h2.a1 if a.h2 != null else {}, " apart ", a.world.distance_to(b.world), " turns ", h.cw.turns(a), " cd ", a._cd, " act ", a.h2.act if a.h2 != null else null, " ", h.cw.beside(a, 1.4) != null)
+			n += 1
+			tried.append(k)
+			if not is_instance_valid(a) or not is_instance_valid(b) or _lost(a) + _lost(b) <= 0.0:
+				bad.append(k)
+	print("  left out: ", ", ".join(left))
+	_line(bad.is_empty(), "%d kinds tried two by two in smoke (%s); not one blow from: %s" % [n, ", ".join(tried), bad])
 	h.unhurt = false

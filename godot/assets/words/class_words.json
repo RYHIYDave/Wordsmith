@@ -437,7 +437,7 @@
   ]
  },
  "smoke": {
-  "turn": 1.0,
+  "turn": 1.0, "near": 2.5,
   "secs": 3,
   "sight": 2,
   "miss": 0.4,
