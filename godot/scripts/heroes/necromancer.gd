@@ -128,7 +128,8 @@ func _burst(at: Vector2, frac: float) -> void:
 
 
 func _tap(_blow: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n: int, first: bool) -> void:
-	var reach: float = float(_def(0)["range"]) + (0.6 if h.has("nclong") else 0.0)
+	# (as far as her blade is drawn: first/first.gd)
+	var reach: float = h.drawn("reap", float(_def(0)["range"])) + (0.6 if h.has("nclong") else 0.0)
 	if h.has("ncsoul"):
 		frac *= 1.0 + 0.08 * up()
 	_reaped = []
@@ -184,7 +185,7 @@ func catches(_by: Vector2, _raw: float) -> bool:
 
 func _dead_strike(frac: float) -> void:
 	# (they stand round her sides and back: first whoever her own scythe reaches, then whoever is near to them)
-	var off: Array = foes().filter(func(m): return m.world.distance_to(h.world) - m.r > float(_def(0)["range"]))
+	var off: Array = foes().filter(func(m): return m.world.distance_to(h.world) - m.r > h.drawn("reap", float(_def(0)["range"])))
 	for d in dead.duplicate():
 		if d["st"] != "follow":
 			continue

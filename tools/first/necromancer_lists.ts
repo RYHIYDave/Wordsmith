@@ -1,0 +1,40 @@
+// THE RAVEN QUEEN'S LISTS FOR THE GAME (tools/first/bake.ts): all she does on her new figure (src/art/first/raven*.ts). Which list is when, her scythe in the air and her ravens: godot/scripts/first/necromancer.gd.
+import { CANVAS, paintRaven } from '../../src/art/first/raven';
+import type { Frame } from '../../src/art/first/raven';
+import { BEATS, BIRD, FLY, ROUND, flying, raven } from '../../src/art/first/raven_air';
+import { MOVES, PACE, boneAt, shotOf } from '../../src/art/first/raven_moves';
+import { CUTS, HANGS, spanOf, strokeOf } from '../../src/art/first/raven_stroke';
+import { viewOf } from '../../src/art/skin';
+import { dot } from '../../src/art/heroes6/queen_solid';
+import type { V3 } from '../../src/art/heroes6/queen_solid';
+import { VIEW } from '../../src/art/first/raven';
+import type { FirstHero, FirstList, Shot } from './bake';
+
+const shot = (d: Uint8ClampedArray | Uint8Array, c: { w: number; h: number; ax: number; ay: number } = CANVAS, part?: ArrayLike<number>): Shot => ({ w: c.w, h: c.h, d, ax: c.ax, ay: c.ay, ...(part ? { part } : {}) });
+const kept = new Map<string, Frame>();
+const frame = (name: string, i: number, side: string): Frame => { const k = `${name} ${i} ${side}`; let f = kept.get(k); if (!f) { if (kept.size > 90) kept.clear(); const { q, around } = shotOf(name, i); kept.set(k, (f = paintRaven(q, side, around))); } return f; };
+const list = (name: string, more: Partial<FirstList> = {}): FirstList => {
+  const m = MOVES[name], cut = CUTS[name];
+  return {
+    n: m.frames, fps: m.fps, ...(m.hit === undefined ? {} : { hit: m.hit }), ...more,
+    room: (i) => { const s = boneAt(name, i); return { feet: [s.legL.ankle, s.legR.ankle], head: s.head, trunk: [s.hip, s.neck], tip: s.s.tip, root: s.s.joint, hand: s.R.w, free: s.L.w }; },
+    shot: (side, i) => { const f = frame(name, i, side); return shot(f.drawn.px.d, CANVAS, f.drawn.part); },
+    ...(cut ? { over: (side, i) => { if (i < cut[0] || i > cut[1] + HANGS) return null; const d = strokeOf(name, i, side, () => { const f = frame(name, i, side), r = viewOf(VIEW[side]).rows[2]; return { z: f.drawn.z, d: f.drawn.px.d, near: (p: V3) => dot(r, p) }; }); return d ? shot(d) : null; }, ...(name.startsWith('tap') ? { path: { at: [cut[0], cut[1]] as const, of: (f: number) => spanOf(name, f) } } : {}) } : {}),
+  };
+};
+/** NOBODY IS MOVED BY A HIT (the owner, 30 December 2026). */
+const STAYS = { shove: 0, throw: 0, high: 0 };
+const stride = (secs: number, k = 1): number => Math.round(PACE * k * secs * 1000) / 1000;
+export const HERO: FirstHero = {
+  hero: 'necromancer', tall: 80, more: { card_side: 3 }, hot: /^(stand|run|roll|struck_[fb])$/,
+  lists: {
+    stand: list('stand', { steady: 1 }), run: list('run', { stride: stride(16 / 30) }), town_stand: list('town_stand', { steady: 1 }), town_run: list('town_run', { stride: stride(24 / 30, 0.55) }),
+    // (one goes from her right to her left, two back again, three nearly all the way round)
+    tap1: list('tap1', { blow: { ...STAYS, way: [0.3, 0.95], hold: 1, chips: 0.9 } }), tap2: list('tap2', { blow: { ...STAYS, way: [0.3, -0.95], hold: 1, chips: 0.9 } }), tap3: list('tap3', { blow: { ...STAYS, way: [0.25, 0.97], hold: 2, chips: 1.4, kick: 2 } }),
+    in1: list('in1'), in2: list('in2'), in3: list('in3'),
+    raise: list('raise'), hold: list('hold'),
+    big_in: list('big_in'), big_1: list('big_1'), big_2: list('big_2'), big_3: list('big_3'), big_walk: list('big_walk', { stride: stride(24 / 30, 0.4) }), big_go: list('big_go'), big_wait: list('big_wait'), big_end: list('big_end'),
+    roll: list('roll'), struck_f: list('struck_f'), struck_b: list('struck_b'), fall: list('fall'),
+    flying: { n: ROUND, fps: 30, one: 'front', shot: (_, i) => shot(flying(i), FLY) }, raven: { n: BEATS, fps: 20, shot: (side, i) => shot(raven(i, side), BIRD) },
+  },
+};

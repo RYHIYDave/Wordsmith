@@ -7,7 +7,7 @@ import { MOVES, boneAt } from './raven_moves';
 import { add, dot, lerp3, mul } from '../skeleton';
 import type { V3 } from '../skeleton';
 
-const AIR: Stuff = { tones: tones('#167fb4', '#22b4d6', '#3fd9e8', '#9df6f2', '#ffffff'), shade: (d) => d.u, glows: true, whole: 1, bold: 1.15, under: 0, takes: 0 };
+export const AIR: Stuff = { tones: tones('#167fb4', '#22b4d6', '#3fd9e8', '#9df6f2', '#ffffff'), shade: (d) => d.u, glows: true, whole: 1, bold: 1.15, under: 0, takes: 0 };
 export const HANGS = 3;
 /** Between which pictures each of her blows cuts, and how broad its stroke is where it is newest (dots): each bigger than the last. */
 export const CUTS: Readonly<Record<string, readonly [number, number, number]>> = { tap1: [9, 11, 24], tap2: [9, 11, 27], tap3: [10, 13, 32], big_go: [6, 8, 30] };
@@ -17,13 +17,14 @@ const clamp = (v: number, a = 0, b = 1): number => Math.max(a, Math.min(b, v)), 
 export function spanOf(m: string, f: number): { root: V3; tip: V3; mid: V3 } { const s = boneAt(m, Math.max(0, f)); return { root: s.s.joint, tip: s.s.tip, mid: lerp3(s.chest, s.neck, 0.5) }; }
 type P3 = [number, number, number];
 /** The trail in picture `i` of a cut that goes from picture `a - 1` to `b`; `broad`: how broad where it is newest, dots. */
-function trail(f: Form, m: string, a: number, b: number, i: number, cam: Cam, no: number, broad: number): void {
+type Span = (f: number) => { root: V3; tip: V3 };
+export function trail(f: Form, m: Span, a: number, b: number, i: number, cam: Cam, no: number, broad: number): void {
   const hangs = HANGS;
   if (i < a || i - b > hangs) return;
   const T = Math.min(i, b), late = clamp((i - b) / (hangs + 0.6)), from = a - 0.9, { right, up, eye } = cam, seen = (p: V3): P3 => [dot(p, right), dot(p, up), dot(p, eye)];
   // (the way of the point as the picture sees it, every two dots one point of it, told from the blade backward)
   const raw: P3[] = [], n = Math.ceil((T - from) * 40);
-  for (let k = 0; k <= n; k++) { const q = seen(spanOf(m, from + ((T - from) * k) / n).tip), l = raw[raw.length - 1]; if (!l || Math.hypot(q[0] - l[0], q[1] - l[1]) > 0.4) raw.push(q); }
+  for (let k = 0; k <= n; k++) { const q = seen(m(from + ((T - from) * k) / n).tip), l = raw[raw.length - 1]; if (!l || Math.hypot(q[0] - l[0], q[1] - l[1]) > 0.4) raw.push(q); }
   const back: P3[] = [raw[raw.length - 1]];
   let need = 2;
   for (let k = raw.length - 1; k > 0; k--) {
@@ -39,7 +40,7 @@ function trail(f: Form, m: string, a: number, b: number, i: number, cam: Cam, no
   // (its inner edge lies inside its bend; where it is straight, toward his fist)
   let bend = 0;
   for (let k = 3; k < N - 3; k++) bend += nor[k - 3][0] * nor[k + 3][1] - nor[k - 3][1] * nor[k + 3][0];
-  const S = spanOf(m, T), h = seen(S.root), e = seen(S.tip), sign = Math.abs(bend) > 0.35 ? Math.sign(bend) : Math.sign(nor[N - 1][0] * (h[0] - e[0]) + nor[N - 1][1] * (h[1] - e[1])) || 1;
+  const S = m(T), h = seen(S.root), e = seen(S.tip), sign = Math.abs(bend) > 0.35 ? Math.sign(bend) : Math.sign(nor[N - 1][0] * (h[0] - e[0]) + nor[N - 1][1] * (h[1] - e[1])) || 1;
   const gone = late ** 1.2 * 0.85, wide = broad * (1 - 0.5 * late) * clamp(0.4 + (N * 2) / 70), W = (k: number): number => { const u = clamp((k - gone) / (1 - gone)), end = clamp(((1 - k) * (N - 1) * 2 + 1.5) / (wide * 0.8)); return wide * u ** 0.75 * Math.sqrt(1 - (1 - end) ** 2); };
   const at = (k: number, v: number): V3 => { const p = pts[k], w = W(k / (N - 1)), o = (v - 0.25) * w, x = p[0] + nor[k][0] * sign * o, y = p[1] + nor[k][1] * sign * o; return add(add(mul(right, x), mul(up, y)), mul(eye, p[2] - 9)); };
   // (its lanes, the outer edge first: how light each is, how far back from the blade it runs: two of them give out sooner, and what is behind is seen between)
@@ -57,7 +58,7 @@ export function strokeOf(name: string, i: number, side: string, her: () => { z: 
   const cut = CUTS[name];
   if (!cut || i < cut[0] || i > cut[1] + HANGS) return null;
   const f = new Form(), cam = camera(SPIN[side], CANVAS.ax, CANVAS.ay, CANVAS.w, CANVAS.h);
-  trail(f, name, cut[0], cut[1], i, cam, 0, cut[2]);
+  trail(f, (v) => spanOf(name, v), cut[0], cut[1], i, cam, 0, cut[2]);
   const p = paint(f, cam, { rim: null }), d = new Uint8ClampedArray(p.px.d), h = her();
   let any = false;
   // (two painters, two measures of nearness: each told by a place of her own)

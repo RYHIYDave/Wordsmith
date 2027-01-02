@@ -150,6 +150,11 @@ func _dead_go(dt: float) -> void:
 		stand("dead%d" % d["id"], f, p)
 
 
+## Whether she is drawn new, the Raven Queen.
+func _raven() -> bool:
+	return kit.h.first != null and kit.h.first.has_method("flies") and kit.h.First.on(kit.h.cls)
+
+
 func stands_now(dt: float) -> void:
 	if Sets.NECRO_NEW:
 		_aloud()
@@ -158,6 +163,11 @@ func stands_now(dt: float) -> void:
 		_new_dead.go(dt)
 	else:
 		_dead_go(dt)
+	# (drawn new: her scythe itself flies, and her ravens with it: first/necromancer.gd)
+	if _raven():
+		for q in kit.h.first.flies():
+			stand(q["key"], q["f"], q["at"], q["up"], Color.WHITE, q["big"])
+		return
 	var W = Sets.get_set("necromancer_anew_wheel" + ("" if _found() == "" else "-" + _found()))
 	for i in kit.wheels.size():
 		var w: Dictionary = kit.wheels[i]

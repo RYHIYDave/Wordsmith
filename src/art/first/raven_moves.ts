@@ -68,6 +68,11 @@ export const MOVES: Record<string, Move> = {
   tap3: move(48, [{ f: 0, p: RIGHT2 }, { f: 4, p: { ...RIGHT2, pz: -8, yaw: -62, twist: -50, lean: 10, hy: -18, ha: -118, hr: 17, hz: 48, sa: -222, se: 27, sr: -180, fold: 0.5, px: 9, wl: 0.4, wr: 0.45 } }, { f: 9, p: COIL3, lead: 0.4 }, { f: 10, p: { sa: -222, ha: -106, hr: 20, fold: 0.22 } }, { f: 11, p: HIT3, lead: 0.4 }, { f: 14, p: OVER3 }, { f: 19, p: ROUND3 }, { f: 25, p: ROUND4 }, { f: 35, p: { ...REST, px: 5, pz: -3, yaw: 14, twist: 8, ha: 34, hr: 24, hz: 38, sa: 70, se: -20, sr: -46, fold: 0.55, lon: 0.9, ls: 57, lfx: -3, lfp: 8, rfx: 12, wl: 0.15, wr: 0.15 } }, { f: 47, p: HOME }], { hit: 11 }, { ...REST, ...RIGHT2 }),
 };
 
+/** Wound up out of her stand, where she taps again late (two and three), or out of the end of the third (one): only the pictures before the blow (godot/scripts/first/necromancer.gd says when). */
+MOVES.in1 = move(10, [{ f: 0, p: ROUND4 }, { f: 4, p: { ...TWO, px: 2, pz: -8, yaw: 12, twist: 8, ha: 30, hr: 22, hz: 40, sa: 96, se: -12, sr: -60, fold: 0.5, wl: 0.3, wr: 0.3 } }, { f: 8, p: { ...COIL1, sa: -20, ha: -60, hr: 20 }, lead: 0.4 }, { f: 9, p: { ...COIL1, sa: -60, ha: -72 } }], {}, { ...REST, ...ROUND4 });
+MOVES.in2 = move(10, [{ f: 0, p: {} }, { f: 4, p: { ...TWO, px: 2, pz: -6, yaw: 20, twist: 22, ha: 20, hr: 23, hz: 38, sa: 84, se: -14, sr: -150, fold: 0.3, rfx: 14, lfx: -4, wl: 0.05, wr: 0.1 } }, { f: 8, p: COIL2, lead: 0.4 }, { f: 9, p: { sa: 200, ha: 84, hr: 20, fold: 0.2 } }]);
+MOVES.in3 = move(11, [{ f: 0, p: {} }, { f: 5, p: { ...TWO, px: 2, pz: -8, yaw: -46, twist: -40, lean: 14, hy: -14, ha: -92, hr: 18, hz: 40, sa: -130, se: -4, sr: -40, fold: 0.3, lfx: 14, rfx: -4, rfy: -10, wl: 0.35, wr: 0.4 } }, { f: 9, p: COIL3, lead: 0.4 }, { f: 10, p: { sa: -222, ha: -106, hr: 20, fold: 0.22 } }]);
+
 // --- STANDING, GOING ------------------------------------------------------------------------------------------------------------------------------
 const TAU = Math.PI * 2, sin = Math.sin, cos = Math.cos;
 /** She stands and breathes, her weight on the left hip, the blade low before her; her head goes a little, slowly. `n` pictures at `fps`, without an end. */

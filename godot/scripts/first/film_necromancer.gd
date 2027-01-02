@@ -1,0 +1,116 @@
+## THE RAVEN QUEEN WHOLE (`--only=firstfilm --of=necromancer --heroesfirst=necromancer`, tools/first/raven_film.sh): first each of her moves alone, close to the eye, a breath between them, from three sides and more;
+## then a crowd with her dead about her; then one large enemy, and the Harvest.
+##   `--act=look`: no film: a picture of every moment of each move (`--every=3`).
+extends "res://scripts/first/film_assassin.gd"
+
+
+func _cut(at: Vector2) -> void:
+	for m in foes_:
+		if is_instance_valid(m):
+			M._monsters.list.erase(m)
+			m.queue_free()
+	foes_ = []
+	h.kit.dead.clear()
+	h.kit.wheels.clear()
+	h.glide = Vector2.ZERO
+	h.world = M._free_near(at)
+	h._place()
+
+
+## The hold at `at`: the scythe levelled, or one drawn up out of the ground.
+func _sends(at: Vector2, secs: float) -> void:
+	h.kit.charges[1] = h.kit.max_charges[1]
+	h.kit.cd[1] = 0.0
+	h.mana = h.max_mana
+	h._turn((at - h.world).normalized())
+	await _play(secs, func(t: float) -> void:
+		_clear()
+		h.auto_dir = Vector2.ZERO
+		h.touch_aim = {0: at, 1: at}
+		if t < 0.02:
+			h.auto_whirl = true)
+	h.touch_aim = {}
+
+
+func _three(small: Array, large: String, room_: Vector2, _taps: int, black: ColorRect, f0: int) -> void:
+	room = room_
+	near = 3.0
+	if M._arg("near") != "":
+		near = float(M._arg("near"))
+	_begin()
+	h.kit._habit = {"t": h.kit._anim_t, "wait": 1e9, "n": ""}
+	var said := func(what: String) -> void: print("FILM %.2f %s" % [(Engine.get_process_frames() - f0) / 30.0, what])
+	var s: String = small[0]
+	var right := _w(1, 0.4)
+	var left := _w(-1, 0.3)
+	var front := _w(0.1, 1)
+	h.world = M._free_near(room)
+	h._place()
+	h._turn(left)
+	await M._wait(0.3)
+	var heard = load("res://scripts/sfx_log.gd").put_on(M, func() -> float: return (Engine.get_process_frames() - f0) / 30.0)
+	black.visible = false
+	said.call("necromancer")
+	# --- EACH MOVE ALONE
+	if M._arg("part") != "crowd":
+		_put(s, left, 2.0, -0.5, 30.0)
+		_put(s, left, 2.1, 0.6, 30.0)
+		await _go(0.8)
+		said.call("reap, toward the left")
+		await _stabs(3, left, 0.9)
+		_cut(room)
+		said.call("reap, toward the right")
+		for a in [-0.8, 0.0, 0.8]:
+			_put(s, right, 2.0, a, 1.3)
+		h._turn(right)
+		await _go(0.25)
+		await _stabs(3, right, 0.5)
+		said.call("they get up")
+		await _go(1.0)
+		said.call("boneburst")
+		for a in [-0.7, 0.3, 1.0]:
+			_put(s, front, 4.4, a, 0.9)
+		await _sends(h.world + front * 4.4, 1.5)
+		said.call("roll")
+		h.auto_roll = h.world + left * 2.0
+		await _play(0.55, func(_t: float) -> void: _clear())
+		await _go(0.5, left)
+		_cut(room + right * 1.2)
+		said.call("harvest")
+		for a in [-1.0, 0.0, 1.0]:
+			_put(s, left, 3.4 + 0.3 * absf(a), a * 1.1, 0.9, 0.2)
+		await _storms(left, 1.9, 1.9)
+	# --- THE CROWD
+	near = 2.0
+	_cut(room)
+	h.look_zoom = near
+	h._cam.zoom = Vector2.ONE * near
+	said.call("crowd")
+	for k in 4:
+		h.kit.raise_at(h.world + Vector2.from_angle(k * 1.6) * 1.4)
+	_crowd(s, 14, 2.8, 5.0, 0.9, 1.4)
+	await _hunts(5.5)
+	await _sends(h.world + left * 3.5, 1.1)
+	said.call("large")
+	_cut(room + _w(-1, -0.3) * 0.8)
+	for k in 5:
+		h.kit.raise_at(h.world + Vector2.from_angle(k * 1.3) * 1.4)
+	var big_ = _comes(large, h.world + _w(1, 0.2) * 5.0, 14.0, 0.9)
+	_crowd(s, 8, 2.8, 4.8, 0.8, 1.4)
+	await _hunts(4.0)
+	said.call("harvest in it")
+	if is_instance_valid(big_) and not big_.dead:
+		var to: Vector2 = (big_.world - h.world).normalized()
+		await _storms(to, 2.3, 2.0)
+	await _hunts(1.5)
+	if is_instance_valid(big_) and not big_.dead:
+		big_.life = minf(big_.life, h.avg_hit(0, 1.0))
+		await _hunts(1.2)
+	await _go(0.6)
+	await _go(0.5, left)
+	await _go(1.2)
+	said.call("end")
+	heard.write(dir + "/sounds.json")
+	black.visible = true
+	await M._wait(0.2)
+	M.get_tree().quit()

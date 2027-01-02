@@ -22,11 +22,12 @@ const FEATHER = ramp('#07070f', '#0d1122', '#16233e', '#17324a', '#1f3b5a', '#2f
 const DOWN = ramp('#07070f', '#0d1122', '#141d34', '#16233e', '#1c3654', '#2b5f78', '#74bcc6');
 const SATIN = ramp('#080814', '#0d0e20', '#141830', '#1e2444', '#2d365e', '#4c5a88', '#9aa8cc');
 const BONE = ramp('#271c36', '#483752', '#77656f', '#a8978f', '#d2c5b2', '#eee5d2', '#fffdf4');
-const STEEL = ramp('#0d1224', '#1a2440', '#324462', '#587490', '#8fabc2', '#cfe2ee', '#ffffff');
-const SHAFT = ramp('#0b0d1a', '#161a2e', '#262c46', '#3c4664', '#5e6c8c', '#92a2bc', '#d4e0ec');
+// (her scythe has inks of its own, a hair beside those of her helm and bracers, so that another scythe she finds colours it alone)
+const STEEL = ramp('#0d1225', '#1a2441', '#324463', '#587491', '#8fabc3', '#cfe2ef', '#fffffe');
+const SHAFT = ramp('#0b0d1b', '#161a2f', '#262c47', '#3c4665', '#5e6c8d', '#92a2bd', '#d4e0ed');
 const HELM = ramp('#07070f', '#1e2a44', '#364a68', '#587490', '#8fabc2', '#cfe2ee', '#ffffff');
 /** The five tones of her steel that another scythe has in its own colours (godot/scripts/first/necromancer.gd). */
-export const STEELS = ['#1a2440', '#324462', '#587490', '#8fabc2', '#cfe2ee'] as const;
+export const STEELS = ['#1a2441', '#324463', '#587491', '#8fabc3', '#cfe2ef'] as const;
 
 let gleam: V3 = [1, 0, 1];
 /** A GREAT FEATHER as it was laid by hand: dark blue black inside, along the edge toward the light a band of teal, its end lighter; the half away from the light nearly black. */
@@ -59,10 +60,17 @@ export interface Around {
 }
 export interface Frame { drawn: Painted; s: Sk }
 
+export function scytheStuffs(c: Clay, view: PaintView): { steel: number; shaft: number } {
+  const R = viewOf(view).rows, over = norm(add(mul(R[0], -0.15), mul(R[1], -1)));
+  gleam = norm(add(mul(R[0], -0.75), mul(R[1], -0.65)));
+  return {
+    steel: c.stuff({ cold: 0, ramp: STEEL, whole: 4, part: 0, airy: true, paint: (d) => { const by = d.tag === 30 ? 5 : d.tag === 3 ? (d.w > 0.62 ? 6 : 5) : d.tag === 2 ? 4 : d.u > 0.88 ? 5 : d.u > 0.7 ? (d.tag % 2 ? 3 : 4) : d.tag % 2 ? 2 : 3, lean = d.v > 0.62 ? 1 : d.v < 0.2 ? -1 : 0; return [clamp(by + (d.tag === 3 ? Math.min(0, lean) : lean), 1, 6)]; } }),
+    shaft: c.stuff({ cold: 0, ramp: SHAFT, whole: 3, bold: 1.5, part: 0, airy: true, paint: (d) => [dot(d.n, over) > -0.3 ? 6 : 4] }),
+  };
+}
 export function build(s: Sk, view: PaintView, around: Around = {}): Clay {
   const R = viewOf(view).rows, c = new Clay(), hang = around.hang ?? hangIn(s.q);
   gleam = norm(add(mul(R[0], -0.75), mul(R[1], -0.65)));
-  const over = norm(add(mul(R[0], -0.15), mul(R[1], -1)));
   const M = {
     vane: c.stuff({ cold: 0.34, ramp: FEATHER, gain: 1.0, lift: -0.03, whole: 5, paint: vaned(1) }),
     down: c.stuff({ cold: 0.34, ramp: DOWN, gain: 1.0, lift: -0.03, whole: 5, paint: vaned(0) }),
@@ -71,9 +79,8 @@ export function build(s: Sk, view: PaintView, around: Around = {}): Clay {
     collar: c.stuff({ cold: 0.3, ramp: DOWN, gain: 0.7, lift: -0.1, whole: 5, most: 2 }),
     satin: c.stuff({ cold: 0.4, reach: 9, ramp: SATIN, gain: 1.18, lift: -0.06, whole: 8, most: 5, paint: (d) => { if (d.tag !== 8 && d.tag !== 9) return 0; const g = dot(d.n, gleam); if (d.tag === 9) return [d.n[2] > 0.3 ? (g > 0.05 ? 5 : 4) : g > 0.35 ? 4 : g > -0.1 ? 3 : g > -0.5 ? 2 : 1]; const lit = g > 0.12 || (g > -0.35 && Math.floor(d.w * RIBS) % 2 === 0); return [clamp((lit ? 4 : 2) + (d.v > 0.5 && lit ? 1 : 0) - (d.lit < 0.3 ? 1 : 0) - (d.u < 0.12 ? 1 : 0), 1, 5)]; } }),
     bone: c.stuff({ cold: 0, ramp: BONE, gain: 1.1, lift: 0.05, whole: 3, bold: 1.7, part: 0, airy: true, paint: (d) => (d.u < 0.16 ? [0, 1] : [clamp((d.u < 0.24 ? 3 : d.u < 0.36 ? 4 : 5) + (d.v > 0.6 ? 1 : d.v < 0.3 ? -2 : 0), 1, 6)]) }),
-    steel: c.stuff({ cold: 0, ramp: STEEL, whole: 4, part: 0, airy: true, paint: (d) => { const by = d.tag === 30 ? 5 : d.tag === 3 ? (d.w > 0.62 ? 6 : 5) : d.tag === 2 ? 4 : d.u > 0.88 ? 5 : d.u > 0.7 ? (d.tag % 2 ? 3 : 4) : d.tag % 2 ? 2 : 3, lean = d.v > 0.62 ? 1 : d.v < 0.2 ? -1 : 0; return [clamp(by + (d.tag === 3 ? Math.min(0, lean) : lean), 1, 6)]; } }),
     helm: c.stuff({ cold: 0, airy: true, ramp: HELM, gain: 0.66, lift: 0.08, whole: 4, least: 2, most: 5, rim: 1, paint: (d) => (d.tag === 9 ? [0] : 0) }),
-    shaft: c.stuff({ cold: 0, ramp: SHAFT, whole: 3, bold: 1.5, part: 0, airy: true, paint: (d) => [dot(d.n, over) > -0.3 ? 6 : 4] }),
+    ...scytheStuffs(c, view),
     hair: c.stuff({ cold: 0.2, ramp: SATIN, gain: 0.5, lift: -0.06, whole: 5, most: 1 }),
     face: 0, skin: skinOf(c), hand: handOf(c), cuff: cuffOf(c),
     eye: c.stuff({ ramp: ramp('#4ad4e8', '#e2ffff'), glows: true, bold: 4, whole: 1, part: 0, paint: (d) => [d.tag] }),
