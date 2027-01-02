@@ -273,7 +273,7 @@ const TEN := ["ERUPTION_SWAP", "THUNDER_SWAP", "BLIGHT_NO_CLOUD", "DEMOLITION_RU
 ## half)
 const TEN_TUNE := {"eruptionEvery": 5, "eruptionBurn": 1.0, "thunderEvery": 4, "demolitionWide": 1.5, "demolitionHard": 1.5,
 	"demolitionWait": 1.2, "berserkHurt": 0.5, "berserkOver": 2, "berserkOverSecs": 5.0, "boneR": 1.5, "boneHit": 0.5,
-	"boneThrow": 0.8, "upheavalEach": 1.0 / 3.0, "fumesFeed": 0.25, "staggerMost": 1.0, "dazeAgain": 0.5}
+	"boneThrow": 0.8, "upheavalEach": 1.0 / 3.0, "fumesFeed": 0.1, "staggerMost": 1.0, "dazeAgain": 0.5}
 ## THE STORY CHAT'S TEXTS HELD FOR THESE (docs/story/meld_texts.md, RULE and FLAG marks; docs/story/word_wording.md, “IN THE GAME”),
 ## by switch: shown while it is on, the old ones while it is off. X filled from the design (Eruption 100, Demolition 50, Fumes 25);
 ## Eruption's front without Heat and Upheaval's behind, the design's lines; Charnel's front, his pick's line.
@@ -793,11 +793,14 @@ const POISON_MOST := 4
 ## POISON IN LINE with the other kinds of damage (his words, 2 Jan 2027: “Poison should stack, so scale it back until it’s in line with
 ## other damage types.  Balance it”). It stacks as it did and grows with Dexterity as it did, but only so far: nearly all of its lead
 ## was Dexterity's (the builds' machine: about in line on a Warrior, near twice the others' on a Ranger). A dose in front comes to at
-## most POISON_TOP of the hit, a cloud behind to at most a quarter more than that a second; the hit's own growth is 0.4 a point (0.6).
+## most POISON_TOP of the hit, a cloud behind to at most CLOUD_TOP a second; the hit's own growth is 0.4 a point (0.6).
 static var POISON_TOP := 45.0
+static var CLOUD_TOP := 32.0
 static var POISON_HIT_GROW := 0.4
 ## (a meld whose own twist feeds its poison: as much of its dose as its row says)
 static var POISON_MELD := {"fumes": 0.4, "blight": 0.667, "frostbite": 0.667, "contagion": 0.667, "snakebit": 0.667, "hornet": 0.667, "rupture": 0.667}
+## (the same of a cloud behind)
+static var POISON_BACK := {"contagion": 0.6}
 
 
 static func poison_part(meld) -> float:
@@ -1842,7 +1845,7 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 		r["orb_chance"] = chance / 100.0
 		lines.append("of Leeching: enemies killed drop a life orb %s of the time." % _pct(chance))
 	if has.call(behind, "poison"):
-		var dose: float = minf(maxf(1.25 * POISON_TOP, 25.0 * rk.call(behind, "poison")), 25.0 * rk.call(behind, "poison") + 0.5 * grows_by.call(behind, "poison")) * poison_part(meld_with(behind, "poison"))
+		var dose: float = minf(maxf(CLOUD_TOP, 25.0 * rk.call(behind, "poison")), 25.0 * rk.call(behind, "poison") + 0.5 * grows_by.call(behind, "poison")) * float(POISON_BACK.get(str(meld_with(behind, "poison")), 1.0))
 		r["cloud"] = dose / 100.0
 		lines.append("of Venom%s: leaves a cloud that poisons for %s of the hit a second." % [rn.call(behind, "poison"), _pct(dose)])
 	if has.call(behind, "volatile"):
