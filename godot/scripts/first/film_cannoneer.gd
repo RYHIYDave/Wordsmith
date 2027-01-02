@@ -18,10 +18,11 @@ var _pics: Array = []
 
 func _still() -> void:
 	super()
-	# (a calm floor: the canyon's sand does not come over him)
-	if M._arg("mended") == "1" and M.prison_anew != null and M.prison_anew.get("_front") != null:
-		M.prison_anew._toll = 9.0
-		M.prison_anew._front = -1.0
+	# (a calm floor: no cloud's shade comes over him)
+	if M._arg("mended") == "1" and M.prison_anew != null and "cloudy" in M.prison_anew:
+		M.prison_anew.cloudy = 1.01
+		M.prison_anew.gloom_every = 0.0
+		M.prison_anew.gloom = 0.0
 	# (slowed for the eye: kept so after a blow has held the game still, fx.gd)
 	if _pace < 1.0 and Engine.time_scale > _pace:
 		Engine.time_scale = _pace
@@ -453,6 +454,19 @@ func _tries() -> void:
 		if t < 0.03:
 			h.auto_roll = h.world + side * 4.0, [Vector2(3.6, 0.5)])
 	await _try("grapeshot", 5.2, taps, [Vector2(3.4, 0.0), Vector2(4.0, 1.2)])
+	# (FINISHER: of his two it is the second that is struck again; each shot and which it was, as the rules tell it)
+	h.loadout.set_level(20, true)
+	h.talents = []
+	h.talents_changed()
+	print("TRY finisher is his: '%s'" % h.loadout.put(0, "front", "finisher"))
+	var fin := []
+	for k in 4:
+		h.kit.blow = k % 2
+		fin.append(h.kit.combo_ends())
+	print("TRY finisher ends his combo at: %s" % [fin])
+	await _try("finisher", 5.2, taps)
+	h.loadout.take(0, "front", 0)
+	_knows(["cnboot", "cnkick", "cngrape", "cnland"])
 	await _try("heavy landing", 2.6, big.bind(0.7, false), [Vector2(-1.4, 0.4)])
 	print("CHECK the whole Cannoneer tried")
 	M.get_tree().quit()
