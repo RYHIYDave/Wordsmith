@@ -47,7 +47,7 @@ OUR PICK: Rookery, Black Flock, Bonegrown; Feather Mantle, Gravedigger's Boots.
 - Near: the Ranger's and the Assassin's rolls carry them; no great blow in the game carries its hero. Low over the floor, no leap.
 
 ### 6. Old Habits (the hook: the dead)
-**Enemies you kill rise and fight for you as before: dead archers shoot 7m, dead brutes hit everyone within 1.5m, up to 3 at once.**
+**Enemies you kill rise and fight for you: dead archers shoot 7m, dead brutes hit everyone within 1.5m, up to 3 at once.**
 - Changes: what rises: the enemy itself, grey and cyan-eyed, for 10 seconds. They still strike when she strikes, for 50%. Elites rise too; bosses do not.
 - One sees: the troll who stood in her way a moment ago walks at her side, with empty cyan eyes.
 - Strong with: Stay a While, Sharp Bones, Full Grave; Reaping behind, Culling. She chooses whom to kill first by whom she wants.
