@@ -290,7 +290,7 @@ const TEN_TEXT := {
 		"behindText": "On hit, gain Might (4.5% increased damage) and Frenzy. On kill, gain Might and Frenzy. Stacks from kills can exceed the maximum by 2."}},
 	"CHARNEL_NEW": {"charnel": {"frontText": "19% increased physical damage, 15% increased AOE, kills reduce all cooldowns by 1 second. Enemies killed burst into bone, hitting enemies within 1.5m for 50% of attack damage and knocking nearby enemies back."}},
 	"UPHEAVAL_AT_MOST": {"upheaval": {"behindText": "On hit, gain Might (4.5% increased damage). At maximum Might, consume all Might to release a Surge around you for 20% of attack damage per stack consumed."}},
-	"FUMES_FEED": {"fumes": {"frontText": "Converts 50% of attack damage to poison damage and 50% to fire damage. 19% increased poison and fire damage, applies Poison (6% to 18% of attack damage) and Burn (22.5% of attack damage). Burning enemies take 10% increased poison damage. Poisoned enemies take 10% increased fire damage."}},
+	"FUMES_FEED": {"fumes": {"frontText": "Converts 50% of attack damage to poison damage and 50% to fire damage. 19% increased poison and fire damage, applies Poison (5% to 14% of attack damage) and Burn (11% of attack damage). Burning enemies take 10% increased poison damage. Poisoned enemies take 10% increased fire damage."}},
 	"HEAVY_STAGGER": {
 		"bedrock": {"frontText": "50% increased damage, 25% reduced action speed, applies Stagger, effects last 50% longer. Stagger lasts 50% longer. Hitting a Staggered or Stunned enemy knocks back enemies within 1.3m.",
 			"behindText": "Leaves Cracked Ground. Effects last 50% longer. Cracked Ground lasts 60 seconds. Every 1.5 seconds, a stone Staggers an enemy within Cracked Ground and deals 30% of attack damage."},
@@ -1863,7 +1863,7 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 		var boom: float = 70.0 + grows_by.call(behind, "volatile")
 		# (POISON IN LINE: Rupture's rune is the softer for the cloud it leaves)
 		if meld_with(behind, "volatile") == "rupture":
-			boom *= 0.7
+			boom *= 0.5
 		r["rune"] = boom / 100.0
 		lines.append("of Ruin: leaves a rune that detonates for %s." % _pct(boom))
 	if has.call(behind, "heavy"):

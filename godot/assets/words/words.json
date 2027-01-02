@@ -646,7 +646,7 @@
    "element": null,
    "about": "Poison and Volatile, melded.",
    "frontText": "Converts attack damage to poison damage. 19% increased poison damage, applies Poison (10% to 30% of attack damage), enemies killed explode for 12% of the enemy's life. Poisoned enemies that die spread Poison to enemies within 2m.",
-   "behindText": "Leaves a Poison Cloud (20% of attack damage per second) and a Volatile Rune. Volatile Rune detonates after 1.3 seconds into a Poison Cloud.",
+   "behindText": "Leaves a Poison Cloud (15% of attack damage per second) and a Volatile Rune. Volatile Rune detonates after 1.3 seconds into a Poison Cloud.",
    "monsterText": "Poisons you for 60% of the monster's damage over 4 seconds, explodes on death for 150% of the monster's damage within 1.8m. On death, leaves a poison cloud within 2m for 5 seconds that deals 30% of the monster's damage per second."
   },
   "siphon": {
@@ -662,8 +662,8 @@
    "attr": "dex",
    "element": null,
    "about": "Leech and Poison, melded.",
-   "frontText": "Converts attack damage to poison damage. 19% increased poison damage, applies Poison (15% to 45% of attack damage), heals 1 life per enemy hit. Your Poison heals you for 30% of the Poison's damage.",
-   "behindText": "Leaves a Poison Cloud (45% of attack damage per second). Kills have a 35% chance to drop a Life Orb. Your Poison heals you for 15% of the Poison's damage. Enemies that die Poisoned heal you for 15% of attack damage.",
+   "frontText": "Converts attack damage to poison damage. 59% increased poison damage, applies Poison (15% to 45% of attack damage), heals 1 life per enemy hit. Your Poison heals you for 30% of the Poison's damage.",
+   "behindText": "Leaves a Poison Cloud (100% of attack damage per second). Kills have a 35% chance to drop a Life Orb. Your Poison heals you for 15% of the Poison's damage. Enemies that die Poisoned heal you for 15% of attack damage.",
    "monsterText": "Heals on hit for 100% of the damage dealt, poisons you for 60% of the monster's damage over 4 seconds. While you are poisoned, your healing is 50% less, and within 6m the monster drains 1 life from you every 0.8 seconds, healing 2."
   },
   "cauterize": {
