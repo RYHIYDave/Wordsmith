@@ -3323,6 +3323,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_heroes.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (a shorter blow still lands on who stands before him: check_short_reach.gd)
+	if _arg("only") == "shortreach":
+		await load("res://scripts/check_short_reach.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (“reduce all cooldowns”, of all twelve: check_cool_by.gd)
 	if _arg("only") == "coolby":
 		await load("res://scripts/check_cool_by.gd").new().run(self, hero, dir)
