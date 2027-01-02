@@ -62,6 +62,7 @@ func run(M, hero, dir: String) -> void:
 		"film": await _some_steps(f, at)
 		"inked": await _inked(f, at)
 		"look": await _looked(f, at)
+		"fight": await _fought(f, at)
 		_: await _show_it(f, at, tag)
 
 
@@ -177,6 +178,49 @@ func _looked(f: int, at: Vector2) -> void:
 
 
 ## No card of the game's own over the picture, and no word that waits for a place (the INVENTORY button is pink while one does).
+## A FIGHT OF THIRTY ON THE PLACE (`--part=fight --at=x,y --kinds=rubbling:18,qgolem:5,carter:7 --name=<file> [--hud=1]`): they stand round him, come at him and are struck; three stills, and how far
+## the middle lightness of each body is from the ground's round its feet.
+func _fought(f: int, at: Vector2) -> void:
+	var name: String = _m._arg("name") if _m._arg("name") != "" else "fight_%02d" % f
+	_m.loot.level = 12
+	_m.loot.derive()
+	_h.loadout.set_level(12, false)
+	_h.unhurt = true
+	_h.world = at
+	_h._place()
+	var mgr = _m._monsters
+	for m in mgr.list.duplicate():
+		if is_instance_valid(m) and not m.boss:
+			mgr.take_off(m)
+	var n := 0
+	var turn := 0
+	for w in _m._arg("kinds").split(",", false):
+		for k in int(w.get_slice(":", 1)):
+			for tries in 60:
+				turn += 1
+				var p: Vector2 = at + Vector2.from_angle(turn * 2.39996) * (1.7 + 0.72 * sqrt(float(turn)))
+				if mgr.clear(p.x, p.y, 0.45) and mgr.horde != null:
+					var m = mgr.horde.one(w.get_slice(":", 0), p, {})
+					if m != null:
+						m.life = 1e6
+						m.max_life = 1e6
+						n += 1
+						break
+	for i in 30:
+		_calm()
+		await _m.get_tree().process_frame
+	for k in 4:
+		_h.auto_attack = true
+		await _m._wait(0.55)
+		_calm()
+		if _m._arg("hud") != "1":
+			_bare()
+		await _m.get_tree().process_frame
+		await _keep("%s_%d" % [name, k])
+	_h.auto_attack = false
+	print("ALLPLACES FIGHT %s: %d round him at %s; draw calls %d" % [name, n, _h.world, int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))])
+
+
 func _calm() -> void:
 	_quiet()
 	if _m._hud != null:

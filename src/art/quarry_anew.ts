@@ -357,7 +357,11 @@ export function ladder(X: number, Y: number, h: number, face: 'x' | 'y', z0 = 0)
   put(V((u, w0, z1) => { const z = z1 - z0, w = (face === 'y' ? w0 : -w0) - 0.42 + z * k; return mn(mx(ab(ab(u) - 0.19) - 0.035, ab(w) - 0.04, z - h), mx(ab(u) - 0.19, ab(w) - 0.03, ab((((z + 0.1) / 0.27) % 1) - 0.5) * 0.27 - 0.03, z - h + 0.1)); }), WOOD, [X - 0.6, Y - 0.6, z0, X + 0.6, Y + 0.6, z0 + h], false);
 }
 /** The cult's shrieking skull, flat, half a unit high: its slanting eyes and its long mouth are what is not there. */
+/** (in the working quarry the cult's cloth is plain: src/art/quarry_cut.ts) */
+let plainCloth = false;
+export const setPlainCloth = (v: boolean): void => { plainCloth = v; };
 const skullOn = (a0: number, z0: number): boolean => {
+  if (plainCloth) return false;
   const a = ab(a0), z = z0;
   if (z > 0.02 ? Math.hypot(a / 0.21, (z - 0.02) / 0.25) > 1 : a > 0.19 + z * 0.24 || z < -0.32) return false;
   if (Math.hypot((a - 0.092) / 0.062, (z - 0.035 + a * 0.35) / 0.072) < 1) return false;

@@ -236,7 +236,7 @@ export function dot(X: number, Y: number, ground: boolean): A.Dot {
   return over ? dark(over) : o;
 }
 export type Q = { name: string; layout: Layout; things: Thing[]; holds: any; boss: any; way: number[][] };
-/** Another look of the same road (`--eyriesnow=1`: eyrie_snow.ts): its skin, its colours, and what more is stood there once the mountain is. */
+/** Another look of the same road (in snow, as the game has it: eyrie_snow.ts): its skin, its colours, and what more is stood there once the mountain is. */
 export type Look = { skin: Skin; paint: () => void; stand: (q: Q) => void };
 export function layLedge(q: Q, look?: Look): Laid {
   deeps = [];

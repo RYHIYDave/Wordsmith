@@ -1960,12 +1960,6 @@ func _ready() -> void:
 	# (EVERY PLACE PAINTED ANEW, off till his yes: places_anew.gd, `--placesanew=all`, or a list of floors, for a run; floors 1 to 5 with their dead,
 	# their cult and their bosses: prison_whole.gd)
 	PrisonWhole.turn_on(self)
-	# (FLOOR 6 A WORKING QUARRY, off till his yes: `--quarrycut=1`: quarry_anew.gd QUARRY_CUT, src/art/quarry_cut.ts)
-	if _arg("quarrycut") != "":
-		load("res://scripts/quarry_anew.gd").QUARRY_CUT = _arg("quarrycut") == "1"
-	# (FLOOR 7 IN SNOW, off till his yes: `--eyriesnow=1`: ledge_anew.gd EYRIE_SNOW, src/art/eyrie_snow.ts)
-	if _arg("eyriesnow") != "":
-		load("res://scripts/ledge_anew.gd").EYRIE_SNOW = _arg("eyriesnow") == "1"
 	# (THE TROLLS' CITY, off: `--chiefjungle=1`: floor 9 is then the Troll Chieftain's hall in the jungle, and he alone in it: jungle/troll_city.gd)
 	if _arg("wholives") != "":
 		WhoLives.ON = _arg("wholives") == "1"

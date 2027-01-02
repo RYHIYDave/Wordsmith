@@ -1,5 +1,5 @@
-// THE UNFINISHED CUT AS A WORKING QUARRY (floor 6, `--quarrycut=1`, off: godot/scripts/quarry_anew.gd): one stands IN the cut. The map, the things on it and he in his wall
-// are quarry_anew.ts's; this file says how the stone stands round them. Baked by tools/godot_solid.ts (place `quarrycut`).
+// THE UNFINISHED CUT AS A WORKING QUARRY (floor 6, godot/scripts/quarry_anew.gd): one stands IN the cut. The map, the things on it and he in his wall
+// are quarry_anew.ts's; this file says how the stone stands round them. Baked by tools/godot_solid.ts (place `quarry`); where men work in it: tools/quarry_plan.ts.
 //   THE LAND: up the screen from a floor the rock rises in great sawn steps, each man high to twice man high; down the screen the cut goes on: one dry step, then steps
 //     under still green water, clear at the edge, lost in the dark farther out. All of it right angles, on a lattice of LAT tiles: no stair of small corners.
 //   THE RAW ROCK stands over the sawn steps and between them (`rawNear`): the mountain that is being cut, in broken blocks as the golems are made of, moss and firs on it. Its
@@ -38,7 +38,7 @@ const LAT = 4, E = 4;
 export const RISE = [1.75, 4.05, 6.55], FALLS = [-0.85, -2.1, -3.25, -4.7, -6.4], SEA = -1.62;
 type Band = { hi: number; m: Uint8Array; d: Float32Array };
 /** Where the rock is as it grew: 0 sawn, 1 raw behind the first step, 2 raw from the floor up, 3 (at the water) raw down into it; how far inside such a piece a spot is. */
-let raw: Uint8Array = new Uint8Array(0), rawIn: Float32Array = new Float32Array(0), rawTop: Float32Array = new Float32Array(0), rawCap: Float32Array = new Float32Array(0);
+let raw: Uint8Array = new Uint8Array(0), rawIn: Float32Array = new Float32Array(0), rawTop: Float32Array = new Float32Array(0), off: Float32Array = new Float32Array(0), rawCap: Float32Array = new Float32Array(0);
 let bands: Band[] = [], top: Int8Array, gw = 0, gh = 0, wet: Uint8Array, foot: Float32Array, boss: number[] = [0, 0], perch: number[] = [0, 0];
 type Rect = { x0: number; y0: number; x1: number; y1: number; r: number };
 /** The rectangle of a field cut up at right angles that a spot is in: none longer than `most`, none shorter than `least`. */
@@ -53,14 +53,18 @@ export function piece(x: number, y: number, fw: number, fh: number, most: number
   }
   return { x0, y0, x1, y1, r: h2(Math.round(x0 * 4), Math.round(y0 * 4), seed + 31) };
 }
-const inHall = (x: number, y: number): boolean => Math.hypot((x - boss[0]) * 0.94, y - boss[1]) < 5 || Math.hypot(x - perch[0], y - perch[1]) < 11;
-/** The floor gone on to the lattice. */
-function laid(L: Layout): void {
+const inHall = (x: number, y: number): boolean => Math.hypot((x - boss[0]) * 0.94, y - boss[1]) < 19 || Math.hypot(x - perch[0], y - perch[1]) < 15;
+/** HIS HALL keeps the map's own round shape, its rough wall at its foot all round; everywhere else the floor goes on to the lattice. */
+export const HALL = 15.5;
+const hallOwn = (x: number, y: number): boolean => Math.hypot(x - boss[0], y - boss[1] + 0.8) < HALL;
+/** The floor gone on to the lattice; the pools cut into it (`P`: x0, y0, x1, y1, on the lattice). */
+function laid(L: Layout, P: number[][]): void {
   const T = L.tiles.slice();
   for (let j = 0; j < L.h; j += LAT) for (let i = 0; i < L.w; i += LAT) {
     let any = false;
     for (let b = 0; b < LAT; b++) for (let a = 0; a < LAT; a++) if (i + a < L.w && j + b < L.h && T[(j + b) * L.w + i + a] === 1) any = true;
-    if (any) for (let b = 0; b < LAT; b++) for (let a = 0; a < LAT; a++) if (i + a < L.w && j + b < L.h) { const c = (j + b) * L.w + i + a; L.tiles[c] = 1; L.cut[c] = 0; }
+    if (P.some((q) => i >= q[0] && i < q[2] && j >= q[1] && j < q[3])) any = false;
+    for (let b = 0; b < LAT; b++) for (let a = 0; a < LAT; a++) if (i + a < L.w && j + b < L.h) { const c = (j + b) * L.w + i + a; L.tiles[c] = any && (T[c] === 1 || !hallOwn(i + a + 0.5, j + b + 0.5)) ? 1 : 0; L.cut[c] = 0; }
   }
 }
 /** Distance (by the longer side) to the nearest cell that is `on`, in cells, to 80. */
@@ -71,15 +75,21 @@ function far(m: Uint8Array, on: number): Float32Array {
   for (let j = H - 2; j >= 0; j--) for (let c = j * W + W - 2; c > j * W; c--) if (o[c]) o[c] = mn(o[c], 1 + mn(o[c + 1], o[c + W], o[c + W - 1], o[c + W + 1]));
   return o;
 }
+/** WHAT A PIECE OF THE LATTICE IS: 1 floor, 2 rock that stands up (the floor lies down the screen from it and nobody is hidden), 3 the cut going on down into the water, 0 never seen. */
+export function kindOf(i: number, j: number, pools: number[][]): number {
+  for (let b = 0; b < LAT; b++) for (let a = 0; a < LAT; a++) if (A.isFloor(i + a, j + b)) return 1;
+  if (pools.some((q) => i >= q[0] && i < q[2] && j >= q[1] && j < q[3])) return 3;
+  const x = i + LAT / 2, y = j + LAT / 2, kf = G.sight(x, y, 1, 20), kb = G.sight(x, y, -1, 24);
+  return kf < 15 && (kf < 3 ? kb > 13 : kf < kb * 0.3) ? 2 : kb < 24 || G.fromFloor(x, y) < 15 ? 3 : 0;
+}
 /** Every quarter of a tile told how high it stands, then for each height how far off its edge is. */
-function hew(sawnAt: number[][] | undefined, brokenAt: number[][] | undefined): void {
+function hew(sawnAt: number[][], brokenAt: number[][], clean: number[][], pools: number[][]): void {
   const within = (b: number[][], x: number, y: number): boolean => b.some((q) => x > q[0] && y > q[1] && x < q[2] && y < q[3]);
   gw = A.W * E; gh = A.H * E;
   const N = gw * gh, kind = new Uint8Array(N), cap = new Float32Array(N).fill(99); // (0 nothing, 1 floor, 2 up, 3 down)
   for (let j = 0; j < A.H; j += LAT) for (let i = 0; i < A.W; i += LAT) {
-    const x = i + LAT / 2, y = j + LAT / 2, floor = A.isFloor(i, j), kf = floor ? 0 : G.sight(x, y, 1, 20), kb = floor ? 0 : G.sight(x, y, -1, 24);
-    const k = floor ? 1 : kf < 15 && (kf < 3 ? kb > 13 : kf < kb * 0.3) ? 2 : kb < 19 || G.fromFloor(x, y) < 9 ? 3 : 0;
-    for (let b = 0; b < LAT * E; b++) for (let a = 0; a < LAT * E; a++) { const p = i * E + a, q = j * E + b; if (p < gw && q < gh) kind[q * gw + p] = k; }
+    const k = kindOf(i, j, pools);
+    for (let b = 0; b < LAT * E; b++) for (let a = 0; a < LAT * E; a++) { const p = i * E + a, q = j * E + b; if (p < gw && q < gh) kind[q * gw + p] = k !== 1 ? k : A.isFloor(Math.floor(p / E), Math.floor(q / E)) ? 1 : 2; }
   }
   for (let j = 2; j < gh - 2; j += 4) for (let i = 2; i < gw - 2; i += 4) if (kind[j * gw + i] === 2) {
     const c = G.highest(G.sight((i + 0.5) / E, (j + 0.5) / E, -1, 16));
@@ -87,7 +97,7 @@ function hew(sawnAt: number[][] | undefined, brokenAt: number[][] | undefined): 
   }
   const up = kind.map((k) => (k === 2 ? 1 : 0)), floor = kind.map((k) => (k === 1 ? 1 : 0)), fromUp = far(up, 0), fromFloor = far(floor, 1);
   const z = new Float32Array(N).fill(-99);
-  raw = new Uint8Array(N); rawCap = cap;
+  raw = new Uint8Array(N); rawCap = cap; off = fromFloor.map((v) => (v - 0.5) / E);
   for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) {
     const c = j * gw + i, x = (i + 0.5) / E, y = (j + 0.5) / E;
     if (kind[c] === 1) { z[c] = 0; continue; }
@@ -95,10 +105,11 @@ function hew(sawnAt: number[][] | undefined, brokenAt: number[][] | undefined): 
       const D = fromUp[c] / E, R = piece(x, y, 12, 12, 9, 5, 301), T = piece(x, y, 12, 12, 8, 4, 331), P = piece(x, y, 6, 6, 3, 1.5, 351);
       const a = 2 + Math.floor(R.r * 5) / 4, b = a + 2.25 + Math.floor(T.r * 5) / 4;
       // (sawn where men have worked: some pieces of the wall; over the first step and to either side of it the rock stands as it grew)
-      const W = piece(x, y, 14, 14, 10, 6, 371), cut = sawnAt ? within(sawnAt, x, y) : W.r < 0.55;
-      if (!cut && cap[c] > 1.6) { raw[c] = 2; z[c] = 0; continue; }
+      const W = piece(x, y, 14, 14, 10, 6, 371), cut = !inHall(x, y) && (within(sawnAt, x, y) || W.r < 0.5);
+      if (hallOwn(x, y) && cap[c] < 1.6) cap[c] = 1.2 + 0.4 * noise(x * 0.5, y * 0.5, 385);
+      if (!cut && (cap[c] > 1.6 || hallOwn(x, y))) { raw[c] = 2; z[c] = 0; continue; }
       let k = D > b ? 2 : D > a ? 1 : 0;
-      if ((k || D > a - 0.75) && (sawnAt || T.r < 0.8) && cap[c] > RISE[0] + 1.4) { raw[c] = 1; z[c] = RISE[0]; continue; }
+      if ((k || D > a - 0.75) && T.r < 0.72 && cap[c] > RISE[0] + 1.4) { raw[c] = 1; z[c] = RISE[0]; continue; }
       while (k > 0 && RISE[k] > cap[c]) k--;
       let h = RISE[k];
       // (here and there a piece of a step is taken out already, half as deep as the step)
@@ -109,7 +120,7 @@ function hew(sawnAt: number[][] | undefined, brokenAt: number[][] | undefined): 
     }
     if (kind[c] === 3) {
       const D = fromFloor[c] / E, R = piece(x, y, 12, 12, 9, 5, 311), a = 1.25 + Math.floor(R.r * 3) / 4, w = 1 + Math.floor(h2(Math.round(R.x0), Math.round(R.y0), 312) * 4) / 4;
-      if (brokenAt ? within(brokenAt, x, y) : h2(Math.round(R.x0), Math.round(R.y0), 313) < 0.35) { raw[c] = 3; z[c] = FALLS[4]; continue; }
+      if (!within(clean, x, y) && (within(brokenAt, x, y) || h2(Math.round(R.x0), Math.round(R.y0), 313) < 0.3)) { raw[c] = 3; z[c] = FALLS[4]; continue; }
       // (each piece was cut as deep as somebody needed: no two steps lie alike, some stand out into the next, and farther out they are lost)
       const P = piece(x, y, 6, 6, 3.25, 1.25, 361), D1 = D - (P.r - 0.5) * 1.5, off = -Math.floor(h2(Math.round(P.x0 * 4), Math.round(P.y0 * 4), 362) * 4) * 0.2;
       z[c] = D1 <= a ? FALLS[0] + (D > 0.8 ? off * 0.5 : 0) : D1 <= a + w ? FALLS[1] + off * 0.6 : D1 <= a + w + 1.5 ? FALLS[2] + off : D1 <= a + w + 3.5 ? FALLS[3] + off : FALLS[4];
@@ -132,7 +143,7 @@ function hew(sawnAt: number[][] | undefined, brokenAt: number[][] | undefined): 
   // (how high it can be round a spot: a line over that need not ask after its blocks)
   {
     const H = new Float32Array(N).fill(-9);
-    for (let c = 0; c < N; c++) if (raw[c]) H[c] = rawHigh((c % gw + 0.5) / E, (Math.floor(c / gw) + 0.5) / E, raw[c], cap[c], rawIn[c]) + 0.85;
+    for (let c = 0; c < N; c++) if (raw[c]) H[c] = rawHigh((c % gw + 0.5) / E, (Math.floor(c / gw) + 0.5) / E, raw[c], cap[c], raw[c] === 3 ? off[c] : rawIn[c]) + 0.85;
     rawTop = H;
     for (const w of [1, gw]) { const T = rawTop; rawTop = new Float32Array(N).fill(-9); for (let c = 6 * w; c < N - 6 * w; c++) { let m = -9; for (let k = -6; k <= 6; k++) m = mx(m, T[c + k * w]); rawTop[c] = m; } }
   }
@@ -163,12 +174,12 @@ function rawBase(x: number, y: number, z: number): number {
   let k = raw[c], q = c;
   if (!k) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) for (const n of [2, 4, 6]) { const p = c + a * n + b * n * gw; if (!k && raw[p]) (k = raw[p]), (q = p); }
   if (!k) return mx(0.5, -D);
-  return mx((k === 3 ? 0.05 : 0.32) - D, (z - rawHigh(x, y, k, rawCap[q], D)) * 0.75);
+  return mx((k === 3 ? 0.05 : 0.32) - D, (z - rawHigh(x, y, k, rawCap[q], k === 3 ? at(off, x, y) : D)) * 0.75);
 }
-/** How high the plain shape stands. */
+/** How high the plain shape stands (`D`: how deep in its piece; of the broken side of the water, how far off the floor: it goes down from there and does not rise again). */
 function rawHigh(x: number, y: number, k: number, cap: number, D: number): number {
   const n = noise(x * 0.33, y * 0.33, 381), m = noise(x * 0.9, y * 0.9, 382);
-  return k === 3 ? -0.2 - mx(0, D) * (0.5 + 0.5 * n) - m * 0.6 : mn(cap - 0.5, 7.6, (k === 1 ? RISE[0] : 0) + 0.7 + mx(0, D) * (1.1 + 1.1 * n) + (m - 0.4) * 1.5);
+  return k === 3 ? -0.15 - mx(0, D) * (0.42 + 0.55 * n) - m * 0.7 : mn(cap - 0.5, 7.6, (k === 1 ? RISE[0] : 0) + 0.7 + mx(0, D) * (1.1 + 1.1 * n) + (m - 0.4) * 1.5);
 }
 const seeds = new Map<number, Float64Array>(), single = new Map<number, number[]>();
 function seedOf(p: number, q: number, t: number): number[] {
@@ -212,18 +223,36 @@ function rawNear(x: number, y: number, z: number): number {
 /** Boxes taken out of the rock: where a block was half got out. */
 let cuts: number[][] = [];
 export const heightAt = (x: number, y: number): number => { const c = cell(x, y); return c < 0 || top[c] < 0 ? -99 : bands[top[c]].hi; };
+/** How far a spot surely is from any edge, from raw rock and from his hole (0: near one, or not known). */
+let calm = new Float32Array(0);
+function calmed(): void {
+  const N = gw * gh, m = new Uint8Array(N);
+  for (let c = gw + 1; c < N - gw - 1; c++) if (top[c] < 0 || top[c] !== top[c + 1] || top[c] !== top[c - 1] || top[c] !== top[c + gw] || top[c] !== top[c - gw] || raw[c]) m[c] = 1;
+  for (const b of cuts) for (let j = Math.floor(b[1] * E) - 1; j <= b[4] * E + 1; j++) for (let i = Math.floor(b[0] * E) - 1; i <= b[3] * E + 1; i++) m[j * gw + i] = 1;
+  for (let j = Math.floor((perch[1] - 5) * E); j < (perch[1] + 5) * E; j++) for (let i = Math.floor((perch[0] - 5) * E); i < (perch[0] + 5) * E; i++) if (j > 0 && i > 0) m[j * gw + i] = 1;
+  // (raw rock swells out past its piece: a tile and more is kept from it)
+  const d = far(m, 1), r = far(raw.map((k) => (k ? 1 : 0)), 1);
+  calm = d.map((v, c) => mx(0, mn((v - 1.5) / E, (r[c] - 1) / E - 1.3, 4)));
+}
 /** How far inside its own step's edge a spot lies. */
 const rimAt = (x: number, y: number): number => { const c = cell(x, y); return c < 0 || top[c] < 0 ? 9 : -edgeOf(bands[top[c]], x, y); };
 /** How far off what stands higher than here is. */
 const backAt = (x: number, y: number): number => { const c = cell(x, y); return c < 0 || top[c] < 0 || top[c] + 1 >= bands.length ? 9 : at(bands[top[c] + 1].d, x, y); };
 const near: F3 = (x, y, z) => {
-  if (cell(x, y) < 0) return 0.9;
+  const c0 = cell(x, y);
+  if (c0 < 0) return 0.9;
+  // (out on the level, far from every edge: nothing but what lies under it)
+  const q = calm[c0];
+  if (q > 0.5) { const h = z - bands[top[c0]].hi; return h < q ? h : q; }
   let d = 9;
   for (let n = bands.length - 1; n >= 0; n--) { const h = z - bands[n].hi; if (h >= d) break; const t = mx(edgeOf(bands[n], x, y), h); if (t < d) d = t; }
   { const e = rawNear(x, y, z); if (e < d) d = e; }
   for (const b of cuts) d = mx(d, -mx(b[0] - x, x - b[3], b[1] - y, y - b[4], b[2] - z, z - b[5]));
+  // (the hole he leaves in his wall)
+  if (holed && ab(x - perch[0]) < 5 && ab(y - perch[1]) < 5 && z > 0.02 && z < 8.4) d = mx(d, -Q.hole(x, y, z));
   return mx(d, A.FOOT - z);
 };
+let holed = true;
 const landAt = (i: number, j: number): boolean => { const c = cell(i + 0.5, j + 0.5); return c >= 0 && (top[c] >= 0 || raw[c] > 0); };
 
 // --- how it is worked ---
@@ -301,6 +330,8 @@ function rawSkin(x: number, y: number, z: number, nz: number, right: boolean): v
 function stoneSkin(x: number, y: number, z: number, _u: number, nx: number, ny: number, nz: number, what: number): void {
   const land = what === 4, b = !land;
   if (land) S.m = LIME;
+  // (inside the hole he leaves: fresh broken stone, in its own shade)
+  if (land && z > 0.05 && ab(x - perch[0]) < 4.2 && y < perch[1] + 1 && y > perch[1] - 4.3 && Q.hole(x, y, z) < 0.12) { S.m = HARD; S.v = y < perch[1] - 2.85 ? 3.2 + (h2(Math.floor(x * 1.6), Math.floor(z * 1.7), 386) - 0.5) * 1.2 : nx > 0.5 ? 2.4 : 1.2; return; }
   if (land && ab(z) > 0.04) { const e = rawNear(x, y, z); if (ab(e) < 0.03) return rawSkin(x, y, z, nz, nx > 0.5 || (nx > 0 && ny < 0.3)); }
   if (nz > 0.7) {
     if (land && ab(z) < 0.05) return floorSkin(x, y);
@@ -358,27 +389,22 @@ function seaDot(x: number, y: number, under: { m: number; tone: number; deep: nu
   if (c < 0 || !wet[c]) return 0;
   const edge = near(x, y, SEA), put = (m: number, v: number): number => A.rowOf(m) + mx(0, mn(8, Math.round(v)));
   if (edge < 0.03) return put(WATER, shade ? 4 : 7);
-  const deep = under ? under.deep : 9, line = !shade && glints(x * 0.8 + y * 0.1, (x + y) * 0.9), rg = ringAt(x, y);
+  const deep = under ? under.deep : 9, line = !shade && glints(x * 0.8 + y * 0.1, (x + y) * 0.9);
   // what stands over it is seen in it upside down, the sky where nothing does; the deeper the water the more
   const sky = noise((x - y) * 0.13, (x + y) * 0.36, 451), seen = mirror >= 0 ? mirror : sky > 0.5 ? 6.6 : 5.6;
-  if (rg > 0.5) return put(WATER, shade ? 4.6 : 6);
   if (deep < 0.75) return put(SHOAL, under!.tone * 0.8 + seen * 0.2 + (line ? 1 : 0) - (shade ? 0.4 : 0));
   if (deep < 1.7) return put(SUNK, under!.tone * 0.72 + seen * 0.24 + (line ? 1 : 0));
   // farther down the steps are only guessed, then nothing
   const lost = mn(1, (deep - 1.7) / 2.2), v = (2.5 + ((under?.tone ?? 3) - 4) * 0.42) * (1 - lost) + 1.0 * lost + (seen - 3) * 0.42 - (shade ? 0.8 : 0);
   return put(WATER, v);
 }
-/** Two or three slow rings, where drops fall from what hangs over it. */
+/** Where drops fall from what hangs over it: their rings are godot's own to draw (quarry_anew.gd `_draw_rings`). */
 let drips: number[][] = [];
-function ringAt(x: number, y: number): number {
-  for (const [X, Y] of drips) { const r = Math.hypot(x - X, y - Y), a = Math.atan2(y - Y, x - X); if (r < 2.4) for (const [R, w] of [[0.62, 0.045], [1.25, 0.04], [2.05, 0.032]]) if (ab(r - R - 0.03 * Math.sin(a * 3 + X)) < w && noise(a * 1.6 + R * 7, R, 453) > 0.3) return 1; }
-  return 0;
-}
 /** (and what they do to the pictures in it) */
 const swell = (x: number, y: number): number => { let q = 0; for (const [X, Y] of drips) { const r = Math.hypot(x - X, y - Y); if (r < 2.6) q += Math.sin(r * 9.5) * (1 - r / 2.6) * 1.6; } return q; };
 const SKIN: Skin = {
-  water: Q.MILK, mist: Q.MIST, floor: floorSkin, stone: stoneSkin, worked: [LIME, LIME, HARD], other: Q.otherSkin, ripple: swell, sky: (x, y) => (noise((x - y) * 0.5, (x + y) * 1.6, 454) > 0.6 ? 6 : 5), land: near, landAt, whole: true, crisp: true, fine: true,
-  within: (x, y) => !inHall(x, y), sea: { z: SEA, dot: seaDot },
+  water: Q.MILK, mist: Q.MIST, floor: floorSkin, stone: stoneSkin, worked: [LIME, LIME, HARD], other: Q.otherSkin, ripple: swell, sky: (x, y) => (noise((x - y) * 0.5, (x + y) * 1.6, 454) > 0.6 ? 3.8 : 3), land: near, landAt, whole: true, crisp: true, fine: true,
+  sea: { z: SEA, dot: seaDot },
 };
 
 // --- what stands on it ---
@@ -443,21 +469,11 @@ export function planks(X: number, Y: number, z0: number, along: 'x' | 'y', half:
   put(V((u, w, z1) => mx(ab(w - 0.3) - 0.024, ab(z1 - z0 - h - 0.62 + 0.07 * (1 - (((((u + 20) / 1.5) % 1) - 0.5) * 2) ** 2)) - 0.024, ab(u) - half)), ROPE, area(X, Y, along, half, 0.34, z0 + h + 0.4, z0 + h + 0.7), true, d + 0.01, id);
 }
 /** What stands where in the place that is shown (by laying: hoists, blocks, sledges, plank ways, ladders). */
-type Show = { /** (only so far round this place is anything strewn: till the whole level is laid) */ around: number[]; /** (x0, y0, x1, y1: where the rock is sawn, and where it goes down broken into the water; without these a rule of its own says it) */ sawnAt: number[][]; brokenAt: number[][]; rows: number[][]; beds: number[][]; puddles: number[][]; drips: number[][]; firs: number[][]; sunk: number[][]; hoists: Parameters<typeof hoist>[]; sawn: Parameters<typeof sawn>[]; sledges: Parameters<typeof sledge>[]; planks: Parameters<typeof planks>[]; ladders: Parameters<typeof Q.ladder>[]; gone: number[][]; /** (a block half got out of the wall: the box it came from; its middle, how large, how far it is turned) */ cuts: number[][]; loose: number[][] };
-const SHOWS: Record<string, Show> = {
-  floor6v3_n1: {
-    hoists: [[75.6, 38.45, 0, 5.4, -0.05, 1, 4.9, 0.3, true], [55.6, 49.2, 0, 3.75, 0.9, -0.5, 2.9, 0.85, true]],
-    sawn: [[60.4, 41.7, 0, 'x', 1.0, 0.55, 0.46, true], [55.2, 41.3, 0, 'x', 0.85, 0.6, 0.45, false], [55.0, 41.25, 0.9, 'x', 0.7, 0.5, 0.36, false], [57.4, 41.2, 0, 'y', 0.6, 0.5, 0.42, false]],
-    sledges: [[67.5, 51.2, 0, 'y', true]],
-    planks: [[78.6, 40.75, -0.85, 'x', 2.25, 0.85]], ladders: [[64.3, 40.02, 2.15, 'y']], gone: [],
-    around: [68, 44, 26], sawnAt: [[58.5, 36.5, 68, 40]], brokenAt: [[66, 47.5, 76.5, 70]],
-    rows: [[58.6, 50.6, 62.2, 50.6, 0, 7], [61.9, 39.15, 64.9, 39.15, 1.75, 6]],
-    beds: [[62.5, 47.25, 64.5, 48.75], [70.0, 44.0, 71.25, 46.0]], puddles: [[69.6, 39.9, 0.95, 0.6]], drips: [[75.35, 43.35]],
-    firs: [[67.2, 36.0, 1.25], [67.2, 34.5, 1.5], [65.6, 35.2, 1.0]],
-    sunk: [[79.1, 44.7, -1.5, 1.0, 0.62, 0.5, 2.55, 0.62], [77.2, 47.2, -2.75, 0.9, 0.6, 0.45, 0.9, 0.08], [80.0, 49.0, -3.3, 0.8, 0.65, 0.5, 0.25, -0.12]],
-    cuts: [[65.3, 38.8, 0.92, 67.05, 40.2, 1.9]], loose: [[66.16, 39.66, 0.93, 0.8, 0.62, 0.4, 0.07]],
-  },
-};
+export type Show = { /** (x0, y0, x1, y1, on the lattice: water cut into the floor) */ pools: number[][]; /** (x0, y0, x1, y1: where the rock is sawn for certain, where the cut goes down broken into the water, where for certain not) */ sawnAt: number[][]; brokenAt: number[][]; clean: number[][];
+  rows: number[][]; beds: number[][]; puddles: number[][]; drips: number[][]; firs: number[][]; sunk: number[][]; hoists: Parameters<typeof hoist>[]; sawn: Parameters<typeof sawn>[]; sledges: Parameters<typeof sledge>[]; planks: Parameters<typeof planks>[]; ladders: [number, number, number, 'x' | 'y'][]; cuts: number[][]; loose: number[][];
+  /** (what of the map's own things is not set there any more; the tiles nobody can stand on for what stands there now) */ gone: number[][]; held: number[][] };
+/** (the plan of a laying, tools/quarry_plan.ts makes it: tools/quarry_cut.json) */
+export type Plan = Show;
 
 // --- a laying ---
 export let BEAM: RGB[] = [];
@@ -468,30 +484,37 @@ function smooth(P: number[][]): number[][] {
   for (let n = 0; n < 3; n++) { const o = [L[0]]; for (let i = 1; i < L.length; i++) { const a = L[i - 1], b = L[i]; o.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]); } o.push(L[L.length - 1]); L = o; }
   return L;
 }
-export function layCut(q: Parameters<typeof Q.layQuarry>[0]): Laid {
-  paint();
+type Asked = Parameters<typeof Q.layQuarry>[0];
+/** The map with the floor gone on to the lattice, its pools cut, the stronghold's own room left out (it is a painting of its own); the world begun with it. */
+export function survey(q: Pick<Asked, 'layout' | 'holds' | 'boss'>, pools: number[][]): Layout {
   const L = { ...q.layout, tiles: q.layout.tiles.slice(), cut: q.layout.cut.slice() } as Layout;
   for (let i = 0; i < L.tiles.length; i++) if (L.tiles[i] !== 1) L.tiles[i] = 0;
-  const h = q.holds.holds[0], inside = h.inside, way = h.way;
+  const { inside, way } = q.holds.holds[0];
   for (let j = 0; j < L.h; j++) for (let i = 0; i < L.w; i++) if (i >= inside.x - 3 && i <= inside.x + inside.w + 3 && j >= inside.y - 6 && j <= way.y + way.h + 3) { L.tiles[j * L.w + i] = 0; L.cut[j * L.w + i] = 0; }
   perch = [q.boss.perch.x, q.boss.perch.y]; boss = [(q.layout as any).boss.x, (q.layout as any).boss.y + 0.8]; Q.setPerch(perch);
-  laid(L);
+  laid(L, pools);
   A.begin(L, SKIN, 2, undefined, () => [0, false]);
   G.measure();
-  const O = SHOWS[q.name];
-  rows = O?.rows ?? []; beds = O?.beds ?? []; puddles = O?.puddles ?? []; drips = O?.drips ?? []; cuts = O?.cuts ?? []; tracks = [];
-  chips = [...(O?.sawn ?? []).filter((a) => a[2] === 0).map((a) => (a[3] === 'x' ? [a[0], a[1], a[4], a[5]] : [a[0], a[1], a[5], a[4]])), ...q.things.filter((t) => /^(block|stacked)/.test(t.what)).map((t) => [t.x, t.y, 0.4, 0.4])];
-  hew(O?.sawnAt, O?.brokenAt);
+  return L;
+}
+export function layCut(q: Asked & { plan: Show }): Laid {
+  paint(); Q.setPlainCloth(true);
+  const O = q.plan, h = q.holds.holds[0];
+  const L = survey(q, O.pools);
+  rows = O.rows; beds = O.beds; puddles = O.puddles; drips = O.drips; cuts = O.cuts; tracks = [];
+  chips = [...O.sawn.filter((a) => a[2] === 0).map((a) => (a[3] === 'x' ? [a[0], a[1], a[4], a[5]] : [a[0], a[1], a[5], a[4]])), ...q.things.filter((t) => /^(block|stacked)/.test(t.what)).map((t) => [t.x, t.y, 0.4, 0.4])];
+  hew(O.sawnAt, O.brokenAt, O.clean, O.pools);
+  calmed();
   const line = smooth(q.way);
   for (let i = 1; i < line.length; i++) { const p = [...line[i - 1], ...line[i]]; for (let j = Math.floor(mn(p[1], p[3]) - 1); j <= mx(p[1], p[3]) + 1; j++) for (let k = Math.floor(mn(p[0], p[2]) - 1); k <= mx(p[0], p[2]) + 1; k++) (tracks[j * A.W + k] ??= []).push(p); }
-  const W0 = SHOWS[q.name], gone = (t: { x: number; y: number }): boolean => !!W0?.gone.some((g) => Math.hypot(g[0] - t.x, g[1] - t.y) < 0.3);
+  const W0 = O, gone = (t: { x: number; y: number }): boolean => W0.gone.some((g) => Math.hypot(g[0] - t.x, g[1] - t.y) < 0.3);
   for (const t of q.things) if (!gone(t) && !['crane', 'sledge'].includes(t.what)) Q.whole(() => Q.thing(t as Thing));
-  for (const a of W0?.hoists ?? []) hoist(...a);
-  for (const a of W0?.sawn ?? []) sawn(...a);
-  for (const a of W0?.sledges ?? []) sledge(...a);
-  for (const a of W0?.planks ?? []) planks(...a);
-  for (const a of W0?.ladders ?? []) Q.ladder(...a);
-  for (const [X, Y, z0, a, b, c, t] of W0?.loose ?? []) {
+  for (const a of W0.hoists ?? []) hoist(...a);
+  for (const a of W0.sawn ?? []) sawn(...a);
+  for (const a of W0.sledges ?? []) sledge(...a);
+  for (const a of W0.planks ?? []) planks(...a);
+  for (const a of W0.ladders ?? []) Q.ladder(...a);
+  for (const [X, Y, z0, a, b, c, t] of W0.loose ?? []) {
     const co = Math.cos(t), si = Math.sin(t);
     A.add({ f: (x, y, z) => { const u = (x - X) * co + (y - Y) * si, w = -(x - X) * si + (y - Y) * co; return mx(ab(u) - a, ab(w) - b, ab(z - z0 - c) - c); }, m: LIME, box: [X - a - 0.1, Y - b - 0.1, z0, X + a + 0.1, Y + b + 0.1, z0 + 2 * c], stand: false });
     // (iron wedges in the crack over it)
@@ -500,19 +523,18 @@ export function layCut(q: Parameters<typeof Q.layQuarry>[0]): Laid {
   // (the wedges, one in each hole of a row, struck in as deep as they went)
   for (const [x0, y0, x1, y1, z0, n] of rows) for (let i = 0; i < n; i++) { const X = x0 + ((x1 - x0) * i) / (n - 1), Y = y0 + ((y1 - y0) * i) / (n - 1), hi = 0.1 + 0.12 * h2(i, n, 474); A.add({ f: (x, y, z) => mx(ab(x - X) - 0.045 - (z - z0) * 0.12, ab(y - Y) - 0.04, z - z0 - hi, z0 - z - 0.02), m: IRON, box: [X - 0.09, Y - 0.07, z0 - 0.02, X + 0.09, Y + 0.07, z0 + hi], stand: false }); }
   // (blocks that went into the water: turned, and tilted)
-  for (const [X, Y, Z, a, b, c, t, l] of W0?.sunk ?? []) { const ct = Math.cos(t), st = Math.sin(t), cl = Math.cos(l), sl = Math.sin(l), g = a + c; A.add({ f: (x, y, z) => { const p = (x - X) * ct + (y - Y) * st, w = -(x - X) * st + (y - Y) * ct, h = z - Z, u = p * cl + h * sl, v = -p * sl + h * cl; return mx(ab(u) - a, ab(w) - b, ab(v) - c, (ab(u) / a + ab(w) / b + ab(v) / c - 2.8) * 0.2); }, m: LIME, box: [X - g, Y - g, Z - g, X + g, Y + g, Z + g], stand: false, v: (_x, _y, z) => (z > SEA && z < SEA + 0.16 ? -2 : 0) }); }
+  for (const [X, Y, Z, a, b, c, t, l] of W0.sunk ?? []) { const ct = Math.cos(t), st = Math.sin(t), cl = Math.cos(l), sl = Math.sin(l), g = a + c; A.add({ f: (x, y, z) => { const p = (x - X) * ct + (y - Y) * st, w = -(x - X) * st + (y - Y) * ct, h = z - Z, u = p * cl + h * sl, v = -p * sl + h * cl; return mx(ab(u) - a, ab(w) - b, ab(v) - c, (ab(u) / a + ab(w) / b + ab(v) / c - 2.8) * 0.2); }, m: LIME, box: [X - g, Y - g, Z - g, X + g, Y + g, Z + g], stand: false, v: (_x, _y, z) => (z > SEA && z < SEA + 0.16 ? -2 : 0) }); }
   // (chips round every block that is worked)
   chips.forEach(([X, Y, a, b], i) => { for (let k = 0; k < 7; k++) { const t = h2(i, k, 475) * 6.283, d = 0.12 + 0.45 * h2(i, k, 476), x = X + Math.cos(t) * (a + d), y = Y + Math.sin(t) * (b + d); if (A.isFloor(Math.floor(x), Math.floor(y))) Q.chip(x, y, 0, 0.045 + 0.075 * h2(i, k, 477), i * 9 + k, LIME); } });
   // FIRS on the raw rock, where there is room for a root: small ones, in stands
   for (let j = 2; j < A.H / 0.9 - 2; j++) for (let i = 2; i < A.W / 0.9 - 2; i++) {
     const x = (i + h2(i, j, 478)) * 0.9, y = (j + h2(i, j, 479)) * 0.9, c = cell(x, y);
     if (c < 0 || !raw[c] || raw[c] === 3 || at(rawIn, x, y) < 0.7 || noise(x * 0.3, y * 0.3, 480) + h2(i, j, 481) * 0.3 < 0.58 || G.sight(x, y, -1, 15) < 14) continue;
-    if (O?.around && Math.hypot(x - O.around[0], y - O.around[1]) > O.around[2]) continue;
     let z = 8; for (let e = 1; z > 0.8 && e > 0.02; ) { e = rawNear(x, y, z); z -= mx(0.02, e); }
     if (z < 1 || z > 7.4) continue;
     Q.pine(x, y, z - 0.08, Math.floor(h2(i, j, 482) * 3), mn(rawCap[c] - z, 0.95 + 0.95 * h2(i, j, 483)), i * 31 + j);
   }
-  for (const [x, y, h] of W0?.firs ?? []) { let z = 8; for (let e = 1; z > 0.8 && e > 0.02; ) { e = rawNear(x, y, z); z -= mx(0.02, e); } if (z > 1) Q.pine(x, y, z - 0.08, 0, h, Math.round(x * 31 + y)); }
+  for (const [x, y, h] of W0.firs ?? []) { let z = 8; for (let e = 1; z > 0.8 && e > 0.02; ) { e = rawNear(x, y, z); z -= mx(0.02, e); } if (z > 1) Q.pine(x, y, z - 0.08, 0, h, Math.round(x * 31 + y)); }
   // (chips at the foot of the walls, in small heaps; none by itself out on the floor)
   for (let j = 1; j < A.H / 1.3 - 1; j++) for (let i = 1; i < A.W / 1.3 - 1; i++) {
     const x = (i + h2(i, j, 471)) * 1.3, y = (j + h2(i, j, 472)) * 1.3, c = cell(x, y);
@@ -527,8 +549,11 @@ export function layCut(q: Parameters<typeof Q.layQuarry>[0]): Laid {
   movers.push({ kind: 'hold', i: 0, x: h.gx, y: h.gy, steps: [[...Q.gateLeaf(h.gx, h.gy, false), ...Q.altar(h.altar.x, h.altar.y)], Q.gateLeaf(h.gx, h.gy, true)] });
   const on = q.things.find((t) => /^way on/.test(t.what));
   if (on) movers.push({ kind: 'onward', i: 0, x: on.x, y: on.y, steps: [9, 7, 5, 3, 1].map((n) => Q.heap(on.x, on.y, on.what === 'way on' ? 'x' : 'y', n) as Put[]) });
+  // (his wall whole: what fills the hole till he is out of it)
+  const solid: F3 = (x, y, z) => { holed = false; const d = near(x, y, z); holed = true; return d; };
+  movers.push({ kind: 'wall', i: 0, x: perch[0], y: perch[1], steps: [[{ f: (x, y, z) => mx(solid(x, y, z) + 0.01, Q.hole(x, y, z) - 0.06, 0.02 - z), m: HARD, stand: false, box: [perch[0] - 4.2, perch[1] - 4.2, 0, perch[0] + 4.2, perch[1] + 2, 8.3] }], []] });
   A.seal();
-  return { movers, more: { marks: (q.layout as any).waypoint ? [[(q.layout as any).waypoint.x, (q.layout as any).waypoint.y]] : [], scree: [], perch, start: [(q.layout as any).start.x, (q.layout as any).start.y], sight: q.sight.at, seen: q.sight.seen } };
+  return { movers, more: { marks: (q.layout as any).waypoint ? [[(q.layout as any).waypoint.x, (q.layout as any).waypoint.y]] : [], scree: [], perch, start: [(q.layout as any).start.x, (q.layout as any).start.y], drips: drips.map(([X, Y]) => [X, Y, ...Array.from({ length: 24 }, (_, k) => { const a = (k / 24) * 6.2832; let r = 0; while (r < 2.5 && near(X + Math.cos(a) * (r + 0.1), Y + Math.sin(a) * (r + 0.1), SEA) > 0.06) r += 0.1; return Math.round(r * 10) / 10; })]) } };
 }
 /** (for whoever measures: whether a spot of the land is raw rock) */
 export const isRaw = (x: number, y: number, z: number): boolean => ab(rawNear(x, y, z)) < 0.03;

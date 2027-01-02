@@ -263,45 +263,38 @@ function once(items: { kind: string; what?: string; x: number; y: number }[]): T
 }
 
 /** The shortest way from where he comes in to the boss, tile by tile. */
-function wayOf(L: any): number[][] {
+export function wayOf(L: any): number[][] {
   const at = (x: number, y: number): number => Math.floor(y) * L.w + Math.floor(x), a = at(L.start.x, L.start.y), b = at(L.boss.x, L.boss.y), came = new Map<number, number>([[a, a]]), q = [a], out: number[][] = [];
   for (let i = 0; i < q.length && !came.has(b); i++) for (const d of [1, -1, L.w, -L.w]) { const n = q[i] + d; if (L.walk[n] && !came.has(n)) { came.set(n, q[i]); q.push(n); } }
   for (let c = b; came.has(c) && c !== a; c = came.get(c)!) out.push([(c % L.w) + 0.5, Math.floor(c / L.w) + 0.5]);
   return out;
 }
-/** How far down a place is ever seen, dot column by dot column: the lower edge of the tallest picture (900 dots of a small window; a phone's is 590 to 648) from the lowest tile one can stand on
- *  with that column in the picture. */
-let lows = new Map<number, number>();
-function lowsOf(L: Layout): Map<number, number> {
-  const o = new Map<number, number>(), at = (X: number): number => Math.floor(X / 32);
-  for (let j = 0; j < L.h; j++) for (let i = 0; i < L.w; i++) if ((L as any).walk[j * L.w + i]) for (let c = at((i - j) * 32 - 820); c <= at((i - j) * 32 + 820); c++) o.set(c, Math.max(o.get(c) ?? -1e9, (i + j + 1) * 16 + 430));
-  return o;
+/** WHAT IS EVER SEEN OF A PLACE: every dot that a picture of 1660 by 960 shows round some tile one can stand on, by squares of 32 (`but`: tiles of a painting of its own). */
+let sights = { x0: 0, y0: 0, w: 0, m: new Uint8Array(0) };
+function sightsOf(L: any, but: (i: number, j: number) => boolean): void {
+  const Q = 32, x0 = Math.floor((-L.h * 32 - 900) / Q), y0 = Math.floor(-600 / Q), w = Math.ceil(((L.w + L.h) * 32 + 1800) / Q), h = Math.ceil(((L.w + L.h) * 16 + 1200) / Q), m = new Uint8Array(w * h);
+  for (let j = 0; j < L.h; j++) for (let i = 0; i < L.w; i++) if (L.walk[j * L.w + i] && !but(i, j)) {
+    const X = (i - j) * 32, Y = (i + j + 1) * 16, a = Math.floor((X - 830) / Q) - x0, b = Math.floor((X + 830) / Q) - x0;
+    for (let r = Math.floor((Y - 480) / Q) - y0; r <= Math.floor((Y + 480) / Q) - y0; r++) if (r >= 0 && r < h) m.fill(1, r * w + Math.max(0, a), r * w + Math.min(w, b + 1));
+  }
+  sights = { x0, y0, w, m };
 }
-const notTooLow = (X: number, Y: number): boolean => Y < (lows.get(Math.floor(X / 32)) ?? -1e9);
+const everSeen = (X: number, Y: number): boolean => sights.m[(Math.floor(Y / 32) - sights.y0) * sights.w + Math.floor(X / 32) - sights.x0] === 1;
 // (floor 7, the Ledge Road over the clouds: what stands on it by name, tools/floor7_things.ts)
 PLACES.ledge = {
-  out: 'godot/assets/ledge_anew', layings: ['', '_n1', '_n2', '_n3'].map((n) => `floor7v3${n}`), mist: LEDGE_MIST, heights: true, dot: ledgeDot, seen: notTooLow,
+  out: 'godot/assets/ledge_anew', layings: ['', '_n1', '_n2', '_n3'].map((n) => `floor7v3${n}`), mist: LEDGE_MIST, heights: true, dot: ledgeDot, seen: everSeen, // (in snow, early: src/art/eyrie_snow.ts)
   lay: (name) => {
     const f = `godot/assets/${name}/`, layout = read(`${f}layout.json`), T = read('tools/floor7_things.json')[name] as [string, number, number, number][];
-    lows = lowsOf(layout);
-    return layLedge({ name, layout, things: T.map(([what, x, y]) => ({ what, x, y })), boss: read(`${f}boss.json`), holds: read(`${f}holds.json`), way: wayOf(layout) });
+    const H = read(`${f}holds.json`).holds as any[];
+    sightsOf(layout, (i, j) => H.some((o) => i >= o.inside.x - 3 && j >= o.inside.y - 6 && i <= o.inside.x + o.inside.w + 3 && j <= o.way.y + o.way.h + 3));
+    return layLedge({ name, layout, things: T.map(([what, x, y]) => ({ what, x, y })), boss: read(`${f}boss.json`), holds: read(`${f}holds.json`), way: wayOf(layout) }, EYRIE.LOOK);
   },
   // (`clouds`: what throws a shade on this floor is no cloud but her: six beats of her wings, seen from above)
   sky: {
     pictures: [['far', LD.PW, LD.PH, (x, y) => LD.dot(x, y)], ['clouds', LD.BIRD * 6, LD.BIRD / 2, (x, y) => (LD.bird(((x % LD.BIRD) + 0.5) / (LD.BIRD / 2) - 1, (y + 0.5) / (LD.BIRD / 2) - 0.5, Math.floor(x / LD.BIRD)) ? 255 : 0)],
       ['bank', LD.BW, LD.BH, (x, y) => LD.bank(x, y)], ['tear', LD.TW, LD.TH, (x, y) => LD.tear(x, y)]],
-    tones: LD.tones, more: { moon: [0, -4000], skies: 0 },
+    tones: EYRIE.tones, more: { moon: [0, -4000], skies: 0 },
   },
-};
-// (the same road in snow, early, `--eyriesnow=1`: src/art/eyrie_snow.ts; one laying till he has said yes)
-PLACES.eyriesnow = {
-  ...PLACES.ledge, out: 'godot/assets/eyrie_snow', layings: ['floor7v3'],
-  lay: (name) => {
-    const f = `godot/assets/${name}/`, layout = read(`${f}layout.json`), T = read('tools/floor7_things.json')[name] as [string, number, number, number][];
-    lows = lowsOf(layout);
-    return layLedge({ name, layout, things: T.map(([what, x, y]) => ({ what, x, y })), boss: read(`${f}boss.json`), holds: read(`${f}holds.json`), way: wayOf(layout) }, EYRIE.LOOK);
-  },
-  sky: { ...PLACES.ledge.sky!, tones: EYRIE.tones },
 };
 // (floor 8, Echo Canyon at sunset)
 PLACES.canyon = {
@@ -319,26 +312,13 @@ PLACES.canyon = {
 };
 // (floor 6, the Quarry in the late morning)
 PLACES.quarry = {
-  out: 'godot/assets/quarry_anew', layings: ['', '_n1', '_n2', '_n3'].map((n) => `floor6v3${n}`), mist: QUARRY_MIST, beam: () => (QA.paint(), QA.BEAM),
+  out: 'godot/assets/quarry_anew', mist: QUARRY_MIST, layings: ['', '_n1', '_n2', '_n3'].map((n) => `floor6v3${n}`), beam: () => (CUT.paint(), CUT.BEAM), seen: everSeen,
+  // (from within it nothing is seen past its rock and its water: no far picture)
+  sky: { pictures: [['far', 8, 8, () => 1], ['clouds', TC.CW, TC.CH, (x, y) => Math.round(TC.cloud(x, y) * 255)]], tones: () => ({ night: [[0, 0, 0], [8, 24, 38]], day: [[0, 0, 0], [8, 24, 38]] }), more: { moon: [0, -4000], skies: 0, sways: PINES } },
   lay: (name) => {
+    { const o = read(`godot/assets/${name}/holds.json`).holds[0]; sightsOf(read(`godot/assets/${name}/layout.json`), (i, j) => i >= o.inside.x - 3 && j >= o.inside.y - 6 && i <= o.inside.x + o.inside.w + 3); }
     const f = `godot/assets/${name}/`, T = JSON.parse(fs.readFileSync('tools/quarry_things.json', 'utf8'))[name] as [string, number, number][];
-    return layQuarry({ name, layout: read(`${f}layout.json`) as Layout, things: T.map(([what, x, y]) => ({ what, x, y })), land: read(`${f}land.json`), boss: read(`${f}boss.json`), holds: read(`${f}holds.json`), sight: fs.existsSync('tools/quarry_sight.json') ? JSON.parse(fs.readFileSync('tools/quarry_sight.json', 'utf8'))[name] : { at: [0, 330, 0, 0], seen: [] }, way: wayOf(read(`${f}layout.json`)), round: process.env.WS_ROUND === '1' });
-  },
-  sky: {
-    // (`him0` to `him3`: the piece of the far wall he is in, each time more of him; `scaff`: the scaffold on his chest)
-    pictures: [['far', QD.PW, QD.PH, (x, y) => QD.dot(x, y)], ['clouds', TC.CW, TC.CH, (x, y) => Math.round(TC.cloud(x, y) * 255)],
-      ...[0, 1, 2, 3].map((k): [string, number, number, (x: number, y: number) => number] => [`him${k}`, QD.HIM.w, QD.HIM.h, (x, y) => QD.dot(x + QD.HIM.x0, y + QD.HIM.y0, k)]),
-      ['light', 448, 448, (x, y) => QD.shadowOf((x + 0.5) / 448, (y + 0.5) / 448)],
-      ['scaff', QD.SCAFF.w, QD.SCAFF.h, QD.scaff]],
-    tones: QD.tones, more: { moon: [0, -4000], skies: 0, sways: PINES, him: [QD.HIM.x0, QD.HIM.y0], scaff: [QD.SCAFF.x, QD.SCAFF.y] },
-  },
-};
-// (the same quarry as a working one, `--quarrycut=1`: src/art/quarry_cut.ts; one laying till he has said yes)
-PLACES.quarrycut = {
-  ...PLACES.quarry, out: 'godot/assets/quarry_cut', layings: ['floor6v3_n1'], beam: () => (CUT.paint(), CUT.BEAM),
-  lay: (name) => {
-    const f = `godot/assets/${name}/`, T = JSON.parse(fs.readFileSync('tools/quarry_things.json', 'utf8'))[name] as [string, number, number][];
-    return CUT.layCut({ name, layout: read(`${f}layout.json`) as Layout, things: T.map(([what, x, y]) => ({ what, x, y })), land: read(`${f}land.json`), boss: read(`${f}boss.json`), holds: read(`${f}holds.json`), sight: JSON.parse(fs.readFileSync('tools/quarry_sight.json', 'utf8'))[name], way: wayOf(read(`${f}layout.json`)) });
+    return CUT.layCut({ name, layout: read(`${f}layout.json`) as Layout, things: T.map(([what, x, y]) => ({ what, x, y })), land: read(`${f}land.json`), boss: read(`${f}boss.json`), holds: read(`${f}holds.json`), sight: JSON.parse(fs.readFileSync('tools/quarry_sight.json', 'utf8'))[name], way: wayOf(read(`${f}layout.json`)), plan: JSON.parse(fs.readFileSync('tools/quarry_cut.json', 'utf8'))[name] });
   },
 };
 // (the Chained One's shore, a graveyard of ships at low tide: godot/scripts/shore/ship_shore.gd; its map: tools/shore_map.ts. The sea is godot's own to paint)

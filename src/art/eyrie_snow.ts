@@ -1,5 +1,5 @@
-// THE QUEEN'S EYRIE IN SNOW, EARLY (floor 7, `--eyriesnow=1`, off: godot/scripts/ledge_anew.gd): the same road, the same mountain (ledge_anew.ts, solid/slate.ts), another
-// morning. Baked by tools/godot_solid.ts (place `eyriesnow`).
+// THE QUEEN'S EYRIE IN SNOW, EARLY (floor 7: godot/scripts/ledge_anew.gd): the same road, the same mountain (ledge_anew.ts, solid/slate.ts), another
+// morning. Baked by tools/godot_solid.ts (place `ledge`).
 //   THE SUN is low over the clouds, to the left: it comes from there for everything, warm on every edge of rock and snow that looks to it; the shadows are long and blue.
 //   THE SNOW lies on the road as a thing with a height (`snowAt`): trodden in the middle down to the rock, deep and clean toward the edges, blown up against the cliff in
 //     drifts, footprints in it; and on every broad back of the mountain. Ice hangs where the rock juts out.
@@ -235,16 +235,38 @@ function icicles(x0: number, y0: number, x1: number, y1: number): void {
     }
   }
 }
-/** What is shown so far, by laying: her nests; and where ice is looked for. */
-const SHOWS: Record<string, { nests: Nest[]; ice: number[] }> = { floor7v3: { nests: [[176.2, 111.7, 2.5, 1.5, 1], [191.4, 106.2, 2.5, 0.95, 2], [184.4, 118.9, -1.2, 1.15, 3]], ice: [168, 98, 196, 126] } };
+/** WHERE HER NESTS STAND over the road: one or two to a picture's length, no two near ones of a size, each on a shelf of its own where the cliff faces the eye and nothing stands before it;
+ *  none where she herself lives, none over a door. (Those under the road are ledge_anew.ts's `deeps`.) */
+function places(q: Q): Nest[] {
+  const o: Nest[] = [], R0 = [1.5, 0.95, 1.2, 0.8], L0 = q.layout as any, eyrie = [L0.boss.x, L0.boss.y], free = (x: number, y: number, z: number, R: number): boolean => ![0.4, 0.9, 1.5, 2.3, 3.2].some((t) => [-1, 0, 1].some((e) => L.rock(x + (t + R * 0.6) * 1.225 + e * R * 0.6, y + (t + R * 0.6) * 1.225 - e * R * 0.6, z + 0.3 + t) < 0.02));
+  // (in the sun if there is such a place a few steps on: its sticks are gold there)
+  const sunny = (x: number, y: number, z: number): boolean => { for (let t = 0.3; t < 7; t += 0.15) if (L.rock(x + SUN[0] * t, y + SUN[1] * t, z + SUN[2] * t) < 0.01) return false; return true; };
+  for (let i = 10, was = -4; i < q.way.length - 8; i++) {
+    if (i - was < 16 + 6 * h2(o.length, 3, 721)) continue;
+    const R = R0[o.length % 4] * (0.94 + 0.14 * h2(i, 4, 721));
+    for (const Z of [2.7, 2.3, 3.1, 1.9]) {
+      let [x, y] = q.way[i], n = 0;
+      if (near2(x, y, eyrie[0], eyrie[1]) < 15 || q.holds.holds.some((h: any) => near2(x, y, h.gx, h.gy) < 9)) break;
+      while (n++ < 90 && SL.near(x, y, Z) > 0.02 && !(G.fromFloor(x, y) > 0.3 && L.overDrop(x, y))) (x -= 0.1), (y -= 0.1);
+      if (n > 90 || L.overDrop(x, y)) continue;
+      x -= 0.3 * R; y -= 0.3 * R;
+      // (rock behind it and under it, the road's people not under it)
+      if (SL.near(x - R * 0.9, y - R * 0.9, Z - 0.2) > 0 || G.fromFloor(x, y) < R * 0.55 || G.fromFloor(x, y) > 5.5 || !free(x, y, Z, R) || o.some((m) => near2(x, y, m[0], m[1]) < 11)) continue;
+      if (i - was < 30 && !(sunny(x, y, Z + 0.7) && sunny(x + 0.4 * R, y - 0.4 * R, Z + 0.7))) continue;
+      o.push([x, y, Z, R, i + q.name.length * 5]); was = i;
+      break;
+    }
+  }
+  return o;
+}
 export const LOOK: L.Look = {
   skin: SKIN,
   paint: () => L.paint(RAMPS),
   stand: (q) => {
-    tiles.clear(); measure(); nests = SHOWS[q.name]?.nests ?? []; walkers(q);
+    tiles.clear(); measure(); nests = []; nests = places(q); walkers(q);
     for (const n of nests) nest(n);
-    const ice = SHOWS[q.name]?.ice;
-    if (ice) icicles(ice[0], ice[1], ice[2], ice[3]);
+    icicles(1, 1, A.W - 1, A.H - 1);
+    if (process.env.WS_TELL) console.log(q.name, 'nests', nests.map((n) => n.map((v) => Math.round(v * 10) / 10).join(',')).join(' '));
   },
 };
 
