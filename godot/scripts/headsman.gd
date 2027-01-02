@@ -253,7 +253,6 @@ func _start(m, i: int, hero, bound_ok := true) -> void:
 		var p := beside(m.world, m.face, act["hand"], VAULT["spot"][0], VAULT["spot"][1])
 		act["x"] = p.x
 		act["y"] = p.y
-		m.mgr.sfx.play("boss_roar", -6.0)
 	if CALLS.has(a["id"]) and _clock - _last_call >= CALL_GAP:
 		_last_call = _clock
 		m.call_line(CALLS[a["id"]], SAY_FOR)
