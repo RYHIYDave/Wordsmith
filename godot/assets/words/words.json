@@ -2043,7 +2043,7 @@
    "rupture": {
     "reach": 2,
     "share": 1,
-    "cloud": 0.25,
+    "cloud": 0.1,
     "wait": 1.3
    }
   },

@@ -797,10 +797,12 @@ const POISON_MOST := 4
 static var POISON_TOP := 45.0
 static var CLOUD_TOP := 25.0
 static var POISON_HIT_GROW := 0.4
+## (and of that, two melds whose hit carries more besides: Fumes two kinds of damage, Snakebit its more on who stands alone)
+static var POISON_HIT_MELD := {"fumes": 0.3, "snakebit": 0.6}
 ## (a meld whose own twist feeds its poison: as much of its dose as its row says)
-static var POISON_MELD := {"fumes": 0.4, "blight": 0.667, "frostbite": 0.667, "contagion": 0.667, "snakebit": 0.667, "hornet": 0.667, "rupture": 0.667}
+static var POISON_MELD := {"fumes": 0.4, "blight": 0.667, "frostbite": 0.667, "contagion": 0.667, "snakebit": 0.667, "hornet": 0.667, "rupture": 0.667, "siphon": 1.5}
 ## (the same of a cloud behind)
-static var POISON_BACK := {"contagion": 0.4, "blight": 0.8, "frostbite": 0.8, "rupture": 0.8, "viper": 1.3, "needle": 1.3, "stinger": 1.3, "hornet": 1.8, "snakebit": 1.8, "mire": 1.8, "virulent": 1.8, "siphon": 1.8}
+static var POISON_BACK := {"contagion": 0.4, "blight": 0.8, "frostbite": 0.8, "rupture": 0.6, "viper": 1.3, "needle": 1.3, "stinger": 1.3, "hornet": 1.8, "snakebit": 1.8, "mire": 3.0, "virulent": 1.8, "siphon": 2.8}
 
 
 static func poison_part(meld) -> float:
@@ -1610,7 +1612,7 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 	# of Poison does: among the damage words' bonuses, of which the best one counts)
 	var poison_more := 0.0
 	if POISON_KIND and POISON_HIT > 0.0 and ELEMENT_HIT and has.call(front, "poison"):
-		poison_more = POISON_HIT * rk.call(front, "poison") + POISON_HIT_GROW * grows_by.call(front, "poison")
+		poison_more = POISON_HIT * rk.call(front, "poison") + POISON_HIT_GROW * float(POISON_HIT_MELD.get(str(meld_with(front, "poison")), 1.0)) * grows_by.call(front, "poison")
 		word_hit = maxf(word_hit, poison_more)
 	# (ELEMENT_HIT: the best damage word's bonus to the hit, as one of the words in front)
 	if ELEMENT_HIT and word_hit > 0.0:
