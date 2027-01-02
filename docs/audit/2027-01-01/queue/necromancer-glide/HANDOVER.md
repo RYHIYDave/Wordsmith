@@ -25,7 +25,10 @@ She is not in `IN` (`godot/scripts/first/first.gd`): see her with `--heroesfirst
 - The points, the turn of the head and the force cards: pass. firstcheck: nothing wrong; harm at pictures 10, 39 and 68 as before. Rules 15 of 15, free roll 3 of 3, finger test 6 of 6 twice on a quiet machine.
 - Talents 22 of 23: Open Graves is wrong in the check with her old pictures as well; why, not looked into.
 - Strength, new against old: floor 6 crowds, three seeds, 6.9 felled a second against 6.6; floor 1's boss 25.8 against 23.4 harm a second; floor 5's boss 103.6 s both.
+- PACKED, with the five who are in and her: 13 moves, town, the flight home, the cards, the bag, attacks, talents and record: 0 missing, 0 script errors, nothing shown without its colours. The slowest sheet of hers 1.8 ms (1.01 MB); she held 15.6 MB at the most there (one in a thick crowd).
 
 ## Weak, or not looked at
+- On the small card of the hero choice the blade of her scythe is outside the frame (cards_and_bag.jpg); large on the stage it is whole, close to the edge.
+- The feathers' rush is chosen by its numbers, and nobody has listened to it. Her scythes she finds and the other words are not looked at.
 - A tap very late after the second sweep: the blade dips back for one picture.
 - The blade is hard to see in the white head of its own trail. The shaft's foot in sweep one, pictures 14 to 17, is as it was.
