@@ -1924,6 +1924,7 @@ func ambient(list: Array, dt: float) -> void:
 	figures.begin()
 	shock.begin()
 	var marked: bool = not words3.marks.is_empty()
+	var hue_ := -1
 	for o in _near:
 		if not is_instance_valid(o):
 			continue
@@ -1971,13 +1972,15 @@ func ambient(list: Array, dt: float) -> void:
 		# on fire: flames off it, and its light
 		if burning:
 			# (a small flame or two, the fewer the more burn, for every hero's fire: burn_marks.gd)
-			var damned := Kit._damned(h)
-			if Kit.draws("fire") and (chilled or frozen) and not demon_fire():
+			if (chilled or frozen) and Kit.draws("fire") and not demon_fire():
 				# (chilled as well: the two meet)
 				kit.pile("steam").body(m)
 				burns.tell(m, Burns.NONE)
 			else:
-				burns.tell(m, Burns.CYAN if damned else (Burns.GREEN if Kit.ON and "venom" in kit.pile("fire").name else Burns.WARM))
+				# (the colour of his fire: asked once a picture, not of each that burns)
+				if hue_ < 0:
+					hue_ = Burns.CYAN if Kit._damned(h) else (Burns.GREEN if Kit.ON and "venom" in kit.pile("fire").name else Burns.WARM)
+				burns.tell(m, hue_)
 			if lit and burns.glow() > 0.0:
 				look.spot(Vector2(gx(at.x, at.y), gy(at.x, at.y) - 12.0), 56.0 if m.boss else (44.0 if m.champion else 26.0), 0.7 * burns.glow())
 		# chilled: motes of frost about it (not one frozen solid)

@@ -70,7 +70,8 @@ func _init(dir: String, figure: String, lists_info: Dictionary, defer := false, 
 		_lists = [[]]
 		return
 	var data: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("%s/%s.json" % [dir, Anew.figure(figure)]))
-	_twins = Twins.of(Anew.figure(figure))
+	file = Anew.figure(figure)
+	_twins = Twins.of(file)
 	lazy = data.has("groups")
 	deferred = defer and not lazy
 	stand_in = load("res://scripts/cult_anew.gd").stands_in(figure)
@@ -120,6 +121,8 @@ func _init(dir: String, figure: String, lists_info: Dictionary, defer := false, 
 ## (a figure painted one byte a dot from birth, its list of colours in a picture beside it, `<figure>_ink.png`: its sheets told of it, and
 ## from there on it goes the packed sheets' way: ink.gd)
 var _list: Texture2D = null
+## (the name its pictures go by: burn_marks.gd)
+var file := ""
 
 
 func _own(tex: Texture2D) -> Texture2D:
@@ -245,6 +248,8 @@ func frame(fx: float, fy: float, list: String, i: int, eight := false) -> Dictio
 		tex.region = Rect2(f[1], f[2], f[3], f[4])
 		if _twins != null:
 			_twins.hang(idx, tex)
+	# (which of its pictures this is: where a flame stands on it, burn_marks.gd)
+	tex.set_meta(&"pic", [file, idx])
 	var anchor := Vector2(p["ax"], p["ay"]) * d
 	# (mirrored about its anchor: what was ax from the left edge is ax from the right)
 	var offset := Vector2(anchor.x - float(f[3]), -anchor.y) if left else -anchor
