@@ -70,6 +70,16 @@ func run(main, hero, d: String) -> void:
 		M._inv._page = "gear"
 		await M._wait(0.5)
 		await _keep("bag_" + (look.replace(":", "_") if look != "" else "plain"))
+		# (`--read=1`: and the card of it, as a tap opens it)
+		if M._arg("read") == "1" and look != "":
+			var hand = load("res://scripts/check_menus_anew.gd").new()
+			hand.M = M
+			hand.inv = M._inv
+			for c in M._inv._cells.duplicate():
+				if str(c["where"]) == "mainhand":
+					await hand.tap(hand.on(c["r"]))
+			await _keep("read_" + look)
+			M._inv._picked = {}
 		print("TRY HELD %s: %s" % [look, h.skin])
 	M._inv.toggle()
 	await M._wait(0.3)
