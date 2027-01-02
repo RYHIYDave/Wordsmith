@@ -74,7 +74,7 @@ export function fanAt(q: Fan, x: number, y: number, torn = true): number {
     v += fray * ((noise(a * 9 + 60, w * 0.13 + sd, 63) - 0.5) * 0.34 + (noise(a * 21 + 60, w * 0.22 + sd, 64) - 0.5) * 0.12 + (noise(x * 0.5 + 9, y * 0.5 + 9, 65) - 0.5) * 0.16);
     v -= mx(0, side - 0.7) * 0.9 * noise(w * 0.5 + 30, sd + (a < 0 ? 5 : 0), 66);
     // (and under the tongues the whole of it, faint: the room's air is warm as far as the fire sees)
-    v = mx(v, 0.27 * (1 - t / 0.95) * (1 - side * side * 0.75) + (noise(x * 0.7 + 50, y * 0.7 + 50, 69) - 0.5) * 0.07 + (noise(a * 7 + 80, w * 0.2 + sd, 70) - 0.5) * 0.1 * fray);
+    v = mx(v, 0.25 * (1 - t / 0.9) * (1 - side * side * 0.75) + (noise(x * 0.7 + 50, y * 0.7 + 50, 69) - 0.5) * 0.07 + (noise(a * 7 + 80, w * 0.2 + sd, 70) - 0.5) * 0.1 * fray);
   }
   return mx(0, mn(1, v));
 }
@@ -89,7 +89,7 @@ export function lightAt(x: number, y: number, z: number, nx: number, ny: number,
   for (const q of fcell.get(c) ?? []) {
     const e = fanAt(q, x, y, flat);
     // (stone by stone: one takes a little more of it than the next, most of all where there is little left)
-    let l = e <= 0 ? 0 : step(e + stone * (0.05 + 0.09 * (1 - e)));
+    let l = e <= 0 ? 0 : step(e + stone * (e < 0.18 ? 0.025 : 0.05 + 0.09 * (1 - e)));
     if (l <= 0) continue;
     l = mn(l, q.k);
     // (toward the mouth's own fire: the nearest place of its sill, some way up)
@@ -149,9 +149,9 @@ export function close(floor: (x: number, y: number) => boolean): void {
   for (const [k0, v0] of [...lit]) {
     if (v0 !== 1 || done.has(k0)) continue;
     const Q = [k0], part = new Set(Q);
-    for (let n = 0; n < Q.length && Q.length <= 210; n++) { const i = Q[n] % M, j = Math.floor(Q[n] / M); for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (j + y) * M + i + x; if (of(i + x, j + y) === 1 && !part.has(k)) { part.add(k); Q.push(k); } } }
+    for (let n = 0; n < Q.length && Q.length <= 420; n++) { const i = Q[n] % M, j = Math.floor(Q[n] / M); for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (j + y) * M + i + x; if (of(i + x, j + y) === 1 && !part.has(k)) { part.add(k); Q.push(k); } } }
     for (const k of Q) done.add(k);
-    if (Q.length <= 210) for (const k of Q) specks.add(k);
+    if (Q.length <= 420) for (const k of Q) specks.add(k);
   }
 }
 const inSpeck = (x: number, y: number): boolean => specks.size > 0 && specks.has(Math.floor(y * 8) * 32768 + Math.floor(x * 8));

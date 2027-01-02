@@ -195,6 +195,9 @@ func _end() -> void:
 
 
 func _bare() -> void:
+	# (`--bare=0`: the phone's letters and buttons stay)
+	if M._arg("bare") == "0":
+		return
 	for c in M.get_children() + M.get_tree().root.get_children():
 		if c is CanvasLayer:
 			c.visible = false
