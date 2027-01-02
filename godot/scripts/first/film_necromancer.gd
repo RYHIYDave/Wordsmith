@@ -1,7 +1,39 @@
 ## THE RAVEN QUEEN WHOLE (`--only=firstfilm --of=necromancer --heroesfirst=necromancer`, tools/first/raven_film.sh): first each of her moves alone, close to the eye, a breath between them, from three sides and more;
 ## then a crowd with her dead about her; then one large enemy, and the Harvest.
+##   `--just=reap`: no more than the three sweeps. `--steel=1`, 2, 3: with a scythe she finds. `--words=fire`: with that word on her blow.
 ##   `--act=look`: no film: a picture of every moment of each move (`--every=3`).
 extends "res://scripts/first/film_assassin.gd"
+
+var _shown6 := {}
+var _as_of := {}
+var _big := {}
+var _much := {}
+
+
+## WHAT SHE HOLDS, in the time of the game (the game lets a sheet go six seconds after it was last shown, by the clock on the wall, which goes faster than a film is made): all shown in the last six seconds, and what she always holds.
+func _counts() -> void:
+	if h == null or h.first == null:
+		return
+	var f = h.first.file
+	var now := Engine.get_process_frames()
+	for k in f._used:
+		if _as_of.get(k, -1) != f._used[k]:
+			_as_of[k] = f._used[k]
+			_shown6[k] = now
+		if f._hand.has(k):
+			_big[k] = f._hand[k].get_width() * f._hand[k].get_height() / 1048576.0
+	# (once a second it looks what to let go: a second more than the game's own number)
+	var file_keeps := int(f.d.get("more", {}).get("keep", f.KEEP)) / 1000 + 1
+	var line := ""
+	for secs in [7, 6, 5, 4, 3]:
+		var n := 0.0
+		for k in _shown6:
+			if f.hot.has(k) or now - int(_shown6[k]) <= secs * 30:
+				n += _big.get(k, 0.0)
+		_much[secs] = maxf(_much.get(secs, 0.0), n)
+		line += " %d s: %.1f, most %.1f;" % [secs, n, _much[secs]]
+	if now % 30 == 0:
+		print("HOLDS (kept %d)%s" % [file_keeps, line])
 
 
 func _cut(at: Vector2) -> void:
@@ -38,8 +70,13 @@ func _three(small: Array, large: String, room_: Vector2, _taps: int, black: Colo
 	if M._arg("near") != "":
 		near = float(M._arg("near"))
 	_begin()
+	# (`--steel=1`, 2 or 3: one of the scythes she finds)
+	if M._arg("steel") != "":
+		var which := int(M._arg("steel"))
+		M.loot.gear["mainhand"] = {"base": h.kit.Bodies[mini(which, 2)], "rarity": 3 if which == 3 else 1, "slot": "mainhand", "name": "", "stats": {}}
 	h.kit._habit = {"t": h.kit._anim_t, "wait": 1e9, "n": ""}
 	var said := func(what: String) -> void: print("FILM %.2f %s" % [(Engine.get_process_frames() - f0) / 30.0, what])
+	M.get_tree().process_frame.connect(_counts)
 	var s: String = small[0]
 	var right := _w(1, 0.4)
 	var left := _w(-1, 0.3)
@@ -61,6 +98,10 @@ func _three(small: Array, large: String, room_: Vector2, _taps: int, black: Colo
 		said.call("reap, toward the left")
 		await _stabs(3, left, 0.9)
 		_cut(room)
+		if M._arg("just") == "reap":
+			said.call("end")
+			M.get_tree().quit()
+			return
 		said.call("reap, toward the right")
 		for a in [-0.8, 0.0, 0.8]:
 			_put(s, right, 2.0, a, 2.3)

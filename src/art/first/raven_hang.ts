@@ -17,9 +17,12 @@ export const LINES = 11, DEEP = 6, LEFTS = 6;
 const DEG = (c: number): number => 62 + (c * 252) / (LINES - 1);
 /** How far the bell stands off at the floor, by the way round her (from before her left arm to her right side). */
 const BELL = [14, 21, 28, 34, 37, 36, 30, 22, 17, 18, 21];
+const level = (deg: number): V3 => [Math.cos(deg * D), Math.sin(deg * D), 0];
+/** The way her breast looks over the floor. Turned over (the roll, the fall) it is the way she goes: tipped past the level her breast looks back, and all that hangs on her would change sides in one picture. */
+const ahead = (s: Sk): V3 => { const f = s.trunk[0]; return s.q.over ? level(s.q.yaw + s.q.twist) : norm([f[0], f[1], 0], [1, 0, 0]); };
 export interface Lay { lines: V3[][]; outs: V3[][]; tail: Plume[] }
 export function capeAt(s: Sk): Lay {
-  const q = s.q, [f, l, u] = s.trunk, F = norm([f[0], f[1], 0], [1, 0, 0]), L: V3 = [-F[1], F[0], 0], hf = s.hips[0], hF = norm([hf[0], hf[1], 0], [1, 0, 0]), hL: V3 = [-hF[1], hF[0], 0], lines: V3[][] = [], outs: V3[][] = [];
+  const q = s.q, [f, l, u] = s.trunk, F = ahead(s), L: V3 = [-F[1], F[0], 0], hf = s.hips[0], hF = q.over ? level(q.yaw) : norm([hf[0], hf[1], 0], [1, 0, 0]), hL: V3 = [-hF[1], hF[0], 0], lines: V3[][] = [], outs: V3[][] = [];
   const way = (x: number, y: number, z: number, A = F, B = L): V3 => at3(mul(A, x), B, y, [0, 0, 1], z);
   for (let c = 0; c < LINES; c++) {
     const e = c < LEFTS ? 1 : -1, open = sm(e > 0 ? q.wl : q.wr), g = DEG(c) * D, co = Math.cos(g), si = Math.sin(g), mine = e > 0 ? c / (LEFTS - 1) : (LINES - 1 - c) / (LINES - LEFTS - 1);
@@ -99,7 +102,7 @@ export function hangThrough(m: Through): Hang[] {
   const N = Math.round((span + back) / dt), at0 = Math.round(back / dt), home = (p: V3): V3 => [p[0] - w.far, p[1], p[2]];
   for (let i = 0; i <= N && out.length < m.frames; i++) {
     const t = -back + i * dt; w = now(t);
-    const cape = capeAt(w.s), all = [...cape.lines, ...cape.tail.map((p) => p.line)], gw = gownAt(w.s), air = m.air?.(Math.max(0, t)) ?? [0, 0, 0], T = w.s.trunk, tf = norm([T[0][0], T[0][1], 0], [1, 0, 0]), tl: V3 = [-tf[1], tf[0], 0], mid: V3 = room([mixn(w.s.hip[0], w.s.neck[0], 0.6), mixn(w.s.hip[1], w.s.neck[1], 0.6), 0], w.far), gust = 1 + 0.5 * Math.sin(t * 5.2);
+    const cape = capeAt(w.s), all = [...cape.lines, ...cape.tail.map((p) => p.line)], gw = gownAt(w.s), air = m.air?.(Math.max(0, t)) ?? [0, 0, 0], tf = ahead(w.s), tl: V3 = [-tf[1], tf[0], 0], mid: V3 = room([mixn(w.s.hip[0], w.s.neck[0], 0.6), mixn(w.s.hip[1], w.s.neck[1], 0.6), 0], w.far), gust = 1 + 0.5 * Math.sin(t * 5.2);
     // (her wings are limbs: most of a turn of hers they go with her, the rest they are late)
     const spun = (w.s.q.yaw + w.s.q.twist - was) * 0.8; was += spun / 0.8;
     all.forEach((line, n) => {

@@ -61,6 +61,8 @@ export interface FirstHero {
   reach?: number;
   /** Which of his lists are held in the memory as long as he is worn on a floor (`shelf`), where his row of blows has names of its own. */
   hot?: RegExp;
+  /** A shelf of its own for some of his moves (its name; else undefined, and it lies where `shelf` puts it): what is seldom shown together is not taken in together. */
+  shelves?: (name: string) => string | undefined;
   /** His loose cloth, hung by the game (godot/scripts/first/cloth.gd says what one is). */
   cloth?: readonly unknown[];
   /** Anything else of his own that his own script (godot/scripts/first/<hero>.gd) reads. */
@@ -185,7 +187,7 @@ async function main(): Promise<void> {
     const sides = got.has(n) ? SIDES.map((s) => got.get(n)![s]) : (JSON.parse(zlib.gunzipSync(fs.readFileSync(fileOf(n))).toString()) as (Omit<Cut, 'd'> & { d: string })[][]).map((s) => s.map((c) => ({ ...c, d: new Uint8Array(Buffer.from(c.d, 'base64')) })));
     const mine: number[] = [];
     // (a picture two moves share lies on the first one's shelf; but never on the menus')
-    const told = sides.map((s, k) => s.map((c) => { if (!c.w) return -1; const put = shelf(n, H.lists[n].one ? 0 : k, H.hot), key = `${put === 'menu' ? 'menu ' : ''}${c.key}`; let i = where.get(key); if (i === undefined) { i = all.push(c) - 1; on.push(put); where.set(key, i); mine.push(i); } return i; })), many = H.lists[n].n;
+    const told = sides.map((s, k) => s.map((c) => { if (!c.w) return -1; const its = H.shelves?.(n), put = its ? `${its} ${k}` : shelf(n, H.lists[n].one ? 0 : k, H.hot), key = `${put === 'menu' ? 'menu ' : ''}${c.key}`; let i = where.get(key); if (i === undefined) { i = all.push(c) - 1; on.push(put); where.set(key, i); mine.push(i); } return i; })), many = H.lists[n].n;
     sides.forEach((s, k) => { const cutOff = s.flatMap((c, i) => (c.off ? [i < many ? `${i}` : `${i - many} (over him)`] : [])); if (cutOff.length) console.log(`CUT OFF AT THE EDGE OF ITS CANVAS: ${n} from ${SIDES[k]}, pictures ${cutOff.join(', ')}`); });
     at[n] = told.map((s) => s.slice(0, many));
     if (told.some((s) => s.slice(many).some((i) => i >= 0))) over[n] = told.map((s) => s.slice(many));

@@ -29,7 +29,8 @@ const list = (name: string, more: Partial<FirstList> = {}): FirstList => {
 const STAYS = { shove: 0, throw: 0, high: 0 };
 const stride = (secs: number, k = 1): number => Math.round(PACE * k * secs * 1000) / 1000;
 export const HERO: FirstHero = {
-  hero: 'necromancer', tall: 80, more: { card_side: 3, reap: 2.6 }, hot: /^(stand|run)$/,
+  // (only her run is held for all eight sides at once, so that she turns on it freely; what is not shown together does not lie together: stepping back as she sweeps, each sweep, and each way the dead are drawn up; and it is let go three seconds after it was shown, not six. In a crowd she held 28.6 MB before)
+  hero: 'necromancer', tall: 80, more: { card_side: 3, reap: 2.6, keep: 3000 }, hot: /^run$/, shelves: (n) => (/^tap\d_walk2$/.test(n) ? 'back' : /^(raise|tap)\d$/.test(n) ? n : undefined),
   lists: {
     stand: list('stand', { steady: 1 }), run: list('run', { stride: stride(16 / 30) }), town_stand: list('town_stand', { steady: 1 }), town_run: list('town_run', { stride: stride(24 / 30, 0.55) }),
     // (one goes from her right to her left, two back again, three nearly all the way round)
@@ -39,6 +40,8 @@ export const HERO: FirstHero = {
     raise: list('raise'), raise1: list('raise1'), raise2: list('raise2'), raise3: list('raise3'), hold: list('hold'),
     big_in: list('big_in'), big_1: list('big_1'), big_2: list('big_2'), big_3: list('big_3'), big_walk: list('big_walk', { stride: stride(24 / 30, 0.4) }), big_go: list('big_go'), big_wait: list('big_wait'), big_end: list('big_end'),
     roll: list('roll'), struck_f: list('struck_f'), struck_b: list('struck_b'), fall: list('fall'), glide: list('glide'),
+    // (chosen on her card she shows the third sweep, once)
+    card_ready: { n: MOVES.tap3.frames, fps: 30, one: 'frontL', shot: (side, i) => { const f = frame('tap3', slow('tap3', i), side); return shot(f.drawn.px.d, CANVAS, f.drawn.part); } },
     flying: { n: ROUND, fps: 30, one: 'front', shot: (_, i) => shot(flying(i), FLY) }, raven: { n: BEATS, fps: 20, shot: (side, i) => shot(raven(i, side), BIRD) },
   },
 };

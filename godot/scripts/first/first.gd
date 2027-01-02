@@ -186,8 +186,10 @@ class File extends RefCounted:
 	## What nobody has looked at for a while let go.
 	func tidy(now: int) -> void:
 		var fights := now - worn < KEEP_HOT
+		# (one whose pictures are broad may ask for less: `keep` in the list's `more`, milliseconds)
+		var keep := int(d.get("more", {}).get("keep", KEEP))
 		for k in _hand.keys():
-			if now - int(_used[k]) > KEEP and not (fights and hot.has(k)) and not (hot.size() == d["sheets"].size()):
+			if now - int(_used[k]) > keep and not (fights and hot.has(k)) and not (hot.size() == d["sheets"].size()):
 				_hand.erase(k)
 				_cut.erase(k)
 				if hot.has(k):
