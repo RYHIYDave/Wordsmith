@@ -15,6 +15,8 @@ static var ON := false
 
 ## The hold each hero's list `hold` was painted for: any other move learnt in its place keeps its own pictures.
 const HOLDS := ["volley", "orb", "golem", "dmdamning", "axethrow", "quake"]
+## (Scattershot, the Ranger's talent in Volley's place: straight ahead and not at the sky: his full draw, the third arrow's pictures)
+const FAN := "scattershot"
 ## After so long without a tap the first of the three comes again (seconds).
 const PAUSE := 0.4
 ## His fall is over before the card comes (main.gd FALL_SEEN).
@@ -258,10 +260,10 @@ func picture() -> Array:
 				_seen = K.attack
 				_tap = (_tap + 1) % 3 if _idle < PAUSE else 0
 			_idle = 0.0
-		elif s != 1 or not h.loadout.id(1) in HOLDS or h.has("twinaxes"):
+		elif s != 1 or not (h.loadout.id(1) in HOLDS or h.loadout.id(1) == FAN) or h.has("twinaxes"):
 			_tail = []
 			return []
-		var what: String = "tap%d" % (_tap + 1) if s == 0 else "hold"
+		var what: String = "tap%d" % (_tap + 1) if s == 0 else ("tap3" if h.loadout.id(1) == FAN else "hold")
 		var way: int = K._way_of()
 		if way >= 0:
 			what += "_walk%d" % way
@@ -319,7 +321,8 @@ func _brawler(dt: float) -> Array:
 	var a = arts()[0]
 	var K = h.kit
 	var own: Array = K.picture(h._side) if K != null and not h.in_town else []
-	if own.is_empty():
+	# (THE HEROES FIRST: his guard is a picture of his kit's own too: a blow rocks him out of it, which it never did)
+	if own.is_empty() or (_struck != "" and h.first != null and int(own[0]) == 0):
 		if _struck != "":
 			_struck_t += dt
 			var l: int = a.named(_struck)
@@ -327,6 +330,8 @@ func _brawler(dt: float) -> Array:
 			if l >= 0 and i < a.count(h._side, l):
 				return [a, l, i, _struck]
 			_struck = ""
+			if not own.is_empty():
+				return [a, int(own[0]), clampi(int(own[1]), 0, a.count(h._side, int(own[0])) - 1), ""]
 		var n: int = a.count(h._side, h._list)
 		if n == 0:
 			return []

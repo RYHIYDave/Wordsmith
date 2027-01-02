@@ -782,7 +782,7 @@ func _crier() -> void:
 	h.world = M._spot_near(boss.world, 5.0, h.world)
 	var met: bool = await _run(4.0, func(): return boss._said != "")
 	await _snap("crier_met")
-	_line(met and boss._said == "..." and boss.state != "sleep", "the Crier met in his square: his line '%s' (no voice: the Hush took it first), %s, %.0f life" % [boss._said, boss.title, boss.max_life])
+	_line(met and boss._said == "HROOOOOOOM!" and boss.state != "sleep", "the Crier met in his square: his line '%s' (his horn's own word), %s, %.0f life" % [boss._said, boss.title, boss.max_life])
 	await _run(3.0)
 	var keep := func():
 		if h.world.distance_to(boss.world) > 10.0:

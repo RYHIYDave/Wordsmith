@@ -36,6 +36,7 @@
 ##   gear and of the furnace going out).
 ##   THE MELDSTONE (game/quests15.ts, the wordsmith's quest; game/melds.ts STONE_RISE; game.ts dropLoot, updateDrops,
 ##   takeMeldstone, meldAskDue; render/meld_drops.ts riseOf, takenOf; art/meld_drops.ts, its pictures, tools/godot_fx.ts `ms_`):
+##   (THE PORTAL RUN: the boss of floor 3 leaves it, whichever was dealt, or the next one after: _first_stone.) Before that:
 ##   once the armourer has rewarded him, the wordsmith asks for it (`meld_ask`); as the Fleshmancer dies (fleshmancer.gd) it
 ##   waits under the floor while he is dragged down (2.6 s), its light cracking the floor, then bursts up spinning where he went
 ##   down, its halves torn apart, slams together and comes down to hang, turning to and fro, "Meldstone" over it; it cannot be
@@ -59,6 +60,8 @@ const GoldSinks := preload("res://scripts/gold_sinks.gd")
 ## (THE LAST OLD THINGS PAINTED ANEW: the fallen wordsmith, gold, the drop of life: things_anew.gd THINGS_ANEW, off)
 const Things := preload("res://scripts/things_anew.gd")
 const ClassMelds := preload("res://scripts/class_melds.gd")
+## (THE MELDS OF THE SIX WORDS AND FINISHER, with the six words' switch on)
+const HeroMelds := preload("res://scripts/hero_melds.gd")
 const FoeWords := preload("res://scripts/foe_words.gd")
 const DoorWords := preload("res://scripts/door_words.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
@@ -411,26 +414,20 @@ var meld_ask := false
 ## switch them on (Recommended)”.
 static var FLESH_DUST := true
 const DUST_WAIT := 2.75
-## THE FIRST MELD TAUGHT AT THE WORDSMITH (docs/story/first_meld_tutorial.md, the Story lane's; his words, 30 Nov 2026: “Then there
-## needs a be a tutorial on how to meld your first words when you get back to town with the meld stone.”): from the Meldstone's
-## hand-in until his first meld is made, the wordsmith teaches it in seven steps (town.gd: his line 2.9 s after; guide.gd: the banner,
-## the quest's line, his rune; inventory.gd and meld_stone.gd: the steps on his half and the cyan arrow). `meld_taught` (saved,
-## "meldTaught") once a meld is made. OFF until his yes to the pictures. FIRST_MELD MUST NOT GO ON WITHOUT FLESH_DUST: without the
-## Fleshmancer's runedust he comes back with none, and the tutorial stops at its last press (“Needs 1 runedust”). ON, with
-## FLESH_DUST, at his yes, 1 Dec 2026, by pop-up, to the pictures: “Yes, switch them on (Recommended)”.
-static var FIRST_MELD := true
+## THE FIRST MELD, SHOWN AT THE WORDSMITH: meld_lesson.gd. `meld_taught` (saved, "meldTaught"): this hero has melded once; till then a meld costs him no gold.
 var meld_taught := false
-## THE FIRST BURN, TAUGHT AT THE ARMOURER (burn_tut.gd; his words, 10 Dec 2026, 22:17: “I’d like one of the earlier quests, maybe
-## the armorer’s first quest with the stoker, to give a crafting tutorial.  I don’t want to force the player to burn the word they get
-## for completing the task, but I do want the game to show the player that you can burn a word onto an item.”): the furnace's quest
-## rewarded, the armourer gives his word as ever and with it a plain (white) weapon of the hero's own kind (burn_tut_piece); then the
-## game shows how a word is burned onto gear: the inventory opened (guide.gd its banner, hud.gd its button lit), a word pressed, a
-## piece pressed, what it could become pointed out, BURN IT pointed at, and it ends there, pressed or not. SKIP at every step. Shown
-## once a save (`burn_tut`, saved "burnTut"). OFF until his yes to the pictures (pictures first); `--burntut=1` (or 0) for a run.
-## ON at his yes to the pictures, 11 Dec 2026: “Yes, switch it on (Recommended)”; `--burntut=0` turns it off for a run.
+## (his two words for the first meld: "" not given; "old" with the stone, before the lesson of now; "given": saved "meldGave")
+var meld_gave := ""
+const MeldLesson := preload("res://scripts/meld_lesson.gd")
+const WordLesson := preload("res://scripts/word_lesson.gd")
+## THE FIRST BURN, SHOWN AT THE ARMOURER (burn_lesson.gd): home from level BURN_FROM or a later one, the armourer has a mark over him; used, he asks whether to
+## show how a rune is burned onto gear, and gives a plain (white) weapon of the hero's own kind (burn_tut_piece) and a rune for it. Shown once (`burn_tut`, saved "burnTut"; the player's:
+## burn_lesson.gd DONE). `--burntut=0` turns it off for a run.
 static var BURN_TUT := true
-## ("" not begun; "due" the plain weapon given and the lesson waiting; "done" shown through, skipped or ended)
+## ("" not begun; "due" the plain weapon given and the lesson not over; "done" shown through or skipped)
 var burn_tut := ""
+## (the rune given with it, once a save: "" none yet; saved "burnRune")
+var burn_rune := ""
 ## (game.ts toldCarrier: what the rune over a monster's head means has been said)
 var told_carrier := false
 ## THE CHAINED RARE: the floors of the story whose chained rare he has beaten; there he is never chained again (chained_rare.gd).
@@ -512,7 +509,9 @@ var _pools := {}
 ## from depth/<d>.json for the floor a drop is of, and let go of with the next: `_depths` the floors that have their own)
 var _depths: Array = []
 ## (QUESTS1115: the armourer's pick for the clapper, fully modded rares by level and slot: tools/godot_loot.ts fullRares)
-var _full_rares := {}
+## (MEMORY, 2 Jan 2027: read from rares/<level>.json where one is given, the last level read kept: `full_rares`; some 16 MB held all the time before)
+var _rares_at := ""
+var _rares := {}
 ## UNIQUE ITEMS (game/uniques.ts, UNIQUES on; items.json `uniques`, tools/godot_loot.ts): what each is and where it drops (`defs`),
 ## pieces of each as the game's own makeUnique made them at each floor's level, a leveling unique at its own (`pieces`), the odds
 ## (`drops`, `gamble`), the chances of Normal, Magic and Rare at each floor's level (`chances`) and LOOT2's (`loot2`).
@@ -569,13 +568,11 @@ func _ready() -> void:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/items.json"))
 	_pools = data["pools"]
 	_depths = data.get("split", {}).get("depths", [])
-	_full_rares = data.get("fullRares", {})
 	_uniques = data.get("uniques", {})
 	# (THE BRAWLER'S COMBOS: the Fourth Globe named The Hat Trick, heroes/brawler5.gd)
 	if preload("res://scripts/heroes/brawler5.gd").on():
 		if _uniques.get("defs", {}).has("fourthglobe"):
 			_uniques["defs"]["fourthglobe"]["name"] = preload("res://scripts/heroes/brawler5.gd").PIECE_NAME
-		preload("res://scripts/heroes/brawler5.gd").rename_pieces(_uniques.get("pieces", {}))
 	# (THE UNIQUE ITEMS' TEXTS IN THE NEW STYLE: unique_texts.gd reads the tune its numbers come from)
 	preload("res://scripts/unique_texts.gd").D = _uniques
 	_value = data.get("value", {})
@@ -606,6 +603,7 @@ func _ready() -> void:
 	# (THE WORDS THE PAID HEROES UNLOCK, class_words.gd, and THE CLASS MELDS, class_melds.gd, their switches on: their colours)
 	ClassWords.add_loot(_words)
 	ClassMelds.add_loot(_words)
+	HeroMelds.add_loot(_words)
 	# (THREE RINGS THAT CHANGE THE HOLD, hold_rings.gd: the rings among the uniques and their pictures on the sheet, with its switch on)
 	preload("res://scripts/hold_rings.gd").install(self)
 	for s in EQUIP:
@@ -748,6 +746,9 @@ func derive() -> void:
 			words[w] = int(words.get(w, 0)) + 1
 		hero.uniques_changed()
 	hero.loadout.set_stats({"str": str_, "dex": dex, "int": int_, "area": hero.stats["area"], "aps": hero.stats["aps"], "cdr": cdr})
+	# (THE GLADIATOR'S WAY goes by his off hand: his pictures and his moves' names at once, the game held still behind the bag too: heroes/six_arms.gd)
+	if cls == "gladiator" and hero.cls == cls and not hero.arts.is_empty():
+		hero.dress(gear["mainhand"], gear["offhand"])
 
 
 ## (TOOLTIP NUMBERS IN THEIR ATTRIBUTE'S COLOUR, attr_tint.gd) The numbers his moves are worked out from (loadout.gd set_stats), as
@@ -781,7 +782,7 @@ func held() -> Array:
 	# (and after them the 52 designed melds and the 11 level 2 runes, melds52.gd)
 	# (and the words kept beside them, Greed and the door words: melds52.json `extra`)
 	# (and the words the paid heroes unlock, class_words.gd, its switch on)
-	for w in _words["order"] + Melds52.T()["order"] + Melds52.T().get("extra", {}).keys() + ClassWords.order() + ClassMelds.order():
+	for w in _words["order"] + Melds52.T()["order"] + Melds52.T().get("extra", {}).keys() + ClassWords.order() + ClassMelds.order() + HeroMelds.order():
 		if int(words.get(w, 0)) > 0:
 			out.append(w)
 	return out
@@ -793,9 +794,28 @@ func first_spare() -> String:
 	return h[0] if not h.is_empty() else ""
 
 
-## His class's first word (defs.ts FIRST_WORD): the wordsmith's as his ring is lit, and the fallen wordsmith's satchel's.
+## EVERY HERO'S OWN FIRST WORD, the wordsmith's as his ring is lit: the owner's picks, 27 Dec 2026, one of the five damage words each. The one
+## place it is said; the lesson puts it on the tap, whoever he is (guide.gd, inventory.gd _coach).
+const FIRST_WORDS := {
+	"warrior": "power", "ranger": "poison", "mage": "frost", "brawler": "power", "tinkerer": "lightning", "demon": "fire",
+	"necromancer": "fire", "assassin": "poison", "cannoneer": "fire", "gladiator": "power", "cleric": "frost", "spellslinger": "lightning",
+	# (the old class, where a save still knows him)
+	"warlock": "fire",
+}
+
+
+## AND THE WORD BESIDE IT FOR HIS FIRST MELD: the owner's picks, 27 Dec 2026. The Meldstone's two words are his first word and this one, in that order (meldstone_words).
+const FIRST_MELDS := {
+	# Onrush, Needle, Scald, Onslaught, Chain Reaction, Fervor
+	"warrior": "swift", "ranger": "precise", "mage": "fire", "brawler": "twin", "tinkerer": "volatile", "demon": "frenzied",
+	# Cinderbrood, Nightshade, Powderkeg, Duelist, Avalanche, Forking
+	"necromancer": "reaping", "assassin": "culling", "cannoneer": "volatile", "gladiator": "precise", "cleric": "power", "spellslinger": "twin",
+	"warlock": "frenzied",
+}
+
+
 func first_word() -> String:
-	return str(_words.get("firstOf", {}).get(cls, {}).get("word", _words["first"]))
+	return str(FIRST_WORDS.get(cls, _words["first"]))
 
 
 ## HIS CLASS (main.gd set_class): his first word and the armourer's word for him; a new hero's starting attributes and weapon.
@@ -817,6 +837,9 @@ func set_class(c: String, fresh: bool) -> void:
 		var st = _starters.get(c)
 		if st != null:
 			gear["mainhand"] = st.duplicate(true)
+		# (ONE WEAPON IN EACH HAND: the Gunslinger, the Assassin, the Gladiator begin with both hands filled: heroes/six_arms.gd)
+		if SixArms.Six.on() and SixArms.OFF.has(c):
+			gear["offhand"] = SixArms.fellow(self, c)
 	if quest_text.has("wordOf"):
 		quest_text["word"] = quest_text["wordOf"].get(c, quest_text["word"])
 		quest_text["reward"] = quest_text["rewardOf"].get(c, quest_text["reward"])
@@ -879,6 +902,9 @@ func give_word(w: String) -> void:
 	words[w] = int(words.get(w, 0)) + 1
 	say("The wordsmith gives you a word: %s." % str(Words.word(w)["name"]).to_upper(), MSG_WORD)
 	sfx.play("rare")
+	# (THE FIRST WORD'S LESSON, word_lesson.gd: he has asked whether to show it)
+	if main != null and main.word_lesson != null and main.word_lesson.comes():
+		return
 	if main != null:
 		offered = w
 		main.offer_word(w)
@@ -908,7 +934,7 @@ func on_kill(m) -> void:
 		kills += 1
 	if counts and kills % KILLS_A_POTION == 0 and potions < POTIONS:
 		potions += 1
-		say("A flask fills", Color(0.86, 0.3, 0.36))
+		say("One of your potions is full again", Color(0.86, 0.3, 0.36))
 	var at: Vector2 = m.world
 	# (whatever else it leaves, a monster that carried a word gives it up: the boss's too. None before the ring is lit. THE CHAINED
 	# RARE's always, freed and killed: on an endless level's floor 1 too, where nothing else gives one up: chained_rare.gd)
@@ -958,6 +984,8 @@ func on_kill(m) -> void:
 	var deep := p >= int(_uniques.get("loot2", {}).get("from", 6))
 	# (ENDLESS_KEY: THE WARPED WORDSMITH, the best drops in the game (game.ts finalLoot, final_arena.ts FINAL_LOOT): a great hoard of
 	# gold, six pieces of a boss's first quality, two words, a life orb; one kill in four, one of his own two uniques)
+	if m.boss and other == null:
+		_first_stone(m, at)
 	if m.kind == "wsboss":
 		var F: Dictionary = {"gold": [70, 110], "items": 6, "words": 2}
 		if main != null and main.get("final_data") is Dictionary and main.final_data.has("loot"):
@@ -1332,7 +1360,9 @@ func _tp() -> int:
 
 ## (types.ts wordsAt) The words that may be found at depth `d` (the game's table, its last floor's past it).
 func words_found_at(d: int) -> Array:
-	return _words["at"].get(str(clampi(d, 1, 20)), [_words["first"]])
+	var at: Array = _words["at"].get(str(clampi(d, 1, 20)), [_words["first"]])
+	# (THE SHOPS' VERSION: the word of a hero not bought is nowhere in the game, neither found nor a foe's: class_words.gd)
+	return at.filter(func(w): return not ClassWords.withheld(w)) if ClassWords.Release.on() else at
 
 
 ## THE WORDSMITH'S SHELF BY THE FLOOR'S OWN LIST (roll_word_stock). It changes what can be bought: ON at his pick, 14 Dec 2026, by
@@ -1351,6 +1381,19 @@ const QUEEN_ONLY := ["mirroring"]
 const MIRROR_CHANCE := 0.01
 
 
+## THE FIRST FIVE LEVELS DROP DAMAGE WORDS ALONE. The owner, 27 Dec 2026: “Finisher should not be dropping early on.  Only damage words should be
+## dropping in the first five levels”. By the portal's level, whichever floor it is laid as; asked by may_drop, which all that falls goes through
+## (monsters, chests, bosses and their gifts, strongholds, the rift, the chained rare), and by the wordsmith's shelf (roll_word_stock). As many words fall as ever.
+const DAMAGE_WORDS := ["power", "fire", "frost", "lightning", "poison"]
+const DAMAGE_ONLY_TO := 5
+
+
+func early_level() -> bool:
+	if main == null or _endless_here() or not main.PortalRun.active(main):
+		return false
+	return main.PortalRun.level_of(main) <= DAMAGE_ONLY_TO
+
+
 func _endless_here() -> bool:
 	return main != null and bool(main.get("in_endless"))
 
@@ -1358,6 +1401,8 @@ func _endless_here() -> bool:
 ## May rune `w` drop here? (And HEXING THE WARLOCK'S ALONE, class_words.gd OWNERS_ONLY: never Hexing, its Rank II or a meld with
 ## it for a player who does not own the Warlock; in its place, as for the rare runes, another the level gives: drop_ok, drops_at.)
 func may_drop(w: String) -> bool:
+	if early_level() and not DAMAGE_WORDS.has(w):
+		return false
 	return not QUEEN_ONLY.has(w) and (_endless_here() or not ENDLESS_DROPS.has(w)) and not ClassWords.withheld(w)
 
 
@@ -1433,6 +1478,34 @@ func _rarity(quality: int, mf: float) -> int:
 	elif quality == 4:
 		least = 2 if deep else 1
 	return maxi(i, least)
+
+
+## The rares with all their mods, as level `lv` has them: {slot (a weapon's with its kind, `mainhand:greatsword`): [pieces]}; {} there are none of that level. As his own weapon's
+## kind is called for the hero who plays (heroes/demon_talons.gd, heroes/six_arms.gd).
+func full_rares(lv) -> Dictionary:
+	var key := str(lv)
+	var as_ := "%s %s" % [key, cls]
+	if _rares_at != as_:
+		var file := DIR + "/rares/" + key + ".json"
+		_rares_at = as_
+		_rares = JSON.parse_string(FileAccess.get_file_as_string(file)) if FileAccess.file_exists(file) else {}
+		if cls == "demon":
+			DemonHero.Talons.turn(_rares, true)
+		if SixArms.Six.is_six(cls):
+			SixArms.turn(_rares, cls)
+	return _rares
+
+
+## Every piece of unique `id` the game rolled, on all its floors (unique/<id>.json: 30 MB and more in hand, all of them, before 2 Jan 2027).
+func unique_pieces(id: String) -> Array:
+	if cls == "demon" and DemonHero.Talons.UNIQUES.has(id):
+		return DemonHero.Talons.pieces_of(self, id)
+	var file := DIR + "/unique/" + id + ".json"
+	if not FileAccess.file_exists(file):
+		return []
+	var all: Array = JSON.parse_string(FileAccess.get_file_as_string(file))
+	preload("res://scripts/heroes/brawler5.gd").rename_pieces(all)
+	return all
 
 
 ## The pieces the game rolled on floor `p`, plain, magic and rare apart (no unique among them).
@@ -1616,7 +1689,7 @@ func unique_piece(id: String):
 
 
 func _unique_piece(id: String):
-	var all: Array = _uniques.get("pieces", {}).get(id, [])
+	var all: Array = unique_pieces(id)
 	if all.is_empty():
 		return null
 	var d: Dictionary = _uniques["defs"][id]
@@ -1916,6 +1989,10 @@ func _offer(dt: float) -> void:
 	if Words.SLOT_MOMENT and main.slot_moment_up():
 		_quiet = 0.0
 		return
+	# (nor while a boss's end plays: nothing is laid over it, boss_end.gd; its quiet is counted after)
+	if main._speech != null and main._speech.hushed():
+		_quiet = 0.0
+		return
 	# (THE PORTAL RUN: not as he goes into its light or is thrown out of it, nor into what is said to him: portal_town.gd)
 	var busy: bool = main.PortalRun.on() and main.portal_busy()
 	if monsters != null:
@@ -1939,7 +2016,7 @@ func _tell_carrier() -> void:
 	for m in monsters.list:
 		if is_instance_valid(m) and not m.dead and not m.boss and m.state != "sleep" and not m.carries.is_empty():
 			told_carrier = true
-			say("%s carries a WORD. Kill it and the word is yours." % m.title, MSG_WORD)
+			say("%s carries a WORD. Kill %s to take the word." % [m.title, m.title], MSG_WORD)
 			return
 
 
@@ -2032,9 +2109,6 @@ func drink() -> void:
 	if potions <= 0 or (hero.life >= hero.max_life and not blood):
 		return
 	potions -= 1
-	# (the first dungeon's fight lesson: TAP THE FLASK to HEAL, done: guide.gd)
-	if main != null and main.guide != null:
-		main.guide.flask = true
 	# (UNIQUE ITEMS: Bloodprice, a flask heals nothing: it makes him hit harder for a while)
 	if hero.uniques == null or not hero.uniques.blood_flask():
 		hero.heal(POTION_HEAL)
@@ -2172,7 +2246,7 @@ func gain_xp(n: float) -> void:
 		points += 1
 		derive()
 		hero.life = hero.max_life
-		say(("Hero level %d!" if main != null and main.PortalRun.on() else "Level %d!") % level, Color(0.35, 0.9, 1.0))
+		say("Hero level %d!" % level, Color(0.35, 0.9, 1.0))
 		# (`levelup`, which has no file, played nothing at all till the new sound batch, sfx.gd NEW_SOUNDS: its recorded `level_up`)
 		sfx.play("level_up" if sfx.new_on() else "levelup")
 		# THE FIRST LEVELS: a move opens with this level (game.ts gainXp, `moveOpen`): its moment on the HUD, and the news
@@ -2261,7 +2335,7 @@ func _search_body() -> void:
 	# of the floor is met fresh)
 	_word(_body["at"], _words["first"], true)
 	potions = POTIONS
-	say("A fallen wordsmith. In the satchel: full flasks, and a WORD.", MSG_WORD)
+	say("A fallen wordsmith. In the satchel: full potions, and a WORD.", MSG_WORD)
 
 
 ## A new place: what lay on the floor of the last is gone with it. THE FALLEN WORDSMITH (game.ts enterDungeon): on floor 1
@@ -2358,7 +2432,7 @@ func imbue_options(w: String, it: Dictionary) -> Array:
 		return g
 	# (THE 52 DESIGNED MELDS AND THE 11 LEVEL 2 RUNES: made from their runes' own: melds52_options)
 	# (THE CLASS MELDS, class_melds.gd: made from their two words' own, as these are)
-	if Melds52.is_new(w) or ClassMelds.is_meld(w):
+	if Melds52.is_new(w) or ClassMelds.is_meld(w) or HeroMelds.is_meld(w):
 		return melds52_options(w, it)
 	if _imbue.is_empty():
 		_imbue = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/imbue.json"))
@@ -2523,22 +2597,22 @@ func burn_problem(w: String, where) -> String:
 		return _words["dark"]
 	var it = piece(where)
 	if it == null:
-		return "Nothing there"
+		return "No gear in this slot"
 	if first_word_waits():
-		return "Your first word goes on an attack"
+		return "Set your first word on an attack before you burn a rune into gear"
 	if int(words.get(w, 0)) <= 0:
-		return "No spare word"
+		return "You have no spare word of this kind"
 	if int(it["rarity"]) == 3:
-		return "A unique piece takes no word"
+		return "Unique gear cannot be imbued with a rune"
 	# (SPLITTING and BINDING change a piece at the bench rather than burn into it, items.ts ITEM_WORDS: split_problem, bind_problem)
 	if w == "splitting":
 		return split_problem(where)
 	if w == "binding":
-		return "A unique piece will not bind" if int(it["rarity"]) == 3 else ""
+		return "Unique gear cannot be bound" if int(it["rarity"]) == 3 else ""
 	if room(it) <= 0:
-		return "That piece is full"
+		return "The %s has no room for another modifier" % it["name"]
 	if burn_options(w, it).is_empty():
-		return "It already has what this word gives"
+		return "The %s already carries the modifier that %s adds" % [it["name"], str(Words.word(w)["name"]).to_upper()]
 	return ""
 
 
@@ -2587,7 +2661,7 @@ func burn(w: String, where) -> String:
 	sfx.play("imbue")
 	burned = {"word": w, "item": it["name"], "text": ", ".join(lines_of(im))}
 	# (WORDMELDING: what a made word becomes on gear is known from now on: game.ts learn(word, 'gear'))
-	if Words.made().has(w) or Melds52.is_new(w) or ClassMelds.is_meld(w):
+	if Words.made().has(w) or Melds52.is_new(w) or ClassMelds.is_meld(w) or HeroMelds.is_meld(w):
 		_know(w)["gear"] = true
 	return ""
 
@@ -2663,6 +2737,7 @@ func _with_props(it: Dictionary, props: Array) -> Dictionary:
 		var base := str(out["icon"]).split(":")[0]
 		if pics.has("%s:%d" % [base, int(out["rarity"])]):
 			out["icon"] = "%s:%d" % [base, int(out["rarity"])]
+		SixArms.recoloured(out)
 	out["value"] = item_value(out)
 	out.erase("worth")
 	return out
@@ -2672,15 +2747,15 @@ func _with_props(it: Dictionary, props: Array) -> Dictionary:
 func split_problem(where) -> String:
 	var it = piece(where)
 	if it == null:
-		return "Nothing there"
+		return "No gear in this slot"
 	if int(it["rarity"]) == 3:
-		return "A unique piece will not split"
+		return "Unique gear cannot be split"
 	if not it.has("props"):
-		return "Nothing on it to share between two"
+		return "Gear needs at least two modifiers to split"
 	if _props_of(it).size() < 2:
-		return "Nothing on it to share between two"
+		return "Gear needs at least two modifiers to split"
 	if bag.size() >= BAG:
-		return "No room in your bag for the second piece"
+		return "Your bag is full: the second %s has no room" % it["name"]
 	return ""
 
 
@@ -2689,21 +2764,21 @@ func bind_problem(into, other) -> String:
 	var a = piece(into)
 	var b = piece(other)
 	if a == null or b == null:
-		return "Nothing there"
+		return "No gear in this slot"
 	if typeof(into) == typeof(other) and into == other:
-		return "Bind it to another piece"
+		return "Pick a second piece of gear to bind"
 	if str(a["slot"]) != str(b["slot"]):
-		return "Only two pieces of the same kind bind"
+		return "Only gear for the same slot can be bound together"
 	if int(a["rarity"]) == 3 or int(b["rarity"]) == 3:
-		return "A unique piece will not bind"
+		return "Unique gear cannot be bound"
 	if not a.has("props") or not b.has("props"):
-		return "Only two pieces of the same kind bind"
+		return "Only gear for the same slot can be bound together"
 	return ""
 
 
 ## SPLITTING at the bench: the piece and a second like it in the bag, its properties shared between them at random. "" if done.
 func split_piece(where) -> String:
-	var why := split_problem(where) if int(words.get("splitting", 0)) > 0 else "No spare word"
+	var why := split_problem(where) if int(words.get("splitting", 0)) > 0 else "You have no spare word of this kind"
 	if why != "":
 		return why
 	var it: Dictionary = piece(where)
@@ -2722,14 +2797,14 @@ func split_piece(where) -> String:
 		derive()
 	_know("splitting")["gear"] = true
 	sfx.play("imbue")
-	burned = {"word": "splitting", "item": it["name"], "text": "Split in two: the second is in your bag"}
+	burned = {"word": "splitting", "item": it["name"], "text": "Split in two: the second %s is in your bag" % it["name"]}
 	return ""
 
 
 ## BINDING at the bench: the piece at `other` taken into the one at `into`, which keeps its own and as many of the other's as
 ## there is room for; the other gone. "" if done.
 func bind_pieces(into, other) -> String:
-	var why := bind_problem(into, other) if int(words.get("binding", 0)) > 0 else "No spare word"
+	var why := bind_problem(into, other) if int(words.get("binding", 0)) > 0 else "You have no spare word of this kind"
 	if why != "":
 		return why
 	var a: Dictionary = piece(into)
@@ -2838,15 +2913,15 @@ func meld_problem(a: String, b: String) -> String:
 	if not ring_lit:
 		return _words["dark"]
 	if meld != "open":
-		return "Give him the MELDSTONE first" if meld == "stone" else "He needs the MELDSTONE to meld"
+		return "Give the wordsmith the MELDSTONE first" if meld == "stone" else "The wordsmith needs the MELDSTONE to meld words"
 	var why := Words.meld_problem(a, b)
 	if why != "":
 		return why
 	if int(words.get(a, 0)) <= 0 or int(words.get(b, 0)) <= 0:
-		return "No spare word"
+		return "You have no spare word of this kind"
 	# (RANK II: two of the same word take two of it)
 	if a == b and int(words.get(a, 0)) < 2:
-		return "Two of the word go in"
+		return "A Rank II word takes two spare runes of the word %s" % str(Words.word(a)["name"]).to_upper()
 	if dust() < meld_cost():
 		return "Needs %d runedust" % meld_cost()
 	if gold < meld_gold():
@@ -2863,14 +2938,13 @@ func meld_words(a: String, b: String, quiet := false) -> String:
 		return why
 	var m := Words.meld_of(a, b)
 	if m == "":
-		return "These do not meld"
+		return "These two words do not meld"
 	words[a] = int(words[a]) - 1
 	words[b] = int(words[b]) - 1
 	words[m] = int(words.get(m, 0)) + 1
 	main.quest610.dust -= meld_cost()
 	# (GOLD SINKS: its gold, once, as it is made; before meld_taught is set, so the first is free)
 	gold -= meld_gold()
-	# (FIRST_MELD: a meld made, his first meld is taught, never shown again)
 	meld_taught = true
 	var k := _know(m)
 	var first: bool = not k["found"]
@@ -2921,47 +2995,49 @@ func armourer_hand_in() -> bool:
 		gain_word(quest_text["word"], false)
 		sfx.play("rare")
 		_giver_says("armourer", quest_text["reward"])
-		# (THE FIRST BURN: and a plain weapon of his own kind, to be shown how a word is burned onto it: burn_tut.gd)
-		if burn_tut_starts():
-			burn_tut_give()
 		return true
 	return false
 
 
-## (THE FIRST BURN) Does the lesson begin at this hand-in: the switch on, never shown to this save, and not for a test hero, in the
+## (THE FIRST BURN) May it be shown to this hero: the switch on, whoever plays has not had it (`burn_tut` alone does not say: "done" may be the lesson before this one), and not for a test hero, in the
 ## practice room or on an endless level (no story there, as the guide has it).
 func burn_tut_starts() -> bool:
-	if not BURN_TUT or burn_tut != "" or main == null:
+	if not BURN_TUT or main == null or main.talk_said.has(BurnLesson.DONE):
 		return false
 	return int(main.get("trial")) <= 0 and main.get("practice") != true and main.get("in_endless") != true
 
 
-## (THE FIRST BURN, THE PORTAL RUN: no furnace's errand to hand in) It is to be had at the armourer: he has been home from this level or a later one, has
-## a word in his bag that is in no attack and can be burned, and whoever plays has not had it yet, with this hero or one before him ("burned", main.gd
-## talk_said). A mark stands over the armourer till he is used; nothing makes him.
-const BURN_FROM := 3
+## (THE FIRST BURN, THE PORTAL RUN: no furnace's errand to hand in) It is to be had at the armourer: he has been home from this level or a later one, and
+## whoever plays has not had it yet, with this hero or one before him (burn_lesson.gd DONE, main.gd talk_said). A mark stands over the armourer till he is used; nothing makes him.
+## Home from level 2 won, or a later one: 27 Dec 2026, his words: “Let's have the armorer give you quest when you get back from level 2”. ONE AT A TIME: a talk that waits at the
+## wordsmith comes first.
+const BURN_FROM := 2
+const BurnLesson := preload("res://scripts/burn_lesson.gd")
 func burn_tut_offered() -> bool:
-	if main == null or not main.PortalRun.on() or not main.PortalRun._his(main) or cleared < BURN_FROM or not burn_tut_starts() or main.talk_said.has("burned"):
+	if main == null or not main.PortalRun.on() or not main.PortalRun._his(main) or cleared < BURN_FROM or not burn_tut_starts():
 		return false
 	if not ring_lit or first_word_waits():
 		return false
-	for w in words:
-		if int(words[w]) > 0 and not DoorWords.is_door(w) and not (w in ["splitting", "binding"]):
-			return true
-	return false
+	if main.town != null and is_instance_valid(main.town) and main.town.talker != null and main.town.talker.due() != "":
+		return false
+	# (ONE AT A TIME: the first word's lesson before it)
+	if WordLesson.due(main):
+		return false
+	# (he was told NOT NOW: burn_lesson.gd)
+	if BurnLesson.not_now(main):
+		return false
+	# (put off once, and the first meld's turn: meld_lesson.gd)
+	if main.talk_said.has(BurnLesson.NO) and MeldLesson.goes_first(main):
+		return false
+	return not BurnLesson.spent(self)
 
 
-## (THE FIRST BURN) Is the lesson waiting to be shown?
-func burn_tut_due() -> bool:
-	return BURN_TUT and burn_tut == "due" and main != null and int(main.get("trial")) <= 0 and main.get("practice") != true and main.get("in_endless") != true
-
-
-## (THE FIRST BURN) Seen through, skipped, or ended at BURN IT: never shown again to this save.
+## (THE FIRST BURN) Seen through, skipped, burned or kept: never shown again to this save, nor to whoever plays.
 func burn_tut_end() -> void:
 	if burn_tut == "due":
 		burn_tut = "done"
 		if main != null and main.PortalRun.on():
-			main.talk_said["burned"] = [1]
+			main.talk_said[BurnLesson.DONE] = [1]
 
 
 ## (THE FIRST BURN) The plain weapon the armourer gives: a white piece of the hero's own kind (own_kind: the Warrior's made his axe or
@@ -2979,17 +3055,10 @@ func burn_tut_piece() -> Dictionary:
 	return it
 
 
-## (THE FIRST BURN) The plain weapon given: into the bag, or, the bag full, laid at his feet; the lesson waits.
-func burn_tut_give() -> void:
-	var it := burn_tut_piece()
-	burn_tut = "due"
-	if it.is_empty():
-		return
-	if bag.size() < BAG:
+## (THE FIRST BURN) The plain weapon given, into the bag (it has room: burn_lesson.gd ask).
+func burn_tut_give(it: Dictionary) -> void:
+	if not it.is_empty() and bag.size() < BAG:
 		bag.append(it)
-	elif hero != null:
-		lay_item(hero.world, it)
-	say("You receive a plain %s." % str(it["name"]).to_upper(), RARITY_COLOR[0])
 
 
 ## The crank's gear taken up where the Stoker fell (game.ts furnaceGearTaken); the crank turned with it and the furnace
@@ -3012,13 +3081,9 @@ const STONE_WAIT := 2.6
 const STONE_STANDS := 1.2
 const MELD_COLOR := Color("#5ce8f8")
 ## (game/quests15.ts QUEST_TEXT; game.ts takeMeldstone)
-const MELD_ASK := "The wordsmith: \"The cult holds the prison yet. Under the ossuary lies their stronghold, and in it the MELDSTONE. Bring it to me, and I will unbar the gate down the mountain.\""
+const MELD_ASK := "The wordsmith: \"The MELDSTONE melts two runes into a single rune. Defeat the boss and bring me the MELDSTONE.\""
 const MELD_TAKES := "The wordsmith takes the MELDSTONE."
 const MELD_WORDS := "He gives you two words, %s and %s, to meld."
-const MELD_LESSON := [
-	"MELDING: two words made one. Open the wordsmith, then MELD.",
-	"Place a word into the altar; then the other word. MELD makes them one.",
-]
 ## (render/meld_drops.ts: how high it hangs, how far it bobs; RISE and TAKEN, the moments of its rising and of its taking)
 const HOVER := 8.0
 const BOB := 1.5
@@ -3041,14 +3106,9 @@ func ask_meld() -> void:
 	_giver_says("wordsmith", MELD_ASK)
 
 
-## The two words the wordsmith gives for the Meldstone, the class's own pair (give_meldstone).
+## The two words the wordsmith gives for the Meldstone, the class's own pair (FIRST_MELDS; give_meldstone): his first word, then the one beside it.
 func meldstone_words() -> Array:
-	var D: Dictionary = Words.data()
-	var first = D.get("firstOf", {}).get(cls, {})
-	var furn = D.get("furnaceOf", {}).get(cls, "")
-	if first is Dictionary and str(first.get("word", "")) != "" and str(furn) != "" and Words.meld_of(str(first["word"]), str(furn)) != "":
-		return [str(first["word"]), str(furn)]
-	return D["meldstone"]
+	return [first_word(), FIRST_MELDS[cls]] if FIRST_MELDS.has(cls) else Words.data()["meldstone"]
 
 
 ## (QUEST TALK, main.gd giver_says: his words over his head when it is on; else the whole line here as before)
@@ -3059,9 +3119,88 @@ func _giver_says(who: String, line: String) -> void:
 		say(line, MSG_QUEST)
 
 
-## THE FLESHMANCER DEAD (fleshmancer.gd died; game.ts dropLoot): until it has been brought to the wordsmith, and while none lies
-## there yet, the Meldstone, under the floor just where he went down (STONE_RISE), to burst up out of it.
-func meldstone_rises(at: Vector2) -> void:
+## THE FIRST MELD AFTER FLOOR 3 (30 Dec 2026, his pick of when a new player's first meld comes: “After floor 3 (Recommended)”; the first word after floor 1, crafting after floor 2).
+## The boss of floor MELD_FROM, whichever was dealt, leaves the Meldstone, and with it the runedust one meld costs, no more. Who is past that floor without the stone gets it of the next
+## boss he beats, on any floor. It rises once the boss's end has played (boss_end.gd), and the way home waits till it stands (home_way.gd). The Fleshmancer sees to his own.
+const MELD_FROM := 3
+func _first_stone(m, at: Vector2) -> void:
+	if meld != "" or main == null or not main.PortalRun.quiet(main) or not main.PortalRun._his(main) or str(m.kind) == "fleshmancer":
+		return
+	if int(main.endless) <= 0 and main.PortalRun.level(main) < MELD_FROM:
+		return
+	# (another boss of the floor still stands: the last to fall leaves it)
+	if monsters != null and monsters.list.any(func(o): return is_instance_valid(o) and o != m and o.boss and not o.dead):
+		return
+	var wait: float = m.BossEnd.secs(m)
+	meldstone_rises(at, wait, m)
+	var lacks := meld_cost() - dust()
+	if lacks > 0 and main.quest610 != null and not main.PortalRun.leaves_dust(main):
+		main.quest610.drop_dust(_before_body(at), lacks, wait + DUST_WAIT - STONE_WAIT)
+
+
+## How long till a Meldstone on its way out of the floor stands, 0 if none is (home_way.gd: the way home opens after it).
+func stone_comes() -> float:
+	for d in _drops:
+		if d["kind"] == "stone":
+			return maxf(0.0, STONE_STANDS + 0.5 - float(d["age"]))
+	return 0.0
+
+
+## Before the body that lies at `at`, on our side of it, and clear of what else lies there: in a great heap of a boss nobody would see it.
+func _before_body(at: Vector2) -> Vector2:
+	var stands_on := _fetchable()
+	for clear in [1.3, 0.9, 0.0]:
+		for far in [3.0, 2.6, 3.5, 2.2]:
+			for k in 9:
+				var p := at + Vector2.from_angle(PI / 4.0 + (k + 1) / 2 * PI / 12.0 * (1 if k % 2 == 0 else -1)) * float(far)
+				if stands_on.call(p) and _drops.all(func(d): return d["kind"] == "stone" or d["kind"] == "gold" or d["at"].distance_to(p) >= clear):
+					return p
+	return stone_place(at)
+
+
+## Where the Meldstone can stand and be fetched, as near as can be to where the boss fell: on floor, not in a wall, not over water or a drop, and to be walked to from where the hero is.
+func stone_place(at: Vector2) -> Vector2:
+	var stands_on := _fetchable()
+	if stands_on.call(at):
+		return at
+	var best := Vector2.INF
+	for dy in range(-14, 15):
+		for dx in range(-14, 15):
+			var p := Vector2(floorf(at.x) + dx + 0.5, floorf(at.y) + dy + 0.5)
+			if (best == Vector2.INF or p.distance_squared_to(at) < best.distance_squared_to(at)) and stands_on.call(p):
+				best = p
+	return best if best != Vector2.INF else hero.world
+
+
+## func(place): whether the stone can stand and be fetched there: walked to within WALKS tiles of him each way.
+const WALKS := 26
+func _fetchable() -> Callable:
+	var seen := PackedByteArray()
+	seen.resize(map.w * map.h)
+	var from := Vector2i(floori(hero.world.x), floori(hero.world.y))
+	var walks: bool = map.walkable(from.x, from.y)
+	var q: Array[Vector2i] = []
+	if walks:
+		q.append(from)
+	var i := 0
+	while i < q.size():
+		var c := q[i]
+		i += 1
+		for s in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var n: Vector2i = c + s
+			if n.x >= 0 and n.y >= 0 and n.x < map.w and n.y < map.h and absi(n.x - from.x) <= WALKS and absi(n.y - from.y) <= WALKS and seen[n.y * map.w + n.x] == 0 and map.walkable(n.x, n.y):
+				seen[n.y * map.w + n.x] = 1
+				q.append(n)
+	return func(p: Vector2) -> bool:
+		var x := floori(p.x)
+		var y := floori(p.y)
+		return x >= 0 and y >= 0 and x < map.w and y < map.h and (not walks or seen[y * map.w + x] == 1) and map.walkable(x, y) and _on_floor(p) and map.fits(p.x, p.y, 0.3)
+
+
+## A boss dead who leaves it (_first_stone; fleshmancer.gd died): until it has been brought to the wordsmith, and while none lies there yet, the Meldstone, under the floor just where he
+## went down (STONE_RISE), to burst up out of it, `wait` seconds from now. `of`: the boss, whose end may carry him on: it rises where he lies in the end.
+## `kept`: it lay just there as the game was closed (floor_keep.gd).
+func meldstone_rises(at: Vector2, wait := STONE_WAIT, of = null, kept := false) -> void:
 	if main != null and main.daily != null:
 		return
 	if meld != "" or stands == null or map == null:
@@ -3069,7 +3208,7 @@ func meldstone_rises(at: Vector2) -> void:
 	for d in _drops:
 		if d["kind"] == "stone":
 			return
-	var p := at if map.open_at(floori(at.x), floori(at.y)) else _scatter(at)
+	var p := at if kept else stone_place(at) if of == null else _before_body(at)
 	var holder := Node2D.new()
 	stands.add_child(holder)
 	var pics: Array = []
@@ -3083,13 +3222,21 @@ func meldstone_rises(at: Vector2) -> void:
 	label.z_index = 60
 	label.visible = false
 	stands.add_child(label)
-	_drops.append({"kind": "stone", "at": p, "node": holder, "age": -STONE_WAIT, "pics": pics, "label": label, "slammed": false})
+	_drops.append({"kind": "stone", "at": p, "node": holder, "age": -wait, "pics": pics, "label": label, "slammed": false, "of": of})
 
 
 ## THE MELDSTONE AS IT DROPS AND LIES (render.ts standMeldDrop; render/meld_drops.ts riseOf): the crack of its light in the
 ## floor, then it shoots up spinning, its halves torn apart, hangs, slams together in a burst of light (the screen kicked),
 ## and comes down to hang over the floor, turning to and fro, named; its light on the floor under it.
 func _show_stone(d: Dictionary) -> void:
+	if d.get("of") != null and float(d["age"]) >= float(RISE["crack_from"]):
+		if is_instance_valid(d["of"]):
+			d["at"] = _before_body(d["of"].world)
+			for t in main.quest610._things if main.quest610 != null else []:
+				if t["what"] == "dust" and float(t["age"]) < 0.0:
+					t["at"] = _scatter(d["at"])
+					t["node"].position = Iso.to_screen(t["at"].x, t["at"].y)
+		d["of"] = null
 	var R := rise_of(d["age"], _clock)
 	var at: Vector2 = d["at"]
 	var scr := Iso.to_screen(at.x, at.y)
@@ -3236,44 +3383,22 @@ func give_meldstone() -> void:
 	meld = "open"
 	sfx.play("rare")
 	say(MELD_TAKES, MSG_QUEST)
-	# (EACH CLASS ITS OWN FIRST MELD: a copy of the word the ring gave him and of the armourer's, which meld into his class's own
-	# (Sunder, Needle, Scald, Fumes, Chain Reaction, Onrush), the words he has set where they are. His pick, 29 Nov 2026, told the
-	# Meldstone gave every class Flame and Frost: “Yes, each class its own pair (Recommended)”, after “every class should not get
-	# scald”. The game's old pair, words.json `meldstone`, where a class has none.)
+	# (EACH CLASS ITS OWN FIRST MELD: a copy of the word the ring gave him and of the one beside it, FIRST_MELDS, the words he has
+	# set where they are. His pick, 29 Nov 2026, told the Meldstone gave every class Flame and Frost: “Yes, each class its own pair
+	# (Recommended)”, after “every class should not get scald”; the twelve pairs his too, 27 Dec 2026.)
+	# (THE FIRST MELD'S LESSON still before him: it hands them over, meld_lesson.gd)
+	if main != null and MeldLesson.teaches(main):
+		return
+	meld_words_given()
+
+
+## The two words that meld, his: with the stone, or with the lesson; once a save (`meld_gave`).
+func meld_words_given() -> void:
+	meld_gave = "given"
 	var ws: Array = meldstone_words()
 	gain_word(ws[0], false)
 	words[ws[1]] = int(words.get(ws[1], 0)) + 1
 	say(MELD_WORDS % [str(Words.word(ws[0])["name"]).to_upper(), str(Words.word(ws[1])["name"]).to_upper()], MSG_QUEST)
-	# (FIRST_MELD: the wordsmith's steps take the lesson's place: town.gd, inventory.gd)
-	if first_meld_due():
-		return
-	for line in MELD_LESSON:
-		say(line, MSG_QUEST)
-
-
-## THE FIRST MELD WAITS (FIRST_MELD; docs/story/first_meld_tutorial.md section 4): the switch on, melding open, no meld made yet;
-## never for a test hero, in the practice room or on an endless level (no story there, as the guide has it).
-func first_meld_due() -> bool:
-	if not FIRST_MELD or meld != "open" or meld_taught or main == null:
-		return false
-	return int(main.get("trial")) <= 0 and main.get("practice") != true and main.get("in_endless") != true
-
-
-## (FIRST_MELD) The wordsmith's lines, his two words named: his first (2.9 s after the hand-in), and his last as the screen is
-## closed on the first meld (`made`: what it made; a level higher: "one word, made stronger").
-const FM_SAY := "The wordsmith: \"With the MELDSTONE, %s and %s become one. Let me show you.\""
-const FM_DONE := "The wordsmith: \"%s does the work of both, and then some. Find more runedust with the cult, below.\""
-const FM_DONE_RANK := "The wordsmith: \"%s: one word, made stronger. Find more runedust with the cult, below.\""
-
-
-func first_meld_line() -> String:
-	var ws: Array = meldstone_words()
-	return FM_SAY % [str(Words.word(ws[0])["name"]).to_upper(), str(Words.word(ws[1])["name"]).to_upper()]
-
-
-func first_meld_done_line(made: String) -> String:
-	var nm := str(Words.word(made)["name"]).to_upper()
-	return (FM_DONE_RANK if Words.is_rank(made) or made.ends_with("2") else FM_DONE) % nm
 
 
 # --- what is said ---
@@ -3390,13 +3515,13 @@ func sell(i: int) -> void:
 ## Take back piece `i` of what was sold on this visit, for what was paid for it (game.ts buyBack). Why not, or "".
 func buy_back(i: int) -> String:
 	if i < 0 or i >= sold.size():
-		return "Nothing there"
+		return "No gear in this slot"
 	var it: Dictionary = sold[i]
 	var price := sell_value(it)
 	if gold < price:
 		return "Not enough gold"
 	if bag.size() >= BAG:
-		return "Bag is full"
+		return "Your bag is full"
 	gold -= price
 	bag.append(it)
 	sold.remove_at(i)
@@ -3452,7 +3577,7 @@ func _shop_rarity(d: int) -> int:
 ## One piece of slot `slot` from `lists` (_lists_at), of rarity `rarity` or the nearest there is; a main-hand or off-hand piece one of
 ## the vendor's kinds (`kinds`). Null if the floor has none.
 func _shop_piece(lists: Array, slot: String, rarity: int, kinds: Dictionary):
-	var want: Array = kinds.get(slot, [])
+	var want: Array = SixArms.sold_as(cls, slot, kinds.get(slot, []))
 	# (EVERY CLASS FINDS ITS OWN MORE: a weapon rolled onto a shelf that sells his kind is his own OWN_WEAPON_LEAN of the time)
 	if slot == "mainhand" and OWN_WEAPON_LEAN > 0.0:
 		var kind := _lean_kind(want)
@@ -3547,6 +3672,9 @@ func roll_word_stock(depth: int) -> void:
 	pool = ClassWords.stock_pool(self, pool)
 	# (HEXING THE WARLOCK'S ALONE, class_words.gd OWNERS_ONLY: not on a non-owner's shelf)
 	pool = pool.filter(func(w): return not ClassWords.withheld(w))
+	# (LEVELS 1 TO 5: damage words alone, as what falls: DAMAGE_WORDS; no hero's own word, no Swift)
+	if early_level():
+		pool = DAMAGE_WORDS.duplicate()
 	word_stock = []
 	while word_stock.size() < int(_tune["wordStock"]) and not pool.is_empty():
 		var hi := pool.size() - 1
@@ -3592,7 +3720,7 @@ func sell_word(w: String) -> String:
 	if not ring_lit:
 		return DARK_RING
 	if int(words.get(w, 0)) <= 0:
-		return "No spare word"
+		return "You have no spare word of this kind"
 	words[w] = int(words[w]) - 1
 	gold += word_sell_value()
 	words_sold.append(w)
@@ -3607,7 +3735,7 @@ func buy_back_word(i: int) -> String:
 	if not ring_lit:
 		return DARK_RING
 	if i < 0 or i >= words_sold.size():
-		return "Nothing there"
+		return "No gear in this slot"
 	var price := word_sell_value()
 	if gold < price:
 		return "Not enough gold"
@@ -3772,7 +3900,21 @@ var won := -1
 
 
 func gamble_kinds() -> Array:
+	# (ONE WEAPON IN EACH HAND: what he finds for either hand by its own name and picture; his off hand's one throw: heroes/six_arms.gd)
+	if SixArms.OFF.has(cls) and SixArms.Six.on():
+		if _thrown_for != cls:
+			_thrown = SixArms.thrown_for(cls, _gamble.get("kinds", []))
+			_thrown_for = cls
+		return _thrown
 	return _gamble.get("kinds", [])
+
+
+var _thrown: Array = []
+var _thrown_for := ""
+## Which of the stranger's own kinds throw `k` is for: one of them, where several are one to him.
+func _thrown_of(k: int) -> int:
+	var of: Array = gamble_kinds()[k].get("of", [k]) if k >= 0 and k < gamble_kinds().size() else [k]
+	return int(of[0] if of.size() == 1 else of.pick_random())
 
 
 ## (the floor he came up from: game.ts `power`, his depth while he is in town)
@@ -3788,11 +3930,14 @@ func _gamble_pieces() -> Array:
 	if d != _gamble_at:
 		_gamble_held = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/gamble/%d.json" % d))
 		_gamble_at = d
+		if SixArms.OFF.has(cls) and SixArms.Six.on():
+			SixArms.turn(_gamble_held, cls)
 	return _gamble_held
 
 
 func gamble_price(k: int) -> int:
 	var row: Array = _gamble["price"][str(_town_power())]
+	k = _thrown_of(k)
 	# (GOLD SINKS, THE STRANGER DEARER: gold_sinks.json gamble.mult times today's, the switch on)
 	return roundi(float(row[k]) * GoldSinks.gamble_mult()) if k >= 0 and k < row.size() else 0
 
@@ -3802,26 +3947,26 @@ func gamble_problem(k: int) -> String:
 	if gold < gamble_price(k):
 		return "Not enough gold"
 	if bag.size() >= BAG:
-		return "Bag is full"
+		return "Your bag is full"
 	return ""
 
 
 ## A throw for kind `k`: "" or why not, in the game's own words.
 func gamble(k: int) -> String:
 	if k < 0 or k >= gamble_kinds().size():
-		return "Nothing there"
+		return "No gear in this slot"
 	var price := gamble_price(k)
 	if gold < price:
 		return "Not enough gold"
 	if bag.size() >= BAG:
-		return "Bag is full"
+		return "Your bag is full"
 	var odds: Dictionary = _tune["gambleOdds"]
 	var roll := randf()
 	var rarity := 2 if roll < float(odds["rare"]) else (1 if roll < float(odds["rare"]) + float(odds["magic"]) else 0)
 	# (GOLD SINKS, THE STRANGER DEARER with gamble.noPlain: never a plain piece; what would have been plain is magic)
 	if rarity == 0 and GoldSinks.no_plain():
 		rarity = 1
-	var pool: Array = _gamble_pieces()[k][rarity]
+	var pool: Array = _gamble_pieces()[_thrown_of(k)][rarity]
 	# (UNIQUE ITEMS: his "very low chance to give a unique", TUNE.gambleOdds.unique: one of the pool's of the kind gambled for, if
 	# there is one for him; a dice of its own)
 	var kind: Dictionary = gamble_kinds()[k]
@@ -3845,10 +3990,10 @@ var stash: Array = []
 
 func stash_item(i: int) -> String:
 	if i < 0 or i >= bag.size():
-		return "Nothing there"
+		return "No gear in this slot"
 	var free := stash.find(null)
 	if free < 0:
-		return "Stash is full"
+		return "Your stash is full"
 	stash[free] = bag[i]
 	bag.remove_at(i)
 	sfx.play("equip")
@@ -3857,9 +4002,11 @@ func stash_item(i: int) -> String:
 
 func unstash_item(i: int) -> String:
 	if i < 0 or i >= stash.size() or stash[i] == null:
-		return "Nothing there"
+		return "No gear in this slot"
 	if bag.size() >= BAG:
-		return "Bag is full"
+		return "Your bag is full"
+	# (ONE WEAPON IN EACH HAND: the stash is everybody's, so what comes out of it is his own kind: heroes/six_arms.gd)
+	SixArms.handed(stash[i], cls)
 	bag.append(stash[i])
 	stash[i] = null
 	sfx.play("equip")
@@ -3883,11 +4030,11 @@ func keep_cost() -> int:
 
 func deposit_word(w: String) -> String:
 	if int(words.get(w, 0)) <= 0:
-		return "No spare word"
+		return "You have no spare word of this kind"
 	if Words.is_meld(w):
-		return "The Lexicon keeps no melded word"
+		return "The Lexicon cannot keep a melded word"
 	if Words.is_rank(w):
-		return "The Lexicon keeps no ranked word"
+		return "The Lexicon cannot keep a Rank II word"
 	var cost := keep_cost()
 	if gold < cost:
 		return "Needs %d gold" % cost
@@ -3899,8 +4046,11 @@ func deposit_word(w: String) -> String:
 
 
 func withdraw_word(w: String) -> String:
+	# (another hero's, kept there: no word before the wordsmith's first)
+	if not ring_lit:
+		return _words["dark"]
 	if int(lexicon.get(w, 0)) <= 0:
-		return "None in the Lexicon"
+		return "The Lexicon holds no such word"
 	lexicon[w] = int(lexicon[w]) - 1
 	if int(lexicon[w]) <= 0:
 		lexicon.erase(w)
@@ -3986,6 +4136,9 @@ func _card_taken(r: String, at: Vector2) -> void:
 		main.fx.event({"t": "cardGot", "royal": r, "x": at.x, "y": at.y})
 		main.fx.event({"t": "text", "x": hero.world.x, "y": hero.world.y, "text": "THE %s'S CARD" % str(royal["names"][r]["one"]).to_upper(), "color": "#e8dcc0"})
 	sfx.play("word", linear_to_db(0.6))
+	# (a player's first: shown large, and the way to the stranger: royal_lesson.gd)
+	if main != null and main.get("royal_lesson") != null:
+		main.royal_lesson.take(r)
 
 
 ## Every hand his cards make, best first (handsFrom).
@@ -3998,8 +4151,13 @@ func hand_problem(h: Dictionary) -> String:
 	var n: int = RoyalCards.hand_pays(h)["n"]
 	var free := BAG - bag.size()
 	if free < n:
-		return "Bag is full" if n == 1 else "Bag needs %d free places" % n
+		return "Your bag is full" if n == 1 else "Your bag needs %d free places" % n
 	return ""
+
+
+## The level the pieces of hand `h` are made for.
+func hand_level(h: Dictionary) -> int:
+	return clampi(_town_power() + int(RoyalCards.hand_pays(h)["plus"]), 1, 25)
 
 
 ## THE ROYAL CARDS (game.ts handInCards): hand `h` in to the stranger, in town: its cards are his no more, and what it pays is in his
@@ -4013,14 +4171,14 @@ func hand_in(h: Dictionary) -> String:
 	var pays := RoyalCards.hand_pays(h)
 	var n: int = pays["n"]
 	if BAG - bag.size() < n:
-		return "Bag is full" if n == 1 else "Bag needs %d free places" % n
+		return "Your bag is full" if n == 1 else "Your bag needs %d free places" % n
 	for r in RoyalCards.hand_cards(h):
 		cards[r] = int(cards.get(r, 0)) - 1
 	for r in RoyalCards.ROYALS:
 		if int(cards.get(r, 0)) <= 0:
 			cards.erase(r)
 	won_hand = []
-	var lv := clampi(_town_power() + int(pays["plus"]), 1, 25)
+	var lv := hand_level(h)
 	var pool: Array = royal["pieces"][str(lv)][str(int(pays["rarity"]))]
 	for k in n:
 		var it: Dictionary = pool[randi() % pool.size()].duplicate(true)

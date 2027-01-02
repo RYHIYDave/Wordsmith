@@ -1,10 +1,11 @@
 // WHAT THE MOUNTAIN'S SECOND HALF THROW AND LEAVE (behind MOUNTAIN_TWO_ANEW, off; godot/scripts/act1/mountain_two.gd `mark`), painted of the figures' own
-// stuffs: the golem's boulder bursting and the floor its fists crack; the scorpion's acid; the deer's hedge; the Drowned's bog, his rime, and the ice round a
-// hero's feet. Their reach and their times are the game's (act1/qgolem.gd, scorpion.gd, deer.gd, drowned.gd): here is only how they look.
+// stuffs: the golem's boulder bursting and the floor its fists crack; the deer's hedge; the Drowned's bog, his rime, and the ice round a
+// hero's feet. Their reach and their times are the game's (act1/qgolem.gd, deer.gd, drowned.gd): here is only how they look. (The scorpion's venom: scorpion_venom.ts.)
 import { Body, TILE, WORLD, X, add, chips, hash, lerp, plate, puff, smooth, steps, turned } from './mountain2_solid';
 import type { Clip, M, V3 } from './mountain2_solid';
 import { boulder } from './mountain2_golem';
 import { clump } from './mountain2_deer';
+import { VENOM } from './scorpion_venom';
 
 const RAD = Math.PI / 180;
 /** Cracks in the paving, from a point outward, forking: dark, one lip of each lit. */
@@ -45,19 +46,6 @@ function wet(o: Body, n: number, edge: (i: number) => V3, mid: V3, rim: M, m: M,
     for (const [a, b, k] of [[0.88, 0.6, -0.14], [0.6, 0.3, 0]] as const) { o.next(dark + k + 0.16 * (hash(i, seed + 3, a * 10 + Math.floor(wob)) - 0.5)); o.quad(at(i, a), at(i + 1, a), at(i + 1, b), at(i, b), m); }
     o.next(dark + 0.06 + 0.14 * (hash(i, seed + 5) - 0.5)); o.tri(at(i, 0.3), at(i + 1, 0.3), mid, m);
   }
-}
-const POOL = 1.4 * TILE;
-function pool(f: number): Body {
-  const o = new Body(), k = f < 3 ? [0.45, 0.78, 1][f] : f < 6 ? 1 : [0.86, 0.66, 0.42, 0.2][f - 6], n = 17;
-  wet(o, n, (i) => { const a = (i / n) * 6.283, r = POOL * k * (0.9 + 0.12 * hash(i, 7)); return [Math.cos(a) * r, Math.sin(a) * r, 0.3]; }, [0, 0, 0.3], X.weed, X.acid, -0.12, 21, f);
-  if (f < 6) for (let i = 0; i < 6; i++) { const a = hash(i, f) * 6.283, r = POOL * k * 0.75 * hash(i, f, 2), s = 1.4 + 2 * hash(i, f, 3); o.next(0.2); o.ball(WORLD, [Math.cos(a) * r, Math.sin(a) * r, 0.5], [s, s, s], X.acid, 5, 4); }
-  return o;
-}
-function splash(f: number): Body {
-  const o = new Body(), t = (f + 0.6) / 30;
-  for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.283, v = 110 + 60 * hash(i, 3), z = 120 * hash(i, 4) + 60, p: V3 = [Math.cos(a) * v * t, Math.sin(a) * v * t, z * t - 340 * t * t], q = add(p, [-Math.cos(a) * v * 0.045, -Math.sin(a) * v * 0.045, -(z - 680 * t) * 0.045]); if (p[2] < 0) continue; o.next(0.1 * hash(i, 5)); o.blade([q[0], q[1], Math.max(0, q[2])], p, [-Math.sin(a), Math.cos(a), 0], 6 * (1 - f / 11), X.acid, i % 2 === 0); }
-  chips(o, [0, 0, 2], t, 9, 9, [X.acid], 90, 2);
-  return o;
 }
 /** The hedge, clump by clump: four of them, each nine pictures: bursting up (3), standing (3), withering (3). */
 function hedge(f: number): Body {
@@ -100,7 +88,7 @@ const ice = (front: boolean) => (f: number, v: number): Body => {
 const one = (frames: number, draw: Clip['draw'], hold?: Clip['hold'], fps = 30): Clip => ({ frames, fps, draw, one: true, hold });
 export const MARKS: Record<string, Record<string, Clip>> = {
   m_golem: { smash: one(48, smash, steps([0, 1], [4, 3], [16, 10], [36, 4])), quake: one(48, quake, steps([0, 33], [33, 4])) },
-  m_scorpion: { pool: one(10, pool), splash: one(10, splash, steps([0, 2])) },
+  m_scorpion: VENOM,
   m_deer: { clump: one(36, hedge) },
   m_drowned: { slick: { frames: 9, fps: 10, draw: slick }, gush: { frames: 9, fps: 20, draw: gush }, rime: one(8, rime), iceB: one(4, ice(false)), iceF: one(4, ice(true)) },
 };

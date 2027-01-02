@@ -81,7 +81,7 @@ static func steps_of(s: Dictionary) -> Array:
 ## A floor's name in running text; past the last built its number before it.
 static func name_at(main, floor_n: int, level := 0) -> String:
 	if PortalRun.on() and level > 0:
-		return "Level %d" % number(main, level)
+		return "Floor %d" % number(main, level)
 	var nm: String = PW.running(PW.name_of(floor_n))
 	if level > 0:
 		return "floor %d, %s" % [number(main, level), nm]
@@ -92,7 +92,7 @@ static func name_at(main, floor_n: int, level := 0) -> String:
 static func way_name(main) -> String:
 	# (THE PORTAL RUN: the level; its place is the wheel's to say)
 	if PortalRun.on():
-		return "Level %d" % PortalRun.level(main)
+		return "Floor %d" % PortalRun.level(main)
 	if int(main.endless) > 0:
 		return name_at(main, int(main.endless_floor), int(main.endless))
 	return name_at(main, main.way_down())
@@ -106,13 +106,13 @@ static func line_of(main, s: Dictionary) -> String:
 	var e := int(s.get("endless", 0))
 	var k = s.get("keep")
 	if k is Dictionary and not k.get("endless", false) and str(k.get("place", "")).begins_with("floor"):
-		return "level %d, %s" % [lv, name_at(main, int(str(k["place"]).trim_prefix("floor")))]
+		return "hero level %d, %s" % [lv, name_at(main, int(str(k["place"]).trim_prefix("floor")))]
 	if e > 0:
-		return "level %d, floor %d" % [lv, number(main, e)]
+		return "hero level %d, floor %d" % [lv, number(main, e)]
 	var n := maxi(int(s.get("way", 1)), int(s.get("cleared", 0)) + 1)
 	if n >= 20 and int(s.get("way", 1)) < 20 and str(s.get("bird", "")) != "mended" and (not QOF.on() or QOF.TOWER_LOCKED):
 		n = 19
-	return "level %d, %s" % [lv, name_at(main, clampi(n, 1, main.last_built()))]
+	return "hero level %d, %s" % [lv, name_at(main, clampi(n, 1, main.last_built()))]
 
 
 ## The floor a saved hero of class `cls` stands in the middle of, by name; "" if he is in his town.

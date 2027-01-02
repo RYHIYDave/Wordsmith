@@ -5,7 +5,7 @@
 ## THE FURNACE OF THE CHAINED ONE'S GATEWAY is not touched: only this room's own glow is dimmed, and given back.
 extends RefCounted
 
-static var STOKER_ARRIVES := false
+static var STOKER_ARRIVES: bool = preload("res://scripts/late_flags.gd").of("boss_cines/stoker", "STOKER_ARRIVES", false)
 
 const Arrival := preload("res://scripts/arrival.gd")
 const ENTRANCE := {

@@ -9,7 +9,8 @@
 ##   (asked by act2/marks11 to 15.gd); and the Bookwarden's sounds, marble on stone (`voice`; tools/city_two_marble.sh).
 extends RefCounted
 
-static var CITY_TWO_ANEW := false
+static var CITY_TWO_ANEW: bool = preload("res://scripts/late_flags.gd").of("city_two", "CITY_TWO_ANEW", false)
+const OnGround := preload("res://scripts/on_ground.gd")
 const Ink := preload("res://scripts/dunefolk/ink.gd")
 const Iso := preload("res://scripts/iso.gd")
 const DIR := "res://assets/city_two"
@@ -209,6 +210,8 @@ static func oil(P, p: Dictionary, t: float, at: Vector2, burn: float, fade: floa
 		s.region_rect = Rect2((i % 13) * OIL.x, (floori(i / 13.0) * 2 + row) * OIL.y, OIL.x, OIL.y)
 		s.position = Vector2(scr.x, depth * 16.0)
 		s.offset = Vector2(-OIL_AT.x, scr.y - depth * 16.0 - OIL_AT.y)
+		# (its flames stand on ground, never in a wall: on_ground.gd)
+		OnGround.cut(s, P.map, 26.0)
 
 
 ## Paving that gives (`slam` under a mallet, `dint` under a marble head), or only the dust (`roll`): its pictures 20 a second, the last held, gone by `seen`.

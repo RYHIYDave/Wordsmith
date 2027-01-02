@@ -191,6 +191,12 @@ func run(main, hero, d: String) -> void:
 		await _play(0.5)
 	if load("res://scripts/aimed.gd").SWIPE_HOLD_ALL:
 		_l(h.world.distance_to(was) > 0.8, "his roll: %.1f tiles, asked %d times" % [h.world.distance_to(was), tries])
+	# (the roll over first: the Brawler's, by Light Feet, is a jump of more than a second; its state wiped in the middle of it, his big move was refused as in the air. In the game it
+	# waits for the landing by itself: check_big_thumb.gd)
+	for k in 90:
+		if (h.roll == null or not h.roll.busy()) and (h.kit == null or not h.kit.roll_busy()):
+			break
+		await M.get_tree().process_frame
 	_clear_waits()
 	var life := 0.0
 	for m in foes_:

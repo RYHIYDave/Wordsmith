@@ -130,8 +130,7 @@ func run(main, hero, d: String) -> void:
 	await _frames(10)
 	match stage:
 		0:
-			# (the Warrior in play, the Warlock bought and among the heroes; his word already his, so that nothing is given between)
-			M.class_words_given["warlock"] = true
+			# (the Warrior in play, the Warlock bought and among the heroes)
 			var wl := _hero("warlock", 4)
 			Save.others = {}
 			var wa := _hero("warrior", 3)

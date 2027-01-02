@@ -79,9 +79,18 @@ func _whole() -> void:
 	M._title_down()
 	var n := int(M._arg("lv")) if M._arg("lv") != "" else 2
 	var cls: String = M._arg("cls") if M._arg("cls") != "" else "warrior"
-	_run(n, {"ring": true, "asked": true, "quest": "", "body": true}, cls)
-	var w: String = M.loot.first_word()
-	h.loadout.put(0, "front", w)
+	var w := "his own"
+	var real: Dictionary = M.trial_run(cls, n)
+	if real.get("real") == true:
+		# (WS_REAL: one who has played his way there, his own words and talents: check_real_hero.gd)
+		M.set_class(cls, true)
+		preload("res://scripts/save.gd").restore_run(M, real.merged({"caved": true, "quest": "", "body": true}, true))
+		M.loot.taught = true
+		h.walked = 1000.0
+	else:
+		_run(n, {"ring": true, "asked": true, "quest": "", "body": true}, cls)
+		w = M.loot.first_word()
+		h.loadout.put(0, "front", w)
 	M.portal = {"level": n, "card": M._arg("whole"), "deck": ["ward"], "last": "prison", "talk": {"met": true, "trip": true, "wheel": true}}
 	M._build("town", "start")
 	M._arrived()
@@ -336,7 +345,7 @@ func _tidy_up() -> void:
 ## Up to the wheel, and through.
 func _through_it(name: String) -> void:
 	var P = M.town.portal
-	# (out of the ring, and round the Day Stone)
+	# (out of the ring first)
 	if h.world.distance_to(Vector2(P.at.x, P.at.y)) > 6.5 and h.world.x < 13.0:
 		for q in [Vector2(12.2, 15.0), Vector2(12.2, 11.0)]:
 			await _to(q, 0.4, 4.0)

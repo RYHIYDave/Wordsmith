@@ -322,6 +322,7 @@ func _carve(H: Dictionary, sh: Vector2i, lay: bool) -> void:
 	var bh := int(B["h"])
 	var x0 := int(B["x"]) + sh.x
 	var y0 := int(B["y"]) + sh.y
+	map.carved(x0, y0, bw, bh)
 	for j in bh:
 		for i in bw:
 			var t: int = (y0 + j) * map.w + x0 + i
@@ -453,6 +454,7 @@ func _show(s: Sprite2D, key: String, k: int) -> void:
 
 func _block(x: int, y: int) -> void:
 	map.walk[y * map.w + x] = 0
+	map.stands(Vector2(x + 0.5, y + 0.5))
 
 
 ## Gate `q` stood up: the gatehouse, its court's flagstones, the altar, its braziers and its banners, their tiles not walked through.
@@ -576,7 +578,7 @@ func open_door(n: int) -> bool:
 	hero.kick(4.0)
 	sfx.play("seal_burn", linear_to_db(0.9))
 	var k: int = s["words"].size()
-	loot.say("The altar takes %s. The door's seal breaks." % ("the word" if k == 1 else "%d words" % k), MSG_WORD)
+	loot.say("The altar takes the %s. The door's seal breaks." % ("rune" if k == 1 else "runes"), MSG_WORD)
 	return true
 
 

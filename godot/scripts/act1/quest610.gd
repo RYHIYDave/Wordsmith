@@ -51,6 +51,7 @@ const Loot := preload("res://scripts/loot.gd")
 const Pillars := preload("res://scripts/act1/pillars.gd")
 const Holds := preload("res://scripts/act1/holds.gd")
 const AltarRooms := preload("res://scripts/act1/altar_rooms.gd")
+const HandLesson := preload("res://scripts/hand_lesson.gd")
 const DoorWords := preload("res://scripts/door_words.gd")
 const PF := preload("res://scripts/pixel_font.gd")
 const QuestLook := preload("res://scripts/quest_look.gd")
@@ -393,7 +394,7 @@ func givers() -> Array:
 	# (THE PORTAL RUN: the talk that waits for him: town_talk.gd)
 	if main.town != null and is_instance_valid(main.town) and main.town.talker != null and main.town.talker.due() != "":
 		out.append("wordsmith")
-	elif loot.quest != "" or loot.meld == "stone" or (not loot.ring_lit and not loot.quest_given) or loot.meld_ask_due() or loot.first_meld_due():
+	elif loot.quest != "" or (loot.meld == "stone" and not loot.MeldLesson.waits(main)) or (not loot.ring_lit and not loot.quest_given) or loot.meld_ask_due() or loot.ring_due() or loot.WordLesson.due(main) or loot.MeldLesson.due(main):
 		out.append("wordsmith")
 	# (QUESTS1115: the armourer's clapper, the mystic's jar: act2/quest1115.gd)
 	var q11 = main.quest1115
@@ -406,6 +407,9 @@ func givers() -> Array:
 	if q16 != null and q16.bird_due() != "" and not out.has("armourer"):
 		out.append("armourer")
 	if q16 != null and q16.court_due() != "":
+		out.append("stranger")
+	# (a royal's card held, and the first hand not shown yet: he waits, once nobody else does: hand_lesson.gd)
+	if out.is_empty() and HandLesson.waits(main):
 		out.append("stranger")
 	return out
 
@@ -920,7 +924,7 @@ func _roll_given() -> void:
 	roll = "given"
 	var P: Dictionary = R["pick"]
 	var lv := clampi(maxi(maxi(1, int(main.last_floor)), mini(int(P["most"]), int(loot.cleared))), int(P["low"]), int(P["high"]))
-	var pool: Dictionary = loot._full_rares.get(str(lv), {})
+	var pool: Dictionary = loot.full_rares(lv)
 	roll_pick = []
 	for sl in P["slots"]:
 		var l: Array = pool.get(sl, [])
@@ -1384,6 +1388,20 @@ class _Marks extends Node2D:
 	const WAY_MARK_LIFT := 40.0
 	var q
 
+	## `foot` (game pixels), or the place nearest it where the whole rune is in the picture.
+	const STONE_LIFT := 34.0
+
+	func _in_view(foot: Vector2) -> Vector2:
+		var to: Transform2D = get_viewport().get_canvas_transform()
+		var view := Rect2(Vector2.ZERO, get_viewport_rect().size)
+		var hud = q.main._hud
+		var safe := Rect2(hud.position, hud.size * hud.scale) if hud != null and hud.size.x > 0.0 else view
+		var v := to * (foot * 2.0)
+		var k := to.get_scale().x * 2.0
+		v.x = clampf(v.x, safe.position.x + 12.0 * k, safe.end.x - 12.0 * k)
+		v.y = clampf(v.y, view.position.y + 24.0 * k, view.end.y - 6.0 * k)
+		return to.affine_inverse() * v / 2.0
+
 	func _process(_dt: float) -> void:
 		queue_redraw()
 
@@ -1397,9 +1415,9 @@ class _Marks extends Node2D:
 			for s in main.town.data["stations"]:
 				if not who.has(s["kind"]):
 					continue
-				# (THE FIRST MELD, loot.gd FIRST_MELD: his rune waits while his own words are in the box over his head, where it
+				# (HIS LESSONS, word_lesson.gd, meld_lesson.gd: his rune waits while his own words are in the box over his head, where it
 				# would lie on their last line)
-				if s["kind"] == "wordsmith" and main.loot.first_meld_due() and main._speech != null and str(main._speech.talk_line.get("who", "")) == "wordsmith":
+				if s["kind"] == "wordsmith" and (main.loot.WordLesson.due(main) or main.loot.MeldLesson.due(main)) and main._speech != null and str(main._speech.talk_line.get("who", "")) == "wordsmith":
 					continue
 				var name := Iso.to_screen(float(s["x"]), float(s["y"])) / 2.0 - Vector2(0, float(NAME_LIFT.get(s["kind"], 40)))
 				var head = null
@@ -1411,11 +1429,24 @@ class _Marks extends Node2D:
 				# slip instead (town.gd: name.y - 1 to + 6); it hid the ARMOURER's middle, the bug hunt's fourth round, 25 Nov 2026)
 				if q.MARK_CLEAR and foot.y + 2.5 > name.y - 1.0 and foot.y - 18.5 < name.y + 6.0:
 					foot = Vector2(name.x, name.y - 4.0)
+				# (THE FIRST ROYAL CARD: he stands in the far corner, out of the picture from where one comes home: his rune at the edge nearest him, so that the way to him is seen: royal_lesson.gd)
+				# (THE MELDSTONE'S QUEST: the wordsmith's the same, while he is brought it: guide.gd stone_step)
+				if s["kind"] == "stranger" and HandLesson.waits(main) or s["kind"] == "wordsmith" and main.guide.stone_step() == "give":
+					foot = _in_view(foot)
 				at.append(foot)
 		# (ONE FLOOR IS ONE RUN: over the waypoint home at the floor's end, once it is there)
 		elif main.OneFloor.here(main):
 			if q.turn_in_for() != "" and main.home_way != null and main.home_way.open():
-				at.append(Iso.to_screen(main.home_way.at.x, main.home_way.at.y) / 2.0 - Vector2(0, WAY_MARK_LIFT + 30.0))
+				# (over its name: home_light.gd exit_labels)
+				var up: float = WAY_MARK_LIFT + 30.0
+				for l in main.home_way.exit_labels():
+					up = maxf(up, float(l["lift"]) + 12.0)
+				var way := Iso.to_screen(main.home_way.at.x, main.home_way.at.y) / 2.0 - Vector2(0, up)
+				at.append(_in_view(way) if main.guide.stone_step() == "carry" else way)
+			# (THE MELDSTONE'S QUEST: over the stone where it stands: guide.gd stone_step)
+			var lies = main.guide.stone_at()
+			if lies != null:
+				at.append(_in_view(Iso.to_screen(lies.x, lies.y) / 2.0 - Vector2(0, STONE_LIFT)))
 		elif main.map != null and main.map.waypoint != null and q.turn_in_for() != "":
 			var w := Vector2(float(main.map.waypoint["x"]), float(main.map.waypoint["y"]))
 			if main.look != null and main.look.data.has("waypoint"):

@@ -1,28 +1,28 @@
 ## THE GREAT FURNACE (portal_run.gd's card of floor 3): the Stoker is the floor's boss, his furnace hall the end of the way. The floor is laid as it is;
 ## what is done to it here is done to the map as it is read (`lay`) and to its picture as it stands (`furnish`), only with the portal on.
+##   NO WALL OF FIRE. His words, 27 Dec 2026: “Also, there's still a fire wall in the stokers level”. The hall that was another's, and its gateway, are gone from the floor's own files
+##     (tools/close_hall.ts): the room before it ends in the prison's own wall (`side`).
 ##   TURNED ROUND (`turned`): in two of its layings his wing leaves the way by the second room, and his hall would lie halfway. There the hero comes out
-##     at the far end, before the hall that was another's: its gateway is a wall of fire, the furnace's own breath, at his back; it flares once as he
-##     comes out and settles (iron_anew.gd), and he goes the whole of the prison to where it comes from. The packs of that room are not there; the
+##     at the far end, in the room before that wall, and goes the whole of the prison to the furnace. The packs of that room are not there; the
 ##     lever's gate on the way stands open, for its lever is on the far side, and the lever is gone.
-##   HOT, COLD, HOT (`chill`): the room he comes out in lies in the fire's light; the rooms between in the prison's own cold blue, their grates dark;
+##   WARM, COLD, HOT (`chill`): the room he comes out in lies in the light of its own baskets; the rooms between in the prison's own cold blue, their grates dark;
 ##     the last two before his hall glow again from under the floor; in the room before those only its grates do (`grates`). The floor's own colours, picked
 ##     for each tile by iron_anew.gd; nothing is painted for it. As he falls all of it goes cold, from the furnace outward.
-##   AS IT IS: in the laying whose wing leaves the way late his hall lies last. The fire is at the end of a side arm then, and one of the floor's own
-##     chests stands before it, from the nearest treasure room, so that nobody has gone there for nothing.
+##   AS IT IS: in the laying whose wing leaves the way late his hall lies last. That room is the end of a side arm then, and one of the floor's own
+##     chests stands before its wall, from the nearest treasure room, so that nobody has gone there for nothing.
 extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
 const Great := preload("res://scripts/great_furnace.gd")
-## (how far from the fire he comes out, tiles)
+## (how far from that wall's old gateway he comes out, tiles)
 const OUT := 9.0
 const CHEST_OUT := 8.0
 
-## Whether the floor he is on is turned round; the gateway that burns: {at, way (from it into the room before it)}.
+## Whether the floor he is on is turned round; the end of it that is a wall now: {at, way (from it into the room before it)}.
 static var turned := false
-static var fire := {}
-## A dot a tile, 255: no fire lights it; HIDDEN: the hall behind the wall of fire, of which nothing is seen while it burns; null: the floor as it is.
+static var side := {}
+## A dot a tile, 255: no fire lights it; null: the floor as it is.
 static var chill: Image = null
-const HIDDEN := 128
 const SPILL := 10.0
 ## (the room before the last two: its grates' fire lights so far round them, tiles)
 const ROUND := 4.0
@@ -32,7 +32,7 @@ static var third := {}
 ## (portal_run.gd on_map) The map just read.
 static func lay(map) -> void:
 	turned = false
-	fire = {}
+	side = {}
 	chill = null
 	# (THE GREAT FURNACE: the way as the floor has it, his hall the great one: great_furnace.gd)
 	if Great.lay(map):
@@ -43,13 +43,13 @@ static func lay(map) -> void:
 	if g < 0 or g >= map.doors.size():
 		return
 	var d: Dictionary = map.doors[g]
-	fire = {"at": Vector2(d["middle"]["x"], d["middle"]["y"]), "way": (Vector2(0, 1) if d["alongX"] else Vector2(1, 0)) * float(d["out"])}
+	side = {"at": Vector2(d["middle"]["x"], d["middle"]["y"]), "way": (Vector2(0, 1) if d["alongX"] else Vector2(1, 0)) * float(d["out"])}
 	# (his hall behind a door that wants a word, in a laying held back but still kept by a save: it stands open)
 	for q in map.doors:
 		if q["kind"] == "worddoor" and int(q["room"]) == int(map.arena["from"]):
 			_open(map, q)
 	var far := _walks(map, Vector2(map.arena["keeper"]["x"], map.arena["keeper"]["y"]))
-	var before := _open_near(map, far, fire["at"] + fire["way"] * OUT)
+	var before := _open_near(map, far, side["at"] + side["way"] * OUT)
 	turned = _at(map, far, before) > _at(map, far, map.start)
 	if turned:
 		_turn(map, before)
@@ -58,7 +58,7 @@ static func lay(map) -> void:
 
 static func _turn(map, before: Vector2) -> void:
 	map.start = before
-	map.start_face = fire["way"]
+	map.start_face = side["way"]
 	for q in map.doors:
 		if q["kind"] == "gate":
 			_open(map, q)
@@ -111,7 +111,7 @@ static func furnish(main) -> void:
 	if Great.laid:
 		Great.furnish(main)
 		return
-	if fire.is_empty() or main.look == null:
+	if side.is_empty() or main.look == null:
 		return
 	if turned:
 		for p in map.props:
@@ -119,7 +119,7 @@ static func furnish(main) -> void:
 				_hide(main.look, p)
 		return
 	# (the nearest treasure room's chest; of its two the one whose picture is whole: what stood before one in its old place is cut out of it)
-	var to: Vector2 = main.loot.floor_near(fire["at"] + fire["way"] * CHEST_OUT) if main.loot.map == map else fire["at"] + fire["way"] * CHEST_OUT
+	var to: Vector2 = main.loot.floor_near(side["at"] + side["way"] * CHEST_OUT) if main.loot.map == map else side["at"] + side["way"] * CHEST_OUT
 	var best = null
 	for p in map.props:
 		if p["kind"] == "chest" and (best == null or Vector2(p["x"], p["y"]).distance_to(to) < Vector2(best["x"], best["y"]).distance_to(to)):
@@ -183,13 +183,13 @@ static func _cool(map, far: PackedInt32Array, before: Vector2) -> void:
 	for i in road:
 		if map.in_room(first, Vector2(i % w, i / w)):
 			out_of = from[i]
-	# (in the laying as it is, the room before the wall of fire has its light as well)
+	# (in the laying as it is, the room at the side arm's end has its light as well)
 	var by := {}
 	if not turned:
 		for r in map.rooms:
 			if map.in_room(r, before):
 				by = r
-	var at_fire := _walks(map, fire["at"] + fire["way"] * 1.5) if not by.is_empty() else PackedInt32Array()
+	var at_side := _walks(map, side["at"] + side["way"] * 1.5) if not by.is_empty() else PackedInt32Array()
 	var cold := PackedByteArray()
 	cold.resize(far.size())
 	var known := PackedInt32Array()
@@ -200,28 +200,17 @@ static func _cool(map, far: PackedInt32Array, before: Vector2) -> void:
 		var over := minf(float(far[i] - into), float(from[i] - out_of))
 		if map.in_room(first, t) or map.in_room(last, t) or map.in_room(rooms[-1], t) or map.in_room(by, t):
 			over = 0.0
-		elif not at_fire.is_empty():
-			over = minf(over, float(at_fire[i]) - 26.0)
+		elif not at_side.is_empty():
+			over = minf(over, float(at_side[i]) - 26.0)
 		# (its edge torn, tile by tile)
 		cold[i] = 0 if over <= 0.0 or over < SPILL and (hash(i * 7919) & 255) / 255.0 > over / SPILL else 255
 		known.append(i)
-	# (a wall as the floor before it; one between the hall that is shut and another room is the other room's)
-	var shut: Dictionary = {}
-	for r in map.rooms:
-		if str(r.get("kind", "")) == "boss":
-			shut = r
+	# (a wall as the floor before it)
 	var done := PackedByteArray()
 	done.resize(far.size())
-	var inside := PackedInt32Array()
 	for i in known:
 		done[i] = 1
-		if map.in_room(shut, Vector2(i % w, i / w)):
-			cold[i] = HIDDEN
-			inside.append(i)
-	known = PackedInt32Array(Array(known).filter(func(i): return cold[i] != HIDDEN))
 	for ring in 12:
-		if ring == 3:
-			known.append_array(inside)
 		var next := PackedInt32Array()
 		for i in known:
 			for o in [i - 1, i + 1, i - w, i + w]:
@@ -257,22 +246,6 @@ static func cold_at(p: Vector2) -> bool:
 	var x := int(p.x)
 	var y := int(p.y)
 	return chill != null and x >= 0 and y >= 0 and x < chill.get_width() and y < chill.get_height() and chill.get_pixel(x, y).r > 0.4
-
-
-## Whether `p` is in the hall behind the fire.
-static func hidden_at(p: Vector2) -> bool:
-	return cold_at(p) and chill.get_pixel(int(p.x), int(p.y)).r < 0.6
-
-
-## The fire out: that hall is a cold room like the others.
-static func show_hall() -> void:
-	if chill == null:
-		return
-	var d := chill.get_data()
-	for i in d.size():
-		if d[i] == HIDDEN:
-			d[i] = 255
-	chill = Image.create_from_data(chill.get_width(), chill.get_height(), false, Image.FORMAT_R8, d)
 
 
 ## Steps on foot from `from` to every tile, every door counted open; -1: not to be come to.

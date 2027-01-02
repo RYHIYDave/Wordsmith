@@ -106,6 +106,14 @@ func _panel():
 	return l.get_child(0) if l != null and not l.is_queued_for_deletion() else null
 
 
+## The stone used: its page (record_page.gd), and from that the day's panel, while there is a try to be had.
+func _use_stone() -> void:
+	M.town._do("daystone")
+	_panel().do("daily")
+	if M.Daily.state(M.Daily.shown()) != "done":
+		_panel().do("play")
+
+
 ## He stands before the stone.
 func _at_stone(off := Vector2(0.15, 1.4)) -> void:
 	h.world = M._free_near(_daystone() + off)
@@ -132,7 +140,7 @@ func _dailyshots() -> void:
 		await _at_stone()
 		if part == "first":
 			await _pic("2_stone_open")
-			M.town._do("daystone")
+			_use_stone()
 			await _go(0.8)
 			await _pic("3_the_day")
 			var p = _panel()
@@ -150,7 +158,7 @@ func _dailyshots() -> void:
 			await _pic("5_moved")
 			p.do("go")
 		else:
-			M.town._do("daystone")
+			_use_stone()
 			await _go(0.3)
 			_panel().do("go")
 		return
@@ -214,7 +222,7 @@ func _dailyshots() -> void:
 	M.loot.msgs = []
 	await _at_stone()
 	await _pic("13_stone_dark_after_%s" % part)
-	M.town._do("daystone")
+	_use_stone()
 	await _go(0.6)
 	await _pic("14_closed_after_%s" % part)
 	M.get_tree().quit()
@@ -280,10 +288,10 @@ func _chain_1_1() -> void:
 	M._resume()
 	_plain()
 	await _go(1.0)
-	_line(_daystone() != null and M.map.walk[floori(_daystone().y) * M.map.w + floori(_daystone().x)] == 0, "the Day Stone stands in %s" % M.place)
+	_line(_daystone() != null and not M.map.fits(_daystone().x, _daystone().y, 0.1), "the Record Stone stands in %s" % M.place)
 	await _at_stone()
 	_line(M.prompt()[1] == "daystone", "before it: \"%s\"" % M.prompt()[0])
-	M.town._do("daystone")
+	_use_stone()
 	await _go(0.3)
 	var p = _panel()
 	_line(p != null and M.get_tree().paused and p.state == "open", "the day's panel, the game held")
@@ -476,9 +484,9 @@ func _chain_5_2() -> void:
 
 func _chain_5_3() -> void:
 	await _go(0.5)
-	M.town._do("daystone")
+	_use_stone()
 	await _go(0.3)
-	_line(_panel().state == "done" and not _panel()._hits.any(func(q): return q[1] == "go"), "closed till tomorrow: no way down")
+	_line(M.Daily.state(M.Daily.shown()) == "done" and not _panel()._hits.any(func(q): return q[1] in ["go", "play"]), "closed till tomorrow: no way down")
 	await _finger("close")
 	_line(_panel() == null and not M.get_tree().paused, "a finger on CLOSE: the town goes on")
 	_end()
@@ -584,7 +592,7 @@ func _dailyfilm() -> void:
 		await _walk_to(_daystone() + Vector2(0.15, 1.4))
 		h.face = Vector2(-0.3, -1).normalized()
 		await _go(1.2)
-		M.town._do("daystone")
+		_use_stone()
 		await _go(2.4)
 		var p = _panel()
 		var from: Array = []

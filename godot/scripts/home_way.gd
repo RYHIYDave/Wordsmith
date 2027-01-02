@@ -11,6 +11,7 @@ extends Node2D
 
 const Iso := preload("res://scripts/iso.gd")
 const OneFloor := preload("res://scripts/one_floor.gd")
+const BossEnd := preload("res://scripts/boss_end.gd")
 const DIR := "res://assets/home_way/"
 
 ## (2) its times, seconds from the boss's fall: the floor begins to split; bursts; the stones up; set; their cuts light, one after
@@ -191,11 +192,22 @@ func _process(dt: float) -> void:
 			return
 		if not won:
 			won = true
+			# (HIS END PLAYS FIRST, every boss's: the floor does not so much as crack before it is over. The owner, 27 Dec 2026: “If you're going to have death
+			# animations, the portal needs to wait to spawn until the animation is done”. How long it is, is told in one place for all that waits for it: boss_end.gd.
+			# `way_waits` of his fight: longer still)
+			for m in monsters.list:
+				if is_instance_valid(m) and m.boss:
+					t = minf(t, SPLIT - BossEnd.secs(m))
+					if m.h2 != null and m.h2.has_method("way_waits"):
+						t = minf(t, -float(m.h2.way_waits()))
 			main.floor_won()
 		if mode == 1:
 			_wait_for_way(dt)
 		else:
 			t += dt
+			# (THE MELDSTONE he leaves stands first: loot.gd _first_stone)
+			if main.loot.stone_comes() > 0.0:
+				t = minf(t, SPLIT - 0.01)
 			if t >= SPLIT and hero.alive:
 				_choose()
 		return
@@ -591,6 +603,10 @@ func _room(c: Vector2, pad: int) -> bool:
 	for d in main.loot._drops:
 		if (d["at"] as Vector2).distance_to(c) < 2.3:
 			return false
+	if main.quest610 != null:
+		for d in main.quest610._things:
+			if (d["at"] as Vector2).distance_to(c) < 2.3:
+				return false
 	for p in map.props:
 		if Vector2(float(p["tx"]) + 0.5, float(p["ty"]) + 0.5).distance_to(c) < 2.6:
 			return false

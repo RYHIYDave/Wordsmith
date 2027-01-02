@@ -82,6 +82,10 @@ var _risers: Array = []
 var _later: Array = []
 var _rifts: Node2D
 var _t := 0.0
+## (THE DOORS ONE SEES OPEN: hold_gate.gd, one for each stronghold, or null; a floor picked up again sets `put_back` as it opens what was open: floor_keep.gd)
+const Gate := preload("res://scripts/act1/hold_gate.gd")
+var gates: Array = []
+var put_back := false
 
 
 static func file_of(depth: int) -> String:
@@ -90,6 +94,8 @@ static func file_of(depth: int) -> String:
 
 func _ready() -> void:
 	data = JSON.parse_string(FileAccess.get_file_as_string(file_of(map.depth)))
+	# (WHO LIVES ON WHICH FLOOR: its waves are the floor's own folk: who_lives.gd)
+	preload("res://scripts/who_lives.gd").settle_waves(data, file_of(map.depth).get_base_dir().get_file(), int(monsters.main.visit_seed) if monsters.main != null else 0)
 	Q = JSON.parse_string(FileAccess.get_file_as_string("res://assets/act1/quest610.json"))
 	T = Q["hold"]["tune"]
 	for q in data["holds"]:
@@ -103,6 +109,8 @@ func _ready() -> void:
 	flats.add_child(_rifts)
 	if look != null:
 		look.set_cull(FLOOR_BIT)
+	for q in data["holds"]:
+		gates.append(Gate.of(self, q, int(q["n"])))
 
 
 func hold(n: int) -> Dictionary:
@@ -127,7 +135,7 @@ func problem(n: int, w: String) -> String:
 	if s["open"]:
 		return "The door is open"
 	if int(loot.words.get(w, 0)) <= 0:
-		return "No spare word"
+		return "You have no spare word of this kind"
 	# (THE DOOR WORDS, door_words.gd: no altar but the Rim's door takes one)
 	if preload("res://scripts/door_words.gd").is_door(w):
 		return preload("res://scripts/door_words.gd").only()
@@ -136,13 +144,13 @@ func problem(n: int, w: String) -> String:
 	if not FoeWords.on() and FoeWords.is_rank(w):
 		return "A ranked word goes on attacks and gear only"
 	if s["words"].size() >= int(T["most"]):
-		return "At most %d words" % int(T["most"])
+		return "The altar takes %d runes at most" % int(T["most"])
 	if s["words"].has(w):
-		return "Already on the altar"
+		return "This altar already holds the %s rune" % str(load("res://scripts/words.gd").word(w)["name"]).to_upper()
 	if FoeWords.on():
 		var why := FoeWords.lay_problem(s["words"], w, "stronghold")
 		if why != "":
-			return "Already on the altar" if why == "Already on it" else why
+			return "The altar already holds a rune with the same effect" if why == "A rune with the same effect is already burning" else why
 		return ""
 	var el = Words.word(w).get("element")
 	if el != null:
@@ -183,7 +191,10 @@ func open_door(n: int) -> bool:
 	if s["open"] or s["words"].is_empty():
 		return false
 	s["open"] = true
-	if look != null:
+	var gate = gates[n] if n < gates.size() else null
+	if gate != null:
+		gate.opens(put_back)
+	elif look != null:
 		look.show_variant("hold%d" % n, 1.0)
 	var gx := int(q["gx"])
 	var gy := int(q["gy"])
@@ -191,11 +202,12 @@ func open_door(n: int) -> bool:
 		for tx in [gx, gx - 1]:
 			map.walk[(gy + 1) * map.w + tx] = 1
 		_tell({"t": "burst", "x": float(q["altar"]["x"]), "y": float(q["altar"]["y"]), "r": 1.2, "el": "fire", "style": "shock", "words": [], "n": 0, "echo": false})
-	_tell({"t": "burst", "x": float(gx), "y": float(gy) + 0.2, "r": 1.6, "el": "fire", "style": "shock", "words": [], "n": 0, "echo": false})
+	if gate == null:
+		_tell({"t": "burst", "x": float(gx), "y": float(gy) + 0.2, "r": 1.6, "el": "fire", "style": "shock", "words": [], "n": 0, "echo": false})
 	hero.kick(4.0)
 	sfx.play("seal_burn", linear_to_db(0.9))
 	var k: int = s["words"].size()
-	loot.say("The altar takes %s. The door's seal breaks." % ("the word" if k == 1 else "%d words" % k), MSG_WORD)
+	loot.say("The altar takes the %s. The door's seal breaks." % ("rune" if k == 1 else "runes"), MSG_WORD)
 	return true
 
 
@@ -228,7 +240,7 @@ func _process(dt: float) -> void:
 		return
 	var an := altar_near()
 	if an >= 0:
-		prompt = ["E: Give words to open the door", an]
+		prompt = ["E: Burn runes to open the door", an]
 		if Input.is_action_just_pressed("interact") and not main._inv.visible:
 			main._inv.open_altar(an, self)
 	var h: Vector2 = hero.world
@@ -236,7 +248,7 @@ func _process(dt: float) -> void:
 		var n := int(q["n"])
 		var s: Dictionary = st[n]
 		# (into the door: the two tiles of its doorway)
-		if s["open"] and _at_door(q, h):
+		if s["open"] and _at_door(q, h) and (n >= gates.size() or gates[n] == null or gates[n].stands_open()):
 			sfx.play("door", linear_to_db(0.6))
 			through(n, true)
 			return
@@ -442,8 +454,12 @@ func wave(n: int, k: int) -> void:
 	if k > 1:
 		loot.say("Wave %d of %d" % [k, int(Q["hold"]["waves"]["n"])], MSG_FOE)
 		sfx.play("boss_roar", linear_to_db(0.5))
-	for m0 in W["monsters"]:
-		var d: Dictionary = m0.duplicate(true)
+	# (on the portal's first five levels a wave's own words are damage words, its name's too: foe_runes.gd)
+	var come: Array = (W["monsters"] as Array).duplicate(true)
+	var er := RandomNumberGenerator.new()
+	er.seed = hash("wave %d %d %d" % [int(main.visit_seed), n, k])
+	preload("res://scripts/foe_runes.gd").early(loot, come, er)
+	for d in come:
 		# (the words burned at the door are every one's, whole, as a word burned into a dungeon at the gate is)
 		var ws: Array = d.get("words", [])
 		for w in laid:

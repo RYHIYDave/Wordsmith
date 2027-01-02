@@ -65,6 +65,8 @@ uniform float heat = 0.0;
 uniform float blow = 0.0;
 // (how high they stand for it)
 uniform float strong = 1.0;
+// (a sign that is called off: 0 as it stood, 1 flat in its bed again)
+uniform float shut = 0.0;
 // (the shade that races over them: its picture, where on it and how large, where on the floor, which of its eight; how dark; the way it runs and how far it has: SHADE. It lies on the stones:
 // what shines in the joints shines through it)
 uniform sampler2D shade : filter_nearest;
@@ -133,6 +135,16 @@ void vertex() {
 			tone = mix(1.0, 0.94, r * much);
 			big = 1.0 - 0.09 * r * much;
 			th = 3.0;
+			if (shut > 0.0) {
+				float open = 1.0 - shut;
+				up *= open;
+				tilt *= open;
+				shine *= open;
+				th *= open;
+				dark = mix(dark, 1.0, shut * shut);
+				tone = mix(tone, 1.0, shut);
+				big = mix(big, 1.0, shut);
+			}
 			side = 0.72 * shine;
 		}
 	} else {
@@ -313,6 +325,7 @@ func end(dt: float) -> void:
 		if e["t"] >= e["dur"] and e.has("n") and is_instance_valid(e["n"]):
 			e["n"].queue_free()
 	events = events.filter(func(e): return e["t"] < e["dur"])
+	_sink(dt)
 	_lay_low()
 	bed.queue_redraw()
 	over_.queue_redraw()
@@ -618,8 +631,27 @@ func sign_off() -> void:
 	sign_ = []
 	sign_hot = 0.0
 	if _sign != null and is_instance_valid(_sign):
-		_sign.queue_free()
+		if sinks:
+			_sinking.append([_sign, 0.0])
+		else:
+			_sign.queue_free()
+	sinks = false
 	_sign = null
+
+
+## A SIGN WHOSE BLOW DOES NOT COME (`sinks`: said of the sign that lies now, by who lays it): its flags go down into their beds again before one's eyes, within SINKS seconds, and do not vanish.
+const SINKS := 0.24
+var sinks := false
+var _sinking: Array = []
+func _sink(dt: float) -> void:
+	for q in _sinking:
+		q[1] += dt
+		if is_instance_valid(q[0]):
+			if q[1] >= SINKS:
+				q[0].queue_free()
+			else:
+				q[0].material.set_shader_parameter("shut", smoothstep(0.0, 1.0, q[1] / SINKS))
+	_sinking = _sinking.filter(func(q): return q[1] < SINKS and is_instance_valid(q[0]))
 
 
 func _sign_low() -> void:

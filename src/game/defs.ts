@@ -793,7 +793,8 @@ export const ATTR_SPLIT: { on: boolean; melds: Readonly<Record<MeldId, Attr>>; b
     demolition: 'str', rupture: 'dex', powderkeg: 'int', shatter: 'int', chainreaction: 'int',
     // (the eight across the groups, each its own word's attribute)
     siphon: 'dex', cauterize: 'int', forking: 'dex', shiver: 'dex', sunder: 'str', fervor: 'str', rimeward: 'str', implode: 'int' },
-  byWeapon: ['fire', 'frost', 'lightning'],
+  // (FLAME, FROST AND LIGHTNING by their own, Intelligence, whoever sets them: his pick, 27 Dec 2026, “Always Intelligence”; till then these three stood here)
+  byWeapon: [],
 };
 
 /** The attribute a word grows with; null: the ability's own (ATTR_SPLIT's fire, frost and lightning). */
@@ -1649,9 +1650,9 @@ export const FLOOR_CARD_FIRST = { on: true };
 export function floorTitle(depth: number): { name: string; level: string } {
   // (ACT 1, THE DESCENT: out of the Prison and down the mountain, each floor its boss's place, his doc's names; game/act1.ts)
   const a = act1Def(depth);
-  if (a) return { name: a.name, level: `${a.place}, Level ${depth}` };
+  if (a) return { name: a.name, level: `${a.place}, Floor ${depth}` };
   const name = FLOOR_NAMES.names[depth - 1] ?? FLOOR_NAMES.beyond;
-  return { name, level: `Prison Level ${depth}` };
+  return { name, level: `Prison Floor ${depth}` };
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -60,6 +60,13 @@ const I_HUSH := 3
 ## on each tile, how many tiles have any; when it last hurt the hero (the perils' clock), and how hard it hurts. One floor's at a time.
 static var pool := {}
 
+
+## (main.gd _leave_nothing)
+static func forget() -> void:
+	pool = {}
+
+
+
 var _mask := PackedByteArray()
 var _laying = null
 ## (him, for his profile's numbers where his monster is not handed on)

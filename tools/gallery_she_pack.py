@@ -17,7 +17,7 @@ for f in F:
     a, b = at[(f['way'], f['i'])]
     S[b:b + f['h'], a:a + f['w']] = np.frombuffer(base64.b64decode(f['c']), np.uint8).reshape(f['h'], f['w'])
 pic = io.BytesIO(); Image.fromarray(S).convert('RGB').save(pic, 'WEBP', lossless=True, quality=100, method=6); pic = pic.getvalue()
-frames = [[[*at[(w, i)], f['w'], f['h'], f['ax'], f['ay']] for i in range(22) for f in F if f['way'] == w and f['i'] == i] for w in range(4)]
+frames = [[[*at[(w, i)], f['w'], f['h'], f['ax'], f['ay']] for i in range(9) for f in F if f['way'] == w and f['i'] == i] for w in range(4)]
 raw = json.dumps({'sheet': [0, len(pic)], 'frames': frames, 'tones': [[0, 0, 0]] + COLD + PLUM}, separators=(',', ':')).encode()
 head = gzip.compress(raw, 9)
 open('godot/assets/gallery_anew/she.solid', 'wb').write(b'SOLD' + struct.pack('<II', len(head), len(raw)) + head + pic)
@@ -25,6 +25,6 @@ print('she: sheet', S.shape[1], 'x', S.shape[0], 'packed', len(pic), 'bytes; tal
 if len(sys.argv) > 2:
     T = np.array([[70, 104, 150]] + COLD + PLUM, np.uint8); o = Image.new('RGB', (1500, 700), (70, 104, 150))
     for w in range(4):
-        for k, i in enumerate([0, 16, 18, 21]):
-            a, b, c, d, ax, ay = frames[w][i]; o.paste(Image.fromarray(T[S[b:b + d, a:a + c]]).resize((c * 2, d * 2), 0).crop((0, 0, c * 2, d * 2)), (20 + k * 180 + (w % 2) * 740, 20 + (w // 2) * 340))
+        for k, i in enumerate([0, 2, 4, 6, 8]):
+            a, b, c, d, ax, ay = frames[w][i]; o.paste(Image.fromarray(T[S[b:b + d, a:a + c]]).resize((c * 2, d * 2), 0).crop((0, 0, c * 2, d * 2)), (20 + k * 145 + (w % 2) * 740, 20 + (w // 2) * 340))
     o.save(sys.argv[2])

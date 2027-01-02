@@ -4,7 +4,7 @@
 ## his painter: src/art/physician_fight.ts, baked by tools/physician_fight_bake.ts.
 extends RefCounted
 
-static var PHYSICIAN_FIGHT := false
+static var PHYSICIAN_FIGHT: bool = preload("res://scripts/late_flags.gd").of("physician_fight", "PHYSICIAN_FIGHT", false)
 
 const DRAWN := "physician_fight"
 const LISTS := "res://assets/monsters/physician_fight_lists.json"

@@ -1,0 +1,214 @@
+# EACH MELD'S LINE AS RULES, read by tools/hero_melds/make.py; what each word here means is said at the head of godot/scripts/hero_melds_rules.gd.
+# name | its form behind an attack | rules | and, where needed: "b: rules" behind, where they differ ("b+: rules" added to the front's) ; "ft: text", "bt: text" in place of the line of melds210.tsv ("t: text": both)
+# A rule: event [conditions] [every=..]: do [n] [figure=..] [flag] , another do ; the next rule. wait=, near=, streak= on the right are "each, at most".
+# POOL, in front alone: the attack lays a pool of blood there too. POOL=.15: and enemies in the pool take 15% more damage (where the pool has no other work to do).
+Pent-Up | of Pent-Up Force | hit full every=use: knock 2 to=round r=2
+Banked | of Banked Fire | live: burn_t wait=1,6 | b: live: zone_dur wait=1,6 | bt: Each second waited makes the Burning Ground last 1 second longer, up to 6 seconds.
+Glazing | of Glazing | hit wait=3 every=foe: freeze
+Brewing | of Brewing Storms | hit every=use: shock wait=1,6 r=5
+Festering | of Festering | hit every=foe: dose wait=.5,3 whole | t: Every 2 seconds waited add 1 dose of Poison to the hit, up to 3.
+Short-Wicked | of the Short Wick | kill full: boom 4
+Parched | of Thirst | hit every=use: heal wait=.01,.06
+Twofold | of the Twofold | hit full every=foe: again 2 share=.6 | t: After a full wait, the attack hits 2 more times for 60% damage.
+Patient | of Patience | crit full: crit
+Looming | of Looming | hit wait=3 every=foe: stagger 1
+Simmering | of Simmering | hit full every=use: frenzy 3
+Watchful | of Watchfulness | use: barrier wait=.02,.12
+Baited | of Bait | hit full every=use: pull 5 to=round r=5
+Stealthy | of Stealth | count: walk_wait=2 | bt: Each second without attacking counts as 2 seconds while you walk.
+Brooding | of Brooding | count: steps=10 ; count2: wait_rate .5 | ft: The wait can grow for 10 seconds in place of 6, and grows 50% faster. | b: count: lurker_hits=2 | bt: After 2 seconds without attacking, your next 2 hits are critical.
+Snatched | of the Snatch | count: steps=3 | b: count: lurker_k=.5 | bt: The wait of the Lurker is 50% shorter.
+Mounting | of Mounting | live: size wait=.1,.6
+Brimming | of Brimming | live: split_more wait=.5,3 whole | b: live: shards_more wait=1,6 | bt: Each second waited adds 1 Shard, up to 6.
+Scheming | of Schemes | hit full every=use: hex .15 secs=4 to=round r=3 | bt: After a full wait, the hit Hexes every enemy within 3m.
+Breathless | of Held Breath | hit full every=use: still .4 secs=2 to=round r=4
+Trapdoor | of the Trapdoor | hit full every=foe: bind 3
+Graveside | of the Graveside | kill full: souls 1 | b: kill full: spirits 1 | bt: A kill after a full wait raises 2 Spirits.
+Long-Drawn | of the Long Draw | hit every=use: beyond wait=1,6 share=.6
+Backstabbing | of Backstabbing | live full: bleed 1 | bt: After a full wait, the Thorns deal 100% more damage.
+Lethal | of Lethality | hit full: cull .35 | t: After a full wait, the hit kills an enemy under 35% life outright. Not bosses.
+Floodgate | of the Floodgate | use full: wave
+Skulking | of Skulking | hit full every=use: cloud secs=4 | b: hit full every=use: cloud secs=8 | bt: After a full wait, the Smoke Cloud lasts 8 seconds.
+Colossal | of the Colossal | live: size near=.05,.5
+Torchlit | of Torchlight | live: burn_k near=.1,1 | b: live: zone_dps near=.1,1 | bt: Each enemy near you makes the Burning Ground deal 10% more damage, up to 100%.
+Snowbound | of the Snowbound | hit near=5 every=beat: chill .3 secs=2.5 to=me r=5
+Crackling | of Crackling | hit every=use: shock near=.5,5 whole r=5
+Verminous | of Vermin | hit near=5 every=use: dose 1 to=round r=2
+Bombastic | of Bombast | kill near=5: boom 3
+Gluttonous | of Gluttony | hit every=beat: heal near=.003,.03 | t: Each enemy near you heals 0.3% of your life on hit, up to 3%.
+Outnumbered | of the Outnumbered | hit near=5 every=foe: again 1
+Unflinching | of the Unflinching | critc: crit near=.04,.4
+Immovable | of the Immovable | stat near=3: unstop
+Rabid | of the Rabid | stat: haste near=.03,.3
+Stalwart | of the Stalwart | use: barrier near=.01,.1
+Jeering | of Jeers | hit every=beat: pull 1 tome to=me r=5
+Audacious | of Audacity | stat: walk near=.03,.3
+Steadfast | of the Steadfast | count: near_stay=4
+Brazen | of the Brazen | count: kill2=3
+Towering | of Towering | count: near_r=8
+Scornful | of Scorn | live: split_more near=.3334,3 whole | b: live: shards_more near=.6667,6 whole | bt: For every 3 enemies near you, 2 more Shards fly out.
+Glowering | of Glowering | hit near=5 every=beat: hex .2 secs=4 to=me r=5
+Imposing | of Imposing | hit near=5 every=beat: still .4 secs=1 to=round r=3
+Grappling | of Grappling | hit every=foe: bind near=.5,4 whole
+Deathless | of the Deathless | soul: barrier .03 | bt: Each Spirit you raise gives Barrier for 3% of your life.
+Breaching | of the Breach | hit every=use: beyond near=.5,5 share=.6
+Savage | of Savagery | live: bleed near=.1,1 | bt: Each enemy near you makes the Thorns deal 10% more damage, up to 100%.
+Kingslaying | of Kingslaying | hit near=5: cull .3 | t: With 5 enemies near you, the hit kills an enemy under 30% life outright. Not bosses.
+Barging | of Barging | use near=3 uses=2: wave share=.4 | t: With 3 enemies near you, every second use releases a Shockwave for 40% of attack damage.
+Reckless | of Recklessness | count: smoked2=2 | b: count: cloud2=2 | bt: While you stand in your Smoke Cloud, each enemy near you counts as 2 enemies.
+Gallant | of Gallantry | hit alone every=foe: knock 2, stagger .5
+Sunstruck | of the Sunstruck | hit alone: burn 6
+Cold-Eyed | of the Cold Eye | hit first alone: freeze
+Livewire | of the Livewire | hit alone every=3: bolts 3 share=.2
+Snakebit | of Snakebite | hit alone: dose 2 total
+Showdown | of the Showdown | kill alone: boom 4
+Vampiric | of the Vampiric | hit alone every=beat: heal .01 | t: Each hit on a boss or an enemy standing alone heals 1% of your life.
+Matched | of the Match | crit alone nth=2: crit | bt: The second hit of a use on a boss or an enemy standing alone is critical.
+Sharpshooting | of Sharpshooting | critc alone: crit .25
+Bruising | of Bruising | hit alone every=foe: stagger 1
+Hotheaded | of the Hothead | stat: haste streak=.05,.25
+Chivalrous | of Chivalry | stat one: less .2
+Goading | of Goading | use: pullalone 6 r=6
+Nimble | of the Nimble | hit alone: buff dodge .2 secs=2
+Nemesis | of the Nemesis | more: more streak=.05,.5
+Fast-Drawn | of the Fast Draw | more first alone: more 1
+Isolating | of Isolating | hit every=use: knock 2 out to=others r=2.5
+Encircling | of Encircling | hit one every=use: copies 3 same share=.3 | b: hit one every=use: copies 3 same share=.25 | bt: With only 1 enemy near, 3 Shards turn back and hit that enemy again.
+Challenging | of the Challenge | hit every=foe: hex .5 one secs=4
+Staredown | of the Staredown | hit alone: still .4 secs=4
+Collared | of the Collar | hit alone every=foe: bind 3 bossSlow=.2
+Headhunting | of Headhunting | kill alone: souls 2 | b: kill alone: spirits 2 | bt: An enemy killed while standing alone raises 3 Spirits.
+Heartseeking | of Heartseeking | hit alone every=foe: again 1 share=.5
+First Blood | of First Blood | hit first alone: bleedmore 1
+Sentenced | of the Sentence | hit alone: cull .3 | t: The hit kills an enemy standing alone under 30% life outright. Not bosses.
+Clarion | of the Clarion | hit alone nth=2: wave
+Blindfold | of the Blindfold | hit alone: smoke .6 secs=3 | bt: An enemy standing alone is Smoked for 3 seconds and misses 60% of attacks.
+Merciless | of the Merciless | hit hind every=foe: splash .3 r=2 | t: A hit on a slowed or held enemy also strikes every enemy within 2m for 30% damage.
+Scorching | of Scorching | dot hind el=fire: dotmore .3 | t: A slowed or held enemy takes 30% more damage from the Burn.
+Frigid | of the Frigid | hit frozen: frozenlonger .5
+Jarring | of Jarring | bolt: stagger .3
+Paralytic | of Paralysis | foes poisoned: slow .25 secs=.6
+Crippling | of Crippling | kill slowed: boom 3 ; boomed: slow .5 secs=2
+Predatory | of the Predatory | hit hind every=beat: heal .01 | t: Each hit on a slowed or held enemy heals 1% of your life.
+Pummeling | of Pummeling | hit hind every=foe: again 1 share=.5 | t: A slowed or held enemy is hit 1 more time for 50% damage.
+Clinical | of Clinical Cuts | crit stunheld: crit
+Bludgeoning | of Bludgeoning | more staggered: moreto .75 | t: A Staggered enemy takes 75% more damage from the attack.
+Pitiless | of the Pitiless | hit hind every=beat: frenzy 1
+Callous | of the Callous | hit hind every=beat: barrier .01
+Clutching | of Clutching | hit: slow .4 secs=2 | bt: Every enemy hit is slowed by 40% for 2 seconds.
+Coursing | of Coursing | stat hindnear=8: walk .3
+Tormenting | of Torment | hit: slowlonger 1
+Heartless | of the Heartless | more slowed: more 1 ; hit slowed: slowend
+Sprawling | of Sprawling | hit: slow .3 secs=2
+Preying | of Preying | count: copies_hind=1 ; more copy hind: more .5 | b: more copy hind: more .5 | bt: Shards deal 50% more damage to slowed or held enemies.
+Accursed | of the Accursed | foes hexed: slow .25 secs=.6 | bt: An enemy in the Hex Circle is also slowed by 25%.
+Unfeeling | of the Unfeeling | critc still: crit .2
+Pillory | of the Pillory | all bound: more .25
+Soulless | of the Soulless | kill hind: souls 1 | b: kill hind: spirits 1 | bt: A slowed or held enemy killed raises 2 Spirits.
+Nailing | of Nailing | hit every=foe: bind .5 | bt: Each enemy hit is held for 0.5 seconds.
+Flaying | of Flaying | dot hind el=phys: dotmore .5
+Remorseless | of the Remorseless | hit hind: cull .3 | t: The hit kills a slowed or held enemy under 30% life outright. Not bosses.
+Trouncing | of Trouncing | wave slowed: stagger 1 | bt: The Surge Staggers slowed enemies for 1 second.
+Cutthroat | of the Cutthroat | count: smoked_hind=1 | b: count: cloud_hind=1 | bt: While you stand in your Smoke Cloud, every enemy near you counts as slowed.
+Wrathful | of Wrath | live owed=.2: size .4
+Spiteful | of Spite | blow: burn 3
+Unforgiving | of the Unforgiving | blow: chill .3 secs=2.5
+Backfiring | of Backfiring | blow: shock
+Virulent | of Virulence | blow: dose 1
+Short-Tempered | of the Short Temper | hit owed=.25 every=use: blast .7 r=2
+Bloodletting | of Bloodletting | back every=use: healof .2 | b: back: healof .2 | ft: The damage given back heals you for 20% of the amount, once a use.
+Reprisal | of Reprisals | count: back_part=.6 ; back: giveagain 1
+Exacting | of Exacting | count: back_crit=1
+Retaliating | of Retaliation | hit big=.1 every=foe: stagger 1
+Seething | of Seething | blow: frenzy 1
+Flinty | of Flint | count: barrier_more=.5 | b: count: back_soft=.5 | bt: Vengeance deals 50% more damage when your Barrier took part of the blow.
+Collecting | of Collecting | use: pullhurt 3
+Indignant | of Indignation | blow: cool .5
+Hateful | of Hatred | count: keep=.5 | b: back: giveagain .5 after=1 | bt: Vengeance strikes again after 1 second for 50% of the damage.
+Flashpoint | of the Flashpoint | count: last_second=2 | b: count: back_fresh=1 | bt: Vengeance deals 100% more damage in the second after a use.
+Outraged | of Outrage | back: give .5 r=3
+Payback | of Payback | count: copies_hurt=1 | b: hit every=use: copies 3 hurters share=.25 | bt: 3 more Shards fly at the enemies that hit you last.
+Damning | of Damning | blow: hex .2 secs=3
+Stewing | of Stewing | blow: still .4 secs=1
+Detaining | of Detaining | blow every=4: bind 1
+Mournful | of Mourning | soul: owe .1 | b: soul: buff back .5 secs=4 | bt: Each Spirit you raise makes Vengeance deal 50% more damage for 4 seconds.
+Scarring | of Scars | back: give 1 len=4
+Grieving | of Grief | back: bleedof .5 secs=3
+Retribution | of Retribution | hit hurtme: cull .3 | t: The hit kills an enemy that hit you outright under 30% life. Not bosses.
+Outburst | of Outbursts | use owed=.2: wave
+Sullen | of the Sullen | miss: owe .5 of=dmg | b: miss: venge .5 | bt: Vengeance strikes an enemy that misses you through Smoke, for 50% of the damage.
+Ungodly | of the Ungodly | count: cost=.04 ; live: size .5
+Hellbent | of the Hellbent | POOL ; pool every=1: burn 3
+Black Ice | of Black Ice | POOL ; pool every=.3: slow .4 secs=.6
+Blasphemous | of Blasphemy | POOL ; pool every=1: shock
+Tainted | of the Taint | POOL ; pool every=1: dose 1
+Profane | of the Profane | POOL ; die inpool: boom 2.5
+Sanguine | of the Sanguine | POOL ; inpool every=1: heal .01
+Two-Horned | of the Two Horns | POOL=.15 ; count: pool_n=2 | ft: The attack leaves 2 pools of blood for 4 seconds, 2m apart. Enemies in a pool take 15% more damage.
+Ritual | of the Ritual | POOL ; critc inpool: crit .2
+Desecrating | of Desecration | POOL ; enter: stagger .5 | b: enter: stagger 1 | bt: An enemy stepping into the pool of blood is Staggered for 1 second.
+Possessed | of the Possessed | use: frenzy 1
+Debt-Bound | of Blood Debt | cost: barrierof 2
+Quicksand | of Quicksand | POOL ; pool every=1: pullto 1
+Wicked | of the Wicked | cost: buff walk .3 secs=2
+Steeping | of Steeping | POOL=.15 ; count: pool_dur=8 | ft: Leaves a pool of blood for 8 seconds. Enemies in the pool take 15% more damage.
+Impious | of the Impious | POOL ; count: pool_dur=2, pool_k=.4 | ft: Leaves a pool of blood for 2 seconds. Enemies in the pool take 40% more damage.
+Abyssal | of the Abyss | POOL=.15 ; count: pool_r=1.5 | ft: Leaves a pool of blood for 4 seconds, 50% wider. Enemies in the pool take 15% more damage.
+Dripping | of Dripping Blood | copy: pool .15 r=1 | ft: Each copy leaves a pool of blood 1m wide for 4 seconds. Enemies in the pool take 15% more damage. | bt: Each Shard leaves a pool of blood 1m wide.
+Sacrificial | of Sacrifice | POOL ; pool every=.5: hex .25 secs=1 | ft: Leaves a pool of blood for 4 seconds. Enemies in the pool of blood are Hexed and take 25% more damage. | bt: Enemies in the pool of blood are Hexed and take 25% more damage.
+Curdling | of Curdling Blood | POOL ; pool every=.3: still .6 secs=.6 | ft: Leaves a pool of blood for 4 seconds. Enemies in the pool of blood have 60% reduced action speed. | bt: Enemies in the pool of blood have 60% reduced action speed.
+Godless | of the Godless | POOL ; enter once: bind 2
+Forsaken | of the Forsaken | soul: heal .02 | bt: Each Spirit you raise heals 2% of your life.
+Trailing | of the Trail | POOL=.15 ; count: pool_path=6 | ft: Leaves a pool of blood along the whole path of the hit, up to 6m, for 4 seconds. Enemies in the pool take 15% more damage.
+Grisly | of the Grisly | die bleeding: pool .15 | ft: A Bleeding enemy that dies leaves a pool of blood for 4 seconds. Enemies in the pool take 15% more damage.
+Tithing | of Tithes | POOL ; die inpool: heal .02 | ft: Leaves a pool of blood for 4 seconds. An enemy killed in the pool of blood heals 2% of your life. | bt: An enemy killed in the pool of blood heals 2% of your life.
+Hellish | of Hell | POOL ; end: wave here
+Sulfurous | of Sulfur | POOL ; pool every=.5: smoke .3 secs=1
+Culminating | of Culmination | live last: size .5
+Flashover | of the Flashover | live last: burn_k .5 | b: live last: zone_dps 1 | ft: The last hit of your combo makes the Burn 50% stronger. | bt: The Burning Ground of the last hit of your combo deals 100% more damage.
+Frostnip | of Frostnip | hit last every=foe: freeze
+Thunderstruck | of the Thunderstruck | hit last every=use: boltnext 3 r=5 share=.5
+Toxic | of Toxins | hit last every=foe: dose 3
+Grand Finale | of the Grand Finale | hit last every=use: blast .6 r=2.5 | b: hit last every=use: blast .3 r=2.5 | bt: The last hit of your combo explodes within 2.5m for 30% damage.
+Nourishing | of Nourishment | hit last every=use: heal .02 | t: The last hit of your combo heals 2% of your life.
+Ovation | of the Ovation | hit last every=foe: again 1 share=.55
+Flawless | of the Flawless | crit last every=foe: crit
+Knockout | of the Knockout | hit last every=foe: knock 2, stagger 1
+Crazed | of the Crazed | hit last every=use: buff haste .1 secs=4 cap=.3
+Triumphant | of Triumph | hit last every=use: barrier .05
+Roping | of Roping | hit last every=use: pull 4 to=round r=4
+Nonstop | of the Nonstop | count: pause=3 ; hit last every=use: buff walk .2 secs=3 | t: Your combo goes on after a pause of up to 3 seconds. The last hit of your combo gives you 20% movement speed for 3 seconds.
+Long-Winded | of the Long Wind | hit last every=foe: after 2 share=.4
+Abrupt | of the Abrupt | count: shorter=1
+Grandiose | of Grandeur | hit last every=use: splash 1 r=3
+Cascading | of Cascades | hit last every=use: copies 6 share=.3
+Swansong | of the Swansong | hit last every=foe: hex .2 secs=6
+Dramatic | of Drama | hit last every=use: still .4 secs=2 to=round r=3
+Checkmate | of Checkmate | hit last every=foe: bind 2
+Farewell | of Farewell | kill last: souls 2 | b: kill last: spirits 2 | bt: A kill with the last hit of your combo raises 3 Spirits.
+Follow-Through | of the Follow-Through | hit last every=use: line share=.6 len=4
+Carving | of Carving | hit last every=foe: bleedall
+Curtain Call | of the Curtain Call | hit last: cull .35 | t: The last hit of your combo kills an enemy under 35% life outright. Not bosses.
+Thumping | of Thumping | hit last every=use: wave share=.4 | t: The last hit of your combo releases a Shockwave for 40% of attack damage.
+Disappearing | of Disappearance | hit last every=use: cloud secs=3 | b: hit last every=use: cloud secs=7 | bt: The Smoke Cloud of the last hit of your combo lasts 7 seconds.
+Cornered | of the Cornered | count2: wait_rate near=.1,1
+Premeditated | of Premeditation | crit full alone: crit
+Opportunist | of the Opportunist | count: hind_wait=3 | b: critc hind: crit .2 | bt: Hits on a slowed or held enemy have 20% more critical chance.
+Resentful | of Resentment | count: hurt_wait=1 | bt: Each 5% of your life taken in damage counts as 1 second without attacking.
+Sinister | of the Sinister | count: free_full=1
+Undaunted | of the Undaunted | count: crowd_alone=5 | b: count: noon_crowd=5 | bt: With 5 enemies near you, High Noon returns 100% faster.
+Domineering | of Domination | count: hind2=2
+Indomitable | of the Indomitable | count2: back_k near=.05,.5
+Unrepentant | of the Unrepentant | POOL ; count: pool2=2
+Bullying | of Bullying | count: alone_held=1
+Bad Blood | of Bad Blood | count: venge_alone=4 | b: count: back_alone=1 | ft: A boss or an enemy standing alone is given back 4 times the damage you took. | bt: Vengeance deals 100% more damage to a boss or an enemy standing alone.
+Faustian | of the Pact | hit alone every=use: refund
+Vicious | of Viciousness | blow: slow .4 secs=2
+Malevolent | of Malevolence | POOL ; leave: bind 1
+Self-Scourging | of the Scourge | cost: owe 5 of=dmg | b: cost: buff back 1 secs=3 | bt: After the attack costs you life, Vengeance deals 100% more damage for 3 seconds.
+Deliberate | of Deliberation | count: last_idle=2
+Crowd-Pleasing | of Crowds | hit last near=5 every=use: splash .6 r=4 | t: With 5 enemies near you, the last hit of your combo strikes every enemy within 4m for 60% damage.
+Deciding | of the Decider | hit last alone every=foe: again 2 share=.4 | t: On a boss or an enemy standing alone, the last hit of your combo hits 2 more times for 40%.
+Overkill | of Overkill | more last hind: more .75
+Comeuppance | of Comeuppance | count: venge_last=1 | b: hit last every=use: buff back 1 secs=3 | bt: After the last hit of your combo, Vengeance deals 100% more damage for 3 seconds.
+Unhallowed | of the Unhallowed | count: cost_last=1 ; hit last every=use: pool .15 | b: count: cost_last=1 | ft: Only the last hit of your combo costs life, and that hit leaves a pool of blood for 4 seconds. Enemies in the pool take 15% more damage.

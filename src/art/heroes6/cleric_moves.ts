@@ -374,6 +374,26 @@ const grown = (i: number): Move => fn(`big_${i + 1}in`, 'one round, and the circ
 /** LET GO in picture `i` of a circle: how many more pictures of it to play (at twice the pace) and which picture of big_go to begin with. */
 export const GO_FROM: readonly (readonly [number, number])[] = [[0, 0], [0, 1], [0, 2], [0, 2], [0, 3], [0, 4], [0, 4], [0, 5], [4, 0], [3, 0], [2, 0], [1, 0]];
 const big = (i: number): Move => fn(`big_${i + 1}`, ['a circle over her head', 'wider and faster, she sinks and leans against it', 'the whole chain out, the iron white: she hangs in it like a thrower'][i], RINGS[i].n, (f) => whirling(RINGS[i], LOOP0 + (360 * f) / RINGS[i].n), { loop: true });
+// ON HER WAY UNDER IT (his words, 26 Dec 2026: “I should be able to move during the swipe+hold on the cleric”): the same circles, picture for picture, over a walk of her own. Two circles to a round of
+// two steps, twenty-four pictures, so that whoever begins to walk or stops finds the iron where it was. Her legs step; the pull of the iron stays in her back and her hips, less wide.
+/** How far one round of it carries her (tiles): half her pace. */
+export const WHIRL_STRIDE = 1.84;
+const LEGS = ['lfx', 'lfy', 'lfz', 'lfp', 'lft', 'lk', 'rfx', 'rfy', 'rfz', 'rfp', 'rft', 'rk'] as const;
+const stepping = (name: string, how: string, frames: number, over: (f: number) => Raw, loop = true): Move => ({
+  name, how, frames, ...(loop ? { loop: true } : {}),
+  at(t) {
+    const f = t / FR, w = over(f), g = going({ reach: 11.5, kick: 4.6, lean: 0, bend: 0, sink: 5, bob: 0.9, hips: 0, toes: 40, tiles: WHIRL_STRIDE, stance: 0.54 }, f / 24) as unknown as Record<string, number>, q = { ...w.q } as unknown as Record<string, number>;
+    for (const k of LEGS) q[k] = g[k];
+    q.px = q.px * 0.5 + 1; q.py = q.py * 0.5 + g.py; q.pz = Math.max(q.pz * 0.55, -7) * 0.5 + g.pz; q.roll = q.roll * 0.6 + g.roll; q.side = q.side * 0.7 + g.side; q.pitch = q.pitch * 0.7 + 5;
+    return { ...w, q: q as unknown as Bones };
+  },
+});
+const round = (i: number): ((f: number) => Raw) => (f) => big(i).at((((f % 12) + 12) % 12) * FR);
+const BIG_WALKS: Move[] = [
+  stepping('big_walk_in', 'the iron thrown up and let out as she goes', 24, (f) => bigIn.at(Math.min(f, 24) * FR), false),
+  stepping('big_walk_1', 'a circle over her head, and she walks under it', 24, round(0)),
+  ...[1, 2].map((i) => stepping(`big_walk_${i + 1}`, 'the circle grows as she goes, and goes on', 36, (f) => (f < 12 ? grown(i).at(f * FR) : round(i)(f)))),
+];
 // LET GO: at the end of the circle the whole weight goes up behind her and over, out along the aim, and comes down there: her one blow into the floor.
 const bigGo = keyed('big_go', 'the last round goes up behind her and over: all of it comes down along the aim', [
   { f: 0, ...whirling(RINGS[2], LOOP0) },
@@ -433,4 +453,4 @@ const fall = keyed('fall', 'plants her feet, the shield goes out facet by facet,
   { f: 80, p: { ...END, bend: 7, faceUp: -44, ...rh(5, -3, -11.6), ...lh(14, 4, -8) }, c: hang(0, 0, LONG, -25), facets: 0 },
 ]);
 
-export const MOVES: Record<string, Move> = Object.fromEntries([stand, standCoals, standChain, run, town, walk, tap1, tap2, tap3, ward, wardOn, wardWalk, wardEnd, roll, bigIn, big(0), grown(1), big(1), grown(2), big(2), bigGo, bigEnd, struckF, struckB, fall].map((m) => [m.name, m]));
+export const MOVES: Record<string, Move> = Object.fromEntries([stand, standCoals, standChain, run, town, walk, tap1, tap2, tap3, ward, wardOn, wardWalk, wardEnd, roll, bigIn, big(0), grown(1), big(1), grown(2), big(2), bigGo, bigEnd, struckF, struckB, fall, ...BIG_WALKS].map((m) => [m.name, m]));

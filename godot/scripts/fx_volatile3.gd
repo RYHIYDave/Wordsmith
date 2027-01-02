@@ -1180,14 +1180,27 @@ func _draw_rune(t: float, z: Dictionary, word: String) -> void:
 			var ago := (head - a) / TAU
 			_fs(C[5] if ago < 0.06 else (C[4] if ago < 0.16 else (C[3] if ago < 0.3 else C[1])))
 			_fill(_ri(p[0]), _ri(p[1]), 2, 2)
-		# the keg's sigil: a flame in a ring, three strokes
-		_stroke_on(zx, zy, _circle(R * 0.55), C[2], write, 2)
-		_stroke_on(zx, zy, _circle(R * 0.55), lit, write)
-		for i in 3:
-			var a := -PI / 2.0 + (float(i) / 3.0) * TAU + t * 0.6
-			_stroke_on(zx, zy, PackedFloat64Array([cos(a) * R * 0.55, sin(a) * R * 0.55, cos(a + 2.2) * R * 0.2, sin(a + 2.2) * R * 0.2]), P["pu5"] if i == 0 and hot else lit, write)
+		# the keg's lid seen from above: its boards, the ends of its staves standing round them, a bung (nothing in it turns: only the fuse runs round it)
+		_ellipse(cx, cy, R * 0.6, C[0], 0.5 * write)
+		for i in 5:
+			var o := (i - 2.0) * 0.17 * R
+			var half := sqrt(maxf(0.0, 0.2025 * R * R - o * o))
+			_stroke_on(zx, zy, PackedFloat64Array([-half, o, half, o]), C[2] if i % 2 == 0 else C[1], maxf(0.0, write * 1.4 - 0.4))
+		var staves := 13
+		for i in staves:
+			var a0 := (float(i) / staves) * TAU
+			var arc := PackedFloat64Array()
+			for q in 4:
+				var a := a0 + (q / 3.0) * TAU / staves * 0.52
+				arc.append(cos(a) * R * 0.58)
+				arc.append(sin(a) * R * 0.58)
+			_stroke_on(zx, zy, arc, lit, write, 3)
+		_stroke_on(zx, zy, _circle(R * 0.48), C[2], write)
+		var bung: PackedFloat64Array = _on_floor(cx, cy, 0.5, R * 0.2)
+		_fs(C[0])
+		_fill(_ri(bung[0]) - 3, _ri(bung[1]) - 1, 7, 4)
 		_fs(P["white"] if hot and beat else C[4])
-		_fill(_ri(cx) - 1, _ri(cy) - 1, 3, 2)
+		_fill(_ri(bung[0]) - 1, _ri(bung[1]) - 1, 4, 2)
 		# the spark itself, fizzing
 		var hp: PackedFloat64Array = _on_floor(cx, cy, head, R * 0.92)
 		_fs(P["white"])

@@ -44,6 +44,8 @@ var py := 0.0
 var pointer := false
 ## (for the checks: a pad of their own, {axes: [lx, ly, rx, ry, lt, rt], buttons: [names held]}, read in place of a real one)
 var fake = null
+## (the buttons down as a lesson went away: each is heard again once it has been let go)
+var _spent := {}
 var _moved_him := false
 var _held := {}
 var _keys_up: Array = []
@@ -135,6 +137,16 @@ func _process(dt: float) -> void:
 		return
 	var in_play: bool = main._title == null and main._cards == null and h != null and h.alive and not get_tree().paused \
 		and (main._inv == null or not main._inv.visible) and (main._mini == null or main._mini.open == "")
+	# (A LESSON UP: its buttons are read there, nothing else: potion_lesson.gd, burn_lesson.gd)
+	if main.lesson_up():
+		pointer = false
+		_spent = _now.duplicate()
+		_drawer.queue_redraw()
+		return
+	for b in _spent.keys():
+		if not _now.has(b):
+			_spent.erase(b)
+		_now.erase(b)
 	if in_play:
 		pointer = false
 		if pressed("START"):

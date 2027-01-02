@@ -7,18 +7,19 @@ extends RefCounted
 const ON := {
 	"the new way to play": ["run=1", "portalrun=1", "hordes=1"],
 	"swipe, and swipe and hold": ["swipeholdall=1", "heroedge=1", "crowdblows=1"],
-	"the six heroes one knew": ["warrioranew=1", "warriormoves=1", "paintedmoves=1", "rangeranew=1", "animalsanew=1", "mageanew=1", "brawleranew=1", "tinkereranew=1", "tinkturrets=1",
+	"the six heroes one knew": ["warrioranew=1", "warriormoves=1", "paintedmoves=1", "rangeranew=1", "mageanew=1", "brawleranew=1", "tinkereranew=1", "tinkturrets=1",
 		"tinkdragons=1", "demonhero=1", "heroglowbehind=1", "swipetrue=1", "cardstrue=1", "talentstrue=1"],
 	"the new heroes": ["heroes6=1", "necronew=1"],
 	"words and melds": ["fireanew=1"],
 	"the floors, the town": ["placesanew=all", "townanew=1"],
 	"things, pages, the title": ["itemsanew=1", "titleanew=1", "menusanew=1"],
 	# (the fights that are finished: anew.gd DONE)
-	"the bosses": ["newfights=done", "roomsigns=1", "farsigns=1", "fromfar=1"],
+	"the bosses": ["newfights=done", "roomsigns=1", "farsigns=1", "fromfar=1", "censorlight=1", "censorbusts=1"],
 	"the small ones": ["deadanew=1", "cultanew=1", "mountainsmall=1", "golemhurl=1", "mountaintwo=1", "golemright=1", "dancersanew=1", "citysmall=1", "citytwo=1", "palacesmall=1",
-		"palaceguards=1", "smalltrolls=1"],
+		"palaceguards=1", "knightsweep=1", "smalltrolls=1"],
 	"the new places": ["chiefjungle=1", "chainedshore=1", "lastmooring=1"],
 	"red bars": ["redbars=1"],
+	"the strongholds' doors, and the hint of the first one": ["strongdoor=1"],
 }
 
 

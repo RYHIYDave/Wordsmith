@@ -20,7 +20,7 @@
 ##   thirteen, he fights as he did there (`wide` false).
 extends "res://scripts/headsman.gd"
 
-static var HEADSMAN_FIGHT := false
+static var HEADSMAN_FIGHT: bool = preload("res://scripts/late_flags.gd").of("headsman_fight", "HEADSMAN_FIGHT", false)
 
 const Fx := preload("res://scripts/headsman_fight_fx.gd")
 const Head := preload("res://scripts/headsman_head.gd")

@@ -309,7 +309,9 @@ func hand_in(due: String, at: Vector2) -> void:
 ## kind is read from its name: the Warrior's battle axe and warhammer are his greatsword's kind (loot.gd for_him makes it his own as
 ## it is laid down). Till 4 Dec 2026 every hero was given a greatsword.
 const WEAPON_OF_KIND := {"Greatsword": "greatsword", "Battle Axe": "greatsword", "Warhammer": "greatsword", "Bow": "bow", "Wand": "wand",
-	"Staff": "staff", "Wrench": "wrench", "Demonic Tome": "tome", "Brawler's Wraps": "wraps", "Talons": "wraps"}
+	"Staff": "staff", "Wrench": "wrench", "Demonic Tome": "tome", "Brawler's Wraps": "wraps", "Talons": "wraps",
+	# (ONE WEAPON IN EACH HAND, heroes/six_arms.gd: what each is made of)
+	"Bone Wand": "bow", "Dagger": "tome", "Sword": "greatsword"}
 
 
 ## The captain's weapon for what the hero holds now: a fully modded rare of its kind (a greatsword where he holds none of a kind
@@ -329,7 +331,7 @@ func captain_reward():
 
 func _reward(sl: String):
 	var lv := clampi(maxi(maxi(1, int(main.last_floor)), mini(20, int(main.loot.cleared))), 10, 20)
-	var pool: Array = main.loot._full_rares.get(str(lv), {}).get(sl, [])
+	var pool: Array = main.loot.full_rares(lv).get(sl, [])
 	return pool[randi() % pool.size()].duplicate(true) if not pool.is_empty() else null
 
 

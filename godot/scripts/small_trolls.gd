@@ -8,7 +8,8 @@
 ##   DEALT OUT, by its own number: which of three lists of colours. THE FALLEN: come to rest, a tone darker and colder, then two.
 extends RefCounted
 
-static var SMALL_TROLLS_ANEW := false
+static var SMALL_TROLLS_ANEW: bool = preload("res://scripts/late_flags.gd").of("small_trolls", "SMALL_TROLLS_ANEW", false)
+const OnGround := preload("res://scripts/on_ground.gd")
 const Ink := preload("res://scripts/dunefolk/ink.gd")
 const DIR := "res://assets/small_trolls"
 ## (the game's figure -> whom it is painted as; more than one: dealt out)
@@ -143,6 +144,8 @@ static func fire(P, p: Dictionary, at: Vector2, since: float, k: float) -> void:
 		var f = _put(P, p, ["fx_tfire0", "fx_tfire1"][row], 0, at, [-1.3, 0.9][row], 0.0, false)
 		if f != null:
 			_strip(f, "fire", "fire", FIRE, FIRE_AT, i, row)
+			# (its flames stand on ground, never in a wall: on_ground.gd)
+			OnGround.cut(f, P.map, 26.0)
 			f.visible = k > 0.35
 
 
@@ -195,6 +198,7 @@ static func slam_lies(P, p: Dictionary) -> void:
 	var f = _put(P, p, "fx_tslam", 0, Vector2(p["x"], p["y"]), -1.2, 0.0, false)
 	if f != null:
 		_strip(f, "slam", "slam_" + str(p["slab"]), SLAM, SLAM_FOOT, i, int(p["lay"]))
+		OnGround.cut(f, P.map, 14.0)
 		f.modulate.a = clampf((1.55 - t) / 0.5, 0.0, 1.0)
 
 

@@ -578,7 +578,7 @@ func _p_seals() -> void:
 		if i == 1:
 			_line(_logs("THE CITY SEALS") == "Pick up the city seal.", "one seen: \"%s\"" % _logs("THE CITY SEALS"))
 		await _pick(q)
-	_line(q.taken() == 3 and _logs("THE CITY SEALS") == "Set them down to dry the Censor's ink.", "all three: \"%s\"" % _logs("THE CITY SEALS"))
+	_line(q.taken() == 3 and _logs("THE CITY SEALS") == "Set the seals down to dry the Censor's ink.", "all three: \"%s\"" % _logs("THE CITY SEALS"))
 	var b = _boss()
 	var Cz = preload("res://scripts/act2/censor.gd")
 	b.words = []
@@ -642,7 +642,7 @@ func _p_captain() -> void:
 	var q = M.quest1620
 	await _hero(18, false)
 	await _floor(19)
-	_line(q._jar != null and _said("The knight-captain stands silent in") != "" and _logs("THE KNIGHT-CAPTAIN") == "Find the jar with his voice.", "floor 19: told, the log \"%s\"" % _logs("THE KNIGHT-CAPTAIN"))
+	_line(q._jar != null and _said("The knight-captain stands silent in") != "" and _logs("THE KNIGHT-CAPTAIN") == "Find the jar with the captain's voice.", "floor 19: told, the log \"%s\"" % _logs("THE KNIGHT-CAPTAIN"))
 	var at := Vector2(float(q._jar["x"]), float(q._jar["y"]))
 	_line(M.quest_guard._reachable(at, 1.0) and _marks().size() >= 1, "his jar in a side room at %s, %.0f tiles from his post, on the maps, to be walked to" % [at.round(), at.distance_to(q.captain)])
 	var knights: int = M._monsters.list.filter(func(m): return is_instance_valid(m) and m.kind == "kknight").size()
@@ -663,7 +663,7 @@ func _p_captain() -> void:
 	h.world = M._free_near(at)
 	h._place()
 	await _run(0.5)
-	_line(q.captain_jar == "got" and _logs("THE KNIGHT-CAPTAIN") == "Return his voice to him.", "taken: \"%s\"" % _logs("THE KNIGHT-CAPTAIN"))
+	_line(q.captain_jar == "got" and _logs("THE KNIGHT-CAPTAIN") == "Return the captain's voice.", "taken: \"%s\"" % _logs("THE KNIGHT-CAPTAIN"))
 	h.world = M._free_near(q.captain + Vector2(1.0, 1.0))
 	h._place()
 	await _run(0.5)

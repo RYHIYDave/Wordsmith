@@ -24,7 +24,8 @@ const ACTS := [
 ## (SNAP9; SPIT; POOL: the pool's tick and its share of the blow; SCORPION.sting.poison: the share of the harm it took that
 ## the poison does again over the hero's poison time; SCORPION.dash, still, back)
 const SNAP := {"fwd": [0.2, 2.0], "half": 0.8}
-const SPIT := {"splash": 1.2, "pool": 1.4, "stays": 4.5, "fade": 0.8}
+## (`stain`: how long the ground stays dark once the pool is gone: only seen, it does nothing)
+const SPIT := {"splash": 1.2, "pool": 1.4, "stays": 4.5, "fade": 0.8, "stain": 1.4}
 const POOL := {"tick": 0.5, "share": 0.3}
 const POISON_SHARE := 0.5
 const DASH := [1, 2]
@@ -127,7 +128,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			var o := beside(m.world, m.face, act["hand"], float(SPIT_FROM[0]) / TILE3, float(SPIT_FROM[1]) / TILE3)
 			var d: float = hero.world.distance_to(o)
 			var fly := 0.45 + 0.07 * d
-			peril(m, "scorpion:glob", hero.world, {"hit": fly, "dur": fly + float(SPIT["stays"]), "dmg": m._roll() * float(a["dmg"]), "a": o.x, "b": o.y, "c": float(SPIT_FROM[2]) / 2.0, "d": 40.0 + 6.0 * d})
+			peril(m, "scorpion:glob", hero.world, {"hit": fly, "dur": fly + float(SPIT["stays"]) + float(SPIT["stain"]), "dmg": m._roll() * float(a["dmg"]), "a": o.x, "b": o.y, "c": float(SPIT_FROM[2]) / 2.0, "d": 40.0 + 6.0 * d})
 			sound(m, "swing", 0.8)
 			hero.kick(1.5)
 		"scorpion:snap":

@@ -520,19 +520,25 @@ func _sight(cx: float, cy: float, u: float, R: PackedColorArray, fade: float) ->
 	_ga(1.0)
 
 
-## A meld's own symbol (its stone's carving: melds52.json `glyph`) laid on the screen at (cx, cy), each of its dots `s` px.
+## A meld's own symbol, the sign its rune has (runes_carved.gd cells), laid on the screen at (cx, cy), eight times `s` px across.
 func _glyph(id: String, cx: float, cy: float, s: int, col: Color, glow_col: Color, a: float) -> void:
-	var g: Array = M52.T()["glyph"].get(id, [])
+	var g: Array = preload("res://scripts/runes_carved.gd").cells(id)
 	var n := g.size()
+	if n == 0:
+		return
+	var k := maxi(1, _ri(s * 8.0 / n))
 	_ga(a)
 	for j in n:
 		var row: String = g[j]
-		for i in row.length():
+		var i := 0
+		while i < row.length():
 			var ch := row[i]
-			if ch == ".":
-				continue
-			_fs(col if ch == "X" else glow_col)
-			_fill(_ri(cx + (i - n * 0.5) * s), _ri(cy + (j - n * 0.5) * s), s, s)
+			var from := i
+			while i < row.length() and row[i] == ch:
+				i += 1
+			if ch != ".":
+				_fs(col if ch == "X" else glow_col)
+				_fill(_ri(cx + (from - n * 0.5) * k), _ri(cy + (j - n * 0.5) * k), (i - from) * k, k)
 	_ga(1.0)
 
 

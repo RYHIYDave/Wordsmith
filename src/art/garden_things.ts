@@ -85,13 +85,13 @@ function edge(i: number, j: number, onX: boolean, s: number): void {
 function lantern(X: number, Y: number, lit: boolean): void {
   put((x, y, z) => { const a = x - X, b = y - Y; return mn(mx(ab(a) - 0.17, ab(b) - 0.17, z - 0.14), mx(oct(a, b, 0.085 - 0.02 * z), z - 1.12), mx(ab(a) - 0.13, ab(b) - 0.13, ab(z - 1.13) - 0.035), mx(ab(ab(a) - 0.1) - 0.018, ab(ab(b) - 0.1) - 0.018, ab(z - 1.3) - 0.16), mx(ab(a) - 0.15 + mx(0, z - 1.47) * 0.75, ab(b) - 0.15 + mx(0, z - 1.47) * 0.75, ab(z - 1.56) - 0.1), mx(ab(a) - 0.055, ab(b) - 0.055, ab(z - 1.26) - 0.1)); },
     (x, y, z) => (z > 1.16 && z < 1.38 && hy(x - X, y - Y) < 0.085 ? (lit ? FIRE : WHITE) : z > 1.1 ? IRON : MARBLE), [X - 0.2, Y - 0.2, 0, X + 0.2, Y + 0.2, 1.7], true, X + Y);
-  if (lit) A.lamp(X, Y, 1.28, 2.1, 1.5, { fall: -1, dark: true });
+  if (lit) A.lamp(X, Y, 1.28, 2.1, 1.5, { fall: -1, dark: true, round: true });
 }
 /** The gilt lamp post, taller, of iron and gold. */
 function lamppost(X: number, Y: number, lit: boolean): void {
   put((x, y, zz) => { const z = zz / 1.22, a = x - X, b = y - Y; return mn(mx(oct(a, b, 0.17 - z * 0.3), z - 0.3), mx(oct(a, b, 0.045), z - 1.75), mx(oct(a, b, 0.09), ab(z - 0.95) - 0.05), mx(oct(a, b, 0.11 + (z - 1.75) * 0.16), ab(z - 1.95) - 0.2), mx(oct(a, b, 0.18 - (z - 2.15) * 0.8), ab(z - 2.25) - 0.1)); },
     (_x, _y, zz) => { const z = zz / 1.22; return (z > 1.78 && z < 2.12 ? (lit ? FIRE : WHITE) : z > 2.12 || ab(z - 0.95) < 0.06 || z < 0.1 ? GILT : IRON); }, [X - 0.25, Y - 0.25, 0, X + 0.25, Y + 0.25, 2.95], true, X + Y);
-  if (lit) A.lamp(X, Y, 2.35, 2.5, 1.7, { fall: -1, dark: true });
+  if (lit) A.lamp(X, Y, 2.35, 2.5, 1.7, { fall: -1, dark: true, round: true });
 }
 function bay(X: number, Y: number, s: number, wild: number): void {
   put((x, y, z) => { const a = x - X, b = y - Y; return mn(mx(ab(a) - 0.23 - z * 0.06, ab(b) - 0.23 - z * 0.06, z - 0.42), mx(ab(ab(a) - 0.23) - 0.035, ab(ab(b) - 0.23) - 0.035, z - 0.5), mx(oct(a, b, 0.035), z - 1.0)); }, (x, y, z) => (z > 0.42 || (ab(ab(x - X) - 0.23) < 0.04 && ab(ab(y - Y) - 0.23) < 0.04) ? WOOD : LEAD), [X - 0.33, Y - 0.33, 0, X + 0.33, Y + 0.33, 1.05], true, X + Y);

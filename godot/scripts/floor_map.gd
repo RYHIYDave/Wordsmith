@@ -76,6 +76,8 @@ var land = null
 var fence = null
 ## (THE SHAFT'S RIM: a step one of its round things refused, taken round it: rim.gd round_step; hero.gd _slide)
 var rounder := Callable()
+## Set by it while it leads him out of a crook: every step of his is asked of it till he is out (act2/censor_busts.gd rounds).
+var rounder_held := false
 ## THE CANYON WALLS ROUND (his words, 18 Dec 2026, from play: “The collision on canyon walls is bad”): on the floors whose rock is
 ## painted round and ragged over the tiles (art/terrain.ts: floors 6 to 10, ROUND_ROCK_FLOORS), what holds a body off is
 ## the rock's own shape as the painter rounds it, not the square of tiles the body spans: a body is a disc; a tile of rock (or of the
@@ -165,6 +167,7 @@ func _init(path: String) -> void:
 	# (SHOTS OVER THE GAPS: the game's own open grid, for the water it opens to sight: water_open)
 	if data.get("open") is Array:
 		water_open = _bytes(data["open"])
+	_read_low(path.get_base_dir() + "/flat.json")
 	start = Vector2(data["start"]["x"], data["start"]["y"])
 	if data["start"].has("fx"):
 		start_face = Vector2(data["start"]["fx"], data["start"]["fy"])
@@ -230,6 +233,8 @@ func grow_south(rows: int) -> void:
 		step.resize(step.size() + n)
 	if _gaps_made:
 		gap.resize(gap.size() + n)
+	if not low.is_empty():
+		low.resize(low.size() + n)
 	h += rows
 
 
@@ -274,7 +279,12 @@ func open_at(tx: int, ty: int) -> bool:
 ##   - a swipe that leaps (the Lunge, the blinks and leaps of _reach_point) lands across a gap where he sees ground he may stand on
 ##     within its reach, and otherwise short of it, on the near side; the Ranger's roll goes over a gap the same way, or stops at its
 ##     edge (heroes/ranger.gd). No move ever ends with him standing in a gap.
-## A real wall (a WALL tile with floor near it, a shut door, a solid prop) holds everything as before. OFF until he has seen its
+## AND ALL THAT LIES LOW (`low`). His words, 27 Dec 2026, he and an enemy on two sides of an open grave: “I should be able to shoot over floors and hit
+## enemies.  If it's flat and nothing is blocking my eye line I should be able to shoot over it.  Enemies should be able to as well.” Whatever holds a
+## body back but is painted no higher than a knee over its floor (an open grave, a pit, a channel, water, lava, the drop, a low rim, rubble) stops no
+## shot, no aim, no eye and no swipe across, whatever the grid calls it: WALL, nothing at all, or floor with something solid on it. Which tiles they are
+## is asked of the painted place itself, once, for every laying: tools/flat_ground.ts, <laying>/flat.json. What can be broken and what is a door is never of them.
+## A real wall (whatever stands higher, a shut door, a solid prop) holds everything as before. OFF until he has seen its
 ## pictures; `--shootover=1` turns it on for a run (check_shoot_over.gd, `--only=shootover`). With it off nothing here is made and
 ## nothing goes otherwise.
 ## ON at his yes to the films, 11 Dec 2026: “Yes, switch it on (Recommended)”; `--shootover=0` turns it off for a run.
@@ -285,11 +295,53 @@ const GAP_PIT := 5
 ## time it is asked for, with SHOOT_OVER on: _make_gaps)
 var gap := PackedByteArray()
 var _gaps_made := false
+## (1: nobody walks there and nothing painted there stands higher than a knee)
+var low := PackedByteArray()
 ## (whether the floor has raised or sunken ground: flies keeps the rules of height only there)
 var _ledges := false
 
 
-## Whether sight and shots pass a tile: open ground (open_at), and with SHOOT_OVER on a gap of open water or drop too.
+func _read_low(path: String) -> void:
+	if not preload("res://scripts/packed.gd").has(path):
+		return
+	var d: Dictionary = JSON.parse_string(preload("res://scripts/packed.gd").text(path))
+	if int(d["w"]) != w or int(d["h"]) != h:
+		push_error("flat.json is of another map: %s" % path)
+		return
+	low.resize(w * h)
+	var runs: Array = d["runs"]
+	for k in range(0, runs.size(), 2):
+		for i in int(runs[k + 1]):
+			low[int(runs[k]) + i] = 1
+
+
+## Whether a tile holds a body back and is no higher than a knee (a tile somebody may walk on is none; nor is a door's).
+func low_at(tx: int, ty: int) -> bool:
+	if low.is_empty() or tx < 0 or ty < 0 or tx >= w or ty >= h:
+		return false
+	var i := ty * w + tx
+	return low[i] == 1 and walk[i] == 0 and shut[i] == 0
+
+
+## Something the game stands at `at` itself (a bell), which the painted place knows nothing of: its tile lies no longer low.
+func stands(at: Vector2) -> void:
+	for y in range(floori(at.y - 0.5), floori(at.y + 0.5) + 1):
+		for x in range(floori(at.x - 0.5), floori(at.x + 0.5) + 1):
+			var i := y * w + x
+			if i >= 0 and i < low.size():
+				low[i] = 0
+
+
+## A room the game makes in play where there was none (`x`, `y`, `bw`, `bh`: its tiles): the walls round it stand, whatever lay there before, and hold a shot.
+func carved(x: int, y: int, bw := 1, bh := 1) -> void:
+	if low.is_empty():
+		return
+	for ty in range(maxi(0, y - 2), mini(h, y + bh + 2)):
+		for tx in range(maxi(0, x - 2), mini(w, x + bw + 2)):
+			low[ty * w + tx] = 0
+
+
+## Whether sight and shots pass a tile: open ground (open_at), and with SHOOT_OVER on a gap of open water or drop, or what lies low, too.
 func sight_at(tx: int, ty: int) -> bool:
 	if open_at(tx, ty):
 		return true
@@ -297,11 +349,16 @@ func sight_at(tx: int, ty: int) -> bool:
 		return false
 	if not _gaps_made:
 		_make_gaps()
-	return gap[ty * w + tx] == 1
+	return gap[ty * w + tx] == 1 or low_at(tx, ty)
 
 
-## Whether a tile is one a shot flies over though no body stands on it (SHOOT_OVER): a pit, a gap, a cut tile at a gap's edge.
+## Whether a tile is one a shot flies over though no body stands on it (SHOOT_OVER): a pit, a gap, a cut tile at a gap's edge, what lies low.
 func over_at(tx: int, ty: int) -> bool:
+	return drop_at(tx, ty) or low_at(tx, ty)
+
+
+## Whether a tile is open water or the drop, that a body goes down into (rabble.gd, horde.gd): not a grave or a low rim.
+func drop_at(tx: int, ty: int) -> bool:
 	if tx < 0 or ty < 0 or tx >= w or ty >= h:
 		return false
 	if not _gaps_made:

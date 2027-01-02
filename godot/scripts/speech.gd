@@ -484,7 +484,7 @@ func _said_large() -> void:
 		for i in 6:
 			draw_rect(Rect2(roundf(p.x) - 6.0 + i, y + box["h"] + i * 2.0, 12.0 - 2.0 * i, 2), ink)
 	for i in box["rows"].size():
-		S.text(self, Vector2(x + box["w"] / 2.0, y + 11.0 + i * 28.0), box["rows"][i], Color(GD5 if t < 0.1 else Color.WHITE, a), S.LINE, "c")
+		S.text(self, Vector2(x + box["w"] / 2.0, y + 9.0 + i * (S.STEP + 1.0)), box["rows"][i], Color(GD5 if t < 0.1 else Color.WHITE, a), S.LINE, "c")
 
 
 ## What a line keeps clear of, the screen's dots, and how much each counts (the wheel, never, is _said_large's): him; and while they are to be seen, what stands in the corners and at the foot.
@@ -499,19 +499,19 @@ func _taken(view: Vector2, tl: Vector2, near: float) -> Array:
 	var in_l: float = float(s["l"]) * 2.0
 	var loot = main.loot
 	var low: float = main._hud.corner_end if main._hud != null else 172.0
-	out.append([Rect2(0, 0, in_l + 372.0, 112.0), 4.0])
-	out.append([Rect2(0, 0, in_l + 250.0, low + 8.0), 4.0])
+	var S := preload("res://scripts/slate.gd")
+	out.append([Rect2(0, 0, in_l + S.u(372.0), S.u(112.0)), 4.0])
+	out.append([Rect2(0, 0, in_l + S.u(250.0), low + 8.0), 4.0])
 	if loot != null:
-		var S := preload("res://scripts/slate.gd")
 		var rows := 0
 		var wide := 0.0
 		for m in loot.msgs.slice(-4):
 			if float(m["t"]) < float(m["life"]):
 				var w := S.width(str(m["text"]), S.LINE)
-				rows += maxi(1, ceili(w / 440.0))
-				wide = maxf(wide, minf(w, 440.0))
+				rows += maxi(1, ceili(w / S.u(480.0)))
+				wide = maxf(wide, minf(w, S.u(480.0)))
 		if rows > 0:
-			out.append([Rect2(0, low, in_l + wide + 40.0, rows * 27.0 + 16.0), 4.0])
+			out.append([Rect2(0, low, in_l + wide + 40.0, rows * S.STEP + 14.0), 4.0])
 	out.append([Rect2(view.x - float(s["r"]) * 2.0 - 262.0, 0, 262.0, 112.0), 4.0])
 	var hud = main._hud
 	var foot: float = hud.position.y + hud.foot_top - 6.0 if hud != null and hud.foot_top > 0.0 else view.y - 112.0
@@ -561,7 +561,7 @@ func _box_of(S, text: String, wide: float, view: Vector2) -> Dictionary:
 	var w := 0.0
 	for r in rows:
 		w = maxf(w, S.width(r, S.LINE))
-	return {"rows": rows, "w": roundf(w + 30.0), "h": rows.size() * 28.0 + 15.0}
+	return {"rows": rows, "w": roundf(w + 24.0), "h": rows.size() * (S.STEP + 1.0) + 12.0}
 
 
 ## A dark slip under the rows, its little tail pointing down at whoever says it (render/fx.ts).

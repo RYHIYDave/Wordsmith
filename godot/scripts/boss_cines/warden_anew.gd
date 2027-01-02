@@ -10,7 +10,7 @@
 ## HE TOUCHES NOBODY. The hole stays in his wall; all the rest is gone as the fight begins. The wall's stones are the wall's own painted dots (Wall).
 extends RefCounted
 
-static var WARDEN_ANEW_INTRO := false
+static var WARDEN_ANEW_INTRO: bool = preload("res://scripts/late_flags.gd").of("boss_cines/warden_anew", "WARDEN_ANEW_INTRO", false)
 const Anew := preload("res://scripts/act1/warden_anew.gd")
 const Hall := preload("res://scripts/act1/warden2_hall.gd")
 const Whole := preload("res://scripts/prison_whole.gd")

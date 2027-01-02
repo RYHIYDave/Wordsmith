@@ -14,7 +14,7 @@
 ## moments: it sinks as the lines went out, one after another, and the beat throws it. The grey is the fog's own white there, the tower the place's own.
 extends RefCounted
 
-static var MOTH_INTRO := false
+static var MOTH_INTRO: bool = preload("res://scripts/late_flags.gd").of("boss_cines/moth", "MOTH_INTRO", false)
 
 const Iso := preload("res://scripts/iso.gd")
 ## (THE MOTH PAINTED ANEW, act3/moth_anew.gd, off: the same scene, beat for beat, with her new wings on the grey and her live body between them)

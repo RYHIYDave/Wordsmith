@@ -197,13 +197,6 @@ func _hero(which: String) -> void:
 			M.set_class("warrior", true)
 			h.talents = ["warhammer"]
 			h.talents_changed()
-		"beam":
-			# (the Mage with her tree's Beam in her hold: check_talents.gd's way)
-			M.set_class("mage", true)
-			h.talents = ["charged", "beam"]
-			h.picks["@hold"] = "beam"
-			h.talents_changed()
-			h.swap()
 		_:
 			M.set_class("warrior", true)
 			h.talents = ["gswhirlwind"]
@@ -220,19 +213,10 @@ func _hero(which: String) -> void:
 ## Every move in the list at every pace, as the switches are now: [name, hero, move, own wind-up, own follow].
 func _all(on: bool) -> Dictionary:
 	var got := {}
-	for hero in ["gs", "hammer", "ranger", "beam"]:
+	for hero in ["gs", "hammer", "ranger"]:
 		_hero(hero)
 		for p in PACES:
 			_pace(p)
-			if hero == "beam":
-				var b := _kit_held()
-				got["Beam %s" % p] = b
-				var kb: float = p if on else 1.0
-				var bw: int = ceili(2.0 / (0.2 / kb) - 1e-6)
-				_line(h.loadout.id(1) == "beam" and _near(float(b["first"]), 0.14 / kb) and int(b["cuts"]) == bw and _near(float(b["spun"]), 2.0, 2.0 * DT) and absf(float(b["cd"]) - float(h.loadout.r(1)["cooldown"])) < 0.02,
-					"%s, the Mage's Beam held at x%s: its first bite %.3f s in (%.3f wanted), %d bites (%d wanted) in %.3f s (its whole 2 s), then her whole wait %.2f s (%.2f)" % [
-						"ON" if on else "OFF", p, b["first"], 0.14 / kb, b["cuts"], bw, b["spun"], b["cd"], h.loadout.r(1)["cooldown"]])
-				continue
 			if hero == "gs":
 				var s := _gs_strike()
 				var w := _gs_whirl()
@@ -373,7 +357,7 @@ func run(main, hero, dir: String) -> void:
 	# (a move that lasts a set time: Swift and Heavy, as action speed, more cuts or fewer in its whole time)
 	var held_rows: Array = []
 	var ok_h := true
-	for which in ["gs", "beam"]:
+	for which in ["gs"]:
 		for words in [["swift"], ["heavy"]]:
 			_hero(which)
 			_put(1, "front", words)

@@ -246,7 +246,8 @@ func start(m, a: Dictionary, _hero) -> void:
 
 
 func tick(m, dt: float, dist: float, hero) -> bool:
-	if m.state == "act":
+	# (in his smoke it leaves the ring, and turns on who stands beside it: act1.gd _smoke_turned)
+	if m.state == "act" or _smoke_blow != null or (hero.cw != null and hero.cw.turns(m) >= 0):
 		return false
 	return _gather(m, dt, dist, hero)
 

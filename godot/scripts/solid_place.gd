@@ -13,7 +13,6 @@
 extends Node2D
 
 const Iso := preload("res://scripts/iso.gd")
-const Companions := preload("res://scripts/companions.gd")
 const Ahead := preload("res://scripts/portal_ahead.gd")
 const NumberedArt := preload("res://scripts/numbered.gd")
 const InkArt := preload("res://scripts/ink.gd")
@@ -799,7 +798,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	var sh: Array = await Ahead.ready("head " + dir + "shared.solid", _open.bind(dir + "shared.solid"))
 	open_sky = sh[0].has("sky") and not bare
 	# (its rows: its colours; under an open sky, a cloud's shade; the live things' own; a light's of a shape of its own, where the place has one)
-	var first: Array = sh[0]["day" if by_day else "night"]
+	var first: Array = _first(sh[0])
 	var live_row: Array = [[0, 0, 0]] + (burns + LIVE.slice(4)).map(func(c): return [c.r8, c.g8, c.b8])
 	_tones = _colours([first, sh[0]["cloud_day" if by_day else "cloud"] if open_sky else first, live_row] + ((beam_rows if not beam_rows.is_empty() else [sh[0]["beam"]]) if sh[0].has("beam") else []))
 	if sh[0].has("sea"):
@@ -884,6 +883,11 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	head.erase("movers")
 	await Ahead.breath("its flames")
 	await _ground_near()
+
+
+## The place's own colours, as the file has them.
+func _first(sh: Dictionary) -> Array:
+	return sh["day" if by_day else "night"]
 
 
 static func _colours(rows: Array) -> Texture2D:
@@ -1049,11 +1053,15 @@ func _stream(now := false) -> void:
 			if now:
 				_block_in(k, _numbers(_path, _base, b["at"]))
 			else:
-				WorkerThreadPool.add_task(_unpack.bind(k, b["at"]))
+				_unpacking.append(WorkerThreadPool.add_task(_unpack.bind(k, b["at"])))
 		elif b["node"] != null and not r.intersects(keep) and not r.intersects(also):
 			b["node"].queue_free()
 			b["node"] = null
 			b["asked"] = false
+	for i in range(_unpacking.size() - 1, -1, -1):
+		if WorkerThreadPool.is_task_completed(_unpacking[i]):
+			WorkerThreadPool.wait_for_task_completion(_unpacking[i])
+			_unpacking.remove_at(i)
 	_lock.lock()
 	var got := _ready_blocks
 	_ready_blocks = []
@@ -1061,6 +1069,15 @@ func _stream(now := false) -> void:
 	for g in got:
 		_block_in(g[0], g[1])
 	_most = maxi(_most, _under.get_child_count())
+
+
+## (the unpacking still under way, on other threads: it is this place's own `_unpack` that runs there. A place let go of in the midst of it was freed under it: as it leaves the game it waits for them)
+var _unpacking: Array = []
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_EXIT_TREE:
+		for id: int in _unpacking:
+			preload("res://scripts/wait_beside.gd").done(id)
+		_unpacking.clear()
 
 
 ## The ground he will stand on, all that is seen of it: in one go; under the portal's light unpacked aside, all of them together.
@@ -1075,7 +1092,7 @@ func _ground_near() -> void:
 		if b["node"] == null and not b["asked"] and Rect2(Vector2(k) * BLOCK, Vector2(BLOCK, BLOCK)).intersects(see):
 			b["asked"] = true
 			asked += 1
-			WorkerThreadPool.add_task(_unpack.bind(k, b["at"]), true)
+			_unpacking.append(WorkerThreadPool.add_task(_unpack.bind(k, b["at"]), true))
 	while asked > 0:
 		_lock.lock()
 		var g = _ready_blocks.pop_front()
@@ -1363,8 +1380,8 @@ func _process(dt: float) -> void:
 		for m in monsters.list:
 			if is_instance_valid(m) and not m.dead and m.seen and m.is_visible_in_tree() and m.world.distance_squared_to(hero.world) < 500.0:
 				_light_one(m, dt, seen)
-	# (the Ranger's animals, painted anew, stand in the place's light and throw their shades as he does: companions.gd COMPANIONS_ANEW)
-	if Companions.COMPANIONS_ANEW and main != null and main.get("_companions") != null:
+	# (the six animals, companions.gd, whoever has them: they stand in the place's light and throw their shades)
+	if main != null and main.get("_companions") != null:
 		for p in main._companions.pets:
 			if p["sprite"] != null and is_instance_valid(p["sprite"]) and p["sprite"].get_parent() != null:
 				_light_one(p["sprite"], dt, seen)
@@ -1458,6 +1475,8 @@ func _light_one(m, dt: float, seen: Dictionary) -> void:
 	var k := _light_at(m.world)
 	var here := at_floor(m.world)
 	var want: Color = (day_shade if by_day else in_shade).lerp(day_light if by_day else in_light, k) + warm_tint * here.g + more_light(m)
+	if not door_lights.is_empty():
+		want += _by_door(m.world)
 	var now: Color = _lit.get(id, want)
 	now = now.lerp(want, minf(1.0, dt * 12.0))
 	_lit[id] = now
@@ -1495,11 +1514,25 @@ func _light_one(m, dt: float, seen: Dictionary) -> void:
 		s.flip_h = spr.flip_h
 		s.self_modulate = Color(0.5 + lift / 100.0, 1, 1)
 		s.transform = _laid(foot, i == 0, m.world) * home
+	# (THE HEROES FIRST: one who falls clear of where he stood: first/first.gd)
+	if m == hero and hero.first != null and hero.first.shows():
+		hero.first.fallen(_shades[id], _laid(Vector2.ZERO, false, m.world), foot, home)
 
 
 ## What else lights a figure in this place.
 func more_light(_m) -> Color:
 	return Color(0, 0, 0, 0)
+
+
+## A light that comes out of an open door here (act1/hold_gate.gd): each says how much of it falls on one who stands at a place.
+var door_lights: Array = []
+
+
+func _by_door(w: Vector2) -> Color:
+	var k := 0.0
+	for d in door_lights:
+		k = maxf(k, d.on(w))
+	return Color(0.46, -0.16, 0.12, 0.0) * k
 
 
 ## (those who throw no shadow now: act1/wolf_ground.gd, whoever stands in its fog)
