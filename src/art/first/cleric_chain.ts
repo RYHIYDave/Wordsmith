@@ -6,6 +6,7 @@
 import { CF_FLAIL, CF_SHIELD } from './cleric_bones';
 import type { ShieldAt } from './cleric_bones';
 import { add, dot, len, lerp3, mul, norm, sub } from '../skeleton';
+import type { Cloth } from './cleric_habit';
 import type { Skeleton, V3 } from '../skeleton';
 
 /** What the chain is told of a moment (her room): `iron` where the keys have it; `gone` how far the game has carried her; `on` how fast it carries her, lengths a second (a run). */
@@ -17,6 +18,8 @@ export const LINKS: number = CF_FLAIL.links;
 const SUB = 20, HZ = 30 * SUB, DT = 1 / HZ, ROUNDS = 12;
 /** lengths a second each second: heavier than the world's, for a blow's rest is under a second long and the iron has to fall, swing back and be caught in it */
 const G = 1050;
+/** As near as the iron's middle comes to her, and to the floor: its spikes are not in her, and it rests on them. */
+const SPIKED = CF_FLAIL.spikes + 0.9, RESTS = 13.4;
 const clamp = (v: number, a = 0, b = 1): number => (v < a ? a : v > b ? b : v), soft = (v: number): number => { const u = clamp(v); return u * u * (3 - 2 * u); };
 
 /** Straight from the cap to the head, as the keys have it. */
@@ -47,6 +50,8 @@ export interface Told {
   /** Of how many links it is worked out (five; more where she has let out more). */
   n?: number;
   loop?: boolean;
+  /** Her cloth in each picture (cleric_habit.ts): the iron lies on it and goes round it, never through. */
+  cloth?: readonly Cloth[];
 }
 /** As many links as wanted along the same way (the last of them the head's middle, as it is). */
 export function relaid(p: readonly V3[], n: number): V3[] {
@@ -57,15 +62,15 @@ export function relaid(p: readonly V3[], n: number): V3[] {
 /** The whole way of it, twenty places a picture. */
 export interface Way { frames: number; loop: boolean; p: V3[][]; v: V3[][] }
 
-interface Cap { a: V3; b: V3; ra: number; rb: number; links: boolean }
+interface Cap { a: V3; b: V3; ra: number; rb: number; links: boolean; /** the links go round it by so much more */ off?: number }
 /** WHAT IT MAY NOT GO THROUGH: her trunk, her head with the linen round it, shoulders, arms, legs and all between them, the wool behind her, the haft. Radii as they are; the iron's own comes on top. */
 function solids(m: Moment): Cap[] {
   const s = m.s, c = (a: V3, b: V3, ra: number, rb: number, links = false): Cap => ({ a, b, ra, rb, links }), feet = lerp3(s.ankleL, s.ankleR, 0.5), back = add(s.pelvis, mul(s.hips[0], -3));
   return [
-    c(s.pelvis, s.ribs, 7.4, 8, true), c(s.ribs, s.neck, 8, 7, true), c(add(s.head, [0, 0, -2]), add(s.head, [0, 0, 2]), 8, 7.5, true),
-    c(s.shoulderL, s.shoulderL, 7, 7, true), c(s.shoulderR, s.shoulderR, 6.4, 6.4, true),
-    c(s.shoulderL, s.elbowL, 3.6, 3.2), c(s.elbowL, s.handL, 3.2, 3.2), c(s.shoulderR, s.elbowR, 3.4, 3), c(s.elbowR, s.handR, 2.6, 2.4),
-    c(s.hipL, s.kneeL, 5.6, 4.6), c(s.kneeL, s.ankleL, 4.6, 3.6), c(s.hipR, s.kneeR, 5.6, 4.6), c(s.kneeR, s.ankleR, 4.6, 3.6),
+    c(s.pelvis, s.ribs, 7.4, 8, true), c(s.ribs, s.neck, 8, 7, true), c(add(s.head, [0, 0, -2]), add(s.head, [0, 0, 2]), 8.6, 8.2, true),
+    { ...c(s.shoulderL, s.shoulderL, 8.8, 8.8, true), off: 2.4 }, { ...c(s.shoulderR, s.shoulderR, 8.8, 8.8, true), off: 2.4 },
+    c(s.shoulderL, s.elbowL, 3.6, 3.2), c(s.elbowL, s.handL, 3.2, 3.2), c(s.shoulderR, s.elbowR, 4.6, 4.4, true), c(s.elbowR, lerp3(s.elbowR, s.handR, 0.9), 4.6, 4.2, true),
+    c(s.hipL, s.kneeL, 5.6, 5.2, true), c(s.kneeL, s.ankleL, 5.2, 4, true), c(s.hipR, s.kneeR, 5.6, 5.2, true), c(s.kneeR, s.ankleR, 5.2, 4, true),
     // (between her knees: never; and the habit falls round all of it)
     c(s.pelvis, feet, 8, 7, true), c(lerp3(s.hipL, s.kneeL, 0.7), lerp3(s.hipR, s.kneeR, 0.7), 4.5, 4.5), c(s.ankleL, s.ankleR, 3.5, 3.5), c(back, add(feet, [back[0] - s.pelvis[0], back[1] - s.pelvis[1], 6]), 8, 9, true),
     c(s.handR, lerp3(s.handR, m.tip, 0.7), 1.6, 1.6),
@@ -102,9 +107,14 @@ export function hang(t: Told): Way {
   else { p = taut(first.tip, add(first.tip, [0, 0, -full(first.out) - CF_FLAIL.neck]), n).map((q) => add(q, g0(0))); v = p.map((): V3 => [0, 0, 0]); }
   const P: V3[][] = [], V: V3[][] = [], W = [0, ...Array.from({ length: n }, () => 1 / 0.16), 1], rounds = loop ? 1 + Math.ceil(90 / N) : 1, total = loop ? N * SUB : (N - 1) * SUB;
   // (how near it is to her as it begins, or as it is let go: it is eased out of that, never thrown)
-  let drawn: V3[] | null = null, freed = 0, room: number[] = [];
+  let drawn: V3[] | null = null, freed = 0, sunk = 0, woolly = 0, room: number[] = [];
   const solidsAt = new Map<number, Cap[]>(), caps = (f: number): { c: Cap[]; off: V3 } => { const x = loop ? (f % N) * E : Math.min(last, f * E), k = Math.floor(x + 0.5), q = loop ? k % (N * E) : Math.min(last, k); let c = solidsAt.get(q); if (!c) solidsAt.set(q, (c = solids(at(q)))); return { c, off: g0(f) }; };
-  const near = (f: number, h: V3): number[] => { const { c, off } = caps(f), q = sub(h, off); return c.map((k) => { const d = sub(k.b, k.a), dd = dot(d, d), w = dd ? clamp(dot(sub(q, k.a), d) / dd) : 0; return Math.min(0, len(sub(q, lerp3(k.a, k.b, w))) - (k.ra + (k.rb - k.ra) * w) - CF_FLAIL.iron); }); };
+  const near = (f: number, h: V3): number[] => { const { c, off } = caps(f), q = sub(h, off); return c.map((k) => { const d = sub(k.b, k.a), dd = dot(d, d), w = dd ? clamp(dot(sub(q, k.a), d) / dd) : 0; return Math.min(0, len(sub(q, lerp3(k.a, k.b, w))) - (k.ra + (k.rb - k.ra) * w) - SPIKED); }); };
+  // (her wool, as it lies in the picture nearest: how far off the nearest place of it is, and out of it)
+  const FOLD = 2.6, flatWool = new Map<number, readonly V3[]>(), laid = (k0: number): readonly V3[] => { const k = loop ? k0 % N : Math.min(N - 1, k0); let w = flatWool.get(k); if (!w) flatWool.set(k, (w = (t.cloth?.[k] ?? []).flatMap((a) => a.flatMap((r) => r.slice())))); return w; };
+  let woolF = -1, woolNow: readonly V3[] = []; const wool = (f: number): readonly V3[] => { if (f !== woolF) { const k = Math.floor(f), u = f - k, a = laid(k), b = laid(k + 1); woolF = f; woolNow = u < 1e-6 || a.length !== b.length ? a : a.map((q, i) => lerp3(q, b[i], u)); } return woolNow; };
+  const nearest = (f: number, q: V3): [number, V3 | null] => { let m = 1e9, at: V3 | null = null; for (const w of wool(f)) { const x = q[0] - w[0], y = q[1] - w[1], z = q[2] - w[2], d = x * x + y * y + z * z; if (d < m) { m = d; at = w; } } return [Math.sqrt(m), at]; }, toWool = (f: number, q: V3): number => nearest(f, q)[0];
+  const offWool = (f: number, q: V3, r: number): V3 => { for (let k = 0; k < 4; k++) { const [d, w] = nearest(f, q); if (d >= r || !w) break; q = add(q, mul(sub(q, w), (r - d) / (d || 1))); } return q; };
   for (let r = 0; r < rounds; r++) {
     const keep = r === rounds - 1;
     for (let i = 0; i <= total; i++) {
@@ -113,8 +123,8 @@ export function hang(t: Told): Way {
       if (i === total) break;
       const h = (i + 1) / SUB, tip = tipAt(h), o = g0(h), m = mixM(h), key = (): V3[] => taut(l3(h, (q) => q.tip), l3(h, (q) => q.iron), n).map((q) => add(q, o));
       const was = p;
-      if (held(h)) { p = key(); drawn = null; v = p.map((q, j) => mul(sub(q, was[j]), HZ)); freed = h; room = near(h, p[n + 1]); continue; }
-      if (!room.length) room = near(h, p[n + 1]);
+      if (held(h)) { p = key(); drawn = null; v = p.map((q, j) => mul(sub(q, was[j]), HZ)); freed = h; room = near(h, p[n + 1]); sunk = Math.min(0, p[n + 1][2] - RESTS); woolly = Math.min(0, toWool(h, sub(p[n + 1], o)) - SPIKED - FOLD); continue; }
+      if (!room.length) { room = near(h, p[n + 1]); sunk = Math.min(0, p[n + 1][2] - RESTS); woolly = Math.min(0, toWool(h, sub(p[n + 1], o)) - SPIKED - FOLD); }
       // the speed: weight; what the air takes (the iron little, but the faster it goes the more; the links much: they trail after it in a bow)
       const [pushL, pushH] = t.wind ? t.wind(h) : [[0, 0, 0] as V3, [0, 0, 0] as V3], g = t.g ?? G;
       p = was.map((q, j) => {
@@ -137,9 +147,10 @@ export function hang(t: Told): Way {
         for (let j = 1; j <= n + 1; j++) {
           const iron = j > n; if (iron && stuck) { p[j] = stuck; continue; }
           let q = sub(p[j], o);
-          for (let e = 0; e < C.length; e++) { if (!iron && !C[e].links) continue; const z = out(q, C[e], iron ? CF_FLAIL.iron + room[e] * (1 - ease) : 1.2); if (z) q = z; }
-          if (pane) { const z = offPane(q, pane, 1 + m.a.grown, iron ? CF_FLAIL.iron : 1.2); if (z) q = iron ? z : q; }
-          const low = iron ? CF_FLAIL.iron : 1.4; if (q[2] < low) { const b = sub(was[j], o), grip = iron ? 0.05 : 0.07; q = [q[0] + (b[0] - carried - q[0]) * grip, q[1] + (b[1] - q[1]) * grip, low]; }
+          for (let e = 0; e < C.length; e++) { if (!iron && !C[e].links) continue; const z = out(q, C[e], iron ? SPIKED + room[e] * (1 - ease) : 1.8 + (C[e].off ?? 0)); if (z) q = z; }
+          if (pane) { const z = offPane(q, pane, 1 + m.a.grown, iron ? SPIKED - 2 : 1.2); if (z) q = iron ? z : q; }
+          if (it === ROUNDS - 1 && t.cloth) q = offWool(h, q, iron ? SPIKED + FOLD + woolly * (1 - ease) : 4);
+          const low = iron ? RESTS + sunk * (1 - ease) : 1.4; if (q[2] < low) { const b = sub(was[j], o), grip = iron ? 0.05 : 0.07; q = [q[0] + (b[0] - carried - q[0]) * grip, q[1] + (b[1] - q[1]) * grip, low]; }
           p[j] = add(q, o);
         }
       }
@@ -150,7 +161,8 @@ export function hang(t: Told): Way {
       if (u > 0) {
         let K: V3[]; if (to < 1e9) K = key(); else { const back = (N - 1 - h) / 30, as = relaid(e!.as.p, n); K = as.map((q, j) => { const w = e!.as.v[Math.round((j * (e!.as.v.length - 1)) / (n + 1))]; return add(add(tip, sub(q, as[0])), mul(sub(w, e!.as.v[0]), -back)); }); }
         drawn = p.map((q, j) => lerp3(q, K[j], u));
-        for (const k of C) { const z = out(sub(drawn[n + 1], o), k, CF_FLAIL.iron * (1 - u) - 1); if (z && u < 0.9) drawn[n + 1] = add(z, o); }
+        for (const k of C) { const z = out(sub(drawn[n + 1], o), k, SPIKED * (1 - u * u * u)); if (z && u < 0.97) drawn[n + 1] = add(z, o); }
+        if (t.cloth && u < 0.97) drawn[n + 1] = add(offWool(h, sub(drawn[n + 1], o), (SPIKED + FOLD) * (1 - u * u * u)), o);
         for (let it = 0; it < 40; it++) for (let j = it % 2 ? 1 : n + 1, c = 0; c <= n; c++, j += it % 2 ? 1 : -1) { const long = j > n ? CF_FLAIL.neck : link, d = sub(drawn[j], drawn[j - 1]), l = len(d) || 1e-6, wa = j === 1 ? 0 : 1, wb = j > n ? 0 : 1, k = (l - long) / l / (wa + wb || 1); if (wa) drawn[j - 1] = add(drawn[j - 1], mul(d, k)); if (wb) drawn[j] = sub(drawn[j], mul(d, k)); }
       } else drawn = null;
     }

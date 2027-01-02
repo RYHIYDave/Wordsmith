@@ -19,6 +19,8 @@ var _held := false
 var _quarter := 2
 var _fell := 0.0
 var _look := ""
+## (since when she stands, her iron swinging out: `settle`; -1: she does not)
+var _stood := -1.0
 
 
 func pic(a, side: int, list: int, i: int) -> Dictionary:
@@ -141,7 +143,27 @@ func _hers(a, list: int, i: int) -> Array:
 				return [_off["n"], j]
 			_off["far"] = h.walked - (float(_off["p"]) + float(lists[_off["n"]]["n"]) / 16.0) * float(lists["run"]["stride"])
 		return ["run", posmod(int((h.walked - float(_off["far"])) / float(lists["run"]["stride"]) * 16.0), 16)]
-	return []
+	return _settles(what)
+
+
+## SHE HAS COME TO STAND, out of her run or home from a blow: her iron swings on and hangs (`settle`), then she stands on from the picture it ends in. Whatever else she does is asked before this, so it gives way
+## at once.
+func _settles(what: String) -> Array:
+	var was: String = now.get("name", "")
+	if what != "stand" or was == "" or not lists.has("settle"):
+		_stood = -1.0
+		return []
+	if was != "settle" and not was in AT_REST:
+		var runs := was == "run"
+		# (her way home from a blow is played to its end first: first.gd)
+		if not runs and int(now["i"]) < int(now["L"]["n"]) - 1:
+			return []
+		_stood = h._clock - (float(file.d["more"]["settle"][int(now["i"])]) / 30.0 if runs else 0.0)
+	if _stood < 0.0:
+		return []
+	var j := int((h._clock - _stood) * 30.0 + 0.01)
+	var n := int(lists["settle"]["n"])
+	return ["settle", j] if j < n else ["stand", posmod(int(file.d["more"]["settle_to"]) + (j - n) / 3, int(lists["stand"]["n"]))]
 
 
 func _forget() -> void:

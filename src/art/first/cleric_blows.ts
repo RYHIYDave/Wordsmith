@@ -13,6 +13,7 @@ import type { Bones, Posed, Skeleton, V3 } from '../skeleton';
 import { CF_BODY as B, CF_FLAIL, CF_LINE, CF_REST as REST, shieldAt } from './cleric_bones';
 import type { ShieldAt } from './cleric_bones';
 import { PACE, RUN, chainOfStanding, footOf, swungBack } from './cleric_stand';
+import { clothOf } from './cleric_hung';
 import { bowed, hang, hungAt, taut } from './cleric_chain';
 import type { Hung, Moment, Told, Way as Hangs } from './cleric_chain';
 import { add, mul } from '../skeleton';
@@ -259,14 +260,16 @@ const struck = (back: number): Key[] => [
 ];
 /** WHERE SHE LEAVES HER FEET her bones are said whole (`p`), her hands in whatever room; between two keys everything goes straight from one to the other, as one smooth curve. */
 interface Raw { f: number; p: P; h: Way; c: Way; out?: number; hangs?: number; s?: number; grown?: number }
-function loose(name: string, keys: readonly Raw[], more: Partial<Move> = {}): Move {
+/** The haft turned out to her right in her fist by so many degrees, whichever way it points. */
+function aside(az: number, el: number, by: number): readonly [number, number] { if (!by) return [az, el]; const h = heading(az, el), c = Math.cos(by * D), x = h[0] * c, y = h[1] * c - Math.sin(by * D), z = h[2] * c, l = Math.hypot(x, y, z); return [Math.atan2(y, x) / D, Math.asin(clamp(z / l, -1, 1)) / D]; }
+function loose(name: string, keys: readonly Raw[], more: Partial<Move> & { aside?: (f: number) => number } = {}): Move {
   const Q = keys.map((k) => { const q = { ...standing(B), ...REST, ...k.p } as Bones, s = solve(B, q as Posed); return { ...q, lhIn: 2, rhIn: 2, hunch: q.hunch ?? 0, shrug: q.shrug ?? 0, lkUp: q.lkUp ?? 0, rkUp: q.rkUp ?? 0, lhx: s.handL[0] - q.px, lhy: s.handL[1], lhz: s.handL[2] - q.pz, rhx: s.handR[0] - q.px, rhy: s.handR[1], rhz: s.handR[2] - q.pz } as unknown as Record<string, number>; });
   const T = keys.map((k) => k.f), names = Object.keys(Q[0]).filter((n) => typeof Q[0][n] === 'number'), C = names.map((n) => curve(T, Q.map((q) => q[n] ?? 0))), of = (g: (k: Raw) => number): ((f: number) => number) => curve(T, keys.map(g));
   const ha = of((k) => k.h[0]), he = of((k) => k.h[1]), ca = of((k) => k.c[0]), ce = of((k) => k.c[1]), out = of((k) => k.out ?? 1), hg = of((k) => k.hangs ?? 0), sh = of((k) => k.s ?? 0), gr = of((k) => k.grown ?? 0);
   return { name, frames: T[T.length - 1] + 1, ...more, at: (f) => {
     const o: Record<string, number> = {}; names.forEach((n, i) => { o[n] = C[i](f); });
-    o.lhx += o.px; o.rhx += o.px; o.lhz = Math.max(2.5, o.lhz + o.pz); o.rhz = Math.max(2.5, o.rhz + o.pz); o.lhIn = 2; o.rhIn = 2; o.wAz = ha(f); o.wEl = he(f);
-    const q = o as unknown as Bones, s = solve(B, q as Posed), h = heading(ha(f), he(f)), long = CF_FLAIL.chain * out(f) + CF_FLAIL.neck, d = add(mul(heading(ca(f), ce(f)), 1 - hg(f)), [0, 0, -hg(f)]), m = Math.hypot(...d) || 1, tip = add(s.handR, mul(h, CF_FLAIL.out)); let iron = add(tip, mul(d, long / m));
+    o.lhx += o.px; o.rhx += o.px; o.lhz = Math.max(2.5, o.lhz + o.pz); o.rhz = Math.max(2.5, o.rhz + o.pz); o.lhIn = 2; o.rhIn = 2; const hw = aside(ha(f), he(f), more.aside?.(f) ?? 0); o.wAz = hw[0]; o.wEl = hw[1];
+    const q = o as unknown as Bones, s = solve(B, q as Posed), h = heading(hw[0], hw[1]), long = CF_FLAIL.chain * out(f) + CF_FLAIL.neck, d = add(mul(heading(ca(f), ce(f)), 1 - hg(f)), [0, 0, -hg(f)]), m = Math.hypot(...d) || 1, tip = add(s.handR, mul(h, CF_FLAIL.out)); let iron = add(tip, mul(d, long / m));
     if (iron[2] < CF_FLAIL.iron) iron = [iron[0], iron[1], CF_FLAIL.iron];
     return { s, q, tip, iron, h, c: mul(d, 1 / m), out: out(f), shield: shieldAt(s, 0), there: clamp(sh(f)), grown: gr(f), bright: 1, wind: [-60, -6, 0] };
   } };
@@ -328,7 +331,7 @@ export const MOVES: Record<string, Move> = {
   big_walk_3: { name: 'big_walk_3', frames: 36, loop: ROUND, stride: MARCH.stride, beats: 2, at: (f) => asNow(under(turned(f, 2), between(f, 1), march(f / 24, MARCH.stride, 8))) },
   ...Object.fromEntries([0, 1, 2, 3].map((q) => [`big_go${q}`, keyed(`big_go${q}`, down(q, 1), { hit: 9, cut: [7, 9] })])),
   big_end: keyed('big_end', HEAVE),
-  roll: loose('roll', ROLLS, { stride: 1.2 }), fall: loose('fall', FALLS),
+  roll: loose('roll', ROLLS, { stride: 1.2, /* (small as a ball she would have its end in her face) */ aside: (f) => (45 * soft(f / 1.8) + 30 * soft(f - 2)) * (1 - soft((f - 6) / 3)) }), fall: loose('fall', FALLS),
   struck_f: keyed('struck_f', struck(1)), struck_b: keyed('struck_b', struck(-1)),
 };
 // --- SHE MARCHES AS SHE STRIKES: her legs run on the way she goes, the blow is her upper half's ----------------------------------------------------------------
@@ -393,8 +396,8 @@ for (const m of Object.values(MOVES)) {
 // --- HER CHAIN: after the blow, and out of what went before it, worked out and not keyed (cleric_chain.ts). The keys' own `c`, `hangs` say where it is in the blow and in the three pictures before it ------------
 /** As it was keyed, before the chain was worked out (for setting the two side by side, and for what the chain is told). */
 export const KEYED: Record<string, (f: number) => Now> = Object.fromEntries(Object.values(MOVES).map((m) => [m.name, m.at]));
-const CHAINS = new Map<string, Hangs>(), stands = (f = 0): Hung => hungAt(chainOfStanding('stand'), f), runs = (f: number): Hung => hungAt(chainOfStanding('run'), f);
-export const wayOf = (name: string): Hangs | null => { const had = CHAINS.get(name); if (had) return had; const t = told(name); if (!t) return null; const w = hang(t); CHAINS.set(name, w); return w; };
+const TOLD = new Map<string, Told>(), CHAINS = new Map<string, Hangs>(), stands = (f = 0): Hung => hungAt(chainOfStanding('stand'), f), runs = (f: number): Hung => hungAt(chainOfStanding('run'), f);
+export const wayOf = (name: string): Hangs | null => { const had = CHAINS.get(name); if (had) return had; const t = told(name); if (!t) return null; TOLD.set(name, t); const w = hang(t); CHAINS.set(name, w); return w; };
 const left = (name: string, f: number): Hung => hungAt(wayOf(name) as Hangs, f);
 /** She sets off as she leaves a blow: the iron, which was going her blow's way, is left behind by so much. */
 const torn = (h: Hung, by: number): Hung => ({ p: h.p, v: h.v.map((v): V3 => [v[0] - by, v[1], v[2]]) });
@@ -402,9 +405,10 @@ const SLACK = 1.7;
 function told(name: string): Told | null {
   const m = MOVES[name], key = KEYED[name], speed = m.stride ? (name.startsWith('big') ? (m.stride * 39.19 * 30) / 24 : name === 'hold_walk' ? (m.stride * 39.19 * 30) / 16 : PACE) : 0;
   const at = (f: number): Moment => { const p = key(m.loop !== undefined ? f % m.frames : f); return { s: p.s, tip: p.tip, iron: p.iron, out: p.out, shield: p.there > 0.5 ? p.shield : null, grown: p.grown, gone: m.gone?.(f) ?? 0, on: speed }; };
-  const wind = speed > 100 ? (): readonly [V3, V3] => [[-460, -40, 0], [-170, -40, 0]] : (): readonly [V3, V3] => [[-260, -20, 0], [0, 0, 0]], base = { frames: m.frames, at, wind, drag: 0.7 }, ends = (over: number, as: Hung = swungBack()): Pick<Told, 'ends'> => ({ ends: { over, as } });
+  const wind = speed > 100 ? (): readonly [V3, V3] => [[-460, -40, 0], [-170, -40, 0]] : (): readonly [V3, V3] => [[-260, -20, 0], [0, 0, 0]], base = { frames: m.frames, at, wind, drag: 0.7, cloth: clothOf(name) }, ends = (over: number, as: Hung = swungBack()): Pick<Told, 'ends'> => ({ ends: { over, as } });
   const of = name.replace('_near', ''), home = !/walk/.test(name);
-  if (/^tap1/.test(of)) return { ...base, from: home ? stands() : runs(name.endsWith('b') ? 8 : 0), into: 0.5, held: [[7, HIT]], ...(home ? ends(8) : {}) };
+  // (she lets it swing ahead of her first, and tears it back from there: as long a wind-up as ever it had)
+  if (/^tap1/.test(of)) return { ...base, wind: (f) => (f < 3.5 ? [[0, 0, 0], [7600, 0, 2400]] : wind()), from: home ? stands() : runs(name.endsWith('b') ? 8 : 0), into: 0.5, held: [[7, HIT]], ...(home ? ends(8) : {}) };
   if (/^tap2/.test(of)) return { ...base, from: left(home ? 'tap1' : name.replace('tap2', 'tap1'), NEXT), into: 1, held: [[7, HIT]], ...(home ? ends(8) : {}) };
   if (of === 'tap3') return { ...base, from: left('tap2', NEXT), into: 1, held: [[7, 13]], ...ends(7) };
   if (name in OFF) { const [b, p0] = OFF[name]; return { ...base, from: torn(left(b, LEFT[b.slice(0, 4)]), 90), ...ends(6, runs(p0 * 16 + 9)) }; }
@@ -415,7 +419,7 @@ function told(name: string): Told | null {
   if (name === 'hold_end') return { ...base, wind: (f) => [[-260, -20, 0], [0, f < 6 ? -1500 : 0, 0]], drag: 2.2, from: left('hold_on', 0), ...ends(8) };
   if (name.startsWith('struck')) return { ...base, from: stands(), ...ends(6) };
   if (name === 'fall') return { ...base, from: stands() };
-  if (name === 'roll') return { ...base, from: runs(0), led: true, ...ends(4) };
+  if (name === 'roll') return { ...base, wind: (f) => { const y = f > 1 && f < 7 ? -1600 : 0; return [[0, y, 0], [0, y, 0]]; }, from: runs(0), ...ends(4) };
   if (name === 'big_in' || name === 'big_walk_in') return { ...base, from: name === 'big_in' ? stands() : runs(0), into: 0.5, held: [[10, 23]] };
   // (down in the floor it lies fast, and what she had let out falls slack after it; heaved up she takes it in again, hand over hand, and the iron comes last)
   if (name.startsWith('big_go')) return { ...base, n: 9, held: [[0, 9]], stuck: [9, 99], out: (f) => (f < 9 ? key(f).out : 1.25 + (SLACK - 1.25) * soft((f - 9) / 2.5)) };
@@ -430,7 +434,7 @@ for (const m of Object.values(MOVES)) {
     // (round over her head, and up to three pictures before it comes down: the iron where it is keyed, the chain after it in a bow)
     if (WHIRLS.test(name) && !(go && f > 9) && !(name.endsWith('in') && f < 10)) { const q = key(Math.max(0, f - 0.5)), z = key(f + 0.5 > m.frames - 1 && m.loop === undefined ? f : f + 0.5), d: V3 = [z.iron[0] - q.iron[0] - z.tip[0] + q.tip[0], z.iron[1] - q.iron[1] - z.tip[1] + q.tip[1], z.iron[2] - q.iron[2] - z.tip[2] + q.tip[2]]; return { ...p, links: bowed(p.tip, p.iron, d, 0.085 * (go ? 1 - soft((f - 4) / 3) : name.endsWith('in') ? soft((f - 9) / 4) : 1), 9).slice(0, -1) }; }
     if (!w) return { ...p, links: taut(p.tip, p.iron).slice(0, -1) };
-    const h = hungAt(w, f).p, t = told(name) as Told, held = (t.held ?? []).some(([a, b]) => f >= a && f <= b), iron = held ? p.iron : h[h.length - 1], d = Math.hypot(iron[0] - p.tip[0], iron[1] - p.tip[1], iron[2] - p.tip[2]) || 1;
+    const h = hungAt(w, f).p, t = TOLD.get(name) as Told, held = (t.held ?? []).some(([a, b]) => f >= a && f <= b), iron = held ? p.iron : h[h.length - 1], d = Math.hypot(iron[0] - p.tip[0], iron[1] - p.tip[1], iron[2] - p.tip[2]) || 1;
     return { ...p, iron, out: t.out ? t.out(f) : p.out, c: [(iron[0] - p.tip[0]) / d, (iron[1] - p.tip[1]) / d, (iron[2] - p.tip[2]) / d], links: [p.tip, ...h.slice(1, -1)] };
   };
 }
