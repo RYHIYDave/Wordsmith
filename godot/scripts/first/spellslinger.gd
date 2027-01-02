@@ -3,7 +3,10 @@
 extends "res://scripts/first/first.gd"
 
 const ELEMENTS := {"fire": "fire", "frost": "frost", "cold": "frost", "lightning": "lightning", "poison": "poison"}
-var _look := -1
+var _look = -1
+## (his own unique wands, heroes/new_uniques.gd, darkest first as `looks`: blued iron; brass; bleached bone; gilded; bronze gone green)
+const OWN := {"sssingle": ["#120f2a", "#2b2a55", "#4f5090", "#8a90c8", "#dfe6ff"], "ssbeat": ["#2a1230", "#6a3a20", "#a8701e", "#e6b640", "#fff0b0"], "ssfist": ["#3a2c40", "#8a7a78", "#c8bca0", "#f0e6c8", "#ffffff"],
+	"sscarousel": ["#3a1030", "#842038", "#c83c48", "#f08c70", "#ffe0c8"], "ssbank": ["#0a2430", "#12504c", "#258a70", "#66c89c", "#d8ffe4"]}
 var _drum: Sprite2D = null
 
 
@@ -157,15 +160,18 @@ func how_met(_m, i: int, quiet: bool) -> Dictionary:
 
 func _colours() -> void:
 	var w: int = h.kit.weapon_look(h.kit.Bodies)
-	if w == _look:
+	var it = h.uniques.loot.gear.get("mainhand") if h.uniques != null and h.uniques.loot != null else null
+	var u := str(it.get("unique", "")) if it is Dictionary else ""
+	var as_ = u if OWN.has(u) else w
+	if str(as_) == str(_look):
 		return
-	_look = w
+	_look = as_
 	var more: Dictionary = file.d.get("more", {})
 	if not more.has("wand"):
 		return
 	# (each of the five tones of a wand in the picture's own list of colours, in the tone of this pair)
 	var img: Image = file._kept.get_image()
-	var to: Array = more["looks"][clampi(w, 0, (more["looks"] as Array).size() - 1)]
+	var to: Array = OWN[u] if OWN.has(u) else more["looks"][clampi(w, 0, (more["looks"] as Array).size() - 1)]
 	for n in (more["wand"] as Array).size():
 		var at: int = (file.d["inks"] as Array).find(more["wand"][n])
 		at = file.place_of(at) if at >= 0 else -1

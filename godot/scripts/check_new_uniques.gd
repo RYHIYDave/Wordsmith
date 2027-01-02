@@ -697,6 +697,10 @@ func _plays_cleric(mine: Array, dt: float, _many: int, _t_: float) -> void:
 		return
 	K.hold_auto = false
 	if not K.attack.is_empty():
+		# (the thumb stays on it: the next blow comes as soon as it can)
+		if int(K.attack.get("skill", -1)) == 0 and K.blow < 2 and d < 2.4:
+			h.touch_aim = {0: m.world}
+			h.auto_attack = true
 		return
 	if d > 2.0 and not (_w("clmarch") and d < 4.5):
 		h.auto_dir = (m.world - h.world).normalized()
@@ -707,7 +711,7 @@ func _plays_cleric(mine: Array, dt: float, _many: int, _t_: float) -> void:
 		return
 	# (RECKONING: her ward before the third blow; after it else. COMET CHAIN: while the ball is out)
 	if K.charges[1] > 0 and (M._arg("ward") == "1" and (K.blow == 1 if _w("clreck") else K.blow == 2) or K.own_u != null and K.own_u.comet > 0.0):
-		_ward_for = 4.2 if _w("clbrittle") else 2.4
+		_ward_for = 4.2 if _w("clbrittle") and _many > 1 else 2.4
 		K.hold_auto = true
 		h.touch_aim = {1: m.world}
 		h.auto_whirl = true

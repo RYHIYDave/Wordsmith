@@ -4,16 +4,16 @@
 ##   COMET CHAIN    after the third blow the ball goes on round her (`comet`, seconds left), over her ward too; Flail waits till it is back. Judgement takes it back.
 ##   MANY HEADS     a blow she takes is a ball more on the chain (`heads`: seconds left of each); each strikes right behind the first (`strikes_again`).
 ##   FORCED MARCH   each blow carries her to the nearest one (`marches`), and each in a row is quicker (`row`).
-##   BRITTLE LIGHT  her ward broken: everybody near has three times what it had stopped (`shards`).
+##   BRITTLE LIGHT  her ward broken: everybody near has five times what it had stopped (`shards`).
 ##   IRON VERDICT   a blow her ward stops, and Judgement is a second nearer.
 ## What of it is seen: heroes/cleric_own_look.gd.
 extends RefCounted
 
-const N := {"reck": 4.0,
+const N := {"reck": 8.0,
 	"comet": 4.0, "turn": 0.4, "comet_r": 2.7, "comet_dmg": 0.5,
 	"heads_secs": 8.0, "heads": 4, "head": 0.08, "head_after": 0.06,
 	"march": 4.0, "each": 0.08, "most": 0.4, "row": 2.0,
-	"shard_r": 6.0, "shard": 3.0, "sooner": 1.0}
+	"shard_r": 6.0, "shard": 5.0, "sooner": 1.0}
 
 var k   # heroes/cleric.gd (first/cleric_kit.gd)
 var h

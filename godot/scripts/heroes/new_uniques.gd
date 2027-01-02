@@ -31,11 +31,11 @@ const ALL := {
 	"ssband": ["Bandolier", "spellslinger", "belt", "closecall", ["Each enemy Scattershot kills puts 1 shot back in the cylinder, and Scattershot fires the shot at once."]],
 	"ssduster": ["Duster", "spellslinger", "chest", "featherweight", ["During Dance, your wands shoot every enemy missile within 6m out of the air."]],
 	"ssbrim": ["Wide Brim", "spellslinger", "helm", "afterimage", ["Each hit you dodge loads 1 extra shot into your cylinder, up to 12 shots."]],
-	"clreck": ["Reckoning", "cleric", "mainhand", "windcutter", ["The flail's ball grows with every blow Ward stops. Your next 3rd Flail blow deals 400% of the stopped damage to every enemy hit."]],
+	"clreck": ["Reckoning", "cleric", "mainhand", "windcutter", ["The flail's ball grows with every blow Ward stops. Your next 3rd Flail blow deals 800% of the stopped damage to every enemy hit."]],
 	"clcomet": ["Comet Chain", "cleric", "mainhand", "windcutter", ["After the 3rd Flail blow, the ball keeps circling you for 4 seconds, 50% damage each turn, even while you hold Ward. Flail waits until the ball is back."]],
 	"clheads": ["Many Heads", "cleric", "mainhand", "windcutter", ["Each blow you take adds a ball to your flail for 8 seconds, up to 4. Each added ball deals 8% of Flail's damage."]],
 	"clmarch": ["Forced March", "cleric", "mainhand", "windcutter", ["Every Flail blow carries you up to 4m to the nearest enemy. Each blow in a row is 8% faster, up to 40%. 2 seconds without a hit end the row."]],
-	"clbrittle": ["Brittle Light", "cleric", "gloves", "theburr", ["When Ward breaks, the shards fly at every enemy within 6m and deal 300% of the damage Ward stopped."]],
+	"clbrittle": ["Brittle Light", "cleric", "gloves", "theburr", ["When Ward breaks, the shards fly at every enemy within 6m and deal 500% of the damage Ward stopped."]],
 	"clverdict": ["Iron Verdict", "cleric", "helm", "unbowed", ["Each blow Ward stops brings Judgement back 1 second sooner."]],
 }
 
@@ -87,7 +87,7 @@ static func pieces_of(L, id: String) -> Array:
 			_plain(it)
 		# (and a pair of gloves, near so: a good rare pair is quick and sharp)
 		if U[2] == "gloves":
-			_plain(it, 0.6)
+			_plain(it, 0.9)
 		if U[2] == "mainhand":
 			_plain(it)
 			var K: Array = L.SixArms.KINDS[L.SixArms.FROM[U[1]][1][0]][1]
