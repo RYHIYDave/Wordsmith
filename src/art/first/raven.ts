@@ -9,7 +9,7 @@ import { viewOf } from '../skin';
 import { frame, heading, solve } from './raven_bones';
 import type { Leg, Pose, Scythe, Sk } from './raven_bones';
 import { arm, cuffOf, fist, palm, skinOf } from './raven_hand';
-import { hangIn } from './raven_hang';
+import { RIBS, hangIn } from './raven_hang';
 import type { Hang } from './raven_hang';
 
 const U: V3 = [0, 0, 1];
@@ -18,8 +18,8 @@ export const SIDES: readonly PaintView[] = ['front', 'toward', 'frontL', 'sideL'
 export const VIEW: Readonly<Record<string, PaintView>> = { front: 'front', toward: 'toward', frontL: 'frontL', sideL: 'sideL', backL: 'turn180', away: 'away', back: 'turn90', side: 'sideR' } as never;
 export const CANVAS = { w: 330, h: 300, ax: 165, ay: 210 };
 
-const FEATHER = ramp('#07070f', '#0b0d1a', '#101527', '#16233e', '#1c3450', '#27566e', '#6cb4c0');
-const DOWN = ramp('#07070f', '#0a0c18', '#0d1122', '#141d34', '#1a2b46', '#234a60', '#528c9a');
+const FEATHER = ramp('#07070f', '#0d1122', '#16233e', '#17324a', '#1f3b5a', '#2f5f7c', '#74bcc6');
+const DOWN = ramp('#07070f', '#0d1122', '#141d34', '#16233e', '#1c3654', '#2b5f78', '#74bcc6');
 const SATIN = ramp('#080814', '#0d0e20', '#141830', '#1e2444', '#2d365e', '#4c5a88', '#9aa8cc');
 const BONE = ramp('#271c36', '#483752', '#77656f', '#a8978f', '#d2c5b2', '#eee5d2', '#fffdf4');
 const STEEL = ramp('#0d1224', '#1a2440', '#324462', '#587490', '#8fabc2', '#cfe2ee', '#ffffff');
@@ -29,8 +29,13 @@ const HELM = ramp('#07070f', '#1e2a44', '#364a68', '#587490', '#8fabc2', '#cfe2e
 export const STEELS = ['#1a2440', '#324462', '#587490', '#8fabc2', '#cfe2ee'] as const;
 
 let gleam: V3 = [1, 0, 1];
-/** A feather's two halves: the one toward the light has a thin gleam along its edge, the other is darker; the ends a little paler. */
-const vaned = (tip: number) => (d: Dot): number => { if (!d.tag || d.tag > 4) return 0; const e = d.tag % 2 ? d.w : 1 - d.w, t = clamp(Math.floor(d.v * 7), 0, 6), up = d.u > 0.8 ? tip : 0; return d.tag < 3 ? (e > 0.56 && d.u > 0.1 ? Math.max(0, Math.min(5, t + 2 + up) - t) : Math.min(up, Math.max(0, 5 - t))) : (e > 0.6 ? -2 : -1) + up; };
+/** A GREAT FEATHER as it was laid by hand: dark blue black inside, along the edge toward the light a band of teal, its end lighter; the half away from the light nearly black. */
+const vaned = (_tip: number) => (d: Dot): readonly [number] | number => {
+  if (!d.tag || d.tag > 4) return 0;
+  const e = d.tag % 2 ? d.w : 1 - d.w, lit = d.tag < 3, on = d.lit > 0.4 ? (d.v > 0.5 ? 1 : 0) : d.v < 0.2 ? -1 : 0;
+  const t = lit ? (e > 0.66 ? (d.u > 0.84 ? 5 : 4) : e > 0.36 ? 3 : 2) : e > 0.7 ? 0 : 1;
+  return [clamp(t + (lit ? (e > 0.66 || on < 0 ? on : 0) : on < 0 ? -1 : 0), 0, 6)];
+};
 function feather(c: Clay, name: string, m: number, line: readonly V3[], up: V3, wide: number, o: { fold?: number; tag?: number; halves?: boolean; steps?: number } = {}): void {
   const n = o.steps ?? 12, mid = even(line, n), x0 = norm(sub(up, mul(norm(sub(mid[n], mid[0])), dot(up, norm(sub(mid[n], mid[0]))))), U), f = o.fold ?? 0.14;
   let X = x0;
@@ -63,10 +68,10 @@ export function build(s: Sk, view: PaintView, around: Around = {}): Clay {
     down: c.stuff({ cold: 0.34, ramp: DOWN, gain: 1.0, lift: -0.03, whole: 5, paint: vaned(0) }),
     plume: c.stuff({ cold: 0.4, ramp: FEATHER, gain: 1.0, lift: -0.04, whole: 3, paint: vaned(1) }),
     collar: c.stuff({ cold: 0.3, ramp: DOWN, gain: 0.7, lift: -0.1, whole: 5, most: 2 }),
-    satin: c.stuff({ cold: 0.4, reach: 9, ramp: SATIN, gain: 1.15, lift: -0.05, whole: 8, most: 5 }),
+    satin: c.stuff({ cold: 0.4, reach: 9, ramp: SATIN, gain: 1.18, lift: -0.06, whole: 8, most: 5, paint: (d) => { if (d.tag !== 8) return 0; const lit = dot(d.n, gleam) > 0.12 || (dot(d.n, gleam) > -0.35 && Math.floor(d.w * RIBS) % 2 === 0); return [clamp((lit ? 4 : 2) + (d.v > 0.5 && lit ? 1 : 0) - (d.lit < 0.3 ? 1 : 0) - (d.u < 0.12 ? 1 : 0), 1, 5)]; } }),
     bone: c.stuff({ cold: 0, ramp: BONE, gain: 1.1, lift: 0.05, whole: 3, bold: 1.7, part: 0, airy: true, paint: (d) => (d.u < 0.16 ? [0, 1] : [clamp((d.u < 0.24 ? 3 : d.u < 0.36 ? 4 : 5) + (d.v > 0.6 ? 1 : d.v < 0.3 ? -2 : 0), 1, 6)]) }),
     steel: c.stuff({ cold: 0, ramp: STEEL, whole: 4, part: 0, airy: true, paint: (d) => { const by = d.tag === 30 ? 5 : d.tag === 3 ? (d.w > 0.62 ? 6 : 5) : d.tag === 2 ? 4 : d.u > 0.88 ? 5 : d.u > 0.7 ? (d.tag % 2 ? 3 : 4) : d.tag % 2 ? 2 : 3, lean = d.v > 0.62 ? 1 : d.v < 0.2 ? -1 : 0; return [clamp(by + (d.tag === 3 ? Math.min(0, lean) : lean), 1, 6)]; } }),
-    helm: c.stuff({ cold: 0, ramp: HELM, gain: 0.62, lift: 0.12, whole: 4, least: 2, most: 5, rim: 1, paint: (d) => (d.tag === 9 ? [0] : 0) }),
+    helm: c.stuff({ cold: 0, airy: true, ramp: HELM, gain: 0.66, lift: 0.08, whole: 4, least: 2, most: 5, rim: 1, paint: (d) => (d.tag === 9 ? [0] : 0) }),
     shaft: c.stuff({ cold: 0, ramp: SHAFT, whole: 3, bold: 1.5, part: 0, airy: true, paint: (d) => [dot(d.n, over) > -0.3 ? 6 : 4] }),
     hair: c.stuff({ cold: 0.2, ramp: SATIN, gain: 0.5, lift: -0.06, whole: 5, most: 1 }),
     face: 0, skin: skinOf(c), cuff: cuffOf(c),
@@ -109,8 +114,8 @@ function legs(c: Clay, m: number, s: Sk): void {
 function gown(c: Clay, m: number, s: Sk, h: Hang): void {
   const G = h.gown, n = G.length, H = G[0].length, mid = Array.from({ length: H }, (_, i) => mul(G.reduce((a, r) => add(a, r[i]), [0, 0, 0] as V3), 1 / n));
   // (ridge and valley by turns, deeper toward the hem)
-  const lines = G.map((r, j) => r.map((p, i): V3 => { const t = i / (H - 1), k = j % 2 ? -1 : 1, d = sub(p, mid[i]); return add(p, mul(norm(d), k * read([0, 0.4, 1.0, 1.5, 1.9], t))); }));
-  c.folds('gown', m, [...lines, lines[0]], { steps: 18, soft: 0.25 });
+  const lines = G.map((r, j) => r.map((p, i): V3 => { const t = i / (H - 1), k = j % 2 ? -1 : 1, d = sub(p, mid[i]); return add(p, mul(norm(d), k * read([0, 0.6, 1.4, 2.0, 2.4], t))); }));
+  c.folds('gown', m, [...lines, lines[0]], { steps: 18, soft: 0.25, tag: 8 });
   void s;
 }
 function trunk(c: Clay, M: Record<string, number>, s: Sk): void {
@@ -129,34 +134,35 @@ function head(c: Clay, M: Record<string, number>, s: Sk): void {
   const bit = (name: string, m: number, tag: number, p: readonly [number, number, number], w: number, h: number): void => { c.quad(name, m, H(p[0], p[1] - w, p[2] - h), H(p[0], p[1] + w, p[2] - h), H(p[0], p[1] + w, p[2] + h), H(p[0], p[1] - w, p[2] + h), { tag }); };
   for (const e of [1, -1]) {
     // (the eye's dark, drawn out to the temple; in it the light)
-    c.folds('brow', M.dark, [[H(4.9, e * 0.7, 2.9), H(4.4, e * 2.2, 3.1), H(3.3, e * 3.7, 3.3)], [H(5.0, e * 0.8, 1.5), H(4.5, e * 2.3, 1.3), H(3.3, e * 3.8, 2.2)]], { steps: 4, tag: 0 });
-    bit('eye', M.eye, 1, [5.15, e * 1.55, 2.05], 0.62, 0.5); bit('eye', M.eye, 0, [4.75, e * 2.55, 2.15], 0.5, 0.45);
+    c.folds('brow', M.dark, [[H(5.0, e * 0.7, 3.5), H(4.4, e * 2.3, 3.7), H(2.9, e * 4.0, 3.6)], [H(5.1, e * 0.8, 2.2), H(4.6, e * 2.3, 2.0), H(3.0, e * 4.0, 2.7)]], { steps: 4, tag: 0 });
+    const eye = (x0: number, x1: number, tag: number): void => c.quad('eye', M.eye, H(5.5 - x0 * 0.33, e * x0, 1.75), H(5.5 - x1 * 0.42, e * x1, 1.9), H(5.5 - x1 * 0.42, e * x1, 2.5), H(5.5 - x0 * 0.33, e * x0, 2.5), { tag });
+    eye(0.9, 2.2, 1); eye(2.2, 3.3, 0);
   }
   bit('brow', M.dark, 1, [5.35, 0, -3.5], 1.25, 0.42);
   c.skin('hair', M.hair, ([[-8.4, 3.2, 2, 2.6, -5.4], [-5, 4.7, 2.2, 3.6, -3.8], [-1.6, 5.2, 2.5, 4.4, -2.6], [1.8, 5.4, 3.0, 5.2, -1.6], [4.4, 5.1, 4.4, 5.6, -0.8], [7, 4, 4.4, 4.8, -0.6], [8.7, 1.4, 1.8, 1.8, -1]] as const).map(([u, w, a, b, f]) => Array.from({ length: 18 }, (_, j) => { const t = (j / 18) * Math.PI * 2, co = Math.cos(t); return H(f + co * (co > 0 ? a : b), Math.sin(t) * w, u); })), { closed: true });
   // THE SKULL OF THE RAVEN: a round brow from ear to ear, its beak hooked down before her face, an eye hole on each side
-  const dome = ([[-5.2, 6.2, 2.2, 2.4], [-3.4, 9.0, 4.4, 4.4], [-0.4, 11.0, 5.5, 5.4], [3, 11.2, 5.2, 5.2], [6, 10.2, 3.9, 4.3], [8.4, 8.4, 2.6, 3.1], [10.3, 5.6, 1.6, 2.1], [11.3, 2.6, 0.9, 1.3], [11.4, 0.2, 0.2, 0.3]] as const).map(([f, u, w, h], i, all) => {
+  const dome = ([[-5.6, 4.0, 2.4, 2.4], [-4.4, 6.8, 4.5, 4.0], [-1.2, 8.5, 5.4, 4.9], [2.4, 9.0, 5.4, 4.9], [5.6, 8.4, 4.5, 4.2], [8.2, 7.0, 3.2, 3.5], [10.2, 5.0, 2.2, 2.7], [11.5, 2.6, 1.4, 1.9], [12.0, 0.4, 0.8, 1.1], [11.8, -1.5, 0.15, 0.2]] as const).map(([f, v, w, h], i, all) => {
     const a = all[Math.max(0, i - 1)], b = all[Math.min(all.length - 1, i + 1)], t = norm([b[0] - a[0], 0, b[1] - a[1]]), nx = -t[2], nz = t[0];
-    return Array.from({ length: 16 }, (_, j) => { const q = (j / 16) * Math.PI * 2, top = Math.cos(q), k = top > 0 ? h * 0.8 : h * 0.55; return H(f + nx * (top * k - h * 0.6), Math.sin(q) * w, u + nz * (top * k - h * 0.6)); });
+    return Array.from({ length: 18 }, (_, j) => { const q = (j / 18) * Math.PI * 2, top = Math.cos(q) * (i > 0 && i < 5 && Math.cos(q) < 0 ? 0.45 : 1); return H(f + nx * top * h, Math.sin(q) * w, v + nz * top * h); });
   });
   c.skin('helm', M.helm, dome, { closed: true });
-  for (const e of [1, -1]) c.lump('helm', M.helm, H(3.4, e * 4.7, 8.2), hf, 1.7, hu, 1.35, mul(hl, e), 1.1, { n: 8, up: 4, tag: 9 });
+  for (const e of [1, -1]) c.lump('helm', M.helm, H(4.4, e * 4.5, 10.4), hf, 1.9, hu, 1.5, mul(hl, e), 1.5, { n: 8, up: 4, tag: 9 });
   // the feathers swept back off it, from her brow's sides up and round behind
-  ([[66, 0.1, 17], [42, 0.4, 20], [18, 0.6, 22], [-6, 0.7, 21], [-28, 0.7, 18], [-50, 0.6, 13]] as const).forEach(([up, out, long], i) => { for (const e of [1, -1]) {
+  ([[58, 0.14, 13], [38, 0.45, 19], [18, 0.6, 22], [-6, 0.7, 21], [-28, 0.7, 15], [-50, 0.6, 9]] as const).forEach(([up, out, long], i) => { for (const e of [1, -1]) {
     const d = norm(at3(mul(hf, -Math.cos(up * D)), hl, e * out * 1.25, hu, Math.sin(up * D))), r = H(-1.4 - 0.5 * i, e * (1.6 + 2.6 * Math.sin(((i + 1) / 7) * Math.PI)), 8.6 - i * 2.5);
     feather(c, `plume${e > 0 ? 'L' : 'R'}${i}`, i % 2 ? M.vane : M.plume, [r, at3(r, d, long * 0.5, hu, 1.2), at3(r, d, long)], norm(at3(mul(hl, e), hu, 0.4)), 2.5, { steps: 8 });
     feather(c, `plume${e > 0 ? 'L' : 'R'}i${i}`, M.plume, [at3(r, hf, -1), at3(at3(r, hf, -1), d, long * 0.55), at3(at3(r, hf, -1), norm(add(d, mul(hl, -e * 0.3))), long * 1.1)], norm(at3(mul(hl, e), hf, -0.5)), 2.4, { steps: 8 });
   } });
   // THE CREST (as from in front it was picked: which way, how long, how thick), fixed to her head
-  const base = frame(0, -13, 0), o0 = at3([0, 0, 0], [1, 0, 0], -3.4, U, 1), put = (deg: number, r: number): V3 => { const w = (Math.cos(deg * D) * r) / 0.8165, near = -3 - 0.3 * r, d = near / 0.8165, p: V3 = [o0[0] + (d - w) / 2, o0[1] + (d + w) / 2, o0[2] + Math.sin(deg * D) * r + near * 0.5]; return at3(at3(at3(s.head, hf, dot(p, base[0])), hl, dot(p, base[1])), hu, dot(p, base[2]) - 2); };
-  CREST.forEach(([deg, l, r], i) => { const e = deg > 90 ? 0.55 : -0.8; c.tube(`crest${i}`, M.bone, [put(deg + e * 22, l * 0.06), put(deg + e * 15, l * 0.36), put(deg + e * 7, l * 0.7), put(deg, l)], [r, r * 0.95, r * 0.8, 0.1], { n: 7, steps: 20, bump: (t) => (Math.abs(t - 0.44) < 0.04 ? 0.5 : 0) }); });
+  const base = frame(15, -13, 0), o0 = at3([0, 0, 0], [1, 0, 0], -3.4, U, 1), put = (deg: number, r: number): V3 => { const w = (Math.cos(deg * D) * r) / 0.8165, near = -3 - 0.3 * r, d = near / 0.8165, p: V3 = [o0[0] + (d - w) / 2, o0[1] + (d + w) / 2, o0[2] + Math.sin(deg * D) * r + near * 0.5]; return at3(at3(at3(s.head, hf, dot(p, base[0])), hl, dot(p, base[1])), hu, dot(p, base[2]) - 2); };
+  CREST.forEach(([deg, l, r], i) => { const e = deg > 90 ? 0.55 : -0.8; c.tube(`crest${i}`, M.bone, [put(deg + e * 22, l * 0.06), put(deg + e * 15, l * 0.36), put(deg + e * 7, l * 0.7), put(deg, l)], [r * 1.5, r * 1.2, r * 0.85, 0.1], { n: 7, steps: 20, bump: (t) => (Math.abs(t - 0.44) < 0.04 ? 0.5 : 0) }); });
 }
 /** Her shoulders and breast: three rows of broad short feathers, each over the next, down to her waist before and behind; close round her neck a standing collar, dark behind the pale face. */
 function mantle(c: Clay, M: Record<string, number>, s: Sk): void {
   const [f, l, u] = s.trunk, rows = [[11, 53, 5.4, 6.4, 11, 4.0, 0.1], [11, 58, 5.8, 7.6, 10.5, 4.0, 0.2], [11, 61.8, 5.0, 9.4, 10, 4.0, 0.34], [9, 64.4, 3.2, 6.0, 8.5, 3.6, 0.6]] as const;
   rows.forEach(([n, z, a, w, long, wide, out], r) => { for (let i = 0; i < n; i++) {
     const g = ((i + (r % 2) * 0.5) / n) * 2 * Math.PI, co = Math.cos(g), si = Math.sin(g), up = z - 64.4, c0 = at3(up < -7 ? lerp3(s.chest, s.waist, clamp((-7 - up) / 7.8)) : at3(s.neck, u, up), f, co * a, l, si * w), d = norm(at3(mul(f, co), l, si)), way = norm(at3(mul(u, -1), d, out + 0.25 * (r === 2 ? Math.abs(si) : 0)));
-    feather(c, `cape${r}${i}`, (i + r) % 2 ? M.plume : M.down, [at3(c0, d, 0.5), at3(at3(c0, d, 1.6), way, long * 0.5), at3(at3(c0, d, 1.2), way, long)], d, wide, { steps: 6, fold: 0.2 });
+    feather(c, `cape${r}${i}`, (i + r) % 2 ? M.vane : M.down, [at3(c0, d, 0.5), at3(at3(c0, d, 1.6), way, long * 0.5), at3(at3(c0, d, 1.2), way, long)], d, wide, { steps: 6, fold: 0.2 });
   } });
   for (let i = 0; i < 15; i++) {
     const k = (i - 7) / 7, g = (180 + k * 138) * D, d = at3(mul(f, Math.cos(g)), l, Math.sin(g) * 1.25), o = at3(at3(s.neck, d, 3.4), u, -2.5), long = 13.5 - Math.abs(k) ** 1.6 * 8.5;

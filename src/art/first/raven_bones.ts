@@ -13,7 +13,7 @@ export const REST = {
   hy: 15, hu: 13, ht: 0,
   ha: -39.2, hr: 25.2, hz: 36.1, sa: -5, se: -42.5, sr: 0, fold: 0, rs: 31, ls: 62,
   /** Left hand on the shaft (1) or free (0): where it is then from her left shoulder, by the way her chest looks; the way its fingers go, how its palm is turned (0 up), how far they are bent. */
-  lon: 0, lx: 8, ly: 0, lz: -22, la: 5, le: -48, lr: -80, lb: 0.55,
+  lon: 0, lx: -4, ly: -1, lz: -25, la: 5, le: -60, lr: -80, lb: 0.55,
   /** The right one: on it (1), or free, told the same way. */
   ron: 1, rx: 14, ry: -4, rz: -14, ra: 0, re: 10, rr: 0, rb: 0.5,
   /** Her elbows: turned about the line from shoulder to hand. */
@@ -22,7 +22,7 @@ export const REST = {
   /** Her wings: folded 0, torn open 1; how far up they are thrown (degrees). */
   wl: 0, wr: 0, wu: 0,
   /** How high the hem is lifted; how wide her train lies. */
-  hem: 0, fan: 1,
+  hem: 0, fan: 1, /** Her gown open before her legs (0 to 1). */ slit: 0, /** Her cape blown back off her legs, straight behind her (0 to 1). */ stream: 0,
   /** All of her turned over about her hips, forward (the roll, the fall). */
   over: 0,
   /** Her scythe is told in the room, whatever she is turned over (1: it has left her hands and falls). */
@@ -30,7 +30,7 @@ export const REST = {
 };
 export type Pose = typeof REST;
 export type Bit = Partial<Pose>;
-export const SPAN = { spine: [9.4, 7.8, 7.0, 11.2], hip: 41, thigh: 20.4, shin: 19.6, ankle: 3.2, shaft: 75 } as const;
+export const SPAN = { spine: [9.4, 7.8, 7.0, 11.2], hip: 41, thigh: 21, shin: 20.4, ankle: 3.2, shaft: 75 } as const;
 /** A frame: forward, to her left, up. */
 export type Fr = readonly [V3, V3, V3];
 export function frame(yaw: number, pitch: number, roll: number): Fr {
