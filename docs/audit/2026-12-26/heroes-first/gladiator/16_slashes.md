@@ -1,58 +1,49 @@
-# The Gladiator: every blow a big wind-up, a lightning cut, a big wind-down. THE BARE MOTION
+# The Gladiator's taps: folded, still, and then sudden. THE BARE MOTION, SECOND TIME
 
-Film: `16_slashes_bare.mp4` (11.8 s, 1266 x 584, 30 a second, no effects, nobody struck). Made by `tools/first/gladiator_slash_film.sh`.
-1. 0 to 4 s: sword and shield from the front right at the game's pace, left as he is today, right new.
+Film: `16_slashes_bare.mp4` (11.8 s, 1266 x 584, 30 a second). Made by `tools/first/gladiator_slash_film.sh`.
+1. 0 to 4 s, without words: sword and shield at the game's pace; left as he is in the game, with the trail he has there; right new.
 2. 4 to 9 s: left new, from behind, at the game's pace; right the slash and the shield blow at a third of it.
-3. 9 to 11.8 s: two swords at the game's pace, from the front right and from behind.
+3. 9 to 11.8 s: two swords, from the front right and from behind.
 
-Nothing is baked. The blows are the ones he has in the game (stab, slash, shield bash, long thrust; two swords: stab, left slash, both back, both points); how each is wound up, struck and carried through is drawn anew (`src/art/first/gladiator_chain.ts`).
+Sheets, every blow from all eight sides, four times enlarged: `17_eight_sides_shield.png`, `17_eight_sides_two.png` (rows: drawn tight, the hips gone, struck, past it, at rest). Nothing is baked. The eight blows are his picks, unchanged.
 
-## Degrees a picture, before and now (`tools/first/gladiator_snap.ts`; seen from his chest, H is the picture it lands in)
+## What was asked, and what it measures
+**The arm is folded, and long only in the hit.** From shoulder to fist, of a hundred parts of the whole arm (in brackets as he is in the game):
 
-| Blow | H-2 | H-1 | H | H+1 | H+2 | H+3 | the wind-up in all | the nine pictures after |
+| | stab | slash | shield | long thrust | two: 1 | 2 | 3 | 4 |
 |---|---|---|---|---|---|---|---|---|
-| 1 stab, before | 15 | 36 | 81 | 4 | 3 | 3 | 32 | 64 |
-| now | 28 | 7 | 70 | 7 | 13 | 14 | 39 | 97 |
-| 2 slash, before | 7 | 53 | 140 | 49 | 14 | 9 | 202 | 34 |
-| now | 2 | 54 | 158 | 57 | 19 | 8 | 211 | 43 |
-| 3 shield, before | 3 | 4 | 156 | 5 | 2 | 2 | 114 | 17 |
-| now | 4 | 4 | 139 | 17 | 15 | 10 | 135 | 32 |
-| 4 long thrust, before | 2 | 4 | 114 | 2 | 1 | 0 | 87 | 33 |
-| now | 2 | 2 | 101 | 2 | 1 | 0 | 178 | 65 |
-| two swords 1, before | 15 | 36 | 81 | 5 | 3 | 3 | 32 | 15 |
-| now | 28 | 7 | 70 | 9 | 8 | 7 | 39 | 32 |
-| two swords 2, before | 2 | 47 | 134 | 49 | 15 | 16 | 47 | 57 |
-| now | 4 | 64 | 151 | 57 | 22 | 7 | 103 | 54 |
-| two swords 3, before | 31 | 85 | 133 | 66 | 14 | 1 | 173 | 124 |
-| now | 8 | 73 | 149 | 57 | 28 | 9 | 213 | 144 |
-| two swords 4, before | 18 | 12 | 72 | 1 | 0 | 0 | 136 | 19 |
-| now | 7 | 1 | 55 | 1 | 0 | 1 | 215 | 83 |
+| drawn tight | 60 (67) | 50 (85) | 43 (84) | 60 (86) | 60 (67) | 50 (86) | 50 (80) | 64 (80) |
+| struck | 97 | 98 | 98 | 98 | 97 | 96 | 98 | 99 |
 
-The three cuts go through 269, 272 and 279 degrees in three pictures (H-1 to H+1): 91, 90 and 88 of a hundred parts of their way to where the blade slows behind the far side. The thrusts and the shield go out in one picture; they turn less than before because they are drawn back further in a straight line, and go further (below).
-Tap to blow: 0.20 s from standing, as today; between two blows 1.0 s and 0.5 s, as today. The lists are as long as they were and land in the same picture.
+Slashes: the fist at his ear, the blade hanging down behind his back. Thrusts: the fist at his lower ribs, the elbow far behind. Shield: drawn in to his shoulder.
 
-## Force cards, the body alone (strike path / fastest step / body, shares of his height; in brackets as it is in the game)
+**Still, then sudden.** The slash, how far the blade's point goes from picture to picture (shares of his height): drawn tight 0.01 or less for the last five; then 0.7, 2.6, 0.9 in the three of the cut; then it runs out and he rests. One second between two blows: some 6 pictures run out, 6 rest, 9 pulled in, 6 drawn tight, the cut. Half a second: 3, 2 to 3, 5 to 6, 2 to 3, the cut.
+**The smear** (`src/art/first/gladiator_smear.ts`): the blade itself along the way it came, as broad as it is long, to a point; painted with him by his own painter.
+**Tap to blow** 0.20 s, between blows 1.0 and 0.5 s: as today; the lists are as long as they were.
 
-| Blow | strike | fastest step | body | wind-up's way | card |
-|---|---|---|---|---|---|
-| stab | 1.52 (1.38) | 1.52 (1.38) | 0.62 (0.39) | 0.93 (0.92) | 9 of 10 |
-| slash | 3.33 (3.26) | 2.64 (2.58) | 0.95 (0.78) | 3.72 (3.24) | 16 of 17 |
-| shield | 1.78 (1.32) | 1.78 (1.32) | 0.95 (0.64) | 1.56 (1.45) | 9 of 11 |
-| long thrust | 2.00 (1.71) | 2.00 (1.71) | 0.97 (0.72) | 2.10 (1.68) | 9 of 10 |
-| two, 1 | 1.52 (1.40) | 1.52 (1.40) | 0.62 (0.41) | 0.93 (0.92) | 9 of 10 |
-| two, 2 | 3.12 (3.00) | 2.44 (2.32) | 0.80 (0.57) | 1.54 (0.95) | 16 of 17 |
-| two, 3 | 3.60 (3.59) | 2.76 (2.62) | 1.21 (0.93) | 2.98 (2.96) | PASS, 16 of 16 |
-| two, 4 | 1.59 (1.47) | 1.59 (1.47) | 0.95 (0.69) | 2.25 (1.52) | 9 of 10 |
+## Nothing goes through anything (`tools/first/gladiator_clip.ts`, every picture, in the bones)
+Arms, blades and shield against rib cage, belly, hips, head, thighs, shins, the other arm, each other and the floor; what may press together where flesh lies on flesh: 2.2 dots for an arm, 1.0 for the shield, 0.6 for a blade. Proven on poses made wrong on purpose.
+- Sword and shield: 131 pictures, 6 over it, by 0.7 of a dot at most (the shield's rim at his own upper arm as he comes home; the forearm at the thigh at rest).
+- Two swords: 86 pictures, 1 over it, by less than 0.05. The shoulders never leave their place on the rib cage: 0.00.
 
-**SEVEN CARDS SAY FAIL, and need a ruling.** All seven on the same row: the fastest step AFTER the hit, as a share of the strike's, is more than in the blow it replaces (0.08 to 0.29, it was 0.04 to 0.21; the standard allows 0.5). That step is the bigger wind-down the order asks for. The shield blow fails a second row: its wind-up is slow for one picture at its lowest point (0 before; 2 allowed). Every size is as it was or more.
+## Force cards, the body alone (in brackets as it is in the game; both wind-ups now counted from where he rests)
 
-He flows (`gladiator_flow.ts`): outside the blows no joint further than 0.167 of his height from picture to picture (0.167 allowed), no corner, no two pictures alike.
+| Blow | strike | fastest step | body | wind-up's way |
+|---|---|---|---|---|
+| stab | 1.48 (1.38) | 1.48 (1.38) | 0.63 (0.39) | 0.94 (0.92) |
+| slash | 3.44 (3.26) | 2.71 (2.58) | 0.96 (0.78) | 2.49 (2.03) |
+| shield | 1.67 (1.32) | 1.67 (1.32) | 0.93 (0.64) | 0.96 (0.74) |
+| long thrust | 1.84 (1.71) | 1.84 (1.71) | 1.05 (0.72) | 0.88 (0.86) |
+| two, 1 | 1.48 (1.40) | 1.48 (1.40) | 0.63 (0.41) | 0.94 (0.92) |
+| two, 2 | 3.33 (3.00) | 2.62 (2.32) | 0.90 (0.57) | 0.56 (0.31) |
+| two, 3 | 3.65 (3.59) | 2.88 (2.62) | 1.12 (0.93) | **0.62 (1.86)** |
+| two, 4 | 1.52 (1.47) | 1.52 (1.47) | 1.03 (0.69) | 0.75 (0.27) |
 
-## Mended on the way
-The painter took bits of the floor round him for holes in him and filled them: stray dots, now and then a thin line off a toe (`gladiator_paint.ts`, the flood stopped after 4000 dots). Of 434 pictures of the two chains from two sides each 245 had some, 24 dots at the most. The pictures in the game now were painted with it.
+All eight cards still print FAIL. Seven of them only on the step after the hit, which the dispatcher has excepted. **The eighth needs a ruling:** the third blow with two swords winds up on a third of the way it did (the standard asks 0.5), because it is folded instead of swung wide, and its blades carry on 1.50 after the hit, they did 1.52.
 
 ## Weak
-- The stab from standing has only its eight pictures: its wind-up is the smallest, and seen from the front left the blade goes behind his head for the last two.
-- Two swords, third wind-up, from behind: the two blades lie across each other in the picture for three pictures (they do not touch).
-- The shield's wind-up seen from the front right: most of the shield is behind him, its rim over his head.
-- Not done: the smear in the blade's own shape, eight sides one by one, the catches in the first and third blow, the game.
+- The shield's smear is the smallest: a short red tail, hardly seen from behind.
+- Two swords, between the third and the fourth blow: the right elbow goes 0.20 and 0.17 of his height in two pictures; 0.167 is allowed.
+- Turned sideways to you, his shoulder guard stands before the middle of his chest: that is where a shoulder is from there. I turned him less far at rest to have less of it.
+- Two swords, third wind-up: from the front left the left forearm is hidden behind its upper arm; from behind the blades lie near each other in the picture.
+- Not done: the catches in the first and third blow (the body under them has changed), the bake, the game.
