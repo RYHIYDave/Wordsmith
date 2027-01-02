@@ -217,23 +217,8 @@ func _cracks_at(x: float, y: float, long: float, n: int, dur: float) -> void:
 		if fx.torn.is_valid():
 			fx.torn.call(Vector2(x, y), long, false)
 		return
-	# (they read as a spider on every floor: a small plate of it broken instead)
-	if fx.Kit.ON:
-		fx.kit.pile("stone").broken(Vector2(x, y), long, false, true)
-		return
-	var a0 := randf() * TAU
-	for k in n:
-		var a := a0 + float(k) / n * TAU + L.rnd(-0.3, 0.3)
-		var length := long * L.rnd(0.7, 1.1)
-		var pts := PackedFloat32Array([x + cos(a) * 0.08, y + sin(a) * 0.08])
-		for i in range(1, 5):
-			var d := length * i / 4.0
-			var j := L.rnd(-0.14, 0.14) * (1.0 if i < 4 else 0.4)
-			pts.append(x + cos(a) * d - sin(a) * j)
-			pts.append(y + sin(a) * d + cos(a) * j)
-		fx.cracks.append({"pts": pts, "t": 0.0, "dur": dur, "hot": 0.0})
-	while fx.cracks.size() > 70:
-		fx.cracks.pop_front()
+	# (a small plate of the floor broken: lines with legs read as a spider)
+	fx.kit.pile("stone").broken(Vector2(x, y), long, false, true)
 
 
 ## THE THRUST LANDS (the leap's 'burst' land, as the warrior's thrust: wild.ts landing, thrustLanding): his front foot slams

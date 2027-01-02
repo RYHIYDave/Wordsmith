@@ -166,8 +166,6 @@ var rings: Array = []
 var slashes: Array = []
 ## Turns of a whirlwind (Whirl): {x, y, r, t, dur, colors, heavy, jag, faint, rev}.
 var whirls: Array = []
-## Cracks a Power hit leaves in the floor (Crack): {pts, t, dur, hot}.
-var cracks: Array = []
 ## A FLOOR LEFT CLEAN (his wide yard: headsman_fight.gd): a plain blow of the hero's lays no filled oval on the stones and no cracks with legs; what
 ## it knocks up is of the floor's own colours, `stones`. False: everywhere else as it was. Off again as a floor is left.
 var clean_floor := false
@@ -613,7 +611,6 @@ func clear() -> void:
 	bolts = []
 	sky_bolts = []
 	whirls = []
-	cracks = []
 	clean_floor = false
 	torn = Callable()
 	decals = []
@@ -656,7 +653,7 @@ func clear() -> void:
 func counts() -> Dictionary:
 	return {
 		"particles": pn, "rings": rings.size(), "bolts": bolts.size() + sky_bolts.size(), "numbers": floaters.size(),
-		"flashes": flashes.size(), "slashes": slashes.size(), "whirls": whirls.size(), "cracks": cracks.size() + words3.patches.size(),
+		"flashes": flashes.size(), "slashes": slashes.size(), "whirls": whirls.size(), "cracks": words3.patches.size(),
 		"decals": decals.size(), "spikes": spikes.size(), "glows": glows.size(), "winds": wild.vortices.size(), "phantoms": figures.ghosts.size(),
 	}
 
@@ -1076,44 +1073,7 @@ func power_impact(x: float, y: float, r: float, big: bool) -> void:
 	if preload("res://scripts/bare_film.gd").ON:
 		return
 	# (one broad plate of the floor broken, in place of cracks with legs: attack_pile.gd)
-	if kit.his():
-		kit.pile("stone").broken(Vector2(x, y), r, big)
-		kick(5.5 if big else 3.2)
-		hold(0.07 if big else 0.045)
-		return
-	if clean_floor and torn.is_valid():
-		torn.call(Vector2(x, y), r, big)
-	var n := 0 if clean_floor else (7 if big else 4)
-	var a0 := randf() * TAU
-	for k in n:
-		var a := a0 + float(k) / n * TAU + L.rnd(-0.25, 0.25)
-		var length := r * L.rnd(0.7, 1.1)
-		var segs := 5 if big else 3
-		var pts := PackedFloat32Array([x + cos(a) * r * 0.1, y + sin(a) * r * 0.1])
-		for i in range(1, segs + 1):
-			var d := length * i / segs
-			var j := L.rnd(-0.2, 0.2) * (1.0 if i < segs else 0.4)
-			pts.append(x + cos(a) * d - sin(a) * j)
-			pts.append(y + sin(a) * d + cos(a) * j)
-		cracks.append({"pts": pts, "t": 0.0, "dur": 2.4 if big else 1.5, "hot": 0.55 if big else 0.32})
-		# a short fork off the middle of a long crack
-		if big and randf() < 0.55:
-			var m := 2 * (1 + segs / 2)
-			var b := a + (0.8 if randf() < 0.5 else -0.8)
-			var bl := length * L.rnd(0.25, 0.4)
-			cracks.append({"pts": PackedFloat32Array([pts[m], pts[m + 1], pts[m] + cos(b) * bl * 0.5 + L.rnd(-0.08, 0.08), pts[m + 1] + sin(b) * bl * 0.5 + L.rnd(-0.08, 0.08), pts[m] + cos(b) * bl, pts[m + 1] + sin(b) * bl]),
-				"t": 0.0, "dur": 2.0, "hot": 0.4})
-	while cracks.size() > 70:
-		cracks.pop_front()
-	# stone thrown up: heavier and bigger than sparks, and it falls fast
-	for i in (18 if big else 7):
-		var a := randf() * TAU
-		var d := L.rnd(0.1, 0.6) * r
-		var sp := L.rnd(1.5, 5.0 if big else 3.5)
-		add(x + cos(a) * d, y + sin(a) * d, 1.0, cos(a) * sp, sin(a) * sp, L.rnd(70, 190 if big else 130), L.rnd(0.45, 0.85), L.pick(stones if clean_floor else L.STONE), (2.0 if clean_floor else 3.0) if randf() < 0.45 else (1.0 if clean_floor else 2.0), 430.0)
-	spray(x, y, 16 if big else 9, L.POWER_HOT, 5.5 if big else 4.0, 100.0, 6.0)
-	if not (big and clean_floor):
-		flash(x, y, 3.0 if big else 10.0, minf(1.6, r * 0.5) if big else 0.55, 0.11, L.POWER_HOT)
+	kit.pile("stone").broken(Vector2(x, y), r, big)
 	kick(5.5 if big else 3.2)
 	hold(0.07 if big else 0.045)
 
@@ -2081,7 +2041,6 @@ func update(dt: float, real: float) -> void:
 		if float(rifts[k]["t"]) >= float(rifts[k]["dur"]):
 			rifts.remove_at(k)
 	_age(slashes, dt)
-	_age(cracks, dt)
 	_age(decals, dt)
 	_age(spikes, dt)
 	_age(flashes, dt)
@@ -2254,7 +2213,7 @@ static func pline(c: CanvasItem, x0f: float, y0f: float, x1f: float, y1f: float,
 
 ## Whether anything is alive to be drawn; the layers are drawn again while there is, and once more after.
 func _alive() -> bool:
-	return pn > 0 or not rifts.is_empty() or not (floaters.is_empty() and rings.is_empty() and slashes.is_empty() and whirls.is_empty() and cracks.is_empty() and decals.is_empty() and spikes.is_empty() and flashes.is_empty() and bolts.is_empty() and sky_bolts.is_empty()) or might_stacks > 0 or wild.alive() or wild_mage.alive() or wild_ranger.alive() or words3.alive() or ground.alive() or figures.alive() or shock.alive() or w610.alive() or m52fx.alive() or city3.alive() or cwfx.alive() or (hwfx != null and hwfx.alive()) or cmfx.alive() or w10.alive() or w7.alive() or m3.alive() or v3.alive() or m8.alive() or (WordsRules.CHARNEL_BONE_LOOK and bburst.alive())
+	return pn > 0 or not rifts.is_empty() or not (floaters.is_empty() and rings.is_empty() and slashes.is_empty() and whirls.is_empty() and decals.is_empty() and spikes.is_empty() and flashes.is_empty() and bolts.is_empty() and sky_bolts.is_empty()) or might_stacks > 0 or wild.alive() or wild_mage.alive() or wild_ranger.alive() or words3.alive() or ground.alive() or figures.alive() or shock.alive() or w610.alive() or m52fx.alive() or city3.alive() or cwfx.alive() or (hwfx != null and hwfx.alive()) or cmfx.alive() or w10.alive() or w7.alive() or m3.alive() or v3.alive() or m8.alive() or (WordsRules.CHARNEL_BONE_LOOK and bburst.alive())
 
 
 func _redraw() -> void:
@@ -2438,27 +2397,6 @@ func _paint_ground(c: CanvasItem) -> void:
 				var qx: float = d["x"] + cos(a) * dd
 				var qy: float = d["y"] + sin(a) * dd
 				rect(c, floorf(gx(qx, qy) + 0.5), floorf(gy(qx, qy) + 0.5), 2 if L.hash2(seed + 11, i) < 0.3 else 1, 1, Color(P["white"] if L.hash2(seed + 9, i) < 0.4 else P["bu5"], fade))
-	for k: Dictionary in cracks:
-		# it tears open outward in its first instant, glows, cools, and fades at the end of its life
-		var pts: PackedFloat32Array = k["pts"]
-		var grown := minf(1.0, k["t"] / 0.06)
-		var segs := pts.size() / 2 - 1
-		var upto := maxi(1, ceili(segs * grown))
-		var age: float = k["t"] / k["dur"]
-		var hot: float = k["hot"]
-		var lit: bool = k["t"] < hot
-		var glow_col: Color = P["fr6"] if k["t"] < hot * 0.3 else (P["fr4"] if k["t"] < hot * 0.65 else P["fr2"])
-		var al := 1.0 if age < 0.6 else maxf(0.0, 1.0 - (age - 0.6) / 0.4)
-		for i in upto:
-			var x0 := gx(pts[i * 2], pts[i * 2 + 1])
-			var y0 := gy(pts[i * 2], pts[i * 2 + 1])
-			var x1 := gx(pts[i * 2 + 2], pts[i * 2 + 3])
-			var y1 := gy(pts[i * 2 + 2], pts[i * 2 + 3])
-			pline(c, x0, y0 + 1.0, x1, y1 + 1.0, Color(P["black"], al))
-			# wider near the middle of the impact
-			if i < 2:
-				pline(c, x0 + 1.0, y0, x1 + 1.0, y1, Color(P["fr3"] if lit else P["st1"], al))
-			pline(c, x0, y0, x1, y1, Color(glow_col if lit else P["ink"], al))
 	for s: Dictionary in spikes:
 		# a blade of ice along the floor; it shoots out, stands, and fades as it breaks
 		var k: float = s["t"] / s["dur"]
