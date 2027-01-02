@@ -46,6 +46,7 @@ func run(main, hero, dir: String) -> void:
 		h.world = Vector2(P.at.x - 0.2, P.at.y + 2.6)
 		h._place()
 		M.town.way_out.ask()
+		preload("res://scripts/check_warp_hand.gd").plain(M)
 		while not P.state in ["taking", "gone"]:
 			if P.state == "open" and before > 0.4:
 				_on = "%d_in" % lv

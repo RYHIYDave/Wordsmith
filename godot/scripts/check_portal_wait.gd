@@ -275,6 +275,7 @@ func _trip(lv: int, card: String, stay: float) -> void:
 	h.world = Vector2(P.at.x - 0.2, P.at.y + 2.6)
 	h._place()
 	M.town.way_out.ask()
+	preload("res://scripts/check_warp_hand.gd").plain(M)
 	var t := Time.get_ticks_msec()
 	while is_instance_valid(P) and not P.state in ["taking", "gone"] and Time.get_ticks_msec() - t < 60000:
 		await M.get_tree().process_frame

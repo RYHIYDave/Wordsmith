@@ -3,6 +3,9 @@
 ##   kept    the offer and the choice written and read back; an old save
 ##   look    (with a screen; `--warp=chains --card=quarry --lv=7`) the portal touched with a real touch, the choice, a tap beside it, the warped floor taken, the line on arrival
 ##   chest   the chest of BOUNTY, shut and opened, after the app is closed and the floor picked up again
+##   hers    (`--warp=runaways|feud --cards=quarry,ward --lv=12`) the hero's Smoke and a decoy of his there: a Runaway alone in Smoke, two in it, a decoy by it; a Feuder in the
+##           middle of its blow at another as the Smoke or the decoy comes: nobody left standing in a blow, no Runaway's blow at the hero
+##   oldsave (`--file=<what allheroes --part=write wrote>`) a save from before the warps, its next floor 6 or more: won, the choice comes; nothing else of the save changed
 ##   count   (`--warp=... --cards=quarry,ward --lv=12`) each card laid plain and warped: who is on it, how many of each, how long it took, memory
 extends RefCounted
 
@@ -571,6 +574,200 @@ func _w_feud(card: String) -> void:
 		await M._wait(12.0)
 	var fell: Array = F.all.map(func(L): return L.filter(func(m): return not is_instance_valid(m) or m.by_foe).size())
 	_line(W.kinds.size() == 2 and fell[0] + fell[1] > 0 and not spots.is_empty(), "%s: %s; %s of them, %d places, %s fell to the other side" % [card, W.line(), n0, spots.size(), fell])
+
+
+func _hers() -> void:
+	for card in M._arg("cards").split(","):
+		_put(int(M._arg("lv")) if M._arg("lv") != "" else 12, card)
+		seed(77)
+		M.visit_next = 1234
+		M.go_warp("floor%d" % PR.floor_of(M))
+		await M._wait(0.8)
+		h.unhurt = true
+		if W.here == "runaways":
+			await _hers_runaways(card)
+		else:
+			await _hers_feud(card)
+
+
+func _oldsave() -> void:
+	var was_: String = W.force
+	W.force = ""
+	var all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(M._arg("file")))
+	for c in all.keys().slice(0, int(M._arg("heroes")) if M._arg("heroes") != "" else 3):
+		var run: Dictionary = all[c]
+		run["oneLife"] = true
+		if run.get("portal") is Dictionary:
+			run["portal"].erase("warp")
+			run["portal"].erase("warped")
+		W.dice = RandomNumberGenerator.new()
+		W.dice.seed = hash(c)
+		var read := func() -> void:
+			M.talk_said = {}
+			M.loot.bag = []
+			Save.restore_run(M, run.duplicate(true))
+			M._restored = run
+			M.set_class(c, false)
+			M.restore_talents(run)
+		read.call()
+		var s: Dictionary = JSON.parse_string(JSON.stringify(Save.run_of(M)))
+		# (`visit`, `t`: of this start of the game, nothing of his; `portal`: apart, below)
+		var differ: Array = run.keys().filter(func(k): return not k in ["visit", "portal"] and JSON.stringify(run[k]) != JSON.stringify(s.get(k)))
+		var lv: int = int(M.portal["level"])
+		_line(lv >= W.FROM and not M.portal.has("warp") and W.offered(M) == "", "%s: an old save read, floor %d (%s) next; as the save has it, no warp; keys that differ: %s" % [c, lv, M.portal["card"], differ])
+		var n_ := [0, 0]
+		var ill: Array = []
+		for i in 200:
+			read.call()
+			PR.home(M, lv)
+			var a: Dictionary = JSON.parse_string(JSON.stringify(Save.run_of(M)))
+			n_[0] += 1
+			n_[1] += 1 if W.offered(M) != "" else 0
+			ill.append_array(a.keys().filter(func(k): return not k in ["visit", "portal"] and JSON.stringify(a[k]) != JSON.stringify(s.get(k)) and not ill.has(k)))
+			ill.append_array((a["portal"] as Dictionary).keys().filter(func(k): return not k in ["level", "card", "deck", "last", "talk", "warp", "warped", "sung"] and not (s["portal"] as Dictionary).has(k) and not ill.has(k)))
+		_line(n_[1] > 30 and n_[1] < 110 and ill.is_empty(), "%s: floor %d won and home, %d times: the choice offered %d times; else changed: %s" % [c, lv, n_[0], n_[1], ill])
+		# (and in town, by a touch)
+		while W.offered(M) == "":
+			read.call()
+			PR.home(M, lv)
+		var p0: Dictionary = M.portal["warp"].duplicate()
+		M.portal["talk"] = {"met": true, "trip": true, "wheel": true, "big": lv + 1}
+		M._build(M.home_place(), "start")
+		M._arrived()
+		await M._wait(1.0)
+		h.world = M._free_near(Vector2(M.town.portal.at.x - 0.2, M.town.portal.at.y + 4.6))
+		h._place()
+		await M._wait(1.5)
+		await _tap(M.town.way_out.on_screen().get_center())
+		var up: bool = await _till(func(): return M.talk != null, 10.0)
+		_line(up and M.portal["warp"]["id"] == p0["id"], "%s: the portal touched: the choice, %s" % [c, p0])
+		if up:
+			await _shot("oldsave_%s" % c)
+			M.talk.choose("")
+			await M._wait(0.3)
+	W.dice = null
+	W.force = was_
+
+
+func _smoke(m, secs: float) -> void:
+	h.cw.smoked[m.get_instance_id()] = {"m": m, "t": secs, "k": 0.4, "i": 0, "born": 0.0}
+	m._cd = minf(m._cd, 0.1)
+
+
+func _decoy(at: Vector2, secs: float) -> Dictionary:
+	var d := {"x": at.x, "y": at.y, "t": secs, "r": 5.0, "size": 0.4}
+	M._monsters.decoys.append(d)
+	return d
+
+
+## What `m` does for `secs`: how long it is at a blow (of its own rules' acts, or a windup not meant for a decoy or for another enemy), how long it stood in one state "act" with no act.
+func _watch(m, secs: float, near := true) -> Dictionary:
+	var d := {"at_him": 0.0, "stuck": 0.0, "moved": 0.0, "blows": 0}
+	var was: Vector2 = m.world
+	var t := 0.0
+	while t < secs and is_instance_valid(m) and not m.dead:
+		if near and h.world.distance_to(m.world) > 2.0:
+			h.world = M._free_near(m.world + Vector2(1.2, 0.0))
+			h._place()
+		await M.get_tree().process_frame
+		t += 1.0 / 30.0
+		if not is_instance_valid(m) or m.dead:
+			break
+		d["moved"] += was.distance_to(m.world)
+		was = m.world
+		var act: bool = m.h2 != null and m.h2.get("act") != null
+		var smoke: bool = m._turn_on != null or m.h2 != null and m.h2.get("_smoke_blow") != null
+		if act or (m.state == "windup" and not smoke and not m._decoy_swing):
+			d["at_him"] += 1.0 / 30.0
+		if m.state == "act" and not act and not smoke and (m.warped_by == null or not "blow" in m.warped_by or float(m.warped_by.blow.get("t", 0.0)) == float(d.get("bt", -1.0))):
+			d["stuck"] += 1.0 / 30.0
+		d["bt"] = float(m.warped_by.blow.get("t", -2.0)) if m.warped_by != null and "blow" in m.warped_by else -2.0
+	for k in d:
+		d[k] = snappedf(float(d[k]), 0.1)
+	d.erase("bt")
+	return d
+
+
+func _hers_runaways(card: String) -> void:
+	var L: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and m.warped_by is W.Folk.Runaway)
+	for m in L:
+		for o in M._monsters.list.duplicate():
+			if is_instance_valid(o) and not o.dead and not o.boss and not L.has(o) and o.world.distance_to(m.world) < 16.0:
+				o.queue_free()
+				M._monsters.list.erase(o)
+	var kinds := {}
+	for m in L:
+		if not kinds.has(m.kind):
+			kinds[m.kind] = m
+	for k in kinds:
+		var m = kinds[k]
+		m.max_life = 1e7
+		m.life = 1e7
+		h.world = M._free_near(m.world + Vector2(1.5, 0))
+		h._place()
+		M._monsters.wake(m)
+		var tag := "%s, %s%s" % [card, k, " (rules of its own)" if m.h2 != null else ""]
+		_smoke(m, 6.0)
+		var a: Dictionary = await _watch(m, 6.0)
+		_line(a["at_him"] == 0.0 and a["stuck"] < 0.2 and a["moved"] > 2.0, "%s: a Runaway alone in Smoke: %s" % [tag, a])
+		h.cw.smoked.clear()
+		_decoy(m.world + Vector2(1.5, 1.0), 5.0)
+		a = await _watch(m, 5.0)
+		M._monsters.decoys.clear()
+		_line(a["at_him"] == 0.0 and a["stuck"] < 0.2, "%s: a decoy by it: %s" % [tag, a])
+		a = await _watch(m, 7.0)
+		_line(a["at_him"] == 0.0 and a["moved"] > 2.0, "%s: both gone, it runs again: %s" % [tag, a])
+	# (two in one smoke: they turn on each other)
+	if L.size() > 1 and is_instance_valid(L[0]) and is_instance_valid(L[1]):
+		for m in [L[0], L[1]]:
+			m.max_life = 1e7
+			m.life = 1e7
+		L[1].world = L[0].world + Vector2(0.9, 0.2)
+		M._monsters.wake(L[1])
+		_smoke(L[0], 8.0)
+		_smoke(L[1], 8.0)
+		var a: Dictionary = await _watch(L[0], 6.0)
+		_line(L[0].life + L[1].life < 2e7 and a["at_him"] == 0.0, "%s: two Runaways in Smoke strike each other: %.0f and %.0f lost, %s" % [card, 1e7 - L[0].life, 1e7 - L[1].life, a])
+	h.cw.smoked.clear()
+
+
+func _hers_feud(card: String) -> void:
+	var F = null
+	for c in M._place.get_children():
+		if c is W.Folk.Feud:
+			F = c
+	for how in ["smoke", "decoy"]:
+		var done := {}
+		for side in 2:
+			for m in F.all[side]:
+				if done.has(m.kind) or not is_instance_valid(m) or m.dead or not F.all[1 - side].any(func(o): return is_instance_valid(o) and not o.dead and o.world.distance_to(m.world) < 6.0):
+					continue
+				h.world = M._free_near(m.world + Vector2(7, 3))
+				h._place()
+				var t := 0.0
+				while t < 12.0 and is_instance_valid(m) and not m.dead and m.warped_by.blow.is_empty():
+					m.life = m.max_life
+					m.warped_by.life = m.life
+					await M.get_tree().process_frame
+					t += 1.0 / 30.0
+				if not is_instance_valid(m) or m.dead or m.warped_by.blow.is_empty():
+					continue
+				done[m.kind] = true
+				m.max_life = 1e7
+				m.life = 1e7
+				m.warped_by.life = 1e7
+				if how == "smoke":
+					_smoke(m, 4.0)
+				else:
+					_decoy(m.world + Vector2(1.5, 1.0), 4.0)
+				var a: Dictionary = await _watch(m, 4.0, false)
+				h.cw.smoked.clear()
+				M._monsters.decoys.clear()
+				var b: Dictionary = await _watch(m, 3.0, false)
+				_line(a["stuck"] < 0.2 and b["stuck"] < 0.2, "%s, %s%s: in the middle of its blow, the %s comes: %s; after it %s" % [card, m.kind, " (rules of its own)" if m.h2 != null else "", how, a, b])
+				break
+		if done.size() < 2:
+			print("WARPS    %s: with the %s only %s came to a blow" % [card, how, done.keys()])
 
 
 func _frames(n_: int) -> Array:

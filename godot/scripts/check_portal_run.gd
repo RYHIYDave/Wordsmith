@@ -935,6 +935,7 @@ func _through() -> bool:
 	await M._wait(1.5)
 	_line(M.town.portal.state == "still", "before the wheel, not touched: it is %s" % M.town.portal.state)
 	M.town.way_out.ask()
+	preload("res://scripts/check_warp_hand.gd").plain(M)
 	var t0 := Time.get_ticks_msec()
 	while M.is_home(M.place) and Time.get_ticks_msec() - t0 < 60000:
 		await M.get_tree().process_frame
