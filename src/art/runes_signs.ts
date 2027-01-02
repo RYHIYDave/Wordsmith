@@ -137,6 +137,9 @@ function pair(a: string, b: string): Rune {
   return { parts, holes: holes.length ? holes : undefined, of: [MELDS.colorOf[a], MELDS.colorOf[b]] };
 }
 
+/** A new meld's own picture (runes_names.ts); what of it is not of the first word's light burns in the second where it has no stone. */
+const named = (k: string, X: Light, o: Light): Rune => { const r = NAMED[k](X, o); return { ...r, parts: r.parts.map((q) => ({ ...q, two: q.light !== X })) }; };
+
 const RANKED = ['power', 'fire', 'frost', 'lightning', 'poison', 'twin', 'leech', 'volatile', 'precise', 'frenzied', 'guarding', 'lasting', 'fleeting', 'vast', 'swift', 'heavy', 'pulling', 'splitting', 'hexing', 'stilling', 'binding', 'piercing', 'bleeding', 'reaping', 'culling', 'surging'];
 export const RUNES: Record<string, Rune> = { ...OWN, ...Object.fromEntries(RANKED.map((k) => [`${k}2`, second(OWN[k])])), ...Object.fromEntries(Object.entries(TODAY).map(([k, v]) => [k, DRAWN[k] ? { ...DRAWN[k](light(v[2]), light(v[3] || v[2])), of: [v[4], v[5]] as const } : meld(v)])), ...SIX,
-  ...Object.fromEntries(Object.entries(MELDS.of as Record<string, string[]>).map(([k, [a, b]]) => [k, NAMED[k] ? { ...NAMED[k](light(MELDS.colorOf[a]), light(MELDS.colorOf[b])), of: [MELDS.colorOf[a], MELDS.colorOf[b]] as const } : pair(a, b)])) };
+  ...Object.fromEntries(Object.entries(MELDS.of as Record<string, string[]>).map(([k, [a, b]]) => [k, NAMED[k] ? { ...named(k, light(MELDS.colorOf[a]), light(MELDS.colorOf[b])), of: [MELDS.colorOf[a], MELDS.colorOf[b]] as const } : pair(a, b)])) };

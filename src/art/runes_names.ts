@@ -25,7 +25,7 @@ function grown(d: string, w: number): string {
   return out.join(' ');
 }
 const pic = (lays: Lay[], dark?: string): Rune => ({ holes: dark ? [dark] : undefined, parts: lays.map((q, i): Part => { const out = [...(q.cut ? [q.cut] : []), ...lays.slice(i + 1).filter((f) => f.gap !== 0).map((f) => grown(f.d, f.gap ?? 1.7))];
-  return { light: q.l, d: q.d, broad: q.b, thin: q.thin, top: q.t ?? (q.b ? 4 : 5), in: q.in, zones: q.z, out: out.length ? out : undefined }; }) });
+  return { light: q.l, dark: q.l === NIGHT || undefined, d: q.d, broad: q.b, thin: q.thin, top: q.t ?? (q.b ? 4 : 5), in: q.in, zones: q.z, out: out.length ? out : undefined }; }) });
 
 const flame = (x: number, y: number, s = 1): string => at('M0 9 C-5 9 -7.4 6 -7.4 2.6 C-7.4 -0.4 -5 -2.4 -4 -5.4 C-2.4 -4.2 -2 -3 -1.8 -1.8 C-0.6 -4 0.2 -6.8 2.4 -9.4 C2.8 -5.4 7.4 -2 7.4 2.8 C7.4 6.4 4.8 9 0 9 Z', x, y, s);
 const drop = (x: number, y: number, r: number): string => at('M0 -1.5 C0.35 -0.8 1 -0.3 1 0.35 C1 1 0.55 1.4 0 1.4 C-0.55 1.4 -1 1 -1 0.35 C-1 -0.3 -0.35 -0.8 0 -1.5 Z', x, y, r);
@@ -53,6 +53,8 @@ const spear = (x0: number, y0: number, x1: number, y1: number, w = 2.8, h = 12, 
 const cloud = (x: number, y: number, s = 1): string => at('M-10 7 C-13.6 7 -15.8 5 -15.6 2.4 C-15.4 0 -13.4 -1.4 -11 -1.4 C-10.6 -5.2 -7.4 -7.8 -3.4 -7.6 C-0.6 -7.5 1.6 -6.2 2.8 -4.2 C4 -5 5.4 -5.4 7 -5.2 C9.8 -4.8 11.8 -3.2 12 -1 C14.4 -0.8 16 0.8 15.8 3 C15.6 5.4 13.6 7 11 7 Z', x, y, s);
 const bolt = (x: number, y: number, s = 1): string => at('M1 -11 L9 -11 L3.6 -2.6 L10 -2.6 L-7 11.4 L-2.6 1.8 L-9 1.8 Z', x, y, s);
 const wisp = (x: number, y: number, s = 1): string => at('M-2 8 C-9 4 0 0 -6 -8 C5 -4 -1 2 4 8 Z', x, y, s);
+/** An axe's head: its eye at (x, y), its shaft along `deg` (0: upright), its edge to the right of it, or with `s` below nought to the left; and the shaft. */
+const axe = (x: number, y: number, deg: number, s = 1): string => at(turn(s < 0 ? AXE.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, a, b) => `${-Number(a)} ${b}`) : AXE, deg), x, y, Math.abs(s)), AXE = 'M-3.4 -4.6 L5 -5 C8 -6.6 9.6 -9.6 9.6 -13 C16 -7 17.4 5 12 13.4 C11 9.4 8.4 6 5 5 L-3.4 4.6 Z', shaft = (x: number, y: number, deg: number, up: number, down: number, w = 3.8): string => at(turn(box(-w / 2, -up, w, up + down, 0.3), deg), x, y);
 const both = (d: string): string => `${d} ${mirror(d)}`;
 /** What lies in the dark; blood; cold iron. */
 const NIGHT: Light = ['#05060e', '#080b18', '#0b1022', '#0f1830', '#1a2a4e', '#35507e'], BLOOD: Light = ['#18040c', '#4a0818', '#96122c', '#d82c40', '#ff7c78', '#ffe0d4'], IRON: Light = ['#0c0e1a', '#262b42', '#566080', '#8c96b8', '#c2cae2', '#f4f7ff'];
@@ -352,4 +354,214 @@ export const NAMED: Record<string, Both> = {
   jeering: (X, o) => pic([
     { l: X, b: true, d: sm('4 37.4! 4.6 25 7 13 14 6.6 22 7.4 27 11 37 15.4! 28 17.6 21 18.6 27 22.4 33 28! 24 27 21 31 22 37.4!') },
     { l: o, d: all(arc(26, 20, 13, 3.4, -4, 32, 1.4), arc(26, 20, 18.6, 3.4, -12, 38, 1.4)) }], all(pg('13.6 11.6 20.6 13.6 16 16.2'), ln(8, 24, 13, 30, 1.4, 0.5), ln(12, 23, 17, 29, 1.4, 0.5))),
+  // (a lance at the charge, its pennon out)
+  audacious: (X, o) => pic([
+    { l: o, b: true, t: 4, d: sm('35.6 11! 40 17 44.4 28.6! 35.4 25! 34.6 37.4! 29 28 21.6 22.6!') },
+    { l: X, d: all(spear(4.4, 37.4, 43.6, 4.4, 4, 14, 5)), gap: 1.1 },
+    { l: X, d: all(ln(5, 17, 16, 8, 2.6, 0.6), ln(4.6, 25, 12, 19, 2.6, 0.6)) }]),
+  // (a dead oak, its roots round the rock)
+  steadfast: (X, o) => pic([
+    { l: X, b: true, d: pg('8 37.4 6 30 13 25.4 24 27 35 25 42 30 40 37.4') },
+    { l: o, b: true, t: 5, d: all(rope([[24, 30], [23.4, 20], [24, 11]], 8.4, 6.4), rope([[24, 15], [16, 11], [13, 4.6]], 4.6, 1), rope([[24, 13], [32, 10], [35, 4.6]], 4.6, 1), rope([[17, 11.6], [9, 11], [5, 14]], 3, 0.8), rope([[31, 10.6], [39, 11], [43, 15]], 3, 0.8), rope([[24, 12], [24.6, 4.4]], 4, 1), rope([[23, 26], [15, 27], [11, 37]], 5.4, 1.6), rope([[24, 27], [23, 32], [24.6, 37.4]], 5, 1.6), rope([[25, 26], [33, 27], [37, 37]], 5.4, 1.6)), gap: 1.1 }]),
+  // (a bull's head, cast in brass)
+  brazen: (X, o) => pic([
+    { l: o, d: both(rope([[16, 15], [7, 15.6], [4, 9], [8.6, 3.6]], 7, 0.8)) },
+    { l: X, b: true, d: sm('15 10.4! 24 8.6 33 10.4! 42 19.4! 36 21 32.6 21 31 28 31.6 33 28 37.4 20 37.4 16.4 33 17 28 15.4 21 12 21 6 19.4!'), gap: 1 }],
+  all(both(pg('16 17 22.4 20.6 20.4 23 17.4 21.6')), both(disc(20.8, 32.4, 1.6)), rope([[18, 11.6], [24, 16], [30, 11.6]], 1.5))),
+  // (a spire, and the mountains at its foot)
+  towering: (X, o) => pic([
+    { l: o, b: true, t: 4, d: pg('3.8 37.4 10 27 14.6 31.6 19 28 29 28 34 32 38.6 26 44.2 37.4') },
+    { l: X, b: true, d: pg('24 3.2 27 10 27.6 13 33 9.6 33 18.4 29.4 22.4 31.6 37.4 16.4 37.4 18.6 22.4 15 18.4 15 9.6 20.4 13 21 10'), gap: 1.2 }], all(box(22.9, 15, 2.2, 5, 0), box(22.9, 27, 2.2, 6, 0))),
+  // (two eyes under a brow like a cliff)
+  glowering: (X, o) => pic([
+    { l: X, b: true, d: pg('3.8 5.4 18 7 24 10.6 30 7 44.2 5.4 44.2 15 34 17.6 26.6 23.4 24 31 21.4 23.4 14 17.6 3.8 15') },
+    { l: o, b: true, d: both(pg('5 19.4 12.6 20.4 19.6 26 17.4 32 9.4 30')), t: 5, gap: 1 },
+    { l: BLOOD, d: both(disc(14.4, 26, 2.4)), t: 3, gap: 0.5 }], both(ln(9, 8.6, 18, 13, 1.5, 0.5))),
+  // (a high throne, and what sits in its dark)
+  imposing: (X, o) => pic([
+    { l: X, b: true, d: pg('11 30 10 11 13 3.8 17.6 9.6 20.6 9 24 3.4 27.4 9 30.4 9.6 35 3.8 38 11 37 30') },
+    { l: NIGHT, b: true, d: pg('15 30 14.6 14 24 11.6 33.4 14 33 30'), gap: 0 },
+    { l: o, d: both(pg('17.6 18 22.4 20.4 21 22.6 18 21.6')), t: 5, gap: 0 },
+    { l: X, b: true, d: pg('4.6 23 11 23 12 28.4 36 28.4 37 23 43.4 23 42 32 43 37.4 35.6 37.4 34.4 34 13.6 34 12.4 37.4 5 37.4 6 32'), gap: 1.1 }]),
+  // (a grapnel on its rope)
+  grappling: (X, o) => pic([
+    { l: o, d: rope([[24, 24], [18, 29], [22, 35], [12, 36.6], [4.4, 31]], 3.4, 3) },
+    { l: X, d: all(ln(21, 27, 35.6, 12.4, 5, 5), rope([[35, 12], [26, 4.8], [15, 7], [10.6, 16]], 6, 0.8), rope([[36, 13], [43.4, 22], [41, 32], [32, 37]], 6, 0.8), rope([[36, 12], [42.6, 8.6], [43.6, 4]], 5, 1)), gap: 1 }]),
+  // (a dead king's skull, its eyes still lit)
+  deathless: (X, o) => pic([
+    { l: BONE, b: true, d: skull(24, 24.6, 1.04)[0], t: 4 },
+    { l: X, b: true, d: pg('10.6 17.4 7.6 5.4 16 10.6 18.4 3.8 24 9.4 29.6 3.8 32 10.6 40.4 5.4 37.4 17.4 24 15'), t: 5, gap: 1.1 },
+    { l: NIGHT, b: true, d: both('M14.6 21 L22 23.1 C22.4 27.3 20.3 29 17.8 28.6 C15.3 28.1 14.2 25.2 14.6 21 Z'), gap: 0 },
+    { l: o, d: both(disc(18.6, 25, 2.1)), t: 5, gap: 0 }], all(pg('24 27 26 31 22 31'), box(20.6, 33, 1.6, 5, 0), box(25.8, 33, 1.6, 5, 0), ln(31, 15, 28, 22, 1.6, 0.4))),
+  // (a wall, and the hole a spear has made)
+  breaching: (X, o) => pic([
+    { l: X, b: true, d: all(box(4, 4.8, 19, 7.4, 0.6), box(24.6, 4.8, 19.4, 7.4, 0.6), box(4, 13.6, 10, 7.4, 0.6), box(37, 13.6, 7, 7.4, 0.6), box(4, 22.4, 13, 7, 0.6), box(36, 22.4, 8, 7, 0.6), box(4, 30.8, 20, 6.6, 0.6), box(25.6, 30.8, 18.4, 6.6, 0.6)), cut: pg('14 12 21 14 25 9 29 14 37.4 11 34 19 39 25 32.4 27 31 33 25 29 17 32 18 25 11 22 17 18') },
+    { l: o, b: true, t: 5, d: all(pg('41 4 38 18 33.6 15.6 30 20 24.6 15 29.4 11.4 27 7'), ln(26.4, 18.6, 9, 35, 4.4, 4)), gap: 1.3 }]),
+  // (a great paw, its claws out and wet)
+  savage: (X, o) => pic([
+    { l: BONE, b: true, t: 5, d: all(...[[9, 17, 33], [19.4, 20, 37.6], [30, 20, 37.6], [40, 17, 32]].map(([x, y, e]) => sm(`${x - 4} ${y} ${x + 4} ${y} ${x + 2.4} ${e - 8} ${x - 3} ${e}! ${x - 2} ${e - 8}`))) },
+    { l: X, b: true, d: sm('8 4! 24 5.6 40 4! 43 10 44.4 16 41 20.4 36.4 19 34.6 22.6 29.6 23.6 24.8 20.6 20 23.6 14.6 22.6 12.6 19 8 20.4 3.8 16 5 10'), gap: 1 },
+    { l: BLOOD, d: all(drop(13.4, 31.6, 1.9), drop(24.6, 30.4, 2), drop(36.6, 33, 1.8)) }], both(ln(16, 11, 15.6, 18, 1.5, 0.5))),
+  // (a crown, and the axe that went through it)
+  kingslaying: (X, o) => pic([
+    { l: X, b: true, d: all(pg('3.8 16 10.6 23 13 12.6 19.4 22 17.6 28 21.4 31 19 37.4 7.4 35.6'), pg('44.2 20 37.6 24.6 36.4 16 31.6 25 28.6 27.4 30.4 31 26 33 27 37.4 40.6 36')) },
+    { l: IRON, d: shaft(27, 10.6, 64, 18, 4, 4), gap: 1 },
+    { l: o, b: true, d: axe(26, 11.4, 64, 1.06), t: 5, gap: 1.2 }]),
+  // (the head of a battering ram)
+  barging: (X, o) => pic([
+    { l: IRON, d: all(chain(35, 4.4, 35, 15, 2.6, 1.9)) },
+    { l: X, b: true, d: all(box(29, 15, 15.4, 15, 0.8)), t: 3, cut: box(37, 14, 2.2, 17, 0) },
+    { l: X, b: true, d: sm('3.8 27! 7 19 12 11.6 20 8.4 29 11 30 22 28.6 32 20 35 13 33 8 35.4 4.4 32'), gap: 1 },
+    { l: BONE, d: coil(20.6, 19.4, 8.4, 1.4, 1.3, 150, 5, 2.4), gap: 0.9 }, { l: o, d: all(ln(9, 9, 4.4, 4.4, 3.4, 0.8), ln(4, 15, 4, 15.1, 0.1)) }], all(pg('7 22.6 12 21 10.6 25'), disc(6.6, 30, 0.9))),
+  // (an axe let fly, smoke behind it)
+  reckless: (X, o) => pic([
+    { l: o, d: all(rope([[30, 34], [16, 35], [7, 27], [7, 14]], 6.4, 1), rope([[24, 29], [15, 26], [14, 16]], 4.4, 0.8)) },
+    { l: BONE, d: shaft(29.6, 15, 32, 9, 24, 4), gap: 1.2 },
+    { l: X, b: true, d: axe(29.6, 15, 32, 1), gap: 1.1 }]),
+  // (a helm with an axe stuck fast in it, and eyes that do not blink)
+  undaunted: (X, o) => pic([
+    { l: X, b: true, d: 'M7 21 C7 11 14 9 21 9 C29 9 35.6 12 35.6 21 L36.4 29 L30.4 37.4 L12.6 37.4 L6.4 29 Z' },
+    { l: NIGHT, b: true, d: pg('9 21 33.6 21 32.6 27 23.6 28 24 37.4 19 37.4 19.4 28 10 27'), gap: 0 },
+    { l: o, d: all(pg('11.4 22.4 18.6 23.6 17 26 12.4 25.4'), pg('31.2 22.4 24.2 23.6 25.6 26 30.4 25.4')), t: 5, gap: 0 },
+    { l: BONE, d: shaft(33, 7, 112, 4, 15, 3.6), gap: 1 },
+    { l: IRON, b: true, t: 5, d: axe(31.6, 8.4, 112, 0.8), gap: 1.2 }]),
+  // (an iron hand, and the chain it holds)
+  domineering: (X, o) => pic([
+    { l: o, d: chain(28, 24, 41.6, 34.6, 3.8, 2.8), b: true, t: 5 },
+    { l: X, b: true, d: turnAt(pg('-12 -18 9 -18 7.6 -12 13 -9 12.4 3 8 8 -10 8 -14.6 3 -14.6 -9 -10.4 -12'), -35, 20, 21.4), gap: 1.1 }],
+  turnAt(all(box(-14, -14.4, 26, 1.5, 0), box(-8.4, -5, 1.6, 14, 0), box(-2, -5, 1.6, 14, 0), box(4.8, -5, 1.6, 14, 0), rope([[-15, -5.4], [-4, -7], [5, -6]], 1.6)), -35, 20, 21.4)),
+  // (irons, burst)
+  indomitable: (X, o) => pic([
+    { l: o, d: all(...[-90, -130, -50, -165, -15].map((a, i) => spoke(a, 2.6, i ? 9 : 10.4, 2, 0.4, [24, 15]))), t: 5 },
+    { l: X, d: both(all(arc(11.6, 28.6, 7.6, 5.4, 0, 360, 5.4, 6.4), chain(13.6, 20, 18.6, 15, 2.5, 2))), t: 5, gap: 1 }]),
+  // (a fist, and the wet knife in it)
+  unrepentant: (X, o) => pic([
+    { l: IRON, b: true, t: 5, d: pg('19.6 26 18 13 25.6 3.4 30 13 28.4 26') },
+    { l: o, b: true, d: all(sm('25.4 5! 28.6 13.4 27 18 24.4 15 23 21 20.4 17 19.6 13.6'), drop(36, 17, 2.6), drop(12, 20, 2.1)), gap: 0.2 },
+    { l: X, b: true, d: pg('10.4 25.6 13 23.4 34 23.4 37.6 25.6 37 32 34 34.4 35 37.4 13 37.4 14 34.4 10.4 32'), gap: 1.1 }],
+  all(box(16.6, 26.6, 1.5, 7, 0), box(22.8, 26.6, 1.5, 7, 0), box(29, 26.6, 1.5, 7, 0))),
+  // --- DUELING
+  // (a skull in the dust under a sun that kills)
+  sunstruck: (X, o) => pic([
+    { l: o, b: true, d: all('M14 4 L34 4 C34 10 29.6 14 24 14 C18.4 14 14 10 14 4 Z', ...[22, 46, 134, 158].map((a) => spoke(a, 12, 21, 2.3, 0.3, [24, 4.4]))), t: 5 },
+    { l: BONE, b: true, d: skull(24, 28, 0.86)[0], t: 4, gap: 1.2 },
+    { l: X, b: true, t: 3, d: sm('3.8 37.4! 5 32.6 12 31 19 35 29 34.6 36 30.4 44 32 44.2 37.4!'), gap: 1 }], skull(24, 28, 0.86)[1]),
+  // (a lash with the lightning in it)
+  livewire: (X, o) => pic([
+    { l: X, d: ln(4.6, 37, 15, 26, 6, 5) },
+    { l: o, d: all(rope([[15, 26], [21, 13], [33, 10], [39, 20], [31, 28], [24, 22], [30, 17]], 3.6, 2.4), rope([[30, 17], [34, 18], [33, 22]], 2.2, 0.8)), gap: 1 },
+    { l: o, d: all(bolt(38.6, 31.6, 0.5), bolt(11, 11, 0.58)), t: 5 }]),
+  // (a viper, striking)
+  snakebit: (X, o) => pic([
+    { l: X, b: true, d: sm('4.4 12! 10 6.4 20 4.4 30 7.4 37 14 41.4 24 38 37.4! 25 37.4! 30.4 29 27 23.4 21 25.4 14 34 7.6 36.6! 11 27 18.6 18.6 13 16 5 16.4!') },
+    { l: BONE, d: all(sm('7 14.6! 11.6 15 11.4 22 7 29!'), sm('13.4 16! 17.4 17.4 16.6 22 13 27!')), t: 5, gap: 0.6 },
+    { l: o, d: all(pg('17 11.6 26 9.6 24 14 19.6 15'), drop(4.8, 32.4, 1.7)), t: 5, gap: 1 }], all(pg('21 10.6 22.6 10.2 22 15 20.6 15'), ln(33, 27, 42, 26, 1.4, 0.5), ln(32, 32, 41, 32, 1.4, 0.5), rope([[31, 11], [35, 17], [36, 23]], 1.3, 0.5))),
+  // (two axes, edge to edge, and what flies between)
+  showdown: (X, o) => pic([
+    { l: IRON, b: true, d: both('M3.8 15.6 L9 15.6 C13 14.6 15 10.6 15 6 C19.6 10.6 21 16 21 21 C21 26 19.6 31.4 15 36 C15 31.4 13 27.4 9 26.4 L3.8 26.4 Z'), t: 5 },
+    { l: o, b: true, d: all(star(24, 21, 9.4, 8, 0.44), disc(24, 7, 1.7), disc(28, 35.4, 1.7), disc(20.6, 34, 1.3)), gap: 1 },
+    { l: X, d: both(box(4, 15.6, 3.4, 10.8, 0)), gap: 0.5 }]),
+  // (a skull with a drinker's teeth)
+  vampiric: (X, o) => pic([
+    { l: X, b: true, d: 'M24 4 C34.4 4 41 10 41 17.6 C41 22 37.6 25 34.6 26 L33 29.4 L15 29.4 L13.4 26 C10.4 25 7 22 7 17.6 C7 10 13.6 4 24 4 Z' },
+    { l: BONE, b: true, t: 5, d: both('M14 27 L21.4 27 C21.6 31 19.6 35 16.6 37.8 C15 34 14 31 14 27 Z'), gap: 0.9 },
+    { l: BLOOD, d: all(drop(24, 34, 2.4)), gap: 0.7 }], both(all('M10 13.6 L21.6 17.6 C22 23 18.6 24.6 15.4 23.8 C11.6 22.8 9.8 19 10 13.6 Z', 'M24 21.4 L25.6 26 L24 26 Z'))),
+  // (two helms, one against the other)
+  matched: (X, o) => { const h = 'M11 18 C12 11.6 18 8.4 24 9 C31 9.6 34.6 15 34.4 22 L36.6 31 L32 37.4 L17 37.4 L16 32 L4.6 25.4 Z', e = all(pg('7.6 21 21.4 18 21.4 21.4 6.4 24.4'), rope([[25, 11], [25.6, 24], [17.6, 32]], 1.9, 1.2)), to = (d: string): string => at(d, 21.4, 4.4, 0.62); return pic([
+    { l: o, b: true, d: all(to(h), sm('32 9.6! 36 4 43 7 44 18! 40 13')) }, { l: X, b: true, d: all(mirror(to(h)), mirror(sm('32 9.6! 36 4 43 7 44 18! 40 13'))) },
+    { l: IRON, d: all(ln(5, 34.6, 21, 29.6, 3.4, 0.8), ln(43, 34.6, 27, 29.6, 3.4, 0.8)), t: 5 }], all(to(e), mirror(to(e)))); },
+  // (the middle of the mark)
+  sharpshooting: (X, o) => pic([
+    { l: X, b: true, d: disc(21, 23.6, 14), cut: arc(21, 23.6, 8.4, 3) },
+    { l: BLOOD, b: true, d: disc(21, 23.6, 5), gap: 1 },
+    { l: o, d: all(ln(21, 23.6, 39, 8, 3, 2.6), pg('33.6 10 38.6 4 44.4 4 38.6 9.6'), pg('36.4 13.4 42.6 8 44.4 13 39.4 17')), gap: 1.1 }]),
+  // (a club, iron spikes in it)
+  bruising: (X, o) => pic([
+    { l: IRON, b: true, d: all(ln(33, 20, 44, 9.6, 7.6, 0.6), ln(22, 14, 31, 3.8, 7, 0.6), ln(36, 30, 44.6, 24.6, 7, 0.6), ln(28, 31, 21, 37.6, 7, 0.6), ln(20, 23, 8, 29, 7.6, 0.6)), t: 5 },
+    { l: o, b: true, d: pg('4 8.4 8.6 4 23 14 33 20 39.4 29 37.4 35.4 31 37 22 31.4 15 22'), gap: 0.8 }], all(ln(9.6, 14.4, 14.6, 8.6, 1.5), ln(15.6, 22.4, 23, 14.4, 1.5))),
+  // (a helm with the fire coming out of it)
+  hotheaded: (X, o) => pic([
+    { l: o, b: true, d: sm('8 21 5 12.6 9 6! 13 11 17 9 18.6 3.6! 24 8.6 31 3.4! 31.6 9.6 36 10.4 39.6 6! 43 13 40 21'), in: [[sm('12 20 12 15 18 13 24 14 31 12 36 15 36 20'), 5]] },
+    { l: X, b: true, d: pg('10 18 24 14.6 38 18 38.6 29 32.6 37.4 15.4 37.4 9.4 29'), gap: 1.2 },
+    { l: o, d: both(pg('12.6 21 22 24 20.4 27 14 25.6')), t: 5, gap: 0.9 }], all(...[19, 24, 29].map((x) => box(x - 0.8, 30.6, 1.6, 5, 0)))),
+  // (a war horse's head in its iron)
+  chivalrous: (X, o) => pic([
+    { l: X, b: true, d: sm('6.4 29 9 23 14 16 19 10 23.4 7.4 25.6 3.6! 28.6 8 36 12 42 22 44 37.4! 26 37.4! 27 30 22 27.4 16 31 11 34.4 7 33') },
+    { l: o, b: true, t: 5, d: pg('8 24.6 14 15.4 20 9.4 26.4 11 25 17 19 20.6 13.4 28.4 9 30'), gap: 1 },
+    { l: BONE, d: bl(15.6, 13, 5.4, 4.4, 4, 0.3), gap: 0.8 }], all(disc(19, 15, 1.6), disc(9.4, 32, 0.9), rope([[32, 15], [36, 22], [36.4, 34]], 1.5, 0.7), rope([[28.6, 17], [31.4, 23], [31.6, 30]], 1.4, 0.6))),
+  // (a goad: a spike and a hook)
+  goading: (X, o) => pic([
+    { l: X, d: ln(5, 37.4, 27.4, 17.4, 4.4, 4.4) },
+    { l: IRON, b: true, d: pg('25 14 42.6 4 32.6 21.6 28.4 21.4 25 18'), t: 5, gap: 0.9 },
+    { l: o, d: all(rope([[26, 21], [35, 23], [38.4, 30], [33, 36.6], [26, 34.4]], 6, 0.8)), gap: 1 }, { l: o, d: all(ln(13.4, 32.6, 17.4, 36.4, 2.6, 2.6)), gap: 0.6 }]),
+  // (one knife, and the way it came round the guard)
+  nimble: (X, o) => pic([
+    { l: o, d: all(rope([[30, 21], [38, 28], [33, 36], [19, 34], [8, 24], [7, 13]], 5.4, 0.8), rope([[25, 27], [19, 27], [14, 20]], 3.4, 0.6)) },
+    { l: X, d: ln(29, 22, 20, 10.6, 0.1, 0.1) }, { l: BONE, b: true, d: bl(28.4, 15, 43, 4, 7, 0.6), t: 5, gap: 1.1 }, { l: X, d: ln(27.6, 15.4, 17.4, 23, 5.4, 4.6), gap: 0.9 }]),
+  // (the one who comes back: a crowned black helm)
+  nemesis: (X, o) => pic([
+    { l: o, b: true, t: 3, d: pg('9 21 5.4 4.4 13.4 11.4 17.4 3.8 22 10.4 24 3.4 26 10.4 30.6 3.8 34.6 11.4 42.6 4.4 39 21 37.6 30 28 37.4 24 34.6 20 37.4 10.4 30') , in: [[pg('9 21 5.4 4.4 13.4 11.4 17.4 3.8 22 10.4 24 3.4 24 14 12 17'), 4]] },
+    { l: NIGHT, b: true, d: pg('12 18.6 24 23.6 36 18.6 34.4 27 27.4 28 25.4 34 22.6 34 20.6 28 13.6 27'), gap: 0 },
+    { l: X, d: both(pg('13.6 21 21.6 24.4 20 27 14.6 25.4')), t: 5, gap: 0 }]),
+  // (a blade halfway out, and already bright)
+  fastdrawn: (X, o) => pic([
+    { l: X, b: true, d: pg('3.8 32.6 17 18.6 24.6 26.4 10.6 37.6 4.4 37.6') },
+    { l: BONE, b: true, d: ln(21.4, 22, 34.6, 10.4, 7, 7), t: 5, gap: 0.9 },
+    { l: IRON, d: ln(35.4, 9.6, 42.4, 3.6, 6.4, 5), gap: 0.9 },
+    { l: o, d: all(ln(5, 18, 19, 7, 3, 0.6), ln(9, 23, 16, 17, 2.4, 0.6), ln(28, 31, 41, 20, 3, 0.6), ln(28, 36, 36, 29, 2.4, 0.6)), t: 5 }], ln(11, 25.4, 18.4, 32.4, 1.6)),
+  // (a keep on a rock in the sea, and no way over)
+  isolating: (X, o) => pic([
+    { l: o, b: true, d: pg('13 18 35 18 33 24 37 30 35 37 13 37 11 31 15.4 25') },
+    { l: X, b: true, d: pg('17 16.6 17 9.4 15 9 15 4 18.6 4 18.6 6.4 22 6.4 22 4 26 4 26 6.4 29.4 6.4 29.4 4 33 4 33 9 31 9.4 31 16.6'), gap: 1 },
+    { l: IRON, d: all(wave(3.8, 44.2, 34.6, 1.8, 3, 4.4)), t: 5, gap: 1 }], all(box(22.6, 10.4, 2.8, 4, 0), ln(20, 21, 23, 28, 1.5, 0.5))),
+  // (a ring of iron teeth closing on a skull)
+  encircling: (X, o) => pic([
+    { l: o, b: true, d: all(arc(24, 21, 15, 4, 0, 360, 4, 14), ...Array.from({ length: 11 }, (_, i) => spoke(i * 32.7 + 8, -14, -7.6, 0.1, 0.1, [24, 21])), ...Array.from({ length: 11 }, (_, i) => { const a = ((i * 32.7 + 8) * Math.PI) / 180, P = (r: number, q: number): string => `${24 + Math.cos(a + q) * r} ${21 + Math.sin(a + q) * r * 0.95}`; return `M${P(14, -0.2)} L${P(8.6, 0)} L${P(14, 0.2)} Z`; })) },
+    { l: X, b: true, d: skull(24, 21.4, 0.5)[0], t: 5, gap: 1 }], both(disc(21.4, 21.4, 1.6))),
+  // (an iron glove flung down)
+  challenging: (X, o) => { const f = (d: string): string => turnAt(d, 24, 23, 19.4); return pic([
+    { l: o, b: true, t: 3, d: pg('3.8 37.4 7 31.4 15 34 25 33 33 36 44.2 34.6 44.2 37.4') },
+    { l: X, b: true, d: all(f(pg('-20 -10 -8.6 -6.4 -8.6 6.4 -20 10')), f(box(-7, -7, 13, 14, 1.4)), ...[[-6.6, 20], [-2.9, 21.4], [0.9, 20.6], [4.5, 17.6]].map(([y, e]) => f(box(5.6, y - 0.4, e - 5.6, 2.9, 0.9))), f(rope([[-2, -5], [5, -11.4], [12, -11]], 4.4, 3.2))), gap: 1.1 }],
+  all(f(box(-16, -12, 1.5, 24, 0)), f(box(11.6, -7, 1.3, 15, 0)), f(box(0.4, -4, 1.4, 9, 0)))); },
+  // (a basilisk's eye)
+  staredown: (X, o) => pic([
+    { l: X, b: true, d: all(disc(24, 21, 18, 15), ...[-150, -122, -90, -58, -30].map((a) => spoke(a, 13, 20 - Math.abs(a + 90) * 0.03, 3, 0.4, [24, 22.4])), ...[40, 90, 140].map((a) => spoke(a, 12, 17.4, 3, 0.4, [24, 21]))), t: 3, cut: disc(24, 21, 12.6, 10.6) },
+    { l: o, b: true, d: disc(24, 21, 12.6, 10.6), in: [[disc(24, 21, 7, 8.4), 5]], gap: 0.5 }], 'M24 10.6 C27 15 27 27 24 31.4 C21 27 21 15 24 10.6 Z'),
+  // (a spiked collar)
+  collared: (X, o) => pic([
+    { l: IRON, b: true, t: 5, d: all(...[175, 145, 118, 90, 62, 35, 5].map((a) => spoke(a, 0, 8.4, 3, 0.4, [24 + Math.cos((a * Math.PI) / 180) * 13, 17 + Math.sin((a * Math.PI) / 180) * 9]))) },
+    { l: X, d: arc(24, 15, 14, 6.4, 0, 360, 6.4, 8), b: true, gap: 0.5 },
+    { l: o, d: all(chain(38.6, 24, 42, 36, 2.8, 2.1)), gap: 0.8 }], all(disc(18, 23.4, 1.1), disc(24, 24.4, 1.1), disc(30, 23.4, 1.1))),
+  // (a head on a stake)
+  headhunting: (X, o) => pic([
+    { l: X, d: all(ln(24, 37.4, 24, 28, 5, 5), pg('21.4 8 24 3.4 26.6 8')) },
+    { l: BONE, b: true, d: skull(24, 18.4, 1)[0], gap: 0.8 },
+    { l: BLOOD, d: all(rope([[20, 29], [19.6, 34]], 2.6, 1.8), rope([[28, 29], [28.6, 32]], 2.4, 1.6)), gap: 0.6 },
+    { l: o, d: all(ln(8, 37.4, 10.6, 25, 3.4, 0.5), ln(40, 37.4, 37.4, 27, 3.4, 0.5)) }], skull(24, 18.4, 1)[1]),
+  // (a heart, and the spear that found it)
+  heartseeking: (X, o) => pic([
+    { l: BLOOD, b: true, d: sm('24 14! 20 9 12 8 6.6 14 8 23 16 30 24 33! 32 30 40 23 41.4 14 36 8 28 9'), cut: pg('22.6 12 20 17 23 21 20.6 26 25.4 23 28.4 18 25 15') },
+    { l: X, d: ln(29.6, 3.6, 25.4, 17, 4, 4), gap: 1.2 },
+    { l: o, b: true, t: 5, d: pg('27.4 15.4 30 24.4 21 37.6 19 24'), gap: 1.2 }]),
+  // (the first drop off a clean blade)
+  firstblood: (X, o) => pic([
+    { l: BONE, b: true, t: 5, d: sm('16.6 9.4! 24 9 33 13 38 22 38.6 30! 32 25 23 20 13.4 16.4!') },
+    { l: X, d: ln(14.4, 13, 4.4, 9.6, 6.4, 5.4), gap: 0.9 },
+    { l: BLOOD, b: true, d: all(drop(38, 34, 2.6)), gap: 0.3 }, { l: BLOOD, d: sm('25 14 33 17 38 24 38.6 30! 32 24'), gap: 0 }]),
+  // (the block, and the axe in it)
+  sentenced: (X, o) => pic([
+    { l: o, b: true, t: 4, d: pg('5 27 43 27 41 37.4 7 37.4') },
+    { l: BLOOD, d: all(rope([[30, 27], [30.6, 33]], 3.6, 2), rope([[23, 27], [22.6, 36]], 3.4, 2)), gap: 0.5 },
+    { l: X, d: shaft(28, 13, 76, 12, 25, 4), gap: 1 },
+    { l: IRON, b: true, t: 5, d: axe(27.4, 13, 76, 1.2), gap: 1.2 }]),
+  // (a war horn)
+  clarion: (X, o) => pic([
+    { l: X, b: true, d: all(rope([[5, 9], [7, 20], [14, 29], [24, 30], [32, 22], [35, 10]], 3.4, 13), disc(5, 7.4, 2.6)) },
+    { l: NIGHT, d: turnAt(disc(0, 0, 5.4, 2.4), 12, 35.4, 9.4), b: true, gap: 0.4 },
+    { l: o, d: all(ln(25.4, 11, 21, 5.4, 3, 0.7), ln(43.6, 17, 44, 17, 0.1), ln(22.4, 17, 15, 14, 3, 0.7), ln(41, 23, 44.4, 29, 3, 0.7)), t: 5 }], all(ln(5, 20.6, 11, 17.4, 1.7), ln(13.6, 34, 18, 24, 1.8), ln(25, 24, 31, 34, 1.8))),
+  // (a skull, its eyes bound)
+  blindfold: (X, o) => pic([
+    { l: BONE, b: true, d: skull(21, 20.6, 1.14)[0], t: 4 },
+    { l: X, b: true, d: all(pg('6 14.6 21 17 35.6 13.6 36 21.4 21 25 7 22'), sm('35 15! 41 12 44.4 15 40 19.4!'), sm('35.4 18.6! 41 24 43 33! 38.6 30 34 23!')), gap: 1.1, t: 5 }, { l: o, d: all(wisp(41, 7, 0.4), wisp(5, 31, 0.4)) }],
+  all(rope([[9, 18], [18, 20.4], [29, 18.6]], 1.3, 0.5), pg('21 26 23 29.6 19 29.6'), box(16.6, 30.4, 1.6, 5, 0), box(20.4, 30.4, 1.6, 5, 0), box(24.2, 30.4, 1.6, 5, 0))),
 };
