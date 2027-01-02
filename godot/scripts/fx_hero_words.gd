@@ -3,9 +3,9 @@
 ##   LURKING      six pips at his feet, one lit for each second's worth waited; the blow: two crossed cuts, the longer the more it waited. Behind: waited out, two cyan crescents
 ##                turn round his feet till he strikes.
 ##   DEFIANT      short spikes thrown out round him as he strikes, one for each enemy near. Behind: a ring of ten plates at his feet, as many lit as there are enemies near.
-##   DUELING      a cross of light on the one that stands alone. Behind, HIGH NOON: over the one called out a small burning sun, its thin rays turning slowly, a ring turning
+##   DUELING      two short bolts of light, from the left and from the right, clash on the one that stands alone. Behind, HIGH NOON: over the one called out a small burning sun, its thin rays turning slowly, a ring turning
 ##                at its feet; struck, a shaft of light from the sky and the word said.
-##   RUTHLESS     a blade of light falls on what is hindered. While it may be had, a splinter of light hangs and glints over each that is.
+##   RUTHLESS     over each that is hindered hangs the word's own rune, a small guillotine blade, still; his blow lands and it drops through the enemy and is gone.
 ##   VENGEFUL     what he took bursts out of whom he strikes. Behind: a crooked lash of light from him to whoever hit him, breaking there.
 ##   UNHOLY       one broad cut, dark blood in a cyan edge; what it costs him a dark ring closing on his feet. Behind: the pool, dark blood in slow folds, bubbling, light along its uneven edge; a drop hangs over each in it.
 extends RefCounted
@@ -18,10 +18,15 @@ const INK := Color("#04141c")
 
 var fx
 var bits: Array = []
+## (RUTHLESS: whose blade has fallen, and when; how long till it hangs there again; how far over the head)
+var fell := {}
+const BACK := 0.7
+const HANGS := 4.0
 
 
 func clear() -> void:
 	bits = []
+	fell = {}
 
 
 func _rules():
@@ -44,6 +49,14 @@ func on_event(e: Dictionary) -> void:
 	# (many struck at once: a few are enough, the great ones always)
 	if bits.size() > 40 and not what in ["hwNoon", "hwCalled", "hwVenge"]:
 		return
+	# (RUTHLESS: one blade a head, however fast the blows come)
+	if what == "hwRuthHit":
+		var id: int = e["m"].get_instance_id()
+		if fx.clock < float(fell.get(id, -9.0)) + DUR[what]:
+			return
+		if fell.size() > 60:
+			fell = {}
+		fell[id] = fx.clock
 	var b := e.duplicate()
 	b["age"] = 0.0
 	b["dur"] = DUR[what]
@@ -97,21 +110,33 @@ func _drop(c: CanvasItem, p: Vector2) -> void:
 	fx.rect(c, x - 1, y - 1, 2, 2, CYAN[0])
 
 
-## A splinter of light hanging point down, a lit side and a darker; now and then it glints.
-func _splinter(c: CanvasItem, p: Vector2, t: float, id: int) -> void:
-	var x := floorf(p.x)
-	var y := floorf(p.y)
-	# (narrow, widest above its middle, one lit face and one in the shade)
-	for q in [[-7, 0, 1], [-6, 0, 1], [-5, -1, 2], [-4, -1, 2], [-3, -1, 2], [-2, -1, 2], [-1, 0, 1], [0, 0, 1], [1, 0, 1], [2, 0, 1]]:
-		fx.rect(c, x + q[1], y + q[0], q[2], 1, CYAN[0] if int(q[0]) < 0 else CYAN[1])
-		if int(q[0]) > -6 and int(q[0]) < 0:
-			fx.rect(c, x + 1, y + q[0], 1, 1, CYAN[2] if int(q[0]) < -1 else CYAN[3])
-	var g := fmod(t * 0.9 + _h(id, 3, 7), 1.0)
-	if g < 0.16:
-		var l := 4.0 * sin(g / 0.16 * PI)
-		fx.rect(c, x - roundf(l), y - 4, roundf(l) * 2 + 1, 1, CYAN[1])
-		fx.rect(c, x, y - 4 - roundf(l), 1, roundf(l) * 2 + 1, CYAN[1])
-		fx.rect(c, x, y - 4, 1, 1, Color.WHITE)
+## THE BLADE OF RUTHLESS, as on its rune: a flat back, one side short and one long, its edge slanted; 9 by 9 dots, hanging a little tilted. `p`: the middle of its foot.
+const BLADE := [[2, 3], [1, 4], [1, 5], [1, 5], [0, 7], [0, 7], [0, 8], [0, 8], [0, 9]]
+func _blade(c: CanvasItem, p: Vector2, fade := 1.0) -> void:
+	var x := floorf(p.x) - 4.0
+	var y := floorf(p.y) - 9.0
+	# (a dark line round it, or it is lost on pale ground)
+	for i in 9:
+		fx.rect(c, x + i - 1, y + BLADE[i][0], 3, BLADE[i][1], Color(INK, fade))
+		fx.rect(c, x + i, y + BLADE[i][0] - 1, 1, BLADE[i][1] + 2, Color(INK, fade))
+	for i in 9:
+		var top: float = y + BLADE[i][0]
+		var high: int = BLADE[i][1]
+		fx.rect(c, x + i, top, 1, high, Color(CYAN[2], fade))
+		fx.rect(c, x + i, top, 1, 1, Color(CYAN[3], fade))
+		fx.rect(c, x + i, top + high - 2, 1, 2, Color(CYAN[0], fade))
+
+
+## ONE OF DUELING'S TWO BOLTS: its point at `tip`, `far` dots long, come from the side `s` (-1 the left) and a little from above; thickest a third behind its point, its tail thin.
+func _dart(c: CanvasItem, tip: Vector2, s: float, far: int, fade: float) -> void:
+	for pass_ in 2:
+		for i in far:
+			var u := float(i) / far
+			var w := roundi(lerpf(1.0, 5.0, u / 0.3) if u < 0.3 else lerpf(5.0, 1.0, (u - 0.3) / 0.7))
+			if pass_ == 1:
+				w -= 2
+			if w > 0:
+				fx.rect(c, floorf(tip.x + s * i), floorf(tip.y - i * 0.36 - w * 0.5 + 0.5), 1, w, Color(CYAN[2] if pass_ == 0 else CYAN[0], fade))
 
 
 ## THE SUN OF HIGH NOON: a small burning core, and long thin rays of different lengths that turn slowly and flicker, each running out to nothing.
@@ -276,11 +301,12 @@ func draw_air(c: CanvasItem) -> void:
 				var wet: bool = not r.pools.is_empty() and r.in_pool(m) > 0.0
 				if not hind and not wet:
 					continue
-				var p := _at(m.world.x, m.world.y) - Vector2(0.0, W3.top_of(m) + 9.0 + roundf(absf(sin(t * 4.0 + m.id)) * 2.0))
-				if hind:
-					_splinter(c, p - Vector2(5.0 if wet else 0.0, 0.0), t, m.id)
+				var p := _at(m.world.x, m.world.y) - Vector2(0.0, W3.top_of(m))
+				# (it hangs still; fallen with a blow, it is back a moment after the last one)
+				if hind and t >= float(fell.get(m.get_instance_id(), -9.0)) + BACK:
+					_blade(c, p - Vector2(6.0 if wet else 0.0, HANGS))
 				if wet:
-					_drop(c, p + Vector2(5.0 if hind else 0.0, 0.0))
+					_drop(c, p - Vector2(-6.0 if hind else 0.0, 9.0 + roundf(absf(sin(t * 4.0 + m.id)) * 2.0)))
 		# HIGH NOON: the sign over the one called out, large, its sun burning
 		if r.called != null and is_instance_valid(r.called) and r.called.visible:
 			var m = r.called
@@ -325,11 +351,16 @@ func _bit(c: CanvasItem, b: Dictionary) -> void:
 				_line(c, p + d * r0, p + d * (r0 + 9.0 * (1.0 - k)), Color(CYAN[1], fade))
 				_line(c, p + d * r0 - Vector2(0, 1), p + d * (r0 + 6.0 * (1.0 - k)) - Vector2(0, 1), Color(CYAN[2], fade))
 		"hwDuel":
-			var s := 5.0 + 13.0 * k
-			_line(c, body - Vector2(s, 0), body + Vector2(s, 0), Color(CYAN[0], fade))
-			_line(c, body - Vector2(0, s), body + Vector2(0, s), Color(CYAN[0], fade))
-			_line(c, body - Vector2(s, s) * 0.45, body + Vector2(s, s) * 0.45, Color(CYAN[2], fade))
-			_line(c, body - Vector2(s, -s) * 0.45, body + Vector2(s, -s) * 0.45, Color(CYAN[2], fade))
+			# (they fly in, meet point to point with a breath between them, and two chips spring off; never a line through, never an upright)
+			var on := clampf(k / 0.4, 0.0, 1.0)
+			var gap := 2.0 + 15.0 * (1.0 - on) * (1.0 - on)
+			var far := 16 if k < 0.4 else maxi(4, roundi(16.0 * (1.0 - (k - 0.4) / 0.6)))
+			for s in [-1.0, 1.0]:
+				_dart(c, body + Vector2(s * gap, 1.0), s, far, 1.0 if k < 0.7 else fade)
+				if on >= 1.0:
+					var g := (k - 0.4) / 0.6
+					var at := body + Vector2(s * (4.0 + 9.0 * g), 5.0 + 5.0 * g)
+					fx.rect(c, floorf(at.x), floorf(at.y), 2, 2, Color(CYAN[0], fade))
 		"hwCalled":
 			var s := 44.0 * (1.0 - k) + 8.0
 			_ring(c, p, s, 40, Color(CYAN[0], 1.0))
@@ -366,13 +397,17 @@ func _bit(c: CanvasItem, b: Dictionary) -> void:
 			_ring(c, p, 8.0 + 22.0 * k, 40, Color(CYAN[1], fade))
 			_ring(c, p, 5.0 + 20.0 * k, 40, Color(CYAN[2], fade))
 		"hwRuthHit":
-			# (the blade falls: a slanted edge, its light above it)
-			var y := lerpf(-34.0, 2.0, minf(1.0, k / 0.45))
-			for i in 15:
-				var x := floorf(p.x) - 7 + i
-				var low := p.y - 6.0 + y * 0.9 + i * 0.5
-				fx.rect(c, x, floorf(low) - 12, 1, 12, Color(CYAN[2], 0.55 * fade))
-				fx.rect(c, x, floorf(low), 1, 2, Color(CYAN[0], fade))
+			# (the blade that hung over it drops, faster and faster, through it to the ground; over one it has killed it is in the body already)
+			var u := clampf(k / 0.75, 0.0, 1.0)
+			var top := W3.top_of(m) if m != null and is_instance_valid(m) else 30.0
+			var from := top + HANGS
+			if m == null or not is_instance_valid(m) or m.dead:
+				from = top - 8.0
+			var high := from * (1.0 - u * u)
+			if u < 1.0:
+				for i in 9:
+					fx.rect(c, floorf(p.x) - 4 + i, floorf(p.y - high) - 9 - roundf((from - high) * 0.5), 1, roundf((from - high) * 0.5), Color(CYAN[2], 0.35))
+				_blade(c, p - Vector2(0.0, high))
 		"hwVenge":
 			var far := 12.0 + 30.0 * sqrt(k)
 			for i in 11:

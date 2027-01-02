@@ -47,7 +47,7 @@ func run(main, hero, d: String) -> void:
 	for c in str(M._arg("who")).split(",", false):
 		_done_one = false
 		PR_.as_level = int(STRONG[lv])
-		await _job(c, 2, 1, M._arg("part"))
+		await _job(c, int(M._arg("at")) if M._arg("at") != "" else 2, 1, M._arg("part"))
 		if not _done_one:
 			_n_bad += 1
 			print("HEROWORDS WRONG %s: broken off" % c)
@@ -95,6 +95,8 @@ func _packs(c: String, _f: int, _sd: int, _name: String) -> void:
 	match M._arg("part"):
 		"rules":
 			await _rules(c)
+		"gone":
+			await _gone(c)
 		"front":
 			await _front(c)
 		"behind":
@@ -111,6 +113,7 @@ var _kind := ""
 
 # --- the stage ---
 
+## (`--many=12`: so many in a crowd)
 func _scene(what: String) -> void:
 	for m in foes_:
 		if is_instance_valid(m):
@@ -119,7 +122,7 @@ func _scene(what: String) -> void:
 	M.wakes.list.clear()
 	foes_ = []
 	at_ = []
-	for i in (8 if what == "crowd" else 1):
+	for i in ((int(M._arg("many")) if M._arg("many") != "" else 8) if what == "crowd" else 1):
 		var p: Vector2 = _from + Vector2.from_angle(0.7 * i * (1 if i % 2 == 0 else -1)) * (1.35 + 0.42 * (i / 2))
 		var m = M._monsters.call_up(_kind, p, 900, _from - p)
 		m.xp = 0
@@ -275,8 +278,35 @@ func _rules(c: String) -> void:
 					print("TELL %d %s %s %s big %s made %s charges %s at %s" % [i, w, side, X.did, h.big.st, h.big.made, h.kit.charges if h.kit != null else [], h.world - _from])
 				if not ok:
 					bad.append("%s %s of %d (%s)" % [w, side, i, X.did])
+	await _gone(c)
 	_n_bad += bad.size()
 	print("HEROWORDS %s %s: %d of %d%s" % ["OK" if bad.is_empty() else "WRONG", c, n - bad.size(), n, "" if bad.is_empty() else "; " + "; ".join(bad)])
+
+
+## VENGEFUL TAKEN OFF THE ATTACK between a use and its blow, or between a frame's start and a blow on him (`--part=gone` alone): no script error, what was owed is still given, nobody is struck back.
+func _gone(c: String) -> void:
+	var ears = preload("res://scripts/check_small_mends.gd").Ears.new()
+	OS.add_logger(ears)
+	await _scene("one")
+	_lay(0, "front", ["vengeful"])
+	await _run_(0.15)
+	var X = h.hw
+	X.owed = [500.0, 500.0, 500.0]
+	X.cast(0)
+	var due: float = roundf(float(X._use(0).get("add", 0.0)))
+	_lay(0, "front", [])
+	var given = X.add(foes_[0], 0)
+	_lay(0, "behind", ["vengeful"])
+	await _run_(0.15)
+	var had: bool = X.has.has("vengeance")
+	_lay(0, "behind", [])
+	X._again = {}
+	X.did = {}
+	X.took(foes_[0], 20.0)
+	OS.remove_logger(ears)
+	var ok: bool = ears.n == 0 and due > 0.0 and given == due and had and not X.did.has("vengeance")
+	_n_bad += 0 if ok else 1
+	print("HEROWORDS %s %s, Vengeful gone from the attack before the blow: owed %s, given %s, struck back %s, %d script errors" % ["OK" if ok else "WRONG", c, due, given, X.did.has("vengeance"), ears.n])
 
 
 ## (what a hero's hold wants before it strikes: the Gladiator's favour, the Necromancer's dead, the Assassin's marks, the Spellslinger's load)

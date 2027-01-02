@@ -3132,7 +3132,7 @@ func _has_dodged() -> void:
 func rolled_through(who = null, from := Vector2.INF) -> void:
 	if roll == null or not Roll.FREE or (unseen != null and unseen.away) or not roll.saves(who):
 		return
-	var src = who if who is Object and is_instance_valid(who) else null
+	var src = who if typeof(who) == TYPE_OBJECT and is_instance_valid(who) else null
 	var by: Vector2 = src.world if src != null and src.get("world") is Vector2 else (from if from != Vector2.INF else world + face)
 	_tell({"t": "dodged", "x": world.x, "y": world.y, "fromX": by.x, "fromY": by.y, "rolled": true})
 	if fx != null:

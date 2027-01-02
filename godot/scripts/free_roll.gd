@@ -692,7 +692,10 @@ func _tumbles() -> bool:
 func saves(who) -> bool:
 	if not busy() or float(mv["t"]) >= float(mv["safe"]) or not h.move_safe():
 		return false
-	var key = who.get_instance_id() if who is Object else who
+	# (whoever laid it may be gone by now, his arrow or his mark still about: all such are one)
+	var key = who
+	if typeof(who) == TYPE_OBJECT:
+		key = who.get_instance_id() if is_instance_valid(who) else "gone"
 	if (mv["past"] as Dictionary).has(key):
 		return false
 	mv["past"][key] = true
