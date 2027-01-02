@@ -7,7 +7,7 @@ import { solve } from './raven_bones';
 import type { Pose, Sk } from './raven_bones';
 
 /** Each feather: its name, its line, half its breadth, the side of it one sees, which stuff (0 vane, 1 down). */
-export interface Plume { name: string; line: V3[]; wide: number; up: V3; down: boolean; wing?: boolean }
+export interface Plume { name: string; line: V3[]; wide: number; up: V3; down: boolean; wing?: boolean; /** One before her other side, by the gown: its edge lit. */ near?: boolean }
 export const RIBS = 18, ROUND = 8;
 export interface Hang { plumes: Plume[]; gown: V3[][] }
 
@@ -61,7 +61,7 @@ export function tilesOn(lines: readonly (readonly V3[])[], outs: readonly (reado
     // (between her two wings is nothing when they are open)
     if (apart && open > 0.3) continue;
     const at = (v: number): V3 => add(mul(along(lines[i], v), 1 - k), mul(along(lines[i + 1], v), k)), o = (v: number): V3 => norm(add(mul(along(outs[i], v), 1 - k), mul(along(outs[i + 1], v), k)), [0, 0, 1]), jut = 0.05 * (rnd(c * 2, r + 1) - 0.5) * (r + 1), a = a0, b = Math.min(1, b0 + jut) - (r === 3 ? 0.05 * ((c * 7) % 3) + here * (spare ? 0.1 : 0) : 0), mid = (a + b) / 2, gap = len(sub(along(lines[i], mid), along(lines[i + 1], mid))), lift = (3 - r) * 0.9 + 0.5;
-    out.push({ name: `wing${i < LEFTS - (k ? 1 : 0) ? 'L' : 'R'}${r}${Math.round(c * 2)}`, wing: true, down: Math.round(c) % 2 === 0, wide: mixn(clamp(gap * 0.78, least, most), spare ? 4.2 * Math.min(1, here * 1.6) : clamp(gap * 0.44, 3.2, 4.4), here), up: o(mid), line: [0, 0.34, 0.68, 1].map((v) => { const z = mixn(a, b, v); return at3(at(z), o(z), lift * (1 - 0.35 * v)); }) });
+    out.push({ name: `wing${i < LEFTS - (k ? 1 : 0) ? 'L' : 'R'}${r}${Math.round(c * 2)}`, wing: true, near: i >= LINES - 4 && here < 0.2, down: Math.round(c) % 2 === 0, wide: mixn(clamp(gap * 0.78, least, most), spare ? 4.2 * Math.min(1, here * 1.6) : clamp(gap * 0.44, 3.2, 4.4), here), up: o(mid), line: [0, 0.34, 0.68, 1].map((v) => { const z = mixn(a, b, v); return at3(at(z), o(z), lift * (1 - 0.35 * v)); }) });
   } });
   return out;
 }
@@ -70,13 +70,13 @@ export const plumesAt = (s: Sk): Plume[] => { const c = capeAt(s); return [...c.
 /** HER GOWN, as it would lie: round both her legs at once, from the hip to the hem. */
 export function gownAt(s: Sk): { p: V3[][]; o: V3[][] } {
   const q = s.q, ends = [s.legL, s.legR].map((g) => g.ankle), mid = mul(add(ends[0], ends[1]), 0.5), axis = norm(sub(s.hip, mid), [0, 0, 1]), F = norm(sub(s.hips[0], mul(axis, dot(s.hips[0], axis))), [1, 0, 0]), L: V3 = [axis[1] * F[2] - axis[2] * F[1], axis[2] * F[0] - axis[0] * F[2], axis[0] * F[1] - axis[1] * F[0]];
-  const apart = len(sub(ends[0], ends[1])), wide = clamp((apart - 10) / 45), up0 = q.hem + wide * 4.5, p: V3[][] = [], o: V3[][] = [];
-  const leg = (g: typeof s.legL, t: number): V3 => { const k = t * 2, d = sub(g.ankle, g.knee), slope = Math.hypot(d[0], d[1]) / Math.max(1, len(d)), up = up0 + 30 * Math.max(0, slope - 0.45), foot = add(at3(g.ankle, axis, -SPANK), mul(norm(sub(g.knee, g.ankle)), up)); return k < 1 ? add(mul(g.hip, 1 - k), mul(g.knee, k)) : add(mul(g.knee, 2 - k), mul(foot, k - 1)); };
+  const apart = len(sub(ends[0], ends[1])), wide = clamp((apart - 10) / 45), up0 = q.hem + wide * 1.5, p: V3[][] = [], o: V3[][] = [];
+  const leg = (g: typeof s.legL, t: number): V3 => { const k = t * 2, d = sub(g.ankle, g.knee), slope = Math.hypot(d[0], d[1]) / Math.max(1, len(d)), up = up0 + 16 * Math.max(0, slope - 0.45), foot = add(at3(g.ankle, axis, -SPANK), mul(norm(sub(g.knee, g.ankle)), up)); return k < 1 ? add(mul(g.hip, 1 - k), mul(g.knee, k)) : add(mul(g.knee, 2 - k), mul(foot, k - 1)); };
   for (let j = 0; j < RIBS; j++) {
     const row: V3[] = [], outs: V3[] = [];
     for (let i = 0; i <= ROUND; i++) {
-      const t = (i / ROUND) * (1 - q.slit * 0.5 * Math.max(0, Math.cos((j / RIBS) * 2 * Math.PI)) ** 1.5), a = ((j / RIBS) * 360 + (rnd(j, 5) - 0.5) * 6 * t - 24 * sm((t - 0.2) / 0.8)) * D, d = at3(mul(F, Math.cos(a)), L, Math.sin(a)), A = leg(s.legL, t), B = leg(s.legR, t);
-      const sway = clamp(0.5 + dot(sub(A, B), d) / 7), c = add(mul(B, 1 - sm(sway)), mul(A, sm(sway))), co = Math.cos(a), r = [6.2, 6.4, 5.8, 5.1, 4.6, 4.8, 5.5, 6.7, 8.4][i] * (1 - 0.5 * wide * t) * (i > 5 && co > 0 ? 1 + 0.3 * (1 - wide) * co * (t - 0.6) * 2 : 1) * (i === 0 ? 0.92 : 1);
+      const t = (i / ROUND) * (1 - q.slit * 0.72 * Math.max(0, Math.cos(((j - 0.5) / RIBS) * 2 * Math.PI)) ** 5), a = ((j / RIBS) * 360 + (rnd(j, 5) - 0.5) * 6 * t - 24 * sm((t - 0.2) / 0.8)) * D, d = at3(mul(F, Math.cos(a)), L, Math.sin(a)), A = leg(s.legL, t), B = leg(s.legR, t);
+      const sway = clamp(0.5 + dot(sub(A, B), d) / 7), c = add(mul(B, 1 - sm(sway)), mul(A, sm(sway))), co = Math.cos(a), r = [6.2, 6.4, 5.8, 5.1, 4.6, 4.8, 5.5, 6.7, 8.4][i] * (1 - 0.34 * wide * t * t) * (i > 5 && co > 0 ? 1 + 0.3 * (1 - wide) * co * (t - 0.6) * 2 : 1) * (i === 0 ? 0.92 : 1);
       const here = at3(at3(c, d, r), F, -16 * q.stream * t * t * (1 - 0.5 * co));
       row.push([here[0], here[1], Math.max(0.5, here[2])]); outs.push(d);
     }
