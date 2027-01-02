@@ -27,10 +27,10 @@ What the tools say: `tools/first/gladiator_borrowed_check.ts` (through, hands, p
 
 ## For the next session: the shield-side shoulder before his face (NOT mended yet)
 
-Measured with `tools/first/gladiator_borrowed_shoulder.ts`, 20 poses, lengths of the skeleton (an upright one is a dot; his shoulder is 13.0 from the middle):
+Measured with `tools/first/gladiator_borrowed_shoulder.ts`, 19 poses, lengths of the skeleton (an upright one is a dot; his shoulder is 13.0 from the middle):
 
 - The shoulder does not leave its socket: (0, 13.0, -0.9) in the chest's own space in every pose measured, the live stand and the live blows too. Nothing in the bones lets a reaching hand pull it. A limit on its travel passes already and changes nothing.
-- What puts it there is the chest turned side on while the face looks ahead. Trident's stand: chest 70 degrees to his right, the shoulder 10.8 before the head and 5.5 beside it. Wind-ups (7, 36, 96): 86 to 97 degrees, 10.8 to 12.4 before, 1.5 to 2.4 beside. Where the chest is 5 to 34 degrees aside (8, 38, 68, 98) it is at most 2.9 before and 11.6 or more beside. So the guard wants the chest turned LESS, not more.
+- What puts it there is the chest turned side on while the face looks ahead. Trident's stand: chest 70 degrees to his right, the shoulder 10.8 before the head and 5.5 beside it. Wind-ups (7, 36, 96): 86 to 97 degrees, 10.8 to 12.4 before, 1.5 to 2.4 beside. In the sweep's wind-up (66) it is the other, bronze shoulder: 11.7 before, 1.9 beside. Where the chest is 5 to 34 degrees aside (8, 38, 68, 98) it is at most 2.9 before and 11.6 or more beside. So the guard wants the chest turned LESS, not more.
 - His live taps have the same in their wind-ups: pictures 7, 36 and 96 of `chain`: 11.9 to 12.5 before, 1.4 to 2.0 beside.
 - The top of the painted ball is over his chin even in the live stand (3.2 left, 4.0 right): "never above the chin" cannot be met by the pose alone.
 - The ball is the `delt` part in `arms()` of `src/art/first/gladiator.ts` (radii 6.6, 6.0, 7.0); it is his own figure, shared with everything that is live.
