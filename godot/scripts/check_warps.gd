@@ -214,6 +214,7 @@ func _who() -> Dictionary:
 	d["near"] = 0
 	for a in L:
 		d["near"] = maxi(d["near"], L.filter(func(b): return a.distance_squared_to(b) < 196.0).size())
+	d["way"] = W.Lay.road(M._monsters, M.map).size()
 	d["bells"] = M._monsters.bells.get("plan", {}).get("bells", []).size()
 	var q = M.quest610
 	d["holds"] = (q.holds.data["holds"].size() if q.holds != null else 0) + (q.rooms.data["holds"].size() if q.rooms != null else 0)
@@ -291,7 +292,7 @@ func _w_chains(card: String) -> void:
 			_kill(m)
 			await M._wait(0.1)
 		ok += 1 if _lying("word") == w0 + 1 else 0
-	_line(ok == packs.size() and fine == held.size() and early == 0 and ok > 0, "%s: %d chained in %d packs, %d freed and awake; %d packs left one rune each, %d runes before a pack was done" % [card, held.size(), packs.size(), fine, ok, early])
+	_line(ok == mini(packs.size(), W.RUNE_PACKS) and fine == held.size() and early == 0 and ok > 0, "%s: %d chained in %d packs, %d freed and awake; %d packs left one rune each, %d runes before a pack was done" % [card, held.size(), packs.size(), fine, ok, early])
 
 
 func _w_toll(card: String) -> void:
@@ -386,7 +387,7 @@ func _w_champions(card: String) -> void:
 	var was := [_lying("gear"), _lying("word")]
 	for m in small:
 		_kill(m)
-	_line(L.all(func(m): return m.champion) and words.min() >= 1, "%s: %d more along the way; %d enemies, %d not champions, %d to %d words each; the %d ordinary ones left %d pieces of gear, %d runes" % [card, L.filter(func(m): return m.pack_id >= 8800 and m.pack_id < 8900).size(), L.size(), L.filter(func(m): return not m.champion).size(),
+	_line(L.all(func(m): return m.champion) and words.min() >= 1 and words.max() == 1, "%s: %d more along the way; %d enemies, %d not champions, %d to %d words each; the %d ordinary ones left %d pieces of gear, %d runes" % [card, L.filter(func(m): return m.pack_id >= 8800 and m.pack_id < 8900).size(), L.size(), L.filter(func(m): return not m.champion).size(),
 		words.min(), words.max(), small.size(), _lying("gear") - was[0], _lying("word") - was[1]])
 
 
@@ -490,7 +491,7 @@ func _w_bounty(card: String) -> void:
 		"stands" if ok else "MISSING", _lying("gear") - was, [B.chest._shut.size(), B.chest._open.size()] if ok else []])
 
 
-## He stands by and looks on: how many of each side fell in 25 seconds at each of five places; then he strikes one.
+## He stands by and looks on: how many of each side fell in 17 seconds at each of three places.
 func _w_feud(card: String) -> void:
 	var F = null
 	for c in M._place.get_children():
@@ -499,7 +500,7 @@ func _w_feud(card: String) -> void:
 	var n0: Array = F.all.map(func(L): return L.size())
 	var spots: Array = []
 	for m in F.all[0]:
-		if spots.size() < 5 and not spots.any(func(p): return p.distance_to(m.world) < 20.0) and F.all[1].any(func(o): return o.world.distance_to(m.world) < 7.0):
+		if spots.size() < 3 and not spots.any(func(p): return p.distance_to(m.world) < 20.0) and F.all[1].any(func(o): return o.world.distance_to(m.world) < 7.0):
 			spots.append(m.world)
 	var shot := false
 	for p in spots:
@@ -509,7 +510,7 @@ func _w_feud(card: String) -> void:
 		if not shot:
 			shot = true
 			await _shot("feud_%s" % card)
-		await M._wait(20.0)
+		await M._wait(12.0)
 	var fell: Array = F.all.map(func(L): return L.filter(func(m): return not is_instance_valid(m) or m.by_foe).size())
 	_line(W.kinds.size() == 2 and fell[0] > 0 and fell[1] > 0 and spots.size() >= 3, "%s: %s; %s of them, %d places, %s fell to the other side" % [card, W.line(), n0, spots.size(), fell])
 

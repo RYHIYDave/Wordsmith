@@ -725,7 +725,8 @@ static func move_now(m) -> String:
 
 
 static func _rank(m) -> float:
-	return 1.0 if bool(m.boss) else (float(RANK["guardian"]) if bool(m.champion) else (float(RANK["leader"]) if bool(m.elite) else 1.0))
+	# (WARPS: where a warp's enemies strike less hard: warps.gd blow_k)
+	return 1.0 if bool(m.boss) else Warps.blow_k(m) * (float(RANK["guardian"]) if bool(m.champion) else (float(RANK["leader"]) if bool(m.elite) else 1.0))
 
 
 ## (monster.gd setup, horde.gd) His own numbers made what his ordinary blow is on this level, so that all that is worked out from them (what his words leave, his burning

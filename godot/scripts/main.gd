@@ -3458,7 +3458,7 @@ func _build(where: String, arrive: String) -> void:
 		loot.thin = 1.0
 		if Horde.HORDES and where.begins_with("floor"):
 			await Horde.lay(self, monsters, map, visit_seed)
-		Warps.laid(self, mdata)
+		Warps.laid(self, monsters, mdata)
 		_chained_mdata = mdata
 		floor_mdata = mdata
 		await Ahead.breath("the crowds")

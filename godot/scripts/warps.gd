@@ -33,7 +33,7 @@ const UNFIT := ["tusk"]
 const ALL := {
 	"chains": {"name": "CHAINS", "meet": "chained", "not_on": ["mooring"],
 		"does": "Every rare and champion enemy on the floor is a Chained Foe. A Chained Foe has 100% more life and stands still until you break the chains.",
-		"gives": "A pack leaves 1 rune once you free and defeat every Chained Foe in the pack.",
+		"gives": "Up to 8 packs carry 1 rune. Such a pack leaves the rune once you free and defeat every Chained Foe in the pack.",
 		"line": "Every rare and champion enemy is a Chained Foe"},
 	"toll": {"name": "TOLL", "meet": "bells",
 		"does": "The Muffled Bell stands near your arrival and 8 bells stand beside the way to the boss. Strike the Muffled Bell, then strike all 8 bells in time. Enemies rise out of the grey mist until then.",
@@ -52,9 +52,9 @@ const ALL := {
 		"gives": "Each rift's guardian, once defeated, leaves a chest with 1 rare item.",
 		"line": "Up to 5 rifts open, one after another"},
 	"champions": {"name": "CHAMPIONS",
-		"does": "The floor has 50% fewer enemies and no crowds. Every enemy is a champion with 150% more life and the powers of 1 to 3 runes.",
-		"gives": "A champion leaves gear 4 times as often as a plain enemy.",
-		"line": "50% fewer enemies, and every enemy is a champion with 150% more life"},
+		"does": "The floor has no crowds. 30 more packs of enemies stand on the way to the boss. Every ordinary enemy is a champion with 900% more life and the power of 1 rune, and deals 30% less damage.",
+		"gives": "Each of these champions leaves gear 2 times as often as an ordinary enemy.",
+		"line": "No crowds, and every ordinary enemy is a champion with 900% more life"},
 	# (not where twice as many would stand thicker than on the fullest plain floor, the garden, 102 within 14m: there 125 to 200; check_warps.gd count, `near`)
 	"swarm": {"name": "SWARM", "not_on": ["garden", "millrace", "pinewood", "quarry", "ledge", "keep"],
 		"does": "The floor has 2 times as many ordinary enemies. Each ordinary enemy has 50% less life and deals 30% less damage.",
@@ -202,6 +202,15 @@ static func knows(main, w: String) -> bool:
 
 # --- on the floor ---
 
+## (portal_run.gd _rank: a blow is a share of the hero there, whatever the enemy's own numbers say) How much of its blow `m` strikes on a floor of SWARM or CHAMPIONS.
+static func blow_k(m) -> float:
+	if here == "champions" and str(m.rarity) == Lay.WARPED:
+		return Lay.CHAMP_BLOW
+	if here == "swarm" and not m.elite and not m.champion and m.get("rabble") != true and int(m.pack_id) >= 0:
+		return float(Lay.SWARM["dmg"])
+	return 1.0
+
+
 ## (main.gd _build, before anything of the floor is laid) Which warp this place is under.
 static func enter(main, where: String) -> void:
 	here = ""
@@ -235,25 +244,35 @@ static func dealt(main, mdata: Dictionary) -> void:
 		"champions":
 			Lay.champions(main, mdata)
 		"chains":
-			var runes := {}
+			var packs := {}
 			for m in mdata["monsters"]:
 				if not _rare(m):
 					continue
 				# (TWICE THE LIFE, as the chained rare has)
 				for k in ["life", "maxLife"]:
 					m[k] = roundf(float(m[k]) * CHAINED_LIFE)
-				# (one rune a pack, shown over each of its Chained Foes: pack_done)
-				if (m.get("carries", []) as Array).is_empty() and not (m.get("words", []) as Array).is_empty():
-					m["carries"] = [m["words"][0]]
-				var pack := int(m.get("packId", -1))
-				if pack >= 0 and runes.has(pack):
-					m["carries"] = [runes[pack]]
-				elif not (m["carries"] as Array).is_empty():
-					m["carries"] = [m["carries"][0]]
-					runes[pack] = m["carries"][0]
+				packs.get_or_add(int(m["packId"]) if int(m.get("packId", -1)) >= 0 else -1000 - int(m["id"]), []).append(m)
+			# (RUNE_PACKS of their packs carry one rune each, shown over every Chained Foe of the pack: pack_done; those with a rune already first)
+			var ids: Array = packs.keys()
+			var has := func(k): return packs[k].any(func(m): return not (m.get("carries", []) as Array).is_empty())
+			ids.sort_custom(func(a, b): return has.call(a) and not has.call(b) or has.call(a) == has.call(b) and hash([main.visit_seed, a]) < hash([main.visit_seed, b]))
+			var n := 0
+			for k in ids:
+				var w := []
+				for m in packs[k]:
+					w.append_array(m.get("carries", []))
+				if w.is_empty():
+					for m in packs[k]:
+						w.append_array(m.get("words", []))
+				if n >= RUNE_PACKS:
+					w = []
+				n += 1 if not w.is_empty() else 0
+				for m in packs[k]:
+					m["carries"] = w.slice(0, 1)
 
 
 const CHAINED_LIFE := 2.0
+const RUNE_PACKS := 8
 
 
 ## (loot.gd on_kill) Whether `m` leaves what it carries: on a floor of CHAINS a Chained Foe only as the last of its pack's.
@@ -270,17 +289,17 @@ static func settled(main, mdata: Dictionary, files: String) -> void:
 
 
 ## (main.gd _build, the packs and the crowds laid)
-static func laid(main, mdata: Dictionary) -> void:
+static func laid(main, monsters, mdata: Dictionary) -> void:
 	match here:
 		"champions":
-			Lay.more_champions(main, mdata)
+			Lay.more_champions(main, monsters, mdata)
 		"runaways":
-			Folk.runaways(main, main._monsters)
+			Folk.runaways(main, monsters)
 		"bounty":
-			_bounty = Folk.bounty(main, main._monsters)
+			_bounty = Folk.bounty(main, monsters)
 			main._place.add_child(_bounty)
 		"feud":
-			main._place.add_child(Folk.sides(main, main._monsters, kinds))
+			main._place.add_child(Folk.sides(main, monsters, kinds))
 
 
 ## (floor_keep.gd) Where the chest of BOUNTY stands, INF: nowhere yet; and the chest put back.

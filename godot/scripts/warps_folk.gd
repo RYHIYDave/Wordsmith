@@ -6,6 +6,7 @@ const Act1 := preload("res://scripts/act1/act1.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
 const SV := preload("res://scripts/shuffle_visit.gd")
 const CampChest := preload("res://scripts/camp_chest.gd")
+const Who := preload("res://scripts/who_lives.gd")
 
 
 static func _walk(m, way: Vector2, sp: float, dt: float) -> void:
@@ -319,9 +320,9 @@ static func open_bounty(loot, at: Vector2) -> void:
 # --- FEUD ---
 
 const FEUD_LIFE := 1.5
-## (what one blow takes of the other's life; of a rare's, a champion's)
-const FEUD_BLOW := 0.16
-const FEUD_BLOW_BIG := 0.05
+## (what the blows of one take of the other's life in a second, whichever kind, quick or slow; of a rare's, a champion's)
+const FEUD_BLOW := 0.06
+const FEUD_BLOW_BIG := 0.02
 ## (loot.gd on_kill: gear, against a plain enemy's)
 const FEUD_GEAR := 3.0
 ## (who lies hidden or is no fighter on his feet takes no side)
@@ -361,7 +362,7 @@ class Feuder extends RefCounted:
 			if m.h2 is Act1:
 				m._anim_t = blow["t"]
 			if t0 < blow["hit"] and blow["t"] >= blow["hit"] and is_instance_valid(foe) and not foe.dead and foe.world.distance_to(m.world) <= _near(m, foe) + 0.5:
-				foe.warped_by.struck(foe)
+				foe.warped_by.struck(foe, float(blow["long"]) + 0.85 * float(m.def["cooldown"]))
 				m.mgr.voice("hit", 0.2, -12.0)
 			if blow["t"] >= blow["long"]:
 				blow = {}
@@ -422,8 +423,8 @@ class Feuder extends RefCounted:
 		return {"t": 0.0, "clip": "attack" if m.art.has("attack") else "idle", "hit": w, "long": w + 0.35}
 
 	## One of the other side has struck `m`.
-	func struck(m) -> void:
-		var dmg := maxf(1.0, roundf(m.max_life * (Folk.FEUD_BLOW_BIG if m.elite or m.champion else Folk.FEUD_BLOW)))
+	func struck(m, secs: float) -> void:
+		var dmg := maxf(1.0, roundf(m.max_life * secs * (Folk.FEUD_BLOW_BIG if m.elite or m.champion else Folk.FEUD_BLOW)))
 		var soak := minf(m.shield, dmg)
 		m.shield -= soak
 		m.life -= dmg - soak
@@ -456,7 +457,6 @@ class Feud extends Node:
 
 ## (main.gd _build, who lives there settled) The two kinds, the most of the floor's folk; and in each pack some of each. Their names.
 static func feud(main, mdata: Dictionary, files: String) -> Array:
-	const Who := preload("res://scripts/who_lives.gd")
 	var rng: RandomNumberGenerator = preload("res://scripts/warps_lay.gd")._dice(main, "feud")
 	var n := {}
 	var packs := {}

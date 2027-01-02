@@ -5,6 +5,7 @@ extends RefCounted
 const BellsAny := preload("res://scripts/act2/bells_any.gd")
 const SV := preload("res://scripts/shuffle_visit.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
+const Folk := preload("res://scripts/warps_folk.gd")
 
 
 static func _dice(main, what: String) -> RandomNumberGenerator:
@@ -203,11 +204,13 @@ static func crown(main, mdata: Dictionary) -> int:
 
 # --- CHAMPIONS ---
 
-const CHAMP := {"life": 2.5, "dmg": 1.25, "r": 1.25, "xp": 2.0}
+const CHAMP := {"life": 10.0, "r": 1.25, "xp": 1.0}
+## (of a champion's blow, 1.4 of an ordinary enemy's: 30% less than an ordinary enemy's)
+const CHAMP_BLOW := 0.5
 
 
-## Half of every pack, each a champion: a champion's size and blow, two and a half times the life, with words as many as a champion has here. A pack's leader is one as he
-## is, and leaves what a champion leaves. No crowds (main.gd _build).
+## Half of every pack, each a champion: a champion's size, ten times the life and 30% less of a blow than an ordinary enemy (there are hundreds of them), with the power of one rune. A pack's leader is one as he
+## is, and leaves what a champion leaves. No crowds (horde.gd lay).
 static func champions(main, mdata: Dictionary) -> void:
 	var rng := _dice(main, "champions")
 	var n: int = main.PortalRun.level_of(main)
@@ -237,20 +240,19 @@ static func champions(main, mdata: Dictionary) -> void:
 				m["r"] = float(m["r"]) * 1.1
 				continue
 			m["rarity"] = WARPED
-			for q in [["life", "life"], ["maxLife", "life"], ["dmgMin", "dmg"], ["dmgMax", "dmg"], ["r", "r"], ["xp", "xp"]]:
+			for q in [["life", "life"], ["maxLife", "life"], ["r", "r"], ["xp", "xp"]]:
 				m[q[0]] = float(m[q[0]]) * float(CHAMP[q[1]])
-			main.PortalRun._reword(m, SV.draw_words(pool, main.PortalRun.guard_words(n), rng), SV)
+			main.PortalRun._reword(m, SV.draw_words(pool, 1, rng), SV)
 			m["half"] = []
 	mdata["monsters"] = (mdata["monsters"] as Array).filter(func(m): return not gone.has(int(m["id"])))
 
 
 ## MORE OF THEM ALONG THE WAY TO THE BOSS, for the crowds that do not come: PACKS packs of PACK, one after another, each one like a champion the floor has.
-const PACKS := 14
+const PACKS := 30
 const PACK := 5
 
 
-static func more_champions(main, mdata: Dictionary) -> int:
-	var monsters = main._monsters
+static func more_champions(main, monsters, mdata: Dictionary) -> int:
 	var way := road(monsters, main.map)
 	var like: Array = (mdata["monsters"] as Array).filter(func(m): return str(m.get("rarity", "")) == WARPED and int(m.get("packId", -1)) >= 0 and m.get("row") == null \
 		and not (m.get("a1") is Dictionary and (int(m["a1"].get("bed", 0)) != 0 or m["a1"].get("partner") != null)))
@@ -260,7 +262,7 @@ static func more_champions(main, mdata: Dictionary) -> int:
 	var taken := {}
 	for m in monsters.list:
 		taken[Vector2i((m.world / CELL).floor())] = m.world
-	var boss := _boss_at(main)
+	var boss: Vector2 = Folk._boss(monsters)
 	var n := 0
 	for k in PACKS:
 		var c: Vector2 = way[int(lerpf(18.0, way.size() - 14.0, (k + 0.5) / PACKS))]
@@ -282,7 +284,7 @@ static func more_champions(main, mdata: Dictionary) -> int:
 
 const WARPED := "warped"
 ## (loot.gd on_kill) What one of them leaves: gear so often, against a plain enemy's 4 in 100.
-const GEAR := 0.16
+const GEAR := 0.08
 
 
 # --- SWARM ---
