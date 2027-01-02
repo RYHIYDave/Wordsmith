@@ -35,4 +35,4 @@ Weapons, his taps: “Rookery (our pick), Black Flock (our pick), Old Guard, One
 - CARRION CALL (scythe): Every 3rd Reap sends a raven to the strongest enemy within 9m: for 6 seconds all your skeletons attack that enemy by themselves.
 - FEATHER MANTLE (armor): Every 12 seconds, a blow for more than 15% of your life scatters you into ravens instead: no damage, and you stand 4m away.
 - GRAVEDIGGER'S BOOTS (boots): Your roll leaves an open grave for 5 seconds; every enemy that dies within 3m of the grave rises as 2 skeletons.
-- MAGPIE RING (ring): When a skeleton falls apart or bursts, a raven flies out of the bones and brings you 2% of your maximum life.
+- MAGPIE RING (ring), changed by him after his tap (“Probably want magpie ring to be a barrier related unique”): When a skeleton falls apart or bursts, a raven flies out of the bones and brings you 3% of your maximum life as Barrier for 5 seconds. It heals nothing. (The 3% may be tuned; the Barrier is the game's own, as with Scorched Coat, and adds up to at most what the game allows.)
