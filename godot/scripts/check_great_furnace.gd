@@ -1,4 +1,4 @@
-## THE GREAT FURNACE, IN THE RUNNING GAME (`--only=greatfurnace --greatfurnace=1 --shots=<dir> --phone=1266x585 --touch=1`, WS_LEVEL=3 WS_CARD=furnace WS_LAYING=floor3v4_n1):
+## THE GREAT FURNACE, IN THE RUNNING GAME (`--only=greatfurnace --shots=<dir> --phone=1266x585 --touch=1`, WS_LEVEL=3 WS_CARD=furnace WS_LAYING=floor3v4_n1):
 ##   `--what=places --at=x,y;x,y`   each place as he comes to it, nobody else about; bare (no letters, no buttons); the most draw calls, a frame's time
 ##   `--what=blow --him=u,w --to=a,b --pose=spin --t=1.6`   him in his hall (u from the furnace's middle along it, w out from it) in the middle of a blow, the hero (a, b) from him
 ##   `--what=walk`                 on foot from the level's start to his hall, nobody else about: how long, whether he sticks anywhere; `--peek=` pictures on the way;

@@ -284,15 +284,6 @@ export function chutes(q: Where): void {
   hot(q, 2, 2.1, 1.6, 0.88);
   X.crumbs(q.F, q.W * 0.5, q.H * 0.45, 2.4, q.seed + 21, 0.05, 0.6);
 }
-/** THE LONG FIRE: a bed of coals the whole length of the room, a way of iron over it in the middle. */
-export function longFire(q: Where, c: { alongX: boolean; row: number; open0: number; open1: number; bridge: number }): void {
-  q.floor(1, 0.05);
-  const F = c.alongX ? q.F : q.B, o = c.alongX ? q.r.x : q.r.y, w = c.row - (c.alongX ? q.r.y : q.r.x) + 1;
-  X.trough(F, c.open0 - o, c.bridge - o, w, q.seed, 1, { r: 1.7, half: 1, high: 0.4 }); X.trough(F, c.bridge + 1 - o, c.open1 - o, w, q.seed + 50, 1, { r: 1.7, half: 1, high: 0.4 });
-  put(F, (u, v, z) => { const g = u - (c.bridge - o); return mx(-g + 0.02, g - 0.98, ab(v - w) - 1.15, z - 0.06); }, IRON, [c.bridge - o, w - 1.2, 0, c.bridge - o + 1, w + 1.2, 0.07], { v: (u, v) => (ab(((v / 0.24 + 400.5) % 1) - 0.5) < 0.12 ? -0.9 : 0.5) + 0 * u });
-  ovenIn(q, 4, 7, { half: 0.9 });
-  hot(q, 1, 1.4, 0.9, 0.95);
-}
 /** THE BELLOWS' ROOM: a pair of them, one either side of a mouth, that heave by turns; every coal of the room answers. */
 export function bellowsRoom(q: Where): void {
   q.floor(1, 0.1);
@@ -347,18 +338,6 @@ export function waterTank(q: Where): void {
   bed(q, 6, 0.8);
   hot(q, 1, 1.8, 1.2, 0.75); loaded(q, 1, 0.8);
 }
-/** THE CHIMNEY'S FOOT: brick, round, four men could not reach about it; iron hoops; a mouth beside it. */
-export function chimneyFoot(q: Where): void {
-  q.floor(0, 0.45);
-  const s = spot(q, 5, 5);
-  if (s) {
-    const cu = s[0] + 2.5, cw = s[1] + 2.5, R = 2.05, top = s[0] < 1.5 || s[1] < 1.5 ? 5.2 : 2.5, at = (z: number): number => R * (z < 0.5 ? 1.16 : 1.04 - z * 0.03);
-    put(q.F, (u, w, z) => { const r = Math.hypot(u - cu, w - cw); return mn(mx(r - at(z), z - top, -mx(r - R * 0.7, top - 1.3 - z)), mx(r - at(z) - 0.09, mn(ab(z - 1.3), ab(z - 2.4), ab(z - 3.9)) - 0.08, z - top)) * 0.93; }, (_u, _w, z) => (mn(ab(z - 1.3), ab(z - 2.4), ab(z - 3.9)) < 0.085 ? IRON : BRICK), [cu - 2.5, cw - 2.5, 0, cu + 2.5, cw + 2.5, top], { stand: true, d: cu + cw, v: (u, w, z) => { const h = 0.265, n = Math.floor(z / h), l = 0.6, a = (Math.atan2(w - cw, u - cu) + 7) * R / l + (n & 1) * 0.5, i = Math.floor(a), f = (a - i) * l; return (h2(i, n, q.seed) - 0.5) * 0.7 - (mn(f, l - f) < 0.03 || (z % h) < 0.03 ? 0.8 : 0) - (z > top - 0.3 ? 0.4 : 0) - (Math.hypot(u - cu, w - cw) < R * 0.72 ? 2.4 : 0); } });
-    q.take(q.F, s[0] + 0.3, s[1] + 0.3, s[0] + 4.7, s[1] + 4.7);
-  }
-  ovenIn(q, 3, 8.5);
-  hot(q, 3, 2, 1.4, 0.8);
-}
 /** WHERE TUBS ARE MENDED: wheels in stacks, an anvil on its block, a furnace door off its hinges against the wall, two tubs with nothing in them. */
 export function mending(q: Where): void {
   q.floor(1, 0.2);
@@ -408,26 +387,5 @@ export function den(q: Where): void {
   if (w) { X.shovels(w.F, w.a + 1.5, q.seed + 2, 2, false); q.take(w.F, w.a, 0, w.a + 3.2, 1); }
   hot(q, 1, 1.5, 0.9, 0.85);
 }
-/** A small room with a chest: a stove in its wall, two heaps. */
-export function stove(q: Where): void {
-  q.floor(q.seed % 2, 0.35);
-  ovenIn(q, 3, 6.5, { half: 0.8, flue: false }) ?? ovenIn(q, 3, 6, { half: 0.6, flue: false });
-  hot(q, 2, 1.5, 1, 0.75);
-}
-/** THE ASH PIT: ash by the cartload, and a rake in it. */
-export function ashPit(q: Where): void {
-  q.floor(2, 1.2);
-  ovenIn(q, 2, 7, { heat: 0.7 });
-  hot(q, 2, 1.9, 1.2, 0.6, { ash: 0.5 });
-  corners(q, 2.1).slice(0, 3).forEach(([u, w], i) => slag(q, u, w, [2, 1.8, 1.6][i], [1.5, 1.1, 1.3][i], i));
-  const w = best(q, 1.2, 3, 2.4);
-  if (w) { X.shovels(w.F, w.a + 1.2, q.seed, 1, true); q.take(w.F, w.a, 0, w.a + 3, 1); }
-}
-/** A cell of the way's: crumbs, a heap in its corner. */
-export function cell(q: Where): void {
-  q.floor(2, 0.4);
-  hot(q, 1, 1.1, 0.7, 0.75);
-}
-void box; void capsule; void SOOT; void BONE; void COAL; void S;
 /** Which room is which, by the name its map gives it (tools/great_furnace_maps.ts). */
 export const ROOM: Record<string, (q: Where) => void> = { ash: ashYard, store: coalStore, tubs: tubYard, mouths: rowOfMouths, bellows: bellowsRoom, cages, chutes, tools: toolRoom, tank: waterTank, clinker, mending, sleepers, den };

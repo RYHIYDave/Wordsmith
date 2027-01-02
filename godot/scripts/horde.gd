@@ -74,9 +74,9 @@ const FRONT := 8
 const LARGE := {"crawler": {"most": 5, "within": 3.0, "about": 8, "else": "jungle_finback"}}
 const RINGS := [2.6, 3.8, 5.0, 6.2]
 ## (floors whose packs are many and far off the way, or fell too many: this share of the plain ones is taken off, and comes as rabble)
-const TURNED := {3: 0.9, 4: 0.9, 7: 0.6, 9: 0.85, 10: 0.7, 11: 0.6, 18: 0.6, 19: 0.9, 20: 0.9}
+const TURNED := {3: 0.7, 4: 0.9, 7: 0.6, 9: 0.85, 10: 0.7, 11: 0.6, 18: 0.6, 19: 0.9, 20: 0.9}
 ## (floors where he must fetch and open: fewer crowds; and how many times as many come in all as stand at once, where it is not WHOLE)
-const FEWER := {3: 3, 4: 4, 5: 4, 11: 4}
+const FEWER := {4: 4, 5: 4, 11: 4}
 const IN_ALL := {1: 2.0, 3: 2.0, 4: 2.2, 5: 2.2, 6: 2.7, 7: 1.7, 8: 2.2, 9: 2.1, 10: 1.8, 11: 3.7, 12: 2.6, 13: 2.4, 14: 2.2, 15: 2.1, 16: 2.2, 17: 2.4, 18: 2.5, 19: 2.4, 20: 2.1}
 ## (how hard they bite, floor by floor: set so that one who stands still in the thick of the biggest crowd has 14 seconds and more)
 const BITE := {1: 0.7, 2: 0.9, 3: 1.0, 4: 1.0, 5: 1.0, 6: 1.0, 7: 1.15, 8: 1.2, 9: 0.9, 10: 1.35, 11: 1.35, 12: 1.2, 13: 1.25, 14: 1.2, 15: 1.15, 18: 0.9, 19: 0.4}

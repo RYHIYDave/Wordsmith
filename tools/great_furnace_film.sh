@@ -8,7 +8,7 @@ RUN=${RUN:-$(mktemp -d)}
 trap 'rm -f godot/override.cfg' EXIT
 printf '[display]\nwindow/size/viewport_width=1266\nwindow/size/viewport_height=584\n' > godot/override.cfg
 export WS_LEVEL=3 WS_CARD=furnace WS_LAYING=$2
-C="--only=greatfurnace --greatfurnace=1 --bossclean=1 --barefilm=1 --shots=$RUN --phone=1266x585 --touch=1 --film=1"
+C="--only=greatfurnace --bossclean=1 --barefilm=1 --shots=$RUN --phone=1266x585 --touch=1 --film=1"
 G="timeout 1700 xvfb-run -a godot --path godot --rendering-driver opengl3 --resolution 1266x585 --fixed-fps 30 --write-movie $RUN/f.avi --"
 if [ "$1" = walk ]; then
   $G $C --what=walk "--legs=$3" --secs=$4 > "$RUN/log" 2>&1 || true

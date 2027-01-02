@@ -263,19 +263,3 @@ export function shovels(F: Frame, cu: number, seed: number, n = 2, rake = true):
   }
 }
 // --- his door ---
-/** HIS GATEWAY: two piers of riveted iron with a hood over them, and between them a sill of iron with holes in it: what stands in the way there is fire (godot draws it). */
-export function gateway(alongX: boolean, X: number, Y: number): void {
-  const L = (g: F3): F3 => (alongX ? (x, y, z) => g(x - X, y - Y, z) : (x, y, z) => g(-(y - Y), x - X, z));
-  const B = (v0: number, w0: number, z0: number, v1: number, w1: number, z1: number): number[] => (alongX ? [X + v0, Y + w0, z0, X + v1, Y + w1, z1] : [X + w0, Y - v1, z0, X + w1, Y - v0, z1]);
-  for (const s of [-1, 1]) {
-    const v0 = s * 1.88, H1 = 2.75;
-    A.add({ f: L((v, w, z) => {
-      const b = v - v0, a = mx(ab(b), ab(w)), r = z > 2.3 ? 0.36 + (z - 2.3) * 0.25 : 0.34;
-      let q = mx(a - r, (ab(b) + ab(w)) * 0.7071 - r * 1.2, z - H1);
-      q = mn(q, mx(a - 0.46, z - 0.3), mx(a - 0.4, ab(z - 1.25) - 0.09), mx(a - 0.4, ab(z - 2.2) - 0.09));
-      return mn(q, mx(rivet(b, z - 1.25, 0.24) - 0.035, a - 0.435), mx(rivet(b, z - 2.2, 0.24) - 0.035, a - 0.435)) * 0.95;
-    }), m: IRON, stand: true, d: X + Y + (alongX ? v0 : -v0), box: B(v0 - 0.5, -0.5, 0, v0 + 0.5, 0.5, H1 + 0.02) });
-  }
-  A.add({ f: L((v, w, z) => { const h = mx(ab(((v / 0.3 + 40.5) % 1) - 0.5) * 0.3 - 0.075, ab(ab(w) - 0.17) - 0.07); return mx(ab(v) - 1.55, ab(w) - 0.42, z - 0.07, -mx(h, -z - 0.05)); }), m: (x, y, z) => (z < 0.03 ? COAL : IRON), box: B(-1.55, -0.45, 0, 1.55, 0.45, 0.08) });
-}
-void box; void capsule; void oct; void ASH;
