@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cvmbwx3b57cgx"
-path="res://.godot/imported/gladiator_arena_anew-trident_tap4-0.png-877bd206ff78ea5acbde6071380f26b1.ctex"
+uid="uid://bm3bqdn1s7w2i"
+path="res://.godot/imported/gladiator_two_arena_anew-chain_tap3_catch.png-3b1a5d3019fdb7ec350ed0eecb3daf1a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/first/gladiator/gladiator_arena_anew-trident_tap4-0.png"
-dest_files=["res://.godot/imported/gladiator_arena_anew-trident_tap4-0.png-877bd206ff78ea5acbde6071380f26b1.ctex"]
+source_file="res://assets/first/gladiator/gladiator_two_arena_anew-chain_tap3_catch.png"
+dest_files=["res://.godot/imported/gladiator_two_arena_anew-chain_tap3_catch.png-3b1a5d3019fdb7ec350ed0eecb3daf1a.ctex"]
 
 [params]
 
