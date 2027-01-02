@@ -399,10 +399,11 @@ func _shots() -> void:
 
 # --- the world's list and friends: other players made up ---
 
+const Words := preload("res://scripts/words.gd")
 const WorldList := preload("res://scripts/records/world_list.gd")
 ## [name, hero, floor, the day's time in seconds, [[attack, in front, behind], three]]
 const FRIENDS := [
-	["Harrow", "ranger", 31, 388, [["Shot", ["precise", "poison"], ["swift"]], ["Volley", ["fire"], ["vast", "lightning"]], ["Trap", ["frost"], ["stilling"]]]],
+	["Harrow", "ranger", 31, 388, [["Shot", ["precise", "poison"], ["swift", "vast"]], ["Volley", ["fire"], ["vast", "lightning"]], ["Trap", ["frost"], ["stilling"]]]],
 	["Quillon", "cannoneer", 26, 0, [["Cannonball", ["fire", "heavy"], ["volatile"]], ["Barrel", ["power"], ["vast", "bleeding"]], ["Broadside", ["twin"], ["surging"]]]],
 	["YOU", "ranger", 23, 451, [["Shot", ["poison", "swift"], ["leech"]], ["Volley", ["lightning"], ["twin"]], ["Trap", ["volatile"], ["vast"]]]],
 	["Old Bramble", "necromancer", 19, 702, [["Reap", ["frost", "reaping"], ["leech", "power"]], ["Boneburst", ["poison"], ["volatile"]], ["Harvest", ["vast"], ["culling"]]]],
@@ -450,6 +451,32 @@ func _world() -> void:
 			await _read("%s, %s" % [t, w])
 			await _snap("world_%s_%s" % [t, w])
 	_page().do("heroes")
+	_page().do("world")
+	# (the player with no place yet)
+	for t in ["heroes", "daily"]:
+		WorldList.told[t + " world"].merge({"me": 0, "near": []}, true)
+		_page().do(t)
+		_page().do("world")
+		await _read("%s, world, no place yet" % t)
+	_page().do("heroes")
+	_page().do("friends")
+	_page().from = 99
+	await _read("heroes, friends, the list drawn to its end")
+	_line(_page().from == _page()._under and _page()._under > 0, "drawn no further than its end: %d of %d" % [_page().from, WorldList.told["heroes friends"]["rows"].size()])
+	# (the longest names there can be: the widest word in front and behind, twice each, on all three)
+	var ids: Array = M._hud._data["word_color"].keys().filter(func(w): return Words.data()["words"].has(w))
+	var wide := {}
+	for side in [1, 2]:
+		var by: Array = ids.map(func(w): return [S.width(Words.skill_name("charge", [w] if side == 1 else [], [w] if side == 2 else [])), w])
+		by.sort_custom(func(a, b): return a[0] > b[0])
+		wide[side] = [by[0][1], by[1][1]]
+	for e in WorldList.told["heroes friends"]["rows"]:
+		e["attacks"] = [["Shoulder Charge", wide[1], wide[2]], ["Hellfire Bolt", wide[1], wide[2]], ["Smoke Step", wide[1], wide[2]]]
+		e["floor"] = 188
+	for k in [0, 99]:
+		_page().from = k
+		await _read("heroes, friends, the longest names there are, from %d" % k)
+	await _snap("world_longest")
 	_page().do("world")
 	WorldList.told = {"heroes world": {"state": "missing", "says": "GAME CENTER IS NOT CONNECTED. THESE ARE YOUR OWN RECORDS.", "button": "CONNECT"}}
 	await _read("heroes, not connected")

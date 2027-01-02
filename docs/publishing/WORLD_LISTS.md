@@ -6,7 +6,7 @@ gotten”; asked whose servers: “Apple's and Google's own”. The picture, wit
 
 ## What the player gets
 
-- **MINE | FRIENDS | WORLD** at the right of both tabs. MINE is the page as it is now.
+- **MINE | FRIENDS | WORLD** at the right of both tabs. MINE is the page as it is now; only its first tab is called DEEPEST FLOOR in place of MY HEROES.
 - **FRIENDS, deepest floor:** each friend's hero, floor and the full names of the three attacks, as they were when that floor was beaten.
 - **WORLD, deepest floor:** the six deepest, and beside them the six around the player, with "YOUR PLACE: 4,312 OF 51,870".
 - **Daily floor:** today's times, friends or world. PLAY TODAY'S FLOOR stays beside them while it is not beaten.
