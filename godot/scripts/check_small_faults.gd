@@ -17,8 +17,8 @@ func _shot(name_: String, at: Vector2, half := Vector2(210, 150)) -> void:
 
 
 func _stand(spots: Array, at: Vector2) -> void:
-	for k in M._w_pack.size():
-		var m = M._w_pack[k]
+	for k in pack.size():
+		var m = pack[k]
 		m.held_in = false
 		m.stun_t = 0.0
 		m.speed = 0.0
@@ -27,36 +27,74 @@ func _stand(spots: Array, at: Vector2) -> void:
 		m._place()
 
 
+var pack: Array = []
+var home := Vector2.ZERO
+var face := Vector2(1, 0)
+
+
+## A place of the floor with nothing in it for five tiles, and eight skeletons who stand there.
+func _ground() -> void:
+	M.go_to(M._arg("floor") if M._arg("floor") != "" else "floor2", "down")
+	await M._wait(1.2)
+	if M.sight != null:
+		M.sight.see_all()
+	for o in M._monsters.list.duplicate():
+		M._monsters.list.erase(o)
+		o.queue_free()
+	var best := INF
+	var mid: Vector2 = h.world
+	for y in range(5, M.map.h - 5):
+		for x in range(3, M.map.w - 8):
+			var at := Vector2(x + 0.5, y + 0.5)
+			if at.distance_to(mid) >= best:
+				continue
+			var ok := true
+			for a in range(-3, 13):
+				for b in range(-6, 7):
+					if ok and not h._clear(at.x + a * 0.5, at.y + b * 0.5):
+						ok = false
+			if ok:
+				best = at.distance_to(mid)
+				home = at
+	h.world = home
+	h._place()
+	for k in 8:
+		var m = M._monsters.call_up(M._arg("foe") if M._arg("foe") != "" else "skeleton", home + Vector2(30.0 + k * 2.0, 0), 900 + k, Vector2(-1, 0))
+		if m != null:
+			m.seen = true
+			m.state = "chase"
+			m.max_life = 1e7
+			m.life = 1e7
+			pack.append(m)
+
+
 func run(main, hero, d: String) -> void:
 	M = main
 	h = hero
 	dir = d
 	var part: String = M._arg("part")
-	if not await _setup():
-		print("SMALLFAULTS WRONG: no pack")
-		return
 	M.set_class(M._arg("cls") if M._arg("cls") != "" else "mage", true)
 	M._kit_look()
+	await _ground()
 	await _wait(0.4)
-	_stats0 = h.stats.duplicate(true)
-	for m in M._w_pack:
-		m.max_life = 1e7
-		m.life = 1e7
 	h.unhurt = true
 	await call("_part_" + part)
 	print("SMALLFAULTS DONE ", part)
 
 
 func _part_steam() -> void:
-	var at: Vector2 = M._w_home + M._w_face * 2.2
-	var spots := [Vector2(0.1, 0.1), Vector2(-0.9, 0.4), Vector2(0.9, -0.5), Vector2(0.5, 1.0), Vector2(2.4, 1.1)]
-	for s in [0, 1, 2, 3]:
+	var at: Vector2 = home + face * 2.2
+	var spots := [Vector2(0.5, -0.45), Vector2(-0.1, 0.75)]
+	# (the first round is thrown away: the place is still coming in)
+	for s in [1, 0, 1, 2, 3]:
 		Melds3.STEAM = s
 		h.fx.clear()
-		_put(0, [], ["scald"])
+		# (a word in front too: only then is the new paint a hero's own, attack_kit.gd his)
+		M._w_put(h, 0, "behind", ["scald"])
+		h.loadout.put(0, "front", "frost")
 		h.wakes.list.clear()
-		h.world = M._w_home
-		h._turn(M._w_face)
+		h.world = home
+		h._turn(face)
 		_stand(spots, at)
 		seed(5)
 		h._wake(0, at, 1.0, 1.0)
@@ -65,31 +103,34 @@ func _part_steam() -> void:
 		for k in 3:
 			await _wait(0.75)
 			_stand(spots, at)
-			await _shot("steam_%d_%d" % [s, k], at, Vector2(230, 170))
+			await _shot("steam_%d_%d" % [s, k], at, Vector2(150, 115))
 	# (him in the middle of it)
 	h.world = at
 	await _wait(0.2)
-	await _shot("steam_3_him", at, Vector2(230, 170))
+	await _shot("steam_3_him", at, Vector2(150, 115))
 
 
 func _part_shock() -> void:
-	for many in [3, 8]:
+	M._w_put(h, 0, "front", ["lightning"])
+	for many in [3, 8, 88]:
+		# (88: the eight as they were)
+		load("res://scripts/fx_shock.gd").CROWD = 5 if many < 88 else 999
 		h.fx.clear()
-		var at: Vector2 = M._w_home + M._w_face * 2.6
-		var spots: Array = range(many).map(func(k): return Vector2.from_angle(k * 2.4) * (0.5 + 0.35 * sqrt(k)) * 1.3)
+		var at: Vector2 = home + face * 2.6
+		var spots: Array = range(mini(many, 8)).map(func(k): return Vector2.from_angle(k * 2.4) * (0.5 + 0.35 * sqrt(k)) * 1.3)
 		_stand(spots, at)
 		var from := []
 		var to := []
-		var n_ := mini(many, M._w_pack.size())
+		var n_ := mini(many, pack.size())
 		for k in n_:
 			for j in n_:
 				if j != k and (j + k) % 2 == 1:
-					from.append([M._w_pack[k].world.x, M._w_pack[k].world.y])
-					to.append([M._w_pack[j].world.x, M._w_pack[j].world.y])
-			M._w_pack[k].shock_dmg = 5.0
-			M._w_pack[k].shock_t = 9.0
+					from.append([pack[k].world.x, pack[k].world.y])
+					to.append([pack[j].world.x, pack[j].world.y])
+			pack[k].shock_dmg = 5.0
+			pack[k].shock_t = 9.0
 		await _wait(0.2)
-		h.fx._handle({"t": "shockBeat", "from": from, "to": to})
+		h.fx.event({"t": "shockBeat", "from": from, "to": to})
 		await M.get_tree().process_frame
 		await _shot("shock_%d" % many, at)
 		print("SMALLFAULTS shock: %d told, %d thin, %d of the kit's" % [from.size(), h.fx.shock.thin.size(), h.fx.kit.pile("lightning").leaps.size()])
@@ -97,26 +138,26 @@ func _part_shock() -> void:
 
 ## Each mark that was crossed, over one who stands: half way through its time.
 func _part_marks() -> void:
-	var at: Vector2 = M._w_home + M._w_face * 2.0
+	var at: Vector2 = home + face * 2.0
 	for q in [["tombstone", "thud", 0.5], ["duelist", "challenge", 0.35], ["duelist", "alone", 0.35], ["riposte", "wardlaid", 0.2], ["shiver", "hit", 0.28]]:
 		h.fx.clear()
 		_stand([Vector2.ZERO], at)
 		await _wait(0.2)
-		var m = M._w_pack[0]
-		h.fx._handle({"t": "meld8" if q[0] == "shiver" else "m52", "id": q[0], "what": q[1], "x": at.x, "y": at.y, "x1": at.x, "y1": at.y, "r": 1.0, "n": 1, "on": m.id, "m": m, "k": 1.0, "dur": 1.0})
+		var m = pack[0]
+		h.fx.event({"t": "meld8" if q[0] == "shiver" else "m52", "id": q[0], "what": q[1], "x": at.x, "y": at.y, "x1": at.x, "y1": at.y, "r": 1.0, "n": 1, "on": m.id, "m": m, "k": 1.0, "dur": 1.0})
 		await _wait(q[2])
 		await _shot("mark_%s_%s" % [q[0], q[1]], at, Vector2(90, 80))
 
 
 ## The red troll's slam and the green one's, as the rules mark it and as it lands.
 func _part_slam() -> void:
-	var at: Vector2 = M._w_home + M._w_face * 2.4
+	var at: Vector2 = home + face * 2.4
 	_stand([], at)
 	var m = M._monsters.call_up("brute", at, 901, Vector2(-1, 0))
 	await _wait(0.3)
 	m.speed = 0.0
 	m._cd = 1e9
-	var to: Vector2 = at - M._w_face.orthogonal() * 1.9
+	var to: Vector2 = at - face.orthogonal() * 1.9
 	M._monsters.perils.warn(to.x, to.y, 1.3, 0.5, 0.0, m)
 	for k in 6:
 		await _wait([0.3, 0.27, 0.08, 0.15, 0.3, 0.9][k])

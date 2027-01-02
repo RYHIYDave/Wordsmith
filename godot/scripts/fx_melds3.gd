@@ -62,7 +62,7 @@ const VEIL := Vector2(112, 100)
 const VEIL_FRAMES := 20
 const VEIL_KINDS := 3
 ## (how many over a small patch and a large one, a tile's breadth of reach; how solid)
-const STEAMS := [[], [1, 2.0, 0.6], [2, 3.0, 0.85], [2, 4.5, 1.0]]
+const STEAMS := [[], [2, 2.0, 0.6], [3, 3.0, 0.85], [5, 4.5, 1.0]]
 static var _veils: Texture2D = null
 
 var fx
@@ -1709,6 +1709,25 @@ func _fog(c, z: Dictionary, t: float, cols: PackedColorArray, n: int, size: floa
 	_alpha(1.0)
 
 
+## Every steam that lies, and no other look of these; the small ones of a shot's way share one between those near each other.
+func _steams(c) -> void:
+	if c == null or view.is_empty():
+		return
+	var H: Dictionary = view["hero"]
+	var him := Vector2(R(_wx(H["x"], H["y"])), R(_wy(H["x"], H["y"])))
+	var had: Array = []
+	for z: Dictionary in view["zones"]:
+		if look_of(z) != "boil":
+			continue
+		var at := Vector2(z["x"], z["y"])
+		var small: bool = float(z["r"]) < 1.2
+		if small:
+			if had.any(func(p): return absf(p.x - at.x) < 1.3 and absf(p.y - at.y) < 1.3):
+				continue
+			had.append(at)
+		_steam(c, z, clock, small, him)
+
+
 ## Scald's steam anew: veils of it stand over the patch, the farthest first, each at a place of its own in its round; thin where he stands, so that the player never loses him.
 func _steam(c, z: Dictionary, t: float, small: bool, him: Vector2) -> void:
 	if c == null:
@@ -1719,19 +1738,20 @@ func _steam(c, z: Dictionary, t: float, small: bool, him: Vector2) -> void:
 	var seed: int = shape_of(z)["seed"]
 	var zr: float = z["r"]
 	var left: float = z["dur"] - z["t"]
-	var k := minf(1.0, float(z["t"]) / 0.5) * clampf(left / 0.9, 0.0, 1.0)
+	var k := minf(1.0, float(z["t"]) / 0.4) * clampf(left / 0.9, 0.0, 1.0)
 	var n: int = how[0] if small else maxi(3, int(R(float(how[1]) * zr)))
 	var a0 := _h(seed, 31) * TAU
 	var on: Array = []
 	for i in n:
 		var a := a0 + i * 2.39996
 		var d := zr * 0.72 * sqrt((i + 0.35) / n)
-		on.append([R(_wx(z["x"] + cos(a) * d, z["y"] + sin(a) * d)), R(_wy(z["x"] + cos(a) * d, z["y"] + sin(a) * d)), i])
+		# (the picture's own dots, two to one of the game's)
+		on.append([R(_wx(z["x"] + cos(a) * d, z["y"] + sin(a) * d) * 2.0), R(_wy(z["x"] + cos(a) * d, z["y"] + sin(a) * d) * 2.0), i])
 	on.sort_custom(func(p, q): return p[1] < q[1])
 	for o: Array in on:
 		var i: int = o[2]
 		var f := int((t * (0.42 + 0.1 * _h(i, seed, 3)) + _h(i, seed, 4)) * VEIL_FRAMES) % VEIL_FRAMES
-		var near := Vector2((o[0] - him.x), (o[1] - him.y) * 1.6).length()
+		var near := Vector2((o[0] - him.x * 2.0), (o[1] - him.y * 2.0) * 1.6).length()
 		var al: float = k * float(how[2]) * lerpf(0.4, 1.0, smoothstep(18.0, 46.0, near))
 		var w := VEIL.x if (i + seed) % 2 == 0 else -VEIL.x
 		c.draw_texture_rect_region(_veils, Rect2(o[0] - VEIL.x * 0.5, o[1] - VEIL.y + 8.0, w, VEIL.y), Rect2(f * VEIL.x, ((i + seed) % VEIL_KINDS) * VEIL.y, VEIL.x, VEIL.y), Color(1, 1, 1, al))
@@ -2817,6 +2837,9 @@ var cost_paint := 0
 func paint(c, layer: int) -> void:
 	# (made of the meld's own stuff: attack_kit.gd)
 	if fx.kit.ON and fx.kit.his():
+		# (but Scald's steam: the kit has none that lies, and so the ground that hides him was not seen)
+		if layer == 1 and STEAM > 0:
+			_steams(c)
 		return
 	var t0 := Time.get_ticks_usec() if fx.timing else 0
 	if layer == 0:
