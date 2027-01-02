@@ -24,3 +24,7 @@ CHANGED BESIDE THE CHAIN, and nothing else of her: the haft is turned a little i
 
 WEAK: as the bow goes over from one side to the other the chain is straight for a picture. In the roll the iron goes far in one picture (54 dots more or less than in the one before; 32 before). After the first blow, from the front
 right, five pictures (25 to 29) show less than a third of the iron; it was about ten. In town she hardly swings it.
+
+CHECKS (floor 4 and 6): `--only=firstcheck` 10 of 10. Her fingers (`heroes6 --part=hands`) 6 lines, 0 wrong; the picture each blow lands in (`--part=hits`) 6 lines, 0 wrong. `settle` gives way: 0 wrong. Every move seen once
+(`firsttry`), town too: nothing missing, no script error. Each of the four flails shows its own head. 6.4 to 6.6 MB held while she is worn, 21 after every move in a row; 10.6 MB on the disk a head.
+Not from this work, and the same on the base: struck, she shows her stand and not her two struck moves. Not checked: a packed copy, a phone.

@@ -347,7 +347,7 @@ func _tries(s: String) -> void:
 	for q in [["Iron Flail", 0], ["Steel Flail", 0], ["War Flail", 1], ["Steel Flail", 3]]:
 		h.uniques.loot.gear["mainhand"] = {"base": q[0], "rarity": q[1]}
 		if h.alive:
-			h.first._carried()
+			h.first.as_worn()
 		print("TRIED head %s, rarity %d: %s" % [q[0], q[1], h.first.file.d["sheets"][0]])
 	h.uniques.loot.gear["mainhand"] = was
 
