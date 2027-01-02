@@ -68,7 +68,7 @@ static func kit_of(c: String, was: String) -> String:
 
 
 ## And his big move's (aimed.gd), by its key there: [whose, the script]; "" it is the old one.
-const BIG := {"warrior_axe": ["warrior", "axe_cyclone"], "spellslinger": ["spellslinger", "spellslinger_dance"]}
+const BIG := {"warrior_axe": ["warrior", "axe_cyclone"], "spellslinger": ["spellslinger", "spellslinger_big"]}
 
 
 static func big_of(key: String) -> String:
@@ -104,6 +104,8 @@ class File extends RefCounted:
 	var _hand := {}
 	var _used := {}
 	var _cut := {}
+	## (the sheets of pieces he is laid together from before he is shown, tools/first/bake.ts `apart`: held as plain numbers, `image`, and never as a picture)
+	var apart: Array = []
 
 	func _init(at: String, name: String) -> void:
 		_dir = at
@@ -115,6 +117,7 @@ class File extends RefCounted:
 		lists = d["lists"]
 		hot = (d["hot"] if d.has("hot") else range(d["sheets"].size())).map(func(k): return int(k))
 		menu = d.get("menu", []).map(func(k): return int(k))
+		apart = d.get("apart", []).map(func(k): return int(k))
 		# (packed, the list stands at the head of each of his sheets: ink.gd Loader)
 		var at_ := Ink.path("%s/%s" % [at, d["sheets"][0]])
 		if at_.ends_with(".ink"):
@@ -159,12 +162,26 @@ class File extends RefCounted:
 				loads.append([str(d["sheets"][k]), _warm and not hot.has(k), (Time.get_ticks_usec() - t0) / 1000.0, s.get_width() * s.get_height() / 1048576.0])
 		return _hand[k]
 
+	## Sheet `k` of pieces, as numbers, each the place of its colour in `cols`.
+	func image(k: int) -> Image:
+		_used[k] = Time.get_ticks_msec()
+		if not _hand.has(k):
+			var t0 := Time.get_ticks_usec()
+			var at := "%s/%s" % [_dir, d["sheets"][k]]
+			var img: Image = Ink.Loader.numbers(Ink.path(at)) if Ink.path(at).ends_with(".ink") else _sheet(at).get_image()
+			if img.get_format() != Image.FORMAT_L8:
+				img.convert(Image.FORMAT_L8)
+			_hand[k] = img
+			if loads != null:
+				loads.append([str(d["sheets"][k]), _warm and not hot.has(k), (Time.get_ticks_usec() - t0) / 1000.0, img.get_width() * img.get_height() / 1048576.0])
+		return _hand[k]
+
 	## Every picture of his in these colours (a list in the order of `cols`; null: his own again), those in hand and those still to come: the pair of blades he carries, the dark of one nobody sees.
 	var _dress: Texture2D = null
 	func dress(to: Texture2D) -> void:
 		_dress = to
 		for k in _hand:
-			if not menu.has(k):
+			if not menu.has(k) and not apart.has(k):
 				_hand[k].set_meta(&"ink_list", to if to != null else _kept)
 
 	## Where colour number `i` of `inks` stands in the list his sheets in hand are read by (-1: no dot has it).
@@ -181,7 +198,10 @@ class File extends RefCounted:
 		if not _warm:
 			_warm = true
 			for k in hot:
-				sheet(k)
+				if apart.has(k):
+					image(k)
+				else:
+					sheet(k)
 
 	## What nobody has looked at for a while let go.
 	func tidy(now: int) -> void:

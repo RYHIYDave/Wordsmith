@@ -35,6 +35,10 @@ func _round(on: bool, room: Vector2) -> Dictionary:
 	h.talents_changed()
 	h.arm()
 	M._kit_look()
+	# (one who reloads begins each round loaded, else his reload falls into the second)
+	if h.kit != null and "loaded" in h.kit and h.kit.has_method("most"):
+		h.kit.reload_t = 0.0
+		h.kit.loaded = h.kit.most()
 	for m in M._monsters.list.duplicate():
 		if is_instance_valid(m):
 			M._monsters.list.erase(m)

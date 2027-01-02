@@ -78,6 +78,15 @@ class Loader extends ResourceFormatLoader:
 	func _exists(p: String) -> bool:
 		return FileAccess.file_exists(p)
 
+	## The sheet `p` as its dots' numbers alone, no picture of it made (first/first.gd File `image`); null: there is none.
+	static func numbers(p: String) -> Image:
+		var it := Loader.new()
+		it._bare = true
+		var got = it._load(p, p, false, 0)
+		return got if got is Image else null
+
+	var _bare := false
+
 	func _load(p: String, _original: String, _sub: bool, _cache: int) -> Variant:
 		var b := FileAccess.get_file_as_bytes(p)
 		if b.size() < 52 or b.slice(0, 4).get_string_from_ascii() != "WSK3":
@@ -103,7 +112,10 @@ class Loader extends ResourceFormatLoader:
 			dots = b.slice(at).decompress(w * h * each, FileAccess.COMPRESSION_ZSTD)
 		if dots.size() != w * h * each:
 			return ERR_FILE_CORRUPT
-		var tex := ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_LA8 if each == 2 else Image.FORMAT_L8, dots))
+		var img_ := Image.create_from_data(w, h, false, Image.FORMAT_LA8 if each == 2 else Image.FORMAT_L8, dots)
+		if _bare:
+			return img_
+		var tex := ImageTexture.create_from_image(img_)
 		tex.set_meta(&"ink_list", list_of(b.slice(36, 52).hex_encode(), b.slice(52, at)))
 		return tex
 

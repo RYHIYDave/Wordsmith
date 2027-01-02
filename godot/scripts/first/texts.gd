@@ -22,6 +22,9 @@ const TALENTS := {
 		"bigskewer": "Your Lunge carries the first enemy hit on your sword to where you stop, then pulls free: the carried enemy takes 150% more damage, and enemies within 1.5m take 150% damage. Does not carry Bosses.",
 		"headlong": "Each kill reduces Axe Cyclone's cooldown by 1 second.",
 	},
+	"spellslinger": {
+		"sssixth": "Your last shot before you reload deals 300% damage instead of 200%.",
+	},
 }
 const UNIQUES := {
 	"warrior": {
@@ -32,6 +35,7 @@ const UNIQUES := {
 ## What a move of one of the six (heroes/six.gd OF) is now: what is another in its line of that table.
 const SKILLS := {
 	"spellslinger": {
+		"ssshot": {"desc": "Shoot one enemy for 80% damage. Your 6th shot fires both wands for 200% damage. Then you reload for 1.5 seconds, and a ring bursts within 2.5m for 90% damage."},
 		"ssdance": {"dmg": 0.36, "desc": "Hold up to 3 seconds: you dance where your thumb leads and fire 10 shots a second at enemies within 6m, for 36% damage each. Nothing can grab or push you. You end reloaded."},
 	},
 }

@@ -20,16 +20,22 @@ export const GF_SIDES = ['front', 'toward', 'frontL', 'sideL', 'backL', 'away', 
 export type GfSide = (typeof GF_SIDES)[number];
 export const GF_SPIN: Readonly<Record<GfSide, number>> = { front: 0, toward: -45, frontL: -90, sideL: -135, backL: 180, away: 135, back: 90, side: 45 };
 
-/** A WAND, along its barrel from over the middle of the fist: how far the barrel lies over the fist, its hammer's end behind, its mouth before; how low the grip ends. */
-export const GF_WAND = { over: 3.6, back: -4.6, mouth: 25, butt: -6.2 } as const;
-export interface Wand { /** the middle of the fist */ hand: V3; /** the way its barrel looks, its upper side, its left */ way: V3; up: V3; left: V3; /** the barrel's line over the fist, and its mouth: where the light comes out */ over: V3; mouth: V3 }
+/** A WAND (1 January 2027; the owner: “his wands are a little too close to guns”): one grown piece of bone that lies THROUGH his fist, its knobbed joint behind the hand, in one gentle curve of
+ * 20 degrees from there to its point, which looks where his arm looks. `wandAt(x)`: how high it lies over the line of his arm, and how steeply it goes (degrees), `x` dots ahead of the middle of his fist. */
+export const GF_WAND = { back: -11, point: 32, bend: 13, lift: 4, /** the front half curves on, from `from` dots ahead of the fist: so many degrees more at the point */ more: 22, from: 6 } as const;
+export function wandAt(x: number): { z: number; tilt: number } {
+  const G = GF_WAND, D = Math.PI / 180, at = Math.max(G.back, Math.min(G.point + 4, x)), L = G.point - G.back, u = (at - G.back) / L, b = Math.tan(G.lift * D), rise = (v: number): number => G.bend * D * L * (v - (v * v) / 2) + b * L * v;
+  const M = G.point - G.from, v = Math.max(0, (at - G.from) / M);
+  return { z: rise(u) - rise(-G.back / L) - 0.2 - (G.more * D * M * v * v) / 2, tilt: G.lift + G.bend * (1 - u) - G.more * v };
+}
+export interface Wand { /** the middle of the fist */ hand: V3; /** the way it looks, its upper side, its left */ way: V3; up: V3; left: V3; /** the line of it in the fist, and its point: where the light comes out */ over: V3; mouth: V3 }
 type Aim = Pick<Bones, 'wAz' | 'wEl' | 'wRoll' | 'pAz' | 'pEl' | 'draw'>;
 /** Where his two wands are, and their mouths. */
 export function wandsOf(s: Skeleton, q: Aim): { r: Wand; l: Wand } {
   const one = (hand: V3, az: number, el: number, roll: number): Wand => {
     const way = heading(az, el), flat = sub([0, 0, 1], mul(way, way[2]));
-    const up = about(norm(flat, heading(az, el - 90)), way, roll), left = cross(up, way), over = add(hand, mul(up, GF_WAND.over));
-    return { hand, way, up, left, over, mouth: add(over, mul(way, GF_WAND.mouth)) };
+    const up = about(norm(flat, heading(az, el - 90)), way, roll), left = cross(up, way), over = hand;
+    return { hand, way, up, left, over, mouth: add(add(hand, mul(way, GF_WAND.point)), mul(up, wandAt(GF_WAND.point).z)) };
   };
   return { r: one(s.handR, q.wAz, q.wEl, q.wRoll), l: one(s.handL, q.pAz, q.pEl, q.draw) };
 }

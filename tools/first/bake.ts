@@ -47,6 +47,8 @@ export interface FirstList {
   /** The way of what he strikes with, from the picture `at[0] - 1` to `at[1]`, in his room: its root, its tip, the middle of his chest. A word laid on the blow (fire, ice) goes along it. */
   path?: { at: readonly [number, number]; of: (f: number) => { root: V3; tip: V3; mid: V3 } };
   steady?: number;
+  /** Pieces of him the game lays together itself before it shows him: on sheets of their own, held as plain numbers and never as a picture (first.gd File `image`). */
+  apart?: boolean;
   /** Seen from one side only, the same wherever he faces (on his card, in the bag; a thing in the air): painted once. */
   one?: WuSide;
   room?: (i: number) => Room;
@@ -185,7 +187,8 @@ async function main(): Promise<void> {
     const sides = got.has(n) ? SIDES.map((s) => got.get(n)![s]) : (JSON.parse(zlib.gunzipSync(fs.readFileSync(fileOf(n))).toString()) as (Omit<Cut, 'd'> & { d: string })[][]).map((s) => s.map((c) => ({ ...c, d: new Uint8Array(Buffer.from(c.d, 'base64')) })));
     const mine: number[] = [];
     // (a picture two moves share lies on the first one's shelf; but never on the menus')
-    const told = sides.map((s, k) => s.map((c) => { if (!c.w) return -1; const put = shelf(n, H.lists[n].one ? 0 : k, H.hot), key = `${put === 'menu' ? 'menu ' : ''}${c.key}`; let i = where.get(key); if (i === undefined) { i = all.push(c) - 1; on.push(put); where.set(key, i); mine.push(i); } return i; })), many = H.lists[n].n;
+    // (pieces lie on sheets of their own, what lies over him with the others: that is shown as it is)
+    const many = H.lists[n].n, told = sides.map((s, k) => s.map((c, j) => { if (!c.w) return -1; const own = shelf(n, H.lists[n].one ? 0 : k, H.hot), bits = H.lists[n].apart && j < many, put = bits ? (own.startsWith('hot') ? own.replace('hot', 'hot apart') : `apart ${own}`) : own, key = `${put === 'menu' ? 'menu ' : bits ? 'apart ' : ''}${c.key}`; let i = where.get(key); if (i === undefined) { i = all.push(c) - 1; on.push(put); where.set(key, i); mine.push(i); } return i; }));
     sides.forEach((s, k) => { const cutOff = s.flatMap((c, i) => (c.off ? [i < many ? `${i}` : `${i - many} (over him)`] : [])); if (cutOff.length) console.log(`CUT OFF AT THE EDGE OF ITS CANVAS: ${n} from ${SIDES[k]}, pictures ${cutOff.join(', ')}`); });
     at[n] = told.map((s) => s.slice(0, many));
     if (told.some((s) => s.slice(many).some((i) => i >= 0))) over[n] = told.map((s) => s.slice(many));
@@ -247,7 +250,7 @@ async function main(): Promise<void> {
     const { n: many, fps, hit, stride, blow, room, path: way } = H.lists[n], places = way ? Array.from({ length: (way.at[1] - way.at[0] + 1) * 8 + 1 }, (_, k) => way.of(way.at[0] - 1 + k / 8)).flatMap((q) => [...q.root, ...q.tip, ...q.mid]) : [], rooms = room ? Array.from({ length: many }, (_, i) => room(i)) : [], keys = [...new Set(rooms.flatMap((r) => Object.keys(r)))];
     return [n, { n: many, fps: fps ?? 30, ...(hit === undefined ? {} : { hit }), ...(stride === undefined ? {} : { stride }), ...(blow ? { blow } : {}), at: at[n], ...(over[n] ? { over: over[n] } : {}), ...(eyes[n] ? { eyes: eyes[n] } : {}), ...(way ? { path: { sub: 8, at: way.at, p: places.map(round) } } : {}), ...(keys.length ? { room: Object.fromEntries(keys.map((k) => [k, rooms.map((r) => round(r[k]))])) } : {}) }];
   }));
-  const json = JSON.stringify({ hero: H.hero, tall: H.tall, ...(H.reach ? { reach: H.reach } : {}), sheets: sheets.map((_, i) => `${hero}-${i}.png`), hot: sheets.flatMap((s, i) => (rank(s.on) === 0 ? [i] : [])), menu: sheets.flatMap((s, i) => (rank(s.on) === 2 ? [i] : [])), inks: ['#00000000', ...cols.map(hex)], ...(shine.size ? { over_inks: [...shine].sort((a, b) => light(b) - light(a)).map((c) => num.get(c) ?? 0) } : {}), frames, lists, ...(H.cloth ? { cloth: H.cloth } : {}), ...(H.more ? { more: H.more } : {}) });
+  const json = JSON.stringify({ hero: H.hero, tall: H.tall, ...(H.reach ? { reach: H.reach } : {}), sheets: sheets.map((_, i) => `${hero}-${i}.png`), hot: sheets.flatMap((s, i) => (rank(s.on) === 0 ? [i] : [])), menu: sheets.flatMap((s, i) => (rank(s.on) === 2 ? [i] : [])), ...(names.some((n) => H.lists[n].apart) ? { apart: sheets.flatMap((s, i) => (/^(hot )?apart /.test(s.on) ? [i] : [])) } : {}), inks: ['#00000000', ...cols.map(hex)], ...(shine.size ? { over_inks: [...shine].sort((a, b) => light(b) - light(a)).map((c) => num.get(c) ?? 0) } : {}), frames, lists, ...(H.cloth ? { cloth: H.cloth } : {}), ...(H.more ? { more: H.more } : {}) });
   fs.writeFileSync(path.join(to, `${hero}.json`), json);
   const dots = (which: (s: { on: string; w: number; h: number }) => boolean): string => (sheets.filter(which).reduce((a, s) => a + s.w * s.h, 0) / 1048576).toFixed(1), widest = Math.max(...sheets.filter((s) => rank(s.on) === 1).map((s) => s.w * s.h)) / 1048576;
   console.log(`${hero}: ${names.map((n) => `${n} ${H.lists[n].n}`).join(', ')}; painted now ${todo.length ? todo.join(', ') : 'nothing'}`);

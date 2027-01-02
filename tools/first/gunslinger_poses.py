@@ -10,6 +10,11 @@ def row(spec,k,box):
     subprocess.run(['npx','tsx','tools/first/gunslinger_sheet.ts',f,str(k),'front',spec],cwd=R,env={**os.environ,'BOX':box},check=True,stdout=subprocess.DEVNULL); return Image.open(f).convert('RGB')
 def rows(specs,k,box):
     with ThreadPoolExecutor(4) as p: return list(p.map(lambda s: row(s,k,box),specs))
+def onrun(specs):
+    out=[]
+    for n,q in enumerate(specs):
+        f=f'{T}/on{n}.png'; subprocess.run(['npx','tsx','tools/first/gunslinger_onrun_sheet.ts',f,'2',q],cwd=R,check=True,stdout=subprocess.DEVNULL); out.append(Image.open(f).convert('RGB'))
+    return side(*out)
 foot=json.load(open(OLD+'foot.json'))
 def old(name,k,box):
     w,h,l,u=map(int,box.split(',')); im=Image.new('RGB',(w,h),BG); p=Image.open(OLD+name+'.png').convert('RGBA'); a=foot.get(name) or foot.get(name+'.png'); ax,ay=(a['ax'],a['ay']) if isinstance(a,dict) else a[:2]
@@ -31,8 +36,8 @@ page('poses_1_arms',2048,[('STANDING: before, NOW, before, NOW',pair('stand',n[:
 card=lambda t: open(R+f'/docs/art/attacks/gunslinger_first/CARD_BODY.txt').read().count('1 of 1 pass') and 'force card: 1 of 1 pass (a shot: NEW kind, its sizes set the bar)'
 B='132,118,62,100'
 def taps(a): return [(f'QUICKDRAW {i}: {w}.   {card(i)}',side(*rows([f'tap{i}:{f}@front',f'tap{i}:{h}@back'],3,B))) for i,w,f,h in a]
-page('poses_2_quickdraw',1980,taps([(1,'the duellist, side on','5,6,8,15',6),(2,'leaned back, the other wand still high','5,6,8,15',6),(3,'low and long, one line','5,6,8,15',6)]),'QUICKDRAW, shots 1 to 3: drawn, SHOT, kick, after it; the shot from behind')
-page('poses_3_quickdraw',1980,taps([(4,'in step, unhurried','5,6,8,15',6),(5,'down on one knee','5,6,8,15',6),(6,'both together, and it blows him back','7,8,11,18',8)]),'QUICKDRAW, shots 4 to 6')
-page('poses_4_reload_scattershot',1980,[('RELOAD: flicked down, whirled, caught, full',side(*rows(['reload:4,14,24,45@front','reload:45@back'],3,B))),('RELOAD on the run',side(*rows(['reload_run:5,16,26,45@front','reload_run:24@back'],3,B))),('SCATTERSHOT: crossed, then a shot every third picture, hands in turn; out',side(*rows(['hold:5@front','hold_on:1,4@front','hold_end:6@front','hold_on:4@back'],3,B)))],'RELOAD AND SCATTERSHOT')
+page('poses_2_quickdraw',1980,taps([(1,'the duellist, side on','6,8,10,17',8),(2,'leaned back, the other wand still high','6,8,10,17',8),(3,'low and long, one line','6,8,10,17',8)]),'QUICKDRAW, shots 1 to 3: drawn, SHOT, kick, after it; the shot from behind')
+page('poses_3_quickdraw',1980,taps([(4,'in step, unhurried','6,8,10,17',8),(5,'down on one knee','6,8,10,17',8),(6,'both together, and it blows him back','9,11,14,22',11)]),'QUICKDRAW, shots 4 to 6')
+page('poses_4_reload_scattershot',1980,[('RELOAD: flicked down, whirled, caught, full',side(*rows(['reload:4,14,24,45@front','reload:45@back'],3,B))),('SHOOTING AND RELOADING ON THE RUN: backing away; to his right; to his left; the reload',onrun(['2:top_r:sideL:0:7','3:top_l:frontL:2:5,7','1:top_both:front:0:7,9','0:top_reload:front:0:12'])),('SCATTERSHOT: crossed, then a shot every third picture, hands in turn; out',side(*rows(['hold:5@front','hold_on:1,4@front','hold_end:6@front','hold_on:4@back'],3,B)))],'RELOAD AND SCATTERSHOT')
 B='150,114,74,96'
 page('poses_5_dance',1800,[('beats 1 to 4, from the front',rows(['big_on:0,6,12,18@front'],3,B)[0]),('beats 5 to 8',rows(['big_on:24,30,36,42@front'],3,B)[0]),('beats 1 to 4, from behind',rows(['big_on:0,6,12,18@back'],3,B)[0]),('beats 5 to 8, from behind',rows(['big_on:24,30,36,42@back'],3,B)[0])],'THE DANCE: a beat every sixth picture, both wands go off on it; the game turns him so that they point at somebody')
