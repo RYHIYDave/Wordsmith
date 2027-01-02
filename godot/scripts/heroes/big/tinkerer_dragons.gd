@@ -410,6 +410,8 @@ func _goes_up(q: Dictionary) -> void:
 		let_out[int(q["b"])] = true
 		_shot_n += 1
 		h.kick(0.9)
+		if h.first != null and h.first.has_method("knocked"):
+			h.first.knocked()
 		# (from the fourth on each a little softer, the last one full again)
 		if _has("drake_go"):
 			var of := int((q["knot"] as Dictionary).get("n", 1))

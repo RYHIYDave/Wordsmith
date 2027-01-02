@@ -280,7 +280,7 @@ function bombAt(f: Form, name: string, c: V3, r: number, up: V3, lit: boolean): 
 
 /** ONE OF HER TURRETS FOLDED UP, as the game has it on the floor (tinkerer_roller_turrets.png `open:0`): a round of dark blue iron, a pale ball in it within a cream band, a cap of lighter blue, one cyan eye low in front,
  *  its iron legs shut against it. `r`: from its middle to its side. `look`: the way its eye faces. */
-export const TURRET = 9;
+export const TURRET = 10.2;
 const HULL = tones('#141238', '#232460', '#34408c', '#5068b4', '#7c9cdc', '#b0d0f8'), CREAM = tones('#6c6484', '#a8a0b0', '#e4dcd0', '#fcf8e8', '#ffffff');
 const hull: Stuff = { tones: HULL, shade: metal(1.5, 2.2, 1), rim: 0.8, under: 0.7, whole: 4 }, cap: Stuff = { ...hull, shade: metal(3, 1.6, 2.4) }, ball: Stuff = { tones: IRON, shade: metal(2, 2.1, 1.2), rim: 0.5, under: 0.6, whole: 4 }, cream: Stuff = { tones: CREAM, shade: cloth(2.4, 1.4, 1.5), rim: 0, whole: 2, bold: 1.3 };
 function turretAt(f: Form, c: V3, up: V3, look: V3, r = TURRET): void {

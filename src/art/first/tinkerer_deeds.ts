@@ -150,8 +150,8 @@ export const STRIDE = (154 * RUN) / 39.19, RUN_N = 14;
 const runNums = (k: number): Num => { const q = HELD.run(((k % 1) + 1) % 1); return numsOf(q, solve(B, q as Posed)); };
 const between = (a: Num, b: Num, k: number): Num => Object.fromEntries(F.map((f) => [f, a[f] * (1 - k) + b[f] * k])) as Num;
 /** The fling as she runs, `to` the way she goes, the run at `k0` as it begins; it comes out of her run and goes back into it. */
-const runFling = (to: number, k0: number): Deed => { const c = even(curve([{ ...runNums(k0), at: 0 }, ...TAP.slice(1)]), [[0, 6.4], [11, 17], [17, 33]]), n = 27, slow = (i: number): number => (i < 13 ? (i * 11) / 13 : i - 2); return { n, hit: 13, runs: true, keys: TAP, say: (i) => says(TAP, slow(i)), nums: (i) => {
-  const j = slow(i), w = c(j <= 17 ? j : Math.min(36, 17 + (j - 17) * 1.9)), k = k0 + i / RUN_N, g = legs(k, to), turn = g.yaw as number, u = soft((i - 19) / 7), lean = soft(i / 4);
+const runFling = (to: number, k0: number): Deed => { const c = even(curve([{ ...runNums(k0), at: 0 }, ...TAP.slice(1)]), [[0, 6.4], [11, 17], [17, 33]]), n = 26, slow = (i: number): number => (i < 13 ? (i * 11) / 13 : i - 2); return { n, hit: 13, runs: true, keys: TAP, say: (i) => says(TAP, slow(i)), nums: (i) => {
+  const j = slow(i), w = c(j <= 17 ? j : Math.min(36, 17 + (j - 17) * 1.9)), k = k0 + i / RUN_N, g = legs(k, to), turn = g.yaw as number, u = soft((i - 17) / 9), lean = soft(i / 4);
   const q = { ...w, ...g, roll: 0, twist: clamp(w.yaw + w.twist - turn, -62, 62), pitch: w.pitch + (Math.max(4, w.pitch * 0.7 + 8) - w.pitch) * lean, bend: w.bend + (w.bend * 0.8 + 3 - w.bend) * lean, side: w.side * (1 - 0.4 * lean) } as Num, r = runNums(k), on = { ...r, ...g, twist: clamp(r.yaw + r.twist - turn, -62, 62) } as Num;
   return between(q, on, u); } }; };
 /** From her stand into her run, and out of it (the run at a quarter, a half ... of its round). */
@@ -167,7 +167,7 @@ export const DEEDS: Record<string, Deed> = {
   sv_in: deed(11, OPEN, { from: true }), sv_aim: { n: 12, fps: 15, loop: true, nums: (i) => aim(i / 12), say: () => ({ left: 0, palm: [0.35, 0, 1], eyes: 1, mouth: 1 }) },
   sv_kick: deed(22, KICKS), sv_out: deed(11, SHUT, { home: true }),
   ...Object.fromEntries(([['sv_go0', 0], ['sv_goL1', 45], ['sv_goL2', 90], ['sv_goR1', -45], ['sv_goR2', -90]] as const).map(([n, to]) => [n, aimWalk(to)])),
-  ...Object.fromEntries([0, -90, 180, 90].flatMap((to, w) => [[`tap1_walk${w}`, runFling(to, 0)], [`tap2_walk${w}`, runFling(to, 0.5)]])),
+  ...Object.fromEntries([0, 1, 2, 3].map((k) => [`tap${k + 1}_walk0`, runFling(0, k / 4)])), ...Object.fromEntries([90, 180, -90].flatMap((to, w) => [[`tap1_walk${w + 1}`, runFling(to, 0)], [`tap3_walk${w + 1}`, runFling(to, 0.5)]])),
   run_in: into, ...Object.fromEntries([0, 1, 2, 3].map((k) => [`run_out${k}`, outOf(k / 4)])),
   struck_f: deed(13, STRUCK_F, { from: true, home: true }), struck_b: deed(13, STRUCK_B, { from: true, home: true }), fall: deed(51, FALLS, { from: true }), roll: deed(14, ROLLS, { home: true }),
 };

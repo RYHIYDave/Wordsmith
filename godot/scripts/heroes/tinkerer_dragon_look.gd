@@ -74,6 +74,8 @@ static func ready_up() -> void:
 
 
 func stride(what: String) -> float:
+	if _hers() != null:
+		return _hers().walk_stride()
 	return float(HER["strides"].get(what, 1.0))
 
 
@@ -207,7 +209,14 @@ func worn(s: int, p: Array) -> void:
 	_stage()
 
 
+## (THE HEROES FIRST: first/tinkerer.gd) she herself as she is drawn new, null while she is not.
+func _hers():
+	return mv.h.first if mv.h.first != null and mv.h.first.has_method("knocked") and mv.h.first.room("hub") != null else null
+
+
 func _pt(what: String) -> Vector2:
+	if _hers() != null:
+		return _hers().place(what)
 	var l = HER["points"][what].get(worn_list)
 	if l == null:
 		return Vector2(0, -44)
@@ -282,6 +291,9 @@ func _hub(o: float) -> Vector2:
 
 func _hub_far() -> float:
 	var B: Array = D["basis"][str(side)]
+	if _hers() != null:
+		var p: Vector3 = _hers().room("hub")
+		return (B[0][2] * p.x + B[1][2] * p.y) / 100.0
 	var l = HER["points"]["hubx"].get(worn_list)
 	var q: Array = l[side][clampi(worn_i, 0, l[side].size() - 1)] if l != null else [-9.0, 0.0]
 	return (B[0][2] * float(q[0]) + B[1][2] * float(q[1])) / 100.0

@@ -1,0 +1,164 @@
+## THE TINKERER WHOLE (`--only=firstfilm --of=tinkerer --heroesfirst=tinkerer`). `--plan=three`, with --write-movie (tools/first/tinkerer_film.sh): first each of her moves alone, close to, on a calm pale floor, a breath between
+## them and from several sides; then a crowd, and a large one, and she goes on over the floor. FILM <second> <what> on the log.
+##   `--act=check`: no film: what each move does is told: TRIED <move>: the lists she was shown in, and what came of it; the greatest jump of her foot point; a picture of every `--every=<n>`th frame.
+extends "res://scripts/first/film_assassin.gd"
+
+var _lists_seen := {}
+var _shots := 0
+
+
+## One fling at `at`; `goes`: she runs on that way.
+func _fling(at: Vector2, secs: float, goes := Vector2.ZERO) -> void:
+	h.kit.cd[0] = 0.0
+	if goes == Vector2.ZERO:
+		h._turn((at - h.world).normalized())
+	var done := false
+	_was_n = h.kit.contraptions.size() + h.kit._next_con
+	await _play(secs, func(t: float) -> void:
+		_clear()
+		_note()
+		h.touch_aim = {0: at}
+		h.auto_dir = _on_screen(goes) if goes != Vector2.ZERO else Vector2.ZERO
+		h.auto_attack = t < 0.12)
+	h.auto_attack = false
+	h.touch_aim = {}
+
+
+var _was_n := 0
+
+
+func _whistle(at: Vector2, secs: float) -> void:
+	h.kit.charges[1] = h.kit.max_charges[1]
+	h.kit.cd[1] = 0.0
+	h.mana = h.max_mana
+	h._turn((at - h.world).normalized())
+	await _play(secs, func(t: float) -> void:
+		_clear()
+		_note()
+		h.auto_dir = Vector2.ZERO
+		h.touch_aim = {0: at, 1: at}
+		h.auto_whirl = t < 0.05)
+	h.auto_whirl = false
+	h.touch_aim = {}
+
+
+## The laser swept over `who`, held, let go.
+func _dragons(who: Array, held_: float, after: float, goes := Vector2.ZERO) -> void:
+	h.mana = h.max_mana
+	h.kit.cd[2] = 0.0
+	h.kit.charges[2] = h.kit.max_charges[2]
+	var mid: Vector2 = who[0].world if not who.is_empty() else h.world + h.face * 4.0
+	h._turn((mid - h.world).normalized())
+	h.aim_hold.start(h.face, "test", 9.0)
+	await _play(held_, func(t: float) -> void:
+		_clear()
+		_note()
+		var live := who.filter(func(m): return is_instance_valid(m) and not m.dead)
+		var to: Vector2 = live[int(t / held_ * live.size() * 2.0) % live.size()].world if not live.is_empty() else mid
+		if h.big.held():
+			h.aim_hold.aim((to - h.world).normalized())
+		h.auto_dir = _on_screen(goes) if goes != Vector2.ZERO else Vector2.ZERO)
+	h.auto_dir = Vector2.ZERO
+	h.aim_hold.let_go()
+	await _play(after, func(_t: float) -> void:
+		_clear()
+		_note())
+
+
+func _note() -> void:
+	if h.first != null and not h.first.now.is_empty():
+		_lists_seen[h.first.now["name"]] = int(_lists_seen.get(h.first.now["name"], 0)) + 1
+
+
+func _begin() -> void:
+	super()
+	h.loadout.set_level(20, true)
+	h.arm()
+
+
+func _three(small: Array, large: String, room_: Vector2, _taps: int, black: ColorRect, f0: int) -> void:
+	room = room_
+	_begin()
+	_still()
+	h.unhurt = true
+	if M._arg("act") == "check":
+		await _check()
+		return
+	var k: String = small[0]
+	h._turn(_w(-1, 0.55))
+	await _go(0.4)
+	black.color.a = 0.0
+	print("FILM %.2f tinkerer" % ((Engine.get_process_frames() - f0) / 30.0))
+	# --- each alone
+	await _go(0.9)
+	var a = _put(k, _w(-1, 0.55), 3.4, 0.0, 60.0)
+	await _fling(h.world + _w(-1, 0.55) * 2.6, 1.5)
+	await _fling(h.world + _w(1, 0.55) * 2.8, 1.5)
+	await _fling(h.world + _w(1, -0.5) * 2.8, 0.62)
+	await _fling(h.world + _w(-1, -0.5) * 2.8, 1.3)
+	await _go(0.9, _w(-1, 0.3))
+	await _fling(h.world + _w(-1, 0.3) * 4.0, 0.9, _w(-1, 0.3))
+	await _go(0.5, _w(0.2, 1))
+	await _whistle(h.world + _w(-1, 0.6) * 3.0, 2.3)
+	for i in 4:
+		_put(k, _w(-1, 0.45).rotated((i - 1.5) * 0.3), 4.6, 0.0, 200.0)
+	await _dragons(foes_.filter(func(m): return is_instance_valid(m) and not m.dead), 1.5, 2.0)
+	await _go(0.5, _w(1, 0.3))
+	# --- the crowd
+	print("FILM %.2f crowd" % ((Engine.get_process_frames() - f0) / 30.0))
+	_crowd(k, 13, 4.0, 7.0, 90.0, 1.5)
+	await _fling(h.world + _w(1, 0.4) * 3.0, 0.7, _w(1, 0.4))
+	await _fling(h.world + _w(1, 0.5) * 3.2, 0.7, _w(1, 0.5))
+	await _fling(h.world + _w(-1, 0.5) * 3.0, 0.9)
+	await _whistle(h.world + _w(1, 0.5) * 3.6, 1.4)
+	_roll(_w(1, -0.4))
+	await _go(0.9, _w(1, -0.4))
+	await _dragons(foes_.filter(func(m): return is_instance_valid(m) and not m.dead), 1.5, 1.6, _w(0.3, -1))
+	# --- the large one
+	print("FILM %.2f large" % ((Engine.get_process_frames() - f0) / 30.0))
+	var big = _put(large, _w(-1, 0.5), 6.0, 0.0, 900.0, 0.8)
+	await _fling(h.world + _w(-1, 0.5) * 3.2, 0.7, _w(1, 0.2))
+	await _whistle(big.world, 1.2)
+	await _dragons([big], 2.1, 2.6)
+	await _go(0.9)
+	print("FILM %.2f end" % ((Engine.get_process_frames() - f0) / 30.0))
+
+
+func _roll(way: Vector2) -> void:
+	h.auto_roll = h.world + way * 3.0
+	h.auto_dir = _on_screen(way)
+	await _play(0.45, func(_t: float) -> void: _note())
+	h.auto_dir = Vector2.ZERO
+
+
+func _tell(what: String, more := "") -> void:
+	print("TRIED %s: %s %s" % [what, str(_lists_seen), more])
+	_lists_seen = {}
+
+
+func _check() -> void:
+	var m = _put("skeleton", _w(-1, 0.55), 3.4, 0.0, 9000.0)
+	var n0: int = h.kit._next_con
+	await _fling(m.world, 1.6)
+	_tell("fling", "turrets thrown %d" % (h.kit._next_con - n0))
+	n0 = h.kit._next_con
+	for i in 3:
+		await _fling(m.world, 0.5)
+	_tell("three flings", "turrets thrown %d" % (h.kit._next_con - n0))
+	n0 = h.kit._next_con
+	for w in [0.0, PI / 2, PI, -PI / 2]:
+		await _fling(h.world + h.face * 3.0, 1.0, h.face.rotated(w))
+	_tell("flings running", "turrets thrown %d" % (h.kit._next_con - n0))
+	await _whistle(m.world, 2.0)
+	_tell("whistle", "golems %d" % h.kit.golems.size())
+	var at: Vector2 = h.world
+	var life: float = m.hp
+	await _dragons([m], 1.3, 2.5)
+	_tell("dragons", "she was thrown back %.2f tiles; harm %.1f" % [at.distance_to(h.world), life - m.hp])
+	await _roll(_w(1, 0.2))
+	await _play(0.8, func(_t: float) -> void: _note())
+	_tell("roll")
+	h.painted.struck(h.face)
+	await _play(0.5, func(_t: float) -> void: _note())
+	_tell("struck")
+	print("CHECK END")
