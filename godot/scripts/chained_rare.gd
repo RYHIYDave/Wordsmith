@@ -226,7 +226,7 @@ func take(mon, seed: int) -> bool:
 	_rng.seed = seed
 	taken = true
 	for p in _about(mon.world):
-		if not map.fits(p.x, p.y, mon.radius + 0.05):
+		if not map.fits(p.x, p.y, mon.r + 0.05):
 			continue
 		for k in 6:
 			var ring: Array[Vector2] = []
@@ -237,7 +237,6 @@ func take(mon, seed: int) -> bool:
 			if ring.size() == 3:
 				stakes = ring
 				mon.world = p
-				mon.home = p
 				_bind(mon)
 				return true
 	return false

@@ -25,6 +25,9 @@ func _line(ok: bool, what: String) -> bool:
 func run(main, hero, _dir: String) -> void:
 	M = main
 	h = hero
+	# (nobody looks between the pictures; it needs --fixed-fps, and goes should the game ever get GPU particles)
+	if DisplayServer.get_name() != "headless":
+		RenderingServer.render_loop_enabled = false
 	for w in (M._arg("what") if M._arg("what") != "" else "roll,kept").split(","):
 		await call("_" + w)
 	print("WARPS DONE %d lines, %d wrong %s" % [n, bad.size(), bad])
@@ -121,7 +124,12 @@ func _kept() -> void:
 
 func _shot(name: String) -> void:
 	if DisplayServer.get_name() != "headless":
+		# (drawn only for its pictures, see `run`)
+		RenderingServer.render_loop_enabled = true
+		for i in 6:
+			await M.get_tree().process_frame
 		await M._snap("%s/%s.png" % [M._arg("shots"), name])
+		RenderingServer.render_loop_enabled = false
 
 
 ## A finger on the glass at `p`, the window's dots.
@@ -129,7 +137,7 @@ func _tap(p: Vector2) -> void:
 	for down in [true, false]:
 		var e := InputEventScreenTouch.new()
 		e.index = 0
-		e.position = M.get_viewport().get_screen_transform() * p
+		e.position = M.get_viewport().get_final_transform() * p
 		e.pressed = down
 		Input.parse_input_event(e)
 		for i in 4:
@@ -159,7 +167,11 @@ func _look() -> void:
 	await M._wait(1.5)
 	_line(M.talk == null and P.state == "still", "he stands before the portal, not touched: nothing opens")
 	await _tap(M.town.way_out.on_screen().get_center())
+	print("WARPS    touched at %s: errand %s, on %s, asked %s, %.1f off" % [M.town.way_out.on_screen().get_center(), M._touch.errand, M._touch.on, M.town.way_out._asked, M.town.way_out.far()])
 	_line(await _till(func(): return M.talk != null, 10.0) and P.state == "still", "touched: the choice, the wheel still")
+	if M.talk == null:
+		var O = M.town.way_out
+		print("WARPS    %.1f off, asked %s, near %s, free %s, settled %s, wheel %s, offered '%s', errand %s, title %s, cards %s, going %s, portal %s" % [O.far(), O._asked, O.near(), O._free(), O.settled(), P.state, W.offered(M), M._touch.errand, M._title, M._cards, M._going, M.portal.get("warp")])
 	await M._wait(0.6)
 	await _shot("choice_%s" % id)
 	await _tap(Vector2(40, 40))

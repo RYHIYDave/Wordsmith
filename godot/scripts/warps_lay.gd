@@ -308,7 +308,7 @@ class Tears extends Node:
 
 	func lay(given: Dictionary) -> void:
 		mdata = {"monsters": given["monsters"]}
-		var probe := _new()
+		var probe = _new()
 		for i in MOST:
 			probe._rng.seed = hash("tears %d %d" % [main.visit_seed, i])
 			var got = await preload("res://scripts/portal_ahead.gd").aside(probe._spot.bind(mdata))

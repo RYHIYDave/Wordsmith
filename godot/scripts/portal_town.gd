@@ -16,7 +16,8 @@ extends Node
 const PortalRun := preload("res://scripts/portal_run.gd")
 const Portal := preload("res://scripts/portal.gd")
 ## (tiles from the wheel's middle: it is used from so near; it has him, once open; he has walked off)
-const USES := 3.5
+# (as far as TAKES: a touch leaves him up to 0.7 short of the spot before it, LANDS, 3.6 from the wheel if he comes straight up to it; at 3.5 it never answered him there)
+const USES := 3.7
 const TAKES := 3.7
 const LEAVES := 4.7
 const SHUTS := 3.0
