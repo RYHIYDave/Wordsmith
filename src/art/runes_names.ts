@@ -7,7 +7,7 @@ import type { Light, P2, Part, Rune } from './runes_lines';
 export const BONE: Light = ['#140e1e', '#3c3448', '#9c94a4', '#e0d8dc', '#f8f4f0', '#ffffff'];
 type Both = (X: Light, o: Light) => Rune;
 /** One part: its light, its outline; `b` a broad plane, `t` its brightest step, `in` brighter places in it, `z` places in another light, `cut` what is taken out of it, `gap` the bare line round it. */
-interface Lay { l: Light; d: string; b?: boolean; thin?: boolean; t?: number; in?: [string, number][]; z?: [string, Light][]; cut?: string; gap?: number }
+interface Lay { l: Light; d: string; dark?: boolean; b?: boolean; thin?: boolean; t?: number; in?: [string, number][]; z?: [string, Light][]; cut?: string; gap?: number }
 const all = (...d: string[]): string => d.join(' ');
 /** An outline with a band `w` broad laid along it: what must stay free round a thing that lies in front. */
 function grown(d: string, w: number): string {
@@ -25,7 +25,7 @@ function grown(d: string, w: number): string {
   return out.join(' ');
 }
 const pic = (lays: Lay[], dark?: string): Rune => ({ holes: dark ? [dark] : undefined, parts: lays.map((q, i): Part => { const out = [...(q.cut ? [q.cut] : []), ...lays.slice(i + 1).filter((f) => f.gap !== 0).map((f) => grown(f.d, f.gap ?? 1.7))];
-  return { light: q.l, dark: q.l === NIGHT || undefined, d: q.d, broad: q.b, thin: q.thin, top: q.t ?? (q.b ? 4 : 5), in: q.in, zones: q.z, out: out.length ? out : undefined }; }) });
+  return { light: q.l, dark: q.dark || q.l === NIGHT || undefined, d: q.d, broad: q.b, thin: q.thin, top: q.t ?? (q.b ? 4 : 5), in: q.in, zones: q.z, out: out.length ? out : undefined }; }) });
 
 const flame = (x: number, y: number, s = 1): string => at('M0 9 C-5 9 -7.4 6 -7.4 2.6 C-7.4 -0.4 -5 -2.4 -4 -5.4 C-2.4 -4.2 -2 -3 -1.8 -1.8 C-0.6 -4 0.2 -6.8 2.4 -9.4 C2.8 -5.4 7.4 -2 7.4 2.8 C7.4 6.4 4.8 9 0 9 Z', x, y, s);
 const drop = (x: number, y: number, r: number): string => at('M0 -1.5 C0.35 -0.8 1 -0.3 1 0.35 C1 1 0.55 1.4 0 1.4 C-0.55 1.4 -1 1 -1 0.35 C-1 -0.3 -0.35 -0.8 0 -1.5 Z', x, y, r);
@@ -121,7 +121,7 @@ export const NAMED: Record<string, Both> = {
   blackice: (X, o) => pic([
     { l: o, d: 'M4 17 L12 27.6 L21 30 L37 28 L44 16 L44 23 L37.4 35 L21 37.6 L11 34.6 L4 24 Z', t: 4 },
     { l: o, d: 'M13 6.4 L35 5.4 L44 16 L37 28 L21 30 L12 27.6 L4 17 Z', cut: 'M14.4 8.8 L34 7.8 L41 16.2 L35.6 25.8 L21 27.6 L13.2 25.4 L6.8 17 Z', gap: 0.6 },
-    { l: ['#04060e', '#070b18', '#0b1022', '#0f1830', '#1a2a4e', '#35507e'], b: true, d: 'M14.4 8.8 L34 7.8 L41 16.2 L35.6 25.8 L21 27.6 L13.2 25.4 L6.8 17 Z', gap: 0, in: [['M14.4 8.8 L21 8.4 L11 22 L6.8 17 Z', 5]] },
+    { l: ['#04060e', '#070b18', '#0b1022', '#0f1830', '#1a2a4e', '#35507e'], dark: true, b: true, d: 'M14.4 8.8 L34 7.8 L41 16.2 L35.6 25.8 L21 27.6 L13.2 25.4 L6.8 17 Z', gap: 0, in: [['M14.4 8.8 L21 8.4 L11 22 L6.8 17 Z', 5]] },
     { l: X, thin: true, gap: 0, d: all(ln(17, 8, 20, 13.4, 1.4, 2.6), ln(19.6, 12.8, 17.4, 19, 2.8), ln(17.6, 18.2, 24, 22, 2.6), ln(23.4, 21.6, 24.4, 28, 2.2, 1), ln(19.8, 13.2, 29, 15, 2.6), ln(28.4, 14.8, 33, 20, 2.4), ln(32.6, 19.4, 39, 20, 2.2, 1), ln(28.4, 15, 33, 10.4, 2.2, 0.8), ln(17.6, 18.6, 9, 20, 2.2, 0.8)) }]),
   // (a hooked, notched knife, poison running off it)
   wicked: (X, o) => pic([
