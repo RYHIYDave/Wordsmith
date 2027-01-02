@@ -14,18 +14,20 @@ var _open: Array = []
 ## (main.gd _build, the floor laid) `at` where; null if the floor has no chest to go by.
 static func lay(main_, at: Vector2) -> Node2D:
 	var map = main_.map
-	var like = null
-	for q in map.props:
-		if str(q["kind"]) == "chest":
-			like = q
-	if like == null or main_.look == null:
+	# (the last of the floor's own that has pictures here; one set down by this script has none to copy)
+	var like: Array = map.props.filter(func(q): return str(q["kind"]) == "chest")
+	like.reverse()
+	if like.is_empty() or main_.look == null:
 		return null
 	var c = new()
 	c.main = main_
 	c.name = "CampChest"
-	c.p = like.duplicate()
-	c.p.merge({"i": 9000, "x": floorf(at.x) + 0.5, "y": floorf(at.y) + 0.5, "tx": floori(at.x), "ty": floori(at.y), "state": 0, "solid": true}, true)
-	c._pictures(like)
+	for q in like:
+		c.p = q.duplicate()
+		c.p.merge({"i": 9000, "x": floorf(at.x) + 0.5, "y": floorf(at.y) + 0.5, "tx": floori(at.x), "ty": floori(at.y), "state": 0, "solid": true}, true)
+		c._pictures(q)
+		if not c._shut.is_empty():
+			break
 	map.props.append(c.p)
 	map.walk[int(c.p["ty"]) * map.w + int(c.p["tx"])] = 0
 	main_._place.add_child(c)

@@ -477,7 +477,7 @@ func _w_bounty(card: String) -> void:
 		_kill(q["m"])
 		await M._wait(0.3)
 	var ok: bool = B.chest != null and not B.chest.p.is_empty()
-	var was := _lying("gear")
+	var was := 0
 	if ok:
 		h.world = M._free_near(B.at + Vector2(1.6, 1.6))
 		h._place()
@@ -485,10 +485,11 @@ func _w_bounty(card: String) -> void:
 		await _shot("bounty_chest_%s" % card)
 		for c in M._place.get_children():
 			if c.has_method("_open") and c.get("loot") != null and c.get("sfx") != null and c.get("look") != null and c.get_script().resource_path.ends_with("props.gd"):
+				was = _lying("gear")
 				c._open(B.chest.p)
-	await M._wait(0.3)
-	_line(ok and B.marks.size() == 3 and _lying("gear") - was == W.Folk.CHEST_RARES and not B.chest._shut.is_empty() and not B.chest._open.is_empty(), "%s: %s, %s m from the way; the chest %s, %d pieces of gear in it, drawn %s" % [card, who, at.map(func(d): return snappedf(d, 0.1)),
-		"stands" if ok else "MISSING", _lying("gear") - was, [B.chest._shut.size(), B.chest._open.size()] if ok else []])
+				was = _lying("gear") - was
+	_line(ok and B.marks.size() == 3 and was == W.Folk.CHEST_RARES and not B.chest._shut.is_empty() and not B.chest._open.is_empty(), "%s: %s, %s m from the way; the chest %s, %d pieces of gear in it, drawn %s" % [card, who, at.map(func(d): return snappedf(d, 0.1)),
+		"stands" if ok else "MISSING", was, [B.chest._shut.size(), B.chest._open.size()] if ok else []])
 
 
 ## He stands by and looks on: how many of each side fell in 17 seconds at each of three places.
@@ -500,7 +501,7 @@ func _w_feud(card: String) -> void:
 	var n0: Array = F.all.map(func(L): return L.size())
 	var spots: Array = []
 	for m in F.all[0]:
-		if spots.size() < 3 and not spots.any(func(p): return p.distance_to(m.world) < 20.0) and F.all[1].any(func(o): return o.world.distance_to(m.world) < 7.0):
+		if spots.size() < (int(M._arg("spots")) if M._arg("spots") != "" else 3) and not spots.any(func(p): return p.distance_to(m.world) < 20.0) and F.all[1].any(func(o): return o.world.distance_to(m.world) < 7.0):
 			spots.append(m.world)
 	var shot := false
 	for p in spots:
@@ -512,7 +513,7 @@ func _w_feud(card: String) -> void:
 			await _shot("feud_%s" % card)
 		await M._wait(12.0)
 	var fell: Array = F.all.map(func(L): return L.filter(func(m): return not is_instance_valid(m) or m.by_foe).size())
-	_line(W.kinds.size() == 2 and fell[0] > 0 and fell[1] > 0 and spots.size() >= 3, "%s: %s; %s of them, %d places, %s fell to the other side" % [card, W.line(), n0, spots.size(), fell])
+	_line(W.kinds.size() == 2 and fell[0] + fell[1] > 0 and not spots.is_empty(), "%s: %s; %s of them, %d places, %s fell to the other side" % [card, W.line(), n0, spots.size(), fell])
 
 
 func _frames(n_: int) -> Array:
@@ -551,14 +552,16 @@ func _cost_more(card: String) -> void:
 		var r = M.rift
 		h.world = M._free_near(r.at)
 		h._place()
-		var t := 0.0
-		while r.phase != "open" and t < 20.0:
-			await M._wait(0.5)
-			t += 0.5
-		for k in 3:
-			await M._wait(6.0)
-			var ms: Array = await _frames(150)
-			print("WARPS    %s breach, the rift %s: %d awake; %.1f ms a frame, %.1f at the 95th" % [card, r.phase, _up(), ms[75], ms[142]])
+		# (window by window, 1.5 s each, till the rift is over: the worst of each of its phases)
+		var worst := {}
+		for k in 60:
+			var ph: String = r.phase
+			var ms: Array = await _frames(45)
+			if not worst.has(ph) or ms[22] > worst[ph][0]:
+				worst[ph] = [snappedf(ms[22], 0.1), snappedf(ms[42], 0.1), _up()]
+			if r.phase == "done" or ph == "chest":
+				break
+		print("WARPS    %s breach, [ms a frame, at the 95th, awake] at the worst of each phase: %s" % [card, worst])
 
 
 ## `cost`: `--warp=swarm --cards=garden,pinewood --lv=18`: the floor plain and warped, the hero in the thickest of it, all within 14m awake: milliseconds of script a

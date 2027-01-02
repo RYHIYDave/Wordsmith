@@ -137,7 +137,12 @@ static func runaways(main, monsters) -> int:
 		can.append_array(by[k])
 		if can.size() >= SACKS * 3:
 			break
-	for m in _spread(can, SACKS, main.map.start):
+	# (one of a pack; where there are too few packs, more of them; where there are too few such folk, the leeches too)
+	var got := _spread(can, SACKS, main.map.start)
+	for more in [can, L, monsters.list.filter(func(m): return _plain(m) and m.kind in ["leech", "swan"] and m.world.distance_to(boss) > 18.0)]:
+		if got.size() < SACKS:
+			got.append_array(_spread(more.filter(func(m): return not got.has(m)), SACKS - got.size(), main.map.start))
+	for m in got:
 		var W := Runaway.new()
 		W.boss_at = boss
 		m.warped_by = W
@@ -293,7 +298,7 @@ static func bounty(main, monsters) -> Bounty:
 		for m in steps:
 			if packs.has(m.pack_id):
 				continue
-			var k: float = absf(steps[m] - at) + (0.0 if m.elite or m.champion else 0.16) - 0.0001 * m.max_life / (1.0 + m.max_life)
+			var k: float = absf(steps[m] - at) + (0.0 if m.elite or m.champion else 0.5) - 0.0001 * m.max_life / (1.0 + m.max_life)
 			if k < bk:
 				bk = k
 				best = m
