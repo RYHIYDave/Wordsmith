@@ -86,7 +86,7 @@ static func install(L, c: String) -> void:
 
 
 static func _tables(L) -> Array:
-	return [L._pools, L._full_rares, L._vendors, L.shops, L._gamble]
+	return [L._pools, L._vendors, L.shops, L._gamble]
 
 
 ## Every piece in `o`, however deep, of the kind his weapon is made of, made his.

@@ -82,9 +82,10 @@ static func full_rare(loot, sl: String, n: int):
 		if sl == "chest" and k >= 6:
 			l = JSON.parse_string(preload("res://scripts/packed.gd").text("res://assets/quests/chests.json"))[str(k)]
 		else:
-			for s in loot._full_rares.get(str(k), {}):
+			var R: Dictionary = loot.full_rares(k)
+			for s in R:
 				if str(s).get_slice(":", 0) == sl:
-					l = l + (loot._full_rares[str(k)][s] as Array).filter(func(it): return kind == "" or str(it.get("kind", "")) == kind)
+					l = l + (R[s] as Array).filter(func(it): return kind == "" or str(it.get("kind", "")) == kind)
 			if l.is_empty():
 				l = (loot._lists_at(k)[2] as Array).filter(func(it): return str(it.get("slot", "")) == sl and (kind == "" or str(it.get("kind", "")) == kind))
 		var four: Array = l.filter(func(it): return int(it.get("affixes", 0)) >= 4)

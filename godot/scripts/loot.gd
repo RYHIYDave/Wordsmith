@@ -507,7 +507,9 @@ var _pools := {}
 ## from depth/<d>.json for the floor a drop is of, and let go of with the next: `_depths` the floors that have their own)
 var _depths: Array = []
 ## (QUESTS1115: the armourer's pick for the clapper, fully modded rares by level and slot: tools/godot_loot.ts fullRares)
-var _full_rares := {}
+## (MEMORY, 2 Jan 2027: read from rares/<level>.json where one is given, the last level read kept: `full_rares`; some 16 MB held all the time before)
+var _rares_at := ""
+var _rares := {}
 ## UNIQUE ITEMS (game/uniques.ts, UNIQUES on; items.json `uniques`, tools/godot_loot.ts): what each is and where it drops (`defs`),
 ## pieces of each as the game's own makeUnique made them at each floor's level, a leveling unique at its own (`pieces`), the odds
 ## (`drops`, `gamble`), the chances of Normal, Magic and Rare at each floor's level (`chances`) and LOOT2's (`loot2`).
@@ -564,13 +566,11 @@ func _ready() -> void:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/items.json"))
 	_pools = data["pools"]
 	_depths = data.get("split", {}).get("depths", [])
-	_full_rares = data.get("fullRares", {})
 	_uniques = data.get("uniques", {})
 	# (THE BRAWLER'S COMBOS: the Fourth Globe named The Hat Trick, heroes/brawler5.gd)
 	if preload("res://scripts/heroes/brawler5.gd").on():
 		if _uniques.get("defs", {}).has("fourthglobe"):
 			_uniques["defs"]["fourthglobe"]["name"] = preload("res://scripts/heroes/brawler5.gd").PIECE_NAME
-		preload("res://scripts/heroes/brawler5.gd").rename_pieces(_uniques.get("pieces", {}))
 	# (THE UNIQUE ITEMS' TEXTS IN THE NEW STYLE: unique_texts.gd reads the tune its numbers come from)
 	preload("res://scripts/unique_texts.gd").D = _uniques
 	_value = data.get("value", {})
@@ -1477,6 +1477,34 @@ func _rarity(quality: int, mf: float) -> int:
 	return maxi(i, least)
 
 
+## The rares with all their mods, as level `lv` has them: {slot (a weapon's with its kind, `mainhand:greatsword`): [pieces]}; {} there are none of that level. As his own weapon's
+## kind is called for the hero who plays (heroes/demon_talons.gd, heroes/six_arms.gd).
+func full_rares(lv) -> Dictionary:
+	var key := str(lv)
+	var as_ := "%s %s" % [key, cls]
+	if _rares_at != as_:
+		var file := DIR + "/rares/" + key + ".json"
+		_rares_at = as_
+		_rares = JSON.parse_string(FileAccess.get_file_as_string(file)) if FileAccess.file_exists(file) else {}
+		if cls == "demon":
+			DemonHero.Talons.turn(_rares, true)
+		if SixArms.Six.is_six(cls):
+			SixArms.turn(_rares, cls)
+	return _rares
+
+
+## Every piece of unique `id` the game rolled, on all its floors (unique/<id>.json: 30 MB and more in hand, all of them, before 2 Jan 2027).
+func unique_pieces(id: String) -> Array:
+	if cls == "demon" and DemonHero.Talons.UNIQUES.has(id):
+		return DemonHero.Talons.pieces_of(self, id)
+	var file := DIR + "/unique/" + id + ".json"
+	if not FileAccess.file_exists(file):
+		return []
+	var all: Array = JSON.parse_string(FileAccess.get_file_as_string(file))
+	preload("res://scripts/heroes/brawler5.gd").rename_pieces(all)
+	return all
+
+
 ## The pieces the game rolled on floor `p`, plain, magic and rare apart (no unique among them).
 func _lists_at(p: int) -> Array:
 	var key := str(p)
@@ -1658,7 +1686,7 @@ func unique_piece(id: String):
 
 
 func _unique_piece(id: String):
-	var all: Array = _uniques.get("pieces", {}).get(id, [])
+	var all: Array = unique_pieces(id)
 	if all.is_empty():
 		return null
 	var d: Dictionary = _uniques["defs"][id]
