@@ -7,7 +7,7 @@ const NEW := {"spellslinger": 6, "brawler": 4, "gladiator": 4, "assassin": 4, "w
 ## (so long without a blow after the last could have been followed, and the next is the first again: six_kit.gd COMBO)
 const PAUSE := 0.7
 ## How the last of them is called on his card, by the move (the moves a talent puts in their place have no combo of their own: every third use)
-const SAID := {"ssshot": ["spellslinger", "the last shot before you reload"], "vpunch": ["brawler", "the last hit of your combo"], "vkick": ["brawler", "the last hit of your combo"], "asstab": ["assassin", "the last hit of your combo"], "wave": ["mage", "every 3rd Wave of a combo"],
+const SAID := {"ssshot": ["spellslinger", "the last shot before you reload"], "vpunch": ["brawler", "the last hit of your combo"], "vkick": ["brawler", "the last hit of your combo"], "asstab": ["assassin", "the last hit of your combo"], "ncreap": ["necromancer", "the last hit of your combo"], "wave": ["mage", "every 3rd Wave of a combo"],
 	"strike": ["warrior", "the last hit of your combo"], "cleave": ["warrior", "the last hit of your combo"], "smash": ["warrior", "the last hit of your combo"]}
 
 

@@ -8,7 +8,7 @@ import { REST, scytheOf } from './raven_bones';
 import { VIEW, scythe, scytheStuffs } from './raven';
 import { AIR, trail } from './raven_stroke';
 
-export const ROUND = 12, FLY = { w: 260, h: 190, ax: 130, ay: 110 }, BEATS = 6, BIRD = { w: 74, h: 64, ax: 37, ay: 40 };
+export const ROUND = 12, FLY = { w: 260, h: 190, ax: 130, ay: 110 }, BEATS = 6, BIRD = { w: 84, h: 84, ax: 42, ay: 52 };
 const at = (i: number): ReturnType<typeof scytheOf> => scytheOf({ ...REST, sa: (i * 360) / ROUND, se: 0, sr: -90, fold: 0.62, rs: 34 }, [0, 0, 6]);
 const cold = { cold: { from: norm([0.5, 0.58, -0.64] as V3), k: 1, tall: 96 } };
 export function flying(i: number): Uint8ClampedArray {

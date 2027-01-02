@@ -34,6 +34,8 @@ FIRST = {
     "spellslinger": ["heroes/spellslinger_anew-*.png"],
     "brawler": ["brawler_anew/brawler-*.png", "ink/brawler_anew/brawler-*.ink", "ink/brawler_anew/brawler~*.ink", "heroes/brawler_moves-*.png", "ink/heroes/brawler_moves-*.ink"],
     "assassin": ["heroes/assassin_anew-?.png"] + ["heroes/assassin_anew-%s-*.png" % k for k in ("fall", "stand2", "stand3", "town_stand", "town_walk")],
+    # (the Necromancer: her dead, the giant and the bones of her old wheel stay, they are the game's own)
+    "necromancer": ["heroes/necromancer_anew-*.png", "heroes/necromancer_anew_wheel-wheel?-*.png"],
     "warrior": ["%s/warrior*%s-*.%s" % (d, k, e) for d, e in (("heroes", "png"), ("ink/heroes", "ink")) for k in ("-anew", "-moves", "_moves")] + ["heroes/aimed-warrior-*.png", "ink/heroes/aimed-warrior-*.ink"],
 }
 GROUPS = {"bosses": BOSSES, "heroes": HEROES, "floors": FLOORS}

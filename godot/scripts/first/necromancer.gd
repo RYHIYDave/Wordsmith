@@ -5,7 +5,7 @@
 extends "res://scripts/first/first.gd"
 
 ## The picture of each sweep from which the next may be wound up straight out of it, and the last one (src/art/first/raven_moves.ts).
-const FLOWS := [[14, 31], [14, 32], [16, 40]]
+const FLOWS := [[17, 42], [17, 42], [19, 46]]
 ## How many ravens, by the step of the charge.
 const FLOCK := [7, 9, 12]
 ## How high they fly and the scythe lies, dots.
@@ -17,6 +17,7 @@ var _was_attack := {}
 ## (whom she has raised so far, and when she began to draw one up; -1: she does not)
 var _risen := -1
 var _raise := -1.0
+var _drawn := "raise"
 ## (the blow that has just rocked her: [list, when])
 var _hurt: Array = []
 ## Her ravens: {x, y: where, tiles; up: dots; v: which way they go; a: each one's own place round the scythe; go: they come home}
@@ -51,7 +52,7 @@ func _moving() -> bool:
 func _wound(b: int) -> String:
 	var was := (b + 2) % 3
 	var name_: String = now.get("name", "")
-	var out: bool = name_ == "tap%d" % (was + 1) and int(now["i"]) >= int(FLOWS[was][0]) - 4 and int(now["i"]) <= int(FLOWS[was][1])
+	var out: bool = name_ == "tap%d" % (was + 1) and int(now["i"]) >= int(FLOWS[was][0]) and int(now["i"]) <= int(FLOWS[was][1])
 	if b == 0:
 		return "in1" if out else "tap1"
 	return "tap%d" % (b + 1) if out else "in%d" % (b + 1)
@@ -105,8 +106,9 @@ func _hers(a, list: int) -> Array:
 		var L: Dictionary = lists[_tap["n"]]
 		if str(_tap["in"]).begins_with("in") and j < int(lists[_tap["in"]]["n"]) and j < int(L["hit"]):
 			return [_tap["in"], j]
-		# (one of hers got up of it: she draws him up as soon as the sweep has gone out)
-		if kit.risen != _risen and _risen >= 0 and at.is_empty() and not _moving() and str(_tap["n"]).begins_with("tap") and j > int(L["hit"]) + 15:
+		# (one of hers got up of it, and she strikes no more: her left hand lets go of the shaft and draws him up)
+		if kit.risen != _risen and _risen >= 0 and at.is_empty() and not kit.firing and not _moving() and str(_tap["n"]).begins_with("tap") and j > int(L["hit"]) + 11 and j < 44:
+			_drawn = str(_tap["n"]).replace("tap", "raise")
 			_tap = {}
 		elif j < int(L["n"]) and (not at.is_empty() or not _moving()):
 			if str(_tap["n"]) == "raise" or str(_tap["n"]) == "hold":
@@ -119,10 +121,12 @@ func _hers(a, list: int) -> Array:
 	if kit.risen != _risen and at.is_empty():
 		_risen = kit.risen
 		_raise = kit._clock if not _moving() and not h.in_town else -1.0
+		if not str(now.get("name", "")) == _drawn.replace("raise", "tap"):
+			_drawn = "raise"
 	if _raise >= 0.0:
 		var j := int((kit._clock - _raise) * 30.0 + 0.01)
-		if j < int(lists["raise"]["n"]) and not _moving() and at.is_empty():
-			return ["raise", j]
+		if j < int(lists[_drawn]["n"]) and not _moving() and at.is_empty():
+			return [_drawn, j]
 		_raise = -1.0
 	if not _hurt.is_empty():
 		var j := int((kit._clock - float(_hurt[1])) * 30.0 + 0.01)

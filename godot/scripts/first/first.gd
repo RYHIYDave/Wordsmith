@@ -364,6 +364,9 @@ class Stands extends RefCounted:
 ## HIS OLD PICTURES ARE NOT TAKEN IN ANY MORE (baked_hero.gd _init asks): whoever asks one of his old files for a picture, the portal he is drawn into, his echo, the daily floor's page, is given the new
 ## one of that name and moment. The old lists themselves are still read: the rules go by how long each was. null: this file is nobody's who is in.
 static func in_place_of(group: String, cls_ := ""):
+	# (the Necromancer's dead and her old wheel of bone are files of hers, and not she: they stay the game's own)
+	if group.begins_with("necromancer_anew_"):
+		return null
 	var look := cls_ if group.ends_with("cards") or group.ends_with("-card") else group.trim_prefix("aimed-").replace("_anew", "").replace("-anew", "").replace("_moves", "").replace("-moves", "")
 	return InPlace.new(look.get_slice("-", 0).get_slice("_", 0), look) if on(look.get_slice("-", 0).get_slice("_", 0)) else null
 

@@ -51,6 +51,8 @@ func _three(small: Array, large: String, room_: Vector2, _taps: int, black: Colo
 	var heard = load("res://scripts/sfx_log.gd").put_on(M, func() -> float: return (Engine.get_process_frames() - f0) / 30.0)
 	black.visible = false
 	said.call("necromancer")
+	# (her crown stands high over her: the eye looks a little higher)
+	h.look_rise = 22.0
 	# --- EACH MOVE ALONE
 	if M._arg("part") != "crowd":
 		_put(s, left, 2.0, -0.5, 30.0)
@@ -61,16 +63,16 @@ func _three(small: Array, large: String, room_: Vector2, _taps: int, black: Colo
 		_cut(room)
 		said.call("reap, toward the right")
 		for a in [-0.8, 0.0, 0.8]:
-			_put(s, right, 2.0, a, 1.3)
+			_put(s, right, 2.0, a, 2.3)
 		h._turn(right)
 		await _go(0.25)
-		await _stabs(3, right, 0.5)
+		await _stabs(3, right, 0.3)
 		said.call("they get up")
-		await _go(1.0)
+		await _go(1.5)
 		said.call("boneburst")
 		for a in [-0.7, 0.3, 1.0]:
-			_put(s, front, 4.4, a, 0.9)
-		await _sends(h.world + front * 4.4, 1.5)
+			_put(s, left, 3.7, a, 0.9)
+		await _sends(h.world + left * 3.7, 1.5)
 		said.call("roll")
 		h.auto_roll = h.world + left * 2.0
 		await _play(0.55, func(_t: float) -> void: _clear())
