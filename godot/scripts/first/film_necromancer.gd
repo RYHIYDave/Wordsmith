@@ -1,6 +1,6 @@
 ## THE RAVEN QUEEN WHOLE (`--only=firstfilm --of=necromancer --heroesfirst=necromancer`, tools/first/raven_film.sh): 25 seconds at most: first each of her moves alone, close to the eye;
 ## then a crowd with her dead about her, and the Harvest in it.
-##   `--just=reap`: no more than the three sweeps. `--steel=1`, 2, 3: with a scythe she finds. `--words=fire`: with that word on her blow.
+##   `--just=reap`: no more than the three sweeps. `--just=late`: taps that come late, while she is on her way home. `--steel=1`, 2, 3: with a scythe she finds. `--words=fire`: with that word on her blow.
 ##   `--act=look`: no film: a picture of every moment of each move (`--every=3`).
 extends "res://scripts/first/film_assassin.gd"
 
@@ -131,13 +131,27 @@ func _three(small: Array, _large: String, room_: Vector2, _taps: int, black: Col
 	# --- EACH MOVE ALONE (25 seconds in all; `--just=reap`: the sweeps and no more)
 	if M._arg("part") != "crowd":
 		said.call("glides, turns, stops")
-		h.world = M._free_near(room + right * 3.2)
+		h.world = M._free_near(room + right * 1.6)
 		h._place()
 		await _go(0.75, left)
 		await _go(0.45, front)
 		await _go(0.45, left)
 		await _go(0.55)
 		_cut(room)
+		if M._arg("just") == "late":
+			# (taps that come while she is on her way home from the one before: necromancer_late.gd; the log says what she is shown in)
+			h._turn(left)
+			for k in 7:
+				await _play(0.95 + 0.07 * k, func(t: float) -> void:
+					_clear()
+					h.touch_aim = {0: h.world + left * 2.0}
+					h.auto_attack = t < 0.07
+					print("LATE %d %s %d" % [k, h.first.now.get("name", ""), int(h.first.now.get("i", 0))]))
+			said.call("end")
+			black.visible = true
+			await M._wait(0.2)
+			M.get_tree().quit()
+			return
 		said.call("reap")
 		_put(s, left, 2.0, -0.5, 30.0)
 		_put(s, left, 2.1, 0.6, 30.0)
@@ -157,11 +171,11 @@ func _three(small: Array, _large: String, room_: Vector2, _taps: int, black: Col
 		await _stabs(1, right, 0.1)
 		await _go(1.2)
 		said.call("boneburst")
-		var up_left := _w(-1, -0.35)
+		var aside := _w(1, -0.05)
 		for a in [-0.6, 0.5]:
-			_put(s, up_left, 2.9, a, 0.9)
-		await _sends(h.world + up_left * 2.9, 1.35)
-		_cut(room + _w(1, 0.0) * 1.6)
+			_put(s, aside, 2.9, a, 0.9)
+		await _sends(h.world + aside * 2.9, 1.35)
+		_cut(room + _w(1, 0.0) * 1.0)
 		said.call("harvest")
 		for a in [-1.0, 0.0, 1.0]:
 			_put(s, left, 2.7 + 0.3 * absf(a), a * 1.0, 0.9, 0.2)
@@ -176,7 +190,7 @@ func _three(small: Array, _large: String, room_: Vector2, _taps: int, black: Col
 	_crowd(s, 14, 2.3, 4.0, 0.9, 1.4)
 	await _hunts(2.8)
 	_crowd(s, 10, 2.4, 4.0, 0.9, 1.5)
-	await _sends(h.world + _w(-1, -0.3) * 2.6, 1.1)
+	await _sends(h.world + _w(1, 0.05) * 2.7, 1.1)
 	await _hunts(1.6)
 	said.call("harvest in it")
 	await _storms(_w(1, -0.3), 0.6, 1.5)

@@ -10,15 +10,15 @@ export function burst(i: number, kind = 0): Uint8ClampedArray {
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const X = x - ax, Y = y - ay + 10 * t;
     // (the floor's round, flat; over it a low dome, higher in some places than in others)
-    const up = Y < 0 ? 62 * (0.75 + 0.6 * soft(X / 26 + 9, 2, s + 5)) : 40, q0 = Math.hypot(X / 84, Y / up);
+    const up = Y < 0 ? 78 * (0.72 + 0.66 * soft(X / 26 + 9, 2, s + 5)) : 40, q0 = Math.hypot(X / 84, Y / up);
     // (licks: drawn out the way it is thrown, each bent aside as it runs, none as long as the next)
     const bx = 30 * (torn(X / 34, Y / 26, s + 20) - 0.5), by = 22 * (torn(X / 34 + 40, Y / 26, s + 21) - 0.5), a = Math.atan2((Y + by) / up, (X + bx) / 84), r = Math.hypot((X + bx) / 84, (Y + by) / up), ca = Math.cos(a), sa = Math.sin(a);
     const lick = torn(ca * 2.7 + 7 + r * 0.9 - t, sa * 2.7 + 7 - r * 1.3 + 0.6 * t, s), fine = torn(ca * 6 + 20 - r * 1.5, sa * 6 + 20 + r * 2.2 - 2 * t, s + 8), long = out * (0.5 + 1.05 * lick);
     // (near its middle it boils, farther out it licks; and holes are eaten in it from the middle outward)
     const near = Math.max(0, 1 - r / 0.55), boil = torn((X + bx * 0.6) / 13, (Y + by * 0.6 + 34 * t) / 10, s + 40), hole = torn((X + bx * 0.4) / 24 + 3, (Y + 22 * t) / 15, s + 50);
-    const q = (0.35 * q0 + 0.65 * r) / long, mixed = fine * (1 - near) + boil * near, eaten = 1.3 * t ** 1.5 * (1.15 - 0.6 * Math.min(1, q)) * (0.25 + 1.5 * hole), heat = 1.1 - 0.9 * q ** 1.6 + 0.8 * (mixed - 0.5) + 0.55 * (boil - 0.5) - eaten;
+    const q = (0.35 * q0 + 0.65 * r) / long, mixed = fine * (1 - near) + boil * near, eaten = 1.3 * t ** 1.5 * (1.15 - 0.6 * Math.min(1, q)) * (0.25 + 1.5 * hole), heat = 1.2 - 0.94 * q ** 1.6 + 0.8 * (mixed - 0.5) + 0.55 * (boil - 0.5) - eaten;
     if (heat < 0.14) continue;
-    const c = TONES[heat > 0.86 ? 4 : heat > 0.68 ? 3 : heat > 0.34 ? 2 : heat > 0.2 ? 1 : 0], o = (y * w + x) * 4;
+    const c = TONES[heat > 0.8 ? 4 : heat > 0.6 ? 3 : heat > 0.34 ? 2 : heat > 0.2 ? 1 : 0], o = (y * w + x) * 4;
     d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255;
   }
   // (no crumb of a dot or two left alone in the air)

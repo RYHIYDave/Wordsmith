@@ -565,11 +565,20 @@ var _due: Array = []
 ## (who bursts, one in a picture; the next is seen in the last of his leap till then)
 var _bursts: Array = []
 var _off := 0
+var _fallen := 0
 
 
 func _go_off() -> void:
 	while not _bursts.is_empty() and _first("burst", _bursts[0][4]):
 		var q: Array = _bursts.pop_front()
+		if look._raven():
+			# (drawn new, the Raven Queen: his bones thrown, and raw light where he goes off: first/necromancer.gd)
+			_fallen += 1
+			var how: Array = ["crumble3", "crumble", "crumble2"].filter(func(w): return q[0].lists.has(q[1] + w))
+			look.play(q[0], q[1] + how[_fallen % how.size()], q[2], q[3], {"stands": true, "up": raised(q[2])})
+			kit.h.first.goes_off(q[2], float(kit._def(1)["radius"]) * float(kit.h.loadout.r(1)["size"]))
+			kit.h.fx.spray(q[2].x, q[2].y, 14, PackedColorArray([look.BONE[0], look.BONE[1], look.BONE[2]]), 3.4, 90.0, 10.0)
+			continue
 		look.play(q[0], q[1] + "burst", q[2], q[3], {"stands": true, "up": raised(q[2])})
 	for i in _bursts.size():
 		var q: Array = _bursts[i]
