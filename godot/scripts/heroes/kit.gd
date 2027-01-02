@@ -205,7 +205,7 @@ func walk_slow() -> float:
 	if not channel.is_empty():
 		return float(T["tune"]["beamWalk"])
 	# (THE RANGER'S TREE: Fleet, he shoots on the run: loosing an arrow no longer slows him)
-	if h.has("fleet") and not attack.is_empty() and str(_def(int(attack.get("skill", 0)))["kind"]) in ["projectile", "volley"]:
+	if h.has("fleet") and not attack.is_empty() and str(_def(int(attack.get("skill", 0)))["kind"]) in ["projectile", "volley", "scattershot"]:
 		return 1.0
 	if not attack.is_empty() and float(attack["age"]) < float(T["tune"]["attackSlowTime"]):
 		return float(T["tune"]["attackSlow"])
@@ -322,7 +322,7 @@ func _begin(i: int, at: Vector2, wind: float) -> void:
 	_anim_t = 0.0
 	windup = {"skill": i, "tx": at.x, "ty": at.y, "t": wind}
 	# (the bow drawn for a shot or a volley)
-	if wind > 0.05 and (h.loadout.id(i) == "shot" or def["kind"] == "volley"):
+	if wind > 0.05 and (h.loadout.id(i) == "shot" or def["kind"] in ["volley", "scattershot"]):
 		h.sfx.play("bowDraw", linear_to_db(0.5))
 	# (TRACK_AIM: a quick attack pressed at an enemy follows it through the wind-up)
 	if i == 0 and h.monsters != null:
@@ -778,7 +778,11 @@ func _shot_hit(p: Dictionary, m) -> void:
 	var r: Dictionary = h.loadout.r(i)
 	var at: Vector2 = m.world
 	var arrow: bool = p.get("look", "") == "arrow"
-	if arrow:
+	# (Scattershot: its arrows are one blow between them: what the words leave, what is heard and told once, is so for the nine)
+	var once: Dictionary = p.get("one", p)
+	if arrow and not once.has("heard"):
+		if p.has("one"):
+			once["heard"] = true
 		h.sfx.play("arrowHit", linear_to_db(0.5))
 	# (THE RANGER'S TREE REMADE: Far Sight, an arrow flown past eight tiles a certain critical)
 	var far: bool = arrow and float(p.get("flown", 0.0)) > float(Talents.D["tune"]["farSight2"]["at"]) and h.has("farsight")
@@ -807,13 +811,15 @@ func _shot_hit(p: Dictionary, m) -> void:
 	if arrow and not m.dead and float(p.get("snipe", 0.0)) > 0.05 and bool(p.get("knock", true)):
 		m.throw_from(m.world - Vector2(p["vx"], p["vy"]), float(T["swap"]["snipe"]["push"]) * float(p["snipe"]))
 	# (Long Shot, the arrow knocks back what it hits; Split Shot, one that kills splits into three, flying on)
-	if arrow and not m.dead and h.has("longshot"):
+	if arrow and not m.dead and h.has("longshot") and not (once.get("thrown", []) as Array).has(m):
+		if p.has("one"):
+			once["thrown"] = once.get("thrown", []) + [m]
 		m.throw_from(m.world - Vector2(p["vx"], p["vy"]).normalized(), float(Talents.D["tune"]["longShot2"]["far"]))
 	if arrow and m.dead and not p.get("split", false) and h.has("splitshot"):
 		_split_arrow(p, m)
 	# (what goes through several is still one blow)
-	if not p.get("mighted", false):
-		p["mighted"] = true
+	if not once.get("mighted", false):
+		once["mighted"] = true
 		h._landed_on(i)
 		if (p["words"] as Array).has("heavy"):
 			h._tell({"t": "heavy", "x": at.x, "y": at.y, "r": 1.1, "big": false})
@@ -838,9 +844,9 @@ func _shot_hit(p: Dictionary, m) -> void:
 			splashing = false
 		h._break_props(i, at, rad)
 	# (what the words behind it leave, once: the rune, the cloud, the ground)
-	if not p.get("left", false):
-		p["left"] = true
-		h._wake(i, at, 1.0, float(p["dmg"]))
+	if not once.get("left", false):
+		once["left"] = true
+		h._wake(i, at, 1.0, float(p["dmg"]) * float(once.get("whole", 1.0)))
 	h.city.pull_in(i, at, float(r["splash"]) * float(r["size"]) if float(r["splash"]) > 0.0 else 0.0, true)
 	h._tell({"t": "spark", "x": at.x, "y": at.y, "el": r["element"], "n": 6})
 

@@ -1760,7 +1760,7 @@
    "fast": 0.7,
    "push": 1.4
   },
-  "scattershot": {"arrows": 9, "fan": 1.05}, "runstart": {"far": 5, "arrows": 3, "spread": 0.16}, "poisontraps": {"share": 0.25, "secs": 4},
+  "scattershot": {"arrows": 9, "fan": 1.05, "whole": 1.5}, "runstart": {"far": 5, "arrows": 3, "spread": 0.16}, "poisontraps": {"share": 0.25, "secs": 4},
   "aura": {
    "secs": 6,
    "wait": 10,

@@ -496,7 +496,7 @@ static func play_soft(p: float) -> float:
 
 
 ## (what a move sends, as Swift's line names it flying faster)
-const SENDS :={"shot": "the arrow", "snipe": "the arrow", "wave": "the wave", "hellbolt": "the bolt", "axethrow": "the axe", "ball": "the ball", "spear": "the spear"}
+const SENDS :={"shot": "the arrow", "snipe": "the arrow", "scattershot": "the arrows", "wave": "the wave", "hellbolt": "the bolt", "axethrow": "the axe", "ball": "the ball", "spear": "the spear"}
 
 
 ## ACTION SPEED AS IT IS SHOWN: the share of the time between uses that so many times the speed (`k`) takes off, in hundredths
@@ -1541,6 +1541,8 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 				lines.append("Twin: every turn cuts 2 times, each for %s." % _pct(each))
 			"volley":
 				lines.append("Twin: the arrows come down in pairs, each for %s." % _pct(each))
+			"scattershot":
+				lines.append("Twin: two fans of arrows, each arrow for %s." % _pct(each))
 			"roll":
 				lines.append("Twin: a second trap where the roll ends, each for %s." % _pct(each))
 			"leap":

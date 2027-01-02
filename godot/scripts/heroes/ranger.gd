@@ -177,12 +177,14 @@ func _deliver(i: int, from: Vector2, to: Vector2, frac: float, primary: bool) ->
 		# close before the bow takes most of them)
 		var SC: Dictionary = T["swap"]["scattershot"]
 		var base := atan2(way.y, way.x)
+		var one := {"whole": float(SC["whole"])}
+		h.sfx.play("volley", linear_to_db(0.5 if echo else 0.9))
 		for n in int(r["count"]):
 			for q in int(SC["arrows"]):
 				var u := Vector2.from_angle(base + (float(q) / (int(SC["arrows"]) - 1) - 0.5) * float(SC["fan"]) + 0.03 * n)
 				shots.append({"x": from.x + u.x * 0.3, "y": from.y + u.y * 0.3, "vx": u.x * float(def["speed"]), "vy": u.y * float(def["speed"]),
 					"r": minf(0.5, float(def["radius"]) * float(r["size"])), "dist": float(def["range"]) * clampf(float(r["size"]), 1.0, 1.4), "dmg": each, "element": Words.look_el(r["element"]),
-					"pierce": bool(r["pierce"]), "hit": [], "volley": true, "skill": i, "trail": 0.0, "words": words, "age": 0.0, "n": q, "flown": 0.0, "look": "arrow"})
+					"pierce": bool(r["pierce"]), "hit": [], "volley": true, "skill": i, "trail": 0.0, "words": words, "age": 0.0, "n": n, "of": q, "one": one, "flown": 0.0, "look": "arrow"})
 	elif def["kind"] == "volley":
 		# (up from the bow, and a moment later coming down round where it was aimed: as near there as he can see, within reach)
 		# (UNIQUE ITEMS: Rainwalker, Volley rains round him and goes with him)

@@ -1321,10 +1321,10 @@ func hit_monster(m, i: int, frac: float, quiet: bool, sure := false) -> void:
 	if not crit and cw != null and cw.sure(m, i):
 		crit = true
 	# (THE SKILL TREES REMADE: Keen Eye, the first arrow at an enemy that has not noticed him a certain critical)
-	if m.state == "sleep" and has("keeneye") and str(Words.skill(loadout.id(i)).get("kind", "")) in ["projectile", "volley"]:
+	if m.state == "sleep" and has("keeneye") and str(Words.skill(loadout.id(i)).get("kind", "")) in ["projectile", "volley", "scattershot"]:
 		crit = true
 	# (DEFENCE IN EVERY TREE: Counter Shot, the arrow after a blow dodged a certain critical that knocks back)
-	if counter_ready and has("countershot") and str(Words.skill(loadout.id(i)).get("kind", "")) in ["projectile", "volley"]:
+	if counter_ready and has("countershot") and str(Words.skill(loadout.id(i)).get("kind", "")) in ["projectile", "volley", "scattershot"]:
 		counter_ready = false
 		crit = true
 		if not m.dead and not m.boss:
