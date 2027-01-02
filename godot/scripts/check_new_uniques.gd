@@ -935,3 +935,152 @@ func _plays_gladiator(mine: Array, _dt: float, many: int, _t_: float) -> void:
 		return
 	h.touch_aim = {0: m.world}
 	h.auto_attack = true
+
+
+# =====================================================================================================================
+# THE CANNONEER (cannoneer_own.gd)
+
+func _u_cabear() -> void:
+	var a = _foe(Vector2(2.2, 0))
+	K.hold_auto = true
+	await _hold(a.world, 1.0)
+	var from: Vector2 = h.world
+	_line(not K.own_u.hug.is_empty() and K.kegs.is_empty() and _hit(a) <= 0.0, "kept down, the barrel is in his arms")
+	h.auto_dir = Vector2(0, 1)
+	await _go(0.4)
+	h.auto_dir = Vector2.ZERO
+	_line(h.world.distance_to(from) > 0.5, "he walks with it: %.1f m" % h.world.distance_to(from))
+	var t0: float = K.own_u.hug.get("t", 0.0)
+	h.world = a.world - Vector2(1.2, 0)
+	K.hold_auto = false
+	await _go(0.2)
+	_line(_near(_share(a, 1), 1.0 + t0), "let go after %.1f s: %.0f%%" % [t0, _share(a, 1) * 100])
+	await _go(2.0)
+	K.charges[1] = 3
+	K.hold_auto = true
+	var was: float = _share(a, 1)
+	await _hold(a.world, 3.8)
+	K.hold_auto = false
+	_line(_near(_share(a, 1) - was, 4.0), "kept for good it goes off after 3 s: %.0f%%" % ((_share(a, 1) - was) * 100))
+	await _go(0.3)
+	await _hold(a.world, 0.8)
+	_line(K.kegs.size() == 1, "a mere tap sets it down")
+
+
+func _u_caleaky() -> void:
+	var a = _foe(Vector2(-2.2, 0.2))
+	var b = _foe(Vector2(-2.2, 2.2))
+	await _hold(home + Vector2(1, 0), 0.5)
+	h.auto_dir = Vector2(-1, 0)
+	await _go(1.2)
+	h.auto_dir = Vector2.ZERO
+	_line(K.own_u.trails.size() == 1 and float(K.own_u.trails[0]["long"]) > 2.5, "behind him %.1f m of powder" % float(K.own_u.trails[0]["long"]) if not K.own_u.trails.is_empty() else "no powder")
+	var was: float = _share(a, 1)
+	await _tap(h.world + Vector2(0, -4), 0.9)
+	_line(_near(_share(a, 1) - was, 1.5) and _share(b, 1) <= 0.01, "his shot lights it: %.0f%% to one on it, none to one 2 m beside" % ((_share(a, 1) - was) * 100))
+	_line(K.kegs.is_empty(), "and the barrel goes up")
+
+
+func _u_camouth() -> void:
+	var a = _foe(Vector2(5, 0))
+	await _hold(a.world, 0.6)
+	_line(K.own_u.loaded > 0.0 and K.kegs.is_empty(), "the barrel is in the gun")
+	await _tap(a.world, 1.0)
+	_line(_near(_share(a, 1), 2.5) and K.own_u.loaded <= 0.0, "his shot sends it: %.0f%%" % (_share(a, 1) * 100))
+	var was: float = _share(a, 1)
+	await _tap(a.world, 1.0)
+	_line(_near(_share(a, 1), was) and _share(a, 0) > 0.5, "the next is a ball")
+
+
+func _u_caswivel() -> void:
+	var a = _foe(Vector2(-1.6, 0.2))
+	await _tap(home + Vector2(5, 0), 0.7)
+	_line(_hit(a) <= 0.0, "the 1st shot: nothing")
+	await _tap(home + Vector2(5, 0), 0.7)
+	_line(_near(_share(a, 0) * float(K._def(0)["dmg"]), 2.0), "the 2nd: one behind him takes %.0f%%" % (_share(a, 0) * float(K._def(0)["dmg"]) * 100))
+
+
+func _u_caghost() -> void:
+	var U: Vector2 = K.own_u.ALONG
+	var a = _foe(Vector2(4, 0))
+	var b = _foe(Vector2(4, 0) + U * 5.0)
+	var c = _foe(Vector2(4, 0) + K.own_u.ACROSS * 3.2)
+	b.world = home + Vector2(4, 0) + U * 5.0
+	c.world = home + Vector2(4, 0) + K.own_u.ACROSS * 3.2
+	var from: Vector2 = h.world
+	await _big(a.world, 3, 2.0)
+	var one: float = _share(a, 2)
+	_line(_near(one, 4.0) and _near(_share(b, 2), 4.0) and _share(c, 2) <= 0.01, "one in the middle %.0f%%, one 5 m along %.0f%%, one 3.2 m across %.0f%%" % [one * 100, _share(b, 2) * 100, _share(c, 2) * 100])
+	_line(h.world.distance_to(from) < 0.4, "it throws him nowhere: %.1f m" % h.world.distance_to(from))
+
+
+func _u_canine() -> void:
+	var all := []
+	for i in 5:
+		var m = _foe(Vector2(1.6 + i * 1.3, 0))
+		m.world = home + Vector2(1.6 + i * 1.3, 0)
+		all.append(m)
+	await _tap(home + Vector2(8, 0), 1.3)
+	var s: Array = all.map(func(m): return snappedf(_share(m, 0), 0.01))
+	_line(_near(s[1] / maxf(0.01, s[0]), 1.25, 0.1) and _near(s[4] / maxf(0.01, s[0]), 2.0, 0.1), "five in a row: %s" % str(s))
+
+
+func _u_camatch() -> void:
+	var a = _foe(Vector2(1.2, 0))
+	await _hold(a.world, 0.5)
+	await _go(4.0)
+	_line(K.kegs.size() == 1 and _hit(a) <= 0.0, "4 s after it still stands")
+	await _roll(home + Vector2(-3, 0), 0.5)
+	_line(K.kegs.is_empty() and _near(_share(a, 1), 1.3), "his roll sets it off: %.0f%%" % (_share(a, 1) * 100))
+
+
+func _u_cacoat() -> void:
+	h.unhurt = true
+	await _go(1.0)
+	var was: float = h.barrier
+	K._boom({"x": h.world.x + 2.0, "y": h.world.y, "frac": 1.0})
+	await _go(0.1)
+	_line(_near((h.barrier - was) / h.max_life, 0.08), "a blast 2 m off: %.1f%% of his life as Barrier" % ((h.barrier - was) / h.max_life * 100))
+	K._boom({"x": h.world.x + 4.0, "y": h.world.y, "frac": 1.0})
+	await _go(0.1)
+	_line(_near((h.barrier - was) / h.max_life, 0.08), "one 4 m off: none")
+	await _go(5.0)
+	_line(absf(h.barrier - was) < 1.0, "after 5 s it is gone")
+
+
+## The Cannoneer's hand: shoots, puts a barrel among them and shoots it, his big move as it is ready.
+func _plays_cannoneer(mine: Array, _dt: float, many: int, t_: float) -> void:
+	var m = _nearest(mine)
+	h.auto_attack = false
+	h.auto_whirl = false
+	h.auto_dir = Vector2.ZERO
+	K.hold_auto = K.own_u != null and not K.own_u.hug.is_empty()
+	if m == null or K.roll_busy() or K.holding():
+		return
+	var d: float = m.world.distance_to(h.world) - m.r
+	if K.hold_auto:
+		if d > 1.0:
+			h.auto_dir = (m.world - h.world).normalized()
+		return
+	if not K.attack.is_empty() or not K.windup.is_empty():
+		return
+	if K.charges[2] > 0 and d < 7.0:
+		K.hold_for = 1.75
+		h.auto_lunge = m.world
+		return
+	if _w("camatch") and K.kegs.size() >= 3 and not h.roll.busy():
+		h.auto_roll = h.world + (h.world - m.world).normalized() * 2.0
+		return
+	if d > (1.2 if many == 1 or _w("cabear") or _w("caswivel") else 2.0):
+		h.auto_dir = (m.world - h.world).normalized()
+		return
+	if K.charges[1] > 0 and not (_w("camouth") and K.own_u != null and K.own_u.loaded > 0.0):
+		K.hold_auto = _w("cabear")
+		h.touch_aim = {1: m.world}
+		h.auto_whirl = true
+		return
+	if _w("caleaky") and not K.own_u.trails.is_empty() and float(K.own_u.trails[-1]["lit"]) < 0.0 and float(K.own_u.trails[-1]["long"]) < 3.0 and many > 1:
+		h.auto_dir = (m.world - h.world).orthogonal().normalized()
+		return
+	h.touch_aim = {0: m.world}
+	h.auto_attack = true

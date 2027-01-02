@@ -8,7 +8,7 @@ const BLACK := [Color("#15121f"), Color("#2b2740"), Color("#4a4668")]
 const IRON := [Color("#0c0a1e"), Color("#232446"), Color("#454870"), Color("#7c80a2"), Color("#c2c8d8")]
 const SHIP := "res://assets/first/cannoneer/ghost_ship.png"
 ## (where its eight ports are in its picture, from the left, and how high; and where its waterline is)
-const PORTS := [84.0, 24.0, 150.0]
+const PORTS := [54.0, 26.9, 187.0]
 
 var l     # cannoneer_look.gd
 var k     # cannoneer.gd
