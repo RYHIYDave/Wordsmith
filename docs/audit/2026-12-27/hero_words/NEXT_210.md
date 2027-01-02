@@ -25,3 +25,14 @@ It refuses to write where a rule, a name, a text (`say_rules.json`), a colour or
 - `--only=herowords --herowords=1 --part=meldcounts --who=warrior`: the melds that change a number, the number itself. `--part=meldbench`: made at the Meldstone, rune, colour, texts on the card.
 - `tools/hero_melds/nums.sh <dir>` and `nums.py`: what each is worth beside seven melds of today.
 - `python3 tools/say_what_happens.py`, and `--only=noit --part=says` with the switch on and off.
+
+## Where it stands
+- Played three times, each meld by another hero each time: 1,239 of 1,260 uses did their line in the last round, no script error. The 21 left read as the staging of the check, by what it prints; not each was run down alone (one use where the line wants
+  two, a turret's shot before the case began, a pool over before its turn). One is the game's: the Gladiator's hold has no cooldown for Indignant to shorten.
+- Numbers: `STRENGTH_210.md`. Changed from the first lines because of them: see `t:`, `ft:`, `bt:` in rows.txt (culls from 30 to 35%, healing lower, Shockwaves of 40%, Festering 3 doses, and so on).
+- Texts: 0 fail with the switch on and off; none of the 840 new texts is cut off on the small panel. `runes210.png`: all the runes.
+## Open
+- The looks: a meld shows both its words' own looks and no look of its own. The runes are put together by the code from the two words' signs, not drawn one by one.
+- Measured by the Warrior alone; the other heroes' numbers, a whole floor with a meld, and two melds on one attack were not tried.
+- Found in today's game, not touched: Reaping's "reduce all cooldowns" (`hero.gd cool_by`) changes nothing for any hero but the Warrior (the others keep their waits in `kit.cd`). These melds' own souls do.
+- `--only=classmelds` says 4 of its 170 wrong, and did before this work (Charging and Hexing are held back now; the check is older).
