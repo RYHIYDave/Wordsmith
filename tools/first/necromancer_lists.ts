@@ -33,8 +33,8 @@ const STAYS = { shove: 0, throw: 0, high: 0 };
 const GLIDE = MOVES.run.frames / MOVES.run.fps;
 const stride = (secs: number, k = 1): number => Math.round(PACE * k * secs * 1000) / 1000;
 export const HERO: FirstHero = {
-  // (only her run is held for all eight sides at once, so that she turns on it freely; what is not shown together does not lie together: stepping back as she sweeps, each sweep, and each way the dead are drawn up; and it is let go three seconds after it was shown, not six. In a crowd she held 28.6 MB before)
-  hero: 'necromancer', tall: 80, more: { card_side: 3, reap: 2.6, keep: 3000 }, hot: /^run$/, cold: (n) => (/^tap\d_walk2$/.test(n) ? 'back' : /^(raise|tap)\d$|^big_(2|3|walk)$/.test(n) ? n : /^big_(go|wait|end)$/.test(n) ? 'big_go' : undefined),
+  // (EACH MOVE AND SIDE ON A SMALL SHEET OF ITS OWN, taken in as it is first shown and let go six seconds after: nothing of hers is held always. Her broad pictures held 28.6 MB in a crowd before)
+  hero: 'necromancer', tall: 80, more: { card_side: 3, reap: 2.6 }, hot: /^(?!)/, cold: (n) => n,
   lists: {
     stand: list('stand', { steady: 1 }), run: list('run', { stride: stride(GLIDE) }), town_stand: list('town_stand', { steady: 1 }), town_run: list('town_run', { stride: stride(GLIDE, 0.55) }),
     // (one goes from her right to her left, two back again, three nearly all the way round)

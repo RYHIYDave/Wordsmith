@@ -37,7 +37,12 @@ func pic(a, side: int, list: int, i: int) -> Dictionary:
 	as_worn()
 	var q := _hers(a, list)
 	if q.is_empty():
-		return super(a, side, list, i)
+		q = _floats(name_of(a, list), side)
+		if q.is_empty() or q[0] == "":
+			return super(a, side if q.is_empty() else _seen, list, i)
+		side = _seen
+	else:
+		_seen = -1
 	_in_hand()
 	_clock = h._clock
 	var n: int = lists[q[0]]["n"]
@@ -48,6 +53,64 @@ func pic(a, side: int, list: int, i: int) -> Dictionary:
 
 func _moving() -> bool:
 	return h.kit._way_of() >= 0
+
+
+# --- she glides ---
+
+## SHE SETS OFF, STOPS AND TURNS (lists go, halt, turn_l, turn_r: src/art/first/raven_moves.ts), in town and on a floor: crown and breast first, the robe after; she floats on a hand's breadth; and where she turns
+## she goes round an eighth at a time, the quicker the more of them there are. Only what is seen: where she goes and looks is the game's own, and a blow is seen the way it goes at once.
+const FLOATS := ["go", "halt", "turn_l", "turn_r"]
+const GOES := ["stand", "run", "town_stand", "town_run"]
+## Which way round each painted side lies, in eighths to her left (first.gd SPIN), and the other way about.
+const ROUND := [0, 2, 7, 6, 5, 4, 3, 1]
+const BY := [0, 7, 1, 6, 5, 4, 3, 2]
+var _seen := -1
+var _turned_at := -9.0
+## ([list, when it began])
+var _float: Array = []
+
+
+## [list, picture] as she sets off, stops or turns; ["", 0] she glides or stands, seen from `_seen`; [] it is none of this.
+func _floats(what: String, side: int) -> Array:
+	var was: String = now.get("name", "")
+	if not what in GOES:
+		_seen = -1
+		_float = []
+		return []
+	var runs := what.ends_with("run")
+	var ours := was in GOES or was in FLOATS
+	# (her way home from a blow is the blow's own)
+	if not ours and was != "" and not runs and int(now["i"]) < int(now["L"]["n"]) - 1:
+		_seen = -1
+		return []
+	var t: float = h._clock
+	if not ours or _seen < 0 or not runs or t < _turned_at:
+		_seen = side
+		if not ours or t < _turned_at:
+			_float = []
+			_turned_at = -9.0
+	var off := wrapi(ROUND[side] - ROUND[_seen], -3, 5)
+	if off != 0 and (t - _turned_at) * 30.0 >= [0.0, 4.0, 3.0, 2.0, 2.0][absi(off)] - 0.1:
+		_seen = BY[posmod(ROUND[_seen] + signi(off), 8)]
+		_turned_at = t
+		# (still setting off she turns in that)
+		if was != "go" or int(now["i"]) > 6:
+			_float = ["turn_l" if off > 0 else "turn_r", t]
+	var i := int(now.get("i", 0))
+	if runs and (was in ["stand", "town_stand"] or (was == "halt" and i > 8)):
+		_float = ["go", t]
+	elif runs and was == "halt":
+		_float = []
+	elif not runs and (was.ends_with("run") or was in ["go", "turn_l", "turn_r"]):
+		# (hardly off, she has less to settle from)
+		_float = ["halt", t - (14.0 / 30.0 if was == "go" and i < 7 else 0.0)]
+	if _float.is_empty():
+		return ["", 0]
+	var j := int((t - float(_float[1])) * 30.0 + 0.01)
+	if j >= int(lists[_float[0]]["n"]):
+		_float = []
+		return ["", 0]
+	return [_float[0], j]
 
 
 ## Which way sweep `b` is wound up: "tap" out of the one before it, "in" out of where else she is.
@@ -242,6 +305,88 @@ func _fly(dt: float, air: Array) -> void:
 		flock = flock.filter(func(b): return Vector2(b["x"], b["y"]).distance_to(h.world) > 0.28)
 
 
+# --- under her ---
+
+## SHE TOUCHES NOTHING: one soft shade under the middle of her hem, none under feet, for she floats a breath off the ground; over water, in town, everywhere the same.
+func shades() -> Array:
+	var feet = room("feet")
+	if feet == null or now["name"] == "fall":
+		return super()
+	var mid := on_floor((feet[0] + feet[1]) / 2.0, int(now["side"]))
+	return [[mid, 0.5 * (1.0 + taller / WAS), 0.5], [mid, 0.3 * (1.0 + taller / WAS), 0.55]]
+
+
+## THE BREATH ALONG HER HEM (tools/first/raven_stage.ts `breath`, seen with her glide): where she glides a low torn smoke stays behind where the hem has been, a cold glint in it here and there, gone in half a second;
+## where she stands almost nothing. Each puff: {at: where on the floor, t: how old, s: how large, k: which of the painted ones, g: its glint}. Painted once, in her own dots.
+const LASTS := 0.55
+const SMOKE := [Color("0f1526"), Color("1a2640"), Color("2a3d5c")]
+var _puffs: Array = []
+var _born := 0.0
+var _mist: Node2D = null
+static var _smoke: Array = []
+
+
+static func _smokes() -> Array:
+	if _smoke.is_empty():
+		var n := FastNoiseLite.new()
+		n.frequency = 0.11
+		for k in 6:
+			var ages: Array = []
+			for a in 4:
+				var img := Image.create(34, 14, false, Image.FORMAT_RGBA8)
+				for y in 14:
+					for x in 34:
+						var u := (x - 16.5) / 16.5
+						var v := (y - 6.5) / 6.5
+						var d := 1.0 - sqrt(u * u + v * v) + 0.75 * n.get_noise_3d(x + 50.0 * k, y * 2.0, a * 5.0) - 0.16 * a
+						if d > 0.14:
+							var c: Color = SMOKE[0 if d > 0.62 else 1 if d > 0.34 else 2]
+							img.set_pixel(x, y, Color(c, [0.62, 0.55, 0.42, 0.26][a]))
+				ages.append(ImageTexture.create_from_image(img))
+			_smoke.append(ages)
+	return _smoke
+
+
+class _Mist extends Node2D:
+	var her
+
+	func _draw() -> void:
+		var S: Array = her._smokes()
+		for p in her._puffs:
+			var age: float = float(p["t"]) / her.LASTS
+			if age >= 1.0:
+				continue
+			var at: Vector2 = (Iso.to_screen(p["at"].x, p["at"].y) - her.h.position + Vector2(0, -2.0 - 3.0 * age - her.h._lift)).round()
+			var tex: Texture2D = S[p["k"]][int(age * 4.0)]
+			var z: Vector2 = (tex.get_size() * float(p["s"])).round()
+			draw_texture_rect(tex, Rect2((at - z / 2.0).round(), z), false)
+			if p["g"] and age > 0.1 and age < 0.8:
+				draw_rect(Rect2(at + Vector2(float(p["s"]) * 7.0 - 5.0, -3.0 - 4.0 * age).round(), Vector2(2, 1)), Color("96ecf4") if age < 0.45 else Color("3c96b4"))
+
+
+func _breathes(dt: float, side: int) -> void:
+	for p in _puffs:
+		p["t"] = float(p["t"]) + dt
+	_puffs = _puffs.filter(func(p): return float(p["t"]) < LASTS)
+	var feet = room("feet")
+	if feet != null and h.alive and h._sprite.visible and dt > 0.0:
+		var goes: bool = str(now["name"]).ends_with("run") or str(now["name"]).contains("walk") or now["name"] in ["go", "turn_l", "turn_r", "roll"]
+		_born += dt * (38.0 if goes else 3.0)
+		var mid: Vector2 = h.world + on_floor((feet[0] + feet[1]) / 2.0, side)
+		while _born >= 1.0:
+			_born -= 1.0
+			_puffs.append({"at": mid + Vector2.from_angle(randf() * TAU) * 0.3 * sqrt(randf()), "t": randf() * 0.03, "s": randf_range(0.55, 1.0) * (1.0 if goes else 0.7), "k": randi() % 6, "g": goes and randf() < 0.16})
+	if _mist == null:
+		_mist = _Mist.new()
+		_mist.her = self
+		_mist.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_mist.name = "HerBreath"
+		h.add_child(_mist)
+		h.move_child(_mist, h._sprite.get_index())
+	_mist.visible = h._sprite.visible
+	_mist.queue_redraw()
+
+
 # --- her blows ---
 
 ## NOBODY IS MOVED BY A HIT.
@@ -300,8 +445,14 @@ func _worded_trail() -> void:
 func with(f: Dictionary, side: int, dt: float) -> void:
 	super(f, side, dt)
 	_worded_trail()
+	_breathes(dt, int(now.get("side", side)))
 
 
 func gone() -> void:
 	super()
 	flock.clear()
+	_puffs.clear()
+	if _mist != null and is_instance_valid(_mist):
+		_mist.queue_free()
+	# (the two hold each other)
+	_mist = null
