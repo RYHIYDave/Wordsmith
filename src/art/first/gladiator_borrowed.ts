@@ -7,6 +7,7 @@
 import { GF_BODY as B, GF_REST } from './gladiator_bones';
 import { GF_RUN } from './gladiator_gait';
 import { hipSword } from './gladiator_hip';
+import { betweenBlows, freed } from './gladiator_face';
 import { at, k, mv } from './gladiator_keys';
 import type { GBones, Key, Move, P } from './gladiator_keys';
 import type { GfArms, GfPosed } from './gladiator_bones';
@@ -16,6 +17,8 @@ import { add, cross, dot, heading, len, mul, norm, solve, sub } from '../skeleto
 import type { Posed, Skeleton, V3 } from '../skeleton';
 
 export const D = Math.PI / 180, TAU = Math.PI * 2;
+/** The pictures the blows land in. */
+export const HITS = [8, 38, 68, 98] as const;
 /** A pose with a shaft in both hands: where on it (from the middle of its grip, toward the head) the right hand has it, and how much further on the left one; 1: the left hand is on it. */
 export interface TBones extends GBones { hold: number; gap: number; both: number }
 export type Ks = Partial<TBones>;
@@ -32,9 +35,9 @@ const azOf = (v: V3): number => Math.atan2(v[1], v[0]) / D, elOf = (v: V3): numb
 const ARM = B.upperArm + B.foreArm;
 /** THE LEFT HAND TO THE SHAFT: wherever the right one and the shaft are, the left closes round it `gap` further on, or as near to that as its arm is long; the shield lies along the shaft, outside the arm. */
 export function onShaft(q0: TBones, list = '', f = 0): TBones {
-  if (q0.both <= 0.001) return q0;
-  // (his elbows, as they were found: tools/first/gladiator_borrowed_arms.ts)
-  const A = ARMS[list], n = A?.re.length ?? 1, i = Math.max(0, Math.min(Math.floor(f), n - 1)), j = list.endsWith('stand') ? (i + 1) % n : Math.min(n - 1, i + 1), u = f - i, of = (v: number[]): number => { const b = v[j] + 360 * Math.round((v[i] - v[j]) / 360); return v[i] + (b - v[i]) * u; }, q = A ? { ...q0, re: of(A.re), le: of(A.le) } : q0;
+  // (his elbows, as they were found: tools/first/gladiator_borrowed_arms.ts; a hand that lets go has its elbow as the keys say)
+  const A = ARMS[list], n = A?.re.length ?? 1, i = Math.max(0, Math.min(Math.floor(f), n - 1)), j = list.endsWith('stand') ? (i + 1) % n : Math.min(n - 1, i + 1), u = f - i, of = (v: number[]): number => { const b = v[j] + 360 * Math.round((v[i] - v[j]) / 360); return v[i] + (b - v[i]) * u; }, q = A ? { ...q0, re: of(A.re), le: q0.le + (((of(A.le) - q0.le + 540) % 360 + 360) % 360 - 180) * q0.both } : q0;
+  if (q0.both <= 0.001) return q;
   const s = solve(B, q as Posed), way = s.point, a = s.shoulderL, d0 = sub(s.handR, a), along = dot(d0, way), near = len(sub(d0, mul(way, along))), most = ARM * 0.985, room = near < most ? Math.sqrt(most * most - near * near) : 0;
   const g = Math.max(-along - room, Math.min(-along + room, q.gap)), t = add(s.handR, mul(way, g)), d = sub(t, a), w = q.both, c: V3 = [0, 1, 2].map((i) => dot(d, s.chest[i])) as unknown as V3, have: V3 = q.lhIn ? [0, 1, 2].map((i) => dot(sub(s.handL, a), s.chest[i])) as unknown as V3 : [q.lhx, q.lhy, q.lhz];
   const out = { ...q, lhIn: 0 as const, lhx: have[0] + (c[0] - have[0]) * w, lhy: have[1] + (c[1] - have[1]) * w, lhz: have[2] + (c[2] - have[2]) * w, gap: g }, z = solve(B, out as unknown as Posed), fd = norm(sub(z.handL, z.elbowL));
@@ -64,16 +67,16 @@ const trident: NonNullable<Move['also']> = (p, f, m) => {
   const q = p.q as TBones, way = p.s.point, shaft: Thing = { what: 'trident', at: add(p.s.handR, mul(way, -q.hold)), way, flat: sq(q.wRoll ? add(mul([0, 1, 0], Math.cos(q.wRoll * D)), mul([0, 0, 1], Math.sin(q.wRoll * D))) : [0, 1, 0], way, [0, 0, 1]) }, was = at(m, m.loop ? f - 2 : Math.max(0, f - 2));
   return { ...p, arena: [shaft], ...hung(p, { ...p, s: solve(B, was as Posed) } as GfPosed, m.arms === 'two'), grips: { R: way, ...(q.both > 0.6 ? { L: way } : {}) } };
 };
-const T_STAND: TBones = { ...GF_REST, pin: 0, hold: -25, gap: 29, both: 1, px: -1, py: -0.6, pz: -5.4, yaw: -34, pitch: 0, roll: 0, twist: -36, bend: -5, side: 5, faceTurn: 0, faceUp: 7, faceTilt: 0, lfx: 10, lfy: 8, lft: 14, lk: 16, rfx: -10, rfy: -8, rft: -44, rk: -36,
-  rhIn: 1, rhx: -5, rhy: -6, rhz: -18, re: 20, wAz: 0, wEl: 2, wRoll: 0, le: 24, lhIn: 0, lhx: 12, lhy: -8, lhz: -14 };
+const T_STAND: TBones = { ...GF_REST, pin: 0, hold: -25, gap: 31, both: 1, px: -1, py: -0.6, pz: -5.8, yaw: -12, pitch: 0, roll: 0, twist: -10, bend: 0, side: -8, faceTurn: 0, faceUp: 15, faceTilt: 0, lfx: 10, lfy: 8, lft: 14, lk: 16, rfx: -10, rfy: -8, rft: -44, rk: -36,
+  rhIn: 1, rhx: -7.4, rhy: 1.8, rhz: -10.7, re: 20, wAz: 0, wEl: 2, wRoll: 0, le: 24, lhIn: 0, lhx: 12, lhy: -8, lhz: -14 };
 const standT = (i: number): TBones => { const a = (i / 96) * TAU, b = 0.5 - 0.5 * Math.cos(a * 2), w = Math.sin(a), R = T_STAND; return { ...R, px: R.px + 0.9 * w, pz: R.pz + 0.6 * b, side: R.side - 1.2 * w, bend: R.bend - 2 * b, twist: R.twist + 1.5 * w, faceUp: R.faceUp + 1.2 * b, faceTilt: 3 * w, rhz: R.rhz + 0.7 * b, rhx: R.rhx + 0.5 * w, wEl: R.wEl + 1.6 * Math.sin(a + 0.7) }; };
 /** He runs with it in the right hand alone, by its middle, level, low at his side. */
 const runT = (i: number): TBones => { const u = i / GF_RUN.n, c = Math.cos(u * TAU), q = GF_RUN.at(i); return { ...q, pin: 0, hold: 3, gap: 0, both: 0, yaw: -10 * c, twist: 20 * c, rhIn: 1, rhx: -1 + 4.5 * c, rhy: -4.4, rhz: -17.5 + 0.8 * Math.cos(2 * u * TAU), re: 14, wAz: 0, wEl: 3 + 2 * c, wRoll: 0 } as TBones; };
 const K_T: Key[] = [
   key(0, {}, false),
   // ONE, THE STAB FROM THE HIP. Folded: the chest full to his right, the rear hand far behind his hip, all of him on the back leg
-  key(4, { ...Bd(-8, -0.6, -7, -36, -4, -34, 1, 5), ...fR(-7.4, -4, -11, 30), ...W(0, 3), hold: -25, gap: 33, ...LF(4, 7, 20, -8, 1.6), ...RF(-9, -6, 0, 0, -50), lk: 12, rk: -40 }),
-  key(6, { ...Bd(-12, -0.6, -9, -46, -6, -42, 2, 6), ...fR(-9.6, -4.6, -9.6, 34), ...W(0, 2), hold: -25, gap: 38, ...LF(5, 6.4, 14, -14, 3), ...RF(-9, -6, 0, 0, -54), lk: 8, rk: -44 }),
+  key(4, { ...Bd(-8, -0.6, -7, -36, -4, -34, 1, 5), ...fR(-7.4, -8, -9, 30), ...W(0, 3), hold: -25, gap: 42, ...LF(4, 7, 20, -8, 1.6), ...RF(-9, -6, 0, 0, -50), lk: 12, rk: -40 }),
+  key(6, { ...Bd(-12, -0.6, -9, -46, -6, -42, 2, 6), ...fR(-9.6, -4.6, -8.4, 34), ...W(0, 2), hold: -25, gap: 44, ...LF(5, 6.4, 14, -14, 3), ...RF(-9, -6, 0, 0, -54), lk: 8, rk: -44 }),
   key(7, { ...Bd(-13, -0.6, -9.6, -48, -7, -44, 2, 6), ...fR(-10.2, -4.6, -9.2, 34), ...W(0, 1), hold: -25, gap: 40, ...LF(6, 6.4, 12, -15, 3.6), ...RF(-9, -6, 0, 0, -54), lk: 6, rk: -44 }),
   key(8, { ...Bd(18, 0, -10, 4, 13, -20, 6, -3), ...fR(18, 0, -5, 10), ...W(0, 4), hold: -25, gap: 12, ...LF(27, 6, 6), ...RF(-9, -7, 3.2, 38, -34), lk: 8, rk: -14 }),
   key(9, { ...Bd(21, 0, -11, 8, 15, -19, 7, -3), ...fR(18.6, 0.4, -4.6, 10), ...W(0, 4), hold: -25, gap: 10, ...LF(27, 6, 6), ...RF(-8, -7, 3.6, 42, -34), lk: 8, rk: -12 }),
@@ -96,28 +99,29 @@ const K_T: Key[] = [
   key(60, { ...Bd(0, 1.4, -11, 46, -2, 38, 2, -8), ...cR(9, 7.6, -1, 20), ...W(130, 14), hold: -26, gap: 15, ...LF(5, 8, 46), ...RF(12, -7, 4, -14, 0), lk: 34, rk: 2 }),
   key(66, { ...Bd(-1.4, 1.6, -12.4, 50, -4, 42, 3, -9), ...cR(8.4, 8.4, 0, 20), ...W(142, 16), hold: -26, gap: 15, ...LF(3, 8, 48), ...RF(12, -7, 6, -17, 0), lk: 36, rk: 2 }, false),
   key(67, { ...Bd(2, 1.4, -11.6, 30, 3, 50, 5, -6), ...cR(11, 7, 1, 20), ...W(122, 9), hold: -26, gap: 14, ...LF(3, 8, 48, 12, 1), ...RF(22, -7, 4, -12, -2), lk: 32, rk: 0 }),
-  key(68, { ...Bd(26, 0, -13, -18, 15, -14, 8, 2), ...fR(17, 4, -6, 20), ...W(5, 0), hold: -27, gap: 12, ...LF(4, 6, 50, 40, 3.6), ...RF(38, -8, 0, 0, -6), lk: 24, rk: -6 }),
-  key(69, { ...Bd(30, -1, -15, -40, 17, -38, 11, 4), ...fR(7, -8, -9, 20), ...W(-102, -4), hold: -27, gap: 12, ...LF(6, 5, 52, 44, 4), ...RF(38, -8, 0, 0, -4), lk: 20, rk: -6 }),
-  key(72, { ...Bd(31, -1.6, -16.6, -47, 16, -42, 12, 5), ...fR(4, -8, -9.6, 20), ...W(-136, -4), hold: -27, gap: 11, ...LF(10, 5, 53, 36, 3.2), ...RF(38, -8, 0, 0, -4), lk: 20, rk: -4 }),
-  key(77, { ...Bd(28, -1.8, -17, -50, 13, -43, 11, 6), ...fR(3, -8, -8.6, 24), ...W(-140, -6), hold: -27, gap: 10, ...LF(13, 6, 50, 26, 2.3), ...RF(37, -8, 0, 0, -6), faceUp: 8, lk: 22, rk: -6 }),
-  key(83, { ...Bd(18, -1.4, -16.6, -50, 9, -42, 8, 8), ...cR(8, 7, -10, 24), ...W(-78, -15), hold: -25, gap: 10, ...LF(19, 6, 30, -4, 2), ...RF(19, -8, 3, -4, -28), faceUp: 7, lk: 16, rk: -22 }),
+  key(68, { ...Bd(26, 0, -13, -18, 15, -14, 8, 2), ...fR(17, 4, -6, 20), ...W(5, 0), hold: -27, gap: 12, ...cL(7, 10, -1, 0), ...SH(8, 8), ...LF(4, 6, 50, 40, 3.6), ...RF(38, -8, 0, 0, -6), lk: 24, rk: -6 }),
+  key(69, { ...Bd(30, -1, -15, -40, 17, -38, 11, 4), ...fR(7, -8, -9, 20), ...W(-102, -4), hold: -27, gap: 12, both: 0.5, ...cL(7, 10, -1, 0), ...SH(8, 8), ...LF(6, 5, 52, 44, 4), ...RF(38, -8, 0, 0, -4), lk: 20, rk: -6 }),
+  // (the head of it is past his back: the left hand lets go, and draws the shield to his side till he has it before him again)
+  key(72, { ...Bd(31, -1.6, -16.6, -47, 16, -42, 12, 5), ...fR(4, -8, -9.6, 20), ...W(-136, -4), hold: -27, gap: 11, both: 0, ...cL(7, 10, -1, 0), ...SH(8, 8), ...LF(10, 5, 53, 36, 3.2), ...RF(38, -8, 0, 0, -4), lk: 20, rk: -4 }),
+  key(77, { ...Bd(28, -1.8, -17, -50, 13, -43, 11, 6), ...fR(3, -8, -8.6, 24), ...W(-140, -6), hold: -27, gap: 10, both: 0, ...cL(7, 10, -1, 0), ...SH(8, 8), ...LF(13, 6, 50, 26, 2.3), ...RF(37, -8, 0, 0, -6), faceUp: 8, lk: 22, rk: -6 }),
+  key(83, { ...Bd(18, -1.4, -16.6, -50, 9, -42, 8, 8), ...cR(8, 7, -10, 24), ...W(-78, -15), hold: -25, gap: 10, both: 0, ...cL(7, 10, -1, 0), ...SH(8, 8), ...LF(19, 6, 30, -4, 2), ...RF(19, -8, 3, -4, -28), faceUp: 7, lk: 16, rk: -22 }),
   // FOUR, FROM BELOW. Folded: down on the back leg, the rear hand up behind his shoulder, the tines at the floor before his foot
-  key(90, { ...Bd(4, -0.8, -17, -47, 2, -41, 6, 10), ...fR(-10, -5.4, -1, 40), ...W(-3, -20), hold: -25, gap: 33, ...LF(24, 6, 12), ...RF(-2, -7, 0, 0, -52), lk: 10, rk: -40 }),
-  key(96, { ...Bd(0, -0.8, -19.6, -51, 1, -44, 8, 12), ...fR(-11.4, -5, 1, 42), ...W(0, -23), hold: -25, gap: 36, ...LF(24, 6, 10), ...RF(-2, -7, 0, 0, -54), lk: 8, rk: -42 }, false),
+  key(90, { ...Bd(4, -0.8, -17, -47, 2, -41, 6, 10), ...fR(-10, -5.4, -1, 40), ...W(-3, -20), hold: -25, gap: 33, both: 0, ...cL(9, 9, -2, 0), ...SH(20, 8), ...LF(24, 6, 12), ...RF(-2, -7, 0, 0, -52), lk: 10, rk: -40 }),
+  key(96, { ...Bd(0, -0.8, -19.6, -51, 1, -44, 8, 12), ...fR(-11.4, -5, 1, 42), ...W(0, -23), hold: -25, gap: 36, ...cL(9, 9, -2, 0), ...SH(20, 8), ...LF(24, 6, 10), ...RF(-2, -7, 0, 0, -54), lk: 8, rk: -42 }, false),
   key(97, { ...Bd(7, -0.6, -20, -36, 6, -42, 9, 8), ...fR(-5, -5.6, -7, 30), ...W(0, -16), hold: -25, gap: 31, ...LF(24, 6, 10), ...RF(-2, -7, 2, 22, -46), lk: 8, rk: -28 }),
   key(98, { ...Bd(35, 0, -16, -2, 16, -24, 5, 0), ...fR(13, -3, -13, 10), ...W(0, 7), hold: -25, gap: 17, ...LF(43, 6, 6), ...RF(2, -7, 4.6, 50, -30), lk: 6, rk: -8 }),
   // (and up: the rear hand stays low, the left one is the other end of the seesaw, his whole back goes with it)
-  key(99, { ...Bd(37, 0, -11, -4, 6, -26, -2, 2), ...fR(10, -5, -15, 6), ...W(0, 28), hold: -25, gap: 24, ...LF(43, 6, 8), ...RF(7, -7, 4.6, 48, -32), lk: 8, rk: -10 }),
-  key(102, { ...Bd(35, 0, -4.6, -12, -6, -28, -12, 5), ...fR(6, -6.6, -10, 4), ...W(0, 62), hold: -25, gap: 28, ...LF(43, 6, 12), ...RF(18, -7, 3, 24, -36), faceUp: 16, lk: 10, rk: -18 }),
-  key(106, { ...Bd(32.6, 0, -2.6, -16, -10, -28, -16, 6), ...fR(6, -7, -4, 4), ...W(0, 77), hold: -25, gap: 29, ...LF(43, 6, 14), ...RF(21, -7.4, 0, 0, -40), faceUp: 22, lk: 12, rk: -24 }),
-  key(112, { ...Bd(31.6, 0, -3.4, -18, -10, -27, -15, 6), ...fR(5.6, -7, -4.6, 4), ...W(0, 75), hold: -25, gap: 29, ...LF(42, 6.4, 14), ...RF(21, -7.6, 0, 0, -41), faceUp: 22, lk: 12, rk: -26 }),
+  key(99, { ...Bd(37, 0, -11, -4, 6, -16, -2, 0), ...fR(8.6, -4, -15, 6), ...W(0, 28), hold: -25, gap: 24, ...LF(43, 6, 8), ...RF(7, -7, 4.6, 48, -32), lk: 8, rk: -10 }),
+  key(102, { ...Bd(35, 0, -4.6, -10, -6, -8, -12, -4), ...fR(2.4, -4.6, -10, 4), ...W(0, 62), hold: -25, gap: 28, ...LF(43, 6, 12), ...RF(18, -7, 3, 24, -36), faceUp: 16, lk: 10, rk: -18 }),
+  key(106, { ...Bd(32.6, 0, -2.6, -12, -10, -7, -16, -4), ...fR(2.2, -5, -4, 4), ...W(0, 77), hold: -25, gap: 29, ...LF(43, 6, 14), ...RF(21, -7.4, 0, 0, -40), faceUp: 22, lk: 12, rk: -24 }),
+  key(112, { ...Bd(31.6, 0, -3.4, -13, -10, -7, -15, -4), ...fR(2, -5, -4.6, 4), ...W(0, 75), hold: -25, gap: 29, ...LF(42, 6.4, 14), ...RF(21, -7.6, 0, 0, -41), faceUp: 22, lk: 12, rk: -26 }),
   // (tipped off; he looks to the rows, and has it level again)
-  key(117, { ...Bd(32, -0.2, -7, -18, 0, -27, -6, 5), ...fR(-2, -6, -14, 14), ...W(0, 14), hold: -25, gap: 29, ...LF(42, 7, 14), ...RF(22, -7.6, 1.6, -6, -42), faceUp: 12, lk: 13, rk: -30 }),
+  key(117, { ...Bd(32, -0.2, -7, -17, 0, -13, -5, -5), ...fR(-4.6, -3, -14, 14), ...W(0, 14), hold: -25, gap: 29, ...LF(42, 7, 14), ...RF(22, -7.6, 1.6, -6, -42), faceUp: 12, lk: 13, rk: -30 }),
   key(130, {}, false),
 ];
 /** Each key's small corrections, found with the elbows, so that nothing goes through anything. */
 export const nudged = (name: string, keys: readonly Key[]): Key[] => keys.map((e, i) => { const d = NUDGE[name]?.[i]; return d ? { ...e, p: Object.fromEntries(Object.entries(e.p).map(([n, v]) => [n, (v as number) + (d[n] ?? 0)])) as P } : e; });
-export const tridentChain = (keys: readonly Key[], arms: GfArms = 'shield'): Move => { const m = mv(130, [...keys], { rest: T_STAND as GBones, order: [8, 38, 68, 98] }); return { ...m, arms, bones: (f) => onShaft(at(m, f) as TBones, 'trident_chain', f), also: trident }; };
+export const tridentChain = (keys: readonly Key[], arms: GfArms = 'shield'): Move => { const m = mv(130, [...keys], { rest: T_STAND as GBones, order: HITS }), b = freed(m, at, betweenBlows(HITS, 3)); return { ...m, arms, bones: (f) => onShaft(at(b, f) as TBones, 'trident_chain', f), also: trident }; };
 export const T_KEYS = K_T;
 export const TRIDENT_MOVES: Record<string, Move> = {
   ...ways('trident_stand', (arms) => ({ keys: [], rest: T_STAND as GBones, n: 96, loop: true, arms, bones: (f) => onShaft(standT(f), 'trident_stand', ((f % 96) + 96) % 96), also: trident })),

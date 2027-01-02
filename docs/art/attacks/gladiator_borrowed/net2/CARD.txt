@@ -13,7 +13,7 @@ the beats the tool found: the wind-up begins at frame 1; TOP is frame 19 (the fr
   SETS THE BAR        1.7           THE STRIKE'S FASTEST STEP: the furthest the weapon moves in one frame, of its height
   PASS                yes  yes      no stutter: no step inside the strike is under half of both the step before and the step after [standard]
   PASS                yes  yes      the weapon's fastest step of the whole move is inside the strike [standard]
-  SETS THE BAR       0.87           THE BODY GOES WITH THE BLOW: the furthest the chest travels between READY and the hit, of its height
+  SETS THE BAR       0.86           THE BODY GOES WITH THE BLOW: the furthest the chest travels between READY and the hit, of its height
   PASS                  0  <= 0.5   at CONTACT the weapon is on the target (distance, of the struck one's height) [standard]
   PASS                yes  yes      the game lands the hit on the CONTACT frame (one frame either way) [standard]
   SETS THE BAR          0           going through: frames the weapon is painted held on the target (the game makes the freeze, not the frames)
