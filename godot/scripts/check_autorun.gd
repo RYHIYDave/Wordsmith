@@ -35,6 +35,9 @@ func run(main, hero, d: String) -> void:
 	M = main
 	h = hero
 	dir = d
+	# (WS_AUTORUN_SEED=<n>: the same throws each time; with WS_LAYING and --fixed-fps the same minute for two trees)
+	if OS.has_environment("WS_AUTORUN_SEED"):
+		seed(int(OS.get_environment("WS_AUTORUN_SEED")))
 	var k := float(OS.get_environment("WS_AUTORUN_LIFE")) if OS.has_environment("WS_AUTORUN_LIFE") else 0.2
 	if OS.has_environment("WS_AUTORUN_PROBE"):
 		await _probe(OS.get_environment("WS_AUTORUN_PROBE"))
@@ -227,6 +230,10 @@ func _play(f: int, life_k: float) -> Dictionary:
 		h.talents = Array(OS.get_environment("WS_AUTORUN_TALENTS").split(",", false))
 		h.talents_changed()
 	h.unhurt = not (real or hurts)
+	# (and a hold counted by the picture, not by the clock on the wall)
+	if OS.has_environment("WS_AUTORUN_SEED"):
+		h.fx.film_step = 1.0 / 30.0
+		seed(int(OS.get_environment("WS_AUTORUN_SEED")))
 	h.blow_log = []
 	# (WS_AUTORUN_TUNE=ring.less:0,feast:0: the Demon's numbers tried, for this run)
 	for q in OS.get_environment("WS_AUTORUN_TUNE").split(",", false):

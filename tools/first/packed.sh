@@ -8,6 +8,8 @@ rm -rf "$D"; mkdir -p "$D"; touch "$D/.packed"
 mkdir "$D/t"; cp -al "$ROOT/godot" "$D/t/godot" ; rm -rf "$D/t/godot/.godot"; cp -a "$ROOT/godot/.godot" "$D/t/godot/.godot"; cp -r "$ROOT/tools" "$D/t/tools"
 for f in scripts export_presets.cfg project.godot; do rm -rf "$D/t/godot/$f"; cp -a "$ROOT/godot/$f" "$D/t/godot/$f"; done
 cd "$D/t"; IN=$(echo "$WHO" | sed 's/[a-z]\+/"&"/g;s/,/, /g'); sed -i "s/^const IN: Array\[String\] = .*/const IN: Array[String] = [$IN]/" godot/scripts/first/first.gd; grep '^const IN' godot/scripts/first/first.gd
+# LEAN=1: THE RELEASE'S TREE: the folders of the heroes not in the list are not there at all, as on main
+[ -n "$LEAN" ] && for f in godot/assets/first/*/; do f=$(basename "$f"); case ",$WHO," in *",${f%%_*},"*) ;; *) echo "left out: $f"; rm -rf "godot/assets/first/$f";; esac; done
 python3 tools/old_files.py; python3 tools/waiting_files.py
 # (whoever is shown without his colours is named on the log: GREYWATCH)
 cp tools/grey_watch.gd godot/scripts/; grep -q '^\[autoload\]' godot/project.godot && sed -i 's/^\[autoload\]$/[autoload]\nGreyWatch="*res:\/\/scripts\/grey_watch.gd"/' godot/project.godot || printf '\n[autoload]\nGreyWatch="*res://scripts/grey_watch.gd"\n' >> godot/project.godot

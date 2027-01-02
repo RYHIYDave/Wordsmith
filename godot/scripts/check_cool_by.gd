@@ -72,8 +72,23 @@ func run(main, hero, _dir: String) -> void:
 		_fell()
 		await M._wait(0.1)
 		var most: bool = h.kit == null or h.kit.charges[1] <= h.kit.max_charges[1] and h.kit.charges[2] <= h.kit.max_charges[2] and h.kit.cd[1] <= 0.0 and h.kit.cd[2] <= 0.0
+		# (ONE MOVE'S WAIT ALONE, Dart's and Coup's: meldshigh_rules.gd cool_move; the other move's stands)
+		var alone := true
+		for i in [1, 2]:
+			_wait(5.0)
+			h.last.high.cool_move(i, 1.25)
+			var one := _waits()
+			alone = alone and absf(one[i] - 3.75) < 0.01 and absf(one[3 - i] - 5.0) < 0.01
+		_wait(5.0)
+		h.last.high.cool_move(2, 99.0)
+		await M._wait(0.1)
+		alone = alone and (h._lunge_cd <= 0.0 if h.kit == null else h.kit.charges[2] == h.kit.max_charges[2])
+		if not alone:
+			bad += 1
+			print("COOLBY WRONG %s: one move's wait alone (Dart, Coup)" % c)
 		if not (ok and back and most):
 			bad += 1
+		print("COOLBY one move's wait alone, %s: %s" % [c, "OK" if alone else "WRONG"])
 		print("COOLBY %s %s: Reaping %.2f s, a kill takes %.2f s off his hold's wait and %.2f off his big move's; nearly over, both are ready: %s; nothing given twice: %s%s" % ["OK" if ok and back and most else "WRONG", c, reap,
 			5.0 - w[1], 5.0 - w[2], back, most, "" if fell and why == "" else " (fell %s %s)" % [fell, why]])
 	print("COOLBY DONE: %d heroes, %d wrong" % [HEROES.size() + 1, bad])
