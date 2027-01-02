@@ -12,7 +12,7 @@ extends RefCounted
 
 const Ink := preload("res://scripts/ink.gd")
 
-static var CRIER_INTRO := true
+static var CRIER_INTRO: bool = preload("res://scripts/late_flags.gd").of("boss_cines/crier", "CRIER_INTRO", true)
 
 const Iso := preload("res://scripts/iso.gd")
 const Glow := preload("res://scripts/figure_glow.gd")

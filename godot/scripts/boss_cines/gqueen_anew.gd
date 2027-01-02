@@ -10,7 +10,7 @@
 ## SHE SAYS NOTHING: from T.SAY on a second and a half stand still, her hand on his shoulder.
 extends RefCounted
 
-static var GQUEEN_ANEW_INTRO := false
+static var GQUEEN_ANEW_INTRO: bool = preload("res://scripts/late_flags.gd").of("boss_cines/gqueen_anew", "GQUEEN_ANEW_INTRO", false)
 
 const Ink := preload("res://scripts/ink.gd")
 const Iso := preload("res://scripts/iso.gd")

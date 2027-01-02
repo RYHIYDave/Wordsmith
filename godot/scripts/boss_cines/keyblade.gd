@@ -4,7 +4,7 @@
 ## come up. Then the keys fall; one falls into a hand of each, and is hung at his hip; and they go each his own way, to where they fight.
 extends RefCounted
 
-static var KEYS_ARRIVE := false
+static var KEYS_ARRIVE: bool = preload("res://scripts/late_flags.gd").of("boss_cines/keyblade", "KEYS_ARRIVE", false)
 
 const Arrival := preload("res://scripts/arrival.gd")
 const ENTRANCE := {

@@ -405,6 +405,18 @@ static func _who_and_what(data: Dictionary, path: String, foremen: Array, info: 
 			figures[figure] = Ahead.have("figure %s %s" % [figure, drawn], _figure_of.bind(figure, drawn, info, figures_dir))
 			figures[figure].set_meta(&"drawn", drawn)
 		out.append([m, drawn])
+	# (the rules they fight by and what they lay on the floor, which are not in hand from the start: monster.gd BOSS_AI; those too who are only called up)
+	var kinds := {}
+	for k in data["defs"]:
+		kinds[str(k)] = true
+	for w in out:
+		kinds[str(w[0]["kind"])] = true
+	for k in kinds:
+		Monster.rules_of(k)
+	for w in out:
+		if w[0].get("boss") == true:
+			preload("res://scripts/anew.gd").take_in(str(w[0]["kind"]))
+			load("res://scripts/boss_cine.gd").file_of(str(w[0]["kind"]))
 	return out
 
 

@@ -11,7 +11,7 @@
 ##   The Knight, seen from eight sides, is taken in a move at a time (baked_figure.gd `lazy`).
 extends RefCounted
 
-static var PALACE_GUARDS_ANEW := false
+static var PALACE_GUARDS_ANEW: bool = preload("res://scripts/late_flags.gd").of("palace_guards", "PALACE_GUARDS_ANEW", false)
 const Ink := preload("res://scripts/dunefolk/ink.gd")
 const Iso := preload("res://scripts/iso.gd")
 const DIR := "res://assets/palace_guards"

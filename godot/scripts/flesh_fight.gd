@@ -6,7 +6,7 @@ extends RefCounted
 
 const Anew := preload("res://scripts/fleshmancer_anew.gd")
 const DRAWN := "flesh_fight"
-static var FLESH_FIGHT := false
+static var FLESH_FIGHT: bool = preload("res://scripts/late_flags.gd").of("flesh_fight", "FLESH_FIGHT", false)
 ## (HE WITH ONE GREAT ARM IS ANOTHER BODY, off: pictures and rules of its own: flesh_onearm.gd ONE_ARM)
 const OneArm := preload("res://scripts/flesh_onearm.gd")
 

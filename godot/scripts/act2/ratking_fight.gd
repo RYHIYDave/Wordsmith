@@ -14,7 +14,7 @@
 ##   HIS END (`died`): they let go of one another and run for the pipes; the jars stay, shining; the little king looks about him, and goes, dragging his crown.
 extends "res://scripts/act2/ratking.gd"
 
-static var RATKING_FIGHT := false
+static var RATKING_FIGHT: bool = preload("res://scripts/late_flags.gd").of("act2/ratking_fight", "RATKING_FIGHT", false)
 ## (the flood's front, tiles a second: slower than the old one, so that it is seen to come: act2/ratking.gd front)
 const Water := preload("res://scripts/act2/ratking_water.gd")
 const Sounds := preload("res://scripts/act2/ratking_sounds.gd")

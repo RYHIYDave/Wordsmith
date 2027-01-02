@@ -5,7 +5,7 @@
 ## never a mirror), where the rules took it for the other side when he faced screen-left (headsman.gd hand_of).
 extends RefCounted
 
-static var HEADSMAN_ANEW := false
+static var HEADSMAN_ANEW: bool = preload("res://scripts/late_flags.gd").of("headsman_anew", "HEADSMAN_ANEW", false)
 
 const DRAWN := "headsman_anew"
 const LISTS := "res://assets/monsters/headsman_anew_lists.json"

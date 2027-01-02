@@ -8,7 +8,7 @@
 extends Node2D
 
 ## PICTURES FIRST: off until the yes. (`--wolfice=1` for a run; `--newfights=wolf`: he with all that is his.)
-static var WOLF_ICE := false
+static var WOLF_ICE: bool = preload("res://scripts/late_flags.gd").of("snow/wolf_lake", "WOLF_ICE", false)
 
 const Iso := preload("res://scripts/iso.gd")
 const DIR := "res://assets/wolf_lake/"

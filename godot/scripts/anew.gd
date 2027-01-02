@@ -5,6 +5,8 @@
 ##   THIS ONE LINE, `BOSSES_ANEW := true`. Each alone goes on or off by its own flag, read after it (`flags`).
 extends RefCounted
 
+const Late := preload("res://scripts/late_flags.gd")
+
 static var BOSSES_ANEW := false
 
 ## `arg` his flag; `of` his script, `on` the switch in it; `scene` his entrance (boss_cines/), `intro` its switch and its flag; `names` the figures his
@@ -141,7 +143,7 @@ static func new_fight(m, turnkey := false) -> bool:
 	var n := fight_name(m, turnkey)
 	if not FIGHTS.has(n) or (n == "turnkey" and not turnkey):
 		return false
-	return FIGHTS[n]["on"].all(func(w): return "intro" in w[0] or w[0] == "lastanew" or w[0] == "mothlight" or "arrives" in w[0] or "comes" in w[0] or _script(w[1]).get(w[2]) == true)
+	return FIGHTS[n]["on"].all(func(w): return "intro" in w[0] or w[0] == "lastanew" or w[0] == "mothlight" or "arrives" in w[0] or "comes" in w[0] or Late.said(w[1], w[2]))
 
 
 ## (main.gd, once every other switch is read)
@@ -158,6 +160,14 @@ static func fights_flag(arg: Callable) -> void:
 
 
 ## The fight of `kind` through the boss list begins (`to`), or is over: what is on for it alone. Whether it was one of these.
+## The scripts of `kind`'s new fight and of how he comes in, taken in while his floor is laid (monsters.gd _who_and_what; perhaps on another thread: nothing is put down here, the engine keeps them).
+static func take_in(kind: String) -> void:
+	for w in FIGHTS.get(fight_of(kind), {}).get("on", []):
+		load("res://scripts/%s.gd" % w[1])
+	if ROWS.has(kind):
+		load("res://scripts/%s.gd" % ROWS[kind]["of"])
+
+
 static var _listed := ""
 static func by_the_list(kind: String, to: bool) -> bool:
 	var n := fight_of(kind) if to else _listed
@@ -181,10 +191,10 @@ static func new_fights(names: Array, to := true, arg := Callable()) -> void:
 		var F: Dictionary = FIGHTS[str(n)]
 		for w in F["on"]:
 			if not arg.is_valid() or arg.call(w[0]) == "":
-				_script(w[1]).set(w[2], to)
+				Late.put(w[1], w[2], to)
 		if str(n) == "censor" and (not arg.is_valid() or arg.call("censorlight") == ""):
-			_script("censor_anew").IN_LIGHT = to
-		if str(n) == "gqueen" and _script("act3/gqueen_fight").GQUEEN_FIGHT == to:
+			Late.put("censor_anew", "IN_LIGHT", to)
+		if str(n) == "gqueen" and Late.said("act3/gqueen_fight", "GQUEEN_FIGHT") == to:
 			# (in it she is drawn in pictures of their own)
 			_script("gqueen_anew").DRAWN = "gqueen_fight" if to else "gqueen_anew"
 		if not F.has("hall"):
@@ -201,9 +211,9 @@ static func new_fights(names: Array, to := true, arg := Callable()) -> void:
 static func _flag(arg: Callable, name: String, path: String, on: String, alone := false) -> void:
 	var said: String = arg.call(name)
 	if said != "":
-		_script(path).set(on, said == "1")
+		Late.put(path, on, said == "1")
 	elif BOSSES_ANEW and not alone:
-		_script(path).set(on, true)
+		Late.put(path, on, true)
 
 
 # --- his figure (monsters.gd) ---
@@ -280,7 +290,7 @@ const SHARE := {"cantor": 0.8}
 
 
 static func on(kind: String) -> bool:
-	return ROWS.has(kind) and script_of(kind).get(ROWS[kind]["on"])
+	return ROWS.has(kind) and Late.said(ROWS[kind]["of"], ROWS[kind]["on"])
 
 
 ## Whether what `src` sent out hurts no more (perils.gd _hurt): one of these, his switch on, and fallen; or one of his calling, gone with him.

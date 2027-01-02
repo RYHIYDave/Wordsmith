@@ -5,7 +5,7 @@ extends RefCounted
 
 const Fx := preload("res://scripts/stoker_anew_fx.gd")
 
-static var STOKER_ANEW := false
+static var STOKER_ANEW: bool = preload("res://scripts/late_flags.gd").of("stoker_anew", "STOKER_ANEW", false)
 
 const LISTS := "res://assets/monsters/stoker_anew_lists.json"
 const INK := "res://assets/monsters/stoker_anew_ink.png"

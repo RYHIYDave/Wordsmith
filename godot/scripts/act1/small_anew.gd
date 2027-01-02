@@ -8,7 +8,7 @@
 ##   material (cut off by raised ground, a word's colour, One Culling, burning).
 extends RefCounted
 
-static var MOUNTAIN_SMALL_ANEW := false
+static var MOUNTAIN_SMALL_ANEW: bool = preload("res://scripts/late_flags.gd").of("act1/small_anew", "MOUNTAIN_SMALL_ANEW", false)
 const Ink := preload("res://scripts/dunefolk/ink.gd")
 const DIR := "res://assets/small"
 ## (by the name of the figure the game draws them from today)
