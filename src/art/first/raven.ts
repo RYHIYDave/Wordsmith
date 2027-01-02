@@ -7,7 +7,7 @@ import { FRIEND_RIM } from '../hero3_knight';
 import type { PaintView } from '../skin';
 import { viewOf } from '../skin';
 import { frame, heading, solve } from './raven_bones';
-import type { Leg, Pose, Scythe, Sk } from './raven_bones';
+import type { Pose, Scythe, Sk } from './raven_bones';
 import { arm, cuffOf, fist, handOf, palm, skinOf } from './raven_hand';
 import { RIBS, hangIn } from './raven_hang';
 import type { Hang } from './raven_hang';
@@ -87,10 +87,9 @@ export function build(s: Sk, view: PaintView, around: Around = {}): Clay {
     dark: c.stuff({ ramp: ramp('#15162e', '#6c6a98'), bold: 3, whole: 1, part: 0, paint: (d) => [d.tag] }),
   };
   M.face = c.stuff({ cold: 0, ramp: ramp('#4a4476', '#807aa8', '#b9b4d0', '#e4e0ec', '#fcfafb'), gain: 1.15, lift: 0.14, whole: 3, least: 1, part: 0 });
-  c.kin = [[/^crest/, 'crest'], [/^handR/, 'handR'], [/^handL/, 'handL'], [/^tuft/, 'tuft'], [/^(train|cover|wing|cape|collar|face|nose|hair|eye|brow|plume|helm)/, 'plumage'], [/^(trunk|neck|gown)/, 'body'], [/^foot/, 'foot'], [/^(shaft|steel|flat|edge|joint)/, 'scythe']];
+  c.kin = [[/^crest/, 'crest'], [/^handR/, 'handR'], [/^handL/, 'handL'], [/^tuft/, 'tuft'], [/^(train|cover|wing|cape|collar|face|nose|hair|eye|brow|plume|helm)/, 'plumage'], [/^(trunk|neck|gown)/, 'body'], [/^(shaft|steel|flat|edge|joint)/, 'scythe']];
   c.bare = /^(sweep|fx)/;
-  legs(c, M.skin, s);
-  gown(c, M.satin, s, hang);
+  gown(c, M, s, hang);
   trunk(c, M, s);
   head(c, M, s);
   for (const p of hang.plumes) { if (around.shed && p.wing && ((Number(p.name.match(/\d+/)?.[0] ?? 0) * 7) % 10) / 10 < around.shed) continue; feather(c, p.name, p.near ? M.near : p.down ? M.down : M.vane, p.line, p.up, p.wide, { fold: 0.2 }); }
@@ -109,25 +108,12 @@ export function paintRaven(q: Pose, side: string, around: Around = {}, size = CA
   return { s, drawn: paint(c, { view, ...size }, [], { cold: { from: norm([0.5, 0.58, -0.64]), k: 1, tall: 96 } }, rim) };
 }
 
-// --- two bare feet, each with its heel, its arch and its toes; her shins under the gown
-function legs(c: Clay, m: number, s: Sk): void {
-  (['L', 'R'] as const).forEach((S) => {
-    const g: Leg = S === 'L' ? s.legL : s.legR, f = norm(sub(g.toe, g.heel)), y = norm(cross(g.up, f)), n = `foot${S}`, at = (x: number, u: number, k = 0): V3 => at3(g.heel, f, x, g.up, u, y, k);
-    const shin = norm(sub(g.ankle, g.knee)), fx = norm(sub(f, mul(shin, dot(f, shin)))), fy = cross(fx, shin);
-    const th = norm(sub(g.knee, g.hip)), tx = norm(sub(f, mul(th, dot(f, th)))), ty = cross(tx, th);
-    // (her thighs only where the gown opens over them)
-    c.skin(n, m, [...(s.q.slit < 0.3 ? [] : [ring(lerp3(g.hip, g.knee, 0.1), tx, 4.8, 4.8, ty, 4.6, 10), ring(lerp3(g.hip, g.knee, 0.5), tx, 4.4, 4.0, ty, 4.0, 10), ring(lerp3(g.hip, g.knee, 0.9), tx, 3.3, 2.9, ty, 3.1, 10)]), ring(lerp3(g.knee, g.ankle, 0.08), norm(add(tx, fx)), 3.2, 2.7, norm(add(ty, fy)), 2.9, 10), ring(lerp3(g.knee, g.ankle, 0.28), fx, 2.5, 3.3, fy, 2.7, 10), ring(lerp3(g.knee, g.ankle, 0.6), fx, 2.0, 2.4, fy, 2.1, 10), ring(lerp3(g.knee, g.ankle, 0.95), fx, 1.6, 1.7, fy, 1.6, 10), ring(at(1.9, 1.5), fx, 1.9, 1.7, fy, 1.7, 10)], { closed: true });
-    const row = (x: number, w: number, hi: number, lo: number): V3[] => Array.from({ length: 10 }, (_, j) => { const t = (j / 10) * Math.PI * 2, u = Math.sin(t); return at(x, lo + (u > 0 ? u * hi : u * 0.25) + 0.2, Math.cos(t) * w); });
-    c.skin(n, m, [row(-0.6, 0.6, 1.2, 0.4), row(0.4, 1.6, 2.6, 0), row(2.2, 1.6, 3.8, 0.2), row(4.6, 1.45, 3.0, 0.9), row(7, 2.0, 2.0, 0.2), row(9.3, 2.2, 1.5, 0), row(11.2, 1.7, 1.1, 0), row(12.2, 0.7, 0.7, 0)], { closed: true });
-  });
-}
-function gown(c: Clay, m: number, s: Sk, h: Hang): void {
+/** HER ROBE: ridge and valley by turns, deeper toward the hem; closed below by the dark inside of it. */
+function gown(c: Clay, M: Record<string, number>, s: Sk, h: Hang): void {
   const G = h.gown, n = G.length, H = G[0].length, mid = Array.from({ length: H }, (_, i) => mul(G.reduce((a, r) => add(a, r[i]), [0, 0, 0] as V3), 1 / n));
-  // (ridge and valley by turns, deeper toward the hem; in a wide lunge two or three great calm planes)
-  const wide = clamp((Math.hypot(s.legL.ankle[0] - s.legR.ankle[0], s.legL.ankle[1] - s.legR.ankle[1]) - 26) / 22) * (1 - s.q.slit);
-  const lines = G.map((r, j) => r.map((p, i): V3 => { const t = i / (H - 1), k = j % 2 ? -1 : 1, d = sub(p, mid[i]); return add(p, mul(norm(d), k * (1 - 0.75 * wide) * read([0, 0.6, 1.4, 2.0, 2.4], t))); }));
-  c.folds('gown', m, [...lines, lines[0]], { steps: 18, soft: 0.25, tag: wide > 0.5 ? 9 : 8 });
-  void s;
+  const lines = G.map((r, j) => r.map((p, i): V3 => { const t = i / (H - 1), k = j % 2 ? -1 : 1; return add(p, mul(norm(sub(p, mid[i])), k * read([0, 0.6, 1.2, 1.7, 2.0], t))); }));
+  c.folds('gown', M.satin, [...lines, lines[0]], { steps: 18, soft: 0.25, tag: 8 });
+  if (s.q.over) { const at = lerp3(mid[H - 1], mid[H - 2], 0.5); lines.forEach((l, j) => c.tri('gown', M.dark, at, l[H - 1], lines[(j + 1) % n][H - 1], { tag: 0 })); }
 }
 function trunk(c: Clay, M: Record<string, number>, s: Sk): void {
   const [f, l, u] = s.trunk, hf = s.hips[0], hl = s.hips[1], rows: [V3, V3, V3, number, number, number][] = [
