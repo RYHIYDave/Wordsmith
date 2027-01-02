@@ -32,6 +32,7 @@ const Iso := preload("res://scripts/iso.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
 const Words := preload("res://scripts/words.gd")
 const FoeRunes := preload("res://scripts/foe_runes.gd")
+const Warps := preload("res://scripts/warps.gd")
 
 ## (the first five levels: floors 2 to 5 of the story; on an endless level, 1 to 5)
 const STORY_FROM := 2
@@ -62,6 +63,89 @@ const CHAINED_BANNER := 7.0
 
 static func signs() -> bool:
 	return SIGNS or signs_now
+
+
+
+## WHAT STANDS OVER THE CHAINED FOES, laid out once a frame, so that nothing lies on a letter (told by the dispatcher, 2 Jan 2027): the slip (`label`) over the one nearest to him alone,
+## within SEE; over each that is held and seen the chains' mark (act1/quest610.gd _Marks), lifted clear of the slip and of every name and rune about.
+static var _laid_at := -1
+static var _near = null
+## (the slip's letters, game pixels from its foe's floor point; and each mark's foot)
+static var slip_y := 0.0
+static var marks := {}
+const MARK_BOX := Rect2(-8.0, -21.0, 16.0, 23.0)
+
+
+static func label(main) -> String:
+	return "TAP TO FREE" if main._touch != null and main._touch.on else ("B TO FREE" if main.pad_live else "E TO FREE")
+
+
+static func labelled(main):
+	labels(main)
+	return _near if is_instance_valid(_near) else null
+
+
+static func labels(main) -> void:
+	var f := Engine.get_process_frames()
+	if f == _laid_at:
+		return
+	_laid_at = f
+	_near = null
+	marks = {}
+	var hero = main.hero
+	if hero == null or not is_instance_valid(hero):
+		return
+	var held: Array = main.chained_rares.filter(func(cr): return is_instance_valid(cr) and cr.held() and cr.told and is_instance_valid(cr.m) and cr.m.seen and cr.m._over != null).map(func(cr): return cr.m)
+	if held.is_empty():
+		return
+	var bd := SEE
+	for m in held:
+		var d: float = m.world.distance_to(hero.world)
+		if d < bd:
+			bd = d
+			_near = m
+	# (what is written and shown already, the screen's pixels)
+	var taken: Array = []
+	for o in main._monsters.list:
+		if is_instance_valid(o) and not o.dead and o._shows_over():
+			var rb: Rect2 = o._rune_box(o._room_lift())
+			for r in [o.name_view_box(), o._to_view() * rb if rb.has_area() else Rect2()]:
+				if r.has_area():
+					taken.append(r)
+	if _near != null:
+		var w: float = preload("res://scripts/pixel_font.gd").width(label(main), "small")
+		var box := Rect2(-floorf(w / 2.0) - 3.0, -2.0, w + 6.0, 10.0)
+		slip_y = _clear(_near, box, _top(_near) - 9.0, taken)
+		taken.append(_near._to_view() * Rect2(box.position + Vector2(0, slip_y), box.size))
+	held.sort_custom(func(a, b): return a._to_view().origin.y > b._to_view().origin.y)
+	for m in held:
+		var foot: float = _clear(m, MARK_BOX, (slip_y - 4.0 if m == _near else _top(m) - 3.0), taken)
+		marks[m] = foot
+		# (the marks of two who stand shoulder to shoulder may touch, not cover each other)
+		taken.append((m._to_view() * Rect2(MARK_BOX.position + Vector2(0, foot), MARK_BOX.size)).grow(-3.0 * m._to_view().get_scale().y))
+
+
+## The top of what stands over `m`'s head itself: its rune, its name, its bar; game pixels from its floor point.
+static func _top(m) -> float:
+	var lift: float = m._room_lift()
+	var rb: Rect2 = m._rune_box(lift)
+	if rb.has_area():
+		return rb.position.y
+	return m._name_box(lift).position.y if m.name_shown() else -m._head() - 7.0 - m._lift / 2.0
+
+
+## `box` set at `y` over `m`, or as far higher as it takes to be clear of all in `taken`.
+static func _clear(m, box: Rect2, y: float, taken: Array) -> float:
+	var T: Transform2D = m._to_view()
+	y = roundf(y)
+	for i in 60:
+		var r: Rect2 = T * Rect2(box.position + Vector2(0, y), box.size)
+		if not taken.any(func(b): return b.intersects(r)):
+			return y
+		y -= 2.0
+	return y
+
+
 ## (how far apart this one stands from the others: APART, or nearer as the door words make it: Chains burned in, twice as many on a
 ## floor no bigger, at APART_CHAINS: main.gd, door_words.gd)
 const APART_CHAINS := 6.0
@@ -92,6 +176,8 @@ const ELEMENTS := ["fire", "frost", "lightning"]
 ## (his pack's number: his own, so that no pack wakes with him nor he with one)
 const PACK := 990000
 const MSG_WORD := Color("#7af8f0")
+## (seconds what is said of him stays)
+const TOLD := 4.0
 ## THE IRON, lit from the upper left, on the dungeon's dark: its seam a deep indigo, never black (art RULEBOOK, Pixels 5)
 const SEAM := Color("#150f26")
 const IRON0 := Color("#2c2838")
@@ -196,6 +282,11 @@ func lay(mdata: Dictionary, seed := -1) -> bool:
 	monsters.list.append(mon)
 	m = mon
 	phase = "held"
+	_chains()
+	return true
+
+
+func _chains() -> void:
 	# (his chains: those to the stakes behind him drawn behind his picture, the rest and his band in front of it)
 	_back = _Chains.new()
 	_back.k = self
@@ -212,7 +303,52 @@ func lay(mdata: Dictionary, seed := -1) -> bool:
 		n.position = Iso.to_screen(s.x, s.y)
 		monsters.stands.add_child(n)
 		_stake_nodes.append(n)
-	return true
+
+
+## THE WARP CHAINS (warps.gd): `mon`, one of the floor's own rares or champions, put in chains where he stands. Whether there is ground for his stakes.
+var taken := false
+func take(mon, seed: int) -> bool:
+	_rng.seed = seed
+	taken = true
+	for p in _about(mon.world):
+		if not map.fits(p.x, p.y, mon.r + 0.05):
+			continue
+		for k in 6:
+			var ring: Array[Vector2] = []
+			for j in 3:
+				var s: Vector2 = p + Vector2.from_angle(k * TAU / 18.0 + j * TAU / 3.0) * STAKE_R
+				if _holds_stake(s, p):
+					ring.append(s)
+			if ring.size() == 3:
+				stakes = ring
+				mon.world = p
+				_bind(mon)
+				return true
+	return false
+
+
+func _about(c: Vector2) -> Array:
+	var out: Array = [c]
+	for r in range(1, 5):
+		for a in 8:
+			out.append(c + Vector2.from_angle(a * TAU / 8.0) * r * 0.75)
+	return out
+
+
+func _holds_stake(s: Vector2, p: Vector2) -> bool:
+	if not map.walkable(floori(s.x), floori(s.y)) or map.tile(floori(s.x), floori(s.y)) != FloorMap.FLOOR or map.in_wall(s.x, s.y) or absf(map.lift_at(s.x, s.y) - map.lift_at(p.x, p.y)) >= 1.0:
+		return false
+	return not map.props.any(func(o): return Vector2(float(o["x"]), float(o["y"])).distance_to(s) < 0.9)
+
+
+func _bind(mon) -> void:
+	mon.chained = 1
+	mon.state = "sleep"
+	bonus = str(mon.carries[0]) if not mon.carries.is_empty() else ""
+	m = mon
+	phase = "held"
+	_chains()
+	m._place()
 
 
 ## `n` different words of `pool`, `first` among them, never two of Flame, Frost and Lightning (game.ts drawWords).
@@ -400,11 +536,16 @@ func _process(dt: float) -> void:
 	elif phase == "free" and m.dead:
 		# (ONCE PER FLOOR: beaten on a floor of the story, kept with the hero; an endless level is a new one each time)
 		phase = "beaten"
-		if not main.in_endless and not loot.chained_beaten.has(int(map.depth)):
+		if not taken and not main.in_endless and not loot.chained_beaten.has(int(map.depth)):
 			loot.chained_beaten.append(int(map.depth))
-	if _back != null:
+	if _back != null and not (taken and far()):
 		_back.queue_redraw()
 		_front.queue_redraw()
+
+
+## (a floor full of them, warps.gd: who is not in the picture is not drawn anew)
+func far() -> bool:
+	return m == null or not is_instance_valid(m) or hero == null or not is_instance_valid(hero) or hero.world.distance_to(m.world) > 18.0
 
 
 func _held(dt: float) -> void:
@@ -416,14 +557,20 @@ func _held(dt: float) -> void:
 	var sees: bool = d <= SEE and monsters.sees(m.world, hero.world)
 	if sees and not told:
 		told = true
+		Warps.met(main, "chained")
+		# (a whole floor of them: the first alone is spoken of)
+		if taken and main.chained_rares.any(func(o): return o != self and is_instance_valid(o) and o.told):
+			return
 		# (THE CHAINED FOE MADE PLAIN: the first one a hero meets, on a floor of the story, the banner)
 		if signs() and not main.in_endless and not loot.chained_told and main.guide != null:
 			loot.chained_told = true
 			main.guide.chained_t = CHAINED_BANNER
-		if main.daily != null:
-			loot.say("%s is held in chains. Break the chains to fight, or walk on." % m.title, MSG_WORD)
-			return
-		loot.say("%s is held in chains and carries the word %s. Break the chains and kill %s to take the word, or walk on." % [m.title, str(Words.word(bonus)["name"]).to_upper(), m.title], MSG_WORD)
+		# (two short lines, TOLD seconds: no name in them, which may be as long as the line)
+		var own: bool = taken and Warps.packed(m)
+		# (the newest line stands on top: what to do is said last)
+		if main.daily == null and bonus != "":
+			loot.say(("The pack leaves the %s rune." if own else "The Chained Foe leaves the %s rune.") % str(Words.word(bonus)["name"]).to_upper(), MSG_WORD, TOLD)
+		loot.say("Free and defeat this pack." if own else "Free and defeat the Chained Foe.", MSG_WORD, TOLD)
 	# HIS HEAVE: now and then, while he sees the hero, he throws himself at his chains toward him
 	if _heave > 0.0:
 		_heave = maxf(0.0, _heave - dt)
@@ -624,6 +771,8 @@ class _Stake extends Node2D:
 	func _process(_dt: float) -> void:
 		if k == null or not is_instance_valid(k):
 			queue_free()
+			return
+		if k.taken and k.far():
 			return
 		queue_redraw()
 

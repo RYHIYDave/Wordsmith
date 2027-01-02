@@ -83,5 +83,8 @@ func _open(p: Dictionary) -> void:
 	for r in map.rooms:
 		if r.get("kind", "") == "treasure" and FloorMap.in_room(r, Vector2(p["tx"], p["ty"])):
 			vault = true
-	if loot != null:
+	# (THE WARP BOUNTY: its chest: warps_folk.gd)
+	if loot != null and p.get("bounty", false):
+		loot.main.Warps.Folk.open_bounty(loot, Vector2(p["x"], p["y"]))
+	elif loot != null:
 		loot.from_chest(Vector2(p["x"], p["y"]), vault)

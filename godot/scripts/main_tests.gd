@@ -1228,6 +1228,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_pc_fixes.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	if _arg("only") == "warps":
+		await load("res://scripts/check_warps.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "strongdoor":
 		await load("res://scripts/check_strong_door.gd").new().run(self, hero, dir)
 		get_tree().quit()

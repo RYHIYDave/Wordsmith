@@ -939,7 +939,8 @@ func on_kill(m) -> void:
 	# (whatever else it leaves, a monster that carried a word gives it up: the boss's too. None before the ring is lit. THE CHAINED
 	# RARE's always, freed and killed: on an endless level's floor 1 too, where nothing else gives one up: chained_rare.gd)
 	if words_fall() or m.get("chained") == 2:
-		for w in m.carries:
+		# (THE WARP CHAINS: one rune a pack, as its last Chained Foe falls: warps.gd pack_done)
+		for w in (m.carries if main == null or main.Warps.pack_done(main, m) else []):
 			_word(at, drop_ok(str(w)))
 		# (GREED on it: it carried better loot, an extra item of a hoard's luck)
 		if m.has_method("word_share") and m.word_share("greed") > 0.0:
@@ -1034,6 +1035,18 @@ func on_kill(m) -> void:
 		# (THE PORTAL RUN: as much from the boss of a level from 6 on that has no stronghold: portal_run.gd leaves_dust)
 		if FLESH_DUST and main != null and main.quest610 != null and (str(m.kind) == "fleshmancer" or main.PortalRun.leaves_dust(main)):
 			main.quest610.drop_dust(at, int(Words.data()["melds"]["tune"]["fleshmancerDust"]), DUST_WAIT if m.h2 == null or not m.h2.has_method("end_secs") else m.h2.end_secs() + 0.4)
+	elif m.rarity == "runaway":
+		main.Warps.Folk.sack(self, at)
+	elif m.champion and m.rarity == "warped":
+		# (THE WARP CHAMPIONS, warps_lay.gd: one of a whole floor of them)
+		if randf() < 0.5:
+			_gold(at, randi_range(3, 8) * p)
+		if randf() < main.Warps.Lay.GEAR:
+			_item(at, 2)
+		if randf() < 0.12:
+			_orb(at)
+		if randf() < float(_tune["dropWord"]) * 4.0 * _growth() and words_fall():
+			_word(at, _found())
 	elif m.champion:
 		potions = POTIONS
 		_gold(at, randi_range(15, 25) * p)
@@ -1051,13 +1064,14 @@ func on_kill(m) -> void:
 			_gold(at, randi_range(3, 8) * p)
 		# (the words burned into the dungeon at the Rim's gate: 30% likelier items and words for each, game.ts dropLoot `bonus`)
 		var bonus: float = 1.0 + 0.3 * (main.burned_weight() if main != null else 0.0)
-		if randf() < 0.04 * bonus * thin:
+		if randf() < 0.04 * bonus * thin * (main.Warps.Folk.FEUD_GEAR if m.get("warped_by") is Object and main.Warps.here == "feud" else 1.0):
 			_item(at, 0)
 		if randf() < 0.06 * thin:
 			_orb(at)
 		# (an ordinary monster holds a word very rarely: TUNE.dropWord, the likelier the deeper)
-		if randf() < float(_tune["dropWord"]) * bonus * _growth() * thin and words_fall():
-			_word(at, _found())
+		var one: bool = main != null and main.Warps.here == "oneword"
+		if randf() < float(_tune["dropWord"]) * bonus * _growth() * thin * (main.Warps.Lay.ONE_WORD if one else 1.0) and words_fall():
+			_word(at, main.Warps.word if one else _found())
 
 
 ## THE MASTER MASON'S MALLET (act1/quarry_carvers.gd), where the foreman fell: a plain piece of loot, once for each hero.
@@ -3415,8 +3429,12 @@ func _partner_of(m):
 	return null
 
 
-func say(text: String, color := Color.WHITE) -> void:
-	msgs.append({"text": text, "t": 0.0, "color": color, "life": maxf(5.0, 2.5 + text.length() * 0.08)})
+## (`secs`: how long, 0: by its length)
+func say(text: String, color := Color.WHITE, secs := 0.0) -> void:
+	msgs.append({"text": text, "t": 0.0, "color": color, "life": secs if secs > 0.0 else maxf(5.0, 2.5 + text.length() * 0.08)})
+	# (one meant for a single line is given the room)
+	if secs > 0.0:
+		msgs[-1]["wide"] = true
 	if msgs.size() > 5:
 		msgs.pop_front()
 
@@ -4087,7 +4105,7 @@ func royal_floor() -> bool:
 	if map == null or main == null or main.is_home(main.place):
 		return false
 	# (ENDLESS ANY LEVEL: an endless level of any floor may have royals' packs: main.gd royal_packs)
-	return (int(map.depth) >= 16 and int(map.depth) <= 20) or bool(main.get("in_endless"))
+	return (int(map.depth) >= 16 and int(map.depth) <= 20) or bool(main.get("in_endless")) or main.Warps.here == "crown"
 
 
 ## A royal's card lying face up where a touched one died (render.ts: the card, popping up as it lands; named in its royal's colour,

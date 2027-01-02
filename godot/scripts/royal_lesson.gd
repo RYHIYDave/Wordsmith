@@ -169,6 +169,7 @@ func _over() -> void:
 	visible = false
 	_others(1.0)
 	main.talk_said[CARD] = [1]
+	main.Warps.met(main, "cards")
 	if not main.talk_said.has(CALL):
 		main.guide.royal = royal
 		main.guide.royal_t = LINE
