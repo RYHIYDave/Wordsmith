@@ -14,10 +14,10 @@
 extends RefCounted
 
 const N := {"still": 1.0, "walks": 2.0, "first": 5.0, "first_marks": 8,
-	"cloak": 3.0, "cloak_wait": 6.0, "cloak_far": 8.0, "cloak_marks": 3, "cloak_r": 0.5, "fooled": 1.0,
+	"cloak": 3.0, "cloak_wait": 6.0, "cloak_far": 8.0, "cloak_marks": 3, "cloak_r": 0.5, "fooled": 0.8,
 	"last": 12.0, "bleed": 0.1, "every": 0.5,
-	"sheaths": 9, "knife": 1.2,
-	"shears_r": 3.0, "shears": 1.0,
+	"sheaths": 9, "a_kill": 2, "knife": 1.2,
+	"shears_r": 3.0, "shears": 0.8,
 	"pause": 1.0,
 	"mask_marks": 3, "mask_far": 1.0,
 	"ink": 5.0, "ink_wide": 1.5, "ink_every": 1.0}
@@ -215,9 +215,9 @@ func most_knives() -> int:
 	return int(N["sheaths"]) + (2 if h.has("assleeves") else 0)
 
 
-func load_knife() -> void:
+func load_knife(n := 1) -> void:
 	if wears("assheaths") and loaded < most_knives():
-		loaded += 1
+		loaded = mini(most_knives(), loaded + n)
 		k._say({"t": "asLoaded", "x": h.world.x, "y": h.world.y, "n": loaded})
 		k.snd("as_knife_back", "equip", linear_to_db(0.5))
 

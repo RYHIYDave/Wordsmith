@@ -217,7 +217,7 @@ func rolled() -> void:
 
 func on_kill(m) -> void:
 	if m.last_skill == 1 and wears("assheaths"):
-		own_u.load_knife()
+		own_u.load_knife(int(own_u.N["a_kill"]))
 	if h.has("asspread") and m.poison_t > 0.0:
 		for o in foes():
 			if o != m and o.world.distance_to(m.world) <= 2.5 + o.r:

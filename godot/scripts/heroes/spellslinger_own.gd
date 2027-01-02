@@ -184,7 +184,8 @@ func banked(p: Dictionary) -> void:
 	p["dist"] = maxf(float(p["dist"]), float(N["bank_more"]))
 	p["hit"] = []
 	p["flats"] = int(p.get("flats", 0)) + 1
-	p["seen_bank"] = true
+	if p.has("trace"):
+		(p["trace"]["pts"] as Array).append(Vector2(p["x"], p["y"]))
 	count["banked"] += 1
 	k._say({"t": "ssBank", "x": p["x"], "y": p["y"], "n": p["flats"]})
 
@@ -192,6 +193,8 @@ func banked(p: Dictionary) -> void:
 ## The places a shot of his turns at, and whom it is for: each time it has come off a wall it goes for the next of them, so that a wall of steps and corners does not lead it astray.
 var plan: Array = []
 var aimed_at = null
+## (for the eye: the way each such shot has gone, from wall to wall, {p: the shot, pts, t: how long it is over})
+var traces: Array = []
 var _seen_turns: Array = []
 
 
@@ -377,6 +380,7 @@ func filled() -> void:
 
 
 func clear() -> void:
+	traces.clear()
 	lights.clear()
 	hot = 0
 	owed = 0

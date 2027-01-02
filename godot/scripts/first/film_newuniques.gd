@@ -17,9 +17,22 @@ func _still() -> void:
 			m._cd = 0.1
 
 
+## The next scene: the floor empty, he on it at `at`, nothing of the last one left about him.
+func _cut(at: Vector2) -> void:
+	for m in foes_:
+		if is_instance_valid(m):
+			M._monsters.list.erase(m)
+			m.queue_free()
+	foes_ = []
+	h.kit.clear()
+	h.glide = Vector2.ZERO
+	h.world = M._free_near(at)
+	h._place()
+
+
 func _three(small: Array, _large: String, room_: Vector2, _taps: int, black: ColorRect, f0: int) -> void:
 	room = room_
-	near = 2.3 if h.cls == "spellslinger" else 2.5
+	near = 2.5
 	_begin()
 	h.kit._habit = {"t": h.kit._anim_t, "wait": 1e9, "n": ""}
 	var said := func(what: String) -> void: print("FILM %.2f %s" % [(Engine.get_process_frames() - f0) / 30.0, what])
@@ -43,6 +56,7 @@ func _three(small: Array, _large: String, room_: Vector2, _taps: int, black: Col
 			h.kit.reload_t = 0.0
 			h.kit.loaded = h.kit.most()
 		h._turn(_w(1, 0.4))
+		near = 2.2 if id == "ssbank" else 2.5
 		h.look_zoom = near
 		h._cam.zoom = Vector2.ONE * near
 		if first_:
@@ -120,7 +134,7 @@ func _f_ascloak(s: String) -> void:
 
 
 func _f_asslow(s: String) -> void:
-	var l := _ring(s, 5, 1.9, 2.3, 0.0, 0.0, 3.0)
+	var l := _ring(s, 5, 1.9, 1.6, 0.0, 0.0, 3.0)
 	for m in l:
 		h.kit.mark(m, 7)
 	await _taps_(2, 1.2)
@@ -208,7 +222,11 @@ func _f_ssbank(s: String) -> void:
 			var p: Vector2 = M._free_near(at + u * 4.0)
 			if p.distance_to(at) < 3.0 or p.distance_to(at) > 5.0 or not h._clear(p.x, p.y) or not h.monsters.sees(at, p):
 				continue
-			var n: int = h.kit.own_u._follow(at, h.kit.own_u.best_way_to(at, p), {"world": p, "r": 0.35})
+			h.kit.own_u.plan = []
+			var n: int = h.kit.own_u._follow(at, h.kit.own_u.best_way_to(at, p), {"world": p, "r": 0.3})
+			# (every wall of it in the picture)
+			if h.kit.own_u.plan.any(func(w): return w.distance_to(at.lerp(p, 0.5)) > 3.6):
+				continue
 			if n > int(best[0]):
 				best = [n, at, (p - at).normalized(), p.distance_to(at)]
 		if int(best[0]) >= 3:
@@ -218,6 +236,7 @@ func _f_ssbank(s: String) -> void:
 	h._turn(best[2])
 	var m = _put(s, best[2], best[3], 0.0, 30.0)
 	await _play(0.6)
+	aside = (Iso.to_screen(m.world.x, m.world.y) - Iso.to_screen(h.world.x, h.world.y)) * 0.5
 	var goes: Vector2 = h.kit.own_u.best_way(h.world, (m.world - h.world).normalized())
 	print("BANK %s, he stands at %s, it at %s (%.2f), by %d walls" % [best, h.world, m.world, m.r, h.kit.own_u._follow(h.world, goes, m)])
 	await _taps_(3, 2.6, m)

@@ -49,6 +49,11 @@ func told(e: Dictionary) -> bool:
 func step(dt: float) -> void:
 	for q in blasts:
 		q["t"] = float(q["t"]) + dt
+	for q in k.own_u.traces:
+		q["end"] = Vector2(q["p"]["x"], q["p"]["y"])
+		if not k.shots.any(func(p): return is_same(p, q["p"])):
+			q["t"] = float(q["t"]) + dt
+	k.own_u.traces = k.own_u.traces.filter(func(q): return float(q["t"]) < 0.35)
 	blasts = blasts.filter(func(q): return float(q["t"]) < 0.3)
 	for q in sparks:
 		q["t"] = float(q["t"]) + dt
@@ -112,6 +117,17 @@ func air_(c: CanvasItem) -> void:
 			was = p
 		c.draw_circle(was, 6.0, Color(str(t[3])))
 		c.draw_circle(was, 3.5, Color(str(t[0])))
+	# (BANK SHOT: its way stays a moment, from wall to wall, each stretch broader than the one before it)
+	for q in k.own_u.traces:
+		var st: Array = tones(0)
+		var gone := 1.0 - float(q["t"]) / 0.35
+		var pts: Array = (q["pts"] as Array) + [q["end"]]
+		for i in pts.size() - 1:
+			var a: Vector2 = l.at(pts[i], 42.0)
+			var b: Vector2 = l.at(pts[i + 1], 42.0)
+			if a.distance_to(b) > 2.0:
+				c.draw_line(a, b, Color(Color(str(st[4])), 0.85 * gone), (3.0 + 2.5 * i) * gone + 1.0)
+				c.draw_line(a, b, Color(Color(str(st[1])), 0.9 * gone), (1.0 + 1.3 * i) * gone + 0.5)
 	for q in sparks:
 		var u := float(q["t"]) / 0.2
 		var o: Vector2 = l.at(q["at"], HIGH * 0.8)

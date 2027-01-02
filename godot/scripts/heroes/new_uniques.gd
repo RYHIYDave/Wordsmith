@@ -16,10 +16,10 @@ const ATTR_NAME := {"str": "Strength", "dex": "Dexterity", "int": "Intelligence"
 ## id: [name, hero, slot, whose numbers, what its card says]
 const ALL := {
 	"aspatience": ["Patience", "assassin", "mainhand", "burningverse", ["Stand still for 1 second and enemies cannot see you, for as long as you stand and for 2 seconds more. Your next Stab deals 500% damage and leaves 8 marks."]],
-	"ascloak": ["Empty Cloak", "assassin", "mainhand", "burningverse", ["Once every 6 seconds, Deathblow leaves your empty cloak standing for 3 seconds. Enemies within 8m attack the cloak, and every enemy that hits the cloak takes 3 marks. You deal 100% more damage to enemies attacking the cloak. Bosses ignore the cloak."]],
+	"ascloak": ["Empty Cloak", "assassin", "mainhand", "burningverse", ["Once every 6 seconds, Deathblow leaves your empty cloak standing for 3 seconds. Enemies within 8m attack the cloak, and every enemy that hits the cloak takes 3 marks. You deal 80% more damage to enemies attacking the cloak. Bosses ignore the cloak."]],
 	"asslow": ["Slow Knife", "assassin", "mainhand", "burningverse", ["Your marks last 12 seconds and bleed: each mark on an enemy deals 10% damage every second."]],
-	"assheaths": ["Nine Sheaths", "assassin", "mainhand", "burningverse", ["Dagger Storm has no cooldown and no charge, and throws the knives loaded in your cloak. Each Deathblow loads 1 knife and each enemy Deathblow kills loads 1 more, up to 9. Loaded knives deal 120% damage instead of 60%."]],
-	"asshears": ["Shears", "assassin", "mainhand", "burningverse", ["The 4th Stab of your combo also spends the marks on every enemy within 3m, for 100% damage each mark."]],
+	"assheaths": ["Nine Sheaths", "assassin", "mainhand", "burningverse", ["Dagger Storm has no cooldown and no charge, and throws the knives loaded in your cloak. Each Deathblow loads 1 knife and each enemy Deathblow kills loads 2 more, up to 9. Loaded knives deal 120% damage instead of 60%."]],
+	"asshears": ["Shears", "assassin", "mainhand", "burningverse", ["The 4th Stab of your combo also spends the marks on every enemy within 3m, for 80% damage each mark."]],
 	"asbreath": ["Held Breath", "assassin", "amulet", "prism", ["After 1 second without attacking, your next Stab lands all 4 blows of the combo at once."]],
 	"asmask": ["Jade Mask", "assassin", "helm", "afterimage", ["Enemies with 3 or more marks cannot see you from farther than 1m. Bosses can."]],
 	"asink": ["Inkfoot", "assassin", "boots", "sprungheels", ["Your roll leaves a strip of shadow 1.5m wide for 5 seconds. Enemies standing in the shadow take 1 mark every second."]],
