@@ -26,6 +26,11 @@ var shocked: Array = []
 var beat_at := -9.0
 ## The beat's bolts in flight: {x0, y0, z0, x1, y1, z1, offs (jag across the line, a pixel each), fork, t, dur}.
 var bolts: Array = []
+## In a crowd: how many Shocked make one, how many bolts it shows at once; the thin ones in flight: {a, b (the picture's dots), seed, t, dur}.
+const CROWD := 5
+const CROWD_BOLTS := 3
+var thin: Array = []
+const THIN := [Color("#f2feff"), Color("#5fdcf0")]
 ## What climbs out of the ground into one: {x, y, z, offs, t, dur}.
 var climbs: Array = []
 
@@ -34,11 +39,12 @@ func clear() -> void:
 	shocked = []
 	bolts = []
 	climbs = []
+	thin = []
 	beat_at = -9.0
 
 
 func alive() -> bool:
-	return not (bolts.is_empty() and climbs.is_empty() and shocked.is_empty())
+	return not (bolts.is_empty() and thin.is_empty() and climbs.is_empty() and shocked.is_empty())
 
 
 ## How high a monster's middle stands, game pixels (art/bestiary.ts FIGURE_SIZE).
@@ -116,7 +122,17 @@ func _beat(e: Dictionary) -> void:
 	for m in shocked:
 		if is_instance_valid(m):
 			zs[Vector2(m.world.x, m.world.y)] = mid(m)
-	for i in mini(from.size(), to.size()):
+	# (A CROWD OF FIVE SHOCKED OR MORE: three thin torn bolts at once, the shortest jumps first, cyan with a white core; the others only spit a spark. Every one of them is as harmed as ever)
+	var many := mini(from.size(), to.size())
+	var crowd := shocked.size() >= CROWD or many >= CROWD
+	var shown := range(many)
+	if crowd:
+		var long := func(i: int) -> float: return Vector2(from[i][0], from[i][1]).distance_squared_to(Vector2(to[i][0], to[i][1]))
+		shown.sort_custom(func(p, q): return long.call(p) < long.call(q))
+		for i in shown.slice(CROWD_BOLTS):
+			fx._flies("lightning", to[i][0], to[i][1], _z_at(zs, Vector2(to[i][0], to[i][1])), 1.0)
+		shown = shown.slice(0, CROWD_BOLTS)
+	for i: int in shown:
 		var a := Vector2(from[i][0], from[i][1])
 		var b := Vector2(to[i][0], to[i][1])
 		var za: float = _z_at(zs, a)
@@ -127,6 +143,10 @@ func _beat(e: Dictionary) -> void:
 		for k in n + 1:
 			drift = 0.0 if k == 0 or k == n else drift * 0.4 + L.rnd(-6, 6)
 			offs.append(drift)
+		if crowd:
+			thin.append({"a": Vector2(fx.gx(a.x, a.y), fx.gy(a.x, a.y) - za), "b": Vector2(fx.gx(b.x, b.y), fx.gy(b.x, b.y) - zb), "seed": randi() % 9999, "t": 0.0, "dur": 0.16})
+			fx.glow(b.x, b.y, 30.0, 0.12)
+			continue
 		if fx.kit.his():
 			fx.kit.pile("lightning").bolt(Vector2(fx.gx(a.x, a.y), fx.gy(a.x, a.y) - za) * 2.0, Vector2(fx.gx(b.x, b.y), fx.gy(b.x, b.y) - zb) * 2.0, 1.0, 0.2)
 			fx._flies("lightning", b.x, b.y, zb, 3.0)
@@ -140,7 +160,7 @@ func _beat(e: Dictionary) -> void:
 		fx.glow(b.x, b.y, 54.0, 0.18)
 	if bolts.size() > 40:
 		bolts = bolts.slice(bolts.size() - 40)
-	fx.kick(1.6)
+	fx.kick(0.6 if crowd else 1.6)
 
 
 static func _z_at(zs: Dictionary, at: Vector2) -> float:
@@ -178,6 +198,9 @@ func _ground(e: Dictionary) -> void:
 
 
 func tick(dt: float) -> void:
+	for q in thin:
+		q["t"] += dt
+	thin = thin.filter(func(q): return q["t"] < q["dur"])
 	for k in range(bolts.size() - 1, -1, -1):
 		bolts[k]["t"] += dt
 		if bolts[k]["t"] >= bolts[k]["dur"]:
@@ -262,6 +285,24 @@ func draw_air(c: CanvasItem) -> void:
 		var fm := (fp + fq) * 0.5 + nrm * 2.0
 		fx.pline(c, fp.x, fp.y, fm.x, fm.y, edge)
 		fx.pline(c, fm.x, fm.y, fq.x, fq.y, Color(P["lt2"], 1.0 - k))
+	# THE THIN ONES OF A CROWD: a dot broad, torn: gaps in it, another way every thirtieth, dying from its ends
+	for q: Dictionary in thin:
+		var k: float = q["t"] / q["dur"]
+		var f := floori(t * 30.0) + int(q["seed"])
+		var d: Vector2 = q["b"] - q["a"]
+		var nrm := d.orthogonal().normalized()
+		var n := maxi(4, int(d.length() / 7.0))
+		var p: Vector2 = q["a"]
+		for i in n:
+			var u := (i + 1.0) / n
+			var e: Vector2 = q["b"] if i == n - 1 else (q["a"] + d * u + nrm * (L.hash2(i, f, 3) - 0.5) * 11.0)
+			if L.hash2(i, f, 5) > 0.16 + k * 0.45:
+				fx.pline(c, p.x, p.y + 1.0, e.x, e.y + 1.0, Color(THIN[1], 0.85 - k * 0.4))
+				fx.pline(c, p.x, p.y, e.x, e.y, THIN[0] if k < 0.55 else THIN[1])
+				if L.hash2(i, f, 7) < 0.14:
+					var g := e + (nrm * (1.0 if L.hash2(i, f, 8) < 0.5 else -1.0) + d.normalized()) * (3.0 + 4.0 * L.hash2(i, f, 9))
+					fx.pline(c, e.x, e.y, g.x, g.y, THIN[1])
+			p = e
 	# WHAT CLIMBS OUT OF THE GROUND: a short bolt from the floor up into it
 	for b: Dictionary in climbs:
 		var k: float = b["t"] / b["dur"]
