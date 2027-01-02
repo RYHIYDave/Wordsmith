@@ -4,6 +4,35 @@
 extends "res://scripts/first/film_assassin.gd"
 
 
+var _shown6 := {}
+var _as_of := {}
+var _big := {}
+var _most := 0.0
+
+
+## WHAT HE HOLDS in the time of the game (a film is made slower or faster than the clock on the wall goes): all shown in the last seven seconds, and his run; said once a second.
+func _counts() -> void:
+	if h == null or h.first == null:
+		return
+	var now := Engine.get_process_frames()
+	var n := 0.0
+	for f in [h.first.file, h.first.things()]:
+		if f == null:
+			continue
+		for k in f._used:
+			var id := "%s %d" % [f.d["sheets"][k], k]
+			if _as_of.get(id, -1) != f._used[k]:
+				_as_of[id] = f._used[k]
+				_shown6[id] = now
+			if f._hand.has(k):
+				_big[id] = f._hand[k].get_width() * f._hand[k].get_height() / 1048576.0
+			if f.hot.has(k) or now - int(_shown6.get(id, -9999)) <= 7 * 30:
+				n += _big.get(id, 0.0)
+	_most = maxf(_most, n)
+	if now % 30 == 0:
+		print("HOLDS %.1f MB, most %.1f" % [n, _most])
+
+
 func _cut(at: Vector2) -> void:
 	for m in foes_:
 		if is_instance_valid(m):
@@ -42,10 +71,10 @@ func _alight() -> void:
 
 func _three(small: Array, large: String, room_: Vector2, _taps: int, black: ColorRect, f0: int) -> void:
 	if M._arg("act") == "harm":
-		await _check()
+		await _harm(small[0])
 		return
 	room = room_
-	near = 2.6
+	near = 2.0
 	if M._arg("near") != "":
 		near = float(M._arg("near"))
 	_begin()
@@ -62,6 +91,7 @@ func _three(small: Array, large: String, room_: Vector2, _taps: int, black: Colo
 	await M._wait(0.4)
 	black.visible = false
 	said.call("demon")
+	M.get_tree().process_frame.connect(_counts)
 	h.look_rise = 14.0
 	if M._arg("part") != "crowd":
 		said.call("prowl")
@@ -115,18 +145,22 @@ func _three(small: Array, large: String, room_: Vector2, _taps: int, black: Colo
 	M.get_tree().quit()
 
 
-func _check() -> void:
+func _harm(kind: String) -> void:
+	# (nothing of it is looked at, so nothing is drawn: a minute is done in seconds. It needs --fixed-fps, as tools/first/game.sh runs it; take it out if the game ever gets GPU particles)
+	RenderingServer.render_loop_enabled = false
+	_begin()
 	if M._arg("old") == "1":
 		h.kit = load("res://scripts/heroes/demon.gd").new(h)
 	room = M._free_near(h.world)
 	h.world = room
 	seed(20270102)
-	var m = _put("grunt", _w(1, 0.4), 2.0, 0.0, 1.0)
+	var m = _put(kind, _w(1, 0.4), 2.0, 0.0, 1.0)
 	m.max_life = 1e9
 	m.life = 1e9
 	var gone := 0.0
 	var n := 0
 	var was := {}
+	var told: Array = []
 	h._turn(_w(1, 0.4))
 	for i in 1800:
 		h.auto_attack = true
@@ -135,8 +169,11 @@ func _check() -> void:
 		if not h.kit.attack.is_empty() and not is_same(was, h.kit.attack):
 			was = h.kit.attack
 			n += 1
+		if 1e9 - m.life >= 0.5:
+			told.append([i, snappedf(1e9 - m.life, 0.1)])
 		gone += 1e9 - m.life
 		m.life = 1e9
 		await M.get_tree().process_frame
 	print("CHECK harm a minute %s: %d in %d rakes" % ["before" if M._arg("old") == "1" else "new", roundi(gone), n])
+	print("CHECK by %s, the first blows [picture, harm]: %s" % [str(h.kit.get_script().resource_path), told.slice(0, 16)])
 	M.get_tree().quit()

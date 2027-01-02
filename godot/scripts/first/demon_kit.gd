@@ -4,6 +4,8 @@ extends "res://scripts/heroes/demon.gd"
 
 ## (shares of the rake's own damage; together three)
 const SHARE := [0.86, 0.86, 1.28]
+## (a check of what his cards say lays them even)
+var shares: Array = SHARE
 ## How long the third is wound up (both claws go in first, its blow is the twentieth of its pictures), and of the time between two rakes at most this much: the next begins when it always did.
 const THIRD_WIND := 0.6
 
@@ -33,7 +35,7 @@ func _deliver(i: int, from: Vector2, to: Vector2, frac: float, primary: bool) ->
 	if i == 0:
 		if primary:
 			struck = int(attack.get("blow", 0))
-		frac *= SHARE[struck]
+		frac *= float(shares[struck])
 	super(i, from, to, frac, primary)
 
 
@@ -57,3 +59,13 @@ func picture(side: int) -> Array:
 	var p := super(side)
 	shown = [side, -1, 0]
 	return p
+
+
+## A rake landed: the picture holds and the struck one answers as with every hero drawn new (first/answers.gd); nothing shakes, and the world does not stop besides.
+func _rake_landed() -> void:
+	pass
+
+
+## Hellwave, every third rake: 60% as its card says, whichever of the three it goes out with.
+func _rake_done(at: Vector2, way: Vector2, frac: float) -> void:
+	super(at, way, frac / float(shares[struck]))

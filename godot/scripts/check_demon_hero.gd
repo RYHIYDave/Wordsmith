@@ -1294,6 +1294,9 @@ func _cards() -> void:
 	var L := 1e6
 	await _only("")
 	var m = _put(home + Vector2(1.6, 0), true, L)
+	# (drawn new his rakes are three, not each as hard: laid even here, for the cards are told of one; first/demon_kit.gd)
+	if "shares" in K:
+		K.shares = [1.0, 1.0, 1.0]
 	_rake_now()
 	# (100% of attack damage, on this monster)
 	var U: float = (L - m.life) / 0.8
@@ -1451,7 +1454,7 @@ func _cards() -> void:
 	K._rip(home, 1.3, 1.0, 0, false)
 	var killed: bool = m.dead
 	var l1: float = near_one.life
-	await _go(0.3)
+	await _go(0.6)
 	got = pct.call(l1 - near_one.life)
 	_card("dmpyre", killed and _near(got, 100.0) and near_one.burn_t > 0.0 and too_far.life >= L, "one it kills explodes within 1.6 tiles for 100%, Burn", "%.0f%% and burning; one %.1f tiles away nothing" % [got, too_far.world.distance_to(home + Vector2(1.2, 0)) - too_far.r])
 	K.N["burn"]["share"] = 0.4

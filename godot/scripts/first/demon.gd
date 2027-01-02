@@ -265,3 +265,19 @@ func begun() -> void:
 ## (the floor's things: the crack, the blast, the fire ripped up: a file of their own)
 static func things():
 	return load("res://scripts/first/first.gd")._file("demon-things")
+
+
+## His shade: none of him is over the floor while he is down in it.
+func shades() -> Array:
+	var what: String = now.get("name", "")
+	if (what.begins_with("big_") and what != "big_end" and not (what == "big_in" and int(now["i"]) < 9) and not (what == "big_go" and int(now["i"]) > 9)) or (what == "fall" and int(now["i"]) > 26):
+		return []
+	return super()
+
+
+## What his old lists without a name are: dropping onto all fours, rearing up out of the run; and the smoke step, where a save still has it: he goes low through it, as he rolls.
+func name_of(a, list: int) -> String:
+	var n := super(a, list)
+	if n == "":
+		return "run" if list == 1 else "stand"
+	return {"leap": "roll", "leap_land": "halt"}.get(n, n)
