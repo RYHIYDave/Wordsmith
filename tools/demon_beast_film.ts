@@ -30,7 +30,7 @@ export function shots(): Shot[] {
   put('big_in', 0, 22); put('big_1', 0, 22); put('big_2', 0, 22); put('big_3', 0, 7);
   const x0 = x;
   put('big_go', 0, 14); put('big_end', 0, 25);
-  put('stand', 0, 12);
+  put('stand', 0, 6);
   const at = out.findIndex((s, i) => i > from && s.id === 'big_go');
   out.forEach((s, i) => {
     if (i < from) return;
@@ -38,6 +38,13 @@ export function shots(): Shot[] {
     s.x = there ? x0 + FAR : x0; s.cam = x0 + FAR * e;
     if (c.open > 0 || c.bulge > 0) s.split = { x: c.there ? x0 + FAR : x0, open: c.open, bulge: c.bulge };
   });
+  // (the small ones after: the roll, struck from in front and from behind, let go early, his fall)
+  const on = (id: string, a: number, b: number, go: (f: number) => number = () => 0): void => { for (let f = a; f <= b; f++) { x += go(f); const c = crackAt(id, f); out.push({ id, f: DEMON_BEAST[id].loops ? f % DEMON_BEAST[id].n : f, x, cam: x, t: out.length / 30, ...(c.open > 0 ? { split: { x, open: c.open, bulge: 0 } } : {}) }); } };
+  x = x0 + FAR;
+  on('roll', 0, 11, (f) => (f < 9 ? GOES : 0)); on('stand', 0, 5); on('struck_f', 0, 11); on('stand', 0, 3); on('struck_b', 0, 11); on('stand', 0, 5);
+  on('big_in', 0, 22); on('big_drop_1', 0, 2); on('big_go', 2, 5);
+  for (let i = 0; i < 5; i++) out.push({ id: 'big_go', f: 6, x, cam: x, t: out.length / 30 });
+  for (let i = 0; i <= 50 * 1.5; i++) { const f = i / 1.5, c = crackAt('fall', f); out.push({ id: 'fall', f, x, cam: x, t: out.length / 30, ...(c.open > 0 ? { split: { x, open: c.open, bulge: 0 } } : {}) }); }
   void GATE;
   return out;
 }
@@ -50,7 +57,7 @@ function panel(s: Shot, side: 'front' | 'back', rgb: Uint8Array, left: number): 
   const o = on(0, 0), ux = on(100, 0).map((v, i) => (v - o[i]) / 100), uy = on(0, 100).map((v, i) => (v - o[i]) / 100), det = ux[0] * uy[1] - uy[0] * ux[1];
   const floorAt = (sx: number, sy: number): [number, number] => [(sx * uy[1] - sy * uy[0]) / det, (sy * ux[0] - sx * ux[1]) / det];
   const a1 = floorAt(0, -10), al = Math.hypot(...a1), away: [number, number] = [a1[0] / al, a1[1] / al], d = drawBeast(DEMON_BEAST[s.id], s.f, turn), lag = s.x - s.cam;
-  const gx = Math.round(ux[0] * lag), gy = Math.round(ux[1] * lag), sunk = DEMON_BEAST[s.id].sunk(s.f / 30) - DEMON_BEAST[s.id].cut;
+  const gx = Math.round(ux[0] * lag), gy = Math.round(ux[1] * lag), sunk = DEMON_BEAST[s.id].sunk(s.f / DEMON_BEAST[s.id].fps) - DEMON_BEAST[s.id].cut;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const sx = x - CX, sy = y - CY, k = (y * W * 2 + x + left) * 3;
     let [fx, fy] = floorAt(sx, sy);
@@ -61,7 +68,7 @@ function panel(s: Shot, side: 'front' | 'back', rgb: Uint8Array, left: number): 
     let v = (seam ? 0.72 : 0.94 + 0.12 * hash(row, col) + 0.05 * (hash(Math.floor(wx / 2.6), Math.floor(fy / 2.6)) - 0.5)) * lit;
     // (his shadow)
     if (sunk < 30) { const q = ((fx - lag - 16) / 48) ** 2 + (fy / 40) ** 2; if (q < 1) v *= q < 0.6 ? 0.66 : 0.8; }
-    let c: readonly number[] = [74 * v, 70 * v, 80 * v];
+    let c: readonly number[] = [151 * v, 146 * v, 140 * v];
     if (s.split) { const tone = crackTone(wx - s.split.x, fy, s.split.open, away, s.t); if (tone >= 0) c = CRACK_INK[tone]; }
     const dx = x - CX - gx + BEAST_CANVAS.ax, dy = y - CY - gy + BEAST_CANVAS.ay, j = (dy * d.px.w + dx) * 4;
     if (dx >= 0 && dy >= 0 && dx < d.px.w && dy < d.px.h && d.px.d[j + 3]) c = [d.px.d[j], d.px.d[j + 1], d.px.d[j + 2]];

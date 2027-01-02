@@ -18,6 +18,7 @@ import { WOLF_B, claws } from '../dev/demon_new';
 import type { Built, Kit, WingsHeld } from '../dev/demon_new';
 import { SHADOW_STANCE, drawShadowAt, shadowPose } from '../dev/shadow_moves';
 import type { ShadowMove } from '../dev/shadow_moves';
+import { crackEdge } from './demon_beast_floor';
 
 const BODY = ['px', 'py', 'pz', 'yaw', 'pitch', 'roll', 'twist', 'bend', 'side', 'hunch', 'shrug', 'faceUp', 'faceTurn', 'faceTilt', 'lfx', 'lfy', 'lfz', 'lfp', 'lft', 'rfx', 'rfy', 'rfz', 'rfp', 'rft', 'lk', 'rk'] as const;
 type Part = (typeof BODY)[number];
@@ -105,8 +106,9 @@ export function beastOf(name: string, keys0: readonly Key[], more: More): BeastM
     const bodyAt = (f: number): Bones => {
       const q = { ...S0 } as Bones & Record<string, number>, sh = more.tremble?.(f) ?? 0;
       for (const c of BODY) (q as Record<string, number>)[c] = part(c, f);
-      q.hunch = clamp(q.hunch ?? 0, 27, 58);
-      q.px += 0.6 * sh; q.roll += 1.2 * sh; q.faceTilt += 1.6 * sh; q.hunch = (q.hunch ?? 0) + 1.5 * sh;
+      // (a shoulder stays in its place on his ribs, 5 of his 100 at most: the further back it is let, the more his upper back must stay round)
+      q.shrug = clamp(q.shrug ?? 0, 0.28, 0.95); q.hunch = clamp(q.hunch ?? 0, track([[0.28, 45.5], [0.4, 40], [0.55, 34.5], [0.7, 30], [0.85, 28], [1, 28]], q.shrug), 57);
+      q.px += 0.6 * sh; q.roll += 1.2 * sh; q.faceTilt += 0.8 * sh; q.hunch = (q.hunch ?? 0) + 1.5 * sh;
       if (more.cut) { q.pz += more.cut; q.lfz += more.cut; q.rfz += more.cut; }
       return q;
     };
@@ -210,14 +212,17 @@ const cyc = (keys: readonly (readonly [number, number])[], long: number): ((p: n
 // ---- HE STANDS. 96 pictures: two breaths; his weight goes from one claw to the other, the shoulder blade over it rises as the other claw is lifted and set down again; his head hunts.
 const STAND_N = 96;
 const wait: Key[] = (() => {
-  const N = STAND_N, turn = cyc([[0, 0], [14, 20], [26, 22], [36, 17], [48, -4], [60, -17], [72, -20], [84, -12]], N), up = cyc([[0, 2], [14, 6], [26, 8], [40, -2], [56, -12], [68, -10], [82, 2]], N), tilt = cyc([[0, 0], [20, -7], [34, -3], [58, 8], [70, 10], [84, 3]], N);
-  const lx = cyc([[0, 58], [12, 56], [20, 46], [28, 62], [36, 64], [60, 60], [80, 57]], N), lz = cyc([[0, 24], [12, 26], [20, 37], [27, 34], [33, 24], [60, 23], [80, 24]], N);
-  const rx = cyc([[0, 42], [20, 40], [52, 38], [62, 32], [70, 46], [78, 48], [88, 45]], N), rz = cyc([[0, 24], [24, 23], [54, 27], [62, 38], [69, 35], [75, 24], [88, 24]], N);
-  const gl = cyc([[0, 0.95], [10, 1.05], [20, 1.35], [27, 0.6], [34, 0.8], [50, 1.1], [58, 0.8], [70, 1]], N), gr = cyc([[0, 0.95], [16, 0.75], [26, 1.15], [40, 0.9], [62, 1.35], [69, 0.6], [76, 0.8]], N), jaw = cyc([[0, 0.05], [20, 0.1], [34, 0.3], [44, 0.1], [64, 0.35], [76, 0.1]], N);
+  const N = STAND_N, turn = cyc([[0, 4], [10, 20], [20, 25], [27, 15], [34, 22], [44, 2], [54, -16], [64, -22], [71, -12], [78, -20], [88, -8]], N), up = cyc([[0, 0], [12, -12], [20, -16], [27, -8], [34, -14], [46, 6], [56, -8], [66, -16], [72, -9], [79, -15], [90, 2]], N), tilt = cyc([[0, 0], [20, -5], [34, -2], [58, 5], [72, 8], [84, 2]], N);
+  // (his left claw rakes the floor twice while his weight is on the right, then is set down; his right goes forward and takes the weight)
+  const lx = cyc([[0, 58], [10, 62], [15, 70], [21, 52], [26, 68], [32, 50], [38, 60], [60, 58], [82, 55]], N), lz = cyc([[0, 24], [9, 32], [14, 30], [17, 22], [21, 22], [25, 30], [28, 22], [32, 22], [36, 29], [41, 23], [80, 24]], N);
+  const rx = cyc([[0, 42], [20, 36], [48, 34], [55, 42], [62, 54], [68, 40], [74, 46], [88, 43]], N), rz = cyc([[0, 24], [24, 22], [48, 25], [55, 36], [61, 30], [64, 22], [68, 22], [74, 24], [88, 24]], N);
+  const gl = cyc([[0, 0.95], [10, 0.6], [15, 0.7], [21, 1.35], [26, 0.7], [32, 1.35], [40, 0.9], [60, 1.1]], N), gr = cyc([[0, 0.95], [20, 1.2], [40, 0.9], [55, 0.55], [62, 0.7], [68, 1.35], [78, 0.9]], N), jaw = cyc([[0, 0.05], [20, 0.25], [30, 0.1], [46, 0.35], [56, 0.1], [70, 0.3], [84, 0.05]], N);
+  // (a wing twitches: the one, and a good while later the other way)
+  const twitch = cyc([[0, 0], [38, 0], [41, 1], [44, -0.3], [47, 0.5], [51, 0], [83, 0], [86, 0.9], [89, 0]], N);
   return Array.from({ length: N + 1 }, (_, f) => {
     const u = f / N, br = 0.5 - 0.5 * Math.cos(u * 2 * TAU), w = Math.sin(u * TAU), w2 = Math.sin(u * TAU - 0.5), g = f % N;
-    return { f, b: { px: PROWL.px + 1.5 * Math.sin(u * 2 * TAU), py: -3.2 * w, pz: PROWL.pz - 1 + 2.4 * br, yaw: 3 * w2, roll: 3.4 * w, pitch: PROWL.pitch - 1.5 * br, twist: -4 * w2, side: -3 * w, bend: PROWL.bend - 3 * br, hunch: PROWL.hunch + 3 - 7 * br, shrug: 0.8 + 0.16 * br, faceTurn: turn(g), faceUp: up(g), faceTilt: tilt(g), lfz: 0, rfz: 0, rfp: 6 + 4 * w, lfp: 0 },
-      L: { w: [lx(g), 36 - 2.4 * w, lz(g)] }, R: { w: [rx(g), -40 - 2.4 * w, rz(g)] }, grip: [gl(g), gr(g)], jaw: jaw(g), wings: [0.86 + 0.07 * br, 0.84 + 0.12 * br, 8 - 3 * br], tail: 0.1 + 0.5 * Math.sin(u * TAU - 1.3), pL: IN_L, pR: IN_R, s: 0, glow: 1 } as Key;
+    return { f, b: { px: PROWL.px + 3.5 * Math.sin(u * 2 * TAU + 0.6), py: -5 * w, pz: PROWL.pz - 1.5 + 3 * br, yaw: 5 * w2, roll: 5 * w, pitch: PROWL.pitch + 2 - 3 * br, twist: -7 * w2, side: -4 * w, bend: PROWL.bend + 1 - 4 * br, hunch: PROWL.hunch + 3 - 7 * br, shrug: 0.76 + 0.16 * br, faceTurn: turn(g), faceUp: up(g), faceTilt: tilt(g), rfp: 6 + 6 * w, lfp: 0 },
+      L: { w: [lx(g), 36 - 3 * w, lz(g)] }, R: { w: [rx(g), -40 - 3 * w, rz(g)] }, grip: [gl(g), gr(g)], jaw: jaw(g), wings: [0.88 + 0.08 * br + 0.16 * twitch(g), 0.9 + 0.12 * br + 0.4 * twitch(g), 9 - 3 * br], tail: 0.1 + 0.7 * Math.sin(u * 2 * TAU - 1.3) + 0.25 * Math.sin(u * 3 * TAU), pL: IN_L, pR: IN_R, s: 0, glow: 1 } as Key;
   });
 })();
 const stand = beastOf('He stands', wait, { n: STAND_N, loops: true });
@@ -295,26 +300,27 @@ const two = beastOf('Tap, the second: his right, from the side', [
   { f: 27, b: { px: 15, pz: -26, yaw: 12, twist: 20, pitch: 18, bend: 20, hunch: 47, lfx: 22, lfy: 9, rfx: 22, rfy: -19, rfz: 7, lk: 40, rk: -64 }, L: { a: [76, -44, 0.74] }, R: { a: [20, -46, 0.78] }, wings: [1.0, 1.2, 14], pL: IN_L, pR: IN_R, grip: [1, 1], jaw: 0.1 },
   { ...REST, f: 34, hold: true },
 ], { n: 35, lands: HIT, next: NEXT, after: () => one.snap(NEXT) });
-/** The third: both in at `dig`, torn apart at `hit`. */
-export const THIRD = { top: 9, dig: 12, held: 17, hit: 19 };
+/** The third: both in at `dig`, pulled apart from `held` to `hit`, three pictures. */
+export const THIRD = { top: 9, dig: 12, held: 17, hit: 20 };
 const three = beastOf('Tap, the third: both in, and ripped apart', [
-  { f: 4.5, b: { px: 26, pz: -25, yaw: 8, twist: 12, pitch: 6, bend: 6, hunch: 26, lfx: 30, rfx: 42, lk: 24, rk: -24 }, L: { a: [126, -22, 0.76] }, R: { a: [-60, -38, 0.8] }, wings: [1.3, 1.5, 12], grip: [1.2, 1.2], pL: [0.6, -0.5, -0.4], pR: [0.6, 0.5, -0.4], jaw: 0.5 },
-  // (he rears: everything he has spread and high behind him)
-  { f: THIRD.top, hold: true, b: { px: 4, pz: 2, pitch: -12, bend: -18, hunch: 33, shrug: 0.45, faceUp: 26, lfx: 30, lfy: 8, rfx: 26, rfy: -8, rfz: 3, lfz: 3, lfp: 14, rfp: 14, lk: 20, rk: -20 }, L: { a: [122, -12, 0.84] }, R: { a: [-122, -14, 0.84] }, wings: [1.5, 1.8, 10], grip: [1.1, 1.1], pL: [0.3, -0.5, -0.8], pR: [0.3, 0.5, -0.8], jaw: 0.9, tail: 0 },
-  { f: 10.5, b: { px: 24, pz: -10, pitch: 8, bend: 6, hunch: 28, faceUp: -2, lfx: 40, lfy: 23, lfz: 8, rfx: 20, rfy: -9, lk: 26, rk: -20 }, L: { a: [72, 6, 1] }, R: { a: [-72, 4, 1] }, wings: [1.0, 1.0, 8], grip: [1, 1], pL: [0.3, -0.8, -0.5], pR: [0.3, 0.8, -0.5], jaw: 0.7 },
-  // (both together into the middle before him, past each other, sunk to the knuckles)
-  { f: THIRD.dig, b: { px: 46, pz: -28, pitch: 36, bend: 18, hunch: 44, shrug: 0.6, faceUp: 0, lfx: 46, lfy: 23, rfx: 16, rfy: -9, rfz: 5, rfp: 30, lk: 66, rk: -36 }, L: { a: [3, -18, 0.92] }, R: { a: [-3, -24, 0.92] }, wings: [0.7, 1.7, 20], grip: [0.9, 0.9], pL: [-0.1, -0.2, -0.95], pR: [-0.1, 0.2, -0.95], jaw: 0.4, tail: 0.3 },
-  // (they hold: his elbows out, his back a hoop, all of him hauling)
-  { f: 14.5, b: { px: 40, pz: -32, pitch: 34, bend: 18, hunch: 48, shrug: 0.6, faceUp: 2, lfx: 46, lfy: 23, rfx: 13, rfy: -11, rfz: 1, rfp: 8, lk: 70, rk: -56 }, L: { a: [3, -27, 0.95] }, R: { a: [-3, -32, 0.95] }, wings: [0.6, 1.85, 20], grip: [1.5, 1.5], pL: [0, 0.9, -0.3], pR: [0, -0.9, -0.3], jaw: 0.15 },
-  { f: THIRD.held, hold: true, b: { px: 48, pz: -33, pitch: 32, bend: 20, hunch: 50, shrug: 0.7, faceUp: 4, lfx: 46, lfy: 16, rfx: 7, rfy: -12, lk: 72, rk: -60 }, L: { a: [-4, -36, 0.94] }, R: { a: [4, -41, 0.94] }, wings: [0.5, 1.95, 20], grip: [1.6, 1.6], jaw: 0.25 },
-  { f: 18, b: { px: 30, pz: -22, pitch: 10, bend: 8, hunch: 24, faceUp: 6, lfx: 46, lfy: 13, rfx: 7, rfy: -13 }, L: { a: [52, -6, 1] }, R: { a: [-54, -8, 1] }, wings: [1.0, 1.9, 30], grip: [1.4, 1.4], jaw: 0.7 },
-  // (open: to his whole height, chest out, wings flung after it)
-  { f: THIRD.hit, b: { px: 0, pz: 0, yaw: -6, pitch: -14, bend: -20, hunch: 33, shrug: 0.45, faceUp: 32, lfx: 46, lfy: 16, rfx: 6, rfy: -16, lk: 44, rk: -44 }, L: { a: [117, 8, 1] }, R: { a: [-126, 10, 1] }, wings: [1.7, 2.1, 26], grip: [1.25, 1.25], pL: [-0.4, 0.5, -0.7], pR: [-0.4, -0.5, -0.7], jaw: 1, tail: 0 },
-  { f: 21, b: { px: -4, pz: 1, yaw: -8, pitch: -16, bend: -23, hunch: 32, shrug: 0.4, faceUp: 38, lfx: 46, lfy: 23, rfx: 7, rfy: -14, lk: 32, rk: -32 }, L: { a: [121, 10, 0.97] }, R: { a: [-132, 12, 0.97] }, wings: [1.8, 2.1, 24], jaw: 1 },
-  { f: 27, b: { px: 10, pz: -15, yaw: -5, pitch: -8, bend: -12, hunch: 35, shrug: 0.5, faceUp: 24, faceTurn: 8, lfx: 46, lfy: 13, rfx: 7, rfy: -13, lk: 32, rk: -32 }, L: { a: [104, -14, 0.84] }, R: { a: [-110, -16, 0.84] }, wings: [1.5, 1.6, 10], grip: [1, 1.1], jaw: 0.8 },
-  { f: 34, b: { px: 12, pz: -20, pitch: 8, bend: 12, hunch: 34, faceUp: 4, faceTurn: -4, lfx: 36, lfy: 8, lfz: 5, rfx: 0, rfy: -8 }, L: { a: [72, -38, 0.78] }, R: { a: [-78, -40, 0.76] }, wings: [1.2, 1.5, 14], pL: IN_L, pR: IN_R, grip: [0.9, 0.9], jaw: 0.3, tail: 0.3 },
-  { ...REST, f: 41, hold: true },
-], { n: 42, lands: THIRD.hit, next: 34, after: () => two.snap(NEXT), elbow: (f) => (f > 11 && f < 17.6 ? [-2, 14, 4] : undefined), tremble: (f) => (f > 13 && f < THIRD.held + 0.6 ? Math.sin(f * 2.9) * smooth((f - 13) / 2) : 0) });
+  { f: 4.5, b: { px: 24, pz: -30, yaw: 8, twist: 12, pitch: 8, bend: 8, hunch: 40, shrug: 0.5, faceTurn: 10, faceUp: 4, lfx: 30, lfy: 10, rfx: 38, rfy: -16, lk: 40, rk: -50 }, L: { a: [122, -22, 0.76] }, R: { a: [-60, -38, 0.8] }, wings: [1.3, 1.5, 12], grip: [1.2, 1.2], pL: [0.6, -0.5, -0.4], pR: [0.6, 0.5, -0.4], jaw: 0.5 },
+  // (he rears back over his hind foot: low in the knees, everything he has drawn back)
+  { f: THIRD.top, hold: true, b: { px: -6, pz: -15, yaw: -8, pitch: -12, bend: -17, hunch: 36, shrug: 0.55, faceUp: 20, lfx: 34, lfy: 12, lfz: 5, lfp: -8, rfx: -12, rfy: -14, lk: 40, rk: -46 }, L: { a: [118, -12, 0.86] }, R: { a: [-124, -14, 0.86] }, wings: [1.5, 1.8, 10], grip: [1.1, 1.1], pL: [0.3, -0.5, -0.8], pR: [0.3, 0.5, -0.8], jaw: 0.9, tail: 0 },
+  { f: 10.5, b: { px: 18, pz: -18, pitch: 10, bend: 6, hunch: 36, shrug: 0.55, faceUp: 0, lfx: 44, lfy: 14, lfz: 6, rfx: -14, rfy: -13, lk: 44, rk: -40 }, L: { a: [72, 6, 1] }, R: { a: [-72, 4, 1] }, wings: [1.0, 1.0, 8], grip: [1, 1], pL: [0.3, -0.8, -0.5], pR: [0.3, 0.8, -0.5], jaw: 0.7 },
+  // (both together into the middle before him, side by side, sunk to the knuckles)
+  { f: THIRD.dig, b: { px: 38, pz: -30, pitch: 34, bend: 18, hunch: 46, shrug: 0.6, faceUp: 0, lfx: 50, lfy: 22, rfx: -14, rfy: -15, rfz: 4, rfp: 34, lk: 64, rk: -40 }, L: { a: [3, -18, 0.94] }, R: { a: [-3, -24, 0.94] }, wings: [0.7, 1.7, 20], grip: [0.9, 0.9], pL: [-0.1, -0.2, -0.95], pR: [-0.1, 0.2, -0.95], jaw: 0.4, tail: 0.3 },
+  // (he goes down over them, nearly to the floor, every cord in him hauling)
+  { f: 14.5, b: { px: 44, pz: -36, pitch: 36, bend: 20, hunch: 50, shrug: 0.65, faceUp: 4, lfx: 50, lfy: 27, rfx: -16, rfy: -18, rfz: 3, rfp: 28, lk: 72, rk: -52 }, L: { a: [0, -24, 0.94] }, R: { a: [0, -29, 0.94] }, wings: [0.6, 1.85, 20], grip: [1.5, 1.5], pL: [0, 0.9, -0.3], pR: [0, -0.9, -0.3], jaw: 0.15 },
+  { f: THIRD.held + 0.6, hold: true, b: { px: 50, pz: -40, yaw: 6, pitch: 38, bend: 22, hunch: 52, shrug: 0.7, faceUp: 6, lfx: 50, lfy: 28, rfx: -18, rfy: -20, rfz: 3, rfp: 26, lk: 76, rk: -60 }, L: { a: [-3, -26, 0.95] }, R: { a: [3, -31, 0.95] }, wings: [0.5, 1.95, 20], grip: [1.6, 1.6], jaw: 0.25 },
+  { f: 18, b: { px: 40, pz: -32, yaw: -4, pitch: 24, bend: 14, hunch: 44, shrug: 0.6, faceUp: 8, lfx: 50, lfy: 23, rfx: -24, rfy: -18, rfz: 2, rfp: 24, lk: 66, rk: -54 }, L: { a: [30, -14, 1] }, R: { a: [-34, -18, 1] }, wings: [0.7, 2.0, 24], grip: [1.5, 1.5], jaw: 0.6 },
+  { f: 19, b: { px: 14, pz: -18, yaw: -18, twist: -4, pitch: 2, bend: -4, hunch: 38, shrug: 0.55, faceUp: 16, faceTurn: -6, lfx: 50, lfy: 20, rfx: -28, rfy: -16, rfz: 2, rfp: 22, lk: 54, rk: -46 }, L: { a: [66, -2, 1] }, R: { a: [-94, -6, 1] }, wings: [1.1, 2.05, 28], grip: [1.35, 1.35], jaw: 0.85 },
+  // (open: thrown back over the hind foot he has dug in, his hips turned, his knees bent; one claw at each end of the tear; the wings come after)
+  { f: THIRD.hit, b: { px: -8, pz: -13, yaw: -26, twist: -10, pitch: -14, bend: -21, hunch: 36, shrug: 0.55, faceUp: 26, faceTurn: -24, lfx: 48, lfy: 18, rfx: -30, rfy: -16, rfz: 1, rfp: 16, lk: 40, rk: -52 }, L: { a: [84, 10, 1] }, R: { a: [-154, 2, 1] }, wings: [1.7, 2.1, 26], grip: [1.25, 1.25], pL: [-0.4, 0.5, -0.7], pR: [-0.4, -0.5, -0.7], jaw: 1, tail: 0 },
+  { f: 22, b: { px: -13, pz: -12, yaw: -30, twist: -14, pitch: -16, bend: -24, hunch: 36, shrug: 0.55, faceUp: 28, faceTurn: -30, lfx: 48, lfy: 18, rfx: -30, rfy: -16, rfp: 10, lk: 40, rk: -54 }, L: { a: [72, -8, 0.96] }, R: { a: [-162, 2, 0.97] }, wings: [1.8, 2.1, 24], jaw: 1 },
+  { f: 28, b: { px: -4, pz: -19, yaw: -22, twist: -8, pitch: -4, bend: -8, hunch: 40, shrug: 0.55, faceUp: 18, faceTurn: -20, lfx: 46, lfy: 16, rfx: -28, rfy: -15, lk: 44, rk: -50 }, L: { a: [70, -24, 0.86] }, R: { a: [-132, -16, 0.84] }, wings: [1.5, 1.6, 10], grip: [1, 1.1], jaw: 0.8 },
+  { f: 35, b: { px: 4, pz: -23, yaw: -8, pitch: 9, bend: 12, hunch: 44, shrug: 0.7, faceUp: 4, faceTurn: 6, lfx: 30, lfy: 9, lfz: 5, rfx: -22, rfy: -9, lk: 34, rk: -38 }, L: { a: [66, -38, 0.78] }, R: { a: [-86, -42, 0.76] }, wings: [1.2, 1.5, 14], pL: IN_L, pR: IN_R, grip: [0.9, 0.9], jaw: 0.3, tail: 0.3 },
+  { ...REST, f: 42, hold: true },
+], { n: 43, lands: THIRD.hit, next: 34, after: () => two.snap(NEXT), elbow: (f) => (f > 11 && f < 17.8 ? [-2, 14, 4] : undefined), tremble: (f) => (f > 13 && f < THIRD.held + 0.6 ? Math.sin(f * 2.9) * smooth((f - 13) / 2) : 0) });
 
 // ---- DAMNATION. His fists are in the floor at DAMN.dig, it comes at DAMN.rip (the game's blow). Posed on a floor 30 over his own, that what of his fists is under it can be cut.
 export const DAMN = { dig: 8, held: 22, rip: 24 };
@@ -322,21 +328,22 @@ const FIST = 27;
 const hold = beastOf('Hold: Damnation, up out of the floor', [
   { ...REST, f: 0 },
   // (both fists drawn in to his chest: no swing, they go straight down by themselves)
-  { f: 4, b: { px: -14, pz: -14, pitch: 8, bend: 10, hunch: 34, faceUp: -4, lfx: 13, rfx: -17 }, L: { a: [26, -30, 0.56] }, R: { a: [-26, -30, 0.56] }, wings: [1.2, 1.3, 0], grip: [1.6, 1.6], pL: [0, -0.3, -0.95], pR: [0, 0.3, -0.95], jaw: 0.3 },
-  { f: DAMN.dig, b: { px: 10, pz: -29, pitch: 32, bend: 22, hunch: 50, shrug: 0.6, faceUp: -4, lfx: 2, lfy: 14, rfx: -26, rfy: -14, lk: 56, rk: -56 }, L: { w: [66, FIST, -8] }, R: { w: [66, -FIST, -8] }, wings: [0.7, 0.9, 22], jaw: 0.1, tail: 0.5 },
-  // (it will not come: he gets his feet under him and hauls, and sinks back)
-  { f: 12.5, b: { px: -8, pz: -19, pitch: 26, bend: 26, hunch: 54, shrug: 0.6, faceUp: 2, lfx: 2, lfy: 15, rfx: -26, rfy: -15, lk: 56, rk: -56 }, L: { w: [64, FIST, -4] }, R: { w: [64, -FIST, -4] }, wings: [1.0, 1.4, 16], jaw: 0.45, tail: -0.3 },
-  { f: 16.5, b: { px: 4, pz: -30, pitch: 34, bend: 25, hunch: 52, shrug: 0.6, faceUp: -4, lfx: 2, lfy: 16, rfx: -26, rfy: -16, lk: 60, rk: -60 }, L: { w: [64, FIST, -11] }, R: { w: [64, -FIST, -11] }, wings: [0.7, 0.95, 20], jaw: 0.15, tail: 0.3 },
-  { f: 19.5, b: { px: -2, pz: -24, pitch: 30, bend: 26, hunch: 48, shrug: 0.6, faceUp: 2, lfx: 2, lfy: 16, rfx: -26, rfy: -16, lk: 60, rk: -60 }, L: { w: [64, FIST, -5] }, R: { w: [64, -FIST, -5] }, wings: [0.9, 1.3, 16], grip: [1.6, 1.6], jaw: 0.5, tail: -0.2 },
-  { f: DAMN.held + 0.9, hold: true, b: { px: 17, pz: -34, pitch: 43, bend: 22, hunch: 50, shrug: 0.5, faceUp: -4, lfx: 2, lfy: 18, rfx: -26, rfy: -18, lk: 66, rk: -66 }, L: { w: [66, FIST, -13] }, R: { w: [66, -FIST, -13] }, wings: [0.5, 0.9, 24], grip: [1.6, 1.6], jaw: 0.3 },
-  { f: 23, b: { px: 2, pz: -10, pitch: 4, bend: 6, hunch: 20, faceUp: 8, lfx: 10, lfy: 15, rfx: -22, rfy: -15 }, L: { a: [14, -13, 1] }, R: { a: [-14, -13, 1] }, wings: [0.8, 0.9, 20], jaw: 0.8 },
-  // (up: his whole height, on his toes, his fists over his horns, his back bent the other way)
-  { f: DAMN.rip, b: { px: -16, pz: 11, pitch: -17, bend: -22, hunch: 32, shrug: 0.45, faceUp: 36, lfx: 10, lfy: 15, lfz: 0, lfp: 0, rfx: -20, rfy: -15, rfz: 2, rfp: 18 }, L: { a: [72, 83, 1] }, R: { a: [-72, 83, 1] }, wings: [1.6, 1.9, 8], grip: [1.5, 1.5], pL: [-0.8, -0.2, 0.3], pR: [-0.8, 0.2, 0.3], jaw: 1, tail: -0.2 },
-  { f: 26, b: { px: -13, pz: 9, pitch: -17, bend: -26, hunch: 32, shrug: 0.4, faceUp: 42, lfx: 10, lfy: 15, lfz: 0, lfp: 0, rfx: -20, rfy: -15, rfz: 2, rfp: 20 }, L: { a: [98, 52, 0.94] }, R: { a: [-98, 52, 0.94] }, wings: [1.75, 1.95, 10], jaw: 1 },
-  { f: 32, b: { px: -2, pz: -3, pitch: -9, bend: -14, hunch: 34, shrug: 0.5, faceUp: 28, faceTurn: 6, lfx: 10, lfy: 15, rfx: -20, rfy: -15, lk: 34, rk: -34 }, L: { a: [78, 0, 0.78] }, R: { a: [-78, -4, 0.78] }, wings: [1.55, 1.6, 10], grip: [1.35, 1.35], pL: [-0.3, -0.6, -0.5], pR: [-0.3, 0.6, -0.5], jaw: 0.85 },
-  { f: 39, b: { px: -3, pz: -15, pitch: 4, bend: 6, hunch: 24, faceUp: 6, faceTurn: -4, lfx: 15, lfy: 8, rfx: -17, rfy: -8 }, L: { a: [66, -28, 0.72] }, R: { a: [-70, -30, 0.72] }, wings: [1.2, 1.3, 12], grip: [1, 1], pL: IN_L, pR: IN_R, jaw: 0.35, tail: 0.3 },
+  { f: 4, b: { px: -12, pz: -14, pitch: 8, bend: 10, hunch: 38, shrug: 0.7, faceUp: 0, lfx: 15, rfx: -20, lk: 34, rk: -34 }, L: { a: [26, -30, 0.56] }, R: { a: [-26, -30, 0.56] }, wings: [1.3, 1.5, 6], grip: [1.6, 1.6], pL: [0, -0.3, -0.95], pR: [0, 0.3, -0.95], jaw: 0.4 },
+  { f: DAMN.dig, b: { px: 6, pz: -27, pitch: 30, bend: 20, hunch: 48, shrug: 0.7, faceUp: 4, lfx: 14, lfy: 15, rfx: -36, rfy: -13, rfp: 20, rfz: 3, lk: 58, rk: -40 }, L: { w: [64, FIST, -7] }, R: { w: [64, -FIST, -7] }, wings: [0.9, 1.5, 20], jaw: 0.2, tail: 0.5 },
+  // (a first heave: it will not come)
+  { f: 12, b: { px: -6, pz: -18, pitch: 30, bend: 22, hunch: 50, shrug: 0.65, faceUp: -2, lfx: 14, lfy: 15, rfx: -38, rfy: -14, rfp: 22, rfz: 4, lk: 54, rk: -40 }, L: { w: [64, FIST, -4] }, R: { w: [64, -FIST, -4] }, wings: [0.55, 1.5, 22], jaw: 0.5, tail: -0.3 },
+  // (and he sets himself: his hind foot dug in, his back humped high over his buried fists, his wings shut tight on it, his head up between his shoulders, and holds)
+  { f: 16, b: { px: 2, pz: -14, pitch: 27, bend: 32, hunch: 54, shrug: 0.7, faceUp: -8, lfx: 14, lfy: 16, rfx: -40, rfy: -15, rfp: 26, rfz: 4, lk: 58, rk: -44 }, L: { w: [64, FIST, -9] }, R: { w: [64, -FIST, -9] }, wings: [0.3, 1.35, 24], jaw: 0.3, tail: 0.4 },
+  { f: 19, b: { px: 5, pz: -15, pitch: 28, bend: 34, hunch: 55, shrug: 0.72, faceUp: -10, lfx: 14, lfy: 16, rfx: -40, rfy: -15, rfp: 28, rfz: 4, lk: 60, rk: -46 }, L: { w: [65, FIST, -10] }, R: { w: [65, -FIST, -10] }, wings: [0.26, 1.3, 25], jaw: 0.55, tail: 0.9 },
+  { f: DAMN.held + 0.9, hold: true, b: { px: 12, pz: -19, pitch: 31, bend: 35, hunch: 56, shrug: 0.74, faceUp: -12, lfx: 14, lfy: 17, rfx: -40, rfy: -16, rfp: 30, rfz: 4, lk: 64, rk: -48 }, L: { w: [66, FIST, -12] }, R: { w: [66, -FIST, -12] }, wings: [0.22, 1.25, 26], grip: [1.6, 1.6], jaw: 0.75, tail: 1 },
+  { f: 23, b: { px: -2, pz: -16, yaw: -8, pitch: 12, bend: 6, hunch: 42, shrug: 0.6, faceUp: 16, lfx: 14, lfy: 17, rfx: -38, rfy: -16, rfp: 24, rfz: 3, lk: 54, rk: -46 }, L: { a: [14, -18, 1] }, R: { a: [-14, -22, 1] }, wings: [0.5, 1.5, 20], jaw: 0.9 },
+  // (it comes, and everything flies open: back over the dug-in foot, hips turned, knees bent under it; his fists up and behind him)
+  { f: DAMN.rip, b: { px: -28, pz: -3, yaw: -18, twist: -6, pitch: -18, bend: -25, hunch: 36, shrug: 0.55, faceUp: 33, faceTurn: -20, lfx: 18, lfy: 17, lfz: 3, lfp: -6, rfx: -38, rfy: -16, rfp: 10, rfz: 1, lk: 44, rk: -50 }, L: { a: [82, 62, 1] }, R: { a: [-136, 50, 1] }, wings: [1.6, 2.0, 14], grip: [1.5, 1.5], pL: [-0.8, -0.2, 0.3], pR: [-0.8, 0.2, 0.3], jaw: 1, tail: -0.2 },
+  { f: 26, b: { px: -30, pz: -6, yaw: -22, twist: -10, pitch: -20, bend: -28, hunch: 36, shrug: 0.55, faceUp: 34, faceTurn: -18, lfx: 19, lfy: 17, lfz: 4, lfp: -8, rfx: -38, rfy: -16, rfp: 4, lk: 46, rk: -54 }, L: { a: [66, 20, 0.96] }, R: { a: [-142, 26, 0.96] }, wings: [1.8, 2.1, 12], jaw: 1 },
+  { f: 32, b: { px: -14, pz: -17, yaw: -16, twist: -6, pitch: -8, bend: -14, hunch: 38, shrug: 0.55, faceUp: 26, faceTurn: 6, lfx: 18, lfy: 15, rfx: -36, rfy: -15, lk: 46, rk: -52 }, L: { a: [66, -14, 0.8] }, R: { a: [-112, -8, 0.8] }, wings: [1.55, 1.65, 12], grip: [1.35, 1.35], pL: [-0.3, -0.6, -0.5], pR: [-0.3, 0.6, -0.5], jaw: 0.85 },
+  { f: 39, b: { px: -8, pz: -20, yaw: -6, pitch: 5, bend: 8, hunch: 42, shrug: 0.65, faceUp: -2, faceTurn: -4, lfx: 15, lfy: 9, rfx: -28, rfy: -9, rfz: 3, lk: 34, rk: -40 }, L: { a: [66, -30, 0.74] }, R: { a: [-78, -34, 0.74] }, wings: [1.2, 1.3, 12], grip: [1, 1], pL: IN_L, pR: IN_R, jaw: 0.35, tail: 0.3 },
   { ...REST, f: 48, hold: true },
-], { n: 49, lands: DAMN.rip, cut: 30, digs: (f) => f > 4.5 && f < 23.2, tremble: (f) => (f > 9 && f < 22.4 ? Math.sin(f * 2.7) * smooth((f - 9) / 3) * (0.5 + (f - 9) * 0.04) : 0) });
+], { n: 49, lands: DAMN.rip, cut: 30, digs: (f) => f > 4.5 && f < 23.2, tremble: (f) => (f > 9 && f < 22.9 ? Math.sin(f * 2.7) * smooth((f - 9) / 3) * (0.5 + (f - 9) * 0.05) : 0) });
 
 // ---- HELLGATE. The floor splits under him, across the way he faces; he drops and hangs on its edge by his claws, a step deeper every 24 pictures; let go, his claws go last, it slams shut;
 // it breaks open again where he was aimed and he tears out of it. `s` is how far down he is; RIM where its near edge is before him.
@@ -356,8 +363,10 @@ const bigIn = beastOf('Hellgate: the floor splits, he drops to the waist', [
   { f: 10.5, b: { px: -10, pz: -26, pitch: 14, bend: 26, hunch: 58, faceUp: 0, lfx: 16, lfy: 12, rfx: -20, rfy: -12, lk: 40, rk: -40 }, L: { w: [52, 42, 7] }, R: { w: [50, -44, 7] }, wings: [0.9, 1.3, 14], jaw: 0.6 },
   // (and there is none under him)
   { f: 13, s: 4, b: { px: -4, pz: -8, pitch: 2, bend: 4, hunch: 26, faceUp: 10, roll: 5, lfx: 10, rfx: -14 }, L: { a: [44, -6, 0.9] }, R: { a: [-50, 2, 0.84] }, wings: [1.6, 2.0, 12], grip: [0.9, 0.9], jaw: 0.8 },
-  { ...HUNG.waist, f: 17, s: WAIST + 9, ...onRim(WAIST + 9), jaw: 0.6, b: { ...HUNG.waist.b, pitch: 22, hunch: 54, faceUp: -4 } },
-  { ...HUNG.waist, f: 20, s: WAIST - 3, ...onRim(WAIST - 3) },
+  // (he falls, arms and wings flung up after him; his claws catch the edge, he swings into it and hauls himself up to the waist)
+  { f: 15, s: 46, b: { px: -6, pz: 0, pitch: -4, bend: -8, hunch: 40, shrug: 0.6, faceUp: 30, roll: 8, lfx: 10, rfx: -14 }, L: { a: [30, 52, 0.96] }, R: { a: [-44, 56, 0.92] }, wings: [1.3, 2.1, 6], grip: [0.6, 0.6], jaw: 1 },
+  { ...HUNG.chest, f: 17.5, s: CHEST + 10, ...onRim(CHEST + 10), jaw: 0.7, wings: [0.9, 2.1, 12] },
+  { ...HUNG.waist, f: 20.5, s: WAIST - 4, ...onRim(WAIST - 4) },
   { ...HUNG.waist, f: 23, hold: true },
 ], { n: 24, paws: (f) => (f > 6 && f < 11.5) || f > 16 });
 /** He slips: one claw tears loose, and bites again further in. */
@@ -388,28 +397,77 @@ const bigGo = beastOf('Hellgate: his claws last; and out of it there', [
   // (claws first, on the edge; then his horns; then all of him, and his claws tear the edges apart behind him)
   { f: GATE.burst + 0.5, s: 112, b: { pitch: 14, bend: 16, hunch: 44, faceUp: 14, px: 0, pz: 0 }, ...onRim(112, 42, 30), wings: [0.6, 1.5, 26], jaw: 0.6 },
   { f: 10, s: 44, b: { px: 6, pz: -4, pitch: 20, bend: 18, hunch: 46, faceUp: 4, lfx: 10, rfx: -10 }, ...onRim(44, 44, 40), wings: [1.0, 1.9, 26], jaw: 0.9 },
-  { f: GATE.out, hold: true, s: 42, b: { px: 8, pz: -4, pitch: -12, bend: -18, hunch: 33, shrug: 0.45, faceUp: 30, lfx: 22, lfy: 12, rfx: -12, rfy: -12, lk: 34, rk: -34 }, L: { a: [112, 4, 0.96] }, R: { a: [-112, 2, 0.96] }, wings: [1.7, 2.0, 20], grip: [1.25, 1.25], pL: [-0.4, 0.5, -0.7], pR: [-0.4, -0.5, -0.7], jaw: 1, tail: 0 },
-  { f: 15, s: 38, b: { px: 6, pz: -4, pitch: -14, bend: -21, hunch: 32, shrug: 0.4, faceUp: 36, lfx: 22, lfy: 12, rfx: -12, rfy: -12, lk: 34, rk: -34 }, L: { a: [116, 4, 0.94] }, R: { a: [-122, 2, 0.94] }, wings: [1.8, 2.0, 20], jaw: 1 },
+  // (out of it, all of him: one foot on either edge, his claws and his wings flung wide)
+  { f: GATE.out, hold: true, s: 0, b: { px: 4, pz: -17, yaw: -10, pitch: -10, bend: -18, hunch: 36, shrug: 0.55, faceUp: 26, faceTurn: -6, lfx: 41, lfy: 15, rfx: -33, rfy: -15, lk: 42, rk: -44 }, L: { a: [96, 2, 0.98] }, R: { a: [-122, 4, 0.98] }, wings: [1.75, 2.1, 20], grip: [1.25, 1.25], pL: [-0.4, 0.5, -0.7], pR: [-0.4, -0.5, -0.7], jaw: 1, tail: 0 },
+  { f: 15, s: 0, b: { px: 1, pz: -14, yaw: -14, pitch: -13, bend: -22, hunch: 36, shrug: 0.55, faceUp: 34, faceTurn: -8, lfx: 41, lfy: 15, rfx: -33, rfy: -15, lk: 42, rk: -44 }, L: { a: [99, 4, 0.95] }, R: { a: [-132, 8, 0.95] }, wings: [1.85, 2.1, 20], jaw: 1 },
 ], { n: 16, lands: GATE.burst, paws: (f) => f < 3.6 || (f > 7.9 && f < 10.6), free: true });
-const bigEnd = beastOf('Hellgate: he comes down off its edge', [
-  { f: 5, s: 35, b: { px: 10, pz: -6, pitch: -4, bend: -8, hunch: 36, shrug: 0.5, faceUp: 20, faceTurn: 8, lfx: 34, lfy: 12, lfz: 24, rfx: -12, rfy: -12, lk: 34, rk: -34 }, L: { a: [106, -10, 0.84] }, R: { a: [-110, -14, 0.84] }, wings: [1.5, 1.8, 16], grip: [1.2, 1.2], jaw: 0.85, pL: [-0.4, 0.3, -0.8], pR: [-0.4, -0.3, -0.8] },
-  // (one foot up on its edge, and all of him over it)
-  { f: 9, s: 22, b: { px: 24, pz: -6, pitch: 16, bend: 12, hunch: 32, faceUp: 6, faceTurn: 2, lfx: 48, lfy: 12, lfz: 22, rfx: -14, rfy: -10, lk: 34, rk: -30 }, L: { a: [84, -24, 0.8] }, R: { a: [-70, -34, 0.84] }, wings: [1.3, 1.2, 4], jaw: 0.5, grip: [1.1, 1.1] },
-  { f: 14, s: 0, b: { px: 20, pz: -22, pitch: 16, bend: 18, hunch: 44, faceUp: 4, faceTurn: -6, lfx: 46, lfy: 12, rfx: 6, rfy: -7, rfz: 9 }, L: { a: [52, -40, 0.78] }, R: { a: [-66, -36, 0.78] }, wings: [1.15, 1.2, 12], pL: IN_L, pR: IN_R, grip: [1, 1], jaw: 0.4, tail: 0.4 },
-  { f: 20, b: { px: 2, pz: -23, lfx: 24, lfz: 4, rfx: -12 }, L: { a: [34, -42, 0.76] }, R: { a: [-38, -42, 0.74] }, wings: [0.95, 1.0, 10], jaw: 0.15 },
-  { ...REST, f: 26, hold: true },
-], { n: 27, after: () => bigGo.snap(15) });
+const bigEnd = beastOf('Hellgate: it shuts under him and he is low again', [
+  { f: 5, b: { px: 3, pz: -19, yaw: -8, pitch: -2, bend: -6, hunch: 40, shrug: 0.55, faceUp: 20, faceTurn: 10, lfx: 41, lfy: 15, rfx: -33, rfy: -15, lk: 46, rk: -48 }, L: { a: [90, -16, 0.84] }, R: { a: [-112, -14, 0.84] }, wings: [1.5, 1.8, 16], grip: [1.2, 1.2], jaw: 0.85, pL: [-0.4, 0.3, -0.8], pR: [-0.4, -0.3, -0.8] },
+  { f: 11, b: { px: 8, pz: -24, yaw: -2, pitch: 10, bend: 12, hunch: 44, shrug: 0.7, faceUp: 6, faceTurn: -10, lfx: 40, lfy: 12, rfx: -24, rfy: -11, rfz: 8, lk: 44, rk: -40 }, L: { a: [66, -36, 0.8] }, R: { a: [-74, -38, 0.78] }, wings: [1.2, 1.4, 14], pL: IN_L, pR: IN_R, grip: [1, 1], jaw: 0.4, tail: 0.4 },
+  { f: 17, b: { px: 2, pz: -23, lfx: 26, lfy: 8, lfz: 7, rfx: -15, rfy: -7, lk: 34, rk: -32 }, L: { a: [38, -42, 0.76] }, R: { a: [-42, -42, 0.74] }, wings: [0.95, 1.0, 10], jaw: 0.15 },
+  { ...REST, f: 24, hold: true },
+], { n: 25, after: () => bigGo.snap(15) });
+/** LET GO EARLY: three pictures from where he hangs, in place of the first two of `big_go`, whose picture 2 (only his claws) comes after them. */
+const drop = (from: 'waist' | 'chest'): BeastMove => { const s0 = HUNG[from].s ?? 0; return beastOf(`Hellgate, let go at the ${from}: he falls`, [
+  { ...HUNG[from], f: 0, s: s0 + 8, b: { ...HUNG[from].b, faceUp: 20 }, ...onRim(s0 + 8), wings: [0.9, 1.9, 8], jaw: 0.8 },
+  { ...HUNG.eyes, f: 1, s: (s0 + 8 + 118) / 2 + 8, ...onRim((s0 + 8 + 118) / 2 + 8, RIM - 4), b: { ...HUNG.eyes.b, faceUp: 24 }, wings: [0.4, 1.0, 8], jaw: 0.6 },
+  { ...HUNG.eyes, f: 2, s: 120, hold: true, ...onRim(120, RIM - 8), wings: [0.25, 0.1, 6] },
+], { n: 3, paws: () => true, free: true }); };
+
+// ---- THE PLAIN ROLL: a beast's slip, nine pictures of way (0.30 s) and four to come up: flat to the floor, long, over one shoulder, and on his claws again.
+const roll = beastOf('Swipe: the roll', [
+  { f: 0, b: { px: 2, pz: -28, pitch: 24, bend: 22, hunch: 46, faceUp: 6, lfx: 2, rfx: -24, rfp: 20, lk: 34, rk: -34 }, L: { w: [66, 30, 16] }, R: { w: [56, -34, 16] }, wings: [0.5, 0.6, 20], grip: [0.9, 0.9], jaw: 0.3 },
+  { f: 2.5, b: { px: 8, pz: -33, yaw: -10, pitch: 42, bend: 14, hunch: 40, roll: 14, faceUp: 8, lfx: -26, lfz: 8, lfp: 54, rfx: -38, rfz: 9, rfp: 60, lk: 24, rk: -24 }, L: { w: [92, 24, 9] }, R: { w: [80, -28, 9] }, wings: [0.3, 0.5, 26], grip: [0.8, 0.8] },
+  { f: 5, b: { px: 2, pz: -21, yaw: 6, pitch: 22, bend: 20, hunch: 54, roll: -10, faceUp: 0, lfx: 14, lfz: 10, lfp: 18, rfx: 2, rfz: 12, rfp: 24, lfy: 16, rfy: -16, lk: 58, rk: -58 }, L: { w: [46, 38, 8] }, R: { w: [32, -42, 8] }, wings: [0.3, 0.6, 22], grip: [1.3, 1.3], tail: -0.6 },
+  { f: 7, b: { px: -2, pz: -27, pitch: 20, bend: 20, hunch: 52, roll: -4, lfx: 24, lfz: 2, rfx: 12, rfz: 4, lfy: 15, rfy: -15, lk: 58, rk: -58 }, L: { w: [40, 40, 9] }, R: { w: [26, -44, 9] }, wings: [0.45, 0.8, 18], grip: [1.1, 1.1] },
+  { f: 9.5, b: { px: 0, pz: -27, pitch: 24, bend: 20, hunch: 48, faceUp: 6, lfx: 14, rfx: -14, lk: 34, rk: -34 }, L: { w: [64, 38, 16] }, R: { w: [48, -42, 16] }, wings: [0.9, 1.2, 12], grip: [0.9, 0.9], tail: 0.5 },
+  { ...REST, f: 12, hold: true },
+], { n: 13, free: true });
+// ---- STRUCK, 13 pictures: out of the crouch, and back into it with his teeth showing.
+const struckF = beastOf('Struck from in front', [
+  { f: 0, b: { px: -12, pz: -20, pitch: 8, bend: 12, hunch: 42, faceUp: -6, lk: 30, rk: -30 }, L: { a: [30, -36, 0.84] }, R: { a: [-34, -40, 0.82] }, wings: [1.1, 1.2, 4], grip: [0.7, 0.7], jaw: 0.3 },
+  { f: 2, hold: true, b: { px: -24, pz: -17, yaw: -12, twist: -18, pitch: -4, bend: -4, hunch: 40, shrug: 0.6, roll: -5, faceUp: 22, faceTurn: -18, faceTilt: 4, lfx: 12, lfz: 6, rfx: -30, rfy: -9, lk: 30, rk: -40 }, L: { a: [22, -14, 0.92] }, R: { a: [-84, -26, 0.82] }, wings: [1.4, 1.7, 2], grip: [0.55, 0.55], jaw: 0.8, tail: -0.5 },
+  { f: 5.5, b: { px: -18, pz: -25, yaw: -6, twist: -8, pitch: 14, bend: 20, hunch: 48, faceUp: -10, rfx: -30, rfy: -9, lk: 34, rk: -38 }, L: { w: [46, 36, 22] }, R: { w: [30, -42, 22] }, wings: [1, 1.0, 10], jaw: 0.3 },
+  { f: 8.5, b: { px: -3, pz: -24, twist: 6, pitch: 20, bend: 20, hunch: 48, faceUp: 4, rfx: -22 }, L: LOW_L, R: LOW_R, wings: [1.0, 1.1, 8], jaw: 0.6, grip: [1.2, 1.2] },
+  { ...REST, f: 12, hold: true },
+], { n: 13 });
+const struckB = beastOf('Struck from behind', [
+  { f: 0, b: { px: 2, pz: -20, pitch: 14, bend: 8, hunch: 40, faceUp: 12 }, L: { a: [50, -30, 0.86] }, R: { a: [-50, -34, 0.86] }, wings: [1.2, 1.2, 14], grip: [0.6, 0.6], jaw: 0.3 },
+  { f: 2, hold: true, b: { px: 16, pz: -24, yaw: 8, pitch: 20, bend: -8, hunch: 38, shrug: 0.6, roll: 5, faceUp: 34, faceTilt: -6, lfx: 28, lfy: 9, rfx: -20, rfz: 4, rfp: 24, lk: 40, rk: -30 }, L: { a: [84, -24, 0.9] }, R: { a: [-78, -20, 0.9] }, wings: [1.4, 1.7, 20], grip: [0.5, 0.5], jaw: 0.8, tail: 0.5 },
+  { f: 5.5, b: { px: 14, pz: -29, pitch: 28, bend: 22, hunch: 50, faceUp: -8, lfx: 26, lfy: 17, rfx: -18, lk: 62, rk: -30 }, L: { w: [76, 36, 18] }, R: { w: [64, -40, 18] }, wings: [1.0, 1.1, 12], jaw: 0.2 },
+  { f: 8.5, b: { px: 2, pz: -24, twist: -12, yaw: -4, pitch: 18, bend: 20, faceTurn: -14, lfx: 18 }, L: LOW_L, R: LOW_R, wings: [1.0, 1.1, 8], jaw: 0.55, grip: [1.2, 1.2] },
+  { ...REST, f: 12, hold: true },
+], { n: 13 });
+// ---- HIS FALL: THE FLOOR TAKES HIM BACK, 20 pictures a second. It opens under him; he claws at its edge, is dragged back off it, and one claw goes under last.
+const fall = beastOf('His fall: the floor takes him back', [
+  { f: 0, b: { px: -14, pz: -18, pitch: 4, bend: 6, hunch: 42, faceUp: 10 }, L: { a: [40, -30, 0.86] }, R: { a: [-44, -32, 0.86] }, wings: [1.2, 1.3, 4], jaw: 0.5, grip: [0.7, 0.7] },
+  { f: 3, b: { px: -22, pz: -14, yaw: -16, twist: -14, pitch: -8, bend: -10, hunch: 38, shrug: 0.6, faceUp: 28, faceTurn: 10, rfx: -28, rfy: -9, lk: 32, rk: -40 }, L: { a: [30, 2, 0.92] }, R: { a: [-100, -14, 0.86] }, wings: [1.5, 1.8, 6], jaw: 0.9, tail: -0.5 },
+  { f: 8, s: 20, b: { px: -6, pz: -12, pitch: 16, bend: 18, hunch: 48, faceUp: -14, lfx: 8, rfx: -12 }, L: { a: [52, -24, 0.86] }, R: { a: [-58, -24, 0.86] }, wings: [1.3, 1.8, 6], jaw: 0.3, tail: 0.2, glow: 0.95 },
+  { ...HUNG.waist, f: 13, s: 50, ...onRim(50), jaw: 0.9, wings: [1.4, 2.1, 8] },
+  // (up again with everything he has: nearly out)
+  { ...HUNG.waist, f: 18, s: 18, b: { ...HUNG.waist.b, px: 10, pitch: 20, bend: 14, faceUp: 14 }, ...onRim(18, RIM + 9), jaw: 1, wings: [1.7, 2.1, 10] },
+  { ...HUNG.chest, f: 24, s: 54, ...onRim(54, RIM + 7), wings: [1.2, 1.8, 14], jaw: 0.6, glow: 0.8 },
+  // (dragged back over the floor, his claws ploughing it)
+  { ...HUNG.chest, f: 30, s: 70, ...onRim(70, RIM - 3), b: { ...HUNG.chest.b, px: -4, roll: 6, faceUp: 16 }, wings: [0.9, 1.5, 12], jaw: 0.7, glow: 0.65 },
+  { ...HUNG.eyes, f: 35, s: 94, L: onRim(94, RIM - 2).L, R: { w: [46, -42, 94] }, b: { ...HUNG.eyes.b, roll: 10, twist: -10, faceUp: 18 }, wings: [0.6, 0.9, 8], jaw: 0.5, glow: 0.5 },
+  { ...HUNG.eyes, f: 39, s: 122, L: onRim(122, RIM - 6).L, R: { w: [24, -38, 84] }, b: { ...HUNG.eyes.b, roll: 12, twist: -12 }, wings: [0.25, 0.1, 6], jaw: 0.3, glow: 0.3 },
+  { ...HUNG.eyes, f: 44, s: 138, L: onRim(138, RIM - 14).L, R: { w: [14, -30, 90] }, wings: [0.2, 0.05, 4], glow: 0.2, grip: [1.5, 1] },
+  { ...HUNG.eyes, f: 48, s: 186, L: { w: [20, 24, 110] }, R: { w: [14, -30, 100] }, hold: true },
+  { ...HUNG.eyes, f: 51, s: 190, L: { w: [20, 24, 110] }, R: { w: [14, -30, 100] }, hold: true },
+], { n: 52, fps: 20, paws: (f) => f > 11, free: true });
 /** THE CRACK: how wide it stands open (0 to 1), how far the floor over it is pushed up, and whether it is where he went in or where he comes out. */
 export function crackAt(list: string, f: number): { open: number; bulge: number; there: boolean } {
   const k = (ks: readonly (readonly [number, number])[]): number => clamp(track(ks, f, new Set(ks.map((_, i) => i))), 0, 1.2);
-  if (list === 'big_in') return { open: k([[7, 0], [8, 0.07], [10.5, 0.3], [13, 1.05], [16, 0.92], [23, 0.95]]), bulge: 0, there: false };
-  if (list === 'big_1' || list === 'big_2' || list === 'big_3') return { open: 0.95 + 0.04 * Math.sin(f * 0.8), bulge: 0, there: false };
-  if (list === 'big_go') return f < 6 ? { open: k([[0, 0.95], [1.6, 0.9], [3, 0.5], [4.4, 0.12], [5, 0]]), bulge: 0, there: false } : { open: k([[6, 0], [7, 0.05], [7.6, 0.1], [8.3, 1.15], [15, 1]]), bulge: k([[6, 0], [7.8, 1], [8.4, 0]]), there: true };
-  if (list === 'big_end') return { open: k([[0, 1], [8, 0.9], [13, 0.2], [16, 0.05], [18, 0]]), bulge: 0, there: true };
+  if (list === 'big_in') return { open: k([[7, 0], [8, 0.07], [10.5, 0.3], [13, 1.05], [16, 0.97], [23, 1]]), bulge: 0, there: false };
+  if (list === 'big_1' || list === 'big_2' || list === 'big_3') return { open: 1 + 0.03 * Math.sin(f * 0.8), bulge: 0, there: false };
+  if (list.startsWith('big_drop')) return { open: k([[0, 1], [2, 0.85]]), bulge: 0, there: false };
+  if (list === 'big_go') return f < 6 ? { open: k([[0, 1], [1.6, 0.9], [3, 0.5], [4.4, 0.12], [5, 0]]), bulge: 0, there: false } : { open: k([[6, 0], [7, 0.05], [7.6, 0.1], [8.3, 1.15], [11, 0.86], [15, 0.84]]), bulge: k([[6, 0], [7.8, 1], [8.4, 0]]), there: true };
+  if (list === 'big_end') return { open: k([[0, 0.84], [5, 0.8], [10, 0.2], [13, 0.05], [15, 0]]), bulge: 0, there: true };
+  if (list === 'fall') return { open: k([[3, 0], [4, 0.08], [8, 1], [30, 1], [40, 0.7], [46, 0.3], [49, 0.05], [50.5, 0]]), bulge: 0, there: false };
   return { open: 0, bulge: 0, there: false };
 }
 
-export const DEMON_BEAST: Record<string, BeastMove> = { stand, run, go, halt, tap1: one, tap2: two, tap3: three, hold, big_in: bigIn, big_1: big1, big_2: big2, big_3: big3, big_go: bigGo, big_end: bigEnd };
+export const DEMON_BEAST: Record<string, BeastMove> = { stand, run, go, halt, tap1: one, tap2: two, tap3: three, hold, big_in: bigIn, big_1: big1, big_2: big2, big_3: big3, big_go: bigGo, big_end: bigEnd, big_drop_1: drop('waist'), big_drop_2: drop('chest'), roll, struck_f: struckF, struck_b: struckB, fall };
 
 /** HIM AT PICTURE `f` of a move, turned `turn`, on a canvas of 480 by 440 with his foot's point at 240, 296. */
 export const BEAST_CANVAS = { w: 480, h: 440, ax: 240, ay: 296 };
@@ -420,7 +478,8 @@ export function drawBeast(m: BeastMove, f: number, turn: number): Drawn {
   Object.assign(RIG_CANVAS, { w: BEAST_CANVAS.w, h: BEAST_CANVAS.h - 40, ax: BEAST_CANVAS.ax, ay: BEAST_CANVAS.ay });
   try { d = drawShadowAt('front', m, m.loops ? t : Math.min(t, m.long), turn); } finally { Object.assign(RIG_CANVAS, was); }
   if (s <= 0.01) return d;
-  const cut = underFloor(d, s);
+  const list = Object.keys(DEMON_BEAST).find((k) => DEMON_BEAST[k] === m) ?? '', crack = m.cut ? 0 : crackAt(list, f).open;
+  const cut = underFloor(d, s, crack > 0.2 ? { open: crack, turn } : undefined);
   // (the two holes his fists make stay where they are made, until the floor has been torn up)
   if (m.cut) { const k = smooth((f - DAMN.dig + 2.2) / 2) * (1 - smooth((f - DAMN.rip - 3) / 6)); if (k > 0.05) [1, -1].forEach((side) => brokenStone(cut, [68, side * FIST, m.cut], turn, k, side + 2)); }
   return cut;
@@ -450,19 +509,27 @@ function brokenStone(d: Drawn, p: V3, turn: number, k: number, seed: number): vo
   }
 }
 /** Every dot of him lower than `s` is under the floor and goes, and he is let down by as much; no crumb of him is left by itself. */
-export function underFloor(d: Drawn, s: number): Drawn {
+export function underFloor(d: Drawn, s: number, hole?: { open: number; turn: number }): Drawn {
   const { w, h } = d.px, P = d.px.d, [ox, oy] = d.st.at([0, 0, 0]), COS = Math.sqrt(3) / 2, keep = new Uint8Array(w * h);
   const solid = (k: number): boolean => k >= 0 && k < w * h && Number.isFinite(d.z[k]) && d.z[k] > -1e8;
-  for (let k = 0; k < w * h; k++) if (solid(k) && 0.5 * d.z[k] - COS * ((Math.floor(k / w) - oy) / SEEN) >= s) keep[k] = 1;
+  // (through the crack he is seen on down: what lies behind a dot of the open floor, and no further than its own dark)
+  const A = ((hole?.turn ?? 0)) * D, o = d.st.at([0, 0, 0]), fx = d.st.at([100 * Math.cos(A), 100 * Math.sin(A), 0]), fy = d.st.at([-100 * Math.sin(A), 100 * Math.cos(A), 0]), a0 = (fx[0] - o[0]) / 100, a1 = (fx[1] - o[1]) / 100, b0 = (fy[0] - o[0]) / 100, b1 = (fy[1] - o[1]) / 100, det = a0 * b1 - b0 * a1, sink = Math.round(s * COS * SEEN);
+  for (let k = 0; k < w * h; k++) {
+    if (!solid(k)) continue;
+    const up = 0.5 * d.z[k] - COS * ((Math.floor(k / w) - oy) / SEEN);
+    if (up >= s) { keep[k] = 1; continue; }
+    if (!hole || up < s - 30) continue;
+    const x = (k % w) - ox, y = Math.floor(k / w) - oy + sink;
+    if (crackEdge((x * b1 - y * b0) / det, (y * a0 - x * a1) / det, hole.open) < -0.5) keep[k] = 1;
+  }
   const mark = new Uint8Array(w * h), todo: number[] = [];
   for (let k0 = 0; k0 < w * h; k0++) {
     if (!keep[k0] || mark[k0]) continue;
     const own = [k0];
     mark[k0] = 1; todo.push(k0);
     while (todo.length) { const k = todo.pop() as number; for (const j of [k - 1, k + 1, k - w, k + w, k - w - 1, k - w + 1, k + w - 1, k + w + 1]) if (keep[j] && !mark[j]) { mark[j] = 1; todo.push(j); own.push(j); } }
-    if (own.length < 30) for (const k of own) keep[k] = 0;
+    if (own.length < 60) for (const k of own) keep[k] = 0;
   }
-  void ox;
   const down = Math.round(s * COS * SEEN), n = P.slice().fill(0), z = d.z.slice().fill(-Infinity), stuff = d.stuff.slice().fill(-1);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const k = y * w + x;

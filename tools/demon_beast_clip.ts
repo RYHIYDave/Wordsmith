@@ -135,6 +135,6 @@ for (let q = Number(part); q < jobs.length; q += Number(parts)) {
   const arms = behind.filter(([, b, x]) => b > 50 || x > 62).map(([c, b, x]) => (b > 50 ? `arm ${c} ${b.toFixed(0)} behind his back` : `arm ${c} ${x.toFixed(0)} across`));
   // (each shoulder's place on his ribs, along, across and up them)
   const off = ([s.shoulderL, s.shoulderR] as const).map((p) => { const d = sub(p, s.ribs); return [dot(d, s.chest[0]), dot(d, s.chest[1]), dot(d, s.chest[2])]; });
-  const where = off.map((o) => Math.hypot(o[0] - PLACE[0], Math.abs(o[1]) - PLACE[1], o[2] - PLACE[2])), loose = Math.max(...where) > 9 ? `shoulder ${Math.max(...where).toFixed(0)} off its place` : '';
+  const where = off.map((o) => Math.hypot(o[0] - PLACE[0], Math.abs(o[1]) - PLACE[1], o[2] - PLACE[2])), loose = Math.max(...where) > 5 ? `shoulder ${Math.max(...where).toFixed(0)} off its place` : '';
   console.log(`${id} ${f}|${[...worst].map(([k, v]) => `${k} ${v.deep.toFixed(1)}`).concat(arms, loose ? [loose] : []).join('|')}`);
 }
