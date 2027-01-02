@@ -23,4 +23,4 @@ IN THE GAME: `settle` gives way in the next picture to a tap, a hold, a roll, a 
 CHANGED BESIDE THE CHAIN, and nothing else of her: the haft is turned a little in her fist in the roll (its end was in her face) and in town (its end was inside her shoulder's steel).
 
 WEAK: as the bow goes over from one side to the other the chain is straight for a picture. In the roll the iron goes far in one picture (54 dots more or less than in the one before; 32 before). After the first blow, from the front
-right, three pictures (26 to 28) show less than a third of the iron. In town she hardly swings it.
+right, five pictures (25 to 29) show less than a third of the iron; it was about ten. In town she hardly swings it.
