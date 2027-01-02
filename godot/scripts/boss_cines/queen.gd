@@ -173,8 +173,10 @@ static func cam(c, V: Vector2) -> Dictionary:
 	b = _e(DROP - 0.36, DROP - 0.04, t)
 	# (painted anew her feet are as big as he is, and her fingers reach higher: a hair further off, and lower)
 	var feet := 7.0 if Anew.QUEEN_ANEW else 0.0
-	at = at.lerp(sc.at + Vector2(0, -105 + feet), b)
-	z = lerpf(z, 1.68 if Anew.QUEEN_ANEW else 1.78, b)
+	# (as she lands her wings still stand straight up, 408 dots high: seen whole from further off, and in on her as they open)
+	var opens: float = _e(HIT + 0.01, HIT + 0.26, t) if Anew.QUEEN_ANEW else 1.0
+	at = at.lerp(sc.at + Vector2(0, lerpf(-184.0, -105.0 + feet, opens)), b)
+	z = lerpf(z, lerpf(1.04, 1.68, opens) if Anew.QUEEN_ANEW else 1.78, b)
 	# (back as her wings go up, so that the whole of them is in it)
 	b = _e(DROP + T.BEATS - 0.12, DROP + T.BEATS + T.BEAT * 0.3, t)
 	at = at.lerp(sc.at + Vector2(0, -135), b)
