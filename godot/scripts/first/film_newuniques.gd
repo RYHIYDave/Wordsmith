@@ -90,6 +90,8 @@ func _look_marks(s: String, large: String, black: ColorRect) -> void:
 		var a := i * 2.4
 		var m = _comes(s, h.world + Vector2.from_angle(a) * (1.3 + 0.62 * sqrt(float(i)) + (i % 3) * 0.3), 30.0, 0.0)
 		if m != null:
+			# (a third of them as one of a crowd: the count over the head)
+			m.rabble = i % 3 == 0
 			h.kit.mark(m, 1 + i % 10)
 	for i in 2:
 		h.kit.mark(_put(large, _w([1, -1][i], 0.5), 3.4, 0.0, 30.0), [10, 5][i])
@@ -109,6 +111,7 @@ func _look_fan(s: String, _large_: String, black: ColorRect) -> void:
 	M.loot.derive()
 	h.dress(M.loot.gear["mainhand"], M.loot.gear["offhand"])
 	h.talents_changed()
+	h.kit.wears("assheaths")
 	near = 2.5
 	h.look_zoom = near
 	h._cam.zoom = Vector2.ONE * near

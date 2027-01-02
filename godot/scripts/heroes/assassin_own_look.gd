@@ -130,7 +130,7 @@ func floor_() -> void:
 
 ## NINE SHEATHS: nine places for a knife low behind his shoulder blades, spread to both sides like a folded wing, points out and down, never as high as his hood. He stands over their roots. A place
 ## without a knife is a thin dim sheath; a knife in it catches light. They come after him a little late, as what hangs on a cloak does.
-const FAN_UP := 52.0
+const FAN_UP := 39.0
 var _back := Vector2.ZERO
 var _lags := Vector2.ZERO
 func _fan() -> void:
@@ -154,23 +154,29 @@ func _fan() -> void:
 			var i: int = row * 2 + (0 if s < 0.0 else 1)
 			if i >= int(k.own_u.N["sheaths"]):
 				continue
-			var down: float = deg_to_rad(6.0 + 17.0 * row)
-			var d: Vector2 = (side * s * cos(down) + _back * 0.45) / 1.1
-			var u: Vector2 = (Iso.to_screen(d.x, d.y) - Iso.to_screen(0, 0)) / PX + Vector2(0, sin(down) / 1.1)
+			var down: float = deg_to_rad(16.0 + 15.0 * row)
+			var d: Vector2 = (side * s * cos(down) + _back * 0.7) / 1.22
+			var u: Vector2 = (Iso.to_screen(d.x, d.y) - Iso.to_screen(0, 0)) / PX + Vector2(0, sin(down) / 1.22)
+			# (the far side's too: never upward, toward his hood)
+			u.y = maxf(u.y, 0.04 + 0.16 * row)
 			var full: bool = i < k.own_u.loaded
 			var new_: float = clampf((l._t - _new_knife) / 0.15, 0.0, 1.0) if full and i == k.own_u.loaded - 1 else 1.0
-			_blade(l, o + u * lerpf(34.0, 12.0, new_), u, full, new_ < 1.0)
+			_blade(l, o + u * lerpf(36.0, 15.0, new_), u, full, new_ < 1.0)
 var _fan_t := 0.0
 
 
 ## One place of the fan from its root at `o`, its point the way `u` (shorter where it goes away from us): the sheath, or the knife in it.
 func _blade(c: CanvasItem, o: Vector2, u: Vector2, full: bool, lit: bool) -> void:
 	var v := u.orthogonal().normalized()
+	# (its lit side is the upper one)
+	if v.y > 0.0:
+		v = -v
 	if not full:
-		l.piece(c, o, [v * 1.6, u * 24.0 + v * 1.3, u * 27.0, u * 24.0 - v * 1.3, -v * 1.6], Color("#2b3d63"))
+		l.piece(c, o, [v * 1.9, u * 23.0 + v * 1.6, u * 27.0, u * 23.0 - v * 1.6, -v * 1.9], Color("#3a3f66"))
 		return
-	l.piece(c, o, [v * 2.6, u * 24.0 + v * 2.8, u * 37.0, u * 24.0 - v * 2.8, -v * 2.6], Color("#3c6a9a"))
-	l.piece(c, o, [v * 2.6, u * 24.0 + v * 2.8, u * 37.0, u * 24.0, Vector2.ZERO], Color(CYAN[4] if lit else CYAN[3]))
+	l.piece(c, o, [v * 2.8, u * 25.0 + v * 3.0, u * 38.0, u * 25.0 - v * 3.0, -v * 2.8], Color("#5a5f92"))
+	l.piece(c, o, [v * 2.8, u * 25.0 + v * 3.0, u * 38.0, u * 25.0, Vector2.ZERO], Color("#dfe6fa"))
+	l.piece(c, o, [v * 2.8, u * 25.0 + v * 3.0, u * 38.0, u * 25.0 + v * 1.9, v * 1.7], Color(CYAN[4] if lit else CYAN[2]))
 
 
 ## Both his blades close from behind him to before him along the circle they reach, and meet.
