@@ -2435,6 +2435,42 @@ func _movecards() -> void:
 		M._inv.queue_redraw()
 		await _go(0.5)
 		await _snap("card_%d" % (i + 1))
+		_card_room(i, "bare")
+	# (and with a word in every slot, each a line more: what the card leaves off when the screen has no room for it)
+	for i in 3:
+		for side in ["front", "behind"]:
+			for w in ["lightning", "frost", "power", "heavy", "fire", "swift", "runic", "echoing"]:
+				if h.loadout.slots(i, side).has(null):
+					h.loadout.put(i, side, w)
+	h.loadout.refresh()
+	for i in 3:
+		M._inv._press("plate", i)
+		M._inv.queue_redraw()
+		await _go(0.5)
+		await _snap("card_%d_words" % (i + 1))
+		_card_room(i, "with %s" % [h.loadout.slots(i, "front") + h.loadout.slots(i, "behind")])
+
+
+## Whether all of move `i`'s card is on the screen: its lines as they are wrapped at the width the card has, and the room they have.
+func _card_room(i: int, how: String) -> void:
+	var I = M._inv
+	if I._nu == null:
+		return
+	I._sl = true
+	var rows: Array = I._nu._attack_rows(i, I._read_r.size.x - 36.0)
+	var own: int = I._wrap(str(h.loadout.r(i)["lines"][0]), I._read_r.size.x - 36.0, I.SMALL).size()
+	var tall := 0.0
+	var before := 0.0
+	var seen := 0
+	for r in rows:
+		tall += minf(3.0, r["gap"]) if r.has("gap") else I._row_h(r)
+		if r.has("t"):
+			seen += 1
+			if seen <= 1 + own:
+				before = tall
+	I._sl = false
+	var room: float = I._vh() - 24.0 - 36.0
+	_line(before <= room, "card %d, %s, screen %d by %d: %d wide, its own text %d lines, %d of %d high; with its words' lines %d" % [i + 1, how, I.size.x, I.size.y, I._read_r.size.x, own, before, room, tall])
 
 
 ## His nine knives with nobody in their way: in the stone, and torn out one after another.
