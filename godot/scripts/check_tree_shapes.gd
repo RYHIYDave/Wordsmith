@@ -475,7 +475,7 @@ func _corners(b: Rect2) -> PackedVector2Array:
 ## The card's words, its buttons and its panel: in the screen, off the tree, no button under another.
 func _cards() -> void:
 	for q in [["cleric", ["clpush"], "clember", "take"], ["cleric", ["clpush"], "clmartyr", "shut"], ["cleric", ["clpush", "clember"], "clember", "taken"], ["cleric", ["clpush"], "clpush", "ask"], ["cleric", ["clpush"], "clpush", "note"],
-			["mage", ["kindling", "searing", "aura"], "aura", "pick"], ["ranger", ["fleet", "windrunner", "wildcompanion"], "wildcompanion", "pets"], ["warrior", ["greatsword", "sweepingcut"], "battleaxe", "weapon"]]:
+			["mage", ["kindling", "searing", "aura"], "aura", "pick"], ["ranger", ["fleet", "windrunner", "runstart"], "runstart", "taken"], ["warrior", ["greatsword", "sweepingcut"], "battleaxe", "weapon"]]:
 		await _page(q[0], q[1], 30)
 		inv._tal.sel = q[2]
 		if q[3] == "ask":

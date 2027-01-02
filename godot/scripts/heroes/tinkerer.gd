@@ -1170,6 +1170,9 @@ func _tesla_coil(g: Dictionary, gdt: float) -> void:
 			if not is_instance_valid(m) or m.dead or not m.seen or m.state == "sleep" or m.state == "rise" or h.monsters.shut_in(m) or hit.has(m) or not h.monsters.friend_hurts(m):
 				continue
 			var d: float = m.world.distance_to(from)
+			# (Gun Arm on the Roller: his fists' are theirs, his sparks for who is out of their reach)
+			if Roller.now() and Vector2(g["x"], g["y"]).distance_to(m.world) - m.r <= float(Roller.N["reach"]) * sqrt(roller.size(g)):
+				continue
 			if d <= bd and h.monsters.friend_sees(from, m):
 				bd = d
 				best = m

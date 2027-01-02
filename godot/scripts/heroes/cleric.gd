@@ -8,7 +8,7 @@
 ##   THE ROLL TURNED      (clpush) behind her ward and through them: thrown aside, 60%.
 extends "res://scripts/heroes/six_kit.gd"
 
-static var N := {"swings": [[1.1, 2.6, -0.2], [0.9, 2.6, 0.0], [1.7, 3.4, 0.93]], "slow": 0.3, "slowSecs": 2.0,
+static var N := {"swings": [[1.1, 2.6, -0.2], [0.9, 2.6, 0.0], [1.7, 3.4, 0.93]], "answerWait": 1.0, "slow": 0.3, "slowSecs": 2.0,
 	"width": 0.5, "store": 0.5, "holds": 0.3333, "walk": 0.5,
 	"round": [1.5, 2.5, 3.5], "singe": 0.25, "every": 0.25, "far": [3.0, 4.5, 6.0], "dmg": [2.0, 3.2, 5.0], "r": 1.8, "wave": [4.0, 0.6, 9.0, 1.2],
 	"heat": [0.04, 6.0], "push": [1.2, 0.6]}
@@ -223,7 +223,7 @@ func catches(by: Vector2, raw: float) -> bool:
 	if own_u != null:
 		own_u.stopped(raw)
 	if h.has("clanswer"):
-		bolts(h.world, 1, 6.0, 0.5, 1)
+		_answer()
 	_caught = _clock
 	_say({"t": "clWard", "what": "hit", "k": clampf(taken / holds_most(), 0.0, 1.0)})
 	if taken >= holds_most():
@@ -231,6 +231,20 @@ func catches(by: Vector2, raw: float) -> bool:
 			if not channel.is_empty():
 				_ward_goes(true))
 	return true
+
+
+## (Answer From Above) Lightning on the one who struck her, as hard as her best swing, the third; then not again for `answerWait`
+## seconds, so that a crowd at her ward does not set it off without end.
+var _answer_at := -9.0
+
+
+func _answer() -> void:
+	var m = caught_by
+	if m == null or not is_instance_valid(m) or not m.has_method("slow") or m.dead or _clock - _answer_at < float(N["answerWait"]):
+		return
+	_answer_at = _clock
+	_say({"t": "clAnswer", "x": m.world.x, "y": m.world.y})
+	h.hit_monster(m, 0, float(N["swings"][2][0]), true)
 
 
 func _ward_goes(broken := false) -> void:

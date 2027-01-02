@@ -29,8 +29,8 @@ const PORTED := {
 		"honededge", "giantslayer", "resolute", "executioner", "mastertop", "unbreakable",
 		"battleaxe", "twinaxes", "rend", "redmist", "headlong", "warhammer", "tremors", "heavyhead", "bulldozer", "wideswing"],
 	"ranger": ["evasive", "countershot", "fleet", "windrunner", "keeneye", "steadyaim", "quickdraw", "longshot", "lightstep", "huntersmark", "widetraps",
-		"minefield", "splitshot", "hail", "piercing", "farsight", "venom", "snare", "snipe", "rally",
-		"huntcompanion", "wildcompanion"],
+		"minefield", "splitshot", "hail", "piercing", "farsight", "venom", "snare", "snipe", "scattershot",
+		"poisontraps", "runstart"],
 	"mage": ["iceshell", "wardingwarp", "kindling", "searing", "flamewarp", "fuel", "inferno", "charged", "forking", "stormwarp", "overload", "stormcaller",
 		"bittercold", "deepfreeze", "frostwarp", "rime", "shatter", "aura", "lasting", "ball", "nova", "spear"],
 	"warlock": ["soulward", "hellhide", "hunger", "feast", "bloodlust", "branded", "hexchain", "phantomstep", "withering", "pyre", "blazingarm", "souldebt",
@@ -306,8 +306,8 @@ static func _rolls() -> void:
 ## classes' should be so, “Yes other tree options of attack swapping should all be their own branch off the main paths”): every
 ## talent that swaps one attack for another is a small stone on a short twig off its own path, reached from it and leading
 ## nowhere, to take or leave; no path runs through it. THE WARRIOR: Whirlwind (Whirl made the Whirlwind) off Sweeping Cut, Twin
-## Axes off Rend, Tremors off Heavy Head. THE RANGER: Snare (for Shot) off Wide Traps, Snipe (for Volley) off Split Shot, Rally
-## (for Volley) off Wild Companion. THE MAGE: Ball, Nova and Spear off the first talents of fire, lightning and frost. THE
+## Axes off Rend, Tremors off Heavy Head. THE RANGER: Snare (for Shot) off Wide Traps, Snipe (for Volley) off Split Shot, Scattershot
+## (for Volley) off Running Start. THE MAGE: Ball, Nova and Spear off the first talents of fire, lightning and frost. THE
 ## TINKERER: Contraption (for the Vial Toss) off Cluster Vials, the first of her vials; Gun Arm (the Golem's cannon for the tesla
 ## coil) off Lightning Rod, the first of her Golem's; the Contraption no longer a way from Fortune to Mad Mixture, and MARK II
 ## (which hung off Gun Arm) in Gun Arm's place on the Golem's ring (RELINK).
@@ -320,7 +320,7 @@ const TWIGS := {
 	"ranger": {
 		"snare": {"from": "widetraps", "at": [6.55, -0.05]},
 		"snipe": {"from": "splitshot", "at": [6.55, 4.05]},
-		"rally": {"from": "wildcompanion", "at": [2.25, 0.3]},
+		"scattershot": {"from": "runstart", "at": [2.25, 0.3]},
 	},
 	"mage": {
 		"ball": {"from": "kindling", "at": [1.35, -0.6]},
@@ -396,7 +396,7 @@ const OWN_WORDS := {
 	},
 	# (Hearth: burning's own hers alone, words.gd BURN_HEARTH; in place of her mana back the faster, which this port has not)
 	"mage": {
-		"fuel": "You are not Burned while standing in your own Burning Ground. Burning enemies take 100% more damage from your fire hits.",
+		"fuel": "While you stand in your own Burning Ground, Burning enemies take 100% more damage from your fire hits, and you are not Burned.",
 	},
 	"tinkerer": {
 		# (his words, 29 Nov 2026: “the description for gun arm is awful.  change it to "Her Golem's cannon becomes a tesla coil, zapping

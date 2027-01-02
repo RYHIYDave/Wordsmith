@@ -29,14 +29,36 @@ func large() -> bool:
 ## THE BARREL IS DOWN WHEN ONE SEES IT DOWN: drawn new he lifts it, hugs it and sets it at his feet, nine pictures (today's 0.24 seconds are a slap on its lid). Ring, fuse and balls go by the same moment.
 const SETS_DOWN := 0.295
 var _barrel_def := {}
+## HIS SHOT LEAVES IN THE PICTURE OF THE FLASH, drawn new: he sets his feet and fires, four pictures after the press (0.33 seconds till then). What it is quicker to the flash it is longer after it: his pace is today's.
+const FIRES := 4.0 / 30.0
+var _shot_def := {}
 
 func _def(i: int) -> Dictionary:
 	var d := super(i)
+	if i == 0 and str(d.get("id", "")) == "cnshot" and large():
+		if _shot_def.get("of") == null or not is_same(_shot_def["of"], d):
+			_shot_def = {"of": d, "def": d.merged({"windup": FIRES, "follow": float(d["follow"]) + float(d["windup"]) - FIRES}, true)}
+		return _shot_def["def"]
 	if i != 1 or str(d.get("id", "")) != "cnkeg" or not large():
 		return d
 	if _barrel_def.get("of") == null or not is_same(_barrel_def["of"], d):
 		_barrel_def = {"of": d, "def": d.merged({"windup": SETS_DOWN}, true)}
 	return _barrel_def["def"]
+
+
+## (six_kit.gd swing tells the strike its arc on the move's own definition, which the strike reads: not on the quicker one made of it above)
+func swing(i: int, from: Vector2, way: Vector2, frac: float, n: int, echo: bool, reach: float, cos_: float) -> void:
+	_def(i)
+	if i != 0 or not large() or _shot_def.is_empty():
+		super(i, from, way, frac, n, echo, reach, cos_)
+		return
+	var d: Dictionary = _shot_def["of"]
+	var was := [d.get("arc", false), d.get("arcCos")]
+	d["arc"] = true
+	d["arcCos"] = cos_
+	super(i, from, way, frac, n, echo, reach, cos_)
+	d["arc"] = was[0]
+	d["arcCos"] = was[1]
 
 
 ## CANNONBALL IS A COMBO OF TWO, drawn new (his pick, 30 December 2026), the second the greater; else three, as it was.
@@ -312,7 +334,7 @@ func _boom(g: Dictionary, k := 1.0) -> void:
 	blown += 1
 	snd("cn_keg_blow", "trapBoom", 0.0)
 	h.kick(2.0)
-	_say({"t": "cnBoom", "x": at.x, "y": at.y, "r": rad})
+	_say({"t": "cnBoom", "x": at.x, "y": at.y, "r": rad, "keg": true})
 	if g.get("set_off", false) and h.has("cnchain"):
 		k *= 1.4
 	h.burst_from = [at, rad, 1.5]

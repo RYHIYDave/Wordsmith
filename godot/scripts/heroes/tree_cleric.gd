@@ -37,7 +37,7 @@ const NODES := {
 		["...XXX.", "..XXX..", ".XXooX.", "...XX..", "..XX..."]],
 	"clquick": ["Strong Wrists", "storm", [3.78, 4.38], ["clstatic"], false, "Flail is 12% faster.",
 		["X..X...", ".X..X..", "..X..Xo", ".X..X..", "X..X..."]],
-	"clanswer": ["Answer From Above", "storm", [5.23, 5.05], ["clquick"], false, "Each blow Ward stops throws lightning at the nearest enemy for 50% damage.",
+	"clanswer": ["Answer From Above", "storm", [5.23, 5.05], ["clquick"], false, "When Ward stops a blow, lightning strikes the enemy that hit you for 170% damage. At most once per second.",
 		["...o...", "..XXX..", ".X.X.X.", "...X...", "XXXXXXX"]],
 	"clthree": ["Three Strokes", "storm", [6.85, 5.74], ["clanswer"], true, "Judgement comes down 3 times in a row, each for 50% of the damage.",
 		["..o....", "..X.o..", "..X.X.o", "..X.X.X", ".XXXXXX"]],

@@ -156,7 +156,9 @@ func _crowd(kind: String, n: int, a: float, b: float, life: float, pace: float) 
 
 
 func _begin() -> void:
-	var others: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/floor4/monsters.json"))["defs"]
+	# (the app does not carry that floor's list: there the floor's own monsters must do)
+	var Ink_ := preload("res://scripts/ink.gd")
+	var others: Dictionary = JSON.parse_string(Ink_.words("res://assets/floor4/monsters.json"))["defs"] if Ink_.words_here("res://assets/floor4/monsters.json") else {}
 	for k in ["skeleton", "golem"]:
 		if not M._monsters._defs.has(k) and others.has(k):
 			M._monsters._defs[k] = others[k]

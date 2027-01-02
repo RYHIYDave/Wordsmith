@@ -1529,9 +1529,6 @@ func _ready() -> void:
 	# (THE RANGER PAINTED ANEW: `--rangeranew=1` on for a run: hero.gd RANGER_ANEW)
 	# (set either way: its setter tells the feather, tails.gd BARBS, which a new first value of its own would not)
 	Hero.RANGER_ANEW = Hero.RANGER_ANEW if _arg("rangeranew") == "" else _arg("rangeranew") == "1"
-	# (HIS SIX ANIMALS PAINTED ANEW: `--animalsanew=1` on for a run: companions.gd COMPANIONS_ANEW)
-	if _arg("animalsanew") != "":
-		preload("res://scripts/companions.gd").COMPANIONS_ANEW = _arg("animalsanew") == "1"
 	# (THE FEN'S WALKWAYS REMADE, floor 10: `--f10walk=1` on for a run, `=0` off: act1/f10_walkways.gd F10_WALKWAYS)
 	F10Walk.arg = int(_arg("f10walk")) if _arg("f10walk") != "" else -1
 	# (FLOOR 10'S WAY IN TO ITS BOSS: `--f10gate=1` on for a run, `=0` off: act1/f10_gate.gd F10_GATE)
@@ -2031,11 +2028,7 @@ func _ready() -> void:
 	add_child(_uniques)
 	hero.uniques = _uniques
 	hero.loadout.uq = _uniques
-	# (THE RANGER'S COMPANIONS: companions.gd)
-	_companions = preload("res://scripts/companions.gd").new()
-	_companions.main = self
-	_companions.hero = hero
-	add_child(_companions)
+	# (THE SIX ANIMALS, companions.gd, kept for a later hero: nobody has them now, and they are not in the build: `_companions` stays null)
 	# (EVERY WORD ON A DUNGEON: melded and ranked words on the monsters: foe_words.gd)
 	_foe = preload("res://scripts/foe_words.gd").new()
 	_foe.main = self

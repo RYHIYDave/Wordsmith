@@ -49,8 +49,13 @@ static func in_lane(at: Vector2, f: Vector2, len: float, p: Vector2) -> bool:
 
 
 func tick(m, _dt: float, dist: float, hero) -> bool:
-	if m.state == "act":
+	if m.state == "act" or _smoke_blow != null:
 		return false
+	# (in his smoke he turns on who stands beside him, and only then: act1.gd _smoke_turned)
+	if hero.cw != null and hero.cw.turns(m) >= 0:
+		var by = hero.cw.beside(m, 1.4)
+		if by != null and float(by[1]) <= 1.6:
+			return false
 	# PLANTED: he holds his spot, never walks; turned to the hero; the reload after every shot; a shot when he may
 	_to("stand")
 	if int(a1.get("reload", 0)) == 1:

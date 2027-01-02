@@ -250,13 +250,14 @@ func _leaves() -> void:
 	var what: String = now.get("name", "")
 	if not what.begins_with("tap") or int(now["i"]) < int(now["L"]["hit"]) or int(now["i"]) > int(now["L"]["hit"]) + 2 or _left == _blow:
 		return
-	if not _plain(0):
+	# (Scattershot is seen in the third arrow's pictures: its own arrows come with it, `_bind`)
+	if not _plain(0) or int(h.kit.attack.get("skill", 0)) != 0:
 		return
 	_left = _blow
 	_loose_it(h.face.normalized(), "great" if what.begins_with("tap3") else "arrow")
 
 
-func _loose_it(way: Vector2, kind: String) -> void:
+func _loose_it(way: Vector2, kind: String, main_one := true, fan := false) -> void:
 	var grip = room("grip")
 	var far := 1.0
 	var z := HIGH
@@ -264,6 +265,10 @@ func _loose_it(way: Vector2, kind: String) -> void:
 		far = maxf(0.4, on_floor(Vector3(grip.x, grip.y, 0.0), int(now["side"])).dot(way))
 		z = float(grip.z)
 	_flying.append({"p": {}, "kind": kind, "z": z, "t": 0.0, "hit": 0, "way": way, "lead": far + {"arrow": 0.3, "great": 0.5, "heavy": 1.0}[kind], "from": h.world, "gone": far + 0.4})
+	if not main_one:
+		return
+	if fan:
+		kind = "great"
 	_bursts.append({"name": "gust" if kind == "arrow" else "greatgust", "at": h.world + way * (far + (0.2 if kind == "arrow" else 0.5)), "z": z, "way": way, "t": 0.0})
 	_dust(way, {"arrow": 2, "great": 6, "heavy": 12}[kind])
 	if kind != "arrow" and Answers.of(h) != null:
@@ -280,6 +285,11 @@ func _bind(p: Dictionary) -> void:
 				q["p"] = p
 				q["way"] = way
 				return
+	# (Scattershot: nine at once from the one string: one great breath of air, one cloud of dust)
+	if p.has("one"):
+		_loose_it(way, "arrow", int(p["of"]) == 4 and int(p["n"]) == 0, true)
+		_flying[-1]["p"] = p
+		return
 	# (one more of the same use: a pair, a fan; Longshot and the arrows of a Barrage, which leave as the rules send them)
 	var k := float(p.get("snipe", 0.0))
 	_loose_it(way, "heavy" if k >= 0.65 else "great" if k >= 0.3 or (int(p["skill"]) == 0 and str(now.get("name", "")).begins_with("tap3")) else "arrow")
