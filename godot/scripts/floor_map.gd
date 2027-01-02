@@ -12,6 +12,8 @@ const WALL := 2
 const PIT := 3
 ## THE OPEN DUNES' own height field while he is on them (desert.gd), or null: every other floor's heights are its tiles'
 var dunes = null
+## (the dunes' great banks, a tile each: 1, too steep for any way to lead over; empty on every other floor)
+var steep := PackedByteArray()
 ## (where its boss waits: desert.gd begun)
 var end := Vector2.ZERO
 
@@ -173,6 +175,7 @@ func _init(path: String) -> void:
 		water_open = _bytes(data["open"])
 	_read_low(path.get_base_dir() + "/flat.json")
 	start = Vector2(data["start"]["x"], data["start"]["y"])
+	end = Vector2(data["boss"]["x"], data["boss"]["y"]) if data.get("boss") is Dictionary else start
 	if data["start"].has("fx"):
 		start_face = Vector2(data["start"]["fx"], data["start"]["fy"])
 	rooms = data["rooms"]

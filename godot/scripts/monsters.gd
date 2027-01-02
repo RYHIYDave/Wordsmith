@@ -1354,6 +1354,9 @@ func flow_dir(at: Vector2, field = null) -> Vector2:
 ## Ground the flow goes over: the walk grid, less a shut door (and, on the Fen's walkways remade, less their tiles near their
 ## edges: floor_map.gd `nav`, act1/f10_walkways.gd).
 func _pass(i: int) -> bool:
+	# (THE OPEN DUNES: no way leads over the great banks, whose sand carries whoever is on it back down: desert.gd put)
+	if not map.steep.is_empty() and map.steep[i] == 1:
+		return false
 	return map.walk[i] != 0 and map.shut[i] == 0 and (map.nav.is_empty() or map.nav[i] != 0)
 
 

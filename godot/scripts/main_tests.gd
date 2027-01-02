@@ -2483,6 +2483,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 	if _arg("only") in ["realhero", "realquick"]:
 		await load("res://scripts/check_real_%s.gd" % _arg("only").trim_prefix("real")).new().go(self, hero, dir)
 		return
+	# (THE DESERT'S FLOORS as the phone shows them: check_desert_floors.gd)
+	if _arg("only") == "desertfloors":
+		await load("res://scripts/check_desert_floors.gd").new().go(self, hero, dir)
+		return
 	if _arg("only") == "playfilm":
 		await load("res://scripts/%s.gd" % ("check_portal_play_film" if PortalRun.on() else "check_play_film")).new().go(self, hero, dir)
 		return

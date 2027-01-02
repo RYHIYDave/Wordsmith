@@ -83,6 +83,10 @@ static func put(main, ground: Node2D, parts: Dictionary) -> void:
 	# (out in the open, no gate: its boss is met as he comes near: doors.gd _open_ground)
 	main.map.ways = {"a1": {}}
 	D.lay(ground, main.map)
+	if card == "dunes":
+		main.map.steep.resize(main.map.w * main.map.h)
+		for i in main.map.steep.size():
+			main.map.steep[i] = 1 if D._edge[i] > 0.5 else 0
 	main._place.add_child(D)
 
 
