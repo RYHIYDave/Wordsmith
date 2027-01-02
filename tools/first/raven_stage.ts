@@ -36,8 +36,8 @@ export function breath(stage: Stage, t: number, way: (t: number) => { at: P2; fa
     if (age < 0 || age >= 1) continue;
     const w = way(b), fast = Math.min(1, w.fast / 150);
     if (rnd(n, 1) > 0.06 + 0.94 * fast) continue;
-    const a = rnd(n, 2) * Math.PI * 2, r = (8 + 3 * fast) * Math.sqrt(rnd(n, 3)), at: P2 = [w.at[0] + Math.cos(a) * r, w.at[1] + Math.sin(a) * r], big = (1.2 + 2.2 * rnd(n, 4)) * (0.5 + 0.5 * fast) * (age < 0.25 ? 0.6 + 1.6 * age : 1) * (1 - 0.75 * Math.max(0, age - 0.35) / 0.65), [x, y] = to(at, 1 + 2.5 * age * rnd(n, 5));
-    for (let j = -Math.ceil(big); j <= big; j++) for (let i = -Math.ceil(big * 2.7); i <= big * 2.7; i++) { const q = (i / (big * 2.6)) ** 2 + (j / big) ** 2; if (q < 1 - 0.35 * rnd(i + n, j)) stage.dot(x + i, y + j, [9, 10, 22], (q < 0.4 ? 0.5 : 0.3) * (1 - age * 0.5)); }
+    const a = rnd(n, 2) * Math.PI * 2, r = (8 + 3 * fast) * Math.sqrt(rnd(n, 3)), at: P2 = [w.at[0] + Math.cos(a) * r, w.at[1] + Math.sin(a) * r], big = (1.5 + 2.5 * rnd(n, 4)) * (0.5 + 0.5 * fast) * (age < 0.25 ? 0.6 + 1.6 * age : 1) * (1 - 0.75 * Math.max(0, age - 0.35) / 0.65), [x, y] = to(at, 1 + 2.5 * age * rnd(n, 5));
+    for (let j = -Math.ceil(big); j <= big; j++) for (let i = -Math.ceil(big * 2.7); i <= big * 2.7; i++) { const q = (i / (big * 2.6)) ** 2 + (j / big) ** 2; if (q < 1 - 0.35 * rnd(i + n, j)) stage.dot(x + i, y + j, [9, 10, 22], (q < 0.4 ? 0.58 : 0.36) * (1 - age * 0.5)); }
     if (rnd(n, 6) < 0.1 * fast && age > 0.1 && age < 0.85) stage.dot(x + (rnd(n, 7) - 0.5) * 6, y - 1 - 3 * age, age < 0.5 ? [150, 236, 244] : [60, 150, 180], 1);
   }
 }

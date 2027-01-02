@@ -72,7 +72,9 @@ export function tilesOn(lines: readonly (readonly V3[])[], outs: readonly (reado
   } });
   return out;
 }
-export const plumesAt = (s: Sk): Plume[] => { const c = capeAt(s); return [...c.tail, ...tilesOn(c.lines, c.outs, s.q)]; };
+/** (her wings torn open her train is drawn in under her robe, and is not seen) */
+const trained = (q: Pose): boolean => Math.max(sm(q.wl), sm(q.wr)) < 0.72;
+export const plumesAt = (s: Sk): Plume[] => { const c = capeAt(s); return [...(trained(s.q) ? c.tail : []), ...tilesOn(c.lines, c.outs, s.q)]; };
 
 /** HER ROBE: nine rings from her hips to the floor, close at the hips, easy at the hem. The middle of each and how far it is turned, as it would lie; the ribs are laid on them (`robeOn`). */
 export interface Ring { at: V3; n: V3; turn: number }
@@ -143,7 +145,7 @@ export function hangThrough(m: Through): Hang[] {
       GT[k] += ((r.turn - g.turn) * om * om * 0.7 - 2 * 0.6 * om * GT[k]) * dt;
       G[k] = { at: p, n: r.n, turn: g.turn + GT[k] * dt };
     });
-    if (i >= at0 && (i - at0) % SUB === 0) out.push({ plumes: [...cape.tail.map((f, n) => ({ ...f, line: P[LINES + n].map(home) })), ...tilesOn(P.slice(0, LINES).map((r) => r.map(home)), cape.outs, w.s.q)], gown: robeOn(G.map((r) => ({ ...r, at: home(r.at) })), w.s.q) });
+    if (i >= at0 && (i - at0) % SUB === 0) out.push({ plumes: [...(trained(w.s.q) ? cape.tail : []).map((f, n) => ({ ...f, line: P[LINES + n].map(home) })), ...tilesOn(P.slice(0, LINES).map((r) => r.map(home)), cape.outs, w.s.q)], gown: robeOn(G.map((r) => ({ ...r, at: home(r.at) })), w.s.q) });
   }
   return out;
 }
