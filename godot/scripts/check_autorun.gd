@@ -82,6 +82,18 @@ func run(main, hero, d: String) -> void:
 			load("res://scripts/heroes/six_arms.gd").arm(M.loot, OS.get_environment("WS_ARMS"))
 			M.loot.derive()
 			h.dress(M.loot.gear["mainhand"], M.loot.gear["offhand"])
+		# (WS_AUTORUN_WORDS=<move 0 to 2>:<in front>:<behind>, more with commas: these on his moves, all his slots open)
+		if OS.has_environment("WS_AUTORUN_WORDS"):
+			M.loot.level = 30
+			M.loot.ring_lit = true
+			M.loot.derive()
+			h.loadout.set_level(30, true)
+			for q in OS.get_environment("WS_AUTORUN_WORDS").split(",", false):
+				var w: PackedStringArray = q.split(":")
+				print("AUTORUN WORDS on move %s: %s in front '%s', %s behind '%s'" % [w[0], w[1], h.loadout.put(int(w[0]), "front", w[1]), w[2], h.loadout.put(int(w[0]), "behind", w[2])])
+			h.loadout.refresh()
+			h.talents_changed()
+			print("AUTORUN WORDS his move reads: %s" % [h.loadout.r(int(OS.get_environment("WS_AUTORUN_WORDS")[0])).get("lines", [])])
 		var r := await _play(f, k)
 		if OS.has_environment("WS_ARMS"):
 			print("AUTORUN in his hands: %s, his way %s" % [M.loot.gear["mainhand"].get("kind", "?"), h.kit.arms()])
