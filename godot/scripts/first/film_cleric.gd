@@ -190,6 +190,14 @@ func _tries(s: String) -> void:
 			struck += " %s: %.0f%%%s" % [k, (float(from[k][0]) - m.life) / h.avg_hit(0, 1.0) * 100.0, "" if m.world.distance_to(from[k][1]) < 0.05 else " MOVED %.2f" % m.world.distance_to(from[k][1])]
 		print("TRIED %s: lists %s; she went %.2f;%s" % [what, lists_, h.world.distance_to(h0), struck])
 	print("HELD %.1f MB" % h.first.file.held())
+	# (the head of the flail she carries, and no other)
+	var was = h.uniques.loot.gear.get("mainhand")
+	for q in [["Iron Flail", 0], ["Steel Flail", 0], ["War Flail", 1], ["Steel Flail", 3]]:
+		h.uniques.loot.gear["mainhand"] = {"base": q[0], "rarity": q[1]}
+		if h.alive:
+			h.first._carried()
+		print("TRIED head %s, rarity %d: %s" % [q[0], q[1], h.first.file.d["sheets"][0]])
+	h.uniques.loot.gear["mainhand"] = was
 
 
 func _cut(at: Vector2) -> void:
