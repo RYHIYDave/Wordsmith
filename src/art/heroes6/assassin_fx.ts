@@ -19,7 +19,7 @@ function cut(p: Px, x: number, y: number, deg: number, long: number, wide: numbe
  * HIS MARKS: short cuts side by side, all slanting one way, as a claw leaves them; none ever crosses another. Five to a row, the sixth to the tenth in a second row under the first; a row that is
  * full is a tone brighter. Each cut is set dot by dot: `tall` dots high, one dot at its two ends, two between, a dark line on its right so that it stands on a pale body.
  */
-const ROW = 5, MOST = 10, STEP = 5;
+const ROW = 5, MOST = 10, STEP = 4;
 /** (how much lower each of five begins than the highest: a claw's nails are not of one length) */
 const NAIL = [1, 0, 0, 1, 2] as const;
 function claws(p: Px, n: number, left: number, top: number, tall: number, lit: boolean): void {
@@ -39,7 +39,7 @@ const broad = (n: number, tall: number): number => (Math.min(n, ROW) - 1) * STEP
 export const MARK = { w: 32, h: 28, ax: 16, ay: 14, most: MOST };
 /** So many marks on a body, their middle on its breast. */
 export function paintMarks(n: number): Px {
-  const p = new Px(MARK.w, MARK.h), tall = 9;
+  const p = new Px(MARK.w, MARK.h), tall = 8;
   claws(p, n, MARK.ax - Math.floor(broad(n, tall) / 2), MARK.ay - Math.floor(high(n, tall) / 2), tall, false);
   return p;
 }
