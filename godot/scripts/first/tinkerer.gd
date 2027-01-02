@@ -160,7 +160,7 @@ func flung(c: Dictionary) -> void:
 
 ## (big/tinkerer_dragons.gd) A dragon goes up out of the rack: half a step back, on her heels.
 func knocked() -> void:
-	h._slide(-h.face * 0.15)
+	h._slide(-h.face * 0.2)
 	_jet(3)
 	if h.fx != null:
 		var f: Vector2 = h.world + h.face * 0.25

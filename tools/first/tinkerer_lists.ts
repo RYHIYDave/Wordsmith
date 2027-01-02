@@ -21,5 +21,5 @@ export const HERO: FirstHero = {
   hot: /^(stand|run|run_in|run_out\d|tap\d|hold|struck_[fb]|roll)$/,
   lists: { stand: list('stand', 24, { fps: 12, steady: 2 }), run: list('run', 16, { stride: STRIDE }), ...deeds },
   // (her wrench by the one she carries: its five tones here, and in each of the looks)
-  more: { steel: ['#1c1a40ff', '#454a72ff', '#848cacff', '#c2ccdcff', '#f0f5f8ff'], enters: { tap1: [17, enters('tap1', 17)], tap2: [20, enters('tap2', 20)], tap3: [18, enters('tap3', 18)] }, walk: Number((STRIDE * 0.62).toFixed(3)) },
+  more: { card_side: 3, steel: ['#1c1a40ff', '#454a72ff', '#848cacff', '#c2ccdcff', '#f0f5f8ff'], enters: { tap1: [17, enters('tap1', 17)], tap2: [20, enters('tap2', 20)], tap3: [18, enters('tap3', 18)] }, walk: Number((STRIDE * 0.62).toFixed(3)) },
 };
