@@ -111,7 +111,7 @@ func _drop(c: CanvasItem, p: Vector2) -> void:
 
 
 ## THE BLADE OF RUTHLESS, as on its rune: a flat back, one side short and one long, its edge slanted; 9 by 9 dots, hanging a little tilted. `p`: the middle of its foot.
-const BLADE := [[2, 3], [1, 4], [1, 5], [1, 5], [0, 7], [0, 7], [0, 8], [0, 8], [0, 9]]
+const BLADE := [[1, 3], [1, 4], [1, 4], [1, 5], [1, 5], [0, 7], [0, 7], [0, 8], [0, 9]]
 func _blade(c: CanvasItem, p: Vector2, fade := 1.0) -> void:
 	var x := floorf(p.x) - 4.0
 	var y := floorf(p.y) - 9.0
@@ -123,20 +123,18 @@ func _blade(c: CanvasItem, p: Vector2, fade := 1.0) -> void:
 		var top: float = y + BLADE[i][0]
 		var high: int = BLADE[i][1]
 		fx.rect(c, x + i, top, 1, high, Color(CYAN[2], fade))
-		fx.rect(c, x + i, top, 1, 1, Color(CYAN[3], fade))
 		fx.rect(c, x + i, top + high - 2, 1, 2, Color(CYAN[0], fade))
+		fx.rect(c, x + i, top, 1, 1 if high < 5 else 2, Color(CYAN[3], fade))
 
 
-## ONE OF DUELING'S TWO BOLTS: its point at `tip`, `far` dots long, come from the side `s` (-1 the left) and a little from above; thickest a third behind its point, its tail thin.
-func _dart(c: CanvasItem, tip: Vector2, s: float, far: int, fade: float) -> void:
+## ONE OF DUELING'S TWO BOLTS: its point at `tip`, `far` dots long, come from the side `s` (-1 the left), `up` dots higher for each dot back: a wedge, its point foremost, heaviest towards its butt.
+func _dart(c: CanvasItem, tip: Vector2, s: float, up: float, far: int, fade: float) -> void:
 	for pass_ in 2:
 		for i in far:
 			var u := float(i) / far
-			var w := roundi(lerpf(1.0, 5.0, u / 0.3) if u < 0.3 else lerpf(5.0, 1.0, (u - 0.3) / 0.7))
-			if pass_ == 1:
-				w -= 2
+			var w := roundi(lerpf(1.0, 5.0, u / 0.7) if u < 0.7 else lerpf(5.0, 2.0, (u - 0.7) / 0.3)) - 2 * pass_
 			if w > 0:
-				fx.rect(c, floorf(tip.x + s * i), floorf(tip.y - i * 0.36 - w * 0.5 + 0.5), 1, w, Color(CYAN[2] if pass_ == 0 else CYAN[0], fade))
+				fx.rect(c, floorf(tip.x + s * i), floorf(tip.y - i * up - w * 0.5 + 0.5), 1, w, Color(CYAN[2] if pass_ == 0 else CYAN[0], fade))
 
 
 ## THE SUN OF HIGH NOON: a small burning core, and long thin rays of different lengths that turn slowly and flicker, each running out to nothing.
@@ -351,16 +349,19 @@ func _bit(c: CanvasItem, b: Dictionary) -> void:
 				_line(c, p + d * r0, p + d * (r0 + 9.0 * (1.0 - k)), Color(CYAN[1], fade))
 				_line(c, p + d * r0 - Vector2(0, 1), p + d * (r0 + 6.0 * (1.0 - k)) - Vector2(0, 1), Color(CYAN[2], fade))
 		"hwDuel":
-			# (they fly in, meet point to point with a breath between them, and two chips spring off; never a line through, never an upright)
-			var on := clampf(k / 0.4, 0.0, 1.0)
-			var gap := 2.0 + 15.0 * (1.0 - on) * (1.0 - on)
-			var far := 16 if k < 0.4 else maxi(4, roundi(16.0 * (1.0 - (k - 0.4) / 0.6)))
+			# (they fly in, the left one steeply from above, the right one almost level, so that they are neither one line nor a pair of wings; point to point they break, and chips spring off)
+			var on := clampf(k / 0.45, 0.0, 1.0)
+			var gap := 2.0 + 16.0 * (1.0 - on)
+			var g := clampf((k - 0.45) / 0.55, 0.0, 1.0)
 			for s in [-1.0, 1.0]:
-				_dart(c, body + Vector2(s * gap, 1.0), s, far, 1.0 if k < 0.7 else fade)
+				var up := 0.62 if s < 0.0 else 0.1
+				if k < 0.62:
+					_dart(c, body + Vector2(s * gap, 1.0 - (gap - 2.0) * up), s, up, 13, 1.0)
 				if on >= 1.0:
-					var g := (k - 0.4) / 0.6
-					var at := body + Vector2(s * (4.0 + 9.0 * g), 5.0 + 5.0 * g)
-					fx.rect(c, floorf(at.x), floorf(at.y), 2, 2, Color(CYAN[0], fade))
+					for q in 3:
+						var d := Vector2(s, [-0.9, -0.25, 0.5][q]) * (4.0 + (9.0 + 3.0 * q) * sqrt(g))
+						var big := 2 if g < 0.6 else 1
+						fx.rect(c, floorf(body.x + d.x), floorf(body.y + 1.0 + d.y), big, big, Color(CYAN[0 if q != 1 else 1], fade))
 		"hwCalled":
 			var s := 44.0 * (1.0 - k) + 8.0
 			_ring(c, p, s, 40, Color(CYAN[0], 1.0))
