@@ -20,6 +20,7 @@ type P3 = [number, number, number];
 function band(f: Form, m: Move, from: number, T: number, late: number, cam: Cam, broad: number, long: number, gone: (f: number) => number): void {
   const { right, up, eye } = cam, seen = (p: V3): P3 => [dot(p, right), dot(p, up), dot(p, eye)];
   const where = (g: number): P3 => { const p = m.at(g).iron, d = gone(T) - gone(g); return seen([p[0] - d, p[1], p[2]]); };
+  if (T - from < 0.5) return;
   const raw: P3[] = [], n = Math.ceil((T - from) * 30);
   for (let k = 0; k <= n; k++) { const q = where(from + ((T - from) * k) / n), l = raw[raw.length - 1]; if (!l || Math.hypot(q[0] - l[0], q[1] - l[1]) > 0.5) raw.push(q); }
   const back: P3[] = [raw[raw.length - 1]];
@@ -72,7 +73,7 @@ export function airOf(name: string, i: number, side: CfSide, hers: () => { z: Ar
   if (!flies(name, i)) return null;
   const m = MOVES[name], cam = sideCam(side), f = new Form(), gone = m.gone ?? ((): number => 0);
   if (name === 'hold_end') shards(f, i, cam);
-  else if (m.cut) { const [a, b] = m.cut, T = Math.min(i, b); band(f, m, a - 1.2, T, clamp((i - b) / (HANGS + 0.6)), cam, name === 'tap3' ? 24 : name === 'tap1' ? 23 : 27, name === 'tap3' ? 215 : 230, gone); }
+  else if (m.cut) { const [a, b] = m.cut, T = Math.min(i, b); band(f, m, a - 1.2, T, clamp((i - b) / (HANGS + 0.6)), cam, name === 'tap3' ? 24 : name.startsWith('tap1') ? 23 : 27, name === 'tap3' ? 215 : 230, gone); }
   else {
     // (round over her head: behind the iron a good half of its way, in the same place each round)
     const w = name.endsWith('_3') ? 2 : name.endsWith('_2') ? 1 : 0, back = [5.5, 5.5, 5][w], at = m.loop !== undefined && i - back < 0 ? i + (m.loop === 0 ? m.frames : 0) : i, from = Math.max(m.loop ? 0 : -99, at - back);

@@ -132,7 +132,7 @@ export class Follows {
       const k = i / (sheet.length - 1); let p = p0;
       if (torn && i && n < PANELS.length) {
         const a = torn * mix(1, 0.7, k) * D, c = Math.cos(a), e = Math.sin(a), x = p[0] - mid[0], y = p[1] - mid[1], v = this.v[n][i][j];
-        p = [mid[0] + x * c - y * e, mid[1] + x * e + y * c, p[2]]; this.v[n][i][j] = [v[0] * c - v[1] * e, v[0] * e + v[1] * c, v[2]];
+        p = [mid[0] + x * c - y * e, mid[1] + x * e + y * c, p[2]]; const calm = Math.max(0.55, 1 - Math.abs(torn) / 60); /* (torn round faster than it can follow it winds on her, it is not flung out like a board) */ this.v[n][i][j] = [(v[0] * c - v[1] * e) * calm, (v[0] * e + v[1] * c) * calm, v[2] * calm - 9 * (1 - calm)];
       }
       if (!i) { row[j] = to[n][0][j]; return; }
       // (how quickly it comes: at once where it hangs, late at the hem; it swings past by a little)

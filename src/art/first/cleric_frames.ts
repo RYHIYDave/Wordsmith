@@ -27,7 +27,7 @@ export function clothOf(name: string): Cloth[] {
   }
   const out = drape(at, m.frames, { wind: (f) => air(m, f), beats: m.beats ?? 1, loop: m.loop !== undefined, ...(from ? { from } : {}) });
   // (what ends as she stands ends with her cloth as it hangs there)
-  if (/^(tap|big_end|hold_end|struck|roll)/.test(name)) { const rest = frameOf(CF_STANDING.stand, 0).around.cloth as Cloth, N = 7; for (let i = m.frames - N; i < m.frames; i++) { const u = (i - (m.frames - N) + 1) / N, e = u * u * (3 - 2 * u); out[i] = out[i].map((s, a) => s.map((r, b) => r.map((p, c) => lerp3(p, rest[a][b][c], e)))); } }
+  if (/^(tap\d$|big_end|hold_end|struck|roll)/.test(name)) { const rest = frameOf(CF_STANDING.stand, 0).around.cloth as Cloth, N = 7; for (let i = m.frames - N; i < m.frames; i++) { const u = (i - (m.frames - N) + 1) / N, e = u * u * (3 - 2 * u); out[i] = out[i].map((s, a) => s.map((r, b) => r.map((p, c) => lerp3(p, rest[a][b][c], e)))); } }
   HUNG.set(name, out); return out;
 }
 /** So many degrees the head has turned on its chain. */

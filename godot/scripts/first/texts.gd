@@ -31,6 +31,9 @@ const UNIQUES := {
 }
 ## What a move of one of the six (heroes/six.gd OF) is now: what is another in its line of that table.
 const SKILLS := {
+	"cleric": {
+		"clswing": {"desc": "Three blows in turn: the flail in a wide arc up to 2.6m for 110% damage, your shield up to 1.6m ahead for 90% that slows enemies by 30%, then the flail once all the way around you, hitting every enemy within 2.7m for 170%. Each blow takes you a step forward. Nothing can push you out of a blow."},
+	},
 	"spellslinger": {
 		"ssdance": {"dmg": 0.36, "desc": "Hold up to 3 seconds: you dance where your thumb leads and fire 10 shots a second at enemies within 6m, for 36% damage each. Nothing can grab or push you. You end reloaded."},
 	},
