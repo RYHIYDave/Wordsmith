@@ -190,7 +190,7 @@ export function shown(name: string): Shown[] {
   } else {
     const d = DEEDS[name], fps = d.fps ?? 30, sub2 = 8, dt = 1 / fps / sub2, last = d.n - 1, sk = (i: number): Skeleton => solve(B, bonesOf(d.nums(i)) as Posed), air = d.runs ? HELD.blow : HELD.wind, fly = d.runs ? HELD.tailRun! : HELD.tail!, rest = shown('stand')[0].around.mane as Lock[], sr = shown('stand')[0].s;
     const s0 = sk(0), m = new Mane(s0), lap = (i: number): number => (d.loop ? ((i % d.n) + d.n) % d.n : clamp(i, 0, last)); out = [];
-    const on = (i: number): void => { for (let j = 0; j < sub2; j++) m.step(sk(lap(i + (j + 1) / sub2)), dt * QUICK, air((i / 30) % 1), heavy(fly((i / 30) % 1), sk(lap(i)))); };
+    const on = (i: number): void => { for (let j = 0; j < sub2; j++) { const u = sk(lap(i + (j + 1) / sub2)), w = sub(Mane.tie(u).p, Mane.tie(sk(lap(i + j / sub2))).p); m.along([w[0] * 0.35, w[1] * 0.35, w[2]]); m.step(u, dt * QUICK, air((i / 30) % 1), heavy(fly((i / 30) % 1), sk(lap(i)))); } };
     for (let i = d.loop ? -3 * d.n : -40; i < 0; i++) on(d.loop ? i : -1);
     for (let i = 0; i < d.n; i++) {
       const q = bonesOf(d.nums(i)), s = solve(B, q as Posed), v = d.nums(i); let mane = m.locks();

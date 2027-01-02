@@ -115,6 +115,8 @@ export class Mane {
     this.tv = q.map((p, i) => { const w = mul(sub(p, was[i]), 1 / dt), fast = len(w); return i && fast > 700 ? mul(w, 700 / fast) : w; });
     this.t = q;
   }
+  /** All of it taken along by so much: what of her going up and down the hair does not lag behind (a tail that stands up over her as she drops looks like a flame). */
+  along(d: V3): void { this.t = this.t.map((p) => add(p, d)); this.p = this.p.map((l) => l.map((p) => add(p, d))); }
   /** The tail's middle line, from the tie to its end. */
   tail(): readonly V3[] { return this.t; }
   locks(): Lock[] {
