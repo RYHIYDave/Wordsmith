@@ -46,4 +46,8 @@ All eight cards still print FAIL. Seven of them only on the step after the hit, 
 - Two swords, between the third and the fourth blow: the right elbow goes 0.20 and 0.17 of his height in two pictures; 0.167 is allowed.
 - Turned sideways to you, his shoulder guard stands before the middle of his chest: that is where a shoulder is from there. I turned him less far at rest to have less of it.
 - Two swords, third wind-up: from the front left the left forearm is hidden behind its upper arm; from behind the blades lie near each other in the picture.
-- Not done: the catches in the first and third blow (the body under them has changed), the bake, the game.
+
+## Since then (art/gladiator-finished): the catches, the bake, the game. `20_in_the_game.mp4`, `18_catches_eight_sides.png`, `19_furthest_eight_sides.png`
+- The right elbow between the third and fourth blow with two swords: 0.166 now. The third's blades carry on 1.43 after the hit.
+- The harm is done in the picture one sees it land in: 35 of 35 blows measured (the commit message says 45: wrong). Tap to blow 0.20 s with the shield, 0.14 s with two swords, both as before.
+- Nothing through anything: the catches 0, but for one picture of the third blow with two swords (right forearm at the thigh, 0.2 of a dot, the blow's own).
