@@ -6,7 +6,7 @@
 ##              THROW.every seconds, and comes home through what it meets, which it strikes again.
 ##     TWIN AXES (the talent)   two axes go to the same spot and circle each other there, so that they cut a wider ring.
 ##     GYRE (the unique axe)    the axe spins on its spot for many seconds before it comes home, and so many of them may spin at once: the oldest then comes home.
-##   SWIPE AND HOLD   AXE CYCLONE: first/axe_cyclone.gd
+##   SWIPE AND HOLD   AXEWHEEL: first/axe_cyclone.gd
 ## HIS HANDS: empty while an axe of his is out; a tap meanwhile and one comes into them, of light, as it always has (his words of 11 Nov 2026).
 extends "res://scripts/heroes/warrior_arms.gd"
 

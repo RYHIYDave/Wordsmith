@@ -22,11 +22,11 @@ const MOVES := {
 }
 const TALENTS := {
 	"warrior": {
-		"battleaxe": "Weapon. Every weapon you find is a Battle Axe. TAP: Cleave, 2 chops and a throw. HOLD: Axe Throw; the axe spins at the spot, then returns to you. SWIPE AND HOLD: Axe Cyclone.",
+		"battleaxe": "Weapon. Every weapon you find is a Battle Axe. TAP: Cleave, 2 chops and a throw. HOLD: Axe Throw; the axe spins at the spot, then returns to you. SWIPE AND HOLD: Axewheel.",
 		"gswhirlwind": "Whirl becomes Whirlwind: spin for 2.4 seconds, hitting all enemies within 2m every 0.3 seconds for 83% damage.",
 		"twinaxes": "Axe Throw becomes Twin Axes: 2 axes fly to the spot and circle each other, hitting every enemy within 2.4m. Each axe deals 78% damage in flight, and 20% damage every 0.3 seconds while spinning.",
 		"bigskewer": "Your Lunge carries the first enemy hit on your sword to where you stop, then pulls free: the carried enemy takes 150% more damage, and enemies within 1.5m take 150% damage. Does not carry Bosses.",
-		"headlong": "Each kill reduces Axe Cyclone's cooldown by 1 second.",
+		"headlong": "Each kill reduces Axewheel's cooldown by 1 second.",
 	},
 	"spellslinger": {
 		"sssixth": "Your last shot before you reload deals 300% damage instead of 200%.",
@@ -35,7 +35,7 @@ const TALENTS := {
 const UNIQUES := {
 	"warrior": {
 		"gyre": ["Axe Throw's axe spins at the spot for {gyre.secs|s} seconds, then returns to you.", "Up to {gyre.most|n} axes spin at once; a new throw calls the oldest axe back."],
-		"widowfall": ["As you catch the axes of Axe Cyclone, you Cleave all around you, and every enemy hit Bleeds.", "With Headlong, each kill brings your next Axe Cyclone 1 second closer."],
+		"widowfall": ["As you catch the axes of Axewheel, you Cleave all around you, and every enemy hit Bleeds.", "With Headlong, each kill brings your next Axewheel 1 second closer."],
 	},
 }
 ## What a move of one of the six (heroes/six.gd OF) is now: what is another in its line of that table.

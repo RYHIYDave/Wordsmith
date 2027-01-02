@@ -1,4 +1,4 @@
-## THE WARRIOR'S BIG MOVE, THE THROWER'S: AXE CYCLONE, a charge (aimed_move.gd), in place of Axefall's leap while the heroes drawn new are on (first/first.gd ON). He plants his feet and winds himself up
+## THE WARRIOR'S BIG MOVE, THE THROWER'S: AXEWHEEL, a charge (aimed_move.gd), in place of Axefall's leap while the heroes drawn new are on (first/first.gd ON). He plants his feet and winds himself up
 ## with an axe in each hand (the second comes of light, as the tap's does), and a ring round him grows by the step; let go, one turn with both arms flung wide, and both axes are away: opposite each other
 ## they go round him in a widening circle, out to the ring and once along it, and home into his hands. Every enemy they meet is struck once, for 100% (let go at once), 160%, 260% or 420% of his tap; at
 ## full whoever is not a boss is Staggered too. Nobody is moved by it. He may walk as soon as they are away: the circle goes with him. His hands are empty meanwhile (first/thrower.gd).
@@ -6,7 +6,7 @@
 extends "res://scripts/aimed_move.gd"
 
 const MOVE := {
-	"name": "AXE CYCLONE", "verb": "THROW BOTH AXES", "icon": "whirl", "hit": 4.2,
+	"name": "AXEWHEEL", "verb": "THROW BOTH AXES", "icon": "whirl", "hit": 4.2,
 	"text": "Swipe and hold: plant your feet and draw a second axe. Let go: both axes circle you once, 2m, 3m or 4m away, the longer you held, and return. Every enemy an axe hits takes 160%, 260% or 420% of your TAP's damage. A full charge also applies Stagger.",
 	"kind": "charge", "mark": "ring", "reach": [0.0, 0.0, 0.0, 0.0], "r": [1.5, 2.0, 3.0, 4.0], "braced": true,
 	"go": [0.2, 0.24, 0.26, 0.28], "still": 0.12, "safe": false, "mana": 14.0, "cast": "whirl",
