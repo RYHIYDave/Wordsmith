@@ -20,7 +20,6 @@ const ZPX := 39.2
 const FPS := 30.0
 const S := 0.70711
 const SIZE := 0.87
-const PINK := Color("#ff4f8a")
 const KINDS := ["mummy_bare", "mummy_shroud", "mummy_dragger", "mummy_gilded", "mummy_onearm"]
 const HALL := """
 		if (hall.z > 0.5) {
@@ -655,16 +654,49 @@ func dust(p: Vector2, r: float, n := 16, colour := Color(0.36, 0.33, 0.50)) -> v
 				m.draw_rect(Rect2(c + d - Vector2(z, z * 0.5) * 0.5, Vector2(z, z * 0.6)), (colour if k == 0 else colour.lightened(0.16 * k)) * Color(1, 1, 1, 0.8 * (1.0 - u))), true)
 
 
-## A piece of floor told in the enemy's pink.
-func _lane(n: Node2D, q: Array, a: float) -> void:
+## WHERE A BLOW COMES THE FLOOR SAYS IT, never a shape drawn on it (the owner's rule for every boss's fight): its joints go dark, chips of stone hop up and dust
+## spurts out between them, higher and quicker till the blow is there. `k`: how near it is, 0 to 1.
+func _shakes(n: Node2D, q: PackedVector2Array, k: float) -> void:
 	# (only on this room's floor, never up its walls)
-	for part in Geometry2D.intersect_polygons(PackedVector2Array(q), PackedVector2Array([Vector2(-6.4, -6.4), Vector2(9.4, -6.4), Vector2(9.4, 9.4), Vector2(-6.4, 9.4)])):
-		var p := PackedVector2Array()
+	var t := Time.get_ticks_msec() / 1000.0
+	for part in Geometry2D.intersect_polygons(q, PackedVector2Array([Vector2(-6.4, -6.4), Vector2(9.4, -6.4), Vector2(9.4, 9.4), Vector2(-6.4, 9.4)])):
+		var lo: Vector2 = part[0]
+		var hi: Vector2 = part[0]
 		for v in part:
-			p.append(seen(v))
-		n.draw_colored_polygon(p, Color(PINK, a))
-		p.append(p[0])
-		n.draw_polyline(p, Color(PINK, minf(1.0, 0.35 + a * 2.0)), 2.0)
+			lo = lo.min(v)
+			hi = hi.max(v)
+		for iy in range(floori(lo.y / 0.4), ceili(hi.y / 0.4) + 1):
+			for ix in range(floori(lo.x / 0.4), ceili(hi.x / 0.4) + 1):
+				var h := absi(hash(Vector2i(ix, iy)))
+				var w := Vector2(ix + (h % 97) / 97.0, iy + (h / 97 % 89) / 89.0) * 0.4
+				if not Geometry2D.is_point_in_polygon(w, part):
+					continue
+				var c := (seen(w) / 2.0).round() * 2.0
+				var wide := (6.0 + h % 7) * 2.0
+				n.draw_rect(Rect2(c.x - wide / 2.0, c.y - 2.0, wide, 4.0), Color(0.07, 0.04, 0.1, 0.25 + 0.5 * k))
+				if h % 3 == 0:
+					n.draw_rect(Rect2(c.x - 2.0, c.y - 6.0, 4.0, 12.0), Color(0.07, 0.04, 0.1, 0.25 + 0.5 * k))
+				if h % 4 < 2:
+					var up := roundf(absf(sin(t * (8.0 + 8.0 * k) + h % 63)) * (0.25 + 0.75 * k) * (8.0 + h % 15) / 2.0) * 2.0
+					var z := 4.0 + 2.0 * (h % 3)
+					n.draw_rect(Rect2(c.x - z / 2.0, c.y - up - z, z, z), Color("#8a6a48"))
+					n.draw_rect(Rect2(c.x - z / 2.0, c.y - up - z, z, 2.0), Color("#f0d8a0"))
+
+
+func _lane(n: Node2D, q: Array, a: float) -> void:
+	_shakes(n, PackedVector2Array(q), clampf(a * 3.0, 0.15, 1.0))
+
+
+## What falls there throws its shadow first, small and then as broad as itself.
+func _falls_on(n: Node2D, to: Vector2, r: float, k: float) -> void:
+	var g := PackedVector2Array()
+	var q := PackedVector2Array()
+	for i in 24:
+		var d := Vector2.from_angle(i * TAU / 24.0)
+		q.append(to + d * r)
+		g.append(seen(to + d * r * (0.35 + 0.65 * k) * (1.0 + 0.08 * sin(i * 2.7))))
+	n.draw_colored_polygon(g, Color(0.05, 0.03, 0.08, 0.3 + 0.35 * k))
+	_shakes(n, q, k)
 
 
 func _band(a: Vector2, b: Vector2, w: float) -> Array:
@@ -902,12 +934,7 @@ func rip(c: Dictionary) -> void:
 		_told["to"] = to
 		_fx_new(hit + air, func(n: Node2D, t: float) -> void:
 			var k := clampf(t / (hit + air), 0.0, 1.0)
-			var g := PackedVector2Array()
-			for i in 24:
-				g.append(seen(to + Vector2.from_angle(i * TAU / 24.0) * 1.5))
-			n.draw_colored_polygon(g, Color(PINK, 0.05 + 0.2 * k))
-			g.append(g[0])
-			n.draw_polyline(g, Color(PINK, 0.4 + 0.5 * k), 2.0), true)
+			_falls_on(n, to, 1.5, k), true)
 		_threat("coffin", hit + air, func(p: Vector2) -> bool: return p.distance_to(to) < 1.7, 0.1)
 		_then(hit, func() -> void:
 			say("whirl", 0.0)
@@ -1093,12 +1120,7 @@ func lunge() -> void:
 	_then(0.12, func() -> void:
 		_fx_new(hit - 0.12, func(n: Node2D, t: float) -> void:
 			var k := clampf(t / (hit - 0.12), 0.0, 1.0)
-			var g := PackedVector2Array()
-			for i in 26:
-				g.append(seen(land + Vector2.from_angle(i * TAU / 26.0) * 1.75))
-			n.draw_colored_polygon(g, Color(PINK, 0.05 + 0.2 * k))
-			g.append(g[0])
-			n.draw_polyline(g, Color(PINK, 0.4 + 0.5 * k), 2.0), true))
+			_falls_on(n, land, 1.75, k), true))
 	_threat("lunge", hit, func(p: Vector2) -> bool: return p.distance_to(land) < 1.95 or _in_band(p, land - f * 3.0, land, 1.1), 0.12)
 	_then(hit - 0.14, func() -> void: say("colossus_lunge", 0.0))
 	_then(hit, func() -> void:
