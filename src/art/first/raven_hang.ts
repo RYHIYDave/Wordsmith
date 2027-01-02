@@ -23,14 +23,14 @@ export function plumesAt(s: Sk): Plume[] {
     const a = (180 - mixn(30, deg, q.fan)) * D, d = way(Math.cos(a), Math.sin(a), 0, hF, hL), o = at3(s.hip, hF, -4.5, [0, 0, 1], (z0 - 41) * low), r = at3(o, d, out1), z = lift(r);
     out.push({ name, down, wide, up: norm(at3([0, 0, 1], d, 0.3)), line: [r, at3(r, d, long * 0.2, [0, 0, 1], -z * k[0]), at3(r, d, long * 0.55, [0, 0, 1], -z * k[1]), at3(r, d, long, [0, 0, 1], -z * k[2])] });
   };
-  ([[92, 42, 30], [74, 52, 32], [57, 59, 33], [40, 61, 33], [23, 57, 33], [6, 48, 32], [-12, 40, 30], [-30, 34, 28]] as const).forEach(([deg, long, z], i) => tail(`train${i}`, deg, long, z, 4.9, [0.5, 0.86, 0.96 - 0.02 * (i % 2)], 2, i % 2 === 1));
-  ([[84, 29], [60, 34], [36, 37], [12, 35], [-14, 29]] as const).forEach(([deg, long], i) => tail(`cover${i}`, deg, long, 38, 4.8, [0.34, 0.64, 0.86], 3, i % 2 === 0));
+  ([[88, 44, 44], [72, 54, 46], [56, 61, 47], [41, 64, 48], [26, 62, 48], [11, 54, 47], [-5, 46, 46], [-22, 38, 44]] as const).forEach(([deg, long, z], i) => tail(`train${i}`, deg, long, z, 5.6, [0.52, 0.9, 0.985], 2, i % 2 === 1));
+  ([[80, 34], [57, 40], [34, 44], [11, 41], [-12, 33]] as const).forEach(([deg, long], i) => tail(`cover${i}`, deg, long, 50, 5.4, [0.42, 0.78, 0.94], 3, i % 2 === 0));
   // HER WINGS: folded, each feather starts lower on her back than the one before and reaches farther down; open, they stand round the shoulder from high above her to straight behind
   for (const e of [1, -1] as const) {
     const k0 = e > 0 ? q.wl : q.wr, open = sm(k0), n = 9;
     for (let i = 0; i < n; i++) {
       // (folded they lie round her shoulder like a cloak, from before her arm, `w0`, to behind her back)
-      const k = i / (n - 1), w0 = e > 0 ? mixn(46, 96, open) : mixn(104, 120, open), g = mixn(w0, 172, k) * D, round = way(Math.cos(g), e * Math.sin(g), 0), at0 = add(at3(s.neck, f, Math.cos(g) * (e > 0 ? 7.6 : 6.4) - 1.6, l, e * Math.sin(g) * (e > 0 ? 12.6 : 11)), [0, 0, -3.4 - 3.5 * k]), at = add(at0, way(-1.5 * open, e * 1.5 * open, (1 - 8 * k) * open));
+      const k = i / (n - 1), w0 = e > 0 ? mixn(46, 96, open) : mixn(104, 120, open), g = mixn(w0, 172, k) * D, round = way(Math.cos(g), e * Math.sin(g), 0), at0 = add(at3(s.neck, f, Math.cos(g) * (e > 0 ? 9.2 : 6.6) - 1.6, l, e * Math.sin(g) * (e > 0 ? 14 : 11.4)), [0, 0, -3.4 - 3.5 * k]), at = add(at0, way(-1.5 * open, e * 1.5 * open, (1 - 8 * k) * open));
       const shut = norm(add(mul(round, e > 0 ? 0.24 : 0.2), way(-0.1 * k - 0.06, 0, -1))), phi = (mixn(74, -46, k) + q.wu) * D, side = norm(way(-0.62, e * 0.78, 0)), torn = norm(at3(mul(side, Math.cos(phi)), [0, 0, 1], Math.sin(phi)));
       const d = slerpish(shut, torn, open), long = mixn(Math.min(50, (at[2] - 1.5 - 3 * (i % 2)) / 0.96), 47 - 15 * Math.abs(k - 0.3), open) * (1 + 0.06 * (rnd(i, 7) - 0.5)), bow = norm(way(Math.cos(g) * 0.8 * (1 - open) - 0.5 * open, e * (0.8 * Math.sin(g) * (1 - open) - 0.2 * open), 0.6 * open)), z = norm(sub(round, mul(d, dot(round, d)))), face = slerpish(z, norm(way(0.72, -e * 0.5, 0.35)), open);
       const b = (t: number): V3 => at3(at3(at, d, long * t), bow, mixn(3.2, 7, open) * t * (1 - t) * 1.6, [0, 0, 1], open * -9 * t * t * (1 - k));
@@ -70,16 +70,20 @@ export function hangThrough(m: Through): Hang[] {
   const now = (t: number): { s: Sk; far: number } => { const n = m.loop ? Math.floor(t / span + 1e-9) : 0, u = m.loop ? t - n * span : Math.max(0, t); return { s: solve(m.pose(u)), far: gone(u) + n * lap + (!m.loop && t < 0 ? 0 : 0) }; };
   const room = (p: V3, far: number): V3 => [p[0] + far, p[1], p[2]];
   let w = now(-back), P = plumesAt(w.s).map((f) => f.line.map((p) => room(p, w.far))), V = P.map((l) => l.map((): V3 => [0, 0, 0])), g0 = gownAt(w.s), G = g0.p.map((r) => r.map((p) => room(p, w.far))), GV = G.map((r) => r.map((): V3 => [0, 0, 0]));
+  let was = w.s.q.yaw + w.s.q.twist;
   const N = Math.round((span + back) / dt), at0 = Math.round(back / dt);
   for (let i = 0; i <= N && out.length < m.frames; i++) {
     const t = -back + i * dt;
     w = now(t);
     const plumes = plumesAt(w.s), gw = gownAt(w.s), air = m.air?.(Math.max(0, t)) ?? [0, 0, 0], T = w.s.trunk, tf = norm([T[0][0], T[0][1], 0], [1, 0, 0]), tl: V3 = [-tf[1], tf[0], 0], mid: V3 = room([mixn(w.s.hip[0], w.s.neck[0], 0.6), mixn(w.s.hip[1], w.s.neck[1], 0.6), 0], w.far), gust = 1 + 0.5 * Math.sin(t * 5.2);
+    // (her wings are limbs: most of a turn of hers they go with her, the rest they are late)
+    const spun = (w.s.q.yaw + w.s.q.twist - was) * 0.8; was += spun / 0.8;
     plumes.forEach((f, n) => {
-      const a = P[n], v = V[n];
+      const a = P[n], v = V[n], o0 = a[0];
       a[0] = room(f.line[0], w.far);
+      if (f.wing && Math.abs(spun) > 1e-6) for (let k = 1; k < 4; k++) { a[k] = add(a[0], turn(sub(a[k], o0), [0, 0, 1], spun)); v[k] = turn(v[k], [0, 0, 1], spun); }
       for (let k = 1; k < 4; k++) {
-        const to = room(f.line[k], w.far), om = SOON[k] * (f.wing ? 1.25 : 1), acc = add(add(mul(sub(to, a[k]), om * om), mul(v[k], -2 * CALM * om)), mul(air, gust * (k / 3) * (0.8 + 0.4 * rnd(n, 3))));
+        const to = room(f.line[k], w.far), om = SOON[k] * (f.wing ? 1.25 + 2.2 * Math.min(1, 2 * (f.name[4] === 'L' ? w.s.q.wl : w.s.q.wr)) : 1), acc = add(add(mul(sub(to, a[k]), om * om), mul(v[k], -2 * CALM * om)), mul(air, gust * (k / 3) * (0.8 + 0.4 * rnd(n, 3))));
         v[k] = add(v[k], mul(acc, dt)); let p = add(a[k], mul(v[k], dt));
         // (as long as it is)
         const L0 = len(sub(f.line[k], f.line[k - 1])), d = sub(p, a[k - 1]); p = at3(a[k - 1], norm(d, sub(f.line[k], f.line[k - 1])), clamp(len(d), L0 * 0.97, L0 * 1.05));
@@ -106,4 +110,3 @@ export function hangThrough(m: Through): Hang[] {
 }
 /** As she holds one pose. */
 export const hangIn = (q: Pose): Hang => { const s = solve(q); return { plumes: plumesAt(s), gown: gownAt(s).p }; };
-void turn;

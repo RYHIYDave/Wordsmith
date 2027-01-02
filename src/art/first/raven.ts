@@ -35,7 +35,7 @@ function feather(c: Clay, name: string, m: number, line: readonly V3[], up: V3, 
   const n = o.steps ?? 12, mid = even(line, n), x0 = norm(sub(up, mul(norm(sub(mid[n], mid[0])), dot(up, norm(sub(mid[n], mid[0]))))), U), f = o.fold ?? 0.14;
   let X = x0;
   const fr = mid.map((_, i): [V3, V3] => { const t = norm(sub(mid[Math.min(n, i + 1)], mid[Math.max(0, i - 1)])); X = norm(sub(X, mul(t, dot(X, t))), x0); return [X, cross(t, X)]; });
-  const W = (t: number): number => wide * read([0.5, 0.8, 0.95, 1, 0.97, 0.84, 0.58, 0.06], t), at = (i: number, s: number): V3 => at3(mid[i], fr[i][1], s * W(i / n), fr[i][0], -Math.abs(s) * W(i / n) * f);
+  const W = (t: number): number => wide * read([0.55, 0.78, 0.92, 1, 1, 0.92, 0.66, 0.06], t), at = (i: number, s: number): V3 => at3(mid[i], fr[i][1], s * W(i / n), fr[i][0], -Math.abs(s) * W(i / n) * f);
   for (const s of [1, -1]) {
     const line2 = (k: number): V3[] => mid.map((_, i) => at(i, s * k)), y = fr[n >> 1][1], lit = dot(y, gleam) * s > 0;
     c.folds(name, m, s > 0 ? [line2(0), line2(1)] : [line2(1), line2(0)], { steps: n, tag: o.tag !== undefined ? o.tag + (o.halves && !lit ? 1 : 0) : (lit ? 1 : 3) + (s > 0 ? 0 : 1) });
@@ -59,11 +59,11 @@ export function build(s: Sk, view: PaintView, around: Around = {}): Clay {
   gleam = norm(add(mul(R[0], -0.75), mul(R[1], -0.65)));
   const over = norm(add(mul(R[0], -0.15), mul(R[1], -1)));
   const M = {
-    vane: c.stuff({ cold: 0.72, ramp: FEATHER, gain: 1.04, lift: 0.0, whole: 5, paint: vaned(1) }),
-    down: c.stuff({ cold: 0.72, ramp: DOWN, gain: 1.05, lift: 0.0, whole: 5, paint: vaned(0) }),
+    vane: c.stuff({ cold: 0.34, ramp: FEATHER, gain: 1.0, lift: -0.03, whole: 5, paint: vaned(1) }),
+    down: c.stuff({ cold: 0.34, ramp: DOWN, gain: 1.0, lift: -0.03, whole: 5, paint: vaned(0) }),
     plume: c.stuff({ cold: 0.4, ramp: FEATHER, gain: 1.0, lift: -0.04, whole: 3, paint: vaned(1) }),
     collar: c.stuff({ cold: 0.3, ramp: DOWN, gain: 0.7, lift: -0.1, whole: 5, most: 2 }),
-    satin: c.stuff({ reach: 9, ramp: SATIN, gain: 0.95, lift: -0.06, whole: 8, most: 5 }),
+    satin: c.stuff({ cold: 0.4, reach: 9, ramp: SATIN, gain: 1.15, lift: -0.05, whole: 8, most: 5 }),
     bone: c.stuff({ cold: 0, ramp: BONE, gain: 1.1, lift: 0.05, whole: 3, bold: 1.7, part: 0, airy: true, paint: (d) => (d.u < 0.16 ? [0, 1] : [clamp((d.u < 0.24 ? 3 : d.u < 0.36 ? 4 : 5) + (d.v > 0.6 ? 1 : d.v < 0.3 ? -2 : 0), 1, 6)]) }),
     steel: c.stuff({ cold: 0, ramp: STEEL, whole: 4, part: 0, airy: true, paint: (d) => { const by = d.tag === 30 ? 5 : d.tag === 3 ? (d.w > 0.62 ? 6 : 5) : d.tag === 2 ? 4 : d.u > 0.88 ? 5 : d.u > 0.7 ? (d.tag % 2 ? 3 : 4) : d.tag % 2 ? 2 : 3, lean = d.v > 0.62 ? 1 : d.v < 0.2 ? -1 : 0; return [clamp(by + (d.tag === 3 ? Math.min(0, lean) : lean), 1, 6)]; } }),
     helm: c.stuff({ cold: 0, ramp: HELM, gain: 0.62, lift: 0.12, whole: 4, least: 2, most: 5, rim: 1, paint: (d) => (d.tag === 9 ? [0] : 0) }),
@@ -80,7 +80,7 @@ export function build(s: Sk, view: PaintView, around: Around = {}): Clay {
   gown(c, M.satin, s, hang);
   trunk(c, M, s);
   head(c, M, s);
-  for (const p of hang.plumes) { if (around.shed && p.wing && ((Number(p.name.match(/\d+/)?.[0] ?? 0) * 7) % 10) / 10 < around.shed) continue; feather(c, p.name, p.down ? M.down : M.vane, p.line, p.up, p.wide, { fold: 0.2 }); }
+  for (const p of hang.plumes) { if (around.shed && p.wing && (/c\d/.test(p.name) ? around.shed > 0.15 : (Number(p.name.match(/\d+/)?.[0] ?? 0) * 7) % 10) / 10 < around.shed) continue; feather(c, p.name, p.down ? M.down : M.vane, p.line, p.up, p.wide, { fold: 0.2 }); }
   mantle(c, M, s);
   for (const S of ['L', 'R'] as const) {
     const a = s[S], m = { skin: M.skin, steel: M.cuff, down: M.down };

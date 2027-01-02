@@ -25,6 +25,8 @@ export const REST = {
   hem: 0, fan: 1,
   /** All of her turned over about her hips, forward (the roll, the fall). */
   over: 0,
+  /** Her scythe is told in the room, whatever she is turned over (1: it has left her hands and falls). */
+  lies: 0,
 };
 export type Pose = typeof REST;
 export type Bit = Partial<Pose>;
@@ -64,7 +66,7 @@ export function solve(q: Pose): Sk {
 function turned(k: Sk, deg: number): Sk {
   const c: V3 = [k.hip[0], k.hip[1], k.hip[2] + 8], ax: V3 = k.hips[1], v = (p: V3): V3 => turn(p, norm([ax[0], ax[1], 0]), deg), at = (p: V3): V3 => add(c, v(sub(p, c))), fr = (f: Fr): Fr => [v(f[0]), v(f[1]), v(f[2])];
   const arm = (a: Arm): Arm => ({ ...a, sh: at(a.sh), el: at(a.el), w: at(a.w), z: v(a.z), palm: v(a.palm), grip: a.grip && { at: at(a.grip.at), s: v(a.grip.s), f: v(a.grip.f), b: v(a.grip.b), w: at(a.grip.w) } }), leg = (l: Leg): Leg => ({ hip: at(l.hip), knee: at(l.knee), ankle: at(l.ankle), heel: at(l.heel), toe: at(l.toe), up: v(l.up) }), s = k.s;
-  return { ...k, hip: at(k.hip), waist: at(k.waist), chest: at(k.chest), neck: at(k.neck), head: at(k.head), hips: fr(k.hips), trunk: fr(k.trunk), face: fr(k.face), yokeL: at(k.yokeL), yokeR: at(k.yokeR), L: arm(k.L), R: arm(k.R), legL: leg(k.legL), legR: leg(k.legR), s: { at: at(s.at), way: v(s.way), side: v(s.side), flat: v(s.flat), butt: at(s.butt), joint: at(s.joint), blade: s.blade.map(at), tip: at(s.tip), fold: s.fold } };
+  return { ...k, hip: at(k.hip), waist: at(k.waist), chest: at(k.chest), neck: at(k.neck), head: at(k.head), hips: fr(k.hips), trunk: fr(k.trunk), face: fr(k.face), yokeL: at(k.yokeL), yokeR: at(k.yokeR), L: arm(k.L), R: arm(k.R), legL: leg(k.legL), legR: leg(k.legR), s: k.q.lies > 0.5 ? s : { at: at(s.at), way: v(s.way), side: v(s.side), flat: v(s.flat), butt: at(s.butt), joint: at(s.joint), blade: s.blade.map(at), tip: at(s.tip), fold: s.fold } };
 }
 function bones(q: Pose): Sk {
   const S = SPAN.spine, hip: V3 = [-1.6 + q.px, 3.2 + q.py, SPAN.hip + q.pz];
@@ -89,7 +91,7 @@ function bones(q: Pose): Sk {
     const free = at3(at3(sh0, trunk[0], L ? q.lx : q.rx, trunk[1], L ? q.ly : q.ry), trunk[2], L ? q.lz : q.rz), on = at3(s.joint, s.way, -(L ? q.ls : q.rs)), want = lerp3(free, on, sm(held));
     // (the shoulder goes with a far reach, two dots and a half at most)
     const gap = sub(want, sh0), sh = at3(sh0, norm(gap), clamp((len(gap) - 24) * 0.22, 0, 2.6));
-    const ax = norm(sub(want, sh)), p0 = norm(add(mul(trunk[1], e * 0.85), add(mul(trunk[0], -0.45), [0, 0, -0.55]))), p1 = norm(sub(p0, mul(ax, dot(p0, ax))), trunk[1]), pole = turn(p1, ax, el0 / D);
+    const ax = norm(sub(want, sh)), h0 = sm(held), p0 = norm(add(mul(trunk[1], e * mixn(0.15, 0.6, h0)), add(mul(trunk[0], mixn(-0.8, -0.25, h0)), [0, 0, mixn(-0.6, -0.8, h0)]))), p1 = norm(sub(p0, mul(ax, dot(p0, ax))), trunk[1]), pole = turn(p1, ax, el0 / D);
     if (held > 0.5) {
       let el = bent(sh, want, ARM.upper, ARM.fore + 2, pole), g = gripOn(want, s.way, el, e, [trunk[0][0] * 1.2, trunk[0][1] * 1.2, -2.2]);
       for (let i = 0; i < 6; i++) { el = bent(sh, g.w, ARM.upper, ARM.fore, pole); g = gripOn(want, s.way, el, e, [trunk[0][0] * 1.2, trunk[0][1] * 1.2, -2.2]); }
