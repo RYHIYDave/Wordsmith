@@ -32,7 +32,7 @@ OUR PICK: Arsenal, Old Favourite, To the Death; Laurel Wreath, Heckler's Ring.
 - Near: the Spiked Chain (pulls to his feet, once). The sentence says that it moves them, as the rule asks.
 
 ### 4. To the Death (the hook: the thrown weapons)
-**Your Spiked Chain ties the strongest enemy hit to you for 6 seconds: the enemy cannot leave 4m and takes 50% more damage.**
+**Your Spiked Chain ties the strongest enemy hit to you for 6 seconds: the enemy stays within 4m and takes 50% more damage.**
 - Changes: the chain: after the haul it stays on one. He too stays within the 4m, and may let go by rolling. A boss is tied as well, but walks where he likes: with a boss only the 50% counts.
 - One sees: the chain taut between his wrist and the enemy's neck, the two of them circling while the crowd roars.
 - Strong with: Duel, Answer, Third Time; Dueling, Leech. One enemy at a time, the biggest first.
@@ -88,7 +88,7 @@ OUR PICK: Arsenal, Old Favourite, To the Death; Laurel Wreath, Heckler's Ring.
 - Near: nothing.
 
 ### C. Sand Sandals (boots)
-**Your roll kicks sand at enemies within 2.5m: for 2 seconds, blinded enemies miss 50% of attacks and your hits on the blinded are stylish.**
+**Your roll kicks sand at enemies within 2.5m: for 2 seconds, blinded enemies miss 50% of attacks and your hits are stylish.**
 - Changes: the roll, at its start. Bosses miss half as often.
 - One sees: a fan of sand off his heel, and enemies clawing at their eyes.
 - Strong with: Sidestep, Showman, Open Challenge. Weak in: enemies who shoot from afar.
