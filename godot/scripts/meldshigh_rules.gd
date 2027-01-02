@@ -293,6 +293,10 @@ func cool_move(i: int, secs: float) -> void:
 		hero._whirl_cd = maxf(0.01, hero._whirl_cd - secs)
 	elif i == 2 and hero._lunge_cd > 0.0:
 		hero._lunge_cd = maxf(0.01, hero._lunge_cd - secs)
+	# (every hero but the Warrior with his sword keeps his waits in his kit, as hero.gd cool_by has it)
+	var kit = hero.kit
+	if i > 0 and kit != null and kit.charges[i] < kit.max_charges[i] and kit.cd[i] > 0.0:
+		kit.cd[i] = maxf(0.01, kit.cd[i] - secs)
 
 
 ## Thorns of move `i` laid at `at`, `r` round, cutting for `dmg` (a cut's worth twice a second), for `dur`, `more` its own.

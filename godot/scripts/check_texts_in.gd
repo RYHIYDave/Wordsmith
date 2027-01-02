@@ -83,9 +83,9 @@ func run(main, hero, d: String) -> void:
 				await _run(0.2)
 				await _moves(inv, w)
 		elif cls == "mage":
-			h.talents = ["kindling", "ball", "bittercold", "spear", "charged", "beam"]
+			h.talents = ["kindling", "ball", "bittercold", "spear", "charged", "nova"]
 			h.picks["@tap"] = "ball"
-			h.picks["@hold"] = "beam"
+			h.picks["@hold"] = "nova"
 			h.talents_changed()
 			await _run(0.2)
 			await _moves(inv, "mage_ball_beam")

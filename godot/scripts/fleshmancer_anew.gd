@@ -8,7 +8,7 @@ const DRAWN := "fleshmancer_anew"
 ## (HIS APPRENTICE, the mini fleshmancer of floors 4 and 5, painted anew behind the same switch: src/art/fleshmancer_apprentice.ts; the breach's stays as it is)
 const APPRENTICE := "minifm_anew"
 
-static var FLESH_ANEW := false
+static var FLESH_ANEW: bool = preload("res://scripts/late_flags.gd").of("fleshmancer_anew", "FLESH_ANEW", false)
 
 ## How much higher than his stand (bars_by_figure.gd FLESH) each move takes the fire on his staff, game pixels: over it go his bar and the runes of
 ## what he carries (monster.gd _head). The highest of each move's pictures, all sides.

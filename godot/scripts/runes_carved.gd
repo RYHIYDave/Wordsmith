@@ -20,11 +20,24 @@ static var _file: FileAccess
 static func _table() -> Dictionary:
 	if _L.is_empty():
 		_L = JSON.parse_string(FileAccess.get_file_as_string(DIR + "runes_carved.json"))
+		# (with it, so that no fight waits for the first sign that flares in it)
+		cells("")
 	return _L
 
 
 static func has(w: String) -> bool:
 	return _table()["at"].has(w)
+
+
+## The sign of `w` alone, in cells (sixteen rows of sixteen, "X", "o" its second light, "." nothing), for where it burns in the air and is no stone
+## (tools/runes_signs_cells.ts); [] for a word without a rune.
+static var _signs := {}
+
+
+static func cells(w: String) -> Array:
+	if _signs.is_empty():
+		_signs = JSON.parse_string(FileAccess.get_file_as_string(DIR + "signs.json"))
+	return Array(str(_signs[w]).split("/")) if _signs.has(w) else []
 
 
 static func words() -> Array:
@@ -97,19 +110,27 @@ static func stones(tex: Texture2D, put: Callable) -> Texture2D:
 		return tex
 	var ClassWords := preload("res://scripts/class_words.gd")
 	var ClassMelds := preload("res://scripts/class_melds.gd")
+	var HeroMelds := preload("res://scripts/hero_melds.gd")
 	var src: Image = tex.get_image()
 	var add: Image = (load(DIR + "runes_carved_24.png") as Texture2D).get_image()
 	for i: Image in [src, add]:
 		if i.is_compressed():
 			i.decompress()
 		i.convert(Image.FORMAT_RGBA8)
+	# (the last rows are all melds of the six words: with these held back they are not laid at all)
+	var at: Dictionary = _table()["small"]
+	var rows := 0
+	for w in at:
+		if not HeroMelds.asleep(w):
+			rows = maxi(rows, int(at[w][1]) + 1)
+	if rows * 25 < add.get_height():
+		add = add.get_region(Rect2i(0, 0, add.get_width(), rows * 25))
 	var y0 := src.get_height() + 1
 	var img := Image.create(maxi(src.get_width(), add.get_width()), y0 + add.get_height(), false, Image.FORMAT_RGBA8)
 	img.blit_rect(src, Rect2i(Vector2i.ZERO, src.get_size()), Vector2i.ZERO)
 	img.blit_rect(add, Rect2i(Vector2i.ZERO, add.get_size()), Vector2i(0, y0))
-	var at: Dictionary = _table()["small"]
 	for w in at:
-		if (ClassWords.T()["words"].has(w) and not ClassWords.on()) or (ClassMelds.T()["words"].has(w) and not ClassMelds.on()):
+		if (ClassWords.T()["words"].has(w) and not ClassWords.on()) or (ClassMelds.T()["words"].has(w) and not ClassMelds.on()) or HeroMelds.asleep(w):
 			continue
 		put.call(w, Rect2(float(at[w][0]) * 25.0, float(at[w][1]) * 25.0 + y0, 24.0, 24.0))
 	return ImageTexture.create_from_image(img)

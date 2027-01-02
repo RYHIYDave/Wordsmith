@@ -115,9 +115,9 @@ static func lay_problem(laid: Array, w: String, where: String) -> String:
 	var mine := parts_of(w)
 	for o in laid:
 		if o == w or parts_of(o).any(func(p): return mine.has(p)):
-			return "Already on it"
+			return "A rune with the same effect is already burning"
 	if not elements_of(w).is_empty() and laid.any(func(o): return not elements_of(o).is_empty()):
-		return "One element per %s" % where
+		return "Only one elemental rune per %s" % where
 	return ""
 
 
@@ -146,6 +146,9 @@ static func rank_of_element(words: Array, el: String) -> float:
 
 ## (foeText) A melded or ranked word's page ON A DUNGEON.
 static func page(w: String) -> String:
+	# (THE MELDS OF THE SIX WORDS AND FINISHER: both their words' lines)
+	if Words.word(w).has("heroMeld"):
+		return str(Words.word(w)["monsterText"])
 	return str(D().get("page", {}).get(w, ""))
 
 

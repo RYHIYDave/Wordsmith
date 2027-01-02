@@ -19,7 +19,7 @@ static var DRAWN := "gqueen_anew"
 const SCENE := "gqueen_anew_entrance"
 const LISTS := "res://assets/monsters/%s_lists.json"
 
-static var GQUEEN_ANEW := false
+static var GQUEEN_ANEW: bool = preload("res://scripts/late_flags.gd").of("gqueen_anew", "GQUEEN_ANEW", false)
 
 ## The top of her as she stands, game pixels from the floor: over it go her bar and the runes of what she carries (monster.gd _head).
 const TOP := 65.0

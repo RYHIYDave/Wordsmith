@@ -517,7 +517,7 @@ func _arms() -> void:
 	var crouch_pic: Array = kit.picture(0)
 	await _run(0.6)
 	_line(stayed and crouch_pic[0] == 123 and kit.move.is_empty() and h.world.distance_to(from) > 3.5 and m.life < m.max_life and kit.land_t >= 0.0,
-		"Leaping Chop: he crouches where he stands first (%s, picture %s), then leaps %.1f tiles, and the axe brought down before him strikes the one there (%s)" % [stayed, crouch_pic, h.world.distance_to(from), m.life < m.max_life])
+		"Axefall: he crouches where he stands first (%s, picture %s), then leaps %.1f tiles, and the axe brought down before him strikes the one there (%s)" % [stayed, crouch_pic, h.world.distance_to(from), m.life < m.max_life])
 	# RED MIST, HEADLONG: a kill, faster, and Leaping Chop ready again
 	_take(["battleaxe", "rend", "redmist", "headlong"])
 	kit = h.kit
@@ -530,7 +530,7 @@ func _arms() -> void:
 	h.killed(m)
 	h.killed(m)
 	_line(kit.charges[2] == 1 and kit.cd[2] == 0.0 and h.red_mist == 2 and absf(h.frenzy_pace() - pace0 * 1.16) < 0.001,
-		"Red Mist: two kills, %d stacks, his swings %.0f%% faster; Headlong: Leaping Chop ready again at once (%d)" % [h.red_mist, (h.frenzy_pace() / pace0 - 1.0) * 100.0, kit.charges[2]])
+		"Red Mist: two kills, %d stacks, his swings %.0f%% faster; Headlong: Axefall ready again at once (%d)" % [h.red_mist, (h.frenzy_pace() / pace0 - 1.0) * 100.0, kit.charges[2]])
 	h.red_mist_t = 0.0
 	# THE WARHAMMER PICKED
 	_take(["warhammer"])
@@ -1343,26 +1343,16 @@ func _learn() -> void:
 	await _snap("mage_spear")
 	await _run(0.3)
 	_line(h.loadout.id(0) == "spear" and two[0].life < lives[0] and two[1].life < lives[1], "Spear: a crystal lance through both in its line (%s, %s)" % [two[0].life < lives[0], two[1].life < lives[1]])
-	# BEAM: only held; while held it burns along its line, she is drawn holding it; let go, its wait begins
-	_take(["charged", "beam"])
+	# NOVA: on her hold, a ring round her
+	_take(["charged", "nova"])
 	var hold0: Array = h.move_choices(1)
 	h.change_move(1)
-	var m = _foes([[3.0, 0.0]], true)[0]
+	var m = _foes([[2.0, 0.0]], true)[0]
 	var life0: float = m.life
 	kit.charges[1] = 1
-	kit.hold_auto = true
 	kit._use_skill(1, h.world + h.face * 4.0)
 	await _run(0.6)
-	var held: bool = not kit.channel.is_empty() and not look.held.is_empty() and kit.picture(0)[0] == 41
-	await _snap("mage_beam")
-	kit.hold_auto = false
-	await _run(0.1)
-	var waited := 0
-	while not kit.channel.is_empty() and waited < 30:
-		await M.get_tree().process_frame
-		waited += 1
-	_line(hold0 == ["orb", "beam"] and h.loadout.id(1) == "beam" and held and m.life < life0 and kit.channel.is_empty() and kit.cd[1] > 0.0,
-		"Beam: on her hold (%s), held it burns along its line (%s), the one in it struck (%s); let go, it ends and its wait begins (%.1f s)" % [hold0, held, m.life < life0, kit.cd[1]])
+	_line(hold0 == ["orb", "nova"] and h.loadout.id(1) == "nova" and m.life < life0 and kit.cd[1] > 0.0, "Nova: on her hold (%s), the one 2 tiles off struck (%s), its wait begun (%.1f s)" % [hold0, m.life < life0, kit.cd[1]])
 	h.picks = {}
 	_take([])
 	# THE RANGER
@@ -1406,15 +1396,19 @@ func _learn() -> void:
 	await _run(0.5)
 	_line(h.loadout.id(1) == "snipe" and not mid.is_empty() and float(mid["power"]) > 0.5 and float(mid["power"]) < 1.0 and not full.is_empty() and float(full["power"]) == 1.0 and k == 1.0 and m.life < life0 and m.world.distance_to(h.world) > was.distance_to(h.world) + 0.3,
 		"Snipe: his Volley's place; drawn %.0f%% at 1.2 s, full at 2 s; let go, the arrow at its fullest (%.1f) struck and knocked back (%.1f tiles to %.1f)" % [float(mid.get("power", 0.0)) * 100.0, k, was.distance_to(h.world), m.world.distance_to(h.world)])
-	# RALLY: with Snipe too, his Volley's place is his pick of the two; his call lasts five seconds
-	_take(["splitshot", "snipe", "windrunner", "rally"])
+	# SCATTERSHOT: with Snipe too, his Volley's place is his pick of the two; nine arrows at once
+	_take(["splitshot", "snipe", "windrunner", "runstart", "scattershot"])
 	var holds: Array = h.move_choices(1)
 	h.change_move(1)
 	kit.charges[1] = 1
 	kit._use_skill(1, h.world + h.face)
-	await _run(0.45)
-	await _snap("ranger_rally")
-	_line(holds == ["snipe", "rally"] and h.loadout.id(1) == "rally" and not kit.rally_now().is_empty(), "Rally: with Snipe, his pick of the two (%s); called, it lasts %.1f s more" % [holds, float(kit.rally_now().get("left", 0.0))])
+	var sent := 0
+	for k2 in 24:
+		await _run(0.03)
+		sent = maxi(sent, kit.shots.size())
+		if kit.shots.size() > 0 and k2 % 2 == 0:
+			await _snap("ranger_scattershot")
+	_line(holds == ["snipe", "scattershot"] and h.loadout.id(1) == "scattershot" and sent == 9, "Scattershot: with Snipe, his pick of the two (%s); %d arrows" % [holds, sent])
 	# VENOM: a poisoned enemy that dies bursts in a cloud of its poison
 	_take(["keeneye", "venom"])
 	m = _foes([[2.0, 0.0]])[0]

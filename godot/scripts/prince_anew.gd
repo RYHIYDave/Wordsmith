@@ -10,9 +10,9 @@ const ENTRANCE := "prince_anew_entrance"
 const ENTRANCE_FIGHT := "prince_fight_entrance"
 const DIR := "res://assets/monsters/"
 
-static var PRINCE_ANEW := false
+static var PRINCE_ANEW: bool = preload("res://scripts/late_flags.gd").of("prince_anew", "PRINCE_ANEW", false)
 ## HIS NEW FIGHT (act3/prince_fight.gd: another figure, other rules), off: `--princefight=1`; needs PRINCE_ANEW.
-static var PRINCE_FIGHT := false
+static var PRINCE_FIGHT: bool = preload("res://scripts/late_flags.gd").of("prince_anew", "PRINCE_FIGHT", false)
 const Fight := preload("res://scripts/prince_fight_show.gd")
 ## (whether his own room is lit by its windows now)
 static var hall_on := false

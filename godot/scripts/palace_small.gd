@@ -9,7 +9,7 @@
 ##   THE FALLEN: come to rest, a tone darker and colder, then two.
 extends RefCounted
 
-static var PALACE_SMALL_ANEW := false
+static var PALACE_SMALL_ANEW: bool = preload("res://scripts/late_flags.gd").of("palace_small", "PALACE_SMALL_ANEW", false)
 const Ink := preload("res://scripts/dunefolk/ink.gd")
 const DIR := "res://assets/palace_small"
 ## (the game's figure -> whom it is painted as; more than one: dealt out)

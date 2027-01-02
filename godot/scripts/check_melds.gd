@@ -814,7 +814,7 @@ func _page(dir: String) -> void:
 	var before: String = M.town.prompt[0]
 	await M._key(KEY_E)
 	await M._wait(0.3)
-	_line(before == "E: Wordsmith" and inv.visible and inv.wsmith == "trade" and loot.meld != "open" and loot.meld_problem("fire", "frost") == "He needs the MELDSTONE to meld",
+	_line(before == "E: Wordsmith" and inv.visible and inv.wsmith == "trade" and loot.meld != "open" and loot.meld_problem("fire", "frost") == "The wordsmith needs the MELDSTONE to meld words",
 		"before the Meldstone: his prompt '%s', used: his half on its trade page (%s), no MELD tab; melding refused: %s" % [before, inv.wsmith, loot.meld_problem("fire", "frost")])
 	if inv.visible:
 		inv.toggle()
@@ -880,7 +880,7 @@ func _page(dir: String) -> void:
 	said["a third"] = inv._ws_problem("poison")
 	await M._wait(0.2)
 	await M._snap(dir + "/m05_volatile_and_power.png")
-	_line(said["scald"] == "A melded word melds no further" and said["power2"] == "Rank II is the top, for now" and said["leech"] == ("" if M52ON.call() else "Only damage words and Volatile meld") and said["lightning"] == "No spare word" and said["volatile twice"] == ("" if M52ON.call() else "Volatile melds with a damage word") and said["a third"] == "Both hollows are full",
+	_line(said["scald"] == "A melded word cannot be melded again" and said["power2"] == "Rank II is the highest rank for now" and said["leech"] == ("" if M52ON.call() else "Only damage words and Volatile meld") and said["lightning"] == "You have no spare rune of the word LIGHTNING" and said["volatile twice"] == ("" if M52ON.call() else "Volatile melds only with a damage word") and said["a third"] == "The Meldstone already holds two words",
 		"refused in the game's words: %s" % str(said))
 	inv._press("ws_meld", null)
 	await M._wait(0.3)
@@ -927,7 +927,7 @@ func _page(dir: String) -> void:
 	await M._snap(dir + "/m09_scald_on_strike.png")
 	_line(h.loadout.slots(0, "front")[0] == "scald" and named == "Scald Strike" and int(loot.words.get("scald", 0)) == 0 and h.loadout.r(0)["meld"] == "scald",
 		"SCALD set in front of his Strike: '%s' (it does the work of FLAME and FROST: %s); a ranked word beside it refused: '%s'" % [named, str(h.loadout.wfronts(0)), two])
-	_line(two == "One damage word per side", "a melded word with a damage word in it takes its side's one damage-word place: POWER II beside SCALD, '%s'" % two)
+	_line(two == "Each side of an attack holds one damage word at most", "a melded word with a damage word in it takes its side's one damage-word place: POWER II beside SCALD, '%s'" % two)
 	# --- a melded word burned into gear, as the game makes it there; known on its page from then on
 	var w0 = loot.gear["mainhand"]
 	var opts: Array = loot.burn_options("demolition", w0)

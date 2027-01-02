@@ -7,14 +7,10 @@ extends RefCounted
 ## (his order, 26 Dec 2026: “red-orange-green-yellow-blue-purple”)
 const ORDER := ["str", "str dex", "dex", "dex int", "int", "str int"]
 const COLOR := {"str dex": Color("#f08a30"), "dex int": Color("#f2dc4a"), "str int": Color("#b478f8")}
-## (THE DEMON stands in the strength and intelligence seat, beside the Cleric: his numbers still say strength alone)
-const SEAT := {"demon": "str int"}
 
 
 ## The attributes the hero `c` has most of, by his card's numbers.
 static func of(K: Dictionary, c: String) -> String:
-	if SEAT.has(c):
-		return SEAT[c]
 	var A: Dictionary = K["classes"][c]["attrs"]
 	var most := maxi(int(A["str"]), maxi(int(A["dex"]), int(A["int"])))
 	return " ".join(["str", "dex", "int"].filter(func(a): return int(A[a]) == most))

@@ -10,7 +10,7 @@
 ##   THEIR SHEETS ARE NUMBERS, one byte a dot, the colours beside them (dunefolk/ink.gd).
 extends RefCounted
 
-static var CITY_SMALL_ANEW := false
+static var CITY_SMALL_ANEW: bool = preload("res://scripts/late_flags.gd").of("city_small", "CITY_SMALL_ANEW", false)
 const Ink := preload("res://scripts/dunefolk/ink.gd")
 const Iso := preload("res://scripts/iso.gd")
 const DIR := "res://assets/city_small"

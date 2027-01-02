@@ -237,6 +237,8 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if reach_rings != null and is_instance_valid(reach_rings):
+		reach_rings.queue_free()
 	for n in _con_nodes.values():
 		if is_instance_valid(n):
 			n.queue_free()
@@ -427,6 +429,14 @@ func on_event(e: Dictionary, _fx) -> void:
 			var fxz = kit.h.fx if kit != null else null
 			if L.same() and fxz != null and is_instance_valid(fxz):
 				var from := Vector2(float(e["x"]), float(e["y"]))
+				# (without a word of lightning on the Golem they are his own, in his cyan, from his coil to the body)
+				if not "lightning" in kit.h.loadout.wfronts(1) and not "lightning" in kit.h.loadout.wbehinds(1):
+					var a_: Vector2 = Iso.to_screen(from.x, from.y) + Vector2(0.0, -52.0)
+					for o in e["to"]:
+						var b_: Vector2 = Iso.to_screen(float(o["x"]), float(o["y"])) + Vector2(0.0, -26.0)
+						fxz.kit.pile("hell").bolt(a_, b_, 1.0, 0.2)
+						a_ = b_
+					return
 				for o in e["to"]:
 					fxz.ground_bolt(from.x, from.y, float(o["x"]), float(o["y"]))
 					from = Vector2(float(o["x"]), float(o["y"]))
@@ -448,8 +458,26 @@ func on_event(e: Dictionary, _fx) -> void:
 			thuds.append({"x": e["x"], "y": e["y"], "t": 0.0})
 
 
+## (how far each of her turrets shoots, on the ground: range_rings.gd; not one on her Golem, nor one bolted on another: the lowest shoots for its tower)
+const RangeRings := preload("res://scripts/range_rings.gd")
+var reach_rings = null
+
+
+func _reach() -> void:
+	if kit == null or not is_instance_valid(kit.h) or not TK.TINK_TURRETS:
+		return
+	if reach_rings == null or not is_instance_valid(reach_rings):
+		reach_rings = RangeRings.lay(self, kit)
+	var up: Array = []
+	for c in kit.contraptions:
+		if float(c["broke"]) < 0.0 and float(c["t"]) >= 14.0 / 30.0 and rl.Rigs.grounded(c):
+			up.append([c["id"], Vector2(c["x"], c["y"]), kit.turret_reach(c), float(c["t"]) - 14.0 / 30.0])
+	reach_rings.turrets(up)
+
+
 func _process(dt: float) -> void:
 	_t += dt
+	_reach()
 	if ro != null:
 		ro.step(dt)
 	if kit != null and lively():

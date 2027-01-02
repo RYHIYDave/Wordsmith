@@ -72,7 +72,7 @@ func _title():
 
 func _flags_on() -> Array:
 	return [M.OneRun.on(), M.DemonHero.on(), preload("res://scripts/heroes/tinkerer_turrets.gd").TINK_TURRETS, preload("res://scripts/cards_true.gd").CARDS_TRUE,
-		preload("res://scripts/talents_true.gd").TALENTS_TRUE, preload("res://scripts/warrior_anew.gd").ON, M.Hero.RANGER_ANEW, preload("res://scripts/companions.gd").COMPANIONS_ANEW, M.BakedHero.MAGE_ANEW, M.Hero.HERO_GLOW_BEHIND, M.Horde.HORDES,
+		preload("res://scripts/talents_true.gd").TALENTS_TRUE, preload("res://scripts/warrior_anew.gd").ON, M.Hero.RANGER_ANEW, M.BakedHero.MAGE_ANEW, M.Hero.HERO_GLOW_BEHIND, M.Horde.HORDES,
 		preload("res://scripts/warrior_moves.gd").ON, preload("res://scripts/painted_moves.gd").ON, M.BakedHero.BRAWLER_ANEW, preload("res://scripts/heroes/tinkerer_anew.gd").ON, preload("res://scripts/swipe_true.gd").ON,
 		preload("res://scripts/attack_kit.gd").ON, preload("res://scripts/aimed.gd").SWIPE_HOLD_ALL, preload("res://scripts/hero_edge.gd").ON, preload("res://scripts/sfx.gd").CROWD_BLOWS, preload("res://scripts/heroes/six.gd").HEROES6,
 		preload("res://scripts/places_anew.gd").ON.size() == 21, preload("res://scripts/town_anew.gd").TOWN_ANEW, preload("res://scripts/things_anew.gd").THINGS_ANEW, preload("res://scripts/anew.gd").NEW_FIGHTS, preload("res://scripts/city_small.gd").CITY_SMALL_ANEW, preload("res://scripts/items_anew.gd").ON, preload("res://scripts/slate.gd").ON]
@@ -229,7 +229,7 @@ func _s_test() -> void:
 			M._mini._press("onelife")
 			await _go(0.4)
 		var f: int = M.way_down()
-		_line(await _down(f), "down to floor %d%s" % [f, ": Level %d, through the wheel" % M.PortalRun.level(M) if M.PortalRun.on() else ""])
+		_line(await _down(f), "down to floor %d%s" % [f, ": Floor %d, through the wheel" % M.PortalRun.level(M) if M.PortalRun.on() else ""])
 		await _fight(3.0)
 		_line(await _falls() and await _asked(), "he falls, the question")
 		await _go(1.2)
@@ -434,14 +434,14 @@ func _thumb_to(at: Callable, secs: float, until: Callable) -> bool:
 	return there
 
 
-## The talk that is up, touched through: how many touches; all its lines or not.
+## The talk that is up, touched through, a question at its end by its first button: how many touches; all its lines or not.
 func _touched_through() -> Array:
 	var P = M.talk
 	var many: int = P.lines.size()
 	var k := 0
 	await _go(0.5)
 	while M.talk_up() and k < many + 2:
-		await _tap((P._on as Rect2).get_center() + P.position if k % 2 == 0 else M.get_viewport().get_visible_rect().size * Vector2(0.5, 0.35))
+		await _tap((P._on as Rect2).get_center() + P.position if k % 2 == 0 or P._asks() else M.get_viewport().get_visible_rect().size * Vector2(0.5, 0.35))
 		k += 1
 		await _go(0.3)
 	return [not M.talk_up() and k == many, k, many]

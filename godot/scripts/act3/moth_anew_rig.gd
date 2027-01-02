@@ -56,7 +56,7 @@ const RAMPS := [
 const FIRE := ["#2a0d18", "#5a1c1c", "#93391f", "#c9662a", "#ef9a3e", "#ffca6c", "#fff0b8"]
 
 ## FOR A PHONE THAT CANNOT: half her tufts, each half as broad again, and drawn 15 times a second in place of 30 (`--mothlight=1`; moth_anew.gd `EVERY`).
-static var LIGHT := false
+static var LIGHT: bool = preload("res://scripts/late_flags.gd").of("act3/moth_anew_rig", "LIGHT", false)
 
 static var _mesh: ArrayMesh = null
 static var _inks: Texture2D = null

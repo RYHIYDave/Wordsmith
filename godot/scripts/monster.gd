@@ -40,7 +40,6 @@ const Ink := preload("res://scripts/ink.gd")
 const FreePlace := preload("res://scripts/free_place.gd")
 
 const _Brute2F := preload("res://scripts/act1/brute2.gd")
-const WolfFight := preload("res://scripts/act1/wolf_fight.gd")
 const _Warden2F := preload("res://scripts/act1/warden2.gd")
 const Melds52T := preload("res://scripts/melds52.gd")
 const SceneSafe := preload("res://scripts/scene_safe.gd")
@@ -51,7 +50,6 @@ const FoeHigh := preload("res://scripts/foe_meldshigh.gd")
 const HideClip := preload("res://scripts/hide_clip.gd")
 ## (THE BOSSES PAINTED AGAIN, and every picture whose dots are places in a list of colours: one table: anew.gd)
 const EyeAnew := preload("res://scripts/act1/eye_anew.gd")
-const EyeFeast := preload("res://scripts/act1/eye_feast.gd")
 const Anew := preload("res://scripts/anew.gd")
 const Voices := preload("res://scripts/boss_voices.gd")
 const Stags := preload("res://scripts/stag_anew.gd")
@@ -80,7 +78,6 @@ const ReapRules := preload("res://scripts/meldsreap_rules.gd")
 const PrizeCarry := preload("res://scripts/prize_carry.gd")
 const Headsman := preload("res://scripts/headsman.gd")
 const HeadsmanAnew := preload("res://scripts/headsman_anew.gd")
-const HeadsmanFight := preload("res://scripts/headsman_fight.gd")
 const Amalgam := preload("res://scripts/amalgam.gd")
 const Chained := preload("res://scripts/chained.gd")
 const ChainedRare := preload("res://scripts/chained_rare.gd")
@@ -103,6 +100,8 @@ const TurnkeyNew := preload("res://scripts/turnkey_anew.gd")
 ## THE BOSSES THAT FIGHT BY THEIR OWN RULES (game/bosses.ts BossRules), each a script of its own with `step(m, dt, hero)`, handed
 ## the monster every frame it is awake in place of the common rules below (and `died(m)`, if it has one, as it falls): by kind.
 const CensorAnew := preload("res://scripts/censor_anew.gd")
+## A PATH IN PLACE OF A SCRIPT (memory, 2 Jan 2027): taken in as the first of that kind is laid, not as the app starts (`rules_of`; fetched on the way through
+## the portal: portal_ahead.gd _make_folk). A new kind: its path here, never `preload`.
 const BOSS_AI := {
 	"headsman": Headsman,
 	"amalgam": Amalgam, "mite": Amalgam.Mite, "beast": Amalgam.Beast,
@@ -113,81 +112,89 @@ const BOSS_AI := {
 	"keyblade": Keybearers.Knife,
 	"keyflame": Keybearers.Flame,
 	# (THE COMMON MONSTERS OF FLOORS 6 TO 8, each by its kind's own rules: game/act1_rules/; scripts/act1/)
-	"qgolem": preload("res://scripts/act1/qgolem.gd"), "rubbling": preload("res://scripts/act1/rubbling.gd"),
-	"firepot": preload("res://scripts/act1/firepot.gd"), "chanter": preload("res://scripts/act1/chanter.gd"),
-	"vulture": preload("res://scripts/act1/vulture.gd"), "crawler": preload("res://scripts/act1/crawler.gd"),
-	"devil": preload("res://scripts/act1/devil.gd"), "scorpion": preload("res://scripts/act1/scorpion.gd"),
+	"qgolem": "res://scripts/act1/qgolem.gd", "rubbling": "res://scripts/act1/rubbling.gd",
+	"firepot": "res://scripts/act1/firepot.gd", "chanter": "res://scripts/act1/chanter.gd",
+	"vulture": "res://scripts/act1/vulture.gd", "crawler": "res://scripts/act1/crawler.gd",
+	"devil": "res://scripts/act1/devil.gd", "scorpion": "res://scripts/act1/scorpion.gd",
 	# (THE COMMON MONSTERS OF FLOORS 9 AND 10, and floor 9's two side bosses: game/act1_rules/; scripts/act1/)
-	"wolf": preload("res://scripts/act1/wolf.gd"), "deer": preload("res://scripts/act1/deer.gd"),
-	"leech": preload("res://scripts/act1/leech.gd"), "spawn": preload("res://scripts/act1/spawn.gd"),
-	"drowned": preload("res://scripts/act1/drowned.gd"),
-	"warchief": preload("res://scripts/act1/warchief.gd"), "mistwolf": preload("res://scripts/act1/mistwolf.gd"),
+	"wolf": "res://scripts/act1/wolf.gd", "deer": "res://scripts/act1/deer.gd",
+	"leech": "res://scripts/act1/leech.gd", "spawn": "res://scripts/act1/spawn.gd",
+	"drowned": "res://scripts/act1/drowned.gd",
+	"warchief": "res://scripts/act1/warchief.gd", "mistwolf": "res://scripts/act1/mistwolf.gd",
 	# (THE RIFT'S GUARDIAN: rift_play.gd, behind rift.gd RIFT, off)
-	"winterwolf": preload("res://scripts/rift_wolf.gd"),
+	"winterwolf": "res://scripts/rift_wolf.gd",
 	# (THE QUARRY'S FOREMAN, the carvers' floor's champion, his own fight: act1/foreman.gd, behind its switch FOREMAN, off)
-	"foreman": preload("res://scripts/act1/foreman.gd"),
+	"foreman": "res://scripts/act1/foreman.gd",
 	# (THE BOSSES OF FLOORS 8 AND 9, each by his own rules: game/act1_rules/cantor.ts, stag.ts; scripts/act1/)
-	"cantor": preload("res://scripts/act1/cantor.gd"), "stag": preload("res://scripts/act1/stag.gd"),
+	"cantor": "res://scripts/act1/cantor.gd", "stag": "res://scripts/act1/stag.gd",
 	# (THE BOSSES OF FLOORS 6 AND 7, each by its own rules: game/act1_rules/unfinished.ts, queen.ts)
-	"unfinished": preload("res://scripts/act1/unfinished.gd"), "queen": preload("res://scripts/act1/queen.gd"),
+	"unfinished": "res://scripts/act1/unfinished.gd", "queen": "res://scripts/act1/queen.gd",
 	# (FLOOR 10'S BOSS, THE SWAMP COLOSSUS, and his tentacles, of his kind: game/act1_rules/colossus.ts; scripts/act1/colossus.gd)
-	"eye": preload("res://scripts/act1/colossus.gd"),
+	"eye": "res://scripts/act1/colossus.gd",
 	# (THE CITY'S COMMON MONSTERS, floors 11 to 15, each by its kind's own rules: game/act1_rules/; scripts/act2/)
-	"hushed": preload("res://scripts/act2/hushed.gd"), "hound": preload("res://scripts/act2/hound.gd"),
-	"scribe": preload("res://scripts/act2/scribe.gd"), "watch": preload("res://scripts/act2/watch.gd"),
+	"hushed": "res://scripts/act2/hushed.gd", "hound": "res://scripts/act2/hound.gd",
+	"scribe": "res://scripts/act2/scribe.gd", "watch": "res://scripts/act2/watch.gd",
 	# (THE CITY'S BOSSES: floor 11's, the Crier)
-	"crier": preload("res://scripts/act2/crier.gd"),
+	"crier": "res://scripts/act2/crier.gd",
 	# (floor 12's: the plague rats, the dredgers, and its boss, the Rat King)
-	"rat": preload("res://scripts/act2/rat.gd"), "dredger": preload("res://scripts/act2/dredger.gd"), "ratking": preload("res://scripts/act2/ratking.gd"),
+	"rat": "res://scripts/act2/rat.gd", "dredger": "res://scripts/act2/dredger.gd", "ratking": "res://scripts/act2/ratking.gd",
 	# (floor 13's: the fieldhands, the carters, and its double boss, the Scraper and the Quill)
-	"fieldhand": preload("res://scripts/act2/fieldhand.gd"), "carter": preload("res://scripts/act2/carter.gd"),
-	"scraper": preload("res://scripts/act2/scraper.gd"), "quill": preload("res://scripts/act2/quill.gd"),
+	"fieldhand": "res://scripts/act2/fieldhand.gd", "carter": "res://scripts/act2/carter.gd",
+	"scraper": "res://scripts/act2/scraper.gd", "quill": "res://scripts/act2/quill.gd",
 	# (floor 14's: the patients, the orderlies, and its boss, the Physician)
-	"patient": preload("res://scripts/act2/patient.gd"), "orderly": preload("res://scripts/act2/orderly.gd"),
-	"physician": preload("res://scripts/act2/physician.gd"),
+	"patient": "res://scripts/act2/patient.gd", "orderly": "res://scripts/act2/orderly.gd",
+	"physician": "res://scripts/act2/physician.gd",
 	# (floor 15's: the inklings, the bookwardens, and its boss, the Censor)
-	"inkling": preload("res://scripts/act2/inkling.gd"), "bookwarden": preload("res://scripts/act2/bookwarden.gd"),
-	"censor": preload("res://scripts/act2/censor.gd"),
+	"inkling": "res://scripts/act2/inkling.gd", "bookwarden": "res://scripts/act2/bookwarden.gd",
+	"censor": "res://scripts/act2/censor.gd",
 	# (THE HIGH CITY, floors 16 to 20, each by its kind's own rules: game/act1_rules/; scripts/act3/. Floor 16's: the swans, the
 	# gardeners, the grooms, the palace guard)
-	"swan": preload("res://scripts/act3/swan.gd"), "gardener": preload("res://scripts/act3/gardener.gd"),
-	"groom": preload("res://scripts/act3/groom.gd"), "pguard": preload("res://scripts/act3/pguard.gd"),
+	"swan": "res://scripts/act3/swan.gd", "gardener": "res://scripts/act3/gardener.gd",
+	"groom": "res://scripts/act3/groom.gd", "pguard": "res://scripts/act3/pguard.gd",
 	# (and its boss, the Princess)
-	"princess": preload("res://scripts/act3/princess.gd"), "pswan": preload("res://scripts/act3/pswan.gd"),
+	"princess": "res://scripts/act3/princess.gd", "pswan": "res://scripts/act3/pswan.gd",
 	# (floor 17's: the masked dancers, the footmen, the Silent Order (floors 19 and 20 theirs too), and the Prince)
-	"dancer": preload("res://scripts/act3/dancer.gd"), "footman": preload("res://scripts/act3/footman.gd"),
-	"order": preload("res://scripts/act3/order.gd"), "prince": preload("res://scripts/act3/prince.gd"),
+	"dancer": "res://scripts/act3/dancer.gd", "footman": "res://scripts/act3/footman.gd",
+	"order": "res://scripts/act3/order.gd", "prince": "res://scripts/act3/prince.gd",
 	# (floor 18's: the ladies-in-waiting, your reflections, the queen's guard, and the Queen)
-	"lady": preload("res://scripts/act3/lady.gd"), "reflection": preload("res://scripts/act3/reflection.gd"),
-	"qguard": preload("res://scripts/act3/qguard.gd"), "gqueen": preload("res://scripts/act3/gqueen.gd"),
+	"lady": "res://scripts/act3/lady.gd", "reflection": "res://scripts/act3/reflection.gd",
+	"qguard": "res://scripts/act3/qguard.gd", "gqueen": "res://scripts/act3/gqueen.gd",
 	# (floor 19's: the crossbowmen on the walls, the king's knights; the Order's armed last are the Order's)
-	"xbow": preload("res://scripts/act3/xbow.gd"), "kknight": preload("res://scripts/act3/kknight.gd"),
+	"xbow": "res://scripts/act3/xbow.gd", "kknight": "res://scripts/act3/kknight.gd",
 	# (and its boss, the King)
-	"gking": preload("res://scripts/act3/gking.gd"),
+	"gking": "res://scripts/act3/gking.gd",
 	# (floor 20's: the Hush in its own shapes)
-	"hshape": preload("res://scripts/act3/hshape.gd"), "rshadow": preload("res://scripts/act3/rshadow.gd"),
-	"rshade": preload("res://scripts/act3/rshade.gd"), "moth": preload("res://scripts/act3/moth.gd"),
+	"hshape": "res://scripts/act3/hshape.gd", "rshadow": "res://scripts/act3/rshadow.gd",
+	"rshade": "res://scripts/act3/rshade.gd", "moth": "res://scripts/act3/moth.gd",
 	# (endless mode's final boss, at the bottom of the shaft: act3/wsboss.gd)
-	"wsboss": preload("res://scripts/act3/wsboss.gd"),
+	"wsboss": "res://scripts/act3/wsboss.gd",
 	# (FLOOR 2'S WALL CLIMBERS, over the castle's outer wall into its courtyards: climber.gd; laid by climbers.gd behind main.gd
 	# WALL_CLIMBERS, off)
-	"climber": preload("res://scripts/climber.gd"),
+	"climber": "res://scripts/climber.gd",
 	# (THE OPEN DUNES' SIX, the desert's first floor, behind its switch, off: dunefolk/folk.gd)
-	"dune_jackal": preload("res://scripts/dunefolk/jackal.gd"), "dune_devil": preload("res://scripts/dunefolk/devil.gd"),
-	"dune_grub": preload("res://scripts/dunefolk/grub.gd"), "dune_raider": preload("res://scripts/dunefolk/raider.gd"),
-	"dune_archer": preload("res://scripts/dunefolk/archer.gd"), "dune_giant": preload("res://scripts/dunefolk/giant.gd"),
+	"dune_jackal": "res://scripts/dunefolk/jackal.gd", "dune_devil": "res://scripts/dunefolk/devil.gd",
+	"dune_grub": "res://scripts/dunefolk/grub.gd", "dune_raider": "res://scripts/dunefolk/raider.gd",
+	"dune_archer": "res://scripts/dunefolk/archer.gd", "dune_giant": "res://scripts/dunefolk/giant.gd",
 	# (the slot canyon's four: canyonfolk/)
-	"canyon_bat": preload("res://scripts/canyonfolk/bat.gd"), "canyon_vulture": preload("res://scripts/canyonfolk/vulture.gd"),
-	"canyon_snake": preload("res://scripts/canyonfolk/snake.gd"), "canyon_golem": preload("res://scripts/canyonfolk/golem.gd"),
+	"canyon_bat": "res://scripts/canyonfolk/bat.gd", "canyon_vulture": "res://scripts/canyonfolk/vulture.gd",
+	"canyon_snake": "res://scripts/canyonfolk/snake.gd", "canyon_golem": "res://scripts/canyonfolk/golem.gd",
 	# (THE BROKEN TUSK'S, behind the trolls' jungle's switch, off: junglefolk/folk.gd; its finbacks are a crowd's: horde.gd one)
-	"jungle_monkey": preload("res://scripts/junglefolk/monkey.gd"), "jungle_hunter": preload("res://scripts/junglefolk/hunter.gd"), "jungle_turtle": preload("res://scripts/junglefolk/turtle.gd"),
+	"jungle_monkey": "res://scripts/junglefolk/monkey.gd", "jungle_hunter": "res://scripts/junglefolk/hunter.gd", "jungle_turtle": "res://scripts/junglefolk/turtle.gd",
 	# (THE LAST MOORING'S FOUR, behind the shore's switch, off: shorefolk/folk.gd)
-	"shore_eel": preload("res://scripts/shorefolk/eel.gd"), "shore_gull": preload("res://scripts/shorefolk/gull.gd"),
-	"shore_figurehead": preload("res://scripts/shorefolk/figurehead.gd"), "shore_hulkback": preload("res://scripts/shorefolk/hulkback.gd"),
+	"shore_eel": "res://scripts/shorefolk/eel.gd", "shore_gull": "res://scripts/shorefolk/gull.gd",
+	"shore_figurehead": "res://scripts/shorefolk/figurehead.gd", "shore_hulkback": "res://scripts/shorefolk/hulkback.gd",
 }
+
+
+## Kind `k`'s rules, the script; what it lays on the floor taken in with it (act1/marks.gd `want`), so that nothing is read from the disk in a fight.
+static func rules_of(k: String):
+	preload("res://scripts/act1/marks.gd").want(k)
+	var r = BOSS_AI.get(k)
+	return load(r) if r is String else r
+
+
 ## (floors 6 to 8's: the chanter's ward over the cult near it, the jostle of those up in the air or under the lip: act1.gd)
 const Act1 := preload("res://scripts/act1/act1.gd")
-const CrierFight := preload("res://scripts/act2/crier_fight.gd")
 
 const AGGRO := 9.0
 const WAKE_PACK := 14.0
@@ -395,9 +402,10 @@ var rarity := ""
 var rally_t := 0.0
 ## THE CHAINED RARE (chained_rare.gd): 1 while his chains hold him (he stands, never wakes, nothing of the hero's reaches him:
 ## monsters.gd shut_in), 2 once they are broken (he fights, and his word falls wherever he dies: loot.gd on_kill), 0 for any
-## other. `tug`: how far his picture is pulled as he heaves at them, picture pixels.
+## other. `tug`: how far his picture is pulled as he heaves at them, picture pixels. (`shoved`: how far a blow has shoved it just now, seen only: first/answers.gd)
 var chained := 0
 var tug := Vector2.ZERO
+var shoved := Vector2.ZERO
 ## (its number among the floor's monsters, the game's `id`: what a telling of a stun or a stagger names it by. One made here,
 ## the Warden's dead or a boss's brood, has its own.)
 var id := -1
@@ -413,6 +421,9 @@ var own_seed := 0.0
 ##   stagger_t, stagger_cd            HEAVY behind's cracked ground: it reels; and how long before that ground can stagger it again
 var burn_t := 0.0
 var burn_dps := 0.0
+## (what kind of damage its burn and his hellfire on it do: an attack has none of its own, only what its words give: “No attack is damage specific without words”)
+var burn_el := "fire"
+var hell_el := "fire"
 ## (THE DEMON's Burn, told once a second: what it has burned and not yet been told, monsters.gd _dots)
 var burn_owed := 0.0
 ## (and over a crowd of them not told by each: what the last such bite came to)
@@ -563,6 +574,9 @@ var _say_kept := {}
 ## (FLOOR 6 LONGER, THE CARVERS' FLOOR: "loose" or "held" for a half-cut golem (held: stuck in the wall, no pace, till torn free),
 ## "foreman" for the foreman, "bed" for the rubblings at the cutting bed's foot: act1/quarry_carvers.gd; "" elsewhere)
 var carvers := ""
+## (who_lives.gd: the kind whose place he has, and that one's size: his own strength is that one's)
+var stood := ""
+var stood_size := ""
 
 
 func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
@@ -586,7 +600,10 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 	speed = m["speed"]
 	pack_id = int(m["packId"])
 	boss = m["boss"]
+	# (a treasure's keeper by his own name: foe_names.gd)
 	title = str(m.get("name", kind))
+	if title.ends_with("Guardian"):
+		title = preload("res://scripts/foe_names.gd").of(kind, title, mgr.main.files_of(mgr.main.place) if mgr != null and mgr.main != null else "", str(kind_def.get("name", "")))
 	altar_word = str(m.get("altarWord", ""))
 	champion = m.get("champion", false)
 	elite = m.get("elite", false)
@@ -595,6 +612,13 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 	_anim_t = m.get("animT", 0.0)
 	shield = float(m.get("shield", 0.0))
 	form = int(m.get("form", 0))
+	# (WHO LIVES ON WHICH FLOOR: whom he stands in for: who_lives.gd)
+	stood = str(m.get("stood", ""))
+	stood_size = str(m.get("stood_size", ""))
+	if m.has("stood_at"):
+		set_meta("stood_at", m["stood_at"])
+	if m.has("breach_keeper"):
+		set_meta("breach_keeper", true)
 	_moves = MM.moves_of(kind, champion)
 	own_seed = float(m.get("seed", randf()))
 	# (what its kind's rules keep about it as the game laid it: floor 14's patients lying in their beds)
@@ -607,9 +631,7 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 		var k: float = float(S["boss"] if boss else S["life"])
 		max_life = maxf(1.0, roundf(max_life * k))
 		life = maxf(1.0, roundf(life * k))
-		var kd: float = float(S.get("boss_dmg", S["dmg"]) if boss else S["dmg"])
-		# (THE PORTAL RUN: a kind too hard on a beginner: portal_run.gd SOFT)
-		kd *= float(S.get("soft", {}).get(kind, 1.0))
+		var kd: float = float(S["dmg"])
 		dmg_min *= kd
 		dmg_max *= kd
 		xp *= float(S["xp"])
@@ -636,9 +658,10 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 		if lk != 1.0:
 			max_life = maxf(1.0, roundf(max_life * lk))
 			life = maxf(1.0, roundf(life * lk))
-	if BOSS_AI.has(kind):
-		if kind == "headsman" and HeadsmanFight.on():
-			h2 = HeadsmanFight.new()
+	var own = rules_of(kind)
+	if own != null:
+		if kind == "headsman" and load("res://scripts/headsman_fight.gd").on():
+			h2 = load("res://scripts/headsman_fight.gd").new()
 		elif kind == "unfinished" and load("res://scripts/act1/unfinished_fight.gd").UNFINISHED_FIGHT:
 			# (THE UNFINISHED'S NEW FIGHT, off: act1/unfinished_fight.gd)
 			h2 = load("res://scripts/act1/unfinished_fight.gd").new()
@@ -659,10 +682,10 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 		elif kind == "prince" and Anew.on("prince") and Anew.script_of("prince").PRINCE_FIGHT:
 			# (THE PRINCE'S NEW FIGHT, off: prince_anew.gd PRINCE_FIGHT)
 			h2 = load("res://scripts/act3/prince_fight.gd").new()
-		elif kind == "crier" and CrierFight.on():
+		elif kind == "crier" and load("res://scripts/act2/crier_fight.gd").on():
 			# (THE CRIER'S NEW FIGHT, off: act2/crier_fight.gd)
-			h2 = CrierFight.new()
-		elif kind == "ratking" and preload("res://scripts/act2/ratking_fight.gd").on():
+			h2 = load("res://scripts/act2/crier_fight.gd").new()
+		elif kind == "ratking" and load("res://scripts/act2/ratking_fight.gd").on():
 			# (THE RAT KING, A HEAP OF RATS TIED BY THEIR TAILS, off: act2/ratking_fight.gd)
 			h2 = load("res://scripts/act2/ratking_fight.gd").new()
 		elif kind == "physician" and preload("res://scripts/physician_fight.gd").on():
@@ -677,19 +700,19 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 		elif kind == "princess" and PrincessAnew.PRINCESS_FIGHT and PrincessAnew.PRINCESS_ANEW:
 			# (THE PRINCESS'S FIGHT ANEW, off: she fights with her swans: act3/princess_fight.gd)
 			h2 = load("res://scripts/act3/princess_fight.gd").new()
-		elif kind == "mistwolf" and WolfFight.WOLF_FIGHT and WolfFight.WolfAnew.WOLF_ANEW:
+		elif kind == "mistwolf" and load("res://scripts/act1/wolf_fight.gd").WOLF_FIGHT and load("res://scripts/act1/wolf_fight.gd").WolfAnew.WOLF_ANEW:
 			# (THE MIST WOLF'S FIGHT THOUGHT ANEW, off: act1/wolf_fight.gd; on his frozen lake he hunts: act1/wolf_hunt.gd)
-			h2 = load("res://scripts/act1/wolf_hunt.gd").new() if WolfFight.WolfAnew.on_ice else WolfFight.new()
+			h2 = load("res://scripts/act1/wolf_hunt.gd").new() if load("res://scripts/act1/wolf_fight.gd").WolfAnew.on_ice else load("res://scripts/act1/wolf_fight.gd").new()
 			max_life = maxf(1.0, roundf(max_life * h2.LIFE))
 			life = max_life
 		elif kind == "gqueen" and Anew.on("gqueen") and Anew.script_of("gqueen").DRAWN == "gqueen_fight":
 			# (THE QUEEN OF GLASS'S NEW FIGHT, off: act3/gqueen_fight.gd)
 			h2 = load("res://scripts/act3/gqueen_fight.gd").new()
-		elif kind == "eye" and boss and EyeFeast.on(mgr.main if mgr != null else null):
+		elif kind == "eye" and boss and load("res://scripts/act1/eye_feast.gd").on(mgr.main if mgr != null else null):
 			# (THE DROWNED EYE, HE EATS THE FLOOR, act1/eye_feast.gd EYE_FIGHT, off: his new fight, on his floor painted anew)
 			h2 = load("res://scripts/act1/eye_feast_boss.gd").new()
 		else:
-			h2 = BOSS_AI[kind].new()
+			h2 = own.new()
 		# (what one with rules of its own has about it from the first, before it wakes: the Fleshmancer's circle)
 		if h2.has_method("begun"):
 			h2.begun(self)
@@ -704,6 +727,9 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 	# (THE NEW FIGHTS: his life by which hero comes, one table for all: who_comes.gd)
 	if Anew.new_fight(self, str(m.get("row", "")) == "turnkey"):
 		preload("res://scripts/who_comes.gd").lay_on(self, Anew.fight_name(self, str(m.get("row", "")) == "turnkey"))
+	# (THE PORTAL RUN: how hard he strikes, by his size and the level alone: portal_run.gd HOW HARD IT HITS)
+	if mgr != null and mgr.main != null:
+		preload("res://scripts/portal_run.gd").arm(mgr.main, self)
 	# (the Physician's patients painted anew with his new fight: physician_fight.gd)
 	if CitySmall.CITY_SMALL_ANEW or (kind == "patient" and preload("res://scripts/physician_fight.gd").on()):
 		CitySmall.dress(self)
@@ -964,6 +990,12 @@ func step(dt: float, hero) -> void:
 		return
 	if _decoy_swing and mgr.decoys.is_empty():
 		_decoy_swing = false
+	# (SMOKE TURNS THEM ON EACH OTHER: in his smoke, it strikes the enemy nearest to it in place of him: class_words.gd turns)
+	if (state == "chase" or _turn_on != null) and hero.cw != null and _turned(dt, reach, hero.cw):
+		_place()
+		_show()
+		_redraw()
+		return
 	match state:
 		"rise":
 			_t -= dt
@@ -1529,7 +1561,7 @@ func _for_spear(dt: float, dist: float) -> bool:
 		_set_list("pickUp", true)
 		mgr.used["pickup"] = mgr.used.get("pickup", 0) + 1
 		return true
-	var way: Vector2 = (at - world) / d if d < 2.5 and mgr.sees(world, at) else mgr.flow_dir(world, _spear["flow"])
+	var way: Vector2 = (at - world) / d if d < 2.5 and mgr.sees(world, at) and mgr.walks(world, at) else mgr.flow_dir(world, _spear["flow"])
 	if way == Vector2.ZERO:
 		return false
 	face = way
@@ -1679,7 +1711,7 @@ func _aim_end(f: Vector2) -> Vector2:
 ## A step toward him: straight when it sees him close, else down the flow field; a bat weaves as it flies.
 func _go(dt: float, to: Vector2, dist: float, sees: bool, given := false) -> bool:
 	# (`given`: the way is `to` itself, a unit step: SMOKE FAIR's way to where it last saw him, lost_way)
-	var way: Vector2 = to if given else (to / dist if sees and dist < 2.5 else mgr.flow_dir(world))
+	var way: Vector2 = to if given else (to / dist if sees and dist < 2.5 and (kind == "bat" or mgr.walks(world, world + to)) else mgr.flow_dir(world))
 	if way == Vector2.ZERO:
 		return false
 	if kind == "bat":
@@ -1731,7 +1763,7 @@ func lost_way() -> Vector2:
 	var d := cw_seen - world
 	if d.length() < 0.4:
 		return Vector2.ZERO
-	if mgr.sees(world, cw_seen):
+	if mgr.sees(world, cw_seen) and mgr.walks(world, cw_seen):
 		return d.normalized()
 	return mgr.flow_dir(world)
 
@@ -1947,6 +1979,10 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 	# (THE CITY'S WORDS: HEXING, cursed, it takes more from everything)
 	if hex_t > 0.0 and hex_more > 0.0:
 		dmg = maxf(1.0, roundf(dmg * (1.0 + hex_more)))
+	# (UNHOLY behind: in his pool of blood, more from everything: hero_words.gd)
+	var pooled: float = preload("res://scripts/hero_words.gd").more_on(self, dot or poison, el)
+	if pooled > 1.0:
+		dmg = maxf(1.0, roundf(dmg * pooled))
 	# (BURNING'S OWN, words.gd BURN_MORE: a burning enemy takes more from every fire hit; not from the burning itself. The Mage's
 	# with Hearth and the Warlock's alone, his on what burns in his hellfire too: words.gd BURN_HEARTH)
 	var bm: float = Words.burn_more(mgr.hero if mgr != null else null)
@@ -2365,16 +2401,18 @@ func _fly(dt: float) -> void:
 
 ## FLAME in front (game.ts hitMonster, `r.ignite`): it burns `dps` a second for 3 s (`secs`: LASTING longer, FLEETING shorter);
 ## burning already, it burns as hard as the harder of the two, and its time begins again.
-func set_alight(dps: float, secs := 3.0) -> void:
+func set_alight(dps: float, secs := 3.0, el := "fire") -> void:
 	# (whose Burn: a ground's says so itself after this, wakes.gd _ground_burn)
 	burn_ground = false
 	if burn_t <= 0.0:
 		_tell({"t": "ignite", "x": world.x, "y": world.y})
 		_burn_out()
 		burn_dps = dps
+		burn_el = el
 	elif dps > burn_base():
 		# (a fiercer fire on it: the melds' heat already on its burn on this one too)
 		burn_dps = dps * burn_k
+		burn_el = el
 	burn_t = secs
 
 
@@ -3324,7 +3362,7 @@ func _place() -> void:
 			var c := MM.frenzy_at(MM.move_age(state, _t, _moves[_move]["windup"], _moves[_move]["recover"]))
 			var ahead := MM.picture_ahead(face)
 			shift = Vector2(-roundf((ahead.x - ahead.y) * 16.0 * c), -roundf((ahead.x + ahead.y) * 8.0 * c)) * 2.0
-		_sprite.position = Vector2(shift.x, shift.y - _lift) + tug + _flung_off
+		_sprite.position = Vector2(shift.x, shift.y - _lift) + tug + _flung_off + shoved
 
 
 func _show() -> void:
@@ -3420,7 +3458,7 @@ func _show() -> void:
 	if kind == "unfinished" and art.name == "unfinished_fight":
 		h2.dress(self, _sprite)
 	if kind == "headsman":
-		if art.name == HeadsmanFight.DRAWN:
+		if art.name == "headsman_fight":
 			h2.dress(self, _sprite)
 		else:
 			HeadsmanAnew.dress(_sprite, art)
@@ -4189,6 +4227,59 @@ func _drawn_to_decoy(dt: float, reach: float) -> bool:
 		return true
 	if dist > r2 * 0.8:
 		_go(dt, to, dist, true)
+	else:
+		_set_list("idle")
+	return true
+
+
+## (SMOKE TURNS THEM ON EACH OTHER) In his smoke and another enemy within its blow, or `near` enough to walk up to: it turns to the nearest and strikes that one with
+## its own swing, at its own pace; one that shoots bashes who stands by it. Whether it did (its step is then over). One already
+## winding up a blow at the hero goes on with it.
+var _turn_on = null
+
+
+func _turned(dt: float, reach: float, cw) -> bool:
+	var swinging: bool = _turn_on != null and state == "windup"
+	_turn_on = _turn_on if swinging and is_instance_valid(_turn_on) and not _turn_on.dead else null
+	if swinging and _turn_on == null:
+		state = "chase"
+		_set_list("idle")
+	var i: int = cw.turns(self)
+	if not swinging and (i < 0 or dead):
+		return false
+	var far: float = minf(1.2, reach) if def["ranged"] else reach
+	if _turn_on == null:
+		var by = cw.beside(self, far)
+		if by == null:
+			return false
+		# (out of reach of its blow, but near: it walks up to it)
+		if float(by[1]) > far + 0.2:
+			var on: Vector2 = by[0].world - world
+			_set_list("walk" if _go(dt, on.normalized(), on.length(), true, true) else "idle")
+			return true
+		_turn_on = by[0]
+	var o2 = _turn_on
+	var to: Vector2 = o2.world - world
+	if to.length() > 0.01:
+		face = to.normalized()
+	if swinging:
+		_t -= dt * wind_chill()
+		if _t <= 0.0:
+			_turn_on = null
+			state = "recover"
+			_t = RECOVER
+			_cd = float(def["cooldown"]) * randf_range(0.9, 1.2)
+			mgr.sfx.play("swing", linear_to_db(0.4))
+			if to.length() - o2.r <= far + 0.6:
+				cw.turned_blow(self, o2, maxi(0, i))
+		return true
+	_turn_on = null
+	if _cd <= 0.0:
+		state = "windup"
+		_t = float(def["windup"])
+		_move = -1
+		_set_list("attack", true)
+		_turn_on = o2
 	else:
 		_set_list("idle")
 	return true

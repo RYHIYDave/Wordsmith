@@ -13,6 +13,10 @@ static var _data := {}
 static var _tex := {}
 
 
+## (check_text_room.gd: slate.gd `ear`)
+static var ear := Callable()
+
+
 static func _ready_up() -> void:
 	if not _data.is_empty():
 		return
@@ -72,6 +76,8 @@ static func draw(ci: CanvasItem, text: String, x: float, y: float, color: Color,
 	var align: String = opts.get("align", "left")
 	var left := roundf(x - w / 2.0 if align == "center" else (x - w if align == "right" else x))
 	var top := roundf(y)
+	if ear.is_valid():
+		ear.call("old", ci, Rect2(left, top, w, (5.0 if font == "small" else 7.0) * scale), text, scale, align, color, Vector2.ZERO)
 	var shadow = opts.get("shadow", null)
 	var from := float(opts.get("from", 0.0))
 	if shadow != null:

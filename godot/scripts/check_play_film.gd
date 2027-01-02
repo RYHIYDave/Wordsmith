@@ -152,6 +152,7 @@ func _stage0() -> void:
 	h._turn(Vector2(-0.3, -1).normalized())
 	await _go(1.5)
 	M.town._do("daystone")
+	M.get_node("DailyPanel").get_child(0).do("play")
 	_mark("panel")
 	await _go(4.0)
 	stage = 1

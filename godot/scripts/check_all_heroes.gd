@@ -330,8 +330,12 @@ func _frames300() -> void:
 			if drawn:
 				var img: Image = M.get_viewport().get_texture().get_image()
 				img.convert(Image.FORMAT_RGB8)
+				# (and all its dots, told by one sum: whether two are the same; `--keep=55,138`: those pictures kept whole, to see what is another)
+				var sum := img.get_data().hex_encode().md5_text() if M._arg("keep") != "" else ""
+				if str(q) in M._arg("keep").split(","):
+					img.save_png("%s/frame_%s_%d.png" % [dir, h.cls, q])
 				img.resize(48, 27, Image.INTERPOLATE_BILINEAR)
-				pic = img.get_data().hex_encode()
+				pic = img.get_data().hex_encode() + (" " + sum if sum != "" else "")
 			out.append("floor %d frame %d game %s picture %s" % [fl, q, "|".join(s).md5_text(), pic])
 			h.auto_dir = Vector2.RIGHT.rotated(q * 0.02)
 			h.auto_attack = q % 60 < 30

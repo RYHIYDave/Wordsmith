@@ -25,7 +25,7 @@ static func figure() -> String:
 	return "cantor_entrance_anew" if Anew.CANTOR_ANEW else NAME
 
 ## ITS SWITCH, on: `--cantorintro=0` for a run without (main.gd).
-static var CANTOR_INTRO := true
+static var CANTOR_INTRO: bool = preload("res://scripts/late_flags.gd").of("boss_cines/cantor", "CANTOR_INTRO", true)
 
 ## (HIS NEW FIGHT, off: another entrance in the stead of this one, act1/cantor_comes.gd: boss_cine.gd file_of)
 static func instead() -> String:

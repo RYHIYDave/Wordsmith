@@ -248,6 +248,7 @@ func _stand_in_town(lv: int, card: String) -> void:
 		M.endless_floor = PR.card(card)["floor"]
 	M.loot.taught = true
 	M.loot.burn_tut = "done"
+	M.talk_said["burnLesson"] = [1]
 	h.walked = 1000.0
 	M._build(M.home_place(), "start")
 	M._arrived()

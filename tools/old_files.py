@@ -26,7 +26,36 @@ HEROES = ["heroes/" + n for n in HEROES] + ["monsters/reflection%s-?" % n for n 
 # THE OLD FLOORS AND THE CAMP: their grounds and walls, piece by piece, and the sheets of what stood on them, every laying of them: each is painted anew (places_anew.gd, all of them;
 # camp_anew.gd). (IN: their stairs, their gate, their holds, the sky of floor 7, looks/town.png: asked for here and there still, or by the way of before; and every .json: the new ones lie by them.)
 FLOORS = ["looks/floor*_g_*", "looks/campclear_g_*"]
+# THE HEROES DRAWN NEW (godot/scripts/first/first.gd IN, the one list; `who_is_in`): with a name in it the pictures that hero had till then leave the app, every weapon of his. Whoever asks one of his old
+# files for a picture is given the new one (first.gd in_place_of); their .json stay, the rules go by how long each list was. Filters as they stand, for their names have a list's or a move's in the middle.
+# (IN for the Mage: heroes/mage_nova_anew_fx, attacks/page_mage: a word's own stuff; for the Spellslinger spellslinger_anew_fx: his bolts and his dust; for the Assassin assassin_anew-things: his knives and his marks; for the Cannoneer cannoneer_anew-things, -burst*, -big_flash: his kegs on the floor and his blasts.)
+FIRST = {
+    "mage": ["heroes_anew/mage-*.png", "ink/heroes_anew/mage-*.ink", "ink/heroes_anew/mage~*.ink", "heroes/mage*_moves-*.png", "ink/heroes/mage*_moves-*.ink", "heroes/aimed-mage-*.png", "ink/heroes/aimed-mage-*.ink"],
+    "spellslinger": ["heroes/spellslinger_anew-*.png"],
+    # (the Demon: his old stand, run, rakes, Damnation, roar, fall, his painted moves, his card. demon_fire and demon-shapes stay: his ring and his tree are still of them)
+    "demon": ["heroes/demon-anew-*.png", "ink/heroes/demon-anew-*.ink", "ink/heroes/demon-anew~*.ink", "heroes/demon_moves-*.png", "ink/heroes/demon_moves-*.ink", "ink/heroes/demon_moves~*.ink", "heroes/demon_moves_big-*.png", "ink/heroes/demon_moves_big-*.ink", "ink/heroes/demon_moves_big~*.ink", "heroes/demon_moves_walk-*.png", "ink/heroes/demon_moves_walk-*.ink", "ink/heroes/demon_moves_walk~*.ink", "heroes/demon_moves_things-*.png", "ink/heroes/demon_moves_things-*.ink", "ink/heroes/demon_moves_things~*.ink", "heroes/demon-card-*.png", "ink/heroes/demon-card-*.ink", "ink/heroes/demon-card~*.ink"],
+    "brawler": ["brawler_anew/brawler-*.png", "ink/brawler_anew/brawler-*.ink", "ink/brawler_anew/brawler~*.ink", "heroes/brawler_moves-*.png", "ink/heroes/brawler_moves-*.ink"],
+    # (hers with all four heads of her flail, and her walk under the flying iron; her wave, her crater and its fires, cleric_anew_fx*, stay)
+    "cleric": ["heroes/cleric_anew-*.png", "heroes/cleric_anew_swold*.png"],
+    "assassin": ["heroes/assassin_anew-?.png"] + ["heroes/assassin_anew-%s-*.png" % k for k in ("fall", "stand2", "stand3", "town_stand", "town_walk")],
+    "cannoneer": ["heroes/cannoneer_anew-%s.png" % k for k in ("belly_*", "fall_*", "habits_*", "fight-*", "big_away", "big_back*", "big_front*", "big_side*", "big_toward", "card", "town", "walk")],
+    "ranger": ["%s/%s-*.%s" % (d, k, e) for d, e in (("heroes", "png"), ("ink/heroes", "ink")) for k in ("ranger_anew", "ranger_moves", "aimed-ranger")] + ["ink/heroes/ranger_anew~*.ink", "ink/heroes/ranger_moves~*.ink"],
+    "gladiator": ["heroes/gladiator_anew-*.png", "heroes/gladiator_two_anew-*.png"],
+    "tinkerer": ["%s/tinkerer%s-*.%s" % (d, k, e) for d, e in (("heroes", "png"), ("ink/heroes", "ink")) for k in ("_moves", "_salvo")] + [
+        "heroes_anew/tinkerer-*.png", "heroes_anew/cards-tinkerer-*.png", "ink/heroes_anew/tinkerer-*.ink", "ink/heroes_anew/tinkerer~*.ink", "ink/heroes_anew/cards-tinkerer-*.ink"],
+    # (the Necromancer: her dead, the giant and the bones of her old wheel stay, they are the game's own)
+    "necromancer": ["necro_new/necromancer_anew-*.png"] + ["necro_new/necromancer_anew_wheel-%s-*.png" % k for k in ("moon", "spine", "thorn")],
+    "warrior": ["%s/warrior*%s-*.%s" % (d, k, e) for d, e in (("heroes", "png"), ("ink/heroes", "ink")) for k in ("-anew", "-moves", "_moves")] + ["heroes/aimed-warrior-*.png", "ink/heroes/aimed-warrior-*.ink"],
+}
 GROUPS = {"bosses": BOSSES, "heroes": HEROES, "floors": FLOORS}
+
+
+def who_is_in():
+    """The heroes whose new figure is in: first.gd IN."""
+    with open(os.path.join(ROOT, "scripts", "first", "first.gd"), encoding="utf-8") as f:
+        return re.findall(r'"(\w+)"', re.search(r"^const IN: Array\[String\] = \[(.*?)\]", f.read(), re.S | re.M)[1])
+
+
 FROM, TO = "assets/old_from", "assets/old_to"
 
 
@@ -41,6 +70,8 @@ def names():
                 out += ["assets/%s.png" % n, "assets/ink/" + n] + (["assets/%s.webp" % n] if n.startswith("looks/floor") else [])
             else:
                 out += ["assets/%s.png" % n, "assets/ink/%s.*" % n] if n.endswith("?") else ["assets/%s-*.png" % n, "assets/ink/%s-*" % n]
+    for h in who_is_in():
+        out += ["assets/" + n for n in FIRST[h]]
     return out
 
 
@@ -60,6 +91,9 @@ def files():
 
 
 def main():
+    if [h for h in who_is_in() if h not in FIRST]:
+        print("OLD: no old pictures known here of", [h for h in who_is_in() if h not in FIRST])
+        return 1
     gone = files()
     if "--list" in sys.argv:
         print("\n".join(sorted(gone)))
@@ -87,4 +121,5 @@ def main():
     return 0
 
 
-sys.exit(main())
+if __name__ == "__main__":
+    sys.exit(main())

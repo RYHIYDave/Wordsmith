@@ -140,7 +140,7 @@ var vault_t := 0.0
 ## (the row's last line of floor, the halls' and rooms' bottom: what is below it, the ways out, is the courtyards' look's)
 var inner_y := 0
 ## THE VAULT DOOR'S LINE as the key opens it (Story's to write: the plan 1g); and the line as the key is taken
-const VAULT_LINE := "The key turns in its lock."
+const VAULT_LINE := "The key turns, and the cell door opens."
 const KEY_LINE := "The vault key."
 const VAULT_NEAR := 2.6
 const VAULT_TURN := 0.6
@@ -290,6 +290,7 @@ func _carve(k: Vector2i, open: bool) -> void:
 		return
 	var i := ty * map.w + tx
 	map.tiles[i] = FloorMap.FLOOR
+	map.carved(tx, ty)
 	map.walk[i] = 1 if open else 0
 	if i < map.cut.size():
 		map.cut[i] = 0

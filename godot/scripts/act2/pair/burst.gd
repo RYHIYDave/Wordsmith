@@ -26,6 +26,9 @@ static func stones(on: Node, p: Vector2, n: int, speed: float, up: float, big :=
 		if not b.bits.is_empty():
 			on.add_child(b)
 			b.place()
+		else:
+			# (none of them on this side: hung on nothing, it stayed for good)
+			b.free()
 
 
 ## LARGE PIECES OF THE PAVING thrown out, a few setts each, round about or along `way`, evenly spread and no two as far: they turn over, strike, lie, and are gone. `far`: tiles; `big`: 1 is a third of a

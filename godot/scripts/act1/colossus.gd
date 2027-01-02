@@ -443,7 +443,7 @@ func _handle(m, S: Vector2, ev: Array) -> void:
 			"flasks":
 				if m.mgr.loot != null:
 					m.mgr.loot.potions = m.mgr.loot.POTIONS
-					m.mgr.loot.say("Flasks refilled", MSG_LIFE)
+					m.mgr.loot.say("Potions refilled", MSG_LIFE)
 			"change", "phase":
 				m.life = m.max_life
 		_sounds(m, f, e)

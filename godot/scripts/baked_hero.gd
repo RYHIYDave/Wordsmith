@@ -71,11 +71,30 @@ static func tails_of(tails: Dictionary) -> Dictionary:
 	return tails
 
 
+## ONE FILE READ ONCE, for however many show it at a time (memory, 2 Jan 2027: a hero in the dungeon and the same hero in town read and held it each for himself). Nobody writes in it;
+## it goes with the last who holds it.
+class Lists extends RefCounted:
+	static var _all := {}
+	var data: Dictionary
+
+	static func of(path: String) -> Lists:
+		var had = _all[path].get_ref() if _all.has(path) else null
+		if had == null:
+			had = Lists.new()
+			had.data = JSON.parse_string(preload("res://scripts/ink.gd").words(path))
+			_all[path] = weakref(had)
+		return had
+
+
+var _from: Lists
+
+
 ## `cls`: of a group that holds several heroes (the class cards, `cards`), which. The Brawler is baked only as the veteran
 ## (game/veteran.ts VETERAN, on): a place with no other key takes its veteran's.
 func _init(dir: String, of: String, at_place := "dungeon", cls := "") -> void:
 	group = of
 	place = at_place
+	dir = load("res://scripts/first/first.gd").dir_for(dir, group)
 	var file := group
 	# (a file of the painted moves is read by its own name: painted_moves.gd)
 	var plain := group.ends_with("_moves") or group.contains("_moves-")
@@ -88,9 +107,13 @@ func _init(dir: String, of: String, at_place := "dungeon", cls := "") -> void:
 	elif TinkAnew.hers(group, cls):
 		dir = TinkAnew.DIR
 		file = TinkAnew.group(group)
-	var data: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("%s/%s.json" % [dir, file if plain else Anew.group(file, cls)]))
-	for s in data["sheets"]:
-		sheets.append(load(Ink.path("%s/%s" % [dir, s])))
+	_from = Lists.of("%s/%s.json" % [dir, file if plain else Anew.group(file, cls)])
+	var data: Dictionary = _from.data
+	# (THE HEROES FIRST: of a hero drawn new only the old lists are read, not one old picture: first/first.gd in_place_of)
+	_new = load("res://scripts/first/first.gd").in_place_of(group, cls)
+	if _new == null:
+		for s in data["sheets"]:
+			sheets.append(load(Ink.path("%s/%s" % [dir, s])))
 	tail_looks = data.get("tails", {})
 	_names = data.get("names", {})
 	moves = str(data.get("group", "")).ends_with("-moves")
@@ -151,7 +174,10 @@ func named(what: String) -> int:
 
 ## The frame: its picture, and where to hang it from his anchor (Sprite2D offset and scale, in picture pixels at two
 ## to a game pixel).
+var _new = null
 func frame(side: int, list: int, i: int) -> Dictionary:
+	if _new != null:
+		return _new.frame(self, side, list, i)
 	var idx: int = _lists[side][list][i]
 	if idx < 0:
 		return _pack_frame(_packed[_key(side, list, i)])

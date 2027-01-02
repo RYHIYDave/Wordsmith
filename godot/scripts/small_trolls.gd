@@ -8,7 +8,7 @@
 ##   DEALT OUT, by its own number: which of three lists of colours. THE FALLEN: come to rest, a tone darker and colder, then two.
 extends RefCounted
 
-static var SMALL_TROLLS_ANEW := false
+static var SMALL_TROLLS_ANEW: bool = preload("res://scripts/late_flags.gd").of("small_trolls", "SMALL_TROLLS_ANEW", false)
 const OnGround := preload("res://scripts/on_ground.gd")
 const Ink := preload("res://scripts/dunefolk/ink.gd")
 const DIR := "res://assets/small_trolls"

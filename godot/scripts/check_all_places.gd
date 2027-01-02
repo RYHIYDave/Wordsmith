@@ -3,6 +3,7 @@
 ##   `--part=still`: three spots of the way, nobody about and no HUD: held against another build's, with the switch off dot for dot.
 ##   `--part=show`:  the floor's own spot at the phone's size, those who live there about him (docs' all_floors.png).
 ##   `--part=walk`:  every screen of the way, one line at the end: the most draw calls, what the place holds.
+##   `--part=foot`:  the whole way on his own feet, nobody about, the doors open: how often he got no nearer ("stuck").
 ##   `--part=old`:   WHAT IS STILL OLD: the way gone along with the place itself, everybody and the HUD unseen: whatever is then left in the picture
 ##                   is not the place's own paint. A picture wherever there is any, and each thing told once: what draws it, where it was seen first.
 ##   `--part=film`:  three seconds and a half of him going on from that spot; with --write-movie (tools/places_all.sh).
@@ -56,6 +57,7 @@ func run(M, hero, dir: String) -> void:
 	match str(M._arg("part")):
 		"still": await _stills(f, lay, tag)
 		"walk": await _walk_all(f, lay, tag)
+		"foot": await _on_foot(f, lay)
 		"old": await _what_is_old(f, lay)
 		"film": await _some_steps(f, at)
 		"inked": await _inked(f, at)
@@ -243,6 +245,32 @@ func _walk_all(f: int, lay: String, tag: String) -> void:
 			where = way[i]
 		k += 1
 	print("ALLPLACES WALK floor %d %s %s: %d tiles, %d screens; most draw calls %d, at %s; %s" % [f, lay, tag, way.size(), k, most, where, _m.prison_anew.held() if _m.prison_anew != null else ""])
+
+
+func _on_foot(f: int, lay: String) -> void:
+	_nobody()
+	for d in _m.map.doors:
+		for t in d["way"]:
+			_m.map.walk[int(t)] = 1
+	var way := _road()
+	_h.world = way[0]
+	_h._place()
+	await _for(0.5)
+	var stuck := 0
+	var i := 4
+	while i < way.size():
+		await _to(way[i], false, 4.0)
+		# (he looks two tiles ahead, straight into a well that stands there: then tile by tile round it, as anybody would)
+		if _h.world.distance_to(way[i]) > 1.6:
+			for w in _way(_h.world, way[i]):
+				await _to(w, false, 1.0)
+		if _h.world.distance_to(way[i]) > 1.6:
+			stuck += 1
+			print("ALLPLACES STUCK %s at %s, wanted %s" % [lay, _h.world, way[i]])
+			_h.world = way[i]
+			_h._place()
+		i = way.size() if i == way.size() - 1 else mini(i + 4, way.size() - 1)
+	print("ALLPLACES FOOT floor %d %s: %d tiles on foot, stuck %d times" % [f, lay, way.size(), stuck])
 
 
 ## (his own feet, a fight if one comes: what a floor looks like as one goes through it)

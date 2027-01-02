@@ -10,10 +10,10 @@ const FAR := "princess_anew_entrance_far"
 const NEAR := "princess_anew_entrance_near"
 const DIR := "res://assets/monsters/"
 
-static var PRINCESS_ANEW := false
+static var PRINCESS_ANEW: bool = preload("res://scripts/late_flags.gd").of("princess_anew", "PRINCESS_ANEW", false)
 ## HER FIGHT ANEW (act3/princess_fight.gd, pswan.gd, princess_flock_fx.gd): she fights with her swans; she is drawn with her train (tools/princess_fight_bake.ts).
 ## OFF till it is wanted; `--princessfight=1` for a run; it needs PRINCESS_ANEW.
-static var PRINCESS_FIGHT := false
+static var PRINCESS_FIGHT: bool = preload("res://scripts/late_flags.gd").of("princess_anew", "PRINCESS_FIGHT", false)
 const FIGHTS := "princess_fight"
 const SWAN := "princess_swan"
 

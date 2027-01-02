@@ -1026,6 +1026,10 @@ func _camera(dt: float) -> void:
 
 
 func _exit_tree() -> void:
+	# (never carried: the two are in no tree, and would stay for good)
+	for s in [_copy, _cover]:
+		if is_instance_valid(s) and s.get_parent() == null:
+			s.free()
 	if is_instance_valid(_sfx) and is_same(_sfx.mix, OTHERS):
 		_sfx.mix = {}
 	if _zoom != 1.0 and is_instance_valid(_hero) and _hero._cam != null:

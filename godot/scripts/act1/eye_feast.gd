@@ -19,7 +19,7 @@ const Belly := preload("res://scripts/act1/eye_belly.gd")
 const Stone := preload("res://scripts/act1/eye_stone.gd")
 const D := "res://assets/eye_feast/"
 
-static var EYE_FIGHT := false
+static var EYE_FIGHT: bool = preload("res://scripts/late_flags.gd").of("act1/eye_feast", "EYE_FIGHT", false)
 
 ## (his shares of life: his second half begins at the first, he closes over the hero at the second)
 const HALF := 0.62

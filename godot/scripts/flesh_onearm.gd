@@ -5,7 +5,7 @@
 extends RefCounted
 
 const DRAWN := "flesh_onearm"
-static var ONE_ARM := false
+static var ONE_ARM: bool = preload("res://scripts/late_flags.gd").of("flesh_onearm", "ONE_ARM", false)
 
 const DIR := "res://assets/monsters/"
 ## (over his top as he stands (bars_by_figure.gd FLESH), by how much each of his moves is higher, game pixels)

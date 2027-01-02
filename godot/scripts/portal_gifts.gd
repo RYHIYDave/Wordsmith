@@ -56,7 +56,11 @@ static func prize(main, q: String, n: int):
 		return full_rare(main.loot, str((GIFT_GEAR[q] as Array).pick_random()), n)
 	var l: Array = []
 	match q:
-		"furnace": return str(main.loot.quest_text["word"])
+		"furnace":
+			# (on levels 1 to 5 only if it is a damage word, else one of those: loot.gd may_drop)
+			var his := str(main.loot.quest_text["word"])
+			if not main.loot.early_level() or main.loot.may_drop(his):
+				return his
 		"feather": l = load("res://scripts/quests_one_floor.gd").feather_words(main.loot)
 		"jar": l = main.quest1115.Q["jarWords"]
 		"bird": l = load("res://scripts/quests_one_floor.gd").D()["birdWords"]
@@ -78,9 +82,10 @@ static func full_rare(loot, sl: String, n: int):
 		if sl == "chest" and k >= 6:
 			l = JSON.parse_string(preload("res://scripts/packed.gd").text("res://assets/quests/chests.json"))[str(k)]
 		else:
-			for s in loot._full_rares.get(str(k), {}):
+			var R: Dictionary = loot.full_rares(k)
+			for s in R:
 				if str(s).get_slice(":", 0) == sl:
-					l = l + (loot._full_rares[str(k)][s] as Array).filter(func(it): return kind == "" or str(it.get("kind", "")) == kind)
+					l = l + (R[s] as Array).filter(func(it): return kind == "" or str(it.get("kind", "")) == kind)
 			if l.is_empty():
 				l = (loot._lists_at(k)[2] as Array).filter(func(it): return str(it.get("slot", "")) == sl and (kind == "" or str(it.get("kind", "")) == kind))
 		var four: Array = l.filter(func(it): return int(it.get("affixes", 0)) >= 4)
@@ -134,11 +139,11 @@ static func paid(main) -> void:
 			if main.loot.bag.size() >= main.loot.BAG:
 				continue
 			main.loot.bag.append(main.loot.for_him(what))
-			main.slot_note.append("An old task is done. %s is in your bag." % str(what["name"]))
+			main.slot_note.append("You finished an old task. Reward: %s, now in your bag." % str(what["name"]))
 		elif what is String:
 			main.loot._know(what)["found"] = true
 			main.loot.gain_word(what, false)
-			main.slot_note.append("An old task is done. You gain %s." % str(load("res://scripts/words.gd").word(what)["name"]).to_upper())
+			main.slot_note.append("You finished an old task. Reward: the word %s." % str(load("res://scripts/words.gd").word(what)["name"]).to_upper())
 		else:
 			continue
 		_give(main, q)

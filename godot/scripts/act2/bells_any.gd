@@ -198,7 +198,7 @@ static func _frame(piece: Array, k: int) -> void:
 	s.offset = -Vector2(f["ox"], f["oy"])
 
 
-## How high the Muffled Bell's picture stands over its foot, game pixels (its label hangs over it).
+## How high the Muffled Bell's picture stands over its foot, game pixels (its label hangs over it): shown at half its size (`stand`), two picture pixels to a game pixel.
 static func lift() -> float:
 	var table: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + "bells.json"))
-	return float(table["muffled"][0]["oy"]) / 2.0
+	return float(table["muffled"][0]["oy"]) / 4.0

@@ -30,7 +30,9 @@ func _fair(cls: String, n: int, card: String) -> void:
 	seed(9000 + 100 * n + f + 1000 * int(M._arg("turn")))
 	M.set_class(cls, true)
 	var r: Dictionary = M.trial_run(cls, n)
-	r["front"] = [["fire"], [], []] if n < 6 else [["fire"], ["power"], []]
+	# (WS_REAL: a real hero has his own words)
+	if r.get("real") != true:
+		r["front"] = [["fire"], [], []] if n < 6 else [["fire"], ["power"], []]
 	r["oneLife"] = true
 	r["asked"] = true
 	M.in_endless = false

@@ -17,6 +17,7 @@ const BACK := [0.0, -6.0, -6.0, 0.0, 0.0, -6.0, -6.0, 0.0]
 const BACKS := [SIDEWAYS, BEHIND, BACK, SIDEWAYS, SIDEWAYS, BEHIND, BACK, SIDEWAYS]
 const ON := [-1.0, 3.0, 0.0, 0.0, -2.0, 3.0, 0.0, -2.0]
 const FOOT := 15.5
+const APART := 9.0
 ## A tile's length in the painters' own measure, dots.
 const TILE := 39.19
 ## The places a dragon finds on a body: across it (a share of its width) and up it (of its height); by how many there is room for.
@@ -74,6 +75,8 @@ static func ready_up() -> void:
 
 
 func stride(what: String) -> float:
+	if _hers() != null:
+		return _hers().walk_stride()
 	return float(HER["strides"].get(what, 1.0))
 
 
@@ -176,6 +179,10 @@ func frame(dt: float) -> void:
 		s[0] += s[2] * dt
 		s[2] *= 1.0 - 2.2 * dt
 	smoke = smoke.filter(func(s): return s[1] < SMOKE_LIFE)
+	# (THE HEROES FIRST: each kick of hers is to be seen: no smoke hangs before her)
+	if _hers() != null:
+		var me: Vector2 = mv.h.position + mv.h._sprite.position + Vector2(0, -34)
+		smoke = smoke.filter(func(s): return ((s[0] - me) / Vector2(40.0, 54.0)).length() > 1.0)
 	for b in bits:
 		_falls(b, dt)
 	bits = bits.filter(func(b): return float(b["lies"]) < 1.25)
@@ -207,7 +214,14 @@ func worn(s: int, p: Array) -> void:
 	_stage()
 
 
+## (THE HEROES FIRST: first/tinkerer.gd) she herself as she is drawn new, null while she is not.
+func _hers():
+	return mv.h.first if mv.h.first != null and mv.h.first.has_method("knocked") and mv.h.first.room("hub") != null else null
+
+
 func _pt(what: String) -> Vector2:
+	if _hers() != null:
+		return _hers().place(what)
 	var l = HER["points"][what].get(worn_list)
 	if l == null:
 		return Vector2(0, -44)
@@ -265,7 +279,8 @@ func _burrow(n: int, o: float) -> Array:
 	var B: Array = D["basis"][str(side)]
 	var a := deg_to_rad(float(FAN[n]) * o)
 	var x := -3.0 + float(BACKS[side][n]) * minf(1.0, o)
-	var y := sin(a) * FOOT
+	# (THE HEROES FIRST: drawn new, the rack opens over both her shoulders and leaves her head free)
+	var y := sin(a) * FOOT + (signf(float(FAN[n])) * APART * minf(1.0, o) if _hers() != null else 0.0)
 	var z := cos(a) * FOOT
 	var near := n
 	if o < 0.95:
@@ -282,6 +297,9 @@ func _hub(o: float) -> Vector2:
 
 func _hub_far() -> float:
 	var B: Array = D["basis"][str(side)]
+	if _hers() != null:
+		var p: Vector3 = _hers().room("hub")
+		return (B[0][2] * p.x + B[1][2] * p.y) / 100.0
 	var l = HER["points"]["hubx"].get(worn_list)
 	var q: Array = l[side][clampi(worn_i, 0, l[side].size() - 1)] if l != null else [-9.0, 0.0]
 	return (B[0][2] * float(q[0]) + B[1][2] * float(q[1])) / 100.0
@@ -592,6 +610,13 @@ func _place_ones() -> void:
 			ones[id] = n
 		n.position = Iso.to_screen((q["p"] as Vector2).x, (q["p"] as Vector2).y) + Vector2(0, 6.0 if str(q["st"]) == "bite" else 0.4)
 		n.z_index = 42 if float(q["up"]) > 60.0 else 0
+		# (THE HEROES FIRST: as they go up out of the rack they pass behind her, not before her)
+		q["lower"] = 0.0
+		var off: Vector2 = n.position - Vector2(0, float(q["up"])) - (mv.h.position + Vector2(0, -36))
+		if _hers() != null and not q["small"] and str(q["st"]) != "bite" and absf(off.x) < 62.0 and absf(off.y) < 74.0:
+			n.z_index = 0
+			q["lower"] = maxf(0.0, n.position.y - (mv.h.position.y - 9.0))
+			n.position.y -= float(q["lower"])
 		n.queue_redraw()
 	for id in ones.keys():
 		if not seen.has(id):
@@ -602,7 +627,7 @@ func _place_ones() -> void:
 
 func draw_one(c: Node2D, q: Dictionary) -> void:
 	Ink.among(c, _tex[0], &"golem")
-	var at := Vector2(0, -float(q["up"]) - (5.6 if str(q["st"]) == "bite" else 0.0))
+	var at := Vector2(0, float(q.get("lower", 0.0)) - float(q["up"]) - (5.6 if str(q["st"]) == "bite" else 0.0))
 	var k: Array = D["marks"].get(q["pic"], [0, 0, 0, 0, 0, 0])
 	var out := Vector2(k[2], k[3])
 	var burns: bool = q["burns"]

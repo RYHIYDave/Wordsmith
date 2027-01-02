@@ -92,7 +92,7 @@ func _draw() -> void:
 				continue
 			# (BOSS INTROS: an entrance that says so (`no_ring`, boss_cine.gd) is played with no ring under him, his wait before it too)
 			var asks: Dictionary = m.cine.spec if m.cine != null and is_instance_valid(m.cine) else {}
-			var bare: bool = bool(asks.get("no_ring", false)) or m.has_meta("ws_scene") or m.has_meta("own_ring") or (m.kind == "wsboss" and m.h2 != null and int(m.h2.a1.get("dying", 0)) != 0 and preload("res://scripts/act3/wsboss_anew.gd").WSBOSS_ANEW) \
+			var bare: bool = bool(asks.get("no_ring", false)) or m.has_meta("ws_scene") or m.has_meta("own_ring") or (m.kind == "wsboss" and m.h2 != null and int(m.h2.a1.get("dying", 0)) != 0 and load("res://scripts/act3/wsboss_anew.gd").WSBOSS_ANEW) \
 					or (not asks.is_empty() and m.kind == "headsman" and preload("res://scripts/headsman_anew.gd").HEADSMAN_ANEW)
 			if (m.named() or m.boss) and not bare and not NO_RING:
 				Looks.ready_up()
@@ -110,6 +110,11 @@ func _draw() -> void:
 	# (coming up in the town's cage, still under the hall's floor, he throws no shadow on it: hero.gd ride_lift)
 	if hero != null and is_instance_valid(hero) and hero.is_visible_in_tree() and hero.ride_lift > -0.5:
 		var up := hero_up()
+		# (THE HEROES FIRST: his own shade, by where his feet are: first/first.gd shades)
+		if hero.first != null and hero.first.shows():
+			for q in hero.first.shades():
+				_shadow(tex, _floor_at(hero.world + q[0]), float(q[1]) * (1.0 - 0.3 * up), float(q[2]) * (1.0 - 0.35 * up))
+			return
 		_shadow(tex, _floor_at(hero.world), 0.36 * (1.0 - 0.3 * up), SHADOW * (1.0 - 0.35 * up))
 
 

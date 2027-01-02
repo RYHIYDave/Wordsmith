@@ -120,7 +120,7 @@ func _process(dt: float) -> void:
 func _line() -> String:
 	var secs := int(round(t))
 	var took := "%d s" % secs if secs < 60 else "%d min %d s" % [secs / 60, secs % 60]
-	var fl := "no flasks" if flasks == 0 else ("1 flask" if flasks == 1 else "%d flasks" % flasks)
+	var fl := "no potions" if flasks == 0 else ("1 potion" if flasks == 1 else "%d potions" % flasks)
 	if _end == "won":
 		return "%s beaten in %s, %s used." % [name_of, took, fl]
 	var life := 0.0
@@ -131,7 +131,7 @@ func _line() -> String:
 		if is_instance_valid(m):
 			most += float(m.max_life)
 	var left := roundi(100.0 * life / maxf(1.0, most))
-	return "Fell to %s after %s, %s used. His life left: %d%%." % [name_of.substr(0, 1).to_lower() + name_of.substr(1) if name_of.begins_with("The ") else name_of, took, fl, left]
+	return "You died to %s after %s, with %s used. The boss had %d%% life left." % [name_of.substr(0, 1).to_lower() + name_of.substr(1) if name_of.begins_with("The ") else name_of, took, fl, left]
 
 
 ## Back in the practice room (the game begun again), told how it went.

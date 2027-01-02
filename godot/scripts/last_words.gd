@@ -473,10 +473,15 @@ func killed(m, i: int) -> void:
 	# (THE CLASS MELDS: what a kill does of theirs: class_melds_rules.gd)
 	if hero.get("_cw") != null:
 		hero._cw.killed(m, i)
+	# (THE MELDS OF THE SIX WORDS AND FINISHER: hero_melds_rules.gd)
+	if hero.hw != null:
+		hero.hw.melds.killed(m, i)
 	var r: Dictionary = hero.loadout.r(i)
 	if float(r["reap"]) > 0.0:
 		hero.cool_by(float(r["reap"]))
 		hero._tell({"t": "reapSoul", "x": m.world.x, "y": m.world.y})
+		if hero.hw != null:
+			hero.hw.melds.soul()
 		rec("reap_soul")
 		# (TWO MELDS ON ONE SIDE: each of Reaping's melds with a damage rune in front, its own)
 		if reap.on():
@@ -541,6 +546,8 @@ func _raise_spirit(m, i: int, share: float) -> void:
 
 
 func _raise_one(m, i: int, share: float, mb) -> void:
+	if hero.hw != null:
+		hero.hw.melds.soul()
 	var R: Dictionary = L()["reap"]
 	if spirits.size() >= int(R["spirits"]):
 		spirits.pop_front()

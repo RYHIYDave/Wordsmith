@@ -191,6 +191,42 @@ func _go(secs: float, each := Callable()) -> void:
 			each.call()
 
 
+## None but these on the floor: whoever else came by would burn in his ring too, and be counted.
+func _none_but(mine: Array) -> void:
+	for m in M._monsters.list.duplicate():
+		if is_instance_valid(m) and not mine.has(m):
+			M._monsters.list.erase(m)
+			m.queue_free()
+
+
+## The level is laid anew each time: `home` moved to where all he is to strike can stand where it is asked to (a prop or a wall there, and it was set aside, out of his claws' reach).
+func _open() -> void:
+	var asks: Array = [Vector2(3.0, 0), Vector2(5.2, 0), Vector2(7.6, 0), Vector2(6, 0)]
+	for k in 8:
+		asks.append(Vector2(1.4, 0).rotated(TAU * k / 8.0))
+		asks.append(Vector2(2.6, 0).rotated(TAU * k / 8.0))
+	var best := home
+	var least := INF
+	for r in M.map.rooms:
+		for y in range(int(r["y"]), int(r["y"]) + int(r["h"])):
+			for x in range(int(r["x"]), int(r["x"]) + int(r["w"])):
+				var at := Vector2(x + 0.5, y + 0.5)
+				if not M.map.open_at(x, y) or not h._clear(at.x, at.y):
+					continue
+				var off := 0.0
+				for q in asks:
+					off = maxf(off, 99.0 if not M._monsters.sees(at, at + q) else (at + q).distance_to(M._free_near(at + q)))
+					if off >= least:
+						break
+				if off < least:
+					least = off
+					best = at
+	home = best
+	h.world = home
+	h._place()
+	print("DEMON on open ground: whoever is set down stands at most %.2f tiles from where it is asked to" % least)
+
+
 func _fresh() -> void:
 	_clear()
 	await M.get_tree().process_frame
@@ -229,19 +265,27 @@ func _walk(w: Vector2) -> void:
 # --- the rules ---
 
 func _rules() -> void:
+	# (`--touch=1`: the touch layer sends him where the thumb does, over what is asked here)
+	if M._touch != null:
+		M._touch.on = false
+		M._touch.set_process(false)
 	await _hero_at("demon", 6)
 	_line(h.cls == "demon" and K is Demon and h.loadout.id(0) == "dmrake", "he is the Demon: %s, %s, %s" % [h.loadout.id(0), h.loadout.id(1), h.loadout.id(2)])
 	_bare()
 	h.unhurt = true
 	_arena()
+	_open()
 	await _fresh()
 	# the rake: what it reaches, and when
-	var a = _put(home + Vector2(3.6, 0), true, 1e6)
+	# (well within his claws' 3.5 tiles: set at their very end, a slighter kind of monster was a hand's breadth out of them, now and then)
+	var a = _put(home + Vector2(3.0, 0), true, 1e6)
 	var b = _put(home + Vector2(5.2, 0), true, 1e6)
 	var hits: Array = []
 	var t := 0.0
 	var was: int = h.uses[0]
 	while t < 5.0:
+		# (nor a stranger near him: he turns to the nearest)
+		_none_but([a, b])
 		h.auto_attack = true
 		await M.get_tree().process_frame
 		t += M.get_process_delta_time()
@@ -249,9 +293,11 @@ func _rules() -> void:
 			hits.append(t)
 		was = h.uses[0]
 		h.world = home
-	_line(hits.size() >= 4 and hits.size() <= 6 and b.burn_t <= 0.0, "CLAW RAKE: %d blows in 5 s, the first at %.2f s; the one 3.6 tiles off struck, the one 5.2 off not" % [hits.size(), hits[0] if not hits.is_empty() else -1.0])
+		# (his ring kept at its least: the lone one's Burn feeds it, and by the fifth second it reached the far one, two burned and it was white-hot, now and then)
+		K.blaze = 0.0
+	_line(hits.size() >= 4 and hits.size() <= 6 and b.burn_t <= 0.0, "CLAW RAKE: %d blows in 5 s, the first at %.2f s; the one 3 tiles off struck, the one 5.2 off not" % [hits.size(), hits[0] if not hits.is_empty() else -1.0])
 	var want: float = K.plain_burn()
-	_line(a.burn_t > 2.5 and absf(a.burn_dps - want * 2.0) < want * 0.04 + 0.01, "it BURNS, the game's own Burn: %.1f a second for %.1f s more (40%% of attack damage: %.1f; alone, twice that)" % [a.burn_dps, a.burn_t, want])
+	_line(a.burn_t > 2.5 and absf(a.burn_dps - want * 2.0) < want * 0.04 + 0.01, "it BURNS, the game's own Burn: %.1f a second for %.1f s more (40%% of attack damage: %.1f; alone, twice that); it stands %.1f tiles off" % [a.burn_dps, a.burn_t, want, a.world.distance_to(home)])
 	# the fewer that burn, the hotter each one burns
 	var heat: Array = []
 	for c in [1, 2, 3, 4, 6]:
@@ -271,11 +317,14 @@ func _rules() -> void:
 	# he runs, on all fours, and rears up as he stops
 	await _fresh()
 	var ran := {}
+	# (drawn new his lists have names: first/demon.gd)
+	var now_is := func(): ran[str(h.first.now.get("name", "")) if h.first != null else int(K.shown[1])] = true
 	_walk(Vector2(1, 0))
-	await _go(1.0, func(): ran[int(K.shown[1])] = true)
+	await _go(1.0, now_is)
 	_walk(Vector2.ZERO)
-	await _go(0.3, func(): ran[int(K.shown[1])] = true)
-	_line(h.world.distance_to(home) > 2.0 and ran.has(1) and ran.has(2) and ran.keys().any(func(l): return l >= 6 and l <= 13), "he runs %.1f tiles in a second: sets off, runs, rears up (his pictures: %s)" % [h.world.distance_to(home), str(ran.keys())])
+	await _go(0.3, now_is)
+	_line(h.world.distance_to(home) > 2.0 and (ran.has("go") and ran.has("run") and ran.keys().any(func(l): return str(l).begins_with("halt")) if h.first != null
+		else ran.has(1) and ran.has(2) and ran.keys().any(func(l): return l >= 6 and l <= 13)), "he runs %.1f tiles in a second: sets off, runs, rears up (his pictures: %s)" % [h.world.distance_to(home), str(ran.keys())])
 	# the ring lights who stands in it, fed by six
 	await _fresh()
 	var six: Array = []
@@ -294,8 +343,11 @@ func _rules() -> void:
 	# one number a second
 	var fx = M.fx
 	var hit0: int = fx.seen.get("hit", 0) if fx != null else 0
-	await _go(3.0)
-	var told: float = float(int(fx.seen.get("hit", 0)) - hit0) / 6.0 if fx != null else -1.0
+	# (over six seconds: three hold two of its numbers or three, as they fall)
+	_none_but(six)
+	hit0 = int(fx.seen.get("hit", 0)) if fx != null else 0
+	await _go(6.0, func(): _none_but(six))
+	var told: float = float(int(fx.seen.get("hit", 0)) - hit0) / 12.0 if fx != null else -1.0
 	_line(told >= 2.5 and told <= 3.5, "his Burn tells %.1f numbers an enemy in 3 s" % told)
 	# more than six: one number for them all
 	var more: Array = []
@@ -308,6 +360,7 @@ func _rules() -> void:
 		life0 += m.life
 	var sums: Array = []
 	await _go(4.0, func():
+		_none_but(six + more)
 		for f in fx.floaters:
 			if f.has("scale") and not f.has("seen"):
 				f["seen"] = true
@@ -340,7 +393,7 @@ func _rules() -> void:
 	h.mana = 50.0
 	h.auto_whirl = true
 	await M.get_tree().process_frame
-	_line(K.windup.is_empty() and K.charges[1] == 1, "with nothing burning Damning is refused, and costs nothing")
+	_line(K.windup.is_empty() and K.charges[1] == 1, "with nothing burning Damnation is refused, and costs nothing")
 	# the smoke step
 	await _fresh()
 	K.blaze = 0.8
@@ -364,9 +417,10 @@ func _rules() -> void:
 	_line((not is_instance_valid(weak) or weak.dead) and fed > 0.04, "one died burning: its fire ran home, the ring to %.2f of its way" % fed)
 	await _fresh()
 	K.blaze = 1.0
-	await _go(2.5)
+	# (none of the floor's own wandering in to burn)
+	await _go(2.5, func(): _none_but([]))
 	var half: float = K.blaze
-	await _go(2.8)
+	await _go(2.8, func(): _none_but([]))
 	_line(half > 0.35 and half < 0.65 and K.blaze <= 0.0, "with nothing burning it sinks: %.2f after 2.5 s, %.2f after 5.3 s" % [half, K.blaze])
 	# the Warlock as he was
 	M.set_class("warlock", true)
@@ -1243,6 +1297,9 @@ func _cards() -> void:
 	var L := 1e6
 	await _only("")
 	var m = _put(home + Vector2(1.6, 0), true, L)
+	# (drawn new his rakes are three, not each as hard: laid even here, for the cards are told of one; first/demon_kit.gd)
+	if "shares" in K:
+		K.shares = [1.0, 1.0, 1.0]
 	_rake_now()
 	# (100% of attack damage, on this monster)
 	var U: float = (L - m.life) / 0.8
@@ -1396,20 +1453,29 @@ func _cards() -> void:
 	m = _put(home + Vector2(1.2, 0), true, 1.0)
 	m.set_alight(1.0, 9.0)
 	near_one = _put(home + Vector2(1.2 + 1.5 + m.r, 0), true, L)
+	# (a free place is a whole tile: a small one stood 2 tiles off)
+	near_one.world = m.world + Vector2(1.5, 0)
 	too_far = _put(home + Vector2(1.2 + 2.0 + m.r * 2.0, 1.6), true, L)
 	K._rip(home, 1.3, 1.0, 0, false)
 	var killed: bool = m.dead
 	var l1: float = near_one.life
-	await _go(0.3)
+	await _go(0.6)
 	got = pct.call(l1 - near_one.life)
 	_card("dmpyre", killed and _near(got, 100.0) and near_one.burn_t > 0.0 and too_far.life >= L, "one it kills explodes within 1.6 tiles for 100%, Burn", "%.0f%% and burning; one %.1f tiles away nothing" % [got, too_far.world.distance_to(home + Vector2(1.2, 0)) - too_far.r])
 	K.N["burn"]["share"] = 0.4
 	await _only("dmearth")
-	m = _put(home + Vector2(1.4, 0), true, L)
-	await _go(0.6)
-	K.blaze = 0.9
-	K._rip(home, K.ring_r(), 1.0, 0, false)
-	_card("dmearth", m.burn_t > 0.0 and _near(K.blaze, 0.27), "Burns stay, the ring shrinks by only 70%", "still burning %s; the ring's way from %.2f to %.2f" % [str(m.burn_t > 0.0), 0.9, K.blaze])
+	# (the whole Blaze burnt out at once, harder the larger it is: three times as hard with a full one)
+	var did := []
+	for big in [1.0, 0.0]:
+		m = _put(home + Vector2(1.4, 0), true, L)
+		await _go(0.6)
+		K.blaze = big
+		l1 = m.life
+		K._rip(home, K.ring_r(), 1.0, 0, false)
+		did.append(l1 - m.life)
+		await _go(0.1)
+		did.append(K.blaze)
+	_card("dmearth", _near(did[0] / maxf(1.0, did[2]), 3.0, 0.1) and did[1] < 0.05, "a full Blaze burnt out for 3 times the damage", "%.2f times of what it does with the smallest; the ring's way after it %.2f" % [did[0] / maxf(1.0, did[2]), did[1]])
 	await _only("dmtwice")
 	m = _put(home + Vector2(1.4, 0), true, L)
 	K.N["burn"]["share"] = 0.0001
@@ -1676,7 +1742,7 @@ func _film() -> void:
 	await _fight(second + first, 8.0, func(): return K.hot)
 	_mark("white-hot")
 	await _fight(second + first, 1.8)
-	_mark("Damning")
+	_mark("Damnation")
 	_no_hold = false
 	h.auto_whirl = true
 	await _go(1.6)

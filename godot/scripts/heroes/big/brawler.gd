@@ -6,13 +6,14 @@
 extends "res://scripts/aimed_move.gd"
 
 const MOVE := {
-	"name": "HUNDRED FISTS", "verb": "THROW A HUNDRED FISTS", "icon": "vetpunch", "hit": 0.1,
-	"text": "Swipe and hold: 8 punches per second for up to 3 seconds, each hitting every enemy up to 1.6 tiles ahead for 10% of your TAP's damage. Let go, or time runs out: an uppercut for 150% that throws the enemy into the air. You push forward as you punch.",
+	"name": "FIST FLURRY", "verb": "THROW A FLURRY OF FISTS", "icon": "vetpunch", "hit": 0.1,
+	"text": "Swipe and hold: 8 punches per second for up to 3 seconds, each hitting every enemy up to 1.6m ahead for 10% of your TAP's damage. Let go, or time runs out: an uppercut for 150% that throws the enemy into the air. You push forward as you punch.",
 	"kind": "channel", "longest": 3.0, "mark": "line", "reach": 1.6, "turn": 5.0, "still": 0.5, "braced": true, "mana": 10.0, "cast": "melee",
 	"sound_in": ["swing", -8.0],
 	"leaves": ["ahead", 1.5],
 }
 const N := {"tick": 0.125, "dmg": 0.1, "cos": 0.5, "push": 1.0, "last": 1.5, "last_at": 0.1, "nudge": 0.12, "full": 3.0, "full_throw": 3.0,
+	# (MUAY THAI, heroes/brawler6.gd: let go, everything stops for a beat; and no punch of it pushes)
 	"kick_tick": 0.2, "kick_dmg": 0.16, "kick_cos": 0.1, "kick_nudge": 0.35, "axe_r": 1.5}
 ## (list, first and last picture: round the blow of his jab, cross and hook; his uppercut from just before it lands)
 const FISTS := [[58, 10, 13], [59, 11, 14], [58, 10, 13], [60, 12, 15]]
@@ -30,6 +31,9 @@ var thrown_n := 0
 var _full := false
 
 
+const B6 := preload("res://scripts/heroes/brawler6.gd")
+
+
 func kicks() -> bool:
 	return h.has("bigkicks")
 
@@ -42,9 +46,11 @@ func began() -> void:
 
 func turned() -> void:
 	if kicks():
-		D["name"] = "HUNDRED KICKS"
-		# (its last kick is a blow on the floor)
+		D["name"] = "KICK FLURRY"
+		# (its last kick is a blow on the floor; MUAY THAI: it stops in them)
 		D["leaves"] = []
+	elif B6.on():
+		D["text"] = B6.FLURRY
 
 
 func tick_of() -> float:
@@ -52,7 +58,9 @@ func tick_of() -> float:
 
 
 func pour(dt: float) -> void:
-	h._slide(h.face * float(N["push"]) * dt)
+	# (MUAY THAI: he pushes on till one stands before his fists, and then nobody is moved)
+	if not B6.on() or before_him(0.95, 0.5).is_empty():
+		h._slide(h.face * float(N["push"]) * dt)
 	next -= dt
 	while next <= 0.0:
 		next += tick_of()
@@ -75,21 +83,33 @@ func _one() -> void:
 	for i in on.size():
 		for c in int(h.loadout.r(2)["count"]):
 			strike(on[i], float(N["kick_dmg"] if kicks() else N["dmg"]), i > 2)
-		if not on[i].dead and not on[i].boss:
+		if not on[i].dead and not on[i].boss and (kicks() or not B6.on()):
 			on[i].throw_from(on[i].world - h.face, float(N["kick_nudge"] if kicks() else N["nudge"]), 0.06)
 	if on.is_empty():
 		h.sfx.play("punchWhoosh", -9.0)
 	else:
 		h._landed_on(2)
 		h.sfx.play("kick" if kicks() else "jab", -6.0)
-		h.kick(0.8)
+		_kick(0.8)
+
+
+## (THE HEROES FIRST: no blow of his shakes the picture: first/answers.gd)
+func _kick(dots: float) -> void:
+	if B6.on():
+		preload("res://scripts/hit_buzz.gd").thump(dots)
+	else:
+		h.kick(dots)
 
 
 func ended(broken: bool) -> void:
 	if broken:
 		return
-	h.sfx.play("haymaker", -4.0)
-	h._after(0.3 if kicks() else float(N["last_at"]), last_blow)
+	if B6.on() and not kicks():
+		# (the silence, and the fist coming up out of it)
+		h._after(B6.STOPS - 0.12, func() -> void: h.sfx.play("haymaker", -4.0))
+	else:
+		h.sfx.play("haymaker", -4.0)
+	h._after(0.3 if kicks() else (B6.STOPS if B6.on() else float(N["last_at"])), last_blow)
 
 
 func last_blow() -> void:
@@ -97,9 +117,10 @@ func last_blow() -> void:
 	on.sort_custom(func(a, b): return a.world.distance_to(h.world) < b.world.distance_to(h.world))
 	var k0: float = float(N["last"]) * (float(N["full"]) if _full else 1.0)
 	if kicks():
-		on = blast(h.world + h.face * 0.8, float(N["axe_r"]), k0, h.face, 3)
-		h.sfx.play("slam", -4.0)
-		h.kick(4.5)
+		# (MUAY THAI: the heel stops in them: the floor is not broken)
+		on = strike_round(h.world + h.face * 0.8, float(N["axe_r"]), k0) if B6.on() else blast(h.world + h.face * 0.8, float(N["axe_r"]), k0, h.face, 3)
+		h.sfx.play("slam" if not B6.on() else "heavyKick", -4.0 if not B6.on() else 0.0)
+		_kick(4.5)
 	if on.is_empty():
 		_floor_goes()
 		return
@@ -112,9 +133,10 @@ func last_blow() -> void:
 	strike(m, k0)
 	h._landed_on(2)
 	h.sfx.play("hit", 0.0)
-	h.kick(4.0)
+	_kick(4.0)
 	_floor_goes()
-	stones(m.world, 5, h.face, 120.0, 7.0)
+	if not B6.on():
+		stones(m.world, 5, h.face, 120.0, 7.0)
 	_throw([m] if not h.has("vlauncher") else on)
 	if float(h.loadout.r(2)["echo"]) > 0.0:
 		var k := float(N["last"]) * float(h.loadout.r(2)["echo"])
@@ -125,6 +147,9 @@ func last_blow() -> void:
 
 ## (as his page shows it: the floor breaks under him as he goes up: page_light.gd)
 func _floor_goes() -> void:
+	# (MUAY THAI: nothing of his breaks the floor)
+	if B6.on():
+		return
 	if h.fx != null and h.fx.kit.page_of(h) != "":
 		h.fx.kit.pile(h.fx.kit.page_of(h)).breaks_floor(h.world + h.face * 0.3, true)
 

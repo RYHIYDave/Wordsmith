@@ -515,14 +515,20 @@ static func up_of(src) -> float:
 	return Anew.WORD_UP + (16.0 if not src.carries.is_empty() else 0.0)
 
 
+## (the sign the word's rune has, in finer cells: runes_carved.gd)
 static func _glyph(w: String) -> Array:
-	return Perils._fx.get("tables", {}).get("ph", {}).get("glyph", {}).get(w, ["..oo..", ".XXXX.", "XX..XX", ".XXXX.", "..oo.."])
+	var g: Array = preload("res://scripts/runes_carved.gd").cells(w)
+	return g if not g.is_empty() else ["..oo..", ".XXXX.", "XX..XX", ".XXXX.", "..oo.."]
 
 
 ## A rune of a word, cut out of light: each piece with its lit edge and its dark one. (x, y) its middle, game pixels; `q` a piece's size, game pixels.
 static func _rune(c: CanvasItem, x: float, y: float, rows: Array, q: float, body: Color, heart: Color, a := 1.0, tall := 1.0, part := 0.0, seed := 0) -> void:
 	var H := rows.size()
 	var W: int = str(rows[0]).length()
+	# (fine cells: together as large as seven of the coarse ones, and the edges only where the sign has its own)
+	var fine := H > 8
+	if fine:
+		q *= 7.0 / H
 	for r in H:
 		var row: String = rows[r]
 		for k in W:
@@ -536,9 +542,14 @@ static func _rune(c: CanvasItem, x: float, y: float, rows: Array, q: float, body
 				here *= clampf(1.6 - part * 1.8 - h * 0.4, 0.0, 1.0)
 			var o := Vector2(x + (k - W / 2.0) * q + off.x, y + (r - H / 2.0) * q * tall + off.y) * 2.0
 			var z := Vector2(q, q * tall) * 2.0
-			c.draw_rect(Rect2(o.round() + Vector2(1, 2), z.round()), Color(PINK[0], here * 0.9))
+			if fine:
+				# (no seam between them, however large they are drawn)
+				z = (o + z).round() - o.round()
+			if not fine or r == H - 1 or str(rows[r + 1])[k] == "." or k == W - 1 or row[k + 1] == ".":
+				c.draw_rect(Rect2(o.round() + Vector2(1, 2), z.round()), Color(PINK[0], here * 0.9))
 			c.draw_rect(Rect2(o.round(), z.round()), Color(heart if row[k] == "o" else body, here))
-			c.draw_rect(Rect2(o.round(), Vector2(z.round().x, 1)), Color(PINK[6], here * 0.8))
+			if not fine or r == 0 or str(rows[r - 1])[k] == ".":
+				c.draw_rect(Rect2(o.round(), Vector2(z.round().x, 1)), Color(PINK[6], here * 0.8))
 
 
 static func _held(c: CanvasItem, sx: float, sy: float, w: String, t: float) -> void:
