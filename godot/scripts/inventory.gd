@@ -1939,8 +1939,9 @@ func _draw_doll(box: Rect2, feet: Vector2) -> void:
 		u = 1.5 * K if Slate.ON else K
 	if queen:
 		u = 2.0 * K if Slate.ON else 1.5 * K
+	# (the Raven Queen a size smaller yet: her crown and her blade both in the box)
 	if fresh != null:
-		u = 2.0 * K
+		u = (1.5 if hero.cls == "necromancer" else 2.0) * K
 	# (THE GLADIATOR DRAWN NEW, a quarter larger and his mane above that: a step smaller, a dot of his two of the panel's)
 	if hero.cls == "gladiator" and preload("res://scripts/first/first.gd").on("gladiator"):
 		u = 2.0 * K if Slate.ON else 1.5 * K

@@ -41,6 +41,8 @@ FIRST = {
     "gladiator": ["heroes/gladiator_anew-*.png", "heroes/gladiator_two_anew-*.png"],
     "tinkerer": ["%s/tinkerer%s-*.%s" % (d, k, e) for d, e in (("heroes", "png"), ("ink/heroes", "ink")) for k in ("_moves", "_salvo")] + [
         "heroes_anew/tinkerer-*.png", "heroes_anew/cards-tinkerer-*.png", "ink/heroes_anew/tinkerer-*.ink", "ink/heroes_anew/tinkerer~*.ink", "ink/heroes_anew/cards-tinkerer-*.ink"],
+    # (the Necromancer: her dead, the giant and the bones of her old wheel stay, they are the game's own)
+    "necromancer": ["necro_new/necromancer_anew-*.png"] + ["necro_new/necromancer_anew_wheel-%s-*.png" % k for k in ("moon", "spine", "thorn")],
     "warrior": ["%s/warrior*%s-*.%s" % (d, k, e) for d, e in (("heroes", "png"), ("ink/heroes", "ink")) for k in ("-anew", "-moves", "_moves")] + ["heroes/aimed-warrior-*.png", "ink/heroes/aimed-warrior-*.ink"],
 }
 GROUPS = {"bosses": BOSSES, "heroes": HEROES, "floors": FLOORS}

@@ -8,7 +8,7 @@ from PIL import Image
 G = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "godot", "assets")
 who = sys.argv[1]
 # (looked at and found good: the middle of his head, the topmost row)
-AT = {"mage": (38, 7), "spellslinger": (20, 2), "warrior": (27, 3), "ranger": (47, 18), "cannoneer": (54, 13), "tinkerer": (29, 3), "gladiator": (29, 9)}
+AT = {"mage": (38, 7), "spellslinger": (20, 2), "warrior": (27, 3), "ranger": (47, 18), "cannoneer": (54, 13), "tinkerer": (29, 3), "gladiator": (29, 9), "necromancer": (54, 46)}
 # (who has no stance of their own for the town: the one they have everywhere, and the side of it that faces us)
 FROM = {"tinkerer": ("stand", 2), "gladiator": ("town_stand", 3)}
 of, side = FROM.get(who, ("town_stand", 0))

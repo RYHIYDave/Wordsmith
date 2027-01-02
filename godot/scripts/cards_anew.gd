@@ -135,7 +135,10 @@ func place(r: Rect2, c: String, Ly: Dictionary) -> void:
 		Ly["root"].position.x -= roundf(44.0 * k)
 	if _first(c):
 		# (THE HEROES FIRST, first/first.gd: drawn new one is a hundred dots high where the old ones are seventy-five: three quarters of theirs, so that all stand as tall, and hair, hat and staff are in the window)
-		k *= 0.75
+		# (the Raven Queen, on top of the step above: a hair smaller, and a step to the right, so that it is the end of her train that leaves the window and not the scythe)
+		k *= 0.72 if c == "necromancer" else 0.75
+		if c == "necromancer":
+			Ly["root"].position.x += roundf(7.0 * k)
 		if c == "mage":
 			Ly["root"].position.x += roundf(6.0 * k)
 		# (and the Cannoneer's gun over his shoulder: boots and mouth of it in the window)
@@ -165,12 +168,16 @@ func step(L: Dictionary) -> void:
 	big["clip"].size = Vector2(C.size.x - r.position.x + 8.0, _ground(r))+ Vector2(0, 60)
 	big["root"].position = Vector2(roundf(r.size.x / 2.0) + 8.0, _ground(r))
 	big["root"].scale = Vector2.ONE * 2.0
-	if C.chosen == "necromancer" and _broad():
+	if C.chosen == "necromancer" and _broad() and not _first(C.chosen):
 		# (all of her under her name, her scythe and her horns too)
 		big["root"].position.x -= 34.0
 		big["root"].scale = Vector2.ONE * 1.3
 	elif _first(C.chosen):
 		big["root"].scale = Vector2.ONE * 1.5
+		if C.chosen == "necromancer":
+			# (drawn new: all of her under her name and her train on the screen)
+			big["root"].position.x -= 10.0
+			big["root"].scale = Vector2.ONE * 1.1
 	for part in ["aura", "body", "lights"]:
 		big[part].queue_redraw()
 

@@ -11,6 +11,8 @@ extends RefCounted
 ## (a shot's burst hitting what is round what it struck: those are not struck by the shot itself, and set off none of what a hit
 ## of the shot's own does; the Warlock's Hex Chain and Blazing Arm: heroes/warlock.gd on_hit)
 var splashing := false
+## Whether he is told to strike just now (the finger is down; the Raven Queen draws up her dead when it is not: first/necromancer.gd).
+var firing := false
 ## (the shot whose own hit is landing just now, or {}: Splitting breaks each of several shots of one use once of its own, city_words.gd)
 var striking := {}
 
@@ -176,6 +178,7 @@ func _act(dt: float, way: Vector2, hooked: bool) -> bool:
 			queued = {}
 			_use_skill(1, Vector2(q["tx"], q["ty"]))
 	var fire: bool = (Input.is_action_pressed("attack") or h.auto_attack) and h.shut_i != 0
+	firing = fire
 	h.auto_attack = false
 	if fire:
 		# (not in another attack's wind-up, nor on top of a slow attack only just landed: its follow-through seen out, all but the

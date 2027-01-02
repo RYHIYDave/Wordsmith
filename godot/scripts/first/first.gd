@@ -215,8 +215,10 @@ class File extends RefCounted:
 	## What nobody has looked at for a while let go.
 	func tidy(now: int) -> void:
 		var fights := now - worn < KEEP_HOT
+		# (one whose pictures are broad may ask for less: `keep` in the list's `more`, milliseconds)
+		var keep := int(d.get("more", {}).get("keep", KEEP))
 		for k in _hand.keys():
-			if now - int(_used[k]) > KEEP and not (fights and hot.has(k)) and not (hot.size() == d["sheets"].size()):
+			if now - int(_used[k]) > keep and not (fights and hot.has(k)) and not (hot.size() == d["sheets"].size()):
 				_hand.erase(k)
 				_cut.erase(k)
 				if hot.has(k):
@@ -424,6 +426,9 @@ class Stands extends RefCounted:
 static func in_place_of(group: String, cls_ := ""):
 	# (what goes with him and is not he: the Cannoneer's kegs on the floor and his blasts)
 	if group.ends_with("-things"):
+		return null
+	# (the Necromancer's dead and her old wheel of bone are files of hers, and not she: they stay the game's own)
+	if group.begins_with("necromancer_anew_"):
 		return null
 	var look := cls_ if group.begins_with("cards-") or group.ends_with("cards") or group.ends_with("-card") else group.trim_prefix("aimed-").replace("_anew", "").replace("-anew", "").replace("_moves", "").replace("-moves", "")
 	var who := look.get_slice("-", 0).get_slice("_", 0)

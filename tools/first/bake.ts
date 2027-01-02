@@ -63,8 +63,8 @@ export interface FirstHero {
   reach?: number;
   /** Which of his lists are held in the memory as long as he is worn on a floor (`shelf`), where his row of blows has names of its own. */
   hot?: RegExp;
-  /** Another name for the shelf of a list that is not held always (without it, its own up to the first figure or `_`), where one move of his has many lists. */
-  cold?: (n: string) => string;
+  /** Another name for the shelf of a list that is not held always (without it, its own up to the first figure or `_`), where one move of his has many lists, or what is seldom shown together would be taken in together; none for a list: its own. */
+  cold?: (n: string) => string | undefined;
   /** His loose cloth, hung by the game (godot/scripts/first/cloth.gd says what one is). */
   cloth?: readonly unknown[];
   /** Anything else of his own that his own script (godot/scripts/first/<hero>.gd) reads. */
@@ -114,9 +114,10 @@ function steadied(all: readonly Shot[], wide: number): Shot[] {
 /** ON WHICH SHELF A MOVE'S PICTURES LIE: every shelf is a sheet of its own (godot/scripts/first/first.gd File). What he needs at any moment of a fight (standing, running, his taps, the roll, being struck) is
  *  held as long as he is worn; everything else lies by itself, each side apart, taken in when it is first shown and let go again; and what only his card, the bag and the start screen show, by itself as well. */
 const HOT = /^(stand\d?|run\d?|run_\w+|struck_[fb]|roll|tap\d|fly\w*)$/, MENU = /^(card_\w+|doll|title\w*)$/;
-export function shelf(n: string, side: number, hot: RegExp = HOT, cold?: (n: string) => string): string {
+export function shelf(n: string, side: number, hot: RegExp = HOT, cold?: (n: string) => string | undefined): string {
   if (MENU.test(n)) return 'menu';
-  if (cold && !hot.test(n)) return `${cold(n)} ${side}`;
+  const its = hot.test(n) ? undefined : cold?.(n);
+  if (its) return `${its} ${side}`;
   if (hot !== HOT && hot.test(n)) return `hot ${n.replace(/\+\d$/, '').replace(/_(?!f$|b$).*$/, '')}`;
   if (hot === HOT && HOT.test(n)) return `hot ${/^tap/.test(n) ? n : /^stand/.test(n) ? 'stand' : 'run'}`;
   const walk = /^(tap\d|hold)_walk/.exec(n);
