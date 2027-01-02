@@ -48,3 +48,5 @@ export function smear(form: Form, name: string, m: Move, f: number): void {
     }
   }
 }
+/** What of it each list of his shows: whose chain, where in it the list begins, its first picture with a smear and how many. */
+export const SMEARED: Record<string, { chain: string; begins: number; from: number; n: number }> = Object.fromEntries(Object.entries(SMEARS).flatMap(([c, all]) => all.map(([hit, kind], i) => [`${c.replace('chain', '')}tap${i + 1}`, { chain: c, begins: hit - 8, from: 8, n: kind === 'cut' ? 2 : 1 }])));

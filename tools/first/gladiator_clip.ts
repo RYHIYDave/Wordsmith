@@ -1,11 +1,13 @@
 // NOTHING OF HIM GOES THROUGH HIM, measured in the bones, every picture of a chain (or any move of his): how deep, in dots, over what may press together where flesh lies on flesh (`MAY`).
-//   npx tsx tools/first/gladiator_clip.ts [move ...] [all]      (all: every picture that is over)
+//   npx tsx tools/first/gladiator_clip.ts [move ...] [all]      (all: every picture that is over; `lists`: everything he has)
 //   ARMS      upper and lower arm against rib cage, belly, hips, head, thighs, and against each other      BLADE, SHIELD   against all of that, the other arm, each other, the floor
 //   JOINTS    the shoulder on the rib cage (it never leaves its place), the arm no further back than a shoulder lets it, the blade no nearer to its own forearm than a wrist lets it
 import { CROWD } from '../../src/art/first/gladiator_crowd';
+import { MOVES } from '../../src/art/first/gladiator_moves';
 import { GF_BODY as B, GF_SWORD } from '../../src/art/first/gladiator_bones';
 import type { GfPosed } from '../../src/art/first/gladiator_bones';
 import { poseAt } from '../../src/art/first/gladiator_keys';
+import type { Move } from '../../src/art/first/gladiator_keys';
 import { add, cross, dot, len, lerp3, mul, norm, sub, trunkOf } from '../../src/art/skeleton';
 import type { V3 } from '../../src/art/skeleton';
 type Cap = readonly [name: string, a: V3, b: V3, ra: number, rb: number];
@@ -42,8 +44,9 @@ export function clips(p: GfPosed): Map<string, number> {
 }
 /** What the joints do: [the shoulder's way from its place on the rib cage, how far behind the chest the upper arm goes (degrees), how near the blade comes to its forearm (degrees; 180: in one line)]. */
 export const joints = (p: GfPosed, S: 'L' | 'R'): readonly [number, number, number] => { const s = p.s, sg = S === 'L' ? 1 : -1, sh = S === 'L' ? s.shoulderL : s.shoulderR, el = S === 'L' ? s.elbowL : s.elbowR, ha = S === 'L' ? s.handL : s.handR, d = sub(sh, s.neck), u = norm(sub(el, sh)), w = p.swords.find((q) => q.hand === S); return [Math.hypot(dot(d, s.chest[0]), dot(d, s.chest[1]) - sg * B.shoulderHalf, dot(d, s.chest[2]) + B.shoulderDrop), Math.asin(Math.max(-1, Math.min(1, -dot(u, s.chest[0])))) * D, w ? Math.acos(Math.max(-1, Math.min(1, dot(w.way, norm(sub(el, ha)))))) * D : 180]; };
-if (process.argv[1]?.endsWith('gladiator_clip.ts')) for (const n of names.length ? names : ['chain', 'two_chain']) {
-  const m = CROWD[n], worst = new Map<string, [number, number, number[]]>(); let off = 0; const far: Record<string, [number, number]> = {};
+const ALL: Record<string, Move> = { ...MOVES, ...CROWD };
+if (process.argv[1]?.endsWith('gladiator_clip.ts')) for (const n of names[0] === 'lists' ? Object.keys(ALL) : names.length ? names : ['chain', 'two_chain']) {
+  const m = ALL[n], worst = new Map<string, [number, number, number[]]>(); let off = 0; const far: Record<string, [number, number]> = {};
   for (let i = 0; i <= m.n; i++) {
     const p = poseAt(m, i);
     for (const [k, d] of clips(p)) { const w = worst.get(k) ?? [0, 0, []]; w[2].push(i); if (d > w[0]) { w[0] = d; w[1] = i; } worst.set(k, w); }

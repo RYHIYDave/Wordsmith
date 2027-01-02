@@ -21,7 +21,7 @@ static var A := {"salute_wind": 0.3, "salute_rest": 0.35, "salute": 0.3333, "fly
 ## The picture of each tap a blow lands in; the picture from which his way home goes; the one the left hand, the right arm snatches in.
 const HIT := 8
 const HOME := 18
-const SNATCH := {"shield": {0: 18, 2: 19}, "two": {0: 13, 2: 13}}
+const SNATCH := {"shield": {0: 18, 2: 19}, "two": {0: 12, 2: 12}}
 const AT_HAND := 8
 const HOLD_HIT := 18
 
