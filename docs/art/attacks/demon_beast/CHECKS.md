@@ -40,7 +40,7 @@ In space, the same from every side, from TOP to the blow: first 4.99 of his heig
 - CHECKS: firstcheck 10 of 11 (the one: the third lands later, meant so); thumb 4 of 4; his rules as before; his talents 19 of 20 (Hellhide fails now and then with the old Demon too). Force cards as they were: the motion is untouched.
 - CLIPPING of the new lists: ahead at most 3.9 of his 100; stepping backwards his tail is up to 4.4 in his thigh in five pictures.
 - MEMORY: 10 MB standing, 30 at most in the film's fight; no sheet over 2.9 MB. On the disk 26 MB before packing, 1.1 for the floor's things (baked again after the packed run).
-- PACKED once with him in the list and run from it: 0 grey, 0 missing; one script error, the film's own (it asks for a floor's file by hand that the app does not carry), none of the game's.
+- PACKED again with him in the list (after Hellgate's last change): his rules check and the thumb on Hellgate run from it: 0 script errors, 0 missing, 0 grey. The film's own script stopped once at a floor's list the app does not carry; guarded since, not packed again for it. Held at most 23 MB there.
 - NOT SEEN: his ride home through the portal (the check `--only=portal --part=home` stands still for the Brawler too).
 - WHEN HE GOES IN: his name into IN, then `python3 tools/old_files.py` and `python3 tools/waiting_files.py`. Out of the build then, all in `assets/heroes` (34 MB): `demon-anew-*`, `demon_moves-*`, `demon_moves_big-*`, `demon_moves_walk-*`, `demon_moves_things-*`, `demon-card-*` (pictures only, the .json stay). `demon_fire` and `demon-shapes` stay in use; `attacks/demon_gate` is no longer his.
 

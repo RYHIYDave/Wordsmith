@@ -75,8 +75,8 @@ export function trail(list: string, f: number, him: Drawn, size: { w: number; h:
  *  the floor stood up at its rim. Behind him it shuts in five pictures: the edges grind together, a glowing seam, gone. */
 export const CRACK_PIC = { w: 430, h: 300, ax: 215, ay: 150 };
 const between = (ks: readonly (readonly [number, number])[], f: number): number => { if (f <= ks[0][0]) return ks[0][1]; for (let i = 1; i < ks.length; i++) if (f <= ks[i][0]) return ks[i - 1][1] + (ks[i][1] - ks[i - 1][1]) * ((f - ks[i - 1][0]) / (ks[i][0] - ks[i - 1][0])); return ks[ks.length - 1][1]; };
-const openAt = (list: string, f: number): number => (list === 'big_go' && f > 11 ? between([[11, 0.86], [12.4, 0.8], [15, 0.3]], f) : list === 'big_end' ? between([[0, 0.2], [1, 0.1], [2, 0.05], [4, 0.03], [5, 0]], f) : crackAt(list, f).open);
-export function crackPic(list: string, f: number, turn: number): Pic { return tear(openAt(list, f), 1, f, turn); }
+const openAt = (list: string, f: number): number => (list === 'big_go' && f > 5 && f < 8 ? [0.64, 0.95][Math.floor(f) - 6] : list === 'big_go' && f > 11 ? between([[11, 0.86], [12.4, 0.8], [15, 0.3]], f) : list === 'big_end' ? between([[0, 0.2], [1, 0.1], [2, 0.05], [4, 0.03], [5, 0]], f) : crackAt(list, f).open);
+export function crackPic(list: string, f: number, turn: number): Pic { /* (as it springs open he is not out yet: the slabs beside it are the floor's own then) */ return tear(openAt(list, f), 1, f, turn, 16, list === 'big_go' && f > 5 && f < 8); }
 /** THE SIGN where he will come up: the same tear, opening a piece wider at every step: 6 pictures to get there, 12 that go round, for none, one, two and three steps. */
 export const SIGN = { grow: 6, loop: 12, large: [0.3, 0.4, 0.58, 0.78], open: [0.3, 0.42, 0.55, 0.68] };
 export function signPic(i: number, turn: number): Pic {
@@ -84,7 +84,7 @@ export function signPic(i: number, turn: number): Pic {
   const was = s ? [SIGN.large[s - 1], SIGN.open[s - 1]] : [0.2, 0.02];
   return tear(was[1] + (SIGN.open[s] - was[1]) * k + beat, was[0] + (SIGN.large[s] - was[0]) * k, q < SIGN.grow ? q : q - SIGN.grow, turn, SIGN.loop);
 }
-function tear(open: number, size: number, f: number, turn: number, round = 16): Pic {
+function tear(open: number, size: number, f: number, turn: number, round = 16, bare = false): Pic {
   const out = blank(CRACK_PIC.w, CRACK_PIC.h, CRACK_PIC.ax, CRACK_PIC.ay), A = turn * D, st = stage('front', 0, 0);
   if (open < 0.01) return out;
   const on = (x: number, y: number, z = 0): readonly number[] => st.at([x * Math.cos(A) - y * Math.sin(A), x * Math.sin(A) + y * Math.cos(A), z]), o = on(0, 0), ux = on(100, 0).map((v, i) => (v - o[i]) / 100), uy = on(0, 100).map((v, i) => (v - o[i]) / 100), det = ux[0] * uy[1] - uy[0] * ux[1];
@@ -108,7 +108,7 @@ function tear(open: number, size: number, f: number, turn: number, round = 16): 
     if (e > -1.5 && glow < 0.42) dot(out, x, y, FIRE[3]);
   }
   // (the slabs at its rim, tilted up by what came through: the far ones show their broken face, the near ones their back)
-  if (open < 0.16) return out;
+  if (open < 0.16 || bare) return out;
   const up = Math.min(1, open), quad = (ps: readonly (readonly number[])[], c: Ink, edge?: Ink): void => {
     const y0 = Math.floor(Math.min(...ps.map((p) => p[1]))), y1 = Math.ceil(Math.max(...ps.map((p) => p[1])));
     for (let y = y0; y <= y1; y++) { let lo = 1e9, hi = -1e9; ps.forEach((p, i) => { const q = ps[(i + 1) % ps.length]; if (p[1] <= y !== q[1] <= y) { const x = p[0] + ((q[0] - p[0]) * (y - p[1])) / (q[1] - p[1]); lo = Math.min(lo, x); hi = Math.max(hi, x); } }); for (let x = Math.round(lo); x < Math.round(hi); x++) dot(out, out.ax + x, out.ay + y, edge && (x < lo + 1.5 || y === y0) ? edge : c); }
@@ -164,25 +164,12 @@ function flames(p: Pic, tongues: readonly Tongue[], t: number, o: { long: number
   }
 }
 
-/** THE BLAST: 16 pictures; the floor heaves in 0 to 2, bursts in 3. `front`: what stands before him. */
+/** THE BLAST: 16 pictures; nothing in 0 and 1, while the floor heaves; it bursts in 2. `front`: what stands before him. */
 export const BLAST = { n: 16, w: 520, h: 350, ax: 260, ay: 265, burst: 2 };
 export function blastPic(i: number, front: boolean): Pic {
   const p = blank(BLAST.w, BLAST.h, BLAST.ax, BLAST.ay), put = (x: number, y: number, c: Ink): void => dot(p, Math.round(p.ax + x), Math.round(p.ay + y), c);
   if (i < BLAST.burst) {
-    if (front) return p;
-    // (a mound of broken plates, his fire in the seams)
-    const k = i === 0 ? 0.45 : 1, R = 78, cells = Array.from({ length: 24 }, (_, n) => { const a = n * 2.39996, r = Math.sqrt((n + 0.4) / 24) * 0.98; return [Math.cos(a) * r, Math.sin(a) * r, hash(n * 7)] as const; });
-    for (let y = -70; y < 44; y++) for (let x = -R - 4; x <= R + 4; x++) {
-      // (from the eye's dot down to the mound: the nearest height whose place lies under it)
-      let hit: [number, number] | undefined;
-      for (let z = 34 * k; z >= 0; z -= 1) { const u = x / R, v = (y + z) / (R * 0.5), r = u * u + v * v; if (r < 1 && 34 * k * Math.pow(1 - r, 0.8) * (0.9 + 0.2 * noise(u * 3, v * 3, 5)) >= z) { hit = [u, v]; break; } }
-      if (!hit) continue;
-      let a = 9, b = 9, who = 0;
-      cells.forEach((c, n) => { const q = Math.hypot(hit![0] - c[0], hit![1] - c[1]); if (q < a) { b = a; a = q; who = n; } else if (q < b) b = q; });
-      const gap = b - a, r = Math.hypot(...hit);
-      if (r > 0.94 && gap > 0.05) continue;
-      put(x, y, gap < 0.045 * (0.5 + k) ? FIRE[r < 0.55 ? 0 : 2] : gap < 0.1 * (0.4 + k) ? FIRE[r < 0.6 ? 3 : 5] : ROCK[clamp(Math.round(1.1 - hit[0] * 1.2 + hit[1] * 1.3 + (cells[who][2] - 0.5) * 1.4), 0, 3)]);
-    }
+    // (the heaving is the floor's own, in the game: godot/scripts/first/demon_look.gd `_draw_heave`)
     return p;
   }
   const t = i - BLAST.burst, T = BLAST.n - BLAST.burst, u = t / (T - 1);
