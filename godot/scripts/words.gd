@@ -795,9 +795,9 @@ const POISON_MOST := 4
 ## was Dexterity's (the builds' machine: about in line on a Warrior, near twice the others' on a Ranger). A dose in front comes to at
 ## most POISON_TOP of the hit, a cloud behind to at most a quarter more than that a second; the hit's own growth is 0.4 a point (0.6).
 static var POISON_TOP := 45.0
-const POISON_HIT_GROW := 0.4
+static var POISON_HIT_GROW := 0.4
 ## (a meld whose own twist feeds its poison: as much of its dose as its row says)
-static var POISON_MELD := {}
+static var POISON_MELD := {"fumes": 0.4, "blight": 0.667, "frostbite": 0.667, "contagion": 0.667, "snakebit": 0.667, "hornet": 0.667, "rupture": 0.667}
 
 
 static func poison_part(meld) -> float:

@@ -204,7 +204,12 @@ func on_kill(m) -> void:
 	if h.has("asspread") and m.poison_t > 0.0:
 		for o in foes():
 			if o != m and o.world.distance_to(m.world) <= 2.5 + o.r:
-				o.dose(m.poison_dps, 4.0)
+				# (as much as the dead one carried, and no more: laid as a dose, each death beside it piled the whole of a stack on it again)
+				if o.poison_t <= 0.0 or o.poison_dps < m.poison_dps:
+					o.dose(1.0, 4.0)
+					o.poison_dps = m.poison_dps
+					o.poison_n = maxi(o.poison_n, m.poison_n)
+				o.poison_t = maxf(o.poison_t, 4.0)
 	if m.last_skill == 1 and h.has("asvanish") and _vanish <= 0.0:
 		_vanish = float(N["vanish"])
 		if rolls_free():
