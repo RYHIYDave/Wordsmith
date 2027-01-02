@@ -13,3 +13,14 @@ Weapons, his taps: “Old Favourite (our pick), Heavy Haul, To the Death (our pi
 - LAUREL WREATH (helmet): Every hit is stylish until an enemy hits you; 5 seconds after being hit, every hit is stylish again.
 - SAND SANDALS (boots): Your roll kicks sand at enemies within 2.5m: for 2 seconds, blinded enemies miss 50% of attacks and your hits are stylish.
 - LUCKY SASH (belt): A blow that would kill you breaks the weapon from the crowd you carry instead, and leaves you with 30% of your life.
+
+## THE CANNONEER (picked 2 January, afternoon)
+Weapons, his taps: “Bear Hug (our pick), Leaky Keg (our pick), Big Mouth, Swivel Gun”; “Ghost Ship (our pick), Ninepins”. Gear: “Slow Match (our pick), Scorched Coat (our pick)”. Not tapped, never to be offered again: Dropped Anchor, Humpback, Brass Buckle, Spyglass.
+- BEAR HUG (cannon): Keep HOLDING to carry the lit Barrel in your arms for up to 3 seconds; each second carried adds 100% to the Barrel's damage.
+- LEAKY KEG (cannon): Your Barrels leak a 10m powder trail behind you; your next Cannonball lights the trail for 150% damage to every enemy on the powder.
+- BIG MOUTH (cannon): HOLD loads a Barrel into the cannon: your next Cannonball fires the Barrel up to 10m and explodes for 250% damage within 3m.
+- SWIVEL GUN (cannon): The recoil of your 2nd Cannonball spins you all the way round: the gun hits every enemy within 2.2m for 200% damage.
+- GHOST SHIP (cannon): Broadside is fired by a ghost ship: 8 cannons in a row tear up a strip 12m long and 4m wide for 400% damage.
+- NINEPINS (cannon): Cannonballs roll 12m through every enemy instead of exploding, and deal 25% more damage for each enemy hit, up to 200%.
+- SLOW MATCH (ring): Your Barrels have no fuse and wait for 20 seconds; your roll sets off every Barrel at once for 30% more damage.
+- SCORCHED COAT (armor): Each of your own explosions within 3m of you gives you 8% of your maximum life as Barrier for 5 seconds.
