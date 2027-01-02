@@ -177,7 +177,7 @@ func _three(small: Array, _large: String, room_: Vector2, _taps: int, black: Col
 		_cut(room + _w(1, 0.0) * 1.0)
 		said.call("harvest")
 		for a in [-1.0, 0.0, 1.0]:
-			_put(s, left, 2.7 + 0.3 * absf(a), a * 1.0, 0.9, 0.2)
+			_put(s, _w(-1, -0.1), 2.7 + 0.3 * absf(a), a * 1.0, 0.9, 0.2)
 		h._turn(_w(-1, -0.1))
 		await _storms(_w(-1, -0.1), 0.75, 1.7)
 	# --- THE CROWD
