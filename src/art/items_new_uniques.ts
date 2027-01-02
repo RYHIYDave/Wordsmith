@@ -72,17 +72,25 @@ function slowknife(s: Smith): void {
   s.plate(f, s.metal(BRONZE), [[-9, 2.6], [-13, 3.6], [-14, 0], [-12, -3.4], [-9, -2.4]], 1, 3, 0);
 }
 
-/** NINE SHEATHS: a belt of hide bent round, nine small knives standing out of it like a fan. */
+/** NINE SHEATHS: a knife belt of leather rolled up and tied with one cord, nine handles out of it in one row; the eighth is half drawn. */
 function ninesheaths(s: Smith): void {
-  const hide = s.mat(LEATHER, { gain: 1.5 }), trim = s.metal(BRASS), base = frame(0, 0, -11);
+  const hide = s.mat(LEATHER, { gain: 1.5 }), dark = s.told(INK), cord = s.mat(CORD, { gain: 1.9, lift: 0.04 }), f = frame(-14, 0, -4), pale = s.told(LEATHER), lit = s.told(LIGHT, true), cap = s.metal(SILVER);
+  // the nine handles in a row, dark between them, all of one length but the one half drawn
+  s.tone(f, dark, [[-17.6, 2], [-17.6, 9.4], [16.4, 9.4], [16.4, 2]], 0, -1, 'gap');
   for (let i = 0; i < 9; i++) {
-    const a = 170 - i * 20, f = frame(a, 0, -9), z = 2 + (i % 2) * 1.2;
-    blade(s, f, [[9, 2], [20, 1.9], [27 - (i % 2) * 3, 0]], [[9, -2], [20, -1.9], [27 - (i % 2) * 3, 0]], [[9, 0], [20, 0], [27 - (i % 2) * 3, 0]], i === 4 ? LIGHT : STEEL, i === 4 ? [4, 2, 6] : [5, 2, 6], z);
-    s.plate(f, hide, [[5, 2.4], [13.4, 2.9], [13.4, -2.9], [5, -2.4]], 0.8, z + 1.6, z - 0.6, i % 2 ? -0.08 : 0.04);
-    s.plate(f, trim, [[12.6, 3.1], [14.6, 3.1], [14.6, -3.1], [12.6, -3.1]], 0.4, z + 2, z);
+    const x = -16 + i * 4.1, up = i === 7 ? 5 : 0, m = s.told(i % 2 ? DARKHIDE : OAK);
+    if (up) { s.tone(f, lit, [[x - 1.3, 3], [x - 1.3, 9], [x + 1.3, 9], [x + 1.3, 3]], 4, 1, 'edge'); s.plate(f, cap, [[x - 2, 7.4], [x - 2, 9], [x + 2, 9], [x + 2, 7.4]], 0.3, 3, 0); }
+    s.tone(f, m, [[x - 1.3, 3 + up], [x - 1.3, 13.6 + up], [x + 1.3, 13.6 + up], [x + 1.3, 3 + up]], i % 2 ? 3 : 4, up ? 1.5 : 1, 'grip'); s.tone(f, m, [[x + 0.3, 3 + up], [x + 0.3, 13.6 + up], [x + 1.3, 13.6 + up], [x + 1.3, 3 + up]], 2, up ? 1.6 : 1.1, 'grip');
+    s.plate(f, cap, [[x - 1.5, 13 + up], [x - 1.5, 15.4 + up], [x + 1.5, 15.4 + up], [x + 1.5, 13 + up]], 0.4, 2.8, 0);
   }
-  s.plate(base, hide, [[-11, 1], [-7, 5.6], [0, 7.6], [7, 5.6], [11, 1], [8, -3], [0, -5], [-8, -3]], 1.6, 7.4, 3);
-  s.plate(base, trim, [[-3.6, 5.6], [3.6, 5.6], [3.6, -3.2], [-3.6, -3.2]], 0.9, 9.4, 7); s.tone(base, s.told(INK), [[-1.9, 3.6], [1.9, 3.6], [1.9, -1.2], [-1.9, -1.2]], 0, 9.6, 'hole'); s.plate(base, trim, [[-0.8, 4.4], [0.8, 4.4], [0.8, -2], [-0.8, -2]], 0.3, 10.4, 9.4);
+  // the roll: a long round of leather, its rolled end toward us at the right
+  s.stack(hide, (a, h, c) => f.P(h, a, c), [[-19, 5.6, 5.4, -1], [-17.6, 6.4, 6.2, -1], [17, 6.4, 6.2, -1], [18, 6, 6, -1]], 10);
+  const e = frame(-14, 18 * Math.cos(-14 / D2) - 0.3, -4 + 18 * Math.sin(-14 / D2) - 1, 9);
+  s.tone(e, pale, poly(12, 3.4, 6.2), 4, 0, 'end'); s.tone(e, dark, poly(12, 2.4, 4.6), 1, 0.1, 'end'); s.tone(e, pale, poly(10, 1.5, 3), 4, 0.2, 'end');
+  // the cord: twice round side by side, one flat knot, both ends hanging together
+  for (const x of [-6.6, -4.2]) s.plate(f, cord, [[x - 1.1, 6], [x + 1.1, 6], [x + 1.1, -7], [x - 1.1, -7]], 0.3, 9.8, 8, x < -5 ? 0.06 : -0.1);
+  s.plate(f, cord, [[-7.8, 0.4], [-3, 0.4], [-3, -2.4], [-7.8, -2.4]], 0.5, 12, 9.4, 0.08);
+  s.plate(f, cord, [[-3.6, -2], [-0.6, -8], [-0.2, -13.6], [2.2, -13.2], [1.6, -7.4], [-1.6, -1.2]], 0.3, 11, 9.4);
 }
 
 /** SHEARS: two daggers turned on one rivet, open, rings for the fingers. */
@@ -143,19 +151,24 @@ function jademask(s: Smith): void {
   for (const g of [1, -1]) s.plate(f, brass, poly(6, 1.9, 2.6, g * 13.6, 1), 0.8, 5, 1);
 }
 
-/** INKFOOT: a soft black boot that stands in its own ink, and the ink climbs it. */
+/** INKFOOT: a boot from its side, toe and heel and sole; black ink runs down it and off its sole, and under it lies the dark print it left. */
 function inkfoot(s: Smith): void {
-  const f = frame(0), hide = s.mat(NIGHT, { gain: 1.7, lift: -0.08 }), ink = s.told(INK), lit = s.told(LIGHT, true), strap = s.mat(STRAP), trim = s.metal(SILVER);
-  s.tone(f, lit, [[-19, -13.4], [-12, -10.6], [6, -10], [17, -11.4], [19.4, -14.6], [13, -18.4], [-3, -19.4], [-15, -17.8]], 3, 0, 'pool');
-  s.tone(f, ink, [[-17.6, -13.6], [-11, -11.6], [6, -11], [16, -12.2], [17.8, -14.6], [12, -17.4], [-3, -18.3], [-14, -16.8]], 0, 0.3, 'pool');
-  // (the boot: its shaft, its foot toward the left)
-  s.plate(f, hide, [[-1, 16], [12, 17], [12.6, 4], [13.6, -6], [13, -14.4], [-9, -15], [-14.6, -14], [-15, -10.4], [-10, -6.4], [-3.4, -2.6], [-1.6, 5]], 2.6, 8, 1);
-  s.plate(f, strap, [[-2.6, 6.4], [13.6, 8.2], [13.6, 5], [-2.4, 3.2]], 0.7, 9.4, 6); s.plate(f, strap, [[-5, -2], [13.8, 0.6], [14, -2.6], [-8, -5.4]], 0.7, 9.4, 6);
-  s.plate(f, trim, poly(6, 2.2, 2, 4, 6.2), 0.7, 10.4, 9); s.plate(f, trim, poly(6, 2.2, 2, 2, -2), 0.7, 10.4, 9);
-  s.plate(f, hide, [[-3, 18], [13.6, 19.4], [14.2, 14.6], [9, 12], [5, 14], [0, 11.6], [-3.4, 13.4]], 1.3, 9.8, 5, 0.1);
-  // (the ink gone up it, in tongues)
-  s.tone(f, ink, [[-15.4, -14.6], [-14, -11.6], [-10.6, -12.4], [-7.6, -7.6], [-4.4, -11.4], [0, -6.6], [3, -11], [7, -5.4], [9.6, -11], [12.8, -7.4], [14, -14.8]], 0, 9.9, 'climb');
-  s.tone(f, lit, [[-10.6, -12.4], [-7.6, -7.6], [-4.4, -11.4], [-7.5, -8.8]], 3, 10, 'climb'); s.tone(f, lit, [[3, -11], [7, -5.4], [9.6, -11], [7, -6.8]], 3, 10, 'climb'); s.tone(f, lit, [[-4.4, -11.4], [0, -6.6], [3, -11], [0, -7.9]], 3, 10, 'climb');
+  const f = frame(0, 0, 1), hide = s.mat(NIGHT, { gain: 2.1, lift: 0.04 }), ink = s.told(INK), lit = s.told(LIGHT, true), sole = s.mat(DARKHIDE, { gain: 1.9 }), strap = s.mat(STRAP), trim = s.metal(SILVER);
+  // the boot: a straight shaft, an ankle, a foot toward the left with a round toe
+  s.plate(f, hide, [[0, 17], [12.6, 17], [12, 6], [12.8, -1], [12.8, -6], [-15.4, -6], [-17, -3.4], [-15.4, -0.2], [-9, 2], [-3, 4.6], [-0.4, 8.6]], 2, 7, 1);
+  s.plate(f, hide, [[-1.6, 18.8], [14, 18.8], [14, 14.8], [-1.6, 14.8]], 1, 9, 5, 0.1);
+  // (sole and heel, apart: the arch is open between them)
+  s.plate(f, sole, [[-17, -5.4], [13.4, -5.4], [13.4, -7.8], [-16.2, -7.8]], 0.5, 8.4, 2);
+  s.plate(f, sole, [[5.6, -7.2], [13.4, -7.2], [12.8, -11.6], [6.6, -11.6]], 0.5, 8.2, 2);
+  s.plate(f, strap, [[-4.8, 5.6], [12.4, 1.6], [12.6, -1.4], [-7.6, 2.8]], 0.6, 8.6, 6); s.plate(f, trim, poly(6, 2.1, 2, 5.6, 1.6), 0.7, 9.8, 8);
+  // the ink: three runs down the shaft from under the cuff, one over the toe, drops off the sole
+  s.tone(f, ink, [[-0.6, 15], [13, 15], [12.8, 12.6], [11.6, 12], [11.4, 7.6], [9.4, 7.6], [9.2, 12], [7.4, 12.2], [7.2, 4.6], [5, 4.6], [4.8, 11.8], [3, 12.2], [2.8, 9], [0.8, 9], [0.6, 12.4], [-0.4, 12.8]], 0, 10, 'run');
+  s.tone(f, ink, [[-16.4, -1.6], [-12.4, 0.8], [-8, 2.4], [-6.6, 1], [-6.6, -2], [-8.6, -2], [-8.8, -0.6], [-10.6, -1], [-10.6, -11.4], [-12.8, -11.4], [-12.8, -3], [-14.6, -3.2], [-14.8, -5], [-16.4, -5]], 0, 10, 'run');
+  s.tone(f, ink, [[-4.6, -7], [-2.4, -7], [-2.4, -10], [-4.6, -10]], 0, 10, 'drop');
+  s.tone(f, lit, [[5.6, 11], [6.6, 11], [6.6, 6.4], [5.6, 6.4]], 4, 10.3, 'shine'); s.tone(f, lit, [[-12.2, -2], [-11.2, -2], [-11.2, -6.6], [-12.2, -6.6]], 4, 10.3, 'shine');
+  // the print under it, flat on the ground: the sole's, its waist, the heel's apart
+  const g = frame(0, 0, -16.6), wet = s.told(NIGHT);
+  for (const [P, h] of [[[[-16, -0.2], [-13, 2], [-7.6, 2.2], [-1.6, 1], [2, 0.8], [2, -1], [-2, -1.4], [-8, -2.8], [-13.4, -2.4]], [[-13.4, 1.2], [-8, 1.4], [-8, 0.5], [-14, 0.3]]], [[[5.4, 1.4], [12, 1.8], [13.4, 0], [12, -2.2], [5.4, -1.8]], [[6.6, 0.9], [11.4, 1.1], [11.8, 0.3], [6.6, 0.1]]]] as const) { s.tone(g, wet, P, 1, -2, 'print'); s.tone(g, lit, h, 2, -1.7, 'print'); }
 }
 
 // --- THE SPELLSLINGER'S
@@ -320,16 +333,21 @@ function manyheads(s: Smith): void {
   for (const [x, y, r, ramp] of at) { const m = s.metal(ramp, { lift: -0.02 }); spikes(s, m, [x, y], r, 7, 3, 12); s.plate(frame(0, x, y, 2), m, poly(9, r, r, 0, 0, 15), r * 0.42, 5, 1.6); s.tone(frame(0, x, y, 2), s.told(LIGHT, true), [[-r * 0.5, -r * 0.1], [0, r * 0.14], [r * 0.5, -r * 0.2], [0, -r * 0.3]], 4, 5.2, 'slit'); }
 }
 
-/** FORCED MARCH: for a ball a wheel of iron with hooked teeth, that bites the ground and pulls. */
+/** FORCED MARCH: for a ball a plain drum of iron, straight thick spikes of uneven length driven into it all round. */
 function forcedmarch(s: Smith): void {
-  const iron = s.metal(IRON, { gain: 1.9 }), brass = s.metal(BRASS), link = s.metal(STEEL, { lift: -0.1 }), lit = s.told(LIGHT, true), dark = s.told(INK); haft(s, STRAP, BRASS);
-  links(s, link, [[-6, 8.4], [-1.6, 13.4], [4.4, 12.4], [7.4, 5]]);
-  const c: P2 = [7.6, -5.8];
-  for (let i = 0; i < 9; i++) s.plate(frame(i * 40 + 8, c[0], c[1], 0), iron, [[8, 3.6], [11.4, 3.4], [15.6, -2.4], [11, -0.4], [8, -3.4]], 0.9, 3.4, 0);
-  const f = frame(0, c[0], c[1]);
-  s.plate(f, iron, poly(18, 9.8, 9.8), 1.5, 5, 1); s.tone(f, dark, poly(14, 7, 7), 0, 5.1, 'in');
-  for (let i = 0; i < 6; i++) s.plate(frame(i * 60 + 14, c[0], c[1], 0), brass, [[1, 1.3], [7.6, 1], [7.6, -1], [1, -1.3]], 0.4, 6, 5);
-  s.plate(f, brass, poly(8, 3, 3, 0, 0, 22), 1, 7.6, 5); s.tone(f, lit, poly(6, 1.5, 1.5), 4, 7.8, 'hub');
+  const iron = s.metal(ramp7('#0a0818', '#16132c', '#262344', '#3c3960', '#5e5c88', '#9896bc', '#dcdcf0'), { gain: 1.65 }), spike = s.told(SILVER), band = s.metal(NIGHT, { gain: 1.7, lift: -0.1 }), link = s.metal(STEEL, { lift: -0.1 }); haft(s, STRAP, BRASS);
+  links(s, link, [[-6, 8.4], [-2, 13.4], [4, 13], [7.4, 7]]);
+  const X = 7.4, Y = -5.4, f = frame(-12, X, Y), at = (a: number, x: number, y: number, l: number, w: number): void => {
+    const [fx, fy] = [X + x * Math.cos(12 / D2) + y * Math.sin(12 / D2), Y + y * Math.cos(12 / D2) - x * Math.sin(12 / D2)], g = frame(a - 12, fx, fy, 0), up = Math.cos((a - 12) / D2) < 0 ? -1 : 1;
+    s.tone(g, spike, [[-2, w * up], [l, 0], [-2, 0]], 4, 0, 'spike'); s.tone(g, spike, [[-2, -w * up], [l, 0], [-2, 0]], 2, 0, 'spike');
+  };
+  // (straight out of its sides and its foot, none as long as its neighbour)
+  at(180, -8.6, 2.4, 4.4, 2.5); at(180, -8.6, -4.6, 7.6, 3); at(0, 8.6, 4, 7.6, 3); at(0, 8.6, -3.4, 4.6, 2.6);
+  at(270, -4.4, -9.4, 4.6, 2.6); at(270, 3.4, -9.4, 7.8, 3);
+  // the drum: upright, plain, its lid seen from above, two hoops with their rivets
+  s.stack(iron, (a, h, c) => f.P(a, h, c), [[-9.6, 9, 6], [7.6, 9, 6]], 16);
+  s.tone(frame(-12, X + 1.7, Y + 7.9, 6.4), s.told(IRON), poly(14, 8.6, 2.6), 4, 0, 'lid');
+  for (const y of [-7.6, 3.6]) { s.stack(band, (a, h, c) => f.P(a, h, c), [[y - 1.4, 9.6, 6.6], [y + 1.4, 9.6, 6.6]], 16); for (const x of [-6, 0, 6]) s.tone(f, s.told(SILVER), [[x - 0.6, y + 0.6], [x + 0.6, y + 0.6], [x + 0.6, y - 0.6], [x - 0.6, y - 0.6]], 5, 9, 'rivet'); }
 }
 
 /** BRITTLE LIGHT: a gauntlet of iron plates whose back is a pane of light, cracked through, two shards already loose. */
