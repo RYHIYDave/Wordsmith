@@ -424,8 +424,8 @@ class Stands extends RefCounted:
 ## HIS OLD PICTURES ARE NOT TAKEN IN ANY MORE (baked_hero.gd _init asks): whoever asks one of his old files for a picture, the portal he is drawn into, his echo, the daily floor's page, is given the new
 ## one of that name and moment. The old lists themselves are still read: the rules go by how long each was. null: this file is nobody's who is in.
 static func in_place_of(group: String, cls_ := ""):
-	# (what goes with him and is not he: the Cannoneer's kegs on the floor and his blasts)
-	if group.ends_with("-things"):
+	# (what goes with him and is not he: the Cannoneer's kegs on the floor and his blasts; the head that bites in the Demon's Devour, the fire in his shape in Last Rites)
+	if group.ends_with("-things") or group.ends_with("-shapes"):
 		return null
 	# (the Necromancer's dead and her old wheel of bone are files of hers, and not she: they stay the game's own)
 	if group.begins_with("necromancer_anew_"):
