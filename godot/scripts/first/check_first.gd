@@ -103,6 +103,19 @@ func _round(on: bool, room: Vector2) -> Dictionary:
 			was = m.life
 			h._strike(0, h.world, h.face, 1.0)
 			out["harm"].append(snappedf(was - m.life, 0.01))
+	else:
+		# (one who shoots: twenty of his tap's own shots, made by the rules and let into the foe one by one, each with a throw of its own)
+		h.kit.shots.clear()
+		for k in 20:
+			h.kit._deliver(0, h.world, m.world, 1.0, true)
+			if h.kit.shots.is_empty():
+				break
+			var p: Dictionary = h.kit.shots.pop_back()
+			h.kit.shots.clear()
+			seed(500 + k)
+			was = m.life
+			h.kit._shot_hit(p, m)
+			out["harm"].append(snappedf(was - m.life, 0.01))
 	# --- how far off he can strike one
 	var far := 1.2
 	for i in 40:

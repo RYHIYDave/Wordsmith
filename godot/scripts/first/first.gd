@@ -463,6 +463,15 @@ var cloth = null
 var answers = null
 ## What he is shown in: {name, i, side, L (the list)}; {} his old pictures.
 var now := {}
+## What lies over the picture he is shown in, at the same floor point ({} nothing): a unique weapon's look, a file of its own that holds only what differs (tools/first/ranger_bow.ts makes one).
+var laid := {}
+
+
+## What of his is in hand now, megabytes (for who tries him out).
+func held() -> float:
+	return file.held()
+
+
 var _clock := 0.0
 var _t := 0.0
 var _walked := 0.0

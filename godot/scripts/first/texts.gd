@@ -5,6 +5,9 @@ extends RefCounted
 
 const First := preload("res://scripts/first/first.gd")
 const MOVES := {
+	"ranger": {
+		"trap": "Swipe and hold: draw your bow and aim. Let go: one heavy arrow, 12m far. The arrow hits 1 enemy for 200% of your TAP's damage, 3 enemies for 300%, or, fully drawn, every enemy on the way for 500%, and knocks enemies back. You stand still while you draw.",
+	},
 	"warrior": {
 		"whirl": "Spin once, hitting every enemy within 2m for 210% damage.",
 		"whirlwind": "HOLD to spin for 2.4 seconds, hitting every enemy within 2m every 0.3 seconds for 83% damage. You pass through enemies.",

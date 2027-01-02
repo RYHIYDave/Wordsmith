@@ -27,7 +27,7 @@ NEVER += ["heroes/necromancer_anew*.png"]
 # The tree of his talents stays too: it is read with the others.
 HEROES = {"necromancer": ["necro_new/*", "heroes/necromancer_anew*", "sound/necromancer_*",
     *("sound/nc_%s*" % k for k in "big claw dead_climb dead_gone dead_rise dead_sent dead_strike dead_up falls giant rib roll scythe spear spine swap tap wheel".split())]}
-# THE HEROES DRAWN NEW WHO ARE NOT IN (godot/scripts/first/first.gd IN): all their new pictures and lists (the Warrior's, whose working state the others stand on, for one).
+# THE HEROES DRAWN NEW WHO ARE NOT IN (godot/scripts/first/first.gd IN): all their new pictures and lists, a hero's own folder and those of the weapons laid over him (ranger_poachers: the Ranger's).
 FIRST = sorted(d for d in os.listdir(os.path.join(ROOT, "assets", "first")) if os.path.isdir(os.path.join(ROOT, "assets", "first", d)))
 FROM, TO = "assets/waiting_from", "assets/waiting_to"
 
@@ -47,7 +47,7 @@ def main():
         print("WAITING: no files known here for the shut seat of", shut)
         return 1
     never = [q for q in NEVER if not any(q in HEROES[h] for h in shut)]
-    want = [FROM] + ["assets/%s" % s for s in [q for k in waits for q in SHEETS[k]] + [q for k in BEFORE if k not in waits for q in BEFORE[k]] + [q for h in shut for q in HEROES[h]] + never + [q for h in FIRST if h not in who_is_in() for q in ("first/%s/*" % h, "ink/first/%s/*" % h)]] + [TO]
+    want = [FROM] + ["assets/%s" % s for s in [q for k in waits for q in SHEETS[k]] + [q for k in BEFORE if k not in waits for q in BEFORE[k]] + [q for h in shut for q in HEROES[h]] + never + [q for h in FIRST if h.split("_")[0] not in who_is_in() for q in ("first/%s/*" % h, "ink/first/%s/*" % h)]] + [TO]
     p = os.path.join(ROOT, "export_presets.cfg")
     was = open(p, encoding="utf-8").read()
 

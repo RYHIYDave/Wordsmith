@@ -39,7 +39,7 @@ func _row(what_: String, secs: float, does: Callable, from := 0.05) -> void:
 			pics.append(await _snap_him())
 		await _go(1.0 / 30.0)
 		t += 1.0 / 30.0
-		most = maxf(most, h.first.file.held() if h.first != null else 0.0)
+		most = maxf(most, h.first.held() if h.first != null else 0.0)
 	h.auto_attack = false
 	h.auto_whirl = false
 	h.auto_dir = Vector2.ZERO

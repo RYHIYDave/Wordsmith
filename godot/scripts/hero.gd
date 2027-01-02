@@ -4527,6 +4527,9 @@ var _edge = null
 
 
 func _with(f: Dictionary, side: int) -> void:
+	# (THE HEROES FIRST: what lies over his picture, a weapon of another look: first/first.gd `laid`)
+	if first != null and f.has("first"):
+		layer = first.laid
 	if HeroEdge.ON:
 		if _edge == null:
 			_edge = HeroEdge.new()

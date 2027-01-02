@@ -232,7 +232,8 @@ func _his_shots() -> void:
 	var now := []
 	for p in K.shots:
 		var made := of_shot(p)
-		if made == "":
+		# (THE HEROES FIRST: his plain arrow painted new: first/ranger.gd)
+		if made == "" or fx.WildRanger.newly(h, p):
 			continue
 		var P := pile(made)
 		var look := str(p.get("look", ""))
