@@ -1,6 +1,6 @@
 ## THE MELDS OF THE SIX WORDS AND FINISHER (210; docs/audit/2026-12-27/hero_words/melds210.md): each does the work of both its words, as every meld, and what its own line says. The table,
 ## assets/words/hero_melds.json, is made by tools/hero_melds/make.py: words, names, texts, and each meld's line as RULES, data that one reader plays (hero_melds_rules.gd).
-## Behind the six words' own switch (hero_words.gd); off, nothing here is read. Anyone who holds both words may meld them (Hexing's stay the Warlock's owner's: class_words.gd meld_refused).
+## With the six words' own switch (hero_words.gd); off, in a test alone, nothing here is read. Anyone who holds both words may meld them (Hexing's stay the Warlock's owner's: class_words.gd meld_refused).
 extends RefCounted
 
 const HeroWords := preload("res://scripts/hero_words.gd")

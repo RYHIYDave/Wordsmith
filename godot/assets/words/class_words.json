@@ -475,7 +475,6 @@
   "more": 0.4,
   "after": 0.18
  },
- "renamed": {"_note": "a meld named anew while the six words are on (melds52.gd): Duelist read like Dueling", "duelist": {"name": "Masterful", "front": "Masterful", "behind": "of Mastery"}},
  "six": {
   "_note": "THE SIX WORDS' NUMBERS (hero_words.gd). A figure of three: what it starts at, what a point of the word's attribute adds, where it ends. Distances in metres, times in seconds.",
   "lurking": {
