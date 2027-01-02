@@ -118,7 +118,6 @@ func _three(small: Array, _large: String, room_: Vector2, _taps: int, black: Col
 	var s: String = small[0]
 	var right := _w(1, 0.4)
 	var left := _w(-1, 0.3)
-	var front := _w(0.1, 1)
 	h.world = M._free_near(room)
 	h._place()
 	h._turn(left)
@@ -134,7 +133,7 @@ func _three(small: Array, _large: String, room_: Vector2, _taps: int, black: Col
 		h.world = M._free_near(room + right * 1.6)
 		h._place()
 		await _go(0.75, left)
-		await _go(0.45, front)
+		await _go(0.45, _w(0.15, -1))
 		await _go(0.45, left)
 		await _go(0.55)
 		_cut(room)
@@ -179,8 +178,8 @@ func _three(small: Array, _large: String, room_: Vector2, _taps: int, black: Col
 		said.call("harvest")
 		for a in [-1.0, 0.0, 1.0]:
 			_put(s, left, 2.7 + 0.3 * absf(a), a * 1.0, 0.9, 0.2)
-		h._turn(left)
-		await _storms(left, 0.75, 1.7)
+		h._turn(_w(-1, -0.1))
+		await _storms(_w(-1, -0.1), 0.75, 1.7)
 	# --- THE CROWD
 	_cut(room)
 	h._turn(right)

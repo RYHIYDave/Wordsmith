@@ -1,6 +1,6 @@
-# The Necromancer on art/necromancer-redrawn: where it stands, for the session that goes on
+# The Necromancer on art/necromancer-in-game: baked and in the game, asleep
 
-Nothing is baked, nothing of the game's code is touched, no Godot import has been run; she sleeps in `IN`.
+She is not in `IN` (`godot/scripts/first/first.gd`): see her with `--heroesfirst=necromancer`. The owner has not seen the film (film_in_game.mp4) yet.
 
 ## Settled, with the owner's yes (told by the dispatcher)
 - THE FIGURE AND THE HOLD (faces.jpg, b76daeb80): “Yes, that's her (Recommended)”. The blade's point faces the way she faces wherever she does not strike: `aimed` in `raven_bones.ts`; `tools/first/raven_points.ts` stays in every check.
@@ -13,19 +13,20 @@ Nothing is baked, nothing of the game's code is touched, no Godot import has bee
 - `raven_mend.ts <group> <seconds>` looks for a pose that is clear (groups: one home1 home3 two home2 raise2 three in burst harvest rest; `SEED=`, `OUT=<file>` to try several at once); it writes `raven_mend.ts` in `src/art/first`.
 - Pictures: `raven_strip.ts <out> <times> <sides> <move:first-last/step>`, `raven_eight.ts <out> <times> <move:picture> ...` (`ROWS=2 ARROW=1 BOX=x,y,w,h`), `raven_beside.ts` with `raven_beside_sheet.py`; film: `raven_bare_film.sh <out.mp4>` (two to three minutes).
 
-## Done, not baked and not yet seen in the game
-- `tools/first/necromancer_lists.ts`: `room.feet` are two places in the middle of her hem; `go halt turn_l turn_r` are in; `stride` from the length of her glide's round.
-- `godot/scripts/first/necromancer.gd`: `FLOWS`; a tap that comes later than they allow goes back through pictures she has into the next wind-up (`_late`, the table necromancer_late.gd): no list of its own, nothing more to bake.
-  No joint goes more than 17.2 dots a picture there (over 14 in the middle of the ways home), the blade's point up to 113 in one: look at it at the game's pace.
-- The thrown scythe (`flying` in `raven_air.ts`): twelve pictures looked at, the blade right, nothing to change.
+## In the game (2 January 2027)
+- BAKED: 43 lists, 6075 pictures on 308 sheets, a move and a side on each, 1.13 MB the largest; taken in when first shown, let go 6 s after; nothing held always. Her most in the film 12.2 MB (28.6 before).
+- THE TRAIL (`src/art/first/raven_stroke.ts`): one painted body, white at the blade and its outer edge, cyan, the inner edge torn. All eight sides: trail_1_sweeps.jpg, trail_2_third_harvest.jpg.
+- THE GLIDE (`_floats` in `godot/scripts/first/necromancer.gd`): go, halt, turn_l, turn_r, an eighth at a time; one soft shade and none under feet; the breath along her hem, a quarter of a second.
+- NO STEPS: `hem_for` in `heroes/necromancer.gd` plays `pair_wings`, 11 dB down, every 0.66 s, on every ground.
+- BONEBURST: her dead fall to pieces in raw cyan light (`src/art/first/raven_light.ts`, lists burst1 and burst2; `goes_off`), in a word's colours where one is on the hold; the old painted spikes are not shown for her.
+- RAISING and HARVEST: the hand that draws them up, the scythe and the ravens out and back, as picked.
 
-## NOW: THE FINISHING (the dispatcher's order of 2 January 2027; none of it is begun, nothing is baked)
-1. Bake (`npx tsx tools/first/bake.ts necromancer`): each move and side on a small sheet of its own, loaded when first shown, let go after 6 s. Today `keep: 3000`, `hot` and `cold` stand in `HERO` of `tools/first/necromancer_lists.ts`.
-2. Trails big and bright in cyan, painted, out of the blade's own way, one clean body, no straws, no rainbow; raw cyan light where no word is on a blow (`src/art/first/raven_stroke.ts`, `over` and `path` in the lists; they were made for the old motion and not looked at since).
-3. Boneburst, Raising, Harvest with the ravens as picked in `docs/audit/2026-12-30/queue/hero_attacks.md` (on claude/happy-shannon-jfjx0w). Reaping stays as it is today. Harm in the picture in which the blade strikes: `hit` is 10, 10 and 11 in the sweeps, 6 in Boneburst, 8 as the Harvest is let go.
-4. The glide in town, on floors, in the bag, on the hero choice and in the flight home: play `go` as she sets off, `halt` as she stops, `turn_l` and `turn_r` an eighth at a time (in the lists, nothing plays them yet). Her shadow under her, a breath off the ground (`breath` in `tools/first/raven_stage.ts`).
-5. No footsteps' sound: a soft rush of feathers from what the game has; `hem_for` in `heroes/necromancer.gd` has not yet bog, boards, snow, ice.
-6. Strength measured as today's, one enemy and a crowd. Force cards, `--only=firstcheck`, one packed try, a film of at most 25 s in the game, the eight-sides sheets of anything new. Her run is 24 pictures held for eight sides (was 16): look at what she holds in memory.
-7. She stays asleep: not in `IN` (`godot/scripts/first/first.gd`).
-- THE SHAFT'S FOOT in sweep one, pictures 14 to 17: left to whoever goes on, only if it takes no new round. Already tried without gain: pushing the quills off the shaft, closing the wing sooner. Else it stays.
-- `necromancer.gd` loads in Godot 4.7.2 (parsed only, never run in the game). A fresh machine needs the import again.
+## Checked
+- The points, the turn of the head and the force cards: pass. firstcheck: nothing wrong; harm at pictures 10, 39 and 68 as before. Rules 15 of 15, free roll 3 of 3, finger test 6 of 6 twice on a quiet machine.
+- Talents 22 of 23: Open Graves is wrong in the check with her old pictures as well; why, not looked into.
+- Strength, new against old: floor 6 crowds, three seeds, 6.9 felled a second against 6.6; floor 1's boss 25.8 against 23.4 harm a second; floor 5's boss 103.6 s both.
+
+## Weak, or not looked at
+- A tap very late after the second sweep: the blade dips back for one picture.
+- The blade is hard to see in the white head of its own trail. The shaft's foot in sweep one, pictures 14 to 17, is as it was.
+- A word on the hold (the light in its colours) has not been looked at.
