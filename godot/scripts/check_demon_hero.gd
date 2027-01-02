@@ -317,11 +317,14 @@ func _rules() -> void:
 	# he runs, on all fours, and rears up as he stops
 	await _fresh()
 	var ran := {}
+	# (drawn new his lists have names: first/demon.gd)
+	var now_is := func(): ran[str(h.first.now.get("name", "")) if h.first != null else int(K.shown[1])] = true
 	_walk(Vector2(1, 0))
-	await _go(1.0, func(): ran[int(K.shown[1])] = true)
+	await _go(1.0, now_is)
 	_walk(Vector2.ZERO)
-	await _go(0.3, func(): ran[int(K.shown[1])] = true)
-	_line(h.world.distance_to(home) > 2.0 and ran.has(1) and ran.has(2) and ran.keys().any(func(l): return l >= 6 and l <= 13), "he runs %.1f tiles in a second: sets off, runs, rears up (his pictures: %s)" % [h.world.distance_to(home), str(ran.keys())])
+	await _go(0.3, now_is)
+	_line(h.world.distance_to(home) > 2.0 and (ran.has("go") and ran.has("run") and ran.keys().any(func(l): return str(l).begins_with("halt")) if h.first != null
+		else ran.has(1) and ran.has(2) and ran.keys().any(func(l): return l >= 6 and l <= 13)), "he runs %.1f tiles in a second: sets off, runs, rears up (his pictures: %s)" % [h.world.distance_to(home), str(ran.keys())])
 	# the ring lights who stands in it, fed by six
 	await _fresh()
 	var six: Array = []
@@ -1294,6 +1297,9 @@ func _cards() -> void:
 	var L := 1e6
 	await _only("")
 	var m = _put(home + Vector2(1.6, 0), true, L)
+	# (drawn new his rakes are three, not each as hard: laid even here, for the cards are told of one; first/demon_kit.gd)
+	if "shares" in K:
+		K.shares = [1.0, 1.0, 1.0]
 	_rake_now()
 	# (100% of attack damage, on this monster)
 	var U: float = (L - m.life) / 0.8
@@ -1447,20 +1453,29 @@ func _cards() -> void:
 	m = _put(home + Vector2(1.2, 0), true, 1.0)
 	m.set_alight(1.0, 9.0)
 	near_one = _put(home + Vector2(1.2 + 1.5 + m.r, 0), true, L)
+	# (a free place is a whole tile: a small one stood 2 tiles off)
+	near_one.world = m.world + Vector2(1.5, 0)
 	too_far = _put(home + Vector2(1.2 + 2.0 + m.r * 2.0, 1.6), true, L)
 	K._rip(home, 1.3, 1.0, 0, false)
 	var killed: bool = m.dead
 	var l1: float = near_one.life
-	await _go(0.3)
+	await _go(0.6)
 	got = pct.call(l1 - near_one.life)
 	_card("dmpyre", killed and _near(got, 100.0) and near_one.burn_t > 0.0 and too_far.life >= L, "one it kills explodes within 1.6 tiles for 100%, Burn", "%.0f%% and burning; one %.1f tiles away nothing" % [got, too_far.world.distance_to(home + Vector2(1.2, 0)) - too_far.r])
 	K.N["burn"]["share"] = 0.4
 	await _only("dmearth")
-	m = _put(home + Vector2(1.4, 0), true, L)
-	await _go(0.6)
-	K.blaze = 0.9
-	K._rip(home, K.ring_r(), 1.0, 0, false)
-	_card("dmearth", m.burn_t > 0.0 and _near(K.blaze, 0.27), "Burns stay, the ring shrinks by only 70%", "still burning %s; the ring's way from %.2f to %.2f" % [str(m.burn_t > 0.0), 0.9, K.blaze])
+	# (the whole Blaze burnt out at once, harder the larger it is: three times as hard with a full one)
+	var did := []
+	for big in [1.0, 0.0]:
+		m = _put(home + Vector2(1.4, 0), true, L)
+		await _go(0.6)
+		K.blaze = big
+		l1 = m.life
+		K._rip(home, K.ring_r(), 1.0, 0, false)
+		did.append(l1 - m.life)
+		await _go(0.1)
+		did.append(K.blaze)
+	_card("dmearth", _near(did[0] / maxf(1.0, did[2]), 3.0, 0.1) and did[1] < 0.05, "a full Blaze burnt out for 3 times the damage", "%.2f times of what it does with the smallest; the ring's way after it %.2f" % [did[0] / maxf(1.0, did[2]), did[1]])
 	await _only("dmtwice")
 	m = _put(home + Vector2(1.4, 0), true, L)
 	K.N["burn"]["share"] = 0.0001
