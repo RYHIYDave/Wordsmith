@@ -2,7 +2,7 @@
 """WHAT FOUR BUILDS OF EACH HERO CAME TO: tools/builds_sum.py <dir of tools/builds.sh> [<numbers.json to write>]. Reads the BUILD lines, sorts the harm by what did it (`kind_of`, from where in the
 game's code it was done) and says of every two builds of one hero whether they PLAY differently (`apart`): by what does the harm, how often he taps, where he stands, how much he moves and how long his
 foes are held or slowed. How hard they hit has no part in it. Two that are not apart are ONE build."""
-import json, glob, re, sys, collections, itertools
+import json, glob, math, re, sys, collections, itertools
 ALLY = re.compile(r"companions:|_step_spirits|_step_risen|uniques:_ally|_call_bird|_dead_strike|_step_arm")
 HELD = re.compile(r"demon:_rip|assassin:_pays|tinkerer_roller|_tesla_coil|_charged_shot|tinkerer:_shrapnel|_step_golem")
 CLOUD = re.compile(r"wakes:|:_dots|_shock_beat|untold")
@@ -35,10 +35,11 @@ def picture(rows):
         "rolls": round(mean(rows, lambda r: r["rolls"]) * 60 / SECS), "far": round(mean(rows, lambda r: r["far"]), 1), "moved": round(mean(rows, lambda r: r["moved"]), 2),
         "held": round(mean(rows, lambda r: r["held"]), 2), "slowed": round(mean(rows, lambda r: r["slowed"]), 2)}
 def apart(a, b):
-    """0: the same; 1 and over: they play differently. A third of the harm done by something else, or 1.5 m nearer or farther, or foes held or slowed a quarter of the time more, or 15 rolls a minute more:
-    each alone is 1; together they add up as the sides of a triangle do."""
+    """0: the same; 1 and over: they play differently. A third of the harm done by something else, or 1.5 m nearer or farther, or foes held or slowed a quarter of the time more, or 15 rolls a minute more,
+    or four times the taps and holds, or on his feet for 40% more of the time: each alone is 1; together they add up as the sides of a triangle do."""
     q = [0.5 * sum(abs(a["shares"][k] - b["shares"][k]) for k in KINDS) / 0.33, (a["far"] - b["far"]) / 1.5,
-         (a["held"] + 0.5 * a["slowed"] - b["held"] - 0.5 * b["slowed"]) / 0.25, (a["rolls"] - b["rolls"]) / 15.0]
+         (a["held"] + 0.5 * a["slowed"] - b["held"] - 0.5 * b["slowed"]) / 0.25, (a["rolls"] - b["rolls"]) / 15.0,
+         math.log2((a["taps"] + a["holds"] + 10) / (b["taps"] + b["holds"] + 10)) / 2, (a["moved"] - b["moved"]) / 0.4]
     return round(sum(x * x for x in q) ** 0.5, 2)
 if __name__ == "__main__":
     rows = read(sys.argv[1]); by = collections.defaultdict(list)
