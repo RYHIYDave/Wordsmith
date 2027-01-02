@@ -231,7 +231,7 @@ func _painted(c: CanvasItem) -> void:
 			thing(c, f, at(q["at"], q["z"]), [f[4], f[5]], _tint(), 1.0)
 	# (MARKS ON THEIR WAY from the fallen to the next: the whole count goes in a bow from head to head, three pictures of itself behind it)
 	for q in kit.leaps:
-		var f: Array = T["tally"]["at"][clampi(int(q["n"]), 1, 10) - 1] if T.has("tally") else T["marks"]["at"][clampi(int(q["n"]), 1, 8) - 1]
+		var f: Array = T["tally"]["at"][clampi(int(q["n"]), 1, 10) - 1] if T.has("tally") else T["marks"]["at"][clampi(int(q["n"]), 1, T["marks"]["at"].size()) - 1]
 		var up: float = over_head(q["m"])
 		for i in [3, 2, 1, 0]:
 			var k := clampf(float(q["t"]) / kit.LEAP_FOR - i * 0.14, 0.0, 1.0)
@@ -243,13 +243,13 @@ func _painted(c: CanvasItem) -> void:
 	for q in kit.loose:
 		if not large():
 			# (the figure of before, as he was: they wait where he fell, and are seen)
-			var g: Array = T["tally"]["at"][clampi(int(q["n"]), 1, 10) - 1] if T.has("tally") else T["marks"]["at"][clampi(int(q["n"]), 1, 8) - 1]
+			var g: Array = T["tally"]["at"][clampi(int(q["n"]), 1, 10) - 1] if T.has("tally") else T["marks"]["at"][clampi(int(q["n"]), 1, T["marks"]["at"].size()) - 1]
 			thing(c, g, at(q["at"], 44.0 + 3.0 * sin(_t * 4.0)), [g[4], g[5]], Color(1, 1, 1, clampf(float(q["t"]) * 2.0, 0.0, 0.8)), 1.0)
 			continue
 		var age: float = float(q.get("age", 0.0))
 		if age >= GONE_IN:
 			continue
-		var f: Array = T["tally"]["lit"][clampi(int(q["n"]), 1, 10) - 1] if T.has("tally") else T["marks"]["at"][clampi(int(q["n"]), 1, 8) - 1]
+		var f: Array = T["tally"]["lit"][clampi(int(q["n"]), 1, 10) - 1] if T.has("tally") else T["marks"]["at"][clampi(int(q["n"]), 1, T["marks"]["at"].size()) - 1]
 		thing(c, f, at(q["at"], _over_him(q["at"], 44.0 + 40.0 * age)), [f[4], f[5]], Color(1, 1, 1, 1.0 - age / GONE_IN), 1.0)
 	for id in kit.marks:
 		var e: Dictionary = kit.marks[id]
@@ -270,7 +270,7 @@ func _painted(c: CanvasItem) -> void:
 			var f: Array = T["tally"]["lit" if new_ < 0.1 else "at"][clampi(on, 1, 10) - 1]
 			thing(c, f, at(e["m"].world, _over_him(e["m"].world, over_head(e["m"])) + maxf(0.0, 5.0 - new_ * 40.0)), [f[4], f[5]], Color(1, 1, 1, al), 1.0)
 			continue
-		var f: Array = T["marks"]["at"][clampi(on, 1, 8) - 1]
+		var f: Array = T["marks"]["at"][clampi(on, 1, T["marks"]["at"].size()) - 1]
 		if not _hides(e["m"].world):
 			thing(c, f, at(e["m"].world, 32.0), [f[4], f[5]], Color(1, 1, 1, al), 1.0)
 

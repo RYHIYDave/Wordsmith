@@ -182,7 +182,7 @@ if (what === 'paint') {
   { const q = sides[0][0].pics[0], F = new Px(q.w, q.h); new Uint32Array(F.d.buffer).set(q.d); things.figure = { what: 'he stands, for the bag', at: put(armed(F, 0), q.ax, q.ay) }; }
   things.dagger = { what: 'in flight: picture i flies i/32 of a round over the floor, from its x toward its y', at: round((w) => paintDagger(w), 0) };
   things.stuck = { what: 'in somebody: the same way, half of the blade gone into him', at: round((w) => paintDagger(w, 0.45), -0.14) };
-  things.marks = { what: 'one to eight cuts on somebody; its middle on his breast', at: Array.from({ length: 8 }, (_, i) => put(paintMarks(i + 1), MARK.ax, MARK.ay)) };
+  things.marks = { what: 'one to ten cuts on somebody; its middle on his breast', at: Array.from({ length: MARK.most }, (_, i) => put(paintMarks(i + 1), MARK.ax, MARK.ay)) };
   things.slit = { what: 'one thin cut, a hair at both ends: [way i/12 of a half round from straight across, turning down to the right][picture]; its middle on the middle of the struck', fps: 30, at: Array.from({ length: SLIT.ways }, (_, w) => Array.from({ length: SLIT.frames }, (_2, i) => put(paintSlit(w, i), SLIT.ax, SLIT.ay))) };
   things.scar = { what: 'what stays of it on whoever stands there struck', at: Array.from({ length: SLIT.ways }, (_, w) => put(paintScar(w), SCAR.ax, SCAR.ay)) };
   const tally = (lit: boolean): number[][] => Array.from({ length: TALLY.most }, (_, i) => put(paintTally(i + 1, lit), TALLY.w / 2, TALLY.ay));

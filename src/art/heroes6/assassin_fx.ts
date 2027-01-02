@@ -1,4 +1,4 @@
-// WHAT THE ASSASSIN LEAVES BEHIND, of the same hand as he: the marks on whoever he has cut (one small jade cut each, one to eight), and the moment they are
+// WHAT THE ASSASSIN LEAVES BEHIND, of the same hand as he: the marks on whoever he has cut (one small jade cut each, one to ten), and the moment they are
 // all paid at once (they open, all together, along the ways they were cut).
 import { Px } from '../../engine/px';
 import { hash } from '../kit';
@@ -15,13 +15,32 @@ function cut(p: Px, x: number, y: number, deg: number, long: number, wide: numbe
     if (Math.abs(v) <= Math.max(0.55, w)) p.set(X, Y, TONES[Math.max(0, Math.min(5, hi - (v > w * 0.25 ? 2 : v > -w * 0.4 ? 1 : 0)))]);
   }
 }
-/** Where on a body each of the eight sits (from the middle of its breast), and how it leans. */
-const EIGHT = [[-3, -2, 52], [3, 3, -40], [-1, 7, 48], [4, -5, 58], [-6, 4, -46], [1, 1, -52], [6, 8, 44], [-5, -7, -38]] as const;
-export const MARK = { w: 24, h: 28, ax: 12, ay: 14 };
-/** So many marks on a body. */
+/**
+ * HIS MARKS: short cuts side by side, all slanting one way, as a claw leaves them; none ever crosses another. Five to a row, the sixth to the tenth in a second row under the first; a row that is
+ * full is a tone brighter. Each cut is set dot by dot: `tall` dots high, one dot at its two ends, two between, a dark line on its right so that it stands on a pale body.
+ */
+const ROW = 5, MOST = 10, STEP = 5;
+/** (how much lower each of five begins than the highest: a claw's nails are not of one length) */
+const NAIL = [1, 0, 0, 1, 2] as const;
+function claws(p: Px, n: number, left: number, top: number, tall: number, lit: boolean): void {
+  for (let i = 0; i < n; i++) {
+    const row = Math.floor(i / ROW), full = n >= (row + 1) * ROW, hi = lit ? 5 : full ? 4 : 3;
+    for (let y = 0; y < tall; y++) {
+      const end = y === 0 || y === tall - 1, x = left + (i % ROW) * STEP + Math.floor((tall - 1 - y) / 2), Y = top + row * (tall + 3) + NAIL[i % ROW] + y;
+      p.set(x, Y, TONES[end ? hi - 1 : hi]);
+      if (!end) p.set(x + 1, Y, TONES[hi - 1]);
+      p.set(x + (end ? 1 : 2), Y, DARK);
+      if (y === tall - 1) p.set(x, Y + 1, DARK);
+    }
+  }
+}
+/** How broad `n` of them are, and how high. */
+const broad = (n: number, tall: number): number => (Math.min(n, ROW) - 1) * STEP + Math.floor((tall - 1) / 2) + 3, high = (n: number, tall: number): number => (n > ROW ? 2 * tall + 3 : tall) + 3;
+export const MARK = { w: 32, h: 28, ax: 16, ay: 14, most: MOST };
+/** So many marks on a body, their middle on its breast. */
 export function paintMarks(n: number): Px {
-  const p = new Px(MARK.w, MARK.h);
-  EIGHT.slice(0, n).forEach(([x, y, d]) => cut(p, MARK.ax + x, MARK.ay + y, d, 7.5, 2.4, 4));
+  const p = new Px(MARK.w, MARK.h), tall = 9;
+  claws(p, n, MARK.ax - Math.floor(broad(n, tall) / 2), MARK.ay - Math.floor(high(n, tall) / 2), tall, false);
   return p;
 }
 export const PAID = { w: 240, h: 176, ax: 120, ay: 88, frames: 7 };
@@ -90,17 +109,10 @@ export function paintScar(way: number): Px {
   return p;
 }
 
-export const TALLY = { w: 72, h: 24, ay: 20, most: 10 };
-/**
- * THE COUNT OVER THE HEAD OF ONE OF A CROWD (they are too small to carry eight cuts on the breast, and too many to look for them there): a cut for each mark, side by side, leaning as a
- * blade falls, a gap after the fourth and the eighth. `lit`: as it comes down on somebody new, white. Eight and more are all as bright as the newest: he may pay.
- */
+export const TALLY = { w: 36, h: 24, ay: 20, most: MOST };
+/** THE COUNT OVER THE HEAD OF ONE OF A CROWD (they are too small to carry it on the breast): the same marks, a little shorter, their foot over the head. `lit`: as one more comes, white. */
 export function paintTally(n: number, lit = false): Px {
-  const p = new Px(TALLY.w, TALLY.h), at = (i: number): number => i * 5 + Math.floor(i / 4) * 4, wide = at(n - 1), full = n >= 8;
-  for (let i = 0; i < n; i++) {
-    const x = TALLY.w / 2 - wide / 2 + at(i), up = i % 2 ? 0.6 : -0.4, last = i === n - 1;
-    // (slim as a cut, never broad: broad ones side by side are a row of teeth)
-    cut(p, x, 11 + up, -62, last && !full ? 20 : 17, lit ? 3.2 : 2.4, lit || full ? 5 : last ? 5 : 3);
-  }
+  const p = new Px(TALLY.w, TALLY.h), tall = 7;
+  claws(p, n, TALLY.w / 2 - Math.floor(broad(n, tall) / 2), TALLY.ay - high(n, tall), tall, lit);
   return p;
 }
