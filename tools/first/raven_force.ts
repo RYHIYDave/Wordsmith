@@ -4,11 +4,15 @@ import { viewOf } from '../../src/art/skin';
 import { dot, len, sub } from '../../src/art/heroes6/queen_solid';
 import type { V3 } from '../../src/art/heroes6/queen_solid';
 import { VIEW } from '../../src/art/first/raven';
-import { MOVES, boneAt } from '../../src/art/first/raven_moves';
+import { MOVES, TILE, boneAt } from '../../src/art/first/raven_moves';
 const R = viewOf(VIEW.side).rows, at = (p: V3): number[] => [dot(R[0], p), dot(R[1], p)].map((v) => Math.round(v * 10) / 10), H = 84;
+/** dots a picture the scythe flies */
+const FLIES = (14 * TILE) / 30;
 const REACH = 86, TARGET = at([REACH, 0, 30]);
 const card = (m: string, more: object): object => { const M = MOVES[m], all = Array.from({ length: M.frames }, (_, i) => boneAt(m, i)); return { move: `The Raven Queen, ${m}`, class: 'QUICK', made: 'new', view: 'due east (side)', points: 'from the sculpt: tools/first/raven_force.ts', H, struckH: 44, gameHitFrame: M.hit, beats: { start: 0, contact: M.hit, end: M.frames - 1 }, endsOn: 'through', weapon: all.map((s) => at(s.s.tip)), chest: all.map((s) => at(s.chest)), target: TARGET, fx: {}, ...more }; };
 for (const m of ['tap1', 'tap2', 'tap3']) { mkdirSync(`docs/art/attacks/necromancer/${m}`, { recursive: true }); writeFileSync(`docs/art/attacks/necromancer/${m}/force.json`, JSON.stringify(card(m, {}))); }
+// THE HARVEST'S THROW: a hold move, so held to the bar of a HEAVY blow up to the picture the scythe leaves her hands; (the one struck stands as far off as her blade reaches as it goes, 2.6 tiles); from there on it is where the game's own flies (out over the floor before her, heroes/necromancer.gd)
+{ const c = card('big_go', { class: 'HEAVY', target: at([2.6 * TILE, 0, 30]) }) as { weapon: number[][] }, hit = MOVES.big_go.hit!, s = boneAt('big_go', hit).s.tip; for (let i = hit + 1; i < c.weapon.length; i++) c.weapon[i] = at([s[0] + FLIES * (i - hit), s[1], s[2]]); mkdirSync('docs/art/attacks/necromancer/harvest', { recursive: true }); writeFileSync('docs/art/attacks/necromancer/harvest/force.json', JSON.stringify(c)); }
 // HOW FAR HER JOINTS GO FROM ONE PICTURE TO THE NEXT (a sixth of her height outside the blow: 14 dots), within each move and over each join
 const J = (m: string, i: number): Record<string, V3> => { const s = boneAt(m, i); return { hip: s.hip, neck: s.neck, head: s.head, elbowL: s.L.el, elbowR: s.R.el, handL: s.L.w, handR: s.R.w, kneeL: s.legL.knee, kneeR: s.legR.knee, footL: s.legL.ankle, footR: s.legR.ankle }; };
 const far = (a: Record<string, V3>, b: Record<string, V3>): [string, number] => Object.keys(a).map((k): [string, number] => [k, len(sub(a[k], b[k]))]).sort((x, y) => y[1] - x[1])[0];

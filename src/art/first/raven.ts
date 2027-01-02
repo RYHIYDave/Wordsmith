@@ -137,6 +137,16 @@ function trunk(c: Clay, M: Record<string, number>, s: Sk): void {
 }
 /** HER HEAD: a pale still face, black round the eyes, two thin cold lights; black hair; over her brow a raven's skull of steel; black feathers swept up and back off it; seven long thin bones. */
 const CREST: readonly (readonly [number, number, number])[] = [[127, 31, 0.95], [109, 54, 1.2], [94, 41, 1.0], [78, 70, 1.35], [62, 49, 1.05], [46, 61, 1.25], [29, 38, 1.0]];
+/** HOW FAR EACH BONE LEANS TO THE EYE OF THE FRONT LEFT (+) or from it, a dot of its length: that eye sees them as they were picked, whatever stands here; every other side sees them round her head in a half ring, some out over the beak, some back (tools/first/raven_crown.ts counts and finds). */
+export const LEANS: readonly number[] = [0.8, -0.59, -0.1, -0.29, 0.06, -0.56, 0.21];
+/** The crest as from in front it was picked (which way, how long, how thick), fixed to her head: four points of each bone. */
+export function crestAt(s: Sk, leans: readonly number[] = LEANS): V3[][] {
+  const [hf, hl, hu] = s.face, base = frame(15, -13, 0), o0 = at3([0, 0, 0], [1, 0, 0], -3.4, U, 1);
+  return CREST.map(([deg, l], i) => {
+    const put = (a: number, r: number): V3 => { const w = (Math.cos(a * D) * r) / 0.8165, root = l * 0.06, near = -3 - 0.3 * root + leans[i] * (r - root), d = near / 0.8165, p: V3 = [o0[0] + (d - w) / 2, o0[1] + (d + w) / 2, o0[2] + Math.sin(a * D) * r + near * 0.5]; return at3(at3(at3(s.head, hf, dot(p, base[0])), hl, dot(p, base[1])), hu, dot(p, base[2]) - 2); };
+    const e = deg > 90 ? 0.55 : -0.8; return [put(deg + e * 22, l * 0.06), put(deg + e * 15, l * 0.36), put(deg + e * 7, l * 0.7), put(deg, l)];
+  });
+}
 function head(c: Clay, M: Record<string, number>, s: Sk): void {
   const [hf, hl, hu] = s.face, K = 1.12, H = (f: number, l: number, u: number): V3 => at3(s.head, hf, f * K, hl, l * K, hu, u * K);
   const row = (u: number, a: number, b: number, w: number, o: number, n = 16): V3[] => Array.from({ length: n }, (_, j) => { const t = (j / n) * Math.PI * 2, co = Math.cos(t); return H(o + co * (co > 0 ? a : b), Math.sin(t) * w, u); });
@@ -164,9 +174,9 @@ function head(c: Clay, M: Record<string, number>, s: Sk): void {
     feather(c, `plume${e > 0 ? 'L' : 'R'}${i}`, i % 2 ? M.vane : M.plume, [r, at3(r, d, long * 0.5, hu, 1.2), at3(r, d, long)], norm(at3(mul(hl, e), hu, 0.4)), 2.5, { steps: 8 });
     feather(c, `plume${e > 0 ? 'L' : 'R'}i${i}`, M.plume, [at3(r, hf, -1), at3(at3(r, hf, -1), d, long * 0.55), at3(at3(r, hf, -1), norm(add(d, mul(hl, -e * 0.3))), long * 1.1)], norm(at3(mul(hl, e), hf, -0.5)), 2.4, { steps: 8 });
   } });
-  // THE CREST (as from in front it was picked: which way, how long, how thick), fixed to her head
-  const base = frame(15, -13, 0), o0 = at3([0, 0, 0], [1, 0, 0], -3.4, U, 1), put = (deg: number, r: number): V3 => { const w = (Math.cos(deg * D) * r) / 0.8165, near = -3 - 0.3 * r, d = near / 0.8165, p: V3 = [o0[0] + (d - w) / 2, o0[1] + (d + w) / 2, o0[2] + Math.sin(deg * D) * r + near * 0.5]; return at3(at3(at3(s.head, hf, dot(p, base[0])), hl, dot(p, base[1])), hu, dot(p, base[2]) - 2); };
-  CREST.forEach(([deg, l, r], i) => { const e = deg > 90 ? 0.55 : -0.8; c.tube(`crest${i}`, M.bone, [put(deg + e * 22, l * 0.06), put(deg + e * 15, l * 0.36), put(deg + e * 7, l * 0.7), put(deg, l)], [r * 1.5, r * 1.2, r * 0.85, 0.1], { n: 7, steps: 20, bump: (t) => (Math.abs(t - 0.44) < 0.04 ? 0.5 : 0) }); });
+  // THE CREST
+  const bones = crestAt(s);
+  CREST.forEach(([, , r], i) => c.tube(`crest${i}`, M.bone, bones[i], [r * 1.5, r * 1.2, r * 0.85, 0.1], { n: 7, steps: 20, bump: (t) => (Math.abs(t - 0.44) < 0.04 ? 0.5 : 0) }));
 }
 /** Her shoulders and breast: three rows of broad short feathers, each over the next, down to her waist before and behind; close round her neck a standing collar, dark behind the pale face. */
 function mantle(c: Clay, M: Record<string, number>, s: Sk): void {
