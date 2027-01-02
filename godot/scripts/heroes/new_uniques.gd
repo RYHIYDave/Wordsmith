@@ -11,7 +11,7 @@ extends RefCounted
 
 static var ON := false
 
-const ATTR := {"assassin": "dex", "spellslinger": "dex", "cleric": "str"}
+const ATTR := {"assassin": "dex", "spellslinger": "dex", "cleric": "str", "gladiator": "str", "cannoneer": "str", "necromancer": "int"}
 const ATTR_NAME := {"str": "Strength", "dex": "Dexterity", "int": "Intelligence"}
 ## id: [name, hero, slot, whose numbers, what its card says]
 const ALL := {
@@ -37,6 +37,21 @@ const ALL := {
 	"clmarch": ["Forced March", "cleric", "mainhand", "windcutter", ["Every Flail blow carries you up to 4m to the nearest enemy. Each blow in a row is 8% faster, up to 40%. 2 seconds without a hit end the row."]],
 	"clbrittle": ["Brittle Light", "cleric", "gloves", "theburr", ["When Ward breaks, the shards fly at every enemy within 6m and deal 300% of the damage Ward stopped."]],
 	"clverdict": ["Iron Verdict", "cleric", "helm", "unbowed", ["Each blow Ward stops brings Judgement back 1 second sooner."]],
+	"glold": ["Old Favourite", "gladiator", "mainhand", "windcutter", ["The crowd throws only tridents. Your trident stays stuck for 8 seconds, and walking within 1.5m picks the trident up to throw again."]],
+	"glhaul": ["Heavy Haul", "gladiator", "mainhand", "windcutter", ["You keep hold of the Net for 5 seconds and drag the caught enemies behind you, for 40% damage every 0.5 seconds. Bosses and large enemies take the damage but are not dragged."]],
+	"gldeath": ["To the Death", "gladiator", "mainhand", "windcutter", ["Your Spiked Chain ties the strongest enemy hit to you for 6 seconds: the enemy stays within 4m and takes 50% more damage. Bosses take the damage but are not held."]],
+	"gluproar": ["Uproar", "gladiator", "mainhand", "windcutter", ["HOLD at full favor: the whole crowd throws spears at enemies within 6m for 4 seconds, 5 spears a second for 50% damage each. The crowd throws you no other weapons."]],
+	"gllaurel": ["Laurel Wreath", "gladiator", "helm", "unbowed", ["Every hit is stylish until an enemy hits you. 5 seconds after an enemy hits you, every hit is stylish again."]],
+	"glsand": ["Sand Sandals", "gladiator", "boots", "pivot", ["Your roll kicks sand at enemies within 2.5m: for 2 seconds, blinded enemies miss 50% of attacks and your hits on blinded enemies are stylish. Bosses miss 25%."]],
+	"glsash": ["Lucky Sash", "gladiator", "belt", "bloodprice", ["A blow that would kill you breaks the weapon from the crowd you carry instead, and leaves you with 30% of your life."]],
+	"cabear": ["Bear Hug", "cannoneer", "mainhand", "windcutter", ["Keep HOLDING to carry the lit Barrel in your arms for up to 3 seconds. Each second carried adds 100% to the Barrel's damage."]],
+	"caleaky": ["Leaky Keg", "cannoneer", "mainhand", "windcutter", ["Your Barrels leak a 10m powder trail behind you. Your next Cannonball lights the trail for 150% damage to every enemy on the powder."]],
+	"camouth": ["Big Mouth", "cannoneer", "mainhand", "windcutter", ["HOLD loads a Barrel into the cannon: your next Cannonball fires the Barrel up to 10m and explodes for 250% damage within 3m."]],
+	"caswivel": ["Swivel Gun", "cannoneer", "mainhand", "windcutter", ["The recoil of your 2nd Cannonball spins you all the way round: the gun hits every enemy within 2.2m for 200% damage."]],
+	"caghost": ["Ghost Ship", "cannoneer", "mainhand", "windcutter", ["Broadside is fired by a ghost ship: 8 cannons in a row tear up a strip 12m long and 4m wide for 400% damage."]],
+	"canine": ["Ninepins", "cannoneer", "mainhand", "windcutter", ["Cannonballs roll 12m through every enemy instead of exploding, and deal 25% more damage for each enemy hit, up to 200%."]],
+	"camatch": ["Slow Match", "cannoneer", "ring", "queensglass", ["Your Barrels have no fuse and wait for 20 seconds. Your roll sets off every Barrel at once for 30% more damage."]],
+	"cacoat": ["Scorched Coat", "cannoneer", "chest", "anvilheart", ["Each of your own explosions within 3m of you gives you 8% of your maximum life as Barrier for 5 seconds."]],
 }
 
 
@@ -64,7 +79,7 @@ static func install(L) -> void:
 
 static func _udef(id: String):
 	var U: Array = ALL[id]
-	return null if U[2] == "mainhand" else ("armor" if U[1] == "cleric" else "dodge")
+	return null if U[2] == "mainhand" else ({"cleric": "armor", "gladiator": "armor", "cannoneer": "armor", "necromancer": "barrier"}.get(U[1], "dodge"))
 
 
 ## The pieces of `id` the game rolled on all its floors: those of the older one, made this one (loot.gd unique_pieces).
@@ -83,7 +98,7 @@ static func pieces_of(L, id: String) -> Array:
 				for a in ATTR_NAME.values():
 					lines[i] = str(lines[i]).replace(a, ATTR_NAME[own])
 		# (an amulet of theirs gives as much as a good rare one too)
-		if U[2] == "amulet":
+		if U[2] == "amulet" or U[2] == "ring":
 			_plain(it)
 		# (and a pair of gloves, near so: a good rare pair is quick and sharp)
 		if U[2] == "gloves":
@@ -137,30 +152,46 @@ static func _written(it: Dictionary) -> void:
 # --- their pictures ---
 
 const SHEET := "res://assets/loot/new_uniques.png"
-## (the sheet: a row of 40, and under it a row of 56)
+## (each sheet: a row of 40, and under it a row of 56; the first three heroes' and the last three's: tools/last_uniques_icons.ts)
+const SHEETS := [[SHEET, ["assassin", "spellslinger", "cleric"]], ["res://assets/loot/last_uniques.png", ["gladiator", "cannoneer", "necromancer"]]]
 const SMALL := 40
 const LARGE := 56
+static var _large := {}
+
+
+static func _on_sheet(q: Array) -> Array:
+	return ALL.keys().filter(func(id): return q[1].has(ALL[id][1]))
 
 
 static func _pictures(L) -> void:
 	if L.sheet == null or L.pics.has("u:" + ALL.keys()[0]) or not ResourceLoader.exists(SHEET):
 		return
-	var src: Image = L.SixArms._rgba(L.sheet)
-	var more: Image = L.SixArms._rgba(load(SHEET))
-	var top := src.get_height() + 1
-	var img := Image.create(maxi(src.get_width(), more.get_width()), top + SMALL, false, Image.FORMAT_RGBA8)
-	img.blit_rect(src, Rect2i(0, 0, src.get_width(), src.get_height()), Vector2i.ZERO)
-	img.blit_rect(more, Rect2i(0, 0, more.get_width(), SMALL), Vector2i(0, top))
-	var i := 0
-	for id in ALL:
-		L.pics["u:" + id] = {"rect": Rect2(i * SMALL, top, SMALL, SMALL), "anchor": Vector2(SMALL, SMALL) / 2.0}
-		i += 1
-	L.sheet = ImageTexture.create_from_image(img)
+	for q in SHEETS:
+		if not ResourceLoader.exists(q[0]):
+			continue
+		var src: Image = L.SixArms._rgba(L.sheet)
+		var more: Image = L.SixArms._rgba(load(q[0]))
+		var top := src.get_height() + 1
+		var img := Image.create(maxi(src.get_width(), more.get_width()), top + SMALL, false, Image.FORMAT_RGBA8)
+		img.blit_rect(src, Rect2i(0, 0, src.get_width(), src.get_height()), Vector2i.ZERO)
+		img.blit_rect(more, Rect2i(0, 0, more.get_width(), SMALL), Vector2i(0, top))
+		var i := 0
+		for id in _on_sheet(q):
+			L.pics["u:" + id] = {"rect": Rect2(i * SMALL, top, SMALL, SMALL), "anchor": Vector2(SMALL, SMALL) / 2.0}
+			i += 1
+		L.sheet = ImageTexture.create_from_image(img)
 
 
 ## [the sheet, its place] of a piece in the new menus' size (items_anew.gd large); [] not one of these.
 static func large(key: String) -> Array:
-	var i: int = ALL.keys().find(key.trim_prefix("u:"))
-	if not ON or i < 0 or not ResourceLoader.exists(SHEET):
+	if not ON:
 		return []
-	return [load(SHEET), Rect2(i * LARGE, SMALL, LARGE, LARGE)]
+	for q in SHEETS:
+		var i: int = _on_sheet(q).find(key.trim_prefix("u:"))
+		if i < 0 or not ResourceLoader.exists(q[0]):
+			continue
+		# (kept in hand: let go of as soon as it is asked for, it would be drawn as a white square)
+		if not _large.has(q[0]):
+			_large[q[0]] = load(q[0])
+		return [_large[q[0]], Rect2(i * LARGE, SMALL, LARGE, LARGE)]
+	return []

@@ -31,8 +31,18 @@ func _things():
 	return _all
 
 
+## (what of his own uniques is seen: heroes/gladiator_own_look.gd; null while he wears none)
+var own_l = null
+func _own() -> bool:
+	if kit.own_u != null and own_l == null:
+		own_l = preload("res://scripts/heroes/gladiator_own_look.gd").new(self)
+	return own_l != null
+
+
 func _process(dt: float) -> void:
 	super(dt)
+	if _own():
+		own_l.step(dt)
 	# (no flame on his mane, full as the favour may be)
 	k = minf(k, 0.99)
 	for q in _dying:
@@ -99,6 +109,8 @@ func _stroke(c: CanvasItem, o: Vector2, v: Vector2, stage: int) -> void:
 
 func air_things(c: CanvasItem) -> void:
 	super(c)
+	if _own():
+		own_l.air(c)
 	if not kit.coming.is_empty() and kit.coming["st"] == "air":
 		var u := clampf(1.0 - float(kit.coming["left"]) / float(kit.coming["dur"]), 0.0, 1.0)
 		var o: Vector2 = _comes_at(u)[1]
@@ -145,6 +157,8 @@ func _beyond(q: Dictionary) -> bool:
 
 func floor_things() -> void:
 	super()
+	if _own():
+		own_l.floor_(self)
 	# (its shade, small and far off, then larger and darker: where it comes from and where it will be)
 	if not kit.coming.is_empty() and kit.coming["st"] == "air":
 		var u := clampf(1.0 - float(kit.coming["left"]) / float(kit.coming["dur"]), 0.0, 1.0)
@@ -163,11 +177,13 @@ func floor_things() -> void:
 
 ## (the last quarter of a second it goes)
 func _stays(q: Dictionary) -> float:
-	return clampf((float(kit.A["net"]["air"]) + float(kit.A["net"]["secs"]) + 0.28 - float(q["t"])) / 0.25, 0.0, 1.0)
+	return clampf((float(kit.A["net"]["air"]) + kit.net_for(q) + 0.28 - float(q["t"])) / 0.25, 0.0, 1.0)
 
 
 func stands_now(dt: float) -> void:
 	super(dt)
+	if _own():
+		own_l.stands(dt)
 	for k in kit.nets.size():
 		var q: Dictionary = kit.nets[k]
 		if not q["down"] and _beyond(q):
@@ -200,12 +216,14 @@ func stands_now(dt: float) -> void:
 		if q["last"] != null and is_instance_valid(q["last"]) and not q["last"].dead:
 			p = q["last"].world
 		var t := float(q["t"])
-		stand("spear%d" % k, _things().frame("stuck", 0, _flies(q["dir"]) * 3 + ([1, 2, 0][int(t * 15.0) % 3] if t < 0.3 else 0)), p + Vector2(0.04, 0.04), 0.0, Color(1, 1, 1, clampf((float(kit.A["trident"]["pin"]) + 0.22 - t) / 0.2, 0.0, 1.0)))
+		stand("spear%d" % k, _things().frame("stuck", 0, _flies(q["dir"]) * 3 + ([1, 2, 0][int(t * 15.0) % 3] if t < 0.3 else 0)), p + Vector2(0.04, 0.04), 0.0, Color(1, 1, 1, clampf((kit.stuck_for(q) - 0.03 - t) / 0.2, 0.0, 1.0)))
 
 
 func told(e: Dictionary, fx) -> void:
 	var x := float(e.get("x", 0.0))
 	var y := float(e.get("y", 0.0))
+	if _own() and own_l.told(e, fx):
+		return
 	match str(e["t"]):
 		"glGot":
 			fx.spray(x, y, 7, cols(), 1.6, 90.0, 46.0)

@@ -748,3 +748,190 @@ func _finds() -> void:
 	if s is Dictionary and not s.is_empty():
 		Save.restore_run(M, s)
 		_line(NU.of(c).any(func(id): return h.uniques.wears(id)), "a save with them worn opens with them worn")
+
+
+# =====================================================================================================================
+# THE GLADIATOR (gladiator_own.gd)
+
+func _given(what: String) -> void:
+	K.coming = {}
+	K.catching = {}
+	K.nets.clear()
+	K.spears.clear()
+	K.arena = what
+	K.favour = 0.0
+
+
+func _u_glold() -> void:
+	var what := {}
+	for q in 8:
+		K.arena = ""
+		K.coming = {}
+		K.favour = K.full_at()
+		await _go(0.1)
+		what[str(K.coming.get("what", "none"))] = 1
+	_line(what.keys() == ["trident"], "eight times full: the crowd threw %s" % str(what.keys()))
+	_given("trident")
+	var a = _foe(Vector2(5, 0))
+	await _hold(a.world, 0.8)
+	_line(K.spears.size() == 1 and K.spears[0]["st"] == "stuck" and K.arena == "" and _near(_share(a, 1), 4.0), "thrown, it stands in him: %.0f%%" % (_share(a, 1) * 100))
+	await _go(6.2)
+	_line(K.spears.size() == 1, "7 s after yet")
+	h.world = a.world - Vector2(1.9 + a.r, 0)
+	await _go(0.1)
+	_line(K.arena == "", "1.9 m off he has it not")
+	h.world = a.world - Vector2(1.3, 0)
+	await _go(0.1)
+	_line(K.arena == "trident" and K.spears.is_empty(), "1.3 m off he has it again")
+	h.world = home
+	await _hold(a.world, 0.3)
+	await _go(8.6)
+	_line(K.spears.is_empty() and K.arena == "", "not fetched, it is gone after 8 s")
+
+
+func _u_glhaul() -> void:
+	_given("net")
+	var a = _foe(Vector2(3.5, 0.3))
+	var b = _foe(Vector2(3.9, -0.6))
+	var big = _foe(Vector2(4.6, 0.8))
+	big.r = 0.7
+	var big_at: Vector2 = big.world
+	await _hold(a.world, 0.45)
+	_line(not K.own_u.haul.is_empty(), "the net is on its rope")
+	var through := [0, 0, 0.0]
+	var t0: float = K._clock
+	var hit0: float = _share(big, 1)
+	h.auto_dir = Vector2(-0.5, 1).normalized()
+	await _go(2.2, func() -> void:
+		if K.own_u.haul.is_empty():
+			return
+		for m in [a, b]:
+			through[0] += int(m.world.distance_to(h.world) < m.r + h.RADIUS)
+			through[1] += int(not M._monsters.clear(m.world.x, m.world.y, 0.2, false))
+		through[2] = maxf(through[2], (K.own_u.haul["at"] as Vector2).distance_to(h.world)))
+	h.auto_dir = Vector2.ZERO
+	_line(through[0] == 0 and through[1] == 0, "none of them through him (%d) or in a wall (%d)" % [through[0], through[1]])
+	_line(through[2] < 3.3 and K.own_u.count["dragged"] > 3.0, "the rope never longer than %.2f m; dragged %.1f m" % [through[2], K.own_u.count["dragged"]])
+	_line(big.world.distance_to(big_at) < 0.05 and _share(big, 1) > hit0 + 1.0, "the large one stands where it stood, and is hurt: %.0f%%" % ((_share(big, 1) - hit0) * 100))
+	await _go(5.4 - (K._clock - t0))
+	_line(K.own_u.haul.is_empty() and _near(_share(a, 1), (0.8 + 10 * 0.4 * 1.5), 0.2), "after 5 s it lets go: %.0f%% in all (with the net's own, and its half more)" % (_share(a, 1) * 100))
+
+
+func _u_gldeath() -> void:
+	_given("chain")
+	var a = _foe(Vector2(2.5, 0.4))
+	var b = _foe(Vector2(2.5, -0.5))
+	b.max_life = 3e7
+	b.life = 3e7
+	await _hold(a.world, 0.8)
+	_line(not K.own_u.tie.is_empty() and is_same(K.own_u.tie["m"], b) and _near(K.more_to(b), 1.5) and _near(K.more_to(a), 1.0), "the stronger is on the chain, and takes %.0f%%" % (K.more_to(b) * 100))
+	b.speed = 0.0
+	var far := [0.0]
+	h.auto_dir = Vector2(-0.5, 1).normalized()
+	await _go(1.8, func() -> void:
+		if not K.own_u.tie.is_empty():
+			far[0] = maxf(far[0], b.world.distance_to(h.world)))
+	h.auto_dir = Vector2.ZERO
+	_line(far[0] > 3.0 and far[0] < 4.25, "he goes: it is never farther than %.2f m" % far[0])
+	await _go(4.0)
+	_line(K.own_u.tie.is_empty(), "after 6 s it is loose")
+
+
+func _u_gluproar() -> void:
+	K.favour = K.full_at()
+	await _go(1.5)
+	_line(K.coming.is_empty() and K.arena == "" and K.is_full(), "full, nobody throws him a weapon")
+	var a = _foe(Vector2(3, 0))
+	var b = _foe(Vector2(-5.5, 1))
+	var c = _foe(Vector2(7.5, 0))
+	await _hold(a.world, 0.2)
+	_line(not K.own_u.rains.is_empty() and K.favour < 1.0, "his hold calls them, and takes the favour")
+	await _go(5.2)
+	_line(K.own_u.count["spears"] >= 19 and K.own_u.count["spears"] <= 21 and _near(_share(a, 1) + _share(b, 1), 10.0), "%d spears, %.0f%% and %.0f%%" % [K.own_u.count["spears"], _share(a, 1) * 100, _share(b, 1) * 100])
+	_line(_hit(c) <= 0.0, "none at one 7.5 m off")
+
+
+func _u_gllaurel() -> void:
+	var a = _foe(Vector2(1.5, 0))
+	a._cd = 1e9
+	await _go(1.2)
+	K.favour = 0.0
+	K.last_with = 0
+	await _tap(a.world, 0.3)
+	_line(_near(K.favour, K.style_n()), "a plain tap wins %.0f" % K.favour)
+	h.unhurt = true
+	h.hurt_by(5.0, "phys", [], {}, a)
+	K.favour = 0.0
+	await _go(1.0)
+	K.last_with = 0
+	K.owed = 0.0
+	K._past = false
+	await _tap(a.world, 0.3)
+	_line(_near(K.favour, 1.0), "struck, it wins %.0f" % K.favour)
+	await _go(4.0)
+	K.favour = 0.0
+	await _tap(a.world, 0.3)
+	_line(_near(K.favour, K.style_n()), "5 s on, %.0f again" % K.favour)
+
+
+func _u_glsand() -> void:
+	var a = _foe(Vector2(1.8, 0))
+	var b = _foe(Vector2(4.5, 0))
+	a._cd = 1e9
+	await _roll(home + Vector2(0, 2), 0.05)
+	_line(K.own_u.sandy(a) and not K.own_u.sandy(b), "sand in the eyes of one 1.8 m off, not 4.5 m")
+	var n := 0
+	for q in 1000:
+		n += int(K.own_u.misses(a))
+	a.boss = true
+	var nb := 0
+	for q in 1000:
+		nb += int(K.own_u.misses(a))
+	a.boss = false
+	_line(absi(n - 500) < 60 and absi(nb - 250) < 60, "of 1000 blows %d miss, a boss's %d" % [n, nb])
+	_line(K.own_u.stylish([a]) and not K.own_u.stylish([b]), "his hits on it are stylish")
+	await _go(2.2)
+	_line(not K.own_u.sandy(a) and not K.own_u.misses(a), "2 s on it sees again")
+
+
+func _u_glsash() -> void:
+	_given("trident")
+	h.unhurt = false
+	h.life = 5.0
+	h.barrier = 0.0
+	h._invuln = 0.0
+	h.hurt_by(1e5, "phys", [], {}, null, Vector2.INF, true)
+	_line(h.alive and _near(h.life / h.max_life, 0.3) and K.arena == "", "a blow of 100000 breaks the trident, and he has %.0f%% of his life" % (h.life / h.max_life * 100))
+	h.unhurt = true
+
+
+## The Gladiator's hand: strikes the nearest, his hold as soon as he has one of theirs, his big move as it is ready; OLD FAVOURITE: he fetches it; HEAVY HAUL: he goes round with them now and then.
+func _plays_gladiator(mine: Array, _dt: float, many: int, _t_: float) -> void:
+	var m = _nearest(mine)
+	h.auto_attack = false
+	h.auto_whirl = false
+	h.auto_dir = Vector2.ZERO
+	if m == null or K.roll_busy() or K.holding() or not K.heads.is_empty() or not K.windup.is_empty():
+		return
+	var d: float = m.world.distance_to(h.world) - m.r
+	if K.attack.is_empty():
+		if (K.arena != "" or _w("gluproar") and K.is_full()) and d < (3.4 if K.arena == "chain" else 5.0):
+			h.touch_aim = {1: m.world}
+			h.auto_whirl = true
+			return
+		if K.charges[2] > 0 and d < 5.0:
+			K.hold_for = 2.45
+			h.auto_lunge = m.world
+			return
+		if _w("glsand") and h.roll != null and not h.roll.busy() and many > 1 and d < 1.4 and randf() < 0.02:
+			h.auto_roll = h.world + (m.world - h.world).orthogonal().normalized() * 2.0
+			return
+		for q in K.spears:
+			if _w("glold") and K.arena == "" and q["own"] and q["st"] == "stuck" and h.world.distance_to(q["at"]) > 1.4:
+				h.auto_dir = ((q["at"] as Vector2) - h.world).normalized()
+				return
+	if d > 1.5:
+		h.auto_dir = (m.world - h.world).normalized()
+		return
+	h.touch_aim = {0: m.world}
+	h.auto_attack = true

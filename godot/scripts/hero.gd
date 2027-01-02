@@ -3234,6 +3234,14 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 		sfx.play_new("smoke_miss", -3.0, "swing", linear_to_db(0.35))
 		last_blow = {"raw": raw, "el": el, "words": words, "dodged": true, "dmg": 0.0, "smoke": true}
 		return
+	# (SAND SANDALS: one with sand in its eyes strikes beside him: heroes/gladiator_own.gd)
+	if kit != null and not bare and kit.has_method("misses") and kit.misses(src):
+		_tell({"t": "dodged", "x": world.x, "y": world.y, "fromX": by.x, "fromY": by.y})
+		if fx != null:
+			_miss_over(src, by)
+		sfx.play("swing", linear_to_db(0.35))
+		last_blow = {"raw": raw, "el": el, "words": words, "dodged": true, "dmg": 0.0}
+		return
 	# (THE LAST FLOOR 1–10 MELDS: Parry, his brief shell or its ward, and nothing gets through: melds46_rules.gd)
 	if m52.parried(by):
 		last_blow = {"raw": raw, "el": el, "words": words, "blocked": true, "dmg": 0.0}
@@ -3453,6 +3461,9 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 		_tell({"t": "shield", "x": world.x, "y": world.y, "secs": secs})
 		_tell({"t": "text", "x": world.x, "y": world.y, "text": "Unbreakable", "color": "#7af8f0"})
 		sfx.play("power", linear_to_db(0.9))
+	# (LUCKY SASH: heroes/gladiator_own.gd)
+	if life <= 0.0 and kit != null and kit.has_method("saves") and kit.saves():
+		_invuln = maxf(_invuln, 0.5)
 	if life <= 0.0:
 		_fall()
 

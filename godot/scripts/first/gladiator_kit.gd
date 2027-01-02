@@ -81,7 +81,7 @@ func _salute(from: Vector2) -> void:
 
 func _throw() -> void:
 	favour = 0.0
-	var from: Array = ARENA.filter(func(w): return w != had_last)
+	var from: Array = ARENA.filter(func(w): return w != had_last) if not wears("glold") else ["trident"]
 	coming = {"what": from.pick_random(), "left": float(A["fly"]), "st": "wait", "t": 0.0, "side": -1 if randf() < 0.5 else 1, "was": _clock}
 	snd("gl_favour_full", "power", linear_to_db(0.8))
 	_say({"t": "glThrow", "x": h.world.x, "y": h.world.y})
@@ -90,7 +90,7 @@ func _throw() -> void:
 func _comes(dt: float) -> void:
 	if coming.is_empty():
 		# (nothing is thrown as long as he holds one, or is still about its use)
-		if is_full() and arena == "" and (attack.is_empty() or int(attack["skill"]) != 1):
+		if is_full() and arena == "" and not wears("gluproar") and (attack.is_empty() or int(attack["skill"]) != 1):
 			_throw()
 		return
 	var q := coming
@@ -240,6 +240,10 @@ func _begin(i: int, at: Vector2, wind: float) -> void:
 func _hold(from: Vector2, way: Vector2, to: Vector2, frac: float, n: int, first: bool) -> void:
 	var own := n == 0 and first
 	if own:
+		if using == "" and wears("gluproar") and is_full():
+			_last_used = "uproar"
+			own_u.uproar(frac, true)
+			return
 		if using == "":
 			_last_used = ""
 			_salute(from)
@@ -250,6 +254,8 @@ func _hold(from: Vector2, way: Vector2, to: Vector2, frac: float, n: int, first:
 	if _last_used == "":
 		return
 	match _last_used:
+		"uproar":
+			own_u.uproar(frac, false)
 		"net":
 			_cast_net(from, way, to, frac, n, own)
 		"trident":
@@ -269,7 +275,7 @@ var _last_used := ""
 
 ## (whether anything of his hold is on its way yet: first/check_gladiator_minute.gd)
 func holds_on() -> bool:
-	return not spears.is_empty() or not lashes.is_empty() or nets.any(func(q): return float(q["t"]) < float(A["net"]["air"]) + 0.1)
+	return own_u != null and not own_u.rains.is_empty() or spears.any(func(q): return q["st"] == "fly" or float(q["t"]) < 0.3) or not lashes.is_empty() or nets.any(func(q): return float(q["t"]) < float(A["net"]["air"]) + 0.1)
 
 
 ## What a weapon of theirs that has struck is worth: a hit with another attack than the one before, and his talents'.
@@ -278,7 +284,7 @@ func _struck(row: Dictionary, near: Array) -> void:
 		return
 	if not finishes.is_empty():
 		finishes[-1]["hits"] = near.size()
-	if mixed(1):
+	if mixed(1) or own_u != null and own_u.stylish(near):
 		win(style_n())
 		_styled()
 	else:
@@ -342,23 +348,38 @@ func _nets(dt: float) -> void:
 			for m in near:
 				if not is_instance_valid(m) or m.dead:
 					continue
-				netted[m] = _clock + float(R["secs"])
+				netted[m] = _clock + net_for(q)
 				if m.boss:
 					slow(m, float(R["slow"]), float(R["secs"]))
 				else:
 					# (a strong one as long as the rest)
-					m.stun_for(float(R["secs"]) * (2.0 if m.elite else 1.0), "", true)
+					m.stun_for((net_for(q) if not own_u_large(m) else float(R["secs"])) * (2.0 if m.elite else 1.0), "", true)
 				held.append({"m": m, "ph": randf()})
 			q["caught"] = held
+			if own_u != null and q["own"] and wears("glhaul"):
+				own_u.hauls(q)
 			_struck(q, near)
-		elif float(q["t"]) > float(R["air"]) + float(R["secs"]) + 0.3:
+		elif float(q["t"]) > float(R["air"]) + net_for(q) + 0.3:
 			nets.remove_at(k)
 	for m in netted.keys():
 		if not is_instance_valid(m) or float(netted[m]) < _clock - 1.0:
 			netted.erase(m)
 
 
+## How long a net of his holds (HEAVY HAUL: as long as he has it on its rope); and whom that rope does not move.
+func net_for(q: Dictionary) -> float:
+	return float(own_u.N["haul"]) * float(h.loadout.r(1)["last"]) if q["own"] and wears("glhaul") else float(A["net"]["secs"])
+
+
+func own_u_large(m) -> bool:
+	return wears("glhaul") and own_u.large(m)
+
+
 # - the trident
+
+## How long a trident of his stands where it struck (OLD FAVOURITE: till he fetches it).
+func stuck_for(q: Dictionary) -> float:
+	return float(own_u.N["stuck"]) if q["own"] and wears("glold") else float(A["trident"]["pin"]) + 0.25
 
 func _spears(dt: float) -> void:
 	var R: Dictionary = A["trident"]
@@ -366,7 +387,7 @@ func _spears(dt: float) -> void:
 		var q: Dictionary = spears[k]
 		q["t"] = float(q["t"]) + dt
 		if q["st"] != "fly":
-			if float(q["t"]) > float(R["pin"]) + 0.25:
+			if float(q["t"]) > stuck_for(q) or own_u != null and own_u.fetches(q):
 				spears.remove_at(k)
 			continue
 		var a: Vector2 = q["at"]
@@ -454,6 +475,8 @@ func _lashes(dt: float) -> void:
 				m.stun_for((float(R["haul"]) + 0.1) * (2.0 if m.elite else 1.0), "", true)
 				if d.length() > to.distance_to(h.world):
 					m.thrown = {"vx": go.x / float(R["haul"]), "vy": go.y / float(R["haul"]), "t": float(R["haul"])}
+			if own_u != null and q["own"] and wears("gldeath"):
+				own_u.ties(q["had"])
 			_say({"t": "glHaul", "x": h.world.x, "y": h.world.y, "n": (q["had"] as Array).size()})
 		elif float(q["t"]) > 0.6:
 			lashes.remove_at(k)

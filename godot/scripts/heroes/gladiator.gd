@@ -52,6 +52,29 @@ static var N := {"full": 30.0, "hit": 1.0, "style": 3.0, "after": 1.0, "cost": 3
 	"dash": 46.0, "dash_secs": [0.067, 0.134], "cut": 0.15, "past": 0.9, "off": 0.75, "alone": 4.0}
 
 var favour := 0.0
+## HIS OWN UNIQUES (new_uniques.gd; off, there is none of them to wear): gladiator_own.gd; null as long as he has worn none.
+var own_u = null
+func wears(id: String) -> bool:
+	if h.uniques == null or h.uniques.worn.is_empty() or not h.uniques.wears(id):
+		return false
+	_own_up()
+	return true
+
+
+func _own_up() -> void:
+	if own_u == null:
+		own_u = preload("res://scripts/heroes/gladiator_own.gd").new(self)
+
+
+## (SAND SANDALS: one with sand in its eyes strikes beside him: hero.gd _hurt_by; LUCKY SASH: a blow that would have killed him)
+func misses(src) -> bool:
+	return own_u != null and own_u.misses(src)
+
+
+func saves() -> bool:
+	return own_u != null and own_u.saves()
+
+
 ## (his next hit stylish: a salute, a sidestep; and how much a stylish hit is then)
 var owed := 0.0
 ## {x, y, to: the one it flies at, left, frac, had, st: "out" or "home"}
@@ -86,7 +109,7 @@ func more_to(m) -> float:
 				n += 1
 		if n == 1:
 			k *= 1.3
-	return k
+	return k * (own_u.more_to(m) if own_u != null else 1.0)
 
 
 func walk_slow() -> float:
@@ -129,6 +152,8 @@ func win(n: float) -> void:
 
 func hit_taken() -> void:
 	favour = maxf(0.0, favour - cost())
+	if own_u != null:
+		own_u.was_hit()
 
 
 func cost() -> float:
@@ -149,7 +174,8 @@ func _tap(_blow: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n:
 	for m in foes():
 		if m.world.distance_to(from) <= reach * float(h.loadout.r(0)["size"]) + m.r + 0.2:
 			before[m] = [m.life, about_to_strike(m)]
-	if h.has("glshow") and (owed > 0.0 or mixed(0) or after_roll() or before.values().any(func(b): return b[1]) or before.size() >= 2):
+	var always: bool = own_u != null and own_u.stylish(before.keys())
+	if h.has("glshow") and (always or owed > 0.0 or mixed(0) or after_roll() or before.values().any(func(b): return b[1]) or before.size() >= 2):
 		k *= 1.25
 	if a == "two" and h.has("glboth") and _blow == 2:
 		h._tell({"t": "swing", "x": from.x, "y": from.y, "dx": way.x, "dy": way.y, "reach": reach, "el": h.loadout.r(0)["element"], "words": h.loadout.wfronts(0), "n": n, "echo": not first})
@@ -164,7 +190,7 @@ func _tap(_blow: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n:
 			style = style or before[m][1] or not is_instance_valid(m) or m.dead
 	if hits == 0:
 		return
-	style = style or hits >= 2 or after_roll() or mixed(0)
+	style = style or always or hits >= 2 or after_roll() or mixed(0)
 	struck_with(0)
 	if a == "two" and h.has("glapplause"):
 		win(1.0)
@@ -623,6 +649,10 @@ func come_down() -> void:
 
 func _goes_on(dt: float) -> void:
 	_heads(dt)
+	if own_u == null and h.uniques != null and h.uniques.worn.any(func(id): return preload("res://scripts/heroes/new_uniques.gd").ALL.has(id)):
+		_own_up()
+	if own_u != null:
+		own_u.step(dt)
 	if blood > 0:
 		_blood_t -= dt
 		if _blood_t <= 0.0:
@@ -720,6 +750,8 @@ func roll_kind() -> String:
 
 var _faced := Vector2.ZERO
 func roll_begins(mv: Dictionary) -> void:
+	if own_u != null:
+		own_u.roll_begins()
 	if mv["kind"] != "glside":
 		return
 	var m = near_to(h.world, 6.0)
@@ -759,6 +791,8 @@ func roll_ends(mv: Dictionary) -> void:
 
 func _gone() -> void:
 	come_down()
+	if own_u != null:
+		own_u.clear()
 	_turning += 1
 	discs.clear()
 	owed = 0.0
