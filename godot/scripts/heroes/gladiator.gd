@@ -149,7 +149,7 @@ func _tap(_blow: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n:
 	for m in foes():
 		if m.world.distance_to(from) <= reach * float(h.loadout.r(0)["size"]) + m.r + 0.2:
 			before[m] = [m.life, about_to_strike(m)]
-	if h.has("glshow") and (owed > 0.0 or after_roll() or before.values().any(func(b): return b[1]) or before.size() >= 2):
+	if h.has("glshow") and (owed > 0.0 or mixed(0) or after_roll() or before.values().any(func(b): return b[1]) or before.size() >= 2):
 		k *= 1.25
 	if a == "two" and h.has("glboth") and _blow == 2:
 		h._tell({"t": "swing", "x": from.x, "y": from.y, "dx": way.x, "dy": way.y, "reach": reach, "el": h.loadout.r(0)["element"], "words": h.loadout.wfronts(0), "n": n, "echo": not first})
@@ -164,7 +164,8 @@ func _tap(_blow: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n:
 			style = style or before[m][1] or not is_instance_valid(m) or m.dead
 	if hits == 0:
 		return
-	style = style or hits >= 2 or after_roll()
+	style = style or hits >= 2 or after_roll() or mixed(0)
+	struck_with(0)
 	if a == "two" and h.has("glapplause"):
 		win(1.0)
 	if owed > 0.0:
@@ -176,6 +177,15 @@ func _tap(_blow: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n:
 		_styled()
 	else:
 		win(float(N["hit"]))
+
+
+## (the crowd arms him, first/gladiator_kit.gd) Whether move `i` is another than the one he struck with last; and with which he has struck now.
+func mixed(_i: int) -> bool:
+	return false
+
+
+func struck_with(_i: int) -> void:
+	pass
 
 
 ## A blow right after a roll is stylish; THE ROLL IS FREE: only after one that a hit went past him in (free_roll.gd saves).
@@ -337,6 +347,8 @@ func _leap(i: int, from: Vector2, way: Vector2, frac: float, first: bool) -> voi
 			heads["more"].append(frac)
 		return
 	heads = {"left": leaps(i), "had": [], "frac": frac, "more": [], "from": from, "dir": way, "at": from, "z": 0.0}
+	# (nothing touches him from the very moment he is off: big/gladiator_two.gd keeps it so)
+	h._invuln = maxf(h._invuln, 0.05)
 	snd("gl_leap", "whirl", linear_to_db(0.7))
 	h.kick(1.0 + i)
 	# (the first: the nearest he can see that is before him)

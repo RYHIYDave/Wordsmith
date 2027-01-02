@@ -1,13 +1,11 @@
-## THE GLADIATOR, WHOLE (`--only=gladwhole --heroesfirst=1 --shots=<dir>`, with --write-movie; tools/first/gladiator_film.sh): every move of his once or twice in a true fight, sword and shield first, then two
-## swords; he is never still but where he plays to the crowd. No buttons, no numbers, nothing written. FILM <second> <what> is told on the log.
+## THE GLADIATOR, WHOLE (`--only=gladwhole --heroesfirst=1 --shots=<dir>`, with --write-movie; tools/first/gladiator_film.sh). First how the hook works, one thing at a time on an open floor: his tap with sword and
+## shield, the net, the trident, the chain, his tap with two swords; then the crowd, where its favour is won and each weapon is thrown to him and used; then a large one, with two swords. No buttons, no numbers,
+## nothing written. FILM <second> <what> is told on the log.
 ##   --floor=  --spot=x,y  --kinds=skeleton,..  --large=golem   --spots=<n>: no film, the n best free places pictured   --stills=1: besides, one picture of each move at its strongest, <shots>/<move>.png
 extends "res://scripts/film_gladiator_two.gd"
 
-## ABOUT THE HERO (the order of 1 January): close (a quarter of the picture's height and more), nothing before him, an open even floor. First each move alone, at three who stand round him on three sides, a breath
-## between; then the crowd, twelve to fifteen at a time and a big one, and on over the floor. The fallen are gone after a moment (`_gone`: the film's own doing, in the game they lie).
-## Three who stand in front of him, seen from the left, from before and from the right: [how far, degrees on the floor from straight down the picture]
-const THREE := [[1.95, 98.0], [2.0, 36.0], [1.95, -66.0]]
-const STILLS := {"tap1": 5, "tap2": 8, "tap3": 5, "tap4": 8, "hold": 7, "big_3": 0, "big_go": 7, "big_end": 6, "roll": 4, "cut_a": 3, "cut_b": 3, "cut_c": 4}
+## ABOUT THE HERO (the order of 1 January): close (a third of the picture's height), nothing before him, an open even floor. The fallen are gone after a moment (`_gone`: the film's own doing, in the game they lie).
+const STILLS := {"tap1": 9, "tap2": 9, "tap3": 9, "tap4": 10, "hold_net": 19, "hold_trident": 19, "hold_chain": 20, "catch": 9, "catch_r": 11, "run_catch": 9, "run_catch_r": 10, "tap1_catch": 20, "tap3_catch": 20, "roll": 4}
 var _taken := {}
 var _way := "shield"
 
@@ -36,11 +34,31 @@ func _one_comes(at: Vector2, near: float, life: float, pace: float, kind := "") 
 	return m
 
 
-func _three(far: float, life: float) -> Array:
-	var out := []
-	for q in THREE:
-		out.append(_one_comes(h.world + DOWN.rotated(deg_to_rad(float(q[1]))) * (float(q[0]) + far), float(q[0]) + far, life, 0.0))
-	return out
+## `n` of them round him, in a half round on the far side and at his sides, never between him and who looks on: from `a` tiles out to `b`; they come as near as `near`.
+func _band(n: int, a: float, b: float, near: float, life: float, pace: float) -> void:
+	for i in n:
+		var g := lerpf(75.0, 285.0, fposmod(0.13 + i * 0.618034, 1.0))
+		_one_comes(h.world + DOWN.rotated(deg_to_rad(g)) * lerpf(a, b, fposmod(i * 0.41, 1.0)), near + 0.35 * (i % 3), life, pace)
+
+
+## The large one: he stands on his far side, and the trident is for him.
+var _great_one = null
+
+
+## (each picture) Whoever gets before him goes round to his side; the film's own doing, so that he is always seen.
+func _aside() -> void:
+	if stands:
+		return
+	var dt: float = M.get_process_delta_time()
+	for m in foes_:
+		if is_instance_valid(m):
+			m._cd = 1e9
+		if not is_instance_valid(m) or m.dead or m.stun_t > 0.0 or not m.thrown.is_empty():
+			continue
+		var d: Vector2 = m.world - h.world
+		var g := rad_to_deg(DOWN.angle_to(d))
+		if absf(g) < (80.0 if m != _great_one else 122.0) and d.length() < 3.6:
+			m.world = h.world + d.rotated(deg_to_rad(170.0 * dt) * (1.0 if g >= 0.0 else -1.0))
 
 
 ## `n` of them all round `mid`, in rings from `a` tiles out to `b`, and they close in on him.
@@ -64,22 +82,25 @@ func _gone() -> void:
 		if is_instance_valid(m) and m.dead:
 			var t: float = float(m.get_meta("down", 0.0)) + dt
 			m.set_meta("down", t)
-			m.modulate.a = clampf((1.5 - t) / 0.4, 0.0, 1.0)
+			m.modulate.a = clampf((0.9 - t) / 0.35, 0.0, 1.0)
 
 
-## Each blow of his chain once, each at another of the three, a breath after each.
-func _blows(three: Array, order: Array) -> void:
-	for k in order:
-		_aim = three[k]
-		if _aim != null and is_instance_valid(_aim):
-			h._turn((_aim.world - h.world).normalized())
-		await _play(0.05, func(_t: float) -> void: h.auto_attack = true)
-		h.auto_attack = false
-		for i in 60:
-			if h.kit.swing_t <= 0.03:
-				break
-			await _play(0.033)
-	_aim = null
+## They stand where they are put: [[how far, degrees to the side of `way`], ..], each as many blows strong as `life`.
+func _stand(way: Vector2, spots: Array, life: float, kind := "") -> Array:
+	var out := []
+	for q in spots:
+		out.append(_one_comes(h.world + way.rotated(deg_to_rad(float(q[1]))) * float(q[0]), float(q[0]), life, 0.0, kind))
+	return out
+
+
+## He strikes at whom he faces, on and on, for `secs`.
+func _taps(secs: float) -> void:
+	await _play(secs, func(_t: float) -> void:
+		var m = _nearest()
+		if m != null and h.kit.swing_t <= 0.03:
+			h._turn((m.world - h.world).normalized())
+		h.auto_attack = true)
+	h.auto_attack = false
 
 
 func _runs(way: Vector2, secs: float) -> void:
@@ -87,29 +108,128 @@ func _runs(way: Vector2, secs: float) -> void:
 	h.auto_dir = Vector2.ZERO
 
 
-## The great one at whom `to` names (a place), loaded for so long; then let go.
-func _great(to: Vector2, secs: float) -> void:
+## Where the trident goes through the most of them, a place on its way.
+func _line_of(reach: float) -> Vector2:
+	var best := Vector2.INF
+	var most := 0
+	for m in foes_:
+		if not is_instance_valid(m) or m.dead or m.world.distance_to(h.world) > reach:
+			continue
+		var u: Vector2 = (m.world - h.world).normalized()
+		var n := foes_.filter(func(o): return is_instance_valid(o) and not o.dead and o.world.distance_to(Geometry2D.get_closest_point_to_segment(o.world, h.world, h.world + u * reach)) < 0.55 + o.r).size()
+		if n > most:
+			most = n
+			best = m.world
+	return best
+
+
+## The hold, at `to`, seen out.
+func _uses(to: Vector2, secs: float) -> void:
 	h._turn((to - h.world).normalized())
-	h.aim_hold.start((to - h.world).normalized(), "test")
-	await _play(secs, func(_t: float) -> void:
-		if h.big.held() and to.distance_to(h.world) > 0.3:
-			h.aim_hold.aim(to - h.world, -1.0, to.distance_to(h.world)))
-	h.aim_hold.let_go()
-
-
-func _show(secs: float) -> void:
-	h.kit.favour = h.kit.full_at()
-	await _play(secs, func(t: float) -> void:
-		h.auto_whirl = t < 0.1)
+	_at = to
+	h.touch_aim[1] = to
+	await _play(secs, func(t: float) -> void: h.auto_whirl = t < 0.05)
 	h.auto_whirl = false
+	_at = Vector2.INF
 
 
-## CLOSE: the ordinary floor's camera twice as near, a whole step, so that every dot stays square; he a little under the middle.
+var _at := Vector2.INF
+
+
+## (the hold goes where the film sends it, the tap at the nearest)
+func _still() -> void:
+	super()
+	if _at != Vector2.INF:
+		h.touch_aim[1] = _at
+
+
+## Where most of them stand within `reach` of him, 2.5 tiles round one of them.
+func _thickest(reach: float) -> Vector2:
+	var best := Vector2.INF
+	var most := 0
+	for m in foes_:
+		if not is_instance_valid(m) or m.dead or m.world.distance_to(h.world) > reach:
+			continue
+		var n := 0
+		for o in foes_:
+			if is_instance_valid(o) and not o.dead and o.world.distance_to(m.world) < 2.5:
+				n += 1
+		if n > most:
+			most = n
+			best = m.world
+	return best
+
+
+func _left(within := 99.0) -> int:
+	return foes_.filter(func(m): return is_instance_valid(m) and not m.dead and m.world.distance_to(h.world) < within).size()
+
+
+## THE FIGHT ITSELF: he goes at them, strikes, runs on; what the crowd throws him he uses on the thickest of them a moment later. `order`: what it throws, one after another (the game draws lots); `some`: whom
+## he meets on and on. Over when the last of `order` is used, or after `most` seconds.
+func _fights(order: Array, most: float, more: Callable) -> void:
+	var K = h.kit
+	var S := {"k": 0, "had": 0.0, "done": -1.0, "ran": 0.0, "roll": false}
+	var t0 := 0.0
+	while t0 < most:
+		var dt: float = M.get_process_delta_time()
+		t0 += dt
+		more.call(t0)
+		h.auto_attack = false
+		h.auto_whirl = false
+		h.auto_dir = Vector2.ZERO
+		if not K.coming.is_empty() and K.coming["st"] == "wait" and int(S["k"]) < order.size():
+			K.coming["what"] = order[int(S["k"])]
+		var near = _nearest()
+		if K.arena != "" and K.catching.is_empty() and near != null:
+			S["had"] = float(S["had"]) + dt
+			var at: Vector2 = _thickest(5.6) if K.arena != "trident" else (_great_one.world if _great_one != null and is_instance_valid(_great_one) and not _great_one.dead else _line_of(8.0))
+			if float(S["had"]) > 0.45 and K.windup.is_empty() and at != Vector2.INF and K.swing_t < 0.5:
+				_at = at
+				h.touch_aim[1] = at
+				h._turn((at - h.world).normalized())
+				h.auto_whirl = true
+				S["k"] = int(S["k"]) + 1
+				S["had"] = -9.0
+				# (and half its favour is won already for the next: a film is short)
+				K.favour = K.full_at() * (0.87 if int(S["k"]) < order.size() else 0.0)
+				if int(S["k"]) >= order.size():
+					S["done"] = t0
+		elif K.arena == "":
+			S["had"] = 0.0
+		var held: bool = not K.attack.is_empty() and int(K.attack["skill"]) == 1
+		if K.attack.is_empty() and K.arena == "" and _at != Vector2.INF:
+			_at = Vector2.INF
+		if int(S["k"]) == 0 and not K.coming.is_empty() and stands == false and order.size() > 2:
+			# (the first finds him in a run: on over the floor, whoever stands there)
+			if float(S["ran"]) <= 0.0:
+				S["ran"] = t0
+			# (round in a bow, so that he stays on the open floor)
+			h.auto_dir = _screen(LEFT.rotated(-0.5 + 1.9 * (t0 - float(S["ran"]))))
+		elif near != null and not held and not h.auto_whirl:
+			var far: float = near.world.distance_to(h.world) - near.r
+			if far > 1.6:
+				h.auto_dir = _screen((near.world - h.world).normalized())
+			else:
+				h.auto_attack = true
+		if float(S["done"]) >= 0.0 and t0 - float(S["done"]) > 1.9:
+			break
+		await M.get_tree().process_frame
+	h.auto_attack = false
+	h.auto_whirl = false
+	h.auto_dir = Vector2.ZERO
+	_at = Vector2.INF
+
+
+## (what he throws goes to the left of the picture: he stands right of its middle for it, screen pixels)
+var lean_ := 0.0
+
+
+## CLOSE: he is a third of the picture high (2.4 times the ordinary floor; `--near=2`: a whole step, every dot square, and he a little over a quarter), a little under the middle.
 func _close() -> void:
-	h.look_zoom = float(M._arg("near")) if M._arg("near") != "" else 2.0
+	h.look_zoom = float(M._arg("near")) if M._arg("near") != "" else 2.4
 	h.look_zoom_want = h.look_zoom
 	h._cam.zoom = Vector2.ONE * h.look_zoom
-	h.lean = Vector2(0.0, 10.0)
+	h.lean = Vector2(lean_, 10.0)
 
 
 ## (`--spots=<n>`) The n widest places: free floor six tiles round him, nothing standing on it, above all nothing before him.
@@ -222,6 +342,7 @@ func run(main, hero, d: String) -> void:
 	M.get_tree().process_frame.connect(_keep_apart)
 	M.get_tree().process_frame.connect(_look)
 	M.get_tree().process_frame.connect(_gone)
+	M.get_tree().process_frame.connect(_aside)
 	M._touch.set_process(false)
 	h.unhurt = true
 	h.fx.film_step = 1.0 / 30.0
@@ -244,68 +365,72 @@ func run(main, hero, d: String) -> void:
 		h._place()
 		h._turn(looks)
 		await M._wait(0.45)
-	var parts: Array = ["shield", "two", "shield crowd", "two crowd"] if M._arg("part") == "" else [M._arg("part")]
+	var parts: Array = ["tap", "net", "trident", "chain", "tap two", "crowd", "large"] if M._arg("part") == "" else Array(str(M._arg("part")).split("+"))
 	for part in parts:
-		var way: String = part.get_slice(" ", 0)
-		# (alone: they stand and are struck; the crowd fights back)
-		stands = not part.ends_with("crowd")
-		if stands:
-			# --- EACH MOVE ALONE
-			await cut.call(way, room - LEFT * 1.0, LEFT)
-			var three := _three(0.0, 2.6)
-			await M._wait(0.55)
-			black.visible = false
-			told.call("begins" if part == parts[0] else part)
-			await _blows(three, [0, 1, 2, 0] if way == "shield" else [2, 1, 0, 1])
-			# (he goes round to the other side of them; they come up to him)
-			told.call(part + " finish")
-			for m in three:
-				if is_instance_valid(m) and not m.dead:
-					m.life = minf(m.life, _one() * 0.9)
-			await _show(1.45)
-			var mid: Vector2 = h.world + LEFT * (3.1 if way == "shield" else 2.6)
-			for q in ([0.0, 1.7, -1.7] if way == "shield" else [0.6, 2.3, -2.3]):
-				_one_comes(mid + LEFT.orthogonal() * float(q) + LEFT * absf(float(q)) * (-0.35 if way == "shield" else -0.9), 9.0, 0.9, 0.0)
-			await _runs(-LEFT, 0.25)
-			told.call(part + " big")
-			await _great(mid, 1.0)
-			told.call(part + " let go")
-			await _play(1.35 if way == "shield" else 1.9)
-		else:
-			# --- THE CROWD, and on over the floor
-			await cut.call(way, room - LEFT * 2.5, LEFT)
-			_crowd(h.world + LEFT * 2.0, 12 if way == "shield" else 13, 2.2, 5.4, 1.8, 0.9, 2.3)
-			if way == "shield":
-				_one_comes(h.world + LEFT * 2.2 - DOWN * 1.9, 1.9, 2.9, 1.5, large)
-			await M._wait(0.4)
-			black.visible = false
-			told.call(part)
-			await _runs(LEFT, 0.5)
-			await _strikes(3.5 if way == "shield" else 3.0, 99.0, Callable())
-			var to: Vector2 = _middle() - h.world
-			h.auto_roll = h.world + (to.normalized() if to.length() > 0.3 else LEFT) * 2.0
-			await _play(0.55)
-			told.call(part + " finish")
-			var mid2 := [Vector2.ZERO]
-			var next := [false]
-			h.kit.favour = h.kit.full_at()
-			await _play(1.55, func(t: float) -> void:
-				h.auto_whirl = t < 0.1
-				if t > 1.0 and not next[0]:
-					next[0] = true
-					mid2[0] = h.world + (LEFT.rotated(-0.5) * 4.6 if way == "shield" else LEFT * -1.5)
-					_crowd(mid2[0], 12 if way == "shield" else 9, 0.6 if way == "shield" else 2.0, 3.0 if way == "shield" else 3.8, 2.9, 0.9, 0.6))
-			h.auto_whirl = false
-			told.call(part + " big")
-			await _runs(LEFT.rotated(-0.5) if way == "shield" else -LEFT, 0.3)
-			await _great(mid2[0], 1.7 if way == "shield" else 2.5)
-			told.call(part + " let go")
-			if way == "shield":
-				await _play(1.25)
-				await _strikes(1.5, 99.0, Callable())
-			else:
-				await _play(3.0)
-		print("HITS ", h.kit.last_big)
+		var way := "two" if part in ["tap two", "large"] else "shield"
+		stands = not part in ["crowd", "large"]
+		await cut.call(way, room - LEFT * (1.0 if stands else 2.0), LEFT)
+		var K = h.kit
+		K.last_with = -1
+		# (they strike at him and do him nothing: a film of what he does)
+		K.N = K.N.duplicate()
+		K.N["cost"] = 0.0
+		lean_ = {"net": -90.0, "trident": -130.0, "chain": -60.0}.get(part, 0.0)
+		match part:
+			"tap", "tap two":
+				_stand(LEFT.rotated(0.35), [[1.9, 0.0], [2.2, 30.0], [2.9, 8.0]], 9.0 if way == "shield" else 6.0)
+			"net":
+				K.arena = "net"
+				_stand(LEFT, [[4.2, 0.0], [3.6, 20.0], [3.8, -22.0], [5.3, 13.0], [5.5, -12.0], [6.1, 2.0]], 4.0)
+			"trident":
+				K.arena = "trident"
+				_stand(LEFT, [[2.4, 2.0], [4.0, -2.0], [5.6, 1.0], [7.2, 0.0]], 2.6)
+			"chain":
+				K.arena = "chain"
+				_stand(LEFT, [[4.2, 0.0], [3.6, 32.0], [4.4, 62.0], [3.6, -34.0], [4.4, -64.0], [4.9, 20.0]], 2.4)
+			"crowd":
+				_band(8, 2.4, 4.6, 1.7, 2.7, 2.2)
+				K.favour = K.full_at() * 0.75
+			"large":
+				_great_one = _one_comes(h.world + DOWN.rotated(deg_to_rad(124.0)) * 3.2, 1.9, 34.0, 1.5, large)
+				_band(4, 2.6, 4.2, 1.8, 1.6, 2.0)
+				K.favour = K.full_at() * 0.8
+		await M._wait(0.6)
+		black.visible = false
+		told.call("begins" if part == parts[0] else part)
+		match part:
+			"tap":
+				await _play(0.15)
+				await _taps(3.95)
+				await _play(0.55)
+			"tap two":
+				await _play(0.1)
+				await _taps(1.85)
+				await _play(0.7)
+			"net":
+				await _play(0.35)
+				await _uses(h.world + LEFT * 4.4, 1.1)
+				# (and while they are held he goes and strikes them)
+				await _runs(LEFT, 0.42)
+				await _taps(1.5)
+				await _play(0.25)
+			"trident":
+				await _play(0.35)
+				await _uses(h.world + LEFT * 7.0, 1.5)
+			"chain":
+				await _play(0.35)
+				await _uses(h.world + LEFT * 4.0, 1.0)
+				await _taps(0.9)
+				await _play(0.25)
+			"crowd":
+				var beat := [0]
+				await _fights(["trident", "chain", "net"], 15.0, func(t: float) -> void:
+					# (new ones come as the others fall)
+					if t > 0.5 + 1.3 * beat[0] and _left() < 6:
+						beat[0] += 1
+						_band(4, 2.6, 4.4, 1.7, 2.7, 2.2))
+			"large":
+				await _fights(["trident", "chain"], 11.0, func(_t: float) -> void: pass)
 		told.call(part + " over")
 	told.call("ends")
 	heard.write(dir + "/sounds.json")

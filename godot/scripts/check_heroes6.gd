@@ -55,6 +55,13 @@ func run(main, hero, d: String) -> void:
 	if part == "strength":
 		await load("res://scripts/check_heroes6_strength.gd").new().run(main, hero, d)
 		return
+	# (a minute of the Gladiator, his rules before and after a change: first/check_gladiator_minute.gd)
+	if part == "crowdarms" and not has_method("_crowdarms"):
+		await load("res://scripts/first/check_gladiator_crowd.gd").new().run(main, hero, d)
+		return
+	if part == "minute" and not has_method("_minute"):
+		await load("res://scripts/first/check_gladiator_minute.gd").new().run(main, hero, d)
+		return
 	# (one crowd of a floor's horde against one hero: check_six_crowd.gd)
 	if part == "crowd":
 		await load("res://scripts/check_six_crowd.gd").new().run(main, hero, d)
@@ -840,7 +847,9 @@ func _rules_gladiator() -> void:
 		h.hurt_by(1.0, "phys", [], {}, null, home + Vector2(3, 0))
 		got += K.caught - c0
 	_line(absf(got / 600.0 - 0.333) < 0.07, "SWORD AND SHIELD: %d of 600 blows from before him caught" % got)
-	for q in [[10.0, 0.9, 1.4], [20.0, 1.5, 1.8], [30.0, 2.4, 2.2]]:
+	# (the crowd arms him: his hold is first/check_gladiator_crowd.gd's)
+	var arms_him: bool = K.get("arena") != null
+	for q in [[10.0, 0.9, 1.4], [20.0, 1.5, 1.8], [30.0, 2.4, 2.2]] if not arms_him else []:
 		await _fresh()
 		a = _foe(Vector2(1.2, 0))
 		var out = _foe(Vector2(0, q[2] + 1.0))
@@ -852,7 +861,7 @@ func _rules_gladiator() -> void:
 	K.favour = 4.0
 	await _hold(a.world, 0.9)
 	await _tap(a.world)
-	_line(_near(K.favour, 7.0) and _near(_share(a, 0), 1.0), "HOLD with less: he salutes, the next hit is stylish: favour %d" % K.favour)
+	_line(_near(K.favour, 7.0 if not arms_him else 14.0) and _near(_share(a, 0), 1.0), "HOLD with less: he salutes, the next hit is stylish: favour %d" % K.favour)
 	for s in 3:
 		await _fresh()
 		var all: Array = []
@@ -911,7 +920,7 @@ func _rules_two_swords() -> void:
 		h.face = Vector2(1, 0)
 		h.hurt_by(1.0, "phys", [], {}, null, home + Vector2(3, 0))
 	_line(K.caught == c0, "nothing caught of 200 blows")
-	for q in [[10.0, 0.9, 1.4], [20.0, 1.5, 1.8], [30.0, 2.4, 2.2]]:
+	for q in [[10.0, 0.9, 1.4], [20.0, 1.5, 1.8], [30.0, 2.4, 2.2]] if K.get("arena") == null else []:
 		await _fresh()
 		var a = _foe(Vector2(1.2, 0))
 		var out = _foe(Vector2(0, q[2] + 1.0))
@@ -925,18 +934,19 @@ func _rules_two_swords() -> void:
 		var one := _share(a, 1)
 		await _go(1.5)
 		_line(_near(one, q[1] * 0.2) and _near(_share(a, 1), q[1]) and _hit(out) == 0.0 and K.favour < 0.01, "HOLD with %d favour: the first turn %.0f%%, in all %.0f%% within %.1f tiles" % [q[0], one * 100, _share(a, 1) * 100, q[2]])
-	await _fresh()
-	var b = _foe(Vector2(1.2, 0))
-	K.favour = 30.0
-	await _press(1, b.world)
-	h.auto_whirl = false
-	var tb := 0.0
-	while _hit(b) == 0.0 and tb < 1.0:
-		await M.get_tree().process_frame
-		tb += M.get_process_delta_time()
-	h.auto_roll = home + Vector2(0, 3)
-	await _go(1.4)
-	_line(_near(_share(b, 1), 0.48), "a roll breaks it off: %.0f%% done, no more" % (_share(b, 1) * 100))
+	if K.get("arena") == null:
+		await _fresh()
+		var b = _foe(Vector2(1.2, 0))
+		K.favour = 30.0
+		await _press(1, b.world)
+		h.auto_whirl = false
+		var tb := 0.0
+		while _hit(b) == 0.0 and tb < 1.0:
+			await M.get_tree().process_frame
+			tb += M.get_process_delta_time()
+		h.auto_roll = home + Vector2(0, 3)
+		await _go(1.4)
+		_line(_near(_share(b, 1), 0.48), "a roll breaks it off: %.0f%% done, no more" % (_share(b, 1) * 100))
 	for s in 3:
 		await _fresh()
 		var all: Array = []
@@ -1120,7 +1130,7 @@ func _words() -> void:
 					await _tap(a.world, 0.5)
 			elif i == 1:
 				if c == "gladiator":
-					K.favour = 30.0
+					_armed(["net", "trident", "chain"][randi() % 3])
 				if c == "necromancer":
 					K.raise_at(home)
 				K.hold_auto = c == "cleric"
@@ -1916,6 +1926,14 @@ func _tal_cannoneer() -> void:
 	_t("cnbring", K.cd[1] < 1.3, "%.1f s left" % K.cd[1])
 
 
+## His hold at its most: his favour full, or (first/gladiator_kit.gd) a weapon of the crowd's on him.
+func _armed(what := "net") -> void:
+	if K.get("arena") != null:
+		K.arena = what
+	else:
+		K.favour = 30.0
+
+
 func _tal_gladiator() -> void:
 	var arm := func(k: String) -> void: _arm(k)
 	await _with("glside")
@@ -1955,11 +1973,13 @@ func _tal_gladiator() -> void:
 	await _with("gltower")
 	var g0: float = K.guard()
 	K.favour = 30.0
+	if K.get("arena") != null:
+		K.arena = "net"
 	_t("gltower", g0 == 1.0 and _near(K.guard(), 0.75, 0.001), "full: %.0f%% less" % ((1 - K.guard()) * 100))
 	await _with("glheal")
 	for i in 3:
 		_foe(Vector2.from_angle(i) * 1.3)
-	K.favour = 30.0
+	_armed()
 	h.life = h.max_life * 0.5
 	await _hold(home + Vector2(1, 0), 0.6)
 	_t("glheal", h.life >= h.max_life * 0.558, "three struck: %.1f%% of his life" % ((h.life / h.max_life - 0.5) * 100))
@@ -1982,7 +2002,7 @@ func _tal_gladiator() -> void:
 	await _with("glthumb")
 	a = _foe(Vector2(1.3, 0))
 	a.life = a.max_life * 0.19
-	K.favour = 30.0
+	_armed()
 	await _hold(a.world, 0.6)
 	_t("glthumb", not is_instance_valid(a) or a.dead, "one at 19% is dead")
 	await _with("glshow")
@@ -1991,9 +2011,11 @@ func _tal_gladiator() -> void:
 	await _tap(a.world)
 	_t("glshow", _near(_hit(a) / _one(0), 1.25), "%.0f%%" % (_hit(a) / _one(0) * 100))
 	await _with("glencore")
-	K.favour = 30.0
+	_armed()
+	if K.get("arena") != null:
+		_foe(Vector2(1.5, 0))
 	await _hold(home + Vector2(1, 0), 0.6)
-	_t("glencore", _near(K.favour, 10.0), "%d kept" % K.favour)
+	_t("glencore", _near(K.favour, 10.0 if K.get("arena") == null else 11.0), "%d kept" % K.favour)
 	arm.call("two")
 	await _with("glquick")
 	_t("glquick", _near(K.tap_k(), 2.3, 0.01), "%.2f times as quick" % (K.tap_k() / 2.0))
@@ -2396,6 +2418,11 @@ func _juggle() -> void:
 ## `--part=movecards`: his three moves as the attacks page reads them out, a picture each, as a phone has it.
 func _movecards() -> void:
 	await _at(str(M._arg("cls")))
+	# (--arm=two: the Gladiator's other way)
+	if M._arg("arm") != "":
+		_arm(M._arg("arm"))
+	for i in 3:
+		print("HEROES6    his card, move %d: %s" % [i + 1, preload("res://scripts/cards_true.gd").move(h.loadout.id(i), str(Words.data()["skills"][h.loadout.id(i)]["desc"]))])
 	preload("res://scripts/cards_true.gd").CARDS_TRUE = true
 	h.loadout.refresh()
 	M._inv.toggle()

@@ -81,7 +81,7 @@ const catchTrident = armed(null, (p, f, at_) => {
   return { arena: [{ what: 'trident', at: lerp3(hold, w.at, step(HIT_C + 2.5, 14.5, f)), way, flat: norm(lerp3(sq([-0.7, 0.7, 0.2], way), sq(w.flat, way), u)), lit: f > 14 }] };
 });
 /** The net gathered in a hand: a tail of it, `long`, as wide as `wide` at its rim, along `way`. */
-const gathered = (hand: V3, way: V3, long: number, wide: number, spin: number, flap = 0): Thing & { what: 'net' } => {
+export const gathered = (hand: V3, way: V3, long: number, wide: number, spin: number, flap = 0): Thing & { what: 'net' } => {
   const x = sq([0.2, 0.3, 1], way), y = cross(way, x);
   return { what: 'net', cords: 9, thick: 0.6, of: (r, a) => { const g = a + spin - 0.9 * (1 - r), b = wide * Math.pow(r, 1.25) * (1 + 0.13 * Math.sin(a * 3 + spin * 2)), c = at3(hand, way, long * (0.06 + 0.94 * Math.pow(r, 0.85)) * (1 + 0.07 * Math.sin(a * 5 + 1)), x, Math.cos(g) * b, y, Math.sin(g) * b), q: V3 = [c[0], c[1], c[2] - flap * r * r]; return q[2] < 1 ? [q[0], q[1], 1] : q; } };
 };

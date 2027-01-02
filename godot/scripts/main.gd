@@ -2940,6 +2940,9 @@ func set_class(c: String, fresh: bool) -> void:
 		var dm = DemonHero.pictures()
 		hero.arts = {"dungeon": dm, "town": dm}
 	elif SixHeroes.is_six(c):
+		# (his moves' names, texts and times as he is before he has anything in his other hand: hero.gd _lay_arts lays them on again when that changes)
+		hero._six_way = ""
+		SixHeroes.named_for(c, "")
 		hero.arts = SixHeroes.arts(c)
 	else:
 		hero.arts = {"dungeon": BakedHero.new(HERO_DIR, Hero.group_of(c)), "town": BakedHero.new(HERO_DIR, Hero.group_of(c), "town")}

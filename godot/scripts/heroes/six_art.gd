@@ -13,7 +13,9 @@ const NAMES := ["stand", "stand2", "stand3", "run", "town_stand", "town_walk", "
 	"big_in", "big_1", "big_2", "big_3", "big_on", "big_go", "big_end", "big_walk", "struck_f", "struck_b", "fall", "card", "reload", "big_wait", "tap1_home", "tap2_home", "run_bare", "stand_bare", "big_go_1", "big_go_2", "glide", "reload_run", "over_leap", "over_cut",
 	"big_walk_2", "big_walk_3", "big_lift_0", "big_lift_12", "big_take", "big_take_3", "big_set_0", "big_set_12", "big_set_3_0", "big_set_3_12", "big_plant_0", "big_plant_12", "step_low", "step_round", "step_over", "step_up", "flick", "cannonball", "home", "hold_walk", "big_walk_in",
 	# (the Gladiator drawn new: his fourth blow, Encore's three cuts, and what each blow leaves on the air)
-	"tap4", "tap3_home", "cut_a", "cut_b", "cut_c", "air_tap1", "air_tap2", "air_tap3", "air_tap4", "air_hold", "air_big_go", "air_cut_a", "air_cut_b", "air_cut_c"]
+	"tap4", "tap3_home", "cut_a", "cut_b", "cut_c", "air_tap1", "air_tap2", "air_tap3", "air_tap4", "air_hold", "air_big_go", "air_cut_a", "air_cut_b", "air_cut_c",
+	# (the crowd arms him: first/gladiator_kit.gd)
+	"hold_net", "hold_trident", "hold_chain", "catch", "catch_r", "run_catch", "run_catch_r", "tap1_catch", "tap3_catch", "air_hold_net", "air_hold_chain"]
 ## The lists the rest of the game asks for by number (baked_hero.gd IDLE, WALK, ...; a throw's in an entrance 46 and 47): every other from 200 on.
 const PLACES := {"stand": 0, "run": 2, "tap1": 14, "tap2": 19, "hold": 20, "roll": 40, "struck_f": 46, "struck_b": 47}
 const NEAR := {"stand2": "stand", "stand3": "stand", "town_stand": "stand", "town_walk": "run", "tap2": "tap1", "tap3": "tap2", "hold_on": "hold",
@@ -86,7 +88,7 @@ func _init(dir: String, group_: String, at_place := "dungeon", _cls := "") -> vo
 	_group_of = group_
 	_place_of = at_place
 	_inks(data, dir, group_)
-	for k in ["lamps", "wands", "looks", "worn", "inks_by_dead", "inks_of", "things"]:
+	for k in ["lamps", "wands", "looks", "worn", "marks", "inks_by_dead", "inks_of", "things"]:
 		if data.has(k):
 			more[k] = data[k]
 	if at_place == "card" and there:

@@ -266,7 +266,7 @@ static func of(h):
 
 ## HE AS THE PAGES SHOW HIM (the hero cards, the record, the bag): his new pictures where one of today's files is asked by its numbers; null where he has none, or the switch is off.
 static func stands(cls_: String, look_ := "", guard := false):
-	if not on(cls_):
+	if not on(cls_) or laid_as_six(cls_):
 		return null
 	var f = _file(look_) if look_ != "" and Ink.words_here("%s/%s/%s.json" % [DIR, cls_, look_]) else _file(cls_)
 	return Stands.new(f, guard) if f != null and f.lists.has("town_stand") else null
@@ -304,7 +304,19 @@ class Stands extends RefCounted:
 ## one of that name and moment. The old lists themselves are still read: the rules go by how long each was. null: this file is nobody's who is in.
 static func in_place_of(group: String, cls_ := ""):
 	var look := cls_ if group.ends_with("cards") or group.ends_with("-card") else group.trim_prefix("aimed-").replace("_anew", "").replace("-anew", "").replace("_moves", "").replace("-moves", "")
-	return InPlace.new(look.get_slice("-", 0).get_slice("_", 0), look) if on(look.get_slice("-", 0).get_slice("_", 0)) else null
+	var who := look.get_slice("-", 0).get_slice("_", 0)
+	return InPlace.new(who, look) if on(who) and not laid_as_six(who) else null
+
+
+## THE GLADIATOR: his new pictures are laid out as the game keeps its six (tools/first/gladiator_lay.py), and the six's own reader (heroes/six_art.gd) has them from here: nothing of his is asked for in another's place.
+static func laid_as_six(c: String) -> bool:
+	return Ink.words_here("%s/%s/%s_anew.json" % [DIR, c, c])
+
+
+## The folder a file of pictures called `group` is read from: a hero's drawn new and laid out so, here, whoever asks for it.
+static func dir_for(dir: String, group: String) -> String:
+	var c := group.get_slice("-", 0).get_slice("_", 0)
+	return "%s/%s" % [DIR, c] if dir == "res://assets/heroes" and group.contains("_anew") and on(c) and laid_as_six(c) else dir
 
 
 class InPlace extends RefCounted:

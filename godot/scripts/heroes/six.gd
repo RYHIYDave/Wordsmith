@@ -176,6 +176,8 @@ static func whose(id: String) -> String:
 
 ## What a move strikes with, the least and the most of its own share (cards_true.gd span; the gear page's HIT).
 const SPAN := {"asjuggle": [0.6, 0.6], "ncharvest": [1.5, 4.0], "cnbig": [2.0, 5.2], "glfinish": [0.9, 2.4], "gldiscus": [1.2, 2.4], "clswing": [0.9, 1.7], "cljudge": [2.0, 5.0], "cnshot": [0.6, 1.0]}
+## (with the crowd's weapons: first/gladiator_kit.gd A, the net the least, the trident the most)
+const SPAN_NEW := {"gladiator": {"glfinish": [0.8, 4.0]}}
 
 
 ## His pictures, in a dungeon and in town: his own where they are baked, else his stand-in's (hero.gd arts).
@@ -207,8 +209,15 @@ const WAYS := {"gladiator": {"two": {
 
 
 ## THE HEROES FIRST (first/first.gd, its switch): what the new drawing changes of them.
-const FIRST := {"gladiator": {"two": {
-	"glfinish": {"desc": "Use your favour: turn 3 times with both swords out, then rip both swords up and throw every enemy near you into the air. In all 90% damage from 33% favour, 150% damage from 67%, 240% damage at full favour. With less, you salute, and your next hit is stylish."},
+const CROWD_FAVOUR := "Each hit wins favour. Stylish hits win 3 times the favour: with another attack than your last one, right after a roll, on an enemy about to strike, on two or more enemies at once, or a kill. At full favour the crowd throws you a net, a trident or a spiked chain."
+## (THE CROWD ARMS HIM: first/gladiator_kit.gd A has the same numbers)
+const CROWD_HOLD := {"icon": "finish", "verb": "USE THE CROWD'S WEAPON", "windup": 0.42, "follow": 0.45, "range": 9,
+	"desc": "Use the weapon the crowd threw you. Net: 80% damage within 2.5m, up to 6m away; enemies under the net are held for 2.5 seconds and take 50% more damage from you. Trident: 400% damage to every enemy in line, up to 9m. Spiked chain: 200% damage to every enemy in front of you within 5m, and pulls the enemies to your feet. Bosses are slowed, not held or pulled. Without a weapon you salute, and your next hit wins 33% favour, once per weapon."}
+const FIRST := {"gladiator": {"": {
+	"glthrust": {"desc": "Hit every enemy straight in front of you for 100% damage. " + CROWD_FAVOUR},
+	"glfinish": CROWD_HOLD}, "two": {
+	"glthrust": {"desc": "Cut every enemy straight in front of you for 70% damage, 100% faster than with sword and shield. " + CROWD_FAVOUR},
+	"glfinish": CROWD_HOLD,
 	"gldiscus": {"name": "Encore", "icon": "encore", "verb": "DASH FROM ENEMY TO ENEMY",
 		"desc": "Hold to charge, 3 steps. Let go: you dash from enemy to enemy, 3, 5 or 8 hits for 120%, 170% or 240% damage each, and win 5 favour at the end. Nothing can hurt you until you stop."}}}}
 
@@ -218,7 +227,7 @@ static func named_for(c: String, way_: String) -> void:
 		return
 	for s in OF[c]["skills"]:
 		var d: Dictionary = Words.data()["skills"][s["id"]]
-		for o in WAYS[c].values():
+		for o in WAYS[c].values() + FIRST.get(c, {}).values():
 			for k in o.get(s["id"], {}):
 				d[k] = s.get(k, PLAIN.get(k))
 		d.merge(WAYS[c].get(way_, {}).get(s["id"], {}), true)

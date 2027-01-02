@@ -76,6 +76,7 @@ static func tails_of(tails: Dictionary) -> Dictionary:
 func _init(dir: String, of: String, at_place := "dungeon", cls := "") -> void:
 	group = of
 	place = at_place
+	dir = load("res://scripts/first/first.gd").dir_for(dir, group)
 	var file := group
 	# (a file of the painted moves is read by its own name: painted_moves.gd)
 	var plain := group.ends_with("_moves") or group.contains("_moves-")
