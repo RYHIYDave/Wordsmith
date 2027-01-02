@@ -1919,7 +1919,7 @@ func _draw_doll(box: Rect2, feet: Vector2) -> void:
 	doll_frame = int(_t * (art.fps(0) if art == _doll_new else hero.idle_fps())) % n
 	var f: Dictionary = art.frame(side, BakedHero.IDLE, doll_frame)
 	# (THE HEROES FIRST: as he is drawn new, a size smaller, for he is larger; one with loose cloth of his own, which the floor hangs on him, not yet: first/first.gd)
-	var fresh = hero.first if _first_doll == null and hero.first != null and hero.first.cloth == null and hero.first.lists.has("stand") else null
+	var fresh = hero.first if _first_doll == null and hero.first != null and hero.first.cloth == null and hero.first.lists.get("stand", {}).has("at") else null
 	if fresh != null:
 		var L: Dictionary = fresh.lists["stand"]
 		doll_frame = int(_t * float(L["fps"])) % int(L["n"])
@@ -1941,6 +1941,9 @@ func _draw_doll(box: Rect2, feet: Vector2) -> void:
 		u = 2.0 * K if Slate.ON else 1.5 * K
 	if fresh != null:
 		u = 2.0 * K
+	# (THE GLADIATOR DRAWN NEW, a quarter larger and his mane above that: a step smaller, a dot of his two of the panel's)
+	if hero.cls == "gladiator" and preload("res://scripts/first/first.gd").on("gladiator"):
+		u = 2.0 * K if Slate.ON else 1.5 * K
 	if _doll_tails == null:
 		_doll_tails = Tails.new(preload("res://scripts/baked_hero.gd").tails_of(JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/heroes/clips.json"))["tails"]))
 	# (THE WARRIOR PAINTED ANEW, warrior_anew.gd: the paint his pictures ask for)

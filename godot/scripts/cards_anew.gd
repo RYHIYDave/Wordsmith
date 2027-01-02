@@ -141,13 +141,15 @@ func place(r: Rect2, c: String, Ly: Dictionary) -> void:
 		# (and the Cannoneer's gun over his shoulder: boots and mouth of it in the window)
 		if c == "cannoneer":
 			Ly["root"].position.x += roundf(8.0 * k)
+		if c == "gladiator":
+			Ly["root"].position.x += 4.0
 	Ly["root"].scale = Vector2.ONE * k
 
 
 ## (one of the heroes first, in his new pictures: first/first.gd, first/card_art.gd)
 const CardArt := preload("res://scripts/first/card_art.gd")
 func _first(c: String) -> bool:
-	return C._art.get(c) is First.Stands or C._art.get(c) is CardArt
+	return C._art.get(c) is First.Stands or C._art.get(c) is CardArt or c == "gladiator" and First.on(c)
 
 
 ## (the Necromancer designed new, a head taller than the others and twice as broad)

@@ -184,6 +184,8 @@ static func span(h, i: int) -> Array:
 				return [float(TK.FLAME["share"]) if own == "flames" else (float(TK.BOLT) * 1.2 * float(TK.LEAP["share"]) if own == "energy" else float(TK.LAND["share"])), float(TK.BLOW["share"])]
 			"golem":
 				return [float(TK.GOLEM) * 0.36, float(TK.GOLEM) * 1.8] if h.has("gunarm") else [float(TK.GOLEM) * float(TK.PLANT["slam"]), float(TK.GOLEM) * 2.4]
+	if Six.SPAN_NEW.get(h.cls, {}).has(h.loadout.id(i)) and load("res://scripts/first/first.gd").on(h.cls):
+		return Six.SPAN_NEW[h.cls][h.loadout.id(i)]
 	if Six.SPAN.has(h.loadout.id(i)):
 		return Six.SPAN[h.loadout.id(i)]
 	match str(h.loadout.id(i)):

@@ -55,6 +55,13 @@ func run(main, hero, d: String) -> void:
 	if part == "strength":
 		await load("res://scripts/check_heroes6_strength.gd").new().run(main, hero, d)
 		return
+	# (a minute of the Gladiator, his rules before and after a change: first/check_gladiator_minute.gd)
+	if part == "crowdarms" and not has_method("_crowdarms"):
+		await load("res://scripts/first/check_gladiator_crowd.gd").new().run(main, hero, d)
+		return
+	if part == "minute" and not has_method("_minute"):
+		await load("res://scripts/first/check_gladiator_minute.gd").new().run(main, hero, d)
+		return
 	# (one crowd of a floor's horde against one hero: check_six_crowd.gd)
 	if part == "crowd":
 		await load("res://scripts/check_six_crowd.gd").new().run(main, hero, d)
@@ -841,7 +848,9 @@ func _rules_gladiator() -> void:
 		h.hurt_by(1.0, "phys", [], {}, null, home + Vector2(3, 0))
 		got += K.caught - c0
 	_line(absf(got / 600.0 - 0.333) < 0.07, "SWORD AND SHIELD: %d of 600 blows from before him caught" % got)
-	for q in [[10.0, 0.9, 1.4], [20.0, 1.5, 1.8], [30.0, 2.4, 2.2]]:
+	# (the crowd arms him: his hold is first/check_gladiator_crowd.gd's)
+	var arms_him: bool = K.get("arena") != null
+	for q in [[10.0, 0.9, 1.4], [20.0, 1.5, 1.8], [30.0, 2.4, 2.2]] if not arms_him else []:
 		await _fresh()
 		a = _foe(Vector2(1.2, 0))
 		var out = _foe(Vector2(0, q[2] + 1.0))
@@ -853,7 +862,7 @@ func _rules_gladiator() -> void:
 	K.favour = 4.0
 	await _hold(a.world, 0.9)
 	await _tap(a.world)
-	_line(_near(K.favour, 7.0) and _near(_share(a, 0), 1.0), "HOLD with less: he salutes, the next hit is stylish: favour %d" % K.favour)
+	_line(_near(K.favour, 7.0 if not arms_him else 14.0) and _near(_share(a, 0), 1.0), "HOLD with less: he salutes, the next hit is stylish: favour %d" % K.favour)
 	for s in 3:
 		await _fresh()
 		var all: Array = []
@@ -904,7 +913,7 @@ func _rules_two_swords() -> void:
 	_arm("two")
 	await _fresh()
 	await _go(0.1)
-	_line(K.arms() == "two" and h.big.key == "gladiator_two" and Words.data()["skills"]["gldiscus"]["name"] == "Somersault" and str(h.art._group_of) == "gladiator_two_anew", "TWO SWORDS: his own pictures (%s), his big move %s" % [h.art._group_of, h.big.key])
+	_line(K.arms() == "two" and h.big.key == "gladiator_two" and Words.data()["skills"]["gldiscus"]["name"] == ("Encore" if K.anew() else "Somersault") and str(h.art._group_of) == "gladiator_two_anew", "TWO SWORDS: his own pictures (%s), his big move %s" % [h.art._group_of, h.big.key])
 	var c0: int = K.caught
 	for i in 200:
 		h._invuln = 0.0
@@ -912,7 +921,7 @@ func _rules_two_swords() -> void:
 		h.face = Vector2(1, 0)
 		h.hurt_by(1.0, "phys", [], {}, null, home + Vector2(3, 0))
 	_line(K.caught == c0, "nothing caught of 200 blows")
-	for q in [[10.0, 0.9, 1.4], [20.0, 1.5, 1.8], [30.0, 2.4, 2.2]]:
+	for q in [[10.0, 0.9, 1.4], [20.0, 1.5, 1.8], [30.0, 2.4, 2.2]] if K.get("arena") == null else []:
 		await _fresh()
 		var a = _foe(Vector2(1.2, 0))
 		var out = _foe(Vector2(0, q[2] + 1.0))
@@ -926,18 +935,19 @@ func _rules_two_swords() -> void:
 		var one := _share(a, 1)
 		await _go(1.5)
 		_line(_near(one, q[1] * 0.2) and _near(_share(a, 1), q[1]) and _hit(out) == 0.0 and K.favour < 0.01, "HOLD with %d favour: the first turn %.0f%%, in all %.0f%% within %.1f tiles" % [q[0], one * 100, _share(a, 1) * 100, q[2]])
-	await _fresh()
-	var b = _foe(Vector2(1.2, 0))
-	K.favour = 30.0
-	await _press(1, b.world)
-	h.auto_whirl = false
-	var tb := 0.0
-	while _hit(b) == 0.0 and tb < 1.0:
-		await M.get_tree().process_frame
-		tb += M.get_process_delta_time()
-	h.auto_roll = home + Vector2(0, 3)
-	await _go(1.4)
-	_line(_near(_share(b, 1), 0.48), "a roll breaks it off: %.0f%% done, no more" % (_share(b, 1) * 100))
+	if K.get("arena") == null:
+		await _fresh()
+		var b = _foe(Vector2(1.2, 0))
+		K.favour = 30.0
+		await _press(1, b.world)
+		h.auto_whirl = false
+		var tb := 0.0
+		while _hit(b) == 0.0 and tb < 1.0:
+			await M.get_tree().process_frame
+			tb += M.get_process_delta_time()
+		h.auto_roll = home + Vector2(0, 3)
+		await _go(1.4)
+		_line(_near(_share(b, 1), 0.48), "a roll breaks it off: %.0f%% done, no more" % (_share(b, 1) * 100))
 	for s in 3:
 		await _fresh()
 		var all: Array = []
@@ -961,7 +971,7 @@ func _rules_two_swords() -> void:
 				hurt = hurt or h.life < l0
 		await _go(0.5)
 		var got: Array = all.filter(func(m): return _hit(m) > 0.0)
-		_line(got.size() == [3, 5, 8][s] and _near(_share(got[0], 2), [1.2, 1.7, 2.4][s]) and _near(K.favour, 5.0) and up > 50.0 and not hurt and h.fling_lift == 0.0 and h._clear(h.world.x, h.world.y) and h.world.distance_to(home) < 0.3,
+		_line(got.size() == [3, 5, 8][s] and _near(_share(got[0], 2), [1.2, 1.7, 2.4][s]) and _near(K.favour, 5.0) and (up == 0.0 if K.anew() else up > 50.0 and h.world.distance_to(home) < 0.3) and not hurt and h.fling_lift == 0.0 and h._clear(h.world.x, h.world.y),
 			"BIG, step %d: %d struck, %.0f%% each, favour %d; %d dots up, hurt there %s; %.1f s in all, down %.1f tiles from where he began" % [s + 1, got.size(), _share(got[0], 2) * 100 if not got.is_empty() else 0.0, K.favour, up, hurt, tt - K.hold_for, h.world.distance_to(home)])
 	await _fresh()
 	var lone = _foe(Vector2(3.0, 0))
@@ -1125,7 +1135,7 @@ func _words() -> void:
 					await _tap(a.world, 0.5)
 			elif i == 1:
 				if c == "gladiator":
-					K.favour = 30.0
+					_armed(["net", "trident", "chain"][randi() % 3])
 				if c == "necromancer":
 					K.raise_at(home)
 				K.hold_auto = c == "cleric"
@@ -1921,7 +1931,17 @@ func _tal_cannoneer() -> void:
 	_t("cnbring", K.cd[1] < 1.3, "%.1f s left" % K.cd[1])
 
 
+## His hold at its most: his favour full, or (first/gladiator_kit.gd) a weapon of the crowd's on him.
+func _armed(what := "net") -> void:
+	if K.get("arena") != null:
+		K.arena = what
+	else:
+		K.favour = 30.0
+
+
 func _tal_gladiator() -> void:
+	# (the crowd's net has its wind-up and its way through the air before it catches anybody)
+	var lands := 0.6 if K.get("arena") == null else 1.1
 	var arm := func(k: String) -> void: _arm(k)
 	await _with("glside")
 	h.auto_roll = home + Vector2(0, 3)
@@ -1960,13 +1980,16 @@ func _tal_gladiator() -> void:
 	await _with("gltower")
 	var g0: float = K.guard()
 	K.favour = 30.0
+	if K.get("arena") != null:
+		K.arena = "net"
 	_t("gltower", g0 == 1.0 and _near(K.guard(), 0.75, 0.001), "full: %.0f%% less" % ((1 - K.guard()) * 100))
 	await _with("glheal")
 	for i in 3:
-		_foe(Vector2.from_angle(i) * 1.3)
-	K.favour = 30.0
+		# (the crowd's net comes down before him, never over him: the three stand before him then)
+		_foe(Vector2.from_angle(float(i) if K.get("arena") == null else (i - 1) * 0.6) * 1.9)
+	_armed()
 	h.life = h.max_life * 0.5
-	await _hold(home + Vector2(1, 0), 0.6)
+	await _hold(home + Vector2(1, 0), lands)
 	_t("glheal", h.life >= h.max_life * 0.558, "three struck: %.1f%% of his life" % ((h.life / h.max_life - 0.5) * 100))
 	await _with("glring")
 	a = _foe(Vector2(1.9, 0))
@@ -1981,14 +2004,14 @@ func _tal_gladiator() -> void:
 	_t("glduel", _near(one, 1.3) and _near(_hit(a) / _one(0) - one, 1.0), "alone %.0f%%, with another near %.0f%%" % [one * 100, (_hit(a) / _one(0) - one) * 100])
 	await _with("glthird")
 	a = _foe(Vector2(1.6, 0))
-	for i in 3:
+	for i in K.chain():
 		await _tap(a.world, 0.3)
-	_t("glthird", _near(_hit(a) / _one(0), 3.8), "three: %.0f%%" % (_hit(a) / _one(0) * 100))
+	_t("glthird", _near(_hit(a) / _one(0), 5.1 if K.anew() else 3.8), "%d: %.0f%%" % [K.chain(), _hit(a) / _one(0) * 100])
 	await _with("glthumb")
 	a = _foe(Vector2(1.3, 0))
 	a.life = a.max_life * 0.19
-	K.favour = 30.0
-	await _hold(a.world, 0.6)
+	_armed()
+	await _hold(a.world, lands)
 	_t("glthumb", not is_instance_valid(a) or a.dead, "one at 19% is dead")
 	await _with("glshow")
 	a = _foe(Vector2(1.6, 0))
@@ -1996,9 +2019,11 @@ func _tal_gladiator() -> void:
 	await _tap(a.world)
 	_t("glshow", _near(_hit(a) / _one(0), 1.25), "%.0f%%" % (_hit(a) / _one(0) * 100))
 	await _with("glencore")
-	K.favour = 30.0
-	await _hold(home + Vector2(1, 0), 0.6)
-	_t("glencore", _near(K.favour, 10.0), "%d kept" % K.favour)
+	_armed()
+	if K.get("arena") != null:
+		_foe(Vector2(1.5, 0))
+	await _hold(home + Vector2(1, 0), lands)
+	_t("glencore", _near(K.favour, 10.0 if K.get("arena") == null else 11.0), "%d kept" % K.favour)
 	arm.call("two")
 	await _with("glquick")
 	_t("glquick", _near(K.tap_k(), 2.3, 0.01), "%.2f times as quick" % (K.tap_k() / 2.0))
@@ -2011,8 +2036,10 @@ func _tal_gladiator() -> void:
 	await _tap(a.world, 0.3)
 	_t("glapplause", _near(K.favour, 2.0), "%d for one hit" % K.favour)
 	await _with("glboth")
-	a = _foe(Vector2(-1.7, 0))
-	for i in 3:
+	# (near behind him: each blow takes him a third of a metre on, and not every foe is a broad one)
+	a = _foe(Vector2(-1.1, 0))
+	a.world = home + Vector2(-1.3, 0)
+	for i in K.chain():
 		await _tap(home + Vector2(2, 0), 0.25)
 	_t("glboth", _near(_hit(a) / _one(0), float(K.N["two"][1])), "one behind him: %.0f%%" % (_hit(a) / _one(0) * 100))
 	await _with("glfeet")
@@ -2408,6 +2435,11 @@ func _juggle() -> void:
 ## `--part=movecards`: his three moves as the attacks page reads them out, a picture each, as a phone has it.
 func _movecards() -> void:
 	await _at(str(M._arg("cls")))
+	# (--arm=two: the Gladiator's other way)
+	if M._arg("arm") != "":
+		_arm(M._arg("arm"))
+	for i in 3:
+		print("HEROES6    his card, move %d: %s" % [i + 1, preload("res://scripts/cards_true.gd").move(h.loadout.id(i), str(Words.data()["skills"][h.loadout.id(i)]["desc"]))])
 	preload("res://scripts/cards_true.gd").CARDS_TRUE = true
 	h.loadout.refresh()
 	M._inv.toggle()
@@ -2417,6 +2449,42 @@ func _movecards() -> void:
 		M._inv.queue_redraw()
 		await _go(0.5)
 		await _snap("card_%d" % (i + 1))
+		_card_room(i, "bare")
+	# (and with a word in every slot, each a line more: what the card leaves off when the screen has no room for it)
+	for i in 3:
+		for side in ["front", "behind"]:
+			for w in ["lightning", "frost", "power", "heavy", "fire", "swift", "runic", "echoing"]:
+				if h.loadout.slots(i, side).has(null):
+					h.loadout.put(i, side, w)
+	h.loadout.refresh()
+	for i in 3:
+		M._inv._press("plate", i)
+		M._inv.queue_redraw()
+		await _go(0.5)
+		await _snap("card_%d_words" % (i + 1))
+		_card_room(i, "with %s" % [h.loadout.slots(i, "front") + h.loadout.slots(i, "behind")])
+
+
+## Whether all of move `i`'s card is on the screen: its lines as they are wrapped at the width the card has, and the room they have.
+func _card_room(i: int, how: String) -> void:
+	var I = M._inv
+	if I._nu == null:
+		return
+	I._sl = true
+	var rows: Array = I._nu._attack_rows(i, I._read_r.size.x - 36.0)
+	var own: int = I._wrap(str(h.loadout.r(i)["lines"][0]), I._read_r.size.x - 36.0, I.SMALL).size()
+	var tall := 0.0
+	var before := 0.0
+	var seen := 0
+	for r in rows:
+		tall += minf(3.0, r["gap"]) if r.has("gap") else I._row_h(r)
+		if r.has("t"):
+			seen += 1
+			if seen <= 1 + own:
+				before = tall
+	I._sl = false
+	var room: float = I._vh() - 24.0 - 36.0
+	_line(before <= room, "card %d, %s, screen %d by %d: %d wide, its own text %d lines, %d of %d high; with its words' lines %d" % [i + 1, how, I.size.x, I.size.y, I._read_r.size.x, own, before, room, tall])
 
 
 ## His nine knives with nobody in their way: in the stone, and torn out one after another.

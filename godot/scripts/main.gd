@@ -2940,6 +2940,9 @@ func set_class(c: String, fresh: bool) -> void:
 		var dm = DemonHero.pictures()
 		hero.arts = {"dungeon": dm, "town": dm}
 	elif SixHeroes.is_six(c):
+		# (his moves' names, texts and times as he is before he has anything in his other hand: hero.gd _lay_arts lays them on again when that changes)
+		hero._six_way = ""
+		SixHeroes.named_for(c, "")
 		hero.arts = SixHeroes.arts(c)
 	else:
 		hero.arts = {"dungeon": BakedHero.new(HERO_DIR, Hero.group_of(c)), "town": BakedHero.new(HERO_DIR, Hero.group_of(c), "town")}
@@ -7316,6 +7319,16 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (and where he does not fight: --only=firstpages: first/try_pages.gd)
 	if _arg("only") == "firstpages":
 		await load("res://scripts/first/try_pages.gd").new().run(self, hero, dir)
+		return
+	# (the Gladiator, every move of his: --only=gladwhole, tools/first/gladiator_film.sh: first/film_gladiator.gd)
+	if _arg("only") == "gladwhole":
+		await load("res://scripts/first/film_gladiator.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (and where he is not fighting: --only=gladlook: first/check_gladiator.gd)
+	if _arg("only") == "gladlook":
+		await load("res://scripts/first/check_gladiator.gd").new().run(self, hero, dir)
+		get_tree().quit()
 		return
 	# (and what must not change for him has not: --only=firstcheck: first/check_first.gd)
 	if _arg("only") == "firstcheck":

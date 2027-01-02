@@ -36,6 +36,7 @@ FIRST = {
     "assassin": ["heroes/assassin_anew-?.png"] + ["heroes/assassin_anew-%s-*.png" % k for k in ("fall", "stand2", "stand3", "town_stand", "town_walk")],
     "cannoneer": ["heroes/cannoneer_anew-%s.png" % k for k in ("belly_*", "fall_*", "habits_*", "fight-*", "big_away", "big_back*", "big_front*", "big_side*", "big_toward", "card", "town", "walk")],
     "ranger": ["%s/%s-*.%s" % (d, k, e) for d, e in (("heroes", "png"), ("ink/heroes", "ink")) for k in ("ranger_anew", "ranger_moves", "aimed-ranger")] + ["ink/heroes/ranger_anew~*.ink", "ink/heroes/ranger_moves~*.ink"],
+    "gladiator": ["heroes/gladiator_anew-*.png", "heroes/gladiator_two_anew-*.png"],
     "tinkerer": ["%s/tinkerer%s-*.%s" % (d, k, e) for d, e in (("heroes", "png"), ("ink/heroes", "ink")) for k in ("_moves", "_salvo")] + [
         "heroes_anew/tinkerer-*.png", "heroes_anew/cards-tinkerer-*.png", "ink/heroes_anew/tinkerer-*.ink", "ink/heroes_anew/tinkerer~*.ink", "ink/heroes_anew/cards-tinkerer-*.ink"],
     "warrior": ["%s/warrior*%s-*.%s" % (d, k, e) for d, e in (("heroes", "png"), ("ink/heroes", "ink")) for k in ("-anew", "-moves", "_moves")] + ["heroes/aimed-warrior-*.png", "ink/heroes/aimed-warrior-*.ink"],
