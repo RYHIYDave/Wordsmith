@@ -10,7 +10,7 @@ import type { V3 } from '../skeleton';
 export const AIR: Stuff = { tones: tones('#167fb4', '#22b4d6', '#3fd9e8', '#9df6f2', '#ffffff'), shade: (d) => d.u, glows: true, whole: 1, bold: 1.15, under: 0, takes: 0 };
 export const HANGS = 3;
 /** Between which pictures each of her blows cuts, and how broad its stroke is where it is newest (dots): each bigger than the last. */
-export const CUTS: Readonly<Record<string, readonly [number, number, number]>> = { tap1: [9, 11, 24], tap2: [9, 11, 27], tap3: [10, 13, 32], big_go: [7, 9, 30] };
+export const CUTS: Readonly<Record<string, readonly [number, number, number]>> = { tap1: [9, 11, 24], tap2: [9, 11, 27], tap3: [10, 13, 32], big_go: [7, 9, 30], ...Object.fromEntries([0, 2].flatMap((d) => [[`tap1_walk${d}`, [9, 11, 24]], [`tap2_walk${d}`, [9, 11, 27]], [`tap3_walk${d}`, [10, 13, 32]]])) };
 const SPIN: Readonly<Record<string, number>> = { front: 0, toward: -45, frontL: -90, sideL: -135, backL: 180, away: 135, back: 90, side: 45 };
 const clamp = (v: number, a = 0, b = 1): number => Math.max(a, Math.min(b, v)), chance = (a: number, b = 0): number => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 /** Where the blade is at picture `f` (between two: as it goes there): its joint, its point, the middle of her breast. */

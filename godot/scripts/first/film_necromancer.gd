@@ -91,7 +91,9 @@ func _three(small: Array, large: String, room_: Vector2, _taps: int, black: Colo
 	for k in 4:
 		h.kit.raise_at(h.world + Vector2.from_angle(k * 1.6) * 1.4)
 	_crowd(s, 14, 2.8, 5.0, 0.9, 1.4)
-	await _hunts(5.5)
+	await _hunts(2.6)
+	_crowd(s, 12, 3.2, 5.4, 0.9, 1.5)
+	await _hunts(3.6)
 	await _sends(h.world + left * 3.5, 1.1)
 	said.call("large")
 	_cut(room + _w(-1, -0.3) * 0.8)

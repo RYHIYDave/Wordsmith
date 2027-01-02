@@ -14,7 +14,7 @@ const shot = (d: Uint8ClampedArray | Uint8Array, c: { w: number; h: number; ax: 
 const kept = new Map<string, Frame>();
 const frame = (name: string, i: number, side: string): Frame => { const k = `${name} ${i} ${side}`; let f = kept.get(k); if (!f) { if (kept.size > 64) kept.clear(); const { q, around } = shotOf(name, i); kept.set(k, (f = paintRaven(q, side, around))); } return f; };
 /** WHERE SHE MOVES SLOWLY every second picture is painted and shown twice (it lies on the sheets once), so that what she holds in a fight stays small: from eight pictures after a blow on, in the loops of the Harvest, as she lies. */
-const SLOW: Readonly<Record<string, number>> = { tap1: 18, tap2: 18, tap3: 20, raise: 14, raise1: 14, raise2: 14, raise3: 14, hold: 12, big_1: 0, big_2: 0, big_3: 0, big_wait: 0, big_walk: 0, big_end: 10, fall: 26, glide: 99 };
+const SLOW: Readonly<Record<string, number>> = { tap1: 18, tap2: 18, tap3: 20, tap1_walk0: 16, tap2_walk0: 16, tap3_walk0: 17, tap1_walk2: 16, tap2_walk2: 16, tap3_walk2: 17, raise: 14, raise1: 14, raise2: 14, raise3: 14, hold: 12, big_1: 0, big_2: 0, big_3: 0, big_wait: 0, big_walk: 0, big_end: 10, fall: 26, glide: 99 };
 const slow = (name: string, i: number): number => { const from = SLOW[name] ?? 999; return i < from ? i : from + 2 * Math.floor((i - from) / 2); };
 const list = (name: string, more: Partial<FirstList> = {}): FirstList => {
   const m = MOVES[name], cut = CUTS[name];
@@ -34,6 +34,7 @@ export const HERO: FirstHero = {
     stand: list('stand', { steady: 1 }), run: list('run', { stride: stride(16 / 30) }), town_stand: list('town_stand', { steady: 1 }), town_run: list('town_run', { stride: stride(24 / 30, 0.55) }),
     // (one goes from her right to her left, two back again, three nearly all the way round)
     tap1: list('tap1', { blow: { ...STAYS, way: [0.3, 0.95], hold: 1, chips: 0.9 } }), tap2: list('tap2', { blow: { ...STAYS, way: [0.3, -0.95], hold: 1, chips: 0.9 } }), tap3: list('tap3', { blow: { ...STAYS, way: [0.25, 0.97], hold: 2, chips: 1.4, kick: 2 } }),
+    ...Object.fromEntries([['tap1', 0.3, 0.95], ['tap2', 0.3, -0.95], ['tap3', 0.25, 0.97]].flatMap(([m, x, y]) => [0, 2].map((d) => [`${m}_walk${d}`, list(`${m}_walk${d}`, { blow: { ...STAYS, way: [x as number, y as number], hold: 1, chips: 1 } })]))),
     in1: list('in1'), in2: list('in2'), in3: list('in3'),
     raise: list('raise'), raise1: list('raise1'), raise2: list('raise2'), raise3: list('raise3'), hold: list('hold'),
     big_in: list('big_in'), big_1: list('big_1'), big_2: list('big_2'), big_3: list('big_3'), big_walk: list('big_walk', { stride: stride(24 / 30, 0.4) }), big_go: list('big_go'), big_wait: list('big_wait'), big_end: list('big_end'),

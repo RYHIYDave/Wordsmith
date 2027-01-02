@@ -104,7 +104,12 @@ func _hers(a, list: int) -> Array:
 	if not _tap.is_empty():
 		var j := _by(_tap["n"], kit._clock - float(_tap["at"]), float(_tap["wind"]), float(_tap["pace"]))
 		var L: Dictionary = lists[_tap["n"]]
-		if str(_tap["in"]).begins_with("in") and j < int(lists[_tap["in"]]["n"]) and j < int(L["hit"]):
+		# (she goes as she strikes: her legs run, the upper half fights)
+		if str(_tap["n"]).begins_with("tap") and _moving():
+			var w := "%s_walk%d" % [_tap["n"], 2 if kit._way_of() == 2 else 0]
+			if j < int(lists[w]["n"]) and not at.is_empty():
+				return [w, j]
+		elif str(_tap["in"]).begins_with("in") and j < int(lists[_tap["in"]]["n"]) and j < int(L["hit"]):
 			return [_tap["in"], j]
 		# (one of hers got up of it, and she strikes no more: her left hand lets go of the shaft and draws him up)
 		if kit.risen != _risen and _risen >= 0 and at.is_empty() and not kit.firing and not _moving() and str(_tap["n"]).begins_with("tap") and j > int(L["hit"]) + 11 and j < 44:

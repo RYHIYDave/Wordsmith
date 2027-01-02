@@ -100,10 +100,10 @@ MOVES.run = runs(16, PACE * TILE, RUN, { far: PACE * TILE * (16 / 30) * 0.47, hi
 MOVES.town_run = runs(24, PACE * 0.55 * TILE, { ...RUN, px: 1, pz: -1, lean: 13, bend: 2, hz: 34, se: -36, hem: 5, slit: 0.7, stream: 0.35 }, { far: PACE * 0.55 * TILE * 0.8 * 0.56, high: 5, down: 0.56, bob: 0.9 });
 
 // --- THE DEAD GET UP: she draws them on a string -----------------------------------------------------------------------------------------------------
-const LOW: Bit = { lx: 12, ly: 9, lz: -19, la: 4, le: -6, lr: 6, lb: 0.28, ele: 0 }, DRAWN: Bit = { lx: 10, ly: 13, lz: -5, la: 14, le: 30, lr: 4, lb: 0.5, ele: 10 };
-MOVES.raise = move(30, [{ f: 0, p: {} }, { f: 4, p: { ...LOW, pz: -3, lean: 17, wl: 0.16, hu: 2 } }, { f: 11, p: { ...DRAWN, pz: 1, px: -2, lean: 7, bend: -3, side: -13, hu: 17, hy: 8, wl: 0.3, wr: 0.16 } }, { f: 16, p: { ...DRAWN, lz: -1, lb: 0.66, pz: 1.4, px: -2.4, lean: 6, hu: 18, wl: 0.28, wr: 0.14 } }, { f: 29, p: HOME }], { hit: 10 });
+const LOW: Bit = { lx: 12, ly: 9, lz: -19, la: 4, le: -6, lr: 6, lb: 0.28, ele: 0 }, DRAWN: Bit = { lx: 13, ly: 11, lz: -10, la: 14, le: 30, lr: 4, lb: 0.5, ele: 10 };
+MOVES.raise = move(30, [{ f: 0, p: {} }, { f: 4, p: { ...LOW, pz: -3, lean: 17, wl: 0.16, hu: 2 } }, { f: 11, p: { ...DRAWN, pz: 1, px: -2, lean: 7, bend: -3, side: -13, hu: 17, hy: 8, wl: 0.3, wr: 0.16 } }, { f: 16, p: { ...DRAWN, lz: -7, lb: 0.66, pz: 1.4, px: -2.4, lean: 6, hu: 18, wl: 0.28, wr: 0.14 } }, { f: 29, p: HOME }], { hit: 10 });
 /** The same out of the end of a sweep (one of them fell to it): the left hand lets go of the shaft and draws; the scythe goes home meanwhile. */
-const drawn = (from: Bit, sr = 0): Move => move(32, [{ f: 0, p: from }, { f: 6, p: { ...LOW, lon: 0, pz: -5, lean: 16, yaw: (from.yaw ?? 0) * 0.5, twist: (from.twist ?? 0) * 0.5, wl: 0.2, wr: 0.2 } }, { f: 13, p: { ...REST, ...DRAWN, sr, pz: 0, px: 1, lean: 8, bend: -3, side: -13, hu: 17, hy: 8, wl: 0.3, wr: 0.16, lfx: 4, rfx: 4, sa: -14, ha: -36 } }, { f: 18, p: { ...DRAWN, lz: -1, lb: 0.66, pz: 1.2, px: -2, lean: 6, hu: 18, sa: -5, ha: -39.2, lfx: 5, rfx: 1 } }, { f: 31, p: { ...HOME, sr } }], { hit: 9 }, { ...REST, ...from });
+const drawn = (from: Bit, sr = 0): Move => move(32, [{ f: 0, p: from }, { f: 6, p: { ...LOW, lon: 0, pz: -5, lean: 16, yaw: (from.yaw ?? 0) * 0.5, twist: (from.twist ?? 0) * 0.5, wl: 0.2, wr: 0.2 } }, { f: 13, p: { ...REST, ...DRAWN, sr, pz: 0, px: 1, lean: 8, bend: -3, side: -13, hu: 17, hy: 8, wl: 0.3, wr: 0.16, lfx: 4, rfx: 4, sa: -14, ha: -36 } }, { f: 18, p: { ...DRAWN, lz: -7, lb: 0.66, pz: 1.2, px: -2, lean: 6, hu: 18, sa: -5, ha: -39.2, lfx: 5, rfx: 1 } }, { f: 31, p: { ...HOME, sr } }], { hit: 9 }, { ...REST, ...from });
 MOVES.raise1 = drawn(END1); MOVES.raise2 = drawn(END2, -360); MOVES.raise3 = drawn(END3);
 // --- BONEBURST: levelled at the spot ------------------------------------------------------------------------------------------------------------------
 const DRAW: Bit = { px: -6, py: 2, pz: -4, yaw: -26, twist: -24, lean: 8, side: -6, bend: 0, arch: -12, hy: 6, hu: 10, ha: -70, hr: 15, hz: 52, sa: -14, se: 20, sr: 10, fold: 0, lx: 10, ly: 6, lz: -14, la: 20, le: -20, lr: -40, lb: 0.6, lfx: -12, lft: 34, rfx: 7, rfp: 14, wl: 0.25, wr: 0.15 };
@@ -137,6 +137,15 @@ MOVES.fall = move(50, [{ f: 0, p: {} }, { f: 4, p: { px: -6, lean: -4, bend: -12
 
 // --- HOME: she comes down out of the sky on both her wings; they close as her feet are on the floor (by how high she is: godot/scripts/first/necromancer.gd) --------------------
 MOVES.glide = move(20, [{ f: 0, p: { wl: 1, wr: 1, wu: 20, pz: 1, lean: 8, arch: -24, hu: 18, lx: 6, ly: 17, lz: -14, la: 60, le: -10, lr: 0, lb: 0.3, ele: 0, ha: -58, hr: 25, hz: 42, se: -30, lfx: -4, rfx: 3, lfp: 52, rfp: 46, lfz: 3, rfz: 5, fan: 0.6, hem: 2 } }, { f: 8, p: { wl: 1, wr: 1, wu: 6 } }, { f: 14, p: { wl: 0.75, wr: 0.75, wu: -10, pz: -4, lean: 14, lfp: 10, rfp: 10, lfz: 0, rfz: 0, lfx: 6, rfx: -3 } }, { f: 19, p: { ...HOME, wl: 0.3, wr: 0.3, pz: -1 } }]);
+
+// --- SHE SWEEPS AS SHE GOES: her legs run on the way she goes (0 the way she looks, 2 away from it), breast, arms and scythe do the sweep; from its beginning to ten pictures after the blow ----------------------
+for (const m of ['tap1', 'tap2', 'tap3']) for (const d of [0, 2]) {
+  const T = MOVES[m], e = d ? -1 : 1, far = PACE * TILE * (16 / 30) * (d ? 0.34 : 0.42);
+  MOVES[`${m}_walk${d}`] = { frames: T.hit! + 11, fps: 30, hit: T.hit, gone: (t) => e * PACE * TILE * 0.7 * t, pose: (t) => {
+    const q = T.pose(t), a = (t * 30) / 16 + 0.1, l = step(a, far, 11, 0.44), r = step(a + 0.5, far, 11, 0.44), c = a * TAU, x = q.px * 0.3 - 1;
+    return { ...q, px: q.px * 0.35, py: q.py * 0.4, pz: Math.max(-7, q.pz * 0.45) - 1.5 + 1.1 * cos(c * 2 + 0.6), yaw: q.yaw * 0.72, lean: q.lean * 0.8 + 2 * e, lfx: x + e * l.x, lfy: 4.5, lfz: l.z, lfp: l.p, lft: 6, rfx: x + e * r.x, rfy: -4.5, rfz: r.z, rfp: r.p, rft: -6, slit: 0.8, hem: 1.5, stream: 0.3 * (1 - Math.max(q.wl, q.wr)) * (d ? 0 : 1), fan: q.fan * 0.7 };
+  } };
+}
 
 // --- shown ----------------------------------------------------------------------------------------------------------------------------------------
 const kept = new Map<string, Hang[]>();
