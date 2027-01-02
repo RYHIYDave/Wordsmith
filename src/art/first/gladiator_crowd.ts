@@ -122,8 +122,8 @@ const K_TRI: Key[] = [
   k(30, { ...DRAWN, px: 7.4, pz: -6.6, rfx: 13, rhx: 14.2, le: 1.9, lhx: 3.6, py: -0.3, rhz: -8.1, re: 12.4, bend: -5, side: -3.7, twist: -6.5, lhz: -14.3, lhy: 16.2, yaw: 17.4, pitch: 3.1 }, true),
   k(35, {}),
 ];
-/** The way the trident lies as he draws it: off his back, the points up behind him, over his head, level at them. */
-const TRI_WAY: readonly (readonly [number, V3])[] = [[11.9, [-0.62, 0.52, -0.1]], [12.7, [-0.66, 0.2, 0.66]], [13.5, [-0.25, -0.05, 1]], [14.3, [0.35, -0.03, 0.95]], [15.1, [0.7, 0, 0.72]], [16, [0.87, 0, 0.5]], [17, [0.97, 0, 0.22]], [18, [1, 0, 0]]];
+/** The way the trident lies as he draws it: off his back, the points up behind him, over his head and up before him till he throws (any lower and the tines cross his face, seen from the front), level at them. */
+const TRI_WAY: readonly (readonly [number, V3])[] = [[11.9, [-0.62, 0.52, -0.1]], [12.7, [-0.66, 0.2, 0.66]], [13.5, [-0.25, -0.05, 1]], [14.3, [0.35, -0.03, 0.95]], [15.1, [0.7, 0, 0.72]], [16, [0.8, 0, 0.62]], [17, [0.76, 0, 0.66]], [18, [1, 0, 0]]];
 const tridentGoes = armed(TRI.belt, (p, f, at_) => {
   const w = tridentWorn(p), s = p.s, level = (way: V3): V3 => sq([0, 1, 0.25], way), hold = -19 - 11;
   if (f <= TRI.grip) return { arena: [w], open: f > TRI.belt[0] && f < TRI.grip - 0.5 ? 'R' : undefined, grip: w.way };

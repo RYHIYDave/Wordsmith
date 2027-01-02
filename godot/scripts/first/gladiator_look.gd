@@ -109,10 +109,9 @@ func air_things(c: CanvasItem) -> void:
 		var n: int = _things().count(what)
 		lay(c, _things().frame(what, kit.h._side, posmod(int(float(kit.coming["left"]) * 30.0 + 0.5), n)), o.round())
 	for q in kit.nets:
-		if not q["down"]:
-			var u := clampf(float(q["t"]) / float(kit.A["net"]["air"]), 0.0, 1.0)
-			# (out of his hand, a stride before him)
-			lay(c, _things().frame("falls", side_of(q["way"]), mini(int(u * 9.0), 8)), at(((q["from"] as Vector2) + (q["way"] as Vector2) * 1.05).lerp(q["at"], u)).round())
+		if not q["down"] and not _beyond(q):
+			var f := _falling(q)
+			lay(c, f[0], f[1])
 	for q in kit.spears:
 		var d: Vector2 = q["dir"]
 		var on := (at(d) - at(Vector2.ZERO)).normalized()
@@ -131,6 +130,17 @@ func air_things(c: CanvasItem) -> void:
 			_dying.append({"at": q["seen"], "v": on, "t": 0.0})
 	for q in _dying:
 		_stroke(c, q["at"], q["v"], 2 if float(q["t"]) < 0.06 else 3)
+
+
+## The net on its way: [its picture, where]. Out of his hand, a stride before him.
+func _falling(q: Dictionary) -> Array:
+	var u := clampf(float(q["t"]) / float(kit.A["net"]["air"]), 0.0, 1.0)
+	return [_things().frame("falls", side_of(q["way"]), mini(int(u * 9.0), 8)), at(((q["from"] as Vector2) + (q["way"] as Vector2) * 1.05).lerp(q["at"], u)).round()]
+
+
+## Thrown up the picture it goes away behind him: he stands before it, and so does whoever is nearer than he is.
+func _beyond(q: Dictionary) -> bool:
+	return (at(q["way"]) - at(Vector2.ZERO)).y < 0.0
 
 
 func floor_things() -> void:
@@ -160,6 +170,13 @@ func stands_now(dt: float) -> void:
 	super(dt)
 	for k in kit.nets.size():
 		var q: Dictionary = kit.nets[k]
+		if not q["down"] and _beyond(q):
+			var f := _falling(q)
+			if not (f[0] as Dictionary).is_empty():
+				var p: Vector2 = kit.h.world - Vector2(0.05, 0.05)
+				var g: Dictionary = (f[0] as Dictionary).duplicate()
+				g["offset"] = (g["offset"] as Vector2) + (f[1] - at(p)) / float(g["scale"])
+				stand("netgoes%d" % k, g, p)
 		if not q["down"] or float(q["t"]) < float(kit.A["net"]["air"]) + 0.03:
 			continue
 		for j in (q["caught"] as Array).size():

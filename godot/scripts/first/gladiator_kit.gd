@@ -310,8 +310,15 @@ func _cast_net(from: Vector2, way: Vector2, to: Vector2, frac: float, n: int, ow
 			if h.shot_clear(p.x, p.y):
 				at = p
 				break
-	nets.append({"from": from, "at": at, "on": on, "way": way, "t": 0.0, "r": float(R["r"]) * float(h.loadout.r(1)["size"]), "frac": frac * float(R["dmg"]), "own": own, "down": false, "caught": [], "echo": not own})
+	var r: float = float(R["r"]) * float(h.loadout.r(1)["size"])
+	nets.append({"from": from, "to": at, "at": _before_him(on.world if on != null else at, way, r), "on": on, "way": way, "t": 0.0, "r": r, "frac": frac * float(R["dmg"]), "own": own, "down": false, "caught": [], "echo": not own})
 	snd("gl_net_go", "jun_hun_net_throw", linear_to_db(0.9))
+
+
+## Where a net `r` wide comes down that is thrown at `to`: never over him. Its near rim falls at his feet at the least, wherever he has run meanwhile, and who stands right at his body is caught by that rim.
+func _before_him(to: Vector2, way: Vector2, r: float) -> Vector2:
+	var d: Vector2 = to - h.world
+	return to if d.length() >= r else h.world + (d + way * 0.6).normalized() * r
 
 
 func _nets(dt: float) -> void:
@@ -321,7 +328,8 @@ func _nets(dt: float) -> void:
 		q["t"] = float(q["t"]) + dt
 		if not q["down"]:
 			if q["on"] != null and is_instance_valid(q["on"]) and not q["on"].dead:
-				q["at"] = q["on"].world
+				q["to"] = q["on"].world
+			q["at"] = _before_him(q["to"], q["way"], float(q["r"]))
 			if float(q["t"]) < float(R["air"]):
 				continue
 			q["down"] = true

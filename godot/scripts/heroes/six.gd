@@ -211,8 +211,8 @@ const WAYS := {"gladiator": {"two": {
 ## THE HEROES FIRST (first/first.gd, its switch): what the new drawing changes of them.
 const CROWD_FAVOUR := "Each hit wins favour. Stylish hits win 3 times the favour: with another attack than your last one, right after a roll, on an enemy about to strike, on two or more enemies at once, or a kill. At full favour the crowd throws you a net, a trident or a spiked chain."
 ## (THE CROWD ARMS HIM: first/gladiator_kit.gd A has the same numbers)
-const CROWD_HOLD := {"icon": "finish", "verb": "USE THE CROWD'S WEAPON", "windup": 0.42, "follow": 0.45, "range": 9,
-	"desc": "Use the weapon the crowd threw you. Net: 80% damage within 2.5m, up to 6m away; enemies under the net are held for 2.5 seconds and take 50% more damage from you. Trident: 400% damage to every enemy in line, up to 9m. Spiked chain: 200% damage to every enemy in front of you within 5m, and pulls the enemies to your feet. Bosses are slowed, not held or pulled. Without a weapon you salute, and your next hit wins 33% favour, once per weapon."}
+const CROWD_HOLD := {"icon": "caught", "verb": "USE THE CROWD'S WEAPON", "windup": 0.42, "follow": 0.45, "range": 9,
+	"desc": "Use the weapon the crowd threw you. Net: 80% damage within 2.5m; enemies are held for 2.5 seconds and take 50% more damage. Trident: 400% damage to every enemy in line, up to 9m. Spiked chain: 200% damage within 5m in front of you, and pulls enemies to your feet."}
 const FIRST := {"gladiator": {"": {
 	"glthrust": {"desc": "Hit every enemy straight in front of you for 100% damage. " + CROWD_FAVOUR},
 	"glfinish": CROWD_HOLD}, "two": {

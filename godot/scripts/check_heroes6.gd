@@ -1935,6 +1935,8 @@ func _armed(what := "net") -> void:
 
 
 func _tal_gladiator() -> void:
+	# (the crowd's net has its wind-up and its way through the air before it catches anybody)
+	var lands := 0.6 if K.get("arena") == null else 1.1
 	var arm := func(k: String) -> void: _arm(k)
 	await _with("glside")
 	h.auto_roll = home + Vector2(0, 3)
@@ -1978,10 +1980,11 @@ func _tal_gladiator() -> void:
 	_t("gltower", g0 == 1.0 and _near(K.guard(), 0.75, 0.001), "full: %.0f%% less" % ((1 - K.guard()) * 100))
 	await _with("glheal")
 	for i in 3:
-		_foe(Vector2.from_angle(i) * 1.3)
+		# (the crowd's net comes down before him, never over him: the three stand before him then)
+		_foe(Vector2.from_angle(float(i) if K.get("arena") == null else (i - 1) * 0.6) * 1.9)
 	_armed()
 	h.life = h.max_life * 0.5
-	await _hold(home + Vector2(1, 0), 0.6)
+	await _hold(home + Vector2(1, 0), lands)
 	_t("glheal", h.life >= h.max_life * 0.558, "three struck: %.1f%% of his life" % ((h.life / h.max_life - 0.5) * 100))
 	await _with("glring")
 	a = _foe(Vector2(1.9, 0))
@@ -2003,7 +2006,7 @@ func _tal_gladiator() -> void:
 	a = _foe(Vector2(1.3, 0))
 	a.life = a.max_life * 0.19
 	_armed()
-	await _hold(a.world, 0.6)
+	await _hold(a.world, lands)
 	_t("glthumb", not is_instance_valid(a) or a.dead, "one at 19% is dead")
 	await _with("glshow")
 	a = _foe(Vector2(1.6, 0))
@@ -2014,7 +2017,7 @@ func _tal_gladiator() -> void:
 	_armed()
 	if K.get("arena") != null:
 		_foe(Vector2(1.5, 0))
-	await _hold(home + Vector2(1, 0), 0.6)
+	await _hold(home + Vector2(1, 0), lands)
 	_t("glencore", _near(K.favour, 10.0 if K.get("arena") == null else 11.0), "%d kept" % K.favour)
 	arm.call("two")
 	await _with("glquick")

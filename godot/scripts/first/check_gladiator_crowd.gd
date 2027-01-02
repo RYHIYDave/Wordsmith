@@ -166,6 +166,33 @@ func _of_net() -> void:
 	await _hold(boss.world, 0.1)
 	await _lands()
 	_line(boss.stun_t <= 0.0 and boss.still_t > 1.5 and _near(boss.still_k, float(R["slow"])), "a boss: not held, slowed by %.0f%% for %.1f s more" % [boss.still_k * 100, boss.still_t])
+	# (never over him: thrown at who stands at his body, from each of the eight sides; and as he runs after it)
+	var least := 99.0
+	var caught := 0
+	for k in 8:
+		await _fresh()
+		var u := Vector2.from_angle(k * TAU / 8.0)
+		var close: Array = [_foe(u), _foe(u)]
+		close[0].world = home + u * 0.8
+		close[1].world = home + u.orthogonal() * 0.9
+		K.arena = "net"
+		await _hold(close[0].world, 0.1)
+		await _lands()
+		least = minf(least, K.nets[-1]["at"].distance_to(h.world) - float(K.nets[-1]["r"]))
+		caught += close.filter(func(m): return _hit(m) > 0.0).size()
+	_line(least > -0.01 and caught == 16, "thrown at two at his body, eight ways: its rim %.2f tiles before his feet at the nearest; %d of 16 caught" % [least, caught])
+	await _fresh()
+	var ahead = _foe(Vector2(3.0, 0))
+	K.arena = "net"
+	await _hold(ahead.world, 0.0)
+	for i in 60:
+		if not K.nets.is_empty():
+			break
+		await M.get_tree().process_frame
+	while not K.nets[-1]["down"]:
+		h.world += Vector2(0.12, 0.0)
+		await M.get_tree().process_frame
+	_line(K.nets[-1]["at"].distance_to(h.world) > float(K.nets[-1]["r"]) - 0.15 and _hit(ahead) > 0.0, "he runs after it: its middle %.2f tiles from him as it lands" % K.nets[-1]["at"].distance_to(h.world))
 
 
 func _of_trident() -> void:

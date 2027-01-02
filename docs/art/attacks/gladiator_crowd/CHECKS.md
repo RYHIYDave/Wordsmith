@@ -32,12 +32,12 @@ instead (eight before the hit), the wind-up row of blows two to four would fail:
 Rules `godot/scripts/first/gladiator_kit.gd` (its numbers: `A`), looks `gladiator_look.gd` and `gladiator_arena.gd`, texts `heroes/six.gd` FIRST and `heroes/tree_gladiator.gd` FIRST.
 On his yes: his name into `IN` of `godot/scripts/first/first.gd`.
 
-**Strength over a minute, before and now** (in blows of 100%; tap and hold, no swipe, no words, no talents):
+**Strength over a minute, before and now** (in blows of 100%; tap and hold, no swipe, no words, no talents; now with the net that never lies over him: the crowd and the shield against one are the middle of five runs, 353 to 397, 521 to 554 and 84 to 90, the rest one run):
 
 | | crowd | one medium enemy | boss |
 |---|---|---|---|
-| sword and shield | 384, now 382 | 90, now 91 | 82, now 83 |
-| two swords | 553, now 537 | 114, now 119 | 110, now 114 |
+| sword and shield | 384, now 375 | 90, now 89 | 82, now 82 |
+| two swords | 553, now 538 | 114, now 122 | 110, now 112 |
 
 **Talents, before and now.** Two of them changed for the crowd's weapons; the rest are as they were and work with each weapon.
 
@@ -46,16 +46,17 @@ On his yes: his name into `IN` of `godot/scripts/first/first.gd`.
 | Encore, now Curtain Call | After a Showstopper with full favour, you keep 33% favour. | After you hit with a weapon from the crowd, you win 33% favour. |
 | Unmoved | With sword and shield, you take 25% less damage while your favour is full. | With sword and shield, you take 25% less damage while you carry a weapon from the crowd. |
 
-Texts that changed besides: Thrust and Twin Cut (another attack than the last one is stylish; the crowd's throw) and Showstopper (the three weapons, the salute). No unique and no lesson speaks of favour or of Showstopper.
+Texts that changed besides: Thrust and Twin Cut (another attack than the last one is stylish; the crowd's throw) and Showstopper (the three weapons, a sentence each; its button is new: his hand round the shaft of a trident, `tools/heroes6_buttons.py` caught). The card of Showstopper does not tell of the salute, nor that a boss is slowed and not held: left out to keep it short. No unique and no lesson speaks of favour or of Showstopper.
 
 **Readings of the order.**
 - The salute: the next hit wins a third of the favour, once between two weapons; a second salute before the next weapon makes the next hit stylish, as before. Otherwise saluting over and over would beat fighting.
 - Favour is seen in cyan on the griffin of his shield and along his blades. His mane stays red (no hair turning cyan).
+- His own net never lies over him: its middle comes down at least its own radius before him, wherever he has run while it flew; who stands right at his body, before him or at his side, is caught by its near rim, who stands behind him is not. Thrown up the picture it is painted behind him, on the floor always under his feet.
 - A blow he takes still costs him 3 favour, as before: struck a lot, he sees few weapons.
 
-**Checks** (all with `--only=heroes6 --heroes6=1 --heroesfirst=gladiator --cls=gladiator`, and `--part=` as named):
+**Checks** (all with `--only=heroes6 --heroes6=1 --heroesfirst=gladiator --cls=gladiator`, and `--part=` as named; add `--kind=qgolem`: with a rubbling for its foe, which wakes and strikes back, lines on favour go red; `hands` and `movecards` want a window):
 - `crowdarms`: favour, the throw (standing, in a run, in the first and third blow; never one twice running), net, trident, chain, and eight pairs of words with each weapon, both ways: 0 wrong.
-- `minute`: the table above. `talents`: 22 lines, 0 wrong. `hands` (the finger test): 6 lines, 0 wrong. `movecards`: the texts fit.
+- `minute`: the table above. `talents`: 22 lines, 0 wrong; with a rubbling for its foe line 17 is red, with the old rules too. (It waits for the net to land now: the three lines that look at the net were red from the day its wind-up was set, 1f137f372, until this was mended.) `hands` (the finger test): 6 lines, 0 wrong. `movecards`: the texts fit.
 - `rules`: 27 lines; 0, 1 or 2 red from run to run, and the same lines with the code of the day before. Lines 6 and 7: the test's foe is a rubbling then, which wakes and is about to strike, and a hit on one about to strike is stylish.
   Line 23 (the swipe and hold on one alone): scatters with the old rules too (723% and 843% for 1084% in two runs of four; with the new 241% now and then). Why is not known. Neither is his new rules; neither was mended.
 - `--only=firstcheck --of=gladiator --heroes6=1`: 9 of 10. Line 5: his second and third blow land at pictures 34 and 61 of his own clock; before, at 35 and 63. The picture now holds for a moment at each hit and his clock stands still meanwhile; counted in pictures as seen they
