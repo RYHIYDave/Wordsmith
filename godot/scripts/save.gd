@@ -442,6 +442,7 @@ static func restore_meta(main, m: Dictionary) -> void:
 			if int(m["lexicon"][w]) > 0:
 				loot.lexicon[w] = int(m["lexicon"][w])
 	if m.get("stash") is Array:
+		preload("res://scripts/tree_change.gd").no_collar(loot, m["stash"])
 		for i in mini(loot.stash.size(), m["stash"].size()):
 			loot.stash[i] = m["stash"][i] if m["stash"][i] is Dictionary else null
 			if loot.stash[i] != null:
@@ -501,6 +502,8 @@ static func restore_run(main, s: Dictionary) -> void:
 	# (THE BRAWLER'S COMBOS: a Fourth Globe he holds named The Hat Trick, heroes/brawler5.gd)
 	preload("res://scripts/heroes/brawler5.gd").rename_pieces(s)
 	var loot = main.loot
+	# (THE PACK COLLAR is gone with the animals: another of the Ranger's uniques in its place: tree_change.gd)
+	preload("res://scripts/tree_change.gd").no_collar_run(loot, s)
 	# (ONE WEAPON IN EACH HAND: a pair of before is the main hand's piece, and its plain fellow given once: heroes/six_arms.gd)
 	load("res://scripts/heroes/six_arms.gd").both(loot, s)
 	load("res://scripts/heroes/six_arms.gd").mended(s)

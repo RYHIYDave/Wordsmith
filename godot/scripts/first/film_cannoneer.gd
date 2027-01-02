@@ -1,4 +1,4 @@
-## THE CANNONEER WHOLE (`--only=firstfilm --of=cannoneer --plan=three`, with --write-movie; tools/first/cannoneer_film.sh makes the film): a true fight in the running game, nothing on the glass.
+## THE CANNONEER WHOLE (`--only=firstfilm --of=cannoneer --plan=three`, with --write-movie; tools/first/cannoneer_film.sh makes the film; `--mended=1` his mended moves): a true fight in the running game, nothing on the glass.
 ## First his moves alone, a breath between them: his two shots, twice, from two sides; the barrel, and a shot that sets it off; Broadside loaded on the walk, its recoil; then the crowd, a large one, Hard Boot,
 ## the Belly Flop, and Broadside's last step that almost takes him off his feet.
 ##   --try=1: no film: each move by itself, and what came of it: TRY <what>: <the lists he was shown in> | <hits, and how far who was hit has moved>.   --every=<n>: each n-th picture into <shots>
@@ -18,6 +18,19 @@ var _pics: Array = []
 
 func _still() -> void:
 	super()
+	# (a calm floor: no cloud's shade comes over him)
+	if M._arg("mended") == "1" and M.prison_anew != null and "cloudy" in M.prison_anew:
+		M.prison_anew.cloudy = 1.01
+		M.prison_anew.gloom_every = 0.0
+		M.prison_anew.gloom = 0.0
+	if M._arg("mended") == "1":
+		_stands_off = _stands_off.lerp(_looks_to, 0.12)
+		h.lean = _stands_off
+	# (slowed for the eye: kept so after a blow has held the game still, fx.gd)
+	if _pace < 1.0 and Engine.time_scale > _pace:
+		Engine.time_scale = _pace
+	elif _pace == 1.0 and Engine.time_scale > 0.3 and Engine.time_scale < 1.0:
+		Engine.time_scale = 1.0
 	h.look_zoom_want = _how_near
 	h.look_zoom = _how_near
 	if h.first != null and h.first.shows():
@@ -182,6 +195,9 @@ func _three(small: Array, large: String, room_: Vector2, _taps: int, black: Colo
 		black.visible = false
 		await _pages()
 		return
+	if M._arg("mended") == "1":
+		await _mended(small, black, f0)
+		return
 	var said := func(what: String) -> void: print("FILM %.2f %s" % [(Engine.get_process_frames() - f0) / 30.0, what])
 	h.world = M._free_near(room - side * 3.6)
 	h._place()
@@ -277,6 +293,95 @@ func _three(small: Array, large: String, room_: Vector2, _taps: int, black: Colo
 	M.get_tree().quit()
 
 
+# --- his mended moves ---
+
+## `--mended=1`: THE OWNER'S LOOK AT THE MENDED MOVES, 25 seconds at most: each shot alone, at the game's own pace and then at a third of it; the belly flop, so that his lift is seen; Broadside, its end
+## without the laugh; then the crowd.
+const SLOW := 0.34
+var _pace := 1.0
+## (how far the picture stands off him, toward where his shots strike)
+var _looks_to := Vector2.ZERO
+var _stands_off := Vector2.ZERO
+func _once(nth: int, at: Vector2, secs: float) -> void:
+	h.kit.blow = (nth + h.kit.chain() - 1) % h.kit.chain()
+	h.kit.swing_t = 0.0
+	h._turn((at - h.world).normalized())
+	await _play(secs, func(t: float) -> void:
+		h.touch_aim = {0: at, 1: at}
+		h.auto_attack = t < 0.06)
+	h.auto_attack = false
+
+
+func _mended(small: Array, black: ColorRect, f0: int) -> void:
+	var said := func(what: String) -> void: print("FILM %.2f %s" % [(Engine.get_process_frames() - f0) / 30.0, what])
+	# (his moves alone nearer than the crowd)
+	_how_near = 3.0
+	_looks_to = Vector2(52, 20)
+	_stands_off = _looks_to
+	h.world = M._free_near(room)
+	h._place()
+	h._turn(side)
+	_comes(_small, h.world + side * 2.9, 400.0, 0.0)
+	await M._wait(0.1)
+	black.visible = false
+	var heard = load("res://scripts/sfx_log.gd").put_on(M, func() -> float: return (Engine.get_process_frames() - f0) / 30.0)
+	said.call("cannoneer")
+	# (`--look=1`: the place alone)
+	if M._arg("look") == "1":
+		_how_near = 2.0
+		await _play(0.3)
+		await RenderingServer.frame_post_draw
+		M.get_viewport().get_texture().get_image().save_png(dir + "/place.png")
+		M.get_tree().quit()
+		return
+	await _play(0.35)
+	for nth in 2:
+		for slow in [false, true]:
+			var at: Vector2 = h.world + side * 2.8
+			said.call("shot %d%s" % [nth + 1, ", slow" if slow else ""])
+			_pace = SLOW if slow else 1.0
+			# (he has gone a step back with each: the picture goes on with his foe)
+			_looks_to = Vector2(52.0 + 12.0 * nth + 4.0 * float(slow), 22.0)
+			await _once(nth, at, 0.95 if slow else 1.3)
+	_pace = 1.0
+	_clear()
+	_knows(["cnkick"])
+	# (all of his leap in the picture)
+	_looks_to = Vector2.ZERO
+	_how_near = 2.0
+	for slow in [false, true]:
+		said.call("belly flop%s" % (", slow" if slow else ""))
+		_pace = 0.5 if slow else 1.0
+		h.roll.waits.clear()
+		h.auto_roll = h.world + (-side if slow else side) * 4.0
+		await _play(1.25 if slow else 1.45)
+	_pace = 1.0
+	_how_near = 2.0
+	said.call("broadside")
+	# (the picture stands a little toward where it strikes: all of each blast is in it)
+	_looks_to = Vector2(84, 20)
+	_crowd(small, 4, 3.0, 3.8, 0.8, 0.2, side, 0.14)
+	h._turn(side)
+	await _play(0.15)
+	await _broadside(h.world + side * 3.5, 1.35, Vector2.ZERO, 2.3)
+	said.call("the crowd")
+	_clear()
+	_looks_to = Vector2(60, 16)
+	_crowd(small, 12, 4.4, 6.4, 0.8, 1.0, side, 0.22)
+	h._turn(side)
+	await _play(0.25)
+	await _shoots(5, 5.0, true)
+	h.roll.waits.clear()
+	h.auto_roll = h.world + side * 3.6
+	await _play(1.3)
+	h.auto_dir = Vector2.ZERO
+	said.call("end")
+	heard.write(dir + "/sounds.json")
+	black.visible = true
+	await M._wait(0.2)
+	M.get_tree().quit()
+
+
 # --- each by itself ---
 
 func _try(what: String, secs: float, does: Callable, foes_at: Array = [Vector2(3.4, 0.0)], life := 400.0) -> void:
@@ -363,6 +468,19 @@ func _tries() -> void:
 		if t < 0.03:
 			h.auto_roll = h.world + side * 4.0, [Vector2(3.6, 0.5)])
 	await _try("grapeshot", 5.2, taps, [Vector2(3.4, 0.0), Vector2(4.0, 1.2)])
+	# (FINISHER: of his two it is the second that is struck again; each shot and which it was, as the rules tell it)
+	h.loadout.set_level(20, true)
+	h.talents = []
+	h.talents_changed()
+	print("TRY finisher is his: '%s'" % h.loadout.put(0, "front", "finisher"))
+	var fin := []
+	for k in 4:
+		h.kit.blow = k % 2
+		fin.append(h.kit.combo_ends())
+	print("TRY finisher ends his combo at: %s" % [fin])
+	await _try("finisher", 5.2, taps)
+	h.loadout.take(0, "front", 0)
+	_knows(["cnboot", "cnkick", "cngrape", "cnland"])
 	await _try("heavy landing", 2.6, big.bind(0.7, false), [Vector2(-1.4, 0.4)])
 	print("CHECK the whole Cannoneer tried")
 	M.get_tree().quit()

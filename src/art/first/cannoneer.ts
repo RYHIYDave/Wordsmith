@@ -275,7 +275,10 @@ export function buildCf(o: CfPosed, kegs = 3): Solid7 {
       closed(b, m.skin, `fore${S}`, at3(hand, og, -grip.r), grip.u, og, mul(t0, dot(t0, fd) >= 0 ? 1 : -1), grip.r - 1.5, L ? 1 : -1);
     } else if (Array.isArray(grip)) {
       const g = norm(grip as unknown as V3), og = sq(mul(fd, -1), g, sq(cu, g)), t0 = cross(g, og), inn = L ? mul(cl, -1) : cl;
-      closed(b, m.skin, `fore${S}`, hand, g, og, mul(t0, dot(t0, inn) >= 0 ? -1 : 1), 2.6, L ? 1 : -1);
+      // (A FIST WITH NOTHING IN IT IS SHUT: no bar in it, so none to be seen the end of: his fingers lie in his palm)
+      const d = sub(hand, gun.p), x = dot(d, gun.u), bar = (x > -8 && x < CF_GUN.mouth && len(sub(d, mul(gun.u, x))) < 12) || !!o.rod;
+      closed(b, m.skin, `fore${S}`, hand, g, og, mul(t0, dot(t0, inn) >= 0 ? -1 : 1), bar ? 2.6 : 0.9, L ? 1 : -1);
+      if (!bar) b.ball(`fore${S}`, m.skin, hand, mul(g, 4.9), mul(og, 3.4), mul(t0, 3.4), 4, 8);
     } else { const n = norm((grip as { palm: V3 }).palm); open(b, m.skin, `fore${S}`, at3(hand, fd, 1), n, sq(fd, n, sq(cf, n)), sd); }
   }
 

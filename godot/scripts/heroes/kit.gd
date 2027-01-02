@@ -205,7 +205,7 @@ func walk_slow() -> float:
 	if not channel.is_empty():
 		return float(T["tune"]["beamWalk"])
 	# (THE RANGER'S TREE: Fleet, he shoots on the run: loosing an arrow no longer slows him)
-	if h.has("fleet") and not attack.is_empty() and str(_def(int(attack.get("skill", 0)))["kind"]) in ["projectile", "volley"]:
+	if h.has("fleet") and not attack.is_empty() and str(_def(int(attack.get("skill", 0)))["kind"]) in ["projectile", "volley", "scattershot"]:
 		return 1.0
 	if not attack.is_empty() and float(attack["age"]) < float(T["tune"]["attackSlowTime"]):
 		return float(T["tune"]["attackSlow"])
@@ -322,7 +322,7 @@ func _begin(i: int, at: Vector2, wind: float) -> void:
 	_anim_t = 0.0
 	windup = {"skill": i, "tx": at.x, "ty": at.y, "t": wind}
 	# (the bow drawn for a shot or a volley)
-	if wind > 0.05 and (h.loadout.id(i) == "shot" or def["kind"] == "volley"):
+	if wind > 0.05 and (h.loadout.id(i) == "shot" or def["kind"] in ["volley", "scattershot"]):
 		h.sfx.play("bowDraw", linear_to_db(0.5))
 	# (TRACK_AIM: a quick attack pressed at an enemy follows it through the wind-up)
 	if i == 0 and h.monsters != null:
@@ -778,7 +778,11 @@ func _shot_hit(p: Dictionary, m) -> void:
 	var r: Dictionary = h.loadout.r(i)
 	var at: Vector2 = m.world
 	var arrow: bool = p.get("look", "") == "arrow"
-	if arrow:
+	# (Scattershot: its arrows are one blow between them: what the words leave, what is heard and told once, is so for the nine)
+	var once: Dictionary = p.get("one", p)
+	if arrow and not once.has("heard"):
+		if p.has("one"):
+			once["heard"] = true
 		h.sfx.play("arrowHit", linear_to_db(0.5))
 	# (THE RANGER'S TREE REMADE: Far Sight, an arrow flown past eight tiles a certain critical)
 	var far: bool = arrow and float(p.get("flown", 0.0)) > float(Talents.D["tune"]["farSight2"]["at"]) and h.has("farsight")
@@ -786,6 +790,7 @@ func _shot_hit(p: Dictionary, m) -> void:
 	# full second, Flurry's, Twin II's, and the second-blow twists): only the Strike and the Brawler's blows read it)
 	var bk: float = h.m52.blow(i, int(p.get("n", 0))) if h.m52 != null else 1.0
 	striking = p
+	p["lit"] = m.burn_t > 0.0
 	h.hit_monster(m, i, float(p["dmg"]) * bk, false, far)
 	striking = {}
 	# (THE LAST WORDS: PIERCING in front, its line on through the first a shot strikes, as a blow's (hero.gd _strike), its melds'
@@ -806,13 +811,15 @@ func _shot_hit(p: Dictionary, m) -> void:
 	if arrow and not m.dead and float(p.get("snipe", 0.0)) > 0.05 and bool(p.get("knock", true)):
 		m.throw_from(m.world - Vector2(p["vx"], p["vy"]), float(T["swap"]["snipe"]["push"]) * float(p["snipe"]))
 	# (Long Shot, the arrow knocks back what it hits; Split Shot, one that kills splits into three, flying on)
-	if arrow and not m.dead and h.has("longshot"):
+	if arrow and not m.dead and h.has("longshot") and not (once.get("thrown", []) as Array).has(m):
+		if p.has("one"):
+			once["thrown"] = once.get("thrown", []) + [m]
 		m.throw_from(m.world - Vector2(p["vx"], p["vy"]).normalized(), float(Talents.D["tune"]["longShot2"]["far"]))
 	if arrow and m.dead and not p.get("split", false) and h.has("splitshot"):
 		_split_arrow(p, m)
 	# (what goes through several is still one blow)
-	if not p.get("mighted", false):
-		p["mighted"] = true
+	if not once.get("mighted", false):
+		once["mighted"] = true
 		h._landed_on(i)
 		if (p["words"] as Array).has("heavy"):
 			h._tell({"t": "heavy", "x": at.x, "y": at.y, "r": 1.1, "big": false})
@@ -837,9 +844,9 @@ func _shot_hit(p: Dictionary, m) -> void:
 			splashing = false
 		h._break_props(i, at, rad)
 	# (what the words behind it leave, once: the rune, the cloud, the ground)
-	if not p.get("left", false):
-		p["left"] = true
-		h._wake(i, at, 1.0, float(p["dmg"]))
+	if not once.get("left", false):
+		once["left"] = true
+		h._wake(i, at, 1.0, float(p["dmg"]) * float(once.get("whole", 1.0)))
 	h.city.pull_in(i, at, float(r["splash"]) * float(r["size"]) if float(r["splash"]) > 0.0 else 0.0, true)
 	h._tell({"t": "spark", "x": at.x, "y": at.y, "el": r["element"], "n": 6})
 
@@ -850,14 +857,35 @@ func _ball_burst(p: Dictionary, m) -> void:
 	var r: Dictionary = h.loadout.r(i)
 	var B: Dictionary = T["swap"]["ball"]
 	var rad: float = float(B["r"]) * float(r["size"])
+	# (the burning it touches, as they burn before it lands: what its own fire sets alight is for the next one)
+	var lit: Array = [m] if p.get("lit", false) else []
 	_say(h._vast_edge(r, rad, {"t": "burst", "x": m.world.x, "y": m.world.y, "r": rad, "el": r["element"], "style": "blast", "words": p["words"], "comet": true}))
 	h.sfx.play("frost" if r["element"] == "frost" else "explode", linear_to_db(0.55))
 	if h.monsters != null:
 		for o in h.monsters.list:
 			if not is_instance_valid(o) or o.dead or o == m or o.world.distance_to(m.world) > rad + o.r or h.monsters.shut_in(o):
 				continue
+			if o.burn_t > 0.0:
+				lit.append(o)
 			h.hit_monster(o, i, float(p["dmg"]) * float(B["share"]), true)
 	h._break_props(i, m.world, rad)
+	# (a Wave goes on through them and lays its words' ground along its whole way; the comet stops here: what it has left of it lies round its burst)
+	if r["zone"] != null and h.wakes != null and is_instance_valid(h.wakes):
+		var u := Vector2(p["vx"], p["vy"]).normalized()
+		for a in [-1.1, 0.0, 1.1]:
+			h.wakes.add_ground(r["zone"], i, m.world + u.rotated(a) * rad * 0.65, 0.8, h.ground_hit(i, float(p["dmg"])), Melds.ground_of(r), Melds.ground_also(r))
+	# (and once more for every burning enemy it touched, where that one stands: one after another, each strikes all round it, and it)
+	for k in mini(lit.size(), int(B["most"])):
+		var at: Vector2 = lit[k].world
+		_after(0.07 * (k + 1), func() -> void:
+			_say(h._vast_edge(r, rad, {"t": "burst", "x": at.x, "y": at.y, "r": rad, "el": r["element"], "style": "blast", "words": p["words"], "comet": true}))
+			h.sfx.play("frost" if r["element"] == "frost" else "explode", linear_to_db(0.35))
+			if h.monsters != null:
+				for o in h.monsters.list.duplicate():
+					if is_instance_valid(o) and not o.dead and o.world.distance_to(at) <= rad + o.r and not h.monsters.shut_in(o):
+						h.hit_monster(o, i, float(p["dmg"]) * float(B["again"]), true)
+			# (what the words behind it leave, where it bursts: the first's own ground lies there already, so this one's lies a little on)
+			h._wake(i, at + Vector2(p["vx"], p["vy"]).normalized() * (0.9 if k == 0 else 0.0), 1.0, float(p["dmg"]) * float(B["again"])))
 
 
 func _end_shot(p: Dictionary) -> void:
@@ -927,7 +955,7 @@ func picture(side: int) -> Array:
 		var s: int = attack["skill"]
 		# (THE MAGE'S AND THE RANGER'S MOVES TO LEARN: a move with pictures of its own is those, standing or walking: figure.ts,
 		# clips.moves; the bake's 129 to 132)
-		var mine: int = {"snare": 129, "rally": 130, "ball": 131, "spear": 132}.get(h.loadout.id(s), -1)
+		var mine: int = {"snare": 129, "ball": 131, "spear": 132}.get(h.loadout.id(s), -1)
 		if mine > 0 and L.has(str(mine)):
 			return [mine, mini(int(L[str(mine)]["n"]) - 1, attack_frame(L[str(mine)], float(attack["age"]), float(attack["wind"]), pk))]
 		# (a combo's second swing: its own pictures, made walking too: figure.ts attackSkill 2, clips.attack2, attack2Walk)

@@ -7,7 +7,7 @@ extends RefCounted
 const ON := {
 	"the new way to play": ["run=1", "portalrun=1", "hordes=1"],
 	"swipe, and swipe and hold": ["swipeholdall=1", "heroedge=1", "crowdblows=1"],
-	"the six heroes one knew": ["warrioranew=1", "warriormoves=1", "paintedmoves=1", "rangeranew=1", "animalsanew=1", "mageanew=1", "brawleranew=1", "tinkereranew=1", "tinkturrets=1",
+	"the six heroes one knew": ["warrioranew=1", "warriormoves=1", "paintedmoves=1", "rangeranew=1", "mageanew=1", "brawleranew=1", "tinkereranew=1", "tinkturrets=1",
 		"tinkdragons=1", "demonhero=1", "heroglowbehind=1", "swipetrue=1", "cardstrue=1", "talentstrue=1"],
 	"the new heroes": ["heroes6=1", "necronew=1"],
 	"words and melds": ["fireanew=1"],

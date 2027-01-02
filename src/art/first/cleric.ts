@@ -13,6 +13,7 @@ import type { Cloth } from './cleric_habit';
 import { CF_CANVAS, CF_SPIN } from './cleric_bare';
 import type { CfSide } from './cleric_bare';
 import { CF_BODY, CF_FLAIL, CF_SHIELD, chainOf, haftOf, shieldAt } from './cleric_bones';
+import { relaid } from './cleric_chain';
 import type { ShieldAt } from './cleric_bones';
 import { add, cross, dot, len, lerp3, mul, norm, sub } from '../skeleton';
 import type { Skeleton, V3 } from '../skeleton';
@@ -71,6 +72,8 @@ export interface ClericAround {
   head?: V3; turn?: number;
   /** How much of her chain is out (1), and which head hangs on it: the plain one, and those of her better flails. */
   out?: number; iron?: Iron;
+  /** How its links lie, from the haft's cap to the ring of the head, as worked out (cleric_chain.ts); not told: straight, or sagging where it is slack. */
+  links?: readonly V3[];
   /** The shield of light: where it stands (null: none), how bright (1), how far grown (1), how much of it is there (1: whole). */
   shield?: ShieldAt | null; bright?: number; grown?: number; there?: number;
   /** Her left hand: 1 thrown open (as she holds the shield), 0 a fist. */
@@ -122,7 +125,7 @@ export function paintCleric(s: Skeleton, side: CfSide, o: ClericAround = {}, rim
   arms(f, s, far, o);
   headOf(f, s, cl0[cl0.length - 1]);
   const { butt, tip } = haftOf(s), head = o.head ?? add(tip, [0, 0, -(CF_FLAIL.chain + CF_FLAIL.neck)]);
-  if (!o.noFlail) flail(f, butt, tip, head, o.turn ?? 0, o.out ?? 1, o.iron);
+  if (!o.noFlail) flail(f, butt, tip, head, o.turn ?? 0, o.out ?? 1, o.iron, o.links);
   const sh = o.shield === undefined ? shieldAt(s, 0) : o.shield, bright = o.bright ?? 1, there = o.there ?? 1;
   if (sh && there > 0.02) f.lamps.push(lampOf(sh, bright * there));
   o.with?.(f, cam);
@@ -326,7 +329,7 @@ function face(p: Painted, cam: Cam, s: Skeleton): void {
 }
 
 // --- THE FLAIL ------------------------------------------------------------------------------------------------------------------------------------------
-export function flail(f: Form, butt: V3, tip: V3, head: V3, turn: number, out = 1, look: Iron = 'plain'): void {
+export function flail(f: Form, butt: V3, tip: V3, head: V3, turn: number, out = 1, look: Iron = 'plain', links?: readonly V3[]): void {
   const w = norm(sub(tip, butt)), x = sq([0.2, 0.1, 1], w, [1, 0, 0]);
   f.begin('haft', wood);
   f.tube([butt, lerp3(butt, tip, 0.3), lerp3(butt, tip, 0.94)], [1.7, 1.5, 1.8], x, 8);
@@ -335,7 +338,8 @@ export function flail(f: Form, butt: V3, tip: V3, head: V3, turn: number, out = 
   f.begin('pommel', flailIron, 0.2);
   f.tube([at3(butt, w, -1.6), at3(butt, w, -0.8), at3(butt, w, 1.4), at3(butt, w, 2.0)], [1.4, 2.4, 2.4, 1.8], x, 8);
   // the chain: great plain links, each square to the one before
-  const { pts, ring: at, up } = chainOf(tip, head, Math.max(4, Math.round(CF_FLAIL.links * out)), CF_FLAIL.chain * out);
+  const many = Math.max(4, Math.round(CF_FLAIL.links * out)), laid = links ? relaid([...links, head], many).slice(0, -1) : null;
+  const { pts, ring: at, up } = laid ? { pts: laid, ring: laid[many], up: norm(sub(laid[many], head)) } : chainOf(tip, head, many, CF_FLAIL.chain * out);
   let side = sq([0.4, 1, 0], up);
   for (let i = 0; i < pts.length - 1; i++) {
     const a = pts[i], b = pts[i + 1], t = norm(sub(b, a), up);

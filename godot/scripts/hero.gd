@@ -1321,10 +1321,10 @@ func hit_monster(m, i: int, frac: float, quiet: bool, sure := false) -> void:
 	if not crit and cw != null and cw.sure(m, i):
 		crit = true
 	# (THE SKILL TREES REMADE: Keen Eye, the first arrow at an enemy that has not noticed him a certain critical)
-	if m.state == "sleep" and has("keeneye") and str(Words.skill(loadout.id(i)).get("kind", "")) in ["projectile", "volley"]:
+	if m.state == "sleep" and has("keeneye") and str(Words.skill(loadout.id(i)).get("kind", "")) in ["projectile", "volley", "scattershot"]:
 		crit = true
 	# (DEFENCE IN EVERY TREE: Counter Shot, the arrow after a blow dodged a certain critical that knocks back)
-	if counter_ready and has("countershot") and str(Words.skill(loadout.id(i)).get("kind", "")) in ["projectile", "volley"]:
+	if counter_ready and has("countershot") and str(Words.skill(loadout.id(i)).get("kind", "")) in ["projectile", "volley", "scattershot"]:
 		counter_ready = false
 		crit = true
 		if not m.dead and not m.boss:
@@ -3200,7 +3200,7 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 		last_blow = {"raw": raw, "el": el, "words": words, "blocked": true, "dmg": 0.0}
 		return
 	# (THE SIX NEW HEROES: the Gladiator's shield, the Cleric's ward: heroes/six_kit.gd)
-	if kit != null and not bare and kit.has_method("catches") and kit.catches(by, raw):
+	if kit != null and not bare and kit.has_method("catches") and kit.caught_from(src) and kit.catches(by, raw):
 		# (what the Cleric's ward could not hold comes through: heroes/cleric.gd)
 		var through: float = float(kit.get("through")) if kit.get("through") != null else 0.0
 		if through > 0.0:
@@ -5147,8 +5147,8 @@ func swap_moves_for(slot: int) -> Array:
 		var holds: Array = []
 		if has("snipe"):
 			holds.append("snipe")
-		if has("rally"):
-			holds.append("rally")
+		if has("scattershot"):
+			holds.append("scattershot")
 		return holds if not holds.is_empty() else ["volley"]
 	return []
 

@@ -20,6 +20,15 @@ var big: Dictionary:
 var hold_for := 2.45
 var blow := -1
 var _rest := 0.0
+## (hero.gd _hurt_by, before `catches`) Whose blow it is that comes, or null.
+var caught_by = null
+
+
+func caught_from(src) -> bool:
+	caught_by = src
+	return true
+
+
 var _deny := 0.0
 ## (since his last roll was over; for what counts "right after a roll")
 var since_roll := 99.0
