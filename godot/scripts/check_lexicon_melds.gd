@@ -5,6 +5,8 @@
 ##   keep    a meld made at the stone is in it, once; a hero lost takes none along; written and read; the shops' version leaves one made in it
 ##   old     a save from before the list, many heroes: filled from what it knows; a save without anything; one that is broken
 ##   speed   opened, drawn and scrolled through with every meld there is; the memory before and after
+##   write   a save as it was before the list, five heroes in it; then the game started for real on it, twice, on the same files:
+## `--only=lexmelds_live --part=first`: filled; a meld made; the app put away. `--part=back`: opened again; the hero falls for good, the melds stay.
 ## Last line: "LEXMELDS DONE: N checks, WRONG: [...]".
 extends RefCounted
 
@@ -114,6 +116,9 @@ func run(main, hero, d: String) -> void:
 			"keep": await _keep()
 			"old": _old()
 			"speed": await _speed()
+			"write": _write()
+			"first": await _first()
+			"back": await _back()
 	print("LEXMELDS DONE: %d checks, WRONG: %s" % [n, str(bad)])
 
 
@@ -428,3 +433,80 @@ func _speed() -> void:
 	await _frames(5)
 	_line(opened < 300.0 and m2 - m0 < 12.0, "%d melds: open in %.0f ms; scrolled through, the slowest frame %.0f ms; memory in the bag %.1f MB, open %.1f, scrolled through %.1f, closed %.1f" % [p._list.size() if is_instance_valid(p) else all().size(), opened, worst, m0, m1, m2, mb.call()])
 	M._inv.toggle()
+
+
+# --- the game started for real ---
+
+func _file() -> Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string(Save.PATH))
+
+
+## (the five heroes' melds: known, in a bag, on an attack, in gear; the last is with one hero alone)
+const OLD := ["avalanche", "wildfire", "pentup", "thunder", "scald"]
+
+
+## (the one known to be made comes first; among the heroes the save tells no order, and writes them by their names)
+func _same(had: Array, want: Array) -> bool:
+	return had.size() == want.size() and had[0] == want[0] and want.all(func(w): return had.has(w))
+
+
+func _write() -> void:
+	var runs := {}
+	for i in 5:
+		var c: String = ["warrior", "mage", "ranger", "cleric", "gladiator"][i]
+		M.set_class(c, true)
+		L.words = {"power": 1}
+		M.hero.loadout.front = [[], [], []]
+		if i == 1:
+			L.words["wildfire"] = 1
+		if i == 2:
+			M.hero.loadout.front = [["pentup"], [], []]
+		runs[c] = JSON.parse_string(JSON.stringify(Save.run_of(M)))
+		if i == 3:
+			runs[c]["bag"] = [{"name": "x", "slot": "ring", "imbues": [{"word": "thunder", "lines": [], "stats": [], "mods": []}]}]
+		if i == 4:
+			runs[c]["words"]["scald"] = 2
+	L.known = {"power": {"found": true}, "avalanche": {"found": true, "front": true, "behind": true, "gear": false}}
+	var meta: Dictionary = Save.meta_of(M)
+	meta.erase("meldsMade")
+	var first: Dictionary = runs["warrior"]
+	runs.erase("warrior")
+	_line(Save.write_text(JSON.stringify({"v": Save.V, "run": first, "meta": meta, Save.HEROES: runs})), "a save as it was before, five heroes")
+
+
+func _first() -> void:
+	_line(_same(L.melds_made, OLD), "the first start: filled from the save: %s" % str(L.melds_made))
+	if M._title != null:
+		M._resume()
+	await _frames(20)
+	L.ring_lit = true
+	L.meld = "open"
+	L.gold = 100000
+	M.quest610.dust = 1000
+	L.words["fire"] = 1
+	L.words["poison"] = 1
+	var why: String = L.meld_words("fire", "poison", true)
+	_line(why == "" and L.melds_made.size() == 6, "one more made at the stone (%s): %s" % [why, str(L.melds_made.slice(-1))])
+	M._notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	_line(_file()["meta"]["meldsMade"] == L.melds_made, "the app put away: all six in the file")
+
+
+func _back() -> void:
+	_line(L.melds_made.size() == 6 and _same(L.melds_made.slice(0, 5), OLD), "opened again: %s" % str(L.melds_made))
+	if M._title != null:
+		M._resume()
+	await _frames(20)
+	var last: String = L.melds_made[-1]
+	h = M.hero
+	h.unhurt = false
+	M.one_told = true
+	M._build("floor4", "start")
+	M._arrived()
+	await _frames(20)
+	M._revive = null
+	h.life = 0.0
+	h._fall()
+	await _frames(10)
+	var d := _file()
+	_line(d["run"] == null and (d["meta"]["meldsMade"] as Array).has(last) and not JSON.stringify(d.get(Save.HEROES, {})).contains('"%s"' % last),
+		"the hero dead, nobody else has %s: still in the file's list" % last)

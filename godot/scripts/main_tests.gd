@@ -2838,7 +2838,7 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (THE LEXICON'S MELDS, lexicon_book.gd: check_lexicon_melds.gd)
-	if _arg("only") == "lexmelds":
+	if _arg("only") in ["lexmelds", "lexmelds_live"]:
 		await load("res://scripts/check_lexicon_melds.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
