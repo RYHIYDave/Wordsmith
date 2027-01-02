@@ -798,11 +798,15 @@ static var POISON_TOP := 45.0
 static var CLOUD_TOP := 25.0
 static var POISON_HIT_GROW := 0.4
 ## (and of that, two melds whose hit carries more besides: Fumes two kinds of damage, Snakebit its more on who stands alone)
-static var POISON_HIT_MELD := {"fumes": 0.3, "snakebit": 0.6}
+static var POISON_HIT_MELD := {"fumes": 0.5, "snakebit": 0.6}
+## (Siphon, which heals and did too little harm: so much more on its hit)
+const SIPHON_HIT := 40.0
+## (Fumes is a Dexterity meld, so its fire half grew with that too, and hit as the poison half did: so much of it)
+const FUMES_HIT := 0.5
 ## (a meld whose own twist feeds its poison: as much of its dose as its row says)
-static var POISON_MELD := {"fumes": 0.4, "blight": 0.667, "frostbite": 0.667, "contagion": 0.667, "snakebit": 0.667, "hornet": 0.667, "rupture": 0.667, "siphon": 1.5}
+static var POISON_MELD := {"fumes": 0.3, "blight": 0.667, "frostbite": 0.667, "contagion": 0.667, "snakebit": 0.667, "hornet": 0.667, "rupture": 0.667}
 ## (the same of a cloud behind)
-static var POISON_BACK := {"contagion": 0.4, "blight": 0.8, "frostbite": 0.8, "rupture": 0.6, "viper": 1.3, "needle": 1.3, "stinger": 1.3, "hornet": 1.8, "snakebit": 1.8, "mire": 3.0, "virulent": 1.8, "siphon": 2.8}
+static var POISON_BACK := {"contagion": 0.4, "blight": 0.8, "frostbite": 0.8, "rupture": 0.6, "viper": 1.3, "needle": 1.3, "stinger": 1.3, "hornet": 1.8, "snakebit": 1.8, "mire": 3.0, "virulent": 1.8, "siphon": 4.0}
 
 
 static func poison_part(meld) -> float:
@@ -1557,12 +1561,15 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 				lines.append("Twin: hits 2 times, each for %s." % _pct(each))
 	if has.call(front, "fire"):
 		var burn: float = 30.0 * rk.call(front, "fire") + 0.8 * grows_by.call(front, "fire")
+		# (POISON IN LINE: Fumes burns half as hard, it poisons besides)
+		if meld_with(front, "fire") == "fumes":
+			burn *= 0.5
 		r["ignite"] = burn / 100.0
 		if single:
 			r["splash"] = maxf(r["splash"], 1.5)
 			r["splash_dmg"] = maxf(r["splash_dmg"], ELEMENT_SPLASH)
 		if ELEMENT_HIT:
-			var fh: float = 25.0 * rk.call(front, "fire") + 0.6 * grows_by.call(front, "fire")
+			var fh: float = 25.0 * rk.call(front, "fire") + 0.6 * (FUMES_HIT if meld_with(front, "fire") == "fumes" else 1.0) * grows_by.call(front, "fire")
 			word_hit = maxf(word_hit, fh)
 			lines.append("Flame%s: +%s damage, fire damage%s, burns for %s more over 3 s." % [rn.call(front, "fire"), _pct(fh), ", explodes on contact" if single else "", _pct(burn)])
 		else:
@@ -1613,6 +1620,8 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 	var poison_more := 0.0
 	if POISON_KIND and POISON_HIT > 0.0 and ELEMENT_HIT and has.call(front, "poison"):
 		poison_more = POISON_HIT * rk.call(front, "poison") + POISON_HIT_GROW * float(POISON_HIT_MELD.get(str(meld_with(front, "poison")), 1.0)) * grows_by.call(front, "poison")
+		if meld_with(front, "poison") == "siphon":
+			poison_more += SIPHON_HIT
 		word_hit = maxf(word_hit, poison_more)
 	# (ELEMENT_HIT: the best damage word's bonus to the hit, as one of the words in front)
 	if ELEMENT_HIT and word_hit > 0.0:
@@ -1852,6 +1861,9 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 		lines.append("of Venom%s: leaves a cloud that poisons for %s of the hit a second." % [rn.call(behind, "poison"), _pct(dose)])
 	if has.call(behind, "volatile"):
 		var boom: float = 70.0 + grows_by.call(behind, "volatile")
+		# (POISON IN LINE: Rupture's rune is the softer for the cloud it leaves)
+		if meld_with(behind, "volatile") == "rupture":
+			boom *= 0.7
 		r["rune"] = boom / 100.0
 		lines.append("of Ruin: leaves a rune that detonates for %s." % _pct(boom))
 	if has.call(behind, "heavy"):
