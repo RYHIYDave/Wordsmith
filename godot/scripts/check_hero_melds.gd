@@ -345,6 +345,7 @@ func _nums(c: String) -> void:
 		await _worth2(0, s, [])
 		for i in [0, 1]:
 			base["%s%d" % [s, i]] = await _worth2(i, s, [])
+			base["%s%dslowed" % [s, i]] = await _worth2(i, s, [], true)
 	for id in ids:
 		for side in ["front", "behind"]:
 			for s in _scenes():
@@ -352,14 +353,14 @@ func _nums(c: String) -> void:
 				# (on the tap; Lurking's, which the tap leaves no time to wait, on the hold; `--slot`: on that)
 				for i in ([int(M._arg("slot"))] if M._arg("slot") != "" else [1 if HM.T()["of"].get(id, []).has("lurking") else 0]):
 					var v: Array = await _worth2(i, s, [[side, id]])
-					var b: Array = base["%s%d" % [s, i]]
+					var b: Array = base["%s%d%s" % [s, i, "slowed" if HM.T()["of"].get(id, []).has("ruthless") else ""]]
 					out["k"] = [snappedf(v[0] / maxf(1.0, b[0]), 0.01), snappedf(v[1] - b[1], 0.001), snappedf(v[2] - b[2], 0.001), snappedf(v[3] / maxf(0.001, b[3]), 0.01)]
 				print("MELDNUM " + JSON.stringify(out))
 
 
-func _worth2(i: int, s: String, ws: Array) -> Array:
+func _worth2(i: int, s: String, ws: Array, slowed := false) -> Array:
 	# (Ruthless's on enemies slowed, as a hero who carries it has them)
-	need = {"hind": true} if not ws.is_empty() and HM.T()["of"].get(ws[0][1], []).has("ruthless") else {}
+	need = {"hind": true} if slowed or not ws.is_empty() and HM.T()["of"].get(ws[0][1], []).has("ruthless") else {}
 	h.frenzy = 0
 	await _scene(s)
 	_lay(i, "front", ws)

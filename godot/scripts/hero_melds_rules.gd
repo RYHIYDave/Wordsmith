@@ -290,16 +290,11 @@ func later(t: float, fn: Callable) -> void:
 		busy -= 1)
 
 
-## (`over`: FESTERING's, which may stand above the most doses there are, ten in all)
-func dose(m, i: int, n: int, over := false) -> void:
+func dose(m, i: int, n: int) -> void:
 	var r: Dictionary = hero.loadout.r(i)
 	var share: float = float(r["poison"]) if float(r["poison"]) > 0.0 else 0.15
 	for k in n:
-		var was: int = m.poison_n if m.poison_t > 0.0 else 0
 		m.dose(hero.avg_hit(i, share), -1.0)
-		if over and m.poison_n == was and was < 10:
-			m.poison_dps += m.poison_dps / was
-			m.poison_n += 1
 
 
 func burn(m, i: int, secs: float) -> void:
@@ -425,7 +420,7 @@ func act(q: Dictionary, i: int, c: Dictionary, n: float) -> void:
 				burn(o, i, n)
 		"dose":
 			for o in whom(q, c):
-				dose(o, i, int(n) - (1 if q.get("total", false) and float(r["poison"]) > 0.0 else 0), q.get("over", false))
+				dose(o, i, int(n) - (1 if q.get("total", false) and float(r["poison"]) > 0.0 else 0))
 		"shock":
 			for o in (foes(at, float(q["r"]), int(n), [m]) if q.has("r") else whom(q, c)):
 				shock(o, i)

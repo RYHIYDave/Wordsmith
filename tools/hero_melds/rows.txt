@@ -83,14 +83,14 @@ First Blood | of First Blood | hit first alone: bleedmore 1
 Sentenced | of the Sentence | hit alone: cull .3 | t: The hit kills an enemy standing alone under 30% life outright. Not bosses.
 Clarion | of the Clarion | hit alone nth=2: wave
 Blindfold | of the Blindfold | hit alone: smoke .6 secs=3 | bt: An enemy standing alone is Smoked for 3 seconds and misses 60% of attacks.
-Merciless | of the Merciless | hit hind every=foe: splash .5 r=2
-Scorching | of Scorching | dot hind el=fire: dotmore .5
+Merciless | of the Merciless | hit hind every=foe: splash .3 r=2 | t: A hit on a slowed or held enemy also strikes every enemy within 2m for 30% damage.
+Scorching | of Scorching | dot hind el=fire: dotmore .3 | t: A slowed or held enemy takes 30% more damage from the Burn.
 Frigid | of the Frigid | hit frozen: frozenlonger .5
 Jarring | of Jarring | bolt: stagger .3
 Paralytic | of Paralysis | foes poisoned: slow .25 secs=.6
 Crippling | of Crippling | kill slowed: boom 3 ; boomed: slow .5 secs=2
 Predatory | of the Predatory | hit hind every=beat: heal .01 | t: Each hit on a slowed or held enemy heals 1% of your life.
-Pummeling | of Pummeling | hit hind every=foe: again 1
+Pummeling | of Pummeling | hit hind every=foe: again 1 share=.5 | t: A slowed or held enemy is hit 1 more time for 50% damage.
 Clinical | of Clinical Cuts | crit stunheld: crit
 Bludgeoning | of Bludgeoning | more staggered: moreto .75 | t: A Staggered enemy takes 75% more damage from the attack.
 Pitiless | of the Pitiless | hit hind every=beat: frenzy 1
