@@ -46,6 +46,9 @@ func run(M, hero, dir: String) -> void:
 		"play":
 			await _play()
 			return
+		"twenty":
+			await _twenty()
+			return
 		"film":
 			await _film()
 			return
@@ -265,6 +268,83 @@ func _go(d: Vector2) -> void:
 
 func _screen(d: Vector2) -> Vector2:
 	return Vector2((d.x - d.y) * 32.0, (d.x + d.y) * 16.0).normalized()
+
+
+## A FIGHT OF TWENTY in a room, as the phone shows it: the hero as he comes to this floor, its own people round him, the buttons on. One picture every fifth of a second.
+const TWENTY := [["order", 9], ["dancer", 4], ["xbow", 3], ["pguard", 2], ["kknight", 2]]
+func _twenty() -> void:
+	var cls: String = _m._arg("cls") if _m._arg("cls") != "" else "warrior"
+	_m.set_class(cls, true)
+	Save.restore_run(_m, _m.trial_run(cls, 19))
+	_m.loot.derive()
+	_m.loot.taught = true
+	_m.trial = 0
+	await _m.go_to("floor19", "down")
+	await _m._wait(1.0)
+	_h.unhurt = false
+	for id in _m._arg("rooms").split(","):
+		var r: Dictionary = {}
+		for q in _m.map.rooms:
+			if int(q["id"]) == int(id):
+				r = q
+		var box := Rect2(float(r["x"]), float(r["y"]), float(r["w"]), float(r["h"]))
+		var at: Vector2 = box.get_center() + Vector2(0.3, 0.3)
+		if _m._arg("spot") != "":
+			at = Vector2(float(_m._arg("spot").get_slice(",", 0)), float(_m._arg("spot").get_slice(",", 1)))
+		_h.world = at
+		_h.face = Vector2(1, 0)
+		_h._place()
+		for m in _m._monsters.list.duplicate():
+			if is_instance_valid(m) and not m.boss and box.grow(9.0).has_point(m.world):
+				m.state = "sleep"
+				m.world = Vector2(38.5, 131.0)
+				m._place()
+		await _m._wait(1.4)
+		_quiet()
+		var who: Array = []
+		for w in TWENTY:
+			for i in int(w[1]):
+				who.append(w[0])
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 19 + int(id)
+		var taken: Array = [at]
+		for k in who.size():
+			var kind: String = who[k]
+			for tries in 400:
+				var p := Vector2(rng.randf_range(box.position.x + 0.5, box.end.x - 0.5), rng.randf_range(box.position.y + 0.5, box.end.y - 0.5))
+				var gap: float = 0.95 if tries < 250 else 0.7
+				if p.distance_to(at) < (3.2 if kind == "xbow" else 1.3) or not _m._monsters.clear(p.x, p.y, 0.35) or taken.any(func(q): return q.distance_to(p) < gap):
+					continue
+				var m = _m._monsters.call_up(kind, p, -1, (at - p).normalized())
+				if m == null:
+					break
+				taken.append(p)
+				m.world = p
+				m.state = "chase"
+				m._place()
+				break
+		print("KEEP TWENTY room %s: %d of %d stand" % [id, taken.size() - 1, who.size()])
+		var t := 0.0
+		var shot := 0
+		while t < 5.0:
+			var foe = null
+			var bd := 9.0
+			for m in _m._monsters.list:
+				if is_instance_valid(m) and not m.dead and m.state != "sleep" and m.world.distance_to(_h.world) < bd:
+					bd = m.world.distance_to(_h.world)
+					foe = m
+			_h.auto_attack = foe != null and bd < 2.2 and t > 0.5
+			if foe != null:
+				_h._turn((foe.world - _h.world).normalized())
+			_h.life = maxf(_h.life, _h.max_life * 0.6)
+			await _m.get_tree().process_frame
+			t += _m.get_process_delta_time()
+			if t > 0.4 + shot * 0.2:
+				_quiet()
+				await _shot("twenty_%s_%02d" % [id, shot])
+				shot += 1
+		_h.auto_attack = false
+		print("KEEP TWENTY room %s DONE: draw calls %d" % [id, _calls()])
 
 
 func _place_him(at: Vector2) -> void:
