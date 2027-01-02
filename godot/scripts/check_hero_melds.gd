@@ -59,10 +59,21 @@ func _asks(rules: Array) -> Dictionary:
 
 
 func _dress() -> void:
+	if need.has("do walk_wait"):
+		h.hw._stood = Vector2(-9, -9)
+	if need.has("stat") or need.has("buff"):
+		h.attack_pace()
+		h.walk_pace()
+		h.unstoppable()
+		h.hw.hurt_k()
+	if need.has("do souls") or need.has("do cool"):
+		h._lunge_cd = 5.0
+		if h.kit != null:
+			h.kit.cd[2] = 5.0
 	for m in foes_:
 		if not is_instance_valid(m) or m.dead:
 			continue
-		if need.has("hind") or need.has("slowed") or need.has("hindnear"):
+		if need.has("hind") or need.has("slowed") or need.has("hindnear") or need.has("do slowlonger"):
 			m.chill = 0.3
 			m.chill_t = maxf(m.chill_t, 0.5)
 		if need.has("frozen"):
@@ -71,23 +82,23 @@ func _dress() -> void:
 			m.stagger_t = maxf(m.stagger_t, 0.3)
 		if need.has("bound"):
 			m.bind_t = maxf(m.bind_t, 0.3)
-		if need.has("bleeding"):
+		if need.has("bleeding") or need.has("do bleedall"):
 			h.last.bleed_monster(m, 1.0, 1.0)
 		if need.has("smoked") or need.has("miss"):
 			h.cw.smoked[m.get_instance_id()] = {"m": m, "t": 1.0, "k": 1.0, "i": 0, "born": h.cw.clock}
 		if need.has("do cull"):
-			m.life = m.max_life * 0.1
+			m.life = m.max_life * 0.17
 
 
 func _snap() -> Array:
 	var X = h.hw
 	var out: Array = [h.life, h.barrier, h.shield, h.shield_t, h.frenzy, h.frenzy_t, X.owed.duplicate(), X.melds.buffs.duplicate(true), X.pools.size(), h.cw.clouds.size(), 0.0, h._whirl_cd, h._lunge_cd,
-		h.kit.cd.duplicate() if h.kit != null and h.kit.get("cd") is Array else [], h.last.spirits.size(), h.cw.smoked.size(), h.last.surges.size() if h.last.get("surges") is Array else 0, h._last_swing, h.kit.get("swing_t") if h.kit != null else 0.0]
+		h.kit.cd.duplicate() if h.kit != null and h.kit.get("cd") is Array else [], h.last.spirits.size(), h.last._next_id, h.cw.smoked.size(), h.last.surges.size() if h.last.get("surges") is Array else 0, h._last_swing, h.kit.get("swing_t") if h.kit != null else 0.0]
 	for c in h.cw.clouds:
 		out[10] += float(c["dur"])
 	for m in foes_:
 		if is_instance_valid(m):
-			out.append([m.dead, m.life, m.chill, m.chill_t, m.still_t, m.still_k, m.bind_t, m.frozen_t, m.stagger_t, m.hex_t, m.hex_more, m.burn_t, m.poison_t, m.bleed_t, m.bleed_dps, m.shock_t, m.world,
+			out.append([m.dead, m.life, m.poison_n, m.poison_dps, m.chill, m.chill_t, m.still_t, m.still_k, m.bind_t, m.frozen_t, m.stagger_t, m.hex_t, m.hex_more, m.burn_t, m.poison_t, m.bleed_t, m.bleed_dps, m.shock_t, m.world,
 				h.cw.smoked.get(m.get_instance_id(), {}).duplicate(), m.thrown.duplicate()])
 	return out
 
@@ -120,9 +131,10 @@ func _tick() -> float:
 	var dt: float = await super()
 	if need.get("dies", false):
 		harm = was
-		for m in foes_:
-			if is_instance_valid(m) and not m.dead:
-				m.life = 1.0
+		# (every other one: what a death does to those round it must find somebody)
+		for k in foes_.size():
+			if is_instance_valid(foes_[k]) and not foes_[k].dead and k % 2 == 0:
+				foes_[k].life = 1.0
 	if M._arg("part") == "meldnums":
 		hurt_by_them = hurt_was
 		h.life = h.max_life * 0.7
@@ -147,7 +159,22 @@ func _case(id: String, i: int, side: String, c: String) -> String:
 	need = {}
 	await _run_(0.25)
 	need = _asks(rules)
-	await _scene("one" if need["lone"] and not need.has("crowd_alone") else "crowd")
+	# (near ones: the Cleric's swipe comes down far off, where nobody is near)
+	if c == "cleric" and i == 2 and need.has("near"):
+		return ""
+	var apart: bool = need["lone"] and need.has("do boom")
+	await _scene("one" if need["lone"] and not need.has("crowd_alone") and not apart else "crowd")
+	if apart:
+		for k in range(1, 8):
+			at_[k] = at_[0] + (at_[0] - _from).normalized().rotated(0.3 * (k - 4)) * 3.0
+	# (what a blow does far behind the one struck wants somebody there)
+	if need.has("do beyond") or need.has("do line") or need.has("do give") and h.hw != null and at_.size() > 3:
+		for k in [1, 2, 3]:
+			at_[k] = at_[0] + (at_[0] - _from).normalized() * (1.6 * k + 0.2)
+	if need.has("do pullalone"):
+		at_[0] = _from + Vector2(3.5, 0)
+	h.cw.clouds = []
+	h.frenzy = 0
 	_lay(i, side, [id])
 	await _run_(0.1)
 	var X = h.hw
@@ -169,9 +196,21 @@ func _case(id: String, i: int, side: String, c: String) -> String:
 	X.big = [0.5, 0.5, 0.5]
 	X.noon_in = 0.0
 	X._pay = 0.0
+	# (the third use's Shockwave; one struck three times already)
+	if need.has("wave"):
+		h.uses[i] = 2
+	if need.has("streak"):
+		R.streak = {"id": foes_[0].get_instance_id(), "n": 3, "t": X.clock + 1.0}
 	if i > 0 or c == "brawler" and false:
 		h.cw.fin_n[i] = 2
 	# (the tap: a whole combo, three uses at least)
+	R._big_n = 2
+	if need.has("die") and need.has("inpool"):
+		X.add_pool(i, at_[0], 1.6, 0.0)
+	if c == "brawler" and i < 2 and need.has("last"):
+		# (his row is four blows long)
+		for k in 4:
+			await _use_(i, 1.2)
 	await _use_(i, 2.6 if need.has("last") or need.has("nth") or HM.T()["of"][id].has("finisher") else 1.2)
 	if blows:
 		_struck_by(0)
@@ -186,6 +225,18 @@ func _case(id: String, i: int, side: String, c: String) -> String:
 		at_ = at_.map(func(p): return p + Vector2(0, 3.5))
 		await _run_(0.2)
 		at_ = was
+	# (what the pool does, asked of one that somebody stands in: the enemies, or he)
+	if need.has("pool") or need.has("inpool") or need.has("enter"):
+		for p in X.pools:
+			p["x"] = h.world.x if R.has_ev("inpool") else at_[0].x
+			p["y"] = h.world.y if R.has_ev("inpool") else at_[0].y
+		await _run_(0.3)
+	if need.has("foes") and need.has("hexed"):
+		for z in h.wakes.list:
+			if str(z.get("kind", "")) == "hex":
+				z["x"] = at_[0].x
+				z["y"] = at_[0].y
+		await _run_(0.3)
 	if need.has("end"):
 		for p in X.pools:
 			p["dur"] = float(p["t"]) + 0.1
@@ -196,9 +247,12 @@ func _case(id: String, i: int, side: String, c: String) -> String:
 	var miss: Array = []
 	for q in rules:
 		var k := "%s %s" % [id, q["do"]]
+		# (a combo's pause: only a hero drawn new has a combo; --part=meldcounts asks the number)
+		if q["do"] == "pause":
+			continue
 		if not R.did.has(k):
 			miss.append("%s %s never" % [q["on"], q["do"]])
-		elif not q["on"] in ["count", "count2", "stat", "live", "more", "all", "crit", "critc", "dot"] and not wrought.get(k, false):
+		elif not (q["do"] == "boom" and R.did.has("%s boom grown" % id)) and not q["on"] in ["count", "count2", "stat", "live", "more", "all", "crit", "critc", "dot"] and not wrought.get(k, false):
 			miss.append("%s %s: nothing changed" % [q["on"], q["do"]])
 	return ", ".join(miss)
 
@@ -550,6 +604,11 @@ func _counts() -> void:
 		X.cast(0)
 		return 1.0 if R.last(0) else 0.0, 1.0)
 	await ask.call("nonstop", "front", "one", func(): return R.count("pause", 0, 0.0), 3.0)
+	await ask.call("coursing", "front", "one", func():
+		slow_.call(foes_[0])
+		return X.pace_k("walk"), 1.3)
+	await ask.call("rabid", "behind", "crowd", func(): return X.pace_k("haste"), 1.24)
+	await ask.call("chivalrous", "front", "one", func(): return X.hurt_k(), 0.8)
 	await ask.call("abrupt", "front", "one", func(): return R.count("shorter", 0, 0.0), 1.0)
 	_n_bad += n[1]
 	print("MELDCOUNTS %d of %d" % [n[0] - n[1], n[0]])

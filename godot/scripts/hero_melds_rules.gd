@@ -124,14 +124,15 @@ func holds(q: Dictionary, i: int, c: Dictionary) -> bool:
 			"stunheld": ok = m != null and (m.stun_t > 0.0 or m.stagger_t > 0.0 or m.bind_t > 0.0 or m.frozen_t > 0.0 or (count("alone_held", -1, 0.0) > 0.0 and hw.alone(m)))
 			"frozen": ok = m != null and bool(c.get("frozen", m.frozen_t > 0.0))
 			"staggered": ok = m != null and (m.stun_t > 0.0 or m.stagger_t > 0.0)
-			"hexed": ok = m != null and m.hex_t > 0.0
+			"hexed": ok = m != null and (m.hex_t > 0.0 or hero.wakes != null and hero.wakes.patch_at("hex", m.world) != null)
 			"poisoned": ok = m != null and m.poison_t > 0.0
-			"bleeding": ok = m != null and m.bleed_t > 0.0
+			"bleeding": ok = m != null and (m.bleed_t > 0.0 or m.has_meta("hm_bled"))
 			"still": ok = m != null and (m.still_t > 0.0 or m.time_of() < 0.999)
 			"bound": ok = m != null and m.bind_t > 0.0
 			"smoked": ok = m != null and smoked(m)
 			"first": ok = m != null and bool(c.get("first", false))
-			"last": ok = last(i) if not u.has("last") else bool(u["last"])
+			# (the Brawler's own row says it blow by blow)
+			"last": ok = last(i) if not u.has("last") or hero.cls == "brawler" and i < 2 else bool(u["last"])
 			"nth": ok = int(c.get("nth", 0)) % maxi(1, int(a)) == 0 and int(c.get("nth", 0)) > 0
 			"owed": ok = float(u.get("owed", 0.0)) >= a
 			"big": ok = float(u.get("big", 0.0)) >= a
@@ -166,7 +167,13 @@ func last(i: int) -> bool:
 	# (the Brawler's row is his own: heroes/brawler.gd)
 	if hero.cls == "brawler" and hero.kit != null and hero.kit.has_method("_row_ends") and i < 2:
 		return hero.kit._row_ends()
+	if hero.cls == "brawler":
+		return _big_n % 3 == 0
 	return hero.cw != null and hero.cw._live(i)
+
+
+## (the Brawler's swipe and hold, which his row does not count)
+var _big_n := 0
 
 
 func smoked(m) -> bool:
@@ -198,22 +205,30 @@ func _may(q: Dictionary, i: int, c: Dictionary) -> bool:
 	return true
 
 
+const ON_IT := ["cull", "bleedmore", "bleedall", "slowlonger", "slowend", "frozenlonger", "again", "after", "bolts", "freeze", "stagger", "knock", "bind", "slow", "chill", "still", "hex", "burn", "dose", "smoke"]
 func run(ev: String, i: int, c: Dictionary) -> void:
 	if busy > 0 or not has_ev(ev):
 		return
+	var fallen: bool = ev == "hit" and c["m"].dead
 	for k in ([i] if i >= 0 else [0, 1, 2]):
 		for q in sets[k].get(ev, []):
+			if fallen and ON_IT.has(q["do"]) and not q.has("to"):
+				continue
 			if holds(q, k, c) and _may(q, k, c):
 				var n := amount(q, k, c)
 				if n > 0.0 or q["do"] == "pool":
 					_did(q)
-					busy += 1
-					_now = q
-					if watch != null:
-						watch.call(q, func() -> void: act(q, k, c, n))
-					else:
-						act(q, k, c, n)
-					busy -= 1
+					_do(q, k, c, n)
+
+
+func _do(q: Dictionary, i: int, c: Dictionary, n: float) -> void:
+	busy += 1
+	_now = q
+	if watch != null:
+		watch.call(q, func() -> void: act(q, i, c, n))
+	else:
+		act(q, i, c, n)
+	busy -= 1
 
 
 ## The sum of what the rules of `ev` add (damage, chance, a stat).
@@ -274,11 +289,16 @@ func later(t: float, fn: Callable) -> void:
 		busy -= 1)
 
 
-func dose(m, i: int, n: int) -> void:
+## (`over`: FESTERING's, which may stand above the most doses there are, ten in all)
+func dose(m, i: int, n: int, over := false) -> void:
 	var r: Dictionary = hero.loadout.r(i)
 	var share: float = float(r["poison"]) if float(r["poison"]) > 0.0 else 0.15
 	for k in n:
+		var was: int = m.poison_n if m.poison_t > 0.0 else 0
 		m.dose(hero.avg_hit(i, share), -1.0)
+		if over and m.poison_n == was and was < 10:
+			m.poison_dps += m.poison_dps / was
+			m.poison_n += 1
 
 
 func burn(m, i: int, secs: float) -> void:
@@ -404,7 +424,7 @@ func act(q: Dictionary, i: int, c: Dictionary, n: float) -> void:
 				burn(o, i, n)
 		"dose":
 			for o in whom(q, c):
-				dose(o, i, int(n) - (1 if q.get("total", false) and float(r["poison"]) > 0.0 else 0))
+				dose(o, i, int(n) - (1 if q.get("total", false) and float(r["poison"]) > 0.0 else 0), q.get("over", false))
 		"shock":
 			for o in (foes(at, float(q["r"]), int(n), [m]) if q.has("r") else whom(q, c)):
 				shock(o, i)
@@ -608,6 +628,8 @@ func live(i: int, u: Dictionary) -> void:
 ## A use begun (hero_words.gd cast), `u` its record.
 func cast(i: int, u: Dictionary) -> void:
 	u["told"] = {}
+	if i == 2:
+		_big_n += 1
 	u["last"] = last(i)
 	u["by"] = hurt_by.get(i, {})
 	hurt_by[i] = {}
@@ -633,7 +655,7 @@ func more_all(m) -> float:
 func sure(m, i: int, u: Dictionary) -> bool:
 	if busy > 0 or not has_ev("crit") and not has_ev("critc"):
 		return false
-	var c := {"m": m, "u": u, "first": not m.has_meta("hm_met"), "nth": int((u.get("n_on", {}) as Dictionary).get(m.get_instance_id(), 0)) + 1}
+	var c := {"m": m, "u": u, "first": not m.has_meta("hm_met"), "nth": (int(m.get_meta("hm_row", 0)) if hw.clock - float(m.get_meta("hm_row_t", -9.0)) < 1.0 else 0) + 1}
 	return sum("crit", "crit", i, c) > 0.0 or randf() < sum("critc", "crit", i, c)
 
 
@@ -647,20 +669,23 @@ func struck(m, i: int, dmg: float, frac: float, quiet: bool, was_frozen: bool) -
 	streak["n"] = int(streak["n"]) + 1
 	streak["t"] = hw.clock
 	var u: Dictionary = hw._use(i)
-	if not u.is_empty():
-		if not u.has("n_on"):
-			u["n_on"] = {}
-		u["n_on"][id] = int(u["n_on"].get(id, 0)) + 1
+	# (MATCHED: how many blows have followed one on the other)
+	m.set_meta("hm_row", (int(m.get_meta("hm_row", 0)) if hw.clock - float(m.get_meta("hm_row_t", -9.0)) < 1.0 else 0) + 1)
+	m.set_meta("hm_row_t", hw.clock)
 	var first: bool = not m.has_meta("hm_met")
 	m.set_meta("hm_met", true)
 	var nth: int = int(m.get_meta("hm_n", 0)) + 1
 	m.set_meta("hm_n", nth)
-	if not m.dead:
+	# (a killing blow too does what is for him, for the floor and for the others; what is for the one struck finds him dead: ON_IT, `whom`, `strike`)
+	if true:
 		run("hit", i, {"m": m, "u": u, "at": m.world, "dmg": dmg, "frac": frac, "first": first, "nth": nth, "frozen": was_frozen, "quiet": quiet})
 
 
 func killed(m, i: int) -> void:
 	killed_at = hw.clock
+	# (what it had is over once it lies: GRISLY asks a moment later)
+	if m.bleed_t > 0.0:
+		m.set_meta("hm_bled", true)
 	if i >= 0 and i <= 2:
 		run("kill", i, {"m": m, "u": hw._use(i), "at": m.world})
 
@@ -678,6 +703,8 @@ func boom_r(m, i: int, r: float) -> float:
 		for q in sets[i].get("kill", []) + sets[i].get("die", []):
 			if q["do"] == "boom" and holds(q, i, {"m": m, "u": hw._use(i)}):
 				r = maxf(r, float(q["n"]))
+				_did(q)
+				did["%s boom grown" % q["id"]] = 1
 	return r
 
 
@@ -686,7 +713,7 @@ func boomed(who: Array, i: int) -> void:
 		if is_instance_valid(o) and not o.dead:
 			for q in sets[i].get("boomed", []):
 				_did(q)
-				act(q, i, {"m": o, "at": o.world}, float(q["n"]))
+				_do(q, i, {"m": o, "at": o.world}, float(q["n"]))
 
 
 func blow(src, dmg: float) -> void:

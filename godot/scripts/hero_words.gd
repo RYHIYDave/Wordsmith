@@ -183,6 +183,9 @@ func step(dt: float) -> void:
 			if float(_r(i).get(k, 0.0)) > 0.0:
 				has[k] = true
 	near_stay = melds.count("near_stay", -1, 0.0)
+	# (STEADFAST: who is near is looked at all the time, so that whoever leaves is known to have been)
+	if near_stay > 0.0:
+		near()
 	if has.has("lurk") or melds.any:
 		walks = hero.world.distance_to(_stood) > 0.01
 		_stood = hero.world

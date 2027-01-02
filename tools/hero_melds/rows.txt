@@ -6,7 +6,7 @@ Pent-Up | of Pent-Up Force | hit full every=use: knock 2 to=round r=2
 Banked | of Banked Fire | live: burn_t wait=1,6 | b: live: zone_dur wait=1,6 | bt: Each second waited makes the Burning Ground last 1 second longer, up to 6 seconds.
 Glazing | of Glazing | hit wait=3 every=foe: freeze
 Brewing | of Brewing Storms | hit every=use: shock wait=1,6 r=5
-Festering | of Festering | hit every=foe: dose wait=1,6
+Festering | of Festering | hit every=foe: dose wait=1,6 over
 Short-Wicked | of the Short Wick | kill full: boom 4
 Parched | of Thirst | hit every=use: heal wait=.01,.06
 Twofold | of the Twofold | hit full every=foe: again 2
@@ -100,7 +100,7 @@ Coursing | of Coursing | stat hindnear=8: walk .3
 Tormenting | of Torment | hit: slowlonger 1
 Heartless | of the Heartless | more slowed: more 1 ; hit slowed: slowend
 Sprawling | of Sprawling | hit: slow .3 secs=2
-Preying | of Preying | count: copies_hind=1 ; more copy hind: more .5 | bt: Shards deal 50% more damage to slowed or held enemies.
+Preying | of Preying | count: copies_hind=1 ; more copy hind: more .5 | b: more copy hind: more .5 | bt: Shards deal 50% more damage to slowed or held enemies.
 Accursed | of the Accursed | foes hexed: slow .25 secs=.6 | bt: An enemy in the Hex Circle is also slowed by 25%.
 Numbing | of Numbness | critc still: crit .2
 Pillory | of the Pillory | all bound: more .25
@@ -146,7 +146,7 @@ Profane | of the Profane | POOL ; die inpool: boom 2.5
 Sanguine | of the Sanguine | POOL ; inpool every=1: heal .01
 Two-Horned | of the Two Horns | POOL=.15 ; count: pool_n=2 | ft: The attack leaves 2 pools of blood for 4 seconds, 2m apart. Enemies in a pool take 15% more damage.
 Ritual | of the Ritual | POOL ; critc inpool: crit .2
-Desecrating | of Desecration | POOL ; enter: stagger .5
+Desecrating | of Desecration | POOL ; enter: stagger .5 | b: enter: stagger 1 | bt: An enemy stepping into the pool of blood is Staggered for 1 second.
 Possessed | of the Possessed | use: frenzy 1
 Debt-Bound | of Blood Debt | cost: barrierof 2
 Quicksand | of Quicksand | POOL ; pool every=1: pullto 1
@@ -177,7 +177,7 @@ Knockout | of the Knockout | hit last every=foe: knock 2, stagger 1
 Crazed | of the Crazed | hit last every=use: buff haste .1 secs=4 cap=.3
 Triumphant | of Triumph | hit last every=use: barrier .05
 Roping | of Roping | hit last every=use: pull 4 to=round r=4
-Nonstop | of the Nonstop | count: pause=3
+Nonstop | of the Nonstop | count: pause=3 ; hit last every=use: buff walk .2 secs=3 | ft: Your combo goes on after a pause of up to 3 seconds. The last hit of your combo gives you 20% movement speed for 3 seconds. | bt: Your combo goes on after a pause of up to 3 seconds. The last hit of your combo gives you 20% movement speed for 3 seconds.
 Long-Winded | of the Long Wind | hit last every=foe: after 2 share=.4
 Abrupt | of the Abrupt | count: shorter=1
 Grandiose | of Grandeur | hit last every=use: splash 1 r=3
