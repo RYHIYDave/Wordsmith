@@ -322,16 +322,17 @@ const FLOP: CfMove = {
 
 // ---------------------------------------------------------------------------------------------
 // BROADSIDE. He loads: the butt stamped down, a ball in, and all of him on the rammer. Then the iron at his hip, his legs wide, HE DIGS IN and leans on it; and it ploughs him backwards.
-const POST: Pose = { ...GF(21, -1.5, 9.2, 0, 87, 0), gs: 1 };
+/** (the barrel stands on its butt between his boots and leans away from him, so that both hands work on the rammer before his breast and never before his face, from any side) */
+const POST: Pose = { ...GF(2, -1.5, 9.2, 0, 57, 0), gs: 1 };
 const OVER_GUN: Pose = { ...POST, l: 'gun', lu: 30, lv: 7.4, ...L(10, 5, 0, 0, 30, 34), ...R(-5, -5, 0, 0, -36, -38), yaw: 0, twist: 0, faceTurn: 0 };
 /** On the rammer: how deep its head is, and he with it. */
-const down = (dd: number, pz: number, more: Pose = {}): Pose => ({ ...OVER_GUN, px: -1, pz, pitch: 12, bend: 20, faceUp: -8, d: 1, dd, l: 'rod', r: 'rod', rh: 19, ...more });
-const upOn = (dd: number, more: Pose = {}): Pose => ({ ...OVER_GUN, ...L(10, 4, 0, 22, 26, 32), ...R(-5, -4, 0, 26, -32, -34), px: 4, pz: -1, pitch: 0, bend: -2, faceUp: 8, d: 1, dd, l: 'rod', r: 'rod', rh: 13, ...more });
+const down = (dd: number, pz: number, more: Pose = {}): Pose => ({ ...OVER_GUN, px: -1, pz, pitch: 10, bend: 14, faceUp: 2, d: 1, dd, l: 'rod', r: 'rod', rh: 23, ...more });
+const upOn = (dd: number, more: Pose = {}): Pose => ({ ...OVER_GUN, ...L(10, 4, 0, 22, 26, 32), ...R(-5, -4, 0, 26, -32, -34), px: 4, pz: -1, pitch: 0, bend: -2, faceUp: 8, d: 1, dd, l: 'rod', r: 'rod', rh: 16, ...more });
 const BIG_IN: CfMove = {
   name: 'big_in', n: 24, hit: 6, keys: [
     ah(0),
     at(3.4, { ...L(9, 4, 0, 12, 24, 28), ...R(-7, -4, 0, 12, -32, -32), px: -2, pz: 0, yaw: -10, twist: -8, pitch: -8, bend: -8, faceUp: 4, ...G(6, -14, 0, 20, 66, 0), ou: 18, em: 0.4 }),
-    at(7, { ...OVER_GUN, px: 0, pz: -10, pitch: 11, bend: 16, faceUp: -2, em: 0.4 }, { r: 'gun', l: 'gun', ru: 26, rv: -7.4, rw: 0 }),
+    at(7, { ...OVER_GUN, px: 0, pz: -10, pitch: 11, bend: 16, faceUp: -2, em: 0.4 }, { r: 'gun', l: 'gun', lu: 31, ru: 24, rv: -7.4, rw: 0 }),
     // (the ball has gone in with the stamp; both fists on the rammer, and up he goes on his toes behind it)
     at(13.4, { ...upOn(3), px: 2, pz: -3, pitch: 2, bend: 5, faceUp: -2, em: 0.45 }),
     at(17.8, upOn(1, { em: 0.45 })), at(20.4, down(15, -7, { em: 0.5 })), at(21.4, down(15.5, -8, { em: 0.5 })), at(24, down(15, -6.5, { em: 0.45 })),
@@ -341,7 +342,7 @@ const ram = (name: string, wild: number, em: number): CfMove => ({
   name, n: 24, hit: 18, loop: true, keys: [
     at(0, down(15, -6.5, { em })), at(5, down(14, -5.5, { em: em + 0.05, bend: 14, faceUp: 4, faceTurn: 10 })),
     at(10, upOn(6 - wild * 3, { em })), at(14, upOn(2, { em: em + 0.05 }), wild > 0.5 ? { pz: 0.6, px: 5, pitch: -3, bend: -6, faceUp: 14 } : { pz: 0, px: 4 }),
-    at(18, down(16 + wild, -8 - wild * 2, { em: em + 0.2, bend: 22 + wild * 3 })), at(20, down(16 + wild, -9 - wild * 2, { em: em + 0.15, bend: 24 + wild * 3 })), at(24, down(15, -6.5, { em })),
+    at(18, down(16 + wild, -10 - wild * 2, { em: em + 0.2, bend: 16 + wild })), at(20, down(16 + wild, -11.5 - wild * 2, { em: em + 0.15, bend: 18 + wild })), at(24, down(15, -6.5, { em })),
   ],
 });
 const BIG_1 = ram('big_1', 0, 0.5), BIG_2 = ram('big_2', 1, 0.7);
@@ -362,11 +363,11 @@ const BIG_GO: CfMove = { name: 'big_go', n: 20, hit: 3, swings: true, keys: [
 ] };
 /** THE LAST STEP'S: it almost takes him off his feet: the gun stands on end, both heels dug in ahead of him, he hangs far back against it, his left arm flung out low, clutching at the air; then a boot comes down behind, WHAM, and he has
  * caught it. */
-const FLUNG: Pose = { ...L(13, 7, 0, -30, 18, 26), ...R(8, -9, 0, -28, -34, -38), px: -13, pz: -14, yaw: -30, twist: -20, pitch: -36, bend: -8, side: 8, faceTurn: 0, faceUp: 22, ...G(2, -21, -8, -52, 50, 0), ...lh(-6, 25, -13, [0, 0, -1]), em: 0.6 };
+const FLUNG: Pose = { ...L(13, 7, 0, -30, 18, 26), ...R(8, -9, 0, -28, -34, -38), px: -13, pz: -14, yaw: -30, twist: -20, pitch: -36, bend: -8, side: 8, faceTurn: 0, faceUp: 22, ...G(2, -21, -8, -52, 50, 0), ...lh(13, 25, -8, [0, 0, -1]), em: 0.6 };
 const BIG_GO_3: CfMove = { name: 'big_go_3', n: 30, hit: 3, swings: true, keys: [
   at(0, DUG), at(2, DUG, { px: 7, pz: -20, pitch: 24, bend: 14 }), at(3, DUG, { px: 9, pz: -17, pitch: 12, ...G(4, -19, -12, 0, 16, 0) }),
   at(4, { ...L(29, 5, 2, -20, 18, 26), ...R(-12, -7, 0, -8, -44, -40), px: -7, pz: -11, yaw: -34, twist: -22, pitch: -14, bend: -2, faceTurn: 0, faceUp: 14, ...G(-6, -19, -10, -22, 30, 0), ...lh(17, 4, -5), shut: 1, em: 0.8 }),
-  at(6.8, FLUNG, { pz: -11, ...lh(8, 24, -7) }), at(11.5, FLUNG, { pitch: -42, pz: -16, px: -14, ...lh(-9, 25, -11, [0, 0, -1]) }), at(15, FLUNG, { ...L(14, 7, 5, -16, 18, 26), pitch: -20, bend: 0, pz: -14, ...lh(3, 26, -10, [0, 0, -1]) }),
+  at(6.8, FLUNG, { pz: -11, ...lh(17, 21, -3) }), at(11.5, FLUNG, { pitch: -42, pz: -16, px: -14, ...lh(13, 26, -3, [0, 0, -1]) }), at(15, FLUNG, { ...L(14, 7, 5, -16, 18, 26), pitch: -20, bend: 0, pz: -14, ...lh(16, 23, -9, [0, 0, -1]) }),
   at(20.4, { ...L(22, 5, 0, 0, 20, 28), ...R(-4, -8, 0, 0, -44, -42), px: 4, pz: -17, yaw: -28, twist: -18, pitch: 14, bend: 22, faceTurn: 0, faceUp: 0, ...G(-4, -18, -11, 3, 12, 0), ...lh(16, 20, -10, [0, 0, -1]) }),
   at(24.5, { ...L(18, 5, 0, 0, 20, 28), ...R(-12, -7, 2, 0, -46, -42), px: 0, pz: -12, yaw: -30, twist: -22, pitch: 4, bend: 10, faceTurn: 0, ...G(-5, -18, -13, 3, 8, 0) }),
   at(30, { ...L(15, 4, 0, 0, 22, 30), ...R(-15, -5, 0, 0, -48, -44), px: -4, pz: -10, yaw: -30, twist: -24, pitch: 0, bend: 6, faceTurn: 0, faceUp: 4, ...G(-5, -18, -13, 3, 8, 0) }),
@@ -415,8 +416,8 @@ const FALL: CfMove = { name: 'fall', n: 60, ground: 'up', keys: [
   ah(0), at(3, { ...L(10, 4, 0, -8, 24, 28), ...R(-16, -4, 0, 0, -44, -40), px: -11, pz: -5, yaw: -22, twist: -28, pitch: -14, bend: -8, faceUp: 20, ...G(-3, -17, -11, 2, 14, 0), shut: 1 }),
   at(9, { ...L(12, 4, 0, 0, 24, 28), ...R(-12, -4, 0, 0, -42, -40), px: 0, pz: -9, yaw: -22, twist: -24, pitch: 10, bend: 16, faceUp: -14, ...G(-2, -17, -14, 4, -8, 0), em: 0.2 }),
   at(15, { ...L(10, 4, 0, 0, 24, 28), ...R(-14, -4, 0, 50, -24, -26), rkUp: -50, px: -2, pz: -17, yaw: -18, twist: -18, pitch: 6, bend: 14, faceUp: -16, ...G(0, -17, -13, 6, -14, 0), em: 0.1 }),
-  at(20, KNEES, { ...G(2, -17, -14, 8, -12, 0), faceUp: -10 }), at(22, KNEES, { pz: -20, bend: 16, ...G(3, -17, -14, 8, -16, 0), faceUp: -18 }),
-  at(29, KNEES, { pitch: -6, bend: -2, faceUp: 20, shut: 1, ...G(4, -17, -14, 8, -14, 0), em: 0 }),
+  at(20, KNEES, { ...lh(12, 20, -15), ...G(2, -17, -14, 8, -12, 0), faceUp: -10 }), at(22, KNEES, { ...lh(13, 19, -16), pz: -20, bend: 16, ...G(3, -17, -14, 8, -16, 0), faceUp: -18 }),
+  at(29, KNEES, { pitch: -6, bend: -2, faceUp: 20, shut: 1, ...lh(7, 23, -14), ...G(4, -17, -14, 8, -14, 0), em: 0 }),
   at(33, KNEES, { px: 4, pz: -15, pitch: 40, bend: 6, faceUp: -6, shut: 1, ...G(10, -17, -4, 4, -24, 0), ...lh(10, 20, 4, [0, 0, -1]), em: 0 }),
   { f: 36, p: FLAT(11, { ...GF(24, -27, 12, -10, 4, 0) }) }, { f: 37.6, p: FLAT(10, {}) }, { f: 40, p: FLAT(12, { faceUp: -6 }) }, { f: 43, p: FLAT(10.4, {}) }, { f: 60, p: FLAT(10.4, {}) },
 ] };
