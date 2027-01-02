@@ -3318,6 +3318,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_heroes.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (“reduce all cooldowns”, of all twelve: check_cool_by.gd)
+	if _arg("only") == "coolby":
+		await load("res://scripts/check_cool_by.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE HIGH CITY'S SEVEN LAST WORDS: check_lastwords.gd)
 	if _arg("only") == "lastwords":
 		await load("res://scripts/check_lastwords.gd").new().run(self, hero, dir)
