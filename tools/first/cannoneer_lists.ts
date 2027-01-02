@@ -47,7 +47,7 @@ const lists: Record<string, FirstList> = {};
 const LEFT = ['frontL', 'sideL', 'backL'], RIGHT = ['front', 'back', 'toward', 'away', 'side'];
 const HALVED = ['stand2'];
 /** What the game gives less time than it is painted in: as many pictures as there is time for, evenly out of it (so none is skipped, and none shown twice). */
-const SHORT: Record<string, number> = { hold_boot: 1.2, big_in: 1.5, big_1: 4 / 3, big_2: 4 / 3 };
+const SHORT: Record<string, number> = { big_in: 1.5, big_1: 4 / 3, big_2: 4 / 3 };
 for (const k of DRAFT ? [0] : [0, 1, 2, 3]) {
   const nm = (n: string): string => (k ? `${n}+${k}` : n);
   lists[nm('stand')] = list(CF_MOVES.stand, 1, k);

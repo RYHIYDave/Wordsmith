@@ -26,6 +26,19 @@ func large() -> bool:
 	return h.first != null and h.first.has_method("told") and h.first.lists.has("tap1")
 
 
+## THE BARREL IS DOWN WHEN ONE SEES IT DOWN: drawn new he lifts it, hugs it and sets it at his feet, nine pictures (today's 0.24 seconds are a slap on its lid). Ring, fuse and balls go by the same moment.
+const SETS_DOWN := 0.295
+var _barrel_def := {}
+
+func _def(i: int) -> Dictionary:
+	var d := super(i)
+	if i != 1 or str(d.get("id", "")) != "cnkeg" or not large():
+		return d
+	if _barrel_def.get("of") == null or not is_same(_barrel_def["of"], d):
+		_barrel_def = {"of": d, "def": d.merged({"windup": SETS_DOWN}, true)}
+	return _barrel_def["def"]
+
+
 ## CANNONBALL IS A COMBO OF TWO, drawn new (his pick, 30 December 2026), the second the greater; else three, as it was.
 func chain() -> int:
 	return 2 if large() else 3
@@ -235,12 +248,8 @@ func lay(at: Vector2, frac: float) -> void:
 	while kegs.size() > int(more_charges()[1]) * int(h.loadout.r(1)["count"]):
 		_boom(kegs.pop_front())
 	laid += 1
-	var late: float = h.first.thumps() if large() else 0.0
-	if late > 0.02:
-		# (DRAWN NEW: heard and seen as it leaves his arms: first/cannoneer.gd)
-		h.get_tree().create_timer(late).timeout.connect(_thump.bind(at))
-	else:
-		_thump(at)
+	snd("cn_keg_down", "trapSet", 0.0)
+	_say({"t": "cnKeg", "x": at.x, "y": at.y})
 
 
 func _thump(at: Vector2) -> void:
