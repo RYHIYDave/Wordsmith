@@ -33,6 +33,12 @@ func begun() -> void:
 
 # --- which of his lists ---
 
+## (his gun's colours before the picture, so that none is shown in the last one's)
+func pic(a, side: int, list: int, i: int) -> Dictionary:
+	_gun()
+	return super(a, side, list, i)
+
+
 func name_of(a, list: int) -> String:
 	var what := super(a, list)
 	var was: String = now.get("name", "")
@@ -203,7 +209,6 @@ var _kegs: Array = []
 
 func with(f: Dictionary, side: int, dt: float) -> void:
 	super(f, side, dt)
-	_gun()
 	_rocked(dt)
 	_ploughs(dt)
 	while _kegs.size() < 3:

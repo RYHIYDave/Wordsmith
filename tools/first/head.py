@@ -8,7 +8,7 @@ from PIL import Image
 G = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "godot", "assets")
 who = sys.argv[1]
 # (looked at and found good: the middle of his head, the topmost row)
-AT = {"spellslinger": (20, 2), "warrior": (27, 3), "ranger": (47, 18), "cannoneer": (54, 13)}
+AT = {"mage": (38, 7), "spellslinger": (20, 2), "warrior": (27, 3), "ranger": (47, 18), "cannoneer": (54, 13)}
 d = json.load(open("%s/first/%s/%s.json" % (G, who, who)))
 n = d["lists"][sys.argv[4] if len(sys.argv) > 4 else "town_stand"]["at"][0][0]
 s, x, y, w, h = d["frames"][n * 7:n * 7 + 5]
