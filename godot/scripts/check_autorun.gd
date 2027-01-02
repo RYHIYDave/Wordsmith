@@ -483,6 +483,7 @@ func _play(f: int, life_k: float) -> Dictionary:
 					print("AUTORUN   (as he strikes in vain: the ground under him walkable %s, room for him %s, a shot's way there %s, held %.1f, rooted %.1f, life %.0f)" % [M.map.walkable(floori(h.world.x), floori(h.world.y)), M.map.fits(h.world.x, h.world.y, h.RADIUS), h.shot_clear(h.world.x, h.world.y), h.held, h.root_t, h.life])
 					if vain <= 3:
 						M._snap(dir + "/vain_%s_f%d_%d.png" % [h.cls, f, vain])
+					print("AUTORUN   (and the one he strikes at: the ground under it walkable %s, a shot's way there %s, %.2f off, it can be struck %s)" % [M.map.walkable(floori(target.world.x), floori(target.world.y)), h.shot_clear(target.world.x, target.world.y), h.world.distance_to(target.world), M._monsters.strike_target(h.world, h.face, 2.0) != null])
 					print("AUTORUN   struck in vain on floor %d at %s at %s at %s (%.1f of %.1f), %s%s%s" % [f, h.world, target.def.get("name", "?") if target.get("def") is Dictionary else "?", target.world, target.life, target.max_life,
 						target.state, ", he waits" if target.waits else "", ", shut in" if M._monsters.shut_in(target) else ""])
 					# (twice in vain at the same one: let be for good)

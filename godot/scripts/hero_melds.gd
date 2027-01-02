@@ -22,6 +22,19 @@ static func T() -> Dictionary:
 	return _t
 
 
+## THE SWITCH OFF: whether `w` is one of these, held back. Their names alone are kept for it, not the table (4 MB in hand).
+static var _asleep := {}
+
+
+static func asleep(w: String) -> bool:
+	if on() or not FileAccess.file_exists(FILE):
+		return false
+	if _asleep.is_empty():
+		for id in JSON.parse_string(FileAccess.get_file_as_string(FILE))["order"]:
+			_asleep[id] = true
+	return _asleep.has(w)
+
+
 static func is_meld(w) -> bool:
 	return on() and w is String and T()["words"].has(w)
 

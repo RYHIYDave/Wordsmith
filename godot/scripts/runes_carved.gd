@@ -117,13 +117,20 @@ static func stones(tex: Texture2D, put: Callable) -> Texture2D:
 		if i.is_compressed():
 			i.decompress()
 		i.convert(Image.FORMAT_RGBA8)
+	# (the last rows are all melds of the six words: with these held back they are not laid at all)
+	var at: Dictionary = _table()["small"]
+	var rows := 0
+	for w in at:
+		if not HeroMelds.asleep(w):
+			rows = maxi(rows, int(at[w][1]) + 1)
+	if rows * 25 < add.get_height():
+		add = add.get_region(Rect2i(0, 0, add.get_width(), rows * 25))
 	var y0 := src.get_height() + 1
 	var img := Image.create(maxi(src.get_width(), add.get_width()), y0 + add.get_height(), false, Image.FORMAT_RGBA8)
 	img.blit_rect(src, Rect2i(Vector2i.ZERO, src.get_size()), Vector2i.ZERO)
 	img.blit_rect(add, Rect2i(Vector2i.ZERO, add.get_size()), Vector2i(0, y0))
-	var at: Dictionary = _table()["small"]
 	for w in at:
-		if (ClassWords.T()["words"].has(w) and not ClassWords.on()) or (ClassMelds.T()["words"].has(w) and not ClassMelds.on()) or not HeroMelds.on() and HeroMelds.T()["words"].has(w):
+		if (ClassWords.T()["words"].has(w) and not ClassWords.on()) or (ClassMelds.T()["words"].has(w) and not ClassMelds.on()) or HeroMelds.asleep(w):
 			continue
 		put.call(w, Rect2(float(at[w][0]) * 25.0, float(at[w][1]) * 25.0 + y0, 24.0, 24.0))
 	return ImageTexture.create_from_image(img)
