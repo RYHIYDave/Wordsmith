@@ -64,6 +64,23 @@ func _rips(way: Vector2, secs: float) -> void:
 	h.touch_aim = {}
 
 
+## Hellgate, laid under those who stand `far` tiles off.
+func _gate(way: Vector2, far: float, held_: float, after: float) -> void:
+	h.mana = h.max_mana
+	h.kit.cd[2] = 0.0
+	h.kit.charges[2] = maxi(1, h.kit.max_charges[2])
+	h.auto_attack = false
+	h._turn(way)
+	h.aim_hold.start(way, "test", far)
+	await _play(held_, func(_t: float) -> void:
+		_clear()
+		h.auto_dir = Vector2.ZERO
+		if h.big.held():
+			h.aim_hold.aim(way))
+	h.aim_hold.let_go()
+	await _go(after)
+
+
 func _alight() -> void:
 	for m in _up():
 		h.kit._light(m)
@@ -116,7 +133,7 @@ func _three(small: Array, large: String, room_: Vector2, _taps: int, black: Colo
 		said.call("hellgate")
 		for a in [-0.9, 0.3, 1.2]:
 			_put(s, left, 4.1, a, 0.9, 0.0)
-		await _storms(left, 2.5, 1.7)
+		await _gate(left, 4.1, 2.5, 1.7)
 		said.call("roll")
 		h.auto_roll = h.world + right * 2.0
 		await _play(0.5, func(_t: float) -> void: _clear())

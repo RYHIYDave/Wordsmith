@@ -5,7 +5,7 @@
 //   RIP     Damnation, under one who burns: four hooked tongues of fire torn up out of the floor as by a claw from below, off the floor and gone
 import type { Drawn } from '../dev/sculpt';
 import type { V3 } from './skeleton';
-import { CRACK_INK, crackTone } from './demon_beast_floor';
+import { crackEdge, splinter } from './demon_beast_floor';
 import { crackAt } from './demon_beast';
 import { stage } from './skin';
 
@@ -71,22 +71,101 @@ export function trail(list: string, f: number, him: Drawn, size: { w: number; h:
   return out;
 }
 
-/** THE OPEN FLOOR in picture `f` of his list (`list`: his own name for it), seen as his side `turn` is. */
+/** THE OPEN FLOOR in picture `f` of his list (`list`: his own name for it), seen as his side `turn` is: a long torn tear, black and deep; his fire only far down in it and here and there along its broken edge; slabs of
+ *  the floor stood up at its rim. Behind him it shuts in five pictures: the edges grind together, a glowing seam, gone. */
 export const CRACK_PIC = { w: 430, h: 300, ax: 215, ay: 150 };
-export function crackPic(list: string, f: number, turn: number): Pic {
-  const out = blank(CRACK_PIC.w, CRACK_PIC.h, CRACK_PIC.ax, CRACK_PIC.ay), c = crackAt(list, f), A = turn * D, st = stage('front', 0, 0);
-  if (c.open < 0.01) return out;
-  const on = (x: number, y: number): readonly number[] => st.at([x * Math.cos(A) - y * Math.sin(A), x * Math.sin(A) + y * Math.cos(A), 0]), o = on(0, 0), ux = on(100, 0).map((v, i) => (v - o[i]) / 100), uy = on(0, 100).map((v, i) => (v - o[i]) / 100), det = ux[0] * uy[1] - uy[0] * ux[1];
+const between = (ks: readonly (readonly [number, number])[], f: number): number => { if (f <= ks[0][0]) return ks[0][1]; for (let i = 1; i < ks.length; i++) if (f <= ks[i][0]) return ks[i - 1][1] + (ks[i][1] - ks[i - 1][1]) * ((f - ks[i - 1][0]) / (ks[i][0] - ks[i - 1][0])); return ks[ks.length - 1][1]; };
+const openAt = (list: string, f: number): number => (list === 'big_go' && f > 11 ? between([[11, 0.86], [12.4, 0.8], [15, 0.3]], f) : list === 'big_end' ? between([[0, 0.2], [1, 0.1], [2, 0.05], [4, 0.03], [5, 0]], f) : crackAt(list, f).open);
+export function crackPic(list: string, f: number, turn: number): Pic { return tear(openAt(list, f), 1, f, turn); }
+/** THE SIGN where he will come up: the same tear, opening a piece wider at every step: 6 pictures to get there, 12 that go round, for none, one, two and three steps. */
+export const SIGN = { grow: 6, loop: 12, large: [0.3, 0.4, 0.58, 0.78], open: [0.3, 0.42, 0.55, 0.68] };
+export function signPic(i: number, turn: number): Pic {
+  const s = Math.floor(i / (SIGN.grow + SIGN.loop)), q = i % (SIGN.grow + SIGN.loop), k = q < SIGN.grow ? smooth((q + 1) / SIGN.grow) : 1, beat = q < SIGN.grow ? 0 : 0.04 * Math.sin(((q - SIGN.grow) / SIGN.loop) * 6.283);
+  const was = s ? [SIGN.large[s - 1], SIGN.open[s - 1]] : [0.2, 0.02];
+  return tear(was[1] + (SIGN.open[s] - was[1]) * k + beat, was[0] + (SIGN.large[s] - was[0]) * k, q < SIGN.grow ? q : q - SIGN.grow, turn, SIGN.loop);
+}
+function tear(open: number, size: number, f: number, turn: number, round = 16): Pic {
+  const out = blank(CRACK_PIC.w, CRACK_PIC.h, CRACK_PIC.ax, CRACK_PIC.ay), A = turn * D, st = stage('front', 0, 0);
+  if (open < 0.01) return out;
+  const on = (x: number, y: number, z = 0): readonly number[] => st.at([x * Math.cos(A) - y * Math.sin(A), x * Math.sin(A) + y * Math.cos(A), z]), o = on(0, 0), ux = on(100, 0).map((v, i) => (v - o[i]) / 100), uy = on(0, 100).map((v, i) => (v - o[i]) / 100), det = ux[0] * uy[1] - uy[0] * ux[1];
   const floorAt = (sx: number, sy: number): [number, number] => [(sx * uy[1] - sy * uy[0]) / det, (sy * ux[0] - sx * ux[1]) / det], a1 = floorAt(0, -10), al = Math.hypot(...a1), away: [number, number] = [a1[0] / al, a1[1] / al];
-  const tones = new Int8Array(out.w * out.h).fill(-1);
-  for (let y = 1; y < out.h - 1; y++) for (let x = 1; x < out.w - 1; x++) { const [fx, fy] = floorAt(x - out.ax, y - out.ay); if (Math.abs(fx) < 130 && Math.abs(fy) < 160) { const t = crackTone(fx, fy, c.open, away, (f % 16) / 30); tones[y * out.w + x] = t; if (t >= 0) dot(out, x, y, CRACK_INK[t] as unknown as Ink); } }
-  // (its broken lip: the stone's edge catches the light on the side away from the eye, and is dark on the near one)
-  if (c.open > 0.2) for (let y = 2; y < out.h - 2; y++) for (let x = 1; x < out.w - 1; x++) { const k = y * out.w + x; if (tones[k] >= 0) continue; if (tones[k + out.w] >= 0 && tones[k + out.w] < 4) dot(out, x, y, ROCK[0]); else if (tones[k - out.w] >= 0) dot(out, x, y, ROCK[3]); }
+  // (each lick lives its own short while, and the round closes)
+  const lick = (n: number): number => { const at = (f / round + hash(n * 3 + 1)) % 1; return Math.sin(Math.PI * at) * (0.35 + 0.65 * hash(n * 7 + 2)); };
+  for (let y = 1; y < out.h - 1; y++) for (let x = 1; x < out.w - 1; x++) {
+    const [gx, gy] = floorAt(x - out.ax, y - out.ay), fx = gx / size, fy = gy / size;
+    if (Math.abs(fx) > 130 || Math.abs(fy) > 160) continue;
+    const e = crackEdge(fx, fy, open) * size;
+    if (e > 0) { const sp = splinter(fx, fy, open) * size; if (sp < 0) dot(out, x, y, sp < -0.7 && hash(Math.floor(fy / 9) + 5) > 0.45 ? FIRE[2] : ROCK[3]); continue; }
+    let h = 0;
+    while (h < 110 && crackEdge(fx + (away[0] * h) / size, fy + (away[1] * h) / size, open) < 0) h += 1.5;
+    const deep = h * 0.577, glow = noise(fy / 7 + 50, fx / 15, 3);
+    if (open < 0.13) { dot(out, x, y, e < -0.6 || open < 0.07 ? FIRE[open < 0.07 ? 1 : 2] : FIRE[4]); continue; }
+    // (its broken lip, lit in pieces; the stone under it; then nothing; and far down the fire)
+    if (deep < 1.6) { dot(out, x, y, glow > 0.56 ? FIRE[1] : ROCK[1]); continue; }
+    if (deep < 6 + 4 * noise(x / 6, 2, 8)) { dot(out, x, y, glow > 0.6 && deep < 3 ? FIRE[3] : noise(x / 5, deep / 2, 9) > 0.5 ? ROCK[3] : [20, 20, 34]); continue; }
+    const cell = Math.floor((x + 3 * noise(y / 6, 1, 4)) / 8), u = ((x + 3 * noise(y / 6, 1, 4)) / 8 - cell) * 2 - 1, tall = 17 * lick(cell + 90) * (1 - u * u), k = deep - (33 - tall);
+    dot(out, x, y, k < 0 || hash(cell + 400) < 0.25 ? (k > -5 ? [12, 30, 46] : [9, 10, 20]) : k < 2 ? FIRE[4] : k < 6 ? FIRE[3] : k < 10 ? FIRE[2] : k < 14 ? FIRE[4] : k < 19 ? [12, 44, 62] : [9, 16, 28]);
+    if (e > -1.5 && glow < 0.42) dot(out, x, y, FIRE[3]);
+  }
+  // (the slabs at its rim, tilted up by what came through: the far ones show their broken face, the near ones their back)
+  if (open < 0.16) return out;
+  const up = Math.min(1, open), quad = (ps: readonly (readonly number[])[], c: Ink, edge?: Ink): void => {
+    const y0 = Math.floor(Math.min(...ps.map((p) => p[1]))), y1 = Math.ceil(Math.max(...ps.map((p) => p[1])));
+    for (let y = y0; y <= y1; y++) { let lo = 1e9, hi = -1e9; ps.forEach((p, i) => { const q = ps[(i + 1) % ps.length]; if (p[1] <= y !== q[1] <= y) { const x = p[0] + ((q[0] - p[0]) * (y - p[1])) / (q[1] - p[1]); lo = Math.min(lo, x); hi = Math.max(hi, x); } }); for (let x = Math.round(lo); x < Math.round(hi); x++) dot(out, out.ax + x, out.ay + y, edge && (x < lo + 1.5 || y === y0) ? edge : c); }
+  };
+  const slabs: { z: number; draw: () => void }[] = [];
+  for (let n = 0; n < 15; n++) {
+    const s = n % 2 ? 1 : -1, y = (-92 + (184 * (n + 0.5)) / 15 + 7 * (hash(n + 20) - 0.5)), long = 9 + 9 * hash(n + 30), wide = (9 + 9 * hash(n + 40)) * size;
+    if (hash(n + 50) < 0.2) continue;
+    let x = 6; for (let q = 0; q < 70 && crackEdge(x, y, open) < 0; q++) x += s;
+    const z = (7 + 11 * hash(n + 60)) * up * size, r = (v: number): number => (hash(n * 5 + v) - 0.5) * 7 * size, X = x * size, Y = y * size, L = long * size;
+    const a = on(X - s * 3 * size + r(1), Y - L + r(2), z), b = on(X - s * 3 * size + r(3), Y + L + r(4), z * 0.8), c = on(X + s * wide + r(5), Y + L * 0.8, 0), d = on(X + s * wide + r(6), Y - L * 0.8, 0), thick = 5 * size;
+    slabs.push({ z: (a[1] + b[1] + c[1] + d[1]) / 4, draw: () => {
+      const back = (c[1] + d[1]) / 2 < (a[1] + b[1]) / 2;
+      if (back) { quad([a, b, c, d], ROCK[n % 3 ? 1 : 0]); quad([a, b, [b[0], b[1] + thick], [a[0], a[1] + thick]], ROCK[3], hash(n + 70) > 0.4 ? FIRE[3] : ROCK[2]); } else quad([a, b, c, d], ROCK[n % 2 ? 2 : 1], ROCK[0]);
+    } });
+  }
+  slabs.sort((p, q) => p.z - q.z).forEach((q) => q.draw());
   return out;
 }
 
+/** FIRE, as it is torn up and blown away: many small bodies of it let go at the root of each tongue, each with its own pace, carried and curled by the air, cooling as they rise; what one sees is where they lie close,
+ *  eaten full of holes. `tongues`: [root x, lean, how high, how broad at the root, which way its tip curls]. White only low and young. */
+interface Tongue { x: number; lean: number; tall: number; wide: number; curl: number }
+function flames(p: Pic, tongues: readonly Tongue[], t: number, o: { long: number; root: (x: number) => number; seed: number }): void {
+  const field = new Float32Array(p.w * p.h), heat = new Float32Array(p.w * p.h), u = t / o.long;
+  tongues.forEach((T, j) => {
+    const N = 26 + Math.round(T.tall / 5);
+    for (let n = 0; n < N; n++) {
+      const own = (n + 0.5) / N, h1 = hash(j * 97 + n * 7 + o.seed), h2 = hash(j * 57 + n * 11 + 3 + o.seed), h3 = hash(j * 31 + n * 13 + 8);
+      // (the first away go highest; the root is fed for two pictures and then lets go)
+      const born = own < 0.35 ? 0 : (own - 0.35) * 2.6, age = t + 1 - born;
+      if (age <= 0) continue;
+      const life = (0.5 + 0.5 * h3) * o.long * 0.95; if (age > life) continue;
+      const rise = 1 - Math.exp(-age * 0.85), v = rise * (own < 0.35 ? 0.72 + 0.28 * h1 : 0.1 + 0.8 * h1) * (1 + 0.055 * age), y = T.tall * v;
+      const sway = (noise(y / 34 + j * 5, t * 0.5, 2 + o.seed) - 0.5) * 30 * v, tip = T.curl * Math.pow(Math.max(0, v - 0.4) / 0.6, 2) * T.tall * 0.2;
+      const x = T.x + T.lean * (v * 0.75 + 0.35 * v * v) + sway + tip + (h2 - 0.5) * T.wide * 1.5 * (1 - 0.72 * Math.min(1, v)), yy = y - Math.abs(tip) * 0.28;
+      const r = T.wide * (0.34 - 0.24 * Math.min(1, v)) * (0.7 + 0.6 * h3) * (1 - 0.5 * (age / life)) + 1.1, ry = r * 1.6 + 5 + 9 * (1 - u) * (1 - 0.3 * v), cool = Math.max(0, 1 - 0.85 * v - 0.6 * (age / life)), cx = p.ax + x, cy = p.ay + o.root(x) - yy;
+      // (each lies along the way it goes)
+      const dx = T.lean * (0.75 + 0.7 * v) + (T.curl * T.tall * 0.6 * Math.max(0, v - 0.45)) / 0.3, dy = T.tall, l = Math.hypot(dx, dy), ex = dx / l, ey = -dy / l, far = ry * 2;
+      for (let Y = Math.max(1, Math.floor(cy - far)); Y < Math.min(p.h - 1, cy + far); Y++) for (let X = Math.max(1, Math.floor(cx - far)); X < Math.min(p.w - 1, cx + far); X++) {
+        const a = (X - cx) * ex + (Y - cy) * ey, b = (X - cx) * ey - (Y - cy) * ex, g = Math.exp(-((a / ry) ** 2) - (b / r) ** 2) * (1 - 0.45 * (age / life)) * (1 - 0.4 * Math.max(0, v - 0.55)), k = Y * p.w + X; if (g < 0.02) continue; field[k] += g; heat[k] += g * cool;
+      }
+    }
+  });
+  for (let y = 1; y < p.h - 1; y++) for (let x = 1; x < p.w - 1; x++) {
+    const k = y * p.w + x, F = field[k]; if (F < 0.12) continue;
+    // (eaten into from above and from its sides by streaks of air, the more the higher and the older: licks with points, and holes)
+    const X = x - p.ax, Y = p.ay - y, bend = 7 * (noise(Y / 21, t * 0.7, 21) - 0.5), n = 0.62 * noise((X + bend) / 6.5, Y / 27 - t * 1.1, 5 + o.seed) + 0.38 * noise((X - bend) / 3.2, Y / 12 - t * 1.9, 7 + o.seed), high = Math.min(1, Math.max(0, Y) / 150);
+    const solid = Math.min(1.5, F) - 0.24 - 0.3 * u - Math.max(0, 0.6 - n) * (1.5 + 2.2 * high + 3.4 * u);
+    if (solid < 0) continue;
+    const hot = (heat[k] / F) * 0.75 + 0.3 * Math.min(1, solid) + (n - 0.5) * 0.7 - 0.28 * high - 0.3 * u;
+    dot(p, x, y, FIRE[hot > 0.86 ? 0 : hot > 0.7 ? 1 : hot > 0.42 ? 2 : hot > 0.2 ? 3 : 4]);
+  }
+}
+
 /** THE BLAST: 16 pictures; the floor heaves in 0 to 2, bursts in 3. `front`: what stands before him. */
-export const BLAST = { n: 16, w: 400, h: 330, ax: 200, ay: 250, burst: 2 };
+export const BLAST = { n: 16, w: 520, h: 350, ax: 260, ay: 265, burst: 2 };
 export function blastPic(i: number, front: boolean): Pic {
   const p = blank(BLAST.w, BLAST.h, BLAST.ax, BLAST.ay), put = (x: number, y: number, c: Ink): void => dot(p, Math.round(p.ax + x), Math.round(p.ay + y), c);
   if (i < BLAST.burst) {
@@ -106,26 +185,16 @@ export function blastPic(i: number, front: boolean): Pic {
     }
     return p;
   }
-  const t = i - BLAST.burst, T = BLAST.n - BLAST.burst, u = t / (T - 1), up = 1 - Math.pow(1 - clamp((t + 1) / 3, 0, 1), 2), gone = smooth((u - 0.18) / 0.82);
-  // (the fire: jets that lean apart, each its own height, ragged, let go of from below and torn thin)
-  const jets = front ? [[-74, -30, 62, 17], [-38, -12, 46, 15], [30, 9, 40, 14], [70, 27, 66, 17]] : [[-56, -50, 150, 24], [-26, -18, 205, 30], [8, 12, 178, 27], [40, 40, 214, 28], [66, 66, 128, 20]];
-  for (let y = -22; y < 240; y++) for (let x = -195; x < 195; x++) {
-    let best = -1;
-    jets.forEach(([x0, lean, tall, wide], j) => {
-      const H = tall * up * (1 + 0.1 * u) * (0.86 + 0.28 * hash(j * 5 + Math.floor(i / 2))), v = Math.max(0, y) / H;
-      if (v > 1.05) return;
-      const cx = x0 * (0.75 + 0.25 * up) + lean * v * v * 1.15 + 9 * (noise(y / 26 - t * 0.9, j * 9, 2) - 0.5) * (0.4 + v), w = wide * (0.5 + 0.9 * Math.sin(Math.PI * clamp(0.16 + v * 0.7, 0, 1))) * (1 - Math.pow(clamp(v, 0, 1), 2.2)) * (1 - 0.45 * gone);
-      const n = noise(x / 11 + j * 7, y / 21 - t * 1.5, 4) * 0.62 + noise(x / 5, y / 9 - t * 2.4, 6) * 0.38, heat = 1 - Math.abs(x - cx) / Math.max(1, w) + (n - 0.5) * 0.95 - gone * (0.55 + 0.9 * (1 - v)) - 0.2 * v;
-      if (heat > best) best = heat;
-    });
-    // (it stands in a round hole, not on a line)
-    if (best > 0.02 && y > -Math.sqrt(Math.max(0, 1 - (x / 92) ** 2)) * (front ? 20 : 15) + 7 * noise(x / 8, i, 9) - (front ? 2 : 0)) put(x, (front ? 6 : 2) - y, FIRE[best > 0.86 ? 0 : best > 0.66 ? 1 : best > 0.42 ? 2 : best > 0.22 ? 3 : best > 0.1 ? 4 : 5]);
-  }
+  const t = i - BLAST.burst, T = BLAST.n - BLAST.burst, u = t / (T - 1);
+  // (the fire: out of the tear on both sides of him and away from him, no two tongues alike; it is up in two pictures and torn off in the next four)
+  const J: readonly Tongue[] = front ? [{ x: -62, lean: -34, tall: 50, wide: 17, curl: -1.5 }, { x: -30, lean: -20, tall: 26, wide: 11, curl: 0.5 }, { x: 44, lean: 36, tall: 36, wide: 13, curl: 1 }, { x: 74, lean: 40, tall: 64, wide: 15, curl: 1.5 }]
+    : [{ x: -74, lean: -52, tall: 92, wide: 23, curl: -1.7 }, { x: -50, lean: -46, tall: 196, wide: 27, curl: 0.8 }, { x: -22, lean: -12, tall: 112, wide: 17, curl: -0.7 }, { x: 6, lean: 10, tall: 146, wide: 15, curl: 0.9 }, { x: 34, lean: 26, tall: 82, wide: 22, curl: -0.5 }, { x: 56, lean: 62, tall: 164, wide: 30, curl: 1 }, { x: 84, lean: 54, tall: 72, wide: 19, curl: 1.6 }];
+  if (t < 8) flames(p, J, t, { long: 8, root: (x) => (front ? 14 : 2) - 5 * Math.cos(x / 30), seed: front ? 40 : 10 });
   // (and the plates of the floor, thrown out in arcs, turning, each with the light of it on the side it came from)
   for (let n = 0; n < 15; n++) {
     const a = (n / 15) * 360 + 20 * hash(n), before = Math.sin(a * D) > 0.1;
     if (before !== front) continue;
-    const far = (26 + 10 * hash(n + 20)) + t * (6.5 + 5 * hash(n + 30)), vz = 15 + 9 * hash(n + 40), z = vz * t - 1.45 * t * t + 8, size = (5.5 + 7 * hash(n + 50)) * (z <= 0 ? 0.8 : 1), zz = Math.max(0, z), still = z <= 0 ? 1 : 0;
+    const far = (4 + 50 * hash(n + 20)) + t * (5 + 7 * hash(n + 30)), vz = 10 + 17 * hash(n + 40), z = vz * (t + 0.5 * hash(n + 80)) - 1.45 * t * t + 2, size = (5.5 + 7 * hash(n + 50)) * (z <= 0 ? 0.8 : 1), zz = Math.max(0, z), still = z <= 0 ? 1 : 0;
     if (u > 0.82 && hash(n + 60 + i) < (u - 0.82) * 5) continue;
     const X = Math.cos(a * D) * far, Y = Math.sin(a * D) * far * 0.5 - zz, spin = still ? n : n + t * (0.5 + hash(n + 70)), pts = Array.from({ length: 5 }, (_, q) => { const b = spin + (q / 5) * 6.283, r = size * (0.7 + 0.5 * hash(n * 9 + q)); return [X + Math.cos(b) * r, Y + Math.sin(b) * r * (0.55 + 0.35 * Math.abs(Math.sin(spin)))] as const; });
     for (let y = Math.floor(Y - size * 1.3); y <= Y + size * 1.3; y++) for (let x = Math.floor(X - size * 1.3); x <= X + size * 1.3; x++) {
@@ -137,31 +206,24 @@ export function blastPic(i: number, front: boolean): Pic {
   return p;
 }
 
-/** THE FIRE RIPPED UP under one who burns: 15 pictures, at its height in the second. */
-export const RIP = { n: 15, w: 190, h: 290, ax: 95, ay: 250 };
+/** THE FIRE RIPPED UP under one who burns: 13 pictures, at its height in the second. `gash`: what it leaves, which lies on the floor under whoever stands there. */
+export const RIP = { n: 13, w: 300, h: 320, ax: 130, ay: 270 };
+export function gashPic(i: number): Pic {
+  const p = blank(RIP.w, 80, RIP.ax, 40), glow = 1 - smooth((i - 2) / 6), shut = 1 - smooth((i - 7) / 5);
+  for (let y = -24; y <= 24; y++) for (let x = -72; x <= 72; x++) {
+    const v = Math.abs(x) / 66, line = 9 * (noise(x / 13 + 30, 1, 3) - 0.5) + 3 * (noise(x / 4, 4, 3) - 0.5), half = (11 * Math.pow(Math.max(0, 1 - v), 0.8) + 6 * (noise(x / 6, 8, 2) - 0.5) * (1 - v)) * Math.min(1, 0.65 + i * 0.35) * shut, e = half - Math.abs(y - line);
+    if (v >= 1 || half < 0.5) continue;
+    const Y = p.ay + y, X = p.ax + x, far = y < line;
+    if (e < 0) { if (e > -2.4 && half > 2) dot(p, X, Y, ROCK[far ? 0 : 3]); continue; }
+    dot(p, X, Y, e < 1.5 ? (noise(x / 5, i * 0.6, 6) > 0.42 && glow > 0.1 ? FIRE[glow > 0.5 ? 2 : 4] : ROCK[3]) : far && e < 4 ? [26, 27, 44] : noise(x / 6, i * 0.5, 9) > 0.55 && y > line + half * 0.2 && glow > 0.25 ? FIRE[4] : [9, 10, 20]);
+  }
+  return p;
+}
 export function ripPic(i: number): Pic {
-  const p = blank(RIP.w, RIP.h, RIP.ax, RIP.ay), put = (x: number, y: number, c: Ink): void => dot(p, Math.round(p.ax + x), Math.round(p.ay + y), c), u = i / (RIP.n - 1);
-  const up = [0.55, 0.95, 1.04, 1.06][i] ?? 1.06 + 0.02 * (i - 3), off = smooth((i - 3) / 9), glow = 1 - smooth((i - 6) / 8);
-  // (the torn place: a jagged hole longer than broad, his fire down in it, its stone stood up on the far side)
-  for (let y = -20; y <= 20; y++) for (let x = -62; x <= 62; x++) {
-    const v = Math.abs(x) / 58, line = 5 * (noise(x / 9 + 30, 1, 3) - 0.5), half = (13 * Math.pow(Math.max(0, 1 - v), 0.7) + 3.5 * (noise(x / 5, 8, 2) - 0.5)) * Math.min(1, 0.7 + i * 0.3) * (0.45 + 0.55 * glow), e = half - Math.abs(y - line);
-    if (v >= 1 || half < 0.6 || e < 0) { if (v < 0.9 && half > 2 && e > -1.6 && glow > 0.25) put(x, y, ROCK[y < line ? 0 : 3]); continue; }
-    put(x, y, glow < 0.15 ? CRACK_INK[1] as unknown as Ink : e < 2 ? FIRE[glow > 0.5 ? 5 : 6] : FIRE[clamp(Math.round((1 - glow) * 6 + 3 * noise(x / 6, y / 4 + i, 5) - 0.6), 0, 6)]);
-  }
-  // (four tongues, hooked the same way as by one claw)
-  const T = [[-33, 120, 13, 20], [-12, 172, 17, 26], [11, 192, 18, 30], [33, 138, 14, 24]];
-  for (let y = 0; y < 235; y++) for (let x = -92; x < 92; x++) {
-    let best = -1;
-    T.forEach(([x0, tall, wide, hook], j) => {
-      const H = tall * up, v = y / H, low = off * (0.72 + 0.2 * hash(j + 3));
-      if (v > 1 || v < low - 0.05) return;
-      const cx = x0 * (1 - 0.28 * v) + hook * Math.pow(v, 2.4) * 1.7 - 9 * v + 6 * (noise(y / 24 - i * 0.8, j * 9, 2) - 0.5), e = (v - low) / Math.max(0.05, 1 - low), w = wide * (0.95 - 0.1 * v) * Math.pow(1 - clamp(v, 0, 1), 0.55) * (off > 0 ? Math.pow(clamp(e * 2.6, 0, 1), 0.7) : 1) * (1 - 0.4 * u);
-      const n = noise(x / 8 + j * 7, y / 19 - i * 1.3, 4) * 0.6 + noise(x / 4, y / 8 - i * 2.2, 6) * 0.4, heat = 1.06 - Math.abs(x - cx) / Math.max(0.8, w) + (n - 0.5) * 0.8 - Math.pow(u, 1.5) * 1.05;
-      if (heat > best) best = heat;
-    });
-    if (best > 0.04) put(x, -y, FIRE[best > 0.88 ? 0 : best > 0.68 ? 1 : best > 0.42 ? 2 : best > 0.22 ? 3 : best > 0.1 ? 4 : 5]);
-  }
+  const p = blank(RIP.w, RIP.h, RIP.ax, RIP.ay), u = i / (RIP.n - 1);
+  // (four tongues hooked the same way, as by one claw from below; but it is fire: each of its own height, bent, torn)
+  flames(p, [{ x: -34, lean: -6, tall: 92, wide: 15, curl: 0.9 }, { x: -12, lean: 6, tall: 178, wide: 20, curl: 1.1 }, { x: 13, lean: 20, tall: 128, wide: 23, curl: 0.8 }, { x: 36, lean: 34, tall: 74, wide: 14, curl: 1.2 }], i * 0.75, { long: 9, root: (x) => 3 * Math.cos(x / 14), seed: 70 });
   // (stones flung up with it)
-  for (let n = 0; n < 7; n++) { const a = (hash(n + 90) - 0.5) * 2, X = a * 30 + a * i * 5, z = (11 + 9 * hash(n + 100)) * i - 1.3 * i * i, s = 3 + 3.5 * hash(n + 110); if (z < 0 || u > 0.85) continue; for (let y = -s; y <= s; y++) for (let x = -s; x <= s; x++) if (Math.abs(x * (0.7 + 0.5 * hash(n))) + Math.abs(y) < s) put(X + x, -z + y, ROCK[y < -s * 0.2 ? 0 : x < 0 ? 1 : 3]); }
+  for (let n = 0; n < 7; n++) { const a = (hash(n + 90) - 0.5) * 2, X = a * 30 + a * i * 5, z = (11 + 9 * hash(n + 100)) * i - 1.3 * i * i, s = 3 + 3.5 * hash(n + 110); if (z < 0 || u > 0.85) continue; for (let y = -s; y <= s; y++) for (let x = -s; x <= s; x++) if (Math.abs(x * (0.7 + 0.5 * hash(n))) + Math.abs(y) < s) dot(p, Math.round(p.ax + X + x), Math.round(p.ay - z + y), ROCK[y < -s * 0.2 ? 0 : x < 0 ? 1 : 3]); }
   return p;
 }

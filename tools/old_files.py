@@ -32,7 +32,7 @@ FLOORS = ["looks/floor*_g_*", "looks/campclear_g_*"]
 FIRST = {
     "mage": ["heroes_anew/mage-*.png", "ink/heroes_anew/mage-*.ink", "ink/heroes_anew/mage~*.ink", "heroes/mage*_moves-*.png", "ink/heroes/mage*_moves-*.ink", "heroes/aimed-mage-*.png", "ink/heroes/aimed-mage-*.ink"],
     "spellslinger": ["heroes/spellslinger_anew-*.png"],
-    # (the Demon: his old stand, run, rakes, Damnation, roar, fall, his painted moves, his card. demon_fire, demon-shapes and attacks/demon_gate stay: his ring, his tree and the sigil are still of them)
+    # (the Demon: his old stand, run, rakes, Damnation, roar, fall, his painted moves, his card. demon_fire and demon-shapes stay: his ring and his tree are still of them)
     "demon": ["heroes/demon-anew-*.png", "ink/heroes/demon-anew-*.ink", "ink/heroes/demon-anew~*.ink", "heroes/demon_moves-*.png", "ink/heroes/demon_moves-*.ink", "ink/heroes/demon_moves~*.ink", "heroes/demon_moves_big-*.png", "ink/heroes/demon_moves_big-*.ink", "ink/heroes/demon_moves_big~*.ink", "heroes/demon_moves_walk-*.png", "ink/heroes/demon_moves_walk-*.ink", "ink/heroes/demon_moves_walk~*.ink", "heroes/demon_moves_things-*.png", "ink/heroes/demon_moves_things-*.ink", "ink/heroes/demon_moves_things~*.ink", "heroes/demon-card-*.png", "ink/heroes/demon-card-*.ink", "ink/heroes/demon-card~*.ink"],
     "brawler": ["brawler_anew/brawler-*.png", "ink/brawler_anew/brawler-*.ink", "ink/brawler_anew/brawler~*.ink", "heroes/brawler_moves-*.png", "ink/heroes/brawler_moves-*.ink"],
     # (hers with all four heads of her flail, and her walk under the flying iron; her wave, her crater and its fires, cleric_anew_fx*, stay)

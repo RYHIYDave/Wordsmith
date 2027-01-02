@@ -6,7 +6,7 @@ import { paintWithoutCanvas } from '../../tests/helpers';
 import { gameSwitches } from '../godot_switches';
 import { DEMON_ANEW, HOT, KINDS, LOW, PARTS, kindOf } from '../../src/art/demon_anew';
 import { BEAST_CANVAS, DAMN, DEMON_BEAST, GATE, GO_INTO, HIT, NEXT, THIRD, drawBeast } from '../../src/art/demon_beast';
-import { BLAST, CRACK_PIC, RIP, blastPic, crackPic, ripPic, trail } from '../../src/art/demon_beast_fx';
+import { BLAST, RIP, SIGN, blastPic, crackPic, gashPic, ripPic, signPic, trail } from '../../src/art/demon_beast_fx';
 import type { Pic } from '../../src/art/demon_beast_fx';
 import type { Drawn } from '../../src/dev/sculpt';
 import { SEEN } from '../../src/art/skin';
@@ -68,11 +68,10 @@ export const HERO: FirstHero = {
 const pic = (p: Pic): Shot => p, one = { one: 'front' as const };
 const crack = (name: string, n: number, more: Partial<FirstList> = {}): FirstList => ({ n, ...more, shot: (side, i) => pic(crackPic(name, i, MORE_TURN[side as 'front'])) });
 const THINGS: FirstHero = {
-  hero: 'demon', tall: 84, hot: /^none$/, cold: (n) => (n.startsWith('crack_') ? (/go|end/.test(n) ? 'crack out' : n) : 'things'),
+  hero: 'demon', tall: 84, hot: /^none$/, cold: (n) => (n === 'sign' ? 'sign' : n.startsWith('crack_') ? (/go|end/.test(n) ? 'crack out' : n) : 'things'),
   lists: {
-    crack_in: crack('big_in', 24), crack_on: crack('big_3', 16), crack_go: crack('big_go', 16), crack_end: crack('big_end', 16), crack_fall: crack('fall', 52, { fps: 20 }),
-    blast: { n: BLAST.n, ...one, shot: (_, i) => pic(blastPic(i, false)) }, blast_front: { n: BLAST.n, ...one, shot: (_, i) => pic(blastPic(i, true)) }, rip: { n: RIP.n, ...one, shot: (_, i) => pic(ripPic(i)) },
+    crack_in: crack('big_in', 24), crack_on: crack('big_3', 16), crack_go: crack('big_go', 16), crack_end: crack('big_end', 6), crack_fall: crack('fall', 52, { fps: 20 }),
+    blast: { n: BLAST.n, ...one, shot: (_, i) => pic(blastPic(i, false)) }, blast_front: { n: BLAST.n, ...one, shot: (_, i) => pic(blastPic(i, true)) }, sign: { n: (SIGN.grow + SIGN.loop) * 4, shot: (side, i) => pic(signPic(i, MORE_TURN[side as 'front'])) }, gash: { n: RIP.n, ...one, shot: (_, i) => pic(gashPic(i)) }, rip: { n: RIP.n, ...one, shot: (_, i) => pic(ripPic(i)) },
   },
 };
-void CRACK_PIC;
 export const heroOf = (look: string): FirstHero => { if (look !== 'things') throw new Error(`no look ${look}`); return THINGS; };

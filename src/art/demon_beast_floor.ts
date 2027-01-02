@@ -17,7 +17,7 @@ export function crackEdge(x: number, y: number, open: number): number {
 }
 /** Splinters: thin cracks that run off its two ends and out of its teeth. */
 const SPLINTERS: readonly (readonly (readonly [number, number])[])[] = [[[4, 100], [16, 121], [10, 139], [20, 156]], [[2, -98], [-10, -118], [-3, -137], [-14, -152]], [[40, 62], [56, 74], [58, 90]], [[-30, 58], [-46, 69], [-47, 84]], [[38, -56], [57, -66], [61, -84]], [[-32, -60], [-47, -74], [-45, -90]]];
-function splinter(x: number, y: number, open: number): number {
+export function splinter(x: number, y: number, open: number): number {
   let best = 99;
   for (const s of SPLINTERS) for (let i = 0; i + 1 < s.length; i++) { const [ax, ay] = s[i], [bx, by] = s[i + 1], dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy))), along = (i + t) / (s.length - 1); if (along > open * 1.15) continue; best = Math.min(best, Math.hypot(x - ax - dx * t, y - ay - dy * t) - 2.1 * (1 - along) * open - 0.35); }
   return best;

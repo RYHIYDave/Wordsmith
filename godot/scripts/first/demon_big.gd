@@ -1,6 +1,6 @@
 ## HELLGATE OF THE DEMON DRAWN NEW (first.gd BIG), by the owner's pick of 2 January 2027: “Falls into a crack”. The floor opens, shuts over him, and breaks open again where he was aimed. What it does, how
 ## hard, how long stays heroes/big/demon.gd's; only what is seen of it is another: the crack, the floor heaved up and burst (first/demon_look.gd, from the pictures of `demon-things`).
-## The sigil while he aims is the pool it was; it stays open after only where it burns on, at full.
+## The sign while he aims is the same tear opening, a piece wider at every step, his fire under it. At full the floor burns on for its two seconds (burning_ring), the tear itself shuts behind him as ever.
 extends "res://scripts/heroes/big/demon.gd"
 
 
@@ -17,11 +17,9 @@ func shatter_floor(_at: Vector2, _r: float, _on: Vector2, _big: int) -> void:
 	pass
 
 
-func _pool(key_: String, what: String, at: Vector2, i: int, size := 1.0, seen := 1.0) -> void:
-	# (the floor under him opens in a crack; where he came out it is shut again, unless it burns on)
-	if key_ == "soft" or (what.begins_with("open") and last_step < 3):
-		return
-	super(key_, what, at, i, size, seen)
+## (no pool on the floor anywhere: the sign, the tear and what burns are demon_look.gd's)
+func _pool(_key: String, _what: String, _at: Vector2, _i: int, _size := 1.0, _seen := 1.0) -> void:
+	pass
 
 
 func go(n: int, at: Vector2) -> void:

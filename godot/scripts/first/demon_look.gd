@@ -131,7 +131,7 @@ func _process(dt: float) -> void:
 		return
 	for i in range(_torn_up.size() - 1, -1, -1):
 		_torn_up[i]["t"] = float(_torn_up[i]["t"]) + dt
-		if float(_torn_up[i]["t"]) * 30.0 >= 15.0:
+		if float(_torn_up[i]["t"]) * 30.0 >= 13.0:
 			_torn_up.remove_at(i)
 	if not _veins.is_empty():
 		if _vein_gone >= 0.0:
@@ -183,21 +183,40 @@ func _crack_now() -> Array:
 		"big_go":
 			return ["crack_go", i]
 		"big_end":
-			return ["crack_end", i] if i < 16 else []
+			return ["crack_end", i] if i < 6 else []
 		"fall":
 			return ["crack_fall", i]
 	return []
 
 
+## The sign where he will come up: [which step it opens to, since when].
+var _sign := [0, 0.0]
+
+
 func _draw_crack(c: CanvasItem) -> void:
+	if not kit.h.visible:
+		return
+	# (what Damnation tears open lies on the floor: under whoever stands there, however tall)
+	for r in _torn_up:
+		_thing(c, "gash", 0, int(float(r["t"]) * 30.0), Vector2(_gx(r["x"], r["y"]), _gy(r["x"], r["y"])) * 2.0, r["k"], r["flip"])
 	var q := _crack_now()
-	if q.is_empty() or not kit.h.visible:
+	var B = kit.h.big
+	var side: int = kit.h.first.now.get("side", 0) if kit.h.first != null else 0
+	if B != null and (B.st == "hold" or (B.st == "go" and not q.is_empty() and q[0] != "crack_go") or (B.st == "go" and not q.is_empty() and int(q[1]) < 6)):
+		var s: int = clampi(B.steps if B.st == "hold" else B.last_step, 0, 3)
+		if s != int(_sign[0]) or (B.st == "hold" and float(B.t) < float(_sign[1])):
+			_sign = [s, float(B.t) if B.st == "hold" else 0.0]
+		var i := int((float(B.t) - float(_sign[1])) * 30.0) if B.st == "hold" else 99
+		i = i if i < 6 else 6 + int(_t * 20.0) % 12
+		var at: Vector2 = B.spot() if B.st == "hold" else B._to
+		_thing(c, "sign", side, s * 18 + i, Vector2(_gx(at.x, at.y), _gy(at.x, at.y)) * 2.0)
+	if q.is_empty():
 		return
 	var at: Vector2 = kit.h.world
 	# (shut over him, and not yet broken open there: where he is aimed)
 	if q[0] == "crack_go" and int(q[1]) >= 6 and not _blown.is_empty():
 		at = _blown["at"]
-	_thing(c, q[0], kit.h.first.now["side"], q[1], Vector2(_gx(at.x, at.y), _gy(at.x, at.y)) * 2.0)
+	_thing(c, q[0], side, q[1], Vector2(_gx(at.x, at.y), _gy(at.x, at.y)) * 2.0)
 
 
 func _draw_ripped(c: CanvasItem) -> void:
