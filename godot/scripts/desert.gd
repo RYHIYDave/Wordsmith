@@ -78,6 +78,8 @@ static func put(main, ground: Node2D, parts: Dictionary) -> void:
 	if card == "dunes" or ("land" in D and not D.land.get("falls", []).is_empty()):
 		main.map.dunes = D
 	main.map.depth = int(PLACES[card]["floor"])
+	# (out in the open, no gate: its boss is met as he comes near: doors.gd _open_ground)
+	main.map.ways = {"a1": {}}
 	D.lay(ground, main.map)
 	main._place.add_child(D)
 

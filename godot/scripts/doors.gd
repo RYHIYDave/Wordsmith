@@ -214,6 +214,13 @@ func _process(dt: float) -> void:
 			gate_up = true
 	# (ACT 1, OUT ON THE OPEN GROUND: there is no gate to fall behind the hero; the boss waits for him to come into his ground)
 	# (a floor whose areas are not exported beside its layout: its boss's ground, tools/godot_boss_ground.ts)
+	# (THE SLOT CANYON'S HALL, the Flood Spirit's: no gate; it is met as he comes well into the hall, nobody after him any more: canyon.gd `hunted`)
+	elif boss != null and boss.kind == "flood":
+		if not _met and alive and hero.alive and hero.world.distance_to(boss.world) <= 7.6 and not main.desert.hunted():
+			_met = true
+			main.boss_fight_begun(_back_from(boss))
+			_intro(boss)
+		gate_up = not _met
 	elif map.land == null and _open_ground():
 		if not _met and alive and hero.alive and _into_ground(boss):
 			_met = true
@@ -538,7 +545,7 @@ func _open_ground() -> bool:
 ## (BOSS INTROS, boss_cine.gd `meet`) How near him, tiles, the hero must come for his entrance to begin, where it says so (nearer than his
 ## ground does), on any floor out in the open; 0, his ground's own rule, as ever: no entrance, its switch off, or none said.
 func _meets_at(boss) -> float:
-	return float(BossCine.spec_of(str(boss.kind)).get("meet", 0.0)) if BossCine.takes(boss) else 0.0
+	return float(BossCine.spec_of(str(boss.kind)).get("meet", 0.0)) if BossCine.takes(boss) else float(boss.get_meta("meet", 0.0))
 
 
 ## Whether the hero has come into the boss's ground: well inside his area (assets/floor<N>/boss.json), or within 6 tiles of him.
@@ -546,6 +553,9 @@ func _into_ground(boss) -> bool:
 	var near := _meets_at(boss)
 	if near > 0.0:
 		return hero.world.distance_to(boss.world) <= near
+	# (the desert's floors are laid as another's number: not that one's ground)
+	if main != null and main.desert != null:
+		return hero.world.distance_to(boss.world) <= MEET_NEAR
 	return BossGround.inside(BossGround.of(map.depth), hero.world) or hero.world.distance_to(boss.world) <= MEET_NEAR
 
 
