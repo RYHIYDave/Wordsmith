@@ -102,7 +102,7 @@ export function build(s: Sk, view: PaintView, around: Around = {}): Clay {
     near: c.stuff({ cold: 0, ramp: FEATHER, whole: 5, paint: vaned() }),
     plume: c.stuff({ cold: 0, ramp: FEATHER, whole: 3, paint: vaned() }),
     collar: c.stuff({ cold: 0.3, ramp: DOWN, gain: 0.7, lift: -0.1, whole: 5, most: 2 }),
-    satin: c.stuff({ cold: 0.4, reach: 9, ramp: SATIN, gain: 1.18, lift: -0.06, whole: 8, most: 5, paint: (d) => { if (d.tag !== 8 && d.tag !== 9) return 0; const g = dot(d.n, soft) - 0.25; if (d.tag === 9) return [d.n[2] > 0.3 ? (g > 0.05 ? 5 : 4) : g > 0.35 ? 4 : g > -0.1 ? 3 : g > -0.5 ? 2 : 1]; const lit = g > 0.12 || (g > -0.35 && Math.floor(d.w * RIBS) % 2 === 0); return [clamp((lit ? 4 : 2) + (d.v > 0.5 && lit && d.u > 0.3 + 0.25 * Math.abs(((d.w * RIBS) % 4) / 2 - 1) ? 1 : 0) - (d.lit < 0.3 ? 1 : 0) - (d.u < 0.12 ? 1 : 0), 1, 5)]; } }),
+    satin: c.stuff({ cold: 0.4, reach: 9, ramp: SATIN, gain: 1.18, lift: -0.06, whole: 8, most: 5, paint: (d) => { if (d.tag === 18) { const g = dot(d.n, soft), k = (d.w * RIBS) % 2, v = Math.abs(k - 1); return [clamp((g > 0.72 ? 4 : g > 0.5 ? 3 : 2) - (v < 0.34 && d.u > 0.3 ? 1 : 0) + (v > 0.8 && g > 0.6 && d.u > 0.42 ? 1 : 0) - (d.u < 0.14 ? 1 : 0), 1, 5)]; } if (d.tag !== 8 && d.tag !== 9) return 0; const g = dot(d.n, soft) - 0.25; if (d.tag === 9) return [d.n[2] > 0.3 ? (g > 0.05 ? 5 : 4) : g > 0.35 ? 4 : g > -0.1 ? 3 : g > -0.5 ? 2 : 1]; const lit = g > 0.12 || (g > -0.35 && Math.floor(d.w * RIBS) % 2 === 0); return [clamp((lit ? 4 : 2) + (d.v > 0.5 && lit && d.u > 0.3 + 0.25 * Math.abs(((d.w * RIBS) % 4) / 2 - 1) ? 1 : 0) - (d.lit < 0.3 ? 1 : 0) - (d.u < 0.12 ? 1 : 0), 1, 5)]; } }),
     bone: c.stuff({ cold: 0, ramp: BONE, gain: 1.1, lift: 0.05, whole: 3, bold: 1.7, part: 0, airy: true, paint: (d) => (d.u < 0.16 ? [0, 1] : [clamp((d.u < 0.24 ? 3 : d.u < 0.36 ? 4 : 5) + (d.v > 0.6 ? 1 : d.v < 0.3 ? -2 : 0), 1, 6)]) }),
     helm: c.stuff({ cold: 0, airy: true, ramp: HELM, gain: 0.66, lift: 0.08, whole: 4, least: 2, most: 5, rim: 1, paint: (d) => (d.tag === 9 ? [0] : 0) }),
     ...scytheStuffs(c, view),
@@ -120,7 +120,7 @@ export function build(s: Sk, view: PaintView, around: Around = {}): Clay {
   head(c, M, s, R as readonly V3[]);
   // (what of her train lies away behind her, seen from aside before her, is drawn in there: it would only stick out past her cloak)
   const E0 = norm([R[2][0], R[2][1], 0]);
-  for (const p0 of hang.plumes) { let p = p0; if (!p.wing && !s.q.over) { const v = sub(p.line[3], p.line[0]), far = -dot(norm([v[0], v[1], 0]), E0), k = 1 - 0.5 * sm((far - 0.45) / 0.45) * (1 - s.q.stream) * (1 - sm((dot(E0, norm([s.hips[0][0], s.hips[0][1], 0])) - 0.8) / 0.15)); if (k < 0.86) continue; if (k < 0.99) p = { ...p, line: p.line.map((q, i) => (i < 2 ? q : at3(p0.line[1], sub(q, p0.line[1]), k))) }; } if (around.shed && p.wing && ((Number(p.name.match(/\d+/)?.[0] ?? 0) * 7) % 10) / 10 < around.shed) continue; feather(c, p.name, p.near ? M.near : p.down ? M.down : M.vane, p.line, p.up, p.wide, { fold: 0.12, under: !!p.wing && !p.open, lit: p.open, dim: /^train\d*[13579]$/.test(p.name) }); }
+  for (const p0 of hang.plumes) { let p = p0; if (!p.wing && !s.q.over) { const v = sub(p.line[3], p.line[0]), far = -dot(norm([v[0], v[1], 0]), E0), k = 1 - 0.5 * sm((far - 0.45) / 0.45) * (1 - s.q.stream) * (1 - sm((dot(E0, norm([s.hips[0][0], s.hips[0][1], 0])) - 0.8) / 0.15)); if (k < 0.86) continue; if (k < 0.99) p = { ...p, line: p.line.map((q, i) => (i < 2 ? q : at3(p0.line[1], sub(q, p0.line[1]), k))) }; } if (around.shed && p.wing && ((Number(p.name.match(/\d+/)?.[0] ?? 0) * 7) % 10) / 10 < around.shed) continue; feather(c, p.name, p.near ? M.near : p.down ? M.down : M.vane, p.line, p.up, p.wide, { fold: 0.12, under: !!p.wing && !p.open, lit: p.open, face: p.open && s.q.stream < 0.5 ? 1.1 : undefined, dim: /^train\d*[13579]$/.test(p.name) }); }
   mantle(c, M, s);
   for (const S of ['L', 'R'] as const) {
     // (her left arm hangs under the cloak until it comes out: nothing of it is seen)
@@ -159,8 +159,8 @@ function faced(s: Sk, R: readonly V3[]): Stamp[] {
 function gown(c: Clay, M: Record<string, number>, s: Sk, h: Hang): void {
   const G = h.gown, n = G.length, H = G[0].length, mid = Array.from({ length: H }, (_, i) => mul(G.reduce((a, r) => add(a, r[i]), [0, 0, 0] as V3), 1 / n));
   const lines = G.map((r, j) => r.map((p, i): V3 => { const t = i / (H - 1), k = j % 2 ? -1 : 1; return add(p, mul(norm(sub(p, mid[i])), k * read([0, 0.6, 1.2, 1.7, 2.0], t))); }));
-  c.folds('gown', M.satin, [...lines, lines[0]], { steps: 18, soft: 0.25, tag: 8 });
-  if (s.q.over) { const at = lerp3(mid[H - 1], mid[H - 2], 0.5); lines.forEach((l, j) => c.tri('gown', M.dark, at, l[H - 1], lines[(j + 1) % n][H - 1], { tag: 0 })); }
+  c.folds('gown', M.satin, [...lines, lines[0]], { steps: 18, soft: 0.25, tag: s.q.over && s.hip[2] < 15 ? 18 : 8 });
+  if (s.q.over && s.hip[2] > 9) { const at = lerp3(mid[H - 1], mid[H - 2], 0.5); lines.forEach((l, j) => c.tri('gown', M.dark, at, l[H - 1], lines[(j + 1) % n][H - 1], { tag: 0 })); }
 }
 function trunk(c: Clay, M: Record<string, number>, s: Sk): void {
   const [f, l, u] = s.trunk, hf = s.hips[0], hl = s.hips[1], rows: [V3, V3, V3, number, number, number][] = [

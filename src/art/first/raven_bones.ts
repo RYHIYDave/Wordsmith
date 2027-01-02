@@ -24,6 +24,10 @@ export const REST = {
   tx: -2, ty: 0, tw: 0, wide: 1, wv: 0, wp: 0,
   /** Her wings: folded 0, torn open 1; how far up they are thrown (degrees). */
   wl: 0, wr: 0, wu: 0,
+  /** Of an open wing the last quills stay on her back (1): where the shaft's foot swings back beside her. */
+  wt: 0,
+  /** Which quill lies down first as a wing closes: the last, at her back (0), or the first, the highest (1). */
+  wd: 0,
   /** How wide her train lies; her cape blown straight back behind her (0 to 1). */
   fan: 1, stream: 0,
   /** All of her turned over about her hips, forward (the roll, the fall). */
