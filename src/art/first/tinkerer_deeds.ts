@@ -15,9 +15,9 @@ import type { TfAround } from './tinkerer';
 export const FR = 1 / 30, D = Math.PI / 180;
 const clamp = (v: number, a = 0, b = 1): number => Math.max(a, Math.min(b, v)), soft = (k: number): number => { const c = clamp(k); return c * c * (3 - 2 * c); };
 /** What of a pose goes smoothly from key to key. Her left hand from its shoulder in the chest's own ways (hx, hy, hz), the way its elbow lies (ex, ey, ez); her lid, the pack thrown up and back, how far a turret is
- *  out of it (`rise`); `lips`: her hand at her mouth, wherever her head goes (1); `off`: the wrench off her shoulder, 1 wholly: her right hand then at (wx, wy, wz) of her floor, the wrench the way (az, el). */
+ *  out of it (`rise`); `low`: her right fist so much lower, so that the shaft does not cross her face as her chest turns; `lips`: her hand at her mouth, wherever her head goes (1); `off`: the wrench off her shoulder, 1 wholly: her right hand then at (wx, wy, wz) of her floor, the wrench the way (az, el). */
 const BODY = ['px', 'py', 'pz', 'yaw', 'pitch', 'roll', 'twist', 'bend', 'side', 'faceTurn', 'faceUp', 'faceTilt', 'lfx', 'lfy', 'lfz', 'lfp', 'lft', 'lk', 'rfx', 'rfy', 'rfz', 'rfp', 'rft', 'rk', 'lkUp', 'rkUp', 'hunch', 'shrug'] as const;
-const MORE = ['hx', 'hy', 'hz', 'ex', 'ey', 'ez', 'lid', 'up', 'back', 'rise', 'off', 'wx', 'wy', 'wz', 'az', 'el', 'bounce', 'lips'] as const;
+const MORE = ['hx', 'hy', 'hz', 'ex', 'ey', 'ez', 'lid', 'up', 'back', 'rise', 'off', 'wx', 'wy', 'wz', 'az', 'el', 'bounce', 'lips', 'low'] as const;
 type Num = Record<(typeof BODY)[number] | (typeof MORE)[number], number>;
 /** What changes at once, from that key on. */
 interface Says { left?: number; hand?: 'two' | 'point'; holds?: 'turret' | null; palm?: V3; eyes?: number; mouth?: number; glint?: number }
@@ -34,12 +34,12 @@ const numsOf = (q: Bones, s: Skeleton): Num => ({ ...Object.fromEntries(F.map((f
 export const REST: Num = numsOf(R0, S0);
 
 /** HER WRENCH ON HER SHOULDER, and that arm: as she stands, and the further she leans ahead the flatter, as she runs. */
-function carry(q: Bones, bounce = 0): Bones { const k = clamp((q.pitch + q.bend) / 20); return riding({ ...q, rhIn: 0, rhx: 10.1 + 1.7 * k, rhy: -2 + 0.2 * k, rhz: -0.9 + 3.5 * k, re: -22 }, 184.5 + 0.5 * k, 32 - 21 * k - 0.85 * clamp(q.pitch + q.bend - 20, 0, 24) + bounce, 95, 3, 54); }
+function carry(q: Bones, bounce = 0, low = 0): Bones { const k = clamp((q.pitch + q.bend) / 20); return riding({ ...q, rhIn: 0, rhx: 10.1 + 1.7 * k, rhy: -2 + 0.2 * k, rhz: -0.9 + 3.5 * k - low, re: -22 }, 184.5 + 0.5 * k, 32 - 21 * k - 0.85 * clamp(q.pitch + q.bend - 20, 0, 24) + bounce, 95, 3, 54); }
 /** Her bones of such numbers. */
 export function bonesOf(n: Num): Bones {
   const was = { ...R0, ...Object.fromEntries(BODY.map((f) => [f, n[f]])), lhIn: 0, lhx: n.hx, lhy: n.hy, lhz: n.hz } as Bones, s0 = solve(B, was as Posed);
   const m = n.lips > 0 ? add(add(add(s0.head, mul(s0.face[0], 9.4)), mul(s0.face[1], 3.4)), mul(s0.face[2], -5.6)) : null, l = m ? own(s0, sub(m, s0.shoulderL)) : null, q0 = l ? { ...was, lhx: n.hx + (l[0] - n.hx) * n.lips, lhy: n.hy + (l[1] - n.hy) * n.lips, lhz: n.hz + (l[2] - n.hz) * n.lips } : was, q1 = { ...q0, le: elbowFor(B, q0 as Posed, true, back(s0, norm([n.ex, n.ey, n.ez])), q0.le) };
-  const c = carry(q1, n.bounce);
+  const c = carry(q1, n.bounce, n.low);
   if (n.off <= 0.001) return c;
   const s = solve(B, c as Posed), k = soft(n.off), to = heading(n.az, n.el), h = add(mul(s.handR, 1 - k), mul([n.wx, n.wy, n.wz], k)), way = norm(add(mul(s.point, 1 - k), mul(to, k))), ac = norm(add(mul(s.across, 1 - k), mul([-Math.sin(n.az * D), Math.cos(n.az * D), 0], k)));
   return { ...c, rhIn: 2, rhx: h[0], rhy: h[1], rhz: h[2], re: -22 - 30 * k, ...aimFor(way, ac) };
@@ -72,8 +72,8 @@ const look = (up: number, tilt = -4, turn = 0): Partial<Num> => ({ faceTurn: tur
 
 // --- FLING ---------------------------------------------------------------------------------------------------------------------------------------
 const OPENS: Says = { left: 0.9, palm: [-0.2, -0.3, -1], mouth: 1 }, GOT: Says = { holds: 'turret', left: 1, palm: [-0.5, 0.1, 0.9], mouth: 3 }, GONE: Says = { holds: null, left: 0.45, palm: [0.4, -0.7, -0.6], mouth: 2 };
-const REACH: Partial<Num> = { ...T(-6, -6, 20, 24, 0, -2, 12, { py: 3 }), ...look(6, -8), ...L(-9, 8, 48), ...R(6, -6, -8), ...hand(-11, 3, 12, 0.25, 0.85, 0.5), lid: 1, rise: 0.85, up: 1.5 };
-const WOUND: Partial<Num> = { ...T(-11, -7, 28, 32, -13, -15, 2, { py: 3 }), ...look(4, 0), ...L(-14, 8, 56), ...R(11, -7, -6, -12, 5), ...hand(-15, 8, 14, -0.1, 0.8, 0.5), lid: 1, rise: 0, up: -2 };
+const REACH: Partial<Num> = { ...T(-6, -6, 20, 24, 0, -2, 12, { py: 3 }), ...look(6, -8), ...L(-9, 8, 48), ...R(6, -6, -8), ...hand(-11, 3, 12, 0.25, 0.85, 0.5), lid: 1, rise: 0.85, up: 1.5, low: 4, bounce: 9 };
+const WOUND: Partial<Num> = { ...T(-11, -7, 28, 32, -13, -15, 2, { py: 3 }), ...look(4, 0), ...L(-14, 8, 56), ...R(11, -7, -6, -12, 5), ...hand(-15, 8, 14, -0.1, 0.8, 0.5), lid: 1, rise: 0, up: -2, low: 8, bounce: 20 };
 const LOOSE: Partial<Num> = { ...T(15, -10, -14, -28, 17, 5, 0, { py: 0 }), ...look(6, 0), ...L(-17, 7, 30, 48), ...R(26, -7, -4), ...hand(21, 3, 11, 0.2, 0.9, 0.2), lid: 0.5 };
 const AFTER: Partial<Num> = { ...T(20, -12, -26, -38, 22, 13, 2, { py: -1 }), ...look(6, 0), ...L(-17, 6, 20, 62), ...R(26, -7, -4), ...hand(7, -16, -17, 0.5, 0.7, -0.5), lid: 0 };
 const PEEK: Partial<Num> = { ...T(16, -3, -4, -10, 10, -6, 4), ...look(-4, -6), ...L(-8, 7, 26, 46), ...R(24, -7, -6, 16), ...hand(6, 8, -19, -0.3, 1, -0.2) };
