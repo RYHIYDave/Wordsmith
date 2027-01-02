@@ -117,6 +117,8 @@ func window(r: Rect2, c: String) -> Rect2:
 	return Rect2(r.position * 2.0 + Vector2(7, 9 + d), r.size * 2.0 - Vector2(14, 9 + 36 + d))
 
 
+## (the Raven Queen as she stands on her card, from where she stands: before her, behind her, a hair more than she is; twice her dots, for the cards lay a dot as two by two)
+const HER := [194.0, 200.0]
 ## The figure's place and size in its window (class_cards.gd _process); the Demon's pictures are laid one dot to a dot already.
 func place(r: Rect2, c: String, Ly: Dictionary) -> void:
 	var w := window(r, c)
@@ -138,9 +140,9 @@ func place(r: Rect2, c: String, Ly: Dictionary) -> void:
 		# (the Raven Queen, on top of the step above: a hair smaller)
 		k *= 0.72 if c == "necromancer" else 0.75
 		if c == "necromancer":
-			# (ALL OF HER IN THE WINDOW: as she stands she is 185 dots broad, 97 of them before her to the blade's back, 88 behind her to the end of her train)
-			k = minf(k, (w.size.x - 8.0) / 185.0)
-			Ly["root"].position.x = roundf(clampf(w.size.x / 2.0 + 4.0 * k, 4.0 + 97.0 * k, w.size.x - 4.0 - 88.0 * k))
+			# (ALL OF HER IN THE WINDOW: as she stands there she is HER[0] dots broad before her, to the point of the blade, and HER[1] behind her, to the end of her train)
+			k = minf(k, (w.size.x - 4.0) / (HER[0] + HER[1]))
+			Ly["root"].position.x = roundf(w.size.x / 2.0 + (HER[0] - HER[1]) / 2.0 * k)
 		if c == "mage":
 			Ly["root"].position.x += roundf(6.0 * k)
 		# (and the Cannoneer's gun over his shoulder: boots and mouth of it in the window)
@@ -180,9 +182,11 @@ func step(L: Dictionary) -> void:
 	elif _first(C.chosen):
 		big["root"].scale = Vector2.ONE * 1.5
 		if C.chosen == "necromancer":
-			# (drawn new: all of her under her name and her train on the screen)
-			big["root"].position.x -= 10.0
-			big["root"].scale = Vector2.ONE * 1.1
+			# (drawn new: all of her under her name, the point of her blade and her train on the screen)
+			var all: float = big["clip"].size.x
+			var k := minf(1.1, (all - 10.0) / (HER[0] + HER[1]))
+			big["root"].position.x = roundf(all / 2.0 + (HER[0] - HER[1]) / 2.0 * k)
+			big["root"].scale = Vector2.ONE * k
 	for part in ["aura", "body", "lights"]:
 		big[part].queue_redraw()
 
