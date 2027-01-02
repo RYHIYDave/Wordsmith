@@ -12,6 +12,7 @@ import type { Step } from './keep_things';
 import { knight } from './keep_vigil';
 import { aisleAt, hallFloor, layHall, loftFloor } from './keep_hall';
 import { airOver, noWindows, stained } from './keep_glass';
+import { isRoof, layRoofs, roofOver, slates } from './keep_roofs';
 import { GOES, chamberFloor, hourAt, ivy, layRooms, mirrors, mosaic, openSky, ownThing, roomFloor, starlight, sunCourt, wallFace, wallHead, WATCH } from './keep_rooms';
 
 const { S } = A;
@@ -71,15 +72,24 @@ export function runsNow(): Run[] {
   return out;
 }
 
+/** THE ROOMS WHOSE WALLS ARE WHOLE (2 Jan 2027, on his word: “Wall sections are missing and the floors have weird platforms”): no terrace. Their floor runs flat on to the two far walls, `dx` and
+ *  `dy` tiles behind the map's own line; what stands there on the same floor fills it, so that one sees why nobody goes there; the walls are `h` high from corner to corner, and a roof of black slate lies on them. */
+export const WHOLE: Record<number, { dx: number; dy: number; h: number }> = { 10: { dx: 3, dy: 2, h: 4.2 }, 11: { dx: 2, dy: 2, h: 4.2 } };
+/** How high a near wall is under its roof. */
+const EAVE = 0.8;
+let apron = new Uint8Array(0);
+
 /** THE TERRACES: behind the line of a room's two far walls, where the map is nothing but wall, the wall stands two or three tiles further back, and before
  *  it lies a step as high as a knee: nobody walks there today, nobody will. Then what is left of the map's walls: two tiles thick, the night behind. */
 function plan(): Layout {
   const w = L0.w, h = L0.h, n = w * h;
   ledge = new Uint8Array(n); terraces = [];
+  apron = new Uint8Array(n);
+  for (const r of L0.rooms as Room[]) { const q = WHOLE[r.id]; if (q) for (let j = r.y - q.dy; j < r.y + r.h; j++) for (let i = r.x - q.dx; i < r.x + r.w; i++) if (!isF(i, j)) apron[at0(i, j)] = 1; }
   const free = (i0: number, j0: number, i1: number, j1: number): boolean => { for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (i < 2 || j < 2 || i >= w - 2 || j >= h - 2 || isF(i, j) || ledge[at0(i, j)]) return false; return true; };
   for (const r of L0.rooms as Room[]) for (const face of ['y', 'x'] as const) {
     const depth = r.kind === 'boss' ? 4 : 3, a0 = face === 'y' ? r.x : r.y, a1 = a0 + (face === 'y' ? r.w : r.h);
-    if (zoneAt(r.x + 2, r.y + 2) === ZONE.Walk && face === 'x') continue;
+    if (WHOLE[r.id] || (zoneAt(r.x + 2, r.y + 2) === ZONE.Walk && face === 'x')) continue;
     if (r.kind === 'boss' && face === 'y') continue; // (the throne's own wall)
     let from = -1;
     for (let a = a0; a <= a1; a++) {
@@ -92,7 +102,7 @@ function plan(): Layout {
     }
     for (const t of terraces) for (let j = t.y0; j < t.y1; j++) for (let i = t.x0; i < t.x1; i++) ledge[at0(i, j)] = 1;
   }
-  const tiles = L0.tiles.slice(), open = (i: number, j: number): boolean => isF(i, j) || (i >= 0 && j >= 0 && i < w && j < h && ledge[at0(i, j)] === 1);
+  const tiles = L0.tiles.slice(), open = (i: number, j: number): boolean => isF(i, j) || (i >= 0 && j >= 0 && i < w && j < h && (ledge[at0(i, j)] === 1 || apron[at0(i, j)] === 1));
   rise = new Float32Array(n); tagged = new Uint8Array(n); merlon = new Uint8Array(n);
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     const c = at0(i, j);
@@ -136,6 +146,15 @@ function plan(): Layout {
   for (let j = HALL.y - 2; j < HALL.y; j++) for (let i = 38; i < 65; i++) if (tiles[at0(i, j)] === 2) rise[at0(i, j)] = 1.5;
   for (let j = HALL.y - 2; j < HALL.y + HALL.h; j++) for (const i of [38, 39]) if (tiles[at0(i, j)] === 2) rise[at0(i, j)] = 1.5;
   for (let j = HALL.y; j < HALL.y + HALL.h + 3; j++) for (let i = 44; i < 65; i++) { const a = aisleAt(i, j), c = at0(i, j); if (!a || isF(i, j)) continue; tiles[c] = 2; if (a < 1) ledge[c] = 1; else rise[c] = a; }
+  // THE WHOLE WALLS, two tiles thick, one height from corner to corner; and every near wall as low as its eaves
+  for (const r of L0.rooms as Room[]) {
+    const q = WHOLE[r.id]; if (!q) continue;
+    const x0 = r.x - q.dx, y0 = r.y - q.dy;
+    for (let j = y0 - 2; j < r.y + r.h; j++) for (let i = x0 - 2; i < r.x + r.w; i++) { const c = at0(i, j); if (apron[c]) tiles[c] = 1; else if (i < x0 || j < y0) (tiles[c] = 2), (rise[c] = q.h), (merlon[c] = 0); }
+  }
+  const inHall = (i: number, j: number): boolean => i > 37 && i < 67 && j > 4 && j < 44;
+  for (let c = 0; c < n; c++) if (tiles[c] === 2 && !ledge[c] && !merlon[c] && !inHall(c % w, Math.floor(c / w)) && rise[c] === 1.5) rise[c] = EAVE;
+  layRoofs(w, h, (i, j) => { const c = at0(i, j); return tiles[c] !== 2 || ledge[c] ? 0 : merlon[c] || inHall(i, j) ? -rise[c] : rise[c]; });
   return { ...L0, tiles };
 }
 
@@ -192,6 +211,7 @@ function stoneSkin(px: number, py: number, pz: number, u: number, _nx: number, n
   if (what === 2 && mosaic(px, py, pz)) return;
   if (nz > 0.75 && what === 2 && pz < 0.7 && pz > 0) { flags(px, py, 0.5, 0.8); S.v += 0.35; return; }
   if (nz > 0.75 && what === 2 && aisleAt(Math.floor(px), Math.floor(py)) > 1) { loftFloor(px, py); return; }
+  if (what === 2 && pz > 0.3 && nz > 0.3 && isRoof(Math.floor(px), Math.floor(py))) { slates(px, py); return; }
   if (what !== 3 && !Number.isNaN(u) && pz < -0.45 && pz > -1.2) {
     // (deep down in the outer walls a small window here and there, somebody still awake)
     const q = u / 1.7, b = Math.floor(q), a = ab(q - b - 0.5) * 1.7;
@@ -215,6 +235,7 @@ function stoneSkin(px: number, py: number, pz: number, u: number, _nx: number, n
     else if (fv < 0.042) v -= 0.3;
     else if (ny > 0.5 ? len - fu < 0.045 : fu < 0.045) v += 0.35;
   } else if (nz > 0.75 && what === 2) {
+    if (isRoof(Math.floor(px), Math.floor(py))) { slates(px, py); return; }
     const h0 = rise[at0(Math.floor(px), Math.floor(py))] ?? 0;
     wallHead(px, py, (i, j) => i >= 0 && j >= 0 && i < L0.w && j < L0.h && A.kindAt(i, j) === 2 && !ledge[at0(i, j)] && rise[at0(i, j)] > h0 - 0.3);
     return;
@@ -248,8 +269,9 @@ const SKIN: Skin = {
   within: (x, y, z) => { if (plain || (y > 44 && x > 41 && x < 47.6 && y < 52)) return false; const i = Math.floor(x), j = Math.floor(y), h = i > 0 && j > 0 && i < L0.w && j < L0.h && !isF(i, j) && !ledge[at0(i, j)] ? rise[at0(i, j)] : 9; return z < h - 0.17 && (z > -0.05 || isF(i, j)); },
   // (a wall's head: a coping; over the courts and the wall walk merlons on it)
   head: (c, x, y, z, p, h) => {
-    let e = mn(mx(p, z - h), mx(p - 0.03, ab(z - h + 0.045) - 0.045));
     const i = c % A.W, j = Math.floor(c / A.W);
+    if (isRoof(i, j)) return mn(mx(p, z - h), mx(p - 0.07, h - 0.05 - z, (z - h - roofOver(i, j, x, y)) * 0.88));
+    let e = mn(mx(p, z - h), mx(p - 0.03, ab(z - h + 0.045) - 0.045));
     if (i < L0.w && j < L0.h && merlon[at0(i, j)] && h > 1) {
       // (one row of them, along the wall's outer edge; at a corner one block)
       const k = merlon[at0(i, j)], q = (k === 2 ? y : x) / 0.8, f = k === 3 ? ab((k === 3 ? x - i : 0) - 0.5) - 0.1 : ab(q - Math.floor(q) - 0.5) * 0.8;
@@ -326,7 +348,7 @@ export function layKeep(layout: Layout, told: Told, ports: { x: number; y: numbe
     let k = 1;
     const h = rise[at0(i, j)] || 1.5;
     for (; k <= 12; k++) if (isF(i - k, j - k) || isF(i - k, j - k + 1) || isF(i - k + 1, j - k)) break;
-    return [h, !tagged[at0(i, j)] && k - 1 > h * 1.3];
+    return [h, !tagged[at0(i, j)] && k - 1 > (h + (isRoof(i, j) ? 0.7 : 0)) * 1.3];
   });
   A.setTags((c) => { const i = c % A.W, j = Math.floor(c / A.W); return i < L0.w && j < L0.h ? tagged[at0(i, j)] : 0; });
   for (const [face, p, c, great] of MOUTHS) mouth(face, p, c, !!great);

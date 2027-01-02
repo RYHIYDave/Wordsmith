@@ -111,9 +111,11 @@ export function roomFloor(px: number, py: number): void {
   if (id === 6) { const h = py + 0.1 * Math.sin(px * 2.6), n = Math.floor(h / 0.5), f = h / 0.5 - n; if (n % 4 === 0) (S.m = GREEN), (S.v = v0 * 0.6 + 0.35 + (f > 0.86 ? 0.5 : 0)); else if (n % 4 === 2) (S.m = ASHLAR), (S.v = v0 + 0.15 + big * 0.5); return; }
   if (id === 10) {
     // round stones in damp earth, a gutter down the middle from the great cask, what was spilt still wet
-    const c = 0.33, j = Math.floor(py / c), i = Math.floor(px / c + 0.5 * (j & 1)), u = (px / c + 0.5 * (j & 1) - i - 0.5 + (h2(i, j, 51) - 0.5) * 0.24), w = (py / c - j - 0.5 + (h2(i, j, 52) - 0.5) * 0.24), r = Math.hypot(u, w), g = ab(py - 73.1 - 0.25 * Math.sin(px * 0.8));
-    S.m = ASHLAR; S.v = r > 0.45 ? -1.25 : (h2(i, j, 53) - 0.5) * 0.8 - 0.35 + (u + w < -0.35 ? 0.45 : 0) + big * 0.4;
-    if (g < 0.17) { S.m = FLAG; S.v = g > 0.13 ? 0.4 : -1.1 + (noise(px * 3, 4, 54) > 0.6 ? 0.9 : 0); S.gloss = 0.4; } else if (Math.hypot((px - 8.7) * 0.8, py - 73.1) + 0.5 * (noise(px * 2, py * 2, 55) - 0.5) < 0.95) { S.v = S.v * 0.35 - 0.85; S.gloss = 0.7; }
+    const c = 0.4, j = Math.floor(py / c), i = Math.floor(px / c + 0.5 * (j & 1)), u = (px / c + 0.5 * (j & 1) - i - 0.5 + (h2(i, j, 51) - 0.5) * 0.24), w = (py / c - j - 0.5 + (h2(i, j, 52) - 0.5) * 0.24), r = Math.hypot(u, w), g = ab(py - 73.1 - 0.25 * Math.sin(px * 0.8));
+    S.m = ASHLAR; S.v = r > 0.47 ? -0.95 : (h2(i, j, 53) - 0.5) * 0.5 - 0.3 + (u + w < -0.38 ? 0.3 : 0) + big * 0.5;
+    // (before the casks a kerb let into the floor, level with it, and flags behind it)
+    const edge = mx(8 - px, 68 - py); if (edge > 0) { if (edge < 0.16) { S.m = ASHLAR; S.v = edge > 0.13 ? -0.8 : 0.45 + (h2(Math.floor((px + py) / 0.9), 7, 56) - 0.5) * 0.4; } else { const a = Math.floor(px / 0.62), b = Math.floor(py / 0.62), e = mn(px - a * 0.62, py - b * 0.62); S.m = FLAG; S.v = e < 0.025 ? -0.9 : (h2(a, b, 59) - 0.5) * 0.5 - 0.5; } return; }
+    if (g < 0.17) { S.m = FLAG; S.v = g > 0.13 ? 0.4 : -1.1 + (noise(px * 3, 4, 54) > 0.6 ? 0.9 : 0); S.gloss = 0.4; } else if (Math.hypot((px - 8.9) * 0.8, py - 73.1) + 0.5 * (noise(px * 2, py * 2, 55) - 0.5) < 0.95) { S.v = S.v * 0.35 - 0.85; S.gloss = 0.7; }
     return;
   }
   if (id === 11) { const i = Math.floor(px), j = Math.floor(py); S.m = (i + j) & 1 ? GREEN : FLAG; S.v = v0 * 0.7 - 0.35 + ((i + j) & 1 ? 0.25 : 0); return; }
@@ -330,8 +332,10 @@ function fathers(): void {
   seated(22.55, 66.05, 1.92, 0.24, false); seated(22.55, 64.0, 1.92, 0.1, false); seated(22.55, 61.98, 1.8, 0, true);
 }
 function cellar(): void {
+  // ONE FLOOR, TWO WHOLE WALLS, AND NOTHING BUT CASKS ALONG THEM (keep_anew.ts WHOLE: the floor ends at x 5, y 66)
+  const STEP = 0, LEFT = 5, BACK = 66, TOP = 4.2;
   // THE GREAT CASK, the wine of a whole reign in it, and now it only drips; its swan as wide as a table; a stair to its bung
-  const X = 6.35, Y = 73.1, R = 1.72, Z = STEP + 0.12 + R;
+  const X = 6.5, Y = 73.1, R = 1.72, Z = STEP + 0.12 + R;
   A.add({ f: (x, y, z) => { const l = x - X, r = Math.hypot(y - Y, z - Z), q = R - 0.2 * (l / 1.35) ** 2; return mn(mx(r - q, ab(l) - 1.35, -mx(r - q + 0.17, 1.24 - l)), mx(ab(r - q) - 0.035, mn(ab(ab(l) - 0.62), ab(ab(l) - 1.16)) - 0.085)) * 0.9; }, m: (x, y, z) => { const l = x - X, r = Math.hypot(y - Y, z - Z), q = R - 0.2 * (l / 1.35) ** 2; return r > q - 0.01 && mn(ab(ab(l) - 0.62), ab(ab(l) - 1.16)) < 0.09 ? IRON : OAK; }, stand: true, d: X + Y + 0.6, box: [X - 1.4, Y - R - 0.05, Z - R - 0.05, X + 1.4, Y + R + 0.05, Z + R + 0.05],
     paint: (x, y, z) => { const c = y - Y, h = z - Z; if (S.m === IRON) { S.v = 0.6 + (cell(Math.atan2(h, c), 0.26) < 0.025 ? 0.9 : 0); return; }
       if (x > X + 1.2) { const r = Math.hypot(c, h), n = Math.floor(c / 0.27); if (swan(-c / 1.75, (h + 0.62) / 1.75) < 0) { S.m = GOLD; S.v = swan(-c / 1.75, (h + 0.62) / 1.75) > -0.022 ? -0.3 : 1; return; } S.v = 1.0 + (h2(n, 5, 110) - 0.5) * 0.8 - (cell(c, 0.27) > 0.125 ? 1 : 0) - (ab(h + 0.95) < 0.09 || ab(h - 1.05) < 0.09 ? -0.5 : 0) - (r > R - 0.35 ? 0.6 : 0); return; }
@@ -341,10 +345,26 @@ function cellar(): void {
   // (a ladder against it, a tub under the tap)
   A.add({ f: (x, y, z) => { const t = (z - STEP) / 2.9, yy = Y + 2.35 - t * 0.95; return mx(mn(mx(ab(ab(x - X - 0.5) - 0.27) - 0.04, ab(y - yy) - 0.05), mx(ab(x - X - 0.5) - 0.27, Math.hypot(ab(y - yy), cell(z, 0.36)) - 0.035)), z - STEP - 2.9, STEP - z) * 0.85; }, m: OAK, stand: true, d: X + Y + 2.2, box: [X + 0.15, Y + 1.3, STEP, X + 0.85, Y + 2.45, STEP + 2.95], paint: () => { S.v = 0.9; } });
   A.add({ f: (x, y, z) => { const r = Math.hypot(x - X - 1.5, y - Y), h = z - STEP; return mx(ab(r - 0.3 - h * 0.12) - 0.035, h - 0.36, -h) * 0.9; }, m: (_x, _y, z) => (ab(z - STEP - 0.27) < 0.035 ? IRON : OAK), stand: true, d: X + Y + 1.8, box: [X + 1.1, Y - 0.4, STEP, X + 1.9, Y + 0.4, STEP + 0.38], paint: () => { S.v = 0.7; } });
-  // the common casks, one over two; a row of jugs; brick arches on the walls, whitewashed, and the damp in them
-  for (const [x, n] of [[10.1, 0], [13.6, 1], [17.1, 2]]) { cask(x - 0.56, 66.35, STEP + 0.6, 0.55, 0.78, 'y', true, n * 3 + 1); cask(x + 0.6, 66.35, STEP + 0.6, 0.55, 0.78, 'y', true, n * 3 + 2); if (n !== 1) cask(x + 0.02, 66.3, STEP + 1.52, 0.53, 0.74, 'y', false, n * 3 + 3); A.add({ f: (a, y, z) => mx(ab(a - x) - 1.25, ab(ab(y - 66.35) - 0.5) - 0.06, z - STEP - 0.1, STEP - z), m: OAK, stand: true, d: x + 66.2, box: [x - 1.26, 65.7, STEP, x + 1.26, 67, STEP + 0.11] }); }
-  const arch = (u: number, z: number, e: number, s: number): boolean => { void e; const c = cell(u, 2.6), d = z > 2.4 ? Math.hypot(c, z - 2.4) - 1.02 : c - 1.02; if (d > 0.02) { const t = z > 2.4 ? Math.atan2(z - 2.4, c) * 8 : z / 0.16; S.m = d < 0.27 ? RUSSET : ASHLAR; S.v = d < 0.27 ? 0.15 + (cell(t, 1) > 0.44 ? -0.8 : 0) + (h2(Math.floor(t), Math.floor(u / 1.3), 112) - 0.5) * 0.5 : S.v; return d < 0.27; } S.m = LINEN; S.v = -0.35 + (noise(u * 0.9, z * 0.9, s) - 0.5) * 1 - (z < 1.2 + 0.7 * noise(u * 1.2, 3, s + 1) ? 0.75 : 0) - (d > -0.07 ? 0.9 : 0); return true; };
-  dress('y', 65, 8, 20, STEP, 4.9, (u, z, e) => arch(u, z, e, 113)); dress('x', 5, 68, 78, STEP, 4.9, (u, z, e) => arch(u, z, e, 115)); dress('y', 68, 5, 8, STEP, 4.9, (u, z, e) => arch(u, z, e, 117)); dress('x', 8, 65, 68, STEP, 4.9, (u, z, e) => arch(u, z, e, 119));
+  // (its two daughters beside it, each on its own sleepers)
+  for (const [y, r, n] of [[69.35, 1.24, 41], [76.72, 1.04, 42]]) {
+    cask(6.55, y, 0.16 + r, r, 1.14, 'x', true, n);
+    for (const e of [-0.66, 0.66]) A.add({ f: (a, b, z) => mx(ab(a - 6.55 - e) - 0.11, ab(b - y) - r * 0.82, z - 0.12 - (b - y) ** 2 * 0.36, -z), m: OAK, stand: true, d: 6.55 + e + y, box: [6.43 + e, y - r * 0.83, 0, 6.67 + e, y + r * 0.83, 0.5], paint: () => { S.v = 0.1; } });
+  }
+  // THE COMMON CASKS, stacked along the whole of the other wall, heads to the room: high at both ends, low in the middle
+  const wide = 1.15, x0 = 6.1 + 2.4, N = 11;
+  for (let k = 0; k < N; k++) cask(x0 + k * wide, 66.98, 0.1 + 0.55, 0.55, 0.8, 'y', k % 3 === 1, 200 + k);
+  for (let k = 0; k < N - 1; k++) if (k < 4 || k > 5) cask(x0 + (k + 0.5) * wide, 66.95, 0.1 + 1.49, 0.54, 0.78, 'y', false, 230 + k);
+  for (const k of [0, 1, 2, 7, 8]) cask(x0 + (k + 1) * wide, 66.92, 0.1 + 2.42, 0.53, 0.76, 'y', false, 260 + k);
+  for (const e of [-0.5, 0.5]) A.add({ f: (a, y, z) => mx(mx(x0 - 0.6 - a, a - x0 - 0.6 - (N - 1) * wide), ab(y - 66.98 - e) - 0.07, z - 0.12, -z), m: OAK, stand: true, d: x0 + 66.9, slice: (a) => Math.floor(a), box: [x0 - 0.62, 66.9 + e, 0, x0 + 0.62 + (N - 1) * wide, 67.06 + e, 0.13] });
+  // BRICK ARCHES on both walls, whitewashed, the damp in them, as even as a row of windows; over them a course of brick
+  const arch = (u: number, z: number, wid: number, s: number): boolean => {
+    if (z > 3.52 && z < 3.72) { const n = Math.floor(u / 0.17); S.m = RUSSET; S.v = -0.1 + (h2(n, 3, 118) - 0.5) * 0.6 - (cell(u, 0.17) > 0.07 || z < 3.545 ? 0.8 : z > 3.67 ? -0.6 : 0); return true; }
+    const r = wid / 2 - 0.44, spring = 1.75, q = cell(u, wid), d = z > spring ? Math.hypot(q, z - spring) - r : q - r;
+    if (d > 0.27 || z > 3.52) return false;
+    if (d > 0.02) { const t = z > spring ? Math.atan2(z - spring, q) * (r + 0.13) / 0.17 : z / 0.17; S.m = RUSSET; S.v = 0.05 + (cell(t, 1) > 0.43 ? -0.8 : 0) + (h2(Math.floor(t), Math.floor(u / (wid / 2)), 112) - 0.5) * 0.6; return true; }
+    S.m = LINEN; S.v = -0.45 + (noise(u * 0.9, z * 0.9, s) - 0.5) * 0.9 - (z < 0.9 + 0.7 * noise(u * 1.2, 3, s + 1) ? 0.7 : 0) - (d > -0.08 ? 0.9 : 0); return true;
+  };
+  dress('y', BACK, LEFT, 21, 0, TOP, (u, z) => arch(u - LEFT, z, 3.2, 113)); dress('x', LEFT, BACK, 78, 0, TOP, (u, z) => arch(u - BACK, z, 3, 115));
   // THE LANTERN somebody left burning on the table (its table is one of the castle's own things)
   const lx = 13.5, ly = 70.15, lz = 0.63;
   A.add({ f: (x, y, z) => { const u = x - lx, w = y - ly, h = z - lz; return mn(mx(oct(u, w, 0.115), h - 0.36, 0.05 - h), mx(oct(u, w, 0.15), ab(h - 0.035) - 0.035), mx(Math.hypot(u, w) - 0.17 + (h - 0.36) * 0.75, h - 0.52, 0.36 - h), mx(ab(Math.hypot(u, h - 0.56) - 0.08) - 0.018, ab(w) - 0.018)) * 0.9; }, m: (x, y, z) => (z > lz + 0.08 && z < lz + 0.36 && cell(x - y, 0.18) < 0.07 ? HONEY : IRON), stand: true, clear: true, lampSafe: true, d: lx + ly + 1.2, box: [lx - 0.18, ly - 0.18, lz, lx + 0.18, ly + 0.18, lz + 0.68], paint: () => { if (S.m === HONEY) S.glow = 8; else S.v = 0.8; } });
