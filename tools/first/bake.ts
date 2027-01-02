@@ -63,6 +63,8 @@ export interface FirstHero {
   reach?: number;
   /** Which of his lists are held in the memory as long as he is worn on a floor (`shelf`), where his row of blows has names of its own. */
   hot?: RegExp;
+  /** Another name for the shelf of a list that is not held always (without it, its own up to the first figure or `_`), where one move of his has many lists. */
+  cold?: (n: string) => string;
   /** His loose cloth, hung by the game (godot/scripts/first/cloth.gd says what one is). */
   cloth?: readonly unknown[];
   /** Anything else of his own that his own script (godot/scripts/first/<hero>.gd) reads. */
@@ -112,9 +114,10 @@ function steadied(all: readonly Shot[], wide: number): Shot[] {
 /** ON WHICH SHELF A MOVE'S PICTURES LIE: every shelf is a sheet of its own (godot/scripts/first/first.gd File). What he needs at any moment of a fight (standing, running, his taps, the roll, being struck) is
  *  held as long as he is worn; everything else lies by itself, each side apart, taken in when it is first shown and let go again; and what only his card, the bag and the start screen show, by itself as well. */
 const HOT = /^(stand\d?|run\d?|run_\w+|struck_[fb]|roll|tap\d|fly\w*)$/, MENU = /^(card_\w+|doll|title\w*)$/;
-export function shelf(n: string, side: number, hot: RegExp = HOT): string {
+export function shelf(n: string, side: number, hot: RegExp = HOT, cold?: (n: string) => string): string {
   if (MENU.test(n)) return 'menu';
-  if (hot !== HOT && hot.test(n)) return `hot ${n.replace(/_(?!f$|b$).*$/, '')}`;
+  if (cold && !hot.test(n)) return `${cold(n)} ${side}`;
+  if (hot !== HOT && hot.test(n)) return `hot ${n.replace(/\+\d$/, '').replace(/_(?!f$|b$).*$/, '')}`;
   if (hot === HOT && HOT.test(n)) return `hot ${/^tap/.test(n) ? n : /^stand/.test(n) ? 'stand' : 'run'}`;
   const walk = /^(tap\d|hold)_walk/.exec(n);
   return `${walk ? `${walk[1]} walking` : n.replace(/[_\d].*$/, '')} ${side}`;
@@ -144,6 +147,14 @@ function greyPng(w: number, h: number, d: Uint8Array): Buffer {
   const raw = Buffer.alloc((w + 1) * h);
   for (let y = 0; y < h; y++) raw.set(d.subarray(y * w, (y + 1) * w), y * (w + 1) + 1);
   return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))]);
+}
+/** What was kept of a picture, in one of a few large pieces of memory (a small one each, tens of thousands of them, and node does nothing but tidy up). */
+let pool = Buffer.alloc(0), used = 0;
+function held(d: string, n: number): Uint8Array {
+  if (used + n > pool.length) { pool = Buffer.from(new ArrayBuffer(Math.max(n, 1 << 26))); used = 0; }
+  pool.write(d, used, 'base64');
+  used += n;
+  return new Uint8Array(pool.buffer, pool.byteOffset + used - n, n);
 }
 const round = (v: unknown): unknown => (typeof v === 'number' ? Math.round(v * 10) / 10 : Array.isArray(v) ? v.map(round) : v);
 
@@ -184,11 +195,11 @@ async function main(): Promise<void> {
   // --- each picture once, laid on sheets in the order of the lists
   const all: Cut[] = [], on: string[] = [], where = new Map<string, number>(), at: Record<string, number[][]> = {}, over: Record<string, number[][]> = {}, eyes: Record<string, (readonly [number, number] | 0)[][]> = {}, order: number[] = [];
   for (const n of names) {
-    const sides = got.has(n) ? SIDES.map((s) => got.get(n)![s]) : (JSON.parse(zlib.gunzipSync(fs.readFileSync(fileOf(n))).toString()) as (Omit<Cut, 'd'> & { d: string })[][]).map((s) => s.map((c) => ({ ...c, d: new Uint8Array(Buffer.from(c.d, 'base64')) })));
+    const sides = got.has(n) ? SIDES.map((s) => got.get(n)![s]) : (JSON.parse(zlib.gunzipSync(fs.readFileSync(fileOf(n))).toString()) as (Omit<Cut, 'd'> & { d: string })[][]).map((s) => s.map((c) => ({ ...c, d: held(c.d, c.w * c.h * 4) })));
     const mine: number[] = [];
     // (a picture two moves share lies on the first one's shelf; but never on the menus')
     // (pieces lie on sheets of their own, what lies over him with the others: that is shown as it is)
-    const many = H.lists[n].n, told = sides.map((s, k) => s.map((c, j) => { if (!c.w) return -1; const own = shelf(n, H.lists[n].one ? 0 : k, H.hot), bits = H.lists[n].apart && j < many, put = bits ? (own.startsWith('hot') ? own.replace('hot', 'hot apart') : `apart ${own}`) : own, key = `${put === 'menu' ? 'menu ' : bits ? 'apart ' : ''}${c.key}`; let i = where.get(key); if (i === undefined) { i = all.push(c) - 1; on.push(put); where.set(key, i); mine.push(i); } return i; }));
+    const many = H.lists[n].n, told = sides.map((s, k) => s.map((c, j) => { if (!c.w) return -1; const own = shelf(n, H.lists[n].one ? 0 : k, H.hot, H.cold), bits = H.lists[n].apart && j < many, put = bits ? (own.startsWith('hot') ? own.replace('hot', 'hot apart') : `apart ${own}`) : own, key = `${put === 'menu' ? 'menu ' : bits ? 'apart ' : ''}${c.key}`; let i = where.get(key); if (i === undefined) { i = all.push(c) - 1; on.push(put); where.set(key, i); mine.push(i); } return i; }));
     sides.forEach((s, k) => { const cutOff = s.flatMap((c, i) => (c.off ? [i < many ? `${i}` : `${i - many} (over him)`] : [])); if (cutOff.length) console.log(`CUT OFF AT THE EDGE OF ITS CANVAS: ${n} from ${SIDES[k]}, pictures ${cutOff.join(', ')}`); });
     at[n] = told.map((s) => s.slice(0, many));
     if (told.some((s) => s.slice(many).some((i) => i >= 0))) over[n] = told.map((s) => s.slice(many));

@@ -138,6 +138,9 @@ func place(r: Rect2, c: String, Ly: Dictionary) -> void:
 		k *= 0.75
 		if c == "mage":
 			Ly["root"].position.x += roundf(6.0 * k)
+		# (and the Cannoneer's gun over his shoulder: boots and mouth of it in the window)
+		if c == "cannoneer":
+			Ly["root"].position.x += roundf(8.0 * k)
 	Ly["root"].scale = Vector2.ONE * k
 
 

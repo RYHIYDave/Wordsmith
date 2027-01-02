@@ -184,6 +184,15 @@ class File extends RefCounted:
 			if not menu.has(k) and not apart.has(k):
 				_hand[k].set_meta(&"ink_list", to if to != null else _kept)
 
+	## His list of colours with some of them others: `turn` {"#rrggbbaa" as it is in `inks`: the one in its place}. In the order the sheets in hand are read by.
+	func inks_as(turn: Dictionary) -> Texture2D:
+		var mine := cols.duplicate()
+		for i in cols.size() / 4:
+			var c := "#" + Color8(cols[i * 4], cols[i * 4 + 1], cols[i * 4 + 2], cols[i * 4 + 3]).to_html()
+			if turn.has(c):
+				mine.encode_u32(i * 4, Color.html(str(turn[c])).to_abgr32())
+		return _list(mine)
+
 	## Where colour number `i` of `inks` stands in the list his sheets in hand are read by (-1: no dot has it).
 	func place_of(i: int) -> int:
 		var this := Color.html(str(d["inks"][i])).to_abgr32()
@@ -384,6 +393,9 @@ class Stands extends RefCounted:
 ## HIS OLD PICTURES ARE NOT TAKEN IN ANY MORE (baked_hero.gd _init asks): whoever asks one of his old files for a picture, the portal he is drawn into, his echo, the daily floor's page, is given the new
 ## one of that name and moment. The old lists themselves are still read: the rules go by how long each was. null: this file is nobody's who is in.
 static func in_place_of(group: String, cls_ := ""):
+	# (what goes with him and is not he: the Cannoneer's kegs on the floor and his blasts)
+	if group.ends_with("-things"):
+		return null
 	var look := cls_ if group.ends_with("cards") or group.ends_with("-card") else group.trim_prefix("aimed-").replace("_anew", "").replace("-anew", "").replace("_moves", "").replace("-moves", "")
 	return InPlace.new(look.get_slice("-", 0).get_slice("_", 0), look) if on(look.get_slice("-", 0).get_slice("_", 0)) else null
 

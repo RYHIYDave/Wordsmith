@@ -35,6 +35,9 @@ func things():
 
 ## THE LIGHT HIS POWDER THROWS OVER THE FLOOR, as on his page: warm, torn, gone as the fire goes. `r`: tiles.
 func _lights(p: Vector2, r: float, dur: float) -> void:
+	if kit.large():
+		kit.h.first._lit_floor(p, r, dur, kit.h.first._row(1))
+		return
 	var fx = kit.h.fx
 	if fx.Kit.ON:
 		var P = fx.kit.pile("fire")
@@ -59,19 +62,25 @@ func stands_now(_dt_: float) -> void:
 	var T = things()
 	if T == null:
 		return
-	T.relit(kit.h.art._key_now, kit.h.art.more.get("looks", {}).get(kit.h.art._key_now, {}))
+	if kit.large():
+		kit.h.first.powder(T)
+	else:
+		T.relit(kit.h.art._key_now, kit.h.art.more.get("looks", {}).get(kit.h.art._key_now, {}))
 	for i in kit.kegs.size():
 		var g: Dictionary = kit.kegs[i]
 		if g.get("held", false):
 			# (in his arms: in his own picture, to the one before he lets go)
-			if str(kit._shown[0]) == "hold" and int(kit._shown[1]) < IN_ARMS and int(kit._shown[1]) >= IN_ARMS - 5 and float(g["age"]) < 0.4:
+			if kit.large():
+				if kit.h.first.in_arms() and float(g["age"]) < 0.75:
+					continue
+			elif str(kit._shown[0]) == "hold" and int(kit._shown[1]) < IN_ARMS and int(kit._shown[1]) >= IN_ARMS - 5 and float(g["age"]) < 0.4:
 				continue
 			g["held"] = false
 			var off := (g["hand"] as Vector2).distance_to(Vector2(g["x"], g["y"]))
 			if off > 0.4:
 				kit.skids(Kit.slides(off))
 		g["slid"] = float(g.get("slid", 0.0)) + _dt_
-		stand("keg%d" % i, T.pic("keg_lit", clampf(3.0 - float(g["t"]), 0.0, 2.99)), seen_at(g), ground(seen_at(g)), RangeRings.blink(float(g["t"])))
+		stand("keg%d" % i, kit.h.first.barrel(float(g["t"])) if kit.large() else T.pic("keg_lit", clampf(3.0 - float(g["t"]), 0.0, 2.99)), seen_at(g), ground(seen_at(g)), RangeRings.blink(float(g["t"])))
 		if rings != null and is_instance_valid(rings) and _stands.get("keg%d" % i) != null:
 			rings.edge(_stands["keg%d" % i], Vector2(g["x"], g["y"]), float(g["t"]))
 
@@ -104,7 +113,7 @@ func _over_him() -> void:
 	for i in 3:
 		var s: Sprite2D = _backs[i]
 		var K = Sets.get_set("cannoneer_anew-keg%d" % (i + 1))
-		s.visible = kit.own() and K != null and i < kit.on_back() and kit.h._sprite.visible
+		s.visible = kit.own() and K != null and i < kit.on_back() and kit.h._sprite.visible and not (kit.h.first != null and kit.h.first.shows())
 		if not s.visible:
 			continue
 		var n_: String = kit.Art.name_of(int(a.last[1]))
@@ -155,6 +164,9 @@ func _exit_tree() -> void:
 
 
 func told(e: Dictionary, fx) -> void:
+	# (DRAWN NEW: his shots' fire, his ball and where it strikes are first/cannoneer.gd's)
+	if kit.large() and kit.h.first.told(e, self):
+		return
 	if things() != null:
 		var p := Vector2(e.get("x", 0.0), e.get("y", 0.0))
 		match str(e["t"]):
@@ -259,6 +271,8 @@ func _ball(c: CanvasItem, o: Vector2, r: float) -> void:
 
 
 func shot(c: CanvasItem, p: Dictionary) -> void:
+	if kit.large() and p.get("cannon", false):
+		return
 	if things() != null:
 		# (still in the fire at the mouth: a dark dot in the middle of it was an eye)
 		if int(p["skill"]) == 0 and float(p["age"]) < 0.09:
@@ -276,6 +290,8 @@ func shot(c: CanvasItem, p: Dictionary) -> void:
 
 
 func air_things(c: CanvasItem) -> void:
+	if kit.large():
+		return
 	for b in kit.balls:
 		if float(b["t"]) < 0.0:
 			continue

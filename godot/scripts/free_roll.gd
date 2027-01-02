@@ -417,7 +417,8 @@ func _advance_to(dt: float) -> void:
 		h.fling_lift = 15.0 * minf(1.0, float(mv["t"]) / fuse) * (1.0 - clampf((float(mv["t"]) - fuse) / 0.2, 0.0, 1.0)) if _dragons() else 0.0
 	elif HOPS.has(kind):
 		var up: float = float(RUN_UP[0]) if kind == "cnkick" else 0.0
-		h.fling_lift = float(HOPS[kind]) * sin(PI * clampf((float(mv["t"]) - up) / (float(mv["dur"]) - up), 0.0, 1.0))
+		# (THE CANNONEER DRAWN NEW throws himself flat and low: no leap)
+		h.fling_lift = (4.0 if kind == "cnkick" and h.first != null else float(HOPS[kind])) * sin(PI * clampf((float(mv["t"]) - up) / (float(mv["dur"]) - up), 0.0, 1.0))
 	if kind != "warp":
 		h.world = (mv["from"] as Vector2).lerp(mv["to"], e)
 	_ghost_in -= dt
