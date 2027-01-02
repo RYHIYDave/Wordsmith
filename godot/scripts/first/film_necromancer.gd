@@ -1,6 +1,6 @@
 ## THE RAVEN QUEEN WHOLE (`--only=firstfilm --of=necromancer --heroesfirst=necromancer`, tools/first/raven_film.sh): 25 seconds at most: first each of her moves alone, close to the eye;
 ## then a crowd with her dead about her, and the Harvest in it.
-##   `--just=reap`: no more than the three sweeps. `--just=late`: taps that come late, while she is on her way home. `--steel=1`, 2, 3: with a scythe she finds. `--words=fire`: with that word on her blow.
+##   `--just=reap`: no more than the three sweeps. `--just=late`: taps that come late, while she is on her way home. `--steel=1`, 2, 3: with a scythe she finds. `--words=fire`: with that word on her blow; `--hold=fire`: on Boneburst.
 ##   `--act=look`: no film: a picture of every moment of each move (`--every=3`).
 extends "res://scripts/first/film_assassin.gd"
 
@@ -109,6 +109,10 @@ func _three(small: Array, _large: String, room_: Vector2, _taps: int, black: Col
 	if M._arg("steel") != "":
 		var which := int(M._arg("steel"))
 		M.loot.gear["mainhand"] = {"base": h.kit.Bodies[mini(which, 2)], "rarity": 3 if which == 3 else 1, "slot": "mainhand", "name": "", "stats": {}}
+	if M._arg("hold") != "":
+		h.loadout.put(1, "front", M._arg("hold"))
+		h.talents_changed()
+		h.arm()
 	if M._arg("open") != "":
 		await _opens(black)
 		return
