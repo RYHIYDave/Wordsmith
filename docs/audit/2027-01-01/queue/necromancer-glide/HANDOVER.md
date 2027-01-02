@@ -42,5 +42,8 @@ She is not in `IN` (`godot/scripts/first/first.gd`): see her with `--heroesfirst
 - Merging main: its releases are single commits, so git finds a far too old beginning (1371 conflicts). Reckoned from ceec2afaa or its parent, where this branch left the joining, there is none: `git merge-tree --write-tree --merge-base=261cd58e9 HEAD <main>`;
   then her own pictures back from HEAD (main leaves them out) and out of the Demon's folder, where git's guess at renamed folders lays them.
 
+CHECKED after the mends: firstcheck 10 of 10, harm at pictures 10, 39 and 68. Packed with the eleven who are in and her: 13 moves, town, the flight home, the cards, the bag, attacks, talents and record: 0 missing, 0 script errors; the slowest sheet
+1.5 ms; 14.3 MB held at the most; the light seen in the packed game. Not run again: rules, free roll, finger test, talents, strength (the motion and the blows have not changed). She is not in `IN`.
+
 On a fresh machine: `npm install --no-package-lock`; `pip install zstandard` (without it packed.sh goes on and packs nothing); the import took some 40 minutes beside the bake; the whole bake 23 minutes (`.bake` is not in git, so the first bake paints all).
 Never start packed.sh while raven_film.sh runs: its godot/override.cfg would be copied along. Look at the context after every step: the session before this one went to 390k.
