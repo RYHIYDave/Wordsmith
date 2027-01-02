@@ -22,7 +22,7 @@ three strengths: no longer made. Nothing is baked, nothing is in the game. His f
 | | strike's path | fastest step | what it replaces | the card |
 |---|---|---|---|---|
 | first rake (QUICK) | 4.55 | 2.99 | 4.30, 2.26 | PASS |
-| second rake (QUICK) | 3.7 | 1.99 | 3.55, 1.95 | PASS |
+| second rake (QUICK) | 3.74 | 1.99 | 3.55, 1.95 | PASS |
 | third rake, each claw alone | | | 3.79, 1.98 | FAIL as a single claw; judged by both together (below) |
 | Damnation (HEAVY) | 2.71 | 2.03 | 2.65, 1.89 | FAIL on the two rows that are granted only (reach; wind-up no shorter than the old) |
 
@@ -31,3 +31,10 @@ In space, the same from every side, from TOP to the blow: first 4.99 of his heig
 ## Ruled by the dispatcher, 2 Jan 2027
 - Third rake: judged by both claws together, without the reach row; a pull of three pictures, at least 15% over the second, without crossed claws.
 - Damnation: without the reach row, and its wind-up may be shorter than the old slam's; its strike at least the old one's 2.65 and 1.89, better 15% over. It is 2% and 7% over.
+
+## For whoever bakes this (nothing of it is done yet)
+- THE LISTS: `DEMON_BEAST` in `src/art/demon_beast.ts`: stand 96 pictures and run 20 (both go round), go 8 (into the run at its picture 17, `GO_INTO`), halt 14 (out of the run's picture 0), tap1 and tap2 35 (blow on 14, the next may begin at 21), tap3 43 (claws in at 12, blow on 20, next 34), hold 49 (fists in at 8, blow on 24), big_in, big_1, big_2 24 each, big_3 16 (goes round), big_go 16 (shut at 5, the blast at 8, out at 12), big_end 25, big_drop_1 and big_drop_2 3 (then big_go from its picture 2), roll 13, struck_f and struck_b 13, fall 52 at 20 a second; all others 30 a second.
+- NEW FOR THE GAME'S CODE: go and halt have no list today; tap3's blow is later than the other two (20, not 14); tap2 begins in tap1's picture 21, tap3 in tap2's, big_end in big_go's 15.
+- HIS PICTURE at a moment: `drawBeast(move, picture, turn)`, 480 by 440, his foot's point at 240, 296. The widest: both claws and both wings out, so the sheets need more room than the old ones.
+- THE CRACK is the game's own to draw (`demon_beast_floor.ts` crackTone, `crackAt`: how wide at each picture): it must be drawn at the same width as the picture of him was cut for.
+- STILL TO MAKE: the claws' trails, the cracks of fire to every burning enemy in Damnation, the blast of Hellgate, the harm of three hits (the same a second as today), his checks, the film with a crowd.
