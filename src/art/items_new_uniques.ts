@@ -4,17 +4,17 @@ import { frame, poly, ramp7, RIMS, V } from './items_bench';
 import type { Frame, P2, Ramp7, Smith, Thing } from './items_bench';
 import { BONE, BRASS, BRONZE, CORD, DARKHIDE, GARNET, INK, IRON, LEATHER, LIGHT, LINING, OAK, STEEL, STRAP } from './items_inks';
 
-const NIGHT = ramp7('#06051a', '#0e0c2a', '#1a173f', '#2c2858', '#48437e', '#7c78b4', '#cfd0f4');
+export const NIGHT = ramp7('#06051a', '#0e0c2a', '#1a173f', '#2c2858', '#48437e', '#7c78b4', '#cfd0f4');
 const JADE = ramp7('#062430', '#0a4040', '#0f6450', '#1d9466', '#48c486', '#98eab4', '#ecfff0');
-const CLOAK = ramp7('#0a0c24', '#101a38', '#182c4a', '#23425e', '#3a6076', '#62909c', '#a8ccd0');
-const SILVER = ramp7('#1a1640', '#34306a', '#5a5896', '#8c8cc0', '#bcc0e2', '#e6eafa', '#ffffff');
-const COAT = ramp7('#1a0c1e', '#36182a', '#5a2c2e', '#824a34', '#a86c44', '#d09a66', '#f0cc98');
-const PALE = ramp7('#2a1e46', '#4a3a68', '#7a6688', '#ac9a9e', '#d6cab4', '#f4ecd0', '#fffef0');
+export const CLOAK = ramp7('#0a0c24', '#101a38', '#182c4a', '#23425e', '#3a6076', '#62909c', '#a8ccd0');
+export const SILVER = ramp7('#1a1640', '#34306a', '#5a5896', '#8c8cc0', '#bcc0e2', '#e6eafa', '#ffffff');
+export const COAT = ramp7('#1a0c1e', '#36182a', '#5a2c2e', '#824a34', '#a86c44', '#d09a66', '#f0cc98');
+export const PALE = ramp7('#2a1e46', '#4a3a68', '#7a6688', '#ac9a9e', '#d6cab4', '#f4ecd0', '#fffef0');
 const D2 = 180 / Math.PI;
 const flip = (p: readonly P2[], g = -1): P2[] => p.map(([u, v]) => [u, v * g] as P2);
 
 /** A blade along its frame, lit edge and dark: `up` its upper outline from guard to point, `dn` its lower. */
-function blade(s: Smith, f: Frame, up: P2[], dn: P2[], mid: P2[], ramp: Ramp7, tones: readonly [number, number, number] = [5, 2, 6], z = 0.6): void {
+export function blade(s: Smith, f: Frame, up: P2[], dn: P2[], mid: P2[], ramp: Ramp7, tones: readonly [number, number, number] = [5, 2, 6], z = 0.6): void {
   const m = s.told(ramp);
   s.tone(f, m, [...up, ...[...mid].reverse()], tones[0], z, 'blade');
   s.tone(f, m, [...mid, ...[...dn].reverse()], tones[1], z, 'blade');
@@ -22,7 +22,7 @@ function blade(s: Smith, f: Frame, up: P2[], dn: P2[], mid: P2[], ramp: Ramp7, t
   const e = up.map(([u, v], i) => [u - (i === up.length - 1 ? 1.4 : 0), v - (i === up.length - 1 ? 0 : 0.9)] as P2);
   s.tone(f, m, [...up, ...e.reverse()], tones[2], z + 0.1, 'blade');
 }
-const grip = (s: Smith, f: Frame, u0: number, u1: number, r: number, ramp: Ramp7): void => {
+export const grip = (s: Smith, f: Frame, u0: number, u1: number, r: number, ramp: Ramp7): void => {
   const g = s.b.stuff({ ramp, takes: 0, seam: 0.5, paint: (u, _v, t) => (Math.floor(u * 4) % 2 ? 2 : 4) - t });
   s.stack(g, (a, h, c) => f.P(h, a, c), [[u0, r, r * 0.9], [u1, r * 1.1, r]], 6);
 };
@@ -268,7 +268,7 @@ function widebrim(s: Smith): void {
 // --- THE CLERIC'S
 
 /** The haft of a flail, short and stout, its end at `e`. */
-function haft(s: Smith, wrap: Ramp7, trim: Ramp7): Frame {
+export function haft(s: Smith, wrap: Ramp7, trim: Ramp7): Frame {
   const h = frame(62, -12.4, -8), m = s.metal(trim);
   s.stack(s.mat(OAK), (a, u, c) => h.P(u, a, c), [[-10, 2, 1.9], [13, 2.3, 2.1]], 6);
   s.stack(s.mat(wrap), (a, u, c) => h.P(u, a, c), [[-8, 2.7, 2.6], [1, 2.8, 2.7]], 6);
@@ -276,14 +276,14 @@ function haft(s: Smith, wrap: Ramp7, trim: Ramp7): Frame {
   return h;
 }
 /** Links from point to point, one broad and one on its edge. */
-function links(s: Smith, m: number, P: readonly P2[], w = 2.4): void {
+export function links(s: Smith, m: number, P: readonly P2[], w = 2.4): void {
   for (let i = 0; i + 1 < P.length; i++) {
     const [x0, y0] = P[i], [x1, y1] = P[i + 1], l = Math.hypot(x1 - x0, y1 - y0) / 2, g = frame(Math.atan2(y1 - y0, x1 - x0) * D2, (x0 + x1) / 2, (y0 + y1) / 2, 0.4 + i * 0.3);
     if (i % 2) { s.plate(g, m, [[-l - 1.2, 1.2], [l + 1.2, 1.2], [l + 1.2, -1.2], [-l - 1.2, -1.2]], 0.5, 3.4, 0.6); continue; }
     s.plate(g, m, [[-l - 1.4, 0], [-l, w], [l, w], [l + 1.4, 0], [l, -w], [-l, -w]], 0.8, 2.4, 0); s.tone(g, s.told(INK), [[-l + 0.6, 0.8], [l - 0.6, 0.8], [l - 0.6, -0.8], [-l + 0.6, -0.8]], 0, 2.5, 'hole');
   }
 }
-function spikes(s: Smith, m: number, c: P2, r: number, n: number, long: number, turn = 22): void {
+export function spikes(s: Smith, m: number, c: P2, r: number, n: number, long: number, turn = 22): void {
   for (let i = 0; i < n; i++) s.plate(frame((i * 360) / n + turn, c[0], c[1], 0), m, [[r - 1.6, r * 0.34], [r + long, 0], [r - 1.6, -r * 0.34]], 1, 3, 0);
 }
 

@@ -12,7 +12,7 @@ out = Image.new("RGBA", (56 * len(ids), 96))
 for i, k in enumerate(ids):
     for box, side, y in ((39, 40, 0), (54, 56, 40)):
         im = raw(k, box); out.alpha_composite(im, (i * side + (side - im.width) // 2, y + (side - im.height) // 2))
-out.save(R + "/assets/loot/new_uniques.png")
+out.save(R + "/assets/loot/" + os.environ.get("OUT", "new_uniques.png"))
 if len(sys.argv) > 2:
     # (the sheet to look at: each large, its name under it, beside today's of its kind for its level)
     names = json.loads(os.environ.get("NAMES", "{}")); want = [k for k in ids if not names or k in names]
