@@ -3,6 +3,8 @@
 ## Nothing of it is white and nothing is added up. PICTURES ONLY: what Burn does stays the rules'. The pictures: tools/burn_small.py.
 extends RefCounted
 
+const Monster := preload("res://scripts/monster.gd")
+
 const W := 14.0
 const H := 22.0
 const WARM := 0
@@ -11,8 +13,25 @@ const GREEN := 2
 ## (only counted: what he burns with is shown otherwise, fire and frost as steam)
 const NONE := -1
 ## Where each stands: [behind him (+) or before him, how far up him], shares of his half width and his height; a large one's three.
-const AT := [[1.0, 0.6], [1.2, 0.3]]
-const AT_LARGE := [[0.9, 0.62], [1.15, 0.28], [-0.85, 0.2]]
+const AT := [[0.72, 0.6], [0.95, 0.3]]
+const AT_LARGE := [[0.9, 0.62], [-0.85, 0.24], [1.15, 0.26]]
+
+## From twelve: so much of its height, and so much lower on him.
+const LOW := 0.85
+
+
+## One that burns: `up`, how tall each of its flames stands now, 0 to 1 (`most` the tallest).
+class One:
+	var m: Monster
+	var id := 0
+	var hue := 0
+	var told := true
+	var side := 0.0
+	var large := false
+	var up: Array[float] = [0.0, 0.0, 0.0]
+	var most := 0.0
+	var tall := 60.0
+
 
 var fx
 ## How many burn in sight: up at once, down slowly.
@@ -21,7 +40,7 @@ var many := 0.0
 var band := 0
 var _low := 1.0
 var _t := 0.0
-## id: {m, hue, told, side, up: how tall each of its flames stands now, 0 to 1}
+## id: its One
 var _on := {}
 var _told := 0
 var _sheet: Texture2D
@@ -45,12 +64,15 @@ func tell(m, hue: int) -> void:
 	if hue == NONE:
 		return
 	var id: int = m.get_instance_id()
-	var q = _on.get(id)
+	var q: One = _on.get(id)
 	if q == null:
-		q = {"m": m, "id": int(m.id) % 997, "side": 0.0, "up": [0.0, 0.0, 0.0], "large": m.boss or float(m.r) > 0.5}
+		q = One.new()
+		q.m = m
+		q.id = int(m.id) % 997
+		q.large = m.boss or float(m.r) > 0.5
 		_on[id] = q
-	q["hue"] = hue
-	q["told"] = true
+	q.hue = hue
+	q.told = true
 
 
 ## How much of its own light one that burns still casts: all of it up to four, none from twelve.
@@ -80,34 +102,40 @@ func tick(dt: float) -> void:
 		band = 1
 	else:
 		band = 0
-	_low = move_toward(_low, 0.68 if band == 2 else 1.0, dt * 1.2)
+	_low = move_toward(_low, LOW if band == 2 else 1.0, dt * 1.2)
+	var few: int = 2 if band == 0 else 1
+	var few_large: int = 2 if band == 2 else 3
 	for id in _on.keys():
-		var q: Dictionary = _on[id]
-		var m = q["m"]
-		if not is_instance_valid(m):
+		var q: One = _on[id]
+		if not is_instance_valid(q.m):
 			_on.erase(id)
 			continue
-		var on: bool = q["told"]
-		q["told"] = false
+		var on := q.told
+		q.told = false
 		# (the side he turns away; toward the eye or from it: the side it was. It changes sides only once it has died down)
-		var f: float = m.face.x - m.face.y
-		var side: float = q["side"]
+		var f: float = q.m.face.x - q.m.face.y
+		var side := q.side
 		if absf(f) > 0.35:
 			side = -signf(f)
 		elif side == 0.0:
-			side = 1.0 if int(q["id"]) % 2 == 0 else -1.0
-		var turned: bool = side != float(q["side"])
-		var n := (2 if band == 2 else 3) if q["large"] else (2 if band == 0 else 1)
-		var up: Array = q["up"]
-		var most := 0.0
-		for k in 3:
-			up[k] = move_toward(up[k], 1.0 if on and not turned and k < n else 0.0, dt * (3.0 if on and not turned else 5.0))
-			most = maxf(most, up[k])
-		if most <= 0.0:
-			if on:
-				q["side"] = side
-			else:
-				_on.erase(id)
+			side = 1.0 if q.id % 2 == 0 else -1.0
+		var stands := on and side == q.side
+		var n := few_large if q.large else few
+		# (all as they should be: nothing to do, as for most of a crowd most of the time)
+		if not stands or q.up[0] < 1.0 or q.up[n - 1] < 1.0 or (n < 3 and q.up[n] > 0.0):
+			q.most = 0.0
+			for k in 3:
+				q.up[k] = move_toward(q.up[k], 1.0 if stands and k < n else 0.0, dt * (3.0 if stands else 5.0))
+				q.most = maxf(q.most, q.up[k])
+			if q.most <= 0.0:
+				if on:
+					q.side = side
+				else:
+					_on.erase(id)
+					continue
+			var sp: Sprite2D = q.m._sprite
+			if sp != null and sp.texture != null:
+				q.tall = clampf(-sp.offset.y * sp.scale.y, 26.0, 300.0)
 
 
 func draw(c: CanvasItem) -> void:
@@ -115,24 +143,21 @@ func draw(c: CanvasItem) -> void:
 		return
 	if _sheet == null:
 		_sheet = load("res://assets/heroes/burn_small.png")
-	for q: Dictionary in _on.values():
-		var m = q["m"]
-		if not is_instance_valid(m) or not m.visible:
+	var beat := floori(_t * 12.0)
+	var sunk := (1.0 - _low) / (1.0 - LOW) * 0.16
+	for q: One in _on.values():
+		if q.most <= 0.03 or not is_instance_valid(q.m) or not q.m.visible:
 			continue
-		var tall := 60.0
-		var sp = m.get("_sprite")
-		if sp is Sprite2D and sp.texture != null:
-			tall = clampf(-sp.offset.y * sp.scale.y, 26.0, 300.0)
 		# (a quarter of him; a large one's no larger)
-		var size := clampf(tall * 0.25 / 19.0, 0.55, 1.2) * _low
-		var half: float = tall * (0.24 if q["large"] else 0.17) * float(q["side"])
-		var at: Array = AT_LARGE if q["large"] else AT
+		var size := clampf(q.tall * 0.25 / 19.0, 0.55, 1.2) * _low
+		var half: float = q.tall * (0.24 if q.large else 0.17) * q.side
+		var at: Array = AT_LARGE if q.large else AT
+		var foot := q.m.position
 		for k in at.size():
-			var up: float = q["up"][k]
+			var up := q.up[k]
 			if up <= 0.03:
 				continue
-			var p: Vector2 = (m.position + Vector2(half * float(at[k][0]), -tall * float(at[k][1]))).round()
+			var p := (foot + Vector2(half * at[k][0], -q.tall * (at[k][1] - (0.0 if q.large else sunk)))).round()
 			var w := W * size * (0.6 + 0.4 * up)
 			var h := H * size * up
-			var f := (floori(_t * 12.0) + int(q["id"]) * 3 + k * 5) % 8
-			c.draw_texture_rect_region(_sheet, Rect2(p.x - w * 0.5, p.y - h, w, h), Rect2(f * W, int(q["hue"]) * H, W, H))
+			c.draw_texture_rect_region(_sheet, Rect2(p.x - w * 0.5, p.y - h, w, h), Rect2((beat + q.id * 3 + k * 5) % 8 * W, q.hue * H, W, H))

@@ -1,5 +1,5 @@
 ## A CROWD THAT BURNS (`--only=firstfilm --of=burning`, tools/first/burning_film.sh): three, then twelve, then thirty round him, set alight, nobody struck. Any hero (`--cls=`); `--words=fire` for one whose fire is his word's.
-##   `--act=cost`: no film: the script time a picture of each crowd.   `--state=poison|chill|shock`: the same crowd in that state beside it.
+##   `--act=cost`: no film: the script time a picture of each crowd.   `--act=still`: no film: a picture of each crowd (<shots>/burn_<hero>_<n>.png).   `--state=poison|chill|shock`: the same crowd in that state beside it.
 extends "res://scripts/first/film_demon.gd"
 
 
@@ -30,6 +30,7 @@ func _burn_all() -> void:
 			m.chill_t = 60.0
 		elif state == "shock":
 			m.shock_dmg = 1.0
+			m.shock_t = 60.0
 
 
 func _stay(secs: float) -> void:
@@ -52,7 +53,7 @@ func _three(small: Array, large: String, room_: Vector2, _taps: int, black: Colo
 		h.kit._roar_due = false
 		h.kit.roar_t = -1.0
 	h.look_rise = 6.0
-	var cost: bool = M._arg("act") == "cost"
+	var act: String = M._arg("act")
 	_round(small[0], 0, 3)
 	await M._wait(0.4)
 	black.visible = false
@@ -64,20 +65,29 @@ func _three(small: Array, large: String, room_: Vector2, _taps: int, black: Colo
 			_round(small[0], had, int(q[0]) - had, large if int(q[0]) == 12 else "")
 		_burn_all()
 		print("FILM %.2f %d burn" % [(Engine.get_process_frames() - f0) / 30.0, q[0]])
-		if not cost:
+		if act == "":
 			await _stay(q[1])
 			continue
-		await _stay(2.0)
+		# (nothing is drawn while they only wait; it wants --fixed-fps, as tools/first/game.sh runs it, and must go if the game ever gets GPU particles)
+		RenderingServer.render_loop_enabled = false
+		await _stay(2.2)
+		RenderingServer.render_loop_enabled = true
+		for i in 5:
+			await M.get_tree().process_frame
+		if act == "still":
+			await RenderingServer.frame_post_draw
+			M.get_viewport().get_texture().get_image().save_png("%s/burn_%s_%d.png" % [dir, h.cls, q[0]])
+			continue
 		h.fx.timing = true
 		h.fx.cost_update = 0
 		h.fx.cost_draw = 0
 		h.fx.cost_frames = 0
 		var all := 0.0
-		for i in 240:
+		for i in 90:
 			await M.get_tree().process_frame
 			all += Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
 		var f := float(maxi(1, h.fx.cost_frames))
-		print("CHECK cost %s %d burning: effects %.3f ms (update %.3f, drawing %.3f), all script %.2f ms a picture; sparks and dots in the air %d" % [h.cls, _up().size(), (h.fx.cost_update + h.fx.cost_draw) / 1000.0 / f, h.fx.cost_update / 1000.0 / f, h.fx.cost_draw / 1000.0 / f, all / 240.0, h.fx.pn])
+		print("CHECK cost %s %d burning: effects %.3f ms (update %.3f, drawing %.3f), all script %.2f ms a picture; sparks and dots in the air %d" % [h.cls, _up().size(), (h.fx.cost_update + h.fx.cost_draw) / 1000.0 / f, h.fx.cost_update / 1000.0 / f, h.fx.cost_draw / 1000.0 / f, all / 90.0, h.fx.pn])
 	print("FILM %.2f end" % ((Engine.get_process_frames() - f0) / 30.0))
 	black.visible = true
 	await M._wait(0.2)
