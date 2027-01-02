@@ -110,6 +110,7 @@ static func stones(tex: Texture2D, put: Callable) -> Texture2D:
 		return tex
 	var ClassWords := preload("res://scripts/class_words.gd")
 	var ClassMelds := preload("res://scripts/class_melds.gd")
+	var HeroMelds := preload("res://scripts/hero_melds.gd")
 	var src: Image = tex.get_image()
 	var add: Image = (load(DIR + "runes_carved_24.png") as Texture2D).get_image()
 	for i: Image in [src, add]:
@@ -122,7 +123,7 @@ static func stones(tex: Texture2D, put: Callable) -> Texture2D:
 	img.blit_rect(add, Rect2i(Vector2i.ZERO, add.get_size()), Vector2i(0, y0))
 	var at: Dictionary = _table()["small"]
 	for w in at:
-		if (ClassWords.T()["words"].has(w) and not ClassWords.on()) or (ClassMelds.T()["words"].has(w) and not ClassMelds.on()):
+		if (ClassWords.T()["words"].has(w) and not ClassWords.on()) or (ClassMelds.T()["words"].has(w) and not ClassMelds.on()) or not HeroMelds.on() and HeroMelds.T()["words"].has(w):
 			continue
 		put.call(w, Rect2(float(at[w][0]) * 25.0, float(at[w][1]) * 25.0 + y0, 24.0, 24.0))
 	return ImageTexture.create_from_image(img)

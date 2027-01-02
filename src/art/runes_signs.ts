@@ -3,6 +3,7 @@
 // (runes_melds.ts). Each is carved and lit by runes_carved.ts in every size the game shows.
 import { DRAWN } from './runes_melds';
 import { TODAY } from './runes_today';
+import HERO from '../../godot/assets/words/hero_melds.json';
 
 import { arc, at, coil, dart, disc, light, mirror, spoke, turn } from './runes_lines';
 import type { Light, P2, Part, Rune } from './runes_lines';
@@ -104,6 +105,7 @@ function meld([, cells, X, o, a, b]: readonly string[]): Rune {
 }
 
 /** THE SIX WORDS OF 27 DEC 2026 (godot/scripts/hero_words.gd): laid after all the others, so that no other slab changes its face. */
+const MELDS = HERO as unknown as { of: Record<string, string[]>; colorOf: Record<string, string> };
 const SIX: Record<string, Rune> = {
   // (a hood, and two eyes in its dark)
   lurking: { parts: [{ light: ['#0a0c1e', '#20264e', '#46548e', '#7288cc', '#b4c4f4', '#f4f8ff'], broad: true, top: 4, d: 'M24 5 C33 10 40 19 41 41 L31.6 41 C35 33 34.6 22 24 15.6 C13.4 22 13 33 16.4 41 L7 41 C8 19 15 10 24 5 Z' },
@@ -125,5 +127,15 @@ const SIX: Record<string, Rune> = {
     { light: ['#16040a', '#48081c', '#8e1230', '#cc2444', '#f4607a', '#ffd0d4'], broad: true, top: 4, d: 'M24 21 C26.4 26 31.4 29.4 31.4 34.6 C31.4 39 28.2 41.6 24 41.6 C19.8 41.6 16.6 39 16.6 34.6 C16.6 29.4 21.6 26 24 21 Z', in: [['M24 27 C26 30 28.4 32 28.4 35 C28.4 37.6 26.4 39 24 39 C21.6 39 19.6 37.6 19.6 35 C19.6 32 22 30 24 27 Z', 4]] }] },
 };
 
+/** THE 210 MELDS OF THE SIX AND FINISHER (tools/hero_melds/make.py): both words' own signs, half as large, the first above to the left and the second below to the right. */
+const moved = (d: string, x: number, y: number, k: number): string => at(at(d, -24, -24), x, y, k);
+function pair(a: string, b: string): Rune {
+  const both = { ...OWN, ...SIX }, K = 0.56, put: readonly P2[] = [[15.4, 14.6], [32.8, 26.8]], parts: Part[] = [], holes: string[] = [];
+  [a, b].forEach((w, i) => { const go = (d: string): string => moved(d, put[i][0], put[i][1], K); holes.push(...(both[w].holes || []).map(go));
+    parts.push(...both[w].parts.map((q): Part => ({ ...q, d: go(q.d), out: q.out?.map(go), zones: q.zones?.map(([d, l]) => [go(d), l] as const), in: q.in?.map(([d, n]) => [go(d), n] as const) }))); });
+  return { parts, holes: holes.length ? holes : undefined, of: [MELDS.colorOf[a], MELDS.colorOf[b]] };
+}
+
 const RANKED = ['power', 'fire', 'frost', 'lightning', 'poison', 'twin', 'leech', 'volatile', 'precise', 'frenzied', 'guarding', 'lasting', 'fleeting', 'vast', 'swift', 'heavy', 'pulling', 'splitting', 'hexing', 'stilling', 'binding', 'piercing', 'bleeding', 'reaping', 'culling', 'surging'];
-export const RUNES: Record<string, Rune> = { ...OWN, ...Object.fromEntries(RANKED.map((k) => [`${k}2`, second(OWN[k])])), ...Object.fromEntries(Object.entries(TODAY).map(([k, v]) => [k, DRAWN[k] ? { ...DRAWN[k](light(v[2]), light(v[3] || v[2])), of: [v[4], v[5]] as const } : meld(v)])), ...SIX };
+export const RUNES: Record<string, Rune> = { ...OWN, ...Object.fromEntries(RANKED.map((k) => [`${k}2`, second(OWN[k])])), ...Object.fromEntries(Object.entries(TODAY).map(([k, v]) => [k, DRAWN[k] ? { ...DRAWN[k](light(v[2]), light(v[3] || v[2])), of: [v[4], v[5]] as const } : meld(v)])), ...SIX,
+  ...Object.fromEntries(Object.entries(MELDS.of as Record<string, string[]>).map(([k, [a, b]]) => [k, pair(a, b)])) };

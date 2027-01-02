@@ -252,6 +252,8 @@ func _ready() -> void:
 	# (THE CLASS MELDS, class_melds.gd, their switch on: their names and colours; without them a meld held made every tile drawn of it
 	# an error, as hud.gd has them)
 	preload("res://scripts/class_melds.gd").add_hud(_hud)
+	# (THE MELDS OF THE SIX WORDS AND FINISHER, hero_melds.gd, the same)
+	preload("res://scripts/hero_melds.gd").add_hud(_hud)
 	_hud_tex = load(preload("res://scripts/items_anew.gd").file("res://assets/hud/hud.png"))
 	_tal = TalentsPage.new(self, _hud["theme"], _hud["palette"])
 	_rb = RuneBag.new(self)
@@ -3980,6 +3982,11 @@ func _ws_problem(w: String) -> String:
 		if meld_in.find(null) < 0:
 			return "The Meldstone already holds two words"
 		return ""
+	# (THE MELDS OF THE SIX WORDS AND FINISHER, hero_melds.gd: the six and Finisher go in; two of one make nothing)
+	if preload("res://scripts/hero_melds.gd").lays(w):
+		if meld_in.has(w):
+			return "This rune has no Rank II"
+		return "The Meldstone already holds two words" if meld_in.find(null) < 0 else ""
 	# (THE 52 DESIGNED MELDS AND THE 11 LEVEL 2 RUNES, melds52.gd: the runes of floors 1 to 10 go in; a second of one, a damage
 	# rune's or one of the eleven's that rank up)
 	if Melds52.ON and (Words.ids().slice(0, 16).has(w) or Melds52.melds_any(w)):
@@ -4023,7 +4030,7 @@ func _ms_lay(w: String) -> void:
 ## The hint on a word's card while his half is melding (ui/meld.ts wordHint).
 func _ws_hint(w: String) -> String:
 	# (THE CLASS MELDS, class_melds.gd: Smoking and Charging, for an owner of their hero)
-	if preload("res://scripts/class_melds.gd").lays(w) == "":
+	if preload("res://scripts/class_melds.gd").lays(w) == "" or preload("res://scripts/hero_melds.gd").lays(w):
 		return "The wordsmith melds %s and a second rune into one new rune." % str(Words.word(w)["name"])
 	if Melds52.ON and (Words.ids().slice(0, 16).has(w) or Melds52.melds_any(w)):
 		return "The wordsmith melds two different runes into one new rune, or two equal runes into the rune's Rank II."

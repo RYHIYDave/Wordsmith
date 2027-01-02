@@ -953,12 +953,13 @@ const GREED := {"mf": 50.0, "mfMost": 100.0, "grow": 0.5, "item": 0.05, "eliteIt
 
 static func meld_of(a: String, b: String) -> String:
 	# (THE CLASS MELDS, class_melds.gd, their switch on: Smoking and Charging meld, for an owner of their hero only)
-	var CM := preload("res://scripts/class_melds.gd")
-	if CM.on() and (CM.is_base(a) or CM.is_base(b)):
-		return CM.makes(a, b)
+	# (THE MELDS OF THE SIX WORDS AND FINISHER first: Smoking is in seven of them, and those are anyone's: hero_melds.gd)
 	var hm: String = load("res://scripts/hero_melds.gd").makes(a, b)
 	if hm != "":
 		return hm
+	var CM := preload("res://scripts/class_melds.gd")
+	if CM.on() and (CM.is_base(a) or CM.is_base(b)):
+		return CM.makes(a, b)
 	if NO_MELD.has(a) or NO_MELD.has(b):
 		return ""
 	# (THE 52 DESIGNED MELDS AND THE 11 LEVEL 2 RUNES, melds52.gd, while ON)
@@ -987,13 +988,13 @@ static func meld_problem(a: String, b: String) -> String:
 	var own: String = preload("res://scripts/class_words.gd").meld_refused(a, b)
 	if own != "":
 		return own
+	if load("res://scripts/hero_melds.gd").makes(a, b) != "":
+		return ""
 	var CM := preload("res://scripts/class_melds.gd")
 	if CM.on() and (CM.is_base(a) or CM.is_base(b)):
 		if is_meld(a) or is_meld(b) or is_rank(a) or is_rank(b):
 			return "A melded word cannot be melded again"
 		return CM.problem(a, b)
-	if load("res://scripts/hero_melds.gd").makes(a, b) != "":
-		return ""
 	if NO_MELD.has(a) or NO_MELD.has(b):
 		return "%s does not meld" % str(word(a if NO_MELD.has(a) else b)["name"])
 	if is_rank(a) or is_rank(b):

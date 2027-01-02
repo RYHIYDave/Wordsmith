@@ -35,6 +35,11 @@ static func is_base(w: String) -> bool:
 	return w == "finisher" or HeroWords.IDS.has(w)
 
 
+## Whether `w` goes into the Meldstone's hollows for these melds: Finisher or one of the six.
+static func lays(w: String) -> bool:
+	return on() and is_base(w)
+
+
 static func add_to(D: Dictionary) -> void:
 	if not on():
 		return

@@ -111,19 +111,20 @@ func holds(q: Dictionary, i: int, c: Dictionary) -> bool:
 			"full": ok = float(u.get("w", 0.0)) >= hw.steps(i) - 0.001
 			"wait": ok = float(u.get("w", 0.0)) >= a - 0.001
 			"near": ok = hw.near() >= int(a)
+			"hindnear": ok = hw.hind_near(a) > 0
 			"one": ok = hw.near() == 1
 			"alone": ok = m != null and hw.alone(m)
 			"notboss": ok = m != null and not m.boss
 			"boss": ok = m != null and m.boss
 			"hind": ok = m != null and hw.hind(m)
-			"slowed": ok = m != null and (m.chill_t > 0.0 or m.still_t > 0.0 or m.time_of() < 0.999)
+			"slowed": ok = m != null and (m.chill_t > 0.0 or m.still_t > 0.0 or m.time_of() < 0.999 or hw.like_slowed(m))
 			"stunheld": ok = m != null and (m.stun_t > 0.0 or m.stagger_t > 0.0 or m.bind_t > 0.0 or m.frozen_t > 0.0 or (count("alone_held", -1, 0.0) > 0.0 and hw.alone(m)))
 			"frozen": ok = m != null and bool(c.get("frozen", m.frozen_t > 0.0))
 			"staggered": ok = m != null and (m.stun_t > 0.0 or m.stagger_t > 0.0)
 			"hexed": ok = m != null and m.hex_t > 0.0
 			"poisoned": ok = m != null and m.poison_t > 0.0
 			"bleeding": ok = m != null and m.bleed_t > 0.0
-			"still": ok = m != null and m.still_t > 0.0
+			"still": ok = m != null and (m.still_t > 0.0 or m.time_of() < 0.999)
 			"bound": ok = m != null and m.bind_t > 0.0
 			"smoked": ok = m != null and smoked(m)
 			"first": ok = m != null and bool(c.get("first", false))
@@ -201,7 +202,7 @@ func run(ev: String, i: int, c: Dictionary) -> void:
 		for q in sets[k].get(ev, []):
 			if holds(q, k, c) and _may(q, k, c):
 				var n := amount(q, k, c)
-				if n > 0.0:
+				if n > 0.0 or q["do"] == "pool":
 					_did(q)
 					busy += 1
 					act(q, k, c, n)
@@ -338,7 +339,8 @@ func act(q: Dictionary, i: int, c: Dictionary, n: float) -> void:
 			for k in int(n):
 				H().raise_at(at + Vector2.from_angle(TAU * k / n) * 0.5, i, float(r["spirit"]) if float(r["spirit"]) > 0.0 else 0.375)
 				soul()
-		"pool": hw.add_pool(i, at, float(q.get("r", 1.6)), float(q.get("k", r.get("pool", 0.0))))
+		"pool": hw.lay_pool(i, at, float(q.get("r", 1.6)), maxf(n, float(r.get("pool", 0.0))), m)
+		"venge": hw.avenge(m, float(hw._any("vengeance")) * n, hw._of_vengeance())
 		# (on enemies)
 		"knock":
 			for o in whom(q, c):
@@ -437,6 +439,11 @@ func act(q: Dictionary, i: int, c: Dictionary, n: float) -> void:
 				var d: float = o.world.distance_to(hero.world)
 				if d > 1.0 and not o.boss:
 					hero.melds._slide(o, (hero.world - o.world) / d * minf(n, d - 0.9), 6)
+		# (to the middle of the pool it stands in)
+		"pullto":
+			var d: float = m.world.distance_to(at)
+			if d > 0.3 and not m.boss:
+				hero.melds._slide(m, (at - m.world) / d * minf(n, d), 10)
 		"cull": hero.last.cull_monster(m, n, i)
 		# (damage)
 		"again":
@@ -475,14 +482,16 @@ func act(q: Dictionary, i: int, c: Dictionary, n: float) -> void:
 		"blast": boom(at, null, i, float(q["r"]), n)
 		"boom":
 			# (Volatile's own explosion is this one: melds.gd explode asks boom_r; else one of its own)
-			if float(r["volatile"]) <= 0.0:
+			# (PROFANE: whoever dies in the pool, by whatever; his own kill by this attack has burst already)
+			if float(r["volatile"]) <= 0.0 or not m.has_meta("hm_boomed"):
+				m.set_meta("hm_boomed", true)
 				boomed(boom(at, m, i, n, 0.0, maxf(1.0, m.max_life * 0.09)), i)
 		"give":
 			for o in (foes(at, float(q["r"]), 99, [m]) if not q.has("len") else H().on_line(at, (at - hero.world).normalized(), float(q["len"]), 0.6, [m])):
 				o.damage(maxf(1.0, roundf(float(c["dmg"]) * n)), "phys", false, false, [], false, false, i)
 		"giveagain":
 			var d: float = float(c["dmg"])
-			later(0.15, func() -> void:
+			later(float(q.get("after", 0.15)), func() -> void:
 				if H().ok(m):
 					m.damage(maxf(1.0, roundf(d * n)), "phys", false, false, [], false, false, i))
 
@@ -511,6 +520,11 @@ func _cloud(at: Vector2, secs: float) -> void:
 	if hero.cw == null:
 		return
 	var R: float = float(ClassWords.T()["smoke"]["cloudR"]) if ClassWords.T().has("smoke") else 1.6
+	# (one of his own lying there lasts so long instead)
+	for o in hero.cw.clouds:
+		if Vector2(o["x"], o["y"]).distance_to(at) < 1.0:
+			o["dur"] = maxf(float(o["dur"]), float(o["t"]) + secs)
+			return
 	hero.cw.clouds.append({"x": at.x, "y": at.y, "r": R, "t": 0.0, "dur": secs})
 	hero._tell({"t": "cwCloud", "x": at.x, "y": at.y, "r": R})
 
@@ -585,7 +599,11 @@ func cast(i: int, u: Dictionary) -> void:
 ## A hit of move `i` about to land: what it adds to the hit.
 func more(m, i: int, u: Dictionary) -> float:
 	var c := {"m": m, "u": u, "first": not m.has_meta("hm_met")}
-	return sum("more", "more", i, c) if busy == 0 else 0.0
+	if busy > 0 or not has_ev("more"):
+		return 0.0
+	# (BLUDGEONING: so much in all on a Staggered one, Ruthless's own part taken off)
+	var to: float = sum("more", "moreto", i, c)
+	return sum("more", "more", i, c) + (maxf(0.0, to - float(hero.loadout.r(i).get("ruthless", 0.0)) - (hw.ruth_k if hw.ruth_t > 0.0 else 0.0)) if to > 0.0 else 0.0)
 
 
 func more_all(m) -> float:
@@ -635,8 +653,9 @@ func died(m) -> void:
 
 ## How wide what Volatile kills explodes, and whom it struck.
 func boom_r(m, i: int, r: float) -> float:
-	if busy == 0 and has_ev("kill"):
-		for q in sets[i].get("kill", []):
+	if (has_ev("kill") or has_ev("die")) and i >= 0 and i <= 2:
+		m.set_meta("hm_boomed", true)
+		for q in sets[i].get("kill", []) + sets[i].get("die", []):
 			if q["do"] == "boom" and holds(q, i, {"m": m, "u": hw._use(i)}):
 				r = maxf(r, float(q["n"]))
 	return r
@@ -734,5 +753,4 @@ func pool_ends(p: Dictionary) -> void:
 func dot_k(m, el: String, dot: bool) -> float:
 	if not dot or not has_ev("dot"):
 		return 1.0
-	run("dot", -1, {"m": m, "at": m.world, "el": el})
 	return 1.0 + sum("dot", "dotmore", -1, {"m": m, "el": el})

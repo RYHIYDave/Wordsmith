@@ -184,7 +184,7 @@ func step(dt: float) -> void:
 				has[k] = true
 	near_stay = melds.count("near_stay", -1, 0.0)
 	if has.has("lurk") or melds.any:
-		var walks: bool = hero.world.distance_to(_stood) > 0.01
+		walks = hero.world.distance_to(_stood) > 0.01
 		_stood = hero.world
 		for i in 3:
 			if ready(i):
@@ -202,6 +202,7 @@ func step(dt: float) -> void:
 
 
 var _stood := Vector2.ZERO
+var walks := false
 ## How much faster he attacks (`haste`) or walks (`walk`) by his melds.
 func pace_k(what: String) -> float:
 	return 1.0 + melds.sum("stat", what, -1) + melds.buff(what) if melds.any else 1.0
@@ -253,7 +254,8 @@ func _step_lurker(dt: float) -> void:
 	if making(0) or making(1) or making(2):
 		idle = 0.0
 		return
-	idle += dt
+	# (STEALTHY, CORNERED behind: the Lurker's wait runs as Lurking's does)
+	idle += dt * (melds.count("walk_wait", -1, 1.0) if walks else 1.0) * (1.0 + melds.sum("count2", "wait_rate", -1))
 	if not waited and idle >= need:
 		waited = true
 		hero._tell({"t": "hwArmed", "x": hero.world.x, "y": hero.world.y})
@@ -265,7 +267,9 @@ func lurking() -> bool:
 
 
 func _step_noon(dt: float) -> void:
-	noon_in = maxf(0.0, noon_in - dt)
+	# (UNDAUNTED behind: with so many near him, as fast again)
+	var crowd: float = melds.count("noon_crowd", -1, 0.0)
+	noon_in = maxf(0.0, noon_in - dt * (2.0 if crowd > 0.0 and near() >= int(crowd) else 1.0))
 	called_t += dt
 	if called != null and (not is_instance_valid(called) or called.dead):
 		called = null
@@ -308,13 +312,14 @@ func near() -> int:
 	_near = 0
 	if hero.monsters != null and is_instance_valid(hero.monsters):
 		var R: float = near_r()
+		var cloud2: bool = melds.count("cloud2", -1, 1.0) > 1.0 and in_cloud()
 		var smoke2: float = melds.count("smoked2", -1, 1.0)
 		var hind2: float = melds.count("hind2", -1, 1.0)
 		var pool2: float = melds.count("pool2", -1, 1.0)
 		for m in hero.monsters.list:
 			if _there(m) and m.world.distance_to(hero.world) <= R:
 				_near += 1
-				if smoke2 > 1.0 and melds.smoked(m) or hind2 > 1.0 and hind(m) or pool2 > 1.0 and pool_of(m) != null:
+				if cloud2 or smoke2 > 1.0 and melds.smoked(m) or hind2 > 1.0 and hind(m) or pool2 > 1.0 and pool_of(m) != null:
 					_near += 1
 				if near_stay > 0.0:
 					melds.near_till[m.get_instance_id()] = clock + near_stay
@@ -337,9 +342,19 @@ func near_r() -> float:
 	return melds.count("near_r", -1, float(N()["defiant"]["near"]))
 
 
+## Whether he stands in a Smoke Cloud of his.
+func in_cloud() -> bool:
+	return hero._cw != null and hero._cw.clouds.any(func(c): return hero.world.distance_to(Vector2(c["x"], c["y"])) <= float(c["r"]))
+
+
+## CUTTHROAT: who counts as slowed without being so: a Smoked one; behind, all near him while he stands in his cloud.
+func like_slowed(m) -> bool:
+	return melds.count("smoked_hind", -1, 0.0) > 0.0 and melds.smoked(m) or melds.count("cloud_hind", -1, 0.0) > 0.0 and m.world.distance_to(hero.world) <= near_r() and in_cloud()
+
+
 ## RUTHLESS, and what a meld counts as slowed or held besides: a Smoked one (Cutthroat), one standing alone (Bullying).
 func hind(m) -> bool:
-	return hindered(m) or melds.count("smoked_hind", -1, 0.0) > 0.0 and melds.smoked(m) or melds.count("alone_held", -1, 0.0) > 0.0 and alone(m)
+	return hindered(m) or like_slowed(m) or melds.count("alone_held", -1, 0.0) > 0.0 and alone(m)
 
 
 func hind_near(r: float) -> int:
@@ -550,16 +565,33 @@ func add(m, i: int) -> float:
 ## (hero.gd _wake) UNHOLY behind: the pool, where the attack lands.
 func wake(i: int, at: Vector2, rad: float) -> void:
 	var r := _r(i)
-	if float(r.get("pool", 0.0)) <= 0.0:
+	# (UNHALLOWED: the last of the combo alone)
+	if float(r.get("pool", 0.0)) <= 0.0 or melds.count("cost_last", i, 0.0) > 0.0 and not bool(_use(i).get("last", false)):
 		return
-	add_pool(i, at, rad, float(r["pool"]))
+	lay_pool(i, at, rad, float(r["pool"]))
+
+
+## A move's pool as its melds have it: TWO-HORNED two, ABYSSAL wider, TRAILING all along the hit's path.
+func lay_pool(i: int, at: Vector2, rad: float, k: float, _m = null) -> void:
+	rad *= melds.count("pool_r", i, 1.0)
+	var way: Vector2 = (at - hero.world).normalized() if at.distance_to(hero.world) > 0.2 else hero.face
+	var side := Vector2(-way.y, way.x)
+	var path: float = melds.count("pool_path", i, 0.0)
+	if path > 0.0:
+		for n in 4:
+			add_pool(i, hero.world + way * path * (n + 0.5) / 4.0, minf(rad, 1.3), k)
+	elif melds.count("pool_n", i, 1.0) > 1.0:
+		for s in [-1.0, 1.0]:
+			add_pool(i, at + side * s, rad, k)
+	else:
+		add_pool(i, at, rad, k)
 
 
 ## A pool of move `i` at `at`, in which enemies take `k` more from everything.
 func add_pool(i: int, at: Vector2, rad: float, k: float) -> void:
 	var r := _r(i)
 	var U: Dictionary = N()["unholy"]
-	var R := clampf(rad, 1.0, float(U["r"][1]) * 1.5)
+	var R := clampf(rad, 0.5, float(U["r"][1]) * 1.5)
 	var dur: float = melds.count("pool_dur", i, float(U["secs"]) * float(r.get("last", 1.0)))
 	k = melds.count("pool_k", i, k)
 	for p in pools:
@@ -613,7 +645,9 @@ func took(src, n: float, soft := 0.0) -> void:
 		owed[i] = minf(hero.max_life, float(owed[i]) + n + soft * melds.count("barrier_more", i, 0.0))
 		big[i] = maxf(float(big[i]), n / maxf(1.0, hero.max_life))
 		# (RESENTFUL: a share of his life lost is a second waited)
-		wait[i] = float(wait[i]) + n / maxf(1.0, hero.max_life) / 0.05 * melds.count("hurt_wait", i, 0.0)
+		var secs: float = n / maxf(1.0, hero.max_life) / 0.05 * melds.count("hurt_wait", i, 0.0)
+		wait[i] = float(wait[i]) + secs
+		idle += secs
 	_late.append([clock, n])
 	while not _late.is_empty() and clock - float(_late[0][0]) > 1.0:
 		_late.pop_front()
@@ -624,15 +658,33 @@ func took(src, n: float, soft := 0.0) -> void:
 	if clock < float(_again.get(id, -1.0)):
 		return
 	_again[id] = clock + float(N()["vengeful"]["gap"])
-	var back := 0.0
+	# (the melds of Vengeance behind: FLINTY where the barrier took part, FLASHPOINT just after a use)
+	var of := _of_vengeance()
+	avenge(src, float(_r(of)["vengeance"]) * (1.0 + (melds.count("back_soft", of, 0.0) if soft > 0.0 else 0.0) + (melds.count("back_fresh", of, 0.0) if _since_use() <= 1.0 else 0.0)), of)
+
+
+func _since_use() -> float:
+	var t := 99.0
 	for i in 3:
-		back = maxf(back, float(_r(i).get("vengeance", 0.0)))
-	# (the melds of Vengeance behind: what they make of it)
-	var of := -1
+		if not uses[i].is_empty():
+			t = minf(t, clock - float(uses[i].back()["t"]))
+	return t
+
+
+## The move whose Vengeance is the strongest.
+func _of_vengeance() -> int:
+	var of := 0
 	for i in 3:
-		if float(_r(i).get("vengeance", 0.0)) > 0.0 and (of < 0 or float(_r(i)["vengeance"]) > float(_r(of)["vengeance"])):
+		if float(_r(i).get("vengeance", 0.0)) > float(_r(of).get("vengeance", 0.0)):
 			of = i
-	back *= (1.0 + melds.sum("count2", "back_k", of)) * melds.count("back_part", of, 1.0) * (1.0 + melds.count("back_alone", of, 0.0) if alone(src) else 1.0)
+	return of
+
+
+## OF VENGEANCE: `src` struck back for `back` of his attack damage, as the melds of move `of` have it.
+func avenge(src, back: float, of: int) -> void:
+	if back <= 0.0 or src == null or not is_instance_valid(src) or src.dead:
+		return
+	back *= (1.0 + melds.sum("count2", "back_k", of) + melds.buff("back")) * melds.count("back_part", of, 1.0) * (1.0 + melds.count("back_alone", of, 0.0) if alone(src) else 1.0)
 	if melds.count("back_crit", of, 0.0) > 0.0 and randf() * 100.0 < float(hero.stats["crit_chance"]):
 		back *= 1.0 + float(hero.stats["crit_mult"]) / 100.0
 	back = maxf(1.0, roundf(back * attack_damage()))

@@ -148,6 +148,7 @@ func _ready() -> void:
 	# (THE WORDS THE PAID HEROES UNLOCK and THE CLASS MELDS, their switches on: their lines in the Lexicon, what each grows with)
 	preload("res://scripts/class_words.gd").add_hud(H)
 	preload("res://scripts/class_melds.gd").add_hud(H)
+	preload("res://scripts/hero_melds.gd").add_hud(H)
 	for k in H["theme"]:
 		T[k] = Color(H["theme"][k])
 	for k in H["palette"]:
