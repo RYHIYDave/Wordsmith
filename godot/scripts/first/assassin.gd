@@ -245,6 +245,8 @@ func _list_for(look_: String) -> Texture2D:
 				# (THE EMPTY CLOAK, heroes/assassin_own.gd: the cloth as it is, and nobody in it: the mask and its eyes are night)
 				if c in EMPTY:
 					k = Color(["#0a0f1e", "#0e1526", "#141d30"][clampi(int(k.get_luminance() * 3.0), 0, 2)], k.a)
+				elif at >= 0:
+					k = Color(0, 0, 0, 0)
 			elif look_ == "shade":
 				k = Color("#3fdff0", 0.55 if k.a > 0.95 else 0.0)
 			elif look_.begins_with("word "):

@@ -25,8 +25,8 @@ func _init(look) -> void:
 func told(e: Dictionary) -> bool:
 	match str(e["t"]):
 		"asShears":
-			cuts.append({"at": Vector2(e["x"], e["y"]), "t": 0.0, "way": Vector2(1.0, -0.42).normalized(), "big": 0.7 + 0.04 * int(e["n"])})
-			cuts.append({"at": Vector2(e["x"], e["y"]), "t": 0.0, "way": Vector2(1.0, 0.42).normalized(), "big": 0.7 + 0.04 * int(e["n"])})
+			cuts.append({"at": Vector2(e["x"], e["y"]), "t": 0.0, "way": Vector2(1.0, -0.42).normalized(), "big": 0.5 + 0.03 * int(e["n"])})
+			cuts.append({"at": Vector2(e["x"], e["y"]), "t": 0.0, "way": Vector2(1.0, 0.42).normalized(), "big": 0.5 + 0.03 * int(e["n"])})
 			return true
 		"asShearsAll":
 			closing = {"at": Vector2(e["x"], e["y"]), "t": 0.0, "r": float(e["r"]), "way": h.face}
@@ -36,7 +36,7 @@ func told(e: Dictionary) -> bool:
 				cuts.append({"at": Vector2(e["x"], e["y"]) + Vector2(e["dx"], e["dy"]) * 1.5, "t": -0.02 * i, "way": Vector2.from_angle([-0.5, 0.45, -1.1, 1.0][i]), "big": [0.8, 0.8, 0.95, 1.1][i]})
 			return true
 		"asFirst":
-			cuts.append({"at": Vector2(e["x"], e["y"]), "t": 0.0, "way": Vector2(1.0, -0.5).normalized(), "big": 2.1})
+			cuts.append({"at": Vector2(e["x"], e["y"]), "t": 0.0, "way": Vector2(1.0, -0.5).normalized(), "big": 1.5})
 			return true
 		"asLoaded":
 			_new_knife = l._t
@@ -124,13 +124,13 @@ func _draw_ink(n: Node2D, s: Dictionary) -> void:
 func floor_() -> void:
 	# (NINE SHEATHS: the blades in his cloak, a fan of them behind his shoulders, one more for each)
 	var n: int = k.own_u.loaded
-	if n > 0 and not h.in_town and h.alive:
-		var o: Vector2 = l.at(h.world, h._lift + 52.0)
+	if n > 0 and not h.in_town and h.alive and not (l.large() and h.first.sunk()):
+		var o: Vector2 = l.at(h.world, h._lift + 44.0)
 		for i in n:
-			var a: float = -PI / 2.0 + (i - (n - 1) / 2.0) * 0.3
+			var a: float = -PI / 2.0 + (i - (n - 1) / 2.0) * 0.27
 			var u := Vector2.from_angle(a) * Vector2(1.0, 0.92)
 			var new_: float = clampf((l._t - _new_knife) / 0.15, 0.0, 1.0) if i == n - 1 else 1.0
-			_blade(l, o + u * lerpf(64.0, 40.0, new_), u, new_ < 1.0)
+			_blade(l, o + u * lerpf(52.0, 27.0, new_), u, new_ < 1.0)
 	if not closing.is_empty():
 		_shears_close()
 
@@ -138,9 +138,9 @@ func floor_() -> void:
 ## A dagger standing out of his cloak, its point the way `u`.
 func _blade(c: CanvasItem, o: Vector2, u: Vector2, lit: bool) -> void:
 	var v := u.orthogonal()
-	c.draw_colored_polygon(PackedVector2Array([o - u * 8.0 + v * 5.0, o + u * 12.0 + v * 4.0, o + u * 24.0, o + u * 12.0 - v * 4.0, o - u * 8.0 - v * 5.0]), Color("#0c1a30"))
-	c.draw_colored_polygon(PackedVector2Array([o - u * 7.0 + v * 3.0, o + u * 11.0 + v * 2.6, o + u * 21.0, o + u * 11.0 - v * 2.6, o - u * 7.0 - v * 3.0]), Color(CYAN[4] if lit else "#86a8c2"))
-	c.draw_colored_polygon(PackedVector2Array([o - u * 7.0, o + u * 21.0, o + u * 11.0 - v * 2.6, o - u * 7.0 - v * 3.0]), Color(CYAN[2] if lit else "#40568c"))
+	c.draw_colored_polygon(PackedVector2Array([o - u * 8.0 + v * 4.0, o + u * 9.0 + v * 3.2, o + u * 19.0, o + u * 9.0 - v * 3.2, o - u * 8.0 - v * 4.0]), Color("#0c1a30"))
+	c.draw_colored_polygon(PackedVector2Array([o - u * 7.0 + v * 2.4, o + u * 8.0 + v * 2.0, o + u * 16.5, o + u * 8.0 - v * 2.0, o - u * 7.0 - v * 2.4]), Color(CYAN[4] if lit else "#9df6f2"))
+	c.draw_colored_polygon(PackedVector2Array([o - u * 7.0, o + u * 16.5, o + u * 8.0 - v * 2.0, o - u * 7.0 - v * 2.4]), Color(CYAN[2] if lit else "#40568c"))
 
 
 ## Both his blades close from behind him to before him along the circle they reach, and meet.

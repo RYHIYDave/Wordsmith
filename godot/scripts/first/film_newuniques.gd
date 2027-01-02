@@ -5,10 +5,13 @@ extends "res://scripts/first/film_assassin.gd"
 const NU := preload("res://scripts/heroes/new_uniques.gd")
 ## (those who may strike in this scene)
 var strikers: Array = []
+## (how far the picture stands aside of him, screen pixels)
+var aside := Vector2.ZERO
 
 
 func _still() -> void:
 	super()
+	h.lean = aside
 	for m in strikers:
 		if is_instance_valid(m) and m._cd > 1e6:
 			m._cd = 0.1
@@ -25,6 +28,7 @@ func _three(small: Array, _large: String, room_: Vector2, _taps: int, black: Col
 	var first_ := true
 	for id in ids:
 		strikers = []
+		aside = Vector2.ZERO
 		_cut(room)
 		M.loot.gear[str(NU.ALL[id][2])] = M.loot.unique_piece(id)
 		M.loot.derive()
@@ -106,20 +110,23 @@ func _f_aspatience(s: String) -> void:
 
 
 func _f_ascloak(s: String) -> void:
-	var l := _ring(s, 4, 2.3, 30.0, 0.9, PI, 2.6)
-	var m = _put(s, _w(1, 0.4), 4.2, 0.0, 30.0)
+	var l := _ring(s, 4, 2.0, 30.0, 1.1, PI, 2.6)
+	var m = _put(s, _w(1, 0.4), 2.9, 0.0, 30.0)
 	h.kit.mark(m, 3)
 	await _play(0.3)
 	strikers = l
-	await _deathblow(m.world, 3.7)
+	aside = Vector2(-95, -40)
+	await _deathblow(m.world, 3.9)
 
 
 func _f_asslow(s: String) -> void:
-	var l := _ring(s, 4, 1.8, 3.4, 0.0, 0.0, 2.8)
+	var l := _ring(s, 5, 1.9, 2.3, 0.0, 0.0, 3.0)
 	for m in l:
-		h.kit.mark(m, 6)
+		h.kit.mark(m, 7)
 	await _taps_(2, 1.2)
-	await _go(2.6, _w(-1, 0.3))
+	await _go(0.45, _w(-1, 0.3))
+	h._turn(_w(1, 0.4))
+	await _play(2.3)
 
 
 func _f_assheaths(s: String) -> void:

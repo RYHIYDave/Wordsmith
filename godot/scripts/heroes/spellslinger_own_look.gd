@@ -90,7 +90,7 @@ func _fist(c: CanvasItem, q: Dictionary) -> void:
 			var r: float = float(q["r"]) * (0.82 + 0.18 * absf(sin(i * 2.1))) * out
 			var a := _to(o, d * lerpf(0.5, r, gone * 0.95))
 			var b := _to(o, d * r)
-			var s := (b - a).orthogonal().normalized() * [15.0, 9.0, 4.0][layer] * (1.0 - gone) * (0.8 + 0.06 * int(q["n"]))
+			var s: Vector2 = (b - a).orthogonal().normalized() * [15.0, 9.0, 4.0][layer] * (1.0 - gone) * (0.8 + 0.06 * int(q["n"]))
 			if (b - a).length() < 6.0 or s.length() < 1.0:
 				continue
 			var m := a.lerp(b, 0.72)

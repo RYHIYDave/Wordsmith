@@ -176,7 +176,7 @@ func tap_k() -> float:
 
 ## (Thick Blood: each mark on it)
 func more_to(m) -> float:
-	return 1.0 + 0.02 * marks_on(m) if h.has("asthick") else 1.0
+	return (1.0 + 0.02 * marks_on(m) if h.has("asthick") else 1.0) * (own_u.more_to(m) if own_u != null else 1.0)
 
 
 func catches(_by: Vector2, _raw: float) -> bool:
@@ -369,6 +369,8 @@ func _hold(from: Vector2, _way: Vector2, to: Vector2, frac: float, n: int, first
 		return
 	if wears("ascloak"):
 		own_u.leaves(from)
+	if wears("assheaths"):
+		own_u.load_knife()
 	var k := marks_on(best)
 	marks.erase(best.get_instance_id())
 	if k > 0 and _needs(best, k) < k or k > 0 and best.rabble:
@@ -662,7 +664,7 @@ func _go(step: int, from: Vector2, way: Vector2, _spot: Vector2, frac: float, _f
 	var fan := deg_to_rad(float(N["fan"][i]))
 	for k in n:
 		var a: float = way.angle() + ((k / float(maxi(1, n - 1)) - 0.5) * fan if not h.has("asround") else k * TAU / n)
-		knives.append({"x": from.x, "y": from.y, "dir": Vector2.from_angle(a), "left": float(N["far"]) + [0.0, 0.8, 0.3, 1.1, 0.5][k % 5], "st": "out", "t": 0.0, "m": null, "late": 0.045 * k, "frac": frac * float(N["dmg"]), "had": []})
+		knives.append({"x": from.x, "y": from.y, "dir": Vector2.from_angle(a), "left": float(N["far"]) + [0.0, 0.8, 0.3, 1.1, 0.5][k % 5], "st": "out", "t": 0.0, "m": null, "late": 0.045 * k, "frac": frac * (float(own_u.N["knife"]) if wears("assheaths") else float(N["dmg"])), "had": []})
 		if not h.has("asround"):
 			# (for the eye alone: its place in the fan: assassin_look.gd _aside)
 			knives[-1].merge({"j": k - (n - 1) / 2.0, "way": way, "from": from})

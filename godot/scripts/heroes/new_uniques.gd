@@ -3,6 +3,7 @@
 ## work through uniques.gd `wears`. Their numbers (damage, life, defence) are those of an older unique of the same kind (`of`), as the Demon's three have
 ## theirs (demon_talons.gd): so each is as strong a piece as that one at every level. What each does is its hero's own file:
 ## heroes/assassin_own.gd, heroes/spellslinger_own.gd, heroes/cleric_own.gd.
+##   (Of the older ones those are taken that give damage of any kind, not fire's alone: a dagger that burns nobody would have nothing of it.)
 ##   Their pictures: assets/loot/new_uniques.png (tools/new_uniques_icons.ts and .py), 40 dots a slot, and 56 in the new menus' size.
 ## OFF until the owner has seen their sheet: `--newuniques=1` turns them on for a run. Off, none of it is made: no piece, no picture, no rule.
 ## The check: check_new_uniques.gd, `--only=newuniques`.
@@ -14,26 +15,26 @@ const ATTR := {"assassin": "dex", "spellslinger": "dex", "cleric": "str"}
 const ATTR_NAME := {"str": "Strength", "dex": "Dexterity", "int": "Intelligence"}
 ## id: [name, hero, slot, whose numbers, what its card says]
 const ALL := {
-	"aspatience": ["Patience", "assassin", "mainhand", "ledgerofdebts", ["Stand still for 1 second and enemies cannot see you, for as long as you stand and for 2 seconds more. Your next Stab deals 300% damage and leaves 8 marks."]],
-	"ascloak": ["Empty Cloak", "assassin", "mainhand", "restlesstome", ["Deathblow leaves your empty cloak standing for 3 seconds. Enemies you have not hit since attack the cloak, and every enemy that hits the cloak takes 3 marks. Bosses ignore the cloak."]],
+	"aspatience": ["Patience", "assassin", "mainhand", "burningverse", ["Stand still for 1 second and enemies cannot see you, for as long as you stand and for 2 seconds more. Your next Stab deals 500% damage and leaves 8 marks."]],
+	"ascloak": ["Empty Cloak", "assassin", "mainhand", "burningverse", ["Once every 6 seconds, Deathblow leaves your empty cloak standing for 3 seconds. Enemies within 8m attack the cloak, and every enemy that hits the cloak takes 3 marks. You deal 50% more damage to enemies attacking the cloak. Bosses ignore the cloak."]],
 	"asslow": ["Slow Knife", "assassin", "mainhand", "burningverse", ["Your marks last 12 seconds and bleed: each mark on an enemy deals 10% damage every second."]],
-	"assheaths": ["Nine Sheaths", "assassin", "mainhand", "ledgerofdebts", ["Dagger Storm has no cooldown and no charge. Each enemy Deathblow kills loads 1 knife into your cloak, up to 9. Dagger Storm throws every loaded knife."]],
-	"asshears": ["Shears", "assassin", "mainhand", "restlesstome", ["The 4th Stab of your combo also spends the marks on every enemy within 3m, for 60% damage each mark."]],
-	"asbreath": ["Held Breath", "assassin", "amulet", "packcollar", ["After 1.5 seconds without attacking, your next Stab lands all 4 blows of the combo at once."]],
-	"asmask": ["Jade Mask", "assassin", "helm", "afterimage", ["Enemies with 5 or more marks cannot see you from farther than 2m. Bosses can."]],
+	"assheaths": ["Nine Sheaths", "assassin", "mainhand", "burningverse", ["Dagger Storm has no cooldown and no charge, and throws the knives loaded in your cloak. Each Deathblow loads 1 knife and each enemy Deathblow kills loads 1 more, up to 9. Loaded knives deal 120% damage instead of 60%."]],
+	"asshears": ["Shears", "assassin", "mainhand", "burningverse", ["The 4th Stab of your combo also spends the marks on every enemy within 3m, for 100% damage each mark."]],
+	"asbreath": ["Held Breath", "assassin", "amulet", "prism", ["After 1 second without attacking, your next Stab lands all 4 blows of the combo at once."]],
+	"asmask": ["Jade Mask", "assassin", "helm", "afterimage", ["Enemies with 3 or more marks cannot see you from farther than 1m. Bosses can."]],
 	"asink": ["Inkfoot", "assassin", "boots", "sprungheels", ["Your roll leaves a strip of shadow 1.5m wide for 5 seconds. Enemies standing in the shadow take 1 mark every second."]],
 	"sssingle": ["Single Chamber", "spellslinger", "mainhand", "poachersbow", ["Your wands hold 1 shot. Every Quickdraw fires both wands for 400% damage, and you reload after every shot."]],
-	"ssbeat": ["On the Beat", "spellslinger", "mainhand", "fan", ["TAP just as the last chamber fills: the reload ends at once, and your next 6 shots deal 50% more damage. Only your first TAP in a reload counts."]],
-	"ssfist": ["Fistful", "spellslinger", "mainhand", "rainwalker", ["Scattershot fires every shot left in one blast, hitting every enemy within 4m in front of you for 90% damage a shot."]],
-	"sscarousel": ["Carousel", "spellslinger", "mainhand", "rainwalker", ["Scattershot's shots circle you for 6 seconds instead of flying off, hitting every enemy touched for 50% damage. Up to 12 shots circle at once."]],
-	"ssbank": ["Bank Shot", "spellslinger", "mainhand", "fan", ["Quickdraw bounces off walls up to 3 times and deals 50% more damage after each bounce. You aim at the best wall by yourself."]],
+	"ssbeat": ["On the Beat", "spellslinger", "mainhand", "poachersbow", ["TAP just as the last chamber fills: the reload ends at once, and your next 6 shots deal 50% more damage. Only your first TAP in a reload counts."]],
+	"ssfist": ["Fistful", "spellslinger", "mainhand", "poachersbow", ["Scattershot fires every shot left in one blast, hitting every enemy within 4m in front of you for 90% damage a shot."]],
+	"sscarousel": ["Carousel", "spellslinger", "mainhand", "poachersbow", ["Scattershot's shots circle you for 6 seconds instead of flying off, hitting every enemy touched for 50% damage. Up to 12 shots circle at once."]],
+	"ssbank": ["Bank Shot", "spellslinger", "mainhand", "poachersbow", ["Quickdraw bounces off walls up to 3 times and deals 50% more damage after each bounce. You aim at the best wall by yourself."]],
 	"ssband": ["Bandolier", "spellslinger", "belt", "closecall", ["Each enemy Scattershot kills puts 1 shot back in the cylinder, and Scattershot fires the shot at once."]],
 	"ssduster": ["Duster", "spellslinger", "chest", "featherweight", ["During Dance, your wands shoot every enemy missile within 6m out of the air."]],
 	"ssbrim": ["Wide Brim", "spellslinger", "helm", "afterimage", ["Each hit you dodge loads 1 extra shot into your cylinder, up to 12 shots."]],
-	"clreck": ["Reckoning", "cleric", "mainhand", "undertow", ["The flail's ball grows with every blow Ward stops. Your next 3rd Flail blow deals 200% of the stopped damage to every enemy hit. Ward's burst deals 60% damage only."]],
-	"clcomet": ["Comet Chain", "cleric", "mainhand", "millstone", ["After the 3rd Flail blow, the ball keeps circling you for 4 seconds, 50% damage each turn, even while you hold Ward. Flail waits until the ball is back."]],
+	"clreck": ["Reckoning", "cleric", "mainhand", "windcutter", ["The flail's ball grows with every blow Ward stops. Your next 3rd Flail blow deals 200% of the stopped damage to every enemy hit. Ward's burst deals 60% damage only."]],
+	"clcomet": ["Comet Chain", "cleric", "mainhand", "windcutter", ["After the 3rd Flail blow, the ball keeps circling you for 4 seconds, 50% damage each turn, even while you hold Ward. Flail waits until the ball is back."]],
 	"clheads": ["Many Heads", "cleric", "mainhand", "windcutter", ["Each blow you take adds a ball to your flail for 8 seconds, up to 4. Each added ball deals 30% of Flail's damage."]],
-	"clmarch": ["Forced March", "cleric", "mainhand", "undertow", ["Every Flail blow carries you up to 4m to the nearest enemy. Each blow in a row is 8% faster, up to 40%. 2 seconds without a hit end the row."]],
+	"clmarch": ["Forced March", "cleric", "mainhand", "windcutter", ["Every Flail blow carries you up to 4m to the nearest enemy. Each blow in a row is 8% faster, up to 40%. 2 seconds without a hit end the row."]],
 	"clbrittle": ["Brittle Light", "cleric", "gloves", "theburr", ["When Ward breaks, the shards fly at every enemy within 6m and deal all the damage Ward stopped."]],
 	"clverdict": ["Iron Verdict", "cleric", "helm", "unbowed", ["Each blow Ward stops brings Judgement back 1 second sooner."]],
 }
@@ -81,14 +82,53 @@ static func pieces_of(L, id: String) -> Array:
 			for i in (lines as Array).size():
 				for a in ATTR_NAME.values():
 					lines[i] = str(lines[i]).replace(a, ATTR_NAME[own])
+		# (an amulet of theirs gives as much as a good rare one too)
+		if U[2] == "amulet":
+			_plain(it)
 		if U[2] == "mainhand":
 			var K: Array = L.SixArms.KINDS[L.SixArms.FROM[U[1]][1][0]][1]
 			it["base"] = K[clampi((L.SixArms.BASES[it["kind"]] as Array).find(str(it["base"])), 0, 2)]
 			it["kind"] = L.SixArms.FROM[U[1]][1][0]
 			it["hands"] = 1 if L.SixArms.SAID.has(it["kind"]) else 2
+			_plain(it)
 		it.merge({"name": U[0], "icon": "u:" + id, "unique": id, "ucls": U[1], "only": true, "uroll": {}, "does": (U[4] as Array).duplicate(), "price": null, "udef": _udef(id)}, true)
 		it.erase("uicon")
 	return all
+
+
+## A UNIQUE WEAPON OF THEIRS IS AS HARD A WEAPON AS A GOOD RARE ONE of its level, before what it does besides (measured, tools/new_uniques_strength.py: with the older ones' two lines it fell a fifth
+## short, and what it does had that to make good first): half as much again of its damage line, and so many lines as a rare one has: quicker, or harder where it is quick already, and sharper.
+static func _plain(it: Dictionary) -> void:
+	_harder(it)
+	if it["props"].any(func(p): return p["mods"][0][0] == "atkSpeed"):
+		var hard := 16 + roundi(1.2 * float(it["floor"]))
+		it["props"].append({"mods": [["dmgPct", hard]], "lines": ["+%d%% Damage" % hard]})
+	else:
+		var quick := 5 + roundi(0.45 * float(it["floor"]))
+		it["props"].append({"mods": [["atkSpeed", quick]], "lines": ["+%d%% Attack Speed" % quick]})
+	if not it["props"].any(func(p): return p["mods"][0][0] == "critChance"):
+		var sharp := 2 + roundi(0.35 * float(it["floor"]))
+		it["props"].append({"mods": [["critChance", sharp]], "lines": ["+%d%% Critical Chance" % sharp]})
+	_written(it)
+
+
+static func _harder(it: Dictionary) -> void:
+	for p in it["props"]:
+		for m in p["mods"]:
+			if m[0] == "dmgPct":
+				m[1] = roundi(float(m[1]) * 1.6)
+				p["lines"] = ["+%d%% Damage" % m[1]]
+
+
+## (what it gives in all, told anew from its lines)
+static func _written(it: Dictionary) -> void:
+	it["mods"] = (it["imods"] as Array).duplicate(true)
+	it["lines"] = []
+	for p in it["props"]:
+		it["mods"].append_array((p["mods"] as Array).duplicate(true))
+		it["lines"].append_array(p["lines"])
+	it["affixes"] = (it["props"] as Array).size()
+	it["has"] = (it["props"] as Array).map(func(p): return p["mods"][0][0])
 
 
 # --- their pictures ---

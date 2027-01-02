@@ -1,11 +1,11 @@
 ## THE ASSASSIN'S OWN UNIQUES (heroes/new_uniques.gd: what each is and says): five daggers, an amulet, a mask, boots. Made by his kit (assassin.gd `own_u`); it
 ## does nothing while none of them is worn. Every number of theirs stands in N.
-##   PATIENCE      he stands still a second: nobody sees him (unseen.gd), while he stands and two seconds on his feet; the stab out of it is three times as
+##   PATIENCE      he stands still a second: nobody sees him (unseen.gd), while he stands and two seconds on his feet; the stab out of it is five times as
 ##                 hard and leaves all its marks. The stab stays ready till he makes it.
-##   EMPTY CLOAK   Deathblow leaves his cloak where he stood. An enemy near it that he has not struck since makes its step with him standing where the cloak
+##   EMPTY CLOAK   Deathblow leaves his cloak where he stood, once in a while. An enemy near it makes its step with him standing where the cloak
 ##                 stands (`of`, as unseen.gd does it), so it walks there and strikes there; what would have hit him there hits the cloak.
 ##   SLOW KNIFE    his marks last and bleed (`_bleeds`).
-##   NINE SHEATHS  his kills with Deathblow are his knives (`loaded`); heroes/big/assassin.gd asks here whether and how many.
+##   NINE SHEATHS  his Deathblows, and his kills with Deathblow, are his knives (`loaded`); heroes/big/assassin.gd asks here whether and how many.
 ##   SHEARS        the last stab pays every mark within reach, as Deathblow pays one's (`shears`).
 ##   HELD BREATH   his stab after a pause is all four of them.
 ##   JADE MASK     an enemy with so many marks that stands further off looks about for him (`blind`).
@@ -13,13 +13,13 @@
 ## What of it is seen: heroes/assassin_own_look.gd.
 extends RefCounted
 
-const N := {"still": 1.0, "walks": 2.0, "first": 3.0, "first_marks": 8,
-	"cloak": 3.0, "cloak_far": 8.0, "cloak_marks": 3, "cloak_r": 0.5,
+const N := {"still": 1.0, "walks": 2.0, "first": 5.0, "first_marks": 8,
+	"cloak": 3.0, "cloak_wait": 6.0, "cloak_far": 8.0, "cloak_marks": 3, "cloak_r": 0.5, "fooled": 0.5,
 	"last": 12.0, "bleed": 0.1, "every": 0.5,
-	"sheaths": 9,
-	"shears_r": 3.0,
-	"pause": 1.5,
-	"mask_marks": 5, "mask_far": 2.0,
+	"sheaths": 9, "knife": 1.2,
+	"shears_r": 3.0, "shears": 1.0,
+	"pause": 1.0,
+	"mask_marks": 3, "mask_far": 1.0,
 	"ink": 5.0, "ink_wide": 1.5, "ink_every": 1.0}
 
 var k   # assassin.gd
@@ -28,8 +28,9 @@ var h   # hero.gd
 var stood := 0.0
 var walks := -1.0
 var ready_ := false
-## EMPTY CLOAK: {at, t, side, knows: {id: true}}; {} none stands
+## EMPTY CLOAK: {at, t, side}; {} none stands; and how long till Deathblow leaves another
 var cloak := {}
+var cloak_wait := 0.0
 ## (the one whose step is being made with him at the cloak, or null)
 var fooled = null
 ## NINE SHEATHS
@@ -60,6 +61,7 @@ func step(dt: float) -> void:
 		return
 	calm = 0.0 if not k.attack.is_empty() or not k.move.is_empty() or k.holding() else calm + dt
 	_patience(dt)
+	cloak_wait = maxf(0.0, cloak_wait - dt)
 	if not cloak.is_empty():
 		cloak["t"] = float(cloak["t"]) - dt
 		_shot_at()
@@ -119,18 +121,18 @@ func first_stab() -> Array:
 # --- EMPTY CLOAK, and JADE MASK: whom he fools, and how (monsters.gd _process) ---
 
 func leaves(at: Vector2) -> void:
-	if wears("ascloak"):
-		cloak = {"at": at, "t": float(N["cloak"]) * k.long_k(1), "side": h._side, "knows": {}}
-
-
-## (hero.gd hit_monster) He has struck it: it knows better now.
-func struck(m) -> void:
-	if not cloak.is_empty():
-		cloak["knows"][m.get_instance_id()] = true
+	if wears("ascloak") and cloak_wait <= 0.0:
+		cloak = {"at": at, "t": float(N["cloak"]) * k.long_k(1), "side": h._side}
+		cloak_wait = float(N["cloak_wait"])
 
 
 func _at_cloak(m) -> bool:
-	return not cloak.is_empty() and not m.boss and not m.dead and m.state != "sleep" and not (cloak["knows"] as Dictionary).has(m.get_instance_id()) and m.world.distance_to(cloak["at"]) <= float(N["cloak_far"]) + m.r
+	return not cloak.is_empty() and not m.boss and not m.dead and m.state != "sleep" and m.world.distance_to(cloak["at"]) <= float(N["cloak_far"]) + m.r
+
+
+## How much more he does to one that strikes at his cloak.
+func more_to(m) -> float:
+	return 1.0 + float(N["fooled"]) if _at_cloak(m) else 1.0
 
 
 func blind(m) -> bool:
@@ -232,7 +234,7 @@ func shears(frac: float) -> void:
 		if on <= 0 or m.world.distance_to(h.world) > r + m.r or not h.monsters.friend_hurts(m) or not h.monsters.friend_sees(h.world, m):
 			continue
 		k.marks.erase(m.get_instance_id())
-		h.hit_monster(m, 1, frac * on, n > 2)
+		h.hit_monster(m, 1, frac * on * float(N["shears"]) / float(k._def(1)["dmg"]), n > 2)
 		k._say({"t": "asShears", "x": m.world.x, "y": m.world.y, "n": on})
 		n += 1
 		if on > big:
@@ -305,6 +307,7 @@ var _wet := {}
 
 func clear() -> void:
 	cloak = {}
+	cloak_wait = 0.0
 	strips.clear()
 	_wet.clear()
 	_rolling = null
