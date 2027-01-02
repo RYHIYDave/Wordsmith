@@ -26,7 +26,7 @@ WEAK, TO LOOK AT
 LEFT TO DO
   1. the 120 pictures below. Three kinds: the rammer before his face in Broadside's loading (big_in, big_1, big_2: his hands must work lower on it); setting the gun down and taking it up (big_take, big_set: forearms in the gun);
      the roll (right arm folded) and the fall (13 pictures where a hand is up to 3.9 dots off the grip, and that is NEW: it came with the easing).
-  2. town_stand 15 and town_walk 7 were right by the old check and have not been changed: his right arm, gun on the shoulder, from behind left, falls to the stricter . Not looked at enlarged yet.
+  2. town_stand 15 and town_walk 7 were right by the old check and have not been changed: his right arm, gun on the shoulder, from behind left, falls to the stricter `ball`. Not looked at enlarged yet.
   3. flow to 93. 4. then the bake, the game's code (the shot 0.13 s after the press; the flop's 26 pictures, his shadow in it; the lists that are gone: tap1b, tap2b, tap2l, tap1bl, tap2bl), force cards, firstcheck, his film.
 
 EVERY MOVE WITH SOMETHING WRONG (pictures wrong, of how many; what, in how many, the worst and where)
