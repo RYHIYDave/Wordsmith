@@ -256,12 +256,25 @@ func volley_fall(x: float, y: float, hits: int) -> void:
 		fx.kick(0.9)
 
 
+## (THE HEROES FIRST, first/ranger.gd: whether this arrow of his is drawn by his new pictures: the loose, the flight and where it strikes are theirs then)
+static func newly(h, p: Dictionary) -> bool:
+	return h.first != null and h.first.shows() and h.first.has_method("draws") and h.first.draws(p)
+
+
+## (where an arrow so drawn is, or was a moment ago: what is struck there is theirs to answer)
+var new_ones: Array = []
+
+
 ## His arrows in flight, each frame (wild.ts follow, the arrows): each newly let go is loosed (loose), each's trail follows its point;
 ## now and then a line of wind peels off its point; an arrow no longer in the air has its trail drawn in after it.
 func follow(shots: Array, k: float, arrow_z: float) -> void:
 	arrows = []
+	new_ones = new_ones.filter(func(q): return clock - float(q["at"]) < 0.1)
 	for p in shots:
 		if p.get("look", "") != "arrow":
+			continue
+		if newly(fx.hero(), p):
+			new_ones.append({"p": p, "at": clock})
 			continue
 		arrows.append(Vector2(p["x"], p["y"]))
 		var v := Vector2(p["vx"], p["vy"]).length()
@@ -312,9 +325,19 @@ func _loose(x: float, y: float, ux: float, uy: float, z: float, shot) -> void:
 	fx.kick(1.2)
 
 
+## (whether what is struck at (x, y) is struck by an arrow his new pictures draw)
+func theirs(x: float, y: float) -> bool:
+	for q in new_ones:
+		if Vector2(float(q["p"]["x"]) - x, float(q["p"]["y"]) - y).length() <= 1.4:
+			return true
+	return false
+
+
 ## Something was hit at (x, y): if one of his arrows is there, it punches into it; if a trap's whirlwind tore up there a moment ago,
 ## it buffets it. Says whether it did (wild.ts hit, his part).
 func hit(x: float, y: float) -> bool:
+	if theirs(x, y):
+		return true
 	for a in arrows:
 		if (a as Vector2).distance_to(Vector2(x, y)) <= 1.1:
 			return _arrow_hit(x, y)

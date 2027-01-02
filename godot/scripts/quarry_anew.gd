@@ -196,7 +196,8 @@ func _process(dt: float) -> void:
 		return
 	_step_boss(dt)
 	# (a great blow throws up the dust: the sun goes copper, then it clears)
-	if float(hero._kick) > 5.5:
+	# (not the Cleric's Judgement, drawn new: first/cleric_kit.gd `quiet_till`)
+	if float(hero._kick) > 5.5 and not (hero.kit != null and hero.kit.get("quiet_till") is float and hero._clock < hero.kit.quiet_till):
 		_thrown = maxf(_thrown, 3.4)
 	_thrown = maxf(0.0, _thrown - dt)
 	# (never in his own scene, as he tears himself out)

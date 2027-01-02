@@ -207,7 +207,8 @@ func _step(dt: float) -> void:
 		if not is_instance_valid(o) or o.dead or (o.stun_t <= 0.0 and _clock - float(launched[o]) > 0.5):
 			launched.erase(o)
 	# THE SCREEN SHAKEN on his heavy blows, as the art's film shakes it
-	if live != null:
+	# (never with his new figure: first/answers.gd)
+	if live != null and not (kit.h.first != null and kit.h.first.shows()):
 		var F := floori(float(live["f"]))
 		for r in V["moves"][live["id"]]["shake"]:
 			if F >= int(r[0]) and F <= int(r[1]) and kit.h.fx != null:

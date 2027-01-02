@@ -16,7 +16,7 @@ const DRAWN := "queen_anew"
 const SCENES := ["queen_anew_entrance_front", "queen_anew_entrance_frontL"]
 const DIR := "res://assets/monsters/"
 
-static var QUEEN_ANEW := false
+static var QUEEN_ANEW: bool = preload("res://scripts/late_flags.gd").of("act1/queen_anew", "QUEEN_ANEW", false)
 
 ## The top of her as she stands, her crown's fire too, game pixels from the floor: over it go her bar and the runes of what she carries (monster.gd _head).
 const TOP := 92.0

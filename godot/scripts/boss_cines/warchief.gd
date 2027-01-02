@@ -4,7 +4,7 @@
 ## and the club comes down to his side.
 extends RefCounted
 
-static var CHIEF_ARRIVES := false
+static var CHIEF_ARRIVES: bool = preload("res://scripts/late_flags.gd").of("boss_cines/warchief", "CHIEF_ARRIVES", false)
 
 const Anew := preload("res://scripts/chief_anew.gd")
 const Arrival := preload("res://scripts/arrival.gd")

@@ -29,6 +29,8 @@ static func make(cls: String, like: Dictionary) -> Dictionary:
 		var n: Array = S.NODES[id]
 		var t := {"id": id, "name": n[0], "path": n[1], "at": (n[2] as Array).duplicate(), "from": (n[3] as Array).duplicate(), "joined": (n[3] as Array).duplicate(),
 			"big": n[4], "text": n[5], "word": null, "mods": [], "remade": false, "pick": null, "works": true, "rows": n[6]}
+		if load("res://scripts/first/first.gd").on(cls):
+			t.merge((S.get_script_constant_map().get("FIRST", {}) as Dictionary).get(id, {}), true)
 		all.append(t)
 		by[id] = t
 	for t in all:

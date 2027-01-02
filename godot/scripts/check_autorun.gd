@@ -35,6 +35,9 @@ func run(main, hero, d: String) -> void:
 	M = main
 	h = hero
 	dir = d
+	# (WS_AUTORUN_SEED=<n>: the same throws each time; with WS_LAYING and --fixed-fps the same minute for two trees)
+	if OS.has_environment("WS_AUTORUN_SEED"):
+		seed(int(OS.get_environment("WS_AUTORUN_SEED")))
 	var k := float(OS.get_environment("WS_AUTORUN_LIFE")) if OS.has_environment("WS_AUTORUN_LIFE") else 0.2
 	if OS.has_environment("WS_AUTORUN_PROBE"):
 		await _probe(OS.get_environment("WS_AUTORUN_PROBE"))
@@ -71,20 +74,34 @@ func run(main, hero, d: String) -> void:
 		return
 	var last := int(OS.get_environment("WS_AUTORUN_TO")) if OS.has_environment("WS_AUTORUN_TO") else 5
 	for f in range(int(OS.get_environment("WS_AUTORUN_FROM")) if OS.has_environment("WS_AUTORUN_FROM") else 1, last + 1):
-		if M.place != "floor%d" % f:
+		if M.place != "floor%d" % f or OS.has_environment("WS_AUTORUN_SEED"):
 			await M.go_to("floor%d" % f, "down" if f > 1 else "stairs")
 		await M._wait(2.0)
-		# (WS_ARMS="Twin Swords": the Gladiator's other way in his hands)
+		# (WS_ARMS=two: the Gladiator's other way in his hands)
 		if OS.has_environment("WS_ARMS") and M.loot.gear.get("mainhand") != null:
-			load("res://scripts/heroes/six_arms.gd")._as(M.loot.gear["mainhand"], OS.get_environment("WS_ARMS"))
+			load("res://scripts/heroes/six_arms.gd").arm(M.loot, OS.get_environment("WS_ARMS"))
 			M.loot.derive()
-			h.dress(M.loot.gear["mainhand"])
+			h.dress(M.loot.gear["mainhand"], M.loot.gear["offhand"])
+		# (WS_AUTORUN_WORDS=<move 0 to 2>:<in front>:<behind>, more with commas: these on his moves, all his slots open)
+		if OS.has_environment("WS_AUTORUN_WORDS"):
+			M.loot.level = 30
+			M.loot.ring_lit = true
+			M.loot.derive()
+			h.loadout.set_level(30, true)
+			for q in OS.get_environment("WS_AUTORUN_WORDS").split(",", false):
+				var w: PackedStringArray = q.split(":")
+				print("AUTORUN WORDS on move %s: %s in front '%s', %s behind '%s'" % [w[0], w[1], h.loadout.put(int(w[0]), "front", w[1]), w[2], h.loadout.put(int(w[0]), "behind", w[2])])
+			h.loadout.refresh()
+			h.talents_changed()
+			print("AUTORUN WORDS his move reads: %s" % [h.loadout.r(int(OS.get_environment("WS_AUTORUN_WORDS")[0])).get("lines", [])])
 		var r := await _play(f, k)
 		if OS.has_environment("WS_ARMS"):
 			print("AUTORUN in his hands: %s, his way %s" % [M.loot.gear["mainhand"].get("kind", "?"), h.kit.arms()])
 		var ok: bool = r["boss"] and r["stalls"] <= 3 and r["dead"] * 10 >= r["all"] * 8
 		if not ok:
 			n_bad += 1
+		if OS.has_environment("WS_AUTORUN_SEED"):
+			print("AUTORUN MINUTE seed %s: %d felled; %d taps, %d holds; he struck for %.1f s of it and walked for the rest" % [OS.get_environment("WS_AUTORUN_SEED"), r["dead"], h.uses[0], h.uses[1], r["struck"]])
 		print("AUTORUN %s floor %d %s: %d of %d monsters, boss %s, %d stalls, %.0f s; the way on %s" % [h.cls, f, "OK" if ok else "LOOK", r["dead"], r["all"], "dead" if r["boss"] else "alive", r["stalls"], r["t"], r["way"]])
 	if real:
 		print("AUTORUN %s, his life his own: lost %.1f lives in all, lowest %.0f%%, %d flasks" % [h.cls, lost / h.max_life, lowest * 100.0, drunk])
@@ -227,6 +244,12 @@ func _play(f: int, life_k: float) -> Dictionary:
 		h.talents = Array(OS.get_environment("WS_AUTORUN_TALENTS").split(",", false))
 		h.talents_changed()
 	h.unhurt = not (real or hurts)
+	# (and a hold counted by the picture, not by the clock on the wall)
+	if OS.has_environment("WS_AUTORUN_SEED"):
+		h.fx.film_step = 1.0 / 30.0
+		# (nothing is looked at: not drawn, ten times as quick; it wants --fixed-fps)
+		RenderingServer.render_loop_enabled = false
+		seed(int(OS.get_environment("WS_AUTORUN_SEED")))
 	h.blow_log = []
 	# (WS_AUTORUN_TUNE=ring.less:0,feast:0: the Demon's numbers tried, for this run)
 	for q in OS.get_environment("WS_AUTORUN_TUNE").split(",", false):
@@ -272,6 +295,7 @@ func _play(f: int, life_k: float) -> Dictionary:
 	var stepping := float(OS.get_environment("WS_AUTORUN_STEP"))
 	var step_at := 0.0
 	var vains := {}
+	var struck := 0.0
 	while t < CAP:
 		await M.get_tree().process_frame
 		# (the gear screen opened on a word come by, as the game does for a hero with no word at work: DONE, as a player who
@@ -281,6 +305,8 @@ func _play(f: int, life_k: float) -> Dictionary:
 			offers += 1
 		var dt: float = M.get_process_delta_time()
 		t += dt
+		if h.auto_dir == Vector2.ZERO:
+			struck += dt
 		if hurts:
 			if _done():
 				break
@@ -457,6 +483,7 @@ func _play(f: int, life_k: float) -> Dictionary:
 					print("AUTORUN   (as he strikes in vain: the ground under him walkable %s, room for him %s, a shot's way there %s, held %.1f, rooted %.1f, life %.0f)" % [M.map.walkable(floori(h.world.x), floori(h.world.y)), M.map.fits(h.world.x, h.world.y, h.RADIUS), h.shot_clear(h.world.x, h.world.y), h.held, h.root_t, h.life])
 					if vain <= 3:
 						M._snap(dir + "/vain_%s_f%d_%d.png" % [h.cls, f, vain])
+					print("AUTORUN   (and the one he strikes at: the ground under it walkable %s, a shot's way there %s, %.2f off, it can be struck %s)" % [M.map.walkable(floori(target.world.x), floori(target.world.y)), h.shot_clear(target.world.x, target.world.y), h.world.distance_to(target.world), M._monsters.strike_target(h.world, h.face, 2.0) != null])
 					print("AUTORUN   struck in vain on floor %d at %s at %s at %s (%.1f of %.1f), %s%s%s" % [f, h.world, target.def.get("name", "?") if target.get("def") is Dictionary else "?", target.world, target.life, target.max_life,
 						target.state, ", he waits" if target.waits else "", ", shut in" if M._monsters.shut_in(target) else ""])
 					# (twice in vain at the same one: let be for good)
@@ -528,7 +555,7 @@ func _play(f: int, life_k: float) -> Dictionary:
 		print("AUTORUN   chained rares on floor %d: %d, freed %d (E pressed %d times)" % [f, M.chained_rares.size(), freed, chains])
 	if offers > 0:
 		print("AUTORUN   the gear screen opened on its own %d times on floor %d (a word come by, none at work)" % [offers, f])
-	return {"t": t, "dead": dead, "all": all, "boss": boss, "stalls": stalls, "way": way}
+	return {"t": t, "dead": dead, "all": all, "boss": boss, "stalls": stalls, "way": way, "struck": struck}
 
 
 ## (whether he stands on the Swamp Colossus's stone itself, not its jetty)

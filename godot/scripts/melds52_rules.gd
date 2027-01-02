@@ -409,8 +409,8 @@ func _more(m, i: int, quiet: bool) -> float:
 			if n >= 3 and time - float(_throttle.get("cataclysm", -9.0)) > 0.3:
 				_throttle["cataclysm"] = time
 				_tell({"id": "cataclysm", "what": "star", "x": m.world.x, "y": m.world.y, "n": n})
-	# DUELIST behind: the one it marked takes more from everything until the mark is spent (the mark is the one struck's: once)
-	if _first(i) and m.mark_t > 0.0 and str(m.m52.get("mark", "")) == "duelist":
+	# DUELIST behind: each hit on the one it marked is harder for the mark's whole time, also after the certain critical is spent (once a hit)
+	if _first(i) and duel_on(m):
 		k *= 1.0 + float(_tune("duelist")["more"])
 	return k * x.more(m, i, quiet) * y.more(m, i, quiet) * y2.more(m, i, quiet) * rd.more(m, i)
 
@@ -742,6 +742,17 @@ func marked(m, i: int) -> void:
 	_each(i, func() -> void: _marked(m, i))
 
 
+## How long the mark move `i` leaves lasts: Precise's own time; DUELIST's, its own.
+func mark_secs(i: int) -> float:
+	var t: float = float(Words.data()["precise"]["markTime"])
+	return maxf(t, float(_tune("duelist")["markSecs"])) if Words.has_meld_behind(h.loadout.r(i), "duelist") else t
+
+
+## Whether Duelist's mark still makes his hits on `m` harder.
+func duel_on(m) -> bool:
+	return time < float(m.m52.get("duel_until", -1.0))
+
+
 func _marked(m, i: int) -> void:
 	# (THE HIGH CITY'S RUNES MELDED: meldshigh_rules.gd)
 	if h.last != null:
@@ -752,6 +763,8 @@ func _marked(m, i: int) -> void:
 	if b in ["duelist", "needle", "brand", "seeker", "quickdraw"] and (_first(i) or not ["duelist", "needle", "brand", "seeker", "quickdraw"].has(str(m.m52.get("mark", "")))):
 		_tag(m)
 		m.m52["mark"] = b
+		if b == "duelist":
+			m.m52["duel_until"] = time + float(_tune("duelist")["markSecs"])
 		_tell({"id": b, "what": "mark", "x": m.world.x, "y": m.world.y, "m": m})
 	if b == "precise2":
 		_tag(m)

@@ -77,7 +77,7 @@ func run(main, hero, dir: String) -> void:
 	while loot.bag.size() < loot.BAG:
 		loot.bag.append(it.duplicate(true))
 	inv._press("gm_throw", null)
-	_line(inv._note == "Bag is full" and loot.bag.size() == loot.BAG, "the bag full: '%s'" % inv._note)
+	_line(inv._note == "Your bag is full" and loot.bag.size() == loot.BAG, "the bag full: '%s'" % inv._note)
 	# (1000 throws: their qualities against the game's odds; a unique now and then too, as the game's gamble gives: uniques.ts)
 	var by := [0, 0, 0, 0]
 	loot.gold = 10000000
@@ -116,7 +116,7 @@ func run(main, hero, dir: String) -> void:
 		if loot.stash[i] == null:
 			loot.stash[i] = first.duplicate(true)
 	inv._press("bag", 0)
-	_line(back and inv._note == "Stash is full", "one taken out into the bag again; the stash's %d places full: '%s'" % [loot.stash.size(), inv._note])
+	_line(back and inv._note == "Your stash is full", "one taken out into the bag again; the stash's %d places full: '%s'" % [loot.stash.size(), inv._note])
 	for i in loot.stash.size():
 		loot.stash[i] = null
 	inv.toggle()
@@ -161,7 +161,7 @@ func run(main, hero, dir: String) -> void:
 	var meld_no: String = inv._note
 	await M._wait(0.2)
 	await M._snap(dir + "/s05_lexicon_kept.png")
-	_line(c0 == int(T["keepCost"]) and int(loot.lexicon.get("power", 0)) == 1 and loot.gold == 500 - c0 and c1 == 2 * c0 and meld_no == "The Lexicon keeps no melded word",
+	_line(c0 == int(T["keepCost"]) and int(loot.lexicon.get("power", 0)) == 1 and loot.gold == 500 - c0 and c1 == 2 * c0 and meld_no == "The Lexicon cannot keep a melded word",
 		"POWER kept for %d gold (the game's TUNE.keepCost %d), the next %d; SCALD refused: '%s'" % [c0, int(T["keepCost"]), c1, meld_no])
 	inv._press("lx_tab", 2)
 	await M._wait(0.2)

@@ -277,72 +277,25 @@ func run(main, _h, d: String) -> void:
 	print("SAVEEACH: %d checks, %d wrong%s" % [n, bad.size(), "" if bad.is_empty() else " %s" % [bad]])
 
 
-# --- 8. A BOUGHT HERO'S OWN WORD, EACH (class_words.gd OWN_WORD_EACH; main.gd settle_class_words) ---
+# --- 8. A SAVE FROM WHEN WORDS WERE HANDED OVER (till 28 Dec 2026) ---
 
-func _count(w: String) -> int:
-	return int(M.loot.words.get(w, 0))
-
-
+## Its marks are read past and not written again; what a hero past level 1 has stays; nothing comes in town.
 func _own_word() -> void:
-	var CW := preload("res://scripts/class_words.gd")
-	var was_own: bool = CW.OWN_WORD_EACH
-	var was_bought: Dictionary = CW.bought.duplicate()
-	CW.bought = {"warlock": true}
-	var w: String = CW.word_of("warlock")
-	# (meta says the Warlock's word was given: the one copy had, long ago, by some hero)
-	M.class_words_given = {"warlock": true}
-	# off: a new Warlock as today
-	CW.OWN_WORD_EACH = false
-	_begin("warlock")
-	var c0 := _count(w)
-	M.settle_class_words()
-	_line(w != "" and _count(w) == c0 and not _now().has("ownWord"), "OWN_WORD_EACH off: a new Warlock as today, no word of his own (%s %d -> %d), nothing in his run" % [w, c0, _count(w)])
-	# on: a new Warlock, whatever meta says
-	CW.OWN_WORD_EACH = true
-	_begin("warlock")
-	c0 = _count(w)
-	M.settle_class_words()
-	var mine := _now()
-	_line(_count(w) == c0 + 1 and mine.get("ownWord") == true and (_file().get("meta", {}).get("classWords", []) as Array).has("warlock"),
-		"on: a new Warlock begins with his own %s (%d -> %d), marked in his own run (ownWord), though meta's classWords already had it" % [w.to_upper(), c0, _count(w)])
-	# carried on again: no second
-	_bring_back(mine)
-	c0 = _count(w)
-	M.settle_class_words()
-	_line(_count(w) == c0, "brought back, his copy had: no second (%d -> %d)" % [c0, _count(w)])
-	# a Warlock saved before it, not holding it: once, the first time
-	var old: Dictionary = mine.duplicate(true)
-	old.erase("ownWord")
-	(old["words"] as Dictionary).erase(w)
-	_bring_back(old)
-	c0 = _count(w)
-	M.settle_class_words()
-	var once: bool = _count(w) == c0 + 1
+	_begin("tinkerer")
+	M.loot.cleared = 5
+	M.loot.ring_lit = true
+	M.loot.words = {"power": 1, "smoking": 1, "hexing": 2}
+	# (once written and read, as the game keeps it)
 	_bring_back(_now())
-	M.settle_class_words()
-	_line(once and _count(w) == c0 + 1, "a Warlock saved before it, without the word: given once as he is brought back (%d -> %d), and not again the next time" % [c0, _count(w)])
-	# a Warlock saved before it, holding it (among his words; set in a move): none given, marked
-	var held: Dictionary = mine.duplicate(true)
-	held.erase("ownWord")
-	(held["words"] as Dictionary)[w] = 1
-	_bring_back(held)
-	M.settle_class_words()
-	var words_ok: bool = _count(w) == 1 and M.own_word_given
-	var set_in: Dictionary = mine.duplicate(true)
-	set_in.erase("ownWord")
-	(set_in["words"] as Dictionary).erase(w)
-	_bring_back(set_in)
-	M.hero.loadout.front[0] = [w]
-	M.settle_class_words()
-	_line(words_ok and _count(w) == 0 and M.own_word_given and CW.holds(M, w), "a Warlock saved before it who holds it, among his words or set in a move: none given, marked as had")
-	# the one copy at buying: as it was, to the hero in play
-	M.class_words_given = {}
-	_begin("warrior")
-	c0 = _count(w)
-	M.settle_class_words()
-	_line(_count(w) == c0 + 1 and M.class_words_given.has("warlock") and not M.own_word_given, "the one copy at buying, as it was: the Warrior in play given the %s (%d -> %d), none of his own" % [w.to_upper(), c0, _count(w)])
-	CW.OWN_WORD_EACH = was_own
-	CW.bought = was_bought
+	var old := _now()
+	old["ownWord"] = true
+	var meta: Dictionary = JSON.parse_string(JSON.stringify(Save.meta_of(M)))
+	meta["classWords"] = ["warlock", "tinkerer", "brawler"]
+	_bring_back(old, meta)
+	var words: Dictionary = M.loot.words.duplicate()
+	Save.write(M)
+	_line(words == {"power": 1, "smoking": 1, "hexing": 2} and not _now().has("ownWord") and not (_file().get("meta", {}) as Dictionary).has("classWords") and _diff(old, _now()) == ["ownWord"],
+		"a Tinkerer past level 1 from when words were handed over: his words %s; the marks gone from the file, nothing else changed (%s)" % [words, _diff(old, _now())])
 
 
 func _put(path: String, text: String) -> void:

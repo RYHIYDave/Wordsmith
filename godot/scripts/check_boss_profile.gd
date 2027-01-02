@@ -689,6 +689,9 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 		# (fallen, and up again: his life full at once from under half, no flask drunk)
 		if h.life >= h.max_life - 0.5 and pl < h.max_life * 0.5 and not drank:
 			falls += 1
+			# (WS_FIRST_FALL=1: one life a fight, as in the game)
+			if OS.has_environment("WS_FIRST_FALL"):
+				break
 		drank = false
 		pl = h.life
 		if h.life < h.max_life * 0.35 and M.loot.potions > 0:

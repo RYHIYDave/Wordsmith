@@ -128,7 +128,8 @@ func _burst(at: Vector2, frac: float) -> void:
 
 
 func _tap(_blow: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n: int, first: bool) -> void:
-	var reach: float = float(_def(0)["range"]) + (0.6 if h.has("nclong") else 0.0)
+	# (as far as her blade is drawn: first/first.gd)
+	var reach: float = h.drawn("reap", float(_def(0)["range"])) + (0.6 if h.has("nclong") else 0.0)
 	if h.has("ncsoul"):
 		frac *= 1.0 + 0.08 * up()
 	_reaped = []
@@ -184,7 +185,7 @@ func catches(_by: Vector2, _raw: float) -> bool:
 
 func _dead_strike(frac: float) -> void:
 	# (they stand round her sides and back: first whoever her own scythe reaches, then whoever is near to them)
-	var off: Array = foes().filter(func(m): return m.world.distance_to(h.world) - m.r > float(_def(0)["range"]))
+	var off: Array = foes().filter(func(m): return m.world.distance_to(h.world) - m.r > h.drawn("reap", float(_def(0)["range"])))
 	for d in dead.duplicate():
 		if d["st"] != "follow":
 			continue
@@ -372,12 +373,12 @@ func in_light() -> Array:
 
 ## (hero.gd) She glides: her hem is heard in place of steps, but where the ground has a sound of its own (bog, boards): [what, how loud, seconds to the next].
 func hem_for(step: String) -> Array:
-	return ["nc_hem", 0.0, 0.42] if anew() and step in ["step_stone", "step_earth", "step_gravel", "step_carpet"] else []
+	return ["nc_hem", 0.0, 0.42] if (anew() or h.First.on(cls)) and step in ["step_stone", "step_earth", "step_gravel", "step_carpet"] else []
 
 
 ## (roll.gd) Her roll has a sound of its own.
 func rolls_with() -> String:
-	return "nc_roll" if anew() else ""
+	return "nc_roll" if anew() or h.First.on(cls) else ""
 
 
 const Bodies := ["Field Scythe", "Bone Scythe", "Grave Scythe"]

@@ -6,7 +6,7 @@ extends RefCounted
 const All := preload("res://scripts/anew.gd")
 const Scene := preload("res://scripts/act3/ws_anew_scene.gd")
 
-static var WSBOSS_ANEW := false
+static var WSBOSS_ANEW: bool = preload("res://scripts/late_flags.gd").of("act3/wsboss_anew", "WSBOSS_ANEW", false)
 
 const DIR := "res://assets/monsters/"
 const DRAWN := "wsboss_anew"

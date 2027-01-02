@@ -15,7 +15,7 @@ extends RefCounted
 
 const Ink := preload("res://scripts/ink.gd")
 
-static var PHYSICIAN_INTRO := true
+static var PHYSICIAN_INTRO: bool = preload("res://scripts/late_flags.gd").of("boss_cines/physician", "PHYSICIAN_INTRO", true)
 
 const Iso := preload("res://scripts/iso.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")

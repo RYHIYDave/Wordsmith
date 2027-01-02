@@ -36,7 +36,7 @@ const SETTLED := HEAP + Times.SETTLED
 const OVER := SETTLED + Times.HEAVE
 
 ## ITS SWITCH, off: `--amalgamintro=1` (main.gd).
-static var AMALGAM_INTRO := false
+static var AMALGAM_INTRO: bool = preload("res://scripts/late_flags.gd").of("boss_cines/amalgam", "AMALGAM_INTRO", false)
 
 const ENTRANCE := {
 	"switch": "AMALGAM_INTRO",

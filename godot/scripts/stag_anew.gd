@@ -5,7 +5,7 @@ extends RefCounted
 
 const All := preload("res://scripts/anew.gd")
 
-static var STAG_ANEW := false
+static var STAG_ANEW: bool = preload("res://scripts/late_flags.gd").of("stag_anew", "STAG_ANEW", false)
 
 const DRAWN := "stag_anew"
 const LISTS := "res://assets/monsters/stag_anew_lists.json"

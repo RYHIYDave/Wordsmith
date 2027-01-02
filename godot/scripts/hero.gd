@@ -181,6 +181,14 @@ var cw:
 		if _cw == null and ClassWords.on():
 			_cw = ClassWords.new(self)
 		return _cw
+## (SIX WORDS OF THE HEROES' OWN in his moves, Lurking to Unholy: hero_words.gd; with the class words' switch)
+const HeroWords := preload("res://scripts/hero_words.gd")
+var _hw = null
+var hw:
+	get:
+		if _hw == null and HeroWords.on():
+			_hw = HeroWords.new(self)
+		return _hw
 ## (THE HIGH CITY'S SEVEN LAST WORDS in his moves: last_words.gd)
 var _last = null
 var last:
@@ -740,6 +748,8 @@ func dodge_chance() -> float:
 	if d > 0.0:
 		c += DODGE_K * d / (d + 40.0 + 20.0 * maxf(1.0, _power_depth()))
 	# (DEFENCE IN EVERY TREE: Evasive after a roll, Smoke Screen in her smoke: one blow in two at least)
+	if _hw != null:
+		c += _hw.melds.buff("dodge")
 	return maxf(c, dodge_floor())
 
 
@@ -814,6 +824,15 @@ func _power_depth() -> float:
 	return float(map.depth) if map != null else 1.0
 
 
+## What a blow has left on him (poison, fire, frost, bleeding) eats of his barrier like any harm, but does not put off its filling again: the blow itself has done that. (Else every blow of one who
+## burns or poisons kept it down twice as long, and she whose second life it is, the Mage, fought with half of hers: 27 Dec 2026.)
+func _through_barrier_left(dmg: float) -> float:
+	var was := _barrier_wait
+	var over := _through_barrier(dmg)
+	_barrier_wait = was
+	return over
+
+
 ## THE THREE DEFENCES: harm taken by his barrier first; what is left of it, for his life. Every harm waits his barrier's filling.
 func _through_barrier(dmg: float) -> float:
 	# (THE FIFTEEN OF THE THREE DEFENCES: Quickglass, it begins to fill sooner)
@@ -870,7 +889,7 @@ func walk_pace() -> float:
 	# (BINDING, on a monster: rooted, he walks nowhere; his evade still takes him away)
 	if root_t > 0.0 and not unstop:
 		return 0.0
-	var sp: float = SPEED * (1.0 + stats["move_speed"] / 100.0) * (1.0 + haste / 100.0) * m52.pace()
+	var sp: float = SPEED * (1.0 + stats["move_speed"] / 100.0) * (1.0 + haste / 100.0) * m52.pace() * (_hw.pace_k("walk") if _hw != null else 1.0)
 	if unstop:
 		if uniques != null:
 			sp *= maxf(1.0, uniques.feet_pace())
@@ -891,7 +910,7 @@ func walk_pace() -> float:
 ## CHARGING behind, OF THE UNSTOPPABLE (class_words.gd, its switch on), while it lasts: nothing knocks him back, drags him, slows
 ## him, roots, holds or freezes him, and every blow reaches him 20% less.
 func unstoppable() -> bool:
-	return _cw != null and _cw.unstoppable()
+	return _cw != null and _cw.unstoppable() or _hw != null and _hw.melds.sum("stat", "unstop", -1) > 0.0
 
 
 ## (what would have moved, slowed or stopped him, shrugged off while he is Unstoppable: shown; whether it was)
@@ -921,7 +940,8 @@ func _hammer_stun(m, secs: float) -> void:
 ## How much faster his attacks are played (game.ts frenzyPace x handPace): the frenzy's, and the Half-Carved Hand's below half life.
 func attack_pace() -> float:
 	# (ONRUSH behind, his own: each stack of his Might in a Speed Burst, 3% off the time between his attacks, after all else)
-	return frenzy_pace() * (uniques.hand_pace() if uniques != null else 1.0) * melds.fervor_pace() * m52.rate_k() / m52.onrush_k()
+	# (THE MELDS OF THE SIX WORDS: Rabid, Hotheaded, Crazed: hero_melds_rules.gd)
+	return frenzy_pace() * (uniques.hand_pace() if uniques != null else 1.0) * melds.fervor_pace() * m52.rate_k() / m52.onrush_k() * (_hw.pace_k("haste") if _hw != null else 1.0)
 
 
 ## ATTACK SPEED (words.gd ATTACK_SPEED; his words, 29 Nov 2026: “if i increase my attack speed, you better believe i want my attacks to
@@ -1174,8 +1194,9 @@ func avg_hit(i: int, frac: float, as_el := "") -> float:
 ## (THE DAMAGE WORDS REWORKED, words.gd) ONE HIT OF MOVE `i`, ITS LEAST AND ITS MOST, as the ATTACKS page gives it (inventory.gd
 ## hit_range) with POWER_PHYS or POISON_KIND on: the hit as hit_monster makes it, both halves of a two-kind hit, each with his
 ## gear's flat damage and bonus of its own kind, Power's bonus on the physical one alone; without his might or what comes and goes
-## in a fight, before a critical hit; not the blows of other kinds his gear's flat damage adds beside it.
-func hit_span(i: int) -> Array:
+## in a fight, before a critical hit; not the blows of other kinds his gear's flat damage adds beside it. `exact`: not rounded (LEVEL UP
+## ON THE GEAR PAGE, inventory.gd: a point's worth is less than a whole one on a small weapon).
+func hit_span(i: int, exact := false) -> Array:
 	var r: Dictionary = loadout.r(i)
 	var el: String = r["element"]
 	var e2: String = str(r.get("element2", ""))
@@ -1189,7 +1210,11 @@ func hit_span(i: int) -> Array:
 			v = (float(b[top]) - w * 0.5) * (1.0 + (stats["dmg_pct"] + _el_pct(el)) / 100.0) \
 				+ (float(b2[top]) - w * 0.5) * (1.0 + (stats["dmg_pct"] + _el_pct(e2)) / 100.0) * _half_k(el, e2, float(r.get("power_k", 1.0)))
 		# (THE CARDS TELL THE TRUTH, cards_true.gd, its switch off: a move whose blows are shares of its hit, the least and the most)
-		out.append(maxi(1, roundi(v * float(r["dmg_mult"]) * float(preload("res://scripts/cards_true.gd").span(self, i)[top]))))
+		var hit := v * float(r["dmg_mult"]) * float(preload("res://scripts/cards_true.gd").span(self, i)[top])
+		if exact:
+			out.append(maxf(1.0, hit))
+		else:
+			out.append(maxi(1, roundi(hit)))
 	return out
 
 
@@ -1286,15 +1311,20 @@ func hit_monster(m, i: int, frac: float, quiet: bool, sure := false) -> void:
 		cw.fin_again(m, i, frac, quiet)
 		# (THE CLASS MELDS: their twists' harder blows: class_melds_rules.gd)
 		dmg *= cw.hit_m(m, i)
-	var crit: bool = randf() * 100.0 < stats["crit_chance"] or sure
+	# (THE SIX WORDS: Lurking, Defiant, Dueling, Ruthless and Unholy in front; the Lurker's and High Noon's certain critical: hero_words.gd)
+	var noon := 0
+	if hw != null:
+		dmg *= hw.hit_k(m, i, quiet)
+		noon = hw.crit(m, i)
+	var crit: bool = randf() * 100.0 < stats["crit_chance"] or sure or noon > 0
 	# (THE CLASS MELDS: Veilshot's, Lancer's, Ambuscade's certain critical: class_melds_rules.gd)
 	if not crit and cw != null and cw.sure(m, i):
 		crit = true
 	# (THE SKILL TREES REMADE: Keen Eye, the first arrow at an enemy that has not noticed him a certain critical)
-	if m.state == "sleep" and has("keeneye") and str(Words.skill(loadout.id(i)).get("kind", "")) in ["projectile", "volley"]:
+	if m.state == "sleep" and has("keeneye") and str(Words.skill(loadout.id(i)).get("kind", "")) in ["projectile", "volley", "scattershot"]:
 		crit = true
 	# (DEFENCE IN EVERY TREE: Counter Shot, the arrow after a blow dodged a certain critical that knocks back)
-	if counter_ready and has("countershot") and str(Words.skill(loadout.id(i)).get("kind", "")) in ["projectile", "volley"]:
+	if counter_ready and has("countershot") and str(Words.skill(loadout.id(i)).get("kind", "")) in ["projectile", "volley", "scattershot"]:
 		counter_ready = false
 		crit = true
 		if not m.dead and not m.boss:
@@ -1332,7 +1362,7 @@ func hit_monster(m, i: int, frac: float, quiet: bool, sure := false) -> void:
 		# (THE SKILL TREES: Hunter's Mark, Precise's mark makes a triple critical)
 		# (THE BRAWLER REMADE, Heavy Hands: what his attack speed would have quickened, his critical blows' instead: heroes/brawler.gd)
 		var more_cm: float = kit.more_crit(i) if kit != null and kit.has_method("more_crit") else 0.0
-		dmg *= 1.0 + (stats["crit_mult"] + more_cm) / 100.0 * (float(Talents.D["tune"]["huntersMark"]) if spent and has("huntersmark") else 1.0)
+		dmg *= 1.0 + (stats["crit_mult"] + more_cm) / 100.0 * (float(Talents.D["tune"]["huntersMark"]) if spent and has("huntersmark") else 1.0) * (2.0 if noon == 2 else 1.0)
 	# (UNIQUE ITEMS: The Physician's Coat counts the hits on elites and bosses: uniques.gd landed)
 	if uniques != null:
 		uniques.landed(m, crit, quiet)
@@ -1361,6 +1391,10 @@ func hit_monster(m, i: int, frac: float, quiet: bool, sure := false) -> void:
 		half_a = clampf(roundf(half_a), 1.0, dmg - 1.0)
 		half_b = dmg - half_a
 	dmg = maxf(1.0, roundf(dmg))
+	# (VENGEFUL in front: the damage he took since the last use, on top, once to each a use strikes: hero_words.gd)
+	var owed: float = hw.add(m, i) if hw != null else 0.0
+	dmg += owed
+	half_a += owed
 	var at: Vector2 = m.world
 	# (WORDMELDING: what it was before this hit, for Scald's crack and Cauterize)
 	var was_burning: bool = m.burn_t > 0.0
@@ -1416,6 +1450,9 @@ func hit_monster(m, i: int, frac: float, quiet: bool, sure := false) -> void:
 			m.damage(half_b, el2, crit, false, [], false, false, i)
 	else:
 		m.damage(dmg, el, crit, not quiet and front.has("power"), front, false, false, i)
+	# (THE HEROES FIRST: the world answers it: the picture holds, he is shoved or thrown the way the blade went, chips of what he is made of: first/answers.gd)
+	if first != null and first.shows():
+		first.Answers.met(self, m, i, quiet)
 	# (AS THE PAGES SHOW IT, his moves painted anew: whoever a blow of his kills is thrown the way it went; by the big move further, and off its line to both sides. Seen only: monster.gd flung_by)
 	if m.dead and Painted.ON:
 		var off: Vector2 = m.world - world
@@ -1530,7 +1567,7 @@ func hit_monster(m, i: int, frac: float, quiet: bool, sure := false) -> void:
 		# PRECISE behind marks the first enemy each use hits (not one whose mark this very hit spent)
 		if r["mark"] and not spent and _marked[i] != uses[i]:
 			_marked[i] = uses[i]
-			m.mark_t = float(Words.data()["precise"]["markTime"])
+			m.mark_t = m52.mark_secs(i)
 			_tell({"t": "markOn", "id": m.id, "x": at.x, "y": at.y, "secs": m.mark_t})
 			m52.marked(m, i)
 		# THE CITY'S WORDS (Version 23.8): HEXING in front curses what it hits; STILLING in front slows it in time; BINDING in front
@@ -1589,6 +1626,9 @@ func hit_monster(m, i: int, frac: float, quiet: bool, sure := false) -> void:
 			var chance: float = minf(float(heavy["stunCap"]), stats.get("stun_chance", 0.0))
 			if chance > 0.0 and randf() * 100.0 < chance:
 				m.stun_for(float(heavy["stun"]))
+	# (THE MELDS OF THE SIX WORDS AND FINISHER: what each one's line does on a hit: hero_melds_rules.gd)
+	if _hw != null:
+		_hw.melds.struck(m, i, dmg, frac, quiet, was_frozen_t > 0.0)
 	# LEECH in front: life back for every enemy it hits (LEECH.cap: none, a second, in the game as it starts)
 	if r["leech"] > 0.0:
 		heal_flat(r["leech"] * m52.heal_k(m, i))
@@ -1670,6 +1710,8 @@ func _boons(i: int) -> void:
 ## stack more and the frenzy held longer (to three times its hold); VOLATILE in front, it explodes; LEECH behind, now and then
 ## a life orb. (monster.gd _die calls this as it falls.)
 func killed(m) -> void:
+	if _hw != null:
+		_hw.melds.falls(m)
 	# (UNIQUE ITEMS: what a kill does with them: uniques.gd killed)
 	if uniques != null:
 		uniques.killed(m)
@@ -1755,6 +1797,9 @@ func _cast(i: int, kind: String, at: Vector2, way: Vector2, echo := false) -> vo
 		# (FINISHER: the use counted before its hits land: class_words.gd cast; a Whirlwind's turns counted each, _bite)
 		if cw != null and kind != "whirl":
 			cw.cast(i)
+		# (THE SIX WORDS: a use begun, what it waited and what he took laid in it, what it costs: hero_words.gd)
+		if hw != null:
+			hw.cast(i)
 	var front: Array = loadout.wfronts(i)
 	var behind: Array = loadout.wbehinds(i)
 	if front.is_empty() and behind.is_empty() and not echo:
@@ -1790,7 +1835,7 @@ func _echo_of(i: int, kind: String, at: Vector2, way: Vector2, again: Callable) 
 ## are broken; a sealed door there opens if the move carries its word, in front or behind (unseal).
 func _break_props(i: int, at: Vector2, rad: float) -> void:
 	# (the Censor painted anew, off: the busts of his hall open their eyes: act2/censor_fight.gd)
-	CensorAnew.blow_at(at, rad)
+	CensorAnew.blow_at(at, rad, i)
 	# (THE MIST WOLF'S FIGHT THOUGHT ANEW, off: the fog of its glade cut open by every blow: act1/wolf_ground.gd)
 	if WolfGround.live != null:
 		WolfGround.live.struck(i, at, rad)
@@ -1875,6 +1920,9 @@ func _wake(i: int, at: Vector2, rad: float, frac: float, ground := true) -> void
 	# (SMOKING behind: a Smoke Cloud: class_words.gd)
 	if cw != null:
 		cw.wake(i, at, rad)
+	# (UNHOLY behind: a pool of blood: hero_words.gd)
+	if hw != null:
+		hw.wake(i, at, rad)
 
 
 ## ONE MELEE HIT of move `i` from `from` the way `way` (game.ts strike): the best one before him, nearest and most in front,
@@ -1884,7 +1932,7 @@ func _strike(i: int, from: Vector2, way: Vector2, frac: float, n := 0, echo := f
 	var r: Dictionary = loadout.r(i)
 	# (`base`: the move's own reach, a demon's rake's, the battle axe's and the warhammer's: defs.ts SKILLS range; the Warrior's
 	# Strike's otherwise)
-	var reach: float = (base if base >= 0.0 else STRIKE["reach"]) * float(r["size"])
+	var reach: float = (base if base >= 0.0 else strike_reach()) * float(r["size"])
 	var front: Array = loadout.wfronts(i)
 	_tell({"t": "swing", "x": from.x, "y": from.y, "dx": way.x, "dy": way.y, "reach": reach, "el": r["element"], "words": front, "n": n, "echo": echo})
 	# (THE WARRIOR'S WARHAMMER: Smash comes down on a spot before him, `spot`, striking all on it (no smaller for a word that narrows a
@@ -1899,12 +1947,13 @@ func _strike(i: int, from: Vector2, way: Vector2, frac: float, n := 0, echo := f
 	var min_dot: float = float(def["arcCos"]) if def.get("arcCos") != null else 0.35
 	if spotted:
 		var sp: Dictionary = def["spot"]
-		var c: Vector2 = from + way * float(sp["at"])
+		var sp_at: float = drawn("spot", float(sp["at"]))
+		var c: Vector2 = from + way * sp_at
 		# (HIS PICK, 26 Nov 2026, "Hit what's in front (Recommended)", after "the hammer has a weird range to hit from.  like i cant
 		# hit something when im standing right next to it": the maul comes down on the nearest enemy in front of him within as far as
 		# its spot ever reached, one right beside him too, as a Strike finds its foe; on the spot before him only when there is none)
 		if monsters != null:
-			var under = monsters.strike_target(from, way, (float(sp["at"]) + float(sp["r"])) * float(r["size"]), min_dot)
+			var under = monsters.strike_target(from, way, (sp_at + float(sp["r"])) * float(r["size"]), min_dot)
 			if under != null:
 				c = under.world
 		spot = Vector4(c.x, c.y, float(sp["r"]) * maxf(1.0, float(r["size"])), 0.0)
@@ -2051,6 +2100,15 @@ func heal_k() -> float:
 
 func _process(dt: float) -> void:
 	_clock += dt
+	if _knock_t > 0.0 or held > 0.0:
+		# (thrown or dragged is not gone of himself)
+		_stood_at = world
+	elif world.distance_to(_stood_at) > float(PortalRun.STANDS["within"]):
+		_stood_at = world
+		_stood_from = _clock
+	elif _in_his_great_move():
+		# (in the middle of his own: that time does not count)
+		_stood_from += dt
 	if not scene_on:
 		scene_after = maxf(0.0, scene_after - dt)
 	# (what is on him runs on `on`: it stands still while a boss's entrance holds him)
@@ -2091,6 +2149,8 @@ func _process(dt: float) -> void:
 	last.step(dt)
 	if cw != null:
 		cw.step(dt)
+	if hw != null:
+		hw.step(dt)
 	# (a boss far bigger than the picture draws the eye up toward him while he is fought: act3/moth_anew.gd asks for it each frame; asked no more, it goes back)
 	look_up = look_up.lerp(look_want, 1.0 - exp(-dt * (look_pace if look_pace > 0.0 else 8.0 + minf(10.0, look_up.distance_to(look_want) * 0.12)))) if look_want != Vector2.ZERO or look_up.length() > 0.5 else Vector2.ZERO
 	if look_want != Vector2.ZERO or look_up == Vector2.ZERO:
@@ -2106,7 +2166,7 @@ func _process(dt: float) -> void:
 		if not scene_on:
 			_cam.zoom = Vector2.ONE * look_zoom
 		look_zoom_want = 1.0
-	_cam.offset = Vector2(0, -24 - look_rise - (_lift - ride_lift - fling_lift)) + lean + look_up.round() + glide.round() + (Vector2(randf_range(-3, 3), randf_range(-3, 3)) if _shake > 0.0 else Vector2.ZERO)
+	_cam.offset = Vector2(0, -24 - look_rise - (_lift - ride_lift - fling_lift)) + lean + look_up.round() + glide.round() - nudged + (Vector2(randf_range(-3, 3), randf_range(-3, 3)) if _shake > 0.0 else Vector2.ZERO)
 	# (the Troll Chieftain's jump: the picture goes up with him: chief_anew.gd, 0 with his switch off)
 	_cam.offset.y -= ChiefAnew.look_up(self, dt)
 	if _kick > 0.3:
@@ -2139,7 +2199,9 @@ func _process(dt: float) -> void:
 	evasive_t = maxf(0.0, evasive_t - on)
 	# (THE THREE DEFENCES: his barrier fills again when nothing has touched him for a while)
 	if max_barrier > 0.0:
-		_barrier_wait = maxf(0.0, _barrier_wait - dt)
+		# (THE PORTAL RUN, nobody stands still: before a boss who strikes him it does not begin to fill till he has gone a step: portal_run.gd STANDS)
+		if not (PortalRun.most > 0.0 and _clock - _boss_struck < PortalRun.STANDS["fight"] and stood_for() > PortalRun.STANDS["big"]):
+			_barrier_wait = maxf(0.0, _barrier_wait - dt)
 		if _barrier_wait <= 0.0 and barrier < max_barrier:
 			# (THE DEMON's far slower: heroes/demon.gd)
 			barrier = minf(max_barrier, barrier + max_barrier * BARRIER_FILL * dt * (kit.barrier_fill_k() if cls == "demon" and kit != null else 1.0))
@@ -2447,7 +2509,8 @@ func _begin_strike() -> void:
 	# (THE WARRIOR MOVES ANEW: which of the three cuts is seen; it changes nothing of what it does)
 	if Moves.ON and _anew():
 		moves.ends = Moves.TODAY[1 if _list == BakedHero.ATTACK2 else 0]
-		_list = moves.strike(held_on)
+		# (THE HEROES FIRST: his three go on though he walked between them, as the axe's and the maul's do)
+		_list = moves.strike(held_on or (recent and First.on(cls) and first != null))
 		moves.step = Iso.to_screen(world.x, world.y) - Iso.to_screen(stood.x, stood.y)
 
 
@@ -2554,7 +2617,7 @@ func _land_whirl1() -> void:
 func _whirl1_cut(at: Vector2, frac: float, echo: bool) -> void:
 	var r: Dictionary = loadout.r(1)
 	var each: float = frac * float(r["count_dmg"])
-	var rad: float = float(Words.skill("whirl")["radius"]) * float(r["size"])
+	var rad: float = drawn("whirl", float(Words.skill("whirl")["radius"])) * float(r["size"])
 	for k in int(r["count"]):
 		if k == 0:
 			_blast(1, at, rad, each, "slam", true, -6.0, 0, echo)
@@ -2672,7 +2735,7 @@ func _bite(at: Vector2, way: Vector2, frac: float, echo: bool, leaves: bool) -> 
 		cw.cast(1)
 	var r: Dictionary = loadout.r(1)
 	var each: float = frac * float(r["count_dmg"])
-	var rad: float = WHIRL["radius"] * float(r["size"])
+	var rad: float = drawn("whirl", WHIRL["radius"]) * float(r["size"])
 	sfx.play("whirl", linear_to_db(0.35 / 0.6) - 6.0 if echo else -6.0)
 	for k in int(r["count"]):
 		if k == 0:
@@ -2943,6 +3006,10 @@ func _miss_over(src, by: Vector2) -> void:
 func hurt_by(raw: float, el := "phys", words: Array = [], half := {}, src = null, from := Vector2.INF, bare := false) -> void:
 	if untouched():
 		return
+	# (a check's: a hand that gets out of so many of the blows that would have struck him: check_hits.gd)
+	if slips.is_valid() and slips.call(src):
+		last_blow = {"raw": raw, "el": el, "words": words, "dodged": true, "dmg": 0.0}
+		return
 	# (BOSSES HIT HARDER: how much harder, asked as the blow comes; anything that hurts him while it is worked is never harder)
 	var own := _boss_own(src)
 	var hard := own if _harder_on(src) else 1.0
@@ -2968,7 +3035,17 @@ func hurt_by(raw: float, el := "phys", words: Array = [], half := {}, src = null
 			struck_by = "the dungeon"
 	# (HORDES: in the midst of a crowd the floor's others strike softer, not its bosses: horde.gd others)
 	var whose = _blow_src(src)
-	if whose != null and whose.mgr != null and whose.mgr.horde != null:
+	# (THE PORTAL RUN: how hard anybody strikes on a level of it is said in one place: portal_run.gd HOW HARD IT HITS)
+	_striker = whose
+	if whose == null and peril_by.get("of") != null and is_instance_valid(peril_by["of"]) and peril_by["of"].has_method("word_share"):
+		_striker = peril_by["of"]
+	_ruled = PortalRun.most > 0.0 and _striker != null and _striker.mgr != null and _striker.mgr.main != null
+	_biting = was_off
+	if _ruled:
+		hard = 1.0
+		if not bare:
+			raw = PortalRun.blow(_striker.mgr.main, _striker, raw, el, _move_of(_striker), was_off, _clock)
+	elif whose != null and whose.mgr != null and whose.mgr.horde != null:
 		raw *= whose.mgr.horde.others(whose)
 	_hurt_by(raw, el, words, half, src, from, bare, hard, own)
 	harder_off = was_off
@@ -2986,6 +3063,7 @@ func hurt_by(raw: float, el := "phys", words: Array = [], half := {}, src = null
 				bm = _blow_src(src)
 			# (whose blow it was: the fight run weighs floor 13's pair each by his own, check_boss_profile.gd)
 			lb["by"] = bm
+			lb["mv"] = _move_of(bm) if bm != null and bo else ""
 			lb["fm"] = str(bm.get("fear_move")) if bm != null and bm.get("fear_move") != null else ""
 			if bm != null and bo and float(bm.get("last_roll")) > 0.0:
 				# (how much harder it would have been at the top of its roll: for the checks of rule 3c)
@@ -2997,6 +3075,41 @@ func hurt_by(raw: float, el := "phys", words: Array = [], half := {}, src = null
 				lb["roll_k"] = float(peril_by.get("roll_k", 1.0))
 				lb["mark"] = str(peril_by.get("mark", ""))
 			blow_log.append(lb)
+
+
+## (THE PORTAL RUN) Whether the blow being worked goes by its rule; whether it is one bite of ground that bites again and again; what each one's ground has taken of him
+## since when: {who: [since, sum]}; and the move that laid the mark that strikes him (perils.gd).
+var _ruled := false
+var _striker = null
+var _biting := false
+var _ground := {}
+var peril_move := ""
+## (a check's: whether he gets out of this blow's way)
+var slips := Callable()
+
+
+## (THE PORTAL RUN) How long he has not gone a step of himself.
+var _stood_at := Vector2.INF
+var _stood_from := 0.0
+var _boss_struck := -99.0
+func stood_for() -> float:
+	return _clock - _stood_from
+
+
+## A charge he holds, a great move going on (his big one), a Snipe drawn: he cannot step out of it. (Not a ward, nor any other hold.)
+func _in_his_great_move() -> bool:
+	if big != null and big.active():
+		return true
+	var ch = kit.get("channel") if kit != null else null
+	return ch is Dictionary and not ch.is_empty() and str(kit._def(int(ch["skill"])).get("kind", "")) == "snipe"
+
+
+## The move of `m`'s whose blow this is: what laid the mark, else the one he is in.
+func _move_of(m) -> String:
+	if peril_move != "":
+		return peril_move
+	var fm = m.get("fear_move")
+	return str(fm) if fm != null and str(fm) != "" else PortalRun.move_now(m)
 
 
 ## What a blow dodged does for him, by chance or by his roll.
@@ -3019,7 +3132,7 @@ func _has_dodged() -> void:
 func rolled_through(who = null, from := Vector2.INF) -> void:
 	if roll == null or not Roll.FREE or (unseen != null and unseen.away) or not roll.saves(who):
 		return
-	var src = who if who is Object and is_instance_valid(who) else null
+	var src = who if typeof(who) == TYPE_OBJECT and is_instance_valid(who) else null
 	var by: Vector2 = src.world if src != null and src.get("world") is Vector2 else (from if from != Vector2.INF else world + face)
 	_tell({"t": "dodged", "x": world.x, "y": world.y, "fromX": by.x, "fromY": by.y, "rolled": true})
 	if fx != null:
@@ -3027,6 +3140,27 @@ func rolled_through(who = null, from := Vector2.INF) -> void:
 	_has_dodged()
 	if kit != null and kit.has_method("rolled_through"):
 		kit.rolled_through(src)
+
+
+## (THE PORTAL RUN) No more than the cap; what the same one's ground takes of him bite by bite counts together as one blow.
+func _portal_cap(m, dmg: float) -> float:
+	var most: float = floorf(PortalRun.cap(m.mgr.main, m) * (max_barrier + max_life))
+	if not _biting:
+		if bool(m.boss):
+			_boss_struck = _clock
+		if m.has_meta("strikes"):
+			m.set_meta("struck_him", m.get_meta("strikes"))
+			m.remove_meta("strikes")
+		return minf(dmg, most)
+	var id: int = m.get_instance_id()
+	var g: Array = _ground.get(id, [-99.0, 0.0])
+	if _clock - float(g[0]) > PortalRun.GROUND_FOR:
+		g = [_clock, 0.0]
+	most = minf(most, PortalRun.ground_most(m.mgr.main, m) * (max_barrier + max_life))
+	dmg = maxf(0.0, minf(dmg, most - float(g[1])))
+	g[1] = float(g[1]) + dmg
+	_ground[id] = g
+	return dmg
 
 
 func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from: Vector2, bare: bool, hard: float, own: float) -> void:
@@ -3066,11 +3200,17 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 		last_blow = {"raw": raw, "el": el, "words": words, "blocked": true, "dmg": 0.0}
 		return
 	# (THE SIX NEW HEROES: the Gladiator's shield, the Cleric's ward: heroes/six_kit.gd)
-	if kit != null and not bare and kit.has_method("catches") and kit.catches(by, raw):
-		_tell({"t": "blocked", "x": world.x, "y": world.y, "fromX": by.x, "fromY": by.y})
-		sfx.play("hit", linear_to_db(0.5))
-		last_blow = {"raw": raw, "el": el, "words": words, "blocked": true, "dmg": 0.0}
-		return
+	if kit != null and not bare and kit.has_method("catches") and kit.caught_from(src) and kit.catches(by, raw):
+		# (what the Cleric's ward could not hold comes through: heroes/cleric.gd)
+		var through: float = float(kit.get("through")) if kit.get("through") != null else 0.0
+		if through > 0.0:
+			kit.through = 0.0
+			raw = through
+		else:
+			_tell({"t": "blocked", "x": world.x, "y": world.y, "fromX": by.x, "fromY": by.y})
+			sfx.play("hit", linear_to_db(0.5))
+			last_blow = {"raw": raw, "el": el, "words": words, "blocked": true, "dmg": 0.0}
+			return
 	# (THE THREE DEFENCES: DODGE, a chance the blow misses him altogether; a trap's, never)
 	var dodge := dodge_chance() if not bare else 0.0
 	if dodge > 0.0 and randf() < dodge:
@@ -3159,6 +3299,9 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 		dmg *= _cw.hurt_k()
 		# (THE CLASS MELDS on a monster: its twists' harder blows: class_melds_rules.gd)
 		dmg *= _cw.foe_k(k, src)
+	# (DEFIANT behind; the six words on a monster: hero_words.gd)
+	if _hw != null:
+		dmg *= _hw.hurt_k() * _hw.foe_k(k, src)
 	# (EVERY WORD ON A DUNGEON: Avalanche on him chilled, Blight's poison on him, Scald's crack, Shiver, Sunder, Fervor: foe_words.gd)
 	var foe = _foe()
 	if foe != null:
@@ -3170,14 +3313,20 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 		dmg = minf(dmg * hard, maxf(dmg, BOSS_HIT_CAP * (max_barrier + max_life)))
 	# (a boss may have a lower cap of his own, whatever words are on him or on the hero: `most_k`, the giant Rat King's: act2/ratking.gd)
 	var capped = _blow_src(src)
-	if capped != null and capped.get("h2") != null and capped.h2.has_method("most_k"):
+	if _ruled:
+		dmg = _portal_cap(_striker, dmg)
+		if _biting and dmg < 0.5:
+			# (his ground has taken all it may, for now)
+			last_blow = {"raw": raw, "el": el, "words": words, "dmg": 0.0, "ground": true}
+			return
+	elif capped != null and capped.get("h2") != null and capped.h2.has_method("most_k"):
 		dmg = minf(dmg, float(capped.h2.most_k()) * (max_barrier + max_life))
 	# (and no blow of any other of the eight painted again takes more than that, his switch on: anew.gd MOST)
 	elif capped != null and preload("res://scripts/anew.gd").on(str(capped.get("kind"))):
 		dmg = minf(dmg * float(preload("res://scripts/anew.gd").SHARE.get(str(capped.kind), 1.0)), preload("res://scripts/anew.gd").MOST * (max_barrier + max_life))
 	# (THE PORTAL RUN: no blow of anybody's takes more than so much of him: portal_run.gd MOST)
-	if PortalRun.most > 0.0:
-		dmg = minf(dmg, floorf(PortalRun.most * (max_barrier + max_life)))
+	if PortalRun.most > 0.0 and not _ruled:
+		dmg = minf(dmg, floorf(float(PortalRun.MOST["else"]) * (max_barrier + max_life)))
 	dmg = maxf(1.0, roundf(dmg))
 	var today_k: float = today / dmg if hard != 1.0 else 1.0
 	# (THE FIFTEEN OF THE THREE DEFENCES: the Unbowed, no blow more than a share of his life; the Burr and Workhardened, a blow that
@@ -3225,6 +3374,9 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 		kit.hit_taken()
 	if not unhurt:
 		dmg = _through_barrier(dmg)
+	# (VENGEFUL, and VENGEANCE behind: what the blow took of his life and his barrier: hero_words.gd)
+	if _hw != null and not bare:
+		_hw.took(_blow_src(src), b_was - barrier + minf(dmg, maxf(0.0, life)), b_was - barrier, soaked)
 	if dmg <= 0.0:
 		last_blow = {"raw": raw, "el": el, "words": words, "half": hw, "parts": each, "shocked": shocked, "dmg": 0.0, "knock": knocked, "soaked": soaked, "ward": ward, "barrier": b_was - barrier, "hard": hard, "own": own}
 		return
@@ -3248,6 +3400,8 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 	var longer: float = 1.0 + float(LA["monster"]) * float(k.call("lasting"))
 	# (BOSSES HIT HARDER: what the blow leaves, poison, burning, a melded word's after-blow, Leech's heal, from the blow as today's)
 	var left: float = dmg * today_k if hard != 1.0 else dmg
+	if _ruled:
+		left *= PortalRun.LEFT
 	var lasts: float = longer * (1.0 - float(FL["monster"]) * float(k.call("fleeting")))
 	# (for the three's looks: whose poison, burning or chill is on him, and the word of time it was laid with: game.ts dotBy)
 	if k.call("poison") > 0.0 or parts.any(func(p): return p[0] == "fire" or p[0] == "frost"):
@@ -3410,7 +3564,7 @@ func dots() -> void:
 	if burn_t > 0.0:
 		var b := maxf(1.0, roundf(burn_dps * 0.5))
 		if not unhurt:
-			life -= _through_barrier(b)
+			life -= _through_barrier_left(b)
 		_tell({"t": "hit", "x": world.x, "y": world.y, "amount": b, "crit": false, "el": "fire", "onHero": true})
 		if life <= 0.0:
 			_fall("fire")
@@ -3418,7 +3572,7 @@ func dots() -> void:
 	if poison_t > 0.0:
 		var p := maxf(1.0, roundf(poison_dps * 0.5))
 		if not unhurt:
-			life -= _through_barrier(p)
+			life -= _through_barrier_left(p)
 		_tell({"t": "hit", "x": world.x, "y": world.y, "amount": p, "crit": false, "el": "phys", "onHero": true, "poison": true})
 		if life <= 0.0:
 			_fall("poison")
@@ -3427,7 +3581,7 @@ func dots() -> void:
 	if chill_t > 0.0 and frostbite_dps > 0.0:
 		var f := maxf(1.0, roundf(frostbite_dps * 0.5))
 		if not unhurt:
-			life -= _through_barrier(f)
+			life -= _through_barrier_left(f)
 		_tell({"t": "hit", "x": world.x, "y": world.y, "amount": f, "crit": false, "el": "frost", "onHero": true})
 		if life <= 0.0:
 			_fall("cold")
@@ -3442,7 +3596,7 @@ func dots() -> void:
 		if hf != null:
 			b = maxf(1.0, roundf(FoeHigh.bleed_k(hf, self, b, moved)))
 		if not unhurt:
-			life -= _through_barrier(b)
+			life -= _through_barrier_left(b)
 		_tell({"t": "hit", "x": world.x, "y": world.y, "amount": b, "crit": false, "el": "phys", "onHero": true})
 		if life <= 0.0:
 			_fall("wounds")
@@ -3693,12 +3847,46 @@ func cool_by(secs: float) -> void:
 		_whirl_cd = maxf(0.01, _whirl_cd - secs)
 	if _lunge_cd > 0.0:
 		_lunge_cd = maxf(0.01, _lunge_cd - secs)
+	# (every hero but the Warrior with his sword keeps his waits in his kit: heroes/kit.gd cd, a charge back as each runs out)
+	if kit != null:
+		for i in 3:
+			if kit.charges[i] < kit.max_charges[i] and kit.cd[i] > 0.0:
+				kit.cd[i] = maxf(0.01, kit.cd[i] - secs)
 
 
 ## (A BOSS FALLEN, the hero has won: what burns, poisons, bleeds or chills him is out: boss_fallen.gd)
 func let_go() -> void:
 	for k in ["burn_t", "burn_dps", "poison_t", "poison_dps", "bleed_t", "bleed_dps", "chill_t", "chill_k", "hex_t"]:
 		set(k, 0.0)
+
+
+## THE HANDS ARE OFF HIM (potion_lesson.gd): what he was asked for and what is held is called off, costing nothing, and an attack begun is broken off as a roll breaks it:
+## nothing of his fires when the game goes on. A roll or a leap under way goes on.
+func hands_off() -> void:
+	auto_attack = false
+	auto_whirl = false
+	auto_lunge = Vector2.INF
+	auto_roll = Vector2.INF
+	auto_dir = Vector2.ZERO
+	touch_aim = {}
+	_space.reset()
+	if big != null:
+		big.call_off()
+	aim_hold.clear()
+	if rings != null and not rings.making.is_empty():
+		rings.making = {}
+		rings._end_pose()
+	if kit != null:
+		if not kit.roll_busy():
+			kit.roll_breaks()
+	elif _act == "strike" or _act == "whirl":
+		if _act == "strike" and not _landed:
+			_last_swing = -10.0
+		if _act == "whirl" and not _landed and _spun >= 0.0:
+			_end_channel(true)
+		_end_act()
+		_combo_next = false
+		_landing = false
 
 
 func fresh_place() -> void:
@@ -3711,6 +3899,8 @@ func fresh_place() -> void:
 	last.fresh_place()
 	if cw != null:
 		cw.fresh_place()
+	if hw != null:
+		hw.fresh_place()
 	# (THE MELDS' and THE UNIQUES' what they leave and what they have yet to do, the floor left: a blow a moment from now, a patch of
 	# ground, an axe spinning where it fell, all of the place he left; they went on on the next floor at the same spot, and some
 	# struck at a floor no longer there (a script error): the bug hunt's third round, 25 Nov 2026)
@@ -3808,8 +3998,8 @@ func _slide(step: Vector2) -> void:
 	if map.round_rock:
 		_round_rock(step, was)
 	# (THE SHAFT'S RIM: a step one of its round things refused, the pit's brink, a standing stone, a fire, is taken round it: game/rim.ts)
-	if world == was and map.rounder.is_valid():
-		var to = map.rounder.call(world, RADIUS, step)
+	if (world == was or map.rounder_held) and map.rounder.is_valid():
+		var to = map.rounder.call(was, RADIUS, step)
 		if to != null and map.fits(to.x, to.y, RADIUS):
 			world = to
 
@@ -3948,9 +4138,10 @@ var layer := {}
 
 ## He wears picture `i` of `list` in file `a`, and whatever lies over it.
 func _wear_painted(a, side: int, list: int, i: int) -> Dictionary:
-	var g: Dictionary = a.frame(side, list, i)
+	var g := _pic(a, side, list, i)
 	_wear(g["tex"])
-	layer = painted.layer(a, side, list, i)
+	if not g.has("first"):
+		layer = painted.layer(a, side, list, i)
 	if kit != null and cls == "demon":
 		kit.shown = [side, -1, 0]
 	return g
@@ -3965,7 +4156,7 @@ func _show_painted() -> bool:
 	_sprite.offset = g["offset"]
 	_sprite.scale = Vector2.ONE * float(g["scale"])
 	_sprite.self_modulate = _hit_tint()
-	if Swipe.ON:
+	if Swipe.ON and not g.has("first"):
 		Swipe.seen(self, 1000 + int(p[1]), _side, p[2])
 	_with(g, _side)
 	return true
@@ -3982,6 +4173,28 @@ func _clip_at(pts: PackedVector2Array) -> void:
 		if c != null:
 			c.use_parent_material = false
 			HideClip.apply(c, pts)
+
+
+## THE HEROES FIRST (first/first.gd, who of them is in): his new pictures, null while he has none; and who was asked after and has none.
+const First := preload("res://scripts/first/first.gd")
+var first = null
+var first_none := ""
+## (how far a blow of his has pushed the picture just now, dots: first/answers.gd)
+var nudged := Vector2.ZERO
+
+
+## Picture `i` of `list` in file `a`, from `side`: the new one of the same name and moment where he has one, else that itself.
+func _pic(a, side: int, list: int, i: int) -> Dictionary:
+	if first != null or First.on(cls):
+		var was = first
+		first = First.of(self)
+		if was != null and was != first:
+			was.gone()
+		if first != null:
+			var g: Dictionary = first.pic(a, side, list, i)
+			if not g.is_empty():
+				return g
+	return a.frame(side, list, i)
 
 
 ## (`_hid`: what was hidden of him as he was last placed) His picture put on him: his first, a hero just made, has come since then.
@@ -4012,16 +4225,23 @@ func _place() -> void:
 		_clip_at(PackedVector2Array() if _act == "leap" or fling_lift > 0.0 else HideClip.blocks(map, world.x, world.y, _lift))
 
 
+## HOW FAST A HERO STANDS IN PICTURES `a`, for every place that shows one (idle_fps, the bag's figure, the day's page): the pictures' own word where their lists have one (the six new heroes', six_art.gd
+## `stand`: the Cannoneer and the Gladiator 10 a second, the Assassin 12), else his clips' (`clip`, clips.json: the Tinkerer's 10), else the Warrior's. (`--only=dollpace` holds every place to the world.)
+static func stand_rate(a, clip: Dictionary) -> float:
+	var own = a.get("lists") if a != null else null
+	if own is Dictionary and own.has("stand"):
+		return float(own["stand"]["fps"])
+	return float(clip.get("idleFps", IDLE_FPS))
+
+
 ## How many of his standing pictures a second, in the look he wears now: his kit's own rate (clips.json idleFps: the Tinkerer's
 ## 10, the others' 30), else the Warrior's IDLE_FPS. Asked by the world and by the gear screen alike.
 func idle_fps() -> float:
 	_rate_switches()
-	var r := IDLE_FPS
-	if kit != null and (kit.C as Dictionary).has("idleFps"):
-		r = float(kit.C["idleFps"])
+	var r := stand_rate(art, kit.C if kit != null else {})
 	if WRENCH_OWN_RATE and WRENCH_DRAWN_AT.has(skin):
 		r = float(WRENCH_DRAWN_AT[skin])
-	if WARRIOR_TOWN_SLOW and cls == "warrior" and in_town:
+	if cls == "warrior" and in_town:
 		r = WARRIOR_TOWN_FPS
 	return r
 
@@ -4034,15 +4254,12 @@ func idle_fps() -> float:
 static var WRENCH_OWN_RATE := true
 const WRENCH_DRAWN_AT := {"tinkerer-rustywrench": 30.0, "tinkerer-goldplatedwrench": 30.0}
 static var _rates_read := false
-## THE WARRIOR'S TOWN STANCE AT 10 A SECOND (WARRIOR_TOWN_SLOW; off until his yes to its film, docs/mockups/warrior_town_slow/). In
-## his town, the camp and the Rim he stands arms crossed in a loop of 12 pictures (every look of his: the bake's `town` keys),
-## played at 30 a second: a loop every 0.4 s, a small fast tremble. With it on, that loop plays at 10 (1.2 s), in the world and on
-## the gear screen alike; in a dungeon his 60-picture stand at 30 as before. `--warriortownslow=0/1`.
-static var WARRIOR_TOWN_SLOW := false
+## THE WARRIOR'S TOWN STANCE: in his town, the camp and the Rim he stands arms crossed in a loop of 12 pictures (every look of his: the bake's `town` keys), played at 10 a second, 1.2 s a
+## breath, in the world and on the gear screen alike (the owner, 28 Dec 2026: “Slower warrior is better as well”); in a dungeon his 60-picture stand at 30.
 const WARRIOR_TOWN_FPS := 10.0
 
 
-## (the standing rates' switches, from the command line once: --wrenchownrate=0/1, --warriortownslow=0/1)
+## (the standing rates' switch, from the command line once: --wrenchownrate=0/1)
 static func _rate_switches() -> void:
 	if _rates_read:
 		return
@@ -4050,8 +4267,6 @@ static func _rate_switches() -> void:
 	for a in preload("res://scripts/test_switches.gd").args():
 		if a.begins_with("--wrenchownrate="):
 			WRENCH_OWN_RATE = a.ends_with("=1")
-		if a.begins_with("--warriortownslow="):
-			WARRIOR_TOWN_SLOW = a.ends_with("=1")
 
 
 func _show() -> void:
@@ -4099,12 +4314,12 @@ func _show() -> void:
 		if not own.is_empty() and own_art.count(side, own[0]) == 0:
 			own_art = _town_moves(side, own[0])
 		if not own.is_empty() and own_art.count(side, own[0]) > 0:
-			var g := own_art.frame(side, own[0], clampi(own[1], 0, own_art.count(side, own[0]) - 1))
+			var g := _pic(own_art, side, own[0], clampi(own[1], 0, own_art.count(side, own[0]) - 1))
 			_wear(g["tex"])
 			_sprite.offset = g["offset"]
 			_sprite.scale = Vector2(-1.0 if _flip else 1.0, 1.0) * float(g["scale"])
 			_sprite.self_modulate = _hit_tint()
-			if Swipe.ON:
+			if Swipe.ON and not g.has("first"):
 				Swipe.seen(self, own[0], side, clampi(own[1], 0, own_art.count(side, own[0]) - 1))
 			_with(g, side)
 			return
@@ -4133,12 +4348,12 @@ func _show() -> void:
 		i = mini(int(_t * CLIP_FPS), n - 1)
 	else:
 		i = int(_t * (idle_fps() if _list == BakedHero.IDLE else RUN_FPS)) % n
-	var f := shown.frame(side, _list, i)
+	var f := _pic(shown, side, _list, i)
 	_wear(f["tex"])
 	_sprite.offset = f["offset"]
 	_sprite.scale = Vector2.ONE * float(f["scale"])
 	_sprite.self_modulate = _hit_tint()
-	if Swipe.ON:
+	if Swipe.ON and not f.has("first"):
 		Swipe.seen(self, _list, side, i)
 	_with(f, side)
 
@@ -4166,12 +4381,12 @@ func _show_anew(side: int) -> bool:
 			_cam.offset -= moves.step_left(_act_t / _strike_windup() * 10.0)
 	if pic.is_empty():
 		return false
-	var f := art.frame(pic[0], pic[1], clampi(pic[2], 0, art.count(pic[0], pic[1]) - 1))
+	var f := _pic(art, pic[0], pic[1], clampi(pic[2], 0, art.count(pic[0], pic[1]) - 1))
 	_wear(f["tex"])
 	_sprite.offset = f["offset"]
 	_sprite.scale = Vector2.ONE * float(f["scale"])
 	_sprite.self_modulate = _hit_tint()
-	if Swipe.ON:
+	if Swipe.ON and not f.has("first"):
 		Swipe.seen(self, pic[1], pic[0], clampi(pic[2], 0, art.count(pic[0], pic[1]) - 1))
 	_with(f, pic[0])
 	return true
@@ -4201,7 +4416,7 @@ func _show_big() -> bool:
 		_show_glow({}, 0.0)
 		return false
 	_flip = p[2].sides() == 2 and face.x - face.y < 0.0
-	var g: Dictionary = p[2].frame(side, p[0], clampi(p[1], 0, p[2].count(side, p[0]) - 1))
+	var g := _pic(p[2], side, p[0], clampi(p[1], 0, p[2].count(side, p[0]) - 1))
 	# (gone down into the floor so far: his picture let down, and cut off where he stands)
 	var down: float = big.sunk()
 	if down > 0.0:
@@ -4213,7 +4428,7 @@ func _show_big() -> bool:
 		part.region = Rect2(whole.region.position, Vector2(whole.region.size.x, minf(left, whole.region.size.y)))
 		g = {"tex": part, "offset": Vector2(g["offset"].x, -left), "scale": g["scale"], "part": g["part"]}
 	_wear(g["tex"])
-	if Painted.ON:
+	if Painted.ON and not g.has("first"):
 		layer = painted.layer(p[2], side, p[0], clampi(p[1], 0, p[2].count(side, p[0]) - 1))
 		if cls == "demon":
 			kit.shown = [side, -1, 0]
@@ -4269,9 +4484,9 @@ func _show_roll(side: int) -> bool:
 	var n := shown.count(side, lk[0])
 	if n == 0:
 		return false
-	var g := shown.frame(side, lk[0], clampi(lk[1], 0, n - 1))
+	var g := _pic(shown, side, lk[0], clampi(lk[1], 0, n - 1))
 	_wear(g["tex"])
-	if lk.size() == 6:
+	if lk.size() == 6 and not g.has("first"):
 		layer = painted.layer(shown, side, lk[0], clampi(lk[1], 0, n - 1))
 	_sprite.offset = g["offset"]
 	_sprite.scale = Vector2((-1.0 if _flip else 1.0) * float(lk[2]), float(lk[3])) * float(g["scale"])
@@ -4293,7 +4508,7 @@ func _show_fling(side: int) -> bool:
 	var n := shown.count(side, int(fling_pic[0]))
 	if n == 0:
 		return false
-	var g := shown.frame(side, int(fling_pic[0]), clampi(int(float(fling_pic[1]) * n), 0, n - 1))
+	var g := _pic(shown, side, int(fling_pic[0]), clampi(int(float(fling_pic[1]) * n), 0, n - 1))
 	_wear(g["tex"])
 	_sprite.offset = g["offset"]
 	_sprite.scale = Vector2(-1.0 if _flip else 1.0, 1.0) * float(g["scale"])
@@ -4358,6 +4573,9 @@ var _edge = null
 
 
 func _with(f: Dictionary, side: int) -> void:
+	# (THE HEROES FIRST: what lies over his picture, a weapon of another look: first/first.gd `laid`)
+	if first != null and f.has("first"):
+		layer = first.laid
 	if HeroEdge.ON:
 		if _edge == null:
 			_edge = HeroEdge.new()
@@ -4389,6 +4607,9 @@ func _with(f: Dictionary, side: int) -> void:
 		_aura.scale = Vector2.ONE * float(au["r"]) * 4.0 / 64.0
 		_aura.modulate = Glow.tint(au)
 	var way := -1.0 if BakedHero.SIDES[side] in ["frontL", "sideL", "backL"] or _flip else 1.0
+	# (THE HEROES FIRST: his own loose cloth and the light round him: first/first.gd)
+	if first != null:
+		first.with(f, side, _tails_dt)
 	var roots: Array = p.get("tails", [])
 	if _flip and not roots.is_empty():
 		# (mirrored: where the frame fixes them, mirrored about his anchor, as flipSprite mirrors them)
@@ -4538,6 +4759,21 @@ func _barrier_glow(k: float) -> void:
 			draw_rect(Rect2(roundf(x), roundf(y), s, s), Color(lit, (1.0 - ph)))
 
 
+## How far his Strike reaches, tiles. (THE HEROES FIRST: drawn a quarter larger his blade reaches farther, and what one sees is what hits: first/first.gd)
+func strike_reach() -> float:
+	return first.reach(STRIKE["reach"]) if first != null and First.on(cls) else float(STRIKE["reach"])
+
+
+## (THE HEROES FIRST) How far another blow of his goes, tiles, as his weapon is drawn (his file's `more`: first/first.gd); `was`: the rules' own.
+func drawn(what: String, was: float) -> float:
+	return first.drawn(what, was) if first != null and First.on(cls) else was
+
+
+## (THE HEROES FIRST) How many dots taller he is shown than he was: what stands over his head goes up with it.
+func taller() -> float:
+	return first.taller if first != null and first.shows() else 0.0
+
+
 ## His life over his head in a fight or when he is hurt (Version 11.2). Its edge takes the colour of what ails him (render.ts,
 ## the hero's life bar): burning P.fr4, poisoned P.vn4, chilled P.bu4, shocked P.lt3.
 func _draw() -> void:
@@ -4552,22 +4788,22 @@ func _draw() -> void:
 	if max_barrier > 0.0 and barrier > max_life:
 		_barrier_glow(barrier / maxf(1.0, max_life))
 	# (put away in every boss's entrance: boss_cine.gd HERO_BAR_OFF)
-	if bar_off or preload("res://scripts/bare_film.gd").ON:
+	if bar_off or has_meta("no_bar") or preload("res://scripts/bare_film.gd").ON:
 		return
 	var fighting: bool = monsters != null and monsters.nearest(world, 9.0) != null
 	if not fighting and life >= max_life - 0.01 and (max_barrier <= 0.0 or barrier >= max_barrier - 0.01):
 		# (the Warlock's pact: always while it is full, he is the demon, or he changes: render.ts)
 		if kit != null and kit.has_method("draw_over"):
-			kit.draw_over(self, -104.0 - _lift, 0.0)
+			kit.draw_over(self, -104.0 - _lift - taller(), 0.0)
 		return
 	# (a film without writing: check_eye_feast.gd `--bare=1`)
 	if has_meta("no_bar"):
 		# (or without the bar only: what his kit wears over him, the Gunslinger's six, stays)
 		if str(get_meta("no_bar")) == "but his own" and kit != null and kit.has_method("draw_over"):
-			kit.draw_over(self, -104.0 - _lift, 1.0)
+			kit.draw_over(self, -104.0 - _lift - taller(), 1.0)
 		return
 	var w := 44.0
-	var top := -104.0 - _lift
+	var top := -104.0 - _lift - taller()
 	var edge := Color(0.04, 0.04, 0.1, 0.85)
 	if burn_t > 0.0:
 		edge = Color("#ff8a2a")
@@ -4665,7 +4901,8 @@ func arm() -> void:
 		kit = null
 	else:
 		loadout.form_moves = Words.data()["warriorKits"][w]
-		kit = load("res://scripts/heroes/warrior_arms.gd").new(self, w)
+		# (THE HEROES FIRST: the battle axe is the Thrower's: first/thrower.gd)
+		kit = load("res://scripts/first/thrower.gd" if First.on("warrior") and w == "battleaxe" else "res://scripts/heroes/warrior_arms.gd").new(self, w)
 	loadout.refresh()
 	# (his pictures with it, or with a unique of its kind he holds)
 	_lay_arts(Skins.worn(cls, _held, arms()))
@@ -4682,11 +4919,14 @@ const Skins := preload("res://scripts/skins.gd")
 var skin := ""
 var _held = null
 var _six_way := ""
-func dress(item) -> void:
+## (THE GLADIATOR'S WAY goes by his off hand, `off`: heroes/six_arms.gd)
+var _off = null
+func dress(item, off = null) -> void:
 	_held = item
+	_off = off
 	var s: Dictionary = Skins.worn(cls, item, arms())
 	# (THE GLADIATOR: sword and shield, or two swords: each its own pictures, only the one he holds taken in; his moves' names and cards with them: heroes/six.gd)
-	if Six.is_six(cls) and Six.way(cls, item) != _six_way:
+	if Six.is_six(cls) and Six.way(cls, off) != _six_way:
 		_lay_arts(s)
 		return
 	if str(s.get("group", "")) == skin:
@@ -4716,7 +4956,7 @@ func _lay_arts(s: Dictionary) -> void:
 	skin = str(s.get("group", ""))
 	# (THE SIX NEW HEROES: heroes/six.gd)
 	if Six.is_six(cls):
-		_six_way = Six.way(cls, _held)
+		_six_way = Six.way(cls, _off)
 		Six.named_for(cls, _six_way)
 		arts = Six.arts(cls, _six_way)
 		art = arts["town" if in_town else "dungeon"]
@@ -4887,7 +5127,7 @@ func _kindle(at: Vector2, i := -1) -> void:
 
 
 ## THE MAGE'S AND THE RANGER'S MOVES TO LEARN (game/swap_moves.ts swapInto; game.ts refresh): the Mage's tap and hold as she has
-## set them on her ATTACKS page (`picks` "@tap", "@hold"), any of Wave, Orb and what her tree has given her (Ball, Spear; Beam
+## set them on her ATTACKS page (`picks` "@tap", "@hold"), any of Wave, Orb and what her tree has given her (Ball, Spear; Nova
 ## only held), never one move in both; the Ranger's Snare in his Shot's place once his tree gives it, and Snipe or Rally in his
 ## Volley's (with both, as he has set it). His kit's moves follow (loadout `form_moves`).
 const MOVE_PICK := ["@tap", "@hold"]
@@ -4900,15 +5140,15 @@ func swap_moves_for(slot: int) -> Array:
 			out.append("ball")
 		if has("spear"):
 			out.append("spear")
-		if slot == 1 and has("beam"):
-			out.append("beam")
+		if slot == 1 and has("nova"):
+			out.append("nova")
 		return out
 	if cls == "ranger" and slot == 1:
 		var holds: Array = []
 		if has("snipe"):
 			holds.append("snipe")
-		if has("rally"):
-			holds.append("rally")
+		if has("scattershot"):
+			holds.append("scattershot")
 		return holds if not holds.is_empty() else ["volley"]
 	return []
 
@@ -4973,14 +5213,14 @@ func change_move(slot: int) -> bool:
 
 ## MOVE ON LEARN (his report of 19 Dec 2026, “Allocating the talent to gain BEAM does change orb”, and “Actually pretty mad about
 ## that”): a Mage who took BEAM kept her Orb on HOLD and nothing said where the Beam was; it waited behind the ATTACKS page's CHANGE.
-## With the switch on, the moment she takes one of LEARN_PUTS' moves it goes into its place at once (BEAM on HOLD, BALL and SPEAR on
+## With the switch on, the moment she takes one of LEARN_PUTS' moves it goes into its place at once (NOVA, once BEAM, on HOLD, BALL and SPEAR on
 ## TAP), the words in that place staying there as a CHANGE on the ATTACKS page leaves them, and the line LEARN_SAYS tells her so; the
 ## move it took the place of is kept (picks "@was:<id>") and put back if the talent is undone. She may still set tap and hold
 ## herself. ON at his yes of 19 Dec 2026 (`--moveonlearn=0` gives the game as before for a run; main.gd). Where the move is, the
 ## talent's own card says (learn_lines), as long as it shows.
 static var MOVE_ON_LEARN := true
-const LEARN_PUTS := {"beam": 1, "ball": 0, "spear": 0}
-const LEARN_SAYS := "%s is on %s now. Change it on the ATTACKS page."
+const LEARN_PUTS := {"nova": 1, "ball": 0, "spear": 0}
+const LEARN_SAYS := "%s is on %s now. Change your attacks on the ATTACKS page."
 const PLACE_NAME := ["TAP", "HOLD"]
 
 
@@ -5006,8 +5246,8 @@ func learn_lines(id: String) -> Array:
 	var name := str(Words.skill(id)["name"]).to_upper()
 	for slot in PLACE_NAME.size():
 		if loadout.id(slot) == id:
-			return ["%s is on %s now." % [name, PLACE_NAME[slot]], "Change it on the", "ATTACKS page."]
-	return ["%s is not on an attack." % name, "Put it on at the", "ATTACKS page."]
+			return ["%s is on %s now." % [name, PLACE_NAME[slot]], "Change attacks on", "the ATTACKS page."]
+	return ["%s is not on an attack." % name, "Equip the attack on", "the ATTACKS page."]
 
 
 ## Move `id`'s talent undone: the move it took the place of, put back (only where it was put by move_learned and is still there).
@@ -5029,7 +5269,8 @@ func move_unlearned(id: String) -> void:
 ## a small knockback and high stun buildup/chance”).
 func smashed(m, way: Vector2) -> void:
 	var S: Dictionary = Talents.D["warriorTune"]["smash"]
-	if not m.boss:
+	# (THE HEROES FIRST: a hit moves nobody unless its own text says so; his pick, 30 Dec 2026)
+	if not m.boss and not First.on(cls):
 		var n: Vector2 = m.world + way * float(S["knock"])
 		if map.open_at(floori(n.x), floori(n.y)):
 			m.world = n

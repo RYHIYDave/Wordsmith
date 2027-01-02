@@ -28,6 +28,17 @@ func start(_owner = null) -> bool:
 	return true
 
 
+## (there is a consent message to open again: OPTIONS, AD CHOICES; and how often it was opened)
+var form := false
+var changed := 0
+func can_change() -> bool:
+	return form
+
+
+func change() -> void:
+	changed += 1
+
+
 func can_offer() -> bool:
 	return can
 

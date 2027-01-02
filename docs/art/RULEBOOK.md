@@ -77,7 +77,7 @@ Made from the owner's own words of the days before; his yes to all of them on 26
 13. **Nobody drags a weapon.** Not a club, not a hammer, not an axe. (“And let’s just put to bed the dragging club trope so we don’t have to worry about wrists anymore”)
 14. **A weapon stays in the hand.** It is never dropped and there again a moment later. (“He’s good but I don’t like how he drops and picks up his horn”)
 15. **One brush for all heroes.** Big calm shapes in a few clear tones. No stripes, no specks. A new hero stands beside three others before you see them. (“She doesn't really match the art style of the rest of the game.”)
-16. **No black outlines.** Not around a figure and not around its parts. The only edge is a thin line of light. (“Nothing should have those black cartoony outlines.”)
+16. **No black outlines, but on the twelve heroes.** Not around a figure and not around its parts. The only edge is a thin line of light. (“Nothing should have those black cartoony outlines.”) **The heroes are the exception:** all twelve have the same thin dark line round them, inside the line of light, and where one part ends before another. His pick, 26 Dec 2026, shown all twelve both ways: “Yeah A for the lining”. Monsters, townsfolk, places and things have none.
 17. **New means all of it.** If one part of something is painted new, everything that belongs to it is. (“if you’re going to update the visuals of one part of something you’re going to have to update all of it.”)
 18. **What you picked stays.** Nothing you have said yes to is drawn again without your word. (“What is wrong with this picture? Why are we changing this?”)
 19. **No modern things.** No missiles and no light bulbs. If something needs a machine, it is one that a wordsmith’s world could have built. (“And can we fantasy up the rockets?  They're just like straight up missiles”)
@@ -107,7 +107,7 @@ Wordsmith is crisp pixel art, painted in code, seen from one fixed angle and lit
 2. **2D that looks solid.** A figure may be built in 3D in code and turned into pixel art, as the heroes are and as Dead Cells does it. What reaches the screen is always flat pixel art. In your words, 5 Oct: "No let's keep the 2D."
 3. **One camera.** The isometric view, where a floor tile is a diamond twice as wide as it is tall. Nothing is drawn from another angle.
 4. **Light from the upper left.** What faces up is lightest, what faces left is in between, what faces right or down is darkest. Three tones per material; something that gives off light may have more.
-5. **No black outlines.** Where one part ends in front of another there is a thin seam of deep indigo. Every hero and every living monster has a one-pixel edge of light in its side's colour, cyan or pink. Townsfolk have none.
+5. **No black outlines, but on the twelve heroes** (rule 16 of the short list: the same dark line on all twelve). Where one part ends in front of another there is a thin seam of deep indigo. Every hero and every living monster has a one-pixel edge of light in its side's colour, cyan or pink. Townsfolk have none.
 6. **The dark is part of the look.** A dungeon gets darker with distance and in the corners, and the hero carries a pool of light. Town is lighter.
 7. **Soft shadows.** Everything that stands or walks has a soft dark oval under it, never a hard-edged one.
 

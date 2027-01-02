@@ -1,4 +1,4 @@
-## THE DEMON'S BIG MOVE: HELLGATE, a charge (aimed_move.gd; his words, 13 Dec 2026: “I'd rather the demon sink into the floor and pop up in the explosion.  That's more
+## THE DEMON'S BIG MOVE: HELLGATE, a charge (aimed_move.gd; his words, 13 Dec 2026: “I'd rather the demon sink into the ground and pop up in the explosion.  That's more
 ## sinister”). A burning sigil lies where the thumb puts it, up to 7 tiles off, and grows by the step, 1.5, 2.5 and 3.5 tiles across; who stands on it is slowed. Let go, he
 ## sinks into the floor where he stands and rises out of the gate as it bursts: 180%, 280%, 450% of his tap (100% before the first step), thrown up and set burning. At full it
 ## stays open 2 s, a pool of fire. 18 s till the next.
@@ -7,7 +7,7 @@ extends "res://scripts/aimed_move.gd"
 
 const MOVE := {
 	"name": "HELLGATE", "verb": "OPEN THE HELLGATE", "icon": "damning", "hit": 4.5,
-	"text": "Swipe and hold: a burning sigil lies where you aim, up to 7 tiles away, and grows to 1.5, 2.5 and 3.5 tiles across. Enemies on it are slowed by 45%. Let go: sink into the floor and burst out of it for 180%, 280% or 450% of your TAP's damage. Applies Burn and knocks back. At full size it stays open for 2 seconds.",
+	"text": "Swipe and hold: a burning sigil lies where you aim, up to 7m away, and grows to 1.5m, 2.5m and 3.5m across. Enemies on the sigil are slowed by 45%. Let go: sink into the ground and burst out of the sigil for 180%, 280% or 450% of your TAP's damage. Applies Burn and knocks back. At full size, the sigil stays open for 2 seconds.",
 	"kind": "charge", "mark": "ring", "place": true, "reach": 7.0, "near": 1.5, "first": 0.55, "r": [0.55, 0.75, 1.25, 1.75],
 	"go": 0.52, "still": 0.2, "safe": true, "cooldown": 18.0, "mana": 16.0, "cast": "smoke",
 	"pics": {"big_in": {"list": 20, "from": 0, "to": 12}, "big_1": {"list": 20, "from": 9, "to": 14, "fps": 12.0}, "big_go": {"list": 56, "from": 24, "to": 60}, "big_end": {"list": 45}},
@@ -164,7 +164,7 @@ func gate_opens(n: int) -> void:
 ## Set burning, with his own fire.
 func alight(m) -> void:
 	if h.kit.has_method("_light"):
-		h.kit._light(m)
+		h.kit._light(m, 0.0, -1.0, 0.0, 2)
 
 
 ## (the gate broken open, as long as it stays: [where, which, since])

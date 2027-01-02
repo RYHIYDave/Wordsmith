@@ -10,7 +10,7 @@
 ## `taught`, kept with the Lexicon); LEVEL SELECT; BACK (Escape too). The picture put back a little behind them, in three thin
 ## steps.
 ##   THE LEVEL SELECT (ui/panels.ts drawFloors; defs.ts LEVEL_SELECT, his: “Test hero, any floor (Recommended)”): over the picture put
-## back into the dark, "Level select: choose a floor", "A test hero, levelled and geared for the floor. Not saved.", and the floors
+## back into the dark, "Floor select: choose a floor", "A test hero, levelled and geared for the floor. Not saved.", and the floors
 ## five to a row, each row a part of the way down with its name over it; a floor pressed opens the class cards for a test hero
 ## there (no mode: a test hero is Normal), their BACK back to the floors; BACK (Escape) to the options.
 ##   NEW GAME: the class cards (class_cards.gd) over the picture put back into the dark; their BACK, or Escape, back to the menu. A
@@ -80,6 +80,17 @@ static func level_select_hidden(m) -> bool:
 	return LEVEL_SELECT_HIDDEN
 
 
+## (THE SHOPS' VERSION) Google's consent message opened again from OPTIONS, where there is one for this player (admob_ads.gd can_change).
+func _ad_choice() -> bool:
+	return main != null and main.shop != null and main.shop.Release.on() and main._revive != null and main._revive.ads() != null and main._revive.ads().can_change()
+
+
+## (THE SHOPS' VERSION, release.gd) Whether CONTINUE may carry on: not where the hero in play is for sale and not bought (a tester's save): the save
+## stays as it is, and waits on the hero's card under HEROES.
+func _carries_on() -> bool:
+	return resume != "" and not (main != null and main.get("shop") != null and main.shop.locked(Cards._sold_as(saved_cls)))
+
+
 func _new_label() -> String:
 	var on := HEROES_WORD
 	if main != null and main.has_method("_arg") and main._arg("heroesword") != "":
@@ -137,6 +148,7 @@ func _ready() -> void:
 	# (THE WORDS THE PAID HEROES UNLOCK and THE CLASS MELDS, their switches on: their lines in the Lexicon, what each grows with)
 	preload("res://scripts/class_words.gd").add_hud(H)
 	preload("res://scripts/class_melds.gd").add_hud(H)
+	preload("res://scripts/hero_melds.gd").add_hud(H)
 	for k in H["theme"]:
 		T[k] = Color(H["theme"][k])
 	for k in H["palette"]:
@@ -277,7 +289,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 	elif k == KEY_ESCAPE and page == "floors":
 		page = "options"
 		get_viewport().set_input_as_handled()
-	elif (k == KEY_ENTER or k == KEY_KP_ENTER) and page == "menu" and resume != "":
+	elif (k == KEY_ENTER or k == KEY_KP_ENTER) and page == "menu" and _carries_on():
 		_click()
 		_leave(func() -> void: resumed.emit())
 		get_viewport().set_input_as_handled()
@@ -295,16 +307,17 @@ func _items() -> Array:
 		] + ([["aim", main._touch.label(), "", false, false]] if _finger() else []) + ([["sides", main._touch.sides_label(), "", false, false]] if _finger() and main._touch.sides_on() else []) + [
 			["guide", "PROMPTS: OFF" if main != null and main.loot.taught else "PROMPTS: ON", "", false, false],
 			["practice", "PRACTICE ROOM", "", false, false],
-		] + ([] if level_select_hidden(main) else [["floors", "LEVEL SELECT", "", false, false]]) + ([["about", "ABOUT", "", false, false]] if About.on() else []) + ([["turn", main.turn_label(), "", false, false]] if _finger() and main.UPRIGHT_ON else []) + [
+		] + ([["adchoice", "AD CHOICES", "", false, false]] if _ad_choice() else []) + ([] if level_select_hidden(main) else [["floors", "FLOOR SELECT", "", false, false]]) + ([["about", "ABOUT", "", false, false]] if About.on() else []) + ([["turn", main.turn_label(), "", false, false]] if _finger() and main.UPRIGHT_ON else []) + [
 			["back", "BACK", "", false, false],
 		]
 	var out: Array = []
-	if resume != "":
+	var goes := _carries_on()
+	if goes:
 		out.append(["resume", "CONTINUE", resume, true, true])
 	# (THE DAILY FLOOR, its switch off: daily/daily.gd)
 	if main != null and main.Daily.open_to(main):
 		out.append(["daily", main.PortalRun.named_level("TODAY'S FLOOR"), "", false, false])
-	out.append_array([["new", _new_label(), "", resume == "", resume == ""], ["lexicon", "LEXICON", "", false, false], ["options", "OPTIONS", "", false, false]])
+	out.append_array([["new", _new_label(), "", not goes, not goes], ["lexicon", "LEXICON", "", false, false], ["options", "OPTIONS", "", false, false]])
 	return out
 
 
@@ -360,7 +373,7 @@ func layout() -> Dictionary:
 	var big := 3 if name_w * 3.0 <= W - 12.0 and head_top >= 9.0 * 3.0 + 1.0 else 2
 	var name_y := maxf(3.0, maxf(floorf((head_top - 9.0 * big) / 2.0), head_top - 9.0 * big - NAME_GAP))
 	if Pages.wide(self):
-		rects = Pages.title_rects(self, count, menu_page)
+		rects = Pages.title_rects(self, _items(), menu_page)
 		rows_top = (rects[0] as Rect2).position.y
 	return {"lift": lift, "oy": oy, "ox": floorf((W - float(R["w"])) / 2.0), "rects": rects, "rowsTop": rows_top, "big": big, "nameY": name_y}
 
@@ -386,12 +399,12 @@ func _process(dt: float) -> void:
 			# (A SAVE EACH: START OVER's warning, for the hero whose save it is; gone as soon as another is chosen)
 			if not confirm.is_empty() and cards.chosen != str(confirm["cls"]):
 				confirm = {}
-			cards.note = ("Press START OVER again to start over. Your saved %s will be lost." % _class_name(str(confirm["cls"]))) if not confirm.is_empty() else ""
+			cards.note = ("Press START OVER again to begin a new hero. Your saved %s will be deleted." % _class_name(str(confirm["cls"]))) if not confirm.is_empty() else ""
 			# (ONE RUN: and where he stands, in the middle of a floor)
 			if not confirm.is_empty() and main != null and main.OneRun.on() and main.OneRun.mid_floor(main, str(confirm["cls"])) != "":
-				cards.note = "Your %s stands in the middle of %s. Press START OVER again to lose this hero and begin again." % [_class_name(str(confirm["cls"])), main.OneRun.mid_floor(main, str(confirm["cls"]))]
+				cards.note = "Your %s stands in the middle of %s. Press START OVER again to delete this hero and begin a new hero." % [_class_name(str(confirm["cls"])), main.OneRun.mid_floor(main, str(confirm["cls"]))]
 		else:
-			cards.note = ("Press CONFIRM again to start over. Your saved %s will be lost." % _class_name(saved_cls)) if not confirm.is_empty() and saved_cls != "" else ""
+			cards.note = ("Press CONFIRM again to begin a new hero. Your saved %s will be deleted." % _class_name(saved_cls)) if not confirm.is_empty() and saved_cls != "" else ""
 	# (a hero picked on the cards goes, class_cards.gd `entering`: the wheel begins to turn as they do)
 	if _leaving < 0.0 and Anew.on() and cards != null and not cards.entering.is_empty() and float(cards.entering["t"]) >= float(cards.entering["long"]) - float(K["enterOut"]):
 		_turn()
@@ -414,6 +427,8 @@ func _process(dt: float) -> void:
 			audio_release()
 		else:
 			var items := _items()
+			if Pages.wide(self):
+				p = Pages.near(p, L["rects"])
 			for i in items.size():
 				if (L["rects"][i] as Rect2).has_point(p):
 					_pressed(items[i][0])
@@ -491,6 +506,8 @@ func _pressed(id: String) -> void:
 			ab_drag = -1.0
 		"practice":
 			open_cards(0, true)
+		"adchoice":
+			main._revive.ads().change()
 		"back":
 			page = "menu"
 		"mute":
@@ -723,6 +740,8 @@ func _audio_layout() -> Dictionary:
 ## A press on the audio page (game pixels): a slider's track takes hold of it there; BACK goes back to the options.
 func audio_press(p: Vector2) -> void:
 	var L := _audio_layout()
+	if Pages.wide(self):
+		p = Pages.near(p, [L["back"]])
 	if (L["back"] as Rect2).has_point(p):
 		_click()
 		_audio_back()
@@ -820,6 +839,8 @@ func _about_scroll_by(d: float) -> void:
 
 ## A press on the about page (game pixels): BACK goes back to the options; elsewhere, a finger takes hold of the text.
 func _about_press(p: Vector2) -> bool:
+	if Pages.wide(self):
+		p = Pages.near(p, [_about_layout()["back"]])
 	if (_about_layout()["back"] as Rect2).has_point(p):
 		_click()
 		page = "options"
@@ -904,7 +925,7 @@ func _floors_layout() -> Dictionary:
 	var Hh := _H()
 	var big := 3 if W >= 380.0 else 2
 	var y := 6.0 + 9.0 * big + 1.0
-	var pitch := "Level select: choose a floor"
+	var pitch := "Floor select: choose a floor"
 	var head_y := y
 	y += 11.0
 	var lines := PF.wrap("A test hero, levelled and geared for the floor. Not saved.", W - 16.0, "small")
@@ -936,6 +957,8 @@ func _floors_layout() -> Dictionary:
 
 func _floors_press(p: Vector2) -> void:
 	var L := _floors_layout()
+	if Pages.wide(self):
+		p = Pages.near(p, [L["back"]] + L["floors"].map(func(f): return f[1]))
 	if (L["back"] as Rect2).has_point(p):
 		_click()
 		page = "options"
@@ -1054,6 +1077,9 @@ func _page_of(w: String) -> int:
 
 
 func _lex_press(p: Vector2) -> void:
+	if Pages.wide(self):
+		var La := _lex_layout()
+		p = Pages.near(p, [La["close"]] + La["tabs"] + La["cells"].map(func(c): return c[0]) + La["sides"].map(func(q): return q[0]))
 	if Pages.wide(self) and Pages.lex_press(self, p):
 		return
 	var L := _lex_layout()
@@ -1203,7 +1229,7 @@ func _word_page(ci: CanvasItem, w: String, x: float, y0: float, pw: float, ph: f
 	var parts: Array = [
 		[0.0, [[str(wd["about"]), P["white"], false, 0.0]]],
 		[4.0, [head.call("ON AN ATTACK"),
-			line.call("In front (%s ...): %s" % [str(wd["front"]).to_upper(), wd["frontText"]] if k.get("front", false) else "In front: " + unknown, k.get("front", false)),
+			line.call("In front (%s ...): %s" % [preload("res://scripts/attack_names.gd").front(w).to_upper(), wd["frontText"]] if k.get("front", false) else "In front: " + unknown, k.get("front", false)),
 			line.call("Behind (... %s): %s" % [str(wd["behind"]).replace("of ", "OF ").to_upper(), wd["behindText"]] if k.get("behind", false) else "Behind: " + unknown, k.get("behind", false))]],
 		[2.0, gear_rows],
 		[2.0, [head.call("ON A DUNGEON"), line.call(dun_text, dungeon and (not meld or FoeWords.on()))]],

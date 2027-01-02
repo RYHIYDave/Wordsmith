@@ -11,7 +11,7 @@ const Floor := preload("res://scripts/headsman_anew.gd")
 const WHITE := Color("#fffdf6")
 const PINK := Color("#ff4f8a")
 const DEEP := Color("#0a0a20")
-const STONES := ["#46566e", "#6c8294", "#93a7ae"]
+const STONES := ["#464b61", "#5e6273", "#7e8089"]
 const WOODS := ["#47253a", "#90644c", "#b48a68", "#d6b68e"]
 ## (his old gallows' wood in the yard's light, darkest first)
 const OLD := ["#22162e", "#3c2136", "#5e3d40", "#7c5848", "#9a785c"]

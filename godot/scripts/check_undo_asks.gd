@@ -125,10 +125,10 @@ func run(main, hero, d: String) -> void:
 	# --- OFF: as before the update of 20 Dec 2026 (the switch set off here; put back on below)
 	TP.UNDO_ASKS = false
 	await _take("charged")
-	await _take("beam")
+	await _take("nova")
 	await _frames(3)
-	_ok(I._tal.sel == "beam" and _btn("tal_undo") != null and _btn("tal_ask") == null and I._tal.foot == "TAKEN UNDO  %d GOLD" % price,
-		"OFF, in town: BEAM's card's foot '%s', its UNDO the old one" % I._tal.foot)
+	_ok(I._tal.sel == "nova" and _btn("tal_undo") != null and _btn("tal_ask") == null and I._tal.foot == "TAKEN UNDO  %d GOLD" % price,
+		"OFF, in town: NOVA's card's foot '%s', its UNDO the old one" % I._tal.foot)
 	# --- ON, in town
 	TP.UNDO_ASKS = true
 	await _frames(3)
@@ -139,13 +139,13 @@ func run(main, hero, d: String) -> void:
 	var s0 := _spent()
 	await _tap((_btn("tal_ask")[0] as Rect2).get_center())
 	await _frames(3)
-	_ok(I._tal.ask == "beam" and I._tal.ask_said == "%d gold" % price and _ask_btn("tal_undo") != null and _ask_btn("tal_keep") != null,
+	_ok(I._tal.ask == "nova" and I._tal.ask_said == "%d gold" % price and _ask_btn("tal_undo") != null and _ask_btn("tal_keep") != null,
 		"UNDO tapped: the message up for '%s', its line '%s'" % [I._tal.ask, I._tal.ask_said])
 	await _shot("sure.png", _ask_r(), "TAPPED IN TOWN")
 	# (while it is up, a tap on the tabs does nothing but close it)
 	await _tap((_ask_btn("tal_keep")[0] as Rect2).get_center())
 	await _frames(3)
-	_ok(I._tal.ask == "" and h.talents.has("beam") and L.gold == g0 and _spent() == s0, "KEEP: the message gone, BEAM kept %s, gold %d (was %d)" % [h.talents.has("beam"), L.gold, g0])
+	_ok(I._tal.ask == "" and h.talents.has("nova") and L.gold == g0 and _spent() == s0, "KEEP: the message gone, NOVA kept %s, gold %d (was %d)" % [h.talents.has("nova"), L.gold, g0])
 	await _tap((_btn("tal_ask")[0] as Rect2).get_center())
 	await _frames(3)
 	var tabs_before: String = I._page
@@ -153,26 +153,26 @@ func run(main, hero, d: String) -> void:
 		if tb["page"] == "gear":
 			await _tap((tb["r"] as Rect2).get_center())
 	await _frames(3)
-	_ok(I._page == tabs_before and I._tal.ask == "" and h.talents.has("beam"), "the message up, GEAR's tab tapped: the page still %s, the message closed, nothing undone" % I._page)
+	_ok(I._page == tabs_before and I._tal.ask == "" and h.talents.has("nova"), "the message up, GEAR's tab tapped: the page still %s, the message closed, nothing undone" % I._page)
 	await _tap((_btn("tal_ask")[0] as Rect2).get_center())
 	await _frames(3)
 	await _tap((_ask_btn("tal_undo")[0] as Rect2).get_center())
 	await _frames(3)
-	_ok(not h.talents.has("beam") and L.gold == g0 - price and _spent() == s0 - 1 and I._tal.ask == "" and h.loadout.id(1) == "orb",
-		"the message's UNDO: BEAM undone %s, gold %d (was %d, the price %d), points spent %d (was %d), HOLD %s, the message gone %s" % [not h.talents.has("beam"), L.gold, g0, price, _spent(), s0, h.loadout.id(1), I._tal.ask == ""])
+	_ok(not h.talents.has("nova") and L.gold == g0 - price and _spent() == s0 - 1 and I._tal.ask == "" and h.loadout.id(1) == "orb",
+		"the message's UNDO: NOVA undone %s, gold %d (was %d, the price %d), points spent %d (was %d), HOLD %s, the message gone %s" % [not h.talents.has("nova"), L.gold, g0, price, _spent(), s0, h.loadout.id(1), I._tal.ask == ""])
 	# --- gold short
-	await _take("beam")
+	await _take("nova")
 	await _frames(3)
 	L.gold = 120
 	await _frames(3)
 	await _tap((_btn("tal_ask")[0] as Rect2).get_center())
 	await _frames(3)
-	_ok(I._tal.ask == "beam" and I._tal.ask_said == "%d gold. You have 120." % price and _ask_btn("tal_undo") == null and I._tal.ask_grey.has_area(),
+	_ok(I._tal.ask == "nova" and I._tal.ask_said == "%d gold. You have 120." % price and _ask_btn("tal_undo") == null and I._tal.ask_grey.has_area(),
 		"gold 120: the message's line '%s'; its UNDO greyed %s" % [I._tal.ask_said, _ask_btn("tal_undo") == null])
 	await _shot("sure_gold_short.png", _ask_r(), "TOO LITTLE GOLD")
 	await _tap(I._tal.ask_grey.get_center())
 	await _frames(3)
-	_ok(h.talents.has("beam") and L.gold == 120 and I._tal.ask == "beam", "the greyed UNDO tapped: BEAM kept %s, gold %d, the message still up %s" % [h.talents.has("beam"), L.gold, I._tal.ask == "beam"])
+	_ok(h.talents.has("nova") and L.gold == 120 and I._tal.ask == "nova", "the greyed UNDO tapped: NOVA kept %s, gold %d, the message still up %s" % [h.talents.has("nova"), L.gold, I._tal.ask == "nova"])
 	await _tap((_ask_btn("tal_keep")[0] as Rect2).get_center())
 	await _frames(3)
 	_ok(I._tal.ask == "", "KEEP: the message gone")
@@ -189,9 +189,9 @@ func run(main, hero, d: String) -> void:
 	I.open_on(0)
 	await _frames(6)
 	await _tab("talents")
-	var opened: bool = await _open_card("beam")
+	var opened: bool = await _open_card("nova")
 	_ok(M.place == "floor1" and opened and _btn("tal_undo_town") != null and _btn("tal_ask") == null and I._tal.foot == "TAKEN UNDO",
-		"on %s, BEAM's card opened %s: its foot '%s', its UNDO greyed %s" % [M.place, opened, I._tal.foot, _btn("tal_undo_town") != null])
+		"on %s, NOVA's card opened %s: its foot '%s', its UNDO greyed %s" % [M.place, opened, I._tal.foot, _btn("tal_undo_town") != null])
 	await _shot("card_dungeon.png", _card_r(), "IN A DUNGEON: GREYED")
 	var g1: int = L.gold
 	I._note = ""
@@ -205,7 +205,7 @@ func run(main, hero, d: String) -> void:
 	var around := Rect2(Vector2(maxf(0.0, nr.position.x - 40.0), maxf(0.0, nr.position.y - 60.0)), Vector2.ZERO)
 	around.end = Vector2(minf(W - 1.0, nr.end.x + 40.0), minf(I._vh() - 1.0, nr.end.y + 40.0))
 	await _shot("card_dungeon_tapped.png", around, "TAPPED IN A DUNGEON")
-	_ok(I._tal.ask == "" and h.talents.has("beam") and L.gold == g1 and I._note == "Talents can only be undone in town." and I._note_t > 0.0, "the greyed UNDO tapped: no message %s, BEAM kept %s, the page says '%s'" % [I._tal.ask == "", h.talents.has("beam"), I._note])
+	_ok(I._tal.ask == "" and h.talents.has("nova") and L.gold == g1 and I._note == "Talents can only be undone in town." and I._note_t > 0.0, "the greyed UNDO tapped: no message %s, NOVA kept %s, the page says '%s'" % [I._tal.ask == "", h.talents.has("nova"), I._note])
 	TP.UNDO_ASKS = false
 	await _frames(3)
 	_ok(I._tal.foot == "TAKEN UNDONE IN TOWN ONLY" and _btn("tal_undo_town") == null and _btn("tal_ask") == null, "OFF, on floor 1: the card's foot '%s', as today" % I._tal.foot)

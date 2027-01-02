@@ -7,7 +7,7 @@
 ##     glints circling its feet: the way to it shown before it is seen.
 ##   As it first comes into sight near him: the rare find's chime, its rune named over it, and a line at the top, "A monster
 ##     here carries GREED!".
-##   On entering the level, a line: "Something on this level carries PLUNDERING." (main.gd).
+##   On entering the level, a line: "Something on this floor carries PLUNDERING." (main.gd).
 ##   Its name over it in the prize's colour; on the maps, a larger mark in the prize's colour.
 ##   As it dies: a fountain of coins or gems, a flash, the chime.
 ## Its colours the enemy's gold and pink family (his Art Rulebook: what glows on an enemy is pink burning to gold). ON at his pick,
@@ -79,7 +79,7 @@ func found(m, p: String) -> void:
 	mgr.sfx.play("coin", linear_to_db(0.7))
 	m._tell({"t": "text", "x": m.world.x, "y": m.world.y, "text": NAME[p].capitalize() + "!", "color": "#" + COL[p][3].to_html(false)})
 	if mgr.loot != null:
-		mgr.loot.say("A monster here carries %s!" % NAME[p], COL[p][2])
+		mgr.loot.say("A monster on this floor carries %s!" % NAME[p], COL[p][2])
 
 
 ## As it dies: a fountain of coins or gems, a flash, the chime.

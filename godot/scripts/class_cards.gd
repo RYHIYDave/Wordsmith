@@ -40,6 +40,7 @@ signal carried(cls: String)
 
 const PF := preload("res://scripts/pixel_font.gd")
 const BakedHero := preload("res://scripts/baked_hero.gd")
+const Firsts := preload("res://scripts/first/first.gd")
 const Tails := preload("res://scripts/tails.gd")
 const Glow := preload("res://scripts/figure_glow.gd")
 const ClassWords := preload("res://scripts/class_words.gd")
@@ -95,6 +96,11 @@ var over_gate := Callable()
 var _unlocked := {}
 
 
+## (THE HEROES FIRST: the pictures only the cards show go with them)
+func _exit_tree() -> void:
+	Firsts.menus_shut()
+
+
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -129,8 +135,19 @@ func _ready() -> void:
 		# (THE RANGER PAINTED ANEW, hero.gd RANGER_ANEW: his card a small group of its own)
 		var anew: bool = c == "ranger" and preload("res://scripts/hero.gd").RANGER_ANEW
 		_art[c] = SixCards.art(c) if Six.is_six(c) else BakedHero.new("res://assets/heroes", "demon-card" if c == "demon" else ("ranger_anew-card" if anew else "cards"), "card", c)
-		if c == "warrior" and saves.has(c):
+		if c == "warrior" and (saves.has(c) or Firsts.on(c)):
 			_art[c] = _with_his_weapon(_art[c])
+		# (the Brawler, with the wraps he wears: first/card_art.gd)
+		if c == "brawler" and Firsts.on(c):
+			_art[c] = _with_his_wraps(_art[c])
+		# (THE HEROES FIRST: first/first.gd; one with lists painted for his card has them already, first/card_art.gd)
+		var first = null if _art[c] is First else Firsts.stands(c, str(main.hero.skin) if main != null and main.get("hero") != null and str(main.hero.cls) == c else "")
+		if first != null:
+			_art[c] = first
+		# (the Ranger with the bow he has laid over him: first/shown.gd)
+		var nu = FirstShown.card(c, main, int(D[c]["card"]["ready"]["n"]) if D[c]["card"]["ready"] != null else 0)
+		if nu != null:
+			_art[c] = nu
 		_fig[c] = _new_fig()
 		# (THE WARRIOR PAINTED ANEW, warrior_anew.gd: his scarf in the paint his pictures ask for)
 		_fig[c]["tails"].wear(_art[c].tail_looks)
@@ -166,9 +183,24 @@ func _ready() -> void:
 
 ## THE SAVED WARRIOR ON HIS CARD WITH WHAT HE HOLDS: his axe, his hammer, or the unique weapon he wears, as he stands in town (his great sword plain: the card's own pictures). Their
 ## lists are the card's, picture for picture: his stand, his run, what he does standing.
+const First := preload("res://scripts/first/card_art.gd")
+
+
+func _with_his_wraps(plain):
+	var item = null
+	if main != null and main.hero.cls == "brawler":
+		item = main.loot.gear.get("mainhand")
+	else:
+		var run = preload("res://scripts/save.gd").others.get("brawler")
+		if run is Dictionary and run.get("gear") is Dictionary:
+			item = run["gear"].get("mainhand")
+	var anew = First.of("brawler", "", preload("res://scripts/skins.gd").worn("brawler", item, "").get("group", ""))
+	return anew if anew != null else plain
+
+
 func _with_his_weapon(plain):
 	if main == null:
-		return plain
+		return First.of("warrior") if First.of("warrior") != null else plain
 	var Skins := preload("res://scripts/skins.gd")
 	var item = null
 	var arm := ""
@@ -178,10 +210,14 @@ func _with_his_weapon(plain):
 	else:
 		var run = preload("res://scripts/save.gd").others.get("warrior")
 		if not run is Dictionary:
-			return plain
+			return First.of("warrior") if First.of("warrior") != null else plain
 		arm = {"battleaxe": "axe", "warhammer": "hammer"}.get(preload("res://scripts/talents.gd").warrior_weapon(run.get("talents", [])), "")
 		item = run["gear"].get("mainhand") if run.get("gear") is Dictionary else null
 	var s: Dictionary = Skins.worn("warrior", item, arm)
+	# (THE HEROES FIRST, first/card_art.gd: drawn new, with what he holds)
+	var anew = First.of("warrior", arm, s.get("group", ""))
+	if anew != null:
+		return anew
 	if s.is_empty() and arm == "":
 		return plain
 	return BakedHero.new("res://assets/heroes", s.get("group", "warrior-" + arm), s.get("town", arm + "Town"))
@@ -190,6 +226,7 @@ func _with_his_weapon(plain):
 ## THE DEMON (heroes/demon.gd DEMON_HERO): his card where the Warlock's stood. The Warlock keeps his only for a player with a save of
 ## his, after the others, so that no save is out of reach. WHAT IS BOUGHT is as it was, the Warlock's product (shop.gd FOR_SALE, PRODUCTS,
 ## PRICE): the Demon's card asks the shop as the Warlock (SHOP_AS) till it is settled what a buyer gets.
+const FirstShown := preload("res://scripts/first/shown.gd")
 const DemonHero := preload("res://scripts/heroes/demon.gd")
 ## (THE SIX NEW HEROES: twelve cards, a layout and a drawing of their own: heroes/six_cards.gd)
 const Six := preload("res://scripts/heroes/six.gd")
@@ -212,6 +249,9 @@ func _demon_in() -> void:
 
 
 static func _sold_as(cls: String) -> String:
+	# (the shops' version: each hero is sold as the hero he is, release.gd)
+	if preload("res://scripts/release.gd").on():
+		return cls
 	return str(SHOP_AS.get(cls, cls))
 
 
@@ -228,16 +268,21 @@ func _class_word(ci: CanvasItem, cls: String, line: String, tx: float, y: float,
 	var w := ClassWords.word_of(cls)
 	var col := ClassWords.color_of(w)
 	var font := "small"
-	var lw := _width(line, font)
+	var lines: Array = PF.wrap(line, tw - 14.0, font)
+	var lw := 0.0
+	for l in lines:
+		lw = maxf(lw, _width(l, font))
 	var iw := 12.0 if Carved.has(w) else 0.0
 	var whole := lw + iw + (2.0 if iw > 0.0 else 0.0)
 	var x0 := tx - floorf(whole / 2.0)
 	# (kept inside the card: a long line moved left, over the hero's side of it)
 	x0 = minf(x0, tx + floorf(tw / 2.0) + 1.0 - whole)
-	var yy := minf(y, floor_y - 13.0)
+	var yy := minf(y, floor_y - 7.0 - 6.0 * lines.size())
 	if iw > 0.0:
 		Carved.small(ci, w, Rect2(x0, yy - 3.0, 12.0, 12.0))
-	_text(ci, line, x0 + iw + (2.0 if iw > 0.0 else 0.0), yy, col, {"font": font, "shadow": T["ink"]})
+	for l in lines:
+		_text(ci, l, x0 + iw + (2.0 if iw > 0.0 else 0.0), yy, col, {"font": font, "shadow": T["ink"]})
+		yy += 6.0
 
 
 ## The heroes for sale (shop.gd), or null.
@@ -587,6 +632,9 @@ func _process(dt: float) -> void:
 			return
 	var p = _press
 	_press = null
+	if p != null and L.has("right"):
+		# (its buttons are drawn smaller than what the finger may hit: slate.gd near)
+		p = preload("res://scripts/pages_anew.gd").near(p, ["mode", "confirm", "over", "restore", "back"].filter(func(k): return L.has(k)).map(func(k): return L[k]) + L["cards"])
 	if p != null and entering.is_empty():
 		for i in ids.size():
 			if L["cards"][i].has_point(p):
@@ -639,7 +687,9 @@ func _process(dt: float) -> void:
 			F["gone"] = minf(1.0, (entering["t"] - long) / float(K["enterOut"])) if entering["t"] > long else 0.0
 		else:
 			var lf := _fig_frame(F, c, "walk" if (hot or talks) and not mine else "idle", t, fdt, entering.is_empty())
-			var art: BakedHero = _art[c]
+			var art = _art[c]
+			if art is First:
+				lf = art.at(lf[0], t)
 			if art.count(0, lf[0]) == 0:
 				lf = [0, 0]
 			if c == "tinkerer" and int(lf[0]) == 0 and TK.TINK_TURRETS:
@@ -666,7 +716,8 @@ func _process(dt: float) -> void:
 		Ly["clip"].position = (r.position + Vector2(1, 1)) * 2.0
 		Ly["clip"].size = (r.size - Vector2(2, 2)) * 2.0
 		Ly["root"].position = (Vector2(fx, fy) - r.position - Vector2(1, 1)) * 2.0
-		Ly["root"].scale = Vector2(1, 1)
+		# (THE HEROES FIRST: a quarter larger, so three quarters of the size on his card, all of him in it)
+		Ly["root"].scale = Vector2(1, 1) if _art[c] is BakedHero or not _art[c] is Firsts.Stands else Vector2(0.75, 0.75)
 		if _anew():
 			_nu.place(r, c, Ly)
 		for part_ in ["aura", "body", "lights"]:
@@ -795,7 +846,7 @@ func _draw_front() -> void:
 		var attrs_y := cy + ch - 8.0
 		var icons_y := attrs_y - 1.0 - slot
 		# (THE WORDS THE PAID HEROES UNLOCK, class_words.gd, its switch on: a hero for sale's word under what it is, in the word's own
-		# colour, its rune stone beside it: "+ the word Hexing")
+		# colour, its rune stone beside it: "Adds HEXING to the words you can find")
 		var wl := _word_line(c)
 		if wl != "":
 			_class_word(ci, c, wl, tx, y + 3.0, tw, icons_y)
@@ -860,7 +911,7 @@ func _draw_front() -> void:
 		var why: String = _shop().why
 		# (THE WORDS THE PAID HEROES UNLOCK: and its word with it, class_words.gd)
 		var cwl := ClassWords.word_of(chosen)
-		var offer := "Unlock the %s. Yours to keep, on every save." % nm if cwl == "" else "Unlock the %s and the word %s. Yours to keep, on every save." % [nm, str(Words.word(cwl)["name"])]
+		var offer := "Unlock the %s. Unlocked for good, on every save." % nm if cwl == "" else "Unlock the %s for good, on every save. %s." % [nm, ClassWords.card_line(chosen)]
 		for part in PF.wrap(why if why != "" else offer, W - 16.0, "small"):
 			if hy + 6.0 > mr.position.y - 2.0 and not no_mode:
 				break
@@ -976,7 +1027,8 @@ func _draw_fig(cls: String, part: String, n: Node2D) -> void:
 	var w := float(p["w"])
 	var h := float(p["h"])
 	var mod := Color(1, 1, 1, clampf(1.0 - gone * gone, 0.0, 1.0))
-	Ink.among(n, tex, &"cards")
+	# (a table for each hero: two of them may have sheets of one size, and by its size a sheet is known there: ink.gd among)
+	Ink.among(n, tex, StringName("cards " + cls))
 	F["tails"].draw_on(n, 0.0, 0.0, false, u, mod)
 	if gone > 0.0:
 		var phase := 0.15 + gone * 0.85
@@ -990,6 +1042,7 @@ func _draw_fig(cls: String, part: String, n: Node2D) -> void:
 			j += 1
 	else:
 		n.draw_texture_rect_region(tex.atlas, Rect2(-ax * u, -ay * u, w * u, h * u), tex.region, mod)
+	FirstShown.draw_over(n, f, Vector2.ZERO, u, StringName("cards " + cls), mod)
 	F["tails"].draw_on(n, 0.0, 0.0, true, u, mod)
 
 

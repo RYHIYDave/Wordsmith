@@ -5,6 +5,8 @@
 ##   THIS ONE LINE, `BOSSES_ANEW := true`. Each alone goes on or off by its own flag, read after it (`flags`).
 extends RefCounted
 
+const Late := preload("res://scripts/late_flags.gd")
+
 static var BOSSES_ANEW := false
 
 ## `arg` his flag; `of` his script, `on` the switch in it; `scene` his entrance (boss_cines/), `intro` its switch and its flag; `names` the figures his
@@ -68,6 +70,10 @@ static func flags(arg: Callable) -> void:
 		_script("princess_anew").PRINCESS_FIGHT = arg.call("princessfight") == "1"
 	for w in WITH:
 		_flag(arg, w[0], w[1], w[2])
+	# (the Censor in the light: with his new fight, or by his own flag)
+	_flag(arg, "censorlight", "censor_anew", "IN_LIGHT", true)
+	# (his sculptures as things, his fight with them and how he comes in: by its own flag alone, till its yes; only in the light: act2/censor_busts.gd)
+	_flag(arg, "censorbusts", "act2/censor_busts", "BUSTS", true)
 	# (the quarry golem done right, by his own flag alone: it waits for a yes of its own)
 	_flag(arg, "golemright", "act1/mountain_two", "GOLEM_RIGHT", true)
 	# (the Cantor's fight done over, off till his yes to it: never by BOSSES_ANEW)
@@ -85,7 +91,7 @@ static var NEW_FIGHTS := false
 ## THE FINISHED ONES (25 Dec 2026): the only fights the test page turns on, body, moves and entrance (`--newfights=done`, test_page.gd); every other boss is the game's of today,
 ## in the new halls too. A fight that has its yes: ONE WORD MORE HERE. The testers' boss list goes by it too (boss_door.gd).
 const DONE := ["warden", "headsman", "stoker", "chained", "amalgam", "unfinished", "queen", "stag", "eye", "crier", "ratking", "physician", "princess", "prince", "gqueen", "king",
-	"cantor", "fleshmancer", "wolf", "moth", "wordsmith", "chieftain", "pair"]
+	"cantor", "fleshmancer", "wolf", "moth", "wordsmith", "chieftain", "pair", "censor"]
 ## HIS HALL LIES IN A LEVEL WITH A SWITCH OF ITS OWN (the Broken Tusk, `--chiefjungle=1`): through the testers' boss list he is met in it whether that is on or off (boss_door.gd `lift`):
 ## it goes on for that one fight and off again after it. [its script, its switch] each.
 const BY_THE_LIST := {"chieftain": [["jungle/troll_city", "ON"]]}
@@ -111,7 +117,7 @@ const FIGHTS := {
 	"crier": {"on": [["crieranew", "crier_anew", "CRIER_ANEW"], ["crierfight", "act2/crier_fight", "CRIER_FIGHT"], ["crierintro", "boss_cines/crier", "CRIER_INTRO"]]},
 	"ratking": {"on": [["ratkingfight", "act2/ratking_fight", "RATKING_FIGHT"], ["ratkingintro", "boss_cines/ratking", "RATKING_INTRO"]], "hall": 12},
 	"physician": {"on": [["physiciananew", "physician_anew", "PHYSICIAN_ANEW"], ["physicianfight", "physician_fight", "PHYSICIAN_FIGHT"], ["physicianintro", "boss_cines/physician", "PHYSICIAN_INTRO"]], "hall": 14},
-	"censor": {"on": [["censoranew", "censor_anew", "CENSOR_ANEW"], ["censorintro", "boss_cines/censor", "CENSOR_INTRO"]]},
+	"censor": {"on": [["censoranew", "censor_anew", "CENSOR_ANEW"], ["censorintro", "boss_cines/censor", "CENSOR_INTRO"], ["censorbusts", "act2/censor_busts", "BUSTS"]], "hall": 15},
 	"princess": {"on": [["princessanew", "princess_anew", "PRINCESS_ANEW"], ["princessfight", "princess_anew", "PRINCESS_FIGHT"], ["princessintro", "boss_cines/princess", "PRINCESS_INTRO"]], "hall": 16},
 	"prince": {"on": [["princeanew", "prince_anew", "PRINCE_ANEW"], ["princefight", "prince_anew", "PRINCE_FIGHT"], ["princeintro", "boss_cines/prince", "PRINCE_INTRO"]], "hall": 17},
 	## (he is met on his frozen lake, a place of its own, and nowhere else: with him in it the pinewood's glade has no wolf: snow/wolf_lake.gd)
@@ -137,7 +143,7 @@ static func new_fight(m, turnkey := false) -> bool:
 	var n := fight_name(m, turnkey)
 	if not FIGHTS.has(n) or (n == "turnkey" and not turnkey):
 		return false
-	return FIGHTS[n]["on"].all(func(w): return "intro" in w[0] or w[0] == "lastanew" or w[0] == "mothlight" or "arrives" in w[0] or "comes" in w[0] or _script(w[1]).get(w[2]) == true)
+	return FIGHTS[n]["on"].all(func(w): return "intro" in w[0] or w[0] == "lastanew" or w[0] == "mothlight" or "arrives" in w[0] or "comes" in w[0] or Late.said(w[1], w[2]))
 
 
 ## (main.gd, once every other switch is read)
@@ -154,6 +160,18 @@ static func fights_flag(arg: Callable) -> void:
 
 
 ## The fight of `kind` through the boss list begins (`to`), or is over: what is on for it alone. Whether it was one of these.
+## The scripts of `kind`'s new fight and of how he comes in, taken in while his floor is laid (monsters.gd _who_and_what; perhaps on another thread: nothing is put down here, the engine keeps them).
+static func take_in(kind: String) -> void:
+	for w in FIGHTS.get(fight_of(kind), {}).get("on", []):
+		load("res://scripts/%s.gd" % w[1])
+	if ROWS.has(kind):
+		load("res://scripts/%s.gd" % ROWS[kind]["of"])
+	# (and what the fight itself read from the disk in its midst: the risen giant, the Stoker's hall)
+	for p in {"amalgam": ["amalgam_giant", "amalgam_crumbs"], "stoker": ["stoker_anew_hall", "stoker_signs"], "queen": ["act1/queen_signs"],
+			"censor": ["censor_anew_hall", "censor_anew_strokes"], "moth": ["act3/moth_fight_fx"]}.get(kind, []):
+		load("res://scripts/%s.gd" % p)
+
+
 static var _listed := ""
 static func by_the_list(kind: String, to: bool) -> bool:
 	var n := fight_of(kind) if to else _listed
@@ -177,8 +195,10 @@ static func new_fights(names: Array, to := true, arg := Callable()) -> void:
 		var F: Dictionary = FIGHTS[str(n)]
 		for w in F["on"]:
 			if not arg.is_valid() or arg.call(w[0]) == "":
-				_script(w[1]).set(w[2], to)
-		if str(n) == "gqueen" and _script("act3/gqueen_fight").GQUEEN_FIGHT == to:
+				Late.put(w[1], w[2], to)
+		if str(n) == "censor" and (not arg.is_valid() or arg.call("censorlight") == ""):
+			Late.put("censor_anew", "IN_LIGHT", to)
+		if str(n) == "gqueen" and Late.said("act3/gqueen_fight", "GQUEEN_FIGHT") == to:
 			# (in it she is drawn in pictures of their own)
 			_script("gqueen_anew").DRAWN = "gqueen_fight" if to else "gqueen_anew"
 		if not F.has("hall"):
@@ -195,9 +215,9 @@ static func new_fights(names: Array, to := true, arg := Callable()) -> void:
 static func _flag(arg: Callable, name: String, path: String, on: String, alone := false) -> void:
 	var said: String = arg.call(name)
 	if said != "":
-		_script(path).set(on, said == "1")
+		Late.put(path, on, said == "1")
 	elif BOSSES_ANEW and not alone:
-		_script(path).set(on, true)
+		Late.put(path, on, true)
 
 
 # --- his figure (monsters.gd) ---
@@ -274,7 +294,7 @@ const SHARE := {"cantor": 0.8}
 
 
 static func on(kind: String) -> bool:
-	return ROWS.has(kind) and script_of(kind).get(ROWS[kind]["on"])
+	return ROWS.has(kind) and Late.said(ROWS[kind]["of"], ROWS[kind]["on"])
 
 
 ## Whether what `src` sent out hurts no more (perils.gd _hurt): one of these, his switch on, and fallen; or one of his calling, gone with him.

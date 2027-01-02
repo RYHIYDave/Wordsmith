@@ -8,7 +8,7 @@ const All := preload("res://scripts/anew.gd")
 const Iso := preload("res://scripts/iso.gd")
 const Facings := preload("res://scripts/facings.gd")
 
-static var TURNKEY_ANEW := false
+static var TURNKEY_ANEW: bool = preload("res://scripts/late_flags.gd").of("turnkey_anew", "TURNKEY_ANEW", false)
 
 const DRAWN := "turnkey_anew"
 const DIR := "res://assets/monsters"

@@ -8,10 +8,10 @@
 ##   WHAT THEY THROW AND LEAVE is painted with them: the boulder and the glob in the figures' own lists, the rest in figures of their own (two_m_<kind>).
 extends RefCounted
 
-static var MOUNTAIN_TWO_ANEW := false
+static var MOUNTAIN_TWO_ANEW: bool = preload("res://scripts/late_flags.gd").of("act1/mountain_two", "MOUNTAIN_TWO_ANEW", false)
 ## THE QUARRY GOLEM DONE RIGHT (src/art/golem_right*.ts, baked by tools/golem_right_bake.ts into assets/golem_right/): `--golemright=1`, OFF till the yes; with
 ## MOUNTAIN_TWO_ANEW on he takes the place of that switch's golem, his boulder and the marks of his fists with him. Four true sides; nine tones a stuff.
-static var GOLEM_RIGHT := false
+static var GOLEM_RIGHT: bool = preload("res://scripts/late_flags.gd").of("act1/mountain_two", "GOLEM_RIGHT", false)
 const Ink := preload("res://scripts/dunefolk/ink.gd")
 const DIR := "res://assets/mountain2"
 const RIGHT_DIR := "res://assets/golem_right"

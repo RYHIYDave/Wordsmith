@@ -8,79 +8,79 @@ static var ON := false
 
 const TEXT := {
 	"warrior": {
-		"rollthrust": "Your roll becomes a lunge: 3.5 tiles, blade first, straight through the first enemy for 120% damage. 4 second cooldown.",
+		"rollthrust": "Your roll becomes a lunge: 3.5m, blade first, straight through the first enemy for 120% damage. 4 second cooldown.",
 	},
 	"ranger": {
-		"lightstep": "Your roll leaves a Trap where it began. It bursts for 120% damage. 3 second cooldown.",
+		"lightstep": "Your roll leaves a Trap at the start. The Trap bursts for 120% damage. 3 second cooldown.",
 		"minefield": "Your Trap Roll leaves 3 Traps, in a fan.",
 		"rolltumble": "You come up out of your roll shooting: a free arrow at the nearest enemy. 4 second cooldown.",
-		"windrunner": "An arrow that kills lets you shoot the next one at once.",
+		"windrunner": "An arrow that kills lets you shoot the next arrow at once.",
 		"evasive": "While you run, at least 40% dodge chance.",
 	},
 	"mage": {
-		"flamewarp": "Your roll becomes a Warp: you're gone, and out again up to 6 tiles away. The ground burns along the way for 3 seconds. 5 second cooldown.",
+		"flamewarp": "Your roll becomes a Warp: you vanish and reappear up to 6m away. The ground burns along the way for 3 seconds. 5 second cooldown.",
 		"stormwarp": "Your roll becomes a Warp. Lightning strikes up to 4 enemies where you come out, and applies Shock.",
 		"frostwarp": "Your roll becomes a Warp. Enemies near where you left Freeze. Does not affect Bosses.",
 		"wardingwarp": "Your Warp restores 25% of your Barrier.",
-		"rollblink": "You can Warp twice in a row.",
+		"rollblink": "You can Warp 2 times in a row.",
 	},
 	"tinkerer": {
-		"rollbomb": "Your roll becomes a Rocket Jump: a clockwork dragon blows up under your feet, blasts everyone around you and throws you up to 6 tiles. 5 second cooldown.",
+		"rollbomb": "Your roll becomes a Rocket Jump: a clockwork dragon blows up under your feet, blasts everyone around you and throws you up to 6m. 5 second cooldown.",
 	},
 	"demon": {
-		"dmpursuit": "Your roll becomes a Shadow Step: you tear up to 6 tiles straight through your enemies. They take 60% damage and Burn, and nothing can hurt you. 4 second cooldown, 1 second less for each one that was Burning already.",
+		"dmpursuit": "Your roll becomes a Shadow Step: you tear up to 6m straight through your enemies. Enemies on the way take 60% damage and Burn, and nothing can hurt you. 4 second cooldown, 1 second less for each enemy already Burning.",
 	},
 	"brawler": {
-		"vlightfeet": "Your roll becomes a Jump: up to 5 tiles, over everything. Nothing can hurt you in the air, and you land for 100% damage. 4 second cooldown.",
+		"vlightfeet": "Your roll becomes a Jump: up to 5m, over everything. Nothing can hurt you in the air, and you land for 100% damage. 4 second cooldown.",
 		"vfirestarter": "Your first hit after a Jump is the third of a combo.",
 		"vhangtime": "Nothing can hurt you in your Jumping Uppercut, Leaping Spinning Kick or Jumping Knee either.",
 		"rollshoulder": "You bowl enemies over: everyone you roll through is knocked aside. Elites and Bosses stand firm.",
 	},
 	"necromancer": {"ncswap": "Your roll swaps you with a skeleton near where you roll to. Nothing can hurt you on the way."},
 	"assassin": {
-		"asthrough": "Your roll becomes a dash: 5 tiles straight through your enemies, and a mark on every one of them. 4 second cooldown.",
+		"asthrough": "Your roll becomes a dash: 5m straight through your enemies, leaving a mark on every enemy on the way. 4 second cooldown.",
 		"asshadow": "Roll through a hit, and enemies can't see you for 1.5 seconds.",
-		"asfirst": "Stabbing an enemy that can't see you leaves 3 marks.",
-		"asvanish": "Killing with The Last One makes you vanish: enemies can't see you for 2 seconds. Once every 5 seconds.",
+		"asfirst": "Stabbing an enemy that cannot see you leaves 3 marks.",
+		"asvanish": "Killing with Deathblow makes you vanish: enemies can't see you for 2 seconds. Once every 5 seconds.",
 	},
 	"cannoneer": {
-		"cnkick": "Your roll becomes a Cannonball: you jump 4 tiles and land belly first. Everyone near you takes 80% damage and staggers. 5 second cooldown.",
-		"cnleave": "Your roll leaves one of your powder barrels where it began.",
+		"cnkick": "Your roll becomes a Belly Flop: you jump 4m and land belly first. Everyone near you takes 80% damage and staggers. 5 second cooldown.",
+		"cnleave": "Your roll leaves one of your Barrels at the start.",
 	},
 	"gladiator": {"glside": "Your roll becomes a sidestep: you never turn your back, and each hit you sidestep wins 9 favour."},
-	"cleric": {"clpush": "Your roll becomes a rush behind your ward: 4 tiles, and everyone in your way takes 60% damage and is thrown aside. 4 second cooldown."},
+	"cleric": {"clpush": "Your roll becomes a rush behind your ward: 4m, and everyone in your way takes 60% damage and is thrown aside. 4 second cooldown."},
 	"spellslinger": {"ssload": "Your roll reloads all your shots."},
 }
 ## (his table: “the same with his Curse in place of the Burn; PHANTOM STEP by itself gives it too and leaves the decoy”: these two cards wait for his yes)
 const MINE := {
 	"warlock": {
-		"rollshadow": "Your roll becomes a Shadow Step: you tear up to 6 tiles straight through your enemies. They take 60% damage and are Cursed, and nothing can hurt you. 4 second cooldown, 1 second less for each one that was Cursed already.",
-		"phantomstep": "Your roll becomes a Shadow Step and leaves a decoy where you stood for 2 seconds. Enemies within 5 tiles attack the decoy instead of you.",
+		"rollshadow": "Your roll becomes a Shadow Step: you tear up to 6m straight through your enemies. Enemies on the way take 60% damage and are Cursed, and nothing can hurt you. 4 second cooldown, 1 second less for each enemy already Cursed.",
+		"phantomstep": "Your roll becomes a Shadow Step and leaves a decoy where you stood for 2 seconds. Enemies within 5m attack the decoy instead of you.",
 	},
 }
 ## THE ITEMS THAT SPOKE OF THE OLD SWIPE (inventory.gd does_of; each number the piece's own: unique_texts.gd). The rule: an item is never dead for lack of a talent; where it
 ## speaks of a bigger roll it gives that roll itself. The words of these nine are his, of 26 Dec 2026 (“Yes, all nine”).
 const ITEMS := {
-	"brokenshackles": ["Whatever your roll turns into has no cooldown. But nothing protects you while you do it."],
-	"hollowcrown": ["Your roll leaves a Snare where it began. 3 second cooldown."],
+	"brokenshackles": ["Whatever your roll turns into has no cooldown. But nothing protects you during the roll."],
+	"hollowcrown": ["Your roll leaves a Snare at the start. 3 second cooldown."],
 	"ghostwriter": ["Your swipe and hold also carries every word on your TAP attack."],
-	"shortway": ["Your roll becomes a Warp, up to 6 tiles. Warp again within {shortWay.secs|s} seconds and you're back where you started. 5 second cooldown."],
+	"shortway": ["Your roll becomes a Warp, up to 6m. Warp again within {shortWay.secs|s} seconds and you're back where you started. 5 second cooldown."],
 	"clovenboots": ["In Demon Form, your roll is a Shadow Step with no cooldown."],
-	"towline": ["Your roll becomes a Rocket Jump, and your Golem jumps with you: it lands with a ground pound. 5 second cooldown."],
+	"towline": ["Your roll becomes a Rocket Jump, and your Golem jumps with you: the Golem lands with a ground pound. 5 second cooldown."],
 	"companyscrip": ["Whistle and Rocket Jump have no cooldown."],
 	"sprungheels": ["Your roll becomes a Jump, and you can jump again in the air. 4 second cooldown."],
 	"lastround": ["Jump straight after the last hit of a combo, and that Jump has no cooldown."],
 }
 ## (these two wait for his yes: a trap to set off where he has none; a leap that is his swipe and hold)
 const ITEMS_MINE := {
-	"hairtrigger": ["Your roll leaves a Trap where it began. 3 second cooldown.", "Your arrows set off traps they pass over at once, for {trigger.mult|x%} more damage."],
-	"widowfall": ["Leaping Chop lands with a Cleave all around you, and every enemy hit Bleeds.", "With Headlong, each kill brings your next leap 1 second closer."],
+	"hairtrigger": ["Your roll leaves a Trap at the start. 3 second cooldown.", "Your arrows set off traps on the way at once, for {trigger.mult|x%} more damage."],
+	"widowfall": ["Axefall lands with a Cleave all around you, and every enemy hit Bleeds.", "With Headlong, each kill brings your next leap 1 second closer."],
 }
 ## THE WORDS BEHIND THAT SPOKE OF HIS DODGE: Surging, and its melds. What each phrase becomes, the first that fits first; the rest of each sentence as it is.
 const BEHIND := [
 	["On dodge, ", "On swipe and hold, "],
 	["Where your dodge lands", "Where your swipe and hold ends"],
-	["Your dodge leaves a ward circle where you land: you take less damage inside, and your landing throws", "Your swipe and hold leaves a ward circle where it ends: you take less damage inside, and it throws"],
+	["Your dodge leaves a ward circle where you land: you take less damage inside, and your landing throws", "Your swipe and hold leaves a ward circle where the swipe ends: you take less damage inside, and the end of the swipe throws"],
 	["The Surge comes again where you land.", "The Surge comes again where your swipe and hold ends."],
 	["Your dodge goes 100% farther and releases a Surge at both ends.", "Your swipe and hold releases a Surge at both ends."],
 	["the way you dodged", "the way you aimed"],
@@ -109,6 +109,12 @@ static func on() -> bool:
 
 ## A talent's card with the free roll, or "" for as it is.
 static func text(cls: String, id: String) -> String:
+	# (THE HEROES FIRST: the Assassin's dash goes through his shadow)
+	if cls == "assassin" and id == "asthrough" and on() and load("res://scripts/first/first.gd").on("assassin"):
+		return "Your roll becomes a dash through your shadow: 5m straight through your enemies, leaving a mark on every enemy on the way. 4 second cooldown."
+	# (THE HEROES FIRST: the Cannoneer's flop)
+	if cls == "cannoneer" and id == "cnkick" and load("res://scripts/first/first.gd").on("cannoneer"):
+		return "Your roll becomes a Belly Flop: you leap 4m and land on your belly. Enemies within 1.6m take 80% damage and stagger. 5 second cooldown."
 	if not on():
 		return ""
 	return str(TEXT.get(cls, {}).get(id, MINE.get(cls, {}).get(id, "")))
@@ -120,6 +126,10 @@ static func name(cls: String, id: String) -> String:
 
 ## What a unique does, its card's lines as they are written with the free roll ({source|format}: unique_texts.gd fill); [] for as it is.
 static func item(id: String) -> Array:
+	# (THE HEROES FIRST: first/texts.gd)
+	var new_: Array = load("res://scripts/first/texts.gd").unique(id)
+	if not new_.is_empty():
+		return new_
 	if not on():
 		return []
 	return ITEMS.get(id, ITEMS_MINE.get(id, []))

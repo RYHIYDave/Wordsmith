@@ -11,9 +11,10 @@ extends "res://scripts/solid_place.gd"
 
 const PlacesAnew := preload("res://scripts/places_anew.gd")
 const Fight := preload("res://scripts/physician_fight.gd")
+const HighWindows := preload("res://scripts/high_windows.gd")
 const HERE := "res://assets/house_anew/"
-const AX := 1.2
-const AY := -0.36
+const AX := 2.4
+const AY := -0.24
 ## (a bead's way: dots a second, how far apart two of them are; as the light runs back)
 const PACE := 78.0
 const APART := 760.0
@@ -57,8 +58,8 @@ int wet_dot(int n, vec2 f, float z) {
 	if (n < rows.x) {
 		if (((n - 1) / 9) % 3 != 2 || t < 4) return n;
 		bool turn = turns_at(f);
-		vec2 m = (turn ? f.yx : f) + vec2(1.2, -0.36) * z;
-		int w = water(m.y + 0.3 * m.x, m.x / 1.2);
+		vec2 m = (turn ? f.yx : f) + vec2(2.4, -0.24) * z;
+		int w = water(m.y + 0.1 * m.x, m.x / 2.4);
 		return w == 1 ? n - 2 : (w == 2 ? n + min(1, 8 - t) : n);
 	}
 	if (n >= rows.y) {
@@ -122,6 +123,7 @@ vec3 dusked(int n, vec3 c, vec2 w) {
 """
 
 var _mats: Array = []
+var _high := HighWindows.new()
 var _runs: ImageTexture
 var _turns: ImageTexture
 var _turn_img: Image
@@ -170,13 +172,13 @@ void fragment() {
 }
 """
 	elif code == STANDS:
-		c = c.replace("varying vec2 at;", "varying vec2 at;\n" + WET)
+		c = HighWindows.shader(c).replace("varying vec2 at;", "varying vec2 at;\n" + WET)
 		c = c.replace("	float a = 1.0;", """	if (live == 0) {
 		float z = clamp((deep - at.y) / 39.2, 0.0, 2.0);
 		n = wet_dot(n, vec2(deep / 16.0 + at.x / 32.0, deep / 16.0 - at.x / 32.0) * 0.5, z);
 		n = waved(n, at);
 	}
-	float a = 1.0;""").replace("COLOR = vec4(texelFetch(tones, ivec2(n, ROWS), 0).rgb, a);", "COLOR = vec4(dusked(live > 0 ? 9999 : n, texelFetch(tones, ivec2(n, ROWS), 0).rgb, at), a);")
+	float a = 1.0;""").replace("COLOR = vec4(texelFetch(tones, ivec2(n, ROWS), 0).rgb, a * there);", "COLOR = vec4(dusked(live > 0 ? 9999 : n, texelFetch(tones, ivec2(n, ROWS), 0).rgb, at), a * there);")
 	elif code == DEEP:
 		# (it rains out there, hard and slanting: two depths of it, few strokes, the near ones longer and faster)
 		c = c.replace("varying vec2 at;", "uniform float now = 0.0;\nuniform float dusk = 0.0;\nfloat h1(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }\nvarying vec2 at;")
@@ -196,6 +198,13 @@ void fragment() {
 		if code != DEEP and _runs != null:
 			_tell(m)
 	return m
+
+
+func _piece(p: Array, on: Node2D) -> Sprite2D:
+	var s: Sprite2D = super(p, on)
+	if on == stands:
+		_high.piece(s, p)
+	return s
 
 
 func _tell(m: ShaderMaterial) -> void:
@@ -351,10 +360,10 @@ void fragment() {
 	float z = clamp((foot.y - w.y) / 39.2, 0.0, 1.6);
 	vec2 f = vec2(foot.y / 16.0 + w.x / 32.0, foot.y / 16.0 - w.x / 32.0) * 0.5;
 	bool turn = turns_at(f);
-	vec2 m = f + (turn ? vec2(-0.36, 1.2) : vec2(1.2, -0.36)) * z;
+	vec2 m = f + (turn ? vec2(-0.24, 2.4) : vec2(2.4, -0.24)) * z;
 	bool lit = texture(ground, m * 8.0 / size).r * 255.0 > 127.5;
 	vec2 q = turn ? m.yx : m;
-	int k = lit ? water(q.y + 0.3 * q.x, q.x / 1.2) : 0;
+	int k = lit ? water(q.y + 0.1 * q.x, q.x / 2.4) : 0;
 	COLOR = k == 1 ? vec4(0.17, 0.09, 0.24, 0.5 * step(0.5, a)) : (k == 2 ? vec4(1.0, 0.93, 0.76, 0.38 * step(0.5, a)) : vec4(0.0));
 }
 """
@@ -630,6 +639,7 @@ func _process(dt: float) -> void:
 		return
 	for m in _mats:
 		m.set_shader_parameter("now", _t)
+	_high.go(dt, head["more"].get("high", []), hero, Iso, rests)
 	_water_on_him()
 	# (the figures in the dark of his entrance)
 	if _dusk > 0.0 and monsters != null:

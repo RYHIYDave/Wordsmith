@@ -533,7 +533,7 @@ func _tree() -> void:
 	K._throw_contraption(0, D.spot, o + side * 1.6, 1.0, true)
 	K._throw_contraption(0, D.spot, o - side * 1.6, 1.0, true)
 	await _wait(2.0, held)
-	_line(int(h.fx.seen.get("arc", 0)) > 0, "Tesla Fence: lightning between two turrets (%d)" % int(h.fx.seen.get("arc", 0)))
+	_line(int(h.fx.seen.get("arc", 0)) > 0, "Fence: lightning between two turrets (%d)" % int(h.fx.seen.get("arc", 0)))
 	# --- how they end
 	_take(["thebigone"])
 	held = await _field(o)

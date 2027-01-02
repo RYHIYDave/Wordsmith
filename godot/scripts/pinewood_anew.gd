@@ -109,9 +109,8 @@ var _blink_in := 5.0
 var _mist: Polygon2D
 var _smoke: Polygon2D
 var _beam := Vector2.INF
-## (its moonbeam: out while the wolf is fought, or its blades of light lay across it: act1/wolf_ground.gd)
+## (the glade had one moonbeam, out of nothing one could see: gone since 26 Dec 2026; the moon lies on all of it. act1/wolf_ground.gd still says when it is out)
 var beam_on := true
-var _beam_k := 1.0
 var _lift_t := 0.0
 ## (the fog the wolf fights with is its own fight's: it puts this one away)
 var mist := true
@@ -465,30 +464,6 @@ func _herd() -> void:
 
 
 # --- the air ---
-
-func _draw_air() -> void:
-	super()
-	var at := Iso.to_screen(_beam.x, _beam.y)
-	_beam_k = move_toward(_beam_k, 1.0 if beam_on else 0.0, 0.02)
-	if at.distance_squared_to(_mid()) > 1440000.0 or _beam_k <= 0.0:
-		return
-	# (his one moonbeam: blades of light side by side, out of the sky where the moon is; where it lands, a pale pool)
-	var up := -Vector2((WAYS[1].x - WAYS[1].y) * 32.0, (WAYS[1].x + WAYS[1].y) * 16.0 + ZPX) * 7.0
-	var breath := (0.9 + 0.1 * sin(_t * 0.6)) * _beam_k
-	for y in range(-30, 31, 2):
-		var half := roundf(sqrt(1.0 - pow(y / 31.0, 2.0)) * 31.0 + 2.0 * sin(y * 0.9)) * 2.0
-		_air.draw_rect(Rect2(at + Vector2(-half, y), Vector2(half * 2.0, 2)), Color(0.72, 0.84, 1.0, 0.2 * breath))
-	for b in [[-56.0, -34.0, 0.15], [-26.0, 12.0, 0.25], [18.0, 32.0, 0.18], [40.0, 58.0, 0.12]]:
-		for i in 6:
-			var u := i / 6.0
-			var v := (i + 1) / 6.0
-			var a: float = float(b[2]) * (1.0 - u) * breath
-			_air.draw_colored_polygon(PackedVector2Array([at + up * u + Vector2(b[0], 0) * (1.0 - 0.25 * u), at + up * u + Vector2(b[1], 0) * (1.0 - 0.25 * u), at + up * v + Vector2(b[1], 0) * (1.0 - 0.25 * v), at + up * v + Vector2(b[0], 0) * (1.0 - 0.25 * v)]), Color(0.70, 0.82, 1.0, a))
-	for i in 16:
-		var u := fposmod(_t * 0.03 * (0.6 + _rand(i, 1)) + _rand(i, 2), 1.0)
-		var p := at + up * (0.02 + 0.58 * u) + Vector2((_rand(i, 3) - 0.5) * 100.0 + 6.0 * sin(_t + i), 0)
-		_air.draw_rect(Rect2(p.round(), Vector2(2, 2)), Color(0.9, 0.96, 1.0, 0.7 * sin(u * PI) * _beam_k))
-
 
 # --- what the look is told ---
 

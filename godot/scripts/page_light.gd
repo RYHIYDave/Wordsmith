@@ -69,7 +69,8 @@ var _told := [-1, -1]
 ## Which picture he is shown in (swipe_true.gd shown); `made`: what that move is made of: another's stuff has a sheet of its own.
 func limb(h, list: int, i: int, side: int, made: String) -> void:
 	_limb = {}
-	if made != name or not LIMBS.has(list):
+	# (THE HEROES FIRST: his new blows have their torn air painted with them)
+	if made != name or not LIMBS.has(list) or (h.first != null and h.first.shows()):
 		_told = [list, i]
 		return
 	var q: Array = LIMBS[list]
@@ -171,6 +172,9 @@ func landed(at: Vector2) -> void:
 
 
 func struck(x: float, y: float, m) -> void:
+	# (THE HEROES FIRST: an arrow painted new answers for itself: first/ranger.gd)
+	if fx.wild_ranger.theirs(x, y):
+		return
 	var h = fx.hero()
 	var p := screen(x, y) + Vector2(0.0, -26.0)
 	var way: Vector2 = (screen(x, y) - h.position).normalized() if h != null and screen(x, y).distance_to(h.position) > 4.0 else Vector2.RIGHT
@@ -368,6 +372,9 @@ func _draw_shot(q: Dictionary) -> void:
 	for l in _lances:
 		if float(l["t"]) < 0.0 and (l["head"] as Vector2).distance_to(q["at"]) < 2.0:
 			return
+	# (his pictures without one: the Brawler's)
+	if not _pics.has("flight"):
+		return
 	_along("flight", int(clock * 30.0) % 3, q["at"], q["u"], q["big"], q["big"])
 
 

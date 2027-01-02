@@ -215,6 +215,15 @@ func stop() -> void:
 		fx.queue_redraw()
 
 
+## Held, and called off (hero.gd hands_off): as if never begun; one that pours (a channel) ends as if let go.
+func call_off() -> void:
+	if st == "hold" and str(D["kind"]) == "channel":
+		_close()
+	elif st == "hold" or st == "plant":
+		st = ""
+		ended(true)
+
+
 ## A frame of it (hero.gd _process, before his own moves). True while it is all he does.
 func step(dt: float, hooked: bool, way: Vector2) -> bool:
 	_flash += dt

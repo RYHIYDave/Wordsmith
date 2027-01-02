@@ -103,7 +103,10 @@ func split_first(m, i: int, frac: float, at: Vector2) -> void:
 	near.sort_custom(func(a, b): return a.world.distance_to(at) < b.world.distance_to(at))
 	# (THE CITY'S MELDS: Scatter's and Splitting II's more copies, Splinter's stronger, Constellation's hanging first)
 	var Y = hero.m52.y
-	near = near.slice(0, Y.split_n(i, int(S["copies"])))
+	# (THE MELDS OF THE SIX WORDS: Brimming's and Scornful's more copies; Preying's and Payback's, whom they fly at first: hero_melds_rules.gd)
+	if hero.hw != null:
+		near = hero.hw.melds.split_to(i, near)
+	near = near.slice(0, Y.split_n(i, int(S["copies"])) + int(r.get("split_more", 0.0)))
 	# (the city's runes with the floor 6–10 runes: Pinpoint's all at the toughest; Flechette's twice as fast)
 	near = Y.split_to(i, near)
 	var speed: float = float(S["speed"]) * float(Y.split_speed(i))
@@ -127,7 +130,11 @@ func _copy_hit(o, i: int, f: float, kind := "copy") -> void:
 	if hero.last != null:
 		o.m52["copy_at"] = hero.last.high.clock()
 	copying = true
+	var at_o: Vector2 = o.world
 	hero.hit_monster(o, i, f, true)
+	# (THE CANNONEER: a copy of his ball that strikes beside a barrel sets it off)
+	if hero.kit != null and hero.kit.has_method("copy_lands"):
+		hero.kit.copy_lands(i, at_o, o.r)
 	copying = false
 	hero.m52.y.copy_hit(o, i, kind)
 	# (THE HIGH CITY'S RUNES MELDED: meldshigh_rules.gd)
@@ -149,7 +156,7 @@ func throw_shards(i: int, at: Vector2, frac: float) -> void:
 	var a0 := fmod(_clock * 2.399, TAU)
 	# (THE CITY'S MELDS: Splitting II's more shards, flying farther; where each comes down, the melds' own: meldscity_rules.gd)
 	var Y = hero.m52.y
-	var n: int = Y.shard_n(i, int(S["shards"]))
+	var n: int = Y.shard_n(i, int(S["shards"])) + int(r.get("shards_more", 0.0))
 	var far: float = float(S["shardReach"]) * Y.shard_reach(i)
 	var speed: float = float(S["speed"]) * float(Y.shard_speed(i))
 	var lands: Array = []

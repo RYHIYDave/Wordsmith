@@ -11,7 +11,7 @@
 ## Pictures: src/art/wordsmith_scene.ts, baked by tools/bake_wordsmith_entrance.ts; the word: ws_rune.gd.
 extends RefCounted
 
-static var WS_INTRO := false
+static var WS_INTRO: bool = preload("res://scripts/late_flags.gd").of("boss_cines/wsboss", "WS_INTRO", false)
 
 const Iso := preload("res://scripts/iso.gd")
 const Rune := preload("res://scripts/ws_rune.gd")

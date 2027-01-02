@@ -62,11 +62,11 @@ const QUICK := 0.3
 ## Flurry (the third punch), Leaping Kick and Jumping Knee (the third kick). Flurry is the builds' stone (brawler3.gd), its card new.
 const NODES := {
 	"vuppercut": {"name": "Uppercut", "path": "punch", "from": ["vstiffjab"], "at": [1.1, 4.25], "big": true,
-		"text": "Your third punch is the Jumping Uppercut: it throws what it hits into the air. (Uppercut or Flurry: only one.)"},
+		"text": "Your third punch is the Jumping Uppercut: the punch throws the enemy into the air. (Uppercut or Flurry, not both.)"},
 	"vleapkick": {"name": "Leaping Kick", "path": "kick", "from": ["vswitchkick"], "at": [5.5, 4.25], "big": true,
-		"text": "Your third kick is the Leaping Spinning Kick: it flies at the enemy and lands on him. (Leaping Kick or Jumping Knee: only one.)"},
+		"text": "Your third kick is the Leaping Spinning Kick: you fly at the enemy and land on the enemy. (Leaping Kick or Jumping Knee, not both.)"},
 	"vjumpknee": {"name": "Jumping Knee", "path": "kick", "from": ["vswitchkick"], "at": [7.7, 4.25], "big": true,
-		"text": "Your third kick is the Jumping Knee, the heaviest kick you have. (Leaping Kick or Jumping Knee: only one.)"},
+		"text": "Your third kick is the Jumping Knee, the heaviest kick you have. (Leaping Kick or Jumping Knee, not both.)"},
 }
 ## (only one of each)
 const PAIRS := [["vuppercut", "vflurry"], ["vleapkick", "vjumpknee"]]
@@ -81,20 +81,20 @@ const SHAPE := "punch, jump, kick"
 
 ## His talents' cards with this on: "globe" taken out of their words (the draft's (c)).
 const TEXT := {
-	"vquickhands": "Your punches wind up 30% faster. (Quick Hands or Heavy Hands: only one.)",
-	"vflurry": "Your third punch is three very fast blows, each for 60% damage. (Uppercut or Flurry: only one.)",
-	"vknockdown": "Your third punch staggers enemies: their attack is broken off and they are held for half a second. 50% reduced duration on Elites. Does not affect Bosses.",
+	"vquickhands": "Your punches wind up 30% faster. (Quick Hands or Heavy Hands, not both.)",
+	"vflurry": "Your third punch is three very fast blows, each for 60% damage. (Uppercut or Flurry, not both.)",
+	"vknockdown": "Your third punch staggers enemies: the enemy's attack is broken off and the enemy is held for 0.5 seconds. 50% reduced duration on Elites. Does not affect Bosses.",
 	"vlauncher": "Flying Hammerfist throws the enemies where you land into the air, as the Jumping Uppercut does. Hits on enemies in the air deal 100% more damage.",
 	"vfirestarter": "Landing from a dodging jump makes your next hit the third of a combo.",
 	"vmomentum": "A flying blow that lands makes your next hit the third of a combo.",
-	"vfullset": "A jump straight after the third hit of a combo: your flying blow deals 200% more damage and throws enemies back 3 tiles.",
+	"vfullset": "A jump straight after the third hit of a combo: your flying blow deals 200% more damage and throws enemies back 3m.",
 	"vhangtime": "You cannot be hurt in the air: every jump, every flying blow, and the Jumping Uppercut, Leaping Spinning Kick and Jumping Knee.",
 	"vswitchkick": "HOLD right after a punch: the kick has a 50% shorter wind-up.",
-	"vcannonkick": "Your push kick (the second kick of a combo) sends the enemy flying like a cannonball: everything it hits on the way takes 60% damage and is knocked aside.",
+	"vcannonkick": "Your push kick (the second kick of a combo) sends the enemy flying like a cannonball: every enemy on the way takes 60% damage and is knocked aside.",
 }
 
 ## (what the bench says to a meld with Charging, held back: placeholder words for his yes)
-const BENCH := "Charging rests for now: it does not meld"
+const BENCH := "Charging rests for now and does not meld"
 
 ## (the line he is told once in town, his save mended: placeholder words for the story lane)
 const MENDED := "Your Brawler has learned a new way to fight. Spend your talent points again."
@@ -134,25 +134,25 @@ static func mend_save(main, s: Dictionary) -> bool:
 
 ## THE PIECES' CARDS with this on (inventory.gd does_of). The Fourth Globe's name is still his to pick (proposed: NAMES).
 const CARDS := {
-	"fourthglobe": "Doubles Finisher: with Finisher in front of an attack, the last hit of every combo lands three times; with of Finishing behind it, that hit deals twice the extra damage. On an attack without Finisher, nothing.",
+	"fourthglobe": "With Finisher in front of an attack, the last hit of every combo lands 3 times. With of Finishing behind the attack, the last hit deals 100% more extra damage. An attack without Finisher does not change.",
 	"lastround": "SWIPE straight after the last hit of a combo: your flying blow spends no jump.",
 }
 ## (three names for the Fourth Globe, for him to pick: its picture a wrapped fist with four bright beads over the knuckles; named as
 ## the Last Round, Hot Streak and Taped Knuckles are, the fight's own words)
 const NAMES := ["The Encore", "The Hat Trick", "Counting Beads"]
 
-## THE FOURTH GLOBE'S NAME: The Hat Trick with this on (his pick, 15 Dec 2026: “The Hat Trick (Recommended)”); its id stays
+## THE FOURTH GLOBE'S NAME: Hat Trick with this on (till 27 Dec 2026 The Hat Trick); its id stays
 ## `fourthglobe`. Put on the game's own pieces as items.json is read (loot.gd _ready), and on any piece a save holds as it is read
 ## back (save.gd restore_run, restore_meta), wherever in it.
-const PIECE_NAME := "The Hat Trick"
-const PIECE_OLD := "The Fourth Globe"
+const PIECE_NAME := "Hat Trick"
+const PIECE_OLD := ["The Fourth Globe", "The Hat Trick"]
 
 
 static func rename_pieces(x) -> void:
 	if not on():
 		return
 	if x is Dictionary:
-		if x.get("unique") == "fourthglobe" and str(x.get("name", "")) == PIECE_OLD:
+		if x.get("unique") == "fourthglobe" and str(x.get("name", "")) in PIECE_OLD:
 			x["name"] = PIECE_NAME
 		for k in x:
 			if x[k] is Dictionary or x[k] is Array:
