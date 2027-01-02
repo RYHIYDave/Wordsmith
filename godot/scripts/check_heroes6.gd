@@ -2123,7 +2123,8 @@ func _tal_cleric() -> void:
 	await _ward(a, 0.1)
 	_t("cldeep", a.frozen_t > 0.3, "%.1f s" % a.frozen_t)
 	await _with("clstatic")
-	var b = _foe(Vector2(-3.5, 0))
+	# (near enough that he is still within 5 m after her three steps: drawn new she goes 2.25 m on)
+	var b = _foe(Vector2(-2.5, 0))
 	for i in 3:
 		await _tap(home + Vector2(2, 0), 0.3)
 	_t("clstatic", _near(_hit(b) / _one(0), 0.4), "one behind her: %.0f%%" % (_hit(b) / _one(0) * 100))
