@@ -264,11 +264,46 @@ func flies() -> Array:
 		var L: Dictionary = lists["flying"]
 		out.append({"key": "scythe%d" % k, "f": file.frame(int(L["at"][0][int(float(q["t"]) * 30.0) % int(L["n"])])), "at": q["at"], "up": LOW, "big": q["big"]})
 	_fly(dt, air)
+	_lights = _lights.filter(func(q): return kit._clock - float(q["t"]) < int(lists["burst1"]["n"]) / 30.0)
+	for q in _lights:
+		var B: Dictionary = lists[q["n"]]
+		out.append({"key": q["key"], "f": _coloured(int(B["at"][0][clampi(int((kit._clock - float(q["t"])) * 30.0 + 0.01), 0, int(B["n"]) - 1)])), "at": q["at"], "up": 0.0, "big": q["big"]})
 	var R: Dictionary = lists["raven"]
 	for k in flock.size():
 		var b: Dictionary = flock[k]
 		out.append({"key": "raven%d" % k, "f": file.frame(int(R["at"][_side_of(b["v"])][int(kit._clock * 20.0 + k * 2.3) % int(R["n"])])), "at": Vector2(b["x"], b["y"]), "up": float(b["up"]), "big": 1.0})
 	return out
+
+
+## BONEBURST: where one of hers goes off, raw light (src/art/first/raven_light.ts), as wide as it reaches (`r` tiles), in the colours of a word that is on the hold. Many at one place are one light, and a second a moment later.
+var _lights: Array = []
+var _lit := 0
+
+
+func goes_off(at: Vector2, r: float) -> void:
+	for q in _lights:
+		if (q["at"] as Vector2).distance_to(at) < 0.5 and h.kit._clock - float(q["t"]) < 0.09:
+			return
+	_lit += 1
+	_lights.append({"key": "light%d" % _lit, "n": "burst%d" % (1 + _lit % 2), "at": at, "t": h.kit._clock, "big": clampf(r / 1.6, 0.6, 1.8)})
+
+
+## Picture `n` of her file in the colours of the word on her hold; its own where there is none.
+var _sheets := {}
+func _coloured(n: int) -> Dictionary:
+	var f := file.frame(n)
+	var row: int = swipe().of(h).row_of(1) if swipe() != null else 0
+	if row <= 0:
+		return f
+	var key := "%d %d" % [int(file.d["frames"][n * 7]), row]
+	if not _sheets.has(key):
+		var sheet := File._sheet("%s/%s" % [file._dir, file.d["sheets"][int(file.d["frames"][n * 7])]])
+		sheet.set_meta(&"ink_list", _list_for("word " + swipe().NAMES[row]))
+		_sheets[key] = sheet
+	var tex := AtlasTexture.new()
+	tex.atlas = _sheets[key]
+	tex.region = f["tex"].region
+	return f.merged({"tex": tex}, true)
 
 
 static func _side_of(v: Vector2) -> int:
@@ -316,10 +351,11 @@ func shades() -> Array:
 	return [[mid, 0.5 * (1.0 + taller / WAS), 0.5], [mid, 0.3 * (1.0 + taller / WAS), 0.55]]
 
 
-## THE BREATH ALONG HER HEM (tools/first/raven_stage.ts `breath`, seen with her glide): where she glides a low torn smoke stays behind where the hem has been, a cold glint in it here and there, gone in half a second;
+## THE BREATH ALONG HER HEM (tools/first/raven_stage.ts `breath`, seen with her glide): where she glides a low torn smoke curls out from under it all round, a cold glint in it here and there, gone in a quarter of a second,
+## before she has left it behind her (what lay there longer was seen as dirt on a light floor);
 ## where she stands almost nothing. Each puff: {at: where on the floor, t: how old, s: how large, k: which of the painted ones, g: its glint}. Painted once, in her own dots.
-const LASTS := 0.55
-const SMOKE := [Color("0f1526"), Color("1a2640"), Color("2a3d5c")]
+const LASTS := 0.26
+const SMOKE := [Color("1c2942"), Color("2b4163"), Color("46688a")]
 var _puffs: Array = []
 var _born := 0.0
 var _mist: Node2D = null
@@ -341,7 +377,7 @@ static func _smokes() -> Array:
 						var d := 1.0 - sqrt(u * u + v * v) + 0.75 * n.get_noise_3d(x + 50.0 * k, y * 2.0, a * 5.0) - 0.16 * a
 						if d > 0.14:
 							var c: Color = SMOKE[0 if d > 0.62 else 1 if d > 0.34 else 2]
-							img.set_pixel(x, y, Color(c, [0.62, 0.55, 0.42, 0.26][a]))
+							img.set_pixel(x, y, Color(c, [0.5, 0.44, 0.32, 0.16][a]))
 				ages.append(ImageTexture.create_from_image(img))
 			_smoke.append(ages)
 	return _smoke
@@ -371,11 +407,12 @@ func _breathes(dt: float, side: int) -> void:
 	var feet = room("feet")
 	if feet != null and h.alive and h._sprite.visible and dt > 0.0:
 		var goes: bool = str(now["name"]).ends_with("run") or str(now["name"]).contains("walk") or now["name"] in ["go", "turn_l", "turn_r", "roll"]
-		_born += dt * (38.0 if goes else 3.0)
-		var mid: Vector2 = h.world + on_floor((feet[0] + feet[1]) / 2.0, side)
+		_born += dt * (70.0 if goes else 6.0)
+		# (ahead of her as she goes, so that it is round her hem while it lasts)
+		var mid: Vector2 = h.world + on_floor((feet[0] + feet[1]) / 2.0, side) + (h.face * 0.35 if goes else Vector2.ZERO)
 		while _born >= 1.0:
 			_born -= 1.0
-			_puffs.append({"at": mid + Vector2.from_angle(randf() * TAU) * 0.3 * sqrt(randf()), "t": randf() * 0.03, "s": randf_range(0.55, 1.0) * (1.0 if goes else 0.7), "k": randi() % 6, "g": goes and randf() < 0.16})
+			_puffs.append({"at": mid + Vector2.from_angle(randf() * TAU) * 0.42 * sqrt(randf()), "t": randf() * 0.03, "s": randf_range(0.55, 1.0) * (1.0 if goes else 0.7), "k": randi() % 6, "g": goes and randf() < 0.16})
 	if _mist == null:
 		_mist = _Mist.new()
 		_mist.her = self
@@ -451,6 +488,8 @@ func with(f: Dictionary, side: int, dt: float) -> void:
 func gone() -> void:
 	super()
 	flock.clear()
+	_lights.clear()
+	_sheets.clear()
 	_puffs.clear()
 	if _mist != null and is_instance_valid(_mist):
 		_mist.queue_free()

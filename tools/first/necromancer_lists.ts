@@ -4,6 +4,7 @@ import type { Frame } from '../../src/art/first/raven';
 import { BEATS, BIRD, FLY, ROUND, flying, raven } from '../../src/art/first/raven_air';
 import { MOVES, PACE, boneAt, shotOf } from '../../src/art/first/raven_moves';
 import { CUTS, HANGS, spanOf, strokeOf } from '../../src/art/first/raven_stroke';
+import { BURST, burst } from '../../src/art/first/raven_light';
 import { viewOf } from '../../src/art/skin';
 import { dot } from '../../src/art/heroes6/queen_solid';
 import type { V3 } from '../../src/art/heroes6/queen_solid';
@@ -47,6 +48,8 @@ export const HERO: FirstHero = {
     roll: list('roll'), struck_f: list('struck_f'), struck_b: list('struck_b'), fall: list('fall'), glide: list('glide'),
     // (chosen on her card she shows the third sweep, once)
     card_ready: { n: MOVES.tap3.frames, fps: 30, one: 'frontL', shot: (side, i) => { const f = frame('tap3', slow('tap3', i), side); return shot(f.drawn.px.d, CANVAS, f.drawn.part); } },
+    // (the raw light where one of her dead goes off, two ways)
+    burst1: { n: 11, fps: 30, one: 'front', shot: (_, i) => shot(burst(i, 0), BURST) }, burst2: { n: 11, fps: 30, one: 'front', shot: (_, i) => shot(burst(i, 1), BURST) },
     flying: { n: ROUND, fps: 30, one: 'front', shot: (_, i) => shot(flying(i), FLY) }, raven: { n: BEATS, fps: 20, shot: (side, i) => shot(raven(i, side), BIRD) },
   },
 };

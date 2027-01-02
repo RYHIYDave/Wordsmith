@@ -200,6 +200,11 @@ func told(e: Dictionary, fx) -> void:
 				play(_dead_set(), "dead_crumble", p, 0, {"stands": true})
 				if e["t"] == "ncClimb":
 					play(Sets.get_set("necromancer_anew_wheel"), ["bone_long", "bone_rib", "bone_splinter"].pick_random(), kit.h.world, 0, {"up": 60.0})
+			"ncBurst" when _raven():
+				# (drawn new: his bones, and raw light where he goes off: first/necromancer.gd)
+				play(_dead_set(), "dead_crumble", p, 0, {"stands": true})
+				kit.h.first.goes_off(p, float(e.get("r", 1.6)))
+				fx.spray(p.x, p.y, 10, PackedColorArray([BONE[0], BONE[1], BONE[2]]), 3.0, 80.0, 8.0)
 			"ncBurst":
 				play(_dead_set(), "dead_burst", p, side_of(kit.h.face), {"stands": true})
 				fx.spray(p.x, p.y, 10, PackedColorArray([BONE[0], BONE[1], BONE[2]]), 3.0, 80.0, 8.0)

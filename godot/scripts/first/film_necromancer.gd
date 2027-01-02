@@ -101,7 +101,7 @@ func _sends(at: Vector2, secs: float) -> void:
 
 func _three(small: Array, _large: String, room_: Vector2, _taps: int, black: ColorRect, f0: int) -> void:
 	room = room_
-	near = 3.0
+	near = 2.5
 	if M._arg("near") != "":
 		near = float(M._arg("near"))
 	_begin()
@@ -157,15 +157,16 @@ func _three(small: Array, _large: String, room_: Vector2, _taps: int, black: Col
 		await _stabs(1, right, 0.1)
 		await _go(1.2)
 		said.call("boneburst")
+		var up_left := _w(-1, -0.35)
 		for a in [-0.6, 0.5]:
-			_put(s, right, 3.0, a, 0.9)
-		await _sends(h.world + right * 3.0, 1.35)
-		_cut(room)
+			_put(s, up_left, 2.9, a, 0.9)
+		await _sends(h.world + up_left * 2.9, 1.35)
+		_cut(room + _w(1, 0.0) * 1.6)
 		said.call("harvest")
 		for a in [-1.0, 0.0, 1.0]:
-			_put(s, left, 2.9 + 0.3 * absf(a), a * 1.0, 0.9, 0.2)
+			_put(s, left, 2.7 + 0.3 * absf(a), a * 1.0, 0.9, 0.2)
 		h._turn(left)
-		await _storms(left, 1.5, 1.7)
+		await _storms(left, 0.75, 1.7)
 	# --- THE CROWD
 	_cut(room)
 	h._turn(right)
@@ -175,10 +176,10 @@ func _three(small: Array, _large: String, room_: Vector2, _taps: int, black: Col
 	_crowd(s, 14, 2.3, 4.0, 0.9, 1.4)
 	await _hunts(2.8)
 	_crowd(s, 10, 2.4, 4.0, 0.9, 1.5)
-	await _sends(h.world + left * 2.8, 1.1)
+	await _sends(h.world + _w(-1, -0.3) * 2.6, 1.1)
 	await _hunts(1.6)
 	said.call("harvest in it")
-	await _storms(right, 1.1, 1.5)
+	await _storms(_w(1, -0.3), 0.6, 1.5)
 	await _go(0.5, left)
 	await _go(0.9)
 	said.call("end")
