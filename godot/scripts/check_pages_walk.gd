@@ -38,7 +38,7 @@ func run(main, hero, d: String) -> void:
 			t.page = "menu"
 			t.open_lexicon()
 			await _snap("lexicon")
-			t.lex_open = false
+			M.get_node("DailyPanel").get_child(0).close()
 			if M.Daily.open_to(M):
 				preload("res://scripts/daily/daily_panel.gd").open(M, M.Daily.shown())
 				await _snap("daily")

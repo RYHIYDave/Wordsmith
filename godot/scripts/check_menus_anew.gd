@@ -654,22 +654,24 @@ func _title() -> void:
 			k[q] = true
 	L.lexicon["frost"] = 2
 	await tap(item.call("lexicon"))
-	_line(ts.lex_open, "LEXICON tapped")
-	var LL: Dictionary = ts._lex_layout()
+	var bk = M.get_node_or_null("DailyPanel")
+	_line(bk != null, "LEXICON tapped")
+	bk = bk.get_child(0)
+	var LL: Dictionary = bk._lex_layout()
 	for c in LL["cells"]:
 		if c[1] == "frost":
 			await tap(c[0].get_center() * 2.0)
-	_line(ts._lex_layout()["open"] == "frost", "FROST tapped: its page")
+	_line(bk._lex_layout()["open"] == "frost", "FROST tapped: its page")
 	await _shot("t_lexicon")
 	for i in [1, 2, 3]:
-		await tap(ts._lex_layout()["sides"][i][0].get_center() * 2.0)
+		await tap(bk._lex_layout()["sides"][i][0].get_center() * 2.0)
 		await _shot("t_lexicon_%d" % i)
-	_line(ts.Pages.lex_side == "dungeon", "its four texts tapped one after the other")
-	await tap(ts._lex_layout()["tabs"][1].get_center() * 2.0)
+	_line(bk.Pages.lex_side == "dungeon", "its four texts tapped one after the other")
+	await tap(bk._lex_layout()["tabs"][1].get_center() * 2.0)
 	await _shot("t_lexicon_tab")
-	_line(ts.lx_tab == 1, "the second page tapped")
-	await tap(ts._lex_layout()["close"].get_center() * 2.0)
-	_line(not ts.lex_open, "CLOSE tapped")
+	_line(bk.lx_tab == 1, "the second page tapped")
+	await tap(bk._hits.filter(func(q): return q[1] == "close")[0][0].get_center() * 2.0)
+	_line(not M.has_node("DailyPanel"), "CLOSE tapped")
 	M._title_down()
 	M.get_tree().paused = false
 	await _wait(0.2)

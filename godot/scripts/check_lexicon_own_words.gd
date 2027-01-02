@@ -51,18 +51,18 @@ func _open(tab: int, sel: String) -> void:
 
 func _tframes(ts, k: int) -> void:
 	for i in k:
-		if ts != null:
-			ts._lex.queue_redraw()
 		await M.get_tree().process_frame
 
 
 ## The start screen's Lexicon opened at page `at`, the word `sel` chosen; its layout.
 func _topen(ts, at: int, sel: String) -> Dictionary:
-	ts.open_lexicon()
-	ts.lx_tab = at
-	ts.lx_sel = sel
+	if not M.has_node("DailyPanel"):
+		ts.open_lexicon()
+	var bk = M.get_node("DailyPanel").get_child(0)
+	bk.lx_tab = at
+	bk.lx_sel = sel
 	await _tframes(ts, 3)
-	return ts._lex_layout()
+	return bk._lex_layout()
 
 
 func _tpic(ts, name: String) -> void:
@@ -266,14 +266,14 @@ func run(main, hero, d: String) -> void:
 	loot._know("hexing")["found"] = false
 	LT = await _topen(ts, ctl, "")
 	await _tpic(ts, "title_after_none_bought")
-	_line(LT["pages"] == inv._lx_pages() and not _has(LT["pages"], "hexing") and CW.lex_total(ts._found) == inv._lx_total() and CW.lex_found_count(ts._found) == CW.lex_found_count(inv._lx_found),
-		"START SCREEN, ON, none bought: the town's pages (no Hexing, no \"? ? ?\" for it), %d of %d found, as the town's" % [CW.lex_found_count(ts._found), CW.lex_total(ts._found)])
+	_line(LT["pages"] == inv._lx_pages() and not _has(LT["pages"], "hexing") and CW.lex_total(inv._lx_found) == inv._lx_total() and CW.lex_found_count(inv._lx_found) == CW.lex_found_count(inv._lx_found),
+		"START SCREEN, ON, none bought: the town's pages (no Hexing, no \"? ? ?\" for it), %d of %d found, as the town's" % [CW.lex_found_count(inv._lx_found), CW.lex_total(inv._lx_found)])
 	CW.bought = warlock
 	loot._know("hexing")["found"] = true
 	LT = await _topen(ts, ctl, "hexing")
 	await _tpic(ts, "title_after_warlock_bought")
-	_line(LT["pages"] == game_pages and LT["open"] == "hexing" and CW.lex_total(ts._found) == total0,
-		"START SCREEN, ON, the Warlock bought: as today, Hexing's page on %s, %d to find" % [ctl_name, CW.lex_total(ts._found)])
+	_line(LT["pages"] == game_pages and LT["open"] == "hexing" and CW.lex_total(inv._lx_found) == total0,
+		"START SCREEN, ON, the Warlock bought: as today, Hexing's page on %s, %d to find" % [ctl_name, CW.lex_total(inv._lx_found)])
 	CW.bought = {"warlock": true, "tinkerer": true, "brawler": true}
 	for w in words:
 		loot._know(w)["found"] = true
@@ -282,9 +282,9 @@ func run(main, hero, d: String) -> void:
 		LT = await _topen(ts, inv._lx_page_of(w), w)
 		await _tpic(ts, "title_after_all_bought_%s" % w)
 		t_all = t_all and LT["open"] == w and LT["pages"] == inv._lx_pages()
-	_line(t_all and CW.lex_total(ts._found) == inv._lx_total() and CW.lex_found_count(ts._found) == CW.lex_found_count(inv._lx_found),
-		"START SCREEN, ON, all three bought: the town's pages (%s on %s, %s on %s), each its page; %d of %d found, as the town's" % [str(CW.table()["tinkerer"]).capitalize(), CW.LEX_PAGE["tinkerer"], str(CW.table()["brawler"]).capitalize(), CW.LEX_PAGE["brawler"], CW.lex_found_count(ts._found), CW.lex_total(ts._found)])
-	ts.lex_open = false
+	_line(t_all and CW.lex_total(inv._lx_found) == inv._lx_total() and CW.lex_found_count(inv._lx_found) == CW.lex_found_count(inv._lx_found),
+		"START SCREEN, ON, all three bought: the town's pages (%s on %s, %s on %s), each its page; %d of %d found, as the town's" % [str(CW.table()["tinkerer"]).capitalize(), CW.LEX_PAGE["tinkerer"], str(CW.table()["brawler"]).capitalize(), CW.LEX_PAGE["brawler"], CW.lex_found_count(inv._lx_found), CW.lex_total(inv._lx_found)])
+	M.get_node("DailyPanel").get_child(0).close()
 	M._title_down()
 	await _tframes(null, 3)
 

@@ -768,7 +768,7 @@ func _hold_step(n: int) -> String:
 
 ## (a stronghold's guards alive)
 func _guards_of(q: Dictionary) -> Array:
-	var ids: Array = q["guardIds"].map(func(x): return int(x))
+	var ids: Array = q.get("guardIds", []).map(func(x): return int(x))
 	var out: Array = []
 	for m in main._monsters.list:
 		if is_instance_valid(m) and not m.dead and ids.has(int(m.pack_id)):
@@ -1455,12 +1455,12 @@ class _Marks extends Node2D:
 				at.append(Iso.to_screen(w.x, w.y) / 2.0 - Vector2(0, WAY_MARK_LIFT))
 		# (THE CHAINED FOE MADE PLAIN: over each chained foe he has seen, while his chains hold, over his CHAINED slip: chained_rare.gd)
 		if not main.is_home(main.place) and main.get("chained_rares") != null and preload("res://scripts/chained_rare.gd").signs():
-			for cr in main.chained_rares:
-				if is_instance_valid(cr) and cr.held() and cr.told:
-					var m = cr.m
-					var head: float = m._head() + m._lift / 2.0
-					var stack := 15.0 + 13.0 + 11.0 + 6.0 if not m.carries.is_empty() else 30.0
-					at.append(m.position / 2.0 - Vector2(0, head + stack))
+			var CR := preload("res://scripts/chained_rare.gd")
+			CR.labels(main)
+			for m in CR.marks:
+				# (a floor laid anew within the same frame: its foes are gone)
+				if is_instance_valid(m):
+					at.append(m.position / 2.0 + Vector2(0, CR.marks[m]))
 		# (THE QUESTS, ONE FLOOR EACH: over each beast of the ward-stone's hunt, and the Queen, her feather asked for, once seen)
 		for m in q.marked():
 			at.append(m.position / 2.0 - Vector2(0, m._head() + m._lift / 2.0 + (45.0 if not m.carries.is_empty() else 30.0)))

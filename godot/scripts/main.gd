@@ -238,6 +238,8 @@ const OneRun := preload("res://scripts/one_run.gd")
 ## (THE PORTAL RUN, behind its switch PORTAL_RUN, off: which place a level is, how strong: portal_run.gd; `portal` the hero's own of it)
 const PortalRun := preload("res://scripts/portal_run.gd")
 const Ahead := preload("res://scripts/portal_ahead.gd")
+## (WARPS: some floors get a rule of their own: warps.gd)
+const Warps := preload("res://scripts/warps.gd")
 var portal := {}
 ## (THE HORDE, the floor's crowds, behind its switch HORDES, off: horde.gd)
 const Horde := preload("res://scripts/horde.gd")
@@ -1420,6 +1422,7 @@ func _ready() -> void:
 	# (THE BOSS FOUGHT AGAIN, BOSS_RETRY: `--bossretry=1` for its check and film, `=0` off)
 	# (THE PORTAL RUN: `--portalrun=1` turns it on, and RUN with it: portal_run.gd)
 	PortalRun.begin(self)
+	Warps.begin(self)
 	# (its portal is the painted wheel, and that stands only in the towns painted anew: both on with it; `--townanew=0`, `--portal=0` without)
 	if PortalRun.on():
 		TownAnew.TOWN_ANEW = true
@@ -2160,7 +2163,7 @@ func _ready() -> void:
 	if first == "":
 		first = "floor2" if _arg("only") in ["floor2", "cellrow", "climber", "climbers", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["testpage", "release", "releaseround", "testers", "town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "titlealive", "saveeach_live", "brawlersave_live", "nowords", "meldfloor3", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "lasthall", "allplaces", "lightdeep", "picked", "wsintro", "fanfare", "packs", "finalmusic", "memfloors", "bigpics", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "smithlessons", "stonequest", "handlesson", "burntut", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown", "citytown", "citystair", "citymore"] else "town"
 	# (THE SAVED GAME: the Lexicon and the stash, and the run in progress, read back; he comes back in his town: game.ts restore)
-	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only").begins_with("daily") or _arg("only") in ["save_write", "save_read", "onefloor_read", "fall_live", "title_live", "saveeach_live", "brawlersave_live", "nowords", "meldfloor3", "stairsrule", "death610", "bossretry_live", "onelife_live", "onerun", "portalsave", "onerunfilm", "runsaves", "saveover", "pageswalk", "threeweapons", "runfilm", "playjoin", "playfilm", "testpage", "releaseround", "recordstone_live"]
+	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only").begins_with("daily") or _arg("only") in ["save_write", "save_read", "onefloor_read", "fall_live", "title_live", "saveeach_live", "brawlersave_live", "nowords", "meldfloor3", "stairsrule", "death610", "bossretry_live", "onelife_live", "onerun", "portalsave", "onerunfilm", "runsaves", "saveover", "pageswalk", "threeweapons", "runfilm", "playjoin", "playfilm", "testpage", "releaseround", "recordstone_live", "lexmelds_live"]
 	var fresh := new_hero.duplicate()
 	new_hero = {}
 	var carried := carry_on
@@ -2205,6 +2208,9 @@ func _ready() -> void:
 			Save.restore_meta(self, file["meta"])
 		if not (file.get("meta") is Dictionary and file["meta"].get("deepest") is Dictionary):
 			Save.fill_deepest(self, [file.get("run")] + Save.others.values())
+		# (THE MELDS EVER MADE: a save from before the list, filled once: lexicon_melds.gd)
+		if not (file.get("meta") is Dictionary and file["meta"].get("meldsMade") is Array):
+			preload("res://scripts/lexicon_melds.gd").fill(loot, [file.get("run")] + Save.others.values())
 		if file.get("run") is Dictionary and fresh.is_empty():
 			Save.restore_run(self, file["run"])
 			_restored = file["run"]
@@ -2334,7 +2340,7 @@ func _ready() -> void:
 	elif carried != "" and not _restored.is_empty():
 		# (A SAVE EACH: another hero carried on from his card: in his town as CONTINUE leaves him, the start screen not raised again)
 		_resume()
-	elif saving and _arg("cls") == "" and (_arg("only").begins_with("daily") or _arg("only") in ["", "title_live", "saveeach_live", "brawlersave_live", "nowords", "meldfloor3", "onerun", "portalsave", "onerunfilm", "runsaves", "saveover", "pageswalk", "threeweapons", "runfilm", "playjoin", "playfilm", "testpage", "releaseround", "recordstone_live"] + (["onelife_live"] if load("res://scripts/check_one_life.gd").stage > 0 else [])) and wake_note == "" and not woke:
+	elif saving and _arg("cls") == "" and (_arg("only").begins_with("daily") or _arg("only") in ["", "title_live", "saveeach_live", "brawlersave_live", "nowords", "meldfloor3", "onerun", "portalsave", "onerunfilm", "runsaves", "saveover", "pageswalk", "threeweapons", "runfilm", "playjoin", "playfilm", "testpage", "releaseround", "recordstone_live", "lexmelds_live"] + (["onelife_live"] if load("res://scripts/check_one_life.gd").stage > 0 else [])) and wake_note == "" and not woke:
 		# (THE HANNAR MANOR GAMES SPLASH first, as the game begins for him: splash.gd; not in the checks' runs)
 		if OneLife.to_cards:
 			# (ONE LIFE: from a lost hero straight to the hero cards, for the next)
@@ -2993,6 +2999,7 @@ var lake = null
 
 
 func _build(where: String, arrive: String) -> void:
+	Warps.enter(self, where)
 	# (the first word still on its way out of the ring's light: his before the town goes)
 	if town != null and is_instance_valid(town):
 		town.word_now()
@@ -3405,6 +3412,7 @@ func _build(where: String, arrive: String) -> void:
 		if in_endless and where != "final":
 			royal_packs(mdata)
 		await Ahead.breath("the packs grown")
+		Warps.dealt(self, mdata)
 		# (THE RIM'S DOOR: what each monster carries tilted toward the runes burned in, as every rune that drops there is: loot.gd
 		# tilt_word)
 		# (THE RARE RUNES: what may not drop here carried by none, another in its place: loot.gd drop_ok)
@@ -3435,12 +3443,18 @@ func _build(where: String, arrive: String) -> void:
 				preload("res://scripts/foe_runes.gd").early(loot, mdata.get("monsters", []), vrng)
 		# (WHO LIVES ON WHICH FLOOR: whoever is not of this one's row gives his place to one who is: who_lives.gd)
 		WhoLives.settle(mdata, files_of(where), visit_seed)
+		if Warps.here == "oneword":
+			Warps.Lay.one_word(self, mdata, Warps.word)
+		Warps.settled(self, mdata, files_of(where))
 		await monsters.load_floor(dir + "/monsters.json", MONSTER_DIR, mdata, held)
+		if Warps.here == "oneword":
+			Warps.Lay.plain_one(monsters, mdata)
 		await Ahead.breath("the monsters")
 		# (HORDES: the floor's crowds laid out along the way, their share taken from its packs: horde.gd)
 		loot.thin = 1.0
 		if Horde.HORDES and where.begins_with("floor"):
 			await Horde.lay(self, monsters, map, visit_seed)
+		Warps.laid(self, monsters, mdata)
 		_chained_mdata = mdata
 		floor_mdata = mdata
 		await Ahead.breath("the crowds")
@@ -3468,6 +3482,11 @@ func _build(where: String, arrive: String) -> void:
 			# (THE DOOR WORDS: Toll burned in, the Bells for sure: door_words.gd)
 			if bells_seed >= 0 or DoorWords.burned(self, "toll") > 0 or br.randi_range(1, BellsAny.LEVEL) == 1:
 				monsters.bells = BellsAny.make(self, mdata, br, DoorWords.burned(self, "toll") > 0)
+		if Warps.here == "toll":
+			var TD: Dictionary = Warps.Lay.toll(self, monsters, mdata)
+			if not TD.is_empty():
+				monsters.bells = TD
+		await Ahead.breath("the warp's bells")
 		# (THE BOTTOM OF THE SHAFT: its arena's rules, its round, its way back up: final_arena.gd)
 		arena = null
 		if where == "final":
@@ -3760,10 +3779,18 @@ func _build(where: String, arrive: String) -> void:
 			else:
 				cr.queue_free()
 		chained_rare = chained_rares[0] if not chained_rares.is_empty() else null
+	# (THE WARP CHAINS: the floor's own rares and champions: warps.gd)
+	if Warps.here == "chains":
+		Warps.chain_all(self)
 	# (THE RIFT, behind rift.gd RIFT, off: one visit in three from floor 2 on, after the other encounters, clear of them: rift_play.gd)
 	await Ahead.breath("the chained")
 	rift = null
-	if not is_home(where) and Rift.RIFT and RiftPlay.wanted(self, where, visit_seed):
+	if Warps.here == "tears":
+		var ts := Warps.Lay.Tears.new()
+		ts.main = self
+		_place.add_child(ts)
+		await ts.lay(_chained_mdata)
+	elif not is_home(where) and Rift.RIFT and RiftPlay.wanted(self, where, visit_seed):
 		var rp := RiftPlay.new()
 		rp.main = self
 		rp.map = map

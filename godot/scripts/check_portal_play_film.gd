@@ -352,6 +352,7 @@ func _through_it(name: String) -> void:
 	await _to(Vector2(P.at.x - 0.1, P.at.y + (2.7 if h.world.y > P.at.y + 4.0 else 1.9)), 0.3, 12.0)
 	h._turn(Vector2(0, -1))
 	_mark("wheel_" + name)
+	preload("res://scripts/check_warp_hand.gd").plain(M)
 	await _go(14.0, func() -> bool: return not M.is_home(M.place))
 	_mark(name)
 

@@ -241,6 +241,7 @@ func _process(dt: float) -> void:
 	var an := altar_near()
 	if an >= 0:
 		prompt = ["E: Burn runes to open the door", an]
+		main.Warps.met(main, "holds")
 		if Input.is_action_just_pressed("interact") and not main._inv.visible:
 			main._inv.open_altar(an, self)
 	var h: Vector2 = hero.world

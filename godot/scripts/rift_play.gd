@@ -136,6 +136,9 @@ static var sure := false
 static var at_for := Vector2.INF
 static var hold_for := HOLD
 static var place_for := ""
+## (THE WARP OF MANY TEARS, warps_lay.gd: where this one is; what more it keeps off)
+var at_given := Vector2.INF
+var keep_more: Array = []
 static var pull_for := 0.0
 static var chief_pull_for := CHIEF_PULL
 static var word_for := -1
@@ -222,7 +225,7 @@ func lay(mdata: Dictionary, seed: int) -> bool:
 		return false
 	place = place_for if place_for != "" else can[_rng.randi_range(0, can.size() - 1)]
 	P = PLACES[place]
-	var got = at_for if at_for != Vector2.INF else await preload("res://scripts/portal_ahead.gd").aside(_spot.bind(mdata))
+	var got = at_given if at_given != Vector2.INF else at_for if at_for != Vector2.INF else await preload("res://scripts/portal_ahead.gd").aside(_spot.bind(mdata))
 	if got == null:
 		return false
 	at = got
@@ -325,7 +328,7 @@ func _spot(mdata: Dictionary):
 
 ## What it keeps off: [where, how far].
 func _keep_off(mdata: Dictionary) -> Array:
-	var K: Array = [[map.start, 17.0]]
+	var K: Array = [[map.start, 17.0]] + keep_more
 	for o in mdata.get("monsters", []):
 		if bool(o.get("boss", false)) or bool(o.get("champion", false)):
 			K.append([Vector2(float(o["x"]), float(o["y"])), 18.0])
@@ -526,6 +529,7 @@ func _shimmer() -> void:
 		pics = null
 	if d < 9.0 and not loot.rift_told:
 		loot.rift_told = true
+		main.Warps.met(main, "tears")
 		_say(P["line"])
 	rip.stir = clampf((6.0 - d) / 4.5, 0.0, 1.0)
 	var set_off: bool = d < TOUCH

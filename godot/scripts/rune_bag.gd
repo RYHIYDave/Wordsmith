@@ -1125,6 +1125,8 @@ func release(at: Vector2) -> void:
 			inv._press("lex", null)
 		"done":
 			inv._press("close", null)
+		"lexicon":
+			load("res://scripts/lexicon_book.gd").open(inv.main, "words" if group != "MELDS" else "melds")
 		"unmade":
 			made = []
 			reset()

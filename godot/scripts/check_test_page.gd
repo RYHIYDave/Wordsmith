@@ -468,6 +468,7 @@ func _finger_on() -> void:
 	h._place()
 	await _go(1.0)
 	await _tap(M.town.way_out.on_screen().get_center())
+	preload("res://scripts/check_warp_hand.gd").plain(M)
 	var there: bool = await _go(40.0, func() -> bool: return not M.is_home(M.place) and not M._going and h.scene_pace == 0.0 and not (M.ahead != null and M.ahead.going))
 	if not _line(there, "the portal touched: %s, %s" % [M.place, M._hud.floor_card.get("name")]):
 		return

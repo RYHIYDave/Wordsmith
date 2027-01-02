@@ -1228,6 +1228,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_pc_fixes.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	if _arg("only") == "warps":
+		await load("res://scripts/check_warps.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "strongdoor":
 		await load("res://scripts/check_strong_door.gd").new().run(self, hero, dir)
 		get_tree().quit()
@@ -2845,6 +2849,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE LEXICON'S OWN WORDS: check_lexicon_own_words.gd; class_words.gd LEXICON_OWN_WORDS, thrown in the check)
 	if _arg("only") == "lexiconownwords":
 		await load("res://scripts/check_lexicon_own_words.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE LEXICON'S MELDS, lexicon_book.gd: check_lexicon_melds.gd)
+	if _arg("only") in ["lexmelds", "lexmelds_live"]:
+		await load("res://scripts/check_lexicon_melds.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE LEXICON IN THE STASH: check_lexicon_stash.gd)

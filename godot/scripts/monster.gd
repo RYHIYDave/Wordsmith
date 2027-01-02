@@ -85,6 +85,7 @@ const ChainAnew := preload("res://scripts/chained_anew.gd")
 ## (THE CHAINED FOE MADE PLAIN: his slip's lettering, and the iron line under it)
 const CHAIN_TEXT := Color("#f2eee6")
 const CHAIN_EDGE := Color("#9a98a8")
+const WARP_EDGE := Color("#ffd24a")
 const Stoker := preload("res://scripts/stoker.gd")
 const StokerAnew := preload("res://scripts/stoker_anew.gd")
 const Fleshmancer := preload("res://scripts/fleshmancer.gd")
@@ -195,6 +196,7 @@ static func rules_of(k: String):
 
 ## (floors 6 to 8's: the chanter's ward over the cult near it, the jostle of those up in the air or under the lip: act1.gd)
 const Act1 := preload("res://scripts/act1/act1.gd")
+const Warps := preload("res://scripts/warps.gd")
 
 const AGGRO := 9.0
 const WAKE_PACK := 14.0
@@ -573,6 +575,9 @@ var say_beside := 44.0
 var _say_kept := {}
 ## (FLOOR 6 LONGER, THE CARVERS' FLOOR: "loose" or "held" for a half-cut golem (held: stuck in the wall, no pace, till torn free),
 ## "foreman" for the foreman, "bed" for the rubblings at the cutting bed's foot: act1/quarry_carvers.gd; "" elsewhere)
+## (WARPS: how it goes about on a floor of RUNAWAYS, BOUNTY or FEUD, warps_folk.gd; another enemy gave it its last blow)
+var warped_by = null
+var by_foe := false
 var carvers := ""
 ## (who_lives.gd: the kind whose place he has, and that one's size: his own strength is that one's)
 var stood := ""
@@ -952,6 +957,12 @@ func step(dt: float, hero) -> void:
 		return
 	# (SMOKE FAIR: how long it has been lost to his smoke, the breather's clock: lost_way)
 	cw_lost_t = cw_lost_t + dt if cw_lost else 0.0
+	# (A WARP'S OWN, warps_folk.gd: one that runs, one that fights another enemy; what the hero does comes first: his smoke that turns it, his decoy)
+	if warped_by != null and state != "sleep" and state != "rise" and hero != null and not Warps.Folk.his_first(self, hero) and warped_by.step(self, dt, hero):
+		_place()
+		_show()
+		_redraw()
+		return
 	# (the Headsman, awake: his own prowl and acts)
 	if h2 != null and state != "sleep" and state != "rise":
 		h2.step(self, dt, hero)
@@ -3133,7 +3144,7 @@ func _die() -> void:
 		mgr.boss_at = world
 	# (FLOORS 6 TO 10'S WORDS, game.ts kill: what the words of the move that killed it add, the hero's; and VOLATILE, on it, it
 	# goes off after a short warning, of its element and none of its words (a minion, of its leader's Volatile, at half))
-	if mgr.hero != null and is_instance_valid(mgr.hero) and mgr.hero.has_method("killed"):
+	if mgr.hero != null and is_instance_valid(mgr.hero) and mgr.hero.has_method("killed") and not by_foe:
 		mgr.hero.killed(self)
 		# (and his word on a big kill: game.ts quip, speech.gd)
 		if mgr.main != null and mgr.main._speech != null:
@@ -3773,7 +3784,7 @@ func _shows_over() -> bool:
 	# (nothing of one hidden, as an inkling going about as a pool of ink is, not its bar nor its name: render.ts `hidden`)
 	if dead or not seen or not _sprite.visible or boss and carries.is_empty() or state == "rise":
 		return false
-	return bar_up() or named() or altar_named() or ((elite or boss) and not carries.is_empty()) or _crest()
+	return bar_up() or named() or altar_named() or (warped_by != null and warped_by.slip != "") or ((elite or boss) and not carries.is_empty()) or _crest()
 
 
 ## THE CRESTS THAT READ (the places helper's find, floors 17 to 19, 14 Dec 2026): every one of a touched pack wore its royal's
@@ -3820,7 +3831,7 @@ func _draw_over(c: CanvasItem) -> void:
 		if bare_of:
 			c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 			return
-		if named() and (rarity != "blue" or mgr.speaks.get(pack_id) == self) and _writes():
+		if named() and _speaks() and _writes():
 			var hue := FR4
 			if rarity == "blue":
 				hue = BLUE_NAME
@@ -3841,14 +3852,22 @@ func _draw_over(c: CanvasItem) -> void:
 		PF.draw(c, title, 0.0, y - (8.0 if bar_up() else 4.0) - _alift, Looks.WORD.get(altar_word, FR4), {"align": "center", "font": "small", "shadow": INK})
 	# (THE CHAINED FOE MADE PLAIN: while his chains hold, a slip over all the rest, how he is freed (his pick of the words, 29 Nov 2026:
 	# “TAP TO FREE”; on keys or a pad, E or B): chained_rare.gd)
-	if chained == 1 and ChainedRare.signs():
-		var label := "TAP TO FREE" if mgr.main != null and mgr.main._touch != null and mgr.main._touch.on else ("B TO FREE" if mgr.main != null and mgr.main.pad_live else "E TO FREE")
+	# (over the one nearest to him alone, clear of every name and rune: chained_rare.gd labels)
+	if chained == 1 and ChainedRare.signs() and mgr.main != null and ChainedRare.labelled(mgr.main) == self:
+		var label: String = ChainedRare.label(mgr.main)
 		var lw := PF.width(label, "small")
-		var ly := roundf(-_head() - 15.0 - lift) - 13.0 - 11.0 if not carries.is_empty() else y - 19.0
+		var ly: float = ChainedRare.slip_y
 		c.draw_rect(Rect2(-floorf(lw / 2.0) - 3.0, ly - 2.0, lw + 6.0, 9.0), INK)
 		c.draw_rect(Rect2(-floorf(lw / 2.0) - 3.0, ly + 7.0, lw + 6.0, 1.0), CHAIN_EDGE)
 		PF.draw(c, label, 0.0, ly, CHAIN_TEXT, {"align": "center", "font": "small"})
-	if (elite or boss) and not carries.is_empty() and mgr.loot != null and mgr.loot.sheet != null and not _badges_hidden():
+	# (THE WARPS RUNAWAYS AND BOUNTY: a slip of the same kind, who it is: warps_folk.gd)
+	if warped_by != null and warped_by.slip != "":
+		var sw := PF.width(warped_by.slip, "small")
+		var sy := roundf(-_head() - 15.0 - lift) - 24.0 if (elite or boss) and not carries.is_empty() else y - (19.0 if named() else 11.0)
+		c.draw_rect(Rect2(-floorf(sw / 2.0) - 3.0, sy - 2.0, sw + 6.0, 9.0), INK)
+		c.draw_rect(Rect2(-floorf(sw / 2.0) - 3.0, sy + 7.0, sw + 6.0, 1.0), WARP_EDGE)
+		PF.draw(c, warped_by.slip, 0.0, sy, CHAIN_TEXT, {"align": "center", "font": "small"})
+	if (elite or boss) and not carries.is_empty() and mgr.loot != null and mgr.loot.sheet != null and not _badges_hidden() and Warps.leads(self):
 		var top := roundf(-_head() - (6.0 if boss else 15.0) - lift) - _room_lift()
 		var bob := roundf(sin(Time.get_ticks_msec() / 1000.0 * 3.0 + id) * 1.5)
 		# (only the words that have their rune stones here, which are all that its death leaves here (loot.gd _word): a word of the
@@ -3975,7 +3994,19 @@ func name_shown() -> bool:
 
 ## (over a crowd: whether its name, lifted clear of the others, is written: not under what stands on the glass)
 func _writes() -> bool:
+	# (a pack of Chained Foes: the leader's name waits while what is said at the left, 4 seconds, lies where it would stand)
+	if Warps.packed(self) and mgr.main != null and mgr.main._hud != null:
+		var box := name_view_box().grow(4.0)
+		if mgr.main._hud.written.any(func(r): return box.intersects(r)):
+			return false
 	return not CrowdWords.on() or (CrowdWords.shows(self) and not CrowdWords.hidden(self, name_view_box()))
+
+
+## Whether the name its kind or rank has is written over it: of a blue pack's, over the first in sight; of a pack of Chained Foes (the warp CHAINS), over its leader alone.
+func _speaks() -> bool:
+	if Warps.packed(self):
+		return Warps.leads(self)
+	return rarity != "blue" or mgr.speaks.get(pack_id) == self
 
 
 ## Whether it has a name to be shown.
@@ -3984,7 +4015,7 @@ func has_name() -> bool:
 	if not elite and not boss and mgr != null and mgr.hero != null and is_instance_valid(mgr.hero) and mgr.hero.cls == "demon" and mgr.hero.kit != null \
 			and mgr.hero.kit.names_down():
 		return false
-	return _shows_over() and not boss and (named() and (rarity != "blue" or mgr.speaks.get(pack_id) == self) or altar_named())
+	return _shows_over() and not boss and (named() and _speaks() or altar_named())
 
 
 ## Its name's box (the letters and their shadow), game pixels from the floor point under it, `lift` higher than its place.
@@ -4062,7 +4093,7 @@ func _room_box(lift: float) -> Rect2:
 
 ## (NAMES_ROOM) The rune of the word it carries, game pixels from its floor point, `lift` over its place (_draw_over); none if none.
 func _rune_box(lift: float) -> Rect2:
-	if not (elite or boss) or carries.is_empty() or mgr.loot == null or mgr.loot.sheet == null:
+	if not (elite or boss) or carries.is_empty() or mgr.loot == null or mgr.loot.sheet == null or not Warps.leads(self):
 		return Rect2()
 	var n := carries.filter(func(w): return mgr.loot.pics.has("word:" + str(w))).size()
 	if n == 0:

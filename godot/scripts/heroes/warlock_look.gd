@@ -269,9 +269,7 @@ func draw_air(c: CanvasItem) -> void:
 			var y := roundf(_gy(m.world.x, m.world.y))
 			if m.curse_t > 0.0:
 				_piece(c, "smolder:%d" % (floori((_t + m.id * 0.37) / BURN_LOOP * 16.0) % 16), x, y)
-			# (his cyan hellfire is his by design: his word, 23 Nov 2026, “the warlock cyan fire is by design”)
-			if m.hell_t > 0.0:
-				_piece(c, "burn:%d" % (floori((_t + m.id * 0.53) / BURN_LOOP * 16.0) % 16), x, y)
+			# (what burns with his hellfire, cyan by design, his word, 23 Nov 2026, “the warlock cyan fire is by design”: burn_marks.gd)
 	# the chains of black smoke, whipping out and slack, snapped taut as he hauls back, burning away to smoke
 	for ch in chains:
 		var hx := _gx(ch["x"], ch["y"])

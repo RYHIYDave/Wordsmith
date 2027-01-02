@@ -785,7 +785,7 @@ func _said(y: float, W: float) -> void:
 		var a := clampf(float(m["life"]) - float(m["t"]), 0.0, 1.0)
 		if a <= 0.0:
 			continue
-		for ln in S.wrap(str(m["text"]) + ("  x%d" % many if many > 1 else ""), minf(S.u(480.0), H.size.x * 0.36), S.LINE):
+		for ln in S.wrap(str(m["text"]) + ("  x%d" % many if many > 1 else ""), minf(S.u(480.0), H.size.x * 0.36) * (1.4 if m.get("wide", false) else 1.0), S.LINE):
 			if y > room:
 				return
 			S.text(H._ci, Vector2(left(), y), ln, Color(m["color"], a), S.LINE, "l", true)
@@ -1019,7 +1019,7 @@ func _floor_card() -> void:
 	var y := roundf(H.size.y * float(fc.get("at", 0.2))) + roundf((1.0 - (1.0 - pow(1.0 - clampf(t / 0.5, 0.0, 1.0), 2.0))) * 8.0)
 	S.text(ci, Vector2(mid, y), name, Color("#ece8ff", a), n, "c", true)
 	y += 7.0 * n + 12.0
-	for q in [[str(fc["level"]).to_upper(), S.DIM], [str(fc.get("hero", "")).to_upper(), S.DIM], [str(fc.get("warn", "")).to_upper(), S.BAD], [str(fc.get("aim", "")).to_upper(), S.BAD]]:
+	for q in [[str(fc["level"]).to_upper(), S.DIM], [str(fc.get("hero", "")).to_upper(), S.DIM], [str(fc.get("warn", "")).to_upper(), S.BAD], [str(fc.get("aim", "")).to_upper(), S.BAD]] + S.wrap_even(str(fc.get("warp", "")).to_upper(), H.size.x - 360.0, S.LINE).map(func(l): return [l, S.CYAN]):
 		if q[0] == "":
 			continue
 		var w := S.width(q[0]) + 22.0

@@ -32,8 +32,6 @@ var _rips: Array = []
 var _strain := 0.0
 var _strain_for := 0.0
 var _flare := 0.0
-## (how much hotter each burns for how few do: demon.gd lone)
-var _hotter := 0.0
 
 
 class _Ring extends Node2D:
@@ -218,7 +216,6 @@ func _process(dt: float) -> void:
 			_ring.modulate.a = 1.0 - smoothstep(0.35, 0.95, kit.leave)
 	_k = lerpf(_k, float(kit.blaze), 1.0 - exp(-dt * 6.0))
 	_flare = maxf(0.0, _flare - dt * 2.0)
-	_hotter = lerpf(_hotter, float(kit.lone()) if kit.fires > 0 else 0.0, 1.0 - exp(-dt * 6.0))
 	if _strain > 0.0:
 		_strain += dt
 		if _strain > _strain_for or kit.windup.is_empty():
@@ -389,34 +386,12 @@ func _size(q: Array, k: int) -> int:
 	return 3 if kit.hot and int(q[k + 2]) == 3 else roundi(lerpf(float(q[k + 1]), float(q[k + 2]), clampf((_k - from) / maxf(0.05, 1.0 - from), 0.0, 1.0)))
 
 
-## Over everything: his fire on what burns, the jets of what he rips up, the fires running home.
+## Over everything (his fire on what burns is everybody's now: burn_marks.gd): the jets of what he rips up, the fires running home.
 func draw_air(c: CanvasItem) -> void:
 	super(c)
 	if kit == null or not is_instance_valid(kit.h):
 		return
 	var h = kit.h
-	if h.monsters != null and not h.in_town:
-		for m in h.monsters.list:
-			if not is_instance_valid(m) or m.dead or m.burn_t <= 0.0 or not m.visible:
-				continue
-			var x := roundf(_gx(m.world.x, m.world.y))
-			var y := roundf(_gy(m.world.x, m.world.y))
-			var i := floori((_t + m.id * 0.53) / BURN_LOOP * 16.0)
-			# (so few burn that each burns hotter: tall tongues of it, as much taller, up its back and out of its shoulders)
-			# (Fan the Flames: as much taller again)
-			var hotter: float = minf(1.3, _hotter + kit.heat_of(m))
-			if hotter > 0.05:
-				# (from its feet to over its head: a great one before it, two at its sides, more up its body the hotter)
-				var big: float = 1.6 if m.boss else 1.0
-				var fa := "w" if hotter > 0.7 else "f"
-				var g := floori(_t * 13.0) + int(m.id)
-				for q in [[0.0, 30.0, 3, 0.45], [-10.0, 23.0, 2, 0.2], [8.0, 15.0, 2, 0.2], [-8.0, 6.0, 1, 0.7], [12.0, 1.0, 2, 0.7], [0.0, -2.0, 3, 0.0]]:
-					if hotter >= float(q[3]):
-						_tongue(c, "%s%d" % [fa, clampi(roundi(int(q[2]) - 1.2 * (1.0 - hotter)), 0, 3)], g + int(q[2]) * 3 + int(q[0]), (x + float(q[0]) * big) * 2.0, (y - float(q[1]) * big) * 2.0)
-			_piece(c, "burn:%d" % (i % 16), x, y)
-			if m.boss:
-				_piece(c, "burn:%d" % ((i + 5) % 16), x - 15, y - 12)
-				_piece(c, "burn:%d" % ((i + 10) % 16), x + 15, y - 12)
 	_draw_tree(c)
 	for r in _rips:
 		if float(r["t"]) < 0.0:

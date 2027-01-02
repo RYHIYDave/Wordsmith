@@ -29,6 +29,7 @@
 extends RefCounted
 
 const Furnace := preload("res://scripts/portal_furnace.gd")
+const Warps := preload("res://scripts/warps.gd")
 
 static var PORTAL_RUN := false
 ## (the one-floor quests: the muster roll, the feather, the Crier's jar, the city seals, the songbird, the knight-captain)
@@ -327,6 +328,7 @@ static func home(main, lv: int) -> void:
 	var p := of(main)
 	if int(p["level"]) == lv:
 		deal(p, lv + 1)
+		Warps.roll(main, p)
 
 
 # --- asked ---
@@ -723,7 +725,8 @@ static func move_now(m) -> String:
 
 
 static func _rank(m) -> float:
-	return 1.0 if bool(m.boss) else (float(RANK["guardian"]) if bool(m.champion) else (float(RANK["leader"]) if bool(m.elite) else 1.0))
+	# (WARPS: where a warp's enemies strike less hard: warps.gd blow_k)
+	return 1.0 if bool(m.boss) else Warps.blow_k(m) * (float(RANK["guardian"]) if bool(m.champion) else (float(RANK["leader"]) if bool(m.elite) else 1.0))
 
 
 ## (monster.gd setup, horde.gd) His own numbers made what his ordinary blow is on this level, so that all that is worked out from them (what his words leave, his burning
@@ -944,6 +947,9 @@ static func arrive(main, fc: Dictionary) -> void:
 			who.append(its if its.to_lower().begins_with("the ") else "The " + its)
 	if not who.is_empty():
 		fc["aim"] = " and ".join(PackedStringArray(who))
+	if Warps.here != "":
+		fc["warp"] = Warps.line()
+		fc["secs"] = float(fc["secs"]) + 1.6
 
 
 # --- kept ---
@@ -991,6 +997,8 @@ static func restore(main, s: Dictionary) -> void:
 	# (what he has been told in town: town_talk.gd)
 	if p is Dictionary and p.get("talk") is Dictionary:
 		main.portal["talk"] = p["talk"].duplicate(true)
+	if p is Dictionary:
+		Warps.restore(main.portal, p)
 	if past20:
 		main.endless_floor = floor_of(main)
 	if not QUESTS and s.get("oneFloorQuests") != true:

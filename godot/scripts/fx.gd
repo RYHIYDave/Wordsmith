@@ -61,7 +61,9 @@ const Wild := preload("res://scripts/fx_wild.gd")
 const Swipe := preload("res://scripts/swipe_true.gd")
 ## (FIRE, the first of the words anew, and the kit the others will be made with: attack_kit.gd, its switch off)
 const Kit := preload("res://scripts/attack_kit.gd")
+const Burns := preload("res://scripts/burn_marks.gd")
 var kit: Kit
+var burns: Burns
 const WildMage := preload("res://scripts/fx_wild_mage.gd")
 const WildRanger := preload("res://scripts/fx_wild_ranger.gd")
 const Words3 := preload("res://scripts/fx_words3.gd")
@@ -268,6 +270,7 @@ func _init() -> void:
 	_pramp.resize(most)
 	kit = Kit.new()
 	kit.fx = self
+	burns = Burns.new(self)
 	wild = Wild.new()
 	wild.fx = self
 	wild_mage = WildMage.new()
@@ -612,6 +615,8 @@ func clear() -> void:
 	slashes = []
 	bolts = []
 	sky_bolts = []
+	if burns != null:
+		burns.clear()
 	whirls = []
 	cracks = []
 	clean_floor = false
@@ -1233,8 +1238,11 @@ func _handle(e: Dictionary) -> void:
 			# (his fire is cyan, and his own look's: heroes/demon_look.gd)
 			pass
 		"ignite":
-			flames(e["x"], e["y"], 0.3, 7)
-			flash(e["x"], e["y"], 10.0, 0.3, 0.08, PackedColorArray([L.P["fr6"], L.P["fr5"]]))
+			# (many at once: no flash and hardly a spark for each: burn_marks.gd)
+			var first: bool = burns.catches()
+			flames(e["x"], e["y"], 0.3, 7 if first else 1)
+			if first:
+				flash(e["x"], e["y"], 10.0, 0.3, 0.08, PackedColorArray([L.P["fr6"], L.P["fr5"]]))
 		"freeze":
 			# it freezes solid: ice bursts up round it
 			if Kit.draws("frost"):
@@ -1469,7 +1477,15 @@ func _hit(e: Dictionary) -> void:
 			56.0 if el == "fire" and demon_fire() and hero().kit != null and hero().kit.lone() > 0.0 else 26.0)
 		if of_poison and not Kit.draws("poison"):
 			streaks(x, y, 4, L.rest(L.VENOM), 2.6, 2.0, {"up": 70.0, "grav": 300.0, "life": 0.4, "z": 12.0})
-	if on_hero or not kit.clean() and (not Kit.draws(el) or not kit.his()):
+	# (Burn biting: a spark or two, the fewer the more burn, not a blow's: burn_marks.gd)
+	var bites: bool = el == "fire" and not on_hero and e.get("dot", false)
+	if bites:
+		for i in burns.sparks():
+			if Kit.ON:
+				kit.pile("fire").ember(Vector2(gx(x, y), gy(x, y) - 20.0) * 2.0, Vector2.from_angle(randf_range(-2.2, -0.9)), randf_range(60.0, 150.0), 0.7)
+			else:
+				spray(x, y, 1, ramp, 1.2, 50.0, 18.0)
+	elif on_hero or not kit.clean() and (not Kit.draws(el) or not kit.his()):
 		spray(x, y, 5 if on_hero else 3, PackedColorArray([L.P["bl4"], L.P["bl3"]]) if on_hero else ramp, 2.2, 50.0, 12.0)
 	# (m3: a melded word's own look stands in for its two words' marks, and for Power's weight: fx.ts meldLookWords)
 	var w = Melds3.look_words(e.get("words"))
@@ -1494,11 +1510,11 @@ func _hit(e: Dictionary) -> void:
 	if not on_hero and _has(w, "precise") and not w610.spent_here(x, y):
 		var hh: Vector2 = hero_at()
 		w610.precise_hit(x, y, x - hh.x, y - hh.y)
-	var made: String = kit.of_blow(e) if not on_hero else ""
+	var made: String = kit.of_blow(e) if not on_hero and not bites else ""
 	if made != "":
 		kit.pile(made).struck(x, y, wild.monster_at(x, y))
 		kit.act(made, x, y, 0.8, wild.monster_at(x, y))
-	elif not on_hero and kit.clean():
+	elif not on_hero and not bites and kit.clean():
 		# (a plain blow, the new paint on: the pages' own splinters: page_light.gd)
 		# (nor in the fire of a keg or of the Big One, whose own splinters fly: cyan tufts in it were grass: hero.gd burst_from)
 		# (nor for a hero drawn new: what the world answers him is first/answers.gd's)
@@ -1908,6 +1924,7 @@ func ambient(list: Array, dt: float) -> void:
 	figures.begin()
 	shock.begin()
 	var marked: bool = not words3.marks.is_empty()
+	var hue_ := -1
 	for o in _near:
 		if not is_instance_valid(o):
 			continue
@@ -1931,6 +1948,9 @@ func ambient(list: Array, dt: float) -> void:
 		var bits := figures.read(m)
 		# (m3: a melded word's mark on it lays a colour over it too: a crush, Thunder's stun, Frostbite's bite, Blight's rot)
 		var m3t: bool = m3.tint(m).a > 0.0 or not v3.tint_of(m.id, v3.clock).is_empty()
+		# (the Warlock's hellfire on it burns as his fire does)
+		if m.hell_t > 0.0:
+			bits |= Figures.BURNING
 		if bits == 0:
 			if marked:
 				words3.watch(m, false, false)
@@ -1951,14 +1971,18 @@ func ambient(list: Array, dt: float) -> void:
 				kit.pile("lightning").body(m)
 		# on fire: flames off it, and its light
 		if burning:
-			# (THE DEMON's fire is cyan, his own look's: heroes/demon_look.gd)
-			if Kit.draws("fire") and not demon_fire():
+			# (a small flame or two, the fewer the more burn, for every hero's fire: burn_marks.gd)
+			if (chilled or frozen) and Kit.draws("fire") and not demon_fire():
 				# (chilled as well: the two meet)
-				kit.pile("steam" if chilled or frozen else "fire").body(m)
-			elif randf() < 0.55 * amb and not demon_fire():
-				flames(at.x, at.y, 0.22, 1, 0.9)
-			if lit:
-				look.spot(Vector2(gx(at.x, at.y), gy(at.x, at.y) - 12.0), 56.0 if m.boss else (44.0 if m.champion else 26.0), 0.7)
+				kit.pile("steam").body(m)
+				burns.tell(m, Burns.NONE)
+			else:
+				# (the colour of his fire: asked once a picture, not of each that burns)
+				if hue_ < 0:
+					hue_ = Burns.CYAN if Kit._damned(h) else (Burns.GREEN if Kit.ON and "venom" in kit.pile("fire").name else Burns.WARM)
+				burns.tell(m, hue_)
+			if lit and burns.glow() > 0.0:
+				look.spot(Vector2(gx(at.x, at.y), gy(at.x, at.y) - 12.0), 56.0 if m.boss else (44.0 if m.champion else 26.0), 0.7 * burns.glow())
 		# chilled: motes of frost about it (not one frozen solid)
 		if (chilled or frozen) and Kit.draws("frost") and not burning:
 			kit.pile("frost").body(m, frozen)
@@ -1973,6 +1997,7 @@ func ambient(list: Array, dt: float) -> void:
 			# (m3: Thunder's stun is its own look, not Heavy's sparks)
 			words3.watch(m, bits & Figures.STUNNED != 0 and not m3.thunders(m), bits & Figures.STAGGERED != 0)
 	figures.thaws()
+	burns.tick(dt)
 	# the hero burning, from a monster's Flame: embers rise off him (render.ts; his tint, chilled or poisoned: fx_figures.gd)
 	if h != null and float(h.get("burn_t")) > 0.0 and h.alive and randf() < 0.4 * amb:
 		mote(h.world.x, h.world.y, L.EL["fire"])
@@ -2535,6 +2560,7 @@ func _paint_air(c: CanvasItem) -> void:
 	ground.draw_air(c)
 	words3.draw_air(c)
 	shock.draw_air(c)
+	burns.draw(c)
 	# (m3: the melded words' clouds, steam and fog, and what is over the monsters and him: render.ts airM3)
 	m3.paint(c, 1)
 	# (v3: Volatile's five melds' domes, pillars, spikes and what flies: render.ts airV3; m8: the eight's, fx.ts drawAir)

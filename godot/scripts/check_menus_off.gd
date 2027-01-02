@@ -141,10 +141,8 @@ func _more() -> void:
 		ts._front.queue_redraw()
 		await _still("title_" + pg)
 	ts.open_lexicon()
-	ts._lex.queue_redraw()
 	await _still("title_lexicon")
-	ts.lex_open = false
-	ts._lex.queue_redraw()
+	M.get_node("DailyPanel").get_child(0).close()
 	ts.open_cards()
 	await M.get_tree().process_frame
 	ts.cards.set_process(false)

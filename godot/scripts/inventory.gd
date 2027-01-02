@@ -270,7 +270,7 @@ func _ready() -> void:
 func _process(dt: float) -> void:
 	# (not over the death screen, nor for one fallen: it closed the screen and he spent points dead; the bug hunt's sixth round)
 	var fallen: bool = main != null and main.hero != null and not main.hero.alive
-	if Input.is_action_just_pressed("inventory") and not fallen and not (main != null and main.lesson_up()) and not (main != null and (main._title != null or main._cards != null)) and not (_rb != null and _rb.typing()):
+	if Input.is_action_just_pressed("inventory") and not fallen and not (main != null and main.has_node("DailyPanel")) and not (main != null and main.lesson_up()) and not (main != null and (main._title != null or main._cards != null)) and not (_rb != null and _rb.typing()):
 		toggle()
 	if not visible:
 		return
@@ -935,7 +935,7 @@ func _press(action: String, arg) -> void:
 			_gate_press(action, arg)
 		"ws_tab", "ws_hollow", "ws_meld", "ws_to_meld", "ws_cell", "ws_buy", "ws_sell":
 			_ws_press(action, arg)
-		"gm_kind", "gm_throw", "gm_tab", "cd_hand", "cd_in", "st_take", "lx_tab", "lx_word", "lx_kept", "lx_take", "lx_keep", "svc_swap":
+		"gm_kind", "gm_throw", "gm_tab", "cd_hand", "cd_in", "st_take", "lx_tab", "lx_melds", "lx_word", "lx_kept", "lx_take", "lx_keep", "svc_swap":
 			_svc_press(action, arg)
 	_hover = {}
 
@@ -4571,6 +4571,8 @@ func _svc_press(action: String, arg) -> void:
 			open_service(str(arg))
 		"st_take":
 			_say(loot.unstash_item(int(arg)))
+		"lx_melds":
+			preload("res://scripts/lexicon_book.gd").open(main, "melds")
 		"lx_tab":
 			lx_tab = int(arg)
 			lx_pick = ""

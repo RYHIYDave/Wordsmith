@@ -217,6 +217,9 @@ static func lay(main_, monsters, map_, seed: int) -> void:
 		var xp: float = h._turn_packs(rng)
 		await Ahead.breath("the packs turned")
 		await Ahead.aside(h._plan.bind(kind, rng))
+		# (THE WARP CHAMPIONS: no crowds; where they would have come, champions: warps_lay.gd)
+		if main_.Warps.here == "champions":
+			h.crowds = []
 		h._purses(xp)
 		h._make_seats(kind)
 
@@ -265,6 +268,9 @@ func _turn_packs(rng: RandomNumberGenerator) -> float:
 		if not packs.has(m.pack_id):
 			packs[m.pack_id] = [[], true]
 		packs[m.pack_id][0].append(m)
+		# (THE WARP CROWN: a pack that serves a royal stays, with its card: warps_lay.gd)
+		if ok and main.Warps.here == "crown" and str(m.get("royal")) not in ["", "<null>"]:
+			ok = false
 		packs[m.pack_id][1] = packs[m.pack_id][1] and ok
 		plain += 1 if ok else 0
 	var ids: Array = packs.keys().filter(func(id): return packs[id][1])
