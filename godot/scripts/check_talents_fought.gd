@@ -4,6 +4,8 @@ extends "res://scripts/check_builds_fight.gd"
 
 const SCENES := {"ranger": ["scatter", "runstart", "traps", "save"], "mage": ["hearth", "ball"], "tinkerer": ["gunarm"], "demon": ["earth"], "cleric": ["answer"], "warrior": ["smoke", "kinds"]}
 const BUILD_OF := {"ranger": 2, "mage": 0, "tinkerer": 1, "demon": 1, "cleric": 0, "warrior": 0}
+const TC_ := preload("res://scripts/tree_change.gd")
+const Talents_ := preload("res://scripts/talents.gd")
 var shots_n := 0
 var scene := ""
 var seen_ := false
@@ -228,6 +230,42 @@ func _save_scene() -> void:
 	var again: Dictionary = SaveT.run_of(M)
 	M.slot_note = []
 	_line(not TC.mend_save(M, again), "saved and read again: nothing more is said")
+
+
+## `--part=oldsave --out=<file>`: a Ranger saved by the game as it was (check_all_heroes.gd --part=write in the last release), read as the game reads him: his Collar in the bag, then worn with gloves on,
+## then worn with a full bag and gloves on, then in the stash.
+func _oldsave_scene() -> void:
+	var was: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(M._arg("out")))["ranger"]
+	var collar: Dictionary = (was["bag"] as Array).filter(func(x): return x is Dictionary and x.get("unique") == "packcollar")[0]
+	var gloves: String = was["gear"]["gloves"]["name"]
+	for how in ["in his bag", "worn", "worn, his bag full"]:
+		var run: Dictionary = was.duplicate(true)
+		if how != "in his bag":
+			run["bag"] = []
+			run["gear"]["amulet"] = collar.duplicate(true)
+		if how == "worn, his bag full":
+			for i in M.loot.BAG:
+				run["bag"].append(was["gear"]["belt"].duplicate(true))
+		run["oneLife"] = true
+		M.slot_note = []
+		# (as the game starts: nothing in hand yet)
+		M.loot.bag = []
+		SaveT.restore_run(M, run)
+		M._restored = run
+		M.set_class("ranger", false)
+		M.restore_talents(run)
+		TC_.mend_save(M, run)
+		var bag: Array = M.loot.bag.filter(func(x): return x is Dictionary)
+		var worn: Dictionary = M.loot.gear
+		var all: Array = worn.values().filter(func(x): return x is Dictionary) + bag
+		var got: Array = all.filter(func(x): return x.get("unique") == "hairtrigger")
+		print("  ", how, ": ", h.talents, " ", M.slot_note, "; amulet ", worn.get("amulet")["name"] if worn.get("amulet") is Dictionary else "none", ", gloves ", worn["gloves"]["name"], ", bag ", bag.size())
+		_line(h.talents == ["fleet", "windrunner", "keeneye", "venom"] and Talents_.points(M.loot.talent_level()) - Talents_.spent("ranger", h.talents) >= 3, "%s: the three gone, %d points to spend" % [how, Talents_.points(M.loot.talent_level()) - Talents_.spent("ranger", h.talents)])
+		var at := "kept" if how == "in his bag" else ("empty" if not worn.get("amulet") is Dictionary else "holding it")
+		_line(at == {"in his bag": "kept", "worn": "empty", "worn, his bag full": "holding it"}[how] and got.size() == 1 and not all.any(func(x): return x.get("unique") == "packcollar") and worn["gloves"]["name"] == gloves, "%s: no Collar, one %s of level %s, his gloves still on, his amulet's place %s" % [how, got[0]["name"] if not got.is_empty() else "-", got[0]["ilvl"] if not got.is_empty() else "-", at])
+	var chest: Array = [collar.duplicate(true), null, was["gear"]["belt"]]
+	preload("res://scripts/tree_change.gd").no_collar(M.loot, chest)
+	_line(chest[0]["unique"] == "hairtrigger" and chest[1] == null and chest[2]["name"] == was["gear"]["belt"]["name"], "in the stash: %s, the rest as it was" % chest[0]["name"])
 
 
 # --- the Mage ---

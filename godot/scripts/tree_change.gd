@@ -111,7 +111,7 @@ static func no_collar_run(loot, s: Dictionary) -> void:
 		elif s.get("bag") is Array and (s["bag"] as Array).has(null):
 			s["bag"][(s["bag"] as Array).find(null)] = it
 			g[k] = null
-		elif s.get("bag") is Array and s["bag"].size() < int(loot.bag.size()):
+		elif s.get("bag") is Array and s["bag"].size() < int(loot.BAG):
 			s["bag"].append(it)
 			g[k] = null
 		else:
